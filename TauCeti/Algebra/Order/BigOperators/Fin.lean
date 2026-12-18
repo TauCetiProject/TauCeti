@@ -299,15 +299,18 @@ theorem exists_abs_le_and_sum_mul_one_add_eq {R : Type*} [NonAssocRing R] [Linea
   have hprefix (p : Fin i) :
       Function.extend (castLE i.isLt.le) θ (fun _ ↦ φ) (castLE i.isLt.le p) = θ p :=
     (castLE_injective i.isLt.le).extend_apply _ _ p
-  have hlast (j : Fin n) (hj : i ≤ j) :
+  have hlast (j : Fin n) (hj : (i : ℕ) ≤ j) :
       Function.extend (castLE i.isLt.le) θ (fun _ ↦ φ) j = φ := by
     refine Function.extend_apply' _ _ _ ?_
     rintro ⟨p, rfl⟩
+    rw [val_castLE] at hj
     exact absurd p.isLt (not_lt.2 hj)
   refine ⟨Function.extend (castLE i.isLt.le) θ fun _ ↦ φ, fun j ↦ ?_, ?_⟩
-  · rcases lt_or_ge j i with hj | hj
-    · exact (hprefix ⟨j, hj⟩).symm ▸ hθ _
-    · exact (hlast j hj).symm ▸ hφ
+  · rcases lt_or_ge (j : ℕ) i with hj | hj
+    · rw [show j = castLE i.isLt.le ⟨j, hj⟩ from Fin.ext (val_castLE _ ⟨j, hj⟩).symm, hprefix]
+      exact hθ _
+    · rw [hlast j hj]
+      exact hφ
   · rw [sum_univ_eq_sum_castLE_add i _ fun j hj ↦ by rw [hf j hj, zero_mul]]
     simp only [hprefix, hlast i le_rfl]
 
