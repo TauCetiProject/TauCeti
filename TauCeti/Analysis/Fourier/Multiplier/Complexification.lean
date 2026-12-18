@@ -95,10 +95,7 @@ theorem apply_real_schwartz_smul_of_fourier
   have hs : (s : V → ℂ) = fun y ↦ (φ y : ℂ) := by
     ext y
     simp [s, SchwartzMap.postcompCLM_apply]
-  simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
-    hout, hs, GaussianComplexification.reCLM_apply, GaussianComplexification.imCLM_apply,
-    map_smul, GaussianComplexification.equiv_ofRealLI, Complexification.smul_re,
-    Complexification.ofReal_re, Complexification.ofReal_im, smul_zero, sub_zero] using hx
+  simpa [hout, hs, GaussianComplexification.reCLM_smul_ofRealLI] using hx
 
 /-- A conjugate-symmetric scalar Fourier multiplier on Gaussian-valued `Lᵖ` has a unique
 real restriction, with the same operator norm. -/

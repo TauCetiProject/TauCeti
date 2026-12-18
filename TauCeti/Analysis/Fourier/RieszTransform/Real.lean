@@ -72,18 +72,8 @@ theorem exists_real_regularizedRiesz_norm_eq
           =ᵐ[volume] fun x ↦
             (𝓕⁻ (fun ξ ↦ a.regularizedRieszSymbol v ξ *
               𝓕 (fun y : V ↦ (φ y : ℂ)) ξ) x).re • u := by
-  have hm : IsFourierSymbol volume
-      (fun ξ : ℝ ↦ rieszSymbol (1 : ℝ) ξ •
-        ContinuousLinearMap.id ℂ (GaussianComplexification p X)) := by
-    refine isFourierSymbol_iff.mpr ⟨⟨1, .of_forall fun ξ ↦ ?_⟩, fun x ↦ ?_⟩
-    · calc
-        _ ≤ ‖rieszSymbol (1 : ℝ) ξ‖ * 1 := by
-          rw [norm_smul]
-          gcongr
-          exact ContinuousLinearMap.norm_id_le
-        _ ≤ 1 := by simpa using norm_rieszSymbol_le (1 : ℝ) ξ
-    · simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
-        (measurable_rieszSymbol (1 : ℝ)).aestronglyMeasurable.smul_const x
+  have hm := isFourierSymbol_rieszSymbol_smul_id
+    (GaussianComplexification p X) (1 : ℝ) volume
   have hbound := T.fourierMultiplierBound_of_fourier hm hT
   have hR := hbound.regularizedRiesz_of_hilbert (Fact.out : 1 ≤ p) a v
   have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
