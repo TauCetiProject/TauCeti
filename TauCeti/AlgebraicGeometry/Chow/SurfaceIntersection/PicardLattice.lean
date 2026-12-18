@@ -103,13 +103,18 @@ section ProjectivePlane
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 
-/-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
-noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
+/-- The projective plane Picard lattice with its finiteness and regularity instances. -/
+noncomputable abbrev picardLatticeProjectivePlane (hV : Module.finrank k V = 3) :
+    IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
     haveI := Module.finite_of_finrank_eq_succ hV; haveI := Module.nontrivial_of_finrank_eq_succ hV
     haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
     haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
     haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
-    (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).Isometry
+    picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
+
+/-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
+noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
+    (picardLatticeProjectivePlane hV).Isometry
       (IntegralLattice.rankOne 1) := by
   have := Module.finite_of_finrank_eq_succ hV
   have := Module.nontrivial_of_finrank_eq_succ hV
@@ -128,21 +133,13 @@ noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V 
 
 /-- The Picard lattice of `ℙ²` is unimodular. -/
 theorem isUnimodular_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
-    haveI := Module.finite_of_finrank_eq_succ hV; haveI := Module.nontrivial_of_finrank_eq_succ hV
-    haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-    haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
-    haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
-    (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).IsUnimodular :=
+    (picardLatticeProjectivePlane hV).IsUnimodular :=
   (picardLatticeProjectivePlaneIsometry hV).isUnimodular_iff.mpr
     ((IntegralLattice.isUnimodular_rankOne_iff 1).mpr isUnit_one)
 
 /-- The Picard lattice of `ℙ²` has signature `(1, 0, 0)`. -/
 theorem signature_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
-    haveI := Module.finite_of_finrank_eq_succ hV; haveI := Module.nontrivial_of_finrank_eq_succ hV
-    haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-    haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
-    haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
-    (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).signature = (1, 0, 0) :=
+    (picardLatticeProjectivePlane hV).signature = (1, 0, 0) :=
   ((picardLatticeProjectivePlaneIsometry hV).signature_eq).trans
     (IntegralLattice.rankOne_signature_of_pos zero_lt_one)
 
@@ -155,18 +152,25 @@ variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
   {T : BlowupTower X n Y} (hT : BlowupTower.IsRegularPointTower X T)
   [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
 
+/-- The Picard lattice at the top of a regular point tower, with instances from its base. -/
+noncomputable abbrev picardLatticeOfTower
+    [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
+    (hdimY : topologicalKrullDim Y ≤ 2) :
+    IntegralLattice (ℚ ⊗[ℤ] Additive (LineBundleClass Y)) :=
+    haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+    haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+    haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
+    haveI := hT.moduleFree_picard
+    haveI := hT.moduleFinite_picard
+    picardLattice k hdimY
+
 /-- **Picard lattice of a rational-centre point blow-up tower.** When every blown-up point has
 residue degree one over `k`, the Picard lattice is isometric to `Pic(X) ⊕ -I_n`. -/
 noncomputable def picardLatticeBlowupTowerRationalIsometry
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-    haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
-    haveI := hT.moduleFree_picard
-    haveI := hT.moduleFinite_picard
-    (picardLattice k hdimY).Isometry
+    (picardLatticeOfTower hT hdimY).Isometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
@@ -198,7 +202,9 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply, LinearEquiv.prodCongr_apply,
     IntegralLattice.orthogonalSumFst_apply, IntegralLattice.orthogonalSumSnd_apply,
     LinearEquiv.apply_symm_apply, integralForm_picardLatticeCarrierEquiv,
-    hU, BlowupTower.IsRegularPointTower.coe_picardEquiv, hT.classIntersectionNumber_picardHom k, hdeg, Nat.cast_one,
+    hU]
+  simp only [BlowupTower.IsRegularPointTower.coe_picardEquiv,
+    hT.classIntersectionNumber_picardHom k, hdeg, Nat.cast_one,
     mul_one, sub_eq_add_neg]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/
@@ -206,12 +212,7 @@ theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-    haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
-    haveI := hT.moduleFree_picard
-    haveI := hT.moduleFinite_picard
-    (picardLattice k hdimY).IsUnimodular ↔ (picardLattice k hdimX).IsUnimodular := by
+    (picardLatticeOfTower hT hdimY).IsUnimodular ↔ (picardLattice k hdimX).IsUnimodular := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have := T.isProjectiveOver k; have := hT.isIntegral; have := hT.isRegular
@@ -226,12 +227,7 @@ theorem signature_picardLattice_of_isRegularPointTower
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-    haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
-    haveI := hT.moduleFree_picard
-    haveI := hT.moduleFinite_picard
-    (picardLattice k hdimY).signature = ((picardLattice k hdimX).sigPos,
+    (picardLatticeOfTower hT hdimY).signature = ((picardLattice k hdimX).sigPos,
       (picardLattice k hdimX).sigNull, (picardLattice k hdimX).sigNeg + n) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
