@@ -108,7 +108,8 @@ private theorem extendBackward_eq (q : 𝕜) (d : ℕ) (hd : 0 < d) (B : E →L[
       ht (n - N), Nat.sub_add_cancel (by omega : N ≤ n), hshift]
 
 omit [CompleteSpace E] in
-private theorem eq_of_backwardRecurrence_of_tail {q : 𝕜} {d N : ℕ} (hd : 0 < d)
+/-- Two solutions of the same backward recurrence agree if they agree on a tail. -/
+theorem eq_of_backwardRecurrence_of_tail {q : 𝕜} {d N : ℕ} (hd : 0 < d)
     (B : E →L[𝕜] E) {b x y : ℕ → E}
     (hx : ∀ n, x n = q ^ n • B (x (n + d)) + b n)
     (hy : ∀ n, y n = q ^ n • B (y (n + d)) + b n)

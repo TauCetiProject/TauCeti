@@ -265,7 +265,7 @@ private theorem bgNormalizeTarget_blockDiffOp (q : 𝕜ˣ) {m n : ℤ} (hmn : m 
           ((Matrix.GeneralLinearGroup.transposeMulEquiv β B⁻¹).unop, A)).val X.vec := by
   have hgap : ((n - m).toNat : ℤ) = n - m := by omega
   have hshift : coordinate (0 : 𝕜) ^ (n - m) = coordinate (0 : 𝕜) ^ (n - m).toNat := by
-    exact (congrArg (fun k : ℤ ↦ coordinate (0 : 𝕜) ^ k) hgap.symm).trans (zpow_natCast _ _)
+    rw [← zpow_natCast, hgap]
   have hcancel :
       (X.map (rescale q) * B.val.map (algebraMap 𝕜 K)) * B⁻¹.val.map (algebraMap 𝕜 K) =
         X.map (rescale q) := by
@@ -513,27 +513,27 @@ private theorem bg_step_gap_eq [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : �
       (leviDiagBlock hC m) (leviDiagBlock hC (m + (N + 1 : ℤ))) (sol m) =
       ((scaleRowsBySlope μ C.val + U) * G - G.map (rescale q) * A).toBlock
         (fun i ↦ μ i = m) (fun j ↦ μ j = m + (N + 1 : ℤ)))
-    (ΔG ΔU : Matrix ι ι K)
-    (hΔG : ΔG = ofGradeBlocks μ μ (N + 1) (fun m ↦ (sol m).1))
-    (hΔU : ΔU = ofGradeBlocks μ μ (N + 1)
-      (fun m ↦ blockLaurentPolyToGerm m (m + (N + 1 : ℤ)) (sol m).2))
     {i j : ι} (heq : μ j - μ i = (N + 1 : ℤ)) :
+    let ΔG := ofGradeBlocks μ μ (N + 1) (fun m ↦ (sol m).1)
+    let ΔU := ofGradeBlocks μ μ (N + 1)
+      (fun m ↦ blockLaurentPolyToGerm m (m + (N + 1 : ℤ)) (sol m).2)
     ((G + ΔG).map (rescale q) * A) i j =
       ((scaleRowsBySlope μ C.val + (U + ΔU)) * (G + ΔG)) i j := by
+  intro ΔG ΔU
   let m := μ i
   let n := m + (N + 1 : ℤ)
   have hj : μ j = n := by dsimp [n, m]; omega
   have hgap : n - m = (N + 1 : ℤ) := by simp [n]
   obtain ⟨hA₀, hA₀diag⟩ := blockTriangular_scaleRowsBySlope_add hC hU_tri
   have hg (a b : ι) (h : μ b - μ a < n - m) : ΔG a b = 0 :=
-    hΔG ▸ ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
+    ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
   have hu (a b : ι) (h : μ b - μ a < n - m) : ΔU a b = 0 :=
-    hΔU ▸ ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
+    ofGradeBlocks_apply_of_ne μ μ _ _ (ne_of_lt (hgap ▸ h))
   have hΔG_block : ΔG.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) = (sol m).1 := by
-    rw [hΔG, ofGradeBlocks_toBlock]
+    simp only [ΔG, ofGradeBlocks_toBlock]
   have hΔU_block : ΔU.toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n) =
       blockLaurentPolyToGerm m n (sol m).2 := by
-    rw [hΔU, ofGradeBlocks_toBlock]
+    simp only [ΔU, ofGradeBlocks_toBlock]
   have hlin := toBlock_gauge_difference q hC m n hA_tri hA₀ hG_uni hA_diag hA₀diag hg hu
   rw [hΔG_block, hΔU_block, ← blockBirkhoffGuentherSplitting_apply q hq (by omega), hsol]
     at hlin
@@ -574,7 +574,7 @@ private theorem step_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq
     exact (blockUnitriangular_iff_forall_le.mp hG_uni) i j (not_lt.mp hij)
   · exact hU_tri.add fun i j hij ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ (by omega)
   · intro i j hij ℓ hℓ
-    rw [Matrix.add_apply, map_add, HahnSeries.coeff_add, hU_bg i j hij ℓ hℓ, zero_add]
+    simp only [Matrix.add_apply, map_add, HahnSeries.coeff_add, hU_bg i j hij ℓ hℓ, zero_add]
     by_cases hgap : μ j - μ i = (N + 1 : ℤ)
     · have hgrade : μ j = μ i + (N + 1 : ℤ) := by omega
       dsimp only [ΔU]
@@ -591,7 +591,7 @@ private theorem step_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq
         (fun a b h ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ h)
         (fun a b h ↦ ofGradeBlocks_apply_of_ne μ μ (N + 1) _ h) hle (h_eq i j hle)
     · exact bg_step_gap_eq q hq hC hA_tri hA_diag hG_uni hU_tri N sol
-        (fun m ↦ LinearEquiv.apply_symm_apply _ _) ΔG ΔU rfl rfl heq
+        (fun m ↦ LinearEquiv.apply_symm_apply _ _) heq
 
 private theorem exists_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
@@ -664,10 +664,9 @@ private theorem eq_of_birkhoffGuenther_step (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
     intro ℓ hℓ
     ext a b
     have hab : μ a.val < μ b.val := by rw [a.property, b.property]; omega
-    rw [meromorphicLaurentCoeff_apply, diffBlock_apply, Matrix.zero_apply, map_sub,
-      HahnSeries.coeff_sub,
+    simp [diffBlock_apply,
       hA₁.coeff_laurentSeries_eq_zero hab (by rw [a.property, b.property]; exact hℓ),
-      hA₂.coeff_laurentSeries_eq_zero hab (by rw [a.property, b.property]; exact hℓ), sub_zero]
+      hA₂.coeff_laurentSeries_eq_zero hab (by rw [a.property, b.property]; exact hℓ)]
   have hsplit := sub_eq_zero.mp (bg_diff_block_eq q hC hA_tri hA_diag hA₁.blockTriangular
     (fun _ _ h ↦ hA₁.apply_of_eq h) heq₁ hG₂ heq₂ N ih m)
   have hX0 : diffBlock μ m (m + (N + 1 : ℤ)) G₁ G₂ = 0 :=
@@ -715,9 +714,7 @@ theorem existsUnique_birkhoffGuenther [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : �
   obtain ⟨hAU_tri, hAU_diag⟩ := blockTriangular_scaleRowsBySlope_add hC hU_tri
   have hAU_bg : IsBirkhoffGuenther μ C.val (scaleRowsBySlope μ C.val + U) := by
     refine ⟨hAU_tri, hAU_diag, fun i j hij ℓ hℓ ↦ ?_⟩
-    rw [Matrix.add_apply, map_add, HahnSeries.coeff_add, hU_bg i j hij ℓ hℓ, add_zero,
-      scaleRowsBySlope_apply, (mem_leviSubgroup μ).mp hC i j hij.ne, zero_smul, map_zero,
-      HahnSeries.coeff_zero]
+    simp [hU_bg i j hij ℓ hℓ, (mem_leviSubgroup μ).mp hC i j hij.ne]
   refine ⟨(G, scaleRowsBySlope μ C.val + U),
     ⟨hG_uni, hAU_bg, Matrix.ext fun i j ↦ h_eq i j (hN i j)⟩, ?_⟩
   rintro ⟨G', A'⟩ ⟨hG'_uni, hA'_bg, heq'⟩
@@ -725,6 +722,46 @@ theorem existsUnique_birkhoffGuenther [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : �
     hG_uni hAU_bg (Matrix.ext fun i j ↦ h_eq i j (hN i j)) N
   exact Prod.ext (Matrix.ext fun i j ↦ (hpair i j (hN i j)).1)
     (Matrix.ext fun i j ↦ (hpair i j (hN i j)).2)
+
+section Choice
+
+variable [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
+    {μ : ι → ℤ} {C : GL ι 𝕜} (hC : C ∈ leviSubgroup μ 𝕜) {A : Matrix ι ι K}
+    (hA_tri : A.BlockTriangular μ)
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j)
+
+/-- The unique block unitriangular gauge to normal form. -/
+def birkhoffGuentherGauge : Matrix ι ι K :=
+  (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose.1
+
+/-- The normal form of the given block triangular system. -/
+def birkhoffGuentherForm : Matrix ι ι K :=
+  (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose.2
+
+theorem blockUnitriangular_birkhoffGuentherGauge :
+    (birkhoffGuentherGauge q hq hC hA_tri hA_diag).BlockUnitriangular μ :=
+  (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose_spec.1
+
+theorem isBirkhoffGuenther_birkhoffGuentherForm :
+    IsBirkhoffGuenther μ C.val (birkhoffGuentherForm q hq hC hA_tri hA_diag) :=
+  (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose_spec.2.1
+
+theorem birkhoffGuentherGauge_map_rescale_mul :
+    (birkhoffGuentherGauge q hq hC hA_tri hA_diag).map (rescale q) * A =
+      birkhoffGuentherForm q hq hC hA_tri hA_diag * birkhoffGuentherGauge q hq hC hA_tri hA_diag :=
+  (existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag).exists.choose_spec.2.2
+
+/-- Any normalizing gauge and its target agree with the canonical pair. -/
+theorem eq_birkhoffGuenther_of_isBirkhoffGuenther {G B : Matrix ι ι K}
+    (hG : G.BlockUnitriangular μ) (hB : IsBirkhoffGuenther μ C.val B)
+    (heq : G.map (rescale q) * A = B * G) :
+    G = birkhoffGuentherGauge q hq hC hA_tri hA_diag ∧
+      B = birkhoffGuentherForm q hq hC hA_tri hA_diag := by
+  have h := existsUnique_birkhoffGuenther q hq hC hA_tri hA_diag
+  have e := h.unique (y₁ := (G, B)) ⟨hG, hB, heq⟩ h.exists.choose_spec
+  exact ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩
+
+end Choice
 
 /-- With a contracting dilation, a block upper unitriangular gauge between two
 Birkhoff–Guenther normal forms with the same graded part from a Levi element is the identity,
@@ -837,6 +874,26 @@ theorem birkhoffGuentherMatrix_zero (μ : ι → ℤ) (C : Matrix ι ι 𝕜) :
   · simp [h]
   · simp [birkhoffGuentherMatrix_apply_of_gt _ _ _ h, blockDiagonalPart_apply, h.ne.symm]
 
+/-- The coefficient indexed by a slope gap recovers its parameter. -/
+theorem coeff_birkhoffGuentherMatrix (μ : ι → ℤ) (C : Matrix ι ι 𝕜)
+    (u : BirkhoffGuentherParam μ 𝕜) {i j : ι} (h : μ i < μ j)
+    (r : Fin (μ j - μ i).toNat) :
+    (laurentSeries 0 (birkhoffGuentherMatrix μ C u i j)).coeff ((r : ℤ) - μ j) = u i j r := by
+  rw [birkhoffGuentherMatrix, Matrix.of_apply, ite_eq_left h]
+  simpa only [meromorphicLaurentCoeff_apply, Matrix.of_apply] using
+    congrFun (congrFun (meromorphicLaurentCoeff_blockLaurentPolyToGerm_fin
+      (μ i) (μ j) (fun r ↦ Matrix.of fun (_ _ : Unit) ↦ u i j r) r) ()) ()
+
+/-- Off the prescribed interval the Laurent coefficients vanish. -/
+theorem coeff_birkhoffGuentherMatrix_eq_zero (μ : ι → ℤ) (C : Matrix ι ι 𝕜)
+    (u : BirkhoffGuentherParam μ 𝕜) {i j : ι} (h : μ i < μ j)
+    {ℓ : ℤ} (hℓ : ¬(-μ j ≤ ℓ ∧ ℓ < -μ i)) :
+    (laurentSeries 0 (birkhoffGuentherMatrix μ C u i j)).coeff ℓ = 0 := by
+  rw [birkhoffGuentherMatrix, Matrix.of_apply, ite_eq_left h]
+  simpa only [meromorphicLaurentCoeff_apply, Matrix.zero_apply] using congrFun (congrFun
+    (meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero
+      (fun r ↦ Matrix.of fun (_ _ : Unit) ↦ u i j r) hℓ) ()) ()
+
 /-- Every matrix constructed by `birkhoffGuentherMatrix` is in Birkhoff–Guenther normal form. -/
 @[simp]
 theorem isBirkhoffGuenther_birkhoffGuentherMatrix (μ : ι → ℤ) (C : Matrix ι ι 𝕜)
@@ -844,11 +901,7 @@ theorem isBirkhoffGuenther_birkhoffGuentherMatrix (μ : ι → ℤ) (C : Matrix 
     IsBirkhoffGuenther μ C (birkhoffGuentherMatrix μ C u) :=
   ⟨fun i j hij ↦ birkhoffGuentherMatrix_apply_of_gt μ C u hij,
     fun i j hij ↦ birkhoffGuentherMatrix_apply_of_eq μ C u hij,
-    fun i j hij ℓ hℓ ↦ by
-      rw [birkhoffGuentherMatrix, Matrix.of_apply, ite_eq_left hij]
-      simpa only [meromorphicLaurentCoeff_apply, Matrix.zero_apply] using congrFun (congrFun
-        (meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero
-          (fun r ↦ Matrix.of fun (_ _ : Unit) ↦ u i j r) hℓ) ()) ()⟩
+    fun _ _ hij _ hℓ ↦ coeff_birkhoffGuentherMatrix_eq_zero μ C u hij hℓ⟩
 
 /-- The Birkhoff–Guenther matrices with fixed graded part `(μ, C)` are in canonical bijection with
 the coordinate space `BirkhoffGuentherParam μ 𝕜`. -/
@@ -861,28 +914,20 @@ def birkhoffGuentherEquiv (μ : ι → ℤ) (C : Matrix ι ι 𝕜) :
     dsimp only
     have hr := r.isLt
     have h : μ i < μ j := by omega
-    rw [birkhoffGuentherMatrix, Matrix.of_apply, ite_eq_left h]
-    simpa only [meromorphicLaurentCoeff_apply, Matrix.of_apply] using
-      congrFun (congrFun (meromorphicLaurentCoeff_blockLaurentPolyToGerm_fin
-        (μ i) (μ j) (fun r ↦ Matrix.of fun (_ _ : Unit) ↦ u i j r) r) ()) ()
+    exact coeff_birkhoffGuentherMatrix μ C u h r
   right_inv A := by
     apply Subtype.ext; apply Matrix.ext; intro i j
     dsimp only
     rcases lt_trichotomy (μ i) (μ j) with hlt | heq | hgt
-    · rw [birkhoffGuentherMatrix, Matrix.of_apply, ite_eq_left hlt]
-      let Y : Matrix Unit Unit K := Matrix.of fun _ _ ↦ A.val i j
-      have hY (ℓ : ℤ) (hℓ : ¬(-μ j ≤ ℓ ∧ ℓ < -μ i)) :
-          Y.meromorphicLaurentCoeff ℓ = 0 := by
-        ext a b
-        simpa only [meromorphicLaurentCoeff_apply, Y, Matrix.of_apply, Matrix.zero_apply]
-          using A.property.coeff_laurentSeries_eq_zero hlt hℓ
-      have hcoeff (r : Fin (μ j - μ i).toNat) :
-          Y.meromorphicLaurentCoeff ((r : ℤ) - μ j) = Matrix.of (fun _ _ ↦
-            (laurentSeries 0 (A.val i j)).coeff ((r : ℤ) - μ j)) :=
-        Matrix.ext fun a b ↦ by simp only [meromorphicLaurentCoeff_apply, Y, Matrix.of_apply]
-      simpa only [hcoeff, Y, Matrix.of_apply] using
-        congrArg (fun M : Matrix Unit Unit K ↦ M () ())
-          (Y.blockLaurentPolyToGerm_meromorphicLaurentCoeff hY)
+    · apply laurentSeries_injective (a := 0)
+      ext ℓ
+      by_cases hℓ : -μ j ≤ ℓ ∧ ℓ < -μ i
+      · let r : Fin (μ j - μ i).toNat := ⟨(ℓ + μ j).toNat, by omega⟩
+        have hr : (r : ℤ) - μ j = ℓ := by dsimp [r]; omega
+        simpa only [hr] using coeff_birkhoffGuentherMatrix μ C
+          (fun i j r ↦ (laurentSeries 0 (A.val i j)).coeff ((r : ℤ) - μ j)) hlt r
+      · rw [coeff_birkhoffGuentherMatrix_eq_zero μ C _ hlt hℓ,
+          A.property.coeff_laurentSeries_eq_zero hlt hℓ]
     · rw [birkhoffGuentherMatrix_apply_of_eq μ C _ heq, A.property.apply_of_eq heq]
     · rw [birkhoffGuentherMatrix_apply_of_gt μ C _ hgt, A.property.blockTriangular hgt]
 
