@@ -20,7 +20,7 @@ import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Prod
-import TauCeti.LinearAlgebra.LinearMap.EqOn
+import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.Transpose
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
@@ -310,7 +310,7 @@ theorem eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top
   let lift := (Algebra.linearMap K R).compLeft n
   let f := (dotProductBilin R R x).restrictScalars K ∘ₗ lift
   let g := (dotProductBilin R R y).restrictScalars K ∘ₗ lift
-  have heq : f = g := LinearMap.ext_of_iSup_eq_top hA h
+  have heq : f = g := Submodule.hom_ext_of_iSup_eq_top hA h
   ext j
   have hj : x ⬝ᵥ (algebraMap K R ∘ Pi.single j (1 : K)) =
       y ⬝ᵥ (algebraMap K R ∘ Pi.single j (1 : K)) := LinearMap.congr_fun heq _

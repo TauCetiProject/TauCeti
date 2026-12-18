@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.LinearMap.EqOn
+import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -179,7 +179,7 @@ theorem scalarOn_eq_zero {A : Matrix n n K} (hA : ⨆ μ, maxGenEigenspace A.mul
 theorem mulVecLin_scalarOn (A : Matrix n n K) (φ : K → K) :
     (A.scalarOn φ).mulVecLin = Module.End.scalarOn A.mulVecLin φ := by
   by_cases hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤
-  · refine LinearMap.ext_of_iSup_eq_top hA fun μ v hv ↦ ?_
+  · refine Submodule.hom_ext_of_iSup_eq_top hA fun μ v hv ↦ ?_
     rw [mulVecLin_apply, Module.End.scalarOn_apply hA φ hv]
     simpa using scalarOn_mulVec_of_mem_maxGenEigenspace hA φ hv
   · rw [scalarOn_eq_zero hA, Module.End.scalarOn_eq_zero hA, mulVecLin_zero]
