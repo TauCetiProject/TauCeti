@@ -170,6 +170,17 @@ section Convergence
 
 variable {α : ℂ} {f : ℝ → E}
 
+/-- The kernel `x ↦ 1_{x < y} (y - x)^(r - 1)` is nonnegative. -/
+private theorem indicator_sub_rpow_nonneg (r y x : ℝ) :
+    0 ≤ (Iio y).indicator (fun x ↦ (y - x) ^ (r - 1)) x :=
+  indicator_nonneg (fun _ hx ↦ Real.rpow_nonneg (sub_pos.2 hx).le _) x
+
+/-- For `x < y`, the norm of the complex kernel `(y - x)^(α - 1)` is the real kernel
+`(y - x)^(Re α - 1)`. -/
+private theorem norm_ofReal_sub_cpow_sub_one (α : ℂ) {x y : ℝ} (h : x < y) :
+    ‖((y - x : ℝ) : ℂ) ^ (α - 1)‖ = (y - x) ^ (α.re - 1) := by
+  rw [norm_cpow_eq_rpow_re_of_pos (sub_pos.2 h), sub_re, one_re]
+
 /-- For `r > 0` and `c < y`, the kernel `x ↦ 1_{x < y} (y - x)^(r - 1)` integrates over any
 `(c, b)` to at most `∫_c^y (y - x)^(r - 1) dx = B(1, r) (y - c)^r`. -/
 private theorem integral_Ioo_indicator_sub_rpow_le_beta {r : ℝ} (hr : 0 < r) {c b y : ℝ}
@@ -209,8 +220,7 @@ private theorem integral_Ioo_indicator_sub_rpow_le_of_lt {r : ℝ} (hr : 0 < r) 
   · exact (measurable_const.sub measurable_id).pow_const _ |>.indicator measurableSet_Iio
       |>.aestronglyMeasurable
   · filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-    rw [Real.norm_of_nonneg (indicator_nonneg (fun x hx ↦ Real.rpow_nonneg
-      (sub_pos.2 hx).le _) x)]
+    rw [Real.norm_of_nonneg (indicator_sub_rpow_nonneg r y x)]
     exact hbound x hx
 
 /-- For `0 < c < b` and `r > 0`, the kernel `x ↦ 1_{x < y} (y - x)^(r - 1)` integrates over
@@ -234,15 +244,6 @@ private theorem integral_Ioo_indicator_sub_rpow_le {r : ℝ} (hr : 0 < r) {c b y
   · refine (integral_Ioo_indicator_sub_rpow_le_of_lt hr hc hcb hyb).trans ?_
     nlinarith [mul_nonneg hB (by linarith : (0 : ℝ) ≤ b)]
 
-/-- For `0 < Re α` the kernel `x ↦ (y - x)^(α - 1)` is integrable on `(c, y)`. -/
-private theorem integrableOn_Ioo_sub_cpow (hα : 0 < α.re) (c y : ℝ) :
-    IntegrableOn (fun x : ℝ ↦ ((y - x : ℝ) : ℂ) ^ (α - 1)) (Ioo c y) := by
-  have hker := integrableOn_Ioo_sub_rpow_mul_sub_rpow one_pos hα c y
-  simp only [sub_self, Real.rpow_zero, one_mul] at hker
-  refine hker.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-  rw [norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hx.2), sub_re, one_re]
-
 /-- The integrand `(x, y) ↦ 1_{x < y} (y - x)^(α - 1) f(y)` behind the convergence theorem. -/
 private def convergenceKernel (α : ℂ) (f : ℝ → E) : ℝ × ℝ → E :=
   {p : ℝ × ℝ | p.1 < p.2}.indicator (fun p ↦ ((p.2 - p.1 : ℝ) : ℂ) ^ (α - 1) • f p.2)
@@ -265,8 +266,11 @@ private theorem integrable_convergenceKernel (hα : 0 < α.re) {c b : ℝ} (hc :
       simp only [convergenceKernel, indicator_apply, mem_ofPred_eq, mem_Iio]
     rw [hsec, integrable_indicator_iff measurableSet_Iio, IntegrableOn,
       Measure.restrict_restrict measurableSet_Iio]
-    exact IntegrableOn.mono_set ((integrableOn_Ioo_sub_cpow hα c y).smul_const (f y))
-      fun x hx ↦ ⟨hx.2.1, hx.1⟩
+    -- the beta kernel with first exponent `1` is `x ↦ (y - x)^(α - 1)`
+    have hker : IntegrableOn (fun x : ℝ ↦ ((y - x : ℝ) : ℂ) ^ (α - 1)) (Ioo c y) := by
+      simpa only [sub_self, cpow_zero, one_mul] using
+        integrableOn_Ioo_sub_cpow_mul_sub_cpow (a := 1) (by simp) hα c y
+    exact IntegrableOn.mono_set (hker.smul_const (f y)) fun x hx ↦ ⟨hx.2.1, hx.1⟩
   · refine (hf.norm.const_mul (2 * (ProbabilityTheory.beta 1 α.re * b + (b - c)))).mono'
       hGm.norm.prod_swap.integral_prod_right' ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with y hy
@@ -275,11 +279,11 @@ private theorem integrable_convergenceKernel (hα : 0 < α.re) {c b : ℝ} (hc :
       intro x
       simp only [convergenceKernel, indicator_apply, mem_ofPred_eq, mem_Iio]
       split_ifs with hxy
-      · rw [norm_smul, norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hxy), sub_re, one_re]
+      · rw [norm_smul, norm_ofReal_sub_cpow_sub_one α hxy]
       · simp
     simp_rw [hsec]
     rw [integral_mul_const, Real.norm_of_nonneg (mul_nonneg (integral_nonneg fun x ↦
-      indicator_nonneg (fun x hx ↦ Real.rpow_nonneg (sub_pos.2 hx).le _) x) (norm_nonneg _)),
+      indicator_sub_rpow_nonneg α.re y x) (norm_nonneg _)),
       norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (hc.trans hy).le _), ← mul_assoc]
     exact mul_le_mul_of_nonneg_right (integral_Ioo_indicator_sub_rpow_le hα hc hcb hy)
       (norm_nonneg _)
@@ -301,7 +305,8 @@ private theorem ae_integrableOn_Ioi_sub_cpow_smul (hα : 0 < α.re) {c b : ℝ} 
     ae_restrict_mem measurableSet_Ioo] with x hx hxI
   refine (IntegrableOn.mono_set hx (Ioi_subset_Ioi hxI.1.le)).congr_fun (fun y hy ↦ ?_)
     measurableSet_Ioi
-  simp only [convergenceKernel, indicator_of_mem (show (x, y) ∈ {p : ℝ × ℝ | p.1 < p.2} from hy)]
+  have hxy : (x, y) ∈ {p : ℝ × ℝ | p.1 < p.2} := by simpa only [mem_ofPred_eq, mem_Ioi] using hy
+  simp only [convergenceKernel, indicator_of_mem hxy]
 
 /-- **Convergence of the Weyl integral.** If `0 < Re α`, `a ≥ 0` and
 `∫_a^∞ ‖f(y)‖ y^(Re α - 1) dy < ∞`, then for almost every `x > a` the integral
@@ -342,17 +347,6 @@ private theorem semigroupKernel_apply_right (α β : ℂ) (g : ℝ → E) (s t :
       (fun t ↦ ((s : ℂ) ^ (α - 1) * ((t - s : ℝ) : ℂ) ^ (β - 1)) • g t) t := by
   simp only [semigroupKernel, indicator_apply, mem_ofPred_eq, mem_Ioi]
 
-/-- For `0 < Re α` and `0 < Re β`, the beta kernel `s ↦ s^(α - 1) (t - s)^(β - 1)` is integrable
-on `(0, t)`. -/
-private theorem integrableOn_Ioo_cpow_mul_sub_cpow (hα : 0 < α.re) (hβ : 0 < β.re) (t : ℝ) :
-    IntegrableOn (fun s : ℝ ↦ (s : ℂ) ^ (α - 1) * ((t - s : ℝ) : ℂ) ^ (β - 1)) (Ioo 0 t) := by
-  have hker := integrableOn_Ioo_sub_rpow_mul_sub_rpow hα hβ 0 t
-  simp only [sub_zero] at hker
-  refine hker.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hs.1, norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hs.2),
-    sub_re, sub_re, one_re]
-
 /-- The kernel is integrable on `(0, ∞)²`: its `s`-integral is the real beta integral
 `B(Re α, Re β) t^(Re α + Re β - 1) ‖g(t)‖`. -/
 private theorem integrable_semigroupKernel (hα : 0 < α.re) (hβ : 0 < β.re)
@@ -368,7 +362,9 @@ private theorem integrable_semigroupKernel (hα : 0 < α.re) (hβ : 0 < β.re)
   · simp only [semigroupKernel_apply_left]
     rw [integrable_indicator_iff measurableSet_Iio, IntegrableOn,
       Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ioi]
-    exact (integrableOn_Ioo_cpow_mul_sub_cpow hα hβ t).smul_const (g t)
+    have hker := integrableOn_Ioo_sub_cpow_mul_sub_cpow hα hβ 0 t
+    simp only [sub_zero] at hker
+    exact hker.smul_const (g t)
   · refine (hg.const_mul (ProbabilityTheory.beta α.re β.re)).congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     have hval := integral_Ioo_sub_rpow_mul_sub_rpow hα hβ ht
@@ -378,8 +374,8 @@ private theorem integrable_semigroupKernel (hα : 0 < α.re) (hβ : 0 < β.re)
       intro s hs
       simp only [semigroupKernel_apply_left, indicator_apply, mem_Iio]
       split_ifs with hst
-      · rw [norm_smul, norm_mul, norm_cpow_eq_rpow_re_of_pos hs,
-          norm_cpow_eq_rpow_re_of_pos (sub_pos.2 hst), sub_re, sub_re, one_re]
+      · rw [norm_smul, norm_mul, norm_ofReal_sub_cpow_sub_one β hst,
+          norm_cpow_eq_rpow_re_of_pos hs, sub_re, one_re]
       · exact norm_zero
     rw [setIntegral_congr_fun measurableSet_Ioi hsec, integral_indicator measurableSet_Iio,
       Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ioi, integral_mul_const, hval,
