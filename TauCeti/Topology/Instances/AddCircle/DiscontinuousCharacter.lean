@@ -57,7 +57,8 @@ theorem exists_monoidHom_circle_not_continuous :
     have : f ((n : ℝ) * T) = 0 := by simpa using hf0 n
     simp [g, this]
   let χ : Multiplicative (AddCircle T) →* Circle :=
-    AddMonoidHom.toMultiplicativeLeft (QuotientAddGroup.lift _ (Real.probChar.toAddMonoidHom.comp g) hg)
+    AddMonoidHom.toMultiplicativeLeft
+      (QuotientAddGroup.lift _ (Real.probChar.toAddMonoidHom.comp g) hg)
   have hχ (x : ℝ) : χ (Multiplicative.ofAdd (x : AddCircle T)) = Circle.exp (g x) := by
     simp [χ, Real.probChar_apply']
   refine ⟨χ, fun hc ↦ Circle.exp_pi_ne_one ?_⟩
