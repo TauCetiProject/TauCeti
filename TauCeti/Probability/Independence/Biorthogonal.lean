@@ -141,7 +141,8 @@ theorem integral_mul_conj_endpointRepresentative (ha : Integrable a μ)
     (hp : 0 < ∫ ω, ‖a ω‖ ∂μ) :
     ∫ ω, a ω * conj ((μ.map a).endpointRepresentative (a ω)) ∂μ = 1 := by
   simp_rw [Measure.mul_conj_endpointRepresentative,
-    integral_map ha.aemeasurable (by fun_prop : AEStronglyMeasurable (fun z : 𝕜 ↦ ‖z‖) (μ.map a))]
+    integral_map ha.aemeasurable
+      (by fun_prop : AEStronglyMeasurable (fun z : 𝕜 ↦ ‖z‖) (μ.map a))]
   rw [integral_ofReal, integral_div, div_self hp.ne', RCLike.ofReal_one]
 
 /-- The essential supremum of the normalized phase is exactly the reciprocal mean modulus. -/
@@ -157,7 +158,7 @@ theorem eLpNorm_endpointRepresentative (ha : Integrable a μ)
     rw [integral_map ha.aemeasurable
       (by fun_prop : AEStronglyMeasurable (fun z : 𝕜 ↦ ‖z‖) (μ.map a))] at hb
     simpa only [hnorm, ENNReal.ofReal_inv_of_pos hp] using hb
-  · exact ha.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
+  · exact TauCeti.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
       (ha.integral_mul_conj_endpointRepresentative hp)
 
 /-- Among all scalar tests with pairing one, the normalized phase has minimal essential
@@ -169,7 +170,7 @@ theorem eLpNorm_endpointRepresentative_le (ha : Integrable a μ) {b : Ω → �
     (p := (1 : ℝ≥0∞)) (q := ∞) hab
   have hp := ha.eLpNorm_one_ne_zero_iff.mp h0
   rw [ha.eLpNorm_endpointRepresentative hp]
-  exact ha.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one hab
+  exact TauCeti.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one hab
 
 end MeasureTheory.Integrable
 
@@ -193,7 +194,7 @@ theorem endpoint_biorthogonal (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ
   · exact fun i ↦ (ha i).integral_mul_conj_endpointRepresentative (hp i)
   · intro i j hij
     exact (hi hij).integral_mul_comp_eq_zero (ha i).aemeasurable (ha j).aemeasurable
-      (hc i) ((continuous_star.measurable.comp
+      (hc i) ((RCLike.continuous_conj.measurable.comp
         (μ.map (a j)).measurable_endpointRepresentative).aestronglyMeasurable)
   · intro i
     rw [(ha i).eLpNorm_endpointRepresentative (hp i)]

@@ -58,8 +58,8 @@ integration-by-parts arguments:
   vector-valued functions.
 * `TauCeti.one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one`: a scalar pairing equal to one
   forces the product of the conjugate-exponent seminorms to be at least one.
-  `MeasureTheory.Integrable.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one` gives the resulting
-  lower bound on the essential supremum of a test against an integrable coordinate.
+  `TauCeti.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one` gives the resulting
+  lower bound on the essential supremum of a test against any coordinate.
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
@@ -520,16 +520,16 @@ theorem eLpNorm_ne_zero_of_integral_mul_conj_eq_one {Ω 𝕜 : Type*}
   intro h
   simp [h] at hb
 
-/-- Any scalar test pairing to one with an integrable coordinate has essential supremum
+/-- Any scalar test pairing to one with a coordinate has essential supremum
 at least the reciprocal of the coordinate's `L¹` seminorm. -/
-theorem _root_.MeasureTheory.Integrable.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
+theorem inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
     {Ω 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {a b : Ω → 𝕜}
-    (ha : Integrable a μ) (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
+    (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
     (eLpNorm a 1 μ)⁻¹ ≤ eLpNorm b ∞ μ := by
   have hb := one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
   have h0 := eLpNorm_ne_zero_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
   exact (ENNReal.inv_le_iff_le_mul (fun _ ↦ h0)
-    (fun h ↦ ((memLp_one_iff_integrable.mpr ha).eLpNorm_ne_top h).elim)).2 hb
+    (fun _ h ↦ by simp [h] at hb)).2 hb
 
 /-- **Hölder's inequality** for the Bochner integral of a pointwise evaluation:
 `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ` for a field `f` of continuous linear maps
