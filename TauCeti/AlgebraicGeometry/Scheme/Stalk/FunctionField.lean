@@ -215,7 +215,7 @@ theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
       have h1 : ιW (algebraMap Γ(X, U) Γ(Y, W) r) = X.germToFunctionField U r := by
         simpa [ιW, sectionToBaseFunctionField, RingHom.algebraMap_toAlgebra] using
           congrArg (fun h : Γ(X, U) ⟶ X.functionField ↦ h r) hcomp
-      simp [h1, X.algebraMap_germ_eq_germToFunctionField hηU]
+      simp [h1, sectionToBaseFunctionField_apply]
     rintro _ ⟨y, rfl⟩
     have hy' : y ∈ Subring.closure
         (Set.range (algebraMap Γ(X, U) Γ(Y, W)) ∪ (s : Set Γ(Y, W))) :=
