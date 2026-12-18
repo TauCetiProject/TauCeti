@@ -455,26 +455,25 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 open AlgebraicGeometry TauCeti.AlgebraicGeometry
 
-variable {K L : Type u} [Field K] [Field L] [Algebra K L]
-  {X Y : Scheme.{u}} {f : X ⟶ Spec (.of K)}
-  {g : Y ⟶ Spec (.of L)} {π : Y ⟶ X}
+variable {L : Type u} [Field L] {S X Y : Scheme.{u}} {f : X ⟶ S}
+  {h : Spec (.of L) ⟶ S} {g : Y ⟶ Spec (.of L)} {π : Y ⟶ X}
 
-/-- If the reduced structure on a closed set is geometrically reduced over the ground
-field, it commutes with extension of scalars. -/
+/-- The reduced structure on a closed set commutes with pullback to a field-valued point
+when the reduced subscheme is geometrically reduced over the base. -/
 theorem comap_vanishingIdeal_of_geometricallyReduced
-    (H : IsPullback π g f (Spec.map (CommRingCat.ofHom (algebraMap K L))))
+    (H : IsPullback π g f h)
     (Z : TopologicalSpace.Closeds X) [GeometricallyReduced ((vanishingIdeal Z).subschemeι ≫ f)] :
     (vanishingIdeal Z).comap π =
       vanishingIdeal (Z.preimage π.continuous) := by
   let I := vanishingIdeal Z
   have hp := I.isPullback_subschemeMap_comap f H
   have : AlgebraicGeometry.IsReduced (I.comap π).subscheme :=
-    isReduced_of_isOpenImmersion hp.isoPullback.hom
-  have h : (I.comap π).support = Z.preimage π.continuous := by
+    GeometricallyReduced.geometrically_isReduced (f := I.subschemeι ≫ f) h _ _ hp
+  have hsupport : (I.comap π).support = Z.preimage π.continuous := by
     rw [support_comap]
     exact congrArg (fun S : TopologicalSpace.Closeds X ↦ S.preimage π.continuous)
       (TopologicalSpace.Closeds.ext (coe_support_vanishingIdeal Z))
-  rw [← h]
+  rw [← hsupport]
   exact ((I.comap π).vanishingIdeal_support_of_isReduced).symm
 
 end AlgebraicGeometry.Scheme.IdealSheafData
