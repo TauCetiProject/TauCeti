@@ -5,19 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.TestFunctionDensity
+import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 
 /-!
-# Testing Fourier multiplier estimates on Schwartz data
+# Testing Fourier multiplier estimates on Schwartz data and test functions
 
 For an essentially bounded, operator-norm Bochner measurable symbol, an estimate on Schwartz
 frequency data extends to every integrable datum whose inverse transform lies in `Lᵖ`, for
 `1 ≤ p < ∞`. Joint density controls the frequency data in `L¹` and their inverse transforms in
 `Lᵖ`; continuity of the inverse Fourier integral and Fatou's lemma pass the estimate to the limit.
+
+For an arbitrary Fourier symbol, which need only have strongly measurable fixed-vector orbits, an
+estimate on smooth compactly supported spatial inputs extends in the same way
+(`TauCeti.eLpNorm_fourierInv_clm_apply_le_of_forall_hasCompactSupport`). Here the essential
+symbol bound controls the inverse transforms pointwise by the `L¹` distance of the data.
 
 ## References
 
@@ -72,6 +79,62 @@ theorem eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap {p : ℝ≥0∞}
     (fun n ↦ (hdata _ (s n).integrable).continuous_fourierInv.aestronglyMeasurable) _
     (hdata v hv).continuous_fourierInv.aestronglyMeasurable (.of_forall hpoint)).trans
       ((liminf_le_liminf (.of_forall fun n ↦ hS (s n))).trans_eq
+        (ENNReal.Tendsto.const_mul hnorm (.inr ENNReal.coe_ne_top)).liminf_eq)
+
+/-- An estimate on smooth compactly supported spatial inputs extends to the full inverse Fourier
+core. The symbol need only be a Fourier symbol: its fixed-vector orbits are strongly measurable,
+but it need not be Bochner measurable in operator norm. -/
+theorem eLpNorm_fourierInv_clm_apply_le_of_forall_hasCompactSupport {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) {m : V → X →L[ℂ] Y} (hm : IsFourierSymbol volume m) {C : ℝ≥0}
+    (hφ : ∀ φ : V → X, ContDiff ℝ (⊤ : ℕ∞) φ → HasCompactSupport φ →
+      eLpNorm (𝓕⁻ fun ξ ↦ m ξ (𝓕 φ ξ)) p volume ≤ C * eLpNorm φ p volume)
+    {v : V → X} (hv : Integrable v) (hvp : MemLp (𝓕⁻ v) p volume) :
+    eLpNorm (𝓕⁻ fun ξ ↦ m ξ (v ξ)) p volume ≤ C * eLpNorm (𝓕⁻ v) p volume := by
+  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.1 hm).1
+  -- Approximate the datum jointly by transforms of test functions.
+  have happrox (j : ℕ) : ∃ φ : V → X, ContDiff ℝ (⊤ : ℕ∞) φ ∧ HasCompactSupport φ ∧
+      eLpNorm (v - 𝓕 φ) 1 volume + eLpNorm (𝓕⁻ v - φ) p volume < (j + 1 : ℝ≥0∞)⁻¹ :=
+    hv.exists_contDiff_hasCompactSupport_eLpNorm_sub_fourier_add_eLpNorm_fourierInv_sub_lt hp
+      hvp (by simp)
+  choose φ hφd hφc hφε using happrox
+  have hjlim : Tendsto (fun j : ℕ ↦ (j + 1 : ℝ≥0∞)⁻¹) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one] using
+      ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
+  have h1 : Tendsto (fun j ↦ eLpNorm (v - 𝓕 (φ j)) 1 volume) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hjlim (fun _ ↦ bot_le)
+      fun j ↦ le_self_add.trans (hφε j).le
+  have hpv : Tendsto (fun j ↦ eLpNorm (𝓕⁻ v - φ j) p volume) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hjlim (fun _ ↦ bot_le)
+      fun j ↦ le_add_self.trans (hφε j).le
+  have hFφ (j : ℕ) : Integrable (𝓕 (φ j)) := by
+    have hψ : ⇑((hφc j).toSchwartzMap (hφd j)) = φ j := funext ((hφc j).toSchwartzMap_toFun _)
+    rw [← hψ, ← SchwartzMap.fourier_coe]
+    exact (𝓕 ((hφc j).toSchwartzMap (hφd j)) : 𝓢(V, X)).integrable
+  -- The outputs converge pointwise, since the data converge in `L¹`.
+  have hpt (x : V) : Tendsto (fun j ↦ 𝓕⁻ (fun ξ ↦ m ξ (𝓕 (φ j) ξ)) x) atTop
+      (𝓝 (𝓕⁻ (fun ξ ↦ m ξ (v ξ)) x)) := by
+    rw [tendsto_iff_edist_tendsto_0]
+    have hBl := ENNReal.Tendsto.const_mul h1 (Or.inr (ENNReal.ofReal_ne_top (r := max B 0)))
+    rw [mul_zero] at hBl
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hBl (fun _ ↦ bot_le)
+      fun j ↦ ?_
+    have hsub : (fun ξ ↦ m ξ (𝓕 (φ j) ξ)) - (fun ξ ↦ m ξ (v ξ)) =
+        fun ξ ↦ m ξ ((𝓕 (φ j) - v) ξ) := funext fun ξ ↦ by simp
+    rw [eDist_eq_eNorm_sub, ← Pi.sub_apply (𝓕⁻ _),
+      ← (hm.integrable_apply (hFφ j)).fourierInv_sub (hm.integrable_apply hv), hsub,
+      eLpNorm_sub_comm, eLpNorm_one_eq_lintegral_eNorm ((hFφ j).sub hv).aestronglyMeasurable,
+      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine (Real.enorm_fourierInv_le_lintegral_enorm _ x).trans (lintegral_mono_ae ?_)
+    filter_upwards [hB] with ξ hξ
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (le_max_right _ _)]
+    exact ENNReal.ofReal_le_ofReal ((m ξ).le_of_opNorm_le (hξ.trans (le_max_left _ _)) _)
+  have hnorm : Tendsto (fun j ↦ eLpNorm (φ j) p volume) atTop (𝓝 (eLpNorm (𝓕⁻ v) p volume)) := by
+    simpa only [sub_zero] using
+      tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := (0 : V → X)) hpv
+  exact (Lp.eLpNorm_lim_le_liminf_eLpNorm
+    (fun j ↦ (hm.integrable_apply (hFφ j)).continuous_fourierInv.aestronglyMeasurable) _
+    (hm.integrable_apply hv).continuous_fourierInv.aestronglyMeasurable (.of_forall hpt)).trans
+      ((liminf_le_liminf (.of_forall fun j ↦ hφ _ (hφd j) (hφc j))).trans_eq
         (ENNReal.Tendsto.const_mul hnorm (.inr ENNReal.coe_ne_top)).liminf_eq)
 
 end TauCeti
