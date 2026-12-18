@@ -82,7 +82,7 @@ theorem genEigenspace_inv (g : GeneralLinearGroup K V) (μ : K) (k : ℕ∞) :
   have hμ₀ : μ ≠ 0 := by
     rintro rfl
     have hbot := Module.End.maxGenEigenspace_zero_eq_bot_of_injective
-      (show Function.Injective (g : End K V) from g.toLinearEquiv.injective)
+      (F := (g : End K V)) g.toLinearEquiv.injective
     exact hv₀ ((Submodule.mem_bot K).mp
       (hbot ▸ (Module.End.genEigenspace (g : End K V) 0).monotone le_top hv))
   obtain ⟨l, hl, hv⟩ := Module.End.mem_genEigenspace.mp hv
