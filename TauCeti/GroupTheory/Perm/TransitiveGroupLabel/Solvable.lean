@@ -250,9 +250,7 @@ of `7T1`, `7T2` and `7T3` are contained in that of `7T4`: the second generators
 six-cycle `(0 2 1 5 3 4)` generating `7T4` with the rotation `finRotate 7`. -/
 theorem referenceSubgroup_seven_le_referenceSubgroup_seven_three {j : TransitiveGroupIndex 7}
     (hj : (j : ℕ) ≤ 3) : referenceSubgroup 7 j ≤ referenceSubgroup 7 ⟨3, by simp⟩ := by
-  have hr : finRotate 7 ∈ referenceSubgroup 7 ⟨3, by simp⟩ := by
-    rw [referenceSubgroup_seven_three]
-    exact Subgroup.subset_closure (by simp)
+  have hr := finRotate_mem_referenceSubgroup_seven ⟨3, by simp⟩
   have hf : c[0, 2, 1, 5, 3, 4] ∈ referenceSubgroup 7 ⟨3, by simp⟩ := by
     rw [referenceSubgroup_seven_three]
     exact Subgroup.subset_closure (by simp)
@@ -330,9 +328,7 @@ theorem not_isSolvable_referenceSubgroup_seven {j : TransitiveGroupIndex 7} (hj 
   have := isPerfect_referenceSubgroup_seven_four
   have : Nontrivial (referenceSubgroup 7 ⟨4, by simp⟩) := by
     rw [Subgroup.nontrivial_iff_ne_bot, Ne, Subgroup.eq_bot_iff_forall]
-    refine fun h ↦ absurd (h (finRotate 7) ?_) (by decide)
-    rw [referenceSubgroup_seven_four]
-    exact Subgroup.subset_closure (by simp)
+    exact fun h ↦ absurd (h _ (finRotate_mem_referenceSubgroup_seven _)) (by decide)
   intro hsolv
   exact Group.IsPerfect.not_isSolvable _
     (Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hle))

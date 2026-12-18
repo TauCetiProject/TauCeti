@@ -55,7 +55,7 @@ family is empty outside degrees one through seven.
 
 ## References
 
-* LMFDB, *Transitive groups*, entries of degrees at most six.
+* LMFDB, *Transitive groups*, entries of degrees at most seven.
 * G. Butler and J. McKay, *The transitive groups of degree up to eleven*.
 * A. Hulpke, *TransGrp*, the transitive-groups library of GAP, file `lib/trans.grp`.
 -/
@@ -488,6 +488,21 @@ theorem referenceSubgroup_seven_six :
     referenceSubgroup 7 ⟨6, by simp⟩ = ⊤ :=
   (rfl)
 
+/-- Every degree-seven reference subgroup contains the rotation `finRotate 7`: it is the first
+generator of `7T1` through `7T5`, and it is an even permutation. -/
+theorem finRotate_mem_referenceSubgroup_seven (j : TransitiveGroupIndex 7) :
+    finRotate 7 ∈ referenceSubgroup 7 j := by
+  obtain ⟨k, hk⟩ := j
+  rw [numTransitiveGroups_seven] at hk
+  interval_cases k
+  all_goals simp only [referenceSubgroup_seven_zero, referenceSubgroup_seven_one,
+    referenceSubgroup_seven_two, referenceSubgroup_seven_three, referenceSubgroup_seven_four,
+    referenceSubgroup_seven_five, referenceSubgroup_seven_six, mem_alternatingGroup,
+    Subgroup.mem_top]
+  all_goals first
+    | exact Subgroup.subset_closure (by simp)
+    | decide
+
 private theorem isPretransitive_referenceSubgroup4_one :
     IsPretransitive (referenceSubgroup4 1) (Fin 4) := by
   let K := alternatingGroup.kleinFour (Fin 4)
@@ -568,29 +583,6 @@ private theorem isPretransitive_referenceSubgroup_six (j : TransitiveGroupIndex 
   · rw [referenceSubgroup_six_fifteen]
     exact isPretransitive_of_finRotate_mem (n := 6) (G := ⊤) (by simp)
 
-/-- Every degree-seven reference subgroup acts transitively: each contains the rotation
-`finRotate 7`. -/
-private theorem isPretransitive_referenceSubgroup_seven (j : TransitiveGroupIndex 7) :
-    IsPretransitive (referenceSubgroup 7 j) (Fin 7) := by
-  refine isPretransitive_of_finRotate_mem ?_
-  obtain ⟨k, hk⟩ := j
-  have hk7 : k < 7 := by simpa using hk
-  interval_cases k
-  · rw [referenceSubgroup_seven_zero]
-    exact Subgroup.subset_closure (by simp)
-  · rw [referenceSubgroup_seven_one]
-    exact Subgroup.subset_closure (by simp)
-  · rw [referenceSubgroup_seven_two]
-    exact Subgroup.subset_closure (by simp)
-  · rw [referenceSubgroup_seven_three]
-    exact Subgroup.subset_closure (by simp)
-  · rw [referenceSubgroup_seven_four]
-    exact Subgroup.subset_closure (by simp)
-  · rw [referenceSubgroup_seven_five, mem_alternatingGroup]
-    decide
-  · rw [referenceSubgroup_seven_six]
-    exact Subgroup.mem_top _
-
 /-- Every reference subgroup acts transitively in its defining permutation representation. -/
 theorem isPretransitive_referenceSubgroup :
     ∀ (n : ℕ) (j : TransitiveGroupIndex n),
@@ -622,7 +614,7 @@ theorem isPretransitive_referenceSubgroup :
       · rw [referenceSubgroup_five_four]
         exact isPretransitive_of_finRotate_mem (n := 5) (G := ⊤) (by simp)
   | 6, j => isPretransitive_referenceSubgroup_six j
-  | 7, j => isPretransitive_referenceSubgroup_seven j
+  | 7, j => isPretransitive_of_finRotate_mem (finRotate_mem_referenceSubgroup_seven j)
   | _ + 8, j => j.elim0
 
 /-- **The degree divides the order of a reference subgroup.** The order of the reference subgroup
