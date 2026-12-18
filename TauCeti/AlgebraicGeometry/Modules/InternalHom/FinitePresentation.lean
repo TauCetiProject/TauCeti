@@ -51,10 +51,20 @@ noncomputable section
 
 variable {X : Scheme.{u}}
 
+-- Presentation maps and ihomFreeIso live in SheafOfModules. Use the instances underlying
+-- X.Modules here so kernel composition and internal Hom use the same category throughout.
 private theorem isFinitePresentation_ihom_of_presentation [IsLocallyNoetherian X]
-    (M N : X.Modules) (P : M.Presentation) [P.IsFinite]
+    (M N : _root_.SheafOfModules.{u} X.ringCatSheaf) (P : M.Presentation) [P.IsFinite]
     [N.IsQuasicoherent] [N.IsFiniteType] :
+    letI : MonoidalCategory (_root_.SheafOfModules.{u} X.ringCatSheaf) := instMonoidalCategory X
+    letI : MonoidalClosed (_root_.SheafOfModules.{u} X.ringCatSheaf) := instMonoidalClosed X
     ((ihom M).obj N).IsFinitePresentation := by
+  let : Preadditive (_root_.SheafOfModules.{u} X.ringCatSheaf) :=
+    inferInstanceAs (Preadditive X.Modules)
+  let : MonoidalCategory (_root_.SheafOfModules.{u} X.ringCatSheaf) := instMonoidalCategory X
+  let : BraidedCategory (_root_.SheafOfModules.{u} X.ringCatSheaf) :=
+    (TauCeti.SheafOfModules.symmetricCategory X.sheaf).toBraidedCategory
+  let : MonoidalClosed (_root_.SheafOfModules.{u} X.ringCatSheaf) := instMonoidalClosed X
   let f := P.relations.π ≫ kernel.ι P.generators.π
   have : P.generators.IsFiniteType := SheafOfModules.Presentation.IsFinite.isFiniteType_generators
   have : P.relations.IsFiniteType := SheafOfModules.Presentation.IsFinite.isFiniteType_relations
