@@ -97,14 +97,12 @@ theorem coeff_zero_equivMathlibTilt_symm
     uniformTilt.coeff p K 0 (WithAbs.ofAbs ((equivMathlibTilt p K).symm x)) =
       PreTilt.untiltFraction 𝒪[K] p _ K x := by
   -- both sides are multiplicative, preserve zero and agree on `PreTilt O_K p`
-  let sharp : uniformTilt p K →*₀ K :=
-    { uniformTilt.coeff p K 0 with map_zero' := uniformTilt.coeff_zero 0 }
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := PreTilt 𝒪[K] p) x
   have hsharp (z : PreTilt 𝒪[K] p) :
-      sharp (WithAbs.ofAbs ((equivMathlibTilt p K).symm (algebraMap _ _ z))) = z.untilt := by
-    simp [sharp]
-  -- the goal is `sharp` applied to `x`, by definition of `sharp`
-  change sharp _ = _
+      uniformTilt.coeffMonoidWithZeroHom p K 0
+        (WithAbs.ofAbs ((equivMathlibTilt p K).symm (algebraMap _ _ z))) = z.untilt := by
+    simp
+  rw [← uniformTilt.coe_coeffMonoidWithZeroHom]
   simp only [map_div₀, WithAbs.ofAbs_div, hsharp, PreTilt.untiltFraction_algebraMap,
     Algebra.algebraMap_ofSubsemiring_apply]
 
