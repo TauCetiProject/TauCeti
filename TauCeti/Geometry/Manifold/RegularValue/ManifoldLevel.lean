@@ -224,7 +224,6 @@ omit [IsManifold I m M] in
 /-- The preferred regular-fibre atlas makes a regular fibre locally connected. -/
 theorem locallyConnectedSpace_regularFiber (hm : 1 ≤ m) (hf : ContMDiff I J m f)
     (hc : J.IsInteriorPoint c) (hreg : IsRegularValue I J f c) :
-    letI := regularFiberChartedSpace hm hf hc hreg
     LocallyConnectedSpace {x : M // f x = c} := by
   let := regularFiberChartedSpace hm hf hc hreg
   exact ChartedSpace.locallyConnectedSpace (Fin (finrank ℝ E - finrank ℝ F) → ℝ) _

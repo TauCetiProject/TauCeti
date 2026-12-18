@@ -58,7 +58,7 @@ variable {m : ℕ∞ω} [IsManifold I m M]
 
 /-- **A regular level is locally bicollared.** Every point of the regular level `{x | f x = a}` has
 a neighbourhood in the level whose inclusion into `M` extends to an open embedding of the product
-of that neighbourhood with `ℝ`, with the level as the zero slice. -/
+of that neighbourhood with `ℝ`, with that neighbourhood as the zero slice. -/
 theorem isLocallyBicollared_coe_regularLevel (hm : 1 ≤ m)
     (hreg : IsRegularValue I 𝓘(ℝ) f a) (hf : ContMDiff I 𝓘(ℝ) m f) :
     IsLocallyBicollared (Subtype.val : {x : M // f x = a} → M) := by
@@ -97,37 +97,29 @@ theorem exists_isBicollar_coe_regularLevel [T2Space M] (hm : 1 ≤ m)
       IsBicollar (Subtype.val : {x : M // f x = a} → M) b ∧
         MapsTo b (univ ×ˢ Ioi (0 : ℝ)) {x | f x < a} ∧
         MapsTo b (univ ×ˢ Iio (0 : ℝ)) {x | a < f x} := by
-  let := regularFiberChartedSpace (f := f) (c := a) hm hf
-    (BoundarylessManifold.isInteriorPoint) hreg
   have : CompactSpace {x : M // f x = a} := isCompact_iff_compactSpace.mp hcompactLevel
   have : LocallyConnectedSpace {x : M // f x = a} :=
     locallyConnectedSpace_regularFiber (f := f) (c := a) hm hf
       (BoundarylessManifold.isInteriorPoint) hreg
   have hloc := isLocallyBicollared_coe_regularLevel (f := f) (a := a) hm hreg hf
-  set A : Set M := {x | f x < a} with hAdef
-  set B : Set M := {x | a < f x} with hBdef
-  have hA : IsOpen A := by
-    rw [hAdef]
-    exact isOpen_lt hf.continuous continuous_const
-  have hB : IsOpen B := by
-    rw [hBdef]
-    exact isOpen_lt continuous_const hf.continuous
-  have hAB : Disjoint A B := by
-    rw [hAdef, hBdef]
+  have hA : IsOpen {x | f x < a} := isOpen_lt hf.continuous continuous_const
+  have hB : IsOpen {x | a < f x} := isOpen_lt continuous_const hf.continuous
+  have hAB : Disjoint {x | f x < a} {x | a < f x} := by
     refine Set.disjoint_left.mpr fun x h1 h2 => ?_
     simp only [mem_ofPred_eq] at h1 h2
     exact lt_asymm h1 h2
-  have hcompl : (range (Subtype.val : {x : M // f x = a} → M))ᶜ = A ∪ B := by
-    rw [Subtype.range_val_subtype, hAdef, hBdef]
+  have hcompl : (range (Subtype.val : {x : M // f x = a} → M))ᶜ =
+      {x | f x < a} ∪ {x | a < f x} := by
+    rw [Subtype.range_val_subtype]
     ext x
     simp only [mem_compl_iff, mem_ofPred_eq, mem_union]
     exact ne_iff_lt_or_gt
-  have hclA : range (Subtype.val : {x : M // f x = a} → M) ⊆ closure A := by
+  have hclA : range (Subtype.val : {x : M // f x = a} → M) ⊆ closure {x | f x < a} := by
     rintro _ ⟨x, rfl⟩
-    rw [hAdef, hreg.closure_setOfPred_lt (isClosed_le hf.continuous continuous_const)
+    rw [hreg.closure_setOfPred_lt (isClosed_le hf.continuous continuous_const)
       (fun _ _ => BoundarylessManifold.isInteriorPoint)]
     exact x.property.le
-  have hclB : range (Subtype.val : {x : M // f x = a} → M) ⊆ closure B := by
+  have hclB : range (Subtype.val : {x : M // f x = a} → M) ⊆ closure {x | a < f x} := by
     rintro _ ⟨x, rfl⟩
     have hregneg : IsRegularValue I 𝓘(ℝ) (-f) (-a) := by
       rw [isRegularValue_neg_iff]
@@ -137,14 +129,13 @@ theorem exists_isBicollar_coe_regularLevel [T2Space M] (hm : 1 ≤ m)
       rw [hregneg.closure_setOfPred_lt (isClosed_le hfneg.continuous continuous_const)
         (fun _ _ => BoundarylessManifold.isInteriorPoint)]
       simp [x.property]
-    simpa [hBdef, neg_lt_neg_iff] using hmem
-  have htwo : IsLocallyBicollaredWithSides (Subtype.val : {x : M // f x = a} → M) A B :=
+    simpa [neg_lt_neg_iff] using hmem
+  have htwo : IsLocallyBicollaredWithSides (Subtype.val : {x : M // f x = a} → M)
+      {x | f x < a} {x | a < f x} :=
     hloc.isLocallyBicollaredWithSides_of_range_subset_closure IsEmbedding.subtypeVal hA hB hAB
       hcompl hclA hclB
   obtain ⟨b, hb, hpos, hneg⟩ := htwo.exists_isBicollar Subtype.val_injective hA hB hAB
-  refine ⟨b, hb, ?_, ?_⟩
-  · simpa [hAdef] using hpos
-  · simpa [hBdef] using hneg
+  exact ⟨b, hb, hpos, hneg⟩
 
 /-- **Each connected component of a compact regular level is bicollared.** The bicollar is the
 restriction of the global one to the open component, with the same side information. -/
@@ -156,8 +147,6 @@ theorem exists_isBicollar_connectedComponent_regularLevel [T2Space M] (hm : 1 �
       IsBicollar ((Subtype.val : {x : M // f x = a} → M) ∘ Subtype.val) b ∧
         MapsTo b (univ ×ˢ Ioi (0 : ℝ)) {x | f x < a} ∧
         MapsTo b (univ ×ˢ Iio (0 : ℝ)) {x | a < f x} := by
-  let := regularFiberChartedSpace (f := f) (c := a) hm hf
-    (BoundarylessManifold.isInteriorPoint) hreg
   have : LocallyConnectedSpace {x : M // f x = a} :=
     locallyConnectedSpace_regularFiber (f := f) (c := a) hm hf
       (BoundarylessManifold.isInteriorPoint) hreg
@@ -165,15 +154,11 @@ theorem exists_isBicollar_connectedComponent_regularLevel [T2Space M] (hm : 1 �
     exists_isBicollar_coe_regularLevel (f := f) (a := a) hm hreg hf hcompactLevel
   refine ⟨b ∘ Prod.map (Subtype.val : connectedComponent p → {x : M // f x = a}) id,
     hb.restrict isOpen_connectedComponent, ?_, ?_⟩
-  · intro q ht
-    have hq : Prod.map (Subtype.val : connectedComponent p → {x : M // f x = a}) id q =
-        ((q.1 : {x : M // f x = a}), q.2) := rfl
-    simpa [Function.comp_apply, hq] using
-      hpos (x := ((q.1 : {x : M // f x = a}), q.2)) ⟨mem_univ _, ht.2⟩
-  · intro q ht
-    have hq : Prod.map (Subtype.val : connectedComponent p → {x : M // f x = a}) id q =
-        ((q.1 : {x : M // f x = a}), q.2) := rfl
-    simpa [Function.comp_apply, hq] using
-      hneg (x := ((q.1 : {x : M // f x = a}), q.2)) ⟨mem_univ _, ht.2⟩
+  · exact hpos.comp (f := Prod.map
+      (Subtype.val : connectedComponent p → {x : M // f x = a}) id)
+      (fun q hq => by simpa [Prod.map_apply'] using hq)
+  · exact hneg.comp (f := Prod.map
+      (Subtype.val : connectedComponent p → {x : M // f x = a}) id)
+      (fun q hq => by simpa [Prod.map_apply'] using hq)
 
 end TauCeti
