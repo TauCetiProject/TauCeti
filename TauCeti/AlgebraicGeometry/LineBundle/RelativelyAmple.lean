@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.LineBundle.Twisted.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -59,7 +60,8 @@ Relative ampleness behaves well under composition of morphisms. If `g : S ⟶ T`
 for instance affine, then a class relatively ample for `f` is relatively ample for `f ≫ g`
 (`LineBundleClass.IsRelativelyAmple.comp_of_isQuasiAffine`): over an affine open of `T` the base
 of the restriction of `f` is quasi-affine. Conversely, relative ampleness for `f ≫ g` descends to
-`f` when `g` is separated (`LineBundleClass.IsRelativelyAmple.of_comp`). For two relatively ample
+`f` when `g` has affine diagonal, for instance when it is separated
+(`LineBundleClass.IsRelativelyAmple.of_comp`). For two relatively ample
 classes, `a` for `f : X ⟶ S` and `b` for `g : S ⟶ T` with `T` quasi-compact, the class
 `a * f^*b ^ n` is relatively ample for `f ≫ g` for all large `n`
 (`LineBundleClass.IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow`, Stacks
@@ -107,7 +109,8 @@ Tag 0C4K): over each of finitely many affine opens of `T` this is the absolute s
   `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.comp_of_isAffineHom`: relative
   ampleness is preserved by composition with a quasi-affine, in particular an affine, morphism.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_comp`: relative ampleness for
-  `f ≫ g` implies relative ampleness for `f` when `g` is separated; for affine `g` the two are
+  `f ≫ g` implies relative ampleness for `f` when `g` has affine diagonal, for instance when it is
+  separated; for affine `g` the two are
   equivalent (`LineBundleClass.isRelativelyAmple_comp_iff`).
 * `LineBundleClass.IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow`:
   over a quasi-compact base, if `a` is relatively ample for `f` and `b` for `g`, then
@@ -118,6 +121,10 @@ Tag 0C4K): over each of finitely many affine opens of `T` this is the absolute s
 * The Stacks Project, *Morphisms of Schemes*, Section *Relatively ample sheaves*: the definition
   of a relatively ample invertible sheaf and its first properties.
 * A. Grothendieck, *EGA II*, Section 4.6.
+* The statements and proof plans of the composition lemmas and of Stacks Tag 0C4K are adapted
+  from the lookahead branch lookahead/StableReduction/relative-ampleness of
+  roed-math/TauCeti-w2-fresh (commit efa6fc8f3735), rewritten for this file's definition of
+  `IsRelativelyAmple`.
 -/
 
 public section
@@ -203,12 +210,12 @@ theorem IsAmple.isRelativelyAmple
     h.pullback _
 
 /-- **Over a quasi-affine base, relative ampleness implies ampleness.** If `S` is quasi-affine,
-for instance affine, its affine basic opens `S_r`, for global functions `r`, form a basis, so
-finitely many of them cover the quasi-compact scheme `S`. Their preimages are the basic opens
-`X_{f^* r}`, on which `a` is ample, and ampleness can be checked on such a finite cover
-(`LineBundleClass.IsAmple.of_iSup_basicOpen_eq_top`). -/
+for instance affine, then every line-bundle class relatively ample for `f : X ⟶ S` is ample. -/
 theorem IsRelativelyAmple.isAmple [S.IsQuasiAffine] {f : X ⟶ S} {a : LineBundleClass X}
     (h : a.IsRelativelyAmple f) : a.IsAmple := by
+  -- The affine basic opens `S_r` of global functions `r` form a basis of `S`, so finitely many of
+  -- them cover the quasi-compact scheme `S`. Their preimages are the basic opens `X_{f^* r}`, on
+  -- which `a` is ample, and ampleness can be checked on such a finite cover.
   let R := {r : Γ(S, ⊤) // IsAffineOpen (S.basicOpen r)}
   have hcov : (Set.univ : Set S) ⊆ ⋃ r : R, (S.basicOpen r.val : Set S) := fun s _ ↦ by
     obtain ⟨_, ⟨r, hr, rfl⟩, hs, -⟩ :=
@@ -497,14 +504,13 @@ theorem IsRelativelyAmple.of_isPullback {X' S' : Scheme.{u}} {f : X ⟶ S} {g : 
 
 /-- **Relative ampleness is preserved by composition with a quasi-affine morphism.** If `a` is
 relatively ample for `f : X ⟶ S` and the preimage under `g : S ⟶ T` of every affine open of `T`
-is quasi-affine, then `a` is relatively ample for `f ≫ g`. Over an affine open `W` of `T`, the
-restriction of `a` to `f⁻¹ (g⁻¹ W)` is relatively ample for `f ∣_ g⁻¹ W`, whose base `g⁻¹ W` is
-quasi-affine, so it is ample (`LineBundleClass.IsRelativelyAmple.isAmple`). -/
+is quasi-affine, then `a` is relatively ample for `f ≫ g`. -/
 theorem IsRelativelyAmple.comp_of_isQuasiAffine {T : Scheme.{u}} {f : X ⟶ S}
     {a : LineBundleClass X} (h : a.IsRelativelyAmple f) (g : S ⟶ T)
     (hg : ∀ W : T.Opens, IsAffineOpen W → (g ⁻¹ᵁ W).toScheme.IsQuasiAffine) :
     a.IsRelativelyAmple (f ≫ g) where
-  -- `(f ≫ g) ⁻¹ᵁ W` is `f ⁻¹ᵁ g ⁻¹ᵁ W` by definition (`Scheme.Hom.comp_preimage`).
+  -- `(f ≫ g) ⁻¹ᵁ W` is `f ⁻¹ᵁ g ⁻¹ᵁ W` by definition (`Scheme.Hom.comp_preimage`), and the
+  -- restriction of `a` to it is relatively ample over the quasi-affine scheme `g ⁻¹ᵁ W`.
   isAmple_pullback W hW :=
     have := hg W hW
     (h.morphismRestrict (g ⁻¹ᵁ W)).isAmple
@@ -516,19 +522,29 @@ theorem IsRelativelyAmple.comp_of_isAffineHom {T : Scheme.{u}} {f : X ⟶ S} {a 
     have : IsAffine (g ⁻¹ᵁ W) := hW.preimage g
     inferInstance
 
-/-- **Relative ampleness descends along a separated morphism.** If `a` is relatively ample for
-`f ≫ g` and `g : S ⟶ T` is separated, then `a` is relatively ample for `f`. Over an affine open
-`W` of `T`, the class `a` is ample on `(f ≫ g)⁻¹ W = f⁻¹ (g⁻¹ W)`, and `g⁻¹ W` is a separated
-scheme, so `a` is relatively ample for `f ∣_ g⁻¹ W`
-(`LineBundleClass.IsAmple.isRelativelyAmple`). These opens `g⁻¹ W` cover `S`, and relative
-ampleness is local on the base. -/
-theorem IsRelativelyAmple.of_comp {T : Scheme.{u}} {f : X ⟶ S} {g : S ⟶ T} [IsSeparated g]
-    {a : LineBundleClass X} (h : a.IsRelativelyAmple (f ≫ g)) : a.IsRelativelyAmple f := by
+/-- **Relative ampleness descends along a morphism with affine diagonal.** If `a` is relatively
+ample for `f ≫ g` and `g : S ⟶ T` has affine diagonal, for instance if `g` is separated, then `a`
+is relatively ample for `f`. -/
+theorem IsRelativelyAmple.of_comp {T : Scheme.{u}} {f : X ⟶ S} {g : S ⟶ T}
+    [IsAffineHom (Limits.pullback.diagonal g)] {a : LineBundleClass X}
+    (h : a.IsRelativelyAmple (f ≫ g)) : a.IsRelativelyAmple f := by
+  -- Over an affine open `W` of `T`, the class `a` is ample on `(f ≫ g)⁻¹ W = f⁻¹ (g⁻¹ W)`, and
+  -- `g⁻¹ W` has affine diagonal, so `a` is relatively ample for `f ∣_ g⁻¹ W`. These opens `g⁻¹ W`
+  -- cover `S`, and relative ampleness is local on the base.
   refine (isRelativelyAmple_iff_of_iSup_eq_top (fun W : T.affineOpens ↦ g ⁻¹ᵁ W) ?_).mpr
     fun W ↦ ?_
   · rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top, Scheme.Hom.preimage_top]
   have : IsAffine W := W.property
-  have : (g ⁻¹ᵁ W).toScheme.IsSeparated := ⟨Limits.terminal.comp_from (g ∣_ W) ▸ inferInstance⟩
+  -- The diagonal of `g⁻¹ W ⟶ ⊤_` is the composite of the diagonals of `g ∣_ W`, a base change of
+  -- the diagonal of `g`, and of the affine scheme `W`.
+  let P : MorphismProperty Scheme.{u} := @IsAffineHom
+  have hW : P.diagonal (g ∣_ W ≫ Limits.terminal.from _) :=
+    P.diagonal.comp_mem _ _
+      (IsAffineHom.diagonal_of_isPullback (isPullback_morphismRestrict g W).flip)
+      (inferInstanceAs
+        (IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from (W : T.Opens).toScheme))))
+  have : IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from (g ⁻¹ᵁ W).toScheme)) :=
+    Limits.terminal.comp_from (g ∣_ W) ▸ hW
   -- `(f ≫ g) ⁻¹ᵁ W` is `f ⁻¹ᵁ g ⁻¹ᵁ W` by definition (`Scheme.Hom.comp_preimage`).
   exact IsAmple.isRelativelyAmple (h.isAmple_pullback W W.property) (f ∣_ g ⁻¹ᵁ W)
 
@@ -541,11 +557,7 @@ theorem isRelativelyAmple_comp_iff {T : Scheme.{u}} {f : X ⟶ S} {a : LineBundl
 /-- **Relative ampleness composes after twisting by a large power** (Stacks, Tag 0C4K). Let
 `f : X ⟶ S` and `g : S ⟶ T` be morphisms with `T` quasi-compact, `a` relatively ample for `f`
 and `b` relatively ample for `g`. Then `a * f^*b ^ n` is relatively ample for `f ≫ g` for all
-sufficiently large `n`. Over an affine open `W` of `T`, the class `b` is ample on `g⁻¹ W` and the
-restriction of `a` is relatively ample for `f ∣_ g⁻¹ W`, so the restriction of `a * f^*b ^ n` to
-`(f ≫ g)⁻¹ W = f⁻¹ (g⁻¹ W)` is ample for all large `n`
-(`LineBundleClass.IsRelativelyAmple.eventually_isAmple_mul_pullback_pow`). Finitely many affine
-opens cover `T`, and relative ampleness can be tested on one affine open cover. -/
+sufficiently large `n`. -/
 @[stacks 0C4K]
 theorem IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow {T : Scheme.{u}}
     [CompactSpace T] {f : X ⟶ S} {g : S ⟶ T} {a : LineBundleClass X} {b : LineBundleClass S}
@@ -562,15 +574,13 @@ theorem IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow {T 
       (a * LineBundleClass.pullback f b ^ n)).IsAmple
     rw [pullback_comp, morphismRestrict_ι] at hn
     rwa [pullback_mul, pullback_pow, pullback_comp]
-  -- Finitely many affine opens cover the quasi-compact base.
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun W : T.affineOpens ↦ (W : Set T))
-    (fun W ↦ W.val.isOpen) fun x _ ↦
-      have ⟨V, hV, hxV, _⟩ := Opens.isBasis_iff_nbhd.mp T.isBasis_affineOpens (Opens.mem_top x)
-      Set.mem_iUnion.mpr ⟨⟨V, hV⟩, hxV⟩
-  filter_upwards [(Filter.eventually_all_finset t).mpr fun W _ ↦ key W] with n hn
-  refine (isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen (fun W : t ↦ (W.val : T.Opens))
-    (eq_top_iff.mpr fun x _ ↦ ?_) fun W ↦ W.val.property).mpr fun W ↦ hn W.val W.property
-  obtain ⟨W, hW, hxW⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ x))
-  exact Opens.mem_iSup.mpr ⟨⟨W, hW⟩, hxW⟩
+  -- Finitely many affine opens cover the quasi-compact base, and relative ampleness can be
+  -- tested on one affine open cover.
+  obtain ⟨s, hs, hsT⟩ :=
+    isCompact_iff_finite_and_eq_biUnion_affineOpens (X := T) (U := ⊤).mp isCompact_univ
+  have := hs.to_subtype
+  filter_upwards [Filter.eventually_all.mpr fun W : s ↦ key W.val] with n hn
+  exact (isRelativelyAmple_iff_of_iSup_eq_top_of_isAffineOpen (fun W : s ↦ (W.val : T.Opens))
+    (by rw [hsT, iSup_subtype']) fun W ↦ W.val.property).mpr hn
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

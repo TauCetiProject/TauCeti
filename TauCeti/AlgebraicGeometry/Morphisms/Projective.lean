@@ -97,12 +97,12 @@ theorem exists_isRelativelyAmple (f : X ⟶ S) [IsProjective f] :
   exact ⟨_, (projectiveBundle.isRelativelyAmple_twistingSheaf S F.obj one_pos).pullback i⟩
 
 /-- **A composite of projective morphisms over a quasi-compact base carries a relatively ample
-line bundle.** For projective `f : X ⟶ Y` and `g : Y ⟶ S` with `S` quasi-compact, some class
-`a * f^*b ^ n`, with `a` relatively ample for `f`, `b` relatively ample for `g` and `n` large, is
-relatively ample for `f ≫ g` (Stacks, Tag 0C4K,
-`LineBundleClass.IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow`). -/
+line bundle.** For projective `f : X ⟶ Y` and `g : Y ⟶ S` with `S` quasi-compact, some line-bundle
+class on `X` is relatively ample for `f ≫ g` (Stacks, Tag 0C4K). -/
 theorem exists_isRelativelyAmple_comp [CompactSpace S] (f : X ⟶ Y) (g : Y ⟶ S) [IsProjective f]
     [IsProjective g] : ∃ a : LineBundleClass X, a.IsRelativelyAmple (f ≫ g) := by
+  -- A class `a * f^*b ^ n` with `a` relatively ample for `f`, `b` for `g` and `n` large works
+  -- (`LineBundleClass.IsRelativelyAmple.eventually_isRelativelyAmple_comp_mul_pullback_pow`).
   obtain ⟨a, ha⟩ := exists_isRelativelyAmple f
   obtain ⟨b, hb⟩ := exists_isRelativelyAmple g
   obtain ⟨n, hn⟩ := (ha.eventually_isRelativelyAmple_comp_mul_pullback_pow hb).exists

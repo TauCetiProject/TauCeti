@@ -117,10 +117,10 @@ theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
 
 /-- **The positive twists of the projective bundle of a finite-type module are relatively
 ample.** For `E` of finite type and `n > 0`, the twisting sheaf `𝒪(n)` of `P(E)` is relatively
-ample for the projection `P(E) ⟶ S`: the graded symmetric algebra `Sym E` is generated in degree
-one, and the projection is proper, in particular quasi-compact. -/
+ample for the projection `P(E) ⟶ S`. -/
 theorem isRelativelyAmple_twistingSheaf [E.IsFiniteType] {n : ℤ} (hn : 0 < n) :
     (LineBundleClass.mk (twistingSheaf S E n)).IsRelativelyAmple (projection S E) :=
+  -- `Sym E` is generated in degree one, and the projection is proper, so quasi-compact.
   (CommMon.isRelativelyAmple_relativeProjTwistingSheaf_iff _
     (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) hn).mpr <|
     have : IsProper (projection S E) :=
