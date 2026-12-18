@@ -46,6 +46,7 @@ box of functions read through `π` are integrals over `F^p`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
 * `TauCeti.ReadsAt.isOpen`: `O` is open in `F`.
+* `TauCeti.ReadsAt.isEmbedding_lift`: the section `σ` embeds `F` into `𝔸_f`.
 * `TauCeti.ReadsAt.isTopologicalAddGroup`: `F` is a topological additive group.
 * `TauCeti.ReadsAt.secondCountableTopology`: if `𝔸_f` is second countable, so is `F`.
 * `TauCeti.ReadsAt.sigmaFinite`: if `F` is second countable and translations of `F` are
@@ -201,19 +202,21 @@ theorem isSchwartzBruhatAbove_comp {ι : Type*} {Φ : (ι → F) → ℂ} (hΦ :
   rintro _ ⟨x, hx, rfl⟩
   exact ⟨π ∘ x, subset_tsupport _ hx, h.lift_comp_comp x⟩
 
+/-- The section `σ` embeds `F` into `𝔸_f`: it is continuous, with continuous left inverse `π`. -/
+theorem isEmbedding_lift : Topology.IsEmbedding h.lift :=
+  Function.LeftInverse.isEmbedding h.apply_lift h.continuous h.continuous_lift
+
 include h in
 /-- If `𝔸_f` is second countable, so is `F`: the section `σ` embeds `F` into `𝔸_f`. -/
 theorem secondCountableTopology [SecondCountableTopology (FiniteAdeleRing R K)] :
     SecondCountableTopology F :=
-  (Function.LeftInverse.isEmbedding h.apply_lift h.continuous h.continuous_lift)
-    |>.isInducing.secondCountableTopology
+  h.isEmbedding_lift.isInducing.secondCountableTopology
 
 include h in
 /-- Addition and negation on `F` are continuous: the additive section `σ` embeds `F` into the
 topological additive group `𝔸_f`. -/
 theorem isTopologicalAddGroup : IsTopologicalAddGroup F :=
-  (Function.LeftInverse.isEmbedding h.apply_lift h.continuous h.continuous_lift)
-    |>.isInducing.isTopologicalAddGroup h.lift
+  h.isEmbedding_lift.isInducing.isTopologicalAddGroup h.lift
 
 open MeasureTheory in
 include h in
@@ -251,19 +254,17 @@ theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
     Measurable.of_eval fun i ↦ hπ_meas.comp (measurable_pi_apply i)
   refine ⟨h_meas, ?_⟩
   -- Translations by the lifts `e_A (σ ∘ z)` preserve the box, so
-  -- `measure_smul_map_restrict_eq_smul_of_isAddLeftInvariant` applies; the preimage of `O ^ p` in
+  -- `addMeasure_smul_map_restrict_eq_smul` applies; the preimage of `O ^ p` in
   -- the box is `Ô ^ p`, and both have mass one.
   have h_coe : ⇑(π.toAddMonoidHom.compLeft p) = fun b : p → FiniteAdeleRing R K ↦ π ∘ b :=
     funext fun b ↦ funext (AddMonoidHom.compLeft_apply π.toAddMonoidHom p b)
   have h_lift : (π.toAddMonoidHom.compLeft p).HasAddStableLifts
       (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)) := by
-    refine AddMonoidHom.hasAddStableLifts_iff.2 fun z ↦ ?_
-    have h_mem := projectPlaces_mem_integralBox_compl (K := K) A (h.lift ∘ z)
-    refine ⟨projectPlaces A (h.lift ∘ z), ?_, fun x ↦ ?_, fun x ↦ ?_⟩
-    · simp only [h_coe, h.comp_projectPlaces]
-      exact funext fun i ↦ h.apply_lift (z i)
-    · exact (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup.add_mem_cancel_left h_mem
-    · exact (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup.add_mem_cancel_right h_mem
+    refine AddMonoidHom.HasAddStableLifts.of_addSubgroup
+      (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup fun z ↦ ⟨projectPlaces A (h.lift ∘ z),
+        projectPlaces_mem_integralBox_compl (K := K) A (h.lift ∘ z), ?_⟩
+    simp only [h_coe, h.comp_projectPlaces]
+    exact funext fun i ↦ h.apply_lift (z i)
   have h_box : (π.toAddMonoidHom.compLeft p) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) =
       (integralBox (K := K) (ι := p) A : Set (p → FiniteAdeleRing R K)) := by
     ext b
@@ -272,7 +273,7 @@ theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
       (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)) =
         Set.univ.pi fun _ ↦ (integralAdeles R K : Set (FiniteAdeleRing R K)) := by
     rw [h_box, coe_integralBox_inter_coe_integralBox_compl, coe_piIntegralAdeles]
-  have h_eq := Measure.measure_smul_map_restrict_eq_smul_of_isAddLeftInvariant
+  have h_eq := Measure.addMeasure_smul_map_restrict_eq_smul
     (finiteVectorMeasure R K p) (Measure.pi fun _ : p ↦ μ) (by rw [h_coe]; exact h_meas) h_lift
     (MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet)
   rwa [h_pre, h_coe, finiteVectorMeasure_integral, Measure.pi_pi, Finset.prod_eq_one fun _ _ ↦ hμ,

@@ -18,7 +18,7 @@ s-finite measure that is left and right invariant, such as this `μ`, is invaria
 (`MeasureTheory.Measure.isInvInvariant_of_isMulRightInvariant`), and every s-finite left invariant
 measure `η` satisfies `η K • μ = μ K • η.inv` and `η K • μ = μ K • η` for each set `K`
 (`MeasureTheory.Measure.measure_smul_eq_smul_inv`,
-`MeasureTheory.Measure.measure_smul_eq_smul_of_isMulLeftInvariant`), by the computation
+`MeasureTheory.Measure.measure_smul_eq_smul`), by the computation
 `MeasureTheory.measure_mul_lintegral_eq` of Halmos. Mathlib's uniqueness
 theorem for Haar measures on second countable groups (`MeasureTheory.Measure.haarMeasure_unique`)
 asks for a σ-finite left invariant measure; the first statement weakens σ-finiteness to
@@ -65,7 +65,7 @@ theorem measure_smul_eq_smul_inv (K : Set G) : η K • ν = ν K • η.inv := 
   refine ext_of_lintegral _ fun f hf ↦ ?_
   have h_int : η T * ∫⁻ y, f y ∂ν = ∫⁻ x, ν ((fun z : G ↦ z * x) ⁻¹' T) * f x⁻¹ ∂η :=
     measure_mul_lintegral_eq η ν hT f hf
-  simpa (disch := fun_prop) [Measure.inv, lintegral_map, measure_preimage_mul_right] using h_int
+  simpa (disch := fun_prop) [inv_def, lintegral_map, measure_preimage_mul_right] using h_int
 
 /-- An s-finite measure on a group that is left and right invariant is invariant under inversion.
 No topology on the group is needed. On a commutative group, right invariance follows from left
@@ -94,10 +94,10 @@ theorem isInvInvariant_of_isMulRightInvariant : ν.IsInvInvariant := by
 
 /-- Let `η` be an s-finite left invariant measure and `ν` an s-finite left and right invariant
 measure on a group, and `K` any set. Then `η K • ν = ν K • η`. -/
-@[to_additive measure_smul_eq_smul_of_isAddLeftInvariant /-- Let `η` be an s-finite left
+@[to_additive addMeasure_smul_eq_smul /-- Let `η` be an s-finite left
 invariant measure and `ν` an s-finite left and right invariant measure on an additive group, and
 `K` any set. Then `η K • ν = ν K • η`. -/]
-theorem measure_smul_eq_smul_of_isMulLeftInvariant (K : Set G) : η K • ν = ν K • η := by
+theorem measure_smul_eq_smul (K : Set G) : η K • ν = ν K • η := by
   -- `ν` is inversion invariant; evaluate `measure_smul_eq_smul_inv` on inverses.
   have h_eq := measure_smul_eq_smul_inv η ν K
   have : ν.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν

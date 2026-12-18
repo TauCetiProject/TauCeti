@@ -16,16 +16,14 @@ a multiplication and `O ⊆ Z`. If `μ` is left invariant and every `h : G` has 
 similarly on the right. Now let `G` be a group and `π : Z →* G` a measurable homomorphism. Suppose
 `μ` is invariant under left and right translations and every `h : G` has a preimage whose left and
 right translations preserve `O` (`MonoidHom.HasStableLifts π O`); for instance `O` is a subgroup
-with `π '' O = G`, the lifts being taken in `O`. If moreover `ν` is s-finite, as it is when
-`μ.restrict O` is, then for every s-finite left invariant measure `η` on `G` and every measurable
-`K ⊆ G`,
-`η K • ν = μ (π ⁻¹' K ∩ O) • η`, and also `η K • ν = μ (π ⁻¹' K ∩ O) • η.inv`; when
-`0 < η K < ∞`, this determines `ν` from the single value `μ (π ⁻¹' K ∩ O)`. No regularity or
-uniqueness of Haar measures is used: these are the comparisons
-`MeasureTheory.Measure.measure_smul_eq_smul_inv` and
-`MeasureTheory.Measure.measure_smul_eq_smul_of_isMulLeftInvariant` of a left and right invariant
-measure with `η`, which rest on the computation `MeasureTheory.measure_mul_lintegral_eq` of
-Halmos, applied to `ν`.
+with `π '' O = G`, the lifts being taken in `O` (`MonoidHom.HasStableLifts.of_subgroup`). If
+moreover `ν` is s-finite, as it is when `μ.restrict O` is, then for every s-finite left invariant
+measure `η` on `G` and every measurable `K ⊆ G`, `η K • ν = μ (π ⁻¹' K ∩ O) • η`, and also
+`η K • ν = μ (π ⁻¹' K ∩ O) • η.inv`; when `0 < η K < ∞`, this determines `ν` from the single value
+`μ (π ⁻¹' K ∩ O)`. No regularity or uniqueness of Haar measures is used: these are the
+comparisons `MeasureTheory.Measure.measure_smul_eq_smul_inv` and
+`MeasureTheory.Measure.measure_smul_eq_smul` of a left and right invariant measure with `η`,
+which rest on the computation `MeasureTheory.measure_mul_lintegral_eq` of Halmos, applied to `ν`.
 
 The model case is a ring homomorphism `π : 𝔸_f → F` from the finite adeles to a finite product of
 local fields reading the components at a set of places, with `O` the vectors integral at the other
@@ -39,11 +37,13 @@ measure on the vectors over the product of local fields.
 
 ## Main results
 
+* `MonoidHom.HasStableLifts.of_subgroup`: if `π` maps a subgroup `H` onto `G`, then `π` has lifts
+  stabilising `H`.
 * `MeasureTheory.Measure.isMulLeftInvariant_map_restrict`,
   `MeasureTheory.Measure.isMulRightInvariant_map_restrict`: `π_*(μ|_O)` is left (right) invariant.
 * `MeasureTheory.Measure.measure_smul_map_restrict_eq_smul_inv`:
   `η K • π_*(μ|_O) = μ (π ⁻¹' K ∩ O) • η.inv`.
-* `MeasureTheory.Measure.measure_smul_map_restrict_eq_smul_of_isMulLeftInvariant`:
+* `MeasureTheory.Measure.measure_smul_map_restrict_eq_smul`:
   `η K • π_*(μ|_O) = μ (π ⁻¹' K ∩ O) • η`.
 
 ## Attribution
@@ -53,8 +53,8 @@ measure on the vectors over the product of local fields.
 `New.isMulLeftInvariant_map_restrict` and `New.measure_smul_map_restrict_eq_smul_inv` in
 `src/Lib/General/Measure/HaarModulus.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean). The right invariance and the comparison
-with `η` itself are new here.
+descended from https://github.com/lsernau/grh-lean). The lemmas about `MonoidHom.HasStableLifts`,
+the right invariance and the comparison with `η` itself are new here.
 -/
 
 public section
@@ -83,9 +83,40 @@ theorem hasStableLifts_iff {π : Z →* G} {O : Set Z} : π.HasStableLifts O ↔
     ∀ h : G, ∃ g : Z, π g = h ∧ (∀ x : Z, g * x ∈ O ↔ x ∈ O) ∧ ∀ x : Z, x * g ∈ O ↔ x ∈ O :=
   Iff.rfl
 
+namespace HasStableLifts
+
+variable {π : Z →* G} {O : Set Z}
+
+/-- If `π` has lifts stabilising `O`, every `h : G` has a preimage under `π` whose left
+translation preserves `O`. -/
+@[to_additive /-- If `π` has lifts stabilising `O`, every `h : G` has a preimage under `π` whose
+left translation preserves `O`. -/]
+theorem exists_left (hπ : π.HasStableLifts O) (h : G) :
+    ∃ g : Z, π g = h ∧ ∀ x : Z, g * x ∈ O ↔ x ∈ O :=
+  (hπ h).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
+
+/-- If `π` has lifts stabilising `O`, every `h : G` has a preimage under `π` whose right
+translation preserves `O`. -/
+@[to_additive /-- If `π` has lifts stabilising `O`, every `h : G` has a preimage under `π` whose
+right translation preserves `O`. -/]
+theorem exists_right (hπ : π.HasStableLifts O) (h : G) :
+    ∃ g : Z, π g = h ∧ ∀ x : Z, x * g ∈ O ↔ x ∈ O :=
+  (hπ h).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩
+
+end HasStableLifts
+
 end MonoidHom
 
 variable [Group Z]
+
+/-- If every `h : G` has a preimage under `π` in the subgroup `H`, then `π` has lifts stabilising
+`H`: translation by an element of `H` preserves `H`. -/
+@[to_additive /-- If every `h : G` has a preimage under `π` in the additive subgroup `H`, then `π`
+has lifts stabilising `H`: translation by an element of `H` preserves `H`. -/]
+theorem MonoidHom.HasStableLifts.of_subgroup [MulOne G] {π : Z →* G} (H : Subgroup Z)
+    (hH : ∀ h : G, ∃ g ∈ H, π g = h) : π.HasStableLifts H :=
+  fun h ↦ (hH h).imp fun _ hg ↦
+    ⟨hg.2, fun _ ↦ H.mul_mem_cancel_left hg.1, fun _ ↦ H.mul_mem_cancel_right hg.1⟩
 
 namespace MeasureTheory.Measure
 
@@ -182,27 +213,26 @@ theorem measure_smul_map_restrict_eq_smul_inv (hπ : Measurable π) (h_lift : π
     {K : Set G} (hK : MeasurableSet K) :
     η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η.inv := by
   -- The pushforward is left and right invariant, and gives `K` the mass `μ (π ⁻¹' K ∩ O)`.
-  have := isMulLeftInvariant_map_restrict μ hπ fun a ↦ (h_lift a).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
-  have := isMulRightInvariant_map_restrict μ hπ fun b ↦ (h_lift b).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩
+  have := isMulLeftInvariant_map_restrict μ hπ h_lift.exists_left
+  have := isMulRightInvariant_map_restrict μ hπ h_lift.exists_right
   rw [measure_smul_eq_smul_inv η _ K, map_apply hπ hK, restrict_apply (hπ hK)]
 
 /-- Let `μ` be a bi-invariant measure on `Z`, `η` an s-finite left invariant measure on `G`,
 `π : Z →* G` measurable with `MonoidHom.HasStableLifts π O` and s-finite pushforward of
 `μ.restrict O`, and `K` measurable in `G`. Then `η K` times the pushforward of `μ.restrict O`
 equals `μ (π ⁻¹' K ∩ O)` times `η`. -/
-@[to_additive measure_smul_map_restrict_eq_smul_of_isAddLeftInvariant /-- Let `μ` be a
+@[to_additive addMeasure_smul_map_restrict_eq_smul /-- Let `μ` be a
 bi-invariant measure on `Z`, `η` an s-finite left invariant measure on `G`, `π : Z →+ G`
 measurable with `AddMonoidHom.HasAddStableLifts π O` and s-finite pushforward of `μ.restrict O`,
 and `K` measurable in `G`. Then `η K` times the pushforward of `μ.restrict O` equals
 `μ (π ⁻¹' K ∩ O)` times `η`. -/]
-theorem measure_smul_map_restrict_eq_smul_of_isMulLeftInvariant (hπ : Measurable π)
+theorem measure_smul_map_restrict_eq_smul (hπ : Measurable π)
     (h_lift : π.HasStableLifts O) {K : Set G} (hK : MeasurableSet K) :
     η K • (μ.restrict O).map π = μ (π ⁻¹' K ∩ O) • η := by
   -- The pushforward is left and right invariant, and gives `K` the mass `μ (π ⁻¹' K ∩ O)`.
-  have := isMulLeftInvariant_map_restrict μ hπ fun a ↦ (h_lift a).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
-  have := isMulRightInvariant_map_restrict μ hπ fun b ↦ (h_lift b).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩
-  rw [measure_smul_eq_smul_of_isMulLeftInvariant η _ K, map_apply hπ hK,
-    restrict_apply (hπ hK)]
+  have := isMulLeftInvariant_map_restrict μ hπ h_lift.exists_left
+  have := isMulRightInvariant_map_restrict μ hπ h_lift.exists_right
+  rw [measure_smul_eq_smul η _ K, map_apply hπ hK, restrict_apply (hπ hK)]
 
 end Comparison
 
