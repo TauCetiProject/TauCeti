@@ -162,8 +162,11 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
   let φ : Γ(S.scheme, U) →+* V :=
     (S.scheme.presheaf.germ U S.center hyU ≫ Scheme.stalkClosedPointTo S.lift).hom
   have hspec : Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec = S.lift := by
+    -- The germ at S.center and the stalk map at the image of the closed point compose
+    -- after identifying their indices with center_eq.
+    dsimp only [φ, center_eq]
     rw [CommRingCat.ofHom_hom, Spec.map_comp, Category.assoc, ← IsAffineOpen.fromSpecStalk,
-      hU.fromSpecStalk_eq_fromSpecStalk hyU, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
+      hU.fromSpecStalk_eq_fromSpecStalk (S.center_eq ▸ hyU), Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
   have hcoe (r : Γ(S.scheme, U)) : (φ r : X.functionField) =
       stalkToBaseFunctionField S.tower.toBase S.center
         (S.scheme.presheaf.germ U S.center hyU r) := by
@@ -177,7 +180,7 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
       S.centerIdeal_ideal ⟨U, hU⟩ hyU
     rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk S.center)
         (hU.primeIdealOf ⟨S.center, hyU⟩).asIdeal]
-    dsimp only [φ]
+    dsimp only [φ, center_eq]
     rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap,
       Ideal.under_def, RingHom.algebraMap_toAlgebra]
   refine ⟨U, hU, hyU, φ, hspec, hcoe, S.centerIdeal.fg_ideal ⟨U, hU⟩,
@@ -349,7 +352,8 @@ theorem specMap_comp_nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
   (exists_next_lift hV S).choose_spec.2.1
 
 /-- Advance one step in the Zariski center-blowup tower by blowing up `S.centerIdeal`. -/
-noncomputable def next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+-- The public next_tower and next_lift statements require the successor scheme to reduce.
+@[expose] noncomputable def next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     ZariskiStage X V (n + 1) := by
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
@@ -416,7 +420,8 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
 end ZariskiStage
 
 /-- The Zariski sequence of center blowups starting from `(X, l₀)`. -/
-noncomputable def zariskiStage (X : Scheme.{u}) [IsIntegral X] [IsLocallyNoetherian X]
+-- Stage-zero equalities compare dependent towers and lifts over X by definitional equality.
+@[expose] noncomputable def zariskiStage (X : Scheme.{u}) [IsIntegral X] [IsLocallyNoetherian X]
     (V : ValuationSubring X.functionField) (hV : V ≠ ⊤)
     (l₀ : Spec (.of V) ⟶ X)
     (hl₀ : Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ l₀ =
