@@ -61,9 +61,10 @@ The members `τ ≥ 1` are treated in the same way, with the inputs of the plumb
 `x₃` are the inputs `0` and `1` of the inserted one. They do not depend on the intermediate
 Hamiltonian `G` of `(x₁ x₂) x₃`, and the constant is `∑ i, B i + Bout + 2 BG'`.
 
-The members `0 < τ < 1`, spheres with three moving input ends that are not plumbed, need a cap of
-the output glued from the caps of the inputs along a sphere with three holes, which is not
-constructed here.
+The members `0 < τ < 1`, spheres with three moving input ends that are not plumbed, have their cap
+of the output glued from the caps of the inputs in
+`TauCeti.Floer.SphericalCapClass.associativityGlue`; their energy identity at that cap is not yet
+stated.
 
 ## Main results
 

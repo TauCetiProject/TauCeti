@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -18,15 +17,17 @@ A sphere with moving input ends has input punctures at centers `c i ∈ ℂ` wit
 `a i`, the input end `i` being the image of the end lift `z ↦ c i + a i φ₀(z)`, and an output end
 at `∞`. Let `τ ↦ (c τ, a τ)` be a `C²` path of such configurations along which the discs
 `‖w - c τ i‖ < ‖a τ i‖ / 2` stay pairwise disjoint and inside a fixed disc `‖w‖ ≤ R`. This file
-constructs a family of diffeomorphisms `Φ_{s,t}` of `ℂ` carrying the configuration at `s` to the
+constructs a family of homeomorphisms `Φ_{s,t}` of `ℂ` carrying the configuration at `s` to the
 configuration at `t` end by end:
 
 `Φ_{s,t} (c s i + a s i v) = c t i + a t i v` for `‖v‖ ≤ 1 / 4`
 
 (`TauCeti.ThricePuncturedSphere.configurationFlow_add_mul`), equal to the identity on
 `‖w‖ > R` (`TauCeti.ThricePuncturedSphere.configurationFlow_of_lt_norm`), with inverse `Φ_{t,s}`
-(`TauCeti.ThricePuncturedSphere.configurationFlow_configurationFlow`) and jointly continuous in
-both times and the point (`TauCeti.ThricePuncturedSphere.continuous_configurationFlow`). In
+(`TauCeti.ThricePuncturedSphere.configurationFlow_configurationFlow`), jointly continuous in
+both times and the point (`TauCeti.ThricePuncturedSphere.continuous_configurationFlow`), and the
+identity while the configuration does not move
+(`TauCeti.ThricePuncturedSphere.configurationFlow_eq_self_of_forall_mem_uIcc`). In
 particular `Φ_{s,t}` carries the sphere minus the centers at `s` onto the sphere minus the centers
 at `t` (`TauCeti.ThricePuncturedSphere.configurationFlow_ne_iff`), and the part `s ≥ log 2 / (2π)`
 of the input end `i` at `s` onto the same part of the input end `i` at `t`, point by point in the
@@ -64,10 +65,13 @@ sphere uses.
   input discs, carrying the configuration at `s` to that at `t`.
 * `TauCeti.ThricePuncturedSphere.configurationFlow_of_lt_norm`: it is the identity outside the
   disc of radius `R`.
-* `TauCeti.ThricePuncturedSphere.configurationFlow_configurationFlow`: `Φ_{t,s}` inverts it.
+* `TauCeti.ThricePuncturedSphere.configurationFlow_trans`, `configurationFlow_configurationFlow`:
+  `Φ_{t,u} ∘ Φ_{s,t} = Φ_{s,u}`, so `Φ_{t,s}` inverts it.
 * `TauCeti.ThricePuncturedSphere.configurationFlow_ne_iff`: it carries the complement of the
   centers at `s` onto the complement of the centers at `t`.
 * `TauCeti.ThricePuncturedSphere.continuous_configurationFlow`: it is jointly continuous.
+* `TauCeti.ThricePuncturedSphere.configurationFlow_eq_self_of_forall_mem_uIcc`: it is the identity
+  between two times between which the configuration does not move.
 
 ## References
 
@@ -196,13 +200,31 @@ theorem contMDiff_configurationField (hc : ContDiff ℝ 2 c) (ha : ContDiff ℝ 
 
 /-! ### The flow moving the input discs -/
 
+/-- A function with continuous derivative that is constant between two distinct times `s` and `t`
+has derivative zero between them, also at `s` and `t` themselves by continuity of the
+derivative. -/
+private theorem deriv_eq_zero_of_forall_mem_uIcc_eq {g : ℝ → ℂ} (hg : Continuous (deriv g))
+    {s t : ℝ} (hst : s ≠ t) (h : ∀ σ ∈ uIcc s t, g σ = g s) : ∀ σ ∈ uIcc s t, deriv g σ = 0 := by
+  have hIoo : EqOn (deriv g) 0 (Ioo (s ⊓ t) (s ⊔ t)) := fun σ hσ ↦ by
+    have : g =ᶠ[𝓝 σ] fun _ ↦ g s :=
+      Filter.mem_of_superset (Ioo_mem_nhds hσ.1 hσ.2) fun σ' hσ' ↦ h σ' (Ioo_subset_Icc_self hσ')
+    rw [this.deriv_eq, deriv_const, Pi.zero_apply]
+  intro σ hσ
+  exact hIoo.closure hg continuous_const (by rwa [closure_Ioo (inf_lt_sup.2 hst).ne])
+
 /-- **The flow moving the input discs**: the time-dependent flow `Φ_{s,t}` of
 `TauCeti.ThricePuncturedSphere.configurationField` from time `s` to time `t`. -/
 def configurationFlow (c a : ℝ → ι → ℂ) (s t : ℝ) (w : ℂ) : ℂ :=
   timeDependentFlowOf (I := 𝓘(ℝ, ℂ)) (configurationField c a) s t w
 
+/-- The flow moving the input discs is the time-dependent flow of the field moving them. -/
+theorem configurationFlow_def (c a : ℝ → ι → ℂ) (s t : ℝ) (w : ℂ) :
+    configurationFlow c a s t w =
+      timeDependentFlowOf (I := 𝓘(ℝ, ℂ)) (configurationField c a) s t w :=
+  (rfl)
+
 /-- The flow moving the input discs from a time to itself is the identity. -/
-theorem configurationFlow_self (s : ℝ) (w : ℂ) : configurationFlow c a s s w = w :=
+@[simp] theorem configurationFlow_self (s : ℝ) (w : ℂ) : configurationFlow c a s s w = w :=
   timeDependentFlowOf_self _ s w
 
 section Flow
@@ -225,13 +247,17 @@ theorem configurationFlow_of_lt_norm {w : ℂ} (hw : R < ‖w‖) (s t : ℝ) :
   timeDependentFlowOf_eq_self_of_forall_eq_zero (contMDiff_configurationField hc ha ha₀)
     (fun _ ↦ configurationField_eq_zero_of_lt_norm ha₀ hR hw) s t
 
+/-- **Flowing the input discs from `s` to `t` and then from `t` to `u` is flowing them from `s`
+to `u`.** -/
+theorem configurationFlow_trans (s t u : ℝ) (w : ℂ) :
+    configurationFlow c a t u (configurationFlow c a s t w) = configurationFlow c a s u w :=
+  timeDependentFlowOf_trans (isCompleteVectorField_configurationField hc ha ha₀ hR)
+    (contMDiff_configurationField hc ha ha₀) s t u w
+
 /-- **The flow moving the input discs is inverted by the flow backwards.** -/
 theorem configurationFlow_configurationFlow (s t : ℝ) (w : ℂ) :
     configurationFlow c a t s (configurationFlow c a s t w) = w := by
-  rw [configurationFlow, configurationFlow,
-    timeDependentFlowOf_trans (isCompleteVectorField_configurationField hc ha ha₀ hR)
-      (contMDiff_configurationField hc ha ha₀)]
-  exact timeDependentFlowOf_self _ _ _
+  rw [configurationFlow_trans hc ha ha₀ hR, configurationFlow_self]
 
 /-- **The flow moving the input discs is jointly continuous** in both times and the point. -/
 theorem continuous_configurationFlow :
@@ -277,26 +303,21 @@ theorem configurationFlow_ne_iff
 
 omit hR in
 /-- **The flow moving the input discs is the identity while the configuration is constant.** If
-`c` and `a` are constant up to the time `s₀`, then the flow between two times `s, t ≤ s₀` is the
-identity: the velocities `c_i'` and `a_i'` vanish up to `s₀`, also at `s₀` itself by continuity. -/
-theorem configurationFlow_eq_self_of_le {s₀ : ℝ} (hcs : ∀ σ ≤ s₀, c σ = c s₀)
-    (has : ∀ σ ≤ s₀, a σ = a s₀) {s t : ℝ} (hs : s ≤ s₀) (ht : t ≤ s₀) (w : ℂ) :
+`c` and `a` are constant between the times `s` and `t`, then the flow from `s` to `t` is the
+identity: the velocities `c_i'` and `a_i'` vanish between them, also at `s` and `t` themselves by
+continuity. -/
+theorem configurationFlow_eq_self_of_forall_mem_uIcc {s t : ℝ}
+    (hcs : ∀ σ ∈ uIcc s t, c σ = c s) (has : ∀ σ ∈ uIcc s t, a σ = a s) (w : ℂ) :
     configurationFlow c a s t w = w := by
-  -- A `C²` function constant up to `s₀` has derivative zero up to `s₀`.
-  have hderiv : ∀ {g : ℝ → ℂ}, ContDiff ℝ 2 g → (∀ σ ≤ s₀, g σ = g s₀) →
-      ∀ σ ≤ s₀, deriv g σ = 0 := fun {g} hg hgs σ hσ ↦ by
-    have hIio : EqOn (deriv g) 0 (Iio s₀) := fun σ hσ ↦ by
-      have : g =ᶠ[𝓝 σ] fun _ ↦ g s₀ :=
-        Filter.mem_of_superset (Iio_mem_nhds hσ) fun σ' hσ' ↦ hgs σ' (le_of_lt hσ')
-      rw [this.deriv_eq, deriv_const, Pi.zero_apply]
-    exact hIio.closure (hg.continuous_deriv (by norm_num)) continuous_const
-      (by rwa [closure_Iio])
+  rcases eq_or_ne s t with rfl | hst
+  · exact configurationFlow_self s w
   refine timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero
     (contMDiff_configurationField hc ha ha₀) s t fun σ hσ ↦ ?_
-  have hσ₀ : σ ≤ s₀ := hσ.2.trans (max_le hs ht)
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [hderiv (contDiff_pi.1 hc i) (fun σ h ↦ congrFun (hcs σ h) i) σ hσ₀,
-    hderiv (contDiff_pi.1 ha i) (fun σ h ↦ congrFun (has σ h) i) σ hσ₀]
+  rw [deriv_eq_zero_of_forall_mem_uIcc_eq ((contDiff_pi.1 hc i).continuous_deriv (by norm_num))
+      hst (fun σ h ↦ congrFun (hcs σ h) i) σ hσ,
+    deriv_eq_zero_of_forall_mem_uIcc_eq ((contDiff_pi.1 ha i).continuous_deriv (by norm_num))
+      hst (fun σ h ↦ congrFun (has σ h) i) σ hσ]
   simp only [zero_div, zero_mul, add_zero, smul_zero]
   -- the two zeros are those of `ℂ` and of its tangent space `TangentSpace 𝓘(ℝ, ℂ) w = ℂ`
   rfl
