@@ -11,6 +11,7 @@ public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.RingTheory.WittVector.ArtinSchreier.Quotient
 
 import TauCeti.FieldTheory.ArtinSchreier.Basic
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -142,7 +143,7 @@ private theorem exists_truncate_succ_map_eq {n k : ℕ} {x : 𝕎 p F} {y : 𝕎
   have hde : d = _root_.WittVector.verschiebung^[k] e :=
     _root_.WittVector.eq_iterate_verschiebung hd
   have he₀ : e.coeff 0 = d.coeff k := by
-    rw [hde, ← _root_.WittVector.iterate_verschiebung_coeff e k 0, zero_add]
+    rw [hde, _root_.WittVector.iterate_verschiebung_coeff_self]
   -- The `k`-th coordinate of `℘ d` is `e₀ ^ p - e₀`, and it lies in `F`.
   have hpoly : e.coeff 0 ^ p - e.coeff 0 =
       algebraMap F Ω ((x - artinSchreierWitt p F z).coeff k) := by
@@ -168,9 +169,7 @@ private theorem exists_truncate_succ_map_eq {n k : ℕ} {x : 𝕎 p F} {y : 𝕎
   have hmap : _root_.WittVector.map (algebraMap F Ω)
       (_root_.WittVector.verschiebung^[k] (_root_.WittVector.teichmuller p c)) =
       _root_.WittVector.verschiebung^[k] (_root_.WittVector.teichmuller p (e.coeff 0)) := by
-    rw [← hc, ← _root_.WittVector.map_teichmuller]
-    exact (Function.Semiconj.iterate_right
-      (fun w ↦ _root_.WittVector.map_verschiebung (algebraMap F Ω) w) k) _
+    rw [_root_.WittVector.map_iterate_verschiebung, _root_.WittVector.map_teichmuller, hc]
   have hy' : y - _root_.WittVector.map (algebraMap F Ω)
       (z + _root_.WittVector.verschiebung^[k] (_root_.WittVector.teichmuller p c)) =
       _root_.WittVector.verschiebung^[k] (e - _root_.WittVector.teichmuller p (e.coeff 0)) := by
@@ -179,10 +178,8 @@ private theorem exists_truncate_succ_map_eq {n k : ℕ} {x : 𝕎 p F} {y : 𝕎
   intro i hi
   rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
   · exact _root_.WittVector.iterate_verschiebung_coeff_eq_zero _ hi
-  · have hV := _root_.WittVector.iterate_verschiebung_coeff
-      (e - _root_.WittVector.teichmuller p (e.coeff 0)) i 0
-    rw [zero_add] at hV
-    rw [hV, _root_.WittVector.sub_coeff_zero, _root_.WittVector.teichmuller_coeff_zero, sub_self]
+  · rw [_root_.WittVector.iterate_verschiebung_coeff_self, _root_.WittVector.sub_coeff_zero,
+      _root_.WittVector.teichmuller_coeff_zero, sub_self]
 
 /-- **Galois descent for solutions of the Artin–Schreier–Witt equation.** Let `Ω / F` be a
 normal extension and `y` a Witt vector over `Ω` solving `℘ y = x` at length `n`, for some `x`
@@ -287,9 +284,12 @@ private def pairing (n : ℕ) (x : 𝕎 p F) : (Ω ≃ₐ[F] Ω) →* Multiplica
           (_root_.WittVector.map (τ : Ω →+* Ω) (solution x) - solution x) +
           (_root_.WittVector.map (σ : Ω →+* Ω) (solution x) - solution x) := by
       rw [hcomp, _root_.WittVector.map_comp, RingHom.comp_apply, map_sub, sub_add_sub_cancel]
+    have hστm : _root_.WittVector.truncate n
+        (_root_.WittVector.map ((σ * τ : Ω ≃ₐ[F] Ω) : Ω →+* Ω) (solution x) - solution x) =
+        _root_.WittVector.truncate n ((b + a : ℤ) : 𝕎 p Ω) := by
+      rw [hστ, map_add, hb', ha, ← map_add, Int.cast_add]
     rw [← ofAdd_add, pairingValue_eq hs σ ha, pairingValue_eq hs τ hb,
-      pairingValue_eq hs (σ * τ) (m := b + a), Int.cast_add, add_comm]
-    rw [hστ, map_add, hb', ha, ← map_add, Int.cast_add]
+      pairingValue_eq hs (σ * τ) hστm, Int.cast_add, add_comm]
 
 private theorem pairing_apply (n : ℕ) (x : 𝕎 p F) (σ : Ω ≃ₐ[F] Ω) :
     pairing Ω n x σ = Multiplicative.ofAdd (pairingValue Ω n x σ) :=
@@ -333,11 +333,13 @@ private def characterHom (n : ℕ) :
     have hss : _root_.WittVector.truncate n (artinSchreierWitt p Ω (solution x + solution x')) =
         _root_.WittVector.truncate n (_root_.WittVector.map (algebraMap F Ω) (x + x')) := by
       rw [map_add, map_add, hs, hs', map_add, map_add]
+    have hm : _root_.WittVector.truncate n
+        (_root_.WittVector.map (σ : Ω →+* Ω) (solution x + solution x') -
+          (solution x + solution x')) = _root_.WittVector.truncate n ((a + b : ℤ) : 𝕎 p Ω) := by
+      simp only [add_sub_add_comm, map_add, ha, hb, Int.cast_add]
     rw [ContinuousMonoidHom.coe_mk, _root_.mul_apply, ContinuousMonoidHom.coe_mk,
       ContinuousMonoidHom.coe_mk, pairing_apply, pairing_apply, pairing_apply, ← ofAdd_add,
-      pairingValue_eq hs σ ha, pairingValue_eq hs' σ hb,
-      pairingValue_eq hss σ (m := a + b), Int.cast_add]
-    simp only [add_sub_add_comm, map_add, ha, hb, Int.cast_add]
+      pairingValue_eq hs σ ha, pairingValue_eq hs' σ hb, pairingValue_eq hss σ hm, Int.cast_add]
 
 private theorem characterHom_apply (n : ℕ) (x : 𝕎 p F) (σ : Ω ≃ₐ[F] Ω) :
     Additive.toMul (characterHom Ω n x) σ = Multiplicative.ofAdd (pairingValue Ω n x σ) :=

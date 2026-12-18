@@ -134,11 +134,9 @@ theorem artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt [CharP 
 theorem coeff_artinSchreierWitt_iterate_verschiebung [CharP R p] (x : 𝕎 p R) (k : ℕ) :
     (artinSchreierWitt p R (_root_.WittVector.verschiebung^[k] x)).coeff k =
       x.coeff 0 ^ p - x.coeff 0 := by
-  have h := _root_.WittVector.iterate_verschiebung_coeff (artinSchreierWitt p R x) k 0
-  rw [zero_add] at h
   rw [(Function.Commute.iterate_right
-      artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt k).eq, h,
-    coeff_zero_artinSchreierWitt]
+      artinSchreierWitt_verschiebung_eq_verschiebung_artinSchreierWitt k).eq,
+    _root_.WittVector.iterate_verschiebung_coeff_self, coeff_zero_artinSchreierWitt]
 
 /-- Over `𝔽_p`, Frobenius is the identity on `W(𝔽_p) = ℤ_p`, so `℘ = 0`. -/
 @[simp]
