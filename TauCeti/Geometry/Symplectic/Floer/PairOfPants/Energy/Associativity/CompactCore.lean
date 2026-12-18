@@ -28,8 +28,8 @@ inside an open set `U` on which `K_τ` vanishes, with `D` avoiding the centers o
 and let `u` be `C¹` on the sphere minus its punctures, with finite energy for `K_τ + δ` and finite
 symplectic area, whose loops along the four ends converge to loops `x i` and `xout`. Then
 
-`∫ E_{K_τ + δ}(u) = ∫ u^*ω + (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt)`
-`  - ∫ R_{K_τ}(u) - ∫ R_δ(u)`
+`∫ E_{K_τ + δ}(u) = ∫ u^*ω - (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt)`
+`  + ∫ R_{K_τ}(u) + ∫ R_δ(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation_add`): the
 energy identity of the family
@@ -47,7 +47,7 @@ uniformly in `p`, in `τ` and in the neck length `L > 4`, and for a solution of 
 the perturbed Floer equation with tame almost complex structures the topological part is at least
 the negative of that constant (both in the namespace `TauCeti.SmoothTwoForm`:
 `IsNondegenerate.exists_abs_integral_floerEnergyDensity_associativityPerturbation_add_sub_le` and
-`IsNondegenerate.exists_neg_sum_add_le_integral_add_of_associativityPerturbation_add`).
+`IsNondegenerate.exists_neg_sum_add_le_integral_sub_of_associativityPerturbation_add`).
 These are the energy bounds of the perturbed associativity problems behind the compactness of their
 moduli spaces, the counterparts for the associativity family of those of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CompactCore` for the pair of pants.
@@ -61,7 +61,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsNondegenerate.exists_abs_integral_floerEnergyDensity_associativityPerturbation_add_sub_le`:
   the energy bound, uniform over a compact family of core perturbations, the members of the family
   and the neck length.
-* `IsNondegenerate.exists_neg_sum_add_le_integral_add_of_associativityPerturbation_add`: the
+* `IsNondegenerate.exists_neg_sum_add_le_integral_sub_of_associativityPerturbation_add`: the
   uniform lower bound on the topological energy of solutions of the perturbed problems.
 
 ## References
@@ -98,8 +98,8 @@ avoids the centers of the input ends at `τ`, inside an open set `U` on which `K
 symplectic area density integrable there, whose loops along the input ends converge pointwise to
 loops `x i` and along the output end to a loop `xout`. Then
 
-`∫ E_{K_τ + δ}(u) = ∫ u^*ω + (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt)`
-`  - ∫ R_{K_τ}(u) - ∫ R_δ(u)`,
+`∫ E_{K_τ + δ}(u) = ∫ u^*ω - (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt)`
+`  + ∫ R_{K_τ}(u) + ∫ R_δ(u)`,
 
 the integrals of `E_{K_τ + δ}(u)`, `u^*ω` and `R_{K_τ}(u)` over the sphere minus its punctures and
 that of `R_δ(u)` over the plane. -/
@@ -150,14 +150,14 @@ theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation_ad
       (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) +
         (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}, ω.hamiltonianCurvature
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
             1)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
-            Complex.I) z (u z)) -
+            Complex.I) z (u z)) +
         ∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
   set S := {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
     associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
@@ -194,7 +194,7 @@ property. For every `p ∈ A`, neck length `L > 4` and `τ` such that the member
 associativity family vanishes on `U` and `D` avoids the centers of its input ends, and every map
 `u` sending `D` into `Q` as in
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation_add`, the
-Floer energy of `u` for `K_τ + δ_p` differs from the symplectic area plus the Hamiltonian terms at
+Floer energy of `u` for `K_τ + δ_p` differs from the symplectic area minus the Hamiltonian terms at
 the asymptotic loops by at most `∑ i, B i + Bout + 2 (BG + BG') + C`. -/
 theorem IsNondegenerate.exists_abs_integral_floerEnergyDensity_associativityPerturbation_add_sub_le
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -246,11 +246,11 @@ theorem IsNondegenerate.exists_abs_integral_floerEnergyDensity_associativityPert
             1 + δs p z x)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
             Complex.I + δt p z x) u z) -
-        (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        ((∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
             associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
               (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
-          ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t))| ≤
+          ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)))| ≤
         ∑ i, B i + Bout + 2 * (BG + BG') + C := by
   -- The curvature allowance of the family, on the compact target window `Q`.
   obtain ⟨C, hC, hbound⟩ := hω.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact hδs hδt
@@ -278,10 +278,10 @@ uniformly over a compact family of core perturbations.** Under the hypotheses of
 is a constant `C ≥ 0` with the following property. Let `u` be a solution of finite energy
 of the Floer equation `(du - X_{K_τ + δ_p})^{0,1} = 0` on the sphere minus its punctures, for
 almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form, as in
-that theorem. Since its energy is nonnegative, its symplectic area plus the Hamiltonian terms at
+that theorem. Since its energy is nonnegative, its symplectic area minus the Hamiltonian terms at
 the asymptotic loops is at least `-(∑ i, B i + Bout + 2 (BG + BG') + C)`, whatever `p ∈ A`, `τ`
 and the neck length `L > 4`. -/
-theorem IsNondegenerate.exists_neg_sum_add_le_integral_add_of_associativityPerturbation_add
+theorem IsNondegenerate.exists_neg_sum_add_le_integral_sub_of_associativityPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
@@ -341,7 +341,7 @@ theorem IsNondegenerate.exists_neg_sum_add_le_integral_add_of_associativityPertu
         (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
             associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
           ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) := by
   obtain ⟨C, hC, hbound⟩ :=
     hω.exists_abs_integral_floerEnergyDensity_associativityPerturbation_add_sub_le hH hHs hHout

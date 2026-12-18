@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.RegularValue
 # The symplectic form on the levels of a moment map
 
 Let `μ : M → 𝔤*` be a moment map of an infinitesimal action `Z ↦ Z_M` of a Lie algebra `𝔤` on a
-manifold `M` with a two-form `σ`, in the convention `ι_{Z_M} σ = d⟨μ, Z⟩`
+manifold `M` with a two-form `σ`, in the convention `ι_{Z_M} σ = -d⟨μ, Z⟩`
 (`TauCeti.SmoothTwoForm.IsMomentMap`). Let `x ∈ M` be a point at which `μ` is infinitesimally
 equivariant, that is, its cocycle `σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` vanishes at `x`; this holds at every
 point for a coadjoint-equivariant moment map of a Lie group action

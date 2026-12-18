@@ -140,7 +140,7 @@ theorem floerEnergyDensity_comp_neg (ω : SmoothTwoForm I M) (u : ℝ × ℝ →
   simp only [neg_apply, SmoothBundleForm.eval₂_neg_left,
     SmoothBundleForm.eval₂_neg_right, neg_neg]
 
-/-- **The reflection preserves the curvature.** The curvature `∂_s K_t - ∂_t K_s - {K_s, K_t}` of
+/-- **The reflection preserves the curvature.** The curvature `∂_s K_t - ∂_t K_s + {K_s, K_t}` of
 the reflected data at `z` and `x` is the curvature of `K` at `-z` and `x`. No differentiability is
 needed. -/
 theorem hamiltonianCurvature_comp_neg (ω : SmoothTwoForm I M) (z : ℝ × ℝ) (x : M)

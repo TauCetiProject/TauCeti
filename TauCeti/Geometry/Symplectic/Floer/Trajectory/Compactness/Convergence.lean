@@ -28,12 +28,12 @@ symplectically aspherical manifold. Let `H` be a smooth Hamiltonian of period on
 whose one-periodic orbits are nondegenerate, and `J_t` almost complex structures tamed by `ω`. A
 Floer cylinder is a map `u : ℝ × ℝ → M` of period one in `t` solving
 `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`; along it the action `A_H` of contractible loops
-(`TauCeti.contractibleLoopAction`) decreases.
+(`TauCeti.contractibleLoopAction`) increases.
 
 This file proves **Floer compactness up to breaking** on such a target
 (`IsNondegenerate.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact`, in the
 namespace `TauCeti.SmoothTwoForm`).
-Let `u_k` be Floer cylinders whose actions run from `a₀` at `s → -∞` to `a₁ < a₀` at `s → ∞`, and
+Let `u_k` be Floer cylinders whose actions run from `a₀` at `s → -∞` to `a₁ > a₀` at `s → ∞`, and
 whose loops converge to the loops `x₀` and `x₁` at the two ends. Measure sizes in `M` through an
 embedding `e : M → F` into a finite-dimensional normed space, such as a Whitney embedding. Along a
 subsequence there are `ℓ + 1` levels `g_0, …, g_ℓ`, shifts `τ_j k` and loops
@@ -47,10 +47,10 @@ subsequence there are `ℓ + 1` levels `g_0, …, g_ℓ`, shifts `τ_j k` and lo
 * the loops `e ∘ g_j(s, ·)` converge uniformly to `y_j` as `s → -∞` and to `y_(j+1)` as `s → ∞`:
   the end of each level is the start of the next, the first level starts at `x₀` and the last one
   ends at `x₁`;
-* **no energy is lost**: there are critical values `a₀ = c_0 > c_1 > ⋯ > c_(ℓ+1) = a₁`, actions of
+* **no energy is lost**: there are critical values `a₀ = c_0 < c_1 < ⋯ < c_(ℓ+1) = a₁`, actions of
   one-periodic orbits with caps, such that the actions of the loops of `g_j` tend to `c_j` as
-  `s → -∞` and to `c_(j+1)` as `s → ∞`. So the energy of `g_j` is `c_j - c_(j+1)`, and the energies
-  of the levels add up to `a₀ - a₁`, the energy of every `u_k`.
+  `s → -∞` and to `c_(j+1)` as `s → ∞`. So the energy of `g_j` is `c_(j+1) - c_j`, and the energies
+  of the levels add up to `a₁ - a₀`, the energy of every `u_k`.
 
 In a weakly exact manifold no sphere bubbles off. The proof assembles the steps proved in
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Level` and
@@ -61,14 +61,14 @@ in a symplectic vector space (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Conv
   (`TauCeti.SmoothTwoForm.IsNondegenerate.finite_periodicSolutions_hamiltonianVectorField`), so
   their actions are. The end actions `a₀` and `a₁` are among them
   (`exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atBot_of_isWeaklyExact`), and
-  values `b_0 > b_1 > ⋯ > b_m` that are not actions of orbits separate them: `a₀` is the only
-  orbit action in `[b_0, a₀]`, `a₁` the only one in `[a₁, b_m]`, and each `[b_(i+1), b_i]` contains
+  values `b_0 < b_1 < ⋯ < b_m` that are not actions of orbits separate them: `a₀` is the only
+  orbit action in `[a₀, b_0]`, `a₁` the only one in `[b_m, a₁]`, and each `[b_i, b_(i+1)]` contains
   exactly one (`Set.Finite.exists_strictMono_notMem_inter_Icc_eq_singleton`).
 * **Normalization.** Each cylinder `u_k` has loops of action `b_i` at shifts `σ_i k`, increasing in
   `i` (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_uIcc_contractibleLoopAction_eq`), and
   along a common subsequence the translates at every `σ_i` converge to a nonstationary limit `g_i`
   (`exists_subseq_tendstoLocallyUniformly_comp_add_of_contractibleLoopAction`). The energy bound
-  for compactness is the drop `a₀ - a₁` of the action
+  for compactness is the increase `a₁ - a₀` of the action
   (`IsNondegenerate.setIntegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction` in
   `TauCeti.SmoothTwoForm`).
 * **Consecutive limits.** Along a further subsequence each difference `σ_(i+1) - σ_i` converges or
@@ -84,15 +84,15 @@ in a symplectic vector space (`TauCeti.Geometry.Symplectic.Floer.Trajectory.Conv
   `tendsto_contractibleLoopAction_atTop_of_isWeaklyExact`), and two levels meeting across a neck
   share the critical value there
   (`exists_tendsto_contractibleLoopAction_atTop_and_tendsto_atBot_of_isWeaklyExact`).
-* **Energies.** The energy of each level is the drop of its action
+* **Energies.** The energy of each level is the increase of its action
   (`IsNondegenerate.setIntegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction` in
   `TauCeti.SmoothTwoForm`). It is positive, since a Floer cylinder of zero energy is stationary
   (`IsNondegenerate.lt_of_tendsto_contractibleLoopAction` in `TauCeti.SmoothTwoForm`), so the
-  critical values at the junctions decrease strictly, and the energies of the levels telescope to
-  `a₀ - a₁`.
+  critical values at the junctions increase strictly, and the energies of the levels telescope to
+  `a₁ - a₀`.
 
 For nonstationary cylinders between two fixed loops no end actions need be prescribed: along a
-subsequence they are common critical values `a₀ > a₁`, since there are finitely many. The end loops
+subsequence they are common critical values `a₀ < a₁`, since there are finitely many. The end loops
 of each level are then one-periodic orbits of `M`
 (`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates`), so the junction
 loops are `e ∘ y_j` for one-periodic orbits `x₀ = y_0, …, y_(ℓ+1) = x₁`, and the levels converge to
@@ -136,9 +136,9 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
 
 /-- **Regular values between the end actions.** Let `u_k` be Floer cylinders as in
 `exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact`, whose actions run from
-`a₀` to `a₁ < a₀`. Each has energy `a₀ - a₁`, and there are values `v 0, …, v m`, none of them
+`a₀` to `a₁ > a₀`. Each has energy `a₁ - a₀`, and there are values `v 0, …, v m`, none of them
 the action of a one-periodic orbit with a cap, such that `a₀` is the only orbit action in
-`[v 0, a₀]`, `a₁` the only one in `[a₁, v m]`, and each `[v (i + 1), v i]` contains at most one,
+`[a₀, v 0]`, `a₁` the only one in `[v m, a₁]`, and each `[v i, v (i + 1)]` contains at most one,
 and shifts `σ i k`, increasing in `i`, at which the loop of `u_k` has action `v i`. -/
 private theorem exists_forall_contractibleLoopAction_eq [CompactSpace M]
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -156,12 +156,12 @@ private theorem exists_forall_contractibleLoopAction_eq [CompactSpace M]
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
     (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
       (univ ×ˢ Ico 0 1))
-    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t)) {a₀ a₁ : ℝ} (ha : a₁ < a₀)
+    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t)) {a₀ a₁ : ℝ} (ha : a₀ < a₁)
     (hu₀ : ∀ k, Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u k (s, t)) atBot (𝓝 a₀))
     (hu₁ : ∀ k, Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u k (s, t)) atTop
       (𝓝 a₁)) :
     (∀ k, ∫ z in univ ×ˢ Ico 0 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z = a₀ - a₁) ∧
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z = a₁ - a₀) ∧
     a₀ ∈ contractibleLoopAction ω.val H ''
       {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x} ∧
     a₁ ∈ contractibleLoopAction ω.val H ''
@@ -171,13 +171,13 @@ private theorem exists_forall_contractibleLoopAction_eq [CompactSpace M]
         {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x}) ∧
       contractibleLoopAction ω.val H ''
         {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x} ∩
-          Icc (v 0) a₀ ⊆ {a₀} ∧
+          Icc a₀ (v 0) ⊆ {a₀} ∧
       contractibleLoopAction ω.val H ''
         {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x} ∩
-          Icc a₁ (v (Fin.last m)) ⊆ {a₁} ∧
+          Icc (v (Fin.last m)) a₁ ⊆ {a₁} ∧
       (∀ i : Fin m, (contractibleLoopAction ω.val H ''
         {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x} ∩
-          Icc (v i.succ) (v i.castSucc)).Subsingleton) ∧
+          Icc (v i.castSucc) (v i.succ)).Subsingleton) ∧
       ∃ σ : Fin (m + 1) → ℕ → ℝ,
         (∀ i k, contractibleLoopAction ω.val H (fun t ↦ u k (σ i k, t)) = v i) ∧
         ∀ (i : Fin m) k, σ i.castSucc k ≤ σ i.succ k := by
@@ -197,40 +197,36 @@ private theorem exists_forall_contractibleLoopAction_eq [CompactSpace M]
       exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact hω hωe hH
         hHper hJ hJper hJt hJ₀ (hu 0) (hper 0) (hfl 0) (hint 0) (hcap 0)
     exact ⟨x, ⟨hx, hxc⟩, tendsto_nhds_unique hxL (hu₁ 0)⟩
-  -- Values `b 0 < ⋯ < b m` separating the critical values in `[a₁, a₀]`, taken in reverse order.
+  -- Values `b 0 < ⋯ < b m` separating the critical values in `[a₀, a₁]`.
   obtain ⟨m, b, hb, hbΛ, hb0, hbm, h0, h1, hgaps⟩ :=
-    hfin.exists_strictMono_notMem_inter_Icc_eq_singleton hΛ₁ hΛ₀ ha
+    hfin.exists_strictMono_notMem_inter_Icc_eq_singleton hΛ₀ hΛ₁ ha
   -- Each cylinder has a loop of action `b i`, by the intermediate value theorem.
   have hσ (i : Fin (m + 1)) (k : ℕ) :
-      ∃ σ, contractibleLoopAction ω.val H (fun t ↦ u k (σ, t)) = b (Fin.rev i) := by
-    obtain ⟨s, hs⟩ := ((hu₀ k).eventually
+      ∃ σ, contractibleLoopAction ω.val H (fun t ↦ u k (σ, t)) = b i := by
+    obtain ⟨s, hs⟩ := ((hu₁ k).eventually
       (lt_mem_nhds ((hb.monotone (Fin.le_last _)).trans_lt hbm))).exists
-    obtain ⟨s', hs'⟩ := ((hu₁ k).eventually
+    obtain ⟨s', hs'⟩ := ((hu₀ k).eventually
       (gt_mem_nhds (hb0.trans_le (hb.monotone (Fin.zero_le _))))).exists
     obtain ⟨σ, -, hσ⟩ := hω.exists_mem_uIcc_contractibleLoopAction_eq hωe (hH.of_le (by norm_num))
       ((hu k).of_le (by simp)) (fun z ↦ hper k z.1 z.2) (hcap k) hs.le hs'.le
     exact ⟨σ, hσ⟩
   choose σ hσ using hσ
-  refine ⟨fun k ↦ ?_, hΛ₀, hΛ₁, m, fun i ↦ b (Fin.rev i), fun i ↦ hbΛ _, ?_, ?_, fun i ↦ ?_, σ, hσ,
+  refine ⟨fun k ↦ ?_, hΛ₀, hΛ₁, m, b, hbΛ, h0.subset, h1.subset, fun i ↦ ?_, σ, hσ,
     fun i k ↦ ?_⟩
-  · -- The energy of each cylinder is the drop of the action.
+  · -- The energy of each cylinder is the increase of the action.
     exact hω.setIntegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe
       (hH.of_le (by norm_num)) ((hu k).of_le (by simp)) (fun z ↦ hper k z.1 z.2) _
       (fun z _ ↦ hJt _ _) (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hfl k z))
       (hint k) (hcap k) (hu₀ k) (hu₁ k)
-  · simp only [Fin.rev_zero]
-    exact h1.subset
-  · simp only [Fin.rev_last]
-    exact h0.subset
-  · obtain ⟨c', hc'⟩ := hgaps (Fin.rev i)
-    simp only [Fin.rev_succ, Fin.rev_castSucc, hc']
+  · obtain ⟨c', hc'⟩ := hgaps i
+    rw [hc']
     exact subsingleton_singleton
-  · -- The action decreases along each cylinder, so the shifts increase with `i`.
+  · -- The action increases along each cylinder, so the shifts increase with `i`.
     by_contra! h
-    have hanti := hω.antitone_contractibleLoopAction hωe (hH.of_le (by norm_num)) hJt
+    have hmono := hω.monotone_contractibleLoopAction hωe (hH.of_le (by norm_num)) hJt
       ((hu k).of_le (by simp)) (hper k) (hfl k) (hcap k) h.le
-    simp only [hσ] at hanti
-    exact (hb (Fin.rev_lt_rev.2 (Fin.castSucc_lt_succ (i := i)))).not_ge hanti
+    simp only [hσ] at hmono
+    exact (hb (Fin.castSucc_lt_succ (i := i))).not_ge hmono
 
 omit [T2Space M] in
 /-- **Normalized limits and the gaps between them.** Let `u_k` be Floer cylinders as in
@@ -352,7 +348,7 @@ private theorem tendstoUniformlyOn_and_tendsto_atBot_of_eq_comp_add {F : Type*} 
 /-- **Levels across a neck meet at a loop and a critical value.** Let `u_k` be Floer cylinders as in
 `exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact`, and `σ_k`, `σ'_k`
 shifts with `σ'_k - σ_k → ∞` at which the loops of `u_k` have the actions `b` and `b'`, with at
-most one critical value in `[b', b]`. If the translates at `σ_k` and `σ'_k` converge to levels `g`
+most one critical value in `[b, b']`. If the translates at `σ_k` and `σ'_k` converge to levels `g`
 and `g'`, then the end of `g` is the start of `g'`: there are a loop `y.1` of `F` and a critical
 value `y.2` such that the loops `e ∘ g(s, ·)` converge to `y.1` and their actions to `y.2` as
 `s → ∞`, and those of `g'` likewise as `s → -∞`. -/
@@ -380,7 +376,7 @@ private theorem exists_junction_of_isWeaklyExact
     (hb' : ∀ k, contractibleLoopAction ω.val H (fun t ↦ u k (σ' k, t)) = b')
     (hspec : (contractibleLoopAction ω.val H ''
       {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x} ∩
-        Icc b' b).Subsingleton)
+        Icc b b').Subsingleton)
     {g g' : ℝ × ℝ → M} (hgC : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g) (hgper : ∀ s t, g (s, t + 1) = g (s, t))
     (hgU : TendstoLocallyUniformly (fun k ↦ e ∘ fun z ↦ u k (z + (σ k, 0))) (e ∘ g) atTop)
     (hgD : ∀ α, TendstoLocallyUniformlyOn
@@ -456,13 +452,13 @@ private theorem exists_levels_of_isWeaklyExact
     {m : ℕ} {v : Fin (m + 1) → ℝ}
     (hv0 : contractibleLoopAction ω.val H ''
       {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x} ∩
-        Icc (v 0) a₀ ⊆ {a₀})
+        Icc a₀ (v 0) ⊆ {a₀})
     (hvm : contractibleLoopAction ω.val H ''
       {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x} ∩
-        Icc a₁ (v (Fin.last m)) ⊆ {a₁})
+        Icc (v (Fin.last m)) a₁ ⊆ {a₁})
     (hspec : ∀ i : Fin m, (contractibleLoopAction ω.val H ''
       {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x} ∩
-        Icc (v i.succ) (v i.castSucc)).Subsingleton)
+        Icc (v i.castSucc) (v i.succ)).Subsingleton)
     {σ : Fin (m + 1) → ℕ → ℝ}
     (hσ : ∀ i k, contractibleLoopAction ω.val H (fun t ↦ u k (σ i k, t)) = v i)
     {g : Fin (m + 1) → ℝ × ℝ → M} (hgC : ∀ i, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (g i))
@@ -532,7 +528,7 @@ of period one in time, tamed by `ω`, each a smooth almost complex structure on 
 `t` in the charts of `M`. Let `e : M → F` be an injective immersion into a finite-dimensional
 normed space for which `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`, such as a Whitney embedding. Let
 `u_k` be smooth Floer cylinders of period one in `t`, with integrable energy density over the strip
-`ℝ × [0, 1)` and one loop with a cap, whose actions tend to `a₀` as `s → -∞` and to `a₁ < a₀` as
+`ℝ × [0, 1)` and one loop with a cap, whose actions tend to `a₀` as `s → -∞` and to `a₁ > a₀` as
 `s → ∞`, and whose loops converge uniformly after `e` to the loops `x₀` as `s → -∞` and `x₁` as
 `s → ∞`.
 
@@ -545,10 +541,10 @@ loops `e ∘ x₀ = y 0, y 1, …, y (ℓ + 1) = e ∘ x₁` of `F` such that:
   density;
 * the loops `e ∘ g j (s, ·)` converge uniformly to `y j` as `s → -∞` and to `y (j + 1)` as
   `s → ∞`;
-* there are actions `a₀ = a 0 > a 1 > ⋯ > a (ℓ + 1) = a₁` of one-periodic orbits with caps such
+* there are actions `a₀ = a 0 < a 1 < ⋯ < a (ℓ + 1) = a₁` of one-periodic orbits with caps such
   that the actions of the loops of `g j` tend to `a j` as `s → -∞` and to `a (j + 1)` as `s → ∞`;
-  the energy of `g j` over the strip `ℝ × [0, 1)` is `a j - a (j + 1)`, and the energies of the
-  levels add up to `a₀ - a₁`, the energy of every `u_k`: no energy is lost in the limit. -/
+  the energy of `g j` over the strip `ℝ × [0, 1)` is `a (j + 1) - a j`, and the energies of the
+  levels add up to `a₁ - a₀`, the energy of every `u_k`: no energy is lost in the limit. -/
 theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
     [CompactSpace M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     {e : M → F} (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -569,7 +565,7 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
     (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
       (univ ×ˢ Ico 0 1))
-    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t)) {a₀ a₁ : ℝ} (ha : a₁ < a₀)
+    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t)) {a₀ a₁ : ℝ} (ha : a₀ < a₁)
     (hu₀ : ∀ k, Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u k (s, t)) atBot (𝓝 a₀))
     (hu₁ : ∀ k, Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u k (s, t)) atTop (𝓝 a₁))
     {x₀ x₁ : ℝ → M}
@@ -593,7 +589,7 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
         ∃ s t, g j (s, t) ≠ g j (0, t)) ∧
       (∀ j, TendstoUniformlyOn (fun s t ↦ e (g j (s, t))) (y j.castSucc) atBot (Icc 0 1) ∧
         TendstoUniformlyOn (fun s t ↦ e (g j (s, t))) (y j.succ) atTop (Icc 0 1)) ∧
-      ∃ a : Fin (ℓ + 2) → ℝ, a 0 = a₀ ∧ a (Fin.last (ℓ + 1)) = a₁ ∧ StrictAnti a ∧
+      ∃ a : Fin (ℓ + 2) → ℝ, a 0 = a₀ ∧ a (Fin.last (ℓ + 1)) = a₁ ∧ StrictMono a ∧
         (∀ i, a i ∈ contractibleLoopAction ω.val H ''
           {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x}) ∧
         (∀ j, Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ g j (s, t)) atBot
@@ -601,9 +597,9 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
           Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ g j (s, t)) atTop
             (𝓝 (a j.succ)) ∧
           ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (g j) z =
-            a j.castSucc - a j.succ) ∧
+            a j.succ - a j.castSucc) ∧
         ∑ j, ∫ z in univ ×ˢ Ico 0 1,
-          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (g j) z = a₀ - a₁ := by
+          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (g j) z = a₁ - a₀ := by
   have hH₃ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H) := hH.of_le (by norm_num)
   have hJ₂ (α : M) : ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target) := (hJ α).of_le (by norm_num)
@@ -612,8 +608,8 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
   have hiso (x) (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :=
     hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq (hH.of_le (by norm_num))
       hx (hnd x hx)
-  -- The energy `a₀ - a₁` of each cylinder, the end actions `a₀` and `a₁` as critical values,
-  -- regular values `v 0 > ⋯ > v m` separating the critical values, and shifts `σ i k` at which
+  -- The energy `a₁ - a₀` of each cylinder, the end actions `a₀` and `a₁` as critical values,
+  -- regular values `v 0 < ⋯ < v m` separating the critical values, and shifts `σ i k` at which
   -- the loops have these actions.
   obtain ⟨hE, hΛ₀, hΛ₁, m, v, hvΛ, hv0, hvm, hspec, σ, hσ, hσσ'⟩ :=
     exists_forall_contractibleLoopAction_eq hω hωe hH₃ hHper hnd hJ₂ hJper hJt hJ₀ hu
@@ -631,8 +627,8 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
     (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hcap _) (fun _ ↦ hu₀ _) (fun _ ↦ hu₁ _)
     (fun _ ↦ hx₀ _) (fun _ ↦ hx₁ _) hΛ₀ hΛ₁ hv0 hvm hspec (fun i k ↦ hσ i (φ k)) hgC hgper hlimU
     hlimD hgfl hgint hgap
-  -- Each level has a loop with a cap, so its energy is the drop of the action across it, which is
-  -- positive since the level is not stationary.
+  -- Each level has a loop with a cap, so its energy is the increase of the action across it, which
+  -- is positive since the level is not stationary.
   have hcapg (i : Fin (m + 1)) : ∃ s w, IsCap I w fun t ↦ g i (s, t) :=
     ⟨0, (exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
       hH.continuous he.continuous he_inj (u := fun k ↦ u (φ k))
@@ -644,7 +640,7 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
     hω.setIntegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe
       (hH.of_le (by norm_num)) (hgC (r j)) (fun z ↦ hgper (r j) z.1 z.2) _ (fun _ _ ↦ hJt _ _)
       (hfloer (r j)) (hgint (r j)) (hcapg (r j)) (hends j).1.2 (hends j).2.2
-  have hanti : StrictAnti fun i ↦ (y i).2 := Fin.strictAnti_iff_succ_lt.2 fun j ↦
+  have hmono : StrictMono fun i ↦ (y i).2 := Fin.strictMono_iff_lt_succ.2 fun j ↦
     hω.lt_of_tendsto_contractibleLoopAction hωe (hH.of_le (by norm_num)) (hgC (r j)) (hgper (r j))
       _ (fun _ _ ↦ hJt _ _) (hfloer (r j)) (hcapg (r j)) (hends j).1.2 (hends j).2.2 (hgns (r j))
   refine ⟨φ, hφ, ℓ, fun j n ↦ σ (r j) (φ n), fun j ↦ g (r j), fun i ↦ (y i).1,
@@ -652,14 +648,14 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
     fun j ↦ ⟨hlimU (r j), hlimPt (r j), hlimD (r j)⟩, hdiv,
     fun j ↦ ⟨hgC (r j), hgper (r j), hgfl (r j), hgint (r j), hgns (r j)⟩,
     fun j ↦ ⟨(hends j).1.1, (hends j).2.1⟩, fun i ↦ (y i).2, congrArg Prod.snd hy0,
-    congrArg Prod.snd hyl, hanti, hyΛ, fun j ↦ ⟨(hends j).1.2, (hends j).2.2, hE j⟩, ?_⟩
-  -- The energies of the levels add up to the drop `a₀ - a₁` of the action.
-  rw [Finset.sum_congr rfl fun j _ ↦ hE j, Fin.sum_univ_castSucc_sub_succ fun i ↦ (y i).2]
+    congrArg Prod.snd hyl, hmono, hyΛ, fun j ↦ ⟨(hends j).1.2, (hends j).2.2, hE j⟩, ?_⟩
+  -- The energies of the levels add up to the increase `a₁ - a₀` of the action.
+  rw [Finset.sum_congr rfl fun j _ ↦ hE j, Fin.sum_univ_succ_sub_castSucc fun i ↦ (y i).2]
   simp [hy0, hyl]
 
 /-- **The end actions of a sequence of Floer cylinders.** Along a subsequence, the actions of the
 loops of nonstationary Floer cylinders `u_k` of finite energy all tend to the same critical value
-`a₀` at `s → -∞` and to the same critical value `a₁ < a₀` at `s → ∞`, when the critical values form
+`a₀` at `s → -∞` and to the same critical value `a₁ > a₀` at `s → ∞`, when the critical values form
 a finite set. -/
 private theorem exists_subseq_tendsto_contractibleLoopAction [CompactSpace M]
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -682,7 +678,7 @@ private theorem exists_subseq_tendsto_contractibleLoopAction [CompactSpace M]
         {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x},
       ∃ a₁ ∈ contractibleLoopAction ω.val H ''
         {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x},
-      a₁ < a₀ ∧ ∀ n,
+      a₀ < a₁ ∧ ∀ n,
         Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (φ n) (s, t)) atBot (𝓝 a₀) ∧
         Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (φ n) (s, t)) atTop (𝓝 a₁) := by
   set C := contractibleLoopAction ω.val H ''
@@ -712,12 +708,12 @@ private theorem exists_subseq_tendsto_contractibleLoopAction [CompactSpace M]
     rw [← (hends n).1, ← (hends n).2]
     exact ⟨h₀ (φ n), h₁ (φ n)⟩
   refine ⟨φ, hφ, a₀, ha₀, a₁, ha₁, ?_, hlim⟩
-  -- The actions along `u_k` lie between `a₁` and `a₀`; if these agreed, `u_k` would be stationary.
+  -- The actions along `u_k` lie between `a₀` and `a₁`; if these agreed, `u_k` would be stationary.
   have hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H) := hH.of_le (by norm_num)
   have hu₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u (φ 0)) := (hu _).of_le (by simp)
-  have hanti := hω.antitone_contractibleLoopAction hωe hH₁ hJt hu₂ (hper _) (hfl _) (hcap _)
-  have hlo (r : ℝ) := hanti.le_of_tendsto (hlim 0).2 r
-  have hhi (r : ℝ) := hanti.ge_of_tendsto (hlim 0).1 r
+  have hmono := hω.monotone_contractibleLoopAction hωe hH₁ hJt hu₂ (hper _) (hfl _) (hcap _)
+  have hlo (r : ℝ) := hmono.le_of_tendsto (hlim 0).1 r
+  have hhi (r : ℝ) := hmono.ge_of_tendsto (hlim 0).2 r
   by_contra! hle
   obtain ⟨s, t, hst⟩ := hns (φ 0)
   exact hst (hω.forall_apply_eq_of_forall_contractibleLoopAction_eq hωe hH₁ hu₂ (hper _)
@@ -841,7 +837,7 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_mem_periodicSoluti
   -- The end loops `x₀` and `x₁` of the cylinders are one-periodic orbits.
   obtain ⟨hx₀P, hx₁P⟩ := mem_periodicSolutions_of_tendstoUniformly hω hH hHper hJ he he_inj hde hc
     hJc hnd ((hu 0).of_le (by simp)) (hper 0) (hfl 0) (hint 0) (hx₀ 0) (hx₁ 0)
-  -- Along a subsequence the cylinders run between the same critical values `a₀ > a₁`.
+  -- Along a subsequence the cylinders run between the same critical values `a₀ < a₁`.
   obtain ⟨ψ, hψ, a₀, -, a₁, -, ha, hends⟩ := exists_subseq_tendsto_contractibleLoopAction hω hωe
     hH hHper hJ hJper hJt hJ₀ hfin hu hper hfl hint hcap hns
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hconv, hdiv, hg, hgy, -⟩ :=

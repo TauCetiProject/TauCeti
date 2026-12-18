@@ -30,7 +30,7 @@ Hamiltonian isotopy.
   `H¹_c(M)` (`TauCeti.Diffeotopy.mpullback_final_sub_mem_exactCompactlySupportedForms`). So if its
   final diffeomorphism `φ₁` preserves `σ`, and `ι_Y σ` is compactly supported and closed, then
   `(φ₁)_* Y` differs from `Y` by the Hamiltonian vector field of a compactly supported function
-  (`TauCeti.Diffeotopy.exists_hasCompactSupport_eval₂_mfderiv_final_eq_add`).
+  (`TauCeti.Diffeotopy.exists_hasCompactSupport_eval₂_mfderiv_final_eq_sub`).
 * **Velocity.** At every time `t` the velocity field `X_t` of `ψ` differs from `∑ i, A i'(t) Y i`
   by the Hamiltonian vector field of a compactly supported function, so
   `[ι_(X_t) σ] = ∑ i, A i'(t) [ι_(Y i) σ]` in `H¹_c(M)` (`TauCeti.Diffeotopy.`
@@ -50,7 +50,7 @@ with different constants.
 
 ## Main results
 
-* `TauCeti.Diffeotopy.exists_hasCompactSupport_eval₂_mfderiv_final_eq_add`: `(φ₁)_* Y - Y` is the
+* `TauCeti.Diffeotopy.exists_hasCompactSupport_eval₂_mfderiv_final_eq_sub`: `(φ₁)_* Y - Y` is the
   Hamiltonian vector field of a compactly supported function.
 * `exists_hasCompactSupport_isHamiltonianVectorField_velocity_orderedGlobalFlowDiffeotopy_sub`,
   in the namespace `TauCeti.Diffeotopy`: the instantaneous classes in `H¹_c(M)` of an ordered
@@ -92,25 +92,25 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 final diffeomorphism `φ₁` of a diffeotopy equal to the identity outside a compact set preserves `σ`,
 and `Y` is a smooth vector field whose contraction `ι_Y σ` is compactly supported and closed, then
 the pushforward `(φ₁)_* Y` differs from `Y` by the Hamiltonian vector field of a smooth compactly
-supported function `f`: `σ(dφ₁ (Y z), v) = σ(Y (φ₁ z), v) + df(v)` for every tangent vector `v` at
+supported function `f`: `σ(dφ₁ (Y z), v) = σ(Y (φ₁ z), v) - df(v)` for every tangent vector `v` at
 `φ₁ z`. -/
-theorem exists_hasCompactSupport_eval₂_mfderiv_final_eq_add {Φ : Diffeotopy I ∞ M} {K : Set M}
+theorem exists_hasCompactSupport_eval₂_mfderiv_final_eq_sub {Φ : Diffeotopy I ∞ M} {K : Set M}
     (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
     (hΦ : Φ.final ∈ diffeomorphStabilizer σ) {Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
     (hY : σ.interiorₗ Y ∈ compactlySupportedClosedForms I M 1) :
     ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f ∧ HasCompactSupport f ∧
       ∀ (z : M) (v : TangentSpace I (Φ.final z)),
         SmoothBundleForm.eval₂ σ (Φ.final z) (mfderiv I I Φ.final z (Y z)) v =
-          SmoothBundleForm.eval₂ σ (Φ.final z) (Y (Φ.final z)) v +
+          SmoothBundleForm.eval₂ σ (Φ.final z) (Y (Φ.final z)) v -
             mvfderiv I f (Φ.final z) v := by
   -- Pullback along `φ₁⁻¹`, the final map of the inverse diffeotopy, changes `ι_Y σ` by `df` for a
   -- compactly supported `f`.
   have hex := Φ.symm.mpullback_final_sub_mem_exactCompactlySupportedForms hK (eqOn_id_symm hΦK)
     ⟨_, hY⟩
-  rw [final_symm] at hex
+  rw [final_symm, ← neg_mem_iff, neg_sub] at hex
   obtain ⟨f, hf, hfc, hdf⟩ :=
     exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms I hex
-  exact ⟨f, hf, hfc, Φ.eval₂_mfderiv_final_eq_add_of_mextDeriv_eq hΦ hdf⟩
+  exact ⟨f, hf, hfc, Φ.eval₂_mfderiv_final_eq_sub_of_mextDeriv_eq hΦ hdf⟩
 
 variable {k : ℕ}
 
@@ -132,7 +132,7 @@ theorem
   exists_isHamiltonianVectorField_velocity_orderedGlobalFlowDiffeotopy_sub_of_eval₂ hσ hY hc A hA
     hA₀ t HasCompactSupport.zero HasCompactSupport.add
     (fun φ hf ↦ hf.comp_homeomorph φ.toHomeomorph) fun i _ hΦ _ hZ hZ0 ↦
-      exists_hasCompactSupport_eval₂_mfderiv_final_eq_add hL
+      exists_hasCompactSupport_eval₂_mfderiv_final_eq_sub hL
         (fun r x hx ↦ globalFlowDiffeotopy_apply_of_eq_zero le_top (Y i).contMDiff (hc i) _
           (hYL i x hx) r)
         hΦ (SmoothTwoForm.interiorₗ_mem_compactlySupportedClosedForms hZ hL fun x hx ↦

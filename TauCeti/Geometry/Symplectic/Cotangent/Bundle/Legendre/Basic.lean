@@ -40,9 +40,9 @@ degree of smoothness: if `L` is `C^n` then `FL` is `C^m` whenever `m + 1 ≤ n`
 
 The Legendre map carries the canonical structures of `T*M` back to `TM`. The **energy** of `L` is
 `E_L(v) = FL(v)(v) - L(v)` (`TauCeti.lagrangianEnergy`), and for real smooth `L` the **Cartan
-one-form** `θ_L = FL^*λ` (`TauCeti.cartanForm`) and **Cartan two-form** `ω_L = -dθ_L`
+one-form** `θ_L = FL^*λ` (`TauCeti.cartanForm`) and **Cartan two-form** `ω_L = dθ_L`
 (`TauCeti.cartanTwoForm`) are the pullbacks of the Liouville form `λ` and of the canonical
-symplectic form `ω = -dλ` of the cotangent bundle (`TauCeti.mpullback_legendreMap_symplecticForm`).
+symplectic form `ω = dλ` of the cotangent bundle (`TauCeti.mpullback_legendreMap_symplecticForm`).
 Explicitly `θ_L(v)(ξ) = FL(v)(dπ ξ)` (`TauCeti.cartanForm_apply`). These are the structures
 through which a Lagrangian system on `TM` is compared with a Hamiltonian system on `T*M`: when `FL`
 is a diffeomorphism, the corresponding Hamiltonian is `E_L ∘ FL⁻¹`. On a boundaryless manifold,
@@ -105,7 +105,7 @@ Riemannian metric (`TauCeti.isRegularLagrangian_mechanicalLagrangian`).
   invertible, and everywhere exactly when the Lagrangian is regular, with
   `TauCeti.IsRegularLagrangian.isLocalDiffeomorph_legendreMap` for smooth `L`.
 * `TauCeti.cartanForm`, `TauCeti.cartanTwoForm`: the Cartan forms `θ_L = FL^*λ` and
-  `ω_L = -dθ_L = FL^*ω`.
+  `ω_L = dθ_L = FL^*ω`.
 * `TauCeti.IsRegularLagrangian.isSymplectic_cartanTwoForm`: `ω_L` is symplectic for a smooth
   regular Lagrangian.
 * `TauCeti.mfderiv_legendreMap_eq_fderiv_linearLegendreMap`,
@@ -607,17 +607,17 @@ theorem cartanForm_sub_comp_proj {L : TangentBundle I M → ℝ} {V : M → ℝ}
     cartanForm (fun v ↦ L v - V v.proj) hLV = cartanForm L hL := by
   simp only [cartanForm, legendreMap_sub_comp_proj]
 
-/-- The **Cartan two-form** `ω_L = -dθ_L` of a smooth real Lagrangian `L`. It is the pullback of
+/-- The **Cartan two-form** `ω_L = dθ_L` of a smooth real Lagrangian `L`. It is the pullback of
 the canonical symplectic form of the cotangent bundle by the Legendre map
 (`TauCeti.mpullback_legendreMap_symplecticForm`). -/
 def cartanTwoForm (L : TangentBundle I M → ℝ) (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) :
     SmoothTwoForm I.tangent (TangentBundle I M) :=
-  -mextDerivₗ I.tangent 1 (cartanForm L hL)
+  mextDerivₗ I.tangent 1 (cartanForm L hL)
 
-/-- The Cartan two-form is minus the exterior derivative of the Cartan one-form. -/
-theorem cartanTwoForm_eq_neg_mextDerivₗ {L : TangentBundle I M → ℝ}
+/-- The Cartan two-form is the exterior derivative of the Cartan one-form. -/
+theorem cartanTwoForm_eq_mextDerivₗ {L : TangentBundle I M → ℝ}
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) :
-    cartanTwoForm L hL = -mextDerivₗ I.tangent 1 (cartanForm L hL) :=
+    cartanTwoForm L hL = mextDerivₗ I.tangent 1 (cartanForm L hL) :=
   (rfl)
 
 /-- Subtracting a potential, a function of the base point only, does not change the Cartan
@@ -627,17 +627,17 @@ theorem cartanTwoForm_sub_comp_proj {L : TangentBundle I M → ℝ} {V : M → �
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L)
     (hLV : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ (fun v ↦ L v - V v.proj)) :
     cartanTwoForm (fun v ↦ L v - V v.proj) hLV = cartanTwoForm L hL := by
-  rw [cartanTwoForm_eq_neg_mextDerivₗ, cartanTwoForm_eq_neg_mextDerivₗ,
+  rw [cartanTwoForm_eq_mextDerivₗ, cartanTwoForm_eq_mextDerivₗ,
     cartanForm_sub_comp_proj hL hLV]
 
-/-- The Legendre map pulls the canonical symplectic form `ω = -dλ` of the cotangent bundle back to
+/-- The Legendre map pulls the canonical symplectic form `ω = dλ` of the cotangent bundle back to
 the Cartan two-form: `FL^*ω = ω_L`. -/
 theorem mpullback_legendreMap_symplecticForm {L : TangentBundle I M → ℝ}
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) :
     SmoothForm.mpullback (legendreMap L) (contMDiff_legendreMap hL le_rfl)
       (CotangentBundle.symplecticForm I M) = cartanTwoForm L hL := by
-  rw [CotangentBundle.symplecticForm_eq_neg_mextDerivₗ, map_neg,
-    ← SmoothForm.mextDerivₗ_mpullback, cartanTwoForm_eq_neg_mextDerivₗ, cartanForm]
+  rw [CotangentBundle.symplecticForm_eq_mextDerivₗ, ← SmoothForm.mextDerivₗ_mpullback,
+    cartanTwoForm_eq_mextDerivₗ, cartanForm]
 
 /-- **The Cartan two-form of a regular Lagrangian is symplectic.** For a smooth regular real
 Lagrangian on a boundaryless manifold, the Legendre map is a local diffeomorphism, so it pulls the

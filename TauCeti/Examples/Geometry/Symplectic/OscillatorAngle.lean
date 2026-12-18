@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 /-!
 # Examples: the orientation of the angle of the harmonic oscillator
 
-On the standard symplectic plane `(ℝ², dq ∧ dp)`, the constant two-form
-`(stdSymplecticForm (V := ℝ)).constSmooth`, the oscillator `f = (q² + p²) / 2`
+On the phase plane `(ℝ², dp ∧ dq)` of position and momentum, the constant two-form
+`(canSymplecticForm (V := ℝ)).constSmooth`, the oscillator `f = (q² + p²) / 2`
 (`TauCeti.oscillatorHamiltonian 1 1`) has polar coordinates of two orientations. This file shows
 that only one of them is a canonical chart, in the sense of `TauCeti.SmoothTwoForm.IsDarbouxChart`,
 with `f` as its momentum. All declarations are in the namespace
@@ -31,7 +31,7 @@ On the right half-plane `q > 0`, which contains the point `(1, 0)`, write `r = �
   `(q, p) ↦ (θ, I)` (`clockwiseChart`), with target `(0, π) × (0, ∞)`, is the inverse of Tau
   Ceti's action–angle parametrization `TauCeti.oscillatorActionAngle 1 1`
   (`clockwiseChart_symm_apply`). Since `dθ = (p dq - q dp) / r²` and `dI = q dq + p dp`, it pulls
-  `dθ ∧ dI` back to `dq ∧ dp`: it is a Darboux chart (`isDarbouxChart_clockwiseChart`) whose
+  `dI ∧ dθ` back to `dp ∧ dq`: it is a Darboux chart (`isDarbouxChart_clockwiseChart`) whose
   momentum is `f`. So `(θ, I)` is a canonical chart with `f` as its momentum, around `(1, 0)`,
   where `(θ, I) = (π / 2, 1 / 2)` (`clockwiseChart_one_zero`), and the Hamiltonian vector field of
   `f` is the coordinate field `∂_θ` (`mvfderiv_clockwiseChart_hamiltonianVectorField`).
@@ -39,16 +39,16 @@ On the right half-plane `q > 0`, which contains the point `(1, 0)`, write `r = �
   counterclockwise from the `q`-axis, so that `(q, p) = (√(2I) cos φ, √(2I) sin φ)`
   (`counterclockwiseAngle`), the polar angle of Mathlib's `polarCoord`
   (`counterclockwiseAngle_eq_polarCoord_snd`). The chart `(q, p) ↦ (φ, I)`
-  (`counterclockwiseChart`) reverses the sign of the angle, so it pulls `dφ ∧ dI` back to
-  `-dq ∧ dp`: it is a Darboux chart for the negative form
-  (`isDarbouxChart_neg_counterclockwiseChart`), and therefore not for `dq ∧ dp` itself
+  (`counterclockwiseChart`) reverses the sign of the angle, so it pulls `dI ∧ dφ` back to
+  `-dp ∧ dq`: it is a Darboux chart for the negative form
+  (`isDarbouxChart_neg_counterclockwiseChart`), and therefore not for `dp ∧ dq` itself
   (`not_isDarbouxChart_counterclockwiseChart`). Accordingly the oscillator turns the
   plane clockwise: the Hamiltonian vector field of `f` is `-∂_φ`
   (`mvfderiv_counterclockwiseChart_hamiltonianVectorField`), whereas a Darboux chart sends the
   Hamiltonian vector field of its momentum to `+∂_φ`
   (`TauCeti.SmoothTwoForm.IsDarbouxChart.mvfderiv_hamiltonianVectorField_eq_of_eqOn_snd`).
 
-With the conventions `ι_{X_f} σ = df` and `σ = ∑ dqᵢ ∧ dpᵢ` in Darboux coordinates `(q, p)`, the
+With the conventions `ι_{X_f} σ = -df` and `σ = ∑ dpᵢ ∧ dqᵢ` in Darboux coordinates `(q, p)`, the
 oscillator is thus brought into the normal form of the Carathéodory–Jacobi–Lie theorem
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_snd_castAdd_eq`) by its clockwise angle,
 and the counterclockwise angle, the more familiar polar angle, has the wrong orientation.
@@ -277,14 +277,14 @@ theorem mvfderiv_clockwiseChart_apply {y : ℝ × ℝ} (hy : 0 < y.1)
   simp only [neg_apply, smul_apply, sub_apply, coe_fst', coe_snd', smul_eq_mul]
   ring
 
-/-- **The clockwise angle–action chart is a Darboux chart.** It pulls `dθ ∧ dI` back to
-`dq ∧ dp` on the right half-plane. -/
+/-- **The clockwise angle–action chart is a Darboux chart.** It pulls `dI ∧ dθ` back to
+`dp ∧ dq` on the right half-plane. -/
 theorem isDarbouxChart_clockwiseChart :
-    (stdSymplecticForm (V := ℝ)).constSmooth.IsDarbouxChart clockwiseChart where
+    (canSymplecticForm (V := ℝ)).constSmooth.IsDarbouxChart clockwiseChart where
   eval₂_eq y hy v w := by
     have hy' : y.1 ≠ 0 := ne_of_gt (mem_clockwiseChart_source.1 hy)
     have h : y.1 ^ 2 + y.2 ^ 2 ≠ 0 := by positivity
-    rw [eval₂_constSmooth_stdSymplecticForm, mvfderiv_clockwiseChart_apply hy,
+    rw [eval₂_constSmooth_canSymplecticForm, mvfderiv_clockwiseChart_apply hy,
       mvfderiv_clockwiseChart_apply hy]
     simp only [Finset.univ_unique, Finset.sum_singleton]
     field_simp
@@ -295,7 +295,7 @@ theorem isDarbouxChart_clockwiseChart :
 momentum. -/
 theorem mvfderiv_clockwiseChart_hamiltonianVectorField {y : ℝ × ℝ} (hy : 0 < y.1) :
     mvfderiv 𝓘(ℝ, ℝ × ℝ) clockwiseChart y
-        ((stdSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
+        ((canSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
           (oscillatorHamiltonian 1 1) y) =
       (Pi.single 0 1, 0) :=
   isDarbouxChart_clockwiseChart.mvfderiv_hamiltonianVectorField_eq_of_eqOn_snd
@@ -389,32 +389,32 @@ theorem mvfderiv_counterclockwiseChart_apply {y : ℝ × ℝ} (hy : 0 < y.1)
   simp only [smul_apply, sub_apply, coe_fst', coe_snd', smul_eq_mul]
   ring
 
-/-- **The counterclockwise chart is a Darboux chart of `-dq ∧ dp`.** It pulls `dφ ∧ dI` back to
-`-dq ∧ dp` on the right half-plane: `dq ∧ dp = -dφ ∧ dI`. -/
+/-- **The counterclockwise chart is a Darboux chart of `-dp ∧ dq`.** It pulls `dI ∧ dφ` back to
+`-dp ∧ dq` on the right half-plane: `dp ∧ dq = -dI ∧ dφ`. -/
 theorem isDarbouxChart_neg_counterclockwiseChart :
-    (-(stdSymplecticForm (V := ℝ)).constSmooth).IsDarbouxChart counterclockwiseChart where
+    (-(canSymplecticForm (V := ℝ)).constSmooth).IsDarbouxChart counterclockwiseChart where
   eval₂_eq y hy v w := by
     have hy' : y.1 ≠ 0 := ne_of_gt (mem_counterclockwiseChart_source.1 hy)
     have h : y.1 ^ 2 + y.2 ^ 2 ≠ 0 := by positivity
-    rw [SmoothBundleForm.eval₂_neg, eval₂_constSmooth_stdSymplecticForm,
+    rw [SmoothBundleForm.eval₂_neg, eval₂_constSmooth_canSymplecticForm,
       mvfderiv_counterclockwiseChart_apply hy, mvfderiv_counterclockwiseChart_apply hy]
     simp only [Finset.univ_unique, Finset.sum_singleton]
     field_simp
     ring
 
 /-- **The counterclockwise angle–action chart is not canonical.** It is not a Darboux chart of
-`dq ∧ dp`, as it is one of `-dq ∧ dp`. -/
+`dp ∧ dq`, as it is one of `-dp ∧ dq`. -/
 theorem not_isDarbouxChart_counterclockwiseChart :
-    ¬(stdSymplecticForm (V := ℝ)).constSmooth.IsDarbouxChart counterclockwiseChart := by
+    ¬(canSymplecticForm (V := ℝ)).constSmooth.IsDarbouxChart counterclockwiseChart := by
   intro h
-  -- On the source, `dq ∧ dp` would be both the pullback of `dφ ∧ dI` and its negative.
+  -- On the source, `dp ∧ dq` would be both the pullback of `dI ∧ dφ` and its negative.
   have key : ∀ y ∈ counterclockwiseChart.source, ∀ v w : TangentSpace 𝓘(ℝ, ℝ × ℝ) y,
       v.1 * w.2 - v.2 * w.1 = 0 := by
     intro y hy v w
     have h₁ := h.eval₂_eq y hy v w
     have h₂ := isDarbouxChart_neg_counterclockwiseChart.eval₂_eq y hy v w
-    rw [eval₂_constSmooth_stdSymplecticForm] at h₁
-    rw [SmoothBundleForm.eval₂_neg, eval₂_constSmooth_stdSymplecticForm] at h₂
+    rw [eval₂_constSmooth_canSymplecticForm] at h₁
+    rw [SmoothBundleForm.eval₂_neg, eval₂_constSmooth_canSymplecticForm] at h₂
     linarith
   have h₀ := key (1, 0) (mem_counterclockwiseChart_source.2 one_pos) (1, 0) (0, 1)
   norm_num at h₀
@@ -424,7 +424,7 @@ theorem not_isDarbouxChart_counterclockwiseChart :
 Darboux chart sends the Hamiltonian vector field of its momentum to `+∂_φ`. -/
 theorem mvfderiv_counterclockwiseChart_hamiltonianVectorField {y : ℝ × ℝ} (hy : 0 < y.1) :
     mvfderiv 𝓘(ℝ, ℝ × ℝ) counterclockwiseChart y
-        ((stdSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
+        ((canSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
           (oscillatorHamiltonian 1 1) y) =
       (-Pi.single 0 1, 0) := by
   have h := mvfderiv_clockwiseChart_hamiltonianVectorField hy

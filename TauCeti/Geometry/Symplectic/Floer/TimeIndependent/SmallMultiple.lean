@@ -27,8 +27,8 @@ of `εH` with image in `K`, that is every solution `u` of period one in `t` of
 
 is independent of `t`
 (`TauCeti.SymplecticForm.exists_pos_forall_eq_comp_fst_of_isComplexLinearMap`) and so is an
-upward gradient line of `εH`
-(`TauCeti.SymplecticForm.exists_pos_forall_hasDerivAt_gradient_of_isComplexLinearMap`). The
+downward gradient line of `εH`
+(`TauCeti.SymplecticForm.exists_pos_forall_hasDerivAt_neg_gradient_of_isComplexLinearMap`). The
 threshold `ε₀` depends on `ω`, `J`, `H` and `K` only, not on the cylinder. This is one half of
 Floer's identification, on a flat target, of the Floer cylinders of a small autonomous Hamiltonian
 with its gradient lines: for a fixed `H`, the cylinders of `εH` in `K` are gradient lines. It
@@ -49,7 +49,7 @@ the equation, nor the energy, nor the gradient along such a cylinder.
   vector field `ε X_H`, which is `|ε| ‖dX_H‖`-Lipschitz, are constant once `|ε| ‖dX_H‖ < 2π`. The
   ends of a finite-energy cylinder are such orbits
   (`TauCeti.SymplecticForm.exists_periodic_hasDerivAt_lintegral_floerEnergyDensity_eq`), so its
-  energy is the difference `εH(p₁) - εH(p₀)` of the values of `εH` at two points of `K`, which is
+  energy is the difference `εH(p₀) - εH(p₁)` of the values of `εH` at two points of `K`, which is
   at most `2 |ε| sup_K |H|`.
 * **Small energy bounds the derivative.** By Gromov–Floer compactness over the compact window
   `ε ∈ [-1, 1]`
@@ -103,7 +103,7 @@ section Energy
 
 /-- **The energy of a cylinder of `εH`.** If `|ε| a < 2π`, where `a` bounds `dX_H`, the one-periodic
 orbits of `εH` are constant, so a finite-energy Floer cylinder of `εH` with image in `K` has energy
-`εH(p₁) - εH(p₀)` for two points `p₀, p₁ ∈ K`, which is at most `2 |ε| B` for a bound `B` of `|H|`
+`εH(p₀) - εH(p₁)` for two points `p₀, p₁ ∈ K`, which is at most `2 |ε| B` for a bound `B` of `|H|`
 on `K`. -/
 private theorem lintegral_floerEnergyDensity_le (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (hH : ContDiff ℝ 3 H) (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a)
@@ -148,12 +148,12 @@ private theorem lintegral_floerEnergyDensity_le (hg : ∀ v w, ω v (J w) = ⟪v
   refine ENNReal.ofReal_le_ofReal ?_
   have h₀ := hB _ (hx₀K 0)
   have h₁ := hB _ (hx₁K 0)
-  rw [← mul_sub]
-  calc ε * (H (x₁ 0) - H (x₀ 0)) ≤ |ε| * |H (x₁ 0) - H (x₀ 0)| := by
+  rw [neg_sub_neg, ← mul_sub]
+  calc ε * (H (x₀ 0) - H (x₁ 0)) ≤ |ε| * |H (x₀ 0) - H (x₁ 0)| := by
         rw [← abs_mul]; exact le_abs_self _
     _ ≤ |ε| * (B + B) := by
         gcongr
-        exact (abs_sub _ _).trans (add_le_add h₁ h₀)
+        exact (abs_sub _ _).trans (add_le_add h₀ h₁)
     _ = 2 * |ε| * B := by ring
 
 end Energy
@@ -311,10 +311,10 @@ private theorem exists_pos_forall_norm_fderiv_le (hg : ∀ v w, ω v (J w) = ⟪
 
 /-- **Floer cylinders of small multiples of an autonomous Hamiltonian.** There is `ε₀ > 0` such
 that for `|ε| < ε₀` every finite-energy Floer cylinder `u` of `εH` with image in `K` is independent
-of `t`, and `γ(s) = u(s, 0)` is an upward gradient line of `εH`. The derivative bounds needed by
+of `t`, and `γ(s) = u(s, 0)` is a downward gradient line of `εH`. The derivative bounds needed by
 `TauCeti.SymplecticForm.eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv` hold for a compactly
 supported Hamiltonian `H'` equal to `H` near `K`, and `u` is also a cylinder of `εH'`. -/
-private theorem exists_pos_forall_eq_comp_fst_and_hasDerivAt_gradient
+private theorem exists_pos_forall_eq_comp_fst_and_hasDerivAt_neg_gradient
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hH : ContDiff ℝ 3 H) (hK : IsCompact K) :
     ∃ ε₀ > 0, ∀ ⦃ε : ℝ⦄ ⦃u : ℝ × ℝ → V⦄, |ε| < ε₀ → ContDiff ℝ 3 u →
       (∀ s t, u (s, t + 1) = u (s, t)) → (∀ z, u z ∈ K) →
@@ -323,7 +323,7 @@ private theorem exists_pos_forall_eq_comp_fst_and_hasDerivAt_gradient
       ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ y ↦ ε * H y) u z) ≠ ⊤ →
       (u = fun z ↦ u (z.1, 0)) ∧
-        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (∇ (fun y ↦ ε * H y) (u (s, 0))) s := by
+        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (-∇ (fun y ↦ ε * H y) (u (s, 0))) s := by
   obtain ⟨H', hH', hH'c, -, -, hHK⟩ :=
     hH.contDiffOn.exists_contDiff_eventuallyEq_on_isCompact hK isOpen_univ (subset_univ K)
   obtain ⟨a, c, hac⟩ := ω.exists_forall_norm_fderiv_hamiltonianVectorField_le hH' hH'c
@@ -347,8 +347,8 @@ private theorem exists_pos_forall_eq_comp_fst_and_hasDerivAt_gradient
   refine ⟨eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv hg (contDiff_const.mul hH') ha hc ha'
     hcM hu hper hfl' hM, fun s ↦ ?_⟩
   rw [← (hloc (s, 0)).gradient_eq]
-  exact hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv hg (contDiff_const.mul hH') ha hc
-    ha' hcM hu hper hfl' hM s
+  exact hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv hg (contDiff_const.mul hH')
+    ha hc ha' hcM hu hper hfl' hM s
 
 /-- **Floer cylinders of small multiples of an autonomous Hamiltonian are time-independent.** Let
 the inner product of `V` be the metric `ω(·, J ·)` of a constant compatible structure `J`, let `H`
@@ -364,14 +364,14 @@ theorem exists_pos_forall_eq_comp_fst_of_isComplexLinearMap (hg : ∀ v w, ω v 
       ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ y ↦ ε * H y) u z) ≠ ⊤ →
       u = fun z ↦ u (z.1, 0) := by
-  obtain ⟨ε₀, hε₀, h⟩ := exists_pos_forall_eq_comp_fst_and_hasDerivAt_gradient hg hH hK
+  obtain ⟨ε₀, hε₀, h⟩ := exists_pos_forall_eq_comp_fst_and_hasDerivAt_neg_gradient hg hH hK
   exact ⟨ε₀, hε₀, fun ε u hε hu hper huK hfl hE ↦ (h hε hu hper huK hfl hE).1⟩
 
 /-- **Floer cylinders of small multiples of an autonomous Hamiltonian are gradient lines.** Under
 the hypotheses of `TauCeti.SymplecticForm.exists_pos_forall_eq_comp_fst_of_isComplexLinearMap`,
 there is `ε₀ > 0` such that for `|ε| < ε₀` the curve `γ(s) = u(s, 0)` of every such cylinder `u`
-of `εH` is an upward gradient line of `εH`, `γ' = ∇(εH)(γ)`, for the metric `ω(·, J ·)`. -/
-theorem exists_pos_forall_hasDerivAt_gradient_of_isComplexLinearMap
+of `εH` is a downward gradient line of `εH`, `γ' = -∇(εH)(γ)`, for the metric `ω(·, J ·)`. -/
+theorem exists_pos_forall_hasDerivAt_neg_gradient_of_isComplexLinearMap
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hH : ContDiff ℝ 3 H) (hK : IsCompact K) :
     ∃ ε₀ > 0, ∀ ⦃ε : ℝ⦄ ⦃u : ℝ × ℝ → V⦄, |ε| < ε₀ → ContDiff ℝ 3 u →
       (∀ s t, u (s, t + 1) = u (s, t)) → (∀ z, u z ∈ K) →
@@ -379,8 +379,8 @@ theorem exists_pos_forall_hasDerivAt_gradient_of_isComplexLinearMap
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun _ y ↦ ε * H y) u z : ℝ × ℝ →ₗ[ℝ] V)) →
       ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ y ↦ ε * H y) u z) ≠ ⊤ →
-      ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (∇ (fun y ↦ ε * H y) (u (s, 0))) s := by
-  obtain ⟨ε₀, hε₀, h⟩ := exists_pos_forall_eq_comp_fst_and_hasDerivAt_gradient hg hH hK
+      ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (-∇ (fun y ↦ ε * H y) (u (s, 0))) s := by
+  obtain ⟨ε₀, hε₀, h⟩ := exists_pos_forall_eq_comp_fst_and_hasDerivAt_neg_gradient hg hH hK
   exact ⟨ε₀, hε₀, fun ε u hε hu hper huK hfl hE ↦ (h hε hu hper huK hfl hE).2⟩
 
 end Main

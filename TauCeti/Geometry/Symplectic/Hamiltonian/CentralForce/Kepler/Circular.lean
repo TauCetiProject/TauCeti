@@ -80,7 +80,7 @@ theorem eventually_forall_mem_kepler_circular (hm : 0 < m) (hκ : 0 < κ) (hℓ 
     {W : Set (ℝ × ℝ)} (hW : W ∈ 𝓝 ((ℓ ^ 2 / (m * κ), 0) : ℝ × ℝ)) :
     ∀ᶠ y in 𝓝 ((ℓ ^ 2 / (m * κ), 0) : ℝ × ℝ), ∀ (γ : ℝ → ℝ × ℝ) (T : Set ℝ), IsOpen T →
       IsPreconnected T →
-      (∀ t ∈ T, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (∀ t ∈ T, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ fun r ↦ -κ / r)) (γ t)) t) →
       (∀ t ∈ T, 0 < (γ t).1) → ∀ t₀ ∈ T, γ t₀ = y → ∀ t ∈ T, γ t ∈ W := by
   have hr₀ : 0 < ℓ ^ 2 / (m * κ) := by positivity
@@ -98,10 +98,10 @@ circular radius `r₀ = ℓ² / (m κ)` is positive. At every point `(r₀, p_r)
 the reduced Hamiltonian vector field satisfies `A² = -ν²` with `ν = m κ² / |ℓ|³`. -/
 theorem fderiv_hamiltonianVectorField_kepler_circular_comp_self (hmκ : 0 < m * κ) (hℓ : ℓ ≠ 0)
     (p_r : ℝ) :
-    (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ fun r ↦ -κ / r)))
           (ℓ ^ 2 / (m * κ), p_r)).comp
-      (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ fun r ↦ -κ / r)))
           (ℓ ^ 2 / (m * κ), p_r)) =
       -(m * κ ^ 2 / |ℓ| ^ 3) ^ 2 • ContinuousLinearMap.id ℝ (ℝ × ℝ) := by
@@ -120,7 +120,7 @@ reduced Hamiltonian vector field at `(ℓ² / (m κ), p_r)` has no real eigenval
 `-(m κ² / |ℓ|³)²`, so its complex eigenvalues are `± i m κ² / |ℓ|³`. -/
 theorem not_hasEigenvalue_fderiv_hamiltonianVectorField_kepler_circular (hmκ : 0 < m * κ)
     (hℓ : ℓ ≠ 0) (p_r μ : ℝ) :
-    ¬ Module.End.HasEigenvalue (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    ¬ Module.End.HasEigenvalue (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ fun r ↦ -κ / r)))
           (ℓ ^ 2 / (m * κ), p_r) : Module.End ℝ (ℝ × ℝ)) μ := by
   have hm : m ≠ 0 := left_ne_zero_of_mul hmκ.ne'
@@ -143,10 +143,10 @@ The linearization `A` of the reduced Hamiltonian vector field at the circular or
 action variables. -/
 theorem fderiv_hamiltonianVectorField_kepler_circular_comp_self_eq_neg_sq_deriv
     (hmκ : 0 < m * κ) (hℓ : ℓ ≠ 0) (p_r : ℝ) :
-    (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ fun r ↦ -κ / r)))
           (ℓ ^ 2 / (m * κ), p_r)).comp
-      (fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      (fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ fun r ↦ -κ / r)))
           (ℓ ^ 2 / (m * κ), p_r)) =
       -(deriv (fun r ↦ keplerActionHamiltonian m κ (r, ℓ)) 0) ^ 2 •

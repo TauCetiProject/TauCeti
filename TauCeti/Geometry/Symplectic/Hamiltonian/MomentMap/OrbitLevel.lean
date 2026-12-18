@@ -15,7 +15,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 # Preimages of coadjoint orbits under a moment map are coisotropic
 
 Let `μ : M → 𝔤*` be a moment map of an infinitesimal action `Z ↦ Z_M` of a Lie algebra `𝔤` on a
-manifold `M` with a two-form `σ`, in the convention `ι_{Z_M} σ = d⟨μ, Z⟩`
+manifold `M` with a two-form `σ`, in the convention `ι_{Z_M} σ = -d⟨μ, Z⟩`
 (`TauCeti.SmoothTwoForm.IsMomentMap`), and let `x ∈ M` be a point at which the cocycle of `μ`
 vanishes, as it does everywhere for a coadjoint-equivariant moment map of a Lie group action
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.momentCocycle_eq_zero`). Write `c = μ(x)`,
@@ -49,7 +49,7 @@ Consequently every map `g : N → M` whose tangent images are the subspaces `dμ
 as a parametrization of `μ⁻¹(O)`, is a coisotropic map
 (`TauCeti.SmoothTwoForm.IsMomentMap.isCoisotropicMap_of_range_mfderiv_eq`). This is the
 coisotropicness of the orbit-level manifold in the shifting trick, which realizes the reduced space
-at `c` as the reduced space at zero of the shifted moment map `(x, o) ↦ μ(x) - o` on `M × O⁻`.
+at `c` as the reduced space at zero of the shifted moment map `(x, o) ↦ μ(x) - o` on `M × O`.
 
 These subspaces are also described through a map `ι : N → 𝔤*` whose tangent images are the orbit
 tangent spaces `𝔤 · ι(n)`, such as a parametrization of `O`: where `μ(x) = ι(n)`, `dμ_x(v)` lies in

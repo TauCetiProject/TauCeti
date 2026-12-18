@@ -21,7 +21,7 @@ the Betti numbers of `CPⁿ` with coefficients in any division ring add up to `n
 (`TauCeti.ComplexProjectiveSpace.sum_bettiNumber`). It is the component along `i diag(w)` of the
 moment map `TauCeti.ComplexProjectiveSpace.unitaryMomentMap` of `U(n + 1)` acting on `CPⁿ`
 (`TauCeti.ComplexProjectiveSpace.momentFunction_eq_unitaryMomentMap`), which is a moment map for
-the rescaled form `-2π ω_FS`, not for `ω_FS` itself.
+the rescaled form `2π ω_FS`, not for `ω_FS` itself.
 
 For `ε > 0` small, the time-one map `φ_ε` of the autonomous Hamiltonian `ε f` fixes exactly the
 points `[eₖ]` (`TauCeti.ComplexProjectiveSpace.exists_pos_forall_fixedPoints_eq_range_mk_single`),
@@ -72,7 +72,7 @@ variable {n : ℕ} {w : Fin (n + 1) → ℝ}
 /-- **The moment function is a component of the unitary moment map.** The moment function with
 weights `w` on `CPⁿ` is the component of the moment map
 `TauCeti.ComplexProjectiveSpace.unitaryMomentMap` of `U(n + 1)` along the element `i diag(w)` of the
-Lie algebra of the diagonal torus. That map is a moment map for the rescaled form `-2π ω_FS`, not
+Lie algebra of the diagonal torus. That map is a moment map for the rescaled form `2π ω_FS`, not
 for the Fubini–Study form `ω_FS` used in the fixed-point theorems below. -/
 theorem momentFunction_eq_unitaryMomentMap (w : Fin (n + 1) → ℝ) (x : ComplexProjectiveSpace n) :
     momentFunction w x = unitaryMomentMap n x (unitaryTorusLieMap (Fin (n + 1)) w) := by

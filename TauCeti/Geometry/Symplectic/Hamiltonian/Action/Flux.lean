@@ -15,9 +15,9 @@ Let `σ` be a two-form on a manifold `M` and `θ_t`, `t ∈ [0, 1]`, a family of
 the forms `θ_(X,t) = ι_(X_t) σ` of a time-dependent symplectic vector field `X` that need not be
 Hamiltonian. The action of the path `u (0, ·)` measured against a map `u` of the plane is
 
-`A_X(u) = ∫ u^* σ + ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt`
+`A_X(u) = -∫ u^* σ - ∫₀¹ ∫₀¹ θ_t(∂_s u(s, t)) ds dt`
 
-(`TauCeti.cylinderFluxAction`), the integral along the curves `u (s, ·)`, from `u (0, ·)` to
+(`TauCeti.cylinderFluxAction`), minus the integral along the curves `u (s, ·)`, from `u (0, ·)` to
 `u (1, ·)`, of the action one-form on paths
 
 `Y_X(γ)(ξ) = -∫₀¹ σ(γ', ξ) dt + ∫₀¹ θ_t(ξ) dt = ∫₀¹ (σ(ξ, γ') + θ_t(ξ)) dt`.
@@ -33,17 +33,16 @@ from `u (0, ·)` to `u (1, ·)` gives.
   starting along the path `w (s₀, ·)`. Measured against the map that runs along `w` from
   `w (s, ·)` to `w (s₀, ·)` and then along `u`, the action of `w (s, ·)` has derivative
 
-  `-∫₀¹ (σ(∂_s w, ∂_t w) + θ_t(∂_s w)) dt = -Y_X(w (s₀, ·))(∂_s w)`
+  `∫₀¹ (σ(∂_s w, ∂_t w) + θ_t(∂_s w)) dt = Y_X(w (s₀, ·))(∂_s w)`
 
   in `s` at `s₀`, all terms taken at `(s₀, t)`
   (`TauCeti.hasDerivAt_cylinderFluxAction_rectangleTrans`). It combines the derivative
   `TauCeti.hasDerivAt_rectangleIntegral_comp_prodMap_affine` of the area swept by `w` with its
   counterpart `TauCeti.hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine` for the
-  flux term, `-∫₀¹ θ_t(∂_s w) dt`. So the action is a primitive of `-Y_X`: moving the starting
-  path along a variation changes the action by minus the action one-form evaluated on the
-  variation. For a Hamiltonian family `θ_t = d H_t` and `σ`
-  nondegenerate, `σ(X_{H_t}, ·) = d H_t`, and the derivative is the familiar
-  `∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` of
+  flux term. So the action is a primitive of `Y_X`: moving the starting path along a variation
+  changes the action by the action one-form evaluated on the variation. For a Hamiltonian family
+  `θ_t = σ(X_{H_t}, ·) = -d H_t` with `σ` nondegenerate, the derivative is the familiar
+  `-∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` of
   `TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_seamedReferenceAction`.
 
 No closedness of `σ` or `θ_t` is used: the variation is measured against the glued map itself,
@@ -114,9 +113,9 @@ theorem cylinderFluxAction_rectangleTrans (hσ : IsSmoothForm I 0 σ)
 `θ_t` a family of one-forms jointly continuous in the time `t ∈ [0, 1]` and the point, `w` a `C¹`
 variation of paths and `u` a `C¹` map starting along the path `w (s₀, ·)`. Measured against the
 map that runs along `w` from `w (s, ·)` to `w (s₀, ·)` and then along `u`, the action
-`∫ σ + ∫₀¹ ∫₀¹ θ_t(∂_s ·) ds dt` of the path `w (s, ·)` has derivative
-`-∫₀¹ (σ(∂_s w, ∂_t w) + θ_t(∂_s w)) dt` in `s` at `s₀`, all terms taken at `(s₀, t)`: minus
-the action one-form `Y_X(γ)(ξ) = ∫₀¹ (σ(ξ, γ') + θ_t(ξ)) dt` at `γ = w (s₀, ·)` on the variation
+`-∫ σ - ∫₀¹ ∫₀¹ θ_t(∂_s ·) ds dt` of the path `w (s, ·)` has derivative
+`∫₀¹ (σ(∂_s w, ∂_t w) + θ_t(∂_s w)) dt` in `s` at `s₀`, all terms taken at `(s₀, t)`: the
+action one-form `Y_X(γ)(ξ) = ∫₀¹ (σ(ξ, γ') + θ_t(ξ)) dt` at `γ = w (s₀, ·)` on the variation
 `ξ = ∂_s w`. -/
 theorem hasDerivAt_cylinderFluxAction_rectangleTrans (hσ : IsSmoothForm I 0 σ)
     (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
@@ -129,14 +128,14 @@ theorem hasDerivAt_cylinderFluxAction_rectangleTrans (hσ : IsSmoothForm I 0 σ)
     HasDerivAt
       (fun s ↦ cylinderFluxAction σ θ
         (rectangleTrans (w ∘ Prod.map (fun r ↦ s + (s₀ - s) * r) id) u))
-      (-∫ t in 0..1, (σ (w (s₀, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0),
+      (∫ t in 0..1, (σ (w (s₀, t)) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1)] +
         θ t (w (s₀, t)) fun _ ↦ mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0))) s₀ := by
   -- The action of the glued map is that of the restriction of `w` to `[s, s₀] × [0, 1]` plus
   -- that of `u`, which does not depend on `s`.
   have heq : (fun s ↦ cylinderFluxAction σ θ
       (rectangleTrans (w ∘ Prod.map (fun r ↦ s + (s₀ - s) * r) id) u)) = fun s ↦
-        (rectangleIntegral σ (w ∘ Prod.map (fun r ↦ s + (s₀ - s) * r) id) (0, 0) (1, 1) +
+        (-rectangleIntegral σ (w ∘ Prod.map (fun r ↦ s + (s₀ - s) * r) id) (0, 0) (1, 1) -
           ∫ t in 0..1, pathIntegral (θ t) (fun r ↦ w (s + (s₀ - s) * r, t)) 0 1) +
         cylinderFluxAction σ θ u := by
     funext s
@@ -158,9 +157,9 @@ theorem hasDerivAt_cylinderFluxAction_rectangleTrans (hσ : IsSmoothForm I 0 σ)
     simp only [comp_apply, uncurry_apply_pair]
     rw [Manifold.curveVelocity_eq_mfderiv_fst (f := fun a b ↦ w (a, b))
       ((hw (s₀, t)).mdifferentiableAt one_ne_zero)]
-  rw [heq, intervalIntegral.integral_add hσc hθc, neg_add]
-  exact ((hasDerivAt_rectangleIntegral_comp_prodMap_affine hσ hw s₀ 0 1).add
+  rw [heq, intervalIntegral.integral_add hσc hθc]
+  exact (((hasDerivAt_rectangleIntegral_comp_prodMap_affine hσ hw s₀ 0 1).neg.sub
     (hasDerivAt_intervalIntegral_pathIntegral_comp_prodMap_affine
-      (by rwa [uIcc_of_le zero_le_one]) hw s₀)).add_const _
+      (by rwa [uIcc_of_le zero_le_one]) hw s₀)).add_const _).congr_deriv (by ring)
 
 end TauCeti

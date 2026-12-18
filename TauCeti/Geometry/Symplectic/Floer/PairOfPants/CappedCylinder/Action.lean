@@ -32,7 +32,7 @@ uniformly in `L`
 from the manifold bound via `TauCeti.SymplecticForm.constSmooth`. For a `C²` map `u` with
 `u(s, 1) = u(s, 0)`, and `a ≤ -3`, `2 ≤ b`, the Floer energy over `[a, b] × [0, 1]` is
 
-`∫ E = A_{H_0}(u(b, ·)) - A_{H_∞}(u(a, ·)) - ∫ R_K(u)`
+`∫ E = A_{H_0}(u(b, ·)) - A_{H_∞}(u(a, ·)) + ∫ R_K(u)`
 
 (`TauCeti.SymplecticForm.integral_floerEnergyDensity_cappedCylinderComponent`), within
 `B_1 + (B_0 + B_1 + B_∞)` of the change of action
@@ -117,10 +117,10 @@ theorem lintegral_enorm_hamiltonianCurvature_cappedCylinderComponent_le (ω : Sy
 `L > 4`, and let `u` be `C²` on an open neighbourhood `U` of `[a, b] × [0, 1]`, with
 `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`. If `a ≤ -3` and `2 ≤ b`, then the Floer energy of `u` over
 the rectangle for the capped datum on the cylinder is the action of the input loop at `s = b` for
-`Hb 0`, minus the action of the output loop at `s = a` for `Hb ∞`, minus the integrated
+`Hb 0`, minus the action of the output loop at `s = a` for `Hb ∞`, plus the integrated
 curvature:
 
-`∫ E = A_{H_0}(u(b, ·)) - A_{H_∞}(u(a, ·)) - ∫ R_K(u)`. -/
+`∫ E = A_{H_0}(u(b, ·)) - A_{H_∞}(u(a, ·)) + ∫ R_K(u)`. -/
 theorem integral_floerEnergyDensity_cappedCylinderComponent (ω : SymplecticForm V)
     (hHb : ∀ r, Periodic (Hb r) 1) (hHbs : ∀ r, ContDiff ℝ 1 (uncurry (Hb r))) (hL : 4 < L)
     {U : Set (ℝ × ℝ)} (hU : IsOpen U) {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 2 u U) {a b : ℝ}
@@ -129,10 +129,10 @@ theorem integral_floerEnergyDensity_cappedCylinderComponent (ω : SymplecticForm
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (cappedCylinderComponent Hb L 1)
         (cappedCylinderComponent Hb L Complex.I) u z =
       ω.hamiltonianAction (Hb zero) (fun t ↦ u (b, t)) -
-        ω.hamiltonianAction (Hb inf) (fun t ↦ u (a, t)) -
+        ω.hamiltonianAction (Hb inf) (fun t ↦ u (a, t)) +
         ∫ z in Icc a b ×ˢ Icc 0 1, ω.hamiltonianCurvature (cappedCylinderComponent Hb L 1)
           (cappedCylinderComponent Hb L Complex.I) z (u z) :=
-  ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_hamiltonianCurvature hU hu
+  ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_add_integral_hamiltonianCurvature hU hu
     (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL 1).contDiffOn
     (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL Complex.I).contDiffOn (by linarith) hRU
     hper (fun s _ ↦ by simpa using periodic_cappedCylinderComponent Hb L 1 s 0)
@@ -157,9 +157,8 @@ theorem abs_integral_floerEnergyDensity_cappedCylinderComponent_sub_le (ω : Sym
         (cappedCylinderComponent Hb L Complex.I) u z) -
       (ω.hamiltonianAction (Hb zero) (fun t ↦ u (b, t)) -
         ω.hamiltonianAction (Hb inf) (fun t ↦ u (a, t)))| ≤ Bb one + ∑ r, Bb r := by
-  have hsub (x y : ℝ) : x - y - x = -y := by ring
   rw [integral_floerEnergyDensity_cappedCylinderComponent ω hHb hHbs hL hU hu ha hb hRU hper,
-    hsub, abs_neg]
+    add_sub_cancel_left]
   simpa using ω.constSmooth.abs_setIntegral_hamiltonianCurvature_cappedCylinderComponent_le hHb
     (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHbs r).contMDiff) hL hBb u
     (s := Icc a b ×ˢ Icc 0 1) (prod_mono (subset_univ _) subset_rfl)

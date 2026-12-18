@@ -44,7 +44,7 @@ either. This image is Duistermaat's **Lagrangian class** of `π`
   class `[s₀^* σ]_Λ` of the closed two-form `s₀^* σ` in `H¹(B; Z¹/Λ)`
   (`TauCeti.primitiveCechClass`), with no sign
   (`IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`): for local primitives
-  `α i` of `s₀^* σ`, the sections `Φ_{s₀} ∘ α i` are Lagrangian and their torsor cocycle is the
+  `α i` of `s₀^* σ`, the sections `Φ_{s₀} ∘ (-α i)` are Lagrangian and their torsor cocycle is the
   primitive cocycle `[α j - α i]` of `s₀^* σ`. In particular `[s₀^* σ]_Λ` does not depend on the
   section `s₀`. On a σ-compact base, the Lagrangian class is therefore the image of the de Rham
   class of `s₀^* σ` under the Čech–de Rham isomorphism `H²_dR(B) ≅ H¹(B; Z¹)` followed by the map
@@ -262,7 +262,7 @@ theorem exists_lagrangian_section_iff_lagrangianClass_eq_zero :
 
 /-- **The Lagrangian class of a fibration with a section.** If `π` has a smooth section `s₀`, its
 Lagrangian class is the class `[s₀^* σ]_Λ` of the closed two-form `s₀^* σ` in `H¹(B; Z¹/Λ)`: for
-local primitives `α i` of `s₀^* σ`, the torsor cocycle of the Lagrangian sections `Φ_{s₀} ∘ α i`
+local primitives `α i` of `s₀^* σ`, the torsor cocycle of the Lagrangian sections `Φ_{s₀} ∘ (-α i)`
 is the primitive cocycle `[α j - α i]`. In particular `[s₀^* σ]_Λ` does not depend on `s₀`. -/
 theorem lagrangianClass_eq_primitiveCechClass {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
     (hs₀m : ContMDiff J I ∞ s₀) :

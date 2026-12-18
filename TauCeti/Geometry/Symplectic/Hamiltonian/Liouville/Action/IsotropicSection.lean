@@ -17,16 +17,16 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Angle
 
 Let `σ` be a symplectic form on a boundaryless manifold `M`, and let `F : M → (ι → ℝ)` be a smooth
 family of pairwise Poisson-commuting functions with complete Hamiltonian vector fields, with the
-conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. Their flows generate an action
+conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. Their flows generate an action
 `v • y` of `ι → ℝ` on `M` (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction`) preserving
 the levels of `F`.
 
 A local section `s` of `F`, with `F (s c) = c`, is **isotropic** when `s^* σ = 0`. This file shows
 that every smooth section over an open star-convex set `t` can be made isotropic by moving it along
-the flow action. Moving `s` by `h : (ι → ℝ) → (ι → ℝ)` changes `s^* σ` by `∑ᵢ dhᵢ ∧ dcᵢ`
+the flow action. Moving `s` by `h : (ι → ℝ) → (ι → ℝ)` changes `s^* σ` by `∑ᵢ dcᵢ ∧ dhᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_section`). The two-form
 `s^* σ` on `t` is closed, because `σ` is, so by the Poincaré lemma it is `dβ` for a one-form
-`β = ∑ᵢ βᵢ dcᵢ` on `t`. Since `dβ = ∑ᵢ dβᵢ ∧ dcᵢ`, the choice `hᵢ = -βᵢ` gives `(h • s)^* σ = 0`
+`β = ∑ᵢ βᵢ dcᵢ` on `t`. Since `dβ = ∑ᵢ dβᵢ ∧ dcᵢ`, the choice `hᵢ = βᵢ` gives `(h • s)^* σ = 0`
 (`IsSymplectic.exists_contDiffOn_eval₂_mfderiv_hamiltonianFlowAction_section_eq_zero`).
 The primitive may be chosen to vanish at a given centre `c₀` of `t`, and then `h • s` agrees with
 `s` at `c₀`.
@@ -42,11 +42,11 @@ action variables `A` (`IsSymplectic.exists_isLocalDiffeomorphAt_action_of_isComp
 Then the angle map `Ψ(θ, c) = (∑ᵢ (θᵢ / 2π) λ⁽ⁱ⁾(c)) • s(c)`
 (`TauCeti.SmoothTwoForm.IsSymplectic.angleMap`) pulls `σ` back to the standard form
 
-`Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ`
+`Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ`
 
 for all values `c` near `F x`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_eval₂_mfderiv_angleMap_eq_of_isCompact`). In particular
-the term `s^* σ` of the general formula `Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ + s^* σ`
+the term `s^* σ` of the general formula `Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ + s^* σ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_angleMap`) can always be removed by the choice of
 section.
 
@@ -59,7 +59,7 @@ All in the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 * `exists_contMDiffOn_section_eval₂_mfderiv_eq_zero`: every regular point of `F` lies on an
   isotropic smooth local section.
 * `exists_eval₂_mfderiv_angleMap_eq_of_isCompact`: near a compact regular component of a level,
-  there is an isotropic smooth local section whose angle map pulls `σ` back to `∑ᵢ dθᵢ ∧ dAᵢ`.
+  there is an isotropic smooth local section whose angle map pulls `σ` back to `∑ᵢ dAᵢ ∧ dθᵢ`.
 
 ## References
 
@@ -111,8 +111,8 @@ theorem exists_contDiffOn_eval₂_mfderiv_hamiltonianFlowAction_section_eq_zero
   classical
   -- The flat two-form `ρ = s^* σ` on `t` is smooth and closed, so the Poincaré lemma gives a
   -- primitive `β`, a one-form vanishing at `c₀`. Its coefficients `βᵢ = β(eᵢ)` satisfy
-  -- `dβ = ∑ᵢ dβᵢ ∧ dcᵢ`, so `hᵢ = -βᵢ` cancels `s^* σ` in the formula
-  -- `(h • s)^* σ = s^* σ + ∑ᵢ dhᵢ ∧ dcᵢ`.
+  -- `dβ = ∑ᵢ dβᵢ ∧ dcᵢ`, so `hᵢ = βᵢ` cancels `s^* σ` in the formula
+  -- `(h • s)^* σ = s^* σ + ∑ᵢ dcᵢ ∧ dhᵢ`.
   set ρ : (ι → ℝ) → (ι → ℝ) [⋀^Fin 2]→L[ℝ] ℝ := mpullbackWithin 𝓘(ℝ, ι → ℝ) I s t σ.val
     with hρ
   have hρs : ContDiffOn ℝ ∞ ρ t := by
@@ -128,10 +128,10 @@ theorem exists_contDiffOn_eval₂_mfderiv_hamiltonianFlowAction_section_eq_zero
       exact h
     rwa [← extDerivWithin_of_isOpen ht hct]
   obtain ⟨β, hβs, hβ0, hβ⟩ := htc.exists_contDiffOn_forall_extDeriv_eq ht (r := ⊤) le_top hρs hdρ
-  -- `hᵢ(c) = -β_c(eᵢ)` for the standard basis vectors `eᵢ`.
-  set h : (ι → ℝ) → ι → ℝ := fun c i ↦ -β c (fun _ ↦ Pi.single i 1) with hh
-  have hhs : ContDiffOn ℝ ∞ h t := contDiffOn_pi.2 fun i ↦
-    ((ContinuousAlternatingMap.apply ℝ (ι → ℝ) ℝ _).contDiff.comp_contDiffOn hβs).neg
+  -- `hᵢ(c) = β_c(eᵢ)` for the standard basis vectors `eᵢ`.
+  set h : (ι → ℝ) → ι → ℝ := fun c i ↦ β c (fun _ ↦ Pi.single i 1) with hh
+  have hhs : ContDiffOn ℝ ∞ h t := contDiffOn_pi.2 fun i ↦ by
+    exact (ContinuousAlternatingMap.apply ℝ (ι → ℝ) ℝ _).contDiff.comp_contDiffOn hβs
   refine ⟨h, hhs, funext fun i ↦ by simp [hh, hβ0], fun c hct b b' ↦ ?_⟩
   rw [hσ.eval₂_mfderiv_hamiltonianFlowAction_section hF hcomm hc
     ((hs.contMDiffAt (ht.mem_nhds hct)).mdifferentiableAt (by simp))
@@ -145,11 +145,11 @@ theorem exists_contDiffOn_eval₂_mfderiv_hamiltonianFlowAction_section_eq_zero
     congr 1
     funext i
     fin_cases i <;> simp [mfderivWithin_of_isOpen ht hct]
-  -- `dhᵢ = -dβᵢ` for the coefficients `βᵢ = β(eᵢ)`, and `dβ = ∑ᵢ dβᵢ ∧ dcᵢ`.
+  -- `dhᵢ = dβᵢ` for the coefficients `βᵢ = β(eᵢ)`, and `dβ = ∑ᵢ dβᵢ ∧ dcᵢ`.
   have hβd := (hβs.differentiableOn (by simp)).differentiableAt (ht.mem_nhds hct)
   have hd : HasFDerivAt h (ContinuousLinearMap.pi fun i ↦
-      -fderiv ℝ (fun y ↦ β y fun _ ↦ Pi.single i 1) c) c :=
-    hasFDerivAt_pi'.2 fun i ↦ (hβd.continuousAlternatingMap_apply_const _).hasFDerivAt.neg
+      fderiv ℝ (fun y ↦ β y fun _ ↦ Pi.single i 1) c) c :=
+    hasFDerivAt_pi'.2 fun i ↦ (hβd.continuousAlternatingMap_apply_const _).hasFDerivAt
   rw [h1, extDeriv_apply_pair_eq_sum hβd, hd.fderiv]
   simp [dotProduct, Finset.sum_sub_distrib, mul_comm]
 
@@ -190,7 +190,7 @@ near `F x`:
 * the period lattice of `s c` is the transpose lattice `2π (DA_c)ᵀ ℤⁿ`
   (`ContinuousLinearMap.transposeLattice`): a vector `v` is a period of `s c` exactly when
   `v ⬝ᵥ dc = 2π ∑ᵢ nᵢ dAᵢ` for some integers `nᵢ`;
-* the angle map `Ψ(θ, c) = (∑ᵢ (θᵢ / 2π) λ⁽ⁱ⁾(c)) • s(c)` pulls `σ` back to `∑ᵢ dθᵢ ∧ dAᵢ` at
+* the angle map `Ψ(θ, c) = (∑ᵢ (θᵢ / 2π) λ⁽ⁱ⁾(c)) • s(c)` pulls `σ` back to `∑ᵢ dAᵢ ∧ dθᵢ` at
   `(θ, c)`, for every `θ`. -/
 theorem exists_eval₂_mfderiv_angleMap_eq_of_isCompact (hdim : 2 * Fintype.card ι = finrank ℝ E)
     {x : M}
@@ -212,7 +212,7 @@ theorem exists_eval₂_mfderiv_angleMap_eq_of_isCompact (hdim : 2 * Fintype.card
           SmoothBundleForm.eval₂ σ (hσ.angleMap hF hcomm hc s p (θ, c))
             (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p) (θ, c) (a, b))
             (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p) (θ, c) (a', b')) =
-          ∑ i, (a i * fderiv ℝ (fun c ↦ A c i) c b' - a' i * fderiv ℝ (fun c ↦ A c i) c b) := by
+          ∑ i, (a' i * fderiv ℝ (fun c ↦ A c i) c b - a i * fderiv ℝ (fun c ↦ A c i) c b') := by
   obtain ⟨t, ht, hxt, s, hsx, hs, hFs, hL⟩ :=
     hσ.exists_contMDiffOn_section_eval₂_mfderiv_eq_zero hF hcomm hc
       (hreg x (mem_connectedComponentIn (by simp)))

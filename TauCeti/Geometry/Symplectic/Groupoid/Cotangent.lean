@@ -30,7 +30,7 @@ covector at its label `g` which takes the value `a ξ` on the left-invariant vec
 where `a` is its source. The target of `f` is the value at this covector of the moment map of the
 cotangent lift of left multiplication (`TauCeti.CotangentGroupoid.momentMap_arrowDiffeomorph`).
 
-The canonical symplectic form `ω = -dλ` of `T*G` makes this a **symplectic groupoid**
+The canonical symplectic form `ω = dλ` of `T*G` makes this a **symplectic groupoid**
 (`TauCeti.CotangentGroupoid.isSymplecticGroupoid_symplecticForm`): its pullback to the arrows,
 `TauCeti.CotangentGroupoid.symplecticForm`, is multiplicative. The proof shows that the Liouville
 form `λ` itself is multiplicative, `m^* λ = pr₁^* λ + pr₂^* λ` on composable pairs, and applies
@@ -212,7 +212,7 @@ theorem momentMap_arrowDiffeomorph (f : Quiver.Total (ActionCategory G (Coadjoin
     CoadjointModule.coe_of_symm_smul]
 
 variable (I G) in
-/-- The symplectic form of the cotangent groupoid: the canonical symplectic form `ω = -dλ` of
+/-- The symplectic form of the cotangent groupoid: the canonical symplectic form `ω = dλ` of
 `T*G`, read on the arrows of `G ⋉ 𝔤*` through `TauCeti.CotangentGroupoid.arrowDiffeomorph`. -/
 def symplecticForm :
     SmoothTwoForm (I.prod 𝓘(ℝ, CoadjointModule I G))
@@ -360,19 +360,19 @@ private theorem mpullback_comp_mpullback_liouvilleForm :
 `T*G ⇉ 𝔤*`. -/
 theorem isMultiplicative_symplecticForm :
     (symplecticForm I G).IsMultiplicative 𝓘(ℝ, CoadjointModule I G) := by
-  -- The form is `-dλ` for the pullback `λ` of the Liouville form, which is multiplicative.
-  have hΩ : symplecticForm I G = -mextDerivₗ (I.prod 𝓘(ℝ, CoadjointModule I G)) 1
+  -- The form is `dλ` for the pullback `λ` of the Liouville form, which is multiplicative.
+  have hΩ : symplecticForm I G = mextDerivₗ (I.prod 𝓘(ℝ, CoadjointModule I G)) 1
       (SmoothForm.mpullback (arrowDiffeomorph I G) (arrowDiffeomorph I G).contMDiff
         (CotangentBundle.liouvilleForm I G)) := by
-    rw [symplecticForm_def, CotangentBundle.symplecticForm_eq_neg_mextDerivₗ, map_neg,
+    rw [symplecticForm_def, CotangentBundle.symplecticForm_eq_mextDerivₗ,
       SmoothForm.mextDerivₗ_mpullback]
   let := IsLieGroupoid.composablePairsChartedSpace 𝓘(ℝ, CoadjointModule I G)
     (I.prod 𝓘(ℝ, CoadjointModule I G)) (ActionCategory G (CoadjointModule I G))
   have := IsLieGroupoid.isManifold_composablePairs 𝓘(ℝ, CoadjointModule I G)
     (I.prod 𝓘(ℝ, CoadjointModule I G)) (ActionCategory G (CoadjointModule I G))
-  rw [SmoothTwoForm.isMultiplicative_iff_mpullback, hΩ, map_neg, map_neg, map_neg,
+  rw [SmoothTwoForm.isMultiplicative_iff_mpullback, hΩ,
     ← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback,
-    ← SmoothForm.mextDerivₗ_mpullback, mpullback_comp_mpullback_liouvilleForm, map_add, neg_add]
+    ← SmoothForm.mextDerivₗ_mpullback, mpullback_comp_mpullback_liouvilleForm, map_add]
 
 /-- **The cotangent groupoid of a Lie group is a symplectic groupoid.** The canonical symplectic
 form of `T*G`, read on the arrows of the action groupoid `G ⋉ 𝔤*` of the coadjoint action, is

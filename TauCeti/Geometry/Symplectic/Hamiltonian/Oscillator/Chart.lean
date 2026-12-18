@@ -15,8 +15,9 @@ import TauCeti.Geometry.Symplectic.Darboux.Momenta
 # The action–angle chart of uncoupled harmonic oscillators
 
 Consider finitely many uncoupled harmonic oscillators, the `i`-th of mass `m i > 0` and angular
-frequency `ν i > 0`, on the phase space `V × V`, `V = EuclideanSpace ℝ ι`, with its standard
-symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ` and energies `Eᵢ` (`TauCeti.oscillatorEnergies`). Each phase
+frequency `ν i > 0`, on the phase space `V × V`, `V = EuclideanSpace ℝ ι`, of positions and
+momenta, with the canonical symplectic form `ω = Σ dpᵢ ∧ dqᵢ` (`TauCeti.canSymplecticForm`) and
+energies `Eᵢ` (`TauCeti.oscillatorEnergies`). Each phase
 plane `(qᵢ, pᵢ)` has the action `Iᵢ = Eᵢ / νᵢ` and the angle `θᵢ ∈ ℝ / 2πℤ` of the single
 oscillator (`TauCeti.oscillatorAction`, `TauCeti.oscillatorAngle`). This file shows that these
 coordinates form a global action–angle chart, in the form of the Liouville–Arnold theorem
@@ -29,7 +30,7 @@ The chart (`TauCeti.oscillatorActionAngleChart`) sends `x` to the covector `Σ�
 (`TauCeti.injective_oscillatorActionAngleChart`), maps `U` onto the covectors with positive actions
 (`TauCeti.image_oscillatorActionAngleChart`), is a local diffeomorphism at every point of `U`
 (`TauCeti.isLocalDiffeomorphAt_oscillatorActionAngleChart`) and pulls the canonical symplectic form
-`ω = -dλ` of `T*Tⁿ` back to `ω₀` on `U`
+`dλ` of `T*Tⁿ` back to `ω` on `U`
 (`TauCeti.eval₂_symplecticForm_mfderiv_oscillatorActionAngleChart`). The energies are the
 functions `Eᵢ = νᵢ Iᵢ` of the actions (`TauCeti.oscillatorEnergies_eq_mul_torusActions`), and the
 chart carries the Hamiltonian vector field of `Eᵢ` to `νᵢ ∂_(θᵢ)`
@@ -40,8 +41,8 @@ of `U` rather than near a single compact level.
 
 The proof goes through the product of the action–angle parametrizations of the single oscillators,
 `Ψ(θ, I) = (oscillatorActionAngle (m i) (ν i) (θᵢ, Iᵢ))ᵢ`
-(`TauCeti.oscillatorProductActionAngle`). For positive actions it is smooth and pulls `ω₀` back to
-`Σⱼ dθⱼ ∧ dIⱼ` (`TauCeti.stdSymplecticForm_fderiv_oscillatorProductActionAngle`), so it is a local
+(`TauCeti.oscillatorProductActionAngle`). For positive actions it is smooth and pulls `ω` back to
+`Σⱼ dIⱼ ∧ dθⱼ` (`TauCeti.canSymplecticForm_fderiv_oscillatorProductActionAngle`), so it is a local
 diffeomorphism, and the chart undoes it: `Φ ∘ Ψ = κ` there
 (`TauCeti.oscillatorActionAngleChart_oscillatorProductActionAngle`), while `Ψ` recovers every point
 from any lift of its angles and its actions
@@ -175,22 +176,22 @@ theorem contDiffOn_oscillatorProductActionAngle :
       (phasePlane i).contDiff.contDiffOn fun y hy ↦ hy i
   exact ofPhasePlanes.contDiff.comp_contDiffOn hG
 
-/-- **The product parametrization is symplectic.** At positive actions it pulls the standard
-symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ` of `V × V` back to `Σⱼ dθⱼ ∧ dIⱼ`: on tangent vectors `(a, b)`
-and `(a', b')` it takes the value `Σⱼ (aⱼ b'ⱼ - a'ⱼ bⱼ)`. -/
-theorem stdSymplecticForm_fderiv_oscillatorProductActionAngle (hm : ∀ i, 0 < m i)
+/-- **The product parametrization is symplectic.** At positive actions it pulls the canonical
+symplectic form `ω = Σ dpᵢ ∧ dqᵢ` of `V × V` back to `Σⱼ dIⱼ ∧ dθⱼ`: on tangent vectors `(a, b)`
+and `(a', b')` it takes the value `Σⱼ (bⱼ a'ⱼ - b'ⱼ aⱼ)`. -/
+theorem canSymplecticForm_fderiv_oscillatorProductActionAngle (hm : ∀ i, 0 < m i)
     (hν : ∀ i, 0 < ν i) {y : (ι → ℝ) × (ι → ℝ)} (hy : ∀ i, 0 < y.2 i)
     (u v : (ι → ℝ) × (ι → ℝ)) :
-    stdSymplecticForm (fderiv ℝ (oscillatorProductActionAngle m ν) y u)
+    canSymplecticForm (fderiv ℝ (oscillatorProductActionAngle m ν) y u)
         (fderiv ℝ (oscillatorProductActionAngle m ν) y v) =
-      ∑ j, (u.1 j * v.2 j - v.1 j * u.2 j) := by
+      ∑ j, (u.2 j * v.1 j - v.2 j * u.1 j) := by
   rw [(hasFDerivAt_oscillatorProductActionAngle hy).fderiv]
-  -- Each phase plane contributes the pullback of `dqᵢ ∧ dpᵢ` by the parametrization of the
-  -- `i`-th oscillator, which is `dθᵢ ∧ dIᵢ`.
-  have h (j : ι) := stdSymplecticForm_fderiv_oscillatorActionAngle (hm j) (hν j)
+  -- Each phase plane contributes the pullback of `dpᵢ ∧ dqᵢ` by the parametrization of the
+  -- `i`-th oscillator, which is `dIᵢ ∧ dθᵢ`.
+  have h (j : ι) := canSymplecticForm_fderiv_oscillatorActionAngle (hm j) (hν j)
     (y := (y.1 j, y.2 j)) (hy j) (u.1 j, u.2 j) (v.1 j, v.2 j)
-  simp only [stdSymplecticForm_apply, RCLike.inner_apply, conj_trivial] at h
-  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+  simp only [canSymplecticForm_apply, RCLike.inner_apply, conj_trivial] at h
+  simp only [canSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
     ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simpa [mul_comm] using h j
@@ -215,12 +216,15 @@ theorem isLocalDiffeomorphAt_oscillatorProductActionAngle (hm : ∀ i, 0 < m i)
     BoundarylessManifold.isInteriorPoint (by simp)
     ((injective_iff_map_eq_zero _).2 fun u hu ↦ ?_) (by simp [Module.finrank_prod])
   have hu' := (mfderiv_oscillatorProductActionAngle_apply (m := m) (ν := ν) y u).symm.trans hu
-  -- A vector killed by the differential pairs to zero with every vector under `Σ dθⱼ ∧ dIⱼ`.
+  -- A vector killed by the differential pairs to zero with every vector under `Σ dIⱼ ∧ dθⱼ`.
   refine eq_of_forall_sum_mul_sub_mul_eq (c := (0 : (ι → ℝ) × (ι → ℝ))) fun w ↦ ?_
-  have h := stdSymplecticForm_fderiv_oscillatorProductActionAngle hm hν hy u w
+  have h := canSymplecticForm_fderiv_oscillatorProductActionAngle hm hν hy u w
   rw [hu'] at h
-  refine h.symm.trans ((LinearMap.map_zero₂ _ _).trans ?_)
-  simp
+  have h0 : ∑ j, (u.2 j * w.1 j - w.2 j * u.1 j) = 0 := h.symm.trans (LinearMap.map_zero₂ _ _)
+  have h1 : ∑ j, (u.1 j * w.2 j - w.1 j * u.2 j) = 0 := by
+    rw [← neg_eq_zero, ← h0, ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  simpa using h1
 
 /-! ### Angles, actions and the chart -/
 
@@ -389,8 +393,8 @@ theorem isLocalDiffeomorphAt_oscillatorActionAngleChart (hm : ∀ i, 0 < m i) (h
 
 omit [DecidableEq ι] in
 /-- **The action–angle chart is symplectic.** At every point at which every energy is positive,
-the chart pulls the canonical symplectic form `ω = -dλ` of the cotangent bundle of the torus back
-to the standard symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ`. -/
+the chart pulls the canonical symplectic form `dλ` of the cotangent bundle of the torus back
+to the canonical symplectic form `ω = Σ dpᵢ ∧ dqᵢ` of `V × V`. -/
 theorem eval₂_symplecticForm_mfderiv_oscillatorActionAngleChart (hm : ∀ i, 0 < m i)
     (hν : ∀ i, 0 < ν i) {x : 𝕍 × 𝕍} (hx : ∀ i, 0 < oscillatorEnergies m ν x i)
     (v w : TangentSpace 𝓘(ℝ, 𝕍 × 𝕍) x) :
@@ -402,7 +406,7 @@ theorem eval₂_symplecticForm_mfderiv_oscillatorActionAngleChart (hm : ∀ i, 0
           𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) (oscillatorActionAngleChart m ν) x v)
         (mfderiv 𝓘(ℝ, 𝕍 × 𝕍) ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
           𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) (oscillatorActionAngleChart m ν) x w) =
-      SmoothBundleForm.eval₂ (stdSymplecticForm (V := 𝕍)).constSmooth x v w := by
+      SmoothBundleForm.eval₂ (canSymplecticForm (V := 𝕍)).constSmooth x v w := by
   have hΦ := isLocalDiffeomorphAt_oscillatorActionAngleChart hm hν hx
   obtain ⟨y, hy, rfl, -⟩ := exists_oscillatorProductActionAngle_eq hm hν hx
   have hΨ := isLocalDiffeomorphAt_oscillatorProductActionAngle hm hν hy
@@ -415,8 +419,8 @@ theorem eval₂_symplecticForm_mfderiv_oscillatorActionAngleChart (hm : ∀ i, 0
     (hΨ.mdifferentiableAt (by simp))
   rw [hchain, hchain, oscillatorActionAngleChart_oscillatorProductActionAngle hm hν hy,
     CotangentBundle.eval₂_symplecticForm_mfderiv_actionAngleCover]
-  refine (stdSymplecticForm_fderiv_oscillatorProductActionAngle hm hν hy v' w').symm.trans ?_
-  exact (congrArg₂ (fun a b : 𝕍 × 𝕍 ↦ stdSymplecticForm a b)
+  refine (canSymplecticForm_fderiv_oscillatorProductActionAngle hm hν hy v' w').symm.trans ?_
+  exact (congrArg₂ (fun a b : 𝕍 × 𝕍 ↦ canSymplecticForm a b)
     (mfderiv_oscillatorProductActionAngle_apply y v').symm
     (mfderiv_oscillatorProductActionAngle_apply y w').symm).trans
     (SymplecticForm.constSmooth_apply _ _ _ _).symm
@@ -431,7 +435,7 @@ theorem mfderiv_oscillatorActionAngleChart_hamiltonianVectorField (hm : ∀ i, 0
     (hy : CotangentBundle.actionAngleCover (2 * π) y = oscillatorActionAngleChart m ν x) (i : ι) :
     mfderiv 𝓘(ℝ, 𝕍 × 𝕍) ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
         (oscillatorActionAngleChart m ν) x
-        ((stdSymplecticForm (V := 𝕍)).constSmooth.hamiltonianVectorField
+        ((canSymplecticForm (V := 𝕍)).constSmooth.hamiltonianVectorField
           (oscillatorEnergies m ν · i) x) =
       mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
         ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))

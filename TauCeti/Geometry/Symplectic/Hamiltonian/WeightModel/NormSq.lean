@@ -38,7 +38,7 @@ Choose a left inverse `r` of the inclusion of `F`. Every covector `λ ∈ 𝔱*`
 `λ = P λ + (λ|_F) ∘ r`, where `P λ = λ - (λ|_F) ∘ r` vanishes on `F`
 (`ContinuousLinearMap.projKerOfRightInverse`). Since `(g - g(0))|_F = μ_β`,
 
-`T g = T g(0) + T P (g - g(0)) + ∑_{βₖ ≠ 0} |zₖ|² wₖ`, with `wₖ = -½ T (βₖ ∘ r)`,
+`T g = T g(0) + T P (g - g(0)) + ∑_{βₖ ≠ 0} |zₖ|² wₖ`, with `wₖ = ½ T (βₖ ∘ r)`,
 
 so `W` is the image of `T P` and `Φ = (T P (g - g(0)), (zₖ)_{k ∈ s})`. The derivative of `Φ` at `0`
 is onto, by the two hypotheses on the derivative of `g`.
@@ -80,16 +80,16 @@ private theorem norm_complexCoord_sq (s : Finset ι) (v : EuclideanSpace ℝ ι 
   rw [complexCoord_apply, Complex.sq_norm, Complex.normSq_add_mul_I]
 
 /-- If `λ - λ₀` reads as the weight model `μ_β(v)` on `F`, then for a left inverse `r` of the
-inclusion of `F`, `T λ = T λ₀ + T P (λ - λ₀) + ∑_{βₖ ≠ 0} |zₖ|² (-½ T (βₖ ∘ r))`, where
+inclusion of `F`, `T λ = T λ₀ + T P (λ - λ₀) + ∑_{βₖ ≠ 0} |zₖ|² (½ T (βₖ ∘ r))`, where
 `P μ = μ - (μ|_F) ∘ r`. -/
 private theorem apply_eq_add_add_sum (hs : ∀ k, k ∈ s ↔ β k ≠ 0) {r : 𝔱 →L[ℝ] F}
     (T : StrongDual ℝ 𝔱 →L[ℝ] V) {lam₀ lam : StrongDual ℝ 𝔱}
     {v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
     (h : (lam - lam₀).comp F.subtypeL = weightMomentMap β v) :
     T lam = T lam₀ + T (lam - lam₀ - ((lam - lam₀).comp F.subtypeL).comp r) +
-      ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((-(1 / 2) : ℝ) • T ((β k).comp r)) := by
+      ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((1 / 2 : ℝ) • T ((β k).comp r)) := by
   have hsum : T ((weightMomentMap β v).comp r) =
-      ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((-(1 / 2) : ℝ) • T ((β k).comp r)) := by
+      ∑ k : s, ‖complexCoord s v k‖ ^ 2 • ((1 / 2 : ℝ) • T ((β k).comp r)) := by
     rw [weightMomentMap_comp_eq s (fun k hk ↦ not_not.1 (mt (hs k).2 hk)) r v,
       weightMomentMap_def, map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -187,7 +187,7 @@ theorem exists_eventuallyEq_norm_sq_comp_of_comp_eq_weightMomentMap
       Submodule.subtypeL_apply, hPP, ContinuousLinearMap.coe_coe]
   obtain ⟨R, hR⟩ := (fderiv ℝ Φ 0).exists_rightInverse_of_surjective
     (hΦ0 ▸ range_prod_complexCoord_eq_top hs hQ hrange hvan)
-  refine ⟨W, inferInstance, s, fun k ↦ (-(1 / 2) : ℝ) • T ((β k).comp r), Φ, R, ?_, hΦ, hR, ?_⟩
+  refine ⟨W, inferInstance, s, fun k ↦ (1 / 2 : ℝ) • T ((β k).comp r), Φ, R, ?_, hΦ, hR, ?_⟩
   · simp [Φ]
   -- Near `0`, `‖T ∘ g‖² = p ∘ Φ`.
   · exact hgF.mono fun v hv ↦ by

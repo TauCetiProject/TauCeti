@@ -22,7 +22,7 @@ vanishes on `U`. Such a perturbation leaves the ends untouched, so the perturbed
 `H_q(t) dt` far out on each end `q`, and the energy identity for data cylindrical on the ends
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm`) applies:
 
-`∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_{K + δ}(u)`
+`∫_S E = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_{K + δ}(u)`
 
 for a map `u` into a finite-dimensional manifold with a nondegenerate two-form, such as a closed
 symplectic manifold, whose end loops converge to loops `x_q`. Since `K` vanishes on the
@@ -52,7 +52,7 @@ used for transversality with localized Hamiltonian variations, rests on.
 * `IsNondegenerate.exists_integrableOn_and_setIntegral_le_pairOfPantsPerturbation_add`, in the
   namespace `SmoothTwoForm`: solutions have integrable energy density, and their energy over any
   part of `S` is bounded by their topological energy plus `B₀ + B₁ + B_∞ + C`, uniformly.
-* `IsNondegenerate.exists_neg_sum_add_le_integral_add_sum_of_pairOfPantsPerturbation_add`, in the
+* `IsNondegenerate.exists_neg_sum_add_le_integral_sub_sum_of_pairOfPantsPerturbation_add`, in the
   namespace `SmoothTwoForm`: the uniform lower bound on the topological energy of solutions.
 * `SymplecticForm.exists_integrable_and_integral_floerEnergyDensity_pairOfPantsPerturbation_add_le`:
   for a symplectic vector space target, solutions of the Floer equation have integrable energy
@@ -147,7 +147,7 @@ on which the signed longitudinal coordinate of every end is at most `1`, so that
 the end `q` converge pointwise to loops `x_q` as `R → ∞`, and whose Floer energy density for
 `K + δ` and symplectic area density are integrable over `S`. Then
 
-`∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_{K + δ}(u)`,
+`∫_S E = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_{K + δ}(u)`,
 
 with the sign `+` on the input ends `0`, `1` and `-` on the output end `∞`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_add
@@ -175,8 +175,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_add
           δt z x) u z =
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I +
@@ -242,7 +242,7 @@ perturbations supported in a common compact set `D` of the core, for parameters 
 set `A`. Then there is a constant `C ≥ 0` such that, for every `p ∈ A` and every map `u` as in
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_add` which
 sends `D` into a fixed compact set `Q`, the Floer energy of `u` for `K + δ_p` differs from its
-topological part, the symplectic area plus the Hamiltonian terms at the asymptotic orbits, by at
+topological part, the symplectic area minus the Hamiltonian terms at the asymptotic orbits, by at
 most `B₀ + B₁ + B_∞ + C`. -/
 theorem IsNondegenerate.exists_abs_integral_floerEnergyDensity_pairOfPantsPerturbation_add_sub_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -273,7 +273,7 @@ theorem IsNondegenerate.exists_abs_integral_floerEnergyDensity_pairOfPantsPertur
             δt p z x) u z) -
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)| ≤ (∑ q, B q) + C := by
   obtain ⟨C, hC, hbound⟩ :=
     hω.exists_lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_add_le hH hHs hB hδs hδt
@@ -282,10 +282,10 @@ theorem IsNondegenerate.exists_abs_integral_floerEnergyDensity_pairOfPantsPertur
   have hι : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) ((J.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 1
       (fun r : (ℝ × ℝ) × M ↦ ((p, r.1), r.2)) :=
     (contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
+  have hsub (a b c : ℝ) : a - b + c - a + b = c := by ring
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_add (δs := δs p) (δt := δt p) hH hHs hB
     (hδs.comp hι)
-    (hδt.comp hι) hD hU hDU hcore (hs p hp) (ht p hp) hu hx hE harea, hsub, abs_neg,
+    (hδt.comp hι) hD hU hDU hcore (hs p hp) (ht p hp) hu hx hE harea, hsub,
     ← ENNReal.ofReal_le_ofReal_iff (add_nonneg (Finset.sum_nonneg fun q _ ↦
       (abs_nonneg _).trans (hB q 0 (u 0))) hC), ← Real.eNorm_eq_ofReal_abs]
   exact (eNorm_integral_le_lintegral_eNorm _).trans
@@ -297,7 +297,7 @@ Under the hypotheses of
 is a constant `C ≥ 0` such that, for every `p ∈ A` and every solution `u` of the Floer equation
 `(du - X_{K + δ_p})^{0,1} = 0` on `S` for almost complex structures tamed by the two-form, as in
 that theorem but with no integrability assumed of its energy density, the energy density of `u` is
-integrable over `S`, and its integral over any `Ω ⊆ S` is at most the symplectic area plus the
+integrable over `S`, and its integral over any `Ω ⊆ S` is at most the symplectic area minus the
 Hamiltonian terms at the asymptotic orbits plus `B₀ + B₁ + B_∞ + C`. -/
 theorem IsNondegenerate.exists_integrableOn_and_setIntegral_le_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -337,7 +337,7 @@ theorem IsNondegenerate.exists_integrableOn_and_setIntegral_le_pairOfPantsPertur
             δt p z x) u z ≤
         ((∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) + ((∑ q, B q) + C) := by
   obtain ⟨C, hC, hbound⟩ :=
     hω.exists_abs_integral_floerEnergyDensity_pairOfPantsPerturbation_add_sub_le hH hHs hB hδs
@@ -363,13 +363,13 @@ target.** Under the hypotheses of
 `IsNondegenerate.exists_abs_integral_floerEnergyDensity_pairOfPantsPerturbation_add_sub_le` there
 is a constant `C ≥ 0` such that, for every `p ∈ A`, every solution `u` of the Floer equation
 `(du - X_{K + δ_p})^{0,1} = 0` on `S` for almost complex structures tamed by the two-form, as in
-that theorem but with no integrability assumed of its energy density, has symplectic area plus
+that theorem but with no integrability assumed of its energy density, has symplectic area minus
 Hamiltonian terms at its asymptotic orbits at least `-(B₀ + B₁ + B_∞ + C)`. Expressed through the
 asymptotic capped actions of the asymptotic orbits, this is the action bound of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CompactCore.CappedOrbit`; once these are
 the actions of cap classes and the class of `u`, it becomes a lower bound on the valuations of the
 output monomials, uniform over the family. -/
-theorem IsNondegenerate.exists_neg_sum_add_le_integral_add_sum_of_pairOfPantsPerturbation_add
+theorem IsNondegenerate.exists_neg_sum_add_le_integral_sub_sum_of_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     (hB : ∀ q t x, |H q t x| ≤ B q) {δs δt : N → ℝ × ℝ → M → ℝ}
@@ -400,7 +400,7 @@ theorem IsNondegenerate.exists_neg_sum_add_le_integral_add_sum_of_pairOfPantsPer
       -((∑ q, B q) + C) ≤
         (∫ z in thricePuncturedSphereReal,
             (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
   obtain ⟨C, hC, hbound⟩ :=
     hω.exists_integrableOn_and_setIntegral_le_pairOfPantsPerturbation_add hH hHs hB hδs hδt hA hD
@@ -409,7 +409,7 @@ theorem IsNondegenerate.exists_neg_sum_add_le_integral_add_sum_of_pairOfPantsPer
   -- The energy over the empty set vanishes.
   have h := (hbound p hp u hu huQ x hx harea Jz hJ hfloer).2 ∅ (empty_subset _)
   rw [Measure.restrict_empty, integral_zero_measure] at h
-  exact neg_le_iff_add_nonneg.2 h
+  linarith
 
 end TauCeti.SmoothTwoForm
 
@@ -551,6 +551,6 @@ theorem exists_integrable_and_integral_floerEnergyDensity_pairOfPantsPerturbatio
       (abs_nonneg _).trans (hB q 0 (u 0))) hC), ← Real.eNorm_eq_ofReal_abs]
     exact (eNorm_integral_le_lintegral_eNorm _).trans (hbound p hp u huQ)
   rw [hid]
-  linarith [(abs_le.1 habs).1]
+  linarith [(abs_le.1 habs).2]
 
 end TauCeti.SymplecticForm

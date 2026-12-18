@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.Countable
 
 Let `α : ι → StrongDual ℝ 𝔱` be weights on the Lie algebra `𝔱` of a torus, acting on
 `ℂ^ι = EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` by `ξ • z = (exp(i α_j(ξ)) z_j)_j`
-(`TauCeti.weightRotation`), with moment map `μ(z) = -½ Σ_j |z_j|² α_j`
+(`TauCeti.weightRotation`), with moment map `μ(z) = ½ Σ_j |z_j|² α_j`
 (`TauCeti.weightMomentMap`). The orbits and fixed points of this local model are described in
 `TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic`; this file relates the model to the
 period lattice of the torus.
@@ -30,13 +30,13 @@ every weight is the real extension of an integral character of `N`.
 of `N`: `α_j(i n)` is the `j`-th coordinate of `n` in `b`. This is the local model of a symplectic
 toric manifold at a fixed point. Then:
 
-* `μ(z)` paired with `i(b_k)` is `-½ |z_k|²`, and the image of `μ` is the simplicial cone
-  `{ν | ν(i(b_k)) ≤ 0 for all k}`, the facet polyhedron with inward normals `-b_k` and support
+* `μ(z)` paired with `i(b_k)` is `½ |z_k|²`, and the image of `μ` is the simplicial cone
+  `{ν | 0 ≤ ν(i(b_k)) for all k}`, the facet polyhedron with inward normals `b_k` and support
   constants `0`;
 * the stabilizer of `z` in `𝔱` is `2π i(N) + span{i(b_k) | z_k = 0}`, the preimage of the subtorus
   spanned by the normals `i(b_k)` of the facets `ν(i(b_k)) = 0` containing `μ(z)`;
 * the torus acts effectively, and it acts freely at `z` exactly when `μ(z)` lies in the open cone
-  `{ν | ν(i(b_k)) < 0 for all k}`.
+  `{ν | 0 < ν(i(b_k)) for all k}`.
 
 **Effective models of complexity zero.** Conversely, let there be at most `dim 𝔱` weights, and
 suppose the action of `𝔱` descends to an effective action of the torus: `ξ` acts trivially
@@ -136,9 +136,9 @@ private theorem apply_basis_of_basis_of_ne {j k : ι} (hjk : j ≠ k) : α j (i 
     Int.cast_zero]
 
 /-- For weights dual to a lattice basis `b`, the moment image of `z` pairs with `i(b_k)` to
-`-½ |z_k|²`. -/
+`½ |z_k|²`. -/
 theorem weightMomentMap_apply_basis (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (k : ι) :
-    weightMomentMap α x (i (b k)) = -(1 / 2) * (x.1 k ^ 2 + x.2 k ^ 2) := by
+    weightMomentMap α x (i (b k)) = (1 / 2) * (x.1 k ^ 2 + x.2 k ^ 2) := by
   rw [weightMomentMap_apply, Finset.sum_eq_single k
     (fun j _ hj ↦ by rw [apply_basis_of_basis_of_ne b hα hj, zero_mul]) (by simp),
     apply_basis_self_of_basis b hα, one_mul]
@@ -252,17 +252,18 @@ theorem weightRotation_eq_id_iff_of_basis (ξ : 𝔱) :
 include h in
 /-- **The torus acts freely exactly over the open cone.** For weights dual to a lattice basis, the
 stabilizer of `z` in `𝔱` is the period lattice `2π i(N)` exactly when `μ(z)` lies in the open cone
-`{ν | ν(i(b_k)) < 0 for all k}`, that is, when every coordinate `z_k` is nonzero. -/
+`{ν | 0 < ν(i(b_k)) for all k}`, that is, when every coordinate `z_k` is nonzero. -/
 theorem forall_weightRotation_apply_eq_self_imp_iff_of_basis
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     (∀ ξ, weightRotation (fun j ↦ α j ξ) x = x → ∃ n : N, ξ = (2 * π) • i n) ↔
-      ∀ k, weightMomentMap α x (i (b k)) < 0 := by
-  have hlt (k : ι) : weightMomentMap α x (i (b k)) < 0 ↔ x.1 k ≠ 0 ∨ x.2 k ≠ 0 := by
+      ∀ k, 0 < weightMomentMap α x (i (b k)) := by
+  have hlt (k : ι) : 0 < weightMomentMap α x (i (b k)) ↔ x.1 k ≠ 0 ∨ x.2 k ≠ 0 := by
     rw [← not_and_or, ← weightMomentMap_apply_basis_eq_zero_iff b hα,
       weightMomentMap_apply_basis b hα]
     constructor
     · intro hk; linarith
-    · intro hk; exact lt_of_le_of_ne (by nlinarith [sq_nonneg (x.1 k), sq_nonneg (x.2 k)]) hk
+    · intro hk
+      exact lt_of_le_of_ne (by nlinarith [sq_nonneg (x.1 k), sq_nonneg (x.2 k)]) (Ne.symm hk)
   simp only [hlt]
   refine ⟨fun hfree k ↦ ?_, fun hx ξ ↦
     (weightRotation_apply_eq_self_iff_of_basis_of_forall_ne_zero h b hα hx ξ).1⟩
@@ -282,17 +283,17 @@ theorem forall_weightRotation_apply_eq_self_imp_iff_of_basis
 
 include h in
 /-- **The moment image is a simplicial cone.** For weights dual to a lattice basis `b`, the image
-of the moment map is the cone `{ν | ν(i(b_k)) ≤ 0 for all k}` cut out by the facets
+of the moment map is the cone `{ν | 0 ≤ ν(i(b_k)) for all k}` cut out by the facets
 `ν(i(b_k)) = 0`. -/
 theorem range_weightMomentMap_of_basis :
-    Set.range (weightMomentMap α) = {ν | ∀ k, ν (i (b k)) ≤ 0} := by
+    Set.range (weightMomentMap α) = {ν | ∀ k, 0 ≤ ν (i (b k))} := by
   ext ν
   constructor
   · rintro ⟨x, rfl⟩ k
     rw [weightMomentMap_apply_basis b hα]
     nlinarith [sq_nonneg (x.1 k), sq_nonneg (x.2 k)]
   · intro hν
-    refine ⟨(WithLp.toLp 2 fun k ↦ √(-2 * ν (i (b k))), 0), ?_⟩
+    refine ⟨(WithLp.toLp 2 fun k ↦ √(2 * ν (i (b k))), 0), ?_⟩
     -- Both functionals agree on the real basis `i(b_k)` of `𝔱`.
     refine ContinuousLinearMap.ext fun ξ ↦ ?_
     rw [← sum_apply_smul_of_basis h b hα ξ, map_sum, map_sum]
@@ -304,11 +305,11 @@ theorem range_weightMomentMap_of_basis :
 
 include h in
 /-- **The moment cone as a facet polyhedron.** For weights dual to a lattice basis `b`, the image
-of the moment map is the facet polyhedron with inward normals `-b_k` and support constants `0`.
+of the moment map is the facet polyhedron with inward normals `b_k` and support constants `0`.
 Its apex `0` is a smooth vertex of this presentation
 (`TauCeti.isSmoothVertex_zero_of_basis`). -/
 theorem range_weightMomentMap_eq_facetPolyhedron_of_basis :
-    Set.range (weightMomentMap α) = Toric.facetPolyhedron i (fun k ↦ -b k) 0 := by
+    Set.range (weightMomentMap α) = Toric.facetPolyhedron i b 0 := by
   rw [range_weightMomentMap_of_basis h b hα]
   ext ν
   simp
@@ -316,10 +317,9 @@ theorem range_weightMomentMap_eq_facetPolyhedron_of_basis :
 omit [Fintype ι] hα in
 /-- **The apex is a smooth vertex.** The apex `0` is a smooth vertex of the facet presentation of
 the moment cone in `TauCeti.range_weightMomentMap_eq_facetPolyhedron_of_basis`: every constraint
-is active at `0`, and the normals `-b_k` form the lattice basis `b.map (LinearEquiv.neg ℤ)`. -/
-theorem isSmoothVertex_zero_of_basis : Toric.IsSmoothVertex i (fun k ↦ -b k) 0 0 :=
-  Toric.isSmoothVertex_of_forall_apply_eq (b.map (LinearEquiv.neg ℤ)) (fun _ ↦ by simp)
-    fun _ ↦ by simp
+is active at `0`, and the normals `b_k` form the lattice basis `b`. -/
+theorem isSmoothVertex_zero_of_basis : Toric.IsSmoothVertex i b 0 0 :=
+  Toric.isSmoothVertex_of_forall_apply_eq b (fun _ ↦ by simp) fun _ ↦ by simp
 
 end Integral
 
@@ -437,7 +437,7 @@ theorem exists_equiv_apply_eq_of_range_weightMomentMap_eq {ι' : Type*} [Fintype
   obtain ⟨e, he⟩ := h.exists_equiv_apply_eq_of_eventually_forall_le_iff b b' (v := 0)
     (Filter.Eventually.of_forall fun y ↦ by
       have hy := Set.ext_iff.1 ((range_weightMomentMap_of_basis h b hα').symm.trans
-        (hrange.trans (range_weightMomentMap_of_basis h b' hb'))) y
+        (hrange.trans (range_weightMomentMap_of_basis h b' hb'))) (-y)
       simpa using hy)
   refine ⟨e, fun k ↦ ContinuousLinearMap.coe_injective ?_⟩
   -- Both weights take the same values on the real basis `i (b j)` of `𝔱`.

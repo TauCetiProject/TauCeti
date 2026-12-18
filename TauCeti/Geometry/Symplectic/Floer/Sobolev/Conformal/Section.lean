@@ -268,8 +268,8 @@ theorem continuous_inv_sqrt_smul_fderiv_hamiltonianVectorField (ω : SymplecticF
       tsupport (uncurry δK) := by
     simp only [hamiltonianVectorField_def]
     exact Set.Subset.trans
-      (tsupport_comp_subset (g := ω.toBilinForm.toContinuousBilinearMap.inverse) (map_zero _)
-        fun q : (ℝ × ℝ) × V ↦ fderiv ℝ (δK q.1) q.2)
+      (tsupport_comp_subset (g := fun v ↦ -ω.toBilinForm.toContinuousBilinearMap.inverse v)
+        (by simp) fun q : (ℝ × ℝ) × V ↦ fderiv ℝ (δK q.1) q.2)
       (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) δK)
   have hsub : tsupport (fun q : (ℝ × ℝ) × V ↦
       (√(ρ q.1))⁻¹ • fderiv ℝ (ω.hamiltonianVectorField (δK q.1)) q.2) ⊆ U ×ˢ Set.univ :=

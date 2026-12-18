@@ -15,20 +15,20 @@ public import TauCeti.Topology.Instances.AddCircle.Coe.Const
 # The Moore path of a time-independent Floer cylinder
 
 Let `ω` be a nondegenerate weakly exact two-form on a manifold `M` and `H` an autonomous
-Hamiltonian. A Floer cylinder that does not depend on `t`, `u(s, t) = γ(s)`, is a gradient line of
-`H` when the Riemannian metric is `ω(·, J ·)` along `γ`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.isMIntegralCurve_mgradient_iff`). Its loops
+Hamiltonian. A Floer cylinder that does not depend on `t`, `u(s, t) = γ(s)`, is a downward
+gradient line of `H` when the Riemannian metric is `ω(·, J ·)` along `γ`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isMIntegralCurve_neg_mgradient_iff`). Its loops
 `u(s, ·)` are the constant loops at the points `γ(s)`, whose action is `-H(γ(s))`
 (`TauCeti.IsWeaklyExact.contractibleLoopAction_const`). So the Moore path of the cylinder in the
 free loop space, parametrized by the action
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath`), is the Moore path of `γ` in `M`,
-parametrized by the values of `-H`, mapped into the free loop space by the constant-loop inclusion
+parametrized by the values of `H`, mapped into the free loop space by the constant-loop inclusion
 `i_M : M → 𝓛M`, `x ↦ (t ↦ x)`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_eq_map_ofLevel`).
 
-For a Morse function `f` with an adapted pseudo-gradient `V`, take `H = -f`. A trajectory of `V`
-from `p` to `r` through `y` is a gradient line of `H` when `V` is the gradient of `-f` for the
-metric `ω(·, J ·)` along it, and the Moore path of the time-independent cylinder
+For a Morse function `f` with an adapted pseudo-gradient `V`, take `H = f`. A trajectory of `V`
+from `p` to `r` through `y` is a downward gradient line of `H` when `V` is `-∇f` for the metric
+`ω(·, J ·)` along it, and the Moore path of the time-independent cylinder
 `(s, t) ↦ φ_s(y)` is then the Moore path of the Morse trajectory, parametrized by the values of `f`
 (`TauCeti.IsAdaptedPseudoGradient.morseLevelPath`), mapped by `i_M`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_eq_map_morseLevelPath`). The hypotheses
@@ -51,7 +51,7 @@ That evaluation is the one from which the Barraud–Cornea cocycle of `f` is bui
 image under `C_*(Ω i_M)` of the cocycle for `θ₀`, by its naturality in the target of the evaluation
 (`TauCeti.IsAdaptedPseudoGradient.map_loopChainMap_barraudCorneaCocycle`). This is the
 trajectory-level content of the comparison of Barraud, Damian, Humilière and Oancea between the
-Floer cocycle of a `C²`-small autonomous Hamiltonian `H` and the Morse cocycle of `-H`, pushed
+Floer cocycle of a `C²`-small autonomous Hamiltonian `H` and the Morse cocycle of `H`, pushed
 forward along the constant-loop inclusion. That every Floer cylinder of such a Hamiltonian is
 time-independent is not proved here.
 
@@ -59,11 +59,11 @@ time-independent is not proved here.
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_eq_map_ofLevel`: the Moore path of a
   time-independent Floer cylinder `(s, t) ↦ γ(s)` of an autonomous `H` is the Moore path of `γ`
-  parametrized by the values of `-H`, mapped into the constant loops.
+  parametrized by the values of `H`, mapped into the constant loops.
 * `TauCeti.IsAdaptedPseudoGradient.contMDiff_flow_comp_fst`,
   `TauCeti.IsAdaptedPseudoGradient.isComplexLinearMap_perturbedMFDeriv_flow_comp_fst`: the
-  time-independent cylinder of a Morse trajectory is smooth and solves the Floer equation of `-f`.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_eq_map_morseLevelPath`: for `H = -f`, the
+  time-independent cylinder of a Morse trajectory is smooth and solves the Floer equation of `f`.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_eq_map_morseLevelPath`: for `H = f`, the
   Floer Moore path of the time-independent cylinder of a Morse trajectory is its Morse Moore path
   mapped into the constant loops.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath_flow_eq_map_morseLevelPath`: the same, with
@@ -121,20 +121,26 @@ variable (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
 /-- **The Moore path of a time-independent Floer cylinder.** Let `H` be autonomous,
 `H t = H₀`, and let the Floer cylinder `u` not depend on `t`, `u(s, t) = γ(s)`. Then its Moore path
 in the free loop space, parametrized by the action, is the Moore path of `γ` in `M` parametrized by
-the level function `φ = -H₀ ∘ γ`, mapped into the free loop space by the constant-loop inclusion:
-the loop `u(s, ·)` is the constant loop at `γ(s)`, whose action is `-H₀(γ(s))`. -/
+the level function `φ = H₀ ∘ γ`, mapped into the free loop space by the constant-loop inclusion:
+the loop `u(s, ·)` is the constant loop at `γ(s)`, whose action is `-H₀(γ(s))`. The limits `l₀` and
+`l₁` of `φ` are necessarily minus those of the action. -/
 theorem IsNondegenerate.floerMoorePath_eq_map_ofLevel {H₀ : M → ℝ} {γ : ℝ → M} {φ : ℝ → ℝ}
-    {x y : M} (hHt : H = fun _ ↦ H₀) (hγu : u = fun z ↦ γ z.1) (hφH : ∀ s, φ s = -H₀ (γ s))
-    (hγ : Continuous γ) (hφ : StrictAnti φ) (hφc : Continuous φ) (hφ₀ : Tendsto φ atBot (𝓝 L₀))
-    (hφ₁ : Tendsto φ atTop (𝓝 L₁)) (hγ₀ : Tendsto γ atBot (𝓝 x)) (hγ₁ : Tendsto γ atTop (𝓝 y)) :
+    {l₀ l₁ : ℝ} {x y : M} (hHt : H = fun _ ↦ H₀) (hγu : u = fun z ↦ γ z.1)
+    (hφH : ∀ s, φ s = H₀ (γ s)) (hγ : Continuous γ) (hφ : StrictAnti φ) (hφc : Continuous φ)
+    (hφ₀ : Tendsto φ atBot (𝓝 l₀)) (hφ₁ : Tendsto φ atTop (𝓝 l₁))
+    (hγ₀ : Tendsto γ atBot (𝓝 x)) (hγ₁ : Tendsto γ atTop (𝓝 y)) :
     hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ =
       (MoorePath.ofLevel hγ hφ hφc hφ₀ hφ₁ hγ₀ hγ₁).map ContinuousMap.const' := by
   subst hHt hγu
+  -- The loop at `s` is the constant loop at `γ s`, of action `-H₀ (γ s) = -φ s`.
+  have haction (s : ℝ) : contractibleLoopAction ω.val (fun _ ↦ H₀) (fun _ ↦ γ s) = -φ s := by
+    rw [hωe.contractibleLoopAction_const_autonomous, hφH]
+  obtain rfl : L₀ = -l₀ := tendsto_nhds_unique h₀ (by simpa only [haction] using hφ₀.neg)
+  obtain rfl : L₁ = -l₁ := tendsto_nhds_unique h₁ (by simpa only [haction] using hφ₁.neg)
   refine (hω.eq_floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁
-    (by rw [MoorePath.length_map, MoorePath.length_ofLevel]) fun s ↦ ?_).symm
-  -- The loop at `s` is the constant loop at `γ s`, of action `-H₀ (γ s) = φ s`.
+    (by rw [MoorePath.length_map, MoorePath.length_ofLevel, neg_sub_neg]) fun s ↦ ?_).symm
   dsimp only
-  rw [hωe.contractibleLoopAction_const_autonomous, ← hφH, MoorePath.map_apply,
+  rw [haction, neg_sub_neg, MoorePath.map_apply,
     MoorePath.ofLevel_apply_sub, AddCircle.liftCurry_comp_fst]
 
 end TimeIndependent
@@ -163,17 +169,18 @@ theorem contMDiff_flow_comp_fst (y : M) :
   hV.contMDiff_flow_uncurry.comp (contDiff_fst.contMDiff.prodMk contMDiff_const)
 
 /-- **The time-independent cylinder of a Morse trajectory solves the Floer equation** of the
-autonomous Hamiltonian `-f`, for an almost complex structure `J` such that the Riemannian metric is
-`ω(·, J ·)` along the orbit, when the pseudo-gradient is the gradient of `-f` along the orbit. -/
+autonomous Hamiltonian `f`, for an almost complex structure `J` such that the Riemannian metric is
+`ω(·, J ·)` along the orbit, when the pseudo-gradient is `-∇f` along the orbit. -/
 theorem isComplexLinearMap_perturbedMFDeriv_flow_comp_fst
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] (hω : ω.IsNondegenerate)
-    (hVg : ∀ s, V (hV.flow s y) = Manifold.mgradient 𝓘(ℝ, E) (-f) (hV.flow s y))
+    (hVg : ∀ s, V (hV.flow s y) = -Manifold.mgradient 𝓘(ℝ, E) f (hV.flow s y))
     {J : (x : M) → AlmostComplexStructure (TangentSpace 𝓘(ℝ, E) x)}
     (hJg : ∀ s (v w : TangentSpace 𝓘(ℝ, E) (hV.flow s y)),
       ⟪v, w⟫ = ω.eval₂ (hV.flow s y) v (J (hV.flow s y) w)) (z : ℝ × ℝ) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (hV.flow z.1 y))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ ↦ -f) (fun w ↦ hV.flow w.1 y) z).toLinearMap :=
-  ((hω.isMIntegralCurve_mgradient_iff hJg).1 fun s ↦ hVg s ▸ hV.isMIntegralCurve_flow y s).2 z
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ ↦ f) (fun w ↦ hV.flow w.1 y) z).toLinearMap :=
+  ((hω.isMIntegralCurve_neg_mgradient_iff hJg).1 fun s ↦ by
+    simpa only [Pi.neg_apply, hVg s] using hV.isMIntegralCurve_flow y s).2 z
 
 end IsAdaptedPseudoGradient
 
@@ -204,7 +211,7 @@ variable {ι : Type*} (hV : IsAdaptedPseudoGradient f V) (hf : IsMorse 𝓘(ℝ,
 /-- **The Floer Moore path of the time-independent cylinder of a Morse trajectory is its Morse
 Moore path in the constant loops.** Let `w` record the trajectory of the adapted pseudo-gradient
 `V` from `p` to a different critical point `r` through `y`, and let `u(s, t) = φ_s(y)` be its
-time-independent cylinder, a Floer cylinder of the autonomous Hamiltonian `-f`. Then the Moore path
+time-independent cylinder, a Floer cylinder of the autonomous Hamiltonian `f`. Then the Moore path
 of `u` in the free loop space, parametrized by the action, is the Moore path of the trajectory in
 `M`, parametrized by the values of `f`, mapped by the constant-loop inclusion `M → 𝓛M`. The
 hypotheses on `u` are discharged in
@@ -213,29 +220,20 @@ theorem IsNondegenerate.floerMoorePath_eq_map_morseLevelPath {c : ι → ℝ}
     (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (w : hV.morseBrokenTrajectoryRecords p r c)
     (hpr : p ≠ r) (hy : y ∈ hV.flow.unstableSet p ∩ hV.flow.stableSet r)
     (hwy : ∀ i, ∃ t, hV.flow t y = w.val i)
-    (hHt : H = fun _ ↦ -f) (hγu : u = fun z ↦ hV.flow z.1 y) :
+    (hHt : H = fun _ ↦ f) (hγu : u = fun z ↦ hV.flow z.1 y) :
     hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ =
       (hV.morseLevelPath hf hdense w).map ContinuousMap.const' := by
-  subst hHt hγu
-  -- The actions tend to `f p` and `f r`, so `L₀ = f p` and `L₁ = f r`.
-  have hfc := hf.contMDiff.continuous.neg
-  obtain rfl : L₀ = f p := by
-    simpa using tendsto_nhds_unique h₀ (hωe.tendsto_contractibleLoopAction_const
-      (hfc.continuousAt (x := p)) (Flow.mem_unstableSet.1 hy.1))
-  obtain rfl : L₁ = f r := by
-    simpa using tendsto_nhds_unique h₁ (hωe.tendsto_contractibleLoopAction_const
-      (hfc.continuousAt (x := r)) (Flow.mem_stableSet.1 hy.2))
-  -- The Morse Moore path is the orbit parametrized by the values `f (φ_s y) = -(-f) (φ_s y)`.
+  -- The Morse Moore path is the orbit parametrized by the values `f (φ_s y)`.
   rw [hV.morseLevelPath_eq_ofLevel hf hdense w hpr hy hwy]
-  exact hω.floerMoorePath_eq_map_ofLevel hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ rfl rfl
-    (fun _ ↦ (neg_neg _).symm) ..
+  exact hω.floerMoorePath_eq_map_ofLevel hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ hHt hγu
+    (fun _ ↦ rfl) ..
 
 omit hω hJt in
 /-- **The Floer Moore path of a Morse trajectory, with the hypotheses on the cylinder
-discharged.** Let the adapted pseudo-gradient `V` be the gradient of `-f` for a Riemannian
+discharged.** Let the adapted pseudo-gradient `V` be `-∇f` for a Riemannian
 metric that is `ω(·, J₀ ·)` along the trajectory from `p` to `r` through `y`, for an `ω`-tame
 almost complex structure `J₀`. Then the time-independent cylinder `(s, t) ↦ φ_s(y)` is a Floer
-cylinder of the autonomous Hamiltonian `-f` from the constant loop at `p` to the constant loop at
+cylinder of the autonomous Hamiltonian `f` from the constant loop at `p` to the constant loop at
 `r`, and its Moore path in the free loop space, parametrized by the action, is the Moore path of
 the trajectory in `M`, parametrized by the values of `f`, mapped by the constant-loop inclusion. -/
 theorem IsNondegenerate.floerMoorePath_flow_eq_map_morseLevelPath
@@ -244,22 +242,22 @@ theorem IsNondegenerate.floerMoorePath_flow_eq_map_morseLevelPath
     (hJt : ∀ x, (hω.symplecticFormAt x).Tames (J₀ x))
     (hJ : ∀ α, ContDiffOn ℝ 1 (Floer.almostComplexInChartAt 𝓘(ℝ, E) α fun _ : ℝ × ℝ ↦ J₀)
       (univ ×ˢ (extChartAt 𝓘(ℝ, E) α).target))
-    (hX : ∀ α, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α fun _ : ℝ × ℝ ↦ -f)
+    (hX : ∀ α, ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt α fun _ : ℝ × ℝ ↦ f)
       (univ ×ˢ (extChartAt 𝓘(ℝ, E) α).target))
-    (hVg : ∀ s, V (hV.flow s y) = Manifold.mgradient 𝓘(ℝ, E) (-f) (hV.flow s y))
+    (hVg : ∀ s, V (hV.flow s y) = -Manifold.mgradient 𝓘(ℝ, E) f (hV.flow s y))
     (hJg : ∀ s (v w : TangentSpace 𝓘(ℝ, E) (hV.flow s y)),
       ⟪v, w⟫ = ω.eval₂ (hV.flow s y) v (J₀ (hV.flow s y) w)) {c : ι → ℝ}
     (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (w : hV.morseBrokenTrajectoryRecords p r c)
     (hpr : p ≠ r) (hy : y ∈ hV.flow.unstableSet p ∩ hV.flow.stableSet r)
     (hwy : ∀ i, ∃ t, hV.flow t y = w.val i) :
-    hω.floerMoorePath hωe ((hf.contMDiff.neg.comp contMDiff_snd).of_le (by simp))
+    hω.floerMoorePath hωe ((hf.contMDiff.comp contMDiff_snd).of_le (by simp))
         (fun _ ↦ hJt) hJ hX ((hV.contMDiff_flow_comp_fst y).of_le (by simp)) (fun _ _ ↦ rfl)
         (hV.isComplexLinearMap_perturbedMFDeriv_flow_comp_fst hω hVg hJg)
         ⟨0, _, (isLoopCylinder_const (hV.flow 0 y)).isCap⟩
         ((hV.exists_flow_ne hpr hy).imp fun _ hs ↦ ⟨0, by rwa [Flow.map_zero_apply]⟩)
-        (hωe.tendsto_contractibleLoopAction_const hf.contMDiff.continuous.neg.continuousAt
+        (hωe.tendsto_contractibleLoopAction_const hf.contMDiff.continuous.continuousAt
           (Flow.mem_unstableSet.1 hy.1))
-        (hωe.tendsto_contractibleLoopAction_const hf.contMDiff.continuous.neg.continuousAt
+        (hωe.tendsto_contractibleLoopAction_const hf.contMDiff.continuous.continuousAt
           (Flow.mem_stableSet.1 hy.2))
         (AddCircle.tendsto_liftCurry_comp_fst _ _ (Flow.mem_unstableSet.1 hy.1))
         (AddCircle.tendsto_liftCurry_comp_fst _ _ (Flow.mem_stableSet.1 hy.2)) =
@@ -282,7 +280,7 @@ theorem IsNondegenerate.map_floerMoorePath_eq_toMoorePath_morseLoopEvaluation {c
     (w : hV.morseBrokenTrajectoryRecords x x' ((c ⁻¹' Ioo (f x') (f x)).domRestrict c))
     (hy : y ∈ hV.flow.unstableSet x ∩ hV.flow.stableSet x')
     (hwy : ∀ i, ∃ t, hV.flow t y = w.val i)
-    (hHt : H = fun _ ↦ -f) (hγu : u = fun z ↦ hV.flow z.1 y) :
+    (hHt : H = fun _ ↦ f) (hγu : u = fun z ↦ hV.flow z.1 y) :
     (hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁).map Θ =
       (hV.morseLoopEvaluation hf hdense hΘ x x' w).toMoorePath := by
   rw [IsAdaptedPseudoGradient.toMoorePath_morseLoopEvaluation,

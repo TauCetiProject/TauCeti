@@ -24,10 +24,11 @@ Hamiltonian `U(3)`-space and computes the moment map of the diagonal torus on it
 
 Model the lines by `CP²` (`TauCeti.ComplexProjectiveSpace 2`) and the planes by `CP²` too, through
 the passage from a line `L'` to the plane `P = L'^⊥`. Identify `𝔲(3)*` with the Hermitian matrices
-by `⟨H, X⟩ = -i tr(H X)`. The Kirillov–Kostant–Souriau forms of the two orbits are then
-`σ₁ = -2π ω_FS` on the lines, with moment map `L ↦ ⟨Π_L, ·⟩`
+by `⟨H, X⟩ = -i tr(H X)`. The inclusion of an orbit is a moment map of the negative of its
+Kirillov–Kostant–Souriau form, and these negatives are
+`σ₁ = 2π ω_FS` on the lines, with moment map `L ↦ ⟨Π_L, ·⟩`
 (`TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryGroupMomentMap`), and
-`σ₂ = +2π ω_FS` on the planes, with moment map `L' ↦ ⟨Π_(L'^⊥), ·⟩`
+`σ₂ = -2π ω_FS` on the planes, with moment map `L' ↦ ⟨Π_(L'^⊥), ·⟩`
 (`TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap`). For
 weights `a, b, c` the **ambient form** on `CP² × CP² × CP²` is
 
@@ -54,7 +55,7 @@ diagonal of `H`, the weighted moment map `TauCeti.BottSamelson.moment` of the tr
 
 `μ(L₁, L', L) = a diag(Π_{L₁}) + b diag(Π_(L'^⊥)) + c diag(Π_L) ∈ ℝ³`.
 
-With the convention `ι_(ξ_M) ω = d⟨μ, ξ⟩`, for every `θ ∈ ℝ³` the function
+With the convention `ι_(ξ_M) ω = -d⟨μ, ξ⟩`, for every `θ ∈ ℝ³` the function
 `x ↦ ∑ₖ θₖ μ(x)ₖ` is a Hamiltonian of the fundamental vector field of `i diag(θ)` for the ambient
 form (`TauCeti.BottSamelson.isHamiltonianVectorField_ambientForm_unitaryTorusLieMap`). On the
 incidence locus
@@ -111,23 +112,23 @@ variable (a b c : ℝ)
 
 /-! ### The ambient form and its moment map -/
 
-/-- The **ambient form** `a σ₁ + b σ₂ + c σ₁` on `CP² × CP² × CP²`: the product of `a (-2π ω_FS)`,
-`b (2π ω_FS)` and `c (-2π ω_FS)`. The first and last factors model the lines `L₁` and `L` of `ℂ³`
-with the Kirillov–Kostant–Souriau form `σ₁ = -2π ω_FS` of the orbit of rank-one projectors, and the
-middle factor models the planes `P = L'^⊥` with the Kirillov–Kostant–Souriau form `σ₂ = 2π ω_FS` of
-the orbit of rank-two projectors. -/
+/-- The **ambient form** `a σ₁ + b σ₂ + c σ₁` on `CP² × CP² × CP²`: the product of `a (2π ω_FS)`,
+`b (-2π ω_FS)` and `c (2π ω_FS)`. The first and last factors model the lines `L₁` and `L` of `ℂ³`
+with the form `σ₁ = 2π ω_FS`, and the middle factor models the planes `P = L'^⊥` with the form
+`σ₂ = -2π ω_FS`. These are the negatives of the Kirillov–Kostant–Souriau forms of the orbits of
+rank-one and of rank-two projectors, for which the inclusions of the orbits are moment maps. -/
 def ambientForm :
     SmoothTwoForm (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ)))
       (ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2 × ComplexProjectiveSpace 2) :=
-  (a • (-(2 * Real.pi)) • fubiniStudyForm 2).prod
-    ((b • (2 * Real.pi) • fubiniStudyForm 2).prod (c • (-(2 * Real.pi)) • fubiniStudyForm 2))
+  (a • (2 * Real.pi) • fubiniStudyForm 2).prod
+    ((b • (-(2 * Real.pi)) • fubiniStudyForm 2).prod (c • (2 * Real.pi) • fubiniStudyForm 2))
 
 /-- The ambient form is the product of the three weighted forms. -/
 theorem ambientForm_def :
     ambientForm a b c =
-      (a • (-(2 * Real.pi)) • fubiniStudyForm 2).prod
-        ((b • (2 * Real.pi) • fubiniStudyForm 2).prod
-          (c • (-(2 * Real.pi)) • fubiniStudyForm 2)) :=
+      (a • (2 * Real.pi) • fubiniStudyForm 2).prod
+        ((b • (-(2 * Real.pi)) • fubiniStudyForm 2).prod
+          (c • (2 * Real.pi) • fubiniStudyForm 2)) :=
   (rfl)
 
 /-- The **ambient moment map** of the diagonal action of `U(3)` on `CP² × CP² × CP²`: the point
@@ -189,9 +190,9 @@ the symplectic form `ω_FS` of `CP²`. -/
 theorem isSymplectic_ambientForm (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) :
     (ambientForm a b c).IsSymplectic := by
   have h₂ : 2 * Real.pi ≠ 0 := by positivity
-  exact ((isSymplectic_fubiniStudyForm.smul _ (neg_ne_zero.2 h₂)).smul a ha).prod
-    (((isSymplectic_fubiniStudyForm.smul _ h₂).smul b hb).prod
-      ((isSymplectic_fubiniStudyForm.smul _ (neg_ne_zero.2 h₂)).smul c hc))
+  exact ((isSymplectic_fubiniStudyForm.smul _ h₂).smul a ha).prod
+    (((isSymplectic_fubiniStudyForm.smul _ (neg_ne_zero.2 h₂)).smul b hb).prod
+      ((isSymplectic_fubiniStudyForm.smul _ h₂).smul c hc))
 
 /-! ### The moment map of the diagonal torus -/
 
@@ -216,7 +217,7 @@ theorem unitaryTorusRestriction_ambientMomentMap
 /-- **The moment map of the diagonal torus on the ambient space.** For `θ ∈ ℝ³`, the function
 `(L₁, L', L) ↦ ∑ₖ θₖ μ(L₁, L'^⊥, L)ₖ`, for the weighted moment map `μ` of the three subspaces, is
 a Hamiltonian of the fundamental vector field of `i diag(θ)` for the form `a σ₁ + b σ₂ + c σ₁`,
-with the convention `ι_(ξ_M) ω = d⟨μ, ξ⟩`. -/
+with the convention `ι_(ξ_M) ω = -d⟨μ, ξ⟩`. -/
 theorem isHamiltonianVectorField_ambientForm_unitaryTorusLieMap (θ : Fin 3 → ℝ) :
     (ambientForm a b c).IsHamiltonianVectorField
       (fun x ↦ ∑ k, θ k * moment a b c (homeomorphFiniteGrassmannian 2 x.1).toEuclidean

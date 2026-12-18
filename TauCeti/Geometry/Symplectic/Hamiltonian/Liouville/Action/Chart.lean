@@ -23,7 +23,7 @@ Hamiltonian vector fields, generating the Hamiltonian flow action `v • y` of `
 This file proves that `Ψ` is a local diffeomorphism, injective modulo `2πℤ^ι` across nearby
 levels, in which the Liouville–Arnold normal form holds.
 
-If the section `s` is isotropic, `s^* σ = 0`, then `Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ`
+If the section `s` is isotropic, `s^* σ = 0`, then `Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_angleMap_of_eval₂_eq_zero`). When the periods
 `λ⁽ⁱ⁾(c)` are linearly independent this form is nondegenerate, so the differential of `Ψ` is
 injective (`TauCeti.SmoothTwoForm.IsSymplectic.injective_mfderiv_angleMap`), hence invertible since
@@ -40,9 +40,9 @@ Near a compact connected component of a level consisting of regular points, with
 section through it, all these hypotheses hold on a neighbourhood `U` of the level value
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_isLocalDiffeomorphAt_angleMap_of_isCompact`). Then
 `Ψ` is a local diffeomorphism on `ℝ^ι × U` whose fibres are exactly the orbits of `2πℤ^ι` acting on
-the angles, and it pulls `σ` back to `∑ᵢ dθᵢ ∧ dAᵢ` for action variables `A` that are a local
+the angles, and it pulls `σ` back to `∑ᵢ dAᵢ ∧ dθᵢ` for action variables `A` that are a local
 diffeomorphism at the level value. These are the properties saying that `(θ mod 2π, A)` are
-action-angle coordinates near the torus, in which `σ = ∑ᵢ dθᵢ ∧ dIᵢ` with `I = A`; the map induced
+action-angle coordinates near the torus, in which `σ = ∑ᵢ dIᵢ ∧ dθᵢ` with `I = A`; the map induced
 on the torus `(ℝ / 2πℤ)^ι` itself is not constructed in this file. At the level value the angles
 sweep out the whole component, since a basis of periods spans `ι → ℝ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.range_angleMap`).
@@ -105,7 +105,7 @@ variable {s : (ι → ℝ) → M} {p : ι → (ι → ℝ) → ι → ℝ} {c : 
 /-- **The differential of the angle map is injective.** Let `s` be a section of `F` near `c`,
 differentiable and isotropic at `c`, and let the `λ⁽ⁱ⁾`, differentiable at `c`, be periods along
 it near `c`. If the vectors `λ⁽ⁱ⁾(c)` are linearly independent, then the differential of the angle
-map at `(θ, c)` is injective: it pulls `σ` back to the nondegenerate form `∑ᵢ dθᵢ ∧ dAᵢ`. -/
+map at `(θ, c)` is injective: it pulls `σ` back to the nondegenerate form `∑ᵢ dAᵢ ∧ dθᵢ`. -/
 theorem injective_mfderiv_angleMap (hs : MDifferentiableAt 𝓘(ℝ, ι → ℝ) I s c)
     (hFs : ∀ᶠ c' in 𝓝 c, F (s c') = c')
     (hL : ∀ b b', SmoothBundleForm.eval₂ σ (s c) (mfderiv 𝓘(ℝ, ι → ℝ) I s c b)
@@ -128,6 +128,8 @@ theorem injective_mfderiv_angleMap (hs : MDifferentiableAt 𝓘(ℝ, ι → ℝ)
       ∑ i, (a i * ((2 * π)⁻¹ * (p i c ⬝ᵥ b')) - a' i * ((2 * π)⁻¹ * (p i c ⬝ᵥ b))) = 0 := by
     have h := hω a a' b b'
     simp only [hdA] at h
+    rw [← neg_eq_zero, ← Finset.sum_neg_distrib]
+    simp only [neg_sub]
     rw [← h, hab]
     -- `σ` is linear in its first argument, so it vanishes on the zero vector `0 = 0 • 0`.
     simpa using SmoothBundleForm.eval₂_smul_left σ _ (0 : ℝ) 0
@@ -193,11 +195,11 @@ and for all `c, c' ∈ U`:
 
 * the differential of `Aᵢ` at `c` is `(2π)⁻¹ ∑ⱼ λ⁽ⁱ⁾ⱼ(c) dcⱼ`;
 * the angle map `Ψ` is a local diffeomorphism at `(θ, c)` for every `θ`;
-* it pulls `σ` back to `∑ᵢ dθᵢ ∧ dAᵢ` at `(θ, c)`;
+* it pulls `σ` back to `∑ᵢ dAᵢ ∧ dθᵢ` at `(θ, c)`;
 * `Ψ(θ, c) = Ψ(θ', c')` exactly when `c' = c` and `θ' - θ ∈ 2πℤ^ι`.
 
 So `Ψ` is a local diffeomorphism on `ℝ^ι × U` that identifies points exactly when their angles
-differ by `2πℤ^ι`, and `σ = ∑ᵢ dθᵢ ∧ dIᵢ` in the angles `θ` and the actions `I = A`. -/
+differ by `2πℤ^ι`, and `σ = ∑ᵢ dIᵢ ∧ dθᵢ` in the angles `θ` and the actions `I = A`. -/
 theorem exists_isLocalDiffeomorphAt_angleMap_of_isCompact
     (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M} {t : Set (ι → ℝ)}
     (hreg : ∀ y ∈ connectedComponentIn (F ⁻¹' {F x}) x, IsRegularPoint I 𝓘(ℝ, ι → ℝ) F y)
@@ -217,7 +219,7 @@ theorem exists_isLocalDiffeomorphAt_angleMap_of_isCompact
         (∀ θ a a' b b', SmoothBundleForm.eval₂ σ (hσ.angleMap hF hcomm hc s p (θ, c))
             (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p) (θ, c) (a, b))
             (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p) (θ, c) (a', b')) =
-          ∑ i, (a i * fderiv ℝ (fun c ↦ A c i) c b' - a' i * fderiv ℝ (fun c ↦ A c i) c b)) ∧
+          ∑ i, (a' i * fderiv ℝ (fun c ↦ A c i) c b - a i * fderiv ℝ (fun c ↦ A c i) c b')) ∧
         ∀ c' ∈ U, ∀ θ θ', hσ.angleMap hF hcomm hc s p (θ, c) =
             hσ.angleMap hF hcomm hc s p (θ', c') ↔
           c' = c ∧ ∃ m : ι → ℤ, θ' = θ + fun i ↦ 2 * π * m i := by
@@ -270,11 +272,11 @@ diffeomorphism at `F x`, and an open neighbourhood `U` of `F x` such that the an
 
 * `F (Ψ(θ, c)) = c`;
 * `Ψ` is a local diffeomorphism at `(θ, c)`;
-* `Ψ` pulls `σ` back to `∑ᵢ dθᵢ ∧ dAᵢ` at `(θ, c)`;
+* `Ψ` pulls `σ` back to `∑ᵢ dAᵢ ∧ dθᵢ` at `(θ, c)`;
 * `Ψ(θ, c) = Ψ(θ', c')` exactly when `c' = c` and `θ' - θ ∈ 2πℤ^ι`.
 
 So `(θ mod 2π, A)` are action-angle coordinates on a neighbourhood of `L`, in which
-`σ = ∑ᵢ dθᵢ ∧ dIᵢ` with `I = A`. -/
+`σ = ∑ᵢ dIᵢ ∧ dθᵢ` with `I = A`. -/
 theorem exists_isLocalDiffeomorphAt_eval₂_mfderiv_eq_of_isCompact (hσ : σ.IsSymplectic)
     (hF : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F) (hcomm : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0)
     (hdim : 2 * Fintype.card ι = finrank ℝ E) {x : M}
@@ -289,7 +291,7 @@ theorem exists_isLocalDiffeomorphAt_eval₂_mfderiv_eq_of_isCompact (hσ : σ.Is
         (∀ θ a a' b b', SmoothBundleForm.eval₂ σ (Ψ (θ, c))
             (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I Ψ (θ, c) (a, b))
             (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I Ψ (θ, c) (a', b')) =
-          ∑ i, (a i * fderiv ℝ (fun c ↦ A c i) c b' - a' i * fderiv ℝ (fun c ↦ A c i) c b)) ∧
+          ∑ i, (a' i * fderiv ℝ (fun c ↦ A c i) c b - a i * fderiv ℝ (fun c ↦ A c i) c b')) ∧
         ∀ c' ∈ U, ∀ θ θ', Ψ (θ, c) = Ψ (θ', c') ↔
           c' = c ∧ ∃ m : ι → ℤ, θ' = θ + fun i ↦ 2 * π * m i := by
   -- The Hamiltonian flows are complete on an open neighbourhood `W` of the component, which is

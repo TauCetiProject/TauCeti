@@ -76,7 +76,7 @@ private theorem contDiffOn_comp_symm
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `z` kills the isotropy algebra of `chart⁻¹ z`: for `ξ` in
-it, `dμ^ξ = ι_{ξ_M} σ` vanishes there. -/
+it, `dμ^ξ = -ι_{ξ_M} σ` vanishes there. -/
 private theorem fderiv_comp_symm_apply_eq_zero_of_mem_isotropy
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hz : z ∈ chart.target)
     (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) {ξ : GroupLieAlgebra I G} {y : M}
@@ -86,7 +86,7 @@ private theorem fderiv_comp_symm_apply_eq_zero_of_mem_isotropy
   refine (fderiv_comp_symm_apply_apply_of_mem_target h hz hzy w ξ).trans
     ((h.differential_apply_eq_eval₂ _ _ _).trans ?_)
   rw [(InfinitesimalAction.mem_isotropy_iff _ _).1 hξ]
-  exact SmoothBundleForm.eval₂_zero_left _ _ _
+  exact SmoothBundleForm.eval₂_zero_right _ _ _
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- In a chart in which `μ = μ(x) + μ_β ∘ chart` on `F`, the derivative of the weight model

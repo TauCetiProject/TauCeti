@@ -27,7 +27,7 @@ Assume that on each end `q` the actions `A_{H_q}` of the loops `t ↦ u(φ_q(s, 
 coordinate `±s` tends to infinity. This file proves the energy identity of the pair-of-pants
 product,
 
-`E(u) = A₀ + A₁ - A_∞ - ∫_S R_K(u)`,
+`E(u) = A₀ + A₁ - A_∞ + ∫_S R_K(u)`,
 
 where `E(u)` is the integral of the Floer energy density and `R_K` is the curvature of `K`. It
 holds when the energy density and the curvature term are integrable, and also when the energy
@@ -84,12 +84,12 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /- Proof outline. The proof does not need Stokes' theorem on the non-rectangular core of `S`.
-Pointwise, the energy density plus the curvature is the exterior derivative of the one-form
-`α = K(u) + λ(u)`, where `λₓ(v) = ½ ω(x, v)` is the primitive of `ω`
-(`TauCeti.SymplecticForm.floerEnergyDensity_add_hamiltonianCurvature_eq`). Multiply by the smooth
+Pointwise, the energy density minus the curvature is the exterior derivative of the one-form
+`α = λ(u) - K(u)`, where `λₓ(v) = ½ ω(x, v)` is the primitive of `ω`
+(`TauCeti.SymplecticForm.floerEnergyDensity_sub_hamiltonianCurvature_eq`). Multiply by the smooth
 cutoff `χ_T = ∏_q (1 - β(±s_q - T))` (`TauCeti.Floer.truncationCutoff`), which is compactly
 supported in `S` and equal to `1` away from the parts `±s_q > T` of the ends. Integration by parts
-on the plane gives `∫ χ_T (e + R_K(u)) = -∫ dχ_T ∧ α` for the energy density `e`. The two-form
+on the plane gives `∫ χ_T (e - R_K(u)) = -∫ dχ_T ∧ α` for the energy density `e`. The two-form
 `dχ_T ∧ α` is supported in the collars `T ≤ ±s_q ≤ T + 1`, where `K = H_q dt` once `T ≥ T₀`.
 Transported to the coordinates of the ends, the collar integrals are the averages
 `±∫ β'(±s - T) A_{H_q}(s) ds` of the loop actions. Letting `T → ∞`, dominated convergence and the
@@ -100,19 +100,19 @@ section Parts
 
 variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {u : ℝ × ℝ → V}
 
-/-- The `ds` component `K_s(u) + ½ ω(u, ∂_s u)` of the one-form `α = K(u) + λ(u)` on the pair of
+/-- The `ds` component `½ ω(u, ∂_s u) - K_s(u)` of the one-form `α = λ(u) - K(u)` on the pair of
 pants, in the global coordinate. -/
 private noncomputable def primitiveS (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
     (u : ℝ × ℝ → V) (z : ℝ × ℝ) : ℝ :=
-  K (Complex.equivRealProdCLM.symm z) (u z) 1 +
-    1 / 2 * ω (u z) (fderiv ℝ u z stdComplexLineReal)
+  1 / 2 * ω (u z) (fderiv ℝ u z stdComplexLineReal) -
+    K (Complex.equivRealProdCLM.symm z) (u z) 1
 
-/-- The `dt` component `K_t(u) + ½ ω(u, ∂_t u)` of the one-form `α = K(u) + λ(u)` on the pair of
+/-- The `dt` component `½ ω(u, ∂_t u) - K_t(u)` of the one-form `α = λ(u) - K(u)` on the pair of
 pants, in the global coordinate. -/
 private noncomputable def primitiveT (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
     (u : ℝ × ℝ → V) (z : ℝ × ℝ) : ℝ :=
-  K (Complex.equivRealProdCLM.symm z) (u z) Complex.I +
-    1 / 2 * ω (u z) (fderiv ℝ u z stdComplexLineImag)
+  1 / 2 * ω (u z) (fderiv ℝ u z stdComplexLineImag) -
+    K (Complex.equivRealProdCLM.symm z) (u z) Complex.I
 
 omit [FiniteDimensional ℝ V] in
 /-- The perturbation evaluated along a `C¹` map is `C¹` on the thrice-punctured sphere. -/
@@ -130,9 +130,9 @@ private theorem contDiffOn_primitiveS (ω : SymplecticForm V)
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal) :
     ContDiffOn ℝ 1 (primitiveS ω K u) thricePuncturedSphereReal := fun z hz ↦ by
   have hu' := hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
-  exact ((contDiffAt_perturbation_comp hK hz (hu'.of_le one_le_two) 1).add
-    (contDiffAt_const.mul (ω.toBilinForm.toContinuousBilinearMap.contDiffAt_bilinear_fderiv_apply
-      hu' _))).contDiffWithinAt
+  exact ((contDiffAt_const.mul
+    (ω.toBilinForm.toContinuousBilinearMap.contDiffAt_bilinear_fderiv_apply hu' _)).sub
+      (contDiffAt_perturbation_comp hK hz (hu'.of_le one_le_two) 1)).contDiffWithinAt
 
 private theorem contDiffOn_primitiveT (ω : SymplecticForm V)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
@@ -140,20 +140,20 @@ private theorem contDiffOn_primitiveT (ω : SymplecticForm V)
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal) :
     ContDiffOn ℝ 1 (primitiveT ω K u) thricePuncturedSphereReal := fun z hz ↦ by
   have hu' := hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
-  exact ((contDiffAt_perturbation_comp hK hz (hu'.of_le one_le_two) _).add
-    (contDiffAt_const.mul (ω.toBilinForm.toContinuousBilinearMap.contDiffAt_bilinear_fderiv_apply
-      hu' _))).contDiffWithinAt
+  exact ((contDiffAt_const.mul
+    (ω.toBilinForm.toContinuousBilinearMap.contDiffAt_bilinear_fderiv_apply hu' _)).sub
+      (contDiffAt_perturbation_comp hK hz (hu'.of_le one_le_two) _)).contDiffWithinAt
 
-/-- On the thrice-punctured sphere, the energy density plus the curvature of the perturbation `K`
-is the exterior derivative of `α = K(u) + λ(u)`. -/
-private theorem floerEnergyDensity_add_hamiltonianCurvature_eq_primitive (ω : SymplecticForm V)
+/-- On the thrice-punctured sphere, the energy density minus the curvature of the perturbation `K`
+is the exterior derivative of `α = λ(u) - K(u)`. -/
+private theorem floerEnergyDensity_sub_hamiltonianCurvature_eq_primitive (ω : SymplecticForm V)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
       ContDiffAt ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) :
     ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z +
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z -
       ω.hamiltonianCurvature
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z
@@ -161,12 +161,12 @@ private theorem floerEnergyDensity_add_hamiltonianCurvature_eq_primitive (ω : S
       fderiv ℝ (primitiveT ω K u) z stdComplexLineReal -
         fderiv ℝ (primitiveS ω K u) z stdComplexLineImag :=
   -- `primitiveS` and `primitiveT` are by definition the components of `α` in the general identity.
-  ω.floerEnergyDensity_add_hamiltonianCurvature_eq
+  ω.floerEnergyDensity_sub_hamiltonianCurvature_eq
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz))
     ((hK _ hz _ _).differentiableAt one_ne_zero)
     ((hK _ hz _ _).differentiableAt one_ne_zero)
 
-/-- The two-form `dχ ∧ α` for the cutoff `χ` at height `T` and the one-form `α = K(u) + λ(u)`,
+/-- The two-form `dχ ∧ α` for the cutoff `χ` at height `T` and the one-form `α = λ(u) - K(u)`,
 evaluated on `(∂_s, ∂_t)`. -/
 private noncomputable def boundaryForm (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ] ℝ)
     (u : ℝ × ℝ → V) (T : ℝ) (z : ℝ × ℝ) : ℝ :=
@@ -184,9 +184,9 @@ private theorem integrable_boundaryForm (ω : SymplecticForm V)
     (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _
       (contDiffOn_primitiveS ω hK hu).continuousOn)
 
-/-- **Integration by parts against the cutoff.** The energy density plus the curvature, weighted by
-the cutoff at height `T`, integrates to minus the integral of `dχ ∧ α`, for the one-form
-`α = K(u) + λ(u)`. -/
+/-- **Integration by parts against the cutoff.** The energy density minus the curvature, weighted
+by the cutoff at height `T`, integrates to minus the integral of `dχ ∧ α`, for the one-form
+`α = λ(u) - K(u)`. -/
 private theorem integral_truncationCutoff_mul_eq (ω : SymplecticForm V)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
       ContDiffAt ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
@@ -194,7 +194,7 @@ private theorem integral_truncationCutoff_mul_eq (ω : SymplecticForm V)
     (T : ℝ) :
     ∫ z, truncationCutoff T z * (ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z +
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z -
       ω.hamiltonianCurvature
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z
@@ -209,7 +209,7 @@ private theorem integral_truncationCutoff_mul_eq (ω : SymplecticForm V)
         refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
         dsimp only
         by_cases hz : z ∈ thricePuncturedSphereReal
-        · rw [floerEnergyDensity_add_hamiltonianCurvature_eq_primitive ω hK hu hz, mul_sub]
+        · rw [floerEnergyDensity_sub_hamiltonianCurvature_eq_primitive ω hK hu hz, mul_sub]
         · have h0 : truncationCutoff T z = 0 :=
             image_eq_zero_of_notMem_tsupport fun h ↦ hz (hχS h)
           simp [h0]
@@ -233,7 +233,7 @@ variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → �
 omit [FiniteDimensional ℝ V] in
 /-- **The boundary term in end coordinates.** On the end `q`, for `T ≥ 0` with `K = H_q dt`
 beyond height `T₀ ≤ T`, the two-form `dχ ∧ α`, transported to the coordinates of the end with its
-Jacobian, is `-±β'(±s - T) (H_q(t, u_q) + ½ ω(u_q, ∂_t u_q))` for `u_q = u ∘ φ_q`. -/
+Jacobian, is `-±β'(±s - T) (½ ω(u_q, ∂_t u_q) - H_q(t, u_q))` for `u_q = u ∘ φ_q`. -/
 private theorem abs_det_mul_wedge_endChart (ω : SymplecticForm V)
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -245,8 +245,8 @@ private theorem abs_det_mul_wedge_endChart (ω : SymplecticForm V)
           fderiv ℝ (truncationCutoff T) (endChart q ζ) stdComplexLineImag *
             primitiveS ω K u (endChart q ζ)) =
       -(q.endSign * deriv smoothTransition (q.endSign * ζ.1 - T) *
-        (H q ζ.2 (u (endChart q ζ)) +
-          1 / 2 * ω (u (endChart q ζ)) (fderiv ℝ (u ∘ endChart q) ζ stdComplexLineImag))) := by
+        (1 / 2 * ω (u (endChart q ζ)) (fderiv ℝ (u ∘ endChart q) ζ stdComplexLineImag) -
+          H q ζ.2 (u (endChart q ζ)))) := by
   set L := fderiv ℝ (endChart q) ζ
   set x := u (endChart q ζ)
   have hw := endChart_mem_thricePuncturedSphereReal hζ.le
@@ -254,17 +254,17 @@ private theorem abs_det_mul_wedge_endChart (ω : SymplecticForm V)
   have hu₁ : DifferentiableAt ℝ u (endChart q ζ) :=
     (hu.differentiableOn (by norm_num) _ hw).differentiableAt
       (isOpen_thricePuncturedSphereReal.mem_nhds hw)
-  -- The pulled-back one-form `α ∘ dφ` on `∂_t` is `K` in end coordinates plus `½ ω(u_q, ∂_t u_q)`.
+  -- The pulled-back one-form `α ∘ dφ` on `∂_t` is `½ ω(u_q, ∂_t u_q)` minus `K` in end coordinates.
   have hdu (e : ℝ × ℝ) : fderiv ℝ u (endChart q ζ) e =
       e.1 • fderiv ℝ u (endChart q ζ) stdComplexLineReal +
         e.2 • fderiv ℝ u (endChart q ζ) stdComplexLineImag := by
     simpa using (fderiv ℝ u (endChart q ζ) : ℝ × ℝ →ₗ[ℝ] V).apply_stdComplexLine e
   have hα : (L stdComplexLineImag).1 * primitiveS ω K u (endChart q ζ) +
       (L stdComplexLineImag).2 * primitiveT ω K u (endChart q ζ) =
-        perturbationPullback (endChart q)
+        1 / 2 * ω x (fderiv ℝ (u ∘ endChart q) ζ stdComplexLineImag) -
+          perturbationPullback (endChart q)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineImag ζ x +
-          1 / 2 * ω x (fderiv ℝ (u ∘ endChart q) ζ stdComplexLineImag) := by
+            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineImag ζ x := by
     rw [fderiv_comp ζ hu₁ hφ, ContinuousLinearMap.comp_apply, hdu, perturbationPullback_apply]
     simp only [primitiveS, primitiveT, map_add, map_smul, smul_eq_mul]
     ring
@@ -275,14 +275,15 @@ private theorem abs_det_mul_wedge_endChart (ω : SymplecticForm V)
   · rw [smoothTransition.deriv_of_nonpos (by linarith)]
     ring
 
-/-- On the end `q`, the integral over one period of `H_q(t, u_q) + ½ ω(u_q, ∂_t u_q)` is the
+/-- On the end `q`, the integral over one period of `½ ω(u_q, ∂_t u_q) - H_q(t, u_q)` is the
 action of the loop `t ↦ u_q(s, t)`, for `u_q = u ∘ φ_q`. -/
 private theorem integral_Ico_eq_hamiltonianAction (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHc : ∀ q, Continuous (uncurry (H q)))
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal) {q : Puncture} {s : ℝ}
     (hs : 0 < q.endSign * s) :
-    ∫ t in Ico (-1 / 2 : ℝ) (1 / 2), (H q t (u (endChart q (s, t))) +
-        1 / 2 * ω (u (endChart q (s, t))) (fderiv ℝ (u ∘ endChart q) (s, t) stdComplexLineImag)) =
+    ∫ t in Ico (-1 / 2 : ℝ) (1 / 2),
+        (1 / 2 * ω (u (endChart q (s, t))) (fderiv ℝ (u ∘ endChart q) (s, t) stdComplexLineImag) -
+          H q t (u (endChart q (s, t)))) =
       ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (s, t))) := by
   set x : ℝ → V := fun t ↦ u (endChart q (s, t)) with hx
   have huq (t : ℝ) : ContDiffAt ℝ 2 (u ∘ endChart q) (s, t) :=
@@ -305,20 +306,19 @@ private theorem integral_Ico_eq_hamiltonianAction (ω : SymplecticForm V)
   have hHc : Continuous fun t ↦ H q t (x t) :=
     (hHc q).comp (continuous_id.prodMk hxc)
   have hωc : Continuous fun t ↦ ω (x t) (deriv x t) := ω.continuous_apply_comp hxc hdxc
-  have hG : Periodic (fun t ↦ H q t (x t) + 1 / 2 * ω (x t) (deriv x t)) 1 := fun t ↦ by
+  have hG : Periodic (fun t ↦ 1 / 2 * ω (x t) (deriv x t) - H q t (x t)) 1 := fun t ↦ by
     simp only [hper t, hper.deriv t, hH q t]
-  calc _ = ∫ t in (-1 / 2 : ℝ)..(-1 / 2 + 1), (H q t (x t) + 1 / 2 * ω (x t) (deriv x t)) := by
+  calc _ = ∫ t in (-1 / 2 : ℝ)..(-1 / 2 + 1), (1 / 2 * ω (x t) (deriv x t) - H q t (x t)) := by
         rw [intervalIntegral.integral_of_le (by norm_num), ← integral_Ico_eq_integral_Ioc,
           show (-1 / 2 : ℝ) + 1 = 1 / 2 by norm_num]
         simp only [hderiv]
         simp only [hx]
-    _ = ∫ t in (0 : ℝ)..(0 + 1), (H q t (x t) + 1 / 2 * ω (x t) (deriv x t)) :=
+    _ = ∫ t in (0 : ℝ)..(0 + 1), (1 / 2 * ω (x t) (deriv x t) - H q t (x t)) :=
         hG.intervalIntegral_add_eq _ _
     _ = _ := by
-        rw [zero_add, intervalIntegral.integral_add (hHc.intervalIntegrable _ _)
-          ((hωc.intervalIntegrable _ _).const_mul _), intervalIntegral.integral_const_mul,
+        rw [zero_add, intervalIntegral.integral_sub ((hωc.intervalIntegrable _ _).const_mul _)
+          (hHc.intervalIntegrable _ _), intervalIntegral.integral_const_mul,
           hamiltonianAction_def, loopArea_def]
-        ring
 
 /-- **The boundary term on one end.** For `T ≥ 2` with `K = H_q dt` beyond height `T₀ ≤ T`, the
 integral of `dχ ∧ α` over the end `q` is `-±∫ β'(±s - T) A_q(s) ds`, where `A_q(s)` is the action
@@ -338,8 +338,8 @@ private theorem integral_image_endChart_boundaryForm (ω : SymplecticForm V)
         ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (s, t))) :=
   integral_image_endChart_eq_of_aeEq
     (fun ζ ↦ -(q.endSign * deriv smoothTransition (q.endSign * ζ.1 - T) *
-      (H q ζ.2 (u (endChart q ζ)) +
-        1 / 2 * ω (u (endChart q ζ)) (fderiv ℝ (u ∘ endChart q) ζ stdComplexLineImag))))
+      (1 / 2 * ω (u (endChart q ζ)) (fderiv ℝ (u ∘ endChart q) ζ stdComplexLineImag) -
+        H q ζ.2 (u (endChart q ζ)))))
     (integrable_boundaryForm ω hK hu T).integrableOn
     ((ae_restrict_iff' (measurableSet_endStrip q)).2 <| ae_of_all _ fun ζ hζ ↦ by
       dsimp only
@@ -365,7 +365,7 @@ private theorem boundaryForm_eq_zero (ω : SymplecticForm V) {T : ℝ} (hT : 2 �
   simp [boundaryForm, fderiv_truncationCutoff_eq_zero (by linarith : 1 / 2 ≤ T) hz]
 
 /-- **The truncated energy identity.** For `T ≥ 2` with `K = H_q dt` beyond height `T₀ ≤ T`, the
-energy density plus the curvature, weighted by the cutoff at height `T`, integrates to the signed
+energy density minus the curvature, weighted by the cutoff at height `T`, integrates to the signed
 sum over the three ends of the actions `A_q(s)` of the loops `t ↦ u(φ_q(s, t))`, averaged against
 `β'(±s - T)`. -/
 private theorem integral_truncationCutoff_mul_eq_sum (ω : SymplecticForm V)
@@ -377,7 +377,7 @@ private theorem integral_truncationCutoff_mul_eq_sum (ω : SymplecticForm V)
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal) {T : ℝ} (hT : 2 ≤ T) (hT₀ : T₀ ≤ T) :
     ∫ z, truncationCutoff T z * (ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z +
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z -
       ω.hamiltonianCurvature
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) =
@@ -438,7 +438,7 @@ which is `H_q(t) dt` beyond the height `T₀` on each end `q`, for continuous pe
 Hamiltonians `H_q`. Let `u` be a `C²` map from `S` to a symplectic vector space whose Floer energy
 density and curvature term `R_K(u)` are integrable. Suppose that on each end `q` the actions of the
 loops `t ↦ u(φ_q(s, t))` tend to `A_q` as `±s → ∞`. Then the energy of `u` is
-`E = A₀ + A₁ - A_∞ - ∫ R_K(u)`.
+`E = A₀ + A₁ - A_∞ + ∫ R_K(u)`.
 
 On the compact part of `S` below the height `T₀` the datum is only required to be `C¹`: this
 covers the pair-of-pants perturbation, its family with continuation necks, and its sums with
@@ -463,16 +463,16 @@ theorem integral_floerEnergyDensity_eq_sum_hamiltonianAction_of_eq_smul_endAngul
     ∫ z, ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      ∑ q, q.endSign * A q - ∫ z, ω.hamiltonianCurvature
+      ∑ q, q.endSign * A q + ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   set f : ℝ × ℝ → ℝ := fun z ↦ ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z +
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z -
     ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)
-  have hf : Integrable f := hE.add hR
+  have hf : Integrable f := hE.sub hR
   -- As `T → ∞`, the truncated energies tend to the full integral by dominated convergence.
   have hlhs := tendsto_integral_truncationCutoff_mul hf
   have heq : ∫ z, f z = ∑ q, q.endSign * A q :=
@@ -480,7 +480,7 @@ theorem integral_floerEnergyDensity_eq_sum_hamiltonianAction_of_eq_smul_endAngul
       integral_truncationCutoff_mul_eq_sum ω hK hKH hH hHc hu (le_of_max_le_left hT)
         (le_of_max_le_right hT)))
       (tendsto_sum_integral_deriv_smoothTransition_mul ω hK hKH hH hHc hu hA)
-  rw [← heq, integral_add hE hR]
+  rw [← heq, integral_sub hE hR]
   ring
 
 /-- **The energy identity on the pair of pants.** Let `K` be the pair-of-pants perturbation of
@@ -489,8 +489,8 @@ period-one `C¹` Hamiltonians `H_q` on the ends of `S = ℂ ∖ {0, 1}`, with co
 `C²` map from `S` to a symplectic vector space whose Floer energy density and curvature term
 `R_K(u)` are integrable. Suppose that on each end `q` the actions of the loops
 `t ↦ u(φ_q(s, t))` tend to `A_q` as `±s → ∞`. Then the energy of `u` is
-`E = A₀ + A₁ - A_∞ - ∫ R_K(u)`: the actions at the two positive (input) ends minus the action at
-the negative (output) end, minus the integrated curvature. -/
+`E = A₀ + A₁ - A_∞ + ∫ R_K(u)`: the actions at the two positive (input) ends minus the action at
+the negative (output) end, plus the integrated curvature. -/
 theorem integral_floerEnergyDensity_pairOfPantsPerturbation_eq_sum_hamiltonianAction
     (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
@@ -507,7 +507,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_eq_sum_hamiltonianAc
     ∫ z, ω.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      ∑ q, q.endSign * A q - ∫ z, ω.hamiltonianCurvature
+      ∑ q, q.endSign * A q + ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z
         (u z) :=
@@ -520,7 +520,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_eq_sum_hamiltonianAc
 `integral_floerEnergyDensity_eq_sum_hamiltonianAction_of_eq_smul_endAngularForm`, suppose that
 the Floer energy density of `u` is nonnegative on `S`, as it is for a solution of the Floer
 equation with tame almost complex structures. Then no integrability of the energy density is
-needed: the energy of `u`, as a Lebesgue integral, is `E = A₀ + A₁ - A_∞ - ∫ R_K(u)`, and in
+needed: the energy of `u`, as a Lebesgue integral, is `E = A₀ + A₁ - A_∞ + ∫ R_K(u)`, and in
 particular it is finite. -/
 theorem lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm (ω : SymplecticForm V)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
@@ -541,7 +541,7 @@ theorem lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm (ω : Symplect
     ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
-      ENNReal.ofReal (∑ q, q.endSign * A q - ∫ z, ω.hamiltonianCurvature
+      ENNReal.ofReal (∑ q, q.endSign * A q + ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) := by
   have hKs (v : ℂ) : ContDiffOn ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v)
@@ -558,23 +558,23 @@ theorem lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm (ω : Symplect
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∑ q, q.endSign * ∫ s, deriv smoothTransition (q.endSign * s - (n + max 2 T₀)) *
-        ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (s, t)))) -
+        ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (s, t)))) +
         ∫ z, truncationCutoff (n + max 2 T₀) z * ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
     rw [← integral_truncationCutoff_mul_eq_sum ω hK hKH hH hHc hu
       (by linarith [n.cast_nonneg (α := ℝ), le_max_left 2 T₀])
-      (by linarith [n.cast_nonneg (α := ℝ), le_max_right 2 T₀]), eq_sub_iff_add_eq,
-      ← integral_add (integrable_truncationCutoff_mul_of_continuousOn _ he')
+      (by linarith [n.cast_nonneg (α := ℝ), le_max_right 2 T₀]), ← sub_eq_iff_eq_add,
+      ← integral_sub (integrable_truncationCutoff_mul_of_continuousOn _ he')
         (integrable_truncationCutoff_mul_of_continuousOn _ hr')]
-    simp only [mul_add]
+    simp only [mul_sub]
   refine tendsto_nhds_unique
     (tendsto_ofReal_integral_truncationCutoff_mul (max 2 T₀)
       (ae_mem_thricePuncturedSphereReal.mono he)
       fun _ ↦ integrable_truncationCutoff_mul_of_continuousOn _ he') ?_
   simp only [hid]
   exact (ENNReal.continuous_ofReal.tendsto _).comp
-    (((tendsto_sum_integral_deriv_smoothTransition_mul ω hK hKH hH hHc hu hA).comp hT).sub
+    (((tendsto_sum_integral_deriv_smoothTransition_mul ω hK hKH hH hHc hu hA).comp hT).add
       ((tendsto_integral_truncationCutoff_mul hR).comp hT))
 
 /-- **A nonnegative energy density is integrable.** Under the hypotheses of

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Variation
 # The Duistermaat–Heckman variation in basic forms on the level
 
 Let a Lie group `G` act smoothly on a manifold `M` preserving a closed two-form `σ`, with moment
-map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = d μ_ξ`, and let `G` also act
+map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = -d μ_ξ`, and let `G` also act
 smoothly on a manifold `P`. Let `Φ : P × [0, 1] → M` be a smooth `G`-equivariant homotopy along
 which `μ` moves linearly from `c₀` to `c₁`,
 
@@ -25,11 +25,11 @@ no properness of the action on `P` is assumed, so the statements apply to locall
 whose orbit spaces are orbifolds rather than manifolds.
 
 * **The variation one-form.** The homotopy operator `η = h (Φ^* σ)` is a `G`-invariant one-form on
-  `P` with `η(ξ_P) = -(c₁ - c₀)(ξ)` on every fundamental vector field and
+  `P` with `η(ξ_P) = (c₁ - c₀)(ξ)` on every fundamental vector field and
   `Φ_1^* σ = Φ_0^* σ + d η`
   (`TauCeti.SmoothTwoForm.IsMomentMap.exists_mpullback_eq_add_mextDerivₗ`).
 * **The variation in basic forms.** Let `α` be any `G`-invariant one-form on `P` with the same
-  values `α(ξ_P) = -(c₁ - c₀)(ξ)`, for instance the pairing `⟨c₁ - c₀, A⟩` with a connection
+  values `α(ξ_P) = (c₁ - c₀)(ξ)`, for instance the pairing `⟨c₀ - c₁, A⟩` with a connection
   form `A`, `A(ξ_P) = -ξ`, when `c₁ - c₀` is fixed by the coadjoint action. Then `β = η - α` is
   *basic*, that is, `G`-invariant and zero on every fundamental vector field, and
 
@@ -49,10 +49,10 @@ of `σ` nor compactness of `P` is used.
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_mpullback_eq_add_mextDerivₗ`: an invariant one-form
-  `η` with `η(ξ_P) = -(c₁ - c₀)(ξ)` and `Φ_1^* σ = Φ_0^* σ + d η`.
+  `η` with `η(ξ_P) = (c₁ - c₀)(ξ)` and `Φ_1^* σ = Φ_0^* σ + d η`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_mpullback_eq_add_mextDerivₗ_add_mextDerivₗ`:
   `Φ_1^* σ = Φ_0^* σ + d α + d β` with `β` basic, for every invariant `α` with
-  `α(ξ_P) = -(c₁ - c₀)(ξ)`.
+  `α(ξ_P) = (c₁ - c₀)(ξ)`.
 
 ## References
 
@@ -95,7 +95,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 two-form on `M` with moment map `μ` for the fundamental vector fields, and let
 `Φ : P × [0, 1] → M` be a smooth `G`-equivariant homotopy along which `μ` moves linearly from `c₀`
 to `c₁`. Then some `G`-invariant one-form `η` on `P`, pairing every fundamental vector field `ξ_P`
-with `-(c₁ - c₀)(ξ)`, satisfies `Φ_1^* σ = Φ_0^* σ + d η`. The action of `G` on `P` need not be
+with `(c₁ - c₀)(ξ)`, satisfies `Φ_1^* σ = Φ_0^* σ + d η`. The action of `G` on `P` need not be
 free or proper. -/
 theorem exists_mpullback_eq_add_mextDerivₗ
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hσ : σ.IsClosed)
@@ -107,7 +107,7 @@ theorem exists_mpullback_eq_add_mextDerivₗ
     ∃ η : SmoothForm I' P ℝ 1,
       (∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
         (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) η = η) ∧
-      (∀ p ξ, η.val p ![fundamentalVectorField I' ξ p] = -(c₁ - c₀) ξ) ∧
+      (∀ p ξ, η.val p ![fundamentalVectorField I' ξ p] = (c₁ - c₀) ξ) ∧
       SmoothForm.mpullback (fun p ↦ Φ (p, 1)) (hΦ.comp (contMDiff_id.prodMk contMDiff_const)) σ =
         SmoothForm.mpullback (fun p ↦ Φ (p, 0)) (hΦ.comp (contMDiff_id.prodMk contMDiff_const))
           σ + mextDerivₗ I' 1 η := by
@@ -135,7 +135,7 @@ theorem exists_mpullback_eq_add_mextDerivₗ
         (by simp))
       hσg (hΦG g)
   · -- `Φ` carries `ξ_P` to `ξ_M` at every time, along which `μ_ξ` grows with slope `(c₁ - c₀)(ξ)`.
-    exact h.homotopyOperator_mpullback_apply_eq_neg hΦ hΦμ fun t ↦ by
+    exact h.homotopyOperator_mpullback_apply_eq hΦ hΦμ fun t ↦ by
       rw [InfinitesimalAction.fundamental_apply]
       exact mfderiv_fundamentalVectorField_zero_of_map_smul (hΦ.mdifferentiableAt (by simp))
         ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) p).mdifferentiableAt
@@ -155,7 +155,7 @@ theorem exists_mpullback_eq_add_mextDerivₗ
 /-- **The Duistermaat–Heckman variation in basic forms.** Let `σ` be a closed `G`-invariant
 two-form on `M` with moment map `μ` for the fundamental vector fields, let `Φ : P × [0, 1] → M` be
 a smooth `G`-equivariant homotopy along which `μ` moves linearly from `c₀` to `c₁`, and let `α` be a
-`G`-invariant one-form on `P` pairing every fundamental vector field `ξ_P` with `-(c₁ - c₀)(ξ)`.
+`G`-invariant one-form on `P` pairing every fundamental vector field `ξ_P` with `(c₁ - c₀)(ξ)`.
 Then `Φ_1^* σ = Φ_0^* σ + d α + d β` for a basic one-form `β` on `P`: one that is `G`-invariant
 and vanishes on every fundamental vector field. The action of `G` on `P` need not be free or
 proper. -/
@@ -168,7 +168,7 @@ theorem exists_mpullback_eq_add_mextDerivₗ_add_mextDerivₗ
     (hΦG : ∀ (g : G) p t, Φ (g • p, t) = g • Φ (p, t)) {α : SmoothForm I' P ℝ 1}
     (hαinv : ∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
-    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = -(c₁ - c₀) ξ) :
+    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = (c₁ - c₀) ξ) :
     ∃ β : SmoothForm I' P ℝ 1,
       (∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
         (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) β = β) ∧

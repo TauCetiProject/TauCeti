@@ -17,7 +17,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Reparam
 # Reeb fields of energy hypersurfaces
 
 Let `σ` be a nondegenerate two-form on a finite-dimensional manifold `M`, let `θ` be a one-form
-with `dθ = -σ`, and let `ι : S → M` be a hypersurface on which a function `K` is constant, in the
+with `dθ = σ`, and let `ι : S → M` be a hypersurface on which a function `K` is constant, in the
 sense that the tangent image of `ι` at `s` is exactly the kernel of `dK`. If the restriction
 `ι^* θ` is a contact form, then its Reeb vector field is a rescaling of the Hamiltonian vector
 field `X_K` of `K`:
@@ -28,7 +28,7 @@ field `X_K` of `K`:
 condition forces `θ(X_K)` not to vanish
 (`TauCeti.SmoothTwoForm.IsNondegenerate.apply_hamiltonianVectorField_ne_zero`). Indeed `X_K` is
 tangent to the level, since `dK(X_K) = σ(X_K, X_K) = 0`, and for every vector `w` tangent to the
-level, `dθ(X_K, w) = -σ(X_K, w) = -dK(w) = 0`. So the lift of `X_K / θ(X_K)` satisfies the two
+level, `dθ(X_K, w) = σ(X_K, w) = -dK(w) = 0`. So the lift of `X_K / θ(X_K)` satisfies the two
 Reeb equations, which determine the Reeb vector field.
 
 This is how Reeb flows on hypersurfaces of contact type are reparametrized Hamiltonian flows: on
@@ -82,14 +82,14 @@ section EnergyHypersurface
 
 variable [IsManifold J 2 S]
 
-/-- Exterior-derivative identity: if `dθ = -σ` at `x`, then
-`dθ(a • X_K, u) = -σ(a • X_K, u) = -a dK(u)`. -/
+/-- Exterior-derivative identity: if `dθ = σ` at `x`, then
+`dθ(a • X_K, u) = σ(a • X_K, u) = -a dK(u)`. -/
 private theorem mextDeriv_smul_hamiltonianVectorField (hσ : σ.IsNondegenerate)
-    {θ : SmoothForm I M ℝ 1} {K : M → ℝ} {x : M} (hdθ : mextDeriv θ.val x = -σ.val x) (a : ℝ)
+    {θ : SmoothForm I M ℝ 1} {K : M → ℝ} {x : M} (hdθ : mextDeriv θ.val x = σ.val x) (a : ℝ)
     (u : TangentSpace I x) :
     mextDeriv θ.val x ![a • σ.hamiltonianVectorField K x, u] = -(a * mvfderiv I K x u) := by
-  rw [hdθ, _root_.neg_apply, ← SmoothBundleForm.eval₂_apply,
-    SmoothBundleForm.eval₂_smul_left, hσ.eval₂_hamiltonianVectorField, smul_eq_mul]
+  rw [hdθ, ← SmoothBundleForm.eval₂_apply,
+    SmoothBundleForm.eval₂_smul_left, hσ.eval₂_hamiltonianVectorField, smul_eq_mul, mul_neg]
 
 omit [IsManifold J 2 S] in
 /-- The Hamiltonian vector field is tangent to the level, since `dK(X_K) = σ(X_K, X_K) = 0`. -/
@@ -100,13 +100,13 @@ private theorem smul_hamiltonianVectorField_mem_range (hσ : σ.IsNondegenerate)
     (hσ.isHamiltonianVectorField_hamiltonianVectorField K).mvfderiv_apply_self (ι s), smul_zero]
 
 /-- **On a hypersurface of contact type, `θ(X_K)` does not vanish.** Let `σ` be a nondegenerate
-two-form and `θ` a one-form with `dθ = -σ` at `ι s`, and suppose that the tangent image of
+two-form and `θ` a one-form with `dθ = σ` at `ι s`, and suppose that the tangent image of
 `ι : S → M` at `s` is the kernel of `dK`. If the restriction `ι^* θ` is a contact form, then
 `θ(X_K) ≠ 0` at `ι s`. -/
 theorem IsNondegenerate.apply_hamiltonianVectorField_ne_zero (hσ : σ.IsNondegenerate)
     {θ : SmoothForm I M ℝ 1} {ι : S → M} (hι : ContMDiff J I ∞ ι)
     (hα : (SmoothForm.mpullback ι hι θ).IsContactForm) {K : M → ℝ} {s : S}
-    (hdθ : mextDeriv θ.val (ι s) = -σ.val (ι s))
+    (hdθ : mextDeriv θ.val (ι s) = σ.val (ι s))
     (hK : (mfderiv J I ι s).range = (mvfderiv I K (ι s)).ker) :
     θ.val (ι s) ![σ.hamiltonianVectorField K (ι s)] ≠ 0 := by
   have := SmoothForm.finiteDimensional_of_isContactForm_mpullback hι hα s
@@ -138,8 +138,8 @@ theorem IsNondegenerate.apply_hamiltonianVectorField_ne_zero (hσ : σ.IsNondege
     ext u
     obtain ⟨w, rfl⟩ := hsurj u
     have h2 := hα.mextDeriv_reebVectorField_left s w
-    rw [SmoothForm.mextDeriv_mpullback_apply_two, hdθ, _root_.neg_apply,
-      ← SmoothBundleForm.eval₂_apply, neg_eq_zero] at h2
+    rw [SmoothForm.mextDeriv_mpullback_apply_two, hdθ,
+      ← SmoothBundleForm.eval₂_apply] at h2
     rw [SmoothTwoForm.flat_apply]
     simpa using h2
   have h1 := hα.apply_reebVectorField s
@@ -147,14 +147,14 @@ theorem IsNondegenerate.apply_hamiltonianVectorField_ne_zero (hσ : σ.IsNondege
   exact zero_ne_one h1
 
 /-- **The Reeb field of an energy hypersurface is a rescaled Hamiltonian field.** Let `σ` be a
-nondegenerate two-form and `θ` a one-form with `dθ = -σ` at `ι s`, and suppose that the tangent
+nondegenerate two-form and `θ` a one-form with `dθ = σ` at `ι s`, and suppose that the tangent
 image of `ι : S → M` at `s` is the kernel of `dK`. If the restriction `ι^* θ` is a contact form,
 then `θ(X_K)` does not vanish at `ι s` (`IsNondegenerate.apply_hamiltonianVectorField_ne_zero`),
 and the differential of `ι` sends the Reeb vector field of `ι^* θ` to `X_K / θ(X_K)`. -/
 theorem IsNondegenerate.mfderiv_reebVectorField_mpullback (hσ : σ.IsNondegenerate)
     {θ : SmoothForm I M ℝ 1} {ι : S → M} (hι : ContMDiff J I ∞ ι)
     (hα : (SmoothForm.mpullback ι hι θ).IsContactForm) {K : M → ℝ} {s : S}
-    (hdθ : mextDeriv θ.val (ι s) = -σ.val (ι s))
+    (hdθ : mextDeriv θ.val (ι s) = σ.val (ι s))
     (hK : (mfderiv J I ι s).range = (mvfderiv I K (ι s)).ker) :
     mfderiv J I ι s ((SmoothForm.mpullback ι hι θ).reebVectorField s) =
       (θ.val (ι s) ![σ.hamiltonianVectorField K (ι s)])⁻¹ •
@@ -191,7 +191,7 @@ variable [IsManifold J ∞ S]
 variable [BoundarylessManifold I M] [T2Space M] [BoundarylessManifold J S] [CompactSpace S]
 
 /-- **Closed characteristics of a compact hypersurface of contact type are closed Reeb orbits.**
-Let `σ` be a nondegenerate two-form, `θ` a one-form with `dθ = -σ` along `ι`, and `ι : S → M` an
+Let `σ` be a nondegenerate two-form, `θ` a one-form with `dθ = σ` along `ι`, and `ι : S → M` an
 injective smooth map from a compact manifold whose tangent images are the kernels of `dK`, for a
 `C²` function `K`, and along which `ι^* θ` is a contact form. Then every periodic integral curve
 `δ` of `X_K`, of nonzero period, starting on the image of `ι` is a closed Reeb orbit of `ι^* θ`
@@ -200,7 +200,7 @@ nonzero period, and a homeomorphism `ψ` of `ℝ` fixing `0`. -/
 theorem IsNondegenerate.exists_isMIntegralCurve_reebVectorField_comp_eq
     (hσ : σ.IsNondegenerate) {θ : SmoothForm I M ℝ 1} {ι : S → M} (hι : ContMDiff J I ∞ ι)
     (hιi : Function.Injective ι) (hα : (SmoothForm.mpullback ι hι θ).IsContactForm)
-    {K : M → ℝ} (hKs : ContMDiff I 𝓘(ℝ) 2 K) (hdθ : ∀ s, mextDeriv θ.val (ι s) = -σ.val (ι s))
+    {K : M → ℝ} (hKs : ContMDiff I 𝓘(ℝ) 2 K) (hdθ : ∀ s, mextDeriv θ.val (ι s) = σ.val (ι s))
     (hK : ∀ s, (mfderiv J I ι s).range = (mvfderiv I K (ι s)).ker) {δ : ℝ → M}
     (hδ : IsMIntegralCurve δ (σ.hamiltonianVectorField K)) (hδ₀ : δ 0 ∈ Set.range ι) {T : ℝ}
     (hT : T ≠ 0) (hper : Function.Periodic δ T) :

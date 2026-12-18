@@ -47,11 +47,12 @@ of `B p`, and Kostant's theorem reads `pr (G · B p) = conv (pr (B q | q ∈ t, 
 (`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_image`).
 
 Convexity of `pr (G · ν)` comes from the convexity theorem of Atiyah and Guillemin–Sternberg for
-torus actions. The orbit map `[g] ↦ Ad*_g ν` is a moment map of the Kirillov–Kostant–Souriau form
-on the orbit `G ⧸ G_ν` (`Module.Dual.isEquivariantMomentMap_coadjointOrbitForm`), which is compact
-and connected when `G` is. Restricted to the torus `T`, which acts on the orbit preserving this
-form, its moment map is `[g] ↦ pr (Ad*_g ν)`, so the projection is the image of a torus moment map
-on a compact connected symplectic manifold, and is convex
+torus actions. The negated orbit map `[g] ↦ -Ad*_g ν` is a moment map of the
+Kirillov–Kostant–Souriau form on the orbit `G ⧸ G_ν`
+(`Module.Dual.isEquivariantMomentMap_coadjointOrbitForm`), which is compact and connected when `G`
+is. Restricted to the torus `T`, which acts on the orbit preserving this form, its moment map is
+`[g] ↦ -pr (Ad*_g ν)`, so the projection is, up to sign, the image of a torus moment map on a
+compact connected symplectic manifold, and is convex
 (`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_isCompact`,
 `Module.Dual.convex_range_domRestrict_coadjointRepresentation_of_isClosed`). This holds for every
 closed commutative subgroup of `G`. For a plane `s ⊆ 𝔤`, not necessarily contained in the Lie
@@ -190,6 +191,18 @@ private theorem convex_range_domRestrict_coadjointRepresentation_of_orbitMap [Co
   rw [← QuotientGroup.mk_surjective.range_comp] at h
   simpa only [comp_def, Representation.orbitMap_mk] using h
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space G] [LieGroup I ∞ G] in
+/-- A projection of the coadjoint orbit has convex image as soon as the projection of the negated
+orbit map, which is the moment map of the KKS form, has. -/
+private theorem convex_range_domRestrict_of_neg {X : Type*} (f : X → Dual ℝ (GroupLieAlgebra I G))
+    {s : Submodule ℝ (GroupLieAlgebra I G)} (h : Convex ℝ (range fun x ↦ (-f x).domRestrict s)) :
+    Convex ℝ (range fun x ↦ (f x).domRestrict s) := by
+  convert h.neg using 1
+  ext φ
+  simp only [Set.mem_neg, Set.mem_range]
+  refine exists_congr fun x ↦ ?_
+  rw [show (-f x).domRestrict s = -(f x).domRestrict s from rfl, neg_inj]
+
 /-- **Planar projections of a coadjoint orbit are convex.** For a compact connected Lie group `G`,
 `ν ∈ 𝔤*` and a subspace `s ⊆ 𝔤` of dimension at most two, the restrictions to `s` of the
 covectors `Ad*_g ν`, `g ∈ G`, form a convex subset of `s*`. -/
@@ -197,12 +210,14 @@ theorem convex_range_domRestrict_coadjointRepresentation [CompactSpace G] [Conne
     (ν : Dual ℝ (GroupLieAlgebra I G)) {s : Submodule ℝ (GroupLieAlgebra I G)}
     (hs : finrank ℝ s ≤ 2) :
     Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) :=
-  -- The orbit map is a moment map of the KKS form on the compact connected orbit `G ⧸ G_ν`.
+  -- The negated orbit map is a moment map of the KKS form on the compact connected orbit
+  -- `G ⧸ G_ν`.
   convex_range_domRestrict_coadjointRepresentation_of_orbitMap ν fun _ _ ↦
-    (ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
-      |>.convex_range_domRestrict_of_finrank_le_two
-        ν.isSymplectic_coadjointOrbitForm.isNondegenerate
-        (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hs)
+    convex_range_domRestrict_of_neg _ <|
+      ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+        |>.convex_range_domRestrict_of_finrank_le_two
+          ν.isSymplectic_coadjointOrbitForm.isNondegenerate
+          (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hs
 
 /-- **Projections of a coadjoint orbit to the dual of a torus are convex.** Let `T` be a closed
 commutative subgroup of a compact connected Lie group `G`, for instance a maximal torus, and let
@@ -214,12 +229,14 @@ theorem convex_range_domRestrict_coadjointRepresentation_of_isClosed [CompactSpa
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) :
     Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict t) :=
-  -- The orbit map is a moment map of the KKS form on the compact connected orbit `G ⧸ G_ν`, so
-  -- its restriction to the Lie algebra of the compact commutative subgroup `T` has convex image.
+  -- The negated orbit map is a moment map of the KKS form on the compact connected orbit
+  -- `G ⧸ G_ν`, so its restriction to the Lie algebra of the compact commutative subgroup `T` has
+  -- convex image.
   convex_range_domRestrict_coadjointRepresentation_of_orbitMap ν fun _ _ ↦
-    (ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
-      |>.convex_range_domRestrict_of_isCompact ν.isSymplectic_coadjointOrbitForm
-        hT.isCompact (fun g _ ↦ ν.mpullback_smul_coadjointOrbitForm g _) ht)
+    convex_range_domRestrict_of_neg _ <|
+      ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+        |>.convex_range_domRestrict_of_isCompact ν.isSymplectic_coadjointOrbitForm
+          hT.isCompact (fun g _ ↦ ν.mpullback_smul_coadjointOrbitForm g _) ht
 
 end Module.Dual
 

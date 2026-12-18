@@ -23,9 +23,9 @@ equation
 
 `∂ₜu = J_w(u) ∂ₛu + X_{K_w}(u)`,
 
-with the convention `ι_{X_K} ω = dK`, at the points which it maps into `{r > R}`. If the almost
+with the convention `ι_{X_K} ω = -dK`, at the points which it maps into `{r > R}`. If the almost
 complex structures `J_w` are of contact type and tamed by `ω` on `{r > R}`, and the slope does
-not decrease in `s`, then a Floer cylinder whose two ends lie in `{r ≤ R}` lies entirely in
+not increase in `s`, then a Floer cylinder whose two ends lie in `{r ≤ R}` lies entirely in
 `{r ≤ R}` (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends`), and
 so does a Floer cylinder whose ends converge to loops in `{r ≤ R}`, such as `1`-periodic orbits
 of the Hamiltonians at its ends
@@ -36,16 +36,16 @@ be applied in the construction of symplectic homology.
 
 On `{r > R}` the Hamiltonian vector field of `K_w` is `a(w) X_r`
 (`TauCeti.IsLiouvilleCompletion.hamiltonianVectorField_eq_smul_of_eventuallyEq`), with
-`α(X_r) = -r`
+`α(X_r) = r`
 (`TauCeti.IsLiouvilleCompletion.apply_hamiltonianVectorField_liouvilleRadialCoordinate`) and
-`ι_{X_r} dα = ι_{X_r} ω = dr`. So the bound is the maximum principle
-`TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_comp_le_cylinder_ends`, by which
-`Δ(r ∘ u) = ω(∂ₛu, J ∂ₛu) + ∂ₛa r(u) ≥ 0` there.
+`ι_{X_r} dα = ι_{X_r} ω = -dr`. So the bound is the maximum principle
+`TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_comp_le_cylinder_ends`, applied to
+the field `-X_r` with slope `-a`, by which `Δ(r ∘ u) = ω(∂ₛu, J ∂ₛu) - ∂ₛa r(u) ≥ 0` there.
 
 The monotonicity of the slope is where the direction of continuation maps enters: where the
-slope decreases in `s`, the term `∂ₛa r(u)` is negative and `r ∘ u` need not be subharmonic, so
-continuation cylinders are only confined to a compact set when they go from a smaller slope to a
-larger one.
+slope increases in `s`, the term `-∂ₛa r(u)` is negative and `r ∘ u` need not be subharmonic, so
+continuation cylinders are only confined to a compact set when the slope at `s = -∞` is at least
+the slope at `s = +∞`.
 
 The Hamiltonian need not be linear in `r`. If `K_w = φ ∘ r + b(w)` on `{r > R}` for a single `C²`
 profile `φ`, for instance one that bends from a small slope near `∂W` to a steeper one, a Floer
@@ -55,7 +55,7 @@ so does one whose ends converge to loops in `{r ≤ R}`
 (`TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp`).
 Here the slope along the cylinder is `φ'(r ∘ u)`, whose variation `φ''(r ∘ u) ∂ₛ(r ∘ u)` has no
 sign, so `r ∘ u` is not subharmonic. It is a subsolution of `Δ + V·∇` for the drift
-`V = -φ''(r ∘ u) r(u)` in the direction of `s`, to which the weak maximum principle still applies
+`V = φ''(r ∘ u) r(u)` in the direction of `s`, to which the weak maximum principle still applies
 (in the namespace `TauCeti.Pseudoholomorphic`,
 `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends`).
 With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
@@ -63,7 +63,7 @@ With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
 ## Main results
 
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends`: a Floer
-  cylinder of Hamiltonians linear at infinity, with slope nondecreasing in `s`, whose ends lie in
+  cylinder of Hamiltonians linear at infinity, with slope nonincreasing in `s`, whose ends lie in
   `{r ≤ R}`, lies in `{r ≤ R}`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends`: the same
   for a Floer cylinder whose ends converge to loops in `{r ≤ R}`.
@@ -72,7 +72,7 @@ With `R = 1` such cylinders lie in `W` itself, whatever `φ` does outside `W`.
   the same two statements for Hamiltonians `φ ∘ r + b(w)` with an arbitrary `C²` profile `φ`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul`:
   the common core, for any Hamiltonians whose vector fields on `{r > R}` along the cylinder are
-  multiples `c(w) X_r` with `k ∂ₛ(r ∘ u) ≤ ∂ₛc` for a `k` bounded on bands.
+  multiples `c(w) X_r` with `∂ₛc ≤ k ∂ₛ(r ∘ u)` for a `k` bounded on bands.
 
 ## References
 
@@ -101,13 +101,13 @@ family of almost complex structures which on `{r > R}` are of contact type, `dr 
 tamed by `ω`. Let `u : ℂ → M` be periodic of period `I`, a cylinder, with `r ∘ u` continuous, and
 suppose that at the points `w` which it maps into `{r > R}`, `u` is `C²` and solves the Floer
 equation `∂ₜu = J_w(u) ∂ₛu + X_{K_w}(u)`, where `X_{K_w}(u w) = c(w) X_r(u w)` for a slope `c`
-differentiable at `w` whose variation in `s` is bounded below, `k(w) ∂ₛ(r ∘ u)(w) ≤ ∂ₛc(w)`, by a
+differentiable at `w` whose variation in `s` is bounded above, `∂ₛc(w) ≤ k(w) ∂ₛ(r ∘ u)(w)`, by a
 function `k` bounded on each band `|ℜ w| ≤ S`. If `u` maps the two ends `|ℜ z| ≥ T` of the
 cylinder into `{r ≤ R}`, then it maps the whole cylinder into `{r ≤ R}`.
 
 This covers Hamiltonians `K_w = φ_w ∘ r + b(w)` whose profile depends on `w`, with
-`c(w) = φ_w'(r(u w))` and `k(w) = φ_w''(r(u w))`, provided `∂ₛφ_w' ≥ 0` (continuation from smaller
-to larger slopes) and `φ_w''` is bounded along `u` on each band. -/
+`c(w) = φ_w'(r(u w))` and `k(w) = φ_w''(r(u w))`, provided `∂ₛφ_w' ≤ 0` (the slope at `s = -∞` is
+at least the slope at `s = +∞`) and `φ_w''` is bounded along `u` on each band. -/
 theorem liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) {R T : ℝ}
     (hR : 1 ≤ R) {c k : ℂ → ℝ}
@@ -125,20 +125,29 @@ theorem liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul
     (hk : ∀ S : ℝ, ∃ β : ℝ, ∀ z : ℂ, |z.re| ≤ S → R < liouvilleRadialCoordinate Z W (u z) →
       |k z| ≤ β)
     (hcs : ∀ z, R < liouvilleRadialCoordinate Z W (u z) →
-      k z * fderiv ℝ (liouvilleRadialCoordinate Z W ∘ u) z 1 ≤ fderiv ℝ c z 1)
+      fderiv ℝ c z 1 ≤ k z * fderiv ℝ (liouvilleRadialCoordinate Z W ∘ u) z 1)
     (hends : ∀ z : ℂ, T ≤ |z.re| → liouvilleRadialCoordinate Z W (u z) ≤ R) (z : ℂ) :
     liouvilleRadialCoordinate Z W (u z) ≤ R := by
   set r := liouvilleRadialCoordinate Z W
   have hW (x : M) (hx : R < r x) : x ∉ W := h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hx
+  -- Apply the maximum principle to the field `-X_r`, with slope `-c` and drift `-k`.
   refine Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends
-    (zero_le_one.trans hR) hper hf hu (fun w hw ↦ (hF w hw).trans (by rw [hX w hw])) hc hk hcs
+    (c := fun w ↦ -c w) (X := fun x ↦ -ω.hamiltonianVectorField r x) (k := fun w ↦ -k w)
+    (zero_le_one.trans hR) hper hf hu (fun w hw ↦ by rw [hF w hw, hX w hw, neg_smul_neg])
+    (fun w hw ↦ (hc w hw).neg)
+    (fun S ↦ (hk S).imp fun β hβ w hw hRw ↦ by simpa only [abs_neg] using hβ w hw hRw)
+    (fun w hw ↦ by
+      rw [fderiv_fun_neg, neg_apply, neg_mul, neg_le_neg_iff]
+      exact hcs w hw)
     (fun x hx ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ (hW x hx)).of_le (by simp))
     (fun x _ ↦ ((isSmoothForm_def _ _).1 α.isSmoothForm x).of_le (by simp)) hJ
-    (fun x hx ↦ h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ (hW x hx))
+    (fun x hx ↦ by
+      rw [SmoothForm.apply_neg_vec,
+        h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ (hW x hx)])
     (fun x _ v ↦ ?_) (fun w x hx v ↦ ?_) hends z
-  · -- `ι_{X_r} dα = ι_{X_r} ω = dr`.
-    rw [h.mextDeriv_eq, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      h.isNondegenerate.eval₂_hamiltonianVectorField]
+  · -- `ι_{-X_r} dα = -ι_{X_r} ω = dr`, so `dα(v, -X_r) = ω(X_r, v) = -dr(v)`.
+    rw [h.mextDeriv_eq, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_neg_right,
+      SmoothBundleForm.eval₂_swap, neg_neg, h.isNondegenerate.eval₂_hamiltonianVectorField]
   · rw [h.mextDeriv_eq]
     simpa only [SmoothBundleForm.eval₂_apply] using htame w x hx v
 
@@ -150,8 +159,8 @@ Hamiltonians depending on the point `w` of the cylinder, linear at infinity in t
 
 Let `u : ℂ → M` be periodic of period `I`, a cylinder, with `r ∘ u` continuous. Suppose that at
 the points `w` which it maps into `{r > R}`, `u` is `C²` and solves the Floer equation
-`∂ₜu = J_w(u) ∂ₛu + X_{K_w}(u)`, and the slope `a` is differentiable at `w` and nondecreasing in
-`s`, `∂ₛa(w) ≥ 0`. If `u` maps the two ends `|ℜ z| ≥ T` of the cylinder into `{r ≤ R}`, then it
+`∂ₜu = J_w(u) ∂ₛu + X_{K_w}(u)`, and the slope `a` is differentiable at `w` and nonincreasing in
+`s`, `∂ₛa(w) ≤ 0`. If `u` maps the two ends `|ℜ z| ≥ T` of the cylinder into `{r ≤ R}`, then it
 maps the whole cylinder into `{r ≤ R}`. -/
 theorem liouvilleRadialCoordinate_le_of_le_cylinder_ends (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {R T : ℝ} (hR : 1 ≤ R)
@@ -166,7 +175,7 @@ theorem liouvilleRadialCoordinate_le_of_le_cylinder_ends (h : IsLiouvilleComplet
       mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) =
         J z (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) + ω.hamiltonianVectorField (K z) (u z))
     (ha : ∀ z, R < liouvilleRadialCoordinate Z W (u z) → DifferentiableAt ℝ a z)
-    (has : ∀ z, R < liouvilleRadialCoordinate Z W (u z) → 0 ≤ fderiv ℝ a z 1)
+    (has : ∀ z, R < liouvilleRadialCoordinate Z W (u z) → fderiv ℝ a z 1 ≤ 0)
     (hends : ∀ z : ℂ, T ≤ |z.re| → liouvilleRadialCoordinate Z W (u z) ≤ R) (z : ℂ) :
     liouvilleRadialCoordinate Z W (u z) ≤ R := by
   set r := liouvilleRadialCoordinate Z W
@@ -223,7 +232,7 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends (h : IsLiouvilleCo
       mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) =
         J z (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) + ω.hamiltonianVectorField (K z) (u z))
     (ha : ∀ z, R < liouvilleRadialCoordinate Z W (u z) → DifferentiableAt ℝ a z)
-    (has : ∀ z, R < liouvilleRadialCoordinate Z W (u z) → 0 ≤ fderiv ℝ a z 1)
+    (has : ∀ z, R < liouvilleRadialCoordinate Z W (u z) → fderiv ℝ a z 1 ≤ 0)
     (hp : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (p t) ≤ R)
     (hq : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (q t) ≤ R)
     (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))

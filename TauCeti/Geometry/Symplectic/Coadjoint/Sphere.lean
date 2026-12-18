@@ -35,14 +35,14 @@ volume form of the sphere with its outward-normal orientation, defined in
 `TauCeti.Geometry.Symplectic.Manifold.Sphere`.
 
 The infinitesimal rotation `A ∈ so(3)` moves `x ∈ S²` with velocity `A x = ξ × x`, where `A = ξ̂`.
-These rotation fields are the Hamiltonian vector fields of the height functions
-`h_ξ(x) = x ⬝ ξ`, with the convention `ι_{X_f} σ = df`, and the heights satisfy
+With the convention `ι_{X_f} σ = -df`, these rotation fields are the Hamiltonian vector fields of
+the negated height functions `-h_ξ`, where `h_ξ(x) = x ⬝ ξ`, and the heights satisfy
 
 `{h_ξ, h_η} = h_{ξ × η}`
 
 (`TauCeti.sphereAreaForm_poissonBracket`). So the rotations form an infinitesimal action of `so(3)`
-on `S²` (`TauCeti.sphereRotationAction`) whose moment map is the inclusion
-`x ↦ ν_x ∈ so(3)*` (`TauCeti.isMomentMap_sphereRotationAction`), with vanishing cocycle
+on `S²` (`TauCeti.sphereRotationAction`) whose moment map is the negated inclusion
+`x ↦ -ν_x ∈ so(3)*` (`TauCeti.isMomentMap_sphereRotationAction`), with vanishing cocycle
 (`TauCeti.momentCocycle_sphereRotationAction`). The rotations fill every tangent plane
 (`TauCeti.orbitTangent_sphereRotationAction`). On the generators the area form is the KKS form:
 for every `r`,
@@ -51,9 +51,9 @@ for every `r`,
 
 (`TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`). Since the rotations span every tangent
 plane, this determines `r σ`: it is the KKS form of the sphere of radius `r`, transported to `S²`
-along `x ↦ r x`. The sign is forced: for `r ≠ 0`, `x ↦ ν_{r x}` is a moment map for `r σ` but
-not for the form `-(r σ)` of the opposite sign convention
-(`TauCeti.not_isMomentMap_neg_smul_sphereAreaForm`). Since the unit sphere has area `4π`
+along `x ↦ r x`. With `ι_{X_f} σ = -df`, the KKS form `ν([ξ, η])` goes with the moment map `-ν`
+of the coadjoint orbit: for `r ≠ 0`, `x ↦ ν_{r x}` is a moment map for `-(r σ)` but not for `r σ`
+(`TauCeti.not_isMomentMap_smul_sphereAreaForm`). Since the unit sphere has area `4π`
 (`Orientation.integralTopForm_sphereOrientation_sphereVolumeForm`), the integral of `r σ` over `S²`
 with its outward-normal orientation is `4π r` (`TauCeti.integralTopForm_smul_sphereAreaForm`). For
 `r > 0` this is the KKS area of the coadjoint sphere of radius `r`, not its Euclidean area `4π r²`:
@@ -77,16 +77,16 @@ The unsigned total Liouville measure `4π |r|` of `r σ` is computed in
 ## Main results
 
 * `TauCeti.mvfderiv_hamiltonianVectorField_sphereAreaForm`: the Hamiltonian vector field of the
-  height `h_ξ` is the rotation field `x ↦ ξ × x`.
+  height `h_ξ` is the rotation field `x ↦ x × ξ`.
 * `TauCeti.sphereAreaForm_poissonBracket`: `{h_ξ, h_η} = h_{ξ × η}`.
-* `TauCeti.isMomentMap_sphereRotationAction`: the inclusion `S² → so(3)*` is a moment map of the
-  rotation action, and `TauCeti.momentCocycle_sphereRotationAction`: it is infinitesimally
+* `TauCeti.isMomentMap_sphereRotationAction`: the negated inclusion `S² → so(3)*` is a moment map
+  of the rotation action, and `TauCeti.momentCocycle_sphereRotationAction`: it is infinitesimally
   equivariant.
 * `TauCeti.range_soThreeDualEquiv_smul_sphere`: `x ↦ ν_(r x)` maps `S²` onto a coadjoint orbit
   of `SO(3)`.
 * `TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`: `r σ` is the KKS form on generators.
-* `TauCeti.not_isMomentMap_neg_smul_sphereAreaForm`: for `r ≠ 0`, `x ↦ ν_(r x)` is not a moment
-  map for `-(r σ)`.
+* `TauCeti.not_isMomentMap_smul_sphereAreaForm`: for `r ≠ 0`, `x ↦ ν_(r x)` is not a moment map
+  for `r σ`.
 * `TauCeti.integralTopForm_smul_sphereAreaForm`: `r σ` integrates to `4π r` over `S²`, the KKS area
   of the coadjoint sphere of radius `r > 0`.
 * `TauCeti.integralTopForm_orientation_smul_sphereAreaForm`: for `r ≠ 0`, `r σ` integrates to
@@ -168,29 +168,31 @@ private theorem dotProduct_mvfderiv_eq_zero (x : S²) (v : TangentSpace (𝓡 2)
     (range_mvfderiv_subtypeVal (n := 2) x ▸ LinearMap.mem_range_self _ v)
   rwa [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] at h
 
-/-- The rotation field `x ↦ ξ × x` is a Hamiltonian vector field of the height `x ↦ x ⬝ ξ`. -/
-private theorem isHamiltonianVectorField_rotationTangent (ξ : Fin 3 → ℝ) :
+/-- The rotation field `x ↦ -ξ × x` is a Hamiltonian vector field of the height `x ↦ x ⬝ ξ`. -/
+private theorem isHamiltonianVectorField_height (ξ : Fin 3 → ℝ) :
     sphereAreaForm.IsHamiltonianVectorField (fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ ξ)
-      (rotationTangent ξ) := SmoothTwoForm.isHamiltonianVectorField_iff.2 fun x v ↦ by
+      (rotationTangent (-ξ)) := SmoothTwoForm.isHamiltonianVectorField_iff.2 fun x v ↦ by
   have hxv := (dotProduct_comm _ _).trans (dotProduct_mvfderiv_eq_zero x v)
-  -- `x ⬝ ((ξ × x) × w) = (ξ ⬝ w) (x ⬝ x) - (x ⬝ w) (x ⬝ ξ) = ξ ⬝ w` for `w ⊥ x`.
+  -- `x ⬝ ((-ξ × x) × w) = -(ξ ⬝ w) (x ⬝ x) + (x ⬝ w) (x ⬝ ξ) = -(ξ ⬝ w)` for `w ⊥ x`.
   rw [eval₂_sphereAreaForm, mvfderiv_rotationTangent, ofLp_toLp, cross_cross_eq_smul_sub_smul,
     mvfderiv_height]
   simp_all [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property,
     dotProduct_comm ξ]
 
 private theorem hamiltonianVectorField_height (ξ : Fin 3 → ℝ) :
-    sphereAreaForm.hamiltonianVectorField (fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ ξ) = rotationTangent ξ :=
+    sphereAreaForm.hamiltonianVectorField (fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ ξ) =
+      rotationTangent (-ξ) :=
   (isSymplectic_sphereAreaForm.isNondegenerate.isHamiltonianVectorField_iff_eq.1
-    (isHamiltonianVectorField_rotationTangent ξ)).symm
+    (isHamiltonianVectorField_height ξ)).symm
 
 /-- **The Hamiltonian vector field of a height function on `S²` is a rotation**: for the area form,
-the height `h_ξ(x) = x ⬝ ξ` generates the rotation field `x ↦ ξ × x`. -/
+the height `h_ξ(x) = x ⬝ ξ` generates the rotation field `x ↦ x × ξ = -ξ × x`. -/
 theorem mvfderiv_hamiltonianVectorField_sphereAreaForm (ξ : Fin 3 → ℝ) (x : S²) :
     mvfderiv (𝓡 2) ι x
         (sphereAreaForm.hamiltonianVectorField (fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ ξ) x) =
-      toLp 2 (ξ ⨯₃ ofLp (x : ℝ³)) := by
-  rw [hamiltonianVectorField_height, mvfderiv_rotationTangent]
+      toLp 2 (ofLp (x : ℝ³) ⨯₃ ξ) := by
+  rw [hamiltonianVectorField_height, mvfderiv_rotationTangent, map_neg, LinearMap.neg_apply,
+    cross_anticomm]
 
 /-- **The heights of `S²` close under the Poisson bracket**: for the area form,
 `{h_ξ, h_η} = h_{ξ × η}`, where `h_ξ(x) = x ⬝ ξ`. -/
@@ -199,64 +201,72 @@ theorem sphereAreaForm_poissonBracket (ξ η : Fin 3 → ℝ) :
         (fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ η) =
       fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ ξ ⨯₃ η := by
   funext x
-  -- `{h_ξ, h_η}(x) = dh_ξ(η × x) = (η × x) ⬝ ξ = x ⬝ (ξ × η)`.
+  -- `{h_ξ, h_η}(x) = -dh_ξ(-η × x) = (η × x) ⬝ ξ = x ⬝ (ξ × η)`.
   rw [SmoothTwoForm.poissonBracket_def, hamiltonianVectorField_height,
     hamiltonianVectorField_height,
-    SmoothTwoForm.isHamiltonianVectorField_iff.1 (isHamiltonianVectorField_rotationTangent ξ) x,
+    SmoothTwoForm.isHamiltonianVectorField_iff.1 (isHamiltonianVectorField_height ξ) x,
     mvfderiv_height, mvfderiv_rotationTangent]
-  simp [dotProduct_comm, triple_product_permutation (ofLp (x : ℝ³))]
+  simp only [map_neg, LinearMap.neg_apply, cross_anticomm, dotProduct_comm,
+    triple_product_permutation (ofLp (x : ℝ³))]
+  rw [← cross_anticomm (ofLp (x : ℝ³)) η, dotProduct_neg]
 
 /-! ### The rotation action of `so(3)` and its moment map -/
 
-private theorem contMDiff_soThreeDualEquiv_apply (A : so (Fin 3) ℝ) :
-    ContMDiff (𝓡 2) 𝓘(ℝ) ∞ fun x : S² ↦ soThreeDualEquiv ℝ (ofLp (x : ℝ³)) A := by
-  simp_rw [soThreeDualEquiv_apply]
-  exact contMDiff_height _
+private theorem contMDiff_neg_soThreeDualEquiv_apply (A : so (Fin 3) ℝ) :
+    ContMDiff (𝓡 2) 𝓘(ℝ) ∞ fun x : S² ↦ (-soThreeDualEquiv ℝ (ofLp (x : ℝ³))) A := by
+  simp_rw [LinearMap.neg_apply, soThreeDualEquiv_apply]
+  exact (contMDiff_height _).neg
 
-private theorem poissonBracket_soThreeDualEquiv_apply (A B : so (Fin 3) ℝ) :
-    sphereAreaForm.poissonBracket (fun x : S² ↦ soThreeDualEquiv ℝ (ofLp (x : ℝ³)) A)
-        (fun x : S² ↦ soThreeDualEquiv ℝ (ofLp (x : ℝ³)) B) =
-      fun x : S² ↦ soThreeDualEquiv ℝ (ofLp (x : ℝ³)) ⁅A, B⁆ := by
+private theorem poissonBracket_neg_soThreeDualEquiv_apply (A B : so (Fin 3) ℝ) :
+    sphereAreaForm.poissonBracket (fun x : S² ↦ (-soThreeDualEquiv ℝ (ofLp (x : ℝ³))) A)
+        (fun x : S² ↦ (-soThreeDualEquiv ℝ (ofLp (x : ℝ³))) B) =
+      fun x : S² ↦ -(-soThreeDualEquiv ℝ (ofLp (x : ℝ³))) ⁅A, B⁆ := by
   have hAB : (soThreeEquiv ℝ).symm ⁅A, B⁆ =
       (soThreeEquiv ℝ).symm A ⨯₃ (soThreeEquiv ℝ).symm B := by
     conv_lhs => rw [← (soThreeEquiv ℝ).apply_symm_apply A, ← (soThreeEquiv ℝ).apply_symm_apply B]
     rw [lie_soThreeEquiv, LinearEquiv.symm_apply_apply]
-  simp_rw [soThreeDualEquiv_apply, hAB]
-  exact sphereAreaForm_poissonBracket _ _
+  funext x
+  simp_rw [LinearMap.neg_apply, neg_neg, soThreeDualEquiv_apply, hAB]
+  -- `{-h_ξ, -h_η} = {h_ξ, h_η} = h_{ξ × η}`.
+  change sphereAreaForm.poissonBracket (-fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ (soThreeEquiv ℝ).symm A)
+    (-fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ (soThreeEquiv ℝ).symm B) x = _
+  rw [SmoothTwoForm.poissonBracket_neg_left, SmoothTwoForm.poissonBracket_neg_right, neg_neg,
+    sphereAreaForm_poissonBracket]
 
 /-- The **infinitesimal action of `so(3)` on `S²` by rotations**: `A ∈ so(3)` generates the
 vector field `x ↦ A x`, which is `x ↦ ξ × x` for `A = ξ̂`
 (`TauCeti.mvfderiv_sphereRotationAction_apply`). It is the action generated by the Hamiltonians
-`x ↦ ν_x(A)` of the area form, so the inclusion `x ↦ ν_x` of `S²` into `so(3)*` is its moment map
-(`TauCeti.isMomentMap_sphereRotationAction`). -/
+`x ↦ -ν_x(A)` of the area form, so the negated inclusion `x ↦ -ν_x` of `S²` into `so(3)*` is its
+moment map (`TauCeti.isMomentMap_sphereRotationAction`). -/
 def sphereRotationAction : InfinitesimalAction (so (Fin 3) ℝ) (𝓡 2) S² :=
-  isSymplectic_sphereAreaForm.comomentAction (fun x : S² ↦ soThreeDualEquiv ℝ (ofLp (x : ℝ³)))
-    contMDiff_soThreeDualEquiv_apply poissonBracket_soThreeDualEquiv_apply
+  isSymplectic_sphereAreaForm.comomentAction (fun x : S² ↦ -soThreeDualEquiv ℝ (ofLp (x : ℝ³)))
+    contMDiff_neg_soThreeDualEquiv_apply poissonBracket_neg_soThreeDualEquiv_apply
 
 /-- The rotation generated by `A ∈ so(3)` moves `x ∈ S²` with velocity `A x`, read in `ℝ³`. -/
 theorem mvfderiv_sphereRotationAction_apply (A : so (Fin 3) ℝ) (x : S²) :
     mvfderiv (𝓡 2) ι x (sphereRotationAction A x) =
       toLp 2 ((A : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ofLp (x : ℝ³)) := by
-  have hA : (fun y : S² ↦ soThreeDualEquiv ℝ (ofLp (y : ℝ³)) A) =
-      fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ (soThreeEquiv ℝ).symm A :=
-    funext fun y ↦ soThreeDualEquiv_apply _ A
+  have hA : (fun y : S² ↦ (-soThreeDualEquiv ℝ (ofLp (y : ℝ³))) A) =
+      fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ -(soThreeEquiv ℝ).symm A :=
+    funext fun y ↦ by rw [LinearMap.neg_apply, soThreeDualEquiv_apply, dotProduct_neg]
   rw [sphereRotationAction, SmoothTwoForm.IsSymplectic.comomentAction_apply, hA,
-    mvfderiv_hamiltonianVectorField_sphereAreaForm]
+    mvfderiv_hamiltonianVectorField_sphereAreaForm, map_neg, ← cross_anticomm, neg_neg]
   conv_rhs => rw [← (soThreeEquiv ℝ).apply_symm_apply A]
   rw [coe_soThreeEquiv, crossProductMatrix_mulVec]
 
-/-- **The inclusion of `S²` into `so(3)*` is a moment map** for the rotation action and the area
-form: the component `x ↦ ν_x(A) = x ⬝ ξ` of `A = ξ̂` has Hamiltonian vector field `x ↦ A x`. -/
+/-- **The negated inclusion of `S²` into `so(3)*` is a moment map** for the rotation action and
+the area form: the component `x ↦ -ν_x(A) = -x ⬝ ξ` of `A = ξ̂` has Hamiltonian vector field
+`x ↦ A x`. -/
 theorem isMomentMap_sphereRotationAction :
     sphereAreaForm.IsMomentMap sphereRotationAction
-      fun x : S² ↦ soThreeDualEquiv ℝ (ofLp (x : ℝ³)) :=
+      fun x : S² ↦ -soThreeDualEquiv ℝ (ofLp (x : ℝ³)) :=
   isSymplectic_sphereAreaForm.isMomentMap_comomentAction _ _ _
 
-/-- The moment map `x ↦ ν_x` of the rotation action on `S²` is infinitesimally equivariant: its
+/-- The moment map `x ↦ -ν_x` of the rotation action on `S²` is infinitesimally equivariant: its
 cocycle vanishes at every point. -/
 theorem momentCocycle_sphereRotationAction (x : S²) :
     sphereAreaForm.momentCocycle sphereRotationAction
-      (fun y : S² ↦ soThreeDualEquiv ℝ (ofLp (y : ℝ³))) x = 0 :=
+      (fun y : S² ↦ -soThreeDualEquiv ℝ (ofLp (y : ℝ³))) x = 0 :=
   isSymplectic_sphereAreaForm.momentCocycle_comomentAction _ _ _ x
 
 /-- **The area form is the Kirillov–Kostant–Souriau form.** For every `r`, the form `r σ` takes
@@ -269,7 +279,7 @@ theorem mul_eval₂_sphereAreaForm_sphereRotationAction (r : ℝ) (x : S²) (A B
       (soThreeDualEquiv ℝ (r • ofLp (x : ℝ³))).kksForm (Submodule.Quotient.mk A)
         (Submodule.Quotient.mk B) := by
   rw [SmoothTwoForm.momentCocycle_eq_zero_iff.1 (momentCocycle_sphereRotationAction x) A B,
-    Dual.kksForm_mk, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    LinearMap.neg_apply, neg_neg, Dual.kksForm_mk, map_smul, LinearMap.smul_apply, smul_eq_mul]
 
 /-- **The rotations fill the tangent planes of `S²`**: every tangent vector at `x` is the rotation
 `x ↦ ξ × x` for `ξ = x × v`. So `S²` is a single infinitesimal orbit. -/
@@ -284,20 +294,24 @@ theorem orbitTangent_sphereRotationAction (x : S²) : sphereRotationAction.orbit
     cross_cross_eq_smul_sub_smul, hxv]
   simp [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property]
 
-/-- **The opposite sign of the KKS form breaks the moment map equation.** For `r ≠ 0`, the
-parametrization `x ↦ ν_(r x)` of the coadjoint sphere is a moment map of the rotations for `r σ`,
-the KKS form, but not for `-(r σ)`, the form `ν([ξ, η])` with the opposite sign (which
-integrates to `-4π r`, by `TauCeti.integralTopForm_smul_sphereAreaForm`). For the nondegenerate
-form `r σ`, the negative of a moment map is a moment map only of the zero action, while the
-rotations fill every tangent plane. -/
-theorem not_isMomentMap_neg_smul_sphereAreaForm {r : ℝ} (hr : r ≠ 0) :
-    ¬ (-(r • sphereAreaForm)).IsMomentMap sphereRotationAction
+/-- **The KKS form is not the symplectic form of the parametrized coadjoint moment map.** For
+`r ≠ 0`, the parametrization `x ↦ ν_(r x)` of the coadjoint sphere is a moment map of the
+rotations for `-(r σ)`, but not for `r σ`, the form that agrees with the KKS form `ν([ξ, η])` on
+the rotations (`TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`) and integrates to `4π r`
+(`TauCeti.integralTopForm_smul_sphereAreaForm`). With `ι_X σ = -dH`, the KKS form `ν([ξ, η])`
+makes the coadjoint orbit carry the moment map `-ν`. For the nondegenerate form `r σ`, the
+negative of a moment map is a moment map only of the zero action, while the rotations fill every
+tangent plane. -/
+theorem not_isMomentMap_smul_sphereAreaForm {r : ℝ} (hr : r ≠ 0) :
+    ¬ (r • sphereAreaForm).IsMomentMap sphereRotationAction
       fun x : S² ↦ soThreeDualEquiv ℝ (r • ofLp (x : ℝ³)) := by
   have h : (r • sphereAreaForm).IsMomentMap sphereRotationAction
-      fun x : S² ↦ soThreeDualEquiv ℝ (r • ofLp (x : ℝ³)) := by
-    simpa only [map_smul] using isMomentMap_sphereRotationAction.smul r
-  rw [SmoothTwoForm.isMomentMap_neg_iff,
-    h.isMomentMap_neg_iff_forall_eq_zero (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr)]
+      fun x : S² ↦ -soThreeDualEquiv ℝ (r • ofLp (x : ℝ³)) := by
+    simpa only [map_smul, smul_neg] using isMomentMap_sphereRotationAction.smul r
+  have h' := h.isMomentMap_neg_iff_forall_eq_zero
+    (isSymplectic_sphereAreaForm.isNondegenerate.smul r hr)
+  simp only [neg_neg] at h'
+  rw [h']
   intro h0
   obtain ⟨x⟩ : Nonempty S² := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
   -- A nonzero tangent vector at `x` is a rotation `A x`, which would vanish.

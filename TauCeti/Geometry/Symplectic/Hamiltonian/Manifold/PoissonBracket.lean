@@ -14,13 +14,14 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 Let `σ` be a smooth two-form on a manifold `M`. The **Poisson bracket** of two functions
 `f, g : M → ℝ` is `{f, g} = σ(X_f, X_g)` (`TauCeti.SmoothTwoForm.poissonBracket`), where
-`X_f = (σ♭)⁻¹ df` is the Hamiltonian vector field (`TauCeti.SmoothTwoForm.hamiltonianVectorField`).
+`X_f = -(σ♭)⁻¹ df` is the Hamiltonian vector field
+(`TauCeti.SmoothTwoForm.hamiltonianVectorField`).
 
 It is antisymmetric, vanishes on constants and at points where the flat map `σ♭` is not
 invertible, is bilinear on differentiable functions, and satisfies the Leibniz rule
 `{fg, k} = f{g, k} + g{f, k}` in each argument (`TauCeti.SmoothTwoForm.poissonBracket_mul_left`,
 `TauCeti.SmoothTwoForm.poissonBracket_mul_right`). Everywhere it equals the directional derivative
-`{f, g} = df(X_g) = -dg(X_f)` (`TauCeti.SmoothTwoForm.poissonBracket_eq_mvfderiv`,
+`{f, g} = dg(X_f) = -df(X_g)` (`TauCeti.SmoothTwoForm.poissonBracket_eq_mvfderiv`,
 `TauCeti.SmoothTwoForm.poissonBracket_eq_neg_mvfderiv`), with both sides vanishing wherever `σ♭` is
 not invertible.
 
@@ -35,7 +36,7 @@ forms `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_poissonBracket` and
 
 * `TauCeti.SmoothTwoForm.poissonBracket`: the Poisson bracket `{f, g} = σ(X_f, X_g)`.
 * `TauCeti.SmoothTwoForm.poissonBracket_eq_mvfderiv`,
-  `TauCeti.SmoothTwoForm.poissonBracket_eq_neg_mvfderiv`: `{f, g} = df(X_g) = -dg(X_f)`.
+  `TauCeti.SmoothTwoForm.poissonBracket_eq_neg_mvfderiv`: `{f, g} = dg(X_f) = -df(X_g)`.
 * `TauCeti.SmoothTwoForm.poissonBracket_mul_left`,
   `TauCeti.SmoothTwoForm.poissonBracket_mul_right`: the Leibniz rule in each argument.
 * `TauCeti.SmoothTwoForm.contMDiff_poissonBracket_of_isInvertible`,
@@ -67,7 +68,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {σ : SmoothTwoForm I M} {f g : M → ℝ}
 
 /-- The **Poisson bracket** `{f, g}(x) = σ(X_f x, X_g x)` of two functions. It is
-`{f, g} = df(X_g)` (`TauCeti.SmoothTwoForm.poissonBracket_eq_mvfderiv`). -/
+`{f, g} = dg(X_f)` (`TauCeti.SmoothTwoForm.poissonBracket_eq_mvfderiv`). -/
 def poissonBracket (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) : ℝ :=
   SmoothBundleForm.eval₂ σ x (σ.hamiltonianVectorField f x) (σ.hamiltonianVectorField g x)
 
@@ -175,7 +176,8 @@ theorem poissonBracket_mul_left {k : M → ℝ} {x : M}
     (hf : MDifferentiableAt I 𝓘(ℝ) f x) (hg : MDifferentiableAt I 𝓘(ℝ) g x) :
     σ.poissonBracket (f * g) k x = f x * σ.poissonBracket g k x + g x * σ.poissonBracket f k x := by
   simp only [poissonBracket_def, hamiltonianVectorField_def, mvfderiv_mul hf hg, map_add, map_smul,
-    ← SmoothForm.bilinFormAt_apply, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+    neg_add, map_neg, ← SmoothForm.bilinFormAt_apply, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearMap.neg_apply, smul_eq_mul, mul_neg]
 
 /-- **The Leibniz rule for the Poisson bracket** in its second argument:
 `{k, fg} = f{k, g} + g{k, f}` at every point where `f` and `g` are differentiable. -/
@@ -183,7 +185,7 @@ theorem poissonBracket_mul_right {k : M → ℝ} {x : M}
     (hf : MDifferentiableAt I 𝓘(ℝ) f x) (hg : MDifferentiableAt I 𝓘(ℝ) g x) :
     σ.poissonBracket k (f * g) x = f x * σ.poissonBracket k g x + g x * σ.poissonBracket k f x := by
   simp only [poissonBracket_def, hamiltonianVectorField_def, mvfderiv_mul hf hg, map_add, map_smul,
-    ← SmoothForm.bilinFormAt_apply, smul_eq_mul]
+    neg_add, map_neg, ← SmoothForm.bilinFormAt_apply, smul_eq_mul, mul_neg]
 
 /-- The Poisson bracket is additive in its first argument on finite sums of functions
 differentiable at the point: `{∑ fᵢ, g} = ∑ {fᵢ, g}`. -/
@@ -201,21 +203,21 @@ theorem poissonBracket_fun_sum_right {ι : Type*} {s : Finset ι} {G : ι → M 
   simp only [poissonBracket_def, hamiltonianVectorField_fun_sum hG,
     ← SmoothForm.bilinFormAt_apply, map_sum]
 
-/-- The Poisson bracket `{f, g}` is minus the derivative of `g` along the Hamiltonian vector
-field of `f`. If the flat map `σ.flat x` is not invertible, both Hamiltonian vector fields vanish
+/-- The Poisson bracket `{f, g}` is minus the derivative of `f` along the Hamiltonian vector
+field of `g`. If the flat map `σ.flat x` is not invertible, both Hamiltonian vector fields vanish
 at `x` and both sides are zero. -/
 theorem poissonBracket_eq_neg_mvfderiv (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) :
-    σ.poissonBracket f g x = -mvfderiv I g x (σ.hamiltonianVectorField f x) := by
+    σ.poissonBracket f g x = -mvfderiv I f x (σ.hamiltonianVectorField g x) := by
   by_cases hx : (σ.flat x).IsInvertible
-  · rw [← neg_poissonBracket, poissonBracket_def, ← flat_apply]
+  · rw [poissonBracket_def, ← flat_apply]
     simp [hamiltonianVectorField_def, hx.self_apply_inverse]
   · rw [poissonBracket_eq_zero_of_not_isInvertible_flat hx,
       hamiltonianVectorField_eq_zero_of_not_isInvertible_flat hx, map_zero, neg_zero]
 
-/-- The Poisson bracket `{f, g}` is the derivative of `f` along the Hamiltonian vector field of
-`g`. -/
+/-- The Poisson bracket `{f, g}` is the derivative of `g` along the Hamiltonian vector field of
+`f`. -/
 theorem poissonBracket_eq_mvfderiv (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) :
-    σ.poissonBracket f g x = mvfderiv I f x (σ.hamiltonianVectorField g x) := by
+    σ.poissonBracket f g x = mvfderiv I g x (σ.hamiltonianVectorField f x) := by
   rw [← neg_poissonBracket, poissonBracket_eq_neg_mvfderiv, neg_neg]
 
 section IsInvertible
@@ -228,10 +230,10 @@ invertible, the Poisson bracket of two `C^(n+1)` functions is `C^n`, for `n ≤ 
 theorem contMDiff_poissonBracket_of_isInvertible {n : WithTop ℕ∞} (hn : n ≤ ∞) {f g : M → ℝ}
     (hf : ContMDiff I 𝓘(ℝ) (n + 1) f) (hg : ContMDiff I 𝓘(ℝ) (n + 1) g) :
     ContMDiff I 𝓘(ℝ) n (σ.poissonBracket f g) := by
-  -- `{f, g} = df(X_g)`, the derivative of `f` along a `C^n` vector field.
+  -- `{f, g} = dg(X_f)`, the derivative of `g` along a `C^n` vector field.
   rw [funext (σ.poissonBracket_eq_mvfderiv f g)]
-  exact (hf.contMDiff_mvfderiv_apply le_rfl).comp
-    (contMDiff_hamiltonianVectorField_of_isInvertible hσ hn hg)
+  exact (hg.contMDiff_mvfderiv_apply le_rfl).comp
+    (contMDiff_hamiltonianVectorField_of_isInvertible hσ hn hf)
 
 /-- **Joint regularity of the Poisson bracket of a family.** On a Banach manifold, if every flat
 map of `σ` is invertible, and `f g : N → M → ℝ` are two families of functions which are jointly
@@ -243,11 +245,11 @@ theorem contMDiff_poissonBracket_uncurry_of_isInvertible {E' H' N : Type*} [Norm
     (hf : ContMDiff (J.prod I) 𝓘(ℝ) (n + 1) (Function.uncurry f))
     (hg : ContMDiff (J.prod I) 𝓘(ℝ) (n + 1) (Function.uncurry g)) :
     ContMDiff (J.prod I) 𝓘(ℝ) n (fun q : N × M ↦ σ.poissonBracket (f q.1) (g q.1) q.2) := by
-  -- Pair the jointly `C^n` differential of `f` with the jointly `C^n` field `X_g`, in the
-  -- trivial line bundle, and read off the fibre component: `{f, g} = df(X_g)`.
+  -- Pair the jointly `C^n` differential of `g` with the jointly `C^n` field `X_f`, in the
+  -- trivial line bundle, and read off the fibre component: `{f, g} = dg(X_f)`.
   have hc : ContMDiff (J.prod I) 𝓘(ℝ) n _ := fun q ↦
-    (hf.contMDiff_totalSpaceMk_mvfderiv_uncurry q).clm_bundle_apply_scalar
-      (contMDiff_hamiltonianVectorField_uncurry_of_isInvertible hσ hn hg q)
+    (hg.contMDiff_totalSpaceMk_mvfderiv_uncurry q).clm_bundle_apply_scalar
+      (contMDiff_hamiltonianVectorField_uncurry_of_isInvertible hσ hn hf q)
   exact hc.congr fun _ ↦ σ.poissonBracket_eq_mvfderiv _ _ _
 
 end IsInvertible

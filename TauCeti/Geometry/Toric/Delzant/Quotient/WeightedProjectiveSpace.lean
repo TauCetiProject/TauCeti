@@ -41,7 +41,7 @@ any of these, whose relation is again single, with other weights.
   torus consists of the angles `(W j • φ)_j` for `φ ∈ ℝ / 2πℤ`
   (`TauCeti.Toric.mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton` in
   `TauCeti.Geometry.Toric.Delzant.Torus`). The element of angle `φ`
-  acts on `ℂ^ι` by `z_j ↦ e^(-i W j φ) z_j`, the weighted scaling by `e^(-iφ)`.
+  acts on `ℂ^ι` by `z_j ↦ e^(i W j φ) z_j`, the weighted scaling by `e^(iφ)`.
 * **The quotient is `ℙ(W)`.** When moreover the weights are positive and `∑ j, W j c j < 0`, so
   that the weighted sphere is nonempty, two points of the level have the same class exactly when
   they span the same weighted line
@@ -128,12 +128,12 @@ theorem complexEuclideanEquivRealProd_symm_ne_zero_of_mem_delzantLevel {c : ι �
 
 omit hW in
 /-- The element `(W j • φ)_j` of the torus multiplies the complex coordinates by the weighted
-scaling by `e^(-iφ)`. -/
+scaling by `e^(iφ)`. -/
 private theorem complexEuclideanEquivRealProd_symm_weightedAngle_vadd {c : ι → ℝ} (φ : ℝ)
     (x : delzantLevel i u c) :
     ⇑((complexEuclideanEquivRealProd ι).symm
         ↑((fun j ↦ W j • (φ : AddCircle (2 * π))) +ᵥ x)) =
-      weightedScale W (Circle.toUnits (Circle.exp (-φ)))
+      weightedScale W (Circle.toUnits (Circle.exp φ))
         ⇑((complexEuclideanEquivRealProd ι).symm x) := by
   have hθ : (fun j ↦ W j • (φ : AddCircle (2 * π))) =
       fun j ↦ ((fun j ↦ (W j : ℝ) * φ) j : AddCircle (2 * π)) := by
@@ -144,7 +144,7 @@ private theorem complexEuclideanEquivRealProd_symm_weightedAngle_vadd {c : ι �
     complexEuclideanEquivRealProd_symm_weightRotation_apply]
   push_cast
   rw [← Complex.exp_mul_I]
-  simp [Circle.coe_exp, ← Complex.exp_natCast_mul, Complex.exp_neg, mul_assoc]
+  simp [Circle.coe_exp, ← Complex.exp_natCast_mul, mul_assoc]
 
 /-- The weighted norm of a point of the level, read through its complex coordinates. -/
 private theorem scaledWeightedNormSq_one_of_mem_delzantLevel {c : ι → ℝ}
@@ -178,7 +178,7 @@ theorem mk_eq_mk_iff_weightedProjectiveSpace_mk_eq (hc : ∑ j, (W j : ℝ) * c 
     rintro ⟨θ, hθ, rfl⟩
     obtain ⟨φ, rfl⟩ := (mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton hW hu).1 hθ
     obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective φ
-    exact ⟨Circle.toUnits (Circle.exp (-s)),
+    exact ⟨Circle.toUnits (Circle.exp s),
       (complexEuclideanEquivRealProd_symm_weightedAngle_vadd s y).symm⟩
   · -- A weighted scaling between two points of the level has modulus one, so it is the action of
     -- an element of the weighted circle.
@@ -196,15 +196,15 @@ theorem mk_eq_mk_iff_weightedProjectiveSpace_mk_eq (hc : ∑ j, (W j : ℝ) * c 
       rw [hd, scaledWeightedNormSq_one_of_mem_delzantLevel hW x.property, one_mul,
         ← scaledWeightedNormSq_one_of_mem_delzantLevel hW y.property] at h
       exact (strictMonoOn_scaledWeightedNormSq hWj hyj).injOn (norm_nonneg _) zero_le_one h.symm
-    have hd' : d = Circle.toUnits (Circle.exp (-(-Complex.arg d))) := by
+    have hd' : d = Circle.toUnits (Circle.exp (Complex.arg d)) := by
       ext
-      rw [Circle.toUnits_apply, Units.val_mk0, Circle.coe_exp, neg_neg]
+      rw [Circle.toUnits_apply, Units.val_mk0, Circle.coe_exp]
       simpa [hnorm] using (Complex.norm_mul_exp_arg_mul_I (d : ℂ)).symm
-    refine ⟨fun j ↦ W j • ((-Complex.arg d : ℝ) : AddCircle (2 * π)),
+    refine ⟨fun j ↦ W j • ((Complex.arg d : ℝ) : AddCircle (2 * π)),
       (mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton hW hu).2 ⟨_, rfl⟩,
       Subtype.ext ((complexEuclideanEquivRealProd _).symm.injective (PiLp.ext fun j ↦ ?_))⟩
     have h := congrFun
-      (complexEuclideanEquivRealProd_symm_weightedAngle_vadd (W := W) (-Complex.arg d) y) j
+      (complexEuclideanEquivRealProd_symm_weightedAngle_vadd (W := W) (Complex.arg d) y) j
     rw [← hd', hd] at h
     exact h
 

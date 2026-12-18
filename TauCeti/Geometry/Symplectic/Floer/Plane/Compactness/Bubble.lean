@@ -18,7 +18,7 @@ Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed 
 and let `K` be the perturbation `TauCeti.Floer.PSSPlane.perturbation` of a PSS plane `p` with end
 sign `ε`, given by a period-one `C³` Hamiltonian `H` with `|H| ≤ B`. Gromov–Floer compactness for
 smooth solutions `uₖ : ℂ → M` of `(du - X_K)^{0,1} = 0` whose capped end actions `aₖ` satisfy
-`ε aₖ ≤ A` gives a subsequence converging in `C¹` off a finite set `Z` of bubbling points, to a PSS
+`-ε aₖ ≤ A` gives a subsequence converging in `C¹` off a finite set `Z` of bubbling points, to a PSS
 plane `v` of finite energy, with a mass `m z ≥ δ` lost at each `z ∈ Z` (in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`, in
@@ -154,7 +154,7 @@ every frozen structure `J(z, ·)` a smooth almost complex structure. Let `e : M 
 quanta `κ z > 0` with the following property. Let `uₖ` be smooth solutions of
 `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops along the circles
 `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the plane that it bounds, have capped
-actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`. Then the subsequence `φ`, the bubbling
+actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`. Then the subsequence `φ`, the bubbling
 points `Z`, the limit `v` and the masses `m` of the compactness theorem with masses (in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`) can be
@@ -182,7 +182,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
@@ -286,7 +286,7 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_pssPla
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)

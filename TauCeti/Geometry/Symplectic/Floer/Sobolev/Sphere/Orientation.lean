@@ -67,7 +67,7 @@ transport around a loop of data and maps is trivial
 the map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): the operator
 along `u + d(μ, ·)` is that along `u` of the data read at the target point moved by `d(μ, z)`, with
-`K_t` corrected by `-ω(∂t d(μ, z), ·)`. These moved data are `C³` along `u`, with `C⁴`
+`K_t` corrected by `ω(∂t d(μ, z), ·)`. These moved data are `C³` along `u`, with `C⁴`
 Hamiltonians, because `d` is `C⁵`. If the data are `J₀` and the zero perturbation on `‖w‖ ≥ T`,
 then so are the moved data on `‖w‖ ≥ max T (R₀ + 1)`, since `d` vanishes with its derivative there.
 So the two paths of operators are paths of operators along `u` for the moved paths of data, and
@@ -322,7 +322,7 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_sphereWeight_e
 `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` be a path of data on the plane which are `J₀` and the zero
 perturbation on `‖w‖ ≥ T`, and `d` a family of maps, jointly `C⁵`, with every `d(μ, ·)` vanishing
 on `‖w‖ ≥ R₀`. Along `u`, the data read at the target point moved by `d(μ, z)`, with `K_t`
-corrected by `-ω(∂t d(μ, z), ·)`, have the operators of the original data along `u + d(μ, ·)`
+corrected by `ω(∂t d(μ, z), ·)`, have the operators of the original data along `u + d(μ, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). They are `J₀`
 and the zero perturbation on `‖w‖ ≥ max T (R₀ + 1)`, and they are as regular along `u` as the
 original data along `u + d(μ, ·)`: these are the hypotheses of
@@ -346,14 +346,14 @@ private theorem sphere_moved (ω : SymplecticForm V) {J₀ : AlmostComplexStruct
     (∀ μ ∈ I, ∀ z : ℝ × ℝ, max T (R₀ + 1) ≤ ‖z‖ → ∀ y, J (μ, z) (y + d (μ, z)) = J₀) ∧
     (∀ μ ∈ I, ∀ z : ℝ × ℝ, max T (R₀ + 1) ≤ ‖z‖ → ∀ y, Ks (μ, z) (y + d (μ, z)) = 0) ∧
     (∀ μ ∈ I, ∀ z : ℝ × ℝ, max T (R₀ + 1) ≤ ‖z‖ → ∀ y,
-      Kt (μ, z) (y + d (μ, z)) - ω (fderiv ℝ (fun w ↦ d (μ, w)) z stdComplexLineImag) y = 0) ∧
+      Kt (μ, z) (y + d (μ, z)) + ω (fderiv ℝ (fun w ↦ d (μ, w)) z stdComplexLineImag) y = 0) ∧
     (∀ μ ∈ I, ∀ z, ContDiffAt ℝ 3
       (fun p : (ℝ × (ℝ × ℝ)) × V ↦ (J p.1 (p.2 + d p.1)).toLinearMap.toContinuousLinearMap)
         ((μ, z), u z)) ∧
     (∀ μ ∈ I, ∀ z, ContDiffAt ℝ 4 (fun p : (ℝ × (ℝ × ℝ)) × V ↦ Ks p.1 (p.2 + d p.1))
       ((μ, z), u z)) ∧
     (∀ μ ∈ I, ∀ z, ContDiffAt ℝ 4 (fun p : (ℝ × (ℝ × ℝ)) × V ↦
-      Kt p.1 (p.2 + d p.1) - ω (fderiv ℝ (fun w ↦ d (p.1.1, w)) p.1.2 stdComplexLineImag) p.2)
+      Kt p.1 (p.2 + d p.1) + ω (fderiv ℝ (fun w ↦ d (p.1.1, w)) p.1.2 stdComplexLineImag) p.2)
         ((μ, z), u z)) ∧
     (∀ μ ∈ I, ω.floerConformalSobolevOperator univ sphereWeight
         (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
@@ -361,7 +361,7 @@ private theorem sphere_moved (ω : SymplecticForm V) {J₀ : AlmostComplexStruct
       ω.floerConformalSobolevOperator univ sphereWeight
         (fun z y ↦ (J (μ, z) (y + d (μ, z))).toLinearMap.toContinuousLinearMap)
         (fun z y ↦ Ks (μ, z) (y + d (μ, z)))
-        (fun z y ↦ Kt (μ, z) (y + d (μ, z)) -
+        (fun z y ↦ Kt (μ, z) (y + d (μ, z)) +
           ω (fderiv ℝ (fun w ↦ d (μ, w)) z stdComplexLineImag) y) u) := by
   -- On `‖z‖ ≥ max T (R₀ + 1)` the map `d(μ, ·)` vanishes near `z`, with its derivative, and the
   -- original data are `J₀` and the zero perturbation.
@@ -381,9 +381,9 @@ private theorem sphere_moved (ω : SymplecticForm V) {J₀ : AlmostComplexStruct
       (J p.1 p.2).toLinearMap.toContinuousLinearMap) (hJ μ hμ z) ((hd μ hμ z).of_le (by norm_num))
   · exact ContDiffAt.comp_prodMk_add (g := uncurry Ks) (hKs μ hμ z)
       ((hd μ hμ z).of_le (by norm_num))
-  · -- The correction `-ω(∂t d(μ, z), y)` is `C⁴` because `d` is `C⁵`.
+  · -- The correction `ω(∂t d(μ, z), y)` is `C⁴` because `d` is `C⁵`.
     exact (ContDiffAt.comp_prodMk_add (g := uncurry Kt) (hKt μ hμ z)
-      ((hd μ hμ z).of_le (by norm_num))).sub
+      ((hd μ hμ z).of_le (by norm_num))).add
       (ω.contDiffAt_apply_clm_apply stdComplexLineImag (u z)
         ((hd μ hμ z).fderiv_slice (m := 4) (by norm_num)))
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
@@ -469,9 +469,9 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_sphereWeight_f
     (J₁ := fun p y ↦ J₁ p (y + d₁ p)) (J₂ := fun p y ↦ J₂ p (y + d₂ p))
     (Ks₁ := fun p y ↦ Ks₁ p (y + d₁ p)) (Ks₂ := fun p y ↦ Ks₂ p (y + d₂ p))
     (Kt₁ := fun p y ↦
-      Kt₁ p (y + d₁ p) - ω (fderiv ℝ (fun w ↦ d₁ (p.1, w)) p.2 stdComplexLineImag) y)
+      Kt₁ p (y + d₁ p) + ω (fderiv ℝ (fun w ↦ d₁ (p.1, w)) p.2 stdComplexLineImag) y)
     (Kt₂ := fun p y ↦
-      Kt₂ p (y + d₂ p) - ω (fderiv ℝ (fun w ↦ d₂ (p.1, w)) p.2 stdComplexLineImag) y)
+      Kt₂ p (y + d₂ p) + ω (fderiv ℝ (fun w ↦ d₂ (p.1, w)) p.2 stdComplexLineImag) y)
     hJ₀₁' hKs₀₁' hKt₀₁' hJ₀₂' hKs₀₂' hKt₀₂' hJ₁' hJ₂' hKs₁' hKt₁' hKs₂' hKt₂'
     (fun p y ↦ hJt₁ p _) (fun p y ↦ hJt₂ p _) hc₁ hc₂ hu
     (fun w ↦ by simp only [hJa, hda]) (fun w ↦ by simp only [hKsa, hda])

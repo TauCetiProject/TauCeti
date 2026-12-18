@@ -25,7 +25,7 @@ and the solutions extend across it. The loops of `u` along the end then converge
 loop at `u(c_q)`, and in `C¹` through a chart at `u(c_q)`: the loops `Φ ∘ u ∘ φ_q(s, ·)` converge
 uniformly to the constant `Φ(u(c_q))` and the derivatives of `Φ ∘ u ∘ φ_q` tend to `0`. These are
 the hypotheses on the asymptotic loops under which the energy of a pair of pants is computed at cap
-classes (`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the namespace
+classes (`integral_floerEnergyDensity_eq_action_sub_action_sub_action` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
 ## Main results
@@ -232,7 +232,7 @@ is a chart `Φ`, a partial diffeomorphism onto `E`, containing `u(c_q)` in its s
 eventually the circles of the end are mapped into its source, and the loops `Φ ∘ u ∘ φ_q(s, ·)`
 converge in `C¹` to the constant loop `ξ = Φ(u(c_q))`, with the derivative `dξ = 0` written as
 `deriv ξ`, as in the end hypotheses of the cap-class energy identity
-(`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the namespace
+(`integral_floerEnergyDensity_eq_action_sub_action_sub_action` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`). -/
 theorem exists_partialDiffeomorph_eventually_forall_mem_and_norm_le [I.Boundaryless]
     [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]

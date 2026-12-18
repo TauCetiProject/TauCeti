@@ -157,9 +157,9 @@ the vector field of the spherical pendulum. -/
 private theorem hamiltonianVectorField_extendedEnergy
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
     (hx : x ∈ sphericalPendulumPhaseSpace) :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField extendedEnergy x =
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField extendedEnergy x =
       sphericalPendulumVectorField x := by
-  rw [stdSymplecticForm_hamiltonianVectorField (hasFDerivAt_extendedEnergy hx),
+  rw [canSymplecticForm_hamiltonianVectorField (hasFDerivAt_extendedEnergy hx),
     sphericalPendulumVectorField_def, neg_sub]
 
 /-- The vector field of the spherical pendulum is tangent to the phase space: at a point of the
@@ -191,7 +191,7 @@ theorem mfderiv_coe_sphericalPendulumPhaseSpace_hamiltonianVectorField_spherical
     funext fun y ↦ (extendedEnergy_eq y.property).symm
   have hd : DifferentiableAt ℝ extendedEnergy x :=
       (hasFDerivAt_extendedEnergy x.property).differentiableAt
-  have hk : (SymplecticForm.constSmooth stdSymplecticForm).hamiltonianVectorField extendedEnergy
+  have hk : (SymplecticForm.constSmooth canSymplecticForm).hamiltonianVectorField extendedEnergy
       x ∈ (mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
         Subtype.val x).range := by
     rw [range_mfderiv_coe_sphericalPendulumPhaseSpace,

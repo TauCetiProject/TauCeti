@@ -37,7 +37,7 @@ exist and Poisson-commute.
 * **The Hessians descend.** If `f` is critical at `x` and `g` Poisson-commutes with `f` near `x`,
   then `X_g(x)` lies in the radical of the critical Hessian of `f`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.criticalHessian_hamiltonianVectorField_eq_zero`): the
-  function `df(X_g) = {f, g}` vanishes near `x`, and its derivative at `x` is
+  function `df(X_g) = {g, f}` vanishes near `x`, and its derivative at `x` is
   `v ↦ Hess f(v, X_g(x))` because `df_x = 0`. Hence, for `ℓ` vanishing on the image of `dF_x`, the
   critical Hessian of `ℓ ∘ F` vanishes on `U^σ` and descends to the transversal space
   `U ⧸ U^σ`
@@ -127,16 +127,16 @@ theorem criticalHessian_hamiltonianVectorField_eq_zero {f g : M → ℝ}
   -- The Hamiltonian vector field of a `C²` function is `C¹`.
   have hX : MDifferentiableAt I I.tangent
       (fun y ↦ (σ.hamiltonianVectorField g y : TangentBundle I M)) x := by
-    simp only [hamiltonianVectorField_def]
+    simp only [hamiltonianVectorField_def, ← map_neg, ← mvfderiv_neg]
     exact (((contMDiffAt_inverse_flat (hσ.isInvertible_flat x)).of_le
       (by simp : (1 : WithTop ℕ∞) ≤ ∞)).clm_bundle_apply
-        hg'.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
+        hg'.neg.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
   rw [criticalHessian_apply_eq_mvfderiv hf hfx hX v]
-  -- The function `df(X_g) = {f, g}` vanishes near `x`.
+  -- The function `df(X_g) = {g, f} = -{f, g}` vanishes near `x`.
   have h0 : (fun y ↦ mvfderiv I f y (σ.hamiltonianVectorField g y)) =ᶠ[𝓝 x]
       fun _ ↦ (0 : ℝ) := by
     filter_upwards [hfg] with y hy
-    rw [← poissonBracket_eq_mvfderiv, hy, Pi.zero_apply]
+    rw [← poissonBracket_eq_mvfderiv, ← neg_poissonBracket, hy, Pi.zero_apply, neg_zero]
   rw [h0.mvfderiv_eq, mvfderiv_const, zero_apply]
 
 /-- **Critical Hessians of the components vanish on `(ker dF_x)^σ`.** Let `F` be `C²` at `x` and let

@@ -21,7 +21,7 @@ every sphere vanishing (`TauCeti.IsWeaklyExact`), as for the symplectic form of 
 symplectically aspherical manifold, and let `H` be a Hamiltonian of period one in time. Along a
 Floer cylinder `u`, a solution of `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0` of period one in `t`, one
 of whose loops has a cap, every loop has a cap and the action `A_H(u(s, ·))` of the loops
-(`TauCeti.contractibleLoopAction`) decreases in `s`, by the energy over the rectangle in between
+(`TauCeti.contractibleLoopAction`) increases in `s`, by the energy over the rectangle in between
 (`TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_contractibleLoopAction` and
 `IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub` in
 `TauCeti.SmoothTwoForm`).
@@ -31,7 +31,7 @@ This file shows that, when `u` has finite energy, the action converges along eac
 loops of `u` is assumed. `C⁰` convergence alone would not control the action; here the convergence
 of the action is established using `C¹` compactness of translates of `u`.
 
-* **The action converges.** The action is antitone in `s`, and the drop of the action over any
+* **The action converges.** The action is monotone in `s`, and the increase of the action over any
   rectangle is at most the total energy, so it is bounded and has limits `L₋` at `s → -∞` and `L₊`
   at `s → ∞` (in the namespace `TauCeti.SmoothTwoForm`,
   `IsNondegenerate.exists_tendsto_contractibleLoopAction_atBot_and_atTop`).
@@ -50,7 +50,7 @@ of the action is established using `C¹` compactness of translates of `u`.
   (`TauCeti.SmoothTwoForm.mem_periodicSolutions_of_forall_apply_eq`) with a cap and with action `L`.
 
 Consequently the energy of a finite-energy Floer cylinder is a difference of critical values,
-`E(u) = A_H(x₋) - A_H(x₊)` for one-periodic orbits `x₋` and `x₊` with caps. This is the input of
+`E(u) = A_H(x₊) - A_H(x₋)` for one-periodic orbits `x₋` and `x₊` with caps. This is the input of
 the energy count of breaking, which is not treated here: for two levels of a breaking sequence
 normalized at regular action values separated by a single critical value, the limits of the action
 at the facing ends of the levels are both that critical value.
@@ -232,7 +232,7 @@ hypotheses of `exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atTop
 (in this namespace),
 there are one-periodic orbits `x₀` and `x₁` of `X_H` with caps, the limits of the action of the
 loops of `u` at `s → -∞` and at `s → ∞`, such that the energy of `u` over the strip `ℝ × [0, 1]` is
-`A_H(x₀) - A_H(x₁)`. -/
+`A_H(x₁) - A_H(x₀)`. -/
 theorem exists_lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub_of_isWeaklyExact
     [CompactSpace M] (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) (hHper : Periodic H 1)
@@ -256,7 +256,7 @@ theorem exists_lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub_of_isW
         ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
             ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
           ENNReal.ofReal
-            (contractibleLoopAction ω.val H x₀ - contractibleLoopAction ω.val H x₁) := by
+            (contractibleLoopAction ω.val H x₁ - contractibleLoopAction ω.val H x₀) := by
   obtain ⟨x₀, hx₀, hx₀c, h₀⟩ :=
     exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atBot_of_isWeaklyExact
       hω hωe hH hHper hJ hJper hJt hJ₀ hu hper hfl hint hcap

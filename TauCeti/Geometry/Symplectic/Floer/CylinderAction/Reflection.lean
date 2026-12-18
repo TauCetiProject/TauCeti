@@ -21,7 +21,7 @@ conventions, exchanged by the reflection `(s, t) ↦ (-s, t)` of the domain.
 * In the *gradient* convention of `TauCeti.Geometry.Symplectic.Floer.CylinderAction.Flux`, a map
   `u : ℝ × ℝ → M` solves `∂_s u + J_L (∂_t u - X_t(u)) = 0` for structures `J_L` for which
   `σ(J_L ·, ·)` is a metric, the energy density is `σ(J_L ∂_s u, ∂_s u)`, and the energy over a
-  strip is minus the action with a flux term: the action one-form `Y_X` decreases along `u`.
+  strip is the action with a flux term: the action one-form `Y_X` decreases along `u`.
 * In the *tame* convention, a map `v` solves `∂_s v + J_D (∂_t v - X_t(v)) = 0` for structures
   `J_D` tamed by `σ`, that is with `σ(·, J_D ·)` positive, and the energy density is
   `σ(∂_s v, J_D ∂_s v)`. This is the convention of the Hamiltonian Floer cylinders of
@@ -42,11 +42,12 @@ area plus the flux,
 
 `∫ σ(∂_s v, J_D ∂_s v) = ∫ v^* σ + ∫ ∫ θ_t(∂_s v) ds dt`
 
-(`TauCeti.setIntegral_apply_self_apply_eq_rectangleIntegral_add`), and over a strip it is the action
-with a flux term (`TauCeti.setIntegral_apply_self_apply_eq_cylinderFluxAction`), which is therefore
-nonnegative (`TauCeti.cylinderFluxAction_comp_prodMap_affine_nonneg`): the action one-form
-increases along tame solutions. A tame solution of zero energy over a nondegenerate rectangle does
-not depend on `s` there (`TauCeti.apply_eq_of_setIntegral_apply_self_apply_eq_zero`).
+(`TauCeti.setIntegral_apply_self_apply_eq_rectangleIntegral_add`), and over a strip it is minus the
+action with a flux term (`TauCeti.setIntegral_apply_self_apply_eq_neg_cylinderFluxAction`), which is
+therefore nonpositive (`TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`): the action one-form
+increases along tame solutions. A tame solution of zero energy over a
+nondegenerate rectangle does not depend on `s` there
+(`TauCeti.apply_eq_of_setIntegral_apply_self_apply_eq_zero`).
 
 ## Main results
 
@@ -57,10 +58,10 @@ not depend on `s` there (`TauCeti.apply_eq_of_setIntegral_apply_self_apply_eq_ze
 * `TauCeti.setIntegral_apply_neg_apply_comp_prodMap_neg_id`: the energy of the reflected cylinder
   over the reflected rectangle.
 * `TauCeti.setIntegral_apply_self_apply_eq_rectangleIntegral_add`,
-  `TauCeti.setIntegral_apply_self_apply_eq_cylinderFluxAction`: the energy identity of the tame
+  `TauCeti.setIntegral_apply_self_apply_eq_neg_cylinderFluxAction`: the energy identity of the tame
   convention.
-* `TauCeti.cylinderFluxAction_comp_prodMap_affine_nonneg`: the action with a flux term increases
-  along tame solutions.
+* `TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`: the action with a flux term of a tame
+  solution is nonpositive.
 * `TauCeti.apply_eq_of_setIntegral_apply_self_apply_eq_zero`: a tame solution of zero energy does
   not depend on `s`.
 
@@ -251,9 +252,9 @@ theorem setIntegral_apply_self_apply_eq_rectangleIntegral_add (hσ : IsSmoothFor
 
 /-- **The energy of a tame Floer cylinder with a flux term over a strip.** If a `C¹` map `v` solves
 the Floer equation `∂_s v + J (∂_t v - X_t(v)) = 0` on `[s₀, s₁] × [0, 1]`, its energy
-`∫ σ(∂_s v, J ∂_s v)` there is the action with a flux term, for `θ_t = ι_(X_t) σ`, of `v`
+`∫ σ(∂_s v, J ∂_s v)` there is minus the action with a flux term, for `θ_t = ι_(X_t) σ`, of `v`
 restricted to the strip and rescaled to `[0, 1] × [0, 1]`. -/
-theorem setIntegral_apply_self_apply_eq_cylinderFluxAction (hσ : IsSmoothForm I 0 σ)
+theorem setIntegral_apply_self_apply_eq_neg_cylinderFluxAction (hσ : IsSmoothForm I 0 σ)
     (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
         (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
@@ -265,20 +266,21 @@ theorem setIntegral_apply_self_apply_eq_cylinderFluxAction (hσ : IsSmoothForm I
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1) - X z.2 (v z)) = 0) :
     ∫ z in Icc (s₀, 0) (s₁, 1), σ (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0),
         J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0))] =
-      cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
+      -cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
         (v ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
   rw [setIntegral_apply_self_apply_eq_rectangleIntegral_add hσ
       (Prod.mk_le_mk.2 ⟨hs, zero_le_one⟩) hθ hv J hJ,
     cylinderFluxAction_comp_prodMap_affine hσ
       (fun t ht ↦ isSmoothForm_of_contMDiffAt_family
         (θ := fun t ↦ RoughForm.interior (X t) σ) fun x ↦ hθ x t ht) hv]
+  ring
 
 /-- **The action one-form integrates to a nonnegative number along a tame Floer cylinder.** Under
-the hypotheses of `TauCeti.setIntegral_apply_self_apply_eq_cylinderFluxAction`, if moreover
+the hypotheses of `TauCeti.setIntegral_apply_self_apply_eq_neg_cylinderFluxAction`, if moreover
 `σ(w, J z w) ≥ 0` for every tangent vector `w` at `v z` and every `z` in the strip, as for
-structures `J` tamed by `σ`, then the action with a flux term of the rescaled cylinder, the
-integral of `Y_X` along the paths `v (s, ·)` from `s = s₀` to `s = s₁`, is nonnegative. -/
-theorem cylinderFluxAction_comp_prodMap_affine_nonneg (hσ : IsSmoothForm I 0 σ)
+structures `J` tamed by `σ`, then the action with a flux term of the rescaled cylinder, minus the
+integral of `Y_X` along the paths `v (s, ·)` from `s = s₀` to `s = s₁`, is nonpositive. -/
+theorem cylinderFluxAction_comp_prodMap_affine_nonpos (hσ : IsSmoothForm I 0 σ)
     (hθ : ∀ x, ∀ t ∈ Icc (0 : ℝ) 1,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
         (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
@@ -289,10 +291,13 @@ theorem cylinderFluxAction_comp_prodMap_affine_nonneg (hσ : IsSmoothForm I 0 σ
     (hJ : ∀ z ∈ Icc (s₀, 0) (s₁, 1), mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0) +
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1) - X z.2 (v z)) = 0)
     (hpos : ∀ z ∈ Icc (s₀, 0) (s₁, 1), ∀ w : TangentSpace I (v z), 0 ≤ σ (v z) ![w, J z w]) :
-    0 ≤ cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
-      (v ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) := by
-  rw [← setIntegral_apply_self_apply_eq_cylinderFluxAction hσ hθ hv hs J hJ]
-  exact setIntegral_nonneg measurableSet_Icc fun z hz ↦ hpos z hz _
+    cylinderFluxAction σ (fun t ↦ RoughForm.interior (X t) σ)
+      (v ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) ≤ 0 := by
+  have hE := setIntegral_apply_self_apply_eq_neg_cylinderFluxAction hσ hθ hv hs J hJ
+  have h : 0 ≤ ∫ z in Icc (s₀, 0) (s₁, 1), σ (v z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0), J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0))] :=
+    setIntegral_nonneg measurableSet_Icc fun z hz ↦ hpos z hz _
+  linarith
 
 /-- **A tame Floer cylinder of zero energy does not depend on `s`.** Let `σ` be a continuous
 two-form, `X_t` a time-dependent vector field whose one-forms `θ_t = ι_(X_t) σ` are jointly

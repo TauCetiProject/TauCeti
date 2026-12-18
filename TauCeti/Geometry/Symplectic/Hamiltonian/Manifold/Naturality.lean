@@ -132,9 +132,9 @@ theorem IsHamiltonianVectorField.prod (hX : σ.IsHamiltonianVectorField f X)
       (hg p.2).comp p mdifferentiableAt_snd
     rw [eval₂_prod, Manifold.tangentSpaceProdEquiv_prodVectorField,
       isHamiltonianVectorField_iff.1 hX, isHamiltonianVectorField_iff.1 hY,
-      Manifold.tangentSpaceProdEquiv_apply, mvfderiv_fun_add hf' hg', add_apply]
-    exact congrArg₂ (· + ·) (mvfderiv_comp_fst_apply f p v).symm
-      (mvfderiv_comp_snd_apply g p v).symm
+      Manifold.tangentSpaceProdEquiv_apply, mvfderiv_fun_add hf' hg', add_apply, ← neg_add]
+    exact congrArg Neg.neg (congrArg₂ (· + ·) (mvfderiv_comp_fst_apply f p v).symm
+      (mvfderiv_comp_snd_apply g p v).symm)
 
 end PullbackProd
 
@@ -160,8 +160,9 @@ theorem map_hamiltonianVectorField_of_eval₂_of_isInvertible (hσ : (σ.flat x)
   obtain ⟨v, hv⟩ := hDg
   rw [ContinuousLinearMap.coe_coe] at hv
   -- The tangent vector `v` lifting `X_g(y)` satisfies the Hamiltonian equation of `f`.
-  have hvσ : σ.flat x v = mvfderiv I f x := ContinuousLinearMap.ext fun w ↦ by
-    rw [flat_apply, ← hD, hv, eval₂_hamiltonianVectorField_of_isInvertible hσ₂, hfg]
+  have hvσ : σ.flat x v = -mvfderiv I f x := ContinuousLinearMap.ext fun w ↦ by
+    rw [flat_apply, ← hD, hv, eval₂_hamiltonianVectorField_of_isInvertible hσ₂, hfg,
+      neg_apply]
   rwa [← hσ.injective (hvσ.trans (flat_hamiltonianVectorField_of_isInvertible hσ _).symm)]
 
 namespace IsNondegenerate
@@ -216,7 +217,7 @@ theorem poissonBracket_comp_of_mem_range {g k : M₂ → ℝ}
     (hg : MDifferentiableAt I₂ 𝓘(ℝ) g (φ x)) (hk : MDifferentiableAt I₂ 𝓘(ℝ) k (φ x))
     (hkx : σ₂.hamiltonianVectorField k (φ x) ∈ (mfderiv I I₂ φ x).range) :
     σ.poissonBracket (g ∘ φ) (k ∘ φ) x = σ₂.poissonBracket g k (φ x) := by
-  rw [σ.poissonBracket_eq_mvfderiv, σ₂.poissonBracket_eq_mvfderiv,
+  rw [σ.poissonBracket_eq_neg_mvfderiv, σ₂.poissonBracket_eq_neg_mvfderiv,
     mvfderiv_comp_apply x hg ((hφ x).mdifferentiableAt (by simp)),
     hσ.mfderiv_hamiltonianVectorField_comp_of_mem_range hσ₂ hφ hφσ hk hkx]
 

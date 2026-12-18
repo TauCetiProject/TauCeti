@@ -26,10 +26,10 @@ and its pullback along the orbit map `g ↦ Ad*_g c` is the left-invariant Kiril
 `c` on `G` (`Module.Dual.leftInvariantKirillovForm`), which pairs the left-invariant vector fields
 of `ξ` and `η` to `c ⁅ξ, η⁆`. This file proves the **shifting identity**
 
-`a^* σ = pr_G^* σ_c + pr_Z^* (i^* σ)`
+`a^* σ = -pr_G^* σ_c + pr_Z^* (i^* σ)`
 
 on `G × Z`, for the inclusion `i : Z → M`
-(`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_eq_prod_leftInvariantKirillovForm`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_eq_prod_neg_leftInvariantKirillovForm`).
 It is stated for any smooth map `i : Z → M` from a manifold into the level, so it applies to the
 regular level `μ⁻¹(c)` with its submanifold atlas, and needs neither a regular value nor
 nondegeneracy of `σ`. Instead of equivariance of `μ` it only assumes that the moment cocycle
@@ -43,8 +43,8 @@ translate of some `ξ ∈ 𝔤` and a tangent vector `v` of `Z`, and the action 
 
 `σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = σ(ξ_M, η_M) + σ(ξ_M, w) - σ(η_M, v) + σ(v, w)`.
 
-The moment map identity `σ(ξ_M, w) = ⟨dμ(w), ξ⟩` and infinitesimal equivariance
-`σ(ξ_M, η_M) = μ(z) ⁅ξ, η⁆` evaluate the right-hand side for all `v` and `w`
+The moment map identity `σ(ξ_M, w) = -⟨dμ(w), ξ⟩` and infinitesimal equivariance
+`σ(ξ_M, η_M) = -μ(z) ⁅ξ, η⁆` evaluate the right-hand side for all `v` and `w`
 (`TauCeti.SmoothTwoForm.IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`). When `v` and
 `w` are tangent to the level, the two cross terms vanish and `μ(z) ⁅ξ, η⁆ = c ⁅ξ, η⁆`.
 
@@ -55,9 +55,9 @@ quotient `Q` are smooth manifolds (`TauCeti.BalancedProduct.rightTranslationChar
 `ProperSMul.orbitRelQuotientChartedSpace`), and for the reduced form, characterized by
 `π^* ω_red = i^* σ`, the shifting identity descends to
 
-`q_Y^* ω_red = i_Y^* σ - pr_Y^* ω_KKS`
+`q_Y^* ω_red = i_Y^* σ + pr_Y^* ω_KKS`
 
-on `Y_O` (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_orbitProj_eq_sub_coadjointOrbitForm`).
+on `Y_O` (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_orbitProj_eq_add_coadjointOrbitForm`).
 Indeed, pulled back along the quotient map `G × Z → Y_O`, both sides become the two sides of the
 shifting identity on `G × Z`, with `ω_KKS` pulled back to `σ_c` along `G → G ⧸ G_c`
 (`Module.Dual.mpullback_quotientMk_coadjointOrbitForm`), and pullback along this surjective
@@ -67,13 +67,13 @@ submersion is injective.
 
 All results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `mpullback_smul_eq_prod_leftInvariantKirillovForm`: the shifting identity
-  `a^* σ = pr_G^* σ_c + pr_Z^* (i^* σ)` on `G × Z`.
-* `mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm`: equivalently, the map
-  `(g, z) ↦ (g • i z, g)` pulls `pr_M^* σ - pr_G^* σ_c` on `M × G` back to `pr_Z^* (i^* σ)`, the
-  form of the shifting construction on `M × O⁻` read on `G × Z`.
-* `mpullback_orbitProj_eq_sub_coadjointOrbitForm`: the shifting identity
-  `q_Y^* ω_red = i_Y^* σ - pr_Y^* ω_KKS` on `Y_O = G ×_{G_c} Z`, for any two-form `ω_red` on
+* `mpullback_smul_eq_prod_neg_leftInvariantKirillovForm`: the shifting identity
+  `a^* σ = -pr_G^* σ_c + pr_Z^* (i^* σ)` on `G × Z`.
+* `mpullback_smul_prodMk_prod_leftInvariantKirillovForm`: equivalently, the map
+  `(g, z) ↦ (g • i z, g)` pulls `pr_M^* σ + pr_G^* σ_c` on `M × G` back to `pr_Z^* (i^* σ)`, the
+  form of the shifting construction on `M × O` read on `G × Z`.
+* `mpullback_orbitProj_eq_add_coadjointOrbitForm`: the shifting identity
+  `q_Y^* ω_red = i_Y^* σ + pr_Y^* ω_KKS` on `Y_O = G ×_{G_c} Z`, for any two-form `ω_red` on
   `Z / G_c` with `π^* ω_red = i^* σ`.
 
 ## References
@@ -117,10 +117,10 @@ variable {EZ HZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [Topologic
 and let `i : Z → M` be a smooth map into the level `μ⁻¹(c)`, such as the inclusion of a regular
 level, on whose image the moment cocycle vanishes, as it does everywhere for a
 coadjoint-equivariant moment map. The action map `a(g, z) = g • i z` on `G × Z` pulls `σ` back to
-`pr_G^* σ_c + pr_Z^* (i^* σ)`, where `σ_c` is the left-invariant Kirillov form of `c`, the
+`-pr_G^* σ_c + pr_Z^* (i^* σ)`, where `σ_c` is the left-invariant Kirillov form of `c`, the
 pullback of the Kirillov–Kostant–Souriau form of the coadjoint orbit of `c` along
 `g ↦ Ad*_g c`. -/
-theorem mpullback_smul_eq_prod_leftInvariantKirillovForm
+theorem mpullback_smul_eq_prod_neg_leftInvariantKirillovForm
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -129,7 +129,7 @@ theorem mpullback_smul_eq_prod_leftInvariantKirillovForm
     (hc : ∀ z, σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ (i z) = 0) :
     SmoothForm.mpullback (fun p : G × Z ↦ p.1 • i p.2)
         (contMDiff_fst.smul (hi.comp contMDiff_snd)) σ =
-      SmoothTwoForm.prod c.leftInvariantKirillovForm (SmoothForm.mpullback i hi σ) := by
+      SmoothTwoForm.prod (-c.leftInvariantKirillovForm) (SmoothForm.mpullback i hi σ) := by
   refine SmoothBundleForm.ext_eval₂ fun p v w ↦ ?_
   obtain ⟨g, z⟩ := p
   have ha : MDifferentiableAt (I.prod IZ) I' (fun p : G × Z ↦ p.1 • i p.2) (g, z) :=
@@ -153,18 +153,18 @@ theorem mpullback_smul_eq_prod_leftInvariantKirillovForm
   rw [SmoothForm.eval₂_mpullback, eval₂_prod, hda v hξ, hda w hη,
     h.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g) (hc z),
     h.differential_mfderiv_eq_zero hic z v.2, h.differential_mfderiv_eq_zero hic z w.2,
-    LinearMap.zero_apply, LinearMap.zero_apply, add_zero, sub_zero, hic z,
+    LinearMap.zero_apply, LinearMap.zero_apply, sub_zero, add_zero, hic z,
     SmoothForm.eval₂_mpullback, Manifold.tangentSpaceProdEquiv_apply,
     Manifold.tangentSpaceProdEquiv_apply, ← hξ, ← hη,
-    c.eval₂_leftInvariantKirillovForm_mulInvariantVectorField]
+    SmoothBundleForm.eval₂_neg, c.eval₂_leftInvariantKirillovForm_mulInvariantVectorField]
 
 /-- **The shifting identity on `M × G`.** With the hypotheses of
-`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_eq_prod_leftInvariantKirillovForm`,
+`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_eq_prod_neg_leftInvariantKirillovForm`,
 the map `(g, z) ↦ (g • i z, g)` from `G × Z` to `M × G` pulls the product form
-`pr_M^* σ - pr_G^* σ_c` back to `pr_Z^* (i^* σ)`. When `μ` is moreover coadjoint-equivariant,
+`pr_M^* σ + pr_G^* σ_c` back to `pr_Z^* (i^* σ)`. When `μ` is moreover coadjoint-equivariant,
 its image lies over the zero level of the shifting moment map `(x, g) ↦ μ x - Ad*_g c`, and on
-`M × O⁻` this is the identity `q_O^* ω_red = pr_M^* σ - pr_O^* ω_KKS` read on `G × Z`. -/
-theorem mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm
+`M × O` this is the identity `q_O^* ω_red = pr_M^* σ + pr_O^* ω_KKS` read on `G × Z`. -/
+theorem mpullback_smul_prodMk_prod_leftInvariantKirillovForm
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -173,7 +173,7 @@ theorem mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm
     (hc : ∀ z, σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ (i z) = 0) :
     SmoothForm.mpullback (fun p : G × Z ↦ (p.1 • i p.2, p.1))
         ((contMDiff_fst.smul (hi.comp contMDiff_snd)).prodMk contMDiff_fst)
-        (SmoothTwoForm.prod σ (-c.leftInvariantKirillovForm)) =
+        (SmoothTwoForm.prod σ c.leftInvariantKirillovForm) =
       SmoothForm.mpullback Prod.snd contMDiff_snd (SmoothForm.mpullback i hi σ) := by
   have ha : ContMDiff (I.prod IZ) I' ∞ fun p : G × Z ↦ p.1 • i p.2 :=
     contMDiff_fst.smul (hi.comp contMDiff_snd)
@@ -185,8 +185,9 @@ theorem mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm
       (SmoothForm.mpullback Prod.snd contMDiff_snd c.leftInvariantKirillovForm) =
         SmoothForm.mpullback Prod.fst contMDiff_fst c.leftInvariantKirillovForm :=
     SmoothForm.mpullback_mpullback _ _ _ _ _
-  rw [prod_def, map_add, map_neg, map_neg, hM, hK,
-    h.mpullback_smul_eq_prod_leftInvariantKirillovForm hG hi hic hc, prod_def, add_neg_cancel_comm]
+  rw [prod_def, map_add, hM, hK,
+    h.mpullback_smul_eq_prod_neg_leftInvariantKirillovForm hG hi hic hc, prod_def, map_neg,
+    neg_add_cancel_comm]
 
 /-! ### The shifting identity on `G ×_{G_c} Z` -/
 
@@ -214,12 +215,12 @@ whose image the moment cocycle vanishes, such as the inclusion of a regular leve
 `η` on the quotient `Q = Z ⧸ G_c` satisfies `π^* η = ι^* σ`, as the reduced form does, then on the
 balanced product `Y_O`
 
-`q_Y^* η = i_Y^* σ - pr_Y^* ω_KKS`,
+`q_Y^* η = i_Y^* σ + pr_Y^* ω_KKS`,
 
 where `q_Y [g, z] = [z]` maps to `Q`, `i_Y [g, z] = g • ι z` maps to `M`, and
 `pr_Y [g, z] = g G_c` maps to the coadjoint orbit `G ⧸ G_c` with its Kirillov–Kostant–Souriau form
 `ω_KKS`. -/
-theorem mpullback_orbitProj_eq_sub_coadjointOrbitForm
+theorem mpullback_orbitProj_eq_add_coadjointOrbitForm
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -238,7 +239,7 @@ theorem mpullback_orbitProj_eq_sub_coadjointOrbitForm
           SmoothForm.mpullback ι hι σ →
         SmoothForm.mpullback orbitProj contMDiff_orbitProj_rightTranslation η =
           SmoothForm.mpullback (liftRightTranslation ι)
-              (contMDiff_liftRightTranslation (I := I) (F := F) hι) σ -
+              (contMDiff_liftRightTranslation (I := I) (F := F) hι) σ +
             SmoothForm.mpullback (proj Z Subgroup.RightTranslation.quotientMk_smul)
               (contMDiff_proj_rightTranslation
                 (K := (Lie.coadjointRepresentation ℝ I G).stabilizer c) (I := I) (IZ := IZ)
@@ -277,14 +278,14 @@ theorem mpullback_orbitProj_eq_sub_coadjointOrbitForm
       rw [Function.comp_apply, quotientMk_eq_mk_toRightTranslation, proj_mk,
         Subgroup.RightTranslation.quotientMk_toRightTranslation]
       rfl) c.coadjointOrbitForm
-  rw [map_sub, hq, hi, hpr, ← map_sub,
+  rw [map_add, hq, hi, hpr, ← map_add,
     ← SmoothForm.mpullback_mpullback _ _ (contMDiff_snd (I := I) (J := IZ))
       ProperSMul.isSubmersion_quotientMk.contMDiff,
     ← SmoothForm.mpullback_mpullback _ _ (contMDiff_fst (I := I) (J := IZ))
       c.isSubmersion_quotientMk_stabilizer_coadjointRepresentation.contMDiff,
     hη, Module.Dual.mpullback_quotientMk_coadjointOrbitForm,
-    h.mpullback_smul_eq_prod_leftInvariantKirillovForm hG hι hιc hc, SmoothTwoForm.prod_def,
-    add_sub_cancel_left]
+    h.mpullback_smul_eq_prod_neg_leftInvariantKirillovForm hG hι hιc hc, SmoothTwoForm.prod_def,
+    map_neg, neg_add_cancel_comm]
 
 end BalancedProduct
 

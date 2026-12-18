@@ -40,20 +40,20 @@ and the cap class `κ₀ ⊔_u κ₁` glued from `κ₀` and `κ₁` along the s
 
 * **The energy identity.** If the energy density of `u` for `K_c` and its symplectic area density
   are integrable over `S`, then
-  `E(u) = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A) - ∫_S R_{K_c}(u)`
+  `E(u) = A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A) + ∫_S R_{K_c}(u)`
   for the class `A = (κ₀ ⊔_u κ₁) -ᵥ κ` (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-  `integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_sub_action`). It is the
+  `integral_floerEnergyDensity_exchangePerturbation_eq_action_sub_action_sub_action`). It is the
   cap-class identity of the pair of pants for `u ∘ Φ_c`, whose energy and integrated curvature for
   the pair-of-pants datum are those of `u` for `K_c` by the change of variables along `Φ_c`.
 * **The action bound and the energy cutoff.** Let `u` solve the Floer equation for `K_c` with
   almost complex structures tamed by `ω`, with `|H_q| ≤ B_q`. Its energy is then integrable and
   nonnegative, and its integrated curvature is at most `B₀ + B₁ + B_∞` in absolute value, so:
-  - `-(B₀ + B₁ + B_∞) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A)`
-    (`neg_sum_le_action_add_action_sub_action_of_isComplexLinearMap_exchangePerturbation`), the
+  - `-(B₀ + B₁ + B_∞) ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A)`
+    (`neg_sum_le_action_sub_action_sub_action_of_isComplexLinearMap_exchangePerturbation`), the
     lower bound on the area of the classes counted by the commutativity homotopy between given
     capped orbits behind the support of its coefficients;
-  - `E(u) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A) + B₀ + B₁ + B_∞`
-    (`integral_floerEnergyDensity_exchangePerturbation_le_action_add_action_sub_action_add`), the
+  - `E(u) ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A) + B₀ + B₁ + B_∞`
+    (`integral_floerEnergyDensity_exchangePerturbation_le_action_sub_action_sub_action_add`), the
     energy cutoff behind the compactness of the moduli spaces of the family contributing to a
     class of bounded area.
 
@@ -155,13 +155,13 @@ of `C¹` period-one Hamiltonians `H_q`, and let `u` be a smooth map of `S` whose
 Floer solution at nondegenerate orbits, to loops `γ₀`, `γ₁` and `γ`. Then for cap classes `κ₀`,
 `κ₁`, `κ` of these loops
 
-`∫_S E = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) - ∫_S R_{K_c}(u)`,
+`∫_S E = A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + ∫_S R_{K_c}(u)`,
 
 where `κ₀ ⊔_u κ₁` is the cap class of `γ` glued from `κ₀` and `κ₁` along the seamed pair of pants
 of `u ∘ Φ_c`, whose loops along the unrecentred ends are those of `u`. The smooth based caps `h₀₁`,
 `h₀`, `h₁` of the loops of `u ∘ Φ_c` at height `0`, which are the loops of `u` there, enter the
 gluing, and `hc₀'`, `hc₁'`, `hc'` those of the asymptotic loops define their actions. -/
-theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_sub_action
+theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_sub_action_sub_action
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hc₀ : 0 ≤ c)
     (hc₁ : c ≤ 1)
@@ -217,9 +217,9 @@ theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_su
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀' κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁' κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) hc' κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) hc' κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀' κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁' κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom
             (continuousOn_comp_exchangeMap ((abs_of_nonneg hc₀).trans_le hc₁) hu.continuousOn)
@@ -234,7 +234,7 @@ theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_su
             (continuousOn_comp_exchangeMap ((abs_of_nonneg hc₀).trans_le hc₁) hu.continuousOn)
             (by decide) (fun t ↦ tendsto_comp_exchangeMap_comp_endChart (by decide) (hγ₁ t))
             (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ t))) κ₁)
-          -ᵥ κ) -
+          -ᵥ κ) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -257,7 +257,7 @@ theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_su
   -- The area density of `u ∘ Φ_c` is integrable, by the change of variables along `Φ_c`.
   have hAv := ω.integrableOn_area_comp_exchangeMap hc hu₁ hA
   have hRv := integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hv.continuousOn
-  have key := hω.integral_floerEnergyDensity_eq_action_add_action_sub_action
+  have key := hω.integral_floerEnergyDensity_eq_action_sub_action_sub_action
     (K := pairOfPantsPerturbation H) (T₀ := 2)
     (fun w x ↦ contMDiffAt_pairOfPantsPerturbation hH hHs w x)
     (fun q w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hH
@@ -280,18 +280,18 @@ theorem integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_su
   exact key
 
 /-- **The capped actions along the input-exchange family are bounded below.** Under the hypotheses
-of `integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_sub_action`, without
+of `integral_floerEnergyDensity_exchangePerturbation_eq_action_sub_action_sub_action`, without
 integrability of the energy density, let `u` solve the Floer equation `(du - X_{K_c})^{0,1} = 0` on
 `S` for almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed by `ω`, with
 `|H_q| ≤ B_q`. Since the energy is nonnegative and the integrated curvature is at most
-`B₀ + B₁ + B_∞` in absolute value,
+`B₀ + B₁ + B_∞`,
 
-`-(B₀ + B₁ + B_∞) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`,
+`-(B₀ + B₁ + B_∞) ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`,
 
 uniformly in `c`. This is the lower bound on the area of the classes of the members of the family
 between given capped orbits behind the support of the coefficients of the commutativity
 homotopy. -/
-theorem neg_sum_le_action_add_action_sub_action_of_isComplexLinearMap_exchangePerturbation
+theorem neg_sum_le_action_sub_action_sub_action_of_isComplexLinearMap_exchangePerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hc₀ : 0 ≤ c)
     (hc₁ : c ≤ 1) {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
@@ -348,9 +348,9 @@ theorem neg_sum_le_action_add_action_sub_action_of_isComplexLinearMap_exchangePe
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
-    -∑ q, B q ≤ SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀' κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁' κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) hc' κ +
+    -∑ q, B q ≤ SphericalCapClass.action hσ hdσ ha (H .inf) hc' κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀' κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁' κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom
             (continuousOn_comp_exchangeMap ((abs_of_nonneg hc₀).trans_le hc₁) hu.continuousOn)
@@ -368,23 +368,23 @@ theorem neg_sum_le_action_add_action_sub_action_of_isComplexLinearMap_exchangePe
           -ᵥ κ) := by
   have hE := integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto hω hH hHs hc₀ hc₁
     (hu.of_le (by simp)) hA hγ₀ hγ₁ hγ hJ hfloer
-  have hid := integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_sub_action hω
+  have hid := integral_floerEnergyDensity_exchangePerturbation_eq_action_sub_action_sub_action hω
     hH hHs hc₀ hc₁ hu hE hA hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp
     hξΦ hsrc hconv ha₀ ha₁ ha hc₀' hc₁' h₀₁ h₀ h₁ hc' κ₀ κ₁ κ
   have hR := (abs_le.1 (abs_setIntegral_hamiltonianCurvature_exchangePerturbation_le ω hH hHs hB
-    hc₀ hc₁ u thricePuncturedSphereReal)).1
+    hc₀ hc₁ u thricePuncturedSphereReal)).2
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   linarith
 
 /-- **The energy cutoff along the input-exchange family at cap classes.** Under the hypotheses of
-`neg_sum_le_action_add_action_sub_action_of_isComplexLinearMap_exchangePerturbation`, the energy
+`neg_sum_le_action_sub_action_sub_action_of_isComplexLinearMap_exchangePerturbation`, the energy
 of the Floer solution `u` is at most
 
-`A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + B₀ + B₁ + B_∞`,
+`A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + B₀ + B₁ + B_∞`,
 
 uniformly in `c`: bounding the actions and the area of the class of `u` bounds its energy. -/
-theorem integral_floerEnergyDensity_exchangePerturbation_le_action_add_action_sub_action_add
+theorem integral_floerEnergyDensity_exchangePerturbation_le_action_sub_action_sub_action_add
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hc₀ : 0 ≤ c)
     (hc₁ : c ≤ 1) {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
@@ -444,9 +444,9 @@ theorem integral_floerEnergyDensity_exchangePerturbation_le_action_add_action_su
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u z ≤
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀' κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁' κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) hc' κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) hc' κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀' κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁' κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom
             (continuousOn_comp_exchangeMap ((abs_of_nonneg hc₀).trans_le hc₁) hu.continuousOn)
@@ -464,11 +464,11 @@ theorem integral_floerEnergyDensity_exchangePerturbation_le_action_add_action_su
           -ᵥ κ) + ∑ q, B q := by
   have hE := integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto hω hH hHs hc₀ hc₁
     (hu.of_le (by simp)) hA hγ₀ hγ₁ hγ hJ hfloer
-  have hid := integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_sub_action hω
+  have hid := integral_floerEnergyDensity_exchangePerturbation_eq_action_sub_action_sub_action hω
     hH hHs hc₀ hc₁ hu hE hA hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp
     hξΦ hsrc hconv ha₀ ha₁ ha hc₀' hc₁' h₀₁ h₀ h₁ hc' κ₀ κ₁ κ
   have hR := (abs_le.1 (abs_setIntegral_hamiltonianCurvature_exchangePerturbation_le ω hH hHs hB
-    hc₀ hc₁ u thricePuncturedSphereReal)).1
+    hc₀ hc₁ u thricePuncturedSphereReal)).2
   linarith
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

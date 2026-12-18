@@ -27,10 +27,10 @@ For a map `u` into a symplectic vector space `(V, ω)`, write `ℓ_i(R)(t) = u(�
 `ℓ_∞(R)(t) = u(φ_∞(-R + i t))` for its loops along the boundary circles of the truncation `Σ_R`
 (`TauCeti.ThricePuncturedSphere.puncturedSphereTruncation`). This file rewrites the energy identity
 of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.MovingEnds.Truncation` with the
-Hamiltonian actions `A_H(x) = a(x) + ∫₀¹ H(t, x(t)) dt`
+Hamiltonian actions `A_H(x) = a(x) - ∫₀¹ H(t, x(t)) dt`
 (`TauCeti.SymplecticForm.hamiltonianAction`):
 
-`∫_{Σ_R} E = ∑ i, A_{H_i}(ℓ_i(R)) - A_{Hout}(ℓ_∞(R)) - ∫_{Σ_R} R_K(u)`
+`∫_{Σ_R} E = ∑ i, A_{H_i}(ℓ_i(R)) - A_{Hout}(ℓ_∞(R)) + ∫_{Σ_R} R_K(u)`
 
 for `R ≥ 2` and `u` of class `C²` near `Σ_R`
 (`integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_eq_sum_hamiltonianAction`, in
@@ -131,9 +131,9 @@ global coordinate `z = s + i t` of `ℂ`. Suppose the discs `‖w - c i‖ < ‖
 disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`. For a map `u` which is `C²` on an open set
 containing the truncation `Σ_R`, `R ≥ 2`, the Floer energy over `Σ_R` is the sum of the
 Hamiltonian actions of the input loops `ℓ_i(t) = u(c i + a i φ₀(R + i t))`, minus the action of the
-output loop `ℓ_∞(t) = u(φ_∞(-R + i t))`, minus the integrated curvature:
+output loop `ℓ_∞(t) = u(φ_∞(-R + i t))`, plus the integrated curvature:
 
-`∫_{Σ_R} E = ∑ i, A_{H_i}(ℓ_i) - A_{Hout}(ℓ_∞) - ∫_{Σ_R} R_K(u)`. -/
+`∫_{Σ_R} E = ∑ i, A_{H_i}(ℓ_i) - A_{Hout}(ℓ_∞) + ∫_{Σ_R} R_K(u)`. -/
 theorem integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_eq_sum_hamiltonianAction
     (ω : SymplecticForm V) (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 1 (uncurry (H i)))
     (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
@@ -149,7 +149,7 @@ theorem integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_eq_su
       (∑ i, ω.hamiltonianAction (H i) (fun t ↦ u (Complex.equivRealProdCLM
           (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
         ω.hamiltonianAction Hout (fun t ↦ u (Complex.equivRealProdCLM
-          (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) -
+          (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           ω.hamiltonianCurvature
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -159,7 +159,7 @@ theorem integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_eq_su
       hsep hout hUo hTU (hu.of_le one_le_two) (by linarith),
     integral_symplecticForm_fderiv_puncturedSphereTruncation ω ha hsep hout hUo hTU hu
       (by linarith), smoothTransition.one_of_one_le (by linarith : (1 : ℝ) ≤ R - 1), one_mul]
-  simp only [hamiltonianAction_def, Finset.sum_add_distrib]
+  simp only [hamiltonianAction_def, Finset.sum_sub_distrib]
   ring
 
 /-- **The energy and the actions on a truncated sphere with moving input ends.** Under the
@@ -191,7 +191,7 @@ theorem abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_s
   rw [integral_symplecticForm_fderiv_puncturedSphereTruncation ω ha hsep hout hUo hTU hu
       (by linarith), smoothTransition.one_of_one_le (by linarith : (1 : ℝ) ≤ R - 1), one_mul] at h
   convert h using 2
-  simp only [hamiltonianAction_def, Finset.sum_add_distrib]
+  simp only [hamiltonianAction_def, Finset.sum_sub_distrib]
   ring
 
 /-- **The action bound on a truncated sphere with moving input ends.** Under the hypotheses of
@@ -319,7 +319,7 @@ on the Hamiltonians and the configuration. If the actions of the input loops
 `ℓ_i(R)(t) = u(c i + a i φ₀(R + i t))` converge to `a' i` and the actions of the output loops
 `ℓ_∞(R)(t) = u(φ_∞(-R + i t))` converge to `aout` as `R → ∞`, then the energy of `u` is
 
-`E(u) = ∑ i, a' i - aout - ∫ R_K(u)`,
+`E(u) = ∑ i, a' i - aout + ∫ R_K(u)`,
 
 the curvature being integrable over the sphere minus its punctures. In particular the energy is
 finite. -/
@@ -348,7 +348,7 @@ theorem lintegral_floerEnergyDensity_puncturedSpherePerturbation_eq (ω : Symple
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z) =
-      ENNReal.ofReal ((∑ i, a' i) - aout -
+      ENNReal.ofReal ((∑ i, a' i) - aout +
         ∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
           ω.hamiltonianCurvature
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -386,7 +386,7 @@ theorem lintegral_floerEnergyDensity_puncturedSpherePerturbation_eq (ω : Symple
     ω hH hHs hHout hHouts ha (hu.of_le one_le_two) fun z hz ↦
       ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz)) ?_
   refine (ENNReal.continuous_ofReal.tendsto _).comp
-    (((tendsto_finsetSum _ fun i _ ↦ ha' i).sub haout).sub hRlim) |>.congr' ?_
+    (((tendsto_finsetSum _ fun i _ ↦ ha' i).sub haout).add hRlim) |>.congr' ?_
   filter_upwards [eventually_ge_atTop 2] with R hR2
   rw [comp_apply,
     integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_eq_sum_hamiltonianAction

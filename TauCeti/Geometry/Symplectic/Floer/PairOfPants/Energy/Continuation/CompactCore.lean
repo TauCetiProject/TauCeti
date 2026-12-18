@@ -29,12 +29,12 @@ Let `|G_q|, |H_q| ≤ B_q`, `|H_q - G_q| ≤ D_q`, and suppose that the integral
 complex structures tamed by `ω`, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * **the energy cutoff**: the energy of `u` over every region `Ω ⊆ S` is at most
-  `A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A(u)) + ∑ q, (B_q + D_q) + C`
+  `A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A(u)) + ∑ q, (B_q + D_q) + C`
   (`setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_add_le_action_add`), where
   `A_H` is the capped action `TauCeti.Floer.SphericalCapClass.action`;
 * **the action bound**:
-  `-(∑ q, (B_q + D_q) + C) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A(u))`
-  (`neg_sum_add_le_action_add_action_sub_action_of_pairOfPantsContinuationPerturbation_add`).
+  `-(∑ q, (B_q + D_q) + C) ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A(u))`
+  (`neg_sum_add_le_action_sub_action_sub_action_of_pairOfPantsContinuationPerturbation_add`).
   Fixing cap classes of the asymptotic orbits, this bounds below the areas of the classes of all
   solutions between them.
 
@@ -48,7 +48,7 @@ The perturbed datum is `H_q(t) dt` beyond the height `2 + ∑ q, |L_q|` on each 
 (`TauCeti.Floer.pairOfPantsContinuationPerturbation_add_eq_smul_endAngularForm`) and smooth on
 `S × M` (`TauCeti.Floer.contMDiffAt_pairOfPantsContinuationPerturbation_add`), so the cap-class
 bounds of a general Floer pair of pants
-(`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add`) apply to it, with the
+(`setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add`) apply to it, with the
 curvature allowance of
 `abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_le`, in the namespace
 `TauCeti.SmoothTwoForm`.
@@ -101,7 +101,7 @@ solves `(du - X_{K_L + δ})^{0,1} = 0` for almost complex structures tamed by `�
 of `|R_δ(u)|` is at most `C ≥ 0`, then for cap classes `κ₀`, `κ₁`, `κ` of these loops the energy
 of `u` over every region `Ω ⊆ S` is at most
 
-`A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + ∑ q, (B_q + D_q) + C`,
+`A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + ∑ q, (B_q + D_q) + C`,
 
 whatever the neck positions. -/
 theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_add_le_action_add
@@ -172,9 +172,9 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_add_l
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
             Complex.I + δt z x)
         u z ≤
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
@@ -193,33 +193,33 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_add_l
         δt z x := by
     funext z x
     simp [hKdef]
-  -- Its curvature along `u` is integrable, with integral at least `-(∑ q, (B_q + D_q) + C)`.
+  -- Its curvature along `u` is integrable, with integral at most `∑ q, (B_q + D_q) + C`.
   have hR := hω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add hG hH
     hGs hHs L hδs hδt hY hU hYU hcore hs ht hu.continuousOn
   have hRC := (abs_le.1
     (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_le hG hH hGs
-      hHs hGB hHB hD L hY.isClosed hU hYU hcore hs ht u hC₀ hC thricePuncturedSphereReal)).1
+      hHs hGB hHB hD L hY.isClosed hU hYU hcore hs ht u hC₀ hC thricePuncturedSphereReal)).2
   rw [← hKs, ← hKt] at hfloer hR hRC ⊢
   -- `K` and `H` are given explicitly, so that the hypotheses stated with `K` match.
-  exact hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add (K := K) (H := H)
+  exact hω.setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add (K := K) (H := H)
     (fun w x ↦ contMDiffAt_pairOfPantsContinuationPerturbation_add hG hH hGs hHs L hδs hδt w x)
     (fun q w x hw ↦ pairOfPantsContinuationPerturbation_add_eq_smul_endAngularForm
       (fun z hz ↦ hcore z (hYU hz) q) hs ht hw x)
     hH (fun q ↦ (hHs q).continuous) hu hA hR hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁
     hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hRC hJ hfloer hΩ
 
-/-- **The action bound of a core-perturbed pair of pants with continuation necks at cap
-classes.** Under the hypotheses of
+/-- **The action bound of a core-perturbed pair of pants with continuation necks at cap classes.**
+Under the hypotheses of
 `setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_add_le_action_add`, the capped
-actions of the inputs, for the outer Hamiltonians, minus that of the output, plus the area of the
+action of the output, for the outer Hamiltonians, minus those of the inputs, plus the area of the
 class of `u` relative to the three cap classes, is at least `-(∑ q, (B_q + D_q) + C)`, whatever the
 neck positions:
 
-`-(∑ q, (B_q + D_q) + C) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`.
+`-(∑ q, (B_q + D_q) + C) ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`.
 
 For fixed cap classes of the asymptotic orbits this bounds below the area of the class of every
 solution between them: the lower support bound of the counts of the perturbed family. -/
-theorem neg_sum_add_le_action_add_action_sub_action_of_pairOfPantsContinuationPerturbation_add
+theorem neg_sum_add_le_action_sub_action_sub_action_of_pairOfPantsContinuationPerturbation_add
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -280,9 +280,9 @@ theorem neg_sum_add_le_action_add_action_sub_action_of_pairOfPantsContinuationPe
               Complex.I + δt z x)
           u z).toLinearMap) :
     -(∑ q, (B q + D q) + C) ≤
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)

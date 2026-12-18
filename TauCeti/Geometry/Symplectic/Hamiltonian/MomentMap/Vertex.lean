@@ -28,7 +28,7 @@ The argument reads the weights at a fixed point `p` off the weight normal form
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`): in a chart `z = (q, p)` of `M` at
 `p` onto a ball of `ℂⁿ`, with `2 n = dim M`,
 
-`μ = μ(p) - ½ Σₖ (qₖ² + pₖ²) αₖ`
+`μ = μ(p) + ½ Σₖ (qₖ² + pₖ²) αₖ`
 
 for weights `α₁, …, αₙ ∈ 𝔤*`.
 
@@ -42,7 +42,7 @@ for weights `α₁, …, αₙ ∈ 𝔤*`.
   nonzero, and an element `ξ` with `αₖ(ξ) ≠ 0` does not fix it
   (`TauCeti.SmoothTwoForm.IsMomentMap.eventually_mem_fixedPoints_imp_eq`). So there are finitely
   many fixed points (`TauCeti.SmoothTwoForm.IsMomentMap.finite_fixedPoints_of_faithfulSMul`).
-* **A fixed point is the unique maximum of a component.** The elements `ξ` with `αₖ(ξ) > 0` for
+* **A fixed point is the unique maximum of a component.** The elements `ξ` with `αₖ(ξ) < 0` for
   every `k` form a nonempty open cone, and for each of them `μ^ξ ≤ μ^ξ(p)` on the chart: `p` is a
   local maximum of `μ^ξ`. Choosing `ξ` in this cone with dense one-parameter subgroup, `μ^ξ` is a
   Morse function with even indices (`TauCeti.SmoothTwoForm.IsMomentMap.isMorse_of_eq_top`), so
@@ -179,10 +179,10 @@ private theorem exists_nhds_of_mem_fixedPoints
   -- The weights are the coordinates of a linear isomorphism `𝔤 ≃ ℝⁿ`.
   let A : GroupLieAlgebra I G →ₗ[ℝ] (Fin n → ℝ) := LinearMap.pi fun k ↦ (α k).toLinearMap
   have hA (ξ : GroupLieAlgebra I G) (k : Fin n) : A ξ k = α k ξ := rfl
-  obtain ⟨ξ₁, hξ₁⟩ : ∃ ξ₁, A ξ₁ = fun _ ↦ 1 :=
+  obtain ⟨ξ₁, hξ₁⟩ : ∃ ξ₁, A ξ₁ = fun _ ↦ -1 :=
     (bijective_pi_of_mfderiv_eq hgen hpchart hdim).2 _
   refine ⟨chart.source, chart.open_source.mem_nhds hpchart, fun q hq hqfix ↦ ?_,
-    A ⁻¹' {v | ∀ k, 0 < v k}, ?_, ⟨ξ₁, fun k ↦ by simp [hξ₁]⟩, fun ξ hξ x hx ↦ ?_⟩
+    A ⁻¹' {v | ∀ k, v k < 0}, ?_, ⟨ξ₁, fun k ↦ by simp [hξ₁]⟩, fun ξ hξ x hx ↦ ?_⟩
   · -- A fixed point of the chart other than `p` would have a nonzero coordinate `zₖ`, and every
     -- element of the Lie algebra would be killed by the weight `αₖ`.
     by_contra hqp
@@ -195,15 +195,15 @@ private theorem exists_nhds_of_mem_fixedPoints
       exact fundamentalVectorField_eq_zero_of_forall_smul_eq (MulAction.mem_fixedPoints.1 hqfix) _
     have h0 := (mem_isotropy_fundamental_iff_of_mfderiv_eq hq (hgen q hq ξ₁)).1 hiso k hk
     rw [← hA, hξ₁] at h0
-    exact one_ne_zero h0
+    exact neg_ne_zero.2 one_ne_zero h0
   · refine IsOpen.preimage A.continuous_of_finiteDimensional ?_
     simp only [ofPred_forall]
-    exact isOpen_iInter_of_finite fun k ↦ isOpen_lt continuous_const (continuous_apply k)
-  · -- On the chart, `μ^ξ = μ^ξ(p) - ½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` with every `αₖ(ξ) > 0`.
+    exact isOpen_iInter_of_finite fun k ↦ isOpen_lt (continuous_apply k) continuous_const
+  · -- On the chart, `μ^ξ = μ^ξ(p) + ½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` with every `αₖ(ξ) < 0`.
     rw [hμchart x hx ξ, add_le_iff_nonpos_right, weightMomentMap_apply α (chart x) ξ]
     rw [mem_preimage, mem_ofPred_eq] at hξ
-    refine mul_nonpos_of_nonpos_of_nonneg (by norm_num) (Finset.sum_nonneg fun k _ ↦ ?_)
-    exact mul_nonneg (hA ξ k ▸ (hξ k).le) (by positivity)
+    refine mul_nonpos_of_nonneg_of_nonpos (by norm_num) (Finset.sum_nonpos fun k _ ↦ ?_)
+    exact mul_nonpos_of_nonpos_of_nonneg (hA ξ k ▸ (hξ k).le) (by positivity)
 
 omit [PreconnectedSpace G] [CompactSpace M] in
 /-- **Fixed points of a symplectic toric manifold are isolated.** Let a torus `G` act smoothly and

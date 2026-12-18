@@ -142,7 +142,7 @@ be smooth maps from the plane minus the punctures of the configuration at `τₖ
 solving the Floer equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable area density, whose
 loops along the input ends converge pointwise to loops `xₖ i` and along the output end to a loop
 `xoutₖ`, and whose topological energy
-`∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` is at most `A`; finite energy is
+`∫ uₖ^*ω - ∑ i, ∫₀¹ H_i(t, xₖ i t) dt + ∫₀¹ Hout(t, xoutₖ t) dt` is at most `A`; finite energy is
 not assumed. Then there are a
 subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}`, a finite set `Z` off the punctures
 of `τ₀` with `#Z * δ ≤ A + (∑ i, B i + Bout + 2 (BG + BG'))` and a map `v` such that, along `φ`,
@@ -211,7 +211,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_associativ
       (∀ k, (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
             associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
           (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x k i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout k t)) ≤
         A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ₀ ∈ C, Tendsto (fun n ↦ τ (φ n)) atTop (𝓝 τ₀) ∧
@@ -374,7 +374,7 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associa
       (∀ k, (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
             associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
           (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x k i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout k t)) ≤
         A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ₀ ∈ C, Tendsto (fun n ↦ τ (φ n)) atTop (𝓝 τ₀) ∧

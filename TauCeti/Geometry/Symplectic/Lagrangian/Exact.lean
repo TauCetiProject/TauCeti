@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 /-!
 # Exact Lagrangian maps
 
-Let `σ` be a nondegenerate two-form on `M` with a chosen primitive one-form `θ`, `σ = -dθ`, so
+Let `σ` be a nondegenerate two-form on `M` with a chosen primitive one-form `θ`, `σ = dθ`, so
 that `(M, σ, θ)` is an exact symplectic manifold. A Lagrangian map `f : N → M` is **exact**, with
 primitive `h : N → ℝ`, when `h` is smooth and `f^*θ = dh`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsExactLagrangianMap`). The primitive is part of the
@@ -23,8 +23,8 @@ The predicate applies to embedded and immersed Lagrangians alike, through any pa
 
 The main facts are:
 
-* **Exactness forces isotropy.** If `σ = -dθ` and `f^*θ = dh` for a smooth `f`, then
-  `f^*σ = -d(dh) = 0`, so `f` is isotropic. Hence a smooth map with injective differentials
+* **Exactness forces isotropy.** If `σ = dθ` and `f^*θ = dh` for a smooth `f`, then
+  `f^*σ = d(dh) = 0`, so `f` is isotropic. Hence a smooth map with injective differentials
   from a manifold of half the dimension is an exact Lagrangian map exactly when `f^*θ` is the
   differential of a smooth function
   (`TauCeti.SmoothTwoForm.IsNondegenerate.isExactLagrangianMap_iff_of_finrank`).
@@ -96,7 +96,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 variable (J hσ) in
 /-- A map `f : N → M` is an **exact Lagrangian map** for the nondegenerate two-form `σ` and the
 one-form `θ`, with **primitive** `h : N → ℝ`, when it is a Lagrangian map, `h` is smooth, and
-`f` pulls `θ` back to `dh`. It is meant for a primitive `θ` of `σ`, `σ = -dθ`; for such a `θ`
+`f` pulls `θ` back to `dh`. It is meant for a primitive `θ` of `σ`, `σ = dθ`; for such a `θ`
 the isotropy of `f` follows from `f^*θ = dh`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.isIsotropicMap_of_mpullback_eq_mextDeriv`). -/
 structure IsExactLagrangianMap (θ : SmoothForm I M ℝ 1) (f : N → M) (h : N → ℝ) : Prop where
@@ -121,14 +121,13 @@ section Isotropy
 
 variable [IsManifold J ∞ N]
 
-/-- **Exact maps are isotropic.** If `σ = -dθ` and a smooth map `f` pulls `θ` back to the
-differential of a `C²` function `h`, then `f^*σ = -d(dh) = 0`, so `f` is isotropic for `σ`. -/
-theorem isIsotropicMap_of_mpullback_eq_mextDeriv (hθ : σ = -mextDerivₗ I 1 θ)
+/-- **Exact maps are isotropic.** If `σ = dθ` and a smooth map `f` pulls `θ` back to the
+differential of a `C²` function `h`, then `f^*σ = d(dh) = 0`, so `f` is isotropic for `σ`. -/
+theorem isIsotropicMap_of_mpullback_eq_mextDeriv (hθ : σ = mextDerivₗ I 1 θ)
     (hf : ContMDiff J I ∞ f) (hh : ContMDiff J 𝓘(ℝ) 2 h)
     (hfh : mpullback J I f θ.val = mextDeriv (RoughForm.ofFunction J h)) :
     hσ.IsIsotropicMap J f := by
-  rw [isIsotropicMap_iff_mpullback_eq_zero hf, hθ, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
-    neg_eq_zero]
+  rw [isIsotropicMap_iff_mpullback_eq_zero hf, hθ, ← SmoothForm.mextDerivₗ_mpullback]
   apply Subtype.ext
   rw [mextDerivₗ_apply, SmoothForm.coe_mpullback, hfh, mextDeriv_mextDeriv_ofFunction hh,
     ZeroMemClass.coe_zero]
@@ -138,7 +137,7 @@ variable [FiniteDimensional ℝ E]
 /-- **Exact Lagrangian maps from half-dimensional manifolds.** For a primitive `θ` of `σ`, a
 smooth map with injective differentials from a manifold of half the dimension is an exact
 Lagrangian map with primitive `h` exactly when `h` is smooth and `f^*θ = dh`. -/
-theorem isExactLagrangianMap_iff_of_finrank (hθ : σ = -mextDerivₗ I 1 θ)
+theorem isExactLagrangianMap_iff_of_finrank (hθ : σ = mextDerivₗ I 1 θ)
     (hf : ContMDiff J I ∞ f) (hinj : ∀ x, Function.Injective (mfderiv J I f x))
     (hdim : 2 * finrank ℝ E' = finrank ℝ E) :
     hσ.IsExactLagrangianMap J θ f h ↔

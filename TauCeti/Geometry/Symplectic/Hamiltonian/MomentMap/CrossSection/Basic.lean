@@ -104,7 +104,7 @@ form of `μ(x)` is nondegenerate on `S`, an element `Z ∈ S` whose generated ve
 with the generated vectors of all of `S` is zero. -/
 theorem eq_zero_of_forall_eval₂_eq_zero_of_momentCocycle_eq_zero {Z : 𝔤} (hZ : Z ∈ S)
     (h : ∀ Z' ∈ S, SmoothBundleForm.eval₂ σ x (a Z x) (a Z' x) = 0) : Z = 0 :=
-  hS Z hZ fun Z' hZ' ↦ by rw [← momentCocycle_eq_zero_iff.1 hc, h Z' hZ']
+  hS Z hZ fun Z' hZ' ↦ by rw [← neg_eq_zero, ← momentCocycle_eq_zero_iff.1 hc, h Z' hZ']
 
 /-- **The orbit map is injective.** Where the cocycle of `μ` vanishes and the Kirillov form of
 `μ(x)` is nondegenerate on `S`, no nonzero element of `S` generates a vector vanishing at `x`. -/
@@ -143,7 +143,7 @@ theorem map_eval_le_orthogonal_map_eval {S' : Submodule ℝ 𝔤}
   rw [SymplecticForm.mem_orthogonal_iff']
   rintro _ ⟨Z, hZ, rfl⟩
   rw [symplecticFormAt_apply, InfinitesimalAction.eval_apply, InfinitesimalAction.eval_apply,
-    momentCocycle_eq_zero_iff.1 hc, h Z' hZ' Z hZ]
+    momentCocycle_eq_zero_iff.1 hc, h Z' hZ' Z hZ, neg_zero]
 
 section Nondegenerate
 

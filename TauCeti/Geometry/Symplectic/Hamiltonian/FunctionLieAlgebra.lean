@@ -16,7 +16,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 
 Let `σ` be a two-form on a manifold `M` modelled on a real normed space, possibly of infinite
 dimension. A smooth function `f` is a **Hamiltonian function** when it has a smooth Hamiltonian
-vector field: a smooth vector field `X` with `ι_X σ = df`. The Hamiltonian functions form a real
+vector field: a smooth vector field `X` with `ι_X σ = -df`. The Hamiltonian functions form a real
 vector space (`TauCeti.SmoothTwoForm.hamiltonianFunctions`). They contain the constants and, by the
 Leibniz rule `X_{fg} = f X_g + g X_f`, are closed under the pointwise product
 (`TauCeti.SmoothTwoForm.mul_mem_hamiltonianFunctions`), so they form a subalgebra of the smooth
@@ -33,19 +33,19 @@ For a symplectic form, that is closed and fiberwise nondegenerate, on a manifold
 Banach space, the bracket `⁅f, g⁆ = σ(X_f, X_g)` makes the Hamiltonian functions a real Lie
 algebra, `TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra σ hσ`.
 
-* `σ(X_f, X_g)` is again a Hamiltonian function, with the Hamiltonian vector field `-[X_f, X_g]`
-  (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.neg_mlieBracket`), so
-  `X_{⁅f, g⁆} = -[X_f, X_g]`
+* `σ(X_f, X_g)` is again a Hamiltonian function, with the Hamiltonian vector field `[X_f, X_g]`
+  (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mlieBracket`), so
+  `X_{⁅f, g⁆} = [X_f, X_g]`
   (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.vectorField_lie`).
 * The Jacobi identity of the bracket is the Jacobi identity
   `σ([X, Y], Z) + σ([Y, Z], X) + σ([Z, X], Y) = 0` for Hamiltonian vector fields
   (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.eval₂_mlieBracket_jacobi`).
-* The map `f ↦ -X_f` is a Lie algebra homomorphism into the smooth vector fields with their Lie
-  bracket (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.negVectorFieldLieHom`), whose
+* The map `f ↦ X_f` is a Lie algebra homomorphism into the smooth vector fields with their Lie
+  bracket (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.vectorFieldLieHom`), whose
   kernel consists of the functions with vanishing differential
-  (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.mem_ker_negVectorFieldLieHom_iff`), the
+  (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.mem_ker_vectorFieldLieHom_iff`), the
   constant functions when `M` is preconnected, by
-`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.mem_ker_negVectorFieldLieHom_iff_exists_const`.
+`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.mem_ker_vectorFieldLieHom_iff_exists_const`.
 * The bracket satisfies the Leibniz rule `⁅f g, k⁆ = f ⁅g, k⁆ + g ⁅f, k⁆` for the pointwise product
   (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.lie_apply_of_eq_mul`).
 
@@ -101,7 +101,7 @@ private theorem isHamiltonianVectorField_add {f g : C^∞⟮I, M; ℝ⟯}
     rw [ContMDiffSection.coe_add, Pi.add_apply, SmoothBundleForm.eval₂_add_left,
       isHamiltonianVectorField_iff.1 hX x v, isHamiltonianVectorField_iff.1 hY x v,
       ContMDiffMap.coe_add, mvfderiv_add (f.contMDiff.mdifferentiableAt (by simp))
-        (g.contMDiff.mdifferentiableAt (by simp)), add_apply]
+        (g.contMDiff.mdifferentiableAt (by simp)), add_apply, neg_add]
 
 /-- If `X` is a smooth Hamiltonian vector field of the smooth function `f`, then `c • X` is one of
 `c • f`. -/
@@ -111,17 +111,17 @@ private theorem isHamiltonianVectorField_smul {f : C^∞⟮I, M; ℝ⟯}
   isHamiltonianVectorField_iff.2 fun x v ↦ by
     rw [ContMDiffSection.coe_smul, Pi.smul_apply, SmoothBundleForm.eval₂_smul_left,
       isHamiltonianVectorField_iff.1 hX x v, ContMDiffMap.coe_smul, mvfderiv_const_smul_field,
-      smul_apply]
+      smul_apply, smul_neg]
 
 variable (σ) in
 /-- The **Hamiltonian functions** of a two-form `σ`: the smooth functions `f` with a smooth
-Hamiltonian vector field, `ι_X σ = df` for a smooth vector field `X`. -/
+Hamiltonian vector field, `ι_X σ = -df` for a smooth vector field `X`. -/
 def hamiltonianFunctions : Submodule ℝ C^∞⟮I, M; ℝ⟯ where
   carrier := {f | ∃ X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯, σ.IsHamiltonianVectorField f X}
   add_mem' := fun ⟨X, hX⟩ ⟨Y, hY⟩ ↦ ⟨X + Y, isHamiltonianVectorField_add hX hY⟩
   zero_mem' := ⟨0, isHamiltonianVectorField_iff.2 fun x v ↦ by
     rw [ContMDiffSection.coe_zero, Pi.zero_apply, SmoothBundleForm.eval₂_zero_left,
-      ContMDiffMap.coe_zero, mvfderiv_zero, zero_apply]⟩
+      ContMDiffMap.coe_zero, mvfderiv_zero, zero_apply, neg_zero]⟩
   smul_mem' c _ := fun ⟨X, hX⟩ ↦ ⟨c • X, isHamiltonianVectorField_smul hX c⟩
 
 /-- A smooth function is Hamiltonian exactly when it has a smooth Hamiltonian vector field. -/
@@ -134,20 +134,18 @@ theorem mem_hamiltonianFunctions_iff {f : C^∞⟮I, M; ℝ⟯} :
 /-- **The pairing of two Hamiltonian vector fields is a Hamiltonian function.** For a closed form
 `σ` on a manifold modelled on a Banach space and smooth Hamiltonian vector fields `X` of `f` and
 `Y` of `g`, the smooth function `σ(X, Y)` is Hamiltonian, with the Hamiltonian vector field
-`-[X, Y]` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.neg_mlieBracket`). -/
+`[X, Y]` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mlieBracket`). -/
 theorem eval₂_mem_hamiltonianFunctions [CompleteSpace E] (hσ : σ.IsClosed)
     {f g : C^∞⟮I, M; ℝ⟯} {X Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
     (hX : σ.IsHamiltonianVectorField f X) (hY : σ.IsHamiltonianVectorField g Y) :
     (⟨fun x ↦ SmoothBundleForm.eval₂ σ x (X x) (Y x),
       SmoothForm.contMDiff_apply σ X.contMDiff Y.contMDiff⟩ : C^∞⟮I, M; ℝ⟯) ∈
         σ.hamiltonianFunctions := by
-  refine ⟨-(LieAlgebroid.tangent I M).bracket X Y, ?_⟩
-  have hXY : ⇑(-(LieAlgebroid.tangent I M).bracket X Y) = -mlieBracket I X Y :=
-    funext fun x ↦ by
-      rw [ContMDiffSection.coe_neg, Pi.neg_apply, LieAlgebroid.tangent_bracket_apply,
-        Pi.neg_apply]
+  refine ⟨(LieAlgebroid.tangent I M).bracket X Y, ?_⟩
+  have hXY : ⇑((LieAlgebroid.tangent I M).bracket X Y) = mlieBracket I X Y :=
+    funext fun x ↦ LieAlgebroid.tangent_bracket_apply X Y x
   rw [hXY]
-  exact hX.neg_mlieBracket hσ hY (f.contMDiff.of_le (by simp)) (g.contMDiff.of_le (by simp))
+  exact hX.mlieBracket hσ hY (f.contMDiff.of_le (by simp)) (g.contMDiff.of_le (by simp))
     (X.contMDiff.mdifferentiable (by simp)) (Y.contMDiff.mdifferentiable (by simp))
 
 /-- **The product of Hamiltonian functions is Hamiltonian.** If `X` and `Y` are smooth Hamiltonian
@@ -194,7 +192,7 @@ theorem mem_hamiltonianFunctionsSubalgebra_iff {f : C^∞⟮I, M; ℝ⟯} :
 
 /-- **Every smooth function is Hamiltonian for a strongly nondegenerate form.** On a manifold
 modelled on a Banach space, if every flat map of `σ` is invertible, the Hamiltonian vector field
-`X_f = (σ♭)⁻¹ df` of a smooth function is smooth. -/
+`X_f = -(σ♭)⁻¹ df` of a smooth function is smooth. -/
 theorem hamiltonianFunctions_eq_top_of_isInvertible [CompleteSpace E]
     (h : ∀ x, (σ.flat x).IsInvertible) : σ.hamiltonianFunctions = ⊤ :=
   eq_top_iff.2 fun f _ ↦
@@ -203,7 +201,7 @@ theorem hamiltonianFunctions_eq_top_of_isInvertible [CompleteSpace E]
       isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible h f⟩
 
 /-- **Every smooth function is Hamiltonian in finite dimension.** For a fiberwise nondegenerate
-form on a finite-dimensional manifold, the Hamiltonian vector field `X_f = (σ♭)⁻¹ df` of a smooth
+form on a finite-dimensional manifold, the Hamiltonian vector field `X_f = -(σ♭)⁻¹ df` of a smooth
 function is smooth. -/
 theorem IsNondegenerate.hamiltonianFunctions_eq_top [FiniteDimensional ℝ E]
     (h : σ.IsNondegenerate) : σ.hamiltonianFunctions = ⊤ :=
@@ -252,7 +250,7 @@ theorem ext {f g : σ.HamiltonianFunctionLieAlgebra hσ}
   (σ.hamiltonianFunctionLieAlgebraEquiv hσ).injective <| Subtype.ext <| ContMDiffMap.ext h
 
 /-- The **Hamiltonian vector field** `X_f` of a Hamiltonian function `f`: the smooth vector field
-with `ι_{X_f} σ = df`, unique because `σ` is fiberwise nondegenerate
+with `ι_{X_f} σ = -df`, unique because `σ` is fiberwise nondegenerate
 (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.isHamiltonianVectorField_iff_eq_vectorField`).
 -/
 def vectorField (f : σ.HamiltonianFunctionLieAlgebra hσ) :
@@ -363,14 +361,14 @@ namespace HamiltonianFunctionLieAlgebra
 
 variable [CompleteSpace E] {hσ : σ.IsSymplectic}
 
-/-- The bracket of Hamiltonian functions is the derivative of the first along the vector field of
-the second: `⁅f, g⁆ = σ(X_f, X_g) = df(X_g)`. -/
+/-- The bracket of Hamiltonian functions is the derivative of the second along the vector field of
+the first: `⁅f, g⁆ = σ(X_f, X_g) = dg(X_f)`. -/
 theorem lie_apply_eq_mvfderiv (f g : σ.HamiltonianFunctionLieAlgebra hσ) (x : M) :
     (σ.hamiltonianFunctionLieAlgebraEquiv hσ ⁅f, g⁆ : C^∞⟮I, M; ℝ⟯) x =
-      mvfderiv I (σ.hamiltonianFunctionLieAlgebraEquiv hσ f : C^∞⟮I, M; ℝ⟯) x
-        (vectorField g x) := by
-  rw [hamiltonianFunctionLieAlgebraEquiv_lie_apply,
-    isHamiltonianVectorField_iff.1 (isHamiltonianVectorField_vectorField f)]
+      mvfderiv I (σ.hamiltonianFunctionLieAlgebraEquiv hσ g : C^∞⟮I, M; ℝ⟯) x
+        (vectorField f x) := by
+  rw [hamiltonianFunctionLieAlgebraEquiv_lie_apply, SmoothBundleForm.eval₂_swap,
+    isHamiltonianVectorField_iff.1 (isHamiltonianVectorField_vectorField g), neg_neg]
 
 /-- **The Leibniz rule for the bracket of Hamiltonian functions.** If the Hamiltonian function `h`
 is the pointwise product of the Hamiltonian functions `f` and `g`, then
@@ -390,13 +388,13 @@ theorem lie_apply_of_eq_mul {f g h : σ.HamiltonianFunctionLieAlgebra hσ}
     SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_smul_left,
     SmoothBundleForm.eval₂_smul_left, smul_eq_mul, smul_eq_mul]
 
-/-- **`f ↦ X_f` reverses brackets**: the Hamiltonian vector field of `⁅f, g⁆` is
-`-[X_f, X_g]`. -/
+/-- **`f ↦ X_f` preserves brackets**: the Hamiltonian vector field of `⁅f, g⁆` is
+`[X_f, X_g]`. -/
 @[simp]
 theorem vectorField_lie (f g : σ.HamiltonianFunctionLieAlgebra hσ) :
-    ⇑(vectorField ⁅f, g⁆) = -mlieBracket I (vectorField f) (vectorField g) := by
+    ⇑(vectorField ⁅f, g⁆) = mlieBracket I (vectorField f) (vectorField g) := by
   refine (isHamiltonianVectorField_iff_eq_vectorField.1 ?_).symm
-  exact (isHamiltonianVectorField_vectorField f).neg_mlieBracket hσ.isClosed
+  exact (isHamiltonianVectorField_vectorField f).mlieBracket hσ.isClosed
     (isHamiltonianVectorField_vectorField g)
     ((σ.hamiltonianFunctionLieAlgebraEquiv hσ f : C^∞⟮I, M; ℝ⟯).contMDiff.of_le (by simp))
     ((σ.hamiltonianFunctionLieAlgebraEquiv hσ g : C^∞⟮I, M; ℝ⟯).contMDiff.of_le (by simp))
@@ -423,8 +421,7 @@ instance instLieRing : LieRing (σ.HamiltonianFunctionLieAlgebra hσ) where
   leibniz_lie f g k := by
     ext x
     simp only [map_add, Submodule.coe_add, ContMDiffMap.coe_add, Pi.add_apply,
-      hamiltonianFunctionLieAlgebraEquiv_lie_apply, vectorField_lie, Pi.neg_apply,
-      SmoothBundleForm.eval₂_neg_left, SmoothBundleForm.eval₂_neg_right]
+      hamiltonianFunctionLieAlgebraEquiv_lie_apply, vectorField_lie]
     -- The Leibniz rule is the Jacobi identity for the Hamiltonian vector fields of `f`, `g`, `k`.
     have h := (isHamiltonianVectorField_vectorField f).eval₂_mlieBracket_jacobi hσ.isClosed
       (isHamiltonianVectorField_vectorField g) (isHamiltonianVectorField_vectorField k)
@@ -440,7 +437,7 @@ instance instLieRing : LieRing (σ.HamiltonianFunctionLieAlgebra hσ) where
     rw [SmoothBundleForm.eval₂_swap σ x (mlieBracket I _ _ x) (vectorField f x),
       mlieBracket_swap_apply (V := vectorField k), SmoothBundleForm.eval₂_neg_left,
       SmoothBundleForm.eval₂_swap σ x (mlieBracket I _ _ x) (vectorField g x)] at h
-    linear_combination h
+    linear_combination -h
 
 /-- The Hamiltonian functions of a symplectic form on a manifold modelled on a Banach space form a
 real Lie algebra. -/
@@ -451,61 +448,60 @@ instance instLieAlgebra : LieAlgebra ℝ (σ.HamiltonianFunctionLieAlgebra hσ) 
       Submodule.coe_smul, ContMDiffMap.coe_smul, ContMDiffSection.coe_smul, Pi.smul_apply,
       SmoothBundleForm.eval₂_smul_right]
 
-/-! ### The Lie algebra homomorphism `f ↦ -X_f` -/
+/-! ### The Lie algebra homomorphism `f ↦ X_f` -/
 
 variable (σ hσ) in
-/-- **The Lie algebra homomorphism `f ↦ -X_f`** from the Hamiltonian functions of a symplectic form
+/-- **The Lie algebra homomorphism `f ↦ X_f`** from the Hamiltonian functions of a symplectic form
 to the smooth vector fields with their Lie bracket, the sections of the tangent Lie algebroid. It is
-a homomorphism because `X_{⁅f, g⁆} = -[X_f, X_g]`
+a homomorphism because `X_{⁅f, g⁆} = [X_f, X_g]`
 (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.vectorField_lie`). -/
-def negVectorFieldLieHom :
+def vectorFieldLieHom :
     σ.HamiltonianFunctionLieAlgebra hσ →ₗ⁅ℝ⁆ (LieAlgebroid.tangent I M).Sections where
-  toFun f := (LieAlgebroid.tangent I M).sectionsEquiv.symm (-vectorField f)
+  toFun f := (LieAlgebroid.tangent I M).sectionsEquiv.symm (vectorField f)
   map_add' f g := by
-    rw [vectorField_add, neg_add, map_add]
+    rw [vectorField_add, map_add]
   map_smul' c f := by
-    rw [vectorField_smul, ← smul_neg, LinearMapClass.map_smul_of_tower, RingHom.id_apply]
+    rw [vectorField_smul, LinearMapClass.map_smul_of_tower, RingHom.id_apply]
   map_lie' {f g} := (LieAlgebroid.tangent I M).sectionsEquiv.injective <|
     ContMDiffSection.ext fun x ↦ by
       simp [LieAlgebroid.sectionsEquiv_lie, LieAlgebroid.tangent_bracket_apply, vectorField_lie]
 
-/-- The vector field of `f ↦ -X_f` is the negated Hamiltonian vector field. -/
+/-- The vector field of `f ↦ X_f` is the Hamiltonian vector field. -/
 @[simp]
-theorem negVectorFieldLieHom_apply (f : σ.HamiltonianFunctionLieAlgebra hσ) (x : M) :
-    (LieAlgebroid.tangent I M).sectionsEquiv (negVectorFieldLieHom σ hσ f) x =
-      -vectorField f x := by
-  rw [negVectorFieldLieHom, LieHom.coe_mk, LinearEquiv.apply_symm_apply, ContMDiffSection.coe_neg,
-    Pi.neg_apply]
+theorem vectorFieldLieHom_apply (f : σ.HamiltonianFunctionLieAlgebra hσ) (x : M) :
+    (LieAlgebroid.tangent I M).sectionsEquiv (vectorFieldLieHom σ hσ f) x = vectorField f x := by
+  rw [vectorFieldLieHom, LieHom.coe_mk, LinearEquiv.apply_symm_apply]
 
-/-- **The kernel of `f ↦ -X_f`** consists of the Hamiltonian functions with vanishing
+/-- **The kernel of `f ↦ X_f`** consists of the Hamiltonian functions with vanishing
 differential. -/
-theorem mem_ker_negVectorFieldLieHom_iff {f : σ.HamiltonianFunctionLieAlgebra hσ} :
-    f ∈ (negVectorFieldLieHom σ hσ).ker ↔
+theorem mem_ker_vectorFieldLieHom_iff {f : σ.HamiltonianFunctionLieAlgebra hσ} :
+    f ∈ (vectorFieldLieHom σ hσ).ker ↔
       ∀ x, mvfderiv I (σ.hamiltonianFunctionLieAlgebraEquiv hσ f : C^∞⟮I, M; ℝ⟯) x = 0 := by
   have hX := isHamiltonianVectorField_iff.1 (isHamiltonianVectorField_vectorField f)
   rw [LieHom.mem_ker]
   constructor
   · intro h x
     have hx : vectorField f x = 0 := by
-      rw [← neg_eq_zero, ← negVectorFieldLieHom_apply, h, map_zero, ContMDiffSection.coe_zero,
-        Pi.zero_apply]
+      rw [← vectorFieldLieHom_apply, h, map_zero, ContMDiffSection.coe_zero, Pi.zero_apply]
     ext v
-    rw [← hX, hx, SmoothBundleForm.eval₂_zero_left, zero_apply]
+    have e := hX x v
+    rw [hx, SmoothBundleForm.eval₂_zero_left] at e
+    rw [zero_apply]
+    linarith
   · intro h
     refine (LieAlgebroid.tangent I M).sectionsEquiv.injective <| ContMDiffSection.ext fun x ↦ ?_
-    rw [negVectorFieldLieHom_apply, map_zero, ContMDiffSection.coe_zero, Pi.zero_apply,
-      neg_eq_zero]
+    rw [vectorFieldLieHom_apply, map_zero, ContMDiffSection.coe_zero, Pi.zero_apply]
     refine congrFun ((isHamiltonianVectorField_iff_eq_vectorField (X := 0)).1
       (isHamiltonianVectorField_iff.2 fun y v ↦ ?_)).symm x
-    rw [Pi.zero_apply, SmoothBundleForm.eval₂_zero_left, h y, zero_apply]
+    rw [Pi.zero_apply, SmoothBundleForm.eval₂_zero_left, h y, zero_apply, neg_zero]
 
-/-- **On a preconnected manifold the kernel of `f ↦ -X_f` consists of the constant functions.** -/
-theorem mem_ker_negVectorFieldLieHom_iff_exists_const [PreconnectedSpace M]
+/-- **On a preconnected manifold the kernel of `f ↦ X_f` consists of the constant functions.** -/
+theorem mem_ker_vectorFieldLieHom_iff_exists_const [PreconnectedSpace M]
     {f : σ.HamiltonianFunctionLieAlgebra hσ} :
-    f ∈ (negVectorFieldLieHom σ hσ).ker ↔
+    f ∈ (vectorFieldLieHom σ hσ).ker ↔
       ∃ c : ℝ, ∀ x, (σ.hamiltonianFunctionLieAlgebraEquiv hσ f : C^∞⟮I, M; ℝ⟯) x = c := by
   set F := (σ.hamiltonianFunctionLieAlgebraEquiv hσ f : C^∞⟮I, M; ℝ⟯)
-  rw [mem_ker_negVectorFieldLieHom_iff]
+  rw [mem_ker_vectorFieldLieHom_iff]
   refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ x ↦ ?_⟩
   · rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
     · exact ⟨0, fun x ↦ isEmptyElim x⟩

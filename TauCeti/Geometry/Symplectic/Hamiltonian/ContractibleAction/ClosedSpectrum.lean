@@ -114,7 +114,7 @@ theorem mem_contractibleActionSpectrum_of_tendsto_of_forall_mem (h : σ.IsNondeg
   have haction : Tendsto (fun n ↦ contractibleLoopAction σ.val (Ham (a (ψ n))) (γ (ψ n))) atTop
       (𝓝 (contractibleLoopAction σ.val (Ham a₀) γ₀)) := by
     simp only [contractibleLoopAction_def]
-    refine (hw.tendsto_capArea_of_isCap hω hv hreg' fun t _ ↦ hlim' t).sub ?_
+    refine (hw.tendsto_capArea_of_isCap hω hv hreg' fun t _ ↦ hlim' t).neg.sub ?_
     refine tendsto_intervalIntegral_of_tendsto_prod (Eventually.of_forall fun n ↦
       (hHam.comp (continuous_const.prodMk (continuous_id.prodMk
         (continuous_of_mem_periodicSolutions (hper _))))).continuousOn) fun t₀ _ ↦ ?_

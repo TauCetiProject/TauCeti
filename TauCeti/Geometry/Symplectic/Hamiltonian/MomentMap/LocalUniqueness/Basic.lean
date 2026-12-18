@@ -284,10 +284,13 @@ theorem exists_partialDiffeomorph_of_convexHull_range_eventuallyEq
   have hcone₂ := eventually_mem_convexHull_range_iff_of_apply_eq_coord h₂ hσ₂ hG₂ hdim₂ hi hpc₂
     hr₂ ht₂ hgen₂ hμc₂ b₂ hα₂
   rw [← hμ] at hcone₂
+  -- The cones open upwards; reflecting through the vertex turns them into cones opening downwards.
+  have hcone := ((eventually_mem_convexHull_range_iff_of_apply_eq_coord h₁ hσ₁ hG₁ hdim₁ hi hpc₁
+    hr₁ ht₁ hgen₁ hμc₁ b₁ hα₁).and (hcone₂.and (eventuallyEqSet_iff.1 hconv))).mono
+      fun _ ⟨h1, h2, h3⟩ ↦ h1.symm.trans (h3.trans h2)
   obtain ⟨e, he⟩ := hi.exists_equiv_apply_eq_of_eventually_forall_le_iff b₁ b₂
-    (((eventually_mem_convexHull_range_iff_of_apply_eq_coord h₁ hσ₁ hG₁ hdim₁ hi hpc₁ hr₁ ht₁
-      hgen₁ hμc₁ b₁ hα₁).and (hcone₂.and (eventuallyEqSet_iff.1 hconv))).mono
-        fun _ ⟨h1, h2, h3⟩ ↦ h1.symm.trans (h3.trans h2))
+    (((continuous_neg.tendsto' _ _ (neg_neg _)).eventually hcone).mono fun _ hy ↦ by
+      simpa only [neg_apply, le_neg] using hy)
   -- Hence the weights, and so the characters, agree after relabelling along `e`.
   have hb (k : Fin n₁) (m) : b₂.repr m (e k) = b₁.repr m k := by
     have hb₁ : b₁ = b₂.reindex e.symm := Basis.eq_of_apply_eq fun k ↦ by simp [he]

@@ -18,7 +18,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 Consider finitely many uncoupled harmonic oscillators, the `i`-th of mass `m i` and angular
 frequency `ν i`, on the phase space `V × V`, `V = EuclideanSpace ℝ ι`, of positions `q` and
-momenta `p`, with its standard symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ`. Their energies are
+momenta `p`, with the canonical symplectic form `ω = Σ dpᵢ ∧ dqᵢ`. Their energies are
 
 `Eᵢ(q, p) = pᵢ² / (2 mᵢ) + mᵢ νᵢ² qᵢ² / 2`
 
@@ -172,18 +172,18 @@ theorem hasFDerivAt_oscillatorEnergies_apply [DecidableEq ι] (m ν : ι → ℝ
 
 /-- **Hamilton's equations of uncoupled oscillators.** The Hamiltonian vector field of `Eᵢ` is
 `qᵢ' = pᵢ / mᵢ`, `pᵢ' = -mᵢ νᵢ² qᵢ` in the `i`-th phase plane, and zero in the others. -/
-theorem stdSymplecticForm_hamiltonianVectorField_oscillatorEnergies [DecidableEq ι] (m ν : ι → ℝ)
+theorem canSymplecticForm_hamiltonianVectorField_oscillatorEnergies [DecidableEq ι] (m ν : ι → ℝ)
     (x : 𝕍 × 𝕍) (i : ι) :
-    (stdSymplecticForm (V := 𝕍)).hamiltonianVectorField (oscillatorEnergies m ν · i) x =
+    (canSymplecticForm (V := 𝕍)).hamiltonianVectorField (oscillatorEnergies m ν · i) x =
       (EuclideanSpace.single i (x.2 i / m i), -EuclideanSpace.single i (m i * ν i ^ 2 * x.1 i)) :=
-  stdSymplecticForm_hamiltonianVectorField (hasFDerivAt_oscillatorEnergies_apply m ν x i)
+  canSymplecticForm_hamiltonianVectorField (hasFDerivAt_oscillatorEnergies_apply m ν x i)
 
 /-- **The energies of uncoupled oscillators Poisson-commute.** -/
 theorem poissonBracket_oscillatorEnergies_eq_zero (m ν : ι → ℝ) (i j : ι) (x : 𝕍 × 𝕍) :
-    (stdSymplecticForm (V := 𝕍)).constSmooth.poissonBracket (oscillatorEnergies m ν · i)
+    (canSymplecticForm (V := 𝕍)).constSmooth.poissonBracket (oscillatorEnergies m ν · i)
       (oscillatorEnergies m ν · j) x = 0 := by
   classical
-  rw [SymplecticForm.poissonBracket_constSmooth, stdSymplecticForm_poissonBracket
+  rw [SymplecticForm.poissonBracket_constSmooth, canSymplecticForm_poissonBracket
     (hasFDerivAt_oscillatorEnergies_apply m ν x i) (hasFDerivAt_oscillatorEnergies_apply m ν x j)]
   rcases eq_or_ne i j with rfl | hij
   · simp [EuclideanSpace.inner_single_left]
@@ -293,9 +293,9 @@ theorem isRegularPoint_oscillatorEnergies_iff (hm : ∀ i, m i ≠ 0) (hν : ∀
 
 /-- **Uncoupled harmonic oscillators form a completely integrable system.** For nonzero masses
 and frequencies, the energies `Eᵢ` of uncoupled oscillators are a completely integrable system on
-the standard symplectic phase space `V × V`. -/
+the phase space `V × V` with its canonical symplectic form. -/
 theorem isIntegrableSystem_oscillatorEnergies (hm : ∀ i, m i ≠ 0) (hν : ∀ i, ν i ≠ 0) :
-    (stdSymplecticForm (V := 𝕍)).constSmooth.IsIntegrableSystem (oscillatorEnergies m ν) where
+    (canSymplecticForm (V := 𝕍)).constSmooth.IsIntegrableSystem (oscillatorEnergies m ν) where
   contMDiff := (contDiff_oscillatorEnergies m ν).contMDiff
   poissonBracket_eq_zero := poissonBracket_oscillatorEnergies_eq_zero m ν
   dense_setOf_isRegularPoint := by
@@ -386,7 +386,7 @@ field of the energy `Eᵢ`. -/
 theorem hasDerivAt_oscillatorRotation_single {i : ι} (hm : m i ≠ 0) (hν : ν i ≠ 0)
     (x : 𝕍 × 𝕍) (t : ℝ) :
     HasDerivAt (fun s ↦ oscillatorRotation m ν (Pi.single i s) x)
-      ((stdSymplecticForm (V := 𝕍)).hamiltonianVectorField (oscillatorEnergies m ν · i)
+      ((canSymplecticForm (V := 𝕍)).hamiltonianVectorField (oscillatorEnergies m ν · i)
         (oscillatorRotation m ν (Pi.single i t) x)) t := by
   have hθ : HasDerivAt (fun s ↦ ν i * s) (ν i) t := by
     simpa using (hasDerivAt_id t).const_mul (ν i)
@@ -398,7 +398,7 @@ theorem hasDerivAt_oscillatorRotation_single {i : ι} (hm : m i ≠ 0) (hν : ν
   swap
   · rw [Pi.add_apply]
     exact oscillatorRotation_single_apply i s x
-  rw [stdSymplecticForm_hamiltonianVectorField_oscillatorEnergies]
+  rw [canSymplecticForm_hamiltonianVectorField_oscillatorEnergies]
   ext j <;> rcases eq_or_ne j i with rfl | hj <;> simp [*]
   · field_simp
   · field_simp
@@ -409,7 +409,7 @@ of `Eᵢ` for the constant symplectic form on `V × V`. -/
 private theorem isMIntegralCurve_oscillatorRotation_single {i : ι} (hm : m i ≠ 0)
     (hν : ν i ≠ 0) (x : 𝕍 × 𝕍) :
     IsMIntegralCurve (fun s ↦ oscillatorRotation m ν (Pi.single i s) x)
-      ((stdSymplecticForm (V := 𝕍)).constSmooth.hamiltonianVectorField
+      ((canSymplecticForm (V := 𝕍)).constSmooth.hamiltonianVectorField
         (oscillatorEnergies m ν · i)) := fun t ↦ by
   rw [SymplecticForm.hamiltonianVectorField_constSmooth]
   have h := hasDerivAt_oscillatorRotation_single hm hν x t
@@ -424,7 +424,7 @@ it is a rotation of the `i`-th phase plane. -/
 theorem isCompleteVectorField_hamiltonianVectorField_oscillatorEnergies {i : ι} (hm : m i ≠ 0)
     (hν : ν i ≠ 0) :
     IsCompleteVectorField
-      ((stdSymplecticForm (V := 𝕍)).constSmooth.hamiltonianVectorField
+      ((canSymplecticForm (V := 𝕍)).constSmooth.hamiltonianVectorField
         (oscillatorEnergies m ν · i)) := by
   classical
   refine isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
@@ -449,13 +449,13 @@ the vector `v` acts on the phase space through the flows of the energies by rota
 phase plane through the angle `νᵢ vᵢ`. -/
 theorem hamiltonianFlowAction_oscillatorEnergies_apply (hm : ∀ i, m i ≠ 0) (hν : ∀ i, ν i ≠ 0)
     (v : ι → ℝ) (x : 𝕍 × 𝕍) :
-    ((SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowAction
+    ((SymplecticForm.isSymplectic_constSmooth canSymplecticForm).hamiltonianFlowAction
         (contDiff_oscillatorEnergies m ν).contMDiff (poissonBracket_oscillatorEnergies_eq_zero m ν)
         (fun i ↦ isCompleteVectorField_hamiltonianVectorField_oscillatorEnergies (hm i) (hν i))
         v).toMul x =
       oscillatorRotation m ν v x := by
   classical
-  have hσ := SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := 𝕍))
+  have hσ := SymplecticForm.isSymplectic_constSmooth (canSymplecticForm (V := 𝕍))
   have hv (i : ι) := hσ.isNondegenerate.contMDiff_hamiltonianVectorField (n := ∞) le_rfl
     (((contDiff_pi.1 (contDiff_oscillatorEnergies m ν)) i).contMDiff (n := ∞ + 1))
   rw [← hσ.eq_hamiltonianFlowAction _ _ _ (oscillatorRotationHom hm hν) hv fun i t ↦ ?_]
@@ -515,7 +515,7 @@ frequencies, a point at which every energy is positive), the stabilizer of the H
 action of the energies is the lattice `⊕ᵢ (2π / νᵢ) ℤ`. -/
 theorem hamiltonianFlowStabilizer_oscillatorEnergies (hm : ∀ i, m i ≠ 0) (hν : ∀ i, ν i ≠ 0)
     {x : 𝕍 × 𝕍} (hx : ∀ i, (x.1 i, x.2 i) ≠ 0) :
-    (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+    (SymplecticForm.isSymplectic_constSmooth canSymplecticForm).hamiltonianFlowStabilizer
         (contDiff_oscillatorEnergies m ν).contMDiff (poissonBracket_oscillatorEnergies_eq_zero m ν)
         (fun i ↦ isCompleteVectorField_hamiltonianVectorField_oscillatorEnergies (hm i) (hν i)) x =
       AddSubgroup.pi univ fun i ↦ AddSubgroup.zmultiples (2 * π / ν i) := by
@@ -534,7 +534,7 @@ pair vanishes, the period lattice is the transpose lattice of `2π` times the de
 actions as functions of the energies: `2π (D_I f)^(-T) ℤ^ι` for the energies `f(I) = (νᵢ Iᵢ)ᵢ`. -/
 theorem hamiltonianFlowStabilizer_oscillatorEnergies_eq_transposeLattice (hm : ∀ i, m i ≠ 0)
     (hν : ∀ i, ν i ≠ 0) {x : 𝕍 × 𝕍} (hx : ∀ i, (x.1 i, x.2 i) ≠ 0) :
-    (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+    (SymplecticForm.isSymplectic_constSmooth canSymplecticForm).hamiltonianFlowStabilizer
         (contDiff_oscillatorEnergies m ν).contMDiff (poissonBracket_oscillatorEnergies_eq_zero m ν)
         (fun i ↦ isCompleteVectorField_hamiltonianVectorField_oscillatorEnergies (hm i) (hν i)) x =
       ((2 * π) • fderiv ℝ (fun c : ι → ℝ ↦ fun i ↦ c i / ν i)
@@ -600,9 +600,9 @@ local notation "𝕍₂" => EuclideanSpace ℝ (Fin 2)
 
 variable {G : 𝕍₂ × 𝕍₂ → Fin 2 → ℝ} (hG : ContMDiff 𝓘(ℝ, 𝕍₂ × 𝕍₂) 𝓘(ℝ, Fin 2 → ℝ) ∞ G)
   (hcommG : ∀ i j x,
-    (stdSymplecticForm (V := 𝕍₂)).constSmooth.poissonBracket (G · i) (G · j) x = 0)
+    (canSymplecticForm (V := 𝕍₂)).constSmooth.poissonBracket (G · i) (G · j) x = 0)
   (hcG : ∀ i, IsCompleteVectorField
-    ((stdSymplecticForm (V := 𝕍₂)).constSmooth.hamiltonianVectorField (G · i)))
+    ((canSymplecticForm (V := 𝕍₂)).constSmooth.hamiltonianVectorField (G · i)))
   (hGE : ∀ x, G x = !![2, 1; 0, 1] *ᵥ oscillatorEnergies 1 1 x)
 include hGE
 
@@ -611,9 +611,9 @@ recombination `G = A E = (2E₀ + E₁, E₁)` of the energies `E` of two oscill
 frequency, the stabilizer of `x` for `G` is the preimage of the stabilizer of `x` for `E` under
 `w ↦ w A`. -/
 theorem hamiltonianFlowStabilizer_eq_comap_of_eq_mulVec_oscillatorEnergies (x : 𝕍₂ × 𝕍₂) :
-    (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+    (SymplecticForm.isSymplectic_constSmooth canSymplecticForm).hamiltonianFlowStabilizer
         hG hcommG hcG x =
-      ((SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+      ((SymplecticForm.isSymplectic_constSmooth canSymplecticForm).hamiltonianFlowStabilizer
         (contDiff_oscillatorEnergies 1 1).contMDiff (poissonBracket_oscillatorEnergies_eq_zero 1 1)
         (fun _ ↦ isCompleteVectorField_hamiltonianVectorField_oscillatorEnergies (m := 1) (ν := 1)
           one_ne_zero one_ne_zero) x).comap !![2, 1; 0, 1].vecMulLinear.toAddMonoidHom :=
@@ -630,7 +630,7 @@ turning the two phase planes through the angles `2w₀` and `w₀ + w₁`, so th
 is `{π (a, 2b - a) | a, b ∈ ℤ}`, spanned by `π (1, -1)` and `2π (0, 1)`. -/
 theorem mem_hamiltonianFlowStabilizer_iff_of_eq_mulVec_oscillatorEnergies {x : 𝕍₂ × 𝕍₂}
     (hx : ∀ i, (x.1 i, x.2 i) ≠ 0) {w : Fin 2 → ℝ} :
-    w ∈ (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+    w ∈ (SymplecticForm.isSymplectic_constSmooth canSymplecticForm).hamiltonianFlowStabilizer
         hG hcommG hcG x ↔
       ∃ a b : ℤ, w = ![π * a, π * (2 * b - a)] := by
   have hwA : w ᵥ* !![2, 1; 0, 1] = ![2 * w 0, w 0 + w 1] := by
@@ -659,7 +659,7 @@ a point at which neither phase plane coordinate pair vanishes, the period lattic
 transpose lattice `2π Bᵀ ℤ² = 2π (D_I G)^(-T) ℤ²`. -/
 theorem hamiltonianFlowStabilizer_eq_transposeLattice_of_eq_mulVec_oscillatorEnergies
     {x : 𝕍₂ × 𝕍₂} (hx : ∀ i, (x.1 i, x.2 i) ≠ 0) :
-    (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+    (SymplecticForm.isSymplectic_constSmooth canSymplecticForm).hamiltonianFlowStabilizer
         hG hcommG hcG x =
       ((2 * π) •
         (Matrix.toLin' !![1 / 2, -1 / 2; 0, 1]).toContinuousLinearMap).transposeLattice := by
@@ -683,7 +683,7 @@ two phase planes through the angles `2π` and `π`. Since `π (1, 0) = 2π B (1,
 `B = (D_I G)⁻¹`, the lattice `2π B ℤ²`, formed without the transpose, is not the period lattice. -/
 theorem notMem_hamiltonianFlowStabilizer_of_eq_mulVec_oscillatorEnergies {x : 𝕍₂ × 𝕍₂}
     (hx : ∀ i, (x.1 i, x.2 i) ≠ 0) :
-    ![π, 0] ∉ (SymplecticForm.isSymplectic_constSmooth stdSymplecticForm).hamiltonianFlowStabilizer
+    ![π, 0] ∉ (SymplecticForm.isSymplectic_constSmooth canSymplecticForm).hamiltonianFlowStabilizer
         hG hcommG hcG x := by
   rw [mem_hamiltonianFlowStabilizer_iff_of_eq_mulVec_oscillatorEnergies hG hcommG hcG hGE hx]
   rintro ⟨a, b, h⟩

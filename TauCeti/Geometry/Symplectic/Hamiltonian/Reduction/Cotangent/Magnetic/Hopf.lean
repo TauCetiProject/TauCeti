@@ -48,9 +48,9 @@ and this file constructs that identification.
 
 Concretely, along a smooth family `f` of covectors `p` at `z` on the level `p(-i z) = c` of the
 cotangent moment map, the magnetic reduction map of `α` along the Hopf map
-(`TauCeti.CotangentBundle.magneticReductionMap`) pulls the twisted form `ω_(S²) + π^* β_c` back to
+(`TauCeti.CotangentBundle.magneticReductionMap`) pulls the twisted form `ω_(S²) - π^* β_c` back to
 the canonical symplectic form of `T*S³`. This is
-`TauCeti.CotangentBundle.mpullback_magneticReductionMap_hopfMap_comp_symplecticForm_add_mpullback`.
+`TauCeti.CotangentBundle.mpullback_magneticReductionMap_hopfMap_comp_symplecticForm_sub_mpullback`.
 
 **The reduced space.** Read in `ℂ` by the derivative at `1` of the inclusion `ι : Circle → ℂ`,
 an element `ξ` of the Lie algebra of the circle is `s i` for the real number
@@ -62,7 +62,7 @@ which `2c λ|S³` takes the value `c s`
 cotangent reduction along the Hopf map, whose fibres are the circle orbits, identifies the
 Marsden–Weinstein–Meyer reduced space `T*S³ //_c S¹` with `T*S²`
 (`TauCeti.CotangentBundle.hopfReducedSpaceDiffeomorph`). This diffeomorphism carries the reduced
-symplectic form to `ω + π^* ((c / 2) σ)`
+symplectic form to `ω - π^* ((c / 2) σ)`
 (`TauCeti.CotangentBundle.mpullback_hopfReducedSpaceDiffeomorph_twistedSymplecticForm`).
 
 ## Main results
@@ -73,10 +73,10 @@ symplectic form to `ω + π^* ((c / 2) σ)`
 * `TauCeti.integralTopForm_of_mpullback_hopfMap_eq_mextDerivₗ`: it integrates to `2πc`.
 * `TauCeti.notMem_exactForms_of_mpullback_hopfMap_eq_mextDerivₗ`: it is not exact for `c ≠ 0`.
 * magnetic reduction of `T*S³` along the Hopf map at `c`:
-  `TauCeti.CotangentBundle.mpullback_magneticReductionMap_hopfMap_comp_symplecticForm_add_mpullback`
+  `TauCeti.CotangentBundle.mpullback_magneticReductionMap_hopfMap_comp_symplecticForm_sub_mpullback`
 * `TauCeti.CotangentBundle.hopfReducedSpaceDiffeomorph`,
   `TauCeti.CotangentBundle.mpullback_hopfReducedSpaceDiffeomorph_twistedSymplecticForm`: the
-  reduced space `T*S³ //_c S¹` is `T*S²` with the twisted form `ω + π^* ((c / 2) σ)`.
+  reduced space `T*S³ //_c S¹` is `T*S²` with the twisted form `ω - π^* ((c / 2) σ)`.
 
 ## References
 
@@ -196,9 +196,9 @@ variable {EX HX : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [Topologic
 /-- **Magnetic reduction of `T*S³` along the Hopf map.** Let `f` be a smooth family of covectors
 `p` at `z ∈ S³` on the level `p(-i z) = c` of the moment map of the circle action
 `z ↦ e^(-iθ) z`. Then the magnetic reduction map of the one-form `2c λ|S³` along the Hopf map pulls
-the twisted form `ω_(S²) + π^* ((c / 2) σ)` of `T*S²` back along `f` to the canonical symplectic
+the twisted form `ω_(S²) - π^* ((c / 2) σ)` of `T*S²` back along `f` to the canonical symplectic
 form of `T*S³`. -/
-theorem CotangentBundle.mpullback_magneticReductionMap_hopfMap_comp_symplecticForm_add_mpullback
+theorem CotangentBundle.mpullback_magneticReductionMap_hopfMap_comp_symplecticForm_sub_mpullback
     (hΩ : ∀ v w, Ω v w = (⟪v, w⟫_ℂ).im) (c : ℝ) {f : X → CotangentBundle (𝓡 3) S³}
     (hf : ContMDiff IX ((𝓡 3).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ)) ∞ f)
     (hc : ∀ x v, mvfderiv (𝓡 3) ((↑) : S³ → ℂ²) (f x).proj v = I • ((f x).proj : ℂ²) →
@@ -209,11 +209,11 @@ theorem CotangentBundle.mpullback_magneticReductionMap_hopfMap_comp_symplecticFo
         (CotangentBundle.contMDiff_magneticReductionMap_comp isSubmersion_hopfMap hf
           (fun x _ hv ↦ add_smul_sphereContactForm_apply_eq_zero_of_mfderiv_hopfMap_eq_zero hΩ
             (hc x) hv) le_rfl)
-        (CotangentBundle.symplecticForm (𝓡 2) S² +
+        (CotangentBundle.symplecticForm (𝓡 2) S² -
           SmoothForm.mpullback (Bundle.TotalSpace.proj : CotangentBundle (𝓡 2) S² → S²)
             (Bundle.contMDiff_proj _) ((c / 2) • sphereAreaForm)) =
       SmoothForm.mpullback f hf (CotangentBundle.symplecticForm (𝓡 3) S³) :=
-  CotangentBundle.mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback
+  CotangentBundle.mpullback_magneticReductionMap_comp_symplecticForm_sub_mpullback
     isSubmersion_hopfMap ((mpullback_hopfMap_eq_mextDerivₗ_iff hΩ c).2 rfl) hf
     fun x _ hv ↦ add_smul_sphereContactForm_apply_eq_zero_of_mfderiv_hopfMap_eq_zero hΩ (hc x) hv
 
@@ -242,7 +242,7 @@ moment map `⟨μ(z, p), ξ⟩ = p(ξ_(S³)(z))`. Its level `μ⁻¹(-c Im ∘ �
 of the Marsden–Weinstein–Meyer theorem, is diffeomorphic to `T*S²`. The orbit of a covector `p` at
 `z` goes to the covector `p'` at `hopfMap z` with `p + 2c λ_z = p' ∘ d(hopfMap)_z`
 (`TauCeti.CotangentBundle.hopfReducedSpaceDiffeomorph_mk`), and the reduced symplectic form
-corresponds to the twisted form `ω + π^* ((c / 2) σ)` of `T*S²`
+corresponds to the twisted form `ω - π^* ((c / 2) σ)` of `T*S²`
 (`TauCeti.CotangentBundle.mpullback_hopfReducedSpaceDiffeomorph_twistedSymplecticForm`). This is
 magnetic cotangent reduction along the Hopf map
 (`TauCeti.CotangentBundle.magneticOrbitSubmersionReducedSpaceDiffeomorph`) for the one-form
@@ -302,7 +302,7 @@ theorem CotangentBundle.hopfReducedSpaceDiffeomorph_mk_snd_apply_mfderiv
     isSubmersion_hopfMap hopfMap_surjective _ z v
 
 /-- **The Hopf reduced space of `T*S³` is `T*S²` with a magnetic term.** The diffeomorphism
-`T*S³ //_c S¹ ≅ T*S²` pulls the twisted form `ω + π^* ((c / 2) σ)` of `T*S²` back to the reduced
+`T*S³ //_c S¹ ≅ T*S²` pulls the twisted form `ω - π^* ((c / 2) σ)` of `T*S²` back to the reduced
 symplectic form `η` of the Marsden–Weinstein–Meyer theorem, the form on the reduced space with
 `π^* η = i^* ω` for the orbit projection `π` and the inclusion `i` of the level into `T*S³`. The
 magnetic term `(c / 2) σ` is `c` times the curvature of the Hopf connection, and for `c ≠ 0` it is
@@ -324,7 +324,7 @@ theorem CotangentBundle.mpullback_hopfReducedSpaceDiffeomorph_twistedSymplecticF
             (CotangentBundle.symplecticForm (𝓡 3) S³) →
         SmoothForm.mpullback (CotangentBundle.hopfReducedSpaceDiffeomorph Ω h hreg hn d hΩ)
             (CotangentBundle.hopfReducedSpaceDiffeomorph Ω h hreg hn d hΩ).contMDiff
-            (CotangentBundle.twistedSymplecticForm ((c / 2) • sphereAreaForm)) = η :=
+            (CotangentBundle.twistedSymplecticForm (-((c / 2) • sphereAreaForm))) = η :=
   CotangentBundle.mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplecticForm
     hreg hn d isSubmersion_hopfMap hopfMap_surjective _
     ((mpullback_hopfMap_eq_mextDerivₗ_iff hΩ c).2 rfl)

@@ -33,7 +33,7 @@ On the complex line with its standard area form this is the bound for a disc
 (`TauCeti.ofReal_pi_mul_sq_le_contractibleHZCapacity`).
 
 The lower bound comes from the squared distance `F(y) = ‖y - p‖²`. Its Hamiltonian vector field is
-the infinitesimal rotation `y ↦ -2 J (y - p)` about `p`
+the infinitesimal rotation `y ↦ 2 J (y - p)` about `p`
 (`TauCeti.SymplecticForm.hamiltonianVectorField_norm_sub_sq`), which is `2`-Lipschitz since `J` is
 an isometry. By Yorke's theorem (`Function.Periodic.eq_const_of_hasDerivAt_of_lipschitzOnWith`) a
 periodic orbit of a `2`-Lipschitz field with period `T < π` is constant. This is independent of any
@@ -83,14 +83,14 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- If the inner product of `V` is the metric `ω(·, J ·)`, no level `‖y - p‖² = s` of the squared
 distance to `p` carries a closed characteristic of period at most `τ < π`, whatever set
-contractibility is tested in: the Hamiltonian vector field `y ↦ -2 J (y - p)` is `2`-Lipschitz, so
+contractibility is tested in: the Hamiltonian vector field `y ↦ 2 J (y - p)` is `2`-Lipschitz, so
 by Yorke's theorem its periodic orbits of period less than `π` are constant. -/
 private theorem not_hasContractibleClosedCharacteristicOfPeriodLE_norm_sub_sq
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (p : V) (W : Set V) (s : ℝ) {τ : ℝ} (hτ : τ < Real.pi) :
     ¬ω.constSmooth.HasContractibleClosedCharacteristicOfPeriodLE W (fun y ↦ ‖y - p‖ ^ 2) s τ := by
-  -- The Hamiltonian vector field is the infinitesimal rotation `-2 J (y - p)`, which is
+  -- The Hamiltonian vector field is the infinitesimal rotation `2 J (y - p)`, which is
   -- `2`-Lipschitz because `J` is an isometry.
-  have hX : LipschitzWith 2 fun y : V ↦ (-2 : ℝ) • J (y - p) :=
+  have hX : LipschitzWith 2 fun y : V ↦ (2 : ℝ) • J (y - p) :=
     LipschitzWith.of_dist_le_mul fun v w ↦ by
       rw [dist_eq_norm, dist_eq_norm, ← smul_sub, ← J.apply_sub, sub_sub_sub_cancel_right,
         norm_smul, ω.norm_apply_eq_norm_of_apply_apply_self_eq_inner (fun v ↦ hg v v)]

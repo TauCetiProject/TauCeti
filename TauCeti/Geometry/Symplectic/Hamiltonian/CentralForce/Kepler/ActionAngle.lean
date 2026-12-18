@@ -58,7 +58,7 @@ checked as follows.
 * `TauCeti.centralForceEnergyMomentumMap_keplerPeriapsisState`: the pericentre state has the
   prescribed energy and angular momentum.
 * `TauCeti.contDiffAt_keplerPeriapsisState`,
-  `TauCeti.stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero`: on the regular bound values the
+  `TauCeti.canSymplecticForm_fderiv_keplerPeriapsisState_eq_zero`: on the regular bound values the
   pericentre state is smooth, and everywhere the standard symplectic form vanishes on its tangent
   vectors.
 * `TauCeti.exists_lagrangian_section_centralForceEnergyMomentumMap_kepler`: the pericentre states
@@ -169,8 +169,8 @@ theorem contDiffAt_keplerPeriapsisState (hm : 0 < m) (hκ : 0 < κ) {c : Fin 2 �
 values in the product of the line of `b₀` with the line of `b₁`, which are orthogonal, so the
 standard symplectic form `⟪q, p'⟫ - ⟪p, q'⟫` vanishes on any two of its values. Where the map is not
 differentiable its `fderiv` is zero, so this holds at every value `c`. -/
-theorem stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero (m κ : ℝ) (c v w : Fin 2 → ℝ) :
-    stdSymplecticForm (fderiv ℝ (keplerPeriapsisState b m κ) c v)
+theorem canSymplecticForm_fderiv_keplerPeriapsisState_eq_zero (m κ : ℝ) (c v w : Fin 2 → ℝ) :
+    canSymplecticForm (fderiv ℝ (keplerPeriapsisState b m κ) c v)
       (fderiv ℝ (keplerPeriapsisState b m κ) c w) = 0 := by
   by_cases hd : DifferentiableAt ℝ (keplerPeriapsisState b m κ) c
   swap
@@ -189,7 +189,7 @@ theorem stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero (m κ : ℝ) (c v 
   have hS : HasFDerivAt S
       (((fderiv ℝ r c).smulRight (b 0)).prod ((fderiv ℝ g c).smulRight (b 1))) c :=
     (hr.hasFDerivAt.smul_const (b 0)).prodMk (hg.hasFDerivAt.smul_const (b 1))
-  rw [hS.fderiv, stdSymplecticForm_apply]
+  rw [hS.fderiv, canSymplecticForm_apply]
   simp [inner_smul_left, inner_smul_right, b.inner_eq_ite]
 
 /-! ### Global action–angle coordinates -/
@@ -214,7 +214,7 @@ theorem exists_lagrangian_section_centralForceEnergyMomentumMap_kepler (hm : 0 <
           ((s c : puncturedPhaseSpace V) : V × V) = c) ∧
         SmoothForm.mpullback s hs (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
           (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
-            (stdSymplecticForm (V := V)).constSmooth)) = 0 := by
+            (canSymplecticForm (V := V)).constSmooth)) = 0 := by
   have hval (c : U) := mem_keplerBoundRegularValues.1 (hU c.property)
   have hF (c : U) : centralForceEnergyMomentumMap b m (fun r ↦ -κ / r)
       (keplerPeriapsisState b m κ c) = c :=
@@ -243,7 +243,7 @@ theorem exists_lagrangian_section_centralForceEnergyMomentumMap_kepler (hm : 0 <
     SmoothBundleForm.eval₂_zero, hcomp, Manifold.mfderiv_comp_subtype_val_apply,
     Manifold.mfderiv_comp_subtype_val_apply, mfderiv_eq_fderiv]
   exact (SymplecticForm.constSmooth_apply _ _ _ _).trans
-    (stdSymplecticForm_fderiv_keplerPeriapsisState_eq_zero b m κ c v w)
+    (canSymplecticForm_fderiv_keplerPeriapsisState_eq_zero b m κ c v w)
 
 /-- The actions `(E, ℓ) ↦ (κ √(m / (-2E)) - |ℓ|, ℓ)` of the bound Kepler problem: the radial action
 and the signed angular action as functions of the energy and the angular momentum. -/
@@ -350,12 +350,12 @@ theorem exists_injective_actionAngle_centralForceEnergyMomentumMap_kepler (hm : 
               (Fin 2 → AddCircle (2 * π))) =
           SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
             (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
-              (stdSymplecticForm (V := V)).constSmooth) ∧
+              (canSymplecticForm (V := V)).constSmooth) ∧
         ∀ y, CotangentBundle.torusActions (2 * π) (Φ y) =
           ![keplerRadialAction b m κ ((y : puncturedPhaseSpace V) : V × V),
             angularMomentum (b 0) (b 1) ((y : puncturedPhaseSpace V) : V × V)] := by
   set h := isLagrangianTorusFibration_centralForceEnergyMomentumMap_kepler b hm hκ hU
-  have hσc := (((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := V))
+  have hσc := (((SymplecticForm.isSymplectic_constSmooth (canSymplecticForm (V := V))
     ).mpullback_subtype_val (puncturedPhaseSpace V)).mpullback_subtype_val
     (U.comap ⟨_, (isIntegrableSystem_centralForceEnergyMomentumMap b hm.ne'
       (contDiffOn_kepler_potential κ)).contMDiff.continuous⟩)).isClosed

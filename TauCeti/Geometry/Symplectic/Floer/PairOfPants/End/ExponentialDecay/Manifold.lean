@@ -52,7 +52,7 @@ converges to it in `C¹`
 (`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart`, in the same namespace): the
 form in which the energy identity of a pair of pants at cap classes of its asymptotic orbits asks
 for the convergence of the input ends
-(`integral_floerEnergyDensity_eq_action_add_action_sub_action`, in the same namespace); for the
+(`integral_floerEnergyDensity_eq_action_sub_action_sub_action`, in the same namespace); for the
 output end the identity asks for this convergence read in the reflected chart
 `(s, t) ↦ φ_∞(-s, t)`, which follows from it. For a Floer solution on `S` these two readings are
 `exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf` and
@@ -306,7 +306,7 @@ of `φ` and converges to the stationary cylinder of `ξ` in `C¹`: for every `ε
 `‖φ(u(φ_q(±s, t))) - ξ(t)‖ + ‖d(φ ∘ u ∘ φ_q)(±s, t) - dt ⊗ ξ'(t)‖ ≤ ε`
 
 for every `t`. For the input ends these are the end hypotheses of the energy identity of a pair
-of pants at cap classes, `integral_floerEnergyDensity_eq_action_add_action_sub_action`; for the
+of pants at cap classes, `integral_floerEnergyDensity_eq_action_sub_action_sub_action`; for the
 output end that identity reads the convergence in the reflected chart `(s, t) ↦ φ_∞(-s, t)`,
 which follows from this one. The loop `ξ` is an orbit of `H'_q`, smooth since `H'_q` is, and lies in
 the image of `B`, hence in the target of `φ`. -/
@@ -375,7 +375,7 @@ source of `φ` and, for every `ε > 0`, eventually
 `‖φ(u(φ_r(s, t))) - ξ(t)‖ + ‖d(φ ∘ u ∘ φ_r)(s, t) - dt ⊗ ξ'(t)‖ ≤ ε`
 
 for every `t`. These are the input end hypotheses of the energy identity of a pair of pants at cap
-classes, `integral_floerEnergyDensity_eq_action_add_action_sub_action`. -/
+classes, `integral_floerEnergyDensity_eq_action_sub_action_sub_action`. -/
 theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf
     (hω : ω.IsNondegenerate) {r : Puncture} (hr : r ≠ inf) {Hr : ℝ → M → ℝ}
     (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
@@ -439,7 +439,7 @@ the source of `φ` and, for every `ε > 0`, eventually
 for every `t`. Reversing the height does not change the distance of the derivative to that of a
 stationary cylinder (`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`). These are the output
 end hypotheses of the energy identity of a pair of pants at cap classes,
-`integral_floerEnergyDensity_eq_action_add_action_sub_action`. -/
+`integral_floerEnergyDensity_eq_action_sub_action_sub_action`. -/
 theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_inf
     (hω : ω.IsNondegenerate) {Hr : ℝ → M → ℝ}
     (hKH : ∀ w x, T₀ ≤ inf.endSign * (inf.endCoord w).re →

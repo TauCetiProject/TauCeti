@@ -48,8 +48,8 @@ it. Such a point is a global minimum of a component `μ^ξ` for some nonzero `ξ
   stabilizer, and `W` is isotropic with `dim W = dim G - dim 𝔥`, so
   `dim T_x M = 2 (dim W + dim 𝔥)`.
 * **A semidefinite Hessian.** The linear algebra of
-  `TauCeti.SymplecticForm.exists_ne_zero_forall_apply_apply_nonneg` gives `ξ ≠ 0` in `𝔥` with
-  `σ_x(A_ξ v, v) ≥ 0`. This is the Hessian of `μ^ξ` at its critical point `x`
+  `TauCeti.SymplecticForm.exists_ne_zero_forall_apply_apply_nonneg`, applied to `ξ ↦ -A_ξ`, gives
+  `ξ ≠ 0` in `𝔥` with `-σ_x(A_ξ v, v) ≥ 0`. This is the Hessian of `μ^ξ` at its critical point `x`
   (`TauCeti.SmoothTwoForm.IsMomentMap.exists_ne_zero_forall_criticalHessian_nonneg`), so the Morse
   index of `μ^ξ` there is zero.
 * **Local minima are global.** The Morse–Bott component `μ^ξ` has even indices and convexity
@@ -137,10 +137,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The linear algebra of the isotropy action.** On a compact connected symplectic manifold
 without boundary with a smooth symplectic action of a compact commutative Lie group, with moment
-map `μ` and `dim M ≤ 2 dim G`, the linearized isotropy action `A : 𝔤_x → sp(T_x M, σ_x)` at `x`
-satisfies the hypotheses of `TauCeti.SymplecticForm.exists_ne_zero_forall_apply_apply_nonneg`,
-with the orbit tangent space as the fixed isotropic subspace, and `σ_x(A_ξ v, v)` is the Hessian
-of `μ^ξ` at its critical point `x`. -/
+map `μ` and `dim M ≤ 2 dim G`, the negated linearized isotropy action
+`A : 𝔤_x → sp(T_x M, σ_x)`, `A_ξ = L_{-ξ}`, at `x` satisfies the hypotheses of
+`TauCeti.SymplecticForm.exists_ne_zero_forall_apply_apply_nonneg`, with the orbit tangent space as
+the fixed isotropic subspace, and `σ_x(A_ξ v, v)` is the Hessian of `μ^ξ` at its critical point
+`x`. -/
 private theorem exists_isotropyLinearization_data
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
     (hσ : σ.IsSymplectic)
@@ -151,7 +152,7 @@ private theorem exists_isotropyLinearization_data
         Module.End ℝ (TangentSpace 𝓘(ℝ, E') x))
       (J : AlmostComplexStructure (TangentSpace 𝓘(ℝ, E') x))
       (W : Submodule ℝ (TangentSpace 𝓘(ℝ, E') x)),
-      (∀ ξ v, A ξ v = isotropyLinearization 𝓘(ℝ, E') x ξ v) ∧
+      (∀ ξ v, A ξ v = isotropyLinearization 𝓘(ℝ, E') x (-ξ) v) ∧
       (∀ (ξ : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x) v,
         criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y ξ) x v v =
           hσ.isNondegenerate.symplecticFormAt x (A ξ v) v) ∧
@@ -168,37 +169,41 @@ private theorem exists_isotropyLinearization_data
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   have hσG := SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) hG
   set a := InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M with ha
-  -- The linearized isotropy action `A : 𝔤_x → sp(T_x M, σ_x)`, `A_ξ = d/dt|₀ d(exp (t ξ))_x`.
+  -- The negated linearized isotropy action `A : 𝔤_x → sp(T_x M, σ_x)`,
+  -- `A_ξ = d/dt|₀ d(exp (-t ξ))_x`.
   have hσx : ∀ g ∈ MulAction.stabilizer G x, SmoothForm.mpullback (fun y : M ↦ g • y)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ := fun g _ ↦ hG g
   let A : a.isotropy x →ₗ[ℝ] Module.End ℝ (TangentSpace 𝓘(ℝ, E') x) :=
     (skewAdjointLieSubalgebra
       (hσ.isNondegenerate.symplecticFormAt x).toBilinForm).toSubmodule.subtype.comp
-        (hσ.isNondegenerate.isotropySkewAdjoint hσx)
+        ((hσ.isNondegenerate.isotropySkewAdjoint hσx).comp (-LinearMap.id))
   have hAv (ξ : a.isotropy x) (v : TangentSpace 𝓘(ℝ, E') x) :
-      A ξ v = isotropyLinearization 𝓘(ℝ, E') x ξ v :=
-    hσ.isNondegenerate.coe_isotropySkewAdjoint_apply hσx ξ v
+      A ξ v = isotropyLinearization 𝓘(ℝ, E') x (-ξ) v :=
+    hσ.isNondegenerate.coe_isotropySkewAdjoint_apply hσx (-ξ) v
   have hAeq (ξ : a.isotropy x) :
-      A ξ = ((isotropyLinearization 𝓘(ℝ, E') x ξ : E' →ₗ[ℝ] E') :
+      A ξ = ((isotropyLinearization 𝓘(ℝ, E') x (-ξ) : E' →ₗ[ℝ] E') :
         Module.End ℝ (TangentSpace 𝓘(ℝ, E') x)) :=
-    hσ.isNondegenerate.coe_isotropySkewAdjoint hσx ξ
+    hσ.isNondegenerate.coe_isotropySkewAdjoint hσx (-ξ)
   -- They lie in `sp(T_x M, σ_x)` and are complex linear for a compatible complex structure `J`.
   obtain ⟨J, hJ, hA⟩ :=
     hσ.isNondegenerate.exists_compatible_forall_mem_skewAdjointLieSubalgebra_isComplexLinearMap
       (I := I) hσG x
   refine ⟨A, J, a.orbitTangent x, hAv, fun ξ v ↦ ?_, hJ, fun ξ η ↦ ?_,
-    fun ξ ↦ (hσ.isNondegenerate.isotropySkewAdjoint hσx ξ).property,
-    fun ξ ↦ hAeq ξ ▸ (hA ξ).2, ?_, fun ξ w hw ↦ ?_, ?_⟩
-  -- The Hessian of `μ^ξ` at `x` is `σ_x(A_ξ v, w)`.
-  · rw [h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ.isNondegenerate, ← hAv]
-    exact (hσ.isNondegenerate.symplecticFormAt_apply x _ v).symm
+    fun ξ ↦ (hσ.isNondegenerate.isotropySkewAdjoint hσx (-ξ)).property,
+    fun ξ ↦ hAeq ξ ▸ (hA (-ξ)).2, ?_, fun ξ w hw ↦ ?_, ?_⟩
+  -- The Hessian of `μ^ξ` at `x` is `-σ_x(L_ξ v, w) = σ_x(A_ξ v, w)`.
+  · rw [h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ.isNondegenerate,
+      hσ.isNondegenerate.symplecticFormAt_apply, hAv, map_neg]
+    exact (SmoothBundleForm.eval₂_neg_left ..).symm
   · rw [hAeq, hAeq]
-    exact (commute_isotropyLinearization ξ η).map ContinuousLinearMap.toLinearMapRingHom
+    exact (commute_isotropyLinearization (-ξ) (-η)).map ContinuousLinearMap.toLinearMapRingHom
   -- The orbit tangent space is isotropic, of dimension `dim G - dim 𝔤_x`, and killed by `A`.
   · exact h.isIsotropic_orbitTangent hσ.isNondegenerate
       (h.momentCocycle_eq_zero_of_isLieAbelian hσ.isClosed x) (x := x)
   · obtain ⟨ζ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hw
-    rw [hAv, ha, InfinitesimalAction.fundamental_apply]
+    rw [hAv, map_neg]
+    refine neg_eq_zero.2 ?_
+    rw [ha, InfinitesimalAction.fundamental_apply]
     exact isotropyLinearization_apply_fundamentalVectorField ξ ζ
   · have := a.finrank_orbitTangent_add_finrank_isotropy x
     rw [finrank_tangentSpace (I := I) (1 : G), ha] at this
@@ -243,8 +248,9 @@ theorem span_setOf_forall_criticalHessian_nonneg
       ∀ v, 0 ≤ criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y ξ) x v v} = ⊤ := by
   obtain ⟨A, J, W, hAv, hH, hJ, hcomm, hskew, hAJ, hW, hAW, hdim'⟩ :=
     exists_isotropyLinearization_data h hσ hG hdim x
-  have hA : Function.Injective A := fun ξ η hξη ↦ hinj <| ContinuousLinearMap.ext fun v ↦
-    (hAv ξ v).symm.trans ((LinearMap.congr_fun hξη v).trans (hAv η v))
+  have hA : Function.Injective A := fun ξ η hξη ↦ neg_injective <| hinj <|
+    ContinuousLinearMap.ext fun v ↦
+      (hAv ξ v).symm.trans ((LinearMap.congr_fun hξη v).trans (hAv η v))
   simpa only [hH] using
     SymplecticForm.span_setOf_forall_apply_apply_nonneg hJ hA hcomm hskew hAJ hW hAW hdim'
 

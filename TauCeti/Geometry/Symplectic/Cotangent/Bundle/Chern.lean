@@ -14,7 +14,7 @@ public import TauCeti.Topology.VectorBundle.Smul
 # The first Chern number of a cotangent bundle vanishes on spheres and tori
 
 Let `T*M = TauCeti.CotangentBundle I M` be the cotangent bundle of a manifold with a
-finite-dimensional model, with its canonical symplectic form `ω = -dλ`
+finite-dimensional model, with its canonical symplectic form `ω = dλ`
 (`TauCeti.CotangentBundle.symplecticForm`). This file proves that the first Chern number of `ω`
 vanishes on every sphere: `c₁ : π₂(T*M, p) → ℤ` is zero at every point `p`
 (`TauCeti.CotangentBundle.firstChernHom_symplecticForm_eq_zero`). Together with the exactness of
@@ -132,15 +132,15 @@ theorem firstChernHom_symplecticForm_eq_zero (p : CotangentBundle I M) :
   SmoothTwoForm.IsNondegenerate.firstChernHom_eq_zero_of_mpullback_eq_neg _ (fiberNeg I M)
     mpullback_fiberNeg_symplecticForm (fiberNegHomotopy I M) p
 
-/-- **Cotangent bundles are symplectically atoroidal**: the canonical symplectic form `ω = -dλ` is
+/-- **Cotangent bundles are symplectically atoroidal**: the canonical symplectic form `ω = dλ` is
 exact, so the symplectic area of every torus vanishes, and the first Chern number of every torus
 vanishes. -/
 theorem isSymplecticallyAtoroidal_symplecticForm :
     (symplecticForm I M).IsSymplecticallyAtoroidal where
   isNondegenerate := isSymplectic_symplecticForm.isNondegenerate
   vanishesOnTori := by
-    rw [← mextDeriv_neg_liouvilleForm]
-    exact vanishesOnTori_mextDeriv ((-liouvilleForm I M).isSmoothForm.of_le (by simp))
+    rw [← mextDeriv_liouvilleForm]
+    exact vanishesOnTori_mextDeriv ((liouvilleForm I M).isSmoothForm.of_le (by simp))
   torusChernNumber_eq_zero u := by
     have h := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
     let G := EuclideanSpace ℂ (Fin (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) / 2))

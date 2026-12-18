@@ -25,8 +25,8 @@ inner product is the metric of a compatible complex structure `J`, `ω(u, J v) =
 file describes their characteristic foliation and their closed characteristics
 (`TauCeti.SmoothTwoForm.HasContractibleClosedCharacteristic`).
 
-The integral curves of the Hamiltonian vector field `X_H(y) = -2 a J y` are exactly the rotations
-`t ↦ cos (2 a t) x - sin (2 a t) J x` along the complex lines of `J`
+The integral curves of the Hamiltonian vector field `X_H(y) = 2 a J y` are exactly the rotations
+`t ↦ cos (2 a t) x + sin (2 a t) J x` along the complex lines of `J`
 (`TauCeti.SymplecticForm.isMIntegralCurve_constSmooth_hamiltonianVectorField_mul_norm_sq_iff`).
 So every leaf of the characteristic foliation of a sphere is a great circle in a complex line, and
 every one of them is closed, of least period `π / |a|`:
@@ -47,8 +47,8 @@ every dimension; the case of the plane is `TauCeti.hasContractibleAlmostExistenc
 On a complex inner product space `G`, such as `ℂⁿ`, with the symplectic form `Im ⟪·, ·⟫_ℂ`
 (`TauCeti.imInnerSymplecticForm`), which on `ℂⁿ` is the standard form `Σⱼ dqⱼ ∧ dpⱼ` in the
 coordinates `zⱼ = qⱼ + i pⱼ`, and with `J` the multiplication by `i`, the rotations are the curves
-`t ↦ e^{-it} z`. So the characteristic foliation of the unit sphere `S²ⁿ⁻¹ ⊂ ℂⁿ` consists of the
-Hopf circles, run clockwise by the flow of `|z|² / 2` with period `2π`
+`t ↦ e^{it} z`. So the characteristic foliation of the unit sphere `S²ⁿ⁻¹ ⊂ ℂⁿ` consists of the
+Hopf circles, run counterclockwise by the flow of `|z|² / 2` with period `2π`
 (`TauCeti.SymplecticForm.isMIntegralCurve_imInnerSymplecticForm_norm_sq_div_two_iff`). They are
 the Reeb orbits of the standard contact form of the sphere
 (`TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff_eq_circleExp_smul`),
@@ -88,12 +88,12 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **The characteristic foliation of the spheres.** If the inner product of `V` is the metric
 `ω(·, J ·)`, a curve is an integral curve of the Hamiltonian vector field of `y ↦ a ‖y‖²` for the
-constant form `ω` exactly when it is the rotation `t ↦ cos (2 a t) γ(0) - sin (2 a t) J γ(0)` of
+constant form `ω` exactly when it is the rotation `t ↦ cos (2 a t) γ(0) + sin (2 a t) J γ(0)` of
 its initial value along the complex line of `J` through it. -/
 theorem isMIntegralCurve_constSmooth_hamiltonianVectorField_mul_norm_sq_iff
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {γ : ℝ → V} :
     IsMIntegralCurve γ (ω.constSmooth.hamiltonianVectorField fun y ↦ a * ‖y‖ ^ 2) ↔
-      ∀ t, γ t = Real.cos (2 * a * t) • γ 0 - Real.sin (2 * a * t) • J (γ 0) := by
+      ∀ t, γ t = Real.cos (2 * a * t) • γ 0 + Real.sin (2 * a * t) • J (γ 0) := by
   rw [hamiltonianVectorField_constSmooth]
   refine isMIntegralCurve_iff_isIntegralCurve.trans
     ⟨fun h ↦ eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq hg h, fun h t ↦ ?_⟩
@@ -117,10 +117,10 @@ theorem hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq [Nontrivial V]
   have hx0 : x ≠ 0 := by
     rintro rfl
     simp [← hx] at hc
-  set γ : ℝ → V := fun t ↦ Real.cos (2 * a * t) • x - Real.sin (2 * a * t) • J x
+  set γ : ℝ → V := fun t ↦ Real.cos (2 * a * t) • x + Real.sin (2 * a * t) • J x
   have hγ0 : γ 0 = x := by simp [γ]
   have hγ := hasDerivAt_hamiltonianVectorField_mul_norm_sq hg a x
-  have hlev (t : ℝ) : a * ‖γ t‖ ^ 2 = c := by rw [norm_cos_smul_sub_sin_smul hg, hx]
+  have hlev (t : ℝ) : a * ‖γ t‖ ^ 2 = c := by rw [norm_cos_smul_add_sin_smul hg, hx]
   have hT : 0 < Real.pi / |a| := div_pos Real.pi_pos (abs_pos.2 ha)
   have hper : Periodic γ (Real.pi / |a|) := by
     refine (periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq hg hγ _).2 (Or.inr ?_)
@@ -143,7 +143,7 @@ theorem hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq [Nontrivial V]
   · -- Half a period later the rotation has reached `-x`.
     rw [hγ0]
     have h2 : 2 * a * (Real.pi / (2 * a)) = Real.pi := by field_simp
-    simp only [γ, h2, Real.cos_pi, Real.sin_pi, neg_smul, one_smul, zero_smul, sub_zero]
+    simp only [γ, h2, Real.cos_pi, Real.sin_pi, neg_smul, one_smul, zero_smul, add_zero]
     intro h
     exact hx0 (by simpa [← two_smul ℝ, eq_neg_iff_add_eq_zero] using h.symm)
 
@@ -251,23 +251,23 @@ variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDim
 
 /-- **The characteristic foliation of the spheres of `ℂⁿ` is by Hopf circles.** For the symplectic
 form `Im ⟪·, ·⟫_ℂ` of a complex inner product space, the integral curves of the Hamiltonian vector
-field of `z ↦ ‖z‖² / 2` are exactly the Hopf circles `t ↦ e^{-it} z`, of period `2π`. -/
+field of `z ↦ ‖z‖² / 2` are exactly the Hopf circles `t ↦ e^{it} z`, of period `2π`. -/
 theorem isMIntegralCurve_imInnerSymplecticForm_norm_sq_div_two_iff {γ : ℝ → G} :
     IsMIntegralCurve γ
         ((imInnerSymplecticForm G).constSmooth.hamiltonianVectorField fun z ↦ ‖z‖ ^ 2 / 2) ↔
-      ∀ t, γ t = Circle.exp (-t) • γ 0 := by
+      ∀ t, γ t = Circle.exp t • γ 0 := by
   have hH : (fun z : G ↦ ‖z‖ ^ 2 / 2) = fun z ↦ (1 / 2 : ℝ) * ‖z‖ ^ 2 := by
     funext z
     ring
   rw [hH, isMIntegralCurve_constSmooth_hamiltonianVectorField_mul_norm_sq_iff
     imInnerSymplecticForm_apply_ofComplexModule_eq_inner]
   refine forall_congr' fun t ↦ ?_
-  have hexp : (Circle.exp (-t) : ℂ) = (Real.cos t : ℂ) - (Real.sin t : ℂ) * Complex.I := by
+  have hexp : (Circle.exp t : ℂ) = (Real.cos t : ℂ) + (Real.sin t : ℂ) * Complex.I := by
     rw [Circle.coe_exp, Complex.exp_mul_I]
     push_cast
-    simp [Complex.cos_neg, Complex.sin_neg, sub_eq_add_neg]
+    rfl
   rw [show (2 : ℝ) * (1 / 2) * t = t by ring, Circle.smul_def, hexp]
-  simp only [sub_smul, mul_smul, Complex.coe_smul, AlmostComplexStructure.ofComplexModule_apply]
+  simp only [add_smul, mul_smul, Complex.coe_smul, AlmostComplexStructure.ofComplexModule_apply]
 
 end Hopf
 

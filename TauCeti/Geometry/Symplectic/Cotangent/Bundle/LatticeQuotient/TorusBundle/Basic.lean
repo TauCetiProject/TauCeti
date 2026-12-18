@@ -47,7 +47,7 @@ In general there is no such group action, and the quotient is built here from lo
   (`TauCeti.CotangentBundle.TorusBundle.isLocalDiffeomorph_mk`). The bundle projection descends to
   a submersion `TauCeti.CotangentBundle.TorusBundle.proj : T*B/Λ → B`.
 * **Symplectic structure.** Translating the fibres of `T*B` by a one-form `β` pulls the canonical
-  symplectic form `ω = -dλ` back to `ω - π^* dβ`. So for a closed lattice family the local
+  symplectic form `ω = dλ` back to `ω + π^* dβ`. So for a closed lattice family the local
   translations by lattice vectors preserve `ω`, which is therefore basic for the quotient map and
   descends to a symplectic form `TauCeti.CotangentBundle.TorusBundle.symplecticForm` on `T*B/Λ`,
   the unique two-form pulling back to `ω`.
@@ -617,7 +617,7 @@ private theorem isBasic_symplecticForm (hc : IsClosedLatticeFamily ι Λ) :
     mpullback_latticeTranslate_symplecticForm_apply (fun i ↦ hcl i _ hzU) k]
 
 /-- **The symplectic form of `T*B/Λ`.** For a closed lattice family, the canonical symplectic form
-`ω = -dλ` of `T*B` is invariant under the local translations by lattice vectors, so it descends to
+`ω = dλ` of `T*B` is invariant under the local translations by lattice vectors, so it descends to
 the torus bundle `T*B/Λ`: this is the unique two-form pulling back to `ω`
 (`TauCeti.CotangentBundle.TorusBundle.eq_symplecticForm_iff`). -/
 def symplecticForm (hc : IsClosedLatticeFamily ι Λ) :

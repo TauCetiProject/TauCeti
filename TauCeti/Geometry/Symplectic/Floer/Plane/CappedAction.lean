@@ -48,7 +48,7 @@ clockwise on the negative plane.
 
 **The energy.** Consequently, for a `C¹` map `u` and `R ≥ 2`,
 
-`∫_{D_R} E = ε A_H(ℓ_R, u ∘ endDisc R) - ∫_ℂ R_K(u)`
+`∫_{D_R} E = -ε A_H(ℓ_R, u ∘ endDisc R) + ∫_ℂ R_K(u)`
 
 (`integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_cappedLoopAction` in
 `TauCeti.SmoothTwoForm.IsNondegenerate`). Against any other disc `D` bounding `ℓ_R`, the action
@@ -57,14 +57,15 @@ changes by the area of the sphere glued from `D` and `u ∘ endDisc R`
 the curvature term is at most `B` in absolute value, uniformly in `R`. For a solution of the Floer
 equation with almost complex structures tamed by `ω` the energy is nonnegative, which gives the
 capped action bound
-`-B ≤ ε A_H(ℓ_R, u ∘ endDisc R)`
-(`SmoothTwoForm.IsNondegenerate.neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation`). If these
+`ε A_H(ℓ_R, u ∘ endDisc R) ≤ B`
+(`SmoothTwoForm.IsNondegenerate.endSign_mul_cappedLoopAction_pssPlanePerturbation_le`). If these
 capped actions converge to `a` as `R → ∞`, then the energy of the solution over the whole plane is
-`ε a - ∫_ℂ R_K(u)`, hence at most `ε a + B`, and `-B ≤ ε a`
+`-ε a + ∫_ℂ R_K(u)`, hence at most `-ε a + B`, and `ε a ≤ B`
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_eq` and the
 results following it). These are the energy and action bounds of PSS planes in a manifold whose
 asymptotic orbits carry the cap given by the plane itself: the capped output orbits of negative
-planes have action at most `B`, and the energy of a plane is bounded by its capped end action. The
+planes have capped action at least `-B`, and the energy of a plane is bounded by its capped end
+action. The
 convergence of the capped actions is a hypothesis here. It follows from the integrability of the
 energy density, and the limit is identified with the capped action of the asymptotic orbit, in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Energy`.
@@ -306,11 +307,11 @@ namespace IsNondegenerate
 perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a finite-dimensional
 manifold with a nondegenerate two-form `ω`, with components `K_s(z) = K(z)(1)` and
 `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, and let `u` be a `C¹` map. For
-`R ≥ 2`, the Floer energy of `u` over the disc `‖w‖ ≤ exp (2πR)` is `ε` times the capped action of
+`R ≥ 2`, the Floer energy of `u` over the disc `‖w‖ ≤ exp (2πR)` is `-ε` times the capped action of
 the loop `ℓ_R(t) = u(φ(ε R + i t))` along its boundary circle, capped by the restriction
-`u ∘ endDisc R` of `u` to the disc, minus the integrated curvature over the plane:
+`u ∘ endDisc R` of `u` to the disc, plus the integrated curvature over the plane:
 
-`∫_{D_R} E = ε A_H(ℓ_R, u ∘ endDisc R) - ∫_ℂ R_K(u)`.
+`∫_{D_R} E = -ε A_H(ℓ_R, u ∘ endDisc R) + ∫_ℂ R_K(u)`.
 
 Here `ε` is the sign of the end of the plane and `φ(z) = exp (2π ε z)` is the end lift. -/
 theorem
@@ -322,8 +323,8 @@ theorem
         ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      p.endSign * cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
-          (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R) -
+      -(p.endSign * cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
+          (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -347,11 +348,11 @@ perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a fin
 manifold with a nondegenerate two-form `ω`, let `u` be a `C²` map, `R ≥ 2`, and let `D` be any
 disc bounding the loop `ℓ_R(t) = u(φ(ε R + i t))`. Then
 
-`∫_{D_R} E = ε (A_H(ℓ_R, D) - ω(D ⋆ (u ∘ endDisc R)⁻¹)) - ∫_ℂ R_K(u)`,
+`∫_{D_R} E = -ε (A_H(ℓ_R, D) + ω(D ⋆ (u ∘ endDisc R)⁻¹)) + ∫_ℂ R_K(u)`,
 
 where `D ⋆ (u ∘ endDisc R)⁻¹` is the sphere obtained by gluing `D` to the restriction of `u` to
 the disc run backwards (`TauCeti.rectangleTrans`). On the negative plane, `ε = -1`, this is the
-energy identity `E = -A_H(ℓ_R, D) + ω(A) - ∫ R_K` of the plane with output cap `D`, in the class
+energy identity `E = A_H(ℓ_R, D) + ω(A) + ∫ R_K` of the plane with output cap `D`, in the class
 `A` of the sphere formed by `D` and the plane. -/
 theorem integral_floerEnergyDensity_pssPlanePerturbation_closedBall_of_isLoopCylinder
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
@@ -363,33 +364,36 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_closedBall_of_isLoopCyl
         ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      p.endSign * (cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
-          (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) D -
+      -(p.endSign * (cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
+          (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) D +
           rectangleIntegral ω.val
-            (rectangleTrans D ((u ∘ p.endDisc R) ∘ Prod.map (fun s ↦ 1 - s) id)) (0, 0) (1, 1)) -
+            (rectangleTrans D ((u ∘ p.endDisc R) ∘ Prod.map (fun s ↦ 1 - s) id)) (0, 0) (1, 1))) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_cappedLoopAction
-      hH hHs (hu.of_le one_le_two) hR,
-    ← cappedLoopAction_sub_cappedLoopAction (ω.isSmoothForm.of_le (by simp)) H
-      (isLoopCylinder_comp_endDisc hu R) hD, sub_sub_cancel]
+      hH hHs (hu.of_le one_le_two) hR]
+  have h := cappedLoopAction_sub_cappedLoopAction (ω.isSmoothForm.of_le (by simp)) H
+    (isLoopCylinder_comp_endDisc hu R) hD
+  rw [sub_eq_iff_eq_add] at h
+  rw [h]
+  ring
 
 /-- **The energy and the capped action on discs of a PSS plane.** If `|H| ≤ B`, then for every
-`R ≥ 2` the Floer energy of a `C¹` map over the disc `‖w‖ ≤ exp (2πR)` differs from `ε` times the
-capped action of its boundary loop, capped by the disc, by at most `B`, uniformly in `R`. -/
-theorem abs_integral_floerEnergyDensity_pssPlanePerturbation_closedBall_sub_le
+`R ≥ 2` the Floer energy of a `C¹` map over the disc `‖w‖ ≤ exp (2πR)` differs from `-ε` times
+the capped action of its boundary loop, capped by the disc, by at most `B`, uniformly in `R`. -/
+theorem abs_integral_floerEnergyDensity_pssPlanePerturbation_closedBall_add_le
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
     {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {R : ℝ} (hR : 2 ≤ R) :
     |(∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
         ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) -
+          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) +
       p.endSign * cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
           (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)| ≤ B := by
   rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_cappedLoopAction
-      hH hHs hu hR, sub_sub_cancel_left, abs_neg]
+      hH hHs hu hR, neg_add_cancel_comm]
   exact ω.abs_integral_hamiltonianCurvature_pssPlanePerturbation_le hH hHs hB u
 
 /-- **The capped action bound on the circles of a PSS plane.** Let `K` be the perturbation of a
@@ -397,9 +401,9 @@ PSS plane given by a period-one `C¹` Hamiltonian `H` with `|H| ≤ B`, and let 
 solving the Floer equation `(du - X_K)^{0,1} = 0` on the disc `‖w‖ ≤ exp (2πR)`, `R ≥ 2`, for
 almost complex structures `J(z)` tamed by `ω`. Then the capped action of the loop
 `ℓ_R(t) = u(φ(ε R + i t))` along its boundary circle, capped by the disc, satisfies
-`-B ≤ ε A_H(ℓ_R, u ∘ endDisc R)`: on the negative plane `A_H(ℓ_R, u ∘ endDisc R) ≤ B`, and on the
-positive plane `-B ≤ A_H(ℓ_R, u ∘ endDisc R)`. -/
-theorem neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation
+`ε A_H(ℓ_R, u ∘ endDisc R) ≤ B`: on the negative plane `-B ≤ A_H(ℓ_R, u ∘ endDisc R)`, and on the
+positive plane `A_H(ℓ_R, u ∘ endDisc R) ≤ B`. -/
+theorem endSign_mul_cappedLoopAction_pssPlanePerturbation_le
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
     {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {R : ℝ} (hR : 2 ≤ R)
@@ -411,14 +415,14 @@ theorem neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation
         (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
-    -B ≤ p.endSign * cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R) := by
+    p.endSign * cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R) ≤ B := by
   -- The energy over the disc is nonnegative.
   have hE := setIntegral_nonneg (μ := volume)
     ((Metric.isClosed_closedBall.preimage Complex.equivRealProdCLM.symm.continuous).measurableSet)
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have h := (abs_le.1
-    (hω.abs_integral_floerEnergyDensity_pssPlanePerturbation_closedBall_sub_le (p := p) hH hHs hB
+    (hω.abs_integral_floerEnergyDensity_pssPlanePerturbation_closedBall_add_le (p := p) hH hHs hB
       hu hR)).2
   linarith
 
@@ -429,7 +433,7 @@ for almost complex structures `J(z)` tamed by `ω`. If the capped actions of the
 `ℓ_R(t) = u(φ(ε R + i t))`, each capped by the disc `u ∘ endDisc R` of the plane that it bounds,
 converge to `a` as `R → ∞`, then the energy of `u` is
 
-`E(u) = ε a - ∫_ℂ R_K(u)`. -/
+`E(u) = -ε a + ∫_ℂ R_K(u)`. -/
 theorem lintegral_floerEnergyDensity_pssPlanePerturbation_eq
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {u : ℝ × ℝ → M}
@@ -445,11 +449,11 @@ theorem lintegral_floerEnergyDensity_pssPlanePerturbation_eq
     ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
-      ENNReal.ofReal (p.endSign * a - ∫ z, ω.hamiltonianCurvature
+      ENNReal.ofReal (-(p.endSign * a) + ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) := by
-  -- Exhaust the plane by the discs `D_R`, on which the energy is `ε` times the capped action
-  -- minus the integrated curvature.
+  -- Exhaust the plane by the discs `D_R`, on which the energy is `-ε` times the capped action
+  -- plus the integrated curvature.
   refine lintegral_ofReal_eq_of_tendsto_setIntegral_closedBall
     Complex.equivRealProdCLM.symm.continuous (r := fun R ↦ Real.exp (2 * π * R))
     (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop Real.two_pi_pos))
@@ -461,13 +465,13 @@ theorem lintegral_floerEnergyDensity_pssPlanePerturbation_eq
           (isCompact_closedBall _ _)) (subset_univ _)
         (ω.integrableOn_hamiltonianCurvature_pssPlanePerturbation_closedBall hH hHs hu.continuous
           _)) <|
-    ((ha.const_mul p.endSign).sub_const _).congr' <| (eventually_ge_atTop 2).mono fun _ hR ↦
+    ((ha.const_mul p.endSign).neg.add_const _).congr' <| (eventually_ge_atTop 2).mono fun _ hR ↦
       (integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_cappedLoopAction
         hω hH hHs hu hR).symm
 
 /-- **The energy bound for a PSS plane in a manifold.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, if moreover
-`|H| ≤ B`, then the energy of `u` is at most `ε a + B`. -/
+`|H| ≤ B`, then the energy of `u` is at most `-ε a + B`. -/
 theorem lintegral_floerEnergyDensity_pssPlanePerturbation_le
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
@@ -484,20 +488,20 @@ theorem lintegral_floerEnergyDensity_pssPlanePerturbation_le
     ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
-      ENNReal.ofReal (p.endSign * a + B) := by
+      ENNReal.ofReal (-(p.endSign * a) + B) := by
   rw [hω.lintegral_floerEnergyDensity_pssPlanePerturbation_eq hH hHs hu hJ hfloer ha]
   refine ENNReal.ofReal_le_ofReal ?_
-  linarith [neg_abs_le (∫ z, ω.hamiltonianCurvature
+  linarith [le_abs_self (∫ z, ω.hamiltonianCurvature
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)),
     ω.abs_integral_hamiltonianCurvature_pssPlanePerturbation_le (p := p) hH hHs hB u]
 
 /-- **The capped action bound for a PSS plane in a manifold.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, if moreover
-`|H| ≤ B`, then the limiting capped action `a` of the end satisfies `-B ≤ ε a`: on the negative
-plane `a ≤ B`, and on the positive plane `-B ≤ a`. This is the limit `R → ∞` of
-`SmoothTwoForm.IsNondegenerate.neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation`. -/
-theorem neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation
+`|H| ≤ B`, then the limiting capped action `a` of the end satisfies `ε a ≤ B`: on the negative
+plane `-B ≤ a`, and on the positive plane `a ≤ B`. This is the limit `R → ∞` of
+`SmoothTwoForm.IsNondegenerate.endSign_mul_cappedLoopAction_pssPlanePerturbation_le`. -/
+theorem endSign_mul_le_of_tendsto_cappedLoopAction_pssPlanePerturbation
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
     {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
@@ -510,14 +514,14 @@ theorem neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation
     {a : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
         (𝓝 a)) :
-    -B ≤ p.endSign * a :=
-  ge_of_tendsto (ha.const_mul _) <| eventually_atTop.2 ⟨2, fun _ hR ↦
-    hω.neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation hH hHs hB hu hR
+    p.endSign * a ≤ B :=
+  le_of_tendsto (ha.const_mul _) <| eventually_atTop.2 ⟨2, fun _ hR ↦
+    hω.endSign_mul_cappedLoopAction_pssPlanePerturbation_le hH hHs hB hu hR
       (fun z _ ↦ hJ z) fun z _ ↦ hfloer z⟩
 
 /-- **The energy bound for a PSS plane with bounded end action.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_le`, for
-structures `J(z, x)` tamed by `ω`, if the limiting capped end action `a` satisfies `ε a ≤ A`, then
+structures `J(z, x)` tamed by `ω`, if the limiting capped end action `a` satisfies `-ε a ≤ A`, then
 the energy of `u` is at most `A + B`, which is nonnegative. -/
 theorem nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
@@ -532,12 +536,12 @@ theorem nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le
     {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
         (𝓝 a))
-    (hA : p.endSign * a ≤ A) :
+    (hA : -(p.endSign * a) ≤ A) :
     0 ≤ A + B ∧ ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
         ENNReal.ofReal (A + B) := by
-  have h := hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu
+  have h := hω.endSign_mul_le_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu
     (fun z ↦ hJt z _) hfl ha
   exact ⟨by linarith, (hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs hB hu
     (fun z ↦ hJt z _) hfl ha).trans (ENNReal.ofReal_le_ofReal (by linarith))⟩

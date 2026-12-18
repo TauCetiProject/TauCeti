@@ -92,10 +92,10 @@ rotation path `t ↦ diag (e^{i α_j t})` with `|α_j| < 2π`, which is `exp (t 
 `S = diag (α, α)`, has index `-∑ j, sign α_j = -signature(S) / 2`
 (`TauCeti.GLSymplectic.conleyZehnderIndex_map_ofUnitary_eq_neg_sum_sign_of_rotation`). For the
 form `ω(x, y) = xᵀ J y` of `TauCeti.Analysis.Matrix.SymplecticGroup.Graph`, `exp (t J S)` is the
-flow of `H(x) = xᵀ S x / 2` with `ι_{X_H} ω = dH`. For `n = 1` this says that a counterclockwise
+flow of `H(x) = -xᵀ S x / 2` with `ι_{X_H} ω = -dH`. For `n = 1` this says that a counterclockwise
 rotation path `t ↦ e^{i α t}`, `0 < α < 2π`, has index `-1`, and a clockwise one has index `1`.
 The standard form `dx ∧ dy` is `-xᵀ J y`, and for it the flow of `H = ε (x² + y²) / 2` with
-`ι_{X_H} (dx ∧ dy) = dH` is clockwise, with index `1`.
+`ι_{X_H} (dx ∧ dy) = -dH` is counterclockwise, with index `-1`.
 
 ## Main definitions
 

@@ -52,7 +52,7 @@ theorem hasCompactSupport_hamiltonianVectorField_uncurry {P : Type*} [Topologica
     IsCompact.of_isClosed_subset hK (isClosed_tsupport _)
       (tsupport_fderiv_slice_right_subset (𝕜 := ℝ) K)
   simpa only [hamiltonianVectorField_def, comp_def] using
-    hd.comp_left (g := ω.toBilinForm.toContinuousBilinearMap.inverse) (map_zero _)
+    hd.comp_left (g := fun v ↦ -ω.toBilinForm.toContinuousBilinearMap.inverse v) (by simp)
 
 /-- The target derivatives `dX_{K(a)}(y)` of the Hamiltonian vector fields of a family `K` of
 Hamiltonians with compact support in `(a, y)` have compact support in `(a, y)`. -/

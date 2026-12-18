@@ -21,8 +21,8 @@ Hamiltonian perturbation enters the linearized inhomogeneous Cauchy–Riemann op
 * Every smooth compactly supported field `ξ` along `u` with support in `Ω` is of this form, for a
   smooth compactly supported `K` localized in any prescribed neighborhood `W` of the graph of `u`
   over `Ω` (`SymplecticForm.exists_contDiff_hamiltonianVectorField_comp_eq`). One may take
-  `K(z, y) = χ(z, y) ω(ξ z, y)` for a bump function `χ` equal to `1` near the graph of `u` over the
-  support of `ξ`, since the Hamiltonian vector field of the linear function `ω(a, ·)` is `a`.
+  `K(z, y) = χ(z, y) ω(-ξ z, y)` for a bump function `χ` equal to `1` near the graph of `u` over
+  the support of `ξ`, since the Hamiltonian vector field of the linear function `ω(a, ·)` is `-a`.
 * Consequently these fields detect every locally integrable field `η` of covectors along `u`: if
   `∫ η z (X_{K z}(u z)) dμ = 0` for all such `K`, then `η = 0` almost everywhere on `Ω`
   (`SymplecticForm.ae_eq_zero_of_forall_integral_apply_hamiltonianVectorField_eq_zero`). This is
@@ -70,27 +70,28 @@ theorem exists_contDiff_hamiltonianVectorField_comp_eq (ω : SymplecticForm V) {
   -- A bump function equal to `1` near the graph and supported in the interior of `W`.
   obtain ⟨χ, hχ, -, hχ1, hχc, hχW⟩ :=
     hGc.exists_contDiff_cutoff_eventuallyEq_one isOpen_interior hGW
-  -- The Hamiltonian is `ω(ξ z, ·)` near the graph and vanishes off the support of `ξ`.
+  -- The Hamiltonian is `ω(-ξ z, ·)` near the graph and vanishes off the support of `ξ`.
   have hX (z : P) :
-      ω.hamiltonianVectorField (fun y ↦ χ (z, y) * ω (ξ z) y) (u z) = ξ z := by
+      ω.hamiltonianVectorField (fun y ↦ χ (z, y) * ω (-ξ z) y) (u z) = ξ z := by
     by_cases hz : z ∈ tsupport ξ
     · have hev : ∀ᶠ y in 𝓝 (u z), χ (z, y) = 1 :=
         (continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds
           (hχ1 _ (mem_image_of_mem _ hz))
-      have hK : (fun y ↦ χ (z, y) * ω (ξ z) y) =ᶠ[𝓝 (u z)] fun y ↦ ω (ξ z) y :=
-        hev.mono fun y hy ↦ by simp [hy]
-      rw [ω.hamiltonianVectorField_congr_of_eventuallyEq hK, hamiltonianVectorField_apply_left]
+      have hK : (fun y ↦ χ (z, y) * ω (-ξ z) y) =ᶠ[𝓝 (u z)] fun y ↦ ω (-ξ z) y :=
+        hev.mono fun y hy ↦ by simp only [hy, one_mul]
+      rw [ω.hamiltonianVectorField_congr_of_eventuallyEq hK, hamiltonianVectorField_apply_left,
+        neg_neg]
     · have hξz : ξ z = 0 := image_eq_zero_of_notMem_tsupport hz
-      have hK : (fun y ↦ χ (z, y) * ω (ξ z) y) = fun _ ↦ (0 : ℝ) := by
+      have hK : (fun y ↦ χ (z, y) * ω (-ξ z) y) = fun _ ↦ (0 : ℝ) := by
         ext y
         simp [hξz]
       rw [hK, hamiltonianVectorField_const, hξz, Pi.zero_apply]
   -- The coercion of `ω` to a function agrees definitionally with the continuous bilinear map `B`,
-  -- so smoothness of `p ↦ B (ξ p.1) p.2` is smoothness of `p ↦ ω (ξ p.1) p.2`.
+  -- so smoothness of `p ↦ B (-ξ p.1) p.2` is smoothness of `p ↦ ω (-ξ p.1) p.2`.
   let B := ω.toBilinForm.toContinuousBilinearMap
-  refine ⟨fun z y ↦ χ (z, y) * ω (ξ z) y, ?_, ?_, ?_, hX⟩
-  · have hB : ContDiff ℝ (⊤ : ℕ∞) fun p : P × V ↦ B (ξ p.1) p.2 :=
-      (B.contDiff.comp (hξ.comp contDiff_fst)).clm_apply contDiff_snd
+  refine ⟨fun z y ↦ χ (z, y) * ω (-ξ z) y, ?_, ?_, ?_, hX⟩
+  · have hB : ContDiff ℝ (⊤ : ℕ∞) fun p : P × V ↦ B (-ξ p.1) p.2 :=
+      (B.contDiff.comp (hξ.comp contDiff_fst).neg).clm_apply contDiff_snd
     exact hχ.mul hB
   · exact hχc.mul_right
   · exact tsupport_mul_subset_left.trans (hχW.trans interior_subset)

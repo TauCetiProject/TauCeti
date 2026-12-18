@@ -32,9 +32,9 @@ canonical pairs `((r, p_r), (θ, L))`. For `r ≠ 0`:
 
 * it pulls the Liouville form `⟪p, dq⟫` back to `p_r dr + L dθ`
   (`TauCeti.inner_snd_polarCanonical_fderiv_fst`);
-* hence it pulls the standard form `ω₀ = Σ dqᵢ ∧ dpᵢ` back to `dr ∧ dp_r + dθ ∧ dL`, the direct sum
-  of the standard forms of the two canonical planes
-  (`TauCeti.stdSymplecticForm_fderiv_polarCanonical`);
+* hence it pulls the canonical form `ω = Σ dpᵢ ∧ dqᵢ` back to `dp_r ∧ dr + dL ∧ dθ`, the direct sum
+  of the canonical forms of the two canonical planes
+  (`TauCeti.canSymplecticForm_fderiv_polarCanonical`);
 * the angular momentum `q₁ p₂ - q₂ p₁` in the frame `(u, w)` is `L`
   (`TauCeti.angularMomentum_polarCanonical`); if moreover `r > 0`, then `‖q‖ = r` and the radial
   momentum `⟪q, p⟫ / ‖q‖` is `p_r` (`TauCeti.norm_fst_polarCanonical`,
@@ -73,7 +73,7 @@ smooth polar canonical coordinates, with the angle in the circle `AddCircle (2 *
 
 * `TauCeti.contDiffAt_polarCanonical`: the parametrization is smooth off `r = 0`.
 * `TauCeti.inner_snd_polarCanonical_fderiv_fst`: `λ = p_r dr + L dθ`.
-* `TauCeti.stdSymplecticForm_fderiv_polarCanonical`: `ω₀ = dr ∧ dp_r + dθ ∧ dL`.
+* `TauCeti.canSymplecticForm_fderiv_polarCanonical`: `ω = dp_r ∧ dr + dL ∧ dθ`.
 * `TauCeti.bijective_fderiv_polarCanonical`: over a plane, the derivative is a linear
   isomorphism off `r = 0`.
 * `TauCeti.centralForceHamiltonian_polarCanonical`: `H = p_r² / (2m) + U_L(r)`.
@@ -335,18 +335,18 @@ theorem inner_snd_polarCanonical_fderiv_fst {x : (ℝ × ℝ) × (ℝ × ℝ)} (
   field_simp
 
 /-- **Polar coordinates are canonical.** At a point with `r ≠ 0`, the polar canonical
-parametrization pulls the standard form `ω₀ = Σ dqᵢ ∧ dpᵢ` of `V × V` back to
-`dr ∧ dp_r + dθ ∧ dL`, the direct sum of the standard forms of the canonical planes `(r, p_r)` and
+parametrization pulls the canonical form `ω = Σ dpᵢ ∧ dqᵢ` of `V × V` back to
+`dp_r ∧ dr + dL ∧ dθ`, the direct sum of the canonical forms of the canonical planes `(r, p_r)` and
 `(θ, L)`. -/
-theorem stdSymplecticForm_fderiv_polarCanonical {x : (ℝ × ℝ) × (ℝ × ℝ)} (hr : x.1.1 ≠ 0)
+theorem canSymplecticForm_fderiv_polarCanonical {x : (ℝ × ℝ) × (ℝ × ℝ)} (hr : x.1.1 ≠ 0)
     (δ δ' : (ℝ × ℝ) × (ℝ × ℝ)) :
-    stdSymplecticForm (fderiv ℝ (polarCanonical u w) x δ) (fderiv ℝ (polarCanonical u w) x δ') =
-      ((stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ))) δ δ' := by
-  rw [stdSymplecticForm_apply, fderiv_polarCanonical_apply u w hr,
+    canSymplecticForm (fderiv ℝ (polarCanonical u w) x δ) (fderiv ℝ (polarCanonical u w) x δ') =
+      ((canSymplecticForm (V := ℝ)).prod (canSymplecticForm (V := ℝ))) δ δ' := by
+  rw [canSymplecticForm_apply, fderiv_polarCanonical_apply u w hr,
     fderiv_polarCanonical_apply u w hr,
     inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw,
     inner_smul_polarRadialUnit_add_smul_polarAngularUnit hu hw huw, SymplecticForm.prod_apply,
-    stdSymplecticForm_apply, stdSymplecticForm_apply]
+    canSymplecticForm_apply, canSymplecticForm_apply]
   simp only [RCLike.inner_apply, conj_trivial]
   field_simp
   ring
@@ -413,12 +413,12 @@ theorem fderiv_polarCanonical_apply_eq_hamiltonianVectorField {m : ℝ} {U : ℝ
     {x : (ℝ × ℝ) × (ℝ × ℝ)} (hr : 0 < x.1.1) (hU : HasDerivAt U U' x.1.1) :
     fderiv ℝ (polarCanonical u w) x
         ((x.1.2 / m, x.2.2 ^ 2 / (m * x.1.1 ^ 3) - U'), (x.2.2 / (m * x.1.1 ^ 2), 0)) =
-      (stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
+      (canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
         (polarCanonical u w x) := by
   have hq : (polarCanonical u w x).1 ≠ 0 := by
     rw [← norm_ne_zero_iff, norm_fst_polarCanonical hu hw huw]
     exact (abs_pos.2 hr.ne').ne'
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (U' := U')
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (U' := U')
       (by rwa [norm_fst_polarCanonical hu hw huw, abs_of_pos hr]) hq,
     norm_fst_polarCanonical hu hw huw, abs_of_pos hr, fderiv_polarCanonical_apply u w hr.ne',
     polarCanonical]
@@ -442,7 +442,7 @@ theorem hasDerivAt_polarCanonical_comp {m : ℝ} {U U' : ℝ → ℝ} {γ : ℝ 
     (hγ : HasDerivAt γ (((γ t).1.2 / m, (γ t).2.2 ^ 2 / (m * (γ t).1.1 ^ 3) - U' (γ t).1.1),
       ((γ t).2.2 / (m * (γ t).1.1 ^ 2), 0)) t) :
     HasDerivAt (fun s ↦ polarCanonical u w (γ s))
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
         (polarCanonical u w (γ t))) t := by
   rw [← fderiv_polarCanonical_apply_eq_hamiltonianVectorField hu hw huw hr hU]
   exact ((contDiffAt_polarCanonical u w (n := 1) hr.ne').differentiableAt
@@ -460,13 +460,13 @@ nondegenerate form, so it is injective, between spaces of the same dimension. -/
 theorem bijective_fderiv_polarCanonical {x : (ℝ × ℝ) × (ℝ × ℝ)} (hr : x.1.1 ≠ 0) :
     Function.Bijective (fderiv ℝ (polarCanonical (b 0) (b 1)) x) := by
   have : FiniteDimensional ℝ V := b.toBasis.finiteDimensional_of_finite
-  let ι : ((stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ))).toBilinForm →bᵢ
-      (stdSymplecticForm (V := V)).toBilinForm :=
+  let ι : ((canSymplecticForm (V := ℝ)).prod (canSymplecticForm (V := ℝ))).toBilinForm →bᵢ
+      (canSymplecticForm (V := V)).toBilinForm :=
     { toLinearMap := (fderiv ℝ (polarCanonical (b 0) (b 1)) x).toLinearMap
-      map_app' := stdSymplecticForm_fderiv_polarCanonical (b.norm_eq_one 0) (b.norm_eq_one 1)
+      map_app' := canSymplecticForm_fderiv_polarCanonical (b.norm_eq_one 0) (b.norm_eq_one 1)
         (b.inner_eq_zero (by decide)) hr }
   have hinj : Function.Injective (fderiv ℝ (polarCanonical (b 0) (b 1)) x) :=
-    ι.injective ((stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ))).nondegenerate.1
+    ι.injective ((canSymplecticForm (V := ℝ)).prod (canSymplecticForm (V := ℝ))).nondegenerate.1
   have hdim : Module.finrank ℝ ((ℝ × ℝ) × (ℝ × ℝ)) = Module.finrank ℝ (V × V) := by
     simp [Module.finrank_prod, Module.finrank_eq_card_basis b.toBasis]
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj⟩

@@ -22,17 +22,17 @@ for every `ε`, so it is a constant orbit of the autonomous Hamiltonian `ε F`, 
 computes the Conley–Zehnder index of the path `t ↦ Ψ(t)`, `t ∈ [0, 1]`, of linear symplectic maps
 of `(T_p M, σ_p)` (`TauCeti.SymplecticForm.conleyZehnderIndex` for the tangent-space symplectic
 form `TauCeti.SmoothTwoForm.IsNondegenerate.symplecticFormAt`): for small `ε > 0` it is
-`ind_p(F) - n`, where `ind_p(F)` is the Morse index `TauCeti.manifoldMorseIndex`. It is the manifold
-form of `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`.
+`n - ind_p(F)`, where `ind_p(F)` is the Morse index `TauCeti.manifoldMorseIndex`. It is the manifold
+form of `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`.
 
 A constant orbit has the constant disc as a cap, and along the constant disc the tangent bundle is
 framed by any fixed symplectic basis of `T_p M`. The index of `Ψ` in such a basis is therefore the
 Conley–Zehnder grading of the constant orbit capped by the constant disc. The coordinate-free index
 reads `Ψ` in bases in which `σ_p` has the matrix `J`; in the complex coordinates of `ℂⁿ`, in which
-`σ_p` has the matrix `-J`, the index changes sign and is `n - ind_p(F)`
-(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`). With the
+`σ_p` has the matrix `-J`, the index changes sign and is `ind_p(F) - n`
+(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`). With the
 convention `μ = -CZ` of Hamiltonian Floer theory, in those complex coordinates, the critical point
-`p` thus has degree `μ = ind_p(F) - n`, which is the value computed here.
+`p` thus has degree `μ = n - ind_p(F)`, which is the value computed here.
 
 The computation has three steps.
 
@@ -43,21 +43,22 @@ The computation has three steps.
   (`TauCeti.hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero`) `Ψ' = ε L Ψ` with `Ψ(0) = 1`,
   and `Ψ(t) = exp (t ε L)` (`mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul_eq_exp`).
 * **The linearization is infinitesimally symplectic.** At a critical point the Hessian is
-  `Hess F (p) (w, u) = σ_p(L w, u)`
+  `Hess F (p) (w, u) = -σ_p(L w, u)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.criticalHessian_apply_eq_eval₂_fderiv`). As the Hessian
   is symmetric and `σ_p` antisymmetric, `L` is skew-adjoint for `σ_p`, so each `Ψ(t)` preserves
   `σ_p`; this needs no closedness of `σ`.
 * **The normalization.** For an endomorphism `L` with `σ_p(L w, u) = Q(w, u)` for a nondegenerate
   symmetric form `Q`, the path `exp (t ε L)` has index `ind(Q) - n` for small `ε > 0`
   (`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_sigNeg_sub`, the coordinate-free form
-  of the signature axiom). Here `Q` is the Hessian, whose negative index of inertia is the Morse
-  index (`TauCeti.manifoldMorseIndex_eq_sigNeg_criticalHessian`).
+  of the signature axiom). Here `Q` is the Hessian of `-F`, whose negative index of inertia is the
+  Morse index `2n - ind_p(F)` of `-F` (`TauCeti.manifoldMorseIndex_eq_sigNeg_criticalHessian`), so
+  the index is `n - ind_p(F)`.
 
 Combined with the description of the one-periodic orbits of `ε F` for a Morse function `F` on a
 compact manifold, this grades all the generators of the Floer complex of a small Morse
 Hamiltonian: for small `ε > 0`, every one-periodic orbit `γ` of `ε F` starts at a critical point
-`q = γ 0`, is nondegenerate, and has index `ind_q(F) - n`
-(`exists_pos_forall_conleyZehnderIndex_eq_manifoldMorseIndex_sub` in the namespace
+`q = γ 0`, is nondegenerate, and has index `n - ind_q(F)`
+(`exists_pos_forall_conleyZehnderIndex_eq_sub_manifoldMorseIndex` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
 ## Main results
@@ -67,18 +68,18 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul_eq_exp`: at a critical point, the
   linearized flow of `ε F` is the exponential `exp (t ε L)` of the linearization of `X_F`.
 * `symplecticFormAt_fderiv_mpullbackWithin_hamiltonianVectorField_apply`: at a critical point,
-  `σ_p(L w, u)` is the critical Hessian `Hess F (p) (w, u)`.
+  `σ_p(L w, u)` is minus the critical Hessian `Hess F (p) (w, u)`.
 * `isSkewAdjoint_fderiv_mpullbackWithin_hamiltonianVectorField`: at a critical point, the
   linearization of `X_F` is skew-adjoint for `σ_p`.
 * `symplecticFormAt_mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul`: the linearized flow
   of `ε F` at a critical point preserves `σ_p`.
 * `exists_path_mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul`: these differentials form a
   path starting at the identity.
-* `eventually_conleyZehnderIndex_eq_manifoldMorseIndex_sub`: for small `ε > 0`, its
-  Conley–Zehnder index is `ind_p(F) - n`.
-* `exists_pos_forall_conleyZehnderIndex_eq_manifoldMorseIndex_sub`: for a Morse function on a
+* `eventually_conleyZehnderIndex_eq_sub_manifoldMorseIndex`: for small `ε > 0`, its
+  Conley–Zehnder index is `n - ind_p(F)`.
+* `exists_pos_forall_conleyZehnderIndex_eq_sub_manifoldMorseIndex`: for a Morse function on a
   compact manifold and small `ε > 0`, every one-periodic orbit `γ` of `ε F` starts at a critical
-  point `q = γ 0`, is nondegenerate, and has index `ind_q(F) - n`.
+  point `q = γ 0`, is nondegenerate, and has index `n - ind_q(F)`.
 
 ## References
 
@@ -163,13 +164,14 @@ omit [T2Space M] in
 /-- **The linearization at a critical point contracts with `σ_p` to the Hessian.** For a
 nondegenerate two-form `σ`, a `C²` function `F` and a critical point `p` of `F`, let `L` be the
 derivative at the chart image of `p` of the coordinate expression of `X_F` in the preferred chart
-at `p`. Then `σ_p(L w, u) = Hess F (p) (w, u)`. -/
+at `p`. Then `σ_p(L w, u) = -Hess F (p) (w, u)`. -/
 theorem symplecticFormAt_fderiv_mpullbackWithin_hamiltonianVectorField_apply
     (h : σ.IsNondegenerate) (hF : ContMDiff I 𝓘(ℝ) 2 F) (hcrit : mvfderiv I F p = 0) (w u : E) :
     h.symplecticFormAt p (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm
         (σ.hamiltonianVectorField F) (range I)) (extChartAt I p p) w) u =
-      criticalHessian I F p w u :=
-  (h.symplecticFormAt_apply p _ u).trans (criticalHessian_apply_eq_eval₂_fderiv h hF hcrit w u).symm
+      -criticalHessian I F p w u :=
+  (h.symplecticFormAt_apply p _ u).trans
+    (neg_eq_iff_eq_neg.1 (criticalHessian_apply_eq_eval₂_fderiv h hF hcrit w u).symm)
 
 omit [T2Space M] in
 /-- **The linearization at a critical point is infinitesimally symplectic.** For a nondegenerate
@@ -184,13 +186,13 @@ theorem isSkewAdjoint_fderiv_mpullbackWithin_hamiltonianVectorField (h : σ.IsNo
   set L := fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I (extChartAt I p).symm
     (σ.hamiltonianVectorField F) (range I)) (extChartAt I p p)
   intro w u
-  -- `σ_p (L w, u)` is the Hessian, which is symmetric, while `σ_p` is antisymmetric.
+  -- `σ_p (L w, u)` is minus the Hessian, which is symmetric, while `σ_p` is antisymmetric.
   have h1 := symplecticFormAt_fderiv_mpullbackWithin_hamiltonianVectorField_apply h hF hcrit w u
   have h2 := symplecticFormAt_fderiv_mpullbackWithin_hamiltonianVectorField_apply h hF hcrit u w
   have h3 : (h.symplecticFormAt p).toBilinForm w (-(L u)) =
       -(h.symplecticFormAt p).toBilinForm w (L u) :=
     map_neg _ _
-  exact (h1.trans ((criticalHessian_apply_swap (hF p) w u).trans h2.symm)).trans
+  exact (h1.trans ((congrArg Neg.neg (criticalHessian_apply_swap (hF p) w u)).trans h2.symm)).trans
     (((h.symplecticFormAt p).neg_eq w (L u)).symm.trans h3.symm)
 
 /-- **The linearized flow at a critical point is symplectic.** For a nondegenerate two-form `σ`, a
@@ -242,43 +244,54 @@ theorem exists_path_mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul
 `σ` be a nondegenerate two-form on a boundaryless manifold of dimension `2n` and `p` a
 nondegenerate critical point of a `C³` function `F`. For every small `ε > 0`, the path
 `t ↦ dφ_{0,t}(p)`, `t ∈ [0, 1]`, of the differentials at `p` of the flow maps of `ε F`, a path of
-linear symplectic maps of `(T_p M, σ_p)`, has Conley–Zehnder index `ind_p(F) - n`. The index is
+linear symplectic maps of `(T_p M, σ_p)`, has Conley–Zehnder index `n - ind_p(F)`. The index is
 taken on the model space `E` of `T_p M`, which carries the norm. Such paths exist by
 `exists_path_mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul`, and preserve `σ_p` by
 `symplecticFormAt_mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul`. -/
-theorem eventually_conleyZehnderIndex_eq_manifoldMorseIndex_sub (h : σ.IsNondegenerate)
+theorem eventually_conleyZehnderIndex_eq_sub_manifoldMorseIndex (h : σ.IsNondegenerate)
     (hF : ContMDiff I 𝓘(ℝ) 3 F) (hp : IsManifoldNondegenerateCriticalPoint I F p) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ {A B : E →L[ℝ] E} (Ψ : Path A B)
       (hΨ : ∀ t u v, h.symplecticFormAt p (Ψ t u) (Ψ t v) = h.symplecticFormAt p u v),
       (∀ t : unitInterval, Ψ t = (mfderiv I I
         (timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) 0 t) p : E →L[ℝ] E)) →
       SymplecticForm.conleyZehnderIndex (V := E) (h.symplecticFormAt p) Ψ hΨ =
-        manifoldMorseIndex I F p - (Module.finrank ℝ E : ℝ) / 2 := by
+        (Module.finrank ℝ E : ℝ) / 2 - manifoldMorseIndex I F p := by
   have hF2 : ContMDiff I 𝓘(ℝ) 2 F := hF.of_le (by norm_num)
   have hcrit := (isManifoldNondegenerateCriticalPoint_iff_criticalHessian.1 hp).2.1
-  -- `σ_p (L w, u)` is the critical Hessian, which is symmetric and nondegenerate.
-  have hQnd : (criticalHessian I F p).toBilinForm.Nondegenerate :=
+  -- `σ_p (L w, u)` is the critical Hessian of `-F`, which is symmetric and nondegenerate.
+  have hQnd : (criticalHessian I (-F) p).toBilinForm.Nondegenerate :=
     ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm.1
-      hp.isInvertible_criticalHessian
+      hp.neg.isInvertible_criticalHessian
+  have hLQ (w u : E) : h.symplecticFormAt p (fderiv ℝ (VectorField.mpullbackWithin 𝓘(ℝ, E) I
+      (extChartAt I p).symm (σ.hamiltonianVectorField F) (range I)) (extChartAt I p p) w) u =
+        (criticalHessian I (-F) p).toBilinForm w u := by
+    rw [symplecticFormAt_fderiv_mpullbackWithin_hamiltonianVectorField_apply h hF2 hcrit,
+      criticalHessian_neg]
+    rfl
   -- The linearized flow is `exp (t ε L)`, so the coordinate-free normalization applies.
   filter_upwards [SymplecticForm.eventually_conleyZehnderIndex_eq_sigNeg_sub (V := E)
-    (h.symplecticFormAt p)
-    (symplecticFormAt_fderiv_mpullbackWithin_hamiltonianVectorField_apply h hF2 hcrit)
-    (isSymm_toBilinForm_criticalHessian (hF2 p)) hQnd]
+    (h.symplecticFormAt p) hLQ (isSymm_toBilinForm_criticalHessian (hF2.neg p)) hQnd]
     with ε hε A B Ψ hΨ hΨt
+  have hsum := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  have hneg : sigNeg (criticalHessian I (-F) p).toBilinForm.toQuadraticMap =
+      manifoldMorseIndex I (-F) p :=
+    manifoldMorseIndex_eq_sigNeg_criticalHessian.symm
   rw [hε Ψ hΨ fun t ↦ (hΨt t).trans
-      (mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul_eq_exp h hF hcrit ε t),
-    manifoldMorseIndex_eq_sigNeg_criticalHessian]
+      (mfderiv_timeDependentFlowOf_hamiltonianVectorField_smul_eq_exp h hF hcrit ε t)]
   -- The two sides differ only in reading the model space `E` as `TangentSpace I p`.
-  rfl
+  refine (congrArg (fun k : ℕ ↦ (k : ℝ) - (Module.finrank ℝ E : ℝ) / 2) hneg).trans ?_
+  have hsum' : (manifoldMorseIndex I (-F) p : ℝ) + manifoldMorseIndex I F p =
+      Module.finrank ℝ E := by
+    exact_mod_cast hsum
+  linarith
 
 /-- **The grading of the generators of the Floer complex of a small Morse Hamiltonian.** Let `σ`
 be a nondegenerate two-form on a compact boundaryless manifold of dimension `2n` and `F` a Morse
 function. There is `ε₀ > 0` such that for `0 < ε ≤ ε₀` every one-periodic orbit `γ` of the
 autonomous Hamiltonian `ε F` starts at a critical point `γ 0` of `F`, is nondegenerate, and the path
 of the differentials at `γ 0` of the flow maps of `ε F` from time `0` to the times `t ∈ [0, 1]`
-has Conley–Zehnder index `ind_{γ 0}(F) - n`. -/
-theorem exists_pos_forall_conleyZehnderIndex_eq_manifoldMorseIndex_sub [CompactSpace M]
+has Conley–Zehnder index `n - ind_{γ 0}(F)`. -/
+theorem exists_pos_forall_conleyZehnderIndex_eq_sub_manifoldMorseIndex [CompactSpace M]
     (h : σ.IsNondegenerate) (hF : IsMorse I F) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
       ∀ γ ∈ periodicSolutions (fun _ ↦ σ.hamiltonianVectorField (ε • F)) 1,
@@ -292,22 +305,22 @@ theorem exists_pos_forall_conleyZehnderIndex_eq_manifoldMorseIndex_sub [CompactS
             (timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) 0 t) (γ 0) :
               E →L[ℝ] E)) →
           SymplecticForm.conleyZehnderIndex (V := E) (h.symplecticFormAt (γ 0)) Ψ hΨ =
-            manifoldMorseIndex I F (γ 0) - (Module.finrank ℝ E : ℝ) / 2 := by
+            (Module.finrank ℝ E : ℝ) / 2 - manifoldMorseIndex I F (γ 0) := by
   have hF3 : ContMDiff I 𝓘(ℝ) 3 F := hF.contMDiff.of_le (by norm_num)
   obtain ⟨ε₀, hε₀, hper⟩ :=
     h.exists_pos_forall_periodicSolutions_hamiltonianVectorField_smul_eq_image_criticalPoints
       (hF3.of_le (by norm_num))
   obtain ⟨ε₁, hε₁, hnd⟩ := h.exists_pos_forall_isNondegenerateFixedPt_timeDependentFlowOf_smul hF
-  -- Each of the finitely many critical points has the index `ind - n` for all small `ε > 0`.
+  -- Each of the finitely many critical points has the index `n - ind` for all small `ε > 0`.
   have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ q ∈ criticalPoints I F,
       ∀ {A B : E →L[ℝ] E} (Ψ : Path A B)
         (hΨ : ∀ t u v, h.symplecticFormAt q (Ψ t u) (Ψ t v) = h.symplecticFormAt q u v),
         (∀ t : unitInterval, Ψ t = (mfderiv I I
           (timeDependentFlowOf (fun _ ↦ σ.hamiltonianVectorField (ε • F)) 0 t) q : E →L[ℝ] E)) →
         SymplecticForm.conleyZehnderIndex (V := E) (h.symplecticFormAt q) Ψ hΨ =
-          manifoldMorseIndex I F q - (Module.finrank ℝ E : ℝ) / 2 :=
+          (Module.finrank ℝ E : ℝ) / 2 - manifoldMorseIndex I F q :=
     hF.finite_criticalPoints.eventually_all.2 fun q hq ↦
-      eventually_conleyZehnderIndex_eq_manifoldMorseIndex_sub h hF3
+      eventually_conleyZehnderIndex_eq_sub_manifoldMorseIndex h hF3
         (hF.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hq)
   obtain ⟨ε₂, hε₂, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
   refine ⟨min (min ε₀ ε₁) (ε₂ / 2), lt_min (lt_min hε₀ hε₁) (half_pos hε₂),

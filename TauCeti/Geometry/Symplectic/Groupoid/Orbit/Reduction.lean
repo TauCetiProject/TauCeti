@@ -26,7 +26,7 @@ coadjoint orbit of `c`, with orbit map `ι_O [g] = Ad*_g c`. There are three red
   the restriction of `σ` to the level;
 * the orbit-reduced space `W_O ⧸ G`, the quotient by the diagonal action of `G` of the orbit fibre
   product `W_O = {(x, o) ∈ M × O | μ(x) = ι_O(o)}` (`TauCeti.OrbitFiberProduct`), which
-  parametrizes `μ⁻¹(O)`, with the form `η` such that `π_W^* η = pr_M^* σ - pr_O^* ω_KKS`.
+  parametrizes `μ⁻¹(O)`, with the form `η` such that `π_W^* η = pr_M^* σ + pr_O^* ω_KKS`.
 
 The groupoid reduced space is diffeomorphic to the other two, and the diffeomorphisms match the
 reduced forms. Through the diffeomorphism `Φ : Z_c / Γ_c ≃ μ⁻¹(c) / G_c`, `[x] ↦ [x]`
@@ -41,7 +41,7 @@ This file composes `Φ` with the inverse of the diffeomorphism `e : W_O ⧸ G �
 `Ψ : Z_c / Γ_c ≃ W_O ⧸ G`, `Ψ [x] = [(x, G_c)]`
 
 (`isotropyQuotientDiffeomorphOrbitFiberProductQuotient`), and proves that it matches the reduced
-forms: a two-form `η` on `W_O ⧸ G` satisfies `π_W^* η = pr_M^* σ - pr_O^* ω_KKS` exactly when
+forms: a two-form `η` on `W_O ⧸ G` satisfies `π_W^* η = pr_M^* σ + pr_O^* ω_KKS` exactly when
 `Ψ^* η` is the groupoid reduced form
 (`mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reducedForm_iff`). All
 declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
@@ -226,7 +226,7 @@ preserving `σ`, with equivariant moment map `μ`, let `c` be a regular value of
 act freely on the level `μ⁻¹(c)`. A two-form `η` on the quotient `W_O ⧸ G` of the orbit fibre
 product satisfies
 
-`π_W^* η = pr_M^* σ - pr_O^* ω_KKS`
+`π_W^* η = pr_M^* σ + pr_O^* ω_KKS`
 
 on `W_O`, for the quotient map `π_W`, the projections `pr_M (x, o) = x` and `pr_O (x, o) = o` and
 the Kirillov–Kostant–Souriau form `ω_KKS` on `O`, exactly when the diffeomorphism
@@ -260,7 +260,7 @@ theorem mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reduce
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G (OrbitFiberProduct μ c b)))
           (h.isSubmersion_quotientMk_orbitFiberProduct hreg b).contMDiff η =
         SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.1)
-            (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ -
+            (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ +
           SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.2)
             (contMDiff_snd.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
             c.coadjointOrbitForm := by
@@ -295,7 +295,7 @@ theorem mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reduce
     rw [SmoothForm.mpullback_congr _ (e.contMDiff.comp hπ) he.symm,
       ← SmoothForm.mpullback_mpullback _ _ hπ e.contMDiff, SmoothForm.mpullback_mpullback_symm]
   rw [hΨ, h.mpullback_isotropyQuotientDiffeomorphOrbitRelQuotient_eq_reducedForm_iff hreg rfl d hG,
-    h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub hreg rfl d b hG, hq]
+    h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_add hreg rfl d b hG, hq]
 
 end SmoothTwoForm.IsEquivariantMomentMap
 

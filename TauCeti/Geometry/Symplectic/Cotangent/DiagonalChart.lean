@@ -16,21 +16,21 @@ public import TauCeti.Geometry.Symplectic.SymplecticTransport
 /-!
 # The linear diagonal chart and the Cayley transform of linear symplectic maps
 
-Let `(V, ω)` be a finite-dimensional real symplectic vector space. On `V × V` take the form
-`pr₂^* ω - pr₁^* ω`, `((u, v), (u', v')) ↦ ω(v, v') - ω(u, u')`, the negative of the twisted
-product form `TauCeti.SymplecticForm.twistedProd ω ω`. Both forms have the same isotropic and
-Lagrangian subspaces, and the graph of an endomorphism `h` is isotropic for them exactly when `h`
-preserves `ω` (`TauCeti.SymplecticForm.isIsotropic_graph_iff`). The **diagonal chart**
+Let `(V, ω)` be a finite-dimensional real symplectic vector space. On `V × V` take the twisted
+product form `pr₁^* ω - pr₂^* ω`, `((u, v), (u', v')) ↦ ω(u, u') - ω(v, v')`
+(`TauCeti.SymplecticForm.twistedProd ω ω`). The graph of an endomorphism `h` is isotropic for
+it exactly when `h` preserves `ω` (`TauCeti.SymplecticForm.isIsotropic_graph_iff`). The
+**diagonal chart**
 
 `(u, v) ↦ ((u + v) / 2, ω(·, v - u))`
 
 (`TauCeti.SymplecticForm.diagonalChart`) is a linear symplectomorphism from `V × V` with this form
-onto the linear cotangent space `V × V*` with its canonical form `β(a) - α(b)`
+onto the linear cotangent space `V × V*` with its canonical form `α(b) - β(a)`
 (`TauCeti.SymplecticForm.cotangentSymplecticForm_diagonalChart_diagonalChart`). It carries the
 diagonal onto the zero section and the antidiagonal onto the cotangent fibre. Its second component
 `ω(·, v - u)` only depends on `(u, v)` modulo the diagonal: it identifies the normal space of the
 diagonal with `V*` by `[(u, v)] ↦ ω(·, v - u)`. This is the linear model, at a point `(x, x)`, of
-the Weinstein chart of the diagonal of `(M × M, pr₂^* ω - pr₁^* ω)` for a symplectic manifold
+the Weinstein chart of the diagonal of `(M × M, pr₁^* ω - pr₂^* ω)` for a symplectic manifold
 `(M, ω)`, in which symplectomorphisms near the identity become closed one-forms; the order
 `v - u` fixes the sign of the flux of a path of such maps.
 
@@ -65,7 +65,7 @@ sends the graph of `h` to the graph of `a ↦ -ω(ε Y a, ·) = ω(·, ε Y a)`.
 ## Main results
 
 * `TauCeti.SymplecticForm.isSymplectomorphism_diagonalChart`: the chart is a symplectomorphism
-  from `pr₂^* ω - pr₁^* ω` to the canonical form of `V × V*`.
+  from the twisted product form `pr₁^* ω - pr₂^* ω` to the canonical form of `V × V*`.
 * `TauCeti.SymplecticForm.map_diagonalChart_graph_id`,
   `TauCeti.SymplecticForm.map_diagonalChart_graph_neg_id`: the diagonal goes to the zero section
   and the antidiagonal to the cotangent fibre.
@@ -98,7 +98,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
 
 /-- **The linear diagonal chart** `(u, v) ↦ ((u + v) / 2, ω(·, v - u))`, a linear isomorphism of
 `V × V` with the linear cotangent space `V × V*`. It is a symplectomorphism from the form
-`pr₂^* ω - pr₁^* ω` to the canonical form of `V × V*`
+`pr₁^* ω - pr₂^* ω` to the canonical form of `V × V*`
 (`TauCeti.SymplecticForm.isSymplectomorphism_diagonalChart`). It is built from the polarization
 coordinates `(u, v) ↦ ((u - v) / 2, (u + v) / 2)` of `TauCeti.antidiagDiagEquiv`, followed by
 `x ↦ ω(·, -2 x)` on the antidiagonal coordinate. -/
@@ -147,10 +147,10 @@ theorem diagonalChart_symm_apply_flip (a w : V) :
     ω.diagonalChart.symm (a, ω.toBilinForm.flip w) = (a - (2 : ℝ)⁻¹ • w, a + (2 : ℝ)⁻¹ • w) := by
   rw [diagonalChart_symm_apply, ← rightDualEquiv_apply, LinearEquiv.symm_apply_apply]
 
-/-- **The diagonal chart is symplectic**: it pulls the canonical form `β(a) - α(b)` of `V × V*`
-back to `pr₂^* ω - pr₁^* ω`. -/
+/-- **The diagonal chart is symplectic**: it pulls the canonical form `α(b) - β(a)` of `V × V*`
+back to `pr₁^* ω - pr₂^* ω`. -/
 theorem cotangentSymplecticForm_diagonalChart_diagonalChart (p q : V × V) :
-    cotangentSymplecticForm (ω.diagonalChart p) (ω.diagonalChart q) = ω p.2 q.2 - ω p.1 q.1 := by
+    cotangentSymplecticForm (ω.diagonalChart p) (ω.diagonalChart q) = ω p.1 q.1 - ω p.2 q.2 := by
   rw [cotangentSymplecticForm_apply, diagonalChart_apply_snd_apply, diagonalChart_apply_snd_apply,
     diagonalChart_apply_fst, diagonalChart_apply_fst]
   simp only [map_smul, map_add, map_sub, LinearMap.smul_apply, LinearMap.add_apply,
@@ -159,16 +159,14 @@ theorem cotangentSymplecticForm_diagonalChart_diagonalChart (p q : V × V) :
   have h₂ := ω.isAlt.neg_eq p.2 q.1
   have h₃ := ω.isAlt.neg_eq p.1 q.1
   have h₄ := ω.isAlt.neg_eq p.2 q.2
-  linear_combination (2 : ℝ)⁻¹ * (-h₁ - h₃ + h₄ + h₂)
+  linear_combination (2 : ℝ)⁻¹ * (h₁ + h₃ - h₄ - h₂)
 
-/-- **The diagonal chart is a symplectomorphism** from `pr₂^* ω - pr₁^* ω`, the negative of the
-twisted product form, to the canonical form of the linear cotangent space `V × V*`. -/
+/-- **The diagonal chart is a symplectomorphism** from the twisted product form
+`pr₁^* ω - pr₂^* ω` to the canonical form of the linear cotangent space `V × V*`. -/
 theorem isSymplectomorphism_diagonalChart :
-    IsSymplectomorphism ((twistedProd ω ω).rescale (-1) (by norm_num)) cotangentSymplecticForm
-      ω.diagonalChart :=
+    IsSymplectomorphism (twistedProd ω ω) cotangentSymplecticForm ω.diagonalChart :=
   isSymplectomorphism_iff.2 fun p q ↦ by
-    rw [cotangentSymplecticForm_diagonalChart_diagonalChart, rescale_apply, twistedProd_apply]
-    ring
+    rw [cotangentSymplecticForm_diagonalChart_diagonalChart, twistedProd_apply]
 
 private lemma exists_flip_eq (α : Module.Dual ℝ V) : ∃ w, ω.toBilinForm.flip w = α :=
   ⟨ω.rightDualEquiv.symm α, by rw [← rightDualEquiv_apply, LinearEquiv.apply_symm_apply]⟩

@@ -14,11 +14,11 @@ import TauCeti.Topology.FiberBundle.Separation
 # Hamiltonian flows of functions on the base of a cotangent bundle
 
 Let `M` be a manifold with cotangent bundle `π : T*M → M` and canonical symplectic form
-`ω = -dλ`. For a function `g` on `M`, the Hamiltonian vector field of `g ∘ π`, with the convention
-`ι_X ω = d(g ∘ π)`, is vertical: at a covector `p` over `x` it is the constant vertical vector
+`ω = dλ`. For a function `g` on `M`, the Hamiltonian vector field of `g ∘ π`, with the convention
+`ι_X ω = -d(g ∘ π)`, is vertical: at a covector `p` over `x` it is the constant vertical vector
 `-dg_x` (`TauCeti.CotangentBundle.hamiltonianVectorField_comp_proj`). In the chart at `p`, where
-`ω((δq, δp), (δq', δp')) = δp'(δq) - δp(δq')`, the vector `(0, -dg_x)` pairs with `(δq', δp')`
-to `dg_x(δq') = d(g ∘ π)(δq', δp')`.
+`ω((δq, δp), (δq', δp')) = δp(δq') - δp'(δq)`, the vector `(0, -dg_x)` pairs with `(δq', δp')`
+to `-dg_x(δq') = -d(g ∘ π)(δq', δp')`.
 
 Consequently, the Hamiltonian flow of `g ∘ π` translates each fibre:
 
@@ -72,19 +72,19 @@ theorem hamiltonianVectorField_comp_proj {g : M → ℝ} (z : CotangentBundle I 
   let v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z := ((0 : E), -mvfderiv I g z.proj)
   have hv (w : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z) :
       (symplecticForm I M).flat z v w =
-        mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (g ∘ TotalSpace.proj) z w := by
+        -mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (g ∘ TotalSpace.proj) z w := by
     rw [SmoothTwoForm.flat_apply, eval₂_symplecticForm,
       mvfderiv_comp_apply z hg ((Bundle.contMDiff_proj (n := 1) _).mdifferentiableAt one_ne_zero),
       Bundle.mfderiv_proj]
     refine (strongDualCotangentSymplecticForm_apply (V := E) v w).trans ?_
     -- Tangent vectors at `z` are elements of the model space `E × (E →L[ℝ] ℝ)`.
     obtain ⟨a, b⟩ := w
-    change b 0 - (-mvfderiv I g z.proj) a = mvfderiv I g z.proj a
-    rw [map_zero, zero_sub]
-    exact neg_neg (mvfderiv I g z.proj a)
+    change (-mvfderiv I g z.proj) a - b 0 = -mvfderiv I g z.proj a
+    rw [map_zero, sub_zero]
+    rfl
   refine ((hσ.isInvertible_flat z).injective ?_).symm
   rw [hσ.flat_hamiltonianVectorField]
-  exact ContinuousLinearMap.ext hv
+  exact ContinuousLinearMap.ext fun w ↦ (hv w).trans (neg_apply _ w).symm
 
 /-- **The vertical lines are integral curves of `X_(g ∘ π)`.** If `g` is differentiable at `x`,
 then for every covector `p` over `x` the curve `t ↦ (x, p - t dg_x)` in the fibre over `x` is an

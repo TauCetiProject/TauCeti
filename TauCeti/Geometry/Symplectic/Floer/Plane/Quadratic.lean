@@ -19,11 +19,11 @@ import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 
 Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, with the
 symplectic form `ω = Im ⟪·, ·⟫` (`TauCeti.imInnerSymplecticForm`) and the complex structure `i`.
-For `c ∈ ℝ` the quadratic Hamiltonian `(c / 2) ‖y‖²` has the vector field `-c i y`, and for
+For `c ∈ ℝ` the quadratic Hamiltonian `-(c / 2) ‖y‖²` has the vector field `-c i y`, and for
 `c ∉ 2π ℤ` its only one-periodic orbit is the constant orbit at the origin, nondegenerate, of
 Conley–Zehnder index `-n (2 ⌊c / 2π⌋ + 1)` (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq`). The
 constant map `0` of the plane is then a finite-energy solution of the Floer equation of the
-positive PSS plane of `(c / 2) ‖y‖²` (`TauCeti.Floer.PSSPlane.perturbation`), asymptotic to this
+positive PSS plane of `-(c / 2) ‖y‖²` (`TauCeti.Floer.PSSPlane.perturbation`), asymptotic to this
 orbit. This file studies the realization `D : W^{1,2}(ℂ, F) → L²(ℂ, F)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator` for the cylindrical weight
 `TauCeti.Floer.PSSPlane.cylindricalWeight`) of its linearized operator, the model operator whose
@@ -83,11 +83,11 @@ attribute [local instance] InnerProductSpace.complexToReal
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The perturbation of the positive PSS plane given by `(c / 2) ‖y‖²`, evaluated on a tangent
+/-- The perturbation of the positive PSS plane given by `-(c / 2) ‖y‖²`, evaluated on a tangent
 vector `v`, is `a ‖y‖²` for a scalar `a` depending on the point of the plane. -/
 private theorem perturbation_div_two_mul_norm_sq (c : ℝ) (w v : ℂ) :
-    (fun y : F ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
-      (smoothTransition ((positive.endCoord w).re - 1) * positive.endAngularForm w v * (c / 2)) *
+    (fun y : F ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
+      (smoothTransition ((positive.endCoord w).re - 1) * positive.endAngularForm w v * (-c / 2)) *
         ‖y‖ ^ 2 := by
   funext y
   simp only [perturbation_def, endSign_positive, one_mul, FunLike.coe_smul,
@@ -95,20 +95,20 @@ private theorem perturbation_div_two_mul_norm_sq (c : ℝ) (w v : ℂ) :
   ring
 
 /-- **The zeroth-order coefficient of the quadratic model plane.** Along the constant map `0`, for
-the standard complex structure and the positive PSS plane of `(c / 2) ‖y‖²`, the zeroth-order part
+the standard complex structure and the positive PSS plane of `-(c / 2) ‖y‖²`, the zeroth-order part
 of the linearized operator is multiplication by `-c β(s - 1) conj (1 / (2π w))`. -/
 theorem floerLinearizationCoeff_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) (v : F) :
     (imInnerSymplecticForm F).floerLinearizationCoeff
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
+        (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
+        (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) z v =
       -(((c * smoothTransition ((positive.endCoord (equivRealProdCLM.symm z)).re - 1) : ℝ) : ℂ) *
         (starRingEnd ℂ) ((((2 * π : ℝ) : ℂ) * equivRealProdCLM.symm z)⁻¹)) • v := by
   refine (floerLinearizationCoeff_mul_norm_sq (perturbation_div_two_mul_norm_sq c _ 1)
     (perturbation_div_two_mul_norm_sq c _ I) v).trans ?_
-  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← sub_smul, ← neg_smul]
+  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← sub_smul]
   congr 1
   simp only [endAngularForm_apply, endSign_positive, mul_one, mul_inv_rev, Complex.ext_iff]
   constructor <;> simp <;> ring
@@ -120,10 +120,10 @@ private abbrev modelComplexStructure : ℝ × ℝ → F → F →L[ℝ] F :=
   fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The Hamiltonian perturbation of the positive PSS plane of `(c / 2) ‖y‖²`, evaluated on the
+/-- The Hamiltonian perturbation of the positive PSS plane of `-(c / 2) ‖y‖²`, evaluated on the
 tangent vector `v` of the plane, in the real coordinates of `ℂ`. -/
 private abbrev modelPerturbation (c : ℝ) (v : ℂ) : ℝ × ℝ → F → ℝ :=
-  fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
+  fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
 
 variable (F) in
 /-- The realization `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the quadratic
@@ -363,15 +363,15 @@ private theorem eq_zero_of_floerLinearizationAdjoint_positive_div_two_mul_norm_s
 
 /-! ### The model operator -/
 
-/-- The constant map `0` solves the Floer equation of the positive PSS plane of `(c / 2) ‖y‖²`:
+/-- The constant map `0` solves the Floer equation of the positive PSS plane of `-(c / 2) ‖y‖²`:
 its perturbed derivative vanishes. -/
 theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) :
     (imInnerSymplecticForm F).perturbedFDeriv
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0) z = 0 := by
   have h (v : ℂ) : (imInnerSymplecticForm F).hamiltonianVectorField
-      (fun y ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) y v)
+      (fun y ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) y v)
       0 = 0 := by
     rw [perturbation_div_two_mul_norm_sq, hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
     exact smul_zero _
@@ -379,16 +379,16 @@ theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) 
   ext <;> simp [hamiltonianOneForm_apply, h]
 
 /-- The coefficient field on conformal jets of the linearized operator of the positive PSS plane
-of `(c / 2) ‖y‖²` along the constant map `0`, with the complex structure `i`, is essentially
+of `-(c / 2) ‖y‖²` along the constant map `0`, with the complex structure `i`, is essentially
 bounded. -/
 theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff PSSPlane.cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) ∞ (volume.restrict univ) :=
   memLp_floerConformalJetCoeff_pssPlane (p := positive) (imInnerSymplecticForm F) (fun _ ↦ rfl)
-    ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
+    ((contDiff_div_two_mul_norm_sq ℂ (-c)).comp contDiff_snd)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiffAt_const) contDiff_const
     (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (T := 0)
@@ -403,15 +403,15 @@ theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : ℝ) :
 /-- **The cokernel of the quadratic model plane vanishes.** Let `F` be a finite-dimensional
 complex inner product space with the symplectic form `Im ⟪·, ·⟫` and the complex structure `i`.
 For `c < 2π`, the realization `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the
-positive PSS plane of the Hamiltonian `(c / 2) ‖y‖²`, along the constant map `0`, has dense range:
+positive PSS plane of the Hamiltonian `-(c / 2) ‖y‖²`, along the constant map `0`, has dense range:
 every element of `L²` orthogonal to its range vanishes. -/
 theorem denseRange_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : ℝ}
     (hc : c < 2 * π) :
     DenseRange ((imInnerSymplecticForm F).floerConformalSobolevOperator univ
       PSSPlane.cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   -- The public statement cannot name the private abbreviation `modelOperator` under the module
   -- system; this folds it back in, which holds by definition since it is an `abbrev`.
@@ -427,9 +427,9 @@ theorem denseRange_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       isWeight_cylindricalWeight (fun _ _ ↦ contDiffAt_const)
       (fun _ _ ↦ by ext v; simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul])
       (fun _ _ ↦ (contDiff_uncurry_perturbation (p := positive) (fun _ ↦ rfl)
-        ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd) 1).contDiffAt)
+        ((contDiff_div_two_mul_norm_sq ℂ (-c)).comp contDiff_snd) 1).contDiffAt)
       (fun _ _ ↦ (contDiff_uncurry_perturbation (p := positive) (fun _ ↦ rfl)
-        ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd) I).contDiffAt)
+        ((contDiff_div_two_mul_norm_sq ℂ (-c)).comp contDiff_snd) I).contDiffAt)
       (fun _ _ ↦ contDiffAt_const) (memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq c)
       hh
     have hη : Differentiable ℝ η := (contDiffOn_univ.1 hηc).differentiable two_ne_zero
@@ -449,22 +449,22 @@ theorem denseRange_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
     ← Submodule.topologicalClosure_coe, htop, Submodule.top_coe]
 
 /-- **The quadratic model plane is Fredholm.** For `c` not a multiple of `2π`, so that the origin
-is a nondegenerate one-periodic orbit of `(c / 2) ‖y‖²`, the realization
+is a nondegenerate one-periodic orbit of `-(c / 2) ‖y‖²`, the realization
 `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the positive PSS plane of
-`(c / 2) ‖y‖²`, along the constant map `0`, is Fredholm. -/
+`-(c / 2) ‖y‖²`, along the constant map `0`, is Fredholm. -/
 theorem isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : ℝ}
     (hc' : ∀ k : ℤ, c ≠ 2 * π * k) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator univ
       PSSPlane.cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).IsFredholm :=
   -- The constant map `0` is a finite-energy plane asymptotic to the nondegenerate origin.
   isFredholm_floerConformalSobolevOperator_of_finite_energy_positive (imInnerSymplecticForm F)
-    (H := fun _ y ↦ c / 2 * ‖y‖ ^ 2) (fun _ ↦ rfl)
-    ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
-    (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (c / 2))
+    (H := fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (fun _ ↦ rfl)
+    ((contDiff_div_two_mul_norm_sq ℂ (-c)).comp contDiff_snd)
+    (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (-c / 2))
     (isCompact_singleton (x := (0 : F)))
     (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (fun _ ↦ rfl)
     (fun _ _ _ ↦ imInnerSymplecticForm_compatible)
@@ -479,19 +479,20 @@ theorem isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       ENNReal.zero_ne_top, not_false_eq_true])
     (fun x _ _ hx ↦ by
       rw [show x 0 = 0 from hx 0]
-      exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero _ hc')
+      exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (-c / 2) _
+        fun k hk ↦ hc' (-k) (by push_cast; linarith))
 
 /-- **The quadratic model plane is onto.** For `c < 2π` not a multiple of `2π`, so that the
-origin is a nondegenerate one-periodic orbit of `(c / 2) ‖y‖²`, the realization
+origin is a nondegenerate one-periodic orbit of `-(c / 2) ‖y‖²`, the realization
 `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the positive PSS plane of
-`(c / 2) ‖y‖²`, along the constant map `0`, is onto. -/
+`-(c / 2) ‖y‖²`, along the constant map `0`, is onto. -/
 theorem surjective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : ℝ}
     (hc : c < 2 * π) (hc' : ∀ k : ℤ, c ≠ 2 * π * k) :
     Surjective ((imInnerSymplecticForm F).floerConformalSobolevOperator univ
       PSSPlane.cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   -- The public statement cannot name the private abbreviation `modelOperator` under the module
   -- system; this folds it back in, which holds by definition since it is an `abbrev`.

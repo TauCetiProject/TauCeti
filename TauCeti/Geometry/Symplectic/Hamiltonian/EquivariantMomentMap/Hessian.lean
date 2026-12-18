@@ -18,12 +18,12 @@ vector space `(V, ω)` by linear symplectomorphisms, for instance the isotropy r
 compact group of symplectomorphisms at a fixed point. Its quadratic moment map
 (`TauCeti.SymplecticForm.linearActionMomentMap`) has the components
 
-`μ^ξ(v) = ½ ω(ξ_V v, v)`,
+`μ^ξ(v) = ½ ω(v, ξ_V v)`,
 
 where `ξ_V ∈ sp(V, ω)` is the linear fundamental vector field of `ξ`. This file proves that every
 component is a Morse–Bott function with even index and even coindex:
 
-* the Hessian of `μ^ξ` at every point is the quadratic form `v ↦ ω(ξ_V v, v)`
+* the Hessian of `μ^ξ` at every point is the quadratic form `v ↦ ω(v, ξ_V v)`
   (`TauCeti.SymplecticForm.hessianQuadraticForm_linearActionMomentMap_apply`);
 * its null space is the kernel of `ξ_V`, which is also the critical set of `μ^ξ`, so at each
   critical point the null space of the Hessian is the tangent space of the critical set
@@ -49,7 +49,7 @@ positive frequencies (`TauCeti.SymplecticForm.even_sigNeg_hamiltonianEndEquiv_sy
 `TauCeti.SymplecticForm.even_sigPos_hamiltonianEndEquiv_symm`).
 
 The Hessian, the critical set and the null space are computed for the quadratic Hamiltonian
-`μ_A(v) = ½ ω(A v, v)` of an arbitrary `A ∈ sp(V, ω)`
+`μ_A(v) = ½ ω(v, A v)` of an arbitrary `A ∈ sp(V, ω)`
 (`TauCeti.SymplecticForm.hessianQuadraticForm_linearMomentMap_apply`,
 `TauCeti.SymplecticForm.fderiv_linearMomentMap_apply_eq_zero_iff`,
 `TauCeti.SymplecticForm.radical_hessianQuadraticForm_linearMomentMap`), and transferred to `μ^ξ`,
@@ -110,12 +110,12 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   (ω : SymplecticForm V)
 
 /-- **The Hessian of a quadratic Hamiltonian of `sp(V, ω)`.** At every point, the Hessian of
-`μ_A(v) = ½ ω(A v, v)` is the quadratic form `v ↦ ω(A v, v)`. -/
+`μ_A(v) = ½ ω(v, A v)` is the quadratic form `v ↦ ω(v, A v)`. -/
 theorem hessianQuadraticForm_linearMomentMap_apply (A : skewAdjointLieSubalgebra ω.toBilinForm)
     (x v : V) :
-    hessianQuadraticForm (fun y ↦ ω.linearMomentMap y A) x v = ω ((A : Module.End ℝ V) v) v := by
-  -- `μ_A` is `z ↦ B z z` for the continuous bilinear form `B u w = ½ ω(A u, w)`.
-  let B : V →L[ℝ] V →L[ℝ] ℝ := (2⁻¹ : ℝ) • ω.toBilinForm.toContinuousBilinearMap.comp
+    hessianQuadraticForm (fun y ↦ ω.linearMomentMap y A) x v = ω v ((A : Module.End ℝ V) v) := by
+  -- `μ_A` is `z ↦ B z z` for the continuous bilinear form `B w u = ½ ω(u, A w)`.
+  let B : V →L[ℝ] V →L[ℝ] ℝ := (2⁻¹ : ℝ) • ω.toBilinForm.toContinuousBilinearMap.flip.comp
     (LinearMap.toContinuousLinearMap (A : Module.End ℝ V))
   have hB : (fun y ↦ ω.linearMomentMap y A) = fun z ↦ B z z := by
     funext z
@@ -126,24 +126,25 @@ theorem hessianQuadraticForm_linearMomentMap_apply (A : skewAdjointLieSubalgebra
     LinearMap.toContinuousBilinearMap_apply]
   ring
 
-/-- The Hessian of `μ_A(v) = ½ ω(A v, v)` is twice the quadratic Hamiltonian `μ_A` of `A`. -/
+/-- The Hessian of `μ_A(v) = ½ ω(v, A v)` is `-2` times the quadratic Hamiltonian
+`v ↦ ½ ω(A v, v)` of `A` (`TauCeti.SymplecticForm.hamiltonianEndEquiv`), that is twice `μ_A`. -/
 theorem hessianQuadraticForm_linearMomentMap (A : skewAdjointLieSubalgebra ω.toBilinForm)
     (x : V) :
     hessianQuadraticForm (fun y ↦ ω.linearMomentMap y A) x =
-      (2 : ℝ) • ω.hamiltonianEndEquiv.symm A := by
+      (-2 : ℝ) • ω.hamiltonianEndEquiv.symm A := by
   ext v
   rw [hessianQuadraticForm_linearMomentMap_apply, smul_apply,
     hamiltonianEndEquiv_symm_apply_apply, linearMomentMap_apply, smul_eq_mul]
   ring
 
 /-- **The critical set of a quadratic Hamiltonian of `sp(V, ω)`.** The point `x` is a critical
-point of `μ_A(v) = ½ ω(A v, v)` exactly when `A x = 0`. -/
+point of `μ_A(v) = ½ ω(v, A v)` exactly when `A x = 0`. -/
 theorem fderiv_linearMomentMap_apply_eq_zero_iff (A : skewAdjointLieSubalgebra ω.toBilinForm)
     (x : V) :
     fderiv ℝ (fun y ↦ ω.linearMomentMap y A) x = 0 ↔ (A : Module.End ℝ V) x = 0 := by
   rw [ContinuousLinearMap.ext_iff]
   simp only [fderiv_linearMomentMap_apply, zero_apply]
-  exact ⟨fun h ↦ ω.nondegenerate.1 _ h, fun h w ↦ by simp [h]⟩
+  exact ⟨fun h ↦ ω.nondegenerate.2 _ h, fun h w ↦ by simp [h]⟩
 
 /-- **The null space of the Hessian of a quadratic Hamiltonian of `sp(V, ω)`** is the kernel of
 `A`. By `TauCeti.SymplecticForm.fderiv_linearMomentMap_apply_eq_zero_iff` this kernel is the
@@ -154,7 +155,7 @@ theorem radical_hessianQuadraticForm_linearMomentMap (A : skewAdjointLieSubalgeb
     (hessianQuadraticForm (fun y ↦ ω.linearMomentMap y A) x).radical =
       LinearMap.ker (A : Module.End ℝ V) := by
   rw [hessianQuadraticForm_linearMomentMap,
-    QuadraticMap.radical_smul (isUnit_iff_ne_zero.2 two_ne_zero), ← ker_hamiltonianEnd,
+    QuadraticMap.radical_smul (isUnit_iff_ne_zero.2 (by norm_num)), ← ker_hamiltonianEnd,
     ← coe_hamiltonianEndEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end Linear
@@ -207,16 +208,16 @@ theorem exists_compatible_forall_isComplexLinearMap_fundamentalLinearMap [Finite
 variable (I G ω)
 
 /-- **The Hessian of a component of the quadratic moment map.** At every point, the Hessian of
-`μ^ξ(v) = ½ ω(ξ_V v, v)` is the quadratic form `v ↦ ω(ξ_V v, v)`. -/
+`μ^ξ(v) = ½ ω(v, ξ_V v)` is the quadratic form `v ↦ ω(v, ξ_V v)`. -/
 theorem hessianQuadraticForm_linearActionMomentMap_apply [FiniteDimensional ℝ V]
     (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) (ξ : GroupLieAlgebra I G) (x v : V) :
     hessianQuadraticForm (fun y ↦ linearActionMomentMap I G ω y ξ) x v =
-      ω (fundamentalLinearMap I G V ξ v) v := by
+      ω v (fundamentalLinearMap I G V ξ v) := by
   simp only [linearActionMomentMap_apply_eq_linearMomentMap ω hω]
   exact hessianQuadraticForm_linearMomentMap_apply ω _ x v
 
 /-- **The critical set of a component of the quadratic moment map.** The point `x` is a critical
-point of `μ^ξ(v) = ½ ω(ξ_V v, v)` exactly when `ξ_V x = 0`. -/
+point of `μ^ξ(v) = ½ ω(v, ξ_V v)` exactly when `ξ_V x = 0`. -/
 theorem fderiv_linearActionMomentMap_apply_eq_zero_iff [FiniteDimensional ℝ V]
     (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) (ξ : GroupLieAlgebra I G) (x : V) :
     fderiv ℝ (fun y ↦ linearActionMomentMap I G ω y ξ) x = 0 ↔
@@ -237,7 +238,7 @@ theorem radical_hessianQuadraticForm_linearActionMomentMap_apply [FiniteDimensio
 
 /-- **The Morse index of a component of the moment map of a compact action is even.** For a linear
 action of a compact Lie group by linear symplectomorphisms, the Morse index of
-`μ^ξ(v) = ½ ω(ξ_V v, v)` is even at every point. -/
+`μ^ξ(v) = ½ ω(v, ξ_V v)` is even at every point. -/
 theorem even_morseIndex_linearActionMomentMap_apply [IsTopologicalGroup G] [CompactSpace G]
     (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) (ξ : GroupLieAlgebra I G) (x : V) :
     Even (morseIndex (fun y ↦ linearActionMomentMap I G ω y ξ) x) := by
@@ -249,12 +250,12 @@ theorem even_morseIndex_linearActionMomentMap_apply [IsTopologicalGroup G] [Comp
   obtain ⟨J, hJ, hξ⟩ := exists_compatible_forall_isComplexLinearMap_fundamentalLinearMap (I := I) hω
   simp only [linearActionMomentMap_apply_eq_linearMomentMap ω hω]
   rw [morseIndex_def, hessianQuadraticForm_linearMomentMap,
-    QuadraticForm.sigNeg_smul_of_pos _ two_pos]
-  exact even_sigNeg_hamiltonianEndEquiv_symm hJ _ (hξ ξ)
+    QuadraticForm.sigNeg_smul_of_neg _ (by norm_num)]
+  exact even_sigPos_hamiltonianEndEquiv_symm hJ _ (hξ ξ)
 
 /-- **The coindex of a component of the moment map of a compact action is even.** For a linear
 action of a compact Lie group by linear symplectomorphisms, the positive index of inertia of the
-Hessian of `μ^ξ(v) = ½ ω(ξ_V v, v)`, the Morse index of `-μ^ξ`, is even at every point. -/
+Hessian of `μ^ξ(v) = ½ ω(v, ξ_V v)`, the Morse index of `-μ^ξ`, is even at every point. -/
 theorem even_sigPos_hessianQuadraticForm_linearActionMomentMap_apply [IsTopologicalGroup G]
     [CompactSpace G] (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w)
     (ξ : GroupLieAlgebra I G) (x : V) :

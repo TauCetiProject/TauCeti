@@ -33,7 +33,7 @@ at `φ x`:
   and for all times
   (`TauCeti.SmoothTwoForm.IsSymplecticMap.isMIntegralCurve_comp_hamiltonianVectorField`).
 
-For the equation `ι_X σ = dh` itself (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField`), which is
+For the equation `ι_X σ = -dh` itself (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField`), which is
 the meaningful notion for weakly nondegenerate forms, a differentiable symplectic map with
 invertible differentials pulls a Hamiltonian vector field `V` of `h`, through
 `VectorField.mpullback`, back to a Hamiltonian vector field of `h ∘ φ`
@@ -126,8 +126,8 @@ theorem mfderiv_hamiltonianVectorField_comp (h : σ.IsSymplecticMap σ' φ) {x :
     (hg : MDifferentiableAt I' 𝓘(ℝ) g (φ x)) :
     mfderiv I I' φ x (σ.hamiltonianVectorField (g ∘ φ) x) =
       σ'.hamiltonianVectorField g (φ x) := by
-  rw [hamiltonianVectorField_def, hamiltonianVectorField_def, mvfderiv_comp x hg hφ]
-  exact h.mfderiv_inverse_flat_comp hx _
+  rw [hamiltonianVectorField_def, hamiltonianVectorField_def, mvfderiv_comp x hg hφ, map_neg]
+  exact congrArg Neg.neg (h.mfderiv_inverse_flat_comp hx _)
 
 /-- **Poisson brackets through a symplectic map.** Let `φ` be a symplectic map, differentiable at
 `x` with invertible differential there. For functions `g` and `k` differentiable at `φ x`, the
@@ -211,8 +211,9 @@ theorem mfderiv_hamiltonianVectorField_comp (h : σ.IsSymplectomorphism σ' φ) 
     mfderiv I I' φ x (σ.hamiltonianVectorField (g ∘ φ) x) =
       σ'.hamiltonianVectorField g (φ x) := by
   rw [hamiltonianVectorField_def, hamiltonianVectorField_def,
-    (φ.isLocalDiffeomorph x).mvfderiv_comp hn]
-  exact h.isSymplecticMap.mfderiv_inverse_flat_comp (φ.isInvertible_mfderiv hn (x := x)) _
+    (φ.isLocalDiffeomorph x).mvfderiv_comp hn, map_neg]
+  exact congrArg Neg.neg
+    (h.isSymplecticMap.mfderiv_inverse_flat_comp (φ.isInvertible_mfderiv hn (x := x)) _)
 
 /-- **The Hamiltonian vector field of a composite with a symplectomorphism** of nonzero order is
 the pullback of the Hamiltonian vector field: `X_{g ∘ φ} = φ^* X_g`, for every function `g`. -/

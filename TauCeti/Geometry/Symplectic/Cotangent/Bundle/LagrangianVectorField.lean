@@ -20,9 +20,9 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 Let `L : TM → ℝ` be a smooth Lagrangian on a manifold `M`, with Legendre map `FL : TM → T*M`,
 energy `E_L(v) = FL(v)(v) - L(v)` and Cartan two-form `ω_L = FL^*ω`
-(`TauCeti.cartanTwoForm`), the pullback of the canonical symplectic form `ω = -dλ` of `T*M`. The
+(`TauCeti.cartanTwoForm`), the pullback of the canonical symplectic form `ω = dλ` of `T*M`. The
 **Lagrangian vector field** is the Hamiltonian vector field `X_E` of the energy for `ω_L`, that is
-`ι_(X_E) ω_L = dE_L`. This file proves that it is a *second-order* vector field: its base
+`ι_(X_E) ω_L = -dE_L`. This file proves that it is a *second-order* vector field: its base
 component at a tangent vector `v` is `v` itself,
 
 `dπ (X_E(v)) = v`,
@@ -38,9 +38,9 @@ The proof pairs `X_E(v)` with the vertical vector `u^v` at `v` in a direction `u
 the fibre `FL` is the fibre derivative of `L`, so its differential sends `u^v` to the vertical
 covector `(Hess_v u)^v`, where `Hess_v` is the fibre Hessian (`TauCeti.fiberHessian`). The
 canonical form pairs a tangent vector `ξ` of `T*M` with a vertical covector `β^v` by
-`ω(ξ, β^v) = β(dπ ξ)`, so
+`ω(ξ, β^v) = -β(dπ ξ)`, so
 
-`ω_L(X_E(v), u^v) = Hess_v(u, dπ X_E(v))`
+`ω_L(X_E(v), u^v) = -Hess_v(u, dπ X_E(v))`
 
 (`TauCeti.eval₂_cartanTwoForm_vertical`), while differentiating `E_L` along the fibre gives
 `dE_L(u^v) = Hess_v(u, v)` (`TauCeti.mvfderiv_lagrangianEnergy_vertical`). For a regular
@@ -58,7 +58,7 @@ coordinates `(q, v)`, and let `ℓ = L ∘ (chart at w₀)⁻¹` be the local La
 
 The hypotheses on the curve and on the regularity of `L` are needed only at `t`, while `L` is still
 assumed smooth on all of `TM`: the equations hold at `t` for any curve whose velocity `X` at `t`
-satisfies `ι_X ω_L = dE_L` at `γ t`, provided the fibre Hessian at `γ t` is injective
+satisfies `ι_X ω_L = -dE_L` at `γ t`, provided the fibre Hessian at `γ t` is injective
 (`TauCeti.eulerLagrange_extChartAt_of_hasMFDerivAt`).
 
 In the chart at `γ t` itself this is a computation at a single point. There the Legendre map reads
@@ -66,7 +66,7 @@ as the Legendre map `(q, u) ↦ (q, ∂_u ℓ(q, u))` of `ℓ`
 (`TauCeti.mfderiv_legendreMap_eq_fderiv_linearLegendreMap`), `ω_L` as the pullback of the
 canonical form of `E × E'` by its derivative
 (`TauCeti.eval₂_cartanTwoForm_eq_fderiv_linearLegendreMap`), and `dE_L` as the derivative of the
-local energy (`TauCeti.mvfderiv_lagrangianEnergy_eq_fderiv`). Pairing `ι_(X_E) ω_L = dE_L` with
+local energy (`TauCeti.mvfderiv_lagrangianEnergy_eq_fderiv`). Pairing `ι_(X_E) ω_L = -dE_L` with
 horizontal directions then gives the equation
 (`TauCeti.eulerLagrange_of_hasDerivAt_of_symplecticForm`). In any other chart it follows from the
 invariance of the Euler–Lagrange equations under the change of base coordinates
@@ -77,10 +77,10 @@ tangent-bundle chart exactly when they hold in any other one around the same poi
 
 Conversely, solutions of the Euler–Lagrange equations follow the Lagrangian vector field. If a
 curve `γ` in `TM` with velocity `X` at `t` solves the Euler–Lagrange equations at `t` in some
-tangent-bundle chart, then `ι_X ω_L = dE_L` at `γ t`
+tangent-bundle chart, then `ι_X ω_L = -dE_L` at `γ t`
 (`TauCeti.eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extChartAt`); no
 regularity of `L` is needed for this. The equations transfer to the chart at `γ t`, where pairing
-`X` with a tangent vector `W` gives `ω_L(X, W) = dE_L(W)` by the same computation as before, run
+`X` with a tangent vector `W` gives `ω_L(X, W) = -dE_L(W)` by the same computation as before, run
 backwards (`TauCeti.symplecticForm_fderiv_linearLegendreMap_apply_eq_of_eulerLagrange`). For a
 regular Lagrangian `ω_L` is nondegenerate, so `X` is the value of the Lagrangian vector field at
 `γ t` (`TauCeti.IsRegularLagrangian.hasMFDerivAt_of_eulerLagrange_extChartAt`). Hence the integral
@@ -107,7 +107,7 @@ solves the Euler–Lagrange equations in every chart exactly when its Legendre l
 ## Main results
 
 * `TauCeti.mfderiv_proj_eq_snd_of_eval₂_cartanTwoForm`: at a tangent vector where the fibre
-  Hessian is injective, every vector `X` with `ι_X ω_L = dE_L` there satisfies `dπ X = v`.
+  Hessian is injective, every vector `X` with `ι_X ω_L = -dE_L` there satisfies `dπ X = v`.
 * `TauCeti.IsRegularLagrangian.mfderiv_proj_hamiltonianVectorField_lagrangianEnergy`: the
   Lagrangian vector field of a smooth regular Lagrangian is second order.
 * `TauCeti.IsRegularLagrangian.eq_curveVelocityLift_of_isMIntegralCurve`: its integral curves are
@@ -117,14 +117,14 @@ solves the Euler–Lagrange equations in every chart exactly when its Legendre l
 * `TauCeti.eulerLagrange_extChartAt_iff`: along a curve in `TM`, the Euler–Lagrange equations hold
   in one tangent-bundle chart exactly when they hold in another one around the same point.
 * `TauCeti.eulerLagrange_extChartAt_of_hasMFDerivAt`: a curve whose velocity at `t` solves
-  `ι_X ω_L = dE_L` where the fibre Hessian is injective solves the Euler–Lagrange equations at `t`
+  `ι_X ω_L = -dE_L` where the fibre Hessian is injective solves the Euler–Lagrange equations at `t`
   in every tangent-bundle chart whose source contains `γ t`.
 * `TauCeti.IsRegularLagrangian.eulerLagrange_extChartAt_of_isMIntegralCurveAt`: local integral
   curves of the Lagrangian vector field solve the Euler–Lagrange equations in every tangent-bundle
   chart.
 * `TauCeti.eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extChartAt`: the
   velocity `X` at `t` of a curve solving the Euler–Lagrange equations at `t` in some tangent-bundle
-  chart satisfies `ι_X ω_L = dE_L` at `γ t`.
+  chart satisfies `ι_X ω_L = -dE_L` at `γ t`.
 * `TauCeti.IsRegularLagrangian.hasMFDerivAt_of_eulerLagrange_extChartAt`: for a regular
   Lagrangian, that velocity is the value of the Lagrangian vector field.
 * `TauCeti.IsRegularLagrangian.isMIntegralCurve_iff_eulerLagrange_extChartAt`: the integral curves
@@ -168,12 +168,12 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- **The Cartan two-form on vertical vectors.** For a smooth Lagrangian `L`, the Cartan two-form
 pairs a tangent vector `X` of `TM` at `v` with the vertical vector `u^v` of direction `u` at `v`
-by the fibre Hessian: `ω_L(X, u^v) = Hess_v(u, dπ X)`. -/
+by minus the fibre Hessian: `ω_L(X, u^v) = -Hess_v(u, dπ X)`. -/
 theorem eval₂_cartanTwoForm_vertical (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L)
     (v : TangentBundle I M) (X : TangentSpace I.tangent v) (u : TangentSpace I v.proj) :
     SmoothBundleForm.eval₂ (cartanTwoForm L hL) v X
         ((0 : E), (trivializationAt E (TangentSpace I) v.proj).continuousLinearMapAt ℝ v.proj u) =
-      fiberHessian L v u (mfderiv I.tangent I (π E (TangentSpace I)) v X) := by
+      -fiberHessian L v u (mfderiv I.tangent I (π E (TangentSpace I)) v X) := by
   -- Name the vertical vector, so that the rewrites below see a tangent vector of `TM`.
   let Y : TangentSpace I.tangent v :=
     ((0 : E), (trivializationAt E (TangentSpace I) v.proj).continuousLinearMapAt ℝ v.proj u)
@@ -185,38 +185,38 @@ theorem eval₂_cartanTwoForm_vertical (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) 
   -- `FL` covers the identity of `M`, so `dFL` keeps the base component of `X`.
   have hX1 : (mfderiv I.tangent (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (legendreMap L) v X).1 = X.1 :=
     DFunLike.congr_fun (fst_comp_mfderiv_legendreMap hL (by simp) v) X
-  -- The canonical form pairs a tangent vector with a vertical covector by `β(dπ ξ)`.
+  -- The canonical form pairs a tangent vector with a vertical covector by `-β(dπ ξ)`.
   have hω : ∀ a b : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (legendreMap L v),
       SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I M) (legendreMap L v) a b =
-        b.2 a.1 - a.2 b.1 := fun a b ↦
+        a.2 b.1 - b.2 a.1 := fun a b ↦
     (CotangentBundle.eval₂_symplecticForm _ a b).trans
       (strongDualCotangentSymplecticForm_apply a b)
   have h : SmoothBundleForm.eval₂ (cartanTwoForm L hL) v X Y =
-      fiberHessian L v u (mfderiv I.tangent I (π E (TangentSpace I)) v X) := by
+      -fiberHessian L v u (mfderiv I.tangent I (π E (TangentSpace I)) v X) := by
     rw [← mpullback_legendreMap_symplecticForm hL,
       SmoothForm.eval₂_mpullback (legendreMap L) (contMDiff_legendreMap hL le_rfl), hω, hY,
       CotangentBundle.continuousLinearMapAt_trivializationAt_self, Bundle.mfderiv_proj]
-    simp only [map_zero, sub_zero]
+    simp only [map_zero, zero_sub]
     -- `fst X` is the base component `X.1` of `X`, viewed in the model `E × E` of `TM`.
-    exact congrArg (fiberHessian L v u) hX1
+    exact congrArg (fun w ↦ -fiberHessian L v u w) hX1
   exact h
 
 /-- **The Lagrangian vector field is second order, pointwise.** At a tangent vector `v` where the
 fibre Hessian of a smooth Lagrangian `L` is injective, a tangent vector `X` of `TM` at `v` with
-`ω_L(X, ·) = dE_L` satisfies `dπ X = v`: its base component is `v` itself. -/
+`ω_L(X, ·) = -dE_L` satisfies `dπ X = v`: its base component is `v` itself. -/
 theorem mfderiv_proj_eq_snd_of_eval₂_cartanTwoForm (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L)
     {v : TangentBundle I M} (hv : Function.Injective (fiberHessian L v))
     {X : TangentSpace I.tangent v}
     (hX : ∀ w, SmoothBundleForm.eval₂ (cartanTwoForm L hL) v X w =
-      mvfderiv I.tangent (lagrangianEnergy L) v w) :
+      -mvfderiv I.tangent (lagrangianEnergy L) v w) :
     mfderiv I.tangent I (π E (TangentSpace I)) v X = v.snd := by
-  -- Pair `X` with the vertical vector of direction `u`: both sides of `ι_X ω_L = dE_L` give the
-  -- fibre Hessian applied to `u`, on `dπ X` and on `v` respectively.
+  -- Pair `X` with the vertical vector of direction `u`: both sides of `ι_X ω_L = -dE_L` give
+  -- minus the fibre Hessian applied to `u`, on `dπ X` and on `v` respectively.
   have key : ∀ u : TangentSpace I v.proj,
       fiberHessian L v u (mfderiv I.tangent I (π E (TangentSpace I)) v X) =
         fiberHessian L v u v.snd := fun u ↦
-    (eval₂_cartanTwoForm_vertical hL v X u).symm.trans
-      ((hX _).trans (mvfderiv_lagrangianEnergy_vertical hL (by simp) v u))
+    neg_injective <| (eval₂_cartanTwoForm_vertical hL v X u).symm.trans
+      ((hX _).trans (congrArg Neg.neg (mvfderiv_lagrangianEnergy_vertical hL (by simp) v u)))
   -- The fibre Hessian is symmetric, so `Hess (dπ X) = Hess v`, and it is injective.
   refine hv ?_
   ext u
@@ -411,12 +411,12 @@ theorem eulerLagrange_extChartAt_iff (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) �
     fun h ↦ eulerLagrange_extChartAt_of_eulerLagrange_extChartAt hL hγ h₁ h₀ h.1 h.2⟩
 
 /-- The Euler–Lagrange equations in the tangent-bundle chart at `γ t`, for a curve whose velocity
-`X` at `t` solves `ι_X ω_L = dE_L` at a tangent vector where the fibre Hessian is injective. -/
+`X` at `t` solves `ι_X ω_L = -dE_L` at a tangent vector where the fibre Hessian is injective. -/
 private theorem eulerLagrange_extChartAt_self_of_hasMFDerivAt
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) {γ : ℝ → TangentBundle I M} {t : ℝ}
     (hv : Function.Injective (fiberHessian L (γ t))) {X : TangentSpace I.tangent (γ t)}
     (hX : ∀ W, SmoothBundleForm.eval₂ (cartanTwoForm L hL) (γ t) X W =
-      mvfderiv I.tangent (lagrangianEnergy L) (γ t) W)
+      -mvfderiv I.tangent (lagrangianEnergy L) (γ t) W)
     (hγ : HasMFDerivAt 𝓘(ℝ, ℝ) I.tangent γ t ((1 : ℝ →L[ℝ] ℝ).smulRight X)) :
     HasDerivAt (fun s ↦ (extChartAt I.tangent (γ t) (γ s)).1)
         (extChartAt I.tangent (γ t) (γ t)).2 t ∧
@@ -437,12 +437,12 @@ private theorem eulerLagrange_extChartAt_self_of_hasMFDerivAt
   exact eulerLagrange_of_hasDerivAt_of_symplecticForm (L := L ∘ Φ.symm)
     (((hL (γ t)).contDiffAt_comp_extChartAt_symm).of_le (by norm_num)) hchart hX₁ fun W ↦
     (eval₂_cartanTwoForm_eq_fderiv_linearLegendreMap hL (γ t) _ W).symm.trans
-      ((hX W).trans
-        (DFunLike.congr_fun (mvfderiv_lagrangianEnergy_eq_fderiv hL (by simp) (γ t)) W))
+      ((hX W).trans (congrArg Neg.neg
+        (DFunLike.congr_fun (mvfderiv_lagrangianEnergy_eq_fderiv hL (by simp) (γ t)) W)))
 
 /-- **The Euler–Lagrange equations along a curve, in every tangent-bundle chart around `γ t`.**
 Let `L` be a smooth Lagrangian on a boundaryless manifold, and let `γ` be a curve in `TM` whose
-velocity `X` at `t` satisfies `ι_X ω_L = dE_L` at `γ t`, where the fibre Hessian of `L` is
+velocity `X` at `t` satisfies `ι_X ω_L = -dE_L` at `γ t`, where the fibre Hessian of `L` is
 injective. Read `γ` in the tangent-bundle chart at any `w₀` whose source contains `γ t`, with
 coordinates `(q s, v s)`, and let `ℓ = L ∘ (chart at w₀)⁻¹` be the local Lagrangian. Then
 `q'(t) = v(t)` and `d/dt ∂_v ℓ(q, v) = ∂_q ℓ(q, v)` at `t`. -/
@@ -450,7 +450,7 @@ theorem eulerLagrange_extChartAt_of_hasMFDerivAt (hL : ContMDiff I.tangent 𝓘(
     {γ : ℝ → TangentBundle I M} {t : ℝ} (hv : Function.Injective (fiberHessian L (γ t)))
     {X : TangentSpace I.tangent (γ t)}
     (hX : ∀ W, SmoothBundleForm.eval₂ (cartanTwoForm L hL) (γ t) X W =
-      mvfderiv I.tangent (lagrangianEnergy L) (γ t) W)
+      -mvfderiv I.tangent (lagrangianEnergy L) (γ t) W)
     (hγ : HasMFDerivAt 𝓘(ℝ, ℝ) I.tangent γ t ((1 : ℝ →L[ℝ] ℝ).smulRight X))
     (w₀ : TangentBundle I M) (ht : γ t ∈ (extChartAt I.tangent w₀).source) :
     HasDerivAt (fun s ↦ (extChartAt I.tangent w₀ (γ s)).1) (extChartAt I.tangent w₀ (γ t)).2 t ∧
@@ -484,7 +484,7 @@ theorem IsRegularLagrangian.eulerLagrange_extChartAt_of_isMIntegralCurveAt
 
 /-! ### Solutions of the Euler–Lagrange equations -/
 
-/-- The Lagrangian equation `ι_X ω_L = dE_L` at `γ t`, for a curve with velocity `X` at `t` that
+/-- The Lagrangian equation `ι_X ω_L = -dE_L` at `γ t`, for a curve with velocity `X` at `t` that
 solves the Euler–Lagrange equations in the tangent-bundle chart at `γ t`. -/
 private theorem eval₂_cartanTwoForm_eq_of_eulerLagrange_extChartAt_self
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) {γ : ℝ → TangentBundle I M} {t : ℝ}
@@ -498,7 +498,7 @@ private theorem eval₂_cartanTwoForm_eq_of_eulerLagrange_extChartAt_self
         (y, (extChartAt I.tangent (γ t) (γ t)).2))) (extChartAt I.tangent (γ t) (γ t)).1) t)
     (W : TangentSpace I.tangent (γ t)) :
     SmoothBundleForm.eval₂ (cartanTwoForm L hL) (γ t) X W =
-      mvfderiv I.tangent (lagrangianEnergy L) (γ t) W := by
+      -mvfderiv I.tangent (lagrangianEnergy L) (γ t) W := by
   set Φ := extChartAt I.tangent (γ t)
   have hchart : HasDerivAt (fun s ↦ ((Φ (γ s)).1, (Φ (γ s)).2)) X t :=
     Manifold.hasDerivAt_extChartAt_comp_curve hγ
@@ -512,7 +512,7 @@ private theorem eval₂_cartanTwoForm_eq_of_eulerLagrange_extChartAt_self
 smooth Lagrangian on a boundaryless manifold, and let `γ` be a curve in `TM` with velocity `X` at
 `t`. Read `γ` in the tangent-bundle chart at any `w₀` whose source contains `γ t`, with coordinates
 `(q s, v s)`, and let `ℓ = L ∘ (chart at w₀)⁻¹` be the local Lagrangian. If `q'(t) = v(t)` and
-`d/dt ∂_v ℓ(q, v) = ∂_q ℓ(q, v)` at `t`, then `ι_X ω_L = dE_L` at `γ t`. No regularity of `L` is
+`d/dt ∂_v ℓ(q, v) = ∂_q ℓ(q, v)` at `t`, then `ι_X ω_L = -dE_L` at `γ t`. No regularity of `L` is
 needed. This is the converse of `TauCeti.eulerLagrange_extChartAt_of_hasMFDerivAt`. -/
 theorem eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extChartAt
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) {γ : ℝ → TangentBundle I M} {t : ℝ}
@@ -527,7 +527,7 @@ theorem eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extC
         (y, (extChartAt I.tangent w₀ (γ t)).2))) (extChartAt I.tangent w₀ (γ t)).1) t)
     (W : TangentSpace I.tangent (γ t)) :
     SmoothBundleForm.eval₂ (cartanTwoForm L hL) (γ t) X W =
-      mvfderiv I.tangent (lagrangianEnergy L) (γ t) W := by
+      -mvfderiv I.tangent (lagrangianEnergy L) (γ t) W := by
   -- The equations pass to the chart at `γ t`, where the Lagrangian equation is a computation at
   -- one point.
   obtain ⟨hq', hEL'⟩ :=
@@ -557,7 +557,7 @@ theorem IsRegularLagrangian.hasMFDerivAt_of_eulerLagrange_extChartAt [CompleteSp
   have hvel := Manifold.hasMFDerivAt_curveVelocity hγ
   have hY := eval₂_cartanTwoForm_eq_mvfderiv_lagrangianEnergy_of_eulerLagrange_extChartAt hL
     hvel w₀ ht hq hEL
-  -- The velocity and `X (γ t)` both solve `ι_Y ω_L = dE_L` at `γ t`, and `ω_L` is nondegenerate.
+  -- The velocity and `X (γ t)` both solve `ι_Y ω_L = -dE_L` at `γ t`, and `ω_L` is nondegenerate.
   suffices h : Manifold.curveVelocity I.tangent γ t = X (γ t) from h ▸ hvel
   refine sub_eq_zero.1 (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1
     (hreg.isSymplectic_cartanTwoForm hL).isNondegenerate (γ t) _ fun W ↦ ?_)

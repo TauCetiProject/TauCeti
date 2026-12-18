@@ -30,7 +30,7 @@ orbit condition is empty, so the fixed points in `K` become nondegenerate, and t
 (`TauCeti.SymplecticForm.exists_hamiltonianFlow_finite_fixedPoints`).
 
 The perturbation is a localized translation. For a compact `K ⊆ W` and a vector `c`, the
-Hamiltonian `H(w) = ω(c, χ(w) w)` with a smooth cutoff `χ`, equal to `1` near a neighbourhood of
+Hamiltonian `H(w) = ω(-c, χ(w) w)` with a smooth cutoff `χ`, equal to `1` near a neighbourhood of
 `K` and supported in `W`, has Hamiltonian vector field `c` where `χ = 1`. So for small `c` its
 time-one map `ψ` agrees near `K` with the translation `w ↦ w + c`, it is the identity near every
 point outside `W`, and it moves no point by more than a constant `C` times `‖c‖`
@@ -118,12 +118,12 @@ private theorem hamiltonianFlow_eventuallyEq_add_of_forall {H : V → ℝ} {L : 
     abs_of_nonneg hτ.1]
   exact (mul_le_of_le_one_left (norm_nonneg c) hτ.2).trans_lt hc
 
-/-- The Hamiltonian `w ↦ ω(c, F(w))` has vector field `B⁻¹ (ω(c, ·) ∘ dF)`, where `B` is `ω` seen
-as a continuous map from `V` to its dual. -/
+/-- The Hamiltonian `w ↦ ω(c, F(w))` has vector field `-B⁻¹ (ω(c, ·) ∘ dF)`, where `B` is `ω`
+seen as a continuous map from `V` to its dual. -/
 private theorem hamiltonianVectorField_comp_apply {F : V → V} {z : V}
     (hF : DifferentiableAt ℝ F z) (c : V) :
     ω.hamiltonianVectorField (fun w ↦ ω.toBilinForm.toContinuousBilinearMap c (F w)) z =
-      ω.toBilinForm.toContinuousBilinearMap.inverse
+      -ω.toBilinForm.toContinuousBilinearMap.inverse
         ((ω.toBilinForm.toContinuousBilinearMap c).comp (fderiv ℝ F z)) := by
   set B := ω.toBilinForm.toContinuousBilinearMap
   have hd : HasFDerivAt (fun w ↦ B c (F w)) ((B c).comp (fderiv ℝ F z)) z :=
@@ -151,7 +151,7 @@ private theorem norm_hamiltonianVectorField_comp_le {F : V → V} {z : V}
     ‖ω.hamiltonianVectorField (fun w ↦ ω.toBilinForm.toContinuousBilinearMap c (F w)) z‖ ≤
       ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖ω.toBilinForm.toContinuousBilinearMap‖ *
         (‖c‖ * ‖fderiv ℝ F z‖) := by
-  rw [hamiltonianVectorField_comp_apply ω hF]
+  rw [hamiltonianVectorField_comp_apply ω hF, norm_neg]
   exact norm_inverse_comp_le ω c _
 
 /-- The Hamiltonian `w ↦ ω(c, F(w))` has a Lipschitz vector field, with constant a constant
@@ -163,7 +163,7 @@ private theorem lipschitzWith_hamiltonianVectorField_comp {F : V → V} (hF : Di
       (ω.hamiltonianVectorField fun w ↦ ω.toBilinForm.toContinuousBilinearMap c (F w)) := by
   refine LipschitzWith.of_dist_le_mul fun z z' ↦ ?_
   rw [hamiltonianVectorField_comp_apply ω (hF z), hamiltonianVectorField_comp_apply ω (hF z'),
-    dist_eq_norm, ← map_sub, ← ContinuousLinearMap.comp_sub]
+    dist_eq_norm, neg_sub_neg, norm_sub_rev, ← map_sub, ← ContinuousLinearMap.comp_sub]
   refine (norm_inverse_comp_le ω c _).trans ?_
   rw [← dist_eq_norm]
   grw [hM.dist_le_mul z z']
@@ -179,8 +179,8 @@ every point outside `W`, moves no point by more than `C ‖c‖`, and has deriva
 conclusions hold for every Lipschitz constant of the Hamiltonian vector field, one of which
 exists.
 
-The Hamiltonian is `H(w) = ω(c, χ(w) w)` for a smooth cutoff `χ` equal to `1` near `K`, so that
-`H = ω(c, ·)` and the Hamiltonian vector field is `c` where `χ = 1`. -/
+The Hamiltonian is `H(w) = ω(-c, χ(w) w)` for a smooth cutoff `χ` equal to `1` near `K`, so that
+`H = ω(-c, ·)` and the Hamiltonian vector field is `c` where `χ = 1`. -/
 theorem exists_hamiltonianFlow_eventuallyEq_add {K W : Set V} (hK : IsCompact K) (hW : IsOpen W)
     (hKW : K ⊆ W) :
     ∃ δ > 0, ∃ C, ∀ c : V, ∃ H : V → ℝ, ContDiff ℝ (⊤ : ℕ∞) H ∧ HasCompactSupport H ∧
@@ -205,8 +205,8 @@ theorem exists_hamiltonianFlow_eventuallyEq_add {K W : Set V} (hK : IsCompact K)
     (hχc.smul_right.fderiv (𝕜 := ℝ)) (hF.fderiv_right (m := 1) (by simp)) one_ne_zero
   set B := ω.toBilinForm.toContinuousBilinearMap
   refine ⟨ρ / 3, by positivity, ‖B.inverse‖ * ‖B‖ * max M M₂, fun c ↦ ?_⟩
-  set H : V → ℝ := fun w ↦ B c (F w)
-  have hH : ContDiff ℝ (⊤ : ℕ∞) H := (B c).contDiff.comp hF
+  set H : V → ℝ := fun w ↦ B (-c) (F w)
+  have hH : ContDiff ℝ (⊤ : ℕ∞) H := (B (-c)).contDiff.comp hF
   have hHχ : support H ⊆ support χ := fun w hw h ↦ hw (by simp [H, F, h])
   have hHW : tsupport H ⊆ W := (closure_mono hHχ).trans hχW
   have hHc : HasCompactSupport H := hχc.mono hHχ
@@ -214,23 +214,25 @@ theorem exists_hamiltonianFlow_eventuallyEq_add {K W : Set V} (hK : IsCompact K)
     fun hX ↦ ⟨fun hc x hx ↦ ω.hamiltonianFlow_eventuallyEq_add_of_forall hX (fun z hz ↦ ?_) hc hx,
       fun w hw ↦ ω.hamiltonianFlow_eventuallyEq_id_of_notMem_tsupport H hX (fun h ↦ hw (hHW h)) 1,
       fun w ↦ ?_, fun w ↦ ?_⟩⟩
-  · -- Near `K` the Hamiltonian is the linear function `ω(c, ·)`, whose field is `c`.
-    have hev : H =ᶠ[𝓝 z] fun y ↦ ω c y := by
+  · -- Near `K` the Hamiltonian is the linear function `ω(-c, ·)`, whose field is `c`.
+    have hev : H =ᶠ[𝓝 z] fun y ↦ ω (-c) y := by
       filter_upwards [isOpen_thickening.mem_nhds hz] with y hy
       have : χ y = 1 := interior_subset (hχ1 (thickening_subset_cthickening _ _ hy))
       simp [H, F, B, this]
-    rw [ω.hamiltonianVectorField_congr_of_eventuallyEq hev, hamiltonianVectorField_apply_left]
+    rw [ω.hamiltonianVectorField_congr_of_eventuallyEq hev, hamiltonianVectorField_apply_left,
+      neg_neg]
   · -- The field is bounded by `‖B⁻¹‖ ‖B‖ M ‖c‖`, which bounds the displacement at time one.
     have hbound (z : V) : ‖ω.hamiltonianVectorField H z‖ ≤ ‖B.inverse‖ * ‖B‖ * max M M₂ * ‖c‖ :=
-      (ω.norm_hamiltonianVectorField_comp_le (hF.differentiable (by simp) z) c).trans
-        (by rw [mul_comm ‖c‖, ← mul_assoc]; gcongr; exact (hM z).trans (le_max_left _ _))
+      (ω.norm_hamiltonianVectorField_comp_le (hF.differentiable (by simp) z) (-c)).trans
+        (by rw [norm_neg, mul_comm ‖c‖, ← mul_assoc]; gcongr; exact (hM z).trans (le_max_left _ _))
     simpa using ω.norm_hamiltonianFlow_sub_le H hX hbound 1 w
   · -- The field is `‖B⁻¹‖ ‖B‖ M₂ ‖c‖`-Lipschitz, which bounds the derivative of the time-one map.
-    have hXc := ω.lipschitzWith_hamiltonianVectorField_comp (hF.differentiable (by simp)) hM₂ c
+    have hXc :=
+      ω.lipschitzWith_hamiltonianVectorField_comp (hF.differentiable (by simp)) hM₂ (-c)
     rw [ω.hamiltonianFlow_congr H hX hXc]
     refine (ω.norm_fderiv_hamiltonianFlow_sub_id_le H hXc (hH.of_le (by simp)) 1 w).trans
       (sub_le_sub_right (Real.exp_le_exp.2 ?_) 1)
-    rw [abs_one, mul_one]
+    rw [abs_one, mul_one, nnNorm_neg]
     push_cast
     rw [mul_right_comm]
     gcongr

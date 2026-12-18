@@ -20,10 +20,10 @@ For a map `u : ℝ × ℝ → M` and a Hamiltonian one-form `K = Ks ds + Kt dt`,
 perturbed derivative takes values in the actual tangent space `T_(u z) M`. Its symplectic
 area density satisfies
 
-`ω(du - X_K) = ω(du) + d(K(u)) - R_K(u)`.
+`ω(du - X_K) = ω(du) - d(K(u)) + R_K(u)`.
 
-Here `R_K = ∂s Kt - ∂t Ks - {Ks, Kt}` uses the intrinsic Hamiltonian vector fields, with convention
-`ι_(X_H) ω = dH`. The curvature of a cylindrical perturbation `K = H_t dt`, with no `ds` component
+Here `R_K = ∂s Kt - ∂t Ks + {Ks, Kt}` uses the intrinsic Hamiltonian vector fields, with convention
+`ι_(X_H) ω = -dH`. The curvature of a cylindrical perturbation `K = H_t dt`, with no `ds` component
 and independent of `s`, vanishes (`TauCeti.SmoothTwoForm.hamiltonianCurvature_cylindrical`). For a
 nondegenerate two-form on a finite-dimensional model, the identity holds for differentiable maps and
 jointly differentiable Hamiltonians on the domain times the manifold. Neither closedness of the
@@ -40,7 +40,7 @@ these definitions recover the vector-space ones of `TauCeti.Geometry.Symplectic.
 
 ## Main definitions
 
-* `SmoothTwoForm.hamiltonianCurvature`: the curvature `R_K = ∂s Kt - ∂t Ks - {Ks, Kt}`.
+* `SmoothTwoForm.hamiltonianCurvature`: the curvature `R_K = ∂s Kt - ∂t Ks + {Ks, Kt}`.
 * `SmoothTwoForm.perturbedMFDeriv`: the intrinsic perturbed derivative `du - X_K`.
 * `SmoothTwoForm.floerEnergyDensity`: the symplectic area density `ω(du - X_K)`.
 
@@ -99,17 +99,17 @@ namespace TauCeti.SmoothTwoForm
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
 
-/-- The curvature `∂s Kt - ∂t Ks - {Ks, Kt}` of a Hamiltonian one-form with manifold target. -/
+/-- The curvature `∂s Kt - ∂t Ks + {Ks, Kt}` of a Hamiltonian one-form with manifold target. -/
 def hamiltonianCurvature (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → ℝ)
     (z : ℝ × ℝ) (x : M) : ℝ :=
   fderiv ℝ (fun w ↦ Kt w x) z stdComplexLineReal -
-    fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag - ω.poissonBracket (Ks z) (Kt z) x
+    fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag + ω.poissonBracket (Ks z) (Kt z) x
 
 /-- The defining curvature formula, separating domain derivatives and target Poisson bracket. -/
 theorem hamiltonianCurvature_def (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → ℝ)
     (z : ℝ × ℝ) (x : M) : ω.hamiltonianCurvature Ks Kt z x =
       fderiv ℝ (fun w ↦ Kt w x) z stdComplexLineReal -
-        fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag - ω.poissonBracket (Ks z) (Kt z) x :=
+        fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag + ω.poissonBracket (Ks z) (Kt z) x :=
   (rfl)
 
 /-- Without a `ds` component, the curvature of `K = K_t dt` is `∂_s K_t`. -/
@@ -359,17 +359,17 @@ section Pointwise
 variable {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ}
   {u : ℝ × ℝ → M} {z : ℝ × ℝ}
 
-/-- The pointwise energy identity for a manifold target: symplectic area plus the exterior
-derivative of `K(u)`, minus Hamiltonian curvature. -/
+/-- The pointwise energy identity for a manifold target: symplectic area minus the exterior
+derivative of `K(u)`, plus Hamiltonian curvature. -/
 theorem IsNondegenerate.floerEnergyDensity_eq [FiniteDimensional ℝ E]
     (hω : ω.IsNondegenerate) (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z)
     (hKs : MDifferentiableAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (uncurry Ks) (z, u z))
     (hKt : MDifferentiableAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (uncurry Kt) (z, u z)) :
     ω.floerEnergyDensity Ks Kt u z =
       SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) -
       (fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
-        fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) -
+        fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) +
       ω.hamiltonianCurvature Ks Kt z (u z) := by
   rw [floerEnergyDensity_def, hamiltonianCurvature_def, poissonBracket_def,
     perturbedMFDeriv_apply_stdComplexLineReal, perturbedMFDeriv_apply_stdComplexLineImag,
@@ -381,8 +381,8 @@ theorem IsNondegenerate.floerEnergyDensity_eq [FiniteDimensional ℝ E]
   have ht : SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (ω.hamiltonianVectorField (Kt z) (u z)) =
-        -mvfderiv I (Kt z) (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal) := by
-    rw [SmoothBundleForm.eval₂_swap, hω.eval₂_hamiltonianVectorField]
+        mvfderiv I (Kt z) (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal) := by
+    rw [SmoothBundleForm.eval₂_swap, hω.eval₂_hamiltonianVectorField, neg_neg]
   simp only [← SmoothForm.bilinFormAt_apply, map_sub, LinearMap.sub_apply] at hs ht ⊢
   rw [hs, ht]
   ring
@@ -484,7 +484,7 @@ theorem IsNondegenerate.continuous_floerEnergyDensity_zero_left [FiniteDimension
     contMDiff_iff_contDiff.mp (hKt.comp (contMDiff_id.prodMk hu))
   have hdK : Continuous fun z ↦ fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal :=
     (hK.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  refine (((continuous_eval₂_mfderiv ω hu).add hdK).sub
+  refine (((continuous_eval₂_mfderiv ω hu).sub hdK).add
     (continuous_hamiltonianCurvature_zero_left_comp (ω := ω) hKt hu)).congr fun z ↦ ?_
   rw [hω.floerEnergyDensity_eq ((hu z).mdifferentiableAt one_ne_zero)
     (contMDiffAt_const.mdifferentiableAt one_ne_zero) ((hKt _).mdifferentiableAt one_ne_zero)]
@@ -570,7 +570,7 @@ theorem hamiltonianCurvature_continuation (ω : SmoothTwoForm I M) {β : ℝ →
     ω.hamiltonianCurvature (fun _ _ ↦ 0) (fun w y ↦ β w.1 * H w.2 y) z x =
       deriv β z.1 * H z.2 x := by
   simp only [hamiltonianCurvature_def, poissonBracket_const_left, fderiv_const_apply,
-    zero_apply, sub_zero]
+    zero_apply, sub_zero, add_zero]
   exact fderiv_mul_apply_stdComplexLineReal (h := fun t ↦ H t x) hβ hH
 
 /-- A datum `K = K_s ds + K_t dt` which near `z` is the continuation datum `β(s) H(t) dt` has

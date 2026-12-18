@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 # Identifying the levels of a moment map over a segment of regular values
 
 Let a compact Lie group `G` act smoothly on a manifold `M` with a `G`-invariant moment map
-`μ : M → 𝔤*` for the fundamental vector fields of a two-form `σ`, `ι_{ξ_M} σ = d μ_ξ`, as for a
+`μ : M → 𝔤*` for the fundamental vector fields of a two-form `σ`, `ι_{ξ_M} σ = -d μ_ξ`, as for a
 Hamiltonian torus action. Let `c₀, c₁ ∈ 𝔤*` be joined by a segment of regular values: `dμ_x` is
 surjective at every point `x` with `μ x` on the segment. Suppose that `μ` is proper, read in a basis
 of `𝔤`, as it is on a compact manifold. This file identifies the levels `μ⁻¹(c₀)` and `μ⁻¹(c₁)`

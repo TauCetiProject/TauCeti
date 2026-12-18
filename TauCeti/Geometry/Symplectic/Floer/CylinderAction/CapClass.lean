@@ -31,7 +31,7 @@ class (`TauCeti.Floer.SphericalCapClass.tendsto_rectangleIntegral_area_transport
   on `s ≤ -c` and `H₁ dt` on `s ≥ c`, with curvature `R_K` integrable along `u`, the energies of `u`
   over the rectangles `[-T, T] × [0, 1]` converge to
 
-  `A_{H₁}(γ₁, κ₁) - A_{H₀}(γ₀, κ₀) + ω(κ₁ ⊔_u -ᵥ κ₀) - ∫ R_K(u)`,
+  `A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(κ₁ ⊔_u -ᵥ κ₀) + ∫ R_K(u)`,
 
   where `A_H(γ, κ)` is the capped action `TauCeti.Floer.SphericalCapClass.action`. So when the
   energy density is integrable this is the energy of `u`
@@ -40,9 +40,9 @@ class (`TauCeti.Floer.SphericalCapClass.tendsto_rectangleIntegral_area_transport
   continuation cylinder, `K = H_s dt` and `R_K = ∂_s H`. No integrability of `u^* σ` is needed.
 * **The energy cutoff and the lower area bound.** When `u` solves the Floer equation for almost
   complex structures tamed by `ω`, its energy density is nonnegative and its energies over the
-  rectangles `[-T, T] × [0, 1]` converge, so it is integrable, and if `∫ R_K(u) ≥ -C`, its energy
+  rectangles `[-T, T] × [0, 1]` converge, so it is integrable, and if `∫ R_K(u) ≤ C`, its energy
   over every region of the cylinder is at most
-  `A_{H₁}(γ₁, κ₁) - A_{H₀}(γ₀, κ₀) + ω(κ₁ ⊔_u -ᵥ κ₀) + C`
+  `A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(κ₁ ⊔_u -ᵥ κ₀) + C`
   (`integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add`), and this
   combination is at least `-C` (`neg_le_action_sub_action_of_isComplexLinearMap`). This is the
   lower bound on the area of the classes of Floer cylinders between given capped orbits behind the
@@ -50,11 +50,11 @@ class (`TauCeti.Floer.SphericalCapClass.tendsto_rectangleIntegral_area_transport
   ring.
 
 **Orientations.** The torsor `TauCeti.Floer.SphericalCapClass` orients caps from the loop to their
-centre, so recapping by a class `B` lowers the capped action by the area of `B`
+centre, so recapping by a class `B` raises the capped action by the area of `B`
 (`TauCeti.Floer.SphericalCapClass.action_vadd`), and the class `κ₁ ⊔_u -ᵥ κ₀` enters the identity
 with a plus sign. For the lifted cap class `κ₀ = κ₁ ⊔_u` the area term vanishes, and the identity
-is `E = A_{H₁}(γ₁, κ₁) - A_{H₀}(γ₀, κ₁ ⊔_u) - ∫ R_K(u)`; for a Floer cylinder, where `R_K = 0`,
-this is the drop of the capped action from the input at `s → ∞` to the output at `s → -∞`.
+is `E = A_{H₀}(γ₀, κ₁ ⊔_u) - A_{H₁}(γ₁, κ₁) + ∫ R_K(u)`; for a Floer cylinder, where `R_K = 0`,
+this is the rise of the capped action from the input at `s → ∞` to the output at `s → -∞`.
 
 **The proof.** The energy identity follows from the identity on the rectangles
 `[-T, T] × [0, 1]` (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_Icc_prod`):
@@ -99,7 +99,7 @@ variable {E G V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
 /-- **The energies over growing rectangles.** Under the hypotheses of
 `integral_floerEnergyDensity_eq_action_sub_action`, without integrability of the energy density,
 the energies of `u` over the rectangles `[-T, T] × [0, 1]` converge to
-`A_{H₁}(γ₁, κ₁) - A_{H₀}(γ₀, κ₀) + a(κ₁ ⊔_u -ᵥ κ₀) - ∫ R_K(u)`. -/
+`A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a(κ₁ ⊔_u -ᵥ κ₀) + ∫ R_K(u)`. -/
 private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNondegenerate)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))
     (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt))
@@ -124,10 +124,10 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
     (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁) :
     Tendsto (fun T ↦ ∫ z in Icc (-T) T ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z) atTop
-      (𝓝 (SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ +
+      (𝓝 (SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ +
         PeriodGroup.area _ _ (SphericalCapClass.transportAlong (cylinderLoopHomotopy hu.continuous
-          (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) -
+          (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) +
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z))) := by
   -- The end Hamiltonians are restrictions of `K_t`, hence continuous.
   have hH₀c : Continuous (uncurry H₀) :=
@@ -142,11 +142,11 @@ private theorem tendsto_setIntegral_floerEnergyDensity_Icc_prod (hω : ω.IsNond
   have hh₀ := (tendsto_intervalIntegral_of_tendsto_cylinderLoops hH₀c hu.continuous h₀).comp
     tendsto_neg_atTop_atBot
   have hRT := tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Icc hR
-  have hT := (((hA.add hh₁).sub hh₀).sub hRT).congr'
+  have hT := (((hA.sub hh₁).add hh₀).add hRT).congr'
     (f₂ := fun T ↦ ∫ z in Icc (-T) T ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z) ?_
   · -- The limit is the combination of capped actions and the area of the class.
     convert hT using 2
-    rw [SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add,
+    rw [SphericalCapClass.action_eq_area_add, SphericalCapClass.action_eq_area_add,
       ← SphericalCapClass.area_sub_area ha₀ hc₀]
     ring
   · -- Far out on the ends, the energy identity holds on the rectangle `[-T, T] × [0, 1]`.
@@ -170,7 +170,7 @@ in its second coordinate whose energy density and curvature term are integrable 
 charts as for a Floer solution at nondegenerate orbits. Then for cap classes `κ₀`, `κ₁` of these
 loops
 
-`∫ E = A_{H₁}(γ₁, κ₁) - A_{H₀}(γ₀, κ₀) + a(κ₁ ⊔_u -ᵥ κ₀) - ∫ R_K(u)`,
+`∫ E = A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a(κ₁ ⊔_u -ᵥ κ₀) + ∫ R_K(u)`,
 
 where `A_H` is the capped action `TauCeti.Floer.SphericalCapClass.action`, `κ₁ ⊔_u` the cap class
 of `γ₀` lifted from `κ₁` along `u`, and `a(κ₁ ⊔_u -ᵥ κ₀)` the area `TauCeti.Floer.PeriodGroup.area`
@@ -201,10 +201,10 @@ theorem integral_floerEnergyDensity_eq_action_sub_action (hω : ω.IsNondegenera
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
     (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁) :
     ∫ z in univ ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z =
-      SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ +
+      SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ +
         PeriodGroup.area _ _ (SphericalCapClass.transportAlong (cylinderLoopHomotopy hu.continuous
-          (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) -
+          (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) +
         ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) :=
   tendsto_nhds_unique
     (tendsto_setIntegral_Icc_prod tendsto_neg_atTop_atBot tendsto_id measurableSet_Icc hE)
@@ -215,9 +215,9 @@ theorem integral_floerEnergyDensity_eq_action_sub_action (hω : ω.IsNondegenera
 hypotheses of `integral_floerEnergyDensity_eq_action_sub_action`, without integrability of the
 energy density, let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on the cylinder for almost
 complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed by `ω`, with integrated curvature
-at least `-C`. Then the energy density of `u` is integrable over the cylinder, and its energy over
+at most `C`. Then the energy density of `u` is integrable over the cylinder, and its energy over
 every region `Ω` of the cylinder is at most
-`A_{H₁}(γ₁, κ₁) - A_{H₀}(γ₀, κ₀) + a(κ₁ ⊔_u -ᵥ κ₀) + C`: bounding the actions and the area of the
+`A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a(κ₁ ⊔_u -ᵥ κ₀) + C`: bounding the actions and the area of the
 class of `u` bounds its energy. -/
 theorem integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add
     (hω : ω.IsNondegenerate)
@@ -243,7 +243,7 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add
     (ha₁ : ∀ b, a (hurewiczIntHom M x₁ 1 b) = sphereIntegralHom x₁ hσ hdσ b)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
     (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁)
-    {C : ℝ} (hC : -C ≤ ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z))
+    {C : ℝ} (hC : ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) ≤ C)
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
     (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, IsComplexLinearMap
@@ -251,8 +251,8 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add
     {Ω : Set (ℝ × ℝ)} (hΩ : Ω ⊆ univ ×ˢ Icc 0 1) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) (univ ×ˢ Icc 0 1) ∧
       ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤
-        SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ -
-          SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ +
+        SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ -
+          SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ +
           PeriodGroup.area _ _ (SphericalCapClass.transportAlong (cylinderLoopHomotopy hu.continuous
             (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) + C := by
   have hnn : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, 0 ≤ ω.floerEnergyDensity Ks Kt u z :=
@@ -279,9 +279,9 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add
 
 /-- **The capped actions of a Floer cylinder are bounded below.** Under the hypotheses of
 `integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add`, the capped action of
-the input minus that of the output plus the area of the class of `u` is at least `-C`:
+the output minus that of the input plus the area of the class of `u` is at least `-C`:
 
-`-C ≤ A_{H₁}(γ₁, κ₁) - A_{H₀}(γ₀, κ₀) + a(κ₁ ⊔_u -ᵥ κ₀)`.
+`-C ≤ A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a(κ₁ ⊔_u -ᵥ κ₀)`.
 
 This is the lower bound on the area of the classes of Floer cylinders between given capped orbits
 behind the support of the matrices of the Floer differential (`C = 0`) and of continuation maps
@@ -309,13 +309,13 @@ theorem neg_le_action_sub_action_of_isComplexLinearMap (hω : ω.IsNondegenerate
     (ha₁ : ∀ b, a (hurewiczIntHom M x₁ 1 b) = sphereIntegralHom x₁ hσ hdσ b)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
     (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁)
-    {C : ℝ} (hC : -C ≤ ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z))
+    {C : ℝ} (hC : ∫ z in univ ×ˢ Icc 0 1, ω.hamiltonianCurvature Ks Kt z (u z) ≤ C)
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
     (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, IsComplexLinearMap
       (AlmostComplexStructure.product ℝ) (J z) (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
-    -C ≤ SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ +
+    -C ≤ SphericalCapClass.action hσ hdσ ha₀ H₀ hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ H₁ hc₁ κ₁ +
         PeriodGroup.area _ _ (SphericalCapClass.transportAlong (cylinderLoopHomotopy hu.continuous
           (apply_mk_zero_eq_apply_mk_one hup) h₀ h₁) κ₁ -ᵥ κ₀) := by
   have h := (integrableOn_floerEnergyDensity_and_setIntegral_le_action_sub_action_add hω hKs hKt

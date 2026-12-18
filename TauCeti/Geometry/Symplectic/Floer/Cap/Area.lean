@@ -836,14 +836,14 @@ theorem RawCap.area_inv_homotopyClass_comp (hφ : IsSmoothForm I 1 φ) (hdφ : m
 
 /-- **The capped action of a smooth cap.** For a smooth based cap `u` of `γ` and a closed real
 `C¹` two-form `σ`, the capped action of `γ` with the disc `u` run backwards, from its centre to
-`γ`, is minus the area of the raw cap of `u` plus the Hamiltonian term. -/
+`γ`, is the area of the raw cap of `u` plus the Hamiltonian term. -/
 theorem IsSmoothBasedCap.cappedLoopAction_comp_prodMap_one_sub {σ : RoughForm I M ℝ 2}
     (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0) (Ham : ℝ → M → ℝ) {u : ℝ × ℝ → M}
     (hu : IsSmoothBasedCap I γ u) :
     cappedLoopAction σ Ham (fun t ↦ u (0, t)) (u ∘ Prod.map (fun s ↦ 1 - s) id) =
-      -RawCap.area σ ⟨u, hu⟩ hu.homotopyClass + ∫ t in 0..1, Ham t (u (0, t)) := by
+      RawCap.area σ ⟨u, hu⟩ hu.homotopyClass + ∫ t in 0..1, Ham t (u (0, t)) := by
   rw [cappedLoopAction_def, rectangleIntegral_comp_prodMap_one_sub (hσ.of_le (by simp))
-    (hu.contMDiff.of_le (by simp)), RawCap.area_homotopyClass hσ hdσ hu]
+    (hu.contMDiff.of_le (by simp)), RawCap.area_homotopyClass hσ hdσ hu, neg_neg]
 
 /-- **The area of the reflected cap.** For a closed `C¹` two-form, the area of the reflected raw
 cap `RawCap.reflect D` of the reversed loop `γ.symm` is minus the area of `D`: reflecting the disc

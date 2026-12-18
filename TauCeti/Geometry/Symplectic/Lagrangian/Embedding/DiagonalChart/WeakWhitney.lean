@@ -39,7 +39,7 @@ close as we like to the zero section in the weak Whitney topology
 (`Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph_and_mem`). So the chart
 `k ↦ θ` is defined near the identity and continuous at the identity, where it takes the value `0`.
 The one-form `θ` is unique (`Diffeomorph.eq_of_symm_section_mem_graph`), and when `k` is a
-diffeomorphism and `φ` pulls `ω = -dλ` back to `pr₂^* σ - pr₁^* σ`, it is closed exactly when `k`
+diffeomorphism and `φ` pulls `ω = dλ` back to `pr₂^* σ - pr₁^* σ`, it is closed exactly when `k`
 preserves `σ` (`Diffeomorph.mpullback_eq_iff_isClosed_of_symm_section_eq_graph`).
 
 The proof follows the map `k` through continuous operations of the weak Whitney topologies. The

@@ -28,13 +28,13 @@ functions `f` whose Hamiltonian vector fields preserve it
 * **The observables are the functions whose second derivative vanishes on `L`**
   (`TauCeti.SymplecticForm.IsLagrangian.preservesDistribution_constSmooth_iff`): for a vector field
   `Y` tangent to `L`, `[X_f, Y](x) = dY(x) X_f(x) - dX_f(x) Y(x)`, whose first term lies in `L`,
-  and `dX_f(x) v` lies in `L = L^ω` exactly when `ω(dX_f(x) v, w) = f''(x) v w`
+  and `dX_f(x) v` lies in `L = L^ω` exactly when `ω(dX_f(x) v, w) = -f''(x) v w`
   (`TauCeti.SymplecticForm.apply_fderiv_hamiltonianVectorField`) vanishes for every `w ∈ L`.
   For a `C²` function this says that `f` is affine along `L`, that is
   `f (x + v) = f x + f'(x) v` for `v ∈ L`
   (`TauCeti.SymplecticForm.IsLagrangian.preservesDistribution_constSmooth_iff_add`).
 * **Vertical polarization of a cotangent space.** On `V × V*` with its canonical form
-  `ω((q, α), (q', β)) = β(q) - α(q')` and the vertical polarization `{0} × V*`, a `C^n` function,
+  `ω((q, α), (q', β)) = α(q') - β(q)` and the vertical polarization `{0} × V*`, a `C^n` function,
   `n ≥ 2`, is an observable exactly when it is affine in the momenta,
   `f(q, α) = α(v(q)) + u(q)` for a `C^n` vector field `v` and a `C^n` function `u` on `V`
   (`TauCeti.preservesDistribution_strongDualCotangentFiber_iff`). In particular the square
@@ -68,7 +68,10 @@ private theorem fderiv_hamiltonianVectorField_apply_mem_iff (hL : ω₀.IsLagran
     (x v : V) : fderiv ℝ (ω₀.hamiltonianVectorField f) x v ∈ L ↔
       ∀ w ∈ L, fderiv ℝ (fderiv ℝ f) x v w = 0 := by
   by_cases hd : DifferentiableAt ℝ (fderiv ℝ f) x
-  · simp_rw [← ω₀.apply_fderiv_hamiltonianVectorField hd]
+  · have key (w : V) : fderiv ℝ (fderiv ℝ f) x v w = 0 ↔
+        ω₀ (fderiv ℝ (ω₀.hamiltonianVectorField f) x v) w = 0 := by
+      rw [ω₀.apply_fderiv_hamiltonianVectorField hd, neg_eq_zero]
+    simp_rw [key]
     refine ⟨fun h w hw ↦ hL.symplecticForm_apply_eq_zero h hw, fun h ↦ ?_⟩
     exact isCoisotropic_iff.1 hL.isCoisotropic _ (mem_orthogonal_iff'.2 h)
   · -- Otherwise both derivatives vanish, as `X_f` is differentiable exactly where `df` is.
@@ -138,7 +141,7 @@ private theorem preservesDistribution_strongDualCotangentFiber_iff_add (hf : Con
 
 /-- **The observables of the vertical polarization of a cotangent space are the functions affine
 in the momenta.** On `V × V*` with its canonical symplectic form
-`ω((q, α), (q', β)) = β(q) - α(q')`, a `C^n` function `f`, `n ≥ 2`, has Hamiltonian vector
+`ω((q, α), (q', β)) = α(q') - β(q)`, a `C^n` function `f`, `n ≥ 2`, has Hamiltonian vector
 field preserving the vertical polarization `{0} × V*` exactly when `f(q, α) = α(v(q)) + u(q)` for
 a `C^n` vector field `v` and a `C^n` function `u` on `V`. -/
 theorem preservesDistribution_strongDualCotangentFiber_iff {n : WithTop ℕ∞} (hf : ContDiff ℝ n f)

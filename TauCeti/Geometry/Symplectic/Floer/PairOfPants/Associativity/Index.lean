@@ -24,7 +24,7 @@ quadratic model ends.
 
 Let `F` be a finite-dimensional complex inner product space with the symplectic form
 `ω = Im ⟪·, ·⟫` (`TauCeti.imInnerSymplecticForm`), and put on the input end `i` the Hamiltonian
-`(b_i / 2) ‖y‖²` and on the output end `(b_∞ / 2) ‖y‖²`, with every slope in `(-2π, 0)`. Beyond
+`-(b_i / 2) ‖y‖²` and on the output end `-(b_∞ / 2) ‖y‖²`, with every slope in `(-2π, 0)`. Beyond
 `s = 2` on every end `K_τ` is the datum `TauCeti.Floer.puncturedSpherePerturbation` of the moving
 input ends (`TauCeti.Floer.associativityPerturbation_realChart_apply_one_eq_and_apply_I_eq`,
 `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq`), and
@@ -61,7 +61,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 /-- **The index along the associativity family with the quadratic model ends is zero.** Let `F` be
 a finite-dimensional complex inner product space with the symplectic form `ω = Im ⟪·, ·⟫`, and let
 the associativity family `K_τ = TauCeti.Floer.associativityPerturbation H Hout G G' L τ` have the
-input Hamiltonians `H i = (b_i / 2) ‖y‖²` and the output Hamiltonian `Hout = (b_∞ / 2) ‖y‖²`, with
+input Hamiltonians `H i = -(b_i / 2) ‖y‖²` and the output Hamiltonian `Hout = -(b_∞ / 2) ‖y‖²`, with
 `-2π < b_i < 0` and `-2π < b_∞ < 0`, jointly `C²` period-one neck Hamiltonians `G`, `G'` and neck
 length `L > 4`. Let `J` be `ω`-tame almost complex structures on the plane, `C¹` along a map `u`
 and `ω`-compatible along it off the centers `c_τ`, equal to the complex structure `i` beyond `s = 2`
@@ -97,19 +97,19 @@ theorem index_floerConformalSobolevOperator_associativityPerturbation_eq_zero_of
       {z | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
       (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ associativityPerturbation (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) G G' L τ (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ associativityPerturbation (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) G G' L τ (equivRealProdCLM.symm z) x I) u).index = 0 := by
+      (fun z x ↦ associativityPerturbation (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) G G' L τ (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) G G' L τ (equivRealProdCLM.symm z) x I) u).index = 0 := by
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith) τ
   have hHs (k : ℝ) : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ k / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ k) contDiff_const
   have hK (v : ℂ) {z : ℝ × ℝ} (hz : ∀ i, equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) :=
-    contDiffAt_uncurry_associativityPerturbation (n := 2) (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-      (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun i ↦ hHs (b i)) (fun _ ↦ rfl)
-      (hHs bout) hG hGs hG' hG's hL hz (u z) v
+    contDiffAt_uncurry_associativityPerturbation (n := 2) (H := fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+      (Hout := fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun i ↦ hHs (-b i)) (fun _ ↦ rfl)
+      (hHs (-bout)) hG hGs hG' hG's hL hz (u z) v
   -- Beyond `s = 2` on every end the family is the datum of the moving input ends.
   exact index_floerConformalSobolevOperator_eq_zero_of_movingEnds_div_two_mul_norm_sq ha hsep hout
     hb₀ hb hbout₀ hbout hJ hJt hJc hJeq hJout hu hur hurout (fun _ hz ↦ hK 1 hz)

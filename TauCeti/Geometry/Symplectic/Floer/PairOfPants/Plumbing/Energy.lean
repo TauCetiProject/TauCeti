@@ -33,7 +33,7 @@ four boundary circles of the union are the circles `±s = L/2` of the four outer
 `u` into a symplectic vector space `(V, ω)` which is `C²` on the four-punctured sphere, the Floer
 energy of `u` over the plumbed truncation is
 
-`∫ E(u) = A_{Ha 0}(ℓ'_0) + A_{Ha 1}(ℓ'_1) + A_{Hb q'}(ℓ_{q'}) - A_{Hb ∞}(ℓ_∞) - ∫ R_K(u)`
+`∫ E(u) = A_{Ha 0}(ℓ'_0) + A_{Ha 1}(ℓ'_1) + A_{Hb q'}(ℓ_{q'}) - A_{Hb ∞}(ℓ_∞) + ∫ R_K(u)`
 
 (`SymplecticForm.integral_floerEnergyDensity_plumbedPerturbation_eq_sum_hamiltonianAction`). Here
 `q'` is the input of `S` other than `q`, the loops `ℓ'_r(t) = u(ψ(φ_r(L/2 + i t)))` and
@@ -72,18 +72,18 @@ over the truncated plumbed sphere `Σ_R = q.plumbedTruncation L R`, the part `s_
 truncation `S_R` of `S` together with the image under `ψ` of the part `-s_∞ ≤ L/2` of the
 truncation `S_R` of `S'`,
 
-`∫_{Σ_R} E(u) = ∫_{Σ_R} u^*ω + ∑_{r ≠ ∞} ∫₀¹ Ha_r(t, ℓ'_r(t)) dt + ∑_{r ≠ q} ±∫₀¹ Hb_r(t, ℓ_r(t)) dt
-  - ∫_{Σ_R} R_K(u)`
+`∫_{Σ_R} E(u) = ∫_{Σ_R} u^*ω - ∑_{r ≠ ∞} ∫₀¹ Ha_r(t, ℓ'_r(t)) dt - ∑_{r ≠ q} ±∫₀¹ Hb_r(t, ℓ_r(t)) dt
+  + ∫_{Σ_R} R_K(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedTruncation`), where now
 `ℓ'_r(t) = u(ψ(φ_r(R + i t)))` and `ℓ_r(t) = u(φ_r(±R + i t))` run along the four outer circles at
 height `R`, again with the terms of the middle circle of the neck cancelling. With the same
-curvature bound, the energy differs from the symplectic area plus the Hamiltonian terms by at most
+curvature bound, the energy differs from the symplectic area minus the Hamiltonian terms by at most
 `∑ r, Ba r + ∑ r, Bb r` (`SmoothTwoForm`'s
 `IsNondegenerate.abs_integral_floerEnergyDensity_plumbedTruncation_sub_le`), and for a solution of
 the Floer equation with tame almost complex structures this topological part is at least
 `-(∑ r, Ba r + ∑ r, Bb r)`, uniformly in `L > 4` and `R ≥ L/2` (`SmoothTwoForm`'s
-`IsNondegenerate.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedTruncation`). For `R = L/2`,
+`IsNondegenerate.neg_sum_add_sum_le_integral_sub_sum_add_sum_of_plumbedTruncation`). For `R = L/2`,
 `Σ_R` is the plumbed truncation `S_{L/2} ∪ ψ(S_{L/2})`
 (`TauCeti.ThricePuncturedSphere.Puncture.plumbedTruncation_div_two`), so rewriting along it
 specializes these statements to that set. On a target which is not symplectically aspherical the
@@ -741,11 +741,11 @@ of pants with period-one `C¹` Hamiltonians `Ha` into the input end `q ≠ ∞` 
 the four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, in real coordinates. Over the plumbed truncation
 `S_{L/2} ∪ ψ(S_{L/2})`, the Floer energy of `u` for the plumbed perturbation `K` is
 
-`∑_{r ≠ ∞} A_{Ha r}(ℓ'_r) + ∑_{r ≠ q} ±A_{Hb r}(ℓ_r) - ∫ R_K(u)`,
+`∑_{r ≠ ∞} A_{Ha r}(ℓ'_r) + ∑_{r ≠ q} ±A_{Hb r}(ℓ_r) + ∫ R_K(u)`,
 
 the actions of the loops `ℓ'_r(t) = u(ψ(φ_r(L/2 + i t)))` along the input circles of the inserted
 pair of pants, plus the signed actions of the loops `ℓ_r(t) = u(φ_r(±L/2 + i t))` along the
-remaining input and output circles of the receiving one, minus the integrated curvature. -/
+remaining input and output circles of the receiving one, plus the integrated curvature. -/
 theorem integral_floerEnergyDensity_plumbedPerturbation_eq_sum_hamiltonianAction
     (ω : SymplecticForm V) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
     (hHb : ∀ r, Periodic (Hb r) 1) (hHas : ∀ r, ContDiff ℝ 1 (uncurry (Ha r)))
@@ -764,7 +764,7 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_eq_sum_hamiltonianAction
             (r.cylindricalEndLift (↑(L / 2) + ↑t * Complex.I)))))) +
         (∑ r ∈ Finset.univ.erase q, r.endSign * ω.hamiltonianAction (Hb r) (fun t ↦ u
           (Complex.equivRealProdCLM
-            (r.cylindricalEndLift (↑(r.endSign * (L / 2)) + ↑t * Complex.I))))) -
+            (r.cylindricalEndLift (↑(r.endSign * (L / 2)) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
             (truncation (L / 2) ∪ q.plumbingMap L '' truncation (L / 2)), ω.hamiltonianCurvature
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
@@ -831,7 +831,7 @@ theorem abs_integral_floerEnergyDensity_plumbedPerturbation_sub_sum_le (ω : Sym
             (r.cylindricalEndLift (↑(r.endSign * (L / 2)) + ↑t * Complex.I)))))| ≤
       ∑ r, Ba r + ∑ r, Bb r := by
   rw [integral_floerEnergyDensity_plumbedPerturbation_eq_sum_hamiltonianAction ω hq hHa hHb hHas
-    hHbs hab hL hu, sub_sub_cancel_left, abs_neg]
+    hHbs hab hL hu, add_sub_cancel_left]
   exact ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le hq hHa hHb hHas hHbs hab hL
     hBa hBb u _
 
@@ -915,11 +915,11 @@ Plumb the output end of a pair of pants with period-one `C¹` Hamiltonians `Ha` 
 closed symplectic manifold. Let `u` be `C¹` on the four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, in
 real coordinates. For `R ≥ L/2`, over the truncated plumbed sphere
 `Σ_R = q.plumbedTruncation L R`, the Floer energy of `u` for the plumbed perturbation `K` is the
-symplectic area, plus the Hamiltonian terms of the four boundary circles, minus the integrated
+symplectic area, minus the Hamiltonian terms of the four boundary circles, plus the integrated
 curvature:
 
-`∫_{Σ_R} E = ∫_{Σ_R} u^*ω + ∑_{r ≠ ∞} ∫₀¹ Ha_r(t, ℓ'_r(t)) dt + ∑_{r ≠ q} ±∫₀¹ Hb_r(t, ℓ_r(t)) dt
-  - ∫_{Σ_R} R_K(u)`.
+`∫_{Σ_R} E = ∫_{Σ_R} u^*ω - ∑_{r ≠ ∞} ∫₀¹ Ha_r(t, ℓ'_r(t)) dt - ∑_{r ≠ q} ±∫₀¹ Hb_r(t, ℓ_r(t)) dt
+  + ∫_{Σ_R} R_K(u)`.
 
 Here `ℓ'_r(t) = u(ψ(φ_r(R + i t)))` runs along the images of the circles `s = R` of the input
 ends of the inserted pair of pants and `ℓ_r(t) = u(φ_r(±R + i t))` along the circles `±s = R` of
@@ -944,12 +944,12 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedTruncation
         u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ r ∈ Finset.univ.erase inf, ∫ t in (0 : ℝ)..1, Ha r t (u (Complex.equivRealProdCLM
             (q.plumbingMap L (r.cylindricalEndLift (↑R + ↑t * Complex.I)))))) +
           ∑ r ∈ Finset.univ.erase q, r.endSign * ∫ t in (0 : ℝ)..1, Hb r t (u
             (Complex.equivRealProdCLM
-              (r.cylindricalEndLift (↑(r.endSign * R) + ↑t * Complex.I))))) -
+              (r.cylindricalEndLift (↑(r.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R, ω.hamiltonianCurvature
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -1063,7 +1063,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedTruncation
 Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedTruncation`, if
 `|Ha r| ≤ Ba r` and `|Hb r| ≤ Bb r`, then the Floer energy over `Σ_R` differs from the symplectic
-area plus the Hamiltonian terms of its four boundary circles by at most `∑ r, Ba r + ∑ r, Bb r`,
+area minus the Hamiltonian terms of its four boundary circles by at most `∑ r, Ba r + ∑ r, Bb r`,
 uniformly in the neck length `L > 4` and in `R ≥ L/2`. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_plumbedTruncation_sub_le
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
@@ -1081,16 +1081,15 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_plumbedTruncation_sub_le
         u z) -
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ((∑ r ∈ Finset.univ.erase inf, ∫ t in (0 : ℝ)..1, Ha r t (u (Complex.equivRealProdCLM
             (q.plumbingMap L (r.cylindricalEndLift (↑R + ↑t * Complex.I)))))) +
           ∑ r ∈ Finset.univ.erase q, r.endSign * ∫ t in (0 : ℝ)..1, Hb r t (u
             (Complex.equivRealProdCLM
               (r.cylindricalEndLift (↑(r.endSign * R) + ↑t * Complex.I)))))| ≤
       ∑ r, Ba r + ∑ r, Bb r := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
-  rw [hω.integral_floerEnergyDensity_plumbedTruncation hq hHa hHb hHas hHbs hab hL hR hu, hsub,
-    abs_neg]
+  have hsub (a b c : ℝ) : a - b + c - a + b = c := by ring
+  rw [hω.integral_floerEnergyDensity_plumbedTruncation hq hHa hHb hHas hHbs hab hL hR hu, hsub]
   exact ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le hq hHa hHb hHas hHbs hab hL
     hBa hBb u _
 
@@ -1099,10 +1098,10 @@ bounded below, for a manifold target.** Let `u` solve the Floer equation `(du - 
 `Σ_R` for almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the
 two-form, under the hypotheses of
 `IsNondegenerate.abs_integral_floerEnergyDensity_plumbedTruncation_sub_le`. Since its energy is
-nonnegative, its symplectic area over `Σ_R` plus the Hamiltonian terms of the four boundary
+nonnegative, its symplectic area over `Σ_R` minus the Hamiltonian terms of the four boundary
 circles is at least `-(∑ r, Ba r + ∑ r, Bb r)`, whatever the neck length `L > 4` and `R ≥ L/2`. -/
 theorem
-    IsNondegenerate.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedTruncation
+    IsNondegenerate.neg_sum_add_sum_le_integral_sub_sum_add_sum_of_plumbedTruncation
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
     (hHb : ∀ r, Periodic (Hb r) 1)
     (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha r)))
@@ -1124,7 +1123,7 @@ theorem
     -(∑ r, Ba r + ∑ r, Bb r) ≤
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' q.plumbedTruncation L R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ r ∈ Finset.univ.erase inf, ∫ t in (0 : ℝ)..1, Ha r t (u (Complex.equivRealProdCLM
             (q.plumbingMap L (r.cylindricalEndLift (↑R + ↑t * Complex.I)))))) +
           ∑ r ∈ Finset.univ.erase q, r.endSign * ∫ t in (0 : ℝ)..1, Hb r t (u

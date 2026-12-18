@@ -118,7 +118,7 @@ theorem isLagrangianMap_section_timeForm :
 
 /-- **The graph of `dθ` is not exact.** On the circle `ℝ / pℤ`, the section of the cotangent
 bundle defined by the time form `dθ` is not an exact Lagrangian map for the primitive `λ` of
-`ω = -dλ`, whatever primitive on the circle is chosen, since `dθ` is not exact. -/
+`ω = dλ`, whatever primitive on the circle is chosen, since `dθ` is not exact. -/
 theorem not_exists_isExactLagrangianMap_section_timeForm :
     ¬∃ h : AddCircle p → ℝ,
       (isSymplectic_symplecticForm (I := 𝓘(ℝ)) (M := AddCircle p)).isNondegenerate

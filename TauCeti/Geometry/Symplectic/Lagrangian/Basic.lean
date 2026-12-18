@@ -318,7 +318,7 @@ associated product symplectic form is specified by the hypothesis. -/
 theorem isIsotropic_graph_iff_of_pairing
     {V D : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup D] [Module ℝ D]
     (ω : SymplecticForm (V × D)) (pair : D → V → ℝ)
-    (hω : ∀ x y, ω x y = pair y.2 x.1 - pair x.2 y.1)
+    (hω : ∀ x y, ω x y = pair x.2 y.1 - pair y.2 x.1)
     (A : V →ₗ[ℝ] D) :
     ω.IsIsotropic A.graph ↔ ∀ v w, pair (A v) w = pair (A w) v := by
   rw [isIsotropic_iff]
@@ -326,7 +326,7 @@ theorem isIsotropic_graph_iff_of_pairing
   · intro h v w
     have hzero := h (v, A v) (by simp) (w, A w) (by simp)
     rw [hω] at hzero
-    exact (sub_eq_zero.mp hzero).symm
+    exact sub_eq_zero.mp hzero
   · intro hsym v hv w hw
     rw [LinearMap.mem_graph_iff] at hv hw
     rw [hω]
@@ -337,7 +337,7 @@ associated product symplectic form is specified by the hypothesis. -/
 theorem isLagrangian_graph_iff_of_pairing
     {V D : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup D] [Module ℝ D]
     (ω : SymplecticForm (V × D)) (pair : D → V → ℝ)
-    (hω : ∀ x y, ω x y = pair y.2 x.1 - pair x.2 y.1)
+    (hω : ∀ x y, ω x y = pair x.2 y.1 - pair y.2 x.1)
     (A : V →ₗ[ℝ] D) :
     ω.IsLagrangian A.graph ↔ ∀ v w, pair (A v) w = pair (A w) v := by
   constructor

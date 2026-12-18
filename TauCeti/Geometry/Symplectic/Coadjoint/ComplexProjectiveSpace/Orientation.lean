@@ -40,8 +40,9 @@ when `n` is even.
 For `n = 1`, the orbit of `U(2)` through `⟨diag(1, 0), ·⟩` is the Riemann sphere `CP¹`, and its
 KKS orientation is opposite to the complex orientation of `CP¹`. The sign comes from the
 convention: with the pairing `⟨H, X⟩ = -i tr(H X)` and the KKS form `ω_ν([ξ], [η]) = ν ⁅ξ, η⁆`,
-the moment map `L ↦ ⟨Π_L, ·⟩` of the unitary action is the moment map of `-2π ω_FS`, a negative
-multiple of the Kähler form.
+the moment map `L ↦ ⟨Π_L, ·⟩` of the unitary action, for the convention `ι_{ξ_M} σ = -d⟨μ, ξ⟩`, is
+that of `2π ω_FS`, while the inclusion of a coadjoint orbit is a moment map of `-ω_ν`. So the KKS
+form is `-2π ω_FS`, a negative multiple of the Kähler form.
 
 ## Main results
 

@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 Let `σ` be a two-form on a manifold `M`, for instance a symplectic form, and let `φ_t` be a smooth
 diffeotopy with a Hamiltonian `F` read along the motion (`TauCeti.Diffeotopy.HasHamiltonian`):
-`σ_{φ_t x}(∂ₜ φ_t x, dφ_t v) = d(F_t)_x(v)`. A smooth map `ρ` of the unit interval reparametrizes
+`σ_{φ_t x}(∂ₜ φ_t x, dφ_t v) = -d(F_t)_x(v)`. A smooth map `ρ` of the unit interval reparametrizes
 `φ_t` in time to `ψ_t = φ_{ρ t} ∘ φ_{ρ 0}⁻¹` (`TauCeti.Diffeotopy.reparam`). By the chain rule
 `∂ₜ ψ_t = ρ'(t) (∂_s φ_s)_{s = ρ t} ∘ φ_{ρ 0}⁻¹`, so
 
@@ -149,7 +149,8 @@ theorem HasHamiltonian.reparam (h : Φ.HasHamiltonian σ F)
     have hcF := mvfderiv_const_smul (𝕜 := ℝ) (R := ℝ) (hFt.comp x hgd) (c t)
     exact (DFunLike.congr_fun hcF v).trans
       (congrArg (c t * ·) (mvfderiv_comp_apply x hFt hgd v))
-  exact (congrArg (c t • ·) (h.mpullback_cylinderMap_apply (g x, ρ t) _)).trans hR.symm
+  exact (congrArg (c t • ·) (h.mpullback_cylinderMap_apply (g x, ρ t) _)).trans
+    ((smul_neg _ _).trans (congrArg Neg.neg hR.symm))
 
 /-- **Reparametrizations of Hamiltonian diffeotopies are Hamiltonian.** -/
 theorem IsHamiltonian.reparam (hΦ : Φ.IsHamiltonian σ)

@@ -48,8 +48,11 @@ plane. This file proves the resulting interior part of Gromov–Floer compactnes
   (`exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pssPlanePerturbation` in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
+For a manifold target the capped action `TauCeti.cappedLoopAction` enters the energy identity with
+the opposite sign: the energy is at most `-ε a + B`, and the hypothesis is `-ε aₖ ≤ A`.
 Both statements hold for the positive and for the negative plane. Since `ε a ≥ -B` for every
-solution, the bound `A + B` on the energy is nonnegative. Windows that move off to `∞` along the
+solution in a vector space, and `ε a ≤ B` for every solution in a manifold, the bound `A + B` on the
+energy is nonnegative. Windows that move off to `∞` along the
 end, where Floer cylinders break off, are treated in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.End`. In a closed manifold, with no
 condition on the images of the solutions, both are in
@@ -190,7 +193,7 @@ points.** Let `K` be the perturbation of a PSS plane `p` with end sign `ε`, giv
 `D × φ(C)`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions
 of `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops along the circles
 `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the plane that it bounds, have
-capped actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`, and with `uₖ(Ω) ⊆ C` for an open
+capped actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`, and with `uₖ(Ω) ⊆ C` for an open
 `Ω ⊆ D`. Then there are a subsequence `ψ`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B`, and a map
 `v`, continuous on `Ω \ Z` with values in `C`, such that along `ψ` every disc about a point of `Z`
 eventually carries energy at least `δ`, the differentials of the coordinate maps `φ ∘ u_{ψ n}` are
@@ -219,7 +222,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pssPlanePe
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) → (∀ k, MapsTo (u k) Ω C) →
+      (∀ k, -(p.endSign * a k) ≤ A) → (∀ k, MapsTo (u k) Ω C) →
       ∃ (ψ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono ψ ∧
         ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + B ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, ω.floerEnergyDensity
@@ -248,9 +251,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pssPlanePe
   have hu₁ (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k) := (hu k).of_le (by norm_num)
   have hf0 (k : ℕ) (z : ℝ × ℝ) : 0 ≤ ω.floerEnergyDensity Ks Kt (u k) z :=
     floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)
-  -- The energy over the plane is at most `ε aₖ + B ≤ A + B`, and `-B ≤ ε a₀` makes `A + B ≥ 0`.
+  -- The energy over the plane is at most `-ε aₖ + B ≤ A + B`, and `ε a₀ ≤ B` makes `A + B ≥ 0`.
   have hE0 : 0 ≤ A + B := by
-    linarith [hA 0, hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH
+    linarith [hA 0, hω.endSign_mul_le_of_tendsto_cappedLoopAction_pssPlanePerturbation hH
       hHs₁ hB (hu₁ 0) (fun z ↦ hJt z _) (hfl 0) (ha 0)]
   have hlin (k : ℕ) : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u k) z) ≤
       ENNReal.ofReal (A + B) :=

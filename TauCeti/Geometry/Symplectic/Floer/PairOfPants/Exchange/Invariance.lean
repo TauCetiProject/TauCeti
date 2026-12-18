@@ -89,7 +89,7 @@ height `R` of every end gives the matching hypotheses at `c = 0` beyond the heig
 `TauCeti.Floer.tendstoUniformlyOn_sliceDefect_recentered_zero`).
 
 Moving the map is moving the data. With `d = u' - u`, the operator along `u'` is the operator along
-`u` of the data `J(z, y + d(z))`, `K_s(z, y + d(z))` and `K_t(z, y + d(z)) - ω(∂t d(z), y)`
+`u` of the data `J(z, y + d(z))`, `K_s(z, y + d(z))` and `K_t(z, y + d(z)) + ω(∂t d(z), y)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`):
 the target point is moved by `d(z)`, and the linear correction of `K_t`, whose Hamiltonian vector
 field is `-∂t d(z)`, keeps the slice defect `∂t u - X_{K_t}(u)` of the moved map. These data are as
@@ -816,7 +816,7 @@ theorem index_floerConformalSobolevOperator_eq_of_recentered_data (ω : Symplect
 omit [FiniteDimensional ℝ V] in
 /-- Let `d` vanish beyond the height `R₀` of the input ends and of the output end recentred at `c`.
 Beyond the height `max R₁ (max R₀ 0 + 1)` of these ends, the data `J'`, `K'_s`, `K'_t` read at the
-target point moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`, are the end data which `J`, `K_s`,
+target point moved by `d`, with `K_t` corrected by `ω(∂t d, ·)`, are the end data which `J`, `K_s`,
 `K_t` are beyond the height `R₁`: there `d` vanishes near the point, with its derivative. -/
 theorem moved_eq_recentered_endData (ω : SymplecticForm V) {c : ℝ}
     {H : Puncture → ℝ → V → ℝ} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
@@ -833,7 +833,7 @@ theorem moved_eq_recentered_endData (ω : SymplecticForm V) {c : ℝ}
           fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     {d : ℝ × ℝ → V} {J' : ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℝ × ℝ → V → ℝ}
     (hJ' : ∀ w y, J' w y = J w (y + d w)) (hKs' : ∀ w y, Ks' w y = Ks w (y + d w))
-    (hKt' : ∀ w y, Kt' w y = Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) {R₀ : ℝ}
+    (hKt' : ∀ w y, Kt' w y = Kt w (y + d w) + ω (fderiv ℝ d w stdComplexLineImag) y) {R₀ : ℝ}
     (hd₀ : ∀ q, q ≠ inf → ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 →
       d z = 0)
     (hd₀_inf : ∀ z : ℝ × ℝ, R₀ ≤ (positiveEndCoord inf z).1 → d (z + (c, 0)) = 0) :
@@ -881,7 +881,7 @@ theorem moved_eq_recentered_endData (ω : SymplecticForm V) {c : ℝ}
 along `u` agree, for maps `u` and `u'` equal on the input ends and on the recentred output end. This
 is `isFredholm_floerConformalSobolevOperator_iff_of_recentered_data` and
 `index_floerConformalSobolevOperator_eq_of_recentered_data` for the data read at the moved target
-point `y + d(z)`, `d = u' - u`, with `K_t` corrected by `-ω(∂t d(z), ·)`: along `u` these data have
+point `y + d(z)`, `d = u' - u`, with `K_t` corrected by `ω(∂t d(z), ·)`: along `u` these data have
 the operator of the original data along `u'`
 (`floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`), and they agree with the
 original data where `d` vanishes near `z`, in particular far out on the ends. -/
@@ -959,7 +959,7 @@ private theorem isFredholm_iff_and_index_eq_of_recentered_map
   -- The data read at the moved target point `y + d(z)`, with `K_t` corrected.
   set J' : ℝ × ℝ → V → AlmostComplexStructure V := fun w y ↦ J w (y + d w)
   set Ks' : ℝ × ℝ → V → ℝ := fun w y ↦ Ks w (y + d w)
-  set Kt' : ℝ × ℝ → V → ℝ := fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y
+  set Kt' : ℝ × ℝ → V → ℝ := fun w y ↦ Kt w (y + d w) + ω (fderiv ℝ d w stdComplexLineImag) y
   -- Far out on the input ends and on the recentred output end the new data are the end data.
   obtain ⟨hJeq', hJeq'_inf, hK', hK'_inf⟩ := moved_eq_recentered_endData ω hJeq hJeq_inf hK
     hK_inf (J' := J') (Ks' := Ks') (Kt' := Kt') (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
@@ -974,7 +974,7 @@ private theorem isFredholm_iff_and_index_eq_of_recentered_map
     ContDiffAt.comp_prodMk_add (by rw [hud]; exact hKs' z hz) ((hd z hz).of_le (by norm_num))
   have hKt'' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
       ContDiffAt ℝ 2 (uncurry Kt') (z, u z) :=
-    (ContDiffAt.comp_prodMk_add (by rw [hud]; exact hKt' z hz) ((hd z hz).of_le (by norm_num))).sub
+    (ContDiffAt.comp_prodMk_add (by rw [hud]; exact hKt' z hz) ((hd z hz).of_le (by norm_num))).add
       (ω.contDiffAt_apply_clm_apply stdComplexLineImag _ ((hd z hz).fderiv_right (by norm_num)))
   have hc'' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : ω.Compatible (J' z (u z)) := by
     simpa only [J', hud] using hc' z hz

@@ -18,7 +18,7 @@ the same Floer equation, while the action of a capped loop changes by the time a
 (`TauCeti.cappedLoopAction_add_const`). This file shows how the energy identity of a PSS plane
 with end sign `ε = ±1`,
 
-`E(u) = ε A_H(x, u) - ∫_ℂ R_K(u)`
+`E(u) = -ε A_H(x, u) + ∫_ℂ R_K(u)`
 
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`), absorbs
 such a change of normalization, for a manifold target `M` with a two-form `ω`, such as a closed
@@ -40,9 +40,9 @@ Hamiltonian `c`, which has no Hamiltonian vector field
 
 So along every map whose curvature for `H` is integrable over the plane, the integrated curvature
 changes by `ε ∫₀¹ c`
-(`TauCeti.SmoothTwoForm.integral_hamiltonianCurvature_pssPlanePerturbation_add_const`), which is
-exactly the change `ε ∫₀¹ c` of the term `ε A_H(x, u)`. The two changes cancel in the energy
-identity, as they must, since the energy itself is unchanged.
+(`TauCeti.SmoothTwoForm.integral_hamiltonianCurvature_pssPlanePerturbation_add_const`), while the
+term `-ε A_H(x, u)` changes by `-ε ∫₀¹ c`. The two changes cancel in the energy identity, as they
+must, since the energy itself is unchanged.
 
 The curvature of `k` is the exterior derivative `∂_s k_t - ∂_t k_s` of a one-form on the domain,
 the same for every target. Its integral is computed once, for a symplectic vector space, from the
@@ -174,7 +174,7 @@ theorem integral_hamiltonianCurvature_pssPlanePerturbation_const (ω : Symplecti
     (u := fun _ ↦ (0 : V)) contDiff_const one_le_two
   rw [hE, hA, ω.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall hc' hcs' _
     le_rfl, smoothTransition.one_of_one_le (by norm_num)] at h
-  simp only [Pi.zero_apply, integral_zero, integral_zero', zero_add, mul_one] at h
+  simp only [Pi.zero_apply, integral_zero, integral_zero', mul_one] at h
   -- The curvature does not depend on the target point, so it is the same along `u` and `0`.
   rw [integral_congr_ae (ae_of_all _ fun z ↦
     ω.hamiltonianCurvature_pssPlanePerturbation_const_target c z (u z) 0)]
@@ -297,10 +297,9 @@ theorem integral_hamiltonianCurvature_pssPlanePerturbation_const (ω : SmoothTwo
 target.** Along a map whose curvature for `H` is integrable over the plane, the integrated
 curvature of the perturbation of the Hamiltonian `H + c` on a PSS plane with end sign `ε` is the
 integrated curvature for `H` plus `ε ∫₀¹ c`. Since the capped action of every loop changes by
-`∫₀¹ c` (`TauCeti.cappedLoopAction_add_const`), this is also the change of the term `ε A_H(x, u)`
-of the energy identity
-`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`, so the two
-changes cancel and the energy identity for `H + c` is the one for `H`. -/
+`∫₀¹ c` (`TauCeti.cappedLoopAction_add_const`), the term `-ε A_H(x, u)` of the energy identity
+`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_eq` changes by
+`-ε ∫₀¹ c`, so the two changes cancel and the energy identity for `H + c` is the one for `H`. -/
 theorem integral_hamiltonianCurvature_pssPlanePerturbation_add_const (ω : SmoothTwoForm I M)
     (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
     (hc : Periodic c 1) (hcs : ContDiff ℝ 1 c) {u : ℝ × ℝ → M}

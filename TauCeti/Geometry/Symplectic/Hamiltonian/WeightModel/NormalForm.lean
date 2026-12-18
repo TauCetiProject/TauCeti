@@ -42,11 +42,11 @@ is a round ball `‖q‖² + ‖p‖² < r²`, such that
   (`TauCeti.weightInfinitesimalAction`), the generator of the rotation by the angles `αₖ(ξ)`;
 * the moment map is the model one up to its value at `p`:
 
-  `μ = μ(p) - ½ Σₖ (qₖ² + pₖ²) αₖ`.
+  `μ = μ(p) + ½ Σₖ (qₖ² + pₖ²) αₖ`.
 
-So near `p` the image of `μ` lies in `μ(p) - cone{αₖ}`, and the component `μ^ξ` is, in these
+So near `p` the image of `μ` lies in `μ(p) + cone{αₖ}`, and the component `μ^ξ` is, in these
 symplectic coordinates, the constant `μ^ξ(p)` plus the quadratic form
-`-½ Σₖ αₖ(ξ) (qₖ² + pₖ²)`. This is the chart through
+`½ Σₖ αₖ(ξ) (qₖ² + pₖ²)`. This is the chart through
 which the results on the model, such as `TauCeti.range_weightMomentMap`,
 `TauCeti.weightRotation_apply_eq_self_iff`, `TauCeti.finrank_range_weightInfinitesimalAction` and
 `TauCeti.morseIndex_weightMomentMap_apply`, are read on `M`. The weights are integral on the
@@ -66,7 +66,7 @@ into rotations of complex lines in a Darboux basis
 `T_p M` symplectically with `ℂⁿ`. In the resulting chart the curve `t ↦ exp (t ξ) • x` is the
 rotation by the angles `t αₖ(ξ)` (`ContinuousMonoidHom.apply_lieExp_eq_circleExp_lieWeight`), so
 the chart carries `ξ_M` to the generator of that rotation. Both `μ^ξ` and the model component
-`-½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` then have Hamiltonian vector field `ξ_M`
+`½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` then have Hamiltonian vector field `ξ_M`
 (`TauCeti.stdSymplecticForm_weightInfinitesimalAction`), so their difference has zero derivative
 on the connected ball and is the constant `μ^ξ(p)`.
 
@@ -316,7 +316,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 omit [I'.Boundaryless] [I.Boundaryless] [T2Space G] [IsTopologicalGroup G] [CompactSpace G] in
 /-- Let `f : M → ℂ^ι` be a chart at `x` pulling the standard form back to `σ`, which sends `ξ_M`
 at `x` to the generator of the rotation by the angles `αₖ(ξ)`. Then the component `μ^ξ` of a
-moment map and the model component `-½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` read through `f` have the same
+moment map and the model component `½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` read through `f` have the same
 differential at `x`: both are contractions of `σ` with `ξ_M`. -/
 private theorem mfderiv_sub_weightMomentMap_eq_zero
     (hμ : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {ι : Type*} [Fintype ι]
@@ -337,7 +337,7 @@ private theorem mfderiv_sub_weightMomentMap_eq_zero
     (by rw [InfinitesimalAction.fundamental_apply]; exact hgen) hd.differentiableAt fun u ↦ ?_
   have h := stdSymplecticForm_weightInfinitesimalAction α (f x) u (show E from ξ)
   rw [weightInfinitesimalAction_apply] at h
-  exact (DFunLike.congr_fun hd.fderiv u).trans h.symm
+  exact (DFunLike.congr_fun hd.fderiv u).trans (neg_eq_iff_eq_neg.1 h.symm)
 
 /-- **The weight normal form at a fixed point.** Let a compact commutative Lie group `G`, with Lie
 algebra `𝔤 = E`, act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without
@@ -350,7 +350,7 @@ sending `p` to `0`, whose image is the ball `‖q‖² + ‖p‖² < r²`, such 
 * it pulls the standard symplectic form back to `σ`;
 * its differential sends the fundamental vector field `ξ_M` to the model one,
   `weightInfinitesimalAction α · ξ`, the generator of the rotation by the angles `αₖ(ξ)`;
-* `μ = μ(p) - ½ Σₖ (qₖ² + pₖ²) αₖ` on its source.
+* `μ = μ(p) + ½ Σₖ (qₖ² + pₖ²) αₖ` on its source.
 
 The weights are integral on the period lattice: `αₖ(ξ) ∈ ℤ` whenever `exp (2π ξ) = 1`. -/
 theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
@@ -398,7 +398,7 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
       (mem_periodLattice.2 (by rwa [← map_smul, lieExp_eq_mulInvariantExp,
         LinearEquiv.apply_symm_apply]))
   -- As the chart sends `ξ_M` to the model generator, `μ^ξ` minus the model component
-  -- `-½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` has zero differential on the source.
+  -- `½ Σₖ αₖ(ξ) (qₖ² + pₖ²)` has zero differential on the source.
   set F : M → ℝ := (fun y ↦ μ y ξ) - fun y ↦ weightMomentMap α (chart y) ξ
   have hF {y : M} (hy : y ∈ chart.source) :
       MDifferentiableAt I' 𝓘(ℝ) F y ∧ mfderiv I' 𝓘(ℝ) F y = 0 :=

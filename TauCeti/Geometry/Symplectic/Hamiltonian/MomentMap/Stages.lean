@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.LinearReduction.Stages
 # Reduction in stages at a point of a level of a moment map
 
 Let `μ : M → 𝔤*` be a moment map of an infinitesimal action `Z ↦ Z_M` of a Lie algebra `𝔤` on a
-manifold `M` with a nondegenerate two-form `σ`, in the convention `ι_{Z_M} σ = d⟨μ, Z⟩`, and let
+manifold `M` with a nondegenerate two-form `σ`, in the convention `ι_{Z_M} σ = -d⟨μ, Z⟩`, and let
 `𝔫` be a Lie subalgebra of `𝔤`. Restricting the action to `𝔫` gives the moment map
 `μ_𝔫 = μ|_𝔫 : M → 𝔫*`. Symplectic reduction in stages first reduces by `𝔫`, using a level of
 `μ_𝔫`, and then reduces the result by the residual symmetry `𝔤 / 𝔫`, whose moment map is induced
@@ -33,7 +33,7 @@ every point over a coadjoint-fixed value. Write `σ_x` for the symplectic form o
   (`TauCeti.SmoothTwoForm.IsMomentMap.residualOrbitMap`), and `dμ_x` descends to the **residual
   differential** `U_red → 𝔤*`, `[v] ↦ dμ_x(v)`
   (`TauCeti.SmoothTwoForm.IsMomentMap.residualDifferential`), with values in `𝔫⁰`. They satisfy
-  the moment-map identity of the residual stage, `σ_red([Z_M x], [v]) = ⟨dμ_x(v), Z⟩`
+  the moment-map identity of the residual stage, `σ_red([Z_M x], [v]) = -⟨dμ_x(v), Z⟩`
   (`TauCeti.SmoothTwoForm.IsMomentMap.reduction_residualOrbitMap_apply`).
 * The residual orbit map kills exactly `𝔫 + 𝔤_x`
   (`TauCeti.SmoothTwoForm.IsMomentMap.ker_residualOrbitMap`), so the residual action of `𝔤 / 𝔫`
@@ -221,18 +221,19 @@ theorem residualDifferential_mk (hc : σ.momentCocycle a μ x = 0)
     h.residualDifferential hσ 𝔫 hc hμ (Submodule.Quotient.mk u) = h.differential x u :=
   (rfl)
 
-/-- **The moment-map identity of the residual stage**: `σ_red([Z_M x], y)` is the residual
+/-- **The moment-map identity of the residual stage**: `σ_red([Z_M x], y)` is minus the residual
 differential of `y` evaluated at `Z`. -/
 theorem reduction_residualOrbitMap_apply (hc : σ.momentCocycle a μ x = 0)
     (hμ : 𝔫 ≤ lieAnnihilator ℝ 𝔤 (μ x)) (Z : 𝔤)
     (y : (hσ.symplecticFormAt x).ReducedSpace
       (LinearMap.ker ((h.comp 𝔫.incl).differential x))) :
     (hσ.symplecticFormAt x).reduction _ (h.residualOrbitMap hσ 𝔫 hc hμ Z) y =
-      h.residualDifferential hσ 𝔫 hc hμ y Z := by
+      -h.residualDifferential hσ 𝔫 hc hμ y Z := by
   induction y using Submodule.Quotient.induction_on with
   | H u =>
   rw [residualOrbitMap_apply, SymplecticForm.reduction_mk, residualDifferential_mk,
     IsNondegenerate.symplecticFormAt_apply, h.differential_apply_eq_eval₂]
+  exact SmoothBundleForm.eval₂_swap ..
 
 /-- The residual differential takes values in the annihilator `𝔫⁰` of `𝔫`, which is the dual of
 `𝔤 / 𝔫`. -/

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow
 # The cohomology transport between reduced spaces does not depend on the level homotopy
 
 Let a compact Lie group `G` act smoothly on a manifold `M` with a `G`-invariant moment map
-`μ : M → 𝔤*` for the fundamental vector fields of a two-form `σ`, `ι_{ξ_M} σ = d μ_ξ`, proper when
+`μ : M → 𝔤*` for the fundamental vector fields of a two-form `σ`, `ι_{ξ_M} σ = -d μ_ξ`, proper when
 read in a basis of `𝔤`, and let `c₀, c₁ ∈ 𝔤*` be joined by a segment of regular values. Let `G` act
 freely and properly on manifolds `P₀` and `P₁`, where `P₁` presents the level `μ⁻¹(c₁)` through a
 `G`-equivariant smooth embedding `i₁ : P₁ → M`.

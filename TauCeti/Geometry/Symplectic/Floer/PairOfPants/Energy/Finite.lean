@@ -24,7 +24,7 @@ output end `∞`.
 The energy identities of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action` express the
 energy of `u` through the limits of the actions `A_q(R)` as `R → ∞`, and take the existence of
 these limits as a hypothesis. This file shows that the limits exist as soon as the energy is
-finite, so that the energy identity `E(u) = a_0 + a_1 - a_∞ - ∫_S R_K(u)` holds for every
+finite, so that the energy identity `E(u) = a_0 + a_1 - a_∞ + ∫_S R_K(u)` holds for every
 finite-energy solution.
 
 On the part `±s ≥ 2` of the end `q` the perturbation is the cylindrical datum `H_q(t) dt`, so in
@@ -32,7 +32,7 @@ the end coordinates the energy over a rectangle `[c, d] × [0, 1]` is the change
 (`TauCeti.SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub`), and the energy
 density is nonnegative. Hence the action of the end loops increases with the end coordinate `s`,
 and `±A_q(R)` increases with `R`. The truncated energy identity bounds the signed sum
-`∑ q, ±A_q(R)` by the total energy plus the integrated curvature, so each `A_q(R)` is monotone
+`∑ q, ±A_q(R)` by the total energy minus the integrated curvature, so each `A_q(R)` is monotone
 and bounded, and converges. Conversely, convergent end actions give finite energy by the energy
 identity. Thus a Floer solution on the pair of pants has finite energy exactly when its end
 actions converge, and then each end action approaches its limit monotonically: from below on the
@@ -47,7 +47,7 @@ input ends and from above on the output end.
 * `SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsPerturbation_ne_top_iff`: a Floer
   solution has finite energy exactly when the actions of its end loops converge.
 * `SymplecticForm.sum_endSign_mul_hamiltonianAction_le`: for `R ≥ 2`, the signed sum of the end
-  actions of a finite-energy Floer solution is at most its energy plus the integrated curvature.
+  actions of a finite-energy Floer solution is at most its energy minus the integrated curvature.
 * `SymplecticForm.endSign_mul_hamiltonianAction_le_of_tendsto`: for `R ≥ 2`, the action of an end
   loop is at most its limit on the input ends and at least its limit on the output end.
 
@@ -186,7 +186,7 @@ theorem monotoneOn_endSign_mul_hamiltonianAction (ω : SymplecticForm V)
 the Floer equation `(du - X_K)^{0,1} = 0` for the pair-of-pants perturbation `K` and almost complex
 structures `J(z)` tamed by `ω`. If the energy of `u` is finite, then for every `R ≥ 2` the signed
 sum `∑ q, ±A_q(R)` of the actions of the end loops `ℓ_q(t) = u(φ_q(±R + i t))` is at most the
-energy of `u` plus the integrated curvature `∫_S R_K(u)`. -/
+energy of `u` minus the integrated curvature `∫_S R_K(u)`. -/
 theorem sum_endSign_mul_hamiltonianAction_le (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal) {J : ℝ × ℝ → AlmostComplexStructure V}
@@ -206,21 +206,21 @@ theorem sum_endSign_mul_hamiltonianAction_le (ω : SymplecticForm V)
       (∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u z)).toReal +
+        u z)).toReal -
       ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z) := by
   have hTS := preimage_truncation_subset_thricePuncturedSphereReal R
   have hTm := measurableSet_preimage_truncation R
-  -- The signed sum of the end actions is the energy over the truncation `S_R` plus the
+  -- The signed sum of the end actions is the energy over the truncation `S_R` minus the
   -- integrated curvature.
   have hid : ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, ω.floerEnergyDensity
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z =
       (∑ q, q.endSign * ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
-          (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) -
+          (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -276,7 +276,7 @@ theorem lintegral_floerEnergyDensity_pairOfPantsPerturbation_ne_top_iff (ω : Sy
   swap
   · exact (ω.lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq hH hHs hu hJ hfloer
       ha).trans_ne ENNReal.ofReal_ne_top
-  set C : ℝ := (∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (e z)).toReal +
+  set C : ℝ := (∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (e z)).toReal -
     ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)

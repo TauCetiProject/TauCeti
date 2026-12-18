@@ -39,11 +39,11 @@ enters the reduced symplectic form.
   (`Subgroup.eval₂_mfderiv_orbitRelQuotientMk_fundamentalVectorField`), since
   `dα(ξ_Q, η_Q) = -c ⁅ξ, η⁆` for any one-form with `α(ζ_Q) = -c(ζ)`. The coadjoint orbit is
   identified with a fibre by `Ad*_g c ↦ [g⁻¹ q]`, whose differential sends the orbit generator
-  `ξ · c` to `-dρ_c(ξ_Q)`, so the restriction of `β_c` to a fibre is the pullback of `-ω_KKS`, where
+  `ξ · c` to `-dρ_c(ξ_Q)`, so the restriction of `-β_c` to a fibre is the pullback of `ω_KKS`, where
   `ω_KKS(ξ · c, η · c) = c ⁅ξ, η⁆` is `Module.Dual.kksForm`. In particular `β_c` vanishes along the
   fibres exactly when `c` vanishes on `⁅𝔤, 𝔤⁆`.
 * **The reduced form.** On the level `μ⁻¹(c)`, the fibration reduction map
-  `z ↦ (Φ z, ρ_c(π z))` into `T*(Q ⧸ G) × Q ⧸ G_c` pulls the form `pr₁^* ω + pr₂^* β_c` back to the
+  `z ↦ (Φ z, ρ_c(π z))` into `T*(Q ⧸ G) × Q ⧸ G_c` pulls the form `pr₁^* ω - pr₂^* β_c` back to the
   canonical symplectic form of `T*Q`
   (`ProperSMul.mpullback_fibrationReductionMap_quotientMk_comp_prod_symplecticForm`). Restricted to
   the fibre product `T*(Q ⧸ G) ×_{Q ⧸ G} Q ⧸ G_c`, the image of the level, this is the Sternberg
@@ -58,7 +58,7 @@ enters the reduced symplectic form.
   smooth along smooth families in the level.
 * `ProperSMul.mpullback_fibrationReductionMap_quotientMk_comp_prod_symplecticForm`,
   `ProperSMul.exists_isClosed_and_mpullback_fibrationReductionMap_comp_prod_symplecticForm`: the
-  fibration reduction map pulls `pr₁^* ω + pr₂^* β_c` back to the canonical form along the level.
+  fibration reduction map pulls `pr₁^* ω - pr₂^* β_c` back to the canonical form along the level.
 
 ## References
 
@@ -132,7 +132,7 @@ variable [IsManifold IX ∞ X]
 /-- **The reduced form of the fibration version of cotangent reduction.** Let `α` be a one-form on
 `Q` pairing every fundamental vector field with `-c`, and `β_c` a two-form on the orbit bundle
 `Q ⧸ G_c` with `ρ_c^* β_c = dα`. Along every smooth family `f` in the level `μ⁻¹(c)`, the fibration
-reduction map `z ↦ (Φ z, ρ_c(π z))` pulls the form `pr₁^* ω + pr₂^* β_c` of
+reduction map `z ↦ (Φ z, ρ_c(π z))` pulls the form `pr₁^* ω - pr₂^* β_c` of
 `T*(Q ⧸ G) × Q ⧸ G_c` back to the canonical symplectic form of `T*Q`. -/
 theorem mpullback_fibrationReductionMap_quotientMk_comp_prod_symplecticForm
     {α : SmoothForm I Q ℝ 1} (hα : ∀ x ξ, α.val x ![fundamentalVectorField I ξ x] = -c ξ) :
@@ -155,7 +155,7 @@ theorem mpullback_fibrationReductionMap_quotientMk_comp_prod_symplecticForm
         (hfc : ∀ x, momentMap IG G (f x) = c),
         SmoothForm.mpullback _ (contMDiff_fibrationReductionMap_quotientMk_comp hα hf hfc)
             (SmoothTwoForm.prod (symplecticForm 𝓘(ℝ, QuotientModelSpace EG E)
-              (MulAction.orbitRel.Quotient G Q)) β) =
+              (MulAction.orbitRel.Quotient G Q)) (-β)) =
           SmoothForm.mpullback f hf (symplecticForm I Q) := by
   let _ : T2Space G := IG.t2Space_of_lieGroup ∞
   have := Lie.isClosed_stabilizer_coadjointRepresentation IG c
@@ -175,7 +175,7 @@ theorem mpullback_fibrationReductionMap_quotientMk_comp_prod_symplecticForm
 fundamental vector field with `-c` and a closed two-form `β_c` on the orbit bundle `Q ⧸ G_c` with
 `ρ_c^* β_c = dα`. Along the fibres of `Q ⧸ G_c → Q ⧸ G`, `β_c` is minus the
 Kirillov–Kostant–Souriau form, and along every smooth family in the level `μ⁻¹(c)` the fibration
-reduction map pulls `pr₁^* ω + pr₂^* β_c` back to the canonical symplectic form of `T*Q`. The
+reduction map pulls `pr₁^* ω - pr₂^* β_c` back to the canonical symplectic form of `T*Q`. The
 one-form `α` is the pairing `⟨c, A⟩` with a principal connection `A` of the bundle of orbits. -/
 theorem exists_isClosed_and_mpullback_fibrationReductionMap_comp_prod_symplecticForm
     [SigmaCompactSpace Q] :
@@ -208,7 +208,7 @@ theorem exists_isClosed_and_mpullback_fibrationReductionMap_comp_prod_symplectic
         (hfc : ∀ x, momentMap IG G (f x) = c),
         SmoothForm.mpullback _ (contMDiff_fibrationReductionMap_quotientMk_comp hα hf hfc)
             (SmoothTwoForm.prod (symplecticForm 𝓘(ℝ, QuotientModelSpace EG E)
-              (MulAction.orbitRel.Quotient G Q)) β) =
+              (MulAction.orbitRel.Quotient G Q)) (-β)) =
           SmoothForm.mpullback f hf (symplecticForm I Q) := by
   let _ : T2Space G := IG.t2Space_of_lieGroup ∞
   have := Lie.isClosed_stabilizer_coadjointRepresentation IG c

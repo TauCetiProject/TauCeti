@@ -92,7 +92,7 @@ maps from `S₀` to `M` solving `(du - X_{K_{Lₖ}})^{0,1} = 0` there for `J_{L�
 whose loops in the coordinates `(s, t)` of the end at `0` converge pointwise to `x₀ₖ` as `s → ∞` and
 to `x_infₖ` as `s → -∞`, with area density in these coordinates integrable over the strip
 `ℝ × [0, 1]` and change of capped action
-`∫ (uₖ ∘ φ_0)^*ω + ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt - ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` at most `A`. Then there are
+`∫ (uₖ ∘ φ_0)^*ω - ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt + ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` at most `A`. Then there are
 a subsequence `φ`, a limit `L₀ ∈ C` of the neck lengths `L_{φ n}`, a finite set `Z ⊆ S₀`, a map `v`
 and masses `m` such that, along `φ`, the conclusions of the energy theorem
 (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_capping_ne_zero`) hold:
@@ -148,8 +148,8 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_capping
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ k t)) - (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) -
+        (∫ t in 0..1, Hb zero t (x₀ k t)) + (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ L₀ ∈ C, Tendsto (fun n ↦ L (φ n)) atTop (𝓝 L₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),
         ↑Z ⊆ {z | equivRealProdCLM.symm z ≠ 0} ∧
@@ -302,8 +302,8 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_capping_ne_ze
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ k t)) - (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ)) -
+        (∫ t in 0..1, Hb zero t (x₀ k t)) + (∫ t in 0..1, Hb inf t (x_inf k t)) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ L₀ ∈ C, Tendsto (fun n ↦ L (φ n)) atTop (𝓝 L₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),
         ↑Z ⊆ {z | equivRealProdCLM.symm z ≠ 0} ∧

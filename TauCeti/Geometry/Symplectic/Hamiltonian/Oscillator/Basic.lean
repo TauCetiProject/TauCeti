@@ -14,8 +14,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Pow
 # The harmonic oscillator flow
 
 `TauCeti.oscillatorEvolution` is the evolution of the Hamiltonian `(q² + p²) / 2` on the
-standard symplectic plane. It is smooth jointly in time and initial point, satisfies the flow
-law, is inverted by reversing time, and preserves the standard symplectic form. Its velocity
+phase plane `ℝ × ℝ` of positions `q` and momenta `p`, with the canonical symplectic form
+`dp ∧ dq` (`TauCeti.canSymplecticForm`). It is smooth jointly in time and initial point, satisfies
+the flow law, is inverted by reversing time, and preserves the canonical form. Its velocity
 is `(p, -q)`, the Hamiltonian vector field of the oscillator energy. As a family of linear maps
 it is `R(t) = cos t · 1 + sin t · A` (`TauCeti.oscillatorEvolution_eq_cos_smul_add_sin_smul`)
 and solves the variational equation `R' = A R` for its generator `A = [[0, 1], [-1, 0]]`
@@ -23,7 +24,7 @@ and solves the variational equation `R' = A R` for its generator `A = [[0, 1], [
 
 More generally, `TauCeti.oscillatorHamiltonian m ν` is the energy `p² / (2m) + m ν² q² / 2` of a
 harmonic oscillator of mass `m` and angular frequency `ν`, and
-`TauCeti.stdSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian` states its Hamilton's
+`TauCeti.canSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian` states its Hamilton's
 equations `q' = p / m`, `p' = -m ν² q`. For nonzero mass and frequency the energy vanishes only
 at the equilibrium `0` (`TauCeti.oscillatorHamiltonian_eq_zero_iff`).
 
@@ -109,8 +110,8 @@ theorem hasDerivAt_oscillatorEvolution_comp (t : ℝ) :
       (ContinuousLinearMap.ext fun x ↦ Prod.ext ?_ ?_) <;> simp [oscillatorEvolution_apply]
 
 /-- Hamilton's vector field of the oscillator energy is `(p, -q)`. -/
-theorem stdSymplecticForm_hamiltonianVectorField_oscillator (x : ℝ × ℝ) :
-    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+theorem canSymplecticForm_hamiltonianVectorField_oscillator (x : ℝ × ℝ) :
+    (canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (fun y ↦ (y.1 ^ 2 + y.2 ^ 2) / 2) x = (x.2, -x.1) := by
   have h := (((hasFDerivAt_fst (𝕜 := ℝ) (p := x)).pow 2).add
     ((hasFDerivAt_snd (𝕜 := ℝ) (p := x)).pow 2)).mul_const (2 : ℝ)⁻¹
@@ -125,15 +126,14 @@ theorem stdSymplecticForm_hamiltonianVectorField_oscillator (x : ℝ × ℝ) :
       ring
     rw [he]
     simpa only [div_eq_mul_inv, Pi.add_apply] using h
-  exact stdSymplecticForm_hamiltonianVectorField hH
+  exact canSymplecticForm_hamiltonianVectorField hH
 
-/-- Oscillator evolution preserves the standard symplectic form for every time. -/
-theorem stdSymplecticForm_oscillatorEvolution (t : ℝ) (u v : ℝ × ℝ) :
-    stdSymplecticForm (oscillatorEvolution t u) (oscillatorEvolution t v) =
-      stdSymplecticForm u v := by
-  simp only [stdSymplecticForm_apply, oscillatorEvolution_apply, RCLike.inner_apply,
-    RCLike.conj_to_real]
-  linear_combination (u.1 * v.2 - u.2 * v.1) * Real.sin_sq_add_cos_sq t
+/-- Oscillator evolution preserves the canonical symplectic form for every time. -/
+theorem canSymplecticForm_oscillatorEvolution (t : ℝ) (u v : ℝ × ℝ) :
+    canSymplecticForm (oscillatorEvolution t u) (oscillatorEvolution t v) =
+      canSymplecticForm u v := by
+  simp only [canSymplecticForm_real_apply, oscillatorEvolution_apply]
+  linear_combination (u.2 * v.1 - u.1 * v.2) * Real.sin_sq_add_cos_sq t
 
 /-! ### Mass and frequency: the Hamiltonian and Hamilton's equations -/
 
@@ -186,10 +186,10 @@ theorem contDiff_oscillatorHamiltonian {n : WithTop ℕ∞} (m ν : ℝ) :
   fun_prop
 
 /-- **Hamilton's equations** of the harmonic oscillator: `q' = p / m`, `p' = -m ν² q`. -/
-theorem stdSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian (m ν : ℝ) (x : ℝ × ℝ) :
-    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField (oscillatorHamiltonian m ν) x =
+theorem canSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian (m ν : ℝ) (x : ℝ × ℝ) :
+    (canSymplecticForm (V := ℝ)).hamiltonianVectorField (oscillatorHamiltonian m ν) x =
       (x.2 / m, -(m * ν ^ 2 * x.1)) := by
-  refine stdSymplecticForm_hamiltonianVectorField
+  refine canSymplecticForm_hamiltonianVectorField
     ((hasFDerivAt_oscillatorHamiltonian m ν x).congr_fderiv ?_)
   ext <;> simp [RCLike.inner_apply]
 

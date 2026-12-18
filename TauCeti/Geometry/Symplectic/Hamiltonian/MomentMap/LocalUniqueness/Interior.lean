@@ -38,7 +38,7 @@ The proof compares action–angle coordinates. Through each `x_j` passes a smoot
 section `s_j` of `μ_j` over an open set `U ∋ μ_j(x_j)` of `𝔤*`, through free points
 (`exists_contMDiffOn_section_eval₂_mfderiv_eq_zero`). Its angle map
 `Ψ_j(X, c) = exp X • s_j c` (`TauCeti.torusAngleMap`) pulls `σ_j` back to the canonical form
-`ω₀((Y, b), (Y', b')) = b' Y - b Y'` of `𝔤 × 𝔤*`, the same for both manifolds, so it is a local
+`ω₀((Y, b), (Y', b')) = b Y' - b' Y` of `𝔤 × 𝔤*`, the same for both manifolds, so it is a local
 diffeomorphism. Two points of `𝔤 × U` have the same image under `Ψ_j` exactly when their actions
 agree and their angles have the same exponential, again a condition independent of `j`. Hence
 `Φ = Ψ₂ ∘ Ψ₁⁻¹` is a well-defined injective local diffeomorphism on the open set `Ψ₁(𝔤 × U)`
@@ -159,7 +159,7 @@ omit [I₁.Boundaryless] [T2Space M₁] [I₂.Boundaryless] [T2Space M₂] in
 /-- **Comparing two angle maps, symplectically.** If `Φ ∘ Ψ₁ = Ψ₂` on `𝔤 × U` for the angle maps of
 two smooth isotropic sections over `U`, then `Φ` pulls `σ₂` back to `σ₁` at every point
 `Ψ₁(X, c)` of its source: in angle coordinates both forms are the canonical form
-`ω₀((Y, b), (Y', b')) = b' Y - b Y'` of `𝔤 × 𝔤*`. -/
+`ω₀((Y, b), (Y', b')) = b Y' - b' Y` of `𝔤 × 𝔤*`. -/
 theorem eval₂_mfderiv_of_comp_torusAngleMap_eq
     (h₁ : σ₁.HamiltonianTorusData μ₁) (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E)
     (h₂ : σ₂.HamiltonianTorusData μ₂) (hU : IsOpen U)

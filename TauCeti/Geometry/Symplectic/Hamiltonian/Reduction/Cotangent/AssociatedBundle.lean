@@ -43,7 +43,7 @@ is the one of the orbit-space picture followed by this identification.
   and it is the pullback along `Ψ` of the two-form `β_c` on `Q ⧸ G_c` with `ρ_c^* β_c = dα`
   (`Subgroup.existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ`). The diffeomorphism
   carries the reduced symplectic form to the *Sternberg form*, the restriction of
-  `pr₁^* ω + pr₂^* β` from `T*(Q ⧸ G) × Q ×_G O_c` to the pullback bundle
+  `pr₁^* ω - pr₂^* β` from `T*(Q ⧸ G) × Q ×_G O_c` to the pullback bundle
   (`TauCeti.CotangentBundle.mpullback_associatedBundleReducedSpaceDiffeomorph_prod_symplecticForm`).
 
 As for the orbit-space picture, the statements take as arguments the data `h`, `hreg`, `n` and `d`
@@ -206,7 +206,7 @@ bundle: the symplectic forms.** Let `β` be the two-form on `Q ×_G O_c` whose p
 `q ↦ [q, G_c]` is `dα`, which exists and is unique
 (`Subgroup.existsUnique_mpullback_balancedProductMk_eq_mextDerivₗ`). The associated-bundle
 diffeomorphism from `μ⁻¹(c) / G_c` pulls the Sternberg form, the restriction of
-`pr₁^* ω + pr₂^* β` along `w ↦ (Bundle.Pullback.lift p w, w.proj)` from
+`pr₁^* ω - pr₂^* β` along `w ↦ (Bundle.Pullback.lift p w, w.proj)` from
 `T*(Q ⧸ G) × Q ×_G O_c`, where `p : Q ×_G O_c → Q ⧸ G` is the bundle projection, back to the
 reduced symplectic form `η` of the Marsden–Weinstein–Meyer theorem, the form on the reduced space
 with `π^* η = i^* ω` for the orbit projection `π` and the inclusion `i` of the level into `T*Q`. -/
@@ -257,7 +257,7 @@ theorem mpullback_associatedBundleReducedSpaceDiffeomorph_prod_symplecticForm :
                     (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff).prodMk
                   (contMDiff_proj _))
                 (SmoothTwoForm.prod (symplecticForm 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E)
-                  (MulAction.orbitRel.Quotient G Q)) β)) = η := by
+                  (MulAction.orbitRel.Quotient G Q)) (-β))) = η := by
   have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
   let _ : T2Space G := IG.t2Space_of_lieGroup ∞
   have := Lie.isClosed_stabilizer_coadjointRepresentation IG c

@@ -14,15 +14,15 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Family
 
 Let `σ` be a symplectic form on a compact manifold `M`. Weinstein's theorem identifies a
 neighbourhood `U` of the diagonal of `(M × M, pr₂^* σ - pr₁^* σ)` with a neighbourhood `V` of the
-zero section of `(T*M, ω = -dλ)` by a symplectomorphism `φ : U ≃ V` sending `(x, x)` to the zero
+zero section of `(T*M, ω = dλ)` by a symplectomorphism `φ : U ≃ V` sending `(x, x)` to the zero
 covector at `x` (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`).
 This file reads graphs of one-forms through such a chart, as graphs of maps of `M`.
 
 Let `α` be a one-form whose graph `s_α : x ↦ α_x` lies in `V`, and let
 `f₁ = pr₁ ∘ φ⁻¹ ∘ s_α` and `f₂ = pr₂ ∘ φ⁻¹ ∘ s_α` be the two components of the image of the graph
-in `M × M`. Since `φ⁻¹` carries `ω` to `pr₂^* σ - pr₁^* σ` and `s_α^* ω = -dα`,
+in `M × M`. Since `φ⁻¹` carries `ω` to `pr₂^* σ - pr₁^* σ` and `s_α^* ω = dα`,
 
-`f₂^* σ - f₁^* σ = -dα`
+`f₂^* σ - f₁^* σ = dα`
 
 (`Diffeomorph.mpullback_snd_sub_mpullback_fst_symm_section`). No smallness is needed for this
 identity, only that the graph lies in `V`. It is the case `S = s_α` of the identity
@@ -32,12 +32,12 @@ with values in `V`, for instance a family of graphs
 
 When `α` is small, both components are diffeomorphisms, and the image of the graph of `α` is then
 the graph of the diffeomorphism `h = f₂ ∘ f₁⁻¹`: it consists of the points `(f₁ x, h (f₁ x))`. The
-identity above becomes `f₁^* (h^* σ - σ) = -dα`, so `h` is a symplectomorphism exactly when `α`
+identity above becomes `f₁^* (h^* σ - σ) = dα`, so `h` is a symplectomorphism exactly when `α`
 is closed (`Diffeomorph.mpullback_mpullback_sub_of_symm_section_eq_graph`,
 `Diffeomorph.mpullback_eq_iff_isClosed_of_symm_section_eq_graph`). Smallness is stated for
 smooth families: if `α_p`, `p ∈ P`, is a smooth family of one-forms with `α_{p₀} = 0`, then for
 all `p` near `p₀` the graph of `α_p` lies in `V`, both of its components are diffeomorphisms, and
-its image is the graph of a diffeomorphism `h_p` with `f₁^* (h_p^* σ - σ) = -dα_p`, symplectic
+its image is the graph of a diffeomorphism `h_p` with `f₁^* (h_p^* σ - σ) = dα_p`, symplectic
 exactly when `α_p` is closed
 (`Diffeomorph.eventually_exists_symm_section_eq_graph`). At `p₀` the graph is the zero section,
 whose image is the diagonal, and both components are the identity; compactness of `M` keeps them
@@ -64,7 +64,7 @@ with `g`.
 * `Diffeomorph.mpullback_snd_sub_mpullback_fst_symm_comp`: the two components of the image of a
   map `S` into `V` pull `σ` back to forms differing by `S^* ω`.
 * `Diffeomorph.mpullback_snd_sub_mpullback_fst_symm_section`: the two components of the image of
-  the graph of `α` pull `σ` back to forms differing by `-dα`.
+  the graph of `α` pull `σ` back to forms differing by `dα`.
 * `Diffeomorph.mpullback_mpullback_sub_of_symm_section_eq_graph`,
   `Diffeomorph.mpullback_eq_iff_isClosed_of_symm_section_eq_graph`: if the image of the graph of
   `α` is the graph of a diffeomorphism `h`, then `h` preserves `σ` exactly when `α` is closed.
@@ -161,7 +161,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The Weinstein chart reads graphs of one-forms as pairs of maps.** Let `φ : U ≃ V` pull the
 restriction of the canonical form `ω` of `T*M` back to the restriction of `pr₂^* σ - pr₁^* σ`, and
 let the graph of a one-form `α` lie in `V`. Then the two components `f₁, f₂ : M → M` of the
-image `φ⁻¹(α_x)` of the graph satisfy `f₂^* σ - f₁^* σ = -dα`. -/
+image `φ⁻¹(α_x)` of the graph satisfy `f₂^* σ - f₁^* σ = dα`. -/
 theorem mpullback_snd_sub_mpullback_fst_symm_section
     (hφσ : SmoothForm.mpullback φ φ.contMDiff
         (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
@@ -173,7 +173,7 @@ theorem mpullback_snd_sub_mpullback_fst_symm_section
         (contMDiff_snd.comp (φ.contMDiff_symm_section hα)) σ -
       SmoothForm.mpullback (fun x ↦ (φ.symm ⟨_, hα x⟩ : M × M).1)
         (contMDiff_fst.comp (φ.contMDiff_symm_section hα)) σ =
-      -mextDerivₗ I 1 α :=
+      mextDerivₗ I 1 α :=
   (φ.mpullback_snd_sub_mpullback_fst_symm_comp hφσ _ hα).trans
     (CotangentBundle.mpullback_symplecticForm α)
 
@@ -182,7 +182,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 restriction of the canonical form `ω` of `T*M` back to the restriction of `pr₂^* σ - pr₁^* σ`, let
 the graph of a one-form `α` lie in `V`, and let `f`, `h` be diffeomorphisms of `M` with
 `φ⁻¹(α_x) = (f x, h (f x))`, so that the image of the graph of `α` is the graph of `h`. Then
-`f^* (h^* σ - σ) = -dα`. -/
+`f^* (h^* σ - σ) = dα`. -/
 theorem mpullback_mpullback_sub_of_symm_section_eq_graph
     (hφσ : SmoothForm.mpullback φ φ.contMDiff
         (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
@@ -192,7 +192,7 @@ theorem mpullback_mpullback_sub_of_symm_section_eq_graph
     (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V)
     {f h : M ≃ₘ⟮I, I⟯ M} (hgraph : ∀ x, (φ.symm ⟨_, hα x⟩ : M × M) = (f x, h (f x))) :
     SmoothForm.mpullback f f.contMDiff (SmoothForm.mpullback h h.contMDiff σ - σ) =
-      -mextDerivₗ I 1 α := by
+      mextDerivₗ I 1 α := by
   -- The two components of the image of the graph are `f` and `h ∘ f`.
   have hf : ⇑f = fun x ↦ (φ.symm ⟨_, hα x⟩ : M × M).1 :=
     funext fun x ↦ (congrArg Prod.fst (hgraph x)).symm
@@ -218,7 +218,7 @@ theorem mpullback_eq_iff_isClosed_of_symm_section_eq_graph
     (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V)
     {f h : M ≃ₘ⟮I, I⟯ M} (hgraph : ∀ x, (φ.symm ⟨_, hα x⟩ : M × M) = (f x, h (f x))) :
     SmoothForm.mpullback h h.contMDiff σ = σ ↔ α.IsClosed := by
-  rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, ← neg_eq_zero,
+  rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero,
     ← φ.mpullback_mpullback_sub_of_symm_section_eq_graph hφσ hα hgraph, ← sub_eq_zero]
   refine ⟨fun h0 ↦ by rw [h0, map_zero], fun h0 ↦ ?_⟩
   -- Pullback along the diffeomorphism `f` is injective.
@@ -278,7 +278,7 @@ covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`, as in Weinst
 `α_p`, `p ∈ P`, be a smooth family of one-forms with `α_{p₀} = 0`. Then for every `p` near `p₀`,
 the graph of `α_p` lies in `V`, and there are diffeomorphisms `f` and `h` of `M` such that the
 image of the graph is `φ⁻¹(α_p x) = (f x, h (f x))`, the graph of `h`. Moreover
-`f^* (h^* σ - σ) = -dα_p`, so `h` preserves `σ` exactly when `α_p` is closed. -/
+`f^* (h^* σ - σ) = dα_p`, so `h` preserves `σ` exactly when `α_p` is closed. -/
 theorem eventually_exists_symm_section_eq_graph [CompactSpace M] [T2Space M]
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
@@ -295,7 +295,7 @@ theorem eventually_exists_symm_section_eq_graph [CompactSpace M] [T2Space M]
         (SmoothForm.degreeOneEquiv (α p) x) ∈ V) (f h : M ≃ₘ⟮I, I⟯ M),
       (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, h (f x))) ∧
       SmoothForm.mpullback f f.contMDiff (SmoothForm.mpullback h h.contMDiff σ - σ) =
-        -mextDerivₗ I 1 (α p) ∧
+        mextDerivₗ I 1 (α p) ∧
       (SmoothForm.mpullback h h.contMDiff σ = σ ↔ (α p).IsClosed) := by
   filter_upwards [φ.eventually_exists_diffeomorph_eq_comp_symm_section hφ₀ hα hα₀ contMDiff_fst
       fun _ ↦ rfl, φ.eventually_exists_diffeomorph_eq_comp_symm_section hφ₀ hα hα₀ contMDiff_snd
@@ -483,7 +483,7 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph [CompactSpace M] [T2S
       (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, k p (f x))) ∧
       SmoothForm.mpullback f f.contMDiff
           (SmoothForm.mpullback (k p) (hk.comp (contMDiff_const.prodMk contMDiff_id)) σ - σ) =
-        -mextDerivₗ I 1 θ ∧
+        mextDerivₗ I 1 θ ∧
       (SmoothForm.mpullback (k p) (hk.comp (contMDiff_const.prodMk contMDiff_id)) σ = σ ↔
         θ.IsClosed) := by
   obtain ⟨W, hp₀, θ, -, -, hV, f, hgraph⟩ := φ.exists_contMDiff_symm_section_eq_graph hφ₀ hk hk₀
@@ -494,14 +494,14 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph [CompactSpace M] [T2S
   have hkf' : k p ∘ ⇑(f q) = fun y ↦ (φ.symm ⟨_, hV q y⟩ : M × M).2 :=
     funext fun y ↦ by rw [hgraph]; rfl
   have hpull : SmoothForm.mpullback (f q) (f q).contMDiff
-      (SmoothForm.mpullback (k p) hkp σ - σ) = -mextDerivₗ I 1 (θ q) := by
+      (SmoothForm.mpullback (k p) hkp σ - σ) = mextDerivₗ I 1 (θ q) := by
     rw [map_sub, SmoothForm.mpullback_mpullback,
       SmoothForm.mpullback_congr _ (contMDiff_snd.comp (φ.contMDiff_symm_section (hV q))) hkf',
       SmoothForm.mpullback_congr _ (contMDiff_fst.comp (φ.contMDiff_symm_section (hV q))) hf']
     exact φ.mpullback_snd_sub_mpullback_fst_symm_section hφσ (hV q)
   refine ⟨θ q, hV q, f q, hgraph q, hpull, ?_⟩
   -- Pullback along the diffeomorphism `f` is injective.
-  rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, ← neg_eq_zero, ← hpull, ← sub_eq_zero]
+  rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, ← hpull, ← sub_eq_zero]
   refine ⟨fun h0 ↦ by rw [h0, map_zero], fun h0 ↦ ?_⟩
   have := congrArg (SmoothForm.mpullback (f q).symm (f q).symm.contMDiff) h0
   rwa [SmoothForm.mpullback_symm_mpullback, map_zero] at this

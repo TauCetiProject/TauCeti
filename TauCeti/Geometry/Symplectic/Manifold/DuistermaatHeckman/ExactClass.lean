@@ -17,29 +17,29 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
 Let a Lie group `G` act smoothly on a manifold `M`, and let `σ = dθ` be the exterior derivative of
 a `G`-invariant one-form `θ`, with moment map `μ : M → 𝔤*` for the fundamental vector fields,
-`ι_{ξ_M} σ = d μ_ξ`. The standard examples are `ℂ^d` with a torus acting by rotations and the
+`ι_{ξ_M} σ = -d μ_ξ`. The standard examples are `ℂ^d` with a torus acting by rotations and the
 primitive `θ = ½ Σⱼ (xⱼ dyⱼ - yⱼ dxⱼ)` of `Σⱼ dxⱼ ∧ dyⱼ`, the starting point of Delzant's
 construction of symplectic toric manifolds, and cotangent bundles with a cotangent-lifted action
-and the primitive `-λ` of `-dλ`.
+and the primitive `λ` of `dλ`.
 
 Since `θ` is invariant, Cartan's formula gives `0 = L_{ξ_M} θ = ι_{ξ_M} σ + d (θ(ξ_M))`, so
-`d (μ_ξ + θ(ξ_M)) = 0`. On a preconnected manifold the moment map therefore differs from the map
-`x ↦ -θ(ξ_M x)` by a constant `κ ∈ 𝔤*`,
+`d (μ_ξ - θ(ξ_M)) = 0`. On a preconnected manifold the moment map therefore differs from the map
+`x ↦ θ(ξ_M x)` by a constant `κ ∈ 𝔤*`,
 
-`μ_ξ + θ(ξ_M) = κ(ξ)`
+`μ_ξ - θ(ξ_M) = κ(ξ)`
 
-(`TauCeti.SmoothTwoForm.IsMomentMap.apply_add_apply_fundamentalVectorField_eq`, in
+(`TauCeti.SmoothTwoForm.IsMomentMap.apply_sub_apply_fundamentalVectorField_eq`, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.InvariantPrimitive`). For the rotations
 `z_j ↦ e^{i t_j} z_j` of `ℂ^d`, whose fundamental vector fields contract with `θ` to `½ |z_j|²`,
-the moment maps of Delzant's construction are `μ_j = -½ |z_j|² + λ_j`, and `κ` is the vector `λ`
-of support numbers of the polytope.
+the moment maps of Delzant's construction are `μ_j = ½ |z_j|² + κ_j`, and `κ` is the vector
+`c` of the inequalities `c_j ≤ ⟨y, u_j⟩` of the polytope.
 
 This file computes the reduced classes of such a space. Let `ι : P → M` be a smooth
 `G`-equivariant map into the level `μ⁻¹(c)`, such as a presentation of that level, with `G` acting
 freely and properly on `P`, and let `ω` be a reduced form on `P ⧸ G`, characterized by
 `π^* ω = ι^* σ` for the orbit projection `π`. The pulled-back primitive `ι^* θ` is `G`-invariant
-and pairs each fundamental vector field `ξ_P` with the constant `κ(ξ) - c(ξ)`. So `ι^* θ` differs
-from any `G`-invariant one-form `α` with the same values `α(ξ_P) = -(c - κ)(ξ)` by a basic form,
+and pairs each fundamental vector field `ξ_P` with the constant `c(ξ) - κ(ξ)`. So `ι^* θ` differs
+from any `G`-invariant one-form `α` with the same values `α(ξ_P) = -(κ - c)(ξ)` by a basic form,
 which descends to a one-form `γ` on `P ⧸ G`. If `F` is the two-form on `P ⧸ G` with `π^* F = d α`,
 then
 
@@ -47,19 +47,19 @@ then
 
 (`TauCeti.SmoothTwoForm.exists_eq_add_mextDerivₗ_of_mextDeriv_eq`). For a connection
 form `A` of the principal bundle `P → P ⧸ G`, read on `P` as `A_P` with `A_P(ξ_P) = -ξ`, and a
-covector `c - κ` fixed by the coadjoint action, as is every covector of a torus, the pairing
-`α = ⟨c - κ, A_P⟩` is such a one-form, with `d α = ⟨c - κ, F_A⟩`. The level primitive then splits
-as `ι^* θ = π^* γ + ⟨c - κ, A_P⟩`, a basic part and a connection part, and the reduced class is a
+covector `κ - c` fixed by the coadjoint action, as is every covector of a torus, the pairing
+`α = ⟨κ - c, A_P⟩` is such a one-form, with `d α = ⟨κ - c, F_A⟩`. The level primitive then splits
+as `ι^* θ = π^* γ + ⟨κ - c, A_P⟩`, a basic part and a connection part, and the reduced class is a
 curvature class:
 
-`[ω] = [⟨c - κ, F_A⟩]`
+`[ω] = [⟨κ - c, F_A⟩]`
 
 (`TauCeti.SmoothTwoForm.deRhamCohomology_mk_eq_of_mextDeriv_eq_of_isConnectionForm`).
 This is the exact case of the Duistermaat–Heckman variation
 `TauCeti.SmoothTwoForm.IsMomentMap.deRhamCohomology_mk_eq_add_of_isConnectionForm`, which compares
 the reduced classes at two values for any closed invariant `σ`: for an exact space the class at a
-single value is already determined, as `c - κ` paired with the curvature class. The signs are
-those of the conventions `ι_{ξ_M} σ = d μ_ξ` and `A_P(ξ_P) = -ξ`, the latter being
+single value is already determined, as `κ - c` paired with the curvature class. The signs are
+those of the conventions `ι_{ξ_M} σ = -d μ_ξ` and `A_P(ξ_P) = -ξ`, the latter being
 `A(ξ^right) = ξ` for the principal right action `p · g = g⁻¹ • p`. Neither nondegeneracy of `σ`
 nor compactness of `P` is used.
 
@@ -68,10 +68,10 @@ nor compactness of `P` is used.
 * `TauCeti.SmoothTwoForm.exists_eq_add_mextDerivₗ_of_mextDeriv_eq`,
   `TauCeti.SmoothTwoForm.deRhamCohomology_mk_eq_of_mextDeriv_eq`: `ω = F + d γ` and
   `[ω] = [F]` for the descended exterior derivative `F` of an invariant one-form `α` with
-  `α(ξ_P) = -(c - κ)(ξ)`.
+  `α(ξ_P) = -(κ - c)(ξ)`.
 * `TauCeti.SmoothTwoForm.exists_eq_add_mextDerivₗ_of_mextDeriv_eq_of_isConnectionForm`,
   `TauCeti.SmoothTwoForm.deRhamCohomology_mk_eq_of_mextDeriv_eq_of_isConnectionForm`:
-  the same with `F` the descended curvature pairing `⟨c - κ, F_A⟩` of a connection form.
+  the same with `F` the descended curvature pairing `⟨κ - c, F_A⟩` of a connection form.
 
 ## References
 
@@ -116,13 +116,13 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
 omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [ContMDiffSMul I J ∞ G M] [FiniteDimensional ℝ E']
   [I'.Boundaryless] [ProperSMul G P] [IsCancelSMul G P] in
 /-- **The pulled-back primitive on a level.** Along a smooth `G`-equivariant map `ι` into the level
-`μ⁻¹(c)`, the pullback `ι^* θ` of a primitive with `μ_ξ + θ(ξ_M) = κ(ξ)` pairs every fundamental
-vector field `ξ_P` with `-(c - κ)(ξ)`. -/
+`μ⁻¹(c)`, the pullback `ι^* θ` of a primitive with `μ_ξ - θ(ξ_M) = κ(ξ)` pairs every fundamental
+vector field `ξ_P` with `-(κ - c)(ξ)`. -/
 private theorem mpullback_apply_fundamentalVectorField (hι : ContMDiff I' J ∞ ι)
     (hιG : ∀ (g : G) p, ι (g • p) = g • ι p) (hμ : ∀ p, μ (ι p) = c)
-    (hκ : ∀ p ξ, μ (ι p) ξ + θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ) (p : P)
+    (hκ : ∀ p ξ, μ (ι p) ξ - θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ) (p : P)
     (ξ : GroupLieAlgebra I G) :
-    (SmoothForm.mpullback ι hι θ).val p ![fundamentalVectorField I' ξ p] = -(c - κ) ξ := by
+    (SmoothForm.mpullback ι hι θ).val p ![fundamentalVectorField I' ξ p] = -(κ - c) ξ := by
   rw [SmoothForm.mpullback_apply_one, mfderiv_fundamentalVectorField_of_map_smul
     (hι.mdifferentiableAt (by simp))
     ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) p).mdifferentiableAt
@@ -133,22 +133,22 @@ private theorem mpullback_apply_fundamentalVectorField (hι : ContMDiff I' J ∞
   linarith
 
 /-- **The reduced form of an exact space is a descended exterior derivative plus an exact form.**
-Let `σ = dθ` for a `G`-invariant one-form `θ`, and let `μ` be a map with `μ_ξ + θ(ξ_M) = κ(ξ)`
+Let `σ = dθ` for a `G`-invariant one-form `θ`, and let `μ` be a map with `μ_ξ - θ(ξ_M) = κ(ξ)`
 along `ι`, such as a moment map on a preconnected manifold
-(`TauCeti.SmoothTwoForm.IsMomentMap.exists_apply_add_apply_fundamentalVectorField_eq`). Let `G`
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_apply_sub_apply_fundamentalVectorField_eq`). Let `G`
 act freely and properly on `P`, let `ι : P → M` be a smooth `G`-equivariant map into the level
 `μ⁻¹(c)`, and let `ω` be a two-form on `P ⧸ G` with `π^* ω = ι^* σ`. If `F` is the two-form on
 `P ⧸ G` with `π^* F = d α` for a `G`-invariant one-form `α` on `P` pairing every fundamental vector
-field `ξ_P` with `-(c - κ)(ξ)`, then `ω = F + d γ` for a one-form `γ` on `P ⧸ G`. -/
+field `ξ_P` with `-(κ - c)(ξ)`, then `ω = F + d γ` for a one-form `γ` on `P ⧸ G`. -/
 theorem exists_eq_add_mextDerivₗ_of_mextDeriv_eq (hθ : mextDeriv θ.val = σ.val)
     (hθinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := J) g) θ = θ)
     (hι : ContMDiff I' J ∞ ι) (hιG : ∀ (g : G) p, ι (g • p) = g • ι p) (hμ : ∀ p, μ (ι p) = c)
-    (hκ : ∀ p ξ, μ (ι p) ξ + θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ)
+    (hκ : ∀ p ξ, μ (ι p) ξ - θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ)
     {α : SmoothForm I' P ℝ 1}
     (hαinv : ∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
-    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = -(c - κ) ξ) :
+    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = -(κ - c) ξ) :
     letI := orbitRelQuotientChartedSpace I G I' P
     ∀ {ωᵣ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 2},
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
@@ -176,9 +176,9 @@ theorem exists_eq_add_mextDerivₗ_of_mextDeriv_eq (hθ : mextDeriv θ.val = σ.
       rw [SmoothForm.coe_mpullback]
       exact SmoothForm.mpullback_smul_mpullback_of_map_smul hι (hιG g)
         (by simpa only [SmoothForm.coe_mpullback] using congrArg Subtype.val (hθinv g)))
-    (fun p ξ ↦ (hα p ξ).trans (LinearMap.neg_apply (c - κ) ξ).symm)
+    (fun p ξ ↦ (hα p ξ).trans (LinearMap.neg_apply (κ - c) ξ).symm)
     (fun p ξ ↦ (mpullback_apply_fundamentalVectorField hι hιG hμ hκ p ξ).trans
-      (LinearMap.neg_apply (c - κ) ξ).symm) hF hdη
+      (LinearMap.neg_apply (κ - c) ξ).symm) hF hdη
   exact ⟨γ, hγ⟩
 
 /-- **The reduced class of an exact space is a descended exterior derivative class.** In the
@@ -188,11 +188,11 @@ theorem deRhamCohomology_mk_eq_of_mextDeriv_eq (hθ : mextDeriv θ.val = σ.val)
     (hθinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := J) g) θ = θ)
     (hι : ContMDiff I' J ∞ ι) (hιG : ∀ (g : G) p, ι (g • p) = g • ι p) (hμ : ∀ p, μ (ι p) = c)
-    (hκ : ∀ p ξ, μ (ι p) ξ + θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ)
+    (hκ : ∀ p ξ, μ (ι p) ξ - θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ)
     {α : SmoothForm I' P ℝ 1}
     (hαinv : ∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
-    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = -(c - κ) ξ) :
+    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = -(κ - c) ξ) :
     letI := orbitRelQuotientChartedSpace I G I' P
     ∀ {ωᵣ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 2}
       (hωc : ωᵣ ∈ closedForms 𝓘(ℝ, QuotientModelSpace E E') _ 2)
@@ -223,21 +223,21 @@ variable {A : letI := orbitRelQuotientChartedSpace I G I' P
 /-- **The reduced form of an exact space by the curvature of a connection.** In the setting of
 `TauCeti.SmoothTwoForm.exists_eq_add_mextDerivₗ_of_mextDeriv_eq`, let `A` be a
 connection form of the principal bundle of orbits `P → P ⧸ G`, read on `P` as `A_P`, and suppose
-`c - κ` is fixed by the coadjoint action, as for every covector of a torus. If `F` is the two-form
-on `P ⧸ G` whose pullback is the pairing `⟨c - κ, F_A⟩` of `c - κ` with the curvature of `A_P`,
+`κ - c` is fixed by the coadjoint action, as for every covector of a torus. If `F` is the two-form
+on `P ⧸ G` whose pullback is the pairing `⟨κ - c, F_A⟩` of `κ - c` with the curvature of `A_P`,
 then `ω = F + d γ` for a one-form `γ` on `P ⧸ G`. -/
 theorem exists_eq_add_mextDerivₗ_of_mextDeriv_eq_of_isConnectionForm
     (hθ : mextDeriv θ.val = σ.val)
     (hθinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := J) g) θ = θ)
     (hι : ContMDiff I' J ∞ ι) (hιG : ∀ (g : G) p, ι (g • p) = g • ι p) (hμ : ∀ p, μ (ι p) = c)
-    (hκ : ∀ p ξ, μ (ι p) ξ + θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ)
+    (hκ : ∀ p ξ, μ (ι p) ξ - θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ)
     (hA : letI := orbitRelQuotientChartedSpace I G I' P
       letI := orbitRelFiberBundle I G I' P
       haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := P)
       PrincipalBundle.IsConnectionForm A)
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c - κ) = c - κ) :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (κ - c) = κ - c) :
     letI := orbitRelQuotientChartedSpace I G I' P
     ∀ {ωᵣ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 2},
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
@@ -245,34 +245,34 @@ theorem exists_eq_add_mextDerivₗ_of_mextDeriv_eq_of_isConnectionForm
         SmoothForm.mpullback ι hι σ →
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
           (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := P)) F =
-        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c - κ))
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (κ - c))
           (gaugeCurvature β (orbitConnectionForm A)) →
       ∃ γ : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 1,
         ωᵣ = F + mextDerivₗ _ 1 γ := by
   let _ := orbitRelQuotientChartedSpace I G I' P
   intro ωᵣ F hω hF
   rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hc] at hF
-  -- The pairing `⟨c - κ, A_P⟩` is invariant and pairs `ξ_P` with `-(c - κ)(ξ)`.
+  -- The pairing `⟨κ - c, A_P⟩` is invariant and pairs `ξ_P` with `-(κ - c)(ξ)`.
   exact exists_eq_add_mextDerivₗ_of_mextDeriv_eq hθ hθinv hι hιG hμ hκ
     (fun g ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA (hc g))
-    (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA (c - κ)) hω hF
+    (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA (κ - c)) hω hF
 
 /-- **The reduced class of an exact space is a curvature class.** In the setting of
 `exists_eq_add_mextDerivₗ_of_mextDeriv_eq_of_isConnectionForm`, in the namespace
 `TauCeti.SmoothTwoForm`, the de Rham class of the reduced form is `[ω] = [F]`, where
-`F` descends the curvature pairing `⟨c - κ, F_A⟩`. -/
+`F` descends the curvature pairing `⟨κ - c, F_A⟩`. -/
 theorem deRhamCohomology_mk_eq_of_mextDeriv_eq_of_isConnectionForm
     (hθ : mextDeriv θ.val = σ.val)
     (hθinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := J) g) θ = θ)
     (hι : ContMDiff I' J ∞ ι) (hιG : ∀ (g : G) p, ι (g • p) = g • ι p) (hμ : ∀ p, μ (ι p) = c)
-    (hκ : ∀ p ξ, μ (ι p) ξ + θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ)
+    (hκ : ∀ p ξ, μ (ι p) ξ - θ.val (ι p) ![fundamentalVectorField J ξ (ι p)] = κ ξ)
     (hA : letI := orbitRelQuotientChartedSpace I G I' P
       letI := orbitRelFiberBundle I G I' P
       haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := P)
       PrincipalBundle.IsConnectionForm A)
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c - κ) = c - κ) :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (κ - c) = κ - c) :
     letI := orbitRelQuotientChartedSpace I G I' P
     ∀ {ωᵣ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 2}
       (hωc : ωᵣ ∈ closedForms 𝓘(ℝ, QuotientModelSpace E E') _ 2)
@@ -282,7 +282,7 @@ theorem deRhamCohomology_mk_eq_of_mextDeriv_eq_of_isConnectionForm
         SmoothForm.mpullback ι hι σ →
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
           (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := P)) F =
-        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c - κ))
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (κ - c))
           (gaugeCurvature β (orbitConnectionForm A)) →
       deRhamCohomology.mk _ 2 ⟨ωᵣ, hωc⟩ = deRhamCohomology.mk _ 2 ⟨F, hFc⟩ := by
   let _ := orbitRelQuotientChartedSpace I G I' P
@@ -290,7 +290,7 @@ theorem deRhamCohomology_mk_eq_of_mextDeriv_eq_of_isConnectionForm
   rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hc] at hF
   exact deRhamCohomology_mk_eq_of_mextDeriv_eq hθ hθinv hι hιG hμ hκ
     (fun g ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA (hc g))
-    (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA (c - κ)) hωc hFc hω hF
+    (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA (κ - c)) hωc hFc hω hF
 
 end ConnectionForm
 

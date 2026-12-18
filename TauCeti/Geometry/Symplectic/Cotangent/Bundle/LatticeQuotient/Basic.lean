@@ -44,7 +44,7 @@ are Lagrangian when the `α i` are closed.
   `TauCeti.CotangentBundle.LatticeQuotient.proj hα : T*B/Λ → B`. Its fibre over `x` is the image
   of the unit cube under `c ↦ [x, ∑ i, c i • α i x]`, so it is compact and connected.
 * If the forms `α i` are closed, every translation preserves the canonical symplectic form
-  `ω = -dλ`
+  `ω = dλ`
   (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_eq_self_iff`),
   so `ω` descends to a symplectic form on `T*B/Λ`
   (`TauCeti.CotangentBundle.LatticeQuotient.symplecticForm`). Since the fibres of `T*B → B` are
@@ -190,7 +190,7 @@ theorem latticeTranslate_apply (k : ι → ℤ) (z : CotangentBundle I B) :
 
 /-- **Lattice translations preserve the canonical symplectic form where the frame is closed.** At a
 covector over a point where the exterior derivatives of the one-forms `α i` vanish, the translation
-by `latticeForm α k` pulls the canonical symplectic form `ω = -dλ` back to itself. -/
+by `latticeForm α k` pulls the canonical symplectic form `ω = dλ` back to itself. -/
 theorem mpullback_latticeTranslate_symplecticForm_apply {z : CotangentBundle I B}
     (hz : ∀ i, (mextDerivₗ I 1 (α i)).val z.proj = 0) (k : ι → ℤ) :
     (SmoothForm.mpullback _ (latticeTranslate α k).contMDiff (symplecticForm I B)).val z =
@@ -640,7 +640,7 @@ private theorem mpullback_smul_coverForm (hclosed : ∀ i, (α i).IsClosed)
           _).mpr (isClosed_latticeForm hclosed k.toAdd)]
 
 /-- **The symplectic form of `T*B/Λ`.** When the frame consists of closed one-forms, the
-canonical symplectic form `ω = -dλ` of `T*B` is invariant under the lattice translations and
+canonical symplectic form `ω = dλ` of `T*B` is invariant under the lattice translations and
 descends to `T*B/Λ`. -/
 def symplecticForm (hclosed : ∀ i, (α i).IsClosed) :
     SmoothTwoForm (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (LatticeQuotient α hα) :=
@@ -696,15 +696,15 @@ theorem isLagrangianTorusFibration_proj (hclosed : ∀ i, (α i).IsClosed) :
 /-! ### Lagrangian sections -/
 
 /-- The section `x ↦ [β x]` of `T*B/Λ` defined by a one-form `β` pulls the descended symplectic
-form back to `-dβ`. -/
+form back to `dβ`. -/
 theorem mpullback_mk_comp_section_symplecticForm (hclosed : ∀ i, (α i).IsClosed)
     (β : SmoothForm I B ℝ 1) :
     SmoothForm.mpullback
         (fun x ↦ mk hα (TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv β x)))
         ((contMDiff_mk hα).comp (SmoothForm.degreeOneEquiv β).contMDiff)
         (symplecticForm hα hclosed) =
-      -mextDerivₗ I 1 β :=
-  mpullback_comp_section_eq_neg_mextDerivₗ (contMDiff_mk hα)
+      mextDerivₗ I 1 β :=
+  mpullback_comp_section_eq_mextDerivₗ (contMDiff_mk hα)
     (mpullback_mk_symplecticForm hα hclosed) β
 
 /-- **Lagrangian sections.** The section `x ↦ [β x]` of `T*B/Λ` defined by a one-form `β` is a

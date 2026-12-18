@@ -40,7 +40,7 @@ with `μ(y) = μ(x)` lies in the orbit of `x`
 weight normal form of the stabilizer `G_x` at `x`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`): in a symplectic chart `z = (q, p)`
 of `M` at `x` onto a ball of `ℂⁿ`, `2 n = dim M`, the stabilizer rotates the coordinate `zⱼ` with
-real weight `βⱼ` on the Lie algebra `𝔥` of `G_x`, and `μ = μ(x) - ½ Σⱼ |zⱼ|² βⱼ` on `𝔥`.
+real weight `βⱼ` on the Lie algebra `𝔥` of `G_x`, and `μ = μ(x) + ½ Σⱼ |zⱼ|² βⱼ` on `𝔥`.
 
 * **Linear algebra at `x`.** The orbit directions `W = 𝔤 · x` have no coordinates of nonzero
   weight, they are isotropic, and `dim W = dim G - dim 𝔥`. Effectiveness makes the weights span
@@ -443,15 +443,17 @@ theorem eventually_exists_smul_eq_of_weightChart
   obtain ⟨η₁, hη₁'⟩ := hsurj fun _ ↦ 1
   have hη₁ (k : Fin n) (hk : β k ≠ 0) : β k η₁ = 1 := by simpa using congrFun hη₁' ⟨k, hk⟩
   obtain ⟨Q, hQC, hspan, hQK⟩ := exists_slice hAβ hK
-  -- The moment map read in the chart has derivative `w ↦ ω(A ·, w)` at `0`, injective on `Q`.
-  set f := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm
-    with hf
+  -- The moment map read in the chart has derivative `w ↦ ω(w, A ·)` at `0`, injective on `Q`.
+  set f := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm with hf
   have hcd : ContDiffAt ℝ ∞ f 0 :=
     contMDiffAt_iff_contDiffAt.1 ((h.contMDiff_toContinuousLinearMap (chart.symm 0)).comp 0
       ((chart.symm.contMDiffOn_toFun 0 h0).contMDiffAt (chart.open_target.mem_nhds h0)))
   have hinj := (hcd.differentiableAt (by simp)).hasFDerivAt.eventually_eq_of_sub_mem_of_apply_eq
     (Q := Q) fun q hq hDq ↦ hQK q hq fun ξ ↦ by
-      rw [hA, ← fderiv_comp_symm_apply_eq_stdSymplecticForm h hx hcx hform, hDq]; exact zero_apply _
+      rw [hA, ← neg_eq_zero]
+      exact (SymplecticForm.neg_eq _ _ _).trans
+        ((fderiv_comp_symm_apply_eq_stdSymplecticForm h hx hcx hform q ξ).symm.trans
+          (by rw [hDq]; exact zero_apply _))
   -- Sweep the slice `ℂ^J ⊕ Q` by the action, and pull a point of the fibre back to the slice.
   let T : coordSubmodule {k | β k ≠ 0} × Q →L[ℝ] EuclideanSpace ℝ (Fin n) ×
     EuclideanSpace ℝ (Fin n) := (coordSubmodule {k | β k ≠ 0}).subtypeL.coprod Q.subtypeL
@@ -464,8 +466,7 @@ theorem eventually_exists_smul_eq_of_weightChart
     exact ⟨ξ, (⟨c, hc⟩, ⟨q, hq⟩), by rw [← hA, hT]; abel⟩
   filter_upwards [eventually_exists_smul_chart_symm_eq hx hcx T hspan'
     (T.continuous.continuousAt.preimage_mem_nhds
-      (by rw [map_zero]; exact eventually_iff.1 hinj))]
-    with y ⟨g, p, hpN, hpT, hy⟩ hμy
+      (by rw [map_zero]; exact eventually_iff.1 hinj))] with y ⟨g, p, hpN, hpT, hy⟩ hμy
   have hsw : μ (chart.symm (T p)) = μ x := by rw [← hinv g, hy, hμy]
   -- The point `chart⁻¹ (c + q)` of the slice lies in the fibre, so `c = 0`, and then `q = 0`.
   have hwC : T p ∈ coordSubmodule {k | β k ≠ 0}ᶜ := by

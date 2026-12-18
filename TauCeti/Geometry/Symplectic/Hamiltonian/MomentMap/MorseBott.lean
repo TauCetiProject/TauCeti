@@ -261,20 +261,23 @@ private theorem exists_toQuadraticMap_criticalHessian_eq
     (h.mem_criticalPoints_iff_mem_isotropy (hσ.nondegenerate_bilinFormAt p) ξ).1 hp
   obtain ⟨J, hJ, hA⟩ :=
     hσ.exists_compatible_forall_mem_skewAdjointLieSubalgebra_isComplexLinearMap (I := I) hσG p
-  refine ⟨J, ⟨_, (hA ⟨ξ, hξ⟩).1⟩, hJ, (hA ⟨ξ, hξ⟩).2, ?_⟩
-  -- The Hessian is `σ_p(A v, v)`, twice the quadratic Hamiltonian `½ σ_p(A v, v)` of `A`.
+  refine ⟨J, -⟨_, (hA ⟨ξ, hξ⟩).1⟩, hJ, (hA ⟨ξ, hξ⟩).2.neg, ?_⟩
+  -- The Hessian is `-σ_p(A_ξ v, v)`, twice the quadratic Hamiltonian `-½ σ_p(A_ξ v, v)` of
+  -- `-A_ξ`.
   ext v
   have hH : criticalHessian I' (fun y ↦ μ y ξ) p v v =
-      σ.eval₂ p (isotropyLinearization I' p ⟨ξ, hξ⟩ v) v :=
+      -σ.eval₂ p (isotropyLinearization I' p ⟨ξ, hξ⟩ v) v :=
     h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ ⟨ξ, hξ⟩ v v
   rw [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply, hH,
     smul_apply, SymplecticForm.hamiltonianEndEquiv_symm_apply_apply,
-    SymplecticForm.linearMomentMap_apply, hσ.symplecticFormAt_apply, smul_eq_mul,
-    mul_div_cancel₀ _ two_ne_zero]
-  -- The element of `sp(T_p M, σ_p)` is `A_ξ` coerced to a linear map; `coe_coe` drops the
-  -- coercion.
-  exact congrArg (σ.eval₂ p · v)
-    (congrFun (ContinuousLinearMap.coe_coe (isotropyLinearization I' p ⟨ξ, hξ⟩)) v).symm
+    SymplecticForm.linearMomentMap_apply, hσ.symplecticFormAt_apply, smul_eq_mul]
+  -- The element of `sp(T_p M, σ_p)` is `-A_ξ`; `coe_coe` drops the coercion of `A_ξ`.
+  have hv : ((-⟨_, (hA ⟨ξ, hξ⟩).1⟩ : skewAdjointLieSubalgebra (hσ.symplecticFormAt p).toBilinForm) :
+      Module.End ℝ (TangentSpace I' p)) v = -isotropyLinearization I' p ⟨ξ, hξ⟩ v := rfl
+  have h1 := SmoothBundleForm.eval₂_neg_right σ p v (isotropyLinearization I' p ⟨ξ, hξ⟩ v)
+  have h2 := SmoothBundleForm.eval₂_swap σ p v (isotropyLinearization I' p ⟨ξ, hξ⟩ v)
+  rw [hv, mul_neg, mul_div_cancel₀ _ two_ne_zero, neg_inj]
+  exact (h1.trans (neg_eq_iff_eq_neg.2 h2)).symm
 
 /-- **Moment map components have even Morse index.** For a compact Lie group acting smoothly by
 symplectomorphisms of a σ-compact manifold, with moment map `μ`, the Morse index of the component

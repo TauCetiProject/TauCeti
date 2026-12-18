@@ -58,7 +58,7 @@ reduction map below.
 * **Descent of the tautological forms.** Along such a family `f`, the reduction map pulls the
   Liouville form `λ` of `T*B` back to that of `T*Q`, `(Ψ ∘ f)^* λ_B = f^* λ_Q`
   (`TauCeti.CotangentBundle.mpullback_reductionMap_comp_liouvilleForm`), and likewise the canonical
-  symplectic forms `ω = -dλ`
+  symplectic forms `ω = dλ`
   (`TauCeti.CotangentBundle.mpullback_reductionMap_comp_symplecticForm`). Applied to smooth
   parametrizations of pieces of `μ⁻¹(0)`, this says that the restriction of `ω_Q` to the zero level,
   the form that the reduced symplectic form of `μ⁻¹(0) ⧸ G` descends, is the pullback of
@@ -328,7 +328,7 @@ theorem mpullback_reductionMap_comp_liouvilleForm [IsManifold IX ∞ X] (hρ : I
 
 /-- **Descent of the canonical symplectic form.** For a smooth submersion `ρ` with boundaryless
 source and a smooth family `f` of covectors on `Q` vanishing on the vertical tangent vectors of `ρ`,
-the reduction map pulls the canonical symplectic form `ω_B = -dλ_B` back along `f` to `ω_Q`:
+the reduction map pulls the canonical symplectic form `ω_B = dλ_B` back along `f` to `ω_Q`:
 `(Ψ ∘ f)^* ω_B = f^* ω_Q`. -/
 theorem mpullback_reductionMap_comp_symplecticForm [IsManifold IX ∞ X] (hρ : IsSubmersion I IB ∞ ρ)
     {f : X → CotangentBundle I Q} (hf : ContMDiff IX (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ f)
@@ -336,7 +336,7 @@ theorem mpullback_reductionMap_comp_symplecticForm [IsManifold IX ∞ X] (hρ : 
     SmoothForm.mpullback (reductionMap I IB ρ ∘ f) (contMDiff_reductionMap_comp hρ hf hz le_rfl)
         (symplecticForm IB B) =
       SmoothForm.mpullback f hf (symplecticForm I Q) := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, symplecticForm_eq_neg_mextDerivₗ, map_neg, map_neg,
+  rw [symplecticForm_eq_mextDerivₗ, symplecticForm_eq_mextDerivₗ,
     ← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback,
     mpullback_reductionMap_comp_liouvilleForm hρ hf hz]
 

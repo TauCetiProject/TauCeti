@@ -22,7 +22,7 @@ with Lie algebra `𝔨` and inclusion `ι : 𝔨 → 𝔤`, and let `K` act smoo
 a two-form `σ`. Let `f : N → 𝔤*` be a smooth map which is `K`-equivariant,
 `f (k • n) = Ad*_k (f n)`, and whose restriction `n ↦ f n ∘ ι` to `𝔨` is a moment map of the action
 of `K` on `(N, σ)`, and let `σ` be `K`-invariant. On `G × N`,
-`TauCeti.CotangentBundle.inducedForm` is the two-form `Ω = -d⟨f, θ⟩ + pr₂^* σ`, where `θ` is the
+`TauCeti.CotangentBundle.inducedForm` is the two-form `Ω = d⟨f, θ⟩ + pr₂^* σ`, where `θ` is the
 left Maurer–Cartan form. This file shows that `Ω` descends to the balanced product
 
 `G ×_K N = (G × N) / K`, `k • (g, n) = (g k⁻¹, k • n)`,
@@ -37,10 +37,10 @@ is invariant. It vanishes on the orbit directions of `K`, which make up the kern
 differential of the projection
 (`TauCeti.BalancedProduct.ker_mfderiv_quotientMk_rightTranslation`). The orbit direction of
 `ξ ∈ 𝔨` at `(g, n)` is `(-(ι ξ)^L(g), ξ_N(n))`, where `ξ^L` is the left-invariant vector field and
-`ξ_N` the fundamental vector field. The contraction of `-d⟨f, θ⟩` with it is `-d⟨f, ι ξ⟩`, because
+`ξ_N` the fundamental vector field. The contraction of `d⟨f, θ⟩` with it is `d⟨f, ι ξ⟩`, because
 the derivative of the equivariance of `f` is `df (ξ_N) = -f ∘ ad_(ι ξ)`
 (`TauCeti.mvfderiv_apply_fundamentalVectorField`), and the contraction of `pr₂^* σ` is
-`+d⟨f, ι ξ⟩` by the moment map equation, so they cancel
+`-d⟨f, ι ξ⟩` by the moment map equation, so they cancel
 (`TauCeti.CotangentBundle.eval₂_inducedForm_eq_zero`).
 
 The descended form `TauCeti.CotangentBundle.balancedProductInducedForm` is the unique smooth
@@ -66,7 +66,7 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
 
 ## Main definitions
 
-* `TauCeti.CotangentBundle.balancedProductInducedForm`: the descent of `-d⟨f, θ⟩ + pr₂^* σ` to
+* `TauCeti.CotangentBundle.balancedProductInducedForm`: the descent of `d⟨f, θ⟩ + pr₂^* σ` to
   `G ×_K N`.
 * `TauCeti.CotangentBundle.balancedProductInducedMomentMap`: the map `[g, n] ↦ Ad*_g (f n)`.
 
@@ -118,7 +118,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 variable [LieGroup I ∞ G] [IsManifold IN ∞ N] {σ : SmoothTwoForm IN N} {f : N → E →L[ℝ] ℝ}
 
-/-- The induced form `-d⟨f, θ⟩ + pr₂^* σ`, read on `K.RightTranslation × N`, the space on which `K`
+/-- The induced form `d⟨f, θ⟩ + pr₂^* σ`, read on `K.RightTranslation × N`, the space on which `K`
 acts by `k • (g, n) = (g k⁻¹, k • n)`. -/
 private abbrev inducedFormRT (σ : SmoothTwoForm IN N)
     (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f) :
@@ -133,8 +133,8 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ EN]
 
 /-- **The orbit directions of `K` are null for the induced form.** The fundamental vector field of
 `ξ ∈ 𝔨` for the action `k • (g, n) = (g k⁻¹, k • n)` is `((-ι ξ)^L(g), ξ_N(n))`, and the induced
-form vanishes on it: the contraction of `-d⟨f, θ⟩` is `-d⟨f, ι ξ⟩`, by the derivative of the
-equivariance of `f`, and that of `pr₂^* σ` is `d⟨f, ι ξ⟩`, by the moment map equation. -/
+form vanishes on it: the contraction of `d⟨f, θ⟩` is `d⟨f, ι ξ⟩`, by the derivative of the
+equivariance of `f`, and that of `pr₂^* σ` is `-d⟨f, ι ξ⟩`, by the moment map equation. -/
 private theorem eval₂_inducedFormRT_fundamental (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f)
     (hfK : ∀ (k : K) (n : N), f (k • n) = f n ∘L Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹)
     (hμ : σ.IsMomentMap (InfinitesimalAction.fundamental 𝓘(ℝ, F) K IN N)
@@ -153,13 +153,13 @@ private theorem eval₂_inducedFormRT_fundamental (hf : ContMDiff IN 𝓘(ℝ, E
       f x.2 (⁅-ι ξ, ζ⁆ : GroupLieAlgebra I G) := by
     rw [mvfderiv_apply_fundamentalVectorField hfn K.subtype hι (hfK · x.2), neg_lie, ← lie_skew]
   have hσv (u : TangentSpace IN x.2) :
-      σ.eval₂ x.2 (fundamentalVectorField IN ξ x.2) u = -mvfderiv IN f x.2 u (-ι ξ) := by
+      σ.eval₂ x.2 (fundamentalVectorField IN ξ x.2) u = mvfderiv IN f x.2 u (-ι ξ) := by
     rw [← InfinitesimalAction.fundamental_apply, hμ.eval₂_apply]
     -- The component `y ↦ (f y ∘ ι) ξ` of the moment map is `y ↦ f y (ι ξ)` by definition.
-    refine (mvfderiv_clm_apply_const hfn (ι ξ) u).trans ?_
+    refine (congrArg Neg.neg (mvfderiv_clm_apply_const hfn (ι ξ) u)).trans ?_
     -- `-ι ξ` is negated in `GroupLieAlgebra I G`, while `mvfderiv IN f x.2 u` is linear on the
     -- model space `E`; the two negations agree only up to unfolding, hence `erw`.
-    erw [map_neg, neg_neg]
+    erw [map_neg]
   rw [SmoothForm.eval₂_mpullback,
     Subgroup.RightTranslation.mfderiv_prodMap_toRightTranslation_symm_apply,
     Subgroup.RightTranslation.mfderiv_prodMap_toRightTranslation_symm_apply,
@@ -187,7 +187,7 @@ variable [I.Boundaryless] [IsClosed (K : Set G)] [IN.Boundaryless] [T2Space N]
 /-- **The induced form is basic** for the projection `(g, n) ↦ [g, n]` onto `G ×_K N`, read on
 `K.RightTranslation × N`. Let `f : N → 𝔤*` be `K`-equivariant, let the restriction
 `n ↦ f n ∘ ι` of `f` to `𝔨` be a moment map of the action of `K` on `(N, σ)`, and let `σ` be
-`K`-invariant. Then `-d⟨f, θ⟩ + pr₂^* σ` is invariant under `k • (g, n) = (g k⁻¹, k • n)` and
+`K`-invariant. Then `d⟨f, θ⟩ + pr₂^* σ` is invariant under `k • (g, n) = (g k⁻¹, k • n)` and
 vanishes on the orbit directions of `K`. -/
 theorem isBasic_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f)
     (hfK : ∀ (k : K) (n : N), f (k • n) = f n ∘L Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹)
@@ -234,7 +234,7 @@ theorem isBasic_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f)
       (hσK k), SmoothForm.coe_mpullback] at h
 
 variable (I G) in
-/-- **The induced form on `G ×_K N`**: the descent of `-d⟨f, θ⟩ + pr₂^* σ` along the projection
+/-- **The induced form on `G ×_K N`**: the descent of `d⟨f, θ⟩ + pr₂^* σ` along the projection
 `(g, n) ↦ [g, n]`, for `f : N → 𝔤*` `K`-equivariant with restriction to `𝔨` a moment map of the
 action of `K` on `(N, σ)`, and `σ` `K`-invariant. It is the unique smooth two-form pulling back
 to the induced form (`TauCeti.CotangentBundle.eq_balancedProductInducedForm_iff`). -/
@@ -300,7 +300,7 @@ theorem eq_balancedProductInducedForm_iff :
   exact fun β ↦ SmoothForm.eq_descendedForm_iff
 
 /-- **The induced form on `G ×_K N` at `[1, n]`.** On images of tangent vectors `(v, u)` and
-`(w, u')` at `(1, n)`, it is `df_n u' v - df_n u w + f n ⁅v, w⁆ + σ(u, u')`. -/
+`(w, u')` at `(1, n)`, it is `df_n u w - df_n u' v - f n ⁅v, w⁆ + σ(u, u')`. -/
 theorem eval₂_balancedProductInducedForm_mfderiv_one (n : N)
     (v w : TangentSpace (I.prod IN) (K.toRightTranslation 1, n)) :
     letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
@@ -312,7 +312,7 @@ theorem eval₂_balancedProductInducedForm_mfderiv_one (n : N)
           (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × N))) _ v)
         (mfderiv (I.prod IN) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN))
           (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × N))) _ w) =
-      mvfderiv IN f n w.2 v.1 - mvfderiv IN f n v.2 w.1 +
+      mvfderiv IN f n v.2 w.1 - mvfderiv IN f n w.2 v.1 -
         Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (f n : E →ₗ[ℝ] ℝ) v.1 w.1 +
         σ.eval₂ n v.2 w.2 := by
   let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
@@ -361,10 +361,10 @@ theorem mpullback_mk_one_balancedProductInducedForm :
   rw [SmoothForm.eval₂_mpullback, hd, hd]
   refine (eval₂_balancedProductInducedForm_mfderiv_one (hf := hf) (hfK := hfK) (hσK := hσK)
     (hμ := hμ) n (0, u) (0, w)).trans ?_
-  simp only [map_zero, sub_zero, zero_add]
+  simp only [map_zero, sub_zero]
   -- The Kirillov–Kostant–Souriau term vanishes on the zero vectors of the Lie algebra.
   convert zero_add (σ.eval₂ n u w) using 2
-  exact LinearMap.map_zero₂ _ _
+  exact sub_eq_zero.2 (LinearMap.map_zero₂ _ _).symm
 
 /-- **The induced form on `G ×_K N` is closed** when `σ` is. -/
 theorem isClosed_balancedProductInducedForm (hσ : σ.IsClosed) :
@@ -478,7 +478,7 @@ theorem balancedProductInducedMomentMap_mk_one (n : N) :
 
 /-- **The moment map of the induced space** `G ×_K N`. For the left action `k • [g, n] = [k g, n]`
 of `G`, the map `[g, n] ↦ Ad*_g (f n)` is a coadjoint-equivariant moment map of the induced form
-on `G ×_K N`. It descends from the moment map `(g, n) ↦ Ad*_g (f n)` of `-d⟨f, θ⟩ + pr₂^* σ`
+on `G ×_K N`. It descends from the moment map `(g, n) ↦ Ad*_g (f n)` of `d⟨f, θ⟩ + pr₂^* σ`
 on `G × N` (`TauCeti.CotangentBundle.isMomentMap_inducedForm`). -/
 theorem isEquivariantMomentMap_balancedProductInducedForm :
     letI := BalancedProduct.rightTranslationChartedSpace K N I IN F

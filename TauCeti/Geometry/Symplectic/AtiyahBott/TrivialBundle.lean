@@ -60,7 +60,9 @@ compact Lie algebra and an `Ad`-invariant inner product satisfy all of them. Wed
   curvature this gives the exact expansion
   `⟨μ(A + t b), ξ⟩ = ⟨μ(A), ξ⟩ + t Ω(ξ_A, b) + (t² / 2) ∫_M B([b ∧ b], ξ)`
   (`TauCeti.atiyahBottMomentWith_add_smul`), hence the moment map equation `ι_(ξ_A) Ω = dμ_ξ`
-  in directional form (`TauCeti.hasDerivAt_atiyahBottMomentWith_add_smul`). The quadratic term
+  in directional form (`TauCeti.hasDerivAt_atiyahBottMomentWith_add_smul`). In the
+  convention `ι_(ξ_M) σ = -d⟨μ, ξ⟩` of `TauCeti.SmoothTwoForm.IsMomentMap`, `μ` is a moment map for
+  `-Ω`, and `-μ` one for `Ω`. The quadratic term
   vanishes for an abelian `𝔨`, where `μ` is affine in `A`.
 * **Equivariance.** The generators pair to the moment map of the pointwise bracket,
   `Ω(ξ_A, η_A) = ⟨μ(A), [ξ, η]⟩`

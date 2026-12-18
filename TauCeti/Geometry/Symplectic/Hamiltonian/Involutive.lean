@@ -18,7 +18,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 Let `σ` be a nondegenerate two-form on a manifold `M` modelled on a finite-dimensional space `E`,
 and let `F : M → (ι → ℝ)` be a finite family of functions `F_i = F (·) i`. This file relates
 the kernel of the derivative `dF_x` to the Hamiltonian vector fields `X_{F_i}`, with the conventions
-`ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. Interpreting `ker dF_x` as the tangent
+`ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. Interpreting `ker dF_x` as the tangent
 space of a common level requires regularity and a compatible level-submanifold structure, or a
 parametrization satisfying the hypotheses described below:
 
@@ -118,14 +118,13 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 include hσ
 
 /-- If the differential of `f` at `x` vanishes on a coisotropic subspace `W` of `T_x M`, then the
-Hamiltonian vector field of `f` at `x` lies in `W`: `σ(X_f, v) = df(v)` vanishes for `v ∈ W`, so
+Hamiltonian vector field of `f` at `x` lies in `W`: `σ(X_f, v) = -df(v)` vanishes for `v ∈ W`, so
 `X_f ∈ W^σ ⊆ W`. -/
 theorem hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero {f : M → ℝ}
     {W : Submodule ℝ (TangentSpace I x)} (hW : (hσ.symplecticFormAt x).IsCoisotropic W)
     (hf : ∀ v ∈ W, mvfderiv I f x v = 0) : σ.hamiltonianVectorField f x ∈ W :=
   hσ.mem_of_forall_eval₂_eq_zero_of_isCoisotropic hW fun w hw ↦ by
-    rw [hσ.eval₂_hamiltonianVectorField]
-    exact hf w hw
+    rw [hσ.eval₂_hamiltonianVectorField, hf w hw, neg_zero]
 
 /-! ### The symplectic complement of the derivative kernel -/
 
@@ -137,7 +136,7 @@ theorem orthogonal_span_hamiltonianVectorField (hF : MDifferentiableAt I 𝓘(�
       (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker := by
   ext v
   simp only [SymplecticForm.mem_orthogonal_span_iff, Set.forall_mem_range,
-    symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, mvfderiv_apply hF,
+    symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, mvfderiv_apply hF, neg_eq_zero,
     ContinuousLinearMap.comp_apply, LinearMap.mem_ker,
     ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     NormedSpace.fromTangentSpace_apply]
@@ -160,9 +159,10 @@ theorem _root_.TauCeti.SmoothTwoForm.hamiltonianVectorField_mem_ker_mfderiv_iff
       ∀ i, σ.poissonBracket (F · i) (F · j) x = 0 := by
   by_cases hinv : (σ.flat x).IsInvertible
   · have hev (f : M → ℝ) (v : TangentSpace I x) :
-        SmoothBundleForm.eval₂ σ x (σ.hamiltonianVectorField f x) v = mvfderiv I f x v := by
-      rw [← flat_apply, hamiltonianVectorField_def, hinv.self_apply_inverse]
-    simp only [poissonBracket_def, hev, mvfderiv_apply hF, LinearMap.mem_ker,
+        SmoothBundleForm.eval₂ σ x (σ.hamiltonianVectorField f x) v = -mvfderiv I f x v := by
+      rw [← flat_apply, hamiltonianVectorField_def, map_neg, hinv.self_apply_inverse,
+        neg_apply]
+    simp only [poissonBracket_def, hev, neg_eq_zero, mvfderiv_apply hF, LinearMap.mem_ker,
       ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact funext_iff
@@ -193,7 +193,7 @@ theorem poissonBracket_eq_zero_of_ker_le
     have hXk : σ.hamiltonianVectorField k x ∈ (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker :=
       hσ.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero
         ((hσ.isCoisotropic_ker_mfderiv_iff hF).2 hcomm) fun _ hv ↦ hk hv
-    rw [σ.poissonBracket_eq_mvfderiv]
+    rw [σ.poissonBracket_eq_neg_mvfderiv, neg_eq_zero]
     exact hg hXk
   · -- If `F` is not differentiable at `x` then `dF_x = 0`, so `dk_x = 0` and `X_k(x) = 0`.
     rw [mfderiv_zero_of_not_mdifferentiableAt hF] at hk
@@ -201,7 +201,8 @@ theorem poissonBracket_eq_zero_of_ker_le
       ext v
       exact hk (by simp : v ∈ ((0 : TangentSpace I x →L[ℝ] TangentSpace 𝓘(ℝ, ι → ℝ) (F x)) :
         TangentSpace I x →ₗ[ℝ] TangentSpace 𝓘(ℝ, ι → ℝ) (F x)).ker)
-    rw [σ.poissonBracket_eq_mvfderiv, hσ.hamiltonianVectorField_eq_zero_iff.2 hdk, map_zero]
+    rw [σ.poissonBracket_eq_neg_mvfderiv, hσ.hamiltonianVectorField_eq_zero_iff.2 hdk, map_zero,
+      neg_zero]
 
 /-! ### Independent functions -/
 
@@ -371,10 +372,10 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [ChartedSpace H M] [IsManifold I ∞ M] {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {F : M → G} {x : M}
 
-/-- The Hamiltonian vector `X_{ℓ ∘ F}(x)` pairs with `v` to `ℓ (dF_x v)`. -/
+/-- The Hamiltonian vector `X_{ℓ ∘ F}(x)` pairs with `v` to `-ℓ (dF_x v)`. -/
 theorem symplecticFormAt_hamiltonianVectorField_comp (ℓ : G →L[ℝ] ℝ)
     (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) (v : TangentSpace I x) :
-    hσ.symplecticFormAt x (σ.hamiltonianVectorField (ℓ ∘ F) x) v = ℓ (mvfderiv I F x v) := by
+    hσ.symplecticFormAt x (σ.hamiltonianVectorField (ℓ ∘ F) x) v = -ℓ (mvfderiv I F x v) := by
   rw [symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, ℓ.mvfderiv_comp_apply hF]
 
 /-- **The symplectic complement of `ker dF_x`** is spanned by the Hamiltonian vectors
@@ -389,7 +390,7 @@ theorem orthogonal_ker_mvfderiv (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) :
     ext v
     rw [SymplecticForm.mem_orthogonal_span_iff, Set.forall_mem_range, LinearMap.mem_ker,
       ContinuousLinearMap.coe_coe]
-    simp only [hσ.symplecticFormAt_hamiltonianVectorField_comp _ hF]
+    simp only [hσ.symplecticFormAt_hamiltonianVectorField_comp _ hF, neg_eq_zero]
     exact ⟨SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ), fun h ℓ ↦ by rw [h, map_zero]⟩
   rw [← h, SymplecticForm.orthogonal_orthogonal]
 
@@ -400,8 +401,9 @@ theorem isCoisotropic_ker_mvfderiv_iff (hF : MDifferentiableAt I 𝓘(ℝ, G) F 
   rw [SymplecticForm.isCoisotropic_iff_le, hσ.orthogonal_ker_mvfderiv hF, Submodule.span_le,
     Set.range_subset_iff, forall_comm]
   refine forall_congr' fun ℓ' ↦ ?_
-  -- `{ℓ ∘ F, ℓ' ∘ F}(x) = ℓ (dF_x X_{ℓ' ∘ F}(x))`.
-  simp only [poissonBracket_eq_mvfderiv, ContinuousLinearMap.mvfderiv_comp_apply _ hF,
+  -- `{ℓ ∘ F, ℓ' ∘ F}(x) = -ℓ (dF_x X_{ℓ' ∘ F}(x))`.
+  simp only [poissonBracket_eq_neg_mvfderiv, neg_eq_zero,
+    ContinuousLinearMap.mvfderiv_comp_apply _ hF,
     SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
   exact ⟨fun h ℓ ↦ by rw [h, map_zero], SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ)⟩
 

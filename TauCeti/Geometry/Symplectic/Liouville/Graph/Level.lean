@@ -27,7 +27,7 @@ the same cooriented contact structure as `ι^* α` is thereby realized as the re
 single ambient primitive `α` to a hypersurface.
 
 This file shows that `Σ_f` is a regular level of a function on `M` whose Hamiltonian flow along
-`Σ_f` is the Reeb flow of `f ι^* α`, run backwards. Every point `x` of the cylindrical end `M \ W`
+`Σ_f` is the Reeb flow of `f ι^* α`. Every point `x` of the cylindrical end `M \ W`
 is `ψ_t(ι s)` for exactly one `s ∈ S` and one `t > 0`, and the **defining function** of the graph
 (`TauCeti.liouvilleGraphFunction`) is
 
@@ -39,15 +39,15 @@ the Liouville flow map `(t, s) ↦ ψ_t(ι s)` is a diffeomorphism from `(0, ∞
 (`TauCeti.IsLiouvilleCompletion.cylindricalEndPartialDiffeomorph`), whose inverse reads off `s`
 (`TauCeti.IsLiouvilleCompletion.contMDiffAt_liouvilleGraphFunction`). It is homogeneous of degree
 one along the Liouville flow, `F(ψ_τ x) = e^τ F(x)`, so `dF(Z) = F`
-(`TauCeti.IsLiouvilleCompletion.mvfderiv_liouvilleGraphFunction_apply`) and `α(X_F) = -F`. On
-`Σ_f`, where `F = 1`, the energy-hypersurface identity for `θ = -α`
+(`TauCeti.IsLiouvilleCompletion.mvfderiv_liouvilleGraphFunction_apply`) and `α(X_F) = F`. On
+`Σ_f`, where `F = 1`, the energy-hypersurface identity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_reebVectorField_mpullback`) therefore gives
 
-`dj(R_{j^* α}) = -X_F`
+`dj(R_{j^* α}) = X_F`
 
 (`TauCeti.IsLiouvilleCompletion.mfderiv_liouvilleGraph_reebVectorField`), where `j^* α` is a
 contact form (`TauCeti.IsLiouvilleCompletion.isContactForm_mpullback_liouvilleGraph`). So `j`
-carries the Reeb orbits of `f ι^* α`, run backwards, to the orbits of `X_F` on `Σ_f`, which are
+carries the Reeb orbits of `f ι^* α` to the orbits of `X_F` on `Σ_f`, which are
 determined by their initial point since `F` is smooth near `Σ_f`
 (`TauCeti.IsLiouvilleCompletion.eq_of_isMIntegralCurve_hamiltonianVectorField_of_notMem`), and
 when `S` is compact the periodic orbits correspond with the same periods
@@ -74,7 +74,7 @@ characteristics of the hypersurface `Σ_f`; this file identifies the two kinds o
 * `TauCeti.IsLiouvilleCompletion.range_mfderiv_liouvilleGraph`: the tangent spaces of the graph
   are the kernels of `dF`.
 * `TauCeti.IsLiouvilleCompletion.mfderiv_liouvilleGraph_reebVectorField`: the graph carries the
-  Reeb field of `j^* α` to `-X_F`.
+  Reeb field of `j^* α` to `X_F`.
 * `TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff`:
   the periods of `X_F` on the graph are the Reeb periods of `j^* α = f ι^* α`.
 
@@ -259,15 +259,15 @@ theorem mvfderiv_liouvilleGraphFunction_apply [Nonempty S] (h : IsLiouvilleCompl
   simpa using (Real.hasDerivAt_exp 0).mul_const (F x)
 
 /-- **The primitive on the field of the defining function.** Outside the Liouville domain, the
-primitive takes the value `-F` on the Hamiltonian vector field `X_F` of the defining function `F`
-of the Liouville graph: `α(X_F) = ω(Z, X_F) = -dF(Z) = -F`. -/
+primitive takes the value `F` on the Hamiltonian vector field `X_F` of the defining function `F`
+of the Liouville graph: `α(X_F) = ω(Z, X_F) = dF(Z) = F`. -/
 theorem apply_hamiltonianVectorField_liouvilleGraphFunction [Nonempty S]
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
     (hι : ContMDiff J I (⊤ : ℕ∞) ι) (hιs : ∀ s, Injective (mfderiv J I ι s))
     (hinj : Injective ι) (hιW : range ι = frontier W) (hdim : finrank ℝ E' + 1 = finrank ℝ E)
     (hf : ContMDiff J 𝓘(ℝ) (⊤ : ℕ∞) f) (hf₀ : ∀ s, f s ≠ 0) (hx : x ∉ W) :
     α.val x ![ω.hamiltonianVectorField (liouvilleGraphFunction Z W ι f) x] =
-      -liouvilleGraphFunction Z W ι f x := by
+      liouvilleGraphFunction Z W ι f x := by
   rw [h.isNondegenerate.apply_hamiltonianVectorField_of_interior_eq (z := Z x)
       (fun v ↦ by rw [← hZ, RoughForm.interior_apply]),
     h.mvfderiv_liouvilleGraphFunction_apply hZ hι hιs hinj hιW hdim hf hf₀ hx]
@@ -304,10 +304,10 @@ theorem range_mfderiv_liouvilleGraph [Nonempty S] (h : IsLiouvilleCompletion ω 
       (h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW'))
     (by rwa [Module.finrank_self])
 
-/-- **The Reeb field of the Liouville graph is minus the field of its defining function.** Let `ι`
+/-- **The Reeb field of the Liouville graph is the field of its defining function.** Let `ι`
 be a smooth injective immersion onto the frontier of the Liouville domain, from a manifold of one
 dimension less, and `f > 1` smooth. The differential of the Liouville graph `j` of `f` sends the
-Reeb vector field of the contact form `j^* α`, which is `f ι^* α`, to `-X_F` at `j(s)`, where `F`
+Reeb vector field of the contact form `j^* α`, which is `f ι^* α`, to `X_F` at `j(s)`, where `F`
 is the defining function of the graph. -/
 theorem mfderiv_liouvilleGraph_reebVectorField [Nonempty S] (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
@@ -318,23 +318,23 @@ theorem mfderiv_liouvilleGraph_reebVectorField [Nonempty S] (h : IsLiouvilleComp
         ((SmoothForm.mpullback (liouvilleGraph Z ι f)
           (h.contMDiff_liouvilleGraph hZ hι hf fun s ↦ (one_pos.trans (hf1 s)).ne')
           α).reebVectorField s) =
-      -ω.hamiltonianVectorField (liouvilleGraphFunction Z W ι f) (liouvilleGraph Z ι f s) := by
+      ω.hamiltonianVectorField (liouvilleGraphFunction Z W ι f) (liouvilleGraph Z ι f s) := by
   have hιW' : ∀ s, ι s ∈ frontier W := range_subset_iff.1 hιW.le
   have hf₀ : ∀ s, f s ≠ 0 := fun s ↦ (one_pos.trans (hf1 s)).ne'
   have hα₀ := h.isContactForm_mpullback_liouvilleGraph hZ hι hιW' hιs hdim hf hf₀
   have hx : liouvilleGraph Z ι f s ∉ W := h.liouvilleGraph_notMem hZ
     ((h.isCompleteVectorField hZ).mem_flowDomain _ _) (hιW' s).2 (hf1 s)
-  -- The Reeb field is `-(dF(Z))⁻¹ • X_F`, and `dF(Z) = F = 1` on the graph.
+  -- The Reeb field is `(dF(Z))⁻¹ • X_F`, and `dF(Z) = F = 1` on the graph.
   rw [h.isNondegenerate.mfderiv_reebVectorField_mpullback_of_interior_eq _ hα₀
       (by rw [h.mextDeriv_eq]) (z := Z _) (fun v ↦ by rw [← hZ, RoughForm.interior_apply])
       (h.range_mfderiv_liouvilleGraph hZ hι hιs hinj hιW hdim hf hf1 s),
     h.mvfderiv_liouvilleGraphFunction_apply hZ hι hιs hinj hιW hdim hf hf₀ hx,
-    h.liouvilleGraphFunction_liouvilleGraph hZ hιW' hinj (hf1 s), inv_one, neg_smul, one_smul]
+    h.liouvilleGraphFunction_liouvilleGraph hZ hιW' hinj (hf1 s), inv_one, one_smul]
 
-/-- **The Liouville graph carries reversed Reeb orbits to orbits of its defining function.** Let
+/-- **The Liouville graph carries Reeb orbits to orbits of its defining function.** Let
 `ι` be a smooth injective immersion onto the frontier of the Liouville domain, from a manifold of
 one dimension less, `f > 1` smooth, and `γ` an integral curve of the Reeb field of the contact
-form `j^* α = f ι^* α` of the Liouville graph `j` of `f`. Then `τ ↦ j(γ(-τ))`, on the level `1` of
+form `j^* α = f ι^* α` of the Liouville graph `j` of `f`. Then `τ ↦ j(γ τ)`, on the level `1` of
 the defining function `F` of the graph, is an integral curve of `X_F`. -/
 theorem isMIntegralCurve_liouvilleGraph_reebVectorField [Nonempty S]
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
@@ -344,16 +344,14 @@ theorem isMIntegralCurve_liouvilleGraph_reebVectorField [Nonempty S]
     (hγ : IsMIntegralCurve γ (SmoothForm.mpullback (liouvilleGraph Z ι f)
       (h.contMDiff_liouvilleGraph hZ hι hf fun s ↦ (one_pos.trans (hf1 s)).ne')
       α).reebVectorField) :
-    IsMIntegralCurve (fun τ ↦ liouvilleGraph Z ι f (γ (-τ)))
+    IsMIntegralCurve (fun τ ↦ liouvilleGraph Z ι f (γ τ))
       (ω.hamiltonianVectorField (liouvilleGraphFunction Z W ι f)) := by
-  have hγ' := hγ.comp_mul (-1)
-  rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ' ⊢
-  have hmap := hγ'.map_of_mfderiv_eq (f := liouvilleGraph Z ι f)
+  rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ ⊢
+  have hmap := hγ.map_of_mfderiv_eq (f := liouvilleGraph Z ι f)
     (fun τ _ ↦ (h.contMDiff_liouvilleGraph hZ hι hf (fun s ↦ (one_pos.trans (hf1 s)).ne')
       _).mdifferentiableAt (by simp))
     (fun τ _ ↦ by
-      rw [Pi.smul_apply, map_smul, h.mfderiv_liouvilleGraph_reebVectorField hZ hι hιs hinj hιW
-        hdim hf hf1, neg_one_smul, neg_neg, comp_apply])
+      rw [h.mfderiv_liouvilleGraph_reebVectorField hZ hι hιs hinj hιW hdim hf hf1])
   simpa [comp_def] using hmap
 
 /-- **The orbits of the defining function on the Liouville graph are determined by their initial
@@ -380,7 +378,7 @@ theorem eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleGraphFunction [No
 of one dimension less onto the frontier of the Liouville domain, and `f > 1` smooth. The
 Hamiltonian vector field `X_F` of the defining function `F` of the Liouville graph `j` of `f` has
 a `T`-periodic integral curve on the level `1` exactly when the Reeb field of the contact form
-`j^* α = f ι^* α` has a `T`-periodic integral curve: `j` carries the reversed Reeb orbits onto the
+`j^* α = f ι^* α` has a `T`-periodic integral curve: `j` carries the Reeb orbits onto the
 orbits of `X_F` on the graph. -/
 theorem exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff
     [FiniteDimensional ℝ E'] [CompactSpace S] [Nonempty S] (h : IsLiouvilleCompletion ω α W)
@@ -398,7 +396,7 @@ theorem exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff
   have hιW' : ∀ s, ι s ∈ frontier W := range_subset_iff.1 hιW.le
   have hf₀ : ∀ s, f s ≠ 0 := fun s ↦ (one_pos.trans (hf1 s)).ne'
   have hlevel (γ : ℝ → S) (τ : ℝ) :
-      liouvilleGraphFunction Z W ι f (liouvilleGraph Z ι f (γ (-τ))) = 1 :=
+      liouvilleGraphFunction Z W ι f (liouvilleGraph Z ι f (γ τ)) = 1 :=
     h.liouvilleGraphFunction_liouvilleGraph hZ hιW' hinj (hf1 _)
   constructor
   · rintro ⟨δ, hδ, hδT, hδc⟩
@@ -413,24 +411,23 @@ theorem exists_periodic_hamiltonianVectorField_liouvilleGraphFunction_iff
     have hγ : IsMIntegralCurve γ (SmoothForm.mpullback (liouvilleGraph Z ι f)
         (h.contMDiff_liouvilleGraph hZ hι hf hf₀) α).reebVectorField :=
       isMIntegralCurve_globalFlow _ _ s₀
-    have heq : (fun τ ↦ liouvilleGraph Z ι f (γ (-τ))) = δ :=
+    have heq : (fun τ ↦ liouvilleGraph Z ι f (γ τ)) = δ :=
       h.eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleGraphFunction hZ hι hιs hinj hιW
         hdim hf hf1
         (h.isMIntegralCurve_liouvilleGraph_reebVectorField hZ hι hιs hinj hιW hdim hf hf1 hγ)
-        hδ (hlevel γ) (by simp only [neg_zero, γ, Flow.map_zero_apply, hs₀])
+        hδ (hlevel γ) (by simp only [γ, Flow.map_zero_apply, hs₀])
     -- The graph is injective, so the periodicity of `δ` passes to `γ`.
     have hinjg : Injective (liouvilleGraph Z ι f) :=
       h.injective_liouvilleGraph hZ (h.isCompleteVectorField hZ) hinj hιW'
     refine ⟨γ, hγ, fun τ ↦ hinjg ?_⟩
-    have e₁ := congrFun heq (-(τ + T))
-    have e₂ := congrFun heq (-τ)
-    simp only [neg_neg] at e₁ e₂
-    rw [e₁, e₂, ← hδT (-(τ + T)), neg_add, neg_add_cancel_right]
+    have e₁ := congrFun heq (τ + T)
+    have e₂ := congrFun heq τ
+    rw [e₁, e₂, hδT τ]
   · rintro ⟨γ, hγ, hγT⟩
-    refine ⟨fun τ ↦ liouvilleGraph Z ι f (γ (-τ)),
+    refine ⟨fun τ ↦ liouvilleGraph Z ι f (γ τ),
       h.isMIntegralCurve_liouvilleGraph_reebVectorField hZ hι hιs hinj hιW hdim hf hf1 hγ,
       fun τ ↦ ?_, hlevel γ⟩
-    simp only [neg_add, ← sub_eq_add_neg, hγT.sub_eq]
+    simp only [hγT τ]
 
 end Smooth
 

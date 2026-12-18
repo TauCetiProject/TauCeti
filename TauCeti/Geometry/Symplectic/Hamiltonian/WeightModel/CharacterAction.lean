@@ -36,7 +36,7 @@ by `χ_k(g)` (`TauCeti.characterRotationAction`), that is by the rotation
   symplectic action (`TauCeti.hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation`,
   an instance of `TauCeti.SymplecticForm.hamiltonianTorusData_linearActionMomentMap`). That moment
   map is the
-  moment map of the weight model, `μ(q, p) = -½ Σ_k (q_k² + p_k²) α_k` (`TauCeti.weightMomentMap`)
+  moment map of the weight model, `μ(q, p) = ½ Σ_k (q_k² + p_k²) α_k` (`TauCeti.weightMomentMap`)
   (`TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply`,
   `TauCeti.toContinuousLinearMap_linearActionMomentMap`).
 * **Its automorphisms are moment twists.** If the weights map `𝔤` onto `ℝ^ι`, then every smooth
@@ -242,8 +242,8 @@ theorem fundamentalLinearMap_eq_weightGenerator
   rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply, h]
 
 /-- **The moment map of the action through characters is the moment map of the weight model.** The
-quadratic moment map `μ(z)(ξ) = ½ ω(ξ_V z, z)` of the linear action of `G` on `(ℂ^ι, ω)` through
-characters with real weights `α_k` is `weightMomentMap α`, `-½ Σ_k (q_k² + p_k²) α_k`. -/
+quadratic moment map `μ(z)(ξ) = ½ ω(z, ξ_V z)` of the linear action of `G` on `(ℂ^ι, ω)` through
+characters with real weights `α_k` is `weightMomentMap α`, `½ Σ_k (q_k² + p_k²) α_k`. -/
 theorem linearActionMomentMap_apply_eq_weightMomentMap_apply
     (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z)
     (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))

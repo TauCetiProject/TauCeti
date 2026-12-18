@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedCla
 # The Duistermaat–Heckman variation on the reduced spaces
 
 Let a compact Lie group `G` act smoothly on a manifold `M` with a closed `G`-invariant two-form
-`σ` and a moment map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = d μ_ξ`, as for a
+`σ` and a moment map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = -d μ_ξ`, as for a
 Hamiltonian torus action. Suppose that `μ` is proper, read in a basis of `𝔤` (as on a compact
 manifold), and let `c₀, c₁ ∈ 𝔤*` be joined by a segment of regular values. By
 `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`
@@ -33,7 +33,7 @@ properly on `M` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.properSMul_levelM
 freely when it acts freely on `M` over the segment
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isCancelSMul_levelMulAction`). Let `ω₀` and `ω₁`
 be the reduced forms, characterized by `π₀^* ω₀ = i₀^* σ` and `π₁^* ω₁ = i₁^* σ` for the orbit
-projections, and let `F` be the two-form on `P₀ ⧸ G` with `π₀^* F = ⟨c₁ - c₀, F_A⟩`, the pairing
+projections, and let `F` be the two-form on `P₀ ⧸ G` with `π₀^* F = ⟨c₀ - c₁, F_A⟩`, the pairing
 with the curvature of a connection form `A` of the principal bundle `P₀ → P₀ ⧸ G`. Then the
 **Duistermaat–Heckman variation** holds on the actual reduced spaces:
 
@@ -44,7 +44,7 @@ with the curvature of a connection form `A` of the principal bundle `P₀ → P�
 homotopy `Φ`, whose end slices pull `σ` back to the forms `π₀^* ω₀` and `π₀^* Θ^* ω₁`, since
 `Θ ∘ π₀ = π₁ ∘ e`.
 
-The sign is that of the convention `ι_{ξ_M} σ = d μ_ξ` and of the connection `A_P(ξ_P) = -ξ`, as in
+The sign is that of the convention `ι_{ξ_M} σ = -d μ_ξ` and of the connection `A_P(ξ_P) = -ξ`, as in
 `TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedClass`. Nondegeneracy of `σ` is
 not used.
 
@@ -109,7 +109,7 @@ homotopy `Φ : P₀ × [0, 1] → M` along which `μ` moves linearly from `c₀`
 over a segment of regular values. Let `Θ : P₀ ⧸ G ≃ P₁ ⧸ G` be the induced diffeomorphism of orbit
 spaces, let `ω₀` and `ω₁` be the closed two-forms with `π₀^* ω₀ = i₀^* σ` and `π₁^* ω₁ = i₁^* σ`,
 the reduced forms, and let `F` be the closed two-form on `P₀ ⧸ G` with
-`π₀^* F = ⟨c₁ - c₀, F_A⟩` for a connection form `A` of `P₀ → P₀ ⧸ G`, where `c₁ - c₀` is fixed by
+`π₀^* F = ⟨c₀ - c₁, F_A⟩` for a connection form `A` of `P₀ → P₀ ⧸ G`, where `c₀ - c₁` is fixed by
 the coadjoint action. Then `Θ^* [ω₁] = [ω₀] + [F]`. -/
 theorem equivOfDiffeomorph_mk_eq_add_of_isConnectionForm
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hσ : σ.IsClosed)
@@ -126,7 +126,7 @@ theorem equivOfDiffeomorph_mk_eq_add_of_isConnectionForm
       haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := P₀)
       PrincipalBundle.IsConnectionForm A)
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀) :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₀ - c₁) = c₀ - c₁) :
     letI := orbitRelQuotientChartedSpace I G I' P₀
     letI := orbitRelQuotientChartedSpace I G I' P₁
     ∀ {ω₀ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P₀) ℝ 2}
@@ -142,7 +142,7 @@ theorem equivOfDiffeomorph_mk_eq_add_of_isConnectionForm
         SmoothForm.mpullback i₁ hi₁ σ →
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P₀))
           (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := P₀)) F =
-        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
           (gaugeCurvature β (orbitConnectionForm A)) →
       deRhamCohomology.equivOfDiffeomorph
           (orbitRelQuotientDiffeomorph I I le_rfl (MulEquiv.refl G) e he) 2

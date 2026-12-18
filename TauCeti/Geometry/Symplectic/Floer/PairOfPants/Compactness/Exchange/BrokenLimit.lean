@@ -140,7 +140,7 @@ a `C¹` solution on `S` of the Floer equation of `K_c = TauCeti.Floer.exchangePe
 `0 ≤ c ≤ 1`, for structures tamed by `ω`, with `|H_q| ≤ B_q`, whose loops converge pointwise along
 each input end `q` to a loop `x_q` and along the output end recentred at `c` to a loop `x_∞`, whose
 symplectic area density is integrable over `S` and whose topological energy
-`∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` is at most `A`. Then its loops converge along the end
+`∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` is at most `A`. Then its loops converge along the end
 lifts, in the form of the whole-domain limit theorem of the family, and its Floer energy is at
 most `A + B₀ + B₁ + B_∞`, which is nonnegative. -/
 private theorem tendsto_cylindricalEndLift_and_lintegral_le_exchange
@@ -163,7 +163,7 @@ private theorem tendsto_cylindricalEndLift_and_lintegral_le_exchange
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     {A : ℝ} (htop : (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A) :
     (∀ q ≠ inf, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
       (q.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x q t))) ∧
@@ -404,7 +404,7 @@ Let `uₖ` be smooth solutions on `S` of the Floer equation of `K_{cₖ}` for `J
 whose loops converge pointwise along each input end `q` to a one-periodic orbit `x_q` of `H_q`, and
 along the output end recentred at `cₖ` to a one-periodic orbit `x_∞` of `H_∞`, whose symplectic
 area densities are integrable over `S`, and whose topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` is at most `A`. Then along a subsequence `φ`:
+`∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` is at most `A`. Then along a subsequence `φ`:
 
 * the parameters converge to some `c₀ ∈ C`, and the solutions converge, locally uniformly after
   applying `e` and pointwise in `M`, to a `C¹` solution `v` of the Floer equation of `K_{c₀}` and
@@ -466,7 +466,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_endChart_exchange
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ c₀ ∈ C, Tendsto (fun n ↦ c (φ n)) atTop (𝓝 c₀) ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), ↑Z ⊆ thricePuncturedSphereReal ∧

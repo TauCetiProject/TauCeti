@@ -12,11 +12,11 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 /-!
 # Symplectomorphisms preserving a primitive commute with the Liouville flow
 
-Let `σ` be a two-form on `M` with primitive `θ`, `σ = -dθ`. Its Liouville vector field `Z`,
-with `L_Z σ = σ`, is determined by `ι_Z σ = -θ` when `σ` is nondegenerate. A symplectomorphism
+Let `σ` be a two-form on `M` with primitive `θ`, `σ = dθ`. Its Liouville vector field `Z`,
+with `L_Z σ = σ`, is determined by `ι_Z σ = θ` when `σ` is nondegenerate. A symplectomorphism
 which also preserves the primitive `θ` must therefore preserve `Z`, and so commute with its flow.
 
-This file proves the statement for an arbitrary one-form `α` in place of `-θ`, for a vector field
+This file proves the statement for an arbitrary one-form `α` in place of `θ`, for a vector field
 `Z` with `ι_Z σ = α`: if a local diffeomorphism `f : M → M₂` satisfies `f^*σ₂ = σ` and
 `f^*α₂ = α` with `σ₂` nondegenerate, then `df (Z x) = Z₂ (f x)` whenever `ι_{Z₂} σ₂ = α₂`
 (`IsLocalDiffeomorph.mfderiv_apply_eq_of_interior_eq`). Indeed both vectors pair under `σ₂` with
@@ -105,7 +105,7 @@ variable [T2Space M₂] [BoundarylessManifold I₂ M₂]
 /-- **Symplectomorphisms preserving a primitive commute with the Liouville flow.** Let `ψ : M → M₂`
 be a diffeomorphism with `ψ^*σ₂ = σ` and `ψ^*α₂ = α`, where `σ₂` is nondegenerate, and let
 `ι_Z σ = α` and `ι_{Z₂} σ₂ = α₂` with `Z₂` of class `C^1`. Then `ψ` conjugates the maximal flows:
-`ψ (flowOf Z t x) = flowOf Z₂ t (ψ x)`. For `M₂ = M` and `α = -θ` with `σ = -dθ`, a
+`ψ (flowOf Z t x) = flowOf Z₂ t (ψ x)`. For `M₂ = M` and `α = θ` with `σ = dθ`, a
 symplectomorphism preserving `θ` commutes with the local flow of the Liouville field of `θ`. -/
 theorem apply_flowOf_of_interior_eq (ψ : M ≃ₘ⟮I, I₂⟯ M₂) (hσ₂ : σ₂.IsNondegenerate)
     (hσ : SmoothForm.mpullback ψ ψ.contMDiff σ₂ = σ) (hα : mpullback I I₂ ψ α₂ = α)

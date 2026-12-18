@@ -40,7 +40,7 @@ by `u` along its end. Then:
 * **The energy identity.** For a map `u` with integrable energy density for `K_τ + δ` and
   integrable area density, whose loops along the ends converge to loops `x i` and `xout`,
 
-  `∫ E_{K_τ + δ}(u) = A(x₁) + A(x₂) + A(x₃) - A(xout) - ∫ R_{K_τ}(u) - ∫ R_δ(u)`
+  `∫ E_{K_τ + δ}(u) = A(xout) - A(x₁) - A(x₂) - A(x₃) + ∫ R_{K_τ}(u) + ∫ R_δ(u)`
 
   (`integral_floerEnergyDensity_associativityPerturbation_add_eq_asymptoticCappedAction_of_nonpos`,
   in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
@@ -48,23 +48,23 @@ by `u` along its end. Then:
   `p` in a compact set `A`, supported in a common compact set `D`, and a compact target window
   `Q`, there is a constant `C ≥ 0` such that
 
-  `∫ E_{K_τ + δ_p}(u) ≤ A(x₁) + A(x₂) + A(x₃) - A(xout) + (∑ i, B i + Bout + 2 BG + C)`
+  `∫ E_{K_τ + δ_p}(u) ≤ A(xout) - A(x₁) - A(x₂) - A(x₃) + (∑ i, B i + Bout + 2 BG + C)`
 
-  for every `p ∈ A`, every `τ ≤ 0`, every neck length `L > 4` and every map `u` sending `D` into
-  `Q` as above, where `B i`, `Bout` and `BG` bound the Hamiltonians `H i`, `Hout` and `G`
+  for every `p ∈ A`, every `τ ≤ 0`, every neck length `L > 4` and every map `u` sending `D` into `Q`
+  as above, where `B i`, `Bout` and `BG` bound the Hamiltonians `H i`, `Hout` and `G`
   (`exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos`, in
   the same namespace).
-* **The action bound, uniformly.** With the same constant, every solution `u` of the perturbed
-  Floer equation, for almost complex structures tamed by the two-form, satisfies
-  `-(∑ i, B i + Bout + 2 BG + C) ≤ A(x₁) + A(x₂) + A(x₃) - A(xout)`: the action of the output,
-  capped by the cap glued from the caps of the inputs along `u`, is at most the sum of the capped
-  actions of the inputs plus the constant
-  (`exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbation_add_of_nonpos`, in
-  the same namespace).
+* **The action bound, uniformly.** With the same constant, every solution `u` of the perturbed Floer
+  equation, for almost complex structures tamed by the two-form, satisfies
+  `-(∑ i, B i + Bout + 2 BG + C) ≤ A(xout) - A(x₁) - A(x₂) - A(x₃)`: the action of the output,
+  capped by the cap glued from the caps of the inputs along `u`, is at least the sum of the capped
+  actions of the inputs minus the constant
+  (`exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbation_add_of_nonpos`, in the
+  same namespace).
 
 The members `τ ≥ 1` are treated in the same way, with the inputs of the plumbed sphere of
 `x₁ (x₂ x₃)` relabelled as in
-`TauCeti.Floer.setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le`. They do
+`TauCeti.Floer.setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le`. They do
 not depend on the intermediate Hamiltonian `G` of `(x₁ x₂) x₃`, and the constant is
 `∑ i, B i + Bout + 2 BG' + C`.
 
@@ -118,12 +118,11 @@ period-one `C¹` Hamiltonians on a finite-dimensional manifold with a nondegener
 neck length `L > 4`, and let `δ = δ_s ds + δ_t dt` be a core perturbation and `u` a map under the
 hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation_add`, with
-asymptotic loops `x i` of the inputs and `xout` of the output. Cap the inputs `x₁`, `x₂` and
-`x₃` as in
-`TauCeti.Floer.setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos`. Then
-the energy of `u` for `K_τ + δ` is the asymptotic capped actions of the inputs minus that of the
-output, capped by the cap glued from them along `u`, minus the integrated curvatures of `K_τ` and
-of `δ`. The member does not depend on the intermediate Hamiltonian `G'` of `x₁ (x₂ x₃)`, on which
+asymptotic loops `x i` of the inputs and `xout` of the output. Cap the inputs `x₁`, `x₂` and `x₃` as
+in `TauCeti.Floer.setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos`. Then
+the energy of `u` for `K_τ + δ` is the asymptotic capped action of the output minus those of the
+inputs, capped by the cap glued from them along `u`, plus the integrated curvatures of `K_τ` and of
+`δ`. The member does not depend on the intermediate Hamiltonian `G'` of `x₁ (x₂ x₃)`, on which
 nothing is assumed. -/
 theorem
     integral_floerEnergyDensity_associativityPerturbation_add_eq_asymptoticCappedAction_of_nonpos
@@ -177,41 +176,41 @@ theorem
           δs z x)
         (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
           Complex.I + δt z x) u z =
-      asymptoticCappedAction ω.val (H 0) (u ∘ realChart (zero.plumbingMap L)) zero D₀ (x 0) +
-        asymptoticCappedAction ω.val (H 1) (u ∘ realChart (zero.plumbingMap L)) one D₁ (x 1) +
-        asymptoticCappedAction ω.val (H 2) u one Dr (x 2) -
-        asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ Dr u) xout -
+      asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ Dr u) xout -
+        asymptoticCappedAction ω.val (H 0) (u ∘ realChart (zero.plumbingMap L)) zero D₀ (x 0) -
+        asymptoticCappedAction ω.val (H 1) (u ∘ realChart (zero.plumbingMap L)) one D₁ (x 1) -
+        asymptoticCappedAction ω.val (H 2) u one Dr (x 2) +
         (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}, ω.hamiltonianCurvature
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
             1)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
-            Complex.I) z (u z)) -
+            Complex.I) z (u z)) +
         ∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
   -- The member does not see `G'`; take it to be `0`, bounded by `0`.
   rw [associativityPerturbation_congr_right_of_le_one (hτ.trans zero_le_one) G' 0] at hcore hE ⊢
   rw [hω.integral_floerEnergyDensity_associativityPerturbation_add hH hHs hHout hHouts hG hGs
       (fun _ ↦ rfl) contMDiff_const hL τ hB hBout hBG (BG' := 0) (fun _ _ ↦ by simp) hδs hδt hD
       hU hDU hcore hDc hs ht hu hx hxout hE hA,
-    setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos ω hL hτ H Hout hu hA
+    setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos ω hL hτ H Hout hu hA
       hD₀ hD₁ hDr h₀₁ h₁₀ h₀ h₁ hr hs₀ hs₁ x xout]
 
 variable {E'' G'' N : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace G'']
   {IN : ModelWithCorners ℝ E'' G''} [TopologicalSpace N] [ChartedSpace G'' N] [IsManifold IN 1 N]
 
-/-- **The energy cutoff of the core-perturbed members `τ ≤ 0` of the associativity family at
-their capped asymptotic orbits, uniform over a compact family of perturbations.** Let the
-Hamiltonians be bounded, period-one and `C¹`, `|H i| ≤ B i`, `|Hout| ≤ Bout`, `|G| ≤ BG`, on a
-finite-dimensional manifold with a nondegenerate two-form, let `δ_p = δ_s(p) ds + δ_t(p) dt` be a
-jointly `C¹` family of Hamiltonian one-forms, for parameters `p` in a compact set `A`, supported in
-a common compact set `D` inside an open set `U`, and let `Q` be a compact target window. Then there
-is a constant `C ≥ 0` with the following property. Let `p ∈ A`, `L > 4` and `τ ≤ 0` be such that
-`K_τ` vanishes on `U` and `D` avoids the centers of its input ends, and let `u` be a map sending `D`
-into `Q`, with integrable energy density for `K_τ + δ_p` and integrable area density, whose loops
-along the ends converge to loops `x i` and `xout`. Cap the inputs `x₁`, `x₂` and `x₃` as in
-`TauCeti.Floer.setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos`. Then the
-energy of `u` for `K_τ + δ_p` is at most the asymptotic capped actions of the inputs minus that of
-the output, capped by the cap glued from them along `u`, plus `∑ i, B i + Bout + 2 BG + C`. The
+/-- **The energy cutoff of the core-perturbed members `τ ≤ 0` of the associativity family at their
+capped asymptotic orbits, uniform over a compact family of perturbations.** Let the Hamiltonians be
+bounded, period-one and `C¹`, `|H i| ≤ B i`, `|Hout| ≤ Bout`, `|G| ≤ BG`, on a finite-dimensional
+manifold with a nondegenerate two-form, let `δ_p = δ_s(p) ds + δ_t(p) dt` be a jointly `C¹` family
+of Hamiltonian one-forms, for parameters `p` in a compact set `A`, supported in a common compact set
+`D` inside an open set `U`, and let `Q` be a compact target window. Then there is a constant `C ≥ 0`
+with the following property. Let `p ∈ A`, `L > 4` and `τ ≤ 0` be such that `K_τ` vanishes on `U` and
+`D` avoids the centers of its input ends, and let `u` be a map sending `D` into `Q`, with integrable
+energy density for `K_τ + δ_p` and integrable area density, whose loops along the ends converge to
+loops `x i` and `xout`. Cap the inputs `x₁`, `x₂` and `x₃` as in
+`TauCeti.Floer.setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos`. Then the
+energy of `u` for `K_τ + δ_p` is at most the asymptotic capped action of the output minus those of
+the inputs, capped by the cap glued from them along `u`, plus `∑ i, B i + Bout + 2 BG + C`. The
 intermediate Hamiltonian `G'` of `x₁ (x₂ x₃)` is arbitrary. -/
 theorem exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -269,10 +268,10 @@ theorem exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturb
             1 + δs p z x)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
             Complex.I + δt p z x) u z ≤
-        asymptoticCappedAction ω.val (H 0) (u ∘ realChart (zero.plumbingMap L)) zero D₀ (x 0) +
-          asymptoticCappedAction ω.val (H 1) (u ∘ realChart (zero.plumbingMap L)) one D₁ (x 1) +
-          asymptoticCappedAction ω.val (H 2) u one Dr (x 2) -
-          asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ Dr u) xout +
+        asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ Dr u) xout -
+          asymptoticCappedAction ω.val (H 0) (u ∘ realChart (zero.plumbingMap L)) zero D₀ (x 0) -
+          asymptoticCappedAction ω.val (H 1) (u ∘ realChart (zero.plumbingMap L)) one D₁ (x 1) -
+          asymptoticCappedAction ω.val (H 2) u one Dr (x 2) +
           (∑ i, B i + Bout + 2 * BG + C) := by
   -- The curvature allowance of the perturbations, for the members with `G' = 0`, bounded by `0`.
   obtain ⟨C, hC, hbound⟩ :=
@@ -284,19 +283,19 @@ theorem exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturb
   rw [associativityPerturbation_congr_right_of_le_one (hτ.trans zero_le_one) G' 0] at hcore hE ⊢
   have h := (abs_le.1 (hbound p hp L hL τ hcore hDc u hu huQ x xout hx hxout hE harea)).2
   -- The area plus the Hamiltonian terms at the asymptotic loops is that of the caps.
-  have heq := setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos ω hL hτ H
+  have heq := setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos ω hL hτ H
     Hout hu harea hD₀ hD₁ hDr h₀₁ h₁₀ h₀ h₁ hr hs₀ hs₁ x xout
   linarith
 
-/-- **The action bound of the core-perturbed members `τ ≤ 0` of the associativity family,
-uniform over a compact family of perturbations.** Under the hypotheses of
+/-- **The action bound of the core-perturbed members `τ ≤ 0` of the associativity family, uniform
+over a compact family of perturbations.** Under the hypotheses of
 `exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos` there
 is a constant `C ≥ 0` with the following property. Let `u` be as there, and let it solve the Floer
 equation `(du - X_{K_τ + δ_p})^{0,1} = 0` on the sphere minus its punctures, for almost complex
 structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form. Then the asymptotic
-capped actions of the three inputs minus that of the output, capped by the cap glued from the input
-caps along `u`, is at least `-(∑ i, B i + Bout + 2 BG + C)`, whatever `p ∈ A`, `τ ≤ 0` and the
-neck length `L > 4`: the capped action of the output is at most that of the inputs plus the
+capped action of the output minus those of the three inputs, capped by the cap glued from the input
+caps along `u`, is at least `-(∑ i, B i + Bout + 2 BG + C)`, whatever `p ∈ A`, `τ ≤ 0` and the neck
+length `L > 4`: the capped action of the output is at least the sum of those of the inputs minus the
 constant. -/
 theorem exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbation_add_of_nonpos
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -361,10 +360,10 @@ theorem exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbatio
       (∀ s, Dr (s, 0) = plumbedNeckCap zero L D₀ D₁ u (s, 1)) →
       (∀ s, Dr (s, 1) = plumbedNeckCap zero L D₀ D₁ u (s, 0)) →
       -(∑ i, B i + Bout + 2 * BG + C) ≤
-        asymptoticCappedAction ω.val (H 0) (u ∘ realChart (zero.plumbingMap L)) zero D₀ (x 0) +
-          asymptoticCappedAction ω.val (H 1) (u ∘ realChart (zero.plumbingMap L)) one D₁ (x 1) +
-          asymptoticCappedAction ω.val (H 2) u one Dr (x 2) -
-          asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ Dr u) xout := by
+        asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ Dr u) xout -
+          asymptoticCappedAction ω.val (H 0) (u ∘ realChart (zero.plumbingMap L)) zero D₀ (x 0) -
+          asymptoticCappedAction ω.val (H 1) (u ∘ realChart (zero.plumbingMap L)) one D₁ (x 1) -
+          asymptoticCappedAction ω.val (H 2) u one Dr (x 2) := by
   obtain ⟨C, hC, hbound⟩ :=
     hω.exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_nonpos
       (G' := G') hH hHs hHout hHouts hG hGs hB hBout hBG hδs hδt hA hD hU hDU hQ hs ht
@@ -385,12 +384,11 @@ period-one `C¹` Hamiltonians on a finite-dimensional manifold with a nondegener
 neck length `L > 4`, and let `δ = δ_s ds + δ_t dt` be a core perturbation and `u` a map under the
 hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation_add`, with
-asymptotic loops `x i` of the inputs and `xout` of the output. Cap the inputs `x₁`, `x₂` and
-`x₃` as in
-`TauCeti.Floer.setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le`. Then
-the energy of `u` for `K_τ + δ` is the asymptotic capped actions of the inputs minus that of the
-output, capped by the cap glued from them along `u`, minus the integrated curvatures of `K_τ` and
-of `δ`. The member does not depend on the intermediate Hamiltonian `G` of `(x₁ x₂) x₃`, on which
+asymptotic loops `x i` of the inputs and `xout` of the output. Cap the inputs `x₁`, `x₂` and `x₃` as
+in `TauCeti.Floer.setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le`. Then
+the energy of `u` for `K_τ + δ` is the asymptotic capped action of the output minus those of the
+inputs, capped by the cap glued from them along `u`, plus the integrated curvatures of `K_τ` and of
+`δ`. The member does not depend on the intermediate Hamiltonian `G` of `(x₁ x₂) x₃`, on which
 nothing is assumed. -/
 theorem
     integral_floerEnergyDensity_associativityPerturbation_add_eq_asymptoticCappedAction_of_one_le
@@ -444,38 +442,38 @@ theorem
           δs z x)
         (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
           Complex.I + δt z x) u z =
-      asymptoticCappedAction ω.val (H 0) u zero Dr (x 0) +
-        asymptoticCappedAction ω.val (H 1) (u ∘ realChart (one.plumbingMap L)) zero D₀ (x 1) +
-        asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) -
-        asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ Dr u) xout -
+      asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ Dr u) xout -
+        asymptoticCappedAction ω.val (H 0) u zero Dr (x 0) -
+        asymptoticCappedAction ω.val (H 1) (u ∘ realChart (one.plumbingMap L)) zero D₀ (x 1) -
+        asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) +
         (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}, ω.hamiltonianCurvature
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
             1)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
-            Complex.I) z (u z)) -
+            Complex.I) z (u z)) +
         ∫ z, ω.hamiltonianCurvature δs δt z (u z) := by
   -- The member does not see `G`; take it to be `0`, bounded by `0`.
   rw [associativityPerturbation_congr_left_of_nonneg (zero_le_one.trans hτ) G 0] at hcore hE ⊢
   rw [hω.integral_floerEnergyDensity_associativityPerturbation_add hH hHs hHout hHouts
       (fun _ ↦ rfl) contMDiff_const hG' hG's hL τ hB hBout (BG := 0) (fun _ _ ↦ by simp) hBG' hδs
       hδt hD hU hDU hcore hDc hs ht hu hx hxout hE hA,
-    setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le ω hL hτ H Hout hu hA
+    setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le ω hL hτ H Hout hu hA
       hD₀ hD₁ hDr h₀₁ h₁₀ h₀ h₁ hr hs₀ hs₁ x xout]
 
-/-- **The energy cutoff of the core-perturbed members `τ ≥ 1` of the associativity family at
-their capped asymptotic orbits, uniform over a compact family of perturbations.** Let the
-Hamiltonians be bounded, period-one and `C¹`, `|H i| ≤ B i`, `|Hout| ≤ Bout`, `|G'| ≤ BG'`, on a
-finite-dimensional manifold with a nondegenerate two-form, let `δ_p = δ_s(p) ds + δ_t(p) dt` be a
-jointly `C¹` family of Hamiltonian one-forms, for parameters `p` in a compact set `A`, supported in
-a common compact set `D` inside an open set `U`, and let `Q` be a compact target window. Then there
-is a constant `C ≥ 0` with the following property. Let `p ∈ A`, `L > 4` and `τ ≥ 1` be such that
-`K_τ` vanishes on `U` and `D` avoids the centers of its input ends, and let `u` be a map sending `D`
-into `Q`, with integrable energy density for `K_τ + δ_p` and integrable area density, whose loops
-along the ends converge to loops `x i` and `xout`. Cap the inputs `x₁`, `x₂` and `x₃` as in
-`TauCeti.Floer.setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le`. Then the
-energy of `u` for `K_τ + δ_p` is at most the asymptotic capped actions of the inputs minus that of
-the output, capped by the cap glued from them along `u`, plus `∑ i, B i + Bout + 2 BG' + C`. The
+/-- **The energy cutoff of the core-perturbed members `τ ≥ 1` of the associativity family at their
+capped asymptotic orbits, uniform over a compact family of perturbations.** Let the Hamiltonians be
+bounded, period-one and `C¹`, `|H i| ≤ B i`, `|Hout| ≤ Bout`, `|G'| ≤ BG'`, on a finite-dimensional
+manifold with a nondegenerate two-form, let `δ_p = δ_s(p) ds + δ_t(p) dt` be a jointly `C¹` family
+of Hamiltonian one-forms, for parameters `p` in a compact set `A`, supported in a common compact set
+`D` inside an open set `U`, and let `Q` be a compact target window. Then there is a constant `C ≥ 0`
+with the following property. Let `p ∈ A`, `L > 4` and `τ ≥ 1` be such that `K_τ` vanishes on `U` and
+`D` avoids the centers of its input ends, and let `u` be a map sending `D` into `Q`, with integrable
+energy density for `K_τ + δ_p` and integrable area density, whose loops along the ends converge to
+loops `x i` and `xout`. Cap the inputs `x₁`, `x₂` and `x₃` as in
+`TauCeti.Floer.setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le`. Then the
+energy of `u` for `K_τ + δ_p` is at most the asymptotic capped action of the output minus those of
+the inputs, capped by the cap glued from them along `u`, plus `∑ i, B i + Bout + 2 BG' + C`. The
 intermediate Hamiltonian `G` of `(x₁ x₂) x₃` is arbitrary. -/
 theorem exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -533,10 +531,10 @@ theorem exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturb
             1 + δs p z x)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
             Complex.I + δt p z x) u z ≤
-        asymptoticCappedAction ω.val (H 0) u zero Dr (x 0) +
-          asymptoticCappedAction ω.val (H 1) (u ∘ realChart (one.plumbingMap L)) zero D₀ (x 1) +
-          asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) -
-          asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ Dr u) xout +
+        asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ Dr u) xout -
+          asymptoticCappedAction ω.val (H 0) u zero Dr (x 0) -
+          asymptoticCappedAction ω.val (H 1) (u ∘ realChart (one.plumbingMap L)) zero D₀ (x 1) -
+          asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) +
           (∑ i, B i + Bout + 2 * BG' + C) := by
   -- The curvature allowance of the perturbations, for the members with `G = 0`, bounded by `0`.
   obtain ⟨C, hC, hbound⟩ :=
@@ -548,19 +546,19 @@ theorem exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturb
   rw [associativityPerturbation_congr_left_of_nonneg (zero_le_one.trans hτ) G 0] at hcore hE ⊢
   have h := (abs_le.1 (hbound p hp L hL τ hcore hDc u hu huQ x xout hx hxout hE harea)).2
   -- The area plus the Hamiltonian terms at the asymptotic loops is that of the caps.
-  have heq := setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le ω hL hτ H
+  have heq := setIntegral_sub_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le ω hL hτ H
     Hout hu harea hD₀ hD₁ hDr h₀₁ h₁₀ h₀ h₁ hr hs₀ hs₁ x xout
   linarith
 
-/-- **The action bound of the core-perturbed members `τ ≥ 1` of the associativity family,
-uniform over a compact family of perturbations.** Under the hypotheses of
+/-- **The action bound of the core-perturbed members `τ ≥ 1` of the associativity family, uniform
+over a compact family of perturbations.** Under the hypotheses of
 `exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le` there
 is a constant `C ≥ 0` with the following property. Let `u` be as there, and let it solve the Floer
 equation `(du - X_{K_τ + δ_p})^{0,1} = 0` on the sphere minus its punctures, for almost complex
 structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form. Then the asymptotic
-capped actions of the three inputs minus that of the output, capped by the cap glued from the input
-caps along `u`, is at least `-(∑ i, B i + Bout + 2 BG' + C)`, whatever `p ∈ A`, `τ ≥ 1` and the
-neck length `L > 4`: the capped action of the output is at most that of the inputs plus the
+capped action of the output minus those of the three inputs, capped by the cap glued from the input
+caps along `u`, is at least `-(∑ i, B i + Bout + 2 BG' + C)`, whatever `p ∈ A`, `τ ≥ 1` and the neck
+length `L > 4`: the capped action of the output is at least the sum of those of the inputs minus the
 constant. -/
 theorem exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbation_add_of_one_le
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -625,10 +623,10 @@ theorem exists_neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbatio
       (∀ s, Dr (s, 0) = plumbedNeckCap one L D₀ D₁ u (s, 1)) →
       (∀ s, Dr (s, 1) = plumbedNeckCap one L D₀ D₁ u (s, 0)) →
       -(∑ i, B i + Bout + 2 * BG' + C) ≤
-        asymptoticCappedAction ω.val (H 0) u zero Dr (x 0) +
-          asymptoticCappedAction ω.val (H 1) (u ∘ realChart (one.plumbingMap L)) zero D₀ (x 1) +
-          asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) -
-          asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ Dr u) xout := by
+        asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ Dr u) xout -
+          asymptoticCappedAction ω.val (H 0) u zero Dr (x 0) -
+          asymptoticCappedAction ω.val (H 1) (u ∘ realChart (one.plumbingMap L)) zero D₀ (x 1) -
+          asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) := by
   obtain ⟨C, hC, hbound⟩ :=
     hω.exists_setIntegral_le_asymptoticCappedAction_add_of_associativityPerturbation_add_of_one_le
       (G := G) hH hHs hHout hHouts hG' hG's hB hBout hBG' hδs hδt hA hD hU hDU hQ hs ht

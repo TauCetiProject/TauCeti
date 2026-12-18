@@ -12,10 +12,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive.Extension
 # The Carathéodory–Jacobi–Lie theorem
 
 Let `σ` be a symplectic form on a manifold `M` of dimension `2n`, with the conventions
-`ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. The **Carathéodory–Jacobi–Lie theorem**
+`ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. The **Carathéodory–Jacobi–Lie theorem**
 says that any `k ≤ n` smooth functions `F₁, …, F_k` which Poisson-commute near a point `x` and have
 independent differentials at `x` are the first `k` momenta of Darboux coordinates `(q, p)` near
-`x`, in which `σ = ∑ᵢ dqᵢ ∧ dpᵢ`
+`x`, in which `σ = ∑ᵢ dpᵢ ∧ dqᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_snd_castAdd_eq`). The dimension is
 written `2 (k + m)`, and the momenta `F` are indexed by `Fin.castAdd m`, so that the remaining `m`
 momenta and all `k + m` positions are supplied by the theorem.
@@ -31,8 +31,8 @@ Carathéodory–Jacobi–Lie theorem with the function `Fᵢ`, which equals the 
 `p_(Fin.castAdd m i)` on the source, this says that the Hamiltonian vector field of `Fᵢ` is
 `∂/∂q_(Fin.castAdd m i)`
 (`TauCeti.SmoothTwoForm.IsDarbouxChart.mvfderiv_hamiltonianVectorField_eq_of_eqOn_snd`), that
-`{q_(Fin.castAdd m i), Fⱼ} = δᵢⱼ`
-(`TauCeti.SmoothTwoForm.IsDarbouxChart.poissonBracket_eq_ite_of_eqOn_fst_of_eqOn_snd`), and that
+`{Fᵢ, q_(Fin.castAdd m j)} = δᵢⱼ`
+(`TauCeti.SmoothTwoForm.IsDarbouxChart.poissonBracket_eq_ite_of_eqOn_snd_of_eqOn_fst`), and that
 the flow of `Fᵢ` is translation in `q_(Fin.castAdd m i)` (`TauCeti.SmoothTwoForm.IsDarbouxChart.`
 `apply_eq_add_smul_single_of_isMIntegralCurveOn_hamiltonianVectorField`).
 No compactness of the levels of `F` and no completeness of the Hamiltonian vector fields is needed.
@@ -68,10 +68,10 @@ dimension `2 (k + m)`, let `F : M → (Fin k → ℝ)` be smooth, with component
 `x` and with independent differentials at `x`. Then the `Fᵢ` are momenta of Darboux coordinates
 near `x`: there is a smooth partial diffeomorphism `chart` from `M` to
 `(Fin (k + m) → ℝ) × (Fin (k + m) → ℝ)` whose source contains `x`, with positions `0` at `x` and
-momenta `p_(Fin.castAdd m i) = Fᵢ`, pulling the standard form `∑ⱼ dqⱼ ∧ dpⱼ` back to `σ`
+momenta `p_(Fin.castAdd m i) = Fᵢ`, pulling the standard form `∑ⱼ dpⱼ ∧ dqⱼ` back to `σ`
 (`TauCeti.SmoothTwoForm.IsDarbouxChart`). Its positions `q_(Fin.castAdd m i)` are conjugate to the
 `Fᵢ`, by
-`TauCeti.SmoothTwoForm.IsDarbouxChart.poissonBracket_eq_ite_of_eqOn_fst_of_eqOn_snd`. -/
+`TauCeti.SmoothTwoForm.IsDarbouxChart.poissonBracket_eq_ite_of_eqOn_snd_of_eqOn_fst`. -/
 theorem exists_darbouxChart_snd_castAdd_eq (hσ : σ.IsSymplectic) {k m : ℕ}
     (hdim : 2 * (k + m) = finrank ℝ E) {F : M → Fin k → ℝ}
     (hF : ContMDiff I 𝓘(ℝ, Fin k → ℝ) ∞ F)

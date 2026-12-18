@@ -362,12 +362,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- **Curvature of the family.** For a smooth two-form on a manifold, if the datum is independent of
 `s` near the line `s = c` and `L(R) ≥ 0`, the curvature of `K_R` at `z` is the curvature of the
-scaled datum `ρ(R) K` at `(σ s, t)`, namely `ρ(R) R_K + (ρ(R) - ρ(R)²) {K_s, K_t}` there. -/
+scaled datum `ρ(R) K` at `(σ s, t)`, namely `ρ(R) R_K - (ρ(R) - ρ(R)²) {K_s, K_t}` there. -/
 theorem hamiltonianCurvature_cutoffNeckFamily (ω : SmoothTwoForm I M) (hL : 0 ≤ L R)
     (hKs : ∀ᶠ s in 𝓝 c, ∀ t, Ks (s, t) = Ks (c, t))
     (hKt : ∀ᶠ s in 𝓝 c, ∀ t, Kt (s, t) = Kt (c, t)) (z : ℝ × ℝ) (x : M) :
     ω.hamiltonianCurvature (cutoffNeckFamily ρ L c Ks R) (cutoffNeckFamily ρ L c Kt R) z x =
-      ρ R * ω.hamiltonianCurvature Ks Kt (neckCollapse c (L R) z.1, z.2) x +
+      ρ R * ω.hamiltonianCurvature Ks Kt (neckCollapse c (L R) z.1, z.2) x -
         (ρ R - ρ R ^ 2) * ω.poissonBracket (Ks (neckCollapse c (L R) z.1, z.2))
           (Kt (neckCollapse c (L R) z.1, z.2)) x := by
   rw [cutoffNeckFamily_eq_neckStretch, cutoffNeckFamily_eq_neckStretch,
@@ -400,7 +400,7 @@ theorem integral_abs_hamiltonianCurvature_cutoffNeckFamily_le (ω : SmoothTwoFor
 Under the hypotheses of `integral_abs_hamiltonianCurvature_cutoffNeckFamily_le`, for `C¹` data `K`
 and a map `u` that is `C¹` near the stretched rectangle, and if the energy density and the
 curvature of `K_R` along `u` are integrable over the stretched rectangle, the Floer energy of `u`
-for `K_R` differs from its symplectic area plus the boundary integral of the pulled-back one-form
+for `K_R` differs from its symplectic area minus the boundary integral of the pulled-back one-form
 `K_R(u)` by at most `∫ M₀` over the original rectangle, for every `R` with `ρ(R) ∈ [0, 1]` and
 `L(R) ≥ 0`. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_cutoffNeckFamily_sub_le
@@ -423,7 +423,7 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_cutoffNeckFamily_sub_le
         ω.floerEnergyDensity (cutoffNeckFamily ρ L c Ks R) (cutoffNeckFamily ρ L c Kt R) u z) -
       ((∫ z in Icc a (b.1 + L R, b.2), (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∫ s in a.1..b.1 + L R, cutoffNeckFamily ρ L c Ks R (s, a.2) (u (s, a.2))) +
           (∫ t in a.2..b.2, cutoffNeckFamily ρ L c Kt R (b.1 + L R, t) (u (b.1 + L R, t))) -
           (∫ s in a.1..b.1 + L R, cutoffNeckFamily ρ L c Ks R (s, b.2) (u (s, b.2))) -
@@ -454,12 +454,12 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- **Curvature of the family.** If the datum is independent of `s` near the line `s = c` and
 `L(R) ≥ 0`, the curvature of `K_R` at `z` is the curvature of the scaled datum `ρ(R) K` at
-`(σ s, t)`, namely `ρ(R) R_K + (ρ(R) - ρ(R)²) {K_s, K_t}` there. -/
+`(σ s, t)`, namely `ρ(R) R_K - (ρ(R) - ρ(R)²) {K_s, K_t}` there. -/
 theorem hamiltonianCurvature_cutoffNeckFamily (ω : SymplecticForm V) (hL : 0 ≤ L R)
     (hKs : ∀ᶠ s in 𝓝 c, ∀ t, Ks (s, t) = Ks (c, t))
     (hKt : ∀ᶠ s in 𝓝 c, ∀ t, Kt (s, t) = Kt (c, t)) (z : ℝ × ℝ) (x : V) :
     ω.hamiltonianCurvature (cutoffNeckFamily ρ L c Ks R) (cutoffNeckFamily ρ L c Kt R) z x =
-      ρ R * ω.hamiltonianCurvature Ks Kt (neckCollapse c (L R) z.1, z.2) x +
+      ρ R * ω.hamiltonianCurvature Ks Kt (neckCollapse c (L R) z.1, z.2) x -
         (ρ R - ρ R ^ 2) * ω.poissonBracket (Ks (neckCollapse c (L R) z.1, z.2))
           (Kt (neckCollapse c (L R) z.1, z.2)) x := by
   simpa only [hamiltonianCurvature_constSmooth, poissonBracket_constSmooth] using
@@ -491,7 +491,7 @@ theorem integral_abs_hamiltonianCurvature_cutoffNeckFamily_le (ω : SymplecticFo
 /-- **Uniform energy estimate for the family.** Under the hypotheses of
 `integral_abs_hamiltonianCurvature_cutoffNeckFamily_le`, for `C¹` data `K` and a map `u` that
 is `C¹` near the stretched rectangle, the Floer energy of `u` for `K_R` differs from its
-symplectic area plus the boundary integral of the pulled-back one-form `K_R(u)` by at most `∫ M`
+symplectic area minus the boundary integral of the pulled-back one-form `K_R(u)` by at most `∫ M`
 over the original rectangle, for every `R` with `ρ(R) ∈ [0, 1]` and `L(R) ≥ 0`. -/
 theorem abs_integral_floerEnergyDensity_cutoffNeckFamily_sub_le (ω : SymplecticForm V)
     (hρ : ρ R ∈ Icc (0 : ℝ) 1) (hL : 0 ≤ L R) (hKs : ∀ᶠ s in 𝓝 c, ∀ t, Ks (s, t) = 0)
@@ -505,7 +505,7 @@ theorem abs_integral_floerEnergyDensity_cutoffNeckFamily_sub_le (ω : Symplectic
     |(∫ z in Icc a (b.1 + L R, b.2),
         ω.floerEnergyDensity (cutoffNeckFamily ρ L c Ks R) (cutoffNeckFamily ρ L c Kt R) u z) -
       ((∫ z in Icc a (b.1 + L R, b.2),
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         ((∫ s in a.1..b.1 + L R, cutoffNeckFamily ρ L c Ks R (s, a.2) (u (s, a.2))) +
           (∫ t in a.2..b.2, cutoffNeckFamily ρ L c Kt R (b.1 + L R, t) (u (b.1 + L R, t))) -
           (∫ s in a.1..b.1 + L R, cutoffNeckFamily ρ L c Ks R (s, b.2) (u (s, b.2))) -

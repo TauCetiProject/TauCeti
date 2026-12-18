@@ -32,24 +32,24 @@ through a chart, as in `TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass`.
 * **The energy identity at cap classes.** For a single `C¹` perturbation `δ` supported in a
   compact set `D` of the pole disc, and every cap class `κ` of `γ`,
 
-  `∫ E_{K + δ}(v) = ε (A_H(γ, κ) + ω(κ -ᵥ u)) - ∫ R_{K + δ}(v)`
+  `∫ E_{K + δ}(v) = ε (ω(κ -ᵥ u) - A_H(γ, κ)) + ∫ R_{K + δ}(v)`
 
-  (`integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_action_add_area`, in the
+  (`integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_area_sub_action`, in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), where `ε` is the sign of the end of the plane
   and `A_H` the capped action `TauCeti.Floer.SphericalCapClass.action`: the topological energy
-  does not see `δ`. Indeed `K + δ` and `K` agree off `D`, so by Stokes' theorem the energy plus the
+  does not see `δ`. Indeed `K + δ` and `K` agree off `D`, so by Stokes' theorem the energy minus the
   integrated curvature over the plane is the same for both
-  (`IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`), and the
+  (`IsNondegenerate.integral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`), and the
   identity for `K` is
-  `integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area`.
+  `integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action`.
 * **The energy cutoff and the action bound, uniformly over a family.** For a jointly `C¹` family
   `δ_q`, `q` in a compact parameter set, supported in a common compact set of the pole disc, and
   `|H| ≤ B`, there is a constant `C ≥ 0` such that for every member, every such map `v` and every
-  cap class `κ`, the energy of `v` is at most `ε (A_H(γ, κ) + ω(κ -ᵥ u)) + B + C`
-  (`exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add`),
+  cap class `κ`, the energy of `v` is at most `ε (ω(κ -ᵥ u) - A_H(γ, κ)) + B + C`
+  (`exists_integral_le_endSign_mul_area_sub_action_add_of_pssPlanePerturbation_add`),
   and, if `v` solves the Floer equation for tamed almost complex structures,
-  `-(B + C) ≤ ε (A_H(γ, κ) + ω(κ -ᵥ u))`
-  (`exists_neg_add_le_endSign_mul_action_add_area_of_pssPlanePerturbation_add`). The constant comes
+  `-(B + C) ≤ ε (ω(κ -ᵥ u) - A_H(γ, κ))`
+  (`exists_neg_add_le_endSign_mul_area_sub_action_of_pssPlanePerturbation_add`). The constant comes
   from the curvature allowance of the family
   (`IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_pssPlanePerturbation_add_le`, in
   the namespace `TauCeti.SmoothTwoForm`), which on a compact target holds along every map.
@@ -97,12 +97,12 @@ Hamiltonian, `K` the perturbation of the PSS plane `p` given by `H`, and `δ = �
 in `TauCeti.Floer.PSSPlane.area_capClass_eq_neg_endSign_mul_integral`, and whose Floer energy
 density for `K + δ` and symplectic area density are integrable. Then for every cap class `κ` of `γ`
 
-`∫ E_{K + δ}(v) = ε (A_H(γ, κ) + a(κ -ᵥ u)) - ∫ R_{K + δ}(v)`,
+`∫ E_{K + δ}(v) = ε (a(κ -ᵥ u) - A_H(γ, κ)) + ∫ R_{K + δ}(v)`,
 
 where `ε` is the sign of the end of `p`, `A_H(γ, κ)` is the capped action
 `TauCeti.Floer.SphericalCapClass.action` and `u` is the cap class of the plane
 (`TauCeti.Floer.PSSPlane.capClass`). -/
-theorem integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_action_add_area
+theorem integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_area_sub_action
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {δs δt : ℝ × ℝ → M → ℝ}
     (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δs))
@@ -130,8 +130,8 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_acti
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
         v z =
-      p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
-        PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) -
+      p.endSign * (PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ) -
+        SphericalCapClass.action hσ hdσ ha H h κ) +
       ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
@@ -172,8 +172,8 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_acti
       hD.measurableSet) (hE.integrableOn.congr_fun (fun z hz ↦
         ω.floerEnergyDensity_congr_perturbation v (hoff 1 hs z hz) (hoff Complex.I ht z hz))
       hD.measurableSet.compl)
-  -- The two data agree off `D`, so the energy plus the integrated curvature is the same for both.
-  linarith [hω.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+  -- The two data agree off `D`, so the energy minus the integrated curvature is the same for both.
+  linarith [hω.integral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn
     (Ks := (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1))
     (Kt := (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I))
     (Ks' := (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x))
@@ -184,7 +184,7 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_acti
     (hδt.contMDiffOn.congr fun r hr ↦ by simp [uncurry, hKU Complex.I hr])
     hD hDU (fun z hz ↦ (hoff 1 hs z hz).symm) (fun z hz ↦ (hoff Complex.I ht z hz).symm)
     hEK hRK hE hRK',
-    hω.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_add_area hH hHs hv
+    hω.integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_area_sub_action hH hHs hv
       hγ hξ hξp hξΦ hsrc hconv ha h hEK hA κ]
 
 variable {E' G' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace G']
@@ -225,10 +225,10 @@ off a common compact set `D` contained in an open set `U` of the pole disc `‖w
 there is a constant `C ≥ 0` with the following property. For every `q ∈ A`, every smooth map `v`
 of the plane whose end loops converge to a loop `γ` and whose energy and area densities for
 `K + δ_q` are integrable, as in
-`integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_action_add_area`, and every
-cap class `κ` of `γ`, the energy of `v` is at most `ε (A_H(γ, κ) + a(κ -ᵥ u)) + B + C`, where `u`
+`integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_area_sub_action`, and every
+cap class `κ` of `γ`, the energy of `v` is at most `ε (a(κ -ᵥ u) - A_H(γ, κ)) + B + C`, where `u`
 is the cap class of the plane. -/
-theorem exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add
+theorem exists_integral_le_endSign_mul_area_sub_action_add_of_pssPlanePerturbation_add
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (hB : ∀ t x, |H t x| ≤ B)
     (hδs : ContMDiff ((IN.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
@@ -258,32 +258,32 @@ theorem exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbati
       ∫ z, ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs q z x)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt q z x) v z ≤
-        p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
-          PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) + (B + C) := by
+        p.endSign * (PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ) -
+          SphericalCapClass.action hσ hdσ ha H h κ) + (B + C) := by
   obtain ⟨C, hC, hbound⟩ := exists_abs_integral_hamiltonianCurvature_pssPlanePerturbation_add_le
     (p := p) hω hH hHs hB hδs hδt hA hD hU hDU hcore hs ht
   refine ⟨C, hC, fun q hq y γ v hv hγ Φ ξ hξ hξp hξΦ hsrc hconv ha h hE hArea κ ↦ ?_⟩
   have hι : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) ((IN.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 1
       (fun r : (ℝ × ℝ) × M ↦ ((q, r.1), r.2)) :=
     (contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd
-  rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_action_add_area hH hHs
+  rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_add_eq_endSign_mul_area_sub_action hH hHs
     (δs := δs q) (δt := δt q) (hδs.comp hι) (hδt.comp hι) hD hU hDU hcore (hs q hq) (ht q hq) hv
     hγ hξ hξp hξΦ hsrc hconv ha h hE hArea κ]
-  linarith [(abs_le.1 (hbound q hq v)).1]
+  linarith [(abs_le.1 (hbound q hq v)).2]
 
 /-- **The capped action bound of Floer PSS planes with core perturbations at cap classes, uniform
 over a compact family.** Under the hypotheses of
-`exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add`
+`exists_integral_le_endSign_mul_area_sub_action_add_of_pssPlanePerturbation_add`
 there is a constant `C ≥ 0` such that, for every `q ∈ A`, every map `v` as there which solves the
 Floer equation `(dv - X_{K + δ_q})^{0,1} = 0` for almost complex structures `J(z)` tamed by `ω`, and
 every cap class `κ` of its asymptotic loop,
 
-`-(B + C) ≤ ε (A_H(γ, κ) + a(κ -ᵥ u))`,
+`-(B + C) ≤ ε (a(κ -ᵥ u) - A_H(γ, κ))`,
 
 where `u` is the cap class of the plane. Fixing a reference cap class `κ`, this bounds the area
 `a(κ -ᵥ u)` of the class in which a plane is counted above on the negative plane and below on the
 positive plane, by a constant that serves every perturbation of the family. -/
-theorem exists_neg_add_le_endSign_mul_action_add_area_of_pssPlanePerturbation_add
+theorem exists_neg_add_le_endSign_mul_area_sub_action_of_pssPlanePerturbation_add
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (hB : ∀ t x, |H t x| ≤ B)
     (hδs : ContMDiff ((IN.prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) 1
@@ -317,10 +317,10 @@ theorem exists_neg_add_le_endSign_mul_action_add_area_of_pssPlanePerturbation_ad
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt q z x)
           v z).toLinearMap) →
       ∀ κ : SphericalCapClass a c γ,
-      -(B + C) ≤ p.endSign * (SphericalCapClass.action hσ hdσ ha H h κ +
-        PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ)) := by
+      -(B + C) ≤ p.endSign * (PeriodGroup.area _ _ (κ -ᵥ p.capClass a c hv.continuous hγ) -
+        SphericalCapClass.action hσ hdσ ha H h κ) := by
   obtain ⟨C, hC, hbound⟩ :=
-    exists_integral_le_endSign_mul_action_add_area_add_of_pssPlanePerturbation_add (V := V)
+    exists_integral_le_endSign_mul_area_sub_action_add_of_pssPlanePerturbation_add (V := V)
       (c := c) (hσ := hσ) (hdσ := hdσ) (p := p) hω hH hHs hB hδs hδt hA hD hU hDU hcore hs ht
   refine ⟨C, hC, fun q hq y γ v hv hγ Φ ξ hξ hξp hξΦ hsrc hconv ha h hE hArea J hJ hfloer κ ↦ ?_⟩
   -- The energy of a Floer solution for tamed structures is nonnegative.

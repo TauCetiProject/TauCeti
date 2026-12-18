@@ -36,10 +36,10 @@ the pullback of the Liouville form `λ` of `T*M` along the inclusion `j : ξ⁰ 
 `TauCeti.IsContactDistribution.annihilatorLiouvilleForm_apply`). This file proves that `dθ` is a
 symplectic form on `ξ⁰ ∖ 0`
 (`IsContactDistribution.isSymplectic_mpullback_subtype_val_mextDerivₗ_annihilatorLiouvilleForm`).
-With the conventions `ω = -dλ` of the cotangent bundle, `dθ = j^* dλ = -j^* ω`
+With the convention `ω = dλ` of the cotangent bundle, `dθ = j^* dλ = j^* ω`
 (`TauCeti.IsContactDistribution.mextDerivₗ_annihilatorLiouvilleForm`), so `j` restricted to
-`ξ⁰ ∖ 0` is a symplectic embedding into `(T*M, -ω)`, and `λ_ξ = -θ` is a primitive of `dθ` in the
-convention `ω = -dλ` for exact symplectic manifolds.
+`ξ⁰ ∖ 0` is a symplectic embedding into `(T*M, ω)` which pulls the primitive `λ` of `ω` back
+to the primitive `θ` of `dθ`.
 
 No coorientation is needed, so this also covers contact structures that are not the kernel of any
 global one-form. When `ξ = ker α` for a contact form `α`, the covectors `eᵗ α_x` form one of the two
@@ -198,7 +198,7 @@ theorem annihilatorLiouvilleForm_apply
 
 /-- **The symplectic form of the symplectization.** The exterior derivative of the tautological
 one-form of `ξ⁰` is the pullback of `dλ` along the inclusion `ξ⁰ → T*M`. With the canonical
-symplectic form `ω = -dλ` of `T*M`, this says that `dθ = -j^* ω`. -/
+symplectic form `ω = dλ` of `T*M`, this says that `dθ = j^* ω`. -/
 theorem mextDerivₗ_annihilatorLiouvilleForm :
     letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
     haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one

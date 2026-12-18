@@ -21,28 +21,28 @@ whose profile increases from `0` on `s ≤ 0` to `1` on `s ≥ 1`. Its curvature
 `TauCeti.Floer.fderiv_linearHomotopy_stdComplexLineReal`).
 
 The energy identity for a family of Hamiltonians on a manifold target
-(`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_cylinderAction_sub_sub_integral`)
+(`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_eq_cylinderAction_sub_add_integral`)
 measures the Floer energy of `u` over `[a, b] × [0, 1]`, corrected by the integrated curvature,
 against the capped action
-`A_H(γ, v) = ∫ v^* ω - ∫₀¹ H(t, γ(t)) dt` (`TauCeti.cylinderAction`). Write `γ_a = u(a, ·)` and
+`A_H(γ, v) = -∫ v^* ω - ∫₀¹ H(t, γ(t)) dt` (`TauCeti.cylinderAction`). Write `γ_a = u(a, ·)` and
 `γ_b = u(b, ·)`, let `v` be a map with `v(0, ·) = γ_b`, and let `w # v` be the map with
 `(w # v)(0, ·) = γ_a` obtained by gluing `u|_{[a, b]}` to `v`. When `u` is a cylinder of loops
 and `v` is a cap of `γ_b`, `w # v` is a cap of `γ_a` and both actions below are capped actions.
-If `H₀ - H₁ ≤ B` along `u`, then
+If `H₁ - H₀ ≤ B` along `u`, then
 
-`E(u) ≤ A_{H(a, ·)}(γ_a, w # v) - A_{H(b, ·)}(γ_b, v) + (β(b) - β(a)) ∫₀¹ B`
+`E(u) ≤ A_{H(b, ·)}(γ_b, v) - A_{H(a, ·)}(γ_a, w # v) + (β(b) - β(a)) ∫₀¹ B`
 
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_linearHomotopy_le`). Since the
 energy of a solution with almost complex structures tamed by `ω` is nonnegative, the capped action
-increases by at most `(β(b) - β(a)) ∫₀¹ B` from the end `s = a` to the end `s = b`
+decreases by at most `(β(b) - β(a)) ∫₀¹ B` from the end `s = a` to the end `s = b`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_of_linearHomotopy`).
 For the continuation homotopy with `a ≤ 0` and `1 ≤ b`, the end Hamiltonians are `H₀` and `H₁`
-and, if `H₀ - H₁ ≤ h` on the whole target,
+and, if `H₁ - H₀ ≤ h` on the whole target,
 
-`A_{H₁}(γ_b, v) ≤ A_{H₀}(γ_a, w # v) + ∫₀¹ h`
+`A_{H₀}(γ_a, w # v) ≤ A_{H₁}(γ_b, v) + ∫₀¹ h`
 
 (`SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_of_continuationHomotopy`).
-Taking `h(t) = sup_x (H₀ - H₁)(t, x)`, this is the shift `∫₀¹ sup (H₀ - H₁) dt` of the action
+Taking `h(t) = sup_x (H₁ - H₀)(t, x)`, this is the shift `∫₀¹ sup (H₁ - H₀) dt` of the action
 filtration of capped generators under continuation, with the caps carried along the cylinder.
 No weak exactness or closedness of `ω` is used, so the statements apply to the closed monotone
 targets of capped Floer theory, such as `ℂPⁿ`. The corresponding statements for a symplectic
@@ -116,10 +116,10 @@ variable [FiniteDimensional ℝ E]
 
 /-- **The energy bound of a linear homotopy, with caps.** Let `ω` be a nondegenerate two-form on a
 finite-dimensional manifold, `H₀` and `H₁` `C¹` time-dependent Hamiltonians, `β` a monotone `C¹`
-profile, `u` a `C¹` map and `v` a `C¹` map with `v (0, ·) = u (b, ·)`. If `H₀ - H₁ ≤ B` along `u`
+profile, `u` a `C¹` map and `v` a `C¹` map with `v (0, ·) = u (b, ·)`. If `H₁ - H₀ ≤ B` along `u`
 on `[a, b] × [0, 1]` for a function `B` integrable on `[0, 1]`, then for the linear homotopy
 `H_{(s, t)} = H₀(t) + β(s) (H₁(t) - H₀(t))` the Floer energy of `u` over the rectangle is at most
-`A_{H(a, ·)}(γ_a, w # v) - A_{H(b, ·)}(γ_b, v) + (β(b) - β(a)) ∫₀¹ B`, where `γ_a = u(a, ·)`,
+`A_{H(b, ·)}(γ_b, v) - A_{H(a, ·)}(γ_a, w # v) + (β(b) - β(a)) ∫₀¹ B`, where `γ_a = u(a, ·)`,
 `γ_b = u(b, ·)`, `A` is the capped action `TauCeti.cylinderAction`, and `w # v` glues `u`, rescaled
 from `[a, b]` to `[0, 1]`, to `v`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_linearHomotopy_le (hω : ω.IsNondegenerate)
@@ -128,22 +128,22 @@ theorem IsNondegenerate.integral_floerEnergyDensity_linearHomotopy_le (hω : ω.
     (hβm : Monotone β) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (hab : a ≤ b)
     (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) (hv₀ : ∀ t, v (0, t) = u (b, t)) {B : ℝ → ℝ}
     (hB : IntegrableOn B (Icc 0 1))
-    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₁ z.2 (u z) - H₀ z.2 (u z) ≤ B z.2) :
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (linearHomotopy β H₀ H₁) u z ≤
-      cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (a, t))
-          (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) -
-        cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (b, t)) v +
+      cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (b, t)) v -
+        cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (a, t))
+          (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
         (β b - β a) * ∫ t in Icc 0 1, B t := by
-  rw [hω.integral_floerEnergyDensity_eq_cylinderAction_sub_sub_integral
+  rw [hω.integral_floerEnergyDensity_eq_cylinderAction_sub_add_integral
     (contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁) hu hab hv hv₀]
-  linarith [neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu.continuous hab hB hHB]
+  linarith [setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu.continuous hab hB hHB]
 
 /-- **The capped action shift of a linear homotopy.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_linearHomotopy_le`, if `u`
 solves the Floer equation `∂_s u + J_z (∂_t u - X_{H_z}(u)) = 0` for the linear homotopy on
 `[a, b] × [0, 1]`, with almost complex structures `J z` on `T_{u z} M` tamed by `ω`, then the
-action of `γ_b = u(b, ·)` for `H(b, ·)` measured against `v` is at most the action of
-`γ_a = u(a, ·)` for `H(a, ·)` measured against the glued map `w # v`, plus
+action of `γ_a = u(a, ·)` for `H(a, ·)` measured against the glued map `w # v` is at most the
+action of `γ_b = u(b, ·)` for `H(b, ·)` measured against `v`, plus
 `(β(b) - β(a)) ∫₀¹ B`. When `v` is a cap of `γ_b`, both actions are capped actions. -/
 theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_linearHomotopy
     (hω : ω.IsNondegenerate) (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
@@ -156,10 +156,10 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_linearHomotopy
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (linearHomotopy β H₀ H₁ z) (u z)) = 0)
     {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
-    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
-    cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (b, t)) v ≤
-      cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (a, t))
-          (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₁ z.2 (u z) - H₀ z.2 (u z) ≤ B z.2) :
+    cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (a, t))
+        (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) ≤
+      cylinderAction ω.val (fun t ↦ linearHomotopy β H₀ H₁ (b, t)) v +
         (β b - β a) * ∫ t in Icc 0 1, B t := by
   have h := hω.integral_floerEnergyDensity_linearHomotopy_le hH₀ hH₁ hβ hβm hu hab hv hv₀ hB hHB
   have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
@@ -169,20 +169,21 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_linearHomotopy
 
 /-- **The energy bound of a continuation cylinder, with caps.** Let `ω` be a nondegenerate
 two-form on a finite-dimensional manifold, `H₀` and `H₁` `C¹` time-dependent Hamiltonians with
-`H₀ - H₁ ≤ h` on `[0, 1]`, uniformly on the target, `u` a `C¹` map, and `v` a `C¹` map with
+`H₁ - H₀ ≤ h` on `[0, 1]`, uniformly on the target, `u` a `C¹` map, and `v` a `C¹` map with
 `v (0, ·) = u (b, ·)`, where `a ≤ 0` and `1 ≤ b`. For the continuation homotopy from `H₀` to `H₁`,
 the Floer energy of `u` over `[a, b] × [0, 1]` is at most
-`A_{H₀}(γ_a, w # v) - A_{H₁}(γ_b, v) + ∫₀¹ h`, for the capped action `TauCeti.cylinderAction`. -/
+`A_{H₁}(γ_b, v) - A_{H₀}(γ_a, w # v) + ∫₀¹ h`, for the capped action `TauCeti.cylinderAction`. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_continuationHomotopy_le
     (hω : ω.IsNondegenerate) (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
     (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
     (ha : a ≤ 0) (hb : 1 ≤ b) (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v)
     (hv₀ : ∀ t, v (0, t) = u (b, t)) {h : ℝ → ℝ}
-    (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₀ t x - H₁ t x ≤ h t) (hhi : IntegrableOn h (Icc 0 1)) :
+    (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₁ t x - H₀ t x ≤ h t) (hhi : IntegrableOn h (Icc 0 1)) :
     ∫ z in Icc a b ×ˢ Icc 0 1,
         ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z ≤
-      cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) -
-        cylinderAction ω.val H₁ v + ∫ t in Icc 0 1, h t := by
+      cylinderAction ω.val H₁ v -
+        cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
+        ∫ t in Icc 0 1, h t := by
   have hE := hω.integral_floerEnergyDensity_linearHomotopy_le hH₀ hH₁
     (smoothTransition.contDiff (n := 1)) smoothTransition.monotone hu
     (ha.trans (zero_le_one.trans hb)) hv hv₀ hhi fun z hz ↦ hh z.2 hz.2 (u z)
@@ -194,8 +195,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_continuationHomotopy_le
 `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_continuationHomotopy_le`, if
 `u` solves the Floer equation `∂_s u + J_z (∂_t u - X_{H_z}(u)) = 0` for the continuation homotopy
 on `[a, b] × [0, 1]`, with almost complex structures `J z` on `T_{u z} M` tamed by `ω`, then
-`A_{H₁}(γ_b, v) ≤ A_{H₀}(γ_a, w # v) + ∫₀¹ h`: the capped action at the `H₁` end exceeds the
-capped action at the `H₀` end, with the cap carried along the cylinder, by at most `∫₀¹ h`. -/
+`A_{H₀}(γ_a, w # v) ≤ A_{H₁}(γ_b, v) + ∫₀¹ h`: the capped action at the `H₀` end, with the cap
+carried along the cylinder, exceeds the capped action at the `H₁` end by at most `∫₀¹ h`. -/
 theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_continuationHomotopy
     (hω : ω.IsNondegenerate) (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
     (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
@@ -205,11 +206,10 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_of_continuationHomo
     (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (continuationHomotopy H₀ H₁ z) (u z)) = 0)
-    {h : ℝ → ℝ} (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₀ t x - H₁ t x ≤ h t)
+    {h : ℝ → ℝ} (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₁ t x - H₀ t x ≤ h t)
     (hhi : IntegrableOn h (Icc 0 1)) :
-    cylinderAction ω.val H₁ v ≤
-      cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
-        ∫ t in Icc 0 1, h t := by
+    cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) ≤
+      cylinderAction ω.val H₁ v + ∫ t in Icc 0 1, h t := by
   have hE := hω.integral_floerEnergyDensity_continuationHomotopy_le hH₀ hH₁ hu ha hb hv hv₀ hh hhi
   have hnonneg := setIntegral_nonneg (μ := volume) (measurableSet_Icc.prod measurableSet_Icc)
     fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (Kt := continuationHomotopy H₀ H₁)

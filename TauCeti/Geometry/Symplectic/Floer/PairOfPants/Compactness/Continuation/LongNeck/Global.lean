@@ -156,7 +156,7 @@ private theorem exists_exhaustion_pantsContinuation_longNeck (h₀ : σ.Compatib
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     (htop : ∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) :
     ∃ J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x),
       (∀ z (hz : z ∈ thricePuncturedSphereReal), J' z = (h₀.pairOfPantsAlmostComplex J₁ hJ₁
@@ -308,7 +308,7 @@ components of the pair-of-pants perturbation of `G` be bounded. Let `uₖ` be `C
 `M` solving the Floer equation of the continuation family for neck positions `Lₖ`, for the
 structures of the family, with `Lₖ q → ∞` on every end, whose end loops converge pointwise to loops
 `xₖ q`, whose symplectic area density is integrable over `S`, and whose topological energy
-`∫_S uₖ^*σ + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`; finiteness of their energy is not assumed.
+`∫_S uₖ^*σ - ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`; finiteness of their energy is not assumed.
 Then there are a subsequence `φ`, a set `Z ⊆ S` of bubbling points meeting every compact subset of
 `S` in finitely many points, and a map `v`, continuous on `S \ Z`, such that along `φ`
 
@@ -362,7 +362,7 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_pantsContinuat
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     (htop : ∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) :
     ∃ (φ : ℕ → ℕ) (Z : Set (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
       Z ⊆ thricePuncturedSphereReal ∧
@@ -457,7 +457,7 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_pantsContinu
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     (htop : ∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) :
     ∃ (φ : ℕ → ℕ) (Z : Set (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
       Z ⊆ thricePuncturedSphereReal ∧

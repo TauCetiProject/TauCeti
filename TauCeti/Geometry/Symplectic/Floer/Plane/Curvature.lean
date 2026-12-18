@@ -23,8 +23,8 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 The energy identity `TauCeti.SymplecticForm.integral_floerEnergyDensity` on a rectangle expresses
 the integrated Floer energy density of a map `u` as its symplectic area, plus a boundary term in
-`K(u)`, minus the integrated curvature `∫ R_K(z, u(z))` of the perturbation `K`, where
-`R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}`. This file bounds the curvature term: it computes the
+`K(u)`, plus the integrated curvature `∫ R_K(z, u(z))` of the perturbation `K`, where
+`R_K = ∂_s K_t - ∂_t K_s + {K_s, K_t}`. This file bounds the curvature term: it computes the
 curvature of the perturbation `TauCeti.Floer.PSSPlane.perturbation` of a PSS plane, built from a
 period-one Hamiltonian `H` on a manifold `M` with a smooth two-form `ω`, such as a closed
 symplectic manifold, and bounds its integral over the whole plane. It then proves the energy
@@ -61,16 +61,17 @@ circle `ε s = R`. On the end the rectangle identity applies in end coordinates;
 along the angular sides cancel by periodicity, and the one on the circle `ε s = 1` vanishes with
 the cutoff. For a `C¹` map `u` into `M` and `R ≥ 1` this gives
 
-`∫_{D_R} E = ∫_{D_R} u^*ω + ε β(R - 1) ∫₀¹ H(t, u(φ(ε R + i t))) dt - ∫_{D_R} R_K(u)`
+`∫_{D_R} E = ∫_{D_R} u^*ω - ε β(R - 1) ∫₀¹ H(t, u(φ(ε R + i t))) dt + ∫_{D_R} R_K(u)`
 
-(`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`),
-where `φ` is the end lift and `u^*ω` is the intrinsic area density `ω(∂_s u, ∂_t u)` on
-`T_{u(z)} M`. No integrability is assumed: the area density and `d(K(u))` are continuous, and in
-end coordinates, times the Jacobian of the end lift, the curvature is the continuous function
+(`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`), where
+`φ` is the end lift and `u^*ω` is the intrinsic area density `ω(∂_s u, ∂_t u)` on `T_{u(z)} M`. No
+integrability is assumed: the area density and `d(K(u))` are continuous, and in end coordinates,
+times the Jacobian of the end lift, the curvature is the continuous function
 `ε β'(ε s - 1) H(t, u)`. Closedness of `ω` is not used. For a solution of the Floer equation
 `(du - X_K)^{0,1} = 0` on `D_R` with almost complex structures tamed by `ω` the energy density is
-nonnegative, so the area plus the Hamiltonian boundary term bounds the integrated curvature
-(`SmoothTwoForm.IsNondegenerate.integral_hamiltonianCurvature_pssPlanePerturbation_closedBall_le`).
+nonnegative, so the Hamiltonian boundary term minus the area bounds the integrated curvature from
+below
+(`SmoothTwoForm.IsNondegenerate.le_integral_hamiltonianCurvature_pssPlanePerturbation_closedBall`).
 For a symplectic vector space the identity is
 `SymplecticForm.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`, through the constant
 form `SymplecticForm.constSmooth`. The curvature vanishes on the part `ε s > 2` of the end, where
@@ -112,8 +113,8 @@ discs into the energy of a whole PSS plane.
   map the curvature is integrable over the plane.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`: the
   energy identity on the discs of the plane, for a manifold target.
-* `SmoothTwoForm.IsNondegenerate.integral_hamiltonianCurvature_pssPlanePerturbation_closedBall_le`:
-  for a solution of the Floer equation on the disc, the area plus the Hamiltonian boundary term
+* `SmoothTwoForm.IsNondegenerate.le_integral_hamiltonianCurvature_pssPlanePerturbation_closedBall`:
+  for a solution of the Floer equation on the disc, the Hamiltonian boundary term minus the area
   bounds the integrated curvature.
 * `TauCeti.SymplecticForm.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`: the energy
   identity for a symplectic vector space target.
@@ -998,8 +999,8 @@ variable [FiniteDimensional ℝ E]
 
 /-- **The energy identity on a rectangle in end coordinates, for a manifold target.** For the
 datum `β(ε s - 1) H(t) dt` of a PSS plane in its end coordinates and a `C¹` map `f`, the energy
-over `[a, b] × [-1/2, 1/2]` is the symplectic area, plus the integrals of `β(ε s - 1) H(t)` over
-the side `s = b` minus the side `s = a`, minus the integrated curvature. -/
+over `[a, b] × [-1/2, 1/2]` is the symplectic area, minus the integrals of `β(ε s - 1) H(t)` over
+the side `s = b` minus the side `s = a`, plus the integrated curvature. -/
 private theorem IsNondegenerate.integral_floerEnergyDensity_endComponent {ω : SmoothTwoForm I M}
     (hω : ω.IsNondegenerate) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
     {f : ℝ × ℝ → M} (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) {a b : ℝ} (hab : a ≤ b)
@@ -1013,9 +1014,9 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_endComponent {ω : S
         (fun z x ↦ smoothTransition (p.endSign * z.1 - 1) * H z.2 x) f w =
       (∫ w in Icc ((a, -1 / 2) : ℝ × ℝ) (b, 1 / 2),
           (SmoothBundleForm.eval₂ ω (f w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I f w stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I f w stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I f w stdComplexLineImag) : ℝ)) -
         ((∫ t in (-1 / 2 : ℝ)..1 / 2, smoothTransition (p.endSign * b - 1) * H t (f (b, t))) -
-          ∫ t in (-1 / 2 : ℝ)..1 / 2, smoothTransition (p.endSign * a - 1) * H t (f (a, t))) -
+          ∫ t in (-1 / 2 : ℝ)..1 / 2, smoothTransition (p.endSign * a - 1) * H t (f (a, t))) +
         ∫ w in Icc ((a, -1 / 2) : ℝ × ℝ) (b, 1 / 2), ω.hamiltonianCurvature (fun _ _ ↦ 0)
           (fun z x ↦ smoothTransition (p.endSign * z.1 - 1) * H z.2 x) w (f w) := by
   have hβ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
@@ -1036,9 +1037,9 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_endComponent {ω : S
 
 /-- **The energy identity over a rectangle of the end, for a manifold target.** Over the image in
 the plane of a rectangle `[a, b] × {t | ε t ∈ (-1/2, 1/2]}` of the cylinder, over which the energy
-density and the curvature are integrable, the Floer energy is the symplectic area, plus the
+density and the curvature are integrable, the Floer energy is the symplectic area, minus the
 integrals of the Hamiltonian term `β(ε s - 1) H(t)` over the circle `s = b` minus the circle
-`s = a`, minus the integrated curvature. -/
+`s = a`, plus the integrated curvature. -/
 private theorem IsNondegenerate.integral_floerEnergyDensity_image_realChart
     {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {u : ℝ × ℝ → M}
@@ -1058,11 +1059,11 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_image_realChart
       (∫ z in realChart p.cylindricalEndLift ''
           (Icc a b ×ˢ ((p.endSign * ·) ⁻¹' Ioc (-1 / 2) (1 / 2))),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∫ t in (-1 / 2 : ℝ)..1 / 2, smoothTransition (p.endSign * b - 1) *
             H t (u (realChart p.cylindricalEndLift (b, t)))) -
           ∫ t in (-1 / 2 : ℝ)..1 / 2, smoothTransition (p.endSign * a - 1) *
-            H t (u (realChart p.cylindricalEndLift (a, t)))) -
+            H t (u (realChart p.cylindricalEndLift (a, t)))) +
         ∫ z in realChart p.cylindricalEndLift ''
           (Icc a b ×ˢ ((p.endSign * ·) ⁻¹' Ioc (-1 / 2) (1 / 2))), ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -1122,8 +1123,8 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_image_realChart
 
 /-- **The energy identity on the annulus of the end, for a manifold target.** Over the image of
 the part `1 ≤ ε s ≤ R` of the end, over which the energy density and the curvature are integrable,
-the Floer energy is the symplectic area, plus `ε β(R - 1)` times the integral of `H(t)` along the
-circle `s = ε R`, minus the integrated curvature. -/
+the Floer energy is the symplectic area, minus `ε β(R - 1)` times the integral of `H(t)` along the
+circle `s = ε R`, plus the integrated curvature. -/
 private theorem IsNondegenerate.integral_floerEnergyDensity_image_endPiece
     {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {u : ℝ × ℝ → M}
@@ -1141,9 +1142,9 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_image_endPiece
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z in realChart p.cylindricalEndLift '' endPiece p R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         p.endSign * smoothTransition (R - 1) * (∫ t in (-1 / 2 : ℝ)..1 / 2,
-          H t (u (realChart p.cylindricalEndLift (p.endSign * R, t)))) -
+          H t (u (realChart p.cylindricalEndLift (p.endSign * R, t)))) +
         ∫ z in realChart p.cylindricalEndLift '' endPiece p R, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -1228,10 +1229,10 @@ perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a fin
 manifold with a nondegenerate two-form `ω`, with components `K_s(z) = K(z)(1)` and
 `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, and let `u` be a `C¹` map. For
 `R ≥ 1`, over the disc `D_R = {‖w‖ ≤ exp (2πR)}`, bounded by the circle `ε s = R` of the end, the
-Floer energy of `u` is its symplectic area, plus `ε β(R - 1)` times the integral of `H(t)` along the
-boundary circle, minus the integrated curvature:
+Floer energy of `u` is its symplectic area, minus `ε β(R - 1)` times the integral of `H(t)` along
+the boundary circle, plus the integrated curvature:
 
-`∫_{D_R} E = ∫_{D_R} u^*ω + ε β(R - 1) ∫₀¹ H(t, u(φ(ε R + i t))) dt - ∫_{D_R} R_K(u)`.
+`∫_{D_R} E = ∫_{D_R} u^*ω - ε β(R - 1) ∫₀¹ H(t, u(φ(ε R + i t))) dt + ∫_{D_R} R_K(u)`.
 
 Here `φ` is the end lift `z ↦ exp (2π ε z)`, `ε` is the sign of the end and
 `β = smoothTransition`, so `β(R - 1) = 1` for `R ≥ 2`. No integrability hypotheses are needed, and
@@ -1246,10 +1247,10 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedB
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         p.endSign * smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
           H t (u (Complex.equivRealProdCLM
-            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) -
+            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
           ω.hamiltonianCurvature
             (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -1269,7 +1270,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedB
   have hRD := integrableOn_hamiltonianCurvature_pssPlanePerturbation_closedBall (p := p) ω hH hHs
     hu.continuous R
   -- The area density is continuous, hence integrable over the compact disc, and by the pointwise
-  -- identity `E = u^* ω + d(K(u)) - R_K(u)` so is the energy density.
+  -- identity `E = u^* ω - d(K(u)) + R_K(u)` so is the energy density.
   have harea := ω.integrableOn_eval₂_mfderiv isOpen_univ hu.contMDiffOn hDc (subset_univ D)
     stdComplexLineReal stdComplexLineImag
   have hED := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn
@@ -1287,12 +1288,13 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedB
       (hRD.mono_set hAD), intervalIntegral_realChart hH]
   ring
 
-/-- **The topological energy of a solution bounds its integrated curvature.** If `u` solves the
-Floer equation `(du - X_K)^{0,1} = 0` for the perturbation of a PSS plane on the disc
+/-- **The integrated curvature is bounded below along a solution.** If `u` solves the Floer
+equation `(du - X_K)^{0,1} = 0` for the perturbation of a PSS plane on the disc
 `D_R = {‖w‖ ≤ exp (2πR)}`, `R ≥ 1`, with almost complex structures `J z` tamed by the two-form,
-then the integral of `R_K(u)` over `D_R` is at most the symplectic area of `u` over `D_R` plus
-`ε β(R - 1)` times the integral of `H(t)` along the boundary circle. -/
-theorem IsNondegenerate.integral_hamiltonianCurvature_pssPlanePerturbation_closedBall_le
+then `ε β(R - 1)` times the integral of `H(t)` along the boundary circle, minus the symplectic
+area of `u` over `D_R`, is at most the integral of `R_K(u)` over `D_R`: the topological energy
+`∫ u^*ω - ε β(R - 1) ∫₀¹ H` plus the integrated curvature is the energy, which is nonnegative. -/
+theorem IsNondegenerate.le_integral_hamiltonianCurvature_pssPlanePerturbation_closedBall
     {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {u : ℝ × ℝ → M}
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) {R : ℝ} (hR : 1 ≤ R)
@@ -1304,16 +1306,16 @@ theorem IsNondegenerate.integral_hamiltonianCurvature_pssPlanePerturbation_close
         (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
-    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
+    p.endSign * smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
+        H t (u (Complex.equivRealProdCLM
+          (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) -
+        (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
+          (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) ≤
+      ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
         ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) ≤
-      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
-          (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        p.endSign * smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
-          H t (u (Complex.equivRealProdCLM
-            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) := by
+          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   have h := hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall (p := p) hH hHs hu hR
   have hE₀ := setIntegral_nonneg (μ := volume)
     ((Metric.isClosed_closedBall.preimage Complex.equivRealProdCLM.symm.continuous).measurableSet)
@@ -1361,10 +1363,10 @@ theorem abs_integral_hamiltonianCurvature_pssPlanePerturbation_le (ω : Symplect
 given by a period-one `C¹` Hamiltonian `H`, with components `K_s(z) = K(z)(1)` and
 `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, and let `u` be a `C¹` map. For
 `R ≥ 1`, over the disc `D_R = {‖w‖ ≤ exp (2πR)}`, bounded by the circle `ε s = R` of the end, the
-Floer energy of `u` is its symplectic area, plus `ε β(R - 1)` times the integral of `H(t)` along the
-boundary circle, minus the integrated curvature:
+Floer energy of `u` is its symplectic area, minus `ε β(R - 1)` times the integral of `H(t)` along
+the boundary circle, plus the integrated curvature:
 
-`∫_{D_R} E = ∫_{D_R} u^*ω + ε β(R - 1) ∫₀¹ H(t, u(φ(ε R + i t))) dt - ∫_{D_R} R_K(u)`.
+`∫_{D_R} E = ∫_{D_R} u^*ω - ε β(R - 1) ∫₀¹ H(t, u(φ(ε R + i t))) dt + ∫_{D_R} R_K(u)`.
 
 Here `φ` is the end lift `z ↦ exp (2π ε z)`, `ε` is the sign of the end and
 `β = smoothTransition`, so `β(R - 1) = 1` for `R ≥ 2`. This is the vector-space case of
@@ -1378,10 +1380,10 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_closedBall (ω : Symple
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         p.endSign * smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
           H t (u (Complex.equivRealProdCLM
-            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) -
+            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
           ω.hamiltonianCurvature
             (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)

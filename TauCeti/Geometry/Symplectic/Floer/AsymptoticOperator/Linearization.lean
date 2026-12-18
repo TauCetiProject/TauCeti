@@ -15,7 +15,7 @@ import TauCeti.Topology.Instances.AddCircle.Coe
 
 Let `(E, ω)` be a finite-dimensional complex vector space with a real symplectic form, and `H` a
 one-periodic, jointly `C²` time-dependent Hamiltonian, with Hamiltonian vector fields
-`X_{H_t}`, `ω(X_{H_t}, ·) = dH_t`. Read on the circle `ℝ / ℤ`, the field `X_{H_t}` and its spatial
+`X_{H_t}`, `ω(X_{H_t}, ·) = -dH_t`. Read on the circle `ℝ / ℤ`, the field `X_{H_t}` and its spatial
 derivative `dX_{H_t}` are continuous maps on `(ℝ / ℤ) × E`
 (`TauCeti.SymplecticForm.exists_continuousMap_eq_hamiltonianVectorField`). So the operator
 

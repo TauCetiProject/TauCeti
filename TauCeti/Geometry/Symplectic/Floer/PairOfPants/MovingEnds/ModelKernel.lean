@@ -23,7 +23,7 @@ Let `F` be a finite-dimensional complex inner product space, with the symplectic
 moving input ends has input ends with centers `c i` and nonzero scales `a i`, and an output end at
 `∞`; it is the plane minus the centers, `U = ℂ ∖ {c i}`, and it carries the Hamiltonian
 perturbation `TauCeti.Floer.puncturedSpherePerturbation`. Put on the input end `i` the quadratic
-Hamiltonian `(b_i / 2) ‖y‖²` and on the output end `(b_∞ / 2) ‖y‖²`. The constant map `0` solves
+Hamiltonian `-(b_i / 2) ‖y‖²` and on the output end `-(b_∞ / 2) ‖y‖²`. The constant map `0` solves
 the Floer equation of these data, and for slopes outside `2πℤ` its asymptotic orbits, the origin at
 each end, are nondegenerate. This file proves that if `b_i ≥ -2π` on every input end and
 `b_∞ ≤ 0` on the output end, the realization `D : W^{1,2}_0(U, F) → L²(U, F)`
@@ -93,18 +93,18 @@ private def modelRate (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : ℂ)
   | some i => b i * smoothTransition ((zero.endCoord ((w - c i) / a i)).re - 1)
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The perturbation of the Hamiltonians `(b_e / 2) ‖y‖²`, evaluated on a tangent vector `v`, is
-`A ‖y‖²` for the scalar `A = ∑ e, (b_e β(±s_e - 1) / 2) Im ((-2π (w - p_e))⁻¹ v)`, `p_e` the center
+/-- The perturbation of the Hamiltonians `-(b_e / 2) ‖y‖²`, evaluated on a tangent vector `v`, is
+`A ‖y‖²` for the scalar `A = -∑ e, (b_e β(±s_e - 1) / 2) Im ((-2π (w - p_e))⁻¹ v)`, `p_e` the center
 of the end `e`. -/
 private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i ≠ 0)
     (b : ι → ℝ) (bout : ℝ) (w v : ℂ) :
-    (fun y : F ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-      (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
-      (∑ e, modelRate c a b bout w e / 2 *
+    (fun y : F ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+      (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
+      (∑ e, -modelRate c a b bout w e / 2 *
         ((-(2 * π * (w - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 := by
   funext y
-  have hin (i : ι) : inputEndPerturbation (c i) (a i) (fun _ y ↦ b i / 2 * ‖y‖ ^ 2) w y v =
-      modelRate c a b bout w (some i) / 2 *
+  have hin (i : ι) : inputEndPerturbation (c i) (a i) (fun _ y ↦ -b i / 2 * ‖y‖ ^ 2) w y v =
+      -modelRate c a b bout w (some i) / 2 *
         ((-(2 * π * (w - movingEndCenter c (some i))))⁻¹ * v).im * ‖y‖ ^ 2 := by
     have hκ : (-(2 * π * ((w - c i) / a i - 0)))⁻¹ * ((a i)⁻¹ * v) =
         (-(2 * π * (w - c i)))⁻¹ * v := by
@@ -119,8 +119,8 @@ private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i
       smul_apply, endAngularForm_apply, endCenter_zero, hκ, smul_eq_mul]
     simp only [modelRate, movingEndCenter_some]
     ring
-  have hout : negativePlanePerturbation (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v =
-      modelRate c a b bout w none / 2 *
+  have hout : negativePlanePerturbation (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) w y v =
+      -modelRate c a b bout w none / 2 *
         ((-(2 * π * (w - movingEndCenter c none)))⁻¹ * v).im * ‖y‖ ^ 2 := by
     rw [negativePlanePerturbation_def, smul_apply, endAngularForm_apply,
       endCenter_inf, smul_eq_mul]
@@ -322,12 +322,12 @@ private abbrev modelComplexStructure : ℝ × ℝ → F → F →L[ℝ] F :=
   fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The perturbation of the Hamiltonians `(b_e / 2) ‖y‖²` on the sphere with moving input ends,
+/-- The perturbation of the Hamiltonians `-(b_e / 2) ‖y‖²` on the sphere with moving input ends,
 evaluated on the tangent vector `v`, in the real coordinates of `ℂ`. -/
 private abbrev modelPerturbation (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (v : ℂ) :
     ℝ × ℝ → F → ℝ :=
-  fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-    (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
+  fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+    (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- The model perturbation at a point of the sphere is `A ‖y‖²` for a scalar `A` depending on the
@@ -335,26 +335,25 @@ point. -/
 private theorem modelPerturbation_apply (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ) (v : ℂ)
     (z : ℝ × ℝ) :
     modelPerturbation (F := F) c a b bout v z = fun y ↦
-      (∑ e, modelRate c a b bout (equivRealProdCLM.symm z) e / 2 *
+      (∑ e, -modelRate c a b bout (equivRealProdCLM.symm z) e / 2 *
         ((-(2 * π * (equivRealProdCLM.symm z - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
   puncturedSpherePerturbation_div_two_mul_norm_sq ha b bout _ v
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The model perturbation on the tangent vector `v` is `-(dg(i v) / 2) ‖y‖²`, for the derivative
+/-- The model perturbation on the tangent vector `v` is `(dg(i v) / 2) ‖y‖²`, for the derivative
 `dg = ∑ e, b_e β(±s_e - 1) ds_e` of the exponent: the angular form `dt_e(v) = -ds_e(i v)` of the
-end `e` carries the term `b_e β(±s_e - 1) / 2` of the perturbation. -/
+end `e` carries the term `-b_e β(±s_e - 1) / 2` of the perturbation. -/
 private theorem modelPerturbation_eq_modelSlope (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ)
     (v : ℂ) :
     modelPerturbation (F := F) c a b bout v =
-      fun z y ↦ -modelSlope c a b bout (equivRealProdCLM.symm z) (I * v) / 2 * ‖y‖ ^ 2 := by
+      fun z y ↦ modelSlope c a b bout (equivRealProdCLM.symm z) (I * v) / 2 * ‖y‖ ^ 2 := by
   funext z
   rw [modelPerturbation_apply ha]
   funext y
   congr 1
   simp only [modelSlope, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.mul_apply',
-    reCLM_apply, smul_eq_mul, mul_left_comm _ I, I_mul_re, ← Finset.sum_neg_distrib,
-    Finset.sum_div]
+    reCLM_apply, smul_eq_mul, mul_left_comm _ I, I_mul_re, Finset.sum_div]
   exact Finset.sum_congr rfl fun e _ ↦ by ring
 
 /-- **The zeroth-order coefficient of the model operator.** Along the constant map `0` it is
@@ -367,7 +366,7 @@ private theorem floerLinearizationCoeff_eq_modelSlope (ha : ∀ i, a i ≠ 0) (b
         modelSlope c a b bout (equivRealProdCLM.symm z) I • (I • v)) := by
   rw [floerLinearizationCoeff_mul_norm_sq (congrFun (modelPerturbation_eq_modelSlope ha b bout 1) z)
     (congrFun (modelPerturbation_eq_modelSlope ha b bout I) z)]
-  simp only [mul_one, I_mul_I, map_neg, neg_neg]
+  simp only [mul_one, I_mul_I, map_neg]
   module
 
 /-- The constant map `0` is a solution for the model data: its perturbed derivative vanishes. -/
@@ -385,16 +384,16 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff (movingEndsWeight c)
       modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
       (fun _ ↦ 0)) ∞ (volume.restrict {z | ∀ i, equivRealProdCLM.symm z ≠ c i}) := by
-  have hHs (i : ι) : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) :=
-    contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b i) contDiff_const
-  have hHouts : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) :=
-    contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ bout) contDiff_const
+  have hHs (i : ι) : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ -b i / 2 * ‖y‖ ^ 2) :=
+    contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ -b i) contDiff_const
+  have hHouts : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ -bout / 2 * ‖y‖ ^ 2) :=
+    contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ -bout) contDiff_const
   have hδ (k : ℝ) (φ : ℝ × ℝ → ℝ × ℝ) (ζ : ℝ × ℝ) :
       sliceDefect (fun _ ↦ (imInnerSymplecticForm F).hamiltonianVectorField
         fun y ↦ k * ‖y‖ ^ 2) ((fun _ ↦ (0 : F)) ∘ φ) ζ = 0 := by
     simp [sliceDefect_def, Function.comp_def]
   refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F) (R₁ := 2)
-    (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+    (H := fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
     (fun _ _ ↦ rfl) hHs (fun _ ↦ rfl) hHouts ha hsep hout (x := fun _ _ ↦ 0)
     (fun _ ↦ continuousOn_const) (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiff_const) (xout := fun _ ↦ 0) continuousOn_const
@@ -417,8 +416,8 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
     simp only [hδ]
     exact tendsto_const_nhds.tendstoUniformlyOn_const _
   · have hneg : (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField
-        fun y ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y) = fun _ ↦
-        (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -(bout / 2) * ‖y‖ ^ 2 := by
+        fun y ↦ -(fun (_ : ℝ) (y : F) ↦ -bout / 2 * ‖y‖ ^ 2) (-t) y) = fun _ ↦
+        (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ bout / 2 * ‖y‖ ^ 2 := by
       funext t
       congr 1
       funext y
@@ -434,10 +433,10 @@ private theorem contDiffOn_floerLinearizationCoeff_model (ha : ∀ i, a i ≠ 0)
     ContDiffOn ℝ 1 ((imInnerSymplecticForm F).floerLinearizationCoeff
       modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
       (fun _ ↦ 0)) (modelDomain c) := by
-  have hHs (i : ι) : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) :=
-    contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b i) contDiff_const
-  have hHouts : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) :=
-    contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ bout) contDiff_const
+  have hHs (i : ι) : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ -b i / 2 * ‖y‖ ^ 2) :=
+    contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ -b i) contDiff_const
+  have hHouts : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ -bout / 2 * ‖y‖ ^ 2) :=
+    contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ -bout) contDiff_const
   exact fun z hz ↦
     ((imInnerSymplecticForm F).contDiffAt_floerLinearizationCoeff (n := 1) contDiffAt_const
       ((contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl) hHs (fun _ ↦ rfl) hHouts
@@ -482,7 +481,7 @@ structure `i`. Let the input ends have nonzero scales `a i`, with pairwise disjo
 `‖w - c i‖ < ‖a i‖ / 2` inside the disc `‖w‖ ≤ 2 exp (2π)`. If `b_i ≥ -2π` on every input end and
 `b_∞ ≤ 0` on the output end, the realization `D : W^{1,2}_0(U, F) → L²(U, F)`, `U = ℂ ∖ {c i}`, of
 the linearized operator of the perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the
-Hamiltonians `(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, along the constant map `0`, is injective. -/
+Hamiltonians `-(b_i / 2) ‖y‖²` and `-(b_∞ / 2) ‖y‖²`, along the constant map `0`, is injective. -/
 theorem injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {b : ι → ℝ} {bout : ℝ}
@@ -490,10 +489,10 @@ theorem injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     Injective ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   refine injective_floerConformalSobolevOperator_of_eqOn_zero (isWeight_movingEndsWeight c)
     (memLp_floerConformalJetCoeff_model ha hsep hout b bout) contDiffOn_const

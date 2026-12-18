@@ -19,7 +19,7 @@ as possible. Its Legendre map is `α ∘ π`, the section of `T*M` defined by `�
 projection `π : TM → M` (`TauCeti.legendreMap_oneFormLagrangian`), so its fibre Hessian vanishes
 (`TauCeti.fiberHessian_oneFormLagrangian`) and its energy `E_L(v) = FL(v)(v) - L(v)` is zero
 (`TauCeti.lagrangianEnergy_oneFormLagrangian`). The Cartan forms are pulled back from `M`:
-`θ_L = π^*α` and `ω_L = -π^*dα` (`TauCeti.cartanForm_oneFormLagrangian`,
+`θ_L = π^*α` and `ω_L = π^*dα` (`TauCeti.cartanForm_oneFormLagrangian`,
 `TauCeti.cartanTwoForm_oneFormLagrangian`), and `ω_L = 0` exactly when `α` is closed
 (`TauCeti.cartanTwoForm_oneFormLagrangian_eq_zero_iff`).
 
@@ -32,7 +32,7 @@ second order, `dπ (X_E v) = v`
 vector field of the energy vanishes for every two-form on `TM`, and its base component is `0`
 rather than `v`
 (`TauCeti.not_forall_mfderiv_proj_hamiltonianVectorField_lagrangianEnergy_oneFormLagrangian_eq`).
-When `α` is closed the equation `ι_X ω_L = dE_L` reads `0 = 0`, so every vector field on `TM`
+When `α` is closed the equation `ι_X ω_L = -dE_L` reads `0 = 0`, so every vector field on `TM`
 solves it (`TauCeti.isHamiltonianVectorField_lagrangianEnergy_oneFormLagrangian`), including
 fields that are not second order.
 
@@ -51,7 +51,7 @@ Lagrangian of an exact form `df` is `v ↦ df(v)`, the total time derivative of 
   `TauCeti.lagrangianEnergy_oneFormLagrangian`: its Legendre map `α ∘ π`, zero fibre Hessian and
   zero energy.
 * `TauCeti.cartanForm_oneFormLagrangian`, `TauCeti.cartanTwoForm_oneFormLagrangian`: its Cartan
-  forms `π^*α` and `-π^*dα`.
+  forms `π^*α` and `π^*dα`.
 * `TauCeti.not_isRegularLagrangian_oneFormLagrangian`: it is not regular in positive dimension.
 * `TauCeti.not_forall_mfderiv_proj_hamiltonianVectorField_lagrangianEnergy_oneFormLagrangian_eq`:
   the Hamiltonian vector field of its energy is not second order.
@@ -193,13 +193,13 @@ theorem cartanForm_oneFormLagrangian (α : SmoothForm I M ℝ 1)
   exact (SmoothForm.degreeOneEquiv_apply_apply α v.proj _).trans
     (congrArg (α.val v.proj) (funext fun i ↦ by rw [Fin.fin_one_eq_zero i]))
 
-/-- **The Cartan two-form of a one-form**: `ω_L = -π^*dα` for the Lagrangian `L(v) = α(v)`. -/
+/-- **The Cartan two-form of a one-form**: `ω_L = π^*dα` for the Lagrangian `L(v) = α(v)`. -/
 theorem cartanTwoForm_oneFormLagrangian (α : SmoothForm I M ℝ 1)
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ (oneFormLagrangian α)) :
     cartanTwoForm (oneFormLagrangian α) hL =
-      -SmoothForm.mpullback (π E (TangentSpace I)) (contMDiff_proj (TangentSpace I))
+      SmoothForm.mpullback (π E (TangentSpace I)) (contMDiff_proj (TangentSpace I))
         (mextDerivₗ I 1 α) := by
-  rw [cartanTwoForm_eq_neg_mextDerivₗ, cartanForm_oneFormLagrangian,
+  rw [cartanTwoForm_eq_mextDerivₗ, cartanForm_oneFormLagrangian,
     SmoothForm.mextDerivₗ_mpullback]
 
 /-- The Cartan two-form of the Lagrangian of a one-form vanishes exactly when the form is
@@ -207,7 +207,7 @@ closed. -/
 theorem cartanTwoForm_oneFormLagrangian_eq_zero_iff (α : SmoothForm I M ℝ 1)
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ (oneFormLagrangian α)) :
     cartanTwoForm (oneFormLagrangian α) hL = 0 ↔ α.IsClosed := by
-  rw [cartanTwoForm_oneFormLagrangian, neg_eq_zero, SmoothForm.isClosed_iff_mextDerivₗ_eq_zero,
+  rw [cartanTwoForm_oneFormLagrangian, SmoothForm.isClosed_iff_mextDerivₗ_eq_zero,
     ← map_zero (SmoothForm.mpullback (π E (TangentSpace I)) (contMDiff_proj (TangentSpace I)))]
   exact SmoothForm.mpullback_proj_injective.eq_iff
 
@@ -256,7 +256,7 @@ theorem cartanTwoForm_snd_eq_zero :
 /-- **The Hamiltonian vector field of the energy of `L(q, v) = v` is not second order.** Its energy
 is zero, so for every two-form on the tangent bundle the Hamiltonian vector field of the energy
 vanishes and its base component is `0`, not `v`. Since the Cartan two-form also vanishes, the
-equation `ι_X ω_L = dE_L` does not force a second-order field: every vector field solves it. -/
+equation `ι_X ω_L = -dE_L` does not force a second-order field: every vector field solves it. -/
 theorem mfderiv_proj_hamiltonianVectorField_lagrangianEnergy_snd_eq_zero
     (σ : SmoothTwoForm 𝓘(ℝ, ℝ).tangent (TangentBundle 𝓘(ℝ, ℝ) ℝ)) (v : TangentBundle 𝓘(ℝ, ℝ) ℝ) :
     mfderiv 𝓘(ℝ, ℝ).tangent 𝓘(ℝ, ℝ) (π ℝ (TangentSpace 𝓘(ℝ, ℝ))) v

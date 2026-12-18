@@ -39,7 +39,7 @@ quotient carries the Poisson bracket of `M`:
 The ideal property is the pointwise statement
 `TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_zero_of_smul_invariant_of_eqOn_zero`: if `f`
 is a `C²` invariant function and `g` vanishes on `Z`, then `{f, g} = 0` on `Z`. Indeed
-`{f, g} = -dg(X_f)`, and by Noether's theorem
+`{f, g} = dg(X_f)`, and by Noether's theorem
 (`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn_of_smul_invariant`) the moment
 map is constant along the integral curves of the Hamiltonian vector field `X_f`, so an integral
 curve through a point of `Z` stays in `Z`, where `g` vanishes; the derivative of `g` along it is
@@ -139,8 +139,8 @@ theorem poissonBracket_eq_zero_of_smul_invariant_of_eqOn_zero
     {f g : M → ℝ} (hf : ContMDiff I' 𝓘(ℝ) 2 f) (hfG : ∀ (a : G) x, f (a • x) = f x)
     {S : Set (Module.Dual ℝ (GroupLieAlgebra I G))} (hg : EqOn g 0 (μ ⁻¹' S)) {x : M}
     (hx : μ x ∈ S) : σ.poissonBracket f g x = 0 := by
-  -- `{f, g} = -dg(X_f)`; where `g` is not differentiable both sides vanish by convention.
-  rw [σ.poissonBracket_eq_neg_mvfderiv, neg_eq_zero]
+  -- `{f, g} = dg(X_f)`; where `g` is not differentiable both sides vanish by convention.
+  rw [σ.poissonBracket_eq_mvfderiv]
   by_cases hgx : MDifferentiableAt I' 𝓘(ℝ) g x
   swap
   · simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hgx]

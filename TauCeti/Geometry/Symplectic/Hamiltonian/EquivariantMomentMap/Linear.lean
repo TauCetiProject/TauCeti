@@ -19,12 +19,12 @@ algebra `𝔤` of `G` then acts on `V` by the linear vector field `ξ_V`
 (`TauCeti.SymplecticForm.fundamentalLinearMap_mem_skewAdjointLieSubalgebra`). The **quadratic
 moment map** of the representation is
 
-`μ(v)(ξ) = ½ ω(ξ_V v, v)`
+`μ(v)(ξ) = ½ ω(v, ξ_V v)`
 
 (`TauCeti.SymplecticForm.linearActionMomentMap`). Its component `μ_ξ` is the component
 `μ_{ξ_V}` of the moment map `TauCeti.SymplecticForm.linearMomentMap` of `sp(V, ω)` itself
 (`TauCeti.SymplecticForm.linearActionMomentMap_apply_eq_linearMomentMap`), so
-`d μ_ξ = ι_{ξ_V} ω`. Every element of `G` acts by a symplectomorphism of the constant form `ω`,
+`d μ_ξ = -ι_{ξ_V} ω`. Every element of `G` acts by a symplectomorphism of the constant form `ω`,
 and `μ` vanishes at the fixed point `0`, so `μ` is a coadjoint-equivariant group-level moment map
 (`TauCeti.SymplecticForm.isEquivariantMomentMap_linearActionMomentMap`):
 
@@ -42,7 +42,7 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
 ## Main definitions
 
 * `TauCeti.SymplecticForm.linearActionMomentMap I G ω`: the quadratic moment map
-  `μ(v)(ξ) = ½ ω(ξ_V v, v)` of a linear action of `G` on `(V, ω)`.
+  `μ(v)(ξ) = ½ ω(v, ξ_V v)` of a linear action of `G` on `(V, ω)`.
 
 ## Main results
 
@@ -100,15 +100,15 @@ variable [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
 
 variable (I G) in
 /-- The **quadratic moment map** of a linear action of a Lie group `G` on a symplectic vector space
-`(V, ω)`: `μ(v)(ξ) = ½ ω(ξ_V v, v)`, where `ξ_V` is the linear fundamental vector field of `ξ`. -/
+`(V, ω)`: `μ(v)(ξ) = ½ ω(v, ξ_V v)`, where `ξ_V` is the linear fundamental vector field of `ξ`. -/
 def linearActionMomentMap (v : V) : Module.Dual ℝ (GroupLieAlgebra I G) where
-  toFun ξ := ω (fundamentalLinearMap I G V ξ v) v / 2
+  toFun ξ := ω v (fundamentalLinearMap I G V ξ v) / 2
   map_add' ξ η := by simp [add_div]
   map_smul' c ξ := by simp [mul_div_assoc]
 
 @[simp]
 theorem linearActionMomentMap_apply (v : V) (ξ : GroupLieAlgebra I G) :
-    linearActionMomentMap I G ω v ξ = ω (fundamentalLinearMap I G V ξ v) v / 2 :=
+    linearActionMomentMap I G ω v ξ = ω v (fundamentalLinearMap I G V ξ v) / 2 :=
   (rfl)
 
 /-- The quadratic moment map vanishes at the origin. -/
@@ -126,17 +126,17 @@ theorem linearActionMomentMap_eq_zero_of_mem_fixedPoints {u : V}
 variable [FiniteDimensional ℝ V]
 
 /-- **The quadratic momentum map is smooth.** For a continuous linear map `R : X → 𝔤`, the map
-`v ↦ μ(v) ∘ R` is smooth, for any linear action: each component `v ↦ ½ ω((R x)_V v, v)` is a
+`v ↦ μ(v) ∘ R` is smooth, for any linear action: each component `v ↦ ½ ω(v, (R x)_V v)` is a
 quadratic form in `v`. -/
 theorem contDiff_linearActionMomentMap_comp {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [FiniteDimensional ℝ X] (R : X →L[ℝ] GroupLieAlgebra I G) :
     ContDiff ℝ (⊤ : ℕ∞) fun v ↦
       LinearMap.toContinuousLinearMap ((linearActionMomentMap I G ω v).comp R.toLinearMap) := by
   refine contDiff_clm_apply_iff.2 fun x ↦ ?_
-  -- The component at `x` is `v ↦ ω(L v, v) / 2` for the linear map `L = (R x)_V`.
+  -- The component at `x` is `v ↦ ω(v, L v) / 2` for the linear map `L = (R x)_V`.
   let L : V →L[ℝ] V := LinearMap.toContinuousLinearMap (fundamentalLinearMap I G V (R x))
   let B := ω.toBilinForm.toContinuousBilinearMap
-  convert ((B.contDiff.comp L.contDiff).clm_apply contDiff_id).div_const 2 using 1
+  convert (B.contDiff.clm_apply L.contDiff).div_const 2 using 1
   funext v
   simp [B, L]
 
@@ -219,8 +219,8 @@ local instance contMDiffSMulOne : ContMDiffSMul I 𝓘(ℝ, V) 1 G V :=
   ContMDiffSMul.of_le (M := V) ENat.LEInfty.out
 
 /-- **The quadratic moment map is a moment map.** For a linear action of `G` on `(V, ω)` by linear
-symplectomorphisms, `μ(v)(ξ) = ½ ω(ξ_V v, v)` is a moment map of the action of the Lie algebra by
-fundamental vector fields: `d μ_ξ = ι_{ξ_V} ω`. -/
+symplectomorphisms, `μ(v)(ξ) = ½ ω(v, ξ_V v)` is a moment map of the action of the Lie algebra by
+fundamental vector fields: `d μ_ξ = -ι_{ξ_V} ω`. -/
 theorem isMomentMap_linearActionMomentMap
     (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) :
     ω.constSmooth.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, V) V)
@@ -244,7 +244,7 @@ theorem isMomentMap_linearActionMomentMap
     exact hlin.isHamiltonianVectorField _
 
 /-- **The quadratic moment map is equivariant.** For a linear action of a Lie group `G` on
-`(V, ω)` by linear symplectomorphisms, `μ(v)(ξ) = ½ ω(ξ_V v, v)` is a coadjoint-equivariant
+`(V, ω)` by linear symplectomorphisms, `μ(v)(ξ) = ½ ω(v, ξ_V v)` is a coadjoint-equivariant
 group-level moment map: `μ (g • v) = Ad*_g (μ v)`. -/
 theorem isEquivariantMomentMap_linearActionMomentMap
     (hω : ∀ (g : G) (u w : V), ω (g • u) (g • w) = ω u w) :
@@ -261,7 +261,7 @@ variable {T : Type*} [TopologicalSpace T] [ChartedSpace H T] [CommGroup T]
 
 /-- **Linear symplectic representations of tori are Hamiltonian torus actions.** For a linear
 action of a commutative Lie group `T` on `(V, ω)` by linear symplectomorphisms, the quadratic
-moment map `μ(v)(ξ) = ½ ω(ξ_V v, v)` is the moment map of Hamiltonian torus data for the
+moment map `μ(v)(ξ) = ½ ω(v, ξ_V v)` is the moment map of Hamiltonian torus data for the
 constant form `ω`. -/
 theorem hamiltonianTorusData_linearActionMomentMap
     (hω : ∀ (g : T) (u w : V), ω (g • u) (g • w) = ω u w) :

@@ -15,7 +15,7 @@ On a finite-dimensional manifold `M`, the zero section of the cotangent bundle `
 Lagrangian map for the Liouville form `λ`, with primitive `0`, and so is the graph of the
 differential `dk` of a smooth function `k`, with primitive `k`
 (`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph`). A Hamiltonian diffeomorphism `φ` of the
-canonical symplectic form `ω = -dλ` pulls `λ` back to `λ + dg` for a smooth function `g` on `T*M`,
+canonical symplectic form `ω = dλ` pulls `λ` back to `λ + dg` for a smooth function `g` on `T*M`,
 so it carries these to exact Lagrangian maps: the image `φ ∘ 0_M` of the zero section has
 primitive `g ∘ 0_M`
 (`TauCeti.CotangentBundle.exists_isExactLagrangianMap_comp_zeroSection_of_mem_hamiltonianGroup`),
@@ -69,7 +69,7 @@ theorem exists_isExactLagrangianMap_comp_zeroSection_of_mem_hamiltonianGroup
         (φ ∘ zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
         (g ∘ zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) := by
   obtain ⟨g, hg, hL⟩ := isExactLagrangianMap_zeroSection.exists_comp_of_mem_hamiltonianGroup
-    (contMDiff_zeroSection _ _) symplecticForm_eq_neg_mextDerivₗ hφ
+    (contMDiff_zeroSection _ _) symplecticForm_eq_mextDerivₗ hφ
   exact ⟨g, hg, by rwa [zero_add] at hL⟩
 
 /-- **Hamiltonian images of graphs of exact one-forms are exact Lagrangian.** On a
@@ -91,7 +91,7 @@ theorem exists_isExactLagrangianMap_comp_section_of_mem_hamiltonianGroup
   have hL := (isExactLagrangianMap_section_iff (mextDerivₗ I 0 k)).2
     ⟨hk, by rw [mextDerivₗ_apply, ← RoughForm.eq_ofFunction]⟩
   exact hL.exists_comp_of_mem_hamiltonianGroup (SmoothForm.degreeOneEquiv _).contMDiff
-    symplecticForm_eq_neg_mextDerivₗ hφ
+    symplecticForm_eq_mextDerivₗ hφ
 
 end CotangentBundle
 

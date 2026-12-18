@@ -31,7 +31,7 @@ containing `dt`. This file shows that the difference is exact
 (`TauCeti.SmoothMappingTorus.diffeotopyFamily_eq_of_mem_Ioo`), the motion of `Φ` read through
 `(t, x) ↦ (φ ^ k x, c (t - k))`. Since `ψ` and `φ` preserve `σ`, the pullback of `σ` along the
 motion (`TauCeti.Diffeotopy.HasHamiltonian.eval₂_mpullback_cylinderMap`) shows that
-`(t, x) ↦ g_t x` pulls `σ` back to `pr₂^* σ + dt ∧ dh` for the lifted Hamiltonian
+`(t, x) ↦ g_t x` pulls `σ` back to `pr₂^* σ + dh ∧ dt` for the lifted Hamiltonian
 
 `h (t, x) = c'(t - ⌊t⌋) F (φ ^ ⌊t⌋ x, c (t - ⌊t⌋))`,
 
@@ -40,7 +40,7 @@ which is smooth because `c'` vanishes near the integers.
 **On `Y_φ`.** The function `h` satisfies `h (t + 1, x) = h (t, φ x)`, so it descends to a smooth
 function on `Y_φ` (`TauCeti.SmoothMappingTorus.lift`), and `h dt` is its product with the time form
 `TauCeti.SmoothMappingTorus.timeForm`, which pulls back to `dt` on `ℝ × M`. There
-`G^* σ_v - σ_v = dt ∧ dh = d(-h dt)`. For the symplectic suspensions of `φ` and `ψ` this means that
+`G^* σ_v - σ_v = dh ∧ dt = d(h dt)`. For the symplectic suspensions of `φ` and `ψ` this means that
 a Hamiltonian perturbation of the monodromy moves the suspension form within its de Rham class
 (`TauCeti.SmoothMappingTorus.suspensionIsotopyForm_sub_suspensionIsotopyForm_mem_exactForms`).
 
@@ -250,8 +250,8 @@ private theorem coe_mpullback_diffeotopyFamily_apply (hΦ : ψ * Φ.final = φ)
 /-- **The pullback of `σ` along the family, read on `ℝ × M`.** Let `ψ` and every `Φ_t` preserve
 `σ`, let `F` be a Hamiltonian of `Φ` read along its motion, and let `g_t` be the family built from
 `Φ` with `ψ ∘ Φ₁ = φ`. Then the pullback of `σ` along `(t, x) ↦ g_t x` evaluates on tangent vectors
-`w = (a, v)` and `w' = (a', v')` of `ℝ × M` as `σ(v, v') + (a dh(w') - a' dh(w))`, where `h` is the
-lifted Hamiltonian: the pullback is `pr₂^* σ + dt ∧ dh`. -/
+`w = (a, v)` and `w' = (a', v')` of `ℝ × M` as `σ(v, v') + (a' dh(w) - a dh(w'))`, where `h` is the
+lifted Hamiltonian: the pullback is `pr₂^* σ + dh ∧ dt`. -/
 private theorem eval₂_mpullback_diffeotopyFamily (hΦ : ψ * Φ.final = φ)
     (hφ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (hψ : SmoothForm.mpullback ψ ψ.contMDiff σ = σ)
     (hΦσ : ∀ t, Φ.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ) (hF : Φ.HasHamiltonian σ F)
@@ -259,8 +259,8 @@ private theorem eval₂_mpullback_diffeotopyFamily (hΦ : ψ * Φ.final = φ)
     SmoothBundleForm.eval₂ (SmoothForm.mpullback (fun q : ℝ × M ↦ diffeotopyFamily φ ψ Φ q.1 q.2)
         (contMDiff_diffeotopyFamily hΦ le_rfl) σ) p w w' =
       SmoothBundleForm.eval₂ σ p.2 w.2 w'.2 +
-        (w.1 * mvfderiv (𝓘(ℝ).prod I) (liftedHamiltonian φ F) p w' -
-          w'.1 * mvfderiv (𝓘(ℝ).prod I) (liftedHamiltonian φ F) p w) := by
+        (w'.1 * mvfderiv (𝓘(ℝ).prod I) (liftedHamiltonian φ F) p w -
+          w.1 * mvfderiv (𝓘(ℝ).prod I) (liftedHamiltonian φ F) p w') := by
   -- Near `p` the family is `ψ ^ (-⌊t⌋) ∘ Φ ∘ stripCoord φ ⌊t⌋`, so the pullback along it is the
   -- pullback along `stripCoord φ ⌊t⌋` of the pullback along the motion.
   rw [SmoothBundleForm.eval₂_apply, coe_mpullback_diffeotopyFamily_apply hΦ hψ,
@@ -359,17 +359,17 @@ theorem mpullback_congrDiffeotopy_fiberForm_sub_mem_exactForms (hΦ : ψ * Φ.fi
   obtain ⟨hΦσ, F, hF⟩ := Diffeotopy.isHamiltonian_iff.1 hH
   rw [exactForms_succ]
   refine LinearMap.mem_range.2
-    ⟨-SmoothForm.funSMulₗ (mappingTorusHamiltonian φ hF.contMDiff) (timeForm φ), ?_⟩
+    ⟨SmoothForm.funSMulₗ (mappingTorusHamiltonian φ hF.contMDiff) (timeForm φ), ?_⟩
   have key : SmoothForm.mpullback (uncurry (mk φ)) (contMDiff_uncurry_mk φ)
       (mextDerivₗ (𝓘(ℝ).prod I) 1
-        (-SmoothForm.funSMulₗ (mappingTorusHamiltonian φ hF.contMDiff) (timeForm φ))) =
+        (SmoothForm.funSMulₗ (mappingTorusHamiltonian φ hF.contMDiff) (timeForm φ))) =
         SmoothForm.mpullback (uncurry (mk φ)) (contMDiff_uncurry_mk φ)
           (SmoothForm.mpullback (congrDiffeotopy Φ hΦ le_rfl)
             (congrDiffeotopy Φ hΦ le_rfl).contMDiff (fiberForm ψ σ hψ) - fiberForm φ σ hφ) := by
-    rw [← SmoothForm.mextDerivₗ_mpullback, map_neg, map_neg, map_sub,
+    rw [← SmoothForm.mextDerivₗ_mpullback, map_sub,
       mpullback_uncurry_mk_mpullback_congrDiffeotopy, mpullback_uncurry_mk_fiberForm]
     refine SmoothBundleForm.ext_eval₂ fun p w w' ↦ ?_
-    rw [SmoothBundleForm.eval₂_neg, eval₂_mextDerivₗ_mpullback_uncurry_mk_funSMulₗ_timeForm,
+    rw [eval₂_mextDerivₗ_mpullback_uncurry_mk_funSMulₗ_timeForm,
       SmoothBundleForm.eval₂_sub, eval₂_mpullback_diffeotopyFamily hΦ hφ hψ hΦσ hF,
       SmoothForm.eval₂_mpullback_snd, Manifold.tangentSpaceProdEquiv_apply,
       Manifold.tangentSpaceProdEquiv_apply]

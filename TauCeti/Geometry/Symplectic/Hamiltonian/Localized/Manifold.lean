@@ -24,7 +24,7 @@ separates distinct domain points even when their target images coincide. These a
 pointwise coefficient directions, not surjectivity or regularity theorems for a curve operator.
 
 The construction uses `TauCeti.exists_contMDiff_hasCompactSupport_mvfderiv_eq` on the product
-manifold, with differential zero in the parameter direction and `σ_x(v, ·)` in the target
+manifold, with differential zero in the parameter direction and `-σ_x(v, ·)` in the target
 direction.
 
 ## References
@@ -57,14 +57,14 @@ theorem exists_contMDiff_hamiltonianVectorField_eq (p : P) (x : M)
     ∃ K : P → M → ℝ, ContMDiff (J.prod I) 𝓘(ℝ) ∞ (Function.uncurry K) ∧
       HasCompactSupport (Function.uncurry K) ∧ tsupport (Function.uncurry K) ⊆ U ∧
       K p x = 0 ∧ σ.hamiltonianVectorField (K p) x = v := by
-  let L : E →L[ℝ] ℝ := σ.flat x v
+  let L : E →L[ℝ] ℝ := -σ.flat x v
   obtain ⟨f, hf, hfc, hfU, hf0, hfd⟩ :=
     exists_contMDiff_hasCompactSupport_mvfderiv_eq (I := J.prod I) (p, x) (0 : ℝ)
       (L.comp (ContinuousLinearMap.snd ℝ Q E)) hU
   -- Uncurrying `Function.curry f` is definitionally `f` by product eta, so the support and
   -- smoothness witnesses apply unchanged.
   refine ⟨Function.curry f, hf, hfc, hfU, hf0, ?_⟩
-  have hslice : mvfderiv I (Function.curry f p) x = σ.flat x v := by
+  have hslice : mvfderiv I (Function.curry f p) x = -σ.flat x v := by
     rw [mvfderiv_curry_right p x (hf.mdifferentiable (by simp)).mdifferentiableAt, hfd]
     ext w
     -- Compute in the model first: `simp` cannot infer the model instances from a tangent
@@ -73,7 +73,6 @@ theorem exists_contMDiff_hamiltonianVectorField_eq (p : P) (x : M)
         L ((ContinuousLinearMap.snd ℝ Q E) ((ContinuousLinearMap.inr ℝ Q E) u)) = L u := by
       simp
     exact hproj w
-  rw [hamiltonianVectorField_def, hslice]
-  exact hσ.inverse_apply_self v
+  rw [hamiltonianVectorField_def, hslice, map_neg, hσ.inverse_apply_self, neg_neg]
 
 end TauCeti.SmoothTwoForm

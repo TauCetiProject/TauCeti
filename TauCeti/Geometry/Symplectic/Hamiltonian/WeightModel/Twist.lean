@@ -68,7 +68,7 @@ of `F` is then a smooth map `k` on the ball which agrees with `θ` on the orthan
 of `s` lie.
 
 **In moment-map coordinates.** For weights `α_i ∈ 𝔱*` such that `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto
-`ℝ^ι`, the moment map of the action of `𝔱` is `μ = weightMomentMap α = -Σ_i s_i α_i`, and the
+`ℝ^ι`, the moment map of the action of `𝔱` is `μ = weightMomentMap α = Σ_i s_i α_i`, and the
 covectors `b_j` dual to `α` read `s` off `μ`. So the classification applies to maps defined over
 the preimage of an open set of `𝔱*`, which commute with the action of `𝔱` and preserve `μ`: near
 every point `Φ x = weightRotation (α (k (μ x))) x` with `k : 𝔱* → 𝔱` the gradient of a smooth
@@ -546,9 +546,9 @@ theorem exists_hasFDerivAt_eq_weightRotation_weightMomentMap
     simpa using congrFun (hb i) j
   have hαb (v : ι → ℝ) (j : ι) : α j (∑ i, v i • b i) = v j := by
     simp [hαbi, Pi.single_apply]
-  -- The coordinates `c ↦ (-c (b_j))_j` read the half squared radii off the moment map.
+  -- The coordinates `c ↦ (c (b_j))_j` read the half squared radii off the moment map.
   let T : StrongDual ℝ 𝔱 →L[ℝ] ι → ℝ :=
-    ContinuousLinearMap.pi fun j ↦ -ContinuousLinearMap.apply ℝ ℝ (b j)
+    ContinuousLinearMap.pi fun j ↦ ContinuousLinearMap.apply ℝ ℝ (b j)
   have hT (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
       T (weightMomentMap α x) = halfSqRadii x := by
     ext j
@@ -556,30 +556,30 @@ theorem exists_hasFDerivAt_eq_weightRotation_weightMomentMap
     ring
   -- The preimage of `U` is the set of points whose half squared radii lie in an open set.
   have hpre : weightMomentMap α ⁻¹' U =
-      halfSqRadii ⁻¹' (⇑(Fintype.linearCombination ℝ (-α)) ⁻¹' U) := by
+      halfSqRadii ⁻¹' (⇑(Fintype.linearCombination ℝ α) ⁻¹' U) := by
     rw [weightMomentMap_eq_linearCombination_comp_halfSqRadii, Set.preimage_comp]
   have hx₀U : weightMomentMap α x₀ ∈ U := Set.mem_preimage.1 hx₀
   rw [hpre] at hΦ hrot hμ hsympl hx₀
   obtain ⟨V₀, k₀, F₀, hV₀, -, hx₀V₀, -, hk₀, hF₀s, hF₀, hΦk₀⟩ :=
     exists_hasFDerivAt_eq_weightRotation_halfSqRadii
-      (hU.preimage (Fintype.linearCombination ℝ (-α)).continuous_of_finiteDimensional) hΦ
+      (hU.preimage (Fintype.linearCombination ℝ α).continuous_of_finiteDimensional) hΦ
       (fun θ x hx ↦ by simpa only [hαb] using hrot (∑ i, θ i • b i) x hx)
       (fun x hx ↦ by rw [← hT, ← hT, hμ x hx]) hsympl hx₀
   -- Transport `k₀` and `F₀` to `𝔱*` along the coordinates `T`.
   set k : StrongDual ℝ 𝔱 → 𝔱 := fun c ↦ ∑ j, k₀ (T c) j • b j with hk
-  have hkd : ∀ c ∈ T ⁻¹' V₀, HasFDerivAt (fun c ↦ -F₀ (T c))
+  have hkd : ∀ c ∈ T ⁻¹' V₀, HasFDerivAt (fun c ↦ F₀ (T c))
       (NormedSpace.inclusionInDoubleDual ℝ 𝔱 (k c)) c := fun c hc ↦ by
-    refine ((hF₀ (T c) hc).comp c T.hasFDerivAt).neg.congr_fderiv (ContinuousLinearMap.ext
+    refine ((hF₀ (T c) hc).comp c T.hasFDerivAt).congr_fderiv (ContinuousLinearMap.ext
       fun b' ↦ ?_)
     simp [T, hk, map_sum, mul_comm]
   have hkc : ContDiffOn ℝ ∞ k (T ⁻¹' V₀) := ContDiffOn.sum fun j _ ↦
     ((contDiffOn_pi.1 hk₀ j).comp T.contDiff.contDiffOn fun _ hc ↦ hc).smul contDiffOn_const
-  refine ⟨T ⁻¹' V₀ ∩ U, k, fun c ↦ -F₀ (T c), ?_, ?_,
+  refine ⟨T ⁻¹' V₀ ∩ U, k, fun c ↦ F₀ (T c), ?_, ?_,
     Set.inter_subset_right, hkc.mono fun _ hc ↦ hc.1, ?_, fun c hc ↦ hkd c hc.1,
     fun x hx ↦ ?_⟩
   · exact (hV₀.preimage T.continuous).inter hU
   · exact ⟨by rw [Set.mem_preimage, hT]; exact hx₀V₀, hx₀U⟩
-  · exact (hF₀s.comp T.contDiff.contDiffOn fun _ (hc : _ ∈ T ⁻¹' V₀ ∩ U) ↦ hc.1).neg
+  · exact hF₀s.comp T.contDiff.contDiffOn fun _ (hc : _ ∈ T ⁻¹' V₀ ∩ U) ↦ hc.1
   · rw [hΦk₀ x (by rw [← hT]; exact hx.1)]
     congr 2
     funext j

@@ -29,11 +29,11 @@ two-torus. For a real vector `v`, the constant vector field `v`
 `[dt_j]` are linearly independent, this class vanishes exactly when `β(v, ·) = 0`
 (`TauCeti.interiorClass_torusConstVectorField_eq_zero_iff`).
 
-The same condition decides whether `v` is a Hamiltonian vector field, `ι_v σ = df`, for any
+The same condition decides whether `v` is a Hamiltonian vector field, `ι_v σ = -df`, for any
 function `f : Tⁿ → ℝ` at all, with no regularity assumed
 (`TauCeti.exists_isHamiltonianVectorField_torusConstVectorField_iff`). If `β(v, e_j) ≠ 0`, the
 differential of such an `f` along the `j`-th coordinate circle would be the nonzero constant
-`β(v, e_j)`, so `f` would increase by `β(v, e_j) p j ≠ 0` around that closed circle. Equivalently,
+`-β(v, e_j)`, so `f` would change by `-β(v, e_j) p j ≠ 0` around that closed circle. Equivalently,
 the de Rham class of `ι_v σ` is detected by its period `β(v, e_j) p j` on the `j`-th coordinate
 circle.
 
@@ -170,9 +170,9 @@ theorem interiorClass_torusConstVectorField_eq_zero_iff :
 
 /-- **Constant vector fields are not Hamiltonian.** For a two-form `σ` on the torus with constant
 coefficients `β`, the constant vector field `v` is the Hamiltonian vector field of some function,
-`ι_v σ = df`, exactly when `β(v, ·) = 0`; then `f = 0` works. No regularity of `f` is assumed:
+`ι_v σ = -df`, exactly when `β(v, ·) = 0`; then `f = 0` works. No regularity of `f` is assumed:
 if `β(v, e_j) ≠ 0`, the derivative of `f` along the `j`-th coordinate circle would be the nonzero
-constant `β(v, e_j)`, which is impossible on a closed curve. -/
+constant `-β(v, e_j)`, which is impossible on a closed curve. -/
 theorem exists_isHamiltonianVectorField_torusConstVectorField_iff :
     (∃ f : (∀ i, AddCircle (p i)) → ℝ,
         σ.IsHamiltonianVectorField f (torusConstVectorField p v)) ↔ ∀ w, β ![v, w] = 0 := by
@@ -184,20 +184,21 @@ theorem exists_isHamiltonianVectorField_torusConstVectorField_iff :
       fun w ↦ by rw [β.apply_vecCons_eq_sum_single_right]; simp [hj]
     intro j
     by_contra hj
-    -- Along the `j`-th coordinate circle `γ s = 0 + [s e_j]`, `f` has derivative `β(v, e_j)`.
+    -- Along the `j`-th coordinate circle `γ s = 0 + [s e_j]`, `f` has derivative `-β(v, e_j)`.
     let γ : ℝ → ∀ i, AddCircle (p i) :=
       fun s ↦ 0 + fun i ↦ ((s * Pi.single (M := fun _ : ι ↦ ℝ) j 1 i : ℝ) : AddCircle (p i))
-    have hd (s : ℝ) : HasDerivAt (fun s ↦ f (γ s) - β ![v, Pi.single j 1] * s) 0 s := by
+    have hd (s : ℝ) : HasDerivAt (fun s ↦ f (γ s) + β ![v, Pi.single j 1] * s) 0 s := by
       have hval : mvfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) f (γ s) (Pi.single j 1) =
-          β ![v, Pi.single j 1] :=
-        (SmoothTwoForm.isHamiltonianVectorField_iff.1 hf (γ s) (Pi.single j 1)).symm.trans
-          (eval₂_torusConstVectorField hσ (γ s) _)
+          -β ![v, Pi.single j 1] :=
+        neg_eq_iff_eq_neg.1 <|
+          (SmoothTwoForm.isHamiltonianVectorField_iff.1 hf (γ s) (Pi.single j 1)).symm.trans
+            (eval₂_torusConstVectorField hσ (γ s) _)
       have hγ := isMIntegralCurve_torusConstVectorField p (Pi.single j 1) 0 s
       rw [torusConstVectorField_apply] at hγ
       have hfγ := Manifold.hasDerivAt_comp_curve
-        (mdifferentiableAt_of_mvfderiv_apply_ne_zero (hval ▸ hj)) hγ
+        (mdifferentiableAt_of_mvfderiv_apply_ne_zero (hval ▸ neg_ne_zero.2 hj)) hγ
       rw [hval] at hfγ
-      exact (hfγ.sub ((hasDerivAt_id s).const_mul (β ![v, Pi.single j 1]))).congr_deriv
+      exact (hfγ.add ((hasDerivAt_id s).const_mul (β ![v, Pi.single j 1]))).congr_deriv
         (by simp)
     -- So `f ∘ γ` grows linearly, while `γ` is periodic of period `p j`.
     have hconst := is_const_of_deriv_eq_zero (fun s ↦ (hd s).differentiableAt)
@@ -207,10 +208,10 @@ theorem exists_isHamiltonianVectorField_torusConstVectorField_iff :
       · subst hij
         simp [γ, AddCircle.coe_period]
       · simp [γ, Pi.single_apply, hij]
-    simp only [hper, mul_zero, sub_zero, sub_eq_self, mul_eq_zero] at hconst
+    simp only [hper, mul_zero, add_zero, add_eq_left, mul_eq_zero] at hconst
     exact hconst.elim hj (Fact.out : 0 < p j).ne'
   · refine (eval₂_torusConstVectorField hσ x w).trans ?_
-    rw [mvfderiv_zero]
+    rw [mvfderiv_zero, zero_apply, neg_zero]
     exact h w
 
 end Constant

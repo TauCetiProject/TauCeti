@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.MomentMap
 
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
-import TauCeti.Geometry.Symplectic.Cotangent.SignConvention
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
 /-!
@@ -18,26 +17,28 @@ import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
 The cotangent bundle `T*ℝ = TauCeti.CotangentBundle 𝓘(ℝ) ℝ` of the line carries the Liouville form
 `λ = TauCeti.CotangentBundle.liouvilleForm` and the canonical symplectic form
-`ω = -dλ = TauCeti.CotangentBundle.symplecticForm`. Write `p = z(1)` for the momentum of a covector
+`ω = dλ = TauCeti.CotangentBundle.symplecticForm`. Write `p = z(1)` for the momentum of a covector
 `z` (`momentum`), and `∂_q = (1, 0)`, `∂_p = (0, 1)` for the coordinate vectors of the tangent
 space at `z`, read in the preferred chart at `z` (`partialQ`, `partialP`). These examples test the
-sign conventions of `ω` and of Hamiltonian vector fields, `ι_{X_H} ω = dH`, on the bundle itself.
+sign conventions of `ω` and of Hamiltonian vector fields, `ι_{X_H} ω = -dH`, on the bundle itself.
 
-* **`λ = p dq` and `ω = dq ∧ dp`.** The Liouville form is `λ(v) = p δq`
-  (`liouvilleForm_apply_line`), and `ω(∂_q, ∂_p) = 1`
-  (`eval₂_symplecticForm_partialQ_partialP`). The opposite convention `ω = dλ` gives
-  `dλ(∂_q, ∂_p) = -1` (`mextDeriv_liouvilleForm_partialQ_partialP`).
+* **`λ = p dq` and `ω = dp ∧ dq`.** The Liouville form is `λ(v) = p δq`
+  (`liouvilleForm_apply_line`), and `ω(∂_p, ∂_q) = 1`
+  (`eval₂_symplecticForm_partialP_partialQ`), so `ω(∂_q, ∂_p) = -1`
+  (`eval₂_symplecticForm_partialQ_partialP`). This is `dλ(∂_p, ∂_q) = 1`
+  (`mextDeriv_liouvilleForm_partialP_partialQ`).
 * **The translations of the line.** The action of `ℝ` on itself by translations lifts to `T*ℝ`.
   The moment map of the lifted action pairs its generator `1` with `p`
   (`momentMap_translationGenerator`): its Hamiltonian is `H = p`. The constant field `∂_q`
-  satisfies `ι_{∂_q} ω = dp` (`isHamiltonianVectorField_momentum`), so by nondegeneracy of `ω`
-  the lifted field is `∂_q` (`fundamentalVectorField_translationGenerator`). Both sides of
-  `ι_{∂_q} ω = dH` evaluate on `∂_p` to `1`, whereas for `dλ = -ω` the left side is `-1`: `∂_q` is
-  not the Hamiltonian vector field of `p` in the opposite convention
+  satisfies `ι_{∂_q} ω = -dp` (`isHamiltonianVectorField_momentum`), so by nondegeneracy of `ω`
+  the lifted field is `∂_q` (`fundamentalVectorField_translationGenerator`): the flow of the
+  momentum translates the position, as Hamilton's equation `q' = ∂H/∂p` requires. Both sides of
+  `ι_{∂_q} ω = -dH` evaluate on `∂_p` to `-1`, whereas for `-ω = dq ∧ dp` the left side is `1`:
+  `∂_q` is not the Hamiltonian vector field of `p` for the opposite form
   (`not_isHamiltonianVectorField_neg_symplecticForm_momentum`).
-* **Symplecticity does not single out the canonical form.** The form `2 dq ∧ dp = 2 ω` is
-  symplectic (`isSymplectic_two_smul_symplecticForm`), but it takes the value `2` on `(∂_q, ∂_p)`
-  (`eval₂_two_smul_symplecticForm_partialQ_partialP`) while `dp(∂_p) = 1`, so `∂_q` is not the
+* **Symplecticity does not single out the canonical form.** The form `2 dp ∧ dq = 2 ω` is
+  symplectic (`isSymplectic_two_smul_symplecticForm`), but it takes the value `-2` on `(∂_q, ∂_p)`
+  (`eval₂_two_smul_symplecticForm_partialQ_partialP`) while `-dp(∂_p) = -1`, so `∂_q` is not the
   Hamiltonian vector field of `p` for it
   (`not_isHamiltonianVectorField_two_smul_symplecticForm_momentum`), and it fails the chart
   identity `TauCeti.CotangentBundle.inChartAt_symplecticForm_apply` of `ω`
@@ -48,6 +49,7 @@ sign conventions of `ω` and of Hamiltonian vector fields, `ι_{X_H} ω = dH`, o
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Sections 2.2–2.3 (the tautological and canonical forms) and 22 (moment maps of
   cotangent lifts).
+* C. Wendl, *Signs (or how to annoy a symplectic topologist)*, 2015, for the sign conventions.
 -/
 
 public section
@@ -117,19 +119,23 @@ theorem liouvilleForm_apply_line (z : CotangentBundle 𝓘(ℝ) ℝ)
   -- A covector `p` on the line is multiplication by `p 1`.
   exact (Dual.apply_one_mul_eq z.snd.toLinearMap ((v 0).1)).symm
 
-/-- **`ω(∂_q, ∂_p) = 1`.** The canonical symplectic form of `T*ℝ` is `dq ∧ dp`. -/
-theorem eval₂_symplecticForm_partialQ_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
-    SmoothBundleForm.eval₂ (symplecticForm 𝓘(ℝ) ℝ) z (partialQ z) (partialP z) = 1 := by
-  rw [eval₂_symplecticForm, partialQ_eq, partialP_eq, strongDualCotangentSymplecticForm_real_dq_dp]
+/-- **`ω(∂_p, ∂_q) = 1`.** The canonical symplectic form of `T*ℝ` is `dp ∧ dq`. -/
+theorem eval₂_symplecticForm_partialP_partialQ (z : CotangentBundle 𝓘(ℝ) ℝ) :
+    SmoothBundleForm.eval₂ (symplecticForm 𝓘(ℝ) ℝ) z (partialP z) (partialQ z) = 1 := by
+  rw [eval₂_symplecticForm, partialQ_eq, partialP_eq, strongDualCotangentSymplecticForm_real_dp_dq]
 
-/-- **The opposite convention.** The exterior derivative `dλ`, the canonical form of the
-convention `ω = dλ`, takes the value `-1` on `(∂_q, ∂_p)`. -/
-theorem mextDeriv_liouvilleForm_partialQ_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
-    mextDeriv (liouvilleForm 𝓘(ℝ) ℝ).val z ![partialQ z, partialP z] = -1 := by
-  have h := eval₂_symplecticForm_partialQ_partialP z
-  rw [SmoothBundleForm.eval₂_apply, symplecticForm_eq_neg_mextDeriv, Pi.neg_apply,
-    neg_apply] at h
-  linarith
+/-- `ω(∂_q, ∂_p) = -1`, by antisymmetry. -/
+theorem eval₂_symplecticForm_partialQ_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
+    SmoothBundleForm.eval₂ (symplecticForm 𝓘(ℝ) ℝ) z (partialQ z) (partialP z) = -1 := by
+  rw [eval₂_symplecticForm, partialQ_eq, partialP_eq]
+  simp [strongDualCotangentSymplecticForm_apply]
+
+/-- **`ω = dλ`.** The exterior derivative of the Liouville form takes the value `1` on
+`(∂_p, ∂_q)`. -/
+theorem mextDeriv_liouvilleForm_partialP_partialQ (z : CotangentBundle 𝓘(ℝ) ℝ) :
+    mextDeriv (liouvilleForm 𝓘(ℝ) ℝ).val z ![partialP z, partialQ z] = 1 := by
+  rw [mextDeriv_liouvilleForm, ← SmoothBundleForm.eval₂_apply,
+    eval₂_symplecticForm_partialP_partialQ]
 
 /-- The differential of the momentum `p` reads off the momentum component of a tangent vector:
 `dp(δq, δp) = δp(1)`. -/
@@ -150,22 +156,19 @@ theorem mvfderiv_momentum_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
     mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) momentum z (partialP z) = 1 :=
   (mvfderiv_momentum z _).trans (by rw [partialP_snd, one_apply_eq_self])
 
-/-- **`ι_{∂_q} ω = dp`.** The constant field `∂_q` is the Hamiltonian vector field of the momentum
-`p` for the canonical symplectic form of `T*ℝ`. -/
+/-- **`ι_{∂_q} ω = -dp`.** The constant field `∂_q` is the Hamiltonian vector field of the
+momentum `p` for the canonical symplectic form of `T*ℝ`. -/
 theorem isHamiltonianVectorField_momentum :
     (symplecticForm 𝓘(ℝ) ℝ).IsHamiltonianVectorField momentum partialQ := by
   refine SmoothTwoForm.isHamiltonianVectorField_iff.2 fun z v ↦ ?_
-  rw [eval₂_symplecticForm, partialQ_eq]
-  refine Eq.trans ?_ (mvfderiv_momentum z v).symm
-  -- `ω((1, 0), (δq, δp)) = δp(1)`.
-  have h (w : ℝ × (ℝ →L[ℝ] ℝ)) :
-      strongDualCotangentSymplecticForm (V := ℝ) ((1 : ℝ), (0 : ℝ →L[ℝ] ℝ)) w = w.2 1 := by
-    simp [strongDualCotangentSymplecticForm_apply]
-  exact h v
+  rw [eval₂_symplecticForm, partialQ_eq, mvfderiv_momentum z v]
+  -- `ω((1, 0), (δq, δp)) = -δp(1)`.
+  exact (strongDualCotangentSymplecticForm_apply ((1 : ℝ), (0 : StrongDual ℝ ℝ))
+    (v : ℝ × StrongDual ℝ ℝ)).trans (by simp)
 
-/-- **In the opposite convention the sign of `∂_q` flips.** For the form `dλ = -ω`, the field
-`∂_q` is not the Hamiltonian vector field of `p`: on `∂_p` the contraction `dλ(∂_q, ∂_p)` is `-1`,
-whereas `dp(∂_p) = 1`. -/
+/-- **For the opposite form the sign of `∂_q` flips.** For the form `-ω = dq ∧ dp`, the field
+`∂_q` is not the Hamiltonian vector field of `p`: on `∂_p` the contraction `-ω(∂_q, ∂_p)` is `1`,
+whereas `-dp(∂_p) = -1`. -/
 theorem not_isHamiltonianVectorField_neg_symplecticForm_momentum :
     ¬ (-symplecticForm 𝓘(ℝ) ℝ).IsHamiltonianVectorField momentum partialQ := by
   intro h
@@ -203,18 +206,19 @@ theorem fundamentalVectorField_translationGenerator :
   simp only [momentMap_translationGenerator, InfinitesimalAction.fundamental_apply] at h
   exact h.unique isSymplectic_symplecticForm.isNondegenerate isHamiltonianVectorField_momentum
 
-/-- The form `2 dq ∧ dp = 2 ω` on `T*ℝ` is symplectic. -/
+/-- The form `2 dp ∧ dq = 2 ω` on `T*ℝ` is symplectic. -/
 theorem isSymplectic_two_smul_symplecticForm :
     ((2 : ℝ) • symplecticForm 𝓘(ℝ) ℝ).IsSymplectic :=
   isSymplectic_symplecticForm.smul 2 two_ne_zero
 
-/-- The form `2 dq ∧ dp` takes the value `2` on `(∂_q, ∂_p)`. -/
+/-- The form `2 dp ∧ dq` takes the value `-2` on `(∂_q, ∂_p)`. -/
 theorem eval₂_two_smul_symplecticForm_partialQ_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
-    SmoothBundleForm.eval₂ ((2 : ℝ) • symplecticForm 𝓘(ℝ) ℝ) z (partialQ z) (partialP z) = 2 := by
-  rw [SmoothForm.eval₂_smul, eval₂_symplecticForm_partialQ_partialP, smul_eq_mul, mul_one]
+    SmoothBundleForm.eval₂ ((2 : ℝ) • symplecticForm 𝓘(ℝ) ℝ) z (partialQ z) (partialP z) =
+      -2 := by
+  rw [SmoothForm.eval₂_smul, eval₂_symplecticForm_partialQ_partialP, smul_eq_mul, mul_neg_one]
 
-/-- For the symplectic form `2 dq ∧ dp`, the field `∂_q` is not the Hamiltonian vector field of
-the momentum: `2 dq ∧ dp (∂_q, ∂_p) = 2`, whereas `dp(∂_p) = 1`. -/
+/-- For the symplectic form `2 dp ∧ dq`, the field `∂_q` is not the Hamiltonian vector field of
+the momentum: `2 dp ∧ dq (∂_q, ∂_p) = -2`, whereas `-dp(∂_p) = -1`. -/
 theorem not_isHamiltonianVectorField_two_smul_symplecticForm_momentum :
     ¬ ((2 : ℝ) • symplecticForm 𝓘(ℝ) ℝ).IsHamiltonianVectorField momentum partialQ := by
   intro h
@@ -222,8 +226,8 @@ theorem not_isHamiltonianVectorField_two_smul_symplecticForm_momentum :
   rw [eval₂_two_smul_symplecticForm_partialQ_partialP, mvfderiv_momentum_partialP] at h₁
   norm_num at h₁
 
-/-- **`2 dq ∧ dp` fails the chart identity of the canonical form.** The symplectic form
-`2 dq ∧ dp` is not the linear form `TauCeti.strongDualCotangentSymplecticForm` in every preferred
+/-- **`2 dp ∧ dq` fails the chart identity of the canonical form.** The symplectic form
+`2 dp ∧ dq` is not the linear form `TauCeti.strongDualCotangentSymplecticForm` in every preferred
 chart of `T*ℝ`, unlike the canonical form
 (`TauCeti.CotangentBundle.inChartAt_symplecticForm_apply`). -/
 theorem not_forall_inChartAt_two_smul_symplecticForm_apply :
@@ -239,12 +243,13 @@ theorem not_forall_inChartAt_two_smul_symplecticForm_apply :
   rw [RoughForm.inChartAt_extChartAt_self] at h₁
   have h₂ := eval₂_two_smul_symplecticForm_partialQ_partialP z₀
   rw [SmoothBundleForm.eval₂_apply] at h₂
-  -- The linear form takes the value `1` on `(∂_q, ∂_p) = ((1, 0), (0, 1))`.
+  -- The linear form takes the value `-1` on `(∂_q, ∂_p) = ((1, 0), (0, 1))`.
   have h₃ : strongDualCotangentSymplecticForm (V := ℝ) (![partialQ z₀, partialP z₀] 0)
-      (![partialQ z₀, partialP z₀] 1) = 1 := by
+      (![partialQ z₀, partialP z₀] 1) = -1 := by
     rw [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero, partialQ_eq,
-      partialP_eq, strongDualCotangentSymplecticForm_real_dq_dp]
-  have h₄ : (2 : ℝ) = 1 := (h₂.symm.trans h₁).trans h₃
+      partialP_eq]
+    simp [strongDualCotangentSymplecticForm_apply]
+  have h₄ : (-2 : ℝ) = -1 := (h₂.symm.trans h₁).trans h₃
   norm_num at h₄
 
 end TauCeti.Examples.CotangentCanonicalForm

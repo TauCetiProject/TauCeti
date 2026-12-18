@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 
 On the configuration space `Q = ℝ`, tangent vectors are pairs `(q, v)` of a position and a
 velocity. This file works out the Lagrangian vector field `X_E`, the Hamiltonian vector field of
-the energy `E_L` for the Cartan two-form `ω_L` with the convention `ι_(X_E) ω_L = dE_L`, for a
+the energy `E_L` for the Cartan two-form `ω_L` with the convention `ι_(X_E) ω_L = -dE_L`, for a
 particle in a potential.
 
 **A particle in a potential.** For `L(q, v) = (m / 2) v² - V(q)` with a mass `m ≠ 0`, the energy is
@@ -25,7 +25,7 @@ particle in a potential.
 is Newton's equation `m q'' = -V'(q)` written as a first-order system. This is the case
 `f(v) = (m / 2) v²` of the Lagrangian vector field `(v, -D²f(v)⁻¹ DV(q))` of `f(v) - V(q)`
 (`TauCeti.hamiltonianVectorField_lagrangianEnergy_comp_snd_sub`). The sign convention matters:
-the opposite convention `ι_X ω_L = -dE_L` gives the field `(-v, V'(q) / m)`
+the opposite convention `ι_X ω_L = dE_L` gives the field `(-v, V'(q) / m)`
 (`TauCeti.hamiltonianVectorField_neg_lagrangianEnergy_mul_sq_sub`), whose base component is `-v`,
 so it is not second order at any `v ≠ 0`
 (`TauCeti.mfderiv_proj_hamiltonianVectorField_neg_lagrangianEnergy_mul_sq_sub_ne`).
@@ -101,7 +101,7 @@ theorem hamiltonianVectorField_lagrangianEnergy_mul_sq_sub (hm : m ≠ 0)
     (isInvertible_fderiv_fderiv_mul_sq hm) v, h]
 
 /-- **The opposite sign convention.** For `L(q, v) = (m / 2) v² - V(q)` with `m ≠ 0`, the vector
-field `X` with `ι_X ω_L = -dE_L` is `(q, v) ↦ (-v, V'(q) / m)`. -/
+field `X` with `ι_X ω_L = dE_L` is `(q, v) ↦ (-v, V'(q) / m)`. -/
 theorem hamiltonianVectorField_neg_lagrangianEnergy_mul_sq_sub (hm : m ≠ 0)
     (hL : ContMDiff 𝓘(ℝ, ℝ).tangent 𝓘(ℝ, ℝ) ∞
       fun v : TangentBundle 𝓘(ℝ, ℝ) ℝ ↦ m / 2 * @HPow.hPow ℝ ℕ ℝ _ v.snd 2 - V v.proj)
@@ -115,7 +115,7 @@ theorem hamiltonianVectorField_neg_lagrangianEnergy_mul_sq_sub (hm : m ≠ 0)
   exact Prod.ext (Prod.fst_neg _) ((Prod.snd_neg _).trans (by ring))
 
 /-- **The opposite sign convention is not second order.** For `L(q, v) = (m / 2) v² - V(q)` with
-`m ≠ 0`, the vector field `X` with `ι_X ω_L = -dE_L` has base component `-v ≠ v` at every
+`m ≠ 0`, the vector field `X` with `ι_X ω_L = dE_L` has base component `-v ≠ v` at every
 `v ≠ 0`. -/
 theorem mfderiv_proj_hamiltonianVectorField_neg_lagrangianEnergy_mul_sq_sub_ne (hm : m ≠ 0)
     (hL : ContMDiff 𝓘(ℝ, ℝ).tangent 𝓘(ℝ, ℝ) ∞

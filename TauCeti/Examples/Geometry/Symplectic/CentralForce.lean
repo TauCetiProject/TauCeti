@@ -171,7 +171,7 @@ energy `-1/2` which is defined for all time and never collides with the centre i
 period `2π`. -/
 theorem periodic_of_hasDerivAt_of_centralForceHamiltonian_eq [FiniteDimensional ℝ V]
     {γ : ℝ → V × V}
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian 1 fun r ↦ -1 / r) (γ t)) t)
     (hq : ∀ t, (γ t).1 ≠ 0) (hE : centralForceHamiltonian 1 (fun r ↦ -1 / r) (γ 0) = -1 / 2) :
     Function.Periodic γ (2 * π) := by
@@ -240,7 +240,7 @@ theorem keplerRadialAction_periapsisState :
 is periodic with period `2π`. -/
 theorem exists_periodic_hasDerivAt_periapsisState [FiniteDimensional ℝ V] :
     ∃ γ : ℝ → V × V, γ 0 = periapsisState b ∧
-      (∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      (∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
         (centralForceHamiltonian 1 fun r ↦ -1 / r) (γ t)) t) ∧
       (∀ t, (γ t).1 ≠ 0) ∧ Function.Periodic γ (2 * π) := by
   obtain ⟨γ, h0, hγ, hq⟩ := exists_hasDerivAt_kepler_of_sq_sub_inner_sq_ne_zero (m := 1) (κ := 1)
@@ -260,7 +260,7 @@ private theorem isotropicOscillator_potential_one :
 /-- **Every motion of the unit isotropic oscillator is `2π`-periodic.** For `m = ν = 1`, so that
 `H(q, p) = (‖p‖² + ‖q‖²) / 2`, every motion defined for all time is periodic with period `2π`. -/
 theorem periodic_of_hasDerivAt_isotropicOscillator [FiniteDimensional ℝ V] {γ : ℝ → V × V}
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian 1 fun r ↦ r ^ 2 / 2) (γ t)) t) :
     Function.Periodic γ (2 * π) := by
   rw [← isotropicOscillator_potential_one] at hγ

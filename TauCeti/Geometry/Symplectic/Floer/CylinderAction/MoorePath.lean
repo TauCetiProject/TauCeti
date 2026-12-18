@@ -23,17 +23,17 @@ actions of its loops tend to `L₀` as `s → -∞` and to `L₁` as `s → ∞`
 loops `x₀` and `x₁` in the free loop space, as they do for a Floer trajectory from the orbit `x₀`
 to the orbit `x₁`.
 
-Along a nonstationary Floer cylinder the action is strictly antitone
-(`TauCeti.SmoothTwoForm.IsNondegenerate.strictAnti_contractibleLoopAction_iff`) and continuous, so
-it is a level function in the sense of `TauCeti.MoorePath.ofLevel`. Parametrizing the path of loops
-by the values of the action gives the **Moore path of the Floer cylinder**
+Along a nonstationary Floer cylinder the action is strictly monotone
+(`TauCeti.SmoothTwoForm.IsNondegenerate.strictMono_contractibleLoopAction_iff`) and continuous, so
+minus the action is a level function in the sense of `TauCeti.MoorePath.ofLevel`. Parametrizing the
+path of loops by the values of the action gives the **Moore path of the Floer cylinder**
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerMoorePath`), a Moore path in the free loop space from
-`x₀` to `x₁` whose point at the time `L₀ - A_H(u(s, ·))` is the loop `u(s, ·)`. This is the
-evaluation of Barraud and Cornea under which a Floer trajectory, parametrized backwards by the
-action, becomes a path in the free loop space; it is the Floer counterpart of the Moore path of a
-Morse trajectory parametrized by the values of the Morse function.
+`x₀` to `x₁` whose point at the time `A_H(u(s, ·)) - L₀` is the loop `u(s, ·)`. This is the
+evaluation of Barraud and Cornea under which a Floer trajectory, parametrized by the action,
+becomes a path in the free loop space; it is the Floer counterpart of the Moore path of a Morse
+trajectory parametrized by the values of the Morse function.
 
-* Its length is `L₀ - L₁`, which is the energy of the cylinder
+* Its length is `L₁ - L₀`, which is the energy of the cylinder
   (`TauCeti.SmoothTwoForm.IsNondegenerate.coe_length_floerMoorePath`).
 * It is characterized by its length and its points on the levels of the action
   (`TauCeti.SmoothTwoForm.IsNondegenerate.eq_floerMoorePath`). So it does not see how the cylinder
@@ -52,8 +52,8 @@ Morse trajectory parametrized by the values of the Morse function.
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * `length_floerMoorePath`, `source_floerMoorePath`, `target_floerMoorePath`: it has length
-  `L₀ - L₁` and runs from `x₀` to `x₁`.
-* `floerMoorePath_apply_sub`: its point at the time `L₀ - A_H(u(s, ·))` is the loop `u(s, ·)`.
+  `L₁ - L₀` and runs from `x₀` to `x₁`.
+* `floerMoorePath_apply_sub`: its point at the time `A_H(u(s, ·)) - L₀` is the loop `u(s, ·)`.
 * `coe_length_floerMoorePath`: its length is the energy of the cylinder.
 * `eq_floerMoorePath`: a Moore path with this length and these points is the Moore path of the
   cylinder.
@@ -101,29 +101,29 @@ variable (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
 
 /-- **The Moore path of a Floer cylinder, parametrized by the action.** For a nonstationary Floer
 cylinder `u` whose loops tend to `x₀` as `s → -∞` and to `x₁` as `s → ∞` in the free loop space,
-and whose actions tend to `L₀` and `L₁`, this is the Moore path of length `L₀ - L₁` from `x₀` to
-`x₁` in the free loop space whose point at the time `L₀ - A_H(u(s, ·))` is the loop `u(s, ·)`. -/
+and whose actions tend to `L₀` and `L₁`, this is the Moore path of length `L₁ - L₀` from `x₀` to
+`x₁` in the free loop space whose point at the time `A_H(u(s, ·)) - L₀` is the loop `u(s, ·)`. -/
 def IsNondegenerate.floerMoorePath : MoorePath C(AddCircle (1 : ℝ), M) :=
   MoorePath.ofLevel (AddCircle.liftCurry u hu.continuous hper).continuous
-    ((hω.strictAnti_contractibleLoopAction_iff hωe hH hJt hJ hX hu hper hfl hcap).2 hns)
-    (hω.differentiable_contractibleLoopAction hωe hH hu (fun z ↦ hper z.1 z.2) hcap).continuous
-    h₀ h₁ hx₀ hx₁
+    ((hω.strictMono_contractibleLoopAction_iff hωe hH hJt hJ hX hu hper hfl hcap).2 hns).neg
+    (hω.differentiable_contractibleLoopAction hωe hH hu (fun z ↦ hper z.1 z.2) hcap).continuous.neg
+    h₀.neg h₁.neg hx₀ hx₁
 
 /-- The Moore path of a Floer cylinder is the Moore path of its loops parametrized by the values of
-the action, `TauCeti.MoorePath.ofLevel`. -/
+minus the action, `TauCeti.MoorePath.ofLevel`. -/
 theorem IsNondegenerate.floerMoorePath_def
-    (hA : StrictAnti fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t))
+    (hA : StrictMono fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t))
     (hAc : Continuous fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) :
     hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ =
-      MoorePath.ofLevel (AddCircle.liftCurry u hu.continuous hper).continuous hA hAc h₀ h₁ hx₀
-        hx₁ :=
+      MoorePath.ofLevel (AddCircle.liftCurry u hu.continuous hper).continuous hA.neg hAc.neg h₀.neg
+        h₁.neg hx₀ hx₁ :=
   (rfl)
 
 @[simp]
 theorem IsNondegenerate.length_floerMoorePath :
     (hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁).length =
-      (L₀ - L₁).toNNReal :=
-  MoorePath.length_ofLevel ..
+      (L₁ - L₀).toNNReal := by
+  rw [floerMoorePath, MoorePath.length_ofLevel, neg_sub_neg]
 
 /-- The Moore path of a Floer cylinder starts at the limit of its loops at `-∞`. -/
 @[simp]
@@ -137,14 +137,15 @@ theorem IsNondegenerate.target_floerMoorePath :
     (hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁).target = x₁ :=
   MoorePath.target_ofLevel ..
 
-/-- The point of the Moore path of a Floer cylinder at the time `L₀ - A_H(u(s, ·))` is the loop
+/-- The point of the Moore path of a Floer cylinder at the time `A_H(u(s, ·)) - L₀` is the loop
 `u(s, ·)`. -/
 @[simp]
 theorem IsNondegenerate.floerMoorePath_apply_sub (s : ℝ) :
     hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁
-        (L₀ - contractibleLoopAction ω.val H fun t ↦ u (s, t)).toNNReal =
-      AddCircle.liftCurry u hu.continuous hper s :=
-  MoorePath.ofLevel_apply_sub ..
+        ((contractibleLoopAction ω.val H fun t ↦ u (s, t)) - L₀).toNNReal =
+      AddCircle.liftCurry u hu.continuous hper s := by
+  rw [← neg_sub_neg L₀]
+  exact MoorePath.ofLevel_apply_sub ..
 
 /-- **The length of the Moore path of a Floer cylinder is its energy**: the integral of the Floer
 energy density over the strip `ℝ × [0, 1]`. -/
@@ -158,14 +159,16 @@ theorem IsNondegenerate.coe_length_floerMoorePath :
     length_floerMoorePath, ENNReal.ofNNReal_toNNReal]
 
 /-- **The Moore path of a Floer cylinder is characterized by its length and its points on the
-levels of the action.** A Moore path in the free loop space of length `L₀ - L₁` whose point at the
-time `L₀ - A_H(u(s, ·))` is the loop `u(s, ·)` for every `s` is the Moore path of `u`. -/
+levels of the action.** A Moore path in the free loop space of length `L₁ - L₀` whose point at the
+time `A_H(u(s, ·)) - L₀` is the loop `u(s, ·)` for every `s` is the Moore path of `u`. -/
 theorem IsNondegenerate.eq_floerMoorePath {p : MoorePath C(AddCircle (1 : ℝ), M)}
-    (hlen : p.length = (L₀ - L₁).toNNReal)
-    (hp : ∀ s, p (L₀ - contractibleLoopAction ω.val H fun t ↦ u (s, t)).toNNReal =
+    (hlen : p.length = (L₁ - L₀).toNNReal)
+    (hp : ∀ s, p ((contractibleLoopAction ω.val H fun t ↦ u (s, t)) - L₀).toNNReal =
       AddCircle.liftCurry u hu.continuous hper s) :
     p = hω.floerMoorePath hωe hH hJt hJ hX hu hper hfl hcap hns h₀ h₁ hx₀ hx₁ :=
-  MoorePath.eq_ofLevel _ _ _ _ _ _ _ hlen hp
+  MoorePath.eq_ofLevel _ _ _ _ _ _ _ (by rw [hlen, neg_sub_neg]) fun s ↦ by
+    rw [neg_sub_neg]
+    exact hp s
 
 /-- **The Moore path of a Floer cylinder does not depend on its parametrization in `s`.** The
 translate `(s, t) ↦ u(s + c, t)` of a Floer cylinder has the same Moore path as `u`, for any proofs

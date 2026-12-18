@@ -166,7 +166,7 @@ theorem hamiltonianVectorField_mem_ker_differential_inf_fixedTangentSubspace {f 
   -- `X_f(x) = 0`.
   by_cases hx : (σ.flat x).IsInvertible
   · refine LinearMap.ext fun ξ ↦ ?_
-    rw [LinearMap.zero_apply, h.differential_apply_eq_eval₂, SmoothBundleForm.eval₂_swap,
+    rw [LinearMap.zero_apply, h.differential_apply_eq_eval₂,
       eval₂_hamiltonianVectorField_of_isInvertible hx, hinv, neg_zero]
   · rw [hamiltonianVectorField_eq_zero_of_not_isInvertible_flat hx]
     exact zero_mem _

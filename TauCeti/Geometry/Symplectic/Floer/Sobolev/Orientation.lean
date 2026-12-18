@@ -67,7 +67,7 @@ determinant lines must also be compared along paths of maps. The maps here are `
 asymptotic orbits, and they need not solve the Floer equation. Moving the map is moving the data
 (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`): along `u + d(μ, ·)` the
 operator is that along `u` of the data read at the target point moved by `d(μ, ·)`, with `K_t`
-corrected by the linear function `-ω(∂t d(μ, ·), ·)`. The moved data are again compatible, `C¹`
+corrected by the linear function `ω(∂t d(μ, ·), ·)`. The moved data are again compatible, `C¹`
 with `C²` Hamiltonians, and cylindrical near the ends with the same end data, so the statements
 for paths of data apply to them. Hence orientation transport along paths of data and maps with
 fixed ends depends only on the endpoints
@@ -494,7 +494,7 @@ section Map
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
 /-- Floer data cylindrical near the ends with radius `R` along some map, read at the target point
-moved by a map `d` vanishing for `|s| ≥ R_d`, with `K_t` corrected by `-ω(∂t d, ·)`, are
+moved by a map `d` vanishing for `|s| ≥ R_d`, with `K_t` corrected by `ω(∂t d, ·)`, are
 cylindrical near the ends with the same end data and radius `max R (R_d + 1)` along `u`, given
 the regularity of the moved data along `u`: beyond `|s| = R_d` the moved data are the original
 ones. -/
@@ -507,15 +507,15 @@ private theorem isCylindricalNearEnds_comp_add_right (ω : SymplecticForm F)
       (J p.1 (p.2 + d p.1)).toLinearMap.toContinuousLinearMap) (z, u z))
     (hKs : ∀ z, ContDiffAt ℝ 2 (uncurry fun w y ↦ Ks w (y + d w)) (z, u z))
     (hKt : ∀ z, ContDiffAt ℝ 2
-      (uncurry fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) (z, u z)) :
+      (uncurry fun w y ↦ Kt w (y + d w) + ω (fderiv ℝ d w stdComplexLineImag) y) (z, u z)) :
     Floer.IsCylindricalNearEnds (fun w y ↦ J w (y + d w)) (fun w y ↦ Ks w (y + d w))
-      (fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) Jm Jp Hm Hp
+      (fun w y ↦ Kt w (y + d w) + ω (fderiv ℝ d w stdComplexLineImag) y) Jm Jp Hm Hp
       (max R (Rd + 1)) u := by
   -- Beyond `|s| = R_d` the map `d` vanishes near the point, so the moved data are the original
   -- ones there.
   have hmoved (z : ℝ × ℝ) (hz : Rd < |z.1|) : (fun y ↦ J z (y + d z)) = J z ∧
       (fun y ↦ Ks z (y + d z)) = Ks z ∧
-      (fun y ↦ Kt z (y + d z) - ω (fderiv ℝ d z stdComplexLineImag) y) = Kt z := by
+      (fun y ↦ Kt z (y + d z) + ω (fderiv ℝ d z stdComplexLineImag) y) = Kt z := by
     have ho : IsOpen {w : ℝ × ℝ | Rd < |w.1|} := isOpen_lt continuous_const (by fun_prop)
     have hev : d =ᶠ[nhds z] 0 :=
       Filter.eventually_of_mem (ho.mem_nhds hz) fun w hw ↦ hd₀ w (le_of_lt hw)
@@ -537,7 +537,7 @@ private theorem isCylindricalNearEnds_comp_add_right (ω : SymplecticForm F)
   · exact (hmoved z (hRd z (.inr hz))).2.2.trans (hc.hamiltonianT_eq_of_le z hz)
 
 /-- The data of a path of Floer data, read at the target point moved by a `C³` path of maps `d`,
-with `K_t` corrected by `-ω(∂t d, ·)`, are `C¹`, with `C²` Hamiltonians, when the original data
+with `K_t` corrected by `ω(∂t d, ·)`, are `C¹`, with `C²` Hamiltonians, when the original data
 are. -/
 private theorem contDiff_comp_add_right (ω : SymplecticForm F)
     {J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks Kt : ℝ × (ℝ × ℝ) → F → ℝ}
@@ -547,7 +547,7 @@ private theorem contDiff_comp_add_right (ω : SymplecticForm F)
     (ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦
       (J p.1 (p.2 + d p.1)).toLinearMap.toContinuousLinearMap) ∧
     ContDiff ℝ 2 (uncurry fun p y ↦ Ks p (y + d p)) ∧
-    ContDiff ℝ 2 (uncurry fun (p : ℝ × (ℝ × ℝ)) y ↦ Kt p (y + d p) -
+    ContDiff ℝ 2 (uncurry fun (p : ℝ × (ℝ × ℝ)) y ↦ Kt p (y + d p) +
       ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y) := by
   -- The `t`-derivative of the maps of the path is `C²` jointly in the parameter and the point.
   have hc : ContDiff ℝ 2 fun p : ℝ × (ℝ × ℝ) ↦
@@ -557,12 +557,12 @@ private theorem contDiff_comp_add_right (ω : SymplecticForm F)
     contDiff_iff_contDiffAt.2 fun _ ↦ ?_⟩
   · exact hJ.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt
   · exact hKs.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt
-  · exact (hKt.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt).sub
+  · exact (hKt.contDiffAt.comp_prodMk_add (hd.of_le (by norm_num)).contDiffAt).add
       (ω.contDiffAt_apply_comp (hc.comp contDiff_fst).contDiffAt contDiffAt_snd)
 
 /-- The member at `μ` of a path of Floer data, cylindrical near the ends along the map
 `u + d(μ, ·)` for a path of maps `d` vanishing for `|s| ≥ R_d`, read at the target point moved by
-`d(μ, ·)` with `K_t` corrected by `-ω(∂t d(μ, ·), ·)`, is cylindrical near the ends along `u`
+`d(μ, ·)` with `K_t` corrected by `ω(∂t d(μ, ·), ·)`, is cylindrical near the ends along `u`
 (`isCylindricalNearEnds_comp_add_right`), given the regularity of the moved path of data
 (`contDiff_comp_add_right`). -/
 private theorem isCylindricalNearEnds_path_comp_add_right (ω : SymplecticForm F) {μ : ℝ}
@@ -575,11 +575,11 @@ private theorem isCylindricalNearEnds_path_comp_add_right (ω : SymplecticForm F
     (hJ' : ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦
       (J p.1 (p.2 + d p.1)).toLinearMap.toContinuousLinearMap)
     (hKs' : ContDiff ℝ 2 (uncurry fun p y ↦ Ks p (y + d p)))
-    (hKt' : ContDiff ℝ 2 (uncurry fun (p : ℝ × (ℝ × ℝ)) y ↦ Kt p (y + d p) -
+    (hKt' : ContDiff ℝ 2 (uncurry fun (p : ℝ × (ℝ × ℝ)) y ↦ Kt p (y + d p) +
       ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y)) :
     Floer.IsCylindricalNearEnds (fun w y ↦ J (μ, w) (y + d (μ, w)))
       (fun w y ↦ Ks (μ, w) (y + d (μ, w)))
-      (fun w y ↦ Kt (μ, w) (y + d (μ, w)) -
+      (fun w y ↦ Kt (μ, w) (y + d (μ, w)) +
         ω (fderiv ℝ (fun w' ↦ d (μ, w')) w stdComplexLineImag) y) Jm Jp Hm Hp
       (max R (Rd + 1)) u :=
   isCylindricalNearEnds_comp_add_right ω (d := fun w ↦ d (μ, w)) hc (hd₀ μ)
@@ -589,7 +589,7 @@ private theorem isCylindricalNearEnds_path_comp_add_right (ω : SymplecticForm F
 
 /-- Along the map `u + d(μ, ·)`, the operator of a path of Floer data at `μ` is the operator along
 `u` of the data read at the target point moved by `d(μ, ·)`, with `K_t` corrected by
-`-ω(∂t d(μ, ·), ·)` (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`). -/
+`ω(∂t d(μ, ·), ·)` (`TauCeti.SymplecticForm.floerSobolevOperator_fun_add_eq_comp_add_right`). -/
 private theorem floerSobolevOperator_fun_add_path (ω : SymplecticForm F)
     (J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F) (Ks : ℝ × (ℝ × ℝ) → F → ℝ)
     {Kt : ℝ × (ℝ × ℝ) → F → ℝ} {u : ℝ × ℝ → F} {d : ℝ × (ℝ × ℝ) → F}
@@ -599,7 +599,7 @@ private theorem floerSobolevOperator_fun_add_path (ω : SymplecticForm F)
       ω.floerSobolevOperator 2
         (fun w y ↦ (J (μ, w) (y + d (μ, w))).toLinearMap.toContinuousLinearMap)
         (fun w y ↦ Ks (μ, w) (y + d (μ, w)))
-        (fun w y ↦ Kt (μ, w) (y + d (μ, w)) -
+        (fun w y ↦ Kt (μ, w) (y + d (μ, w)) +
           ω (fderiv ℝ (fun w' ↦ d (μ, w')) w stdComplexLineImag) y) u :=
   ω.floerSobolevOperator_fun_add_eq_comp_add_right 2 _ _ _ (hu.differentiable one_ne_zero)
     ((hd.comp (contDiff_prodMk_right μ)).differentiable one_ne_zero) fun z ↦
@@ -688,9 +688,9 @@ theorem detLineOrientationTransport_floerSobolevOperator_fun_add_congr (ω : Sym
   have key := detLineOrientationTransport_floerSobolevOperator_congr ω hω
     (J₁ := fun p y ↦ J₁ p (y + d₁ p)) (J₂ := fun p y ↦ J₂ p (y + d₂ p))
     (Ks₁ := fun p y ↦ Ks₁ p (y + d₁ p)) (Ks₂ := fun p y ↦ Ks₂ p (y + d₂ p))
-    (Kt₁ := fun p y ↦ Kt₁ p (y + d₁ p) -
+    (Kt₁ := fun p y ↦ Kt₁ p (y + d₁ p) +
       ω (fderiv ℝ (fun w ↦ d₁ (p.1, w)) p.2 stdComplexLineImag) y)
-    (Kt₂ := fun p y ↦ Kt₂ p (y + d₂ p) -
+    (Kt₂ := fun p y ↦ Kt₂ p (y + d₂ p) +
       ω (fderiv ℝ (fun w ↦ d₂ (p.1, w)) p.2 stdComplexLineImag) y)
     (fun μ hμ ↦ isCylindricalNearEnds_path_comp_add_right ω (hcyl₁ μ hμ) hd₁₀ hJ₁' hKs₁' hKt₁')
     (fun μ hμ ↦ isCylindricalNearEnds_path_comp_add_right ω (hcyl₂ μ hμ) hd₂₀ hJ₂' hKs₂' hKt₂')
@@ -779,7 +779,7 @@ theorem detLineOrientationTransport_floerSobolevOperator_fun_add_eq_map (ω : Sy
 
 /-- Along the map `u + d(μ, ·)`, the operator of the segment of data at `μ` between two paths of
 Floer data is the operator along `u` of the segment between the two paths of data read at the
-target point moved by `d(μ, ·)`, with `K_t` corrected by `-ω(∂t d(μ, ·), ·)`. -/
+target point moved by `d(μ, ·)`, with `K_t` corrected by `ω(∂t d(μ, ·), ·)`. -/
 private theorem floerSobolevOperator_pathAlmostComplex_fun_add (ω : SymplecticForm F)
     {J₀ : AlmostComplexStructure F} (h₀ : ω.Compatible J₀)
     {J₁ J₂ : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → F → ℝ}
@@ -799,9 +799,9 @@ private theorem floerSobolevOperator_pathAlmostComplex_fun_add (ω : SymplecticF
         (fun w ↦ Floer.pathHamiltonian (fun w y ↦ Ks₁ (μ, w) (y + d (μ, w)))
           (fun w y ↦ Ks₂ (μ, w) (y + d (μ, w))) (σ, w))
         (fun w ↦ Floer.pathHamiltonian
-          (fun w y ↦ Kt₁ (μ, w) (y + d (μ, w)) -
+          (fun w y ↦ Kt₁ (μ, w) (y + d (μ, w)) +
             ω (fderiv ℝ (fun w' ↦ d (μ, w')) w stdComplexLineImag) y)
-          (fun w y ↦ Kt₂ (μ, w) (y + d (μ, w)) -
+          (fun w y ↦ Kt₂ (μ, w) (y + d (μ, w)) +
             ω (fderiv ℝ (fun w' ↦ d (μ, w')) w stdComplexLineImag) y) (σ, w)) u := by
   -- Moving the map is moving the data; the segment of moved data is the moved segment of data.
   rw [ω.floerSobolevOperator_fun_add_eq_comp_add_right 2 _ _ _ (d := fun w ↦ d (μ, w))
@@ -941,9 +941,9 @@ theorem detLineOrientationTransport_floerSobolevOperator_pathAlmostComplex_fun_a
   have key := detLineOrientationTransport_floerSobolevOperator_pathAlmostComplex_comm ω hω h₀
     (J₁ := fun p y ↦ J₁ p (y + d p)) (J₂ := fun p y ↦ J₂ p (y + d p))
     (Ks₁ := fun p y ↦ Ks₁ p (y + d p)) (Ks₂ := fun p y ↦ Ks₂ p (y + d p))
-    (Kt₁ := fun p y ↦ Kt₁ p (y + d p) -
+    (Kt₁ := fun p y ↦ Kt₁ p (y + d p) +
       ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y)
-    (Kt₂ := fun p y ↦ Kt₂ p (y + d p) -
+    (Kt₂ := fun p y ↦ Kt₂ p (y + d p) +
       ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y)
     (fun μ hμ ↦ isCylindricalNearEnds_path_comp_add_right ω (hcyl₁ μ hμ) hd₀ hJ₁' hKs₁' hKt₁')
     (fun μ hμ ↦ isCylindricalNearEnds_path_comp_add_right ω (hcyl₂ μ hμ) hd₀ hJ₂' hKs₂' hKt₂')

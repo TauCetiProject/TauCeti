@@ -33,13 +33,13 @@ evaluated on `ξ_{TM}` (`TauCeti.cartanForm_apply_fundamentalVectorField`). Sinc
 equivariant and pulls the canonical symplectic form `ω` of `T*M` back to the Cartan two-form
 `ω_L`, the moment map `μ` pulls back to a coadjoint-equivariant moment map `J` of the
 tangent-lifted action for `ω_L` (`TauCeti.isEquivariantMomentMap_momentMap_comp_legendreMap`):
-`d⟨J, ξ⟩ = ι_{ξ_{TM}} ω_L`.
+`d⟨J, ξ⟩ = -ι_{ξ_{TM}} ω_L`.
 
 **Noether's theorem** (`TauCeti.momentMap_legendreMap_eq_of_isMIntegralCurveOn`) follows from the
 conservation law of moment maps under invariant Hamiltonians
 (`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn_of_smul_invariant`): along an
-integral curve of a Lagrangian vector field `X`, that is `ι_X ω_L = dE_L`, the derivative of
-`⟨J, ξ⟩` is `ω_L(ξ_{TM}, X) = -dE_L(ξ_{TM})`, and this vanishes because `E_L` is invariant. So
+integral curve of a Lagrangian vector field `X`, that is `ι_X ω_L = -dE_L`, the derivative of
+`⟨J, ξ⟩` is `ω_L(X, ξ_{TM}) = -dE_L(ξ_{TM})`, and this vanishes because `E_L` is invariant. So
 `J` is constant along every motion of the system. Neither regularity of `L` nor nondegeneracy
 of `ω_L` is used: when `L` is regular, `X` is the Lagrangian vector field and its integral curves
 are the velocity curves of the motions
@@ -186,7 +186,7 @@ local instance lieGroupMinSmoothness : LieGroup IG (minSmoothness ℝ 3) G :=
 tangent lift of a smooth action of `G`, the Noether charges
 `⟨μ(FL v), ξ⟩ = FL(v)(ξ_M(x))` (`TauCeti.CotangentBundle.momentMap_apply`) form a
 coadjoint-equivariant moment map of the tangent-lifted action for the Cartan two-form `ω_L`:
-`d⟨μ ∘ FL, ξ⟩ = ι_{ξ_{TM}} ω_L`. -/
+`d⟨μ ∘ FL, ξ⟩ = -ι_{ξ_{TM}} ω_L`. -/
 theorem isEquivariantMomentMap_momentMap_comp_legendreMap
     (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L) (hLG : ∀ (g : G) v, L (g • v) = L v) :
     (cartanTwoForm L hL).IsEquivariantMomentMap
@@ -196,7 +196,7 @@ theorem isEquivariantMomentMap_momentMap_comp_legendreMap
     (contMDiff_legendreMap hL le_rfl) fun g ↦ legendreMap_smul (hLG g)
 
 /-- **Noether's theorem.** Let `L` be a smooth Lagrangian invariant under the tangent lift of a
-smooth action of `G`, and let `X` be a Lagrangian vector field, `ι_X ω_L = dE_L`. Along an
+smooth action of `G`, and let `X` be a Lagrangian vector field, `ι_X ω_L = -dE_L`. Along an
 integral curve `γ` of `X` on a preconnected set `s` of times, the Noether charges
 `⟨μ(FL v), ξ⟩ = FL(v)(ξ_M(x))` are constant. -/
 theorem momentMap_legendreMap_eq_of_isMIntegralCurveOn (hL : ContMDiff I.tangent 𝓘(ℝ, ℝ) ∞ L)

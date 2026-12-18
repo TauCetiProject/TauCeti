@@ -102,16 +102,17 @@ theorem contactization_liouvilleForm_apply_zeroSection (q : M) (s : ℝ)
     sub_zero]
 
 /-- **The exterior derivative of the one-jet form.** At a point `p` of `J¹M = T*M × ℝ`, read in the
-preferred chart at `p` itself, the exterior derivative of `dz - λ` is the canonical symplectic
-form `ω = -dλ` on the cotangent components: it pairs `v` and `w` to `w₁₂(v₁₁) - v₁₂(w₁₁)`, where
+preferred chart at `p` itself, the exterior derivative of `dz - λ` is the negated canonical
+symplectic form `-ω = -dλ` on the cotangent components: it pairs `v` and `w` to
+`w₁₂(v₁₁) - v₁₂(w₁₁)`, where
 `v = ((v₁₁, v₁₂), v₂)` with `v₁₁` a base coordinate and `v₁₂` a covector coordinate. -/
 theorem mextDeriv_contactization_liouvilleForm_apply (p : CotangentBundle I M × ℝ)
     (v w : TangentSpace ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ)) p) :
     mextDeriv (liouvilleForm I M).contactization.val p ![v, w] = w.1.2 v.1.1 - v.1.2 w.1.1 := by
-  rw [SmoothForm.mextDeriv_contactization_apply, ← symplecticForm_eq_neg_mextDerivₗ,
-    eval₂_symplecticForm, Manifold.tangentSpaceProdEquiv_apply,
-    Manifold.tangentSpaceProdEquiv_apply]
-  exact strongDualCotangentSymplecticForm_apply (V := E) v.1 w.1
+  rw [SmoothForm.mextDeriv_contactization_apply, ← symplecticForm_eq_mextDerivₗ,
+    SmoothBundleForm.eval₂_neg, eval₂_symplecticForm, Manifold.tangentSpaceProdEquiv_apply,
+    Manifold.tangentSpaceProdEquiv_apply, strongDualCotangentSymplecticForm_apply (V := E) v.1 w.1,
+    neg_sub]
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 

@@ -14,7 +14,7 @@ import TauCeti.Analysis.Convex.Halfspace
 # Local convexity of the weight model
 
 Let `α : ι → 𝔱*` be a finite family of weights and let
-`μ(q, p) = -½ Σ_i (q_i² + p_i²) α_i` be the moment map of the weight model on `ℂ^ι`
+`μ(q, p) = ½ Σ_i (q_i² + p_i²) α_i` be the moment map of the weight model on `ℂ^ι`
 (`TauCeti.weightMomentMap`), the local model of a Hamiltonian torus action near a fixed point.
 This file proves the two local properties of `μ` from which the local-to-global principle of
 Condevaux–Dazord–Molino and Hilgert–Neeb–Plank deduces convexity of the image and connectedness of
@@ -23,7 +23,7 @@ small invariant balls, are preconnected.
 
 Both reduce to the map `Φ(q, p) = ((q_i² + p_i²) / 2)_i` of half squared radii
 (`TauCeti.halfSqRadii`), onto the closed orthant of `ℝ^ι`, since `μ = L ∘ Φ` for the linear map
-`L a = Σ_i a_i (-α_i)` (`TauCeti.weightMomentMap_eq_linearCombination_comp_halfSqRadii`).
+`L a = Σ_i a_i α_i` (`TauCeti.weightMomentMap_eq_linearCombination_comp_halfSqRadii`).
 
 * Polar coordinates `z_i = √(2 s_i) e^{i θ_i}` exhibit `Φ⁻¹(S)`, for a convex set `S`, as the image
   of the preconnected set `ℝ^ι × (S ∩ [0, ∞)^ι)`; so `Φ⁻¹(S)` is preconnected
@@ -183,7 +183,7 @@ theorem convex_range_weightMomentMap (α : ι → StrongDual ℝ 𝔱) :
 
 /-- **Preimages of convex sets under the weight model moment map are preconnected.** For every
 convex set `S ⊆ 𝔱*`, the set of points of `ℂ^ι` mapped into `S` by
-`μ(q, p) = -½ Σ_i (q_i² + p_i²) α_i` is preconnected, for arbitrary weights `α`. -/
+`μ(q, p) = ½ Σ_i (q_i² + p_i²) α_i` is preconnected, for arbitrary weights `α`. -/
 theorem isPreconnected_preimage_weightMomentMap (α : ι → StrongDual ℝ 𝔱)
     {S : Set (StrongDual ℝ 𝔱)} (hS : Convex ℝ S) : IsPreconnected (weightMomentMap α ⁻¹' S) := by
   rw [weightMomentMap_eq_linearCombination_comp_halfSqRadii, preimage_comp]
@@ -205,7 +205,7 @@ theorem isPreconnected_preimage_weightMomentMap_inter (α : ι → StrongDual �
   exact isPreconnected_preimage_halfSqRadii ((hS.linear_preimage _).inter (convex_setOf_sum_lt _))
 
 /-- **The image of an invariant ball is convex.** The moment map
-`μ(q, p) = -½ Σ_i (q_i² + p_i²) α_i` of the weight model sends every invariant ball
+`μ(q, p) = ½ Σ_i (q_i² + p_i²) α_i` of the weight model sends every invariant ball
 `‖q‖² + ‖p‖² < r` of `ℂ^ι` onto a convex set, for arbitrary weights `α`. -/
 theorem convex_image_weightMomentMap_setOf_lt (α : ι → StrongDual ℝ 𝔱) (r : ℝ) :
     Convex ℝ (weightMomentMap α '' {x | ‖x.1‖ ^ 2 + ‖x.2‖ ^ 2 < r}) := by
@@ -215,7 +215,7 @@ theorem convex_image_weightMomentMap_setOf_lt (α : ι → StrongDual ℝ 𝔱) 
   exact ((convex_setOf_sum_lt _).inter (convex_Ici 0)).linear_image _
 
 /-- **The weight model moment map is open onto its image.** The moment map
-`μ(q, p) = -½ Σ_i (q_i² + p_i²) α_i` sends every neighbourhood of a point `z` of `ℂ^ι` onto a
+`μ(q, p) = ½ Σ_i (q_i² + p_i²) α_i` sends every neighbourhood of a point `z` of `ℂ^ι` onto a
 neighbourhood of `μ(z)` in the moment cone, the image of `μ`, for arbitrary weights `α`. -/
 theorem image_mem_nhdsWithin_range_weightMomentMap (α : ι → StrongDual ℝ 𝔱)
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
@@ -226,7 +226,7 @@ theorem image_mem_nhdsWithin_range_weightMomentMap (α : ι → StrongDual ℝ �
   obtain ⟨N', hN', hN'N⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1
     (image_halfSqRadii_mem_nhdsWithin x hN)
   exact mem_of_superset
-    ((Fintype.linearCombination ℝ (-α)).image_inter_Ici_mem_nhdsWithin
+    ((Fintype.linearCombination ℝ α).image_inter_Ici_mem_nhdsWithin
       (range_halfSqRadii.subset (mem_range_self x)) hN')
     (image_mono hN'N)
 

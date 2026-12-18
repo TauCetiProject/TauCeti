@@ -30,16 +30,16 @@ lattice `Λ = ⊕ j, p ℤ dφ_j` spanned by the **period forms** `p • dφ_j`
 (`TauCeti.isLocalFrameOn_torusPeriodForm`, `TauCeti.isClosed_torusPeriodForm`).
 
 * **The model.** The map `T*Tⁿ / Λ → T²ⁿ` sending the class of a covector `ξ` over `[φ]` with
-  actions `I_j = ξ(e_j)` (`TauCeti.CotangentBundle.torusActions`) to `θ = [-I]`, `φ = [φ]` is well
+  actions `I_j = ξ(e_j)` (`TauCeti.CotangentBundle.torusActions`) to `θ = [I]`, `φ = [φ]` is well
   defined, since the lattice translations shift the actions by `p ℤ^ι`, and it is a diffeomorphism
   (`TauCeti.CotangentBundle.LatticeQuotient.torusDiffeomorph`). Its inverse sends `(θ, φ)` to the
-  class of the covector `-∑ j, θ_j dφ_j` at `[φ]`, that is `p_φ = -θ`
+  class of the covector `∑ j, θ_j dφ_j` at `[φ]`, that is `p_φ = θ`
   (`TauCeti.CotangentBundle.LatticeQuotient.torusDiffeomorph_symm_apply`). It covers the identity
   of `Tⁿ` (`TauCeti.CotangentBundle.LatticeQuotient.torusDiffeomorph_apply_inr`) and pulls `σ` back
-  to the symplectic form of `T*Tⁿ / Λ` descended from `ω = -dλ`
+  to the symplectic form of `T*Tⁿ / Λ` descended from `ω = dλ`
   (`TauCeti.CotangentBundle.LatticeQuotient.mpullback_torusDiffeomorph_torusSymplecticForm`). On
   the cover `κ(φ, I) = ∑ j, I_j dφ_j` (`TauCeti.CotangentBundle.actionAngleCover`) both sides are
-  `∑ j, dφ_j ∧ dI_j`, which is `∑ j, dθ_j ∧ dφ_j` for `θ = -I`.
+  `∑ j, dI_j ∧ dφ_j`, which is `∑ j, dθ_j ∧ dφ_j` for `θ = I`.
 * **Consequences for the fibration.** Transporting the properties of `T*Tⁿ / Λ → Tⁿ` along this
   symplectomorphism, `(θ, φ) ↦ φ` is a regular Lagrangian torus fibration of `(T²ⁿ, σ)`
   (`TauCeti.isLagrangianTorusFibration_torusSymplecticForm`). Its period lattice at every point is
@@ -59,7 +59,7 @@ lattice `Λ = ⊕ j, p ℤ dφ_j` spanned by the **period forms** `p • dφ_j`
 ## Main definitions
 
 * `TauCeti.CotangentBundle.LatticeQuotient.torusDiffeomorph p`: the diffeomorphism
-  `T*Tⁿ / Λ ≃ T²ⁿ`, `[ξ] ↦ ([-I(ξ)], π ξ)`.
+  `T*Tⁿ / Λ ≃ T²ⁿ`, `[ξ] ↦ ([I(ξ)], π ξ)`.
 
 ## Main results
 
@@ -100,22 +100,22 @@ open LatticeCover
 
 /-! ### The cover -/
 
-/-- The linear isomorphism `(φ, I) ↦ (-I, φ)` from `ℝ^ι × ℝ^ι` onto `ℝ^(ι ⊕ ι)`: the left copy of
-`ι` receives the negated actions and the right copy the angles of the base. -/
+/-- The linear isomorphism `(φ, I) ↦ (I, φ)` from `ℝ^ι × ℝ^ι` onto `ℝ^(ι ⊕ ι)`: the left copy of
+`ι` receives the actions and the right copy the angles of the base. -/
 private def anglesActionsEquiv : ((ι → ℝ) × (ι → ℝ)) ≃L[ℝ] (ι ⊕ ι → ℝ) :=
   LinearEquiv.toContinuousLinearEquiv
-    { toFun := fun x ↦ Sum.elim (-x.2) x.1
-      invFun := fun t ↦ (fun j ↦ t (.inr j), fun j ↦ -t (.inl j))
-      map_add' := fun x y ↦ by ext (i | i) <;> simp [add_comm]
+    { toFun := fun x ↦ Sum.elim x.2 x.1
+      invFun := fun t ↦ (fun j ↦ t (.inr j), fun j ↦ t (.inl j))
+      map_add' := fun x y ↦ by ext (i | i) <;> simp
       map_smul' := fun c x ↦ by ext (i | i) <;> simp
       left_inv := fun x ↦ by ext <;> simp
       right_inv := fun t ↦ by ext (i | i) <;> simp }
 
 private theorem anglesActionsEquiv_apply (x : (ι → ℝ) × (ι → ℝ)) :
-    anglesActionsEquiv (ι := ι) x = Sum.elim (-x.2) x.1 :=
+    anglesActionsEquiv (ι := ι) x = Sum.elim x.2 x.1 :=
   (rfl)
 
-/-- The comparison map after the cover, `(φ, I) ↦ ([-I], [φ])`. -/
+/-- The comparison map after the cover, `(φ, I) ↦ ([I], [φ])`. -/
 private def torusCoverMap : (ι → ℝ) × (ι → ℝ) → ι ⊕ ι → AddCircle p :=
   (fun t i ↦ (t i : AddCircle p)) ∘ anglesActionsEquiv
 
@@ -130,7 +130,7 @@ private theorem hasMFDerivAt_torusCoverMap (x : (ι → ℝ) × (ι → ℝ)) :
 private theorem mfderiv_torusCoverMap_apply (x : (ι → ℝ) × (ι → ℝ))
     (v : TangentSpace 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) x) :
     mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ))
-      (torusCoverMap (ι := ι) p) x v = Sum.elim (-v.2) v.1 := by
+      (torusCoverMap (ι := ι) p) x v = Sum.elim v.2 v.1 := by
   rw [(hasMFDerivAt_torusCoverMap p x).mfderiv]
   exact anglesActionsEquiv_apply v
 
@@ -151,7 +151,7 @@ private theorem surjective_mk_comp_actionAngleCover :
   (mk_surjective _).comp (surjective_actionAngleCover p)
 
 /-- On the cover `κ`, the standard form of the torus pulled back along the comparison map is the
-canonical form `∑ j, dφ_j ∧ dI_j` of `T*Tⁿ`. -/
+canonical form `∑ j, dI_j ∧ dφ_j` of `T*Tⁿ`. -/
 private theorem mpullback_torusCoverMap_torusSymplecticForm :
     SmoothForm.mpullback (torusCoverMap (ι := ι) p) (isLocalDiffeomorph_torusCoverMap p).contMDiff
         (torusSymplecticForm fun _ ↦ p) =
@@ -163,21 +163,21 @@ private theorem mpullback_torusCoverMap_torusSymplecticForm :
     eval₂_symplecticForm_mfderiv_actionAngleCover, mfderiv_torusCoverMap_apply,
     mfderiv_torusCoverMap_apply]
   refine (eval₂_torusSymplecticForm _ _ _ _).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-  simp only [Sum.elim_inl, Sum.elim_inr, Pi.neg_apply]
+  simp only [Sum.elim_inl, Sum.elim_inr]
   ring
 
 /-! ### The comparison map -/
 
-/-- The comparison map on a covector `ξ` of `Tⁿ`: the angles `θ = [-I(ξ)]`, for the actions
+/-- The comparison map on a covector `ξ` of `Tⁿ`: the angles `θ = [I(ξ)]`, for the actions
 `I_j(ξ) = ξ(e_j)`, and the base point. -/
 private def toTorusCover
     (z : CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) :
     ι ⊕ ι → AddCircle p :=
-  Sum.elim (fun j ↦ ((-z.snd (Pi.basisFun ℝ ι j) : ℝ) : AddCircle p)) z.proj
+  Sum.elim (fun j ↦ ((z.snd (Pi.basisFun ℝ ι j) : ℝ) : AddCircle p)) z.proj
 
 private theorem toTorusCover_eq [DecidableEq ι]
     (z : CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) :
-    toTorusCover p z = Sum.elim (fun j ↦ ((-torusActions p z j : ℝ) : AddCircle p)) z.proj := by
+    toTorusCover p z = Sum.elim (fun j ↦ ((torusActions p z j : ℝ) : AddCircle p)) z.proj := by
   simp only [toTorusCover, torusActions_apply, Pi.basisFun_apply]
 
 /-- Translating a covector by `∑ i, k_i p dφ_i` shifts its actions by `p k`. -/
@@ -207,7 +207,7 @@ private theorem toTorusCover_add_sum
   simp only [toTorusCover_eq, torusActions_add_sum]
   congr 1
   funext j
-  rw [Pi.add_apply, neg_add, ← neg_mul, ← Int.cast_neg, AddCircle.coe_add_int_mul_period]
+  rw [Pi.add_apply, AddCircle.coe_add_int_mul_period]
 
 /-- Raising the actions by `p m`, `m ∈ ℤ^ι`, does not change the class of a covector. -/
 private theorem mk_actionAngleCover_add (θ I : ι → ℝ) (m : ι → ℤ) :
@@ -217,7 +217,7 @@ private theorem mk_actionAngleCover_add (θ I : ι → ℝ) (m : ι → ℤ) :
   refine (mk_eq_mk_iff _).2 ⟨m, ext_torusActions p (by simp) ?_⟩
   rw [torusActions_add_sum, torusActions_actionAngleCover, torusActions_actionAngleCover]
 
-/-- The comparison map `T*Tⁿ / Λ → T²ⁿ`, `[ξ] ↦ ([-I(ξ)], π ξ)`. -/
+/-- The comparison map `T*Tⁿ / Λ → T²ⁿ`, `[ξ] ↦ ([I(ξ)], π ξ)`. -/
 private def toTorus
     (z : LatticeQuotient (torusPeriodForm p) (isLocalFrameOn_torusPeriodForm (ι := ι) p)) :
     ι ⊕ ι → AddCircle p :=
@@ -230,7 +230,7 @@ private theorem toTorus_mk
 
 private theorem toTorus_mk_actionAngleCover (θ I : ι → ℝ) :
     toTorus p (mk (isLocalFrameOn_torusPeriodForm p) (actionAngleCover p (θ, I))) =
-      Sum.elim (fun j ↦ ((-I j : ℝ) : AddCircle p)) fun j ↦ (θ j : AddCircle p) := by
+      Sum.elim (fun j ↦ ((I j : ℝ) : AddCircle p)) fun j ↦ (θ j : AddCircle p) := by
   classical
   rw [toTorus_mk, toTorusCover_eq, torusActions_actionAngleCover, proj_actionAngleCover]
 
@@ -256,11 +256,11 @@ private theorem bijective_toTorus : Bijective (toTorus (ι := ι) p) := by
     simp only [comp_apply, toTorus_mk_actionAngleCover] at hzz' ⊢
     have hθ : (fun j ↦ (θ j : AddCircle p)) = fun j ↦ (θ' j : AddCircle p) :=
       funext fun j ↦ congrFun hzz' (.inr j)
-    have hI : (fun j ↦ ((-I j : ℝ) : AddCircle p)) = fun j ↦ ((-I' j : ℝ) : AddCircle p) :=
+    have hI : (fun j ↦ ((I j : ℝ) : AddCircle p)) = fun j ↦ ((I' j : ℝ) : AddCircle p) :=
       funext fun j ↦ congrFun hzz' (.inl j)
     -- Actions with the same classes in the torus differ by `p ℤ^ι`.
     obtain ⟨-, m, hm⟩ :=
-      (actionAngleCover_eq_actionAngleCover_iff p).1 (actionAngleCover_congr_coe p hI 0)
+      (actionAngleCover_eq_actionAngleCover_iff p).1 (actionAngleCover_congr_coe p hI.symm 0)
     have hII' : I = I' + fun j ↦ m j * p := by
       funext j
       have hj := congrFun hm j
@@ -279,7 +279,7 @@ private theorem bijective_toTorus : Bijective (toTorus (ι := ι) p) := by
 /-- **The standard symplectic torus as a lattice quotient.** For the lattice `Λ` spanned by the
 period forms `p • dφ_j` of the torus `Tⁿ = ι → AddCircle p`, the diffeomorphism
 `T*Tⁿ / Λ ≃ (ι ⊕ ι → AddCircle p)` sends the class of a covector `ξ` with actions `I(ξ)` to the
-angles `θ = [-I(ξ)]` and the base point `φ = π ξ`. It is symplectic for the standard form
+angles `θ = [I(ξ)]` and the base point `φ = π ξ`. It is symplectic for the standard form
 `∑ j, dθ_j ∧ dφ_j` of the torus
 (`TauCeti.CotangentBundle.LatticeQuotient.mpullback_torusDiffeomorph_torusSymplecticForm`). -/
 def torusDiffeomorph :
@@ -292,29 +292,27 @@ def torusDiffeomorph :
 private theorem coe_torusDiffeomorph : ⇑(torusDiffeomorph (ι := ι) p) = toTorus p :=
   IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _
 
-/-- The diffeomorphism sends the class of a covector `ξ` to `([-I(ξ)], π ξ)`. -/
+/-- The diffeomorphism sends the class of a covector `ξ` to `([I(ξ)], π ξ)`. -/
 @[simp]
 theorem torusDiffeomorph_mk [DecidableEq ι]
     (z : CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) :
     torusDiffeomorph p (mk (isLocalFrameOn_torusPeriodForm p) z) =
-      Sum.elim (fun j ↦ ((-torusActions p z j : ℝ) : AddCircle p)) z.proj := by
+      Sum.elim (fun j ↦ ((torusActions p z j : ℝ) : AddCircle p)) z.proj := by
   rw [coe_torusDiffeomorph, toTorus_mk, toTorusCover_eq]
 
-/-- The diffeomorphism sends the class of `κ(φ, I) = ∑ j, I_j dφ_j` to `([-I], [φ])`. -/
+/-- The diffeomorphism sends the class of `κ(φ, I) = ∑ j, I_j dφ_j` to `([I], [φ])`. -/
 theorem torusDiffeomorph_mk_actionAngleCover (φ I : ι → ℝ) :
     torusDiffeomorph p (mk (isLocalFrameOn_torusPeriodForm p) (actionAngleCover p (φ, I))) =
-      Sum.elim (fun j ↦ ((-I j : ℝ) : AddCircle p)) fun j ↦ (φ j : AddCircle p) := by
+      Sum.elim (fun j ↦ ((I j : ℝ) : AddCircle p)) fun j ↦ (φ j : AddCircle p) := by
   rw [coe_torusDiffeomorph, toTorus_mk_actionAngleCover]
 
-/-- The inverse diffeomorphism sends `(θ, φ)` to the class of the covector `-∑ j, θ_j dφ_j` at
-`[φ]`, with momenta `p_φ = -θ`. -/
+/-- The inverse diffeomorphism sends `(θ, φ)` to the class of the covector `∑ j, θ_j dφ_j` at
+`[φ]`, with momenta `p_φ = θ`. -/
 theorem torusDiffeomorph_symm_apply (θ φ : ι → ℝ) :
     (torusDiffeomorph p).symm
         (Sum.elim (fun j ↦ (θ j : AddCircle p)) fun j ↦ (φ j : AddCircle p)) =
-      mk (isLocalFrameOn_torusPeriodForm p) (actionAngleCover p (φ, -θ)) := by
-  have h := torusDiffeomorph_mk_actionAngleCover p φ (-θ)
-  simp only [Pi.neg_apply, neg_neg] at h
-  rw [← h, Diffeomorph.symm_apply_apply]
+      mk (isLocalFrameOn_torusPeriodForm p) (actionAngleCover p (φ, θ)) := by
+  rw [← torusDiffeomorph_mk_actionAngleCover, Diffeomorph.symm_apply_apply]
 
 /-- **The diffeomorphism covers the identity of the base**: the `φ`-coordinates of the image of a
 class are its base point. -/
@@ -328,13 +326,13 @@ theorem torusDiffeomorph_apply_inr
 
 /-- **The comparison diffeomorphism is symplectic**: it pulls the standard symplectic form
 `∑ j, dθ_j ∧ dφ_j` of `ι ⊕ ι → AddCircle p` back to the symplectic form of `T*Tⁿ / Λ` descended
-from the canonical form `ω = -dλ`. -/
+from the canonical form `ω = dλ`. -/
 theorem mpullback_torusDiffeomorph_torusSymplecticForm :
     SmoothForm.mpullback (torusDiffeomorph (ι := ι) p) (torusDiffeomorph p).contMDiff
         (torusSymplecticForm fun _ ↦ p) =
       symplecticForm (isLocalFrameOn_torusPeriodForm p) (isClosed_torusPeriodForm p) := by
   have hΨ := isLocalDiffeomorph_mk_comp_actionAngleCover (ι := ι) p
-  -- Both forms pull back along the cover `(φ, I) ↦ [κ(φ, I)]` to `∑ j, dφ_j ∧ dI_j`.
+  -- Both forms pull back along the cover `(φ, I) ↦ [κ(φ, I)]` to `∑ j, dI_j ∧ dφ_j`.
   have key : SmoothForm.mpullback _ hΨ.contMDiff
       (SmoothForm.mpullback (torusDiffeomorph (ι := ι) p) (torusDiffeomorph (ι := ι) p).contMDiff
         (torusSymplecticForm fun _ ↦ p)) =
@@ -417,7 +415,7 @@ theorem isLagrangianMap_torusSymplecticForm_sumElim_zero :
       rw [torusActions_apply, map_zero]
       -- The zero section takes the zero covector at `φ`.
       exact zero_apply _
-    rw [h0, neg_zero, AddCircle.coe_zero, Pi.zero_apply]
+    rw [h0, AddCircle.coe_zero, Pi.zero_apply]
   rw [hsec, (isSymplectic_symplecticForm (isLocalFrameOn_torusPeriodForm p)
       (isClosed_torusPeriodForm p)).isNondegenerate.isLagrangianMap_diffeomorph_comp_iff
       (hσ₂ := (isSymplectic_torusSymplecticForm _).isNondegenerate)

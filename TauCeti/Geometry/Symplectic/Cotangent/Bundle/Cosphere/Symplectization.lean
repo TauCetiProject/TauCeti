@@ -14,7 +14,7 @@ public import TauCeti.Topology.VectorBundle.ZeroSection
 # The punctured cotangent bundle is the symplectization of the unit cosphere bundle
 
 Let `M` be a smooth Riemannian manifold without boundary, with cotangent bundle `T*M`, Liouville
-form `λ = p dq` and canonical symplectic form `ω = -dλ`. The unit cosphere bundle
+form `λ = p dq` and canonical symplectic form `ω = dλ`. The unit cosphere bundle
 `S*M = {‖p‖ = 1}` carries the two contact forms `α_b = -λ|S*M` and `α_g = λ|S*M = -α_b`
 (`TauCeti.CotangentBundle.isContactForm_mpullback_neg_liouvilleForm_cosphereBundle`). This file
 identifies the **punctured cotangent bundle** `T*M \ 0` of nonzero covectors
@@ -32,22 +32,22 @@ punctured bundle does not depend on the metric; only `Φ` does.
 Since `Φ` multiplies a unit covector by `eᵗ` without moving its base point, it pulls `λ` back to
 `eᵗ λ|S*M`, the symplectization form `eᵗ α_g` of `TauCeti.SmoothForm.symplectization`
 (`TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_liouvilleForm`), and `-λ`
-back to `θ = eᵗ α_b`. Taking exterior derivatives, `Φ` pulls the canonical form `ω = -dλ` back
-to `dθ`:
+back to `eᵗ α_b`. Taking exterior derivatives, `Φ` pulls the canonical form `ω = dλ` back
+to `d(eᵗ α_g)`:
 
-`Φ^* ω = d(eᵗ α_b)`
+`Φ^* ω = d(eᵗ α_g)`
 
 (`TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_symplecticForm`). So `Φ` is
-a symplectomorphism from the symplectization of the contact manifold `(S*M, α_b)` onto
-`(T*M \ 0, ω)`. For the opposite contact form `α_g` the same map pulls `ω` back to
-`-d(eᵗ α_g)`, so it is anti-symplectic for the symplectization form `d(eᵗ α_g)`
+a symplectomorphism from the symplectization of the contact manifold `(S*M, α_g)` onto
+`(T*M \ 0, ω)`. For the opposite contact form `α_b` the same map pulls `ω` back to
+`-d(eᵗ α_b)`, so it is anti-symplectic for the symplectization form `d(eᵗ α_b)`
 (`TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_neg_symplecticForm`). In
-the coordinate `r = eᵗ` these read `Φ^* ω = d(r α_b) = -d(r α_g)`.
+the coordinate `r = eᵗ` these read `Φ^* ω = d(r α_g) = -d(r α_b)`.
 
 The curve `t ↦ eᵗ z` is the integral curve through `z` of the radial field `Z = p ∂_p`
-(`TauCeti.isMIntegralCurve_vectorBundleEulerField`), the Liouville field of the primitive `-λ` of
+(`TauCeti.isMIntegralCurve_vectorBundleEulerField`), the Liouville field of the primitive `λ` of
 `ω` (`TauCeti.CotangentBundle.symplecticForm_interior_vectorBundleEulerField`). So `Φ` is the
-Liouville flow map of `S*M`, and `Φ^* (-λ) = eᵗ α_b` is the cotangent case of the identity for
+Liouville flow map of `S*M`, and `Φ^* λ = eᵗ α_g` is the cotangent case of the identity for
 Liouville flows of `TauCeti.mpullback_globalFlow_comp_eq_symplectization`. Here it is proved
 directly: the Liouville form is linear on fibres, so it pulls back along `(t, y) ↦ eᵗ ι(y)` to
 `eᵗ ι^* λ` for every smooth family `ι` of covectors, with no flow or completeness argument
@@ -70,9 +70,9 @@ directly: the Liouville form is linear on fibres, so it pulls back along `(t, y)
   `TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_neg_liouvilleForm`: `Φ`
   pulls `λ` and `-λ` back to `eᵗ α_g` and `eᵗ α_b`.
 * `TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_symplecticForm`: `Φ` pulls
-  `ω` back to `d(eᵗ α_b)`.
+  `ω` back to `d(eᵗ α_g)`.
 * `TauCeti.CotangentBundle.mpullback_cosphereSymplectizationDiffeomorph_neg_symplecticForm`: `Φ`
-  pulls `-ω` back to `d(eᵗ α_g)`.
+  pulls `-ω` back to `d(eᵗ α_b)`.
 
 ## References
 
@@ -284,8 +284,8 @@ theorem mpullback_cosphereSymplectizationDiffeomorph_neg_liouvilleForm :
     mpullback_expSMul_neg_liouvilleForm]
 
 /-- **The punctured cotangent bundle is symplectomorphic to the symplectization of
-`(S*M, α_b)`.** The radial diffeomorphism pulls the canonical symplectic form `ω = -dλ` back to
-`d(eᵗ α_b)`, the exterior derivative of the symplectization form of `α_b = -λ|S*M`. -/
+`(S*M, α_g)`.** The radial diffeomorphism pulls the canonical symplectic form `ω = dλ` back to
+`d(eᵗ α_g)`, the exterior derivative of the symplectization form of `α_g = λ|S*M`. -/
 theorem mpullback_cosphereSymplectizationDiffeomorph_symplecticForm :
     SmoothForm.mpullback (cosphereSymplectizationDiffeomorph I M)
         (cosphereSymplectizationDiffeomorph I M).contMDiff
@@ -294,13 +294,13 @@ theorem mpullback_cosphereSymplectizationDiffeomorph_symplecticForm :
       mextDerivₗ (𝓘(ℝ).prod 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)) 1
         (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
           isSmoothEmbedding_coe_cosphereBundle.contMDiff
-          (-liouvilleForm I M)).symplectization := by
+          (liouvilleForm I M)).symplectization := by
   rw [mpullback_cosphereSymplectizationDiffeomorph_mpullback_subtypeVal,
     mpullback_expSMul_symplecticForm]
 
-/-- **The radial diffeomorphism is anti-symplectic for the symplectization of `(S*M, α_g)`.** It
-pulls minus the canonical symplectic form, `-ω = dλ`, back to `d(eᵗ α_g)`, the exterior derivative
-of the symplectization form of `α_g = λ|S*M`. -/
+/-- **The radial diffeomorphism is anti-symplectic for the symplectization of `(S*M, α_b)`.** It
+pulls minus the canonical symplectic form, `-ω = -dλ`, back to `d(eᵗ α_b)`, the exterior
+derivative of the symplectization form of `α_b = -λ|S*M`. -/
 theorem mpullback_cosphereSymplectizationDiffeomorph_neg_symplecticForm :
     SmoothForm.mpullback (cosphereSymplectizationDiffeomorph I M)
         (cosphereSymplectizationDiffeomorph I M).contMDiff
@@ -309,7 +309,7 @@ theorem mpullback_cosphereSymplectizationDiffeomorph_neg_symplecticForm :
       mextDerivₗ (𝓘(ℝ).prod 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)) 1
         (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
           isSmoothEmbedding_coe_cosphereBundle.contMDiff
-          (liouvilleForm I M)).symplectization := by
+          (-liouvilleForm I M)).symplectization := by
   rw [mpullback_cosphereSymplectizationDiffeomorph_mpullback_subtypeVal,
     mpullback_expSMul_neg_symplecticForm]
 

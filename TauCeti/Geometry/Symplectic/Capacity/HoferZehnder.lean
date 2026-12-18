@@ -26,7 +26,7 @@ Let `σ` be a smooth two-form on a manifold `M`, and let `U, W ⊆ M`. A functio
   (`TauCeti.IsHZNormalized`, the normalisation shared with the relative capacity);
 * `F` attains its maximum on a nonempty open set;
 * the Hamiltonian vector field `X_F` (`TauCeti.SmoothTwoForm.hamiltonianVectorField`, which
-  satisfies `ι_{X_F} σ = dF` when `σ` is nondegenerate and `M` is finite-dimensional) has no
+  satisfies `ι_{X_F} σ = -dF` when `σ` is nondegenerate and `M` is finite-dimensional) has no
   **fast periodic orbits contractible in `W`**: every integral curve `γ` of `X_F` that is
   `T`-periodic for some `0 < T ≤ 1`, and whose loop `ℝ/Tℤ → W` is contractible in `W`, is
   constant.

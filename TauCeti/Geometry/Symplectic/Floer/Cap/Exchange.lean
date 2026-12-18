@@ -29,7 +29,7 @@ classes of these loops is the class of the pair of pants `u ∘ Φ_c`: the cap c
 input caps along the seamed pair of pants of `u ∘ Φ_c`
 (`TauCeti.Floer.pairOfPantsHom`), compared with the output cap. This is the class in the energy
 identity of the family, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_sub_action`.
+`integral_floerEnergyDensity_exchangePerturbation_eq_action_sub_action_sub_action`.
 
 * **Continuous families.** Let `c μ ∈ [-1, 1]` and maps `u μ` of `S`, `μ ∈ [0, 1]`, be continuous
   jointly in `μ` and the point, with loops along the input ends and along the output end

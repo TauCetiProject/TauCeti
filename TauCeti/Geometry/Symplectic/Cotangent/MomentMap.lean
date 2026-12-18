@@ -38,7 +38,7 @@ fields (`TauCeti.InfinitesimalAction.cotangentLinear`). Then:
 * `μ` is a moment map of this action (`TauCeti.isMomentMap_cotangentMomentMap`), and it is the
   contraction of the Liouville form with the generating vector fields,
   `⟨μ, A⟩ = λ(A_{T*V})` (`TauCeti.cotangentLiouvilleForm_cotangentLiftLieHom`);
-* `μ` is infinitesimally equivariant, `{μ_A, μ_B} = μ_{⁅A, B⁆}`
+* `μ` is infinitesimally equivariant, `{μ_A, μ_B} = -μ_{⁅A, B⁆}`
   (`TauCeti.poissonBracket_cotangentMomentMap`);
 * the cotangent lift of `g` carries the generating field of `A` to that of `g A g⁻¹`
   (`ContinuousLinearEquiv.cotangent_cotangentLiftLieHom`).
@@ -219,11 +219,11 @@ theorem isMomentMap_cotangentMomentMap :
     cotangentLiftSpLieHom
 
 /-- **The cotangent moment map is infinitesimally equivariant**: it intertwines the commutator
-bracket of `gl(V)` with the Poisson bracket, `{μ_A, μ_B} = μ_{⁅A, B⁆}`. -/
+bracket of `gl(V)` with minus the Poisson bracket, `{μ_A, μ_B} = -μ_{⁅A, B⁆}`. -/
 theorem poissonBracket_cotangentMomentMap (A B : Module.End ℝ V) (x : V × StrongDual ℝ V) :
     (strongDualCotangentSymplecticForm (V := V)).constSmooth.poissonBracket
       (fun y ↦ cotangentMomentMap y A) (fun y ↦ cotangentMomentMap y B) x =
-      cotangentMomentMap x ⁅A, B⁆ := by
+      -cotangentMomentMap x ⁅A, B⁆ := by
   simp only [cotangentMomentMap_apply_eq_linearMomentMap,
     SymplecticForm.poissonBracket_linearMomentMap, LieHom.map_lie]
 

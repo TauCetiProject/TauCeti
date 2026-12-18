@@ -36,20 +36,20 @@ the skew product of the standard structure `j` of `ℝ × ℝ` and `J(z, x)` alo
   Floer solutions at a domain point `z`, are holomorphic for `J` frozen at `z`, not for an
   unrelated global structure.
 
-For a constant `c` consider the two-form `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × M`, where
+For a constant `c` consider the two-form `Ω_c = pr₂^* ω - dK + c ds ∧ dt` on `(ℝ × ℝ) × M`, where
 `dK` is the exterior derivative of the one-form `K_s ds + K_t dt`; its value on tangent vectors
 `ζ`, `ζ'` is computed from the derivatives of `K_s` and `K_t` on the product
 (`TauCeti.SmoothTwoForm.floerGraphForm`). For a fibrewise nondegenerate `ω` the curvature
-`R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}` measures how far it is from a split form:
+`R_K = ∂_s K_t - ∂_t K_s + {K_s, K_t}` measures how far it is from a split form:
 
-`Ω_c((ξ, v), (ξ', v')) = ω(v - X_K ξ, v' - X_K ξ') + (c + R_K) (ds ∧ dt)(ξ, ξ')`
+`Ω_c((ξ, v), (ξ', v')) = ω(v - X_K ξ, v' - X_K ξ') + (c - R_K) (ds ∧ dt)(ξ, ξ')`
 
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerGraphForm_eq`). Consequently `Ω_c` is the skew
-product of `(c + R_K) ds ∧ dt` and `ω` along `X_K`
+product of `(c - R_K) ds ∧ dt` and `ω` along `X_K`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerGraphForm_eq_skewProd`), and it tames `J_K` wherever
-`c + R_K > 0` and `ω` tames `J`
+`c - R_K > 0` and `ω` tames `J`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerGraphForm_floerGraphAlmostComplex_pos`). On a graph,
-`Ω_c(∂_s Γ_u, ∂_t Γ_u)` is the Floer energy density of `u` plus `c + R_K`
+`Ω_c(∂_s Γ_u, ∂_t Γ_u)` is the Floer energy density of `u` plus `c - R_K`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.floerGraphForm_graph`). On a domain of finite area with
 bounded curvature, a large constant `c` therefore makes the `Ω_c`-energy of the graph the Floer
 energy plus a bounded term. This is how compactness for unperturbed pseudoholomorphic curves in
@@ -237,7 +237,7 @@ end AlmostComplex
 
 section TamingForm
 
-/-- **Gromov's taming form** `Ω_c = pr₂^* ω + dK + c ds ∧ dt` on `(ℝ × ℝ) × M`, evaluated at the
+/-- **Gromov's taming form** `Ω_c = pr₂^* ω - dK + c ds ∧ dt` on `(ℝ × ℝ) × M`, evaluated at the
 point `p = (z, x)` on the tangent vectors `ζ = (ξ, v)` and `ζ' = (ξ', v')`. Here `dK` is the
 exterior derivative of the one-form `K_s ds + K_t dt` on the product,
 `dK_s(ζ) ds(ζ') + dK_t(ζ) dt(ζ') - dK_s(ζ') ds(ζ) - dK_t(ζ') dt(ζ)`, where the differential
@@ -246,7 +246,7 @@ domain and in the target. Where `K` is differentiable on the product manifold th
 there (`MDifferentiableAt.mvfderiv_prod_eq_add_apply`). -/
 def floerGraphForm (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → ℝ) (c : ℝ) (p : (ℝ × ℝ) × M)
     (ζ ζ' : (ℝ × ℝ) × TangentSpace I p.2) : ℝ :=
-  SmoothBundleForm.eval₂ ω p.2 ζ.2 ζ'.2 +
+  SmoothBundleForm.eval₂ ω p.2 ζ.2 ζ'.2 -
     ((fderiv ℝ (fun w ↦ Ks w p.2) p.1 ζ.1 + mvfderiv I (Ks p.1) p.2 ζ.2) * ζ'.1.1 +
         (fderiv ℝ (fun w ↦ Kt w p.2) p.1 ζ.1 + mvfderiv I (Kt p.1) p.2 ζ.2) * ζ'.1.2 -
       ((fderiv ℝ (fun w ↦ Ks w p.2) p.1 ζ'.1 + mvfderiv I (Ks p.1) p.2 ζ'.2) * ζ.1.1 +
@@ -256,7 +256,7 @@ def floerGraphForm (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → ℝ) (
 theorem floerGraphForm_def (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → ℝ) (c : ℝ)
     (p : (ℝ × ℝ) × M) (ζ ζ' : (ℝ × ℝ) × TangentSpace I p.2) :
     ω.floerGraphForm Ks Kt c p ζ ζ' =
-      SmoothBundleForm.eval₂ ω p.2 ζ.2 ζ'.2 +
+      SmoothBundleForm.eval₂ ω p.2 ζ.2 ζ'.2 -
         ((fderiv ℝ (fun w ↦ Ks w p.2) p.1 ζ.1 + mvfderiv I (Ks p.1) p.2 ζ.2) * ζ'.1.1 +
             (fderiv ℝ (fun w ↦ Kt w p.2) p.1 ζ.1 + mvfderiv I (Kt p.1) p.2 ζ.2) * ζ'.1.2 -
           ((fderiv ℝ (fun w ↦ Ks w p.2) p.1 ζ'.1 + mvfderiv I (Ks p.1) p.2 ζ'.2) * ζ.1.1 +
@@ -271,36 +271,36 @@ variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} (hω : ω.IsNondegen
 include hω
 
 /-- The differential of a perturbation component on the product, in terms of its domain
-derivatives in the two coordinate directions and the contraction of its Hamiltonian vector
-field. -/
+derivatives in the two coordinate directions and minus the contraction of its Hamiltonian
+vector field. -/
 private theorem fderiv_add_mvfderiv_apply (K : ℝ × ℝ → M → ℝ)
     (ζ : (ℝ × ℝ) × TangentSpace I p.2) :
     fderiv ℝ (fun w ↦ K w p.2) p.1 ζ.1 + mvfderiv I (K p.1) p.2 ζ.2 =
       ζ.1.1 * fderiv ℝ (fun w ↦ K w p.2) p.1 stdComplexLineReal +
-        ζ.1.2 * fderiv ℝ (fun w ↦ K w p.2) p.1 stdComplexLineImag +
+        ζ.1.2 * fderiv ℝ (fun w ↦ K w p.2) p.1 stdComplexLineImag -
           SmoothBundleForm.eval₂ ω p.2 (ω.hamiltonianVectorField (K p.1) p.2) ζ.2 := by
   have hcoord := (fderiv ℝ (fun w ↦ K w p.2) p.1 : (ℝ × ℝ) →ₗ[ℝ] ℝ).apply_stdComplexLine ζ.1
   simp only [ContinuousLinearMap.coe_coe, smul_eq_mul] at hcoord
-  rw [hcoord, hω.eval₂_hamiltonianVectorField]
+  rw [hcoord, hω.eval₂_hamiltonianVectorField, sub_neg_eq_add]
 
 /-- **The curvature identity for Gromov's taming form.** At `p = (z, x)`, the form
-`Ω_c = pr₂^* ω + dK + c ds ∧ dt` evaluates to `ω(v - X_K ξ, v' - X_K ξ')` plus `c + R_K(z, x)`
+`Ω_c = pr₂^* ω - dK + c ds ∧ dt` evaluates to `ω(v - X_K ξ, v' - X_K ξ')` plus `c - R_K(z, x)`
 times `(ds ∧ dt)(ξ, ξ')`, on tangent vectors `(ξ, v)` and `(ξ', v')`. -/
 theorem floerGraphForm_eq (c : ℝ) (ζ ζ' : (ℝ × ℝ) × TangentSpace I p.2) :
     ω.floerGraphForm Ks Kt c p ζ ζ' =
       SmoothBundleForm.eval₂ ω p.2 (ζ.2 - ω.hamiltonianOneForm Ks Kt p.1 p.2 ζ.1)
           (ζ'.2 - ω.hamiltonianOneForm Ks Kt p.1 p.2 ζ'.1) +
-        (c + ω.hamiltonianCurvature Ks Kt p.1 p.2) * (ζ.1.1 * ζ'.1.2 - ζ.1.2 * ζ'.1.1) := by
+        (c - ω.hamiltonianCurvature Ks Kt p.1 p.2) * (ζ.1.1 * ζ'.1.2 - ζ.1.2 * ζ'.1.1) := by
   rw [floerGraphForm_def, fderiv_add_mvfderiv_apply hω Ks, fderiv_add_mvfderiv_apply hω Ks,
     fderiv_add_mvfderiv_apply hω Kt, fderiv_add_mvfderiv_apply hω Kt, hamiltonianCurvature_def,
     poissonBracket_def]
   simp only [← hω.symplecticFormAt_apply, hamiltonianOneForm_apply]
   exact ((hω.symplecticFormAt p.2).apply_sub_smul_add_smul_add_mul _ _ _ _ _ _ _ _ _ _ _).symm
 
-/-- Where `c + R_K ≠ 0`, Gromov's taming form at `p = (z, x)` is the skew product of
-`(c + R_K(z, x)) ds ∧ dt` and `ω` along the Hamiltonian one-form `X_K(z, x)`. -/
+/-- Where `c - R_K ≠ 0`, Gromov's taming form at `p = (z, x)` is the skew product of
+`(c - R_K(z, x)) ds ∧ dt` and `ω` along the Hamiltonian one-form `X_K(z, x)`. -/
 theorem floerGraphForm_eq_skewProd {c : ℝ}
-    (hc : c + ω.hamiltonianCurvature Ks Kt p.1 p.2 ≠ 0) (ζ ζ' : (ℝ × ℝ) × TangentSpace I p.2) :
+    (hc : c - ω.hamiltonianCurvature Ks Kt p.1 p.2 ≠ 0) (ζ ζ' : (ℝ × ℝ) × TangentSpace I p.2) :
     ω.floerGraphForm Ks Kt c p ζ ζ' =
       ((stdSymplecticForm (V := ℝ)).rescale _ hc).skewProd (hω.symplecticFormAt p.2)
         (ω.hamiltonianOneForm Ks Kt p.1 p.2 : ℝ × ℝ →ₗ[ℝ] TangentSpace I p.2) ζ ζ' := by
@@ -310,11 +310,11 @@ theorem floerGraphForm_eq_skewProd {c : ℝ}
   ring
 
 /-- **Gromov's taming form tames Gromov's almost complex structure** at every point
-`p = (z, x)` where `ω` tames `J(z, x)` and `c + R_K(z, x) > 0`. -/
+`p = (z, x)` where `ω` tames `J(z, x)` and `c - R_K(z, x) > 0`. -/
 theorem floerGraphForm_floerGraphAlmostComplex_pos
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJ : (hω.symplecticFormAt p.2).Tames (J p.1 p.2)) {c : ℝ}
-    (hc : 0 < c + ω.hamiltonianCurvature Ks Kt p.1 p.2) {ζ : (ℝ × ℝ) × TangentSpace I p.2}
+    (hc : 0 < c - ω.hamiltonianCurvature Ks Kt p.1 p.2) {ζ : (ℝ × ℝ) × TangentSpace I p.2}
     (hζ : ζ ≠ 0) :
     0 < ω.floerGraphForm Ks Kt c p ζ (ω.floerGraphAlmostComplex J Ks Kt p ζ) := by
   rw [floerGraphForm_eq_skewProd hω hc.ne', floerGraphAlmostComplex_def]
@@ -322,12 +322,12 @@ theorem floerGraphForm_floerGraphAlmostComplex_pos
 
 /-- **The energy of a graph.** On the coordinate derivatives `∂_s Γ_u = (1, ∂_s u)` and
 `∂_t Γ_u = (i, ∂_t u)` of the graph `Γ_u(w) = (w, u w)`, Gromov's taming form evaluates to the Floer
-energy density of `u` plus `c + R_K(z, u z)`. -/
+energy density of `u` plus `c - R_K(z, u z)`. -/
 theorem floerGraphForm_graph (u : ℝ × ℝ → M) (z : ℝ × ℝ) (c : ℝ) :
     ω.floerGraphForm Ks Kt c (z, u z)
         (stdComplexLineReal, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (stdComplexLineImag, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) =
-      ω.floerEnergyDensity Ks Kt u z + (c + ω.hamiltonianCurvature Ks Kt z (u z)) := by
+      ω.floerEnergyDensity Ks Kt u z + (c - ω.hamiltonianCurvature Ks Kt z (u z)) := by
   rw [floerGraphForm_eq hω, floerEnergyDensity_def, perturbedMFDeriv_apply_stdComplexLineReal,
     perturbedMFDeriv_apply_stdComplexLineImag]
   simp [stdComplexLineReal, stdComplexLineImag]

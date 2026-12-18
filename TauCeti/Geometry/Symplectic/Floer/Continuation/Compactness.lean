@@ -20,7 +20,7 @@ perturbation `H_t dt`, which is the continuation homotopy from `H` to itself
 (`TauCeti.Floer.continuationHomotopy_self`). This file proves the interior part of Gromov–Floer
 compactness for both kinds of cylinders, for a symplectic vector space target `(V, ω)`.
 
-The input is the energy bound of continuation cylinders: if `H₀ - H₁ ≤ h` on `[0, 1]`, a solution
+The input is the energy bound of continuation cylinders: if `H₁ - H₀ ≤ h` on `[0, 1]`, a solution
 whose loop actions converge to `a₀` at the end `s → -∞` and to `a₁` at the end `s → ∞` has energy
 at most `a₁ - a₀ + ∫₀¹ h` over the fundamental strip `ℝ × [0, 1]`
 (`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_continuationHomotopy_le`). The energy
@@ -72,7 +72,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {H₀ H₁ : ℝ → V → ℝ}
 
 /-- **Continuation cylinders with bounded action change converge off finitely many bubbling
-points.** Let `H₀` and `H₁` be `C³` Hamiltonians of period one in time with `H₀ - H₁ ≤ h` on
+points.** Let `H₀` and `H₁` be `C³` Hamiltonians of period one in time with `H₁ - H₀ ≤ h` on
 `[0, 1]` for an integrable `h`, and let `J(z, x)` be almost complex structures on `V`, tamed by
 `ω` and `C²` on an open set `W ⊇ D × K`, for compact `K ⊆ V` and a compact window `D` of the
 strip `ℝ × [c, c + 1]`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
@@ -86,7 +86,7 @@ least `δ`, the differentials are uniformly bounded on every compact subset of `
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_continuationHomotopy
     (ω : SymplecticForm V) (hH₀ : Periodic H₀ 1) (hH₁ : Periodic H₁ 1)
     (hH₀s : ContDiff ℝ 3 (uncurry H₀)) (hH₁s : ContDiff ℝ 3 (uncurry H₁)) {h : ℝ → ℝ}
-    (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₀ t x - H₁ t x ≤ h t) (hhi : IntegrableOn h (Icc 0 1))
+    (hh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₁ t x - H₀ t x ≤ h t) (hhi : IntegrableOn h (Icc 0 1))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {W : Set ((ℝ × ℝ) × V)} {D : Set (ℝ × ℝ)}
     {K : Set V} {c : ℝ} (hW : IsOpen W)
     (hJ : ContDiffOn ℝ 2

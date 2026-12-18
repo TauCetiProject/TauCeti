@@ -30,7 +30,7 @@ and let `p > 0`. **Global action–angle coordinates** are an injective local di
 
 `Φ : M → T*(ι → ℝ/pℤ)`
 
-into the cotangent bundle of the torus which pulls the canonical form `ω = ∑ j, dθ_j ∧ dI_j` back
+into the cotangent bundle of the torus which pulls the canonical form `ω = ∑ j, dI_j ∧ dθ_j` back
 to `σ` and whose actions are functions on the base, `I ∘ Φ = a ∘ π` for a map `a : B → ℝ^ι`
 (`TauCeti.CotangentBundle.torusActions`). Without injectivity of `Φ`, we call a symplectic local
 diffeomorphism with actions `a ∘ π` which is only injective on every fibre of `π`
@@ -491,7 +491,8 @@ private theorem mfderiv_proj_dotProduct_comm_of_lagrangian {s : B → M}
         mfderiv J 𝓘(ℝ, ι → ℝ) a' b u :=
     (mfderiv_comp_apply b ((contMDiff_torusActions p (Φ' (s b))).mdifferentiableAt (by simp)) hΨ
       u).symm.trans (congrArg (fun f ↦ mfderiv J 𝓘(ℝ, ι → ℝ) f b u) hIΨ)
-  rwa [Function.comp_apply, hproj, hproj, hI, hI] at h0
+  rw [Function.comp_apply, hproj, hproj, hI, hI] at h0
+  exact (dotProduct_comm _ _).trans (h0.symm.trans (dotProduct_comm _ _))
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [BoundarylessManifold I M]
 include h hΦσ hΦa

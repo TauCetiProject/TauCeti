@@ -24,7 +24,7 @@ family (`IsNondegenerate.integral_floerEnergyDensity_cappedComparisonPerturbatio
 namespace `TauCeti.SmoothTwoForm`) expresses the energy of a map `u` of the plane through its
 planar area:
 
-`E(u) = ∫ u^* ω - ∫ R_{K_R}(u)`.
+`E(u) = ∫ u^* ω + ∫ R_{K_R}(u)`.
 
 The moduli spaces of the comparison family are split by the class `A ∈ π₂(M)` of a solution, the
 class that carries the Novikov weight `e^(-A)` of its contribution, of valuation `ω(A)`. This file
@@ -34,14 +34,14 @@ closed nondegenerate two-form `ω`. All names below are in the namespace `TauCet
 * **The energy at the class of a sphere.** If `u` is the restriction to the plane of a smooth map
   `v` of the Riemann sphere `OnePoint ℂ`, the area of `u` is the area `ω(A)` of the class
   `A = v_*[S²]` (`sphereIntegral_eq_integral_eval₂_of_forall_eq`), so
-  `E(u) = ω(A) - ∫ R_{K_R}(u)`. No equation is needed for this. For `R ≥ 0` and Hamiltonians with
+  `E(u) = ω(A) + ∫ R_{K_R}(u)`. No equation is needed for this. For `R ≥ 0` and Hamiltonians with
   `|H_q| ≤ B_q` the integrated curvature is at most `2 (B₀ + B₁ + B_∞)`, so the energy differs
   from `ω(A)` by at most that constant, uniformly over the family. For a solution of the Floer
   equation, whose energy is nonnegative, this bounds the area of its class from below:
   `-2 (B₀ + B₁ + B_∞) ≤ ω(A)`. So the valuations of the Novikov weights of the solutions are
   bounded below, uniformly in `R`. These are, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`,
-  `integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_sub`,
+  `integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_add`,
   `abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_sphereIntegral_le` and
   `neg_two_mul_sum_le_sphereIntegral_of_cappedComparisonPerturbation`.
 * **Solutions are spheres.** Near `∞` the data of the family are standard: beyond the radius
@@ -54,9 +54,9 @@ closed nondegenerate two-form `ω`. All names below are in the namespace `TauCet
   `v` of the Riemann sphere, whose value at `∞` is the limit of `u` at infinity
   (`Compatible.exists_contMDiff_onePoint_of_cappedComparison`).
   Combining the two, every smooth finite-area solution of the family for `R ≥ 0` is a smooth sphere
-  whose class `A` satisfies `E(u) = ω(A) - ∫ R_{K_R}(u)`, `-2 (B₀ + B₁ + B_∞) ≤ ω(A)` and
+  whose class `A` satisfies `E(u) = ω(A) + ∫ R_{K_R}(u)`, `-2 (B₀ + B₁ + B_∞) ≤ ω(A)` and
   `E(u) ≤ ω(A) + 2 (B₀ + B₁ + B_∞)`
-  (`Compatible.exists_integral_floerEnergyDensity_eq_sphereIntegral_sub_of_cappedComparison`).
+  (`Compatible.exists_integral_floerEnergyDensity_eq_sphereIntegral_add_of_cappedComparison`).
 
 Solutions with smooth data are smooth by elliptic regularity
 (`contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`), which is why
@@ -94,8 +94,8 @@ closed nondegenerate two-form on a closed Hausdorff manifold `M`, let `H_q` be p
 Hamiltonians, and let `u` be the restriction to the plane, read in the real coordinates
 `Complex.equivRealProdCLM`, of a smooth map `v` of the Riemann sphere. Then for every `R` the energy
 of `u` for the datum `K_R` of the comparison family is the area `ω(A)` of the class
-`A = v_*[S²] ∈ π₂(M, v ∞)` minus the integral of `R_{K_R}(u)`. -/
-theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_sub
+`A = v_*[S²] ∈ π₂(M, v ∞)` plus the integral of `R_{K_R}(u)`. -/
+theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_add
     (hω : ω.IsNondegenerate) (hωc : ω.IsClosed) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (R : ℝ)
     (hv : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v) (huv : ∀ z : ℂ, v z = u (equivRealProdCLM z)) :
@@ -104,7 +104,7 @@ theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegr
         (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
         u z =
       sphereIntegral ω.val (v ∞)
-          (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) -
+          (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
@@ -134,8 +134,8 @@ theorem abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_sphereI
         u z) -
       sphereIntegral ω.val (v ∞)
         (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧)| ≤ 2 * ∑ q, B q := by
-  rw [hω.integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_sub hωc hH hHs R
-    hv huv, sub_sub_cancel_left, abs_neg]
+  rw [hω.integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_add hωc hH hHs R
+    hv huv, add_sub_cancel_left]
   simpa only [Measure.restrict_univ] using
     ω.abs_setIntegral_hamiltonianCurvature_cappedComparisonPerturbation_le hH hHs hB hR u univ
 
@@ -223,10 +223,10 @@ symplectic area density. Then `u` is the restriction to the plane of a smooth ma
 Riemann sphere, whose value at `∞` is the limit of `u` at infinity, and the class
 `A = v_*[S²] ∈ π₂(M, v ∞)` satisfies
 
-* `E(u) = ω(A) - ∫ R_{K_R}(u)`;
+* `E(u) = ω(A) + ∫ R_{K_R}(u)`;
 * `-2 (B₀ + B₁ + B_∞) ≤ ω(A)`;
 * `E(u) ≤ ω(A) + 2 (B₀ + B₁ + B_∞)`. -/
-theorem exists_integral_floerEnergyDensity_eq_sphereIntegral_sub_of_cappedComparison
+theorem exists_integral_floerEnergyDensity_eq_sphereIntegral_add_of_cappedComparison
     (h₀ : ω.Compatible J₀) (hωc : ω.IsClosed)
     (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, ω.Tames (J q t))
     (hH : ∀ q, Periodic (H q) 1)
@@ -250,7 +250,7 @@ theorem exists_integral_floerEnergyDensity_eq_sphereIntegral_sub_of_cappedCompar
           (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
           u z) =
         sphereIntegral ω.val (v ∞)
-            (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) -
+            (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) +
           ∫ z, ω.hamiltonianCurvature
             (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
@@ -266,7 +266,7 @@ theorem exists_integral_floerEnergyDensity_eq_sphereIntegral_sub_of_cappedCompar
   have hω := h₀.isNondegenerate
   obtain ⟨v, hvu, hlim, hv⟩ := h₀.exists_contMDiff_onePoint_of_cappedComparison J hJ R hu hfl hA
   exact ⟨v, hvu, hlim, hv,
-    hω.integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_sub hωc hH hHs R
+    hω.integral_floerEnergyDensity_cappedComparisonPerturbation_eq_sphereIntegral_add hωc hH hHs R
       hv hvu,
     hω.neg_two_mul_sum_le_sphereIntegral_of_cappedComparisonPerturbation hωc hH hHs hB hR hv hvu
       (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R _ _) hfl,

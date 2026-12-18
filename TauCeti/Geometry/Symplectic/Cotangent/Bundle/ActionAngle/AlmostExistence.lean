@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 
 Let `p > 0`, let `Tⁿ = ι → AddCircle p` be the torus and `I = (I_j)` the actions of its cotangent
 bundle `T*Tⁿ` (`TauCeti.CotangentBundle.torusActions`), with the canonical symplectic form
-`ω = -dλ`. A Hamiltonian `H = h(I)` of the actions moves every point linearly on its invariant
+`ω = dλ`. A Hamiltonian `H = h(I)` of the actions moves every point linearly on its invariant
 torus, so a periodic orbit of `X_H` that is contractible in `T*Tⁿ` is constant
 (`TauCeti.CotangentBundle.eq_of_isMIntegralCurve_hamiltonianVectorField_comp_torusActions`). A
 closed characteristic is a nonconstant periodic orbit, so for `h` of class `C²` no level of `h ∘ I`

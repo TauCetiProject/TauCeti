@@ -33,8 +33,8 @@ converge pointwise as `R → ∞`: the loops `t ↦ u(ψ(φ_r(R + i t)))` along 
 inserted pair of pants to `x'_r`, and the loops `t ↦ u(φ_r(±R + i t))` along the ends `r ≠ q` of
 the receiving one to `x_r`. If the Hamiltonians are bounded, then
 
-`∫_{Σ_L} E = ∫_{Σ_L} u^*ω + ∑_{r ≠ ∞} ∫₀¹ Ha_r(t, x'_r(t)) dt + ∑_{r ≠ q} ±∫₀¹ Hb_r(t, x_r(t)) dt
-  - ∫_{Σ_L} R_K(u)`
+`∫_{Σ_L} E = ∫_{Σ_L} u^*ω - ∑_{r ≠ ∞} ∫₀¹ Ha_r(t, x'_r(t)) dt - ∑_{r ≠ q} ±∫₀¹ Hb_r(t, x_r(t)) dt
+  + ∫_{Σ_L} R_K(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation`), with the sign
 `+` on inputs and `-` on the output. The neck contributes no boundary term, and its length enters
@@ -56,12 +56,12 @@ Hamiltonian terms along the outer circles converge to those along their limits.
 The integral of the absolute value of the curvature over the plane is at most
 `∑ r, Ba r + ∑ r, Bb r` for bounds `|Ha r| ≤ Ba r`, `|Hb r| ≤ Bb r`
 (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_le`). So the
-energy differs from the area plus the Hamiltonian terms at the asymptotic loops by at most
+energy differs from the area minus the Hamiltonian terms at the asymptotic loops by at most
 `∑ r, Ba r + ∑ r, Bb r`, uniformly in the neck length `L > 4`
 (`IsNondegenerate.abs_integral_floerEnergyDensity_plumbedPerturbation_sub_le`), and for a solution
 of the Floer equation with tame almost complex structures this topological part is at least
 `-(∑ r, Ba r + ∑ r, Bb r)`
-(`IsNondegenerate.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedPerturbation`). For such a
+(`IsNondegenerate.neg_sum_add_sum_le_integral_sub_sum_add_sum_of_plumbedPerturbation`). For such a
 solution the integrability of the energy density is not an extra hypothesis: the energy over each
 `Σ_R` is at most `∫ |u^*ω|` plus a constant from the bounds on the Hamiltonians, so a nonnegative
 energy density is integrable once the area density is
@@ -86,7 +86,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
   the area density is, with no assumption on the ends.
 * `IsNondegenerate.abs_integral_floerEnergyDensity_plumbedPerturbation_sub_le`: the resulting
   energy bound, uniform in the neck length.
-* `IsNondegenerate.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedPerturbation`: the lower
+* `IsNondegenerate.neg_sum_add_sum_le_integral_sub_sum_add_sum_of_plumbedPerturbation`: the lower
   bound on the topological energy of a Floer solution, which needs no finite-energy hypothesis.
 
 ## References
@@ -198,19 +198,23 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation
       (isCompact_preimage_plumbedTruncation q L _) (hTP n)
       ((ω.integrableOn_hamiltonianCurvature_plumbedPerturbation hq hHa hHb hHas hHbs hab hL
         hu.continuousOn).mono_set (hTP n))
-  · -- The energy over `Σ_R` is at most its area plus the Hamiltonian terms of the boundary
+  · -- The energy over `Σ_R` is at most its area minus the Hamiltonian terms of the boundary
     -- circles, up to the bound on the curvature.
     have h := (abs_le.1 (hω.abs_integral_floerEnergyDensity_plumbedTruncation_sub_le hq hHa hHb
       hHas hHbs hab hL (R := n + L / 2) (by linarith [n.cast_nonneg (α := ℝ)]) hBa hBb hu)).2
-    rw [sub_sub, sub_le_iff_le_add] at h
-    refine h.trans ((add_le_add le_rfl (add_le_add ?_ (add_le_add
-      (Finset.sum_le_sum fun r _ ↦ (le_abs_self _).trans
-        ((intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hBa r t _).trans_eq
-          (by simp)))
-      (Finset.sum_le_sum fun r _ ↦ (le_abs_self _).trans ?_)))).trans_eq (add_comm _ _))
+    have key {e a s₁ s₂ c d b₁ b₂ : ℝ} (h : e - a + (s₁ + s₂) ≤ c) (ha : a ≤ d)
+        (h₁ : -s₁ ≤ b₁) (h₂ : -s₂ ≤ b₂) : e ≤ d + (b₁ + b₂) + c := by
+      linarith
+    refine key h ?_ ?_ ?_
     · exact (le_abs_self _).trans (abs_integral_le_integral_abs.trans (setIntegral_mono_set
         hA.abs (ae_of_all _ fun _ ↦ abs_nonneg _) (Eventually.of_forall (hTP n))))
-    · rw [abs_mul, abs_endSign, one_mul]
+    · rw [← Finset.sum_neg_distrib]
+      exact Finset.sum_le_sum fun r _ ↦ (neg_le_abs _).trans
+        ((intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hBa r t _).trans_eq
+          (by simp))
+    · rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_le_sum fun r _ ↦ (neg_le_abs _).trans ?_
+      rw [abs_mul, abs_endSign, one_mul]
       exact (intervalIntegral.abs_integral_le_of_abs_le_const fun t _ ↦ hBb r t _).trans_eq
         (by simp)
   · -- The truncations `Σ_R`, `R ≥ L/2`, exhaust `Σ_L`.
@@ -228,8 +232,8 @@ such as a closed symplectic manifold. Let `u` be `C¹` on the four-punctured sph
 pants converge pointwise to loops `x'_r`, and its loops `t ↦ u(φ_r(±R + i t))` along the ends
 `r ≠ q` of the receiving one to loops `x_r`, as `R → ∞`. Then
 
-`∫_{Σ_L} E = ∫_{Σ_L} u^*ω + ∑_{r ≠ ∞} ∫₀¹ Ha_r(t, x'_r(t)) dt + ∑_{r ≠ q} ±∫₀¹ Hb_r(t, x_r(t)) dt
-  - ∫_{Σ_L} R_K(u)`,
+`∫_{Σ_L} E = ∫_{Σ_L} u^*ω - ∑_{r ≠ ∞} ∫₀¹ Ha_r(t, x'_r(t)) dt - ∑_{r ≠ q} ±∫₀¹ Hb_r(t, x_r(t)) dt
+  + ∫_{Σ_L} R_K(u)`,
 
 with the sign `+` on inputs and `-` on the output. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation
@@ -269,9 +273,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation
           Complex.equivRealProdCLM.symm z ≠ 1) ∧
           Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ r ∈ Finset.univ.erase inf, ∫ t in (0 : ℝ)..1, Ha r t (xa r t)) +
-          ∑ r ∈ Finset.univ.erase q, r.endSign * ∫ t in (0 : ℝ)..1, Hb r t (xb r t)) -
+          ∑ r ∈ Finset.univ.erase q, r.endSign * ∫ t in (0 : ℝ)..1, Hb r t (xb r t)) +
         ∫ z in {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
           Complex.equivRealProdCLM.symm z ≠ 1) ∧
           Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}, ω.hamiltonianCurvature
@@ -316,9 +320,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation
         (cylindricalEndLift_mem_plumbedTruncation hq (Finset.ne_of_mem_erase hr) hL0.le hR t))
       fun t _ ↦ hxb r (Finset.ne_of_mem_erase hr) t
   -- Both sides of the identity on `Σ_R` converge, and they agree for `R ≥ L/2`.
-  have hlim := ((tendsto_setIntegral_of_monotone hTm hTmono (hTP ▸ hA)).add
+  have hlim := ((tendsto_setIntegral_of_monotone hTm hTmono (hTP ▸ hA)).sub
     ((tendsto_finsetSum _ hHa_lim).add
-      (tendsto_finsetSum _ fun r hr ↦ (hHb_lim r hr).const_mul r.endSign))).sub
+      (tendsto_finsetSum _ fun r hr ↦ (hHb_lim r hr).const_mul r.endSign))).add
     (tendsto_setIntegral_of_monotone hTm hTmono (hTP ▸ hRP))
   have h := tendsto_nhds_unique (tendsto_setIntegral_of_monotone hTm hTmono (hTP ▸ hE))
     (hlim.congr' ((eventually_ge_atTop (L / 2)).mono fun R hR ↦
@@ -370,8 +374,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_update
           (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hb inf t (xout t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hb inf t (xout t)) +
         ∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
           ω.hamiltonianCurvature
             (fun z x ↦ plumbedPerturbation (update Ha inf N) (update Hb q N) q L
@@ -471,7 +475,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation_upda
 
 /-- **The energy bound on the plumbed four-punctured sphere, for a manifold target.** Under the
 hypotheses of `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation`, the
-Floer energy over the four-punctured sphere differs from the symplectic area plus the Hamiltonian
+Floer energy over the four-punctured sphere differs from the symplectic area minus the Hamiltonian
 terms at the asymptotic loops of its four outer ends by at most `∑ r, Ba r + ∑ r, Bb r`, uniformly
 in the neck length `L > 4`. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_plumbedPerturbation_sub_le
@@ -507,17 +511,16 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_plumbedPerturbation_sub_
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z) -
-      (∫ z in {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      ((∫ z in {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
           Complex.equivRealProdCLM.symm z ≠ 1) ∧
           Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ r ∈ Finset.univ.erase inf, ∫ t in (0 : ℝ)..1, Ha r t (xa r t)) +
-          ∑ r ∈ Finset.univ.erase q, r.endSign * ∫ t in (0 : ℝ)..1, Hb r t (xb r t))| ≤
+          ∑ r ∈ Finset.univ.erase q, r.endSign * ∫ t in (0 : ℝ)..1, Hb r t (xb r t)))| ≤
       ∑ r, Ba r + ∑ r, Bb r := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
   rw [hω.integral_floerEnergyDensity_plumbedPerturbation hq hHa hHb hHas hHbs hab hL hBa hBb hu hxa
-    hxb hE hA, hsub, abs_neg]
+    hxb hE hA, add_sub_cancel_left]
   exact ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_le hq hHa hHb hHas hHbs hab hL
     hBa hBb u _
 
@@ -528,9 +531,9 @@ by the two-form, under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation` other than the
 integrability of the energy density, which follows
 (`IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation`). Since its energy
-is nonnegative, its symplectic area plus the Hamiltonian terms at the asymptotic loops of its four
+is nonnegative, its symplectic area minus the Hamiltonian terms at the asymptotic loops of its four
 outer ends is at least `-(∑ r, Ba r + ∑ r, Bb r)`, whatever the neck length `L > 4`. -/
-theorem IsNondegenerate.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedPerturbation
+theorem IsNondegenerate.neg_sum_add_sum_le_integral_sub_sum_add_sum_of_plumbedPerturbation
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
     (hHb : ∀ r, Periodic (Hb r) 1)
     (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Ha r)))
@@ -569,7 +572,7 @@ theorem IsNondegenerate.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedPe
           Complex.equivRealProdCLM.symm z ≠ 1) ∧
           Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ r ∈ Finset.univ.erase inf, ∫ t in (0 : ℝ)..1, Ha r t (xa r t)) +
           ∑ r ∈ Finset.univ.erase q, r.endSign * ∫ t in (0 : ℝ)..1, Hb r t (xb r t)) := by
   have he (z) (hz) := floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
