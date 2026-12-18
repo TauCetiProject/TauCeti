@@ -112,14 +112,12 @@ followed by Mathlib's `truncGELEIsoTruncGELT` from `τ_{≥0} τ_{<0+1} X` to `�
 (`homologyFunctorZeroCompHeartEquivalenceFunctorIso_hom_app_hom`). -/
 noncomputable def homologyFunctorZeroCompHeartEquivalenceFunctorIso :
     homologyFunctor C 0 ⋙ (heartEquivalence (C := C)).functor ≅ t.homologyZero :=
-  NatIso.ofComponents
-    (fun X ↦ t.heart.isoMk (((truncGETruncLTIsoHomologyFunctorCompSingleFunctor 0).symm ≪≫
-      (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).symm ≪≫ t.homologyZeroCompHeartιIso.symm).app X))
-    fun f ↦ by
-      ext
-      exact ((truncGETruncLTIsoHomologyFunctorCompSingleFunctor 0).symm ≪≫
-        (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).symm ≪≫
-          t.homologyZeroCompHeartιIso.symm).hom.naturality f
+  let e : homologyFunctor C 0 ⋙ singleFunctor C 0 ≅ t.homologyZero ⋙ t.heart.ι :=
+    (truncGETruncLTIsoHomologyFunctorCompSingleFunctor 0).symm ≪≫
+      (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).symm ≪≫ t.homologyZeroCompHeartιIso.symm
+  NatIso.ofComponents (fun X ↦ t.heart.isoMk (e.app X)) fun f ↦ by
+    ext
+    exact e.hom.naturality f
 
 @[simp]
 lemma homologyFunctorZeroCompHeartEquivalenceFunctorIso_hom_app_hom (X : DerivedCategory C) :
@@ -127,6 +125,11 @@ lemma homologyFunctorZeroCompHeartEquivalenceFunctorIso_hom_app_hom (X : Derived
       (truncGETruncLTIsoSingleFunctor X 0).inv ≫
         (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).inv.app X ≫
           t.homologyZeroCompHeartιIso.inv.app X := by
+  -- The source of each component is `((homologyFunctor C 0 ⋙ heartEquivalence.functor).obj X).obj`,
+  -- which is `(singleFunctor C 0).obj ((homologyFunctor C 0).obj X)` only after unfolding
+  -- `heartEquivalence`. The simp lemmas for `ObjectProperty.isoMk` and `Iso.trans` cannot match
+  -- across this definitional unfolding. So we rewrite the first factor as a component of the
+  -- (unexposed) bundled isomorphism, after which the two sides agree by `rfl`.
   rw [← truncGETruncLTIsoHomologyFunctorCompSingleFunctor_inv_app]
   rfl
 
@@ -159,19 +162,14 @@ lemma homologyFunctorCompHeartEquivalenceFunctorIso_inv_app (n : ℤ) (X : Deriv
 cohomology in degree `n`. -/
 noncomputable def homologyZeroShiftCompHeartEquivalenceInverseIso (n : ℤ) :
     t.homologyZero.shift n ⋙ (heartEquivalence (C := C)).inverse ≅ homologyFunctor C n :=
-  Functor.isoWhiskerRight (homologyFunctorCompHeartEquivalenceFunctorIso n).symm _ ≪≫
-    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ heartEquivalence.unitIso.symm ≪≫
-    Functor.rightUnitor _
+  Iso.compInverseIso (homologyFunctorCompHeartEquivalenceFunctorIso n).symm
 
 @[simp]
 lemma homologyZeroShiftCompHeartEquivalenceInverseIso_hom_app (n : ℤ) (X : DerivedCategory C) :
     (homologyZeroShiftCompHeartEquivalenceInverseIso n).hom.app X =
       heartEquivalence.inverse.map ((homologyFunctorCompHeartEquivalenceFunctorIso n).inv.app X) ≫
         heartEquivalence.unitIso.inv.app ((homologyFunctor C n).obj X) := by
-  simp only [homologyZeroShiftCompHeartEquivalenceInverseIso, Iso.trans_hom, Iso.symm_hom,
-    NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
-    Functor.associator_hom_app, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    Functor.rightUnitor_hom_app, Category.id_comp]
-  exact congrArg _ (Category.comp_id _)
+  simp only [homologyZeroShiftCompHeartEquivalenceInverseIso, Iso.compInverseIso_hom_app,
+    Iso.symm_hom]
 
 end DerivedCategory
