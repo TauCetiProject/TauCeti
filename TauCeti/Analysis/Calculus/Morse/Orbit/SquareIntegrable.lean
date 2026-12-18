@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Morse.Energy
 import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.Calculus.Morse.Stable
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Connecting orbits depend continuously on their initial point in `L²`
@@ -172,15 +173,6 @@ theorem IsNondegenerateCriticalPoint.exists_forall_setIntegral_Iic_norm_sub_sq_l
   exact integrableOn_and_setIntegral_le_of_mul_norm_sub_le hγ.continuous measurableSet_Iic hc
     (fun t ht ↦ h γ hγ hfγ hγp a ha t ht)
     ((hγ.isIntegralCurveOn _).integrableOn_Iic_norm_gradient_sq a (fun t _ ↦ hfγ t) hfp)
-
-omit [InnerProductSpace ℝ E] [CompleteSpace E] in
-/-- The squared distance of two points is at most twice the sum of their squared distances to a
-third point. -/
-private theorem norm_sub_sq_le_two_mul (a b r : E) :
-    ‖a - b‖ ^ 2 ≤ 2 * (‖a - r‖ ^ 2 + ‖b - r‖ ^ 2) := by
-  have h : ‖a - b‖ ≤ ‖a - r‖ + ‖b - r‖ := by
-    simpa [norm_sub_rev b r] using norm_sub_le_norm_sub_add_norm_sub a r b
-  nlinarith [sq_nonneg (‖a - r‖ - ‖b - r‖), norm_nonneg (a - b)]
 
 omit [InnerProductSpace ℝ E] [CompleteSpace E] in
 /-- The square integral of the difference of two curves is bounded by its value on the compact
