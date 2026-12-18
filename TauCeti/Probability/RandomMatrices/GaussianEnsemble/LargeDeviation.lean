@@ -254,13 +254,28 @@ theorem map_iSup_eigenvalues_gaussianEnsemble_Ici_le_lintegral (hβ : β = 1 ∨
   exact ⟨i, hi ▸ hy⟩
 
 open Real in
-/-- The normalized ratio of partition functions at `β = 2` in closed form: for `n ≥ 1`,
+/-- The normalized ratio of partition functions at `β = 2` in closed form:
 `log (Z'ₙ / Z_N) = N - log N - log s_N - log (4π) / 2` with `N = n + 1` and `s_N` the Stirling
 sequence `N! / (√(2N) (N / e)^N)`. -/
-private theorem log_betaGasPartitionFunction_sq_div_two_div_two {n : ℕ} (hn : n ≠ 0) :
+private theorem log_betaGasPartitionFunction_sq_div_two_div_two (n : ℕ) :
     log (betaGasPartitionFunction n 2 (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
         betaGasPartitionFunction (n + 1) 2 (fun s ↦ s ^ 2 / 2)) =
       (n + 1) - log (n + 1) - log (Stirling.stirlingSeq (n + 1)) - log (4 * π) / 2 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- `Z'₀ / Z₁ = (√(2π))⁻¹` and `s₁ = e / √2`.
+    have hZ : betaGasPartitionFunction 0 2 (fun s ↦ ((0 : ℕ) + 1) / (0 : ℕ) * (s ^ 2 / 2)) /
+        betaGasPartitionFunction 1 2 (fun s ↦ s ^ 2 / 2) = (√(2 * π))⁻¹ := by
+      rw [betaGasPartitionFunction_const_mul_sq_div_two,
+        betaGasPartitionFunction_quadratic_eq_hermite,
+        betaGasPartitionFunction_quadratic_eq_hermite, hermiteBetaPartition_two,
+        hermiteBetaPartition_two]
+      norm_num
+    rw [hZ, Nat.cast_zero, zero_add, Stirling.stirlingSeq_one, log_inv, log_one,
+      log_div (exp_pos 1).ne' (by positivity), log_exp, log_sqrt (by positivity),
+      log_sqrt zero_le_two, log_mul two_ne_zero pi_pos.ne', show (4 : ℝ) * π = 2 ^ 2 * π by ring,
+      log_mul (by positivity) pi_pos.ne', Real.log_pow]
+    push_cast
+    ring
   have hn0 : (0 : ℝ) < n := by positivity
   have hZn := hermiteBetaPartition_pos two_pos n
   have hZn1 := hermiteBetaPartition_pos two_pos (n + 1)
@@ -271,8 +286,8 @@ private theorem log_betaGasPartitionFunction_sq_div_two_div_two {n : ℕ} (hn : 
   rw [betaGasPartitionFunction_const_mul_sq_div_two, betaGasPartitionFunction_quadratic_eq_hermite,
     betaGasPartitionFunction_quadratic_eq_hermite, hexp,
     log_div (by positivity) hZn1.ne', log_mul (by positivity) hZn.ne', log_rpow (by positivity),
-    log_div hn0.ne' (by positivity), log_hermiteBetaPartition_two hn,
-    log_hermiteBetaPartition_two (Nat.succ_ne_zero n), Nat.superFactorial_succ, Nat.cast_mul,
+    log_div hn0.ne' (by positivity), log_hermiteBetaPartition_two n,
+    log_hermiteBetaPartition_two (n + 1), Nat.superFactorial_succ, Nat.cast_mul,
     log_mul (x := ((n + 1).factorial : ℝ)) (y := (n.superFactorial : ℝ)) (by positivity)
       (by exact_mod_cast (Nat.superFactorial_pos n).ne')]
   rw [Nat.cast_add_one, log_mul two_ne_zero (by positivity), log_div (by positivity)
@@ -304,9 +319,8 @@ theorem tendsto_log_betaGasPartitionFunction_sq_div_two_div_two :
   have h := (((tendsto_const_nhds (x := (1 : ℝ))).sub hlogN).sub (hs.div_atTop hN)).sub
     ((tendsto_const_nhds (x := log (4 * π) / 2)).div_atTop hN)
   rw [sub_zero, sub_zero, sub_zero] at h
-  refine h.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
-  dsimp only
-  rw [log_betaGasPartitionFunction_sq_div_two_div_two hn]
+  refine h.congr fun n ↦ ?_
+  rw [log_betaGasPartitionFunction_sq_div_two_div_two n]
   field_simp
 
 end TauCeti.Probability

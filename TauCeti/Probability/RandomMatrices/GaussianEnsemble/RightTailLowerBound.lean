@@ -78,8 +78,44 @@ variable {β : ℝ}
 
 /-! ### The finite-`N` lower bound -/
 
+/-- The interaction of a particle `t > x` with `n` particles below `M`, for `0 ≤ M < x`, after
+the dilation by `c = √(n / (n + 1))`: `∏ⱼ |t - c yⱼ|^β ≥ exp (β (∑ⱼ log (x - yⱼ) - 1 / 2))`. The
+dilation costs at most `exp (-β / 2)`, as `n log c ≥ -1 / 2`. -/
+private theorem exp_mul_sum_log_sub_le_prod_abs_sub_rpow (hβ : 0 < β) {n : ℕ} {x M t : ℝ}
+    (hM : 0 ≤ M) (hMx : M < x) (ht : x < t) {y : Fin n → ℝ} (hy : ∀ j, y j ≤ M) :
+    exp (β * (∑ j, log (x - y j) - 1 / 2)) ≤ ∏ j, |t - √(n / (n + 1) : ℝ) * y j| ^ β := by
+  set c := √(n / (n + 1) : ℝ)
+  have hc0 : 0 ≤ c := sqrt_nonneg _
+  have hc1 : c ≤ 1 := sqrt_le_one.2 (div_le_one_of_le₀ (by linarith) (by positivity))
+  have hx : 0 < x := hM.trans_lt hMx
+  -- `n log c ≥ -1 / 2`, as `log (n + 1) - 1 / n ≤ log n`.
+  have hlogc : -(1 / 2 : ℝ) ≤ n * log c := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · norm_num
+    have h := log_sub_one_div_le_log (a := n + 1) (by positivity) (Nat.cast_nonneg n) le_rfl
+    have h1 : (n : ℝ) * (1 / n) = 1 := by field_simp
+    rw [log_sqrt (by positivity), log_div (by positivity) (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_left h (Nat.cast_nonneg (α := ℝ) n)]
+  have hfac (j : Fin n) : exp (β * (log c + log (x - y j))) ≤ |t - c * y j| ^ β := by
+    have hn : (0 : ℝ) < n := by have := j.pos; positivity
+    have hcpos : 0 < c := sqrt_pos.2 (by positivity)
+    have hxy : 0 < x - y j := by linarith [hy j]
+    rw [← log_mul hcpos.ne' hxy.ne', mul_comm β, ← rpow_def_of_pos (by positivity)]
+    refine rpow_le_rpow (by positivity) ?_ hβ.le
+    rw [abs_of_pos (by nlinarith [hy j, ht, hx, hc0, hc1])]
+    nlinarith [ht, hx, hc1]
+  calc exp (β * (∑ j, log (x - y j) - 1 / 2)) ≤ exp (β * (n * log c + ∑ j, log (x - y j))) := by
+        gcongr
+        linarith [hlogc]
+    _ = ∏ j, exp (β * (log c + log (x - y j))) := by
+        rw [← exp_sum, Finset.sum_congr rfl fun j _ ↦ mul_add β _ _, Finset.sum_add_distrib,
+          Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum,
+          mul_add, mul_left_comm]
+    _ ≤ ∏ j, |t - c * y j| ^ β :=
+        Finset.prod_le_prod₀ (fun _ _ ↦ (exp_pos _).le) fun j _ ↦ hfac j
+
 /-- **The finite-`N` lower bound for the right tail** (Anderson, Guionnet and Zeitouni, proof of
-Theorem 2.6.6). Let `β > 0`, `0 ≤ M < x` and `δ > 0`, and let `E` be a measurable set of
+Theorem 2.6.6). Let `β > 0` and `0 ≤ M < x`, and let `E` be a measurable set of
 configurations of `n` particles that all lie below `M` and satisfy `a ≤ ∑ⱼ log (x - yⱼ)`. Then the
 first particle of the `(n + 1)`-particle Gaussian beta gas lies in `(x, x + δ)` while the others lie
 below `M` with probability at least
@@ -87,7 +123,7 @@ below `M` with probability at least
 function of the `(n + 1)`-particle gas, `Z'` that of the `n`-particle gas with potential
 `((n + 1) / n) s² / 2`, and `P` the `n`-particle Gaussian gas. -/
 theorem ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ : 0 < β) {n : ℕ}
-    {x M δ a : ℝ} (hM : 0 ≤ M) (hMx : M < x) (hδ : 0 < δ) {E : Set (Fin n → ℝ)}
+    {x M δ a : ℝ} (hM : 0 ≤ M) (hMx : M < x) {E : Set (Fin n → ℝ)}
     (hE : MeasurableSet E) (hEM : ∀ y ∈ E, ∀ j, y j ≤ M)
     (ha : ∀ y ∈ E, a ≤ ∑ j, log (x - y j)) :
     ENNReal.ofReal (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
@@ -102,38 +138,19 @@ theorem ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ : 0 < β
     betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)
   have hq : 0 ≤ q := div_nonneg (betaGasPartitionFunction_nonneg _ _ _)
     (betaGasPartitionFunction_nonneg _ _ _)
+  -- For `δ ≤ 0` the left side is `0`.
+  rcases le_or_gt δ 0 with hδ | hδ
+  · rw [ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos hq hδ) (exp_pos _).le) (exp_pos _).le), zero_mul]
+    exact bot_le
   have hc0 : 0 ≤ c := sqrt_nonneg _
   have hc1 : c ≤ 1 := sqrt_le_one.2 (div_le_one_of_le₀ (by linarith) (by positivity))
   have hx : 0 < x := hM.trans_lt hMx
-  -- The dilation costs at most `exp (-β / 2)`: `n log √(n / (n + 1)) ≥ -1 / 2`, as
-  -- `log (n + 1) - 1 / n ≤ log n`.
-  have hlogc : -(1 / 2 : ℝ) ≤ n * log c := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · norm_num
-    have h := log_sub_one_div_le_log (a := n + 1) (by positivity) (Nat.cast_nonneg n) le_rfl
-    have h1 : (n : ℝ) * (1 / n) = 1 := by field_simp
-    rw [log_sqrt (by positivity), log_div (by positivity) (by positivity)]
-    nlinarith [mul_le_mul_of_nonneg_left h (Nat.cast_nonneg (α := ℝ) n)]
   -- The interaction of a particle in `(x, x + δ)` with a configuration of `E`.
   have hkey (y : Fin n → ℝ) (hy : y ∈ E) (t : ℝ) (ht : t ∈ Ioo x (x + δ)) :
-      exp (β * (a - 1 / 2)) ≤ ∏ j, |t - c * y j| ^ β := by
-    have hfac (j : Fin n) : exp (β * (log c + log (x - y j))) ≤ |t - c * y j| ^ β := by
-      have hn : (0 : ℝ) < n := by have := j.pos; positivity
-      have hcpos : 0 < c := sqrt_pos.2 (by positivity)
-      have hxy : 0 < x - y j := by linarith [hEM y hy j]
-      rw [← log_mul hcpos.ne' hxy.ne', mul_comm β, ← rpow_def_of_pos (by positivity)]
-      refine rpow_le_rpow (by positivity) ?_ hβ.le
-      rw [abs_of_pos (by nlinarith [hEM y hy j, ht.1, hx])]
-      nlinarith [ht.1, hx]
-    calc exp (β * (a - 1 / 2)) ≤ exp (β * (n * log c + ∑ j, log (x - y j))) := by
-          gcongr
-          linarith [hlogc, ha y hy]
-      _ = ∏ j, exp (β * (log c + log (x - y j))) := by
-          rw [← exp_sum, Finset.sum_congr rfl fun j _ ↦ mul_add β _ _, Finset.sum_add_distrib,
-            Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum,
-            mul_add, mul_left_comm]
-      _ ≤ ∏ j, |t - c * y j| ^ β :=
-          Finset.prod_le_prod₀ (fun _ _ ↦ (exp_pos _).le) fun j _ ↦ hfac j
+      exp (β * (a - 1 / 2)) ≤ ∏ j, |t - c * y j| ^ β :=
+    (exp_le_exp.2 (mul_le_mul_of_nonneg_left (by linarith [ha y hy]) hβ.le)).trans
+      (exp_mul_sum_log_sub_le_prod_abs_sub_rpow hβ hM hMx ht.1 (hEM y hy))
   -- `c yⱼ ≤ M` is a convex combination of `yⱼ ≤ M` and `0 ≤ M`.
   have hsub : E ⊆ (c • ·) ⁻¹' {y : Fin n → ℝ | ∀ j, y j ≤ M} := fun y hy j ↦ by
     simp only [Pi.smul_apply, smul_eq_mul]
@@ -152,7 +169,7 @@ theorem ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ : 0 < β
         refine setLIntegral_mono' measurableSet_Ioo fun t ht ↦ mul_le_mul' ?_ ?_
         · refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ hq)
           refine exp_le_exp.2 ?_
-          have : t ^ 2 ≤ (x + δ) ^ 2 := pow_le_pow_left₀ (by linarith [ht.1]) ht.2.le 2
+          have : t ^ 2 ≤ (x + δ) ^ 2 := pow_le_pow_left₀ (by linarith [ht.1, hx]) ht.2.le 2
           nlinarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ β * (n + 1))]
         · refine (setLIntegral_mono' hE fun y hy ↦ ENNReal.ofReal_le_ofReal (hkey y hy t ht)).trans
             (lintegral_mono_set hsub)
@@ -204,6 +221,37 @@ private theorem exp_div_inv_natCast_add_one_eq {n : ℕ} {q δ a x : ℝ} (hq : 
     exp_add, exp_add, exp_add, exp_add, exp_log hq, exp_log hδ, exp_log (by norm_num)]
   ring
 
+/-- The good event of the bound for one particle above the bulk. Under the edge input, for `2 < M`
+and a bounded continuous `φ` with `a < ∫ φ dσ`, the `n` particles of the Gaussian gas all lie below
+`M` and satisfy `n a < ∑ⱼ φ (yⱼ)` with probability at least `1 / 2` for large `n`: some particle
+exceeds `M`, or the linear statistic of `φ` is at most `n a`, with probability tending to `0`. -/
+private theorem eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_le (hβ : 0 < β)
+    (hedge : ∀ M > 2, Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2)
+      {y | ∃ j, M < y j}) atTop (𝓝 0))
+    {M : ℝ} (h2M : 2 < M) {φ : ℝ → ℝ} (hφ : Continuous φ) {C : ℝ} (hC : ∀ u, ‖φ u‖ ≤ C)
+    {a : ℝ} (ha : a < ∫ u, φ u ∂semicircleReal 0 1) :
+    ∀ᶠ n in atTop, (1 / 2 : ℝ≥0∞) ≤
+      betaGasMeasure n β (fun s ↦ s ^ 2 / 2) {y | (∀ j, y j ≤ M) ∧ n * a < ∑ j, φ (y j)} := by
+  have (n : ℕ) : IsProbabilityMeasure (betaGasMeasure n β fun s ↦ s ^ 2 / 2) :=
+    isProbabilityMeasure_betaGasMeasure n β _ (integrable_betaGasWeight_quadratic n hβ)
+  set A : ∀ n : ℕ, Set (Fin n → ℝ) := fun n ↦ {y | ∃ j, M < y j} ∪ {y | ∑ j, φ (y j) ≤ n * a}
+  have hA : Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2) (A n)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using
+        (hedge M h2M).add (tendsto_betaGasMeasure_sq_div_two_setOf_sum_le hβ hφ hC ha))
+      (fun _ ↦ bot_le) fun _ ↦ measure_union_le _ _
+  filter_upwards [(tendsto_order.1 hA).2 (1 / 2) (by norm_num)] with n hn
+  have hcompl : (A n)ᶜ = {y : Fin n → ℝ | (∀ j, y j ≤ M) ∧ n * a < ∑ j, φ (y j)} := by
+    ext y
+    simp [A, not_exists, not_lt]
+  have hAm : MeasurableSet (A n) :=
+    (by measurability : MeasurableSet {y : Fin n → ℝ | ∃ j, M < y j}).union
+      (measurableSet_le (Finset.measurable_sum _ fun j _ ↦
+        hφ.measurable.comp (measurable_pi_apply j)) measurable_const)
+  rw [← hcompl, prob_compl_eq_one_sub hAm]
+  calc (1 / 2 : ℝ≥0∞) = 1 - 1 / 2 := by rw [one_div, ENNReal.one_sub_inv_two]
+    _ ≤ 1 - betaGasMeasure n β (fun s ↦ s ^ 2 / 2) (A n) := tsub_le_tsub_left hn.le 1
+
 /-- **The asymptotic lower bound for one particle above the bulk.** Under the two inputs of
 `TauCeti.Probability.le_liminf_log_map_iSup_betaGasMeasure_sq_div_two_of_mem_nhds`, for `2 < M < x`,
 `δ > 0` and `ε > 0`, the probability that the first of `N = n + 1` particles lies in `(x, x + δ)`
@@ -221,30 +269,12 @@ private theorem le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ 
       liminf (fun n : ℕ ↦ ((((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) *
         ENNReal.log (betaGasMeasure (n + 1) β (fun s ↦ s ^ 2 / 2)
           {z | z 0 ∈ Ioo x (x + δ) ∧ Fin.tail z ∈ {y : Fin n → ℝ | ∀ j, y j ≤ M}})) atTop := by
-  have (n : ℕ) : IsProbabilityMeasure (betaGasMeasure n β fun s ↦ s ^ 2 / 2) :=
-    isProbabilityMeasure_betaGasMeasure n β _ (integrable_betaGasWeight_quadratic n hβ)
   obtain ⟨φ, hφc, ⟨C, hφb⟩, hφle, hφσ⟩ :=
     exists_continuous_le_log_sub_integral_semicircleReal_eq h2M hMx
   set I := ∫ u, log |x - u| ∂semicircleReal 0 1
-  -- The bad events: some particle exceeds `M`, or the linear statistic of `φ` is too small. Both
-  -- have probability tending to `0`, so eventually neither occurs with probability `≥ 1 / 2`.
-  set A : ∀ n : ℕ, Set (Fin n → ℝ) :=
-    fun n ↦ {y | ∃ j, M < y j} ∪ {y | ∑ j, φ (y j) ≤ n * (I - ε)}
-  have hAm (n : ℕ) : MeasurableSet (A n) :=
-    (by measurability : MeasurableSet {y : Fin n → ℝ | ∃ j, M < y j}).union
-      (measurableSet_le (Finset.measurable_sum _ fun j _ ↦
-        hφc.measurable.comp (measurable_pi_apply j)) measurable_const)
-  have hA : Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2) (A n)) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa using (hedge M h2M).add (tendsto_betaGasMeasure_sq_div_two_setOf_sum_le hβ hφc hφb
-        (a := I - ε) (by rw [hφσ]; linarith)))
-      (fun _ ↦ bot_le) fun _ ↦ measure_union_le _ _
-  have hgood : ∀ᶠ n in atTop, (1 / 2 : ℝ≥0∞) ≤ betaGasMeasure n β (fun s ↦ s ^ 2 / 2) (A n)ᶜ := by
-    filter_upwards [(tendsto_order.1 hA).2 (1 / 2) (by norm_num)] with n hn
-    rw [prob_compl_eq_one_sub (hAm n)]
-    calc (1 / 2 : ℝ≥0∞) = 1 - 1 / 2 := by rw [one_div, ENNReal.one_sub_inv_two]
-      _ ≤ 1 - betaGasMeasure n β (fun s ↦ s ^ 2 / 2) (A n) := tsub_le_tsub_left hn.le 1
-  -- On the complement, the finite-`N` bound applies; normalized by `N`, its logarithm is `r n`.
+  have hgood := eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_le hβ hedge h2M hφc
+    hφb (a := I - ε) (by rw [hφσ]; linarith)
+  -- On the good event, the finite-`N` bound applies; normalized by `N`, its logarithm is `r n`.
   set r : ℕ → ℝ := fun n ↦
     log (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
         betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)) / (n + 1) +
@@ -258,19 +288,17 @@ private theorem le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ 
     ring
   refine TauCeti.ENNReal.le_liminf_coe_mul_log_of_ofReal_exp_div_le
     (.of_forall fun n ↦ by positivity) (hgood.mono fun n hn ↦ ?_) hr
-  have hcompl : (A n)ᶜ = {y : Fin n → ℝ | (∀ j, y j ≤ M) ∧ n * (I - ε) < ∑ j, φ (y j)} := by
-    ext y
-    simp [A, not_exists, not_lt]
-  have hmain := ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ (a := n * (I - ε))
-    (E := {y : Fin n → ℝ | (∀ j, y j ≤ M) ∧ n * (I - ε) < ∑ j, φ (y j)}) (by linarith) hMx hδ
-    (hcompl ▸ (hAm n).compl) (fun y hy ↦ hy.1)
+  have hmain := ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ (δ := δ)
+    (a := n * (I - ε)) (E := {y : Fin n → ℝ | (∀ j, y j ≤ M) ∧ n * (I - ε) < ∑ j, φ (y j)})
+    (by linarith) hMx ((by measurability : MeasurableSet {y : Fin n → ℝ | ∀ j, y j ≤ M}).inter
+      (measurableSet_lt measurable_const (Finset.measurable_sum _ fun j _ ↦
+        hφc.measurable.comp (measurable_pi_apply j)))) (fun y hy ↦ hy.1)
     fun y hy ↦ hy.2.le.trans (Finset.sum_le_sum fun j _ ↦ hφle _ (hy.1 j))
   have hq : 0 < betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
       betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2) :=
     div_pos (betaGasPartitionFunction_const_mul_sq_div_two_pos n hβ)
       (betaGasPartitionFunction_pos_of_integrable (n + 1) β _
         (integrable_betaGasWeight_quadratic (n + 1) hβ))
-  rw [hcompl] at hn
   refine le_trans ?_ ((mul_le_mul_of_nonneg_left hn bot_le).trans hmain)
   simp only [hr_def]
   rw [exp_div_inv_natCast_add_one_eq hq hδ, ENNReal.ofReal_mul (by positivity),

@@ -269,11 +269,13 @@ theorem hermiteBetaPartition_two (n : ℕ) :
   rw [integral_const_mul, ← volume_pi, ← hermiteBetaPartition_def] at h
   rw [eq_inv_of_mul_eq_one_right h, inv_div, mul_comm]
 
-/-- The logarithm of the partition function of the Hermite ensemble at `β = 2` and size `n ≥ 1`:
+/-- The logarithm of the partition function of the Hermite ensemble at `β = 2`:
 `log Z_n = log sf(n) + (n / 2) log (2π) - (n² / 2) log n`. -/
-theorem log_hermiteBetaPartition_two (hn : n ≠ 0) :
+theorem log_hermiteBetaPartition_two (n : ℕ) :
     log (hermiteBetaPartition 2 n) =
       log n.superFactorial + n * log (2 * π) / 2 - n ^ 2 * log n / 2 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [hermiteBetaPartition_two]
   have hn0 : (0 : ℝ) < n := by positivity
   have hsf : (0 : ℝ) < n.superFactorial := by exact_mod_cast Nat.superFactorial_pos n
   rw [hermiteBetaPartition_two, log_div (by positivity) (by positivity),
