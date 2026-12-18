@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Support
 public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
+public import TauCeti.Topology.VectorBundle.Thom.Tube.Intersection
 
 /-!
 # Disjoint embedded pseudoholomorphic curves have intersection number zero
@@ -55,6 +56,16 @@ Consequently, for the intersection form of `X`:
 
 The bounds on virtual dimensions and the exceptional images are the regularity and genericity
 inputs of the count; they remain hypotheses here.
+
+**The converse, from positive local intersection numbers.** Read through a tube `Φ : V → X`
+around an embedded curve `C` with an integral Thom class, the intersection number of `C` with an
+embedded curve `D` meeting it in finitely many points is, up to sign, the sum of the local
+intersection numbers of `D` with `C` (`TauCeti.intersectionForm_eq_sum_localEval_or_eq_neg`). So if
+these are all positive and `[C] · [D] = 0`, then `D` misses `C`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.disjoint_range_of_intersectionForm_homologyClass_eq_zero`).
+This is how distinct embedded tori on a square-zero homology ray are shown to be disjoint. The
+positivity of the local intersection numbers of two pseudoholomorphic curves, read through a tube
+whose fibres along `C` are oriented by `J`, is a hypothesis here.
 
 ## References
 
@@ -171,5 +182,47 @@ theorem isGoodCycle_of_mem_pointConfigurations_of_isGoodClass
 end Points
 
 end HomologicalOrientation
+
+/-! ### Intersection number zero forces disjointness -/
+
+namespace EmbeddedPseudoholomorphicCurve
+
+open Bundle Topology
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {I : ModelWithCorners ℝ E E} {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]
+  [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X} {n : ℕ}
+  (C D : EmbeddedPseudoholomorphicCurve J)
+
+/-- **Embedded curves with intersection number zero and positive local intersection numbers are
+disjoint.** Let `X` be a closed oriented four-manifold and `C`, `D` embedded pseudoholomorphic
+curves meeting in finitely many points. Let `Φ : V → X` be a tube around `C` on a real vector
+bundle `V` of rank two over its surface, with an integral Thom class `u`, and suppose the local
+intersection numbers of `D` with `C` read through this tube are positive at every point where `D`
+meets `C`. If `[C] · [D] = 0`, then `D` misses `C`. -/
+theorem disjoint_range_of_intersectionForm_homologyClass_eq_zero
+    (o : HomologicalOrientation X E n) (hE : Module.finrank ℝ E = n) (h : 2 + 2 = n)
+    {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : C.carrier → Type}
+    [TopologicalSpace (TotalSpace F V)] [∀ b, AddCommMonoid (V b)] [∀ b, Module ℝ (V b)]
+    [∀ b, TopologicalSpace (V b)] [FiberBundle F V] [VectorBundle ℝ F V]
+    {Φ : C(TotalSpace F V, X)} (hΦ : IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F V b) = C.toContinuousMap b) (hF : Module.finrank ℝ F = 2)
+    {u : (thomPair F V).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hu : IsThomClass F V (hF ▸ u))
+    (hZ : (D.toContinuousMap ⁻¹' range C.toContinuousMap).Finite)
+    (hpos : ∀ z ∈ D.toContinuousMap ⁻¹' range C.toContinuousMap,
+      0 < ((complexHomologicalOrientation D.carrier).localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
+        ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F V hΦ
+          hΦf (isCompact_range C.toContinuousMap.continuous).isClosed 2).inv u)
+        D.toContinuousMap z).down)
+    (hCD : o.intersectionForm hE h C.homologyClass D.homologyClass = 0) :
+    Disjoint (range D.toContinuousMap) (range C.toContinuousMap) :=
+  disjoint_range_of_intersectionForm_eq_zero o hE hΦ hΦf _ h hF
+    (complexHomologicalOrientation C.carrier) Complex.finrank_real_complex hu
+    C.uliftIntHomologyIso_homologyClass (complexHomologicalOrientation D.carrier)
+    Complex.finrank_real_complex D.toContinuousMap D.uliftIntHomologyIso_homologyClass hZ hpos hCD
+
+end EmbeddedPseudoholomorphicCurve
 
 end TauCeti

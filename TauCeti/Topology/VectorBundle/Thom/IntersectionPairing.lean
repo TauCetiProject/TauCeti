@@ -31,6 +31,9 @@ its intersection pairing (`TauCeti.HomologicalOrientation.poincareDualEquiv`,
   as `E` has one (`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`).
 * **Poincaré duality.** The Poincaré dual `[X]_ℤ ⌢ η` of `η` is `f_* i^![X]_ℤ`
   (`TauCeti.poincareDualEquiv_tubeExtension`), hence `±f_*[B]_ℤ`.
+  So the intersection number of `f_* i^![X]_ℤ` with a class `y` is the evaluation of `η` on `y`,
+  `f_* i^![X]_ℤ · y = (-1)^(n n) ⟨η, y⟩` when `n = p`
+  (`TauCeti.intersectionPairing_map_tubeShriek_left`).
 * **The self-intersection.** When `n = p`, so that `m = 2n`, the self-intersection number of the
   core is the Euler number of `u` on the shriek image of `[X]_ℤ`:
 
@@ -58,6 +61,7 @@ and is not made here.
 
 * `TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`: `i^![X]_ℤ = ±[B]_ℤ`.
 * `TauCeti.poincareDualEquiv_tubeExtension`: `PD(η) = f_* i^![X]_ℤ`.
+* `TauCeti.intersectionPairing_map_tubeShriek_left`: `f_* i^![X]_ℤ · y = (-1)^(n n) ⟨η, y⟩`.
 * `TauCeti.intersectionPairing_map_intFundamentalClass_self`:
   `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`.
 * `TauCeti.intersectionForm_self_eq_singularKronecker_eulerClass_tubeShriek`: the same in the
@@ -148,6 +152,26 @@ theorem poincareDualEquiv_tubeExtension (h : n + p = m)
             (oX.intFundamentalClass hm)) := by
   rw [HomologicalOrientation.poincareDualEquiv_apply, TopCat.singularCapLinearMap_apply]
   exact singularCap_tubeExtension_apply F E _ hΦ hΦf hf h u _
+
+omit [T2Space B] [CompactSpace B] [ConnectedSpace B] in
+/-- **The intersection number with the shriek image of a tube is an evaluation.** For a tube `Φ`
+around `f : B → X` in a closed oriented `2n`-manifold and a class `u ∈ Hⁿ(E, E₀; ℤ)` with tubular
+extension `η`, the intersection number of `f_* i^![X]_ℤ` with every `y ∈ Hₙ(X; ℤ)` is
+`f_* i^![X]_ℤ · y = (-1)^(n n) ⟨η, y⟩`. For a Thom class, `f_* i^![X]_ℤ = ±f_*[B]_ℤ`. -/
+theorem intersectionPairing_map_tubeShriek_left (h : n + n = m)
+    (u : (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n)
+    (y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+      (TopCat.of X)) :
+    oX.intersectionPairing hm h
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom f)
+            (tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf n n m h u
+              (oX.intFundamentalClass hm))) y =
+      (-1) ^ (n * n) * ((TopCat.of X).singularKronecker ℤ n
+        (tubeExtension (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E hΦ hΦf hf n u)).hom
+          y := by
+  rw [← poincareDualEquiv_tubeExtension oX hm hΦ hΦf hf h u,
+    HomologicalOrientation.intersectionPairing_poincareDualEquiv_left]
 
 /-- **The self-intersection of the core of a tube is an Euler number.** For a tube `Φ` around
 `f : B → X` from a closed connected oriented `n`-manifold into a closed oriented `2n`-manifold,
