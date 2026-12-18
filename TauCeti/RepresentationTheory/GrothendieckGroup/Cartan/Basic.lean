@@ -254,9 +254,8 @@ theorem jordanHolderMultiplicity_projective_eq_sum_cartanMatrix
   set bS := simpleClassBasis S hSnoniso hSexhaustive
   have h := congrFun (LinearMap.toMatrix_mulVec_repr bP bS (cartanMap R).toIntLinearMap
     (ExactK0.of Q)) i
-  rw [← cartanMatrix_eq_toMatrix, Matrix.mulVec, dotProduct, AddMonoidHom.coe_toIntLinearMap,
-    cartanMap_of, simpleClassBasis_repr_apply, jordanHolderCoordinate_of] at h
-  rw [← h]
-  exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+  rw [← cartanMatrix_eq_toMatrix] at h
+  simpa [bS, Matrix.mulVec, dotProduct, simpleClassBasis_repr_apply, jordanHolderCoordinate_of,
+    mul_comm] using h.symm
 
 end TauCeti

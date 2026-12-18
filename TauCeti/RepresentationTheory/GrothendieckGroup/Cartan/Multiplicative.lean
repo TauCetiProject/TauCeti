@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.CharP.LinearMaps
 
 /-!
 # The `Irr_z`-block of the Cartan matrix and multiplicative functions
@@ -137,8 +138,6 @@ private theorem forall_multiplicative_eq_one_of_det_cartanZBlock_ne_zero
       ∀ M : ModuleCat.{u} A, Finite M → (∀ m : M, ℓ • m = 0) →
         (∀ m : M, a • m = m → m = 0) → φ M = 1 := by
   let Iz := {j : I // IsIrrZ a (S j).obj}
-  have hkill : ∀ (N : Type u) [AddCommGroup N] [Module A N] (m : N), ℓ • m = 0 :=
-    fun _ _ _ m ↦ by rw [← Nat.cast_smul_eq_nsmul A, hℓ, zero_smul]
   have hnonisoZ : Pairwise fun i j : Iz ↦ IsEmpty ((S i.val : Type u) ≃ₗ[A] S j.val) :=
     fun _ _ h ↦ hSnoniso (Subtype.coe_ne_coe.mpr h)
   have hexhZ : ∀ (T : Type u) [AddCommGroup T] [Module A T], IsSimpleModule A T →
@@ -160,10 +159,11 @@ private theorem forall_multiplicative_eq_one_of_det_cartanZBlock_ne_zero
     have ⟨_, hpr⟩ := finiteProjectiveModules_iff.mp (P j.val).property
     have : Finite (P j.val).obj := Module.finite_of_finite A
     have hzP := eq_zero_of_smul_eq_self_of_isIrrZ a P S hind π hπ ha j.val j.property
-    have hPj : φ (P j.val).obj = 1 := hproj _ inferInstance (hkill _) hzP hpr
+    have hPj : φ (P j.val).obj = 1 :=
+      hproj _ inferInstance (Module.nsmul_eq_zero_of_natCast_eq_zero hℓ) hzP hpr
     exact (eq_prod_pow_jordanHolderMultiplicity_of_multiplicative (a := a) (ℓ := ℓ)
       (S := fun i : Iz ↦ (S i.val : Type u)) hmul hφ0 hnonisoZ hexhZ
-      (P j.val).obj (hkill _) hzP).symm.trans hPj
+      (P j.val).obj (Module.nsmul_eq_zero_of_natCast_eq_zero hℓ) hzP).symm.trans hPj
   have hφS_ne_zero (j : Iz) : φ (ModuleCat.of A (S j.val)) ≠ 0 := fun h0 ↦ by
     have ⟨_⟩ := (finiteProjectiveModules_iff.mp (P j.val).property).1
     have := (ModuleCat.isFG_iff (S j.val).obj).mp (S j.val).property
@@ -311,18 +311,14 @@ private theorem det_cartanZBlock_ne_zero_of_forall_multiplicative_eq_one
   have := (ModuleCat.isFG_iff (S i₀.val).obj).mp (S i₀.val).property
   have hzS := eq_zero_of_smul_eq_self_of_injective_smulLeft_sub_one
     ((isIrrZ_iff_bijective_smulLeft_sub_one ha).mp i₀.property).1
-  have hkillS : ∀ m : (S i₀.val).obj, ℓ • m = 0 := fun m ↦ by
-    rw [← Nat.cast_smul_eq_nsmul A, hℓ, zero_smul]
-  have hφ_eq := hforall φ hmul hproj (S i₀.val).obj (Module.finite_of_finite A) hkillS hzS
+  have hφ_eq := hforall φ hmul hproj (S i₀.val).obj (Module.finite_of_finite A)
+    (Module.nsmul_eq_zero_of_natCast_eq_zero hℓ) hzS
   have hφ_val : φ (S i₀.val).obj = (2 : ℚ≥0) ^ v i₀ := by
     dsimp only [φ]
-    rw [prodTwoZpow_of_finite, Finset.prod_eq_single i₀]
-    · rw [jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv (S i₀.val)
-        (LinearEquiv.refl A _), pow_one]
-    · intro i _ hi
-      rw [jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
-        (hSnoniso (Subtype.coe_ne_coe.mpr hi.symm)), pow_zero]
-    · exact fun h ↦ absurd (Finset.mem_univ i₀) h
+    rw [prodTwoZpow_of_finite]
+    exact prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv
+      (fun i ↦ (2 : ℚ≥0) ^ v i) (fun i : Iz ↦ (S i.val : Type u))
+      (fun _ _ h ↦ hSnoniso (Subtype.coe_ne_coe.mpr h)) (LinearEquiv.refl _ _)
   exact hi₀ ((zpow_eq_one_iff_right₀ (by norm_num) (by norm_num)).mp (hφ_val.symm.trans hφ_eq))
 
 open Classical in

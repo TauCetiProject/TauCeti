@@ -159,8 +159,8 @@ theorem det_cartanMatrix_dvd_natCard_pow :
         ∑ l : I,
           LinearMap.toMatrix bP bS (cartanMap k[G]).toIntLinearMap i l * W l j :=
       (congrFun (LinearMap.toMatrix_mulVec_repr bP bS (cartanMap k[G]).toIntLinearMap (y j)) i).symm
-    rw [← hrepr, hy j, map_nsmul, bS.repr_self, FunLike.coe_smul, Pi.smul_apply,
-      Finsupp.single_apply, nsmul_eq_mul]
+    rw [← hrepr, hy j, map_nsmul]
+    simp [Finsupp.single_apply]
   refine ⟨W.det, ?_⟩
   have hdet := congrArg Matrix.det hmul
   rw [Matrix.det_mul, Matrix.det_smul, Matrix.det_one, mul_one] at hdet
@@ -239,11 +239,11 @@ theorem eq_one_of_multiplicative_of_eq_one_of_projective
   let _ := Fintype.ofFinite I
   have : Finite k[Δ] := Module.finite_of_finite k
   have hℓ : (ℓ : k[Δ]) = 0 := by
-    simpa using Module.nsmul_eq_zero_of_charP (R := k) (A := k[Δ]) ℓ (1 : k[Δ])
+    rw [← map_natCast (algebraMap k k[Δ]), CharP.cast_eq_zero, map_zero]
   exact (det_cartanZBlock_ne_zero_iff_forall_multiplicative_eq_one hℓ ha P S hind hPnoniso
     hPexhaustive hSnoniso hSexhaustive π hπ).mp
     (det_cartanZBlock_ne_zero P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive a ha π hπ)
-    φ hmul hproj M hfinM (Module.nsmul_eq_zero_of_charP (R := k) (A := k[Δ]) ℓ) hzM
+    φ hmul hproj M hfinM (Module.nsmul_eq_zero_of_natCast_eq_zero hℓ) hzM
 
 end Multiplicative
 
