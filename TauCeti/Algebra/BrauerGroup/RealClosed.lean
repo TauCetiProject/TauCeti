@@ -13,6 +13,10 @@ public import TauCeti.Algebra.Quaternion.BrauerClass
 -- `Mathlib.FieldTheory.IsRealClosed.Basic` is imported publicly because `IsRealClosed` is the
 -- hypothesis on the base field of every statement below.
 public import Mathlib.FieldTheory.IsRealClosed.Basic
+-- `Mathlib.Algebra.CharP.Invertible` is imported publicly for the instance `invertibleTwo`: it
+-- supplies the `Invertible (2 : R)` argument of `TauCeti.BrauerGroup.quaternionClass` in every
+-- statement below from `CharZero R`, which a real closed field has.
+public import Mathlib.Algebra.CharP.Invertible
 -- `Mathlib.GroupTheory.SpecificGroups.Cyclic` is imported publicly because
 -- `Multiplicative (ZMod 2)` occurs in the isomorphism below, and `zmodMulEquivOfGenerator` is
 -- what builds it.
@@ -74,7 +78,7 @@ namespace BrauerGroup
 
 open TauCeti TauCeti.BrauerGroup
 
-variable {R : Type u} [Field R] [IsRealClosed R] [Invertible (2 : R)]
+variable {R : Type u} [Field R] [IsRealClosed R]
 
 /-- **Every Brauer class of a real closed field is the identity or the quaternion symbol
 `[(-1, -1)]`.**
@@ -100,7 +104,7 @@ namespace TauCeti
 
 namespace BrauerGroup
 
-variable {R : Type u} [Field R] [IsRealClosed R] [Invertible (2 : R)]
+variable {R : Type u} [Field R] [IsRealClosed R]
 
 variable (R) in
 /-- **The quaternion symbol `[(-1, -1)]` generates the Brauer group of a real closed field.** -/

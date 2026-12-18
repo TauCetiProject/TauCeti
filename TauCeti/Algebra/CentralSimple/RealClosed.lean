@@ -136,6 +136,7 @@ section Quadratic
 
 variable {D : Type*} [Ring D] [IsDomain D] [Algebra R D] [FiniteDimensional R D]
 
+variable (R) in
 /-- **Every element of a finite-dimensional algebra over a real closed field that is a domain
 satisfies a monic quadratic over the base**: `y * y = a + b * y` for `a` and `b` in `R`.
 
@@ -200,7 +201,7 @@ private theorem exists_smul_mul_self_eq_neg_one {u : D} {r : R}
 /-- **Every non-scalar element can be recentred and rescaled to a square root of `-1`.** -/
 private theorem exists_smul_sub_mul_self_eq_neg_one {y : D} (hy : y ∉ (⊥ : Subalgebra R D)) :
     ∃ b c : R, (c • (y - algebraMap R D (b / 2))) * (c • (y - algebraMap R D (b / 2))) = -1 := by
-  obtain ⟨a, b, hab⟩ := exists_mul_self_eq_algebraMap_add_smul (R := R) y
+  obtain ⟨a, b, hab⟩ := exists_mul_self_eq_algebraMap_add_smul R y
   obtain ⟨u, hudef⟩ : ∃ u : D, u = y - algebraMap R D (b / 2) := ⟨_, rfl⟩
   obtain ⟨r, hrdef⟩ : ∃ r : R, r = a + b / 2 * (b / 2) := ⟨_, rfl⟩
   have hcy : algebraMap R D (b / 2) * y = (b / 2) • y := (Algebra.smul_def _ _).symm
@@ -309,7 +310,7 @@ theorem exists_mul_self_eq_neg_one_and_mul_eq_neg_mul {i x : D} (hi : i * i = -1
       _ = -(j * (i * j)) := by rw [neg_mul, mul_assoc]
       _ = -(j * -(j * i)) := by rw [hanti]
       _ = j * j * i := by rw [mul_neg, neg_neg, ← mul_assoc]
-  obtain ⟨a, b, hab⟩ := exists_mul_self_eq_algebraMap_add_smul (R := R) j
+  obtain ⟨a, b, hab⟩ := exists_mul_self_eq_algebraMap_add_smul R j
   -- Multiplying the quadratic by `i` on either side flips the sign of its linear term, so that
   -- term is its own negative and hence zero; `i * j ≠ 0` then forces `b = 0`.
   have hb : b = 0 := by
