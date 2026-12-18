@@ -31,8 +31,8 @@ is the limit `[A t]` of the points `[A_i t]`.
   is determined by its marked points.
 * Otherwise the range of `B` is a line, so all nonzero values of `B` give the same point
   (`TauCeti.mk_eq_mk_of_not_injective`), and `B ≠ 0` vanishes at most at one of the three
-  marked points, since any two of them span `𝕜²`. So two distinct marked points of `[A]` would
-  agree, which they do not.
+  marked points, since any two of them span `𝕜²` (`TauCeti.apply_ne_zero_pair_of_ne_zero`). So two
+  distinct marked points of `[A]` would agree, which they do not.
 
 So `[A]` is the only cluster point, and the `[A_i]` converge to `[A]` by compactness.
 
@@ -56,36 +56,6 @@ open scoped LinearAlgebra.Projectivization
 namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
-
-/-- A nonzero linear map on `K²` vanishes at no more than one of the three marked points
-`[0 : 1]`, `[1 : 1]` and `[1 : 0]`, since any two of them span `K²`. -/
-private theorem apply_ne_zero_pair_of_ne_zero {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    {A : (Fin 2 → K) →ₗ[K] V} (hA : A ≠ 0) :
-    (A (Pi.single 1 1) ≠ 0 ∧ A 1 ≠ 0) ∨ (A (Pi.single 1 1) ≠ 0 ∧ A (Pi.single 0 1) ≠ 0) ∨
-      (A 1 ≠ 0 ∧ A (Pi.single 0 1) ≠ 0) := by
-  have h1 : A 1 = A (Pi.single 0 1) + A (Pi.single 1 1) := by
-    rw [← map_add]
-    congr 1
-    ext i
-    fin_cases i <;> simp
-  -- If two of the values vanish, then both columns of `A` vanish, and so does `A`.
-  have hzero (h₀ : A (Pi.single 0 1) = 0) (h₁ : A (Pi.single 1 1) = 0) : False :=
-    hA (LinearMap.pi_ext fun i x ↦ by
-      have hx : (Pi.single i x : Fin 2 → K) = x • Pi.single i 1 := by
-        ext j
-        by_cases h : j = i <;> simp [h]
-      rw [hx, map_smul]
-      fin_cases i <;> simp [h₀, h₁])
-  by_contra h
-  simp only [not_or, not_and_or, not_not] at h
-  obtain ⟨h₁, h₂, h₃⟩ := h
-  by_cases ha : A (Pi.single 1 1) = 0
-  · rcases h₃ with h₃ | h₃
-    · exact hzero (by rwa [h1, ha, add_zero] at h₃) ha
-    · exact hzero h₃ ha
-  · have hc : A 1 = 0 := h₁.resolve_left ha
-    have hb : A (Pi.single 0 1) = 0 := h₂.resolve_left ha
-    exact ha (by rwa [h1, hb, zero_add] at hc)
 
 /-- A point `[w]` of `ℙ²ⁿ⁺¹` whose homogeneous coordinates give, at each marked point where they do
 not vanish, the marked point of a marked line `[v]` there, is `[v]`. If they are injective, `[w]` is

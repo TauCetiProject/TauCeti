@@ -128,6 +128,8 @@ a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
   are pairwise distinct.
 * `TauCeti.mk_eq_mk_of_not_injective`: a linear map on `K²` which is not injective sends all
   vectors at which it does not vanish to the same point.
+* `TauCeti.apply_ne_zero_pair_of_ne_zero`: a nonzero linear map on `K²` vanishes at no more than
+  one of the three marked points.
 
 ## References
 
@@ -555,6 +557,25 @@ theorem mk_eq_mk_of_not_injective {A : (Fin 2 → K) →ₗ[K] V} (hA : ¬Inject
     (LinearMap.mem_range_self A t) (LinearMap.mem_range_self A t') ht ht'
   rw [← finrank_eq_rank]
   exact_mod_cast (by omega : finrank K (LinearMap.range A) ≤ 1)
+
+/-- A nonzero linear map on `K²` vanishes at no more than one of the three marked points
+`[0 : 1]`, `[1 : 1]` and `[1 : 0]`, since any two of them span `K²`. -/
+theorem apply_ne_zero_pair_of_ne_zero {A : (Fin 2 → K) →ₗ[K] V} (hA : A ≠ 0) :
+    (A (Pi.single 1 1) ≠ 0 ∧ A 1 ≠ 0) ∨ (A (Pi.single 1 1) ≠ 0 ∧ A (Pi.single 0 1) ≠ 0) ∨
+      (A 1 ≠ 0 ∧ A (Pi.single 0 1) ≠ 0) := by
+  have h1 := A.map_single_one_one_eq_sub
+  -- If both columns of `A` vanish, then so does `A`.
+  have hzero (h₀ : A (Pi.single 0 1) = 0) (h₁ : A (Pi.single 1 1) = 0) : False :=
+    hA ((Pi.basisFun K (Fin 2)).ext fun i ↦ by fin_cases i <;> simp [h₀, h₁])
+  by_contra h
+  simp only [not_or, not_and_or, not_not] at h
+  obtain ⟨h₁, h₂, h₃⟩ := h
+  by_cases ha : A (Pi.single 1 1) = 0
+  · rcases h₃ with h₃ | h₃
+    · exact hzero (by rwa [ha, h₃, zero_sub, zero_eq_neg] at h1) ha
+    · exact hzero h₃ ha
+  · have hb : A (Pi.single 0 1) = 0 := h₂.resolve_left ha
+    exact ha (by rw [h1, h₁.resolve_left ha, hb, sub_zero])
 
 /-! ### Homogeneous coordinates of marked lines of `ℙⁿ` -/
 
