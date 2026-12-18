@@ -263,7 +263,7 @@ theorem finrank_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : Blowup
 section Intersection
 
 private theorem over_eq_of_nil {S : Scheme.{u}} {hX hY : X.Over S}
-    (h : (nil (X := X)).toBase ≫ @CategoryTheory.over _ _ X S hX =
+    (h : (BlowupTower.nil (X := X)).toBase ≫ @CategoryTheory.over _ _ X S hX =
       @CategoryTheory.over _ _ X S hY) : hX = hY :=
   OverClass.ext (by simpa [toBase_nil] using h)
 
