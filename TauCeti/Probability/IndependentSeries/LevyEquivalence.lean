@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Independence.Basic
-public import Mathlib.Topology.Algebra.Module.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
+import Mathlib.Topology.Algebra.Module.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.IndependentSeries.LevyOttaviani
 
@@ -218,16 +218,15 @@ theorem ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
   have hmem : ∀ x ∈ t, x ∈ V := fun x hx ↦
     Submodule.le_topologicalClosure _ (Submodule.subset_span hx)
   obtain ⟨r, hr, hfix⟩ := hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
-  have hx (i : ℕ) : ∀ᵐ ω ∂μ, (r (X i ω) : E) = X i ω := by
-    filter_upwards [(hX i).ae_eq_mk] with ω hω
-    have hm := hmem ((hX i).mk (X i) ω)
-      (Or.inr (Set.mem_iUnion.2 ⟨i, Set.mem_range_self ω⟩))
+  have hfix_ae {f : Ω → E} (hf : AEStronglyMeasurable f μ)
+      (hft : Set.range (hf.mk f) ⊆ t) : ∀ᵐ ω ∂μ, (r (f ω) : E) = f ω := by
+    filter_upwards [hf.ae_eq_mk] with ω hω
     rw [hω]
-    exact congrArg Subtype.val (hfix ⟨_, hm⟩)
-  have hgv : ∀ᵐ ω ∂μ, (r (g ω) : E) = g ω := by
-    filter_upwards [hg.ae_eq_mk] with ω hω
-    rw [hω]
-    exact congrArg Subtype.val (hfix ⟨_, hmem _ (Or.inl (Set.mem_range_self ω))⟩)
+    exact congrArg Subtype.val (hfix ⟨_, hmem _ (hft (Set.mem_range_self ω))⟩)
+  have hx (i : ℕ) : ∀ᵐ ω ∂μ, (r (X i ω) : E) = X i ω :=
+    hfix_ae (hX i) fun _ hx ↦ Or.inr (Set.mem_iUnion.2 ⟨i, hx⟩)
+  have hgv : ∀ᵐ ω ∂μ, (r (g ω) : E) = g ω :=
+    hfix_ae hg fun _ hx ↦ Or.inl hx
   have heq : ∀ᵐ ω ∂μ, ∀ n,
       ((partialSum (fun i ↦ r ∘ X i) n ω : V) : E) = partialSum X n ω := by
     filter_upwards [ae_all_iff.2 hx] with ω hω n

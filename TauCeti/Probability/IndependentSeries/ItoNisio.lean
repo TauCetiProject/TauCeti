@@ -5,8 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Completion
-public import Mathlib.MeasureTheory.Function.AlmostCompactRange
 public import TauCeti.Probability.IndependentSeries.LevyEquivalence
 public import TauCeti.Probability.IndependentSeries.TightConvergence
 
@@ -58,35 +56,7 @@ theorem tendstoInMeasure_partialSum_iff_dual
       ∀ L : StrongDual ℝ E,
         TendstoInMeasure μ (fun n ω ↦ L (partialSum Z n ω)) atTop (L ∘ S) := by
   refine ⟨fun h L ↦ h.uniformContinuous_comp L.uniformContinuous, fun hc ↦ ?_⟩
-  have := hi.isProbabilityMeasure
-  -- Tightness is available in the completion even if the original target is incomplete.
-  let J := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℝ) (E := E)
-  borelize (UniformSpace.Completion E)
-  have hJS : AEStronglyMeasurable (J ∘ S) μ :=
-    J.continuous.comp_aestronglyMeasurable hS
-  have ht : IsTightMeasureSet {μ.map (J ∘ S)} := by
-    rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
-    intro ε hε
-    obtain ⟨K, hK, hεK⟩ := hJS.exists_isCompact_measure_preimage_compl_le μ hε
-    refine ⟨K, hK, ?_⟩
-    simp only [Set.mem_singleton_iff, forall_eq]
-    rw [Measure.map_apply_of_aemeasurable hJS.aemeasurable hK.isClosed.measurableSet.compl]
-    exact hεK.le
-  have hiJ : iIndepFun (fun i ↦ J ∘ Z i) μ :=
-    hi.comp (fun _ ↦ J) (fun _ ↦ J.continuous.measurable)
-  have hcJ (L : StrongDual ℝ (UniformSpace.Completion E)) :
-      TendstoInMeasure μ (fun n ω ↦ L (partialSum (fun i ↦ J ∘ Z i) n ω))
-        atTop (L ∘ J ∘ S) := by
-    simpa only [partialSum_apply, Function.comp_def, ContinuousLinearMap.comp_apply,
-      LinearIsometry.coe_toContinuousLinearMap, map_sum] using
-      hc (L.comp J.toContinuousLinearMap)
-  have hJ := hiJ.tendstoInMeasure_partialSum_of_dual_of_isTightMeasureSet
-    (fun i ↦ J.continuous.comp_aestronglyMeasurable (hZ i))
-    (fun i ↦ by simpa only [Function.comp_def, map_neg] using
-      (hs i).comp J.continuous.measurable) hJS ht hcJ
-  -- The embedding preserves every distance appearing in the convergence criterion.
-  simpa only [tendstoInMeasure_iff_dist, partialSum_apply, Function.comp_apply,
-    ← map_sum, J.isometry.dist_eq] using hJ
+  exact hi.tendstoInMeasure_partialSum_of_dual hZ hs hS hc
 
 /-- **Itô–Nisio, almost sure convergence versus scalar convergence in probability.**
 The scalar exceptional sets and rates may depend on the continuous linear functional. -/
