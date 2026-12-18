@@ -34,7 +34,8 @@ every compact set `C` and every open set `W ⊇ C` have a member `K` of the fami
 `C ⊆ K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's single-set
 `exists_compact_between`, which also gives `C ⊆ interior K`). This is what makes hyperspace
 topologies defined through compact sets, such as the Fell topology on the closed sets, second
-countable. No separation axiom is needed.
+countable. No separation axiom is needed. Combined with `exists_compact_between`, the family can
+be chosen so that also `C ⊆ interior K` (`TauCeti.exists_countable_compact_interior_between`).
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
@@ -152,6 +153,21 @@ theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [Local
     exact mem_biUnion (Finset.mem_image_of_mem _ hxt) ((hKP _ (hpK x x.property)).2.1 hyx)
   · obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hq
     exact (hKP _ (hpK x x.property)).2.2.trans (hpW x x.property)
+
+/-- **A countable family of compact neighbourhoods between compact and open sets.** In a locally
+compact, second-countable space there is a countable family of compact sets such that every
+compact set `C` and every open set `W` containing it have a member `K` of the family with
+`C ⊆ interior K` and `K ⊆ W`. -/
+theorem exists_countable_compact_interior_between (X : Type*) [TopologicalSpace X]
+    [LocallyCompactSpace X] [SecondCountableTopology X] :
+    ∃ 𝒦 : Set (Set X), 𝒦.Countable ∧ (∀ K ∈ 𝒦, IsCompact K) ∧
+      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ interior K ∧ K ⊆ W := by
+  obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between X
+  refine ⟨𝒦, h𝒦c, h𝒦, fun C W hC hW hCW ↦ ?_⟩
+  -- A compact neighbourhood `L` of `C` inside `W`, then a member of the family between `L` and `W`.
+  obtain ⟨L, hL, hCL, hLW⟩ := exists_compact_between hC hW hCW
+  obtain ⟨K, hK, hLK, hKW⟩ := hbetween L W hL hW hLW
+  exact ⟨K, hK, hCL.trans (interior_mono hLK), hKW⟩
 
 /-- **The tube lemma with compact neighbourhoods.** If `S` and `T` are locally compact and `U` is
 a neighbourhood within `S ×ˢ T` of the product of compact sets `P ⊆ S` and `Q ⊆ T`, then `P` and
