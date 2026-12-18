@@ -6,7 +6,7 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.SpecialFunctions.Exp.Pade
+public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Basic
 import TauCeti.Algebra.Polynomial.SumIteratedDerivative
 import TauCeti.Analysis.Polynomial.ExpIntegral
 import TauCeti.NumberTheory.Transcendental.Lindemann.HermiteIntegral
@@ -21,7 +21,9 @@ Padé approximant of `eᶻ`. For every `z : ℂ`,
 * `(m + n)! q(z) = ∫₀^∞ (t - z)ⁿ tᵐ e⁻ᵗ dt`,
 * `(m + n)! (eᶻ q(z) - p(z)) = (-1)ⁿ z^(m + n + 1) ∫₀¹ uⁿ (1 - u)ᵐ e^(u z) du`.
 
-The last identity gives the error of the approximant in closed form.
+The last identity is an integral representation of the scaled residual `(m + n)! (eᶻ q(z) - p(z))`.
+Dividing it by `(m + n)! q(z)` gives the error `eᶻ - p(z) / q(z)` of the approximant wherever
+`q(z) ≠ 0`.
 
 ## Main results
 
@@ -50,27 +52,6 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- The numerator of the `[m/n]` Padé approximant of the exponential, scaled by `(m + n)!`:
-`(m + n)! p(z) = ∑_{k ≤ m} C(m, k) (m + n - k)! zᵏ`. -/
-theorem factorial_mul_eval_padeNum (m n : ℕ) (z : ℂ) :
-    ((m + n)! : ℂ) * (padeNum m n).eval z =
-      ∑ k ∈ Finset.range (m + 1), (m.choose k : ℂ) * (m + n - k)! * z ^ k := by
-  rw [padeNum_def, eval_finsetSum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hkm : k ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-  have : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-  rw [Nat.cast_choose ℂ hkm]
-  simp only [eval_mul, eval_C, eval_pow, eval_X]
-  field_simp
-
-/-- The denominator of the `[m/n]` Padé approximant of the exponential, scaled by `(m + n)!`:
-`(m + n)! q(z) = ∑_{k ≤ n} C(n, k) (m + n - k)! (-z)ᵏ`. -/
-theorem factorial_mul_eval_padeDen (m n : ℕ) (z : ℂ) :
-    ((m + n)! : ℂ) * (padeDen m n).eval z =
-      ∑ k ∈ Finset.range (n + 1), (n.choose k : ℂ) * (m + n - k)! * (-z) ^ k := by
-  rw [padeDen_eq_padeNum_comp_neg_X, eval_comp, eval_neg, eval_X, add_comm m n,
-    factorial_mul_eval_padeNum]
-
 /-- The scaled numerator is the value at `0` of the sum of the derivatives of `Xⁿ (X + z)ᵐ`. -/
 private theorem factorial_mul_eval_padeNum_eq_sumIDeriv (m n : ℕ) (z : ℂ) :
     ((m + n)! : ℂ) * (padeNum m n).eval z =
@@ -80,8 +61,8 @@ private theorem factorial_mul_eval_padeNum_eq_sumIDeriv (m n : ℕ) (z : ℂ) :
     rw [add_comm X, add_pow, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hkm : k ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-    rw [show m + n - k = n + (m - k) by omega, smul_eq_C_mul, pow_add, map_mul, map_pow,
-      map_natCast]
+    have hexp : m + n - k = n + (m - k) := by omega
+    rw [hexp, smul_eq_C_mul, pow_add, map_mul, map_pow, map_natCast]
     ring
   rw [factorial_mul_eval_padeNum, hP, map_sum, eval_finsetSum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_

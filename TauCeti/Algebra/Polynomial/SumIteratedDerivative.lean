@@ -13,11 +13,14 @@ import Mathlib.Algebra.Polynomial.Eval.SMul
 # The sum of the iterated derivatives of a polynomial
 
 Two facts about Mathlib's `Polynomial.sumIDeriv p = p + p' + p'' + ⋯`: its value at `0` in terms
-of the coefficients of `p`, and its compatibility with translations.
+of the coefficients of `p`, and its compatibility with translations, which rests on the
+commutation of translation and differentiation over any semiring.
 
 ## Main results
 
 * `Polynomial.eval_zero_sumIDeriv`: `(sumIDeriv p)(0) = ∑ᵢ i! pᵢ`.
+* `Polynomial.semiconj_taylor_derivative`: the translation `p(X) ↦ p(X + r)` commutes with the
+  derivative over any semiring.
 * `Polynomial.taylor_sumIDeriv`: `sumIDeriv` commutes with the translation `p(X) ↦ p(X + r)`.
 -/
 
@@ -44,15 +47,19 @@ theorem eval_zero_sumIDeriv_X_pow {R : Type*} [Semiring R] (n : ℕ) :
   · intro i _ hi
     simp [coeff_X_pow, hi]
 
+/-- The translation `p(X) ↦ p(X + r)` commutes with the derivative, over any semiring: Mathlib's
+`Polynomial.taylor_derivative` states this over a commutative semiring. -/
+theorem semiconj_taylor_derivative {R : Type*} [Semiring R] (r : R) :
+    Function.Semiconj (taylor r) (derivative (R := R)) derivative := fun q ↦ by
+  ext n
+  rw [coeff_derivative, taylor_coeff, taylor_coeff, ← hasseDeriv_one, ← LinearMap.comp_apply,
+    hasseDeriv_comp, LinearMap.smul_apply, eval_smul, Nat.choose_symm_add, Nat.choose_one_right,
+    nsmul_eq_mul, Nat.cast_comm, Nat.cast_add, Nat.cast_one]
+
 /-- The sum of the iterated derivatives commutes with the translation `p(X) ↦ p(X + r)`. -/
 theorem taylor_sumIDeriv {R : Type*} [Semiring R] (r : R) (p : R[X]) :
     taylor r (sumIDeriv p) = sumIDeriv (taylor r p) := by
-  -- Mathlib's `taylor_derivative` is the first step over a commutative semiring
-  have h : Function.Semiconj (taylor r) (derivative (R := R)) derivative := fun q ↦ by
-    ext n
-    rw [coeff_derivative, taylor_coeff, taylor_coeff, ← hasseDeriv_one, ← LinearMap.comp_apply,
-      hasseDeriv_comp, LinearMap.smul_apply, eval_smul, Nat.choose_symm_add, Nat.choose_one_right,
-      nsmul_eq_mul, Nat.cast_comm, Nat.cast_add, Nat.cast_one]
-  simp only [sumIDeriv_apply, natDegree_taylor, map_sum, (h.iterate_right _).eq]
+  simp only [sumIDeriv_apply, natDegree_taylor, map_sum,
+    ((semiconj_taylor_derivative r).iterate_right _).eq]
 
 end Polynomial
