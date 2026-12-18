@@ -33,6 +33,22 @@ universe u v
 open CategoryTheory Limits Opposite Convexity PartialOrder
 open scoped Simplicial
 
+namespace TauCeti.SSet
+
+open _root_.SSet
+
+/-- The realized last-vertex map is natural: realizing the subdivision of `f` and then the
+last-vertex map of the target agrees with realizing the last-vertex map of the source and
+then `f`. -/
+theorem toTop_map_lastVertex_naturality_apply {X Y : SSet.{u}} (f : X ⟶ Y)
+    (z : toTop.obj (sd.obj X)) :
+    toTop.map (lastVertex.app Y) (toTop.map (sd.map f) z) =
+      toTop.map f (toTop.map (lastVertex.app X) z) := by
+  simpa only [Functor.id_obj, Functor.id_map, Functor.map_comp, TopCat.comp_app] using
+    ConcreteCategory.congr_hom (congrArg toTop.map (lastVertex.naturality f)) z
+
+end TauCeti.SSet
+
 namespace TauCeti.SSet.stdSimplex
 
 open _root_.SSet
@@ -69,12 +85,8 @@ theorem lastVertexRealization_naturality {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌)
     (x : toTop.obj (sd.obj (Δ[n] : SSet.{u}))) :
     lastVertexRealization m (toTop.map (sd.map (_root_.SSet.stdSimplex.map f)) x) =
       (lastVertexRealization n x).map f := by
-  have h := congrArg (fun g => toTop.map g) (lastVertex.naturality
-    (_root_.SSet.stdSimplex.map f))
-  simp only [Functor.map_comp, Functor.id_map] at h
-  simp only [lastVertexRealization, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass]
-  rw [← TopCat.comp_app, h, TopCat.comp_app,
-    SimplexCategory.toTopHomeo_naturality_apply]
+  rw [lastVertexRealization_apply, lastVertexRealization_apply,
+    toTop_map_lastVertex_naturality_apply, SimplexCategory.toTopHomeo_naturality_apply]
 
 /-- The realized last-vertex map carries a subdivided facet into the locus
 where the corresponding barycentric weight vanishes. -/

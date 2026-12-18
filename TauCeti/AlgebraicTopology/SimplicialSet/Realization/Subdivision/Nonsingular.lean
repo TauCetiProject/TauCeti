@@ -26,10 +26,10 @@ subcomplex inclusions.
 For a subcomplex `A` of `X`, precomposition with the realized last-vertex map is then a
 bijection between homotopy classes of maps `|X| → T` that are constant on `|A|`, relative to
 `|A|`, and homotopy classes of maps `|sd X| → T` that are constant on `|sd A|`, relative to
-`|sd A|` (`SSet.Subcomplex.lastVertexRelativeHomotopyClassEquiv`). This extends the
-comparison for a single standard simplex and its boundary in
-`TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Relative` to an arbitrary
-nonsingular simplicial set and subcomplex.
+`|sd A|` (`SSet.Subcomplex.lastVertexRelativeHomotopyClassEquiv`). This extends the pointed
+case (the same value on every facet) of the comparison for a single standard simplex and its
+boundary in `TauCeti.AlgebraicTopology.SimplicialSet.Realization.Subdivision.Relative` to an
+arbitrary nonsingular simplicial set and subcomplex.
 
 The gluing follows the treatment of nonsingular (polyhedral) simplicial sets in
 J. F. Jardine, *Simplicial approximation*, Theory Appl. Categ. 12 (2004), and the
@@ -194,11 +194,9 @@ def sdRealizationHomotopy :
     have h := continuousMap_ext_sd (T := toTop.obj X)
       (f := ⟨fun z ↦ sdRealizationHomotopyCurry X z 1, by fun_prop⟩)
       (g := (toTop.map (TauCeti.SSet.lastVertex.app X)).hom) fun {n} σ _ z ↦ by
-        have hσ := ConcreteCategory.congr_hom
-          (congrArg toTop.map (TauCeti.SSet.lastVertex.naturality σ)) z
-        simp only [Functor.id_obj, Functor.id_map, Functor.map_comp, TopCat.comp_app] at hσ
-        simp [sdRealizationHomotopyCurry_toTop_map_sd_map, simplexPaths_apply,
-          TauCeti.SSet.stdSimplex.lastVertexRealization_apply, hσ]
+        simpa [sdRealizationHomotopyCurry_toTop_map_sd_map, simplexPaths_apply,
+          TauCeti.SSet.stdSimplex.lastVertexRealization_apply] using
+          (TauCeti.SSet.toTop_map_lastVertex_naturality_apply σ z).symm
     exact DFunLike.congr_fun h z
 
 /-- On the subdivision of an embedded simplex, the homotopy is the barycentre/last-vertex
@@ -256,10 +254,8 @@ theorem mapsTo_toTop_map_lastVertex :
     Set.MapsTo (toTop.map (TauCeti.SSet.lastVertex.app X))
       (Set.range (toTop.map (sd.map A.ι))) (Set.range (toTop.map A.ι)) := by
   rintro _ ⟨w, rfl⟩
-  refine ⟨toTop.map (TauCeti.SSet.lastVertex.app A) w, ?_⟩
-  have h := ConcreteCategory.congr_hom
-    (congrArg toTop.map (TauCeti.SSet.lastVertex.naturality A.ι)) w
-  simpa only [Functor.id_obj, Functor.id_map, Functor.map_comp, TopCat.comp_app] using h.symm
+  exact ⟨toTop.map (TauCeti.SSet.lastVertex.app A) w,
+    (TauCeti.SSet.toTop_map_lastVertex_naturality_apply A.ι w).symm⟩
 
 variable [X.Nonsingular]
 
