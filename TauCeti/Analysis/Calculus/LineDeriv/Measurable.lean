@@ -10,21 +10,26 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.Calculus.LineDeriv.Measurable
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-import TauCeti.Analysis.Calculus.LineDeriv.Measurable.Local
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 
 /-!
 # Measurability of almost-everywhere line derivatives
 
 Let `μ` be a translation-invariant measure on a module `E` over a nontrivially normed field `𝕜`,
 with continuous translations and scalar multiplication, measurable translations, and measurable
-open sets. Let `u : E → F` be a.e.-strongly measurable on an open set `s`, and suppose that at
-almost every `x ∈ s` it has a line derivative `u' x` in a fixed direction `v`. Then `u'` is
-a.e.-strongly measurable on `s` (`MeasureTheory.AEStronglyMeasurable.of_ae_hasLineDerivAt`),
-being the almost-everywhere limit of the difference quotients `t⁻¹ • (u (x + t • v) - u x)`.
-If `u` is moreover locally Lipschitz on `s` and `E` is seminormed, then `u'` is essentially
-locally bounded there (near each point it is bounded almost everywhere by `C * ‖v‖` for a local
-Lipschitz constant `C`), hence locally integrable provided `μ` is locally finite and
-`SecondCountableTopologyEither E F` holds
+open sets. Let `u : E → F` be a.e.-strongly measurable on a set `s` that is a neighbourhood of
+almost every point of a set `t`. If `u` has a line derivative `u' x` in a fixed direction `v` at
+almost every point of `t`, then `u'` is a.e.-strongly measurable on `t`
+(`MeasureTheory.AEStronglyMeasurable.of_ae_hasLineDerivAt_of_mem_nhds`). Neither set needs to be
+open or measurable. The proof extends `u` from `interior s` by zero, uses translation invariance
+to make every translated slice a.e.-strongly measurable, and applies the parameter-derivative
+measurability theorem.
+
+The open-set result `MeasureTheory.AEStronglyMeasurable.of_ae_hasLineDerivAt` is the special case
+`t = s` with `s` open. If `u` is moreover locally Lipschitz on `s` and `E` is seminormed, then
+`u'` is essentially locally bounded there (near each point it is bounded almost everywhere by
+`C * ‖v‖` for a local Lipschitz constant `C`), hence locally integrable provided `μ` is locally
+finite and `SecondCountableTopologyEither E F` holds
 (`LocallyLipschitzOn.locallyIntegrableOn_of_ae_hasLineDerivAt`).
 
 Mathlib's `aestronglyMeasurable_lineDeriv` covers `lineDeriv` of a globally continuous function.
@@ -43,7 +48,33 @@ open MeasureTheory Metric Set Filter
 open scoped Topology NNReal
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace E] {μ : Measure E}
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Set E} {v : E} {u u' : E → F}
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s t : Set E} {v : E} {u u' : E → F}
+
+variable [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousConstVAdd E E]
+  [ContinuousSMul 𝕜 E] [OpensMeasurableSpace E] [MeasurableAdd E] [μ.IsAddRightInvariant] in
+/-- An almost-everywhere line derivative on `t` is almost-everywhere strongly measurable if the
+source is almost-everywhere strongly measurable on a set that is a neighbourhood of almost
+every point of `t`. Neither set needs to be open or measurable. -/
+theorem MeasureTheory.AEStronglyMeasurable.of_ae_hasLineDerivAt_of_mem_nhds
+    (hu : AEStronglyMeasurable u (μ.restrict s))
+    (hst : ∀ᵐ x ∂μ.restrict t, s ∈ 𝓝 x)
+    (h : ∀ᵐ x ∂μ.restrict t, HasLineDerivAt 𝕜 u (u' x) x v) :
+    AEStronglyMeasurable u' (μ.restrict t) := by
+  have hw : AEStronglyMeasurable ((interior s).indicator u) μ :=
+    (aestronglyMeasurable_indicator_iff isOpen_interior.measurableSet).2
+      (hu.mono_set interior_subset)
+  have hD : ∀ᵐ x ∂μ.restrict t,
+      HasDerivAt (fun r : 𝕜 ↦ (interior s).indicator u (x + r • v)) (u' x) 0 := by
+    filter_upwards [h, hst] with x hx hxs
+    apply HasDerivAt.congr_of_eventuallyEq hx
+    have hlim : Tendsto (fun r : 𝕜 ↦ x + r • v) (𝓝 0) (𝓝 x) :=
+      ((continuous_id.smul continuous_const).const_vadd x).tendsto' 0 x (by simp)
+    exact (hlim.eventually (isOpen_interior.mem_nhds
+      (mem_interior_iff_mem_nhds.2 hxs))).mono fun r hr ↦ indicator_of_mem hr u
+  refine (TauCeti.aestronglyMeasurable_deriv_of_ae_differentiableAt
+    (fun r ↦ (hw.comp_quasiMeasurePreserving
+      (measurePreserving_add_right μ (r • v)).quasiMeasurePreserving).restrict)
+    (hD.mono fun _ hx ↦ hx.differentiableAt)).congr (hD.mono fun _ hx ↦ hx.deriv)
 
 variable [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousConstVAdd E E]
   [ContinuousSMul 𝕜 E] [OpensMeasurableSpace E] [MeasurableAdd E] in

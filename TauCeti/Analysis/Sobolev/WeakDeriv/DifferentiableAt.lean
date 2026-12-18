@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
-import TauCeti.Analysis.Calculus.LineDeriv.Measurable.Local
+import TauCeti.Analysis.Calculus.LineDeriv.Measurable
 import TauCeti.Analysis.Sobolev.WeakDeriv.LevelSet.FDeriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import Mathlib.MeasureTheory.Function.Jacobian
