@@ -25,7 +25,7 @@ upgrades that comparison to respect the outer action. Taking `k = ℤ` works for
 
 The two rings can differ, so the precomposition action generalizes
 `TauCeti.BimoduleRightDual.rightModule` to unrelated endpoints. Open `TauCeti.OppositeDual` and use
-`rightDualModule` and `rightDualModule_comm` locally for the reversed tensor
+`rightDualModule` and `rightDualModule_smulCommClass` locally for the reversed tensor
 product and `homModule` for its Hom space. For the outer tensor action, use
 `leftModule` with `smulCommClass_of_isScalarTower` for the ground action.
 These actions can compete with actions on the codomain, so they are not global instances.
@@ -46,8 +46,9 @@ namespace TauCeti.BalancedTensorProduct
 
 open MulOpposite OppositeDual
 
-attribute [local instance 100] rightDualModule rightDualModule_comm rightDualModule_isScalarTower
-attribute [local instance 100] homModule homModule_comm
+attribute [local instance 100] rightDualModule rightDualModule_smulCommClass
+  rightDualModule_isScalarTower
+attribute [local instance 100] homModule homModule_smulCommClass
 attribute [local instance 100] leftModule leftSMulCommClass
 
 variable (k E D M X : Type*) [CommRing k] [Semiring E] [Ring D] [Algebra k D]

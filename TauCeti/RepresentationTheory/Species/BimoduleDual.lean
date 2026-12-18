@@ -272,7 +272,7 @@ abbrev leftDual (X : Arrow.{u}) : Arrow.{u} where
   right := X.left
   carrier := Module.Dual X.left X.carrier
   leftModule := OppositeDual.homModule X.right X.left X.carrier X.left
-  commute := OppositeDual.homModule_comm X.right X.left X.carrier X.left X.leftᵐᵒᵖ
+  commute := OppositeDual.homModule_smulCommClass X.right X.left X.carrier X.left X.leftᵐᵒᵖ
 
 /-- The right dual of `X` has left action by multiplication on the values,
 and right action by precomposition with the left action on `X`. -/
@@ -281,7 +281,7 @@ abbrev rightDual (X : Arrow.{u}) : Arrow.{u} where
   right := X.left
   carrier := X.carrier →ₗ[X.rightᵐᵒᵖ] X.right
   rightModule := OppositeDual.rightDualModule X.left X.right X.carrier
-  commute := OppositeDual.rightDualModule_comm X.left X.right X.carrier
+  commute := OppositeDual.rightDualModule_smulCommClass X.left X.right X.carrier
 
 /-- The bundled right action on the dual precomposes with the original left action.
 The general `OppositeDual.rightDualModule_smul_apply` already supplies the simp rule. -/

@@ -141,13 +141,15 @@ def leftDualOpIso : X.op.leftDual.Iso X.rightDual.op where
     intro x
     -- Both actions precompose with left multiplication by `a.unop`.
     let := X.op.leftDual.leftModule
+    -- The precomposition rule for homModule uses the right action on X.op
+    -- and its commutation with the left action.
     let := X.op.rightModule
     let := X.op.commute
-    exact (opDualCodomainEquiv_symm_apply X.right X.carrier (a • φ) x).trans <|
-      (congrArg MulOpposite.unop (OppositeDual.homModule_smul_apply X.op.right X.op.left
-        X.op.carrier X.op.left a φ x)).trans <|
-      (opDualCodomainEquiv_symm_apply X.right X.carrier φ (a.unop • x)).symm.trans
-        (X.rightDual_smul_apply a.unop _ x).symm
+    refine Eq.trans ?_ (X.rightDual_smul_apply a.unop _ x).symm
+    change (opDualCodomainEquiv X.right X.carrier).symm (a • φ) x =
+      (opDualCodomainEquiv X.right X.carrier).symm φ (a.unop • x)
+    rw [opDualCodomainEquiv_symm_apply, opDualCodomainEquiv_symm_apply,
+      OppositeDual.homModule_smul_apply, X.op_smul, MulOpposite.unop_op]
   map_right b := (opDualCodomainEquiv X.right X.carrier).symm.map_smulₛₗ (MulOpposite.op b)
 
 @[simp]

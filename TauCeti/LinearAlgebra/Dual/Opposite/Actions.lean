@@ -42,7 +42,7 @@ attribute [local instance] rightDualModule
 theorem rightDualModule_smul_apply (e : E) (p : F) (m : M) : (op e • p) m = p (e • m) := (rfl)
 
 /-- Pointwise scalar multiplication commutes with precomposition on the right dual. -/
-theorem rightDualModule_comm {R : Type*} [DistribSMul R D] [SMulCommClass Dᵐᵒᵖ R D] :
+theorem rightDualModule_smulCommClass {R : Type*} [DistribSMul R D] [SMulCommClass Dᵐᵒᵖ R D] :
     SMulCommClass R Eᵐᵒᵖ F := ⟨fun _ _ _ ↦ rfl⟩
 
 /-- Precomposition with the outer action is compatible with ground scalars. -/
@@ -73,7 +73,7 @@ theorem homModule_smul_apply (e : E) (g : V →ₗ[D] X) (v : V) :
     (e • g) v = g (op e • v) := (rfl)
 
 /-- Pointwise scalar multiplication commutes with the left action by precomposition. -/
-theorem homModule_comm (k : Type*) [DistribSMul k X] [SMulCommClass D k X] :
+theorem homModule_smulCommClass (k : Type*) [DistribSMul k X] [SMulCommClass D k X] :
     SMulCommClass E k (V →ₗ[D] X) := ⟨fun _ _ _ ↦ rfl⟩
 
 /-- The action by precomposition on `D`-linear maps is compatible with ground scalars. -/

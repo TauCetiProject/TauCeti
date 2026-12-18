@@ -99,12 +99,12 @@ theorem op_smul_apply (s : S) (f : BimoduleRightDual S V) (v : V) :
 
 /-- The left action on values commutes with the right action on arguments. -/
 theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) :=
-  OppositeDual.rightDualModule_comm S S V
+  OppositeDual.rightDualModule_smulCommClass S S V
 
 /-- Precomposition commutes with every pointwise scalar action on right-linear forms. -/
 theorem rightSMulCommClass (R : Type*) [DistribSMul R S] [SMulCommClass Sᵐᵒᵖ R S] :
     SMulCommClass Sᵐᵒᵖ R (BimoduleRightDual S V) := by
-  let := OppositeDual.rightDualModule_comm S S V (R := R)
+  let := OppositeDual.rightDualModule_smulCommClass S S V (R := R)
   exact SMulCommClass.symm ..
 
 end Actions

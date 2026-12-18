@@ -59,7 +59,7 @@ theorem smul_apply (s : S) (f : Module.Dual S M) (m : M) :
 
 /-- The left action on arguments commutes with the right action on values. -/
 theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (Module.Dual S M) :=
-  OppositeDual.homModule_comm S S M S Sᵐᵒᵖ
+  OppositeDual.homModule_smulCommClass S S M S Sᵐᵒᵖ
 
 /-- The left action induces the ground scalar action on functionals. -/
 theorem leftIsScalarTower (k : Type*) [SMul k M] [DistribSMul k S] [SMulCommClass S k S]
@@ -80,7 +80,8 @@ variable (k R V W : Type*) [CommRing k] [Semiring R] [Module k R] [SMulCommClass
 attribute [local instance 100] BalancedTensorProduct.leftModule
 
 /-- Ground scalars on values commute with precomposition on arguments. -/
-local instance : SMulCommClass R k (Module.Dual R V) := OppositeDual.homModule_comm R R V R k
+local instance : SMulCommClass R k (Module.Dual R V) :=
+  OppositeDual.homModule_smulCommClass R R V R k
 
 /-- The balanced tensor–Hom adjunction for the left dual with its precomposition action. -/
 def uncurryEquiv :

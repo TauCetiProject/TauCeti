@@ -26,7 +26,7 @@ namespace TauCeti.BalancedTensorProduct
 
 open MulOpposite OppositeDual
 
-attribute [local instance 100] homModule homModule_comm leftModule
+attribute [local instance 100] homModule homModule_smulCommClass leftModule
 
 variable (k E D V Z X : Type*) [CommRing k] [Semiring E] [Semiring D] [SMul k E]
   [AddCommGroup V] [Module k V] [Module D V] [Module Eᵐᵒᵖ V]

@@ -63,7 +63,7 @@ theorem sinkKernelArrow_tmul (f : T →ₗ[M.left] Y) (p : M.rightDual.carrier)
 
 /-- In the reflected representation the only vector annihilated by the entire
 dual bimodule is zero. No surjectivity of the original arrow is required. -/
-theorem sinkKernelArrow_eq_zero_iff (f : T →ₗ[M.left] Y)
+theorem forall_sinkKernelArrow_tmul_eq_zero_iff (f : T →ₗ[M.left] Y)
     (z : LinearMap.ker f) :
     (∀ p : M.rightDual.carrier, M.sinkKernelArrow f (tmul ℤ M.left p z) = 0) ↔ z = 0 := by
   refine ⟨?_, by rintro rfl; simp⟩

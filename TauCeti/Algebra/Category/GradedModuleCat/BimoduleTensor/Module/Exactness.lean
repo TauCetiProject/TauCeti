@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 public import TauCeti.Algebra.Category.GradedModuleCat.BimoduleTensor.Basic
+-- Supplies unopDual_projective for the lifting step in bimoduleModuleTensor_preservesHomology.
 import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.Transpose
 
