@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.PhragmenLindelof
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
-# The Phragmén–Lindelöf principle on the upper half-plane
+# The Phragmén–Lindelöf principle on half-planes
 
 A function that is bounded on the open upper half-plane, holomorphic there and continuous up to
 the real axis is bounded on the closed upper half-plane by any bound it satisfies on the real
@@ -17,12 +18,19 @@ axis. This is the rotation by `I` of Mathlib's right half-plane principle
 
 It is the form of the maximum principle used for correlation functions that continue
 analytically into the upper half-plane, such as those of ground states of C⋆-dynamics.
+
+The file also proves the uniqueness statement behind Watson's lemma: a function holomorphic on a
+half-plane `a < Re z` with `‖f z‖ ≤ K exp (-A ‖z‖)` there for some `A > 0` vanishes
+(`TauCeti.PhragmenLindelof.eqOn_zero_of_norm_le_mul_exp_neg_mul_norm`). Multiplication by
+`exp (-(2 A / π) z log (1 + z))`, of norm at most `exp (A ‖z‖)` on the right half-plane, leaves a
+bounded function that decays faster than every exponential on the positive real axis, to which
+Mathlib's `PhragmenLindelof.eq_zero_on_right_half_plane_of_superexponential_decay` applies.
 -/
 
 public section
 
 open Complex Filter Set
-open scoped Topology
+open scoped Real Topology
 
 namespace TauCeti.PhragmenLindelof
 
@@ -139,5 +147,112 @@ theorem norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp {a : ℝ} (hf : Differe
   filter_upwards [self_mem_nhdsWithin] with ε hε
   obtain ⟨B, hB⟩ := h ε hε
   exact norm_le_mul_exp_abs_im_of_norm_le_exp hf hB hre z
+
+/-- On the closed right half-plane `z log (1 + z)` has real part at least `-(π / 2) ‖z‖`, since
+`log ‖1 + z‖ ≥ 0` and `|arg (1 + z)| ≤ π / 2` there. -/
+private theorem neg_mul_norm_le_re_mul_log_one_add (hz : 0 ≤ z.re) :
+    -(π / 2 * ‖z‖) ≤ (z * log (1 + z)).re := by
+  have hre : 1 ≤ (1 + z).re := by simpa using hz
+  have hlog : 0 ≤ z.re * (log (1 + z)).re := by
+    rw [log_re]
+    exact mul_nonneg hz (Real.log_nonneg (hre.trans (re_le_norm _)))
+  have harg : |z.im * (log (1 + z)).im| ≤ π / 2 * ‖z‖ := by
+    rw [abs_mul, log_im, mul_comm]
+    exact mul_le_mul (abs_arg_le_pi_div_two_iff.2 (zero_le_one.trans hre)) (abs_im_le_norm z)
+      (abs_nonneg _) (by positivity)
+  rw [mul_re]
+  linarith [le_abs_self (z.im * (log (1 + z)).im)]
+
+/-- For `c > 0` the function `exp (-c x log (1 + x))` decays faster than every exponential as
+`x → ∞`. -/
+private theorem superpolynomialDecay_exp_neg_mul_mul_log_one_add {c : ℝ} (hc : 0 < c) :
+    Asymptotics.SuperpolynomialDecay atTop Real.exp
+      fun x : ℝ ↦ Real.exp (-c * (x * Real.log (1 + x))) := fun n ↦ by
+  refine squeeze_zero' (.of_forall fun x ↦ by positivity) ?_ Real.tendsto_exp_neg_atTop_nhds_zero
+  have hlog : ∀ᶠ x : ℝ in atTop, (n + 1 : ℝ) ≤ c * Real.log (1 + x) :=
+    ((Real.tendsto_log_atTop.comp (tendsto_atTop_add_const_left _ 1 tendsto_id)).const_mul_atTop
+      hc).eventually_ge_atTop _
+  filter_upwards [hlog, eventually_ge_atTop 0] with x hx hx0
+  rw [← Real.exp_natCast_mul, ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  linarith [mul_le_mul_of_nonneg_left hx hx0]
+
+/-- The closed right half-plane version of `eqOn_zero_of_norm_le_mul_exp_neg_mul_norm`, with
+differentiability within the closed half-plane and the bound up to the boundary. -/
+private theorem eqOn_zero_of_norm_le_mul_exp_neg_mul_norm_aux {K A : ℝ} (hA : 0 < A)
+    (hd : DifferentiableOn ℂ f {z | 0 ≤ z.re})
+    (hb : ∀ z : ℂ, 0 ≤ z.re → ‖f z‖ ≤ K * Real.exp (-A * ‖z‖)) : EqOn f 0 {z | 0 ≤ z.re} := by
+  set c : ℝ := 2 * A / π with hc_def
+  have hc : 0 < c := by positivity
+  have hcA : c * (π / 2) = A := by
+    rw [hc_def]
+    field_simp
+  have hK : 0 ≤ K := (norm_nonneg (f 0)).trans (by simpa using hb 0 (by simp))
+  set g : ℂ → E := fun z ↦ cexp (-(c : ℂ) * (z * log (1 + z))) • f z
+  have hnorm (z : ℂ) : ‖g z‖ = Real.exp (-c * (z * log (1 + z)).re) * ‖f z‖ := by
+    rw [norm_smul, norm_exp, ← ofReal_neg, re_ofReal_mul]
+  -- The factor has norm at most `exp (A ‖z‖)`, so `g` is bounded by `K`.
+  have hgK (z : ℂ) (hz : 0 ≤ z.re) : ‖g z‖ ≤ K := by
+    have hexp : Real.exp (-c * (z * log (1 + z)).re) ≤ Real.exp (A * ‖z‖) := by
+      refine Real.exp_le_exp.2 ?_
+      have := mul_le_mul_of_nonneg_left (neg_mul_norm_le_re_mul_log_one_add hz) hc.le
+      rw [← hcA]
+      linarith
+    calc ‖g z‖ ≤ Real.exp (A * ‖z‖) * (K * Real.exp (-A * ‖z‖)) := by
+          rw [hnorm]
+          exact mul_le_mul hexp (hb z hz) (norm_nonneg _) (Real.exp_pos _).le
+      _ = K := by
+          rw [mul_left_comm, ← Real.exp_add]
+          simp
+  have hgd : DifferentiableOn ℂ g {z | 0 ≤ z.re} := by
+    refine DifferentiableOn.smul (DifferentiableOn.cexp ?_) hd
+    refine (differentiableOn_id.mul (DifferentiableOn.clog (by fun_prop) fun z hz ↦ ?_)).const_mul _
+    exact mem_slitPlane_iff.2 (.inl <| by simpa using add_pos_of_pos_of_nonneg one_pos hz)
+  -- On the positive real axis `g` decays faster than every exponential.
+  have hgre : Asymptotics.SuperpolynomialDecay atTop Real.exp fun x : ℝ ↦ ‖g x‖ := by
+    refine Asymptotics.SuperpolynomialDecay.trans_eventuallyLE
+      (.of_forall fun x ↦ (Real.exp_pos x).le) (Asymptotics.superpolynomialDecay_zero _ _)
+      ((superpolynomialDecay_exp_neg_mul_mul_log_one_add hc).const_mul K)
+      (.of_forall fun x ↦ norm_nonneg _) ?_
+    filter_upwards [eventually_ge_atTop 0] with x hx
+    have hre : ((x : ℂ) * log (1 + x)).re = x * Real.log (1 + x) := by
+      rw [re_ofReal_mul, ← ofReal_one, ← ofReal_add]
+      simp only [← ofReal_log (show 0 ≤ 1 + x by positivity), ofReal_re]
+    have hfx : ‖f x‖ ≤ K := (hb x (by simpa using hx)).trans
+      (mul_le_of_le_one_right hK (Real.exp_le_one_iff.2 (by
+        rw [neg_mul]; exact neg_nonpos.2 (by positivity))))
+    rw [hnorm, hre, mul_comm K]
+    gcongr
+  have hzero := _root_.PhragmenLindelof.eq_zero_on_right_half_plane_of_superexponential_decay
+    (f := g) (hgd.mono (by rw [closure_setOfPred_lt_re])).diffContOnCl
+    ⟨0, two_pos, 0, Asymptotics.IsBigO.of_bound K (eventually_inf_principal.2 <|
+      .of_forall fun z hz ↦ by simpa using hgK z (le_of_lt hz))⟩
+    hgre ⟨K, fun x ↦ hgK _ (by simp)⟩
+  exact fun z hz ↦ (smul_eq_zero.1 (hzero hz)).resolve_left (exp_ne_zero _)
+
+/-- **Uniqueness for exponentially small functions on a half-plane.** If `f` is holomorphic on the
+half-plane `a < Re z` and `‖f z‖ ≤ K exp (-A ‖z‖)` there with `A > 0`, then `f` vanishes there. No
+continuity up to the boundary line is assumed. -/
+theorem eqOn_zero_of_norm_le_mul_exp_neg_mul_norm {a K A : ℝ} (hA : 0 < A)
+    (hd : DifferentiableOn ℂ f {z | a < z.re})
+    (hb : ∀ z : ℂ, a < z.re → ‖f z‖ ≤ K * Real.exp (-A * ‖z‖)) : EqOn f 0 {z | a < z.re} := by
+  intro z hz
+  obtain ⟨b, hab, hbz⟩ := exists_between (show a < z.re from hz)
+  have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hb z hz)) (Real.exp_pos _)
+  -- Translate by `b`, between `a` and `Re z`; this changes the bound by a constant factor.
+  have hmaps (w : ℂ) (hw : 0 ≤ w.re) : a < (w + b).re := by
+    rw [add_re, ofReal_re]
+    linarith
+  have h := eqOn_zero_of_norm_le_mul_exp_neg_mul_norm_aux (f := fun w ↦ f (w + b))
+    (K := K * Real.exp (A * |b|)) hA
+    (hd.comp (by fun_prop) hmaps) (fun w hw ↦ by
+      have hnorm : ‖w‖ - |b| ≤ ‖w + b‖ := by
+        simpa only [norm_neg, sub_neg_eq_add, norm_real, Real.norm_eq_abs] using
+          norm_sub_norm_le w (-(b : ℂ))
+      refine (hb _ (hmaps w hw)).trans ?_
+      rw [mul_assoc, ← Real.exp_add]
+      gcongr
+      nlinarith [mul_le_mul_of_nonneg_left hnorm hA.le])
+  simpa using h (x := z - b) (by simpa using hbz.le)
 
 end TauCeti.PhragmenLindelof

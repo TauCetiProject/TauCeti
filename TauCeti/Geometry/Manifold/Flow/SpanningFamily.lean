@@ -9,6 +9,8 @@ public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Flow.Ordered
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Spanning
 import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.RegularValue.Partial
 
 /-!
 # Spanning vector fields and their submersive flow families
@@ -37,6 +39,14 @@ file shows that the family is a submersion near the times zero.
   submersion near the times zero over all of `f⁻¹(K)`
   (`TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`).
 
+On a compact manifold the fields can be taken spanning everywhere, and then the derivative of
+`t ↦ orderedFlowOf V t x` in the times is onto for all `x` and all `t` near zero, not only at
+`t = 0` (`TauCeti.exists_eventually_forall_surjective_mfderiv_orderedFlowOf`): onto partial
+derivatives form an open set (`TauCeti.isOpen_setOf_surjective_mfderiv_left`), and `M` is compact.
+So the ordered flows for the times `t` near zero, as diffeomorphisms
+(`TauCeti.orderedFlowDiffeomorph`), form a family of diffeomorphisms of `M` which moves every point
+in all directions, the hypothesis of parametric transversality arguments.
+
 For an open disc `σ` (a source with a boundaryless model), the family of discs
 `orderedFlowOf V t ∘ σ`, `t` near `0`, is therefore a submersive family. For a closed disc only
 the onto-derivative result `TauCeti.surjective_mfderiv_orderedFlowOf_comp` applies, since the
@@ -54,6 +64,8 @@ reconstruction of pseudoholomorphic curves from Seiberg–Witten solutions.
   submersion near the times zero over those points.
 * `TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`: compactly supported
   fields whose flow family of a smooth map is a submersion near the times zero over a compact set.
+* `TauCeti.exists_eventually_forall_surjective_mfderiv_orderedFlowOf`: on a compact manifold,
+  smooth fields whose ordered flows move every point in all directions for all times near zero.
 
 ## References
 
@@ -155,5 +167,34 @@ theorem exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp [FiniteDimens
   exact eventually_isSubmersionAt_orderedFlowOf_comp le_top hV
     (fun i ↦ isCompleteVectorField_of_isCompact_of_eq_zero_off ((hV i).of_le (by simp)) hC (hVC i))
     hf (hspan _ hz)
+
+/-- **Spanning flows on a compact manifold.** On a compact Hausdorff boundaryless smooth manifold
+with a finite-dimensional model, there are finitely many smooth vector fields `V` such that, for all
+times `t` near zero and every point `x`, the derivative of `t ↦ orderedFlowOf V t x` at `t` is onto.
+The fields are complete (`TauCeti.isCompleteVectorField_of_compactSpace`), so their ordered flows
+form a family of diffeomorphisms (`TauCeti.orderedFlowDiffeomorph`) that moves every point in all
+directions for these times. -/
+theorem exists_eventually_forall_surjective_mfderiv_orderedFlowOf [FiniteDimensional ℝ E]
+    [IsManifold I ∞ M] [CompactSpace M] :
+    ∃ (k : ℕ) (V : Fin k → (p : M) → TangentSpace I p),
+      (∀ i, ContMDiff I I.tangent ∞ fun p ↦ (⟨p, V i p⟩ : TangentBundle I M)) ∧
+      ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x,
+        Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun t ↦ orderedFlowOf V t x) t) := by
+  obtain ⟨k, V, -, -, -, hV, -, hspan⟩ :=
+    exists_span_range_eq_top_of_isCompact (I := I) (M := M) isCompact_univ isOpen_univ subset_rfl
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
+  refine ⟨k, V, hV, ?_⟩
+  -- The derivative in the times is onto on an open set containing `{0} × M`, hence, as `M` is
+  -- compact, on `B × M` for a neighbourhood `B` of `0`.
+  have hO := isOpen_setOf_surjective_mfderiv_left (contMDiff_orderedFlowOf_uncurry le_top hV hc)
+    (by exact_mod_cast le_top)
+  have h : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x ∈ (univ : Set M),
+      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) I (fun t ↦ orderedFlowOf V t x) t) :=
+    isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦ hO.mem_nhds
+      (surjective_mfderiv_orderedFlowOf_zero (fun i ↦ (hV i).of_le (by simp)) hc
+        (hspan x (mem_univ x)))
+  exact h.mono fun t ht x ↦ ht x (mem_univ x)
 
 end TauCeti

@@ -34,6 +34,12 @@ the data for the equation with a right-hand side.
   (`TauCeti.PDE.exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllipticAE`),
   and a weak solution satisfies `|u| ≤ D R^(-n/2) ‖u‖_{L²(B(x₀, R))}` there
   (`TauCeti.PDE.exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllipticAE`).
+* **Oscillation decay (De Giorgi).** A weak solution with values in `[m, M]` on `B(x₀, R)` takes
+  values on `B(x₀, r)`, `0 < r ≤ R`, in an interval of length `C (r/R)^α (M - m)`
+  (`TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_of_isUniformlyEllipticAE`), and with
+  no bound on `u`, for `0 < r ≤ R/2`, in one of length `C (r/R)^α R^(-n/2) ‖u‖_{L²(B(x₀, R))}`
+  (in the namespace `TauCeti.PDE`,
+  `exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllipticAE`).
 * **De Giorgi's theorem.** A weak solution `u ∈ H¹(B(x₀, 2r))` has a precise representative
   which is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) r^(-n/2) ‖u‖_{L²(B(x₀, 2r))}`
   (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE`).
@@ -66,6 +72,8 @@ Either datum may be zero.
 All of them reduce to the theorems for the pointwise operator-bound predicate
 (`TauCeti.PDE.exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral`,
 `TauCeti.PDE.exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral`,
+`TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_sub`,
+`TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral`,
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative`,
 `TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value`,
 `TauCeti.PDE.exists_ae_ae_value_le_mul_value` and
@@ -160,6 +168,63 @@ theorem exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllip
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
   rw [smul_zero, smul_zero] at hu'
   exact hbound h' ha' hu' hR hball
+
+/-- **Power-law oscillation decay (De Giorgi).** Fix a bound `ratio` for the ellipticity ratio.
+In every dimension `n ≥ 1` there are `α ∈ (0, 1]` and `C > 0`, depending only on `ratio`, the
+dimension and the normalization of the additive Haar measure `mu`, such that the following holds.
+Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants
+`λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = 0`. If `B(x₀, R) ⊆ Ω` and `u ∈ [m, M]` almost everywhere on `B(x₀, R)`, then
+for every radius `0 < r ≤ R`, almost everywhere on `B(x₀, r)` the function `u` takes values in
+an interval of length `C (r / R)^α (M - m)`. -/
+theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_of_isUniformlyEllipticAE [Nonempty ι]
+    (ratio : ℝ) :
+    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {R r m M : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) = 0) →
+      0 < r → r ≤ R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      (∀ᵐ x ∂mu.restrict (ball x₀ R), W1p.value u x ∈ Icc m M) →
+      ∃ m' : ℝ, ∀ᵐ x ∂mu.restrict (ball x₀ r),
+        W1p.value u x ∈ Icc m' (m' + C * (r / R) ^ α * (M - m)) := by
+  obtain ⟨α, C, hα, hα1, hC, hpow⟩ :=
+    exists_ae_value_mem_Icc_add_mul_rpow_mul_sub (mu := mu) (lam := 1) (Lam := ratio)
+  refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a u x₀ R r m M} h hratio ha hu hr hrR hball
+    hmM => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
+  exact hpow h' ha' hu' hr hrR hball hmM
+
+/-- **De Giorgi's interior oscillation estimate** (Gilbarg–Trudinger, Theorem 8.22). Fix a bound
+`ratio` for the ellipticity ratio. In every dimension `n ≥ 1` there are `α ∈ (0, 1]` and `C > 0`,
+depending only on `ratio`, the dimension and the normalization of the additive Haar measure `mu`,
+such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the
+inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, and let
+`u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = 0`. If `B(x₀, R) ⊆ Ω` and `0 < r ≤ R/2`, then
+almost everywhere on `B(x₀, r)` the function `u` takes values in an interval of length
+
+`C (r / R)^α R^(-n/2) ‖u‖_{L²(B(x₀, R))}`. -/
+theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllipticAE
+    [Nonempty ι] (ratio : ℝ) :
+    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {R r : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) = 0) →
+      0 < r → r ≤ R / 2 → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ∃ m' : ℝ, ∀ᵐ x ∂mu.restrict (ball x₀ r),
+        W1p.value u x ∈ Icc m' (m' + C * (r / R) ^ α * (R ^ (-(Fintype.card ι : ℝ) / 2) *
+          √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu))) := by
+  obtain ⟨α, C, hα, hα1, hC, hosc⟩ :=
+    exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral (mu := mu) (lam := 1)
+      (Lam := ratio)
+  refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a u x₀ R r} h hratio ha hu hr hrR hball => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
+  exact hosc h' ha' hu' hr hrR hball
 
 /-- **De Giorgi's theorem on a ball.** Fix a bound `ratio` for the ellipticity ratio. There are
 `α ∈ (0, 1]` and `C > 0`, depending only on `ratio`, the dimension `n` and the normalization of
