@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Basic
-import TauCeti.MeasureTheory.Measure.Haar.Slab
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # The essential boundary of a superlevel set at regular points
@@ -32,8 +32,9 @@ At a point `x` where `u` has a nonzero derivative `L`, the blow-ups
 `(fun y => x + r • y) ⁻¹' {y | u x < u y}` of the superlevel set converge locally in measure, as
 `r → 0⁺`, to the half-space `{y | 0 < L y}`
 (`HasFDerivAt.tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_inter`): on a compact set the
-symmetric difference lies, for small `r`, in a thin slab around the kernel of `L`, whose measure
-is small (`TauCeti.tendsto_addHaar_closedBall_inter_abs_le`).
+symmetric difference lies, for small `r`, in a thin cone `{y | |L y| ≤ c ‖y‖}` around the kernel
+of `L`, whose measure is small
+(`MeasureTheory.Measure.tendsto_addHaar_closedBall_inter_setOf_abs_le_mul_norm`).
 
 ## Main results
 
@@ -147,45 +148,39 @@ theorem tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_inter
     (hu : HasFDerivAt u L x) (hL : L ≠ 0) {K : Set E} (hK : IsCompact K) :
     Tendsto (fun r : ℝ =>
       μ ((((fun y => x + r • y) ⁻¹' {y | u x < u y}) ∆ {y | 0 < L y}) ∩ K)) (𝓝[>] 0) (𝓝 0) := by
-  obtain ⟨R, hKR⟩ := hK.isBounded.subset_closedBall 0
-  rw [ENNReal.tendsto_nhds_zero]
-  intro ε hε
-  -- A slab of measure at most `ε`.
-  obtain ⟨δ, hδε, hδ⟩ := ((ENNReal.tendsto_nhds_zero.1
-    (tendsto_addHaar_closedBall_inter_abs_le (μ := μ) hL R) ε hε).and
-    self_mem_nhdsWithin).exists
-  have hδ : 0 < δ := hδ
-  -- Near `x`, `u` agrees with its linearization up to an error `δ / (|R| + 1) • ‖h‖`.
-  have hR : 0 < |R| + 1 := by positivity
+  -- Inside `closedBall 0 R ⊇ K`, the thin cones `{y | |L y| ≤ c ‖y‖}` have measure tending to `0`.
+  obtain ⟨R, hR, hKR⟩ := hK.isBounded.subset_closedBall_lt 0 0
+  have hcone : Tendsto (fun c : ℝ => μ (closedBall (0 : E) R ∩ {y | |L y| ≤ c * ‖y‖}))
+      (𝓝[>] 0) (𝓝 0) := by
+    simp_rw [Measure.addHaar_closedBall_inter_setOf_abs_le_mul_norm μ L _ hR]
+    simpa using ENNReal.Tendsto.const_mul
+      (Measure.tendsto_addHaar_closedBall_inter_setOf_abs_le_mul_norm μ hL)
+      (Or.inr ENNReal.ofReal_ne_top)
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
+  obtain ⟨c, hcε, hc⟩ := ((ENNReal.tendsto_nhds_zero.1 hcone ε hε).and self_mem_nhdsWithin).exists
+  have hc : 0 < c := hc
+  -- Near `x`, `u` agrees with its linearization up to an error `c ‖h‖`.
   obtain ⟨η, hη, hηu⟩ := Metric.eventually_nhds_iff.1
-    ((hasFDerivAt_iff_isLittleO_nhds_zero.1 hu).def (div_pos hδ hR))
-  filter_upwards [Ioo_mem_nhdsGT (div_pos hη hR)] with r hr
-  refine (measure_mono fun y hy => ?_).trans hδε
-  have hyR : ‖y‖ ≤ |R| := (mem_closedBall_zero_iff.1 (hKR hy.2)).trans (le_abs_self R)
+    ((hasFDerivAt_iff_isLittleO_nhds_zero.1 hu).def hc)
+  filter_upwards [Ioo_mem_nhdsGT (div_pos hη hR)] with r ⟨hr0, hrR⟩
+  refine (measure_mono fun y hy => ?_).trans hcε
   have hry : ‖r • y‖ < η := by
-    rw [norm_smul, Real.norm_of_nonneg hr.1.le]
-    calc r * ‖y‖ ≤ r * |R| := by gcongr; exact hr.1.le
-      _ < η / (|R| + 1) * (|R| + 1) := by
-        nlinarith [hr.1, hr.2, abs_nonneg R]
-      _ = η := div_mul_cancel₀ η hR.ne'
+    rw [norm_smul, Real.norm_of_nonneg hr0.le]
+    exact (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 (hKR hy.2)) hr0.le).trans_lt
+      ((lt_div_iff₀ hR).1 hrR)
+  -- The linearization error at `r • y` is at most `r c ‖y‖`.
   have hlin := hηu (by simpa using hry)
-  rw [Real.norm_eq_abs, map_smul, smul_eq_mul, norm_smul, Real.norm_of_nonneg hr.1.le] at hlin
-  -- The linearization error at `r • y` is less than `r δ`.
-  have herr : |u (x + r • y) - u x - r * L y| < r * δ := by
-    calc |u (x + r • y) - u x - r * L y| ≤ δ / (|R| + 1) * (r * ‖y‖) := hlin
-      _ ≤ δ / (|R| + 1) * (r * |R|) := by gcongr; exact hr.1.le
-      _ < r * δ := by
-        rw [div_mul_eq_mul_div, div_lt_iff₀ hR]
-        nlinarith [hr.1, hδ, abs_nonneg R]
-  rw [abs_lt] at herr
+  rw [Real.norm_eq_abs, map_smul, smul_eq_mul, norm_smul, Real.norm_of_nonneg hr0.le,
+    abs_le] at hlin
   refine ⟨hKR hy.2, ?_⟩
   simp only [mem_ofPred_eq]
   rw [abs_le]
+  have hy0 : 0 ≤ c * ‖y‖ := by positivity
   rcases hy.1 with ⟨hys, hyH⟩ | ⟨hyH, hys⟩
   · simp only [mem_preimage, mem_ofPred_eq, not_lt] at hys hyH
-    exact ⟨by nlinarith [hr.1], by linarith⟩
+    exact ⟨le_of_mul_le_mul_left (by nlinarith) hr0, by linarith⟩
   · simp only [mem_preimage, mem_ofPred_eq, not_lt] at hys hyH
-    exact ⟨by linarith, by nlinarith [hr.1]⟩
+    exact ⟨by linarith, le_of_mul_le_mul_left (by nlinarith) hr0⟩
 
 end HasFDerivAt
 

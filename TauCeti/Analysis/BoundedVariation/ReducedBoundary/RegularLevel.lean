@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.LevelSurface
-import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.LevelSet
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
 /-!
@@ -40,12 +40,11 @@ The proof has three steps.
   everywhere for the perimeter measure. The superlevel set has locally finite perimeter
   (`ContDiffOn.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top`). At a level
   point `x`, both `{u > t}` and its complement charge every ball around `x`, so by the Poincaré
-  inequality
-  (`TauCeti.perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`) the
-  perimeter measure charges every small closed ball around `x`. The averages of the polar
-  density over these balls are averages of a field continuous at `x`, so they converge to the
-  unit vector `∇u(x) / ‖∇u(x)‖` (`TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`), and `x` is
-  in the reduced boundary.
+  inequality the perimeter measure charges every small closed ball around `x`
+  (`TauCeti.variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`).
+  The averages of the polar density over these balls are averages of a field continuous at `x`,
+  so they converge to the unit vector `∇u(x) / ‖∇u(x)‖`
+  (`TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`), and `x` is in the reduced boundary.
 
 ## Main results
 
@@ -96,7 +95,8 @@ theorem HasGradientAt.outerNormal_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : HasG
   have hae := ae_eq_setOf_inner_lt_of_tendsto_measure_symmDiff_inter (r := fun r : ℝ => r) hn hx
     tendsto_id (measurableSet_lt (by fun_prop) measurable_const).nullMeasurableSet hconv
   have hunit : ‖-(‖g‖⁻¹ • g)‖ = 1 := by
-    rw [norm_neg, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hg)]
+    rw [norm_neg]
+    exact norm_smul_inv_norm (𝕜 := ℝ) hg
   exact ((setOf_inner_lt_zero_ae_eq_iff hunit (norm_outerNormal hx)).1 hae).symm
 
 /-- **The reduced boundary of a superlevel set lies in the level set.** If `u` is continuous on
@@ -154,8 +154,7 @@ theorem reducedBoundary_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : ContDiffOn ℝ
   have hgc : ContinuousAt (∇ u) x :=
     ((hu.gradient_of_isOpen (m := 0) Ω.isOpen (by simp)).continuousOn).continuousAt
       (Ω.isOpen.mem_nhds hxΩ)
-  have hN : ‖N x‖ = 1 := by
-    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hg)]
+  have hN : ‖N x‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hg
   -- `x` is an essential boundary point of `s`, so `s` and its complement charge every ball
   -- around `x`; by the Poincaré inequality the perimeter measure charges every small closed ball
   -- around `x`.
@@ -164,17 +163,13 @@ theorem reducedBoundary_setOf_lt (hn : 2 ≤ finrank ℝ E) (hu : ContDiffOn ℝ
       Ω.isOpen hreg).ge ⟨hxt, hxΩ⟩).1
   have hpos : ∀ᶠ ρ in 𝓝[>] 0, V (((↑) : Ω → E) ⁻¹' closedBall x ρ) ≠ 0 := by
     obtain ⟨η, hη, hηΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen x hxΩ
-    filter_upwards [Ioo_mem_nhdsGT hη] with ρ hρ h0
-    have hρΩ := (ball_subset_ball hρ.2.le).trans hηΩ
-    refine perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
-      ((aemeasurable_indicator_const_iff (1 : ℝ)).1
-        (hloc.mono_set hρΩ).aestronglyMeasurable.aemeasurable)
+    filter_upwards [Ioo_mem_nhdsGT hη] with ρ hρ
+    exact variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+      hloc hfin ((ball_subset_ball hρ.2.le).trans hηΩ)
       (fun h => (mem_essentialBoundary.1 hx).2
         (subset_essentialExterior_of_measure_inter_eq_zero isOpen_ball h (mem_ball_self hρ.1)))
       (fun h => (mem_essentialBoundary.1 hx).1
         (subset_essentialInterior_of_measure_sdiff_eq_zero isOpen_ball h (mem_ball_self hρ.1)))
-      (nonpos_iff_eq_zero.1
-        ((perimeter_ball_le_variationMeasure_closedBall hloc hfin hρΩ).trans_eq h0))
   exact mem_reducedBoundary.2 ⟨hxΩ, N x, hN, tendsto_setAverage_polarDensity_of_ae_eq hxΩ hpol
     ((hgc.norm.inv₀ (norm_ne_zero_iff.2 hg)).smul hgc) hpos⟩
 

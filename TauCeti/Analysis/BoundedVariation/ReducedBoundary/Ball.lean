@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.BoundedVariation.Ball
-import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -34,9 +33,9 @@ the reduced boundary.
   at `|Dχ|`-almost every point.
 * *The support.* Every ball `ball x ρ` around a point `x` of the sphere meets both the ball and the
   exterior of the closed ball in open sets of positive measure, so by the Poincaré inequality on
-  `ball x ρ` the perimeter of the ball in `ball x ρ` is positive
-  (`TauCeti.perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`), and hence
-  so is `|Dχ| (closedBall x ρ)`.
+  `ball x ρ` the perimeter of the ball in `ball x ρ` is positive, and hence so is
+  `|Dχ| (closedBall x ρ)`
+  (`TauCeti.variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`).
 * *The limit.* The averages of the polar density `-ν` over `closedBall x ρ` against `|Dχ|` are
   averages of the continuous field `-(y - c) / r` over sets of positive finite measure, so they
   converge to `-(x - c) / r` as `ρ → 0` (`TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`).
@@ -189,11 +188,9 @@ private theorem variationMeasure_closedBall_ne_zero (hr : 0 < r) (hx : x ∈ sph
   have hout : μ (ball x ρ \ ball c r) ≠ 0 := fun h =>
     (isOpen_ball.inter isClosed_closedBall.isOpen_compl).measure_ne_zero μ
       (hcl _ (by rw [frontier_compl, frontier_closedBall c hr.ne'])) (measure_mono_null hsub h)
-  exact fun h0 => perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
-    measurableSet_ball.nullMeasurableSet hin hout (nonpos_iff_eq_zero.1
-      ((perimeter_ball_le_variationMeasure_closedBall (x := x) (r := ρ)
-        (locallyIntegrableOn_indicator_const measurableSet_ball.nullMeasurableSet 1)
-        forall_isCompact_exists_totalVariationOn_indicator_ball_ne_top (by simp)).trans_eq h0))
+  exact variationMeasure_closedBall_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero
+    (locallyIntegrableOn_indicator_const measurableSet_ball.nullMeasurableSet 1)
+    forall_isCompact_exists_totalVariationOn_indicator_ball_ne_top (by simp) hin hout
 
 /-- The polar density of the ball is `-(y - c) / r` at `|Dχ|`-almost every point, and its averages
 over closed balls around a point `x` of the sphere converge to `-(x - c) / r`. -/

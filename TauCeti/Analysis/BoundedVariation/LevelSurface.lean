@@ -187,22 +187,6 @@ theorem ae_perimeter_setOf_lt_eq_euclideanHausdorffMeasure (hh : LocallyLipschit
 
 end LocallyLipschitz
 
-namespace ContinuousOn
-
-variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  {μ : Measure X} [IsLocallyFiniteMeasure μ] {u : X → ℝ} {U : Set X}
-
-/-- The indicator of a superlevel set `{u > t}` of a function continuous on an open set `U` is
-locally integrable on `U`. -/
-theorem locallyIntegrableOn_indicator_setOf_lt (hu : ContinuousOn u U) (hU : IsOpen U) (t : ℝ) :
-    LocallyIntegrableOn ({x | t < u x}.indicator (1 : X → ℝ)) U μ := by
-  refine locallyIntegrableOn_indicator_const
-    ((nullMeasurableSet_restrict hU.measurableSet.nullMeasurableSet).2 ?_) 1
-  rw [inter_comm]
-  exact (hu.isOpen_inter_preimage hU isOpen_Ioi).nullMeasurableSet
-
-end ContinuousOn
-
 namespace ContDiffOn
 
 open TauCeti
@@ -222,7 +206,7 @@ theorem forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top
   -- Inside `Ω` the superlevel set agrees with the open set `s`.
   set s := {x | t < u x} ∩ (Ω : Set E)
   have hs : NullMeasurableSet s volume := by
-    rw [show s = (Ω : Set E) ∩ u ⁻¹' Ioi t from inter_comm _ _]
+    rw [show s = (Ω : Set E) ∩ u ⁻¹' Ioi t by ext; simp [s, and_comm]]
     exact (hu.continuousOn.isOpen_inter_preimage Ω.isOpen isOpen_Ioi).nullMeasurableSet
   -- Inside `Ω`, the essential boundary of `s` is the level set.
   have hbd : essentialBoundary volume s ∩ Ω = {x | u x = t} ∩ Ω := by

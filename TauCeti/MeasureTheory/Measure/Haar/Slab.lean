@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -28,11 +27,6 @@ The proof uses only the translation invariance of `μ` and the doubling of balls
 `N = ⌊ρ / (b - a)⌋` the translates of the set by `k (b - a) ν`, `0 ≤ k < N`, are pairwise
 disjoint, since they lie in the disjoint slabs `{a + k (b - a) < ⟪z - x, ν⟫ < b + k (b - a)}`, and
 they all lie in `B(x, 2ρ)`, so `N μ(B(x, ρ) ∩ slab) ≤ μ(B(x, 2ρ)) = 2^d μ(B(x, ρ))`.
-
-In a finite-dimensional real normed space, the slabs `{y ∈ closedBall 0 R | |L y| ≤ δ}` around the
-kernel of a nonzero linear form `L` have measure tending to zero as `δ → 0⁺`
-(`TauCeti.tendsto_addHaar_closedBall_inter_abs_le`), since they decrease to the part of the
-kernel in the ball, a null set.
 
 A thin slab is the region between two parallel hyperplanes. Bounds of this kind measure how much
 of a ball a flat boundary layer occupies, for instance near the boundary of a Reifenberg-flat
@@ -172,35 +166,3 @@ theorem addHaar_ball_inter_setOf_inner_sub_mem_Ioo_le {ν : E} (hν : ‖ν‖ =
     _ ≤ _ := ENNReal.ofReal_le_ofReal hcoef
 
 end MeasureTheory.Measure
-
-namespace TauCeti
-
-open MeasureTheory Filter
-open scoped Topology
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {L : E →L[ℝ] ℝ}
-
-/-- **Thin slabs around a hyperplane are small.** Against an additive Haar measure, the slabs
-`{y ∈ closedBall 0 R | |L y| ≤ δ}` around the kernel of a nonzero linear form `L` have measure
-tending to zero as `δ → 0⁺`. -/
-theorem tendsto_addHaar_closedBall_inter_abs_le (hL : L ≠ 0) (R : ℝ) :
-    Tendsto (fun δ : ℝ => μ (closedBall (0 : E) R ∩ {y | |L y| ≤ δ})) (𝓝[>] 0) (𝓝 0) := by
-  have hker : LinearMap.ker (L : E →ₗ[ℝ] ℝ) ≠ ⊤ := fun h =>
-    hL (ContinuousLinearMap.coe_injective (LinearMap.ker_eq_top.1 h))
-  have hlim := tendsto_measure_biInter_gt (μ := μ) (a := (0 : ℝ))
-    (s := fun δ => closedBall (0 : E) R ∩ {y | |L y| ≤ δ})
-    (fun δ _ => (isClosed_closedBall.inter
-      (isClosed_le (continuous_abs.comp L.continuous) continuous_const)).nullMeasurableSet)
-    (fun i j _ hij => inter_subset_inter_right _ fun y hy => le_trans hy hij)
-    ⟨1, one_pos, ((measure_mono inter_subset_left).trans_lt measure_closedBall_lt_top).ne⟩
-  -- The intersection of the slabs lies in the kernel, which is null.
-  have hnull : μ (⋂ δ > (0 : ℝ), closedBall (0 : E) R ∩ {y | |L y| ≤ δ}) = 0 := by
-    refine measure_mono_null (fun y hy => ?_) (Measure.addHaar_submodule μ _ hker)
-    simp only [mem_iInter, mem_inter_iff, mem_ofPred_eq] at hy
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-    exact abs_nonpos_iff.1 (le_of_forall_pos_le_add fun ε hε => by simpa using (hy ε hε).2)
-  rw [hnull] at hlim
-  exact hlim
-
-end TauCeti
