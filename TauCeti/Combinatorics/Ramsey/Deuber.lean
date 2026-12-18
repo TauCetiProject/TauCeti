@@ -63,11 +63,11 @@ their generators, in increasing order, generate a monochromatic `(m, p, c)`-set.
 * `TauCeti.mpcRowMonoNumber_succ_le`:
   `mpcRowMonoNumber (m + 1) p c κ ≤ c * vdWNumber (2 * m * p * mpcRowMonoNumber m p c κ + 1) κ`.
 * `TauCeti.IsMPCRowMonoBound.isMPCBound`: for finitely many colours, a row-monochromatic
-  `(M, p, c)` bound with `Nat.card κ * m ≤ M` is an `(m, p, c)` bound.
+  `(M, p, c)` bound with `Nat.card κ * m < M` is an `(m + 1, p, c)` bound.
 * `TauCeti.isMPCBound_iff_mpcNumber_le`: for finitely many colours and `c ≥ 1`,
   `IsMPCBound m p c κ n` holds exactly when `mpcNumber m p c κ ≤ n`.
-* `TauCeti.mpcNumber_le_mpcRowMonoNumber_of_le`: for finitely many colours and
-  `Nat.card κ * m ≤ M`, `mpcNumber m p c κ ≤ mpcRowMonoNumber M p c κ`.
+* `TauCeti.mpcNumber_succ_le_mpcRowMonoNumber_of_lt`: for finitely many colours and
+  `Nat.card κ * m < M`, `mpcNumber (m + 1) p c κ ≤ mpcRowMonoNumber M p c κ`.
 * `TauCeti.mpcNumber_le_mpcRowMonoNumber`: for finitely many colours,
   `mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ`.
 * `TauCeti.mpcNumber_one`: `mpcNumber 1 p c κ = c` for nonempty `κ`.
@@ -439,19 +439,17 @@ theorem mpcNumber_succ_zero (m p : ℕ) (κ : Type*) : mpcNumber (m + 1) p 0 κ 
     rw [mpcNumber_eq_sInf, hS, Nat.sInf_empty]
 
 /-- **Deuber's pigeonhole step.** For finitely many colours, a row-monochromatic
-`(M, p, c)` bound with `Nat.card κ * m ≤ M` is an `(m, p, c)` bound: some colour is taken by at
-least `m` of the rows, and the generators of `m` of those rows, in increasing order, generate a
-monochromatic `(m, p, c)`-set. -/
-theorem IsMPCRowMonoBound.isMPCBound [Finite κ] (hM : Nat.card κ * m ≤ M)
-    (h : IsMPCRowMonoBound M p c κ n) : IsMPCBound m p c κ n := by
-  rcases isEmpty_or_nonempty κ with hκ | hκ
-  · exact isMPCBound_iff.2 fun χ ↦ isEmptyElim (χ 0)
+`(M, p, c)` bound with `Nat.card κ * m < M` is an `(m + 1, p, c)` bound: some colour is taken by
+more than `m` of the rows, and the generators of `m + 1` of those rows, in increasing order,
+generate a monochromatic `(m + 1, p, c)`-set. -/
+theorem IsMPCRowMonoBound.isMPCBound [Finite κ] (hM : Nat.card κ * m < M)
+    (h : IsMPCRowMonoBound M p c κ n) : IsMPCBound (m + 1) p c κ n := by
   classical
   have := Fintype.ofFinite κ
   refine isMPCBound_iff.2 fun χ ↦ ?_
   obtain ⟨x, hx, hχ⟩ := isMPCRowMonoBound_iff.1 h χ
   -- Colour each row by the colour of its element `c * x j`, and pick `m` rows of one colour.
-  obtain ⟨y, hy⟩ := Fintype.exists_le_card_fiber_of_mul_le_card
+  obtain ⟨y, hy⟩ := Fintype.exists_lt_card_fiber_of_mul_lt_card
     (fun j : Fin M ↦ χ ((c : ℤ) * x j).toNat)
     (by rwa [Fintype.card_fin, ← Nat.card_eq_fintype_card])
   obtain ⟨t, hts, htm⟩ := Finset.exists_subset_card_eq hy
@@ -466,8 +464,11 @@ theorem IsMPCRowMonoBound.isMPCBound [Finite κ] (hM : Nat.card κ * m ≤ M)
 /-- **Deuber's theorem** in finite form: for finitely many colours and `c ≥ 1` there is an
 `(m, p, c)` bound. -/
 theorem exists_isMPCBound [Finite κ] (hc : 1 ≤ c) (m p : ℕ) : ∃ n, IsMPCBound m p c κ n := by
-  obtain ⟨n, hn⟩ := exists_isMPCRowMonoBound (κ := κ) hc (Nat.card κ * m) p
-  exact ⟨n, hn.isMPCBound le_rfl⟩
+  cases m with
+  | zero => exact ⟨0, isMPCBound_zero p c κ 0⟩
+  | succ m =>
+    obtain ⟨n, hn⟩ := exists_isMPCRowMonoBound (κ := κ) hc (Nat.card κ * m + 1) p
+    exact ⟨n, hn.isMPCBound (Nat.lt_succ_self _)⟩
 
 /-- For finitely many colours and `c ≥ 1`, the `(m, p, c)` bounds are exactly the lengths at
 least `mpcNumber m p c κ`. -/
@@ -479,20 +480,24 @@ theorem isMPCBound_iff_mpcNumber_le [Finite κ] (hc : 1 ≤ c) :
       fun _ _ hnM hb ↦ hb.mono hnM
   simpa only [Set.mem_ofPred_eq, Set.mem_Ici] using Set.ext_iff.mp h n
 
-/-- For finitely many colours, the `(m, p, c)` number is at most the row-monochromatic
-`(M, p, c)` number whenever `Nat.card κ * m ≤ M`. For `c = 0` the left side is `0`. -/
-theorem mpcNumber_le_mpcRowMonoNumber_of_le [Finite κ] {m M : ℕ} (p : ℕ)
-    (hM : Nat.card κ * m ≤ M) : mpcNumber m p c κ ≤ mpcRowMonoNumber M p c κ := by
+/-- For finitely many colours, the `(m + 1, p, c)` number is at most the row-monochromatic
+`(M, p, c)` number whenever `Nat.card κ * m < M`. For `c = 0` the left side is `0`. -/
+theorem mpcNumber_succ_le_mpcRowMonoNumber_of_lt [Finite κ] {m M : ℕ} (p : ℕ)
+    (hM : Nat.card κ * m < M) : mpcNumber (m + 1) p c κ ≤ mpcRowMonoNumber M p c κ := by
   rcases Nat.eq_zero_or_pos c with rfl | hc
-  · cases m <;> simp
+  · simp
   exact (((isMPCRowMonoBound_iff_mpcRowMonoNumber_le hc).2 le_rfl).isMPCBound
     hM).mpcNumber_le
 
 /-- **The bound in Deuber's theorem**: for finitely many colours, the `(m, p, c)` number is at
 most the row-monochromatic `(Nat.card κ * m + 1, p, c)` number. -/
 theorem mpcNumber_le_mpcRowMonoNumber [Finite κ] (m p : ℕ) :
-    mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ :=
-  mpcNumber_le_mpcRowMonoNumber_of_le p (Nat.le_succ _)
+    mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ := by
+  cases m with
+  | zero => simp
+  | succ m =>
+    exact mpcNumber_succ_le_mpcRowMonoNumber_of_lt p
+      (Nat.lt_succ_of_le (Nat.mul_le_mul_left _ (Nat.le_succ m)))
 
 /-- **Deuber's theorem**: for `c ≥ 1`, every colouring of the positive integers with finitely
 many colours has a monochromatic `(m, p, c)`-set of positive integers. -/
