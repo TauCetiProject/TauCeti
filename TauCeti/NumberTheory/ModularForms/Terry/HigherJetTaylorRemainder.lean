@@ -10,7 +10,18 @@ public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.RingTheory.Binomial
 
-/-! # Higher Taylor-jet remainder bounds -/
+/-!
+# Higher Taylor-jet remainder bounds
+
+For a function `H` holomorphic on a disc of radius `ρ` and bounded by `M` on its boundary sphere,
+this file expresses the `j`-th derivative of its Taylor error after terms of degree `< N` as an
+exact tail and bounds it at every `q` with `‖q‖ ≤ r < ρ`. Supporting results evaluate shifted
+descending-factorial geometric sums and the Taylor series for iterated derivatives.
+
+The main endpoints are `hasSum_iteratedDeriv_taylorRemainder` and
+`norm_iteratedDeriv_sub_taylorPolynomial_le`. The closed bound assumes `j ≤ N`; powers use Lean's
+convention `0 ^ 0 = 1`.
+-/
 
 public section
 
@@ -190,7 +201,8 @@ private lemma norm_taylorJetTerm_le {H : ℂ → ℂ} {ρ M r : ℝ}
             field_simp [hρ.ne', hfac.ne']
     _ = _ := by ring
 
-/-- The differentiated Taylor tail is normally convergent on every smaller closed disc. -/
+/-- Under the stated disc-holomorphy and boundary bound, for `0 ≤ r < ρ`, each `q` with
+`‖q‖ ≤ r` and `j ≤ N` has a summable series of norms for the differentiated Taylor tail. -/
 theorem summable_norm_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {ρ M r : ℝ}
     (hH : DiffContOnCl ℂ H (Metric.ball 0 ρ))
     (hM : ∀ z ∈ Metric.sphere (0 : ℂ) ρ, ‖H z‖ ≤ M)
@@ -206,9 +218,10 @@ theorem summable_norm_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {ρ M r : 
   exact ((hasSum_descFactorial_geometric_tail N j hN ht0 ht1).mul_left
     (M / ρ ^ j)).summable
 
-/-- Cauchy's estimate and the exact descending-factorial tail give a closed Taylor-jet
-remainder bound. The statement also covers `j = 1`, while the higher-jet application uses
-`2 ≤ j`. -/
+/-- If `H` is continuous on the closed disc of radius `ρ`, holomorphic inside, and bounded by `M`
+on its boundary sphere, then for `0 ≤ r < ρ`, `‖q‖ ≤ r`, and `j ≤ N`, the norm of its `j`-th
+derivative minus that of its Taylor polynomial with terms of degree `< N` is bounded by the
+displayed binomial/descending-factorial sum. -/
 theorem norm_iteratedDeriv_sub_taylorPolynomial_le {H : ℂ → ℂ} {ρ M r : ℝ}
     (hH : DiffContOnCl ℂ H (Metric.ball 0 ρ))
     (hM : ∀ z ∈ Metric.sphere (0 : ℂ) ρ, ‖H z‖ ≤ M)
