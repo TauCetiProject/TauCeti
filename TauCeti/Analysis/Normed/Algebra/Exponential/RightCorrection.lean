@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Algebra.Exponential.Projection
+import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Transverse corrections in exponential coordinates
@@ -51,9 +51,11 @@ private theorem adjustment_derivative :
   let Z : ((E × R) × E) →L[ℝ] R := B ∘L (-ContinuousLinearMap.snd ℝ (E × R) E)
   let z : (E × R) × E := ((0, 1), 0)
   have hA : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (A z) := by
-    exact hasStrictFDerivAt_exp_of_eq_zero (by simp [A, z])
+    rw [show A z = 0 by simp [A, z]]
+    exact hasStrictFDerivAt_exp_zero
   have hZ : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (Z z) := by
-    exact hasStrictFDerivAt_exp_of_eq_zero (by simp [Z, z])
+    rw [show Z z = 0 by simp [Z, z]]
+    exact hasStrictFDerivAt_exp_zero
   have h := (((hA.comp z A.hasStrictFDerivAt).mul' C.hasStrictFDerivAt).mul'
     (hZ.comp z Z.hasStrictFDerivAt)).const_sub 1
   refine ⟨_, P.hasStrictFDerivAt.comp z h, ?_, ?_⟩

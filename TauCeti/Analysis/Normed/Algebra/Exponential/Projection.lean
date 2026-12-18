@@ -11,31 +11,27 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 /-!
 # Local injectivity of a projected exponential
 
-Let `P` be a left inverse of `B`. Then the strict derivative of
-`z ↦ P (exp (B z) - 1)` at zero is the identity. The local inverse
-shows that zero is an isolated zero of this map.
+If `P` is a left inverse of `B`, zero is the only solution near zero
+of `P (exp (B z) - 1) = 0`. This shows that a transverse slice near the
+identity meets the subgroup only at the identity.
 -/
 
 public section
 
-open Filter Topology
+open Filter Topology NormedSpace
 
-namespace NormedSpace
+namespace TauCeti
 
 variable {𝕂 R : Type*} [RCLike 𝕂] [NormedRing R] [NormedAlgebra 𝕂 R] [CompleteSpace R]
-
-/-- The exponential has identity derivative at an argument that is equal to zero. -/
-theorem hasStrictFDerivAt_exp_of_eq_zero {x : R} (hx : x = 0) :
-    HasStrictFDerivAt exp (1 : R →L[𝕂] R) x := by
-  rw [hx]
-  exact hasStrictFDerivAt_exp_zero
 
 /-- Projection by a left inverse detects the identity near zero in exponential coordinates. -/
 theorem eventually_eq_zero_of_apply_exp_sub_one_eq_zero {E : Type*} [NormedAddCommGroup E]
     [NormedSpace 𝕂 E] [CompleteSpace E] {B : E →L[𝕂] R} {P : R →L[𝕂] E}
     (hl : Function.LeftInverse P B) :
     ∀ᶠ z in 𝓝 (0 : E), P (exp (B z) - 1) = 0 → z = 0 := by
-  have hf := hasStrictFDerivAt_exp_of_eq_zero (𝕂 := 𝕂) (map_zero B)
+  have hf : HasStrictFDerivAt exp (1 : R →L[𝕂] R) (B 0) := by
+    rw [map_zero]
+    exact hasStrictFDerivAt_exp_zero
   have hd := P.hasStrictFDerivAt.comp _ ((hf.comp _ B.hasStrictFDerivAt).sub_const 1)
   have hd' : HasStrictFDerivAt (fun z ↦ P (exp (B z) - 1))
       (ContinuousLinearEquiv.refl 𝕂 E : E →L[𝕂] E) 0 :=
@@ -45,4 +41,4 @@ theorem eventually_eq_zero_of_apply_exp_sub_one_eq_zero {E : Type*} [NormedAddCo
   rw [← hz, he]
   simpa using hd'.localInverse_apply_image
 
-end NormedSpace
+end TauCeti

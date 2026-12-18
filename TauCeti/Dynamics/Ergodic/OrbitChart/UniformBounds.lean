@@ -29,7 +29,9 @@ open scoped NNReal
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-namespace Subgroup
+open Subgroup
+
+namespace TauCeti
 
 variable {k : ℕ} {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
   [FiniteDimensional ℝ R] [TopologicalSpace G] {ρ : G →* Rˣ} (hρ : IsClosedEmbedding ρ)
@@ -132,4 +134,4 @@ theorem exists_uniform_chart_bounds {V : Set G} (hv : V ∈ 𝓝 1) {N : ℝ≥0
   rwa [he _ ((hb' (mem_closedBall_zero_iff.mp hv)).trans (min_le_left ..)),
     he _ ((hb' (mem_closedBall_zero_iff.mp hw)).trans (min_le_left ..))] at hh
 
-end Subgroup
+end TauCeti

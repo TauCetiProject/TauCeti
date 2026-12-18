@@ -28,7 +28,9 @@ open scoped NNReal
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-namespace Subgroup
+open Subgroup
+
+namespace TauCeti
 
 variable {G R : Type*} [Group G] [TopologicalSpace G]
   [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
@@ -48,13 +50,13 @@ theorem exists_frame_of_projection :
   let B := T.subtype ∘ₗ e.toLinearMap
   let P := e.symm.toLinearMap ∘ₗ π
   refine ⟨k, B.toContinuousLinearMap, P.toContinuousLinearMap, ⟨hN, ?_, ?_⟩, ?_⟩
-  · -- The underlying linear map of the continuous frame is the chosen composite.
-    change LinearMap.range (T.subtype ∘ₗ e.toLinearMap) = T
+  · simp only [LinearMap.coe_toContinuousLinearMap, B]
     rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective),
       Submodule.range_subtype]
   · intro z
-    -- Forgetting continuity gives the composite in the projection hypothesis.
-    change e.symm ((π.comp (linearTangent ρ N).subtype) (e z)) = z
+    simp only [LinearMap.coe_toContinuousLinearMap', P, B, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap]
+    rw [← LinearMap.comp_apply π (linearTangent ρ N).subtype]
     rw [hπ, LinearMap.id_apply, LinearEquiv.symm_apply_apply]
   intro z
   exact e.symm.map_eq_zero_iff (x := π z)
@@ -62,7 +64,7 @@ theorem exists_frame_of_projection :
 include hρ hN hπ in
 /-- Near the identity the transverse slice meets the subgroup only
 at the identity. -/
-theorem eventually_eq_one_of_transverse :
+theorem eventually_eq_one_of_mem_of_apply_sub_one_eq_zero :
     ∀ᶠ g in 𝓝 (1 : G), g ∈ N → π ((ρ g).val - 1) = 0 → g = 1 := by
   obtain ⟨k, B, P, h, hp⟩ := exists_frame_of_projection hN π hπ
   obtain ⟨r, hr, he⟩ :=
@@ -79,4 +81,4 @@ theorem eventually_eq_one_of_transverse :
   filter_upwards [eventually_comap.mp hh] with g hg hn
   exact hg ⟨g, hn⟩ rfl
 
-end Subgroup
+end TauCeti

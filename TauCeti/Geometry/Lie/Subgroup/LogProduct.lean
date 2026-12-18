@@ -34,42 +34,6 @@ namespace Subgroup
 
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
 
-private theorem eventually_log_mem_linearLieAlgebra_of_data
-    {K : Subgroup Rˣ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] (d : EmbeddedLieSubgroupData 𝓘(ℝ, R) K E) :
-    ∀ᶠ u : K in 𝓝 1, log u.val.val ∈ K.linearLieAlgebra := by
-  let _ : ChartedSpace E K := d.chartedSpace
-  let _ : LieGroup 𝓘(ℝ, E) ∞ K := d.lieGroup
-  let L := unitsLieAlgebraEquiv.toLinearMap ∘ₗ d.lieMapSubtypeVal.toLinearMap
-  have ht : Tendsto (fun u : K ↦ L (lieLog (I := 𝓘(ℝ, E)) u)) (𝓝 1) (𝓝 0) := by
-    simpa only [Function.comp_def, lieLog_one, map_zero] using
-      L.continuous_of_finiteDimensional.continuousAt.tendsto.comp
-      (contMDiffAt_lieLog_one (I := 𝓘(ℝ, E)) (G := K)).continuousAt.tendsto
-  filter_upwards [eventually_lieExp_lieLog (I := 𝓘(ℝ, E)) (G := K),
-    ht.eventually (eventually_log_exp R)] with u hu hlog
-  let X := lieLog (I := 𝓘(ℝ, E)) u
-  have he : u.val.val = exp (L X) := by
-    simpa only [one_smul, X, hu, d.subtypeVal_apply, L, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, LieHom.coe_toLinearMap] using d.coe_lieExp_smul X 1
-  rw [he]
-  have hX : log (exp (L X)) = L X := by simpa only [X] using hlog
-  rw [hX]
-  rw [Subgroup.mem_linearLieAlgebra_iff_forall_exp]
-  intro t
-  refine ⟨_, (lieExp (t • X) : K).property, ?_⟩
-  have ht' := d.coe_lieExp_smul X t
-  rw [d.subtypeVal_apply] at ht'
-  exact ht'
-
-/-- The local logarithm takes values in the linear Lie algebra of any
-closed subgroup near the identity. -/
-theorem eventually_log_mem_linearLieAlgebra_of_isClosed {K : Subgroup Rˣ}
-    (hK : IsClosed (K : Set Rˣ)) :
-    ∀ᶠ u : K in 𝓝 1, log u.val.val ∈ K.linearLieAlgebra := by
-  obtain ⟨d⟩ :=
-    nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed (I := 𝓘(ℝ, R)) hK
-  exact eventually_log_mem_linearLieAlgebra_of_data d
-
 private theorem eventually_logProduct_mem_linearLieAlgebra {K : Subgroup Rˣ}
     (hK : IsClosed (K : Set Rˣ)) {x y : R} (hx : x ∈ K.linearLieAlgebra)
     (hy : y ∈ K.linearLieAlgebra) :
@@ -155,23 +119,3 @@ theorem exists_log_exp_mul_exp_bounds (R : Type*) [NormedRing R] [NormedAlgebra 
   exact fun p hp ↦ (hsp' (mem_closedBall_zero_iff.mpr (hp.trans (min_le_right ..)))).2
 
 end TauCeti
-
-namespace Subgroup
-
-variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
-
-/-- Logarithms of subgroup elements near one belong to the tangent space
-in the chosen representation. -/
-theorem eventually_log_mem_linearTangent {G : Type*} [Group G] [TopologicalSpace G]
-    {ρ : G →* Rˣ} (hρ : IsClosedEmbedding ρ) {H : Subgroup G} (hH : IsClosed (H : Set G)) :
-    ∀ᶠ u : H in 𝓝 1, log (ρ u.val).val ∈ linearTangent ρ H := by
-  let f (u : H) : H.map ρ := ⟨ρ u.val, u.val, u.property, rfl⟩
-  have hc : Continuous f := (hρ.continuous.comp continuous_subtypeVal).subtype_mk _
-  have ht := hc.tendsto 1
-  rw [show f 1 = 1 by apply Subtype.ext; simp [f]] at ht
-  have hk : IsClosed (H.map ρ : Set Rˣ) := hρ.isClosedMap _ hH
-  filter_upwards [ht.eventually (eventually_log_mem_linearLieAlgebra_of_isClosed hk)] with u hu
-  exact mem_linearTangent_iff_mem_linearLieSubalgebra.mpr
-    ((Subgroup.mem_linearLieSubalgebra_iff hk).mpr hu)
-
-end Subgroup

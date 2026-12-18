@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.LogProduct
 import TauCeti.Analysis.Normed.Algebra.BCH.Local
 
 /-!
-# Uniform exponential coordinates
+# Exponential coordinates for a tangent frame
 
 A frame for a subgroup consists of a linear map onto its tangent space
 and a left inverse. The exponential sends small balls in these coordinates
@@ -49,12 +49,24 @@ theorem linearExp_of_eq {g : G} (he : ρ g = TauCeti.expUnit v) : linearExp ρ v
   rw [linearExp, ← he, Function.leftInverse_invFun hρ.injective g]
 
 include hρ in
-theorem linearExp_mem (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+private theorem linearExp_mem_and_map (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
     linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
   obtain ⟨g, hg, he⟩ := (mem_linearTangent_iff hρ hH).mp hv 1
   rw [one_smul] at he
   rw [linearExp_of_eq hρ he]
   exact ⟨hg, he⟩
+
+include hρ in
+/-- A tangent vector exponentiates to an element of the closed subgroup. -/
+theorem linearExp_mem (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+    linearExp ρ v ∈ H :=
+  (linearExp_mem_and_map hρ hH hv).1
+
+include hρ in
+/-- The representation sends the lifted exponential to the exponential of the vector. -/
+theorem map_linearExp (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+    ρ (linearExp ρ v) = TauCeti.expUnit v :=
+  (linearExp_mem_and_map hρ hH hv).2
 
 include hρ in
 @[simp] theorem linearExp_zero : linearExp ρ 0 = 1 :=
@@ -70,7 +82,8 @@ variable {k : ℕ} {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
   [FiniteDimensional ℝ R] [TopologicalSpace G] {ρ : G →* Rˣ} {H : Subgroup G}
   {v : R} (hρ : IsClosedEmbedding ρ)
 
-/-- A frame identifies the tangent space with coordinate space. -/
+/-- A tangent frame for a closed subgroup `H` consists of an injective map `B`
+with range `linearTangent ρ H` and a left inverse `P`. -/
 structure IsTangentFrame (ρ : G →* Rˣ) (H : Subgroup G)
     (B : (Fin k → ℝ) →L[ℝ] R) (P : R →L[ℝ] (Fin k → ℝ)) : Prop where
   closed : IsClosed (H : Set G)
@@ -100,10 +113,10 @@ theorem finrank : Module.finrank ℝ (linearTangent ρ H) = k := by
 include hρ
 
 theorem linearExp_mem (z : Fin k → ℝ) : linearExp ρ (B z) ∈ H :=
-  (TauCeti.linearExp_mem hρ h.closed (h.mem z)).1
+  TauCeti.linearExp_mem hρ h.closed (h.mem z)
 
 theorem map_linearExp (z : Fin k → ℝ) : ρ (linearExp ρ (B z)) = TauCeti.expUnit (B z) :=
-  (TauCeti.linearExp_mem hρ h.closed (h.mem z)).2
+  TauCeti.map_linearExp hρ h.closed (h.mem z)
 
 theorem continuous_linearExp : Continuous (fun z ↦ linearExp ρ (B z)) := by
   rw [hρ.isEmbedding.continuous_iff]
@@ -129,8 +142,7 @@ theorem image_mem_nhds_one {r : ℝ} (hr : 0 < r) :
   filter_upwards [eventually_log_mem_linearTangent hρ h.closed, ht.eventually
     (eventually_exp_log R), hp.eventually (closedBall_mem_nhds _ hr)] with u hu he hn
   refine ⟨_, hn, Subtype.ext ?_⟩
-  -- The image witness is a subtype. Its first projection is the exponential below.
-  change linearExp ρ (B (P (log (ρ u.val).val))) = u.val
+  dsimp only
   rw [h.right_inv hu]
   apply linearExp_of_eq hρ
   apply Units.ext
