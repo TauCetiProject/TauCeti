@@ -45,11 +45,12 @@ theorem sum_range_neg_one_pow_mul_ringChoose_smul (N : ℕ) (m : R) (u : ℕ →
     (∑ i ∈ range (N + 1), ((-1 : R) ^ i * Ring.choose m i) • u i) =
       (∑ i ∈ range N, ((-1 : R) ^ i * Ring.choose m i) • u (i + 1)) +
         ∑ i ∈ range (N + 1), ((-1 : R) ^ i * Ring.choose (m + 1) i) • u i := by
-  rw [sum_range_succ' _ N, sum_range_succ' _ N, Ring.choose_zero_right, Ring.choose_zero_right,
-    ← add_assoc, ← sum_add_distrib]
+  rw [sum_range_succ' _ N, sum_range_succ' _ N]
+  simp only [Ring.choose_zero_right]
+  rw [← add_assoc, ← sum_add_distrib]
   refine congrArg (· + _) (sum_congr rfl fun i _ ↦ ?_)
-  rw [← add_smul, Ring.choose_succ_succ, pow_succ, mul_neg_one, mul_add,
-    neg_mul _ (Ring.choose m i), add_neg_cancel_left]
+  rw [← add_smul, Ring.choose_succ_succ]
+  simp [pow_succ, mul_add]
 
 end Nat
 
