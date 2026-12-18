@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Affine.Picard
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
-import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.RingTheory.PicardGroup.AdicComplete
 
 /-!
@@ -24,7 +23,7 @@ surjection with nilpotent kernel. This applies in particular to first-order thic
 
 public section
 
-open AlgebraicGeometry
+open AlgebraicGeometry CategoryTheory
 
 universe u
 
@@ -38,12 +37,10 @@ theorem pullback_bijective_of_isNilpotent_ker (i : X ⟶ Y) [IsAffine Y]
     [IsClosedImmersion i] (hnil : IsNilpotent i.ker) : Function.Bijective (pullback i) := by
   let : IsAffine X := isAffine_of_isAffineHom i
   have hsurj : Function.Surjective i.appTop.hom := i.app_surjective ⊤ (isAffineOpen_top Y)
-  have hker : IsNilpotent (RingHom.ker i.appTop.hom) := by
-    let U : Y.affineOpens := ⟨⊤, isAffineOpen_top Y⟩
-    have hK : i.ker.ideal U = RingHom.ker i.appTop.hom := i.ker_apply U
-    rw [← hK]
-    exact Scheme.IdealSheafData.isNilpotent_ideal hnil U
-  have h := CommRing.Pic.mapRingHom_bijective_of_isNilpotent_ker i.appTop.hom hsurj hker
+  have h := CommRing.Pic.mapRingHom_bijective_of_isNilpotent_ker i.appTop.hom hsurj
+    (by
+      rw [i.ker_appTop_eq_ideal_ker]
+      exact Scheme.IdealSheafData.isNilpotent_ideal hnil _)
   have heq : pullback i = (equivPicOfIsAffine X).symm ∘
       (CommRing.Pic.mapRingHom i.appTop.hom) ∘ (equivPicOfIsAffine Y) := by
     funext L
@@ -59,3 +56,19 @@ theorem pullback_bijective_of_isFirstOrderThickening (i : X ⟶ Y) [IsAffine Y]
   pullback_bijective_of_isNilpotent_ker i (IsFirstOrderThickening.isNilpotent_ker i)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+/-- Every line bundle lifts up to isomorphism through a nilpotent closed immersion into an
+affine scheme. -/
+theorem exists_lift_of_isNilpotent_ker {X S : Scheme.{u}} (i : X ⟶ S) [IsAffine S]
+    [IsClosedImmersion i] (hnil : IsNilpotent i.ker) (L : InvertibleSheaf X) :
+    ∃ N : InvertibleSheaf S, Nonempty ((Scheme.Modules.pullback i).obj N.obj ≅ L.obj) := by
+  obtain ⟨c, hc⟩ := (LineBundleClass.pullback_bijective_of_isNilpotent_ker i hnil).2
+    (LineBundleClass.mk L)
+  obtain ⟨N, rfl⟩ := LineBundleClass.mk_surjective c
+  refine ⟨N, ?_⟩
+  simpa only [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff,
+    InvertibleSheaf.pullback_obj_obj] using hc
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
