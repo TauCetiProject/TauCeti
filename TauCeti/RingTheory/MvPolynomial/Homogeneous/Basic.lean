@@ -48,7 +48,10 @@ this to the dehomogenization `F(X, 1)`), `hp.homogeneousComponent_mul_right` rec
 multiplying on the right by a homogeneous polynomial of degree `d` shifts homogeneous components
 by `d`, and `hp.not_dvd_X` records that without zero divisors a homogeneous polynomial of degree at
 least two divides no variable. Without zero divisors, the factors of a homogeneous product are
-homogeneous when the other factor is nonzero (`hp.of_mul_left`, `hp.of_mul_right`), and mapping
+homogeneous when the other factor is nonzero (`hp.of_mul_left`, `hp.of_mul_right`); if the product
+has degree `m + n` and one factor is homogeneous of degree its summand and nonzero, the other has
+the complementary degree (`hp.of_mul_left_of_isHomogeneous`,
+`hp.of_mul_right_of_isHomogeneous`), and mapping
 coefficients along an additive monoid homomorphism preserves homogeneity
 (`hp.addMonoidAlgebra_map`).
 `TauCeti.eval_coe_homogeneousSubmodule_eq_sum` restates the expansion of values for `eval` on
@@ -338,6 +341,31 @@ homogeneous, of degree its total degree. -/
 theorem of_mul_right {σ R : Type*} [CommSemiring R] [NoZeroDivisors R] {p q : MvPolynomial σ R}
     {n : ℕ} (h : (p * q).IsHomogeneous n) (hp : p ≠ 0) : q.IsHomogeneous q.totalDegree :=
   of_mul_left (mul_comm p q ▸ h) hp
+
+/-- Without zero divisors, if the left factor of a homogeneous product is homogeneous of degree `m`
+and nonzero, the right factor is homogeneous of degree `n` when the product is homogeneous of
+degree `m + n`. -/
+theorem of_mul_right_of_isHomogeneous {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
+    {p q : MvPolynomial σ R} {m n : ℕ} (hp : p.IsHomogeneous m) (hp0 : p ≠ 0)
+    (h : (p * q).IsHomogeneous (m + n)) : q.IsHomogeneous n := by
+  obtain rfl | hq0 := eq_or_ne q 0
+  · exact isHomogeneous_zero _ _ _
+  have hq : q.IsHomogeneous q.totalDegree := h.of_mul_right hp0
+  have hdeg : q.totalDegree = n := by
+    have hdeg := (hp.mul hq).inj_right h (mul_ne_zero hp0 hq0)
+    omega
+  rwa [← hdeg]
+
+/-- Without zero divisors, if the right factor of a homogeneous product is homogeneous of degree `n`
+and nonzero, the left factor is homogeneous of degree `m` when the product is homogeneous of
+degree `m + n`. -/
+theorem of_mul_left_of_isHomogeneous {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
+    {p q : MvPolynomial σ R} {m n : ℕ} (hq : q.IsHomogeneous n) (hq0 : q ≠ 0)
+    (h : (p * q).IsHomogeneous (m + n)) : p.IsHomogeneous m := by
+  have h' : (q * p).IsHomogeneous (n + m) := by
+    rw [mul_comm q p, add_comm n m]
+    exact h
+  exact of_mul_right_of_isHomogeneous hq hq0 h'
 
 /-- Mapping coefficients along an additive monoid homomorphism preserves homogeneity. -/
 protected theorem addMonoidAlgebra_map {σ R S : Type*} [CommSemiring R] [CommSemiring S]
