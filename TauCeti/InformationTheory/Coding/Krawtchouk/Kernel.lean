@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.InformationTheory.Coding.DistanceDistribution
 public import TauCeti.InformationTheory.Coding.Krawtchouk.Basic
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.LinearAlgebra.Matrix.Integer
 import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Oriented
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
@@ -104,16 +106,6 @@ section Generating
 
 variable [DecidableEq ι]
 
-/-- Summing `f a` against the weight `1` at `a = e` and `W` elsewhere gives `W ∑_a f a` plus
-`(1 - W) f e`. -/
-private theorem sum_mul_ite_eq {R : Type*} [CommRing R] (f : α → R) (e : α) (W : R) :
-    ∑ a, f a * (if a = e then 1 else W) = W * ∑ a, f a + (1 - W) * f e := by
-  have h (a : α) : (if a = e then (1 : R) else W) = W + if a = e then 1 - W else 0 := by
-    split_ifs <;> ring
-  simp only [h, mul_add, mul_ite, mul_zero, sum_add_distrib, ← sum_mul, sum_ite_eq', mem_univ,
-    ite_true]
-  ring
-
 /-- The factor of `krawtchouk_hammingDist_eq_sum` attached to one coordinate. -/
 private theorem sum_ite_mul_ite {R : Type*} [CommRing R] (b e : α) (W : R) :
     ∑ a : α, (if b = a then (Fintype.card α : R) - 1 else -1) * (if a = e then 1 else W) =
@@ -121,7 +113,7 @@ private theorem sum_ite_mul_ite {R : Type*} [CommRing R] (b e : α) (W : R) :
   have h' (a : α) : (if b = a then (Fintype.card α : R) - 1 else -1) =
       (if b = a then (Fintype.card α : R) else 0) - 1 := by
     split_ifs <;> ring
-  rw [sum_mul_ite_eq]
+  rw [Fintype.sum_mul_ite_eq]
   simp only [h', sum_sub_distrib, sum_ite_eq, mem_univ, ite_true, sum_const, card_univ,
     nsmul_eq_mul, mul_one, sub_self, mul_zero, zero_add]
 
@@ -150,7 +142,7 @@ private theorem sum_prod_mul_pow_hammingDist {R : Type*} [CommRing R] (S : Finse
     · simp only [g, hsS, ite_true]
       exact sum_ite_mul_ite _ _ _
     · simp only [g, hsS, ite_false]
-      rw [sum_mul_ite_eq]
+      rw [Fintype.sum_mul_ite_eq]
       simp only [sum_const, card_univ, nsmul_eq_mul, q]
       ring
   have hc : #{s | s ∉ S} = Fintype.card ι - #S := by
@@ -253,5 +245,14 @@ theorem sum_krawtchouk_hammingDist_eq_zero_of_sum_sum_eq_zero {C : Finset (ι �
   · simpa only [mulVec, dotProduct_indicator_one, of_apply, Int.cast_id, Pi.zero_apply] using h
   · simpa only [star_trivial, indicator_one_dotProduct, mulVec, dotProduct_indicator_one,
       of_apply, Int.cast_id] using hC
+
+/-- The Krawtchouk transform of the distance distribution of a code is the sum of the
+Krawtchouk kernel over the pairs of codewords. -/
+theorem _root_.Finset.sum_distanceDistribution_mul_krawtchouk (C : Finset (ι → α)) (k : ℕ) :
+    ∑ i ∈ range (Fintype.card ι + 1), (C.distanceDistribution i : ℤ) *
+        krawtchouk (Fintype.card α) (Fintype.card ι) k i =
+      ∑ x ∈ C, ∑ y ∈ C, krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x y) := by
+  simp_rw [← nsmul_eq_mul]
+  exact C.sum_distanceDistribution_nsmul _
 
 end TauCeti

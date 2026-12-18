@@ -73,30 +73,6 @@ namespace TauCeti
 
 variable {ι α : Type*} [Fintype ι] [Fintype α] [DecidableEq α]
 
-omit [Fintype α] in
-/-- A set of words is a `{0, …, t}`-perfect set of the Hamming scheme exactly when it is a perfect
-code of radius `t`: every word is within Hamming distance `t` of exactly one of its words. -/
-theorem isPerfectSet_hammingRel_iff {C : Finset (ι → α)} {t : ℕ} :
-    IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C ↔ ∀ y, ∃! c, c ∈ C ∧ hammingDist y c ≤ t := by
-  simp only [isPerfectSet_iff, mem_filter_univ, hammingRel_val, hammingDist_comm]
-
-omit [Fintype α] in
-/-- In a perfect code of radius `t`, every word is within distance `t` of exactly one codeword. -/
-theorem card_filter_hammingDist_le_eq_one_of_isPerfectSet {C : Finset (ι → α)} {t : ℕ}
-    (hC : IsPerfectSet hammingRel {i | (i : ℕ) ≤ t} C) (y : ι → α) :
-    #{c ∈ C | hammingDist y c ≤ t} = 1 := by
-  rw [card_eq_one_iff_existsUnique]
-  simpa only [mem_filter] using isPerfectSet_hammingRel_iff.1 hC y
-
-/-- The Krawtchouk transform of the distance distribution of a code is the sum of the
-Krawtchouk kernel over the pairs of codewords. -/
-private theorem sum_distanceDistribution_mul_krawtchouk (C : Finset (ι → α)) (k : ℕ) :
-    ∑ i ∈ range (Fintype.card ι + 1), (C.distanceDistribution i : ℤ) *
-        krawtchouk (Fintype.card α) (Fintype.card ι) k i =
-      ∑ x ∈ C, ∑ y ∈ C, krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x y) := by
-  simp_rw [← nsmul_eq_mul]
-  exact C.sum_distanceDistribution_nsmul _
-
 /-- **Lloyd's theorem for perfect codes in Hamming space.** Let `C` be a perfect code of radius
 `t` in `H(n, q)`, and let `j ≥ 1` be such that the Krawtchouk transform `∑_i A_i K_j(i)` of the
 distance distribution of `C` is nonzero. Then the Lloyd polynomial `Ψ_t = ∑_(i ≤ t) K_i`
