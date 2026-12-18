@@ -32,8 +32,8 @@ homomorphism `μ : G_K^ab →* C` with open kernel and `μ ^ p = 1` such that `�
    (`TauCeti.isFiniteRelIndex_range_powMonoidHom_sUnits`).
 3. For every class `q ∈ U_T ⧸ N` whose representative is not killed by `ψ`, that representative is
    not a `p`-th power in `Kˣ`, so
-   `NumberField.Chebotarev.exists_notMem_range_pow_adicCompletion_of_notMem_range_pow` supplies a
-   degree-one prime `w_q ∉ T` where it is not a local `p`-th power.
+   `Chebotarev.exists_notMem_range_powMonoidHom_adicCompletion_of_notMem_range_powMonoidHom`
+   supplies a degree-one prime `w_q ∉ T` where it is not a local `p`-th power.
 4. Let `W` be the finite set of chosen places `w_q`, and set `U := U^T ∩ localPowerSubgroup K W p`.
    Then `U` is open (`IsDedekindDomain.FiniteAdeleRing.isOpen_localPowerSubgroup`), contains
    `(U^T)^p`, contains all single-place ideles at `S` and all local unit ideles at non-prime-norm
@@ -147,7 +147,7 @@ theorem exists_eq_comp_finiteIdeleArtinMap_unitsOfAdicCompletion {p : ℕ} (hp :
   have hchoose (q : Q) : ∃ w : HeightOneSpectrum (𝓞 K), w ∉ T ∧ (Ideal.absNorm w.asIdeal).Prime ∧
       Units.map (algebraMap K (w.adicCompletion K)).toMonoidHom (q.val.out : Kˣ) ∉
         (powMonoidHom p : (w.adicCompletion K)ˣ →* (w.adicCompletion K)ˣ).range := by
-    refine NumberField.Chebotarev.exists_notMem_range_pow_adicCompletion_of_notMem_range_pow
+    refine Chebotarev.exists_notMem_range_powMonoidHom_adicCompletion_of_notMem_range_powMonoidHom
       hp hT_fin ?_
     rintro ⟨z, hz⟩
     exact q.property (by rw [← hz, powMonoidHom_apply, map_pow, map_pow, hψ_pow])

@@ -42,9 +42,10 @@ forces `r` to be fixed if `x` were a `p`-th power in `K_wˣ`
 
 ## Main results
 
-* `NumberField.Chebotarev.exists_notMem_range_pow_adicCompletion_of_notMem_range_pow`: a unit
-  `x ∈ Kˣ` that is not a `p`-th power in `Kˣ` fails to be a `p`-th power in `K_wˣ` for some finite
-  place `w` outside any given finite set `T` and having prime absolute norm.
+* `exists_notMem_range_powMonoidHom_adicCompletion_of_notMem_range_powMonoidHom` (in
+  `NumberField.Chebotarev`): a unit `x ∈ Kˣ` that is not a `p`-th power in `Kˣ` fails to be a
+  `p`-th power in `K_wˣ` for some finite place `w` outside any given finite set `T` and having
+  prime absolute norm.
 
 ## References
 
@@ -64,7 +65,7 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- If `τ ∈ Gal(M/L)` moves a `p`-th root `r ∈ M` of `x ∈ Kˣ` (where `L` contains a primitive
 `p`-th root of unity) and `τ.restrictScalars K` is an arithmetic Frobenius at a prime `Q` of `M`
 over `w`, then `x` cannot be a `p`-th power in `K_wˣ`. -/
-private theorem notMem_range_pow_adicCompletion_of_isArithFrobAt
+private theorem notMem_range_powMonoidHom_adicCompletion_of_isArithFrobAt
     {L M : Type*} [Field L] [Field M] [NumberField L] [NumberField M]
     [Algebra K L] [Algebra L M] [Algebra K M] [IsScalarTower K L M]
     {p : ℕ} [NeZero p] [HasEnoughRootsOfUnity L p] {x : Kˣ} {r : M}
@@ -107,7 +108,8 @@ private theorem notMem_range_pow_adicCompletion_of_isArithFrobAt
 any finite set.** Let `p` be prime, `T` a finite set of finite places of a number field `K`, and
 `x ∈ Kˣ` not a `p`-th power in `Kˣ`. Then there is a finite place `w ∉ T` of prime absolute norm
 such that the image of `x` in `K_wˣ` is not a `p`-th power. -/
-theorem exists_notMem_range_pow_adicCompletion_of_notMem_range_pow {p : ℕ} (hp : p.Prime)
+theorem exists_notMem_range_powMonoidHom_adicCompletion_of_notMem_range_powMonoidHom
+    {p : ℕ} (hp : p.Prime)
     {T : Set (HeightOneSpectrum (𝓞 K))} (hT : T.Finite) {x : Kˣ}
     (hx : x ∉ (powMonoidHom p : Kˣ →* Kˣ).range) :
     ∃ w : HeightOneSpectrum (𝓞 K), w ∉ T ∧ (Ideal.absNorm w.asIdeal).Prime ∧
@@ -152,6 +154,7 @@ theorem exists_notMem_range_pow_adicCompletion_of_notMem_range_pow {p : ℕ} (hp
     exists_notMem_prime_absNorm_mem_frobeniusPrimeSet hT (ConjClasses.mk (τ.restrictScalars K))
   obtain ⟨⟨Qideal, hQ_prime, hQ_over⟩, hg_frob⟩ :=
     exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hw_frob
-  exact ⟨w, hwT, hw_prime, notMem_range_pow_adicCompletion_of_isArithFrobAt hr hτ_ne hg_frob⟩
+  exact ⟨w, hwT, hw_prime,
+    notMem_range_powMonoidHom_adicCompletion_of_isArithFrobAt hr hτ_ne hg_frob⟩
 
 end NumberField.Chebotarev
