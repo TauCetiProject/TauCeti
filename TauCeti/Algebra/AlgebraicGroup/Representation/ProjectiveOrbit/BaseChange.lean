@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 public import TauCeti.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
