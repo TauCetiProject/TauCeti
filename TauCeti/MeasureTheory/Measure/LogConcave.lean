@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 /-!
 # Stability of measures with log-concave densities
@@ -161,15 +162,12 @@ theorem HasLogConcaveDensity.map_linearMap (hμ : μ.HasLogConcaveDensity ρ)
     (L : E →ₗ[ℝ] F) (hL : Function.Surjective L) (σ : Measure F) [σ.IsAddHaarMeasure] :
     (μ.map L).HasLogConcaveDensity σ := by
   have : FiniteDimensional ℝ F := Module.Finite.of_surjective L hL
-  obtain ⟨T, hT⟩ := (LinearMap.ker L).exists_isCompl
-  let P := (LinearMap.ker L).projectionOnto T hT
-  let e := L.equivProdOfSurjectiveOfIsCompl P (LinearMap.range_eq_top.mpr hL)
-    (Submodule.range_projectionOnto hT) (by rwa [Submodule.ker_projectionOnto])
-  have he := hμ.map_linearEquiv e (σ.prod addHaar)
-  -- The product equivalence acts by pairing L and P.
-  have heq : (μ.map e).fst = μ.map L :=
-    Measure.fst_map_prodMk L.continuous_of_finiteDimensional.measurable
-      P.continuous_of_finiteDimensional.measurable
+  let A := L.toContinuousLinearMap
+  let e := A.linearCoord hL
+  have he := hμ.map_linearEquiv e.toLinearEquiv (σ.prod addHaar)
+  have heq : (μ.map e).fst = μ.map L := by
+    rw [Measure.fst_map_prodMk e.continuous.measurable.fst e.continuous.measurable.snd]
+    exact congrArg μ.map (funext (A.linearCoord_apply_fst hL))
   rw [← heq]
   exact he.fst fun _ ha hb ↦ hasPrekopaLeindler_of_isAddHaarMeasure _ ha hb
 
