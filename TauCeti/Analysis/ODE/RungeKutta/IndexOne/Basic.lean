@@ -110,8 +110,8 @@ theorem daeStepZ_def [AddCommMonoid F] [Module ℝ F] (z : F) (Z : Fin s → F) 
 @[simp]
 theorem daeStepZ_const [AddCommMonoid F] [Module ℝ F] (z : F) :
     T.daeStepZ z (fun _ ↦ z) = z := by
-  rw [daeStepZ_def, ← Finset.sum_smul, ← add_smul, add_comm,
-    sum_vecMul_inv_add_stabilityAtInfinity, one_smul]
+  simp [daeStepZ_def, ← Finset.sum_smul, ← add_smul, add_comm,
+    sum_vecMul_inv_add_stabilityAtInfinity]
 
 end ButcherTableau
 

@@ -194,8 +194,7 @@ theorem tendsto_daeTestZ_of_one_lt (hR : 1 < |T.stabilityAtInfinity|)
     rw [Real.abs_exp]
     exact add_le_add_left (Real.exp_le_exp.2 hN1.le) _
   have hpow : |R| ^ N - Real.exp t ≤ |Real.exp t - R ^ N| := by
-    rw [abs_sub_comm, ← abs_pow, ← Real.abs_exp t]
-    exact (abs_sub_abs_le_abs_sub _ _).trans_eq (by rw [Real.abs_exp])
+    simpa [abs_pow, Real.abs_exp, abs_sub_comm] using abs_sub_abs_le_abs_sub (R ^ N) (Real.exp t)
   simp only [Real.norm_eq_abs, abs_div, abs_pow, Nat.abs_cast, div_pow] at hdN
   calc |t| ^ v / (c * K) * (|R| ^ N / (N : ℝ) ^ v - Real.exp t)
       ≤ |t| ^ v / (c * K) * ((|R| ^ N - Real.exp t) / (N : ℝ) ^ v) := by
