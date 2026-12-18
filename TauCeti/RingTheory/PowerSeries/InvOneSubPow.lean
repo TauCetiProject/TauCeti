@@ -18,6 +18,7 @@ Hilbert series of a polynomial ring in `d` variables.
 
 * `PowerSeries.mk_multichoose_eq_invOneSubPow`: `∑ₙ (d multichoose n) Xⁿ = (1 - X)⁻ᵈ`.
 * `PowerSeries.coeff_invOneSubPow_one`: every coefficient of `(1 - X)⁻¹` is one.
+* `PowerSeries.invOneSubPow_one_pow`: `((1 - X)⁻¹)ᵈ = (1 - X)⁻ᵈ`.
 * `PowerSeries.map_invOneSubPow`, `PowerSeries.map_invOneSubPow_zpow`: mapping coefficients along
   a ring homomorphism preserves `(1 - X)⁻ᵈ` and its integer powers.
 -/
@@ -44,6 +45,12 @@ theorem mk_multichoose_eq_invOneSubPow (R : Type*) [CommRing R] (d : ℕ) :
 theorem coeff_invOneSubPow_one {R : Type*} [CommRing R] (n : ℕ) :
     coeff n (invOneSubPow R 1 : R⟦X⟧) = 1 := by
   simp [invOneSubPow_val_one_eq_invUnitSub_one, coeff_invUnitsSub]
+
+/-- The `d`-th power of the unit `(1 - X)⁻¹` is `(1 - X)⁻ᵈ`. -/
+@[simp]
+theorem invOneSubPow_one_pow (R : Type*) [CommRing R] (d : ℕ) :
+    invOneSubPow R 1 ^ d = invOneSubPow R d := by
+  simp_rw [invOneSubPow_eq_inv_one_sub_pow, pow_one]
 
 /-- Mapping coefficients along a ring homomorphism sends `(1 - X)⁻ᵈ` to `(1 - X)⁻ᵈ`. -/
 @[simp]

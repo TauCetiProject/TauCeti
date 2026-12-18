@@ -115,6 +115,14 @@ theorem coeff_ogf (R : Type*) [Semiring R] (n : ℕ) : coeff n (A.ogf R) = A.cou
 theorem ogf_def (R : Type*) [Semiring R] : A.ogf R = PowerSeries.mk fun n => (A.count n : R) := by
   rw [ogf]
 
+/-- The ordinary generating function over `S` is the image of the one over `R` under any ring
+homomorphism `R →+* S`. -/
+@[simp]
+theorem map_ogf {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) :
+    map f (A.ogf R) = A.ogf S := by
+  ext n
+  simp
+
 /-- The size of the object of `atom` is `1`. -/
 @[simp]
 theorem size_atom (a : atom.{u}.Carrier) : atom.size a = 1 :=
@@ -176,6 +184,42 @@ theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : 
   rcases h0 with h0 | h0
   · exact h0.false ⟨a, ha⟩
   · exact not_finite {a : A.Carrier // A.size a = 0}
+
+/-- In a class with finite sizes, finitely many objects have size at most `d`. -/
+theorem FiniteSizes.finite_setOf_size_le (hA : A.FiniteSizes) (d : ℕ) :
+    {a | A.size a ≤ d}.Finite := by
+  have : {a | A.size a ≤ d} = ⋃ m ∈ Set.Iic d, {a | A.size a = m} := by
+    ext
+    simp
+  rw [this]
+  exact (Set.finite_Iic d).biUnion fun m _ => Set.finite_coe_iff.1 (hA m)
+
+/-- In a class with finite sizes and no object of size `0`, a product over the objects of size at
+most `d` of a factor `g` depending only on the size is `∏_{n < d} g(n + 1) ^ A.count (n + 1)`. -/
+theorem FiniteSizes.prod_size_le_eq_prod_range {M : Type*} [CommMonoid M] (hA : A.FiniteSizes)
+    (h0 : A.count 0 = 0) (g : ℕ → M) (d : ℕ) :
+    ∏ a ∈ (hA.finite_setOf_size_le d).toFinset, g (A.size a) =
+      ∏ n ∈ range d, g (n + 1) ^ A.count (n + 1) := by
+  classical
+  rw [← prod_fiberwise_of_maps_to (g := fun a => A.size a - 1) (t := range d) fun a ha => by
+    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
+    have := hA.size_ne_zero h0 a
+    rw [mem_range]
+    omega]
+  refine prod_congr rfl fun n hn => ?_
+  -- The objects of size `n + 1` are those of size at most `d` with `size - 1 = n`.
+  have hcount : A.count (n + 1) =
+      #{a ∈ (hA.finite_setOf_size_le d).toFinset | A.size a - 1 = n} := by
+    rw [count_def, ← Nat.card_eq_finsetCard]
+    refine Nat.card_congr (Equiv.subtypeEquivRight fun a => ?_)
+    rw [mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    have := hA.size_ne_zero h0 a
+    have := mem_range.1 hn
+    omega
+  rw [hcount, ← prod_const]
+  refine prod_congr rfl fun a ha => ?_
+  have := hA.size_ne_zero h0 a
+  rw [show A.size a = n + 1 by have := (mem_filter.1 ha).2; omega]
 
 /-! ### The atomic class -/
 
