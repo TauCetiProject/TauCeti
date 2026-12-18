@@ -122,7 +122,7 @@ theorem pfaffian_mul_mul_transpose [Fintype α] [LinearOrder α] (B A : Matrix �
   rcases Nat.even_or_odd (Fintype.card α) with ⟨n, hn⟩ | h
   · let e : Fin (2 * n) ≃o α := Fintype.orderIsoFinOfCardEq α (by omega)
     have h := pfaffian_mul_mul_transpose_fin (B.submatrix e e) (A.submatrix e e)
-      (by rw [transpose_submatrix, hA, submatrix_neg, Pi.neg_apply, Pi.neg_apply]) fun i ↦ hA₀ _
+      (transpose_submatrix_of_transpose_eq_neg hA _) fun i ↦ hA₀ _
     have h₁ : B.submatrix e e * A.submatrix e e = (B * A).submatrix e e :=
       submatrix_mul_equiv B A e e.toEquiv e
     have h₂ : (B * A).submatrix e e * Bᵀ.submatrix e e = (B * A * Bᵀ).submatrix e e :=

@@ -28,10 +28,11 @@ namespace Module.Basis
 variable {R M N ι κ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N]
 
-/-- The alternating matrix of an exterior two-form `ω : ⋀[R]^2 M` relative to a basis `b`. -/
-noncomputable def toAlternatingMatrix (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
-    Matrix ι ι R :=
-  LinearMap.BilinForm.toMatrixAux b.coord (exteriorPower.toDualBilin ω)
+/-- The alternating matrix of an exterior two-form `ω : ⋀[R]^2 M` relative to a basis `b`,
+as a linear map in `ω`. -/
+noncomputable def toAlternatingMatrix (b : Module.Basis ι R M) :
+    ⋀[R]^2 M →ₗ[R] Matrix ι ι R :=
+  LinearMap.BilinForm.toMatrixAux b.coord ∘ₗ exteriorPower.toDualBilin
 
 /-- Entry `(i, j)` of `b.toAlternatingMatrix ω`. -/
 @[simp] theorem toAlternatingMatrix_apply (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) (i j : ι) :
@@ -55,27 +56,13 @@ theorem toAlternatingMatrix_diag (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) (i 
   rw [Matrix.transpose_apply, Matrix.neg_apply, toAlternatingMatrix_apply,
     toAlternatingMatrix_apply, exteriorPower.toDualBilin_swap]
 
-/-- The zero exterior two-form has zero coordinate matrix. -/
-@[simp] theorem toAlternatingMatrix_zero (b : Module.Basis ι R M) :
-    b.toAlternatingMatrix 0 = 0 := by
-  rw [toAlternatingMatrix, exteriorPower.toDualBilin_zero, map_zero]
-
-/-- `toAlternatingMatrix` is additive in the two-form. -/
-@[simp] theorem toAlternatingMatrix_add (b : Module.Basis ι R M) (ω₁ ω₂ : ⋀[R]^2 M) :
-    b.toAlternatingMatrix (ω₁ + ω₂) = b.toAlternatingMatrix ω₁ + b.toAlternatingMatrix ω₂ := by
-  simp only [toAlternatingMatrix, exteriorPower.toDualBilin_add, map_add]
-
-/-- `toAlternatingMatrix` is `R`-homogeneous in the two-form. -/
-@[simp] theorem toAlternatingMatrix_smul (b : Module.Basis ι R M) (c : R) (ω : ⋀[R]^2 M) :
-    b.toAlternatingMatrix (c • ω) = c • b.toAlternatingMatrix ω := by
-  simp only [toAlternatingMatrix, exteriorPower.toDualBilin_smul, map_smul]
-
 /-- The matrix of `exteriorPower.toDualBilin ω` in `b.dualBasis` is `b.toAlternatingMatrix ω`. -/
 theorem toMatrix_dualBasis_toDualBilin [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
     (ω : ⋀[R]^2 M) :
     LinearMap.BilinForm.toMatrix b.dualBasis (exteriorPower.toDualBilin ω) =
       b.toAlternatingMatrix ω := by
-  rw [← LinearMap.BilinForm.toMatrixAux_eq, Module.Basis.coe_dualBasis, toAlternatingMatrix]
+  rw [← LinearMap.BilinForm.toMatrixAux_eq, Module.Basis.coe_dualBasis]
+  rfl
 
 /-- Expanding an exterior two-form `ω` in the basis `b i ∧ b j` (`i < j`). -/
 theorem sum_toAlternatingMatrix_smul_ιMulti [LinearOrder ι] [Fintype ι]

@@ -149,10 +149,8 @@ theorem pow_eq_zero_of_factorial_eq_zero {n k : ℕ} (hn : Even n) (hn0 : n ≠ 
   rw [evenAugmentationIdeal_eq_span] at hu
   obtain ⟨y, -, hy⟩ := exists_factorial_mul_eq_pow_of_mem_span_of_mul_self_eq_zero
     (Set.forall_mem_range.2 fun p ↦ even_ι_bilin_mul_self_eq_zero p.1 p.2) hu hk0
-  have h := congrArg Subtype.val hy
-  rw [Subalgebra.coe_mul, SubringClass.coe_natCast, ← map_natCast (algebraMap R _), hk, map_zero,
-    zero_mul, SubmonoidClass.coe_pow] at h
-  exact h.symm
+  have hk' : (k ! : ExteriorAlgebra R M) = 0 := by rw [← map_natCast (algebraMap R _), hk, map_zero]
+  simpa [hk'] using (congrArg Subtype.val hy).symm
 
 section DividedPowers
 

@@ -162,11 +162,10 @@ theorem pfaffian_map_eq_map_pfaffian {N : Type*} [AddCommGroup N] [Module R N]
     simpa using b.topVector_eq_ιMulti rfl
   have hdet : c.det (f ∘ b) = (LinearMap.toMatrix b c f).det := by
     rw [Module.Basis.det_apply, LinearMap.toMatrix_eq_basisToMatrix]
+  rw [hb, map_apply_ιMulti, c.exteriorPower_ιMulti_eq_det_smul, hdet]
   apply Subtype.ext
-  rw [Submodule.coe_smul, LinearEquiv.coe_ofEq_apply, hb, map_apply_ιMulti,
-    c.exteriorPower_ιMulti_eq_det_smul, hdet, Submodule.coe_smul,
-    c.coe_topVector_eq_ιMulti h.symm,
-    ιMulti_apply_coe]
+  simp only [LinearEquiv.coe_ofEq_apply, Submodule.coe_smul, ιMulti_apply_coe]
+  rw [c.coe_topVector_eq_ιMulti h.symm]
 
 /-- Effect of an endomorphism `f` on `exteriorPower.pfaffian`. -/
 theorem pfaffian_map [Module.Free R M] [Module.Finite R M] (f : M →ₗ[R] M) (ω : ⋀[R]^2 M) :
@@ -199,8 +198,9 @@ theorem pfaffian_baseChange [Module.Free R M] [Module.Finite R M]
       funext (Module.Basis.baseChange_apply A b)
     rw [bA.coe_topVector_eq_ιMulti hfin, b.coe_topVector_eq_ιMulti rfl, hbA]
     exact h
-  rw [pfaffian_eq_basis b ω, pfaffian_eq_basis bA _, Submodule.coe_smul, Submodule.coe_smul,
-    TensorProduct.tmul_smul, ← algebraMap_smul A, map_smul, hpf, htop]
+  rw [pfaffian_eq_basis b ω, pfaffian_eq_basis bA _, hpf]
+  simp only [Submodule.coe_smul, htop, TensorProduct.tmul_smul]
+  rw [← algebraMap_smul A, map_smul]
 
 private theorem coe_eq_factorial_smul_pairDividedPower {ι : Type*} [Fintype ι] [LinearOrder ι]
     (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) (k : ℕ) :

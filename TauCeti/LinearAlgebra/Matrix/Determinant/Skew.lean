@@ -21,8 +21,8 @@ import TauCeti.LinearAlgebra.Matrix.Polynomial
 # Determinants of skew-symmetric matrices and of even symmetric matrices
 
 The determinant of a skew-symmetric matrix `M` (`Mᵀ = -M`) with zero diagonal over a
-commutative ring is a square: by Cayley's identity `det M = Pf(M)²` (`Matrix.pfaffian_sq`). For an
-integer matrix the diagonal vanishes automatically.
+commutative ring is a square: by Cayley's identity `det M = Pf(M)²` (`Matrix.pfaffian_sq`). When
+zero is the only element that doubles to zero, as over `ℤ`, the diagonal vanishes automatically.
 In size two the Pfaffian is the single entry `S 0 1`, and congruence multiplies it by the
 determinant: `M S Mᵀ = det M • S`.
 
@@ -39,8 +39,8 @@ the Gram matrix `!![2a, b; b, 2c]` of a binary form this is `b² - 4ac ≡ b² (
 
 * `Matrix.isSquare_det_of_transpose_eq_neg_of_diag_eq_zero`: a skew-symmetric matrix with zero
   diagonal over a commutative ring has square determinant.
-* `Matrix.isSquare_det_of_transpose_eq_neg`: a skew-symmetric integer matrix has square
-  determinant.
+* `Matrix.isSquare_det_of_transpose_eq_neg`: a skew-symmetric matrix has square determinant when
+  zero is the only element that doubles to zero, for instance over `ℤ`.
 * `Matrix.mul_mul_transpose_eq_det_smul_of_transpose_eq_neg_of_diag_eq_zero`: for a `2 × 2`
   skew-symmetric matrix `S` with zero diagonal, `M S Mᵀ = det M • S`.
 * `Matrix.four_dvd_neg_one_pow_mul_det_add_transpose_sub_det_sub_transpose`: in dimension `2k`,
@@ -67,13 +67,14 @@ theorem isSquare_det_of_transpose_eq_neg_of_diag_eq_zero {R : Type*} [CommRing R
   let e := Fintype.equivFin ι
   rw [← det_submatrix_equiv_self e.symm M]
   have hpf := pfaffian_sq (M.submatrix e.symm e.symm)
-    (by simp only [transpose_submatrix, hM, submatrix_neg, Pi.neg_apply]) fun i ↦ hd _
+    (transpose_submatrix_of_transpose_eq_neg hM _) fun i ↦ hd _
   exact ⟨_, hpf.symm.trans (sq _)⟩
 
-/-- **The determinant of a skew-symmetric integer matrix is a square.** -/
-theorem isSquare_det_of_transpose_eq_neg {M : Matrix ι ι ℤ} (hM : Mᵀ = -M) : IsSquare M.det :=
-  isSquare_det_of_transpose_eq_neg_of_diag_eq_zero hM
-    (diag_eq_zero_of_transpose_eq_neg hM fun x hx ↦ by omega)
+/-- **The determinant of a skew-symmetric matrix is a square** over a commutative ring in which
+zero is the only element that doubles to zero, such as `ℤ`: the diagonal then vanishes. -/
+theorem isSquare_det_of_transpose_eq_neg {R : Type*} [CommRing R] {M : Matrix ι ι R}
+    (hM : Mᵀ = -M) (h2 : ∀ x : R, x + x = 0 → x = 0) : IsSquare M.det :=
+  isSquare_det_of_transpose_eq_neg_of_diag_eq_zero hM (diag_eq_zero_of_transpose_eq_neg hM h2)
 
 /-- **Congruence of a `2 × 2` skew-symmetric matrix multiplies it by the determinant.** For a
 skew-symmetric matrix `S` with zero diagonal and any `M`, `M S Mᵀ = det M • S`: `S` is a multiple
@@ -154,6 +155,7 @@ theorem IsSymm.neg_one_pow_mul_det_modEq_zero_or_one {A : Matrix ι ι ℤ} (hA 
     · simp [h, h.not_gt, e.injective.ne_iff.1 h.ne', hji]
   -- `det (S - Sᵀ)` is a square `x²`, and `x² ≡ 0` or `1` modulo `4`.
   obtain ⟨x, hx⟩ := isSquare_det_of_transpose_eq_neg (M := S - Sᵀ) (by simp)
+    fun x hx ↦ by omega
   have h4 := four_dvd_neg_one_pow_mul_det_add_transpose_sub_det_sub_transpose hk S
   rw [hS, hx] at h4
   unfold Int.ModEq
