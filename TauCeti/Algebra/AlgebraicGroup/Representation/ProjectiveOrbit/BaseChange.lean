@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricDualBaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
@@ -33,8 +33,9 @@ The projective comparison uses `TauCeti.Module.Dual.baseChangeEvaluationEquiv`,
 `Proj.symmetricAlgebraScalarTensorIso`, and `Proj.baseChangeProjection`.
 
 The scalar-extended orbit morphism is moreover the base change of the original one: the square
-it forms with the projection of projective spaces is cartesian, because projective space is
-compatible with base change (`Proj.isPullback_symmetricAlgebra_baseChange`). So its image is the
+it forms with the projection `Proj.symmetricAlgebraDualBaseChangeProjection` of projective spaces
+is cartesian, because projective space is compatible with base change
+(`Proj.isPullback_symmetricAlgebraDualBaseChangeProjection`). So its image is the
 preimage of the original image, and a closed orbit stays closed after extension of scalars.
 Finally, if the matrix coefficients at `m` detect the cosets of a closed subgroup, then those at
 `1 ⊗ m` detect the cosets of its base change. Together these transport a projective orbit that
@@ -42,8 +43,6 @@ represents a homogeneous quotient `G/N` to one that represents `G_K/N_K`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Proj.isPullback_symmetricAlgebraDualBaseChangeProjection`: the projective
-  space of the dual of `S ⊗[R] M` is the base change of that of the dual of `M`.
 * `TauCeti.Comodule.projectiveOrbitMap_baseChange`: the scalar-extended orbit morphism lies over
   the original one.
 * `TauCeti.Comodule.isPullback_projectiveOrbitMap_baseChange`: it is the base change of the
@@ -63,55 +62,6 @@ universe u v w x
 
 open CategoryTheory AlgebraicGeometry
 open scoped TensorProduct
-
-namespace AlgebraicGeometry.Proj
-
-section DualBaseChange
-
-open TauCeti
-
-variable (R S M : Type u) [CommRing R] [CommRing S] [Algebra R S]
-  [AddCommMonoid M] [Module R M] [Module.Finite R M] [Module.Projective R M]
-
-/-- The projection of the projective space of the dual of `S ⊗[R] M` onto the projective space
-of the dual of `M`. It is the map along which
-`TauCeti.Comodule.projectiveOrbitMap_baseChange` compares the two orbit morphisms. -/
-noncomputable def symmetricAlgebraDualBaseChangeProjection :
-    Proj (SymmetricAlgebra.homogeneousSubmodule S (Module.Dual S (S ⊗[R] M))) ⟶
-      Proj (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) :=
-  (symmetricAlgebraMapIso S
-      (Module.Dual.baseChangeEvaluationEquiv (R := R) (A := S) (M := M))).hom ≫
-    (symmetricAlgebraScalarTensorIso R S (Module.Dual R M)).hom ≫
-    baseChangeProjection (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) S
-
-/-- `symmetricAlgebraDualBaseChangeProjection` is the dual comparison, followed by the
-scalar-tensor comparison and the base-change projection of projective spaces. -/
-theorem symmetricAlgebraDualBaseChangeProjection_def :
-    symmetricAlgebraDualBaseChangeProjection R S M =
-      (symmetricAlgebraMapIso S
-          (Module.Dual.baseChangeEvaluationEquiv (R := R) (A := S) (M := M))).hom ≫
-        (symmetricAlgebraScalarTensorIso R S (Module.Dual R M)).hom ≫
-        baseChangeProjection (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) S :=
-  (rfl)
-
-/-- The projective space of the dual of `S ⊗[R] M` is the base change of the projective space of
-the dual of `M` along `Spec S ⟶ Spec R`. -/
-theorem isPullback_symmetricAlgebraDualBaseChangeProjection :
-    IsPullback (SymmetricAlgebra.projToSpec S (Module.Dual S (S ⊗[R] M)))
-      (symmetricAlgebraDualBaseChangeProjection R S M)
-      (Spec.map (CommRingCat.ofHom (algebraMap R S)))
-      (SymmetricAlgebra.projToSpec R (Module.Dual R M)) := by
-  have hiso : IsPullback (SymmetricAlgebra.projToSpec S (Module.Dual S (S ⊗[R] M)))
-      (symmetricAlgebraMapIso S
-        (Module.Dual.baseChangeEvaluationEquiv (R := R) (A := S) (M := M))).hom
-      (𝟙 _) (SymmetricAlgebra.projToSpec S (S ⊗[R] Module.Dual R M)) :=
-    IsPullback.of_vert_isIso ⟨by simp⟩
-  simpa only [Category.id_comp, symmetricAlgebraDualBaseChangeProjection_def] using
-    hiso.paste_vert (isPullback_symmetricAlgebra_baseChange R S _).flip
-
-end DualBaseChange
-
-end AlgebraicGeometry.Proj
 
 namespace TauCeti.Comodule
 
