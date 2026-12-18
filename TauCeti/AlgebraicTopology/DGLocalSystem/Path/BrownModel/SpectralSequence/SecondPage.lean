@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Category.ModuleCat.Products
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Coefficients
 public import TauCeti.Algebra.Homology.Embedding.DownNatDownInt
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Homology
+public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Naturality
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedCellularComparison
 public import TauCeti.AlgebraicTopology.DGLocalSystem.SecondPage
@@ -40,7 +42,11 @@ complex is indexed by the integers and vanishes in negative degrees, where there
 it is the cellular chain complex extended by zero along `ComplexShape.embeddingDownNatDownInt`
 (`TauCeti.brownModelIndexCohomologyComplexIso`). Hence in every degree `n ≥ 0` the homology of the
 classical complex is the cellular homology of `C` with coefficients in `L`
-(`TauCeti.brownModelTwistedCellularHomologyIso`), and so the singular homology `H_n(C; L)`.
+(`TauCeti.brownModelTwistedCellularHomologyIso`), and so the singular homology `H_n(C; L)`. These
+identifications are natural in the DG local system: a morphism `f : ℳ → 𝒩` acts on the classical
+complexes by applying `H^k(f)` to every value of a family, and on cellular homology by the change of
+coefficients along a morphism of local systems that is `H^k(f)` at `b`
+(`TauCeti.brownModelTwistedCellularHomologyIso_hom_naturality`).
 
 For `ℳ` the chains on the fibre `F'_b` of the Moore-path replacement of a map `p : E → X`, the
 classical complex computes the second page of the Serre spectral sequence on cubical chains of the
@@ -73,6 +79,11 @@ computation of the second page of the Serre spectral sequence with local coeffic
   complexes is the degreewise isomorphism.
 * `TauCeti.homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι`: the isomorphism of
   homology is induced by the degreewise isomorphism.
+* `TauCeti.cellFinsuppIsoTwistedCellularChainGroup_hom_naturality`,
+  `TauCeti.brownModelTwistedCellularHomologyIso_hom_naturality`: the identifications are natural in
+  the coefficients. A morphism `f : ℳ → 𝒩` of DG local systems and a morphism `η : L ⟶ L'` of local
+  systems which agree at `b`, under `e` and `e'`, on `H^k(ℳ) → H^k(𝒩)`, are carried to each other:
+  applying `H^k(f)` to every value of a family is the map of cellular chains induced by `η`.
 
 ## References
 
@@ -389,6 +400,114 @@ theorem homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι (n : ℕ)
           (ContinuousMap.subtypeVal C)).obj L)).pOpcycles n := by
   simp [brownModelTwistedCellularHomologyIso,
     brownModelIndexCohomologyComplexIso_hom_f τ H hC hM e n p h]
+
+/-! ### Naturality in the coefficients -/
+
+variable {N : Type} [AddCommGroup N] [Module R N] [Module (loopChainAlgebra X b R)ᵐᵒᵖ N]
+  [IsScalarTower R (loopChainAlgebra X b R)ᵐᵒᵖ N] {𝒩 : ℤ → Submodule R N}
+  [DirectSum.Decomposition 𝒩]
+  [SetLike.GradedSMul
+    (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace X b) R)).opposite.piece 𝒩]
+  {dN : N →ₗ[R] N} {hN : IsDGRightModule (loopChain_isDGAlgebra X b R) 𝒩 dN}
+  {L' : LocalCoefficientSystem.{0, 0, 0} R X}
+  (e' : (L'.monodromyRepresentation b).Equiv (hN.cohomologyGradingRepresentation k))
+  {f : DGRightModuleHom hM hN} {η : L ⟶ L'}
+
+include e' in
+/-- On the summand of an `n`-cell `j`, the component of `η` at the centre of `j` after `summandIso`
+for `e` is `summandIso` for `e'` after the map induced by `f` on `H^k`, when `η` at `b` and the map
+induced by `f` correspond under `e` and `e'`. -/
+private theorem summandIso_hom_naturality
+    (hη : ∀ v, e' (η.app (FundamentalGroupoid.mk b) v) = f.cohomologyGradingMap k (e v))
+    (n : ℕ) (j : cell C n) (v : hM.cohomologyGrading k) :
+    η.app (FundamentalGroupoid.mk (map n j 0 : X)) ((summandIso τ hM e n j).hom v) =
+      (summandIso τ hN e' n j).hom (f.cohomologyGradingMap k v) := by
+  -- A `Representation.Equiv` applies, and inverts, through its underlying linear equivalence.
+  have he : η.app (FundamentalGroupoid.mk b) (e.symm v) = e'.symm (f.cohomologyGradingMap k v) :=
+    e'.toLinearEquiv.injective ((hη _).trans
+      ((congrArg _ (e.toLinearEquiv.apply_symm_apply v)).trans
+        (e'.toLinearEquiv.apply_symm_apply _).symm))
+  rw [summandIso_hom_apply, summandIso_hom_apply, ← he,
+    ← map_smul (ConcreteCategory.hom (η.app (FundamentalGroupoid.mk b)))]
+  -- What remains is the naturality square of `η` along the transport to the centre of `j`.
+  exact ConcreteCategory.congr_hom (η.naturality (cellCenterTransport τ n j)) _
+
+include e' in
+/-- **The degreewise identification is natural in the coefficients.** Let `f : ℳ → 𝒩` be a
+morphism of DG local systems and `η : L ⟶ L'` a morphism of local systems on `X` which corresponds,
+at `b`, to the map `H^k(ℳ) → H^k(𝒩)` induced by `f` under the identifications `e` and `e'` of the
+fibres at `b`. Then `TauCeti.cellFinsuppIsoTwistedCellularChainGroup` carries the map applying
+`H^k(f)` to every value of a family to the map of cellular chain groups induced by the restriction
+of `η` to `C`. -/
+@[reassoc]
+theorem cellFinsuppIsoTwistedCellularChainGroup_hom_naturality
+    (hη : ∀ v, e' (η.app (FundamentalGroupoid.mk b) v) = f.cohomologyGradingMap k (e v))
+    (n : ℕ) (q : ℤ) (h : (n : ℤ) = q) :
+    ModuleCat.ofHom (Finsupp.mapRange.linearMap (f.cohomologyGradingMap k)) ≫
+        (cellFinsuppIsoTwistedCellularChainGroup τ hN k e' n q h).hom =
+      (cellFinsuppIsoTwistedCellularChainGroup τ hM k e n q h).hom ≫
+        twistedCellularChainGroupCoefficientMap C
+          ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).map
+            η) n := by
+  refine ModuleCat.hom_ext (Finsupp.lhom_ext fun x v ↦ ?_)
+  obtain ⟨j, rfl⟩ := (cellEquivIndex n q h).surjective x
+  rw [cellEquivIndex_apply, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+    LinearMap.comp_apply, ModuleCat.hom_ofHom, Finsupp.mapRange.linearMap_apply,
+    Finsupp.mapRange_single, cellFinsuppIsoTwistedCellularChainGroup_hom_single,
+    cellFinsuppIsoTwistedCellularChainGroup_hom_single, ← summandIso_hom_apply,
+    ← summandIso_hom_apply, ← summandIso_hom_naturality τ hM e e' hη]
+  -- The fibres of the restriction of `L'` to `C` are those of `L'` only up to unfolding the
+  -- pullback, so the naturality of the decomposition into cells is applied with `exact`.
+  refine Eq.trans ?_ (ConcreteCategory.congr_hom
+    (twistedCellularChainGroupIso_inv_naturality_coefficient C
+      ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).map η) n)
+    (Sigma.ι (fun j : cell C n ↦ L.obj (FundamentalGroupoid.mk (map n j 0 : X))) j
+      ((summandIso τ hM e n j).hom v)))
+  have hι := ConcreteCategory.congr_hom (Sigma.ι_map (fun j : cell C n ↦
+    ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).map η).app
+      (FundamentalGroupoid.mk ⟨map n j 0, openCell_subset_complex n j (map_zero_mem_openCell n j)⟩))
+    j) ((summandIso τ hM e n j).hom v)
+  exact congrArg _ hι.symm
+
+include e' in
+/-- **The homology of the classical complex of Brown's cocycle is naturally cellular homology.**
+Let `f : ℳ → 𝒩` be a morphism of DG local systems and `η : L ⟶ L'` a morphism of local systems on
+`X` which corresponds, at `b`, to the map `H^k(ℳ) → H^k(𝒩)` induced by `f` under the
+identifications `e` and `e'` of the fibres at `b`. Then the identifications
+`TauCeti.brownModelTwistedCellularHomologyIso` of the homology of the classical complexes of Brown's
+cocycle on `H^k(ℳ)` and `H^k(𝒩)` with cellular homology carry the map induced by `f`
+(`TauCeti.RowFiniteTwistingCocycle.indexCohomologyComplexMap`) to the map of cellular homology
+induced by the restriction of `η` to `C`. -/
+@[reassoc]
+theorem brownModelTwistedCellularHomologyIso_hom_naturality
+    (hη : ∀ v, e' (η.app (FundamentalGroupoid.mk b) v) = f.cohomologyGradingMap k (e v))
+    (n : ℕ) (p : ℤ) (h : (n : ℤ) = p) :
+    HomologicalComplex.homologyMap ((brownModel H R τ hC).cocycle.indexCohomologyComplexMap hM hN
+        (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) k f) p ≫
+        (brownModelTwistedCellularHomologyIso τ H hC hN k e' n p h).hom =
+      (brownModelTwistedCellularHomologyIso τ H hC hM k e n p h).hom ≫
+        HomologicalComplex.homologyMap (twistedCellularChainComplexCoefficientMap C
+          ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).map
+            η)) n := by
+  rw [← cancel_epi ((RowFiniteTwistingCocycle.indexCohomologyComplex hM
+      (fun _ _ h ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le h) k).homologyπ p),
+    ← cancel_mono ((twistedCellularChainComplex C ((LocalCoefficientSystem.pullback
+      (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L')).homologyι n)]
+  simp only [Category.assoc]
+  rw [HomologicalComplex.homologyπ_naturality_assoc,
+    homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι,
+    HomologicalComplex.homologyι_naturality,
+    reassoc_of% (homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι τ H hC hM e n p h),
+    HomologicalComplex.cyclesMap_i_assoc, HomologicalComplex.p_opcyclesMap,
+    twistedCellularChainComplexCoefficientMap_f]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  congr 1
+  rw [← cellFinsuppIsoTwistedCellularChainGroup_hom_naturality_assoc τ hM e e' hη n p h,
+    RowFiniteTwistingCocycle.indexCohomologyComplexMap_f]
+  -- The terms of the classical complexes are the modules of families by definition
+  -- (`RowFiniteTwistingCocycle.indexCohomologyComplex_X`), so the remaining transports are
+  -- identities.
+  rfl
 
 end Brown
 
