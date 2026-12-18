@@ -11,9 +11,11 @@ public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Analysis.Convex.Continuous
+import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
 import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.Convex.NormalCone
 import TauCeti.Analysis.Convex.Subdifferential.Sum.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Functional
 import TauCeti.Analysis.Normed.Module.Annihilator
 
 /-!
@@ -395,15 +397,6 @@ open InnerProductSpace
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- Precomposing `⟪u, ·⟫` with `A` gives `⟪A† u, ·⟫`, so precomposition with `A` carries the
-`toDual`-image of a set to the `toDual`-image of its image under the adjoint. -/
-private lemma image_comp_image_toDual (A : E →L[ℝ] F) (s : Set F) :
-    (fun u : StrongDual ℝ F => u.comp A) '' (toDual ℝ F '' s) =
-      toDual ℝ E '' (ContinuousLinearMap.adjoint A '' s) := by
-  simp only [image_image]
-  refine image_congr fun u _ ↦ ContinuousLinearMap.ext fun z ↦ ?_
-  simp [ContinuousLinearMap.adjoint_inner_left]
-
 /-- **The subdifferential of `f + g ∘ A` under the relative-interior qualification.** Let
 `f : E → EReal` and `g : F → EReal` have convex real epigraphs on finite-dimensional real inner
 product spaces and let `A : E →L[ℝ] F`. If some `x₀` in the relative interior of the effective
@@ -421,9 +414,10 @@ theorem subdifferential_add_comp_of_intrinsicInterior {f : E → EReal} {g : F �
   have h := subdifferential_topDualPairing_flip_add_comp_of_intrinsicInterior hf hg A hri x
   rw [subdifferential_topDualPairing_flip_eq_image_toDual,
     subdifferential_topDualPairing_flip_eq_image_toDual,
-    subdifferential_topDualPairing_flip_eq_image_toDual, image_comp_image_toDual,
-    ← image_add] at h
-  exact (toDual ℝ E).injective.image_injective h
+    subdifferential_topDualPairing_flip_eq_image_toDual, image_image] at h
+  simp only [ContinuousLinearMap.toDual_comp_eq_toDual_adjoint] at h
+  refine (toDual ℝ E).injective.image_injective ?_
+  rwa [image_add, image_image]
 
 /-- **The chain rule for a linear map under the relative-interior qualification.** Let
 `g : F → EReal` have convex real epigraph on a finite-dimensional real inner product space and let
@@ -437,8 +431,10 @@ theorem subdifferential_comp_of_intrinsicInterior {g : F → EReal}
       ContinuousLinearMap.adjoint A '' subdifferential (innerₗ F) g (A x) := by
   have h := subdifferential_topDualPairing_flip_comp_of_intrinsicInterior hg A hri x
   rw [subdifferential_topDualPairing_flip_eq_image_toDual,
-    subdifferential_topDualPairing_flip_eq_image_toDual, image_comp_image_toDual] at h
-  exact (toDual ℝ E).injective.image_injective h
+    subdifferential_topDualPairing_flip_eq_image_toDual, image_image] at h
+  simp only [ContinuousLinearMap.toDual_comp_eq_toDual_adjoint] at h
+  refine (toDual ℝ E).injective.image_injective ?_
+  rwa [image_image]
 
 end InnerProductComp
 

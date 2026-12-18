@@ -163,11 +163,6 @@ theorem mem_subdifferential_comp_fst_add_comp_snd_iff {f : E → EReal} {g : F �
       | bot => simp at h
       | coe z => norm_cast at h ⊢; linarith
       | top => exact le_top
-    have hr {a b c : ℝ} {z : EReal} (h : (a : EReal) + b + c ≤ a + z) : (b : EReal) + c ≤ z := by
-      induction z using EReal.rec with
-      | bot => simp at h
-      | coe z => norm_cast at h ⊢; linarith
-      | top => exact le_top
     lift f x to ℝ using ⟨hft, hfb⟩ with a ha
     lift g y to ℝ using ⟨hgt, hgb⟩ with b hb'
     refine ⟨(mem_subdifferential_iff _).2 ⟨by simp [← ha], by simp [← ha], fun x' ↦ ?_⟩,
@@ -181,7 +176,7 @@ theorem mem_subdifferential_comp_fst_add_comp_snd_iff {f : E → EReal} {g : F �
       rw [← ha] at h'
       simp only [← hb', LinearMap.flip_apply, topDualPairing_apply, Prod.mk_sub_mk,
         sub_self] at h' ⊢
-      exact hr h'
+      exact hl (b := a) (by rwa [add_comm (b : EReal), add_comm (g y')])
   · have h := add_mem_subdifferential_add _
       (comp_mem_subdifferential_comp (ContinuousLinearMap.fst ℝ E F) (x := (x, y)) h₁)
       (comp_mem_subdifferential_comp (ContinuousLinearMap.snd ℝ E F) (x := (x, y)) h₂)
