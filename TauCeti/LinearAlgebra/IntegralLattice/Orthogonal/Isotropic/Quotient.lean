@@ -251,17 +251,17 @@ give a linear equivalence
 `⟨δ, e⟩^⊥ ≃ₗ[ℤ] L.isotropicQuotient δ`. -/
 noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondegenerate]
     {δ e : L} (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1) :
-    L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) ≃ₗ[ℤ] L.isotropicQuotient δ := by
-  refine LinearEquiv.ofBijective
+    L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) ≃ₗ[ℤ] L.isotropicQuotient δ :=
+  LinearEquiv.ofBijective
     ((L.isotropicQuotientMap δ).comp
       (Submodule.inclusion (L.integralForm.orthogonal_le
           ((Submodule.span_singleton_le_iff_mem δ (span ℤ (Set.range ![δ, e]))).mpr
             (subset_span ⟨0, rfl⟩)))))
-    ⟨L.injective_isotropicQuotientMap_perp he, fun q ↦ ?_⟩
-  obtain ⟨⟨x, hx⟩, rfl⟩ := L.isotropicQuotientMap_surjective δ q
-  refine ⟨⟨_, L.sub_smul_mem_orthogonal_pair h0 he hx⟩, ?_⟩
-  rw [LinearMap.comp_apply, Submodule.inclusion_apply]
-  exact L.isotropicQuotientMap_sub_smul h0 ⟨x, hx⟩
+    ⟨L.injective_isotropicQuotientMap_perp he, fun q ↦ by
+      obtain ⟨⟨x, hx⟩, rfl⟩ := L.isotropicQuotientMap_surjective δ q
+      refine ⟨⟨_, L.sub_smul_mem_orthogonal_pair h0 he hx⟩, ?_⟩
+      rw [LinearMap.comp_apply, Submodule.inclusion_apply]
+      exact L.isotropicQuotientMap_sub_smul h0 ⟨x, hx⟩⟩
 
 /-- The equivalence on `⟨δ, e⟩^⊥` applies the quotient map to the included vector. -/
 @[simp] theorem perpIsotropicQuotientEquiv_apply (L : IntegralLattice V) [L.IsNondegenerate]
@@ -271,9 +271,7 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
       L.isotropicQuotientMap δ ⟨x, L.integralForm.orthogonal_le
         ((Submodule.span_singleton_le_iff_mem δ (span ℤ (Set.range ![δ, e]))).mpr
           (subset_span ⟨0, rfl⟩)) x.property⟩ := by
-  unfold perpIsotropicQuotientEquiv
-  erw [LinearEquiv.ofBijective_apply,
-    LinearMap.comp_apply (L.isotropicQuotientMap δ) (Submodule.inclusion _) x]
+  rfl
 
 /-- In a nondegenerate lattice, an isotropic vector `δ` and a partner `e` with `δ · e = 1`
 give an isometry from the rationalized restriction of `⟨δ, e⟩^⊥` onto `L.isotropicQuotient δ`. -/
@@ -356,7 +354,7 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
     {δ : L} (hδ : IsPrimitive δ) (M : Submodule ℤ L) (hδM : δ ∈ M) :
     (L.integralForm.orthogonal (ℤ ∙ δ) ⧸ M.submoduleOf (L.integralForm.orthogonal (ℤ ∙ δ))) ≃ₗ[ℤ]
       (L.isotropicQuotient δ ⧸
-        (M.submoduleOf (L.integralForm.orthogonal (ℤ ∙ δ))).map (L.isotropicQuotientMap δ)) := by
+        (M.submoduleOf (L.integralForm.orthogonal (ℤ ∙ δ))).map (L.isotropicQuotientMap δ)) :=
   let P := L.integralForm.orthogonal (ℤ ∙ δ)
   let M_in_P := M.submoduleOf P
   let Mbar := M_in_P.map (L.isotropicQuotientMap δ)
@@ -368,7 +366,7 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
   have hinj : Function.Injective (Submodule.mapQ M_in_P Mbar (L.isotropicQuotientMap δ) hle) :=
     (Submodule.mapQ_injective_iff M_in_P Mbar (L.isotropicQuotientMap δ) hle).mpr <| by
       rw [Submodule.comap_map_eq_self hker_le]
-  exact LinearEquiv.ofBijective (Submodule.mapQ M_in_P Mbar (L.isotropicQuotientMap δ) hle)
+  LinearEquiv.ofBijective (Submodule.mapQ M_in_P Mbar (L.isotropicQuotientMap δ) hle)
     ⟨hinj, Submodule.mapQ_surjective M_in_P Mbar (L.isotropicQuotientMap δ) hle
       (L.isotropicQuotientMap_surjective δ)⟩
 
@@ -379,8 +377,7 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientQuotEquiv hδ M hδM (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (L.isotropicQuotientMap δ x) := by
-  dsimp only [isotropicQuotientQuotEquiv]
-  erw [LinearEquiv.ofBijective_apply, Submodule.mapQ_apply]
+  rfl
 
 /-- For a primitive `δ` in a nondegenerate lattice and any submodule `M` with `δ ∈ M ≤ δ^⊥`,
 `#Tor((L.isotropicQuotient δ) / Mbar) = #Tor(L / M)`. -/

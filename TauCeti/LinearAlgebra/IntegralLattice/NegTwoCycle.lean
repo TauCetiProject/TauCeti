@@ -88,6 +88,21 @@ theorem apply_sum_cycle_eq_neg_sum_sq {R : Type*} [CommRing R] [Module R M]
   simp only [hB, Finset.sum_add_distrib, sub_sq, Finset.sum_sub_distrib, hshift, hcomm, hsq,
     ← Finset.mul_sum, mul_assoc]; ring
 
+/-- A combination of the cycle vectors of square zero has constant coefficients. -/
+theorem eq_at_zero_and_sum_of_cycle_sq_eq_zero (B : LinearMap.BilinForm ℤ M) {n : ℕ} [NeZero n]
+    {D : ZMod n → M}
+    (hD : ∀ i j : ZMod n, B (D i) (D j) =
+      -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
+        (if j = i - 1 then 1 else 0))
+    (c : ZMod n → ℤ) (hc : B (∑ i, c i • D i) (∑ i, c i • D i) = 0) :
+    (∀ i, c i = c 0) ∧ ∑ i, c i • D i = c 0 • ∑ i, D i := by
+  have hq := B.apply_sum_cycle_eq_neg_sum_sq hD c
+  rw [hc, eq_comm, neg_eq_zero] at hq
+  have hall := ZMod.eq_at_zero_of_sum_cycle_sq_eq_zero hq
+  refine ⟨hall, ?_⟩
+  rw [Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [hall i]
+
 /-- A cycle of vectors with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` whose sum has
 infinite additive order is linearly independent over `ℤ`. -/
 theorem linearIndependent_of_cycle (B : LinearMap.BilinForm ℤ M) {n : ℕ} [NeZero n]
@@ -99,11 +114,8 @@ theorem linearIndependent_of_cycle (B : LinearMap.BilinForm ℤ M) {n : ℕ} [Ne
     LinearIndependent ℤ D := by
   classical
   refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
-  have hq := B.apply_sum_cycle_eq_neg_sum_sq hD c
-  rw [hc, map_zero, eq_comm, neg_eq_zero] at hq
-  have hall := ZMod.eq_at_zero_of_sum_cycle_sq_eq_zero hq
-  have hsmul : c 0 • ∑ i : ZMod n, D i = 0 := by
-    rw [Finset.smul_sum, ← hc]; exact Finset.sum_congr rfl fun i _ ↦ by rw [hall i]
+  obtain ⟨hall, hline⟩ := B.eq_at_zero_and_sum_of_cycle_sq_eq_zero hD c (by rw [hc, map_zero])
+  have hsmul := hline.symm.trans hc
   intro i
   rw [hall i, hsum (hsmul.trans (zero_smul _ _).symm)]
 
@@ -540,11 +552,11 @@ theorem quotientCycle_le_saturation : C.quotientCycle ≤ C.saturation := fun m 
   (C.quotientLattice.isSymm_integralForm.eq r m).trans <|
     (LinearMap.BilinForm.mem_orthogonal_iff.mp (C.quotientOrthogonal_eq_orthogonal ▸ hr)) m hm
 
-/-- `w ∈ Mbar^sat` if and only if some nonzero integer multiple of `w` lies in `Mbar`. -/
-theorem mem_saturation_iff (w : C.quotientLattice) :
-    w ∈ C.saturation ↔ ∃ k : ℤ, k ≠ 0 ∧ k • w ∈ C.quotientCycle := by
-  rw [saturation, C.quotientOrthogonal_eq_orthogonal]
-  exact C.quotientLattice.mem_orthogonal_orthogonal_iff C.quotientCycle w
+/-- The orthogonal construction agrees with saturation by nonzero integers. -/
+theorem saturation_eq_submodule_saturation :
+    C.saturation = Submodule.saturation (nonZeroDivisors ℤ) C.quotientCycle := by
+  rw [saturation, C.quotientOrthogonal_eq_orthogonal,
+    C.quotientLattice.orthogonal_orthogonal_eq_saturation]
 
 /-- The saturation index `s = [Mbar^sat : Mbar] = #(Mbar^sat / Mbar)`. -/
 noncomputable def saturationIndex : ℕ :=
@@ -570,13 +582,10 @@ private theorem mem_cycleSubmodule_of_quotientMap_eq_zero (x : C.nullOrthogonal)
     rw [← Submodule.coe_smul, ← C.integralForm_quotientMap, map_zsmul, hx, smul_zero, map_zero]
   rw [C.cycleSubmodule_eq_span, Submodule.mem_span_range_iff_exists_fun] at hkx
   obtain ⟨c, hc⟩ := hkx
-  have hq := L.integralForm.apply_sum_cycle_eq_neg_sum_sq C.integralForm_comp c
-  rw [hc, hnorm, eq_comm, neg_eq_zero] at hq
-  -- Vanishing norm makes the cycle coefficients constant, so the multiple lies on the null line.
   have hline : c 0 • C.nullVector = k • (x : L) := by
-    rw [C.nullVector_eq_sum, Finset.smul_sum, ← hc]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [ZMod.eq_at_zero_of_sum_cycle_sq_eq_zero hq i]
+    rw [C.nullVector_eq_sum]
+    exact (L.integralForm.eq_at_zero_and_sum_of_cycle_sq_eq_zero C.integralForm_comp c
+      (by rw [hc, hnorm])).2.symm.trans hc
   have hprim : IsPrimitive C.nullVector := C.isPrimitive_sum
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
     (hprim.mem_span_of_smul_mem hk (Submodule.mem_span_singleton.mpr ⟨c 0, hline⟩))

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.Algebra.Module.Submodule.Saturation
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
@@ -163,29 +164,14 @@ theorem mem_orthogonal_orthogonal_iff (L : IntegralLattice V) [L.IsNondegenerate
       rw [← smul_eq_mul, ← map_zsmul, L.isSymm_integralForm.eq, hr (k • w) hkm]
     exact (mul_eq_zero.mp hmul).resolve_left hk
 
-/-- Under the inclusion `S^⊥⊥ → L`, the quotient `S^⊥⊥ / S` maps onto `Tor(L / S)`. -/
-theorem range_mapQ_subtype_orthogonal_orthogonal (L : IntegralLattice V) [L.IsNondegenerate]
+/-- The double orthogonal of a sublattice is its saturation by nonzero integers. -/
+theorem orthogonal_orthogonal_eq_saturation (L : IntegralLattice V) [L.IsNondegenerate]
     (S : Submodule ℤ L) :
-    LinearMap.range (Submodule.mapQ
-        (S.submoduleOf (L.integralForm.orthogonal (L.integralForm.orthogonal S))) S
-        (L.integralForm.orthogonal (L.integralForm.orthogonal S)).subtype
-        (fun _ hz ↦ hz)) =
-      Submodule.torsion ℤ (L ⧸ S) := by
-  have heq : L.integralForm.orthogonal (L.integralForm.orthogonal S) =
-      (Submodule.torsion ℤ (L ⧸ S)).comap S.mkQ := by
-    ext x
-    rw [L.mem_orthogonal_orthogonal_iff, Submodule.mem_comap, Submodule.mkQ_apply,
-      Submodule.mem_torsion_iff]
-    constructor
-    · rintro ⟨k, hk, hx⟩
-      refine ⟨⟨k, mem_nonZeroDivisors_of_ne_zero hk⟩, ?_⟩
-      rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul]
-      exact (Submodule.Quotient.mk_eq_zero _).mpr hx
-    · rintro ⟨⟨k, hk⟩, hx⟩
-      rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul] at hx
-      exact ⟨k, nonZeroDivisors.ne_zero hk, (Submodule.Quotient.mk_eq_zero _).mp hx⟩
-  erw [Submodule.range_mapQ, Submodule.range_subtype, heq,
-    Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective S)]
+    L.integralForm.orthogonal (L.integralForm.orthogonal S) =
+      Submodule.saturation (nonZeroDivisors ℤ) S := by
+  ext w
+  simp only [mem_orthogonal_orthogonal_iff, Submodule.mem_saturation_iff,
+    mem_nonZeroDivisors_iff_ne_zero]
 
 /-- The saturation index `[S^⊥⊥ : S]` equals `#Tor(L / S)`. -/
 theorem natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion (L : IntegralLattice V)
@@ -193,16 +179,8 @@ theorem natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion (L : IntegralL
     Nat.card (L.integralForm.orthogonal (L.integralForm.orthogonal S) ⧸
         S.submoduleOf (L.integralForm.orthogonal (L.integralForm.orthogonal S))) =
       Nat.card (Submodule.torsion ℤ (L ⧸ S)) := by
-  let satQ := Submodule.mapQ
-    (S.submoduleOf (L.integralForm.orthogonal (L.integralForm.orthogonal S))) S
-    (L.integralForm.orthogonal (L.integralForm.orthogonal S)).subtype (fun _ hz ↦ hz)
-  have hsatQ_inj : Function.Injective satQ :=
-    (Submodule.mapQ_injective_iff _ _
-      (L.integralForm.orthogonal (L.integralForm.orthogonal S)).subtype
-      (fun _ hz ↦ hz)).mpr le_rfl
-  exact (Nat.card_congr (LinearEquiv.ofInjective satQ hsatQ_inj).toEquiv).trans
-    (congrArg (fun T : Submodule ℤ (L ⧸ S) ↦ Nat.card T)
-      (L.range_mapQ_subtype_orthogonal_orthogonal S))
+  rw [L.orthogonal_orthogonal_eq_saturation]
+  exact Nat.card_congr (S.saturationQuotientEquivTorsion' (nonZeroDivisors ℤ)).toEquiv
 
 /-- For any sublattice `N` of a nondegenerate lattice `L`,
 `disc(L.restrict N^⊥⊥) * #(N^⊥⊥ / N)² = disc(L.restrict N)`. -/

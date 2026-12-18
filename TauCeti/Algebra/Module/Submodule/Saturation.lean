@@ -199,6 +199,26 @@ theorem saturation_eq_comap_torsion' (P : Submodule R X) (M : Submonoid R) :
   ext x
   simp [Submodule.Quotient.mk_eq_zero, ← Submodule.Quotient.mk_smul]
 
+/-- The quotient of the saturation by the original submodule identifies with the torsion
+of the quotient for the same multiplicative set. -/
+noncomputable def saturationQuotientEquivTorsion' (P : Submodule R X) (M : Submonoid R) :
+    (saturation M P ⧸ P.submoduleOf (saturation M P)) ≃ₗ[R] torsion' R (X ⧸ P) M :=
+  let S := saturation M P
+  let f := (P.comap S.subtype).mapQ P S.subtype le_rfl
+  have hf : Function.Injective f :=
+    (mapQ_injective_iff _ _ S.subtype le_rfl).mpr le_rfl
+  have hr : LinearMap.range f = torsion' R (X ⧸ P) M := by
+    dsimp only [f, S]
+    rw [range_mapQ, range_subtype, saturation_eq_comap_torsion',
+      map_comap_eq_of_surjective (mkQ_surjective P)]
+  (LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)
+
+/-- The saturation equivalence takes a representative to its class modulo `P`. -/
+@[simp] theorem coe_saturationQuotientEquivTorsion'_mk (P : Submodule R X) (M : Submonoid R)
+    (x : saturation M P) :
+    (P.saturationQuotientEquivTorsion' M (Submodule.Quotient.mk x) : X ⧸ P) = P.mkQ x :=
+  (rfl)
+
 end CommRing
 
 end Submodule

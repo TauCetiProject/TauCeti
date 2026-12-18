@@ -139,6 +139,16 @@ private noncomputable def restrictSubmoduleEquiv (L : IntegralLattice V) {N S : 
       (LinearEquiv.ofEq _ _
         (restrictFull_carrier (L.restrict S) _ hN_le).symm))
 
+private theorem map_restrictFull_submoduleOf_eq (L : IntegralLattice V) {N S : Submodule ℤ L}
+    [((N.submoduleOf S).map (L.restrictSubmoduleEmb S)).IsFullLattice ℚ]
+    (hN_le : (N.submoduleOf S).map (L.restrictSubmoduleEmb S) ≤ (L.restrict S).carrier) :
+    (((L.restrict S).restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S))
+      hN_le).carrier.submoduleOf (L.restrict S).carrier).map
+        (L.restrictCarrierEquiv S).symm.toLinearMap = N.submoduleOf S := by
+  rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, Submodule.submoduleOf,
+    ← Submodule.comap_comp, restrictFull_carrier]
+  exact Submodule.comap_map_eq_of_injective (L.injective_restrictSubmoduleEmb S) _
+
 private theorem coe_restrictSubmoduleEquiv_apply (L : IntegralLattice V) {N S : Submodule ℤ L}
     (hNS : N ≤ S) [((N.submoduleOf S).map (L.restrictSubmoduleEmb S)).IsFullLattice ℚ]
     (hN_le : (N.submoduleOf S).map (L.restrictSubmoduleEmb S) ≤ (L.restrict S).carrier) (z : N) :
@@ -146,12 +156,7 @@ private theorem coe_restrictSubmoduleEquiv_apply (L : IntegralLattice V) {N S : 
         (L.restrict S).restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)) hN_le) :
         ℚ ⊗[ℤ] S) =
       (L.restrictCarrierEquiv S) ⟨z.val, hNS z.property⟩ := by
-  dsimp only [restrictSubmoduleEquiv]
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, LinearEquiv.coe_ofEq_apply,
-    Submodule.coe_equivMapOfInjective_apply, restrictSubmoduleEmb, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Submodule.coe_subtype]
-  congr 2
+  simp [restrictSubmoduleEquiv, restrictSubmoduleEmb]
 
 private noncomputable def isometry_restrictSubmoduleEquiv (L : IntegralLattice V)
     {N S : Submodule ℤ L} (hNS : N ≤ S)
@@ -191,11 +196,7 @@ theorem discriminant_restrict_mul_natCard_quotient_sq (L : IntegralLattice V) {N
       Nat.card (S ⧸ N.submoduleOf S) := by
     rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card]
     let e_sat := (L.restrictCarrierEquiv S).symm
-    have hmap : (Lsub.carrier.submoduleOf Lsat.carrier).map e_sat.toLinearMap =
-        N.submoduleOf S := by
-      rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, Submodule.submoduleOf,
-        ← Submodule.comap_comp, restrictFull_carrier]
-      exact Submodule.comap_map_eq_of_injective (L.injective_restrictSubmoduleEmb S) _
+    have hmap := L.map_restrictFull_submoduleOf_eq hN_le
     exact Nat.card_congr (Submodule.Quotient.equiv _ _ e_sat hmap).toEquiv
   rw [← (L.isometry_restrictSubmoduleEquiv hNS hN_le).discriminant_eq, hidx] at hdisc
   exact hdisc.symm
