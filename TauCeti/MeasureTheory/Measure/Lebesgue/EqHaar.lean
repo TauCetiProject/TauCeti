@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -41,7 +42,9 @@ of the part of a set in a ball or closed ball
 `MeasureTheory.Measure.addHaar_preimage_add_smul_inter_closedBall`) and the corresponding
 equivalences for rescaling lower volume bounds
 (`MeasureTheory.Measure.le_mul_addHaar_preimage_add_smul_iff`,
-`MeasureTheory.Measure.le_mul_addHaar_preimage_add_smul_inter_ball_iff`).
+`MeasureTheory.Measure.le_mul_addHaar_preimage_add_smul_inter_ball_iff`). Since a nonzero
+dilation is quasi-measure-preserving, precomposition with it keeps a function almost everywhere
+strongly measurable (`MeasureTheory.AEStronglyMeasurable.comp_smul`).
 
 `MeasureTheory.Measure.addHaar_preimage_comp_sub_right_ball` gives the corresponding
 translation-and-scaling formula for preimages of balls under linear maps.
@@ -203,6 +206,14 @@ theorem quasiMeasurePreserving_sub_smul (x : F) {r : ℝ} (hr : r ≠ 0) :
     QuasiMeasurePreserving (fun y ↦ x - r • y) μ μ := by
   simpa only [neg_smul, ← sub_eq_add_neg] using
     quasiMeasurePreserving_add_smul μ x (neg_ne_zero.2 hr)
+
+variable {μ} in
+/-- Precomposition with a dilation by a nonzero factor keeps a function a.e. strongly measurable
+for an additive Haar measure. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.comp_smul {G : Type*} [TopologicalSpace G]
+    {f : F → G} (hf : AEStronglyMeasurable f μ) {r : ℝ} (hr : r ≠ 0) :
+    AEStronglyMeasurable (fun x ↦ f (r • x)) μ :=
+  hf.comp_quasiMeasurePreserving (quasiMeasurePreserving_smul μ hr)
 
 /-- **The volume of a blow-up.** For `r ≠ 0`, the preimage of `s` under the affine dilation
 `y ↦ x + r • y` has measure `|r| ^ (-n) μ s`, where `n = dim F`. -/
