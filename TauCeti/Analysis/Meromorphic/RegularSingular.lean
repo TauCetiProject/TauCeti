@@ -18,7 +18,8 @@ lattice stable under its Frobenius and its inverse. In coordinates, this is equi
 the existence of a meromorphic gauge whose transformed system matrix is holomorphically
 invertible at zero. This supplies the holomorphic representatives used in constant
 reduction. The invariant-lattice criterion also gives closure under direct sums, tensor
-products, duals, difference submodules and quotients.
+products, duals, difference submodules and quotients. The constant systems
+`TauCeti.MatrixDifferenceSystem.ofConstant q C` with `C ∈ GLₙ(ℂ)` are regular singular.
 
 For the holomorphically invertible representatives, see Jacques Sauloy,
 *Systèmes aux q-différences singuliers réguliers*, §1.1.
@@ -101,6 +102,44 @@ theorem isRegularSingular_toFrobeniusModule_iff
         (GeneralLinearGroup.mem_range_map_iff_of_injective (g := (A.gauge G).matrix)
           (toMeromorphicGerms_injective 0)))
 
+-- Expose the size so that the matrix projection and gauge comparisons use `Fin n` directly.
+/-- The constant `q`-difference system with coefficient matrix `C ∈ GLₙ(ℂ)` over `ℂ({z})`. -/
+@[expose] def ofConstant (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
+    MatrixDifferenceSystem (meromorphicGerms.rescale q).toRingEquiv.toRingHom :=
+  ⟨n, GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C⟩
+
+@[simp] theorem ofConstant_size (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
+    (ofConstant q C).size = n := (rfl)
+
+@[simp] theorem ofConstant_matrix (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
+    (ofConstant q C).matrix = GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C :=
+  (rfl)
+
+/-- Every constant `q`-difference system is regular singular at zero. -/
+theorem isRegularSingular_ofConstant (q : ℂˣ) {n : ℕ} (C : GL (Fin n) ℂ) :
+    (ofConstant q C).toFrobeniusModule.IsRegularSingular := by
+  refine FrobeniusModuleCat.hasInvariantLattice_of_systemMatrix_eq_map
+    (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv) (toMeromorphicGerms_rescale q)
+    (Pi.basisFun (meromorphicGerms ℂ 0) (Fin n))
+    (GeneralLinearGroup.map (algebraMap ℂ _) C) ?_
+  have hsys := (ofConstant q C).systemMatrix_toFrobeniusModule
+  dsimp only [ofConstant] at hsys ⊢
+  refine hsys.trans ?_
+  ext i j
+  simp [GeneralLinearGroup.map_apply]
+
 end MatrixDifferenceSystem
+
+namespace FrobeniusModuleCat
+
+/-- A `q`-difference module over `ℂ({z})` isomorphic to the realization of a constant system is
+regular singular. -/
+theorem isRegularSingular_of_iso_ofConstant {q : ℂˣ}
+    {M : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom} {n : ℕ}
+    {C : GL (Fin n) ℂ} (e : M ≅ (MatrixDifferenceSystem.ofConstant q C).toFrobeniusModule) :
+    M.IsRegularSingular :=
+  (isRegularSingular_iff_of_iso e).mpr (MatrixDifferenceSystem.isRegularSingular_ofConstant q C)
+
+end FrobeniusModuleCat
 
 end TauCeti
