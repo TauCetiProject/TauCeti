@@ -11,6 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Contour.Winding.RealIntegral.Argument
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.LinearAlgebra.Ray
 
 /-!
 # Turning of a rounded corner

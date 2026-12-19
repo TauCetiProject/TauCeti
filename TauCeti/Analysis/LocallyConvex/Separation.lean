@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.LinearAlgebra.Ray
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.Ray
 
 /-!
 # Functional separation in locally convex spaces
