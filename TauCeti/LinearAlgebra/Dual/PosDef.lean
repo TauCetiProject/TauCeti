@@ -177,7 +177,7 @@ theorem mem_convexHull_and_isMinOn_setOf_comp_mem (hKB : ∀ a, K (B a) = a)
   let Λ : Dual 𝕜 W →ₗ[𝕜] t :=
     (Φ ∘ₗ L).codRestrict t fun l ↦ hΦ ▸ LinearMap.mem_range_self Φ (L l)
   let A : t →ₗ[𝕜] Dual 𝕜 W := Φ.dualMap ∘ₗ B ∘ₗ t.subtype
-  have hA (q : t) : A q = B q ∘ₗ Φ := rfl
+  have hA (q : t) : A q = B q ∘ₗ Φ := LinearMap.dualMap_apply' _ _
   have hΛ (l : Dual 𝕜 W) : (Λ l : V) = Φ (L l) := LinearMap.codRestrict_apply _ _ l
   have hAΛ (l : Dual 𝕜 W) : A (Λ l) = l := by
     rw [hA]

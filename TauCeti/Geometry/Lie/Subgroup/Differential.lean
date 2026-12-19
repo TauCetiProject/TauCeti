@@ -34,6 +34,8 @@ independent of the choice of finite-dimensional model for the subgroup.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.range_groupLieAlgebraMap_subtype`: equivalently, the
   differential at `1` of the inclusion, on tangent Lie algebras, has range the image of that
   subalgebra under evaluation at the identity.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.range_groupLieAlgebraMap_subtype_eq_map`: the same range
+  as the image of a submodule under a linear equivalence.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.mem_range_groupLieAlgebraMap_subtype_iff`: that range
   consists of the `ξ` whose one-parameter subgroup `t ↦ exp (t ξ)` lies in `K`.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.lieEquivLieSubalgebraOfSubgroup`: the inclusion differential
@@ -315,6 +317,27 @@ theorem range_groupLieAlgebraMap_subtype :
     exact ⟨eK Y, by
       rw [LieEquiv.coe_toLieHom, ← hι, e.apply_symm_apply, ContinuousLinearMap.coe_coe]⟩
 
+/-- **The image of the differential of an embedded subgroup inclusion, as a submodule.** The
+linear map underlying the differential at `1` of the inclusion `K → G` has as its range the image
+of `TauCeti.Lie.lieSubalgebraOfSubgroup K`, as a submodule, under the linear equivalence given by
+evaluation at the identity. This is
+`TauCeti.Lie.EmbeddedLieSubgroupData.range_groupLieAlgebraMap_subtype` stated with
+`Submodule.map` instead of `LieSubalgebra.map`. -/
+theorem range_groupLieAlgebraMap_subtype_eq_map :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).toLinearMap =
+      (lieSubalgebraOfSubgroup (I := I) K).toSubmodule.map
+        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := by
+  intro _
+  have hr := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hr
+  ext ξ
+  have hξ := SetLike.ext_iff.1 hr ξ
+  rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map] at hξ
+  simpa only [Submodule.mem_map, LinearMap.mem_range, LieSubalgebra.mem_toSubmodule,
+    LieEquiv.coe_toLieHom, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] using hξ
+
 omit [FiniteDimensional ℝ E'] [T2Space G] in
 /-- **The Lie algebra of an embedded Lie subgroup is its exponential Lie algebra.** For any
 embedded Lie subgroup structure `d` on `K`, the differential at `1` of the inclusion `K → G` has
@@ -403,9 +426,7 @@ theorem exists_continuousLinearEquiv_comp_groupLieAlgebraMap
   let := d.chartedSpace
   have := d.finiteDimensional
   set dι := (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).toLinearMap
-  have hrange : LinearMap.range dι = t := by
-    rw [ht]
-    exact d.range_groupLieAlgebraMap_subtype
+  have hrange : LinearMap.range dι = t := ht ▸ d.range_groupLieAlgebraMap_subtype_eq_map
   let e := (LinearEquiv.ofInjective dι d.injective_groupLieAlgebraMap_subtype).trans
     (LinearEquiv.ofEq _ _ hrange)
   let Ψ : t ≃ₗ[ℝ] StrongDual ℝ E' :=

@@ -164,27 +164,6 @@ theorem mem_criticalPoints_momentNormSq_comp_subtype
 
 variable [I'.Boundaryless] [I.Boundaryless] [T2Space G] [T2Space M] [CompactSpace M]
 
-/-- **The image of the differential of a subgroup inclusion, as a submodule.** For an embedded Lie
-subgroup structure on `T`, the differential at `1` of the inclusion `T → G` has as its range the
-image in `𝔤` of the Lie algebra of `T`, transported from left-invariant derivations by evaluation
-at the identity. -/
-private theorem range_groupLieAlgebraMap_subtype_eq_map {T : Subgroup G} {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    (d : EmbeddedLieSubgroupData I T F) :
-    let _ : ChartedSpace F T := d.chartedSpace
-    LinearMap.range (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap =
-      (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-          BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := by
-  intro _
-  have hr := d.range_groupLieAlgebraMap_subtype
-  dsimp only at hr
-  ext ξ
-  have hξ := SetLike.ext_iff.1 hr ξ
-  rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map] at hξ
-  simpa only [Submodule.mem_map, LinearMap.mem_range, LieSubalgebra.mem_toSubmodule,
-    LieEquiv.coe_toLieHom, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] using hξ
-
 /-- **Kirwan's closest-point description for a nonabelian norm square.** Let a Lie group
 `G` act smoothly on a compact finite-dimensional manifold without boundary, with moment map `μ` for
 a nondegenerate two-form `σ`. Let `T` be a torus of `G` preserving `σ`, with Lie algebra
@@ -218,7 +197,7 @@ theorem exists_subset_isMinOn_convexHull_of_apply_eq
   obtain ⟨L, hLs, hLpos, hL⟩ := K.exists_symm_posDef_apply_comp_eq hK hKpos (Φ := Φ.toLinearMap)
     d.injective_groupLieAlgebraMap_subtype
   -- The differential `Φ` of the inclusion `T → G` has image `t`.
-  have hΦ : LinearMap.range Φ.toLinearMap = t := ht ▸ range_groupLieAlgebraMap_subtype_eq_map d
+  have hΦ : LinearMap.range Φ.toLinearMap = t := ht ▸ d.range_groupLieAlgebraMap_subtype_eq_map
   -- `T` acts on `M` through its inclusion, with moment map `μ_T = μ ∘ Φ`.
   let _ : ContMDiffSMul 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) I' ∞ T M :=
     MulAction.contMDiffSMul_compHom (f := T.subtype) d.contMDiff_subtypeVal
@@ -327,7 +306,7 @@ private theorem exists_finite_forall_exists_apply_smul_mem (h : σ.IsEquivariant
     have hKy : K (μ (g • x)) = e (Ad (I := I) g (e.symm (K (μ x)))) := by
       rw [h.apply_smul, hKG, leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
         LieEquiv.apply_symm_apply, adjointRepresentation_apply, tangentAd_apply]
-    rw [hKy, IsMomentMap.range_groupLieAlgebraMap_subtype_eq_map d]
+    rw [hKy, d.range_groupLieAlgebraMap_subtype_eq_map]
     exact ⟨_, hg, by simp only [e, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]⟩
   -- `g • x` is again critical, as `‖μ‖²` is invariant.
   have hy : g • x ∈ criticalPoints I' (momentNormSq μ K) :=
