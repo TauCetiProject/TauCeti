@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Semimodular
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.Order.Interval.Finset.Basic
 
@@ -73,14 +74,6 @@ theorem mu_bot_eq_mu_bot_top (t : Submodule R M) [LocallyFiniteOrder (Submodule 
 end Semiring
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-
-/-- For a nonzero vector `v`, a submodule `t` is a coatom not containing `v` if and only if
-`t` is a complement of the line `K ∙ v`. -/
-theorem isCoatom_and_notMem_iff_isCompl_span_singleton {v : V} (hv : v ≠ 0)
-    (t : Submodule K V) : (IsCoatom t ∧ v ∉ t) ↔ IsCompl (K ∙ v) t :=
-  ⟨fun ⟨htop, hvt⟩ => (isCompl_span_singleton_of_isCoatom_of_notMem htop hvt).symm,
-   fun h => ⟨h.isAtom_iff_isCoatom.1 (nonzero_span_atom v hv),
-    fun hvt => hv (disjoint_iff_inf_le.1 h.disjoint ⟨mem_span_singleton_self v, hvt⟩)⟩⟩
 
 /-- The Möbius function of the lattice of subspaces of a vector space `V` of finite dimension `m`
 over a field with `q` elements: `μ(0, V) = (-1) ^ m * q ^ (m choose 2)`. A locally finite order on
