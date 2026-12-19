@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Analysis.AbsoluteValue.Rpow
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
+import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 
