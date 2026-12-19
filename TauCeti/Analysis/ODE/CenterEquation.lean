@@ -43,8 +43,9 @@ The remainder is only assumed to be `o(β²)`, which includes the usual `O(β³)
 manifold reduction since `β → 0` (`Asymptotics.IsBigO.trans_isLittleO`). It may depend on `s`, so
 that the transverse components of the trajectory can enter it.
 
-For an autonomous equation `β' = f(β)` with `f(0) = f'(0) = 0` and `f''(0) = -2κ`, every
-solution tending to `0` solves the center equation (`TauCeti.isCenterEquationSolution_comp`). If
+For an autonomous equation `β' = f(β)` with `f(0) = f'(0) = 0` and `f''(0) = -2κ`, the vector
+field is `f(x) = -κ x² + o(x²)` (`TauCeti.isLittleO_add_mul_sq_nhds_zero`), so every solution
+tending to `0` solves the center equation (`TauCeti.isCenterEquationSolution_comp`). If
 moreover `κ > 0` and the solution is not eventually zero, the second derivative
 `β'' = f'(β) f(β)` is equivalent to `2 (κ s³)⁻¹`, the second derivative of the model solution
 (`IsCenterEquationSolution.isEquivalent_comp_mul_comp`), so `β'' =Θ s⁻³`
@@ -229,6 +230,27 @@ section Autonomous
 
 variable {κ : ℝ} {β f f' : ℝ → ℝ}
 
+/-- **The reduced vector field of a fold.** Let `f` be differentiable near `0` with `f(0) = 0`,
+`f'(0) = 0` and `f''(0) = -2κ`. Then `f(x) = -κ x² + o(x²)` as `x → 0`. -/
+theorem isLittleO_add_mul_sq_nhds_zero (hf : ∀ᶠ x in 𝓝 0, HasDerivAt f (f' x) x) (hf₀ : f 0 = 0)
+    (hf'₀ : f' 0 = 0) (hf' : HasDerivAt f' (-(2 * κ)) 0) :
+    (fun x ↦ f x + κ * x ^ 2) =o[𝓝 0] fun x ↦ x ^ 2 := by
+  -- `f x + κ x²` has derivative `f' x + 2 κ x = o(x)`, so it is `o(x²)`.
+  have hg : ∀ᶠ x in 𝓝 0, HasDerivAt (fun x ↦ f x + κ * x ^ 2) (f' x + 2 * κ * x) x :=
+    hf.mono fun x hx ↦ by
+      convert hx.add ((hasDerivAt_pow 2 x).const_mul κ) using 1
+      ring
+  have hg' : (fun x ↦ f' x + 2 * κ * x) =o[𝓝 0] fun x ↦ (x - 0) ^ 1 := by
+    simpa [hf'₀, sub_eq_add_neg, mul_comm] using (hasDerivAt_iff_isLittleO.1 hf')
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hg
+  have h₀ : (0 : ℝ) ∈ Metric.ball 0 δ := Metric.mem_ball_self hδ
+  have hnhds := Metric.isOpen_ball.nhdsWithin_eq h₀
+  have := (convex_ball (0 : ℝ) δ).isLittleO_pow_succ_real h₀
+    (fun x hx ↦ (hball x hx).hasDerivWithinAt) (by rwa [hnhds])
+  rw [hnhds] at this
+  simpa only [hf₀, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+    zero_pow, mul_zero, add_zero] using this
+
 /-- **The autonomous center equation.** Let `f` be differentiable near `0` with `f(0) = 0`,
 `f'(0) = 0` and `f''(0) = -2κ`. A solution `β` of `β' = f(β)` that tends to `0` at `+∞` solves the
 center equation `β' = -κ β² + o(β²)`. -/
@@ -237,23 +259,7 @@ theorem isCenterEquationSolution_comp (hf : ∀ᶠ x in 𝓝 0, HasDerivAt f (f'
     (hβ : ∀ᶠ s in atTop, HasDerivAt β (f (β s)) s) (hlim : Tendsto β atTop (𝓝 0)) :
     IsCenterEquationSolution κ β fun s ↦ f (β s) where
   hasDerivAt := hβ
-  isLittleO := by
-    -- `f x + κ x²` has derivative `f' x + 2 κ x = o(x)`, so it is `o(x²)`.
-    have hg : ∀ᶠ x in 𝓝 0, HasDerivAt (fun x ↦ f x + κ * x ^ 2) (f' x + 2 * κ * x) x :=
-      hf.mono fun x hx ↦ by
-        convert hx.add ((hasDerivAt_pow 2 x).const_mul κ) using 1
-        ring
-    have hg' : (fun x ↦ f' x + 2 * κ * x) =o[𝓝 0] fun x ↦ (x - 0) ^ 1 := by
-      simpa [hf'₀, sub_eq_add_neg, mul_comm] using (hasDerivAt_iff_isLittleO.1 hf')
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hg
-    have h₀ : (0 : ℝ) ∈ Metric.ball 0 δ := Metric.mem_ball_self hδ
-    have hnhds := Metric.isOpen_ball.nhdsWithin_eq h₀
-    have := (convex_ball (0 : ℝ) δ).isLittleO_pow_succ_real h₀
-      (fun x hx ↦ (hball x hx).hasDerivWithinAt) (by rwa [hnhds])
-    rw [hnhds] at this
-    simp only [hf₀, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, mul_zero, add_zero] at this
-    exact this.comp_tendsto hlim
+  isLittleO := (isLittleO_add_mul_sq_nhds_zero hf hf₀ hf'₀ hf').comp_tendsto hlim
   tendsto := hlim
 
 namespace IsCenterEquationSolution
