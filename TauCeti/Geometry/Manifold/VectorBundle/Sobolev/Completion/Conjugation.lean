@@ -45,7 +45,13 @@ and whose basis `(b_k)` of the model fibre is real, `conj (b_k) = b_k`.
   (`ContinuousLinearMap.isClosed_eigenspace`), complete by
   `ContinuousLinearMap.completeSpace_eigenspace`, containing the real smooth sections `1 ⊗ u`
   (`TauCeti.`
-  `toSectionChartSobolevSpace_oneTmulLinearMap_mem_sectionChartRealSobolevSpace`). A real
+  `toSectionChartSobolevSpace_oneTmulLinearMap_mem_sectionChartRealSobolevSpace`). They form a
+  dense subspace (`TauCeti.toSectionChartRealSobolevSpace`,
+  `TauCeti.denseRange_toSectionChartRealSobolevSpace`): the projection `x ↦ (x + conj x) / 2`
+  onto the fixed points (`ContinuousLinearMap.equivEigenspaceProd`) is continuous and carries the
+  dense smooth sections of `ℂ ⊗ E` to the real parts of those sections. Conversely, a smooth
+  section of `ℂ ⊗ E` lying in the real Sobolev space is real
+  (`TauCeti.exists_oneTmulLinearMap_eq_and_toSectionChartRealSobolevSpace_eq`). A real
   operator `D` acts on it by the restriction `TauCeti.sectionChartRealSobolevExtension` of the
   extension of its complexification. When that extension is Fredholm, as for an elliptic `D` on a
   compact manifold, so is the restriction
@@ -62,6 +68,7 @@ orientations of real determinant lines along continuous paths of Fredholm operat
 * `TauCeti.sectionChartPiConj`: componentwise conjugation of `⨁ᵢₖ H^s(ℝⁿ)`.
 * `TauCeti.sectionChartSobolevConj`: conjugation on `H^s(M; ℂ ⊗ E)`.
 * `TauCeti.sectionChartRealSobolevSpace`: its fixed points, the real Sobolev space.
+* `TauCeti.toSectionChartRealSobolevSpace`: a smooth real section in the real Sobolev space.
 * `TauCeti.sectionChartRealSobolevExtension`: a real operator acting on the real Sobolev spaces.
 
 ## Main results
@@ -70,6 +77,8 @@ orientations of real determinant lines along continuous paths of Fredholm operat
   involution is fibrewise conjugation.
 * `TauCeti.sectionChartSobolevExtension_comp_sectionChartSobolevConj`: extensions of operators
   commuting with conjugation commute with the involutions.
+* `TauCeti.denseRange_toSectionChartRealSobolevSpace`: smooth real sections are dense in the real
+  Sobolev space.
 * `TauCeti.isFredholm_sectionChartRealSobolevExtension`: the real realization of an operator with
   Fredholm complexified extension is Fredholm.
 -/
@@ -262,6 +271,97 @@ theorem toSectionChartSobolevSpace_oneTmulLinearMap_mem_sectionChartRealSobolevS
   congr 1
   ext x
   simp
+
+/-- **A smooth real section in the real Sobolev space**: the smooth section `1 ⊗ u` of `ℂ ⊗ E`,
+an element of `H^s(M; ℂ ⊗ E)` fixed by conjugation, that is an element of the real Sobolev space
+`H^s(M; E)` (`TauCeti.sectionChartRealSobolevSpace`). -/
+def toSectionChartRealSobolevSpace (hb : ∀ k, Complexification.conj F (b k) = b k) (s : ℝ) :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] sectionChartRealSobolevSpace he ψ t ρ hρ b hb s :=
+  LinearMap.codRestrict _
+    ((toSectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s).restrictScalars
+      ℝ ∘ₗ oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E)
+    (toSectionChartSobolevSpace_oneTmulLinearMap_mem_sectionChartRealSobolevSpace he ψ t ρ hρ b hb
+      s)
+
+@[simp]
+theorem coe_toSectionChartRealSobolevSpace_apply (hb : ∀ k, Complexification.conj F (b k) = b k)
+    (s : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯) :
+    (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u :
+        sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s) =
+      toSectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s
+        (oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E u) :=
+  (rfl)
+
+/-- The inclusion of smooth real sections into the real Sobolev space is injective: the inclusion
+of smooth sections of `ℂ ⊗ E` is injective, and `1 ⊗ u` determines `u` as its real part. -/
+theorem toSectionChartRealSobolevSpace_injective [T2Space M]
+    (hb : ∀ k, Complexification.conj F (b k) = b k)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ) :
+    Function.Injective (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s) := by
+  intro u v huv
+  have h := toSectionChartSobolevSpace_injective he ψ (fun i ↦ (t i).complexification) ρ hρ b hψ
+    hρψ s (congrArg Subtype.val huv)
+  simpa using congrArg (realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E) h
+
+/-- **Smooth sections of `ℂ ⊗ E` in the real Sobolev space are real.** If the smooth section `σ` of
+`ℂ ⊗ E`, as an element of `H^s(M; ℂ ⊗ E)`, is an element `x` of the real Sobolev space, then it is
+`1 ⊗ u` for a smooth section `u` of `E` (its real part), and `x` is the inclusion of `u`. -/
+theorem exists_oneTmulLinearMap_eq_and_toSectionChartRealSobolevSpace_eq [T2Space M]
+    (hb : ∀ k, Complexification.conj F (b k) = b k)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s : ℝ}
+    {x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s}
+    {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯}
+    (hσ : toSectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s σ = x) :
+    ∃ u, oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E u = σ ∧
+      toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u = x := by
+  -- Conjugation commutes with the inclusion and fixes `x`, so `conj σ = σ`.
+  have hconj : conjEquiv 𝓘(ℝ, CoordinateSpace n) F ∞ E σ = σ := by
+    refine toSectionChartSobolevSpace_injective he ψ (fun i ↦ (t i).complexification) ρ hρ b hψ
+      hρψ s ?_
+    rw [← sectionChartSobolevConj_toSectionChartSobolevSpace he ψ t ρ hρ b hb, hσ]
+    exact (mem_sectionChartRealSobolevSpace_iff he ψ t ρ hρ b hb).1 x.property
+  have hre := oneTmulLinearMap_realPartLinearMap_of_conjEquiv_eq hconj
+  exact ⟨_, hre, Subtype.ext (by rw [coe_toSectionChartRealSobolevSpace_apply, hre, hσ])⟩
+
+/-- **Smooth real sections are dense in the real Sobolev space** `H^s(M; E)`: the projection
+`x ↦ (x + conj x) / 2` of `H^s(M; ℂ ⊗ E)` onto its `1`-eigenspace for conjugation
+(`ContinuousLinearMap.equivEigenspaceProd`) is continuous and onto `H^s(M; E)`, and it maps the
+dense smooth sections of `ℂ ⊗ E` to the inclusions of their real parts. -/
+theorem denseRange_toSectionChartRealSobolevSpace
+    (hb : ∀ k, Complexification.conj F (b k) = b k) (s : ℝ) :
+    DenseRange (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s) := by
+  set σ := sectionChartSobolevConj he ψ t ρ hρ b hb s
+  have hσ := sectionChartSobolevConj_involutive he ψ t ρ hρ b hb s
+  set P := ContinuousLinearMap.fst ℝ _ _ ∘L
+    (ContinuousLinearMap.equivEigenspaceProd σ hσ).toContinuousLinearMap
+  have hP (x) : (P x : sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s) =
+      (2⁻¹ : ℝ) • (x + σ x) :=
+    ContinuousLinearMap.coe_equivEigenspaceProd_fst σ hσ x
+  -- `P` fixes the real Sobolev space, so it is onto.
+  have hsurj : Function.Surjective P := fun x ↦
+    ⟨x, Subtype.ext <| by
+      rw [hP, (mem_sectionChartRealSobolevSpace_iff he ψ t ρ hρ b hb).1 x.property]
+      module⟩
+  refine (hsurj.denseRange.comp
+    (denseRange_toSectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s)
+    P.continuous).mono ?_
+  rintro _ ⟨u, rfl⟩
+  refine ⟨realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E u, Subtype.ext ?_⟩
+  -- `u + conj u = 1 ⊗ re u + 1 ⊗ re u`, as the real and imaginary parts show.
+  have h : u + conjEquiv 𝓘(ℝ, CoordinateSpace n) F ∞ E u =
+      oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E
+        (realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E u +
+          realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ E u) := by
+    apply (ContMDiffSection.complexificationEquivProd 𝓘(ℝ, CoordinateSpace n) F ∞ E).injective
+    simp only [map_add, ContMDiffSection.complexificationEquivProd_apply,
+      realPartLinearMap_conjEquiv, imaginaryPartLinearMap_conjEquiv,
+      realPartLinearMap_oneTmulLinearMap, imaginaryPartLinearMap_oneTmulLinearMap, Prod.mk_add_mk,
+      add_neg_cancel, add_zero]
+  rw [Function.comp_apply, hP, coe_toSectionChartRealSobolevSpace_apply,
+    sectionChartSobolevConj_toSectionChartSobolevSpace, ← map_add, h, map_add, map_add]
+  module
 
 /-! ### Operators commuting with conjugation -/
 

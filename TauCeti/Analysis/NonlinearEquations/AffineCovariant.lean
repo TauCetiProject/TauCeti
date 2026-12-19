@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Calculus.Newton
 import Mathlib.Topology.Algebra.Module.TransferInstance
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Normed.Group.RelativeApproximation
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 
 /-!
 # The affine-covariant local Newton theorem
@@ -86,9 +86,6 @@ theorem _root_.StarConvex.newtonMap_bounds_of_affineCovariant
       (1 - c) * ‖z - newtonMap f x‖ ≤ L / 2 * ‖z - x‖ ^ 2 := by
   let B : F →L[ℝ] E := A.symm
   let M : E →L[ℝ] E := B ∘L f' x
-  have hMinv : M.IsInvertible := by
-    have h : ‖1 - M‖ < 1 := by rw [norm_sub_rev]; exact hM.trans_lt hlt
-    exact isInvertible_iff_isUnit.mpr (by simpa using isUnit_one_sub_of_norm_lt_one h)
   have hl (v : E) : (1 - c) * ‖v‖ ≤ ‖M v‖ := by
     refine (one_sub_mul_norm_le_and_norm_le_one_add_mul_norm
       (x := M v) (y := v) (c := c) ?_).1
@@ -96,8 +93,8 @@ theorem _root_.StarConvex.newtonMap_bounds_of_affineCovariant
   have : T2Space F := A.toHomeomorph.t2Space
   have : ContinuousSMul ℝ F := A.symm.continuousSMul
   have hinv : (fderiv ℝ f x).IsInvertible := by
-    rw [hfx.fderiv, ← isInvertible_equiv_comp (e := A.symm)]
-    exact hMinv
+    rw [hfx.fderiv]
+    exact isInvertible_of_norm_symm_comp_sub_id_lt_one (hM.trans_lt hlt)
   have hdir := fderiv_apply_newtonDir hinv
   rw [hfx.fderiv] at hdir
   have he (y : E) (hy : y ∈ closure D) (hc : ContinuousWithinAt f D y) :

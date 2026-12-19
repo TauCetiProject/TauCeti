@@ -65,6 +65,8 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.canonicalBundleMap_id :
     InvertibleSheaf.pullbackId_hom_app_hom]
   simp
 
+-- Expose `InvertibleSheaf.pullback_obj_obj` so the comparison has the module pullback endpoints.
+attribute [local implicit_reducible] InvertibleSheaf.pullback in
 /-- Along a composite, the canonical bundle morphism is the pullback of the morphism for the
 second map followed by the morphism for the first, after the composition comparison of
 line-bundle pullback. -/
@@ -83,6 +85,6 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.canonicalBundleMap_comp (g : Y ⟶ Z)
     differentialFormsPullbackHom_comp, Functor.map_comp, eqToHom_map, Category.assoc,
     eqToHom_trans_assoc]
   rw [← reassoc_of% nat]
-  simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  simp only [eqToHom_refl, Category.id_comp]
 
 end TauCeti.AlgebraicGeometry

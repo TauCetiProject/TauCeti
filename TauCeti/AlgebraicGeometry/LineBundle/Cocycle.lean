@@ -406,6 +406,58 @@ lemma valInf_mul (c : UnitCocycle fun a ↦ (U a).ι) (a b d : ι) :
   simp only [valInf, c.appTop_val, Scheme.homOfLE_homOfLE]
   exact c.val_mul _ _ _ (by simp) (by simp)
 
+private lemma val_homOfLE_inf (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) :
+    c.val (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i))
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j))
+      (isPullback_opens_inf (U i) (U j)).w = c.valInf i j := by
+  rfl
+
+private lemma scalar_comp_twist
+    (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (i j : ι) (s : Γ((U i).toScheme, ⊤))
+    (t : Γ((U j).toScheme, ⊤))
+    (hs : (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)).appTop s * c.valInf i j =
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).appTop t) :
+    let p := S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)
+    let q := S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)
+    let h := (isPullback_opens_inf (U i) (U j)).w.symm
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor.map (qcohSmul (D.obj i) s) ≫
+        (c.twist D).hom (p ≫ (U i).ι) p q rfl h =
+      D.hom (p ≫ (U i).ι) p q rfl h ≫
+        (qcohPseudofunctor.map q.op.toLoc).toFunctor.map (qcohSmul (D.obj j) t) := by
+  dsimp only
+  rw [map_qcohSmul, map_qcohSmul, ← Category.assoc,
+    ← qcohSmul_mul, val_homOfLE_inf c i j, hs, ← qcohSmul_naturality]
+
+/-- Chart scalars satisfying the twisted overlap equation define a morphism to the twist. -/
+def smulToTwistHom
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (s : ∀ i : ι, Γ((U i).toScheme, ⊤))
+    (hs : ∀ i j, (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)).appTop (s i) * c.valInf i j =
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).appTop (s j)) : D ⟶ c.twist D :=
+  DescentData.homMkOfIsPullback (fun i ↦ qcohSmul (D.obj i) (s i))
+    (fun i j ↦ isPullback_opens_inf (U i) (U j))
+    (fun i j ↦ scalar_comp_twist D c i j _ _ (hs i j))
+
+/-- The chart component of the morphism to the twist is scalar multiplication. -/
+@[simp]
+lemma smulToTwistHom_hom
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (s : ∀ i : ι, Γ((U i).toScheme, ⊤))
+    (hs : ∀ i j, (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)).appTop (s i) * c.valInf i j =
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).appTop (s j)) (i : ι) :
+    (c.smulToTwistHom D s hs).hom i = qcohSmul (D.obj i) (s i) :=
+  DescentData.homMkOfIsPullback_hom ..
+
+/-- On the underlying modules, the chart component is multiplication by the chart scalar. -/
+lemma smulToTwistHom_hom_hom
+    (c : UnitCocycle (fun i ↦ (U i).ι)) (D : qcohPseudofunctor.DescentData (fun i ↦ (U i).ι))
+    (s : ∀ i : ι, Γ((U i).toScheme, ⊤))
+    (hs : ∀ i j, (S.homOfLE (inf_le_left : U i ⊓ U j ≤ U i)).appTop (s i) * c.valInf i j =
+      (S.homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).appTop (s j)) (i : ι) :
+    ((c.smulToTwistHom D s hs).hom i).hom = globalSectionsSmul (D.obj i).obj (s i) :=
+  congrArg InducedCategory.Hom.hom (c.smulToTwistHom_hom D s hs i)
+
 /-- The unit cocycle on an open cover with transition functions `g a b` on `U a ⊓ U b`, given
 `g a a = 1` and the cocycle identity on triple intersections. -/
 def ofOpens (g : ∀ a b, Γ((U a ⊓ U b : S.Opens), ⊤)) (hg_self : ∀ a, g a a = 1)
