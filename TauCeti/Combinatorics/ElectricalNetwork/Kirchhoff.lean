@@ -70,7 +70,9 @@ theorem effResistance_eq_dotProduct_moorePenroseInverse (hN : N.graph.Preconnect
   have hv := N.laplacian_mulVec_voltage hN a z
   have hL : N.laplacian *ᵥ N.voltage a z = N.voltage a z ᵥ* N.laplacian := by
     rw [← mulVec_transpose, N.isSymm_laplacian.eq]
-  rw [← hv, hL, Matrix.dotProduct_mulVec_moorePenroseInverse_mulVec, hv, dotProduct_comm]
+  rw [← hv]
+  nth_rw 1 [hL]
+  rw [Matrix.dotProduct_mulVec_moorePenroseInverse_mulVec, hv, dotProduct_comm]
   simp [effResistance_def, sub_dotProduct]
 
 /-- On a preconnected network on `n` vertices, the sum of the effective resistances over all
