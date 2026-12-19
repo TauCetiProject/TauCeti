@@ -98,18 +98,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Each component `z ↦ K_z(w)` of the perturbation of a PSS plane given by a period-one `C³`
-Hamiltonian is `C³` jointly in the point of the plane and the target point, so its Hamiltonian
-vector field read in the chart at any point of `M` is `C²`. -/
-theorem contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation (hω : ω.IsNondegenerate)
-    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
-    (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
-      fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w) (univ ×ˢ (extChartAt I α).target) :=
-  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
-    (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
-
 omit [I.Boundaryless] in
 /-- **The constants of a compact window of the plane.** Let `ω` be a nondegenerate two-form on a
 closed manifold `M`, let `K` be the perturbation of a PSS plane `p` given by a period-one `C¹`

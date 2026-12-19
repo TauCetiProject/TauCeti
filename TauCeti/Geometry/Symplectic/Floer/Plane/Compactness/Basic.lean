@@ -216,6 +216,17 @@ theorem integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le
     ((setLIntegral_univ _).trans_le hEb.2)
   rwa [integrableOn_univ, setIntegral_univ] at h
 
+/-- Each component `z ↦ K_z(w)` of the perturbation of a PSS plane given by a period-one `C³`
+Hamiltonian is `C³` jointly in the point of the plane and the target point, so its Hamiltonian
+vector field read in the chart at any point of `M` is `C²`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation (hω : ω.IsNondegenerate)
+    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w) (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
+    (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
+
 /-- **PSS planes in a symplectic chart of a manifold converge off finitely many bubbling
 points.** Let `K` be the perturbation of a PSS plane `p` with end sign `ε`, given by a period-one
 `C³` Hamiltonian `H` on `M` with `|H| ≤ B`, let `J(z, x)` be structures on the tangent spaces of
