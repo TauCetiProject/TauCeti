@@ -9,6 +9,7 @@ public import Mathlib.Basic.Rel
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.Basic
 import TauCeti.Topology.MetricSpace.Gluing.Approximate
 import TauCeti.Topology.MetricSpace.Isometry.CompactLimit
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Correspondences and the Gromov–Hausdorff distance
@@ -31,6 +32,7 @@ The surjectivity clauses of a correspondence are needed: the empty relation has 
 
 Correspondences of vanishing distortion between compact metric spaces have selections that
 converge uniformly along an ultrafilter to an isometry of one whole carrier onto the other.
+Relations that only cover a specified target set give an isometry whose range contains that set.
 The marked uniqueness theorem
 `TauCeti.exists_isometryEquiv_of_forall_marked_distortion_lt` is a corollary.
 
@@ -370,6 +372,30 @@ section CompactLimits
 open Filter
 open scoped Topology
 
+private theorem exists_isometry_tendstoUniformly_of_tendsto_distortion
+    {ι : Type*} [PseudoMetricSpace X] [CompactSpace X] [MetricSpace Y] [CompactSpace Y]
+    {l : Filter ι} [l.NeBot] {C : ι → Set (X × Y)} {g : ι → X → Y} {K : Set Y}
+    (hg : ∀ᶠ i in l, ∀ x, (x, g i x) ∈ C i)
+    (hD : Tendsto (fun i ↦ distortion (C i)) l (𝓝 0))
+    (hK : ∀ y ∈ K, ∀ᶠ i in l, ∃ x, (x, y) ∈ C i) :
+    ∃ U : Ultrafilter ι, (U : Filter ι) ≤ l ∧
+      ∃ e : X → Y, Isometry e ∧ TendstoUniformly g e (U : Filter ι) ∧ K ⊆ range e := by
+  have hdist : TendstoUniformly (fun i ↦ fun p : X × X ↦ dist (g i p.1) (g i p.2))
+      (fun p ↦ dist p.1 p.2) l := by
+    rw [Metric.tendstoUniformly_iff]
+    intro ε hε
+    filter_upwards [hg, hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)] with i hgi hi p
+    rw [Real.dist_eq]
+    exact abs_dist_sub_dist_lt_of_distortion_lt (hgi p.1) (hgi p.2) hi
+  obtain ⟨U, hU, e, he, hlim, _, hrange⟩ :=
+    exists_common_isometric_limits_preserving_cross_distances
+      (fun i (_ : Unit) ↦ g i) (fun _ _ ↦ dist) (fun () ↦ hdist)
+      (fun _ _ x y ↦ hdist.tendsto_at (x, y))
+  refine ⟨U, hU, e (), he (), hlim (), fun y hy ↦ hrange () y fun ε hε ↦ ?_⟩
+  filter_upwards [hK y hy, hg, hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)]
+    with i ⟨x, hx⟩ hgi hi
+  exact ⟨x, by simpa [dist_comm] using abs_dist_sub_dist_lt_of_distortion_lt hx (hgi x) hi⟩
+
 /-- Selections of correspondences whose distortion tends to zero between compact metric spaces
 converge uniformly, along an ultrafilter finer than the given nontrivial filter, to an isometry
 of one whole carrier onto the other. The selections are arbitrary functions whose graphs lie in the
@@ -386,23 +412,41 @@ theorem exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
     (hD : Tendsto (fun i ↦ distortion (C i)) l (𝓝 0)) :
     ∃ U : Ultrafilter ι, (U : Filter ι) ≤ l ∧
       ∃ e : X ≃ᵢ Y, TendstoUniformly g e (U : Filter ι) := by
-  have hdist : TendstoUniformly (fun i ↦ fun p : X × X ↦ dist (g i p.1) (g i p.2))
-      (fun p ↦ dist p.1 p.2) l := by
-    rw [Metric.tendstoUniformly_iff]
-    intro ε hε
-    filter_upwards [hg, hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)] with i hgi hi p
-    rw [Real.dist_eq]
-    exact abs_dist_sub_dist_lt_of_distortion_lt (hgi p.1) (hgi p.2) hi
-  obtain ⟨U, hU, e, he, hlim, _, hrange⟩ :=
-    exists_common_isometric_limits_preserving_cross_distances
-      (fun i (_ : Unit) ↦ g i) (fun _ _ ↦ dist) (fun () ↦ hdist)
-      (fun _ _ x y ↦ hdist.tendsto_at (x, y))
-  have hsurj : Function.Surjective (e ()) := fun y ↦ hrange () y fun ε hε ↦ by
-    filter_upwards [hC, hg, hD.eventually_lt_const (ENNReal.ofReal_pos.mpr hε)] with i hCi hgi hi
-    obtain ⟨x, hx⟩ := (isCorrespondence_iff.mp hCi).2 y
-    exact ⟨x, by simpa [dist_comm] using
-      abs_dist_sub_dist_lt_of_distortion_lt hx (hgi x) hi⟩
-  exact ⟨U, hU, ⟨⟨Equiv.ofBijective (e ()) ⟨(he ()).injective, hsurj⟩, he ()⟩, hlim ()⟩⟩
+  obtain ⟨U, hU, e, he, hlim, hcover⟩ :=
+    exists_isometry_tendstoUniformly_of_tendsto_distortion (K := univ) hg hD
+      (fun y _ ↦ hC.mono fun _ hi ↦ (isCorrespondence_iff.mp hi).2 y)
+  exact ⟨U, hU, ⟨⟨Equiv.ofBijective e ⟨he.injective, fun y ↦ hcover (mem_univ y)⟩, he⟩, hlim⟩⟩
+
+/-- In compact spaces, arbitrarily small-distortion relations containing `(a, b)` and
+covering the source and a target set `K` give a mark-preserving isometry whose range contains `K`.
+The source may be pseudometric. Separation in the target identifies the limiting mark. -/
+theorem exists_marked_isometry_of_small_distortion [PseudoMetricSpace X] [CompactSpace X]
+    [MetricSpace Y] [CompactSpace Y] {a : X} {b : Y} {K : Set Y}
+    (h : ∀ ε > (0 : ℝ), ∃ R : Set (X × Y),
+      (∀ x, ∃ y, (x, y) ∈ R) ∧ (a, b) ∈ R ∧ distortion R < ENNReal.ofReal ε ∧
+      ∀ y ∈ K, ∃ x, (x, y) ∈ R) :
+    ∃ e : X → Y, Isometry e ∧ e a = b ∧ K ⊆ range e := by
+  classical
+  let ε (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+  have hε (n : ℕ) : 0 < ε n := by dsimp [ε]; positivity
+  choose R hleft hbase hD hright using fun n ↦ h (ε n) (hε n)
+  have hchoice (n : ℕ) (x : X) : ∃ y, (x, y) ∈ R n ∧ (x = a → y = b) := by
+    by_cases hx : x = a
+    · exact ⟨b, hx.symm ▸ hbase n, fun _ ↦ rfl⟩
+    · obtain ⟨y, hy⟩ := hleft n x
+      exact ⟨y, hy, fun hxa ↦ (hx hxa).elim⟩
+  choose g hg hga using hchoice
+  have hεlim : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  have hDlim : Tendsto (fun n ↦ distortion (R n)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa only [Function.comp_def, ENNReal.ofReal_zero] using
+        (ENNReal.continuous_ofReal.tendsto 0).comp hεlim)
+      (fun _ ↦ bot_le) (fun n ↦ (hD n).le)
+  obtain ⟨U, _, e, he, hlim, hcover⟩ := exists_isometry_tendstoUniformly_of_tendsto_distortion
+    (.of_forall hg) hDlim (fun y hy ↦ .of_forall fun n ↦ hright n y hy)
+  refine ⟨e, he, tendsto_nhds_unique (hlim.tendsto_at a) ?_, hcover⟩
+  simpa only [hga _ _ rfl] using
+    (tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ b) (U : Filter ℕ) (𝓝 b))
 
 end CompactLimits
 
