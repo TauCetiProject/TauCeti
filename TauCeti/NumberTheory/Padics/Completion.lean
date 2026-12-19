@@ -51,23 +51,12 @@ scoped instance : IsTopologicalAddGroup (PadicCompletion p A) := by
 /-- A map into the completion is continuous exactly when each reduction is
 locally constant. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X] (f : X → PadicCompletion p A) :
-    Continuous f ↔ ∀ n : ℕ, IsLocallyConstant (fun x ↦ eval _ A n (f x)) := by
-  unfold instTopologicalSpace
-  rw [adicModuleTopology_eq_iInf_induced_eval A (Ideal.fg_of_isNoetherianRing _)]
-  simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
-  exact forall_congr' fun _ ↦
-    (@IsLocallyConstant.iff_continuous _ _ _ ⊥ (discreteTopology_bot _) _).symm
+    Continuous f ↔ ∀ n : ℕ, IsLocallyConstant (fun x ↦ eval _ A n (f x)) :=
+  continuous_adicModuleTopology_iff_forall_isLocallyConstant (Ideal.fg_of_isNoetherianRing _)
 
 /-- The discrete reductions separate points of the completion. -/
-scoped instance : T2Space (PadicCompletion p A) := by
-  let : ∀ n : ℕ, TopologicalSpace (A ⧸ (Ideal.span {(p : ℤ)}) ^ n •
-    (⊤ : Submodule ℤ A)) := fun _ ↦ ⊥
-  have : ∀ n : ℕ, DiscreteTopology (A ⧸ (Ideal.span {(p : ℤ)}) ^ n •
-    (⊤ : Submodule ℤ A)) := fun _ ↦ discreteTopology_bot _
-  exact T2Space.of_injective_continuous
-    (f := fun x : PadicCompletion p A ↦ fun n ↦ eval _ A n x)
-    (fun _ _ h ↦ AdicCompletion.ext (congrFun h))
-    (continuous_pi fun n ↦ ((continuous_iff p A id).mp continuous_id n).continuous)
+scoped instance : T2Space (PadicCompletion p A) :=
+  t2Space_adicModuleTopology (Ideal.fg_of_isNoetherianRing _)
 
 variable [Fact p.Prime]
 
@@ -99,7 +88,11 @@ scoped instance : ContinuousSMul ℤ_[p] (PadicCompletion p A) where
 
 end PadicCompletion
 
-open scoped PadicCompletion
+end TauCeti
+
+namespace PadicInt
+
+open scoped TauCeti.PadicCompletion
 
 /-- The ring comparison preserves the usual topology on the p-adic integers and the
 inverse-limit topology on the completion of the integers. -/
@@ -107,11 +100,11 @@ theorem isHomeomorph_adicCompletionRingEquiv (p : ℕ) [Fact p.Prime] :
     IsHomeomorph (PadicInt.adicCompletionRingEquiv p) := by
   refine isHomeomorph_iff_continuous_bijective.mpr
     ⟨?_, (PadicInt.adicCompletionRingEquiv p).bijective⟩
-  refine (PadicCompletion.continuous_iff p ℤ _).mpr fun n ↦ ?_
+  refine (TauCeti.PadicCompletion.continuous_iff p ℤ _).mpr fun n ↦ ?_
   simp only [← AdicCompletion.factor_evalₐ_eq_eval _ (n := n) _ (le_of_eq (Ideal.mul_top _).symm),
     PadicInt.evalₐ_adicCompletionRingEquiv]
   have h := (IsLocallyConstant.iff_continuous _).mpr (PadicInt.continuous_toZModPow (p := p) n)
   exact h.comp fun a ↦ Ideal.Quotient.factor (le_of_eq (Ideal.mul_top _).symm)
     ((Int.quotientSpanNatPowEquivZMod p n).symm a)
 
-end TauCeti
+end PadicInt

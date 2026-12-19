@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Module
@@ -94,5 +95,33 @@ theorem adicModuleTopology_eq_iInf_induced_eval (M : Type*) [AddCommGroup M] [Mo
   ext y
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Submodule.mkQ_apply,
     Submodule.Quotient.eq, pow_smul_top_eq_ker_eval fg, LinearMap.mem_ker, map_sub, sub_eq_zero]
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
+
+/-- For a finitely generated ideal, continuity into the completion with its adic module
+topology is equivalent to local constancy of every reduction. -/
+theorem continuous_adicModuleTopology_iff_forall_isLocallyConstant (fg : I.FG)
+    {X : Type*} [TopologicalSpace X] {f : X → AdicCompletion I M} :
+    @Continuous _ _ _ (I.adicModuleTopology _) f ↔
+      ∀ n : ℕ, IsLocallyConstant (fun x ↦ eval I M n (f x)) := by
+  rw [adicModuleTopology_eq_iInf_induced_eval M fg]
+  simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
+  exact forall_congr' fun _ ↦
+    (@IsLocallyConstant.iff_continuous _ _ _ ⊥ (discreteTopology_bot _) _).symm
+
+/-- For a finitely generated ideal, the discrete reductions separate points of the
+completion, so its adic module topology is Hausdorff. -/
+theorem t2Space_adicModuleTopology (fg : I.FG) :
+    @T2Space (AdicCompletion I M) (I.adicModuleTopology _) := by
+  let := I.adicModuleTopology (AdicCompletion I M)
+  let : ∀ n : ℕ, TopologicalSpace (M ⧸ I ^ n • (⊤ : Submodule R M)) := fun _ ↦ ⊥
+  have : ∀ n : ℕ, DiscreteTopology (M ⧸ I ^ n • (⊤ : Submodule R M)) :=
+    fun _ ↦ discreteTopology_bot _
+  have h := (continuous_adicModuleTopology_iff_forall_isLocallyConstant
+    (M := M) (f := id) fg).mp continuous_id
+  exact T2Space.of_injective_continuous
+    (f := fun x : AdicCompletion I M ↦ fun n ↦ eval I M n x)
+    (fun _ _ he ↦ AdicCompletion.ext (congrFun he))
+    (continuous_pi fun n ↦ (h n).continuous)
 
 end AdicCompletion
