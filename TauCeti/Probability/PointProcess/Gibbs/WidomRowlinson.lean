@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Gibbs
+import TauCeti.MeasureTheory.Measure.ClosedBallUnion
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
@@ -130,14 +131,9 @@ theorem localEnergy_widomRowlinsonEnergy [OpensMeasurableSpace S]
     (hR : ∀ ξ : S, volume (closedBall ξ R) ≠ ∞) (x : Finset S) (ξ : S) :
     localEnergy (widomRowlinsonEnergy R) x ξ =
       ((volume (closedBall ξ R \ ⋃ η ∈ x, closedBall η R)).toReal : WithTop ℝ) := by
-  have hx : MeasurableSet (⋃ η ∈ x, closedBall η R) :=
-    x.measurableSet_biUnion fun _ _ ↦ measurableSet_closedBall
-  have hxt : volume (⋃ η ∈ x, closedBall η R) ≠ ∞ :=
-    measure_biUnion_ne_top x.finite_toSet fun η _ ↦ hR η
   refine localEnergy_eq_of_add_eq (widomRowlinsonEnergy_ne_top R x) ?_
   rw [widomRowlinsonEnergy_def, widomRowlinsonEnergy_def, ← WithTop.coe_add,
-    ← ENNReal.toReal_add hxt (measure_ne_top_of_subset Set.sdiff_subset (hR ξ)),
-    measure_add_sdiff hx.nullMeasurableSet, Finset.set_biUnion_insert, Set.union_comm]
+    toReal_measure_biUnion_insert_closedBall hR]
 
 /-- If balls of radius `R` have finite volume, then the Widom–Rowlinson local energy is
 nonnegative. -/
@@ -145,7 +141,7 @@ theorem localEnergy_widomRowlinsonEnergy_nonneg (hR : ∀ ξ : S, volume (closed
     (x : Finset S) (ξ : S) : 0 ≤ localEnergy (widomRowlinsonEnergy R) x ξ := by
   unfold widomRowlinsonEnergy
   rw [localEnergy_coe, WithTop.coe_nonneg, sub_nonneg]
-  exact ENNReal.toReal_mono (measure_biUnion_ne_top (insert ξ x).finite_toSet fun η _ ↦ hR η)
+  exact ENNReal.toReal_mono (measure_biUnion_closedBall_ne_top hR (insert ξ x))
     (measure_mono (Set.biUnion_subset_biUnion_left fun _ ↦ Finset.mem_insert_of_mem))
 
 /-- If balls of radius `R` have finite volume, then the Widom–Rowlinson energy has finite

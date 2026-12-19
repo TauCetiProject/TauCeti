@@ -9,6 +9,7 @@ public import TauCeti.Probability.PointProcess.Finite.Markov
 public import TauCeti.Probability.PointProcess.Finite.Stability
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
+import TauCeti.MeasureTheory.Measure.ClosedBallUnion
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
@@ -96,12 +97,6 @@ theorem areaInteractionDensity_one_right (μ : Measure S) (β : ℝ≥0) (R : �
     areaInteractionDensity μ β 1 R x = β ^ #x := by
   rw [areaInteractionDensity_def, NNReal.one_rpow, mul_one]
 
-/-- If closed balls of radius `R` have finite measure, so has the union of the balls about the
-points of a configuration. -/
-private theorem measure_biUnion_closedBall_ne_top (hR : ∀ ξ, μ (closedBall ξ R) ≠ ∞)
-    (x : Finset S) : μ (⋃ ξ ∈ x, closedBall ξ R) ≠ ∞ :=
-  measure_biUnion_ne_top x.finite_toSet fun η _ ↦ hR η
-
 /-- If closed balls of radius `R` have finite measure, the area-interaction function is nonzero
 exactly when `β ≠ 0` or the configuration is empty, and `γ ≠ 0` or the union of the balls is
 null. -/
@@ -124,7 +119,16 @@ theorem isHereditary_areaInteractionDensity (hR : ∀ ξ, μ (closedBall ξ R) �
 
 section Insert
 
-variable [OpensMeasurableSpace S] [DecidableEq S]
+variable [DecidableEq S]
+
+/-- Adding a point `ξ ∉ x` multiplies `β ^ n(x)` by `β` and enlarges the configuration in the
+union of the balls. -/
+private theorem areaInteractionDensity_insert_eq (hξ : ξ ∉ x) :
+    areaInteractionDensity μ β γ R (insert ξ x) =
+      β * (β ^ #x * γ ^ (-(μ (⋃ η ∈ insert ξ x, closedBall η R)).toReal)) := by
+  rw [areaInteractionDensity_def, card_insert_of_notMem hξ, pow_succ', mul_assoc]
+
+variable [OpensMeasurableSpace S]
 
 /-- If closed balls of radius `R` have finite measure, adding a point `ξ ∉ x` multiplies the
 area-interaction function by `β * γ ^ (-μ(B(ξ, R) \ U_x))`, with `U_x` the union of the closed
@@ -133,14 +137,11 @@ theorem areaInteractionDensity_insert (hR : ∀ ξ, μ (closedBall ξ R) ≠ ∞
     areaInteractionDensity μ β γ R (insert ξ x) =
       β * γ ^ (-(μ (closedBall ξ R \ ⋃ η ∈ x, closedBall η R)).toReal) *
         areaInteractionDensity μ β γ R x := by
-  have hx : MeasurableSet (⋃ η ∈ x, closedBall η R) :=
-    x.measurableSet_biUnion fun _ _ ↦ measurableSet_closedBall
-  rw [areaInteractionDensity_def, areaInteractionDensity_def, card_insert_of_notMem hξ,
-    Finset.set_biUnion_insert, Set.union_comm, ← measure_add_sdiff hx.nullMeasurableSet,
-    ENNReal.toReal_add (measure_biUnion_closedBall_ne_top hR x)
-      (measure_ne_top_of_subset Set.sdiff_subset (hR ξ)),
-    NNReal.rpow_neg, NNReal.rpow_neg, NNReal.rpow_neg,
-    NNReal.rpow_add_of_nonneg _ ENNReal.toReal_nonneg ENNReal.toReal_nonneg, mul_inv, pow_succ]
+  rw [areaInteractionDensity_insert_eq hξ, toReal_measure_biUnion_insert_closedBall hR,
+    areaInteractionDensity_def]
+  -- `γ ^ (-(a + b)) = γ ^ (-b) * γ ^ (-a)` for `a, b ≥ 0`
+  rw [NNReal.rpow_neg, NNReal.rpow_neg, NNReal.rpow_neg,
+    NNReal.rpow_add_of_nonneg _ ENNReal.toReal_nonneg ENNReal.toReal_nonneg, mul_inv]
   ring
 
 /-- If closed balls of radius `R` have finite measure and `γ ≠ 0`, the Papangelou intensity of
@@ -189,14 +190,6 @@ section Stability
 
 variable [DecidableEq S]
 
-/-- Adding a point `ξ ∉ x` multiplies `β ^ n(x)` by `β` and replaces the union `U_x` of the
-balls by `B(ξ, R) ∪ U_x`. -/
-private theorem areaInteractionDensity_insert_eq (hξ : ξ ∉ x) :
-    areaInteractionDensity μ β γ R (insert ξ x) =
-      β * (β ^ #x * γ ^ (-(μ (closedBall ξ R ∪ ⋃ η ∈ x, closedBall η R)).toReal)) := by
-  rw [areaInteractionDensity_def, card_insert_of_notMem hξ, Finset.set_biUnion_insert, pow_succ',
-    mul_assoc]
-
 /-- **Local stability of the area-interaction function**, on every window `W`: for `γ ≥ 1`, when
 closed balls of radius `R` have finite measure, with bound `β`; and for `0 < γ ≤ 1` with bound
 `β * γ ^ (-b)` when every closed ball of radius `R` has measure at most `b`. -/
@@ -208,7 +201,7 @@ theorem areaInteraction_isLocallyStable (μ : Measure S) {W : Set S} (R : ℝ) (
   refine ⟨fun h1 hR ↦ isLocallyStable_def.2 fun x _ ξ _ hξ ↦ ?_,
     fun h1 b hb ↦ isLocallyStable_def.2 fun x _ ξ _ hξ ↦ ?_⟩
   · -- the union of the balls grows, and `γ ≥ 1`
-    rw [areaInteractionDensity_insert_eq hξ, areaInteractionDensity_def]
+    rw [areaInteractionDensity_insert_eq hξ, Finset.set_biUnion_insert, areaInteractionDensity_def]
     gcongr β * (_ * ?_)
     refine NNReal.rpow_le_rpow_of_exponent_le h1 (neg_le_neg (ENNReal.toReal_mono
       (measure_union_ne_top (hR ξ) (measure_biUnion_closedBall_ne_top hR x))
@@ -224,7 +217,8 @@ theorem areaInteraction_isLocallyStable (μ : Measure S) {W : Set S} (R : ℝ) (
       exact add_le_add_left (by simpa using ENNReal.toReal_mono ENNReal.coe_ne_top (hb ξ)) _
     calc areaInteractionDensity μ β γ R (insert ξ x)
         ≤ β * (β ^ #x * (γ ^ (-(b : ℝ)) * γ ^ (-(μ (⋃ η ∈ x, closedBall η R)).toReal))) := by
-          rw [areaInteractionDensity_insert_eq hξ, ← NNReal.rpow_add hγ.ne']
+          rw [areaInteractionDensity_insert_eq hξ, Finset.set_biUnion_insert,
+            ← NNReal.rpow_add hγ.ne']
           gcongr β * (_ * ?_)
           exact NNReal.rpow_le_rpow_of_exponent_ge hγ h1 (by linarith)
       _ = β * γ ^ (-(b : ℝ)) * areaInteractionDensity μ β γ R x := by
