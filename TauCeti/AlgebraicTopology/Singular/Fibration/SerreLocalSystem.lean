@@ -46,7 +46,9 @@ When `p` has a lifting function `Λ`, so that it is a Hurewicz fibration with a 
 the lifts of `γ` give a homotopy, in `γ*E`, from the inclusion of the fibre over `b₀` to the
 transport followed by the inclusion of the fibre over `b₁`. So the local system of fibre homology
 agrees with the one built from a lifting function
-(`TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`, against `TauCeti.fiberLocalSystem`).
+(`TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`, against `TauCeti.fiberLocalSystem`),
+naturally in maps of fibrations
+(`CommSq.serreFiberLocalSystemMap_comp_serreFiberLocalSystemIsoFiberLocalSystem_hom`).
 
 A map of Serre fibrations, that is, a commutative square from `p` to `p'` over `g : B → B'`, maps
 the local system of fibre homology of `p` to the pullback along `g` of that of `p'`, acting on the
@@ -97,6 +99,10 @@ page of the Serre spectral sequence is natural in `f`.
 * `TauCeti.TopCat.isIso_serreFiberLocalSystemOnMap`: a map over the base that is a weak homotopy
   equivalence on every fibre over `C` induces an isomorphism of local systems of fibre homology on
   `C`.
+* `TauCeti.TopCat.serreFiberLocalSystemOnMap_comp`: the morphisms induced by maps over the base
+  compose.
+* `CommSq.serreFiberLocalSystemMap_comp_serreFiberLocalSystemIsoFiberLocalSystem_hom`:
+  the comparison with the local system of a lifting function is natural in maps of fibrations.
 
 ## References
 
@@ -647,6 +653,44 @@ theorem isIso_serreFiberLocalSystemMap (h : ∀ b, (sq.fiberMap b).hom.IsWeakHom
     (serreFiberLocalSystemObjIso hp' M n (.mk (g b.as))).inv)
   infer_instance
 
+/-- **The comparison with the local system of a lifting function is natural in maps of
+fibrations.** For Serre fibrations `p` and `p'` with lifting functions `Λ` and `Λ'`, the
+identifications `TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem` of the local systems of
+simplicial and cubical fibre homology carry the morphism of local systems induced by a commutative
+square from `p` to `p'` on simplicial homology (`CategoryTheory.CommSq.serreFiberLocalSystemMap`) to
+the one it induces on cubical homology (`CategoryTheory.CommSq.fiberLocalSystemMap`). -/
+@[reassoc]
+theorem serreFiberLocalSystemMap_comp_serreFiberLocalSystemIsoFiberLocalSystem_hom
+    (Λ : LiftingFunction p.hom) (Λ' : LiftingFunction p'.hom) (k : Type u) [Ring k] :
+    sq.serreFiberLocalSystemMap hp hp' (ModuleCat.of k k) n ≫
+        (LocalCoefficientSystem.pullback g.hom).map
+          (serreFiberLocalSystemIsoFiberLocalSystem hp' n Λ' k).hom =
+      (serreFiberLocalSystemIsoFiberLocalSystem hp n Λ k).hom ≫
+        sq.fiberLocalSystemMap Λ Λ' k n := by
+  ext b x
+  apply (fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).toLinearEquiv.injective
+  -- The fibre of the pulled-back local systems at `b` is the fibre at `.mk (g b.as)` only up to
+  -- unfolding `FundamentalGroupoid.map`, so `change` states both sides at that point.
+  change (fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).hom
+        ((serreFiberLocalSystemIsoFiberLocalSystem hp' n Λ' k).hom.app (.mk (g b.as))
+          ((sq.serreFiberLocalSystemMap hp hp' (ModuleCat.of k k) n).app b x)) =
+      (fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).hom
+        ((sq.fiberLocalSystemMap Λ Λ' k n).app b
+          ((serreFiberLocalSystemIsoFiberLocalSystem hp n Λ k).hom.app b x))
+  rw [sq.fiberLocalSystemSingularObjIso_hom_fiberLocalSystemMap_app]
+  -- `serreFiberLocalSystemObjIso` is the identity, the components of the comparison
+  -- `serreFiberLocalSystemIsoFiberLocalSystem` invert `fiberLocalSystemSingularObjIso`, and the
+  -- map induced on `singularHomologyFunctor` is by definition the map induced on the homology of
+  -- `singularChains`.
+  change (fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).hom
+        ((fiberLocalSystemSingularObjIso Λ' k n (.mk (g b.as))).inv
+          (ContinuousMap.singularHomologyMap k n (sq.fiberMap b.as).hom x)) =
+      ContinuousMap.singularHomologyMap k n (sq.fiberMap b.as).hom
+        ((fiberLocalSystemSingularObjIso Λ k n b).hom
+          ((fiberLocalSystemSingularObjIso Λ k n b).inv x))
+  rw [Iso.inv_hom_id_apply]
+  exact congrArg _ (Iso.inv_hom_id_apply (fiberLocalSystemSingularObjIso Λ k n b) x).symm
+
 end CategoryTheory.CommSq
 
 /-! ### Maps of Serre fibrations over the base, on a subspace -/
@@ -675,6 +719,20 @@ def serreFiberLocalSystemOnMap (hf : f ≫ p' = p) (q : ℕ) :
         (serreFiberLocalSystem hp' (ModuleCat.of R R) q) :
       serreFiberLocalSystem hp (ModuleCat.of R R) q ⟶
         serreFiberLocalSystem hp' (ModuleCat.of R R) q))
+
+/-- `TauCeti.TopCat.serreFiberLocalSystemOnMap` is the restriction to `C` of the morphism of local
+systems of fibre homology on `B` induced by the square of `f` over the identity of `B`. -/
+theorem serreFiberLocalSystemOnMap_def (hf : f ≫ p' = p) (q : ℕ) :
+    serreFiberLocalSystemOnMap C R hp hp' hf q =
+      (LocalCoefficientSystem.pullback.{u, u, u, u} (R := R) (X := TopCat.of C) (Y := B)
+          ⟨Subtype.val, continuous_subtypeVal⟩).map
+        (((CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberLocalSystemMap hp hp'
+            (ModuleCat.of R R) q ≫
+          (LocalCoefficientSystem.pullbackIdIso B).hom.app
+            (serreFiberLocalSystem hp' (ModuleCat.of R R) q) :
+          serreFiberLocalSystem hp (ModuleCat.of R R) q ⟶
+            serreFiberLocalSystem hp' (ModuleCat.of R R) q)) :=
+  (rfl)
 
 /-- On the fibre over a point `b` of `C`, the morphism of local systems induced by a map `f` over
 the base is the map induced on homology by the restriction `p⁻¹(b) ⟶ p'⁻¹(b)` of `f`. -/
@@ -710,6 +768,23 @@ theorem isIso_serreFiberLocalSystemOnMap (hf : f ≫ p' = p)
   -- map on fibre homology up to unfolding; instance search does not see their `IsIso` instances
   -- through the restriction to `C`, so the isomorphism is closed definitionally.
   exact this
+
+/-- The morphisms of local systems of fibre homology induced by maps over the base compose: the
+morphism induced by `f ≫ f'` is the composite of those induced by `f` and by `f'`. It is stated in
+this direction so that `simp` can use it, as for `TopCat.Hom.preimageMap_comp_preimageMap`. -/
+@[reassoc (attr := simp)]
+theorem serreFiberLocalSystemOnMap_comp {E'' : TopCat.{u}} {p'' : E'' ⟶ B} {f' : E' ⟶ E''}
+    (hp'' : serreFibrations p'') (hf : f ≫ p' = p) (hf' : f' ≫ p'' = p') (q : ℕ) :
+    serreFiberLocalSystemOnMap C R hp hp' hf q ≫ serreFiberLocalSystemOnMap C R hp' hp'' hf' q =
+      serreFiberLocalSystemOnMap C R hp hp'' (f := f ≫ f') (by rw [Category.assoc, hf', hf]) q := by
+  ext x : 2
+  rw [NatTrans.comp_app, serreFiberLocalSystemOnMap_app, serreFiberLocalSystemOnMap_app,
+    serreFiberLocalSystemOnMap_app, ← TopCat.Hom.preimageMap_comp_preimageMap _ _ hf hf',
+    Functor.map_comp]
+  -- The `serreFiberLocalSystemObjIso` factors are identities, on fibres of the local systems that
+  -- are those of the singular homology functor only up to unfolding, so `Category.id_comp` cannot
+  -- remove them by rewriting and they are removed definitionally.
+  rfl
 
 end TauCeti.TopCat
 
