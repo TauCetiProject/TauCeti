@@ -160,7 +160,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPa
 
 end Solution
 
-variable [IsManifold I ⊤ M] [I.Boundaryless] [CompactSpace M] {ω : SmoothTwoForm I M}
+variable [IsManifold I (⊤ : ℕ∞) M] [I.Boundaryless] [CompactSpace M] {ω : SmoothTwoForm I M}
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {B : Puncture → ℝ}
 
 /-- **The limit of pairs of pants with core perturbations breaks off an orbit at each end.** Under

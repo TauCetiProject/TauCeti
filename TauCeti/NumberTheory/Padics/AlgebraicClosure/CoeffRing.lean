@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.FieldTheory.Galois.GaloisClosure
+public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
@@ -155,6 +156,18 @@ theorem exists_mem_iff (O : CoeffRing p) :
       ∀ x : PadicAlgCl p, x ∈ O.val ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField := by
   obtain ⟨K, rfl⟩ := ofField_surjective O
   exact ⟨K, fun _ ↦ mem_ofField_iff⟩
+
+open Filter Topology in
+/-- The elements of every coefficient ring are fixed on a neighborhood of the identity in the
+absolute Galois group. -/
+theorem eventually_fixed (O : CoeffRing p) :
+    ∀ᶠ s : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p in 𝓝 1,
+      ∀ o : O.val, s (o : PadicAlgCl p) = o := by
+  obtain ⟨K, hK⟩ := O.exists_mem_iff
+  have h := (IntermediateField.fixingSubgroup_isOpen K.toIntermediateField).mem_nhds
+    K.toIntermediateField.fixingSubgroup.one_mem
+  exact Filter.mem_of_superset h fun s hs o ↦
+    (K.toIntermediateField.mem_fixingSubgroup_iff s).mp hs _ ((hK o).mp o.property).2
 
 /-- Elements of a coefficient ring have norm at most `1`. -/
 @[simp]
