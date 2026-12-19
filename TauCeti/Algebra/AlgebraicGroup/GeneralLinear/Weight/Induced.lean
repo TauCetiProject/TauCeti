@@ -46,6 +46,8 @@ dominant weights.
 
 All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
+* `transposeCoordinateAlgEquiv_leadingMinorFunction`: the products of leading principal minors
+  twisted by a power of the determinant are invariant under transposition.
 * `transposeCoordinateAlgEquiv_mem_rightWeightSubcomodule_weightGroupLike_iff`: `F` lies in
   `∇(d)` exactly when `F ∘ τ` has right weight `χ_d` for the upper triangular subgroup.
 * `leftWeightTransposeEquiv`: the linear equivalence `F ↦ F ∘ τ` from `∇(d)` onto the functions
@@ -72,6 +74,33 @@ namespace TauCeti.GeneralLinear
 universe u
 
 variable (R : Type u) [CommRing R] {n : ℕ} {α : Type*} [LinearOrder α] {w : Fin n → α}
+
+/-- **Leading minors are invariant under transposition.** The function `F = Δ_c · det ^ e` on
+`GLₙ`, a product of leading principal minors twisted by a power of the determinant, satisfies
+`F(gᵀ) = F(g)`. -/
+@[simp]
+theorem transposeCoordinateAlgEquiv_leadingMinorFunction (m : Fin n → ℕ) (e : ℤ) :
+    transposeCoordinateAlgEquiv R n (leadingMinorFunction R m e) = leadingMinorFunction R m e := by
+  -- The determinant is fixed, hence so is each of its integer powers, as powers of a unit.
+  have hdet : Units.map (transposeCoordinateAlgEquiv R n : _ →* _)
+      (GroupLike.toUnits R (determinantGroupLike R n)) =
+        GroupLike.toUnits R (determinantGroupLike R n) :=
+    Units.ext <| by
+      rw [Units.coe_map, GroupLike.val_toUnits_apply, ← det_genericMatrix, MonoidHom.coe_ofClass,
+        AlgEquiv.map_det, AlgEquiv.mapMatrix_apply, map_transposeCoordinateAlgEquiv_genericMatrix,
+        Matrix.det_transpose]
+  have hpow : transposeCoordinateAlgEquiv R n
+      ((determinantGroupLike R n ^ e : GroupLike R (coordinateHopfAlgebra R n)) :
+        coordinateHopfAlgebra R n) = (determinantGroupLike R n ^ e : GroupLike R _) := by
+    rw [← GroupLike.val_toUnits_apply, map_zpow, ← MonoidHom.coe_ofClass, ← Units.coe_map, map_zpow,
+      hdet]
+  -- The product of leading minors is a polynomial in the entries of the generic matrix, which
+  -- transposition transposes, and a leading minor of the transpose is the determinant of the
+  -- transpose of a leading submatrix.
+  rw [leadingMinorFunction_def, map_mul, hpow, ← aeval_genericMatrix, ← AlgEquiv.toAlgHom_apply,
+    MvPolynomial.comp_aeval_apply, ← aeval_leadingMinorProd_transpose]
+  refine congrArg (fun f ↦ MvPolynomial.aeval f (leadingMinorProd R m) * _) (funext fun ij ↦ ?_)
+  exact congrFun (congrFun (map_transposeCoordinateAlgEquiv_genericMatrix R n) ij.1) ij.2
 
 variable {R} in
 /-- **Transposition exchanges the modules induced from the two triangular Borel subgroups.** Let
