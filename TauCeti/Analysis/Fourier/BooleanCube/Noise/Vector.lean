@@ -168,7 +168,7 @@ theorem norm_cubeNoise_le_norm {ρ : ℝ} (hρ : |ρ| ≤ 1) (f : (ι → ZMod 2
     _ = ‖f‖ := by rw [← sum_mul, sum_noiseKernel, one_mul]
 
 /-- Absolute-value form of `norm_cubeNoise_le`, as used by `cubeNorm_mono`. -/
-theorem abs_norm_cubeNoise_le_abs_noise {ρ : ℝ} (hρ : |ρ| ≤ 1) (f : (ι → ZMod 2) → E)
+private theorem abs_norm_cubeNoise_le_abs_noise {ρ : ℝ} (hρ : |ρ| ≤ 1) (f : (ι → ZMod 2) → E)
     (x : ι → ZMod 2) :
     |‖cubeNoise ρ f x‖| ≤ |noise ρ (fun y ↦ ‖f y‖) x| :=
   (abs_of_nonneg (norm_nonneg _)).le.trans ((norm_cubeNoise_le hρ f x).trans (le_abs_self _))
