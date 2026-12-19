@@ -147,6 +147,11 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := by
   exact eqToHom_val (reverse_reverse_obj σ A).symm
 
+/-- The identity matrices comparing double reversal with the identity are natural. -/
+def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
+  NatIso.ofComponents (reverseReverseIso σ) fun {A B} f ↦ hom_ext (by
+    simp [comp_val, reverse_reverse_map_val])
+
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
 -- The component equalities below already require the functor and inverse to reduce
 -- in their morphism types, before evaluating the underlying matrices.
@@ -154,21 +159,10 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
     MatrixDifferenceSystem (σ : R →+* R) ≌ MatrixDifferenceSystem (σ.symm : R →+* R) where
   functor := reverse σ
   inverse := reverse σ.symm
-  unitIso := NatIso.ofComponents (fun A ↦ (reverseReverseIso σ A).symm)
-    (fun {A B} f ↦ hom_ext (by
-      erw [comp_val, comp_val, Functor.comp_map, reverse_reverse_map_val, Functor.id_map]
-      erw [Iso.symm_hom, Iso.symm_hom, reverseReverseIso_inv_val, reverseReverseIso_inv_val]
-      exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm))
-  counitIso := NatIso.ofComponents (fun A ↦ reverseReverseIso σ.symm A)
-    (fun {A B} f ↦ hom_ext (by
-      erw [comp_val, comp_val, Functor.comp_map, reverse_reverse_map_val, Functor.id_map]
-      erw [reverseReverseIso_hom_val, reverseReverseIso_hom_val]
-      exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm))
+  unitIso := (reverseReverseNatIso σ).symm
+  counitIso := reverseReverseNatIso σ.symm
   functor_unitIso_comp A := hom_ext (by
-    erw [comp_val, reverse_map_val, id_val]
-    exact (congrArg₂ (fun x y : Matrix (Fin A.size) (Fin A.size) R ↦ x * y)
-      (reverseReverseIso_hom_val σ.symm ((reverse σ).obj A))
-      (reverseReverseIso_inv_val σ A)).trans (Matrix.one_mul _))
+    simp [reverseReverseNatIso, comp_val, id_val])
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
