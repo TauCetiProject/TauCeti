@@ -359,7 +359,8 @@ theorem spanPerpIsometry_carrierEquiv_toSpanQuot (u : C.span) :
   have hclass : C.toSpanQuot u = C.toSpanQuot ⟨(S.projPerp u : L), hu_span⟩ := by
     rw [huv, map_sub, map_zsmul, C.toSpanQuot_delta, smul_zero, sub_zero]
   rw [hclass, spanPerpIsometry, toSpanQuot_def]
-  exact restrictRadicalQuotientIsometry_carrierEquiv_apply _ _
+  exact restrictRadicalQuotientIsometry_carrierEquiv_apply
+    (L := L) (S := C.span) (P := S.spanPerp.map S.perp.subtype) _ _
     ⟨(S.projPerp u : L), S.projPerp u, S.projPerp_mem_spanPerp u.property, rfl⟩
 
 end Splitting
