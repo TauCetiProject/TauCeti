@@ -161,6 +161,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign`: in index differences at most
   two, over every commutative ring some twisting chain system has the signed counts of the rigid
   trajectories as its `0`-chains.
+* `exists_isRepresenting_rigidTrajectoryOrientation`: in index differences at most one, an integral
+  twisting chain system whose `0`-chains are the signed counts of the rigid trajectories represents
+  the fundamental classes of the orientations of the rigid trajectories by their signs.
 
 ## References
 
@@ -746,11 +749,8 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
   obtain rfl := eq_of_heq e₃
   -- The product of the signed point classes is the signed class of the pair, carried to the
   -- class of the broken trajectory.
-  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply, ← map_zsmul,
-    ← map_zsmul, localHomologyCross_localHomologyPointClass_tmul,
-    localHomologyPointClass_restriction_apply, localHomologyIsoOfIsOpenEmbedding_hom,
-    localHomologyPointClass_map_apply, smul_mul_smul_comm, mul_one,
-    map_zsmul]
+  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply,
+    localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_zsmul_localHomologyPointClass]
   -- The boundary orientation of `-o` is minus the signed class, and `ind x - ind z = 1`.
   rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
     LocalOrientation.coe_neg, o.boundary_congr hF₃ hj
@@ -762,10 +762,8 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
   -- The sign algebra: `(-1) • -(ε • c) = ε • c`.
   simp only [Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul,
     neg_neg]
-  -- `rfl`: the two sides differ only in the weight of the point class, `1 : ULift ℤ` against its
-  -- unfolding `ULift.up 1`, and in the point, the bundled map `(u, v) ↦ u · v` applied to `r`
-  -- against its underlying function applied to `(r.1, r.2)`.
-  rfl
+  -- The weight of the point class: `ULift.up 1 = 1`.
+  rw [← ULift.one_down (α := ℤ), ULift.up_down]
 
 omit [Countable ι] hc in
 /-- **A chain representing the fundamental class of the rigid trajectories is their signed count.**
@@ -807,6 +805,53 @@ private theorem zeroEquiv_eq_trajectorySign_aux {x y : criticalPoints 𝓘(ℝ, 
   rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
   exact (h.isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrientation_iff hf
     (hdense x y) 𝔬 hxy hF a).1 ha w
+
+omit [Countable ι] hc in
+/-- **A chain whose `0`-chain is the signed count of the rigid trajectories represents their
+fundamental class.** For `ind x = ind y + 1`, a chain of the trajectory space `L(x, y)` of
+cohomological degree `0` giving every trajectory `w` its sign `ε(w)` for `𝔬` represents the cubical
+relative fundamental class of an orientation identified with the orientation of the rigid
+trajectories by their signs, given in a degree `d` equal to `0`: the converse of
+`zeroEquiv_eq_trajectorySign_aux`. -/
+private theorem isRepresentingChain_of_zeroEquiv_eq_trajectorySign
+    {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
+    {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [ChartedSpace F ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ] (hF : finrank ℝ F = 0)
+    [CompactSpace (hX.morseBrokenTrajectorySpace c x y)]
+    (hj : IsOpenEmbedding (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+      hX.morseBrokenTrajectorySpace c x y))
+    (hjr : range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+      hX.morseBrokenTrajectorySpace c x y) =
+        (range (Subtype.val : ↥(range (Subtype.val :
+          ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+            hX.morseBrokenTrajectorySpace c x y))ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ)
+    (hcol : IsCollared (Subtype.val : ↥(range (Subtype.val :
+      ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ →
+        hX.morseBrokenTrajectorySpace c x y))
+    {d : ℕ} (hd : d = 0) (hFd : finrank ℝ F = d)
+    (o : HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ F d)
+    (e : HEq o (h.rigidTrajectoryOrientation hf (hdense x y) 𝔬 hxy hF))
+    {a : normalizedCubicalChainAlgebra (TopCat.of (hX.morseBrokenTrajectorySpace c x y)) ℤ}
+    (ha₀ : a ∈ cubicalChainGrading _ ℤ
+      ((manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f x + 1))
+    (ha : ∀ w : hX.morseBrokenTrajectorySpace c x y,
+      NormalizedCubicalChain.zeroEquiv _ ℤ (a 0) w =
+        hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+          (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w)) :
+    IsRepresentingChain a (o.cubicalFundamentalClassRel hFd hj hjr hcol) := by
+  subst hd
+  obtain rfl := eq_of_heq e
+  obtain ⟨a, rfl⟩ := exists_cubicalChainLof_eq ha₀ 0 (by push_cast; omega)
+  -- Present the boundary by its own inclusion, as the rigid trajectories do.
+  rw [← (h.rigidTrajectoryOrientation hf (hdense x y) 𝔬 hxy hF).cubicalFundamentalClassRel_congr
+    hFd hj hjr hcol (by simp only [Subtype.range_coe])
+    (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf hxy.le)]
+  refine (isRepresentingChain_iff _ _).2 ⟨a, rfl,
+    (h.isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrientation_iff hf
+      (hdense x y) 𝔬 hxy hF a).2 fun w ↦ ?_⟩
+  have hw := ha w
+  rwa [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same] at hw
 
 omit [Countable ι] hc in
 /-- In index differences one and two, an orientation of the unbroken trajectories in degree
@@ -1047,6 +1092,91 @@ theorem exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign
   obtain ⟨-, -, S, -, hS⟩ := h.exists_isRepresenting_of_morseOrientation hf hc hdense 𝔬 hind ℤ
   refine ⟨S.mapRingHom (Int.castRingHom R), fun x y hxy w ↦ ?_⟩
   rw [S.zeroEquiv_mapRingHom_chain, hS, Int.cast_id, eq_intCast]
+
+/-- **Twisting chain systems with the signed counts represent the classes of the rigid
+orientations.** Let `X` be a Morse–Smale pseudo-gradient adapted to a Morse function `f` whose
+critical points have indices differing by at most one, and `S` a twisting chain system with
+integral coefficients on its trajectory spaces whose `0`-chains give every rigid trajectory its
+sign for `𝔬`. Then the unbroken trajectories carry orientations identified with the orientations of
+the rigid trajectories by their signs, charted on a family of zero-dimensional spaces `F x y` and
+given in the degrees `ind x - ind y - 1`, whose relative fundamental classes `S` represents: the
+form in which `TauCeti.ContinuationChainSystem.exists_isRepresenting_of_boundaryOrientation` asks
+for the twisting chain systems at the ends. -/
+theorem exists_isRepresenting_rigidTrajectoryOrientation [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
+    {F : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Type}
+    [∀ x y, NormedAddCommGroup (F x y)] [∀ x y, NormedSpace ℝ (F x y)]
+    [∀ x y, FiniteDimensional ℝ (F x y)]
+    [∀ x y, ChartedSpace (F x y) ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ]
+    (hF : ∀ x y, finrank ℝ (F x y) =
+      ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
+    [∀ x y : M, CompactSpace (hX.morseBrokenTrajectorySpace c x y)]
+    {S : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+      (hX.morseBrokenTrajectorySpaceComp hc) ℤ}
+    (hS : ∀ (x y : criticalPoints 𝓘(ℝ, E) f)
+      (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
+      (w : hX.morseBrokenTrajectorySpace c x y),
+      NormalizedCubicalChain.zeroEquiv _ ℤ (S.chain x y 0) w =
+        hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+          (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w)) :
+    ∃ (hj : ∀ x y : criticalPoints 𝓘(ℝ, E) f, IsOpenEmbedding (Subtype.val :
+        ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y))
+      (hcol : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+        (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x →
+          IsCollared (Subtype.val : ↥(range (Subtype.val :
+            ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+              hX.morseBrokenTrajectorySpace c x y))ᶜ → hX.morseBrokenTrajectorySpace c x y))
+      (σ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+        (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x →
+          HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ (F x y)
+            ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat),
+      (∀ (x y : criticalPoints 𝓘(ℝ, E) f) hyx
+        (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1),
+        HEq (σ x y hyx) (h.rigidTrajectoryOrientation (F := F x y) hf (hdense x y) 𝔬 hxy
+          (by rw [hF]; omega))) ∧
+      S.IsRepresenting
+        (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+        (ι := hX.morseBrokenTrajectorySpaceComp hc)
+        (fun x y ↦ (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
+          hX.morseBrokenTrajectorySpace c x y))ᶜ)
+        (fun x y ↦ if hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) <
+            manifoldMorseIndex 𝓘(ℝ, E) f x then
+          (σ x y hyx).cubicalFundamentalClassRel (hF x y) (hj x y)
+            (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl]) (hcol x y hyx) else 0) := by
+  -- In index difference one, the orientation of the rigid trajectories by their signs, in the
+  -- degree `ind x - ind y - 1 = 0`.
+  have hσ (x y : criticalPoints 𝓘(ℝ, E) f)
+      (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x) :
+      ∃ o : HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ (F x y)
+          ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
+        ∀ hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1,
+          HEq o (h.rigidTrajectoryOrientation (F := F x y) hf (hdense x y) 𝔬 hxy
+            (by rw [hF]; omega)) := by
+    have hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1 := by
+      have := hind x y
+      omega
+    have e : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
+        manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat = 0 := by omega
+    exact ⟨cast (congrArg _ e.symm) (h.rigidTrajectoryOrientation (F := F x y) hf (hdense x y) 𝔬
+      hxy (by rw [hF]; omega)), fun _ ↦ cast_heq _ _⟩
+  choose σ hσ using hσ
+  -- The unbroken trajectories are open, and in index difference one there is no boundary.
+  have hj (x y : criticalPoints 𝓘(ℝ, E) f) := IsOpen.isOpenEmbedding_subtypeVal
+    (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl
+  refine ⟨hj, fun x y _ ↦ ?_, σ, hσ, (TwistingChainSystem.isRepresenting_iff _ _).2
+    fun x y hyx ↦ ?_⟩
+  · rw [Subtype.range_coe, compl_compl]
+    exact h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf (hind x y)
+  have hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1 := by
+    have := hind x y
+    omega
+  simp only [dite_eq_left hyx]
+  exact isRepresentingChain_of_zeroEquiv_eq_trajectorySign h hf hdense 𝔬 hxy (F := F x y)
+    (by rw [hF]; omega) (hj x y) _ _ (by omega) (hF x y) (σ x y hyx) (hσ x y hyx hxy)
+    (S.mem_graded x y) (hS x y hxy)
 
 end Integral
 

@@ -298,6 +298,162 @@ theorem existsUnique_isFundamentalClassRel_of_eq_empty (k : Type) [CommRing k] [
 
 end IsMorseSmaleMap
 
+namespace IsMorseSmale
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
+  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+  {hf₁ : IsMorse 𝓘(ℝ, E) f₁} {c₀ c₁ : ι → ℝ}
+
+variable [Countable ι] (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+  (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
+  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x)
+  (hdense₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, Iio (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ y : criticalPoints 𝓘(ℝ, E) f₁, Ioi (f₁ y) ⊆ closure (range c₁))
+
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- On pairs of an unbroken trajectory and an unbroken configuration, composition at the source is
+an open embedding into the boundary, written as the complement of the unbroken configurations. -/
+theorem isOpenEmbedding_codRestrict_morseContinuationSpaceSourceComp
+    (x z : criticalPoints 𝓘(ℝ, E) f₀)
+    (y : criticalPoints 𝓘(ℝ, E) f₁)
+    (hB : ∀ p, hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y p ∈
+      (range (Subtype.val :
+        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
+          TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ) :
+    IsOpenEmbedding fun r : ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
+        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)ᶜ ↦
+      (hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y).codRestrict _
+        hB (r.1.val, r.2.val) := by
+  convert (Homeomorph.setCongr
+    (IsMorseSmaleMap.compl_range_subtypeVal_compl_morseContinuationSpaceBoundary
+      (φ := ContinuousMap.id M) (x : M) y).symm).isOpenEmbedding.comp
+      (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
+        hf₀ (fun x y ↦ Ioo_subset_Iio_self.trans (hdense₀ x))
+        (fun x y ↦ Ioo_subset_Ioi_self.trans (hdense₁ y)) x z y) using 1
+  funext r
+  exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _)
+
+include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+/-- On pairs of an unbroken configuration and an unbroken trajectory, composition at the target is
+an open embedding into the boundary, written as the complement of the unbroken configurations. -/
+theorem isOpenEmbedding_codRestrict_morseContinuationSpaceTargetComp
+    (x : criticalPoints 𝓘(ℝ, E) f₀)
+    (w y : criticalPoints 𝓘(ℝ, E) f₁)
+    (hB : ∀ p, hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y p ∈
+      (range (Subtype.val :
+        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
+          TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ) :
+    IsOpenEmbedding fun r :
+        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ ×
+          ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w y)ᶜ ↦
+      (hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y).codRestrict _
+        hB (r.1.val, r.2.val) := by
+  convert (Homeomorph.setCongr
+    (IsMorseSmaleMap.compl_range_subtypeVal_compl_morseContinuationSpaceBoundary
+      (φ := ContinuousMap.id M) (x : M) y).symm).isOpenEmbedding.comp
+      (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
+        hf₀ (fun x y ↦ Ioo_subset_Iio_self.trans (hdense₀ x))
+        (fun x y ↦ Ioo_subset_Ioi_self.trans (hdense₁ y)) x w y) using 1
+  funext r
+  exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _)
+
+end IsMorseSmale
+
+section MapsTo
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
+  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+  {hf₁ : IsMorse 𝓘(ℝ, E) f₁} {c₀ c₁ : ι → ℝ}
+
+open MonoidalCategory in
+/-- Composition at the source carries the boundary of a product of a trajectory space and a
+continuation space off the pairs of unbroken pieces. -/
+theorem mapsTo_codRestrict_morseContinuationSpaceSourceComp
+    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x) (x z : criticalPoints 𝓘(ℝ, E) f₀)
+    (y : criticalPoints 𝓘(ℝ, E) f₁)
+    (hB : ∀ p, hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y p ∈
+      (range (Subtype.val :
+        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
+          TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ) :
+    MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ →
+            TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x z)))ᶜ :
+              Set (TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x z)))).fst ⊗
+        (TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)ᶜ →
+            TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)))ᶜ :
+              Set (TopCat.of
+                (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)))).fst))
+        ((hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y).codRestrict
+          _ hB))
+      ((TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ →
+            TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x z)))ᶜ :
+              Set (TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x z)))).prodSubspace
+        (TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)ᶜ →
+            TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)))ᶜ :
+              Set (TopCat.of
+                (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)))))
+      (Subtype.val ⁻¹' range fun r : ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
+          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)ᶜ ↦
+        hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y
+          (r.1.val, r.2.val))ᶜ := by
+  rintro p hp ⟨r, hr⟩
+  obtain rfl : p = (r.1.val, r.2.val) :=
+    (isEmbedding_morseContinuationSpaceSourceComp hc₀ x z (y : M)).injective
+      ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
+  exact TopPair.mapsTo_prodSubspace_compl_range_prodMap hp ⟨r, rfl⟩
+
+open MonoidalCategory in
+/-- Composition at the target carries the boundary of a product of a continuation space and a
+trajectory space off the pairs of unbroken pieces. -/
+theorem mapsTo_codRestrict_morseContinuationSpaceTargetComp
+    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x) (x : criticalPoints 𝓘(ℝ, E) f₀)
+    (w y : criticalPoints 𝓘(ℝ, E) f₁)
+    (hB : ∀ p, hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y p ∈
+      (range (Subtype.val :
+        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
+          TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ) :
+    MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ →
+            TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)))ᶜ :
+              Set (TopCat.of
+                (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)))).fst ⊗
+        (TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w y)ᶜ →
+            TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ w y)))ᶜ :
+              Set (TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ w y)))).fst))
+        ((hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y).codRestrict
+          _ hB))
+      ((TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ →
+            TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)))ᶜ :
+              Set (TopCat.of
+                (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)))).prodSubspace
+        (TopPair.ofSubset ((range (Subtype.val :
+          ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w y)ᶜ →
+            TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ w y)))ᶜ :
+              Set (TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ w y)))))
+      (Subtype.val ⁻¹' range fun r :
+          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ ×
+            ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w y)ᶜ ↦
+        hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y
+          (r.1.val, r.2.val))ᶜ := by
+  rintro p hp ⟨r, hr⟩
+  obtain rfl : p = (r.1.val, r.2.val) :=
+    (isEmbedding_morseContinuationSpaceTargetComp hc₁ (x : M) w y).injective
+      ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
+  exact TopPair.mapsTo_prodSubspace_compl_range_prodMap hp ⟨r, rfl⟩
+
+end MapsTo
+
 namespace IsMorseSmalePair
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -413,136 +569,6 @@ theorem dense_setOf_mem_range_morseContinuationSpaceComp (x : criticalPoints �
       b.property), Nat.cast_le.2 (h.manifoldMorseIndex_le_of_mem_morseContinuationSpace h₀ h₁ hf₀
         d.property), (⟨d, hd⟩, ⟨b, hb⟩), hdb⟩
 
-
-include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
-/-- On pairs of an unbroken trajectory and an unbroken configuration, composition at the source is
-an open embedding into the boundary, written as the complement of the unbroken configurations. -/
-theorem isOpenEmbedding_codRestrict_morseContinuationSpaceSourceComp
-    (x z : criticalPoints 𝓘(ℝ, E) f₀)
-    (y : criticalPoints 𝓘(ℝ, E) f₁)
-    (hB : ∀ p, hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y p ∈
-      (range (Subtype.val :
-        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
-          TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ) :
-    IsOpenEmbedding fun r : ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
-        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)ᶜ ↦
-      (hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y).codRestrict _
-        hB (r.1.val, r.2.val) := by
-  convert (Homeomorph.setCongr
-    (IsMorseSmaleMap.compl_range_subtypeVal_compl_morseContinuationSpaceBoundary
-      (φ := ContinuousMap.id M) (x : M) y).symm).isOpenEmbedding.comp
-      (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
-        hf₀ (fun x y ↦ Ioo_subset_Iio_self.trans (hdense₀ x))
-        (fun x y ↦ Ioo_subset_Ioi_self.trans (hdense₁ y)) x z y) using 1
-  funext r
-  exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _)
-
-include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
-/-- On pairs of an unbroken configuration and an unbroken trajectory, composition at the target is
-an open embedding into the boundary, written as the complement of the unbroken configurations. -/
-theorem isOpenEmbedding_codRestrict_morseContinuationSpaceTargetComp
-    (x : criticalPoints 𝓘(ℝ, E) f₀)
-    (w y : criticalPoints 𝓘(ℝ, E) f₁)
-    (hB : ∀ p, hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y p ∈
-      (range (Subtype.val :
-        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
-          TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ) :
-    IsOpenEmbedding fun r :
-        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ ×
-          ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w y)ᶜ ↦
-      (hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y).codRestrict _
-        hB (r.1.val, r.2.val) := by
-  convert (Homeomorph.setCongr
-    (IsMorseSmaleMap.compl_range_subtypeVal_compl_morseContinuationSpaceBoundary
-      (φ := ContinuousMap.id M) (x : M) y).symm).isOpenEmbedding.comp
-      (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
-        hf₀ (fun x y ↦ Ioo_subset_Iio_self.trans (hdense₀ x))
-        (fun x y ↦ Ioo_subset_Ioi_self.trans (hdense₁ y)) x w y) using 1
-  funext r
-  exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _)
-
-omit [Countable ι] in
-open MonoidalCategory in
-/-- Composition at the source carries the boundary of a product of a trajectory space and a
-continuation space off the pairs of unbroken pieces. -/
-theorem mapsTo_codRestrict_morseContinuationSpaceSourceComp
-    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x) (x z : criticalPoints 𝓘(ℝ, E) f₀)
-    (y : criticalPoints 𝓘(ℝ, E) f₁)
-    (hB : ∀ p, hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y p ∈
-      (range (Subtype.val :
-        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
-          TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ) :
-    MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range (Subtype.val :
-          ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ →
-            TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x z)))ᶜ :
-              Set (TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x z)))).fst ⊗
-        (TopPair.ofSubset ((range (Subtype.val :
-          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)ᶜ →
-            TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)))ᶜ :
-              Set (TopCat.of
-                (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)))).fst))
-        ((hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y).codRestrict
-          _ hB))
-      ((TopPair.ofSubset ((range (Subtype.val :
-          ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ →
-            TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x z)))ᶜ :
-              Set (TopCat.of (hX₀.morseBrokenTrajectorySpace c₀ x z)))).prodSubspace
-        (TopPair.ofSubset ((range (Subtype.val :
-          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)ᶜ →
-            TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)))ᶜ :
-              Set (TopCat.of
-                (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)))))
-      (Subtype.val ⁻¹' range fun r : ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
-          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ z y)ᶜ ↦
-        hX₀.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX₁ hf₁ hc₀ x z y
-          (r.1.val, r.2.val))ᶜ := by
-  rintro p hp ⟨r, hr⟩
-  obtain rfl : p = (r.1.val, r.2.val) :=
-    (isEmbedding_morseContinuationSpaceSourceComp hc₀ x z (y : M)).injective
-      ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-  exact TopPair.mapsTo_prodSubspace_compl_range_prodMap hp ⟨r, rfl⟩
-
-omit [Countable ι] in
-open MonoidalCategory in
-/-- Composition at the target carries the boundary of a product of a continuation space and a
-trajectory space off the pairs of unbroken pieces. -/
-theorem mapsTo_codRestrict_morseContinuationSpaceTargetComp
-    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₁), c₁ i ≠ f₁ x) (x : criticalPoints 𝓘(ℝ, E) f₀)
-    (w y : criticalPoints 𝓘(ℝ, E) f₁)
-    (hB : ∀ p, hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y p ∈
-      (range (Subtype.val :
-        ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
-          TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ) :
-    MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range (Subtype.val :
-          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ →
-            TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)))ᶜ :
-              Set (TopCat.of
-                (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)))).fst ⊗
-        (TopPair.ofSubset ((range (Subtype.val :
-          ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w y)ᶜ →
-            TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ w y)))ᶜ :
-              Set (TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ w y)))).fst))
-        ((hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y).codRestrict
-          _ hB))
-      ((TopPair.ofSubset ((range (Subtype.val :
-          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ →
-            TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)))ᶜ :
-              Set (TopCat.of
-                (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)))).prodSubspace
-        (TopPair.ofSubset ((range (Subtype.val :
-          ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w y)ᶜ →
-            TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ w y)))ᶜ :
-              Set (TopCat.of (hX₁.morseBrokenTrajectorySpace c₁ w y)))))
-      (Subtype.val ⁻¹' range fun r :
-          ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x w)ᶜ ×
-            ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w y)ᶜ ↦
-        hX₀.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX₁ hf₁ hc₁ x w y
-          (r.1.val, r.2.val))ᶜ := by
-  rintro p hp ⟨r, hr⟩
-  obtain rfl : p = (r.1.val, r.2.val) :=
-    (isEmbedding_morseContinuationSpaceTargetComp hc₁ (x : M) w y).injective
-      ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-  exact TopPair.mapsTo_prodSubspace_compl_range_prodMap hp ⟨r, rfl⟩
 
 include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- The existence of representing continuation chain systems, for families of subsets `B₀`, `B₁`
@@ -711,11 +737,11 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
       morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁
         (hIoo₁ w y) p
   · -- `hκj`
-    exact fun x z y _ _ ↦ isOpenEmbedding_codRestrict_morseContinuationSpaceSourceComp h₀ h₁ hf₀ hc₀
-      hc₁ hdense₀ hdense₁ x z y _
+    exact fun x z y _ _ ↦ h₀.isOpenEmbedding_codRestrict_morseContinuationSpaceSourceComp h₁ hf₀
+      hc₀ hc₁ hdense₀ hdense₁ x z y _
   · -- `hκ'j`
-    exact fun x w y _ _ ↦ isOpenEmbedding_codRestrict_morseContinuationSpaceTargetComp h₀ h₁ hf₀ hc₀
-      hc₁ hdense₀ hdense₁ x w y _
+    exact fun x w y _ _ ↦ h₀.isOpenEmbedding_codRestrict_morseContinuationSpaceTargetComp h₁ hf₀
+      hc₀ hc₁ hdense₀ hdense₁ x w y _
   · -- `hU`
     exact fun x y _ ↦ dense_setOf_mem_range_morseContinuationSpaceComp h h₀ h₁ hf₀ hc₀ hc₁ hdense₀
       hdense₁ x y

@@ -548,6 +548,27 @@ end Face
 
 end HomologicalOrientation
 
+/-- **The product of two weighted point classes along a face map.** For an open embedding
+`φ : N₁ × N₂ → Y` into a `T₁` space, a point `r` of `N₁ × N₂` and integers `s` and `t`, the local
+cross product of `s` times the class of `r.1` and `t` times the class of `r.2`, restricted to `{r}`
+and carried along `φ`, is `s * t` times the class of `φ r`. This is the product orientation along a
+face of two zero-dimensional orientations by signs, the left side of the face conditions
+`TauCeti.HomologicalOrientation.face_eq_negOnePow_smul_boundary` and
+`TauCeti.HomologicalOrientation.face_eq_boundary` for them. -/
+theorem localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_zsmul_localHomologyPointClass
+    {N₁ N₂ Y : Type} [TopologicalSpace N₁] [TopologicalSpace N₂] [TopologicalSpace Y] [T1Space Y]
+    {φ : N₁ × N₂ → Y} (hφ : IsOpenEmbedding φ) (r : N₁ × N₂) (s t : ℤ) :
+    (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r (0 + 0)).hom
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
+          (localHomologyCross {r.1} {r.2} 0 0
+            ((s • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.1} r.1 1) ⊗ₜ
+              (t • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.2} r.2 1)))) =
+      (s * t) • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {φ r} (φ r) 1 := by
+  rw [← map_zsmul, ← map_zsmul, localHomologyCross_localHomologyPointClass_tmul,
+    localHomologyPointClass_restriction_apply, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyPointClass_map_apply, smul_mul_smul_comm, mul_one, map_zsmul,
+    ContinuousMap.coe_mk]
+
 /-- **A face map carries the boundary of its source off the interior of its face.** Let `X₁` and
 `X₂` be Hausdorff spaces containing manifolds `N₁` and `N₂` as open subsets `ι₁(N₁)` and `ι₂(N₂)`
 with collared complements, and let `f : X₁ × X₂ → X` land in a set `B` and be an open embedding
