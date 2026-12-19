@@ -57,21 +57,24 @@ contour integral itself is not formalized here.
 
 A parametrix computes the powers up to an explicit correction. If bounded operators `B t` invert
 `A + t` up to remainders `R t`, that is `(A + t) B t = 1 + R t` for `t > 0`, then
-`(A + t)⁻¹ = B t - (A + t)⁻¹ R t`, and for remainders that are measurable and bounded in `t`
+`(A + t)⁻¹ = B t - (A + t)⁻¹ R t`. If `R` is a.e. strongly measurable and essentially bounded in
+operator norm on `(0, ∞)`, then
 
 `A^{-σ} = (sin (π σ) / π) (∫₀^∞ t ^ (-σ) B t dt - ∫₀^∞ t ^ (-σ) (A + t)⁻¹ R t dt)`.
 
-The correction inherits the regularity of the remainders: if `R t = A^{-s} R' t` with `R'` bounded,
-it is `A^{-s}` times a bounded operator, since the resolvents and the powers commute.
+The correction inherits the regularity of the remainders. If `R t = A^{-s} R' t` for `s ≥ 0`,
+with `R'` a.e. strongly measurable and essentially bounded on `(0, ∞)`, the correction is
+`A^{-s}` times a bounded operator since the resolvents and the powers commute.
 
-A parametrix is often available only for large spectral parameters, `t > T`. Below `T` the
+A parametrix is often available only for large spectral parameters `t > T ≥ 0`. Below `T` the
 resolvent is expanded in the integer powers of the Green operator,
 
 `(A + t)⁻¹ = ∑_{k < K} (-t) ^ k A^{-(k + 1)} + (-t) ^ K A^{-K} (A + t)⁻¹`,
 
 so `∫₀^T t ^ (-σ) (A + t)⁻¹ dt` is the combination `∑_{k < K} c_k A^{-(k + 1)}` with
 `c_k = (-1) ^ k T ^ (k + 1 - σ) / (k + 1 - σ)`, up to `A^{-K}` times a bounded operator. For
-remainders `A^{-s} R' t`, `t > T`, and natural `K ≥ s` this gives
+remainders `A^{-s} R' t` with `R'` a.e. strongly measurable and essentially bounded on `(T, ∞)`,
+and natural `K ≥ s`, this gives
 
 `A^{-σ} = (sin (π σ) / π) (∫_T^∞ t ^ (-σ) B t dt + ∑_{k < K} c_k A^{-(k + 1)}) - A^{-s} S`
 
@@ -85,6 +88,8 @@ for a bounded `S`.
   `A^{-(s + t)} = A^{-s} A^{-t}` (`LinearPMap.negPow_add`), so any two of them commute
   (`LinearPMap.commute_negPow_negPow`). It is compact for every `s > 0`
   (`LinearPMap.isCompactOperator_negPow`).
+* `LinearPMap.negPow_eq_zero_of_not_nonneg`: if the Green operator fails to be nonnegative,
+  the functional calculus gives `A^{-s} = 0` for every `s ≥ 0`.
 * `LinearPMap.negPow_apply_of_apply_eq_smul`: `A^{-s} u = λ^{-s} u` on eigenvectors.
 * `LinearPMap.continuous_negPow`: along a family of operators with nonnegative quadratic forms
   whose Green operators depend continuously on a parameter in operator norm, so do the negative
@@ -97,6 +102,9 @@ for a bounded `S`.
 * `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,
   `LinearPMap.negPow_mem_range_iff_of_negPow_eq`: if `A^{-τ}` and `A^{-(σ + τ)}` map `H`
   isomorphically onto normed spaces `X` and `Y`, then `A^{-σ}` maps `X` isomorphically onto `Y`.
+* `LinearPMap.nonneg_and_ker_eq_bot_of_denseRange_negPow`: for any self-adjoint operator with
+  compact resolvent, dense range of `A^{-s}` implies nonnegativity of the quadratic form and,
+  for `s > 0`, triviality of the kernel.
 * `LinearPMap.posPow`: the positive power `A^s`, a self-adjoint operator
   (`LinearPMap.isSelfAdjoint_posPow`) inverse to `A^{-s}`
   (`LinearPMap.posPow_negPow`, `LinearPMap.negPow_posPow`), with `A^1 = A`
@@ -140,13 +148,12 @@ for a bounded `S`.
   `LinearPMap.exists_negPow_eq_integral_Ioi_add_sum_sub_comp_of_continuousOn` for remainders in a
   normed space `X` that `A^{-s}` maps `H` isomorphically onto.
 * `LinearPMap.commute_negPow` and `LinearPMap.posPow_apply_of_commute`: a bounded operator
-  commuting with `A`, such as the unitary action of a symmetry group, commutes with every power
-  and preserves its domain.
+  commuting with `A` commutes with all its Green powers and their graph inverses, even when
+  `A` has nontrivial kernel.
 * `LinearPMap.Intertwines.comp_negPow` and `LinearPMap.Intertwines.posPow`: a bounded operator
-  `X : H → K` intertwining two strictly positive operators, `X A ⊆ B X`, intertwines their powers,
-  `X A^{-s} = B^{-s} X` and `X A^s ⊆ B^s X`. The negative powers are the same continuous
-  function of the two Green operators, which `X` intertwines, so this follows from
-  `ContinuousLinearMap.comp_cfc_eq_cfc_comp`.
+  intertwining two strictly positive operators also intertwines their powers. More generally
+  it suffices that their Green operators agree on whether they are nonnegative and, for the
+  graph inverses, that the Green powers agree on whether they are injective.
 
 ## References
 
@@ -182,14 +189,20 @@ compact resolvent: the power `G ^ s` of its Green operator `G` in the continuous
 calculus. When `A` is strictly positive, `G = A⁻¹`, and `A^{-s}` acts on an eigenvector of `A`
 for the eigenvalue `λ` as multiplication by `λ^{-s}` (`LinearPMap.negPow_apply_of_apply_eq_smul`).
 When `A` has nonnegative quadratic form, the identity power `A^{-0}` is the identity operator
-(`LinearPMap.negPow_zero`). The definition is meaningful only for such `A`: otherwise `G` is not
-positive and `A^{-s}` is the junk value `0`. -/
+(`LinearPMap.negPow_zero`). Otherwise the Green operator fails to be nonnegative and the
+functional calculus gives `A^{-s} = 0` (`LinearPMap.negPow_eq_zero_of_not_nonneg`). -/
 def negPow (s : ℝ≥0) : H →L[ℂ] H :=
   A.greenOperator hA h ^ (s : ℝ)
 
 variable {hA h}
 
 theorem negPow_def (s : ℝ≥0) : A.negPow hA h s = A.greenOperator hA h ^ (s : ℝ) := (rfl)
+
+/-- If the Green operator is not nonnegative, the functional calculus gives `A^{-s} = 0`
+for every real `s ≥ 0`, including `s = 0`. -/
+theorem negPow_eq_zero_of_not_nonneg (hG : ¬ 0 ≤ A.greenOperator hA h) (s : ℝ≥0) :
+    A.negPow hA h s = 0 := by
+  rw [negPow_def, CFC.rpow_def, cfc_apply_of_not_predicate _ hG]
 
 /-- The negative powers are positive operators. -/
 theorem negPow_nonneg (s : ℝ≥0) : 0 ≤ A.negPow hA h s :=
@@ -239,7 +252,7 @@ theorem re_inner_negPow_apply_eq_norm_sq (s : ℝ≥0) (f : H) :
 /-- Powers of negative powers: `(A^{-s})^t = A^{-s t}`. -/
 theorem negPow_rpow (s : ℝ≥0) (t : ℝ≥0) : A.negPow hA h s ^ (t : ℝ) = A.negPow hA h (s * t) := by
   simp only [negPow_def, NNReal.coe_mul]
-  exact CFC.rpow_rpow_of_exponent_nonneg _ _ _ s.property t.property
+  exact CFC.rpow_rpow_of_exponent_nonneg _ _ _ s.val_nonneg t.val_nonneg
       (greenOperator_nonneg hA h hpos)
 
 /-- Natural powers: `A^{-n} = G ^ n`. -/
@@ -259,7 +272,7 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (
   rw [negPow_def, CFC.rpow_eq_cfc_real hG]
   refine ((A.isCompactOperator_greenOperator hA h).cfc_apply_of_apply_eq_smul
     (fun x : ℝ ↦ x ^ (s : ℝ)) (inv_ne_zero hlam.ne') hGu
-    (Real.continuous_rpow_const s.property).continuousOn hG.isSelfAdjoint).trans ?_
+    (Real.continuous_rpow_const s.val_nonneg).continuousOn hG.isSelfAdjoint).trans ?_
   rw [Real.inv_rpow hlam.le, Real.rpow_neg hlam.le]
 
 /-- The negative powers of a strictly positive operator are injective. -/
@@ -432,7 +445,12 @@ variable (A) in
 `A` with compact resolvent: the inverse of the negative power `A^{-s}`, defined on its range. It is
 self-adjoint (`LinearPMap.isSelfAdjoint_posPow`), equal to `A` for `s = 1`
 (`LinearPMap.posPow_one`), and acts on an eigenvector of `A` for the eigenvalue `λ` as
-multiplication by `λ^s` (`LinearPMap.posPow_apply_of_apply_eq_smul`). -/
+multiplication by `λ^s` (`LinearPMap.posPow_apply_of_apply_eq_smul`).
+
+More generally, the domain is always the range of the Green power. If that power is
+noninjective, the graph inverse acts as zero on its domain
+(`LinearPMap.inverse_apply_eq_zero_of_ker_ne_bot`). This convention differs from the usual spectral
+power on the orthogonal complement of a nontrivial kernel. -/
 def posPow (s : ℝ≥0) : H →ₗ.[ℂ] H :=
   ((A.negPow hA h s : H →ₗ[ℂ] H).toPMap ⊤).inverse
 
@@ -450,18 +468,55 @@ theorem negPow_mem_posPow_domain (s : ℝ≥0) (f : H) :
     A.negPow hA h s f ∈ (A.posPow hA h s).domain :=
   ContinuousLinearMap.apply_mem_domain_inverse_toPMap_top _ f
 
-/-- **Nesting of domains.** The domains of the positive powers decrease: for `s ≤ t`, the domain of
-`A^t` is contained in that of `A^s`. -/
-theorem posPow_domain_antitone (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) :
-    Antitone fun s ↦ (A.posPow hA h s).domain := by
+/-- **Nesting of domains.** For `s ≤ t`, the reduced domain of `A^t` lies in that of `A^s`,
+even for a nontrivial kernel. Outside the nonnegative cone both domains are zero. -/
+theorem posPow_domain_antitone : Antitone fun s ↦ (A.posPow hA h s).domain := by
   intro s t hst
   dsimp only
   rw [posPow_domain, posPow_domain]
+  by_cases hG : 0 ≤ A.greenOperator hA h
+  case neg => rw [negPow_eq_zero_of_not_nonneg hG, negPow_eq_zero_of_not_nonneg hG]
+  have hpos := (greenOperator_nonneg_iff hA h).mp hG
   rintro _ ⟨f, rfl⟩
   -- `A^{-t} f = A^{-s} (A^{-(t - s)} f)`.
   refine ⟨A.negPow hA h (t - s) f, ?_⟩
   simp only [ContinuousLinearMap.coe_coe]
   rw [← mul_apply_eq_comp, ← negPow_add hpos, add_tsub_cancel_of_le hst]
+
+/-- For a self-adjoint operator with compact resolvent, dense range of a Green power forces
+nonnegativity of the quadratic form. A positive exponent also forces the kernel to be trivial.
+The exponent restriction is sharp since the zeroth power of any nonnegative operator is the
+identity, even in the presence of a kernel. -/
+theorem nonneg_and_ker_eq_bot_of_denseRange_negPow {σ : ℝ≥0}
+    (hσd : DenseRange (A.negPow hA h σ)) :
+    (∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) ∧ (0 < σ → A.ker = ⊥) := by
+  -- If the Green operator were not nonnegative, its real power would vanish.
+  have hG : 0 ≤ A.greenOperator hA h := by
+    by_contra hG
+    have hall (f : H) : f = 0 := by
+      refine hσd.induction_on f (isClosed_eq continuous_id continuous_const) fun g ↦ ?_
+      rw [negPow_eq_zero_of_not_nonneg hG, _root_.zero_apply]
+    exact hG (le_of_eq (ContinuousLinearMap.ext fun f ↦ (hall _).symm))
+  have hpos := (greenOperator_nonneg_iff hA h).mp hG
+  refine ⟨hpos, fun hσ ↦ ?_⟩
+  have hnd (n : ℕ) : DenseRange (A.negPow hA h (n * σ)) := by
+    induction n with
+    | zero =>
+      rw [Nat.cast_zero, zero_mul, negPow_zero hpos]
+      exact Function.surjective_id.denseRange
+    | succ n ih =>
+      rw [Nat.cast_succ, add_one_mul, negPow_add hpos]
+      exact ih.comp hσd (ContinuousLinearMap.continuous _)
+  -- A sufficiently high iterate has dense range contained in the range of `G`.
+  obtain ⟨n, hn⟩ := exists_nat_ge (1 / σ)
+  rw [← Submodule.orthogonal_eq_top_iff, Submodule.eq_top_iff']
+  intro f
+  refine (hnd n).induction_on f A.ker.isClosed_orthogonal fun g ↦ ?_
+  have hmem := posPow_domain_antitone (hA := hA) (h := h)
+    ((div_le_iff₀ hσ).1 hn) (negPow_mem_posPow_domain _ g)
+  dsimp only at hmem
+  rw [posPow_domain, negPow_one hpos, range_greenOperator] at hmem
+  exact hmem.2
 
 /-- **The identity power.** `A^0` is defined everywhere and is the identity. -/
 theorem posPow_zero (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) :
@@ -1237,6 +1292,49 @@ theorem exists_negPow_eq_integral_sub_comp_of_continuousOn {X : Type*} [NormedAd
 
 end ApproximateResolvent
 
+/-! ### Intertwining operators -/
+
+section Intertwines
+
+variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+  {hA h} {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B} {h' : B.HasCompactResolvent} {X : H →L[ℂ] K}
+
+/-- **Intertwiners of Green powers.** Suppose `X A ⊆ B X` for self-adjoint operators with
+compact resolvent. If both Green operators are nonnegative then `X G_A^s = G_B^s X` for
+every real `s ≥ 0`, even with nontrivial kernels. If neither is nonnegative, both powers
+are zero by convention and the same identity holds. -/
+theorem Intertwines.comp_negPow (hX : A.Intertwines B X)
+    (hG : 0 ≤ A.greenOperator hA h ↔ 0 ≤ B.greenOperator hB h') (s : ℝ≥0) :
+    X ∘L A.negPow hA h s = B.negPow hB h' s ∘L X := by
+  by_cases hGA : 0 ≤ A.greenOperator hA h
+  case neg =>
+    rw [negPow_eq_zero_of_not_nonneg hGA, negPow_eq_zero_of_not_nonneg (mt hG.mpr hGA),
+      ContinuousLinearMap.comp_zero, ContinuousLinearMap.zero_comp]
+  have hGB := hG.mp hGA
+  have hXG : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X := hX.comp_greenOperator
+  rw [negPow_def, negPow_def, CFC.rpow_eq_cfc_real hGA, CFC.rpow_eq_cfc_real hGB,
+    cfc_real_eq_complex _ hGA.isSelfAdjoint, cfc_real_eq_complex _ hGB.isSelfAdjoint]
+  exact X.comp_cfc_eq_cfc_comp hXG
+    (by rwa [hGA.isSelfAdjoint.star_eq, hGB.isSelfAdjoint.star_eq]) _
+
+/-- **Intertwiners of positive powers.** Under the hypotheses of
+`LinearPMap.Intertwines.comp_negPow`, suppose that the two Green powers at `s` are both injective
+or both noninjective. Then `X` maps the reduced domain of `A^s` into that of `B^s` and intertwines
+the graph inverses there. For strictly positive operators the powers are always injective.
+In the noninjective case the graph inverses both act as zero on their domains. -/
+theorem Intertwines.posPow (hX : A.Intertwines B X)
+    (hG : 0 ≤ A.greenOperator hA h ↔ 0 ≤ B.greenOperator hB h') (s : ℝ≥0)
+    (hinj : Function.Injective (A.negPow hA h s) ↔ Function.Injective (B.negPow hB h' s)) :
+    (A.posPow hA h s).Intertwines (B.posPow hB h' s) X := by
+  have hneg := (ContinuousLinearMap.intertwines_toPMap_top_iff _ _ _).mpr (hX.comp_negPow hG s)
+  unfold LinearPMap.posPow
+  apply hneg.inverse
+  rw [LinearMap.toPMap_ker, LinearMap.toPMap_ker, top_inf_eq, top_inf_eq,
+    LinearMap.ker_eq_bot, LinearMap.ker_eq_bot]
+  exact hinj
+
+end Intertwines
+
 /-! ### Operators commuting with `A` -/
 
 section Commute
@@ -1245,76 +1343,21 @@ variable {hA h} {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domai
   (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u))
 include hUA
 
-/-- **Equivariance of the negative powers.** A bounded operator commuting with a strictly
-positive operator `A`, such as the unitary action of a symmetry group of `A`, commutes with every
-negative power `A^{-s}`. -/
-theorem commute_negPow (hker : A.ker = ⊥) (s : ℝ≥0) : Commute (A.negPow hA h s) U := by
-  rw [negPow_def, CFC.rpow_def]
-  exact Commute.cfc_nnreal (A.commute_greenOperator hA h hUdom hUA hker) _
+/-- **Equivariance of the negative powers.** A bounded operator preserving the domain of
+a self-adjoint operator `A` with compact resolvent and commuting with `A` there commutes with
+every Green power `A^{-s}`, even when `A` has nontrivial kernel. -/
+theorem commute_negPow (s : ℝ≥0) : Commute (A.negPow hA h s) U :=
+  (Intertwines.comp_negPow ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩ Iff.rfl s).symm
 
-end Commute
-
-/-! ### Intertwining operators -/
-
-section Intertwines
-
-variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
-  {hA h} {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B} {h' : B.HasCompactResolvent} {X : H →L[ℂ] K}
-
-variable (hposA : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hkerA : A.ker = ⊥)
-  (hposB : ∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : K)⟫_ℂ) (hkerB : B.ker = ⊥)
-include hposA hkerA hposB hkerB
-
-/-- **Intertwiners of the spectral powers.** If a bounded operator `X : H → K` intertwines two
-strictly positive self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
-intertwines their negative powers: `X A^{-s} = B^{-s} X` for every real `s ≥ 0`. For a unitary `X`
-this says that unitarily equivalent operators have unitarily equivalent powers; `X` need not be
-invertible, and `H` and `K` may differ. -/
-theorem Intertwines.comp_negPow (hX : A.Intertwines B X) (s : ℝ≥0) :
-    X ∘L A.negPow hA h s = B.negPow hB h' s ∘L X := by
-  -- `A^{-s}` and `B^{-s}` are the same continuous function of the self-adjoint Green operators,
-  -- which `X` intertwines.
-  have hGA := greenOperator_nonneg hA h hposA
-  have hGB := greenOperator_nonneg hB h' hposB
-  have hXG : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X :=
-    hX.comp_greenOperator hkerA hkerB
-  rw [negPow_def, negPow_def, CFC.rpow_eq_cfc_real hGA, CFC.rpow_eq_cfc_real hGB,
-    cfc_real_eq_complex _ hGA.isSelfAdjoint, cfc_real_eq_complex _ hGB.isSelfAdjoint]
-  exact X.comp_cfc_eq_cfc_comp hXG
-    (by rwa [hGA.isSelfAdjoint.star_eq, hGB.isSelfAdjoint.star_eq]) _
-
-/-- **Intertwiners of the positive powers.** If a bounded operator `X : H → K` intertwines two
-strictly positive self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
-intertwines their positive powers: it maps the domain of `A^s` into that of `B^s`, and
-`X A^s u = B^s X u` there, for every real `s ≥ 0`. -/
-theorem Intertwines.posPow (hX : A.Intertwines B X) (s : ℝ≥0) :
-    (A.posPow hA h s).Intertwines (B.posPow hB h' s) X := by
-  -- `u = A^{-s} (A^s u)`, so `X u = X A^{-s} (A^s u) = B^{-s} (X (A^s u))`.
-  have hneg (u : (A.posPow hA h s).domain) :
-      B.negPow hB h' s (X (A.posPow hA h s u)) = X u := by
-    rw [← ContinuousLinearMap.comp_apply, ← hX.comp_negPow hposA hkerA hposB hkerB s,
-      ContinuousLinearMap.comp_apply, negPow_posPow hposA hkerA]
-  exact ⟨fun u ↦ (posPow_apply_of_negPow_apply_eq hposB hkerB (hneg u)).1,
-    fun u ↦ (posPow_apply_of_negPow_apply_eq hposB hkerB (hneg u)).2.symm⟩
-
-end Intertwines
-
-section Commute
-
-variable {hA h} {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
-  (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u))
-include hUA
-
-/-- **Equivariance of the positive powers.** A bounded operator `U` commuting with a strictly
-positive operator `A` preserves the domain of every positive power `A^s` and commutes with it.
-This is the case `B = A` of `LinearPMap.Intertwines.posPow`. -/
-theorem posPow_apply_of_commute (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
-    (hker : A.ker = ⊥) (s : ℝ≥0) (u : (A.posPow hA h s).domain) :
+/-- **Equivariance of the positive powers.** A bounded operator `U` preserving the domain of
+a self-adjoint operator `A` with compact resolvent and commuting with `A` there preserves the
+reduced domain of every positive power and commutes with its action. This uses the graph
+inverse convention of `LinearPMap.posPow`, including for noninjective Green powers. -/
+theorem posPow_apply_of_commute (s : ℝ≥0) (u : (A.posPow hA h s).domain) :
     ∃ hu : U u ∈ (A.posPow hA h s).domain,
       A.posPow hA h s ⟨U u, hu⟩ = U (A.posPow hA h s u) := by
   have hX : (A.posPow hA h s).Intertwines (A.posPow hA h s) U :=
-    Intertwines.posPow hpos hker hpos hker
-      ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩ s
+    Intertwines.posPow ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩ Iff.rfl s Iff.rfl
   exact ⟨hX.mem_domain u, (hX.apply_eq u).symm⟩
 
 end Commute

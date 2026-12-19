@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Units.Equiv
 public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.Data.Fin.Tuple.Embedding

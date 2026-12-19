@@ -46,6 +46,9 @@ homomorphisms `N → 𝔾ₐ`, and a point `n` of `N` is read as the linear form
   radical is.
 * `TauCeti.FiniteTypeCommHopfAlgCat.isNormal_reducedConnectedCenter_unipotentRadicalDefiningIdeal`:
   for reduced `G`, it is normal in `G`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.
+    isUnipotentRadicalCandidate_reducedConnectedCenter_unipotentRadicalDefiningIdeal`: for reduced
+  `G`, it is a connected normal smooth unipotent subgroup.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenterVectorGroupEquiv`: in characteristic
   zero, the identification of the centre with the vector group on its primitive elements.
 * `TauCeti.FiniteTypeCommHopfAlgCat.finite_skewPrimitive_unipotentRadicalCenter`:
@@ -96,6 +99,16 @@ characteristic in the normal subgroup `R_u(G)`. -/
 theorem isNormal_reducedConnectedCenter_unipotentRadicalDefiningIdeal [IsReduced G] :
     (unipotentRadicalDefiningIdeal G).reducedConnectedCenter.IsNormal :=
   (isNormal_unipotentRadicalDefiningIdeal G).reducedConnectedCenter
+
+/-- The reduced connected centre of the unipotent radical of a reduced affine group `G` is a
+connected normal smooth unipotent subgroup of `G`. -/
+theorem isUnipotentRadicalCandidate_reducedConnectedCenter_unipotentRadicalDefiningIdeal
+    [IsReduced G] :
+    HopfIdeal.IsUnipotentRadicalCandidate G
+      (unipotentRadicalDefiningIdeal G).reducedConnectedCenter :=
+  .mk (isNormal_reducedConnectedCenter_unipotentRadicalDefiningIdeal G)
+    (HopfIdeal.geometricallyConnected_reducedConnectedCenter _)
+    (HopfIdeal.smoothUnipotent_reducedConnectedCenter (geometricallyUnipotent_unipotentRadical G))
 
 variable [CharZero k]
 

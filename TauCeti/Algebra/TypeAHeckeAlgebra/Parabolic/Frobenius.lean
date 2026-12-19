@@ -73,7 +73,7 @@ theorem basisTw_repr_parabolicExpectation (J : Set (Fin (n - 1)))
     split_ifs with hv
     · simp [Module.Basis.repr_self, ← coe_basisTw, Finsupp.single_apply,
         Subtype.ext_iff, eq_comm]
-    · rw [map_zero, Finsupp.zero_apply, ← coe_basisTw, Module.Basis.repr_self]
+    · rw [map_zero, zero_apply, ← coe_basisTw, Module.Basis.repr_self]
       simp [show (w : W) ≠ v from fun h => hv (h ▸ w.property)]
   simpa only [LinearMap.comp_apply, Module.Basis.coord_apply, parabolicBasis_repr_apply] using
     LinearMap.congr_fun h x
@@ -233,7 +233,7 @@ theorem parabolicCosetEquivRight_symm_apply (J : Set (Fin (n - 1)))
     (parabolicCosetEquivRight q cs J).symm x d =
       parabolicExpectation cs J (Tw q cs (d : W)⁻¹ * x) := by
   classical
-  have h : Finsupp.lapply d ∘ₗ (parabolicCosetEquivRight q cs J).symm.toLinearMap =
+  have h : FunLike.evalLinearMap _ _ d ∘ₗ (parabolicCosetEquivRight q cs J).symm.toLinearMap =
       parabolicExpectation cs J ∘ₗ LinearMap.mulLeft R (Tw q cs (d : W)⁻¹) := by
     apply (basisTw q cs).ext
     intro w
@@ -241,7 +241,7 @@ theorem parabolicCosetEquivRight_symm_apply (J : Set (Fin (n - 1)))
     simp only [cs.minimalCosetRepProdParabolicEquiv_apply, coe_basisTw,
       ← Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep e.property v.property)]
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearMap.mulLeft_apply, Finsupp.lapply_apply]
+      LinearMap.mulLeft_apply, FunLike.evalLinearMap_apply]
     rw [← coe_parabolicBasis_apply cs J v, parabolicCosetEquivRight_symm_Tw_mul,
       ← mul_assoc, parabolicExpectation_mul_coe, parabolicExpectation_Tw_inv_mul_Tw]
     by_cases hde : d = e <;> simp [hde]

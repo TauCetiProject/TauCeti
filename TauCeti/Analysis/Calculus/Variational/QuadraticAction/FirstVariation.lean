@@ -161,19 +161,6 @@ private theorem aestronglyMeasurable_quadraticFirstVariation {μ : Measure ℝ}
   exact (((hDη.bilin_apply hw hw).div₀ aestronglyMeasurable_const).add
     (hB.bilin_apply hw hν)).add hDVη
 
-/-- Continuous coefficients along a compact interval and a square-integrable velocity give an
-interval-integrable quadratic action density. -/
-theorem intervalIntegrable_quadraticDensity {a b : ℝ} (hab : a ≤ b)
-    {G₀ : ℝ → E →L[ℝ] E →L[ℝ] ℝ} {V₀ : ℝ → ℝ} {w : ℝ → E}
-    (hG : ContinuousOn G₀ (Icc a b)) (hV : ContinuousOn V₀ (Icc a b))
-    (hw : MemLp w 2 (volume.restrict (Icc a b))) :
-    IntervalIntegrable (fun t ↦ G₀ t (w t) (w t) / 2 + V₀ t) volume a b := by
-  have hGtop := hG.memLp_top_restrict_of_subset_isCompact (μ := volume)
-    isCompact_Icc measurableSet_Icc
-    Subset.rfl
-  apply (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr
-  exact ((hGtop.integrable_bilinear_apply hw hw).div_const 2).add hV.integrableOn_Icc
-
 private theorem quadraticAffine_integrability {a b δ : ℝ}
     (hab : a ≤ b) (hδ : 0 < δ)
     (K : Set E) (u w η ν : ℝ → E)

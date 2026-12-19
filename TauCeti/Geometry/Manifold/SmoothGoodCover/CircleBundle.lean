@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Classification
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.GroupCocycle
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.Exponential
+public import TauCeti.Topology.Sheaves.Cech.Pullback
 
 /-!
 # Principal circle bundles on a smooth good cover are classified by Čech `H²(C; ℤ_M)`
@@ -34,17 +35,28 @@ recipe: lift each `g i j` on the contractible overlap to a smooth real function 
 `g i j = exp (2π i f i j)`; then `f j k - f i k + f i j` is a locally constant integer-valued Čech
 `2`-cocycle, whose class is the transition class.
 
+**Additivity.** The nonabelian Čech `H¹` of `C` with coefficients in `Circle` is a commutative
+group under the pointwise product of cocycles (`TauCeti.NonabelianCechH1.instCommGroup`): the
+product of the transition cocycles of two principal circle bundles trivialized over `C` is the
+transition cocycle of their tensor product, the inverse is that of the dual bundle, and the unit is
+that of the trivial bundle. Both maps composing the transition class are additive, so the
+transition class is a group homomorphism (`TauCeti.SmoothGoodCover.transitionClassHom`): tensor
+product, dual and trivial bundle give sum, negation and zero in `H²(C; ℤ_M)`
+(`TauCeti.SmoothGoodCover.transitionClass_mul`, `TauCeti.SmoothGoodCover.transitionClass_inv`,
+`TauCeti.SmoothGoodCover.transitionClass_one`), and a tensor power gives a multiple
+(`TauCeti.SmoothGoodCover.transitionClass_zpow`).
+
 **The classification.** On a Hausdorff, `σ`-compact, finite-dimensional manifold the connecting
 map is an isomorphism in degree one, because the Čech complex of `C^∞(-, ℝ)` on a good cover is
 acyclic in positive degrees (`TauCeti.SmoothGoodCover.`
 `isIso_δ_cechComplex_circleExponentialShortComplex`). Hence the transition class is a bijection
 from the nonabelian Čech `H¹` of `C` onto `H²(C; ℤ_M)`
-(`TauCeti.SmoothGoodCover.transitionClass_bijective`,
-`TauCeti.SmoothGoodCover.transitionClassEquiv`) sending the class of the trivial cocycle, and only
-it, to zero. Consequently:
+(`TauCeti.SmoothGoodCover.transitionClass_bijective`) sending the class of the trivial cocycle,
+and only it, to zero. Being additive, it is an isomorphism of groups
+(`TauCeti.SmoothGoodCover.transitionClassEquiv`). Consequently:
 
-* two smooth principal circle bundles trivialized over `C` are isomorphic, by a smooth equivariant
-  isomorphism over `M`, exactly when their transition classes agree
+* two smooth principal circle bundles trivialized over the members of `C` are isomorphic, by a
+  smooth equivariant isomorphism over `M`, exactly when their transition classes agree
   (`TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_eq_iff_exists_equivariant`);
 * every class of `H²(C; ℤ_M)` is the transition class of a smooth circle-valued cocycle on `C`
   (`TauCeti.SmoothGoodCover.exists_transitionClass_mk_eq`), from which a principal circle bundle
@@ -52,9 +64,32 @@ it, to zero. Consequently:
 * the bundle glued from a cocycle has a global smooth section exactly when its transition class
   vanishes (`TauCeti.SmoothGoodCover.transitionClass_mk_eq_zero_iff_exists_section`).
 
-**Refinement.** Restricting a cocycle along a refinement `C'` of `C` maps transition classes by
-the refinement map of Čech complexes in degree two
-(`TauCeti.SmoothGoodCover.transitionClass_refine`), by naturality of connecting maps.
+**Arbitrary bundles.** The trivializations need not be indexed by `C`: it suffices that each
+member of `C` lies in the base set of the chosen trivialization of the atlas. On a Hausdorff,
+second countable, finite-dimensional manifold without boundary, any two smooth principal circle
+bundles are trivialized in this sense over the members of a common smooth good cover, refining the
+cover by the intersections of their base sets, so they are isomorphic exactly when their
+transition classes on that cover agree
+(`TauCeti.SmoothGoodCover.exists_transitionClass_mk_coordChange_eq_iff_exists_equivariant`).
+
+**Refinement and pullback.** Restricting a cocycle along a refinement `C'` of `C` maps transition
+classes by the refinement map of Čech complexes in degree two
+(`TauCeti.SmoothGoodCover.transitionClass_refine`), by naturality of connecting maps. Since the
+class of the transition cocycle of a bundle does not depend on the chosen trivializations
+(`TauCeti.NonabelianCechH1.mk_coordChange_eq_mk_coordChange`), the refinement map sends the
+transition class of a principal circle bundle on `C` to its transition class on `C'`, computed from
+any trivializations over the members of `C'`
+(`TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_refine`). Likewise,
+for a smooth map `f : N → M` and a smooth good cover `C'` of `N` refining the inverse-image cover
+`f⁻¹(C)`, pulling a cocycle back along `f` (`TauCeti.NonabelianCechH1.comap`) and restricting it
+to `C'` maps transition classes by the pullback map `H²(C; ℤ_M) ⟶ H²(C'; ℤ_N)` of Čech complexes
+(`TauCeti.SmoothGoodCover.transitionClass_refine_comap`): pulling back along `f` is a morphism from
+the exponential sequence on `M` to the pushforward of the exponential sequence on `N`
+(`TauCeti.smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom`,
+`TauCeti.smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom`), so the connecting
+maps commute with the pullback maps of Čech complexes. This is the cocycle-level form of the
+naturality of the first Chern class under smooth pullback, on fixed good covers; pulled-back
+bundles are not related to `TauCeti.NonabelianCechH1.comap` here.
 
 The first Chern class of a circle bundle is this class up to a sign, which depends on the
 character through which the associated line bundle is formed and is fixed by the normalization
@@ -66,15 +101,23 @@ its underlying oriented plane bundle (`TauCeti.lineFirstChernClass`).
 
 * `TauCeti.SmoothGoodCover.transitionClass`: the class in `H²(C; ℤ_M)` of a smooth
   circle-valued cocycle on `C`.
-* `TauCeti.SmoothGoodCover.transitionClassEquiv`: the same as a bijection, on a Hausdorff,
-  `σ`-compact, finite-dimensional manifold.
+* `TauCeti.SmoothGoodCover.transitionClassHom`: the same as an additive homomorphism.
+* `TauCeti.SmoothGoodCover.transitionClassEquiv`: the same as a group isomorphism, on a
+  Hausdorff, `σ`-compact, finite-dimensional manifold.
 
 ## Main results
 
+* `TauCeti.SmoothGoodCover.transitionClass_mul`, `TauCeti.SmoothGoodCover.transitionClass_inv`:
+  the transition class turns tensor products and duals into sums and negatives.
 * `TauCeti.SmoothGoodCover.transitionClass_bijective`: the transition class is bijective.
 * `TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_eq_iff_exists_equivariant`: principal
   circle bundles trivialized over `C` are isomorphic exactly when their transition classes agree.
-* `TauCeti.SmoothGoodCover.transitionClass_refine`: compatibility with refinement.
+* `TauCeti.SmoothGoodCover.exists_transitionClass_mk_coordChange_eq_iff_exists_equivariant`: any
+  two principal circle bundles are classified by their transition classes on a common good cover.
+* `TauCeti.SmoothGoodCover.transitionClass_refine`,
+  `TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_refine`: compatibility with refinement.
+* `TauCeti.SmoothGoodCover.transitionClass_refine_comap`: compatibility with pullback along smooth
+  maps.
 
 ## References
 
@@ -133,6 +176,84 @@ theorem transitionClass_one :
   -- the third sheaf of the exponential sequence is `smoothSheafCommGroup` read additively.
   exact map_zero _
 
+/-! ### Additivity -/
+
+/-- **The transition class is additive.** The transition class of the product of two classes,
+the class of the transition cocycle of the tensor product of the corresponding principal circle
+bundles, is the sum of their transition classes. -/
+@[simp]
+theorem transitionClass_mul
+    (x y : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
+    C.transitionClass (x * y) = C.transitionClass x + C.transitionClass y := by
+  rw [transitionClass_def, transitionClass_def, transitionClass_def,
+    NonabelianCechH1.smoothCechHomologyEquiv_mul]
+  -- The source of the connecting map is, by definition, the codomain of `smoothCechHomologyEquiv`:
+  -- the third sheaf of the exponential sequence is `smoothSheafCommGroup` read additively.
+  exact map_add _ _ _
+
+/-- The transition class of the inverse of a class, the class of the transition cocycle of the
+dual of the corresponding principal circle bundle, is the negative of its transition class. -/
+@[simp]
+theorem transitionClass_inv
+    (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
+    C.transitionClass x⁻¹ = -C.transitionClass x := by
+  rw [transitionClass_def, transitionClass_def, NonabelianCechH1.smoothCechHomologyEquiv_inv]
+  -- The source of the connecting map is, by definition, the codomain of `smoothCechHomologyEquiv`:
+  -- the third sheaf of the exponential sequence is `smoothSheafCommGroup` read additively.
+  exact map_neg _ _
+
+/-- **The transition class as a group homomorphism.** The transition class, as an additive
+homomorphism from the nonabelian Čech `H¹` of `C` with coefficients in `Circle`, a commutative
+group under the product of cocycles and read additively, to `H²(C; ℤ_M)`. -/
+def transitionClassHom :
+    Additive (NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) →+
+      ((cechComplexFunctor (C := Opens (TopCat.of M)) C.openSet).obj
+        (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of M) ℤ).obj).homology 2 where
+  toFun x := C.transitionClass x.toMul
+  map_zero' := C.transitionClass_one
+  map_add' x y := C.transitionClass_mul x.toMul y.toMul
+
+@[simp]
+theorem transitionClassHom_apply
+    (x : Additive (NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M))) :
+    C.transitionClassHom x = C.transitionClass x.toMul :=
+  (rfl)
+
+/-- The transition class of a quotient of classes is the difference of their transition
+classes. -/
+@[simp]
+theorem transitionClass_div
+    (x y : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
+    C.transitionClass (x / y) = C.transitionClass x - C.transitionClass y :=
+  map_sub C.transitionClassHom (.ofMul x) (.ofMul y)
+
+/-- The transition class of the `n`-th power of a class, the class of the transition cocycle of
+the `n`-th tensor power of the corresponding principal circle bundle, is `n` times its transition
+class. -/
+@[simp]
+theorem transitionClass_pow
+    (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) (n : ℕ) :
+    C.transitionClass (x ^ n) = n • C.transitionClass x :=
+  map_nsmul C.transitionClassHom n (.ofMul x)
+
+/-- The transition class of an integer power of a class is that multiple of its transition
+class. -/
+@[simp]
+theorem transitionClass_zpow
+    (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) (n : ℤ) :
+    C.transitionClass (x ^ n) = n • C.transitionClass x :=
+  map_zsmul C.transitionClassHom n (.ofMul x)
+
+/-- The transition class of a finite product of classes is the sum of their transition
+classes. -/
+@[simp]
+theorem transitionClass_prod {ι : Type*} (s : Finset ι)
+    (f : ι → NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
+    C.transitionClass (∏ i ∈ s, f i) = ∑ i ∈ s, C.transitionClass (f i) := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons a s ha ih => simp [ih]
+
 section Classification
 
 variable [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M] [SigmaCompactSpace M]
@@ -148,18 +269,21 @@ theorem transitionClass_bijective : Function.Bijective C.transitionClass := by
     ((C.shortExact_cechComplex_circleExponentialShortComplex 1).δ 1 2 rfl)).comp
       (NonabelianCechH1.smoothCechHomologyEquiv C.openSet).bijective
 
-/-- The transition class as a bijection from the nonabelian Čech `H¹` of a smooth good cover `C`
-with coefficients in `Circle` onto `H²(C; ℤ_M)`. -/
+/-- **The transition class as a group isomorphism.** On a Hausdorff, `σ`-compact,
+finite-dimensional manifold, the transition class is an isomorphism from the nonabelian Čech `H¹`
+of a smooth good cover `C` with coefficients in `Circle`, a commutative group under the product
+of cocycles and read additively, onto `H²(C; ℤ_M)`. -/
 def transitionClassEquiv :
-    (NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) ≃
+    Additive (NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) ≃+
       ((cechComplexFunctor (C := Opens (TopCat.of M)) C.openSet).obj
         (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of M) ℤ).obj).homology 2 :=
-  Equiv.ofBijective _ C.transitionClass_bijective
+  AddEquiv.ofBijective C.transitionClassHom
+    (C.transitionClass_bijective.comp Additive.toMul.bijective)
 
 @[simp]
 theorem transitionClassEquiv_apply
-    (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
-    C.transitionClassEquiv x = C.transitionClass x :=
+    (x : Additive (NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M))) :
+    C.transitionClassEquiv x = C.transitionClass x.toMul :=
   (rfl)
 
 /-- Only the trivial cocycle class has transition class zero. -/
@@ -200,19 +324,20 @@ variable {P : M → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ x, Topo
   [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
   [ContMDiffFiberBundle ∞ Circle P IM (𝓡 1)]
   (e : C.Index → Trivialization Circle (π Circle P)) [∀ i, MemTrivializationAtlas (e i)]
-  (he : ∀ i, (e i).baseSet = C.openSet i)
+  (he : ∀ i, (C.openSet i : Set M) ⊆ (e i).baseSet)
   {Q : M → Type*} [TopologicalSpace (TotalSpace Circle Q)] [∀ x, TopologicalSpace (Q x)]
   [FiberBundle Circle Q] [∀ x, MulAction Circleᵐᵒᵖ (Q x)] [PrincipalBundle Circle Q]
   [ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)]
   (e' : C.Index → Trivialization Circle (π Circle Q)) [∀ i, MemTrivializationAtlas (e' i)]
-  (he' : ∀ i, (e' i).baseSet = C.openSet i)
+  (he' : ∀ i, (C.openSet i : Set M) ⊆ (e' i).baseSet)
 
 /-- **Principal circle bundles on a good cover are classified by their transition classes.** Let
 `P` and `Q` be smooth principal `Circle`-bundles over a Hausdorff, `σ`-compact,
 finite-dimensional manifold, with families `e i` and `e' i` of trivializations of their atlases
-over the members of a smooth good cover `C`. Then `P` and `Q` are isomorphic, by a
-`Circle`-equivariant isomorphism over `M` which is smooth for the charts through the fibre,
-exactly when the transition classes of their transition cocycles agree in `H²(C; ℤ_M)`. -/
+over the members of a smooth good cover `C`, that is, whose base sets contain these members. Then
+`P` and `Q` are isomorphic, by a `Circle`-equivariant isomorphism over `M` which is smooth for the
+charts through the fibre, exactly when the transition classes of their transition cocycles agree
+in `H²(C; ℤ_M)`. -/
 theorem transitionClass_mk_coordChange_eq_iff_exists_equivariant :
     C.transitionClass (NonabelianCechH1.mk (fun i j x ↦ (e i).coordChange (e j) x 1)
         (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ e he)) =
@@ -223,10 +348,69 @@ theorem transitionClass_mk_coordChange_eq_iff_exists_equivariant :
         ContMDiff (IM.prod (𝓡 1)) (IM.prod (𝓡 1)) ∞
           (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ φ x) := by
   rw [C.transitionClass_bijective.injective.eq_iff]
-  exact NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant e he e' he'
-    C.covers
+  exact NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant e he
+    (fun i ↦ (C.openSet i).isOpen) e' he' C.covers
 
 end Classification
+
+/-! ### Arbitrary principal circle bundles -/
+
+section Bundle
+
+variable [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M] [SecondCountableTopology M]
+  [IM.Boundaryless]
+  (P : M → Type*) [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
+  [ContMDiffFiberBundle ∞ Circle P IM (𝓡 1)]
+  (Q : M → Type*) [TopologicalSpace (TotalSpace Circle Q)] [∀ x, TopologicalSpace (Q x)]
+  [FiberBundle Circle Q] [∀ x, MulAction Circleᵐᵒᵖ (Q x)] [PrincipalBundle Circle Q]
+  [ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)]
+
+/-- **Principal circle bundles are classified by their transition classes on a good cover.** Any
+two smooth principal `Circle`-bundles `P` and `Q` over a Hausdorff, second countable,
+finite-dimensional manifold without boundary are trivialized over the members of a common smooth
+good cover `C`: there are points `u a` such that the base sets of the trivializations of both
+atlases at `u a` contain the member `C.openSet a`. Then `P` and `Q` are isomorphic, by a
+`Circle`-equivariant isomorphism over `M` which is smooth for the charts through the fibre,
+exactly when the transition classes of these trivializations agree in `H²(C; ℤ_M)`. For any other
+good cover and trivializations over its members the same holds, by
+`TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_eq_iff_exists_equivariant`; the classes do
+not depend on the chosen trivializations
+(`TauCeti.NonabelianCechH1.mk_coordChange_eq_mk_coordChange`) and are compatible with the
+refinement maps (`TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_refine`). -/
+theorem exists_transitionClass_mk_coordChange_eq_iff_exists_equivariant :
+    ∃ (C : SmoothGoodCover IM (M := M)) (u : C.Index → M)
+      (hu : ∀ a, (C.openSet a : Set M) ⊆ (trivializationAt Circle P (u a)).baseSet)
+      (hu' : ∀ a, (C.openSet a : Set M) ⊆ (trivializationAt Circle Q (u a)).baseSet),
+      C.transitionClass (NonabelianCechH1.mk
+          (fun a b x ↦ (trivializationAt Circle P (u a)).coordChange
+            (trivializationAt Circle P (u b)) x 1)
+          (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ hu)) =
+        C.transitionClass (NonabelianCechH1.mk
+          (fun a b x ↦ (trivializationAt Circle Q (u a)).coordChange
+            (trivializationAt Circle Q (u b)) x 1)
+          (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ hu')) ↔
+        ∃ φ : ∀ x, P x ≃ Q x, (∀ x (g : Circle) p, φ x (MulOpposite.op g • p) =
+            MulOpposite.op g • φ x p) ∧
+          ContMDiff (IM.prod (𝓡 1)) (IM.prod (𝓡 1)) ∞
+            (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ φ x) := by
+  have : LocallyCompactSpace HM := IM.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace HM M
+  -- A good cover refining the cover by the intersections of the base sets at each point.
+  obtain ⟨C, hC⟩ := exists_smoothGoodCover_refining (I := IM)
+    (fun x : M ↦ (⟨(trivializationAt Circle P x).baseSet ∩ (trivializationAt Circle Q x).baseSet,
+      (trivializationAt Circle P x).open_baseSet.inter
+        (trivializationAt Circle Q x).open_baseSet⟩ : Opens M))
+    fun x ↦ ⟨x, mem_baseSet_trivializationAt Circle P x,
+      mem_baseSet_trivializationAt Circle Q x⟩
+  choose u hu using hC
+  have hP (a : C.Index) : (C.openSet a : Set M) ⊆ (trivializationAt Circle P (u a)).baseSet :=
+    fun _ hx ↦ (hu a hx).1
+  have hQ (a : C.Index) : (C.openSet a : Set M) ⊆ (trivializationAt Circle Q (u a)).baseSet :=
+    fun _ hx ↦ (hu a hx).2
+  exact ⟨C, u, hP, hQ, C.transitionClass_mk_coordChange_eq_iff_exists_equivariant _ hP _ hQ⟩
+
+end Bundle
 
 /-! ### Refinement -/
 
@@ -255,6 +439,94 @@ theorem transitionClass_refine {C' : SmoothGoodCover IM (M := M)}
   exact (ConcreteCategory.congr_hom (HomologicalComplex.HomologySequence.δ_naturality ψ
     (C.shortExact_cechComplex_circleExponentialShortComplex 1)
     (C'.shortExact_cechComplex_circleExponentialShortComplex 1) 1 2 rfl) _).symm
+
+variable {P : M → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
+  [ContMDiffFiberBundle ∞ Circle P IM (𝓡 1)]
+
+variable {C} in
+/-- **The transition class of a principal circle bundle commutes with refinement.** Let `P` be a
+smooth principal `Circle`-bundle, `e a` trivializations of its atlas over the members of a smooth
+good cover `C`, and `f k` trivializations of its atlas over the members of a smooth good cover
+`C'` refining `C` along `φ`. Then the refinement map `H²(C; ℤ_M) ⟶ H²(C'; ℤ_M)` sends the
+transition class of `e` to that of `f`. -/
+theorem transitionClass_mk_coordChange_refine {C' : SmoothGoodCover IM (M := M)}
+    (φ : Limits.FormalCoproduct.mk _ C'.openSet ⟶ Limits.FormalCoproduct.mk _ C.openSet)
+    (e : C.Index → Trivialization Circle (π Circle P)) [∀ a, MemTrivializationAtlas (e a)]
+    (he : ∀ a, (C.openSet a : Set M) ⊆ (e a).baseSet)
+    (f : C'.Index → Trivialization Circle (π Circle P)) [∀ k, MemTrivializationAtlas (f k)]
+    (hf : ∀ k, (C'.openSet k : Set M) ⊆ (f k).baseSet) :
+    C'.transitionClass (NonabelianCechH1.mk (fun k l x ↦ (f k).coordChange (f l) x 1)
+        (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ f hf)) =
+      HomologicalComplex.homologyMap (CategoryTheory.cechComplexMap
+        (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of M) ℤ).obj φ) 2
+        (C.transitionClass (NonabelianCechH1.mk (fun a b x ↦ (e a).coordChange (e b) x 1)
+          (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ e he))) := by
+  rw [← transitionClass_refine φ, NonabelianCechH1.refine_mk_coordChange e he φ.f
+    (fun k ↦ leOfHom (φ.φ k)) f hf]
+
+/-! ### Pullback -/
+
+variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] {HN : Type*}
+  [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type} [TopologicalSpace N]
+  [ChartedSpace HN N]
+
+variable {C} in
+/-- **Transition classes are natural under smooth pullback.** Let `f : N → M` be a smooth map,
+`C` and `C'` smooth good covers of `M` and `N`, and `φ` a refinement of the inverse-image cover
+`f⁻¹(C)` by `C'`. Pulling a cocycle on `C` back along `f` and restricting it along `φ` maps its
+transition class by the pullback map `H²(C; ℤ_M) ⟶ H²(C'; ℤ_N)` of Čech complexes, which composes
+locally constant functions with `f` and restricts along `φ`. -/
+theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N → M}
+    (hf : ContMDiff IN IM ∞ f)
+    (φ : Limits.FormalCoproduct.mk _ C'.openSet ⟶ Limits.FormalCoproduct.mk _
+      fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (C.openSet i))
+    (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
+    C'.transitionClass (NonabelianCechH1.refine φ.f (fun k ↦ leOfHom (φ.φ k)) (x.comap hf)) =
+      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback
+          (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+          ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
+        CategoryTheory.cechComplexMap (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of N) ℤ).obj
+          φ) 2 (C.transitionClass x) := by
+  -- The pullback map of the Čech complexes of the smooth circle-valued functions.
+  let p₃ := TopCat.Hom.cechComplexPullback (A := AddCommGrpCat)
+    (Q := (smoothSheafCommGroup IN (𝓡 1) N Circle).obj ⋙ commGroupAddCommGroupEquivalence.functor)
+    (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+    (Functor.whiskerRight (hf.smoothSheafCommGroupHom IN IM (𝓡 1) Circle).hom
+      commGroupAddCommGroupEquivalence.functor)
+  -- Pulling back along `f` and refining along `φ` maps the Čech complexes of the three sheaves of
+  -- the exponential sequence on `M` to those on `N`, compatibly with the maps of the sequence.
+  let ψ : ((smoothSheafAddCommGroup.circleExponentialShortComplex IM M 1).map
+        (sheafToPresheaf _ _)).map (cechComplexFunctor (C := Opens (TopCat.of M)) C.openSet) ⟶
+      ((smoothSheafAddCommGroup.circleExponentialShortComplex IN N 1).map
+        (sheafToPresheaf _ _)).map (cechComplexFunctor (C := Opens (TopCat.of N)) C'.openSet) :=
+    { τ₁ := TopCat.Hom.cechComplexPullback (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+          ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
+        CategoryTheory.cechComplexMap _ φ
+      τ₂ := TopCat.Hom.cechComplexPullback (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+          (hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom ≫
+        CategoryTheory.cechComplexMap _ φ
+      τ₃ := p₃ ≫ CategoryTheory.cechComplexMap _ φ
+      comm₁₂ := (TopCat.Hom.cechComplexPullback_comp_cechComplexMap_naturality
+        (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet _ _ _ _
+        (smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom
+          (p := 1) hf) φ).symm
+      comm₂₃ := (TopCat.Hom.cechComplexPullback_comp_cechComplexMap_naturality
+        (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet _ _ _ _
+        (smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom (p := 1) hf)
+        φ).symm }
+  -- The class of the pulled back and refined cocycle is the image of the class of `x` under
+  -- `ψ.τ₃`; conclude by naturality of the connecting maps.
+  have h := (NonabelianCechH1.smoothCechHomologyEquiv_refine
+    (U := fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (C.openSet i)) φ
+    (x.comap hf)).trans (congrArg _ (NonabelianCechH1.smoothCechHomologyEquiv_comap hf x))
+  rw [transitionClass_def, transitionClass_def]
+  refine (congrArg _ (h.trans ?_)).trans (ConcreteCategory.congr_hom
+    (HomologicalComplex.HomologySequence.δ_naturality ψ
+      (C.shortExact_cechComplex_circleExponentialShortComplex 1)
+      (C'.shortExact_cechComplex_circleExponentialShortComplex 1) 1 2 rfl) _).symm
+  exact (ConcreteCategory.congr_hom
+    (HomologicalComplex.homologyMap_comp p₃ (CategoryTheory.cechComplexMap _ φ) 1) _).symm
 
 end SmoothGoodCover
 

@@ -35,6 +35,11 @@ map out of such a pushout which restricts to closed embeddings on `A` and on fin
 `B k`, any two of which meet only inside `A`, and meeting `A` only along the `S k`, is still a
 closed embedding.
 
+Pushout squares in `TopCat` are local on the corner: over an open subspace of `P` the parts of
+the square lying over it form a pushout square, and a square which is a pushout over each member
+of an open cover of its corner is a pushout. Geometric pushouts of schemes are local on the target
+for this reason.
+
 ## Main declarations
 
 * `CategoryTheory.IsPushout.continuousMap_ext`: continuous maps out of a pushout agree when they
@@ -53,6 +58,12 @@ closed embedding.
   subspaces meeting along a prescribed subspace is a pushout square.
 * `CategoryTheory.IsPushout.of_isPushout_forget`: a square whose underlying square of sets is a
   pushout, and whose corner carries the final topology of the two maps into it, is a pushout.
+* `CategoryTheory.IsPushout.of_exists_desc`: a commutative square whose corner is covered by the
+  images of its two sides is a pushout once compatible maps out of the sides glue.
+* `CategoryTheory.IsPushout.of_isOpenEmbedding`: a pushout square restricts to a pushout square
+  over an open subspace of its corner.
+* `CategoryTheory.IsPushout.of_isOpenEmbedding_cover`: a square which restricts to pushout squares
+  over the members of an open cover of its corner is a pushout.
 * `TauCeti.TopCat.range_union_range_of_isPushout`: the two maps into the corner of a pushout
   jointly cover it, so the corner is compact when both sides are
   (`TauCeti.TopCat.compactSpace_of_isPushout`) and connected when both sides are and the source
@@ -496,3 +507,251 @@ theorem isClosedEmbedding_of_isPushout_sigma_of_comp [Finite ι] (hg : IsClosedE
 end PushoutSigma
 
 end TauCeti.TopCat
+
+namespace CategoryTheory.IsPushout
+
+open Limits Topology
+
+universe u
+
+section OpenRestriction
+
+variable {W X Y Z : TopCat.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+
+/-- The topology on `Option T` whose open sets are the images of open sets of `T` and the whole
+space. A map into it which is `none` off an open set and continuous on that open set is
+continuous. -/
+private abbrev optionTopology (T : Type u) [TopologicalSpace T] : TopologicalSpace (Option T) :=
+  .generateFrom ((Set.image some) '' {O | IsOpen O})
+
+attribute [local instance] optionTopology
+
+/-- Extending a continuous map on an open embedding by `none` gives a continuous map to
+`Option T` with the topology `optionTopology`. -/
+private theorem continuous_extend_none {A A' T : Type u} [TopologicalSpace A]
+    [TopologicalSpace A'] [TopologicalSpace T] {e : A' → A} (he : IsOpenEmbedding e)
+    {a : A' → T} (ha : Continuous a) :
+    Continuous (Function.extend e (some ∘ a) fun _ ↦ none) := by
+  refine continuous_generateFrom_iff.mpr ?_
+  rintro _ ⟨O, hO, rfl⟩
+  convert he.isOpenMap _ (hO.preimage ha) using 1
+  ext x
+  by_cases hx : ∃ x', e x' = x
+  · obtain ⟨x', rfl⟩ := hx
+    simp [he.injective.extend_apply, he.injective.eq_iff]
+  · rw [Set.mem_preimage, Function.extend_apply' _ _ _ hx]
+    simp only [Set.mem_image, reduceCtorEq, and_false, exists_false, false_iff, not_exists,
+      not_and]
+    exact fun x' _ hx' ↦ hx ⟨x', hx'⟩
+
+/-- The extension by `none` of a continuous map `a` out of an open subspace `e : A' ⟶ A`. -/
+private def extendNone {A A' T : TopCat.{u}} {e : A' ⟶ A} (he : IsOpenEmbedding e)
+    (a : A' ⟶ T) : A ⟶ TopCat.of (Option T) :=
+  TopCat.ofHom
+    ⟨Function.extend e (some ∘ a) fun _ ↦ none, continuous_extend_none he a.hom.continuous⟩
+
+private theorem extendNone_apply {A A' T : TopCat.{u}} {e : A' ⟶ A} (he : IsOpenEmbedding e)
+    (a : A' ⟶ T) (x' : A') : extendNone he a (e x') = some (a x') := by
+  simpa [extendNone] using he.injective.extend_apply (some ∘ a) (fun _ ↦ none) x'
+
+private theorem extendNone_apply_of_notMem {A A' T : TopCat.{u}} {e : A' ⟶ A}
+    (he : IsOpenEmbedding e) (a : A' ⟶ T) {x : A} (hx : x ∉ Set.range e) :
+    extendNone he a x = none := by
+  simpa [extendNone] using Function.extend_apply' (some ∘ a) (fun _ ↦ none) x hx
+
+/-- A continuous map to `Option T` with the topology `optionTopology` taking no value `none`
+comes from a continuous map to `T`. -/
+private theorem exists_comp_some {A T : TopCat.{u}}
+    (φ : A ⟶ TopCat.of (Option T)) (hφ : ∀ x, ∃ t, φ x = some t) :
+    ∃ ψ : A ⟶ T, ∀ x, some (ψ x) = φ x := by
+  choose ψ hψ using hφ
+  refine ⟨TopCat.ofHom ⟨ψ, continuous_def.mpr fun O hO ↦ ?_⟩, fun x ↦ (hψ x).symm⟩
+  have hO' : IsOpen (Set.image some O) :=
+    TopologicalSpace.isOpen_generateFrom_of_mem ⟨O, hO, rfl⟩
+  convert hO'.preimage φ.hom.continuous using 1
+  ext x
+  simp [hψ]
+
+/-- **A pushout criterion in `TopCat`.** A commutative square in `TopCat` whose corner `Z` is
+covered by the images of `X` and `Y` is a pushout as soon as compatible maps out of `X` and `Y`
+glue to a map out of `Z`: the covering makes the glued map unique. -/
+theorem of_exists_desc (w : i ≫ f = j ≫ g)
+    (hsurj : ∀ z, (∃ x, f x = z) ∨ ∃ y, g y = z)
+    (hdesc : ∀ (T : TopCat.{u}) (a : X ⟶ T) (b : Y ⟶ T), i ≫ a = j ≫ b →
+      ∃ φ : Z ⟶ T, f ≫ φ = a ∧ g ≫ φ = b) :
+    IsPushout i j f g := by
+  have hext {T : TopCat.{u}} {φ ψ : Z ⟶ T} (hφf : f ≫ φ = f ≫ ψ) (hφg : g ≫ φ = g ≫ ψ) :
+      φ = ψ := by
+    refine ConcreteCategory.hom_ext _ _ fun z ↦ ?_
+    obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := hsurj z
+    exacts [ConcreteCategory.congr_hom hφf x, ConcreteCategory.congr_hom hφg y]
+  choose φ hφf hφg using hdesc
+  exact .of_isColimit' ⟨w⟩ (PushoutCocone.IsColimit.mk _ (fun s ↦ φ _ s.inl s.inr s.condition)
+    (fun s ↦ hφf _ _ _ _) (fun s ↦ hφg _ _ _ _)
+    fun s m hm₁ hm₂ ↦ hext (hm₁.trans (hφf _ _ _ _).symm) (hm₂.trans (hφg _ _ _ _).symm))
+
+section Restriction
+
+variable {W' X' Y' Z' : TopCat.{u}} {i' : W' ⟶ X'} {j' : W' ⟶ Y'} {f' : X' ⟶ Z'} {g' : Y' ⟶ Z'}
+  {ιW : W' ⟶ W} {ιX : X' ⟶ X} {ιY : Y' ⟶ Y} {ιZ : Z' ⟶ Z}
+
+/-- In the situation of `CategoryTheory.IsPushout.of_isOpenEmbedding`, the image in `Z` of every
+point of `Z'` is the image of a point of `X'` or of `Y'`. -/
+private theorem exists_eq_or_exists_eq_of_isPushout (h : IsPushout i j f g)
+    (hf : f' ≫ ιZ = ιX ≫ f) (hg : g' ≫ ιZ = ιY ≫ g)
+    (hX : ∀ x, f x ∈ Set.range ιZ → x ∈ Set.range ιX)
+    (hY : ∀ y, g y ∈ Set.range ιZ → y ∈ Set.range ιY) (z' : Z') :
+    (∃ x', ιZ (f' x') = ιZ z') ∨ ∃ y', ιZ (g' y') = ιZ z' := by
+  obtain ⟨x, hx⟩ | ⟨y, hy⟩ :=
+    (Set.ext_iff.mp (TauCeti.TopCat.range_union_range_of_isPushout h) (ιZ z')).mpr trivial
+  · obtain ⟨x', rfl⟩ := hX x (hx ▸ ⟨z', rfl⟩)
+    exact Or.inl ⟨x', by rw [← hx]; exact ConcreteCategory.congr_hom hf x'⟩
+  · obtain ⟨y', rfl⟩ := hY y (hy ▸ ⟨z', rfl⟩)
+    exact Or.inr ⟨y', by rw [← hy]; exact ConcreteCategory.congr_hom hg y'⟩
+
+/-- The existence half of `CategoryTheory.IsPushout.of_isOpenEmbedding`: compatible maps out of
+`X'` and `Y'` glue to a map out of `Z'`. They are extended by `none` to `X` and `Y`, glued on the
+pushout `Z`, and the glued map takes values in `T` over the image of `Z'`. -/
+private theorem exists_desc_of_isOpenEmbedding (h : IsPushout i j f g)
+    (hi : i' ≫ ιX = ιW ≫ i) (hj : j' ≫ ιY = ιW ≫ j) (hf : f' ≫ ιZ = ιX ≫ f)
+    (hg : g' ≫ ιZ = ιY ≫ g) (hιX : IsOpenEmbedding ιX) (hιY : IsOpenEmbedding ιY)
+    (hW : ∀ w, f (i w) ∈ Set.range ιZ → w ∈ Set.range ιW)
+    (hX : ∀ x, f x ∈ Set.range ιZ → x ∈ Set.range ιX)
+    (hY : ∀ y, g y ∈ Set.range ιZ → y ∈ Set.range ιY)
+    {T : TopCat.{u}} (a : X' ⟶ T) (b : Y' ⟶ T) (hab : i' ≫ a = j' ≫ b) :
+    ∃ φ : Z' ⟶ T, f' ≫ φ = a ∧ g' ≫ φ = b := by
+  have hfZ (x' : X') : ιZ (f' x') = f (ιX x') := ConcreteCategory.congr_hom hf x'
+  have hgZ (y' : Y') : ιZ (g' y') = g (ιY y') := ConcreteCategory.congr_hom hg y'
+  have hab' : i ≫ extendNone hιX a = j ≫ extendNone hιY b := by
+    refine ConcreteCategory.hom_ext _ _ fun w ↦ ?_
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    by_cases hw : f (i w) ∈ Set.range ιZ
+    · obtain ⟨w', rfl⟩ := hW w hw
+      rw [← ConcreteCategory.comp_apply ιW i, ← ConcreteCategory.comp_apply ιW j, ← hi, ← hj,
+        ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, extendNone_apply,
+        extendNone_apply]
+      exact congrArg some (ConcreteCategory.congr_hom hab w')
+    · -- Off the image of `Z'` both extensions are `none`.
+      have hw' : g (j w) ∉ Set.range ιZ := by rwa [← h.w_apply]
+      rw [extendNone_apply_of_notMem _ _ fun ⟨x', hx'⟩ ↦ hw ⟨f' x', by rw [hfZ, hx']⟩,
+        extendNone_apply_of_notMem _ _ fun ⟨y', hy'⟩ ↦ hw' ⟨g' y', by rw [hgZ, hy']⟩]
+  let φ := h.desc _ _ hab'
+  have hφf (x' : X') : φ (ιZ (f' x')) = some (a x') := by
+    rw [hfZ, ← ConcreteCategory.comp_apply f φ, h.inl_desc, extendNone_apply]
+  have hφg (y' : Y') : φ (ιZ (g' y')) = some (b y') := by
+    rw [hgZ, ← ConcreteCategory.comp_apply g φ, h.inr_desc, extendNone_apply]
+  -- Over the image of `Z'` the glued map takes values in `T`.
+  obtain ⟨ψ, hψ⟩ := exists_comp_some (ιZ ≫ φ) fun z' ↦ by
+    obtain ⟨x', hx'⟩ | ⟨y', hy'⟩ := exists_eq_or_exists_eq_of_isPushout h hf hg hX hY z'
+    · exact ⟨a x', by rw [ConcreteCategory.comp_apply, ← hx', hφf]⟩
+    · exact ⟨b y', by rw [ConcreteCategory.comp_apply, ← hy', hφg]⟩
+  refine ⟨ψ, ConcreteCategory.hom_ext _ _ fun x' ↦ ?_, ConcreteCategory.hom_ext _ _ fun y' ↦ ?_⟩
+  · apply Option.some_injective
+    rw [ConcreteCategory.comp_apply, hψ, ConcreteCategory.comp_apply, hφf]
+  · apply Option.some_injective
+    rw [ConcreteCategory.comp_apply, hψ, ConcreteCategory.comp_apply, hφg]
+
+/-- **Pushouts in `TopCat` restrict to open subspaces of the corner.** Let `W → X`, `W → Y`,
+`X → Z`, `Y → Z` be a pushout square, and let a second square `W' → X'`, `W' → Y'`, `X' → Z'`,
+`Y' → Z'` map to it by open embeddings `X' → X` and `Y' → Y`, an injective map `Z' → Z` and a map
+`W' → W`, such that `X'`, `Y'` and `W'` cover the parts of `X`, `Y` and `W` lying over the image of
+`Z'`. Then the second square is a pushout as well. -/
+theorem of_isOpenEmbedding (h : IsPushout i j f g)
+    (hi : i' ≫ ιX = ιW ≫ i) (hj : j' ≫ ιY = ιW ≫ j) (hf : f' ≫ ιZ = ιX ≫ f)
+    (hg : g' ≫ ιZ = ιY ≫ g) (hιX : IsOpenEmbedding ιX) (hιY : IsOpenEmbedding ιY)
+    (hιZ : Function.Injective ιZ) (hW : ∀ w, f (i w) ∈ Set.range ιZ → w ∈ Set.range ιW)
+    (hX : ∀ x, f x ∈ Set.range ιZ → x ∈ Set.range ιX)
+    (hY : ∀ y, g y ∈ Set.range ιZ → y ∈ Set.range ιY) :
+    IsPushout i' j' f' g' := by
+  have : Mono ιZ := (TopCat.mono_iff_injective ιZ).mpr hιZ
+  have w : i' ≫ f' = j' ≫ g' := by
+    rw [← cancel_mono ιZ, Category.assoc, Category.assoc, hf, hg, reassoc_of% hi,
+      reassoc_of% hj, h.w]
+  -- Every point of `Z'` comes from `X'` or from `Y'`, as `Z' → Z` is injective.
+  refine of_exists_desc w (fun z' ↦ ?_) fun T a b hab ↦
+    exists_desc_of_isOpenEmbedding h hi hj hf hg hιX hιY hW hX hY a b hab
+  exact (exists_eq_or_exists_eq_of_isPushout h hf hg hX hY z').imp
+    (fun ⟨x', hx'⟩ ↦ ⟨x', hιZ hx'⟩) fun ⟨y', hy'⟩ ↦ ⟨y', hιZ hy'⟩
+
+end Restriction
+
+section Cover
+
+variable {κ : Type*} {W' X' Y' Z' : κ → TopCat.{u}} {i' : ∀ k, W' k ⟶ X' k}
+  {j' : ∀ k, W' k ⟶ Y' k} {f' : ∀ k, X' k ⟶ Z' k} {g' : ∀ k, Y' k ⟶ Z' k}
+  {ιW : ∀ k, W' k ⟶ W} {ιX : ∀ k, X' k ⟶ X} {ιY : ∀ k, Y' k ⟶ Y} {ιZ : ∀ k, Z' k ⟶ Z}
+
+/-- In the situation of `CategoryTheory.IsPushout.of_isOpenEmbedding_cover`, every point of `Z`
+comes from `X` or from `Y`, since it does so in one of the squares `k`. -/
+private theorem exists_eq_or_exists_eq_of_cover (hk : ∀ k, IsPushout (i' k) (j' k) (f' k) (g' k))
+    (hf : ∀ k, f' k ≫ ιZ k = ιX k ≫ f) (hg : ∀ k, g' k ≫ ιZ k = ιY k ≫ g)
+    (hcover : ∀ z, ∃ k, z ∈ Set.range (ιZ k)) (z : Z) : (∃ x, f x = z) ∨ ∃ y, g y = z := by
+  obtain ⟨k, z', rfl⟩ := hcover z
+  obtain ⟨x', hx'⟩ | ⟨y', hy'⟩ :=
+    (Set.ext_iff.mp (TauCeti.TopCat.range_union_range_of_isPushout (hk k)) z').mpr trivial
+  · exact Or.inl ⟨ιX k x', by rw [← hx']; exact (ConcreteCategory.congr_hom (hf k) x').symm⟩
+  · exact Or.inr ⟨ιY k y', by rw [← hy']; exact (ConcreteCategory.congr_hom (hg k) y').symm⟩
+
+/-- The existence half of `CategoryTheory.IsPushout.of_isOpenEmbedding_cover`: compatible maps out
+of `X` and `Y` glue on each square `k`, and these glued maps patch to a map out of `Z`. -/
+private theorem exists_desc_of_isOpenEmbedding_cover
+    (hk : ∀ k, IsPushout (i' k) (j' k) (f' k) (g' k))
+    (hi : ∀ k, i' k ≫ ιX k = ιW k ≫ i) (hj : ∀ k, j' k ≫ ιY k = ιW k ≫ j)
+    (hf : ∀ k, f' k ≫ ιZ k = ιX k ≫ f) (hg : ∀ k, g' k ≫ ιZ k = ιY k ≫ g)
+    (hιZ : ∀ k, IsOpenEmbedding (ιZ k)) (hX : ∀ k x, f x ∈ Set.range (ιZ k) → x ∈ Set.range (ιX k))
+    (hY : ∀ k y, g y ∈ Set.range (ιZ k) → y ∈ Set.range (ιY k))
+    (hcover : ∀ z, ∃ k, z ∈ Set.range (ιZ k)) {T : TopCat.{u}} (a : X ⟶ T) (b : Y ⟶ T)
+    (hab : i ≫ a = j ≫ b) :
+    ∃ φ : Z ⟶ T, f ≫ φ = a ∧ g ≫ φ = b := by
+  have hab' (k : κ) : i' k ≫ ιX k ≫ a = j' k ≫ ιY k ≫ b := by
+    rw [reassoc_of% (hi k), reassoc_of% (hj k), hab]
+  let d (k : κ) := (hk k).desc (ιX k ≫ a) (ιY k ≫ b) (hab' k)
+  -- The map glued on the square `k` takes the values of `a` and `b`.
+  have hdf (k : κ) (x : X) (z' : Z' k) (hz : ιZ k z' = f x) : d k z' = a x := by
+    obtain ⟨x', rfl⟩ := hX k x ⟨z', hz⟩
+    obtain rfl : f' k x' = z' := (hιZ k).injective
+      (by rw [hz]; exact ConcreteCategory.congr_hom (hf k) x')
+    exact ConcreteCategory.congr_hom ((hk k).inl_desc _ _ (hab' k)) x'
+  have hdg (k : κ) (y : Y) (z' : Z' k) (hz : ιZ k z' = g y) : d k z' = b y := by
+    obtain ⟨y', rfl⟩ := hY k y ⟨z', hz⟩
+    obtain rfl : g' k y' = z' := (hιZ k).injective
+      (by rw [hz]; exact ConcreteCategory.congr_hom (hg k) y')
+    exact ConcreteCategory.congr_hom ((hk k).inr_desc _ _ (hab' k)) y'
+  choose kz z' hz' using hcover
+  let φ (z : Z) : T := d (kz z) (z' z)
+  have hφf (x : X) : φ (f x) = a x := hdf _ x _ (hz' (f x))
+  have hφg (y : Y) : φ (g y) = b y := hdg _ y _ (hz' (g y))
+  -- On the image of `Z' k` the map `φ` is the map glued on the square `k`.
+  have hφd (k : κ) : φ ∘ ιZ k = d k := by
+    funext z
+    obtain ⟨x, hx⟩ | ⟨y, hy⟩ :=
+      exists_eq_or_exists_eq_of_cover hk hf hg (fun z ↦ ⟨kz z, z' z, hz' z⟩) (ιZ k z)
+    · rw [Function.comp_apply, ← hx, hφf, hdf k x z hx.symm]
+    · rw [Function.comp_apply, ← hy, hφg, hdg k y z hy.symm]
+  have hφc : Continuous φ := continuous_iff_continuousAt.mpr fun z ↦ by
+    rw [← hz' z, ← (hιZ (kz z)).continuousAt_iff, hφd]
+    exact (d (kz z)).hom.continuous.continuousAt
+  exact ⟨TopCat.ofHom ⟨φ, hφc⟩, ConcreteCategory.hom_ext _ _ hφf,
+    ConcreteCategory.hom_ext _ _ hφg⟩
+
+/-- **Pushouts in `TopCat` are local on the corner.** Let `W → X`, `W → Y`, `X → Z`, `Y → Z` be a
+commutative square, and let squares `W' k → X' k`, `W' k → Y' k`, `X' k → Z' k`, `Y' k → Z' k` map
+to it, with `Z' k → Z` open embeddings whose images cover `Z` and `X' k`, `Y' k` covering the
+parts of `X` and `Y` over the image of `Z' k`. If every square `k` is a pushout, then so is the
+original square. -/
+theorem of_isOpenEmbedding_cover (w : i ≫ f = j ≫ g)
+    (hk : ∀ k, IsPushout (i' k) (j' k) (f' k) (g' k))
+    (hi : ∀ k, i' k ≫ ιX k = ιW k ≫ i) (hj : ∀ k, j' k ≫ ιY k = ιW k ≫ j)
+    (hf : ∀ k, f' k ≫ ιZ k = ιX k ≫ f) (hg : ∀ k, g' k ≫ ιZ k = ιY k ≫ g)
+    (hιZ : ∀ k, IsOpenEmbedding (ιZ k)) (hX : ∀ k x, f x ∈ Set.range (ιZ k) → x ∈ Set.range (ιX k))
+    (hY : ∀ k y, g y ∈ Set.range (ιZ k) → y ∈ Set.range (ιY k))
+    (hcover : ∀ z, ∃ k, z ∈ Set.range (ιZ k)) :
+    IsPushout i j f g :=
+  of_exists_desc w (exists_eq_or_exists_eq_of_cover hk hf hg hcover) fun _ a b hab ↦
+    exists_desc_of_isOpenEmbedding_cover hk hi hj hf hg hιZ hX hY hcover a b hab
+
+end Cover
+
+end OpenRestriction
+
+end CategoryTheory.IsPushout

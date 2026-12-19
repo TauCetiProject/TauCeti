@@ -142,8 +142,8 @@ theorem _root_.IsAddPGroup.finsupp {ι M : Type*} [AddGroup M] {p : ℕ}
   ext i
   by_cases hi : i ∈ x.support
   · obtain ⟨k, hk⟩ := pow_dvd_pow p (Finset.le_sup (f := n) hi)
-    simp only [Finsupp.smul_apply, hk, mul_nsmul, hn,
-      smul_zero, Finsupp.zero_apply]
+    simp only [smul_apply, hk, mul_nsmul, hn,
+      smul_zero, zero_apply]
   · simp [Finsupp.notMem_support_iff.mp hi]
 
 /-- An additive homomorphism out of an additive `p`-group is injective if its kernel meets

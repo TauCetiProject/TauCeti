@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
@@ -66,6 +67,9 @@ or sums over `ℕ` to ordinary ones.
   (sums) over `Ioc a c` as `a → -∞`, respectively `Ioc c b` as `b → ∞`, converge to `w` if and only
   if the partial products (sums) over `k < n` of `f (c - k)`, respectively `f (c + k + 1)`, do,
   with corollaries for unconditionally convergent products (sums).
+* `TauCeti.prod_Ioc_le_tprod_sub`, `TauCeti.sum_Ioc_le_tsum_sub`: in an ordered monoid, the product
+  (sum) over the window `a < j ≤ c` is at most the infinite product (sum) of `f (c - k)` over
+  `k ∈ ℕ` when the factors (terms) at times `≤ a` are at least `1` (nonnegative).
 * `Filter.Tendsto.prod_range_of_even_mul_odd`, `Filter.Tendsto.sum_range_of_even_add_odd`: if the
   partial products (sums) of the paired terms `f (2 n) * f (2 n + 1)` (`f (2 n) + f (2 n + 1)`)
   tend to `a` and the even terms `f (2 n)` tend to `1` (`0`), then the partial products (sums) over
@@ -311,6 +315,20 @@ theorem HasProd.tendsto_prod_Ioc_atTop {M : Type*} [CommMonoid M] [TopologicalSp
     {f : ℤ → M} {c : ℤ} {w : M} (hf : HasProd (fun k : ℕ ↦ f (c + k + 1)) w) :
     Tendsto (fun b : ℤ ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w) :=
   TauCeti.tendsto_prod_Ioc_atTop_iff.2 hf.tendsto_prod_nat
+
+/-- **A finite window of a product over past times.** The product of `f j` over `a < j ≤ c` is at
+most the infinite product of `f (c - k)` over `k ∈ ℕ`, when the factors at times `c - k ≤ a` are
+at least `1`. -/
+@[to_additive /-- **A finite window of a sum over past times.** The sum of `f j` over `a < j ≤ c`
+is at most the infinite sum of `f (c - k)` over `k ∈ ℕ`, when the terms at times `c - k ≤ a` are
+nonnegative. -/]
+theorem TauCeti.prod_Ioc_le_tprod_sub {M : Type*} [CommMonoid M] [Preorder M]
+    [IsOrderedMonoid M] [TopologicalSpace M] [OrderClosedTopology M] {f : ℤ → M} {a c : ℤ}
+    (hf : ∀ k : ℕ, c - k ≤ a → 1 ≤ f (c - k)) (hm : Multipliable fun k : ℕ ↦ f (c - k)) :
+    ∏ j ∈ Finset.Ioc a c, f j ≤ ∏' k : ℕ, f (c - k) := by
+  rw [show Finset.Ioc a c = Finset.Ioc (c - ((c - a).toNat : ℕ)) c by ext; simp; omega,
+    Finset.prod_Ioc_sub_eq_prod_range]
+  exact hm.prod_le_tprod _ fun k hk ↦ hf k (by simp only [Finset.mem_range] at hk; omega)
 
 end PartialSums
 

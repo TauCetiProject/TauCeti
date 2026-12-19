@@ -31,7 +31,9 @@ change of variables for arbitrary rough-form coefficients.
 An integrable function weights singletons summably by the norms of its values
 (`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), and a measure carrying an
 integrable function whose norm is almost everywhere at least one is finite
-(`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`).
+(`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`); in particular, if `‖f‖ ^ ν` is
+integrable for a measure of infinite total mass, then `ν ≠ 0`
+(`MeasureTheory.ne_zero_of_integrable_norm_pow`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
 power (`MeasureTheory.MemLp.integrable_rpow`); against a finite measure, the `p`-th power of the
@@ -202,6 +204,15 @@ theorem Integrable.isFiniteMeasure_of_one_le_norm {X F : Type*} [MeasurableSpace
   (hasFiniteIntegral_const_iff_isFiniteMeasure (one_ne_zero (α := ℝ))).1 <|
     hf.hasFiniteIntegral.mono_eNorm <| h_one.mono fun _ hx ↦ by
       rwa [eNorm_le_iff_norm_le, norm_one]
+
+/-- If `‖f‖ ^ ν` is integrable for a measure of infinite total mass, then `ν ≠ 0`: the constant
+function `1` is not integrable. -/
+theorem ne_zero_of_integrable_norm_pow {X F : Type*} [MeasurableSpace X] [Norm F] {f : X → F}
+    {μ : Measure X} (hμ : μ Set.univ = ∞) {ν : ℕ} (hν : Integrable (fun x ↦ ‖f x‖ ^ ν) μ) :
+    ν ≠ 0 := by
+  rintro rfl
+  have := (hν.isFiniteMeasure_of_one_le_norm (.of_forall fun _ ↦ by simp)).measure_univ_lt_top
+  exact this.ne hμ
 
 /-- The pointwise supremum over a nonempty finset of integrable functions with values in a normed
 lattice is integrable. -/
@@ -559,6 +570,15 @@ theorem memLp_ofReal_iff_integrable_norm_rpow {α F : Type*} [MeasurableSpace α
         ENNReal.ofReal_ne_top).symm
   exact ⟨fun h ↦ hn.1 (h.of_le_eNorm hg.norm (by simp)),
     fun h ↦ (hn.2 h).of_le_eNorm hg (by simp)⟩
+
+/-- On a finite measure, an almost everywhere strongly measurable function into a seminormed
+additive group is integrable when the `r`-th power of its norm is integrable for some `r ≥ 1`. -/
+theorem integrable_of_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] [SeminormedAddCommGroup F] {r : ℝ} (hr : 1 ≤ r)
+    {g : α → F} (hg : AEStronglyMeasurable g μ) (h : Integrable (fun x ↦ ‖g x‖ ^ r) μ) :
+    Integrable g μ :=
+  ((memLp_ofReal_iff_integrable_norm_rpow (zero_lt_one.trans_le hr) hg).2 h).integrable
+    (by simpa using hr)
 
 /-- For a positive real order, `Lᵖ` membership of the identity on the real line is
 equivalent to integrability of the absolute power. -/
