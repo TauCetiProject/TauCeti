@@ -626,6 +626,27 @@ abbrev withBasepoints : HeegaardTripleRegionSystem n PointAB PointBC PointAC Reg
 theorem withBasepoints_basepoint : (T.withBasepoints b).basepoint = b :=
   (rfl)
 
+@[simp]
+theorem withBasepoints_alphaBeta : (T.withBasepoints b).alphaBeta = T.alphaBeta :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_betaGamma : (T.withBasepoints b).betaGamma = T.betaGamma :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_alphaGamma : (T.withBasepoints b).alphaGamma = T.alphaGamma :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_basepoint_self : T.withBasepoints T.basepoint = T :=
+  (rfl)
+
+@[simp]
+theorem withBasepoints_withBasepoints {B' : Type*} (b' : B' → Region) :
+    (T.withBasepoints b).withBasepoints b' = T.withBasepoints b' :=
+  (rfl)
+
 variable {T b} in
 /-- Being a triangle domain does not involve the basepoints. -/
 theorem isTriangleDomain_withBasepoints {x : T.alphaBeta.Generator} {y : T.betaGamma.Generator}
