@@ -25,18 +25,24 @@ namespace Equiv.Perm.SameCycle
 
 variable {α : Type*} {β : Sort*} {σ : Equiv.Perm α} {x y : α} {f : α → β}
 
-/-- A function invariant under one application of a finite permutation at every point other than
-`y` takes the value it has at `y` everywhere on the orbit of `y`. -/
-theorem apply_eq_of_forall_ne_apply_eq [Finite α] (hσ : σ.SameCycle x y)
-    (hf : ∀ z, z ≠ y → f (σ z) = f z) : f x = f y := by
-  obtain ⟨k, hk⟩ := hσ.exists_nat_pow_eq
-  clear hσ
+/-- On a possibly infinite permutation orbit it suffices that a forward power reaches
+the exceptional point. Invariance is only needed along that orbit. -/
+theorem apply_eq_of_pow_apply_eq {k : ℕ} (hk : (σ ^ k) x = y)
+    (hf : ∀ z, σ.SameCycle x z → z ≠ y → f (σ z) = f z) : f x = f y := by
   induction k generalizing x with
   | zero => rw [← hk, pow_zero, Equiv.Perm.one_apply]
   | succ k ih =>
     by_cases hxy : x = y
     · rw [hxy]
-    · rw [← hf x hxy]
-      exact ih (by rwa [pow_succ, Equiv.Perm.mul_apply] at hk)
+    · rw [← hf x (Equiv.Perm.SameCycle.refl _ _) hxy]
+      refine ih (by rwa [pow_succ, Equiv.Perm.mul_apply] at hk) fun z hz ↦ ?_
+      exact hf z ((Equiv.Perm.SameCycle.apply_right (Equiv.Perm.SameCycle.refl σ x)).trans hz)
+
+/-- A function invariant under one application of a finite permutation at every point other than
+`y` takes the value it has at `y` everywhere on the orbit of `y`. -/
+theorem apply_eq_of_forall_ne_apply_eq [Finite α] (hσ : σ.SameCycle x y)
+    (hf : ∀ z, z ≠ y → f (σ z) = f z) : f x = f y := by
+  obtain ⟨k, hk⟩ := hσ.exists_nat_pow_eq
+  exact apply_eq_of_pow_apply_eq hk fun z _ ↦ hf z
 
 end Equiv.Perm.SameCycle
