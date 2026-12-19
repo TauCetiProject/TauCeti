@@ -73,6 +73,11 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R]
 
+/-- Evaluation of a Dickson polynomial commutes with ring homomorphisms. -/
+theorem map_eval_dickson {S : Type*} [CommRing S] (f : R →+* S) (k : ℕ) (a b : R) (n : ℕ) :
+    f ((dickson k a n).eval b) = (dickson k (f a) n).eval (f b) := by
+  rw [← eval_map_apply, map_dickson]
+
 /-- **The Dickson polynomial of the first kind at `x + y` is the power sum `x ^ n + y ^ n`**, when
 its parameter is `x * y`. This generalizes Mathlib's `dickson_one_one_eval_add_inv` from the
 parameter one, using the same recurrence. -/

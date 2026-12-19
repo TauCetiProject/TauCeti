@@ -5,15 +5,16 @@ Authors: Bastiaan Braams, Claude
 -/
 module
 
-public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import Mathlib.RingTheory.Polynomial.Dickson
 public import TauCeti.Algebra.Polynomial.PermutationPolynomial
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.Finite.RootsOfUnity
@@ -93,25 +94,8 @@ theorem isPermutationPolynomial_X_pow_iff {k : ℕ} (hk : 1 ≤ k) :
     rw [← Units.val_one, Units.val_inj] at this
     rw [this, orderOf_one] at hu
     exact hp.one_lt.ne hu
-  · -- The `k`-th power map is a bijection of the cyclic group `Kˣ` of order `q - 1`.
-    intro hc x y hxy
-    dsimp only at hxy
-    rcases eq_or_ne x 0 with rfl | hx
-    · rw [zero_pow (by omega : k ≠ 0)] at hxy
-      exact ((pow_eq_zero_iff (by omega : k ≠ 0)).mp hxy.symm).symm
-    rcases eq_or_ne y 0 with rfl | hy
-    · rw [zero_pow (by omega : k ≠ 0)] at hxy
-      exact (pow_eq_zero_iff (by omega : k ≠ 0)).mp hxy
-    have hb := (Nat.Coprime.pow_left_bijective (G := Kˣ) (hcard ▸ hc.symm)).1
-    have : Units.mk0 x hx = Units.mk0 y hy := hb (Units.ext (by simpa using hxy))
-    simpa using congrArg Units.val this
-
-/-- If `r ≥ 1` is coprime to `q - 1`, then `x ↦ x ^ r` is injective on a finite field with `q`
-elements. -/
-private theorem pow_injective_of_coprime {r : ℕ} (hr : 0 < r)
-    (hrq : Nat.Coprime r (Nat.card K - 1)) : Function.Injective fun x : K ↦ x ^ r := by
-  simpa only [isPermutationPolynomial_iff, eval_pow, eval_X] using
-    (isPermutationPolynomial_iff.1 ((isPermutationPolynomial_X_pow_iff hr).2 hrq)).injective
+  · intro hc
+    exact (TauCeti.pow_left_bijective_of_coprime (Nat.ne_of_gt hk) hc.symm).injective
 
 /-- **A family of permutation polynomials through `X ^ s`.** If `r ≥ 1` is coprime to `q - 1`,
 `s` divides `q - 1` and `g(X ^ s)` has no nonzero root in `𝔽_q`, then
@@ -121,7 +105,7 @@ theorem isPermutationPolynomial_X_pow_mul_comp_pow {r s : ℕ} (hr : 0 < r)
     (hg : ∀ c : K, c ≠ 0 → (g.comp (X ^ s)).eval c ≠ 0) :
     IsPermutationPolynomial (X ^ r * (g.comp (X ^ s)) ^ ((Nat.card K - 1) / s)) := by
   have := Fintype.ofFinite K
-  have hpow := pow_injective_of_coprime hr hrq
+  have hpow := (TauCeti.pow_left_bijective_of_coprime hr.ne' hrq.symm).injective
   set m := (Nat.card K - 1) / s
   -- For `x ≠ 0` the factor `g(x ^ s) ^ m` is an `s`-th root of unity.
   have hu : ∀ x : K, x ≠ 0 → ((g.comp (X ^ s)).eval x ^ m) ^ s = 1 := fun x hx ↦ by
@@ -209,12 +193,18 @@ private theorem injective_mul_quadraticChar_add_of_quadraticChar_eq_one {a : K}
   · exact mul_right_cancel₀ (fun h0 ↦ hval x hx (by rw [hx']; push_cast; rw [h0, mul_zero]))
       hxy
 
+end Fintype
+
+variable {K : Type*} [Field K] [Finite K]
+
 /-- **A binomial family of permutation polynomials.** For a finite field `𝔽_q` of odd
 characteristic, `X ^ ((q + 1) / 2) + a X` is a permutation polynomial exactly when `a ^ 2 - 1` is
 a nonzero square, that is, its quadratic character is `1`. -/
 theorem isPermutationPolynomial_X_pow_add_C_mul_X_iff (hK : ringChar K ≠ 2) (a : K) :
     IsPermutationPolynomial (X ^ ((Nat.card K + 1) / 2) + C a * X) ↔
-      quadraticChar K (a ^ 2 - 1) = 1 := by
+      IsSquare (a ^ 2 - 1) ∧ a ^ 2 - 1 ≠ 0 := by
+  classical
+  have := Fintype.ofFinite K
   rw [isPermutationPolynomial_iff, ← Finite.injective_iff_bijective]
   simp only [eval_X_pow_add_C_mul_X hK]
   have h1 : quadraticChar K 1 = 1 := map_one _
@@ -230,6 +220,7 @@ theorem isPermutationPolynomial_X_pow_add_C_mul_X_iff (hK : ringChar K ≠ 2) (a
     have hne : a ^ 2 - 1 ≠ 0 := by
       rw [show a ^ 2 - 1 = (1 + a) * (-1 + a) by ring]
       exact mul_ne_zero ha1 ha2
+    refine ⟨(quadraticChar_one_iff_isSquare hne).mp ?_, hne⟩
     rcases quadraticChar_dichotomy hne with h | h
     · exact h
     -- Otherwise `z = (1 + a) / (-1 + a)` is a nonsquare with the same value as `1`.
@@ -246,12 +237,11 @@ theorem isPermutationPolynomial_X_pow_add_C_mul_X_iff (hK : ringChar K ≠ 2) (a
     refine hz1 (hinj ?_)
     simp only [hz, h1, Int.cast_neg, Int.cast_one]
     field_simp
-  · exact injective_mul_quadraticChar_add_of_quadraticChar_eq_one
-end Fintype
+  · rintro ⟨hsq, hne⟩
+    exact injective_mul_quadraticChar_add_of_quadraticChar_eq_one
+      ((quadraticChar_one_iff_isSquare hne).mpr hsq)
 
 section Dickson
-
-variable {K : Type*} [Field K] [Finite K]
 
 omit [Finite K] in
 /-- Over a degree-two extension `L` of a field `K`, every `b ∈ K` has the form `u + a / u` with
@@ -288,13 +278,6 @@ private theorem exists_add_div_eq {L : Type*} [Field L] [Algebra K L] [Finite L]
   refine ⟨u, hu0, ?_⟩
   field_simp
   linear_combination hu
-
-omit [Finite K] in
-/-- Evaluation of a Dickson polynomial commutes with an algebra map. -/
-private theorem algebraMap_eval_dickson {L : Type*} [Field L] [Algebra K L] (a b : K) (k : ℕ) :
-    algebraMap K L ((dickson 1 a k).eval b) =
-      (dickson 1 (algebraMap K L a) k).eval (algebraMap K L b) := by
-  rw [← aeval_algebraMap_apply_eq_algebraMap_eval, aeval_def, eval₂_eq_eval_map, map_dickson]
 
 /-- If `β ^ k = 1`, `β ≠ 1` and `β u ^ 2 ≠ A`, then `u + A / u` and `β u + A / (β u)` are distinct
 points with the same value of `D_k(X, A)`. -/
@@ -365,14 +348,15 @@ private theorem injective_dickson_of_coprime {k : ℕ} {a : K} (ha : a ≠ 0)
     have : 1 < (Nat.card K + 1) * (Nat.card K - 1) :=
       lt_of_lt_of_le (by omega) (Nat.mul_le_mul_right _ (by omega : 2 ≤ Nat.card K + 1))
     omega
-  have hpow := pow_injective_of_coprime (K := L) hk (hcL ▸ hc)
+  have hpow := (TauCeti.pow_left_bijective_of_coprime (G₀ := L) (Nat.ne_of_gt hk)
+    (hcL ▸ hc.symm)).injective
   intro b c hbc
   obtain ⟨u, hu0, hu⟩ := exists_add_div_eq hL ha b
   obtain ⟨v, hv0, hv⟩ := exists_add_div_eq hL ha c
   set A := algebraMap K L a
   have h := congrArg (algebraMap K L) hbc
   dsimp only at h
-  rw [algebraMap_eval_dickson, algebraMap_eval_dickson, ← hu, ← hv,
+  rw [map_eval_dickson, map_eval_dickson, ← hu, ← hv,
     dickson_one_eval_add (mul_div_cancel₀ A hu0),
     dickson_one_eval_add (mul_div_cancel₀ A hv0)] at h
   have hprod : (u ^ k - v ^ k) * (u ^ k - (A / v) ^ k) = 0 := by
@@ -419,7 +403,7 @@ private theorem not_injective_dickson_of_dvd_card_add_one {k r : ℕ} (hr3 : 3 �
   obtain ⟨h1, h2⟩ := dickson_eval_add_div_mul hγ0 hβ0 hβk hβ1 hβA
   refine h2 (hb ▸ hc ▸ congrArg (algebraMap K L) (hinj ?_))
   apply (algebraMap K L).injective
-  simp only [algebraMap_eval_dickson, hb, hc]
+  simp only [map_eval_dickson, hb, hc]
   exact h1
 
 /-- The `⇒` direction of the Dickson criterion, for an odd prime `r` dividing `k` and `q - 1`. -/
