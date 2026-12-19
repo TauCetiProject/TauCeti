@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Evaluation
+public import TauCeti.RingTheory.Kaehler.TensorDerivationEquiv
 
 /-!
 # Recovering a Kähler-valued connection from evaluation on derivations
 
-When `Ω[A⁄R]` is finite and projective over `A`, transporting `LinearMap.tensorComponentEquiv`
-along `KaehlerDifferential.linearMapEquivDerivation` identifies `M ⊗[A] Ω[A⁄R]` with
-`Derivation R A A →ₗ[A] M` (`TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom`), where
-`m ⊗ₜ d a` evaluates at `D` to `D a • m`.
+When `Ω[A⁄R]` is finite and projective over `A`,
+`TauCeti.KaehlerDifferential.tensorKaehlerEquivDerivationHom` identifies `M ⊗[A] Ω[A⁄R]`
+with `Derivation R A A →ₗ[A] M`, matching `c m` with `D ↦ c.evalDerivation D m`
+(`tensorKaehlerEquivDerivationHom_apply_connection`).
 
 Consequently, any `A`-linear family of directional operators
 `cov : Derivation R A A →ₗ[A] Module.End R M` obeying the Leibniz rule
@@ -22,19 +23,15 @@ Consequently, any `A`-linear family of directional operators
 
 ## Main definitions
 
-* `TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom`:
-  `M ⊗[A] Ω[A⁄R] ≃ₗ[A] (Derivation R A A →ₗ[A] M)` when `Ω[A⁄R]` is finite projective.
 * `TauCeti.ModuleConnection.ofEvalDerivation`: constructs a `ModuleConnection` from an `A`-linear
   family `Derivation R A A →ₗ[A] Module.End R M` satisfying the connection Leibniz rule.
 
 ## Main results
 
-* `TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom_apply`:
-  agrees with `LinearMap.tensorComponent D.liftKaehlerDifferential`.
-* `TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom_tmul`:
-  `tensorKaehlerEquivDerivationHom R A M (m ⊗ₜ ω) D = D.liftKaehlerDifferential ω • m`.
-* `TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom_tmul_D`:
-  `tensorKaehlerEquivDerivationHom R A M (m ⊗ₜ D R A a) D = D a • m`.
+* `TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom_apply_connection`:
+  `tensorKaehlerEquivDerivationHom R A M (c m) D = c.evalDerivation D m`.
+* `TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom_ofEvalDerivation`:
+  `tensorKaehlerEquivDerivationHom R A M (ofEvalDerivation cov hleib m) D = cov D m`.
 * `TauCeti.ModuleConnection.evalDerivation_ofEvalDerivation`:
   `(ofEvalDerivation cov hleib).evalDerivation = cov`.
 * `TauCeti.ModuleConnection.ofEvalDerivation_evalDerivation`:
@@ -44,52 +41,20 @@ Consequently, any `A`-linear family of directional operators
 public section
 
 open scoped TensorProduct KaehlerDifferential
+open TauCeti.KaehlerDifferential
 
 namespace TauCeti.ModuleConnection
 
-variable (R A M : Type*) [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module A M]
+variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
 
-/-- When `Ω[A⁄R]` is finite and projective over `A`, `M ⊗[A] Ω[A⁄R]` is canonically isomorphic to
-`Derivation R A A →ₗ[A] M`, sending `t` to `D ↦ tensorComponent D.liftKaehlerDifferential t`. -/
-noncomputable def tensorKaehlerEquivDerivationHom
-    [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]] :
-    M ⊗[A] Ω[A⁄R] ≃ₗ[A] (Derivation R A A →ₗ[A] M) :=
-  (LinearMap.tensorComponentEquiv (R := A) (M := M) (N := Ω[A⁄R])).trans
-    (LinearEquiv.arrowCongr (KaehlerDifferential.linearMapEquivDerivation R A)
-      (LinearEquiv.refl A M))
-
-variable {R A M}
-
-/-- `tensorKaehlerEquivDerivationHom` agrees with `LinearMap.tensorComponent` against
-`D.liftKaehlerDifferential`. -/
-@[simp]
-theorem tensorKaehlerEquivDerivationHom_apply
+/-- Under `tensorKaehlerEquivDerivationHom`, applying a Kähler-valued connection `c` to `m`
+corresponds to evaluating `c.evalDerivation` at `m`. -/
+theorem tensorKaehlerEquivDerivationHom_apply_connection
     [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
-    (t : M ⊗[A] Ω[A⁄R]) (D : Derivation R A A) :
-    tensorKaehlerEquivDerivationHom R A M t D =
-      LinearMap.tensorComponent D.liftKaehlerDifferential t := by
-  simp [tensorKaehlerEquivDerivationHom]
-
-/-- On a pure tensor `m ⊗ₜ ω`, `tensorKaehlerEquivDerivationHom` evaluates at `D` to
-`D.liftKaehlerDifferential ω • m`. -/
-theorem tensorKaehlerEquivDerivationHom_tmul
-    [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
-    (m : M) (ω : Ω[A⁄R]) (D : Derivation R A A) :
-    tensorKaehlerEquivDerivationHom R A M (m ⊗ₜ[A] ω) D = D.liftKaehlerDifferential ω • m := by
-  simp
-
-/-- On a pure tensor `m ⊗ₜ d a`, `tensorKaehlerEquivDerivationHom` evaluates at `D` to
-`D a • m`. -/
-theorem tensorKaehlerEquivDerivationHom_tmul_D
-    [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
-    (m : M) (a : A) (D : Derivation R A A) :
-    tensorKaehlerEquivDerivationHom R A M (m ⊗ₜ[A] KaehlerDifferential.D R A a) D = D a • m := by
-  simp
-
-section OfEvalDerivation
-
-variable [Module R M] [IsScalarTower R A M]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M) (m : M) (D : Derivation R A A) :
+    tensorKaehlerEquivDerivationHom R A M (c m) D = c.evalDerivation D m := by
+  rw [tensorKaehlerEquivDerivationHom_apply, ← contract_apply, ← evalDerivation_eq_contract]
 
 /-- Recover a Kähler-valued connection on `M` from an `A`-linear family of directional operators
 `cov : Derivation R A A →ₗ[A] Module.End R M` obeying the connection Leibniz rule, assuming
@@ -117,6 +82,16 @@ noncomputable def ofEvalDerivation
     ext D
     simp [hleib]
 
+/-- Characteristic value of `ofEvalDerivation cov hleib`: under `tensorKaehlerEquivDerivationHom`,
+its value at `m` evaluates at `D` to `cov D m`. -/
+theorem tensorKaehlerEquivDerivationHom_ofEvalDerivation
+    [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
+    (cov : Derivation R A A →ₗ[A] Module.End R M)
+    (hleib : ∀ (D : Derivation R A A) (a : A) (m : M), cov D (a • m) = a • cov D m + D a • m)
+    (m : M) (D : Derivation R A A) :
+    tensorKaehlerEquivDerivationHom R A M (ofEvalDerivation cov hleib m) D = cov D m := by
+  simp [ofEvalDerivation]
+
 /-- Evaluating `ofEvalDerivation cov hleib` on a derivation `D` recovers `cov D`. -/
 @[simp]
 theorem evalDerivation_ofEvalDerivation
@@ -125,8 +100,8 @@ theorem evalDerivation_ofEvalDerivation
     (hleib : ∀ (D : Derivation R A A) (a : A) (m : M), cov D (a • m) = a • cov D m + D a • m) :
     (ofEvalDerivation cov hleib).evalDerivation = cov := by
   ext D m
-  rw [evalDerivation_eq_contract, contract_apply, ← tensorKaehlerEquivDerivationHom_apply]
-  simp [ofEvalDerivation]
+  rw [← tensorKaehlerEquivDerivationHom_apply_connection,
+    tensorKaehlerEquivDerivationHom_ofEvalDerivation]
 
 /-- Recovering a connection from its own `evalDerivation` yields the original connection. -/
 @[simp]
@@ -137,9 +112,7 @@ theorem ofEvalDerivation_evalDerivation
   ext m
   apply (tensorKaehlerEquivDerivationHom R A M).injective
   ext D
-  rw [tensorKaehlerEquivDerivationHom_apply (c m) D, ← contract_apply, ← evalDerivation_eq_contract]
-  simp [ofEvalDerivation]
-
-end OfEvalDerivation
+  rw [tensorKaehlerEquivDerivationHom_ofEvalDerivation,
+    tensorKaehlerEquivDerivationHom_apply_connection]
 
 end TauCeti.ModuleConnection
