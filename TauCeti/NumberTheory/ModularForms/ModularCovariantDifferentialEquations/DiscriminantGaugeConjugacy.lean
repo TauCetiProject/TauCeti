@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
 import TauCeti.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative
+import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 
 /-!
@@ -299,14 +300,13 @@ private theorem shifted_serre_next_on_slit
         cuspPrefactor n r q * deriv v q :=
     ((hasDerivAt_cuspPrefactor n r hq).mul hvq.hasDerivAt).deriv
   rw [hpderiv] at hraw
-  have hval (F : ℍ → ℂ) : _root_.UpperHalfPlane.cuspFunction 1 F q =
-      F (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) :=
-    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ _root_.UpperHalfPlane.ofComplex) hq₀
   have hstep := congrFun (hserre j)
     (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))
-  rw [_root_.Derivative.serreDerivative_apply, ← hval (J j), ← hval _root_.EisensteinSeries.E2,
+  rw [_root_.Derivative.serreDerivative_apply,
+    ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ (J j),
+    ← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀ _root_.EisensteinSeries.E2,
     Filter.Eventually.self_of_nhds hnear] at hstep
-  rw [hval, hstep]
+  rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, hstep]
   rw [← hraw]
   field_simp [hq₀]
   ring
@@ -412,12 +412,9 @@ private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
     (hj : ∀ j : Fin s, IsCuspRep n r (J j.val) (v j.val) q)
     (hb : ∀ j : Fin s, _root_.UpperHalfPlane.cuspFunction 1 (b j) q = β j q) :
     v s q + ∑ j : Fin s, β j q * v j.val q = 0 := by
-  have hval (F : ℍ → ℂ) : _root_.UpperHalfPlane.cuspFunction 1 F q =
-      F (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) :=
-    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ _root_.UpperHalfPlane.ofComplex) hq0
   have heqτ := heq
   simp only [monicSerreOperator, Pi.add_apply, Finset.sum_apply, Pi.mul_apply] at heqτ
-  simp_rw [← hval] at heqτ
+  simp_rw [← TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0] at heqτ
   change _root_.UpperHalfPlane.cuspFunction 1 (J s) q = _ at hs
   have hjs (j : Fin s) := (isCuspRep_iff n r (J j.val) (v j.val) q).1 (hj j)
   simp_rw [hs, hjs, hb] at heqτ
