@@ -100,7 +100,8 @@ theorem exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary
   refine tutte.2 (not_isTutteViolator_of_maxDegree_le_card_edgeBoundary hb heven P hPcard ?_)
   intro x y hxy hn
   rw [deleteEdges_adj, not_and_or, not_not] at hn
-  exact (K.mem_interedges_iff).2 ⟨mem_univ x, mem_univ y, hxy, hn.resolve_left (not_not.2 hxy), hxy.ne⟩
+  exact (K.mem_interedges_iff).2
+    ⟨mem_univ x, mem_univ y, hxy, hn.resolve_left (not_not.2 hxy), hxy.ne⟩
 
 /-- **Every edge lies in a perfect matching** (a special case of Plesník's theorem). In a finite
 graph of even order in which every nonempty proper vertex set has at least `Δ(G)` boundary pairs,
