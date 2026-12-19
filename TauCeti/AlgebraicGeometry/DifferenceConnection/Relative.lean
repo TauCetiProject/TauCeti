@@ -413,7 +413,8 @@ square relating the two base-changed endomorphisms. -/
       eqToIso (congrArg (fun L ↦ R.obj ((FiniteLocallyFreeSheaf.pullback τ').obj L))
         (baseChange_obj_sheaf f s g σ hσ I E)).symm := by
   -- Outside the module baseChange is opaque, so its sheaf comparison must be explicit.
-  simp only [baseChange_def, pullback_obj_iso, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
+  erw [eqToIso_refl, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
+  exact pullback_obj_iso _ _ I E
 
 @[simp] lemma baseChange_map_hom {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
@@ -424,7 +425,8 @@ square relating the two base-changed endomorphisms. -/
         (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).map φ.hom.hom ≫
         eqToHom (baseChange_obj_sheaf f s g σ hσ I F).symm := by
   -- Unfolding base change makes both transports identities.
-  simp only [baseChange_def, pullback_map_hom, eqToHom_refl, Category.id_comp, Category.comp_id]
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+  exact pullback_map_hom _ _ I φ
 
 instance baseChange_additive {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData) :
@@ -458,7 +460,8 @@ and the equality `σ ≫ π = π`. -/
       eqToIso (congrArg (fun M ↦ R.obj ((FiniteLocallyFreeSheaf.pullback σ).obj M))
         (ofPullbackInvariant_sheaf π hπ I L)).symm := by
   -- Both object comparisons reduce to reflexivity on the pullback sheaf.
-  simp only [ofPullbackInvariant, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
+  erw [eqToIso_refl, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
+  rfl
 
 end Pullback
 
