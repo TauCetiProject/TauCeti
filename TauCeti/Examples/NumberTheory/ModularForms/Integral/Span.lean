@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
-import TauCeti.NumberTheory.ModularForms.Integral.Hecke
+import TauCeti.NumberTheory.ModularForms.Integral.Hecke.Basic
 import TauCeti.NumberTheory.ModularForms.Integral.Span
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Subfield
 
