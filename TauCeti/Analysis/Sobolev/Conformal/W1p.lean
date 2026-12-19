@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a conformal metric and their Sobolev embedding for `p > 2`
@@ -47,12 +48,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `TauCeti.ConformalSobolev.integral_sqrt_smul_apply_eq_integral_areaMeasure`, in which the
   Lebesgue pairing with `√ρ η` is the area pairing with `η` of `ρ^(-1/2) h`). A function
   continuous on `U` with compact support in `U` lies in every `Lᵖ` of the area measure
-  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`). On a compact subset of `U`,
-  orthonormal jets of maps converging to zero in `C¹` uniformly converge to zero in `Lᵖ`
-  (`TauCeti.ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn`), and
-  so do those of maps locally equal near `K` to differences `w_k - u` with `w_k → u` in `C¹`
-  uniformly on `K`
-  (`TauCeti.ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_eventuallyEq_sub`).
+  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`). On a compact subset of `U` the
+  area is finite, so `C¹` convergence there gives convergence of the orthonormal jets in
+  `Lᵖ(ρ ds dt)` over it
+  (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
 * **Comparing two surfaces.** On a set where two weights agree, their area measures agree, even
   for different open sets `U` and `U'` containing it almost everywhere
   (`TauCeti.ConformalSobolev.restrict_areaMeasure_congr`): so `Lᵖ` norms over that set may be
@@ -265,22 +264,26 @@ theorem IsWeight.areaMeasure_lt_top (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)}
   exact setLIntegral_lt_top_of_le_nnreal ((measure_mono inter_subset_left).trans_lt
     hK.measure_lt_top).ne ⟨M.toNNReal, fun z hz ↦ ENNReal.ofReal_le_ofReal (hM z hz.1).2⟩
 
-/-- **On a compact subset of `U`, orthonormal jets that converge to zero in `C¹` converge to zero
-in `Lᵖ`.** Let `K` be a compact subset of `U`, and let `f_k → 0` and `∂f_k → 0` uniformly on `K`.
-Then the `Lᵖ(ρ ds dt)` norms over `K` of the orthonormal jets of `f_k` tend to zero: on `K` the
-weight `ρ` is bounded below by a positive constant and the area is finite. -/
-theorem tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn (hρ : IsWeight U ρ)
-    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (p : ℝ≥0∞) {ι : Type*} {l : Filter ι}
-    {f : ι → ℝ × ℝ → V}
-    (hm : ∀ᶠ k in l, AEStronglyMeasurable (orthonormalJet ρ (f k)) (areaMeasure U ρ))
-    (hf : TendstoUniformlyOn f 0 l K) (hdf : TendstoUniformlyOn (fun k ↦ fderiv ℝ (f k)) 0 l K) :
-    Tendsto (fun k ↦ eLpNorm (K.indicator (orthonormalJet ρ (f k))) p (areaMeasure U ρ)) l
-      (𝓝 0) := by
+/-- **`C¹` convergence on a compact set gives `Lᵖ` convergence of orthonormal jets there.** Let
+`w k → u` in `C¹` locally uniformly on `U`, with `u` and every `w k` of class `C¹` on `U`, and let
+`K ⊆ U` be compact. If maps `g k` eventually agree with `u` near every point of `K`, then the
+`Lᵖ(U, ρ ds dt)` norms over `K` of the orthonormal jets of `w k - g k` tend to zero. -/
+theorem IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub (hρ : IsWeight U ρ)
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) {ι : Type*} {l : Filter ι}
+    {w g : ι → ℝ × ℝ → V} {u : ℝ × ℝ → V} (p : ℝ≥0∞) (hu : ContDiffOn ℝ 1 u U)
+    (hw : ∀ k, ContDiffOn ℝ 1 (w k) U)
+    (hm : ∀ᶠ k in l, AEStronglyMeasurable (orthonormalJet ρ (w k - g k)) (areaMeasure U ρ))
+    (hwu : TendstoLocallyUniformlyOn w u l U)
+    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l U)
+    (hg : ∀ᶠ k in l, ∀ z ∈ K, g k =ᶠ[𝓝 z] u) :
+    Tendsto (fun k ↦ eLpNorm (K.indicator (orthonormalJet ρ (w k - g k))) p (areaMeasure U ρ))
+      l (𝓝 0) := by
   set μ := areaMeasure U ρ
   obtain ⟨a, b, ha, hab⟩ := hρ.exists_pos_forall_le_and_le hK hKU
-  have hμK : μ K ≠ ∞ := (hρ.areaMeasure_lt_top hK hKU).ne
-  have hA : μ K ^ (1 / p.toReal) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by positivity) hμK
+  have hA : μ K ^ (1 / p.toReal) ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (by positivity) (hρ.areaMeasure_lt_top hK hKU).ne
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  -- Make the jets at most `δ` on `K`, where `δ μ(K) ^ (1 / p) < ε`.
   obtain ⟨c, hc, hcε⟩ := ENNReal.exists_pos_mul_lt hA hε.ne'
   have hc1 : min c 1 ≠ ∞ := (min_le_right _ _).trans_lt ENNReal.one_lt_top |>.ne
   set δ := (min c 1).toReal
@@ -288,47 +291,30 @@ theorem tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn (hρ : Is
   set η := δ / (1 + (√a)⁻¹)
   have hη : 0 < η := by positivity
   have hηδ : η * (1 + (√a)⁻¹) = δ := div_mul_cancel₀ _ (by positivity)
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hf η hη,
-    Metric.tendstoUniformlyOn_iff.1 hdf η hη, hm] with k h₁ h₂ hmk
+  filter_upwards [hwu.eventually_forall_dist_lt hK hKU hη,
+    hdwu.eventually_forall_dist_lt hK hKU hη, hg, hm] with k h₁ h₂ hgk hmk
   refine (eLpNorm_mono_ae (hmk.indicator hK.isClosed.measurableSet) (.of_forall fun z ↦ ?_)).trans
     ((eLpNorm_indicator_const_le δ p hK.isClosed.measurableSet.nullMeasurableSet).trans ?_)
   · by_cases hz : z ∈ K
     · rw [indicator_of_mem hz, indicator_of_mem hz, Real.norm_of_nonneg hδ.le]
-      have hv₁ : ‖f k z‖ < η := by simpa [dist_eq_norm] using h₁ z hz
-      have hv₂ : ‖fderiv ℝ (f k) z‖ < η := by simpa [dist_eq_norm] using h₂ z hz
+      -- Near `z` the map `g k` is `u`, so the jet is that of `w k - u`.
+      have he : w k - g k =ᶠ[𝓝 z] w k - u :=
+        (hgk z hz).mono fun y hy ↦ by simp only [Pi.sub_apply, hy]
+      have hj : orthonormalJet ρ (w k - g k) z = orthonormalJet ρ (w k - u) z := by
+        rw [orthonormalJet_apply, orthonormalJet_apply, he.eq_of_nhds, he.fderiv_eq]
+      have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f U) : DifferentiableAt ℝ f z :=
+        (hf.contDiffAt (hρ.isOpen.mem_nhds (hKU hz))).differentiableAt one_ne_zero
+      have hv₁ := dist_eq_norm (w k z) (u z) ▸ h₁ z hz
+      have hv₂ := dist_eq_norm (fderiv ℝ (w k) z) (fderiv ℝ u z) ▸ h₂ z hz
       have hρz : (√(ρ z))⁻¹ ≤ (√a)⁻¹ :=
         inv_anti₀ (Real.sqrt_pos.2 ha) (Real.sqrt_le_sqrt (hab z hz).1)
+      rw [hj]
       refine (norm_orthonormalJet_le _ _ z).trans ?_
+      rw [Pi.sub_apply, fderiv_sub (hd (hw k)) (hd hu)]
       nlinarith [mul_le_mul hρz hv₂.le (norm_nonneg _) (inv_nonneg.2 (Real.sqrt_nonneg a))]
     · rw [indicator_of_notMem hz, indicator_of_notMem hz, norm_zero, norm_zero]
   · rw [Real.eNorm_of_nonneg hδ.le, ENNReal.ofReal_toReal hc1]
     exact (mul_le_mul_left (min_le_left _ _) _).trans hcε.le
-
-/-- **On a compact subset of `U`, jets of maps locally equal to `w_k - u` tend to zero in `Lᵖ`.**
-Let `K` be a compact subset of `U`, let `w_k → u` and `∂w_k → ∂u` uniformly on `K`, with `w_k` and
-`u` differentiable at the points of `K`, and let `g_k` eventually agree near every point of `K`
-with `w_k - u`. Then the `Lᵖ(ρ ds dt)` norms over `K` of the orthonormal jets of `g_k` tend to
-zero. -/
-theorem tendsto_eLpNorm_indicator_orthonormalJet_of_eventuallyEq_sub (hρ : IsWeight U ρ)
-    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (p : ℝ≥0∞) {ι : Type*} {l : Filter ι}
-    {g w : ι → ℝ × ℝ → V} {u : ℝ × ℝ → V}
-    (hm : ∀ᶠ k in l, AEStronglyMeasurable (orthonormalJet ρ (g k)) (areaMeasure U ρ))
-    (hwu : TendstoUniformlyOn w u l K)
-    (hdwu : TendstoUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l K)
-    (hw : ∀ᶠ k in l, ∀ z ∈ K, DifferentiableAt ℝ (w k) z) (hu : ∀ z ∈ K, DifferentiableAt ℝ u z)
-    (hev : ∀ᶠ k in l, ∀ z ∈ K, g k =ᶠ[𝓝 z] w k - u) :
-    Tendsto (fun k ↦ eLpNorm (K.indicator (orthonormalJet ρ (g k))) p (areaMeasure U ρ)) l
-      (𝓝 0) := by
-  refine tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn hρ hK hKU p hm
-    (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_) (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)
-  · filter_upwards [Metric.tendstoUniformlyOn_iff.1 hwu ε hε, hev] with k hk hk' z hz
-    rw [Pi.zero_apply, (hk' z hz).eq_of_nhds, dist_zero_left, Pi.sub_apply, ← dist_eq_norm,
-      dist_comm]
-    exact hk z hz
-  · filter_upwards [Metric.tendstoUniformlyOn_iff.1 hdwu ε hε, hev, hw] with k hk hk' hwk z hz
-    rw [Pi.zero_apply, (hk' z hz).fderiv_eq, fderiv_sub (hwk z hz) (hu z hz), dist_zero_left,
-      ← dist_eq_norm, dist_comm]
-    exact hk z hz
 
 /-- The orthonormal jet of a test section lies in `Lᵖ` of the area measure. -/
 theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) (p : ℝ≥0∞) :

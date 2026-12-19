@@ -45,7 +45,7 @@ The proof splits the capped surface at the circle `‖w‖ = 1/2`.
   surface, on which the pre-glued map is eventually `u`. So near each point of it `w_k - w_{R_k}`
   is eventually `w_k - u`, which converges to zero in `C¹` uniformly there, and the `Lᵖ` norms of
   the orthonormal jets over it tend to zero
-  (`TauCeti.ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_eventuallyEq_sub`).
+  (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
 * **The two ends.** Off the disc the weight `ρ_c` is the cylindrical weight `ρ` of the pair of pants
   (`TauCeti.Floer.cappedCylindricalWeight_eq_cylindricalWeight`), so there the area measures of the
   two surfaces agree (`TauCeti.ConformalSobolev.restrict_areaMeasure_congr`). Cut `u` and the `w_k`
@@ -323,22 +323,14 @@ private theorem tendsto_eLpNorm_indicator_capDisc_orthonormalJet_sub_preglueEnd 
     Tendsto (fun k ↦ eLpNorm (capDisc.indicator
       (orthonormalJet cappedCylindricalWeight (w k - preglueEnd one x u v (R k)))) p
       (areaMeasure cappedDomain cappedCylindricalWeight)) l (𝓝 0) := by
-  have hD := isCompact_capDisc
   have hDU := capDisc_subset_cappedDomain
-  have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f cappedDomain) {z : ℝ × ℝ} (hz : z ∈ capDisc) :
-      DifferentiableAt ℝ f z :=
-    (hf.contDiffAt (isOpen_cappedDomain.mem_nhds (hDU hz))).differentiableAt one_ne_zero
-  obtain ⟨N, hN⟩ := exists_forall_cappedEndCoord_le (c := 0) hD hDU true
-  have hev : ∀ᶠ k in l, ∀ z ∈ capDisc, w k - preglueEnd one x u v (R k) =ᶠ[𝓝 z] w k - u :=
-    (hR.eventually (eventually_gt_atTop (N + 1))).mono fun k hk z hz ↦
-      (EventuallyEq.refl _ (w k)).sub (preglueEnd_eventuallyEq_of_lt
-        (ne_endCenter_one_of_mem_cappedDomain (hDU hz))
-        (by have := hN z hz; rw [cappedEndCoord_true] at this; linarith))
-  exact ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_eventuallyEq_sub
-    hasBoundedGeometry_cappedCylindricalWeight.isWeight hD hDU p hm
-    ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hD).1 (hwu.mono hDU))
-    ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hD).1 (hdwu.mono hDU))
-    (.of_forall fun k _ hz ↦ hd (hw k) hz) (fun _ hz ↦ hd hu hz) hev
+  obtain ⟨N, hN⟩ := exists_forall_cappedEndCoord_le (c := 0) isCompact_capDisc hDU true
+  refine ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub
+    hasBoundedGeometry_cappedCylindricalWeight.isWeight isCompact_capDisc hDU p hu hw hm hwu hdwu ?_
+  -- On the disc every input-end height is at most `N < R_k - 1`, so the pre-glued map is `u`.
+  filter_upwards [hR.eventually (eventually_gt_atTop (N + 1))] with k hk z hz
+  exact preglueEnd_eventuallyEq_of_lt (ne_endCenter_one_of_mem_cappedDomain (hDU hz))
+    (by have := hN z hz; rw [cappedEndCoord_true] at this; linarith)
 
 /-- **Off the disc around the capped point the jets are those of the cut-off configuration.** Off
 the disc `‖w‖ ≤ 1/2` the cut-off maps agree with the maps and the weight of the capped surface is
