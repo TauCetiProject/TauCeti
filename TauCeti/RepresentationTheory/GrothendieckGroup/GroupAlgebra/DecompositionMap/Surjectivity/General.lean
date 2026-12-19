@@ -162,15 +162,13 @@ residue characteristic zero every simple class lifts directly. -/
 theorem decompositionMap_surjective {ζ : K}
     (hζ : IsPrimitiveRoot ζ (Monoid.exponent G)) :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := G)) := by
-  by_cases h0 : CharZero (IsLocalRing.ResidueField O)
-  · exact decompositionMap_surjective_of_charZero_residueField (O := O) (K := K)
-  · obtain ⟨p, hp⟩ := CharP.exists (IsLocalRing.ResidueField O)
-    have : CharP (IsLocalRing.ResidueField O) p := hp
-    rcases CharP.char_is_prime_or_zero (IsLocalRing.ResidueField O) p with hprime | rfl
-    · have : Fact p.Prime := ⟨hprime⟩
-      exact decompositionMap_surjective_of_charP (O := O) (K := K) hζ
-    · have : CharZero (IsLocalRing.ResidueField O) := CharP.charP_to_charZero _
-      exact decompositionMap_surjective_of_charZero_residueField (O := O) (K := K)
+  obtain ⟨p, hp⟩ := CharP.exists (IsLocalRing.ResidueField O)
+  have : CharP (IsLocalRing.ResidueField O) p := hp
+  rcases CharP.char_is_prime_or_zero (IsLocalRing.ResidueField O) p with hprime | rfl
+  · have : Fact p.Prime := ⟨hprime⟩
+    exact decompositionMap_surjective_of_charP (O := O) (K := K) hζ
+  · have : CharZero (IsLocalRing.ResidueField O) := CharP.charP_to_charZero _
+    exact decompositionMap_surjective_of_charZero_residueField (O := O) (K := K)
 
 end SurjectiveCases
 
