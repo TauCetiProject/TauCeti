@@ -203,12 +203,7 @@ private theorem compactFundamental_standard_implies_one (q : ℝ) :
   have hr := Matrix.cup_whiskerLeft_dagger_cup_apply F π
   rw [hl, hr] at hv
   -- Completing a finite-dimensional linear map to a continuous map keeps its action.
-  change inner ℂ (Matrix.compactFundamental q).cupVector
-      (TensorProduct.map (Matrix.toEuclideanLin !![1, 0; 0, 0]) LinearMap.id
-        (Matrix.compactFundamental q).cupVector) =
-    inner ℂ (Matrix.compactFundamental q).cupVector
-      (TensorProduct.map LinearMap.id (Matrix.toEuclideanLin !![1, 0; 0, 0])
-        (Matrix.compactFundamental q).cupVector) at hv
+  simp only [π, F, LinearMap.coe_toContinuousLinearMap] at hv
   rw [compactFundamental_left_trace q hq.le, compactFundamental_right_trace q hq.le] at hv
   have he : q⁻¹ = q := Complex.ofReal_injective (by simpa only [Complex.ofReal_inv] using hv)
   have hs : q * q = 1 := by
