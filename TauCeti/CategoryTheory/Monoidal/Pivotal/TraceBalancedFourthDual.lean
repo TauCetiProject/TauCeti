@@ -5,6 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.DoubleDualTensorTrace
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.NormalizedDualComparison
 public import TauCeti.CategoryTheory.Monoidal.Rigid.IteratedDual
 
@@ -409,5 +410,86 @@ theorem doubleDualTrace_traceBalancedFourthDualNatIso_hom_app_comp_rightAdjointM
   change doubleDualTrace (((r ≫ gᘁᘁ)ᘁᘁ ≫ s)ᘁ) = doubleDualTrace (r ≫ gᘁᘁ) at he
   rw [h] at he
   exact he.symm
+
+/-- Tensor compatibility at a pair of objects is equivalent to the inverse trace equation
+for every tensor morphism. The tensor factors and their tensor product need not be simple. -/
+theorem traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace (X Y : C) :
+    (traceBalancedFourthDualNatIso k (C := C)).inv.app (X ⊗ Y) =
+        δ (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) X Y ≫
+          ((traceBalancedFourthDualNatIso k (C := C)).inv.app X ⊗ₘ
+            (traceBalancedFourthDualNatIso k (C := C)).inv.app Y) ↔
+      ∀ h : X ⊗ Y ⟶ (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ,
+        doubleDualTrace (((h ≫ μ (doubleRightDualFunctor C) X Y)ᘁᘁ ≫
+          δ (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) X Y ≫
+            ((traceBalancedFourthDualNatIso k (C := C)).inv.app X ⊗ₘ
+              (traceBalancedFourthDualNatIso k (C := C)).inv.app Y))ᘁ) =
+          doubleDualTrace (h ≫ μ (doubleRightDualFunctor C) X Y) := by
+  constructor
+  · intro hc h
+    have he :=
+      doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app
+        k (X ⊗ Y) (h ≫ μ (doubleRightDualFunctor C) X Y)
+    rw [hc] at he
+    exact he
+  · intro hh
+    symm
+    apply eq_traceBalancedFourthDualNatIso_inv_app_of_forall_trace k (X ⊗ Y)
+    intro f
+    let h : X ⊗ Y ⟶ (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ :=
+      f ≫ δ (doubleRightDualFunctor C) X Y
+    have hf : h ≫ μ (doubleRightDualFunctor C) X Y = f := by
+      let u : X ⊗ Y ⟶ (doubleRightDualFunctor C).obj (X ⊗ Y) := f
+      have hu : (u ≫ δ (doubleRightDualFunctor C) X Y) ≫
+          μ (doubleRightDualFunctor C) X Y = u := by
+        rw [Category.assoc, Functor.Monoidal.δ_μ, Category.comp_id]
+      -- Rewrite with the functor-object codomain, then identify its iterated dual alias.
+      change h ≫ μ (doubleRightDualFunctor C) X Y = f at hu
+      exact hu
+    have he := hh h
+    -- The concrete iterated duals and functor-object aliases agree after unfolding.
+    erw [hf] at he
+    exact he
+
+/-- The canonical fourth-dual comparison is monoidal exactly when its tensor candidate
+satisfies the universal trace equation. Its unit compatibility is already established. -/
+theorem traceBalancedFourthDualNatIso_isMonoidal_iff_trace :
+    NatTrans.IsMonoidal (traceBalancedFourthDualNatIso k (C := C)).hom ↔
+      ∀ (X Y : C) (h : X ⊗ Y ⟶ (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ),
+        doubleDualTrace (((h ≫ μ (doubleRightDualFunctor C) X Y)ᘁᘁ ≫
+          δ (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) X Y ≫
+            ((traceBalancedFourthDualNatIso k (C := C)).inv.app X ⊗ₘ
+              (traceBalancedFourthDualNatIso k (C := C)).inv.app Y))ᘁ) =
+          doubleDualTrace (h ≫ μ (doubleRightDualFunctor C) X Y) := by
+  let R := traceBalancedFourthDualNatIso k (C := C)
+  let T := doubleRightDualFunctor C ⋙ doubleRightDualFunctor C
+  constructor
+  · intro hm X Y
+    have hi : NatTrans.IsMonoidal R.inv := inferInstanceAs (NatTrans.IsMonoidal R.inv)
+    apply (traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace k X Y).mp
+    let c : T.obj (X ⊗ Y) ⟶ X ⊗ Y := R.inv.app (X ⊗ Y)
+    let r : T.obj X ⊗ T.obj Y ⟶ X ⊗ Y := R.inv.app X ⊗ₘ R.inv.app Y
+    have ht := hi.tensor X Y
+    change μ T X Y ≫ c = r ≫ 𝟙 (X ⊗ Y) at ht
+    rw [Category.comp_id] at ht
+    have hc := congrArg (fun z ↦ δ T X Y ≫ z) ht
+    rw [← Category.assoc, Functor.Monoidal.δ_μ, Category.id_comp] at hc
+    exact hc
+  · intro hh
+    have ht (X Y : C) :=
+      (traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace k X Y).mpr (hh X Y)
+    have hi : NatTrans.IsMonoidal R.inv :=
+      { unit := by
+          change ε T ≫ R.inv.app (𝟙_ C) = 𝟙 (𝟙_ C)
+          rw [← traceBalancedFourthDualNatIso_hom_app_unit k, Iso.hom_inv_id_app]
+          rfl
+        tensor := fun X Y ↦ by
+          let c : T.obj (X ⊗ Y) ⟶ X ⊗ Y := R.inv.app (X ⊗ Y)
+          let r : T.obj X ⊗ T.obj Y ⟶ X ⊗ Y := R.inv.app X ⊗ₘ R.inv.app Y
+          have hc : c = δ T X Y ≫ r := ht X Y
+          change μ T X Y ≫ c = r ≫ 𝟙 (X ⊗ Y)
+          rw [Category.comp_id, hc, ← Category.assoc, Functor.Monoidal.μ_δ,
+            Category.id_comp] }
+    have hs : NatTrans.IsMonoidal R.symm.hom := hi
+    exact inferInstanceAs (NatTrans.IsMonoidal R.symm.inv)
 
 end TauCeti

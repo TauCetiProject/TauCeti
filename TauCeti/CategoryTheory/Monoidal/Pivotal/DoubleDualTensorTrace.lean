@@ -170,4 +170,65 @@ theorem doubleDualTrace_rightAdjointMate_tensorHom_eq_comp_of_surjective
   doubleDualTrace_rightAdjointMate_tensorHom_eq_comp f g
     (leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom_of_surjective h _ _)
 
+/-- Transport the double dual of an arbitrary tensor morphism through the fourth-dual
+inverse tensor comparison, before applying arbitrary comparison morphisms on the factors. -/
+theorem doubleDualTrace_rightAdjointMate_comp_fourthDual_δ {X Y : C}
+    (h : X ⊗ Y ⟶ (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ)
+    (a : (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ X)
+    (b : (((Yᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ Y) :
+    doubleDualTrace (((h ≫ μ (doubleRightDualFunctor C) X Y)ᘁᘁ ≫
+      δ (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) X Y ≫ (a ⊗ₘ b))ᘁ) =
+      doubleDualTrace ((hᘁᘁ ≫ δ (doubleRightDualFunctor C) ((Xᘁ : C)ᘁ)
+        ((Yᘁ : C)ᘁ) ≫ (a ⊗ₘ b))ᘁ) := by
+  let D := doubleRightDualFunctor C
+  let h' : X ⊗ Y ⟶ D.obj X ⊗ D.obj Y := h
+  have ht : D.map (h' ≫ μ D X Y) ≫ δ (D ⋙ D) X Y =
+      D.map h' ≫ δ D (D.obj X) (D.obj Y) := by
+    rw [Functor.map_comp, Functor.OplaxMonoidal.comp_δ]
+    simp only [Category.assoc, ← Functor.map_comp_assoc, Functor.Monoidal.μ_δ,
+      Category.comp_id]
+  -- Rewrite the functor maps before identifying their concrete iterated dual objects.
+  erw [doubleRightDualFunctor_map, doubleRightDualFunctor_map] at ht
+  change (h ≫ μ D X Y)ᘁᘁ ≫ δ (D ⋙ D) X Y =
+    hᘁᘁ ≫ δ D ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) at ht
+  have he : (h ≫ μ D X Y)ᘁᘁ ≫ δ (D ⋙ D) X Y ≫ (a ⊗ₘ b) =
+      hᘁᘁ ≫ δ D ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) ≫ (a ⊗ₘ b) := by
+    -- The tensor comparison retains functor-object aliases in this concrete equation.
+    erw [← Category.assoc, ht, Category.assoc]
+    rfl
+  exact congrArg (fun z : ((X ⊗ Y)ᘁ : C)ᘁ ⟶ X ⊗ Y ↦
+    doubleDualTrace (rightAdjointMate z)) he
+
+/-- The trace of the fourth-dual tensor candidate for an arbitrary tensor morphism is
+its left partial trace after transporting its double dual and the two factor comparisons. -/
+theorem doubleDualTrace_rightAdjointMate_fourthDual_tensorObj {X Y : C}
+    (h : X ⊗ Y ⟶ (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ)
+    (a : (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ X)
+    (b : (((Yᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ Y) :
+    doubleDualTrace (((h ≫ μ (doubleRightDualFunctor C) X Y)ᘁᘁ ≫
+      δ (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) X Y ≫ (a ⊗ₘ b))ᘁ) =
+      doubleDualTrace (((λ_ ((Yᘁ : C)ᘁ)).inv ≫
+        η_ (Xᘁ : C) ((Xᘁ : C)ᘁ) ▷ ((Yᘁ : C)ᘁ) ≫
+        (α_ (Xᘁ : C) ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ)).hom ≫ (Xᘁ : C) ◁
+          (μ (doubleRightDualFunctor C) X Y ≫ hᘁᘁ ≫
+            δ (doubleRightDualFunctor C) ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) ≫ (a ⊗ₘ b)) ≫
+        (α_ (Xᘁ : C) X Y).inv ≫ ε_ X Xᘁ ▷ Y ≫ (λ_ Y).hom)ᘁ) := by
+  let D := doubleRightDualFunctor C
+  let q : (Xᘁ : C)ᘁ ⊗ (Yᘁ : C)ᘁ ⟶ X ⊗ Y :=
+    μ D X Y ≫ hᘁᘁ ≫ δ D ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) ≫ (a ⊗ₘ b)
+  have hq : δ D X Y ≫ q =
+      hᘁᘁ ≫ δ D ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) ≫ (a ⊗ₘ b) := by
+    dsimp only [q]
+    -- The comparison uses opaque functor objects rather than concrete iterated duals.
+    erw [Functor.Monoidal.δ_μ_assoc]
+    rfl
+  rw [doubleDualTrace_rightAdjointMate_comp_fourthDual_δ]
+  change doubleDualTrace ((hᘁᘁ ≫ δ D ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) ≫ (a ⊗ₘ b))ᘁ) =
+    doubleDualTrace (((λ_ ((Yᘁ : C)ᘁ)).inv ≫
+      η_ (Xᘁ : C) ((Xᘁ : C)ᘁ) ▷ ((Yᘁ : C)ᘁ) ≫
+      (α_ (Xᘁ : C) ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ)).hom ≫ (Xᘁ : C) ◁ q ≫
+      (α_ (Xᘁ : C) X Y).inv ≫ ε_ X Xᘁ ▷ Y ≫ (λ_ Y).hom)ᘁ)
+  rw [← hq]
+  exact doubleDualTrace_rightAdjointMate_tensorObj q
+
 end TauCeti
