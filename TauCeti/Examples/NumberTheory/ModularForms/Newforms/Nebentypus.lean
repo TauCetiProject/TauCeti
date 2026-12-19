@@ -211,7 +211,6 @@ theorem newDimension_twentyTwo : newDimension 22 = 0 := by
 
 /-! ### Level `27` -/
 
-open scoped ArithmeticFunction.Moebius
 
 private theorem finrank_cuspForm_three_pow_of_signature {e g : ℕ}
     (hg : 12 * g +
@@ -235,14 +234,12 @@ theorem card_newform_twentySeven : Nat.card {f : Newform 27 2 // f.χ = 1} = 1 :
     finrank_cuspForm_three_pow_of_signature (e := 1) (by decide)
   have h₂₇ : finrank ℂ (CuspForm (Gamma0 27) 2) = 1 :=
     finrank_cuspForm_three_pow_of_signature (e := 2) (by decide)
-  have hdiv : Nat.divisors 27 = {1, 3, 9, 27} := by decide
-  have hβ : (μ * μ) 27 = 0 :=
-    ArithmeticFunction.moebius_mul_moebius_apply_prime_pow Nat.prime_three 3
   rw [card_newform_eq_newDimension, newDimension_def]
   apply Nat.cast_injective (R := ℤ)
-  rw [natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors,
-    hdiv, Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_pair (by simp)]
-  norm_num [h₃, h₉, h₂₇, hβ, (ArithmeticFunction.isMultiplicative_moebius.mul
-    ArithmeticFunction.isMultiplicative_moebius).map_one]
+  have h := natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow (p := 3) 1 2
+  refine h.trans ?_
+  change (finrank ℂ (CuspForm (Gamma0 27) 2) : ℤ) -
+    2 * finrank ℂ (CuspForm (Gamma0 9) 2) + finrank ℂ (CuspForm (Gamma0 3) 2) = _
+  norm_num [h₃, h₉, h₂₇]
 
 end TauCeti.Examples.Nebentypus
