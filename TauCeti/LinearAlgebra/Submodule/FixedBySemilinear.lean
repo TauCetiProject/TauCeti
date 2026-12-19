@@ -76,11 +76,11 @@ section Saturated
 
 variable {G B ι : Type*} [CommRing B] [IsCancelMulZero B] {ρ : G → B →+* B} {F : Filter G}
 
-/-- **Fixed fractions lie in `B`.** Assuming every `F`-invariant fraction `x / y` (`y ≠ 0`) of `B`
-satisfies `y ∣ x` (`hfrac`), if `w : ι →₀ B` and `b ≠ 0` satisfy
+/-- **Fixed fractions lie in `B`.** Assume that every `F`-invariant fraction `x / y` (`y ≠ 0`) of
+`B` satisfies `y ∣ x` (`hfrac`), and that `ρ g b ≠ 0` for `F`-almost all `g` (`hρb`, which holds
+when the `ρ g` are injective). If `w : ι →₀ B` and `b ≠ 0` satisfy
 `b • mapRange (ρ g) w = ρ g b • w` for `F`-almost all `g`, then `w = b • a` for some `a : ι →₀ B`
-with `a.support ⊆ w.support` that is fixed by `mapRange (ρ g)` for `F`-almost all `g`. This needs
-`ρ g b ≠ 0` for `F`-almost all `g`, which holds when the `ρ g` are injective. -/
+with `a.support ⊆ w.support` that is fixed by `mapRange (ρ g)` for `F`-almost all `g`. -/
 theorem exists_smul_eq_and_eventually_mapRange_eq
     (hfrac : ∀ ⦃x y : B⦄, y ≠ 0 → (∀ᶠ g in F, ρ g x * y = x * ρ g y) → y ∣ x)
     {b : B} (w : ι →₀ B) (hb : b ≠ 0) (hρb : ∀ᶠ g in F, ρ g b ≠ 0)
