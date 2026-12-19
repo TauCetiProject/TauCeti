@@ -111,7 +111,7 @@ theorem cuspPullback_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
     eulerDeriv_cuspPullback hF hq hq1,
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0,
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0]
-  rfl
+  simp only [serreDerivative, div_eq_mul_inv]
 
 private theorem mdifferentiableAt_of_analyticAt_lift {F : ℍ → ℂ} {z : ℂ}
     (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) z) :
@@ -195,9 +195,7 @@ theorem secondOrderSerreEuler_cuspPullback (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
   have htheta : eulerDeriv (serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
     ((UpperHalfPlane.cuspFunction 1) F)) q =
       eulerDeriv ((UpperHalfPlane.cuspFunction 1) (serreDerivative k F)) q := by
-    change q * deriv (serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
-      ((UpperHalfPlane.cuspFunction 1) F)) q =
-      q * deriv ((UpperHalfPlane.cuspFunction 1) (serreDerivative k F)) q
+    simp only [eulerDeriv]
     rw [hinner.deriv_eq]
   have he2 : (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q =
       EisensteinSeries.E2 (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) := by
@@ -220,7 +218,7 @@ theorem secondOrderSerreEuler_cuspPullback (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
       (analyticAt_serreDerivative_lift k
         (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0) hF)) hq hq1,
     secondOrderSerreOperator, he2, hB₁, hB₀, hFq, hDF]
-  rfl
+  simp only [serreDerivative, div_eq_mul_inv]
 
 /-- The coefficient of the first Euler derivative after expanding the second-order Serre
 operator. -/
@@ -502,10 +500,10 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
   have hy := hcusp.differentiableAt
   rw [← secondOrderSerreEuler_cuspPullback k hF hq hq1,
     secondOrderSerreEuler_eq_sq_mul_ordinary k (slitPlane_ne_zero hq) he hy hy']
-  change q ^ 2 * (deriv (deriv ((UpperHalfPlane.cuspFunction 1) F)) q +
-    modularOrdinaryFirstCoeff k B₁ q * deriv ((UpperHalfPlane.cuspFunction 1) F) q +
-    modularOrdinaryZeroCoeff k B₁ B₀ q * (UpperHalfPlane.cuspFunction 1) F q) = 0
-  rw [hode, mul_zero]
+  have h := congrArg (fun z : ℂ ↦ q ^ 2 * z) hode
+  rw [mul_zero] at h
+  simpa only [modularOrdinaryFirstCoeff, modularOrdinaryZeroCoeff] using h
+
 
 /-- A locally equal ordinary solution transfers both differentiability and its Serre equation. -/
 private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} {w : ℂ → ℂ}
