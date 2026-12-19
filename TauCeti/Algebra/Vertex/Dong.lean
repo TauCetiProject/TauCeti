@@ -40,8 +40,7 @@ We prove Dong's lemma over an arbitrary commutative ring `R`, without dividing b
 * `VertexOperator.IsLocalOfOrder.nthProduct_left`,
   `VertexOperator.IsLocalOfOrder.nthProduct_right`: **Dong's lemma** for all integer products.
 * `VertexOperator.nthProductWord`, `VertexOperator.exists_isLocalOfOrder_nthProductWord`:
-  finite integer residue words in pairwise local generating fields are mutually local;
-  reconstruction uniqueness uses this public word-locality API.
+  finite integer residue words in pairwise local generating fields are mutually local.
 
 ## References
 
@@ -562,7 +561,7 @@ private theorem exists_isLocalOfOrder_nthProductWord_atom (F : ι → VertexOper
     exact ⟨_, h₀.symm.nthProduct_left h₁ h₂ p.2⟩
 
 /-- Pairwise local generating fields have mutually local finite integer residue words.
-This supplies the locality input used by reconstruction uniqueness. -/
+This supplies the locality axiom of the reconstructed formal vertex algebra. -/
 theorem exists_isLocalOfOrder_nthProductWord (F : ι → VertexOperator R V)
     (hF : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) (w v : List (ι × ℤ)) :
     ∃ N, (nthProductWord F w).IsLocalOfOrder (nthProductWord F v) N := by
