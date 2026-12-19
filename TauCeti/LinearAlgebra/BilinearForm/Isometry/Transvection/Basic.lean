@@ -204,6 +204,19 @@ theorem mul_symplecticTransvection_mul_inv (g : ω.isometryGroup) (v : M) (r : R
   simp only [Subgroup.coe_mul, mul_apply_eq_comp, hy, symplecticTransvection_apply, map_add,
     map_smul, LinearMap.isometryGroup_map_app]
 
+/-- Transvections in orthogonal directions commute. -/
+theorem commute_symplecticTransvection {v w : M} (h : ω v w = 0) (a c : R) :
+    Commute (hω.symplecticTransvection v a) (hω.symplecticTransvection w c) := by
+  rw [Commute, SemiconjBy, ← mul_inv_eq_iff_eq_mul, hω.mul_symplecticTransvection_mul_inv]
+  simp [h]
+
+/-- The one-parameter subgroups of transvections in orthogonal directions commute. -/
+theorem commute_symplecticTransvectionHom {v w : M} (h : ω v w = 0)
+    (a b : Multiplicative R) :
+    Commute (hω.symplecticTransvectionHom v a) (hω.symplecticTransvectionHom w b) := by
+  simp only [hω.symplecticTransvectionHom_apply]
+  exact hω.commute_symplecticTransvection h _ _
+
 /-- The symplectic transvection `T_v^r` is a transvection in the sense of
 `LinearEquiv.transvections`. -/
 theorem symplecticTransvection_mem_transvections (v : M) (r : R) :
