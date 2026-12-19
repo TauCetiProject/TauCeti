@@ -153,8 +153,7 @@ theorem stronglyMeasurable_besselAverage [SFinite ν] (x : G) (hj : Measurable j
 
 /-- If the measure `μq` unfolds along `j` to the left-invariant measure `μ`, then the Bessel average
 of a `μ`-integrable coefficient is `μq`-integrable. -/
-theorem integrable_besselAverage [SFinite ν] {μq μ : Measure G} [SFinite μq]
-    [μ.IsMulLeftInvariant]
+theorem integrable_besselAverage [SFinite ν] {μq μ : Measure G} [μ.IsMulLeftInvariant]
     (hunfold : MeasurePreserving (fun a : G × S ↦ j a.2 * a.1) (μq.prod ν) μ)
     (hj : Measurable j) (hc : Measurable c) (hcμ : Integrable c μ)
     (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν) (x : G) :
