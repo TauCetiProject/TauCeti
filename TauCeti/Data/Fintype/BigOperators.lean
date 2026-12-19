@@ -148,6 +148,15 @@ theorem card_filter_piFinset_forall_eq_of_forall_mem {ι : Type*} {κ : ι → T
     Finset.prod_eq_one (s := I) fun m hm ↦ by simp [hm], mul_one]
   exact Finset.prod_congr rfl fun m hm ↦ by simp [(mem_sdiff.1 hm).2]
 
+/-- The number of functions with prescribed values on a set of coordinates is the size of the
+codomain raised to the number of coordinates outside that set. -/
+theorem _root_.Finset.card_filter_forall_mem_eq_pow {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype α] [DecidableEq α] (S : Finset ι) (u : ι → α) :
+    #{x : ι → α | ∀ i ∈ S, x i = u i} = Fintype.card α ^ (Fintype.card ι - #S) := by
+  simpa only [piFinset_univ, Finset.card_univ, Finset.prod_const, Finset.card_univ_sdiff] using
+    Fintype.card_filter_piFinset_forall_eq_of_forall_mem
+      (fun _ : ι ↦ (univ : Finset α)) S (a := fun i _ ↦ u i) (fun _ _ ↦ mem_univ _)
+
 /-- A product of a function of two distinct coordinates over a finite box takes each pair
 of values once for every choice of the remaining coordinates. -/
 @[to_additive /-- A sum of a function of two distinct coordinates over a finite box counts each pair
