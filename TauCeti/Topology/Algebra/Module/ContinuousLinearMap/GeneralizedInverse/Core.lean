@@ -18,9 +18,9 @@ Write `pr_C` for the projection onto `C` along the kernel. For every generalized
 the range of `T`:
 
 * `pr_C (S (T c)) = c` for `c ∈ C`
-  (`ContinuousLinearMap.projectionOntoL_apply_apply_of_comp_comp_eq`);
+  (`ContinuousLinearMap.projectionOntoL_apply_apply_of_comp_comp_eq_self`);
 * `T (pr_C (S y)) = y` for `y` in the range of `T`
-  (`ContinuousLinearMap.apply_projectionOntoL_apply_of_comp_comp_eq`).
+  (`ContinuousLinearMap.apply_projectionOntoL_apply_of_comp_comp_eq_self`).
 
 So when `T` has a generalized inverse (`ContinuousLinearMap.HasGeneralizedInverse`), the
 restriction of `T` to `C` is an isomorphism of topological modules onto the range of `T`, the
@@ -79,7 +79,7 @@ variable {R E F : Type*} [Ring R] [AddCommGroup E] [Module R E] [TopologicalSpac
 /-- If `S` is a generalized inverse of `T`, that is `T ∘L S ∘L T = T`, then for every `c` in a
 topological complement `C` of the kernel of `T`, projecting `S (T c)` onto `C` along the kernel
 gives back `c`. -/
-theorem projectionOntoL_apply_apply_of_comp_comp_eq {S : F →L[R] E} (hTS : T ∘L S ∘L T = T)
+theorem projectionOntoL_apply_apply_of_comp_comp_eq_self {S : F →L[R] E} (hTS : T ∘L S ∘L T = T)
     (hC : T.ker.IsTopCompl C) (c : C) :
     C.projectionOntoL T.ker hC.symm (S (T c)) = c := by
   have hker : S (T c) - c ∈ T.ker := by
@@ -91,7 +91,7 @@ theorem projectionOntoL_apply_apply_of_comp_comp_eq {S : F →L[R] E} (hTS : T �
 /-- If `S` is a generalized inverse of `T`, that is `T ∘L S ∘L T = T`, and `C` is a topological
 complement of the kernel of `T`, then `T` maps the projection of `S y` onto `C` along the kernel
 back to `y`, for every `y` in the range of `T`. -/
-theorem apply_projectionOntoL_apply_of_comp_comp_eq {S : F →L[R] E} (hTS : T ∘L S ∘L T = T)
+theorem apply_projectionOntoL_apply_of_comp_comp_eq_self {S : F →L[R] E} (hTS : T ∘L S ∘L T = T)
     (hC : T.ker.IsTopCompl C) {y : F} (hy : y ∈ T.range) :
     T (C.projectionOntoL T.ker hC.symm (S y)) = y := by
   obtain ⟨x, rfl⟩ := hy
@@ -113,8 +113,8 @@ noncomputable def coreEquiv : C ≃L[R] T.range :=
   .ofContinuousLinearMap (T.rangeRestrict ∘L C.subtypeL)
     (C.projectionOntoL T.ker hC.symm ∘L Classical.choose hT ∘L T.range.subtypeL)
     (ext fun y ↦ Subtype.ext <|
-      apply_projectionOntoL_apply_of_comp_comp_eq (Classical.choose_spec hT) hC y.property)
-    (ext fun c ↦ projectionOntoL_apply_apply_of_comp_comp_eq (Classical.choose_spec hT) hC c)
+      apply_projectionOntoL_apply_of_comp_comp_eq_self (Classical.choose_spec hT) hC y.property)
+    (ext fun c ↦ projectionOntoL_apply_apply_of_comp_comp_eq_self (Classical.choose_spec hT) hC c)
 
 /-- The core isomorphism applies `T`. -/
 @[simp]
@@ -133,7 +133,7 @@ theorem toLinearEquiv_coreEquiv :
 theorem coreEquiv_symm_apply {S : F →L[R] E} (hTS : T ∘L S ∘L T = T) (y : T.range) :
     (hT.coreEquiv hC).symm y = C.projectionOntoL T.ker hC.symm (S y) := by
   rw [ContinuousLinearEquiv.symm_apply_eq]
-  exact Subtype.ext (apply_projectionOntoL_apply_of_comp_comp_eq hTS hC y.property).symm
+  exact Subtype.ext (apply_projectionOntoL_apply_of_comp_comp_eq_self hTS hC y.property).symm
 
 /-- The core isomorphism sends the projection of `x` onto `C` along the kernel to `T x`. -/
 theorem coe_coreEquiv_projectionOntoL_apply (x : E) :
