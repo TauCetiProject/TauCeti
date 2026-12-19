@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic
+public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Polarization
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.RelativeWeight
