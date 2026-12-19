@@ -13,7 +13,10 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 Rotation-invariant phase contraction also holds for functions with an additional spatial variable.
 Uniformly bounded complex coefficients cost only their common bound in the product `Lᵖ`
-seminorm. This allows different scalar weights in randomized integral estimates.
+seminorm. This allows different scalar weights in randomized integral estimates. Almost
+everywhere unimodular coefficients that are almost everywhere measurable in the additional variable
+preserve the norm exactly, since for almost every value they do not change the joint law of the
+phases.
 -/
 
 public noncomputable section
@@ -82,5 +85,32 @@ theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_le
   have := hr.independent.isProbabilityMeasure
   exact eLpNorm_sum_mul_smul_prod_le_of_map_mul_eq (fun i ↦ (hr.measurable i).aemeasurable)
     hr.map_mul_eq hp f hf hc
+
+/-- Multiplying independent phases by almost everywhere unimodular, almost everywhere measurable
+coefficients depending on an additional variable does not change the `Lᵖ` norm on the product, also
+when the vectors depend on the additional variable: for almost every value the coefficients do not
+change the joint law of the phases. -/
+theorem IndependentPhases.eLpNorm_sum_mul_smul_prod_eq
+    (hr : IndependentPhases μ r) {a : ι → S → ℂ} (ha : ∀ i, AEMeasurable (a i) σ)
+    (ha₁ : ∀ᵐ s ∂σ, ∀ i, ‖a i s‖ = 1)
+    (f : ι → S → X) (hf : ∀ i, AEStronglyMeasurable (f i) σ)
+    (p : ℝ≥0∞) :
+    eLpNorm (fun z : S × Ω ↦ ∑ i, (a i z.1 * r i z.2) • f i z.1) p (σ.prod μ) =
+      eLpNorm (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • f i z.1) p (σ.prod μ) := by
+  have := hr.independent.isProbabilityMeasure
+  have hri (i : ι) : AEStronglyMeasurable (fun z : S × Ω ↦ (r i z.2 : ℂ)) (σ.prod μ) :=
+    (Circle.measurable_coe.comp (hr.measurable i)).aestronglyMeasurable.comp_snd
+  have hai (i : ι) : AEStronglyMeasurable (fun z : S × Ω ↦ a i z.1) (σ.prod μ) :=
+    (ha i).aestronglyMeasurable.comp_fst
+  have hL : AEStronglyMeasurable (fun z : S × Ω ↦ ∑ i, (a i z.1 * r i z.2) • f i z.1)
+      (σ.prod μ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ ((hai i).mul (hri i)).smul (hf i).comp_fst
+  have hR : AEStronglyMeasurable (fun z : S × Ω ↦ ∑ i, (r i z.2 : ℂ) • f i z.1) (σ.prod μ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hri i).smul (hf i).comp_fst
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hL, eLpNorm_prod_eq_eLpNorm_eLpNorm hR]
+  apply eLpNorm_congr_ae
+  filter_upwards [ha₁] with s hs
+  exact hr.eLpNorm_sum_mul_smul_eq (fun i ↦ ⟨a i s, mem_sphere_zero_iff_norm.2 (hs i)⟩)
+    (fun i ↦ f i s) p
 
 end TauCeti
