@@ -23,13 +23,18 @@ For Hermitian `J`, such `x` and `w` with `d ≥ 0`, and `c` with `c + star c + h
 Siegel transformation `S(x, w, c) : v ↦ v + h(x, v) (w + c x) - h(w, v) x` of
 `Matrix.unitaryGroupOf.siegelTransvection` lies in the unipotent group of the grades
 `TauCeti.gradedUnipotent X s N` (`TauCeti.siegelTransvection_mem_gradedUnipotent`): the matrix
-`S(x, w, c) - 1` raises the grade by at least one for any `c`,
-without assuming `J` Hermitian
-(`TauCeti.raisesDegree_siegelTransvection_sub_one`). With `w = -y` and `c = -ς`, `S(x, w, c)` is
-the Eichler map `v ↦ v + h(y, v) x - h(x, v) (y + ς x)`, and when `2` is invertible and `J` is
-Hermitian the choice `ς = h(y, y) / 2` is admissible
-(`TauCeti.exists_mem_gradedUnipotent_val_eq_siegelTransvection`). For `k ∈ ℤ`, vectors `x`
-supported in grades `> max 0 k` and `y` supported in grade `-k` are the case `d = max 0 k`.
+`S(x, w, c) - 1` raises the grade by at least one for any `c`, without assuming `J` Hermitian
+(`TauCeti.raisesDegree_siegelTransvection_sub_one`). More generally, for integers `r`, `a`, `b`
+with `r ≤ 2a` and `r ≤ a + b`, vectors `x` supported in grades `≥ a` and `w` supported in grades
+`≥ b` give `S(x, w, c) - 1` raising the grade by at least `r`
+(`TauCeti.raisesDegree_siegelTransvection_sub_one_of_le`). With `w = -y` and `c = -ς`,
+`S(x, w, c)` is the Eichler map `v ↦ v + h(y, v) x - h(x, v) (y + ς x)`, and when `2` is
+invertible and `J` is Hermitian the choice `ς = h(y, y) / 2` is admissible
+(`TauCeti.exists_mem_gradedUnipotent_val_eq_siegelTransvection`); under `max r 1 ≤ 2a` and
+`max r 1 ≤ a + b`, this Eichler map lies in the `r`-th filtration subgroup
+`TauCeti.gradedUnipotentFiltration X s N r`
+(`TauCeti.exists_mem_gradedUnipotentFiltration_val_eq_siegelTransvection`). For `k ∈ ℤ`, vectors
+`x` supported in grades `> max 0 k` and `y` supported in grade `-k` are the case `d = max 0 k`.
 
 For a grade-one string index `q`, taking `x = e_q` and varying `y` on `X` prescribes
 the row entries `(u - 1)_{q,X}` needed when averaging on the Bessel group.
@@ -42,12 +47,17 @@ the row entries `(u - 1)_{q,X}` needed when averaging on the Bessel group.
   of `v` is opposite to a grade of the support of `w`.
 * `TauCeti.star_dotProduct_gradedGram_mulVec_eq_zero`: vectors supported in grades `> d` are
   orthogonal to vectors supported in grades `≥ -d`.
+* `TauCeti.raisesDegree_siegelTransvection_sub_one_of_le`: for `r ≤ 2a`, `r ≤ a + b` and vectors
+  `x`, `w` supported in grades `≥ a` and `≥ b`, `S(x, w, c) - 1` raises the grade by at least `r`.
 * `TauCeti.raisesDegree_siegelTransvection_sub_one`: for such vectors `x`, `w` and `d ≥ 0`, the
   matrix `S(x, w, c) - 1` raises the grade by at least one.
 * `TauCeti.siegelTransvection_mem_gradedUnipotent`: the Siegel transformation lies in the
   unipotent group of the grades.
 * `TauCeti.exists_mem_gradedUnipotent_val_eq_siegelTransvection`: the Eichler map with
   `ς = h(y, y) / 2` is the matrix of an element of the unipotent group of the grades.
+* `TauCeti.exists_mem_gradedUnipotentFiltration_val_eq_siegelTransvection`: under `max r 1 ≤ 2a`
+  and `max r 1 ≤ a + b`, the Eichler map with `ς = h(y, y) / 2` is the matrix of an element of
+  `gradedUnipotentFiltration X s N r`.
 
 ## References
 
@@ -73,13 +83,15 @@ section CommRing
 
 variable [CommRing R] {d : ℤ} {x w : X ⊕ Fin s → R}
 
-/-- For `0 ≤ d`, a vector `x` supported in grades `> d` and a vector `w` supported in grades
-`≥ -d`, the Siegel transformation `S(x, w, c) = 1 + (w + c x) (σ(x)ᵀ J) - ε x (σ(w)ᵀ J)` of the
-graded Gram matrix `J`, for any ring endomorphism `σ` and any scalars `ε` and `c`, differs from
-the identity by a matrix raising the grade by at least one. -/
-theorem raisesDegree_siegelTransvection_sub_one (σ : R →+* R) (ε c : R) (hd : 0 ≤ d)
-    (hx : ∀ p, gradedGrade X s p ≤ d → x p = 0) (hw : ∀ q, gradedGrade X s q < -d → w q = 0) :
-    RaisesDegree (gradedGrade X s) 1
+/-- For integers `r`, `a`, `b` with `r ≤ 2 * a` and `r ≤ a + b`, a vector `x` supported in grades
+`≥ a` and a vector `w` supported in grades `≥ b`, the Siegel transformation
+`S(x, w, c) = 1 + (w + c x) (σ(x)ᵀ J) - ε x (σ(w)ᵀ J)` of the graded Gram matrix `J`, for any ring
+endomorphism `σ` and any scalars `ε` and `c`, differs from the identity by a matrix raising the
+grade by at least `r`. -/
+theorem raisesDegree_siegelTransvection_sub_one_of_le (σ : R →+* R) (ε c : R) {r a b : ℤ}
+    (hra : r ≤ 2 * a) (hrab : r ≤ a + b)
+    (hx : ∀ p, gradedGrade X s p < a → x p = 0) (hw : ∀ q, gradedGrade X s q < b → w q = 0) :
+    RaisesDegree (gradedGrade X s) r
       ((gradedGram X s N).siegelTransvection σ ε x w c - 1) := by
   -- An entry `j` of `σ(v)ᵀ J` is zero unless `v` has a nonzero entry of grade `-grade j`.
   have hvecMul (v : X ⊕ Fin s → R) (j : X ⊕ Fin s) (hj : ((σ ∘ v) ᵥ* gradedGram X s N) j ≠ 0) :
@@ -91,9 +103,9 @@ theorem raisesDegree_siegelTransvection_sub_one (σ : R →+* R) (ε c : R) (hd 
   rw [siegelTransvection_def, add_sub_assoc, add_sub_cancel_left]
   refine RaisesDegree.sub ?_ (RaisesDegree.smul ?_ ε) <;>
     refine raisesDegree_iff.2 fun i j hij ↦ ?_ <;> rw [vecMulVec_apply] at hij
-  · -- `(w + c x)_i` and `(σ(x)ᵀ J)_j` are nonzero: `grade j < -d`, and `grade i ≥ -d`.
+  · -- `(w + c x)_i` and `(σ(x)ᵀ J)_j` are nonzero: `grade j ≤ -a`, and `grade i ≥ min b a`.
     obtain ⟨m, hm, hmj⟩ := hvecMul x j (right_ne_zero_of_mul hij)
-    have hdm := not_le.1 (mt (hx m) hm)
+    have ham := not_lt.1 (mt (hx m) hm)
     have hi : w i ≠ 0 ∨ x i ≠ 0 := by
       rcases Function.support_add w (c • x) (left_ne_zero_of_mul hij) with hi | hi
       · exact Or.inl hi
@@ -101,13 +113,24 @@ theorem raisesDegree_siegelTransvection_sub_one (σ : R →+* R) (ε c : R) (hd 
     rcases hi with hi | hi
     · have := not_lt.1 (mt (hw i) hi)
       omega
-    · have := not_le.1 (mt (hx i) hi)
+    · have := not_lt.1 (mt (hx i) hi)
       omega
-  · -- `x_i` and `(σ(w)ᵀ J)_j` are nonzero: `grade i > d ≥ grade j`.
+  · -- `x_i` and `(σ(w)ᵀ J)_j` are nonzero: `grade i ≥ a` and `grade j ≤ -b`.
     obtain ⟨m, hm, hmj⟩ := hvecMul w j (right_ne_zero_of_mul hij)
     have := not_lt.1 (mt (hw m) hm)
-    have := not_le.1 (mt (hx i) (left_ne_zero_of_mul hij))
+    have := not_lt.1 (mt (hx i) (left_ne_zero_of_mul hij))
     omega
+
+/-- For `0 ≤ d`, a vector `x` supported in grades `> d` and a vector `w` supported in grades
+`≥ -d`, the Siegel transformation `S(x, w, c) = 1 + (w + c x) (σ(x)ᵀ J) - ε x (σ(w)ᵀ J)` of the
+graded Gram matrix `J`, for any ring endomorphism `σ` and any scalars `ε` and `c`, differs from
+the identity by a matrix raising the grade by at least one. -/
+theorem raisesDegree_siegelTransvection_sub_one (σ : R →+* R) (ε c : R) (hd : 0 ≤ d)
+    (hx : ∀ p, gradedGrade X s p ≤ d → x p = 0) (hw : ∀ q, gradedGrade X s q < -d → w q = 0) :
+    RaisesDegree (gradedGrade X s) 1
+      ((gradedGram X s N).siegelTransvection σ ε x w c - 1) :=
+  raisesDegree_siegelTransvection_sub_one_of_le σ ε c (a := d + 1) (b := -d) (by omega) (by omega)
+    (fun p hp ↦ hx p (by omega)) hw
 
 variable [StarRing R]
 
@@ -150,6 +173,26 @@ theorem exists_mem_gradedUnipotent_val_eq_siegelTransvection [Invertible (2 : R)
       hJ.neg_half_norm_add_star_add_norm (-y)
   exact ⟨_, siegelTransvection_mem_gradedUnipotent hJ hxx hxw hc hd hx hy',
     unitaryGroupOf.val_siegelTransvection hJ hxx hxw hc⟩
+
+/-- **Eichler maps in the unipotent filtration of the grades.** Let `2` be invertible and
+`gradedGram X s N` be Hermitian. For integers `r`, `a`, `b` with `max r 1 ≤ 2 * a` and
+`max r 1 ≤ a + b`, a vector `x` supported in grades `≥ a`, and a vector `y` supported in grades
+`≥ b`, the Eichler map `S(x, -y, -h(y, y) / 2)` is the matrix of an element of the `r`-th
+filtration subgroup `gradedUnipotentFiltration X s N r`. -/
+theorem exists_mem_gradedUnipotentFiltration_val_eq_siegelTransvection [Invertible (2 : R)]
+    {y : X ⊕ Fin s → R} {r a b : ℤ} (hJ : (gradedGram X s N).IsHermitian)
+    (hra : max r 1 ≤ 2 * a) (hrab : max r 1 ≤ a + b)
+    (hx : ∀ p, gradedGrade X s p < a → x p = 0) (hy : ∀ q, gradedGrade X s q < b → y q = 0) :
+    ∃ u ∈ gradedUnipotentFiltration X s N r,
+      ((u : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) =
+        (gradedGram X s N).siegelTransvection (starRingEnd R) 1 x (-y)
+          (-(⅟2 * (star y ⬝ᵥ gradedGram X s N *ᵥ y))) := by
+  obtain ⟨u, hu_mem, hu_val⟩ := exists_mem_gradedUnipotent_val_eq_siegelTransvection hJ
+    (le_max_left 0 (-b)) (fun p hp ↦ hx p (by omega)) (fun q hq ↦ hy q (by omega))
+  refine ⟨u, mem_gradedUnipotentFiltration_iff.2 ⟨hu_mem, ?_⟩, hu_val⟩
+  rw [hu_val]
+  exact raisesDegree_siegelTransvection_sub_one_of_le (N := N) (starRingEnd R) 1 _ (a := a)
+    (b := b) (by omega) (by omega) hx (fun q hq ↦ by rw [Pi.neg_apply, hy q hq, neg_zero])
 
 end CommRing
 

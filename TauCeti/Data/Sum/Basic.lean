@@ -41,6 +41,7 @@ do (`Sum.instFiniteElim`).
   `Sum.elim f g` is injective for every `g : β → γ`.
 * `Function.Injective.sumElim_sumElim_swap_comp`: if `Sum.elim (Sum.elim f g) h` is injective, so
   is `Sum.elim (Sum.elim (g ∘ e₂) (f ∘ e₁)) (h ∘ e₃)` for injective `e₁`, `e₂`, `e₃`.
+* `Function.Involutive.sumMap`: mapping both summands by involutions gives an involution on the sum.
 -/
 
 public section
@@ -112,3 +113,13 @@ theorem sumElim_sumElim_swap_comp {δ δ' : Type*} {h : δ → γ}
   exact H.comp ((Sum.swap_leftInverse.injective.comp (he₂.sumMap he₁)).sumMap he₃)
 
 end Function.Injective
+
+namespace Function.Involutive
+
+/-- Mapping both summands by involutions gives an involution on the sum. -/
+theorem sumMap {α β : Type*} {f : α → α} {g : β → β} (hf : Involutive f) (hg : Involutive g) :
+    Involutive (Sum.map f g)
+  | .inl a => congr_arg Sum.inl (hf a)
+  | .inr b => congr_arg Sum.inr (hg b)
+
+end Function.Involutive

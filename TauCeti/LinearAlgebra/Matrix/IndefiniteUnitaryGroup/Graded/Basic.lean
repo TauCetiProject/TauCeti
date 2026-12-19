@@ -252,6 +252,13 @@ theorem gradedGrade_inr_rev (a : Fin s) :
   simp only [gradedGrade_inr, Fin.val_rev]
   omega
 
+/-- Reversing the string while fixing `X` negates the grade on `X ⊕ Fin s`. -/
+theorem gradedGrade_sumMap_rev (k : X ⊕ Fin s) :
+    gradedGrade X s (Sum.map id Fin.rev k) = -gradedGrade X s k := by
+  cases k with
+  | inl x => simp
+  | inr a => exact gradedGrade_inr_rev a
+
 /-- A string vector has grade `0` exactly when it is the middle vector of an odd string. -/
 theorem gradedGrade_inr_eq_zero_iff {a : Fin s} : gradedGrade X s (.inr a) = 0 ↔ a = a.rev := by
   simp only [gradedGrade_inr, Fin.ext_iff, Fin.val_rev]
@@ -451,6 +458,32 @@ theorem gradedGram_mul_apply_inr [Fintype X] [NonAssocRing R] (N : R) {m : Type*
       gradedGram X s N (.inr a) (.inr a.rev) * M (.inr a.rev) j := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
+/-- Multiplying a vector on the right by `gradedGram X s N` scales and reverses its string. -/
+theorem vecMul_gradedGram_apply [Fintype X] [NonAssocRing R] (N : R)
+    (a : X ⊕ Fin s → R) (l : X ⊕ Fin s) :
+    (a ᵥ* gradedGram X s N) l =
+      a (Sum.map id Fin.rev l) * gradedGram X s N (Sum.map id Fin.rev l) l := by
+  cases l with
+  | inl x => simp [vecMul_apply_eq_sum, Fintype.sum_sum_type, Matrix.one_apply]
+  | inr b => simp [vecMul_apply_eq_sum, Fintype.sum_sum_type, Fin.rev_eq_iff]
+
+/-- Multiplying a matrix on the right by `gradedGram X s N` scales and reverses its string
+columns. -/
+theorem mul_gradedGram_apply [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
+    (M : Matrix m (X ⊕ Fin s) R) (i : m) (k : X ⊕ Fin s) :
+    (M * gradedGram X s N) i k =
+      M i (Sum.map id Fin.rev k) * gradedGram X s N (Sum.map id Fin.rev k) k := by
+  rw [Matrix.mul_apply, ← vecMul_apply_eq_sum, vecMul_gradedGram_apply]
+
+/-- Applying `gradedGram X s N` to a vector scales and reverses its string. -/
+theorem gradedGram_mulVec_apply [Fintype X] [NonAssocRing R] (N : R)
+    (a : X ⊕ Fin s → R) (k : X ⊕ Fin s) :
+    (gradedGram X s N *ᵥ a) k =
+      gradedGram X s N k (Sum.map id Fin.rev k) * a (Sum.map id Fin.rev k) := by
+  cases k with
+  | inl x => simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+  | inr b => simp [mulVec, dotProduct, Fintype.sum_sum_type]
+
 /-- The graded Gram matrix is hermitian when `N` is self-adjoint. -/
 theorem isHermitian_gradedGram [NonAssocRing R] [StarRing R] {N : R} (hN : star N = N) :
     (gradedGram X s N).IsHermitian := by
@@ -508,6 +541,19 @@ theorem isUnit_det_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
 theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
     IsUnit (gradedGram X s N) :=
   (isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram hN)
+
+/-- If the graded Gram matrix has unit determinant, then every opposite-grade entry
+`gradedGram X s N (Sum.map id Fin.rev k) k` is a unit. -/
+theorem isUnit_gradedGram_apply_sumMap_rev [CommRing R] {N : R}
+    (h : IsUnit (gradedGram X s N).det) (k : X ⊕ Fin s) :
+    IsUnit (gradedGram X s N (Sum.map id Fin.rev k) k) := by
+  have h1 : ((gradedGram X s N)⁻¹ * gradedGram X s N) k k = 1 := by
+    rw [Matrix.nonsing_inv_mul _ h, Matrix.one_apply_eq]
+  have h2 : ((gradedGram X s N)⁻¹ * gradedGram X s N) k k =
+      (gradedGram X s N)⁻¹ k (Sum.map id Fin.rev k) *
+        gradedGram X s N (Sum.map id Fin.rev k) k :=
+    mul_gradedGram_apply N (gradedGram X s N)⁻¹ k k
+  exact isUnit_of_mul_isUnit_right ((h2.symm.trans h1) ▸ isUnit_one)
 
 /-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/
 theorem inv_gradedGram_apply_eq_zero_of_add_ne_zero [CommRing R] {N : R} {i k : X ⊕ Fin s}
