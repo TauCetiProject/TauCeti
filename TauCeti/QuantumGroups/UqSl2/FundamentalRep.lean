@@ -238,6 +238,8 @@ def fundamentalLadderEquiv (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
   let : Module (UqSl2 q) (Fin 2 → ℂ) :=
     Module.compHom (Fin 2 → ℂ) (fundamentalRep q hq 1).toRingHom
   exact { (LadderModule.basis q 1 1).equivFun.toAddEquiv with
+    -- The `Module.compHom` action pulls back the matrix action, so `x • w` is
+    -- `fundamentalRep q hq 1 x *ᵥ w` by definition.
     map_smul' := fun x v => LadderModule.basis_equivFun_smul_one q hq x v }
 
 /-- The action equivalence uses coordinates in the ladder basis `LadderModule.basis q 1 1`. -/

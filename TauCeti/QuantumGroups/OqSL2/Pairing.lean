@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.OqSL2.Star
-public import TauCeti.QuantumGroups.UqSl2.Fundamental.Rep
+public import TauCeti.QuantumGroups.UqSl2.FundamentalRep
 public import TauCeti.QuantumGroups.UqSl2.Hopf
 import TauCeti.Algebra.Coalgebra.Convolution.Scalar
 import TauCeti.Algebra.HopfAlgebra.Antipode
