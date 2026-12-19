@@ -25,8 +25,9 @@ points separate polynomials is needed.
 
 The argument follows the one-place criterion in
 `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Invertible`
-and adapts the multi-place degree and transvection arguments originally proved in
+and generalizes the multi-place degree and transvection proofs moved here from
 `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Product`.
+That module derives its converse from this criterion.
 -/
 
 public section
@@ -136,7 +137,7 @@ private theorem columnDegrees_of_laurent_semiInvariant
       funext p
       simp [w, wNat]
     rw [hwcast, Finsupp.weight_comp, Finsupp.weight_ite_sigma_snd_eq_sum]
-    rfl
+    simp only [Nat.coe_castAddMonoidHom]
   exact_mod_cast hwm.symm.trans (hw (mem_support_iff.mp hm))
 
 /-- Invertible upper triangular matrices over Laurent polynomials detect membership in the
