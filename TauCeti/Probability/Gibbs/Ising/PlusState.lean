@@ -414,18 +414,14 @@ theorem IsPlusState.measure_eq_zero_or_one_of_ae_eq [NeZero d] (hβ : 0 ≤ β) 
   have : SMulInvariantMeasure (Multiplicative (Site d)) (IsingConfig d) μ :=
     ⟨fun g s hs ↦ by
       rw [← Measure.map_apply (measurable_const_smul g) hs, hsmul, hμ.map_translate]⟩
-  -- The translations move every finite set of sites off every finite set.
-  have hmove := Probability.exists_forall_smul_notMem_of_proper
-    (Probability.finite_setOf_exists_multiplicative_smul_mem (Λ := Site d))
-  -- The event agrees almost surely with a tail event, and the extremal plus state is trivial on
-  -- tail events.
-  obtain ⟨T, hT, hTA⟩ := Subshift.exists_forall_measurableSet_exterior_ae_eq (μ := μ) hmove
-    hA fun g ↦ by rw [hsmul]; exact hinv _
-  rw [← measure_congr hTA]
-  exact (Specification.mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one
-    (isIsingGibbs_iff_mem_gibbsMeasures.1 hμ.isIsingGibbs)).1
+  -- The translations move every finite set of sites off every finite set, and the plus state is
+  -- an invariant extreme Gibbs measure.
+  exact Specification.measure_eq_zero_or_one_of_mem_extremePoints_of_ae_invariant
     (hμ.mem_extremePoints_gibbsMeasures hβ h _ fun Λ ↦ by
-      rw [isingKernel_eq_gibbsSpecification_kernel]) T hT
+      rw [isingKernel_eq_gibbsSpecification_kernel])
+    (Probability.exists_forall_smul_notMem_of_proper
+      (Probability.finite_setOf_exists_multiplicative_smul_mem (Λ := Site d)))
+    hA fun g ↦ by rw [hsmul]; exact hinv _
 
 /-- For `d ≥ 1` and `β ≥ 0`, every translation-invariant measurable event has plus-state
 measure `0` or `1`. -/
