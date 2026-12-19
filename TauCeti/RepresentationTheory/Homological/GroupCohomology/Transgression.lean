@@ -116,6 +116,7 @@ theorem conjTransgression_mul_conjTransgression [SMul G M] (hf : IsMulCocycle₃
   linear_combination (norm := abel) e₂ + e₄ - e₁ - e₃
 
 /-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_a(1, g) = 1`. -/
+@[simp]
 theorem conjTransgression_one_left [SMul G M] (hf : IsMulCocycle₃ f)
     (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (a g : G) :
     conjTransgression f a 1 g = 1 := by
@@ -123,6 +124,7 @@ theorem conjTransgression_one_left [SMul G M] (hf : IsMulCocycle₃ f)
   simp [conjTransgression_apply, h1, map_one_fst_of_isMulCocycle₃ hf]
 
 /-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_a(h, 1) = 1`. -/
+@[simp]
 theorem conjTransgression_one_right [SMul G M] (hf : IsMulCocycle₃ f)
     (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (a h : G) :
     conjTransgression f a h 1 = 1 := by
@@ -130,6 +132,7 @@ theorem conjTransgression_one_right [SMul G M] (hf : IsMulCocycle₃ f)
   simp [conjTransgression_apply, h1, map_one_thd_of_isMulCocycle₃ hf]
 
 /-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_1(h, g) = 1`. -/
+@[simp]
 theorem conjTransgression_one_conj [SMul G M] (hf : IsMulCocycle₃ f)
     (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (h g : G) :
     conjTransgression f 1 h g = 1 := by
