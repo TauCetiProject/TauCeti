@@ -49,11 +49,12 @@ For `u` not locally integrable on `Ω` the integrals in the supremum may be Math
   `Ω`.
 * `TauCeti.totalVariationOn_mono` and `TauCeti.totalVariationOn_iSup`: monotonicity and inner
   continuity in the open set.
-* `TauCeti.totalVariationOn_iSup_le_tsum`, `TauCeti.totalVariationOn_sup_le` and
-  `TauCeti.totalVariationOn_sup_of_disjoint`: countable subadditivity in the open set, by a smooth
-  partition of unity, and additivity on disjoint open sets. For `u` locally integrable on `Ω` of
-  locally finite variation, these make the total variation the restriction to open sets of a
-  measure (`TauCeti.variationMeasure`).
+* `TauCeti.totalVariationOn_iSup_le_tsum`, `TauCeti.totalVariationOn_sup_le`,
+  `TauCeti.totalVariationOn_sup_of_disjoint` and
+  `TauCeti.totalVariationOn_iSup_of_pairwise_disjoint`: countable subadditivity in the open set,
+  by a smooth partition of unity, and additivity on disjoint open sets. For `u` locally
+  integrable on `Ω` of locally finite variation, these make the total variation the restriction
+  to open sets of a measure (`TauCeti.variationMeasure`).
 * `TauCeti.totalVariationOn_neg`, `TauCeti.totalVariationOn_smul` and
   `TauCeti.totalVariationOn_add_le`: the total variation is an extended (`[0, ∞]`-valued)
   seminorm, subadditive on locally integrable functions.
@@ -280,6 +281,29 @@ theorem totalVariationOn_sup_of_disjoint [OpensMeasurableSpace E]
   exact ENNReal.iSup_add_iSup_le fun ⟨φ₁, h₁⟩ ⟨φ₂, h₂⟩ =>
     ofReal_integral_add_ofReal_integral_le_totalVariationOn_sup_of_disjoint_tsupport
       ((Opens.coe_disjoint.2 h).mono φ₁.tsupport_subset φ₂.tsupport_subset) h₁ h₂
+
+/-- **Countable additivity on disjoint open sets.** For `u` locally integrable on the union of
+pairwise disjoint open sets `Ωᵢ`, `|Du|(⋃ Ωᵢ) = ∑ |Du|(Ωᵢ)`. -/
+theorem totalVariationOn_iSup_of_pairwise_disjoint [OpensMeasurableSpace E] {ι : Type*}
+    {Ω : ι → Opens E} (hu : LocallyIntegrableOn u (⨆ i, Ω i : Opens E) μ)
+    (hd : Pairwise fun i j ↦ Disjoint (Ω i) (Ω j)) :
+    totalVariationOn μ (⨆ i, Ω i) u = ∑' i, totalVariationOn μ (Ω i) u := by
+  classical
+  refine le_antisymm (totalVariationOn_iSup_le_tsum hu) ?_
+  -- a finite subfamily has variation the sum of the variations of its members
+  have hfin (s : Finset ι) :
+      ∑ i ∈ s, totalVariationOn μ (Ω i) u ≤ totalVariationOn μ (⨆ i ∈ s, Ω i) u := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      have hle : Ω a ⊔ ⨆ i ∈ s, Ω i ≤ ⨆ i, Ω i :=
+        sup_le (le_iSup Ω a) (iSup₂_le fun i _ ↦ le_iSup Ω i)
+      rw [Finset.sum_insert ha, Finset.iSup_insert, totalVariationOn_sup_of_disjoint
+        (hu.mono_set (SetLike.coe_subset_coe.2 hle))
+        (disjoint_iSup₂_iff.2 fun i hi ↦ hd fun h ↦ ha (h ▸ hi))]
+      gcongr
+  rw [tsum_eq_iSup_sum]
+  exact iSup_le fun s ↦ (hfin s).trans (totalVariationOn_mono (iSup₂_le fun i _ ↦ le_iSup Ω i))
 
 /-- The total variation of `-u` is that of `u`. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Translation
 public import Mathlib.MeasureTheory.Integral.Average
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.Convex.Exhaustion
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
@@ -77,6 +78,8 @@ exhaustion of `Ω` by such sets
   inequality on a ball of radius `R`, with constant `2 ^ (n + 1) R`.
 * `TauCeti.setLIntegral_enorm_sub_setAverage_le_mul_measure_rpow_mul_totalVariationOn_of_convex`:
   the inequality localized to a subset `A`, on a bounded convex open set.
+* `TauCeti.setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn`: the Poincaré
+  inequality on an open interval of the line, with constant its length.
 
 ## References
 
@@ -500,5 +503,47 @@ theorem setLIntegral_enorm_sub_setAverage_le_mul_measure_rpow_mul_totalVariation
         (ne_top_of_le_ne_top hb.measure_lt_top.ne (measure_mono hA))).ne'
   · exact setLIntegral_enorm_sub_setAverage_le_of_integrableOn hΩc hb
       (integrableOn_of_totalVariationOn_ne_top_of_convex hΩc hb hu htv) hS hS₀ hA
+
+/-- **The Poincaré inequality on an interval.** A function locally integrable on `(a, b)` deviates
+from its mean over `(a, b)` in `L¹(a, b)` by at most `b - a` times its total variation on
+`(a, b)`. For `b ≤ a` both sides vanish. -/
+theorem setLIntegral_Ioo_enorm_sub_setAverage_le_mul_totalVariationOn {u : ℝ → ℝ} {a b : ℝ}
+    (hu : LocallyIntegrableOn u (Ioo a b)) :
+    ∫⁻ x in Ioo a b, ‖u x - ⨍ y in Ioo a b, u y‖ₑ ≤
+      ENNReal.ofReal (b - a) * totalVariationOn volume ⟨Ioo a b, isOpen_Ioo⟩ u := by
+  rcases le_or_gt b a with hab | hab
+  · simp [Ioo_eq_empty_of_le hab]
+  set c := b - a
+  have hc : 0 < c := sub_pos.2 hab
+  -- the differences of points of `(a, b)` lie in `(-c, c)`, where `∫ |h| = c ^ 2`
+  have hsub : Ioo a b - Ioo a b ⊆ Ioo (-c) c := by
+    rintro _ ⟨x, hx, y, hy, rfl⟩
+    exact ⟨by linarith [hx.1, hy.2], by linarith [hx.2, hy.1]⟩
+  have hint : ∫⁻ h in Ioo (-c) c, ‖h‖ₑ = ENNReal.ofReal (c ^ 2) := by
+    rw [← ofReal_integral_norm_eq_lintegral_eNorm (f := fun h : ℝ ↦ h)
+      (continuous_id'.integrableOn_Icc.mono_set Ioo_subset_Icc_self),
+      ← integral_Ioc_eq_integral_Ioo,
+      ← intervalIntegral.integral_of_le (by linarith),
+      ← intervalIntegral.integral_add_adjacent_intervals (b := 0)
+        (continuous_norm.intervalIntegrable _ _) (continuous_norm.intervalIntegrable _ _),
+      intervalIntegral.integral_congr (a := -c) (b := 0) (g := fun h ↦ -h) fun h hh ↦ by
+        rw [uIcc_of_le (neg_nonpos.2 hc.le)] at hh
+        simp [abs_of_nonpos hh.2],
+      intervalIntegral.integral_congr (a := 0) (b := c) (g := fun h ↦ h) fun h hh ↦ by
+        rw [uIcc_of_le hc.le] at hh
+        simp [abs_of_nonneg hh.1],
+      intervalIntegral.integral_neg (f := fun h : ℝ ↦ h), integral_id, integral_id]
+    congr 1
+    ring
+  refine (setLIntegral_enorm_sub_setAverage_le_div_mul_totalVariationOn
+    (Ω := ⟨Ioo a b, isOpen_Ioo⟩) (convex_Ioo a b) hu subset_rfl (by simp [hab])
+    (by simp)).trans ?_
+  gcongr
+  calc (∫⁻ h in Ioo a b - Ioo a b, ‖h‖ₑ) / volume (Ioo a b)
+      ≤ ENNReal.ofReal (c ^ 2) / ENNReal.ofReal c := by
+        rw [Real.volume_Ioo, ← hint]
+        gcongr
+    _ = ENNReal.ofReal c := by
+        rw [← ENNReal.ofReal_div_of_pos hc, sq, mul_div_cancel_right₀ _ hc.ne']
 
 end TauCeti
