@@ -20,6 +20,10 @@ are derived from `SmoothForm`.
 
 The degree-two specialization supplies the bilinear view used by the symplectic modules while
 retaining the generic form's alternating-map and smooth-section structure.
+
+A two-form is nondegenerate at a point exactly when a bilinear form carried to it by a linear
+isomorphism of the tangent space is nondegenerate
+(`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_eq`).
 -/
 
 public section
@@ -110,6 +114,36 @@ theorem eval₂_smul_add_smul_det (form : SmoothTwoForm I M) (x : M) (B : (ℝ �
       LinearMap.det B * SmoothBundleForm.eval₂ form x v w := by
   simpa only [SmoothForm.bilinFormAt_apply, smul_eq_mul] using
     (SmoothForm.isAlt_bilinFormAt form x).apply_smul_add_smul_det B v w
+
+/-- If a linear isomorphism `e : T_x M ≃ V` carries a bilinear form `B` on `V` to `θ` at `x`,
+`B (e v) (e w) = θ v w`, then `θ` is nondegenerate at `x` exactly when `B` is. -/
+theorem nondegenerate_bilinFormAt_iff_of_eval₂_eq {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {θ : SmoothTwoForm I M} {x : M} {B : LinearMap.BilinForm ℝ V}
+    (e : TangentSpace I x ≃ₗ[ℝ] V) (h : ∀ v w, B (e v) (e w) = θ.eval₂ x v w) :
+    (θ.bilinFormAt x).Nondegenerate ↔ B.Nondegenerate := by
+  have hB : LinearMap.BilinForm.congr e (θ.bilinFormAt x) = B := by
+    ext a b
+    obtain ⟨v, rfl⟩ := e.surjective a
+    obtain ⟨w, rfl⟩ := e.surjective b
+    rw [LinearMap.BilinForm.congr_apply, e.symm_apply_apply, e.symm_apply_apply,
+      SmoothForm.bilinFormAt_apply, h]
+  rw [← LinearMap.BilinForm.nondegenerate_congr_iff e, hB]
+
+/-- A two-form whose null space at `x` contains a subspace `W` of the tangent space at `x` vanishes
+at `x` as soon as one of its two arguments lies in `W`. -/
+theorem apply_eq_zero_of_le_ker_bilinFormAt {σ : SmoothTwoForm I M} {x : M}
+    {W : Submodule ℝ (TangentSpace I x)} (hW : W ≤ LinearMap.ker (σ.bilinFormAt x))
+    (v : Fin 2 → TangentSpace I x) {j : Fin 2} (hj : v j ∈ W) :
+    σ.val x v = 0 := by
+  -- A vector of `W` is a null direction of `σ_x`, in either slot.
+  have hnull (u w : TangentSpace I x) (hu : u ∈ W) :
+      SmoothBundleForm.eval₂ σ x u w = 0 := by
+    rw [← SmoothForm.bilinFormAt_apply, LinearMap.mem_ker.1 (hW hu), LinearMap.zero_apply]
+  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
+  rw [hv, ← SmoothBundleForm.eval₂_apply]
+  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
+  · exact hnull _ _ hj
+  · rw [SmoothBundleForm.eval₂_swap, hnull _ _ hj, neg_zero]
 
 end SmoothTwoForm
 

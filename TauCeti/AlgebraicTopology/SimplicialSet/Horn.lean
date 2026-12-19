@@ -38,6 +38,9 @@ the `0`th are constant at a vertex is compatible on the horn `Λ[n + 2, 0]`
 (`SSet.horn.IsCompatible.of_δ_succ`). An edge of a face of a horn is an edge of the horn
 (`SSet.horn.ι_app_edge`); in particular the initial edges of `Λ[2, 0]` and `Λ[3, 0]` are edges
 of their last faces (`SSet.horn.edge_two_zero_eq_ι_app`, `SSet.horn.edge_three_zero_eq_ι_app`).
+The two targets of the span `Λ[2, 0]` and the two sources of the cospan `Λ[2, 2]` include into
+these horns through `SSet.horn₂₀.ιTargets` and `SSet.horn₂₂.ιSources`, which horn reversal
+exchanges (`SSet.horn₂₂.ιSources_comp_opIso_inv`).
 -/
 
 public section
@@ -205,6 +208,63 @@ lemma horn.δ_yonedaEquiv_eq_iff_one {i j : Fin 2} (hj : j ≠ i)
   have := horn.isIso_ι_one i j hj
   rw [← cancel_epi (horn.ι i j hj), horn.ι_ι_assoc, ← stdSimplex.yonedaEquiv_δ_comp,
     Equiv.apply_eq_iff_eq]
+
+namespace horn₂₀
+
+/-- The inclusion of the two targets `1` and `2` of the span `Λ[2, 0]`. -/
+noncomputable def ιTargets : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
+  coprod.desc (stdSimplex.δ 0 ≫ ι₀₁) (stdSimplex.δ 0 ≫ ι₀₂)
+
+@[reassoc (attr := simp)]
+lemma inl_ιTargets : coprod.inl ≫ ιTargets.{u} = stdSimplex.δ 0 ≫ ι₀₁ :=
+  coprod.inl_desc _ _
+
+@[reassoc (attr := simp)]
+lemma inr_ιTargets : coprod.inr ≫ ιTargets.{u} = stdSimplex.δ 0 ≫ ι₀₂ :=
+  coprod.inr_desc _ _
+
+end horn₂₀
+
+namespace horn₂₂
+
+/-- The inclusion of the two sources `0` and `1` of the cospan `Λ[2, 2]`. -/
+noncomputable def ιSources : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 2] : SSet.{u}) :=
+  coprod.desc (stdSimplex.δ 1 ≫ ι₀₂) (stdSimplex.δ 1 ≫ ι₁₂)
+
+@[reassoc (attr := simp)]
+lemma inl_ιSources : coprod.inl ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₀₂ :=
+  coprod.inl_desc _ _
+
+@[reassoc (attr := simp)]
+lemma inr_ιSources : coprod.inr ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₁₂ :=
+  coprod.inr_desc _ _
+
+/-- Reversal exchanges the vertices `0` and `2` and fixes the vertex `1`, so through
+`SSet.horn.opIso` it carries the two sources of the cospan `Λ[2, 2]` to the two targets of the
+span `Λ[2, 0]`, in swapped order. -/
+lemma ιSources_comp_opIso_inv :
+    ιSources.{u} ≫ (horn.opIso 2 0).inv =
+      ((coprod.braiding (Δ[0] : SSet.{u}) Δ[0]).hom ≫
+        coprod.map (stdSimplex.opIso ⦋0⦌).inv (stdSimplex.opIso ⦋0⦌).inv ≫
+          coprodComparison opFunctor (Δ[0] : SSet.{u}) Δ[0]) ≫ opFunctor.map horn₂₀.ιTargets := by
+  -- The two vertex identities, with each side written through Mathlib's face inclusions.
+  have h₁ : stdSimplex.δ 1 ≫ ι₀₂ ≫ (horn.opIso 2 0).inv =
+      (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂) :=
+    horn.map_ι_comp_opIso_inv (i := 0) (SimplexCategory.δ 0) (SimplexCategory.δ 1)
+      1 (by decide) 1 (by decide) (by decide)
+  have h₂ : stdSimplex.δ 1 ≫ ι₁₂ ≫ (horn.opIso 2 0).inv =
+      (stdSimplex.opIso.{u} ⦋0⦌).inv ≫ opFunctor.map (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) :=
+    horn.map_ι_comp_opIso_inv (i := 0) (SimplexCategory.δ 0) (SimplexCategory.δ 1)
+      2 (by decide) 0 (by decide) (by decide)
+  apply coprod.hom_ext
+  · simpa only [Category.assoc, coprod.braiding_hom, coprod.inl_desc_assoc, coprod.inr_map_assoc,
+      inr_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inr_ιTargets,
+      inl_ιSources_assoc] using h₁
+  · simpa only [Category.assoc, coprod.braiding_hom, coprod.inr_desc_assoc, coprod.inl_map_assoc,
+      inl_coprodComparison_assoc, ← Functor.map_comp, horn₂₀.inl_ιTargets,
+      inr_ιSources_assoc] using h₂
+
+end horn₂₂
 
 /-- A quasicategory in which all outer horns `Λ[n + 2, 0]` and `Λ[n + 2, Fin.last (n + 2)]` extend
 to `Δ[n + 2]` is a Kan complex. -/

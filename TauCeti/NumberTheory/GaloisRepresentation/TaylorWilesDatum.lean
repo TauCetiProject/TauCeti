@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Defs
+public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+public import TauCeti.GroupTheory.PGroup.MaximalQuotient
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.FieldTheory.Finite.Card
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Quotient
 import TauCeti.RingTheory.Ideal.FiniteQuotient
 
 /-!
@@ -36,10 +40,15 @@ The places of `Q` are the auxiliary primes of the Taylor–Wiles method, at whic
 are allowed to ramify. In the positive-level setting of the method (residue characteristic `p`,
 `N ≠ 0`, so that `v ∤ p` and `Nv ≡ 1 (mod p)`), a continuous deformation of `ρbar` decomposes at
 `v ∈ Q` into two characters, lifting the two eigenvalues, and their restrictions to inertia factor
-through the maximal `p`-power quotient of the residue field units `k(v)ˣ`, a cyclic group of order
-divisible by `p ^ N`. The eigenvalue `α_v` selects one of the two characters, and with it the
-action of that quotient on the deformation ring; a congruence condition alone does not select it.
-This paragraph is background: none of it is formalised here.
+through the maximal `p`-power quotient `Δ_v` of the residue field units `k(v)ˣ`, a cyclic group of
+order divisible by `p ^ N`. The eigenvalue `α_v` selects one of the two characters, and with it the
+action of `Δ_v` on the deformation ring; a congruence condition alone does not select it. The
+characters and the action are not formalised here.
+
+The group `Δ_Q = ∏_{v ∈ Q} Δ_v` is formalised (`TaylorWilesDatum.delta`). Here `Δ_v` is the
+quotient of `k(v)ˣ` by its `ordProj[p] #k(v)ˣ`-th powers: for prime `p` it is the maximal
+`p`-quotient of `k(v)ˣ`, of order the `p`-part of `Nv - 1`. Since `p ^ N` divides that order, each
+`Δ_v` reduces modulo `p ^ N` to `ZMod (p ^ N)`, and `Δ_Q ⧸ Δ_Q^(p^N) ≃* (ZMod (p ^ N))^Q`.
 
 For `N ≠ 0` the congruence forces `v ∤ p` (`TaylorWilesDatum.natCast_notMem`). For `N = 0` it is
 vacuous, and the remaining conditions say that `Q` consists of places outside `S`, unramified in
@@ -57,6 +66,10 @@ single lift is not proved here.
 * `TauCeti.GaloisRep.TaylorWilesDatum.empty`: the datum with no places, of every level.
 * `TauCeti.GaloisRep.TaylorWilesDatum.ofLE`: a datum of level `N` as a datum of a lower level.
 * `TauCeti.GaloisRep.TaylorWilesDatum.map`: extension of the coefficient field.
+* `TauCeti.GaloisRep.TaylorWilesDatum.delta`: the group `Δ_Q`, the product over `v ∈ Q` of the
+  maximal `p`-power quotients `Δ_v` of `k(v)ˣ`.
+* `TauCeti.GaloisRep.TaylorWilesDatum.deltaModPowMulEquiv`: for prime `p`, an isomorphism
+  `Δ_Q ⧸ Δ_Q^(p^N) ≃* (Q → ZMod (p ^ N))`.
 
 ## Main results
 
@@ -78,6 +91,13 @@ single lift is not proved here.
   exactly when its eigenvalue at `v` is nonzero;
   `TaylorWilesDatum.eigenvalue_ne_zero` and `TaylorWilesDatum.mem_places_iff` are the number-field
   forms.
+* `TauCeti.GaloisRep.TaylorWilesDatum.pow_dvd_ordProj_natCard_units`: for prime `p`, `p ^ N`
+  divides the `p`-part of `#k(v)ˣ` at each place `v ∈ D.places` of a datum.
+* `TauCeti.GaloisRep.TaylorWilesDatum.natCard_delta` and
+  `TauCeti.GaloisRep.TaylorWilesDatum.isPGroup_delta`: `Δ_Q` has order
+  `∏_{v ∈ Q} ordProj[p] #k(v)ˣ`, so it is a `p`-group.
+* `TauCeti.GaloisRep.TaylorWilesDatum.natCard_delta_modPow`: for prime `p`, `Δ_Q ⧸ Δ_Q^(p^N)` has
+  order `p ^ (N * #Q)`.
 
 ## References
 
@@ -354,6 +374,65 @@ theorem map_empty {K : Type*} [Field K] (f : k →+* K) :
 theorem map_ofLE {K : Type*} [Field K] (f : k →+* K) {M : ℕ} (h : M ≤ N) :
     (D.ofLE h).map f = (D.map f).ofLE h :=
   (rfl)
+
+/-! ### The group `Δ_Q` -/
+
+/-- At a Taylor–Wiles place `v` of level `N`, for prime `p`, `p ^ N` divides the `p`-part
+`ordProj[p] #k(v)ˣ` of the order of the unit group of the residue ring. -/
+theorem pow_dvd_ordProj_natCard_units [hp : Fact p.Prime] (hv : v ∈ D.places) :
+    p ^ N ∣ ordProj[p] (Nat.card (𝓞 F ⧸ v.asIdeal)ˣ) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · rw [pow_zero]
+    exact one_dvd _
+  -- At positive level the residue ring is finite, since `Nat.card ≡ 1 (mod p ^ N)` and `p ^ N > 1`.
+  have hcard : Nat.card (𝓞 F ⧸ v.asIdeal) ≠ 0 := fun h0 ↦ by
+    have h1 := Nat.modEq_zero_iff_dvd.1 (h0 ▸ D.natCard_modEq hv).symm
+    exact (Nat.one_lt_pow hN hp.out.one_lt).ne' (Nat.dvd_one.1 h1)
+  have := Nat.finite_of_card_ne_zero hcard
+  exact (hp.out.pow_dvd_iff_dvd_ordProj Nat.card_pos.ne').1 (D.pow_dvd_natCard_units hv)
+
+/-- **The group `Δ_Q` of a Taylor–Wiles datum**: the product over the places `v ∈ Q` of the maximal
+`p`-quotients `Δ_v` of the residue units `k(v)ˣ`. For prime `p` and finite `k(v)`, `Δ_v` is cyclic
+of order the `p`-part of `Nv - 1`, and `p ^ N` divides that order. -/
+abbrev delta (D : TaylorWilesDatum ρbar S p N) : Type _ :=
+  ∀ v : D.places, MaximalPQuotient (𝓞 F ⧸ v.val.asIdeal)ˣ p
+
+/-- The group `Δ_∅` of the empty datum is trivial. -/
+instance : Unique (TaylorWilesDatum.empty : TaylorWilesDatum ρbar S p N).delta :=
+  have := Finset.isEmpty_coe_sort.2 (places_empty (ρbar := ρbar) (S := S) (p := p) (N := N))
+  Pi.uniqueOfIsEmpty _
+
+/-- `Δ_Q` has order `∏_{v ∈ Q} ordProj[p] #k(v)ˣ`, the product of the `p`-parts of the orders of
+the residue unit groups. -/
+theorem natCard_delta :
+    Nat.card D.delta = ∏ v ∈ D.places, ordProj[p] (Nat.card (𝓞 F ⧸ v.asIdeal)ˣ) := by
+  rw [Nat.card_pi, ← D.places.prod_coe_sort]
+  exact Finset.prod_congr rfl fun v _ ↦ MaximalPQuotient.natCard_eq _ p
+
+/-- `Δ_Q` is a `p`-group. -/
+theorem isPGroup_delta : IsPGroup p D.delta :=
+  .of_card <| D.natCard_delta.trans (Finset.prod_pow_eq_pow_sum _ _ _)
+
+/-- **`Δ_Q` modulo `p ^ N`.** For prime `p`, the quotient of `Δ_Q` by its `p ^ N`-th powers is
+isomorphic to `(ZMod (p ^ N))^Q`. Each `Δ_v` is cyclic of order divisible by `p ^ N`
+(`pow_dvd_ordProj_natCard_units`), so `Δ_v ⧸ Δ_v^(p^N) ≃* ZMod (p ^ N)`. The isomorphism depends on
+a choice of generator of each `Δ_v`. -/
+noncomputable def deltaModPowMulEquiv [Fact p.Prime] :
+    D.delta ⧸ (powMonoidHom (α := D.delta) (p ^ N)).range ≃*
+      (D.places → Multiplicative (ZMod (p ^ N))) :=
+  (QuotientGroup.mulEquivPiModRangePowMonoidHom _ (p ^ N)).trans <|
+    MulEquiv.piCongrRight fun v ↦
+      have := v.val.isPrime
+      IsCyclic.modRangePowMonoidHomMulEquiv <| Nat.gcd_eq_left <| by
+        rw [MaximalPQuotient.natCard_eq]
+        exact D.pow_dvd_ordProj_natCard_units v.property
+
+/-- For prime `p`, the quotient of `Δ_Q` by its `p ^ N`-th powers has order `p ^ (N * #Q)`. -/
+theorem natCard_delta_modPow [Fact p.Prime] :
+    Nat.card (D.delta ⧸ (powMonoidHom (α := D.delta) (p ^ N)).range) =
+      p ^ (N * D.places.card) := by
+  rw [Nat.card_congr D.deltaModPowMulEquiv.toEquiv, Nat.card_pi]
+  simp [pow_mul]
 
 end TaylorWilesDatum
 

@@ -43,6 +43,7 @@ functions; on sets, it is the degree of the computable sets.
 
 ## Main results
 
+* `Set.mem_oracle_iff`: membership characterization of the value of a set oracle.
 * `ManyOneReducible.turingReducible_oracle`, `OneOneReducible.turingReducible_oracle`: a many-one
   or one-one reduction of sets gives a Turing reduction of their oracles.
 * `TuringReducible.turingJoin_left`, `TuringReducible.turingJoin_right`,
@@ -121,6 +122,12 @@ noncomputable def oracle (A : Set ℕ) : ℕ →. ℕ :=
 @[simp]
 theorem oracle_apply (A : Set ℕ) (n : ℕ) : A.oracle n = Part.some (A.indicator 1 n) :=
   (rfl)
+
+/-- `y` is the value of `A.oracle` at `n` exactly when `n ∈ A` and `y = 1`, or `n ∉ A` and
+`y = 0`. -/
+theorem mem_oracle_iff {A : Set ℕ} {n y : ℕ} :
+    y ∈ A.oracle n ↔ (n ∈ A ∧ y = 1) ∨ (n ∉ A ∧ y = 0) := by
+  by_cases hn : n ∈ A <;> simp [oracle_apply, hn]
 
 /-- The oracle of `A` is its characteristic function `A.indicator 1`, lifted to a partial
 function. -/

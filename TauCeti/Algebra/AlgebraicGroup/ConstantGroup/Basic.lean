@@ -74,7 +74,7 @@ theorem functionLinearEquiv_apply (f : coordinateRing R G) (g : G) :
 private theorem functionLinearEquiv_map_one :
     functionLinearEquiv R G (1 : coordinateRing R G) = 1 := by
   ext g
-  simp [functionLinearEquiv_apply, LinearMap.convOne_apply]
+  simp [functionLinearEquiv_apply]
 
 private theorem functionLinearEquiv_map_mul (f h : coordinateRing R G) :
     functionLinearEquiv R G (f * h) = functionLinearEquiv R G f * functionLinearEquiv R G h := by
@@ -125,7 +125,7 @@ indicator function of `g`. -/
 theorem functionAlgEquiv_delta [DecidableEq G] (g : G) :
     functionAlgEquiv R G (delta R G g) = Pi.single g 1 := by
   ext h
-  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply]
+  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
 
 omit [Finite G] in
 /-- The indicator function of `g` takes the value `1` at `g` and `0` elsewhere. This is the
@@ -133,7 +133,7 @@ simp-normal form of its values. -/
 @[simp]
 theorem ofConv_delta_single [DecidableEq G] (g h : G) :
     (delta R G g).ofConv (MonoidAlgebra.single h 1) = if h = g then 1 else 0 := by
-  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply]
+  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, eq_comm]
 
 section Monoid
 

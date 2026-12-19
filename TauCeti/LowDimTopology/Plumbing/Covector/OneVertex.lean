@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Plumbing.Covector.Completed
+public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Plumbing.OneVertex
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Two
@@ -29,6 +30,15 @@ reaches a one-dimensional generator. So the component of the completed different
 `[K_s, {v}]` (`TauCeti.completedCovectorDifferential_oneVertexPlumbing_apply_empty`), and its
 components at the one-dimensional generators vanish
 (`TauCeti.completedCovectorDifferential_oneVertexPlumbing_apply_singleton`).
+
+**The zero-framed vertex.** For `n = 0` the form vanishes, so `K + 2 v* = K` and every
+characteristic orbit consists of a single covector
+(`TauCeti.oneVertexPlumbing_zero_characteristicOrbit_eq_iff`). Writing `K(v) = 2 r`, the
+differential of `[K, {v}]` is `(1 + U ^ |r|) [K, ∅]`
+(`TauCeti.oneVertexPlumbing_zero_covectorDifferential_single_mk_singleton`). For `K = 0` the two
+faces cancel over `𝔽₂`: the summand of the orbit of `0`, spanned by `[0, ∅]` and `[0, {v}]`, has
+zero differential (`TauCeti.oneVertexPlumbing_zero_covectorOrbitDifferential_eq_zero`), so its
+homology is the whole summand (`TauCeti.oneVertexPlumbingZeroCovectorOrbitHomologyEquiv`).
 
 **The `(-1)`-framed vertex.** The one-vertex plumbing with framing `-1`
 (`TauCeti.oneVertexPlumbing (-1)`) is the disc bundle over the sphere with Euler number `-1`, whose
@@ -79,6 +89,9 @@ of the lattice homology of a one-vertex plumbing, over `𝔽₂[U]` and in Néme
 
 * `TauCeti.covectorDifferentialOnGenerator_oneVertexPlumbing_singleton`: the differential of a
   one-dimensional generator of the `n`-framed vertex.
+* `TauCeti.oneVertexPlumbing_zero_covectorDifferential_single_mk_singleton`,
+  `TauCeti.oneVertexPlumbing_zero_covectorOrbitDifferential_eq_zero`: the differential of the
+  zero-framed vertex, and its vanishing on the summand of the covector `0`.
 * `TauCeti.completedCovectorDifferential_oneVertexPlumbing_apply_empty`: the completed
   differential of the `n`-framed vertex.
 * `TauCeti.oneVertexPlumbing_neg_one_apply_eq_zero_of_completedCovectorDifferential_eq_zero`:
@@ -198,7 +211,7 @@ private theorem covectorDifferentialOnGenerator_oneVertexPlumbing_apply_empty {n
         (if C = ⟨oneVertexCovector n (t - n), {0}⟩ then Polynomial.X ^ (t - n).toNat else 0) := by
   obtain ⟨s, rfl | rfl⟩ := exists_oneVertexCovector_covectorCube_eq C
   · simp [(Finset.singleton_nonempty (0 : Fin 1)).ne_empty.symm]
-  rw [covectorDifferentialOnGenerator_oneVertexPlumbing_singleton, Finsupp.add_apply,
+  rw [covectorDifferentialOnGenerator_oneVertexPlumbing_singleton, _root_.add_apply,
     Finsupp.single_apply, Finsupp.single_apply]
   simp only [PlumbingGraph.CovectorCube.mk.injEq, oneVertexCovector_inj, and_true]
   by_cases h : s = t
@@ -206,11 +219,11 @@ private theorem covectorDifferentialOnGenerator_oneVertexPlumbing_apply_empty {n
     by_cases hn : n = 0
     · subst hn
       simp
-    · simp [show s ≠ s - n by omega, show s + n ≠ s by omega]
+    · simp [show s ≠ s - n by omega, show s ≠ s + n by omega]
   · by_cases h' : s = t - n
     · subst h'
-      simp [h]
-    · simp [h, h', show s + n ≠ t by omega]
+      simp [h, show t ≠ t - n by omega]
+    · simp [h, h', Ne.symm h, show t ≠ s + n by omega]
 
 /-- The components of the completed differential of the `n`-framed vertex at the one-dimensional
 generators vanish. -/
@@ -245,6 +258,83 @@ theorem completedCovectorDifferential_oneVertexPlumbing_apply_empty {n : ℤ}
     apply_ite (fun p : Polynomial (ZMod 2) => (p : PowerSeries (ZMod 2))), Polynomial.coe_pow,
     Polynomial.coe_X, Polynomial.coe_zero, add_mul, ite_mul, zero_mul, Finset.sum_add_distrib,
     Finset.sum_ite_eq', Finset.mem_insert, Finset.mem_singleton, true_or, or_true, ite_true]
+
+/-! ### The zero-framed vertex -/
+
+/-- On the zero-framed vertex every shift `K + 2 A x` of a characteristic covector is `K`. -/
+@[simp]
+theorem oneVertexPlumbing_zero_addTwoMulVec (K : (oneVertexPlumbing 0).characteristicVectors)
+    (x : Fin 1 → ℤ) : (oneVertexPlumbing 0).addTwoMulVec K x = K := by
+  ext v
+  simp
+
+/-- On the zero-framed vertex every characteristic orbit consists of a single covector. -/
+theorem oneVertexPlumbing_zero_characteristicOrbit_eq_iff
+    (K K' : (oneVertexPlumbing 0).characteristicVectors) :
+    (oneVertexPlumbing 0).characteristicOrbit K = (oneVertexPlumbing 0).characteristicOrbit K' ↔
+      K = K' := by
+  simp [PlumbingGraph.isSpinCEquivalent_iff]
+
+/-- **The edges of the zero-framed vertex.** Writing `K(v) = 2 r`, the dual vector `v*` vanishes,
+so both faces of `[K, {v}]` are `[K, ∅]`, with the exponents `0` and `|r|`: the differential of
+`[K, {v}]` is `(1 + U ^ |r|) [K, ∅]`. -/
+theorem oneVertexPlumbing_zero_covectorDifferential_single_mk_singleton
+    (K : (oneVertexPlumbing 0).characteristicVectors) :
+    (oneVertexPlumbing 0).covectorDifferential (Finsupp.single ⟨K, {0}⟩ 1) =
+      Finsupp.single ⟨K, ∅⟩ (1 + Polynomial.X ^ (K.val 0 / 2).natAbs) := by
+  simp only [PlumbingGraph.covectorDifferential_single_mk_singleton,
+    oneVertexPlumbing_zero_addTwoMulVec, ← Finsupp.single_add, oneVertexPlumbing_weight, add_zero]
+  rcases le_total 0 (K.val 0 / 2) with h | h
+  · rw [show (-(K.val 0 / 2)).toNat = 0 by omega,
+      show (K.val 0 / 2).toNat = (K.val 0 / 2).natAbs by omega, pow_zero]
+  · rw [show (-(K.val 0 / 2)).toNat = (K.val 0 / 2).natAbs by omega,
+      show (K.val 0 / 2).toNat = 0 by omega, pow_zero, add_comm]
+
+/-- On the zero-framed vertex, every generator `[K, E]` with `K = 0` has zero differential: for
+`E = {v}` its two faces are both `[0, ∅]`, with exponent `0`, and cancel over `𝔽₂`. -/
+theorem oneVertexPlumbing_zero_covectorDifferentialOnGenerator_eq_zero
+    {K : (oneVertexPlumbing 0).characteristicVectors} (hK : K.val = 0) (E : Finset (Fin 1)) :
+    (oneVertexPlumbing 0).covectorDifferentialOnGenerator ⟨K, E⟩ = 0 := by
+  obtain rfl | rfl : E = ∅ ∨ E = {0} := by revert E; decide
+  · exact PlumbingGraph.covectorDifferentialOnGenerator_mk_empty _ K
+  · have h := oneVertexPlumbing_zero_covectorDifferential_single_mk_singleton K
+    rw [PlumbingGraph.covectorDifferential_single, one_smul, hK] at h
+    simp [h, CharTwo.add_self_eq_zero]
+
+/-- **The sector of the covector `0` on the zero-framed vertex has zero differential.** Its only
+covector is `0`, and every generator `[0, E]` is a cycle. -/
+theorem oneVertexPlumbing_zero_covectorOrbitDifferential_eq_zero
+    {K : (oneVertexPlumbing 0).characteristicVectors} (hK : K.val = 0) :
+    (oneVertexPlumbing 0).covectorOrbitDifferential
+      ((oneVertexPlumbing 0).characteristicOrbit K) = 0 := by
+  refine LinearMap.ext fun ⟨c, hc⟩ => Subtype.ext ?_
+  simp only [PlumbingGraph.coe_covectorOrbitDifferential_apply, LinearMap.zero_apply,
+    ZeroMemClass.coe_zero]
+  conv_lhs => rw [← Finsupp.sum_single c]
+  rw [map_finsuppSum]
+  refine Finset.sum_eq_zero fun ⟨K', E⟩ hC => ?_
+  obtain rfl : K' = K := (oneVertexPlumbing_zero_characteristicOrbit_eq_iff _ _).1
+    ((PlumbingGraph.mem_covectorOrbitPart_iff _).1 hc _ hC)
+  simp only [PlumbingGraph.covectorDifferential_single,
+    oneVertexPlumbing_zero_covectorDifferentialOnGenerator_eq_zero hK, smul_zero]
+
+/-- **The homology of the sector of `0` on the zero-framed vertex is the whole sector**, spanned
+by the generators `[0, ∅]` of cube degree `0` and `[0, {v}]` of cube degree `1`: the two faces of
+`[0, {v}]` cancel, so neither generator is a boundary. By
+`TauCeti.PlumbingGraph.latticeQuotientHomologyEquiv` this is also the homology of the quotient of
+Némethi's complex of `0` by all translations. -/
+noncomputable def oneVertexPlumbingZeroCovectorOrbitHomologyEquiv
+    {K : (oneVertexPlumbing 0).characteristicVectors} (hK : K.val = 0) :
+    LinearMap.homology
+        (M := (oneVertexPlumbing 0).covectorOrbitPart
+          ((oneVertexPlumbing 0).characteristicOrbit K))
+        ((oneVertexPlumbing 0).covectorOrbitDifferential
+          ((oneVertexPlumbing 0).characteristicOrbit K))
+        ((oneVertexPlumbing 0).covectorOrbitDifferential_comp_self _) ≃ₗ[PlumbingCoefficient]
+      (oneVertexPlumbing 0).covectorOrbitPart ((oneVertexPlumbing 0).characteristicOrbit K) :=
+  LinearMap.homologyEquivOfEqZero (M := (oneVertexPlumbing 0).covectorOrbitPart
+      ((oneVertexPlumbing 0).characteristicOrbit K)) _ _
+    (oneVertexPlumbing_zero_covectorOrbitDifferential_eq_zero hK)
 
 /-! ### The `(-1)`-framed vertex -/
 

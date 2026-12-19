@@ -54,7 +54,7 @@ infinitesimal character on the generator.
 
 If `L` acts on `M` through a Lie algebra homomorphism `f : L → R`, that is `⁅y, m⁆ = f y • m`,
 then every `u ∈ U(L)` acts by the scalar `lift f u`
-(`TauCeti.UniversalEnvelopingAlgebra.representation_apply_of_lie_eq_smul`, in
+(`LieHom.representation_apply_of_lie_eq_smul`, in
 `TauCeti/Algebra/Lie/UniversalEnveloping/Basic.lean`), so `M` has the infinitesimal
 character `liftCharacter R L f` extending `f`
 (`HasInfinitesimalCharacter.of_lie_eq_smul`); the trivial module is the case `f = 0`. The values
@@ -484,7 +484,8 @@ theorem of_lie_eq_smul (f : LieAlgebra.LieCharacter R L)
     (hf : ∀ (y : L) (m : M), ⁅y, m⁆ = f y • m) :
     HasInfinitesimalCharacter R L M (liftCharacter R L f) :=
   hasInfinitesimalCharacter_iff.mpr fun z m ↦ by
-    rw [centralAction_apply, liftCharacter_apply, representation_apply_of_lie_eq_smul f hf]
+    rw [centralAction_apply, liftCharacter_apply]
+    exact f.representation_apply_of_lie_eq_smul (fun y => hf y m) z
 
 end HasInfinitesimalCharacter
 

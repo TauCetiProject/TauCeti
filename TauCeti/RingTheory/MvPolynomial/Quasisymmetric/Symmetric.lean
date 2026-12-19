@@ -65,12 +65,9 @@ theorem msymm_eq_sum_monomialQuasisymmetric (μ : n.Partition) :
   rw [coeff_msymm_eq_ite, coeff_sum]
   by_cases ht : t.degree = n
   · -- The only `M_α` with a monomial at `t` is that of the composition of `t`.
-    have hcoeff (α : Composition n) : (monomialQuasisymmetric σ R α).coeff t =
-        if α = Composition.ofFinsupp t ht then 1 else 0 := by
-      conv_lhs => rw [← Composition.sum_single_ofFinsupp_blocksFun t ht]
-      exact coeff_sum_single_monomialQuasisymmetric α _ (OrderEmbedding.strictMono _)
-    simp only [hcoeff, Finset.sum_ite_eq', Finset.mem_filter, Finset.mem_univ, true_and,
-      Nat.Partition.ext_iff, Nat.Partition.ofComposition_parts, Composition.coe_ofFinsupp_blocks]
+    simp only [coeff_monomialQuasisymmetric_eq_ite_ofFinsupp _ t ht, Finset.sum_ite_eq',
+      Finset.mem_filter, Finset.mem_univ, true_and, Nat.Partition.ext_iff,
+      Nat.Partition.ofComposition_parts, Composition.coe_ofFinsupp_blocks]
   · rw [ite_eq_right_iff.mpr fun h => absurd (degree_eq_of_map_support_eq μ h) ht]
     exact (Finset.sum_eq_zero fun α _ =>
       (isHomogeneous_monomialQuasisymmetric α).coeff_eq_zero ht).symm

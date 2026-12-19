@@ -31,7 +31,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading
 
 open MulOpposite GradedModuleCat CategoryTheory CategoryTheory.Abelian _root_.DirectSum
-open scoped FirstLetter
+open scoped DegreeZeroRight
 
 universe w u v
 
@@ -103,64 +103,64 @@ private def letterValues (φ : D₁) : V₁ →ₗ[S₀ᵐᵒᵖ] Y₁ where
   map_add' _ _ := by simp
   map_smul' s v := by
     rw [φ.map_smul, RingHom.id_apply, MulOpposite.smul_eq_mul_unop, G.rightHeadCoordinate_mul hn,
-      FirstLetter.rightBaseModule_smul]
+      DegreeZeroRight.rightBaseModule_smul]
 
 private theorem letterValues_mem (φ : D₁) (v : V₁) :
     letterValues G hn φ v ∈ (Y₁).grading.piece 1 := by
-  rw [piece_eq_top_of_concentrated (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn)]
+  rw [piece_eq_top_of_concentrated (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1)]
   trivial
 
 /-- Evaluation at unit suffix identifies graded maps to the shifted head with the right dual. -/
 def firstLetterHomEquivRightDual : (G.firstLetterModule ⟶ Y₁) ≃ₗ[k] D₁ where
   toFun g :=
-    { toFun v := (G.rightHeadCoordinate hn).symm (G.firstLetterEvalAtUnit g v)
-      map_add' _ _ := by simp
+    { toFun v := (G.rightHeadCoordinate hn).symm (RightInduced.evalAtUnit G V₁ 1 g v)
+      map_add' _ _ := by rw [map_add, map_add]
       map_smul' s v := by
         apply (G.rightHeadCoordinate hn).injective
-        rw [LinearEquiv.apply_symm_apply, (G.firstLetterEvalAtUnit g).map_smul, RingHom.id_apply,
-          MulOpposite.smul_eq_mul_unop, G.rightHeadCoordinate_mul hn,
-          LinearEquiv.apply_symm_apply, FirstLetter.rightBaseModule_smul] }
-  invFun φ := G.extendFirstLetterHom (letterValues G hn φ) (letterValues_mem G hn φ)
+        rw [LinearEquiv.apply_symm_apply, (RightInduced.evalAtUnit G V₁ 1 g).map_smul,
+          RingHom.id_apply, MulOpposite.smul_eq_mul_unop, G.rightHeadCoordinate_mul hn,
+          LinearEquiv.apply_symm_apply, DegreeZeroRight.rightBaseModule_smul] }
+  invFun φ := RightInduced.extendHom G V₁ 1 (letterValues G hn φ) (letterValues_mem G hn φ)
   left_inv g := by
-    apply G.firstLetterEvalAtUnit_injective
-    rw [G.firstLetterEvalAtUnit_extendFirstLetterHom]
+    apply RightInduced.evalAtUnit_injective G V₁ 1
+    rw [RightInduced.evalAtUnit_extendHom G V₁ 1]
     apply LinearMap.ext
     intro v
     exact (G.rightHeadCoordinate hn).apply_symm_apply _
   right_inv φ := by
     apply LinearMap.ext
     intro v
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, G.firstLetterEvalAtUnit_extendFirstLetterHom,
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, RightInduced.evalAtUnit_extendHom G V₁ 1,
       letterValues, LinearEquiv.symm_apply_apply]
   map_add' f g := by
     apply LinearMap.ext
     intro v
     simpa only [LinearMap.coe_mk, AddHom.coe_mk, GradedModuleCat.hom_add,
-      LinearMap.add_apply, G.firstLetterEvalAtUnit_apply] using
-      (G.rightHeadCoordinate hn).symm.map_add (f.hom (G.firstLetterAtUnit v))
-        (g.hom (G.firstLetterAtUnit v))
+      LinearMap.add_apply, RightInduced.evalAtUnit_apply G V₁ 1] using
+      (G.rightHeadCoordinate hn).symm.map_add (f.hom (RightInduced.atUnit G V₁ 1 v))
+        (g.hom (RightInduced.atUnit G V₁ 1 v))
   map_smul' c g := by
     apply LinearMap.ext
     intro v
     simpa only [LinearMap.coe_mk, AddHom.coe_mk, GradedModuleCat.hom_smul,
-      LinearMap.smul_apply, RingHom.id_apply, G.firstLetterEvalAtUnit_apply] using
-      (G.rightHeadCoordinate hn).symm.map_smul c (g.hom (G.firstLetterAtUnit v))
+      LinearMap.smul_apply, RingHom.id_apply, RightInduced.evalAtUnit_apply G V₁ 1] using
+      (G.rightHeadCoordinate hn).symm.map_smul c (g.hom (RightInduced.atUnit G V₁ 1 v))
 
 /-- The functional corresponding to a graded map reads its value at a letter with unit suffix. -/
 @[simp] theorem firstLetterHomEquivRightDual_apply (g : G.firstLetterModule ⟶ Y₁) (v : V₁) :
     G.firstLetterHomEquivRightDual hn g v =
-      (G.rightHeadCoordinate hn).symm (g.hom (G.firstLetterAtUnit v)) := by
+      (G.rightHeadCoordinate hn).symm (g.hom (RightInduced.atUnit G V₁ 1 v)) := by
   unfold firstLetterHomEquivRightDual
-  exact congrArg (G.rightHeadCoordinate hn).symm (G.firstLetterEvalAtUnit_apply g v)
+  exact congrArg (G.rightHeadCoordinate hn).symm (RightInduced.evalAtUnit_apply G V₁ 1 g v)
 
 /-- The map corresponding to a functional evaluates a tensor by multiplying its value
 by the suffix. -/
-@[simp] theorem firstLetterHomEquivRightDual_symm_tensor (φ : D₁)
+@[simp] theorem firstLetterHomEquivRightDual_symm_tmul (φ : D₁)
     (v : V₁) (a : A) :
-    ((G.firstLetterHomEquivRightDual hn).symm φ).hom (G.firstLetterTensor v a) =
+    ((G.firstLetterHomEquivRightDual hn).symm φ).hom (BalancedTensorProduct.tmul k S₀ v a) =
       op a • G.rightHeadCoordinate hn (φ v) := by
   unfold firstLetterHomEquivRightDual
-  exact G.extendFirstLetterHom_tensor (letterValues G hn φ) (letterValues_mem G hn φ) v a
+  exact RightInduced.extendHom_tmul G V₁ 1 (letterValues G hn φ) (letterValues_mem G hn φ) v a
 
 /-- The first diagonal right self-Ext is the right-linear dual of the degree-one bimodule. -/
 def degreeOneRightDualEquivExt
@@ -172,7 +172,7 @@ def degreeOneRightDualEquivExt
 def letterRepresentative (φ : D₁) :
     G.rightPositiveIdealModule ⟶ Y₁ :=
   (G.firstPresentationHomEquiv hn _
-    (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn)).symm
+    (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1)).symm
     ((G.firstLetterHomEquivRightDual hn).symm φ)
 
 /-- The representative evaluates the functional on the degree-one component of the ideal. -/
@@ -180,9 +180,9 @@ theorem letterRepresentative_apply (φ : D₁) (x : G.rightPositiveIdealModule) 
     (G.letterRepresentative hn φ).hom x =
       G.rightHeadCoordinate hn (φ (G.rightPositiveIdealLetter x)) := by
   simp only [letterRepresentative, firstPresentationHomEquiv_symm_apply,
-    G.rightPositiveIdealLift_apply hn (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn),
-    firstLetterEvalAtUnit_apply, G.firstLetterAtUnit_apply,
-    G.firstLetterHomEquivRightDual_symm_tensor hn φ, op_one, one_smul]
+    G.rightPositiveIdealLift_apply hn (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1),
+    RightInduced.evalAtUnit_apply G V₁ 1, RightInduced.atUnit_apply G V₁ 1,
+    G.firstLetterHomEquivRightDual_symm_tmul hn φ, op_one, one_smul]
 
 /-- Pulling the representative back to the induced term recovers the given map on letters. -/
 @[simp] theorem firstPresentationMap_letterRepresentative
@@ -209,19 +209,20 @@ theorem degreeOneRightDualEquivExt_symm_apply
     (e : Ext.{w} G.rightAugmentationModule Y₁ 1) (v : V₁) :
     (G.degreeOneRightDualEquivExt hn).symm e v = (G.rightHeadCoordinate hn).symm
       (((G.rightAugmentationBoundaryEquiv _
-        (G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn 0 (by decide))).symm e).hom
-          (G.firstPresentationMap.hom (G.firstLetterAtUnit v))) := by
+        (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1 0 (by decide))).symm e).hom
+          (G.firstPresentationMap.hom (RightInduced.atUnit G V₁ 1 v))) := by
   rw [degreeOneRightDualEquivExt, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
     firstLetterHomEquivRightDual_apply, firstLetterHomEquivExt_symm_apply, GradedModuleCat.hom_comp,
     LinearMap.comp_apply]
 
 /-- The representative on a letter times a suffix has the expected ordered coefficient. -/
-@[simp] theorem letterRepresentative_tensor
+@[simp] theorem letterRepresentative_tmul
     (φ : D₁) (v : V₁) (a : A) :
-    (G.letterRepresentative hn φ).hom (G.firstPresentationMap.hom (G.firstLetterTensor v a)) =
+    (G.letterRepresentative hn φ).hom
+        (G.firstPresentationMap.hom (BalancedTensorProduct.tmul k S₀ v a)) =
       op a • G.rightHeadCoordinate hn (φ v) := by
-  exact (congrArg (fun f : G.firstLetterModule ⟶ Y₁ => f.hom (G.firstLetterTensor v a))
+  exact (congrArg (fun f : G.firstLetterModule ⟶ Y₁ => f.hom (BalancedTensorProduct.tmul k S₀ v a))
     (G.firstPresentationMap_letterRepresentative hn φ)).trans
-      (G.firstLetterHomEquivRightDual_symm_tensor hn φ v a)
+      (G.firstLetterHomEquivRightDual_symm_tmul hn φ v a)
 
 end TauCeti.InternalGrading

@@ -11,7 +11,9 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -34,13 +36,19 @@ to the form of the image matrix at the image vectors. Over a commutative semirin
 the trace of the rank-one matrix `vecMulVec w v` times `A`, so for vectors `vᵢ` in isotropic
 position, `∑ᵢ vᵢ vᵢᵀ = I`, the forms `vᵢ ⬝ᵥ X *ᵥ vᵢ` of a square matrix `X` sum to its trace.
 
-The dot product of a vector with the characteristic vector of a finset is its sum over the finset.
+The dot product of a vector with the characteristic vector of a finset is its sum over the finset,
+and the dot product of the multiplicity vector of a multiset with a vector is its sum over the
+multiset.
 
 Relabelling the row and column indices of a rectangular matrix `M` along equivalences `e₁`, `e₂`
 preserves the pairing `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, the bilinear pairing of `Pᵀ * N * Q` at `(x, y)`
 pulls back to `N` at `(P *ᵥ x, Q *ᵥ y)`, and pairing a finite sum `∑ j ∈ s, A j *ᵥ w j` with `u`
 adjoins to `∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`. Over a non-unital ring, the bilinear form of a matrix
 with its diagonal removed is its sum over ordered off-diagonal pairs.
+
+A skew-symmetric matrix `x` is skew-adjoint for the dot product, `a ⬝ᵥ x b = -(x a ⬝ᵥ b)`, and
+over a domain in which `2 ≠ 0` it satisfies `v ⬝ᵥ x v = 0`, so its
+eigenvectors for nonzero eigenvalues are isotropic for the dot product.
 
 Over a linearly ordered semiring satisfying `ExistsAddOfLE`, `v ⬝ᵥ v` is nonnegative; when the
 semiring is also commutative, the dot product satisfies the Cauchy–Schwarz inequality and the
@@ -89,8 +97,17 @@ the same affine change of the bilinear form of `A`.
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
   is the cardinality of the intersection of their finsets.
+* `Matrix.single_sub_single_dotProduct`: the dot product of `e_a - e_b` and `e_c - e_d` is
+  `[a = c] - [a = d] - [b = c] + [b = d]`.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
+* `Matrix.vecMul_eq_neg_mulVec_of_transpose_eq_neg`,
+  `Matrix.dotProduct_mulVec_of_transpose_eq_neg`: a skew-symmetric matrix `x` satisfies
+  `w ᵥ* x = -(x *ᵥ w)`, so it is skew-adjoint for the dot product.
+* `Matrix.dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg`: a skew-symmetric matrix `x`
+  satisfies `v ⬝ᵥ x v = 0` when `2 ≠ 0` in the domain of coefficients.
+* `Matrix.dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul`: an eigenvector of a
+  skew-symmetric matrix for a nonzero eigenvalue is isotropic.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -116,6 +133,10 @@ the same affine change of the bilinear form of `A`.
   pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
   product with each of finitely many nonzero vectors.
+* `Multiset.natCast_count_dotProduct`: the multiplicity vector `a ↦ count a s` of a multiset `s`
+  pairs with `v` to the sum of `v` over `s`.
+* `Multiset.natCast_count_div_dotProduct`: over a division semiring, the vector `a ↦ count a s / k`
+  pairs with `v` to the sum of `v` over `s`, divided by `k`.
 -/
 
 public section
@@ -223,6 +244,14 @@ theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] 
       #(s ∩ t) := by
   rw [indicator_one_dotProduct]
   simp [Set.indicator_apply]
+
+/-- The dot product of `e_a - e_b` and `e_c - e_d` is `[a = c] - [a = d] - [b = c] + [b = d]`. -/
+theorem single_sub_single_dotProduct {R : Type*} [NonAssocRing R] [DecidableEq m] (a b c d : m) :
+    (Pi.single a 1 - Pi.single b 1 : m → R) ⬝ᵥ (Pi.single c 1 - Pi.single d 1) =
+      (if a = c then 1 else 0) - (if a = d then 1 else 0) - (if b = c then 1 else 0) +
+        (if b = d then 1 else 0) := by
+  simp only [sub_dotProduct, dotProduct_sub, single_dotProduct, Pi.single_apply, one_mul]
+  abel
 
 /-- The dot product of two product vectors on `m × n` factors as the product of the dot products
 on `m` and `n`. -/
@@ -363,6 +392,34 @@ theorem dotProduct_self_mulVec_le_of_abs_le {R : Type*} [CommRing R] [LinearOrde
         rw [← sq, ← sq_abs]
         exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
     _ = Fintype.card m * Fintype.card n * M ^ 2 := by simp [mul_assoc]
+
+/-- For a skew-symmetric matrix `x`, multiplying a row vector `w` by `x` gives `-(x w)`. -/
+theorem vecMul_eq_neg_mulVec_of_transpose_eq_neg {R : Type*} [CommRing R] {x : Matrix n n R}
+    (hx : xᵀ = -x) (w : n → R) : w ᵥ* x = -(x *ᵥ w) := by
+  rw [← mulVec_transpose, hx, neg_mulVec]
+
+/-- A skew-symmetric matrix `x` is skew-adjoint for the dot product:
+`a ⬝ᵥ x b = -(x a ⬝ᵥ b)`. -/
+theorem dotProduct_mulVec_of_transpose_eq_neg {R : Type*} [CommRing R] {x : Matrix n n R}
+    (hx : xᵀ = -x) (a b : n → R) : a ⬝ᵥ (x *ᵥ b) = -((x *ᵥ a) ⬝ᵥ b) := by
+  rw [dotProduct_mulVec, vecMul_eq_neg_mulVec_of_transpose_eq_neg hx, neg_dotProduct]
+
+/-- A skew-symmetric matrix `x` over a domain in which `2 ≠ 0` satisfies `v ⬝ᵥ x v = 0`. -/
+theorem dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg {R : Type*} [CommRing R] [IsDomain R]
+    [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) (v : n → R) : v ⬝ᵥ (x *ᵥ v) = 0 := by
+  have h := dotProduct_mulVec_of_transpose_eq_neg hx v v
+  rw [dotProduct_comm (x *ᵥ v)] at h
+  have h2 : (2 : R) * (v ⬝ᵥ (x *ᵥ v)) = 0 := by linear_combination h
+  exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
+
+/-- An eigenvector of a skew-symmetric matrix for a nonzero eigenvalue is isotropic for the dot
+product, over a domain in which `2 ≠ 0`. -/
+theorem dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul {R : Type*} [CommRing R]
+    [IsDomain R] [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) {c : R} (hc : c ≠ 0) {v : n → R}
+    (hv : x *ᵥ v = c • v) : v ⬝ᵥ v = 0 := by
+  have h := dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hx v
+  rw [hv, dotProduct_smul, smul_eq_mul] at h
+  exact (mul_eq_zero.1 h).resolve_left hc
 
 end Matrix
 
@@ -551,3 +608,23 @@ theorem exists_forall_dotProduct_ne_zero {ι R : Type*} [Fintype ι] [CommRing R
   exact ⟨fun i => M ^ (e i : ℕ), fun v hv => by rw [← hP]; exact hM v hv⟩
 
 end Finset
+
+namespace Multiset
+
+/-- The multiplicity vector `a ↦ count a s` of a multiset `s` pairs with `v` to the sum of `v`
+over `s`. -/
+theorem natCast_count_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [NonAssocSemiring R]
+    (s : Multiset ι) (v : ι → R) : (fun a ↦ (s.count a : R)) ⬝ᵥ v = (s.map v).sum := by
+  simpa only [dotProduct, nsmul_eq_mul, finsum_eq_sum_of_fintype] using
+    s.finsum_count_nsmul_eq_sum_map v
+
+/-- Over a division semiring, the vector `a ↦ count a s / k` pairs with `v` to the sum of `v` over
+the multiset `s`, divided by `k`. -/
+theorem natCast_count_div_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [DivisionSemiring R]
+    (s : Multiset ι) (k : ℕ) (v : ι → R) :
+    (fun a ↦ (s.count a : R) / k) ⬝ᵥ v = (s.map v).sum / k := by
+  rw [← natCast_count_dotProduct, dotProduct, dotProduct, div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [div_eq_mul_inv, mul_assoc, mul_assoc, ((Nat.cast_commute k (v a)).inv_left₀).eq]
+
+end Multiset

@@ -65,7 +65,7 @@ Write `d = F'(y₀)`. The polynomial `F(y₀ + d X)` has all its coefficients di
 constant coefficient `F(y₀)` by the hypothesis, its linear coefficient `d · d`, and its higher
 coefficients through the factor `dᵏ`. The quotient `G` satisfies `G(0) = F(y₀) / d² ∈ 𝔪` and
 `G'(0) = 1`, so Hensel's lemma without monicity
-(`Polynomial.exists_isRoot_sub_mem`) gives a root `t ∈ 𝔪` of `G`.
+(`HenselianRing.exists_isRoot`) gives a root `t ∈ 𝔪` of `G`.
 Writing `0 = G(t) = G(0) + t + k t²` shows `v(t) = v(G(0))`, which is the estimate for
 `z = y₀ + d t`.
 
@@ -168,7 +168,7 @@ theorem exists_isRoot_addVal_eval_eq [HenselianLocalRing A] (F : A[X]) (y₀ : A
     intro h0
     rw [hval, h0, add_zero] at hlt
     exact hlt.false
-  obtain ⟨t, ht, htm⟩ := Polynomial.exists_isRoot_sub_mem G hG0m
+  obtain ⟨t, ht, htm⟩ := HenselianRing.exists_isRoot (f := G) hG0m
     (by simp [hG'0])
   rw [sub_zero] at htm
   refine ⟨d * t + y₀, ?_, ?_⟩

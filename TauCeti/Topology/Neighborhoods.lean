@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Card
+public import Mathlib.Topology.Continuous
 public import Mathlib.Topology.Neighborhoods
+import Mathlib.Order.Filter.Finite
 
 /-!
-# Neighbourhoods of finite sets under subadditive set functions
+# Neighbourhoods of finite sets and finite intersections of neighbourhoods
 
 Let `ν : Set α → ℕ∞` be monotone, zero on `∅` and subadditive, `ν (A ∪ B) ≤ ν A + ν B`, such as
 an index in the sense of Lusternik and Schnirelmann. If every point of a set `K` has a
@@ -17,10 +19,16 @@ neighbourhood of index at most `1`, then `K` has an open neighbourhood whose ind
 number of points of `K` (`Set.exists_isOpen_superset_le_encard`): for finite `K`, take the union
 of the interiors of those neighbourhoods; for infinite `K`, take `univ`.
 
+Points close enough to `w` lie in a neighbourhood `U` of `w` and are carried by finitely many maps
+continuous at `w` into given neighbourhoods of the images of `w`
+(`TauCeti.inter_iInter_preimage_mem_nhds`).
+
 ## Main results
 
 * `Set.exists_isOpen_superset_le_encard`: a set whose points have neighbourhoods of index at most
   `1` has an open neighbourhood of index at most its cardinality.
+* `TauCeti.inter_iInter_preimage_mem_nhds`: a neighbourhood of `w` intersected with the preimages
+  of neighbourhoods under finitely many maps continuous at `w` is a neighbourhood of `w`.
 -/
 
 public section
@@ -48,3 +56,15 @@ theorem Set.exists_isOpen_superset_le_encard (K : Set α)
         _ ≤ 1 + s.encard := add_le_add ((hmono interior_subset).trans hνV) hU
         _ = (insert a s).encard := by rw [encard_insert_of_notMem ha, add_comm]
   · exact ⟨univ, isOpen_univ, subset_univ K, by simp [hK.encard_eq]⟩
+
+namespace TauCeti
+
+/-- Points close enough to `w` lie in the neighbourhood `U` of `w` and are carried by each of
+finitely many maps `g j`, continuous at `w`, into the neighbourhood `N j` of `g j w`. -/
+theorem inter_iInter_preimage_mem_nhds {α ι : Type*} {β : ι → Type*} [TopologicalSpace α]
+    [∀ j, TopologicalSpace (β j)] [Finite ι] {g : ∀ j, α → β j} {w : α}
+    (hg : ∀ j, ContinuousAt (g j) w) {U : Set α} {N : ∀ j, Set (β j)} (hU : U ∈ 𝓝 w)
+    (hN : ∀ j, N j ∈ 𝓝 (g j w)) : U ∩ ⋂ j, g j ⁻¹' N j ∈ 𝓝 w :=
+  Filter.inter_mem hU <| Filter.iInter_mem.2 fun j ↦ (hg j).preimage_mem_nhds (hN j)
+
+end TauCeti

@@ -270,7 +270,7 @@ theorem IsMutation.reindex (h : s.IsMutation k t) :
       ExchangeMatrix.reindex_matrix, h.formMatrix_eq]
     simpa only [Matrix.reindex_apply, Equiv.symm_apply_apply] using
       (formMutation_submatrix row s.state.exchange.matrix s.formMatrix eI.symm.bijective
-        (symm_apply_row eI eK hr) (eK k)).symm
+        (eK k) (symm_apply_row eI eK hr (eK k))).symm
   coordinate_eq := by
     simpa only [reindex_monomial, Finsupp.domLCongr_single, exchangeElement_reindex,
       symm_apply_row eI eK hr, Equiv.symm_apply_apply] using h.coordinate_eq

@@ -224,8 +224,8 @@ theorem mulCoords_eq_repr_mul (t : MultiplicationTable K n) (b : Module.Basis (F
     (ht : t.Represents b) (x y : A) (k : Fin n) :
     t.mulCoords (fun i => b.repr x i) (fun j => b.repr y j) k = b.repr (x * y) k := by
   conv_rhs => rw [← b.sum_repr x, ← b.sum_repr y, Finset.sum_mul_sum]
-  simp only [smul_mul_smul_comm, map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, smul_eq_mul, mulCoords_apply, ht.product_eq]
+  simp only [smul_mul_smul_comm, map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+    _root_.smul_apply, smul_eq_mul, mulCoords_apply, ht.product_eq]
 
 /-- On a represented table, iterating the coordinate multiplication by `x` on the unit vector
 gives the coordinates of the powers of `x`. -/
@@ -245,8 +245,8 @@ theorem leftMulMatrix_eq (t : MultiplicationTable K n) (b : Module.Basis (Fin n)
   ext k j
   rw [Algebra.leftMulMatrix_eq_repr_mul]
   conv_rhs => rw [← b.sum_repr h, Finset.sum_mul]
-  simp only [leftMulMatrix_apply, smul_mul_assoc, map_sum, map_smul, Finsupp.coe_finsetSum,
-    Finset.sum_apply, Finsupp.smul_apply, smul_eq_mul, ht.product_eq]
+  simp only [leftMulMatrix_apply, smul_mul_assoc, map_sum, map_smul, FunLike.coe_sum,
+    Finset.sum_apply, _root_.smul_apply, smul_eq_mul, ht.product_eq]
 
 end Algebra
 

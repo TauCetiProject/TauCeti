@@ -32,7 +32,8 @@ or `TauCeti.sum_…`.
 
 `Nat.prod_divisors_filter_dvd` reindexes divisors divisible by a fixed `m ∣ n` as `m` times
 the divisors of `n / m`, and `Nat.divisors_two_mul_filter_odd` identifies the odd divisors of
-`2 m` with those of `m`.
+`2 m` with those of `m`. For a prime `q ∤ m`, `Nat.prod_divisors_prime_mul` pairs each divisor
+`d` of `m` with the divisor `q * d` of `q * m`.
 
 For `n ≠ 0`, `Nat.prod_divisorsAntidiagonal_ite_dvd` regroups a product over the factor pairs
 `(a, b)` of `n`, restricted to `a ∣ m`, as a product over the divisors of `gcd(m, n)`.
@@ -128,6 +129,17 @@ theorem divisors_two_mul_filter_odd (m : ℕ) :
     not_false_eq_true, true_and, and_congr_left_iff]
   intro hd _
   exact ⟨(coprime_two_right.mpr hd).dvd_of_dvd_mul_left, (·.mul_left 2)⟩
+
+/-- For a prime `q` not dividing `m`, the divisors of `q * m` are the divisors `d` of `m`
+together with the `q * d`, so a product over them pairs `f d` with `f (q * d)`. -/
+@[to_additive sum_divisors_prime_mul /-- For a prime `q` not dividing `m`, the divisors of
+`q * m` are the divisors `d` of `m` together with the `q * d`, so a sum over them pairs `f d`
+with `f (q * d)`. -/]
+theorem prod_divisors_prime_mul {q m : ℕ} (hq : q.Prime) (hqm : ¬q ∣ m) (f : ℕ → M) :
+    ∏ d ∈ (q * m).divisors, f d = ∏ d ∈ m.divisors, (f d * f (q * d)) := by
+  rw [((Nat.Prime.coprime_iff_not_dvd hq).2 hqm).divisors_mul, Finset.prod_map]
+  simp [Finset.prod_attach (f := fun p : ℕ × ℕ ↦ f (p.1 * p.2)), Finset.prod_product,
+    hq.divisors, Finset.prod_pair hq.one_lt.ne, Finset.prod_mul_distrib]
 
 /-- The product over the divisors `d` of `N` of `f d` restricted to `a = N + d`. -/
 @[to_additive /-- The sum over the divisors `d` of `N` of `f d` restricted to `a = N + d`. -/]

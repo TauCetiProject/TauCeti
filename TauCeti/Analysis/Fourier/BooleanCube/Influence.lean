@@ -63,6 +63,8 @@ most one) follow immediately.
 * `TauCeti.influence_le_variance`: every coordinate's influence is at most `variance f`.
 * `TauCeti.mul_variance_le_totalInfluence`: if `walshCoeff f S = 0` for all `0 < S.card < k`, then
   `k * variance f ≤ totalInfluence f`.
+* `TauCeti.sum_lt_card_sq_walshCoeff_le_totalInfluence_div`: the squared Walsh coefficients on the
+  sets of size greater than `k` add up to at most `totalInfluence f / (k + 1)`.
 * `TauCeti.variance_le_totalInfluence`: the Poincaré inequality `variance f ≤ totalInfluence f`.
 * `TauCeti.variance_eq_totalInfluence_iff`: equality holds if and only if `walshCoeff f S = 0`
   whenever `2 ≤ S.card`.
@@ -347,6 +349,12 @@ omit [Fintype ι] in
     𝔼 x, cubeDeriv i f x ^ 2 = influence i f := by
   simp [cubeDeriv_eq_walsh_smul, mul_pow, influence_def, div_eq_inv_mul]
 
+/-- The derivative in direction `i` vanishes exactly when `i` has influence `0`. -/
+theorem cubeDeriv_eq_zero_iff (i : ι) (f : (ι → ZMod 2) → ℝ) :
+    cubeDeriv i f = 0 ↔ influence i f = 0 := by
+  rw [← expect_cubeDeriv_sq, expect_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _, funext_iff]
+  simp
+
 omit [Fintype ι] in
 /-- A uniform bound on the absolute value of a function bounds its derivatives. -/
 lemma abs_cubeDeriv_le (i : ι) {f : (ι → ZMod 2) → ℝ} {C : ℝ} (hf : ∀ x, |f x| ≤ C)
@@ -392,6 +400,17 @@ theorem mul_variance_le_totalInfluence (k : ℕ) {f : (ι → ZMod 2) → ℝ}
   by_cases hk : S.card < k
   · simp [hf S hpos hk]
   · exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (not_lt.1 hk)) (sq_nonneg _)
+
+/-- The squared Walsh coefficients of `f` on the sets of size greater than `k` add up to at most
+`totalInfluence f / (k + 1)`. -/
+theorem sum_lt_card_sq_walshCoeff_le_totalInfluence_div (k : ℕ) (f : (ι → ZMod 2) → ℝ) :
+    ∑ S with k < #S, walshCoeff f S ^ 2 ≤ totalInfluence f / (k + 1) := by
+  rw [le_div_iff₀ (by positivity), sum_mul, totalInfluence_eq_sum_card_mul_sq]
+  refine (sum_le_sum fun S hS ↦ ?_).trans
+    (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ by positivity)
+  rw [mul_comm]
+  gcongr
+  exact_mod_cast (mem_filter.1 hS).2
 
 /-- **The Poincaré inequality on the Boolean cube:** variance is at most total influence. -/
 theorem variance_le_totalInfluence (f : (ι → ZMod 2) → ℝ) :
