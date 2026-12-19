@@ -40,6 +40,9 @@ here.
 
 * `TauCeti.HyperbolicBasis.col_floorBasis`: the columns of `F.floorBasis ϱ b`, with a `simp` lemma
   for each kind of column.
+* `TauCeti.HyperbolicBasis.floorBasis_apply_eq_zero`,
+  `TauCeti.HyperbolicBasis.floorBasis_mulVec_apply_eq_zero`: for `b ≤ ϱ` these columns and their
+  linear combinations lie in `V_b`.
 * `TauCeti.HyperbolicBasis.gram_floorBasis`: the Gram matrix of `F.floorBasis ϱ b`.
 
 ## Attribution
@@ -300,15 +303,37 @@ theorem col_floorBasis_last (a : Fin 1) :
     (F.floorBasis ϱ b).col (.inr (.inr a)) = F.middleVector (.inr (.inr a)) := by
   simp [col_floorBasis]
 
+/-- For `b ≤ ϱ` the columns of `F.floorBasis ϱ b` lie in `V_b`: their coordinates of floor below
+`b` vanish. -/
+theorem floorBasis_apply_eq_zero {b : ℕ} (hb : b ≤ ϱ) {i : SplitIndex ϱ μ}
+    (hi : splitFloor i < b) (j : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m)) :
+    F.floorBasis ϱ b i j = 0 := by
+  have h_ne {a : Fin ϱ} (ha : (a : ℕ) < b) (c : FloorIndex ϱ b) : a ≠ c.val := by
+    rintro rfl
+    exact absurd c.property ha.not_ge
+  refine (Matrix.col_apply ..).symm.trans ?_
+  rw [F.col_floorBasis]
+  generalize floorOrder ι m ϱ b j = j'
+  rcases i with a | i | a
+  · have := h_ne (by simpa using hi)
+    rcases j' with j' | c | c <;> simp [this]
+  · exact absurd hb (by simpa using hi)
+  · have := h_ne (by simpa using hi)
+    rcases j' with j' | c | c <;> simp [this]
+
+/-- For `b ≤ ϱ` the matrix `F.floorBasis ϱ b` takes values in `V_b`: the coordinates of floor below
+`b` vanish. -/
+theorem floorBasis_mulVec_apply_eq_zero {b : ℕ} (hb : b ≤ ϱ)
+    (x : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) → A) {i : SplitIndex ϱ μ}
+    (hi : splitFloor i < b) : (F.floorBasis ϱ b *ᵥ x) i = 0 :=
+  Finset.sum_eq_zero fun j _ ↦ mul_eq_zero_of_left (F.floorBasis_apply_eq_zero hb hi j) _
+
 /-- The Gram matrix of `F.floorBasis ϱ b` for the split form consists of a hyperbolic plane for
 the first pair, one for each pair indexed by `FloorPairs ϱ b m`, and an orthonormal part indexed
-by `ι`. The right side is `splitGram` written out over the index `FloorPairs ϱ b m` of the pairs,
-since `TauCeti.splitGram` indexes its pairs by `Fin`. -/
+by `ι`. -/
 theorem gram_floorBasis :
     (F.floorBasis ϱ b)ᴴ * splitGram ϱ T * F.floorBasis ϱ b =
-      splitGram 1 (fromBlocks 0 (fromCols 0 1) (fromRows 0 1)
-        (fromBlocks (1 : Matrix ι ι A) 0 0 0) :
-          Matrix (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) _ A) := by
+      splitGram 1 (hyperbolicGram (FloorPairs ϱ b m) (1 : Matrix ι ι A)) := by
   -- on the coordinates of `V_b` the form is `T` plus hyperbolic planes; `F.gram_eq` handles `T`
   have h_block : ((1 : Matrix (SplitIndex ϱ μ) _ A).submatrix id (floorIncl μ ϱ b))ᴴ *
       splitGram ϱ T * (1 : Matrix (SplitIndex ϱ μ) _ A).submatrix id (floorIncl μ ϱ b) =

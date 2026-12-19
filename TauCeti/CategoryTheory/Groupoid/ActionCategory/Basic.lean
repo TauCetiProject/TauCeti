@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Groupoid.VertexGroup
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import TauCeti.CategoryTheory.Category.QuiverTotal
 import TauCeti.Combinatorics.Quiver.Prefunctor
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -133,6 +134,14 @@ theorem totalEquiv_symm_apply_hom_hom (p : M × X) :
 theorem eqToHom_hom {a b : ActionCategory M X} (h : a = b) : (eqToHom h).hom = (1 : M) := by
   subst h
   rfl
+
+/-- The label of a composite of total arrows is the product of the labels, the second arrow's
+label on the left. -/
+@[simp]
+theorem comp_hom_hom (a b : Quiver.Total (ActionCategory M X)) (h : a.right = b.left) :
+    (a.comp b h).hom.hom = b.hom.hom * a.hom.hom := by
+  rw [Quiver.Total.comp_def]
+  simp
 
 end Arrows
 
