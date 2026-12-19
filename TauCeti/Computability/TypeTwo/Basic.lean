@@ -63,6 +63,14 @@ theorem join_two_mul (p x : ℕ → ℕ) (k : ℕ) : join p x (2 * k) = p k :=
 theorem join_two_mul_add_one (p x : ℕ → ℕ) (k : ℕ) : join p x (2 * k + 1) = x k :=
   Stream'.get_interleave_right k p x
 
+/-- The join read by parity: even addresses read `p`, odd addresses read `x`. -/
+theorem join_apply (p x : ℕ → ℕ) (z : ℕ) :
+    join p x z = if z % 2 = 0 then p (z / 2) else x (z / 2) := by
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z
+  · simp
+  · have hdiv : (2 * k + 1) / 2 = k := by omega
+    simp [hdiv]
+
 /-- Streams agreeing below `m` have joins, with the same first stream, agreeing below `2 m`. -/
 theorem join_mem_cylinder {p x y : ℕ → ℕ} {m : ℕ} (h : y ∈ PiNat.cylinder x m) :
     join p y ∈ PiNat.cylinder (join p x) (2 * m) := by
