@@ -43,6 +43,11 @@ the inputs of the tubular-neighbourhood and surgery constructions.
   `Manifold.IsSmoothEmbedding.contMDiff_iff_comp`: smoothness (within a set, at a point, on a set,
   or globally) can be tested after composition with a smooth embedding, without a separate
   continuity hypothesis.
+* `Manifold.IsSmoothEmbedding.mdifferentiable_iff_comp`: differentiability can be tested after
+  composition with a positive-order smooth embedding.
+* `Manifold.IsSmoothEmbedding.existsUnique_contMDiff_comp_eq` and
+  `Manifold.IsSmoothEmbedding.existsUnique_mdifferentiable_comp_eq`: smooth and differentiable
+  maps with image in an embedding factor uniquely through its source.
 * `TauCeti.isSmoothEmbedding_prodMkLeft_of_extChartAt_eq_zero`: the slice `x ↦ (x, c)` of a product
   `M × M'` is a smooth embedding when the preferred chart of `M'` at `c` sends `c` to `0`.
 * `Manifold.IsImmersion.isSmoothEmbedding_of_isProperMap`: an injective proper immersion is a
@@ -116,6 +121,43 @@ theorem contMDiff_iff_comp {f : M → N} {φ : N → N'}
     ContMDiff I J n f ↔ ContMDiff I J' n (φ ∘ f) := by
   rw [ContMDiff.iff_comp_isImmersion hφ.isImmersion]
   exact ⟨And.right, fun h ↦ ⟨hφ.isEmbedding.continuous_iff.2 h.continuous, h⟩⟩
+
+/-- Differentiability into a positive-order smooth embedding can be tested after composition. -/
+theorem mdifferentiable_iff_comp {f : M → N} {φ : N → N'}
+    (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hn : n ≠ 0) :
+    MDifferentiable I J f ↔ MDifferentiable I J' (φ ∘ f) := by
+  refine ⟨fun hf ↦ (hφ.contMDiff.mdifferentiable hn).comp hf, fun h ↦ ?_⟩
+  have hf : Continuous f := hφ.isEmbedding.continuous_iff.2 h.continuous
+  exact fun x ↦ (hφ.isImmersion.isDiffImmersionAt hn (f x)).mdifferentiableAt_iff_comp.2
+    ⟨hf.continuousAt, h x⟩
+
+/-- A function with image in the range of an injection factors uniquely through it. -/
+private theorem existsUnique_factorization_of_range_subset {X Y Z : Type*} {φ : Y → Z} {h : X → Z}
+    (hφ : Function.Injective φ) (hrange : Set.range h ⊆ Set.range φ) :
+    ∃! f : X → Y, φ ∘ f = h := by
+  obtain ⟨f, hf⟩ := Set.range_subset_range_iff_exists_comp.mp hrange
+  exact ⟨f, hf.symm, fun g hg ↦ hφ.comp_left (hg.trans hf)⟩
+
+/-- A smooth map with image in a smoothly embedded manifold factors uniquely through it. -/
+theorem existsUnique_contMDiff_comp_eq {φ : N → N'} {h : M → N'}
+    (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hh : ContMDiff I J' n h)
+    (hrange : Set.range h ⊆ Set.range φ) :
+    ∃! f : M → N, ContMDiff I J n f ∧ φ ∘ f = h := by
+  obtain ⟨f, hφf, huniq⟩ := existsUnique_factorization_of_range_subset
+    hφ.isEmbedding.injective hrange
+  refine ⟨f, ⟨?_, hφf⟩, fun g hg ↦ huniq g hg.2⟩
+  rwa [hφ.contMDiff_iff_comp, hφf]
+
+/-- A differentiable map with image in a positive-order smooth embedding factors uniquely
+through a differentiable map into its source. -/
+theorem existsUnique_mdifferentiable_comp_eq {φ : N → N'} {h : M → N'}
+    (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hn : n ≠ 0) (hh : MDifferentiable I J' h)
+    (hrange : Set.range h ⊆ Set.range φ) :
+    ∃! f : M → N, MDifferentiable I J f ∧ φ ∘ f = h := by
+  obtain ⟨f, hφf, huniq⟩ := existsUnique_factorization_of_range_subset
+    hφ.isEmbedding.injective hrange
+  refine ⟨f, ⟨?_, hφf⟩, fun g hg ↦ huniq g hg.2⟩
+  rwa [hφ.mdifferentiable_iff_comp hn, hφf]
 
 /-- A `C^n` smooth embedding (`n ≠ 0`) has injective `tangentMap`. -/
 theorem tangentMap_injective {f : M → N}
