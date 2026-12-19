@@ -83,14 +83,6 @@ theorem interpWeight_eq_of_forall_integral_eq_sum (hx : Function.Injective x) {w
     (fun j _ hji ↦ by rw [Lagrange.eval_basis_of_ne hji.symm (mem_univ j), mul_zero])
     (by simp), Lagrange.eval_basis_self hx.injOn (mem_univ i), mul_one]
 
-/-- A polynomial of degree less than `N` is integrable for a measure whose moments of order less
-than `N` are finite. -/
-private theorem integrable_eval_of_degree_lt {N : ℕ}
-    (hint : ∀ j < N, Integrable (fun t : ℝ ↦ t ^ j) μ) {p : ℝ[X]} (hp : p.degree < N) :
-    Integrable (fun t ↦ p.eval t) μ :=
-  integrable_eval_of_forall_mem_support (g := id) fun j hj ↦
-    hint j (by exact_mod_cast (le_degree_of_mem_supp j hj).trans_lt hp)
-
 omit [DecidableEq ι] in
 /-- The degree form of `TauCeti.integral_eval_eq_sum_interpWeight_mul`, which also covers `q = 0`
 for an empty set of nodes. -/
@@ -99,7 +91,7 @@ private theorem integral_eval_eq_sum_interpWeight_mul_of_degree_lt [DecidableEq 
     (hx : Function.Injective x) {q : ℝ[X]} (hq : q.degree < Fintype.card ι) :
     ∫ t, q.eval t ∂μ = ∑ i, interpWeight μ x i * q.eval (x i) := by
   have hie (i : ι) : Integrable (fun t ↦ (Lagrange.basis univ x i).eval t) μ :=
-    integrable_eval_of_degree_lt hint <| degree_le_natDegree.trans_lt <| by
+    integrable_eval_of_degree_lt (g := fun t ↦ t) hint <| degree_le_natDegree.trans_lt <| by
       rw [Lagrange.natDegree_basis hx.injOn (mem_univ i), card_univ]
       exact_mod_cast Nat.sub_lt (Fintype.card_pos_iff.2 ⟨i⟩) one_pos
   rw [← card_univ] at hq
@@ -187,8 +179,9 @@ theorem forall_integral_eval_eq_sum_interpWeight_mul_iff (k : ℕ)
     have hdiv' : (ω * (q /ₘ ω)).degree < ↑(Fintype.card ι + k) := by
       rw [eq_sub_of_add_eq' (modByMonic_add_div q ω)]
       exact (degree_sub_le _ _).trans_lt (max_lt hq' hrem')
-    rw [integral_add (integrable_eval_of_degree_lt hint hrem')
-      (by simpa using integrable_eval_of_degree_lt hint hdiv'), hdiv, add_zero, hrem]
+    rw [integral_add (integrable_eval_of_degree_lt (g := fun t ↦ t) hint hrem')
+      (by simpa using integrable_eval_of_degree_lt (g := fun t ↦ t) hint hdiv'), hdiv, add_zero,
+      hrem]
     simp_rw [hval]
 
 end TauCeti
