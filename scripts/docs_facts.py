@@ -114,12 +114,13 @@ def _page_segments(text: str):
             for i, (pos, name) in enumerate(marks)]
 
 
-def _parse_page(text: str, page: str):
-    """`(nav_source_url, [(name, kind, gh_link_href)])` from one rendered module page."""
+def _parse_page(text: str, page: str, segments):
+    """`(nav_source_url, [(name, kind, gh_link_href)])` from one rendered module page and its
+    `_page_segments`."""
     nav = _NAV_LINK_RE.search(text)
     _require(nav is not None, f"{page}: no source link in the navigation; unrecognized doc-gen4 markup")
     decls = []
-    for name, segment in _page_segments(text):
+    for name, segment in segments:
         kind = _KIND_RE.search(segment)
         link = _GH_LINK_RE.search(segment)
         _require(kind is not None and link is not None,
@@ -159,12 +160,13 @@ def _db_rows(db_path):
     return sources, docs, ranges, rendered
 
 
-def collect(doc_dir, db_path, repo, root, source_commit, docs_base=None):
+def collect(doc_dir, db_path, repo, root, source_commit, docs_base=None, visit=None):
     """The facts payload for one doc-gen4 tree, cross-checked against its index, database and git.
 
     Raises FactsError on any inconsistency: a file that is not provably complete and
     provably about `source_commit` must not exist at all. Without `docs_base` the declarations
-    carry no `url`; that payload is not a facts file.
+    carry no `url`; that payload is not a facts file. `visit(module, path, page, segments)` is called
+    with each module page's `_page_segments` once the page has passed its checks.
     """
     doc_dir = pathlib.Path(doc_dir)
     _require(_SHA40.fullmatch(source_commit or "") is not None, "source commit is not a 40-character sha")
@@ -208,7 +210,8 @@ def collect(doc_dir, db_path, repo, root, source_commit, docs_base=None):
             text = (doc_dir / page).read_text(encoding="utf-8")
         except OSError as exc:
             raise FactsError(f"{page}: module page missing: {exc}") from exc
-        nav, decls = _parse_page(text, page)
+        segments = _page_segments(text)
+        nav, decls = _parse_page(text, page, segments)
         _require(nav == source_url, f"{page}: navigation source {nav} differs from the database's {source_url}")
         # A page that lost declarations would otherwise read as a module that has fewer.
         on_page = {name for name, _, _ in decls}
@@ -248,6 +251,8 @@ def collect(doc_dir, db_path, repo, root, source_commit, docs_base=None):
                 declarations[name]["url"] = f"{docs_base}/{page}#{name}"
         modules[path] = declarations
         link_commits[path] = commit
+        if visit is not None:
+            visit(module, path, page, segments)
 
     missing = sorted(set(expected) - set(modules))
     extra = sorted(set(modules) - set(expected))
@@ -343,7 +348,11 @@ def package_provenance(manifest_path, name="doc-gen4"):
         raise FactsError(f"{manifest_path}: unreadable Lake manifest: {exc}") from exc
     for package in manifest.get("packages", []):
         if package.get("name", "").strip("«»") == name:
-            return f"{package.get('url')}@{package.get('rev')}"
+            url, rev = package.get("url"), package.get("rev")
+            _require(isinstance(url, str) and url.strip() == url and url and "@" not in url
+                     and isinstance(rev, str) and _SHA40.fullmatch(rev) is not None,
+                     f"{manifest_path}: package {name} has no repository URL or commit")
+            return f"{url}@{rev}"
     raise FactsError(f"{manifest_path}: no {name} package")
 
 

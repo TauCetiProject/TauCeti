@@ -26,6 +26,7 @@ import pathlib
 import re
 import sqlite3
 import sys
+import zlib
 
 import docs_facts as facts
 from docs_facts import FactsError, _require
@@ -33,18 +34,16 @@ from docs_facts import FactsError, _require
 SCHEMA = "tauceti-statements/v1"
 STATEMENTS_NAME = "statements.json.gz"
 
-# A string literal, a character literal (Lean's escapes; a prime ending a name opens none) or
-# an escaped identifier is kept whole; any other line break with its indentation is layout.
-# `statement_sha256` depends on this text: the format's consumers hold a copy of it.
-_LINE_BREAK = re.compile(
-    r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""",
-    re.S)
-# A character literal (a prime after a name, which may end in `!` or `?`, opens none), a string
-# literal or an escaped identifier: a space inside any of them is content. Layout is ASCII
-# whitespace only, so a no-break space is content wherever it stands.
-_LITERAL_OR_SPACE = re.compile(
-    r"""((?<![\w'!?])'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'])'|"(?:\\.|[^"\\])*"|«[^»]*»)|[ \t\r\n]+""",
-    re.S)
+# A string literal, a character literal (Lean's escapes; a prime ending a name, which may end in
+# `!` or `?`, opens none) or an escaped identifier, which the hash and the page comparison both
+# keep whole: whitespace inside one is content.
+_LITERAL = r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)"""
+# Any other line break with its indentation is layout. `statement_sha256` depends on this text:
+# the format's consumers hold a copy of it.
+_LINE_BREAK = re.compile(_LITERAL + r"|\r?\n[ \t]*", re.S)
+# For the page comparison any other run of ASCII whitespace is layout, so a no-break space is
+# content wherever it stands.
+_LITERAL_OR_SPACE = re.compile(_LITERAL + r"|[ \t\r\n]+", re.S)
 _TAG = re.compile(r"<[^>]*>")
 _HEADER_RE = re.compile(r'<div class="decl_header">(.*?)<div class="decl_type">(.*?)</div>', re.S)
 _EXTENDS = '<span class="decl_extends">'
@@ -55,16 +54,20 @@ _IMPLICIT = '<span class="impl_arg">'
 # ----- statement text ------------------------------------------------------------------------
 
 
-def statement_text(args, type_text) -> str:
-    """The normalised statement: binders, `:` and type joined by spaces, each line break and the
-    indentation after it replaced by one space, except inside a string or character literal or
-    `«…»`. Spaces on a line are kept: they may be a string literal's."""
-    joined = " ".join([*(a["binder"] for a in args), ":", type_text])
+def statement_text(args, type_text, parents=()) -> str:
+    """The normalised statement: binders, `extends` and the parents joined by `, ` if there are
+    any, `:` and type, joined by spaces, each line break and the indentation after it replaced by
+    one space, except inside a string or character literal or `«…»`. Spaces on a line are kept:
+    they may be a string literal's."""
+    extends = ["extends", ", ".join(parents)] if parents else []
+    joined = " ".join([*(a["binder"] for a in args), *extends, ":", type_text])
     return _LINE_BREAK.sub(lambda m: m.group(1) or " ", joined).strip(" ")
 
 
-def statement_sha256(args, type_text) -> str:
-    return hashlib.sha256(statement_text(args, type_text).encode("utf-8")).hexdigest()
+def statement_sha256(args, type_text, parents=()) -> str:
+    """The SHA-256 of the UTF-8 bytes of `statement_text(args, type_text, parents)`, as 64
+    lowercase hexadecimal digits: the `statement_sha256` of the format."""
+    return hashlib.sha256(statement_text(args, type_text, parents).encode("utf-8")).hexdigest()
 
 
 # ----- doc-gen4's RenderedCode blobs ---------------------------------------------------------
@@ -158,7 +161,7 @@ def _decode(blob, what):
 
 
 def _db_signatures(db_path, wanted):
-    """`{(module, name): (type, sorried, args)}` for the rendered declarations in `wanted`."""
+    """`{(module, name): (type, sorried, args, parents)}` for the rendered declarations in `wanted`."""
     db = sqlite3.connect(f"file:{pathlib.Path(db_path).resolve()}?mode=ro", uri=True)
     try:
         rows: dict[tuple[str, str], tuple] = {}
@@ -169,7 +172,7 @@ def _db_signatures(db_path, wanted):
                 continue
             _require((module, name) not in rows, f"database: {name} is recorded twice in {module}")
             _require(sorried in (0, 1), f"database: {name} has sorried = {sorried!r}")
-            rows[(module, name)] = (_decode(type_blob, f"type of {name}"), bool(sorried), [])
+            rows[(module, name)] = (_decode(type_blob, f"type of {name}"), bool(sorried), [], [])
             positions[(module, position)] = (module, name)
         for module, position, sequence, binder, implicit in db.execute(
                 "SELECT module_name, position, sequence, binder, is_implicit FROM declaration_args"
@@ -182,6 +185,15 @@ def _db_signatures(db_path, wanted):
                      f"database: arguments of {key[1]} are not a sequence from 0")
             args.append({"binder": _decode(binder, f"argument {sequence} of {key[1]}"),
                          "implicit": bool(implicit)})
+        for module, position, sequence, parent in db.execute(
+                "SELECT module_name, position, sequence, type FROM structure_parents"
+                " ORDER BY module_name, position, sequence"):
+            key = positions.get((module, position))
+            if key is None:
+                continue
+            parents = rows[key][3]
+            _require(sequence == len(parents), f"database: parents of {key[1]} are not a sequence from 0")
+            parents.append(_decode(parent, f"parent {sequence} of {key[1]}"))
     except sqlite3.Error as exc:
         raise FactsError(f"{db_path}: unreadable doc-gen4 database: {exc}") from exc
     finally:
@@ -190,8 +202,9 @@ def _db_signatures(db_path, wanted):
 
 
 def _layout(text: str) -> str:
-    """`text` with each whitespace run outside a literal or `«…»` as one space, so that two texts
-    agree exactly when they differ in layout alone: no token is joined to its neighbour."""
+    """`text` with each run of ASCII whitespace outside a string or character literal or `«…»` as
+    one space, and none at either end. Two texts agree when they are equal after that; a run is
+    never removed, so text joined or split at a run does not agree."""
     return _LITERAL_OR_SPACE.sub(lambda m: m.group(1) or " ", text).strip(" ")
 
 
@@ -205,22 +218,29 @@ def _explicit(binder: str) -> bool:
     return binder.lstrip().startswith("(")
 
 
-def _page_signatures(text: str, page: str) -> dict[str, tuple[str, list, str, bool]]:
-    """`{name: (kind and name, [(binder, implicit)], type, has extends)}` as a module page shows
-    them. doc-gen4 puts each binder in its own `decl_args` span, inside an `impl_arg` span when it
-    is implicit, and closes the binders of a declaration without `extends` with a `decl_args` of `:`."""
+def _page_signatures(segments, page: str) -> dict[str, tuple[str, list, str | None, str]]:
+    """`{name: (kind and name, [(binder, implicit)], extends clause or None, type)}` as a module
+    page shows them, from its `_page_segments`. doc-gen4 puts each binder in its own `decl_args`
+    span, inside an `impl_arg` span when it is implicit, then a structure's `extends` and its
+    parents, then a `decl_args` of `:` (DocGen4/Output/Module.lean `docInfoHeader`)."""
     out = {}
-    for name, segment in facts._page_segments(text):
+    for name, segment in segments:
         header = _HEADER_RE.search(segment)
         _require(header is not None, f"{page}: declaration {name} has no signature; unrecognized markup")
-        head, extends, _ = header.group(1).partition(_EXTENDS)
+        head, marked, parents = header.group(1).partition(_EXTENDS)
         parts = head.split(_ARGS)
         args = [(_shown(part), before.rstrip().endswith(_IMPLICIT)) for before, part in zip(parts, parts[1:])]
-        if not extends:
+        extends = None
+        if marked:
+            clause = parents.split(_ARGS)
+            _require(len(clause) == 2 and _shown(clause[1]) == ":",
+                     f"{page}: declaration {name} has no signature; unrecognized markup")
+            extends = _shown(clause[0])
+        else:
             _require(bool(args) and args[-1] == (":", False),
                      f"{page}: declaration {name} has no signature; unrecognized markup")
             args.pop()
-        out[name] = (_shown(parts[0]), args, _shown(header.group(2)), bool(extends))
+        out[name] = (_shown(parts[0]), args, extends, _shown(header.group(2)))
     return out
 
 
@@ -231,22 +251,21 @@ def collect(doc_dir, db_path, repo, root, source_commit):
     whatever that refuses. Raises FactsError if a statement cannot be decoded or disagrees with
     the declaration's page.
     """
-    doc_dir = pathlib.Path(doc_dir)
-    documented = facts.collect(doc_dir, db_path, repo, root, source_commit)
-    signatures = _db_signatures(db_path, {(path[:-5].replace("/", "."), name)
-                                          for path, decls in documented["modules"].items()
-                                          for name in decls})
+    pages = {}
+
+    def visit(module, path, page, segments):
+        pages[path] = (module, page, _page_signatures(segments, page))
+
+    documented = facts.collect(doc_dir, db_path, repo, root, source_commit, visit=visit)
+    signatures = _db_signatures(db_path, {(module, name) for module, _, shown in pages.values()
+                                          for name in shown})
     declarations = {}
     for path, decls in documented["modules"].items():
-        if not decls:
-            continue
-        module = path[:-5].replace("/", ".")
-        page = path[:-5] + ".html"
-        shown = _page_signatures((doc_dir / page).read_text(encoding="utf-8"), page)
+        module, page, shown = pages[path]
         for name, info in decls.items():
             _require((module, name) in signatures, f"database: {name} is not rendered in {module}")
-            type_text, sorried, args = signatures[(module, name)]
-            head, shown_args, shown_type, _extends = shown[name]
+            type_text, sorried, args, parents = signatures[(module, name)]
+            head, shown_args, shown_extends, shown_type = shown[name]
             # The page is rendered from the same database, so a decoding error shows up here. Its
             # markup lays the signature out differently; the database holds plain text, where `<$>`
             # is an operator and `&lt;` is itself.
@@ -254,6 +273,8 @@ def collect(doc_dir, db_path, repo, root, source_commit):
             _require(head == _layout(info["kind"] + " " + name)
                      and shown_args == [(_layout(a["binder"]), a["implicit"]) for a in args],
                      f"{page}: arguments of {name} differ from the database")
+            _require(shown_extends == (_layout("extends " + ", ".join(parents)) if parents else None),
+                     f"{page}: parents of {name} differ from the database")
             _require(all(a["implicit"] != _explicit(a["binder"]) for a in args),
                      f"database: an argument of {name} is marked implicit against its binder")
             declarations[name] = {
@@ -261,42 +282,58 @@ def collect(doc_dir, db_path, repo, root, source_commit):
                 "kind": info["kind"],
                 "type": type_text,
                 "args": args,
+                "extends": parents,
                 "sorried": sorried,
-                "statement_sha256": statement_sha256(args, type_text),
+                "statement_sha256": statement_sha256(args, type_text, parents),
             }
     return {"schema": SCHEMA, "source_commit": documented["source_commit"], "declarations": declarations}
+
+
+_TOOLCHAIN = re.compile(r"\S+")
+_PACKAGE = re.compile(r"\S+@[0-9a-f]{40}")
+
+
+def _filled(value) -> bool:
+    return isinstance(value, str) and value.strip() != ""
 
 
 def validate(packed: bytes) -> dict:
     """Check a statements file's structure and hashes; return the payload."""
     try:
         raw = gzip.decompress(packed)
-    except (OSError, EOFError) as exc:
+    except (OSError, EOFError, zlib.error) as exc:
         raise FactsError(f"statements: invalid gzip: {exc}") from exc
     data = facts._strict_json(raw, "statements")
     _require(data.get("schema") == SCHEMA, "statements: unsupported schema")
     _require(isinstance(data.get("source_commit"), str)
              and facts._SHA40.fullmatch(data["source_commit"]) is not None,
              "statements: invalid source commit")
-    _require(all(isinstance(data.get(k), str) and data[k] for k in ("toolchain", "doc_gen", "mathlib")),
-             "statements: missing toolchain/doc-gen/mathlib provenance")
+    _require(isinstance(data.get("toolchain"), str) and _TOOLCHAIN.fullmatch(data["toolchain"]) is not None
+             and all(isinstance(data.get(k), str) and _PACKAGE.fullmatch(data[k]) is not None
+                     for k in ("doc_gen", "mathlib")),
+             "statements: missing or invalid toolchain/doc-gen/mathlib provenance")
     declarations = data.get("declarations")
     _require(isinstance(declarations, dict) and declarations, "statements: no declarations")
     for name, info in declarations.items():
         _require(name and isinstance(info, dict), f"statements: invalid declaration {name!r}")
-        _require(set(info) == {"module", "kind", "type", "args", "sorried", "statement_sha256"},
+        _require(set(info) == {"module", "kind", "type", "args", "extends", "sorried", "statement_sha256"},
                  f"statements: unexpected fields for {name}")
-        _require(isinstance(info["module"], str) and info["module"]
-                 and isinstance(info["kind"], str) and info["kind"]
-                 and isinstance(info["type"], str) and type(info["sorried"]) is bool,
+        _require(_filled(info["module"]) and _filled(info["kind"]) and _filled(info["type"])
+                 and type(info["sorried"]) is bool,
                  f"statements: invalid module/kind/type/sorried for {name}")
         args = info["args"]
         _require(isinstance(args, list) and all(
-            isinstance(a, dict) and set(a) == {"binder", "implicit"} and isinstance(a["binder"], str)
+            isinstance(a, dict) and set(a) == {"binder", "implicit"} and _filled(a["binder"])
             and type(a["implicit"]) is bool and a["implicit"] != _explicit(a["binder"]) for a in args),
             f"statements: invalid args for {name}")
-        _require(isinstance(info["statement_sha256"], str)
-                 and info["statement_sha256"] == statement_sha256(args, info["type"]),
+        parents = info["extends"]
+        _require(isinstance(parents, list) and all(_filled(p) for p in parents),
+                 f"statements: invalid extends for {name}")
+        try:
+            digest = statement_sha256(args, info["type"], parents)
+        except UnicodeEncodeError as exc:
+            raise FactsError(f"statements: the statement of {name} is not valid Unicode: {exc}") from exc
+        _require(info["statement_sha256"] == digest,
                  f"statements: statement_sha256 does not match the statement of {name}")
     return data
 

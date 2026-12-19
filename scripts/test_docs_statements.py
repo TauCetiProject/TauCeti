@@ -110,13 +110,22 @@ SIGNATURES = {
         [(A("(", V("Nat", "n"), " : ", C("Nat", "Nat"), ")"), False)]),
 }
 
-# doc-gen4's `declaration_args` table (DocGen4/DB/Schema.lean), which the facts fixture omits.
+# doc-gen4's `declaration_args` and `structure_parents` tables (DocGen4/DB/Schema.lean), which the
+# facts fixture omits. No fixture structure has a parent; tests add one.
 ARGS_DDL = """CREATE TABLE declaration_args (
   module_name TEXT NOT NULL,
   position INTEGER NOT NULL,
   sequence INTEGER NOT NULL,
   binder BLOB NOT NULL,
   is_implicit INTEGER NOT NULL,
+  PRIMARY KEY (module_name, position, sequence)
+);
+CREATE TABLE structure_parents (
+  module_name TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  sequence INTEGER NOT NULL,
+  projection_fn TEXT NOT NULL,
+  type BLOB NOT NULL,
   PRIMARY KEY (module_name, position, sequence)
 );"""
 
@@ -185,6 +194,18 @@ class DecodingTests(unittest.TestCase):
 
 
 class StatementTextTests(unittest.TestCase):
+    def test_parents_are_part_of_the_statement(self):
+        self.assertEqual(statements.statement_text([], "Type", ["Base", "Inhabited\n    α"]),
+                         "extends Base, Inhabited α : Type")
+        self.assertEqual(statements.statement_text([{"binder": "(α : Type)", "implicit": False}], "Type", ["B α"]),
+                         "(α : Type) extends B α : Type")
+        # a declaration without parents hashes as before parents were exported
+        self.assertEqual(statements.statement_sha256([], "True", []), hashlib.sha256(b": True").hexdigest())
+        self.assertNotEqual(statements.statement_sha256([], "Type", ["Base"]),
+                            statements.statement_sha256([], "Type", ["Other"]))
+        self.assertNotEqual(statements.statement_sha256([], "Type", ["A", "B"]),
+                            statements.statement_sha256([], "Type", ["B", "A"]))
+
     def test_normalisation_and_hash(self):
         args = [{"binder": "(n : Nat)", "implicit": False}, {"binder": "{m\n    : Nat}", "implicit": True}]
         self.assertEqual(statements.statement_text(args, "n +\n    0 =\r\n  m "), "(n : Nat) {m : Nat} : n + 0 = m")
@@ -275,16 +296,42 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(decls["Demo.Short"]["kind"], "abbrev")
         self.assertEqual(decls["Demo.Point"]["args"], [])
 
-    def test_parents_on_a_structure_header_are_not_arguments(self):
+    def _with_parents(self, database, shown):
+        """Collect after giving `Demo.Point` the parent blobs `database` and the page the parents
+        `shown`, rendered as doc-gen4 renders them."""
         doc, db = self.ws.docs()
+        conn = sqlite3.connect(db)
+        (position,) = conn.execute("SELECT position FROM name_info WHERE name = 'Demo.Point'").fetchone()
+        for sequence, blob in enumerate(database):
+            conn.execute("INSERT INTO structure_parents VALUES ('Demo.A', ?, ?, ?, ?)",
+                         (position, sequence, f"Demo.Point.to{sequence}", blob))
+        conn.commit()
+        conn.close()
         page = doc / "Demo" / "A.html"
         text = page.read_text()
-        start = text.index('<div class="decl" id="Demo.Point">')
-        at = text.index('<span class="decl_args"> :</span>', start)
-        page.write_text(text[:at] + '<span class="decl_extends">extends</span> <span id="Demo.Point.toBase">'
-                        '<a href="#">Base</a></span>' + text[at:])
-        point = statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)["declarations"]["Demo.Point"]
-        self.assertEqual((point["args"], point["type"]), ([], "Type"))
+        at = text.index('<span class="decl_args"> :</span>', text.index('<div class="decl" id="Demo.Point">'))
+        if shown:
+            rendered = ", ".join(f'<span id="Demo.Point.to{i}"><a href="#">{html.escape(p, quote=False)}</a></span>'
+                                 for i, p in enumerate(shown))
+            text = text[:at] + '<span class="decl_extends">extends</span> ' + rendered + text[at:]
+        page.write_text(text)
+        return statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)["declarations"]["Demo.Point"]
+
+    def test_parents_on_a_structure_header_are_exported(self):
+        point = self._with_parents([C("Demo.Base", "Base"), A(C("Inhabited", "Inhabited"), " ", O("α"))],
+                                   ["Base", "Inhabited α"])
+        self.assertEqual((point["args"], point["extends"], point["type"]), ([], ["Base", "Inhabited α"], "Type"))
+        self.assertEqual(point["statement_sha256"],
+                         hashlib.sha256("extends Base, Inhabited α : Type".encode()).hexdigest())
+        self.assertEqual(self.ws.statements()["declarations"]["Demo.Point"]["extends"], [])
+
+    def test_parents_disagreeing_with_the_page_are_refused(self):
+        for database, shown in [([C("Demo.Base", "Base")], []), ([], ["Base"]),
+                                ([C("Demo.Base", "Base")], ["Other"]),
+                                ([T("A"), T("B")], ["B", "A"])]:
+            with self.subTest(database=database, shown=shown):
+                with self.assertRaisesRegex(facts.FactsError, "parents of Demo.Point differ"):
+                    self._with_parents(database, shown)
 
     def test_sorried_and_implicit_flags_come_from_the_database(self):
         doc, db = self.ws.docs()
@@ -359,6 +406,8 @@ class ExportTests(unittest.TestCase):
              "not a sequence"),
             ("UPDATE name_info SET type = X'' WHERE name = 'Demo.alpha'", (), "Demo.alpha .*undecodable"),
             ("UPDATE name_info SET sorried = 2 WHERE name = 'Demo.alpha'", (), "sorried"),
+            (("INSERT INTO structure_parents SELECT module_name, position, 1, 'x', ? FROM name_info"
+              " WHERE name = 'Demo.Point'"), (T("Base"),), "parents of Demo.Point are not a sequence"),
         ]
         for query, params, message in cases:
             with self.subTest(message=message):
@@ -425,7 +474,16 @@ class ValidationTests(unittest.TestCase):
             (lambda p: gamma(p)["args"][0].update(implicit=True), "invalid args"),
             (lambda p: gamma(p).update(sorried=0), "sorried"),
             (lambda p: gamma(p).update(uses=[]), "unexpected fields"),
+            (lambda p: gamma(p).update(type=" \n"), "module/kind/type"),
+            (lambda p: gamma(p)["args"][0].update(binder="", implicit=True), "invalid args"),
+            (lambda p: gamma(p).update(extends=[""]), "invalid extends"),
+            (lambda p: gamma(p).pop("extends"), "unexpected fields"),
+            (lambda p: gamma(p).update(extends=["Base"]), "statement_sha256 does not match"),
+            (lambda p: gamma(p).update(type="s = \"\ud800\""), "not valid Unicode"),
             (lambda p: p.pop("mathlib"), "provenance"),
+            (lambda p: p.update(mathlib="None@None"), "provenance"),
+            (lambda p: p.update(doc_gen="https://github.com/kim-em/doc-gen4@main"), "provenance"),
+            (lambda p: p.update(toolchain=""), "provenance"),
             (lambda p: p.update(schema="tauceti-statements/v2"), "unsupported schema"),
             (lambda p: p.update(source_commit="HEAD"), "source commit"),
             (lambda p: p.update(declarations={}), "no declarations"),
@@ -438,6 +496,19 @@ class ValidationTests(unittest.TestCase):
                     statements.validate(facts.pack(bad))
         with self.assertRaisesRegex(facts.FactsError, "gzip"):
             statements.validate(facts.pack(self.payload)[:-8])
+        packed = bytearray(facts.pack(self.payload))
+        packed[len(packed) // 2] ^= 0xFF  # corrupt deflate data, header and trailer intact
+        with self.assertRaisesRegex(facts.FactsError, "gzip"):
+            statements.validate(bytes(packed))
+
+    def test_provenance_needs_a_repository_and_a_commit(self):
+        manifest = pathlib.Path(self.tmp.name) / "lake-manifest.json"
+        for package in [{"name": "mathlib"}, {"name": "mathlib", "url": "u", "rev": "main"},
+                        {"name": "mathlib", "url": "", "rev": "0" * 40}]:
+            with self.subTest(package=package):
+                manifest.write_text(json.dumps({"packages": [package]}))
+                with self.assertRaisesRegex(facts.FactsError, "no repository URL or commit"):
+                    facts.package_provenance(manifest, "mathlib")
 
 
 if __name__ == "__main__":

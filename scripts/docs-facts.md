@@ -65,13 +65,16 @@ Gzipped UTF-8 JSON with sorted keys and no insignificant whitespace, like the fa
 - `source_commit`: the documented commit, the same as `/docs/SOURCE_SHA`.
 - `toolchain`: the `lean-toolchain` pin; `doc_gen` and `mathlib`: `<repository>@<rev>` of
   doc-gen4 and Mathlib in the docs project's Lake manifest.
-- `declarations`: `{full_name: {module, kind, type, args, sorried, statement_sha256}}`, for
+- `declarations`: `{full_name: {module, kind, type, args, extends, sorried, statement_sha256}}`, for
   exactly the declarations of the facts file:
   - `module`: the module name (`TauCeti.Foo.Bar`).
   - `kind`: the rendered kind, as in the facts file.
   - `args`: the binders doc-gen4 shows before the colon, in order, each
     `{binder, implicit}`: `binder` is the binder's text (`(n : ℕ)`, `{x : X}`, `[Group G]`) and
     `implicit` is true for every binder that is not `( )` explicit.
+  - `extends`: a structure's or class's parents as its header shows them after `extends`, in
+    order (`["InnerFibration p"]`); `[]` for every other declaration and for a structure without
+    parents.
   - `type`: the text after the colon. For a theorem this is the proposition, for a `def`,
     `instance` or `abbrev` the type, for a structure, class or inductive its sort. Nothing is
     unfolded: this is what the module page shows.
@@ -80,16 +83,19 @@ Gzipped UTF-8 JSON with sorted keys and no insignificant whitespace, like the fa
     auxiliary lemmas a tactic proof generated.
   - `statement_sha256`: see below.
 
-`args` and `type` are the plain text of doc-gen4's rendered code, the pretty printer's output with
+`args`, `extends` and `type` are the plain text of doc-gen4's rendered code, the pretty printer's output with
 its line breaks and indentation, as the page shows it. Definition bodies, structure fields and
 constructors are not part of a statement and are not in the file.
 
 ## `statement_sha256`
 
-The hash of the normalised statement text, which a consumer recomputes from `args` and `type`:
+The hash of the normalised statement text, which a consumer recomputes from `args`, `extends` and
+`type`:
 
-1. Join `binder` of each argument in order, then `:`, then `type`, separated by single spaces. A
-   declaration without arguments gives `: <type>`.
+1. Join `binder` of each argument in order, then, if `extends` is not empty, `extends` and the
+   parents joined by `, `, then `:`, then `type`, separated by single spaces. A declaration without
+   arguments or parents gives `: <type>`; a structure `S (p : P) extends A p, B : Prop` gives
+   `(p : P) extends A p, B : Prop`.
 2. Scan the text from left to right. A string literal (`"` to the next `"` not escaped by `\`,
    a raw line break and a `\`-newline gap included), a character literal (`'`, then one
    character other than `\` and `'` or one of Lean's escapes `\\ \" \' \n \r \t \xHH \uHHHH`,
@@ -106,7 +112,8 @@ The hash of the normalised statement text, which a consumer recomputes from `arg
 LINE_BREAK = re.compile(
     r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""",
     re.S)
-text = " ".join([a["binder"] for a in args] + [":", type])
+parents = ["extends", ", ".join(extends)] if extends else []
+text = " ".join([a["binder"] for a in args] + parents + [":", type])
 text = LINE_BREAK.sub(lambda m: m.group(1) or " ", text).strip(" ")
 hashlib.sha256(text.encode()).hexdigest()
 ```
@@ -132,13 +139,15 @@ same `toolchain` and `doc_gen`, or treat a change across a bump as a prompt to l
 
 `scripts/docs_statements.py export` runs in `api-docs.yml` after the facts export, on the same doc
 tree and database, and writes `statements.json.gz` beside `SOURCE_SHA`. It takes the declarations,
-modules and kinds from the facts exporter's own collection, so every refusal above applies. For
-each declaration it reads the `name_info.type` and `declaration_args.binder` blobs, which are
-doc-gen4's `RenderedCode` serialized with leansqlite's `ToBinary`, and takes their text. It also
-refuses, and writes nothing, unless each declaration's type and each binder are, token for token, those of the signature on its module page, which
-doc-gen4 renders from the same rows (only ASCII layout whitespace outside character and string literals and `«…»` identifiers may differ),
-and unless `implicit` is true exactly for the binders that do not open with `(` and that the page
-marks implicit. Failure is
+modules, kinds and module pages from the facts exporter's own collection, so every refusal above
+applies. For each declaration it reads the `name_info.type`, `declaration_args.binder` and
+`structure_parents.type` blobs, which are doc-gen4's `RenderedCode` serialized with leansqlite's
+`ToBinary`, and takes their text. It also refuses, and writes nothing, unless each declaration's
+type, each binder and its `extends` clause are equal to those of the signature on its module page,
+which doc-gen4 renders from the same rows, once every run of ASCII whitespace outside string and
+character literals and `«…»` identifiers is read as one space on both sides; and unless `implicit`
+is true exactly for the binders that do not open with `(` and that the page marks implicit. The
+literals are recognized as in the hash above. Failure is
 handled as for the facts file: the tree is saved and deployed without the file, with a warning.
 `docs_facts_fixture/statements.json` is the uncompressed file for the fixture;
 `scripts/test_docs_statements.py` keeps it current.
