@@ -251,6 +251,31 @@ theorem exp_two_pi_mul_I_mul_ofReal_eq_one_iff (x : ℝ) :
   rw [exp_two_pi_mul_I_mul_eq_one_iff (z := (x : ℂ))]
   exact_mod_cast Iff.rfl
 
+/-- Raising the normalized shift exponential to the supplied positive order produces the exact
+integer `t * r`. -/
+theorem exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r : ℝ)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
+    ∃ z : ℤ, (t : ℝ) * r = z := by
+  rw [exp_two_pi_mul_I_mul_pow] at h
+  exact (exp_two_pi_mul_I_mul_ofReal_eq_one_iff _).mp (by simpa [mul_assoc] using h)
+
+/-- For the normalized representative `0 ≤ r < 1`, the integral lift lies in the canonical
+residue interval `0 ≤ z < t`. -/
+theorem exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one (t : ℕ+) (r : ℝ)
+    (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
+    ∃ z : ℤ, (t : ℝ) * r = z ∧ 0 ≤ z ∧ z < t := by
+  obtain ⟨z, hz⟩ := exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one t r h
+  refine ⟨z, hz, ?_, ?_⟩
+  · have hz0 : (0 : ℝ) ≤ z := by
+      rw [← hz]
+      exact mul_nonneg (by positivity) hr0
+    exact_mod_cast hz0
+  · have hzlt : (z : ℝ) < t := by
+      rw [← hz]
+      nlinarith [show (0 : ℝ) < t by positivity]
+    exact_mod_cast hzlt
+
 /-- Off the real axis, `exp (2 π i (x τ + y)) = 1` for real `x` and `y` if and only if `x = 0` and
 `y` is an integer: the imaginary part `x Im τ` of `x τ + y` must vanish. This holds in both the
 upper and the lower half-plane. -/
