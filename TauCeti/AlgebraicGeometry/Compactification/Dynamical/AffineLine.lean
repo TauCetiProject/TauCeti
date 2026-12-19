@@ -48,6 +48,11 @@ infinity is nonempty with empty interior in `ℙ¹_R`, so it does not lie in its
 * `TauCeti.AlgebraicGeometry.projectiveLine.not_isCompactDynamical_powerDynamicalNegative`,
   `TauCeti.AlgebraicGeometry.projectiveLine.not_isCompactDynamical_powerDynamicalPositive`: for
   `n > 0`, over a nontrivial ring, it is neither compactly contracted nor compactly expanded.
+
+## References
+
+* G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, Definition 2.1.19 and
+  Remark 2.1.20: the Frobenius example, which the power map generalizes.
 -/
 
 public section
