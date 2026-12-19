@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Tilting.Correspondence
-public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.BasicObject
+public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Representatives
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
 
