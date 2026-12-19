@@ -47,8 +47,10 @@ cylindrical data are those of `D` at a large `∓ s`
   two cylinders of period one in `t` solving the Floer equation of the translated data, within `r`
   of `w_R` in `W^{1,p}` and with equal components in the kernel of `D_{w_R}`, are equal.
 
-Together with existence, these are the local description of the moduli space near the broken
-configuration at that end. The transfer to a closed symplectic manifold is not treated here.
+Together with existence, these are ingredients of the local description of the moduli space near
+the broken configuration at that end, which also needs surjectivity of gluing: that every solution
+near the broken configuration is one of the glued solutions. Surjectivity and the transfer to a
+closed symplectic manifold are not treated here.
 
 ## References
 
