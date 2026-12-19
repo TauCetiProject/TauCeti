@@ -280,7 +280,7 @@ instance enlarge_additive {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.
     (enlarge σ h).Additive where
   map_add := hom_ext rfl
 
-/-- Enlargement is full when `I'` is effective Cartier. See `enlargeFullyFaithful` for the
+/-- Enlargement is full when `I'` is effective Cartier. See `fullyFaithfulEnlarge` for the
 fully faithful functor. -/
 theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (hI' : I'.IsEffectiveCartier) :
@@ -293,7 +293,7 @@ theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.suppo
     exact (enlarge_comm_iff σ h (E := E) (F := F) g.hom.hom).mp (comm g)
 
 /-- Fully faithful enlargement functor when `I'` is effective Cartier. -/
-def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
+def fullyFaithfulEnlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (hI' : I'.IsEffectiveCartier) :
     (enlarge σ h).FullyFaithful :=
   haveI := enlarge_full σ h hI'
