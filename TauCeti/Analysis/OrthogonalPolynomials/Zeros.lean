@@ -258,14 +258,9 @@ theorem eval_monic_ne_zero_of_ae_le (hint : ∀ k : ℕ, Integrable (fun x : ℝ
   have hae : (fun x : ℝ => (x - y) * (q.eval x) ^ 2) =ᵐ[μ] 0 := by
     rcases hy with hy | hy
     · have h := (integral_eq_zero_iff_of_nonneg_ae
-        (hy.mono fun x hx => mul_nonneg (sub_nonneg.2 hx) (sq_nonneg _))
-        (by simpa [neg_mul, neg_sub] using hint_prod.neg)).1
-        (by simpa [neg_mul, neg_sub] using
-          (integral_neg (fun x : ℝ => (x - y) * (q.eval x) ^ 2)).symm.trans
-            (by rw [hzero, neg_zero]))
-      exact h.mono fun x hx => by
-        simp only [Pi.zero_apply] at hx ⊢
-        linarith
+        (hy.mono fun x hx => neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx)
+          (sq_nonneg _))) hint_prod.neg).1 (by rw [integral_neg, hzero, neg_zero])
+      exact h.mono fun x hx => neg_eq_zero.1 hx
     · exact (integral_eq_zero_iff_of_nonneg_ae
         (hy.mono fun x hx => mul_nonneg (sub_nonneg.2 hx) (sq_nonneg _)) hint_prod).1 hzero
   have heqOn := (Measure.ae_eq_iff_eqOn_support μ
