@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
@@ -31,7 +32,8 @@ For a jointly Gaussian pair of real random variables it gives
 `E[(X - E X)² (Y - E Y)²] = Var X Var Y + 2 cov(X, Y)²`, so the centred squares have covariance
 `2 cov(X, Y)²`; for a real Gaussian process, the variance of a finite sum of centred squares is
 `2 ∑_{i, j} cov(X i, X j)²`. These compute the variance of quadratic statistics such as the
-quadratic variation of a Gaussian process.
+quadratic variation of a Gaussian process, whose square integrability comes from that of the
+square of a real Gaussian random variable (`ProbabilityTheory.HasGaussianLaw.memLp_sq`).
 
 ## References
 
@@ -276,17 +278,19 @@ theorem integral_sub_sq_mul_sub_sq (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω
     ring
   · ring
 
-/-- The centred square of a real Gaussian random variable is square integrable. -/
-theorem memLp_sub_integral_sq {X : Ω → ℝ} (hX : HasGaussianLaw X P) :
-    MemLp (fun ω ↦ (X ω - P[X]) ^ 2) 2 P := by
-  have := hX.isProbabilityMeasure
-  have h4 : MemLp (fun ω ↦ X ω - P[X]) (4 : ℕ) P :=
-    (hX.memLp (p := 4) (by simp)).sub (memLp_const _)
+/-- The square of a real Gaussian random variable is square integrable. -/
+theorem memLp_sq {X : Ω → ℝ} (hX : HasGaussianLaw X P) : MemLp (fun ω ↦ X ω ^ 2) 2 P := by
+  have h4 : MemLp X (4 : ℕ) P := hX.memLp (by simp)
   refine (memLp_two_iff_integrable_sq (h4.aestronglyMeasurable.pow 2)).2 ?_
   refine (h4.integrable_norm_pow (by simp)).congr (ae_of_all _ fun ω ↦ ?_)
   simp only [Real.norm_eq_abs, Pi.pow_apply]
   rw [← pow_mul]
   exact Even.pow_abs (by decide) _
+
+/-- The centred square of a real Gaussian random variable is square integrable. -/
+theorem memLp_sub_integral_sq {X : Ω → ℝ} (hX : HasGaussianLaw X P) :
+    MemLp (fun ω ↦ (X ω - P[X]) ^ 2) 2 P := by
+  simpa only [← sub_eq_add_neg] using (hX.add_const (-P[X])).memLp_sq
 
 /-- The covariance of the centred squares of a jointly Gaussian pair of real random variables is
 twice the squared covariance: `cov((X - E X)², (Y - E Y)²) = 2 cov(X, Y)²`. -/

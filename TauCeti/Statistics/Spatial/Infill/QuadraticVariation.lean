@@ -28,13 +28,16 @@ slopes are microergodic.
 
 ## Main results
 
+* `TauCeti.integrable_halfQuadraticVariation`, `TauCeti.memLp_two_halfQuadraticVariation`: `U_n`
+  is integrable for an intrinsically stationary process and square integrable for a Gaussian
+  process.
 * `TauCeti.integral_halfQuadraticVariation`: for a second-order stationary process over a finite
   measure, `E U_n = n (K(0) - K(1 / n))`.
 * `TauCeti.variance_halfQuadraticVariation`: for a stationary Gaussian process,
   `Var U_n = 2 n (K(0) - K(1/n))² + ∑_{j=1}^{n-1} (n - j) (2 K(j/n) - K((j+1)/n) - K((j-1)/n))²`.
 * `TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn`: if `K(t) = C - D |t| + o(|t|)` and `K`
-  has a bounded second derivative on `(0, 1]`, then `K(t) = C - D t + O(t²)` on `[0, 1]` and the
-  second differences of `K` on `[0, 1]` with step `h` are `O(h²)`.
+  has a bounded second derivative on `(0, 1]`, then `K 0 = C`, `K(t) = C - D t + O(t²)` on
+  `[0, 1]`, and the second differences of `K` on `[0, 1]` with step `h` are `O(h²)`.
 * `TauCeti.isBigO_integral_halfQuadraticVariation_sub`: under these hypotheses on the stationary
   covariance, `E U_n = D + O(1 / n)`.
 * `TauCeti.halfQuadraticVariation_rates`: for a stationary Gaussian process under the same
@@ -70,6 +73,22 @@ omit [MeasurableSpace Ω] in
 theorem halfQuadraticVariation_zero : halfQuadraticVariation Z 0 = 0 := by
   ext ω
   simp [halfQuadraticVariation_def]
+
+/-- `U_n` is integrable when the increments of `Z` are square integrable, for instance for an
+intrinsically stationary process (which includes second-order stationary processes over a finite
+measure). -/
+theorem integrable_halfQuadraticVariation (hZ : IsIntrinsicallyStationary Z P) (n : ℕ) :
+    Integrable (halfQuadraticVariation Z n) P := by
+  exact ((integrable_finsetSum _ fun j _ ↦ (hZ.memLp_sub' _ _).integrable_sq).const_mul _).congr
+    (ae_of_all _ fun ω ↦ (halfQuadraticVariation_def n ω).symm)
+
+/-- For a Gaussian process, `U_n` is square integrable, since the increments of `Z` have finite
+fourth moments. -/
+theorem memLp_two_halfQuadraticVariation (hG : IsGaussianProcess Z P) (n : ℕ) :
+    MemLp (halfQuadraticVariation Z n) 2 P := by
+  have hW := hG.sub_comp (fun j : ℕ ↦ ((j : ℝ) + 1) / n) fun j : ℕ ↦ (j : ℝ) / n
+  exact ((memLp_finsetSum _ fun j _ ↦ (hW.hasGaussianLaw_eval j).memLp_sq).const_mul _).ae_eq
+    (ae_of_all _ fun ω ↦ (halfQuadraticVariation_def n ω).symm)
 
 /-- **Mean of the quadratic variation**: for a second-order stationary process over a finite
 measure, `E U_n = n (K(0) - K(1 / n))`, where `K` is the stationary covariance. Stein, §4.2,
@@ -156,8 +175,7 @@ theorem isBigO_integral_halfQuadraticVariation_sub [IsFiniteMeasure P]
     (hK2b : ∃ M, ∀ t ∈ Ioc (0 : ℝ) 1,
       |iteratedDerivWithin 2 (stationaryCov Z P) (Ioc 0 1) t| ≤ M) :
     (fun n : ℕ ↦ P[halfQuadraticVariation Z n] - D) =O[atTop] (fun n : ℕ ↦ (n : ℝ)⁻¹) := by
-  obtain ⟨A, h1, -⟩ := exists_sq_bounds_of_isLittleO_of_contDiffOn hK hK2 hK2b
-  have hC : stationaryCov Z P 0 = C := by simpa [sub_eq_zero] using h1 0 ⟨le_rfl, zero_le_one⟩
+  obtain ⟨hC, A, h1, -⟩ := exists_sq_bounds_of_isLittleO_of_contDiffOn hK hK2 hK2b
   refine IsBigO.of_bound A (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have heq : (n : ℝ) * (stationaryCov Z P 0 - stationaryCov Z P (1 / n)) - D =
@@ -233,9 +251,8 @@ theorem halfQuadraticVariation_rates (hG : IsGaussianProcess Z P)
         (fun n : ℕ ↦ ((n : ℝ) ^ 2)⁻¹) := by
   have := hG.isProbabilityMeasure
   refine ⟨isBigO_integral_halfQuadraticVariation_sub hZ hK hK2 hK2b, ?_⟩
+  obtain ⟨hC, A, h1, h2⟩ := exists_sq_bounds_of_isLittleO_of_contDiffOn hK hK2 hK2b
   set K := stationaryCov Z P
-  obtain ⟨A, h1, h2⟩ := exists_sq_bounds_of_isLittleO_of_contDiffOn hK hK2 hK2b
-  have hC : K 0 = C := by simpa [sub_eq_zero] using h1 0 ⟨le_rfl, zero_le_one⟩
   refine IsBigO.of_bound (4 * |D| * A + 3 * A ^ 2) (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   -- The sum over lags `j ≥ 1` lies in `[0, A² / n²]`.

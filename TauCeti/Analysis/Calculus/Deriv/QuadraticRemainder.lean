@@ -16,9 +16,9 @@ import TauCeti.Analysis.Calculus.Deriv.MeanValue
 # Quadratic remainders at a corner
 
 Suppose `K(t) = C - D |t| + o(|t|)` near `0` and `K` is twice continuously differentiable on
-`(0, 1]` with bounded second derivative there. Then the linear expansion of `K` at `0⁺` has a
-quadratic remainder, `|K(t) - (C - D t)| ≤ A t²` on `[0, 1]`, and the second differences of `K`
-on `[0, 1]` with step `h` are at most `A h²`, for one constant `A`
+`(0, 1]` with bounded second derivative there. Then `K 0 = C`, the linear expansion of `K` at
+`0⁺` has a quadratic remainder, `|K(t) - (C - D t)| ≤ A t²` on `[0, 1]`, and the second
+differences of `K` on `[0, 1]` with step `h` are at most `A h²`, for one constant `A`
 (`TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn`). Such covariances, with a corner at the
 origin, arise for stationary processes whose paths are continuous but not differentiable.
 
@@ -32,7 +32,8 @@ if `φ s / s → 0` as `s → 0⁺` and consecutive dyadic slopes satisfy
 
 * `TauCeti.abs_le_mul_sq_of_abs_div_sub_div_le`: dyadic increments of `φ s / s` of size `M s`,
   together with `φ s / s → 0`, give `|φ t| ≤ M t²`.
-* `TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn`: the quadratic remainder bounds above.
+* `TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn`: `K 0 = C` and the quadratic remainder
+  bounds above.
 -/
 
 public section
@@ -87,14 +88,14 @@ theorem abs_le_mul_sq_of_abs_div_sub_div_le {φ : ℝ → ℝ} {M : ℝ} (hM : 0
   linarith
 
 /-- **Expansion at the origin.** If `K(t) = C - D |t| + o(|t|)` and `K` is twice
-continuously differentiable on `(0, 1]` with bounded second derivative there, then
+continuously differentiable on `(0, 1]` with bounded second derivative there, then `K 0 = C`,
 `|K(t) - (C - D t)| ≤ A t²` on `[0, 1]` and `|K(x + h) - 2 K(x) + K(x - h)| ≤ A h²` whenever
 `0 ≤ x - h` and `x + h ≤ 1`, for one constant `A`. -/
 theorem exists_sq_bounds_of_isLittleO_of_contDiffOn {K : ℝ → ℝ} {C D : ℝ}
     (hK : (fun t ↦ K t - (C - D * |t|)) =o[𝓝 0] fun t ↦ t)
     (hK2 : ContDiffOn ℝ 2 K (Ioc 0 1))
     (hK2b : ∃ M, ∀ t ∈ Ioc (0 : ℝ) 1, |iteratedDerivWithin 2 K (Ioc 0 1) t| ≤ M) :
-    ∃ A, (∀ t ∈ Icc (0 : ℝ) 1, |K t - (C - D * t)| ≤ A * t ^ 2) ∧
+    K 0 = C ∧ ∃ A, (∀ t ∈ Icc (0 : ℝ) 1, |K t - (C - D * t)| ≤ A * t ^ 2) ∧
       ∀ x h, 0 ≤ h → 0 ≤ x - h → x + h ≤ 1 → |K (x + h) - 2 * K x + K (x - h)| ≤ A * h ^ 2 := by
   obtain ⟨M, hM⟩ := hK2b
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 1 ⟨one_pos, le_rfl⟩)
@@ -113,7 +114,7 @@ theorem exists_sq_bounds_of_isLittleO_of_contDiffOn {K : ℝ → ℝ} {C D : ℝ
     exact mem_nhdsWithin.2 ⟨Set.Ioi 0, isOpen_Ioi, hpos, fun y hy ↦ ⟨hy.1, hy.2.2⟩⟩
   have hsd := fun x h (hh : 0 ≤ h) (h0 : 0 ≤ x - h) (h1 : x + h ≤ 1) ↦
     abs_add_sub_two_mul_add_le hcont hK2 hM hh h0 h1
-  refine ⟨M, fun t ht ↦ ?_, hsd⟩
+  refine ⟨hC, M, fun t ht ↦ ?_, hsd⟩
   rcases ht.1.eq_or_lt with rfl | htpos
   · simp [hC]
   -- For `φ s = K s - (C - D s)`, the second difference at `(s, s)` is `φ (2 s) - 2 φ s`.
