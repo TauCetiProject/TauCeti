@@ -16,6 +16,7 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 
 /-!
 # The conjugation invariants of square matrices are the characteristic polynomial coefficients
@@ -81,20 +82,6 @@ public section
 
 open MvPolynomial
 open scoped Matrix Polynomial
-
-namespace Matrix
-
-variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- Evaluating the entries of a power of the generic matrix `Matrix.mvPolynomialX n n R` at a
-matrix `Z` gives the entries of the same power of `Z`. -/
-@[simp]
-theorem eval_mvPolynomialX_pow_apply (Z : Matrix n n R) (k : ℕ) (a b : n) :
-    eval (fun p ↦ Z p.1 p.2) ((mvPolynomialX n n R ^ k) a b) = (Z ^ k) a b := by
-  rw [← map_apply (f := eval _), ← RingHom.mapMatrix_apply, map_pow,
-    mvPolynomialX_mapMatrix_eval]
-
-end Matrix
 
 namespace TauCeti.Matrix
 
@@ -164,7 +151,7 @@ noncomputable def companionPullback [Nontrivial R] :
 omit [DecidableEq n] in
 /-- `TauCeti.Matrix.companionPullback` sends the generic matrix to the companion section. -/
 @[simp]
-theorem map_companionPullback_mvPolynomialX [Nontrivial R] :
+theorem mvPolynomialX_map_companionPullback [Nontrivial R] :
     (Matrix.mvPolynomialX n n R).map (companionPullback R n) = companionSection R n := by
   ext a b
   simp [companionPullback]
@@ -200,7 +187,7 @@ theorem companionPullback_comp_charpolyCoeffAlgHom [Nontrivial R] :
   ext i : 1
   have h := congrArg (·.coeff i)
     (Matrix.charpoly_map (Matrix.mvPolynomialX n n R) (companionPullback R n).toRingHom)
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_companionPullback_mvPolynomialX,
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, mvPolynomialX_map_companionPullback,
     charpoly_companionSection, Polynomial.coeff_map] at h
   simpa [Polynomial.coeff_freeMonic] using h.symm
 
