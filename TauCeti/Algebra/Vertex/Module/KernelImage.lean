@@ -33,13 +33,6 @@ variable {R V M N : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 open scoped VertexOperator
 
-/-- The kernel of a weak-module morphism is stable under every state mode. -/
-theorem isStable_ker (f : Hom B C) : B.IsStable (LinearMap.ker f.toLinearMap) := by
-  rw [B.isStable_iff]
-  intro a n x hx
-  rw [LinearMap.mem_ker, Hom.coe_toLinearMap] at hx ⊢
-  rw [f.map_ncoeff_field_apply, hx, map_zero]
-
 /-- The range of a weak-module morphism is stable under every state mode. -/
 theorem isStable_range (f : Hom B C) : C.IsStable (LinearMap.range f.toLinearMap) := by
   rw [C.isStable_iff]

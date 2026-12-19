@@ -115,6 +115,13 @@ variable {B : A.WeakModule M} {C : A.WeakModule N}
 
 namespace Hom
 
+/-- The kernel of a weak-module morphism is stable under every state mode. -/
+theorem isStable_ker (f : Hom B C) : B.IsStable (LinearMap.ker f.toLinearMap) := by
+  rw [B.isStable_iff]
+  intro a n x hx
+  rw [LinearMap.mem_ker, Hom.coe_toLinearMap] at hx ⊢
+  rw [f.map_ncoeff_field_apply, hx, map_zero]
+
 /-- A module morphism vanishing on the stable subspace descends to the quotient. -/
 def quotientLift (f : Hom B C) (p : Submodule R M) (hB : B.IsStable p)
     (hf : p ≤ LinearMap.ker f.toLinearMap) : Hom (B.quotient p hB) C where
@@ -186,8 +193,17 @@ theorem le_ker_iff_existsUnique_comp_quotientProjection_eq (f : Hom B C)
       simpa only [Hom.comp_apply, quotientProjection_apply, hzero, map_zero] using hx'.symm
     simpa only [LinearMap.mem_ker, Hom.coe_toLinearMap] using hf
 
-end Hom
+/-- Vanishing on the initial subspace is equivalent to unique factorization through the
+quotient by its generated all-mode stable subspace. -/
+theorem le_ker_iff_existsUnique_comp_stableClosure_quotientProjection_eq (f : Hom B C)
+    (p : Submodule R M) :
+    p ≤ LinearMap.ker f.toLinearMap ↔
+      ∃! g : Hom (B.quotient (B.stableClosure p) (B.isStable_stableClosure p)) C,
+        g.comp (B.quotientProjection (B.stableClosure p) (B.isStable_stableClosure p)) = f := by
+  rw [← B.stableClosure_le p _ f.isStable_ker]
+  exact f.le_ker_iff_existsUnique_comp_quotientProjection_eq _ (B.isStable_stableClosure p)
 
+end Hom
 
 section Pullback
 
