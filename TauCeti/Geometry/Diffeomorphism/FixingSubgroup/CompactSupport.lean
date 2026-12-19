@@ -119,8 +119,14 @@ is a topological embedding. For compact sets `K ⊆ K'` and `s = K'ᶜ`, `t = K�
 enlargement of the support from `K` to `K'`. -/
 theorem isEmbedding_inclusion_fixingSubgroup {s t : Set M} (hst : s ⊆ t) :
     IsEmbedding (Subgroup.inclusion (fixingSubgroup_antitone (I := I) (n := n) hst)) := by
+  -- The forgetful map from the diffeomorphisms fixing `t` factors through the inclusion.
+  have hcomp : (fun f : fixingSubgroup (I := I) (n := n) s ↦
+      (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) ∘ Subgroup.inclusion (fixingSubgroup_antitone hst) =
+      fun f : fixingSubgroup (I := I) (n := n) t ↦ (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
+    funext fun f ↦ by simp [Subgroup.coe_inclusion]
   refine ⟨(isEmbedding_fixingSubgroup_toContMDiffMap s).isInducing.of_comp_iff.1 ?_,
     Subgroup.inclusion_injective _⟩
+  rw [hcomp]
   exact (isEmbedding_fixingSubgroup_toContMDiffMap t).isInducing
 
 variable [LocallyCompactSpace E]
@@ -134,13 +140,16 @@ theorem continuous_fixingSubgroup_eval (s : Set M) :
       continuous_snd)
 
 /-- **Multiplication of diffeomorphisms fixing `s` is continuous** for the weak Whitney
-topology, for every subset `s` and every source manifold. -/
+topology, for every subset `s` and every source manifold with a locally compact model space. -/
 theorem continuousMul_fixingSubgroup (s : Set M) :
     ContinuousMul (fixingSubgroup (I := I) (n := n) s) := by
   refine ⟨continuous_fixingSubgroup_iff.2 ?_⟩
   have hc := (isEmbedding_fixingSubgroup_toContMDiffMap (I := I) (n := n) s).continuous
   exact ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
     ((hc.comp continuous_fst).prodMk (hc.comp continuous_snd))
+
+scoped[TauCeti.FixingSubgroupWeakWhitney] attribute [instance]
+  Diffeomorph.continuousMul_fixingSubgroup
 
 /-- **The diffeomorphisms equal to the identity outside a compact set form a topological group**
 for the weak Whitney topology. The manifold `M` need not be compact; its model space is locally
