@@ -38,7 +38,7 @@ restricted to `TauCeti.spectralDomain n`.
 * `TauCeti.setLIntegral_jacobiDomain_eq_setLIntegral_spectralDomain`: Lebesgue integral
   change-of-variables identity
   between Jacobi and spectral chart coordinates.
-* `TauCeti.map_jacobiSpectralChart_withDensity`: pushforward presentation of restricted Lebesgue
+* `TauCeti.map_withDensity_jacobiSpectralChart`: pushforward presentation of restricted Lebesgue
   measure on `TauCeti.spectralDomain n`.
 
 This module extracts and adapts the formalization from
@@ -78,16 +78,73 @@ theorem differentiable_spectralMomentMap (n : ℕ) : Differentiable ℝ (spectra
     · subst hk
       simp_rw [dirichletChart_apply_self]
       refine (differentiable_const (1 : ℝ)).sub (Differentiable.fun_sum fun j _ => ?_)
-      simpa using differentiable_apply
-        (⟨n + 1 + j.val.val, by
-          have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
-          omega⟩ :
-          Fin (2 * n + 1))
+      simpa using differentiable_apply (spectralCoordWeightIndex n j)
     · simp_rw [dirichletChart_apply_of_ne (Fin.last n) _ hk]
-      simpa using differentiable_apply
-        (⟨n + 1 + k.val, by have : k.val < n := Fin.lt_last_iff_ne_last.mpr hk; omega⟩ :
-          Fin (2 * n + 1))
+      simpa using differentiable_apply (spectralCoordWeightIndex n ⟨k, hk⟩)
   exact hq.mul (hlam.pow (r.val + 1))
+
+/-- Pulling a coordinate update through `spectralCoordEquiv` updates exactly one component. -/
+private theorem spectralCoordEquiv_symm_update (n : ℕ) (lam : Fin (n + 1) → ℝ)
+    (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ)
+    (i : Fin (n + 1) ⊕ {i : Fin (n + 1) // i ≠ Fin.last n}) (t : ℝ) :
+    (spectralCoordEquiv n).symm
+        (Function.update (spectralCoordEquiv n (lam, q')) (spectralCoordIndexEquiv n i) t) =
+      match i with
+      | .inl k => (Function.update lam k t, q')
+      | .inr j => (lam, Function.update q' j t) := by
+  let y := spectralCoordEquiv n (lam, q')
+  let fLam : Fin (n + 1) → Fin (2 * n + 1) :=
+    fun k => spectralCoordIndexEquiv n (.inl k)
+  let fWeight : {i : Fin (n + 1) // i ≠ Fin.last n} → Fin (2 * n + 1) :=
+    fun j => spectralCoordIndexEquiv n (.inr j)
+  have hfLam : Function.Injective fLam := by
+    intro k₁ k₂ h
+    exact Sum.inl.inj ((spectralCoordIndexEquiv n).injective h)
+  have hfWeight : Function.Injective fWeight := by
+    intro j₁ j₂ h
+    exact Sum.inr.inj ((spectralCoordIndexEquiv n).injective h)
+  cases i with
+  | inl k =>
+      have hLam : Function.update y (fLam k) t ∘ fLam =
+          Function.update (y ∘ fLam) k t :=
+        Function.update_comp_eq_of_injective y hfLam k t
+      have hWeight : Function.update y (fLam k) t ∘ fWeight = y ∘ fWeight :=
+        Function.update_comp_eq_of_forall_ne y t (by
+          intro j h
+          have hsum : Sum.inr j = Sum.inl k := (spectralCoordIndexEquiv n).injective h
+          cases hsum)
+      have hLam' : Function.update y (fLam k) t ∘ fLam = Function.update lam k t := by
+        simpa [y, fLam, Function.comp_def, spectralCoordEquiv_apply_left] using hLam
+      have hWeight' : Function.update y (fLam k) t ∘ fWeight = q' := by
+        simpa [y, fWeight, Function.comp_def, spectralCoordEquiv_apply_right] using hWeight
+      apply Prod.ext
+      · ext k'
+        rw [spectralCoordEquiv_symm_fst, ← spectralCoordIndexEquiv_inl]
+        exact congrFun hLam' k'
+      · ext j
+        rw [spectralCoordEquiv_symm_snd, ← spectralCoordIndexEquiv_inr]
+        exact congrFun hWeight' j
+  | inr j =>
+      have hLam : Function.update y (fWeight j) t ∘ fLam = y ∘ fLam :=
+        Function.update_comp_eq_of_forall_ne y t (by
+          intro k h
+          have hsum : Sum.inl k = Sum.inr j := (spectralCoordIndexEquiv n).injective h
+          cases hsum)
+      have hWeight : Function.update y (fWeight j) t ∘ fWeight =
+          Function.update (y ∘ fWeight) j t :=
+        Function.update_comp_eq_of_injective y hfWeight j t
+      have hLam' : Function.update y (fWeight j) t ∘ fLam = lam := by
+        simpa [y, fLam, Function.comp_def, spectralCoordEquiv_apply_left] using hLam
+      have hWeight' : Function.update y (fWeight j) t ∘ fWeight =
+          Function.update q' j t := by
+        simpa [y, fWeight, Function.comp_def, spectralCoordEquiv_apply_right] using hWeight
+      apply Prod.ext
+      · ext k
+        rw [spectralCoordEquiv_symm_fst, ← spectralCoordIndexEquiv_inl]
+        exact congrFun hLam' k
+      · ext j'
+        rw [spectralCoordEquiv_symm_snd, ← spectralCoordIndexEquiv_inr]
+        exact congrFun hWeight' j'
 
 /-- Partial derivative of `spectralMomentMap n` with respect to an eigenvalue coordinate. -/
 private theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
@@ -105,26 +162,19 @@ private theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ
     funext t
     rw [spectralMomentMap_apply]
     refine Finset.sum_congr rfl fun k _ => ?_
-    have hq_eq : ((spectralCoordEquiv n).symm (Function.update y c t)).2 = q' := by
-      funext j
-      rw [spectralCoordEquiv_symm_snd]
-      have hne : (⟨n + 1 + j.val.val, by
-          have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
-          omega⟩ :
-          Fin (2 * n + 1)) ≠ c := by
-        intro heq; have := congrArg Fin.val heq; simp at this; omega
-      rw [Function.update_of_ne hne]
-      exact spectralCoordEquiv_apply_right n lam q' j
+    have hindex : spectralCoordIndexEquiv n (.inl k₀) = c := by
+      apply Fin.ext
+      simp [k₀]
+    have hcoords :
+        (spectralCoordEquiv n).symm (Function.update y c t) =
+          (Function.update lam k₀ t, q') := by
+      rw [← hindex]
+      simpa using spectralCoordEquiv_symm_update n lam q' (.inl k₀) t
+    have hq_eq : ((spectralCoordEquiv n).symm (Function.update y c t)).2 = q' :=
+      congrArg Prod.snd hcoords
     have hlam_eq : ((spectralCoordEquiv n).symm (Function.update y c t)).1 k =
         if k = k₀ then t else lam k := by
-      rw [spectralCoordEquiv_symm_fst]
-      by_cases hkk : k = k₀
-      · subst hkk
-        rw [ite_eq_left rfl, ← hc_eq, Function.update_self]
-      · have hne : (⟨k.val, by omega⟩ : Fin (2 * n + 1)) ≠ c := fun heq =>
-          hkk (Fin.ext (by have hv := congrArg Fin.val heq; simpa [k₀] using hv))
-        rw [ite_eq_right hkk, Function.update_of_ne hne]
-        exact spectralCoordEquiv_apply_left n lam q' k
+      simpa [Function.update] using congrFun (congrArg Prod.fst hcoords) k
     rw [hq_eq, hlam_eq]
   rw [hfn]
   have hsum : HasDerivAt (fun t => ∑ k : Fin (n + 1),
@@ -161,37 +211,19 @@ private theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → 
         dirichletChart (Fin.last n) (Function.update q' j₀ t) k * lam k ^ (r.val + 1) := by
     funext t
     rw [spectralMomentMap_apply]
-    have hlam_eq : ((spectralCoordEquiv n).symm (Function.update y c t)).1 = lam := by
-      funext k
-      rw [spectralCoordEquiv_symm_fst]
-      have hne : (⟨k.val, by omega⟩ : Fin (2 * n + 1)) ≠ c := by
-        intro heq; have := congrArg Fin.val heq; simp at this; omega
-      rw [Function.update_of_ne hne]
-      exact spectralCoordEquiv_apply_left n lam q' k
+    have hindex : spectralCoordIndexEquiv n (.inr j₀) = c := by
+      apply Fin.ext
+      simp [spectralCoordIndexEquiv_inr, spectralCoordWeightIndex, j₀]
+      omega
+    have hcoords :
+        (spectralCoordEquiv n).symm (Function.update y c t) =
+          (lam, Function.update q' j₀ t) := by
+      rw [← hindex]
+      simpa using spectralCoordEquiv_symm_update n lam q' (.inr j₀) t
+    have hlam_eq : ((spectralCoordEquiv n).symm (Function.update y c t)).1 = lam :=
+      congrArg Prod.fst hcoords
     have hq_eq : ((spectralCoordEquiv n).symm (Function.update y c t)).2 =
-        Function.update q' j₀ t := by
-      funext j
-      rw [spectralCoordEquiv_symm_snd]
-      by_cases hjj : j = j₀
-      · subst hjj
-        have hceq : (⟨n + 1 + j₀.val.val, by
-            have : j₀.val.val < n := Fin.lt_last_iff_ne_last.mpr j₀.property
-            omega⟩ :
-            Fin (2 * n + 1)) = c := by
-          ext; simp [j₀]; omega
-        rw [hceq, Function.update_self, Function.update_self]
-      · have hne : (⟨n + 1 + j.val.val, by
-            have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
-            omega⟩ :
-            Fin (2 * n + 1)) ≠ c := by
-          intro heq
-          apply hjj
-          refine Subtype.ext (Fin.ext ?_)
-          have hv := congrArg Fin.val heq
-          simp only [j₀] at hv ⊢
-          omega
-        rw [Function.update_of_ne hne, Function.update_of_ne hjj]
-        exact spectralCoordEquiv_apply_right n lam q' j
+        Function.update q' j₀ t := congrArg Prod.snd hcoords
     rw [hlam_eq, hq_eq]
   rw [hfn]
   have hlin : (fun t => ∑ k : Fin (n + 1),
@@ -273,6 +305,123 @@ private def confluentColEquiv (n : ℕ) :
     Fin (2 * n + 2) ≃ Fin (∑ _ : Fin (n + 1), (2 : ℕ)) :=
   (splitHalfEquiv n).trans finSigmaFinEquiv
 
+/-- Matrix of the spectral-moment derivative after adjoining its constant-moment row. -/
+private def spectralJacobianMatrix (n : ℕ) (lam q : Fin (n + 1) → ℝ) :
+    Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ :=
+  Matrix.of fun m c =>
+    if h1 : c.val < n + 1 then
+      q ⟨c.val, h1⟩ * ((m.val.choose 1 : ℕ) : ℝ) * lam ⟨c.val, h1⟩ ^ (m.val - 1)
+    else if h2 : c.val < 2 * n + 1 then
+      lam ⟨c.val - (n + 1), by omega⟩ ^ m.val - lam (Fin.last n) ^ m.val
+    else
+      lam (Fin.last n) ^ m.val
+
+/-- Add the last column to the difference columns of `spectralJacobianMatrix`. -/
+private def augmentedSpectralJacobianMatrix (n : ℕ) (lam q : Fin (n + 1) → ℝ) :
+    Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ :=
+  Matrix.of fun m c =>
+    if n + 1 ≤ c.val ∧ c.val < n + 1 + n then
+      spectralJacobianMatrix n lam q m c +
+        spectralJacobianMatrix n lam q m (Fin.last (2 * n + 1))
+    else
+      spectralJacobianMatrix n lam q m c
+
+/-- Column weights in the confluent-Vandermonde factorization of the augmented Jacobian. -/
+private def spectralJacobianColumnWeight (n : ℕ) (q : Fin (n + 1) → ℝ) :
+    Fin (2 * n + 2) → ℝ :=
+  fun c => if h : c.val < n + 1 then q ⟨c.val, h⟩ else 1
+
+/-- The first-row cofactor expansion deletes the constant-moment row and last column. -/
+private theorem abs_det_eq_abs_det_succ_last_minor {N : ℕ}
+    (A : Matrix (Fin (N + 1)) (Fin (N + 1)) ℝ) (M : Matrix (Fin N) (Fin N) ℝ)
+    (hMsub : A.submatrix Fin.succ (Fin.last N).succAbove = M)
+    (hzero : ∀ c : Fin (N + 1), c ≠ Fin.last N → A 0 c = 0)
+    (hlast : A 0 (Fin.last N) = 1) : |A.det| = |M.det| := by
+  rw [Matrix.det_succ_row_zero]
+  have hrow0 : ∀ c : Fin (N + 1),
+      (-1 : ℝ) ^ c.val * A 0 c * (A.submatrix Fin.succ c.succAbove).det =
+        if c = Fin.last N then (-1 : ℝ) ^ N * 1 * M.det else 0 := by
+    intro c
+    by_cases hc : c = Fin.last N
+    · subst c
+      rw [ite_eq_left rfl, hMsub, hlast, Fin.val_last]
+    · rw [ite_eq_right hc, hzero _ hc, mul_zero, zero_mul]
+  simp only [hrow0, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_one, abs_mul,
+    abs_pow, abs_neg, abs_one, one_pow, one_mul]
+
+/-- Product of augmented Jacobian column weights is the product of the spectral weights. -/
+private theorem prod_spectralJacobianColumnWeight (n : ℕ) (q : Fin (n + 1) → ℝ) :
+    ∏ c : Fin (2 * n + 2), spectralJacobianColumnWeight n q c = ∏ k : Fin (n + 1), q k := by
+  let w := spectralJacobianColumnWeight n q
+  let s : Finset (Fin (2 * n + 2)) := Finset.univ.filter (fun c => c.val < n + 1)
+  rw [← Finset.prod_subset (Finset.subset_univ s) (fun c _ hc => by
+    have h : ¬(c.val < n + 1) := by simpa [s] using hc
+    dsimp only [w, spectralJacobianColumnWeight]; rw [dite_eq_right h])]
+  refine Finset.prod_bij (fun c hc => (⟨c.val, (Finset.mem_filter.mp hc).2⟩ : Fin (n + 1)))
+    (fun _ _ => Finset.mem_univ _)
+    (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val (n := n + 1)) h))
+    (fun k _ => ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩,
+      Fin.ext rfl⟩)
+    (fun c hc => by
+      dsimp only [w, spectralJacobianColumnWeight]
+      rw [dite_eq_left (Finset.mem_filter.mp hc).2])
+
+/-- Determinant of the confluent Vandermonde for multiplicity two, in absolute value. -/
+private theorem abs_det_confluentVandermonde_two (n : ℕ) (lam : Fin (n + 1) → ℝ) :
+    |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
+      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
+  rw [Matrix.det_confluentVandermonde]
+  have h4 : ∏ i : Fin (n + 1), ∏ j : Fin (n + 1),
+      (if i < j then (lam j - lam i) ^ (2 * 2) else (1 : ℝ)) =
+      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
+    refine Finset.prod_congr rfl fun i _ => ?_
+    rw [← Finset.prod_filter]
+    refine Finset.prod_congr (by ext j; simp) fun j _ => ?_
+    ring
+  rw [h4, abs_of_nonneg]
+  exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
+
+/-- Factor the augmented spectral Jacobian into a confluent Vandermonde and column weights. -/
+private theorem augmentedSpectralJacobianMatrix_eq_confluentVandermonde (n : ℕ)
+    (lam q : Fin (n + 1) → ℝ) :
+    augmentedSpectralJacobianMatrix n lam q =
+      ((Matrix.confluentVandermonde lam (fun _ => 2))ᵀ).submatrix
+          (finCongr (by simp; omega)).symm (confluentColEquiv n) *
+        Matrix.diagonal (spectralJacobianColumnWeight n q) := by
+  let e : Fin (∑ _ : Fin (n + 1), (2 : ℕ)) ≃ Fin (2 * n + 2) :=
+    finCongr (by simp; omega)
+  ext m c
+  rw [Matrix.mul_diagonal, Matrix.submatrix_apply, transpose_apply]
+  have hem : (e.symm m).val = m.val := rfl
+  by_cases h1 : c.val < n + 1
+  · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
+    dsimp only [augmentedSpectralJacobianMatrix, spectralJacobianMatrix,
+      spectralJacobianColumnWeight, confluentColEquiv, Equiv.trans_apply, Matrix.of_apply]
+    rw [splitHalfEquiv_apply]
+    rw [ite_eq_right hnot, dite_eq_left h1, dite_eq_left h1, dite_eq_left h1,
+      Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_one, hem]
+    ring
+  · by_cases h2 : c.val < 2 * n + 1
+    · have hmem : n + 1 ≤ c.val ∧ c.val < n + 1 + n := by omega
+      have hlast1 : ¬((Fin.last (2 * n + 1)).val < n + 1) := by simp; omega
+      have hlast2 : ¬((Fin.last (2 * n + 1)).val < 2 * n + 1) := by simp
+      dsimp only [augmentedSpectralJacobianMatrix, spectralJacobianMatrix,
+        spectralJacobianColumnWeight, confluentColEquiv, Equiv.trans_apply, Matrix.of_apply]
+      rw [splitHalfEquiv_apply]
+      rw [ite_eq_left hmem, dite_eq_right h1, dite_eq_left h2, dite_eq_right hlast1,
+        dite_eq_right hlast2, dite_eq_right h1, dite_eq_right h1,
+        Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero, Nat.choose_zero_right,
+        Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hem, sub_add_cancel]
+    · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
+      have hclast : (⟨c.val - (n + 1), by omega⟩ : Fin (n + 1)) = Fin.last n := by
+        ext; simp; omega
+      dsimp only [augmentedSpectralJacobianMatrix, spectralJacobianMatrix,
+        spectralJacobianColumnWeight, confluentColEquiv, Equiv.trans_apply, Matrix.of_apply]
+      rw [splitHalfEquiv_apply]
+      rw [ite_eq_right hnot, dite_eq_right h1, dite_eq_right h2, dite_eq_right h1,
+        dite_eq_right h1, Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero,
+        Nat.choose_zero_right, Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hem, hclast]
+
 /-- **Absolute Jacobian determinant of the spectral moment map**: at `(lam, q')`,
 `|(fderiv ℝ (spectralMomentMap n) y).det| = |∏ k, q k| * ∏ i < j, (lam i - lam j) ^ 4`. -/
 theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
@@ -283,13 +432,7 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
   let q : Fin (n + 1) → ℝ := fun k => dirichletChart (Fin.last n) q' k
   let M := LinearMap.toMatrix' (fderiv ℝ (spectralMomentMap n) (spectralCoordEquiv n (lam, q')) :
     (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
-  let A : Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ := Matrix.of fun m c =>
-    if h1 : c.val < n + 1 then
-      q ⟨c.val, h1⟩ * ((m.val.choose 1 : ℕ) : ℝ) * lam ⟨c.val, h1⟩ ^ (m.val - 1)
-    else if h2 : c.val < 2 * n + 1 then
-      lam ⟨c.val - (n + 1), by omega⟩ ^ m.val - lam (Fin.last n) ^ m.val
-    else
-      lam (Fin.last n) ^ m.val
+  let A := spectralJacobianMatrix n lam q
   -- The derivative is the minor obtained by deleting the constant-moment row and last column.
   have hMsub : A.submatrix Fin.succ (Fin.last (2 * n + 1)).succAbove = M := by
     ext r c
@@ -298,40 +441,30 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
     have hMrc := toMatrix'_fderiv_apply
       (differentiable_spectralMomentMap n (spectralCoordEquiv n (lam, q'))) r c
     rw [hMrc]
-    simp only [A, of_apply, Fin.val_castSucc, Fin.val_succ, Nat.choose_one_right,
-      add_tsub_cancel_right, q]
+    simp only [A, spectralJacobianMatrix, of_apply, Fin.val_castSucc, Fin.val_succ,
+      Nat.choose_one_right, add_tsub_cancel_right, q]
     by_cases hc : c.val < n + 1
     · rw [dite_eq_left hc, deriv_spectralMomentMap_lam n lam q' r c hc]
     · rw [dite_eq_right hc, dite_eq_left c.isLt, deriv_spectralMomentMap_weight n lam q' r c hc]
-  have hAdet : |A.det| = |M.det| := by
-    rw [Matrix.det_succ_row_zero]
-    have hrow0 : ∀ c : Fin (2 * n + 2),
-        (-1 : ℝ) ^ c.val * A 0 c * (A.submatrix Fin.succ c.succAbove).det =
-        if c = Fin.last (2 * n + 1) then (-1 : ℝ) ^ (2 * n + 1) * 1 * M.det else 0 := by
-      intro c
-      by_cases hc : c = Fin.last (2 * n + 1)
-      · subst hc
-        have h1 : ¬((Fin.last (2 * n + 1)).val < n + 1) := by simp; omega
-        have h2 : ¬((Fin.last (2 * n + 1)).val < 2 * n + 1) := by simp
-        rw [ite_eq_left rfl, hMsub]
-        have hA0 : A 0 (Fin.last (2 * n + 1)) = 1 := by
-          dsimp only [A, Matrix.of_apply]
-          rw [dite_eq_right h1, dite_eq_right h2]; simp
-        rw [hA0, Fin.val_last]
-      · rw [ite_eq_right hc]
-        have hA0 : A 0 c = 0 := by
-          dsimp only [A, Matrix.of_apply]
-          by_cases h1 : c.val < n + 1
-          · rw [dite_eq_left h1]; simp
-          · have h2 : c.val < 2 * n + 1 :=
-              Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp c.isLt) fun h => hc (Fin.ext h)
-            rw [dite_eq_right h1, dite_eq_left h2]; simp
-        rw [hA0, mul_zero, zero_mul]
-    simp only [hrow0, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_one, abs_mul, abs_pow,
-      abs_neg, abs_one, one_pow, one_mul]
+  have hAlast : A 0 (Fin.last (2 * n + 1)) = 1 := by
+    dsimp only [A, spectralJacobianMatrix, Matrix.of_apply]
+    have h1 : ¬((Fin.last (2 * n + 1)).val < n + 1) := by simp; omega
+    have h2 : ¬((Fin.last (2 * n + 1)).val < 2 * n + 1) := by simp
+    rw [dite_eq_right h1, dite_eq_right h2]
+    simp
+  have hAzero : ∀ c : Fin (2 * n + 2), c ≠ Fin.last (2 * n + 1) → A 0 c = 0 := by
+    intro c hc
+    dsimp only [A, spectralJacobianMatrix, Matrix.of_apply]
+    by_cases h1 : c.val < n + 1
+    · rw [dite_eq_left h1]
+      simp
+    · have h2 : c.val < 2 * n + 1 :=
+        Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp c.isLt) fun h => hc (Fin.ext h)
+      rw [dite_eq_right h1, dite_eq_left h2]
+      simp
+  have hAdet := abs_det_eq_abs_det_succ_last_minor A M hMsub hAzero hAlast
   -- Add the last column to the difference columns without changing the determinant.
-  let B : Matrix (Fin (2 * n + 2)) (Fin (2 * n + 2)) ℝ := Matrix.of fun m c =>
-    if n + 1 ≤ c.val ∧ c.val < n + 1 + n then A m c + A m (Fin.last (2 * n + 1)) else A m c
+  let B := augmentedSpectralJacobianMatrix n lam q
   let colRange : Finset (Fin (2 * n + 2)) :=
     Finset.univ.filter fun c => n + 1 ≤ c.val ∧ c.val < n + 1 + n
   have hlast : Fin.last (2 * n + 1) ∉ colRange := by
@@ -340,70 +473,21 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
   have hBdet : B.det = A.det := by
     rw [← det_transpose B, ← det_transpose A]
     exact det_eq_of_forall_row_eq_smul_add_const (fun j => if j ∈ colRange then 1 else 0)
-      (Fin.last _) (by simp [hlast]) (by intro i j; simp [B, colRange]; split_ifs <;> ring)
-  let e : Fin (∑ _ : Fin (n + 1), (2 : ℕ)) ≃ Fin (2 * n + 2) := finCongr (by simp; omega)
-  let w : Fin (2 * n + 2) → ℝ := fun c => if h : c.val < n + 1 then q ⟨c.val, h⟩ else 1
+      (Fin.last _) (by simp [hlast])
+      (by
+        intro i j
+        simp [B, A, colRange, augmentedSpectralJacobianMatrix, spectralJacobianMatrix]
+        split_ifs <;> ring)
   -- The resulting matrix is a permuted confluent Vandermonde times a diagonal weight matrix.
-  have hBfac : B =
-      ((Matrix.confluentVandermonde lam (fun _ => 2))ᵀ).submatrix e.symm
-          (confluentColEquiv n) *
-        Matrix.diagonal w := by
-    ext m c
-    rw [Matrix.mul_diagonal, Matrix.submatrix_apply, transpose_apply]
-    have hem : (e.symm m).val = m.val := rfl
-    by_cases h1 : c.val < n + 1
-    · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
-      dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, w]
-      rw [splitHalfEquiv_apply]
-      rw [ite_eq_right hnot, dite_eq_left h1, dite_eq_left h1, dite_eq_left h1,
-        Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_one, hem]
-      ring
-    · by_cases h2 : c.val < 2 * n + 1
-      · have hmem : n + 1 ≤ c.val ∧ c.val < n + 1 + n := by omega
-        have hlast1 : ¬((Fin.last (2 * n + 1)).val < n + 1) := by simp; omega
-        have hlast2 : ¬((Fin.last (2 * n + 1)).val < 2 * n + 1) := by simp
-        dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, w]
-        rw [splitHalfEquiv_apply]
-        rw [ite_eq_left hmem, dite_eq_right h1, dite_eq_left h2, dite_eq_right hlast1,
-          dite_eq_right hlast2, dite_eq_right h1, dite_eq_right h1,
-          Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero, Nat.choose_zero_right,
-          Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hem, sub_add_cancel]
-      · have hnot : ¬(n + 1 ≤ c.val ∧ c.val < n + 1 + n) := by omega
-        have hclast : (⟨c.val - (n + 1), by omega⟩ : Fin (n + 1)) = Fin.last n := by
-          ext; simp; omega
-        dsimp only [B, A, Matrix.of_apply, confluentColEquiv, Equiv.trans_apply, w]
-        rw [splitHalfEquiv_apply]
-        rw [ite_eq_right hnot, dite_eq_right h1, dite_eq_right h2, dite_eq_right h1,
-          dite_eq_right h1, Matrix.confluentVandermonde_finSigmaFinEquiv, Fin.val_zero,
-          Nat.choose_zero_right, Nat.cast_one, Nat.sub_zero, one_mul, mul_one, hem, hclast]
-  have hprodw : ∏ c : Fin (2 * n + 2), w c = ∏ k : Fin (n + 1), q k := by
-    let s : Finset (Fin (2 * n + 2)) := Finset.univ.filter (fun c => c.val < n + 1)
-    rw [← Finset.prod_subset (Finset.subset_univ s) (fun c _ hc => by
-      have h : ¬(c.val < n + 1) := by simpa [s] using hc
-      dsimp only [w]; rw [dite_eq_right h])]
-    refine Finset.prod_bij (fun c hc => (⟨c.val, (Finset.mem_filter.mp hc).2⟩ : Fin (n + 1)))
-      (fun _ _ => Finset.mem_univ _)
-      (fun _ _ _ _ h => Fin.ext (congrArg (Fin.val (n := n + 1)) h))
-      (fun k _ => ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩,
-        Fin.ext rfl⟩)
-      (fun c hc => by dsimp only [w]; rw [dite_eq_left (Finset.mem_filter.mp hc).2])
-  -- Its determinant gives the fourth power of the ordinary Vandermonde product.
-  have hcv : |(Matrix.confluentVandermonde lam (fun _ => 2)).det| =
-      ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
-    rw [Matrix.det_confluentVandermonde]
-    have h4 : ∏ i : Fin (n + 1), ∏ j : Fin (n + 1),
-        (if i < j then (lam j - lam i) ^ (2 * 2) else (1 : ℝ)) =
-        ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i, (lam i - lam j) ^ 4 := by
-      refine Finset.prod_congr rfl fun i _ => ?_
-      rw [← Finset.prod_filter]
-      refine Finset.prod_congr (by ext j; simp) fun j _ => ?_
-      ring
-    rw [h4, abs_of_nonneg]
-    exact Finset.prod_nonneg fun i _ => Finset.prod_nonneg fun j _ => by positivity
+  have hBfac := augmentedSpectralJacobianMatrix_eq_confluentVandermonde n lam q
+  have hprodw := prod_spectralJacobianColumnWeight n q
+  have hcv := abs_det_confluentVandermonde_two n lam
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix']
   -- The determinant statement is now expressed for the matrix of the derivative.
   change |M.det| = _
-  rw [← hAdet, ← hBdet, hBfac, Matrix.det_mul, abs_mul,
+  rw [← hAdet, ← hBdet]
+  change |(augmentedSpectralJacobianMatrix n lam q).det| = _
+  rw [hBfac, Matrix.det_mul, abs_mul,
     Matrix.abs_det_submatrix_equiv_equiv, Matrix.det_transpose,
     Matrix.det_diagonal, hprodw, hcv, mul_comm]
 
@@ -493,6 +577,7 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_spectralDomain (n : ℕ)
       pow_pos (sub_pos.mpr (hlam (Finset.mem_Ioi.mp hj))) 4)
   have hRHS : ∫⁻ z in spectralMomentMap n '' US, g z =
       ∫⁻ s in spectralDomain n, h s ∂(volume.prod volume) := by
+    -- First change spectral-moment coordinates to the spectral chart coordinates.
     rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hUS
       (fun y _ => (differentiable_spectralMomentMap n y).hasFDerivAt.hasFDerivWithinAt)
       (injOn_spectralMomentMap n) g]
@@ -509,6 +594,7 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_spectralDomain (n : ℕ)
       ∫⁻ p in jacobiDomain n,
         ENNReal.ofReal (2 ^ n * (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
           ∏ j : Fin n, p.2 j) * h (jacobiSpectralChart n p) ∂(volume.prod volume) := by
+    -- Then change Jacobi-moment coordinates back to the Jacobi chart and compare the two Jacobians.
     rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hUJ
       (fun x _ => (differentiable_jacobiMomentMap n x).hasFDerivAt.hasFDerivWithinAt)
       (injOn_jacobiMomentMap n) g,
@@ -538,12 +624,12 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_spectralDomain (n : ℕ)
     rw [div_eq_mul_inv, mul_left_comm, mul_comm (h s), ← div_eq_mul_inv,
       ← ENNReal.ofReal_div_of_pos (hGpos (eS s) hys), hdetΦ, hdetG,
       jacobi_div_spectral_jacobian hpb]
-  rw [← hLHS, ← hRHS, jacobiMomentMap_image_eq_spectralMomentMap_image n]
+  rw [← hLHS, ← hRHS, image_jacobiMomentMap_eq_image_spectralMomentMap n]
 
 /-- **Change of variables for the Jacobi spectral chart**: pushing forward Lebesgue measure on
 `jacobiDomain n` weighted by `2 ^ n * (∏ k, q k) / (∏ j, b j)` along `jacobiSpectralChart n`
 yields Lebesgue measure restricted to `spectralDomain n`. -/
-theorem map_jacobiSpectralChart_withDensity (n : ℕ) :
+theorem map_withDensity_jacobiSpectralChart (n : ℕ) :
     (((volume.prod volume).restrict (jacobiDomain n)).withDensity
         fun p => ENNReal.ofReal (2 ^ n * (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
           ∏ j : Fin n, p.2 j)).map (jacobiSpectralChart n) =

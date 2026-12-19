@@ -238,15 +238,16 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
     gramSchmidtOrthonormalBasis_apply _ (by
       exact (gramSchmidtNormed_orthonormal hw_li).ne_zero i)
   let Q : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Matrix.of fun k i => e i k
+  have hQ_basisMatrix :
+      (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.toMatrix eB =
+        Matrix.of (fun k i => e i k) := by
+    ext k i
+    simp only [Module.Basis.toMatrix_apply, Matrix.of_apply]
+    exact congrArg (fun v : EuclideanSpace ℝ (Fin (n + 1)) => v k) (he i)
   have hQTQ : Qᵀ * Q = 1 := by
     have h := OrthonormalBasis.toMatrix_orthonormalBasis_conjTranspose_mul_self
       (EuclideanSpace.basisFun (Fin (n + 1)) ℝ) eB
-    have hQ : (EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.toMatrix eB =
-        Matrix.of (fun k i => e i k) := by
-      ext k i
-      simp only [Module.Basis.toMatrix_apply, Matrix.of_apply]
-      exact congrArg (fun v : EuclideanSpace ℝ (Fin (n + 1)) => v k) (he i)
-    rw [hQ, Matrix.conjTranspose_eq_transpose_of_trivial] at h
+    rw [hQ_basisMatrix, Matrix.conjTranspose_eq_transpose_of_trivial] at h
     simpa [Q] using h
   have hQQT : Q * Qᵀ = 1 := mul_eq_one_comm.mp hQTQ
   have hJeq : symmJacobi a b = Qᵀ * Matrix.diagonal lam * Q := by
@@ -263,7 +264,11 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
   let vk : EuclideanSpace ℝ (Fin (n + 1)) := WithLp.toLp 2 fun i => e i k
   have hvk_col : ⇑vk = (Qᵀ).col k := by
     funext i
-    rfl
+    simp [vk, Q, Matrix.col_apply, Matrix.of_apply]
+  have hQvk : Q *ᵥ ⇑vk = Pi.single k 1 := by
+    rw [hvk_col, ← Matrix.col_mul_eq_mulVec_col, hQQT]
+    ext i
+    simp [Matrix.col_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
   have hvk_norm : ‖vk‖ = 1 := by
     have horth : (Qᵀ)ᴴ * Qᵀ = 1 := by
       simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using hQQT
@@ -275,10 +280,6 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
     exact hnorm
   have hvk_eig : symmJacobi a b *ᵥ ⇑vk = jacobiEigenvalues a b k • ⇑vk := by
     rw [hlam_eq, hJeq]
-    have hQvk : Q *ᵥ ⇑vk = Pi.single k 1 := by
-      rw [hvk_col, ← Matrix.col_mul_eq_mulVec_col, hQQT]
-      ext i
-      simp [Matrix.col_apply, Matrix.one_apply, Pi.single_apply, eq_comm]
     rw [← mulVec_mulVec, hQvk, ← mulVec_mulVec, Matrix.diagonal_mulVec_single, mul_one]
     ext i
     simp [Q, vk, mulVec, dotProduct, Pi.single_apply, mul_comm]

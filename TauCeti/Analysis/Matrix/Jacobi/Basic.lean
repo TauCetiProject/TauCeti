@@ -671,11 +671,13 @@ private theorem jacobiSpectralWeight_eq_sq_basis {a : Fin (n + 1) → ℝ} {b : 
   · change (jacobiEigenvectorBasis a b k).ofLp 0 ^ 2 *
       (Lagrange.basis Finset.univ lam k).eval (lam k) =
         (jacobiEigenvectorBasis a b k).ofLp 0 ^ 2
+    -- `EuclideanSpace` is a `WithLp` wrapper; `.ofLp 0` exposes the coordinate used here.
     rw [Lagrange.eval_basis_self hInjective (Finset.mem_univ k)]
     simp
   · intro m _ hmk
     change (jacobiEigenvectorBasis a b m).ofLp 0 ^ 2 *
       (Lagrange.basis Finset.univ lam k).eval (lam m) = 0
+    -- As above, the `.ofLp` coercion exposes the underlying function coordinate.
     rw [Lagrange.eval_basis_of_ne hmk.symm (Finset.mem_univ m)]
     simp
   · intro h
@@ -753,17 +755,56 @@ theorem symmJacobi_pow_apply_zero_zero {a : Fin (n + 1) → ℝ} {b : Fin n → 
   simp_rw [jacobiSpectralWeight_eq_sq_basis hb]
   simpa using aeval_symmJacobi_zero_zero a b (Polynomial.X ^ r)
 
+private theorem lagrangeBasisDivisor_smul {s x y : ℝ} (hs : s ≠ 0) :
+    Lagrange.basisDivisor (s * x) (s * y) =
+      (Lagrange.basisDivisor x y).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
+  rw [Lagrange.basisDivisor, Lagrange.basisDivisor, Polynomial.mul_comp,
+    Polynomial.sub_comp, Polynomial.C_comp, Polynomial.X_comp]
+  rw [show s * x - s * y = s * (x - y) by ring]
+  have hcoeff : (s * (x - y))⁻¹ = (x - y)⁻¹ * s⁻¹ := by
+    rw [mul_inv]
+    ring
+  rw [hcoeff]
+  have hinside : Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y =
+      Polynomial.C s⁻¹ * (Polynomial.X - Polynomial.C (s * y)) := by
+    calc
+      Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y =
+          Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C s⁻¹ * Polynomial.C (s * y) := by
+            congr 1
+            calc
+              Polynomial.C y = Polynomial.C (s⁻¹ * (s * y)) := by
+                congr 1
+                rw [← mul_assoc, inv_mul_cancel₀ hs, one_mul]
+              _ = Polynomial.C s⁻¹ * Polynomial.C (s * y) := by rw [Polynomial.C_mul]
+      _ = Polynomial.C s⁻¹ * (Polynomial.X - Polynomial.C (s * y)) := by rw [mul_sub]
+  rw [Polynomial.C_comp]
+  calc
+    Polynomial.C ((x - y)⁻¹ * s⁻¹) * (Polynomial.X - Polynomial.C (s * y)) =
+        Polynomial.C (x - y)⁻¹ *
+          (Polynomial.C s⁻¹ * Polynomial.X - Polynomial.C y) := by
+            rw [hinside, ← mul_assoc, Polynomial.C_mul]
+
+private theorem lagrangeBasis_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {s : ℝ} (hs : s ≠ 0) (lam : ι → ℝ) (k : ι) :
+    Lagrange.basis Finset.univ (s • lam) k =
+      (Lagrange.basis Finset.univ lam k).comp (Polynomial.C s⁻¹ * Polynomial.X) := by
+  change (∏ j ∈ Finset.univ.erase k, Lagrange.basisDivisor (s * lam k) (s * lam j)) =
+    (∏ j ∈ Finset.univ.erase k, Lagrange.basisDivisor (lam k) (lam j)).comp
+      (Polynomial.C s⁻¹ * Polynomial.X)
+  rw [Polynomial.prod_comp]
+  exact Finset.prod_congr rfl fun j _ => lagrangeBasisDivisor_smul hs
+
 /-- Positive scaling of a Jacobi matrix leaves its spectral weights unchanged. -/
-theorem jacobiSpectralWeight_smul {s : ℝ} (hs : 0 < s) {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ}
-    (hb : ∀ j, b j ≠ 0) :
+theorem jacobiSpectralWeight_smul {s : ℝ} (hs : 0 < s) {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} :
     jacobiSpectralWeight (s • a) (s • b) = jacobiSpectralWeight a b := by
-  have hbs : ∀ j, (s • b) j ≠ 0 := fun j => mul_ne_zero hs.ne' (hb j)
-  funext k
-  rw [jacobiSpectralWeight_eq_sq_eigenvector hbs k
-    ((jacobiEigenvectorBasis a b).orthonormal.1 k),
-    jacobiSpectralWeight_eq_sq_basis hb k]
-  rw [symmJacobi_smul, smul_mulVec, mulVec_jacobiEigenvectorBasis,
-    jacobiEigenvalues_smul hs.le, Pi.smul_apply, smul_eq_mul, mul_smul]
+  have hscale (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :
+      Polynomial.aeval (s • M) (Polynomial.C s⁻¹ * Polynomial.X) = M := by
+    simp [Algebra.algebraMap_eq_smul_one, hs.ne']
+  ext k
+  rw [jacobiSpectralWeight, jacobiSpectralWeight]
+  rw [symmJacobi_smul, jacobiEigenvalues_smul hs.le]
+  rw [lagrangeBasis_smul hs.ne' (jacobiEigenvalues a b) k]
+  rw [Polynomial.aeval_comp, hscale]
 
 private theorem continuous_jacobiSpectralWeight_num (k : Fin (n + 1)) :
     Continuous fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) =>

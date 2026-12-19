@@ -68,10 +68,40 @@ namespace TauCeti
 
 /-- Index equivalence `Fin (n + 1) ⊕ {i // i ≠ Fin.last n} ≃ Fin (2 * n + 1)`, placing
 eigenvalue indices at `0, …, n` and spectral chart weight indices at `n + 1, …, 2 * n`. -/
-private def spectralIndexEquiv (n : ℕ) :
+def spectralCoordIndexEquiv (n : ℕ) :
     Fin (n + 1) ⊕ {i : Fin (n + 1) // i ≠ Fin.last n} ≃ Fin (2 * n + 1) :=
   (Equiv.sumCongr (Equiv.refl _) (finSuccAboveEquiv (Fin.last n)).symm).trans
     (finSumFinEquiv.trans (finCongr (by omega)))
+
+/-- Coordinate index of a nonterminal Dirichlet weight in `spectralCoordEquiv n`. -/
+@[expose] def spectralCoordWeightIndex (n : ℕ)
+    (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
+    Fin (2 * n + 1) :=
+  ⟨n + 1 + j.val.val, by
+    have hj : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
+    omega⟩
+
+@[simp]
+theorem spectralCoordWeightIndex_val (n : ℕ)
+    (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
+    (spectralCoordWeightIndex n j).val = n + 1 + j.val.val := by
+  simp [spectralCoordWeightIndex]
+
+/-- The left block of `spectralCoordIndexEquiv` indexes eigenvalue coordinates. -/
+@[simp]
+theorem spectralCoordIndexEquiv_inl (n : ℕ) (k : Fin (n + 1)) :
+    spectralCoordIndexEquiv n (.inl k) = ⟨k.val, by omega⟩ := by
+  ext
+  simp [spectralCoordIndexEquiv, finSumFinEquiv]
+
+/-- The right block of `spectralCoordIndexEquiv` indexes spectral weights. -/
+@[simp]
+theorem spectralCoordIndexEquiv_inr (n : ℕ)
+    (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
+    spectralCoordIndexEquiv n (.inr j) = spectralCoordWeightIndex n j := by
+  ext
+  simp [spectralCoordIndexEquiv, spectralCoordWeightIndex, finSumFinEquiv,
+    finSuccAboveEquiv_symm_apply_last]
 
 /-- Volume-preserving measurable equivalence interleaving `(a, b)` into `Fin (2 * n + 1) → ℝ`. -/
 def jacobiCoordEquiv (n : ℕ) :
@@ -86,7 +116,7 @@ def spectralCoordEquiv (n : ℕ) :
     (Fin (n + 1) → ℝ) × ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) ≃ᵐ (Fin (2 * n + 1) → ℝ) :=
   (MeasurableEquiv.sumPiEquivProdPi
     (fun _ : Fin (n + 1) ⊕ {i : Fin (n + 1) // i ≠ Fin.last n} => ℝ)).symm.trans
-    (MeasurableEquiv.piCongrLeft (fun _ : Fin (2 * n + 1) => ℝ) (spectralIndexEquiv n))
+    (MeasurableEquiv.piCongrLeft (fun _ : Fin (2 * n + 1) => ℝ) (spectralCoordIndexEquiv n))
 
 /-- Even coordinates of `jacobiCoordEquiv n (a, b)` recover the diagonal entries `a`. -/
 @[simp]
@@ -130,31 +160,20 @@ theorem jacobiCoordEquiv_symm_snd (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (k : F
 theorem spectralCoordEquiv_apply_left (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (k : Fin (n + 1)) :
     spectralCoordEquiv n (lam, q') ⟨k.val, by omega⟩ = lam k := by
-  have hindex : spectralIndexEquiv n (.inl k) = ⟨k.val, by omega⟩ := by
-    ext
-    simp [spectralIndexEquiv, finSumFinEquiv]
-  rw [← hindex]
-  simp [spectralCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.piCongrLeft,
-    MeasurableEquiv.sumPiEquivProdPi]
+  simpa [spectralCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm]
+    using Equiv.piCongrLeft_sumInl (fun _ : Fin (2 * n + 1) => ℝ)
+      (spectralCoordIndexEquiv n) lam q' k
 
 /-- The last `n` coordinates of `spectralCoordEquiv n (lam, q')` recover `q'`. -/
 @[simp]
 theorem spectralCoordEquiv_apply_right (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
-    spectralCoordEquiv n (lam, q')
-      ⟨n + 1 + j.val.val, by
-        have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
-        omega⟩ =
-        q' j := by
-  have hindex : spectralIndexEquiv n (.inr j) =
-      ⟨n + 1 + j.val.val, by
-        have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
-        omega⟩ := by
-    ext
-    simp [spectralIndexEquiv, finSumFinEquiv, finSuccAboveEquiv_symm_apply_last]
-  rw [← hindex]
-  simp [spectralCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.piCongrLeft,
-    MeasurableEquiv.sumPiEquivProdPi]
+    spectralCoordEquiv n (lam, q') (spectralCoordWeightIndex n j) = q' j := by
+  simpa [spectralCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm]
+    using Equiv.piCongrLeft_sumInr (fun _ : Fin (2 * n + 1) => ℝ)
+      (spectralCoordIndexEquiv n) lam q' j
 
 /-- The eigenvalue component of `(spectralCoordEquiv n).symm y` reads the first `n + 1` entries. -/
 @[simp]
@@ -169,14 +188,9 @@ entries. -/
 @[simp]
 theorem spectralCoordEquiv_symm_snd (n : ℕ) (y : Fin (2 * n + 1) → ℝ)
     (j : {i : Fin (n + 1) // i ≠ Fin.last n}) :
-    ((spectralCoordEquiv n).symm y).2 j =
-      y ⟨n + 1 + j.val.val, by
-        have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
-        omega⟩ := by
+    ((spectralCoordEquiv n).symm y).2 j = y (spectralCoordWeightIndex n j) := by
   have hy := congrFun ((spectralCoordEquiv n).apply_symm_apply y)
-    ⟨n + 1 + j.val.val, by
-      have : j.val.val < n := Fin.lt_last_iff_ne_last.mpr j.property
-      omega⟩
+    (spectralCoordWeightIndex n j)
   rw [← hy]
   exact (spectralCoordEquiv_apply_right n _ _ j).symm
 
@@ -194,7 +208,7 @@ theorem measurePreserving_spectralCoordEquiv (n : ℕ) :
   have h1 := volume_measurePreserving_sumPiEquivProdPi_symm
     (fun _ : Fin (n + 1) ⊕ {i : Fin (n + 1) // i ≠ Fin.last n} => ℝ)
   have h2 := measurePreserving_piCongrLeft (fun _ : Fin (2 * n + 1) => (volume : Measure ℝ))
-    (spectralIndexEquiv n)
+    (spectralCoordIndexEquiv n)
   exact h2.comp h1
 
 /-- The positive-subdiagonal domain of Jacobi matrix parameters `(a, b)`. -/
@@ -823,8 +837,8 @@ theorem injOn_spectralMomentMap (n : ℕ) :
     (injOn_jacobiMomentMap n ⟨p₁, hp₁, rfl⟩ ⟨p₂, hp₂, rfl⟩ hG)
   rw [hp]
 
-/-- The Jacobi and spectral moment maps have the same image on their respective domains. -/
-theorem jacobiMomentMap_image_eq_spectralMomentMap_image (n : ℕ) :
+/-- The images of the Jacobi and spectral moment maps agree on their respective domains. -/
+theorem image_jacobiMomentMap_eq_image_spectralMomentMap (n : ℕ) :
     jacobiMomentMap n '' (jacobiCoordEquiv n '' jacobiDomain n) =
       spectralMomentMap n '' (spectralCoordEquiv n '' spectralDomain n) := by
   rw [← image_jacobiSpectralChart_jacobiDomain n]
