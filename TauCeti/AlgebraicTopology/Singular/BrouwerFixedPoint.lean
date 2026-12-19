@@ -51,8 +51,8 @@ and the fixed-point property is invariant under homeomorphisms
   is continuous on a compact convex set with finite-dimensional span and maps it into itself.
 * `TauCeti.brouwerFixedPoint_closedBall`: closed balls of nonnegative radius.
 * `ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay`: in a finite-dimensional real normed
-  space, a continuous field on a closed ball has an interior zero if its boundary values never
-  lie on the outward radial ray.
+  space, a continuous field on a closed ball of nonnegative radius has an interior zero if
+  its boundary values never lie on the outward radial ray.
 
 ## References
 
