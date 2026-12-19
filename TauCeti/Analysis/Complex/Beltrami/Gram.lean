@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
+public import TauCeti.Analysis.Complex.Beltrami.ChartChange
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Complex.BilinearForm
@@ -24,6 +24,7 @@ by a positive factor, which preserves the coefficient.
 
 ## Main declarations
 
+* `LinearMap.BilinForm.IsSymm.gram_det_pos` gives positivity of the Gram determinant.
 * `LinearMap.BilinForm.apply_self_eq_beltramiScale_mul` gives the decomposition.
   `LinearMap.BilinForm.beltrami_decomposition_unique` gives uniqueness.
 * `LinearMap.BilinForm.beltramiCoeff_eq_iff_exists_pos_smul` identifies the positive rays.
@@ -56,6 +57,14 @@ public noncomputable section
 
 open Complex
 open scoped ComplexConjugate InnerProductSpace
+
+/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
+private theorem sq_norm_add_mul_conj (μ z : ℂ) :
+    ‖z + μ * conj z‖ ^ 2 =
+      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
+        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
+  ring
 
 namespace LinearMap.BilinForm
 
@@ -97,38 +106,53 @@ private theorem four_mul_beltramiScale : 4 * B.beltramiScale = gramDenominator B
   rw [beltramiScale]
   ring
 
+private theorem re_beltramiCoeff_eq_div_gramDenominator :
+    B.beltramiCoeff.re = (B 1 1 - B I I) / gramDenominator B := by
+  rw [beltramiCoeff, div_ofReal_re]
+  simp
+
+private theorem im_beltramiCoeff_eq_div_gramDenominator :
+    B.beltramiCoeff.im = 2 * B 1 I / gramDenominator B := by
+  rw [beltramiCoeff, div_ofReal_im]
+  simp
+
 /-- The real part of the coefficient is the difference of the diagonal Gram
 entries divided by four times the Beltrami scale. -/
 theorem re_beltramiCoeff : B.beltramiCoeff.re = (B 1 1 - B I I) / (4 * B.beltramiScale) := by
-  rw [B.four_mul_beltramiScale, beltramiCoeff, div_ofReal_re]
-  simp
+  rw [B.four_mul_beltramiScale, B.re_beltramiCoeff_eq_div_gramDenominator]
 
 /-- The imaginary part of the coefficient is twice the off-diagonal Gram entry
 divided by four times the Beltrami scale. -/
 theorem im_beltramiCoeff : B.beltramiCoeff.im = 2 * B 1 I / (4 * B.beltramiScale) := by
-  rw [B.four_mul_beltramiScale, beltramiCoeff, div_ofReal_im]
-  simp
+  rw [B.four_mul_beltramiScale, B.im_beltramiCoeff_eq_div_gramDenominator]
 
 /-- A positive-definite form has positive Beltrami scale. -/
 theorem beltramiScale_pos (hp : B.toQuadraticMap.PosDef) : 0 < B.beltramiScale :=
   div_pos (B.gramDenominator_pos hp) (by norm_num)
 
+variable {B} in
+/-- The Gram determinant of a symmetric positive-definite real form on `ℂ` in the basis
+`(1, I)` is positive. -/
+theorem IsSymm.gram_det_pos (hs : B.IsSymm) (hp : B.toQuadraticMap.PosDef) :
+    0 < B 1 1 * B I I - B 1 I ^ 2 := by
+  have hM := (posDef_toQuadraticMap_iff_matrix basisOneI B hs).mp hp
+  have hdet := hM.det_pos
+  rw [Matrix.det_fin_two] at hdet
+  simp only [toMatrix_apply, coe_basisOneI, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one] at hdet
+  rwa [hs.eq I 1, ← pow_two] at hdet
+
 private theorem beltrami_decomposition (hs : B.IsSymm) (hp : B.toQuadraticMap.PosDef) :
     ‖B.beltramiCoeff‖ < 1 ∧
       ∀ z : ℂ, B z z = B.beltramiScale * ‖z + B.beltramiCoeff * conj z‖ ^ 2 := by
   have hd := B.gramDenominator_pos hp
-  have hdet : 0 < B 1 1 * B I I - B 1 I ^ 2 := by
-    have hM := (posDef_toQuadraticMap_iff_matrix basisOneI B hs).mp hp
-    simpa [Matrix.det_fin_two, toMatrix_apply, coe_basisOneI, hs.eq I 1, pow_two]
-      using hM.det_pos
+  have hdet := hs.gram_det_pos hp
   have hsqrt := Real.sqrt_pos.2 hdet
   have hsquare := Real.sq_sqrt hdet.le
-  have hre := B.re_beltramiCoeff
-  have him := B.im_beltramiCoeff
-  rw [B.four_mul_beltramiScale] at hre him
   have hn : ‖B.beltramiCoeff‖ ^ 2 =
       ((B 1 1 - B I I) ^ 2 + 4 * B 1 I ^ 2) / gramDenominator B ^ 2 := by
-    rw [Complex.sq_norm, normSq_apply, hre, him]
+    rw [Complex.sq_norm, normSq_apply, B.re_beltramiCoeff_eq_div_gramDenominator,
+      B.im_beltramiCoeff_eq_div_gramDenominator]
     field_simp
     ring
   refine ⟨?_, fun z => ?_⟩
@@ -146,15 +170,15 @@ private theorem beltrami_decomposition (hs : B.IsSymm) (hp : B.toQuadraticMap.Po
       linear_combination 4 * hsquare
     have hE : B.beltramiScale * (1 + ‖B.beltramiCoeff‖ ^ 2 + 2 * B.beltramiCoeff.re) =
         B 1 1 := by
-      rw [beltramiScale, hn, hre]
+      rw [beltramiScale, hn, B.re_beltramiCoeff_eq_div_gramDenominator]
       field_simp [hd.ne']
       linarith
     have hF : B.beltramiScale * (4 * B.beltramiCoeff.im) = 2 * B 1 I := by
-      rw [beltramiScale, him]
+      rw [beltramiScale, B.im_beltramiCoeff_eq_div_gramDenominator]
       field_simp [hd.ne']
     have hG : B.beltramiScale * (1 + ‖B.beltramiCoeff‖ ^ 2 - 2 * B.beltramiCoeff.re) =
         B I I := by
-      rw [beltramiScale, hn, hre]
+      rw [beltramiScale, hn, B.re_beltramiCoeff_eq_div_gramDenominator]
       field_simp [hd.ne']
       linarith
     rw [hs.apply_self_eq_re_im, sq_norm_add_mul_conj]
@@ -196,14 +220,11 @@ theorem beltrami_decomposition_unique (hs : B.IsSymm) {c : ℝ} {μ : ℂ}
     rw [hdet, Real.sqrt_sq (mul_nonneg hc.le hμsq), hE, hG]
     ring
   refine ⟨by rw [beltramiScale, hd]; ring, ?_⟩
-  have hre := B.re_beltramiCoeff
-  have him := B.im_beltramiCoeff
-  rw [B.four_mul_beltramiScale] at hre him
   apply Complex.ext
-  · rw [hre, hd, hE, hG]
+  · rw [B.re_beltramiCoeff_eq_div_gramDenominator, hd, hE, hG]
     field_simp [hc.ne']
     ring
-  · rw [him, hd, hF]
+  · rw [B.im_beltramiCoeff_eq_div_gramDenominator, hd, hF]
     field_simp [hc.ne']
     ring
 
