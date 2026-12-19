@@ -218,6 +218,7 @@ theorem span_cramerKerVec_eq_ker {A : Matrix m n K} {P : κ → m} {Q : κ ↪ n
 
 /-- Over a field, if the square submatrix `A_{P,Q}` of `A` has size the rank of `A` and nonzero
 determinant, then every Cramer kernel vector lies in the kernel of `A`. -/
+@[simp]
 theorem mulVec_cramerKerVec_eq_zero {A : Matrix m n K} {P : κ → m} {Q : κ ↪ n}
     (hdet : (A.submatrix P Q).det ≠ 0) (hκ : Fintype.card κ = A.rank) (j : n) :
     A *ᵥ A.cramerKerVec P Q j = 0 := by
