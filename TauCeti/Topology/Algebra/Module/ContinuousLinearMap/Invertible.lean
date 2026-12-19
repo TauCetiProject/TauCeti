@@ -100,6 +100,12 @@ theorem isInvertible_id {R M : Type*} [Semiring R] [TopologicalSpace M] [AddComm
   rw [← ContinuousLinearEquiv.coe_refl]
   exact isInvertible_equiv
 
+/-- The inverse of the identity endomorphism is the identity. -/
+@[simp]
+theorem inverse_one {R M : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
+    [Module R M] : (1 : M →L[R] M).inverse = 1 := by
+  rw [one_def, inverse_id]
+
 /-- A continuous linear map equal to the equality cast between its fibres is invertible. -/
 theorem isInvertible_of_eq_cast {R M : Type*} [Semiring R] {V : M → Type*}
     [∀ x, AddCommMonoid (V x)] [∀ x, Module R (V x)] [∀ x, TopologicalSpace (V x)]
