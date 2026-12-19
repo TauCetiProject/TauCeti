@@ -373,15 +373,12 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
     ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
   -- The two reduced spaces are those of the levels `μ = ν` and `μ_V = 0`.
-  have hZ (x : M) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔ μ x = (ν : E →ₗ[ℝ] ℝ) := by
-    refine hμM.mem_orbitPreimageSubMulAction.trans
-      ⟨fun ⟨g, hg⟩ ↦ hg ▸ hν g, fun h ↦ ⟨1, ?_⟩⟩
-    rw [hν 1, h]
+  have hZ (x : M) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔ μ x = (ν : E →ₗ[ℝ] ℝ) :=
+    hμM.mem_orbitPreimageSubMulAction_iff_of_forall_eq hν
   have hL (v : V) : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
       hω).orbitPreimageSubMulAction 0 ↔
-        SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 := by
-    rw [SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction]
-    exact ⟨fun ⟨_, h⟩ ↦ by rw [← h, map_zero], fun h ↦ ⟨1, by rw [map_zero, h]⟩⟩
+        SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v = 0 :=
+    SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _
   -- Near `p`, the normal form carries the level `μ = ν` onto `G ×_K ({0} × μ_V⁻¹(0))`.
   have hlev (x : M) (hx : x ∈ Φ.source) : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) ↔
       ∃ g : G, ∃ v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
