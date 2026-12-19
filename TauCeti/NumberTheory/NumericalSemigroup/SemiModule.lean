@@ -344,7 +344,7 @@ theorem semiModuleJump_add_mul_left (hh : 0 < h) (hbdd : BddBelow A)
   rw [← semiModuleJump_add_mul hh hbdd hne k]
   simp only [semiModuleJump_def, Nat.cast_add, Nat.cast_mul, add_assoc, add_comm (m : ℤ)]
 
-/-- Membership of `a + m` supplies the nonempty set needed for the parameter shift. -/
+/-- If `a + m ∈ A`, increasing `m` by `k * h` raises the jump at `a` by `k`. -/
 theorem semiModuleJump_add_mul_left_of_mem (hh : 0 < h) (hbdd : BddBelow A)
     (ha : a + m ∈ A) (k : ℕ) :
     semiModuleJump (m + k * h) h A a = semiModuleJump m h A a + k :=

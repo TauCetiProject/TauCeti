@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
-import Mathlib.Algebra.Order.Monoid.WithTop
-import Mathlib.Logic.Equiv.Basic
 import TauCeti.Algebra.Group.Basic
 
 /-!
@@ -98,6 +96,8 @@ private theorem add_m_mem_of_shift (F : ExtendedSemiModule (m + k * h) h (fun i 
     have := F.φ_ne_bot_iff.mpr ha
     simpa [hψ] using this : ψ a ≠ ⊥)
   simp only [hψ] at hb
+  -- The inclusion ℕ → WithBot ℕ is definitionally the natural cast. Use the same cast
+  -- as for k so that exact_mod_cast can move the sum back to ℕ.
   change (n : WithBot ℕ) = ψ a at hn
   rw [← hn] at hb
   have hnk : n + k ≤ semiModuleJump (m + k * h) h F.A a := by
