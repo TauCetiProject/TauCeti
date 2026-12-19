@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -20,8 +21,9 @@ vector* `Matrix.cramerKerVec A P Q j` is `δ eⱼ - x`, where `x` is supported o
 `x_Q = cramer A_{P,Q} A_{P,j}` is the Cramer solution of `A_{P,Q} x_Q = δ A_{P,j}`. It lies in the
 kernel of the rows `P` of `A` over every commutative ring
 (`Matrix.submatrix_mulVec_cramerKerVec`), it vanishes for `j` in `Q`, and away from `Q` it is
-`δ eⱼ`. Cramer's rule, and hence the Cramer kernel vectors, commute with ring homomorphisms
-applied to the entries (`RingHom.map_cramer`, `RingHom.map_cramerKerVec`).
+`δ eⱼ`. Like Cramer's rule (`RingHom.map_cramer`, in `TauCeti.LinearAlgebra.Matrix.Adjugate.Basic`),
+the Cramer kernel vectors commute with ring homomorphisms applied to the entries
+(`RingHom.map_cramerKerVec`).
 
 Over a field, if `δ ≠ 0` and `A_{P,Q}` has size the rank of `A`, the rows `P` of `A` have the same
 kernel as `A`, and the Cramer kernel vectors of the columns outside `Q` form a basis of the kernel
@@ -116,12 +118,6 @@ theorem cramerKerVec_embedding (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n) 
   ext k
   simp [Pi.single_apply]
 
-/-- Cramer's rule is compatible with ring homomorphisms applied to the entries. -/
-theorem _root_.RingHom.map_cramer [CommRing S] {k : Type*} [Fintype k] [DecidableEq k]
-    (f : R →+* S) (B : Matrix k k R) (b : k → R) (a : k) :
-    f (cramer B b a) = cramer (B.map f) (f ∘ b) a := by
-  rw [cramer_apply, cramer_apply, RingHom.map_det, RingHom.mapMatrix_apply, map_updateCol]
-
 /-- The Cramer kernel vectors are compatible with ring homomorphisms applied to the entries,
 coordinatewise. -/
 theorem _root_.RingHom.map_cramerKerVec_apply [CommRing S] (f : R →+* S) (A : Matrix m n R)
@@ -131,7 +127,7 @@ theorem _root_.RingHom.map_cramerKerVec_apply [CommRing S] (f : R →+* S) (A : 
     rw [RingHom.map_det, RingHom.mapMatrix_apply, submatrix_map]
   by_cases hk : k ∈ Set.range Q
   · obtain ⟨a, rfl⟩ := hk
-    simp [cramerKerVec, Q.injective.extend_apply, RingHom.map_cramer, hdet, Pi.single_apply,
+    simp [cramerKerVec, Q.injective.extend_apply, RingHom.map_cramer_apply, hdet, Pi.single_apply,
       apply_ite f, ← submatrix_map, comp_def]
   · simp [cramerKerVec, extend_apply' _ _ _ hk, Pi.single_apply, apply_ite f, hdet]
 
