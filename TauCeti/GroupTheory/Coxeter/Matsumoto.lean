@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.BraidEquivalence
 public import TauCeti.GroupTheory.Coxeter.Dihedral
 public import TauCeti.GroupTheory.Coxeter.Geometric.Basic
+public import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
 # Matsumoto's theorem
