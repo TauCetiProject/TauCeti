@@ -28,11 +28,12 @@ open scoped ENNReal
 
 namespace TauCeti.Polynomial
 
-variable {ι : Type*} [Fintype ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
+variable {ι : Type*} [Fintype ι] [LinearOrder ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
   {ε δ ρ : ℝ}
 
-/-- At a marked time each nonzero integer vector has an image of controlled
-length. Otherwise its line would extend a flag at too small a height. -/
+/-- Suppose `F` agrees with the height under `T` on the nonzero rational subspaces
+at a marked time `t` with thresholds `δ ≤ ρ ≤ 1`. Then every nonzero integer vector
+`x` satisfies `δ / (Fintype.card ι + 1) ≤ ‖T x‖`. -/
 theorem le_norm_of_isMarked (hδρ : δ ≤ ρ) (hρ : ρ ≤ 1)
     {F : Submodule ℝ (ι → ℝ) → ℝ → ℝ} {t : ℝ}
     (h : TauCeti.IsMarked (rationalSubspaces ι) F δ ρ t)
@@ -43,7 +44,7 @@ theorem le_norm_of_isMarked (hδρ : δ ≤ ρ) (hρ : ρ ≤ 1)
   have hm := (lt_div_iff₀ (by positivity)).mp hsmall
   have hh : ‖T x‖ < δ :=
     lt_of_le_of_lt (le_mul_of_one_le_right (norm_nonneg _) (by simp)) hm
-  have hxW := (IsIntegralFrame.singleton hx hne).mem
+  have hxW := (IsIntegralFrame.singleton hx hne).mem_rationalSubspaces
   have hs : F (ℝ ∙ x) t < δ := by
     rw [he _ hxW]
     exact (rationalSubspaceHeight_span_singleton_le T hx).trans_lt hh
@@ -63,7 +64,8 @@ Suppose each nonzero rational subspace reaches height at least `ρ` along the po
 path `Q` at some time in `[a, b]`. This time can depend on the subspace. The times in
 `[a, b]` when some nonzero integer vector `x` satisfies `‖Q t x‖ < α` have measure at
 most `ε * (b - a)` on each nonempty interval. -/
-theorem exists_bound_of_heights (ι : Type*) [Fintype ι] (d : ℕ)
+theorem exists_volume_norm_lt_le_of_rationalSubspaceHeight (ι : Type*) [Fintype ι] [LinearOrder ι]
+    (d : ℕ)
     (hε : 0 < ε) (hρ : 0 < ρ) :
     ∃ α : ℝ, 0 < α ∧ ∀ (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
       (∀ x, IsPolynomialPath d (fun t ↦ Q t x)) → ∀ {a b : ℝ},
@@ -92,15 +94,18 @@ theorem exists_bound_of_heights (ι : Type*) [Fintype ι] (d : ℕ)
   rw [Real.volume_Icc, ENNReal.ofReal_of_nonpos (sub_nonpos.mpr (le_of_not_gt hab))]
   exact bot_le
 
-/-- For polynomial paths through the identity, a single threshold works
-for the given dimension, degree bound and fraction. -/
+/-- For every `ε > 0` there is an `α > 0` for all polynomial paths `Q` of degree at most `d`
+that pass through the identity in `[a, b]`. The times in this interval when some nonzero
+integer vector `x` satisfies `‖Q t x‖ < α` have measure at most `ε * (b - a)`. -/
 theorem exists_volume_norm_lt_le_of_eq_id (ι : Type*) [Fintype ι] (d : ℕ) (hε : 0 < ε) :
     ∃ α : ℝ, 0 < α ∧ ∀ (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
       (∀ x, IsPolynomialPath d (fun t ↦ Q t x)) → ∀ {a b : ℝ},
       (∃ t ∈ Icc a b, Q t = LinearMap.id) →
       volume {t ∈ Icc a b | ∃ x : ι → ℝ, IsIntegralVector x ∧ x ≠ 0 ∧ ‖Q t x‖ < α} ≤
         ENNReal.ofReal (ε * (b - a)) := by
-  obtain ⟨α, hα, hh⟩ := exists_bound_of_heights ι d hε zero_lt_one
+  let : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
+  obtain ⟨α, hα, hh⟩ :=
+    exists_volume_norm_lt_le_of_rationalSubspaceHeight ι d hε zero_lt_one
   refine ⟨α, hα, ?_⟩
   rintro Q hQ a b ⟨t, ht, he⟩
   apply hh Q hQ

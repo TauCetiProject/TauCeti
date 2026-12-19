@@ -22,6 +22,8 @@ consists of pure tensors.
 
 ## Main declarations
 
+* `TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent`: the coordinates in a basis of
+  the right factor are contractions against its coordinate functionals.
 * `TensorProduct.tensor_eq_of_forall_tensorComponent_eq`: contractions against a projective right
   factor detect equality.
 * `TensorProduct.tensor_eq_of_forall_dualDistrib_eq`: pure duals of two projective factors
@@ -82,6 +84,14 @@ universe u v w
 variable {R : Type u} {M : Type v} {N : Type w}
 variable [CommSemiring R] [AddCommMonoid M] [Module R M]
 variable [AddCommMonoid N] [Module R N]
+
+/-- The coordinates of a tensor in a basis `b` of the right factor are its contractions against
+the coordinate functionals of `b`. -/
+theorem equivFinsuppOfBasisRight_apply_eq_tensorComponent {ι : Type*} [DecidableEq ι]
+    (b : Module.Basis ι R N) (x : M ⊗[R] N) (i : ι) :
+    equivFinsuppOfBasisRight b x i = _root_.LinearMap.tensorComponent (b.coord i) x := by
+  rw [equivFinsuppOfBasisRight_apply, _root_.LinearMap.tensorComponent_def, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap]
 
 /-- Equality of all contractions against the right factor detects equality in a tensor product
 over a commutative semiring when the right factor is projective. -/

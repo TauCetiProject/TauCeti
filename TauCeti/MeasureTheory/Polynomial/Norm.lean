@@ -7,18 +7,20 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.UnmarkedTimes
 public import TauCeti.MeasureTheory.Polynomial.Sublevel
+import TauCeti.Analysis.Normed.Module.IntegralVectors
 
 /-!
-# Quantitative nondivergence for polynomial norms
+# Sublevel set bounds for polynomial norms
 
 A norm of a polynomial path has a scalar polynomial below it that attains
 the norm at any prescribed time. Only this property is needed to bound
 sublevel sets. Thus the target space, its dimension and its norm may
 vary with the candidate.
 
-The proof uses the interpolation and marking estimates in Kleinbock and
-Margulis, *Flows on homogeneous spaces and Diophantine approximation on
-manifolds* (1998), Proposition 3.2 and §4.
+This file supplies `UniformSublevelBounds` for the marking argument in
+`TauCeti.MeasureTheory.Measure.Lebesgue.UnmarkedTimes`. For the interpolation
+step, see Kleinbock and Margulis, *Flows on homogeneous spaces and
+Diophantine approximation on manifolds* (1998), Proposition 3.2.
 -/
 
 public section
@@ -48,16 +50,15 @@ theorem mono (h : IsPolynomialNorm d f) (hde : d ≤ e) : IsPolynomialNorm e f :
 
 end IsPolynomialNorm
 
-/-- A path with polynomial coordinates in the maximum norm. -/
+/-- The maximum norm of a polynomial path of degree at most `d` is a polynomial norm
+of degree at most `d`. -/
 theorem IsPolynomialPath.isPolynomialNorm
     {ι : Type*} [Fintype ι] {Q : ℝ → ι → ℝ}
     (h : IsPolynomialPath d Q) : IsPolynomialNorm d (fun t ↦ ‖Q t‖) := by
   refine ⟨h.continuous.norm, fun t ↦ ?_⟩
   by_cases hz : Q t = 0
   · exact ⟨0, by simp, by simp [hz], fun u ↦ by simp⟩
-  obtain ⟨j, _⟩ := Function.ne_iff.mp hz
-  have : Nonempty ι := ⟨j⟩
-  obtain ⟨i, hi⟩ := (IsGreatest.pi_norm (Q t)).1
+  obtain ⟨i, hi⟩ := exists_norm_apply_eq_pi_norm hz
   obtain ⟨p, hp, he⟩ := h.exists_polynomial i
   refine ⟨p, hp, ?_, fun u ↦ ?_⟩
   · rw [he, ← Real.norm_eq_abs]

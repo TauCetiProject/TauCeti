@@ -28,22 +28,26 @@ def IsIntegralVector (v : ι → ℝ) : Prop :=
   v ∈ Submodule.integralVectors ℤ (fun i : ι ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℤ] ℝ))
 
 /-- Test integrality one coordinate at a time. -/
-theorem isIntegralVector_iff {v : ι → ℝ} :
+@[simp] theorem isIntegralVector_iff {v : ι → ℝ} :
     IsIntegralVector v ↔ ∀ i, ∃ z : ℤ, (z : ℝ) = v i :=
   Submodule.mem_integralVectors_iff ℤ (fun i : ι ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℤ] ℝ))
     (v := v)
+
+/-- The maximum norm of a nonzero vector is the norm of one coordinate. -/
+theorem exists_norm_apply_eq_pi_norm [Fintype ι] {E : Type*} [NormedAddCommGroup E]
+    {v : ι → E} (hv : v ≠ 0) : ∃ i, ‖v i‖ = ‖v‖ := by
+  obtain ⟨j, _⟩ := Function.ne_iff.mp hv
+  have : Nonempty ι := ⟨j⟩
+  exact (IsGreatest.pi_norm v).1
 
 /-- The maximum norm of an integral vector is a natural number. -/
 theorem IsIntegralVector.exists_nat_norm [Fintype ι] {v : ι → ℝ} (h : IsIntegralVector v) :
     ∃ n : ℕ, ‖v‖ = n := by
   by_cases hz : v = 0
   · exact ⟨0, by simp [hz]⟩
-  obtain ⟨j, _⟩ := Function.ne_iff.mp hz
-  have : Nonempty ι := ⟨j⟩
-  obtain ⟨i, hi⟩ := (IsGreatest.pi_norm v).1
+  obtain ⟨i, hi⟩ := exists_norm_apply_eq_pi_norm hz
   obtain ⟨z, he⟩ := isIntegralVector_iff.mp h i
   refine ⟨z.natAbs, ?_⟩
-  change ‖v i‖ = ‖v‖ at hi
   rw [← hi, ← he]
   simp
 

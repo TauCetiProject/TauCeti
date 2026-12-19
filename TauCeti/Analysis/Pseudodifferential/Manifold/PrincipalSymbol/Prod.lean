@@ -21,6 +21,10 @@ at `(x, y)` has the components `ξ = ζ ∘ dι₁` on `T_xM₁` and `η = ζ �
 inclusions `ι₁ = (·, y)` and `ι₂ = (x, ·)` of the factors (`TauCeti.prodCotangentFst`,
 `TauCeti.prodCotangentSnd`), and `ζ = 0` exactly when `ξ = 0` and `η = 0`
 (`TauCeti.prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff`).
+The components are natural under products of diffeomorphisms
+(`Diffeomorph.prodCongrProdEuclidean`): pulling `ζ` back along `(h₁, h₂)` pulls back `ξ` along
+`h₁` and `η` along `h₂` (`TauCeti.prodCotangentFst_comp_mfderiv_prodCongrProdEuclidean`,
+`TauCeti.prodCotangentSnd_comp_mfderiv_prodCongrProdEuclidean`).
 
 A smooth positively homogeneous function `s(x, ξ)` of degree `m` on the cotangent bundle of `M₁`
 (`TauCeti.homogeneousCotangentSymbols`), such as the principal symbol of an operator on `M₁`, lifts
@@ -78,6 +82,9 @@ nonzero covectors with `ξ = 0`.
 * `TauCeti.prodCotangentFst_innerSL_comp_mvfderiv`,
   `TauCeti.prodCotangentSnd_innerSL_comp_mvfderiv`: the components of a covector read in a product
   chart are the blocks of its frequency.
+* `TauCeti.prodCotangentFst_comp_mfderiv_prodCongrProdEuclidean`,
+  `TauCeti.prodCotangentSnd_comp_mfderiv_prodCongrProdEuclidean`: the components of a covector
+  pulled back along a product of diffeomorphisms are the pullbacks of its components.
 * `TauCeti.conicCutoffFstCotangentSymbol_mem_homogeneousCotangentSymbols`,
   `TauCeti.conicCutoffSndCotangentSymbol_mem_homogeneousCotangentSymbols`: the cut-off lifts are
   smooth positively homogeneous functions on the cotangent bundle of `M₁ × M₂`.
@@ -239,6 +246,41 @@ theorem prodCotangentSnd_smul (p : M₁ × M₂) (t : ℝ)
     (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
     prodCotangentSnd p (t • ζ) = t • prodCotangentSnd p ζ :=
   ContinuousLinearMap.smul_comp _ _ _
+
+section Diffeomorph
+
+variable {M₁' M₂' : Type*} [TopologicalSpace M₁'] [ChartedSpace (CoordinateSpace n₁) M₁']
+  [TopologicalSpace M₂'] [ChartedSpace (CoordinateSpace n₂) M₂']
+  (h₁ : M₁ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₁), 𝓘(ℝ, CoordinateSpace n₁)⟯ M₁')
+  (h₂ : M₂ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₂), 𝓘(ℝ, CoordinateSpace n₂)⟯ M₂')
+
+/-- **The first component of a pulled-back covector.** Pull a covector `ζ` at `(h₁ x, h₂ y)` back
+along the product `(h₁, h₂)` of diffeomorphisms. Its component on the first factor is the pullback
+`ξ ∘ dh₁` of the component `ξ` of `ζ` on the first factor. -/
+theorem prodCotangentFst_comp_mfderiv_prodCongrProdEuclidean (p : M₁ × M₂)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (h₁.prodCongrProdEuclidean h₂ p) →L[ℝ] ℝ) :
+    prodCotangentFst p (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+        𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (h₁.prodCongrProdEuclidean h₂) p)) =
+      (prodCotangentFst (h₁.prodCongrProdEuclidean h₂ p) ζ).comp
+        (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ p.1) := by
+  simp only [prodCotangentFst_apply, ContinuousLinearMap.comp_assoc]
+  exact congrArg ζ.comp
+    (Diffeomorph.mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_left h₁ h₂ (by simp) p)
+
+/-- **The second component of a pulled-back covector.** Pull a covector `ζ` at `(h₁ x, h₂ y)` back
+along the product `(h₁, h₂)` of diffeomorphisms. Its component on the second factor is the
+pullback `η ∘ dh₂` of the component `η` of `ζ` on the second factor. -/
+theorem prodCotangentSnd_comp_mfderiv_prodCongrProdEuclidean (p : M₁ × M₂)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (h₁.prodCongrProdEuclidean h₂ p) →L[ℝ] ℝ) :
+    prodCotangentSnd p (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+        𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (h₁.prodCongrProdEuclidean h₂) p)) =
+      (prodCotangentSnd (h₁.prodCongrProdEuclidean h₂ p) ζ).comp
+        (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ p.2) := by
+  simp only [prodCotangentSnd_apply, ContinuousLinearMap.comp_assoc]
+  exact congrArg ζ.comp
+    (Diffeomorph.mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_right h₁ h₂ (by simp) p)
+
+end Diffeomorph
 
 /-- For positively homogeneous `q`, `q'` of a common degree `k` on the cotangent bundles of two
 manifolds, the ratio `q / (q + q')` is homogeneous of degree `0`: scaling both covectors by `c > 0`
