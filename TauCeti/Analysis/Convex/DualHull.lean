@@ -168,8 +168,13 @@ theorem Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le {W X : Type*}
   have hν : (K.mkQ.dualMap ∘ fun x : s ↦ K.liftQ (ν x) (hK x x.property)) = fun x : s ↦ ν x := by
     ext
     simp
-  simpa [LinearMap.image_convexHull, ← range_comp, hν, ← image_eq_range, LinearMap.dualMap_apply',
-    Submodule.liftQ_mkQ] using mem_image_of_mem K.mkQ.dualMap hmem
+  have himage : K.mkQ.dualMap '' ((fun x : s ↦ K.liftQ (ν x) (hK x x.property)) '' univ) =
+      ν '' s := by
+    rw [image_univ, ← range_comp, hν, ← image_eq_range]
+  have hp' : K.mkQ.dualMap (K.liftQ p hpK) = p := by
+    rw [LinearMap.dualMap_apply', Submodule.liftQ_mkQ]
+  have hmem' := mem_image_of_mem K.mkQ.dualMap hmem
+  rwa [LinearMap.image_convexHull, himage, hp'] at hmem'
 
 /-- **Convex hulls of finitely many continuous functionals by support functions.** For a finite
 family `ν` of continuous linear functionals on a real topological vector space of any dimension,
