@@ -115,11 +115,6 @@ local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] Eucli
 
 local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
-/-- The real line read in the Lie algebra `u(1)` of the circle: `t ↦ t ξ` for the generator `ξ` of
-`t ↦ exp (i t)`. -/
-local notation "ι₁" => ContinuousLinearMap.toSpanSingleton ℝ (M₁ := EuclideanSpace ℝ (Fin 1))
-  (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ))
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (finrank ℝ V = 4)]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
   {b : OrthonormalBasis (Fin 4) ℝ V}
@@ -215,7 +210,7 @@ theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff (hε : ε' = -ε)
     (θ : SmoothForm IB B ℝ 1) (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y) (x : B) :
     s.halfSpinorDiracOperator o hQ b ρ hρ hs
         (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-          (SmoothForm.mapCoeff ι₁ θ))
+          (SmoothForm.mapCoeff realToCircleLieAlgebra θ))
         cov hε hcov ψ x =
       s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x +
         (Complex.I / 2) • s.cliffordMul o hQ b ρ hρ hε x
@@ -224,7 +219,7 @@ theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff (hε : ε' = -ε)
   have key : ∀ w, AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
       (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
         (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-          (SmoothForm.mapCoeff ι₁ θ))) ψ x w =
+          (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) ψ x w =
       AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε)
         (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
           A') ψ x w +
@@ -254,7 +249,7 @@ theorem halfSpinorDiracOperator_add_mpullback_proj_circleLogDeriv_smul (hε : ε
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x) :
     s.halfSpinorDiracOperator o hQ b ρ hρ hs
         (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-          (SmoothForm.mapCoeff ι₁ ((-2 : ℝ) • u.circleLogDeriv)))
+          (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv)))
         cov hε hcov (fun y ↦ (u y : ℂ) • ψ y) x =
       (u x : ℂ) • s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x := by
   rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def]

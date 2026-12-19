@@ -105,11 +105,6 @@ local notation "OrthogonalLieAlgebra(" n ")" => GroupLieAlgebra IO(n) EuclideanO
 
 local notation "IC(" n ")" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1)
 
-/-- The real line read in the Lie algebra `u(1)` of the circle: `t ↦ t ξ` for the generator `ξ` of
-`t ↦ exp (i t)`. -/
-local notation "ι₁" => ContinuousLinearMap.toSpanSingleton ℝ (M₁ := EuclideanSpace ℝ (Fin 1))
-  (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ))
-
 namespace TauCeti.SpinCStructure
 
 /-- The proof that the standard form on `ℝⁿ`, `n ≥ 1`, is nonzero, on which `Spinᶜ(n)` depends. -/
@@ -305,19 +300,13 @@ theorem covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_hal
     (v : TangentSpace IB x) :
     AssociatedBundle.covariantDerivative (s.connectionForm hs A
         (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-          (SmoothForm.mapCoeff ι₁ θ))) ψ x v =
+          (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) ψ x v =
       AssociatedBundle.covariantDerivative (s.connectionForm hs A A') ψ x v +
         ((θ.val x ![v] : ℂ) / 2 * Complex.I) • ψ x := by
   rw [covariantDerivative_connectionForm_add_mpullback_proj_apply_halfSpinorBundle]
   congr 2
   -- Read in `ℂ`, the value `θ(v) ξ` of `i θ` is `θ(v) i`.
-  have hξ : mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 (ι₁ (θ.val x ![v])) =
-      (θ.val x ![v] : ℂ) * Complex.I :=
-    (congrArg (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1)
-      (DFunLike.congr_fun (ContinuousLinearMap.toSpanSingleton_apply_map_one ℝ _ :
-        ι₁ = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) _)).trans
-      (mvfderiv_coe_mfderiv_circleExp_apply _)
-  rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, hξ]
+  rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, mvfderiv_coe_realToCircleLieAlgebra]
   ring
 
 /-- **Gauge covariance of the `Spinᶜ` connection on the half-spinors.** For a smooth map
@@ -333,7 +322,7 @@ theorem covariantDerivative_connectionForm_add_mpullback_proj_circleLogDeriv_smu
     (v : TangentSpace IB x) :
     AssociatedBundle.covariantDerivative (s.connectionForm hs A
         (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-          (SmoothForm.mapCoeff ι₁ ((-2 : ℝ) • u.circleLogDeriv))))
+          (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv))))
         (fun y ↦ (u y : ℂ) • ψ y) x v =
       (u x : ℂ) • AssociatedBundle.covariantDerivative (s.connectionForm hs A A') ψ x v := by
   -- Translating the `Spinᶜ` connection form by the central lift of `-2 λ_u` intertwines `u`
