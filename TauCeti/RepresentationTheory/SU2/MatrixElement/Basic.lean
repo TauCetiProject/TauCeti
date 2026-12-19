@@ -37,6 +37,7 @@ follow from the corresponding properties of the unitary model. Since the centre 
 * `TauCeti.SU2.unitaryModel_single`: the basis expansion `T(g) e_m = ∑_{m'} D_{m'm}(g) e_{m'}`.
 * `TauCeti.SU2.matrixElement_eq_entrySum`: the explicit polynomial formula for `D^j_{m'm}(g)`.
 * `TauCeti.SU2.matrixElement_spinHalf`: in spin `1/2` the matrix of `T(g)` is `g`.
+* `TauCeti.SU2.matrixElement_last_last`: the highest-weight element `D^j_{jj}(g) = g₀₀^{2j}`.
 * `TauCeti.SU2.matrixElement_mul`: the group law `D(gh) = D(g) D(h)`.
 * `TauCeti.SU2.matrixElement_inv`: unitarity, `D_{m'm}(g⁻¹) = conj D_{mm'}(g)`.
 * `TauCeti.SU2.sum_conj_matrixElement_mul_matrixElement`,
@@ -216,6 +217,17 @@ theorem matrixElement_spinHalf (i j : Fin 2) (g : SU2) :
     matrixElement 1 i j g = (g : Matrix (Fin 2) (Fin 2) ℂ) (Fin.rev i) (Fin.rev j) := by
   rw [matrixElement_eq_entrySum]
   fin_cases i <;> fin_cases j <;> simp [entrySum_def, sum_range_succ]
+
+/-- **The highest-weight matrix element.** `D^j_{jj}(g) = g₀₀^{2j}`, the `d`-th power of the
+top-left entry of `g`, where `j = d / 2`. -/
+theorem matrixElement_last_last (g : SU2) :
+    matrixElement d (Fin.last d) (Fin.last d) g = (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 ^ d := by
+  rw [matrixElement_eq_entrySum, entrySum_def, Fin.val_last, sum_eq_single 0]
+  · have h : (0 : ℝ) < (d ! : ℝ) := by positivity
+    simp [← sq, Real.sqrt_sq h.le, h.ne']
+  · intro s _ hs
+    exact ite_eq_right (by omega)
+  · simp
 
 /-! ### The group law, unitarity and the centre -/
 

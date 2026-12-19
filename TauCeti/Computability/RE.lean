@@ -33,6 +33,7 @@ computable pieces:
   graphs, ranges, partial images, and partial preimages of c.e. sets are c.e.;
 * `Set.Finite.computablePred`, `Set.Infinite.of_not_computablePred`: membership in a finite set is
   computable, so every noncomputable set is infinite;
+* `Set.computablePred_mem_setOf_even`: the set of even numbers is computable;
 * `Nat.computablePred_mem_pairColumn`: membership in a fixed column `e.pairColumn` is computable.
 
 ## References
@@ -228,6 +229,11 @@ theorem Finite.computablePred {A : Set α} (hA : A.Finite) : ComputablePred (· 
 /-- Every set whose membership predicate is not computable is infinite. -/
 theorem Infinite.of_not_computablePred {A : Set α} (h : ¬ComputablePred (· ∈ A)) : A.Infinite :=
   fun hfin => h hfin.computablePred
+
+/-- The set of even numbers is computable. -/
+theorem computablePred_mem_setOf_even : ComputablePred (· ∈ {n : ℕ | Even n}) :=
+  (Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
+    (Primrec.const 0)).computablePred.of_eq fun _ => Nat.even_iff.symm
 
 end Set
 

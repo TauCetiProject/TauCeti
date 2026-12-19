@@ -20,7 +20,9 @@ subsets that exhausts it in the sense that every compact subset lies in one of t
 Conversely, compact subsets `Kₙ ⊆ U` of the ambient space with `Kₙ ⊆ interior Kₙ₊₁` that cover
 a subset `U` trace a compact exhaustion of the subspace `U` (`CompactExhaustion.subtype`); such
 a `U` is open (`TauCeti.isOpen_of_subset_interior_succ`). Each stage of a compact exhaustion is a
-compact space (`CompactExhaustion.compactSpace_apply`).
+compact space (`CompactExhaustion.compactSpace_apply`), and a point outside the stage `K (N + 1)`
+lies in a shell `K (n + 2) \ interior (K (n + 1))` with `N ≤ n`
+(`CompactExhaustion.exists_le_mem_diff_interior_of_notMem`).
 
 In an R₁ space, a locally compact σ-compact open set is the union of an increasing sequence of
 open sets with compact closures inside it (`IsOpen.exists_iUnion_isOpen_isCompact_closure`).
@@ -130,6 +132,16 @@ theorem subtype_apply (n : ℕ) :
 /-- Each stage of a compact exhaustion is a compact space. -/
 instance compactSpace_apply (K : CompactExhaustion X) (n : ℕ) : CompactSpace (K n) :=
   isCompact_iff_compactSpace.mp (K.isCompact n)
+
+/-- A point outside the stage `K (N + 1)` of a compact exhaustion lies in a shell
+`K (n + 2) \ interior (K (n + 1))` of some level `n ≥ N`. -/
+theorem exists_le_mem_diff_interior_of_notMem (K : CompactExhaustion X) {x : X} {N : ℕ}
+    (hx : x ∉ K (N + 1)) : ∃ n, N ≤ n ∧ x ∈ K (n + 2) \ interior (K (n + 1)) := by
+  have hN : N + 1 < K.find x := not_le.1 (K.mem_iff_find_le.not.1 hx)
+  obtain ⟨n, hn⟩ : ∃ n, K.find x = n + 2 := ⟨K.find x - 2, by omega⟩
+  refine ⟨n, by omega, by rw [← hn]; exact K.mem_find x, fun h ↦ ?_⟩
+  have := K.mem_iff_find_le.1 (interior_subset h)
+  omega
 
 end CompactExhaustion
 

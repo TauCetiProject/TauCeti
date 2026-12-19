@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Functor
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
 
 /-!
 # Pushforward of sheaves of modules is lax symmetric monoidal
@@ -64,6 +66,8 @@ maps of the pullback along a composite are the composites of the comparison maps
   presheaves;
 * `SheafOfModules.pushforward_μ_app_tmul`: on sections, the tensor map of the pushforward sends
   the class of `m ⊗ n` to the class of `m ⊗ n`;
+* `TauCeti.SheafOfModules.isIso_pushforward_μ_of_surjective`: the tensor map is invertible for
+  a cocontinuous functor with sectionwise surjective coefficients;
 * `SheafOfModules.isMonoidal_pushforwardComp_hom`: composing pushforwards is compatible with their
   lax monoidal structures;
 * `SheafOfModules.isMonoidal_pushforwardCongr_hom`: identifying equal coefficient maps is
@@ -480,8 +484,7 @@ variable {E : Type u} [SmallCategory E] {L : GrothendieckTopology E}
 /-- The unit map of the pullback along a composite is the composite of the unit maps of the two
 pullbacks, through the composition isomorphism `SheafOfModules.pullbackComp`. -/
 lemma pullback_comp_η :
-    Functor.OplaxMonoidal.η (pullback.{u} (F := F ⋙ G)
-        (R := ringCatSheaf T) (φ ≫ (F.sheafPushforwardContinuous RingCat.{u} J K).map ψ)) =
+    Functor.OplaxMonoidal.η (pullback.{u} (pushforwardCompHom φ ψ)) =
       (pullbackComp φ ψ).inv.app (𝟙_ _) ≫
         (pullback ψ).map (Functor.OplaxMonoidal.η (pullback φ)) ≫
         Functor.OplaxMonoidal.η (pullback ψ) := by
@@ -496,8 +499,7 @@ two pullbacks, through the composition isomorphism `SheafOfModules.pullbackComp`
 `SheafOfModules.pullback_comp_η`, this says that the composition isomorphism of pullbacks is an
 isomorphism of oplax monoidal functors. -/
 lemma pullback_comp_δ (M N : SheafOfModules.{u} (ringCatSheaf S)) :
-    Functor.OplaxMonoidal.δ (pullback.{u} (F := F ⋙ G) (R := ringCatSheaf T)
-        (φ ≫ (F.sheafPushforwardContinuous RingCat.{u} J K).map ψ)) M N =
+    Functor.OplaxMonoidal.δ (pullback.{u} (pushforwardCompHom φ ψ)) M N =
       (pullbackComp φ ψ).inv.app (M ⊗ N) ≫
         (pullback ψ).map (Functor.OplaxMonoidal.δ (pullback φ) M N) ≫
         Functor.OplaxMonoidal.δ (pullback ψ) _ _ ≫
@@ -512,5 +514,47 @@ lemma pullback_comp_δ (M N : SheafOfModules.{u} (ringCatSheaf S)) :
 end Comp
 
 end SheafOfModules
+
+open SheafOfModules (pushforward pushforward_μ presheafPushforward_μ)
+open Functor.LaxMonoidal
+
+namespace TauCeti.SheafOfModules
+
+variable {C D : Type u} [SmallCategory C] [SmallCategory D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D}
+  {F : C ⥤ D} [F.IsContinuous J K] {S : Sheaf J CommRingCat.{u}} {R : Sheaf K CommRingCat.{u}}
+
+/-- A continuous and cocontinuous functor with sectionwise surjective coefficient map
+preserves tensor products of module sheaves under pushforward. -/
+theorem isIso_pushforward_μ_of_surjective [F.IsCocontinuous J K]
+    (φ : ringCatSheaf S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj (ringCatSheaf R))
+    (hφ : ∀ U, Function.Surjective (φ.hom.app U))
+    (M N : SheafOfModules.{u} (ringCatSheaf R)) :
+    IsIso (μ (pushforward φ) M N) := by
+  let P := presheafPushforward.{u} φ
+  let L := PresheafOfModules.sheafification.{u} (𝟙 (ringCatSheaf S).obj)
+  let α : S.obj ⟶ F.op ⋙ R.obj := commRingCatHom (F := F) (R := R) (S := S) φ
+  have hα (U : Cᵒᵖ) : Function.Surjective (α.app U) := by
+    rw [commRingCatHom_app φ]
+    exact hφ U
+  have hc := TauCeti.PresheafOfModules.isIso_pushforward_μ_of_surjective F α hα M.val N.val
+  have hi : IsIso (μ P M.val N.val) := by
+    rw [presheafPushforward_μ φ]
+    exact hc
+  have hη : IsIso (L.map ((presheafPushforward φ).map
+      ((sheafificationForgetAdjunction R).unit.app (M.val ⊗ N.val)))) := by
+    rw [presheafPushforward_def (F := F) (S := S) (R := R) φ,
+      sheafificationForgetAdjunction_unit_app R (M.val ⊗ N.val)]
+    exact isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app
+      (S := ringCatSheaf S) (R := ringCatSheaf R) φ.hom _
+  have h : IsIso (L.map (μ P M.val N.val ≫
+      P.map (μ (SheafOfModules.forget (ringCatSheaf R)) M N))) := by
+    rw [forget_μ R M N, L.map_comp, P.map_comp, L.map_comp]
+    infer_instance
+  rw [pushforward_μ φ, isIso_comp_left_iff]
+  -- The underlying presheaf of a pushforward is P applied to the underlying presheaf.
+  exact IsIso.comp_isIso' h (Iso.isIso_hom _)
+
+end TauCeti.SheafOfModules
 
 end

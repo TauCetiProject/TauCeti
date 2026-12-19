@@ -215,7 +215,7 @@ theorem fg_sections_top [IsNoetherianRing Γ(X, ⊤)] (hX : ∀ y : X, coheight 
         have := fg_sections_add_ofPoint (D := E + (n : ℤ) • WeilDivisor.ofPoint y) (hfin y) ih
         rwa [add_assoc, ← add_one_zsmul] at this
     · refine fg_sections_of_le (add_le_of_nonpos_right fun z ↦ ?_) hE
-      simp only [Finsupp.coe_smul, Pi.smul_apply, Finsupp.coe_zero, Pi.zero_apply, smul_eq_mul]
+      simp only [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_zero, Pi.zero_apply, smul_eq_mul]
       exact mul_nonpos_of_nonpos_of_nonneg hn.le
         (WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg y) z)
   induction D using Finsupp.induction with

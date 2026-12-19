@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.Embedding.Extend
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.HomotopyKSheaf
 public import TauCeti.Topology.Sheaves.KSheaf.IntervalDiagram
+import Mathlib.Data.Finset.Interval
 
 /-!
 # The virtual cochain complex of an implicit atlas
@@ -32,7 +33,7 @@ class of `𝒜` is read off from it in degree `d`.
 Every partial complex for the set `B` is concentrated in cochain degrees `q ≤ d + m_B`: it is a
 complex of chains in degrees `d + m_B - q`, extended to `ℤ` along
 `ComplexShape.embeddingUpIntLE (d + m_B)`. The total is formed in these chain degrees and extended
-back:
+back (`TopCat.KPresheaf.intervalDiagramTotal`):
 
 * `TauCeti.ImplicitAtlas.Core.partialVirtualChainDiagram`: for each compact `K`, the interval
   diagram of the `R_IJ(K)` restricted to chain degrees, as a presheaf on the compact sets;
@@ -59,17 +60,17 @@ also proves the first checks of the construction.
 
 * **Homotopy K-sheaf.** On a locally compact Hausdorff space, `C_vir(−; B)` is a homotopy
   K-sheaf (`TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_virtualComplex`), by Pardon's Lemma A.8.1
-  (`TopCat.KPresheaf.isHomotopyKSheaf_comp_intervalDiagramTotalFunctor_comp_extendFunctor`):
-  the partial complexes are homotopy K-sheaves in every cochain grading
-  (`isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor` in the namespace
-  `TauCeti.ImplicitAtlas.Core`).
+  (`TopCat.KPresheaf.isHomotopyKSheaf_intervalDiagramTotal`): the partial complexes are homotopy
+  K-sheaves (`TauCeti.ImplicitAtlas.Core.isHomotopyKSheaf_partialVirtualComplex`) concentrated in
+  the cochain degrees `≤ d + m_B`.
   Together with the purity of the partial complexes, which is not treated here, this is the input
   of the comparison of the virtual cohomology with Čech cohomology.
 
 The complexes are built from the core of an atlas (`TauCeti.ImplicitAtlas.Core`), with the virtual
 dimension `d` as a parameter. For an implicit atlas without boundary the relative and absolute
 virtual complexes of Pardon coincide. For an atlas with boundary
-(`TauCeti.ImplicitAtlasWithBoundary`) this is the relative virtual complex `C_vir(K rel ∂; B)`.
+(`TauCeti.ImplicitAtlasWithBoundary`) this is the relative virtual complex `C_vir(K rel ∂; B)`; the
+absolute one is in `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Absolute`.
 
 ## References
 
@@ -115,9 +116,8 @@ homological grading, with the weighted interval arrows. It is a presheaf on the 
 @[expose]
 def partialVirtualChainDiagram (B : Finset A) :
     (Compacts (TopCat.of X))ᵒᵖ ⥤ IntervalDiagram (Set.Iic B) (ChainComplex (ModuleCat.{u} k) ℕ) :=
-  (𝒜.partialVirtualDiagram k hΓ d B ⋙ (Functor.whiskeringRight _ _ _).obj
-    ((ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).restrictionFunctor
-      (ModuleCat.{u} k))).flip
+  TopCat.KPresheaf.intervalDiagramRestriction (𝒜.partialVirtualDiagram k hΓ d B)
+    (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
 
 /-- The value of the diagram of `K` on an interval `I ⊆ J` is the partial virtual complex `R_IJ(K)`
 in chain degrees. -/
@@ -158,8 +158,8 @@ so that a flag of length `p` lowers the cochain degree by `p`. -/
 @[expose]
 def virtualComplex (B : Finset A) :
     TopCat.KPresheaf (CochainComplex (ModuleCat.{u} k) ℤ) (TopCat.of X) :=
-  𝒜.partialVirtualChainDiagram k hΓ d B ⋙ IntervalDiagram.totalFunctor _ _ ⋙
-    (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))).extendFunctor _
+  TopCat.KPresheaf.intervalDiagramTotal (𝒜.partialVirtualDiagram k hΓ d B)
+    (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
 
 /-- The virtual cochain complex of a compact set `K` is the total of the diagram of partial
 virtual complexes of `K` in chain degrees, extended to cochain degrees. -/
@@ -257,49 +257,21 @@ theorem isZero_virtualComplex_obj_of_isEmpty [IsEmpty X] (B : Finset A)
 
 /-! ### The virtual complex is a homotopy K-sheaf -/
 
-/-- The values of the diagram of partial virtual complexes in chain degrees on an interval
-`I ⊆ J`, read in cochain degrees `n - •` for any integer `n`, are the invariant chains of the
-deformation pairs in these degrees. -/
-private def partialVirtualChainDiagramCompEvaluationIso (B : Finset A)
-    (x : NonemptyInterval (Set.Iic B)) (n : ℤ) :
-    𝒜.deformationPairPresheaf x.fst.val x.snd.property ⋙ invariantChainsFunctor ρ k B n ≅
-      𝒜.partialVirtualChainDiagram k hΓ d B ⋙ (evaluation _ _).obj (op x) ⋙
-        (ComplexShape.embeddingUpIntLE n).extendFunctor _ :=
-  let Φ := 𝒜.deformationPairPresheaf x.fst.val x.snd.property ⋙
-    TopPair.diagonalChainActionFunctor (partialVirtualCoefficients ρ k B) ⋙ lim
-  let eN := ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
-  let en := ComplexShape.embeddingUpIntLE n
-  -- the invariant chains in degrees `n - •` are the limit of the diagonal action, extended
-  have h₀ : 𝒜.deformationPairPresheaf x.fst.val x.snd.property ⋙ invariantChainsFunctor ρ k B n =
-      Φ ⋙ en.extendFunctor _ := rfl
-  -- the values of the diagram are the partial complexes, in degrees `d + m_B - •`, restricted
-  have h₁ : 𝒜.partialVirtualChainDiagram k hΓ d B ⋙ (evaluation _ _).obj (op x) ⋙
-      en.extendFunctor _ =
-        Φ ⋙ (eN.extendFunctor _ ⋙ eN.restrictionFunctor _) ⋙ en.extendFunctor _ := by
-    rw [← Functor.assoc, partialVirtualChainDiagram, flip_comp_evaluation]
-    rfl
-  eqToIso h₀ ≪≫ Functor.isoWhiskerLeft Φ ((Functor.leftUnitor _).symm ≪≫
-    Functor.isoWhiskerRight (eN.extendFunctorCompRestrictionFunctorIso _).symm
-      (en.extendFunctor _)) ≪≫ eqToIso h₁.symm
-
 include hΓ in
 /-- **The virtual cochain complex is a homotopy K-sheaf** (Pardon, Lemma A.8.1). For an implicit
 atlas on a locally compact Hausdorff space and coefficients in a commutative ring in which the
 orders of the isotropy groups are units, the virtual cochain complex `K ↦ C_vir(K; B)` of a finite
 set `B` of indices is a homotopy K-sheaf: it is the flag total of the interval diagram of the
-partial virtual complexes, which are homotopy K-sheaves in every cochain grading. -/
+partial virtual complexes, which are homotopy K-sheaves concentrated in the cochain degrees
+`≤ d + m_B`. -/
 theorem isHomotopyKSheaf_virtualComplex [T2Space X] [LocallyCompactSpace X] (B : Finset A) :
     (𝒜.virtualComplex k hΓ d B).IsHomotopyKSheaf := by
-  have hF (x : NonemptyInterval (Set.Iic B)) (n : ℤ) :
-      TopCat.KPresheaf.IsHomotopyKSheaf (𝒜.partialVirtualChainDiagram k hΓ d B ⋙
-        (evaluation _ _).obj (op x) ⋙ (ComplexShape.embeddingUpIntLE n).extendFunctor _) :=
-    (𝒜.isHomotopyKSheaf_deformationPairPresheaf_comp_invariantChainsFunctor hΓ x.fst.val
-      x.snd.property n).of_iso (𝒜.partialVirtualChainDiagramCompEvaluationIso k hΓ d B x n)
-  -- the subsets of `B` are finitely many
-  have : Finite (Set.Iic B) := (B.powerset.finite_toSet.subset fun I hI ↦
-    Finset.mem_coe.2 (Finset.mem_powerset.2 hI)).to_subtype
-  exact TopCat.KPresheaf.isHomotopyKSheaf_comp_intervalDiagramTotalFunctor_comp_extendFunctor
-    (𝒜.partialVirtualChainDiagram k hΓ d B) hF (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))
+  exact TopCat.KPresheaf.isHomotopyKSheaf_intervalDiagramTotal _ _
+    (fun x ↦ 𝒜.isHomotopyKSheaf_partialVirtualComplex hΓ d x.unop.fst.val x.unop.snd.property)
+    fun x K ↦ by
+      -- The partial virtual complexes are invariant chains, concentrated in degrees `≤ d + m_B`.
+      rw [partialVirtualDiagram_obj, partialVirtualComplex, Functor.comp_obj]
+      exact isStrictlySupported_invariantChainsFunctor_obj k B _ _
 
 end Core
 

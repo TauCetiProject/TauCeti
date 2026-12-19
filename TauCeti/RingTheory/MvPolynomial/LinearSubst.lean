@@ -87,6 +87,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
   substitution in two variables, the coefficient of `X₀ᵏ X₁ˡ` in its own image is `aᵏ dˡ`.
 * `MvPolynomial.IsHomogeneous.linearSubst`: the substitution preserves homogeneity.
 * `MvPolynomial.totalDegree_linearSubst_le`: linear substitution does not increase total degree.
+* `MvPolynomial.totalDegree_linearSubst`: an invertible linear substitution preserves total
+  degree.
 * `MvPolynomial.IsHomogeneous.linearSubst_smul`: rescaling the matrix by `c` rescales a form
   of degree `n` by `cⁿ`.
 * `MvPolynomial.homogeneousComponent_linearSubst`: the substitution commutes with taking
@@ -177,7 +179,7 @@ theorem coeff_linearSubst_eq_coeff_rescale_of_least_weight {Γ : Type*} [AddComm
     intro α hα
     have hsupport : (monomial β r + p).support = (monomial β r).support ∪ p.support :=
       Finsupp.support_add_eq (disjoint_support_monomial hβ hr)
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply]
     rw [hm α (fun γ hγ ↦ hα γ (hsupport ▸ Finset.mem_union_left _ hγ)),
       hp α (fun γ hγ ↦ hα γ (hsupport ▸ Finset.mem_union_right _ hγ))]
   | mul_X p i hp =>
@@ -412,6 +414,17 @@ theorem totalDegree_linearSubst_le (M : Matrix σ σ R) (p : MvPolynomial σ R) 
   refine (totalDegree_aeval_le (D := 1) p fun i _ ↦ ?_).trans_eq (mul_one _)
   exact (IsHomogeneous.sum _ _ _ fun j _ ↦ isHomogeneous_C_mul_X (M i j) j).totalDegree_le
 
+/-- A linear change of variables by an invertible matrix preserves the total degree. -/
+@[simp]
+theorem totalDegree_linearSubst [DecidableEq σ] (M : GL σ R) (p : MvPolynomial σ R) :
+    (linearSubst M.val p).totalDegree = p.totalDegree := by
+  refine (totalDegree_linearSubst_le _ p).antisymm ?_
+  calc p.totalDegree = ((linearSubstAlgEquiv M).symm (linearSubstAlgEquiv M p)).totalDegree := by
+        rw [AlgEquiv.symm_apply_apply]
+    _ ≤ (linearSubst M.val p).totalDegree := by
+        rw [linearSubstAlgEquiv_symm, linearSubstAlgEquiv_apply, linearSubstAlgEquiv_apply]
+        exact totalDegree_linearSubst_le _ _
+
 /-- A linear change of variables whose determinant is a nonzerodivisor is injective over any
 commutative ring. -/
 theorem linearSubst_injective_of_det_mem_nonZeroDivisors [DecidableEq σ] {R : Type*}
@@ -520,6 +533,14 @@ theorem polynomialAction_mul (g h : Matrix σ σ R) :
 theorem polynomialAction_mul_apply (g h : Matrix σ σ R) (p : MvPolynomial σ R) :
     polynomialAction (g * h) p = polynomialAction g (polynomialAction h p) := by
   rw [polynomialAction_mul, AlgHom.comp_apply]
+
+/-- Changing the coefficients commutes with the substitution of standard vectors, after mapping
+the matrix entries; the analogue of `MvPolynomial.map_linearSubst`. -/
+theorem map_polynomialAction {S : Type*} [CommSemiring S] (f : R →+* S) (g : Matrix σ σ R)
+    (p : MvPolynomial σ R) :
+    map f (polynomialAction g p) = polynomialAction (g.map f) (map f p) := by
+  rw [polynomialAction_eq_linearSubst_transpose, polynomialAction_eq_linearSubst_transpose,
+    map_linearSubst, transpose_map]
 
 /-- On linear forms the substitution of standard vectors is matrix-vector multiplication of the
 coefficient vector: the linear form with coefficients `v` goes to the one with coefficients

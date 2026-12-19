@@ -24,6 +24,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Surjective
 
 /-!
 # Demazure filtrations of torsion modules
@@ -76,6 +77,16 @@ exact type `μ`. More precisely:
   theorem (`TauCeti.exists_finset_card_eq_card_filter_mem`), gives the filtration
   `N i = ∏ l, 𝔪 ^ #{a ∈ S l | a < i} (A ⧸ 𝔪 ^ ν l)`.
 
+Over an arbitrary base, two Demazure filtrations of the same type with `G.N i ≤ F.N i` at every
+step are equal: at each step the quotient map between the graded pieces is a surjection of finite
+locally free `A ⧸ I`-modules of the same rank, hence an isomorphism. Every Demazure filtration
+contains the `I`-adic one, `I ^ i • ⊤ ≤ N i`. So when `M` has exact type `μ` over the whole base,
+meaning that its `I`-adic filtration is itself a Demazure filtration of type `μ`
+(`Ideal.DemazureFiltration.ofStableFiltration`), that is the only Demazure filtration of type `μ`
+on `M` (`Ideal.DemazureFiltration.uniqueOfForallNEqPowSmulTop`). This is the pointwise content of
+the Demazure resolution being an isomorphism over the locus of exact type: the representing scheme
+and the resolution morphism are not formalized here.
+
 In general, if `M` has a lower type a Demazure filtration of type `μ` need not be unique: the
 first step chooses a quotient of `M ⧸ I • M` of the prescribed rank, rather than `M ⧸ I • M`
 itself.
@@ -93,6 +104,11 @@ itself.
   type `μ - 1` on `x.comapMkQ`.
 * `Ideal.DemazureFiltration.equivSigma`: Demazure filtrations of type `μ` as pairs of a
   Grassmannian point and a filtration of type `μ - 1` on its kernel.
+* `Ideal.DemazureFiltration.ofStableFiltration`: the `I`-adic filtration of a module of exact type
+  `μ` over an arbitrary base, whose `I`-adic graded pieces are finite locally free over `A ⧸ I` of
+  the column ranks.
+* `Ideal.DemazureFiltration.uniqueOfForallNEqPowSmulTop`: a module whose `I`-adic filtration is a
+  Demazure filtration of type `μ` carries no other.
 * `Ideal.DemazureFiltration.adic`: over a discrete valuation ring, the `𝔪`-adic filtration of a
   module of exact type `μ`.
 
@@ -105,6 +121,12 @@ itself.
   `M = 0`.
 * `Ideal.DemazureFiltration.nonempty_iff_of_forall_le_one`: a one-column filtration exists exactly
   when `I • M = 0` and `M` is finite locally free over `A ⧸ I` of the column rank.
+* `Ideal.DemazureFiltration.N_succ_eq_of_le`: two Demazure filtrations of type `μ` that agree at
+  step `i`, with `G.N (i + 1) ≤ F.N (i + 1)`, agree at step `i + 1`.
+* `Ideal.DemazureFiltration.eq_of_forall_N_le`: comparable Demazure filtrations of the same type
+  are equal.
+* `Ideal.DemazureFiltration.eq_of_forall_N_eq_pow_smul_top`: if the `I`-adic filtration is a
+  Demazure filtration `G` of type `μ`, every Demazure filtration of type `μ` is `G`.
 * `Ideal.DemazureFiltration.length_quotient_N`: for maximal `I`, `M ⧸ N i` has length
   `∑ j, min i (μ j)`.
 * `Ideal.DemazureFiltration.N_eq_pow_smul_top_of_length_eq`: for maximal `I`, `N i = I ^ i • ⊤`
@@ -514,6 +536,97 @@ theorem equivSigma_symm_apply
 
 end Grassmannian
 
+section ExactType
+
+/-- **Rigidity of a step.** If two Demazure filtrations of type `μ` agree at step `i` and
+`G.N (i + 1) ≤ F.N (i + 1)`, they agree at step `i + 1`. -/
+theorem N_succ_eq_of_le (F G : I.DemazureFiltration μ M) {i : ℕ} (hi : F.N i = G.N i)
+    (hle : G.N (i + 1) ≤ F.N (i + 1)) : F.N (i + 1) = G.N (i + 1) := by
+  -- The quotient map between the `i`-th graded pieces is a surjection of finite locally free
+  -- `A ⧸ I`-modules of the same rank `#{j | i < μ j}`, hence injective. First, the `i`-th graded
+  -- piece of `F`, read on `G.N i`.
+  have := F.finite_gr i
+  have := F.projective_gr i
+  obtain ⟨_, _, hF⟩ := gr_of_linearEquiv (F.rankAtStalk_gr i)
+    ((Submodule.subquotientEquivOfEq _ _ _ _ rfl hi.symm).baseChange A (A ⧸ I))
+  have := G.finite_gr i
+  have := G.projective_gr i
+  have hle' : (G.N (i + 1)).comap (G.N i).subtype ≤ (F.N (i + 1)).comap (G.N i).subtype :=
+    Submodule.comap_mono hle
+  have hinj := (Module.bijective_of_surjective_of_rankAtStalk_quotient_tensorProduct_eq
+    (G.smul_top_gr_eq_bot i) (Submodule.factor_surjective hle')
+    fun m _ ↦ (G.rankAtStalk_gr i _).trans (hF _).symm).1
+  -- An element `x` of `F.N (i + 1) ≤ G.N i` is sent to `0` by that injective map, so it lies in
+  -- `G.N (i + 1)`.
+  have hF' : F.N (i + 1) ≤ G.N i := hi ▸ F.mono i
+  refine le_antisymm (fun x hx ↦ ?_) hle
+  have hx' : (⟨x, hF' hx⟩ : G.N i) ∈ (G.N (i + 1)).comap (G.N i).subtype :=
+    (Submodule.Quotient.mk_eq_zero _).1 <| (injective_iff_map_eq_zero _).1 hinj _ <|
+      (Submodule.Quotient.mk_eq_zero ((F.N (i + 1)).comap (G.N i).subtype)).2 hx
+  exact hx'
+
+/-- **Comparable Demazure filtrations of the same type are equal.** If `G.N i ≤ F.N i` for every
+`i`, then `F = G`: a Demazure filtration of type `μ` cannot be strictly enlarged at any step
+without changing the rank of a graded piece. -/
+theorem eq_of_forall_N_le (F G : I.DemazureFiltration μ M) (h : ∀ i, G.N i ≤ F.N i) : F = G :=
+  ext fun i ↦ by
+    induction i with
+    | zero => rw [N_zero, N_zero]
+    | succ i ih => exact F.N_succ_eq_of_le G ih (h (i + 1))
+
+/-- **Uniqueness over the exact type.** If the `I`-adic filtration `I ^ i • M` is the underlying
+filtration of a Demazure filtration `G` of type `μ`, then every Demazure filtration of type `μ` on
+`M` is `G`, since it contains the `I`-adic one at every step. -/
+theorem eq_of_forall_N_eq_pow_smul_top (F G : I.DemazureFiltration μ M)
+    (hG : ∀ i, G.N i = I ^ i • ⊤) : F = G :=
+  F.eq_of_forall_N_le G fun i ↦ (hG i).trans_le (F.pow_smul_top_le i)
+
+/-- A module whose `I`-adic filtration is a Demazure filtration `G` of type `μ` carries exactly one
+Demazure filtration of type `μ`, namely `G`. This is the pointwise content of the Demazure
+resolution being an isomorphism over the locus of exact type `μ`. -/
+@[instance_reducible]
+noncomputable def uniqueOfForallNEqPowSmulTop (G : I.DemazureFiltration μ M)
+    (hG : ∀ i, G.N i = I ^ i • ⊤) : Unique (I.DemazureFiltration μ M) where
+  default := G
+  uniq F := F.eq_of_forall_N_eq_pow_smul_top G hG
+
+/-- **The `I`-adic filtration over the exact type.** If `I ^ i • M` vanishes at every index `i`
+bounding all parts of `μ`, and its graded pieces `I ^ i • M ⧸ I ^ (i + 1) • M` are finite projective
+over `A ⧸ I` of rank `#{j | i < μ j}` at every prime, that is, if `M` has exact type `μ` over the
+whole base, then the `I`-adic filtration is a Demazure filtration of type `μ`. By
+`Ideal.DemazureFiltration.eq_of_forall_N_eq_pow_smul_top` it is then the only one. -/
+noncomputable def ofStableFiltration
+    (hbot : ∀ i, (∀ j, μ j ≤ i) → I ^ i • (⊤ : Submodule A M) = ⊥)
+    (hfin : ∀ i, Module.Finite (A ⧸ I) ((A ⧸ I) ⊗[A] (↥(I ^ i • ⊤ : Submodule A M) ⧸
+      (I ^ (i + 1) • ⊤ : Submodule A M).comap (I ^ i • ⊤ : Submodule A M).subtype)))
+    (hproj : ∀ i, Module.Projective (A ⧸ I) ((A ⧸ I) ⊗[A] (↥(I ^ i • ⊤ : Submodule A M) ⧸
+      (I ^ (i + 1) • ⊤ : Submodule A M).comap (I ^ i • ⊤ : Submodule A M).subtype)))
+    (hrank : ∀ i 𝔭, rankAtStalk (R := A ⧸ I) ((A ⧸ I) ⊗[A] (↥(I ^ i • ⊤ : Submodule A M) ⧸
+      (I ^ (i + 1) • ⊤ : Submodule A M).comap (I ^ i • ⊤ : Submodule A M).subtype)) 𝔭 =
+        #{j | i < μ j}) :
+    I.DemazureFiltration μ M where
+  toFiltration := I.stableFiltration ⊤
+  N_zero := by simp
+  N_eq_bot_of_forall_le := hbot
+  finite_gr := hfin
+  projective_gr := hproj
+  rankAtStalk_gr := hrank
+
+@[simp]
+theorem ofStableFiltration_N
+    (hbot : ∀ i, (∀ j, μ j ≤ i) → I ^ i • (⊤ : Submodule A M) = ⊥)
+    (hfin : ∀ i, Module.Finite (A ⧸ I) ((A ⧸ I) ⊗[A] (↥(I ^ i • ⊤ : Submodule A M) ⧸
+      (I ^ (i + 1) • ⊤ : Submodule A M).comap (I ^ i • ⊤ : Submodule A M).subtype)))
+    (hproj : ∀ i, Module.Projective (A ⧸ I) ((A ⧸ I) ⊗[A] (↥(I ^ i • ⊤ : Submodule A M) ⧸
+      (I ^ (i + 1) • ⊤ : Submodule A M).comap (I ^ i • ⊤ : Submodule A M).subtype)))
+    (hrank : ∀ i 𝔭, rankAtStalk (R := A ⧸ I) ((A ⧸ I) ⊗[A] (↥(I ^ i • ⊤ : Submodule A M) ⧸
+      (I ^ (i + 1) • ⊤ : Submodule A M).comap (I ^ i • ⊤ : Submodule A M).subtype)) 𝔭 =
+        #{j | i < μ j}) (i : ℕ) :
+    (ofStableFiltration hbot hfin hproj hrank).N i = I ^ i • ⊤ :=
+  (rfl)
+
+end ExactType
+
 end DemazureFiltration
 
 section IsMaximal
@@ -614,15 +727,6 @@ variable {μ M} [IsDomain A] [IsDiscreteValuationRing A]
 
 namespace DemazureFiltration
 
-/-- **Uniqueness over the exact type.** Over a discrete valuation ring with maximal ideal `𝔪`,
-every Demazure filtration of type `μ` on a module `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j` is the `𝔪`-adic
-filtration. -/
-theorem N_eq_maximalIdeal_pow_smul_top (F : (maximalIdeal A).DemazureFiltration μ M)
-    (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) (i : ℕ) :
-    F.N i = maximalIdeal A ^ i • ⊤ :=
-  F.N_eq_pow_smul_top_of_length_eq
-    (TauCeti.IsDiscreteValuationRing.length_quotient_pow_maximalIdeal_smul_top f i)
-
 /-- **Existence over the exact type.** Over a discrete valuation ring with maximal ideal `𝔪`, the
 `𝔪`-adic filtration `𝔪 ^ i • ⊤` of a module `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j` is a Demazure filtration of
 type `μ`. -/
@@ -647,13 +751,20 @@ theorem adic_N (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) (i : ℕ) :
     (adic f).N i = maximalIdeal A ^ i • ⊤ :=
   (rfl)
 
+/-- **Uniqueness over the exact type.** Over a discrete valuation ring with maximal ideal `𝔪`,
+every Demazure filtration of type `μ` on a module `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j` is the `𝔪`-adic
+filtration. -/
+theorem N_eq_maximalIdeal_pow_smul_top (F : (maximalIdeal A).DemazureFiltration μ M)
+    (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) (i : ℕ) :
+    F.N i = maximalIdeal A ^ i • ⊤ := by
+  rw [F.eq_of_forall_N_eq_pow_smul_top (adic f) (adic_N f), adic_N]
+
 /-- Over a discrete valuation ring, a module `M ≃ ∏ j, A ⧸ 𝔪 ^ μ j` of exact type `μ` carries
 exactly one Demazure filtration of type `μ`, the `𝔪`-adic one. -/
 @[instance_reducible]
 noncomputable def uniqueOfLinearEquiv (f : M ≃ₗ[A] ∀ j, A ⧸ maximalIdeal A ^ μ j) :
-    Unique ((maximalIdeal A).DemazureFiltration μ M) where
-  default := adic f
-  uniq F := ext fun i ↦ by rw [adic_N, F.N_eq_maximalIdeal_pow_smul_top f]
+    Unique ((maximalIdeal A).DemazureFiltration μ M) :=
+  uniqueOfForallNEqPowSmulTop (adic f) (adic_N f)
 
 variable {κ : Type*} [Fintype κ] {ν : κ → ℕ}
 

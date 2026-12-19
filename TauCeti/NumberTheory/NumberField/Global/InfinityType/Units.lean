@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.InfinityType.BaseChange
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.NumberTheory.NumberField.Embeddings
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # Infinity types trivial on a finite-index group of units
@@ -132,16 +134,10 @@ private theorem two_mul_log_norm_embeddingCharacter (μ : AlgebraicInfinityType 
     simp [Function.Involutive.coe_toPerm, involutive_conjugate K σ]
   rw [two_mul]
   nth_rw 2 [hsym]
-  -- Group the embeddings by their places; each fibre has `mult v` elements.
-  rw [← Finset.sum_add_distrib, ← Finset.sum_fiberwise Finset.univ mk]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have hfib : ∀ σ ∈ ({σ | mk σ = v} : Finset (K →+* ℂ)),
-      (μ σ : ℝ) * Real.log ‖σ (x : K)‖ + (μ (conjugate σ) : ℝ) * Real.log ‖σ (x : K)‖ =
-        (placeConjSum μ v : ℝ) * Real.log (v x) := fun σ hσ ↦ by
-    obtain rfl := (Finset.mem_filter.mp hσ).2
-    rw [← add_mul, ← Int.cast_add, add_apply_conjugate_eq_placeConjSum, apply]
-  rw [Finset.sum_congr rfl hfib, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
-  ring
+  rw [← Finset.sum_add_distrib]
+  simp_rw [← add_mul, ← Int.cast_add, add_apply_conjugate_eq_placeConjSum]
+  refine (sum_comp_mk (fun v ↦ (placeConjSum μ v : ℝ) * Real.log (v x))).trans ?_
+  simp [nsmul_eq_mul, mul_left_comm]
 
 /-- **The embedding monomial has absolute value one on all units exactly when the conjugate sum
 is constant.** For an algebraic infinity type `μ` of a number field, `|∏_σ σ(u) ^ μ(σ)| = 1` for
@@ -192,6 +188,26 @@ theorem forall_norm_embeddingCharacter_units_eq_one_iff (μ : AlgebraicInfinityT
     simp only [hs, ← Finset.mul_sum, Units.coe_map, RingHom.toMonoidHom_eq_coe,
       MonoidHom.coe_ofClass, sum_mult_mul_log, mul_zero] at this ⊢
     exact Real.eq_one_of_pos_of_log_eq_zero (norm_pos_iff.mpr (Units.ne_zero _)) (by linarith)
+
+/-- **The absolute value of the embedding monomial for a constant conjugate sum.** If
+`μ(σ) + μ(conj ∘ σ) = w` for every embedding `σ`, then `|∏_σ σ(x) ^ μ(σ)| = |N(x)| ^ (w / 2)`
+for every `x ∈ Kˣ`. -/
+theorem norm_embeddingCharacter_of_forall_add_apply_conjugate_eq (μ : AlgebraicInfinityType K)
+    {w : ℤ} (hw : ∀ σ : K →+* ℂ, μ σ + μ (conjugate σ) = w) (x : Kˣ) :
+    ‖(μ.embeddingCharacter x : ℂ)‖ = |(Algebra.norm ℚ (x : K) : ℝ)| ^ ((w : ℝ) / 2) := by
+  have hx (σ : K →+* ℂ) : ‖σ (x : K)‖ ≠ 0 := by simp
+  -- The square of the absolute value pairs each embedding with its conjugate.
+  have hsq : ‖(μ.embeddingCharacter x : ℂ)‖ ^ 2 = |(Algebra.norm ℚ (x : K) : ℝ)| ^ w := by
+    have hconj : ∏ σ : K →+* ℂ, ‖σ (x : K)‖ ^ μ σ =
+        ∏ σ : K →+* ℂ, ‖σ (x : K)‖ ^ μ (conjugate σ) :=
+      Fintype.prod_equiv (involutive_conjugate K).toPerm _ _ fun σ ↦ by
+        simp [Function.Involutive.coe_toPerm, involutive_conjugate K σ, conjugate_coe_eq]
+    simp_rw [coe_embeddingCharacter_apply, norm_prod, norm_zpow, sq]
+    nth_rw 2 [hconj]
+    simp_rw [← Finset.prod_mul_distrib, ← zpow_add₀ (hx _), hw, Finset.prod_zpow,
+      prod_norm_embedding_eq_abs_norm]
+  rw [← Real.pow_rpow_inv_natCast (norm_nonneg _) two_ne_zero, hsq, ← Real.rpow_intCast,
+    ← Real.rpow_mul (abs_nonneg _), Nat.cast_ofNat, div_eq_mul_inv]
 
 /-- The embedding monomial of a unit, raised to the index of the kernel of the monomial on units,
 is one. -/

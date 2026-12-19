@@ -34,7 +34,11 @@ configurations with parameter `λ`
 `TauCeti.IsAdaptedPseudoGradient.range_morseParametrizedSpaceIncl`). Its unbroken interior, where
 `0 < λ < 1` and neither half-trajectory is broken, is a copy of the parametrized intersection
 `{(λ, y) | 0 < λ < 1, y ∈ W^u_{X₀}(p), Φ λ y ∈ W^s_{X₁}(r)}`
-(`TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseParametrizedSpaceBoundary`). It is
+(`TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseParametrizedSpaceBoundary`), and so
+is the same set of pairs read in `ℝ × M` through any `Ψ : ℝ → M → M'` agreeing with `Φ` on
+`[0, 1] × M`
+(`TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseParametrizedSpaceBoundary_uncurry`),
+the form in which a smooth homotopy cuts out a manifold. It is
 compact when `f₀` is also Morse, `X₀` and `X₁` are Morse–Smale, and the countably many levels
 contain no critical points
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseParametrizedSpace`).
@@ -100,6 +104,8 @@ continuation maps along `Φ 0` and along `Φ 1`.
   is the union of the images of the end inclusions and of the composition maps.
 * `TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseParametrizedSpaceBoundary`: the
   unbroken interior is a copy of the parametrized intersection.
+* `TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseParametrizedSpaceBoundary_uncurry`:
+  the same, read in `ℝ × M` through a family `Ψ : ℝ → M → M'` agreeing with `Φ` on `[0, 1] × M`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseParametrizedSpace`: for Morse
   functions with Morse–Smale pseudo-gradients and regular levels, the parametrized spaces are
   compact.
@@ -265,6 +271,36 @@ theorem exists_homeomorph_compl_morseParametrizedSpaceBoundary (p : M) (r : M') 
           Φ₁.symm.continuous.comp ((Φ.continuous.comp continuous_subtypeVal).subtype_mk _)
         fun_prop },
     fun _ ↦ rfl⟩
+
+/-- **The unbroken interior of a parametrized space, read in `ℝ × M`.** If `Ψ : ℝ → M → M'`
+agrees on `[0, 1] × M` with the homotopy `Φ`, reading off the parameter and the end of the
+half-trajectory of `X₀` identifies the unbroken interior configurations of the parametrized space
+from `p` to `r` along `Φ` with the pairs `(λ, y)` of `ℝ × M` with `0 < λ < 1`, `y ∈ W^u_{X₀}(p)`
+and `Ψ λ y ∈ W^s_{X₁}(r)`. -/
+theorem exists_homeomorph_compl_morseParametrizedSpaceBoundary_uncurry {Ψ : ℝ → M → M'}
+    (hΨΦ : ∀ (t : I) (y : M), Ψ t y = Φ (t, y)) (p : M) (r : M') :
+    ∃ Θ : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r)ᶜ ≃ₜ
+        ↥(Ioo 0 1 ×ˢ hX₀.flow.unstableSet p ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet r),
+      ∀ w, (Θ w : ℝ × M) =
+        ((w.val.val.1 : ℝ), (w.val.val.2.1 : M × (c₀ ⁻¹' Iio (f₀ p) → M)).1) := by
+  obtain ⟨Θ, hΘ⟩ := exists_homeomorph_compl_morseParametrizedSpaceBoundary (hX₀ := hX₀) (Φ := Φ)
+    (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) p r
+  -- The parametrized intersection inside `[0, 1] × M` is a copy of the one inside `ℝ × M`.
+  have hmem (w : I × M) :
+      w ∈ (Ioo 0 1 ×ˢ hX₀.flow.unstableSet p) ∩ Φ ⁻¹' hX₁.flow.stableSet r ↔
+        ((w.1 : ℝ), w.2) ∈ Ioo 0 1 ×ˢ hX₀.flow.unstableSet p ∩
+          uncurry Ψ ⁻¹' hX₁.flow.stableSet r := by
+    simp only [mem_inter_iff, mem_prod, mem_Ioo, mem_preimage, uncurry_apply_pair, hΨΦ,
+      unitInterval.coe_pos, unitInterval.coe_lt_one, Prod.mk.eta]
+  let e : ↥((Ioo 0 1 ×ˢ hX₀.flow.unstableSet p) ∩ Φ ⁻¹' hX₁.flow.stableSet r) ≃ₜ
+      ↥(Ioo 0 1 ×ˢ hX₀.flow.unstableSet p ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet r) :=
+    { toFun w := ⟨((w.val.1 : ℝ), w.val.2), (hmem _).1 w.property⟩
+      invFun z := ⟨(⟨z.val.1, Ioo_subset_Icc_self z.property.1.1⟩, z.val.2), (hmem _).2 z.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      continuous_toFun := by fun_prop
+      continuous_invFun := by fun_prop }
+  exact ⟨Θ.trans e, fun w ↦ by simp [e, hΘ]⟩
 
 end Space
 

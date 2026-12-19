@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import TauCeti.Analysis.Calculus.ContDiff.Even.Smooth
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Calculus.Hadamard.Basic
@@ -193,35 +194,13 @@ end Twist
 
 /-! ### Complex coordinates -/
 
-section Coordinates
-
-/-- The complex coordinate `z_i = q_i + i p_i` of a point of `ℂ^ι`, as a real linear map. -/
-private def coordC (i : ι) : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] ℂ :=
-  ((EuclideanSpace.proj (𝕜 := ℂ) i).restrictScalars ℝ).comp
-    (complexEuclideanEquivRealProd ι).symm.toContinuousLinearMap
-
-private theorem coordC_apply (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    coordC i x = (complexEuclideanEquivRealProd ι).symm x i :=
-  (rfl)
-
-private theorem norm_coordC_sq (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    ‖coordC i x‖ ^ 2 = 2 * halfSqRadii x i := by
-  rw [coordC_apply, complexEuclideanEquivRealProd_symm_apply, Complex.sq_norm,
-    Complex.normSq_add_mul_I, halfSqRadii_apply]
-  ring
-
-private theorem coordC_eq_zero_iff (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    coordC i x = 0 ↔ halfSqRadii x i = 0 := by
-  rw [← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, norm_coordC_sq, mul_eq_zero]
-  simp
-
-private theorem coordC_weightRotation (i : ι) (θ : ι → ℝ)
+private theorem complexCoordCLM_weightRotation (i : ι) (θ : ι → ℝ)
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    coordC i (weightRotation θ x) = Complex.exp (θ i * Complex.I) * coordC i x := by
-  rw [coordC_apply, coordC_apply, complexEuclideanEquivRealProd_symm_weightRotation_apply,
+    complexCoordCLM i (weightRotation θ x) =
+      Complex.exp (θ i * Complex.I) * complexCoordCLM i x := by
+  rw [complexCoordCLM_apply, complexCoordCLM_apply,
+    complexEuclideanEquivRealProd_symm_weightRotation_apply,
     Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-
-end Coordinates
 
 /-! ### Smooth invariant functions on the weight model -/
 
@@ -245,7 +224,7 @@ theorem exists_contDiff_eq_comp_halfSqRadii {f : EuclideanSpace ℝ ι × Euclid
         weightRotation (fun i ↦ Complex.arg (c i))
           (complexEuclideanEquivRealProd ι (WithLp.toLp 2 z)) := by
       refine ((complexEuclideanEquivRealProd ι).symm.injective (PiLp.ext fun i ↦ ?_)).symm
-      rw [← coordC_apply, coordC_weightRotation, coordC_apply,
+      rw [← complexCoordCLM_apply, complexCoordCLM_weightRotation, complexCoordCLM_apply,
         ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.symm_apply_apply]
       simp [← Circle.coe_exp, Circle.smul_def]
     simp only [f', hc, hinv]
@@ -256,7 +235,7 @@ theorem exists_contDiff_eq_comp_halfSqRadii {f : EuclideanSpace ℝ ι × Euclid
   have h := hGf () ((complexEuclideanEquivRealProd ι).symm x).ofLp
   simp only [f', WithLp.toLp_ofLp, ContinuousLinearEquiv.apply_symm_apply] at h
   rw [← h]
-  simp_rw [← norm_coordC_sq, coordC_apply]
+  simp_rw [← norm_complexEuclideanEquivRealProd_symm_apply_sq]
 
 /-- **Schwarz's theorem for the weight model, near a value of the radii.** Let `f` be smooth and
 invariant under the rotations on the preimage under the half squared radii of an open set `W`.
@@ -309,20 +288,20 @@ open ComplexConjugate
 variable {W : Set (ι → ℝ)}
   {Φ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
 
-/-- For an equivariant smooth map preserving the radii, the products `z_i(Φ x) conj z_i(x)` are
+/-- For an equivariant smooth map, the products `z_i(Φ x) conj z_i(x)` are
 `c_i` times smooth functions `H_i` of the half squared radii `c = s x` near `c₀`. -/
-private theorem exists_eventually_coordC_mul_conj_eq (hW : IsOpen W)
+private theorem exists_eventually_complexCoordCLM_mul_conj_eq (hW : IsOpen W)
     (hΦ : ContDiffOn ℝ ∞ Φ (halfSqRadii ⁻¹' W))
     (hrot : ∀ θ, ∀ x ∈ halfSqRadii ⁻¹' W, Φ (weightRotation θ x) = weightRotation θ (Φ x))
     {c₀ : ι → ℝ} (hc₀ : c₀ ∈ W) :
     ∃ H : ι → (ι → ℝ) → ℂ, (∀ i, ∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ ∞ (H i) c) ∧
       ∀ᶠ c in 𝓝 c₀, ∀ x, halfSqRadii x = c →
-        ∀ i, coordC i (Φ x) * conj (coordC i x) = c i * H i c := by
+        ∀ i, complexCoordCLM i (Φ x) * conj (complexCoordCLM i x) = c i * H i c := by
   set f : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → ι → ℂ :=
-    fun x i ↦ coordC i (Φ x) * conj (coordC i x)
+    fun x i ↦ complexCoordCLM i (Φ x) * conj (complexCoordCLM i x)
   have hf : ContDiffOn ℝ ∞ f (halfSqRadii ⁻¹' W) := contDiffOn_pi.2 fun i ↦
-    ((coordC i).contDiff.comp_contDiffOn hΦ).mul
-      (Complex.conjCLE.contDiff.comp (coordC i).contDiff).contDiffOn
+    ((complexCoordCLM i).contDiff.comp_contDiffOn hΦ).mul
+      (Complex.conjCLE.contDiff.comp (complexCoordCLM i).contDiff).contDiffOn
   -- `f` is invariant, since the rotations multiply both factors by the same unit.
   have hinv : ∀ θ, ∀ x ∈ halfSqRadii ⁻¹' W, f (weightRotation θ x) = f x := by
     intro θ x hx
@@ -330,15 +309,16 @@ private theorem exists_eventually_coordC_mul_conj_eq (hW : IsOpen W)
     have hu : Complex.exp (θ i * Complex.I) * conj (Complex.exp (θ i * Complex.I)) = 1 := by
       rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I]
       simp
-    simp only [f, hrot θ x hx, coordC_weightRotation, map_mul]
-    linear_combination coordC i (Φ x) * conj (coordC i x) * hu
+    simp only [f, hrot θ x hx, complexCoordCLM_weightRotation, map_mul]
+    linear_combination complexCoordCLM i (Φ x) * conj (complexCoordCLM i x) * hu
   obtain ⟨G, hG, hfG⟩ := exists_contDiff_eventually_eq_comp_halfSqRadii hW hf hinv hc₀
   -- Each coordinate of `G` vanishes on the face `c i = 0` of the orthant.
   have hvan (i : ι) : ∀ᶠ c in 𝓝 c₀, 0 ≤ c → c i = 0 → G c i = 0 := by
     filter_upwards [hfG] with c hc hc0 hci
     obtain ⟨x, rfl⟩ : c ∈ range halfSqRadii := range_halfSqRadii (ι := ι) ▸ hc0
     rw [← hc x rfl]
-    simp [f, (coordC_eq_zero_iff i x).2 hci]
+    simp only [f, complexCoordCLM_apply,
+      (complexEuclideanEquivRealProd_symm_apply_eq_zero_iff x i).2 hci, map_zero, mul_zero]
   choose H hH hGH using fun i ↦ ContDiff.exists_eventually_eq_smul_of_eventually_eq_zero
     (k := ⊤) (by simpa using (contDiff_pi.1 hG) i) i (hvan i)
   refine ⟨H, hH, ?_⟩
@@ -347,31 +327,34 @@ private theorem exists_eventually_coordC_mul_conj_eq (hW : IsOpen W)
   simp only [f] at h
   rw [h, hcH i (hxc ▸ halfSqRadii_nonneg x), Complex.real_smul]
 
-/-- The smooth functions `H_i` of `exists_eventually_coordC_mul_conj_eq` have modulus `2` at the
-points of the orthant near `c₀` with `c_i > 0`, and hence at `c₀` itself. -/
-private theorem norm_eq_two_of_coordC_mul_conj_eq (hW : IsOpen W)
-    (hrad : ∀ x ∈ halfSqRadii ⁻¹' W, halfSqRadii (Φ x) = halfSqRadii x) {c₀ : ι → ℝ}
-    (hc₀ : c₀ ∈ W) (hc₀0 : 0 ≤ c₀) {H : ι → (ι → ℝ) → ℂ}
-    (hH : ∀ i, ∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ ∞ (H i) c)
-    (hΦH : ∀ᶠ c in 𝓝 c₀, ∀ x, halfSqRadii x = c →
-      ∀ i, coordC i (Φ x) * conj (coordC i x) = c i * H i c) (i : ι) :
+omit [Fintype ι] in
+/-- If `Φ` preserves the radii, the factors `H_i` in the product formula have modulus `2` at points
+of the orthant near `c₀` with `c_i > 0`. Continuity of the modulus at `c₀` extends the identity to
+`c₀` itself. -/
+private theorem norm_eq_two_of_complexCoordCLM_mul_conj_eq {c₀ : ι → ℝ} (hc₀0 : 0 ≤ c₀)
+    (hW : W ∈ 𝓝 c₀) (hrad : ∀ x ∈ halfSqRadii ⁻¹' W, halfSqRadii (Φ x) = halfSqRadii x)
+    {H : ι → (ι → ℝ) → ℂ} (hΦH : ∀ᶠ c in 𝓝 c₀, ∀ x, halfSqRadii x = c →
+      ∀ i, complexCoordCLM i (Φ x) * conj (complexCoordCLM i x) = c i * H i c)
+    (i : ι) (hH : ContinuousAt (fun c ↦ ‖H i c‖) c₀) :
     (∀ᶠ c in 𝓝 c₀, 0 ≤ c → 0 < c i → ‖H i c‖ = 2) ∧ ‖H i c₀‖ = 2 := by
   classical
   have hnorm : ∀ᶠ c in 𝓝 c₀, 0 ≤ c → 0 < c i → ‖H i c‖ = 2 := by
-    filter_upwards [hΦH, hW.mem_nhds hc₀] with c hc hcW hc0 hci
+    filter_upwards [hΦH, hW] with c hc hcW hc0 hci
     obtain ⟨x, rfl⟩ : c ∈ range halfSqRadii := range_halfSqRadii (ι := ι) ▸ hc0
     -- `‖z_i(Φ x)‖ = ‖z_i(x)‖`, so the left side has norm `‖z_i(x)‖² = 2 c_i`.
-    have hn : ‖coordC i (Φ x)‖ = ‖coordC i x‖ := by
+    have hn : ‖complexCoordCLM i (Φ x)‖ = ‖complexCoordCLM i x‖ := by
       refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-      rw [norm_coordC_sq, norm_coordC_sq, hrad x hcW]
+      simp only [complexCoordCLM_apply, norm_complexEuclideanEquivRealProd_symm_apply_sq,
+        hrad x hcW]
     have h := congrArg norm (hc x rfl i)
-    rw [norm_mul, norm_mul, Complex.norm_conj, hn, ← sq, norm_coordC_sq, Complex.norm_real,
+    rw [norm_mul, norm_mul, Complex.norm_conj, hn, ← sq, complexCoordCLM_apply,
+      norm_complexEuclideanEquivRealProd_symm_apply_sq, Complex.norm_real,
       Real.norm_of_nonneg hci.le] at h
-    nlinarith
+    exact mul_left_cancel₀ hci.ne' (h.symm.trans (mul_comm _ _))
   refine ⟨hnorm, ?_⟩
   -- At `c₀`, approach along `c₀ + t eᵢ` with `t > 0`.
   refine eq_of_continuousAt_of_add_smul (R := ℝ) (P := fun c : ι → ℝ ↦ 0 ≤ c ∧ 0 < c i)
-    (d := Pi.single i 1) (hH i).self_of_nhds.continuousAt.norm
+    (d := Pi.single i 1) hH
     (hnorm.mono fun c hc h ↦ hc h.1 h.2) fun t ht0 ↦
       ⟨fun j ↦ ?_, by simpa using add_pos_of_nonneg_of_pos (hc₀0 i) ht0⟩
   rcases eq_or_ne j i with rfl | hj
@@ -393,8 +376,9 @@ theorem exists_contDiffAt_eventually_eq_weightRotation_halfSqRadii (hW : IsOpen 
       ∀ᶠ c in 𝓝 (halfSqRadii x₀), ∀ x, halfSqRadii x = c → Φ x = weightRotation (θ c) x := by
   have hc₀ : halfSqRadii x₀ ∈ W := hx₀
   have hc₀0 := halfSqRadii_nonneg x₀
-  obtain ⟨H, hH, hΦH⟩ := exists_eventually_coordC_mul_conj_eq hW hΦ hrot hc₀
-  have hn (i : ι) := norm_eq_two_of_coordC_mul_conj_eq hW hrad hc₀ hc₀0 hH hΦH i
+  obtain ⟨H, hH, hΦH⟩ := exists_eventually_complexCoordCLM_mul_conj_eq hW hΦ hrot hc₀
+  have hn (i : ι) := norm_eq_two_of_complexCoordCLM_mul_conj_eq hc₀0 (hW.mem_nhds hc₀) hrad hΦH i
+    (hH i).self_of_nhds.continuousAt.norm
   -- `H_i = 2 exp (i θ_i)` near `s x₀` on the orthant, for smooth angles `θ_i`.
   choose t ht htH using fun i ↦ exists_eventually_contDiffAt_eq_norm_mul_exp_ofReal_mul_I (hH i)
     (norm_ne_zero_iff.1 (by rw [(hn i).2]; norm_num))
@@ -402,24 +386,22 @@ theorem exists_contDiffAt_eventually_eq_weightRotation_halfSqRadii (hW : IsOpen 
   filter_upwards [hΦH, hW.mem_nhds hc₀, eventually_all.2 htH, eventually_all.2 fun i ↦ (hn i).1]
     with c hc hcW hct hcn x hxc
   refine (complexEuclideanEquivRealProd ι).symm.injective (PiLp.ext fun i ↦ ?_)
-  simp only [← coordC_apply, coordC_weightRotation]
-  by_cases hxi : coordC i x = 0
-  · -- Then `s_i x = 0`, so also `z_i(Φ x) = 0`.
-    have hΦi : coordC i (Φ x) = 0 := by
-      rw [coordC_eq_zero_iff, hrad x (by rw [Set.mem_preimage, hxc]; exact hcW),
-        ← coordC_eq_zero_iff, hxi]
-    rw [hxi, hΦi, mul_zero]
+  simp only [← complexCoordCLM_apply, complexCoordCLM_weightRotation]
+  have hx : complexCoordCLM i x = 0 ↔ c i = 0 := by
+    rw [complexCoordCLM_apply, complexEuclideanEquivRealProd_symm_apply_eq_zero_iff, hxc]
+  by_cases hci : c i = 0
+  · -- Both complex coordinates vanish on this face of the orthant.
+    rw [hx.mpr hci, mul_zero, complexCoordCLM_apply,
+      complexEuclideanEquivRealProd_symm_apply_eq_zero_iff,
+      hrad x (by rw [Set.mem_preimage, hxc]; exact hcW), hxc, hci]
   · -- Otherwise cancel `conj z_i(x)` in `z_i(Φ x) conj z_i(x) = c_i H_i(c) = 2 c_i exp (i θ_i)`.
-    have hci : 0 < c i := by
-      have h2 := norm_coordC_sq i x
-      have : 0 < ‖coordC i x‖ ^ 2 := by positivity
-      rw [← hxc]
-      linarith
+    have hc0 : 0 ≤ c := hxc ▸ halfSqRadii_nonneg x
     have h := hc x hxc i
-    rw [hct i, hcn i (hxc ▸ halfSqRadii_nonneg x) hci] at h
-    have hcz : coordC i x * conj (coordC i x) = ((2 * c i : ℝ) : ℂ) := by
-      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_coordC_sq, hxc]
-    refine mul_right_cancel₀ ((map_ne_zero (starRingEnd ℂ)).2 hxi) ?_
+    rw [hct i, hcn i hc0 (lt_of_le_of_ne' (hc0 i) hci)] at h
+    have hcz : complexCoordCLM i x * conj (complexCoordCLM i x) = ((2 * c i : ℝ) : ℂ) := by
+      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, complexCoordCLM_apply,
+        norm_complexEuclideanEquivRealProd_symm_apply_sq, hxc]
+    refine mul_right_cancel₀ ((map_ne_zero (starRingEnd ℂ)).2 (hx.not.mpr hci)) ?_
     rw [h, mul_assoc, hcz]
     push_cast
     ring

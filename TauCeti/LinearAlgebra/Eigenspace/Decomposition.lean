@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.End.DiagonalAction
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Lagrange
-import TauCeti.LinearAlgebra.LinearMap.EqOn
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Decomposition into generalized eigenspaces
@@ -166,7 +166,7 @@ theorem IsSemisimple.scalarOn_mem_adjoin_singleton [FiniteDimensional K V] {F : 
   rw [Algebra.adjoin_singleton_eq_range_aeval]
   -- the witness is the Lagrange interpolation of `s` on the eigenvalues of `F`
   refine ⟨Lagrange.interpolate (minpoly K F).roots.toFinset id s, ?_⟩
-  refine LinearMap.ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
+  refine Submodule.hom_ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
   rcases eq_or_ne v 0 with rfl | hv₀
   · simp
   obtain ⟨hev, hμ⟩ := hF.hasEigenvector_and_mem_roots hv hv₀
@@ -181,7 +181,7 @@ over its eigenvalues `α`, of `α` times the projection `scalarOn F (Pi.single �
 theorem IsSemisimple.sum_smul_scalarOn_single [FiniteDimensional K V] [DecidableEq K]
     {F : End K V} (hF : F.IsSemisimple) (hspan : ⨆ μ, F.maxGenEigenspace μ = ⊤) :
     ∑ α ∈ (minpoly K F).roots.toFinset, α • scalarOn F (Pi.single α 1) = F := by
-  refine LinearMap.ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
+  refine Submodule.hom_ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_
   rcases eq_or_ne v 0 with rfl | hv₀
   · simp
   obtain ⟨hev, hμ⟩ := hF.hasEigenvector_and_mem_roots hv hv₀

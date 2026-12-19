@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Card
+public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.FormSpace
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -49,6 +50,9 @@ well-rounded, while the form `x₀² + 4x₁²` is not well-rounded.
   minimum is attained and positive.
 * `TauCeti.PosDefForm.finite_minimalVectors`, `TauCeti.PosDefForm.neg_minimalVectors`,
   `TauCeti.PosDefForm.minimalVectors_nonempty`.
+* `TauCeti.PosDefForm.isPrimitive_of_mem_minimalVectors`: minimal vectors are primitive.
+* `TauCeti.PosDefForm.exists_actGL_val_zero_zero_eq_minimum`: every form of positive rank is
+  congruent to one whose first diagonal entry is its minimum.
 * `TauCeti.PosDefForm.minimum_actGL`, `TauCeti.PosDefForm.minimalVectors_actGL`,
   `TauCeti.PosDefForm.minimum_smulPos`, `TauCeti.PosDefForm.minimalVectors_smulPos`, and
   `TauCeti.PosDefForm.Similar.kissingNumber_eq`.
@@ -209,6 +213,21 @@ theorem neg_minimalVectors : -A.minimalVectors = A.minimalVectors :=
 theorem finite_minimalVectors : A.minimalVectors.Finite :=
   (A.finite_setOf_eval_le A.minimum).subset fun _ hx ↦ hx.2.le
 
+/-- A minimal vector is primitive: it is not a proper integer multiple of another integer
+vector. -/
+theorem isPrimitive_of_mem_minimalVectors {x : Fin n → ℤ}
+    (hx : x ∈ A.minimalVectors) : IsPrimitive x := by
+  obtain ⟨hx0, hxmin⟩ := (A.mem_minimalVectors_iff x).1 hx
+  obtain ⟨d, w, hd, hw, rfl⟩ := exists_eq_zsmul_isPrimitive hx0
+  obtain rfl : d = 1 := by
+    by_contra hd1
+    have hd2 : (2 : ℝ) ≤ d := by exact_mod_cast (show 2 ≤ d by omega)
+    rw [intCast_zsmul, QuadraticMap.map_smul, smul_eq_mul] at hxmin
+    have hpos := A.eval_pos (intCast_eq_zero_iff.not.2 hw.ne_zero)
+    have hle := A.minimum_le_eval hw.ne_zero
+    nlinarith [mul_le_mul hd2 hd2 zero_le_two (zero_le_two.trans hd2)]
+  simpa using hw
+
 /-- A form of positive rank has a minimal vector. -/
 theorem minimalVectors_nonempty [NeZero n] : A.minimalVectors.Nonempty :=
   A.exists_eval_eq_minimum
@@ -273,6 +292,25 @@ theorem minimalVectors_actGL (U : GL (Fin n) ℤ) :
 theorem kissingNumber_actGL (U : GL (Fin n) ℤ) : (actGL U A).kissingNumber = A.kissingNumber := by
   rw [kissingNumber_def, minimalVectors_actGL,
     Set.ncard_image_of_injective _ (mulVec_injective_of_isUnit U⁻¹.isUnit), kissingNumber_def]
+
+/-- Every form of positive rank is congruent under `GL_n(ℤ)` to a form whose first diagonal entry
+is its minimum, that is, one for which the first standard basis vector is a minimal vector. -/
+theorem exists_actGL_val_zero_zero_eq_minimum (A : PosDefForm (n + 1)) :
+    ∃ U : GL (Fin (n + 1)) ℤ, (actGL U A).val 0 0 = A.minimum := by
+  obtain ⟨v, hv, hmin⟩ := A.exists_eval_eq_minimum
+  obtain ⟨f, hf⟩ := isPrimitive_def.1
+    (A.isPrimitive_of_mem_minimalVectors ((A.mem_minimalVectors_iff v).2 ⟨hv, hmin⟩))
+  -- The primitive vector `v` is the first vector of a basis `e` of `ℤⁿ⁺¹`; `U` has columns `e`.
+  let b := Pi.basisFun ℤ (Fin (n + 1))
+  obtain ⟨e, -, he⟩ := (b.exists_basis_eq_iff 0 v).2 ⟨f, by simp, hf⟩
+  let U : GL (Fin (n + 1)) ℤ :=
+    ⟨b.toMatrix e, e.toMatrix b, b.toMatrix_mul_toMatrix_flip e, e.toMatrix_mul_toMatrix_flip b⟩
+  refine ⟨U, ?_⟩
+  have hU : (U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℤ) *ᵥ Pi.single 0 1 = v := by
+    ext i
+    simp [U, b, Basis.toMatrix_apply, he]
+  rw [← eval_single, eval_actGL, ← hmin, ← hU, ← map_intCast_mulVec_intCast, intCast_single,
+    Int.cast_one]
 
 /-! ### Positive scaling -/
 
@@ -476,7 +514,7 @@ theorem not_isWellRounded_diagonal_one_four :
     simp [A, eval_apply, dotProduct, Fin.sum_univ_two, mulVec_diagonal]
     ring
   have hle : A.minimum ≤ 1 := by
-    simpa [heval] using A.minimum_le_eval
+    simpa [A] using A.minimum_le_eval
       (Pi.single_ne_zero_iff.2 one_ne_zero : (Pi.single 0 1 : Fin 2 → ℤ) ≠ 0)
   -- Every minimal vector has second coordinate `0`, so the minimal vectors span a line.
   set K : Submodule ℝ (Fin 2 → ℝ) := LinearMap.ker (LinearMap.proj 1)

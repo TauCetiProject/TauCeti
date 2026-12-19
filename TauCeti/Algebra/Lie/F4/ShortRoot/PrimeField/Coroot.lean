@@ -132,12 +132,13 @@ theorem tangentMatrixLieHom_comp_tangentSerreLift :
 
 /-- The simple-coroot cocharacter defined by evaluation in fundamental-weight coordinates. -/
 def corootCocharacter (i : Fin 4) : Q →ₐc[ZMod 2] LaurentPolynomial (ZMod 2) :=
-  weightTorusRestriction.hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative
+  weightTorusRestriction.hom.cocharacter (FunLike.evalAddMonoidHom (Fin 4 →₀ ℤ) i).toMultiplicative
 
 /-- The coroot cocharacter factors through the actual closed weight torus. -/
 theorem corootCocharacter_def (i : Fin 4) :
     corootCocharacter i =
-      weightTorusRestriction.hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative :=
+      weightTorusRestriction.hom.cocharacter
+        (FunLike.evalAddMonoidHom (Fin 4 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The cocharacter corresponds to the named simple coroot of the simply connected root datum. -/
@@ -149,7 +150,7 @@ theorem corootCocharacter_eq_cocharacter_coroot_simpleIndex (i : Fin 4) :
   rw [corootCocharacter_def]
   congr 1
   apply SplitTorus.cocharEquiv.eq_symm_apply.mpr
-  have heval : SplitTorus.cocharEquiv (Finsupp.applyAddHom i).toMultiplicative =
+  have heval : SplitTorus.cocharEquiv (FunLike.evalAddMonoidHom (Fin 4 →₀ ℤ) i).toMultiplicative =
       (Pi.single i 1 : Fin 4 → ℤ) := by
     ext j
     simp [SplitTorus.cocharEquiv_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]

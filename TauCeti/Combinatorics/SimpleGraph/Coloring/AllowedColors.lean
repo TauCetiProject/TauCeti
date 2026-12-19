@@ -78,23 +78,29 @@ theorem allowedColors_congr {x y : V → α} {w : V} (h : ∀ u, G.Adj w u → x
   simp only [mem_allowedColors]
   exact forall₂_congr fun u hu ↦ by rw [h u hu]
 
+/-- If two colorings agree on the neighbors of `w` outside `S`, at most `#S` colors
+allowed at `w` are lost. The colorings need not be proper. -/
+theorem card_allowedColors_le_card_inter_add_card {x y : V → α} (w : V) (S : Finset V)
+    (h : ∀ u, G.Adj w u → u ∉ S → x u = y u) :
+    #(G.allowedColors x w) ≤ #(G.allowedColors x w ∩ G.allowedColors y w) + #S := by
+  classical
+  have hsub : G.allowedColors x w \ G.allowedColors y w ⊆ S.image y := by
+    intro c hc
+    simp only [mem_sdiff, mem_allowedColors, not_forall, not_not] at hc
+    obtain ⟨hx, u, hu, rfl⟩ := hc
+    exact mem_image_of_mem y (by_contra fun hn ↦ hx u hu (h u hu hn))
+  rw [← card_inter_add_card_sdiff (G.allowedColors x w) (G.allowedColors y w)]
+  exact Nat.add_le_add_left ((card_le_card hsub).trans card_image_le) _
+
 /-- If two colorings agree off one vertex, then at every vertex all but at most one of the colors
 allowed for the first are allowed for the second. -/
 theorem card_allowedColors_le_card_inter_add_one {x y : V → α} {v : V}
     (h : ∀ u, u ≠ v → x u = y u) (w : V) :
     #(G.allowedColors x w) ≤ #(G.allowedColors x w ∩ G.allowedColors y w) + 1 := by
   classical
-  -- A color allowed for `x` but not for `y` at `w` is carried by a neighbor of `w` in `y` and by
-  -- none in `x`, so that neighbor is `v` and the color is `y v`.
-  have hsub : G.allowedColors x w \ G.allowedColors y w ⊆ {y v} := by
-    intro c hc
-    simp only [mem_sdiff, mem_allowedColors, not_forall, not_not] at hc
-    obtain ⟨hx, u, hu, rfl⟩ := hc
-    by_cases huv : u = v
-    · simp [huv]
-    · exact absurd (h u huv) (hx u hu)
-  rw [← card_inter_add_card_sdiff (G.allowedColors x w) (G.allowedColors y w)]
-  exact Nat.add_le_add_left ((card_le_card hsub).trans (card_singleton _).le) _
+  simpa only [card_singleton] using
+    card_allowedColors_le_card_inter_add_card (G := G) (x := x) (y := y) w {v}
+      (fun u _ hu ↦ h u (by simpa using hu))
 
 /-- Recoloring the vertex `w` of a proper coloring with the color `c` gives a proper coloring
 exactly when `c` is allowed at `w`. -/
