@@ -30,7 +30,7 @@ namespace TauCeti.AlgebraicGeometry
 /-- The finite dominant map from the spectrum of `K(u)` to that of `K(uᵖ)` in characteristic
 `p` is ramified everywhere, although neither scheme has any codimension-one points.
 Taking `K = 𝔽_p` and `t = uᵖ` gives the extension `𝔽_p(t^{1/p}) / 𝔽_p(t)`. -/
-theorem ramificationLocus_adjoin_X_pow_eq_univ (K : Type*) [Field K] (p : ℕ)
+theorem test_purity_purely_inseparable_adjoin_X_pow (K : Type*) [Field K] (p : ℕ)
     [Fact p.Prime] [CharP K p] :
     let E := IntermediateField.adjoin K {(RatFunc.X : RatFunc K) ^ p}
     let f := Spec.algebraMap E (RatFunc K)
