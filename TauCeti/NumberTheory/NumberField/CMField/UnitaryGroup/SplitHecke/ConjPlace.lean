@@ -78,6 +78,6 @@ theorem splitHeckeOperator_apply_conjPlace_apply (hv : v ∈ ρ.splitSphericalVe
       (by rwa [splitSphericalVectors_conjPlace hw hw']) j
   rw [splitHeckeOperator_apply_of_le hϖ (π := π) rfl le_rfl hx,
     splitHeckeOperator_conjPlace_apply_eq_inv hw hϖ (π := π) rfl hv, minusculeDiag_of_le π le_rfl,
-    ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+    self_inv_apply]
 
 end Representation
