@@ -13,15 +13,14 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
-import TauCeti.CategoryTheory.Functor.Basic
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
 /-!
 # The structure-sheaf sequence of a dominant morphism
 
-Morphisms into the structure sheaf are determined by restriction to a quasi-compact,
-scheme-theoretically dense open. See `VectorBundle/DenseOpen.lean`.
+Morphisms into the structure sheaf are determined by pullback along a quasi-compact,
+scheme-theoretically dominant morphism. See `VectorBundle/DenseOpen.lean`.
 
 For a quasi-compact, scheme-theoretically dominant morphism `f : X ⟶ Y`, the map
 `𝒪_Y → f_* 𝒪_X` is injective. Together with its cokernel it forms a short exact sequence
@@ -165,15 +164,13 @@ end AlgebraicGeometry.Scheme.Hom
 namespace AlgebraicGeometry.Scheme.Modules
 
 /-- Morphisms from an `𝒪_X`-module into the structure sheaf are uniquely determined by their
-restriction to a quasi-compact, scheme-theoretically dominant open immersion. -/
-theorem unit_hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
-    [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
+pullback along a quasi-compact, scheme-theoretically dominant morphism. -/
+theorem unit_hom_ext_of_pullback_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
+    [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
     {M : X.Modules} {ψ₁ ψ₂ : M ⟶ unit X}
-    (h : (restrictFunctor j).map ψ₁ = (restrictFunctor j).map ψ₂) : ψ₁ = ψ₂ := by
-  have heq : (pullback j).map ψ₁ = (pullback j).map ψ₂ := by
-    exact (Functor.map_eq_map_iff_of_iso (restrictFunctorIsoPullback j)).mp h
+    (h : (pullback j).map ψ₁ = (pullback j).map ψ₂) : ψ₁ = ψ₂ := by
   have htrans := congrArg ((pullbackPushforwardAdjunction j).homEquiv M (unit U))
-    (congrArg (· ≫ (pullbackObjUnitIso j).hom) heq)
+    (congrArg (· ≫ (pullbackObjUnitIso j).hom) h)
   let m : unit X ⟶ (pushforward j).obj (unit U) :=
     SheafOfModules.unitToPushforwardObjUnit j.toRingCatSheafHom
   have : Mono m := j.mono_unitToPushforwardObjUnit

@@ -35,13 +35,13 @@ universe u
 
 noncomputable section
 
-/-- Morphisms into a finite free `𝒪_X`-module are uniquely determined by their restriction to a
-quasi-compact, scheme-theoretically dominant open immersion. -/
-private theorem free_hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
-    [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
+/-- Morphisms into a finite free `𝒪_X`-module are uniquely determined by their pullback along a
+quasi-compact, scheme-theoretically dominant morphism. -/
+private theorem free_hom_ext_of_pullback_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
+    [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
     {I : Type u} [Finite I] {M : X.Modules}
     {φ₁ φ₂ : M ⟶ (FiniteLocallyFreeSheaf.free X I).obj}
-    (h : (restrictFunctor j).map φ₁ = (restrictFunctor j).map φ₂) : φ₁ = φ₂ := by
+    (h : (pullback j).map φ₁ = (pullback j).map φ₂) : φ₁ = φ₂ := by
   classical
   let _ : Fintype I := Fintype.ofFinite I
   let e : (FiniteLocallyFreeSheaf.free X I).obj ≅ ⨁ fun _ : I ↦ unit X :=
@@ -50,7 +50,7 @@ private theorem free_hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U
   apply (cancel_mono e.hom).mp
   apply biproduct.hom_ext
   intro i
-  apply unit_hom_ext_of_restrictFunctor_map_eq j
+  apply unit_hom_ext_of_pullback_map_eq j
   simp only [Functor.map_comp, h]
 
 /-- Morphisms into a finite locally free `𝒪_X`-module are uniquely determined by their restriction
@@ -77,7 +77,9 @@ theorem hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     -- Both sides postcompose with the same pullback of isoN.hom.
     congr 1
     exact restrictFunctor_map_eq_of_commSq (morphismRestrict_ι j W) h
-  exact (cancel_mono isoN.hom).mp (free_hom_ext_of_restrictFunctor_map_eq jW hres)
+  apply (cancel_mono isoN.hom).mp
+  exact free_hom_ext_of_pullback_map_eq jW
+    ((Functor.map_eq_map_iff_of_iso (restrictFunctorIsoPullback jW)).mp hres)
 
 end
 
