@@ -198,6 +198,7 @@ theorem indexToTopColumnEInfty_homologyπ_crossChain_eq_zero_iff
     (loopChainAugmentation Y y₀ R) h𝓕 hpq hα hg
   rw [hα₀, TensorProduct.zero_tmul, map_zero, map_zero] at h₀
   -- `dgMorseComplex` is by definition the twisted complex of the Barraud–Cornea cocycle
+  -- (`dgMorseComplex_def`); the statement itself uses this to place `crossChain` in it
   exact (congrArg _ h₀).trans (map_zero _)
 
 section QuasiIso

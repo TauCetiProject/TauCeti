@@ -193,6 +193,7 @@ theorem
       (isQuasiIso_transportLocalSystemHom _ y₀) rfl hα hg
       (by rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator,
         Pi.single_eq_same]; exact isUnit_one) hαd
+  rw [dgMorseComplexFunctor_map]
   exact ⟨u, hu, fun h ↦ hne
     (hX.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero _ hdense hθ hc S _ hmax h)⟩
 

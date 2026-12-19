@@ -102,8 +102,9 @@ which the loops act trivially, this is the Künneth formula for DG Morse homolog
 
 In the namespace `TauCeti.TwistingCocycle`:
 
-* `twistedCochainComplexXEquiv_twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul`: the
-  isomorphism sends `α ⊗ g` to `x ↦ g x • α`, and `twistedCochainComplexTensorIso_inv_f_apply`: its
+* `twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul`: the isomorphism sends `α ⊗ g` to the
+  cross product `α × g`, whose coefficients are `x ↦ g x • α`
+  (`twistedCochainComplexXEquiv_crossChain`), and `twistedCochainComplexTensorIso_inv_f_apply`: its
   inverse sends `f` to `Σ_x f x ⊗ x`.
 * `d_crossChain`: the Leibniz rule `D(α × g) = dα × g + (-1)^p α × dg`, and
   `homologyπ_crossChain`: the class of a cross product of cycles is the homology cross product of
@@ -498,18 +499,6 @@ def twistedCochainComplexTensorIso (hε : ∀ (a : A) (α : M), op a • α = e 
     obtain rfl : i + 1 = j := hij
     exact toTwisted_comm hM hε i
 
-/-- The isomorphism `twistedCochainComplexTensorIso` sends `α ⊗ g` to `x ↦ g x • α`. -/
-@[simp]
-theorem twistedCochainComplexXEquiv_twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul
-    (hε : ∀ (a : A) (α : M), op a • α = e a • α) {p q n : ℤ} (hpq : p + q = n)
-    (α : (𝒦).X p) (g : (𝒞).X q) :
-    (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n
-        (((m.twistedCochainComplexTensorIso hM e hε).hom.f n).hom
-          ((ιTensorObj (𝒦) (𝒞) p q n hpq).hom (α ⊗ₜ g))) : P → M) =
-      fun x ↦ (ℰ q g : P → R) x • (gradedCochainComplexXEquiv p α : M) := by
-  simp only [twistedCochainComplexTensorIso, Hom.isoOfComponents_hom_f, degreeIso]
-  rw [toTwisted_ιTensorObj_apply, twistedCochainComplexXEquiv_toTwistedLinear_tmul]
-
 /-- The inverse of `twistedCochainComplexTensorIso` sends a chain `f` of the twisted complex to
 `Σ_x f x ⊗ x`, the sum over the generators of the coefficient of `x` tensored with the generator
 `x` of the free complex. -/
@@ -552,6 +541,7 @@ theorem crossChain_zero_right {p q n : ℤ} (hpq : p + q = n) (α : (𝒦).X p) 
 
 /-- With coefficients acted on trivially, `twistedCochainComplexTensorIso` sends `α ⊗ g` to the
 cross product `α × g`. -/
+@[simp]
 theorem twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul
     (hε : ∀ (a : A) (α : M), op a • α = e a • α) {p q n : ℤ} (hpq : p + q = n)
     (α : (𝒦).X p) (g : (𝒞).X q) :
