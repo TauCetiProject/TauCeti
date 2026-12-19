@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+public import TauCeti.NumberTheory.ModularForms.WeakForm
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import Mathlib.LinearAlgebra.Basis.Basic
-public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Basic
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
@@ -96,9 +96,7 @@ theorem IsVectorValuedForm.add {n : ℕ}
   semisimple_T := hF.semisimple_T
   holo j := (hF.holo j).add (hG.holo j)
   slash_eq gamma j := by
-    rw [show (fun tau ↦ F tau j + G tau j) =
-      (fun tau ↦ F tau j) + (fun tau ↦ G tau j) by rfl,
-      SlashAction.add_slash, hF.slash_eq, hG.slash_eq]
+    rw [← Pi.add_def, SlashAction.add_slash, hF.slash_eq, hG.slash_eq]
     funext tau
     exact congrFun (Matrix.mulVec_add (rho gamma) (F tau) (G tau)).symm j
   growth gamma j := by
@@ -420,15 +418,16 @@ theorem HasCuspidalExpansionOver.slash_isZeroAtImInfty {K : Type*} [Field K] {n 
     tendsto_finsetSum Finset.univ fun x _ ↦
       (ha.isZeroAtImInfty hF.holo x).const_mul (rho gamma j x)
 
-/-- If a principal congruence subgroup is independently supplied inside the kernel of `rho`,
-then each coordinate is a genuine native cusp form for that subgroup. -/
+/-- If a finite-index subgroup is independently supplied inside the kernel of `rho`, then each
+coordinate is a genuine native cusp form for that subgroup.  Only triviality of `rho` on the
+subgroup is used, so no congruence condition is required. -/
 def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (N : ℕ) [NeZero N]
-    (hkernel : ∀ gamma ∈ CongruenceSubgroup.Gamma N, rho gamma = 1) (j : Fin n) :
-    CuspForm (CongruenceSubgroup.Gamma N) k where
+    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
+    (hkernel : ∀ gamma ∈ Γ, rho gamma = 1) (j : Fin n) :
+    CuspForm Γ k where
   toFun := vectorComponent F j
   slash_action_eq' gamma hgamma := by
     obtain ⟨gamma, hgamma, rfl⟩ := hgamma
@@ -448,20 +447,20 @@ theorem coordinateCuspForm_apply {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (N : ℕ) [NeZero N]
-    (hkernel : ∀ gamma ∈ CongruenceSubgroup.Gamma N, rho gamma = 1)
+    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
+    (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
     (j : Fin n) (tau : ℍ) :
-    coordinateCuspForm ha hF N hkernel j tau = F tau j := (rfl)
+    coordinateCuspForm ha hF Γ hkernel j tau = F tau j := (rfl)
 
 /-- The bundled coordinate cusp form retains the supplied `K`-coefficient sequence. -/
 theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (N : ℕ) [NeZero N]
-    (hkernel : ∀ gamma ∈ CongruenceSubgroup.Gamma N, rho gamma = 1)
+    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
+    (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
     (j : Fin n) (m : ℕ) :
-    (qExpansion (h : ℝ) (coordinateCuspForm ha hF N hkernel j)).coeff m = iota (a j m) :=
+    (qExpansion (h : ℝ) (coordinateCuspForm ha hF Γ hkernel j)).coeff m = iota (a j m) :=
   ha.coeff_eq j m
 
 /-- A nonzero native constant coefficient rules out a cuspidal expansion.  This is the boundary
@@ -516,14 +515,7 @@ theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field 
   apply not_exists_hasCuspidalExpansionOver_of_not_bounded iota _ h 0
   rw [vectorComponent_fin_one_const (fun tau ↦ (ModularForm.discriminant tau)⁻¹) 0,
     ← Pi.inv_def]
-  intro hbdd
-  have hzero : Tendsto (ModularForm.discriminant * ModularForm.discriminant⁻¹)
-      atImInfty (𝓝 0) := ModularForm.discriminant_isZeroAtImInfty.mul_boundedAtFilter hbdd
-  have hone : ModularForm.discriminant * ModularForm.discriminant⁻¹ = 1 := by
-    funext tau
-    exact mul_inv_cancel₀ (ModularForm.discriminant_ne_zero tau)
-  rw [hone] at hzero
-  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hzero)
+  exact not_isBoundedAtImInfty_inv_discriminant
 
 /-- The coefficient of `q` in `√2 · Δ` is `√2`, so this native expansion is not defined over
 `ℚ`, even though it is defined over a field containing `√2`. -/
