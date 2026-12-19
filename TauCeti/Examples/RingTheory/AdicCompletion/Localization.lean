@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Int.Parity
-public import TauCeti.RingTheory.AdicCompletion.Localization
+public import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IdealCompletion
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
