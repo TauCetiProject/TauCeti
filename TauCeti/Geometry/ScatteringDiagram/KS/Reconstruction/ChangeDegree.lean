@@ -71,17 +71,8 @@ theorem reconstructionEquiv_consistentChangeDegreeEquiv (hP : d.monoid = e.monoi
     (x : Quotient (CompletedDiagram.consistentSetoid s d ℒ)) :
     e.reconstructionEquiv s ℒ (d.consistentChangeDegreeEquiv s e ℒ hP x) =
       d.changeDegreeEquiv e ℒ hP (d.reconstructionEquiv s ℒ x) := by
-  simp only [consistentChangeDegreeEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
-  rfl
-
-/-- Changing degree carries the inverse reconstruction image of a group element to the inverse
-reconstruction image of the degree-changed element. -/
-theorem consistentChangeDegreeEquiv_reconstructionEquiv_symm (hP : d.monoid = e.monoid)
-    (g : d.completedBCHGroup ℒ) :
-    d.consistentChangeDegreeEquiv s e ℒ hP ((d.reconstructionEquiv s ℒ).symm g) =
-      (e.reconstructionEquiv s ℒ).symm (d.changeDegreeEquiv e ℒ hP g) := by
-  simp only [consistentChangeDegreeEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
-  rfl
+  simp only [consistentChangeDegreeEquiv, Equiv.trans_apply, Equiv.apply_symm_apply,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
 
 /-- On the class of a consistent completed diagram, changing degree reconstructs the
 degree-changed chamber transport. -/
@@ -106,8 +97,8 @@ theorem consistentChangeDegreeEquiv_reconstruct (hP : d.monoid = e.monoid)
       Quotient.mk _
         ⟨e.reconstruct s ℒ (d.changeDegreeEquiv e ℒ hP g),
          e.isConsistent_reconstruct s ℒ _⟩ := by
-  simpa only [reconstructionEquiv_symm_apply] using
-    d.consistentChangeDegreeEquiv_reconstructionEquiv_symm s e ℒ hP g
+  apply (e.reconstructionEquiv s ℒ).injective
+  simp
 
 /-- Two consistent completed diagrams correspond under change of degree precisely when their
 positive-to-negative chamber transports correspond under `changeDegreeEquiv`. -/
@@ -153,31 +144,6 @@ theorem consistentChangeDegreeEquiv_trans (hde : d.monoid = e.monoid)
   simpa only [Equiv.trans_apply, reconstructionEquiv_consistentChangeDegreeEquiv,
     MulEquiv.trans_apply] using
     DFunLike.congr_fun (d.changeDegreeEquiv_trans e p ℒ hde hep) (d.reconstructionEquiv s ℒ x)
-
-/-- At finite order `k`, the chamber transport of the degree-changed diagram class is computed
-from the source order given by the canonical cutoff modulus. -/
-theorem finiteReconstructionEquiv_levelClass_consistentChangeDegreeEquiv
-    (hP : d.monoid = e.monoid) (k : ℕ)
-    (x : Quotient (CompletedDiagram.consistentSetoid s d ℒ)) :
-    e.finiteReconstructionEquiv s ℒ k
-        (CompletedDiagram.levelClass k (d.consistentChangeDegreeEquiv s e ℒ hP x)) =
-      BCHGroup.map
-        (((GradedLieHom.changeDegree d e hP ℒ).truncatedMap k le_rfl).restrictScalars ℚ)
-        (d.finiteReconstructionEquiv s ℒ ((PositiveDegreeMap.changeDegree d e hP).modulus k)
-          (CompletedDiagram.levelClass ((PositiveDegreeMap.changeDegree d e hP).modulus k) x)) := by
-  rw [finiteReconstructionEquiv_levelClass, reconstructionEquiv_consistentChangeDegreeEquiv,
-    projection_changeDegreeEquiv, finiteReconstructionEquiv_levelClass]
-
-/-- Changing degree carries the reconstructed diagram of a Lie exponential to the reconstructed
-diagram of the same Lie exponential for the target degree function. -/
-theorem consistentChangeDegreeEquiv_reconstruct_expToCompletion (hP : d.monoid = e.monoid)
-    (y : L) :
-    d.consistentChangeDegreeEquiv s e ℒ hP
-        (Quotient.mk _
-          ⟨d.reconstruct s ℒ (d.expToCompletion ℒ y), d.isConsistent_reconstruct s ℒ _⟩) =
-      Quotient.mk _
-        ⟨e.reconstruct s ℒ (e.expToCompletion ℒ y), e.isConsistent_reconstruct s ℒ _⟩ := by
-  rw [consistentChangeDegreeEquiv_reconstruct, changeDegreeEquiv_expToCompletion]
 
 /-- After changing degree, the order-`k` class of a nonzero homogeneous exponential diagram is
 trivial precisely when `k` lies strictly below the target degree. -/
@@ -226,7 +192,7 @@ theorem finiteReconstructionEquiv_levelClass_consistentChangeDegreeEquiv_scale_s
 
 /-- Rescaling the degree function by `c` makes the order-`k` class of a nonzero homogeneous
 exponential diagram trivial precisely when `k < c * d.degree n`. -/
-theorem levelClass_consistentChangeDegreeEquiv_scale_expToCompletion_eq_one_iff
+theorem levelClass_consistentChangeDegreeEquiv_scale_reconstruct_expToCompletion_eq_one_iff
     {n : N} {y : L} (hy : y ∈ ℒ n) (hy₀ : y ≠ 0) (k : ℕ) :
     CompletedDiagram.levelClass k
         (d.consistentChangeDegreeEquiv s (d.scale c) ℒ (d.scale_monoid c).symm
@@ -237,30 +203,6 @@ theorem levelClass_consistentChangeDegreeEquiv_scale_expToCompletion_eq_one_iff
   simpa only [scale_degree] using
     d.levelClass_consistentChangeDegreeEquiv_reconstruct_expToCompletion_eq_one_iff s (d.scale c) ℒ
       (d.scale_monoid c).symm hy hy₀ k
-
-/-- Scaling the degree function by `2` turns the order-`1` class of a nonzero degree-`1`
-homogeneous exponential diagram from nontrivial to trivial, while keeping its order-`2` class
-nontrivial. -/
-theorem levelClass_consistentChangeDegreeEquiv_scale_two_check {n : N} {y : L}
-    (hy : y ∈ ℒ n) (hy₀ : y ≠ 0) (hd : d.degree n = 1) :
-    let x : Quotient (CompletedDiagram.consistentSetoid s d ℒ) :=
-      Quotient.mk _ ⟨d.reconstruct s ℒ (d.expToCompletion ℒ y), d.isConsistent_reconstruct s ℒ _⟩
-    let y₂ := d.consistentChangeDegreeEquiv s (d.scale 2) ℒ (d.scale_monoid 2).symm x
-    CompletedDiagram.levelClass 1 x ≠ (d.finiteReconstructionEquiv s ℒ 1).symm 1 ∧
-      CompletedDiagram.levelClass 1 y₂ = ((d.scale 2).finiteReconstructionEquiv s ℒ 1).symm 1 ∧
-      CompletedDiagram.levelClass 2 y₂ ≠ ((d.scale 2).finiteReconstructionEquiv s ℒ 2).symm 1 := by
-  refine ⟨?_, ?_, ?_⟩
-  · have h1 := d.levelClass_consistentChangeDegreeEquiv_reconstruct_expToCompletion_eq_one_iff
-      s d ℒ rfl hy hy₀ 1
-    rw [consistentChangeDegreeEquiv_refl, Equiv.refl_apply, hd] at h1
-    rw [ne_eq, h1]
-    norm_num
-  · rw [d.levelClass_consistentChangeDegreeEquiv_scale_expToCompletion_eq_one_iff s ℒ 2 hy hy₀ 1,
-      hd]
-    norm_num
-  · rw [ne_eq,
-      d.levelClass_consistentChangeDegreeEquiv_scale_expToCompletion_eq_one_iff s ℒ 2 hy hy₀ 2, hd]
-    norm_num
 
 end Scale
 
