@@ -16,7 +16,7 @@ import TauCeti.Basic.Real.ConjExponents
 /-!
 # Pointwise bounds for the Cauchy transform of supercritical data
 
-For compactly supported `Lᵖ` data with `p > 2`, the Cauchy integral exists at every point,
+For compactly supported `Lᵖ` data with `p > 2`, the Cauchy integrand is integrable at every pole
 by `HasCompactSupport.integrable_sub_inv_smul_of_memLp`. On an output disc its norm is bounded
 by the input `Lᵖ` norm times the `L^q` norm of the reciprocal kernel truncated at the sum of
 the input and output radii, where `q` is conjugate to `p`. This norm is finite because `q < 2`.
@@ -63,17 +63,16 @@ theorem integrable_sub_inv_smul_of_memLp [p.HolderConjugate q] (hq : q < 2)
   simpa only [sub_sub_cancel] using hi'.comp_sub_left w
 
 /-- The planar Cauchy integrand of compactly supported `Lᵖ` data is integrable at each pole
-for every finite `p > 2`. -/
+for every `p > 2`, including `p = ∞`. -/
 theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
-    (hc : HasCompactSupport f) {p : ℝ} (hp : 2 < p)
-    (hf : MemLp f (ENNReal.ofReal p) volume) (z : ℂ) :
+    (hc : HasCompactSupport f) {p : ℝ≥0∞} (hp : 2 < p)
+    (hf : MemLp f p volume) (z : ℂ) :
     Integrable (fun x ↦ (z - x)⁻¹ • f x) volume := by
-  let q := Real.conjExponent p
-  have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent (by linarith)
-  let : (ENNReal.ofReal p).HolderConjugate (ENNReal.ofReal q) := hpq.ennrealOfReal
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
   obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
   exact TauCeti.integrable_sub_inv_smul_of_memLp
-    (ENNReal.ofReal_lt_ofNat.2 (Real.conjExponent_lt_two hp)) hf ((subset_tsupport f).trans hR) z
+    (ENNReal.conjExponent_lt_two hp) hf ((subset_tsupport f).trans hR) z
 
 /-- The pointwise Cauchy-transform bound on a fixed output disc. Its explicit kernel factor
 is finite for `q < 2`; the constant is independent of the data and of the pole in that disc. -/

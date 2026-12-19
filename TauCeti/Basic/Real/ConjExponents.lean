@@ -18,7 +18,8 @@ Every pair `(p, q)` of Hölder conjugate exponents has `2 ≤ max p q`, since `p
 The maximum of `p` and its conjugate exponent is the conjugate exponent for `1 < p ≤ 2`
 and is `p` for `2 ≤ p` (`Real.max_conjExponent_of_le_two`,
 `Real.max_conjExponent_of_two_le`). The conjugate exponent is strictly below `2` if `p > 2`
-(`Real.conjExponent_lt_two`). Subtracting one from the conjugate gives `(p - 1)⁻¹`
+(`Real.conjExponent_lt_two`, `ENNReal.conjExponent_lt_two`).
+Subtracting one from the conjugate gives `(p - 1)⁻¹`
 (`Real.conjExponent_sub_one`).
 
 In addition, a natural number `n` that has a Hölder conjugate exponent satisfies `2 ≤ n`, since
@@ -69,6 +70,13 @@ theorem Real.max_conjExponent_of_two_le {p : ℝ} (h₂ : 2 ≤ p) :
 theorem Real.conjExponent_lt_two {p : ℝ} (hp : 2 < p) : conjExponent p < 2 := by
   rw [Real.conjExponent, div_lt_iff₀ (by linarith)]
   linarith
+
+/-- The conjugate exponent of an extended nonnegative exponent above two is below two. -/
+theorem ENNReal.conjExponent_lt_two {p : ℝ≥0∞} (hp : 2 < p) : conjExponent p < 2 := by
+  have hsub : 1 < p - 1 := (cancel_of_ne one_ne_top).lt_tsub_iff_right.mpr
+    (by simpa only [one_add_one_eq_two] using hp)
+  simpa only [conjExponent, one_add_one_eq_two] using
+    ENNReal.add_lt_add_left one_ne_top (ENNReal.inv_lt_one.mpr hsub)
 
 /-- The conjugate exponent minus one is the reciprocal of the original exponent minus one. -/
 theorem Real.conjExponent_sub_one {p : ℝ} (hp : 1 < p) :
