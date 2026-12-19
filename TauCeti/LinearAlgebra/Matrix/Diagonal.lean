@@ -87,6 +87,24 @@ theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fi
   ext i
   fin_cases i <;> simp [vecMul_diagonal]
 
+section
+
+variable {m K : Type*} [Fintype m] [DecidableEq m] [DivisionSemiring K]
+
+/-- Diagonal powers of nonzero entries cancel against the opposite powers. -/
+theorem diag_zpow_mul_diag_neg_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
+    diagonal (fun i ↦ f i ^ μ i) * diagonal (fun i ↦ f i ^ (-μ i)) = 1 := by
+  rw [Matrix.diagonal_mul_diagonal]
+  convert Matrix.diagonal_one with i
+  rw [← zpow_add₀ (h i), add_neg_cancel, zpow_zero]
+
+/-- The same cancellation with the negative powers on the left. -/
+theorem diag_neg_zpow_mul_diag_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
+    diagonal (fun i ↦ f i ^ (-μ i)) * diagonal (fun i ↦ f i ^ μ i) = 1 := by
+  simpa only [Pi.neg_apply, neg_neg] using diag_zpow_mul_diag_neg_zpow f (-μ) h
+
+end
+
 end Matrix
 
 open Matrix

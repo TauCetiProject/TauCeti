@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PoleBound
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 
 /-!
@@ -21,18 +22,22 @@ index type `m`, and `C ∈ leviSubgroup μ ℂ` be an invertible block-diagonal 
 pointwise graded model is `scaleRowsBySlopeEval μ C.val z`, with `(i, j)` entry `C i j * z^(-μ i)`.
 
 For any admissible direction `c : ℂˣ` and holomorphic block upper-triangular system `A` on `ℂˣ`
-whose diagonal blocks agree with `scaleRowsBySlopeEval μ C.val`, this file constructs the unique
+whose diagonal blocks agree with `scaleRowsBySlopeEval μ C.val`, this file constructs a
 pole-bounded block upper-unitriangular meromorphic gauge `F_c = summationGauge` satisfying
 `F_c (q * z) * scaleRowsBySlopeEval μ C.val z = A z * F_c z` on `admissibleDomain q c`
 (`exists_hasSlopePoleBound_rescale_mul_eq`, `eqOn_of_hasSlopePoleBound_of_rescale_mul_eq`), proves
 independence of the representative `c` modulo `q^ℤ` (`summationGauge_eqOn_of_quotientGroup_mk_eq`),
-and identifies `F₂ * F₁⁻¹` as the unique pole-bounded gauge between two systems sharing the same
+and proves uniqueness on `admissibleDomain q c`, also for `F₂ * F₁⁻¹` between systems with the same
 graded model (`summationGauge_mul_inv_rescale_mul`, `eqOn_summationGauge_mul_inv`). Specializations
 to Birkhoff–Guenther normal forms conclude the file.
 
+`birkhoffGuentherEval` evaluates the normal form on the punctured plane and recovers its germ.
+For Levi matrices, `finite_forbiddenDirections_levi` proves finiteness of the excluded classes.
+
 ## References
 
-* J. Sauloy, *q-Stokes phenomenon* (2024), Theorem 3.1 and Lemma 3.2.
+* J. Sauloy, *Classification analytique locale des équations aux q-différences de pentes
+  arbitraires*, Ann. Fac. Sci. Toulouse **33** (2024), 647–679, Theorem 3.1 and Lemma 3.2.
 * J.-P. Ramis, J. Sauloy and C. Zhang, *Local analytic classification of q-difference equations*,
   Astérisque **355** (2013), Chapters 5–6.
 -/
@@ -105,7 +110,7 @@ theorem blockTriangular_birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m K)
   fun _ _ h ↦ birkhoffGuentherEval_apply_of_gt μ C u z h
 
 /-- Every entry of `birkhoffGuentherEval` is meromorphic at `0`. -/
-theorem birkhoffGuentherEval_meromorphicAt_zero {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+theorem meromorphicAt_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     (μ : m → ℤ) (C : Matrix m m 𝕜) (u : meromorphicGerms.BirkhoffGuentherParam μ 𝕜) (i j : m) :
     MeromorphicAt (fun z ↦ birkhoffGuentherEval μ C u z i j) 0 := by
   rcases lt_trichotomy (μ i) (μ j) with h | h | h
@@ -125,30 +130,55 @@ private theorem coe_meromorphicGerms_smul_coordinate_zpow {𝕜 : Type*} [Nontri
     meromorphicGerms.coordinate_eq_mk, meromorphicGerms.coe_mk]
   exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun _ ↦ by simp)
 
+/-- Coercion of a finite Laurent sum to the germ of its pointwise evaluation. -/
+theorem coe_sum_smul_coordinate_zpow {𝕜 ι : Type*} [NontriviallyNormedField 𝕜]
+    (u : ι → 𝕜) (n : ι → ℤ) (s : Finset ι) :
+    ((∑ r ∈ s, u r • meromorphicGerms.coordinate (0 : 𝕜) ^ (n r) :
+        meromorphicGerms 𝕜 0) : Filter.Germ (𝓝[≠] (0 : 𝕜)) 𝕜) =
+      ↑(fun z : 𝕜 ↦ ∑ r ∈ s, u r * z ^ (n r)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty, ZeroMemClass.coe_zero]
+    exact Filter.Germ.coe_zero.symm
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Subring.coe_add, coe_meromorphicGerms_smul_coordinate_zpow, ih,
+      ← Filter.Germ.coe_add]
+    exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦ by
+      simp [Finset.sum_insert ha])
+
+/-- The entries of the graded model are meromorphic at zero. -/
+theorem meromorphicAt_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
+    MeromorphicAt (fun z ↦ scaleRowsBySlopeEval μ C z i j) 0 :=
+  (MeromorphicAt.const (C i j) 0).mul ((MeromorphicAt.id 0).zpow (-μ i))
+
+/-- The pointwise graded model represents the slope-scaled germ. -/
+@[simp↓] theorem meromorphicGerms_mk_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
+    meromorphicGerms.mk (fun z ↦ scaleRowsBySlopeEval μ C z i j)
+        (meromorphicAt_scaleRowsBySlopeEval μ C i j) =
+      meromorphicGerms.scaleRowsBySlope μ C i j := by
+  apply Subtype.ext
+  rw [meromorphicGerms.coe_mk, meromorphicGerms.scaleRowsBySlope_apply]
+  exact (coe_meromorphicGerms_smul_coordinate_zpow (C i j) (-μ i)).symm
+
+/-- Graded model entries are holomorphic off zero. -/
+theorem differentiableOn_scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m ℂ) (i j : m) :
+    DifferentiableOn ℂ (fun z ↦ scaleRowsBySlopeEval μ C z i j) {0}ᶜ := by
+  simp_rw [scaleRowsBySlopeEval_apply]
+  exact (differentiableOn_id.zpow (Or.inl fun _ hz ↦ hz)).const_mul (C i j)
+
 /-- The germ at `0` of `birkhoffGuentherEval` equals `meromorphicGerms.birkhoffGuentherMatrix`. -/
 @[simp] theorem meromorphicGerms_mk_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     (μ : m → ℤ) (C : Matrix m m 𝕜) (u : meromorphicGerms.BirkhoffGuentherParam μ 𝕜) (i j : m) :
     meromorphicGerms.mk (fun z ↦ birkhoffGuentherEval μ C u z i j)
-        (birkhoffGuentherEval_meromorphicAt_zero μ C u i j) =
+        (meromorphicAt_birkhoffGuentherEval μ C u i j) =
       meromorphicGerms.birkhoffGuentherMatrix μ C u i j := by
   rcases lt_trichotomy (μ i) (μ j) with h | h | h
   · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_lt _ _ _ h]
     apply Subtype.ext; rw [meromorphicGerms.coe_mk]
-    have hsum (s : Finset (Fin (μ j - μ i).toNat)) :
-        ((∑ r ∈ s, u i j r • meromorphicGerms.coordinate (0 : 𝕜) ^ ((r : ℤ) - μ j) :
-            meromorphicGerms 𝕜 0) : Filter.Germ (𝓝[≠] (0 : 𝕜)) 𝕜) =
-          ↑(fun z : 𝕜 ↦ ∑ r ∈ s, u i j r * z ^ ((r : ℤ) - μ j)) := by
-      classical
-      induction s using Finset.induction_on with
-      | empty =>
-        simp only [Finset.sum_empty, ZeroMemClass.coe_zero]
-        exact Filter.Germ.coe_zero.symm
-      | insert a s ha ih =>
-        rw [Finset.sum_insert ha, Subring.coe_add, coe_meromorphicGerms_smul_coordinate_zpow, ih,
-          ← Filter.Germ.coe_add]
-        exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦ by
-          simp [Finset.sum_insert ha])
-    rw [hsum Finset.univ]
+    rw [coe_sum_smul_coordinate_zpow (u i j) (fun r ↦ (r : ℤ) - μ j) Finset.univ]
     exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
       birkhoffGuentherEval_apply_of_lt μ C u z h)
   · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_eq _ _ _ h,
@@ -241,6 +271,10 @@ private theorem blockTriangular_thetaConjSystem (q : ℂˣ) (μ : m → ℤ) (c 
 
 variable [Fintype m] [DecidableEq m]
 
+private theorem zpow_cancel_of_ne_zero {z : ℂ} (hz : z ≠ 0) (a : ℤ) :
+    z ^ a * z ^ (-a) = 1 := by
+  rw [_root_.zpow_neg, mul_inv_cancel₀ (zpow_ne_zero _ hz)]
+
 private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : ℂˣ) {C : GL m ℂ}
     (hC : C ∈ leviSubgroup μ ℂ) {A : ℂ → Matrix m m ℂ} {z : ℂ} (hz : z ≠ 0)
     (hA_diag : ∀ i j, μ i = μ j → A z i j = scaleRowsBySlopeEval μ C.val z i j) (a : ℤ) :
@@ -251,7 +285,7 @@ private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : 
     ite_eq_left hij.le, hA_diag i.val j.val hij, scaleRowsBySlopeEval_apply, i.property, j.property,
     sub_self, Int.toNat_zero, pow_zero, mul_one, Matrix.smul_apply, smul_eq_mul,
     leviDiagBlock_val_apply]
-  have hzz : z ^ a * z ^ (-a) = 1 := by rw [← zpow_add₀ hz, add_neg_cancel, zpow_zero]
+  have hzz := zpow_cancel_of_ne_zero hz a
   linear_combination (c : ℂ) ^ (-a) * C.val i.val j.val * hzz
 
 private theorem commute_diagonal_of_mem_leviSubgroup {μ : m → ℤ} {C : GL m ℂ}
@@ -266,8 +300,8 @@ private theorem multTheta_shift_zpow {q : ℂˣ} {c : ℂˣ} {z : ℂ} (hz0 : z 
     multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-k) =
       (c : ℂ) ^ (-k) * z ^ k * multTheta (q : ℂ) (z / c) ^ (-k) := by
   rw [mul_div_assoc, multTheta_mul_left (Units.ne_zero q) (div_ne_zero hz0 (Units.ne_zero c)),
-    inv_div, div_eq_mul_inv, mul_zpow, mul_zpow, _root_.inv_zpow, _root_.zpow_neg,
-    _root_.zpow_neg, _root_.zpow_neg, inv_inv]
+    inv_div]
+  simp only [div_eq_mul_inv, mul_zpow, _root_.inv_zpow, _root_.zpow_neg, mul_inv, inv_inv]
 
 private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ}
     {A : ℂ → Matrix m m ℂ} {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ))
@@ -294,15 +328,9 @@ private theorem diagonal_theta_inv_rescale_mul_zpow {q : ℂˣ} {μ : m → ℤ}
   ext i j; by_cases h : i = j
   · subst h
     simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq, multTheta_shift_zpow hz0]
-    have hzz : z ^ μ i * z ^ (-μ i) = 1 := by rw [← zpow_add₀ hz0, add_neg_cancel, zpow_zero]
+    have hzz := zpow_cancel_of_ne_zero hz0 (μ i)
     linear_combination (c : ℂ) ^ (-μ i) * multTheta (q : ℂ) (z / c) ^ (-μ i) * hzz
   · simp [h]
-
-private theorem diag_zpow_mul_diag_neg_zpow (f : m → ℂ) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
-    diagonal (fun i ↦ f i ^ μ i) * diagonal (fun i ↦ f i ^ (-μ i)) = 1 := by
-  rw [Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with i
-  rw [← zpow_add₀ (h i), add_neg_cancel, zpow_zero]
 
 private theorem thetaConj_gauge_lhs {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C : GL m ℂ}
     (hC : C ∈ leviSubgroup μ ℂ) {F H : ℂ → Matrix m m ℂ} {z : ℂ}
@@ -349,15 +377,10 @@ private theorem thetaConj_gauge_iff {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
   let Dθi (w : ℂ) : Matrix m m ℂ := diagonal (fun i ↦ multTheta (q : ℂ) (w / c) ^ (-μ i))
   let Dc : Matrix m m ℂ := diagonal (fun i ↦ (c : ℂ) ^ μ i)
   let Dci : Matrix m m ℂ := diagonal (fun i ↦ (c : ℂ) ^ (-μ i))
-  have hDθi (w : ℂ) (hw : multTheta (q : ℂ) (w / c) ≠ 0) : Dθi w * Dθ w = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    convert Matrix.diagonal_one with i
-    rw [← zpow_add₀ hw, neg_add_cancel, zpow_zero]
+  have hDθi (w : ℂ) (hw : multTheta (q : ℂ) (w / c) ≠ 0) : Dθi w * Dθ w = 1 :=
+    diag_neg_zpow_mul_diag_zpow _ _ fun _ ↦ hw
   have hDc : Dc * Dci = 1 := diag_zpow_mul_diag_neg_zpow _ _ fun _ ↦ Units.ne_zero c
-  have hDci : Dci * Dc = 1 := by
-    rw [Matrix.diagonal_mul_diagonal]
-    convert Matrix.diagonal_one with i
-    rw [← zpow_add₀ (Units.ne_zero c), neg_add_cancel, zpow_zero]
+  have hDci : Dci * Dc = 1 := diag_neg_zpow_mul_diag_zpow _ _ fun _ ↦ Units.ne_zero c
   have hLHS : F ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z =
       Dθ ((q : ℂ) * z) * (H ((q : ℂ) * z) * C.val) * Dci * Dθi z :=
     thetaConj_gauge_lhs hC hz hHqz
@@ -421,9 +444,9 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
   rw [hsub, hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,
-    hsq, toSquareBlock_thetaConjSystem q c hC hz hA_diag a,
-    Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, smul_smul, ← zpow_add₀ (Units.ne_zero c),
-    ← sub_eq_add_neg, Matrix.smul_mul, coe_leviDiagBlock hC b]
+    hsq, toSquareBlock_thetaConjSystem q c hC hz hA_diag a]
+  simp only [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, smul_smul,
+    ← zpow_add₀ (Units.ne_zero c), sub_eq_add_neg, coe_leviDiagBlock hC b]
 
 private theorem isUnit_zpow_smul_leviDiagBlock (c : ℂˣ) {μ : m → ℤ} {C : GL m ℂ}
     (hC : C ∈ leviSubgroup μ ℂ) (d a : ℤ) : IsUnit ((c : ℂ) ^ d • (leviDiagBlock hC a).val) := by
@@ -488,7 +511,7 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
       exact sub_eq_zero.mp (congrArg (fun M ↦ M ⟨i, rfl⟩ ⟨j, by omega⟩) (hX0 hz))
 
 /-- Uniqueness of pole-bounded block upper-unitriangular gauges from `scaleRowsBySlopeEval μ C.val`
-to `A` along an admissible direction `c`. -/
+to `A` along an admissible direction `c`, unique on `admissibleDomain q c`. -/
 theorem eqOn_of_hasSlopePoleBound_of_rescale_mul_eq (q c : ℂˣ) {μ : m → ℤ} {C : GL m ℂ}
     (hC : C ∈ leviSubgroup μ ℂ)
     (hc : IsAdmissibleDirection q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) c)
@@ -513,12 +536,12 @@ theorem eqOn_of_hasSlopePoleBound_of_rescale_mul_eq (q c : ℂˣ) {μ : m → �
         (thetaConj_gauge_iff hC hz (hA_tri z hz) (hH₁_eq z hz) (hH₁_eq _ hqz)).mp (h₁ z hz),
         (thetaConj_gauge_iff hC hz (hA_tri z hz) (hH₂_eq z hz) (hH₂_eq _ hqz)).mp (h₂ z hz),
         Matrix.mul_sub, Matrix.sub_mul]
-    obtain ⟨N, hN⟩ := Finite.exists_le fun p : m × m ↦ (μ p.2 - μ p.1).toNat
+    obtain ⟨N, hN⟩ := meromorphicGerms.exists_slope_gap_bound μ
     intro z hz
     have hHz : H₁ z = H₂ z := Matrix.ext fun i j ↦
       eq_of_thetaConj_gauge_eq hq hC hc hA_diag hH₁_bu hH₂_bu hH₁_diff hH₂_diff hD_eq
         N z ((mem_admissibleDomain_iff _ _ _).mp hz).1 i j
-        ((Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hN (i, j))))
+        (hN i j)
     ext i j
     have hij := congrArg (fun M : Matrix m m ℂ ↦ M i j)
       ((hH₁_eq z hz).symm.trans (hHz ▸ hH₂_eq z hz))
@@ -650,7 +673,7 @@ theorem exists_hasSlopePoleBound_rescale_mul_eq {q : ℂˣ} (hq : ‖(q : ℂ)�
     ∃ F : ℂ → Matrix m m ℂ, HasSlopePoleBound q μ c F ∧
       ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
         F ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z = A z * F z := by
-  obtain ⟨N, hN⟩ := Finite.exists_le fun p : m × m ↦ (μ p.2 - μ p.1).toNat
+  obtain ⟨N, hN⟩ := meromorphicGerms.exists_slope_gap_bound μ
   obtain ⟨H, hH_bu, hH_diff, hH_eq⟩ := exists_holomorphic_thetaConj_upto hq hC hc hA_diff hA_diag N
   let F (z : ℂ) : Matrix m m ℂ := Matrix.of fun i j ↦
     if μ i < μ j then H z i j / multTheta (q : ℂ) (z / c) ^ (μ j - μ i).toNat
@@ -672,7 +695,7 @@ theorem exists_hasSlopePoleBound_rescale_mul_eq {q : ℂˣ} (hq : ‖(q : ℂ)�
   have hqz := (mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz
   exact (thetaConj_gauge_iff hC hz (hA_tri z hz0) (hF_int z hz) (hF_int _ hqz)).mpr
     (Matrix.ext fun i j ↦ hH_eq z hz0 i j
-      ((Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hN (i, j)))))
+      (hN i j))
 
 end ThetaConj
 
@@ -689,7 +712,7 @@ variable (hA_tri : ∀ z ≠ 0, (A z).BlockTriangular μ)
 variable (hA_diag : ∀ z ≠ 0, ∀ i j, μ i = μ j → A z i j = scaleRowsBySlopeEval μ C.val z i j)
 
 /-- The canonical meromorphic summation gauge `F_c` from `scaleRowsBySlopeEval μ C.val` to `A`
-along an admissible direction `c`. -/
+along an admissible direction `c`, unique on `admissibleDomain q c`. -/
 def summationGauge : ℂ → Matrix m m ℂ :=
   (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose
 
@@ -698,7 +721,8 @@ theorem hasSlopePoleBound_summationGauge :
     HasSlopePoleBound q μ c (summationGauge hq c hC hc hA_diff hA_tri hA_diag) :=
   (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose_spec.1
 
-/-- `summationGauge` satisfies `F_c(qz) * A₀(z) = A(z) * F_c(z)` on `admissibleDomain q c`. -/
+/-- `summationGauge` satisfies `F_c(qz) * scaleRowsBySlopeEval μ C.val z = A(z) * F_c(z)`
+on `admissibleDomain q c`. -/
 theorem summationGauge_rescale_mul {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) :
     summationGauge hq c hC hc hA_diff hA_tri hA_diag ((q : ℂ) * z) *
         scaleRowsBySlopeEval μ C.val z =
@@ -721,9 +745,7 @@ theorem eqOn_summationGauge {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound
 theorem summationGauge_scaleRowsBySlopeEval_eqOn_one :
     Set.EqOn
       (summationGauge (A := scaleRowsBySlopeEval μ C.val) hq c hC hc
-        (fun i j ↦ by
-          simp_rw [scaleRowsBySlopeEval_apply]
-          exact (differentiableOn_id.zpow (Or.inl fun _ hz ↦ hz)).const_mul (C.val i j))
+        (differentiableOn_scaleRowsBySlopeEval μ C.val)
         (fun z _ ↦ blockTriangular_scaleRowsBySlopeEval μ
           (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)) z)
         (fun _ _ _ _ _ ↦ rfl))
@@ -733,15 +755,17 @@ theorem summationGauge_scaleRowsBySlopeEval_eqOn_one :
 /-- On `admissibleDomain q c₁`, `summationGauge` depends only on the class of `c` modulo `q^ℤ`. -/
 theorem summationGauge_eqOn_of_quotientGroup_mk_eq {c₁ c₂ : ℂˣ}
     (hmk : QuotientGroup.mk (s := Subgroup.zpowers q) c₁ = QuotientGroup.mk c₂)
-    (hc₁ : IsAdmissibleDirection q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) c₁)
-    (hc₂ : IsAdmissibleDirection q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) c₂) :
+    (hc₁ : IsAdmissibleDirection q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) c₁) :
     Set.EqOn (summationGauge hq c₁ hC hc₁ hA_diff hA_tri hA_diag)
-      (summationGauge hq c₂ hC hc₂ hA_diff hA_tri hA_diag)
+      (summationGauge hq c₂ hC
+        ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc₁) hA_diff hA_tri hA_diag)
       (admissibleDomain (q : ℂ) (c₁ : ℂ)) :=
   (eqOn_summationGauge hq c₁ hC hc₁ hA_diff hA_tri hA_diag
     ((hasSlopePoleBound_iff_of_quotientGroup_mk_eq μ hmk _).mpr
-      (hasSlopePoleBound_summationGauge hq c₂ hC hc₂ hA_diff hA_tri hA_diag))
-    (fun _ hz ↦ summationGauge_rescale_mul hq c₂ hC hc₂ hA_diff hA_tri hA_diag
+      (hasSlopePoleBound_summationGauge hq c₂ hC
+        ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc₁) hA_diff hA_tri hA_diag))
+    (fun _ hz ↦ summationGauge_rescale_mul hq c₂ hC
+        ((isAdmissibleDirection_iff_of_quotientGroup_mk_eq hmk).mp hc₁) hA_diff hA_tri hA_diag
       (admissibleDomain_eq_of_quotientGroup_mk_eq hmk ▸ hz))).symm
 
 variable (hA₁_diff : ∀ i j, DifferentiableOn ℂ (fun z ↦ A₁ z i j) {0}ᶜ)
@@ -815,7 +839,7 @@ variable (hC : C ∈ leviSubgroup μ ℂ)
 variable (hc : IsAdmissibleDirection q (id : ℤ → ℤ) (fun a ↦ (leviDiagBlock hC a).val) c)
 
 /-- The canonical meromorphic summation gauge for a Birkhoff–Guenther normal form with
-coordinates `u` along an admissible direction `c`. -/
+coordinates `u` along an admissible direction `c`, unique on `admissibleDomain q c`. -/
 def birkhoffGuentherSummationGauge (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
     ℂ → Matrix m m ℂ :=
   summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
@@ -839,7 +863,7 @@ theorem birkhoffGuentherSummationGauge_rescale_mul
   summationGauge_rescale_mul hq c hC hc _ _ _ hz
 
 /-- Between two Birkhoff–Guenther normal forms `u` and `v` with the same graded part `(μ, C)`,
-`F_{v, c} * F_{u, c}⁻¹` is the unique pole-bounded gauge on `admissibleDomain q c`. -/
+any pole-bounded gauge agrees with `F_{v, c} * F_{u, c}⁻¹` on `admissibleDomain q c`. -/
 theorem eqOn_birkhoffGuentherSummationGauge_mul_inv
     (u v : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {G : ℂ → Matrix m m ℂ}
     (hG : HasSlopePoleBound q μ c G)

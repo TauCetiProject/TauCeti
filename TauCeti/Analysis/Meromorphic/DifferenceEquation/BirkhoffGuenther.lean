@@ -391,7 +391,8 @@ private theorem slope_gap_induction {ι : Type*} (μ : ι → ℤ) (P : ι → �
     · exact ih i j h
     · exact step n ih i j h
 
-private theorem exists_slope_gap_bound {ι : Type*} [Finite ι] (μ : ι → ℤ) :
+/-- A natural number bounds all differences of slopes on a finite index type. -/
+theorem exists_slope_gap_bound {ι : Type*} [Finite ι] (μ : ι → ℤ) :
     ∃ N : ℕ, ∀ i j, μ j - μ i ≤ N := by
   obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
   exact ⟨N, fun i j ↦ (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))⟩
