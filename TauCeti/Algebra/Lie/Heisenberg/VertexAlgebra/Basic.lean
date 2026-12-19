@@ -44,7 +44,9 @@ states `h(-1)|0⟩` are the operator product expansion
 
 (`TauCeti.HeisenbergFockSpace.ncoeff_natCast_bosonField_ι_single_zero`):
 `h₍₁₎ k(-1)|0⟩ = B(h, k)|0⟩` and `h₍ₙ₎ k(-1)|0⟩ = 0` for the other `n ≥ 0`. The form `B` may be
-degenerate, including zero, when every nonnegative product of generating states vanishes.
+degenerate, including zero, when every nonnegative product of generating states vanishes. At
+zero form every pair of actual Fock fields commutes, all nonnegative modes vanish, and the
+minus-first mode recovers the original symmetric-algebra multiplication.
 
 The construction is functorial for isometries. An isometry `f : (H, B) → (H', B')`
 (`LinearMap.BilinForm.Isometry`, written `B →bᵢ B'`) induces the algebra map `π(H) → π(H')` of
@@ -73,6 +75,12 @@ vertex algebras (`TauCeti.HeisenbergFockSpace.formalVertexAxiomsHom`).
   algebra.
 * `TauCeti.HeisenbergFockSpace.ncoeff_natCast_bosonField_ι_single_zero`: the operator product
   expansion of two free boson fields.
+* `TauCeti.HeisenbergFockSpace.isLocalOfOrder_formalVertexAxioms_field_zero`: all-state
+  commutativity at zero bilinear form.
+* `TauCeti.HeisenbergFockSpace.ncoeff_formalVertexAxioms_field_zero_of_nonneg`: nonnegative
+  zero-form modes vanish on every state.
+* `TauCeti.HeisenbergFockSpace.ncoeff_neg_one_formalVertexAxioms_field_zero_apply`: the
+  zero-form minus-first mode is the original Fock multiplication.
 * `TauCeti.HeisenbergFockSpace.adjoin_range_ι_single_zero_eq_top`: the states `h(-1)|0⟩` generate
   the Heisenberg vertex algebra.
 
@@ -239,6 +247,150 @@ theorem adjoin_range_ι_single_zero_eq_top :
     FormalVertexAxioms.VertexSubalgebra.mem_toSubmodule.1 (hS ▸ Submodule.mem_top)
 
 end VertexAlgebra
+
+private theorem hasseDeriv_local_zero_left {V : Type*} [AddCommGroup V] [Module R V]
+    {F G : VertexOperator R V} (h : F.IsLocalOfOrder G 0) (j : ℕ) :
+    (hasseDeriv j F).IsLocalOfOrder G 0 := by
+  apply isLocalOfOrder_zero_iff.2
+  intro m n
+  rw [commute_iff_eq, ncoeff_hasseDeriv]
+  have hc := (isLocalOfOrder_zero_iff.1 h (m - j) n).eq
+  simp only [smul_mul_assoc, mul_smul_comm, hc]
+
+/-- At zero bilinear form, every pair of free boson fields has locality order zero. -/
+theorem isLocalOfOrder_bosonField_zero (h k : H) :
+    (bosonField (0 : LinearMap.BilinForm R H) h).IsLocalOfOrder
+      (bosonField (0 : LinearMap.BilinForm R H) k) 0 := by
+  have hB : (0 : LinearMap.BilinForm R H).IsSymm := ⟨fun a b ↦ by simp⟩
+  apply isLocalOfOrder_zero_iff.2
+  intro m n
+  rw [commute_iff_eq, ← sub_eq_zero, ncoeff_bosonField, ncoeff_bosonField,
+    modeOperator_commutator _ hB]
+  simp
+
+section ZeroLevel
+
+variable [HasUniqueDiv (HeisenbergFockSpace R H)]
+
+private theorem zero_field_local_boson
+    (p : HeisenbergFockSpace R H) (h : H) :
+    ((formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).field p).IsLocalOfOrder
+      (bosonField (0 : LinearMap.BilinForm R H) h) 0 := by
+  let hB : (0 : LinearMap.BilinForm R H).IsSymm := ⟨fun _ _ ↦ by simp⟩
+  let A := formalVertexAxioms (0 : LinearMap.BilinForm R H) hB
+  have hv : A.field 1 = idField := by
+    rw [← formalVertexAxioms_vacuum (0 : LinearMap.BilinForm R H) hB]
+    exact A.field_vacuum
+  let W : Submodule R (HeisenbergFockSpace R H) :=
+    { carrier := {p | ∀ k, (A.field p).IsLocalOfOrder
+          (bosonField (0 : LinearMap.BilinForm R H) k) 0}
+      zero_mem' := by intro k; rw [map_zero]; exact .zero_left _ _
+      add_mem' := by intro p q hp hq k; rw [map_add]; exact (hp k).add_left (hq k)
+      smul_mem' := by intro r p hp k; rw [map_smul]; exact (hp k).smul_left r }
+  have hW : W = ⊤ := eq_top_of_one_mem (0 : LinearMap.BilinForm R H) W
+    (by intro k; rw [hv]; exact isLocalOfOrder_idField _) (by
+      intro n hn k q hq l
+      obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = -(j : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
+      rw [formalVertexAxioms_field_modeOperator_apply, nthProduct_neg_natCast_sub_one]
+      simpa only [Nat.zero_add, Nat.mul_zero] using
+        (hasseDeriv_local_zero_left (hq k).symm j).normalOrder_left
+          (hasseDeriv_local_zero_left (isLocalOfOrder_bosonField_zero k l) j) (hq l))
+  exact (show p ∈ W from hW ▸ Submodule.mem_top) h
+
+/-- Every two actual Fock states have commuting fields at zero bilinear form. -/
+theorem isLocalOfOrder_formalVertexAxioms_field_zero
+    (p q : HeisenbergFockSpace R H) :
+    ((formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).field p).IsLocalOfOrder
+      ((formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).field q) 0 := by
+  let hB : (0 : LinearMap.BilinForm R H).IsSymm := ⟨fun _ _ ↦ by simp⟩
+  let A := formalVertexAxioms (0 : LinearMap.BilinForm R H) hB
+  have hv : A.field 1 = idField := by
+    rw [← formalVertexAxioms_vacuum (0 : LinearMap.BilinForm R H) hB]
+    exact A.field_vacuum
+  let W : Submodule R (HeisenbergFockSpace R H) :=
+    { carrier := {p | (A.field p).IsLocalOfOrder (A.field q) 0}
+      zero_mem' := by
+        change (A.field 0).IsLocalOfOrder (A.field q) 0
+        rw [map_zero]
+        exact .zero_left _ _
+      add_mem' := by
+        intro p r hp hr
+        change (A.field (p + r)).IsLocalOfOrder (A.field q) 0
+        rw [map_add]
+        exact hp.add_left hr
+      smul_mem' := by
+        intro r p hp
+        change (A.field (r • p)).IsLocalOfOrder (A.field q) 0
+        rw [map_smul]
+        exact hp.smul_left r }
+  have hW : W = ⊤ := eq_top_of_one_mem (0 : LinearMap.BilinForm R H) W
+    (by
+      change (A.field 1).IsLocalOfOrder (A.field q) 0
+      rw [hv]
+      exact isLocalOfOrder_idField _) (by
+      intro n hn h r hr
+      obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = -(j : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
+      change IsLocalOfOrder
+        (A.field (modeOperator (0 : LinearMap.BilinForm R H) (-(j : ℤ) - 1) h r)) (A.field q) 0
+      rw [formalVertexAxioms_field_modeOperator_apply, nthProduct_neg_natCast_sub_one]
+      simpa only [Nat.zero_add, Nat.mul_zero] using
+        (hasseDeriv_local_zero_left (zero_field_local_boson r h).symm j).normalOrder_left
+          (hasseDeriv_local_zero_left (zero_field_local_boson q h).symm j) hr)
+  exact (show p ∈ W from hW ▸ Submodule.mem_top)
+
+/-- Every mode of a zero-form Fock field multiplies by its value on the vacuum. -/
+theorem ncoeff_formalVertexAxioms_field_zero_apply
+    (p q : HeisenbergFockSpace R H) (m : ℤ) :
+    (((formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).field p)[[m]]) q =
+      (((formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).field p)[[m]]) 1 *
+        q := by
+  let hB : (0 : LinearMap.BilinForm R H).IsSymm := ⟨fun _ _ ↦ by simp⟩
+  let A := formalVertexAxioms (0 : LinearMap.BilinForm R H) hB
+  let X := (A.field p)[[m]]
+  let W := LinearMap.ker (X - LinearMap.mulLeft R (X 1))
+  have hX (h : H) (n : ℤ) : Commute X (modeOperator (0 : LinearMap.BilinForm R H) n h) := by
+    simpa only [ncoeff_bosonField] using
+      isLocalOfOrder_zero_iff.1 (zero_field_local_boson p h) m n
+  have hW : W = ⊤ := eq_top_of_one_mem (0 : LinearMap.BilinForm R H) W
+    (by change X 1 - X 1 * 1 = 0; rw [mul_one, sub_self]) (by
+      intro n hn h r hr
+      change X (modeOperator (0 : LinearMap.BilinForm R H) n h r) -
+        X 1 * modeOperator (0 : LinearMap.BilinForm R H) n h r = 0
+      have hc := LinearMap.congr_fun (hX h n).eq r
+      change X (modeOperator (0 : LinearMap.BilinForm R H) n h r) =
+        modeOperator (0 : LinearMap.BilinForm R H) n h (X r) at hc
+      rw [hc]
+      have hr' : X r = X 1 * r := sub_eq_zero.mp (LinearMap.mem_ker.mp hr)
+      rw [hr']
+      obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = -(j : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
+      simp only [modeOperator_neg_natCast_sub_one_apply, mul_left_comm, sub_self])
+  exact sub_eq_zero.mp (LinearMap.mem_ker.mp (show q ∈ W from hW ▸ Submodule.mem_top))
+
+/-- Every nonnegative mode of an actual zero-form Fock field vanishes on all states. -/
+theorem ncoeff_formalVertexAxioms_field_zero_of_nonneg
+    (p : HeisenbergFockSpace R H) {m : ℤ} (hm : 0 ≤ m) :
+    ((formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).field p)[[m]] = 0 := by
+  let A := formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩
+  ext q
+  rw [ncoeff_formalVertexAxioms_field_zero_apply]
+  have hv : A.vacuum = 1 := formalVertexAxioms_vacuum ..
+  have hx := A.ncoeff_field_apply_vacuum_of_nonneg p m hm
+  rw [hv] at hx
+  exact (congrArg (fun r ↦ r * q) hx).trans (zero_mul q)
+
+/-- The minus-first mode of any actual zero-form Fock state is its original multiplication. -/
+theorem ncoeff_neg_one_formalVertexAxioms_field_zero_apply
+    (p q : HeisenbergFockSpace R H) :
+    (((formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩).field p)[[-1]]) q =
+      p * q := by
+  let A := formalVertexAxioms (0 : LinearMap.BilinForm R H) ⟨fun _ _ ↦ by simp⟩
+  rw [ncoeff_formalVertexAxioms_field_zero_apply]
+  have hv : A.vacuum = 1 := formalVertexAxioms_vacuum ..
+  have hx := A.ncoeff_neg_one_field_apply_vacuum p
+  rw [hv] at hx
+  exact congrArg (fun r ↦ r * q) hx
+
+end ZeroLevel
 
 /-! ### Functoriality for isometries -/
 
