@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import Mathlib.CategoryTheory.Presentable.Finite
 
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Filtered.Connected
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Presentable.Adjunction
@@ -29,7 +30,7 @@ isomorphism between a level of a spectral colimit and the colimit of that level.
 formulas are `ι_preservesColimitIso_hom` and `ι_preservesColimitIso_inv`.
 Since the underlying simplicial set of a level preserves filtered colimits, the free spectrum
 `F_n (K₊)` on a finitely presentable simplicial set `K` is finitely presentable
-(`SymmetricSpectrum.isFinitelyPresentable_free_obj_addBasepoint`).
+(`SymmetricSequence.isFinitelyPresentable_freeMod_obj_free_obj_addBasepoint`).
 These are strict categorical colimits, not homotopy colimits.
 
 The construction reuses Mathlib's left-Kan-extension adjunction and functor-category colimits,
@@ -58,19 +59,53 @@ noncomputable example (k : ℕ) : HasColimits (SphereModule k) := inferInstance
 noncomputable example : CreatesColimits
     (Mod.forget (D := SymmetricSequence.{0}) SymmetricSequence.sphere) := inferInstance
 
-/-- Level evaluation preserves colimits of symmetric spectra. -/
-instance SymmetricSpectrum.evaluation_preservesColimitsOfShape
-    (J : Type w) [Category.{v} J] [HasColimitsOfShape J PointedSSet.{0}] (n : ℕ) :
-    PreservesColimitsOfShape J (evaluation n) :=
-  inferInstanceAs (PreservesColimitsOfShape J
-    (Mod.forget SymmetricSequence.sphere ⋙
-      (DayFunctor.equiv FiniteBijection PointedSSet.{0}).functor ⋙
-        (CategoryTheory.evaluation FiniteBijection PointedSSet.{0}).obj (FiniteBijection.mk n)))
+/-- Underlying pointed level of a module over a symmetric sequence monoid. -/
+noncomputable abbrev SymmetricSequence.moduleLevel (R : SymmetricSequence.{0}) [MonObj R] (n : ℕ) :
+    Mod SymmetricSequence.{0} R ⥤ PointedSSet.{0} :=
+  Mod.forget R ⋙ (DayFunctor.equiv FiniteBijection PointedSSet.{0}).functor ⋙
+    (evaluation FiniteBijection PointedSSet.{0}).obj (FiniteBijection.mk n)
+
+/-- Level evaluation of modules over any symmetric sequence monoid preserves colimits. -/
+instance SymmetricSequence.moduleLevel_preservesColimitsOfShape
+    (J : Type w) [Category.{v} J] [HasColimitsOfShape J PointedSSet.{0}]
+    (R : SymmetricSequence.{0}) [MonObj R] (n : ℕ) :
+    PreservesColimitsOfShape J (moduleLevel R n) := by
+  unfold moduleLevel
+  infer_instance
+
+namespace SymmetricSequence
+
+/-- Level `m` of the free `R`-module on a pointed simplicial set placed in degree `n > m`
+is initial. -/
+noncomputable def isInitialModuleLevelFree (R : SymmetricSequence.{0}) [MonObj R]
+    (K : PointedSSet.{0}) {m n : ℕ} (h : m < n) :
+    IsInitial ((moduleLevel R m).obj ((freeMod R).obj ((free n).obj K))) := by
+  let G := (free n).obj K
+  let M := FiniteBijection.mk m
+  have hs (S : Finset (Fin m)) :
+      IsInitial (R.functor.obj (FiniteBijection.mk S.card) ⊗
+        G.functor.obj (FiniteBijection.mk Sᶜ.card)) := by
+    have hc : Sᶜ.card < n := lt_of_le_of_lt (by simpa using Finset.card_le_univ Sᶜ) h
+    exact IsInitial.isInitialObj (tensorLeft _) _ (isInitialFreeObj K hc.ne)
+  let c := DayFunctor.shuffleCofan R G M
+  have hc := DayFunctor.isColimitShuffleCofan R G M
+  have : IsIso (c.inj ∅) :=
+    Cofan.IsColimit.isIso_inj_of_isInitial hc ∅ (fun S _ ↦ hs S)
+  let e := asIso (c.inj ∅)
+  exact (hs ∅).ofIso e
+
+end SymmetricSequence
+
+/-- Evaluation of symmetric spectra is evaluation of modules over the sphere. -/
+lemma SymmetricSpectrum.evaluation_eq_moduleLevel (n : ℕ) :
+    SymmetricSpectrum.evaluation n = SymmetricSequence.moduleLevel SymmetricSequence.sphere n :=
+  (rfl)
 
 /-- Level evaluation preserves all small colimits. -/
 instance SymmetricSpectrum.evaluation_preservesColimits (n : ℕ) :
     PreservesColimits (evaluation n) where
-  preservesColimitsOfShape := inferInstance
+  preservesColimitsOfShape := fun {J} _ ↦
+    SymmetricSequence.moduleLevel_preservesColimitsOfShape J SymmetricSequence.sphere n
 
 /-- A cocone of symmetric spectra is a colimit if it is a colimit in each level.
 Its universal maps automatically respect the sphere action. -/
@@ -90,18 +125,22 @@ section Presentable
 
 attribute [local instance] Cardinal.fact_isRegular_aleph0
 
-open PointedSSet in
-/-- The free spectrum `F_n (K₊)` on a finitely presentable simplicial set is finitely
-presentable. -/
-instance SymmetricSpectrum.isFinitelyPresentable_free_obj_addBasepoint (n : ℕ) (K : SSet.{0})
+open PointedSSet
+
+/-- A free module on a finitely presentable simplicial set with a disjoint basepoint
+placed in one degree is finitely presentable. -/
+instance SymmetricSequence.isFinitelyPresentable_freeMod_obj_free_obj_addBasepoint
+    (R : SymmetricSequence.{0}) [MonObj R] (n : ℕ) (K : SSet.{0})
     [IsFinitelyPresentable.{0} K] :
-    IsFinitelyPresentable.{0} ((SymmetricSpectrum.free n).obj (addBasepoint.obj K)) :=
-  have : (evaluation n ⋙ forgetBasepoint).IsCardinalAccessible Cardinal.aleph0.{0} :=
+    IsFinitelyPresentable.{0} ((freeMod R).obj ((free n).obj (addBasepoint.obj K))) :=
+  have : (moduleLevel R n ⋙ forgetBasepoint).IsCardinalAccessible Cardinal.aleph0.{0} :=
     { preservesColimitOfShape J _ _ := by
         have := isFiltered_of_isCardinalFiltered J Cardinal.aleph0.{0}
         have := IsFiltered.isConnected J
         infer_instance }
-  (SymmetricSpectrum.freeAddBasepointAdjunction n).isCardinalPresentable_leftAdjoint_obj _ K
+  (addBasepointForgetAdjunction.comp
+    ((freeEvaluationAdjunction n).comp (freeModAdjunction R))).isCardinalPresentable_leftAdjoint_obj
+      _ K
 
 end Presentable
 

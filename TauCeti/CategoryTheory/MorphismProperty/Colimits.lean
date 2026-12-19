@@ -27,6 +27,11 @@ universe w w'
 
 variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
 
+/-- A coproduct of isomorphisms is an isomorphism. -/
+instance isStableUnderCoproducts_isomorphisms :
+    IsStableUnderCoproducts.{w} (isomorphisms C) :=
+  ⟨fun _ ↦ inferInstance⟩
+
 /-- The intersection of two properties stable under colimits of shape `J` is stable
 under those colimits. -/
 instance IsStableUnderColimitsOfShape.inf {P Q : MorphismProperty C}
