@@ -8,10 +8,10 @@ module
 public import Mathlib.Data.Fintype.Order
 
 /-!
-# Infima of Boolean values and Boolean-valued functions
+# Pointwise infima of Boolean-valued functions
 
-An infimum is true when every member is true, and false when some member is false.
-The pointwise forms apply to arbitrary sets of Boolean-valued functions.
+For any set `T` of Boolean-valued functions, `Pi.sInf_apply_eq_true_iff` and
+`Pi.sInf_apply_eq_false_iff` characterize when `sInf T v` is respectively true or false.
 -/
 
 public section
