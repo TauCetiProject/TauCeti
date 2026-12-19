@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.PreservesLimits
 public import TauCeti.CategoryTheory.EquivalenceRelation
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 public import TauCeti.CategoryTheory.Sites.EpiMono
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf.Represented
 
@@ -44,7 +45,8 @@ chart `U' → T` of the base change is presented by `R'`.
 
 The proof is categorical. Epimorphisms of sheaves are stable under pullback, so `toBaseChange`,
 the base change of the projection `π`, is an epimorphism; its kernel pair is the base change of
-the kernel pair `h_R ⇉ h_U` of `π`, which is `h_{R'} ⇉ h_{U'}`. An epimorphism of sheaves with
+the kernel pair `h_R ⇉ h_U` of `π` (`CategoryTheory.IsKernelPair.of_isPullback`), which is
+`h_{R'} ⇉ h_{U'}`. An epimorphism of sheaves with
 kernel pair `h_{R'} ⇉ h_{U'}` identifies its target with the quotient sheaf
 (`TauCeti.CategoryTheory.quotientSheaf.isIso_desc_of_isKernelPair`).
 
@@ -120,57 +122,17 @@ theorem quotientSheaf.isKernelPair_toBaseChange [IsEquivalenceRelation t s]
     (ht'u : t' ≫ u = ρ ≫ t) (ht'g : t' ≫ g = r) (hs'u : s' ≫ u = ρ ≫ s) (hs'g : s' ≫ g = r) :
     IsKernelPair (quotientSheaf.toBaseChange J hq hU'.w) (J.uliftYoneda.{w}.map t')
       (J.uliftYoneda.{w}.map s') := by
-  have hk := quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation t s›
-  have hUpb := hU'.map J.uliftYoneda.{w}
-  have hRpb := hR'.map J.uliftYoneda.{w}
-  have e1 : J.uliftYoneda.{w}.map t' ≫ J.uliftYoneda.{w}.map u =
-      J.uliftYoneda.{w}.map ρ ≫ J.uliftYoneda.{w}.map t := by
-    rw [← Functor.map_comp, ← Functor.map_comp, ht'u]
-  have e2 : J.uliftYoneda.{w}.map t' ≫ J.uliftYoneda.{w}.map g = J.uliftYoneda.{w}.map r := by
-    rw [← Functor.map_comp, ht'g]
-  have e3 : J.uliftYoneda.{w}.map s' ≫ J.uliftYoneda.{w}.map u =
-      J.uliftYoneda.{w}.map ρ ≫ J.uliftYoneda.{w}.map s := by
-    rw [← Functor.map_comp, ← Functor.map_comp, hs'u]
-  have e4 : J.uliftYoneda.{w}.map s' ≫ J.uliftYoneda.{w}.map g = J.uliftYoneda.{w}.map r := by
-    rw [← Functor.map_comp, hs'g]
-  have hp1 := quotientSheaf.toBaseChange_fst J hq hU'.w
-  have hp2 := quotientSheaf.toBaseChange_snd J hq hU'.w
-  have hw : J.uliftYoneda.{w}.map u ≫ J.uliftYoneda.{w}.map q =
-      J.uliftYoneda.{w}.map g ≫ J.uliftYoneda.{w}.map f := hUpb.w
-  refine IsPullback.mk' ?_ ?_ ?_
-  · apply pullback.hom_ext
-    · simp only [Category.assoc, hp1]
-      rw [reassoc_of% e1, reassoc_of% e3, quotientSheaf.condition J s t]
-    · simp only [Category.assoc, hp2]
-      rw [e2, e4]
-  · intro W φ φ' h₁ h₂
-    refine hRpb.hom_ext (hk.hom_ext ?_ ?_) ?_
-    · simp only [Category.assoc, ← e1]
-      simpa only [Category.assoc] using congrArg (· ≫ J.uliftYoneda.{w}.map u) h₁
-    · simp only [Category.assoc, ← e3]
-      simpa only [Category.assoc] using congrArg (· ≫ J.uliftYoneda.{w}.map u) h₂
-    · rw [← e2, ← Category.assoc, ← Category.assoc, h₁]
-  · intro W a b hab
-    have h1 : (a ≫ J.uliftYoneda.{w}.map u) ≫ quotientSheaf.π J s t =
-        (b ≫ J.uliftYoneda.{w}.map u) ≫ quotientSheaf.π J s t := by
-      rw [Category.assoc, Category.assoc, ← hp1, ← Category.assoc, ← Category.assoc, hab]
-    have h2 : a ≫ J.uliftYoneda.{w}.map g = b ≫ J.uliftYoneda.{w}.map g := by
-      rw [← hp2, ← Category.assoc, ← Category.assoc, hab]
-    obtain ⟨c, hc1, hc2⟩ : ∃ c, c ≫ J.uliftYoneda.{w}.map t = a ≫ J.uliftYoneda.{w}.map u ∧
-        c ≫ J.uliftYoneda.{w}.map s = b ≫ J.uliftYoneda.{w}.map u :=
-      ⟨hk.lift _ _ h1, hk.lift_fst _ _ h1, hk.lift_snd _ _ h1⟩
-    have hcw : c ≫ J.uliftYoneda.{w}.map (t ≫ q) =
-        (a ≫ J.uliftYoneda.{w}.map g) ≫ J.uliftYoneda.{w}.map f := by
-      rw [Functor.map_comp, ← Category.assoc, hc1]
-      simp only [Category.assoc, hw]
-    obtain ⟨d, hd1, hd2⟩ : ∃ d, d ≫ J.uliftYoneda.{w}.map ρ = c ∧
-        d ≫ J.uliftYoneda.{w}.map r = a ≫ J.uliftYoneda.{w}.map g :=
-      ⟨hRpb.lift _ _ hcw, hRpb.lift_fst _ _ hcw, hRpb.lift_snd _ _ hcw⟩
-    refine ⟨d, hUpb.hom_ext ?_ ?_, hUpb.hom_ext ?_ ?_⟩
-    · rw [Category.assoc, e1, ← Category.assoc, hd1, hc1]
-    · rw [Category.assoc, e2, hd2]
-    · rw [Category.assoc, e3, ← Category.assoc, hd1, hc2]
-    · rw [Category.assoc, e4, hd2, h2]
+  -- `R'` is the pullback of `t : R ⟶ U` and `u : U' ⟶ U`, by pasting over `U' = U ×_B T`.
+  have hR : IsPullback ρ t' t u := IsPullback.of_bot (by rwa [ht'g]) ht'u.symm hU'
+  refine (quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation t s›).of_isPullback
+    (quotientSheaf.isPullback_toBaseChange J hq hU').flip (hR.map J.uliftYoneda.{w})
+    (by rw [← Functor.map_comp, ← Functor.map_comp, hs'u]) ?_
+  apply pullback.hom_ext
+  · rw [Category.assoc, Category.assoc, quotientSheaf.toBaseChange_fst, ← Functor.map_comp_assoc,
+      ← Functor.map_comp_assoc, ht'u, hs'u, Functor.map_comp_assoc, Functor.map_comp_assoc,
+      quotientSheaf.condition J s t]
+  · rw [Category.assoc, Category.assoc, quotientSheaf.toBaseChange_snd, ← Functor.map_comp,
+      ← Functor.map_comp, ht'g, hs'g]
 
 /-- **Base change of a quotient sheaf.** For an equivalence relation `(t, s)` on `U`, an invariant
 map `q : U ⟶ B` and `f : T ⟶ B`, let `U' = U ×_B T` and `R' = R ×_B T` be given by pullback
