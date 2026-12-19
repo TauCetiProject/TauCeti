@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -167,6 +168,9 @@ radius `ε`.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 * `TauCeti.exists_pos_le_mul_sq_lt`: a radius `0 < r ≤ ε` with `n r² < ε²`, for `0 < ε` and a
   natural number `n`.
+
+It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
+(`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`).
 -/
 
 public section
@@ -775,6 +779,17 @@ theorem exists_pos_le_one_add_lt {α : Type*} [Field α] [LinearOrder α] [IsStr
     {s r : α} (hs : s < r) : ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
   ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
     by linarith [min_le_right 1 ((r - s) / 2)]⟩
+
+/-- If `P * q` is a positive natural number in an ordered field, then `q` is at least `1 / P`.
+Positivity of `P` is derived from the hypotheses. -/
+theorem one_div_le_of_pos_of_mul_eq_natCast {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (P t : ℕ) (q : K) (ht : 0 < t)
+    (h : (P : K) * q = t) : (1 : K) / P ≤ q := by
+  have hP : (0 : K) < P := Nat.cast_pos.2 <|
+    Nat.pos_of_ne_zero <| by
+      exact_mod_cast left_ne_zero_of_mul (h ▸ Nat.cast_ne_zero.2 ht.ne' : (P : K) * q ≠ 0)
+  rw [one_div, inv_le_iff_one_le_mul₀' hP, h]
+  exact Nat.one_le_cast.2 ht
 
 end TauCeti
 
