@@ -87,7 +87,7 @@ def CompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E :
     UpperWitness A b E f (-(Pi.single j 1)) (-(L j : ℚ)) (lamL j) (muL j)
 
 /-- Complete witnesses put every integer solution in the canonical product interval. -/
-theorem integer_solution_mem_box (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
+theorem mem_Icc_of_completeBounds (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
     [DecidableEq ι]
@@ -128,10 +128,10 @@ theorem mem_checkedCandidates_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
   simp only [checkedCandidates, Finset.mem_filter]
   constructor
   · exact fun hz => hz.2
-  · exact fun hz => ⟨integer_solution_mem_box A b E f L U lamU lamL muU muL hb z hz.1, hz⟩
+  · exact fun hz => ⟨mem_Icc_of_completeBounds A b E f L U lamU lamL muU muL hb z hz.1, hz⟩
 
 /-- Every admissible actual key lies in the exact checked candidate set. -/
-theorem actual_key_mem_checked_candidates {X : Type*} (Adm : X → Prop)
+theorem key_mem_of_eq_checkedCandidates {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
@@ -146,7 +146,7 @@ theorem actual_key_mem_checked_candidates {X : Type*} (Adm : X → Prop)
   exact ⟨houter F hF, hQ F hF⟩
 
 /-- A finite orbit cover of checked candidates covers every admissible actual key. -/
-theorem actual_key_orbit_covered {X : Type*} (Adm : X → Prop)
+theorem exists_smul_eq_key_of_cover {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
@@ -162,7 +162,7 @@ theorem actual_key_orbit_covered {X : Type*} (Adm : X → Prop)
       (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • r = key F := by
   intro F hF
   exact hcover (key F)
-    (actual_key_mem_checked_candidates Adm key A b E f L U lamU lamL muU muL hb houter Q hQ C
+    (key_mem_of_eq_checkedCandidates Adm key A b E f L U lamU lamL muU muL hb houter Q hQ C
       hC F hF)
 
 /-- Stability of an uncertified-box filter under preservation of the box and full predicate. -/
@@ -204,7 +204,7 @@ omit [Fintype ρ] in
 /-- If `z r F` has nonnegative real part and lies within the stated affine error bound of the
 affine expression in `key F`, then every row `r` satisfies
 `∑ j, (-(q r j + e r j)) * (key F j : ℚ) ≤ v r + delta r`. -/
-theorem actual_relative_affine_outer {X : Type*} (Adm : X → Prop)
+theorem neg_sum_mul_le_of_re_nonneg_of_norm_sub_le {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (z : ρ → X → ℂ) (q e : Matrix ρ ι ℚ)
     (v delta : ρ → ℚ)
     (hreal : ∀ F, Adm F → ∀ r, 0 ≤ (z r F).re)
