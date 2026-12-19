@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Semimodular
 import Mathlib.FieldTheory.Finiteness
+import Mathlib.LinearAlgebra.Finrank
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.Order.Interval.Finset.Basic
