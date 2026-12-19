@@ -59,6 +59,8 @@ This file develops the power series, full-period circle integrals and polar plan
   `Complex.integral_exp_mul_sub_mul_sin_mul_I`
 * `Complex.integral_exp_mul_cos_mul_I`, `Complex.besselJ_zero_left_eq_integral`
 * `Complex.integral_exp_re_mul_mul_I_mul_eq_integral_besselJ`
+* `ContinuousAt.besselJ`: `y ↦ J_ν(g y)` is continuous where `g` is continuous with values in the
+  slit plane.
 
 ## References
 
@@ -279,3 +281,12 @@ theorem integral_exp_re_mul_mul_I_mul_eq_integral_besselJ {k h : ℝ → ℂ}
   ring
 
 end Complex
+
+/-! ### Continuity -/
+
+/-- If `g` is continuous at `x` and `g x` lies in the slit plane, then `y ↦ J_ν(g y)` is
+continuous at `x`. -/
+theorem ContinuousAt.besselJ {X : Type*} [TopologicalSpace X] {g : X → ℂ} {x : X}
+    (hg : ContinuousAt g x) (ν : ℂ) (hx : g x ∈ Complex.slitPlane) :
+    ContinuousAt (fun y ↦ Complex.besselJ ν (g y)) x :=
+  (Complex.analyticAt_besselJ ν hx).continuousAt.comp hg
