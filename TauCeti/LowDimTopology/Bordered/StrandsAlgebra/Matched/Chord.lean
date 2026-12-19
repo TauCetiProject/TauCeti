@@ -31,8 +31,8 @@ bimodule needs.
   diagrams are composable
   (`TauCeti.StrandsAlgebra.matchedIdem_mul_chordElement_single_mul_chordElement_single_of_ne`).
   For four distinct points this fails only for overlapping chords `i < i' < j < j'`
-  (`TauCeti.StrandDiagram.composable_addHorizontal_single_iff`), and the resulting diagram of two
-  chords does not depend on their order (`TauCeti.StrandDiagram.addHorizontal_single_trans_comm`).
+  (`TauCeti.StrandDiagram.composable_single_addHorizontal_iff`), and the resulting diagram of two
+  chords does not depend on their order (`TauCeti.StrandDiagram.single_addHorizontal_trans_comm`).
 * **The differential.** The crossings of a chord `i ↦ j` with its horizontal strands are those at
   the points `w` between `i` and `j`, and resolving one splits the chord into the abutting chords
   `i ↦ w` and `w ↦ j` with exactly one crossing fewer, so
@@ -312,7 +312,7 @@ theorem matchedIdem_mul_differential_chordElement_single [CharP R 2] (s : Finset
     refine Fintype.sum_congr _ _ fun w ↦ ?_
     rw [matchedIdem_mul_chordElement_single_mul_chordElement_single_of_ne s w.prop.2 w.prop.1 h.ne',
       erase_right_comm]
-    have hc := composable_addHorizontal_single_of_lt w.prop.1 w.prop.2
+    have hc := composable_single_addHorizontal_of_lt w.prop.1 w.prop.2
     have hj : M j ∉ s := fun hj ↦ hv.2 (mem_erase.2 ⟨hij.symm, hj⟩)
     by_cases hw : M w.val ∈ s.erase (M i)
     · rw [ite_eq_left hw, ite_eq_left]

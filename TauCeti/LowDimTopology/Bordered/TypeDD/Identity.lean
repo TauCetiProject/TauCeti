@@ -53,7 +53,7 @@ Its terms cancel in pairs:
   complementary idempotents, both products are the diagram of the two chords with the remaining
   horizontal strands, and one order is composable on both sides exactly when the other is. On each
   side a product vanishes only for overlapping chords, `a < c < b < e`
-  (`TauCeti.StrandDiagram.composable_addHorizontal_single_iff`), and the overlap of `ξ` before `η`
+  (`TauCeti.StrandDiagram.composable_single_addHorizontal_iff`), and the overlap of `ξ` before `η`
   on the side of `Z` is the overlap of `η` before `ξ` on the side of `-Z`.
 
 Every term therefore appears twice, and the sum vanishes in characteristic two. That the
@@ -346,16 +346,16 @@ private theorem cornerTensor_mul_comm_of_ne (s : Finset β) {i j i' j' : α} (h 
     (coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_of_ne (α := αᵒᵈ)
       (M := M ∘ ofDual) sᶜ (toDual_lt_toDual.2 h') (toDual_lt_toDual.2 h) hne.2.2.1.symm) ?_
     fun _ ↦ ⟨?_, ?_⟩
-  · simp only [composable_addHorizontal_single_iff h h' hii hji hjj,
-      composable_addHorizontal_single_iff h' h (Ne.symm hii) hij (Ne.symm hjj),
-      composable_addHorizontal_single_iff (α := αᵒᵈ) (toDual_lt_toDual.2 h)
+  · simp only [composable_single_addHorizontal_iff h h' hii hji hjj,
+      composable_single_addHorizontal_iff h' h (Ne.symm hii) hij (Ne.symm hjj),
+      composable_single_addHorizontal_iff (α := αᵒᵈ) (toDual_lt_toDual.2 h)
         (toDual_lt_toDual.2 h') hne.2.1 hne.2.2.2 hne.1,
-      composable_addHorizontal_single_iff (α := αᵒᵈ) (toDual_lt_toDual.2 h')
+      composable_single_addHorizontal_iff (α := αᵒᵈ) (toDual_lt_toDual.2 h')
         (toDual_lt_toDual.2 h) hne.2.1.symm hne.2.2.1.symm hne.1.symm,
       Function.comp_apply, ofDual_toDual, toDual_lt_toDual, mem_erase, mem_insert, mem_compl]
     grind
-  · rw [addHorizontal_single_trans_comm hii hji (Ne.symm hij) hjj, erase_right_comm]
-  · rw [addHorizontal_single_trans_comm (α := αᵒᵈ) hne.2.1 hne.2.2.2 hne.2.2.1 hne.1,
+  · rw [single_addHorizontal_trans_comm hii hji (Ne.symm hij) hjj, erase_right_comm]
+  · rw [single_addHorizontal_trans_comm (α := αᵒᵈ) hne.2.1 hne.2.2.2 hne.2.2.1 hne.1,
       erase_right_comm]
 
 /-- **Chords which neither abut nor follow each other commute in the corner.** -/

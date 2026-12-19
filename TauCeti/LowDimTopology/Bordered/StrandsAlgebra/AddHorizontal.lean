@@ -38,7 +38,7 @@ whether two diagrams have a nonzero product in the strands algebra
 For a single chord `i ↦ j` these crossings are those with the horizontal strands strictly between
 `i` and `j` (`TauCeti.StrandDiagram.inversionCount_single_addHorizontal`). Two chords, each
 completed by a horizontal strand at an end of the other, are composable unless they overlap
-(`TauCeti.StrandDiagram.composable_addHorizontal_single_iff`). Resolving the crossing of a chord
+(`TauCeti.StrandDiagram.composable_single_addHorizontal_iff`). Resolving the crossing of a chord
 `i ↦ j` with the horizontal strand at `u` splits it into the abutting chords `i ↦ u` and `u ↦ j`
 (`TauCeti.StrandDiagram.resolve_single_addHorizontal`), with exactly one crossing fewer
 (`TauCeti.StrandDiagram.inversionCount_resolve_single_addHorizontal_add_one`).
@@ -61,7 +61,7 @@ completed by a horizontal strand at an end of the other, are composable unless t
   change composability.
 * `TauCeti.StrandDiagram.inversionCount_addHorizontal`: the crossings of a diagram with added
   horizontal strands.
-* `TauCeti.StrandDiagram.composable_addHorizontal_single_iff`: when two chords, completed by
+* `TauCeti.StrandDiagram.composable_single_addHorizontal_iff`: when two chords, completed by
   horizontal strands at each other's ends, are composable.
 * `TauCeti.StrandDiagram.resolve_single_addHorizontal`,
   `TauCeti.StrandDiagram.inversionCount_resolve_single_addHorizontal_add_one`: resolving a crossing
@@ -166,7 +166,7 @@ theorem mem_single_addHorizontal {i j : α} (h : i ≤ j) {U : Finset α} (hiU :
 
 /-- The diagram of two chords `a ↦ b` and `c ↦ e`, written as the composite of the first chord
 with a horizontal strand at `c` and the second with a horizontal strand at `b`. -/
-theorem mem_addHorizontal_single_trans {a b c e : α} {hab : a ≤ b} {hce : c ≤ e} (hac : a ≠ c)
+theorem mem_single_addHorizontal_trans {a b c e : α} {hab : a ≤ b} {hce : c ≤ e} (hac : a ≠ c)
     (hbc : b ≠ c) (hbe : b ≠ e) {k l : α} :
     l ∈ ((single a b hab).addHorizontal {c}).trans ((single c e hce).addHorizontal {b}) k ↔
       k = a ∧ l = b ∨ k = c ∧ l = e := by
@@ -180,13 +180,13 @@ theorem mem_addHorizontal_single_trans {a b c e : α} {hab : a ≤ b} {hce : c �
 
 /-- **Two chords with distinct ends commute as diagrams**: the chord `a ↦ b` followed by `c ↦ e`
 and the chord `c ↦ e` followed by `a ↦ b` are the same diagram with two strands. -/
-theorem addHorizontal_single_trans_comm {a b c e : α} {hab : a ≤ b} {hce : c ≤ e} (hac : a ≠ c)
+theorem single_addHorizontal_trans_comm {a b c e : α} {hab : a ≤ b} {hce : c ≤ e} (hac : a ≠ c)
     (hbc : b ≠ c) (hae : a ≠ e) (hbe : b ≠ e) :
     ((single a b hab).addHorizontal {c}).trans ((single c e hce).addHorizontal {b}) =
       ((single c e hce).addHorizontal {a}).trans ((single a b hab).addHorizontal {e}) := by
   refine ext fun k ↦ Option.ext fun l ↦ ?_
-  rw [← Option.mem_def, ← Option.mem_def, mem_addHorizontal_single_trans hac hbc hbe,
-    mem_addHorizontal_single_trans hac.symm hae.symm hbe.symm]
+  rw [← Option.mem_def, ← Option.mem_def, mem_single_addHorizontal_trans hac hbc hbe,
+    mem_single_addHorizontal_trans hac.symm hae.symm hbe.symm]
   tauto
 
 /-- If `φ` has no horizontal strands, the horizontal strands of `φ.addHorizontal U` are exactly
@@ -434,7 +434,7 @@ other than `b`, with `a < b` and `c < e`, the chord `a ↦ b`, completed by a ho
 `c`, is composable with the chord `c ↦ e`, completed by a horizontal strand at `b`, unless the
 chords overlap with `a < c < b < e`: then each piece has one crossing with the horizontal strand
 and the composite has none. -/
-theorem composable_addHorizontal_single_iff {a b c e : α} (hab : a < b) (hce : c < e) (hac : a ≠ c)
+theorem composable_single_addHorizontal_iff {a b c e : α} (hab : a < b) (hce : c < e) (hac : a ≠ c)
     (hbc : b ≠ c) (hbe : b ≠ e) :
     ((single a b hab.le).addHorizontal {c}).Composable ((single c e hce.le).addHorizontal {b}) ↔
       ¬(a < c ∧ c < b ∧ b < e) := by
@@ -458,18 +458,18 @@ theorem composable_addHorizontal_single_iff {a b c e : α} (hab : a < b) (hce : 
         (.inr ⟨rfl, rfl⟩))
       (mem_addHorizontal.2 (.inl ⟨mem_singleton_self b, rfl⟩)) h₂,
     inversionCount_eq_ite_of_source_eq_pair (x' := b) (y' := e)
-      ((mem_addHorizontal_single_trans hac hbc hbe).2 (.inl ⟨rfl, rfl⟩))
-      ((mem_addHorizontal_single_trans hac hbc hbe).2 (.inr ⟨rfl, rfl⟩))
+      ((mem_single_addHorizontal_trans hac hbc hbe).2 (.inl ⟨rfl, rfl⟩))
+      ((mem_single_addHorizontal_trans hac hbc hbe).2 (.inr ⟨rfl, rfl⟩))
       (by rw [source_trans_of_target_eq ht, h₁])]
   split_ifs <;> grind
 
 /-- **A chord followed by the chord ending at its start.** For `i < w < j`, the chord `w ↦ j`,
 completed by a horizontal strand at `i`, is composable with the chord `i ↦ w`, completed by a
 horizontal strand at `j`; the composite is the pair of abutting strands `i ↦ w` and `w ↦ j`
-(`TauCeti.StrandDiagram.mem_addHorizontal_single_trans`). -/
-theorem composable_addHorizontal_single_of_lt {i w j : α} (hiw : i < w) (hwj : w < j) :
+(`TauCeti.StrandDiagram.mem_single_addHorizontal_trans`). -/
+theorem composable_single_addHorizontal_of_lt {i w j : α} (hiw : i < w) (hwj : w < j) :
     ((single w j hwj.le).addHorizontal {i}).Composable ((single i w hiw.le).addHorizontal {j}) :=
-  (composable_addHorizontal_single_iff hwj hiw hiw.ne' (hiw.trans hwj).ne' hwj.ne').2
+  (composable_single_addHorizontal_iff hwj hiw hiw.ne' (hiw.trans hwj).ne' hwj.ne').2
     fun h ↦ lt_asymm hiw h.1
 
 /-! ### Resolving a crossing of a chord with a horizontal strand -/
@@ -501,7 +501,7 @@ theorem resolve_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) :
         ((single i u hiu.le).addHorizontal {j})).addHorizontal (U.erase u) := by
   refine ext fun k ↦ Option.ext fun l ↦ ?_
   rw [← Option.mem_def, ← Option.mem_def, mem_resolve_single_addHorizontal h hu hiu huj hiU hjU,
-    mem_addHorizontal, mem_addHorizontal_single_trans hiu.ne' (hiu.trans huj).ne' huj.ne']
+    mem_addHorizontal, mem_single_addHorizontal_trans hiu.ne' (hiu.trans huj).ne' huj.ne']
   grind
 
 /-- **Each crossing of a chord with a horizontal strand is resolvable**: the resolution has exactly
