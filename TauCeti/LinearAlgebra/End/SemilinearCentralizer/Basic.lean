@@ -268,9 +268,10 @@ theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
       (Subalgebra.centralizer E {φ.linearIterate hn}).restrictScalars F := by
   rw [← semilinearCentralizer_id E (φ.linearIterate hn)]
   intro f hf
-  exact semilinearCentralizer.toSubmonoid_le_of_iterate (hσ := hσ)
-    (hτ := fun _ ↦ rfl) (φ := φ) (ψ := φ.linearIterate hn)
-    (funext (φ.linearIterate_apply hn)) hf
+  exact (Subalgebra.mem_restrictScalars F).mpr
+    (semilinearCentralizer.toSubmonoid_le_of_iterate (K := E) (hσ := hσ)
+      (hτ := fun _ ↦ rfl) (φ := φ) (ψ := φ.linearIterate hn)
+      (funext (φ.linearIterate_apply hn)) hf)
 
 /-- An endomorphism centralizes a linear iterate of a semilinear equivalence exactly when
 the corresponding iterate of conjugation fixes it. -/
