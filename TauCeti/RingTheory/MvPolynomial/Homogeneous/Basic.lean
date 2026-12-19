@@ -408,8 +408,9 @@ theorem gradedCoeffMapAlgHom_apply (p : MvPolynomial σ K) :
 
 /-- The algebra homomorphism and the graded map have the same underlying ring homomorphism. -/
 @[simp]
-theorem gradedCoeffMapAlgHom_toRingHom :
-    (gradedCoeffMapAlgHom σ K L).toRingHom = (gradedCoeffMap σ K L).toRingHom := (rfl)
+theorem coe_gradedCoeffMapAlgHom :
+    (gradedCoeffMapAlgHom σ K L : MvPolynomial σ K →+* MvPolynomial σ L) =
+      (gradedCoeffMap σ K L).toRingHom := (rfl)
 
 /-- The algebra homomorphism underlying graded coefficient extension is the usual polynomial
 coefficient homomorphism. -/
