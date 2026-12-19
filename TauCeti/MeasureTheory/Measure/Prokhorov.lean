@@ -52,6 +52,11 @@ sequence is tight.
   converging vaguely to a locally finite measure.
 * `TauCeti.isTightMeasureSet_range_of_tendsto`: a weakly convergent sequence of probability
   measures on a Polish space is tight.
+* `TauCeti.exists_tendsto_and_fst_eq`: finite measures on a compact metrizable product with a fixed
+  first marginal converge weakly along an ultrafilter to a measure with the same first marginal.
+
+`TauCeti.exists_tendsto_and_fst_eq` is adapted from the limit step of Blackwell's theorem in
+B. Braams, `lean-CKSD` (<https://github.com/bjbraams/lean-CKSD>), `CKSD/Inference/Blackwell`.
 -/
 
 public section
@@ -278,5 +283,36 @@ theorem isTightMeasureSet_range_of_tendsto (hμ : Tendsto μs atTop (𝓝 μ)) :
   exact ⟨μs n, mem_insert_of_mem _ (mem_range_self n), rfl⟩
 
 end ProbabilityMeasure
+
+open BoundedContinuousFunction in
+/-- Finite measures on a compact metrizable product with fixed first marginal converge weakly
+along any ultrafilter to a measure with the same first marginal. -/
+theorem exists_tendsto_and_fst_eq {A B ι : Type*}
+    [TopologicalSpace A] [CompactSpace A] [MetrizableSpace A] [MeasurableSpace A] [BorelSpace A]
+    [TopologicalSpace B] [CompactSpace B] [MetrizableSpace B] [MeasurableSpace B] [BorelSpace B]
+    {m : Measure A} {R : ι → Measure (A × B)} [∀ n, IsFiniteMeasure (R n)]
+    (U : Ultrafilter ι) (hR : ∀ n, (R n).fst = m) :
+    ∃ ρ : Measure (A × B), IsFiniteMeasure ρ ∧ ρ.fst = m ∧
+      ∀ F : A × B →ᵇ ℝ,
+        Tendsto (fun n ↦ ∫ z, F z ∂R n) U (𝓝 (∫ z, F z ∂ρ)) := by
+  obtain ⟨i⟩ := Filter.nonempty_of_neBot (U : Filter ι)
+  have : IsFiniteMeasure m := hR i ▸ inferInstance
+  let R' (n : ι) : FiniteMeasure (A × B) := ⟨R n, inferInstance⟩
+  obtain ⟨ρ, -, hρ⟩ : ∃ ρ ∈ {ν : FiniteMeasure (A × B) |
+      ν.mass = (m univ).toNNReal}, Tendsto R' U (𝓝 ρ) := by
+    refine (isCompact_setOfPred_finiteMeasure_eq_of_compactSpace _ _).ultrafilter_le_nhds'
+      (U.map R') (Ultrafilter.mem_map.2 (univ_mem' fun n ↦ ?_))
+    rw [mem_preimage, mem_ofPred_eq, ← hR n, Measure.fst_univ, FiniteMeasure.mass,
+      FiniteMeasure.mk_apply]
+  have hlim := FiniteMeasure.tendsto_iff_forall_integral_tendsto.1 hρ
+  refine ⟨ρ, inferInstance, ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_, hlim⟩
+  let F : A × B →ᵇ ℝ := f.compContinuous ⟨Prod.fst, continuous_fst⟩
+  have hF (ν : Measure (A × B)) : ∫ z, f z ∂ν.fst = ∫ p, F p ∂ν := by
+    rw [Measure.fst, integral_map measurable_fst.aemeasurable
+      f.continuous.measurable.aestronglyMeasurable]
+    simp only [F, compContinuous_apply, ContinuousMap.coe_mk]
+  refine tendsto_nhds_unique (hF ρ ▸ hlim F) ?_
+  simp only [R', FiniteMeasure.toMeasure_mk, ← hF, hR]
+  exact tendsto_const_nhds
 
 end TauCeti

@@ -119,8 +119,6 @@ requiring the reference measure itself to be sigma-finite.
   positive half-line.
 * `MeasureTheory.integral_snd_withDensity`: integration against the second marginal after
   weighting by a nonnegative function of the first coordinate.
-* `MeasureTheory.isFiniteMeasure_withDensity_unitInterval`: a unit interval weight preserves
-  finiteness.
 
 -/
 public section
@@ -563,21 +561,13 @@ theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
 the first coordinate. -/
 theorem integral_snd_withDensity {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
     (m : Measure (A × B)) {g : A → ℝ} (hg : Measurable g) (hg₀ : ∀ a, 0 ≤ g a)
-    {f : B → ℝ} (hf : StronglyMeasurable f) :
+    {f : B → ℝ} (hf : AEStronglyMeasurable f (m.withDensity fun p ↦ ENNReal.ofReal (g p.1)).snd) :
     ∫ y, f y ∂(m.withDensity fun p ↦ ENNReal.ofReal (g p.1)).snd =
       ∫ p, g p.1 * f p.2 ∂m := by
-  rw [Measure.snd, integral_map measurable_snd.aemeasurable hf.aestronglyMeasurable,
+  rw [Measure.snd, integral_map measurable_snd.aemeasurable hf,
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [ENNReal.toReal_ofReal (hg₀ _), smul_eq_mul]
-
-/-- Weighting a finite measure by a `[0, 1]`-valued function gives a finite measure. -/
-theorem isFiniteMeasure_withDensity_unitInterval {A : Type*} [MeasurableSpace A]
-    (m : Measure A) [IsFiniteMeasure m] (g : A → unitInterval) :
-    IsFiniteMeasure (m.withDensity fun a ↦ ENNReal.ofReal (g a)) :=
-  isFiniteMeasure_withDensity <| ne_top_of_le_ne_top (measure_ne_top m Set.univ) <|
-    (lintegral_mono fun a ↦ ENNReal.ofReal_le_one.2 (unitInterval.le_one (g a))).trans_eq
-      lintegral_one
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/
