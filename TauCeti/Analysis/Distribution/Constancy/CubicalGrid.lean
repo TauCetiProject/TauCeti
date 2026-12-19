@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.Constancy.CoordPlane
 public import TauCeti.Analysis.Distribution.Mass.Normal
-import Mathlib.Topology.Instances.ZMultiples
+import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Algebra.Order.Group.ZMultiples
 
 /-!
@@ -81,51 +81,6 @@ namespace TauCeti
 
 variable {k n : ℕ} {ε : ℝ}
 
-section Lattice
-
-/-- Around every point `y` there is an open set on which each coordinate that is a multiple of `ε`
-equals the corresponding coordinate of `y`. -/
-private theorem exists_isOpen_forall_eq_of_mem_zmultiples (hε : 0 < ε)
-    (y : EuclideanSpace ℝ (Fin n)) :
-    ∃ V : Set (EuclideanSpace ℝ (Fin n)), IsOpen V ∧ y ∈ V ∧
-      ∀ y' ∈ V, ∀ i, y' i ∈ AddSubgroup.zmultiples ε → y' i = y i := by
-  classical
-  have hL : IsClosed (AddSubgroup.zmultiples ε : Set ℝ) :=
-    AddSubgroup.isClosed_of_discreteTopology
-  let W : Fin n → Set ℝ := fun i ↦
-    if y i ∈ AddSubgroup.zmultiples ε then Ioo (y i - ε) (y i + ε)
-    else (AddSubgroup.zmultiples ε : Set ℝ)ᶜ
-  refine ⟨{y' | ∀ i, y' i ∈ W i}, ?_, fun i ↦ ?_, fun y' hy' i hi ↦ ?_⟩
-  · simp only [ofPred_forall]
-    refine isOpen_iInter_of_finite fun i ↦ IsOpen.preimage (by fun_prop) ?_
-    simp only [W]
-    split_ifs
-    exacts [isOpen_Ioo, hL.isOpen_compl]
-  · simp only [W]
-    split_ifs with h
-    · exact ⟨by linarith, by linarith⟩
-    · exact h
-  · have h := hy' i
-    simp only [W] at h
-    split_ifs at h with hy
-    · exact eq_of_mem_zmultiples_of_abs_sub_lt hε hi hy
-        (abs_sub_lt_iff.2 ⟨by linarith [h.2], by linarith [h.1]⟩)
-    · exact absurd hi h
-
-end Lattice
-
-section CoordPlaneMap
-
-private theorem mem_compl_map_univ_iff {I : Fin k ↪ Fin n} {m : Fin n} :
-    m ∈ (Finset.univ.map I)ᶜ ↔ m ∉ range I := by
-  simp
-
-private theorem card_compl_map_univ (I : Fin k ↪ Fin n) :
-    (Finset.univ.map I)ᶜ.card = n - k := by
-  rw [Finset.card_compl, Finset.card_map, Finset.card_univ, Fintype.card_fin, Fintype.card_fin]
-
-end CoordPlaneMap
-
 section Vanishing
 
 variable {Ω : Opens (EuclideanSpace ℝ (Fin n))}
@@ -138,12 +93,10 @@ private theorem exists_lt_card_of_mem_inter_dsupport (hT : IsLocallyNormal T) (h
     (hTj : (Ω : Set (EuclideanSpace ℝ (Fin n))) ∩ dsupport T ⊆ gridSkeleton ε j)
     {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ (Ω : Set (EuclideanSpace ℝ (Fin n))) ∩ dsupport T) :
     ∃ S : Finset (Fin n), n < j + S.card ∧ ∀ i ∈ S, y i ∈ AddSubgroup.zmultiples ε := by
-  classical
   -- The point `y` lies in the `j`-skeleton, so `#S ≥ n - j`.
-  have hcard := mem_gridSkeleton_iff_le_card_filter.1 (hTj hy)
-  set S := Finset.univ.filter fun i ↦ y i ∈ AddSubgroup.zmultiples ε
-  have hSy : ∀ i ∈ S, y i ∈ AddSubgroup.zmultiples ε := fun i hi ↦ (Finset.mem_filter.1 hi).2
-  refine ⟨S, not_le.1 fun hle ↦ ?_, hSy⟩
+  have hcard := mem_gridSkeleton_iff_le_card_gridCoords.1 (hTj hy)
+  set S := gridCoords ε y
+  refine ⟨S, not_le.1 fun hle ↦ ?_, fun _ ↦ mem_gridCoords.1⟩
   -- Near `y`, the `j`-skeleton lies in the plane `{y' | ∀ m ∈ S, y' m = y m}`.
   obtain ⟨V, hV, hyV, hVy⟩ := exists_isOpen_forall_eq_of_mem_zmultiples hε y
   let U : Opens (EuclideanSpace ℝ (Fin n)) := ⟨V, hV⟩ ⊓ Ω
@@ -154,15 +107,13 @@ private theorem exists_lt_card_of_mem_inter_dsupport (hT : IsLocallyNormal T) (h
       dsupport (T ∘L (monoCLM ℝ : 𝓓(U, EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] _)) ⊆
         {y' | ∀ m ∈ S, y' m = y m} := by
     rintro y' ⟨⟨hy'V, hy'Ω⟩, hy'T⟩
-    have hS' := mem_gridSkeleton_iff_le_card_filter.1
+    have hS' := mem_gridSkeleton_iff_le_card_gridCoords.1
       (hTj ⟨hy'Ω, dsupport_comp_monoCLM_subset _ hy'T⟩)
-    set S' := Finset.univ.filter fun i ↦ y' i ∈ AddSubgroup.zmultiples ε
-    have hS'y : ∀ i ∈ S', y' i ∈ AddSubgroup.zmultiples ε := fun i hi ↦ (Finset.mem_filter.1 hi).2
-    have hS'S : S' ⊆ S := fun i hi ↦ Finset.mem_filter.2
-      ⟨Finset.mem_univ i, hVy y' hy'V i (hS'y i hi) ▸ hS'y i hi⟩
-    have hS'eq : S' = S := Finset.eq_of_subset_of_card_le hS'S (by omega)
+    have hS'S : gridCoords ε y' ⊆ S := subset_gridCoords fun i hi ↦
+      hVy y' hy'V i (mem_gridCoords.1 hi) ▸ mem_gridCoords.1 hi
+    have hS'eq : gridCoords ε y' = S := Finset.eq_of_subset_of_card_le hS'S (by omega)
     intro m hm
-    exact hVy y' hy'V m (hS'y m (hS'eq ▸ hm))
+    exact hVy y' hy'V m (mem_gridCoords.1 (hS'eq ▸ hm))
   have hzero := HasLocallyFiniteMass.eq_zero_of_inter_dsupport_subset_coordPlane hTU.1 hTU.2
     hsupp (by omega)
   exact notMem_dsupport_of_comp_monoCLM_eq_zero hUΩ hzero ⟨hyV, hy.1⟩ hy.2
@@ -234,9 +185,8 @@ private theorem subset_compl_map_univ_of_mem_gridFaceOpens (hε : 0 < ε) {I : F
   intro i hi
   rw [mem_compl_map_univ_iff]
   rintro ⟨j, rfl⟩
-  refine notMem_zmultiples_of_mem_Ioo hε ?_ (hy.1 j) (hS _ hi)
-  rw [mul_comm]
-  exact AddSubgroup.intCast_mul_mem_zmultiples ε _
+  exact notMem_zmultiples_of_mem_Ioo hε (AddSubgroup.mul_intCast_mem_zmultiples ε _) (hy.1 j)
+    (hS _ hi)
 
 /-- The part of the coordinate plane of a grid cube in `gridFaceOpens ε I z` is the open cube. -/
 theorem preimage_coordPlaneMap_gridFaceOpens (hε : 0 < ε) (I : Fin k ↪ Fin n) (z : Fin n → ℤ) :
@@ -277,8 +227,7 @@ theorem gridFaceOpens_inter_gridSkeleton_subset (hε : 0 < ε) (I : Fin k ↪ Fi
   · rw [coordPlaneMap_apply_of_notMem_range hm, PiLp.toLp_apply]
     have hmS : m ∈ S := hSeq ▸ mem_compl_map_univ_iff.2 hm
     exact (eq_of_mem_zmultiples_of_abs_sub_lt hε (hSy m hmS)
-      (mul_comm (z m : ℝ) ε ▸ AddSubgroup.intCast_mul_mem_zmultiples ε (z m))
-      (by linarith [hy.2 m hm])).symm
+      (AddSubgroup.mul_intCast_mem_zmultiples ε (z m)) (by linarith [hy.2 m hm])).symm
 
 /-- `gridFaceOpens ε I z` misses the skeleta of dimension less than `k`. -/
 theorem disjoint_gridFaceOpens_gridSkeleton (hε : 0 < ε) (I : Fin k ↪ Fin n) (z : Fin n → ℤ)
@@ -296,11 +245,9 @@ theorem disjoint_gridFaceOpens_gridSkeleton (hε : 0 < ε) (I : Fin k ↪ Fin n)
 private theorem exists_mem_gridFaceOpens (hε : 0 < ε) {y : EuclideanSpace ℝ (Fin n)}
     (hy : y ∈ gridSkeleton ε (k + 1)) (hyk : y ∉ gridSkeleton ε k) :
     ∃ I : Fin (k + 1) ↪ Fin n, StrictMono I ∧ ∃ z : Fin n → ℤ, y ∈ gridFaceOpens ε I z := by
-  classical
-  have h₁ := mem_gridSkeleton_iff_le_card_filter.1 hy
-  have h₂ := mt mem_gridSkeleton_iff_le_card_filter.2 hyk
-  set S := Finset.univ.filter fun i ↦ y i ∈ AddSubgroup.zmultiples ε
-  have hSy : ∀ i ∈ S, y i ∈ AddSubgroup.zmultiples ε := fun i hi ↦ (Finset.mem_filter.1 hi).2
+  have h₁ := mem_gridSkeleton_iff_le_card_gridCoords.1 hy
+  have h₂ := mt mem_gridSkeleton_iff_le_card_gridCoords.2 hyk
+  set S := gridCoords ε y
   have hcard : Sᶜ.card = k + 1 := by
     rw [Finset.card_compl, Fintype.card_fin]
     omega
@@ -311,8 +258,7 @@ private theorem exists_mem_gridFaceOpens (hε : 0 < ε) {y : EuclideanSpace ℝ 
   · -- The coordinate `y (I j)` is not a multiple of `ε`, so it lies strictly between the
     -- consecutive multiples around it.
     have hj : I j ∉ S := Finset.mem_compl.1 (Sᶜ.orderEmbOfFin_mem hcard j)
-    have hjL : y (I j) ∉ AddSubgroup.zmultiples ε := fun h ↦
-      hj (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
+    have hjL : y (I j) ∉ AddSubgroup.zmultiples ε := fun h ↦ hj (mem_gridCoords.2 h)
     have hle : ε * ⌊y (I j) / ε⌋ ≤ y (I j) := by
       have := Int.floor_le (y (I j) / ε)
       rwa [le_div_iff₀ hε, mul_comm] at this
@@ -321,15 +267,12 @@ private theorem exists_mem_gridFaceOpens (hε : 0 < ε) {y : EuclideanSpace ℝ 
       rw [div_lt_iff₀ hε] at this
       linarith
     refine ⟨lt_of_le_of_ne hle fun h ↦ hjL ?_, hlt⟩
-    have hz := AddSubgroup.intCast_mul_mem_zmultiples ε ⌊y (I j) / ε⌋
-    rw [mul_comm] at hz
-    convert hz using 1
-    exact h.symm
+    exact h ▸ AddSubgroup.mul_intCast_mem_zmultiples ε _
   · -- The coordinate `y m` is a multiple of `ε`, which the floor recovers.
     have hmS : m ∈ S := by
       by_contra h
       exact hm (hrange ▸ Finset.mem_coe.2 (Finset.mem_compl.2 h))
-    obtain ⟨p, hp⟩ := AddSubgroup.mem_zmultiples_iff.1 (hSy m hmS)
+    obtain ⟨p, hp⟩ := AddSubgroup.mem_zmultiples_iff.1 (mem_gridCoords.1 hmS)
     rw [zsmul_eq_mul] at hp
     simp only [← hp, mul_div_cancel_right₀ _ hε.ne', Int.floor_intCast, mul_comm ε, sub_self,
       abs_zero]
@@ -384,8 +327,8 @@ private theorem disjoint_gridFaceOpens_image_coordPlaneMap (hε : 0 < ε) {I I' 
     rw [PiLp.toLp_apply] at hL
     refine Finset.mem_compl.1 (subset_compl_map_univ_of_mem_gridFaceOpens hε hy (S := {m})
       (fun i hi ↦ ?_) (Finset.mem_singleton_self m)) hm
-    rw [Finset.mem_singleton.1 hi, hL, PiLp.toLp_apply, mul_comm]
-    exact AddSubgroup.intCast_mul_mem_zmultiples ε (z' m)
+    rw [Finset.mem_singleton.1 hi, hL, PiLp.toLp_apply]
+    exact AddSubgroup.mul_intCast_mem_zmultiples ε (z' m)
   have hrange : range I' = range I := by
     simpa using congrArg (fun s : Finset (Fin n) ↦ (s : Set (Fin n)))
       (Finset.eq_of_subset_of_card_le hsub (by simp)).symm
@@ -411,8 +354,8 @@ private theorem disjoint_gridFaceOpens_image_coordPlaneMap (hε : 0 < ε) {I I' 
     have h₁ := hy.2 m hm
     rw [coordPlaneMap_apply_of_notMem_range hm, PiLp.toLp_apply] at h₁
     have h₂ := eq_of_mem_zmultiples_of_abs_sub_lt hε
-      (mul_comm (z' m : ℝ) ε ▸ AddSubgroup.intCast_mul_mem_zmultiples ε (z' m))
-      (mul_comm (z m : ℝ) ε ▸ AddSubgroup.intCast_mul_mem_zmultiples ε (z m)) (by linarith)
+      (AddSubgroup.mul_intCast_mem_zmultiples ε (z' m))
+      (AddSubgroup.mul_intCast_mem_zmultiples ε (z m)) (by linarith)
     exact_mod_cast mul_left_cancel₀ hε.ne' h₂
 
 /-- **Distinct grid cubes are zero on each other's face neighbourhoods.** For increasing `I` and
