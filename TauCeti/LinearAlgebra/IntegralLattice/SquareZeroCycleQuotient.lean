@@ -200,7 +200,9 @@ theorem quotientOrthogonal_eq_orthogonal :
   · rintro ⟨⟨x, hx⟩, hxk, rfl⟩ m hm
     rw [quotientCycle_eq_map] at hm; obtain ⟨⟨y, hy⟩, hym, rfl⟩ := hm
     rw [C.quotientLattice.isSymm_integralForm.eq, C.integralForm_quotientMap]
-    exact (L.isSymm_integralForm.eq x y).trans (hxk y hym)
+    have hxk' : x ∈ C.cycleOrthogonal := hxk
+    rw [C.cycleOrthogonal_def] at hxk'
+    exact (L.isSymm_integralForm.eq x y).trans (hxk' y hym)
   · intro hw; obtain ⟨⟨x, hx⟩, rfl⟩ := C.quotientMap_surjective w
     refine ⟨⟨x, hx⟩, (C.mem_cycleOrthogonal_iff x).mpr fun i ↦ ?_, rfl⟩
     rw [← C.integralForm_quotientMap ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩ ⟨x, hx⟩]
@@ -228,7 +230,7 @@ instance instIsNondegenerateRestrictQuotientOrthogonal :
 /-- Projecting the cycle to the ambient quotient preserves the saturation index. -/
 theorem natCard_torsion_quotientCycle [L.IsNondegenerate] :
     Nat.card (Submodule.torsion ℤ (C.quotientLattice ⧸ C.quotientCycle)) = C.saturationIndex := by
-  rw [C.quotientCycle_eq_map, C.quotientMap_eq]
+  rw [C.quotientCycle_eq_map, C.quotientMap_eq, C.saturationIndex_def]
   exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_nullClass C.spanSubmodule
     C.nullClass_mem_spanSubmodule C.spanSubmodule_le_nullOrthogonal
 
