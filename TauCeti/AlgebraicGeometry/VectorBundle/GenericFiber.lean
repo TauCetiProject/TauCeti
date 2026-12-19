@@ -315,7 +315,7 @@ def sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : X.Opens) [Nonempt
         ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj) |>.symm
       ((X.fromSpecStalk (genericPoint X)).pullbackSectionsLE E.obj U ⊤
         (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge s))
-  map_add' x y := by simp
+  map_add' x y := by simp only [map_add]
   map_smul' r s := by
     let j := X.fromSpecStalk (genericPoint X)
     have hpre : j ⁻¹ᵁ U = ⊤ := Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)
@@ -325,16 +325,19 @@ def sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : X.Opens) [Nonempt
     rw [(j.pullbackSectionsLE E.obj U ⊤ hpre.ge).map_smulₛₗ r s, hr,
       Scheme.Modules.moduleSpecΓAddEquiv_symm_smul, map_smul]
 
-/-- Applying `sectionsToGenericFiber` and reading the result in global sections via
-`genericFiber_obj_obj` and `moduleSpecΓAddEquiv` recovers `pullbackSectionsLE`. -/
+/-- Under `genericFiber_obj_obj`, `sectionsToGenericFiber` is the pulled-back section. -/
 @[simp]
 theorem sectionsToGenericFiber_apply (E : FiniteLocallyFreeSheaf X) (U : X.Opens) [Nonempty U]
     (s : Γ(E.obj, U)) :
-    ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj).moduleSpecΓAddEquiv
-        ((eqToHom (genericFiber_obj_obj E)).hom (sectionsToGenericFiber E U s)) =
+    (eqToHom (genericFiber_obj_obj E)).hom (sectionsToGenericFiber E U s) =
       (X.fromSpecStalk (genericPoint X)).pullbackSectionsLE E.obj U ⊤
         (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge s := by
-  simp [sectionsToGenericFiber, ← ModuleCat.comp_apply]
+  let N := (Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj
+  have h (v : moduleSpecΓFunctor.obj N) :
+      (eqToHom (genericFiber_obj_obj E)).hom ((eqToHom (genericFiber_obj_obj E).symm).hom v) = v :=
+    ModuleCat.hom_inv_apply (eqToIso (genericFiber_obj_obj E)) v
+  simp only [sectionsToGenericFiber, LinearMap.coe_mk, AddHom.coe_mk]
+  exact (h _).trans (Scheme.Modules.moduleSpecΓAddEquiv_symm_apply N _)
 
 /-- Restricting a section to a smaller nonempty open preserves its generic value. -/
 @[simp]
@@ -342,11 +345,9 @@ theorem sectionsToGenericFiber_restrict (E : FiniteLocallyFreeSheaf X) {U V : X.
     [Nonempty U] [Nonempty V] (i : V ⟶ U) (s : Γ(E.obj, U)) :
     sectionsToGenericFiber E V (E.obj.presheaf.map i.op s) = sectionsToGenericFiber E U s := by
   -- Read both generic values as pulled-back sections before comparing them.
-  let N := (Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj
   have hi : Function.Injective (eqToHom (genericFiber_obj_obj E)).hom :=
     (ConcreteCategory.bijective_of_isIso (eqToHom (genericFiber_obj_obj E))).1
-  apply N.moduleSpecΓAddEquiv.injective.comp hi
-  dsimp only [N, Function.comp_apply]
+  apply hi
   rw [sectionsToGenericFiber_apply, sectionsToGenericFiber_apply]
   exact (X.fromSpecStalk (genericPoint X)).pullbackSectionsLE_map E.obj U ⊤
     (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge i
