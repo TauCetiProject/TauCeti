@@ -17,7 +17,7 @@ a given real height and eventual equality along `UpperHalfPlane.atImInfty`
 also determines equality on the entire upper half plane.
 -/
 public section
-namespace TauCeti.UpperHalfPlane
+namespace UpperHalfPlane
 open Filter Topology
 
 /-- Local equality at any upper-half-plane point determines analytic canonical extensions. -/
@@ -66,4 +66,4 @@ theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedS
   obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
   exact eq_of_forall_im_gt_eq f g R hf hg (fun τ hτ ↦ hR τ hτ.le)
 
-end TauCeti.UpperHalfPlane
+end UpperHalfPlane
