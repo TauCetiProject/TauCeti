@@ -35,13 +35,14 @@ for `sin θ` as a section of the trivial line bundle and for the symmetric two-t
 * **The tensor `sin θ · dθ²`.** The charts of the circle differ near each point by translations,
   so the trivializations of its tangent bundle are the identity of the tangent line `ℝ`
   (`AddCircle.symmL_trivializationAt_tangent`), and so are the induced trivializations of
-  `Sym²(T*S¹)` (`TauCeti.Examples.SinCircle.symmetricBilinearMaps_trivializationAt_tangent_snd`).
+  `Sym²(T*S¹)` (`AddCircle.symmetricBilinearMaps_trivializationAt_tangent_snd`).
   Hence the frame coordinates of `sin θ · dθ²` (`TauCeti.Examples.SinCircle.sinTensor`) are
   `sin θ` times the form `(v, w) ↦ v w` (`TauCeti.Examples.SinCircle.mulForm`), whose norm is `1`
   (`TauCeti.Examples.SinCircle.frameCoordinates_sinTensor`). The comparison of the section with
   its coefficient `sin θ` is the identity, not a rescaling: the coordinate derivatives have the
   norms of the derivatives of `sin`
-  (`TauCeti.Examples.SinCircle.norm_chartIteratedFDeriv_sinTensorMap`), and the derivative
+  (`TauCeti.Examples.SinCircle.norm_chartIteratedFDeriv_frameCoordinates_sinTensor`), and the
+  derivative
   seminorms and the finite-atlas `C^k` norm of `sin θ · dθ²` are again `1`
   (`TauCeti.Examples.SinCircle.iSup_chartDerivativeSeminorm_sinTensor`,
   `TauCeti.Examples.SinCircle.finiteAtlasSeminorm_sinTensor`).
@@ -134,9 +135,9 @@ noncomputable def sinSection : Cₛ^∞⟮𝓘(ℝ); ℝ, Bundle.Trivial (AddCir
 theorem sinSection_apply (x : AddCircle (2 * π)) : sinSection x = sinCircle x :=
   (rfl)
 
-/-- In every trivialization of the trivial line bundle, on every open set of the circle, the frame
-coordinates of `sin θ` are `sin θ` itself: the section model and the function model of `sin θ`
-agree, with no rescaling. -/
+/-- In every trivialization in the atlas of the trivial line bundle, on every open set of the
+circle, the frame coordinates of `sin θ` are `sin θ` itself: the section model and the function
+model of `sin θ` agree, with no rescaling. -/
 theorem frameCoordinates_sinSection
     (e : Trivialization ℝ (π ℝ (Bundle.Trivial (AddCircle (2 * π)) ℝ))) [MemTrivializationAtlas e]
     {U : Opens (AddCircle (2 * π))} (hU : (U : Set (AddCircle (2 * π))) ⊆ e.baseSet) :
@@ -207,40 +208,18 @@ theorem mulForm_apply (v w : ℝ) : (mulForm : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) 
 theorem norm_mulForm : ‖mulForm‖ = 1 :=
   ContinuousLinearMap.opNorm_mul ℝ ℝ
 
-/-- Multiplication of the form `dθ²` by a real number. -/
-noncomputable def smulMulForm : ℝ →L[ℝ] TauCeti.symmetricBilinearMaps ℝ ℝ ℝ :=
-  ContinuousLinearMap.toSpanSingleton ℝ mulForm
-
-/-- Multiplication of `dθ²` by a real number multiplies its norm by the absolute value. -/
-theorem norm_smulMulForm (t : ℝ) : ‖smulMulForm t‖ = |t| := by
-  rw [smulMulForm, ContinuousLinearMap.toSpanSingleton_apply, norm_smul, norm_mulForm, mul_one,
-    Real.norm_eq_abs]
-
-/-- In the trivialization of `Sym²(T*S¹)` induced by the trivialization of the tangent bundle of the
-circle at any point, a symmetric bilinear form on a tangent line `ℝ` in the base set is its own
-coordinate expression: these trivializations do not rescale `dθ²`. -/
-theorem symmetricBilinearMaps_trivializationAt_tangent_snd {x y : AddCircle (2 * π)}
-    (hy : y ∈ (chartAt ℝ x).source)
-    (β : TauCeti.symmetricBilinearMaps ℝ (TangentSpace 𝓘(ℝ) y) ℝ) :
-    ((trivializationAt ℝ (TangentSpace 𝓘(ℝ)) x).symmetricBilinearMaps ℝ ℝ ⟨y, β⟩).2 = β := by
-  have hv (v : ℝ) : (trivializationAt ℝ (TangentSpace 𝓘(ℝ)) x).symmL ℝ y v = v :=
-    DFunLike.congr_fun (AddCircle.symmL_trivializationAt_tangent hy) v
-  rw [Bundle.Trivialization.symmetricBilinearMaps_apply]
-  refine Subtype.ext (ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ ?_)
-  dsimp only
-  rw [ContinuousLinearMap.symmetricBilinearMapsComp_apply, hv, hv]
-  rfl
-
 /-- The tensor `sin θ · dθ²` on the circle, read in the coordinate `θ`, as a smooth map to the
 symmetric bilinear forms on `ℝ`. -/
 noncomputable def sinTensorMap :
     C^∞⟮𝓘(ℝ), AddCircle (2 * π); 𝓘(ℝ, TauCeti.symmetricBilinearMaps ℝ ℝ ℝ),
       TauCeti.symmetricBilinearMaps ℝ ℝ ℝ⟯ :=
-  ⟨fun x ↦ smulMulForm (sinCircle x), smulMulForm.contMDiff.comp sinCircle.contMDiff⟩
+  ⟨fun x ↦ sinCircle x • mulForm,
+    (LinearIsometry.toSpanSingleton ℝ _ norm_mulForm).toContinuousLinearMap.contMDiff.comp
+      sinCircle.contMDiff⟩
 
 /-- The tensor `sin θ · dθ²` read in the coordinate `θ` is `sin θ` times `dθ²`. -/
 @[simp]
-theorem sinTensorMap_apply (x : AddCircle (2 * π)) : sinTensorMap x = smulMulForm (sinCircle x) :=
+theorem sinTensorMap_apply (x : AddCircle (2 * π)) : sinTensorMap x = sinCircle x • mulForm :=
   (rfl)
 
 /-- The tensor `sin θ · dθ²` on the circle, a smooth section of `Sym²(T*S¹)`. -/
@@ -251,7 +230,7 @@ noncomputable def sinTensor :
     (sinTensorMap.contMDiff x).congr_of_eventuallyEq <| by
       filter_upwards [(chartAt ℝ x).open_source.mem_nhds (mem_chart_source ℝ x)] with y hy
       rw [TauCeti.trivializationAt_symmetricBilinearMaps]
-      exact symmetricBilinearMaps_trivializationAt_tangent_snd hy _⟩
+      exact AddCircle.symmetricBilinearMaps_trivializationAt_tangent_snd hy _⟩
 
 /-- The tensor `sin θ · dθ²` is `sin θ` times `dθ²`. -/
 @[simp]
@@ -268,8 +247,8 @@ theorem frameCoordinates_sinTensor (b : AddCircle (2 * π)) {U : Opens (AddCircl
       sinTensor = ContMDiffMap.restrict sinTensorMap U := by
   ext x
   rw [Bundle.Trivialization.frameCoordinates_apply, ContMDiffMap.restrict_apply,
-    symmetricBilinearMaps_trivializationAt_tangent_snd (by simpa using hU x.property)]
-  rfl
+    AddCircle.symmetricBilinearMaps_trivializationAt_tangent_snd (by simpa using hU x.property),
+    sinTensor_apply]
 
 /-- The coordinate derivatives of `sin θ · dθ²` read in the coordinate `θ` have the norms of the
 derivatives of `sin`, since `dθ²` has norm `1`. -/
@@ -278,15 +257,26 @@ theorem norm_chartIteratedFDeriv_sinTensorMap (x : AddCircle (2 * π)) (m : ℕ)
     ‖ContMDiffMap.chartIteratedFDeriv sinTensorMap x m (by exact_mod_cast le_top) z‖ =
       |iteratedDeriv m sin z| := by
   -- Multiplying `dθ²` by a real number is a linear isometry.
-  let L : ℝ →ₗᵢ[ℝ] TauCeti.symmetricBilinearMaps ℝ ℝ ℝ :=
-    { toLinearMap := smulMulForm.toLinearMap
-      norm_map' := fun t ↦ (norm_smulMulForm t).trans (Real.norm_eq_abs t).symm }
+  set L := LinearIsometry.toSpanSingleton ℝ _ norm_mulForm
   have hL : sinTensorMap ∘ ((↑) : ℝ → AddCircle (2 * π)) = L ∘ sin := funext fun t ↦ by
-    simp only [Function.comp_apply, sinTensorMap_apply, sinCircle_coe]
-    rfl
+    simp [L, sinCircle_coe]
   rw [ContMDiffMap.chartIteratedFDeriv_addCircle_apply, hL,
     L.norm_iteratedFDeriv_comp_left (contDiff_sin.contDiffAt (n := ⊤)) (by exact_mod_cast le_top),
     norm_iteratedFDeriv_eq_norm_iteratedDeriv, Real.norm_eq_abs]
+
+/-- The coordinate derivatives of the frame coordinates of `sin θ · dθ²`, in a trivialization of
+`Sym²(T*S¹)` induced by the tangent bundle and a chart of an open set of its base set, have the
+norms of the derivatives of `sin`. -/
+theorem norm_chartIteratedFDeriv_frameCoordinates_sinTensor (b : AddCircle (2 * π))
+    {U : Opens (AddCircle (2 * π))}
+    (hU : (U : Set (AddCircle (2 * π))) ⊆
+      ((trivializationAt ℝ (TangentSpace 𝓘(ℝ)) b).symmetricBilinearMaps ℝ ℝ).baseSet)
+    (x : U) (m : ℕ) (z : (extChartAt 𝓘(ℝ) x).target) :
+    ‖ContMDiffMap.chartIteratedFDeriv
+        (((trivializationAt ℝ (TangentSpace 𝓘(ℝ)) b).symmetricBilinearMaps ℝ ℝ).frameCoordinates hU
+          sinTensor) x m (by exact_mod_cast le_top) z‖ = |iteratedDeriv m sin z| := by
+  rw [frameCoordinates_sinTensor, ContMDiffMap.chartIteratedFDeriv_restrict_apply,
+    norm_chartIteratedFDeriv_sinTensorMap]
 
 /-- **Each derivative seminorm of `sin θ · dθ²` over a covering atlas is `1`.** For finitely many
 trivializations of `Sym²(T*S¹)` induced by the tangent bundle, with compact chart pieces `K i`
@@ -304,9 +294,8 @@ theorem iSup_chartDerivativeSeminorm_sinTensor {ι : Type*} [Finite ι] (b : ι 
     ⨆ i, Bundle.Trivialization.chartDerivativeSeminorm
       ((trivializationAt ℝ (TangentSpace 𝓘(ℝ)) (b i)).symmetricBilinearMaps ℝ ℝ) (hU i) (c i) (K i)
       m (by exact_mod_cast le_top) sinTensor = 1 :=
-  iSup_chartDerivativeSeminorm_eq_one _ U hU c K hK (fun i m z ↦ by
-    rw [frameCoordinates_sinTensor, ContMDiffMap.chartIteratedFDeriv_restrict_apply,
-      norm_chartIteratedFDeriv_sinTensorMap]) m
+  iSup_chartDerivativeSeminorm_eq_one _ U hU c K hK
+    (fun i ↦ norm_chartIteratedFDeriv_frameCoordinates_sinTensor (b i) (hU i) (c i)) m
 
 /-- **The finite-atlas `C^k` norm of `sin θ · dθ²` is `1`**, for finitely many trivializations of
 `Sym²(T*S¹)` induced by the tangent bundle, with compact chart pieces covering the circle, and every
@@ -323,8 +312,7 @@ theorem finiteAtlasSeminorm_sinTensor {ι : Type*} [Fintype ι] (b : ι → AddC
     ContMDiffSection.finiteAtlasSeminorm
       (fun i ↦ (trivializationAt ℝ (TangentSpace 𝓘(ℝ)) (b i)).symmetricBilinearMaps ℝ ℝ) U hU c K k
       (by exact_mod_cast le_top) sinTensor = 1 :=
-  finiteAtlasSeminorm_eq_one _ U hU c K hK (fun i m z ↦ by
-    rw [frameCoordinates_sinTensor, ContMDiffMap.chartIteratedFDeriv_restrict_apply,
-      norm_chartIteratedFDeriv_sinTensorMap]) k
+  finiteAtlasSeminorm_eq_one _ U hU c K hK
+    (fun i ↦ norm_chartIteratedFDeriv_frameCoordinates_sinTensor (b i) (hU i) (c i)) k
 
 end TauCeti.Examples.SinCircle
