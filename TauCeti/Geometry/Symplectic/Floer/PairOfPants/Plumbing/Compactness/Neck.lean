@@ -18,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -201,6 +202,19 @@ private theorem isComplexLinearMap_perturbedMFDeriv_comp_neckClamp (hq : q ≠ i
     ((contMDiffAt_comp_plumbedNeckClamp hq hL hu hpc).mdifferentiableAt (by exact_mod_cast hn)) h'
   rwa [positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq)] at this
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] [IsManifold I (⊤ : ℕ∞) M]
+  [CompactSpace M] in
+/-- Near every point of the open neck `2 < s + ρ < L - 2`, the clamped reading
+`z ↦ u(C(φ'_q(z + (ρ, 0))))` is the reading `z ↦ u(φ'_q(z + (ρ, 0)))`. -/
+private theorem comp_neckClamp_positiveEndChart_add_eventuallyEq (hq : q ≠ inf) {L ρ : ℝ}
+    (u : ℝ × ℝ → M) {z : ℝ × ℝ} (h₁ : 2 < z.1 + ρ) (h₂ : z.1 + ρ < L - 2) :
+    (fun z ↦ (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (ρ, 0)))) =ᶠ[𝓝 z]
+      fun z ↦ u (positiveEndChart q (z + (ρ, 0))) :=
+  ((plumbedNeckClamp_eventuallyEq ((positiveEndChart_mem_plumbedOpenNeck_iff hq).2
+    ⟨h₁, h₂⟩)).fun_comp u).comp_tendsto
+      (((contDiff_positiveEndChart q 0).continuous.comp
+        (continuous_id.add continuous_const)).tendsto z)
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **The clamped reading of the neck.** Let `u` be a `Cⁿ` solution on `Σ_L`, `n ≠ 0`, `L > 2`, of
 the Floer equation of the plumbed perturbation, for structures `J` equal to `J_t` on the neck
@@ -245,9 +259,7 @@ private theorem contMDiff_and_floer_comp_neckClamp (hq : q ≠ inf) (hab : Hb q 
       isComplexLinearMap_perturbedMFDeriv_comp_neckClamp hq hab hHper hHd hL hn hu hfl hJ h₁ h₂⟩⟩
   · rw [Prod.mk_add_mk, Prod.mk_add_mk, add_zero, add_zero, comp_apply, comp_apply,
       positiveEndChart_add_one]
-  · -- Near a point of the open neck the clamp is the identity.
-    exact ((plumbedNeckClamp_eventuallyEq ((positiveEndChart_mem_plumbedOpenNeck_iff hq).2
-      ⟨h₁, h₂⟩)).fun_comp u).comp_tendsto (hφ.continuous.tendsto z)
+  · exact comp_neckClamp_positiveEndChart_add_eventuallyEq hq u h₁ h₂
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **The energy of the clamped neck.** Let `u` be a smooth map of `Σ_L` with Floer energy at most
@@ -496,9 +508,8 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] [IsManifold
 private theorem comp_neckClamp_positiveEndChart_eq (hq : q ≠ inf) {L : ℝ} (u : ℝ × ℝ → M)
     {z : ℝ × ℝ} (h₁ : 2 < z.1) (h₂ : z.1 < L - 2) :
     (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (0, 0))) = u (positiveEndChart q z) := by
-  rw [Prod.mk_zero_zero, add_zero, comp_apply,
-    (plumbedNeckClamp_eventuallyEq ((positiveEndChart_mem_plumbedOpenNeck_iff hq).2
-      ⟨h₁, h₂⟩)).eq_of_nhds, id]
+  simpa only [Prod.mk_zero_zero, add_zero] using (comp_neckClamp_positiveEndChart_add_eventuallyEq
+    hq u (ρ := 0) (by rwa [add_zero]) (by rwa [add_zero])).eq_of_nhds
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- On the open neck `2 < s < L - 2`, the clamped reading `u ∘ C ∘ φ'_q` and the reading
@@ -509,9 +520,9 @@ private theorem floerEnergyDensity_comp_neckClamp_eq (hq : q ≠ inf) {L : ℝ} 
         (fun z ↦ (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (0, 0)))) z =
       ω.floerEnergyDensity Ks Kt (u ∘ positiveEndChart q) z := by
   refine ω.floerEnergyDensity_congr_of_eventuallyEq Ks Kt ?_
-  simp only [Prod.mk_zero_zero, add_zero]
-  exact ((plumbedNeckClamp_eventuallyEq ((positiveEndChart_mem_plumbedOpenNeck_iff hq).2
-    ⟨h₁, h₂⟩)).fun_comp u).comp_tendsto ((contDiff_positiveEndChart q 0).continuous.tendsto z)
+  simpa only [Prod.mk_zero_zero, add_zero, comp_def] using
+    comp_neckClamp_positiveEndChart_add_eventuallyEq hq u (ρ := 0) (by rwa [add_zero])
+      (by rwa [add_zero])
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- Over windows `(s, r) × [0, 1]` inside the open neck `2 < s < L - 2`, the clamped reading
@@ -546,6 +557,16 @@ private theorem exists_eventually_setLIntegral_comp_neckClamp_lt (hq : q ≠ inf
     ((lintegral_mono_set (prod_mono (Ioo_subset_Ioo (by linarith [le_max_left ρ 0])
       (by linarith [le_max_left ρ 0])) subset_rfl)).trans_lt hk)⟩
 
+/-- Read through the plumbing map `ψ_L`, the end chart `φ_∞` at the height `s - c` is the positive
+end chart `φ'_q` at the height `s + (L - c)`, since `φ_q(y + (L, 0)) = ψ_L(φ_∞(y))`. -/
+private theorem positiveEndChart_add_sub_eq_realChart_plumbingMap (hq : q ≠ inf) (L c s t : ℝ) :
+    positiveEndChart q (s + (L - c), t) =
+      realChart (q.plumbingMap L) (endChart inf (s + -c, t)) := by
+  rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq),
+    ← endChart_add_eq_realChart_plumbingMap]
+  exact congrArg (endChart q)
+    (Prod.ext (by simp only [Prod.fst_add]; ring) (by simp only [Prod.snd_add, add_zero]))
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace M] [IsManifold I (⊤ : ℕ∞) M]
   [CompactSpace M] [NormedSpace ℝ F] in
 /-- **The end of the inserted pair of pants is a level of the neck.** Read through the plumbing
@@ -562,14 +583,7 @@ private theorem eventually_forall_tendsto_positiveEndChart_add_sub_two (hq : q �
         (𝓝 (e (v' (endChart inf (s + -2, t))))) := by
   refine ((tendsto_atBot_add_const_right atBot (-2) tendsto_id).eventually hv').mono
     fun s hs t ht ↦ ?_
-  have hφ (k : ℕ) : positiveEndChart q (s + (L k - 2), t) =
-      realChart (q.plumbingMap (L k)) (endChart inf (s + -2, t)) := by
-    rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq),
-      ← endChart_add_eq_realChart_plumbingMap]
-    exact congrArg (endChart q)
-      (Prod.ext (by simp only [Prod.fst_add]; ring) (by simp only [Prod.snd_add, add_zero]))
-  simp only [hφ]
-  exact hs t ht
+  simpa only [positiveEndChart_add_sub_eq_realChart_plumbingMap hq, id] using hs t ht
 
 /-- **Consecutive levels along the neck of plumbed four-punctured spheres meet at orbits.** Let `ω`
 be a nondegenerate two-form on a compact boundaryless manifold `M`. Plumb the output end of a pair
@@ -870,12 +884,10 @@ private theorem tendstoLocallyUniformlyOn_positiveEndChart_of_comp_neckClamp (hq
         (e ∘ v) atTop G) :
     TendstoLocallyUniformlyOn (fun n z ↦ e (u n (positiveEndChart q (z + (σ n, 0))))) (e ∘ v)
       atTop G := by
-  rw [tendstoLocallyUniformlyOn_iff_filter] at h ⊢
-  intro x hx
-  refine (h x hx).congr (((hσ.eventually_gt_atTop (3 - x.1)).and
+  refine h.congr_eventually fun x _ ↦ (((hσ.eventually_gt_atTop (3 - x.1)).and
     (hLσ.eventually_gt_atTop (x.1 + 3))).prod_mk (mem_nhdsWithin_of_mem_nhds
       (continuous_fst.continuousAt.preimage_mem_nhds
-        (Ioo_mem_nhds (sub_one_lt x.1) (lt_add_one x.1)))) |>.mono ?_)
+        (Ioo_mem_nhds (sub_one_lt x.1) (lt_add_one x.1))))).mono ?_
   rintro ⟨n, y⟩ ⟨⟨hn₁, hn₂⟩, hy⟩
   simp only [comp_apply] at hn₁ hn₂ ⊢
   exact congrArg e (comp_neckClamp_positiveEndChart_eq hq (u n) (z := y + (σ n, 0))
@@ -910,15 +922,9 @@ private theorem eventually_tendsto_comp_neckClamp_of_plumbingMap (hq : q ≠ inf
   refine (((tendsto_atBot_add_const_right atBot (-3) tendsto_id).eventually hv').and
     (eventually_lt_atBot 1)).mono fun s hs ↦ hs.1.congr' ?_
   filter_upwards [hL.eventually_gt_atTop (5 - s)] with n hn
-  have hφq : positiveEndChart q (s + (L n - 3), 0) =
-      realChart (q.plumbingMap (L n)) (endChart inf (s + -3, 0)) := by
-    rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq),
-      ← endChart_add_eq_realChart_plumbingMap]
-    exact congrArg (endChart q) (Prod.ext (by simp only [Prod.fst_add]; ring)
-      (by simp only [Prod.snd_add, add_zero]))
   rw [comp_neckClamp_positiveEndChart_eq hq _ (z := (s + (L n - 3), 0))
-    (show (2 : ℝ) < s + (L n - 3) by linarith) (show s + (L n - 3) < L n - 2 by linarith), hφq,
-    id]
+    (show (2 : ℝ) < s + (L n - 3) by linarith) (show s + (L n - 3) < L n - 2 by linarith),
+    positiveEndChart_add_sub_eq_realChart_plumbingMap hq, id]
 
 /-- **Floer solutions on plumbed four-punctured spheres break into a chain of levels along the
 neck.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed
