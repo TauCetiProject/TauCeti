@@ -10,9 +10,8 @@ public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.LocallyConstant.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameSection
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LocalSection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
-public import TauCeti.LinearAlgebra.Dual.FinsumExtension
 public import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Topology
@@ -20,13 +19,11 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.ValuationPair
 
 /-!
-# Local sections over cosets and same-section pairs
+# Same-section pairs
 
-Let `H` be a subgroup of `GL b A` with representatives `r` of the left cosets `GL b A ⧸ H`. The
-local section at an `m × b` matrix `X` (`Matrix.localSection`) is the linear functional of a
-complex datum `Ψ` that is the coset sum `∑ᶠ q, χ (det r_q) * Ψ (X r_q)` whenever only finitely
-many summands are nonzero. It is defined on all data through a linear extension of finitely
-supported sums (`TauCeti.finsumExtension`).
+For representatives `r` of the left cosets of a subgroup of `GL b A`, the local section at an
+`m × b` matrix `X` is the linear functional `Matrix.localSection r χ X` of a complex datum on
+`m × b` matrices, which is the weighted coset sum `Matrix.frameSection` when that sum is finite.
 
 Write `n = b ⊕ a`. For `k ∈ GL n A`, let `x_k` be the last rows of `k⁻¹` and `y_k` the first
 columns of `k`. A same-section pair (`TauCeti.sameSectionPairs`) is a pair `(Φ, Ψ)` of locally
@@ -48,7 +45,7 @@ inverse and `Ψ` on `n × b` matrices vanishing unless `y` has one, such that th
 ## Formalization source
 
 Ported from `leanprover-community/riemann-hypothesis` at `bc0e48a9c6`,
-`src/New/Determinant/Exchange/MatchingPartners.lean` (`New.localSection`, `New.sameSectionPairs`,
+`src/New/Determinant/Exchange/MatchingPartners.lean` (`New.sameSectionPairs`,
 `New.sameSectionPairs.translate_mem`, `New.sameSectionPairs.exists_linear_factor`), Apache 2.0,
 which descends from `lsernau/grh-lean`. The representatives are explicit parameters here, as for
 `Matrix.frameSection`, where the source fixes one choice of them.
@@ -58,49 +55,7 @@ public section
 
 open Matrix
 
-namespace Matrix
-
-open TauCeti (unimodularFrames mem_unimodularFrames_iff finsumExtension finsumExtension_apply)
-
-section LocalSection
-
-variable {A m n : Type*} [CommRing A] [Fintype n] [DecidableEq n] {H : Subgroup (GL n A)}
-
-/-- The local section at `X`, for representatives `r` of the left cosets of `H` and a character
-`χ`: the linear functional of a datum `Ψ` given by `TauCeti.finsumExtension` of
-`q ↦ χ (det (r q)) * Ψ (X * r q)`. With finitely many nonzero terms it is the weighted coset sum
-`Matrix.frameSection` (`Matrix.localSection_eq_frameSection`). -/
-noncomputable def localSection (r : GL n A ⧸ H → GL n A) (χ : MulChar A ℂ) (X : Matrix m n A) :
-    (Matrix m n A → ℂ) →ₗ[ℂ] ℂ :=
-  finsumExtension ℂ _ ∘ₗ LinearMap.pi fun q ↦ χ (r q).val.det • LinearMap.proj (X * (r q).val)
-
-/-- The local section is the extension of the sum of the weighted values at `X * r q`. -/
-theorem localSection_apply (r : GL n A ⧸ H → GL n A) (χ : MulChar A ℂ) (X : Matrix m n A)
-    (Ψ : Matrix m n A → ℂ) :
-    localSection r χ X Ψ = finsumExtension ℂ _ fun q ↦ χ (r q).val.det * Ψ (X * (r q).val) :=
-  -- Both sides unfold to the same composite of linear maps.
-  (rfl)
-
-/-- With finitely many nonzero summands, the local section is the weighted coset sum. -/
-theorem localSection_eq_frameSection (r : GL n A ⧸ H → GL n A) (χ : MulChar A ℂ)
-    (X : Matrix m n A) (Ψ : Matrix m n A → ℂ)
-    (h : (Function.support fun q ↦ χ (r q).val.det * Ψ (X * (r q).val)).Finite) :
-    localSection r χ X Ψ = X.frameSection r (fun g ↦ χ g.val.det) Ψ := by
-  rw [localSection_apply, finsumExtension_apply _ h, frameSection_def]
-
-/-- Two local sections agree when their data agree at every translated frame. -/
-theorem localSection_congr {r : GL n A ⧸ H → GL n A} {χ : MulChar A ℂ} {X X' : Matrix m n A}
-    {Ψ Ψ' : Matrix m n A → ℂ} (h : ∀ q, Ψ (X * (r q).val) = Ψ' (X' * (r q).val)) :
-    localSection r χ X Ψ = localSection r χ X' Ψ' := by
-  simp only [localSection_apply, h]
-
-end LocalSection
-
-end Matrix
-
 namespace TauCeti
-
-open Matrix
 
 section SameSection
 
@@ -192,8 +147,9 @@ theorem sameSectionPairs.translate_mem [IsTopologicalRing A] {χ : MulChar A ℂ
     (hΦc.comp_homeomorph eΦ).mono (Function.support_const_smul_subset _ _), fun x hx ↦ ?_,
     hΨl.comp_continuous eΨ.continuous, hΨc.comp_homeomorph eΨ, fun y hy ↦ ?_, fun k ↦ ?_⟩
   · -- A left inverse `L` of `(x g)ᵀ` gives the left inverse `L gᵀ` of `xᵀ`.
+    simp only [Pi.smul_apply] at hx
     obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp
-      (hΦs _ (right_ne_zero_of_smul (show χ g.val.det • Φ (x * g.val) ≠ 0 from hx)))
+      (hΦs _ (right_ne_zero_of_smul hx))
     refine mem_unimodularFrames_iff.mpr ⟨L * g.valᵀ, ?_⟩
     rwa [transpose_mul, ← Matrix.mul_assoc] at hL
   · -- `y = g (g⁻¹ y)`, and left multiplication by `g` preserves frames.
