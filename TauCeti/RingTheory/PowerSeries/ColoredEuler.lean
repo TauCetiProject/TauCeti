@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.PowerSeries.Binomial
 
 public import TauCeti.RingTheory.PowerSeries.NaturalCoefficients
 public import TauCeti.RingTheory.PowerSeries.EulerTransform
@@ -15,7 +16,9 @@ public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 /-!
 # Colored Euler factors and finite denominators
 
-The native colored-partition series has multichoose coefficients and finite-denominator
+The native colored-partition series is the product of the Euler factors
+`expand m ((1 - X)^(-b m))`, each of which has multichoose coefficients. This file identifies
+that product with the canonical EulerTransform product and proves finite-denominator
 inverse identities through every inclusive prefix. An inverse identity for every prefix
 certifies natural coefficients at all indices. These formal tools connect finite denominator
 computations to complete coefficient families; convergence and modularity remain separate.
@@ -49,21 +52,9 @@ theorem hasProd_coloredEulerSeries (b : ℕ → ℕ) :
       (coloredEulerSeries b) :=
   Nat.Partition.hasProd_genFun fun m l => Nat.multichoose (b m) l
 
-/-- The coefficient of a colored Euler factor is a multichoose coefficient at multiples
-of its positive weight, and zero at every other degree. -/
-theorem coeff_expand_invOneSubPow_natCast (R : Type*) [CommRing R]
-    (d m : ℕ) (hm : m ≠ 0) (n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.expand m hm
-        (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) =
-      if m ∣ n then (Nat.multichoose d (n / m) : R) else 0 := by
-  have hu : (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
-      ↑(PowerSeries.invOneSubPow R d) := by
-    simp only [zpow_natCast, PowerSeries.invOneSubPow_eq_inv_one_sub_pow, pow_one]
-  rw [hu, PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d]
-  simp only [PowerSeries.coeff_mk]
-
-/-- The positive-weight multichoose series is the corresponding colored Euler factor. -/
-theorem one_add_tsum_eq_expand_invOneSubPow_natCast (R : Type*) [CommRing R] [TopologicalSpace R]
+/-- The positive-weight multichoose series equals `expand m ((1 - X)^(-d))`. -/
+theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
+    [TopologicalSpace R]
     [T2Space R]
     (d m : ℕ) (hm : m ≠ 0) :
     1 + ∑' j, (Nat.multichoose d (j + 1) : R) •
@@ -76,7 +67,7 @@ theorem one_add_tsum_eq_expand_invOneSubPow_natCast (R : Type*) [CommRing R] [To
   ext n
   rw [map_add,
     hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
-    coeff_expand_invOneSubPow_natCast]
+    PowerSeries.coeff_expand_invOneSubPow_zpow_natCast]
   split_ifs with hmn
   · rcases hmn with ⟨k, rfl⟩
     cases k with
@@ -123,19 +114,20 @@ theorem hasProd_map_coloredEulerSeries {R : Type*} [CommRing R] [TopologicalSpac
     convert (Nat.Partition.hasProd_genFun
       fun m l => (Nat.multichoose (b m) l : R)) using 1
     funext i
-    exact (one_add_tsum_eq_expand_invOneSubPow_natCast R
+    exact (one_add_tsum_eq_expand_invOneSubPow_zpow_natCast R
       (b (i + 1)) (i + 1) (Nat.succ_ne_zero i)).symm
   apply (Equiv.pnatEquivNat.symm.hasProd_iff).mp
-  simpa only [Function.comp_def, Equiv.pnatEquivNat_symm_apply, Nat.succPNat_coe] using h
+  simpa only [Function.comp_def, Equiv.pnatEquivNat_symm_apply, Nat.succPNat_coe,
+    Nat.succ_eq_add_one] using h
 
-/-- A colored Euler factor over a commutative ring has natural coefficients. -/
-theorem hasNaturalCoefficients_expand_invOneSubPow_natCast (R : Type*) [CommRing R]
+/-- The expansion `expand m ((1 - X)^(-d))` over a commutative ring has natural coefficients. -/
+theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
     (d m : ℕ) (hm : m ≠ 0) :
     HasNaturalCoefficients (PowerSeries.expand m hm
       (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
   apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
   intro n
-  rw [coeff_expand_invOneSubPow_natCast]
+  rw [PowerSeries.coeff_expand_invOneSubPow_zpow_natCast]
   split_ifs
   · exact ⟨Nat.multichoose d (n / m), rfl⟩
   · exact ⟨0, by simp⟩
@@ -186,7 +178,8 @@ theorem hasNaturalCoefficients_finiteEulerInverse (R : Type*) [CommRing R]
     HasNaturalCoefficients (finiteEulerInverse R b N) := by
   rw [finiteEulerInverse]
   exact PowerSeries.HasNaturalCoefficients.prod fun m _ ↦
-    hasNaturalCoefficients_expand_invOneSubPow_natCast R (b (m + 1)) (m + 1) (Nat.succ_ne_zero m)
+    hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast R
+      (b (m + 1)) (m + 1) (Nat.succ_ne_zero m)
 
 /-- The explicit finite Euler inverse multiplies its denominator to one. -/
 @[simp]
@@ -204,8 +197,7 @@ theorem constantCoeff_finiteEulerInverse (R : Type*) [CommRing R]
     (b : ℕ → ℕ) (N : ℕ) :
     PowerSeries.constantCoeff (finiteEulerInverse R b N) = 1 := by
   simp only [finiteEulerInverse, map_prod, PowerSeries.constantCoeff_expand,
-    zpow_natCast, Units.val_pow_eq_pow_val, map_pow, PowerSeries.constantCoeff_invOneSubPow,
-    one_pow, Finset.prod_const_one]
+    PowerSeries.constantCoeff_invOneSubPow_zpow, Finset.prod_const_one]
 
 /-- Every finite Euler denominator has constant coefficient one. -/
 @[simp]
@@ -213,6 +205,11 @@ theorem constantCoeff_finiteEulerDenominator (R : Type*) [CommRing R]
     (b : ℕ → ℕ) (N : ℕ) :
     PowerSeries.constantCoeff (finiteEulerDenominator R b N) = 1 := by
   simp [finiteEulerDenominator]
+
+/-- The finite Euler denominator is a unit over every commutative ring. -/
+theorem isUnit_finiteEulerDenominator (R : Type*) [CommRing R]
+    (b : ℕ → ℕ) (N : ℕ) : IsUnit (finiteEulerDenominator R b N) := by
+  exact PowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
 
 /-- The image of the native colored-partition series is inverse to every denominator prefix
 through all coefficients visible in that prefix. -/
@@ -228,16 +225,13 @@ theorem coeff_map_coloredEulerSeries_mul_finiteEulerDenominator
     have hdiv := (PowerSeries.hasProd_expand_invOneSubPow_zpow_iff
       (e := fun m ↦ (b m : ℤ)).1
       (hasProd_map_coloredEulerSeries (R := ℤ) b)) N
-    have hcoeff (k : ℕ) (hk : k ≤ n) :
-        PowerSeries.coeff k ((coloredEulerSeries b).map (Nat.castRingHom ℤ)) =
-          PowerSeries.coeff k (finiteEulerInverse ℤ b N) := by
-      have hc := (PowerSeries.X_pow_dvd_iff.1 hdiv) k (by omega)
-      simpa only [map_sub, sub_eq_zero, finiteEulerInverse] using hc
-    have hD : IsUnit (finiteEulerDenominator ℤ b N) :=
-      PowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
-    have hprefix := (PowerSeries.coeff_prefix_mul_eq_iff_of_isUnit n hD).2 hcoeff
-    rw [hprefix n le_rfl, finiteEulerInverse_mul_finiteEulerDenominator]
-    simp [PowerSeries.coeff_one]
+    have h := dvd_mul_of_dvd_left hdiv (finiteEulerDenominator ℤ b N)
+    change (X : PowerSeries ℤ) ^ (N + 1) ∣
+      (((coloredEulerSeries b).map (Nat.castRingHom ℤ)) - finiteEulerInverse ℤ b N) *
+        finiteEulerDenominator ℤ b N at h
+    rw [sub_mul, finiteEulerInverse_mul_finiteEulerDenominator] at h
+    have hc := PowerSeries.X_pow_dvd_iff.1 h n (by omega)
+    simpa only [map_sub, PowerSeries.coeff_one, sub_eq_zero] using hc
   have hmap : (((coloredEulerSeries b).map (Nat.castRingHom ℤ)) *
       finiteEulerDenominator ℤ b N).map (Int.castRingHom R) =
       (coloredEulerSeries b).map (Nat.castRingHom R) * finiteEulerDenominator R b N := by
@@ -263,12 +257,16 @@ theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEuler
       PowerSeries.coeff_zero_eq_constantCoeff_apply, ↓reduceIte] using hC 0 0 le_rfl
   · apply (PowerSeries.hasNaturalCoefficients_iff_coeff C).2
     intro n
-    have hD : IsUnit (finiteEulerDenominator R b n) :=
-      PowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
-    have heq : PowerSeries.coeff n C = PowerSeries.coeff n (finiteEulerInverse R b n) :=
-      (PowerSeries.coeff_prefix_mul_eq_iff_of_isUnit n hD).1 (fun k hk ↦ by
-        rw [hC n k hk, finiteEulerInverse_mul_finiteEulerDenominator]
-        simp [PowerSeries.coeff_one]) n le_rfl
+    have hmul : (X : PowerSeries R) ^ (n + 1) ∣
+        (C - finiteEulerInverse R b n) * finiteEulerDenominator R b n := by
+      apply PowerSeries.X_pow_dvd_iff.2
+      intro k hk
+      rw [sub_mul, map_sub, hC n k (by omega),
+        finiteEulerInverse_mul_finiteEulerDenominator, PowerSeries.coeff_one, sub_self]
+    have hdiv := (isUnit_finiteEulerDenominator R b n).dvd_mul_right.mp hmul
+    have heq : PowerSeries.coeff n C = PowerSeries.coeff n (finiteEulerInverse R b n) := by
+      have hc := PowerSeries.X_pow_dvd_iff.1 hdiv n (Nat.lt_succ_self n)
+      simpa only [map_sub, sub_eq_zero] using hc
     rw [heq]
     exact (hasNaturalCoefficients_finiteEulerInverse R b n).coeff n
 

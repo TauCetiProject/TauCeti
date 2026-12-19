@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.RingTheory.PowerSeries.Expand
+public import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 public import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Binomial
@@ -104,6 +105,19 @@ theorem expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (r : ℕ) (hr : r
     expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧) * (1 - X ^ r) ^ k = 1 := by
   rw [← expand_invOneSubPow_zpow_neg_natCast r hr k, ← map_mul, ← Units.val_mul, ← zpow_add,
     add_neg_cancel, zpow_zero, Units.val_one, map_one]
+
+/-- The coefficient of `expand m ((1 - X)^(-d))` is a multichoose coefficient at multiples
+of its positive weight, and zero at every other degree. -/
+theorem coeff_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
+    (d m : ℕ) (hm : m ≠ 0) (n : ℕ) :
+    PowerSeries.coeff n (PowerSeries.expand m hm
+        (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) =
+      if m ∣ n then (Nat.multichoose d (n / m) : R) else 0 := by
+  have hu : (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(PowerSeries.invOneSubPow R d) := by
+    simp only [zpow_natCast, PowerSeries.invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu, PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d]
+  simp only [PowerSeries.coeff_mk]
 
 /-- `(1 - X ^ r) ^ (-k)` is `1` modulo `X ^ r`. -/
 theorem X_pow_dvd_expand_invOneSubPow_zpow_sub_one (r : ℕ) (hr : r ≠ 0) (k : ℤ) :
