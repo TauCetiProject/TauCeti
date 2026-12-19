@@ -15,8 +15,8 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 /-!
 # Cyclotomic image over a complete discretely normed field
 
-A primitive p-power root of unity forces a lower bound on the integer-normalized
-valuation of p, by the cyclotomic polynomial's value at one. Thus a discretely
+If `‖(p : K)‖ < 1`, a primitive p-power root of unity forces a lower bound on the
+integer-normalized valuation of p, by the cyclotomic polynomial's value at one. Thus a discretely
 normed field with p of norm less than one cannot contain
 primitive p-power roots of every order.
 
