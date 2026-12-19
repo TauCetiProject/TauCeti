@@ -92,7 +92,7 @@ theorem substitute_mulSub (c : FormalDistribution M) (p q : ℤ)
   have hu : Function.HasFiniteSupport u := hc
   have hv : Function.HasFiniteSupport (fun k ↦ u (k + 1)) :=
     hu.comp_of_injective (by intro a b h; dsimp at h; omega)
-  have hpascal := TauCeti.Ring.finsum_neg_one_pow_mul_choose_smul (R := ℤ) p hu
+  have hpascal := hu.finsum_neg_one_pow_mul_ringChoose_smul p
   have h₁ (k : ℕ) : c (p - k + 1) (q + k) = u k := by
     dsimp [u]
     congr 1

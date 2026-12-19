@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
@@ -15,6 +16,7 @@ import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Data.Fintype.Fin
 
 /-!
 # The sorted Laplacian eigenvalues of a finite simple graph
@@ -41,12 +43,12 @@ eigenvalue at index `i` vanishes exactly when `n ≤ i + c`
 (`SimpleGraph.card_lapEigenvalues_eq_zero`). In particular the smallest eigenvalue is `0`.
 
 The largest eigenvalue `SimpleGraph.largestLapEigenvalue` is the entry at index `0` on a nonempty
-vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
-(`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The algebraic connectivity
-`SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue `νₙ₋₁`, at index `n - 2`,
-and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
-connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). If `c` is a Laplacian
-eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the eigenvalue at index
+vertex type, and the prefix sum of length one (`SimpleGraph.prefixSum_one_lapEigenvalues`); it
+bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx` (`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The
+algebraic connectivity `SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue
+`νₙ₋₁`, at index `n - 2`, and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly
+when the graph is connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). If `c` is a
+Laplacian eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the eigenvalue at index
 `n - 1 - j` (`SimpleGraph.lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt`); at
 `j = 1` this gives `a(G) = c`
 (`SimpleGraph.algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one`).
@@ -60,7 +62,9 @@ row sums of the signless Laplacian. This gives
 `SimpleGraph.lapSpectrum` is the multiset of roots of the real Laplacian characteristic polynomial.
 `SimpleGraph.card_lapSpectrum` counts its entries, `SimpleGraph.mem_lapSpectrum_iff` identifies its
 support with the real matrix spectrum, and `SimpleGraph.sum_lapSpectrum` gives its sum.
-`SimpleGraph.lapSpectrum_eq_map_lapEigenvalues` relates the multiset to the sorted list.
+`SimpleGraph.lapSpectrum_eq_map_lapEigenvalues` relates the multiset to the sorted list, and
+`SimpleGraph.lapEigenvalues_eq_of_lapSpectrum_eq` reads the sorted list off the multiset when the
+multiset is given as the values of a nonincreasing function.
 
 The second-moment identity `SimpleGraph.sum_map_sq_lapSpectrum` is adapted from
 `ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
@@ -233,6 +237,20 @@ theorem lapEigenvalues_eq_zero_of_add_one_eq {i : Fin (Fintype.card V)}
   have := Fintype.card_pos (α := G.ConnectedComponent)
   exact (G.lapEigenvalues_eq_zero_iff i).mpr (by omega)
 
+/-- The sorted Laplacian eigenvalues are determined by the Laplacian spectrum: if the spectrum is
+the multiset of values `f 0, …, f (n - 1)` of a nonincreasing `f : ℕ → ℝ`, then the eigenvalue at
+index `j` is `f j`. -/
+theorem lapEigenvalues_eq_of_lapSpectrum_eq {f : ℕ → ℝ} (hf : Antitone f)
+    (h : G.lapSpectrum = (Multiset.range (Fintype.card V)).map f) (j : Fin (Fintype.card V)) :
+    G.lapEigenvalues j = f j := by
+  have hl : List.ofFn G.lapEigenvalues = List.ofFn fun j : Fin (Fintype.card V) ↦ f j := by
+    refine List.Perm.eq_of_sortedGE ?_ ?_ ?_
+    · exact List.sortedGE_ofFn_iff.2 G.lapEigenvalues_antitone
+    · exact List.sortedGE_ofFn_iff.2 (hf.comp_monotone Fin.val_strictMono.monotone)
+    · rw [← Multiset.coe_eq_coe, ← Fin.univ_val_map, ← Fin.univ_val_map,
+        ← lapSpectrum_eq_map_lapEigenvalues, h, Fin.univ_val_map_eq_map_range]
+  exact congrFun (List.ofFn_injective hl) j
+
 /-! ### The largest eigenvalue -/
 
 /-- The largest Laplacian eigenvalue `ν₁` of a graph on a nonempty vertex type, at index `0`. -/
@@ -249,6 +267,12 @@ theorem lapEigenvalues_le_largestLapEigenvalue [Nonempty V] (i : Fin (Fintype.ca
 
 theorem largestLapEigenvalue_nonneg [Nonempty V] : 0 ≤ G.largestLapEigenvalue :=
   G.lapEigenvalues_nonneg _
+
+/-- The prefix sum of length one of the Laplacian eigenvalues is the largest eigenvalue. -/
+theorem prefixSum_one_lapEigenvalues [Nonempty V] :
+    TauCeti.prefixSum 1 G.lapEigenvalues = G.largestLapEigenvalue := by
+  rw [← zero_add 1, TauCeti.prefixSum_succ Fintype.card_pos, TauCeti.prefixSum_zero, zero_add,
+    largestLapEigenvalue_def]
 
 /-- **The variational upper bound for the largest Laplacian eigenvalue.** For every real vector
 `x`, the quadratic form `xᵀLx` is at most `ν₁ · xᵀx`. -/

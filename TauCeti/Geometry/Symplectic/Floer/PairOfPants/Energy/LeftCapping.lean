@@ -237,7 +237,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   {H : Puncture → ℝ → M → ℝ} {L c : ℝ}
 
-variable [IsManifold I ⊤ M] {ω : SmoothTwoForm I M} [FiniteDimensional ℝ E]
+variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} [FiniteDimensional ℝ E]
 
 /-- **The curvature of the input-exchange family capped at `0` is integrable.** For period-one
 `C¹` Hamiltonians, `L > 4` and `0 ≤ c ≤ 1`, the curvature of the member `c` of the family along a
@@ -470,7 +470,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbati
   (hω.integrableOn_and_integral_floerEnergyDensity_of_tendsto hH hHs hL hc₀ hc₁ hu hh₁ hhinf
     (.inr he) hA).1
 
-omit [IsManifold I ⊤ M] [FiniteDimensional ℝ E] in
+omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
 /-- If the loops of `u` along the circles of the input end at `1` and of the output end recentred
 at `c` converge pointwise to `x₁` and `x_∞`, then the Hamiltonian terms of bounded Hamiltonians
 along these circles converge to their integrals along `x₁` and `x_∞`. -/

@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Binomial
 public import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!

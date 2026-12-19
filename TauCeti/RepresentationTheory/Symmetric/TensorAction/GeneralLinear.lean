@@ -43,6 +43,9 @@ density argument identifying the two spans needs.
   membership criteria, an endomorphism acting as an element of `k[S_d]` exactly when it commutes
   with the whole general linear group, and as an element of `k[GLₙ]` exactly when it commutes with
   every factor permutation.
+* `Matrix.mem_span_permMatrixHom_piCongrLeft'`: the first criterion for matrices in the monomial
+  basis. A matrix that commutes with the Kronecker power of every invertible matrix is a linear
+  combination of the factor-permutation matrices.
 
 ## References
 
@@ -134,3 +137,36 @@ theorem centralizer_range_permTensorAction_eq_range_tensorPowerRep_asAlgebraHom 
   exact (hx σ).symm
 
 end TauCeti
+
+namespace Matrix
+
+open Equiv
+
+variable {k : Type*} [Field k] [Infinite k] {n d : ℕ} [NeZero (d ! : k)]
+
+/-- **Schur–Weyl duality for matrices.** Over an infinite field in which `d !` is nonzero, a
+matrix that commutes with the Kronecker power `g^{⊗d}` of every invertible matrix `g` is a linear
+combination of the factor-permutation matrices. -/
+theorem mem_span_permMatrixHom_piCongrLeft' (A : Matrix (Fin d → Fin n) (Fin d → Fin n) k)
+    (ha : ∀ g : GL (Fin n) k, A * g.val.kroneckerPower (Fin d) =
+      g.val.kroneckerPower (Fin d) * A) :
+    A ∈ Submodule.span k (Set.range fun σ : Perm (Fin d) ↦
+      permMatrixHom (R := k) (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ)) := by
+  -- Schur–Weyl duality applies to the endomorphism with matrix `A` in the monomial basis.
+  obtain ⟨a, ha'⟩ := (AlgHom.mem_range _).mp <|
+    (TauCeti.mem_range_permTensorActionAlgHom_iff_forall_commute_tensorPowerRep
+      ((LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
+        (TauCeti.tensorPowerBasis k n d)).symm A)).mpr
+      fun g ↦ (commute_iff_eq _ _).mpr <|
+        (LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
+          (TauCeti.tensorPowerBasis k n d)).injective <| by
+          rw [LinearMap.toMatrix_mul, LinearMap.toMatrix_mul, LinearEquiv.apply_symm_apply,
+            TauCeti.toMatrix_tensorPowerRep]
+          exact ha g
+  rw [← LinearEquiv.apply_symm_apply (LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
+    (TauCeti.tensorPowerBasis k n d)) A, ← ha', TauCeti.permTensorActionAlgHom_eq_sum, map_sum]
+  refine Submodule.sum_mem _ fun σ _ ↦ ?_
+  rw [map_smul, TauCeti.toMatrix_permTensorAction]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ, rfl⟩)
+
+end Matrix

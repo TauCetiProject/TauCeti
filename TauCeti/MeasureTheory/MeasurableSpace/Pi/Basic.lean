@@ -31,6 +31,11 @@ At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSu
 (`TauCeti.MeasureTheory.measurableEmbedding_finCons`), and
 composing a measurable function with `Fin.cons` is measurable on the product of the head and the
 tail (`Measurable.comp_finCons`).
+The inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at `none` from the second
+component and the values at `some i` from the first
+(`MeasurableEquiv.piOptionEquivProd_symm_apply_none`,
+`MeasurableEquiv.piOptionEquivProd_symm_apply_some`, and
+`MeasurableEquiv.piOptionEquivProd_symm_apply` for a constant family).
 
 It also records that recombining a block `z` on a finset `s` with the remaining coordinates of a
 point `w` of a dependent product is the finset update of `w` by `z`
@@ -204,6 +209,34 @@ theorem MeasurableEquiv.coe_piFinSuccAbove_zero_symm {n : ℕ} {α : Fin (n + 1)
     ⇑(MeasurableEquiv.piFinSuccAbove α 0).symm =
       fun p : α 0 × (∀ i : Fin n, α i.succ) ↦ (Fin.cons p.1 p.2 : ∀ i, α i) :=
   funext fun p ↦ MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2
+
+namespace MeasurableEquiv
+
+variable {ι : Type*} {β : Option ι → Type*} [∀ i, MeasurableSpace (β i)]
+
+/-- The inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at `none` from the second
+component. -/
+@[simp]
+theorem piOptionEquivProd_symm_apply_none (p : (∀ i, β (some i)) × β none) :
+    (piOptionEquivProd β).symm p none = p.2 :=
+  (rfl)
+
+/-- The inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at `some i` from the first
+component. -/
+@[simp]
+theorem piOptionEquivProd_symm_apply_some (p : (∀ i, β (some i)) × β none) (i : ι) :
+    (piOptionEquivProd β).symm p (some i) = p.1 i :=
+  (rfl)
+
+/-- For a constant family, the inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at
+`none` from the second component and the other values from the first. -/
+@[simp]
+theorem piOptionEquivProd_symm_apply {γ : Type*} [MeasurableSpace γ] (p : (ι → γ) × γ) :
+    (piOptionEquivProd fun _ : Option ι ↦ γ).symm p = fun o ↦ o.elim p.2 p.1 := by
+  funext o
+  cases o <;> rfl
+
+end MeasurableEquiv
 
 /-- Prepending a coordinate with `Fin.cons` is a measurable embedding of the product of the head
 and the tail into `∀ i : Fin (n + 1), α i`. -/

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
-public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact
+public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.RingTheory.Kaehler.BaseChange

@@ -294,16 +294,9 @@ theorem exists_monoidal_quotientFunctor_comp_iso_lift_iff (R : HomRel S.FreeRigi
     (∃ (G : S.PresentedRigid R ⥤ D) (_ : G.Monoidal)
       (e : quotientFunctor R ⋙ G ≅ FreeRigid.lift fo fc), NatTrans.IsMonoidal e.hom) ↔
       ∀ ⦃X Y : S.FreeRigid⦄ ⦃f g : X ⟶ Y⦄, R f g →
-        (FreeRigid.lift fo fc).map f = (FreeRigid.lift fo fc).map g := by
-  constructor
-  · rintro ⟨G, _, e, _⟩ X Y f g hfg
-    rw [← cancel_epi (e.hom.app X), ← e.hom.naturality, ← e.hom.naturality,
-      Functor.comp_map, Functor.comp_map, sound hfg]
-  · intro hR
-    exact ⟨lift fo fc hR, inferInstance,
-      CategoryTheory.Quotient.lift.isLift _ (FreeRigid.lift fo fc) _,
-      inferInstanceAs (NatTrans.IsMonoidal
-        (CategoryTheory.Quotient.lift.isLift _ (FreeRigid.lift fo fc) _).hom)⟩
+        (FreeRigid.lift fo fc).map f = (FreeRigid.lift fo fc).map g :=
+  (CategoryTheory.Quotient.exists_monoidal_functor_comp_iso_iff _ _).trans
+    ⟨fun h _ _ _ _ hfg ↦ h (.of hfg), fun h _ _ _ _ hfg ↦ HomRel.MonoidalClosure.map_eq h hfg⟩
 
 section Uniqueness
 

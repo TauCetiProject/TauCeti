@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
-public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
 import Mathlib.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm

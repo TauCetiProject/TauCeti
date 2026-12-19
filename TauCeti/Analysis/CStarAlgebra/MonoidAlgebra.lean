@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Star
-import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.Normed.Module.Bases.NormBounds
 
 /-!
 # Group ⋆-algebras in C⋆-rings
@@ -30,13 +31,12 @@ theorem norm_starAlgHom_apply_le_sum_norm_coeff {G B : Type*} [Group G] [NormedR
     [StarRing B] [CStarRing B] [NormedAlgebra ℂ B]
     (ρ : MonoidAlgebra ℂ G →⋆ₐ[ℂ] B) (x : MonoidAlgebra ℂ G) :
     ‖ρ x‖ ≤ x.coeff.sum fun _ r => ‖r‖ := by
-  conv_lhs => rw [← sum_coeff_single x]
-  rw [Finsupp.sum, map_sum]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun g _ => ?_)
-  rw [← smul_single_one, map_smul]
-  refine (norm_smul_le _ _).trans ?_
-  simpa using mul_le_mul_of_nonneg_left
-    (CStarRing.norm_le_one_of_mem_unitary (Unitary.map_mem ρ (single_one_mem_unitary g)))
-    (norm_nonneg (x.coeff g))
+  simpa only [MonoidAlgebra.basis_repr, one_mul, AlgHom.toLinearMap_apply,
+    StarAlgHom.coe_toAlgHom] using
+    (MonoidAlgebra.basis G ℂ).norm_apply_le_mul_sum_norm_repr (C := 1)
+      ρ.toAlgHom.toLinearMap
+      (fun g => by
+        simpa using CStarRing.norm_le_one_of_mem_unitary
+          (Unitary.map_mem ρ (single_one_mem_unitary g))) x
 
 end MonoidAlgebra

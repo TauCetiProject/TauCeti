@@ -34,7 +34,9 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
 * `TauCeti.FramedHermitianSpace.ext_gradedCoords`: an element of `G(s)` is determined by its graded
   coordinates; those of `x⁻¹ γ x` are images of `γ` (`coe_*GradedCoords_rationalEmbedding`).
 * `TauCeti.FramedHermitianSpace.exists_gradedCoords_eq`: the graded coordinates at the infinite and
-  finite places are jointly surjective.
+  finite places are jointly surjective; `TauCeti.FramedHermitianSpace.ofGradedCoords` is the
+  element with given graded coordinates, inverse to them (`ofGradedCoords_gradedCoords`), and
+  depends continuously on them.
 * `TauCeti.FramedHermitianSpace.continuous_infiniteGradedCoords`, `continuous_finiteGradedCoords`:
   the coordinates are continuous; `isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,
@@ -109,20 +111,54 @@ theorem ext_gradedCoords {a b : adelicUnitaryGroup E s}
   exact (adelicUnitaryGroup.prodEquiv E s).injective
     (by simpa only [adelicUnitaryGroup.prodEquiv_apply] using Prod.ext h₁ h₂)
 
+/-- The element of `G(s)` with given graded coordinates `(u₁, u₂)`, at the infinite and at the
+finite places: `(x_∞⁻¹ u₁ x_∞, x_f⁻¹ u₂ x_f)`, with `u₁` and `u₂` read back from the grading. -/
+def ofGradedCoords :
+    unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N)) ×
+        unitaryGroupOf (gradedGram X m (algebraMap E 𝔸ᶠ[E] N)) →* adelicUnitaryGroup E s :=
+  (adelicUnitaryGroup.prodEquiv E s).symm.toMonoidHom.comp <| MonoidHom.prodMap
+    ((unitaryGroupOf.frameEquiv V.star_mul_gram_mul_fst).toMonoidHom.comp
+      (Y.map _).unitaryGroupEquiv.symm.toMonoidHom)
+    ((MulEquiv.subgroupCongr unitaryGroupOf_one).toMonoidHom.comp <|
+      (unitaryGroupOf.frameEquiv V.star_mul_gram_mul_snd).toMonoidHom.comp
+        (Y.map _).unitaryGroupEquiv.symm.toMonoidHom)
+
+/-- The infinite graded coordinates of `ofGradedCoords (u₁, u₂)` are `u₁`. -/
+@[simp] theorem infiniteGradedCoords_ofGradedCoords
+    (u : unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N)) ×
+      unitaryGroupOf (gradedGram X m (algebraMap E 𝔸ᶠ[E] N))) :
+    V.infiniteGradedCoords Y (V.ofGradedCoords Y u) = u.1 := by
+  ext : 3; simp [ofGradedCoords, mul_assoc]
+
+/-- The finite graded coordinates of `ofGradedCoords (u₁, u₂)` are `u₂`. -/
+@[simp] theorem finiteGradedCoords_ofGradedCoords
+    (u : unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N)) ×
+      unitaryGroupOf (gradedGram X m (algebraMap E 𝔸ᶠ[E] N))) :
+    V.finiteGradedCoords Y (V.ofGradedCoords Y u) = u.2 := by
+  ext : 3; simp [ofGradedCoords, mul_assoc]
+
+/-- An element of `G(s)` is the element with its own graded coordinates. -/
+@[simp] theorem ofGradedCoords_gradedCoords (g : adelicUnitaryGroup E s) :
+    V.ofGradedCoords Y (V.infiniteGradedCoords Y g, V.finiteGradedCoords Y g) = g :=
+  V.ext_gradedCoords Y (by simp) (by simp)
+
+/-- The element with given graded coordinates depends continuously on them. -/
+theorem continuous_ofGradedCoords : Continuous (V.ofGradedCoords Y) := by
+  rw [ofGradedCoords, MonoidHom.coe_comp, MonoidHom.coe_prodMap]
+  refine (adelicUnitaryGroup.prodEquiv E s).symm.continuous.comp (.prodMap ?_ ?_) <;>
+  refine (MonoidHom.continuous_iff_continuous_val_subgroup _).2 ?_ <;>
+  simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.subgroupCongr_apply, unitaryGroupOf.coe_frameEquiv, Units.val_mul,
+    Grading.coe_unitaryGroupEquiv_symm] <;> fun_prop
+
 /-- The graded coordinates at the infinite and at the finite places are jointly surjective. -/
 theorem exists_gradedCoords_eq
     (u₁ : unitaryGroupOf (gradedGram X m (algebraMap E (InfiniteAdeleRing E) N)))
     (u₂ : unitaryGroupOf (gradedGram X m (algebraMap E 𝔸ᶠ[E] N))) :
     ∃ g : adelicUnitaryGroup E s, V.infiniteGradedCoords Y g = u₁ ∧
-      V.finiteGradedCoords Y g = u₂ := by
-  obtain ⟨a, ha⟩ := ((Y.map (algebraMap E (InfiniteAdeleRing E))).unitaryGroupEquiv.surjective.comp
-    (unitaryGroupOf.frameEquiv V.star_mul_gram_mul_fst).symm.surjective) u₁
-  obtain ⟨b, hb⟩ := ((Y.map (algebraMap E 𝔸ᶠ[E])).unitaryGroupEquiv.surjective.comp
-    ((unitaryGroupOf.frameEquiv V.star_mul_gram_mul_snd).symm.surjective.comp
-      (MulEquiv.subgroupCongr unitaryGroupOf_one.symm).surjective)) u₂
-  refine ⟨(adelicUnitaryGroup.prodEquiv E s).symm (a, b), ?_, ?_⟩
-  · simpa [infiniteGradedCoords, adelicUnitaryGroup.infinitePart_prodEquiv_symm] using ha
-  · simpa [finiteGradedCoords, adelicUnitaryGroup.finitePart_prodEquiv_symm] using hb
+      V.finiteGradedCoords Y g = u₂ :=
+  ⟨V.ofGradedCoords Y (u₁, u₂), V.infiniteGradedCoords_ofGradedCoords Y _,
+    V.finiteGradedCoords_ofGradedCoords Y _⟩
 
 /-- The infinite graded coordinates of `x⁻¹ γ x` are those of `γ` mapped to the adeles. -/
 theorem coe_infiniteGradedCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :

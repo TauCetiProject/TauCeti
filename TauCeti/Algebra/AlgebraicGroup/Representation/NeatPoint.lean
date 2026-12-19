@@ -45,6 +45,10 @@ a subfield with `m` roots of unity, then `g ^ m` is neat
   closed field, neatness can be tested in one faithful representation.
 * `TauCeti.HopfAlgebra.isNeatPoint_mapValue_ofId_iff`: a rational point is neat exactly when the
   roots of its characteristic polynomials generate torsion-free subgroups.
+* `TauCeti.HopfAlgebra.map_eigenvalueSubgroup_ofLinearEquiv_pointsAction_le`,
+  `TauCeti.HopfAlgebra.eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue`: an embedding of
+  value fields carries eigenvalues to eigenvalues, and from an algebraically closed field it
+  carries the eigenvalue subgroup onto that of the image point.
 * `TauCeti.HopfAlgebra.IsNeatPoint.mapDomain`,
   `TauCeti.HopfAlgebra.isNeatPoint_mapDomain_iff_of_surjective`: morphisms of affine groups
   preserve neat points, and closed immersions reflect them.
@@ -202,6 +206,68 @@ theorem isNeatPoint_mapValue_ofId_iff (γ : WithConv (H →ₐ[k] k)) :
     rw [GeneralLinearGroup.isNeat_def, eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue_ofId]
 
 end RationalPoint
+
+section ValueExtension
+
+variable {k : Type u} {H : Type v} {L : Type w} {K : Type x}
+variable [Field k] [Semiring H] [_root_.HopfAlgebra k H] [Field L] [Algebra k L] [Field K]
+  [Algebra k K]
+
+/-- The eigenvalues of the point `ι ∘ g` are the roots in `K` of the image under `ι` of the
+characteristic polynomial of `g`. -/
+theorem hasEigenvalue_endOfPoint_mapValue_iff (M : FGComoduleCat.{u, v, u} k H) (ι : L →ₐ[k] K)
+    (g : WithConv (H →ₐ[k] L)) (z : K) :
+    Module.End.HasEigenvalue (Comodule.endOfPoint M (AlgHom.mapValue ι g).ofConv) z ↔
+      ((Comodule.endOfPoint M g.ofConv).charpoly.map (ι : L →+* K)).IsRoot z := by
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, AlgHom.mapValue_apply, ofConv_toConv,
+    Comodule.charpoly_endOfPoint_comp]
+
+/-- **Eigenvalues under an extension of the value field.** An embedding `ι : L →ₐ[k] K` carries
+the eigenvalue subgroup of a point `g` on a finite-dimensional comodule into the eigenvalue
+subgroup of the point `ι ∘ g`. -/
+theorem map_eigenvalueSubgroup_ofLinearEquiv_pointsAction_le (M : FGComoduleCat.{u, v, u} k H)
+    (ι : L →ₐ[k] K) (g : WithConv (H →ₐ[k] L)) :
+    (GeneralLinearGroup.eigenvalueSubgroup (LinearMap.GeneralLinearGroup.ofLinearEquiv
+        (Comodule.pointsAction M g))).map (Units.map (ι : L →* K)) ≤
+      GeneralLinearGroup.eigenvalueSubgroup (LinearMap.GeneralLinearGroup.ofLinearEquiv
+        (Comodule.pointsAction M (AlgHom.mapValue ι g))) := by
+  rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction, eigenvalueSubgroup_ofLinearEquiv_pointsAction,
+    MonoidHom.map_closure]
+  refine Subgroup.closure_mono ?_
+  rintro _ ⟨z, hz, rfl⟩
+  rw [Set.mem_ofPred_eq, Module.End.hasEigenvalue_iff_isRoot_charpoly] at hz
+  rw [Set.mem_ofPred_eq, hasEigenvalue_endOfPoint_mapValue_iff]
+  exact hz.map (f := (ι : L →+* K))
+
+/-- **Eigenvalues over an algebraically closed value field.** If `L` is algebraically closed,
+the eigenvalue subgroup of `ι ∘ g` is exactly the image of that of `g` under the embedding
+`ι : L →ₐ[k] K`: the characteristic polynomial of `g` splits over `L`, so each of its roots in `K`
+comes from `L`. -/
+theorem eigenvalueSubgroup_ofLinearEquiv_pointsAction_mapValue [IsAlgClosed L]
+    (M : FGComoduleCat.{u, v, u} k H) (ι : L →ₐ[k] K) (g : WithConv (H →ₐ[k] L)) :
+    GeneralLinearGroup.eigenvalueSubgroup (LinearMap.GeneralLinearGroup.ofLinearEquiv
+        (Comodule.pointsAction M (AlgHom.mapValue ι g))) =
+      (GeneralLinearGroup.eigenvalueSubgroup (LinearMap.GeneralLinearGroup.ofLinearEquiv
+        (Comodule.pointsAction M g))).map (Units.map (ι : L →* K)) := by
+  refine le_antisymm ?_ (map_eigenvalueSubgroup_ofLinearEquiv_pointsAction_le M ι g)
+  rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction, Subgroup.closure_le]
+  intro z hz
+  rw [Set.mem_ofPred_eq, hasEigenvalue_endOfPoint_mapValue_iff] at hz
+  -- The root `z` of the image of the split characteristic polynomial is the image of a root.
+  obtain ⟨y, hy⟩ :=
+    (IsAlgClosed.splits (Comodule.endOfPoint M g.ofConv).charpoly).mem_range_of_isRoot
+      (Comodule.endOfPoint M g.ofConv).charpoly_monic.ne_zero hz
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    exact z.ne_zero (by rw [← hy, map_zero])
+  refine ⟨Units.mk0 y hy0, ?_, Units.ext hy⟩
+  rw [eigenvalueSubgroup_ofLinearEquiv_pointsAction]
+  refine Subgroup.subset_closure ?_
+  rw [Set.mem_ofPred_eq, Module.End.hasEigenvalue_iff_isRoot_charpoly, Units.val_mk0,
+    ← Polynomial.isRoot_map_iff ι.toRingHom.injective]
+  rwa [← hy] at hz
+
+end ValueExtension
 
 section Faithful
 

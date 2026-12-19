@@ -109,7 +109,8 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix (hσ : ∃ z : K, star
           besselInclusionMatrix ∧
         ((x : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * v =
           besselFrameMatrix :=
-  hP.exists_mul_eq_of_gram_last_eq hσ (isHermitian_splitGram (isHermitian_middleGram (by simp)))
+  hP.exists_mul_eq_of_gram_last_eq hσ
+    (isHermitian_hyperbolicGram (isHermitian_middleGram (by simp)))
     ((isUnit_iff_isUnit_det _).mp (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one)))
     (mulVec_injective_iff_isUnit.mpr isUnit_one) (isUnitaryPosition_besselFrameMatrix K ϱ κ)
     (by rw [h, besselFrameMatrix_selfGram]; simp)
@@ -130,7 +131,7 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two [Inv
           besselFrameMatrix := by
   let T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K := middleGram (κ := κ) (1 : K)
   let J₁ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K := splitGram ϱ T
-  have hJ₁ : J₁.IsHermitian := isHermitian_splitGram (isHermitian_middleGram (by simp))
+  have hJ₁ : J₁.IsHermitian := isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
   let k : Matrix (BesselIndex ϱ κ) (Fin ϱ) K := v.submatrix id Fin.castSucc
   let u := replicateCol Unit (v.col (Fin.last ϱ))
   let ι := fromCols i₀ u
@@ -164,8 +165,9 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two [Inv
     rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, Matrix.mul_fromCols,
       hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hkk, hkι,
       hJ₁.conjTranspose_mul_mul_eq_one_of_eq_one hlk, hιι, hιl, hll]
-    simp only [J₁, splitGram_eq_fromBlocks, Matrix.conjTranspose_fromCols_eq_fromRows_conjTranspose,
-      conjTranspose_zero, conjTranspose_one]
+    simp only [J₁, hyperbolicGram_eq_fromBlocks,
+      Matrix.conjTranspose_fromCols_eq_fromRows_conjTranspose, conjTranspose_zero,
+      conjTranspose_one]
   let g : unitaryGroupOf J₁ := unitaryGroupOf.ofMatrix huJ₁ gM hgM
   have hinv : (((g⁻¹ : unitaryGroupOf J₁) : GL (BesselIndex ϱ κ) K) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * gM = 1 := by

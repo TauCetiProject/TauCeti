@@ -70,6 +70,9 @@ its siblings restate them for the action instance search finds.
   ring-automorphism identities for the action of `σ` on `ℂ_p`, in a form `rw` and `simp` can use.
 * `PadicComplex.algEquiv_smul_coe_intermediateField`: every `g ∈ G_L` fixes the image of `L` in
   `ℂ_p`.
+* `PadicComplex.intermediateFieldEmbedding`: the inclusion of an intermediate field into `ℂ_p`.
+* `PadicComplex.restrictScalarsHom_smul_intermediateFieldEmbedding`: the Galois group over
+  the intermediate field fixes this inclusion pointwise.
 * `TauCeti.PadicComplexInt.galoisEquiv`,
   `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
   induced ring automorphism of `𝓞_ℂ_[p]` and extension of a Frobenius congruence from
@@ -154,6 +157,33 @@ theorem algEquiv_smul_coe_intermediateField {L : IntermediateField ℚ_[p] (Padi
   rw [UniformSpace.Completion.algEquiv_smul_coe]
   simpa [IntermediateField.algebraMap_apply] using
     congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
+
+section IntermediateField
+
+variable (K : IntermediateField ℚ_[p] (PadicAlgCl p))
+
+/-- The embedding of an intermediate field into the completion of the algebraic closure. -/
+noncomputable def intermediateFieldEmbedding : K →+* ℂ_[p] :=
+  (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
+
+/-- The embedding first includes the scalar in the algebraic closure. -/
+@[simp] theorem intermediateFieldEmbedding_apply (x : K) :
+    intermediateFieldEmbedding K x = ((x : PadicAlgCl p) : ℂ_[p]) := by
+  rw [intermediateFieldEmbedding, RingHom.comp_apply, IntermediateField.algebraMap_apply,
+    PadicComplex.coe_eq]
+
+variable {K}
+
+/-- The restricted Galois action fixes the embedded intermediate field pointwise. -/
+theorem restrictScalarsHom_smul_intermediateFieldEmbedding
+    (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : K) :
+    AlgEquiv.restrictScalarsHom ℚ_[p] g • intermediateFieldEmbedding K x =
+      intermediateFieldEmbedding K x := by
+  rw [intermediateFieldEmbedding_apply, AlgEquiv.restrictScalarsHom_apply,
+    UniformSpace.Completion.algEquiv_restrictScalars_smul,
+    algEquiv_smul_coe_intermediateField]
+
+end IntermediateField
 
 end PadicComplex
 
