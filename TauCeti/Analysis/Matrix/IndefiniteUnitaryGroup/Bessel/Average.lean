@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Automorphic.Bessel.Average
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 
 /-!
 # Bessel averages of kernels are Bessel functions
@@ -95,21 +96,13 @@ theorem besselSRepresentation_splitInclusion
     besselSimpleRootSum_eq_zero_of_mem_besselH (splitInclusion_mem_floorFixingSubgroup N h),
     AddChar.map_zero_eq_one, one_smul]
 
-/-- The matrix entries are continuous functions on the Bessel subgroup. -/
-private theorem continuous_besselS_apply (i j : BesselIndex ϱ κ) :
-    Continuous fun s : besselS ϱ (middleGram (κ := κ) N) ↦
-      ((s.val : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j :=
-  (Units.continuous_val.comp
-    (continuous_subtypeVal.comp continuous_subtypeVal)).matrix_elem i j
-
 /-- The representation of the Bessel subgroup is strongly continuous when `π` is. -/
 theorem continuous_besselSRepresentation
     {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)} {v : E} (hπ : Continuous fun h ↦ π h v) :
     Continuous fun s : besselS ϱ (middleGram (κ := κ) N) ↦ besselSRepresentation π s v := by
-  simp only [besselSRepresentation_apply, besselAddChar_apply, besselSimpleRootSum_def]
-  have hsum := continuous_finsetSum Finset.univ fun (a : Fin ϱ) _ ↦
-    continuous_besselS_apply (κ := κ) (N := N) (besselFrame a.castSucc) (besselFrame a.succ)
-  exact (Complex.continuous_exp.comp (hsum.sub (Complex.continuous_conj.comp hsum))).smul
+  simp only [besselSRepresentation_apply]
+  exact (continuous_besselAddChar.comp
+    ((Matrix.continuous_besselSimpleRootSum _).comp continuous_subtypeVal)).smul
     (hπ.comp continuous_besselSProj)
 
 variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
