@@ -50,20 +50,27 @@ theorem proj_norm_le_spectralIntegral_proj_norm_le (P : ProjValMeasure X H)
       ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
         P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩).symm
 
-/-- Every spectral cutoff belongs to every natural iterated domain. -/
-theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
-    P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
-      (P.spectralIntegral f hf).domainPow n := by
-  let B : Set X := {t | ‖f t‖ ≤ M}
-  have hB : MeasurableSet B := measurableSet_le hf.norm measurable_const
-  refine LinearPMap.le_domainPow_of_isInvariant (U := LinearMap.range
-    ((P.proj B hB : H →L[ℂ] H) : H →ₗ[ℂ] H)) ?_ ?_ n ⟨x, rfl⟩
+/-- The range of a spectral cutoff lies in the word domain of every repeated spectral-integral
+word, since it is contained in the domain and invariant. -/
+private theorem range_proj_norm_le_le_wordDomain (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (M : ℝ) (w : List Unit) :
+    LinearMap.range ((P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) :
+        H →L[ℂ] H) : H →ₗ[ℂ] H) ≤
+      LinearPMap.wordDomain (fun _ : Unit ↦ P.spectralIntegral f hf) w := by
+  refine LinearPMap.le_wordDomain (fun _ ↦ ?_) (fun _ ↦ ?_) w
   · rintro _ ⟨y, rfl⟩
     exact P.proj_norm_le_mem_spectralIntegral_domain hf M y
   · refine LinearPMap.isInvariant_iff.mpr ?_
     rintro ⟨_, _⟩ ⟨y, rfl⟩
     exact ⟨_, P.proj_norm_le_spectralIntegral_proj_norm_le hf M y⟩
+
+/-- Every spectral cutoff belongs to every natural iterated domain. -/
+theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
+    P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
+      (P.spectralIntegral f hf).domainPow n := by
+  rw [← LinearPMap.wordDomain_replicate (fun _ : Unit ↦ P.spectralIntegral f hf) () n]
+  exact P.range_proj_norm_le_le_wordDomain hf M _ ⟨x, rfl⟩
 
 /-- The intersection of all natural iterated domains is dense. -/
 theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
@@ -100,8 +107,8 @@ theorem proj_norm_le_mem_domain_wordPMap_replicate (P : ProjValMeasure X H)
     P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
       (LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf)
         (List.replicate n ())).domain := by
-  rw [LinearPMap.domain_wordPMap, LinearPMap.wordDomain_replicate]
-  exact P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
+  rw [LinearPMap.domain_wordPMap]
+  exact P.range_proj_norm_le_le_wordDomain hf M _ ⟨x, rfl⟩
 
 /-- On a cutoff vector `P_M x`, the repeated spectral-integral word agrees with the `n`-th
 power of the truncated bounded integral. -/
