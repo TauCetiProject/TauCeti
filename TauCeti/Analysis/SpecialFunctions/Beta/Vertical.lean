@@ -10,7 +10,6 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
-import TauCeti.Analysis.Complex.VerticalLine
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -41,7 +40,8 @@ whose transforms are known. It extends to `Re (a + b) > 1` by the relation
 
 ## Main results
 
-* `Complex.integrable_vertical_beta`: absolute convergence for `Re (a + b) > 1`.
+* `Complex.integrable_vertical_beta`: absolute convergence for `Re w, Re z ≠ 0`
+  and `Re (a + b) > 1`.
 * `Complex.integral_vertical_beta`: DLMF 5.12.8, with its convergence.
 * `Complex.integral_vertical_beta_one_sub`: DLMF 5.12.9, with its convergence.
 
@@ -63,22 +63,24 @@ open scoped Real FourierTransform
 
 namespace Complex
 
-variable {a b w z : ℂ}
+variable (a : ℂ) {b w z : ℂ}
 
 /-! ### Convergence -/
 
 /-- The integrand `(w + it)^{−a} (z − it)^{−b}` of Cauchy's Beta integral is integrable on `ℝ` for
-`Re w > 0`, `Re z > 0` and `Re (a + b) > 1`. -/
-theorem integrable_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b).re) :
+`Re w ≠ 0`, `Re z ≠ 0` and `Re (a + b) > 1`. -/
+theorem integrable_vertical_beta (hw : w.re ≠ 0) (hz : z.re ≠ 0) (hab : 1 < (a + b).re) :
     Integrable fun t : ℝ => (w + I * t) ^ (-a) * (z - I * t) ^ (-b) := by
   obtain ⟨C, hC⟩ := exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le hw hz a b
   have h := (TauCeti.integrable_sub_I_mul_cpow_neg (s := ((a + b).re : ℝ))
-    (by simpa using hab) hz.ne').norm.const_mul C
+    (by simpa using hab) hz).norm.const_mul C
   refine h.mono' (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall fun t => ?_)
   refine (hC t).trans_eq ?_
   rw [← ofReal_neg, norm_cpow_real]
 
 /-! ### The evaluation -/
+
+variable {a}
 
 /-- The case `Re a > 0`, `Re b > 1` of Cauchy's Beta integral, from `∫ 𝓕f · g = ∫ f · 𝓕g`. -/
 private theorem integral_vertical_beta_of_re (hw : 0 < w.re) (hz : 0 < z.re) (ha : 0 < a.re)
@@ -129,7 +131,7 @@ private theorem integral_vertical_beta_of_re (hw : 0 < w.re) (hz : 0 < z.re) (ha
 private theorem tendsto_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b).re)
     {l : Filter ℝ} (hl : Tendsto (fun t : ℝ => |t|) l atTop) :
     Tendsto (fun t : ℝ => (w + I * t) ^ (1 - a) * (z - I * t) ^ (-b)) l (𝓝 0) := by
-  obtain ⟨C, hC⟩ := exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le hw hz (a - 1) b
+  obtain ⟨C, hC⟩ := exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le hw.ne' hz.ne' (a - 1) b
   have hn : Tendsto (fun t : ℝ => ‖z - I * t‖) l atTop := by
     refine tendsto_atTop_mono (fun t => ?_) (tendsto_atTop_add_const_right l (-‖z‖) hl)
     have h := norm_sub_norm_le (I * t) z
@@ -148,8 +150,8 @@ private theorem sub_one_mul_integral_vertical_beta (hw : 0 < w.re) (hz : 0 < z.r
     (hab : 1 < (a + b).re) :
     (a + b - 1) * ∫ t : ℝ, (w + I * t) ^ (-a) * (z - I * t) ^ (-b) =
       b * (w + z) * ∫ t : ℝ, (w + I * t) ^ (-a) * (z - I * t) ^ (-(b + 1)) := by
-  have hi := integrable_vertical_beta hw hz hab
-  have hi' := integrable_vertical_beta (a := a) (b := b + 1) hw hz
+  have hi := integrable_vertical_beta a hw.ne' hz.ne' hab
+  have hi' := integrable_vertical_beta a (b := b + 1) hw.ne' hz.ne'
     (by simp only [add_re, one_re] at hab ⊢; linarith)
   have hd (t : ℝ) : HasDerivAt (fun t : ℝ => (w + I * t) ^ (1 - a) * (z - I * t) ^ (-b))
       (I * ((1 - a - b) * ((w + I * t) ^ (-a) * (z - I * t) ^ (-b)) +
@@ -202,6 +204,8 @@ private theorem integral_vertical_beta_of_re_pos (hw : 0 < w.re) (hz : 0 < z.re)
     rw [hΓ]
     linear_combination (norm := (field_simp; ring)) (1 / (2 * π)) * hrel + b * (w + z) * h
 
+variable (a)
+
 /-- **Cauchy's Beta integral along a vertical line** (DLMF 5.12.8): for `Re w > 0`, `Re z > 0` and
 `Re (a + b) > 1`, the function `(w + it)^{−a} (z − it)^{−b}` is integrable on `ℝ` and
 `(2π)⁻¹ ∫_ℝ (w + it)^{−a} (z − it)^{−b} dt = Γ(a + b − 1) (w + z)^{1−a−b} Γ(a)⁻¹ Γ(b)⁻¹`. When `a`
@@ -210,7 +214,7 @@ theorem integral_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b
     Integrable (fun t : ℝ => (w + I * t) ^ (-a) * (z - I * t) ^ (-b)) ∧
     1 / (2 * π) * ∫ t : ℝ, (w + I * t) ^ (-a) * (z - I * t) ^ (-b) =
       Gamma (a + b - 1) * (w + z) ^ (1 - a - b) * (Gamma a)⁻¹ * (Gamma b)⁻¹ := by
-  refine ⟨integrable_vertical_beta hw hz hab, ?_⟩
+  refine ⟨integrable_vertical_beta a hw.ne' hz.ne' hab, ?_⟩
   rcases lt_or_ge 0 a.re with ha | ha
   · exact integral_vertical_beta_of_re_pos hw hz ha hab
   -- otherwise `Re b > 1`, and `t ↦ -t` exchanges `(a, w)` and `(b, z)`
@@ -232,7 +236,7 @@ theorem integral_vertical_beta_one_sub {c : ℝ} (hc₀ : 0 < c) (hc₁ : c < 1)
     Integrable (fun y : ℝ => (c + I * y) ^ (-a) * (1 - c - I * y) ^ (-1 - b)) ∧
     1 / (2 * π) * ∫ y : ℝ, (c + I * y) ^ (-a) * (1 - c - I * y) ^ (-1 - b) =
       Gamma (a + b) * (Gamma a)⁻¹ * (Gamma (1 + b))⁻¹ := by
-  have h := integral_vertical_beta (w := c) (z := 1 - c) (a := a) (b := 1 + b) (by simpa using hc₀)
+  have h := integral_vertical_beta a (w := c) (z := 1 - c) (b := 1 + b) (by simpa using hc₀)
     (by simpa using hc₁) (by simp only [add_re, one_re] at hab ⊢; linarith)
   have hexp : -(1 + b) = -1 - b := by ring
   have hsum : a + (1 + b) - 1 = a + b := by ring
