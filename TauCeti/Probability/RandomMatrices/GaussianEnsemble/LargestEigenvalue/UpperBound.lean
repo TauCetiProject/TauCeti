@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import TauCeti.Probability.Distributions.BetaGas.Dilation
+import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import TauCeti.Probability.Distributions.BetaGas.OneParticle
 import TauCeti.Probability.Distributions.BetaGas.Semicircle
 import TauCeti.Probability.Distributions.Semicircle.LogPotential
@@ -44,20 +45,21 @@ the probability that one particle lies near `t₀` while the others lie in `[-R,
 (`TauCeti.Probability.exists_eventually_betaGasMeasure_sq_div_two_setOf_zero_mem_ball_le`).
 
 Since `β ∫ log |t - u| dσ(u) - (β / 4) t² ≤ -β / 2` for every `t`, covering `[-3, 3]` by finitely
-many such neighbourhoods shows that `N⁻¹ log (Z' / Z) ≥ β / 2 - o(1)`; the lower bound of the
-principle gives the converse inequality
-(`TauCeti.Probability.eventually_log_betaGasPartitionFunction_div_le`), so the ratio tends to
-`β / 2` (`TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`). At `t₀ = x > 2`
-the bound becomes `exp (-N J_β(x) + o(N))`, after splitting off the event that some particle
-lies below `-M`, which by the symmetry `x ↦ -x` of the gas is as likely as the largest particle
+many such neighbourhoods shows that `N⁻¹ log (Z' / Z) ≥ β / 2 - o(1)`; the lower bound for one
+particle above the bulk gives the converse inequality
+(`TauCeti.Probability.eventually_log_betaGasPartitionFunction_sq_div_two_div_le`), so the ratio
+tends to `β / 2` (`TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`). At
+`t₀ = x > 2` the bound becomes `exp (-N J_β(x) + o(N))`, after splitting off the event that some
+particle lies below `-M`, which by the symmetry `x ↦ -x` of the gas
+(`TauCeti.Probability.betaGasMeasure_setOf_exists_lt_neg`) is as likely as the largest particle
 exceeding `M`, and so is negligible by exponential tightness.
 
 ## Main results
 
 * `TauCeti.Probability.exists_eventually_betaGasMeasure_sq_div_two_setOf_zero_mem_ball_le`: the
   upper bound for one particle near `t₀` while the others lie in `[-R, R]`.
-* `TauCeti.Probability.eventually_le_log_betaGasPartitionFunction_div`: the lower half of the
-  limit of the ratio of partition functions.
+* `TauCeti.Probability.eventually_le_log_betaGasPartitionFunction_sq_div_two_div`: the lower half
+  of the limit of the ratio of partition functions.
 * `TauCeti.Probability.tendsto_log_betaGasPartitionFunction_sq_div_two_div`: the normalized ratio
   of partition functions tends to `β / 2` (Anderson–Guionnet–Zeitouni, Lemma 2.6.7).
 * `TauCeti.Probability.iInf_limsup_log_map_iSup_betaGasMeasure_sq_div_two_le`: the local upper
@@ -386,18 +388,6 @@ theorem exists_eventually_betaGasMeasure_sq_div_two_setOf_zero_mem_ball_le (hβ 
 
 /-! ### The ratio of partition functions -/
 
-/-- By the symmetry `x ↦ -x` of the Gaussian beta gas, some particle lies below `-M` exactly as
-likely as some particle lies above `M`. -/
-private theorem betaGasMeasure_sq_div_two_setOf_exists_lt_neg (n : ℕ) (β M : ℝ) :
-    betaGasMeasure n β (fun s ↦ s ^ 2 / 2) {y | ∃ j, y j < -M} =
-      betaGasMeasure n β (fun s ↦ s ^ 2 / 2) {y | ∃ j, M < y j} := by
-  have hm : MeasurableSet {y : Fin n → ℝ | ∃ j, M < y j} := by measurability
-  conv_rhs => rw [← map_neg_betaGasMeasure n β (V := fun s ↦ s ^ 2 / 2) fun s ↦ by ring]
-  rw [Measure.map_apply measurable_neg hm]
-  congr 1
-  ext y
-  simp only [mem_ofPred_eq, mem_preimage, Pi.neg_apply, lt_neg]
-
 /-- Under the edge input, all `N = n + 1` particles of the Gaussian gas lie in `[-3, 3]` with
 probability at least `1 / 2` for large `n`: by symmetry, some particle lies below `-3` exactly as
 likely as some particle lies above `3`. -/
@@ -426,7 +416,7 @@ private theorem eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_ab
     exact MeasurableSet.iInter fun j ↦ measurableSet_le (by fun_prop) measurable_const
   have hc : P {z : Fin (n + 1) → ℝ | ∀ j, |z j| ≤ 3}ᶜ ≤ 1 / 2 := by
     refine ((measure_mono hsub).trans (measure_union_le _ _)).trans ?_
-    rw [betaGasMeasure_sq_div_two_setOf_exists_lt_neg]
+    rw [betaGasMeasure_setOf_exists_lt_neg (V := fun s ↦ s ^ 2 / 2) _ _ fun s ↦ by ring]
     exact hn.le
   rw [← compl_compl {z : Fin (n + 1) → ℝ | ∀ j, |z j| ≤ 3}, prob_compl_eq_one_sub hm.compl]
   calc (1 / 2 : ℝ≥0∞) = 1 - 1 / 2 := by rw [one_div, ENNReal.one_sub_inv_two]
@@ -460,7 +450,7 @@ the `N = n + 1`-particle Gaussian gas and `Z'ₙ` that of the `n`-particle gas w
 `[-3, 3]` by finitely many windows of the upper bound for one particle, and using
 `β ∫ log |t - u| dσ(u) - (β / 4) t² ≤ -β / 2`, this probability is at most a constant times
 `(Z'ₙ / Z_N) exp (N (-β / 2 + η / 2))`. -/
-theorem eventually_le_log_betaGasPartitionFunction_div (hβ : 0 < β)
+theorem eventually_le_log_betaGasPartitionFunction_sq_div_two_div (hβ : 0 < β)
     (hedge : ∀ M > 2, Tendsto (fun n ↦ betaGasMeasure n β (fun s ↦ s ^ 2 / 2)
       {y | ∃ j, M < y j}) atTop (𝓝 0))
     {η : ℝ} (hη : 0 < η) :
@@ -478,9 +468,7 @@ theorem eventually_le_log_betaGasPartitionFunction_div (hβ : 0 < β)
       ((tendsto_order.1 hlog).2 (η / 2) (half_pos hη)))).mono fun n ⟨hn, hnT, hlogn⟩ ↦ ?_
   set q := betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
     betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)
-  have hq : 0 < q := div_pos (betaGasPartitionFunction_const_mul_sq_div_two_pos n hβ)
-    (betaGasPartitionFunction_pos_of_integrable (n + 1) β _
-      (integrable_betaGasWeight_quadratic (n + 1) hβ))
+  have hq : 0 < q := betaGasPartitionFunction_sq_div_two_div_pos n hβ
   have hbound : (1 / 2 : ℝ≥0∞) ≤
       T.card * ENNReal.ofReal (q * exp ((n + 1) * (-(β / 2) + η / 2))) := by
     refine hn.trans ?_
@@ -519,10 +507,10 @@ theorem tendsto_log_betaGasPartitionFunction_sq_div_two_div (hβ : 0 < β)
       log (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
         betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)) / (n + 1)) atTop (𝓝 (β / 2)) := by
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-  · filter_upwards [eventually_le_log_betaGasPartitionFunction_div hβ hedge
+  · filter_upwards [eventually_le_log_betaGasPartitionFunction_sq_div_two_div hβ hedge
       (η := (β / 2 - a) / 2) (by linarith)] with n hn
     linarith
-  · filter_upwards [eventually_log_betaGasPartitionFunction_div_le hβ hedge
+  · filter_upwards [eventually_log_betaGasPartitionFunction_sq_div_two_div_le hβ hedge
       (η := (b - β / 2) / 2) (by linarith)] with n hn
     linarith
 
@@ -567,7 +555,7 @@ private theorem map_iSup_ball_le {n : ℕ} {x δ M : ℝ} {C : Set ℝ} (hM : M 
         0).trans ?_
     push_cast
     exact mul_le_mul_of_nonneg_left (measure_mono fun z hz ↦ ⟨hz.1, fun j ↦ hz.2 j.succ⟩) bot_le
-  · rw [betaGasMeasure_sq_div_two_setOf_exists_lt_neg]
+  · rw [betaGasMeasure_setOf_exists_lt_neg (V := fun s ↦ s ^ 2 / 2) _ _ fun s ↦ by ring]
     refine (measure_mono fun z hz ↦ ?_).trans
       (Measure.le_map_apply (Measurable.iSup measurable_pi_apply).aemeasurable _)
     obtain ⟨k, hk⟩ := hz
@@ -604,11 +592,7 @@ private theorem limsup_log_natCast_add_one_mul_betaGasMeasure_le (hβ : 0 < β)
       (β * I - β / 4 * x ^ 2 + η)
   refine TauCeti.ENNReal.limsup_coe_mul_log_le_of_le_ofReal_exp_div
     (.of_forall fun n ↦ by positivity) (hev.mono fun n hn ↦ ?_) hs
-  have hq : 0 < betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
-      betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2) :=
-    div_pos (betaGasPartitionFunction_const_mul_sq_div_two_pos n hβ)
-      (betaGasPartitionFunction_pos_of_integrable (n + 1) β _
-        (integrable_betaGasWeight_quadratic (n + 1) hβ))
+  have hq := betaGasPartitionFunction_sq_div_two_div_pos n hβ
   have hn1 : (0 : ℝ) < n + 1 := by positivity
   have hexp : exp (s n / (((n + 1 : ℝ≥0)⁻¹ : ℝ≥0) : ℝ)) = ((n : ℝ) + 1) *
       (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /

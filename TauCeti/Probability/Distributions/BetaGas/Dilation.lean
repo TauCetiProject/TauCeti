@@ -27,6 +27,8 @@ gas with the dilated potential: for `a ≠ 0` the partition function of the dila
 * `map_smul_betaGasMeasure_comp_mul`: dilating the gas with potential `s ↦ V (a s)` by `a` gives
   the gas with potential `V`.
 * `map_neg_betaGasMeasure`: for an even potential, the reflection `x ↦ -x` preserves the gas.
+* `betaGasMeasure_setOf_exists_lt_neg`: for an even potential, some particle lies below `-M`
+  exactly as likely as some particle lies above `M`.
 -/
 
 public section
@@ -110,5 +112,17 @@ theorem map_neg_betaGasMeasure (n : ℕ) (β : ℝ) {V : ℝ → ℝ} (hV : ∀ 
   have h := map_smul_betaGasMeasure_comp_mul n β V (a := -1) (by norm_num)
   simp only [neg_one_mul, hV, neg_one_smul] at h
   exact h
+
+/-- **Reflection of the extreme particles.** For an even potential `V`, some particle of the beta
+gas lies below `-M` exactly as likely as some particle lies above `M`. -/
+theorem betaGasMeasure_setOf_exists_lt_neg (n : ℕ) (β : ℝ) {V : ℝ → ℝ} (hV : ∀ s, V (-s) = V s)
+    (M : ℝ) :
+    betaGasMeasure n β V {y | ∃ j, y j < -M} = betaGasMeasure n β V {y | ∃ j, M < y j} := by
+  have hm : MeasurableSet {y : Fin n → ℝ | ∃ j, M < y j} := by measurability
+  conv_rhs => rw [← map_neg_betaGasMeasure n β hV]
+  rw [Measure.map_apply measurable_neg hm]
+  congr 1
+  ext y
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Pi.neg_apply, lt_neg]
 
 end TauCeti.Probability
