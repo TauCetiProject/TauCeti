@@ -73,12 +73,13 @@ noncomputable def toMvPowerSeriesHomologyEquiv (hd : d ∘ₗ d = 0) :
 `z`. -/
 @[simp]
 theorem toMvPowerSeriesHomologyEquiv_mk_coe (hd : d ∘ₗ d = 0) {z : ι →₀ MvPolynomial σ R}
-    (hz : z ∈ ker d) (hz' : (fun x => (z x : MvPowerSeries σ R)) ∈ ker d.toMvPowerSeries) :
+    (hz : (fun x => (z x : MvPowerSeries σ R)) ∈ ker d.toMvPowerSeries) :
     toMvPowerSeriesHomologyEquiv hd
-        (Submodule.Quotient.mk ⟨fun x => (z x : MvPowerSeries σ R), hz'⟩) =
-      AdicCompletion.of (idealOfVars σ R) (d.homology hd) (Submodule.Quotient.mk ⟨z, hz⟩) := by
+        (Submodule.Quotient.mk ⟨fun x => (z x : MvPowerSeries σ R), hz⟩) =
+      AdicCompletion.of (idealOfVars σ R) (d.homology hd)
+        (Submodule.Quotient.mk ⟨z, (coe_mem_ker_toMvPowerSeries_iff d).mp hz⟩) := by
   rw [toMvPowerSeriesHomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.homologyEquiv_mk]
   simp_rw [adicCompletionFinsuppEquiv_symm_coe]
-  exact homologyAdicCompletionEquiv_mk_of _ hd hz _
+  exact homologyAdicCompletionEquiv_mk_of _ hd _ _
 
 end LinearMap

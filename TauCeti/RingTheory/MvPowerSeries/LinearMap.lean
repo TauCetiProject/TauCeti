@@ -131,6 +131,7 @@ theorem toMvPowerSeries_pi_single [DecidableEq ι] (x : ι) :
   rw [← MvPolynomial.coe_one, ← coe_finsupp_single, toMvPowerSeries_coe]
 
 /-- **Reading over power series commutes with composition.** -/
+@[simp]
 theorem toMvPowerSeries_comp [Fintype κ]
     (g : (κ →₀ MvPolynomial σ R) →ₗ[MvPolynomial σ R] μ →₀ MvPolynomial σ R) :
     (g ∘ₗ f).toMvPowerSeries = g.toMvPowerSeries ∘ₗ f.toMvPowerSeries := by
