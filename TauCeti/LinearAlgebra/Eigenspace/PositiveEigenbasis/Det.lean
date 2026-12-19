@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis.Weights
 public import TauCeti.LinearAlgebra.Determinant.InvariantSum
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.LinearAlgebra.FixedSubmodule
 
@@ -87,47 +88,58 @@ theorem restrict_eigenPart_eq_smul_one {r : K}
       r • (1 : End K (F.eigenPart D (· = r))) := by
   exact LinearMap.ext fun x ↦ Subtype.ext (apply_eq_smul_of_mem_eigenPart x.property)
 
-namespace PositiveEigenbasis
-
-variable [LinearOrder K] [IsStrictOrderedRing K] (C : PositiveEigenbasis F ι)
-
-include C
-
-/-- Positive weights give a positive determinant on each invariant subspace. -/
-theorem det_restrict_pos [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) :
-    0 < LinearMap.det (F.restrict hd) := by
+/-- If the eigenspaces span and all eigenvalues are positive, the determinant
+on each invariant subspace is positive. -/
+theorem det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K V]
+    (h : (⨆ r : K, F.eigenspace r) = ⊤) (hpos : ∀ r, F.HasEigenvalue r → 0 < r)
+    (hd : ∀ x ∈ D, F x ∈ D) : 0 < LinearMap.det (F.restrict hd) := by
   classical
-  have := Module.Finite.of_basis C.b
-  let := Fintype.ofFinite ι
-  suffices ∀ t : Finset ι, ∀ {U : Submodule K V} (hu : ∀ x ∈ U, F x ∈ U),
-      (∀ x ∈ U, ∀ i ∉ t, C.b.repr x i = 0) → 0 < LinearMap.det (F.restrict hu) from
-    this Finset.univ hd (by simp)
+  -- At each step the remaining subspace has eigenvalues only in the smaller set.
+  suffices ∀ t : Finset K, (∀ r ∈ t, 0 < r) → ∀ {U : Submodule K V} (hu : ∀ x ∈ U, F x ∈ U),
+      (∀ r : K, ∀ x ∈ U, x ∈ F.eigenspace r → x ≠ 0 → r ∈ t) →
+        0 < LinearMap.det (F.restrict hu) by
+    refine this F.finite_hasEigenvalue.toFinset ?_ hd ?_
+    · exact fun r hr ↦ hpos r (F.finite_hasEigenvalue.mem_toFinset.mp hr)
+    · intro r x _ he hx
+      exact F.finite_hasEigenvalue.mem_toFinset.mpr
+        (hasEigenvalue_of_hasEigenvector (hasEigenvector_iff.mpr ⟨he, hx⟩))
   intro t
   induction t using Finset.induction_on with
   | empty =>
-    intro U hu hz
+    intro _ U hu hz
+    have hb : U ≤ ⊥ := by
+      refine le_of_forall_mem_eigenspace h hu ?_
+      intro r x hx he
+      rw [Submodule.mem_bot]
+      by_contra hne
+      exact Finset.notMem_empty r (hz r x hx he hne)
     have he : F.restrict hu = 1 := by
       refine restrict_eq_one_of_forall_apply_eq (F := F) (D := U) ?_
       intro x hx
-      have hx0 : x = 0 := C.b.forall_coord_eq_zero_iff.mp fun i ↦
-        hz x hx i (Finset.notMem_empty _)
-      rw [hx0, map_zero]
+      have hx₀ := hb hx
+      rw [Submodule.mem_bot] at hx₀
+      rw [hx₀, map_zero]
     rw [he, map_one]
     exact one_pos
-  | @insert i t _ ih =>
-    intro U hu hz
-    rw [det_restrict_eq_mul_of_partition C.iSup_eigenspace_eq_top hu (· = C.eigenvalue i)
-      (· ≠ C.eigenvalue i) (fun _ h ↦ not_not.mpr h) (fun _ ↦ eq_or_ne _ _),
-      restrict_eigenPart_eq_smul_one (F := F) (D := U) (r := C.eigenvalue i)
+  | @insert r t _ ih =>
+    intro hp U hu hz
+    rw [det_restrict_eq_mul_of_partition h hu (· = r) (· ≠ r)
+      (fun _ h ↦ not_not.mpr h) (fun _ ↦ eq_or_ne _ _),
+      restrict_eigenPart_eq_smul_one (F := F) (D := U) (r := r)
         (eigenPart_mem_invtSubmodule hu _), LinearMap.det_smul, map_one, mul_one]
-    refine mul_pos (pow_pos (C.eigenvalue_pos i) _) (ih _ ?_)
-    intro x hx j hj
-    by_cases he : j = i
-    · subst j
-      exact (C.mem_eigenPart_iff.mp hx).2 i (not_not.mpr rfl)
-    · exact hz x (F.eigenPart_le U _ hx) j (Finset.mem_insert.not.mpr (not_or.mpr ⟨he, hj⟩))
+    have hpt : ∀ s ∈ t, 0 < s := fun s hs ↦ hp s (Finset.mem_insert_of_mem hs)
+    refine mul_pos (pow_pos (hp r (Finset.mem_insert_self r t)) _) (ih hpt _ ?_)
+    intro s x hx he hne
+    refine (Finset.mem_insert.mp (hz s x (F.eigenPart_le U _ hx) he hne)).resolve_left ?_
+    intro hsr
+    exact hne (eq_zero_of_mem_eigenPart_of_mem_eigenspace hx he (not_not.mpr hsr))
 
-end PositiveEigenbasis
+/-- A finite positive eigenbasis supplies the spanning and positivity hypotheses. -/
+theorem PositiveEigenbasis.det_restrict_pos [LinearOrder K] [IsStrictOrderedRing K] [Finite ι]
+    (C : PositiveEigenbasis F ι) (hd : ∀ x ∈ D, F x ∈ D) :
+    0 < LinearMap.det (F.restrict hd) := by
+  have := Module.Finite.of_basis C.b
+  exact Module.End.det_restrict_pos C.iSup_eigenspace_eq_top C.pos_of_hasEigenvalue hd
 
 /-- Let `F` fix `T` pointwise. If its determinant on the sum of `T` and the part of `S`
 of nonnegative weight `r ≠ 1` is one, that part vanishes. -/
@@ -137,7 +149,7 @@ theorem eigenPart_eq_bot_of_det_restrict_eq_one [LinearOrder K] [IsStrictOrdered
     (hd : ∀ v ∈ T ⊔ F.eigenPart S (· = r), F v ∈ T ⊔ F.eigenPart S (· = r))
     (he : LinearMap.det (F.restrict hd) = 1) : F.eigenPart S (· = r) = ⊥ := by
   have hat : ∀ v ∈ T, F v ∈ T := fun v hv ↦ (hf v hv).symm ▸ hv
-  have hp := F.eigenPart_eq_mem_invtSubmodule S r
+  have hp := F.eigenPart_single_mem_invtSubmodule S r
   have hi : Disjoint T (F.eigenPart S (· = r)) := by
     rw [eigenPart_eq_inf_eigenspace]
     exact (disjoint_eigenspace_of_forall_apply_eq hf hr).mono_right inf_le_right

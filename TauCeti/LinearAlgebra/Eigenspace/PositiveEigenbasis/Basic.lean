@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 public import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Order.SupIndep
 
 /-!
 # Diagonal actions and positive eigenbases
@@ -60,31 +61,12 @@ theorem eigenPart_mono (F : End K V) (D : Submodule K V) {p q : K → Prop}
     (h : ∀ r, p r → q r) : F.eigenPart D p ≤ F.eigenPart D q :=
   inf_le_inf_left _ (iSup₂_le fun r hr ↦ le_iSup₂_of_le r (h r hr) le_rfl)
 
-private theorem inf_biSup_of_indep {α ι : Type*} [CompleteLattice α] [IsModularLattice α]
-    [IsCompactlyGenerated α] {f : ι → α} (hf : iSupIndep f) (p q : ι → Prop) :
-    (⨆ (r : ι) (_ : p r), f r) ⊓ (⨆ (r : ι) (_ : q r), f r) =
-      ⨆ (r : ι) (_ : p r ∧ q r), f r := by
-  let W (s : ι → Prop) := ⨆ (r : ι) (_ : s r), f r
-  let a (r : ι) := p r ∧ q r
-  let b (r : ι) := p r ∧ ¬q r
-  have he : W p = W a ⊔ W b := by
-    refine le_antisymm (iSup₂_le fun r hr ↦ ?_) (sup_le ?_ ?_)
-    · by_cases hq : q r
-      · exact le_sup_of_le_left (le_iSup₂_of_le r (show a r from ⟨hr, hq⟩) le_rfl)
-      · exact le_sup_of_le_right (le_iSup₂_of_le r (show b r from ⟨hr, hq⟩) le_rfl)
-    · exact iSup₂_le fun r hr ↦ le_iSup₂_of_le r hr.1 le_rfl
-    · exact iSup₂_le fun r hr ↦ le_iSup₂_of_le r hr.1 le_rfl
-  have ha : W a ≤ W q := iSup₂_le fun r hr ↦ le_iSup₂_of_le r hr.2 le_rfl
-  have hb : Disjoint {r | b r} {r | q r} := Set.disjoint_left.mpr fun _ h ↦ h.2
-  have hd : Disjoint (W b) (W q) := hf.disjoint_biSup_biSup hb
-  change W p ⊓ W q = W a
-  rw [he, sup_inf_assoc_of_le _ ha, hd.eq_bot, sup_bot_eq]
-
 /-- Selecting two parts in succession keeps the weights that pass both tests. -/
 theorem eigenPart_eigenPart (F : End K V) (D : Submodule K V) (p q : K → Prop) :
     F.eigenPart (F.eigenPart D p) q = F.eigenPart D (fun r ↦ p r ∧ q r) := by
   rw [eigenPart_def, eigenPart_def, eigenPart_def, inf_assoc]
-  exact congrArg (D ⊓ ·) (inf_biSup_of_indep F.eigenspaces_iSupIndep p q)
+  simpa only [Set.mem_inter_iff, Set.mem_ofPred_eq] using
+    congrArg (D ⊓ ·) (F.eigenspaces_iSupIndep.biSup_inf_biSup {r | p r} {r | q r})
 
 /-- A stronger second condition makes the first condition redundant. -/
 theorem eigenPart_eigenPart_of_imp (F : End K V) (D : Submodule K V) {p q : K → Prop}
@@ -102,16 +84,25 @@ theorem mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x : V} (hx : x
     F.eigenPart D (· = r) = D ⊓ F.eigenspace r := by
   simp [eigenPart]
 
+/-- If all eigenvalues are positive, a nonzero part of weight `r` forces `0 < r`. -/
+theorem pos_of_eigenPart_ne_bot [LT K] (hpos : ∀ r, F.HasEigenvalue r → 0 < r)
+    {r : K} (hne : F.eigenPart D (· = r) ≠ ⊥) : 0 < r := by
+  apply hpos r
+  rw [hasEigenvalue_iff]
+  intro hr
+  apply hne
+  rw [eigenPart_eq_inf_eigenspace, hr, inf_bot_eq]
+
 /-- The endomorphism acts by the scalar `r` on its part of weight `r`. -/
 theorem apply_eq_smul_of_mem_eigenPart {r : K} {x : V} (hx : x ∈ F.eigenPart D (· = r)) :
     F x = r • x :=
   mem_eigenspace_iff.mp ((F.eigenPart_eq_inf_eigenspace D r).le hx).2
 
 /-- The part of weight `r` is invariant even if `D` is not invariant. -/
-theorem eigenPart_eq_mem_invtSubmodule (F : End K V) (D : Submodule K V) (r : K) :
+theorem eigenPart_single_mem_invtSubmodule (F : End K V) (D : Submodule K V) (r : K) :
     F.eigenPart D (· = r) ∈ F.invtSubmodule := by
+  rw [mem_invtSubmodule_iff_forall_mem_of_mem]
   intro x hx
-  change F x ∈ F.eigenPart D (· = r)
   rw [apply_eq_smul_of_mem_eigenPart hx]
   exact Submodule.smul_mem _ _ hx
 
@@ -217,21 +208,15 @@ structure PositiveEigenbasis [LinearOrder K] (F : End K V) (ι : Type*)
   /-- Each basis vector has positive weight. -/
   eigenvalue_pos : ∀ i, 0 < eigenvalue i
 
-namespace PositiveEigenbasis
-
-variable [LinearOrder K] (C : PositiveEigenbasis F ι)
-
-include C in
-/-- A weight of a nonzero part is positive. -/
-theorem pos_of_eigenPart_ne_bot {r : K} (hne : F.eigenPart D (· = r) ≠ ⊥) : 0 < r := by
-  by_contra! h
+/-- If each basis vector has positive weight, every eigenvalue is positive. -/
+theorem PositiveEigenbasis.pos_of_hasEigenvalue [LinearOrder K] (C : PositiveEigenbasis F ι)
+    (r : K) (hr : F.HasEigenvalue r) : 0 < r := by
+  obtain ⟨x, hx⟩ := hr.exists_hasEigenvector
+  obtain ⟨he, hne⟩ := hasEigenvector_iff.mp hx
+  by_contra h
   apply hne
-  refine eq_bot_iff.mpr fun x hx ↦ ?_
-  rw [Submodule.mem_bot]
-  apply C.b.forall_coord_eq_zero_iff.mp
-  intro i
-  exact (C.mem_eigenPart_iff.mp hx).2 i (ne_of_gt (h.trans_lt (C.eigenvalue_pos i)))
-
-end PositiveEigenbasis
+  refine C.b.forall_coord_eq_zero_iff.mp fun i ↦ C.mem_eigenspace_iff.mp he i ?_
+  intro hi
+  exact h (hi ▸ C.eigenvalue_pos i)
 
 end Module.End
