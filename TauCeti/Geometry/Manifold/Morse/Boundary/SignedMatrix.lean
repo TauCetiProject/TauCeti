@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
-public import TauCeti.Data.Int.IntervalReflection
+public import TauCeti.Data.Int.Interval
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 
 /-!
@@ -50,6 +50,8 @@ The declarations cited without a prefix are in the namespace
 * `signedMorseMatrix_mul_self`: the signed Morse matrix squares to zero.
 * `signedMorseComplex_d_basisSingleOne_repr`: the signed Morse matrix is the matrix of the
   differential of the integral Morse complex on the bases of critical points.
+* `homologyπ_gradedMatrixHomologyIsoSignedMorseHomology_hom`: the isomorphism in homology sends the
+  class of a cocycle to the class of its image in the Morse complex.
 * `sum_finrank_homology_gradedMatrixComplex_signedMorseMatrix`: the total rank of the cohomology of
   the graded matrix complex is that of Morse homology.
 -/
@@ -188,6 +190,22 @@ noncomputable def gradedMatrixHomologyIsoSignedMorseHomology (j : ℕ) :
       (h.signedMorseComplex 𝔬 hf R).homology j :=
   HomologicalComplex.homologyMapIso (h.gradedMatrixComplexIsoSignedMorseComplex 𝔬 hf c) (c - j) ≪≫
     (h.signedMorseComplex 𝔬 hf R).extendHomologyIso (ComplexShape.embeddingUpIntLE c) rfl
+
+/-- The isomorphism `gradedMatrixHomologyIsoSignedMorseHomology` sends the class of a cocycle of the
+signed Morse matrix complex in degree `c - j` to the class of its image in the integral Morse
+complex under `gradedMatrixComplexIsoSignedMorseComplex`. -/
+@[reassoc (attr := simp)]
+theorem homologyπ_gradedMatrixHomologyIsoSignedMorseHomology_hom (j : ℕ) :
+    (gradedMatrixComplex
+        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ c - manifoldMorseIndex 𝓘(ℝ, E) f p)
+        (hX.signedMorseMatrix 𝔬 R) (signedMorseMatrix_degree c)
+        (h.signedMorseMatrix_mul_self 𝔬 hf R)).homologyπ (c - j) ≫
+        (h.gradedMatrixHomologyIsoSignedMorseHomology 𝔬 hf c j).hom =
+      HomologicalComplex.cyclesMap (h.gradedMatrixComplexIsoSignedMorseComplex 𝔬 hf c).hom
+          (c - j) ≫
+        ((h.signedMorseComplex 𝔬 hf R).extendCyclesIso (ComplexShape.embeddingUpIntLE c) rfl).hom ≫
+          (h.signedMorseComplex 𝔬 hf R).homologyπ j := by
+  simp [gradedMatrixHomologyIsoSignedMorseHomology]
 
 /-- **Total rank.** The ranks of the cohomology of the signed Morse matrix complex, in the cochain
 degrees `c - ind`, summed over the degrees `[c - dim M, c]`, add up to the total rank of the
