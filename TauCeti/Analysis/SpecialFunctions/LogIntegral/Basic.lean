@@ -145,18 +145,6 @@ theorem div_mul_log_sq_eq_div_sqrt_mul_inv {t : ℝ} (y : ℝ) (ht : 0 ≤ t) :
   simp only [div_eq_mul_inv, mul_inv, hinv]
   ring
 
-/-- For `x ≥ 1`, a bound `y ≤ (√x / log² x) M` gives `y log x / √x ≤ M / log x`. -/
-theorem mul_log_div_sqrt_le_div_log {x y M : ℝ} (hx : 1 ≤ x)
-    (hy : y ≤ √x / Real.log x ^ 2 * M) : y * Real.log x / √x ≤ M / Real.log x := by
-  rcases hx.eq_or_lt with rfl | hx
-  · simp
-  have hlog : 0 < Real.log x := Real.log_pos hx
-  have hsqrt : 0 < √x := Real.sqrt_pos.mpr (zero_lt_one.trans hx)
-  rw [div_le_iff₀ hsqrt]
-  calc y * Real.log x ≤ √x / Real.log x ^ 2 * M * Real.log x :=
-        mul_le_mul_of_nonneg_right hy hlog.le
-    _ = M / Real.log x * √x := by field_simp
-
 /-! ### The logarithmic integral -/
 
 /-- The **offset logarithmic integral** `Li x = ∫ t in 2..x, (log t)⁻¹`.

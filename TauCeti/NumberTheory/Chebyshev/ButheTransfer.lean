@@ -21,8 +21,11 @@ A(a) log x / √x`.
 A bound `c ≤ (t - θ(t)) / √t ≤ C` on `[a, x]` puts the integral between `c J(a, x)` and
 `C J(a, x)`, where `J(a, x) = ∫ t in a..x, (√t log² t)⁻¹`. When `c ≤ 0 ≤ C`, a majorant
 `J(a, x) ≤ (2 √x / log² x) (1 + κ / log x)` turns these terms into `(2 c / log x) (1 + κ / log x)`
-and `(2 C / log x) (1 + κ / log x)`. This is Büthe's Lemma 3, whose printed statement carries the
-opposite sign on `A(a) log x / √x`.
+and `(2 C / log x) (1 + κ / log x)`. This is the general form of the transfer in Büthe's Lemma 3
+(§6): the lemma itself is the case of the majorants with `κ = 8` for `x ≥ 10⁷` and `κ = 5` for
+`x ≥ 10¹⁵`, which are not proved in this file. Büthe's printed statement differs from the corrected
+form here in two places: it has `+ A(a) log x / √x` in place of `- A(a) log x / √x`, and it uses the
+factor `1 + 5 / log x` on the integral term already from `x = 10⁷`, where `1 + 8 / log x` is needed.
 
 ## Main results
 
@@ -43,6 +46,22 @@ public section
 
 open MeasureTheory Set
 open scoped Chebyshev Nat.Prime
+
+namespace TauCeti.Real
+
+/-- For `x ≥ 1`, a bound `y ≤ (√x / log² x) M` gives `y log x / √x ≤ M / log x`. -/
+theorem mul_log_div_sqrt_le_div_log {x y M : ℝ} (hx : 1 ≤ x)
+    (hy : y ≤ √x / Real.log x ^ 2 * M) : y * Real.log x / √x ≤ M / Real.log x := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  have hlog : 0 < Real.log x := Real.log_pos hx
+  have hsqrt : 0 < √x := Real.sqrt_pos.mpr (zero_lt_one.trans hx)
+  rw [div_le_iff₀ hsqrt]
+  calc y * Real.log x ≤ √x / Real.log x ^ 2 * M * Real.log x :=
+        mul_le_mul_of_nonneg_right hy hlog.le
+    _ = M / Real.log x * √x := by field_simp
+
+end TauCeti.Real
 
 namespace Chebyshev
 
