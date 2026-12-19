@@ -23,6 +23,12 @@ of modular functions of level `N` with coefficients in `ℚ(ζ_N)` (`TauCeti.mod
 For example `g_{(0, 1/2)}¹²` and the other twelfth powers of the level-two Siegel functions lie in
 `F_2`, and the twelfth powers of the level-three ones lie in `F_3`.
 
+The diagonal cyclotomic action `ζ_N ↦ ζ_N^d` sends the Laurent expansion of
+`g_{(a₁,a₂)/N}^{12N/gcd(6,N)}` to that of `g_{(a₁,d a₂)/N}^{12N/gcd(6,N)}`. This is a
+coefficient action, not pointwise application of a possibly discontinuous automorphism of `ℂ`
+to values of the analytic function. Each coefficient of the two infinite products is determined
+by a finite partial product, so coefficient conjugation follows without assuming continuity.
+
 Write `x = exp (2πiτ / N)` and `ζ = exp (2πi / N)`. Translating `a` by `N ℤ²` does not change
 `g_{a/N}^{12N / gcd(6, N)}` (`TauCeti.ModularForm.siegelFunction_add_intCast_pow_twelve_mul`), so
 we may take `0 ≤ a₁ < N`. Then `q = xᴺ` and `exp (2πi (a₁τ + a₂) / N) = ζ^{a₂} x^{a₁}`, and the
@@ -38,6 +44,9 @@ With `g = gcd(6, N)`, the power `12N / g` turns the leading exponential into the
 
 ## Main results
 
+* `TauCeti.ModularForm.map_laurentQExpansion_siegelFunction_pow`: the diagonal cyclotomic
+  action on the Fourier coefficients, with arbitrary integral numerators and the exact exponent
+  `12N/gcd(6,N)`.
 * `TauCeti.ModularForm.meromorphicAt_cuspFunction_siegelFunction_pow` and
   `TauCeti.ModularForm.laurentQExpansion_siegelFunction_pow_coeff_mem`: for every `a ∈ ℤ²`, the
   function `g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞`, and its Laurent expansion in
@@ -174,23 +183,30 @@ private theorem analyticAt_cuspFunction_tprod_and_mem [NeZero N] {S : Subring �
       UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem (K := S) hN
         (fun _ ↦ exp_zpow_mem hS m) hc he⟩
 
-/-- For `0 ≤ α < N` and `6k = tN`, the function `g_{(α/N, β/N)}^{12k}` is meromorphic at `∞`
-and its Laurent expansion in `x = exp (2πiτ / N)` has its coefficients in any subring `S`
-containing the `N`-th roots of unity. -/
-private theorem laurentQExpansion_siegelFunction_div_pow_mem [NeZero N] {S : Subring ℂ}
-    (hS : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ S) {α : ℕ} (hα : α < N) (β : ℤ) {k t : ℕ}
-    (hkt : 6 * k = t * N) :
+/-- The Laurent expansion of a reduced Siegel parameter is the product of its leading
+monomial and the two analytic product expansions. -/
+private theorem laurentQExpansion_siegelFunction_div_pow_eq [NeZero N]
+    {α : ℕ} (hα : α < N) (β : ℤ) {k t : ℕ} (hkt : 6 * k = t * N) :
     MeromorphicAt (cuspFunction N fun τ : ℍ ↦
         siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k)) 0 ∧
       UpperHalfPlane.laurentQExpansion N
-          (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k)) ∈
-        TauCeti.LaurentSeries.coeffSubring S := by
+        (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k)) =
+      HahnSeries.C (cexp (2 * π * I / N) ^ (t * β * (α - N))) *
+        (((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) ^ (t * α ^ 2 - 6 * k * α + k * N : ℤ) *
+          ((qExpansion N (fun τ : ℍ ↦
+            ∏' n : ℕ, (1 - cexp (2 * π * I / N) ^ β * 𝕢 N τ ^ (N * n + α))) : LaurentSeries ℂ) *
+            (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
+              (1 - cexp (2 * π * I / N) ^ (-β) * 𝕢 N τ ^ (N * (n + 1) - α))) :
+                LaurentSeries ℂ)) ^
+                (12 * k)) := by
   set ζ := cexp (2 * π * I / N)
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  -- the two products have analytic cusp functions with coefficients in `S`
-  obtain ⟨hP₁, hP₁S⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N) hS β (e := fun n ↦ N * n + α)
+  -- Each infinite product has an analytic cusp function.
+  obtain ⟨hP₁, _⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N)
+    (S := ⊤) (fun _ _ ↦ Subring.mem_top _) β (e := fun n ↦ N * n + α)
     fun n ↦ Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n (NeZero.pos N))
-  obtain ⟨hP₂, hP₂S⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N) hS (-β)
+  obtain ⟨hP₂, _⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N)
+    (S := ⊤) (fun _ _ ↦ Subring.mem_top _) (-β)
     (e := fun n ↦ N * (n + 1) - α) fun n ↦ by
       have h₁ : n ≤ N * n := Nat.le_mul_of_pos_left n (NeZero.pos N)
       have h₂ : N * (n + 1) = N * n + N := by ring
@@ -221,14 +237,96 @@ private theorem laurentQExpansion_siegelFunction_div_pow_mem [NeZero N] {S : Sub
     UpperHalfPlane.laurentQExpansion_of_analyticAt hφ, UpperHalfPlane.qExpansion_qParam hN,
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₁,
     UpperHalfPlane.laurentQExpansion_of_analyticAt hP₂]
-  -- every factor has its coefficients in `S`
+
+/-- Coefficient conjugation of the Laurent expansion with the first numerator reduced. -/
+private theorem map_laurentQExpansion_siegelFunction_div_pow [NeZero N] {σ : ℂ →+* ℂ}
+    {d : ℤ} (hσ : σ (cexp (2 * π * I / N)) = cexp (2 * π * I / N) ^ d)
+    {α : ℕ} (hα : α < N) (β : ℤ) {k t : ℕ} (hkt : 6 * k = t * N) :
+    HahnSeries.mapRingHom σ (UpperHalfPlane.laurentQExpansion N
+        (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k))) =
+      UpperHalfPlane.laurentQExpansion N
+        (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (((d * β : ℤ) : ℝ) / N)] τ ^ (12 * k)) := by
+  have hζ (j : ℤ) : ‖cexp (2 * π * I / N) ^ j‖ ≤ 1 := by
+    rw [norm_zpow, (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).norm'_eq_one (NeZero.ne N),
+      one_zpow]
+  have hmap (j : ℤ) : σ (cexp (2 * π * I / N) ^ j) =
+      cexp (2 * π * I / N) ^ (d * j) := by rw [map_zpow₀, hσ, ← zpow_mul]
+  have hprod (m : ℤ) {e : ℕ → ℕ} (he : ∀ n, n ≤ e n) :
+    HahnSeries.mapRingHom σ
+      (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
+        (1 - cexp (2 * π * I / N) ^ m * 𝕢 N τ ^ e n)) : LaurentSeries ℂ) =
+      (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ,
+        (1 - cexp (2 * π * I / N) ^ (d * m) * 𝕢 N τ ^ e n)) : LaurentSeries ℂ) := by
+    have h := UpperHalfPlane.map_qExpansion_tprod_one_sub_mul_qParam_pow
+      (σ := σ) (Nat.cast_pos.mpr (NeZero.pos N)) (fun _ ↦ hζ m)
+      (fun _ ↦ by simpa only [hmap] using hζ (d * m)) he
+    simp only [hmap] at h
+    simpa only [HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries] using
+      congrArg (fun P : PowerSeries ℂ ↦ (P : LaurentSeries ℂ)) h
+  have he₁ (n : ℕ) : n ≤ N * n + α :=
+    Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n (NeZero.pos N))
+  have he₂ (n : ℕ) : n ≤ N * (n + 1) - α := by
+    have := Nat.le_mul_of_pos_left n (NeZero.pos N)
+    have : N * (n + 1) = N * n + N := by ring
+    omega
+  have hX : HahnSeries.mapRingHom σ ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) =
+      ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) := by
+    rw [PowerSeries.coe_X, HahnSeries.mapRingHom_single, map_one]
+  have hC (z : ℂ) : HahnSeries.mapRingHom σ (HahnSeries.C z : LaurentSeries ℂ) =
+      HahnSeries.C (σ z) := by rw [HahnSeries.mapRingHom_apply, HahnSeries.map_C]
+  rw [(laurentQExpansion_siegelFunction_div_pow_eq hα β hkt).2,
+    (laurentQExpansion_siegelFunction_div_pow_eq hα (d * β) hkt).2]
+  simp only [map_mul, map_pow, map_zpow₀, hC, hX,
+    hprod β he₁, hprod (-β) he₂, hσ]
+  simp only [mul_neg, ← zpow_mul, mul_left_comm, mul_assoc]
+
+/-- For `0 ≤ α < N` and `6k = tN`, the function `g_{(α/N, β/N)}^{12k}` is meromorphic at `∞`
+and its Laurent expansion in `x = exp (2πiτ / N)` has its coefficients in any subring `S`
+containing the `N`-th roots of unity. -/
+private theorem laurentQExpansion_siegelFunction_div_pow_mem [NeZero N] {S : Subring ℂ}
+    (hS : ∀ ζ : ℂ, ζ ^ N = 1 → ζ ∈ S) {α : ℕ} (hα : α < N) (β : ℤ) {k t : ℕ}
+    (hkt : 6 * k = t * N) :
+    MeromorphicAt (cuspFunction N fun τ : ℍ ↦
+        siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k)) 0 ∧
+      UpperHalfPlane.laurentQExpansion N
+          (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (β / N : ℝ)] τ ^ (12 * k)) ∈
+        TauCeti.LaurentSeries.coeffSubring S := by
+  obtain ⟨hmer, hL⟩ := laurentQExpansion_siegelFunction_div_pow_eq hα β hkt
+  refine ⟨hmer, ?_⟩
+  rw [hL]
+  have hP₁ := (analyticAt_cuspFunction_tprod_and_mem (N := N) hS β
+    (e := fun n ↦ N * n + α) fun n ↦
+      Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n (NeZero.pos N))).2
+  have hP₂ := (analyticAt_cuspFunction_tprod_and_mem (N := N) hS (-β)
+    (e := fun n ↦ N * (n + 1) - α) fun n ↦ by
+      have := Nat.le_mul_of_pos_left n (NeZero.pos N)
+      have : N * (n + 1) = N * n + N := by ring
+      omega).2
   have hXS : ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) ^
       (t * α ^ 2 - 6 * k * α + k * N : ℤ) ∈ TauCeti.LaurentSeries.coeffSubring S := by
     rw [PowerSeries.coe_X, ← RatFunc.single_zpow,
       TauCeti.LaurentSeries.single_mem_coeffSubring]
     exact S.one_mem
   exact mul_mem (TauCeti.LaurentSeries.C_mem_coeffSubring.mpr (exp_zpow_mem hS _))
-    (mul_mem hXS (pow_mem (mul_mem hP₁S hP₂S) _))
+    (mul_mem hXS (pow_mem (mul_mem hP₁ hP₂) _))
+
+/-- Reduce the first numerator to display the two analytic products at infinity. -/
+private theorem siegelFunction_div_pow_eq_reduced [NeZero N] (a : Fin 2 → ℤ) :
+    (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) =
+      (fun τ : ℍ ↦ siegelFunction
+        ![(((a 0 % N).toNat : ℕ) / N : ℝ), (a 1 / N : ℝ)] τ ^ (12 * N / Nat.gcd 6 N)) := by
+  have hb (i : Fin 2) : (a i : ZMod N) = ![((a 0 % N).toNat : ℤ), a 1] i := by
+    fin_cases i
+    · simp [Int.toNat_of_nonneg (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (NeZero.ne N)))]
+    · simp
+  have hfun : (fun j ↦ ((![((a 0 % N).toNat : ℤ), a 1] j : ℤ) : ℝ) / N) =
+      ![(((a 0 % N).toNat : ℕ) / N : ℝ), (a 1 / N : ℝ)] := by
+    funext j
+    fin_cases j
+    · simp only [Fin.zero_eta, Matrix.cons_val_zero, Int.cast_natCast]
+    · simp
+  funext τ
+  rw [siegelFunction_div_pow_eq_of_intCast_eq hb, hfun]
 
 /-- For every `a ∈ ℤ²`, `g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞` and its Laurent expansion
 in `x = exp (2πiτ / N)` has its coefficients in any subring `S` containing the `N`-th roots of
@@ -240,25 +338,8 @@ private theorem laurentQExpansion_siegelFunction_pow_mem [NeZero N] {S : Subring
       UpperHalfPlane.laurentQExpansion N
           (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∈
         TauCeti.LaurentSeries.coeffSubring S := by
-  have hα : (a 0 % N).toNat < N := by
-    have hN : (0 : ℤ) < N := Int.natCast_pos.mpr (NeZero.pos N)
-    have := Int.emod_lt_of_pos (a 0) hN
-    have := Int.emod_nonneg (a 0) hN.ne'
-    omega
-  -- replace `a₁` by its residue modulo `N`
-  have hb (i : Fin 2) : (a i : ZMod N) = ![((a 0 % N).toNat : ℤ), a 1] i := by
-    fin_cases i
-    · simp [Int.toNat_of_nonneg (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (NeZero.ne N)))]
-    · simp
-  have hfun : (fun j ↦ ((![((a 0 % N).toNat : ℤ), a 1] j : ℤ) : ℝ) / N) =
-      ![(((a 0 % N).toNat : ℕ) / N : ℝ), (a 1 / N : ℝ)] := by
-    funext j
-    fin_cases j
-    · simp only [Fin.zero_eta, Matrix.cons_val_zero, Int.cast_natCast]
-    · simp
-  simp_rw [siegelFunction_div_pow_eq_of_intCast_eq hb, hfun,
-    Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
-  exact laurentQExpansion_siegelFunction_div_pow_mem hS hα (a 1)
+  rw [siegelFunction_div_pow_eq_reduced a, Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
+  exact laurentQExpansion_siegelFunction_div_pow_mem hS (Int.natMod_lt (NeZero.ne N)) (a 1)
     (Nat.mul_div_gcd_eq_div_gcd_mul 6 N)
 
 /-- **`g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞`**: its cusp function in
@@ -277,6 +358,28 @@ theorem laurentQExpansion_siegelFunction_pow_coeff_mem [NeZero N] {S : Subring �
     (UpperHalfPlane.laurentQExpansion N fun τ : ℍ ↦
         siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)).coeff n ∈ S :=
   TauCeti.LaurentSeries.mem_coeffSubring.mp (laurentQExpansion_siegelFunction_pow_mem hS a).2 n
+
+/-- **The diagonal cyclotomic action on Siegel Fourier coefficients.** A complex field
+embedding sending `ζ_N` to `ζ_N^d` sends the Laurent expansion of `g_{a/N}^{12N/gcd(6,N)}`
+to that of `g_{(a₁,d a₂)/N}^{12N/gcd(6,N)}`. The first coordinate is unchanged, in accordance
+with the right action of `diag(1,d)` on row vectors. -/
+theorem map_laurentQExpansion_siegelFunction_pow {σ : ℂ →+* ℂ} {d : ℤ}
+    (hσ : σ (cexp (2 * π * I / N)) = cexp (2 * π * I / N) ^ d) (a : Fin 2 → ℤ) :
+    HahnSeries.mapRingHom σ (UpperHalfPlane.laurentQExpansion N
+      (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a j : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N))) =
+      UpperHalfPlane.laurentQExpansion N (fun τ : ℍ ↦
+        siegelFunction (fun j ↦ ((![a 0, d * a 1] j : ℤ) : ℝ) / N) τ ^
+          (12 * N / Nat.gcd 6 N)) := by
+  by_cases hN : N = 0
+  · subst N
+    simp [UpperHalfPlane.laurentQExpansion_const]
+  let : NeZero N := ⟨hN⟩
+  rw [siegelFunction_div_pow_eq_reduced a,
+    siegelFunction_div_pow_eq_reduced ![a 0, d * a 1],
+    Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  exact map_laurentQExpansion_siegelFunction_div_pow hσ (Int.natMod_lt (NeZero.ne N))
+    (a 1) (Nat.mul_div_gcd_eq_div_gcd_mul 6 N)
 
 /-! ### Siegel modular units in `F_N` -/
 
