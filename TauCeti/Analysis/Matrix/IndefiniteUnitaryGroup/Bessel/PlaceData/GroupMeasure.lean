@@ -33,7 +33,7 @@ defined, and those over floors from `l` on are carried by `G_l`.
 ## Main results
 
 * `TauCeti.PlaceData.groupMeasure_eq_mconv`: `M` splits after the floors below `j`.
-* `TauCeti.PlaceData.quotientMeasureFrom_of_le`, `TauCeti.PlaceData.quotientMeasureFrom_of_lt`:
+* `TauCeti.PlaceData.quotientMeasureFrom_of_le`, `TauCeti.PlaceData.quotientMeasureFrom_of_gt`:
   `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for `l ≤ ϱ + 1`, and the unit mass at `1` above.
 * `TauCeti.PlaceData.ae_descConv_mem_floorFixingSubgroup`: a descending convolution whose factor of
   floor `a` is carried by `G_a` is carried by `G_l` from floor `l` on.
@@ -103,7 +103,7 @@ theorem quotientMeasureFrom_of_le {l : ℕ} (h : l ≤ ϱ + 1) :
 
 /-- `θ_{≥l}` is the unit mass at `1` above the top floors. -/
 @[simp]
-theorem quotientMeasureFrom_of_lt {l : ℕ} (h : ϱ + 1 < l) : F.quotientMeasureFrom l = .dirac 1 := by
+theorem quotientMeasureFrom_of_gt {l : ℕ} (h : ϱ + 1 < l) : F.quotientMeasureFrom l = .dirac 1 := by
   rw [quotientMeasureFrom_def, show ϱ + 2 - l = 0 by omega, descConv_zero]
 
 /-- The convolutions over the floors are s-finite. -/
