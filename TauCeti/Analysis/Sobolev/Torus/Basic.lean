@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
+import TauCeti.Analysis.Fourier.Torus.Multiplier
 
 /-!
 # Periodic Bessel-potential spaces
@@ -26,6 +27,10 @@ measures on the circle factors.
   operations.
 * `TauCeti.UnitAddTorus.memSobolev_zero_iff`: `H^{0,p}(𝕋ᵈ)` consists of the coefficient sequences
   of the functions in `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.UnitAddTorus.hasSum_sq_mul_norm_sq_of_mFourierCoeff_eq` and
+  `TauCeti.UnitAddTorus.memSobolev_two_iff`: by Parseval's identity and the Riesz–Fischer theorem,
+  `H^{s,2}(𝕋ᵈ)` is the weighted `ℓ²` space of the `c` with
+  `∑ₙ ((1 + ‖n‖²)^{s/2})² ‖c(n)‖² < ∞`, this sum being `‖J^s c‖₂²`.
 
 The inclusions `B^s_{p,1}(𝕋ᵈ) ⊆ H^{s,p}(𝕋ᵈ) ⊆ B^s_{p,∞}(𝕋ᵈ)` and their consequences are in
 `TauCeti.Analysis.Sobolev.Torus.Besov`.
@@ -106,5 +111,28 @@ theorem MemSobolev.sub (hc : MemSobolev s p c) (hc' : MemSobolev s p c') :
   simpa [sub_eq_add_neg] using hc.add hc'.neg
 
 end Linear
+
+section Hilbert
+
+/-- **Parseval's identity in `H^{s,2}(𝕋ᵈ)`.** If `f ∈ L²(𝕋ᵈ)` has the Fourier coefficients
+`f̂(n) = (1 + ‖n‖²)^{s/2} c(n)`, then `‖f‖² = ∑ₙ ((1 + ‖n‖²)^{s/2})² ‖c(n)‖²`. -/
+theorem hasSum_sq_mul_norm_sq_of_mFourierCoeff_eq {f : Lp ℂ 2 (volume : Measure (UnitAddTorus d))}
+    (hf : ∀ n, mFourierCoeff f n = (((1 + ‖latticePoint n‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * c n) :
+    HasSum (fun n ↦ ((1 + ‖latticePoint n‖ ^ 2) ^ (s / 2)) ^ 2 * ‖c n‖ ^ 2) (‖f‖ ^ 2) :=
+  (hasSum_norm_sq_mFourierCoeff f).congr_fun fun n ↦ by
+    rw [hf n, norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+
+/-- **`H^{s,2}(𝕋ᵈ)` is a weighted `ℓ²` space.** A formal Fourier series `c` lies in `H^{s,2}(𝕋ᵈ)`
+exactly when `∑ₙ ((1 + ‖n‖²)^{s/2})² ‖c(n)‖² < ∞`. -/
+theorem memSobolev_two_iff :
+    MemSobolev s 2 c ↔
+      Summable fun n ↦ ((1 + ‖latticePoint n‖ ^ 2) ^ (s / 2)) ^ 2 * ‖c n‖ ^ 2 := by
+  refine ⟨fun ⟨f, hf⟩ ↦ (hasSum_sq_mul_norm_sq_of_mFourierCoeff_eq hf).summable, fun h ↦ ?_⟩
+  obtain ⟨f, hf⟩ := exists_mFourierCoeff_eq_iff_summable_norm_sq
+    (a := fun n ↦ (((1 + ‖latticePoint n‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) * c n) |>.2 <| h.congr fun n ↦ by
+      rw [norm_mul, mul_pow, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  exact ⟨f, congrFun hf⟩
+
+end Hilbert
 
 end TauCeti.UnitAddTorus

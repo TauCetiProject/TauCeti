@@ -19,7 +19,6 @@ public section
 
 namespace TauCeti.Propositional
 
-open Std.Sat (Literal)
 open ThreeCNF
 
 /-- For any starting auxiliary index and any `k ≥ 3`, the split code belongs to `kSatLang k`

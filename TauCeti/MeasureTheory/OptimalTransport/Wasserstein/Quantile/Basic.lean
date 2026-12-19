@@ -89,7 +89,6 @@ theorem isCoupling_quantileCoupling (μ ν : Measure ℝ) [IsProbabilityMeasure 
 the uniform law on the open unit interval. -/
 instance isProbabilityMeasure_quantileCoupling (μ ν : Measure ℝ) :
     IsProbabilityMeasure (quantileCoupling μ ν) := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   rw [quantileCoupling_def]
   infer_instance
 

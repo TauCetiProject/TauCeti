@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Tensor
+public import TauCeti.Topology.VectorBundle.FiberCast
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 
@@ -112,6 +113,26 @@ theorem tensorUnit_def : 𝟙_ (FiniteRankAtlas 𝕜 X) = trivial 𝕜 X 1 := (r
 @[simp] theorem pullback_tensorUnit {Y : Type w} [TopologicalSpace Y] (f : C(X, Y)) :
     (𝟙_ (FiniteRankAtlas 𝕜 Y)).pullback f = 𝟙_ (FiniteRankAtlas 𝕜 X) :=
   (rfl)
+
+/-- On the trivial line bundle, the identification of the fibres over two equal points is the
+identity of `𝕜¹`. -/
+@[simp]
+theorem fiberCast_tensorUnit {a b : X} (h : a = b) (w : (𝟙_ (FiniteRankAtlas 𝕜 X)).Fiber a) :
+    fiberCast (R := 𝕜) (E := (𝟙_ (FiniteRankAtlas 𝕜 X)).Fiber) h w = w := by
+  subst h
+  rw [fiberCast_rfl]
+  rfl
+
+/-- On a tensor product, the identification of the fibres over two equal points, after a Kronecker
+product, is the Kronecker product of the identifications of the fibres of the two factors. -/
+theorem fiberCast_comp_kronecker {c a b : X} (h : a = b) (u : A.Fiber c →L[𝕜] A.Fiber a)
+    (w : D.Fiber c →L[𝕜] D.Fiber a) :
+    (fiberCast (R := 𝕜) (E := (A ⊗ D).Fiber) h : (A ⊗ D).Fiber a →L[𝕜] (A ⊗ D).Fiber b).comp
+        (u.kronecker w) =
+      ((fiberCast (R := 𝕜) (E := A.Fiber) h : A.Fiber a →L[𝕜] A.Fiber b).comp u).kronecker
+        ((fiberCast (R := 𝕜) (E := D.Fiber) h : D.Fiber a →L[𝕜] D.Fiber b).comp w) := by
+  subst h
+  simp only [fiberCast_rfl, ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.id_comp]
 
 /-- The monoidal tensor product of bundle maps is the Kronecker product on every fibre. -/
 -- `fiberCLM_tensorHom` for the notation `f ⊗ₘ g`, which `simp` and `rw` do not unfold to

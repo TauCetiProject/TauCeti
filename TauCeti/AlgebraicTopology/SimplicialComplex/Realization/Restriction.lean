@@ -96,11 +96,9 @@ theorem restrictRealizationHomeomorph_symm_val
 theorem isClosedEmbedding_restrictInclusion_realizationMap :
     IsClosedEmbedding (K.restrictInclusion s).realizationMap := by
   have hclosed : IsClosed {x : Realization K | (x.val.support : Set ι) ⊆ s} := by
-    have hmap : (K.restrict s).toPreAbstractSimplicialComplex.map
-        (Function.Embedding.subtype (· ∈ s)) ≤ K.toPreAbstractSimplicialComplex :=
-      fun σ hσ => (mem_map_restrict_iff K s σ).mp hσ |>.1
     simpa only [Function.Embedding.coe_subtype, mem_map_restrict_iff, support_mem, true_and] using
-      isClosed_setOf_support_mem hmap
+      isClosed_setOf_support_mem (L := K) ((K.restrict s).toPreAbstractSimplicialComplex.map
+        (Function.Embedding.subtype (· ∈ s)))
   have he := hclosed.isClosedEmbedding_subtypeVal.comp
     (K.restrictRealizationHomeomorph s).isClosedEmbedding
   convert he using 1
