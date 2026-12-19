@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.Mass.VariableComass.Measure
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.MeasureTheory.Measure.Smul
@@ -29,121 +28,100 @@ https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
 
 public noncomputable section
 
-open Filter MeasureTheory Metric Set TestFunction TopologicalSpace
+open Filter MeasureTheory Set TestFunction TopologicalSpace
 open scoped CompactlySupported ContDiff Distributions ENNReal NNReal Topology
 
 namespace Distribution
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   {Ω : Opens E} {n : ℕ∞} [MeasurableSpace E] [BorelSpace E]
 
 local notation "Test" => 𝓓^{n}(Ω, F)
 
-private theorem restrict_massMeasures_le_smul_of_isOpen (T : Test →L[ℝ] ℝ)
-    (B : E → F ≃L[ℝ] G)
+private theorem restrict_massMeasureOfLinearEquivField_le_smul_of_isOpen
+    (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {U : Set E} (hU : IsOpen U) {c : ℝ≥0} (hc : 0 < c)
-    (hcomp : ∀ x ∈ U, ∀ v, ‖B x v‖ ≤ (c : ℝ) * ‖v‖ ∧ ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
+    (hcomp : ∀ x ∈ U, ∀ v, ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
     (massMeasureOfLinearEquivField B hB' T).restrict (Subtype.val ⁻¹' U) ≤
-      c • (massMeasure T).restrict (Subtype.val ⁻¹' U) ∧
-    (massMeasure T).restrict (Subtype.val ⁻¹' U) ≤
-      c • (massMeasureOfLinearEquivField B hB' T).restrict (Subtype.val ⁻¹' U) := by
+      c • (massMeasure T).restrict (Subtype.val ⁻¹' U) := by
   by_cases hT : HasLocallyFiniteMass T
   swap
   · have hT' : ¬ HasLocallyFiniteMass (comapLinearEquivField B hB' T) :=
       mt (hasLocallyFiniteMass_comapLinearEquivField_iff B hB' T).1 hT
     simp [massMeasureOfLinearEquivField_def, massMeasure_of_not_hasLocallyFiniteMass hT,
       massMeasure_of_not_hasLocallyFiniteMass hT']
-  let A : Set Ω := Subtype.val ⁻¹' U
-  let μ := massMeasure T
-  let ν := massMeasureOfLinearEquivField B hB' T
-  have hVo (V : Set Ω) (hV : IsOpen V) (hVA : V ⊆ A) :
-      ν V ≤ (c • μ) V ∧ μ V ≤ (c • ν) V := by
-    obtain ⟨G, hG, rfl⟩ := isOpen_induced_iff.1 hV
-    have heq : Subtype.val ⁻¹' (G ∩ U) = (Subtype.val ⁻¹' G : Set Ω) :=
-      preimage_inter.trans (inter_eq_left.mpr hVA)
-    rw [← heq]
-    dsimp only [μ, ν]
-    rw [smul_apply, smul_apply,
-      massMeasureOfLinearEquivField_preimage_coe hT B hB' (hG.inter hU),
-      massMeasure_preimage_coe hT (hG.inter hU), ← localMassWithComass_normSeminorm]
-    exact ⟨localMassWithComass_le_mul hc T fun x hx v ↦ by simpa using (hcomp x hx.2 v).2,
-      localMassWithComass_le_mul hc T fun x hx v ↦ by simpa using (hcomp x hx.2 v).1⟩
-  exact ⟨Measure.restrict_le_smul_restrict_of_isOpen (hU.preimage continuous_subtypeVal)
-    fun V hV hVA ↦ (hVo V hV hVA).1,
-    Measure.restrict_le_smul_restrict_of_isOpen (hU.preimage continuous_subtypeVal)
-      fun V hV hVA ↦ (hVo V hV hVA).2⟩
+  rw [← Measure.restrict_smul]
+  refine Measure.OuterRegular.restrict_le_restrict_of_isOpen
+    (hU.preimage continuous_subtypeVal) fun V hV hVU ↦ ?_
+  obtain ⟨O, hO, rfl⟩ := isOpen_induced_iff.1 hV
+  have heq : Subtype.val ⁻¹' (O ∩ U) = (Subtype.val ⁻¹' O : Set Ω) :=
+    preimage_inter.trans (inter_eq_left.mpr hVU)
+  rw [← heq, smul_apply, massMeasureOfLinearEquivField_preimage_coe hT B hB' (hO.inter hU),
+    massMeasure_preimage_coe hT (hO.inter hU), ← localMassWithComass_normSeminorm]
+  exact localMassWithComass_le_mul hc T fun x hx v ↦ by simpa using hcomp x hx.2 v
 
-private theorem restrict_massMeasures_le_smul_of_pos
-    (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] G)
-    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-    {A : Set Ω} {c : ℝ≥0} (hc : 0 < c)
-    (hcomp : ∀ x ∈ A, ∀ v, ‖B x v‖ ≤ (c : ℝ) * ‖v‖ ∧ ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
-    (massMeasureOfLinearEquivField B hB' T).restrict A ≤ c • (massMeasure T).restrict A ∧
-      (massMeasure T).restrict A ≤ c • (massMeasureOfLinearEquivField B hB' T).restrict A := by
-  have hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω :=
-    TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
-  have hd (d : ℝ≥0) (hcd : c < d) :
-      (massMeasureOfLinearEquivField B hB' T).restrict A ≤ d • (massMeasure T).restrict A ∧
-        (massMeasure T).restrict A ≤ d • (massMeasureOfLinearEquivField B hB' T).restrict A := by
-    let O : Set Ω := {x | ‖(B x).toContinuousLinearMap‖ < (d : ℝ) ∧
-      ‖(B x).symm.toContinuousLinearMap‖ < (d : ℝ)}
-    have hO : IsOpen O := by
-      exact (isOpen_lt (continuousOn_iff_continuous_domRestrict.1
-        hB.continuousOn.norm) continuous_const).inter
-          (isOpen_lt (continuousOn_iff_continuous_domRestrict.1 hB'.continuousOn.norm)
-            continuous_const)
-    have hAO : A ⊆ Subtype.val ⁻¹' (Subtype.val '' O) := by
-      intro x hx
-      have hd' : (c : ℝ) < d := by exact_mod_cast hcd
-      exact ⟨x, ⟨((B x).toContinuousLinearMap.opNorm_le_bound c.coe_nonneg
-          (fun v ↦ (hcomp x hx v).1)).trans_lt hd',
-        ((B x).symm.toContinuousLinearMap.opNorm_le_bound c.coe_nonneg
-          (fun v ↦ by simpa using (hcomp x hx ((B x).symm v)).2)).trans_lt hd'⟩, rfl⟩
-    have H := restrict_massMeasures_le_smul_of_isOpen T B hB'
-      (Ω.isOpen.isOpenMap_subtypeVal _ hO) (c := d) (hc.trans hcd) (by
-        rintro _ ⟨x, hx, rfl⟩ v
-        exact ⟨((B x).toContinuousLinearMap.le_opNorm _).trans
-          (mul_le_mul_of_nonneg_right hx.1.le (norm_nonneg _)), by
-          simpa using ((B x).symm.toContinuousLinearMap.le_opNorm (B x v)).trans
-            (mul_le_mul_of_nonneg_right hx.2.le (norm_nonneg _))⟩)
-    let V : Set Ω := Subtype.val ⁻¹' (Subtype.val '' O)
-    have restrict (μ ν : Measure Ω) (h : μ.restrict V ≤ d • ν.restrict V) :
-        μ.restrict A ≤ d • ν.restrict A := by
-      have hh := Measure.restrict_mono (subset_rfl (a := A)) h
-      rw [Measure.restrict_smul, Measure.restrict_restrict_of_subset hAO,
-        Measure.restrict_restrict_of_subset hAO] at hh
-      exact hh
-    exact ⟨restrict _ _ H.1, restrict _ _ H.2⟩
-  exact ⟨Measure.le_smul_of_forall_lt_le_smul hc fun d hd' ↦ (hd d hd').1,
-    Measure.le_smul_of_forall_lt_le_smul hc fun d hd' ↦ (hd d hd').2⟩
-
-/-- Two-sided comparison of the comass and reference norm on a set compares the restrictions of
-its mass measures by the same factor. -/
-theorem restrict_massMeasureOfLinearEquivField_le_smul_and_restrict_massMeasure_le_smul
+/-- A bound of the reference norm by the comass on a set gives the same upper bound for
+the restricted comass mass measure in terms of the reference mass measure. -/
+theorem restrict_massMeasureOfLinearEquivField_le_smul
     (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {A : Set Ω} {c : ℝ≥0}
-    (hcomp : ∀ x ∈ A, ∀ v, ‖B x v‖ ≤ (c : ℝ) * ‖v‖ ∧ ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
-    (massMeasureOfLinearEquivField B hB' T).restrict A ≤ c • (massMeasure T).restrict A ∧
-      (massMeasure T).restrict A ≤ c • (massMeasureOfLinearEquivField B hB' T).restrict A := by
-  by_cases hc : 0 < c
-  swap
-  · have hc0 : c = 0 := le_antisymm (le_of_not_gt hc) zero_le
-    subst c
+    (hcomp : ∀ x ∈ A, ∀ v, ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
+    (massMeasureOfLinearEquivField B hB' T).restrict A ≤ c • (massMeasure T).restrict A := by
+  rcases eq_or_lt_of_le (zero_le : 0 ≤ c) with hc | hc
+  · subst c
     by_cases hA : A = ∅
     · simp [hA]
     obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hA
-    have hz (v : F) : v = 0 := norm_le_zero_iff.mp (by simpa using (hcomp x hx v).2)
+    have hz (v : F) : v = 0 := norm_le_zero_iff.mp (by simpa using hcomp x hx v)
     have hT0 : T = 0 := by
       ext φ
       have hφ : φ = 0 := by ext y; exact hz (φ y)
       simp [hφ]
     subst T
     simp [massMeasureOfLinearEquivField_def]
-  exact restrict_massMeasures_le_smul_of_pos T B hB' hc hcomp
+  refine Measure.le_smul_of_forall_lt_le_smul hc fun d hcd ↦ ?_
+  let O : Set Ω := {x | ‖(B x).symm.toContinuousLinearMap‖ < (d : ℝ)}
+  have hO : IsOpen O :=
+    isOpen_lt (continuousOn_iff_continuous_domRestrict.1 hB'.continuousOn.norm) continuous_const
+  let V : Set Ω := Subtype.val ⁻¹' (Subtype.val '' O)
+  have hAO : A ⊆ V := by
+    intro x hx
+    have hd' : (c : ℝ) < d := by exact_mod_cast hcd
+    refine ⟨x, ((B x).symm.toContinuousLinearMap.opNorm_le_bound c.coe_nonneg
+      (fun v ↦ ?_)).trans_lt hd', rfl⟩
+    simpa using hcomp x hx ((B x).symm v)
+  have h : (massMeasureOfLinearEquivField B hB' T).restrict V ≤ d • (massMeasure T).restrict V :=
+    restrict_massMeasureOfLinearEquivField_le_smul_of_isOpen T B hB'
+      (Ω.isOpen.isOpenMap_subtypeVal _ hO) (c := d) (hc.trans hcd) (by
+      rintro _ ⟨x, hx, rfl⟩ v
+      simpa using ((B x).symm.toContinuousLinearMap.le_opNorm (B x v)).trans
+        (mul_le_mul_of_nonneg_right hx.le (norm_nonneg _)))
+  have hh := Measure.restrict_mono (subset_rfl (a := A)) h
+  rwa [Measure.restrict_smul, Measure.restrict_restrict_of_subset hAO,
+    Measure.restrict_restrict_of_subset hAO] at hh
+
+/-- A bound of the comass by the reference norm on a set gives an upper bound for the
+restricted reference mass measure in terms of the comass mass measure. -/
+theorem restrict_massMeasure_le_smul_massMeasureOfLinearEquivField
+    (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] G)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    {A : Set Ω} {c : ℝ≥0}
+    (hcomp : ∀ x ∈ A, ∀ v, ‖B x v‖ ≤ (c : ℝ) * ‖v‖) :
+    (massMeasure T).restrict A ≤ c • (massMeasureOfLinearEquivField B hB' T).restrict A := by
+  let : CompleteSpace F :=
+    (completeSpace_congr (e := (B 0).toEquiv) (B 0).isUniformEmbedding).2 inferInstance
+  have hB := TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
+  have h := restrict_massMeasureOfLinearEquivField_le_smul
+    (comapLinearEquivField B hB' T) (fun x ↦ (B x).symm)
+    (TauCeti.contDiffOn_symm_symm_toContinuousLinearMap B hB) (A := A) (c := c) (by
+      intro x hx v
+      simpa only [ContinuousLinearEquiv.apply_symm_apply] using hcomp x hx ((B x).symm v))
+  simpa only [massMeasureOfLinearEquivField_def,
+    comapLinearEquivField_symm_comapLinearEquivField B hB hB' T] using h
 
 section Convergence
 
@@ -158,20 +136,13 @@ variable {ι : Type*} {l : Filter ι} {T : ι → 𝓓^{n}(Ω, F) →L[ℝ] ℝ}
 
 include hcomp hconv in
 private theorem tendsto_integral_massMeasureOfLinearEquivField_of_tendsto_massMeasure_nonneg
-    [FiniteDimensional ℝ E] (f : C_c(Ω, ℝ)) (hf : ∀ x, 0 ≤ f x) :
+    (f : C_c(Ω, ℝ)) (hf : ∀ x, 0 ≤ f x) :
     Tendsto (fun i ↦ ∫ x, f x ∂massMeasureOfLinearEquivField (B i) (hB' i) (T i)) l
       (𝓝 (∫ x, f x ∂μ)) := by
   let K : Set E := Subtype.val '' tsupport f
   have hK : IsCompact K := f.hasCompactSupport.image continuous_subtypeVal
   have hKΩ : K ⊆ (Ω : Set E) := by rintro _ ⟨x, _, rfl⟩; exact x.property
-  obtain ⟨ε, hε, hKε⟩ := hK.exists_cthickening_subset_open Ω.isOpen hKΩ
-  let U := thickening ε K
-  let A : Set Ω := Subtype.val ⁻¹' U
-  have hUA : tsupport f ⊆ A := fun x hx ↦ self_subset_thickening hε K ⟨x, hx, rfl⟩
-  have heq (ν : Measure Ω) : (∫ x in A, f x ∂ν) = ∫ x, f x ∂ν :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
-      image_eq_zero_of_notMem_tsupport (fun h ↦ hx (hUA h))
-  obtain ⟨c, hc, hcmp⟩ := hcomp _ hK.cthickening hKε
+  obtain ⟨c, hc, hcmp⟩ := hcomp K hK hKΩ
   have hineq : ∀ᶠ i in l,
       (c i : ℝ)⁻¹ * (∫ x, f x ∂massMeasure (T i)) ≤
         (∫ x, f x ∂massMeasureOfLinearEquivField (B i) (hB' i) (T i)) ∧
@@ -179,17 +150,18 @@ private theorem tendsto_integral_massMeasureOfLinearEquivField_of_tendsto_massMe
         (c i : ℝ) * (∫ x, f x ∂massMeasure (T i)) := by
     filter_upwards [hcmp, hc.eventually (lt_mem_nhds zero_lt_one)] with i hi hci
     let ν := massMeasureOfLinearEquivField (B i) (hB' i) (T i)
-    have hcmp' := restrict_massMeasureOfLinearEquivField_le_smul_and_restrict_massMeasure_le_smul
-      (T i) (B i) (hB' i)
-      (A := A) (c := c i)
-      (fun x hx v ↦ hi x (thickening_subset_cthickening ε K hx) v)
-    have hup := integral_mono_measure (f := f) hcmp'.1 (Eventually.of_forall hf)
+    have hupper := restrict_massMeasureOfLinearEquivField_le_smul (T i) (B i) (hB' i)
+      (A := tsupport f) (c := c i) fun x hx v ↦ (hi x ⟨x, hx, rfl⟩ v).2
+    have hlower := restrict_massMeasure_le_smul_massMeasureOfLinearEquivField (T i) (B i)
+      (hB' i) (A := tsupport f) (c := c i) fun x hx v ↦ (hi x ⟨x, hx, rfl⟩ v).1
+    have hup := integral_mono_measure (f := f) hupper (Eventually.of_forall hf)
       (((f.continuous.integrable_of_hasCompactSupport f.hasCompactSupport).restrict :
-        Integrable f ((massMeasure (T i)).restrict A)).smul_measure_nnreal)
-    have hlow := integral_mono_measure (f := f) hcmp'.2 (Eventually.of_forall hf)
+        Integrable f ((massMeasure (T i)).restrict (tsupport f))).smul_measure_nnreal)
+    have hlow := integral_mono_measure (f := f) hlower (Eventually.of_forall hf)
       (((f.continuous.integrable_of_hasCompactSupport f.hasCompactSupport).restrict :
-        Integrable f (ν.restrict A)).smul_measure_nnreal)
-    rw [integral_smul_nnreal_measure, heq, heq, NNReal.smul_def] at hup hlow
+        Integrable f (ν.restrict (tsupport f))).smul_measure_nnreal)
+    rw [integral_smul_nnreal_measure, setIntegral_tsupport, setIntegral_tsupport,
+      NNReal.smul_def] at hup hlow
     have hc' : 0 < (c i : ℝ) := by exact_mod_cast hci
     exact ⟨(inv_mul_le_iff₀ hc').2 hlow, hup⟩
   have hc' : Tendsto (fun i ↦ (c i : ℝ)) l (𝓝 1) := by
@@ -208,10 +180,6 @@ theorem tendsto_integral_massMeasureOfLinearEquivField_of_tendsto_massMeasure
     (f : C_c(Ω, ℝ)) :
     Tendsto (fun i ↦ ∫ x, f x ∂massMeasureOfLinearEquivField (B i) (hB' i) (T i)) l
       (𝓝 (∫ x, f x ∂μ)) := by
-  by_cases hE : FiniteDimensional ℝ E
-  swap
-  · simpa only [massMeasureOfLinearEquivField_def, massMeasure_eq_zero_of_not_finiteDimensional hE]
-      using hconv f
   let p := f.nnrealPart.toReal
   let q := (-f).nnrealPart.toReal
   have heq (ν : Measure Ω) [IsFiniteMeasureOnCompacts ν] :

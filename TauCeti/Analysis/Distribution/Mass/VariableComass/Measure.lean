@@ -56,17 +56,17 @@ theorem massMeasureOfLinearEquivField_def (B : E → F ≃L[ℝ] G)
     (T : Test →L[ℝ] ℝ) :
     massMeasureOfLinearEquivField B hB' T = massMeasure (comapLinearEquivField B hB' T) := (rfl)
 
-/-- Comass mass measures are finite on compact sets. -/
+/-- Comass mass measures are regular. -/
 instance (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-    (T : Test →L[ℝ] ℝ) : IsFiniteMeasureOnCompacts (massMeasureOfLinearEquivField B hB' T) := by
+    (T : Test →L[ℝ] ℝ) : (massMeasureOfLinearEquivField B hB' T).Regular := by
   rw [massMeasureOfLinearEquivField_def]
   infer_instance
 
-/-- Comass mass measures are outer regular. -/
+/-- Comass mass measures are σ-finite. -/
 instance (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-    (T : Test →L[ℝ] ℝ) : (massMeasureOfLinearEquivField B hB' T).OuterRegular := by
+    (T : Test →L[ℝ] ℝ) : SigmaFinite (massMeasureOfLinearEquivField B hB' T) := by
   rw [massMeasureOfLinearEquivField_def]
   infer_instance
 

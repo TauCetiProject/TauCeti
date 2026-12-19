@@ -19,6 +19,11 @@ If `a μ ≤ b μ` for a nonzero measure `μ` and a positive scalar `a`, then `b
   gives domination by the limiting positive scalar.
 * `MeasureTheory.Measure.pos_of_smul_le_smul`: if `a μ ≤ b μ` for a nonzero measure `μ`, with
   `a > 0`, then `b > 0`.
+
+The limiting scalar bound is used to extend the open-set mass estimates in Riccardo Brasca's
+`VariableComassMeasureConvergence.lean` to arbitrary sets. The open-set estimates are in
+ColdingMinicozziTheory at commit `ba6f65bfe13f`.
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
 -/
 
 public section

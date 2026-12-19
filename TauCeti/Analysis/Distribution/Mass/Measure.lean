@@ -289,8 +289,11 @@ theorem massMeasure_eq_zero_iff (hT : HasLocallyFiniteMass T) : massMeasure T = 
 
 /-- The mass measure of the zero distribution is zero. -/
 @[simp]
-theorem massMeasure_zero : massMeasure (0 : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) = 0 := by
-  rw [massMeasure_eq_zero_iff hasLocallyFiniteMass_zero]
+theorem massMeasure_zero [Zero 𝓕] [IsZeroApply 𝓕] : massMeasure (0 : 𝓕) = 0 := by
+  have h : HasLocallyFiniteMass (⇑(0 : 𝓕)) := by
+    rw [FunLike.coe_zero]
+    exact hasLocallyFiniteMass_zero
+  rw [massMeasure_eq_zero_iff h]
   exact FunLike.coe_zero
 
 /-- On an infinite-dimensional space the mass measure is zero: every test function is zero, so

@@ -186,7 +186,7 @@ theorem mapCLM_smulLeftCLMOfContDiffOn {F' : Type*} [AddCommGroup F'] [Module �
   simp
 
 /-- The support of `g T` lies both in the support of `g` and in the support of `T`. -/
-theorem dsupport_smulLeftCLMOfContDiffOn_subset_inter [FiniteDimensional ℝ E]
+theorem dsupport_smulLeftCLMOfContDiffOn_subset_inter
     (hg : ContDiffOn ℝ n g Ω)
     (T : 𝓓'^{n}(Ω, F)) : dsupport (smulLeftCLMOfContDiffOn hg T) ⊆ tsupport g ∩ dsupport T := by
   rw [coe_smulLeftCLMOfContDiffOn]
