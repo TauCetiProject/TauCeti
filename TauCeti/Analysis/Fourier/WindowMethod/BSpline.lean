@@ -308,7 +308,7 @@ theorem card_filter_periodize_bsplineWindow_ne_zero_le (n' m : ℕ) (x : ℝ) :
   obtain ⟨r, hr⟩ : ∃ r : ℤ, (bsplineWindow n' m (x - 2 * π * l / n' + r * (2 * π)) : ℂ) ≠ 0 := by
     by_contra! h
     exact hne (periodize_apply_eq_zero_of_forall h)
-  have hy := mem_Ico_of_centeredBSpline_two_mul_sub_one_ne_zero (m := m)
+  have hy := mem_Ico_of_centeredBSpline_ne_zero (n := 2 * m - 1)
     (y := t - (l - r * n' : ℤ)) (by
       rw [ofReal_ne_zero, bsplineWindow_def] at hr
       convert hr using 2
@@ -317,6 +317,7 @@ theorem card_filter_periodize_bsplineWindow_ne_zero_le (n' m : ℕ) (x : ℝ) :
       field_simp
       ring)
   rw [Set.mem_Ico] at hy
+  have hm : ((2 * m - 1 : ℕ) : ℝ) ≤ 2 * m := by exact_mod_cast Nat.sub_le _ _
   refine mem_image.2 ⟨l - r * n', mem_Ioc.2 ⟨?_, ?_⟩, ?_⟩
   · rw [Int.floor_lt]
     push_cast at hy ⊢
