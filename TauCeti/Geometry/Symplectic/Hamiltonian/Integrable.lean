@@ -407,36 +407,19 @@ theorem comp_isLocalDiffeomorph [Nonempty M] (h : σ₂.IsIntegrableSystem G)
 
 end LocalDiffeomorph
 
-variable {κ : Type*} [Fintype κ] {ψ : (ι → ℝ) → κ → ℝ} {U : Set (ι → ℝ)}
+variable {κ : Type*} [Fintype κ] {ψ : (ι → ℝ) → κ → ℝ}
 
-/-- **Integrable systems are invariant under reparametrization.** If `ψ` is smooth on an open set
-`U` containing the values of an integrable system `F`, with surjective derivatives at these values,
-between spaces of the same dimension, then `ψ ∘ F` is an integrable system. -/
-theorem comp_left (h : σ.IsIntegrableSystem F) (hσ : σ.IsNondegenerate) (hU : IsOpen U)
-    (hFU : ∀ x, F x ∈ U) (hψ : ContDiffOn ℝ ∞ ψ U)
+/-- **Integrable systems are invariant under reparametrization.** If `ψ` is smooth at the values of
+an integrable system `F`, with surjective derivatives there, between spaces of the same dimension,
+then `ψ ∘ F` is an integrable system. -/
+theorem comp_left (h : σ.IsIntegrableSystem F) (hψ : ∀ x, ContDiffAt ℝ ∞ ψ (F x))
     (hψF : ∀ x, Surjective (fderiv ℝ ψ (F x))) (hκ : Fintype.card κ = Fintype.card ι) :
     σ.IsIntegrableSystem (ψ ∘ F) where
-  contMDiff := (contMDiffOn_iff_contDiffOn.2 hψ).comp_contMDiff h.contMDiff hFU
-  poissonBracket_eq_zero a b x := by
-    have hF : MDifferentiableAt I 𝓘(ℝ, ι → ℝ) F x := (h.contMDiff x).mdifferentiableAt (by simp)
-    have hψx : DifferentiableAt ℝ ψ (F x) :=
-      ((hψ.contDiffAt (hU.mem_nhds (hFU x))).differentiableAt (by simp))
-    -- The differential of each component `ψ_c ∘ F` factors through `dF_x`.
-    have hker (c : κ) : (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker ≤ (mvfderiv I ((ψ ∘ F) · c) x).ker := by
-      intro v hv
-      have hψc : DifferentiableAt ℝ (fun z ↦ ψ z c) (F x) :=
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ ↦ ℝ) c).differentiableAt.comp _ hψx
-      rw [LinearMap.mem_ker] at hv ⊢
-      rw [ContinuousLinearMap.coe_coe] at hv ⊢
-      refine (mvfderiv_comp_apply_of_differentiableAt hψc hF v).trans ?_
-      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hv, map_zero]
-      exact (fderiv ℝ (fun z ↦ ψ z c) (F x)).map_zero
-    exact hσ.poissonBracket_eq_zero_of_ker_le (h.poissonBracket_eq_zero · · x) (hker a)
-      (hker b)
+  contMDiff := (h.isMomentumMap.comp_left hψ).contMDiff
+  poissonBracket_eq_zero := (h.isMomentumMap.comp_left hψ).poissonBracket_eq_zero
   dense_setOf_isRegularPoint := by
     refine h.dense_setOf_isRegularPoint.mono fun x hx ↦ ?_
-    have hψx : DifferentiableAt ℝ ψ (F x) :=
-      ((hψ.contDiffAt (hU.mem_nhds (hFU x))).differentiableAt (by simp))
+    have hψx : DifferentiableAt ℝ ψ (F x) := (hψ x).differentiableAt (by simp)
     rw [Set.mem_ofPred_eq] at hx
     rw [Set.mem_ofPred_eq, isRegularPoint_iff, mfderiv_comp x hψx.mdifferentiableAt
       (h.contMDiff x |>.mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp]

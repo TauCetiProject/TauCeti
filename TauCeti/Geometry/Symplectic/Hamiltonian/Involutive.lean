@@ -133,10 +133,10 @@ theorem poissonBracket_comp_eq_zero {ι : Type*} [Fintype ι] {F : M → ι → 
         fderiv ℝ φ (F x) ∘ F := funext fun y ↦
       (((fderiv ℝ φ (F x) : (ι → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ (F y)).trans
         (dotProduct_comm _ _)).symm
-    refine hamiltonianVectorField_eq_of_mvfderiv_eq (ContinuousLinearMap.ext fun v ↦ ?_)
-    rw [hL, mvfderiv_comp_apply_of_differentiableAt hφ hF,
-      mvfderiv_comp_apply_of_differentiableAt (fderiv ℝ φ (F x)).differentiableAt hF,
-      ContinuousLinearMap.fderiv]
+    rw [hL]
+    exact hamiltonianVectorField_comp_eq_of_mvfderiv_eq hF hφ.mdifferentiableAt
+      (fderiv ℝ φ (F x)).differentiableAt.mdifferentiableAt
+      (by rw [mvfderiv_eq_fderiv, mvfderiv_eq_fderiv, ContinuousLinearMap.fderiv])
   rw [poissonBracket_def, hX hφ, hX hφ', ← poissonBracket_def]
   exact poissonBracket_dotProduct_eq_zero (mdifferentiableAt_pi_space.1 hF) hcomm _ _
 
