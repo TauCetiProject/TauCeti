@@ -103,6 +103,22 @@ open CategoryTheory Limits
 
 universe u
 
+namespace AlgebraicGeometry
+
+/-- A property local at the target holds over the image of an open immersion if it holds
+on the pullback along that immersion. -/
+theorem IsZariskiLocalAtTarget.morphismRestrict_of_isPullback
+    {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
+    {X Y U V : Scheme.{u}} {q : V ⟶ X} {c : V ⟶ U} {f : X ⟶ Y} {b : U ⟶ Y}
+    [IsOpenImmersion b] (hbc : IsPullback q c f b) (hc : P c) :
+    P (f ∣_ b.opensRange) := by
+  refine (MorphismProperty.arrow_mk_iso_iff _ (morphismRestrictOpensRange _ b)).mpr ?_
+  refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp hc
+  rw [Iso.refl_hom, Category.comp_id]
+  exact hbc.isoPullback_hom_snd
+
+end AlgebraicGeometry
+
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 open TauCeti.AlgebraicGeometry
@@ -520,10 +536,7 @@ private theorem morphismProperty_blowupBaseChangeHom_of_forall_exists
     I.exists_isPullback_blowupBaseChangeHom_of_comparison g hU hU' e c hcs
   refine ⟨b.opensRange,
     Scheme.Hom.mem_opensRange.mpr (Set.mem_range.mp (hb (Set.mem_preimage.mpr hpU'))), ?_⟩
-  refine (MorphismProperty.arrow_mk_iso_iff _ (morphismRestrictOpensRange _ b)).mpr ?_
-  refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp hc
-  rw [Iso.refl_hom, Category.comp_id]
-  exact hbc.isoPullback_hom_snd
+  exact IsZariskiLocalAtTarget.morphismRestrict_of_isPullback hbc hc
 
 /-- **The blowup of the inverse image of the centre is a closed subscheme of the base change of
 the blowup**: for every morphism `g : X' ⟶ X`, the comparison

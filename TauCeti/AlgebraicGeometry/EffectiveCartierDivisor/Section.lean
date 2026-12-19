@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import TauCeti.RingTheory.Localization.Ideal
 public import TauCeti.RingTheory.Smooth.Section
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 
 /-!
@@ -117,12 +118,11 @@ theorem isEffectiveCartier_ker_of_comp_eq_id (hs : s ≫ f = 𝟙 S) [IsClosedIm
   -- Away from the closed image of `s`, the ideal of `s` is the unit ideal.
   obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVs⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open hx
     s.isClosedEmbedding.isClosed_range.isOpen_compl
-  have hbot : s ⁻¹ᵁ V = ⊥ := by
-    ext z
-    simpa using fun hz ↦ hVs hz ⟨z, rfl⟩
-  have : Subsingleton Γ(S, s ⁻¹ᵁ V) := hbot ▸ inferInstance
   refine ⟨⟨V, hV⟩, hxV, 1, IsSMulRegular.one _, ?_⟩
-  rw [Ideal.span_singleton_one, Scheme.Hom.ker_apply, RingHom.ker_eq_top_of_subsingleton]
+  rw [Ideal.span_singleton_one]
+  apply s.ker_ideal_eq_top_of_disjoint_support hV
+  rw [Scheme.Hom.support_ker, s.isClosedEmbedding.isClosed_range.closure_eq]
+  exact Set.disjoint_left.mpr hVs
 
 /-- **A section of a smooth relative curve is a relative effective Cartier divisor.** Let `s`
 be a section of `f : X ⟶ S` which is a closed immersion, and whose image lies in an open

@@ -108,8 +108,9 @@ private lemma smoothOfRelativeDimension_affineBlowupι_comp {d : ℕ}
     simpa only [Nat.card_fin] using
       Algebra.IsStandardSmoothOfRelativeDimension.mvPolynomial Γ(S, W) (Fin d)
   have := IsAffineOpen.isOpenImmersion_fromSpec W.property
-  simpa only [Nat.zero_add, Nat.add_zero] using
-    (inferInstance : SmoothOfRelativeDimension (0 + (d + 0)) _)
+  refine Nat.zero_add d ▸ ?_
+  exact smoothOfRelativeDimension_comp 0 d _ _
+    (hg := smoothOfRelativeDimension_comp d 0 _ _)
 
 private lemma exists_open_smoothOfRelativeDimension_blowup (d : ℕ) (hs : s ≫ f = 𝟙 S)
     [IsClosedImmersion s] [SmoothOfRelativeDimension d f] (p : s.ker.blowup) :
@@ -253,10 +254,7 @@ private lemma morphismProperty_exceptional_of_projSymmetricAlgebra
     exists_isPullback_exceptional_projSymmetricAlgebra_of_chart s (f := f) hs hchart
   have := IsAffineOpen.isOpenImmersion_fromSpec W.property
   refine ⟨W.property.fromSpec.opensRange, by rw [W.property.opensRange_fromSpec]; exact hyW, ?_⟩
-  refine (MorphismProperty.arrow_mk_iso_iff _
-      (morphismRestrictOpensRange _ W.property.fromSpec)).mpr
-    ((MorphismProperty.arrow_mk_iso_iff _ ?_).mp (hP W))
-  exact Arrow.isoMk hpb.isoPullback (Iso.refl _) (by simp)
+  exact IsZariskiLocalAtTarget.morphismRestrict_of_isPullback hpb (hP W)
 
 private lemma morphismProperty_exceptional_of_smooth
     (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
