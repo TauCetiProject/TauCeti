@@ -434,9 +434,11 @@ theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
     liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
     hA.horizontalLift_eq_op_holonomy_smul hc (hx₀.trans h₀) (h₁.symm.trans h₀)]
 
-/-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** The holonomy of
-`A` along a `C²` loop `γ` from time `s` to time `t`, based at `x₀`, is the image under the holonomy
-representation of the class of the continuous loop `τ ↦ γ (s + τ (t - s))`, `τ ∈ [0, 1]`. -/
+/-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Every element
+of the holonomy set `holonomySet A x₀` of `C²` loops based at `x₀` lies in the range of the
+holonomy representation `holonomy hp x₀ hx₀` of the fundamental group. (The proof realizes the
+holonomy of `γ` from time `s` to time `t` as the image of the class of the reparametrized loop
+`τ ↦ γ (s + τ (t - s))`, `τ ∈ [0, 1]`.) -/
 theorem holonomySet_subset_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
