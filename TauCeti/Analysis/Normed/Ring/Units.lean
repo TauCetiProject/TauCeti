@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Tactic.Linarith
 
 /-!
 # Units of normed rings
@@ -253,6 +255,48 @@ theorem norm_mul_sub_one_le_of_mul_eq_one {U V P Q : R} (hUV : U * V = 1) {η : 
     _ = η * (‖U‖ + ‖V‖ + η) := by ring
 
 end NormedRing
+
+open scoped commutatorElement
+
+namespace Units
+
+variable {R : Type*} [SeminormedRing R]
+
+/-- The Zassenhaus commutator bound in a seminormed ring. Both elements
+may be anywhere in the open ball of radius `1 / 2` around `1`.
+
+The proof adapts Mathlib's `norm_commutator_units_sub_one_le`. We use
+`Units.norm_mul_inv_le_two_mul` in place of the two inverse norm factors. -/
+theorem norm_commutator_sub_one_le {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 2⁻¹)
+    (hh : ‖(h : R) - 1‖ < 2⁻¹) :
+    ‖(↑⁅g, h⁆ : R) - 1‖ ≤ 8 * ‖(g : R) - 1‖ * ‖(h : R) - 1‖ := by
+  set a := (g : R) - 1 with ha
+  set b := (h : R) - 1 with hb
+  have hc : a * b - b * a = (g : R) * (h : R) - (h : R) * (g : R) := by
+    simp only [ha, hb, sub_one_mul, mul_sub_one]
+    abel
+  have he : (↑⁅g, h⁆ : R) - 1 =
+      (a * b - b * a) * (↑g⁻¹ : R) * (↑h⁻¹ : R) := by
+    rw [hc]
+    simp only [commutatorElement_def, Units.val_mul, sub_mul]
+    rw [mul_assoc (h : R) (g : R), Units.mul_inv, mul_one, Units.mul_inv]
+  have hab := (norm_sub_le (a * b) (b * a)).trans
+    (add_le_add (norm_mul_le a b) (norm_mul_le b a))
+  rw [mul_comm ‖b‖ ‖a‖] at hab
+  have hg' := g.norm_mul_inv_le_two_mul hg (a * b - b * a)
+  have hh' := h.norm_mul_inv_le_two_mul hh ((a * b - b * a) * (↑g⁻¹ : R))
+  rw [he]
+  linarith only [hh', hg', hab]
+
+/-- A commutator with a first element within distance `1 / 16` of `1` contracts
+the distance of the second element to `1` by a factor of at least two. -/
+theorem norm_commutator_sub_one_le_half {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 1 / 16)
+    (hh : ‖(h : R) - 1‖ < 2⁻¹) :
+    ‖(↑⁅g, h⁆ : R) - 1‖ ≤ ‖(h : R) - 1‖ / 2 := by
+  refine (norm_commutator_sub_one_le (g := g) (h := h) (hg.trans (by norm_num)) hh).trans ?_
+  linarith only [mul_le_mul_of_nonneg_right hg.le (norm_nonneg ((h : R) - 1))]
+
+end Units
 
 namespace TauCeti
 
