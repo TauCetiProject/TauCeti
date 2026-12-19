@@ -21,10 +21,10 @@ representations of any size, in every degree.
 
 ## Main results
 
-* `groupCohomology.cochainsFunctor_preservesLimits`: inhomogeneous cochains preserve limits of
-  representations.
-* `groupCohomology.functor_preservesLimitsOfShape`: `Hⁿ(G, -)` preserves limits of every exact
-  shape.
+* `TauCeti.groupCohomology.cochainsFunctor_preservesLimits`: inhomogeneous cochains preserve limits
+  of representations.
+* `TauCeti.groupCohomology.functor_preservesLimitsOfShape`: `Hⁿ(G, -)` preserves limits of every
+  exact shape.
 * `CategoryTheory.Limits.IsLimit.groupCohomologyPiEquiv`: the cohomology of a product of
   representations is the product of the cohomologies, by the maps that the projections induce.
 
@@ -41,16 +41,21 @@ open CategoryTheory Limits Opposite
 
 universe u
 
-namespace groupCohomology
+namespace TauCeti.groupCohomology
+
+open _root_.groupCohomology
 
 variable (k G : Type u) [CommRing k] [Group G]
 
 /-- The underlying set of the degree `n` inhomogeneous cochains is the set of functions from `Gⁿ`
 to the representation, naturally in the representation. -/
-def cochainsFunctorCompEvalCompForgetIso (n : ℕ) :
+private def cochainsFunctorCompEvalCompForgetIso (n : ℕ) :
     (cochainsFunctor k G ⋙ HomologicalComplex.eval _ _ n) ⋙ forget (ModuleCat k) ≅
       (forget₂ (Rep k G) (ModuleCat k) ⋙ forget (ModuleCat k)) ⋙ coyoneda.obj (op (Fin n → G)) :=
   NatIso.ofComponents (fun A ↦ (TypeCat.homEquiv (X := Fin n → G) (Y := A)).symm.toIso)
+    -- The degree `n` cochains of `A` are the module `(Fin n → G) → A` by definition. A morphism `f`
+    -- acts on them by postcomposition, which is `groupCohomology.cochainsMap_id_f_hom_eq_compLeft`
+    -- and also holds by definition.
     fun _ ↦ rfl
 
 /-- Inhomogeneous cochains preserve limits of representations. -/
@@ -61,14 +66,21 @@ instance cochainsFunctor_preservesLimits : PreservesLimits (cochainsFunctor k G)
       preservesLimitsOfShape_of_natIso (cochainsFunctorCompEvalCompForgetIso k G n).symm
     preservesLimitsOfShape_of_reflects_of_preserves _ (forget (ModuleCat k))
 
+/-- `Hⁿ(G, -)` is the functor of inhomogeneous cochains followed by the homology in degree `n`. -/
+private def functorIsoCochainsFunctorComp (n : ℕ) :
+    functor k G n ≅
+      cochainsFunctor k G ⋙ HomologicalComplex.homologyFunctor (ModuleCat k) _ n :=
+  -- `groupCohomology A n` is the homology of the cochain complex of `A`, and `groupCohomology.map`
+  -- is the map on homology of the cochain map, both by definition.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
+
 /-- `Hⁿ(G, -)` preserves limits of every shape whose limits of modules are exact. In particular, it
 preserves products. -/
 instance functor_preservesLimitsOfShape (n : ℕ) (J : Type u) [SmallCategory J]
     [HasExactLimitsOfShape J (ModuleCat.{u} k)] : PreservesLimitsOfShape J (functor k G n) :=
-  inferInstanceAs <| PreservesLimitsOfShape J
-    (cochainsFunctor k G ⋙ HomologicalComplex.homologyFunctor (ModuleCat k) _ n)
+  preservesLimitsOfShape_of_natIso (functorIsoCochainsFunctorComp k G n).symm
 
-end groupCohomology
+end TauCeti.groupCohomology
 
 namespace CategoryTheory.Limits.IsLimit
 
