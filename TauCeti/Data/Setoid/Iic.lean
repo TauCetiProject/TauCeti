@@ -61,6 +61,10 @@ def iicEquivPi (π : Setoid α) :
     ⟨fun ⟨c', hx, _, h⟩ => by
       obtain rfl : c' = c := hx.symm.trans x.property
       exact h, fun h => ⟨c, x.property, y.property, h⟩⟩
+  -- Both orders unfold by definition: `s ≤ t` in `Set.Iic π` is `s ≤ t` as setoids, i.e.
+  -- `∀ x y, s x y → t x y` (`Setoid.le_def`), while `≤` on the Pi type is pointwise (`Pi.le_def`)
+  -- and each component is `comap Subtype.val`, whose relation is `s x y` on the underlying
+  -- elements (`Setoid.comap_rel`). The two directions below only restate these unfoldings.
   map_rel_iff' {s t} := by
     constructor
     · intro h x y hxy

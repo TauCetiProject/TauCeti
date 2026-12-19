@@ -155,6 +155,57 @@ theorem correspondence_symm_top {α : Type*} (r : Setoid α) :
   Subtype.ext <| ext fun x y => by
     simp
 
+/-- The equivalence relations `y` that meet the relation with the two classes `{b}ᶜ` and `{b}`
+in `⊥` are `⊥` and the relations whose only nontrivial class is `{b, c}` for some `c ≠ b`. -/
+theorem inf_ker_eq_bot_iff {α : Type*} [DecidableEq α] (b : α) (y : Setoid α) :
+    y ⊓ ker (· = b) = ⊥ ↔ y = ⊥ ∨ ∃ c ≠ b, y = ker fun x => if x = b then c else x := by
+  have hiff : y ⊓ ker (· = b) = ⊥ ↔ ∀ x z, y x z → (x = b ↔ z = b) → x = z := by
+    simp only [← le_bot_iff, le_def, inf_iff_and, ker_def, eq_iff_iff, and_imp]
+  rw [hiff]
+  constructor
+  · intro h
+    by_cases hy : y = ⊥
+    · exact Or.inl hy
+    right
+    -- A pair of distinct related elements contains `b`; call the other one `c`.
+    obtain ⟨x, z, hxz, hne⟩ : ∃ x z, y x z ∧ x ≠ z := by
+      by_contra! H
+      exact hy (le_bot_iff.1 fun {u v} huv => by simpa using H u v huv)
+    obtain ⟨c, hcb, hbc⟩ : ∃ c ≠ b, y b c := by
+      by_cases hx : x = b
+      · subst hx
+        exact ⟨z, fun hz => hne hz.symm, hxz⟩
+      · have hz : z = b := by_contra fun hz => hne (h x z hxz (iff_of_false hx hz))
+        subst hz
+        exact ⟨x, hx, y.symm' hxz⟩
+    refine ⟨c, hcb, ext fun u v => ?_⟩
+    simp only [ker_def]
+    constructor
+    · intro huv
+      split_ifs with hu hv hv
+      · rfl
+      · subst hu
+        exact h c v (y.trans' (y.symm' hbc) huv) (iff_of_false hcb hv)
+      · subst hv
+        exact h u c (y.trans' huv hbc) (iff_of_false hu hcb)
+      · exact h u v huv (iff_of_false hu hv)
+    · intro huv
+      split_ifs at huv with hu hv hv
+      · rw [hu, hv]
+      · rw [hu, ← huv]
+        exact hbc
+      · rw [hv, huv]
+        exact y.symm' hbc
+      · rw [huv]
+  · rintro (rfl | ⟨c, -, rfl⟩) x z hxz hb
+    · exact hxz
+    · simp only [ker_def] at hxz
+      split_ifs at hxz with hx hz hz
+      · rw [hx, hz]
+      · exact absurd (hb.1 hx) hz
+      · exact absurd (hb.2 hz) hx
+      · exact hxz
+
 end Setoid
 
 namespace Quotient
