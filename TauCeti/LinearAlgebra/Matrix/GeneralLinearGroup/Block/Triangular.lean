@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Data.Set.BoolIndicator
@@ -178,6 +179,17 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
         simp only [Units.val_mul, Matrix.mul_apply, Finset.sum_mul, h_term]
     _ = (1 : Matrix n n R) i j := by simp
 
+/-- Conjugation by a block triangular unit preserves block unitriangular matrices. -/
+theorem blockUnitriangular_conj {d : GL n R} (hd : d ∈ blockTriangularGroup R lev)
+    {M : Matrix n n R} (hM : M.BlockUnitriangular lev) :
+    (d.val * M * d⁻¹.val).BlockUnitriangular lev := by
+  have hu := (Matrix.isUnit_iff_isUnit_det M).mpr hM.isUnit_det
+  have hm : hu.unit ∈ unitriangularSubgroup lev R := by
+    rw [mem_unitriangularSubgroup, IsUnit.unit_spec]
+    exact hM
+  have h := conj_mem_unitriangularSubgroup ((blockTriangularGroup R lev).inv_mem hd) hm
+  rwa [inv_inv, mem_unitriangularSubgroup, Units.val_mul, Units.val_mul, IsUnit.unit_spec] at h
+
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,
 in the sense that `f (q a) + a ∈ A`. Then some block upper unitriangular matrix `r` over `R`
@@ -286,6 +298,21 @@ variable {τ} in
 theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
     leviSubgroup τ R ≤ blockTriangularGroup R τ :=
   fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
+
+variable {τ} in
+/-- Each Levi element is block upper triangular. -/
+theorem blockTriangular_of_mem_leviSubgroup [LinearOrder α] {g : GL n R}
+    (hg : g ∈ leviSubgroup τ R) : g.val.BlockTriangular τ :=
+  mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hg)
+
+variable {τ} in
+/-- Taking the block diagonal part fixes a Levi element. -/
+theorem blockDiagonalPart_eq_self_of_mem_leviSubgroup [DecidableEq α] {g : GL n R}
+    (hg : g ∈ leviSubgroup τ R) : g.val.blockDiagonalPart τ = g.val := by
+  ext i j
+  by_cases h : τ i = τ j
+  · simp [Matrix.blockDiagonalPart_apply, h]
+  · simp [Matrix.blockDiagonalPart_apply, h, (mem_leviSubgroup τ).mp hg i j h]
 
 variable {τ} in
 /-- A block-diagonal element of `blockTriangularGroup R b` for the labelling `τ` lies in

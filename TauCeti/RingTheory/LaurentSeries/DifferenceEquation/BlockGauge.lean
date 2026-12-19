@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
 import Mathlib.Data.Fintype.Order
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
@@ -38,7 +37,8 @@ and Levi conjugation.
 
 ## References
 
-* J. Sauloy, *q-Stokes phenomenon* (2024), §3.1.
+* J. Sauloy, *Classification analytique locale des équations aux q-différences de pentes
+  arbitraires*, Ann. Fac. Sci. Toulouse **33** (2024), 647–679.
 * J.-P. Ramis, J. Sauloy and C. Zhang, *Local analytic classification of q-difference
   equations*, Astérisque **355** (2013), §3.1 and Appendix A.7.
 -/
@@ -119,12 +119,9 @@ theorem conj_scaleRowsBySlope_of_mem_leviSubgroup [CommRing R] [Fintype ι] [Dec
     · simp only [Matrix.map_apply, scaleRowsBySlope_apply, HahnSeries.C_apply,
         HahnSeries.single_mul_single, zero_add, add_zero, hik]
     · simp only [Matrix.map_apply, hD_off i k hik, map_zero, zero_mul]
-  let s : R →+ R⸨X⸩ := ⟨⟨HahnSeries.single (-μ i), map_zero _⟩, HahnSeries.single_add (-μ i)⟩
-  have hsingle (a : R) : HahnSeries.single (-μ i) a = s a := rfl
-  rw [hsum, Matrix.mul_apply, hsingle, map_sum]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [Matrix.mul_apply, Finset.sum_mul, map_sum]
-  rfl
+  rw [hsum, Matrix.mul_apply]
+  have hs (r : R) : HahnSeries.single (-μ i) r = HahnSeries.single.addMonoidHom (-μ i) r := rfl
+  simp only [Matrix.mul_apply, Finset.sum_mul, hs, map_sum]
 
 end Model
 
@@ -241,7 +238,7 @@ theorem blockDiffEquiv_apply [Fintype α] (q : Kˣ) {m n : ℤ} (hmn : m < n) (A
     blockDiffEquiv q hmn A B X = blockDiffOp q m n A B.val X := (rfl)
 
 /-- Applying `blockDiffOp` to the inverse solution recovers the right-hand side. -/
-theorem blockDiffOp_blockDiffEquiv_symm [Fintype α] (q : Kˣ) {m n : ℤ} (hmn : m < n)
+@[simp↓] theorem blockDiffOp_blockDiffEquiv_symm [Fintype α] (q : Kˣ) {m n : ℤ} (hmn : m < n)
     (A : Matrix α α K) (B : GL β K) (Y : Matrix α β K⸨X⸩) :
     blockDiffOp q m n A B.val ((blockDiffEquiv q hmn A B).symm Y) = Y :=
   (blockDiffEquiv q hmn A B).apply_symm_apply Y
@@ -283,13 +280,8 @@ private theorem toBlock_map_rescale_mul_sub_mul (q : Kˣ) {μ : ι → ℤ} {C :
     toSquareBlock_eq_smul_of_apply_eq n hA₁_diag,
     toSquareBlock_eq_smul_of_apply_eq m hA₂_diag,
     blockDiffOp_apply, BlockTriangularGroup.coe_diagBlock, BlockTriangularGroup.coe_diagBlock]
-  rfl
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem exists_slope_gap_bound [Finite ι] (μ : ι → ℤ) :
-    ∃ N : ℕ, ∀ i j, μ j - μ i ≤ N := by
-  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
-  exact ⟨N, fun i j ↦ (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))⟩
+  -- Restricting the mapped matrix to a block maps the same entries as restricting first.
+  congr 2
 
 private theorem step_blockUnitriangular_upto (q : Kˣ) {μ : ι → ℤ} {C : GL ι K}
     (hC : C.val.BlockTriangular μ) {A₁ A₂ G : Matrix ι ι K⸨X⸩}
@@ -400,7 +392,8 @@ private theorem eq_of_blockUnitriangular_upto (q : Kˣ) {μ : ι → ℤ} {C : G
           (diagBlock μ n ⟨C, mem_blockTriangularGroup_iff.mpr hC⟩).val
           ((G₁ - G₂).toBlock (fun a ↦ μ a = m) (fun b ↦ μ b = n)) = 0 := by
         rw [← hlin]
-        exact Matrix.ext fun _ _ ↦ rfl
+        ext i j
+        simp
       have hbij := blockDiffOp_bijective q (by omega : m < n)
         (diagBlock μ m ⟨C, mem_blockTriangularGroup_iff.mpr hC⟩).val
         (diagBlock μ n ⟨C, mem_blockTriangularGroup_iff.mpr hC⟩)
@@ -419,7 +412,11 @@ theorem existsUnique_blockUnitriangular_map_rescale_mul_eq (q : Kˣ) {μ : ι �
     (hA₂_tri : A₂.BlockTriangular μ)
     (hA₂_diag : ∀ i j, μ i = μ j → A₂ i j = scaleRowsBySlope μ C.val i j) :
     ∃! G : Matrix ι ι K⸨X⸩, G.BlockUnitriangular μ ∧ G.map (rescale q) * A₁ = A₂ * G := by
-  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
+  let gap (p : ι × ι) := (μ p.2 - μ p.1).toNat
+  let N := Finset.univ.sup gap
+  have hN (i j : ι) : μ j - μ i ≤ N :=
+    (Int.self_le_toNat _).trans (Int.ofNat_le.mpr
+      (Finset.le_sup (f := gap) (Finset.mem_univ (i, j))))
   obtain ⟨G, hG, heq⟩ :=
     exists_blockUnitriangular_upto q hC hA₁_tri hA₁_diag hA₂_tri hA₂_diag N
   have hGeq : G.map (rescale q) * A₁ = A₂ * G := Matrix.ext fun i j ↦ heq i j (hN i j)
@@ -546,28 +543,29 @@ theorem formalGauge_eq_mul_of_gauge (q : Kˣ) {μ : ι → ℤ} {C : GL ι K}
 private theorem blockUnitriangular_conj_levi {μ : ι → ℤ} {D : GL ι K}
     (hD : D ∈ leviSubgroup μ K) {F : Matrix ι ι K⸨X⸩} (hF : F.BlockUnitriangular μ) :
     (D.val.map (algebraMap K K⸨X⸩) * F * D⁻¹.val.map (algebraMap K K⸨X⸩)).BlockUnitriangular μ := by
-  let FGL : GL ι K⸨X⸩ := ((Matrix.isUnit_iff_isUnit_det F).mpr hF.isUnit_det).unit
-  have hF_uni : FGL ∈ unitriangularSubgroup μ K⸨X⸩ := by
-    rw [mem_unitriangularSubgroup]
-    exact hF
-  have hD_bt : D⁻¹.map (algebraMap K K⸨X⸩) ∈ blockTriangularGroup K⸨X⸩ μ :=
-    mem_blockTriangularGroup_iff.mpr
-      ((mem_blockTriangularGroup_iff.mp
-        (leviSubgroup_le_blockTriangularGroup ((leviSubgroup μ K).inv_mem hD))).map _)
-  have hconj : ((D⁻¹.map (algebraMap K K⸨X⸩))⁻¹ * FGL * D⁻¹.map (algebraMap K K⸨X⸩)).val
-      |>.BlockUnitriangular μ := by
-    rw [← mem_unitriangularSubgroup (lev := μ)]
-    exact conj_mem_unitriangularSubgroup hD_bt hF_uni
-  have hmat : ((D⁻¹.map (algebraMap K K⸨X⸩))⁻¹ * FGL * D⁻¹.map (algebraMap K K⸨X⸩)).val =
-      D.val.map (algebraMap K K⸨X⸩) * F * D⁻¹.val.map (algebraMap K K⸨X⸩) := by
-    rw [← map_inv, inv_inv, Units.val_mul, Units.val_mul,
-      Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_map_apply]
-    rfl
-  exact hmat ▸ hconj
+  have hd : D.map (algebraMap K K⸨X⸩) ∈ blockTriangularGroup K⸨X⸩ μ :=
+    mem_blockTriangularGroup_iff.mpr ((blockTriangular_of_mem_leviSubgroup hD).map _)
+  simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
+    using blockUnitriangular_conj hd hF
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Mapping a constant matrix into Laurent series is entrywise constant inclusion. -/
+theorem map_algebraMap_eq_map_C (M : Matrix ι ι K) :
+    M.map (algebraMap K K⸨X⸩) = M.map HahnSeries.C :=
+  Matrix.ext fun i j ↦ _root_.LaurentSeries.algebraMap_apply K (M i j)
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Rescaling fixes constant matrices. -/
+@[simp↓] theorem map_rescale_map_algebraMap (q : Kˣ) (M : Matrix ι ι K) :
+    (M.map (algebraMap K K⸨X⸩)).map (rescale q) = M.map (algebraMap K K⸨X⸩) :=
+  Matrix.ext fun i j ↦ by
+    -- The Hahn series scalar action differs definitionally from the algebra action.
+    simp only [Matrix.map_apply, _root_.LaurentSeries.algebraMap_apply, HahnSeries.C_apply,
+      rescale_single, zpow_zero, Units.val_one, one_mul]
 
 /-- Conjugating a system by a constant Levi element `D ∈ leviSubgroup μ K` conjugates its
 `formalGauge` by `D`. -/
-theorem formalGauge_conj_levi (q : Kˣ) {μ : ι → ℤ} {C D : GL ι K}
+theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : GL ι K}
     (hC : C.val.BlockTriangular μ) (hD : D ∈ leviSubgroup μ K) {A : Matrix ι ι K⸨X⸩}
     (hA_tri : A.BlockTriangular μ)
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j)
@@ -585,22 +583,16 @@ theorem formalGauge_conj_levi (q : Kˣ) {μ : ι → ℤ} {C D : GL ι K}
   let F := formalGauge q hC hA_tri hA_diag
   have hDFD_uni : (D' * F * Di').BlockUnitriangular μ :=
     blockUnitriangular_conj_levi hD (blockUnitriangular_formalGauge q hC hA_tri hA_diag)
-  have hmap_const (M : Matrix ι ι K) :
-      (M.map (algebraMap K K⸨X⸩)).map (rescale q) = M.map (algebraMap K K⸨X⸩) :=
-    Matrix.ext fun i j ↦ by
-      simp only [Matrix.map_apply, _root_.LaurentSeries.algebraMap_apply, HahnSeries.C_apply,
-        rescale_single, zpow_zero, Units.val_one, one_mul]
   have hDiD : Di' * D' = 1 := by
     dsimp only [D', Di']
     rw [← Matrix.map_mul, D.inv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
-  have hD_C : D' = D.val.map HahnSeries.C :=
-    Matrix.ext fun i j ↦ _root_.LaurentSeries.algebraMap_apply K (D.val i j)
-  have hDi_C : Di' = D⁻¹.val.map HahnSeries.C :=
-    Matrix.ext fun i j ↦ _root_.LaurentSeries.algebraMap_apply K (D⁻¹.val i j)
+  have hD_C : D' = D.val.map HahnSeries.C := map_algebraMap_eq_map_C _
+  have hDi_C : Di' = D⁻¹.val.map HahnSeries.C := map_algebraMap_eq_map_C _
   have heq : (D' * F * Di').map (rescale q) * scaleRowsBySlope μ (D * C * D⁻¹).val =
       (D' * A * Di') * (D' * F * Di') := by
     rw [Units.val_mul, Units.val_mul, ← conj_scaleRowsBySlope_of_mem_leviSubgroup C.val hD,
-      ← hD_C, ← hDi_C, Matrix.map_mul, Matrix.map_mul, hmap_const D.val, hmap_const D⁻¹.val]
+      ← hD_C, ← hDi_C, Matrix.map_mul, Matrix.map_mul, map_rescale_map_algebraMap,
+      map_rescale_map_algebraMap]
     calc
       D' * F.map (rescale q) * Di' * (D' * scaleRowsBySlope μ C.val * Di')
           = D' * (F.map (rescale q) * (Di' * D') * scaleRowsBySlope μ C.val) * Di' := by

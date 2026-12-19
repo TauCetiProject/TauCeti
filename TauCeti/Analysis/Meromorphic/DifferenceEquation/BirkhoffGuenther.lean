@@ -800,47 +800,6 @@ theorem eq_one_and_eq_of_isBirkhoffGuenther (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
   exact ⟨(Matrix.ext fun i j ↦ (he i j (hN i j)).1).symm,
     Matrix.ext fun i j ↦ (he i j (hN i j)).2⟩
 
-private theorem target_triangular_and_diagonal_of_gauge (q : 𝕜ˣ) {μ : ι → ℤ}
-    {A B G : Matrix ι ι K} (hA : A.BlockTriangular μ) (hG : G.BlockUnitriangular μ)
-    (he : G.map (rescale q) * A = B * G) :
-    B.BlockTriangular μ ∧ ∀ m, B.toSquareBlock μ m = A.toSquareBlock μ m := by
-  have hGmap := hG.map (rescale q)
-  have hb : B = (G.map (rescale q) * A) * G⁻¹ := by
-    rw [he, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG.isUnit_det, Matrix.mul_one]
-  refine ⟨hb ▸ (hGmap.blockTriangular.mul hA).mul hG.inv.blockTriangular, fun m ↦ ?_⟩
-  rw [hb, (hGmap.blockTriangular.mul hA).toSquareBlock_mul hG.inv.blockTriangular,
-    hGmap.blockTriangular.toSquareBlock_mul hA, hGmap.toSquareBlock_eq_one,
-    hG.inv.toSquareBlock_eq_one, Matrix.one_mul, Matrix.mul_one]
-
-/-- From a block upper triangular source with the graded diagonal blocks of a Levi element,
-there is at most one block upper unitriangular gauge to a fixed target for any unit dilation. -/
-theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
-    (hC : C ∈ leviSubgroup μ 𝕜) {A₁ A₂ G₁ G₂ : Matrix ι ι K} (hA₁_tri : A₁.BlockTriangular μ)
-    (hA₁_diag : ∀ i j, μ i = μ j → A₁ i j = scaleRowsBySlope μ C.val i j)
-    (hG₁ : G₁.BlockUnitriangular μ) (heq₁ : G₁.map (rescale q) * A₁ = A₂ * G₁)
-    (hG₂ : G₂.BlockUnitriangular μ) (heq₂ : G₂.map (rescale q) * A₁ = A₂ * G₂) :
-    G₁ = G₂ := by
-  obtain ⟨hA₂_tri, hblocks⟩ := target_triangular_and_diagonal_of_gauge q hA₁_tri hG₁ heq₁
-  have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
-    (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
-  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
-  suffices h : ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → G₁ i j = G₂ i j from
-    Matrix.ext fun i j ↦ h N i j (hN i j)
-  refine slope_gap_induction μ (fun i j ↦ G₁ i j = G₂ i j) ?_ ?_
-  · intro i j h
-    rw [(blockUnitriangular_iff_forall_le.mp hG₁) i j (by omega),
-      (blockUnitriangular_iff_forall_le.mp hG₂) i j (by omega)]
-  · intro n ih i j he
-    let m := μ i
-    have hgap : m < m + (n + 1 : ℤ) := by omega
-    have hstep := bg_diff_block_eq q hC hA₁_tri hA₁_diag hA₂_tri hA₂_diag heq₁ hG₂ heq₂ n
-      (fun a b hab ↦ ⟨ih a b hab, rfl⟩) m
-    have hself : diffBlock μ m (m + (n + 1 : ℤ)) A₂ A₂ = 0 :=
-      Matrix.ext fun a b ↦ by simp [diffBlock_apply]
-    rw [hself, sub_zero, ← map_zero (blockDiffOp q m _ _ _)] at hstep
-    have hzero := blockDiffOp_injective q hgap _ _ hstep
-    exact sub_eq_zero.mp (congrFun (congrFun hzero ⟨i, rfl⟩) ⟨j, by omega⟩)
-
 end NormalForm
 
 section Coordinates
