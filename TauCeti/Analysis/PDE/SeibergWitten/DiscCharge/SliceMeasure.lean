@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Measure.NewtonMoments
 public import TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Data.ENNReal.Real
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -654,7 +654,8 @@ theorem posSliceMeasure_sliceDensity_prodMk {z : X}
   congr 1
   funext w
   by_cases hw : w ∈ closedBall (0 : ℂ) R
-  · rw [indicator_of_mem hw, sliceDensity_prodMk, ENNReal.ofReal_posPart_div (by positivity)]
+  · rw [indicator_of_mem hw, sliceDensity_prodMk, ENNReal.ofReal_div_of_pos (by positivity),
+      ENNReal.ofReal_posPart, ← ENNReal.ofReal_div_of_pos (by positivity)]
     simp [div_eq_inv_mul]
   · rw [indicator_of_notMem hw]
     simp [hΘ w hw]
@@ -672,7 +673,8 @@ theorem negSliceMeasure_sliceDensity_prodMk {z : X}
   funext w
   by_cases hw : w ∈ closedBall (0 : ℂ) R
   · rw [indicator_of_mem hw, sliceDensity_prodMk, ← posPart_neg,
-      ENNReal.ofReal_posPart_div (by positivity)]
+      ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_posPart,
+      ← ENNReal.ofReal_div_of_pos (by positivity)]
     simp [div_eq_inv_mul]
   · rw [indicator_of_notMem hw]
     simp [hΘ w hw]
