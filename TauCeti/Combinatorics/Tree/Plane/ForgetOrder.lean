@@ -83,10 +83,11 @@ theorem forgetPlane_surjective : Function.Surjective (forgetPlane (α := Unit)) 
 @[simp] theorem height_forgetPlane (t : PlaneTree α) : t.forgetPlane.height = t.height := by
   induction t using PlaneTree.rec' with
   | step a ts ih =>
+    -- On ℕ the supremum operation in the multiset fold is definitionally max.
     rw [forgetPlane_node, ButcherTree.height_node, Multiset.map_coe, Multiset.sup_coe,
-      List.map_map, height_node]
+      Nat.bot_eq_zero, List.map_map, height_node]
     exact congrArg (List.foldr max 0) (List.map_congr_left fun u hu ↦
-      congrArg Nat.succ (ih u hu))
+      congrArg (· + 1) (ih u hu))
 
 /-- The plane ball at every radius projects to the unordered ball at that radius. -/
 @[simp] theorem forgetPlane_truncate_toLocallyFinite (r : ℕ) (t : PlaneTree α) :
