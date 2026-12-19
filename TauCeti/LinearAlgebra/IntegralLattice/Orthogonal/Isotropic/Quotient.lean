@@ -164,6 +164,12 @@ theorem isotropicQuotientMap_eq_zero_iff (L : IntegralLattice V) [L.IsNondegener
   simpa only [LinearMap.mem_ker, Submodule.mem_comap, Submodule.coe_subtype] using
     SetLike.ext_iff.mp (L.ker_isotropicQuotientMap hδ) x
 
+private theorem range_restrictMap_orthogonal_span_singleton (L : IntegralLattice V) (δ : L) :
+    LinearMap.range (L.restrictMap (L.integralForm.orthogonal (ℤ ∙ δ))) =
+      L.form.orthogonal (ℚ ∙ (δ : V)) := by
+  rw [L.range_restrictMap_orthogonal, L.range_restrictMap, Submodule.map_span,
+    Set.image_singleton, Submodule.subtype_apply, Submodule.span_span_of_tower]
+
 /-- The restricted form on the orthogonal hyperplane has radical the given isotropic line. -/
 theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V)
     [L.IsNondegenerate] {δ : L} (h0 : L.integralForm δ δ = 0) :
@@ -173,11 +179,11 @@ theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V
   let S := L.integralForm.orthogonal (ℤ ∙ δ)
   let f := L.restrictMap S
   let D := ℚ ∙ (δ : V)
-  have hrange : LinearMap.range f = L.form.orthogonal D := by
-    rw [L.range_restrictMap_orthogonal, L.range_restrictMap, Submodule.map_span,
-      Set.image_singleton, Submodule.subtype_apply, Submodule.span_span_of_tower]
+  have hrange : LinearMap.range f = L.form.orthogonal D :=
+    L.range_restrictMap_orthogonal_span_singleton δ
   have horth : L.form.orthogonal (LinearMap.range f) = D := by
     rw [hrange, L.form.orthogonal_orthogonal L.form_nondegenerate L.isSymm.isRefl]
+  show (L.restrict S).radical.map f = D
   ext v
   rw [← horth, Submodule.mem_map, LinearMap.BilinForm.mem_orthogonal_iff]
   constructor
@@ -204,9 +210,8 @@ theorem finrank_isotropicQuotient_add_two (L : IntegralLattice V) [L.IsNondegene
   let S := L.integralForm.orthogonal (ℤ ∙ δ)
   let f := L.restrictMap S
   let D := ℚ ∙ (δ : V)
-  have hrange : LinearMap.range f = L.form.orthogonal D := by
-    rw [L.range_restrictMap_orthogonal, L.range_restrictMap, Submodule.map_span,
-      Set.image_singleton, Submodule.subtype_apply, Submodule.span_span_of_tower]
+  have hrange : LinearMap.range f = L.form.orthogonal D :=
+    L.range_restrictMap_orthogonal_span_singleton δ
   have hline : Module.finrank ℚ D = 1 :=
     finrank_span_singleton (fun h ↦ hδ (Subtype.ext h))
   have hperp := L.form.finrank_orthogonal L.form_nondegenerate D
