@@ -40,7 +40,7 @@ quotient of δ^⊥ and the saturation index. The splitting and divisibility resu
 * `TauCeti.IntegralLattice.NullCycle.ambientQuot`, `spanQuot`: the nondegenerate quotients of
   `δ^⊥` by its radical (which is `ℤδ` when `L` is nondegenerate; see `toAmbientQuot_eq_zero_iff`)
   and `M / ℤδ`.
-* `TauCeti.IntegralLattice.NullCycle.Splitting`: a splitting vector `e ∈ L` with `e · δ = 1`.
+* `TauCeti.IntegralLattice.NullCycle.saturationIndex`: the order of the torsion in L/M.
 
 ## Main results
 
