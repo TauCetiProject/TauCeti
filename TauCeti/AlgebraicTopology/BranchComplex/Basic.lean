@@ -223,8 +223,9 @@ theorem dualDim_add_one_eq_coneDim_iff : B.dualDim + 1 = B.coneDim ↔ B.coneDim
       have hpos : 0 < B.coneDim := lt_of_le_of_ne (by simpa using le_coneDim hm) h.symm
       rw [Nat.cast_zero]
       obtain ⟨n₀, hn₀⟩ := coneDim_pos_iff.mp hpos
-        by rw [← WithBot.coe_natCast]; exact WithBot.coe_nonneg.mpr zero_le
-        WithBot.coe_nonneg.mpr zero_le
+      have hle : (0 : WithBot ℕ∞) ≤ ((n₀ + 1 : ℕ) : WithBot ℕ∞) := by
+        rw [← WithBot.coe_natCast]
+        exact WithBot.coe_nonneg.mpr zero_le
       exact hle.trans (le_iSup_of_le n₀ (by simp [hn₀, add_comm]))
     | succ k =>
       exact le_iSup_of_le k (by simp [hm, add_comm])
