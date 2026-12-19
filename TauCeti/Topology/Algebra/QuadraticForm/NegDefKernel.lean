@@ -64,7 +64,7 @@ namespace QuadraticMap
 
 /-- In coordinates `e : V ≃ₗ[ℝ] W`, a nonzero `x` with `Q x ≥ 0` rescales to the unit vector
 `‖e x‖⁻¹ • e x`, at which `Q ∘ e.symm` is still nonnegative. -/
-theorem norm_inv_smul_mem_sphere_inter {V W : Type*} [AddCommGroup V] [Module ℝ V]
+theorem norm_inv_smul_mem_sphere_inter {V W : Type*} [AddCommMonoid V] [Module ℝ V]
     [NormedAddCommGroup W] [NormedSpace ℝ W] (Q : QuadraticForm ℝ V) (e : V ≃ₗ[ℝ] W) {x : V}
     (hx : x ≠ 0) (hQ : 0 ≤ Q x) :
     ‖e x‖⁻¹ • e x ∈ Metric.sphere 0 1 ∩ {y | 0 ≤ Q (e.symm y)} := by
