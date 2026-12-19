@@ -227,7 +227,7 @@ variable (x : X)
 /-- The isotropy arrow of `D` at `q x` carrying `g · x` back to `x`, for an isotropy arrow `g` of
 `C` at `p x`. -/
 private def isotropyFun (g : Isotropy C (p x)) : Isotropy D (q x) :=
-  ⟨hD.div (g • (⟨x, rfl⟩ : {y // p y = p x})).property,
+  ⟨hD.div ((p_act g.arrow x g.left_eq).trans g.right_eq),
     (hD.div_left _).trans (hb.apply_act_left _ _ _), hD.div_right _⟩
 
 private theorem act_isotropyFun (g : Isotropy C (p x)) :
@@ -267,13 +267,15 @@ private theorem isotropyFun_mul (g g' : Isotropy C (p x)) :
     act_isotropyFun hb hD x g'
   -- `y = g' · x` and `z = g · y = (g * g') · x` lie over `p x` and over `q x`.
   set y := act g'.arrow x g'.left_eq
-  have hy : p y = p x := (g' • (⟨x, rfl⟩ : {y // p y = p x})).property
+  have hy : p y = p x := (p_act _ _ _).trans g'.right_eq
   have hqy : q y = q x := hb.apply_act_left _ _ _
   have hg : g.arrow.left = p y := g.left_eq.trans hy.symm
   set z := act g.arrow y hg
   have hqz : q z = q x := (hb.apply_act_left _ _ _).trans hqy
   have hz : act (g * g').arrow x (g * g').left_eq = z :=
-    congrArg Subtype.val (mul_smul g g' (⟨x, rfl⟩ : {y // p y = p x}))
+    (coe_smul (g * g') (⟨x, rfl⟩ : {y // p y = p x})).symm.trans <|
+      (congrArg Subtype.val (mul_smul g g' (⟨x, rfl⟩ : {y // p y = p x}))).trans <|
+        (coe_smul g _).trans (act_congr rfl (coe_smul g' _) _ _)
   rw [isotropyFun_eq_iff hb hD x _ _ ((k * k').left_eq.trans (hb.apply_act_left _ _ _).symm)]
   -- `(k * k') · z = k · (k' · (g · y)) = k · (g · (k' · y)) = k · (g · x) = x`.
   have h₁ : k.arrow.left = q (act k'.arrow z (k'.left_eq.trans hqz.symm)) :=
@@ -284,7 +286,9 @@ private theorem isotropyFun_mul (g g' : Isotropy C (p x)) :
     k.left_eq.trans ((hb.apply_act_left _ _ _).trans ((p_act _ _ _).trans k'.right_eq)).symm
   calc _ = act (k * k').arrow z ((k * k').left_eq.trans hqz.symm) := act_congr rfl hz _ _
     _ = act k.arrow (act k'.arrow z (k'.left_eq.trans hqz.symm)) h₁ :=
-      congrArg Subtype.val (mul_smul k k' (⟨z, hqz⟩ : {y // q y = q x}))
+      (coe_smul (k * k') (⟨z, hqz⟩ : {y // q y = q x})).symm.trans <|
+        (congrArg Subtype.val (mul_smul k k' (⟨z, hqz⟩ : {y // q y = q x}))).trans <|
+          (coe_smul k _).trans (act_congr rfl (coe_smul k' _) _ _)
     _ = act k.arrow (act g.arrow (act k'.arrow y (k'.left_eq.trans hqy.symm)) h₂) h₃ :=
       act_congr rfl (hb.act_act g.arrow k'.arrow y hg _).symm _ _
     _ = act k.arrow (act g.arrow x g.left_eq) (hD.div_left _) :=
