@@ -56,9 +56,9 @@ localization is.
   graded ring homomorphism restrict the ordinary localization maps.
 * `HomogeneousLocalization.Away.lift_comp_map`: `lift` is compatible with the map induced by a
   graded ring homomorphism.
-* `GradedRingHom.mem_ker_awayMap_iff` describes the kernel of `Away.map F s` for homogeneous
-  `s` by representatives `x / sⁿ` with `n > 0` and `F x = 0`.
-* `GradedRingHom.ker_homogeneousLocalizationAwayMap_le_ker_iff` says that a ring homomorphism
+* `HomogeneousLocalization.Away.mem_ker_map_iff` describes the kernel of
+  `Away.map F s` for homogeneous `s` by representatives `x / sⁿ` with `n > 0` and `F x = 0`.
+* `HomogeneousLocalization.Away.ker_map_le_ker_iff` says that a ring homomorphism
   kills this kernel exactly when it kills each such representative.
 * `HomogeneousLocalization.Away.map_surjective`: a surjective graded ring homomorphism induces
   surjections of homogeneous localizations at homogeneous elements.
@@ -206,8 +206,7 @@ theorem Away.lift_comp_map (φ : B →+* R) (F : 𝒜 →+*ᵍ ℬ) {s : A} (hs 
 
 /-- For `s` homogeneous of degree `d`, an element belongs to the kernel of `Away.map φ s`
 exactly when it has a representative `x / sⁿ` with `n > 0`, `x` of degree `n • d` and `φ x = 0`. -/
-theorem _root_.GradedRingHom.mem_ker_awayMap_iff (φ : 𝒜 →+*ᵍ ℬ) {s : A} {d : ι}
-    (hs : s ∈ 𝒜 d) {z : Away 𝒜 s} :
+theorem Away.mem_ker_map_iff (φ : 𝒜 →+*ᵍ ℬ) {s : A} {d : ι} (hs : s ∈ 𝒜 d) {z : Away 𝒜 s} :
     z ∈ RingHom.ker (Away.map φ s) ↔
       ∃ n : ℕ, 0 < n ∧ ∃ (x : A) (hx : x ∈ 𝒜 (n • d)), φ x = 0 ∧ z = Away.mk 𝒜 hs n x hx := by
   constructor
@@ -228,17 +227,16 @@ theorem _root_.GradedRingHom.mem_ker_awayMap_iff (φ : 𝒜 →+*ᵍ ℬ) {s : A
 
 /-- For `s` homogeneous of degree `d`, the kernel of `Away.map φ s` lies in the kernel of `g`
 exactly when `g` kills every fraction `x / sⁿ` with `n > 0`, `x` of degree `n • d` and `φ x = 0`. -/
-theorem _root_.GradedRingHom.ker_homogeneousLocalizationAwayMap_le_ker_iff
-    {D : Type*} [Semiring D] (φ : 𝒜 →+*ᵍ ℬ) {s : A} {d : ι} (hs : s ∈ 𝒜 d)
-    (g : Away 𝒜 s →+* D) :
+theorem Away.ker_map_le_ker_iff {D : Type*} [Semiring D] (φ : 𝒜 →+*ᵍ ℬ) {s : A} {d : ι}
+    (hs : s ∈ 𝒜 d) (g : Away 𝒜 s →+* D) :
     RingHom.ker (Away.map φ s) ≤ RingHom.ker g ↔
       ∀ (n : ℕ), 0 < n → ∀ (x : A) (hx : x ∈ 𝒜 (n • d)),
         φ x = 0 → g (Away.mk 𝒜 hs n x hx) = 0 := by
   constructor
   · intro h n hn x hx hφ
-    exact RingHom.mem_ker.mp (h ((φ.mem_ker_awayMap_iff hs).mpr ⟨n, hn, x, hx, hφ, rfl⟩))
+    exact RingHom.mem_ker.mp (h ((Away.mem_ker_map_iff φ hs).mpr ⟨n, hn, x, hx, hφ, rfl⟩))
   · intro h z hz
-    obtain ⟨n, hn, x, hx, hφ, rfl⟩ := (φ.mem_ker_awayMap_iff hs).mp hz
+    obtain ⟨n, hn, x, hx, hφ, rfl⟩ := (Away.mem_ker_map_iff φ hs).mp hz
     exact RingHom.mem_ker.mpr (h n hn x hx hφ)
 
 /-- A surjective graded ring homomorphism `F` induces a surjection `A_{(s)} →+* B_{(F s)}` for
