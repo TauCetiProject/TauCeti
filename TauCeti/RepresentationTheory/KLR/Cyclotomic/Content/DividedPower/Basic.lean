@@ -283,6 +283,8 @@ instance [Module.Finite k M] :
     ((isIdempotentElem_mkAlgHom_contentIdempotent (β + Finsupp.single i m)).compressAlgHom k
       (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m)))
     (fun _ _ ha ↦ compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ _ ha)).obj M
+  -- Restricting scalars and shifting preserve the underlying k-module; the corner
+  -- carrier is definitionally the image of multiplication by the divided-power idempotent.
   exact inferInstanceAs (Module.Finite k
     ↥(dividedPowerConcatIdempotent P Λ β i m • (⊤ : Submodule k N)))
 

@@ -124,23 +124,6 @@ section Pairing
 variable [Field k] (P : Parameters A k) [Fact P.IsHomogeneous]
   (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) (m : ℕ)
 
-private def dividedPowerRestrictionShiftIso
-    (N : GradedModuleCat.{max u₁ u₂} (contentGradedPiece P Λ
-      (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m))) :
-    (restrictScalars (contentDividedPowerInductionMap P Λ β i m)
-      (fun _ _ hx ↦ contentDividedPowerInductionMap_mem_grading P Λ β i m hx)).obj
-      ((isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m).gradedCornerObj
-        (contentDividedPowerConcatIdempotent_mem_contentGradedPiece P Λ β i m) N) ≅
-    ((gradedDividedPowerRestriction P Λ β i m).obj N).shiftObj
-      (-((A.symmetrizer i : ℤ) * (m * (1 - A.corootPairing Λ β i) + m.choose 2))) :=
-  isoMk (gradedDividedPowerRestrictionLinearEquiv P Λ β i m N) fun p x ↦ by
-    rw [mem_shiftObj_piece_iff, mem_gradedDividedPowerRestriction_obj_piece_iff,
-      gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionLinearEquiv]
-    simp only [sub_neg_eq_add, add_sub_cancel_right]
-    exact IsIdempotentElem.mem_gradedCornerObj_piece_iff
-      (isIdempotentElem_contentDividedPowerConcatIdempotent P Λ β i m)
-      (contentDividedPowerConcatIdempotent_mem_contentGradedPiece P Λ β i m) N
-
 /-- Frobenius reciprocity for normalized divided-power induction on graded Hom coordinates.
 The exponent is the sum of the shifts of induction and restriction. -/
 theorem gradedHomShiftCoordinate_gradedDividedPowerInductionK0
@@ -155,10 +138,9 @@ theorem gradedHomShiftCoordinate_gradedDividedPowerInductionK0
         gradedHomShiftCoordinate ((gradedDividedPowerRestriction P Λ β i m).obj N) x := by
   rw [gradedDividedPowerInductionK0, LinearMap.smul_apply, map_smul, smul_eq_mul,
     IsIdempotentElem.gradedHomShiftCoordinate_gradedFiniteProjectiveModulesK0Induction]
-  -- The generic coordinate uses the corner functor's object; the comparison uses its
-  -- characteristic corner object, which agrees after unfolding the functor.
-  erw [LinearMap.congr_fun
-    (Iso.gradedHomShiftCoordinate_congr (dividedPowerRestrictionShiftIso P Λ β i m N)) x,
+  have e := (gradedDividedPowerRestrictionShiftIso P Λ β i m).app N
+  dsimp only [Functor.comp_obj, shiftFunctor_obj] at e
+  rw [LinearMap.congr_fun (Iso.gradedHomShiftCoordinate_congr e) x,
     gradedHomShiftCoordinate_shiftObj, neg_neg, ← mul_assoc, ← T_add]
   congr 2
   ring
