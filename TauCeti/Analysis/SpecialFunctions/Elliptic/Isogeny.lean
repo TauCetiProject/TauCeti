@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Endomorphism
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.ScalarMap
@@ -501,6 +502,20 @@ theorem pointMapHom_leftOrderEquivHom (α : L.lattice.leftOrder) :
   L.pointHom_ext fun z ↦ by
     rw [Hom.pointMapHom_apply, pointMap_leftOrderEquivHom_weierstrassPoint]
     exact (L.endRingHom_weierstrassPoint α z).symm
+
+/-- The endomorphism associated to a lattice multiplier acts on the invariant differential
+by that complex multiplier. -/
+@[simp]
+theorem pullbackDifferential_leftOrderEquivHom_invariantDifferential (L : PeriodPair)
+    (α : L.lattice.leftOrder) :
+    (L.leftOrderEquivHom α).pullbackDifferential
+        (invariantDifferential L.weierstrassCurve.toAffine) =
+      (α : ℂ) • invariantDifferential L.weierstrassCurve.toAffine := by
+  obtain rfl | hα := eq_or_ne α 0
+  · simp
+  · have hα' : (α : ℂ) ≠ 0 := fun h ↦ hα (Subtype.ext h)
+    rw [leftOrderEquivHom_apply, scalarHom_of_ne_zero hα', Hom.pullbackDifferential_ofIsogeny]
+    exact pullbackDifferential_scalarIsogeny_invariantDifferential _ _
 
 /-- **The degree of an endomorphism is the norm**: the endomorphism of a multiplier `α` has degree
 `|α|²`. -/
