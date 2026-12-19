@@ -275,16 +275,6 @@ theorem contractionPullback_mem_invariants_iff {Q : MvPolynomial (n × n) R} :
     simpa only [Matrix.mul_one, neg_neg] using this
   · rw [eval_contractionPullback_mul_mul_inv, eval_contractionPullback, hQ]
 
-/-- The value at a pair `(A, B)` of the pullback along the signed contraction of a polynomial `Q`
-in the characteristic polynomial coefficients is the value of `Q` at the coefficients of the
-characteristic polynomial of `-(A * B)`. -/
-theorem eval_contractionPullback_charpolyCoeffAlgHom (A B : Matrix n n R)
-    (Q : MvPolynomial (Fin (Fintype.card n)) R) :
-    eval (Sum.elim (fun p => A p.1 p.2) fun p => B p.1 p.2)
-        (contractionPullback R n (Matrix.charpolyCoeffAlgHom R n Q)) =
-      eval (fun i : Fin (Fintype.card n) => (-(A * B)).charpoly.coeff i) Q := by
-  rw [eval_contractionPullback, Matrix.eval_charpolyCoeffAlgHom]
-
 end CommRing
 
 section Field
@@ -407,6 +397,14 @@ theorem coe_charpolyCoeffInvariantsEquiv_apply [Infinite K]
     (Q : MvPolynomial (Fin (Fintype.card n)) K) :
     (charpolyCoeffInvariantsEquiv K n Q : MvPolynomial (n × n ⊕ n × n) K) =
       contractionPullback K n (Matrix.charpolyCoeffAlgHom K n Q) := by
+  simp [charpolyCoeffInvariantsEquiv]
+
+/-- The inverse of `TauCeti.FriedbergJacquet.Split.charpolyCoeffInvariantsEquiv` restricts an
+invariant along the section `Z ↦ (-Z, 1)` and then to companion matrices. -/
+@[simp]
+theorem charpolyCoeffInvariantsEquiv_symm_apply [Infinite K] (P : invariants K n) :
+    (charpolyCoeffInvariantsEquiv K n).symm P =
+      Matrix.companionPullback K n (sectionPullback K n P) := by
   simp [charpolyCoeffInvariantsEquiv]
 
 end Field

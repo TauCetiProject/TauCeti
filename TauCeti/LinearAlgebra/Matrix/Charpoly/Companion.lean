@@ -375,7 +375,7 @@ the vectors `v, Z v, …, Z ^ (d - 1) v` are linearly independent, where `d = Fi
 degree of the characteristic polynomial, then `Z` is conjugate by an element of `GL n K` to the
 companion matrix of its characteristic polynomial, reindexed along any bijection `e` from `Fin d`
 to the index type. -/
-theorem exists_mul_mul_inv_eq_reindex_companion {Z : Matrix n n K} {v : n → K}
+theorem exists_mul_mul_inv_eq_reindex_companion (Z : Matrix n n K) {v : n → K}
     (e : Fin Z.charpoly.natDegree ≃ n)
     (hv : LinearIndependent K fun k : Fin Z.charpoly.natDegree ↦ (Z ^ (k : ℕ)) *ᵥ v) :
     ∃ g : GL n K, (g : Matrix n n K) * Z * (g⁻¹ : GL n K) =
