@@ -264,7 +264,8 @@ theorem lifted_pole_bound_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
   · intro h j n hn
     exact h (e j) (n + q j) (by omega)
 
-/-- Exact finite interval matching transports BOTH endpoints without losing a boundary coefficient. -/
+/-- Exact finite interval matching transports BOTH endpoints
+without losing a boundary coefficient. -/
 theorem lifted_finite_match_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
     (c d : ι → ℤ → ℂ) (L B : ι → ℤ) :
     (∀ j n, L (e j) - q j ≤ n → n ≤ B (e j) - q j →
