@@ -33,8 +33,8 @@ Likewise, a monoid acting on a Hausdorff real topological vector space by contin
 acts by real-linear maps, so its action commutes with real scalars
 (`ContinuousConstSMul.smulCommClass_real`).
 
-The reverse commutation direction for a semiring module is registered automatically by
-`TauCeti.smulCommClass_real`.
+The reverse commutation direction for any such continuous distributive monoid action is
+registered automatically by `TauCeti.smulCommClass_real`.
 -/
 
 public section
@@ -94,9 +94,10 @@ theorem smulCommClass_real (M F : Type*) [Monoid M] [AddCommGroup F] [Topologica
 
 end ContinuousConstSMul
 
-/-- A continuous scalar action commutes with continuous real scalar multiplication. -/
-instance (priority := 900) TauCeti.smulCommClass_real {R F : Type*} [Semiring R]
+/-- A continuous distributive monoid action commutes with continuous real scalar
+multiplication. -/
+instance (priority := 900) TauCeti.smulCommClass_real {M F : Type*} [Monoid M]
     [AddCommGroup F] [TopologicalSpace F] [T2Space F] [Module ℝ F]
-    [ContinuousSMul ℝ F] [Module R F] [ContinuousConstSMul R F] : SMulCommClass ℝ R F :=
-  haveI := ContinuousConstSMul.smulCommClass_real R F
-  SMulCommClass.symm R ℝ F
+    [ContinuousSMul ℝ F] [DistribMulAction M F] [ContinuousConstSMul M F] : SMulCommClass ℝ M F :=
+  haveI := ContinuousConstSMul.smulCommClass_real M F
+  SMulCommClass.symm M ℝ F
