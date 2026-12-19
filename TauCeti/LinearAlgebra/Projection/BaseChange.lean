@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.End.Idempotent
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Scalar extension of a decomposition into complementary submodules
@@ -68,35 +70,31 @@ theorem _root_.IsIdempotentElem.rangeRestrict_comp_subtype (he : IsIdempotentEle
 /-- For an idempotent endomorphism `e`, scalar extension to an `A`-algebra `B` gives the
 `B`-linear equivalence `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)`. The forward map is
 induced by the inclusion of `range e`. The inverse map is induced by `e.rangeRestrict`. -/
-def idempotentRangeBaseChangeEquiv (he : IsIdempotentElem e) :
+noncomputable def idempotentRangeBaseChangeEquiv (he : IsIdempotentElem e) :
     B ⊗[A] range e ≃ₗ[B] range (e.baseChange B) :=
-  have hinv := baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype
-  (LinearEquiv.ofLeftInverse (f := (range e).subtype.baseChange B) hinv).trans <|
-    LinearEquiv.ofEq _ _ <| by
-      conv_rhs => rw [← subtype_comp_rangeRestrict e, baseChange_comp]
-      exact (range_comp_of_range_eq_top _ <| range_eq_top.2 hinv.surjective).symm
+  ((range e).baseChangeEquivOfInjective <| by
+    rw [← baseChange_eq_lTensor]
+    exact (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype).injective).trans <|
+      LinearEquiv.ofEq _ _ (range_baseChange e).symm
 
 /-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of the
 inclusion of `range e`. -/
 @[simp]
 theorem idempotentRangeBaseChangeEquiv_apply (he : IsIdempotentElem e) (x : B ⊗[A] range e) :
-    (idempotentRangeBaseChangeEquiv e B he x : B ⊗[A] M) = (range e).subtype.baseChange B x :=
-  (rfl)
-
-/-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` sends `b ⊗ₜ y` to
-`b ⊗ₜ (y : M)`. -/
-theorem idempotentRangeBaseChangeEquiv_apply_tmul (he : IsIdempotentElem e) (b : B)
-    (y : range e) :
-    (idempotentRangeBaseChangeEquiv e B he (b ⊗ₜ[A] y) : B ⊗[A] M) = b ⊗ₜ[A] (y : M) := by
-  simp
+    (idempotentRangeBaseChangeEquiv e B he x : B ⊗[A] M) = (range e).subtype.baseChange B x := by
+  induction x with
+  | tmul b y => simp [idempotentRangeBaseChangeEquiv]
+  | add x y hx hy => simp [hx, hy]
 
 /-- The inverse map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of
 `e.rangeRestrict`. -/
 @[simp]
 theorem idempotentRangeBaseChangeEquiv_symm_apply (he : IsIdempotentElem e)
     (x : range (e.baseChange B)) :
-    (idempotentRangeBaseChangeEquiv e B he).symm x = e.rangeRestrict.baseChange B x :=
-  (rfl)
+    (idempotentRangeBaseChangeEquiv e B he).symm x = e.rangeRestrict.baseChange B x := by
+  obtain ⟨y, rfl⟩ := (idempotentRangeBaseChangeEquiv e B he).surjective x
+  rw [LinearEquiv.symm_apply_apply, idempotentRangeBaseChangeEquiv_apply]
+  exact (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype y).symm
 
 end LinearMap
 
