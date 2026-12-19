@@ -222,7 +222,7 @@ theorem exists_subset_isMinOn_convexHull_of_apply_eq
   obtain ⟨z, hz, hzq⟩ := hs' hq
   refine ⟨z, hz, LinearMap.ext fun ⟨v, hv⟩ ↦ ?_⟩
   obtain ⟨w, rfl⟩ : v ∈ LinearMap.range Φ.toLinearMap := hΦ ▸ hv
-  exact LinearMap.congr_fun hzq w
+  simpa only [LinearMap.domRestrict_apply, LinearMap.comp_apply] using LinearMap.congr_fun hzq w
 
 end SmoothTwoForm.IsMomentMap
 
