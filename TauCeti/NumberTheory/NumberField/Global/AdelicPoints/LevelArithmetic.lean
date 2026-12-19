@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.PointTopology.Group
@@ -151,10 +152,9 @@ theorem relIndex_levelArithmetic_ne_zero (x : FiniteAdelicPoints R K H)
     (hU : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
     (levelArithmetic x U').relIndex (levelArithmetic x U) ≠ 0 := by
   -- The conjugate `x U x⁻¹` is compact, as the pointwise conjugate `MulAut.conj x • U`.
-  have hconj : MulAut.conj x • U = U.map (MulAut.conj x : _ →* _) := by
-    ext; simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Subgroup.map_equiv_eq_comap_symm]
   exact Subgroup.relIndex_comap_ne_zero _ <| Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact
-    ((Subgroup.isOpen_map_conj_iff x).mpr hU') (hconj ▸ Subgroup.isCompact_conj_smul x hU)
+    ((Subgroup.isOpen_map_conj_iff x).mpr hU')
+    (TauCeti.map_conj_eq_conj_smul x U ▸ Subgroup.isCompact_conj_smul x hU)
 
 /-- **Commensurability of arithmetic groups of levels.** For compact open levels `U, U'` and any
 finite adelic points `x, x'`, the groups `Γ_{x,U}` and `Γ_{x',U'}` are commensurable. -/
@@ -167,12 +167,10 @@ theorem commensurable_levelArithmetic (x x' : FiniteAdelicPoints R K H)
     (levelArithmetic x U).Commensurable (levelArithmetic x' U') := by
   -- The conjugates `x U x⁻¹` and `x' U' x'⁻¹` are compact open, hence commensurable. They are
   -- compact as the pointwise conjugates `MulAut.conj y • V`.
-  have hconj (y : FiniteAdelicPoints R K H) (V : Subgroup (FiniteAdelicPoints R K H)) :
-      MulAut.conj y • V = V.map (MulAut.conj y : _ →* _) := by
-    ext; simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Subgroup.map_equiv_eq_comap_symm]
   exact (Subgroup.Commensurable.of_isCompact_of_isOpen
-    (hconj x U ▸ Subgroup.isCompact_conj_smul x hUc) ((Subgroup.isOpen_map_conj_iff x).mpr hUo)
-    (hconj x' U' ▸ Subgroup.isCompact_conj_smul x' hU'c)
+    (TauCeti.map_conj_eq_conj_smul x U ▸ Subgroup.isCompact_conj_smul x hUc)
+    ((Subgroup.isOpen_map_conj_iff x).mpr hUo)
+    (TauCeti.map_conj_eq_conj_smul x' U' ▸ Subgroup.isCompact_conj_smul x' hU'c)
     ((Subgroup.isOpen_map_conj_iff x').mpr hU'o)).comap _
 
 end TauCeti.AdelicPoints
