@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.FDeriv.Uncurry
 import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
-import Mathlib.Analysis.Normed.Operator.Mul
 
 /-!
 # Joint smoothness from spatial jets and time derivatives
