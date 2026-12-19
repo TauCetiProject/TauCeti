@@ -184,9 +184,6 @@ theorem
   -- In the positive end chart the end Hamiltonian of the datum with output Hamiltonian `Hout` is
   -- `H'(t, y) = -Hout(-t, y)`, and beyond the height `2` the family is that datum.
   have hE := positiveEndHamiltonian_single_inf Hout
-  have hK (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :=
-    associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H) (G := G)
-      (G' := G') (L := L) (by linarith) τ hHout (ζ := ζ) (by linarith)
   exact
     exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds ω
     (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout ha
@@ -195,7 +192,8 @@ theorem
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y Complex.I)
-    (fun ζ hζ ↦ by simp only [hK ζ hζ, and_self]) (by simpa only [hE] using hx) hxp hu
+    (fun _ hζ ↦ associativityPerturbation_components_positiveEndChart_inf (by linarith) τ hHout
+      (by linarith)) (by simpa only [hE] using hx) hxp hu
     (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp (by simpa only [hE] using hvF)
     (by simpa only [hE] using hvB) hκ hux' (by simpa only [hE] using hdux') hvx'
     (by simpa only [hE] using hdvx') hM hQu (by simpa only [hE] using hQv)
@@ -313,10 +311,8 @@ theorem
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y Complex.I)
-    (fun ζ hζ ↦ by
-      simp only [associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H)
-        (G := G) (G' := G') (by linarith : (2 : ℝ) < L) τ hHout
-        ((by norm_num : (2 : ℝ) ≤ 3).trans ((le_max_right _ _).trans hζ)), and_self])
+    (fun _ hζ ↦ associativityPerturbation_components_positiveEndChart_inf (by linarith) τ hHout
+      ((by norm_num : (2 : ℝ) ≤ 3).trans ((le_max_right _ _).trans hζ)))
     (by simpa only [hE] using hx) hxp hu (fun ζ hζ ↦ hFout ζ ((le_max_left _ _).trans hζ)) hv hvp
     (by simpa only [hE] using hvF) (by simpa only [hE] using hvB) hκ hux'
     (by simpa only [hE] using hdux') hvx' (by simpa only [hE] using hdvx') hM hp hpt hQu
