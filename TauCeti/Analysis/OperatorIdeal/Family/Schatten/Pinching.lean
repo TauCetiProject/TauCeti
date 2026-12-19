@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 public import Mathlib.Algebra.Star.Orthogonal
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import TauCeti.Algebra.Star.Projection.Family
 import TauCeti.Analysis.CStarAlgebra.Projection.Orthogonal
 import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 

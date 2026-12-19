@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.BigOperators
+public import Mathlib.Algebra.Star.Orthogonal
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.RingTheory.Idempotents
 
@@ -23,9 +24,16 @@ requiring the spectral or polar-decomposition API here.
 In a star ring with a proper star, self-adjoint elements with an idempotent sum and with pairwise
 zero products are orthogonal idempotents
 (`TauCeti.orthogonalIdempotents_of_isIdempotentElem_sum`).
+
+A combination `∑ₖ cₖ • pₖ` of pairwise star-orthogonal star projections, indexed by a finite set,
+acts on the range of each `pᵢ` by the scalar `cᵢ`: `(∑ₖ cₖ • pₖ) pᵢ = cᵢ • pᵢ = pᵢ (∑ₖ cₖ • pₖ)`
+(`TauCeti.sum_smul_mul_eq_smul_of_isStarProjection`,
+`TauCeti.mul_sum_smul_eq_smul_of_isStarProjection`).
 -/
 
 public section
+
+open scoped Function StarRing
 
 namespace TauCeti
 
@@ -117,5 +125,30 @@ theorem orthogonalIdempotents_of_isIdempotentElem_sum (hb : ∀ i, IsSelfAdjoint
   exact sub_eq_zero.1 (star_mul_self_eq_zero.1 hd)
 
 end IsProperStar
+
+section Absorption
+
+variable {R S ι : Type*} [NonUnitalSemiring R] [StarRing R] [SMulZeroClass S R]
+  {s : Finset ι} {p : ι → R}
+
+/-- A combination of pairwise star-orthogonal star projections, multiplied on the right by one of
+them, keeps only that term: `(∑ k ∈ s, c k • p k) * p i = c i • p i` for `i ∈ s`. -/
+theorem sum_smul_mul_eq_smul_of_isStarProjection [IsScalarTower S R R]
+    (hp : ∀ i ∈ s, IsStarProjection (p i)) (hpo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on p))
+    (c : ι → S) {i : ι} (hi : i ∈ s) : (∑ k ∈ s, c k • p k) * p i = c i • p i := by
+  rw [Finset.sum_mul, Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ by
+    rw [smul_mul_assoc, (hpo hk hi hki).mul_eq_zero' (hp i hi).isSelfAdjoint, smul_zero],
+    smul_mul_assoc, (hp i hi).isIdempotentElem.eq]
+
+/-- A star projection times a combination of pairwise star-orthogonal star projections containing
+it keeps only its own term: `p i * ∑ k ∈ s, c k • p k = c i • p i` for `i ∈ s`. -/
+theorem mul_sum_smul_eq_smul_of_isStarProjection [SMulCommClass S R R]
+    (hp : ∀ i ∈ s, IsStarProjection (p i)) (hpo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on p))
+    (c : ι → S) {i : ι} (hi : i ∈ s) : p i * ∑ k ∈ s, c k • p k = c i • p i := by
+  rw [Finset.mul_sum, Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ by
+    rw [mul_smul_comm, (hpo hi hk hki.symm).mul_eq_zero' (hp k hk).isSelfAdjoint, smul_zero],
+    mul_smul_comm, (hp i hi).isIdempotentElem.eq]
+
+end Absorption
 
 end TauCeti

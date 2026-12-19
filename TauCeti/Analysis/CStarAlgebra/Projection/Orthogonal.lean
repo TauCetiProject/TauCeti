@@ -33,10 +33,6 @@ whole space only when `∑ᵢ pᵢ = 1`.
 * `IsStarProjection.norm_sub_le_one`: `‖p - q‖ ≤ 1` for star-orthogonal star projections.
 * `TauCeti.norm_sum_smul_le_of_isStarProjection`: `‖∑ᵢ cᵢ • pᵢ‖ ≤ M` when `0 ≤ M` and `‖cᵢ‖ ≤ M`,
   for pairwise star-orthogonal star projections.
-* `TauCeti.sum_smul_mul_eq_smul_of_isStarProjection`,
-  `TauCeti.mul_sum_smul_eq_smul_of_isStarProjection`:
-  `(∑ₖ cₖ • pₖ) pᵢ = cᵢ • pᵢ = pᵢ (∑ₖ cₖ • pₖ)`, so these combinations act on the range of `pᵢ`
-  by the scalar `cᵢ`.
 -/
 
 public section
@@ -74,30 +70,5 @@ theorem norm_sum_smul_le_of_isStarProjection {A ι : Type*} [NonUnitalCStarAlgeb
   rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mk]
   calc ‖c i • p i‖ ≤ ‖c i‖ * 1 := (norm_smul_le _ _).trans (by gcongr; exact (hp i hi).norm_le)
     _ ≤ M := by simpa using hc i hi
-
-section Absorption
-
-variable {R S ι : Type*} [NonUnitalSemiring R] [StarRing R] [SMulZeroClass S R]
-  {s : Finset ι} {p : ι → R}
-
-/-- A combination of pairwise star-orthogonal star projections, multiplied on the right by one of
-them, keeps only that term: `(∑ k ∈ s, c k • p k) * p i = c i • p i` for `i ∈ s`. -/
-theorem sum_smul_mul_eq_smul_of_isStarProjection [IsScalarTower S R R]
-    (hp : ∀ i ∈ s, IsStarProjection (p i)) (hpo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on p))
-    (c : ι → S) {i : ι} (hi : i ∈ s) : (∑ k ∈ s, c k • p k) * p i = c i • p i := by
-  rw [Finset.sum_mul, Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ by
-    rw [smul_mul_assoc, (hpo hk hi hki).mul_eq_zero' (hp i hi).isSelfAdjoint, smul_zero],
-    smul_mul_assoc, (hp i hi).isIdempotentElem.eq]
-
-/-- A star projection times a combination of pairwise star-orthogonal star projections containing
-it keeps only its own term: `p i * ∑ k ∈ s, c k • p k = c i • p i` for `i ∈ s`. -/
-theorem mul_sum_smul_eq_smul_of_isStarProjection [SMulCommClass S R R]
-    (hp : ∀ i ∈ s, IsStarProjection (p i)) (hpo : (s : Set ι).Pairwise ((· ⋆⟂ ·) on p))
-    (c : ι → S) {i : ι} (hi : i ∈ s) : p i * ∑ k ∈ s, c k • p k = c i • p i := by
-  rw [Finset.mul_sum, Finset.sum_eq_single_of_mem i hi fun k hk hki ↦ by
-    rw [mul_smul_comm, (hpo hi hk hki.symm).mul_eq_zero' (hp k hk).isSelfAdjoint, smul_zero],
-    mul_smul_comm, (hp i hi).isIdempotentElem.eq]
-
-end Absorption
 
 end TauCeti
