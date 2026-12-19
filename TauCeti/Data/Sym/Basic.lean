@@ -166,6 +166,7 @@ theorem ofFn_fin_append (f : Fin m → α) (g : Fin n → α) :
   Sym.coe_injective <| by simp [Sym.coe_append, List.ofFn_fin_append]
 
 /-- The constant ordered tuple with value `a` is the unordered tuple of `n` copies of `a`. -/
+@[simp]
 theorem ofFn_const (a : α) : ofFn (fun _ : Fin n => a) = replicate n a :=
   Sym.coe_injective <| by simp [List.ofFn_const, Sym.coe_replicate, Multiset.coe_replicate]
 

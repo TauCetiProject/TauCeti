@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Generator
 public import TauCeti.Geometry.Manifold.SymmetricPower.ProjectiveLine
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
+import TauCeti.Algebra.Polynomial.Binomial
 import TauCeti.Topology.Sym.Basic
 
 /-!
@@ -28,7 +29,8 @@ unordered tuple `s` of `m` points and let `k` further points move together over 
 sphere: the sphere `z ↦ k • z + s` of `Sym (OnePoint ℂ) (k + m)` is sent to `k`
 (`Sym.pi2MulEquivInt_map_riemannSphereSquare_of_append_replicate`). Indeed, with the points of `s`
 written `[wᵢ₀ : wᵢ₁]` and `Q = ∏ᵢ (wᵢ₁ X - wᵢ₀)`, the binary form of `k • z + s` at a finite point
-`z` has the coefficients of `(X - z) ^ k Q`. These are polynomials of degree at most `k` in `z`,
+`z` has the coefficients of `(X - z) ^ k Q` (`Sym.binaryForm_replicate_append_ofFn_mk`). These
+are polynomials of degree at most `k` in `z` (`TauCeti.coeffXSubCPowMul`),
 whose coefficients of `z ^ k` are those of `(-1) ^ k Q`, the binary form of `k • ∞ + s`. So the
 sphere is a polynomial sphere of degree `k` in `CPᵏ⁺ᵐ`, whose class is `k` times the generator
 (`TauCeti.ComplexProjectiveSpace.pi2MulEquivInt_map_riemannSphereSquare_of_polynomial`).
@@ -65,76 +67,6 @@ open HomotopyGroup Metric Polynomial TauCeti
 open scoped LinearAlgebra.Projectivization OnePoint
 
 namespace Sym
-
-/-! ### Binary forms with points moving together -/
-
-section BinaryForm
-
-variable {K : Type*} [Field K] {m : ℕ}
-
-/-- **Binary forms with `k` points moving together.** For an unordered tuple `t` of `m` points of
-the projective line there is a polynomial `Q`, the binary form of `t`, such that for every point
-`[u]` the binary form of `k` copies of `[u]` together with `t` has the coefficients of
-`(u₁ X - u₀) ^ k Q`. -/
-private theorem exists_binaryForm_append_replicate (t : Sym (ℙ K (Fin 2 → K)) m) (k : ℕ) :
-    ∃ Q : K[X], ∀ (u : Fin 2 → K) (hu : u ≠ 0), ∃ h,
-      binaryForm ((replicate k (Projectivization.mk K u hu)).append t) =
-        Projectivization.mk K
-          (fun j : Fin (k + m + 1) => ((C (u 1) * X - C (u 0)) ^ k * Q).coeff j) h := by
-  obtain ⟨q, rfl⟩ := ofFn_surjective t
-  refine ⟨∏ i, (C ((q i).rep 1) * X - C ((q i).rep 0)), fun u hu => ?_⟩
-  set V : Fin (k + m) → Fin 2 → K := Fin.append (fun _ => u) fun i => (q i).rep
-  have hV : ∀ i, V i ≠ 0 :=
-    Fin.addCases (fun _ => by simpa [V] using hu) fun i => by simpa [V] using (q i).rep_ne_zero
-  have htuple : (replicate k (Projectivization.mk K u hu)).append (ofFn q) =
-      ofFn fun i => Projectivization.mk K (V i) (hV i) := by
-    rw [← ofFn_const, ← ofFn_fin_append]
-    congr 1
-    funext i
-    refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp [V]
-  have hcoeff : binaryFormCoeff V =
-      fun j : Fin (k + m + 1) => ((C (u 1) * X - C (u 0)) ^ k *
-        ∏ i, (C ((q i).rep 1) * X - C ((q i).rep 0))).coeff j := by
-    funext j
-    simp [binaryFormCoeff_apply, Fin.prod_univ_add, V]
-  refine ⟨hcoeff ▸ binaryFormCoeff_ne_zero hV, ?_⟩
-  rw [htuple, binaryForm_ofFn_mk]
-  simp_rw [hcoeff]
-
-end BinaryForm
-
-/-! ### The coefficients as polynomials in the moving point -/
-
-/-- The `j`-th coefficient of `(X - z) ^ k Q` as a polynomial in `z`:
-`∑_{a + b = j} (k choose a) (-1) ^ (k - a) Q_b z ^ (k - a)`. -/
-private noncomputable def movingCoeff (k : ℕ) (Q : ℂ[X]) (j : ℕ) : ℂ[X] :=
-  ∑ x ∈ Finset.antidiagonal j, C ((k.choose x.1 : ℂ) * (-1) ^ (k - x.1) * Q.coeff x.2) *
-    X ^ (k - x.1)
-
-private theorem eval_movingCoeff (k : ℕ) (Q : ℂ[X]) (j : ℕ) (z : ℂ) :
-    (movingCoeff k Q j).eval z = ((X - C z) ^ k * Q).coeff j := by
-  rw [movingCoeff, eval_finsetSum, coeff_mul]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [sub_eq_add_neg, ← C_neg, coeff_X_add_C_pow, eval_mul, eval_C, eval_pow, eval_X, neg_pow]
-  ring
-
-private theorem natDegree_movingCoeff_le (k : ℕ) (Q : ℂ[X]) (j : ℕ) :
-    (movingCoeff k Q j).natDegree ≤ k :=
-  natDegree_sum_le_of_forall_le _ _ fun _ _ =>
-    (natDegree_C_mul_X_pow_le _ _).trans (Nat.sub_le _ _)
-
-private theorem coeff_movingCoeff_self (k : ℕ) (Q : ℂ[X]) (j : ℕ) :
-    (movingCoeff k Q j).coeff k = (-1) ^ k * Q.coeff j := by
-  simp only [movingCoeff, finsetSum_coeff, coeff_C_mul_X_pow]
-  rw [Finset.sum_eq_single (0, j)]
-  · simp
-  · rintro ⟨a, b⟩ hmem hab
-    rw [Finset.mem_antidiagonal] at hmem
-    rcases le_or_gt a k with hak | hak
-    · have ha : a ≠ 0 := fun ha => hab (by simp_all)
-      simp [show k ≠ k - a by omega]
-    · simp [Nat.choose_eq_zero_of_lt hak]
-  · simp
 
 /-! ### The homeomorphism with complex projective space -/
 
@@ -196,42 +128,29 @@ theorem pi2MulEquivInt_map_riemannSphereSquare_of_append_replicate {k m : ℕ} (
     (hv : homeomorphComplexProjectiveSpace (w ∞) = ComplexProjectiveSpace.mk (k + m) v) :
     pi2MulEquivInt v hn hv (HomotopyGroup.map w rfl ⟦riemannSphereSquare⟧) =
       Multiplicative.ofAdd (k : ℤ) := by
-  obtain ⟨Q, hQ⟩ :=
-    exists_binaryForm_append_replicate (s.map (OnePoint.equivProjectivization ℂ)) k
-  -- The binary form of `w z`, read in the projectivization.
-  have hform (z : OnePoint ℂ) : ComplexProjectiveSpace.homeomorphProjectivization (k + m)
-      (homeomorphComplexProjectiveSpace (w z)) =
-        binaryForm ((replicate k (OnePoint.equivProjectivization ℂ z)).append
-          (s.map (OnePoint.equivProjectivization ℂ))) := by
+  obtain ⟨q, hq⟩ := ofFn_surjective (s.map (OnePoint.equivProjectivization ℂ))
+  set Q : ℂ[X] := ∏ i, (C ((q i).rep 1) * X - C ((q i).rep 0))
+  -- At a point `z = [u]`, the binary form of `w z` has the coefficients of `(u₁ X - u₀) ^ k Q`.
+  have hform (z : OnePoint ℂ) {u : Fin 2 → ℂ} (hu : u ≠ 0)
+      (hz : OnePoint.equivProjectivization ℂ z = Projectivization.mk ℂ u hu)
+      {f : Fin (k + m + 1) → ℂ} (hf : f = fun j => ((C (u 1) * X - C (u 0)) ^ k * Q).coeff j) :
+      ∃ h : f ≠ 0, ComplexProjectiveSpace.homeomorphProjectivization (k + m)
+        (homeomorphComplexProjectiveSpace (w z)) = Projectivization.mk ℂ f h := by
+    subst hf
+    obtain ⟨h, he⟩ := binaryForm_replicate_append_ofFn_mk k hu fun i => (q i).rep_ne_zero
+    refine ⟨h, ?_⟩
     rw [homeomorphProjectivization_homeomorphComplexProjectiveSpace, hw, map_append,
-      map_replicate]
+      map_replicate, hz, ← hq]
+    simpa only [Projectivization.mk_rep] using he
   rw [pi2MulEquivInt_apply]
   refine (congrArg (ComplexProjectiveSpace.pi2MulEquivInt v hn)
     (map_comp_apply _ hv w rfl _)).trans ?_
   refine ComplexProjectiveSpace.pi2MulEquivInt_map_riemannSphereSquare_of_polynomial hn
-    (P := fun j => movingCoeff k Q j) (fun j => natDegree_movingCoeff_le k Q j) ?_ (fun z => ?_)
-    v hv
-  · obtain ⟨h, he⟩ := hQ ![1, 0] (by simp)
-    have hP : (fun j : Fin (k + m + 1) => (movingCoeff k Q j).coeff k) =
-        fun j : Fin (k + m + 1) => ((C ((![1, 0] : Fin 2 → ℂ) 1) * X -
-          C ((![1, 0] : Fin 2 → ℂ) 0)) ^ k * Q).coeff j := by
-      funext j
-      rw [coeff_movingCoeff_self, show (C ((![1, 0] : Fin 2 → ℂ) 1) * X -
-        C ((![1, 0] : Fin 2 → ℂ) 0)) ^ k = C ((-1) ^ k) by simp, coeff_C_mul]
-    refine ⟨hP ▸ h, ?_⟩
-    rw [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hform,
-      OnePoint.equivProjectivization_apply_infinity, he]
-    simp_rw [hP]
-  · obtain ⟨h, he⟩ := hQ ![z, 1] (by simp)
-    have hP : (fun j : Fin (k + m + 1) => (movingCoeff k Q j).eval z) =
-        fun j : Fin (k + m + 1) => ((C ((![z, 1] : Fin 2 → ℂ) 1) * X -
-          C ((![z, 1] : Fin 2 → ℂ) 0)) ^ k * Q).coeff j := by
-      funext j
-      simp [eval_movingCoeff]
-    refine ⟨hP ▸ h, ?_⟩
-    rw [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hform,
-      OnePoint.equivProjectivization_apply_coe, he]
-    simp_rw [hP]
+    (P := fun j => coeffXSubCPowMul k Q j) (fun j => natDegree_coeffXSubCPowMul_le k Q j)
+    (hform ∞ _ (OnePoint.equivProjectivization_apply_infinity ℂ)
+      (funext fun j => by simp only [coeff_coeffXSubCPowMul_self, ← coeff_C_mul]; simp))
+    (fun z => hform z _ (OnePoint.equivProjectivization_apply_coe ℂ z)
+      (funext fun j => by simp)) v hv
 
 /-- **The sphere of one moving point generates `π₂`.** Let `s` be an unordered tuple of `m` points
 of the Riemann sphere and `w` the sphere `z ↦ z + s` of `Sym (OnePoint ℂ) (1 + m)`. Read through the
