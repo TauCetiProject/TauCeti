@@ -286,7 +286,7 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
   have hN : pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure d)
       (monic G.adjSpectralMeasure d) ≠ 0 :=
     (pairing_monic_self_pos G.integrable_pow_adjSpectralMeasure hd').ne'
-  rw [Finset.sum_eq_single_of_mem d (Finset.mem_range.2 hd) fun i hi hid ↦ by
+  rw [Finset.sum_eq_single_of_mem d (Finset.mem_range.2 hd) fun i _ hid ↦ by
     rw [predistancePolynomial_def, pairing_C_mul_right]
     have horth : pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure d)
         (monic G.adjSpectralMeasure i) = 0 := by
