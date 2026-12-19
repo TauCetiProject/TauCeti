@@ -320,6 +320,16 @@ theorem sum_X_pow_mul_expand_cartier (q : ℕ) (hq : q ≠ 0) (F : PowerSeries R
   · intro hnot
     exact (hnot (Finset.mem_range.mpr (Nat.mod_lt n hq'))).elim
 
+/-- The series `mk f` is the sum over residues `r < q` of `X ^ r` times the expanded series of
+the section `n ↦ f (q * n + r)`. -/
+theorem mk_eq_sum_X_pow_mul_expand (q : ℕ) (hq : q ≠ 0) (f : ℕ → R) :
+    mk f = ∑ r ∈ Finset.range q, X ^ r * expand q hq (mk fun n ↦ f (q * n + r)) := by
+  conv_lhs => rw [sum_X_pow_mul_expand_cartier q hq (mk f)]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  congr 2
+  ext n
+  simp
+
 /-- The even part of `F(-X)` is the even part of `F`, evaluated at `X`. -/
 @[simp]
 theorem cartier_two_zero_rescale_neg_one (F : PowerSeries R) :

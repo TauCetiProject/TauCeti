@@ -31,6 +31,7 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   injectivity `Polynomial.Bivariate.ofFn_injective`, range characterization
   `Polynomial.Bivariate.mem_range_ofFn_iff`, and natural-degree bounds
   `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
+* `Polynomial.evalEval_X_pow_sub_C_eq_zero`: `Y ^ n - C f` vanishes at `(a, b)` if `b ^ n = f(a)`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
 * `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
@@ -165,6 +166,11 @@ theorem Bivariate.natDegree_coeff_ofFn_le {R : Type*} [Semiring R] (m n : ℕ)
     ((Bivariate.ofFn m n c).coeff i).natDegree ≤ n - 1 :=
   natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦
     Bivariate.coeff_coeff_ofFn_eq_zero_of_ge m n c i (by omega)
+
+/-- The polynomial `y ^ n - f(x)` vanishes at `(a, b)` if `b ^ n = f(a)`. -/
+theorem evalEval_X_pow_sub_C_eq_zero {R : Type*} [Ring R] {n : ℕ} {f : R[X]} {a b : R}
+    (h : b ^ n = f.eval a) : (X ^ n - C f).evalEval a b = 0 := by
+  simp only [evalEval, eval_sub, eval_X_pow, ← map_pow, eval_C, h, sub_self]
 
 /-- Evaluating a bivariate polynomial at `(x, y)` evaluates its coefficients at `x` and the
 resulting polynomial at `y`. -/
