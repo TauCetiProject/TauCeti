@@ -27,7 +27,9 @@ exponent `n ≠ 0` and measurable `f` the identity reads `∫⁻ ‖f‖ₑ ^ n 
 reads `eLpNorm f 2 μ ^ 2 = ∫⁻ f ^ 2 ∂μ` (`TauCeti.eLpNorm_two_sq_eq_lintegral_sq`). For an
 almost everywhere strongly measurable `f` and `p ≠ 0, ∞` in `ℝ≥0∞`, the two sides agree
 (`MeasureTheory.lintegral_rpow_enorm_eq_eLpNorm_rpow`), so `∫⁻ ‖f‖ₑ ^ p ∂μ ≤ t ^ p` gives
-`eLpNorm f p μ ≤ t` (`MeasureTheory.eLpNorm_le_of_lintegral_rpow_le`). In particular a pointwise
+`eLpNorm f p μ ≤ t` (`MeasureTheory.eLpNorm_le_of_lintegral_rpow_le`). For a real exponent
+`p > 0` and `M` with values in `ℝ≥0`, `∫⁻ M ^ p ∂μ ≤ m ^ p` gives `eLpNorm M (ofReal p) μ ≤ m`
+(`MeasureTheory.eLpNorm_coe_le_of_lintegral_rpow_le`). In particular a pointwise
 bound `‖k x‖ ^ q ≤ t ^ (q - p) ‖f x‖ ^ p` with `t = ‖f‖_p` integrates to `‖k‖_q ≤ t`
 (`MeasureTheory.eLpNorm_le_of_rpow_le_rpow_mul`). For `p ≠ 0`, dividing by a constant `c`
 divides the seminorm by `c`: `eLpNorm (‖f‖ₑ / c) p μ = eLpNorm f p μ / c`
@@ -126,6 +128,15 @@ theorem eLpNorm_le_of_lintegral_rpow_le {k : α → ε} {q : ℝ≥0∞} {t : �
   have hq' : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
   rw [← ENNReal.rpow_le_rpow_iff hq', ← lintegral_rpow_enorm_eq_eLpNorm_rpow hq0 hq hk]
   exact h
+
+/-- For a real `p > 0`, if `∫⁻ M ^ p ∂μ ≤ m ^ p` for an almost everywhere measurable `M` with
+values in `ℝ≥0`, the `L^(ofReal p)` seminorm of `M`, read as a real function, is at most `m`. -/
+theorem eLpNorm_coe_le_of_lintegral_rpow_le {M : α → ℝ≥0} {m : ℝ≥0} {p : ℝ} (hp : 0 < p)
+    (hM : AEMeasurable M μ) (h : ∫⁻ x, (M x : ℝ≥0∞) ^ p ∂μ ≤ (m : ℝ≥0∞) ^ p) :
+    eLpNorm (fun x ↦ (M x : ℝ)) (ENNReal.ofReal p) μ ≤ m :=
+  eLpNorm_le_of_lintegral_rpow_le (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
+    hM.coe_nnreal_real.aestronglyMeasurable
+    (by simpa only [NNReal.eNorm_eq, ENNReal.toReal_ofReal hp.le] using h)
 
 /-- For `p ≠ 0`, the `Lᵖ` seminorm of `x ↦ ‖f x‖ₑ / c` is `eLpNorm f p μ / c`. -/
 theorem eLpNorm_enorm_div_const {f : α → ε} {p : ℝ≥0∞} (hp : p ≠ 0)

@@ -40,6 +40,7 @@ the current term in each sum gives the bound `2 C exp (2 K ∑ j < i, h j)` at `
 * `TauCeti.gronwallBound_add_δ`: `gronwallBound` is affine in `δ`, with slope `exp (K x)`.
 * `TauCeti.gronwallBound_eq_mul_exp_add_mul`: `gronwallBound δ K ε x` is
   `δ exp (K x) + ε gronwallBound 0 K 1 x`.
+* `TauCeti.gronwallBound_zero_eq_mul`: `gronwallBound 0 K ε x` is `ε gronwallBound 0 K 1 x`.
 * `TauCeti.gronwallBound_mono_δ`: `gronwallBound` is monotone in `δ`.
 * `TauCeti.one_add_mul_mul_gronwallBound_add_le`: one explicit Euler step of `G' = K G + ε` stays
   below `gronwallBound`.
@@ -80,6 +81,11 @@ theorem gronwallBound_eq_mul_exp_add_mul (δ K ε x : ℝ) :
     ring
   · simp only [gronwallBound_of_K_ne_0 hK]
     ring
+
+/-- With zero initial value, `gronwallBound` is linear in the forcing rate `ε`. -/
+theorem gronwallBound_zero_eq_mul (K ε x : ℝ) :
+    gronwallBound 0 K ε x = ε * gronwallBound 0 K 1 x := by
+  rw [gronwallBound_eq_mul_exp_add_mul, zero_mul, zero_add]
 
 /-- `gronwallBound` is monotone in the initial value `δ`. -/
 theorem gronwallBound_mono_δ (K ε x : ℝ) : Monotone fun δ ↦ gronwallBound δ K ε x := by

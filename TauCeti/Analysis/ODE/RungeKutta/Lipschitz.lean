@@ -46,6 +46,9 @@ so the vector `w = (∑ m < s, (|h| L |A|)^m) 𝟙 · L ‖y - y'‖` satisfies
 * `TauCeti.ButcherTableau.norm_sub_oneStepSeq_increment_le_of_isExplicit`: the convergence
   theorem for an explicit Runge–Kutta method, with Lipschitz constant
   `T.explicitLipschitzConst L hmax`.
+* `TauCeti.ButcherTableau.lipschitzWith_oneStepSeq_of_isExplicit`: on a mesh with steps in
+  `[0, hmax]`, the method of an explicit tableau after `N` steps is
+  `exp (T.explicitLipschitzConst L hmax (t_N - t₀))`-Lipschitz in the initial value.
 * `TauCeti.ButcherTableau.explicitLipschitzConst_eq_of_two_stages`: the constant of a two-stage
   tableau in terms of the entries of `b` and `A`.
 * `TauCeti.ButcherTableau.explicitLipschitzConst_explicitEuler` and
@@ -256,6 +259,23 @@ theorem norm_sub_oneStepSeq_increment_le_of_isExplicit (hT : T.IsExplicit)
     exact T.monotoneOn_explicitLipschitzConst L.coe_nonneg (Set.mem_Ici.mpr (hh k hk).1)
       (Set.mem_Ici.mpr hmax₀) (hh k hk).2
   simpa only [Real.coe_toNNReal _ hK] using norm_sub_oneStepSeq_le y₀ hh hb hΦ hdef hn
+
+/-- **Lipschitz dependence on the initial value.** If `f` is `L`-Lipschitz in the state and the
+steps lie in `[0, hmax]`, then the value after `N` steps of the method of an explicit tableau is
+`exp (T.explicitLipschitzConst L hmax (t_N - t₀))`-Lipschitz in the initial value. -/
+theorem lipschitzWith_oneStepSeq_of_isExplicit (hT : T.IsExplicit)
+    (hf : ∀ t, LipschitzWith L (f t)) {t₀ hmax : ℝ} {h : ℕ → ℝ} {N : ℕ}
+    (hh : ∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) :
+    LipschitzWith
+      (Real.exp ((T.explicitLipschitzConst L hmax).toNNReal * (meshNode t₀ h N - t₀))).toNNReal
+      fun y₀ ↦ oneStepSeq (T.increment f) t₀ h y₀ N := by
+  refine LipschitzWith.of_dist_le' fun y₀ y₀' ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm]
+  refine norm_oneStepSeq_sub_oneStepSeq_le (fun n hn ↦ (hh n hn).1) (fun n hn ↦ ?_) y₀ y₀' le_rfl
+  refine (lipschitzWith_increment_of_isExplicit hT hf _ _).weaken (Real.toNNReal_le_toNNReal ?_)
+  rw [abs_of_nonneg (hh n hn).1]
+  exact T.monotoneOn_explicitLipschitzConst L.coe_nonneg (Set.mem_Ici.mpr (hh n hn).1)
+    (Set.mem_Ici.mpr ((hh n hn).1.trans (hh n hn).2)) (hh n hn).2
 
 end ButcherTableau
 
