@@ -516,12 +516,15 @@ lemma hasScaledProInverse_of_isProTorsionBy {X Y : J ⥤ C} (f : X ⟶ Y) {a b :
   obtain ⟨i₁, u₁, hu₁⟩ := hK j
   obtain ⟨i₂, u₂, hu₂⟩ := hQ i₁
   set φ := f.app i₁
+  -- Evaluation at `i₁` preserves kernels and cokernels; `dsimp` rewrites its image of `f` as `φ`.
+  have eK := PreservesKernel.iso_inv_ι ((evaluation J C).obj i₁) f
+  have eQ := PreservesCokernel.π_iso_hom ((evaluation J C).obj i₁) f
+  dsimp only [evaluation_obj_obj, evaluation_obj_map] at eK eQ
   have hk : kernel.ι φ ≫ (b • X.map u₁) = 0 := by
-    rw [show kernel.ι φ = _ from (PreservesKernel.iso_inv_ι ((evaluation J C).obj i₁) f).symm,
-      Category.assoc, Preadditive.IsIso.comp_left_eq_zero]
+    rw [← eK, Category.assoc, Preadditive.IsIso.comp_left_eq_zero]
     simp [← NatTrans.naturality, ← Linear.smul_comp, hu₁]
   have hc : (a • Y.map u₂) ≫ cokernel.π φ = 0 := by
-    rw [show cokernel.π φ = _ from (PreservesCokernel.π_iso_hom ((evaluation J C).obj i₁) f).symm]
+    rw [← eQ]
     simp [← Category.assoc, ← Linear.comp_smul, hu₂]
   let D : Abelian.coimage φ ⟶ X.obj j := cokernel.desc _ _ hk
   let L : Y.obj i₂ ⟶ Abelian.image φ := kernel.lift _ _ hc
