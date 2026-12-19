@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
 
 /-!
 # The central part of the curvature for a compact structure group
@@ -220,10 +221,16 @@ theorem adPairing_adCenterProjection_left (η : adTensorialForms G P IB IG k) {l
     -- `GroupLieAlgebra IG G` and the goal as a form on `EG`, which agree only up to unfolding.
     exact h
   refine eq_adPairing_iff.2 ?_
-  rw [mpullback_proj_adPairing, ← hξ]
-  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-  simp only [SmoothForm.wedgeWith_apply, adCenterProjection_val_apply]
-  exact congrArg _ (Finset.sum_congr rfl fun σ _ ↦ congrArg _ (hp _ _))
+  rw [mpullback_proj_adPairing, ← hξ, coe_adCenterProjection, coe_adCenterProjection]
+  -- The type arguments are explicit, as `Lie.centerProjection` is typed on `GroupLieAlgebra IG G`.
+  refine (SmoothForm.mapCoeff_wedgeWith_mapCoeff (G₁ := EG) (G₂ := EG) κ
+    (Lie.centerProjection IG G) (Lie.centerProjection IG G) _ _).trans (.trans ?_
+      (SmoothForm.wedgeWith_mapCoeff_right (G₂ := EG) κ (Lie.centerProjection IG G) _ _).symm)
+  refine congrArg (fun μ : EG →L[ℝ] EG →L[ℝ] ℝ ↦ SmoothForm.wedgeWith μ
+    (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k)
+    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG l)) ?_
+  ext X Y
+  exact hp X Y
 
 end Pairing
 
