@@ -113,7 +113,7 @@ theorem AnalyticAt.intervalIntegral_comp {f : E → F} {c : E} (hf : AnalyticAt 
     (hL1 : ∀ᵐ t, t ∈ Ι a b → ‖L t‖ ≤ 1) :
     AnalyticAt 𝕜 (fun z ↦ ∫ t in a..b, f (c + L t (z - c))) c := by
   by_cases hF : CompleteSpace F
-  · have := SMulCommClass.symm ℝ 𝕜 F
+  · have := ContinuousConstSMul.smulCommClass_real 𝕜 F
     obtain ⟨p, r, hp⟩ := hf
     exact (hp.intervalIntegral_comp hL hL1).analyticAt
   · simpa [intervalIntegral, integral_of_not_completeSpace hF] using analyticAt_const

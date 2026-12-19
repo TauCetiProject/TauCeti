@@ -97,5 +97,6 @@ end ContinuousConstSMul
 /-- A continuous scalar action commutes with continuous real scalar multiplication. -/
 instance (priority := 900) TauCeti.smulCommClass_real {R F : Type*} [Semiring R]
     [AddCommGroup F] [TopologicalSpace F] [T2Space F] [Module ℝ F]
-    [ContinuousSMul ℝ F] [Module R F] [ContinuousConstSMul R F] : SMulCommClass ℝ R F where
-  smul_comm r c v := (map_real_smul (smulAddHom R F c) (continuous_const_smul c) r v).symm
+    [ContinuousSMul ℝ F] [Module R F] [ContinuousConstSMul R F] : SMulCommClass ℝ R F :=
+  haveI := ContinuousConstSMul.smulCommClass_real R F
+  SMulCommClass.symm R ℝ F
