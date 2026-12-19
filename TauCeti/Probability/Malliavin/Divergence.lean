@@ -170,12 +170,16 @@ theorem mem_divergenceDom_iff_exists_abs_inner_le [CompleteSpace H] (hW : IsIson
         map_smul' := fun a F ↦ by
           rw [Submodule.coe_smul, hW.malliavinDeriv_smul a F.property, real_inner_smul_left,
             RingHom.id_apply, smul_eq_mul] }
-    obtain ⟨g, hg, -⟩ := exists_extension_norm_eq (sobolev12 W P)
-      (Λ.mkContinuous c fun F ↦ hc F F.property)
+    have hΛ (F : sobolev12 W P) : Λ F = ⟪malliavinDeriv W P F, u⟫ := rfl
+    -- the bound `|Λ F| ≤ c ‖F‖₂`, with the norm of the submodule `𝔻^{1,2}` that of `L²(P)`
+    have hbound (F : sobolev12 W P) : ‖Λ F‖ ≤ c * ‖F‖ := by
+      rw [hΛ, Real.norm_eq_abs, ← Submodule.norm_coe]
+      exact hc F F.property
+    obtain ⟨g, hg, -⟩ := exists_extension_norm_eq (sobolev12 W P) (Λ.mkContinuous c hbound)
     refine IsDivergence.mem_divergenceDom (G := (InnerProductSpace.toDual ℝ _).symm g)
       fun F hF ↦ ?_
-    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply]
-    exact hg ⟨F, hF⟩
+    rw [real_inner_comm, InnerProductSpace.toDual_symm_apply, hg ⟨F, hF⟩,
+      LinearMap.mkContinuous_apply, hΛ]
 
 /-- If every element of `L²(P)` is a functional of `W`, then `δ u` is the only divergence
 of `u`. -/
