@@ -30,7 +30,7 @@ The gluing theorem parametrizes the Floer cylinders near the pre-glued map
 (`exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq`, in the namespace
 `TauCeti.SymplecticForm`), and for long necks that kernel is a copy of the product of the kernels
 of `D_u` and `D_v`
-(`TauCeti.SymplecticForm.eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue`).
+(`TauCeti.SymplecticForm.eventually_forall_projGluingKerMap_bijective_preglue`).
 This file specializes it to index-one trajectories, glued to each other or to rigid
 domain-dependent data.
 
@@ -79,7 +79,7 @@ open scoped ENNReal
 namespace TauCeti.SymplecticForm
 
 open Floer CylinderSobolev
-open StripSobolev (stripMeasure jet gluedStabilizer gluingKerMap)
+open StripSobolev (stripMeasure jet gluedStabilizer projGluingKerMap)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
@@ -184,7 +184,8 @@ such that for every bound `C`, every large gluing parameter `R` and all right in
 stabilized operator of the glued coefficient field and `Q'` of the stabilized operator along `w_R`
 of norm at most `C`, the kernel of `D_{w_R}` is spanned by the two vectors `η_u` and `η_v`
 obtained from `(k_u, 0)` and `(0, k_v)` by the gluing map `TauCeti.StripSobolev.gluingKerMap` of
-`Q`, followed by the projection `ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`. -/
+`Q`, followed by the projection `ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`
+(`TauCeti.StripSobolev.projGluingKerMap`). -/
 theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_pair (ω : SymplecticForm V)
     (hq : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H))
     (hJp : Periodic J 1) (hHp : Periodic H 1)
@@ -239,14 +240,8 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_pair (ω : Sy
           (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
               (preglue x u v R)).ker =
             Submodule.span ℝ
-              {(((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-                  (preglue x u v R)).coprod (gluedStabilizer 0 0 R)).projKerOfRightInverse Q' hQ'
-                    (gluingKerMap hQ (ku, 0) : W1p V q × (Unit × Unit)) :
-                    W1p V q × (Unit × Unit)).1,
-                (((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-                  (preglue x u v R)).coprod (gluedStabilizer 0 0 R)).projKerOfRightInverse Q' hQ'
-                    (gluingKerMap hQ (0, kv) : W1p V q × (Unit × Unit)) :
-                    W1p V q × (Unit × Unit)).1} := by
+              {(projGluingKerMap hQ hQ' (ku, 0) : W1p V q × (Unit × Unit)).1,
+                (projGluingKerMap hQ hQ' (0, kv) : W1p V q × (Unit × Unit)).1} := by
   -- The translations of `u` and `v`, with the zero stabilizers, lie in the stabilized kernels.
   obtain ⟨ξu, hξu0, hξu, hmu, _⟩ := exists_ne_zero_coprod_zero_apply_eq_zero hq hH hJ hu huper hFu
     hMu hju hneu hQu hiu
@@ -256,7 +251,7 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_pair (ω : Sy
   filter_upwards [ω.eventually_finrank_ker_floerSobolevOperator_preglue_eq_two hq hJ hH hJp hHp
       hx hxp (hu.of_le (by norm_num)) (hv.of_le (by norm_num)) hux hdux hvx hdvx hMu hMv hQu hQv
       hiu hiv,
-    ω.eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue hq hJ hH hJp hHp hx
+    ω.eventually_forall_projGluingKerMap_bijective_preglue hq hJ hH hJp hHp hx
       hxp (hu.of_le (by norm_num)) (hv.of_le (by norm_num)) hux hdux hvx hdvx hMu hMv
       (ι₁ := (0 : Unit →L[ℝ] Lp V q stripMeasure)) (ι₂ := (0 : Unit →L[ℝ] Lp V q stripMeasure))
       (T := 0) StripSobolev.ae_zero_apply_eq_zero StripSobolev.ae_zero_apply_eq_zero
@@ -266,8 +261,8 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_pair (ω : Sy
     with R hrank hbij Q hQ Q' hQ' hQn hQ'n
   -- The kernel vectors along `w_R`, as an injective linear map on `E₁ × E₂`.
   obtain ⟨L, hL, hinj, hmem⟩ :=
-    StripSobolev.exists_injective_and_mem_ker_of_injective_projKerOfRightInverse_gluingKerMap hQ
-      hQ' (hbij Q hQ Q' hQ' hQn hQ'n).1
+    StripSobolev.exists_injective_and_mem_ker_of_injective_projGluingKerMap hQ hQ'
+      (hbij Q hQ Q' hQ' hQn hQ'n).1
   -- The two kernel vectors are linearly independent, and they lie in the kernel of `D_{w_R}`.
   have hli : LinearIndependent ℝ ![L (⟨(ξu, ()), LinearMap.mem_ker.2 hmu⟩, 0),
       L (0, ⟨(ξv, ()), LinearMap.mem_ker.2 hmv⟩)] := by
@@ -303,7 +298,8 @@ coefficient field and `Q'` of the stabilized operator along `w_R`, both of norm 
 kernel of the realization `D_{w_R}` along the pre-glued map, for the translated data
 `(J_v, K_s^v, K_t^v)(s - R, t)`, is the line spanned by the glued translation of `u`: the vector
 obtained from `(k_u, 0)` by the gluing map `TauCeti.StripSobolev.gluingKerMap` of `Q`, followed by
-the projection `ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`. -/
+the projection `ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`
+(`TauCeti.StripSobolev.projGluingKerMap`). -/
 theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_comp_sub
     (ω : SymplecticForm V) (hq : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J))
     (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1) (hHp : Periodic H 1)
@@ -348,11 +344,7 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_com
           ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
           (ω.floerSobolevOperator q (fun z ↦ Jv (z - (R, 0))) (fun z ↦ Ksv (z - (R, 0)))
               (fun z ↦ Ktv (z - (R, 0))) (preglue x u v R)).ker =
-            ℝ ∙ (((ω.floerSobolevOperator q (fun z ↦ Jv (z - (R, 0)))
-                (fun z ↦ Ksv (z - (R, 0))) (fun z ↦ Ktv (z - (R, 0))) (preglue x u v R)).coprod
-                  (gluedStabilizer 0 0 R)).projKerOfRightInverse Q' hQ'
-                    (gluingKerMap hQ (ku, 0) : W1p V q × (Unit × Unit)) :
-                    W1p V q × (Unit × Unit)).1 := by
+            ℝ ∙ (projGluingKerMap hQ hQ' (ku, 0) : W1p V q × (Unit × Unit)).1 := by
   -- The translation of `u`, with the zero stabilizer, lies in the stabilized kernel of `D_u`.
   obtain ⟨ξu, hξu0, hξu, hmu, _⟩ := exists_ne_zero_coprod_zero_apply_eq_zero hq hH hJ hu huper hFu
     hMu hju hneu hQu hiu
@@ -370,7 +362,7 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_com
   filter_upwards [
     eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue_comp_sub ω
       hq hJ hH hJp hHp hx hxp (hu.of_le (by norm_num)) hv hux hdux hvx hdvx hdv hMu hMv hQu hQv,
-    ω.eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_comp_sub hq hJ hH hJp
+    ω.eventually_forall_projGluingKerMap_bijective_preglue_comp_sub hq hJ hH hJp
       hHp hx hxp (hu.of_le (by norm_num)) hv hux hdux hvx hdvx hdv hMu hMv
       (ι₁ := (0 : Unit →L[ℝ] Lp V q stripMeasure)) (ι₂ := (0 : Unit →L[ℝ] Lp V q stripMeasure))
       (T := 0) StripSobolev.ae_zero_apply_eq_zero StripSobolev.ae_zero_apply_eq_zero
@@ -380,8 +372,8 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_com
     with R ⟨_, hrank⟩ hbij Q hQ Q' hQ' hQn hQ'n
   -- The kernel vectors along `w_R`, as an injective linear map on `E₁ × E₂`.
   obtain ⟨L, hL, hinj, hmem⟩ :=
-    StripSobolev.exists_injective_and_mem_ker_of_injective_projKerOfRightInverse_gluingKerMap hQ
-      hQ' (hbij Q hQ Q' hQ' hQn hQ'n).1
+    StripSobolev.exists_injective_and_mem_ker_of_injective_projGluingKerMap hQ hQ'
+      (hbij Q hQ Q' hQ' hQn hQ'n).1
   rw [← hL]
   -- The glued translation is a nonzero vector of the kernel of `D_{w_R}`.
   have hne : L (⟨(ξu, ()), LinearMap.mem_ker.2 hmu⟩, 0) ≠ 0 := fun h ↦ by

@@ -46,7 +46,7 @@ for the realizations `D_u`, `D_v` and `D_{w_R}` of the linearized operators from
   choice of right inverse. This is the independence of the right inverses of gluing onto a nearby
   operator (`TauCeti.StripSobolev.exists_pos_projGluingDetLineEquiv_apply_eq_smul`), whose
   bijectivity hypothesis holds for long necks by the gluing of the kernels along `w_R`
-  (`eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_of_eventually_eq`).
+  (`eventually_forall_projGluingKerMap_bijective_preglue_of_eventually_eq`).
 
 For a Floer cylinder glued to the negative end of domain-dependent data, the data along `w_R`
 are those of `v` translated by `-R` (`eventually_forall_lt_zero_comp_sub_eq`), and for a Floer
@@ -83,8 +83,7 @@ open scoped ENNReal Topology
 namespace TauCeti.SymplecticForm
 
 open Floer CylinderSobolev
-open StripSobolev (stripMeasure gluedStabilizer gluingKerMap projGluingKerMap
-  projGluingDetLineEquiv)
+open StripSobolev (stripMeasure gluedStabilizer projGluingKerMap projGluingDetLineEquiv)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
@@ -94,28 +93,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   [NormedSpace ℝ S₂] [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂]
   {ι₁ : S₁ →L[ℝ] Lp V q stripMeasure} {ι₂ : S₂ →L[ℝ] Lp V q stripMeasure}
 
-/-- The operator of the coefficient field along `u` has a finite-dimensional kernel when its
-realization `D_u` does, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
-theorem finiteDimensional_ker_jetOperator_floerJetCoeff {J : ℝ × ℝ → V → V →L[ℝ] V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
-    [FiniteDimensional ℝ (ω.floerSobolevOperator q J Ks Kt u).ker] :
-    FiniteDimensional ℝ
-      ((jetOperator q stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V q).subtypeL).ker := by
-  rw [← floerSobolevOperator_def]
-  infer_instance
-
+-- The coefficient-field operators have the finite-dimensional kernels of the realizations.
 attribute [local instance] finiteDimensional_ker_jetOperator_floerJetCoeff
-
-/-- The operator of the coefficient field along `u`, stabilized by `ι`, is onto when the
-stabilized realization `D_u` is, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
-theorem surjective_jetOperator_floerJetCoeff_coprod {J : ℝ × ℝ → V → V →L[ℝ] V}
-    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {S : Type*} [NormedAddCommGroup S]
-    [NormedSpace ℝ S] {ι : S →L[ℝ] Lp V q stripMeasure}
-    (h : Function.Surjective ((ω.floerSobolevOperator q J Ks Kt u).coprod ι)) :
-    Function.Surjective
-      (((jetOperator q stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V q).subtypeL).coprod
-        ι) := by
-  rwa [← floerSobolevOperator_def]
 
 /-- **The determinant-line isomorphism of cylinders glued at a neck.** Let `D_u` and `D_v` be the
 realizations from `W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` of the linearized operators along `u`
@@ -126,7 +105,7 @@ and `v` for their Floer data, with finite-dimensional kernels, stabilized by fin
 operator `A_R` of the glued coefficient field and `Q'` of `A' (ξ, σ₁, σ₂) = D_w ξ + j_R (σ₁, σ₂)`,
 such that the gluing map onto the kernel of `A'` (`TauCeti.StripSobolev.projGluingKerMap`) is
 bijective, as it is along `w_R` for long necks and right inverses of bounded norm
-(`eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_of_eventually_eq`), this is
+(`eventually_forall_projGluingKerMap_bijective_preglue_of_eventually_eq`), this is
 the ordered isomorphism
 
 `det D_u ⊗ det D_v ≃ det D_w`
@@ -266,28 +245,14 @@ theorem eventually_forall_exists_pos_preglueDetLineEquiv_apply_eq_smul_of_eventu
   -- For long necks the gluing map onto the kernel along `w_R` is bijective for all right inverses
   -- of norm at most `C`.
   filter_upwards
-    [ω.eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_of_eventually_eq hq
+    [ω.eventually_forall_projGluingKerMap_bijective_preglue_of_eventually_eq hq
       hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hdu hdv hgu hgv hMu hMv hι₁ hι₂ hQ₁ hQ₂ C]
     with R hR Q P hQ hP Q' P' hQ' hP' hQC hPC hQ'C hP'C
-  have hC : ∀ (Q : Lp V q stripMeasure →L[ℝ] W1p V q × (S₁ × S₂)) (hQ : Function.RightInverse Q
-      (((jetOperator q stripMeasure (uncurry (gluedCoeff (curry (ω.floerJetCoeff Ju Ksu Ktu u))
-        (curry (ω.floerJetCoeff Jv Ksv Ktv v)) R))).comp (W1p V q).subtypeL).coprod
-          (gluedStabilizer ι₁ ι₂ R)))
-      (Q' : Lp V q stripMeasure →L[ℝ] W1p V q × (S₁ × S₂)) (hQ' : Function.RightInverse Q'
-        ((ω.floerSobolevOperator q (Jg R) (Ksg R) (Ktg R) (preglue x u v R)).coprod
-          (gluedStabilizer ι₁ ι₂ R))),
-      ‖Q‖ ≤ C → ‖Q'‖ ≤ C → Function.Bijective (projGluingKerMap hQ hQ') :=
-    fun Q hQ Q' hQ' hQC hQ'C ↦ by
-      -- `hR` is bijectivity of the unfolded map `k ↦ projKerOfRightInverse Q' (gluingKerMap Q k)`.
-      -- The body of `projGluingKerMap` is not exposed to this module, so the two functions are
-      -- identified pointwise by `projGluingKerMap_apply` rather than by unfolding.
-      convert hR Q hQ Q' hQ' hQC hQ'C using 1
-      exact funext (StripSobolev.projGluingKerMap_apply hQ hQ')
   obtain ⟨c, hc, ht⟩ := StripSobolev.exists_pos_projGluingDetLineEquiv_apply_eq_smul
     (surjective_jetOperator_floerJetCoeff_coprod (rightInverse_of_comp hQ₁).surjective)
     (surjective_jetOperator_floerJetCoeff_coprod (rightInverse_of_comp hQ₂).surjective)
-    hC hQ hP hQ' hP' hQC hPC hQ'C hP'C
-  refine ⟨hC Q hQ Q' hQ' hQC hQ'C, hC P hP P' hP' hPC hP'C, c, hc, fun t ↦ ?_⟩
+    hR hQ hP hQ' hP' hQC hPC hQ'C hP'C
+  refine ⟨hR Q hQ Q' hQ' hQC hQ'C, hR P hP P' hP' hPC hP'C, c, hc, fun t ↦ ?_⟩
   rw [preglueDetLineEquiv_apply, preglueDetLineEquiv_apply, ht]
 
 end TauCeti.SymplecticForm
