@@ -20,8 +20,8 @@ import TauCeti.RingTheory.LaurentSeries.Basic
 Laurent expansion at zero is taken entrywise. Finitely supported families of coefficient
 matrices evaluate to Laurent polynomial matrices via
 `TauCeti.meromorphicGerms.matrixOfLaurentCoeffs`, and evaluation is injective, commutes with
-coefficientwise reindexing, and carries `Finsupp.laurentMatrixMul` and `Finsupp.laurentKronecker` to the
-matrix and Kronecker products of Laurent sums.
+coefficientwise reindexing, and carries `Finsupp.laurentMatrixMul` and `Finsupp.laurentKronecker`
+to the matrix and Kronecker products of Laurent sums.
 -/
 
 public noncomputable section

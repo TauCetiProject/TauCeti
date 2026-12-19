@@ -24,15 +24,17 @@ variable {R m n l : Type*}
 product of the corresponding Laurent polynomial matrices. -/
 def laurentMatrixMul [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) : ℤ →₀ Matrix m l R :=
+  letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
   laurentConv
-    (LinearMap.toAddMonoidHom'.comp (Matrix.mulLinearMap ℕ (A := R)).toAddMonoidHom) F G
+    (LinearMap.toAddMonoidHom'.comp (mulLinearMap ℕ (A := R)).toAddMonoidHom) F G
 
 theorem laurentMatrixMul_def [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
+    letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
     F.laurentMatrixMul G = laurentConv
-      (LinearMap.toAddMonoidHom'.comp (Matrix.mulLinearMap ℕ (A := R)).toAddMonoidHom) F G := (rfl)
+      (LinearMap.toAddMonoidHom'.comp (mulLinearMap ℕ (A := R)).toAddMonoidHom) F G := (rfl)
 
-/-- Formula for the degree-`k` matrix coefficient of the Laurent convolution `F.laurentMatrixMul G`. -/
+/-- Formula for the degree-`k` coefficient of the convolution `F.laurentMatrixMul G`. -/
 theorem laurentMatrixMul_apply [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) (k : ℤ) :
     F.laurentMatrixMul G k = ∑ i ∈ F.support, F i * G (k - i) :=

@@ -26,13 +26,17 @@ variable {R m n : Type*}
 of the Kronecker product of the corresponding Laurent polynomial matrices. -/
 def laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) : ℤ →₀ Matrix (m × m') (n × n') R :=
+  letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
   laurentConv
-    (LinearMap.toAddMonoidHom'.comp (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom) F G
+    (LinearMap.toAddMonoidHom'.comp
+        (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom) F G
 
 theorem laurentKronecker_def {m' n' : Type*} [NonUnitalNonAssocSemiring R]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
+    letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
     F.laurentKronecker G = laurentConv
-      (LinearMap.toAddMonoidHom'.comp (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom) F G := (rfl)
+      (LinearMap.toAddMonoidHom'.comp
+        (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom) F G := (rfl)
 
 /-- Formula for the degree-`k` matrix coefficient of the Laurent Kronecker product. -/
 theorem laurentKronecker_apply {m' n' : Type*} [NonUnitalNonAssocSemiring R]
