@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 import Mathlib.Analysis.Convex.Integral
+import TauCeti.Analysis.ODE.PeriodicAveraging.Limit
 import TauCeti.Analysis.SpecialFunctions.Integrals.CosinePower
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 import TauCeti.MeasureTheory.Measure.Prod
@@ -107,7 +107,10 @@ private theorem tendsto_average_integral_exp_neg_mul_one_sub_cos (ρ : Measure �
         zero_mul, div_mul_cancel₀ _ hx₀, smul_eq_mul, smul_eq_mul]
       field_simp
     rw [← hlim]
-    exact hper.tendsto_inv_smul_intervalIntegral (div_ne_zero Real.two_pi_pos.ne' hx₀)
+    have h := (hper.tendstoUniformly_intervalAverage
+      (div_ne_zero Real.two_pi_pos.ne' hx₀)).tendsto_at 0
+    simpa only [zero_add, interval_average_eq, sub_zero, PeriodicAveraging.mean_eq_smul_integral]
+      using h
 
 namespace HasLevyTriplet
 

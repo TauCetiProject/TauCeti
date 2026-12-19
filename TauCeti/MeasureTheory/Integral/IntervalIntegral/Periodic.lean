@@ -102,8 +102,6 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
 * `Function.Periodic.intervalIntegral_add_int_mul_eq_add_of_even`: quasi-periodicity of the
   integral of an almost-everywhere even `T`-periodic function which is interval integrable on
   `[0, T/2]`.
-* `Function.Periodic.tendsto_inv_smul_intervalIntegral`: the averages over `[0, t]` of a
-  `T`-periodic function (`T ≠ 0`) tend to its average over a period as `t → ∞`.
 * `intervalIntegral.integral_add_nsmul_eq_geom_sum_smul`: if `f (x + T) = c • f x`, the integral
   of `f` over `m` periods is `1 + c + ⋯ + c ^ (m - 1)` times its integral over one period.
 -/
@@ -519,45 +517,6 @@ theorem intervalIntegral_add_int_mul_eq_add_of_even (hper : Periodic f T)
   have hint := hper.intervalIntegrable_of_even heven hT hf
   rw [← intervalIntegral.integral_add_adjacent_intervals (hint a x) (hint x _),
     hper.intervalIntegral_add_int_mul_eq_of_even heven x n]
-
-open Filter Topology in
-/-- **Averages of a periodic function.** For a `T`-periodic function `f` with `T ≠ 0`, the averages
-`t⁻¹ ∫₀ᵗ f` tend, as `t → ∞`, to the average `T⁻¹ ∫₀ᵀ f` over a period. No integrability hypothesis
-is needed: if `f` is not interval integrable over a period, the limit is `0`, and so are the
-averages for large `t`. -/
-theorem tendsto_inv_smul_intervalIntegral (hper : Periodic f T) (hT : T ≠ 0) :
-    Tendsto (fun t : ℝ ↦ t⁻¹ • ∫ x in (0 : ℝ)..t, f x) atTop
-      (𝓝 (T⁻¹ • ∫ x in (0 : ℝ)..T, f x)) := by
-  by_cases h : IntervalIntegrable f volume 0 T
-  · have hint := hper.intervalIntegrable₀ hT h
-    -- Subtracting the linear growth leaves a continuous periodic, hence bounded, function.
-    set g : ℝ → E := fun t ↦ (∫ x in (0 : ℝ)..t, f x) - (t / T) • ∫ x in (0 : ℝ)..T, f x
-    have hg : Periodic g T := fun t ↦ by
-      simp only [g]
-      rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 t) (hint t _),
-        hper.intervalIntegral_add_eq t 0, zero_add, add_div, div_self hT, add_smul, one_smul]
-      abel
-    have hcont : Continuous g :=
-      (intervalIntegral.continuous_primitive hint 0).sub (by fun_prop)
-    obtain ⟨C, hC⟩ := (hg.isBounded_of_continuous hT hcont).exists_norm_le
-    have hlim : Tendsto (fun t : ℝ ↦ t⁻¹ • g t) atTop (𝓝 0) :=
-      tendsto_inv_atTop_zero.zero_smul_isBoundedUnder_le
-        (isBoundedUnder_of ⟨C, fun t ↦ hC _ (mem_range_self t)⟩)
-    have hsum := hlim.add_const (T⁻¹ • ∫ x in (0 : ℝ)..T, f x)
-    rw [zero_add] at hsum
-    refine hsum.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with t ht
-    rw [smul_sub, smul_smul, inv_mul_eq_div, div_div_cancel_left₀ ht, sub_add_cancel]
-  · rw [intervalIntegral.integral_undef h, smul_zero]
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop |T|] with t ht
-    rw [intervalIntegral.integral_undef, smul_zero]
-    -- An interval of length at least `|T|` contains a full period.
-    have habs : Periodic f |T| := by
-      rcases abs_choice T with hT' | hT' <;> rw [hT']
-      exacts [hper, hper.neg]
-    exact fun hI ↦ h (habs.intervalIntegrable₀ (abs_ne_zero.2 hT)
-      (hI.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le (abs_nonneg T) ht))) 0 T)
 
 end Function.Periodic
 
