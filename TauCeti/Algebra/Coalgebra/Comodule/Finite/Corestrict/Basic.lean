@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Colinear
+import TauCeti.RingTheory.Flat.Colinear
 
 /-!
 # Corestriction of finitely generated comodules
