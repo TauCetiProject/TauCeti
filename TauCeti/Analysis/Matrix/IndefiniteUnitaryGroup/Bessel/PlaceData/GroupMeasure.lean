@@ -92,10 +92,6 @@ floors. -/
 noncomputable def groupMeasure : Measure (unitaryGroupOf (splitGram ϱ T)) :=
   F.partialGroupMeasure 0 (ϱ + 2)
 
-/-- The measure of the group as a descending convolution. -/
-theorem groupMeasure_def : F.groupMeasure =
-    descConv (fun a ↦ P.floorHeisenbergMeasureAt ϱ hT a ∗ₘ F.floorMeasure a) 0 (ϱ + 2) := (rfl)
-
 /-- The convolution `θ_{ϱ+1} ∗ ⋯ ∗ θ_l` of the floor measures from `l` on. -/
 noncomputable def quotientMeasureFrom (l : ℕ) : Measure (unitaryGroupOf (splitGram ϱ T)) :=
   descConv F.floorMeasure l (ϱ + 2 - l)
