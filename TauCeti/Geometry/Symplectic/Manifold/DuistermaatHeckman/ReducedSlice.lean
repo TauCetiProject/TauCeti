@@ -126,7 +126,8 @@ variable {r : ℕ} {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
 `s : F' × ℝ^{2r} → M` be smooth at the points `(a, b)` with `b` in an open set `V`, with values
 `s (a, b)` in the level `μ⁻¹(c)`. Then there is a map `q : ℝ^{2r} → μ⁻¹(c) / G_c`, differentiable
 on `V`, sending each `b ∈ V` to the class of `s (a, b)` and pulling `τ` back to the form that the
-slice `b ↦ s (a, b)` pulls `σ` back to. -/
+slice `b ↦ s (a, b)` pulls `σ` back to. The map `q` is injective on `V` as soon as no two of the
+points `s (a, b)`, `b ∈ V`, lie in one `G`-orbit. -/
 theorem exists_mdifferentiableOn_mpullback_eq_quotientMk
     (τ : letI := h.orbitRelQuotientChartedSpace c hreg hn d
       haveI := h.isManifold_orbitRelQuotient hreg hn d
@@ -149,7 +150,8 @@ theorem exists_mdifferentiableOn_mpullback_eq_quotientMk
           (h.levelSubMulAction c),
       MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
           q V ∧
-        (∀ b ∈ V, ∀ z : h.levelSubMulAction c, (z : M) = s (a, b) → q b = Quotient.mk _ z) ∧
+        (∀ b (hb : b ∈ V), q b = Quotient.mk _ ⟨s (a, b), h.mem_levelSubMulAction.2 (hμs b hb)⟩) ∧
+        ((∀ b ∈ V, ∀ b' ∈ V, ∀ g : G, g • s (a, b) = s (a, b') → b = b') → InjOn q V) ∧
         ∀ b ∈ V, TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s (a, b)) σ.val b =
           TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ)
             𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) q τ.val b := by
@@ -175,9 +177,18 @@ theorem exists_mdifferentiableOn_mpullback_eq_quotientMk
       ContMDiffAt 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') ∞ (Subtype.val ∘ t) b :=
     ((hs b hb).comp b (contDiff_const.prodMk contDiff_id).contMDiff.contMDiffAt)
       |>.congr_of_eventuallyEq (heq b hb)
+  have hqs (b : Fin (2 * r) → ℝ) (hb : b ∈ V) :
+      (Quotient.mk _ (t b) : MulAction.orbitRel.Quotient
+        ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)) =
+      Quotient.mk _ ⟨s (a, b), h.mem_levelSubMulAction.2 (hμs b hb)⟩ :=
+    congrArg _ (Subtype.ext (hts b hb))
   refine ⟨Quotient.mk _ ∘ t, fun b hb ↦ ((hπ _).comp b (hemb.contMDiffAt_iff_comp.2 (ht b hb))
-    |>.mdifferentiableAt (by simp) |>.mdifferentiableWithinAt),
-    fun b hb z hz ↦ congrArg _ (Subtype.ext ((hts b hb).trans hz.symm)), fun b hb ↦ ?_⟩
+    |>.mdifferentiableAt (by simp) |>.mdifferentiableWithinAt), hqs,
+    fun hinj b hb b' hb' hbb' ↦ ?_, fun b hb ↦ ?_⟩
+  · -- Two points of the slice with the same class lie in one `G`-orbit.
+    obtain ⟨g, hg⟩ := (h.quotientMk_eq_quotientMk_iff_levelSubMulAction _ _).1
+      ((hqs b hb).symm.trans (hbb'.trans (hqs b' hb')))
+    exact (hinj b' hb' b hb g hg).symm
   rw [← (heq b hb).mpullback_eq]
   exact (h.mpullback_quotientMk_comp_eq hreg hn d τ hτ (ht b hb)).symm
 
@@ -226,21 +237,16 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_quotientMk
   rcases V.eq_empty_or_nonempty with rfl | ⟨b₀, hb₀⟩
   · simp [subset_empty_iff.1 hSV]
   have : Nonempty (h.levelSubMulAction c) := ⟨⟨_, h.mem_levelSubMulAction.2 (hμs b₀ hb₀)⟩⟩
-  obtain ⟨q, hq, hqs, hqτ⟩ := h.exists_mdifferentiableOn_mpullback_eq_quotientMk hreg hn d τ hτ hV
-    hs hμs
+  obtain ⟨q, hq, hqs, hqinj, hqτ⟩ := h.exists_mdifferentiableOn_mpullback_eq_quotientMk hreg hn d
+    τ hτ hV hs hμs
   have himage : q '' S = Quotient.mk _ '' (Subtype.val ⁻¹' ((fun b ↦ s (a, b)) '' S)) := by
     refine Subset.antisymm (image_subset_iff.2 fun b hb ↦ ⟨⟨s (a, b),
-      h.mem_levelSubMulAction.2 (hμs b (hSV hb))⟩, ⟨b, hb, rfl⟩, (hqs b (hSV hb) _ rfl).symm⟩) ?_
+      h.mem_levelSubMulAction.2 (hμs b (hSV hb))⟩, ⟨b, hb, rfl⟩, (hqs b (hSV hb)).symm⟩) ?_
     rintro _ ⟨z, ⟨b, hb, hbz⟩, rfl⟩
-    exact ⟨b, hb, hqs b (hSV hb) z hbz.symm⟩
+    exact ⟨b, hb, (hqs b (hSV hb)).trans (congrArg _ (Subtype.ext hbz))⟩
   rw [← himage]
-  refine SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV
-    (fun b hb ↦ (hs b hb).mdifferentiableAt (by simp)) hq (fun b hb b' hb' hbb' ↦ ?_) hqτ hS hSV
-  -- Two points of the slice with the same class lie in one `G`-orbit.
-  rw [hqs b hb ⟨s (a, b), h.mem_levelSubMulAction.2 (hμs b hb)⟩ rfl,
-    hqs b' hb' ⟨s (a, b'), h.mem_levelSubMulAction.2 (hμs b' hb')⟩ rfl] at hbb'
-  obtain ⟨g, hg⟩ := (h.quotientMk_eq_quotientMk_iff_levelSubMulAction _ _).1 hbb'
-  exact (hinj b' hb' b hb g hg).symm
+  exact SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV
+    (fun b hb ↦ (hs b hb).mdifferentiableAt (by simp)) hq (hqinj hinj) hqτ hS hSV
 
 /-- **The reduced volume as a countable sum of slice volumes.** Let `τ` be a two-form on the
 reduced space `μ⁻¹(c) / G_c` with `π^* τ = i^* σ`, such as the reduced symplectic form, and let
@@ -289,17 +295,9 @@ theorem tsum_lintegral_fiberVolumeDensity_eq_liouvilleMeasure_univ {ι : Type*} 
       ⟨fun y ↦ Quotient.inductionOn y hZ.false⟩
     simp [hSe, univ_eq_empty_iff.2 this]
   -- Read each slice in the reduced space.
-  choose q hq hqs hqτ using fun i ↦
+  choose q hq hqs hqinj hqτ using fun i ↦
     h.exists_mdifferentiableOn_mpullback_eq_quotientMk hreg hn d τ hτ (hV i) (hs i) (hμs i)
-  -- Two slice points have the same class exactly when they lie in one `G`-orbit.
-  have hqeq (i j : ι) {b b' : Fin (2 * r) → ℝ} (hb : b ∈ V i) (hb' : b' ∈ V j) :
-      q i b = q j b' ↔ ∃ g : G, g • s j (a, b') = s i (a, b) := by
-    rw [hqs i b hb ⟨s i (a, b), h.mem_levelSubMulAction.2 (hμs i b hb)⟩ rfl,
-      hqs j b' hb' ⟨s j (a, b'), h.mem_levelSubMulAction.2 (hμs j b' hb')⟩ rfl]
-    exact h.quotientMk_eq_quotientMk_iff_levelSubMulAction _ _
-  have hqinj (i : ι) : InjOn (q i) (V i) := fun b hb b' hb' hbb' ↦ by
-    obtain ⟨g, hg⟩ := (hqeq i i hb hb').1 hbb'
-    exact (hinj i b' hb' b hb g hg).symm
+  replace hqinj (i : ι) : InjOn (q i) (V i) := hqinj i (hinj i)
   have hqS (i : ι) : MeasurableSet (q i '' S i) :=
     (hS i).image_of_continuousOn_injOn ((hq i).continuousOn.mono (hSV i)) ((hqinj i).mono (hSV i))
   rw [tsum_congr fun i ↦ SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image
@@ -308,12 +306,12 @@ theorem tsum_lintegral_fiberVolumeDensity_eq_liouvilleMeasure_univ {ι : Type*} 
   · -- Every class of the level is that of a slice point.
     refine congrArg _ (eq_univ_of_forall fun y ↦ Quotient.inductionOn y fun z ↦ ?_)
     obtain ⟨i, b, hb, g, hgb⟩ := hcover z (h.mem_levelSubMulAction.1 z.property)
-    refine mem_iUnion.2 ⟨i, b, hb, (hqs i b (hSV i hb)
-      ⟨s i (a, b), h.mem_levelSubMulAction.2 (hμs i b (hSV i hb))⟩ rfl).trans ?_⟩
+    refine mem_iUnion.2 ⟨i, b, hb, (hqs i b (hSV i hb)).trans ?_⟩
     exact (h.quotientMk_eq_quotientMk_iff_levelSubMulAction _ _).2 ⟨g⁻¹, by simp [← hgb]⟩
   · -- Slice points of different families lie in different orbits.
     rintro _ ⟨b, hb, rfl⟩ ⟨b', hb', hbb'⟩
-    obtain ⟨g, hg⟩ := (hqeq j i (hSV j hb') (hSV i hb)).1 hbb'
+    rw [hqs j b' (hSV j hb'), hqs i b (hSV i hb)] at hbb'
+    obtain ⟨g, hg⟩ := (h.quotientMk_eq_quotientMk_iff_levelSubMulAction _ _).1 hbb'
     exact hij (hdisj i j b hb b' hb' g hg)
 
 /-- **The fibre volume of a section over a level is the reduced volume.** If, in
