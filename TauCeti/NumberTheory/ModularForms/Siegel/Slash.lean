@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.GenusOne
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
 public import TauCeti.RepresentationTheory.ClassicalGroups.Determinant
-import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Map
+import TauCeti.Algebra.Group.AutomorphyFactor.Map
 import TauCeti.NumberTheory.ModularForms.Basic
 
 /-!
