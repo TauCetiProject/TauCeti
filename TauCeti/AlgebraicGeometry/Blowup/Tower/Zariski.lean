@@ -361,9 +361,9 @@ theorem specMap_comp_nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 theorem nextLift_spec (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     letI := S.isIntegral_blowup hV
     letI := S.isModification_blowupToBase hV
-      V.HasDivisionStep S.stalkSubringOver_le
-        (stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase)
-          (S.nextLift hV (closedPoint (CommRingCat.of V)))) :=
+    V.HasDivisionStep S.stalkSubringOver_le
+      (stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase)
+        (S.nextLift hV (closedPoint (CommRingCat.of V)))) :=
   (exists_next_lift hV S).choose_spec.2.2
 
 /-- Advance one step in the Zariski center-blowup tower by blowing up `S.centerIdeal`. -/
