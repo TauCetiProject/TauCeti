@@ -23,7 +23,8 @@ pieces form an internal direct sum, giving `TauCeti.GradedAlgebra.gradedAlgebraQ
 This structure is a definition rather than a global instance: callers choose the grading locally
 with `letI`. For an ideal bundled as a `HomogeneousIdeal`, homogeneity is part of the data, and
 the induced grading `HomogeneousIdeal.quotientGrading` is a global instance.
-The graded quotient map is `HomogeneousIdeal.quotientGradingMk`.
+The graded quotient map is `HomogeneousIdeal.quotientGradingMk`. A map preserving the grading
+and carrying one homogeneous ideal into another descends to `HomogeneousIdeal.quotientGradingMap`.
 
 The construction follows Antoine Chambert-Loir's
 [Mathlib PR #36501](https://github.com/leanprover-community/mathlib4/pull/36501): the degree-`i`
@@ -125,5 +126,30 @@ theorem quotientGradingMk_surjective (I : HomogeneousIdeal 𝒜) :
     Function.Surjective I.quotientGradingMk := by
   rw [← GradedRingHom.coe_toRingHom, toRingHom_quotientGradingMk]
   exact Ideal.Quotient.mk_surjective
+
+section Map
+
+variable {S B : Type*} [CommSemiring S] [CommRing B] [Algebra S B]
+  {ℬ : ι → Submodule S B} [GradedAlgebra ℬ]
+
+/-- A graded ring map sending one homogeneous ideal into another descends to a graded map
+on their quotient rings, allowing different coefficient rings on the two gradings. -/
+noncomputable def quotientGradingMap (I : HomogeneousIdeal 𝒜) (J : HomogeneousIdeal ℬ)
+    (f : 𝒜 →+*ᵍ ℬ) (h : I.toIdeal ≤ J.toIdeal.comap f.toRingHom) :
+    I.quotientGrading →+*ᵍ J.quotientGrading where
+  toRingHom := Ideal.quotientMap J.toIdeal f.toRingHom h
+  map_mem hx := by
+    obtain ⟨x, hx', rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff 𝒜 I.toIdeal).mp hx
+    rw [Ideal.quotientMap_mk]
+    exact TauCeti.GradedAlgebra.mk_mem_quotientPiece ℬ J.toIdeal (f.map_mem hx')
+
+/-- The descended graded homomorphism sends the class of an element to the class of its image. -/
+@[simp]
+theorem quotientGradingMap_mk (I : HomogeneousIdeal 𝒜) (J : HomogeneousIdeal ℬ)
+    (f : 𝒜 →+*ᵍ ℬ) (h : I.toIdeal ≤ J.toIdeal.comap f.toRingHom) (x : A) :
+    I.quotientGradingMap J f h (Ideal.Quotient.mk I.toIdeal x) =
+      Ideal.Quotient.mk J.toIdeal (f x) := Ideal.quotientMap_mk (H := h)
+
+end Map
 
 end HomogeneousIdeal
