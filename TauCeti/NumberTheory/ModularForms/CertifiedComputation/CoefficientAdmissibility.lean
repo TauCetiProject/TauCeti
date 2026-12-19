@@ -58,45 +58,72 @@ theorem ComplexCoefficientSignCertificate.forall_re_nonneg {ι : Type*}
     ((s.tail_norm_sub_main_le_error i n (lt_of_not_ge hc)).trans
       (s.tail_error_le_main i n (lt_of_not_ge hc)))
 
-/-- Natural-valued coefficients are certified by zeros below `lower`, natural witnesses
-on the inclusive prefix, and integer-valued tails with dominating main terms.
-Main and error data are defined only on the tail where their laws use them. -/
-structure ComplexCoefficientTailCertificate {ι : Type*} (c : ι → ℤ → ℂ) where
-  /-- Componentwise lower integer support bound. -/
-  lower : ι → ℤ
-  /-- Last index checked by the exact prefix, included in that prefix. -/
-  cutoff : ι → ℤ
-  /-- The main term after any grouping or cancellation treatment. -/
-  main : ∀ i n, cutoff i < n → ℝ
-  /-- A bound for the entire error, including every ungrouped contribution. -/
-  error : ∀ i n, cutoff i < n → ℝ
-  /-- Every coefficient strictly below its lower support bound vanishes. -/
-  eq_zero_of_lt_lower : ∀ i n, n < lower i → c i n = 0
-  /-- Exact natural witnesses at every index of the inclusive finite prefix. -/
-  prefix_exists_natCast : ∀ i n, lower i ≤ n → n ≤ cutoff i → ∃ a : ℕ, c i n = (a : ℂ)
-  /-- Integrality is independently certified at every later index. -/
-  tail_exists_intCast : ∀ i n, cutoff i < n → ∃ z : ℤ, c i n = (z : ℂ)
-  /-- The quantified bound applies to the whole error at every later index. -/
-  tail_norm_sub_main_le_error : ∀ i n (hn : cutoff i < n),
-    ‖c i n - (main i n hn : ℂ)‖ ≤ error i n hn
-  /-- The grouped main term dominates the certified error at every later index. -/
-  tail_error_le_main : ∀ i n (hn : cutoff i < n), error i n hn ≤ main i n hn
+namespace ComplexCoefficientSignCertificate
+variable {ι : Type*} {c d : ι → ℤ → ℂ}
 
-/-- Forget integer/natural witnesses while retaining the original certificate API. -/
-def ComplexCoefficientTailCertificate.toSignCertificate {ι : Type*}
-    {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
-    ComplexCoefficientSignCertificate c where
+/-- The numerical data determine a sign certificate; proof fields are irrelevant. -/
+@[ext (iff := false)] theorem ext (s t : ComplexCoefficientSignCertificate c)
+    (hl : s.lower = t.lower) (hc : s.cutoff = t.cutoff)
+    (hm : ∀ i n (hn : s.cutoff i < n), s.main i n hn =
+      t.main i n (by simpa only [← hc] using hn))
+    (he : ∀ i n (hn : s.cutoff i < n), s.error i n hn =
+      t.error i n (by simpa only [← hc] using hn)) : s = t := by
+  cases s with
+  | mk sl sc sm se sb sp sE sD =>
+    cases t with
+    | mk tl tc tm te tb tp tE tD =>
+      cases hl
+      cases hc
+      have hmain : sm = tm := by
+        funext i n hn
+        exact hm i n hn
+      have herror : se = te := by
+        funext i n hn
+        exact he i n hn
+      cases hmain
+      cases herror
+      rfl
+
+/-- Pointwise equality transports sign data without any integrality assumption. -/
+def transport (s : ComplexCoefficientSignCertificate c) (h : ∀ i n, d i n = c i n) :
+    ComplexCoefficientSignCertificate d where
   lower := s.lower
   cutoff := s.cutoff
   main := s.main
   error := s.error
-  eq_zero_of_lt_lower := s.eq_zero_of_lt_lower
-  prefix_re_nonneg := by
-    intro i n hl hc
-    obtain ⟨a, ha⟩ := s.prefix_exists_natCast i n hl hc
-    simp [ha]
-  tail_norm_sub_main_le_error := s.tail_norm_sub_main_le_error
+  eq_zero_of_lt_lower i n hn := (h i n).trans (s.eq_zero_of_lt_lower i n hn)
+  prefix_re_nonneg i n hl hc := by
+    rw [h i n]
+    exact s.prefix_re_nonneg i n hl hc
+  tail_norm_sub_main_le_error i n hn := by
+    rw [h i n]
+    exact s.tail_norm_sub_main_le_error i n hn
   tail_error_le_main := s.tail_error_le_main
+
+variable (s : ComplexCoefficientSignCertificate c) (h : ∀ i n, d i n = c i n)
+/-- Equality transport preserves the lower bound. -/
+@[simp] theorem transport_lower : (s.transport h).lower = s.lower := by rfl
+/-- Equality transport preserves the inclusive cutoff. -/
+@[simp] theorem transport_cutoff : (s.transport h).cutoff = s.cutoff := by rfl
+/-- Equality transport preserves the main term at each tail index. -/
+@[simp] theorem transport_main (i : ι) (n : ℤ) (hn : s.cutoff i < n) :
+    (s.transport h).main i n (by simpa only [transport_cutoff] using hn) =
+      s.main i n hn := by rfl
+/-- Equality transport preserves the error bound at each tail index. -/
+@[simp] theorem transport_error (i : ι) (n : ℤ) (hn : s.cutoff i < n) :
+    (s.transport h).error i n (by simpa only [transport_cutoff] using hn) =
+      s.error i n hn := by rfl
+end ComplexCoefficientSignCertificate
+
+/-- Natural-valued coefficients are certified by zeros below `lower`, natural witnesses
+on the inclusive prefix, and integer-valued tails with dominating main terms.
+Main and error data are defined only on the tail where their laws use them. -/
+structure ComplexCoefficientTailCertificate {ι : Type*} (c : ι → ℤ → ℂ)
+    extends ComplexCoefficientSignCertificate c where
+  /-- Exact natural witnesses at every index of the inclusive finite prefix. -/
+  prefix_exists_natCast : ∀ i n, lower i ≤ n → n ≤ cutoff i → ∃ a : ℕ, c i n = (a : ℂ)
+  /-- Integrality is independently certified at every later index. -/
+  tail_exists_intCast : ∀ i n, cutoff i < n → ∃ z : ℤ, c i n = (z : ℂ)
 
 /-- Finite groups of remainders produce a bound for the whole tail error. -/
 def ComplexCoefficientTailCertificate.ofGroupedRemainders {ι κ : Type*}
@@ -117,6 +144,10 @@ def ComplexCoefficientTailCertificate.ofGroupedRemainders {ι κ : Type*}
   main i n _ := main i n
   error i n _ := ∑ k ∈ groups i n, bound i n k
   eq_zero_of_lt_lower := hbelow
+  prefix_re_nonneg := by
+    intro i n hl hc
+    obtain ⟨a, ha⟩ := hprefix i n hl hc
+    simp [ha]
   prefix_exists_natCast := hprefix
   tail_exists_intCast := hintegral
   tail_norm_sub_main_le_error := by
@@ -140,7 +171,7 @@ theorem ComplexCoefficientTailCertificate.forall_exists_intCast_eq {ι : Type*}
 theorem ComplexCoefficientTailCertificate.forall_re_nonneg {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
     ∀ i n, 0 ≤ (c i n).re :=
-  s.toSignCertificate.forall_re_nonneg
+  s.toComplexCoefficientSignCertificate.forall_re_nonneg
 /-- Every coefficient of `c` is the cast of a natural number. -/
 theorem ComplexCoefficientTailCertificate.forall_exists_natCast_eq {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
@@ -165,19 +196,11 @@ keeping its data unchanged. -/
 def ComplexCoefficientTailCertificate.transport {ι : Type*} {c d : ι → ℤ → ℂ}
     (s : ComplexCoefficientTailCertificate c) (h : ∀ i n, d i n = c i n) :
     ComplexCoefficientTailCertificate d where
-  lower := s.lower
-  cutoff := s.cutoff
-  main := s.main
-  error := s.error
-  eq_zero_of_lt_lower i n hn := (h i n).trans (s.eq_zero_of_lt_lower i n hn)
+  toComplexCoefficientSignCertificate := s.toComplexCoefficientSignCertificate.transport h
   prefix_exists_natCast i n hl hc :=
     (s.prefix_exists_natCast i n hl hc).imp fun _ ha ↦ (h i n).trans ha
   tail_exists_intCast i n hn :=
     (s.tail_exists_intCast i n hn).imp fun _ ha ↦ (h i n).trans ha
-  tail_norm_sub_main_le_error i n hn := by
-    rw [h i n]
-    exact s.tail_norm_sub_main_le_error i n hn
-  tail_error_le_main := s.tail_error_le_main
 
 
 namespace ComplexCoefficientTailCertificate
@@ -221,19 +244,11 @@ variable {ι κ : Type*} (c : ι → ℤ → ℂ) (lower cutoff : ι → ℤ)
     (he : ∀ i n (hn : s.cutoff i < n), s.error i n hn =
       t.error i n (by simpa only [← hc] using hn)) : s = t := by
   cases s with
-  | mk sl sc sm se sb sp si sE sD =>
+  | mk ss sp si =>
     cases t with
-    | mk tl tc tm te tb tp ti tE tD =>
-      cases hl
-      cases hc
-      have hmain : sm = tm := by
-        funext i n hn
-        exact hm i n hn
-      have herror : se = te := by
-        funext i n hn
-        exact he i n hn
-      cases hmain
-      cases herror
+    | mk ts tp ti =>
+      have hs : ss = ts := ComplexCoefficientSignCertificate.ext ss ts hl hc hm he
+      cases hs
       rfl
 variable {ι : Type*} {c d : ι → ℤ → ℂ}
   (s : ComplexCoefficientTailCertificate c) (h : ∀ i n, d i n = c i n)
