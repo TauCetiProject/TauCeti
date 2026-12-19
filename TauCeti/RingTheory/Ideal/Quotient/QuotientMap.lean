@@ -24,7 +24,12 @@ of a basic open subset.
 
 We also record `Ideal.quotientMap_pow_bijective`: for a principal ideal `I = (ξ)` of `R`, if
 `f : R →+* S` is surjective modulo `f ξ` and divisibility by `ξ ^ n` descends along `f`, then
-`R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective.
+`R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective, and `Ideal.quotientMap_bijective_of_eq`, which
+transports bijectivity of `Ideal.quotientMap` along an equality of target ideals.
+
+Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
+`Ideal.map_comap_of_surjective`: if `f` is surjective modulo `J S` for an ideal `J` of `R`, then
+every ideal of `S` containing `J S` is extended from its contraction.
 
 ## Provenance
 
@@ -39,6 +44,33 @@ public section
 namespace Ideal
 
 variable {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S} {K : Ideal S}
+
+/-- Bijectivity of a map of quotients only depends on the target ideal, not on the way it is
+written: this transports bijectivity along an equality of ideals, which `rw` cannot do inside the
+proof argument of `Ideal.quotientMap`. -/
+theorem quotientMap_bijective_of_eq {I : Ideal R} {K' : Ideal S} (e : K = K')
+    {h₁ : I ≤ K.comap f} {h₂ : I ≤ K'.comap f} (h : Function.Bijective (quotientMap K f h₁)) :
+    Function.Bijective (quotientMap K' f h₂) := by
+  subst e
+  exact h
+
+/-- If `f : R →+* S` is surjective modulo `J S` for an ideal `J` of `R`, then every ideal `K` of
+`S` containing `J S` is extended from its contraction to `R`. For `J = ⊥` this is
+`Ideal.map_comap_of_surjective`. -/
+theorem map_comap_of_quotientMap_surjective {J : Ideal R}
+    (hf : Function.Surjective (quotientMap (J.map f) f le_comap_map)) (hK : J.map f ≤ K) :
+    (K.comap f).map f = K := by
+  refine le_antisymm map_comap_le fun s hs ↦ ?_
+  -- modulo `J S`, the element `s` is the image of some `x ∈ R`, which then lies in `K ∩ R`
+  obtain ⟨y, hy⟩ := hf (Ideal.Quotient.mk _ s)
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  rw [quotientMap_mk, Ideal.Quotient.eq] at hy
+  have hx : x ∈ K.comap f := by
+    rw [mem_comap, ← sub_add_cancel (f x) s]
+    exact add_mem (hK hy) hs
+  have hJ : J.map f ≤ (K.comap f).map f := map_mono (map_le_iff_le_comap.mp hK)
+  rw [← sub_sub_cancel (f x) s]
+  exact sub_mem (mem_map_of_mem f hx) (hJ hy)
 
 /-- **Adding equations to a presentation.** If `R → S ⧸ K` is bijective, then so is the map
 `R ⧸ I → S ⧸ (I S + K)` induced by `f`, for every ideal `I` of `R`. -/

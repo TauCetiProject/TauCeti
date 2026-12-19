@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedNeighbourhood.Noetherian
+public import TauCeti.RingTheory.CohenMacaulay.Basic
 
+import TauCeti.RingTheory.CohenMacaulay.Flat
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.RegularLocalRing.Flat
 
@@ -26,12 +28,14 @@ Ch. I, 10.1.5–10.1.6).
 This file shows that `O_{Spf A, p} → Â_𝔭` is a local homomorphism under which the maximal ideal of
 the stalk generates the maximal ideal of `Â_𝔭`, and that for noetherian `A` it is faithfully flat.
 Its closed fibre is then the residue field of `Â_𝔭`, so the stalk and `Â_𝔭` have the same Krull
-dimension, and one is regular exactly when the other is. Completion of the noetherian local ring
-`A_𝔭` along `I A_𝔭 ⊆ 𝔭 A_𝔭` likewise preserves the dimension and regularity
+dimension, and one is regular, respectively Cohen–Macaulay, exactly when the other is. Completion
+of the noetherian local ring `A_𝔭` along `I A_𝔭 ⊆ 𝔭 A_𝔭` likewise preserves the dimension,
+regularity and the Cohen–Macaulay property
 (`TauCeti.FormalScheme.Spf.ringKrullDim_completedAtPrime`,
-`TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff`), so `A_𝔭`, the stalk and `Â_𝔭`
-share these invariants. This is how the local dimension and regularity at a point of a formal
-spectrum are computed from its ring.
+`TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff`,
+`TauCeti.FormalScheme.Spf.isCohenMacaulay_completedAtPrime_iff`), so `A_𝔭`, the stalk and `Â_𝔭`
+share these invariants. This is how the local dimension, regularity and the Cohen–Macaulay
+condition at a point of a formal spectrum are computed from its ring.
 
 ## Main definitions
 
@@ -46,16 +50,18 @@ spectrum are computed from its ring.
 * `TauCeti.FormalScheme.Spf.faithfullyFlat_stalkToCompletedAtPrime`: for noetherian `A`, the map
   `O_{Spf A, p} → Â_𝔭` is faithfully flat.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_completedAtPrime_eq_stalk`,
-  `TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff_stalk`: for noetherian `A`,
-  the rings `Â_𝔭` and `O_{Spf A, p}` have the same Krull dimension, and one is regular if and only
-  if the other is.
+  `TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff_stalk`,
+  `TauCeti.FormalScheme.Spf.isCohenMacaulay_completedAtPrime_iff_stalk`: for noetherian `A`, the
+  rings `Â_𝔭` and `O_{Spf A, p}` have the same Krull dimension, and one is regular, respectively
+  Cohen–Macaulay, if and only if the other is.
 
 ## References
 
 * A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique I*, Ch. 0, 7.6.15–7.6.18,
   and Ch. I, 10.1.5–10.1.6.
-* H. Matsumura, *Commutative Ring Theory*, Theorems 15.1 and 23.7, for the invariance of the
-  dimension and of regularity along a flat local homomorphism whose closed fibre is a field.
+* H. Matsumura, *Commutative Ring Theory*, Theorems 15.1 and 23.7 and the Corollary of
+  Theorem 23.3, for the invariance of the dimension, of regularity and of the Cohen–Macaulay
+  property along a flat local homomorphism whose closed fibre is a field.
 -/
 
 public section
@@ -143,7 +149,7 @@ theorem faithfullyFlat_stalkToCompletedAtPrime [IsNoetherianRing A] :
       (ConcreteCategory.bijective_of_isIso (colimitIso p).inv))
     (faithfullyFlat_colimitToCompletedAtPrime p)
 
-/-! ### Dimension and regularity of the stalk -/
+/-! ### Dimension, regularity and the Cohen–Macaulay property of the stalk -/
 
 /-- The map `O_{Spf A, p} → Â_𝔭` as an algebra structure, used to apply results about flat local
 algebras to it. -/
@@ -179,6 +185,17 @@ theorem isRegularLocalRing_completedAtPrime_iff_stalk [IsNoetherianRing A] :
   haveI := (Spf A).isLocalRing p
   haveI := flat_stalkAlgebra p
   isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq
+    (map_maximalIdeal_stalkToCompletedAtPrime p)
+
+/-- For a noetherian adic ring `A`, the completed localisation `Â_𝔭` is a Cohen–Macaulay local ring
+if and only if the stalk `O_{Spf A, p}` is. -/
+theorem isCohenMacaulay_completedAtPrime_iff_stalk [IsNoetherianRing A] :
+    Module.IsCohenMacaulay (CompletedAtPrime p) (CompletedAtPrime p) ↔
+      Module.IsCohenMacaulay ((Spf A).presheaf.stalk p) ((Spf A).presheaf.stalk p) :=
+  haveI := (Spf A).isLocalRing p
+  haveI := isNoetherianRing_stalk p
+  haveI := flat_stalkAlgebra p
+  Module.isCohenMacaulay_self_iff_of_flat_of_map_maximalIdeal_eq
     (map_maximalIdeal_stalkToCompletedAtPrime p)
 
 end TauCeti.FormalScheme.Spf
