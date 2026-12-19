@@ -6,11 +6,12 @@ Authors: Codex
 module
 
 public import TauCeti.FieldTheory.Minpoly.Lifts
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 public import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.Trace.Basic
 
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import Mathlib.FieldTheory.SplittingField.IsSplittingField
@@ -36,14 +37,15 @@ an infinite cyclotomic tower; see Brinon–Conrad, *CMI summer school notes on p
 
 ## Main results
 
-* `TauCeti.exists_finset_polynomials_mem_lifts_of_iSup_eq_top`: finite polynomial coefficient
-  descent through the directed union.
-* `TauCeti.linearDisjoint_adjoin_simple_of_minpoly_mem_lifts`: linear disjointness when the
-  minimal polynomial has coefficients in the smaller field.
-* `TauCeti.exists_galois_adjoin_simple_of_iSup_eq_top`: finite Galois descent with degree
+* `IntermediateField.exists_finset_polynomials_mem_lifts_of_iSup_eq_top`: finite polynomial
+  coefficient descent through the directed union.
+* `IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lifts`: linear disjointness when
+  the minimal polynomial has coefficients in the smaller field.
+* `TauCeti.isGalois_adjoin_simple_of_minpoly_mem_lifts`: Galois descent in a general tower.
+* `TauCeti.exists_isGalois_adjoin_simple_of_iSup_eq_top`: finite Galois descent with degree
   preservation at all containing stages.
 * `TauCeti.adjoinSimpleBaseChangeEquiv`: the scalar extension isomorphism.
-* `TauCeti.trace_adjoinSimple_of_minpoly_mem_lifts`: trace compatibility across the descent.
+* `TauCeti.trace_adjoin_simple_of_minpoly_mem_lifts`: trace compatibility across the descent.
 -/
 
 public section
@@ -53,66 +55,41 @@ open scoped IntermediateField
 
 namespace TauCeti
 
-section Polynomials
-
-variable {K F ι : Type*} [Field K] [Field F] [Algebra K F] [Nonempty ι]
-
-/-- Every finite collection of polynomials over a directed union of intermediate fields
-is defined over a common member of the family. -/
-theorem exists_finset_polynomials_mem_lifts_of_iSup_eq_top
-    (S : ι → IntermediateField K F) (hdir : Directed (· ≤ ·) S) (hSup : iSup S = ⊤)
-    (P : Finset F[X]) :
-    ∃ i : ι, ∀ f ∈ P, f ∈ lifts (algebraMap (S i) F) := by
-  classical
-  let B := P.biUnion Polynomial.coeffs
-  have hcover : (B : Set F) ⊆ ⋃ i, (S i : Set F) := by
-    intro x _
-    have hx : x ∈ iSup S := by rw [hSup]; exact mem_top
-    obtain ⟨i, hi⟩ := (mem_iSup_of_directed hdir).mp hx
-    exact Set.mem_iUnion.mpr ⟨i, hi⟩
-  have hsets : Directed (· ⊆ ·) (fun i ↦ (S i : Set F)) := hdir
-  obtain ⟨i, hi⟩ := hsets.exists_mem_subset_of_finset_subset_biUnion hcover
-  refine ⟨i, fun f hf ↦ (lifts_iff_coeffs_subset_range f).mpr fun c hc ↦ ?_⟩
-  have hmem : c ∈ B := Finset.mem_biUnion.mpr ⟨f, hf, hc⟩
-  exact ⟨⟨c, hi hmem⟩, rfl⟩
-
-end Polynomials
-
-section LinearDisjoint
+section Tower
 
 variable {k F E : Type*} [Field k] [Field F] [Field E]
-  [Algebra k F] [Algebra F E] [Algebra k E] [IsScalarTower k F E]
+  [Algebra k F] [Algebra F E] [Algebra k E] [IsScalarTower k F E] [IsGalois F E]
 
-/-- Adjoining an element whose minimal polynomial over the larger field lifts to
-the smaller field yields a simple extension linearly disjoint from the larger field. -/
-theorem linearDisjoint_adjoin_simple_of_minpoly_mem_lifts {x : E}
-    (h : minpoly F x ∈ lifts (algebraMap k F)) :
-    (k⟮x⟯).LinearDisjoint F := by
-  by_cases hx : IsIntegral F x
-  · have hxk := hx.of_minpoly_mem_lifts h
-    let bK := adjoin.powerBasis hxk
-    let bF := adjoin.powerBasis hx
-    have hdim : bK.dim = bF.dim := by
-      rw [← bK.finrank, ← bF.finrank]
-      exact IntermediateField.finrank_adjoin_simple_eq_of_minpoly_mem_lifts h
-    apply IntermediateField.LinearDisjoint.of_basis_left bK.basis
-    have hli : LinearIndependent F ((F⟮x⟯).val ∘ bF.basis) :=
-      bF.basis.linearIndependent.map' (F⟮x⟯).val.toLinearMap
-        (LinearMap.ker_eq_bot.mpr (F⟮x⟯).val.injective)
-    have hh (i : Fin bK.dim) :
-        (k⟮x⟯).val (bK.basis i) = (F⟮x⟯).val (bF.basis (finCongr hdim i)) := by
-      rw [PowerBasis.basis_eq_pow, PowerBasis.basis_eq_pow, map_pow, map_pow]
-      rfl
-    have heq : (k⟮x⟯).val ∘ bK.basis = ((F⟮x⟯).val ∘ bF.basis) ∘ finCongr hdim :=
-      funext hh
-    rw [heq]
-    exact hli.comp _ (finCongr hdim).injective
-  · have htr : Transcendental F x := fun ha ↦ hx ha.isIntegral
-    have hd := (IntermediateField.linearDisjoint_adjoin_simple_of_transcendental (k := k) htr).symm
-    rw [IntermediateField.linearDisjoint_iff, ← AlgHom.fieldRange_toSubalgebra]
-    exact IntermediateField.linearDisjoint_iff'.mp hd
+/-- If the minimal polynomial of a primitive element and polynomials expressing its conjugates
+lift over the smaller field, its descended simple extension is Galois of the original degree. -/
+theorem isGalois_adjoin_simple_of_minpoly_mem_lifts {x : E} (hgen : F⟮x⟯ = ⊤)
+    (hLift : minpoly F x ∈ lifts (algebraMap k F)) (f : E → F[X])
+    (hf : ∀ r ∈ (minpoly F x).rootSet E, aeval x (f r) = r)
+    (hfk : ∀ r ∈ (minpoly F x).rootSet E, f r ∈ lifts (algebraMap k F)) :
+    IsGalois k k⟮x⟯ ∧ Module.finrank k k⟮x⟯ = Module.finrank F E := by
+  have hxI : IsIntegral k x := (IsGalois.integral F x).of_minpoly_mem_lifts hLift
+  have hmp : (minpoly k x).map (algebraMap k F) = minpoly F x :=
+    minpoly.map_algebraMap hxI hLift
+  have hroot : (minpoly k x).rootSet E = (minpoly F x).rootSet E := by
+    rw [← hmp, Polynomial.rootSet_map]
+  have hsp : ((minpoly k x).map (algebraMap k E)).Splits := by
+    rw [IsScalarTower.algebraMap_eq k F E, ← Polynomial.map_map, hmp]
+    exact IsGalois.splits F x
+  have hroot_mem (r : E) (hr : r ∈ (minpoly k x).rootSet E) : r ∈ k⟮x⟯ := by
+    rw [hroot] at hr
+    obtain ⟨g, hg⟩ := (mem_lifts (f r)).mp (hfk r hr)
+    rw [← hf r hr, ← hg, aeval_map_algebraMap]
+    have hm := Polynomial.aeval_mem_adjoin_singleton (p := g) k x
+    rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hxI.isAlgebraic] at hm
+    exact hm
+  let : (minpoly k x).IsSplittingField k k⟮x⟯ :=
+    isSplittingField_minpoly_adjoin_simple_of_splits hxI hsp hroot_mem
+  have hsep : (minpoly k x).Separable :=
+    (Polynomial.separable_map (algebraMap k F)).mp (by rw [hmp]; exact IsGalois.separable F x)
+  refine ⟨IsGalois.of_separable_splitting_field hsep, ?_⟩
+  rw [IntermediateField.finrank_adjoin_simple_eq_of_minpoly_mem_lifts hLift, hgen, finrank_top']
 
-end LinearDisjoint
+end Tower
 
 section Descent
 
@@ -121,7 +98,7 @@ variable {K F E ι : Type*} [Field K] [Field F] [Algebra K F] [Field E] [Algebra
 
 /-- A finite Galois extension of a directed union is defined by a primitive element
 whose minimal polynomial splits already in the descended simple field. -/
-theorem exists_galois_adjoin_simple_of_iSup_eq_top
+theorem exists_isGalois_adjoin_simple_of_iSup_eq_top
     (S : ι → IntermediateField K F) (hdir : Directed (· ≤ ·) S) (hSup : iSup S = ⊤) :
     ∃ (i : ι) (x : E), F⟮x⟯ = ⊤ ∧ ∀ j : ι, S i ≤ S j →
       minpoly F x ∈ lifts (algebraMap (S j) F) ∧ IsGalois (S j) (S j)⟮x⟯ ∧
@@ -138,44 +115,16 @@ theorem exists_galois_adjoin_simple_of_iSup_eq_top
   let P := insert (minpoly F x) (R.image f)
   obtain ⟨i, hi⟩ := exists_finset_polynomials_mem_lifts_of_iSup_eq_top S hdir hSup P
   refine ⟨i, x, hgen, fun j hij ↦ ?_⟩
-  have hj (g : F[X]) (hg : g ∈ P) : g ∈ lifts (algebraMap (S j) F) := by
-    refine (lifts_iff_coeff_lifts g).mpr fun n ↦ ?_
-    obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts g).mp (hi g hg) n
-    exact ⟨⟨a, hij a.property⟩, ha⟩
-  have hLift : minpoly F x ∈ lifts (algebraMap (S j) F) := hj _ (Finset.mem_insert_self _ _)
-  have hxI : IsIntegral (S j) x := hx.of_minpoly_mem_lifts hLift
-  have hmp : (minpoly (S j) x).map (algebraMap (S j) F) = minpoly F x :=
-    minpoly.map_algebraMap hxI hLift
-  have hroot : (minpoly (S j) x).rootSet E = (minpoly F x).rootSet E := by
-    rw [← hmp, Polynomial.rootSet_map]
-  have hsp : ((minpoly (S j) x).map (algebraMap (S j) E)).Splits := by
-    rw [IsScalarTower.algebraMap_eq (S j) F E, ← Polynomial.map_map, hmp]
-    exact IsGalois.splits F x
-  have hroot_mem (r : E) (hr : r ∈ (minpoly (S j) x).rootSet E) : r ∈ (S j)⟮x⟯ := by
-    rw [hroot] at hr
+  have hLift : minpoly F x ∈ lifts (algebraMap (S j) F) :=
+    hi j hij _ (Finset.mem_insert_self _ _)
+  have hfk (r : E) (hr : r ∈ (minpoly F x).rootSet E) :
+      f r ∈ lifts (algebraMap (S j) F) := by
     have hrR : r ∈ R := (rootSet_finite (minpoly F x) E).mem_toFinset.mpr hr
-    have hfr := hj (f r) (Finset.mem_insert_of_mem (Finset.mem_image_of_mem f hrR))
-    obtain ⟨g, hg⟩ := (mem_lifts (f r)).mp hfr
-    rw [← hf r, ← hg, aeval_map_algebraMap]
-    have hm := Polynomial.aeval_mem_adjoin_singleton (p := g) (S j) x
-    rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hxI.isAlgebraic] at hm
-    exact hm
-  let : (minpoly (S j) x).IsSplittingField (S j) (S j)⟮x⟯ :=
-    IntermediateField.isSplittingField_iff.mpr
-      ⟨IntermediateField.splits_of_splits hsp hroot_mem, by
-        apply le_antisymm
-        · rw [adjoin_le_iff, Set.singleton_subset_iff]
-          apply subset_adjoin
-          rw [Polynomial.mem_rootSet]
-          exact ⟨minpoly.ne_zero hxI, minpoly.aeval _ _⟩
-        · exact adjoin_le_iff.mpr hroot_mem⟩
-  have hsep : (minpoly (S j) x).Separable :=
-    (Polynomial.separable_map (algebraMap (S j) F)).mp (by
-      rw [hmp]
-      exact IsGalois.separable F x)
-  refine ⟨hLift, IsGalois.of_separable_splitting_field hsep, ?_,
-    linearDisjoint_adjoin_simple_of_minpoly_mem_lifts hLift⟩
-  rw [IntermediateField.finrank_adjoin_simple_eq_of_minpoly_mem_lifts hLift, hgen, finrank_top']
+    exact hi j hij _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem f hrR))
+  obtain ⟨hgal, hdeg⟩ :=
+    isGalois_adjoin_simple_of_minpoly_mem_lifts hgen hLift f (fun r _ ↦ hf r) hfk
+  exact ⟨hLift, hgal, hdeg,
+    IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lifts hLift⟩
 
 end Descent
 
@@ -184,30 +133,39 @@ open scoped TensorProduct
 variable {k F E : Type*} [Field k] [Field F] [Field E]
   [Algebra k F] [Algebra F E] [Algebra k E] [IsScalarTower k F E]
 
-/-- When the minimal polynomial of a primitive element lifts, the canonical multiplication
-map from the scalar extension of the descended simple field is an algebra equivalence. -/
-noncomputable def adjoinSimpleBaseChangeEquiv {x : E} (hx : IsIntegral F x)
+private theorem productLeftAlgHom_bijective_of_minpoly_mem_lifts {x : E} (hx : IsIntegral F x)
     (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) :
-    F ⊗[k] k⟮x⟯ ≃ₐ[F] E := by
-  let f : F ⊗[k] k⟮x⟯ →ₐ[F] E :=
-    Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId F E) (k⟮x⟯).val
-  have hdis := linearDisjoint_adjoin_simple_of_minpoly_mem_lifts h
-  have hinj : Function.Injective f := by
-    change Function.Injective (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F E)
-      (IsScalarTower.toAlgHom k k⟮x⟯ E))
-    apply productMap_injective_iff_linearDisjoint.mpr
-    change (k⟮x⟯).val.fieldRange.LinearDisjoint F
-    rw [IntermediateField.fieldRange_val]
-    exact hdis
-  have hsurj : Function.Surjective f := by
-    rw [← AlgHom.range_eq_top]
+    Function.Bijective (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId F E) (k⟮x⟯).val) := by
+  constructor
+  · have hmap : (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId F E)
+        (k⟮x⟯).val).restrictScalars k =
+        Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k F E)
+          (IsScalarTower.toAlgHom k k⟮x⟯ E) := by
+      apply Algebra.TensorProduct.ext'
+      intro a b
+      simp [AlgHom.restrictScalars_apply, Algebra.TensorProduct.lift_tmul,
+        IsScalarTower.toAlgHom_apply, IntermediateField.algebraMap_apply]
+    rw [← AlgHom.coe_restrictScalars' k, hmap, productMap_injective_iff_linearDisjoint]
+    have hval : IsScalarTower.toAlgHom k k⟮x⟯ E = (k⟮x⟯).val := by
+      ext b
+      simp [IntermediateField.algebraMap_apply]
+    rw [hval, IntermediateField.fieldRange_val]
+    exact IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lifts h
+  · rw [← AlgHom.range_eq_top]
     apply top_unique
     rw [← Algebra.adjoin_eq_top_of_primitive_element hx.isAlgebraic hgen]
     apply Algebra.adjoin_le
     intro y hy
     rw [Set.mem_singleton_iff.mp hy]
-    exact ⟨(1 : F) ⊗ₜ[k] AdjoinSimple.gen k x, by simp [f]⟩
-  exact AlgEquiv.ofBijective f ⟨hinj, hsurj⟩
+    exact ⟨(1 : F) ⊗ₜ[k] AdjoinSimple.gen k x, by simp⟩
+
+/-- When the minimal polynomial of a primitive element lifts, the canonical multiplication
+map from the scalar extension of the descended simple field is an algebra equivalence. -/
+noncomputable def adjoinSimpleBaseChangeEquiv {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) :
+    F ⊗[k] k⟮x⟯ ≃ₐ[F] E :=
+  AlgEquiv.ofBijective (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId F E) (k⟮x⟯).val)
+    (productLeftAlgHom_bijective_of_minpoly_mem_lifts hx hgen h)
 
 /-- The scalar extension equivalence sends a pure tensor to the product of its factors. -/
 @[simp]
@@ -215,12 +173,34 @@ theorem adjoinSimpleBaseChangeEquiv_tmul {x : E} (hx : IsIntegral F x)
     (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F))
     (a : F) (b : k⟮x⟯) :
     adjoinSimpleBaseChangeEquiv hx hgen h (a ⊗ₜ[k] b) = algebraMap F E a * (b : E) := by
-  change Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId F E) (k⟮x⟯).val
-    (a ⊗ₜ[k] b) = _
+  rw [adjoinSimpleBaseChangeEquiv, AlgEquiv.ofBijective_apply]
   exact Algebra.TensorProduct.lift_tmul _ _ (fun _ _ ↦ Commute.all _ _) _ _
 
+/-- The inverse sends an element of the descended simple field to the right tensor factor. -/
+@[simp]
+theorem adjoinSimpleBaseChangeEquiv_symm_coe {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) (b : k⟮x⟯) :
+    (adjoinSimpleBaseChangeEquiv hx hgen h).symm (b : E) = (1 : F) ⊗ₜ[k] b := by
+  apply (adjoinSimpleBaseChangeEquiv hx hgen h).injective
+  simp
+
+/-- The inverse sends an element of the larger base field to the left tensor factor. -/
+@[simp]
+theorem adjoinSimpleBaseChangeEquiv_symm_algebraMap {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) (a : F) :
+    (adjoinSimpleBaseChangeEquiv hx hgen h).symm (algebraMap F E a) = a ⊗ₜ[k] (1 : k⟮x⟯) := by
+  apply (adjoinSimpleBaseChangeEquiv hx hgen h).injective
+  simp
+
+/-- The inverse sends the primitive element to the generator in the right tensor factor. -/
+@[simp]
+theorem adjoinSimpleBaseChangeEquiv_symm_gen {x : E} (hx : IsIntegral F x)
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) :
+    (adjoinSimpleBaseChangeEquiv hx hgen h).symm x = (1 : F) ⊗ₜ[k] AdjoinSimple.gen k x := by
+  simpa using adjoinSimpleBaseChangeEquiv_symm_coe hx hgen h (AdjoinSimple.gen k x)
+
 /-- Field trace commutes with the finite-stage descent of a primitive element. -/
-theorem trace_adjoinSimple_of_minpoly_mem_lifts {x : E}
+theorem trace_adjoin_simple_of_minpoly_mem_lifts {x : E}
     (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) (b : k⟮x⟯) :
     Algebra.trace F E (b : E) = algebraMap k F (Algebra.trace k k⟮x⟯ b) := by
   by_cases hx : IsIntegral F x
