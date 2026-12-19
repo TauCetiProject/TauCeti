@@ -64,24 +64,6 @@ namespace TauCeti
 variable {X : Type*} [PseudoMetricSpace X] [IsCATZeroSpace X] [MeasurableSpace X]
   [OpensMeasurableSpace X]
 
-omit [IsCATZeroSpace X] in
-/-- A pointwise inequality between squared distances, integrated against `μ`: it becomes the same
-inequality between quadratic Fréchet functionals, the constant term picking up the total mass. -/
-private theorem frechetPower_two_add_le_of_forall {μ : Measure X} {a c α β : ℝ≥0∞} {m x y : X}
-    (h : ∀ w, a * edist m w ^ 2 + c ≤ α * edist x w ^ 2 + β * edist y w ^ 2) :
-    a * frechetPower 2 μ m + c * μ univ ≤ α * frechetPower 2 μ x + β * frechetPower 2 μ y := by
-  have hmeas (z : X) : Measurable fun w => edist z w ^ 2 :=
-    (continuous_const.edist continuous_id).measurable.pow_const 2
-  simp only [frechetPower_def, ENNReal.toReal_ofNat, ENNReal.rpow_ofNat]
-  calc a * ∫⁻ w, edist m w ^ 2 ∂μ + c * μ univ
-      = ∫⁻ w, a * edist m w ^ 2 + c ∂μ := by
-        rw [lintegral_add_right _ measurable_const, lintegral_const,
-          lintegral_const_mul _ (hmeas m)]
-    _ ≤ ∫⁻ w, α * edist x w ^ 2 + β * edist y w ^ 2 ∂μ := lintegral_mono h
-    _ = α * ∫⁻ w, edist x w ^ 2 ∂μ + β * ∫⁻ w, edist y w ^ 2 ∂μ := by
-        rw [lintegral_add_left ((hmeas x).const_mul _), lintegral_const_mul _ (hmeas x),
-          lintegral_const_mul _ (hmeas y)]
-
 /-- **Strong convexity of the quadratic Fréchet functional in a CAT(0) space.** Along a geodesic
 segment `γ` from `x` to `y`, the functional `F(z) = ∫ d(z, w)² dμ(w)` satisfies
 `F(γ t) + t (1 - t) d(x, y)² μ(X) ≤ (1 - t) F(x) + t F(y)` for every `t ∈ [0, 1]`. -/
@@ -102,8 +84,8 @@ theorem IsGeodesicSegment.frechetPower_two_add_le {γ : ℝ → X} {x y : X}
     have := hγ.dist_sq_le w ht
     rw [dist_comm w, dist_comm w, dist_comm w] at this
     linarith
-  simpa only [one_mul] using
-    frechetPower_two_add_le_of_forall (μ := μ) (a := 1) fun w ↦ by simpa only [one_mul] using hpt w
+  simpa only [one_mul] using mul_frechetPower_add_le_of_forall (p := 2) (μ := μ) (a := 1) fun w ↦ by
+    simpa only [one_mul, ENNReal.toReal_ofNat, ENNReal.rpow_ofNat] using hpt w
 
 /-- **Midpoint strong convexity of the quadratic Fréchet functional in a CAT(0) space.** At every
 metric midpoint `m` of `x` and `y`, the functional `F(z) = ∫ d(z, w)² dμ(w)` satisfies
@@ -112,7 +94,8 @@ theorem frechetPower_two_add_le_of_dist_eq_half {x y m : X} (hx : dist x m = dis
     (hy : dist m y = dist x y / 2) (μ : Measure X) :
     4 * frechetPower 2 μ m + edist x y ^ 2 * μ univ ≤
       2 * frechetPower 2 μ x + 2 * frechetPower 2 μ y := by
-  refine frechetPower_two_add_le_of_forall fun w ↦ ?_
+  refine mul_frechetPower_add_le_of_forall fun w ↦ ?_
+  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_ofNat]
   -- The CN inequality `IsCATZeroSpace.dist_sq_le_of_dist_eq_half`, moved to `ℝ≥0∞`.
   have := IsCATZeroSpace.dist_sq_le_of_dist_eq_half hx hy w
   rw [dist_comm w, dist_comm w, dist_comm w] at this

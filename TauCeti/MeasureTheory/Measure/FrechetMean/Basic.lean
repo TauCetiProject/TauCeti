@@ -24,7 +24,9 @@ Fréchet barycenter is required to have finite radius and to minimize it globall
 clause prevents an identically infinite functional from making every point a barycenter. For a
 finite positive exponent, minimizing the radius is equivalent to minimizing its `p`-th power.
 For a finite weighted family of points, given as a finite weighted sum of Dirac masses, the power
-functional is the weighted sum of the powers of the distances to those points.
+functional is the weighted sum of the powers of the distances to those points. A pointwise
+inequality between powers of distances integrates to the same inequality between power functionals
+(`TauCeti.mul_frechetPower_add_le_of_forall`).
 
 For `1 ≤ p`, on a proper metric space, a probability law whose radius is finite somewhere has a
 nonempty compact set of Fréchet barycenters. The proof uses the reverse triangle inequality for
@@ -110,6 +112,24 @@ theorem frechetPower_smul_measure {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower
 theorem frechetPower_zero_measure (p : ℝ≥0∞) (x : X) :
     frechetPower p (0 : Measure X) x = 0 := by
   simp [frechetPower_def]
+
+/-- A pointwise inequality between powers of distances, integrated against `μ`: it becomes the same
+inequality between Fréchet power functionals, the constant term picking up the total mass. -/
+theorem mul_frechetPower_add_le_of_forall [OpensMeasurableSpace X] {p : ℝ≥0∞} {μ : Measure X}
+    {a c α β : ℝ≥0∞} {m x y : X}
+    (h : ∀ w, a * edist m w ^ p.toReal + c ≤ α * edist x w ^ p.toReal + β * edist y w ^ p.toReal) :
+    a * frechetPower p μ m + c * μ univ ≤ α * frechetPower p μ x + β * frechetPower p μ y := by
+  have hmeas (z : X) : Measurable fun w ↦ edist z w ^ p.toReal :=
+    (continuous_const.edist continuous_id).measurable.pow_const _
+  simp only [frechetPower_def]
+  calc a * ∫⁻ w, edist m w ^ p.toReal ∂μ + c * μ univ
+      = ∫⁻ w, a * edist m w ^ p.toReal + c ∂μ := by
+        rw [lintegral_add_right _ measurable_const, lintegral_const,
+          lintegral_const_mul _ (hmeas m)]
+    _ ≤ ∫⁻ w, α * edist x w ^ p.toReal + β * edist y w ^ p.toReal ∂μ := lintegral_mono h
+    _ = α * ∫⁻ w, edist x w ^ p.toReal ∂μ + β * ∫⁻ w, edist y w ^ p.toReal ∂μ := by
+        rw [lintegral_add_left ((hmeas x).const_mul _), lintegral_const_mul _ (hmeas x),
+          lintegral_const_mul _ (hmeas y)]
 
 /-- For a finite positive exponent, the Fréchet power functional is infinite exactly where the
 Fréchet radius is. -/
