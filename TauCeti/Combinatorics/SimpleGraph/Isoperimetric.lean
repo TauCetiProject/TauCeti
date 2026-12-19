@@ -486,7 +486,7 @@ theorem Iso.card_edgeBoundary_image {W : Type*} [Fintype W] [DecidableEq W] {H :
     [DecidableRel H.Adj] (e : G ≃g H) (S : Finset V) :
     #(H.edgeBoundary (S.image e)) = #(G.edgeBoundary S) := by
   have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S := by
-    rw [← Finset.map_eq_image (e := e.toEquiv.toEmbedding)]
+    rw [← Finset.map_eq_image (f := e.toEquiv.toEmbedding)]
     exact Finset.mem_map_equiv
   refine card_nbij' (fun p ↦ (e.symm p.1, e.symm p.2)) (fun p ↦ (e p.1, e p.2)) ?_ ?_ ?_ ?_ <;>
     rintro ⟨a, b⟩ h <;>
