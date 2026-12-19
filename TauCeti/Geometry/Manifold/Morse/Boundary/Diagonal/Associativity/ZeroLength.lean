@@ -10,13 +10,15 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Ma
 import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Curve
+import TauCeti.Topology.Maps.GraphGerm
 
 /-!
 # Trees of length zero are interior points of the tree slice
 
 Let `f₀`, `f₁`, `f₂`, `f₃`, `g` and `g'` be Morse functions on a compact boundaryless manifold `M`
-of dimension `n`, with pseudo-gradients `X₀`, `X₁`, `X₂`, `X₃`, `Y` and `Y'` adapted to them, and
-let `p`, `q`, `r` and `s` be critical points with `ind p = ind q + ind r + ind s`. The tree slice
+of dimension `n`, with pseudo-gradients `X₀`, `X₁`, `X₂`, `X₃`, `Y` and `Y'` adapted to them. Let
+`p`, `q`, `r` and `s` be critical points with `ind p = ind q + ind r + ind s`, and suppose the trees
+are Morse–Smale (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree`). The tree slice
 `TauCeti.IsAdaptedPseudoGradient.morseTreeSlice` from `p` to `q`, `r` and `s` is then
 one-dimensional, and its ends count the defects of the associativity homotopy of the Morse cup
 product. Away from length zero it is a `C¹` curve
@@ -51,7 +53,8 @@ set is flattened near `(0, v)` by a slice chart onto its tree tangent space
 `0 × T_v M`. So the length has nonzero derivative along each of these curves, and parametrizes it
 near `(0, v)` (`TauCeti.IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero`). The tree slice
 near `(0, v)` is the part of the first curve of length at most `0` together with the part of the
-second curve of length at least `0`.
+second curve of length at least `0`, and these glue to one arc
+(`TauCeti.exists_inter_eq_image_of_arcs`).
 
 The orientations of the two halves of the arc, and the broken trees at the ends of the tree slice,
 are not treated here.
@@ -86,77 +89,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-! ### Trees near a four-valent vertex -/
 
 attribute [local instance low] chartedSpaceProd
-
-section Glue
-
-variable {X : Type*}
-
-/-- A point `(t, w)` lies on an arc `c '' T` parametrized by its first coordinate exactly when
-`t ∈ T` and `w` is the second coordinate of `c t`. -/
-private theorem mk_mem_inter_iff {S U : Set (ℝ × X)} {T : Set ℝ} {c : ℝ → ℝ × X}
-    (hfst : ∀ t ∈ T, (c t).1 = t) (heq : S ∩ U = c '' T) {t : ℝ} {w : X} :
-    (t, w) ∈ S ∩ U ↔ t ∈ T ∧ (c t).2 = w := by
-  rw [heq]
-  refine ⟨fun ⟨t', ht', hct'⟩ ↦ ?_, fun ⟨ht, hw⟩ ↦ ⟨t, ht, Prod.ext (hfst t ht) hw⟩⟩
-  obtain rfl : t' = t := by rw [← hfst t' ht', hct']
-  exact ⟨ht', by rw [hct']⟩
-
-variable [TopologicalSpace X]
-
-/-- **Gluing two half-arcs at length zero.** Let `Z` agree with `Sm` at nonpositive lengths and with
-`Sp` at nonnegative lengths, and let `Sm` and `Sp` be, near `(0, v) ∈ Z`, arcs parametrized by the
-length. Then near `(0, v)` the set `Z` is an arc `t ↦ (t, γ t)`, `-ε < t < ε`, following the first
-arc for `t ≤ 0` and the second for `t ≥ 0`. -/
-private theorem exists_inter_eq_image_of_arcs {Z Sm Sp Um Up : Set (ℝ × X)} {Tm Tp : Set ℝ}
-    {cm cp : ℝ → ℝ × X} {v : X} (hZm : ∀ y : ℝ × X, y.1 ≤ 0 → (y ∈ Z ↔ y ∈ Sm))
-    (hZp : ∀ y : ℝ × X, 0 ≤ y.1 → (y ∈ Z ↔ y ∈ Sp)) (hUm : IsOpen Um) (hUp : IsOpen Up)
-    (hTm : IsOpen Tm) (hTp : IsOpen Tp) (h0m : (0 : ℝ) ∈ Tm) (h0p : (0 : ℝ) ∈ Tp)
-    (hcm : ContinuousOn cm Tm) (hcp : ContinuousOn cp Tp) (hfm : ∀ t ∈ Tm, (cm t).1 = t)
-    (hfp : ∀ t ∈ Tp, (cp t).1 = t) (heqm : Sm ∩ Um = cm '' Tm) (heqp : Sp ∩ Up = cp '' Tp)
-    (hv : ((0 : ℝ), v) ∈ Z) (hvm : ((0 : ℝ), v) ∈ Um) (hvp : ((0 : ℝ), v) ∈ Up) :
-    ∃ U : Set (ℝ × X), IsOpen U ∧ ((0 : ℝ), v) ∈ U ∧ ∃ ε > 0, ∃ γ : ℝ → X,
-      ContinuousOn γ (Ioo (-ε) ε) ∧ γ 0 = v ∧ Z ∩ U = (fun t ↦ (t, γ t)) '' Ioo (-ε) ε := by
-  have hcm0 : cm 0 = (0, v) :=
-    Prod.ext (hfm 0 h0m) ((mk_mem_inter_iff hfm heqm).1 ⟨(hZm _ le_rfl).1 hv, hvm⟩).2
-  have hcp0 : cp 0 = (0, v) :=
-    Prod.ext (hfp 0 h0p) ((mk_mem_inter_iff hfp heqp).1 ⟨(hZp _ le_rfl).1 hv, hvp⟩).2
-  -- Near length `0` both arcs are defined and each stays in the neighbourhood of the other.
-  obtain ⟨ε, hε, hεT⟩ : ∃ ε > 0, Ioo (-ε) ε ⊆ Tm ∩ Tp ∩ cm ⁻¹' Up ∩ cp ⁻¹' Um := by
-    have hm := hcm.continuousAt (hTm.mem_nhds h0m)
-    have hp := hcp.continuousAt (hTp.mem_nhds h0p)
-    rw [ContinuousAt, hcm0] at hm
-    rw [ContinuousAt, hcp0] at hp
-    obtain ⟨ε, hε, h⟩ := Metric.mem_nhds_iff.1 (inter_mem (inter_mem (inter_mem
-      (hTm.mem_nhds h0m) (hTp.mem_nhds h0p)) (hm (hUp.mem_nhds hvp))) (hp (hUm.mem_nhds hvm)))
-    exact ⟨ε, hε, by rwa [Real.ball_eq_Ioo, zero_sub, zero_add] at h⟩
-  refine ⟨Um ∩ Up ∩ Ioo (-ε) ε ×ˢ univ, (hUm.inter hUp).inter (isOpen_Ioo.prod isOpen_univ),
-    ⟨⟨hvm, hvp⟩, ⟨neg_neg_iff_pos.2 hε, hε⟩, trivial⟩, ε, hε,
-    fun t ↦ if t ≤ 0 then (cm t).2 else (cp t).2, ?_, by simp [hcm0], ?_⟩
-  · refine ContinuousOn.if (fun t ht ↦ ?_)
-      (continuous_snd.comp_continuousOn (hcm.mono fun t ht ↦ (hεT ht.1).1.1.1))
-      (continuous_snd.comp_continuousOn (hcp.mono fun t ht ↦ (hεT ht.1).1.1.2))
-    obtain rfl : t = 0 := frontier_Iic_subset (0 : ℝ) ht.2
-    simp [hcm0, hcp0]
-  refine Subset.antisymm (fun ⟨t, w⟩ ⟨hZ, ⟨hm, hp⟩, ht, _⟩ ↦ ⟨t, ht, ?_⟩) ?_
-  · by_cases h : t ≤ 0
-    · simp [h, ((mk_mem_inter_iff hfm heqm).1 ⟨(hZm (t, w) h).1 hZ, hm⟩).2]
-    · simp [h, ((mk_mem_inter_iff hfp heqp).1 ⟨(hZp (t, w) (not_le.1 h).le).1 hZ, hp⟩).2]
-  · rintro _ ⟨t, ht, rfl⟩
-    obtain ⟨⟨⟨htm, htp⟩, hcmU⟩, hcpU⟩ := hεT ht
-    by_cases h : t ≤ 0
-    · have hc : cm t = (t, (cm t).2) := Prod.ext (hfm t htm) rfl
-      obtain ⟨hS, hU⟩ : cm t ∈ Sm ∩ Um := heqm ▸ mem_image_of_mem cm htm
-      simp only [h, ↓reduceIte]
-      rw [← hc]
-      exact ⟨(hZm _ (hc ▸ h)).2 hS, ⟨hU, hcmU⟩, hc ▸ ht, trivial⟩
-    · have hc : cp t = (t, (cp t).2) := Prod.ext (hfp t htp) rfl
-      obtain ⟨hS, hU⟩ : cp t ∈ Sp ∩ Up := heqp ▸ mem_image_of_mem cp htp
-      simp only [h, ↓reduceIte]
-      rw [← hc]
-      exact ⟨(hZp _ (hc ▸ (not_le.1 h).le)).2 hS, ⟨hcpU, hU⟩, hc ▸ ht, trivial⟩
-
-end Glue
-
 
 namespace IsAdaptedPseudoGradient
 
