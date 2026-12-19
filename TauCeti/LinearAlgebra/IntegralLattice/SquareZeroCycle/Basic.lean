@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.ZeroSum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 import TauCeti.LinearAlgebra.IntegralLattice.Index
+import TauCeti.Algebra.Module.Primitive.Rational
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Affine
@@ -587,14 +588,13 @@ theorem ker_toCycleQuotient :
   obtain ⟨q, hq⟩ := hx
   have hq' := congrArg (L.restrictMap C.spanSubmodule) hq
   rw [L.restrictMap_tmul, one_smul, map_smul, L.restrictMap_tmul, one_smul] at hq'
-  have hmul : (q.den : ℤ) • x.val = q.num • C.nullClass := by
-    apply L.carrier.injective_subtype
-    simp only [Submodule.coe_subtype, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
-      Int.cast_natCast]
-    rw [← hq', ← mul_smul, Rat.den_mul_eq_num]
-  exact C.isPrimitive_nullClass.mem_span_singleton_of_zsmul_mem
-    (Int.natCast_ne_zero.mpr q.den_nz)
-    (hmul.symm ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
+  exact C.isPrimitive_nullClass.mem_span_singleton_of_coe_eq_smul
+    (M := L.carrier) (x := x.val) hq'.symm
+
+/-- The projection kills precisely the multiples of the null class. -/
+theorem toCycleQuotient_eq_zero_iff (x : C.spanSubmodule) :
+    C.toCycleQuotient x = 0 ↔ (x : L) ∈ ℤ ∙ C.nullClass := by
+  rw [← LinearMap.mem_ker, C.ker_toCycleQuotient, Submodule.mem_comap, Submodule.coe_subtype]
 
 private noncomputable def cycleToSaturatedIsometry :
     C.cycleQuotientLattice.form.IsometryEquiv C.saturatedCycleQuotientLattice.form :=
