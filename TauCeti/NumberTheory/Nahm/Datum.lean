@@ -54,6 +54,8 @@ denominator is a strong period. A strong period need not be divisible by a denom
 * `TauCeti.exists_isQuadraticDenominator`: every rational quadratic exponent has a denominator.
 * `TauCeti.IsQuadraticDenominator.isQuadraticStrongPeriod_two_mul`: twice a denominator is a
   strong period, for every rational matrix, symmetric or not.
+* `TauCeti.IsQuadraticDenominator.intCast_num_mul_quadraticExponent`: for a denominator `d` and an
+  integer tuple `n`, the number `d Q(n)` is equal to its numerator.
 
 ## References
 
@@ -493,6 +495,13 @@ theorem fromBlocks {A' : Matrix κ κ ℚ} {B' : κ → ℚ} {C' : ℚ} (h : IsQ
   rw [quadraticExponent_fromBlocks_intCast]
   push_cast
   linear_combination hk + hk'
+
+/-- If `d` is a denominator of `Q`, then the rational number `d Q(n)` is equal to its numerator. -/
+theorem intCast_num_mul_quadraticExponent (h : IsQuadraticDenominator A B C d) (n : ι → ℤ) :
+    ((d * quadraticExponent A B C (Int.cast ∘ n)).num : ℚ) =
+      d * quadraticExponent A B C (Int.cast ∘ n) := by
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n
+  rw [← hk, Rat.num_intCast]
 
 end IsQuadraticDenominator
 
