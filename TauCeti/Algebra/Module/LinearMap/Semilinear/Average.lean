@@ -27,6 +27,7 @@ Maschke's theorem is for actions that are linear over the base ring.
 
 ## Main results
 
+* `LinearMap.semilinearAverage_zero`, `LinearMap.semilinearAverage_add`: the average is additive.
 * `LinearMap.semilinearAverage_smul`: the average is equivariant.
 * `LinearMap.IsProj.semilinearAverage`: the average of a projection onto an invariant submodule is
   a projection onto that submodule.
@@ -68,6 +69,17 @@ theorem semilinearAverage_apply (f : M →ₗ[R] N) (x : M) :
     f.semilinearAverage G x = ⅟(Fintype.card G : R) • ∑ g : G, g • f (g⁻¹ • x) := by
   simp [semilinearAverage]
 
+/-- The average of the semilinear conjugates of the zero map is zero. -/
+@[simp]
+theorem semilinearAverage_zero : (0 : M →ₗ[R] N).semilinearAverage G = 0 :=
+  ext fun x ↦ by simp
+
+/-- The average of the semilinear conjugates is additive. -/
+@[simp]
+theorem semilinearAverage_add (f f' : M →ₗ[R] N) :
+    (f + f').semilinearAverage G = f.semilinearAverage G + f'.semilinearAverage G :=
+  ext fun x ↦ by simp [Finset.sum_add_distrib]
+
 variable {G}
 
 /-- The average of the semilinear conjugates of a linear map is equivariant. -/
@@ -95,6 +107,7 @@ theorem semilinearAverage_eq_self_iff {f : M →ₗ[R] N} :
   simp only [semilinearAverage_apply, h, Fintype.invOf_card_smul_sum_const]
 
 /-- The average of an average is the same average. -/
+@[simp]
 theorem semilinearAverage_semilinearAverage (f : M →ₗ[R] N) :
     (f.semilinearAverage G).semilinearAverage G = f.semilinearAverage G :=
   semilinearAverage_eq_self_iff.2 f.semilinearAverage_smul
