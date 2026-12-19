@@ -69,8 +69,8 @@ The results need no finite dimensionality, separation or countability of `M`.
 * `TauCeti.isLocallyConstant_restrict_of_mpullback_mextDerivₗ_eq_zero`: a function whose
   differential vanishes on `W` is locally constant on `W`.
 * `TauCeti.exists_mextDerivₗ_eq_and_forall_eq_zero_iff`: a function `f` on `M` differs from a
-  function vanishing on `W` by a locally constant function exactly when `f|_W` extends to a
-  locally constant function on `M`.
+  function vanishing on a set `s` (not necessarily open) by a locally constant function exactly
+  when `f|_s` extends to a locally constant function on `M`.
 * `TauCeti.exists_mextDerivₗ_eq_and_mpullback_eq_zero_iff`: when `df` vanishes on `W`, this
   happens exactly when the class of `f|_W` in `H⁰_dR(W)` is a restriction.
 * `TauCeti.relativeDeRhamCohomology.mk_mextDerivₗ_prod_zero_eq_zero_iff`: and exactly when the
@@ -243,6 +243,19 @@ theorem π_zero_injective : Function.Injective (π I W 0) := by
 
 end Exact
 
+/-- **The relative class of an exact form vanishing on an open subset.** If the restriction `f|_W`
+of a smooth function `f` on `M` is closed, that is, `df` vanishes on `W`, then `(df, 0)` is a
+relative cocycle, whose class `[(df, 0)] = δ [f|_W]` in `H¹(M, W)`
+(`TauCeti.relativeDeRhamCohomology.δ_mk_of_mpullback_eq`) vanishes exactly when the class of `f|_W`
+is the restriction of a class on `M`. -/
+theorem mk_mextDerivₗ_prod_zero_eq_zero_iff (f : SmoothForm I M ℝ 0)
+    (hf : SmoothForm.mpullback (Subtype.val : W → M) contMDiff_subtypeVal f ∈ closedForms I W 0) :
+    mk I W 0 ⟨_, mextDerivₗ_prod_zero_mem_cocycles I W 0 ⟨_, hf⟩ f rfl⟩ = 0 ↔
+      deRhamCohomology.mk I 0 ⟨_, hf⟩ ∈
+        LinearMap.range (deRhamCohomology.map (Subtype.val : W → M) contMDiff_subtypeVal 0) := by
+  rw [← δ_mk_of_mpullback_eq I W 0 ⟨_, hf⟩ f rfl, exact_map_subtypeVal_δ I W 0, LinearMap.mem_range,
+    Set.mem_range]
+
 end relativeDeRhamCohomology
 
 section Primitive
@@ -260,14 +273,14 @@ theorem isLocallyConstant_restrict_of_mpullback_mextDerivₗ_eq_zero (f : Smooth
   rw [SmoothForm.mpullback_apply]
   exact congrArg (f.val x) (Subsingleton.elim _ _)
 
-/-- **Primitives vanishing on an open subset.** A smooth function `f` on `M` differs by a locally
-constant function from a smooth function vanishing on `W`, that is, `df` has a primitive vanishing
-on `W`, exactly when `f|_W` is the restriction of a locally constant function `c` on `M`; then
-`f - c` is such a primitive. -/
-theorem exists_mextDerivₗ_eq_and_forall_eq_zero_iff (f : SmoothForm I M ℝ 0) :
+/-- **Primitives vanishing on a subset.** A smooth function `f` on `M` differs by a locally
+constant function from a smooth function vanishing on a set `s ⊆ M`, that is, `df` has a primitive
+vanishing on `s`, exactly when `f|_s` is the restriction of a locally constant function `c` on `M`;
+then `f - c` is such a primitive. The set `s` need not be open. -/
+theorem exists_mextDerivₗ_eq_and_forall_eq_zero_iff (s : Set M) (f : SmoothForm I M ℝ 0) :
     (∃ g : SmoothForm I M ℝ 0, mextDerivₗ I (F := ℝ) 0 g = mextDerivₗ I (F := ℝ) 0 f ∧
-        ∀ x ∈ W, g.val x 0 = 0) ↔
-      ∃ c : LocallyConstant M ℝ, ∀ x ∈ W, c x = f.val x 0 := by
+        ∀ x ∈ s, g.val x 0 = 0) ↔
+      ∃ c : LocallyConstant M ℝ, ∀ x ∈ s, c x = f.val x 0 := by
   constructor
   · rintro ⟨g, hdg, hg⟩
     have hfg : f - g ∈ closedForms I M 0 := by
@@ -291,39 +304,10 @@ theorem exists_mextDerivₗ_eq_and_mpullback_eq_zero_iff (f : SmoothForm I M ℝ
     (∃ g : SmoothForm I M ℝ 0, mextDerivₗ I (F := ℝ) 0 g = mextDerivₗ I (F := ℝ) 0 f ∧
         SmoothForm.mpullback (Subtype.val : W → M) contMDiff_subtypeVal g = 0) ↔
       deRhamCohomology.mk I 0 ⟨_, hf⟩ ∈
-        LinearMap.range (deRhamCohomology.map (Subtype.val : W → M) contMDiff_subtypeVal 0) := by
-  constructor
-  · rintro ⟨g, hdg, hg⟩
-    have hfg : f - g ∈ closedForms I M 0 := by
-      rw [mem_closedForms_iff_mextDerivₗ_eq_zero, map_sub, hdg, sub_self]
-    refine ⟨deRhamCohomology.mk I 0 ⟨f - g, hfg⟩, ?_⟩
-    rw [deRhamCohomology.map_mk]
-    exact congrArg _ (Subtype.ext (by rw [closedForms.coe_mpullback, map_sub, hg, sub_zero]))
-  · rintro ⟨y, hy⟩
-    obtain ⟨c, rfl⟩ := deRhamCohomology.mk_surjective I 0 y
-    rw [deRhamCohomology.map_mk] at hy
-    have hc := congrArg Subtype.val (deRhamCohomology.mk_zero_injective I hy)
-    rw [closedForms.coe_mpullback] at hc
-    refine ⟨f - c.val, ?_, by rw [map_sub, hc, sub_self]⟩
-    rw [map_sub, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mp c.property, sub_zero]
+        LinearMap.range (deRhamCohomology.map (Subtype.val : W → M) contMDiff_subtypeVal 0) :=
+  (relativeDeRhamCohomology.mk_zero_eq_zero_iff I W _).symm.trans
+    (relativeDeRhamCohomology.mk_mextDerivₗ_prod_zero_eq_zero_iff I W f hf)
 
 end Primitive
-
-namespace relativeDeRhamCohomology
-
-/-- **The relative class of an exact form vanishing on an open subset.** If the restriction `f|_W`
-of a smooth function `f` on `M` is closed, that is, `df` vanishes on `W`, then `(df, 0)` is a
-relative cocycle, whose class `[(df, 0)] = δ [f|_W]` in `H¹(M, W)`
-(`TauCeti.relativeDeRhamCohomology.δ_mk_of_mpullback_eq`) vanishes exactly when the class of `f|_W`
-is the restriction of a class on `M`. -/
-theorem mk_mextDerivₗ_prod_zero_eq_zero_iff (f : SmoothForm I M ℝ 0)
-    (hf : SmoothForm.mpullback (Subtype.val : W → M) contMDiff_subtypeVal f ∈ closedForms I W 0) :
-    mk I W 0 ⟨_, mextDerivₗ_prod_zero_mem_cocycles I W 0 ⟨_, hf⟩ f rfl⟩ = 0 ↔
-      deRhamCohomology.mk I 0 ⟨_, hf⟩ ∈
-        LinearMap.range (deRhamCohomology.map (Subtype.val : W → M) contMDiff_subtypeVal 0) := by
-  rw [← δ_mk_of_mpullback_eq I W 0 ⟨_, hf⟩ f rfl, exact_map_subtypeVal_δ I W 0, LinearMap.mem_range,
-    Set.mem_range]
-
-end relativeDeRhamCohomology
 
 end TauCeti
