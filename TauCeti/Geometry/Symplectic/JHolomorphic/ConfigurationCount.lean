@@ -468,14 +468,15 @@ theorem configurationCount_insert_eq_insert {c c' : ι} (hc : c ∉ s) (hc' : c'
     · rw [Equiv.swap_apply_left, hw]
     · rw [hσ d hd]
 
-/-- **Replacing two candidates at once.** Let `c`, `d` and `c'`, `d'` lie outside `s`, with `c` and
-`c'` both different from `d` and `d'`. If `c'` has the class, the weights and the compatibility
-with the candidates of `s` of `c`, `d'` has those of `d`, and `c'` and `d'` are compatible exactly
-when `c` and `d` are, then the counts of `insert c' (insert d' s)` and of `insert c (insert d s)`
-agree. Unlike two successive applications of `TauCeti.configurationCount_insert_eq_insert`, this
-needs no comparison of `c'` with `d` or of `c` with `d'`. -/
+/-- **Replacing two candidates at once.** Let `c`, `d` and `c'`, `d'` lie outside `s`, with `c`
+different from `d` and `c'` different from `d` and `d'`. If `c'` has the class, the weights and the
+compatibility with the candidates of `s` of `c`, `d'` has those of `d`, and `c'` and `d'` are
+compatible exactly when `c` and `d` are, then the counts of `insert c' (insert d' s)` and of
+`insert c (insert d s)` agree. Unlike two successive applications of
+`TauCeti.configurationCount_insert_eq_insert`, this needs no comparison of the compatibility of `c'`
+with `d` or of `c` with `d'`. -/
 theorem configurationCount_insert_insert_eq_insert_insert {c c' d d' : ι} (hc : c ∉ s)
-    (hc' : c' ∉ s) (hd : d ∉ s) (hd' : d' ∉ s) (hcd : c ≠ d) (hcd' : c ≠ d') (hc'd : c' ≠ d)
+    (hc' : c' ∉ s) (hd : d ∉ s) (hd' : d' ∉ s) (hcd : c ≠ d) (hc'd : c' ≠ d)
     (hc'd' : c' ≠ d') (hclsc : cls c' = cls c) (hclsd : cls d' = cls d) (hwc : w c' = w c)
     (hwd : w d' = w d) (hcompc : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
     (hcompd : ∀ e ∈ s, r d' e ∧ r e d' ↔ r d e ∧ r e d) (hr : r c' d' ∧ r d' c' ↔ r c d ∧ r d c) :

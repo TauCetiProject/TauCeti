@@ -12,6 +12,7 @@ public import TauCeti.Topology.Homotopy.Homotopic.Iterate
 
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Data.SignType.Basic
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.Logic.Function.Iterate
@@ -226,23 +227,20 @@ structure IsTranscritical
 
 /-- If the points of `U` fixed by `φ^[m]` are a fixed point `p` and an orbit of least period `m`,
 and every point of `U` fixed by `φ^[k]` is fixed by `φ^[m]`, for some `0 < k < m`, then `p` is the
-only point of `U` fixed by `φ^[k]`: the points of the orbit have least period `m`, which does not
-divide `k`. -/
-private theorem setOf_iterate_eq_singleton (φ : C(E, E)) {m k : ℕ} (hk : 0 < k) (hkm : k < m)
-    {U : Opens E} {p q : E} (hp : φ p = p) (hq : minimalPeriod φ q = m)
+only point of `U` fixed by `φ^[k]` (`Function.setOf_iterate_eq_singleton`): the points of the orbit
+have least period `m`. -/
+private theorem setOf_iterate_eq_singleton_of_orbit (φ : C(E, E)) {m k : ℕ} (hk : 0 < k)
+    (hkm : k < m) {U : Opens E} {p q : E} (hp : φ p = p) (hq : minimalPeriod φ q = m)
     (hU : {z | z ∈ U ∧ φ^[m] z = z} = insert p (range fun i : Fin m ↦ φ^[i] q))
     (h : ∀ z ∈ U, φ^[k] z = z → φ^[m] z = z) :
     {z | z ∈ U ∧ φ^[k] z = z} = {p} := by
-  have hq_mem : q ∈ periodicPts φ := minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)
-  refine Set.Subset.antisymm (fun z ⟨hz, hzk⟩ ↦ ?_) (Set.singleton_subset_iff.2
-    ⟨((Set.ext_iff.1 hU p).2 (mem_insert _ _)).1, iterate_fixed hp k⟩)
+  refine Function.setOf_iterate_eq_singleton (U := U) hk hkm hp
+    ((Set.ext_iff.1 hU p).2 (mem_insert _ _)).1 (fun z hz hzm ↦ ?_) h
   obtain rfl | ⟨i, rfl⟩ : z = p ∨ z ∈ range fun i : Fin m ↦ φ^[i] q :=
-    (Set.ext_iff.1 hU z).1 ⟨hz, h z hz hzk⟩
-  · rfl
-  · -- A point of the orbit has least period `m`, which does not divide `0 < k < m`.
-    have hdvd := IsPeriodicPt.minimalPeriod_dvd (f := φ) (n := k) (x := φ^[i] q) hzk
-    rw [minimalPeriod_apply_iterate hq_mem, hq] at hdvd
-    exact absurd (Nat.le_of_dvd hk hdvd) (by omega)
+    (Set.ext_iff.1 hU z).1 ⟨hz, hzm⟩
+  · exact .inl rfl
+  · exact .inr ((minimalPeriod_apply_iterate
+      (minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)) i).trans hq)
 
 namespace IsTranscritical
 
@@ -252,30 +250,31 @@ variable {H : (⟨φ₀^[m], φ₀.continuous.iterate m⟩ : C(E, E)).Homotopy
 /-- At the start of a transcritical resonance, `p₀` is the only point of `U` fixed by `φ₀`. -/
 theorem setOf_apply_left (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) :
     {z | z ∈ U ∧ φ₀ z = z} = {p₀} := by
-  simpa using setOf_iterate_eq_singleton φ₀ one_pos hH.one_lt hH.apply_left hH.minimalPeriod_left
-    hH.setOf_left fun z _ hz ↦ iterate_fixed (f := φ₀) (by simpa using hz) m
+  simpa using setOf_iterate_eq_singleton_of_orbit φ₀ one_pos hH.one_lt hH.apply_left
+    hH.minimalPeriod_left hH.setOf_left fun z _ hz ↦ iterate_fixed (f := φ₀) (by simpa using hz) m
 
 /-- At the end of a transcritical resonance, `p₁` is the only point of `U` fixed by `φ₁`. -/
 theorem setOf_apply_right (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) :
     {z | z ∈ U ∧ φ₁ z = z} = {p₁} := by
-  simpa using setOf_iterate_eq_singleton φ₁ one_pos hH.one_lt hH.apply_right
-    hH.minimalPeriod_right hH.setOf_right fun z _ hz ↦ iterate_fixed (f := φ₁) (by simpa using hz) m
+  simpa using setOf_iterate_eq_singleton_of_orbit φ₁ one_pos hH.one_lt hH.apply_right
+    hH.minimalPeriod_right hH.setOf_right fun z _ hz ↦
+      iterate_fixed (f := φ₁) (by simpa using hz) m
 
 /-- At the start of a transcritical resonance of period `m ≥ 3`, if every point of `U` fixed by
 `φ₀^[2 m]` is fixed by `φ₀^[m]`, then `p₀` is the only point of `U` fixed by `φ₀^[2]`. -/
 theorem setOf_iterate_two_left (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) (hm : 3 ≤ m)
     (h₀ : ∀ z ∈ U, φ₀^[2 * m] z = z → φ₀^[m] z = z) :
     {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀} :=
-  setOf_iterate_eq_singleton φ₀ two_pos hm hH.apply_left hH.minimalPeriod_left hH.setOf_left
-    fun z hz h2 ↦ h₀ z hz (IsPeriodicPt.mul_const h2 m).eq
+  setOf_iterate_eq_singleton_of_orbit φ₀ two_pos hm hH.apply_left hH.minimalPeriod_left
+    hH.setOf_left fun z hz h2 ↦ h₀ z hz (IsPeriodicPt.mul_const h2 m).eq
 
 /-- At the end of a transcritical resonance of period `m ≥ 3`, if every point of `U` fixed by
 `φ₁^[2 m]` is fixed by `φ₁^[m]`, then `p₁` is the only point of `U` fixed by `φ₁^[2]`. -/
 theorem setOf_iterate_two_right (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) (hm : 3 ≤ m)
     (h₁ : ∀ z ∈ U, φ₁^[2 * m] z = z → φ₁^[m] z = z) :
     {z | z ∈ U ∧ φ₁^[2] z = z} = {p₁} :=
-  setOf_iterate_eq_singleton φ₁ two_pos hm hH.apply_right hH.minimalPeriod_right hH.setOf_right
-    fun z hz h2 ↦ h₁ z hz (IsPeriodicPt.mul_const h2 m).eq
+  setOf_iterate_eq_singleton_of_orbit φ₁ two_pos hm hH.apply_right hH.minimalPeriod_right
+    hH.setOf_right fun z hz h2 ↦ h₁ z hz (IsPeriodicPt.mul_const h2 m).eq
 
 end IsTranscritical
 
@@ -427,6 +426,20 @@ theorem sign_det_one_sub_eq_of_iterate (hH : (Ψ.iterate m).IsTranscritical U p�
     (fun x hx ↦ by simpa only [Set.mem_ofPred_eq, iterate_apply] using iterate_fixed hx m)
     hH.setOf_apply_left hH.setOf_apply_right hP₀ hP₁ hP₀' hP₁'
 
+/-- At a transcritical resonance of the iterates `τ ↦ φ_τ^[m]` of a homotopy `Ψ`, the sign of
+`det (1 - P P)` at the fixed point gives that of `det (1 + P)`: the fixed point keeps the sign of
+`det (1 - P)`, and `det (1 - P P) = det (1 - P) det (1 + P)`. -/
+private theorem sign_det_one_add_eq_of_sign_det_one_sub_comp_self_eq
+    (hH : (Ψ.iterate m).IsTranscritical U p₀ p₁ q₀ q₁) (hP₀ : HasFDerivAt φ₀ P₀ p₀)
+    (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0)
+    (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0)
+    (h₂ : SignType.sign (1 - P₁ ∘L P₁).det = SignType.sign (1 - P₀ ∘L P₀).det) :
+    SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det :=
+  ContinuousLinearMap.sign_det_one_add_eq_of_comp_self hP₁' h₂
+    (hH.sign_det_one_sub_eq_of_iterate hP₀ hP₁
+      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
+      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁'))
+
 /-- **The fixed point keeps the sign of `det (1 + P)`** at a transcritical resonance of period
 `m ≥ 3` of the iterates `τ ↦ φ_τ^[m]` of a homotopy `Ψ`, when the fixed points of `φ_τ^[2 m]` in
 `U` form a compact set along the homotopy and are, at `τ = 0` and `τ = 1`, fixed by `φ_τ^[m]`: the
@@ -445,22 +458,16 @@ theorem sign_det_one_add_eq_of_iterate_of_three_le
     (h₁ : ∀ z ∈ U, φ₁^[2 * m] z = z → φ₁^[m] z = z)
     (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0)
     (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0) :
-    SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det := by
-  -- A point fixed by `φ_τ^[2]` is fixed by `φ_τ^[m] ∘ φ_τ^[m] = φ_τ^[2 m]`.
-  have hK₂ (x : unitInterval × U) (hx : Ψ.iterate 2 (x.1, x.2) = x.2) :
-      x ∈ {x : unitInterval × U | Ψ.iterate m (x.1, Ψ.iterate m (x.1, (x.2 : E))) = x.2} := by
-    rw [iterate_apply] at hx
-    simp only [Set.mem_ofPred_eq, iterate_apply, ← iterate_add_apply, ← two_mul]
-    exact (IsPeriodicPt.mul_const hx m).eq
-  -- The index of `φ_τ^[2]` gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`.
-  have h₂ := (Ψ.iterate 2).sign_det_one_sub_eq_of_isCompact hK hK₂
-    (hH.setOf_iterate_two_left hm h₀) (hH.setOf_iterate_two_right hm h₁)
-    (hP₀.comp_self_of_apply_eq hH.apply_left) (hP₁.comp_self_of_apply_eq hH.apply_right) hP₀' hP₁'
-  -- The fixed point keeps the sign of `det (1 - P)`, by the index of `φ_τ`.
-  exact ContinuousLinearMap.sign_det_one_add_eq_of_comp_self hP₁' h₂
-    (hH.sign_det_one_sub_eq_of_iterate hP₀ hP₁
-      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
-      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁'))
+    SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det :=
+  -- The index of `φ_τ^[2]` gives `sign det (1 - P₁ P₁) = sign det (1 - P₀ P₀)`; a point fixed by
+  -- `φ_τ^[2]` is fixed by `φ_τ^[m] ∘ φ_τ^[m] = φ_τ^[2 m]`.
+  hH.sign_det_one_add_eq_of_sign_det_one_sub_comp_self_eq hP₀ hP₁ hP₀' hP₁'
+    (Ψ.sign_det_one_sub_comp_self_eq_of_isCompact hK
+      (fun x hx ↦ by
+        simp only [Set.mem_ofPred_eq, iterate_apply, ← iterate_add_apply, ← two_mul]
+        exact (IsPeriodicPt.mul_const (show IsPeriodicPt (fun z ↦ Ψ (x.1, z)) 2 x.2 from hx) m).eq)
+      hH.apply_left hH.apply_right (hH.setOf_iterate_two_left hm h₀)
+      (hH.setOf_iterate_two_right hm h₁) hP₀ hP₁ hP₀' hP₁')
 
 /-- **The fixed point keeps the sign of `det (1 + P)`** at a transcritical resonance of any period
 `m ≥ 2` of the iterates `τ ↦ φ_τ^[m]` of a homotopy `Ψ`, under the hypotheses of
@@ -488,10 +495,7 @@ theorem sign_det_one_add_eq_of_iterate (hH : (Ψ.iterate m).IsTranscritical U p�
     have h₂ := hH.sign_det_one_sub_pow_eq hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ (hsq P₀ ▸ hP₀') (hsq P₁ ▸ hP₁')
       hQ₀' hQ₁'
     rw [hsq, hsq] at h₂
-    exact ContinuousLinearMap.sign_det_one_add_eq_of_comp_self hP₁' h₂
-      (hH.sign_det_one_sub_eq_of_iterate hP₀ hP₁
-        (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
-        (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁'))
+    exact hH.sign_det_one_add_eq_of_sign_det_one_sub_comp_self_eq hP₀ hP₁ hP₀' hP₁' h₂
 
 end IsTranscritical
 

@@ -126,18 +126,15 @@ theorem orbitTorusTwistSign_eq_of_isTranscritical {φ₀ φ₁ : C(Fin 2 → ℝ
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁')
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₀')
     (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₁')
-  have hs₂ := hΦ.sign_det_one_add_eq hK h₀ h₁ hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ hP₀' hP₁' hQ₀' hQ₁'
-  -- Read the determinants through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
-    LinearMap.toMatrix'_one] at hs₁ hs₂
-  exact orbitTorusTwistSign_eq_of_sign_det_eq hs₁ hs₂
+  exact orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq hs₁
+    (hΦ.sign_det_one_add_eq hK h₀ h₁ hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ hP₀' hP₁' hQ₀' hQ₁')
 
 /-- **The fixed point keeps its four-twist signs at a transcritical resonance** of the iterates
 `τ ↦ φ_τ^[m]` of a homotopy `Ψ` of maps of the plane, under the hypotheses of
-`TauCeti.orbitTorusTwistSign_eq_of_isTranscritical`: the derivatives `P₀` and `P₁` of `φ₀` and `φ₁`
-at the fixed points prescribe the same signs. The fixed-point indices of `φ_τ` and `φ_τ^[2]` give
-the signs of `det (1 - P)` and `det (1 + P)`
+`TauCeti.orbitTorusTwistSign_eq_of_isTranscritical` with weaker nondegeneracy: the fixed
+points need only be nondegenerate for `φ_τ^[2]` and the orbits for `φ_τ^[m]`. Then the
+derivatives `P₀` and `P₁` of `φ₀` and `φ₁` at the fixed points prescribe the same signs. The
+fixed-point indices of `φ_τ` and `φ_τ^[2]` give the signs of `det (1 - P)` and `det (1 + P)`
 (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_eq_of_iterate`,
 `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_add_eq_of_iterate`). -/
 theorem orbitTorusTwistSign_eq_of_isTranscritical_iterate {φ₀ φ₁ : C(Fin 2 → ℝ, Fin 2 → ℝ)}
@@ -150,27 +147,17 @@ theorem orbitTorusTwistSign_eq_of_isTranscritical_iterate {φ₀ φ₁ : C(Fin 2
     {P₀ P₁ Q₀ Q₁ : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} (hP₀ : HasFDerivAt φ₀ P₀ p₀)
     (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hφ₀ : ∀ i, DifferentiableAt ℝ φ₀ (φ₀^[i] q₀))
     (hφ₁ : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q₁)) (hQ₀ : HasFDerivAt φ₀^[m] Q₀ q₀)
-    (hQ₁ : HasFDerivAt φ₁^[m] Q₁ q₁) (hP₀' : (1 - (P₀ ^ m) ∘L (P₀ ^ m)).det ≠ 0)
-    (hP₁' : (1 - (P₁ ^ m) ∘L (P₁ ^ m)).det ≠ 0) (hQ₀' : (1 - Q₀ ∘L Q₀).det ≠ 0)
-    (hQ₁' : (1 - Q₁ ∘L Q₁).det ≠ 0) :
+    (hQ₁ : HasFDerivAt φ₁^[m] Q₁ q₁) (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0)
+    (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0) (hQ₀' : (1 - Q₀).det ≠ 0) (hQ₁' : (1 - Q₁).det ≠ 0) :
     orbitTorusTwistSign (LinearMap.toMatrix' (P₁ : (Fin 2 → ℝ) →ₗ[ℝ] _)) =
-      orbitTorusTwistSign (LinearMap.toMatrix' (P₀ : (Fin 2 → ℝ) →ₗ[ℝ] _)) := by
-  -- The fixed points are nondegenerate for the second iterates.
-  have hP₀₂ := ne_zero_of_dvd_ne_zero hP₀' (P₀.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow m)
-  have hP₁₂ := ne_zero_of_dvd_ne_zero hP₁' (P₁.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow m)
+      orbitTorusTwistSign (LinearMap.toMatrix' (P₀ : (Fin 2 → ℝ) →ₗ[ℝ] _)) :=
   -- The fixed point keeps the signs of `det (1 - P)` and `det (1 + P)`, by the fixed-point index of
   -- `φ_τ` and `φ_τ^[2]`.
-  have hs₁ := hΨ.sign_det_one_sub_eq_of_iterate hP₀ hP₁
-    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀₂)
-    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁₂)
-  have hs₂ := hΨ.sign_det_one_add_eq_of_iterate hK h₀ h₁ hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ hP₀₂ hP₁₂
-    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₀')
-    (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₁')
-  -- Read the determinants through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
-    LinearMap.toMatrix'_one] at hs₁ hs₂
-  exact orbitTorusTwistSign_eq_of_sign_det_eq hs₁ hs₂
+  orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq
+    (hΨ.sign_det_one_sub_eq_of_iterate hP₀ hP₁
+      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₀')
+      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hP₁'))
+    (hΨ.sign_det_one_add_eq_of_iterate hK h₀ h₁ hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ hP₀' hP₁' hQ₀' hQ₁')
 
 /-- **A transcritical resonance of an orbit torus leaves the count unchanged.** Under the
 hypotheses of `TauCeti.orbitTorusTwistSign_eq_of_isTranscritical`, let `d₀` and `d₁` be tori
@@ -255,7 +242,11 @@ theorem configurationCount_insert_insert_eq_insert_insert_of_isTranscritical
   -- Both pairs of tori carry the same four signs, hence the same weights.
   have hwc : w c₁ = w c₀ := by
     rw [hwc₀, hwc₁, orbitTorusTwistSign_eq_of_isTranscritical_iterate hΨ hK h₀ h₁ hP₀ hP₁ hφ₀ hφ₁
-      hQ₀ hQ₁ hP₀' hP₁' hQ₀' hQ₁']
+      hQ₀ hQ₁
+      (ne_zero_of_dvd_ne_zero hP₀' (P₀.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow m))
+      (ne_zero_of_dvd_ne_zero hP₁' (P₁.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow m))
+      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₀')
+      (ContinuousLinearMap.det_one_sub_ne_zero_of_comp_self hQ₁')]
   have hwd : w d₁ = w d₀ := by
     rw [hwd₀, hwd₁, orbitTorusTwistSign_eq_of_isTranscritical hΨ hK h₀ h₁ hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁
       hP₀' hP₁' hQ₀' hQ₁']
@@ -264,6 +255,6 @@ theorem configurationCount_insert_insert_eq_insert_insert_of_isTranscritical
     rintro rfl
     exact hcls (hd.symm.trans hc)
   exact (configurationCount_insert_insert_eq_insert_insert hc₀ hc₁ hd₀ hd₁ (hne rfl rfl)
-    (hne rfl hclsd) (hne hclsc rfl) (hne hclsc hclsd) hclsc hclsd hwc hwd hcompc hcompd hr).symm
+    (hne hclsc rfl) (hne hclsc hclsd) hclsc hclsd hwc hwd hcompc hcompd hr).symm
 
 end TauCeti
