@@ -13,6 +13,7 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Topology.Algebra.Module.Equiv.Fin
 public import TauCeti.Logic.Equiv.Fin.ProdFin
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Kronecker products of operators on finite coordinates
