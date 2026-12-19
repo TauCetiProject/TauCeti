@@ -104,9 +104,8 @@ theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k
   -- Invariance says that `x` and `-x` act as an adjoint pair for `B`.
   have hadj : LinearMap.IsAdjointPair B B ⇑(toEnd R L M x) ⇑(-toEnd R L M x) := fun u v ↦ by
     simpa using hB x u v
-  have hsign : (-1 : Module.End R M) ^ k = algebraMap R (Module.End R M) ((-1) ^ k) := by simp
-  rw [hadj.pow k u v, neg_pow, hsign, mul_apply_eq_comp, Module.algebraMap_end_apply, map_smul,
-    smul_eq_mul]
+  rw [hadj.pow k u v, ← neg_one_smul R (toEnd R L M x), smul_pow]
+  simp
 
 end LinearMap.BilinForm
 

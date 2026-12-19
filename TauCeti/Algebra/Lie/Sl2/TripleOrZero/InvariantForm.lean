@@ -143,9 +143,11 @@ theorem isAlt_primitiveForm_of_isAlt (hB : B.lieInvariant L) (ha : B.IsAlt) (hn 
     (B.primitiveForm h e f n).IsAlt := fun u ↦ by
   obtain ⟨k, rfl⟩ := hn
   rw [primitiveForm_apply]
-  have h := apply_toEnd_pow_apply_of_lieInvariant hB f k ((toEnd R L M f ^ k) u) u
-  rw [ha.self_eq_zero, mul_zero] at h
-  rw [pow_add, mul_apply_eq_comp, ← ha.neg_eq, h, neg_zero]
+  -- Since `B` is alternating,
+  -- `γ(u, u) = B(u, fᵏ fᵏ u) = -B(fᵏ fᵏ u, u) = -(-1)ᵏ B(fᵏ u, fᵏ u) = 0`.
+  have hk := apply_toEnd_pow_apply_of_lieInvariant hB f k ((toEnd R L M f ^ k) u) u
+  rw [ha.self_eq_zero, mul_zero] at hk
+  rw [pow_add, mul_apply_eq_comp, ← ha.neg_eq, hk, neg_zero]
 
 end CommRing
 
