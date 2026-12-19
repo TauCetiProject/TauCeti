@@ -66,11 +66,9 @@ theorem stalkOrder_comap_blowupToBase_subschemeι_genericPoint
     have hη : η ∈ E.support := E.range_subschemeι.le (Set.mem_range_self _)
     rwa [← SetLike.mem_coe, P.blowupToBase.coe_support_comap_ker_fromSpecResidueField hp,
       Set.mem_preimage, Set.mem_singleton_iff] at hη
-  have hp₀ : maximalIdeal (X.presheaf.stalk p) ≠ ⊥ := by
-    intro h
-    have : IsField (X.presheaf.stalk p) := isField_iff_maximalIdeal_eq.mpr h
-    have : ringKrullDim (X.presheaf.stalk p) = 0 := ringKrullDim_eq_zero_of_isField this
-    simp_all
+  have hp₀ : maximalIdeal (X.presheaf.stalk p) ≠ ⊥ :=
+    ne_bot_of_gt (bot_le.trans_lt
+      (maximalIdeal_sq_lt_of_ringKrullDim_ne_zero (by simp [hdim])))
   by_cases hJ : J.stalkOrder p = ⊤
   · exact (top_unique (by
       simpa only [hηp, hJ] using
@@ -96,7 +94,7 @@ theorem stalkOrder_comap_blowupToBase_subschemeι_genericPoint
   have : IsRegularLocalRing (P.blowup.presheaf.stalk η) :=
     hreg P (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p) η hηp
   have hord : E.stalkOrder η = 1 := hE.isEffectiveCartier.stalkOrder_subschemeι_genericPoint
-  rw [htotal', stalkOrder_def, stalkIdeal_mul, hunit, Ideal.mul_top, stalkIdeal_pow,
-    Ideal.localOrder_pow, ← stalkOrder_def, hord, nsmul_one, ← hm]
+  rw [htotal', stalkOrder_mul_of_stalkIdeal_eq_top _ hunit, stalkOrder_pow, hord,
+    nsmul_one, ← hm]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
