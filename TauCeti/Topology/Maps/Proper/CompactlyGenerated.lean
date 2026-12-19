@@ -57,8 +57,7 @@ theorem _root_.ContinuousOn.eventually_nhds_fiber_of_isCompact_inter_preimage {X
     ∀ᶠ y in 𝓝 y₀, ∀ x ∈ N, f x = y → p x := by
   have hp : IsProperMap (N.domRestrict f) := isProperMap_iff_isCompact_preimage.2
     ⟨hf.domRestrict, fun K hK => by
-      rw [Subtype.isCompact_iff, show N.domRestrict f ⁻¹' K = Subtype.val ⁻¹' (f ⁻¹' K) from rfl,
-        Subtype.image_preimage_coe]
+      rw [Subtype.isCompact_iff, Set.domRestrict_eq, Set.preimage_comp, Subtype.image_preimage_coe]
       exact hprop K hK⟩
   filter_upwards [hp.isClosedMap.eventually_nhds_fiber (p := fun x : N => p x) y₀ fun x hx =>
     (eventually_nhds_subtype_iff N x p).2 (H x x.property hx)] with y hy x hxN hxy

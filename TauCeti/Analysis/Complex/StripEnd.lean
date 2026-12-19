@@ -234,8 +234,8 @@ private theorem exists_mem_closedBall_of_forall_inter_ball {K : Set ℂ} {u : �
     exact ⟨w, ⟨⟨hwK, mem_closedBall.2 (mem_ball.1 hz'.2).le⟩, ball_subset_closedBall hwc⟩, rfl⟩
   have hzD : z ∈ closure ({z : ℂ | z.im ∈ Ioo 0 1} ∩ ball ζ₀ δ) := by
     refine inter_comm (ball ζ₀ δ) _ ▸ isOpen_ball.inter_closure ⟨hzδ, ?_⟩
-    change z ∈ closure (im ⁻¹' Ioo 0 1)
-    rwa [closure_preimage_im, closure_Ioo zero_ne_one]
+    rwa [← preimage_ofPred_eq (p := (· ∈ Ioo (0 : ℝ) 1)), ofPred_mem_eq, closure_preimage_im,
+      closure_Ioo zero_ne_one]
   obtain ⟨w, ⟨⟨hwK, -⟩, hwc⟩, rfl⟩ := closure_minimal hDG hG hzD
   exact ⟨w, hwK, rfl, hwc⟩
 

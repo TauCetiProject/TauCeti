@@ -417,7 +417,7 @@ private theorem inter_preimage_log_sub_mul_sub_div_sub_div_pi_boundary {p q r : 
     -- `w` is real, since the open upper half-plane is sent into the open strip
     have hwim : w.im = 0 := by
       refine le_antisymm (not_lt.1 fun hpos => ?_) hw
-      have := mapsTo_log_sub_mul_sub_div_sub_div_pi hq (show w ∈ upperHalfPlaneSet from hpos)
+      have := mapsTo_log_sub_mul_sub_div_sub_div_pi hq (mem_ofPred_eq.mpr hpos)
       simp only [mem_ofPred_eq, hΛ] at this
       rcases hζ with h | h <;> simp [h] at this
     have hwre : (w.re : ℂ) = w := RCLike.re_eq_self_of_im_eq_zero hwim
