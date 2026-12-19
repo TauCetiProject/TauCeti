@@ -44,7 +44,9 @@ theorem exists_mul_map_eq_of_generalLinearGroup_cocycle {G L n : Type*} [Group G
       c g * GeneralLinearGroup.map (MulSemiringAction.toRingHom G L g) X = X := by
   have hmul (g h : G) : (c (g * h) : Matrix n n L) =
       c g * (c h : Matrix n n L).map (MulSemiringAction.toRingHom G L g) := by
-    rw [hc]; rfl
+    rw [hc, Units.val_mul]
+    ext i j
+    simp
   have hone : (c 1 : Matrix n n L) = 1 := by
     have h : c 1 = c 1 * c 1 := by
       ext i j
