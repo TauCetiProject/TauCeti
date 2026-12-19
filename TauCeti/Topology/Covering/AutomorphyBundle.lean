@@ -550,7 +550,8 @@ noncomputable def automorphyFiniteRankCoreHomeomorph :
       (id : (hp.automorphyFiniteRankCore J hJ).core.TotalSpace → _)).1
       (continuous_id.continuousAt (x := z))
     refine ⟨hc.1, ?_⟩
-    simpa only [id_eq, ← hp.automorphyFiniteRankCore_trivializationAt_snd J hJ] using hc.2
+    refine hc.2.congr (Filter.Eventually.of_forall fun x ↦ ?_)
+    exact (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ z.proj x.proj x.snd).symm
   continuous_invFun := by
     refine continuous_iff_continuousAt.2 fun z ↦ ?_
     rw [FiberBundle.continuousAt_totalSpace]
@@ -558,7 +559,8 @@ noncomputable def automorphyFiniteRankCoreHomeomorph :
       (id : (hp.automorphyCore J hJ).TotalSpace → _)).1
       (continuous_id.continuousAt (x := z))
     refine ⟨hc.1, ?_⟩
-    simpa only [id_eq, hp.automorphyFiniteRankCore_trivializationAt_snd J hJ] using hc.2
+    refine hc.2.congr (Filter.Eventually.of_forall fun x ↦ ?_)
+    exact hp.automorphyFiniteRankCore_trivializationAt_snd J hJ z.proj x.proj x.snd
 
 @[simp] theorem automorphyFiniteRankCoreHomeomorph_apply
     (z : (hp.automorphyFiniteRankCore J hJ).core.TotalSpace) :
