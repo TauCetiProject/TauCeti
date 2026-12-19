@@ -126,11 +126,14 @@ theorem pullbackDirectSystemMap_def (n : ℕ) :
   rw [pullbackDirectSystemMap]
 
 /-- The **direct system of Brown models of the stages**: the homologies in degree `-k` of the
-stages `Fₙ` of a sequence of path-connected spaces, with coefficients in the pullbacks
-`dₙ^* C_*(F'_q)` of the DG local system of `q : E → X` along the legs of a cocone `d` with apex `X`,
-computed by Brown models `Mₙ`, along the direct maps of continuation cocycles lifting the stage
-maps (`TauCeti.BrownModel.pullbackDirectSystemMap`). Its objects and successor maps are read off
-definitionally, as for `CategoryTheory.Functor.ofSequence`. -/
+stages `Fₙ` of a sequence of spaces with base points `bₙ` compatible with the stage maps, with
+coefficients in the pullbacks `dₙ^* C_*(F'_q)` of the DG local system of `q : E → X` along the legs
+of a cocone `d` with apex `X`, computed by Brown models `Mₙ` at `bₙ`, along the direct maps of
+continuation cocycles lifting the stage maps (`TauCeti.BrownModel.pullbackDirectSystemMap`). The
+stages need not be path connected: each Brown model computes the homology of the part of the base
+change over the path component of `bₙ`
+(`TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent`). Its objects and successor
+maps are read off definitionally, as for `CategoryTheory.Functor.ofSequence`. -/
 @[expose] def pullbackDirectSystem : ℕ ⥤ ModuleCat R :=
   Functor.ofSequence (pullbackDirectSystemMap d q hb hx R M ν k)
 
@@ -165,16 +168,16 @@ variable
           (M (n + 1)).comparison ((ν n).ν y))
 
 include hν in
-/-- **Brown's isomorphisms are natural along the direct system.** For path-connected stages, the
-transition map `TauCeti.BrownModel.pullbackDirectSystemMap` followed by Brown's isomorphism
-`H(Fₙ₊₁; dₙ₊₁^* C_*(F'_q)) ≅ H_k(Fₙ₊₁ ×_X E'_q)` is Brown's isomorphism at `Fₙ` followed by the map
-`Fₙ ×_X E'_q → Fₙ₊₁ ×_X E'_q` of base changes. Over stages that are not path connected, the same
-holds on the parts over the path components of the base points
+/-- **Brown's isomorphisms are natural along the direct system.** For path-connected stages `Fₙ`
+and `Fₙ₊₁`, the transition map `TauCeti.BrownModel.pullbackDirectSystemMap` followed by Brown's
+isomorphism `H(Fₙ₊₁; dₙ₊₁^* C_*(F'_q)) ≅ H_k(Fₙ₊₁ ×_X E'_q)` is Brown's isomorphism at `Fₙ`
+followed by the map `Fₙ ×_X E'_q → Fₙ₊₁ ×_X E'_q` of base changes. Over stages that are not path
+connected, the same holds on the parts over the path components of the base points
 (`BrownModel.pullbackDirectSystemMap_comp_pullbackFibrationHomologyIsoPreimagePathComponent_hom`).
 -/
 @[reassoc]
 theorem pullbackDirectSystemMap_comp_pullbackFibrationHomologyIso_hom
-    [∀ n, PathConnectedSpace (F.obj n)] (n : ℕ) :
+    (n : ℕ) [PathConnectedSpace (F.obj n)] [PathConnectedSpace (F.obj (n + 1))] :
     pullbackDirectSystemMap d q hb hx R M ν k n ≫
         ((M (n + 1)).pullbackFibrationHomologyIso (d.ι.app (n + 1)).hom (hx (n + 1)) q k).hom =
       ((M n).pullbackFibrationHomologyIso (d.ι.app n).hom (hx n) q k).hom ≫
