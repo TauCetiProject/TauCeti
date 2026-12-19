@@ -14,7 +14,6 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
@@ -117,6 +116,21 @@ theorem isTheta_smul_comp (h : IsCenterEquationSolution κ β β') (hκ : 0 < κ
     (fun s ↦ β' s • g' (β s)) =Θ[atTop] fun s ↦ (s ^ 2)⁻¹ :=
   ((hg'.tendsto.comp h.tendsto).isTheta_smul hv).trans (h.isTheta_deriv hκ hne)
 
+/-- **The curvature term of the fold bounds.** Let `κ > 0` and let `β` solve the center equation
+with derivative `β'`, not eventually zero. If `g''` is bounded near `0`, then
+`β'² • g''(β) = o((s³)⁻¹)` at `+∞`, since `β' = O((s²)⁻¹)`. -/
+theorem isLittleO_sq_smul_comp (h : IsCenterEquationSolution κ β β') (hκ : 0 < κ)
+    (hne : ¬β =ᶠ[atTop] 0) (hg'' : g'' =O[𝓝 0] fun _ ↦ (1 : ℝ)) :
+    (fun s ↦ β' s ^ 2 • g'' (β s)) =o[atTop] fun s ↦ (s ^ 3)⁻¹ := by
+  have hsq : (fun s ↦ β' s ^ 2) =O[atTop] fun s : ℝ ↦ ((s ^ 2)⁻¹) ^ 2 :=
+    ((h.isTheta_deriv hκ hne).pow 2).isBigO
+  have hrate : (fun s : ℝ ↦ ((s ^ 2)⁻¹) ^ 2) =o[atTop] fun s ↦ (s ^ 3)⁻¹ := by
+    refine ((isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) (by norm_num : 3 < 4)).inv_rev
+      (Eventually.of_forall fun s hs ↦ by simpa using hs)).congr'
+      (Eventually.of_forall fun s ↦ by ring) EventuallyEq.rfl
+  have hb : (fun s ↦ g'' (β s)) =O[atTop] fun _ ↦ (1 : ℝ) := hg''.comp_tendsto h.tendsto
+  exact (hsq.smul hb).trans_isLittleO (by simpa using hrate)
+
 variable {f f' : ℝ → ℝ}
 
 /-- **The fold bound `‖(g ∘ β)''(s)‖ ≍ s⁻³`.** Let `κ > 0` and let `β` solve the autonomous center
@@ -132,17 +146,8 @@ theorem isTheta_smul_comp_add_smul_comp (h : IsCenterEquationSolution κ β fun 
   -- The first term carries the rate `s⁻³` of `β''`; the second is `O(s⁻⁴)`.
   have h₁ : (fun s ↦ (f' (β s) * f (β s)) • g' (β s)) =Θ[atTop] fun s ↦ (s ^ 3)⁻¹ :=
     ((hg'.tendsto.comp h.tendsto).isTheta_smul hv).trans
-      (h.isTheta_comp_mul_comp hκ hne hf'₀ hf')
-  have h₂ : (fun s ↦ f (β s) ^ 2 • g'' (β s)) =o[atTop] fun s ↦ (s ^ 3)⁻¹ := by
-    have hsq : (fun s ↦ f (β s) ^ 2) =O[atTop] fun s : ℝ ↦ ((s ^ 2)⁻¹) ^ 2 :=
-      ((h.isTheta_deriv hκ hne).pow 2).isBigO
-    have hrate : (fun s : ℝ ↦ ((s ^ 2)⁻¹) ^ 2) =o[atTop] fun s ↦ (s ^ 3)⁻¹ := by
-      refine ((isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) (by norm_num : 3 < 4)).inv_rev
-        (Eventually.of_forall fun s hs ↦ by simpa using hs)).congr'
-        (Eventually.of_forall fun s ↦ by ring) EventuallyEq.rfl
-    have hb : (fun s ↦ g'' (β s)) =O[atTop] fun _ ↦ (1 : ℝ) := hg''.comp_tendsto h.tendsto
-    exact (hsq.smul hb).trans_isLittleO (by simpa using hrate)
-  exact h₁.add_isLittleO h₂
+      (h.isTheta_comp_mul hκ hne hf'₀ hf')
+  exact h₁.add_isLittleO (h.isLittleO_sq_smul_comp hκ hne hg'')
 
 end IsCenterEquationSolution
 
@@ -237,6 +242,31 @@ theorem isCenterEquationSolution_centerAmplitude {ι : E →L[ℝ] F} {A : E →
     (hasDerivAt_neg_clm_comp_apply_comp (g'' := fun _ ↦ w) hN₀ hN hg.self_of_nhds hg' hg₀)
     (hasDerivAt_centerAmplitude hA hμ heq hgr hℓg hβ) hβ
 
+/-- **Derivatives of a curve near a center graph.** If `μ = g ∘ β + z` near `+∞`, then
+`μ' = β' • g'(β) + z'` and `μ'' = β'' • g'(β) + β'² • g''(β) + z''` near `+∞`. -/
+private theorem eventually_derivs_eq_of_eventuallyEq_add {β β' β'' : ℝ → ℝ}
+    {μ μ' μ'' z z' z'' : ℝ → E} (hg : ∀ᶠ b in 𝓝 0, HasDerivAt g (g' b) b)
+    (hg' : ∀ᶠ b in 𝓝 0, HasDerivAt g' (g'' b) b) (hβ : ∀ᶠ s in atTop, HasDerivAt β (β' s) s)
+    (hβ' : ∀ᶠ s in atTop, HasDerivAt β' (β'' s) s) (hβlim : Tendsto β atTop (𝓝 0))
+    (hμ : ∀ᶠ s in atTop, HasDerivAt μ (μ' s) s) (hμ' : ∀ᶠ s in atTop, HasDerivAt μ' (μ'' s) s)
+    (hz : ∀ᶠ s in atTop, HasDerivAt z (z' s) s) (hz' : ∀ᶠ s in atTop, HasDerivAt z' (z'' s) s)
+    (hμz : ∀ᶠ s in atTop, μ s = g (β s) + z s) :
+    (∀ᶠ s in atTop, μ' s = β' s • g' (β s) + z' s) ∧
+      ∀ᶠ s in atTop, μ'' s = β'' s • g' (β s) + β' s ^ 2 • g'' (β s) + z'' s := by
+  obtain ⟨a, ha⟩ := eventually_atTop.1 <| hμz.and <| hμ.and <| hμ'.and <| hz.and <| hz'.and <|
+    hβ.and <| hβ'.and <| (hβlim.eventually hg).and (hβlim.eventually hg')
+  have h₁ : ∀ t > a, μ' t = β' t • g' (β t) + z' t := fun t ht ↦ by
+    obtain ⟨-, hμt, -, hzt, -, hβt, -, hgt, -⟩ := ha t ht.le
+    refine hμt.unique (((hgt.scomp t hβt).add hzt).congr_of_eventuallyEq ?_)
+    filter_upwards [Ioi_mem_nhds ht] with u hu using (ha u hu.le).1
+  refine ⟨(eventually_gt_atTop a).mono h₁, (eventually_gt_atTop a).mono fun t ht ↦ ?_⟩
+  obtain ⟨-, -, hμ't, -, hz't, hβt, hβ't, -, hg't⟩ := ha t ht.le
+  refine (hμ't.unique (((hβ't.smul (hg't.scomp t hβt)).add hz't).congr_of_eventuallyEq ?_)).trans
+    ?_
+  · filter_upwards [Ioi_mem_nhds ht] with u hu using h₁ u hu
+  · simp only [Function.comp_apply]
+    module
+
 /-- **The fold bounds.** Let `ι : E →L[ℝ] F`, let `A : E →ₗ[ℝ] F` be killed by `ℓ`, and let
 `n : E → F` vanish at `0` with derivative `N x` near `0`, where `N 0 = 0` and `N` has derivative
 `D` at `0`. Let `g` be a twice-differentiable center graph: `g(0) = 0`, `ℓ (ι (g b)) = b` near
@@ -262,8 +292,8 @@ theorem isTheta_of_centerGraph {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F} {μ μ
   have hsol := isCenterEquationSolution_centerAmplitude hn hn₀ hN₀ hN hg hg'.self_of_nhds hg₀
     hℓg hA hμ heq hgr hlim
   set β : ℝ → ℝ := fun s ↦ ℓ (ι (μ s))
-  set f : ℝ → ℝ := fun b ↦ -ℓ (n (g b)) with hfdef
-  set f' : ℝ → ℝ := fun b ↦ -ℓ (N (g b) (g' b)) with hf'def
+  set f : ℝ → ℝ := fun b ↦ -ℓ (n (g b))
+  set f' : ℝ → ℝ := fun b ↦ -ℓ (N (g b) (g' b))
   have hβ : Tendsto β atTop (𝓝 0) := hsol.tendsto
   have hne' : ¬β =ᶠ[atTop] 0 := fun h0 ↦ hne <| by
     filter_upwards [hgr, h0] with s hs h0s
@@ -277,39 +307,26 @@ theorem isTheta_of_centerGraph {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F} {μ μ
   have hv : g' 0 ≠ 0 := fun h0 ↦ by
     simpa [h0] using clm_apply_clm_apply_eq_one_of_hasDerivAt hg.self_of_nhds hℓg
   have hg'c : ContinuousAt g' 0 := hg'.self_of_nhds.continuousAt
-  -- Far out, `μ = g ∘ β` on a half-line, so `μ'` and `μ''` are the derivatives of `g ∘ β`.
-  obtain ⟨a, ha⟩ := eventually_atTop.1 <| hgr.and <| hμ.and <| hμ'.and <| hβd.and <|
-    (hβ.eventually hg).and <| (hβ.eventually hg').and (hβ.eventually hf)
-  have hμ'eq : ∀ t > a, μ' t = f (β t) • g' (β t) := fun t ht ↦ by
-    obtain ⟨-, hμt, -, hβt, hgt, -⟩ := ha t ht.le
-    refine hμt.unique ((hgt.scomp t hβt).congr_of_eventuallyEq ?_)
-    filter_upwards [Ioi_mem_nhds ht] with u hu using (ha u hu.le).1
-  have hμ''eq : ∀ t > a,
-      μ'' t = (f' (β t) * f (β t)) • g' (β t) + f (β t) ^ 2 • g'' (β t) := fun t ht ↦ by
-    obtain ⟨-, -, hμ't, hβt, -, hg't, hft⟩ := ha t ht.le
-    refine hμ't.unique (((hft.comp t hβt).smul (hg't.scomp t hβt)).congr_of_eventuallyEq ?_)
-      |>.trans ?_
-    · filter_upwards [Ioi_mem_nhds ht] with u hu using hμ'eq u hu
-    · simp only [Function.comp_apply, hfdef, hf'def]
-      module
-  have e₀ : μ =ᶠ[atTop] fun t ↦ g (β t) :=
-    (eventually_gt_atTop a).mono fun t ht ↦ (ha t ht.le).1
-  have e₁ : μ' =ᶠ[atTop] fun t ↦ f (β t) • g' (β t) := (eventually_gt_atTop a).mono hμ'eq
+  -- Far out, `μ = g ∘ β`, so `μ'` and `μ''` are the derivatives of `g ∘ β`.
+  have hβd' : ∀ᶠ s in atTop, HasDerivAt (fun s ↦ f (β s)) (f' (β s) * f (β s)) s := by
+    filter_upwards [hβd, hβ.eventually hf] with s hs hfs
+    exact hfs.comp s hs
+  obtain ⟨hμ'eq, hμ''eq⟩ := eventually_derivs_eq_of_eventuallyEq_add (z := fun _ ↦ 0)
+    (z' := fun _ ↦ 0) (z'' := fun _ ↦ 0) hg hg' hβd hβd' hβ hμ hμ'
+    (.of_forall fun s ↦ hasDerivAt_const s 0) (.of_forall fun s ↦ hasDerivAt_const s 0)
+    (hgr.mono fun s hs ↦ hs.trans (add_zero _).symm)
+  have e₀ : μ =ᶠ[atTop] fun t ↦ g (β t) := hgr
+  have e₁ : μ' =ᶠ[atTop] fun t ↦ f (β t) • g' (β t) :=
+    hμ'eq.mono fun t ht ↦ by rw [ht, add_zero]
   have e₂ : μ'' =ᶠ[atTop]
       fun t ↦ (f' (β t) * f (β t)) • g' (β t) + f (β t) ^ 2 • g'' (β t) :=
-    (eventually_gt_atTop a).mono hμ''eq
+    hμ''eq.mono fun t ht ↦ by rw [ht, add_zero]
   refine ⟨e₀.trans_isTheta (hsol.isTheta_comp hκ' hne' hg.self_of_nhds hv hg₀),
     e₁.trans_isTheta (hsol.isTheta_smul_comp hκ' hne' hg'c hv),
     e₂.trans_isTheta (hsol.isTheta_smul_comp_add_smul_comp hκ' hne' ?_ hf'' hg'c hv hg'')⟩
   simp [f', hg₀, hN₀]
 
 /-! ### Trajectories approaching a center graph exponentially -/
-
-/-- `e^{-c s} = o((s ^ k)⁻¹)` at `+∞` for `c > 0`. -/
-private theorem isLittleO_exp_inv_pow {c : ℝ} (hc : 0 < c) (k : ℕ) :
-    (fun s ↦ Real.exp (-c * s)) =o[atTop] fun s ↦ (s ^ k)⁻¹ :=
-  (isLittleO_exp_neg_mul_rpow_atTop hc (-k)).congr' EventuallyEq.rfl
-    ((eventually_gt_atTop 0).mono fun s hs ↦ by simp [Real.rpow_neg hs.le, Real.rpow_natCast])
 
 /-- **The amplitude of a trajectory and its derivatives.** If `μ` solves
 `ι μ' + A μ + n(μ) = 0` near `+∞` with `ℓ ∘ A = 0`, then `β = ℓ ∘ ι ∘ μ` has derivative
@@ -337,38 +354,6 @@ private theorem centerAmplitude_derivs {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F
   refine (hd hs').unique (((ℓ.hasFDerivAt.comp_hasDerivAt s (hns.comp_hasDerivAt s hs)).neg
     ).congr_of_eventuallyEq ?_)
   filter_upwards [Ioi_mem_nhds has] with t ht using ha t ht.le
-
-/-- **Derivatives of a curve near a center graph.** If `μ = g ∘ β + z` near `+∞`, then
-`μ' = β' • g'(β) + z'` and `μ'' = β'' • g'(β) + β'² • g''(β) + z''` near `+∞`. -/
-private theorem eventually_derivs_eq_of_eventuallyEq_add {β β' β'' : ℝ → ℝ}
-    {μ μ' μ'' z z' z'' : ℝ → E} (hg : ∀ᶠ b in 𝓝 0, HasDerivAt g (g' b) b)
-    (hg' : ∀ᶠ b in 𝓝 0, HasDerivAt g' (g'' b) b) (hβ : ∀ᶠ s in atTop, HasDerivAt β (β' s) s)
-    (hβ' : ∀ᶠ s in atTop, HasDerivAt β' (β'' s) s) (hβlim : Tendsto β atTop (𝓝 0))
-    (hμ : ∀ᶠ s in atTop, HasDerivAt μ (μ' s) s) (hμ' : ∀ᶠ s in atTop, HasDerivAt μ' (μ'' s) s)
-    (hz : ∀ᶠ s in atTop, HasDerivAt z (z' s) s) (hz' : ∀ᶠ s in atTop, HasDerivAt z' (z'' s) s)
-    (hμz : ∀ᶠ s in atTop, μ s = g (β s) + z s) :
-    (∀ᶠ s in atTop, μ' s = β' s • g' (β s) + z' s) ∧
-      ∀ᶠ s in atTop, μ'' s = β'' s • g' (β s) + β' s ^ 2 • g'' (β s) + z'' s := by
-  obtain ⟨a, ha⟩ := eventually_atTop.1 <| hμz.and <| hμ.and <| hμ'.and <| hz.and <| hz'.and <|
-    hβ.and <| hβ'.and <| (hβlim.eventually hg).and (hβlim.eventually hg')
-  have h₁ : ∀ t > a, μ' t = β' t • g' (β t) + z' t := fun t ht ↦ by
-    obtain ⟨-, hμt, -, hzt, -, hβt, -, hgt, -⟩ := ha t ht.le
-    refine hμt.unique (((hgt.scomp t hβt).add hzt).congr_of_eventuallyEq ?_)
-    filter_upwards [Ioi_mem_nhds ht] with u hu using (ha u hu.le).1
-  refine ⟨(eventually_gt_atTop a).mono h₁, (eventually_gt_atTop a).mono fun t ht ↦ ?_⟩
-  obtain ⟨-, -, hμ't, -, hz't, hβt, hβ't, -, hg't⟩ := ha t ht.le
-  refine (hμ't.unique (((hβ't.smul (hg't.scomp t hβt)).add hz't).congr_of_eventuallyEq ?_)).trans
-    ?_
-  · filter_upwards [Ioi_mem_nhds ht] with u hu using h₁ u hu
-  · simp only [Function.comp_apply]
-    module
-
-/-- A family of operators that is `O(a)`, applied to a family of vectors that is `O(b)`, is
-`O(a b)`. -/
-private theorem isBigO_apply {L : ℝ → E →L[ℝ] F} {v : ℝ → E} {a b : ℝ → ℝ}
-    (hL : L =O[atTop] a) (hv : v =O[atTop] b) :
-    (fun s ↦ L s (v s)) =O[atTop] fun s ↦ a s * b s :=
-  isBoundedBilinearMap_apply.isBigO_comp.trans (hL.norm_left.mul hv.norm_left)
 
 /-- **The exponential branch.** If `μ = g ∘ β + z` near `+∞`, where the amplitude `β` and its
 derivative `β'` are `O(e^{-c s})`, `β'' = -ℓ (N(μ) μ')` with `N(μ) → 0`, and `z`, `z'`, `z''` are
@@ -400,7 +385,7 @@ private theorem isBigO_exp_of_isBigO_exp_centerAmplitude {c : ℝ} (hc : 0 < c)
       (hμ'eq.mono fun s hs ↦ hs.symm) EventuallyEq.rfl
   -- `β'' = -ℓ (N(μ) μ') = O(μ')`, since `N(μ) → 0`.
   have hβ''O : β'' =O[atTop] fun s ↦ Real.exp (-c * s) :=
-    (((ℓ.isBigO_comp _ _).trans (isBigO_apply (hN.isBigO_one ℝ) h₁)).neg_left.congr'
+    (((ℓ.isBigO_comp _ _).trans ((hN.isBigO_one ℝ).clm_apply h₁)).neg_left.congr'
       (hβ''.mono fun s hs ↦ hs.symm) (Eventually.of_forall fun s ↦ one_mul _))
   -- `β'² g''(β) = O(β')`, since `β' → 0` and `g''` is bounded near `0`.
   have hβ'2 : (fun s ↦ β' s ^ 2 • g'' (β s)) =O[atTop] fun s ↦ Real.exp (-c * s) :=
@@ -430,19 +415,12 @@ private theorem isBigO_exp_sub_mul_centerAmplitude {c : ℝ} {β β' β'' : ℝ 
   have hN1 : (fun s ↦ N (g (β s))) =O[atTop] fun _ ↦ (1 : ℝ) :=
     ((hN.continuousAt.tendsto.comp hgβ).isBigO_one ℝ)
   -- `β'' - f'(β) β' = -ℓ ((N(μ) - N(g β)) μ' + N(g β) z')`.
-  refine ((ℓ.isBigO_comp _ _).trans (((isBigO_apply hNd hμ'1).congr_right fun s ↦ mul_one _).add
-    ((isBigO_apply hN1 hz₁).congr_right fun s ↦ one_mul _))).neg_left.congr' ?_ EventuallyEq.rfl
+  refine ((ℓ.isBigO_comp _ _).trans (((hNd.clm_apply hμ'1).congr_right fun s ↦ mul_one _).add
+    ((hN1.clm_apply hz₁).congr_right fun s ↦ one_mul _))).neg_left.congr' ?_ EventuallyEq.rfl
   filter_upwards [hβ'', hμ'eq] with s hs hs'
   rw [hs, hs']
   simp only [map_add, map_smul, sub_apply, map_sub, smul_eq_mul]
   ring
-
-/-- `(s⁴)⁻¹ = o((s³)⁻¹)` at `+∞`, written as `(s²)⁻¹ (s²)⁻¹ = o((s³)⁻¹)`. -/
-private theorem isLittleO_inv_sq_mul_inv_sq :
-    (fun s : ℝ ↦ (s ^ 2)⁻¹ * (s ^ 2)⁻¹ * 1) =o[atTop] fun s ↦ (s ^ 3)⁻¹ :=
-  (((isLittleO_one_iff ℝ).2 tendsto_inv_atTop_zero).mul_isBigO
-    (isBigO_refl (fun s : ℝ ↦ (s ^ 3)⁻¹) atTop)).congr' (Eventually.of_forall fun s ↦ by ring)
-    (Eventually.of_forall fun s ↦ one_mul _)
 
 /-- **The second derivative of the amplitude in the polynomial branch.** If `β` solves the center
 equation with `κ > 0`, is not eventually zero, and `β'' = f'(β) β' + O(e^{-c s})`, where `f'(0) = 0`
@@ -452,22 +430,12 @@ private theorem IsCenterEquationSolution.isTheta_of_isBigO_exp_sub_mul {c κ : �
     (hne : ¬β =ᶠ[atTop] 0) (hf'₀ : f' 0 = 0) (hf' : HasDerivAt f' (-(2 * κ)) 0)
     (hR : (fun s ↦ β'' s - f' (β s) * β' s) =O[atTop] fun s ↦ Real.exp (-c * s)) :
     β'' =Θ[atTop] fun s ↦ (s ^ 3)⁻¹ := by
-  -- `f'(β) ~ -2κ β ~ -2κ (κ s)⁻¹` and `β' ~ -(κ s²)⁻¹`, so `f'(β) β' ~ 2 (κ s³)⁻¹`.
-  have hf'eq : f' ~[𝓝 0] fun x ↦ -(2 * κ) * x := by
-    simpa [hf'₀, Function.comp_def, mul_comm] using
-      hf'.isEquivalent_sub (neg_ne_zero.2 (by positivity))
-  have h₁ : (fun s ↦ f' (β s)) ~[atTop] fun s ↦ -(2 * κ) * (κ * s)⁻¹ :=
-    (hf'eq.comp_tendsto h.tendsto).trans
-      ((IsEquivalent.refl (u := fun _ ↦ -(2 * κ))).mul (h.isEquivalent hκ hne))
-  have h₂ : (fun s ↦ f' (β s) * β' s) =Θ[atTop] fun s ↦ (s ^ 3)⁻¹ :=
-    (h₁.mul (h.isEquivalent_deriv hκ hne)).isTheta.trans <|
-      EventuallyEq.trans_isTheta (f₂ := fun s ↦ 2 * κ⁻¹ * (s ^ 3)⁻¹)
-        (.of_forall fun s ↦ by simp only [Pi.mul_apply]; field_simp)
-        ((isTheta_const_mul_left (mul_ne_zero two_ne_zero (inv_ne_zero hκ.ne'))).2
-          (isTheta_refl _ _))
+  -- `f'(β) β' =Θ (s³)⁻¹`, and the remainder `O(e^{-c s})` is `o((s³)⁻¹)`.
+  have h₂ := h.isTheta_comp_mul hκ hne hf'₀ hf'
   have e : β'' =ᶠ[atTop] (fun s ↦ f' (β s) * β' s) + fun s ↦ β'' s - f' (β s) * β' s :=
     .of_forall fun s ↦ by simp
-  exact e.trans_isTheta (h₂.add_isLittleO (hR.trans_isLittleO (isLittleO_exp_inv_pow hc 3)))
+  exact e.trans_isTheta
+    (h₂.add_isLittleO (hR.trans_isLittleO (isLittleO_exp_neg_mul_inv_pow_atTop hc 3)))
 
 /-- **The polynomial branch.** If `μ = g ∘ β + z` near `+∞`, where `β` solves the center equation
 with `κ > 0` and is not eventually zero, `β'' =Θ (s³)⁻¹`, and `z`, `z'`, `z''` are `O(e^{-c s})`,
@@ -490,16 +458,12 @@ private theorem isTheta_of_isCenterEquationSolution_centerAmplitude {c κ : ℝ}
   have e₂ : μ'' =ᶠ[atTop] (fun s ↦ β'' s • g' (β s)) + (fun s ↦ β' s ^ 2 • g'' (β s)) + z'' :=
     hμ''eq
   refine ⟨e₀.trans_isTheta ((h.isTheta_comp hκ hne hg hv hg₀).add_isLittleO
-      (hz₀.trans_isLittleO (by simpa using isLittleO_exp_inv_pow hc 1))),
+      (hz₀.trans_isLittleO (by simpa using isLittleO_exp_neg_mul_inv_pow_atTop hc 1))),
     e₁.trans_isTheta ((h.isTheta_smul_comp hκ hne hg'c hv).add_isLittleO
-      (hz₁.trans_isLittleO (isLittleO_exp_inv_pow hc 2))),
-    e₂.trans_isTheta ((((hg'β.isTheta_smul hv).trans hβ'').add_isLittleO ?_).add_isLittleO
-      (hz₂.trans_isLittleO (isLittleO_exp_inv_pow hc 3)))⟩
-  -- `β'² g''(β) = O((s⁴)⁻¹)`, since `β' = O((s²)⁻¹)` and `g''` is bounded near `0`.
-  have hβ' := (h.isTheta_deriv hκ hne).isBigO
-  exact (((hβ'.mul hβ').smul (hg''.comp_tendsto h.tendsto)).congr'
-    (Eventually.of_forall fun s ↦ by simp [sq]) EventuallyEq.rfl).trans_isLittleO
-    isLittleO_inv_sq_mul_inv_sq
+      (hz₁.trans_isLittleO (isLittleO_exp_neg_mul_inv_pow_atTop hc 2))),
+    e₂.trans_isTheta ((((hg'β.isTheta_smul hv).trans hβ'').add_isLittleO
+      (h.isLittleO_sq_smul_comp hκ hne hg'')).add_isLittleO
+      (hz₂.trans_isLittleO (isLittleO_exp_neg_mul_inv_pow_atTop hc 3)))⟩
 
 /-- **The forcing of the amplitude.** If `μ = g ∘ β + z` near `+∞` with `z = O(e^{-c s})`, where
 `μ` and `g ∘ β` tend to `0`, and `n` has derivative `N x` near `0` with `N` continuous at `0`, then

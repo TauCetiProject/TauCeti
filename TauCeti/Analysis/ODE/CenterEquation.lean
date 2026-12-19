@@ -48,8 +48,9 @@ field is `f(x) = -κ x² + o(x²)` (`TauCeti.isLittleO_add_mul_sq_nhds_zero`), s
 tending to `0` solves the center equation (`TauCeti.isCenterEquationSolution_comp`). If
 moreover `κ > 0` and the solution is not eventually zero, the second derivative
 `β'' = f'(β) f(β)` is equivalent to `2 (κ s³)⁻¹`, the second derivative of the model solution
-(`IsCenterEquationSolution.isEquivalent_comp_mul_comp`), so `β'' =Θ s⁻³`
-(`IsCenterEquationSolution.isTheta_comp_mul_comp`).
+(`IsCenterEquationSolution.isEquivalent_comp_mul`), so `β'' =Θ s⁻³`
+(`IsCenterEquationSolution.isTheta_comp_mul`). Both hold for `f'(β) β'` with any solution `β` of
+the center equation with derivative `β'`.
 
 ## Main definitions
 
@@ -264,14 +265,14 @@ theorem isCenterEquationSolution_comp (hf : ∀ᶠ x in 𝓝 0, HasDerivAt f (f'
 
 namespace IsCenterEquationSolution
 
-/-- **Second derivative at the exact rate.** Let `κ > 0`, and let `β` be a solution of the
-autonomous center equation `β' = f(β)`, not eventually zero, where `f'(0) = 0` and
-`f''(0) = -2κ`. Then `f'(β) f(β)`, which is `β''` by the chain rule when `f` has derivative `f'`
-near `0`, is asymptotically equivalent to `2 (κ s³)⁻¹`, the second derivative of the model
-solution `(κ s)⁻¹`. -/
-theorem isEquivalent_comp_mul_comp (h : IsCenterEquationSolution κ β fun s ↦ f (β s))
-    (hκ : 0 < κ) (hne : ¬β =ᶠ[atTop] 0) (hf'₀ : f' 0 = 0) (hf' : HasDerivAt f' (-(2 * κ)) 0) :
-    (fun s ↦ f' (β s) * f (β s)) ~[atTop] fun s ↦ 2 * (κ * s ^ 3)⁻¹ := by
+/-- **Second derivative at the exact rate.** Let `κ > 0`, and let `β` be a solution of the center
+equation with derivative `β'`, not eventually zero, and let `f'(0) = 0` and `f''(0) = -2κ`. Then
+`f'(β) β'` is asymptotically equivalent to `2 (κ s³)⁻¹`, the second derivative of the model
+solution `(κ s)⁻¹`. For a solution of the autonomous equation `β' = f(β)`, where `f` has
+derivative `f'` near `0`, `f'(β) f(β)` is `β''` by the chain rule. -/
+theorem isEquivalent_comp_mul {β' : ℝ → ℝ} (h : IsCenterEquationSolution κ β β') (hκ : 0 < κ)
+    (hne : ¬β =ᶠ[atTop] 0) (hf'₀ : f' 0 = 0) (hf' : HasDerivAt f' (-(2 * κ)) 0) :
+    (fun s ↦ f' (β s) * β' s) ~[atTop] fun s ↦ 2 * (κ * s ^ 3)⁻¹ := by
   -- `f' x ~ -2 κ x` at `0`, hence `f'(β) ~ -2 κ β ~ -2 κ (κ s)⁻¹`.
   have hf'eq : f' ~[𝓝 0] fun x ↦ -(2 * κ) * x := by
     simpa [hf'₀, Function.comp_def, mul_comm] using
@@ -285,11 +286,11 @@ theorem isEquivalent_comp_mul_comp (h : IsCenterEquationSolution κ β fun s ↦
   field_simp
 
 /-- **Two-sided polynomial bounds on the second derivative.** Under the hypotheses of
-`IsCenterEquationSolution.isEquivalent_comp_mul_comp`, `f'(β) f(β) =Θ (s³)⁻¹` at `+∞`. -/
-theorem isTheta_comp_mul_comp (h : IsCenterEquationSolution κ β fun s ↦ f (β s))
-    (hκ : 0 < κ) (hne : ¬β =ᶠ[atTop] 0) (hf'₀ : f' 0 = 0) (hf' : HasDerivAt f' (-(2 * κ)) 0) :
-    (fun s ↦ f' (β s) * f (β s)) =Θ[atTop] fun s ↦ (s ^ 3)⁻¹ :=
-  (h.isEquivalent_comp_mul_comp hκ hne hf'₀ hf').isTheta.trans <|
+`IsCenterEquationSolution.isEquivalent_comp_mul`, `f'(β) β' =Θ (s³)⁻¹` at `+∞`. -/
+theorem isTheta_comp_mul {β' : ℝ → ℝ} (h : IsCenterEquationSolution κ β β') (hκ : 0 < κ)
+    (hne : ¬β =ᶠ[atTop] 0) (hf'₀ : f' 0 = 0) (hf' : HasDerivAt f' (-(2 * κ)) 0) :
+    (fun s ↦ f' (β s) * β' s) =Θ[atTop] fun s ↦ (s ^ 3)⁻¹ :=
+  (h.isEquivalent_comp_mul hκ hne hf'₀ hf').isTheta.trans <|
     EventuallyEq.trans_isTheta (f₂ := fun s ↦ 2 * κ⁻¹ * (s ^ 3)⁻¹)
       (.of_forall fun s ↦ by simp only [mul_inv, mul_assoc])
       ((isTheta_const_mul_left (mul_ne_zero two_ne_zero (inv_ne_zero hκ.ne'))).2

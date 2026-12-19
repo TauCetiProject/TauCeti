@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.ODE.CenterEquation
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # The center equation with an exponentially small remainder
@@ -43,8 +43,8 @@ for `M = 4 C / κ`, the remainder is at most `(κ / 2) β²`, so
 which is incompatible with `β → 0`. A positive one makes `β e^{c s / 4}` increase, since `β` is
 small; so `β ≥ p e^{-c s / 4}` from then on, with `p > 0`, and `e^{-c s} = o(β²)`. If neither
 happens, `β² ≤ M e^{-c s}` from some point on, so `β' = O(e^{-c s})`, and integrating from `+∞`
-gives `β = O(e^{-c s})`. Both trapping arguments cross a level in one direction only
-(`TauCeti.lt_image_of_deriv_pos_boundary`).
+gives `β = O(e^{-c s})` (`TauCeti.abs_le_of_abs_deriv_le_neg_deriv`). Both trapping arguments
+cross a level in one direction only (`TauCeti.lt_image_of_deriv_pos_boundary`).
 
 ## References
 
@@ -57,47 +57,6 @@ public section
 open Filter Topology Asymptotics Set Real
 
 namespace TauCeti
-
-/-- A function tending to `0` at `+∞` whose derivative is bounded by `K e^{-c x}` after `a` is
-bounded by `(K / c) e^{-c x}` there. -/
-private lemma abs_le_of_abs_deriv_le {f f' : ℝ → ℝ} {a K c : ℝ} (hc : 0 < c)
-    (hf : ∀ x ≥ a, HasDerivAt f (f' x) x) (hf' : ∀ x ≥ a, |f' x| ≤ K * exp (-c * x))
-    (hlim : Tendsto f atTop (𝓝 0)) : ∀ x ≥ a, |f x| ≤ K / c * exp (-c * x) := by
-  -- `x ↦ (K / c) e^{-c x}` has derivative `-K e^{-c x}`.
-  have hE : ∀ x, HasDerivAt (fun x ↦ K / c * exp (-c * x)) (-(K * exp (-c * x))) x := by
-    intro x
-    convert (((hasDerivAt_id' x).const_mul (-c)).exp).const_mul (K / c) using 1
-    field_simp
-  -- `f ± (K / c) e^{-c x}` is antitone, respectively monotone, and tends to `0`.
-  have hlimE : Tendsto (fun x ↦ K / c * exp (-c * x)) atTop (𝓝 0) := by
-    simpa using (tendsto_exp_atBot.comp
-      (tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos hc))).const_mul (K / c)
-  have hanti : AntitoneOn (fun x ↦ f x + K / c * exp (-c * x)) (Ici a) := by
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun x ↦ f' x - K * exp (-c * x))
-      (convex_Ici a)
-      (fun x hx ↦ ((hf x hx).add (hE x)).continuousAt.continuousWithinAt) ?_ ?_ <;>
-      rw [interior_Ici]
-    · exact fun x hx ↦ ((hf x hx.le).add (hE x)).hasDerivWithinAt.congr_deriv (by ring)
-    · exact fun x hx ↦ by linarith [(abs_le.1 (hf' x hx.le)).2]
-  have hmono : MonotoneOn (fun x ↦ f x - K / c * exp (-c * x)) (Ici a) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun x ↦ f' x + K * exp (-c * x))
-      (convex_Ici a)
-      (fun x hx ↦ ((hf x hx).sub (hE x)).continuousAt.continuousWithinAt) ?_ ?_ <;>
-      rw [interior_Ici]
-    · exact fun x hx ↦ ((hf x hx.le).sub (hE x)).hasDerivWithinAt.congr_deriv (by ring)
-    · exact fun x hx ↦ by linarith [(abs_le.1 (hf' x hx.le)).1]
-  intro x hx
-  have hg₁ : Tendsto (fun x ↦ f x + K / c * exp (-c * x)) atTop (𝓝 0) := by
-    simpa using hlim.add hlimE
-  have hg₂ : Tendsto (fun x ↦ f x - K / c * exp (-c * x)) atTop (𝓝 0) := by
-    simpa using hlim.sub hlimE
-  have h₁ : 0 ≤ f x + K / c * exp (-c * x) := by
-    refine le_of_tendsto hg₁ ?_
-    filter_upwards [eventually_ge_atTop x] with y hy using hanti hx (hx.trans hy) hy
-  have h₂ : f x - K / c * exp (-c * x) ≤ 0 := by
-    refine ge_of_tendsto hg₂ ?_
-    filter_upwards [eventually_ge_atTop x] with y hy using hmono hx (hx.trans hy) hy
-  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- Where `β² ≥ (4 C / κ) e^{-c x}`, the remainder `r + ε`, with `|r| ≤ (κ / 4) β²` and
 `|ε| ≤ C e^{-c x}`, is at most `(κ / 2) β²`, so `-(3 κ / 2) β² ≤ β' ≤ -(κ / 2) β²`. -/
@@ -248,7 +207,16 @@ private lemma isBigO_exp_of_forall_sq_le (hκ : 0 < κ) (hc : 0 < c) (hC : 0 < C
     obtain ⟨hr₁, hr₂⟩ := abs_le.1 hrx
     obtain ⟨he₁, he₂⟩ := abs_le.1 hex
     exact abs_le.2 ⟨by nlinarith [sq_nonneg (β x)], by nlinarith [sq_nonneg (β x)]⟩
-  have hb := abs_le_of_abs_deriv_le hc (fun x hx ↦ (hS x hx).1) hd hlim
+  -- Integrating from `+∞`, `|β| ≤ (6 C / c) e^{-c x}`.
+  have hE : ∀ x, HasDerivAt (fun x ↦ 6 * C / c * exp (-c * x)) (-(6 * C * exp (-c * x))) x :=
+    fun x ↦ by
+      convert (((hasDerivAt_id' x).const_mul (-c)).exp).const_mul (6 * C / c) using 1
+      field_simp
+  have hE₀ : Tendsto (fun x ↦ 6 * C / c * exp (-c * x)) atTop (𝓝 0) := by
+    simpa using (tendsto_exp_atBot.comp
+      (tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos hc))).const_mul (6 * C / c)
+  have hb := abs_le_of_abs_deriv_le_neg_deriv (fun x hx ↦ (hS x hx).1) (fun x _ ↦ hE x)
+    (fun x hx ↦ (hd x hx).trans_eq (neg_neg _).symm) hlim hE₀
   refine ⟨IsBigO.of_bound (6 * C / c) ?_, IsBigO.of_bound (6 * C) ?_⟩ <;>
     filter_upwards [eventually_ge_atTop S] with x hx <;>
     rw [Real.norm_eq_abs, Real.norm_of_nonneg (exp_pos _).le]
