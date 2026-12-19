@@ -29,11 +29,8 @@ makes it a direct summand. That last step is not in this file.
 * `TauCeti.GaloisDescent.leftRegularAct_one`, `TauCeti.GaloisDescent.leftRegularAct_mul_apply`: the
   laws of a group action.
 * `TauCeti.GaloisDescent.linearCombination_leftRegularAct`: the evaluation map is equivariant.
-* `TauCeti.GaloisDescent.smul_mem_range_linearCombination`,
-  `TauCeti.GaloisDescent.mem_range_linearCombination_self`: the image of the evaluation map at `v`
-  is an invariant subspace that contains `v`.
-* `TauCeti.GaloisDescent.range_linearCombination_smul_le`: an invariant subspace that contains `v`
-  contains the image of the evaluation map at `v`.
+* `TauCeti.GaloisDescent.smul_mem_range_linearCombination`: the image of the evaluation map at `v`
+  is invariant. By Mathlib's `Fintype.range_linearCombination`, it is the span of the orbit of `v`.
 * `TauCeti.GaloisDescent.linearCombination_smul_surjective_of_ne_zero`: if `⊥` and `⊤` are the only
   invariant subspaces of `V`, then the evaluation map at `v ≠ 0` is surjective.
 
@@ -97,23 +94,6 @@ theorem smul_mem_range_linearCombination (v : V) (g : G) {w : V}
   obtain ⟨f, rfl⟩ := hw
   exact ⟨leftRegularAct K g f, linearCombination_leftRegularAct v g f⟩
 
-omit [MulSemiringAction G K] [SMulDistribClass G K V] in
-variable (G K) in
-/-- The image of the evaluation map at `v` contains `v`. -/
-theorem mem_range_linearCombination_self (v : V) :
-    v ∈ LinearMap.range (Fintype.linearCombination K (fun h : G ↦ h • v)) := by
-  classical
-  exact ⟨Pi.single 1 1, by simp⟩
-
-omit [MulSemiringAction G K] [SMulDistribClass G K V] in
-/-- An invariant subspace that contains `v` contains the image of the evaluation map at `v`. -/
-theorem range_linearCombination_smul_le {v : V} {W : Submodule K V}
-    (hW : ∀ (g : G), ∀ w ∈ W, g • w ∈ W) (hv : v ∈ W) :
-    LinearMap.range (Fintype.linearCombination K (fun h : G ↦ h • v)) ≤ W := by
-  rintro _ ⟨f, rfl⟩
-  rw [Fintype.linearCombination_apply]
-  exact W.sum_mem fun h _ ↦ W.smul_mem _ (hW h v hv)
-
 /-- If `⊥` and `⊤` are the only invariant subspaces of `V`, and `v ≠ 0`, then the evaluation map
 `f ↦ ∑ h, f h • h • v` from the regular semilinear representation to `V` is surjective. -/
 theorem linearCombination_smul_surjective_of_ne_zero
@@ -122,7 +102,7 @@ theorem linearCombination_smul_surjective_of_ne_zero
     Function.Surjective (Fintype.linearCombination K (fun h : G ↦ h • v)) := by
   rw [← LinearMap.range_eq_top]
   refine (hirr _ fun g _ ↦ smul_mem_range_linearCombination v g).resolve_left fun hbot ↦ hv ?_
-  rw [← Submodule.mem_bot K, ← hbot]
-  exact mem_range_linearCombination_self G K v
+  rw [← Submodule.mem_bot K, ← hbot, Fintype.range_linearCombination]
+  exact Submodule.subset_span ⟨1, one_smul G v⟩
 
 end TauCeti.GaloisDescent
