@@ -47,11 +47,12 @@ evaluated through `Sum.elim (fun p => A p.1 p.2) (fun p => B p.1 p.2)`.
   quotient of `gl_n`.
 * **The quotient is affine space.** By Chevalley restriction for `gl_n`
   (`TauCeti.Matrix.range_charpolyCoeffAlgHom`), the invariants of both groups are exactly the
-  polynomials in the coefficients `c₀, …, c_{n-1}` of the characteristic polynomial of the signed
-  contraction `-(A * B)`, and these coefficients are algebraically independent
+  polynomials in the coefficients `c₀, …, c_{d-1}`, `d = Fintype.card n`, of the characteristic
+  polynomial of the signed contraction `-(A * B)`, and these coefficients are algebraically
+  independent
   (`TauCeti.FriedbergJacquet.Split.range_contractionPullback_comp_charpolyCoeffAlgHom`,
   `TauCeti.FriedbergJacquet.Split.charpolyCoeffInvariantsEquiv`). So the categorical quotient by
-  both groups is the affine space `𝔸ⁿ`, with quotient map the non-leading coefficients of the
+  both groups is the affine space `𝔸^d`, with quotient map the non-leading coefficients of the
   characteristic polynomial of `-(A * B)`.
 
 The proof is the classical one. If `B` is invertible, acting by `h = B⁻¹` moves `(A, B)` to
@@ -82,8 +83,8 @@ nonsplit Hermitian model.
 * `TauCeti.FriedbergJacquet.Split.invariantsEquiv`: the isomorphism from the conjugation invariants
   onto the invariants of both groups.
 * `TauCeti.FriedbergJacquet.Split.charpolyCoeffInvariantsEquiv`: the isomorphism from the
-  polynomial ring `K[c₀, …, c_{n-1}]` onto the invariants of both groups, sending `cᵢ` to the
-  `i`-th coefficient of the characteristic polynomial of `-(A * B)`.
+  polynomial ring `K[c₀, …, c_{d-1}]`, `d = Fintype.card n`, onto the invariants of both groups,
+  sending `cᵢ` to the `i`-th coefficient of the characteristic polynomial of `-(A * B)`.
 
 ## Main results
 
@@ -377,15 +378,15 @@ theorem coe_invariantsEquiv_symm_apply [Infinite K] (P : invariants K n) :
 
 /-- **The quotient by both groups is affine space.** Over an infinite field, the polynomial
 functions on pairs of square matrices invariant under `(g, h) • (A, B) = (g * A * h⁻¹, h * B * g⁻¹)`
-are exactly the polynomials in the coefficients `c₀, …, c_{n-1}` of the characteristic polynomial
-of the signed contraction `-(A * B)`. -/
+are exactly the polynomials in the coefficients `c₀, …, c_{d-1}`, `d = Fintype.card n`, of the
+characteristic polynomial of the signed contraction `-(A * B)`. -/
 theorem range_contractionPullback_comp_charpolyCoeffAlgHom [Infinite K] :
     ((contractionPullback K n).comp (Matrix.charpolyCoeffAlgHom K n)).range = invariants K n := by
   rw [AlgHom.range_comp, Matrix.range_charpolyCoeffAlgHom, map_contractionPullback_conjInvariants]
 
 variable (K n) in
-/-- Over an infinite field, the isomorphism from the polynomial ring `K[c₀, …, c_{n-1}]` onto the
-polynomial functions on pairs of square matrices invariant under
+/-- Over an infinite field, the isomorphism from the polynomial ring `K[c₀, …, c_{d-1}]`,
+`d = Fintype.card n`, onto the polynomial functions on pairs of square matrices invariant under
 `(g, h) • (A, B) = (g * A * h⁻¹, h * B * g⁻¹)`, sending `cᵢ` to the `i`-th coefficient of the
 characteristic polynomial of the signed contraction `-(A * B)`. -/
 noncomputable def charpolyCoeffInvariantsEquiv [Infinite K] :
