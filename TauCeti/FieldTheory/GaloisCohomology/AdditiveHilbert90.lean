@@ -82,12 +82,7 @@ theorem isCoboundary₁_of_isCocycle₁_of_faithfulSMul {G : Type*} (L : Type*) 
     [DistribMulAction G V] [SMulDistribClass G L V] {f : G → V} (hf : IsCocycle₁ f) :
     IsCoboundary₁ f := by
   let := Fintype.ofFinite G
-  -- The action on the field `L` is free, so some `α : L` has trace one.
-  obtain ⟨α, hα⟩ := MulSemiringAction.exists_sum_smul_eq_one (G := G) (A := L) fun g hg ↦ by
-    obtain ⟨a, ha⟩ : ∃ a : L, g • a ≠ a := by
-      by_contra! h
-      exact hg (eq_of_smul_eq_smul fun a : L ↦ by rw [h, one_smul])
-    exact Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨a, rfl⟩) (sub_ne_zero.2 ha).isUnit
+  obtain ⟨α, hα⟩ := MulSemiringAction.exists_sum_smul_eq_one_of_faithfulSMul G L
   exact ⟨traceHomotopy α f, fun σ ↦
     (d0_apply _ σ).symm.trans (congrFun (d0_traceHomotopy_of_isCocycle₁ hα hf) σ)⟩
 
