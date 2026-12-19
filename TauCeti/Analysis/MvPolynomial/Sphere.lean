@@ -275,7 +275,7 @@ theorem sphereEval_linearSubst_transpose_orthogonal_apply [CommSemiring R] [Alge
     sphereEval (linearSubst ((g : Matrix σ σ ℝ)ᵀ.map (algebraMap ℝ R)) p) x =
       sphereEval p (Matrix.UnitaryGroup.toLinearIsometryEquiv g⁻¹ • x) := by
   rw [sphereEval_apply, eval_linearSubst, sphereEval_apply]
-  refine congrArg (eval · p) (funext fun i ↦ ?_)
+  congr 1; ext i
   have hinv : ((g⁻¹ : Matrix.orthogonalGroup σ ℝ) : Matrix σ σ ℝ) = (g : Matrix σ σ ℝ)ᵀ := by
     rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose,
       Matrix.conjTranspose_eq_transpose_of_trivial]
@@ -523,7 +523,7 @@ theorem star_sphereEval (p : MvPolynomial σ 𝕜) :
     star (sphereEval p) = sphereEval (map (starRingEnd 𝕜) p) := by
   ext x
   rw [ContinuousMap.star_apply, ← starRingEnd_apply, sphereEval_apply, sphereEval_apply, map_eval]
-  refine congrArg (eval · (map (starRingEnd 𝕜) p)) (funext fun i ↦ ?_)
+  congr 1; ext i
   simp
 
 private def sphereEvalStarSubalgebra (σ 𝕜 : Type*) [Fintype σ] [RCLike 𝕜] :
