@@ -42,6 +42,8 @@ balls.
 * `TauCeti.ESubharmonicOn`: upper semicontinuous functions `E → EReal`, never `⊤`, with the
   sub-mean-value inequality on spheres.
 * `TauCeti.eSubharmonicOn_bot`: the constant `⊥` is subharmonic.
+* `TauCeti.ESubharmonicOn.union_of_isOpen_of_disjoint`: subharmonicity on two disjoint open sets
+  gives subharmonicity on their union.
 * `TauCeti.SubharmonicOn.eSubharmonicOn`: a continuous subharmonic function is subharmonic in this
   sense.
 * `TauCeti.ESubharmonicOn.subharmonicOn`: on an open set, a continuous real-valued function that is
@@ -62,7 +64,7 @@ namespace TauCeti
 open InnerProductSpace MeasureTheory Metric Set Filter Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {u : E → EReal} {U V : Set E}
+  [MeasurableSpace E] [BorelSpace E] {u : E → EReal} {U V W : Set E}
 
 /-- A function `u : E → EReal` is **subharmonic** on `U`, in the sense of functions with values in
 `[-∞, ∞)`, if it is upper semicontinuous on `U`, never `⊤` there, and satisfies the sub-mean-value
@@ -84,10 +86,43 @@ theorem ESubharmonicOn.mono (hu : ESubharmonicOn u U) (hVU : V ⊆ U) : ESubharm
   ⟨hu.upperSemicontinuousOn.mono hVU, fun x hx ↦ hu.ne_top x (hVU hx),
     fun x r hr hxr ↦ hu.mul_le_erealIntegral_toSphere x r hr (hxr.trans hVU)⟩
 
+/-- A function agreeing on `U` with a subharmonic function is subharmonic on `U`. -/
+theorem ESubharmonicOn.congr {v : E → EReal} (hu : ESubharmonicOn u U) (h : EqOn u v U) :
+    ESubharmonicOn v U := by
+  refine ⟨fun x hx ↦ UpperSemicontinuousWithinAt.congr_of_eventuallyEq
+    (hu.upperSemicontinuousOn x hx) hx (eventuallyEq_nhdsWithin_of_eqOn h),
+    fun x hx ↦ h hx ▸ hu.ne_top x hx,
+    fun x r hr hxr ↦ ?_⟩
+  -- The sphere of radius `r` about `x` lies in `closedBall x r ⊆ U`, where `u = v`.
+  have hφ (θ : sphere (0 : E) 1) : x + r • (θ : E) ∈ U :=
+    hxr (by simp [norm_smul, abs_of_pos hr])
+  rw [← h (hxr (mem_closedBall_self hr.le)), ← funext fun θ ↦ h (hφ θ)]
+  exact hu.mul_le_erealIntegral_toSphere x r hr hxr
+
+/-- A constant different from `⊤` is subharmonic. -/
+theorem eSubharmonicOn_const {c : EReal} (hc : c ≠ ⊤) : ESubharmonicOn (fun _ : E ↦ c) U :=
+  ⟨upperSemicontinuousOn_const, fun _ _ ↦ hc, fun _ _ _ _ ↦ (erealIntegral_const _).ge⟩
+
 /-- The constant `⊥` is subharmonic. -/
 theorem eSubharmonicOn_bot : ESubharmonicOn (fun _ : E ↦ (⊥ : EReal)) U :=
-  ⟨upperSemicontinuousOn_const, fun _ _ ↦ bot_ne_top,
-    fun _ _ _ _ ↦ (erealIntegral_const _).ge⟩
+  eSubharmonicOn_const bot_ne_top
+
+/-- A function subharmonic on each of two disjoint open sets is subharmonic on their union: a
+closed ball in the union is connected, so it lies in one of the two sets. -/
+theorem ESubharmonicOn.union_of_isOpen_of_disjoint (hV : ESubharmonicOn u V)
+    (hW : ESubharmonicOn u W) (hVo : IsOpen V) (hWo : IsOpen W) (hVW : Disjoint V W) :
+    ESubharmonicOn u (V ∪ W) := by
+  -- Upper semicontinuity within an open set `S ∋ x` is upper semicontinuity at `x`.
+  have husc {S : Set E} (hS : ESubharmonicOn u S) (hSo : IsOpen S) {x : E} (hx : x ∈ S) :
+      UpperSemicontinuousWithinAt u (V ∪ W) x := by
+    refine upperSemicontinuousWithinAt_iff.2 fun y hy ↦ nhdsWithin_le_nhds ?_
+    rw [← hSo.nhdsWithin_eq hx]
+    exact upperSemicontinuousWithinAt_iff.1 (hS.upperSemicontinuousOn x hx) y hy
+  refine ⟨fun x hx ↦ hx.elim (husc hV hVo) (husc hW hWo),
+    fun x hx ↦ hx.elim (hV.ne_top x) (hW.ne_top x), fun x r hr hxr ↦ ?_⟩
+  rcases (convex_closedBall x r).isPreconnected.subset_or_subset hVo hWo hVW hxr with h | h
+  · exact hV.mul_le_erealIntegral_toSphere x r hr h
+  · exact hW.mul_le_erealIntegral_toSphere x r hr h
 
 /-- **Continuous subharmonic functions are subharmonic on spheres.** A function `u : E → ℝ` that is
 `TauCeti.SubharmonicOn` on `U` satisfies the sub-mean-value inequality on every sphere whose closed

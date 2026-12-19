@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecificLimits.RCLike
 import Mathlib.Topology.Bornology.BoundedOperation
 
@@ -130,6 +131,8 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `Filter.Tendsto.isTheta_smul`: `f • u =Θ f` when `u` tends to a nonzero limit.
 * `Asymptotics.isBigO_inv_norm_smul_apply`: evaluating continuous linear maps `L a` at `x a` and
   dividing by `‖x a‖` gives `O(L)`.
+* `Asymptotics.IsBigO.clm_apply`: continuous linear maps `L = O(a)` applied to vectors `v = O(b)`
+  give `L x (v x) = O(a x * b x)`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici`: `f = O(g)` at `atTop` gives `f = O(g)` on `[a, ∞)`
   when, on each `[a, b]`, `f` is bounded and `‖g‖` is bounded below by a positive constant.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_continuousOn`: the same conclusion when closed
@@ -158,6 +161,7 @@ resolvent-type functions, which are `O(1 / y)` there.
   are bounded by `A * (|c| / q)ⁿ` at the radius `c`.
 * `TauCeti.continuousAt_of_isBigO_dist`: `dist (u y) (u x) = O(dist y x)` as `y → x` implies
   continuity of `u` at `x`.
+* `TauCeti.isLittleO_exp_neg_mul_inv_pow_atTop`: `e^{-c s} = o((s ^ k)⁻¹)` at `+∞` for `c > 0`.
 * `TauCeti.tendsto_add_div_add_atTop`: `(t + x) / (t + y) → 1` as `t → ∞`.
 * `TauCeti.tendsto_zero_of_eventually_mul_norm_le`: `f x ‖g x‖ ≤ K` eventually along a filter on
   which `f → ∞` implies `g → 0`.
@@ -469,6 +473,15 @@ theorem isBigO_inv_norm_smul_apply {α E F : Type*} [SeminormedAddCommGroup E] [
   rw [norm_smul, norm_inv, norm_norm, inv_mul_eq_div]
   exact div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) ((L a).le_opNorm (x a))
 
+/-- **Applying operators to vectors.** If a family of continuous linear maps `L` is `O(a)` and a
+family of vectors `v` is `O(b)` along `l`, then `L x (v x) = O(a x * b x)` along `l`. -/
+theorem IsBigO.clm_apply {α 𝕜 E F R : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedRing R] [NormMulClass R] {l : Filter α} {L : α → E →L[𝕜] F} {v : α → E} {a b : α → R}
+    (hL : L =O[l] a) (hv : v =O[l] b) : (fun x ↦ L x (v x)) =O[l] fun x ↦ a x * b x :=
+  (IsBigO.of_bound' (Eventually.of_forall fun x ↦ ((L x).le_opNorm (v x)).trans
+    (le_abs_self _))).trans (hL.norm_left.mul hv.norm_left)
+
 /-- **A little-o bound as an eventual inequality.** For real functions with `g` eventually
 nonnegative, `f = o(g)` gives `f x ≤ C * g x` eventually, for every `C > 0`. This drops the norms
 from `IsLittleO.bound` on the side where they are not needed. -/
@@ -597,6 +610,13 @@ theorem mul_abs_pow_le_of_forall_mul_pow_le {a : ℕ → ℝ} {q A c : ℝ} (hq 
   calc a n * |c| ^ n = a n * q ^ n * (|c| / q) ^ n := by
         rw [div_pow]; field_simp
     _ ≤ A * (|c| / q) ^ n := by gcongr; exact hA n
+
+/-- **Exponential decay beats every power.** For `c > 0`, `e^{-c s} = o((s ^ k)⁻¹)` at `+∞`: the
+natural-power form of Mathlib's `isLittleO_exp_neg_mul_rpow_atTop`. -/
+theorem isLittleO_exp_neg_mul_inv_pow_atTop {c : ℝ} (hc : 0 < c) (k : ℕ) :
+    (fun s ↦ Real.exp (-c * s)) =o[atTop] fun s ↦ (s ^ k)⁻¹ :=
+  (isLittleO_exp_neg_mul_rpow_atTop hc (-k)).congr' EventuallyEq.rfl
+    ((eventually_gt_atTop 0).mono fun s hs ↦ by simp [Real.rpow_neg hs.le, Real.rpow_natCast])
 
 /-- A map between pseudometric spaces with `dist (u y) (u x) = O(dist y x)` as `y → x` is
 continuous at `x`. The difference estimate `dist (u y) (u y') = O(dist y y')` near `(x, x)` of a

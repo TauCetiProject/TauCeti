@@ -47,6 +47,8 @@ commutative ring.
 
 ## Main results
 
+* `PowerSeries.lowerConvolution`: the strictly lower part of a Cauchy product coefficient,
+  with congruence and index-zero/one formulas for triangular coefficient recurrences.
 * `PowerSeries.coeff_card_mul_prod_of_constantCoeff_eq_zero`: the coefficient of
   `g * ∏_{i ∈ s} f i` in degree `|s|` is `constantCoeff g * ∏_{i ∈ s} coeff 1 (f i)` when each
   `f i` has zero constant coefficient.
@@ -304,8 +306,11 @@ end PowerSeries
 /-! ## Strictly lower convolution
 
 `PowerSeries.lowerConvolution` isolates coefficients below the current index in triangular
-power-series recurrences. Its defining sum, congruence, and index-zero/one equations let callers
-use that split without removing any of the finite-product coefficient APIs above.
+power-series recurrences. Multiplication satisfies
+`coeff n (a * f) = coeff 0 a * coeff n f + lowerConvolution a (fun m ↦ coeff m f) n`.
+All terms in the lower convolution use coefficients of `f` with index below `n`. Over a ring,
+an invertible `coeff 0 a` lets a prescribed coefficient of `a * f` determine `coeff n f`
+from lower coefficients.
 -/
 
 noncomputable section

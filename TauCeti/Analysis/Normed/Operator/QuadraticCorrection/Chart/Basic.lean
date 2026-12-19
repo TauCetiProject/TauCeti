@@ -33,13 +33,16 @@ by the chart do not depend on the choice of the corrections in that ball, nor on
 (`TauCeti.chartSolutions_mono`), and over a union of parameter sets they are the union of the
 solutions seen over each (`TauCeti.chartSolutions_iUnion`, `TauCeti.chartSolutions_union`).
 
-**Overlaps.** Suppose that two charts see the same solutions, that the first parametrizes its
-solutions injectively, and that the second records the parameter of its solutions: a readout `π₂`
-of configurations with `π₂ (Ψ₂ q (x₂ q)) = q` at the zeros of `F₂`, as the zero divisor of a vortex
-records its centres. Then the change of parameters `φ = π₂ ∘ Ψ₁ (·, x₁ ·)` maps the zeros of `F₁`
-in `U₁` bijectively onto the zeros of `F₂` in `U₂`, and corresponding zeros describe the same
-solution (`TauCeti.bijOn_of_chartSolutions_eq`,
-`TauCeti.apply_apply_eq_of_chartSolutions_subset`). The counts of solutions by local degrees built
+**Overlaps.** Suppose that the first of two charts parametrizes its solutions injectively, and
+that the second records the parameter of its solutions: a readout `π₂` of configurations with
+`π₂ (Ψ₂ q (x₂ q)) = q` at the zeros of `F₂`, as the zero divisor of a vortex records its centres.
+Then the change of parameters `φ = π₂ ∘ Ψ₁ (·, x₁ ·)` maps the zeros of `F₁` in `U₁` whose
+solutions the second chart sees bijectively onto the zeros of `F₂` in `U₂` whose solutions the
+first chart sees (`TauCeti.bijOn_sep_mem_chartSolutions`), with no assumption on the solutions that
+only one of the charts sees. When the two charts see the same solutions, `φ` maps all the zeros of
+`F₁` in `U₁` bijectively onto those of `F₂` in `U₂` (`TauCeti.bijOn_of_chartSolutions_eq`), and
+corresponding zeros describe the same solution
+(`TauCeti.apply_apply_eq_of_chartSolutions_subset`). The counts of solutions by local degrees built
 on these laws are in `TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Chart.Change`.
 
 The configurations form an arbitrary type `Z`, for instance a quotient by a gauge group, so the
@@ -56,6 +59,8 @@ solution when they are equal in `Z`.
   configurations at the zeros of its reduced section.
 * `TauCeti.chartSolutions_eq_of_le`: inside the uniqueness ball the radius of a chart does not
   change the solutions it sees.
+* `TauCeti.bijOn_sep_mem_chartSolutions`: two charts, the second with a readout, have
+  corresponding zeros over the solutions that both see.
 * `TauCeti.bijOn_of_chartSolutions_eq`: two charts that see the same solutions, the second with a
   readout, have corresponding zero sets.
 * `TauCeti.apply_apply_eq_of_chartSolutions_subset`: corresponding zeros of two charts describe
@@ -199,6 +204,49 @@ variable {P₁ P₂ Z X₁ X₂ V₁ V₂ : Type*} {Y₁ G₁ : P₁ → Type*} 
   {Ψ₂ : P₂ → X₂ → Z} {U₂ : Set P₂} {r₂ : ℝ} {x₂ : P₂ → X₂} {F₂ : P₂ → V₂}
   {π₂ : Z → P₂} {φ : P₁ → P₂}
 
+/-- **Two charts have corresponding zeros over the solutions they both see.** For `i = 1, 2`, let
+the corrections `xᵢ p` solve the complementary equations in the uniqueness balls of radius `rᵢ`,
+`Cᵢ Lᵢ rᵢ < 1`, over `Uᵢ`, and let `Fᵢ` agree on `Uᵢ` with the reduced sections. Suppose that
+`p ↦ Ψ₁ p (x₁ p)` is injective on the zeros of `F₁` in `U₁`, and that a readout `π₂` of
+configurations recovers the parameters of the solutions the second chart sees,
+`π₂ (Ψ₂ q (x₂ q)) = q` at the zeros of `F₂` in `U₂`. Then the change of parameters
+`φ = π₂ ∘ Ψ₁ (·, x₁ ·)` maps the zeros of `F₁` in `U₁` whose solutions the second chart sees
+bijectively onto the zeros of `F₂` in `U₂` whose solutions the first chart sees. The two charts may
+each see solutions that the other does not. -/
+theorem bijOn_sep_mem_chartSolutions {C₁ L₁ C₂ L₂ : ℝ≥0} {δ₁ δ₂ : ℝ}
+    (hDQ₁ : ∀ p y, D₁ p (Q₁ p y) = y) (hQ₁ : ∀ p y, ‖Q₁ p y‖ ≤ C₁ * ‖y‖)
+    (hN₁ : ∀ p, ∀ x ∈ closedBall (0 : X₁) δ₁, ∀ y ∈ closedBall (0 : X₁) δ₁,
+      ‖N₁ p x - N₁ p y‖ ≤ L₁ / 2 * (‖x‖ + ‖y‖) * ‖x - y‖)
+    (hDQ₂ : ∀ p y, D₂ p (Q₂ p y) = y) (hQ₂ : ∀ p y, ‖Q₂ p y‖ ≤ C₂ * ‖y‖)
+    (hN₂ : ∀ p, ∀ x ∈ closedBall (0 : X₂) δ₂, ∀ y ∈ closedBall (0 : X₂) δ₂,
+      ‖N₂ p x - N₂ p y‖ ≤ L₂ / 2 * (‖x‖ + ‖y‖) * ‖x - y‖)
+    (hrδ₁ : r₁ ≤ δ₁) (hr₁ : C₁ * L₁ * r₁ < 1)
+    (hx₁ : ∀ p ∈ U₁, x₁ p ∈ range (Q₁ p) ∧ ‖x₁ p‖ ≤ r₁ ∧ e₁ p + D₁ p (x₁ p) + N₁ p (x₁ p) = 0)
+    (hF₁ : ∀ p ∈ U₁, F₁ p = Φ₁ p (x₁ p)) (hrδ₂ : r₂ ≤ δ₂) (hr₂ : C₂ * L₂ * r₂ < 1)
+    (hx₂ : ∀ p ∈ U₂, x₂ p ∈ range (Q₂ p) ∧ ‖x₂ p‖ ≤ r₂ ∧ e₂ p + D₂ p (x₂ p) + N₂ p (x₂ p) = 0)
+    (hF₂ : ∀ p ∈ U₂, F₂ p = Φ₂ p (x₂ p))
+    (hinj₁ : InjOn (fun p ↦ Ψ₁ p (x₁ p)) (F₁ ⁻¹' {0} ∩ U₁))
+    (hπ₂ : LeftInvOn π₂ (fun q ↦ Ψ₂ q (x₂ q)) (F₂ ⁻¹' {0} ∩ U₂))
+    (hφ : EqOn φ (fun p ↦ π₂ (Ψ₁ p (x₁ p))) (F₁ ⁻¹' {0} ∩ U₁)) :
+    BijOn φ {p ∈ F₁ ⁻¹' {0} ∩ U₁ | Ψ₁ p (x₁ p) ∈ chartSolutions Q₂ D₂ N₂ e₂ Φ₂ Ψ₂ U₂ r₂}
+      {q ∈ F₂ ⁻¹' {0} ∩ U₂ | Ψ₂ q (x₂ q) ∈ chartSolutions Q₁ D₁ N₁ e₁ Φ₁ Ψ₁ U₁ r₁} := by
+  rw [chartSolutions_eq_image hDQ₁ hQ₁ hN₁ hrδ₁ hr₁ hx₁ hF₁,
+    chartSolutions_eq_image hDQ₂ hQ₂ hN₂ hrδ₂ hr₂ hx₂ hF₂]
+  -- A zero `p` of `F₁` whose solution is that of a zero `q` of `F₂` is sent to `q` by `φ`.
+  have hφq {p q} (hp : p ∈ F₁ ⁻¹' {0} ∩ U₁) (hq : q ∈ F₂ ⁻¹' {0} ∩ U₂)
+      (hqp : Ψ₂ q (x₂ q) = Ψ₁ p (x₁ p)) : φ p = q := by
+    rw [hφ hp]
+    dsimp only
+    rw [← hqp]
+    exact hπ₂ hq
+  refine ⟨fun p ⟨hp, q, hq, hqp⟩ ↦ ?_, fun p ⟨hp, q, hq, hqp⟩ p' ⟨hp', q', hq', hqp'⟩ h ↦ ?_,
+    fun q ⟨hq, p, hp, hpq⟩ ↦ ⟨p, ⟨hp, q, hq, hpq.symm⟩, hφq hp hq hpq.symm⟩⟩
+  · rw [hφq hp hq hqp]
+    exact ⟨hq, p, hp, hqp.symm⟩
+  · rw [hφq hp hq hqp, hφq hp' hq' hqp'] at h
+    subst h
+    exact hinj₁ hp hp' (hqp.symm.trans hqp')
+
 /-- **Two charts that see the same solutions have corresponding zero sets.** For `i = 1, 2`, let
 the corrections `xᵢ p` solve the complementary equations in the uniqueness balls of radius `rᵢ`,
 `Cᵢ Lᵢ rᵢ < 1`, over `Uᵢ`, and let `Fᵢ` agree on `Uᵢ` with the reduced sections. Suppose that the
@@ -224,12 +272,15 @@ theorem bijOn_of_chartSolutions_eq {C₁ L₁ C₂ L₂ : ℝ≥0} {δ₁ δ₂ 
     (hπ₂ : LeftInvOn π₂ (fun q ↦ Ψ₂ q (x₂ q)) (F₂ ⁻¹' {0} ∩ U₂))
     (hφ : EqOn φ (fun p ↦ π₂ (Ψ₁ p (x₁ p))) (F₁ ⁻¹' {0} ∩ U₁)) :
     BijOn φ (F₁ ⁻¹' {0} ∩ U₁) (F₂ ⁻¹' {0} ∩ U₂) := by
-  rw [chartSolutions_eq_image hDQ₁ hQ₁ hN₁ hrδ₁ hr₁ hx₁ hF₁,
-    chartSolutions_eq_image hDQ₂ hQ₂ hN₂ hrδ₂ hr₂ hx₂ hF₂] at hsol
-  -- Both charts parametrize the same set of solutions injectively, and `π₂` inverts the second.
-  have h₂ : BijOn π₂ ((fun p ↦ Ψ₁ p (x₁ p)) '' (F₁ ⁻¹' {0} ∩ U₁)) (F₂ ⁻¹' {0} ∩ U₂) :=
-    hsol ▸ hπ₂.injOn.bijOn_image.symm ⟨hπ₂.rightInvOn_image, hπ₂⟩
-  exact (h₂.comp hinj₁.bijOn_image).congr hφ.symm
+  have h := bijOn_sep_mem_chartSolutions hDQ₁ hQ₁ hN₁ hDQ₂ hQ₂ hN₂ hrδ₁ hr₁ hx₁ hF₁ hrδ₂ hr₂ hx₂
+    hF₂ hinj₁ hπ₂ hφ
+  -- Since the two charts see the same solutions, every zero of either sees one of the other.
+  rwa [sep_eq_self_iff_mem_true.2 fun p hp ↦ by
+      rw [← hsol, chartSolutions_eq_image hDQ₁ hQ₁ hN₁ hrδ₁ hr₁ hx₁ hF₁]
+      exact mem_image_of_mem _ hp,
+    sep_eq_self_iff_mem_true.2 fun q hq ↦ by
+      rw [hsol, chartSolutions_eq_image hDQ₂ hQ₂ hN₂ hrδ₂ hr₂ hx₂ hF₂]
+      exact mem_image_of_mem _ hq] at h
 
 omit [∀ p, AddMonoidHomClass (G₁ p) (Y₁ p) X₁] in
 /-- **Corresponding zeros of two charts describe the same solution.** Let the correction `x₁ p`

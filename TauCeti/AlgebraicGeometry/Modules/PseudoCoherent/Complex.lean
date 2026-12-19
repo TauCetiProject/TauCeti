@@ -140,6 +140,17 @@ theorem isPseudoCoherentComplex_iff_exists_isOpenImmersion : IsPseudoCoherentCom
 
 namespace IsPseudoCoherentComplex
 
+/-- A bounded above complex of globally free modules of finite rank represents a
+pseudo-coherent derived object. -/
+theorem _root_.CochainComplex.isPseudoCoherentComplex_Q_obj_of_finite_free
+    (P : CochainComplex X.Modules ℤ) (b : ℤ) [P.IsStrictlyLE b]
+    (hfree : ∀ i, ∃ ι : Type u, Finite ι ∧
+      Nonempty (P.X i ≅ SheafOfModules.free (R := X.ringCatSheaf) ι)) :
+    IsPseudoCoherentComplex (Q.obj P) := by
+  refine isPseudoCoherentComplex_iff_exists_isOpenImmersion.2 fun x ↦ ?_
+  refine ⟨X, 𝟙 X, inferInstance, ⟨x, rfl⟩, P, ⟨b, inferInstance⟩, hfree, ⟨?_⟩⟩
+  exact X.derivedRestrictIdObjQObjIsoStandard P
+
 /-- Pseudo-coherence is invariant under isomorphism in `D(𝒪_X)`. -/
 theorem of_iso (e : K ≅ L) (h : IsPseudoCoherentComplex K) : IsPseudoCoherentComplex L := by
   intro x

@@ -49,7 +49,9 @@ and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
 one element when `y` is a value of the map on `s` and none otherwise
 (`Set.InjOn.encard_inter_preimage_singleton`). When the fibre is covered by pairwise disjoint
 subsets of `s` on each of which the map is injective and takes the value `y`, it has as many
-elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`).
+elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`). In particular,
+a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
+elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
@@ -682,6 +684,16 @@ theorem encard_inter_preimage_singleton_eq_of_cover {ι α β : Type*} {f : α �
       (fun x hx t ht htx ↦ hinj x hx htx (hφU x hx) (ht.2.trans (hφy x hx).symm))
       fun t ht ↦ hcov t ht.1 ht.2
   rw [← hbij.image_eq, hbij.injOn.encard_image]
+
+/-- **Counting a set by a cover by singletons.** If `s` is covered by pairwise disjoint sets
+`U x ⊆ s`, `x ∈ Z`, each with exactly one element, then `s` has as many elements as `Z`. -/
+theorem encard_eq_of_pairwiseDisjoint_subsingleton_cover {ι α : Type*} {s : Set α} {Z : Set ι}
+    {U : ι → Set α} (hUs : ∀ x ∈ Z, U x ⊆ s) (hsub : ∀ x ∈ Z, (U x).Subsingleton)
+    (hU : Z.PairwiseDisjoint U) (hne : ∀ x ∈ Z, (U x).Nonempty)
+    (hcov : ∀ t ∈ s, ∃ x ∈ Z, t ∈ U x) : s.encard = Z.encard := by
+  simpa using encard_inter_preimage_singleton_eq_of_cover (f := fun _ : α ↦ ()) (y := ()) hUs
+    (fun x hx ↦ (hsub x hx).injOn _) hU (fun x hx ↦ let ⟨t, ht⟩ := hne x hx; ⟨t, ht, rfl⟩)
+    fun t ht _ ↦ hcov t ht
 
 /-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
 cardinalities of the fibres over `S`. -/
