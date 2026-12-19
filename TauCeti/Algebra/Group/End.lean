@@ -67,7 +67,10 @@ after `map_mul`, `map_one` or `map_pow` has rewritten the image under a monoid h
   multiplication on `Monoid.End M` with `MonoidHom.id` and `MonoidHom.comp`.
 * `Function.End.mul_apply`, `Function.End.one_apply`, `Function.End.pow_apply`:
   `(f * g) a = f (g a)`, `(1 : Function.End α) a = a` and `(f ^ n) a = f^[n] a`.
-* `iterate_map_pow_eq_pow_pow_mul`: if `f z = z ^ a`, then `f^[k] (z ^ n) = z ^ (a ^ k * n)`.
+* `TauCeti.iterate_map_pow_eq_pow_pow_mul`: if `f z = z ^ a`, then
+  `f^[k] (z ^ n) = z ^ (a ^ k * n)`.
+* `IsOfFinOrder.iterate_map_eq_self_iff_modEq`: if `f z = z ^ a` and `z` has finite order, then
+  `f^[k]` fixes `z` exactly when `a ^ k ≡ 1 [MOD orderOf z]`.
 * `TauCeti.Monoid.End.pow_eq_of_add_eq_comp`: `f k ^ m = f (k * m)` in `Monoid.End M`.
 * `TauCeti.MulAut.ofHomFamily_mul`, `TauCeti.MulAut.ofHomFamily_inv`,
   `TauCeti.MulAut.ofHomFamily_pow`: products, inverses and powers within such a family.
@@ -307,8 +310,6 @@ theorem MulAut.ofHomFamily_pow (k : ℤ) (n : ℕ) :
 
 end HomFamily
 
-end TauCeti
-
 /-- If a monoid endomorphism `f` sends `z` to `z ^ a`, then its `k`-th iterate sends `z ^ n` to
 `z ^ (a ^ k * n)`. -/
 theorem iterate_map_pow_eq_pow_pow_mul {M F : Type*} [Monoid M] [FunLike F M M]
@@ -317,3 +318,14 @@ theorem iterate_map_pow_eq_pow_pow_mul {M F : Type*} [Monoid M] [FunLike F M M]
   induction k with
   | zero => simp
   | succ k ih => simp [Function.iterate_succ_apply', ih, hz, ← pow_mul, pow_succ', mul_assoc]
+
+/-- Let `f` be a monoid endomorphism that sends an element `z` of finite order to `z ^ a`. Then the
+`k`-th iterate of `f` fixes `z` exactly when `a ^ k ≡ 1` modulo the order of `z`. -/
+theorem _root_.IsOfFinOrder.iterate_map_eq_self_iff_modEq {M F : Type*} [Monoid M] [FunLike F M M]
+    [MonoidHomClass F M M] (f : F) {z : M} {a : ℕ} (hz : IsOfFinOrder z) (hfz : f z = z ^ a)
+    (k : ℕ) : f^[k] z = z ↔ a ^ k ≡ 1 [MOD orderOf z] := by
+  have h := iterate_map_pow_eq_pow_pow_mul f hfz k 1
+  rw [pow_one, mul_one] at h
+  rw [h, ← hz.pow_eq_pow_iff_modEq, pow_one]
+
+end TauCeti
