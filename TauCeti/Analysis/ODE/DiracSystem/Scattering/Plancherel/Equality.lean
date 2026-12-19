@@ -211,7 +211,7 @@ theorem ae_abs_log_norm_diracScatteringABoundary_sub_sub_le {s ε : ℝ} (hs : 0
   set ρ₂ := diracNonlinearFourierBoundary (fun u ↦ q (s + u)) x
   set ρ₁ := diracScatteringRho q s x
   -- `|ρ₁| < 1` and `-log (1 - |ρ₁|²) = 2 log |a₁|`
-  have hρ₁ : ‖ρ₁‖ < 1 := norm_diracScatteringRho_lt_one hI hs x
+  have hρ₁ : ‖ρ₁‖ < 1 := norm_diracScatteringRho_lt_one hI hs (by simp)
   have hL₁ : -Real.log (1 - ‖ρ₁‖ ^ 2) = 2 * Real.log ‖a₁‖ := by
     rw [show ρ₁ = _ from diracScatteringRho_def q s x,
       log_one_sub_norm_diracScatteringB_div_A_sq hI hs x]

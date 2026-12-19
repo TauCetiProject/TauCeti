@@ -117,13 +117,12 @@ theorem norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq {T : ℝ
   field_simp
   linarith
 
-/-- On the real axis, the finite reflection coefficient satisfies `|ρ(T, x)| < 1`. -/
-theorem norm_diracScatteringRho_lt_one {T : ℝ} (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T)
-    (x : ℝ) : ‖diracScatteringRho q T x‖ < 1 := by
-  have hD : 0 < 1 - ‖diracScatteringRho q T x‖ ^ 2 := pos_of_mul_pos_right
-    ((norm_diracScatteringA_sq_mul_one_sub_norm_diracScatteringRho_sq hq hT x).symm ▸ one_pos)
-    (sq_nonneg _)
-  nlinarith [norm_nonneg (diracScatteringRho q T x)]
+/-- On the closed upper half-plane, the finite reflection coefficient satisfies `|ρ(T, z)| < 1`. -/
+theorem norm_diracScatteringRho_lt_one {T : ℝ} {z : ℂ} (hq : IntegrableOn q (Icc 0 T))
+    (hT : 0 ≤ T) (hz : 0 ≤ z.im) : ‖diracScatteringRho q T z‖ < 1 := by
+  rw [diracScatteringRho_def, norm_div,
+    div_lt_one (norm_pos_iff.2 (diracScatteringA_ne_zero_of_im_nonneg hq hT hz))]
+  exact norm_diracScatteringB_lt_norm_diracScatteringA hq hT hz
 
 private def phase (z : ℂ) (s : ℝ) : ℂ := exp (2 * I * (s * z))
 private def forwardBeta (q : ℝ → ℂ) (z : ℂ) (s : ℝ) : ℂ :=

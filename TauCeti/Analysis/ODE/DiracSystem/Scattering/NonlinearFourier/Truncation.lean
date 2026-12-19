@@ -88,7 +88,7 @@ theorem ae_norm_diracNonlinearFourierBoundary_sub_diracScatteringRho_le {T : ℝ
   set u := exp (2 * I * (T * x)) * conj (diracScatteringA q T x) / diracScatteringA q T x
   set ρ₂ := diracNonlinearFourierBoundary (fun u ↦ q (T + u)) x
   set ρ₁ := diracScatteringRho q T x
-  have hρ₁ : ‖ρ₁‖ < 1 := norm_diracScatteringRho_lt_one hI hT x
+  have hρ₁ : ‖ρ₁‖ < 1 := norm_diracScatteringRho_lt_one hI hT (by simp)
   have huρ : ‖u * ρ₂‖ = ‖ρ₂‖ := by rw [norm_mul, hu, one_mul]
   have h := norm_div_one_sub_conj_mul_add_le (z := u * ρ₂) (w := -ρ₁) (huρ ▸ hρ₂.le)
     (by rw [norm_neg]; exact hρ₁.le)
