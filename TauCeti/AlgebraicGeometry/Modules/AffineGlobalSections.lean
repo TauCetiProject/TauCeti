@@ -443,6 +443,33 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_of_isIso_moduleSpecΓFunct
   have : IsIso ψ := isIso_of_reflects_iso ψ tildeEquiv.inverse
   exact inferInstanceAs (IsIso (P.ι.map ψ))
 
+/-- On an affine scheme, global sections are bijective on morphisms from a
+quasicoherent module to any module. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.bijective_sectionsFunctor_map_top
+    {X : Scheme.{u}} [IsAffine X] (M N : X.Modules) [M.IsQuasicoherent] :
+    Function.Bijective ((Scheme.Modules.sectionsFunctor ⊤).map : (M ⟶ N) → _) := by
+  let h := isAffineOpen_top X
+  let F := Scheme.Modules.restrictFunctor h.fromSpec
+  have : IsIso h.fromSpec := by
+    rw [IsAffineOpen.fromSpec_top]
+    infer_instance
+  have : F.IsEquivalence :=
+    Functor.isEquivalence_of_iso (Scheme.Modules.restrictFunctorIsoPullback h.fromSpec).symm
+  let e := h.restrictFromSpecCompModuleSpecΓFunctorIso
+  have he (f : M ⟶ N) : (Scheme.Modules.sectionsFunctor ⊤).map f =
+      (Iso.homCongr (e.app M) (e.app N)) (moduleSpecΓFunctor.map (F.map f)) := by
+    apply (cancel_epi (e.hom.app M)).mp
+    rw [Iso.homCongr_apply]
+    -- Components of the natural comparison are the corresponding module isomorphisms.
+    change e.hom.app M ≫ (Scheme.Modules.sectionsFunctor ⊤).map f =
+      e.hom.app M ≫ e.inv.app M ≫ moduleSpecΓFunctor.map (F.map f) ≫ e.hom.app N
+    rw [Iso.hom_inv_id_app_assoc]
+    exact (e.hom.naturality f).symm
+  rw [show ((Scheme.Modules.sectionsFunctor ⊤).map : (M ⟶ N) → _) = _ from funext he]
+  exact (Iso.homCongr (e.app M) (e.app N)).bijective.comp
+    ((Scheme.Modules.moduleSpecΓFunctor_map_bijective (F.obj M) (F.obj N)).comp
+      ⟨F.map_injective, F.map_surjective⟩)
+
 /-- On an affine scheme, a morphism of quasicoherent modules that is bijective on global
 sections is an isomorphism. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_of_bijective_sectionsFunctor_map_top
