@@ -170,7 +170,7 @@ end Extension
 
 section Phase
 
-variable {T X : Type*} [Group T] [MulAction T X] [TopologicalSpace X]
+variable {T X : Type*} [Monoid T] [MulAction T X] [TopologicalSpace X]
 
 /-- The phase `F / ‖F‖` of a continuous `χ`-equivariant function `F : X → ℂ` is a circle-valued
 map which is continuous and `χ`-equivariant on the set where `F` does not vanish. That set is
