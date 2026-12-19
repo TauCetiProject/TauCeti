@@ -21,6 +21,16 @@ public section
 
 namespace TauCeti.AlgebraicGeometry.ProjectiveBundles
 
+/-- The target exponent of a source monomial under substitution by the `p`th power. -/
+def coefficientFrobeniusIndex (p : ℕ) {N : ℕ} (j : Fin N) : Fin (p * N + 1) :=
+  ⟨p * j.val, Nat.lt_succ_of_le (Nat.mul_le_mul_left p j.isLt.le)⟩
+
+/-- The target exponent is the source exponent multiplied by `p`. -/
+@[simp]
+theorem val_coefficientFrobeniusIndex (p : ℕ) {N : ℕ} (j : Fin N) :
+    (coefficientFrobeniusIndex p j).val = p * j.val := by
+  simp [coefficientFrobeniusIndex]
+
 section Semiring
 
 variable (R : Type*) [Semiring R] (p N : ℕ)
@@ -31,7 +41,7 @@ even when `p = 0`. -/
 noncomputable def coefficientFrobeniusCutoff : (Fin N → R) →ₗ[R] Fin (p * N + 1) → R :=
   LinearMap.lsum R (fun _ : Fin N => R) ℕ fun j =>
     LinearMap.single R (fun _ : Fin (p * N + 1) => R)
-      ⟨p * j.val, Nat.lt_succ_of_le (Nat.mul_le_mul_left p j.isLt.le)⟩
+      (coefficientFrobeniusIndex p j)
 
 variable {R N}
 
@@ -39,7 +49,7 @@ variable {R N}
 @[simp]
 theorem coefficientFrobeniusCutoff_single (j : Fin N) (x : R) :
     coefficientFrobeniusCutoff R p N (Pi.single j x) =
-      Pi.single ⟨p * j.val, Nat.lt_succ_of_le (Nat.mul_le_mul_left p j.isLt.le)⟩ x := by
+      Pi.single (coefficientFrobeniusIndex p j) x := by
   rw [coefficientFrobeniusCutoff, LinearMap.lsum_piSingle, LinearMap.coe_single]
 
 /-- At each target degree, sum over all source exponents mapping to that degree. -/
@@ -61,8 +71,7 @@ variable {p}
 /-- Positive dilation allows every source coefficient to be read back at its new degree. -/
 @[simp]
 theorem coefficientFrobeniusCutoff_apply_mul (hp : 0 < p) (v : Fin N → R) (j : Fin N) :
-    coefficientFrobeniusCutoff R p N v
-      ⟨p * j.val, Nat.lt_succ_of_le (Nat.mul_le_mul_left p j.isLt.le)⟩ = v j := by
+    coefficientFrobeniusCutoff R p N v (coefficientFrobeniusIndex p j) = v j := by
   simp [coefficientFrobeniusCutoff_apply, hp.ne', ← Fin.ext_iff]
 
 /-- Increasing the target cutoff to accommodate positive dilation loses no information. -/
@@ -86,12 +95,11 @@ theorem expand_sum_monomial_eq_sum_coefficientFrobeniusCutoff
   simp only [map_sum, expand_monomial, coefficientFrobeniusCutoff_apply]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_
-  let i : Fin (p * N + 1) := ⟨p * j.val, Nat.lt_succ_of_le (Nat.mul_le_mul_left p j.isLt.le)⟩
-  rw [Finset.sum_eq_single i]
-  · simp [i, mul_comm]
+  rw [Finset.sum_eq_single (coefficientFrobeniusIndex p j)]
+  · simp [mul_comm]
   · intro k _ h
-    have hne : p * j.val ≠ k.val := fun e => h (Fin.ext e.symm)
-    simp [hne]
+    simp [Fin.ext_iff] at h
+    simp [h, eq_comm]
   · simp
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles
