@@ -22,6 +22,8 @@ object affine over the base is affine over the new base
 (`AlgebraicGeometry.isAffineHom_pullback_obj_hom`). For an affine morphism, restriction to
 an affine subopen of an affine open gives a pushout square on sections
 (`AlgebraicGeometry.Scheme.Hom.isPushout_app_restrict`).
+The underlying transition maps of diagrams in the slice remain affine after forgetting
+the structure morphisms or after base change and forgetting the structure morphisms.
 
 Over an affine base, an affine morphism whose global sections are projective has
 projective sections over each affine open after any base change
@@ -120,12 +122,36 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
 
+/-- Pulling back a map of test schemes over a common base preserves affineness. -/
+instance isAffineHom_over_pullback_map_left {S S' : Scheme.{u}} (f : S' ⟶ S)
+    {X Y : Over S} (g : X ⟶ Y) [IsAffineHom g.left] :
+    IsAffineHom ((Over.pullback f).map g).left :=
+  MorphismProperty.overPullbackMap (P := @IsAffineHom) f g inferInstance
+
 /-- The base change of a scheme affine over `S` along `p : S' ⟶ S` is affine over `S'`. -/
 instance isAffineHom_pullback_obj_hom {S S' : Scheme.{u}} (p : S' ⟶ S) (X : Over S)
     [IsAffineHom X.hom] : IsAffineHom ((Over.pullback p).obj X).hom :=
   isAffineHom_isStableUnderBaseChange.of_isPullback (IsPullback.of_hasPullback _ _) ‹_›
 
 end AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+/-- Forgetting the structure maps of a slice diagram preserves affine transition maps. -/
+scoped instance isAffineHom_comp_over_forget_map {I : Type*} [Category I] {S : Scheme.{u}}
+    (D : I ⥤ Over S) {i j : I} (g : i ⟶ j) [IsAffineHom (D.map g).left] :
+    IsAffineHom ((D ⋙ Over.forget S).map g) :=
+  inferInstanceAs (IsAffineHom (D.map g).left)
+
+/-- Base change followed by forgetting the structure maps preserves affine transition maps. -/
+scoped instance isAffineHom_comp_over_pullback_forget_map {I : Type*} [Category I]
+    {S X : Scheme.{u}} (f : X ⟶ S) (D : I ⥤ Over S) {i j : I} (g : i ⟶ j)
+    [IsAffineHom (D.map g).left] : IsAffineHom ((D ⋙ Over.pullback f ⋙ Over.forget X).map g) :=
+  inferInstanceAs (IsAffineHom ((Over.pullback f).map (D.map g)).left)
+
+end TauCeti.AlgebraicGeometry
 
 open AlgebraicGeometry
 
