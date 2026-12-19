@@ -101,23 +101,14 @@ theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
           (P.spectralIntegral f hf).domainPow 1 := iInf_le _ 1
       _ = (P.spectralIntegral f hf).domain := LinearPMap.domainPow_one _
 
-/-- A spectral cutoff belongs to the word domain of every repeated spectral-integral word. -/
-theorem proj_norm_le_mem_spectralIntegral_wordDomain_replicate (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
-    P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
-      LinearPMap.wordDomain (fun _ : Unit ↦ P.spectralIntegral f hf)
-        (List.replicate n ()) := by
-  rw [LinearPMap.wordDomain_replicate]
-  exact P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
-
 /-- A spectral cutoff belongs to the domain of every repeated spectral-integral word map. -/
 theorem proj_norm_le_mem_domain_wordPMap_replicate (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
     P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
       (LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf)
         (List.replicate n ())).domain := by
-  rw [LinearPMap.domain_wordPMap]
-  exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x
+  rw [LinearPMap.domain_wordPMap, LinearPMap.wordDomain_replicate]
+  exact P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
 
 /-- On a cutoff vector `P_M x`, the repeated spectral-integral word agrees with the `n`-th
 power of the truncated bounded integral. -/
