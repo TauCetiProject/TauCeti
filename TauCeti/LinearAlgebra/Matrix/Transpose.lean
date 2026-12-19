@@ -45,7 +45,7 @@ theorem minpoly_transpose {K : Type*} [Field K] (M : Matrix n n K) :
       (minpoly.dvd K _ (transpose_eq_zero.1 (by rw [← aeval_transpose, minpoly.aeval])))
 
 /-- Transposition preserves the nilpotency class. -/
-theorem nilpotencyClass_transpose {A : Type*} [CommSemiring A] (M : Matrix n n A) :
+@[simp] theorem nilpotencyClass_transpose {A : Type*} [CommSemiring A] (M : Matrix n n A) :
     nilpotencyClass Mᵀ = nilpotencyClass M := by
   simp only [nilpotencyClass, ← transpose_pow, transpose_eq_zero]
 

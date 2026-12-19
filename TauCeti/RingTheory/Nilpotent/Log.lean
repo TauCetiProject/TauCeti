@@ -228,14 +228,14 @@ theorem image_exp_setOf_pow_eq_zero (n : ℕ) :
 end IsNilpotent
 
 /-- Commutation is preserved by taking the finite logarithm on the right. -/
-theorem Commute.nilpotentLog_right {A : Type*} [Ring A] [Algebra ℚ A] {a b : A}
+theorem Commute.nilpotentLog_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
     (h : Commute a b) : Commute a (IsNilpotent.log b) := by
   rw [IsNilpotent.log_def]
   exact Commute.sum_right _ _ _ fun i _ ↦
     ((h.sub_right (Commute.one_right _)).pow_right i).smul_right _
 
 /-- Finite logarithms of commuting elements commute. -/
-theorem Commute.nilpotentLog {A : Type*} [Ring A] [Algebra ℚ A] {a b : A}
+theorem Commute.nilpotentLog {A : Type*} [Ring A] [Module ℚ A] {a b : A}
     (h : Commute a b) : Commute (IsNilpotent.log a) (IsNilpotent.log b) := by
   exact h.symm.nilpotentLog_right.symm.nilpotentLog_right
 

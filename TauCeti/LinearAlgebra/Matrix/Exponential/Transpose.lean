@@ -11,7 +11,8 @@ public import TauCeti.RingTheory.Nilpotent.Log
 /-!
 # Transposition of finite matrix logarithms and exponentials
 
-Both polynomial expressions commute with transposition over a commutative ring.
+Both polynomial expressions commute with transposition over a commutative ring
+with a ℚ-module structure.
 -/
 
 public section

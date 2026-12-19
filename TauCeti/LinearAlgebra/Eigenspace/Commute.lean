@@ -27,9 +27,6 @@ respects multiplication, and also the unit, of the family it is attached to.
   preserves the generalized eigenspaces of `p(f)`.
 * `Module.End.genEigenspace_inf_le_mul`: generalized eigenvalues of commuting endomorphisms
   multiply.
-* `Module.End.maxGenEigenspace_le_mul_of_commute`: multiplying by a commuting endomorphism whose
-  maximal generalized `1`-eigenspace is everything does not shrink maximal generalized
-  eigenspaces.
 * `Module.End.map_mul_of_iInf_genEigenspace_ne_bot_of_commute`,
   `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
   simultaneous generalized eigenspace is multiplicative and unital.
@@ -72,14 +69,6 @@ theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h :
   rw [hfg]
   simpa only [zero_add] using (inf_le_inf hP (genEigenspace_le_smul g ν μ l)).trans
     (genEigenspace_inf_le_add _ _ 0 (μ * ν) k l hcomm)
-
-/-- Multiplying `f` by a commuting endomorphism `g` whose maximal generalized `1`-eigenspace is
-the whole space, such as a unipotent one, does not shrink the maximal generalized eigenspaces of
-`f`. -/
-theorem maxGenEigenspace_le_mul_of_commute {f g : End R M} (h : Commute f g)
-    (hg : g.maxGenEigenspace 1 = ⊤) (μ : R) :
-    f.maxGenEigenspace μ ≤ (f * g).maxGenEigenspace μ := by
-  simpa [hg, maxGenEigenspace] using genEigenspace_inf_le_mul f g μ 1 ⊤ ⊤ h
 
 variable [IsDomain R] [IsTorsionFree R M]
 

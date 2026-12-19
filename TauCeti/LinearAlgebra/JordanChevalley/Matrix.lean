@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
-public import TauCeti.RingTheory.Nilpotent.Log
-import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
@@ -101,22 +99,16 @@ theorem commute_semisimplePart_unipotentPart (C : GL n K) :
     toLin.symm.toMonoidHom
 
 /-- The semisimple factor acts semisimply on column vectors. -/
-theorem isSemisimple_semisimplePart (C : GL n K) :
+@[simp] theorem isSemisimple_semisimplePart (C : GL n K) :
     Module.End.IsSemisimple (semisimplePart C : Matrix n n K).mulVecLin := by
-  rw [← LinearMap.GeneralLinearGroup.isSemisimple_toLin_iff, toLin_semisimplePart]
+  rw [← isSemisimple_toLin_iff, toLin_semisimplePart]
   exact LinearMap.GeneralLinearGroup.isSemisimple_semisimplePart _
 
 /-- The unipotent factor minus the identity is nilpotent. -/
-theorem isNilpotent_unipotentPart_sub_one (C : GL n K) :
+@[simp] theorem isNilpotent_unipotentPart_sub_one (C : GL n K) :
     IsNilpotent ((unipotentPart C : Matrix n n K) - 1) := by
   rw [← LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff, toLin_unipotentPart]
   exact LinearMap.GeneralLinearGroup.isUnipotent_unipotentPart _
-
-/-- The inverse of the unipotent factor is unipotent. -/
-theorem isNilpotent_inv_unipotentPart_sub_one (C : GL n K) :
-    IsNilpotent ((((unipotentPart C)⁻¹ : GL n K) : Matrix n n K) - 1) := by
-  rw [← LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff, map_inv, toLin_unipotentPart]
-  exact (LinearMap.GeneralLinearGroup.isUnipotent_unipotentPart _).inv
 
 /-- Uniqueness of the multiplicative Jordan–Chevalley decomposition: a commuting factorization
 `C = s u` with `s` semisimple and `u - 1` nilpotent is `C = Cₛ Cᵤ`. -/
@@ -125,7 +117,7 @@ theorem eq_semisimplePart_and_eq_unipotentPart {C s u : GL n K}
     (hu : IsNilpotent ((u : Matrix n n K) - 1)) (hc : Commute s u) (hmul : s * u = C) :
     s = semisimplePart C ∧ u = unipotentPart C := by
   have hjd := (LinearMap.GeneralLinearGroup.eq_jordanDecomposition_iff (toLin C) (toLin s)
-    (toLin u)).2 ⟨(LinearMap.GeneralLinearGroup.isSemisimple_toLin_iff s).2 hs,
+    (toLin u)).2 ⟨(isSemisimple_toLin_iff s).2 hs,
       (LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff _ _ u).2 hu,
       hc.map toLin.toMonoidHom, by rw [← map_mul, hmul]⟩
   refine ⟨toLin.injective ?_, toLin.injective ?_⟩
@@ -137,14 +129,14 @@ theorem eq_semisimplePart_and_eq_unipotentPart {C s u : GL n K}
 theorem semisimplePart_eq_self {C : GL n K}
     (hC : Module.End.IsSemisimple (C : Matrix n n K).mulVecLin) : semisimplePart C = C := by
   rw [semisimplePart, LinearMap.GeneralLinearGroup.semisimplePart_eq_self
-    ((LinearMap.GeneralLinearGroup.isSemisimple_toLin_iff C).2 hC), MulEquiv.symm_apply_apply]
+    ((isSemisimple_toLin_iff C).2 hC), MulEquiv.symm_apply_apply]
 
 /-- A semisimple matrix has trivial unipotent factor. -/
 @[simp]
 theorem unipotentPart_eq_one_of_isSemisimple {C : GL n K}
     (hC : Module.End.IsSemisimple (C : Matrix n n K).mulVecLin) : unipotentPart C = 1 := by
   rw [unipotentPart, LinearMap.GeneralLinearGroup.unipotentPart_eq_one_of_isSemisimple
-    ((LinearMap.GeneralLinearGroup.isSemisimple_toLin_iff C).2 hC), map_one]
+    ((isSemisimple_toLin_iff C).2 hC), map_one]
 
 /-- A unipotent matrix has trivial semisimple factor. -/
 @[simp]
@@ -159,12 +151,6 @@ theorem unipotentPart_eq_self {C : GL n K}
     (hC : IsNilpotent ((C : Matrix n n K) - 1)) : unipotentPart C = C := by
   rw [unipotentPart, LinearMap.GeneralLinearGroup.unipotentPart_eq_self
     ((LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff _ _ C).2 hC), MulEquiv.symm_apply_apply]
-
-/-- The semisimple factor commutes with the logarithm of the unipotent factor. -/
-theorem commute_semisimplePart_log_unipotentPart [CharZero K] (C : GL n K) :
-    Commute (semisimplePart C : Matrix n n K)
-      (IsNilpotent.log (unipotentPart C : Matrix n n K)) :=
-  ((commute_semisimplePart_unipotentPart C).map (Units.coeHom _)).nilpotentLog_right
 
 /-! ### Conjugation -/
 
@@ -257,7 +243,7 @@ private theorem jordanParts_inverseTranspose (C : GL n K) :
     (by rw [← map_mul, semisimplePart_mul_unipotentPart])
   rw [coe_inverseTranspose, ← Matrix.transpose_one, ← Matrix.transpose_sub,
     Matrix.isNilpotent_transpose_iff]
-  exact isNilpotent_inv_unipotentPart_sub_one C
+  exact (isNilpotent_inv_sub_one_iff _).2 (isNilpotent_unipotentPart_sub_one C)
 
 /-- The semisimple factor of an inverse transpose is the inverse transpose of the semisimple
 factor. -/

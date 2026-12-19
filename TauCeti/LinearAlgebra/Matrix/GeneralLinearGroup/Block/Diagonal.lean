@@ -6,24 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.LinearAlgebra.Matrix.Block
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.Prod
+import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
-# The block-diagonal embedding of a product of general linear groups
+# Block diagonal invertible matrices
 
-A tuple `(gᵢ)` of invertible `n × n` matrices indexed by a finite type `ι` gives the invertible
-block-diagonal matrix `Matrix.blockDiagonal g` indexed by `n × ι`. This is a group homomorphism
-`(ι → GL n R) →* GL (n × ι) R`, whose image is the Levi subgroup `GL n R × ⋯ × GL n R` of the
-standard parabolic subgroups with equal blocks. Conjugating by it multiplies the block `X_(i,j)`
-of a matrix on the left by `gᵢ` and on the right by `gⱼ⁻¹`.
-
-## Main declarations
-
-* `TauCeti.blockDiagonalGL`: the block-diagonal embedding `(ι → GL n R) →* GL (n × ι) R`.
-* `TauCeti.submatrix_blockDiagonalGL_mul_mul_inv`: the blocks of a conjugate by a block-diagonal
-  element.
-* `TauCeti.blockDiagonal'GL`: the block-diagonal embedding `(∀ i, GL (m' i) R) →* GL (Σ i, m' i) R`
-  with blocks of varying sizes.
+The block diagonal homomorphism acts on a pair of vectors by the two individual actions.
 -/
 
 public section
@@ -32,68 +22,96 @@ open Matrix
 
 namespace TauCeti
 
-variable (n ι R : Type*) [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] [Semiring R]
+variable {A : Type*} [Ring A] {m k : Type*} [DecidableEq m] [Fintype m] [DecidableEq k]
+  [Fintype k]
 
-/-- The block-diagonal embedding `∏ᵢ GL n R → GL (n × ι) R` of the Levi subgroup. -/
-def blockDiagonalGL : (ι → GL n R) →* GL (n × ι) R :=
-  (Units.map
-      (blockDiagonalRingHom n ι R : (ι → Matrix n n R) →* Matrix (n × ι) (n × ι) R)).comp
-    MulEquiv.piUnits.symm.toMonoidHom
+/-- The **block diagonal homomorphism** `(u, v) ↦ u ⊕ v` from `GL m A × GL k A` to
+`GL (m ⊕ k) A`. -/
+def fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A where
+  toFun u :=
+    { val := fromBlocks u.1 0 0 u.2
+      inv := fromBlocks ↑u.1⁻¹ 0 0 ↑u.2⁻¹
+      val_inv := by simp [fromBlocks_multiply]
+      inv_val := by simp [fromBlocks_multiply] }
+  map_one' := Units.ext (by simp)
+  map_mul' u v := Units.ext (by simp [fromBlocks_multiply])
 
-variable {n ι R}
-
+/-- The matrix underlying a block diagonal invertible matrix. -/
 @[simp]
-theorem coe_blockDiagonalGL (g : ι → GL n R) :
-    (blockDiagonalGL n ι R g : Matrix (n × ι) (n × ι) R) =
-      blockDiagonal fun i => (g i : Matrix n n R) :=
+theorem coe_fromBlocksGL (u : GL m A × GL k A) :
+    (fromBlocksGL u : Matrix (m ⊕ k) (m ⊕ k) A) = fromBlocks u.1 0 0 u.2 :=
   (rfl)
 
-/-- The inverse of a Levi element is block diagonal with the inverse blocks. The high `simp`
-priority makes this fire before `Matrix.coe_units_inv` turns the left side into the inverse of a
-block-diagonal matrix. -/
-@[simp high]
-theorem coe_blockDiagonalGL_inv (g : ι → GL n R) :
-    ((blockDiagonalGL n ι R g)⁻¹ : GL (n × ι) R) =
-      (blockDiagonal fun i => ((g i)⁻¹ : GL n R) : Matrix (n × ι) (n × ι) R) := by
-  rw [← map_inv, coe_blockDiagonalGL, Pi.inv_def]
+/-- The block diagonal homomorphism is injective. -/
+theorem fromBlocksGL_injective :
+    Function.Injective (fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A) := by
+  intro u v huv
+  have h := congrArg Units.val huv
+  rw [coe_fromBlocksGL, coe_fromBlocksGL] at h
+  obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 h
+  exact Prod.ext (Units.ext h₁) (Units.ext h₂)
 
-/-- The blocks of a conjugate by a Levi element. -/
-theorem submatrix_blockDiagonalGL_mul_mul_inv (g : ι → GL n R) (X : Matrix (n × ι) (n × ι) R)
-    (i j : ι) :
-    ((blockDiagonalGL n ι R g : Matrix (n × ι) (n × ι) R) * X *
-        ((blockDiagonalGL n ι R g)⁻¹ : GL (n × ι) R)).submatrix (·, i) (·, j) =
-      (g i : Matrix n n R) * X.submatrix (·, i) (·, j) * ((g j)⁻¹ : GL n R) := by
-  rw [coe_blockDiagonalGL, coe_blockDiagonalGL_inv, submatrix_blockDiagonal_mul_mul_blockDiagonal]
+/-- An invertible matrix lies in the range of `fromBlocksGL` if and only if both of its
+off-diagonal blocks vanish. -/
+theorem mem_range_fromBlocksGL_iff {g : GL (m ⊕ k) A} :
+    g ∈ (fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A).range ↔
+      (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₁₂ = 0 ∧
+        (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₂₁ = 0 := by
+  refine ⟨?_, fun ⟨h₁₂, h₂₁⟩ ↦ ?_⟩
+  · rintro ⟨⟨u, v⟩, rfl⟩
+    simp
+  set M : Matrix (m ⊕ k) (m ⊕ k) A := ↑g
+  set N : Matrix (m ⊕ k) (m ⊕ k) A := ↑g⁻¹
+  have hM : M = fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂ := by
+    rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
+  have hMN : M * N = 1 := g.mul_inv
+  have hNM : N * M = 1 := g.inv_mul
+  rw [hM, ← fromBlocks_toBlocks N, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at hMN hNM
+  simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add] at hMN hNM
+  exact ⟨(⟨M.toBlocks₁₁, N.toBlocks₁₁, hMN.1, hNM.1⟩,
+    ⟨M.toBlocks₂₂, N.toBlocks₂₂, hMN.2.2.2, hNM.2.2.2⟩),
+    Units.ext (by rw [coe_fromBlocksGL]; exact hM.symm)⟩
 
-section Sigma
+/-- The determinant of a block-diagonal unit is the product of its block determinants. -/
+theorem det_fromBlocksGL {R a b : Type*} [CommRing R]
+    [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] (h : GL b R) (k : GL a R) :
+    (fromBlocksGL (h, k) : Matrix (b ⊕ a) (b ⊕ a) R).det = h.val.det * k.val.det := by
+  rw [coe_fromBlocksGL, det_fromBlocks_zero₂₁]
 
-variable (m' : ι → Type*) [∀ i, Fintype (m' i)] [∀ i, DecidableEq (m' i)]
 
-variable (R) in
-/-- The block-diagonal embedding `∏ᵢ GL (m' i) R → GL (Σ i, m' i) R`, with blocks of varying
-sizes: the direct sum of a finite family of invertible matrices. -/
-def blockDiagonal'GL : (∀ i, GL (m' i) R) →* GL (Σ i, m' i) R :=
-  (Units.map (blockDiagonal'RingHom m' R :
-      (∀ i, Matrix (m' i) (m' i) R) →* Matrix (Σ i, m' i) (Σ i, m' i) R)).comp
-    MulEquiv.piUnits.symm.toMonoidHom
-
-variable {m'}
-
-@[simp]
-theorem coe_blockDiagonal'GL (g : ∀ i, GL (m' i) R) :
-    (blockDiagonal'GL R m' g : Matrix (Σ i, m' i) (Σ i, m' i) R) =
-      blockDiagonal' fun i => (g i : Matrix (m' i) (m' i) R) :=
-  (rfl)
-
-/-- The inverse of a block-diagonal element is block diagonal with the inverse blocks. The high
-`simp` priority makes this fire before `Matrix.coe_units_inv` turns the left side into the inverse
-of a block-diagonal matrix. -/
-@[simp high]
-theorem coe_blockDiagonal'GL_inv (g : ∀ i, GL (m' i) R) :
-    ((blockDiagonal'GL R m' g)⁻¹ : GL (Σ i, m' i) R) =
-      (blockDiagonal' fun i => ((g i)⁻¹ : GL (m' i) R) : Matrix (Σ i, m' i) (Σ i, m' i) R) := by
-  rw [← map_inv, coe_blockDiagonal'GL, Pi.inv_def]
-
-end Sigma
+/-- An invertible matrix of the block form `fromBlocks 1 0 0 D` is the block diagonal matrix of
+the identity and an invertible matrix with underlying matrix `D`. -/
+theorem exists_fromBlocksGL_one_eq {g : GL (m ⊕ k) A} {D : Matrix k k A}
+    (hg : (g : Matrix (m ⊕ k) (m ⊕ k) A) = fromBlocks 1 0 0 D) :
+    ∃ u : GL k A, (u : Matrix k k A) = D ∧ fromBlocksGL (1, u) = g := by
+  set M : Matrix (m ⊕ k) (m ⊕ k) A := ↑g⁻¹
+  have h₁ : (g : Matrix (m ⊕ k) (m ⊕ k) A) * M = 1 := g.mul_inv
+  have h₂ : M * (g : Matrix (m ⊕ k) (m ⊕ k) A) = 1 := g.inv_mul
+  rw [hg, ← fromBlocks_toBlocks M, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at h₁ h₂
+  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero,
+    zero_add] at h₁ h₂
+  obtain ⟨-, -, -, hDM⟩ := h₁
+  obtain ⟨-, -, -, hMD⟩ := h₂
+  exact ⟨⟨D, M.toBlocks₂₂, hDM, hMD⟩, rfl, Units.ext (by simp [hg])⟩
 
 end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- Under `Matrix.GeneralLinearGroup.toLin`, a block-diagonal invertible matrix is the product
+automorphism of the blocks, transported along `(n → R) × (m → R) ≃ (n ⊕ m → R)`. -/
+theorem toLin_fromBlocksGL (g : GL n R) (h : GL m R) :
+    toLin (TauCeti.fromBlocksGL (g, h)) =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv
+        (LinearEquiv.sumArrowLequivProdArrow n m R R).symm
+        (LinearMap.GeneralLinearGroup.prodMap (toLin g) (toLin h)) := by
+  apply Units.ext
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨⟨x, y⟩, rfl⟩ := (LinearEquiv.sumArrowLequivProdArrow n m R R).symm.surjective v
+  simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, TauCeti.coe_fromBlocksGL,
+    LinearEquiv.sumArrowLequivProdArrow_symm_apply, Matrix.fromBlocks_mulVec]
+
+end Matrix.GeneralLinearGroup

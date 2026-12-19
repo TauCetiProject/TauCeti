@@ -9,7 +9,7 @@ public import TauCeti.Data.Matrix.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 -- `Ideal.Quotient.mk` occurs in the statements about principal congruence subgroups below.
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
-public import TauCeti.LinearAlgebra.GeneralLinearGroup.Prod
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -102,8 +102,6 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
   and block unipotent matrices with entries in an ideal `I` lie in the commutator
   `⁅E(A), GL(A, I)⁆` of the elementary subgroup with the principal congruence subgroup.
 * `RingHom.map_fromBlocksGL`: change of scalars commutes with the block diagonal homomorphism.
-* `Matrix.GeneralLinearGroup.toLin_fromBlocksGL`: over a commutative ring, `toLin` sends a block
-  diagonal matrix to the product automorphism of its blocks.
 * `TauCeti.fromBlocksGL_mem_ker_iff`: a block diagonal matrix lies in the kernel of a scalar
   change exactly when both blocks do.
 * `Subring.fromBlocksGL_mem_range_map_subtype_iff`: a block diagonal matrix comes from a subring
@@ -292,75 +290,6 @@ theorem centralizer_elementarySubgroup [Nontrivial n] :
 /-! ## Block matrices -/
 
 variable {m k : Type*} [DecidableEq m] [Fintype m] [DecidableEq k] [Fintype k]
-
-/-- The **block diagonal homomorphism** `(u, v) ↦ u ⊕ v` from `GL m A × GL k A` to
-`GL (m ⊕ k) A`. -/
-def fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A where
-  toFun u :=
-    { val := fromBlocks u.1 0 0 u.2
-      inv := fromBlocks ↑u.1⁻¹ 0 0 ↑u.2⁻¹
-      val_inv := by simp [fromBlocks_multiply]
-      inv_val := by simp [fromBlocks_multiply] }
-  map_one' := Units.ext (by simp)
-  map_mul' u v := Units.ext (by simp [fromBlocks_multiply])
-
-/-- The matrix underlying a block diagonal invertible matrix. -/
-@[simp]
-theorem coe_fromBlocksGL (u : GL m A × GL k A) :
-    (fromBlocksGL u : Matrix (m ⊕ k) (m ⊕ k) A) = fromBlocks u.1 0 0 u.2 :=
-  (rfl)
-
-/-- The block diagonal homomorphism is injective. -/
-theorem fromBlocksGL_injective :
-    Function.Injective (fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A) := by
-  intro u v huv
-  have h := congrArg Units.val huv
-  rw [coe_fromBlocksGL, coe_fromBlocksGL] at h
-  obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 h
-  exact Prod.ext (Units.ext h₁) (Units.ext h₂)
-
-/-- An invertible matrix lies in the range of `fromBlocksGL` if and only if both of its
-off-diagonal blocks vanish. -/
-theorem mem_range_fromBlocksGL_iff {g : GL (m ⊕ k) A} :
-    g ∈ (fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A).range ↔
-      (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₁₂ = 0 ∧
-        (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₂₁ = 0 := by
-  refine ⟨?_, fun ⟨h₁₂, h₂₁⟩ ↦ ?_⟩
-  · rintro ⟨⟨u, v⟩, rfl⟩
-    simp
-  set M : Matrix (m ⊕ k) (m ⊕ k) A := ↑g
-  set N : Matrix (m ⊕ k) (m ⊕ k) A := ↑g⁻¹
-  have hM : M = fromBlocks M.toBlocks₁₁ 0 0 M.toBlocks₂₂ := by
-    rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
-  have hMN : M * N = 1 := g.mul_inv
-  have hNM : N * M = 1 := g.inv_mul
-  rw [hM, ← fromBlocks_toBlocks N, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at hMN hNM
-  simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add] at hMN hNM
-  exact ⟨(⟨M.toBlocks₁₁, N.toBlocks₁₁, hMN.1, hNM.1⟩,
-    ⟨M.toBlocks₂₂, N.toBlocks₂₂, hMN.2.2.2, hNM.2.2.2⟩),
-    Units.ext (by rw [coe_fromBlocksGL]; exact hM.symm)⟩
-
-/-- The determinant of a block-diagonal unit is the product of its block determinants. -/
-theorem det_fromBlocksGL {R a b : Type*} [CommRing R]
-    [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] (h : GL b R) (k : GL a R) :
-    (fromBlocksGL (h, k) : Matrix (b ⊕ a) (b ⊕ a) R).det = h.val.det * k.val.det := by
-  rw [coe_fromBlocksGL, det_fromBlocks_zero₂₁]
-
-
-/-- An invertible matrix of the block form `fromBlocks 1 0 0 D` is the block diagonal matrix of
-the identity and an invertible matrix with underlying matrix `D`. -/
-theorem exists_fromBlocksGL_one_eq {g : GL (m ⊕ k) A} {D : Matrix k k A}
-    (hg : (g : Matrix (m ⊕ k) (m ⊕ k) A) = fromBlocks 1 0 0 D) :
-    ∃ u : GL k A, (u : Matrix k k A) = D ∧ fromBlocksGL (1, u) = g := by
-  set M : Matrix (m ⊕ k) (m ⊕ k) A := ↑g⁻¹
-  have h₁ : (g : Matrix (m ⊕ k) (m ⊕ k) A) * M = 1 := g.mul_inv
-  have h₂ : M * (g : Matrix (m ⊕ k) (m ⊕ k) A) = 1 := g.inv_mul
-  rw [hg, ← fromBlocks_toBlocks M, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at h₁ h₂
-  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero,
-    zero_add] at h₁ h₂
-  obtain ⟨-, -, -, hDM⟩ := h₁
-  obtain ⟨-, -, -, hMD⟩ := h₂
-  exact ⟨⟨D, M.toBlocks₂₂, hDM, hMD⟩, rfl, Units.ext (by simp [hg])⟩
 
 section Compl
 
@@ -950,27 +879,6 @@ theorem ker_det_eq_bot_of_subsingleton [Subsingleton n] :
   refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ ?_
   obtain ⟨s, rfl⟩ := (SpecialLinearGroup.range_toGL_eq_ker_det (n := n) (R := R)).ge hg
   rw [Subsingleton.elim s 1, map_one]
-
-variable {m : Type*} [Fintype m] [DecidableEq m]
-
-/-- Under `Matrix.GeneralLinearGroup.toLin`, a block-diagonal invertible matrix is the product
-automorphism of the blocks, transported along `(n ⊕ m → R) ≃ (n → R) × (m → R)`. -/
-theorem toLin_fromBlocksGL (g : GL n R) (h : GL m R) :
-    toLin (TauCeti.fromBlocksGL (g, h)) =
-      LinearMap.GeneralLinearGroup.congrLinearEquiv
-        (LinearEquiv.sumArrowLequivProdArrow n m R R).symm
-        (LinearMap.GeneralLinearGroup.prodMap (toLin g) (toLin h)) := by
-  apply Units.ext
-  refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
-  have h₁ : (LinearEquiv.sumArrowLequivProdArrow n m R R v).1 = v ∘ Sum.inl :=
-    funext (LinearEquiv.sumArrowLequivProdArrow_apply_fst (R := R) v)
-  have h₂ : (LinearEquiv.sumArrowLequivProdArrow n m R R v).2 = v ∘ Sum.inr :=
-    funext (LinearEquiv.sumArrowLequivProdArrow_apply_snd (R := R) v)
-  rcases i with i | j <;>
-    simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, TauCeti.coe_fromBlocksGL,
-      Matrix.fromBlocks_mulVec, Matrix.zero_mulVec, h₁, h₂,
-      LinearEquiv.sumArrowLequivProdArrow_symm_apply_inl,
-      LinearEquiv.sumArrowLequivProdArrow_symm_apply_inr]
 
 end CommRing
 
