@@ -311,8 +311,10 @@ theorem setLIntegral_ball_ofReal_dist_rpow_sub_le {y : X} {C : ℝ≥0∞} {α d
         gcongr
         exact (measure_mono ball_subset_closedBall).trans (hμ ρ hρ le_rfl)
     _ = C * ENNReal.ofReal (ρ ^ α) := by
-        rw [mul_left_comm, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hρ,
-          sub_add_cancel]
+        have hpow : ρ ^ (α - d) * ρ ^ d = ρ ^ α := by
+          rw [← Real.rpow_add hρ, sub_add_cancel]
+        rw [← hpow, ENNReal.ofReal_mul (by positivity)]
+        ac_rfl
     _ ≤ _ := by
         gcongr
         exact le_mul_of_one_le_left (by positivity) (le_max_left _ _)
@@ -394,8 +396,10 @@ theorem exists_measure_closedBall_le_of_forall_mem [IsFiniteMeasure μ] {s : Set
   -- Large balls: their mass is at most `μ univ ≤ μ univ (R / 2)^(-d) r^d`.
   calc μ (closedBall x r) ≤ μ univ := measure_mono (subset_univ _)
     _ = B * ENNReal.ofReal ((R / 2) ^ d) := by
-        rw [mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add (by positivity),
-          neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one, mul_one]
+        have hpow : (R / 2) ^ (-d) * (R / 2) ^ d = 1 := by
+          rw [Real.rpow_neg (by positivity), inv_mul_cancel₀ (by positivity)]
+        rw [mul_assoc, ← ENNReal.ofReal_mul (by positivity), hpow]
+        simp
     _ ≤ (A + B) * ENNReal.ofReal (r ^ d) := by
         gcongr
         exact le_add_self

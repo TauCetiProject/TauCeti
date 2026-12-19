@@ -61,19 +61,22 @@ open TauCeti
 Lipschitz domain with compact frontier, where `m = dim E ≥ 1` is the dimension of the boundary.
 A kernel `k` on the frontier that is continuous off the diagonal and satisfies
 `|k(x, y)| ≤ M |x - y|^(α - m)` for `x ≠ y`, with `α > 0`, is the kernel of a compact integral
-operator on the continuous functions on the frontier, for the surface measure. -/
+operator on the continuous functions on the frontier, for the surface measure. Each kernel
+section multiplied by a continuous density is integrable. -/
 theorem IsLipschitzDomainWith.exists_isKernelOperator_isCompactOperator_of_weaklySingular
     [Nontrivial E] {L : ℝ≥0} (hΩ : Ω.IsLipschitzDomainWith L) [CompactSpace (frontier Ω)]
     (k : frontier Ω → frontier Ω → 𝕜) (hk : ContinuousOn (Function.uncurry k) {p | p.1 ≠ p.2})
     {M α : ℝ} (hα : 0 < α)
     (hkM : ∀ x y, x ≠ y → ‖k x y‖ ≤ M * ‖(x : WithLp 2 (ℝ × E)) - y‖ ^ (α - finrank ℝ E)) :
-    ∃ A : C(frontier Ω, 𝕜) →L[𝕜] C(frontier Ω, 𝕜),
-      IsKernelOperator (surfaceMeasure Ω) k A ∧ IsCompactOperator A := by
+    (∀ (φ : C(frontier Ω, 𝕜)) (x : frontier Ω),
+      Integrable (fun y ↦ k x y * φ y) (surfaceMeasure Ω)) ∧
+      ∃ A : C(frontier Ω, 𝕜) →L[𝕜] C(frontier Ω, 𝕜),
+        IsKernelOperator (surfaceMeasure Ω) k A ∧ IsCompactOperator A := by
   obtain ⟨C, hC⟩ :=
     hΩ.exists_forall_boundaryMeasure_closedBall_le (isCompact_iff_compactSpace.2 ‹_›)
-  refine (exists_isCompactOperator_of_weaklySingular_of_measure_closedBall_le (C := C)
+  refine exists_isCompactOperator_of_weaklySingular_of_measure_closedBall_le (C := C)
     (M := M) (d := finrank ℝ E) (fun x r hr ↦ ?_) (Nat.cast_pos.2 finrank_pos) hk hα
-    fun x y hxy ↦ ?_).2
+    fun x y hxy ↦ ?_
   · -- A ball of the frontier is the trace of the ball of the ambient space.
     rw [surfaceMeasure_apply]
     refine (measure_mono ?_).trans (hC x r hr)
@@ -97,8 +100,8 @@ theorem exists_isKernelOperator_isCompactOperator_of_weaklySingular [Nontrivial 
     (hkM : ∀ x y, x ≠ y → ‖k x y‖ ≤ M * ‖(x : WithLp 2 (ℝ × E)) - y‖ ^ (α - finrank ℝ E)) :
     ∃ A : C(frontier Ω, 𝕜) →L[𝕜] C(frontier Ω, 𝕜),
       IsKernelOperator (surfaceMeasure Ω) k A ∧ IsCompactOperator A :=
-  (hΩ.isLipschitzDomainWith one_pos).exists_isKernelOperator_isCompactOperator_of_weaklySingular
-    k hk hα hkM
+  ((hΩ.isLipschitzDomainWith one_pos).exists_isKernelOperator_isCompactOperator_of_weaklySingular
+    k hk hα hkM).2
 
 /-- **The surface estimate** on a `C²` boundary. Let `Ω ⊆ ℝ × E` be a domain of class `C²` with
 compact frontier, `m = dim E` the dimension of the boundary and `α > 0`. There is a constant `C`

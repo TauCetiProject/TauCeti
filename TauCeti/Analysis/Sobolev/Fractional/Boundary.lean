@@ -140,6 +140,25 @@ theorem surfaceMeasure_apply (Ω : Set F) (s : Set (frontier Ω)) :
   rw [surfaceMeasure_def,
     (MeasurableEmbedding.subtypeVal isClosed_frontier.measurableSet).comap_apply]
 
+/-- The inclusion of the frontier pushes its surface measure forward to the boundary measure. -/
+@[simp] theorem map_surfaceMeasure (Ω : Set F) :
+    (surfaceMeasure Ω).map Subtype.val = boundaryMeasure Ω := by
+  rw [surfaceMeasure_def, map_comap_subtypeVal isClosed_frontier.measurableSet,
+    Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr (boundaryMeasure_compl_frontier Ω))]
+
+/-- Integrating an ambient function on the frontier agrees with its boundary integral. -/
+theorem integral_surfaceMeasure {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (Ω : Set F) (g : F → G) :
+    ∫ x : frontier Ω, g x ∂surfaceMeasure Ω = ∫ x, g x ∂boundaryMeasure Ω := by
+  rw [← (MeasurableEmbedding.subtypeVal isClosed_frontier.measurableSet).integral_map,
+    map_surfaceMeasure]
+
+/-- The lower integral on the frontier agrees with the ambient boundary integral. -/
+theorem lintegral_surfaceMeasure (Ω : Set F) (g : F → ℝ≥0∞) :
+    ∫⁻ x : frontier Ω, g x ∂surfaceMeasure Ω = ∫⁻ x, g x ∂boundaryMeasure Ω := by
+  rw [← (MeasurableEmbedding.subtypeVal isClosed_frontier.measurableSet).lintegral_map,
+    map_surfaceMeasure]
+
 end SurfaceMeasure
 
 section Energy

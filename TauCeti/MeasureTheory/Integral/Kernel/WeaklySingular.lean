@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.MeasureTheory.Integral.Kernel.ContinuousMap
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.DistRpow
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.MetricSpace.BallCutoff
 
 /-!
@@ -205,14 +206,8 @@ theorem exists_isCompactOperator_of_weaklySingular_of_measure_closedBall_le
     (hM : ∀ x y, x ≠ y → ‖k x y‖ ≤ M * dist x y ^ (α - d)) :
     (∀ (φ : C(X, 𝕜)) (x : X), Integrable (fun y ↦ k x y * φ y) μ) ∧
       ∃ A : C(X, 𝕜) →L[𝕜] C(X, 𝕜), IsKernelOperator μ k A ∧ IsCompactOperator A := by
-  -- The growth bound makes `μ` finite: `X` lies in a ball about any of its points.
-  have : IsFiniteMeasure μ := by
-    refine ⟨?_⟩
-    rcases isEmpty_or_nonempty X with hX | ⟨⟨x⟩⟩
-    · simp
-    obtain ⟨ρ, hρ⟩ := isCompact_univ.isBounded.subset_ball x
-    exact (measure_mono (hρ.trans ball_subset_closedBall)).trans_lt
-      ((hμ x ρ (pos_of_mem_ball (hρ (mem_univ x)))).trans_lt (by finiteness))
+  have := isCompact_univ.isFiniteMeasure_of_measure_closedBall_le (μ := μ) (by simp)
+    ENNReal.coe_ne_top one_pos fun x _ r hr _ ↦ hμ x r hr
   have hint := integrable_of_measure_closedBall_le hμ hd hk hα hM
   set K : ℝ := max 1 (2 ^ (d - α) / (1 - 2 ^ (-α)))
   -- Approximate `k` by its truncations at radius `1 / (n + 1)`.
@@ -261,8 +256,10 @@ theorem exists_isCompactOperator_of_weaklySingular
   -- The trace of `μ` on `G` has the growth bound `μ (B(0, 1)) r ^ d` of the Haar measure.
   refine exists_isCompactOperator_of_weaklySingular_of_measure_closedBall_le
     (C := (μ (ball (0 : E) 1)).toNNReal) (fun x r hr ↦ ?_) (by exact_mod_cast finrank_pos) hk hα hM
-  rw [hG.comap_apply, ENNReal.coe_toNNReal measure_ball_lt_top.ne, Real.rpow_natCast, mul_comm,
-    ← Measure.addHaar_closedBall μ (x : E) hr.le]
-  exact measure_mono fun _ ⟨_, hy, hyz⟩ ↦ hyz ▸ hy
+  rw [hG.comap_apply]
+  refine (measure_mono (t := closedBall (x : E) r) ?_).trans_eq ?_
+  · exact fun _ ⟨_, hy, hyz⟩ ↦ hyz ▸ hy
+  · simpa only [ENNReal.coe_toNNReal measure_ball_lt_top.ne, Real.rpow_natCast, mul_comm]
+      using Measure.addHaar_closedBall μ (x : E) hr.le
 
 end TauCeti
