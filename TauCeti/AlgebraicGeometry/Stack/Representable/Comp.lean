@@ -35,19 +35,8 @@ bootstrap theorem.
   base changes `T ×_F G` are those of `Q`, so they are algebraic spaces, and hence so is `G`
   (`TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_pullback`).
 
-The base change of a monomorphism along an algebraic space,
-`StackInGroupoids.Hom.IsMonomorphism.isRepresentableBySpace_twoFiberProduct`, is the case of
-`IsRepresentableBySpaces.isRepresentableBySpace_twoFiberProduct` for a monomorphism, which is
-representable by algebraic spaces.
-
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.isThin` and
-  `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.isGroupoid`: the fibres of a pseudofunctor
-  representable by an algebraic space are setoids.
-* `TauCeti.AlgebraicGeometry.isRepresentableBySpace_ofPresheaf_iff`: the discrete pseudofunctor
-  of a presheaf on schemes is representable by an algebraic space exactly when the presheaf is an
-  algebraic space.
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.isRepresentableBySpace`: the source of a
   morphism representable by algebraic spaces to a pseudofunctor representable by an algebraic
   space is representable by an algebraic space.
@@ -74,44 +63,6 @@ open _root_.AlgebraicGeometry TauCeti.Stack
 open CategoryTheory.Pseudofunctor (ofPresheaf ofPresheafMap)
 
 universe u
-
-namespace IsRepresentableBySpace
-
-variable {P : SchPseudofunctor.{u}}
-
-/-- The fibres of a pseudofunctor representable by an algebraic space are thin: they are
-equivalent to the discrete fibres of the stack in setoids of an algebraic space. -/
-lemma isThin (hP : IsRepresentableBySpace P) (a : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-    Quiver.IsThin (P.obj a) := by
-  obtain ⟨F, φ, -, hφ⟩ := (isRepresentableBySpace_iff P).1 hP
-  have := hφ a
-  have hff := (φ.app a).toFunctor.asEquivalence.symm.fullyFaithfulFunctor
-  exact fun _ _ ↦ ⟨fun _ _ ↦ hff.map_injective (Subsingleton.elim _ _)⟩
-
-/-- The fibres of a pseudofunctor representable by an algebraic space are groupoids: they are
-equivalent to the discrete fibres of the stack in setoids of an algebraic space. -/
-lemma isGroupoid (hP : IsRepresentableBySpace P) (a : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-    IsGroupoid (P.obj a) := by
-  obtain ⟨F, φ, -, hφ⟩ := (isRepresentableBySpace_iff P).1 hP
-  have := hφ a
-  have hff := (φ.app a).toFunctor.asEquivalence.symm.fullyFaithfulFunctor
-  exact ⟨fun m ↦ hff.isIso_of_isIso_map m⟩
-
-end IsRepresentableBySpace
-
-/-- The discrete pseudofunctor of a presheaf on schemes is representable by an algebraic space
-exactly when the presheaf is an algebraic space: a strong transformation between discrete
-pseudofunctors with equivalence components is induced by an isomorphism of presheaves. -/
-theorem isRepresentableBySpace_ofPresheaf_iff (F : SchemePresheaf.{u}) :
-    IsRepresentableBySpace (ofPresheaf.{u + 1} F) ↔ Spaces.IsAlgebraicSpace F := by
-  refine ⟨fun h ↦ ?_, fun hF ↦ isRepresentableBySpace_ofSheaf ⟨F, hF.isSheaf⟩ hF⟩
-  obtain ⟨G, φ, hG, hφ⟩ := (isRepresentableBySpace_iff _).1 h
-  obtain ⟨β, rfl⟩ := Pseudofunctor.exists_eq_ofPresheafMap φ
-  have (T : Scheme.{u}ᵒᵖ) : IsIso (β.app T) :=
-    have : ((ofPresheafMap.{u + 1} β).app (.mk T)).toFunctor.IsEquivalence := hφ (.mk T)
-    (isIso_iff_bijective _).2 (Pseudofunctor.bijective_app_of_isEquivalence_ofPresheafMap_app β _)
-  have : IsIso β := NatIso.isIso_of_isIso_app β
-  exact hG.of_iso (asIso β)
 
 section OfPresheaf
 

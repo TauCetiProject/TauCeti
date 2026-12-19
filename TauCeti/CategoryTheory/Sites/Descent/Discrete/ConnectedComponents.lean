@@ -115,6 +115,7 @@ noncomputable def toConnectedComponents :
   naturality_comp _ _ := by ext; exact Subsingleton.elim _ _
 
 /-- The transformation `toConnectedComponents X` sends an object to its connected component. -/
+@[simp]
 lemma objEquiv_toConnectedComponents_app_obj {U : Cᵒᵖ} (x : X.obj (.mk U)) :
     ofPresheaf.objEquiv U (((toConnectedComponents X).app (.mk U)).toFunctor.obj x) =
       equivShrink.{w} ((connectedComponents X).obj U) (ConnectedComponents.mk x) :=

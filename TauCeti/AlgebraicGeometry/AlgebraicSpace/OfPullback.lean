@@ -33,7 +33,11 @@ morphism from an algebraic space is recognised as an algebraic space.
 
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_pullback`: a presheaf on schemes over an
   algebraic space whose base changes along morphisms from schemes are algebraic spaces is an
-  algebraic space.
+  algebraic space (Stacks, Lemma 80.3.6 (02YS)).
+
+## References
+
+* [Stacks Project, Lemma 80.3.6](https://stacks.math.columbia.edu/tag/02YS)
 -/
 
 public section
@@ -48,7 +52,9 @@ universe u
 
 /-- **Presheaves over an algebraic space with algebraic-space base changes.** Let `α : G ⟶ F` be
 a morphism of presheaves on schemes, with `F` an algebraic space. If the base change of `α` along
-every morphism `h_T ⟶ F` from a scheme is an algebraic space, then `G` is an algebraic space. -/
+every morphism `h_T ⟶ F` from a scheme is an algebraic space, then `G` is an algebraic space
+(Stacks, Lemma 80.3.6 (02YS)). -/
+@[stacks 02YS]
 theorem IsAlgebraicSpace.of_pullback {G F : SchemePresheaf.{u}} (α : G ⟶ F)
     (hF : IsAlgebraicSpace F)
     (h : ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ F), IsAlgebraicSpace (pullback t α)) :
