@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.Group
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
+import TauCeti.Geometry.Manifold.Instances.Icc.Rectangle
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Algebra.Order.Round
@@ -73,62 +74,13 @@ open scoped Manifold Topology ContDiff
 
 namespace TauCeti
 
-/-! ### The square in the plane -/
-
-/-- The inclusion of the unit square into the plane. -/
-private def sqToPlane (p : unitInterval × unitInterval) : ℝ × ℝ :=
-  ((p.1 : ℝ), (p.2 : ℝ))
-
-/-- The nearest point projection of the plane onto the unit square. -/
-private def sqProj (z : ℝ × ℝ) : unitInterval × unitInterval :=
-  (projIcc 0 1 zero_le_one z.1, projIcc 0 1 zero_le_one z.2)
-
-private theorem sqToPlane_apply (p : unitInterval × unitInterval) :
-    sqToPlane p = ((p.1 : ℝ), (p.2 : ℝ)) :=
-  rfl
-
-private theorem sqToPlane_mem (p : unitInterval × unitInterval) :
-    sqToPlane p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 :=
-  ⟨p.1.property, p.2.property⟩
-
-private theorem sqProj_sqToPlane (p : unitInterval × unitInterval) : sqProj (sqToPlane p) = p :=
-  Prod.ext (projIcc_val zero_le_one _) (projIcc_val zero_le_one _)
-
-private theorem sqToPlane_sqProj {z : ℝ × ℝ} (hz : z ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :
-    sqToPlane (sqProj z) = z :=
-  Prod.ext (congrArg Subtype.val (projIcc_of_mem zero_le_one hz.1))
-    (congrArg Subtype.val (projIcc_of_mem zero_le_one hz.2))
-
-private theorem continuous_sqProj : Continuous sqProj :=
-  (continuous_projIcc.comp continuous_fst).prodMk (continuous_projIcc.comp continuous_snd)
-
-private theorem contMDiff_sqToPlane {n : WithTop ℕ∞} :
-    ContMDiff ((𝓡∂ 1).prod (𝓡∂ 1)) 𝓘(ℝ, ℝ × ℝ) n sqToPlane :=
-  (contMDiff_subtypeVal_Icc.comp contMDiff_fst).prodMk_space
-    (contMDiff_subtypeVal_Icc.comp contMDiff_snd)
-
-private theorem contMDiffOn_sqProj {n : WithTop ℕ∞} :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod (𝓡∂ 1)) n sqProj (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :=
-  (contMDiffOn_projIcc.comp (contDiff_fst.contMDiff.contMDiffOn)
-      fun (z : ℝ × ℝ) (hz : z ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) ↦ hz.1).prodMk
-    (contMDiffOn_projIcc.comp (contDiff_snd.contMDiff.contMDiffOn)
-      fun (z : ℝ × ℝ) (hz : z ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) ↦ hz.2)
-
-/-- A point of the plane off the open square projects to the boundary of the square. -/
-private theorem sqProj_mem_boundary {z : ℝ × ℝ} (hz : z ∉ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) :
-    sqProj z ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval) := by
-  rw [mem_boundary_Icc_prod_iff]
-  simp only [mem_prod, mem_Ioo, not_and_or, not_lt] at hz
-  rcases hz with (h | h) | h | h <;>
-    simp [sqProj, projIcc_of_le_left, projIcc_of_right_le, h]
-
 /-! ### The displacement of a self-map of the square -/
 
 /-- The displacement `w ↦ f w - w` of a self-map `f` of the unit square, read on the plane through
 the nearest point projection. -/
 private def sqDisp (f : unitInterval × unitInterval → unitInterval × unitInterval) (w : ℝ × ℝ) :
     ℝ × ℝ :=
-  sqToPlane (f (sqProj w)) - sqToPlane (sqProj w)
+  valIccProd (f (projIccProd w)) - valIccProd (projIccProd w : unitInterval × unitInterval)
 
 variable {f g : unitInterval × unitInterval → unitInterval × unitInterval}
 
@@ -136,7 +88,7 @@ variable {f g : unitInterval × unitInterval → unitInterval × unitInterval}
 private theorem sqDisp_eq_zero
     (hf : ∀ p ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval), f p = p)
     {w : ℝ × ℝ} (hw : w ∉ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) : sqDisp f w = 0 := by
-  rw [sqDisp, hf _ (sqProj_mem_boundary hw), sub_self]
+  rw [sqDisp, hf _ (projIccProd_mem_boundary hw), sub_self]
 
 /-- Near a point with first coordinate in `(k - 1, k + 1)`, the displacement read through the
 fractional part of the first coordinate is the sum of two translates of the displacement. -/
@@ -193,7 +145,7 @@ theorem stripExtension_apply_coe
     stripExtension f ((p.1 : ℝ), (p.2 : ℝ)) = (((f p).1 : ℝ), ((f p).2 : ℝ)) := by
   rcases p.1.property.2.lt_or_eq with h1 | h1
   · have hfr : Int.fract (p.1 : ℝ) = p.1 := Int.fract_eq_self.2 ⟨p.1.property.1, h1⟩
-    rw [stripExtension, hfr, ← sqToPlane_apply, ← sqToPlane_apply, sqDisp, sqProj_sqToPlane]
+    rw [stripExtension, hfr, ← valIccProd_apply, ← valIccProd_apply, sqDisp, projIccProd_valIccProd]
     abel
   · -- On the right side of the square `fract` jumps to `0`, where the displacement vanishes.
     have hp : p ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval) :=
@@ -231,7 +183,7 @@ private theorem eqOn_stripExtension
   intro z hz
   have hw : (Int.fract z.1, z.2) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 :=
     ⟨⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, hz.2⟩
-  rw [eq_fract_add_floor z, hper, stripExtension_add_int, ← sqToPlane_sqProj hw]
+  rw [eq_fract_add_floor z, hper, stripExtension_add_int, ← valIccProd_projIccProd hw]
   exact congrArg (· + _) ((hsq _).trans (stripExtension_apply_coe hf _).symm)
 
 /-- **The periodic extension turns composition into composition**, for maps fixing the boundary
@@ -247,7 +199,7 @@ theorem stripExtension_comp
   by_cases hz : z.2 ∈ Icc (0 : ℝ) 1
   · have hw : (Int.fract z.1, z.2) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 :=
       ⟨⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, hz⟩
-    rw [← sqToPlane_sqProj hw, sqToPlane_apply, stripExtension_apply_coe hg,
+    rw [← valIccProd_projIccProd hw, valIccProd_apply, stripExtension_apply_coe hg,
       stripExtension_apply_coe hf, stripExtension_apply_coe fun p hp ↦ by
         rw [comp_apply, hg p hp, hf p hp], comp_apply]
   · have hz' : (Int.fract z.1, z.2).2 ∉ Ioo (0 : ℝ) 1 := fun h ↦ hz (Ioo_subset_Icc_self h)
@@ -273,23 +225,24 @@ private theorem contMDiff_sqDisp
   by_cases hw : w ∈ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1
   · -- Inside the open square the displacement is a smooth map read through the projection.
     have hproj : ContMDiffOn (J.prod 𝓘(ℝ, ℝ × ℝ)) (J.prod ((𝓡∂ 1).prod (𝓡∂ 1))) n
-        (fun q : P × (ℝ × ℝ) ↦ (q.1, sqProj q.2)) (univ ×ˢ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) :=
-      contMDiffOn_fst.prodMk (contMDiffOn_sqProj.comp contMDiffOn_snd fun _ hq ↦ hq.2)
+        (fun q : P × (ℝ × ℝ) ↦ (q.1, projIccProd q.2)) (univ ×ˢ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) :=
+      contMDiffOn_fst.prodMk (contMDiffOn_projIccProd.comp contMDiffOn_snd fun _ hq ↦ hq.2)
     have hon : ContMDiffOn (J.prod 𝓘(ℝ, ℝ × ℝ)) 𝓘(ℝ, ℝ × ℝ) n
         (fun q : P × (ℝ × ℝ) ↦ sqDisp (F q.1) q.2) (univ ×ˢ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) :=
-      ((contMDiff_sqToPlane.comp hF).comp_contMDiffOn hproj).sub
-        (contMDiff_sqToPlane.comp_contMDiffOn
-          (contMDiffOn_sqProj.comp contMDiffOn_snd fun _ hq ↦ hq.2))
+      ((contMDiff_valIccProd.comp hF).comp_contMDiffOn hproj).sub
+        (contMDiff_valIccProd.comp_contMDiffOn
+          (contMDiffOn_projIccProd.comp contMDiffOn_snd fun _ hq ↦ hq.2))
     exact hon.contMDiffAt (prod_mem_nhds univ_mem (prod_mem_nhds
       (Icc_mem_nhds hw.1.1 hw.1.2) (Icc_mem_nhds hw.2.1 hw.2.2)))
   · -- Off the open square the family is the identity nearby, so the displacement vanishes.
     refine contMDiffAt_const (c := (0 : ℝ × ℝ)).congr_of_eventuallyEq ?_
-    have hc : Continuous fun q : P × (ℝ × ℝ) ↦ (q.1, sqProj q.2) :=
-      continuous_fst.prodMk (continuous_sqProj.comp continuous_snd)
+    have hc : Continuous fun q : P × (ℝ × ℝ) ↦
+        (q.1, (projIccProd q.2 : unitInterval × unitInterval)) :=
+      continuous_fst.prodMk (continuous_projIccProd.comp continuous_snd)
     filter_upwards [(hc.tendsto (q, w)).eventually
-      (hFb.filter_mono (nhds_le_nhdsSet (show (q, sqProj w) ∈ univ ×ˢ
+      (hFb.filter_mono (nhds_le_nhdsSet (show (q, projIccProd w) ∈ univ ×ˢ
         ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval) from
-          ⟨mem_univ q, sqProj_mem_boundary hw⟩)))] with q' hq'
+          ⟨mem_univ q, projIccProd_mem_boundary hw⟩)))] with q' hq'
     simp only [sqDisp, hq', sub_self]
 
 /-- **The periodic extension of a smooth family is smooth.** For a family `F` of self-maps of the
@@ -400,6 +353,16 @@ section Restriction
 
 variable {n : WithTop ℕ∞}
 
+/-- The points of the plane within `δ` of one of the four lines bounding the unit square. -/
+private def sqCollar (δ : ℝ) : Set (ℝ × ℝ) :=
+  {w | w.1 < δ ∨ 1 - δ < w.1 ∨ w.2 < δ ∨ 1 - δ < w.2}
+
+private theorem isOpen_sqCollar (δ : ℝ) : IsOpen (sqCollar δ) :=
+  (isOpen_lt continuous_fst continuous_const).union
+    ((isOpen_lt continuous_const continuous_fst).union
+      ((isOpen_lt continuous_snd continuous_const).union
+        (isOpen_lt continuous_const continuous_snd)))
+
 /-- The inverse on the unit square of a `C^n` map `h` of the plane mapping the square bijectively
 onto itself, with invertible differential in the open square and equal to the identity on the
 square within `δ` of its boundary, is `C^n` on the square. -/
@@ -412,28 +375,23 @@ private theorem contDiffOn_invFunOn_unitSquare (hn : 1 ≤ n) {h : ℝ × ℝ �
     ContDiffOn ℝ n (invFunOn h (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))
       (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := by
   set S : Set (ℝ × ℝ) := Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
-  set U : Set (ℝ × ℝ) := {w | w.1 < δ ∨ 1 - δ < w.1 ∨ w.2 < δ ∨ 1 - δ < w.2}
-  have hU : IsOpen U :=
-    (isOpen_lt continuous_fst continuous_const).union
-      ((isOpen_lt continuous_const continuous_fst).union
-        ((isOpen_lt continuous_snd continuous_const).union
-          (isOpen_lt continuous_const continuous_snd)))
   set g := invFunOn h S
   have hgS : MapsTo g S S := hbij.surjOn.mapsTo_invFunOn
   have hhg (q : ℝ × ℝ) (hq : q ∈ S) : h (g q) = q := hbij.surjOn.rightInvOn_invFunOn hq
   have hg_eq (q p : ℝ × ℝ) (hp : p ∈ S) (hpq : h p = q) : g q = p :=
     hpq ▸ hbij.injOn.leftInvOn_invFunOn hp
   intro q hq
-  by_cases hpU : g q ∈ U
+  by_cases hpU : g q ∈ sqCollar δ
   · -- Near the boundary of the square, `h` and hence its inverse are the identity.
     have hqp : g q = q := by rw [← hfix _ (hgS hq) hpU, hhg q hq]
     have hev : g =ᶠ[𝓝[S] q] id := by
-      filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (hU.mem_nhds (hqp ▸ hpU))]
+      filter_upwards [self_mem_nhdsWithin,
+        nhdsWithin_le_nhds ((isOpen_sqCollar δ).mem_nhds (hqp ▸ hpU))]
         with w hwS hwU
       exact hg_eq w w hwS (hfix w hwS hwU)
     exact contDiffWithinAt_id.congr_of_eventuallyEq hev hqp
   · -- Elsewhere the preimage lies in the open square, and the inverse function theorem applies.
-    simp only [U, mem_ofPred_eq, not_or, not_lt] at hpU
+    simp only [sqCollar, mem_ofPred_eq, not_or, not_lt] at hpU
     have hpI : g q ∈ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 :=
       ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
     obtain ⟨e, he⟩ := hinv _ hpI
@@ -474,45 +432,34 @@ theorem exists_mem_nhdsFixingSubgroup_coe_apply_eq (hn : 1 ≤ n) {h : ℝ × �
       f ∈ Diffeomorph.nhdsFixingSubgroup
           (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval)) ∧
         ∀ p, (((f p).1 : ℝ), ((f p).2 : ℝ)) = h ((p.1 : ℝ), (p.2 : ℝ)) := by
-  set S : Set (ℝ × ℝ) := Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
-  set U : Set (ℝ × ℝ) := {w | w.1 < δ ∨ 1 - δ < w.1 ∨ w.2 < δ ∨ 1 - δ < w.2}
-  have hU : IsOpen U :=
-    (isOpen_lt continuous_fst continuous_const).union
-      ((isOpen_lt continuous_const continuous_fst).union
-        ((isOpen_lt continuous_snd continuous_const).union
-          (isOpen_lt continuous_const continuous_snd)))
-  set g := invFunOn h S
-  have hgS : MapsTo g S S := hbij.surjOn.mapsTo_invFunOn
-  have hhg (q : ℝ × ℝ) (hq : q ∈ S) : h (g q) = q := hbij.surjOn.rightInvOn_invFunOn hq
-  have hg_eq (q p : ℝ × ℝ) (hp : p ∈ S) (hpq : h p = q) : g q = p :=
-    hpq ▸ hbij.injOn.leftInvOn_invFunOn hp
-  have hg : ContDiffOn ℝ n g S := contDiffOn_invFunOn_unitSquare hn hh hbij hinv hδ hfix
-  refine ⟨{ toFun := fun p ↦ sqProj (h (sqToPlane p))
-            invFun := fun q ↦ sqProj (g (sqToPlane q))
+  have hg := contDiffOn_invFunOn_unitSquare hn hh hbij hinv hδ hfix
+  refine ⟨{ toFun := fun p ↦ projIccProd (h (valIccProd p))
+            invFun := fun q ↦ projIccProd (invFunOn h (Icc 0 1 ×ˢ Icc 0 1) (valIccProd q))
             left_inv := fun p ↦ by
               simp only
-              rw [sqToPlane_sqProj (hbij.mapsTo (sqToPlane_mem p)),
-                hg_eq _ _ (sqToPlane_mem p) rfl, sqProj_sqToPlane]
+              rw [valIccProd_projIccProd (hbij.mapsTo (valIccProd_mem p)),
+                hbij.injOn.leftInvOn_invFunOn (valIccProd_mem p), projIccProd_valIccProd]
             right_inv := fun q ↦ by
               simp only
-              rw [sqToPlane_sqProj (hgS (sqToPlane_mem q)), hhg _ (sqToPlane_mem q),
-                sqProj_sqToPlane]
-            contMDiff_toFun := contMDiffOn_sqProj.comp_contMDiff
-              (hh.contMDiff.comp contMDiff_sqToPlane) fun p ↦ hbij.mapsTo (sqToPlane_mem p)
-            contMDiff_invFun := contMDiffOn_sqProj.comp_contMDiff
-              (hg.contMDiffOn.comp_contMDiff contMDiff_sqToPlane sqToPlane_mem)
-              fun q ↦ hgS (sqToPlane_mem q) }, ?_,
-    fun p ↦ sqToPlane_sqProj (hbij.mapsTo (sqToPlane_mem p))⟩
+              rw [valIccProd_projIccProd (hbij.surjOn.mapsTo_invFunOn (valIccProd_mem q)),
+                hbij.surjOn.rightInvOn_invFunOn (valIccProd_mem q), projIccProd_valIccProd]
+            contMDiff_toFun := contMDiffOn_projIccProd.comp_contMDiff
+              (hh.contMDiff.comp contMDiff_valIccProd) fun p ↦ hbij.mapsTo (valIccProd_mem p)
+            contMDiff_invFun := contMDiffOn_projIccProd.comp_contMDiff
+              (hg.contMDiffOn.comp_contMDiff contMDiff_valIccProd valIccProd_mem)
+              fun q ↦ hbij.surjOn.mapsTo_invFunOn (valIccProd_mem q) }, ?_,
+    fun p ↦ valIccProd_projIccProd (hbij.mapsTo (valIccProd_mem p))⟩
   -- The points of the square near its boundary form an open set on which the restriction is the
   -- identity.
   rw [Diffeomorph.mem_nhdsFixingSubgroup_iff]
-  have hV : IsOpen (sqToPlane ⁻¹' U) := hU.preimage (contMDiff_sqToPlane (n := 0)).continuous
+  have hV : IsOpen ((valIccProd : unitInterval × unitInterval → ℝ × ℝ) ⁻¹' sqCollar δ) :=
+    (isOpen_sqCollar δ).preimage (contMDiff_valIccProd (n := 0)).continuous
   refine mem_of_superset (hV.mem_nhdsSet.2 fun p hp ↦ ?_) fun p hp ↦ ?_
   · rcases (mem_boundary_Icc_prod_iff p).1 hp with h' | h' | h' | h' <;>
-      simp [sqToPlane, U, h', hδ]
-  · -- By construction the restriction is `p ↦ sqProj (h (sqToPlane p))`.
-    change sqProj (h (sqToPlane p)) = p
-    rw [hfix _ (sqToPlane_mem p) hp, sqProj_sqToPlane]
+      simp [valIccProd, sqCollar, h', hδ]
+  · -- By construction the restriction is `p ↦ projIccProd (h (valIccProd p))`.
+    change projIccProd (h (valIccProd p)) = p
+    rw [hfix _ (valIccProd_mem p) hp, projIccProd_valIccProd]
 
 /-- **A deck-equivariant map of the strip equal to the identity near the boundary of the square is
 a periodic extension.** Let `h` be a `C^n` map of the plane, `1 ≤ n`, commuting with the deck
