@@ -78,7 +78,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   over the increasing pairs of a finite ordinal.
 * `TauCeti.prod_prod_Ioi_three` and `TauCeti.prod_prod_Ioi_four`: the products over the increasing
   pairs of `Fin 3` and of `Fin 4`, written out.
-* `TauCeti.prod_prod_Ioi_snoc`: splits the pair product of a tuple with a final entry.
+* `TauCeti.prod_prod_Ioi_snoc` and `TauCeti.sum_sum_Ioi_snoc`: split the pair product (sum) of a
+  tuple with a final entry.
 * `TauCeti.prod_prod_Ioi_append`: the pair product of appended tuples splits into the pair
   products of each tuple and their cross terms.
 * `TauCeti.prod_prod_Ioi_append_of_mul`: the cross term for a bimultiplicative pairing
@@ -276,7 +277,8 @@ theorem prod_prod_Ioi_four {M : Type*} [CommMonoid M] (f : Fin 4 → Fin 4 → M
 
 /-- A pair product on a tuple extended by a final entry splits into the old pairs and the
 pairings with that entry. -/
-@[to_additive]
+@[to_additive /-- A pair sum on a tuple extended by a final entry splits into the old pairs and
+the pairings with that entry. -/]
 theorem prod_prod_Ioi_snoc {A M : Type*} [CommMonoid M] {n : ℕ}
     (f : A → A → M) (w : Fin n → A) (a : A) :
     (∏ i : Fin (n + 1), ∏ j ∈ (Ioi i : Finset (Fin (n + 1))),
