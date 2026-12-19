@@ -41,8 +41,12 @@ below it, so that stage changes nothing and the result stays upper triangular. T
   rule.
 * `Matrix.IsPartialPivotRun.gaussReduced_submatrix`: partial pivoting is elimination without
   pivoting on `P A`, up to the interchanges still to come.
+* `Matrix.IsPartialPivotRun.eq_gaussReduced`: as long as a run makes no interchange, its matrices
+  are those of elimination without pivoting.
 * `Matrix.IsPartialPivotRun.isLU`: `P A = L U` with `L = gaussLower (P A)` and `U = B n`.
-* `Matrix.IsPartialPivotRun.norm_gaussLower_le_one`: the entries of `L` have modulus at most one.
+* `Matrix.norm_gaussLower_le_one`, `Matrix.IsPartialPivotRun.norm_gaussLower_le_one`: the entries
+  of `gaussLower A` have modulus at most one when each pivot has the largest modulus in its column
+  on and below the diagonal, and so do those of `L`.
 * `Matrix.IsPartialPivotRun.det_eq`, `Matrix.IsPartialPivotRun.det_ne_zero_iff`: `det U` is
   `± det A`, so `U` is nonsingular exactly when `A` is.
 * `Matrix.IsPartialPivotRun.apply_pivot_ne_zero`: for nonsingular `A`, every pivot of the run is
@@ -252,6 +256,16 @@ theorem IsPartialPivotRun.gaussReduced_submatrix_eq_last (h : IsPartialPivotRun 
   have := h.gaussReduced_submatrix (Fin.last n)
   rwa [Fin.val_last, pivotPerm_of_le p le_rfl, Equiv.Perm.coe_one, submatrix_id_id] at this
 
+/-- As long as a run of partial pivoting makes no interchange, its matrices are those of elimination
+without pivoting. -/
+theorem IsPartialPivotRun.eq_gaussReduced (h : IsPartialPivotRun A p B) (k : Fin (n + 1))
+    (hp : ∀ j : Fin n, (j : ℕ) < k → p j = j) : B k = gaussReduced A k := by
+  induction k using Fin.induction with
+  | zero => rw [h.apply_zero, Fin.val_zero, gaussReduced_zero]
+  | succ k ih =>
+    rw [h.apply_succ, hp k (by simp), ih fun j hj ↦ hp j (hj.trans (by simp))]
+    simp [gaussReduced_succ A k.isLt]
+
 /-- The pivot of stage `k` of elimination without pivoting on `P A` is the pivot `B k (p k) k` of
 the run. -/
 theorem IsPartialPivotRun.gaussPivot_submatrix (h : IsPartialPivotRun A p B) (k : Fin n) :
@@ -298,16 +312,23 @@ theorem IsPartialPivotRun.isLU (h : IsPartialPivotRun A p B) :
     h.gaussReduced_submatrix_eq_last]
   exact h.isUpperTriangular
 
-/-- **Multipliers of modulus at most one.** The lower factor `gaussLower (P A)` of a run of
-partial pivoting has entries of modulus at most one. -/
-theorem IsPartialPivotRun.norm_gaussLower_le_one (h : IsPartialPivotRun A p B) (i j : Fin n) :
-    ‖gaussLower (A.submatrix (pivotPerm p 0) id) i j‖ ≤ 1 := by
+/-- If each pivot of elimination without pivoting on `A` has the largest modulus in its column on
+and below the diagonal, the lower factor `gaussLower A` has entries of modulus at most one. -/
+theorem norm_gaussLower_le_one {A : Matrix (Fin n) (Fin n) 𝕜}
+    (h : ∀ k i : Fin n, k ≤ i → ‖gaussReduced A k i k‖ ≤ ‖gaussPivot A k‖) (i j : Fin n) :
+    ‖gaussLower A i j‖ ≤ 1 := by
   rcases lt_trichotomy j i with hji | rfl | hij
   · rw [gaussLower_apply_of_lt _ hji, norm_div]
-    exact div_le_one_of_le₀ (h.norm_gaussReduced_le j hji.le) (norm_nonneg _)
+    exact div_le_one_of_le₀ (h j i hji.le) (norm_nonneg _)
   · rw [gaussLower_apply_self, norm_one]
   · rw [(isLowerTriangular_gaussLower _) hij, norm_zero]
     exact zero_le_one
+
+/-- **Multipliers of modulus at most one.** The lower factor `gaussLower (P A)` of a run of
+partial pivoting has entries of modulus at most one. -/
+theorem IsPartialPivotRun.norm_gaussLower_le_one (h : IsPartialPivotRun A p B) (i j : Fin n) :
+    ‖gaussLower (A.submatrix (pivotPerm p 0) id) i j‖ ≤ 1 :=
+  Matrix.norm_gaussLower_le_one (fun k _ hki ↦ h.norm_gaussReduced_le k hki) i j
 
 end NormedDivisionRing
 
