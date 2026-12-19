@@ -45,6 +45,7 @@ theorem isContMDiff_automorphyCore {F : Type*} [NormedAddCommGroup F] [NormedSpa
     (hp.automorphyCore J hJ).IsContMDiff IB n where
   contMDiffOn_coordChange i j x hx := by
     refine ContMDiffAt.contMDiffWithinAt ?_
+    simp only [automorphyCore_baseSet] at hx
     have hinv := (hp.isLocalHomeomorph.isLocalDiffeomorphAt_localInverseAt hp_diff i hx.1)
     have hinv := hinv.contMDiffAt
     refine ((hJn (hp.deckChange i j x)).contMDiffAt.comp x hinv).congr_of_eventuallyEq ?_
