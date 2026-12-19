@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-public import TauCeti.Geometry.Manifold.Orientation.Euclidean
+public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 

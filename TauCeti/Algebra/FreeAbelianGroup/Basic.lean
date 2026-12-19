@@ -19,6 +19,8 @@ directions, by `FreeCommGroup.freeCommGroupEquivMultiplicative` and by the inver
 `FreeAddCommGroup.freeAddCommGroupEquivAdditive`; these two identifications agree.
 
 ## Main results
+* `FreeCommGroup.equivFinsupp` identifies the multiplicative group with finitely supported
+  integer functions. `FreeCommGroup.equivFinsupp_of` sends each generator to its unit vector.
 
 * `FreeAddCommGroup.instHasUniqueDiv`: a free abelian group has unique division.
 * `FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul`: the two identifications of
@@ -45,3 +47,17 @@ theorem FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul {α : Type*}
   | of i => simp
   | inv i h => simp [h]
   | mul x y hx hy => simp [hx, hy]
+
+namespace FreeCommGroup
+
+/-- Equivalence between `FreeCommGroup ι` and `Multiplicative (ι →₀ ℤ)`. -/
+noncomputable def equivFinsupp (ι : Type*) : FreeCommGroup ι ≃* Multiplicative (ι →₀ ℤ) :=
+  FreeCommGroup.freeCommGroupEquivMultiplicative.trans
+    (AddEquiv.toMultiplicative (FreeAddCommGroup.equivFinsupp ι))
+
+@[simp]
+theorem equivFinsupp_of {ι : Type*} (i : ι) :
+    equivFinsupp ι (FreeCommGroup.of i) = Multiplicative.ofAdd (Finsupp.single i 1) := by
+  simp [equivFinsupp]
+
+end FreeCommGroup

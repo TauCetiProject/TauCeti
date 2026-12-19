@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralIntegral
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Commutant
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
 
 
@@ -19,6 +20,11 @@ For positive self-adjoint `A`, its adjoint product equals `A`, and it is the uni
 self-adjoint operator with that adjoint product. For positive `A`, its squared norm on every
 original-domain vector equals the original real diagonal form. Domain membership and the
 spectral norm formula are available independently of positivity of `A`.
+
+For a self-adjoint `A`, every bounded operator that intertwines `A` with itself also
+intertwines `A.sqrtPosPart` with itself. When `A` is positive, `A` and `A.sqrtPosPart`
+have the same bounded commutant, including domain preservation and action equality on
+their full domains.
 
 ## References
 
@@ -241,5 +247,33 @@ theorem _root_.IsSelfAdjoint.existsUnique_sqrtPosPart {A : H →ₗ.[ℂ] H}
     ⟨hA.isSelfAdjoint_sqrtPosPart, hA.re_inner_sqrtPosPart_apply_nonneg,
       hA.adjointComp_sqrtPosPart hpos⟩, fun Q hQ ↦ ?_⟩
   exact (hA.sqrtPosPart_eq_of_adjointComp_eq hQ.1 hQ.2.1 hQ.2.2).symm
+
+/-- A bounded operator intertwining a self-adjoint operator also intertwines its positive-part
+square root, including preservation of the full square-root domain. No positivity hypothesis
+on the original operator is needed. -/
+theorem _root_.IsSelfAdjoint.intertwines_sqrtPosPart_of_intertwines {A : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A) (X : H →L[ℂ] H) (h : A.Intertwines A X) :
+    (A.sqrtPosPart hA).Intertwines (A.sqrtPosPart hA) X := by
+  rw [hA.sqrtPosPart_eq_spectralIntegral_ofReal]
+  apply ProjValMeasure.intertwines_spectralIntegral_of_commute
+  intro B hB
+  exact ((hA.intertwines_iff_forall_commute_spectralPVM_proj X).mp h B hB).symm
+
+/-- A positive self-adjoint operator and its positive square root have the same bounded
+commutant, with domain preservation and action equality on their respective full domains. -/
+theorem _root_.IsSelfAdjoint.intertwines_sqrtPosPart_iff {A : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A)
+    (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) (X : H →L[ℂ] H) :
+    (A.sqrtPosPart hA).Intertwines (A.sqrtPosPart hA) X ↔ A.Intertwines A X := by
+  let Q := A.sqrtPosPart hA
+  have hQ : IsSelfAdjoint Q := hA.isSelfAdjoint_sqrtPosPart
+  have hsq : Q.adjointComp = A := hA.adjointComp_sqrtPosPart hpos
+  have hsquare : A.spectralPVM hA = (Q.spectralPVM hQ).map
+      (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2) := by
+    simpa only [hsq] using hQ.spectralPVM_adjointComp_eq_map_sq
+  constructor
+  · intro h
+    exact hQ.intertwines_of_spectralPVM_eq_map hA (measurable_id.pow_const 2) hsquare X h
+  · exact hA.intertwines_sqrtPosPart_of_intertwines X
 
 end LinearPMap

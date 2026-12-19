@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Energy
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Topology.Path.Extend.Basic
 
 /-!
 # The energy of a PSS plane at cap classes of its asymptotic loop
@@ -422,13 +424,8 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_a
   have hx (t : ℝ) : Tendsto (fun R ↦ v (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop
       (𝓝 (γ.extend (Int.fract t))) := by
-    have ht : Int.fract t ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-    have hlim := (hγ ⟨_, ht⟩).comp (tendsto_id.prodMk tendsto_const_nhds)
-    rw [Path.extend_apply γ ht]
-    refine hlim.congr fun R ↦ ?_
-    have hper := (p.periodic_endLoopMap v R).sub_int_mul_eq (x := t) ⌊t⌋
-    rw [mul_one, Int.self_sub_floor] at hper
-    simpa [endLoopMap_apply] using hper
+    simpa only [endLoopMap_apply, id] using
+      γ.tendsto_apply_extend_fract (fun s ↦ p.periodic_endLoopMap v s) hγ tendsto_id t
   -- `H` is bounded on the compact set `[0, 1] × M`.
   obtain ⟨B, hB⟩ := (isCompact_Icc.prod isCompact_univ).exists_bound_of_continuousOn
     (hHs.continuous.continuousOn (s := Icc (0 : ℝ) 1 ×ˢ (univ : Set M)))
@@ -443,15 +440,8 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_eq_endSign_mul_action_a
   -- Hamiltonian term at the periodic extension of `γ` is that at `γ`.
   have harea := p.area_capClass_eq_neg_endSign_mul_integral (c := c) hv hγ hξ hξp hξΦ hsrc hconv
     ha h hA
-  have hint :
-      ∫ t in (0 : ℝ)..1, H t (γ.extend (Int.fract t)) = ∫ t in (0 : ℝ)..1, H t (γ.extend t) :=
-    intervalIntegral.integral_congr fun t ht ↦ by
-      rw [uIcc_of_le zero_le_one] at ht
-      rcases ht.2.lt_or_eq with ht₁ | rfl
-      · rw [Int.fract_eq_self.2 ⟨ht.1, ht₁⟩]
-      · simp
-  rw [SphericalCapClass.action_eq_neg_area_add, ← SphericalCapClass.area_sub_area ha h, hint,
-    harea]
+  rw [SphericalCapClass.action_eq_neg_area_add, ← SphericalCapClass.area_sub_area ha h,
+    γ.intervalIntegral_extend_fract, harea]
   simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
   linear_combination -(∫ z, ω.val (v z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (1, 0),
     mfderiv 𝓘(ℝ, ℝ × ℝ) I v z (0, 1)]) * (endSign_mul_endSign p)
