@@ -73,6 +73,7 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves`, `Complex.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Real.doubleFactorial_add_two_mul_mul_Gamma` — `(y + 2j)‼ Γ(y/2 + 1) = y‼ 2^j Γ(y/2 + 1 + j)`.
 * `Complex.Gamma_three_halves_eq_Gamma_one_half_div_two` — `Γ(3 / 2) = Γ(1 / 2) / 2` in `ℂ`.
 * `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
   values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
@@ -286,6 +287,20 @@ theorem Gamma_three_halves : Gamma (3 / 2) = √π / 2 := by
       pow_one]
     ring
   rwa [harg, hval] at h
+
+/-- Double factorials of equal parity as a quotient of Gamma values:
+`(y + 2j)‼ Γ(y/2 + 1) = y‼ 2^j Γ(y/2 + 1 + j)`, that is, `(y + 2j)‼ / y‼ = 2^j (y/2 + 1)ⱼ`. -/
+theorem doubleFactorial_add_two_mul_mul_Gamma (y j : ℕ) :
+    ((y + 2 * j)‼ : ℝ) * Gamma (y / 2 + 1) = y‼ * 2 ^ j * Gamma (y / 2 + 1 + j) := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have hpos : 0 < (y : ℝ) / 2 + 1 + j := by positivity
+    rw [show y + 2 * (j + 1) = y + 2 * j + 2 by ring, Nat.doubleFactorial_add_two, Nat.cast_mul,
+      mul_assoc, ih]
+    push_cast
+    rw [← add_assoc, Gamma_add_one hpos.ne']
+    ring
 
 /-- **Euler's limit formula in ratio form.** For every real `s`, `Γ(n + 1 + s)` is asymptotic to
 `n ^ s * n!` as the natural number `n` tends to infinity: the case `x = n` of
