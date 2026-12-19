@@ -59,16 +59,16 @@ variable [FiniteDimensional ℝ EM] [T2Space M] [ENat.LEInfty n] [IsManifold I n
   [VectorBundle ℝ V E] [ContMDiffVectorBundle n V E I]
 
 /-- **Fibre maps moving sections isometrically are isometric.** If the fibre maps
-`κ g y : E_{(α g)⁻¹ y} → E_y` move the smooth sections of `E` as the isometries `Φ g y` of an
-isometric bundle action, the diffeomorphisms `α g` acting as `g`, then they preserve the norms. -/
-theorem norm_apply_eq_of_forall_apply_eq {α : G → M ≃ₘ^n⟮I, I⟯ M}
-    {κ : ∀ (g : G) (y : M), E ((α g).symm y) →L[ℂ] E y}
-    (hαG : ∀ g y, (α g).symm y = g⁻¹ • y) (Φ : IsometricBundleAction ℂ V E G)
-    (hκΦ : ∀ g (s : Cₛ^n⟮I; V, E⟯) y, κ g y (s ((α g).symm y)) = Φ g y (s (g⁻¹ • y)))
-    (g : G) (y : M) (f : E ((α g).symm y)) : ‖κ g y f‖ = ‖f‖ := by
+`κ g y : E_{a g y} → E_y` move the smooth sections of `E` as the isometries `Φ g y` of an
+isometric bundle action, the maps `a g` acting as `g⁻¹`, then they preserve the norms. -/
+theorem norm_apply_eq_of_forall_apply_eq {a : G → M → M}
+    {κ : ∀ (g : G) (y : M), E (a g y) →L[ℂ] E y}
+    (ha : ∀ g y, a g y = g⁻¹ • y) (Φ : IsometricBundleAction ℂ V E G)
+    (hκΦ : ∀ g (s : Cₛ^n⟮I; V, E⟯) y, κ g y (s (a g y)) = Φ g y (s (g⁻¹ • y)))
+    (g : G) (y : M) (f : E (a g y)) : ‖κ g y f‖ = ‖f‖ := by
   obtain ⟨s, hs, hsf⟩ := FiberBundle.exists_contMDiff_section_eq I V n f
   have h := hκΦ g ⟨s, hs⟩ y
   simp only [ContMDiffSection.coeFn_mk] at h
-  rw [← hsf, h, LinearIsometry.norm_map, hαG]
+  rw [← hsf, h, LinearIsometry.norm_map, ha]
 
 end TauCeti.IsometricBundleAction
