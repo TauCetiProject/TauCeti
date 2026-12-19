@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.PrimitiveElement
 
+import TauCeti.RingTheory.UniqueFactorizationDomain.GCDMonoid
+
 /-!
 # Irreducible polynomials over finite fields
 
@@ -27,6 +29,8 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   from `X`.
 * `Polynomial.mem_normalizedFactors_X_pow_card_pow_sub_X_iff`: for `n ≠ 0`, the normalized factors
   of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
+* `Polynomial.gcd_X_pow_card_pow_sub_X_eq_prod`: for `f` squarefree, `gcd (X ^ q ^ i - X) f` is
+  the product of the monic irreducible factors of `f` whose degree divides `i`.
 * `Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank`: an irreducible polynomial over a
   field has a root in every finite field extension whose degree its degree divides.
 * `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
@@ -61,6 +65,18 @@ theorem mem_normalizedFactors_X_pow_card_pow_sub_X_iff {K : Type*} [Field K] [Fi
     (X_pow_sub_X_ne_zero (Nat.one_lt_pow hn Finite.one_lt_card))]
   exact ⟨fun ⟨hi, hm, hd⟩ ↦ ⟨hm, hi, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mpr hd⟩,
     fun ⟨hm, hi, hd⟩ ↦ ⟨hi, hm, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp hd⟩⟩
+
+/-- For `f` squarefree over a field with `q` elements, `gcd (X ^ q ^ i - X) f` is the product of
+the monic irreducible factors of `f` whose degree divides `i`. -/
+theorem gcd_X_pow_card_pow_sub_X_eq_prod {K : Type*} [Field K] [Finite K] [DecidableEq K]
+    {f : K[X]} (hsq : Squarefree f) (i : ℕ) :
+    gcd (X ^ Nat.card K ^ i - X) f =
+      ((UniqueFactorizationMonoid.normalizedFactors f).filter (·.natDegree ∣ i)).prod := by
+  classical
+  rw [UniqueFactorizationMonoid.gcd_eq_prod_filter_normalizedFactors hsq]
+  exact congrArg Multiset.prod <| Multiset.filter_congr fun g hg ↦
+    (UniqueFactorizationMonoid.irreducible_of_normalized_factor g
+      hg).natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.symm
 
 end Polynomial
 
