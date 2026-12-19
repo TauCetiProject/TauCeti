@@ -31,8 +31,10 @@ and it survives subtracting the pull-back of any form along maps close to `0`
 variable. Its part that is complex linear in both variables,
 `B₁ (u, v) = (B (u, v) - i B (i u, v)) / 2` (`TauCeti.AppellHumbertData.complexBilinearPart`), is
 symmetric because the real part of `B` is; so `B - B₁`
-(`TauCeti.AppellHumbertData.hermitianPart`) has the same Riemann form as `B`, and its real part on
-the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum this grows like `‖u‖²`.
+(`TauCeti.AppellHumbertData.hermitianPart`) has the same Riemann form as `B`, is Hermitian,
+`conj ((B - B₁) (u, v)) = (B - B₁) (v, u)` (`TauCeti.AppellHumbertData.conj_hermitianPart_apply`),
+and its real part on the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum this
+grows like `‖u‖²`.
 
 ## Main declarations
 
@@ -68,7 +70,7 @@ Anthropic, PBC).
 public section
 
 open Complex
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace ContinuousLinearMap
 
@@ -437,6 +439,23 @@ theorem hermitianPart_sub_hermitianPart (u v : V) :
     D.hermitianPart v u - D.hermitianPart u v = 2 * π * I * D.riemannForm u v := by
   rw [hermitianPart_apply, hermitianPart_apply, D.complexBilinearPart_comm v u, ← D.form_sub_form]
   ring
+
+/-- The Hermitian part of `B` is Hermitian: `conj ((B - B₁) (u, v)) = (B - B₁) (v, u)`. -/
+theorem conj_hermitianPart_apply (u v : V) :
+    conj (D.hermitianPart u v) = D.hermitianPart v u := by
+  have h1 := D.re_form_comm (I • u) (I • v)
+  have h2 := D.re_form_I_smul v u
+  have h3 := D.re_form_I_smul u v
+  simp only [(D.form _).map_smul, smul_eq_mul, mul_re, I_re, I_im, zero_mul, one_mul,
+    zero_sub] at h1
+  rw [hermitianPart_apply, hermitianPart_apply, complexBilinearPart_apply,
+    complexBilinearPart_apply]
+  apply Complex.ext
+  · simp only [conj_re, sub_re, div_ofNat_re, mul_re, I_re, I_im, zero_mul, one_mul, zero_sub,
+      D.re_form_comm u v]
+    linarith
+  · simp only [conj_im, sub_im, div_ofNat_im, mul_im, I_re, I_im, zero_mul, one_mul, zero_add]
+    linarith
 
 /-- On the diagonal, the real part of the Hermitian part of `B` is `π E (i u, u)`. -/
 theorem re_hermitianPart_self (u : V) : (D.hermitianPart u u).re = π * D.riemannForm (I • u) u := by
