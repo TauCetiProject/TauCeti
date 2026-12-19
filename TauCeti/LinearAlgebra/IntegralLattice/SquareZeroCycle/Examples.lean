@@ -15,7 +15,8 @@ import TauCeti.Data.ZMod.Two
 # Square-zero cycles in hyperbolic planes
 
 The hyperbolic plane and its orthogonal sum with itself admit square-zero cycles of lengths
-one and two, respectively.
+one and two, respectively. The length-two cycle in `U ⊕ U` has an explicit splitting
+`e = (f₁, 0)` and its cyclic shift acts nontrivially.
 -/
 
 public section

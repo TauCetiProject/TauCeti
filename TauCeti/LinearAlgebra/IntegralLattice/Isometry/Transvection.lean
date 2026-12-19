@@ -60,8 +60,9 @@ isotropic vector is outside the radical of the form is trivial
 * `TauCeti.IntegralLattice.not_isOfFinOrder_eichlerTransvection`: if `u` is not in the radical of
   the form and `w ∉ ℚ ∙ u`, then `E_{u,w}` has infinite order.
 * `TauCeti.IntegralLattice.exists_eichlerTransvection_eq_iff_of_integralForm_eq_one` and
-  `TauCeti.IntegralLattice.exists_eichlerTransvection_eq_iff`: an isometry fixing a primitive
-  isotropic vector `u` and acting trivially on `u^⊥ / ℤu` is an Eichler transvection `E_{u,w}`.
+  `TauCeti.IntegralLattice.exists_eichlerTransvection_eq_iff`: given `e` with `B(u,e) = 1` (e.g.
+  when `L` is unimodular and `u` primitive), an isometry fixing the isotropic vector `u` and acting
+  trivially on `u^⊥ / ℤu` is an Eichler transvection `E_{u,w}`.
 * `TauCeti.IntegralLattice.infinite_specialOrthogonalGroup_of_not_anisotropic` and
   `TauCeti.IntegralLattice.infinite_isometry_of_not_anisotropic`: a nondegenerate lattice of rank
   at least three whose rational norm form is isotropic has infinite `SO(L)` and `O(L)`.
@@ -296,7 +297,8 @@ private theorem exists_eichlerTransvection_eq_of_eq_self_of_sub_mem_span
     simp only [map_add, LinearMap.add_apply, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
       hue, heu, hu0, hw₀e, hwe, hw₀u, hwu, hww] at hnorm
     linarith
-  let w : L.evenOrthogonal u := ⟨w₀, mem_evenOrthogonal_iff.mpr ⟨hw₀u, ⟨-a, by rw [hw₀_norm]; ring⟩⟩⟩
+  let w : L.evenOrthogonal u :=
+    ⟨w₀, mem_evenOrthogonal_iff.mpr ⟨hw₀u, ⟨-a, by rw [hw₀_norm]; ring⟩⟩⟩
   refine ⟨w, Isometry.carrierEquiv_injective (LinearEquiv.toLinearMap_injective ?_)⟩
   apply LinearMap.ext_on (s := (Submodule.span ℤ {u, e} : Set L) ∪ (P : Set L))
   · rw [Submodule.span_union, Submodule.span_eq, Submodule.span_eq, hcompl.sup_eq_top]

@@ -118,6 +118,18 @@ theorem one_def : (1 : Isometry L L) = refl L := (rfl)
 
 theorem mul_def (f g : Isometry L L) : f * g = g.trans f := (rfl)
 
+@[simp]
+theorem carrierEquiv_mul_apply (f g : Isometry L L) (x : L) :
+    (f * g).carrierEquiv x = f.carrierEquiv (g.carrierEquiv x) := by
+  rw [mul_def, carrierEquiv_trans, LinearEquiv.trans_apply]
+
+/-- Every natural power of a self-isometry fixes its fixed points. -/
+theorem carrierEquiv_pow_apply_of_fixed {f : Isometry L L} {x : L}
+    (hx : f.carrierEquiv x = x) (m : ℕ) : (f ^ m).carrierEquiv x = x := by
+  induction m with
+  | zero => simp [one_def]
+  | succ m ih => rw [pow_succ', carrierEquiv_mul_apply, ih, hx]
+
 theorem inv_def (f : Isometry L L) : f⁻¹ = f.symm := (rfl)
 
 /-- The rational linear equivalence underlying a product `f * g` of self-isometries is the
