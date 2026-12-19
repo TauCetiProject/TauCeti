@@ -45,89 +45,14 @@ section Semiring
 
 variable (ν : I →₀ ℕ) (k : Type*) [CommSemiring k]
 
-/-- Permutations act simultaneously on strand variables and sequences of content `ν`. -/
-def contentSequencePolynomialAction : Equiv.Perm (Fin ν.degree) →*
-    ((Seq ν → MvPolynomial (Fin ν.degree) k) ≃ₐ[k]
-      (Seq ν → MvPolynomial (Fin ν.degree) k)) where
-  toFun w :=
-    (AlgEquiv.piCongrRight fun _ : Seq ν => MvPolynomial.renameEquiv k w).trans
-      (AlgEquiv.piCongrLeft' k (fun _ : Seq ν => MvPolynomial (Fin ν.degree) k)
-        (MulAction.toPerm w))
-  map_one' := by ext f i; simp [MulAction.toPerm]
-  map_mul' w v := by
-    ext f i
-    simp [MulAction.toPerm, rename_rename, mul_smul]
-
-/-- The value on a target sequence is the renamed polynomial at its inverse translate. -/
-@[simp]
-theorem contentSequencePolynomialAction_apply (w : Equiv.Perm (Fin ν.degree))
-    (f : Seq ν → MvPolynomial (Fin ν.degree) k) (i : Seq ν) :
-    contentSequencePolynomialAction ν k w f i = rename w (f (w⁻¹ • i)) := (rfl)
-
-open Classical in
-/-- The action carries a single summand to the permuted sequence. -/
-@[simp]
-theorem contentSequencePolynomialAction_single (w : Equiv.Perm (Fin ν.degree))
-    (i : Seq ν) (p : MvPolynomial (Fin ν.degree) k) :
-    contentSequencePolynomialAction ν k w (Pi.single i p) =
-      Pi.single (w • i) (rename w p) := by
-  classical
-  ext j
-  simp only [contentSequencePolynomialAction_apply, Pi.single_apply,
-    inv_smul_eq_iff]
-  split_ifs <;> simp_all
+/-- The simultaneous action on strand variables and labels of the prescribed content. -/
+abbrev contentSequencePolynomialAction :=
+  labelPolynomialAction k (Seq ν) ν.degree (MulAction.toPermHom _ _)
 
 /-- The fixed-content polynomial–nilCoxeter algebra, with its regular-operator realization. -/
 abbrev contentPolynomialNilCoxeterAlgebra :=
-  (permCoxeterSystem ν.degree).skewNilCoxeterAlgebra (contentSequencePolynomialAction ν k)
-
-/-- A polynomial on one sequence summand followed by the standard nilCoxeter element. -/
-def contentPolynomialNilCoxeterTerm (i : Seq ν) (w : Equiv.Perm (Fin ν.degree)) :
-    MvPolynomial (Fin ν.degree) k →ₗ[k] contentPolynomialNilCoxeterAlgebra ν k := by
-  classical
-  exact (LinearMap.single k (fun _ : Seq ν => MvPolynomial (Fin ν.degree) k) i).smulRight
-    ((permCoxeterSystem ν.degree).skewNilCoxeterT (contentSequencePolynomialAction ν k) w)
-
-open Classical in
-/-- A term is a single polynomial coefficient times a standard nilCoxeter element. -/
-theorem contentPolynomialNilCoxeterTerm_apply (i : Seq ν) (w : Equiv.Perm (Fin ν.degree))
-    (p : MvPolynomial (Fin ν.degree) k) :
-    contentPolynomialNilCoxeterTerm ν k i w p =
-      (Pi.single i p : Seq ν → MvPolynomial (Fin ν.degree) k) •
-        (permCoxeterSystem ν.degree).skewNilCoxeterT (contentSequencePolynomialAction ν k) w := by
-  classical
-  rfl
-
-open Classical in
-/-- Terms multiply precisely when their intermediate labels match and their lengths add. -/
-theorem contentPolynomialNilCoxeterTerm_mul (i j : Seq ν)
-    (u v : Equiv.Perm (Fin ν.degree)) (p q : MvPolynomial (Fin ν.degree) k) :
-    contentPolynomialNilCoxeterTerm ν k i u p * contentPolynomialNilCoxeterTerm ν k j v q =
-      if (permCoxeterSystem ν.degree).length (u * v) =
-          (permCoxeterSystem ν.degree).length u + (permCoxeterSystem ν.degree).length v ∧
-          i = u • j then
-        contentPolynomialNilCoxeterTerm ν k i (u * v) (p * rename u q) else 0 := by
-  classical
-  rw [contentPolynomialNilCoxeterTerm_apply, contentPolynomialNilCoxeterTerm_apply,
-    CoxeterSystem.smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT,
-    contentSequencePolynomialAction_single, ← Pi.single_mul_left]
-  split_ifs <;> simp_all [contentPolynomialNilCoxeterTerm_apply]
-
-/-- Monomials on single sequence summands followed by permutations form a basis. -/
-def contentPolynomialNilCoxeterBasis :
-    Basis ((Σ _ : Seq ν, Fin ν.degree →₀ ℕ) × Equiv.Perm (Fin ν.degree)) k
-      (contentPolynomialNilCoxeterAlgebra ν k) :=
-  (Pi.basis fun _ : Seq ν => MvPolynomial.basisMonomials (Fin ν.degree) k).smulTower
-    ((permCoxeterSystem ν.degree).skewNilCoxeterBasis (contentSequencePolynomialAction ν k))
-
-/-- The basis vectors are the monomial–permutation terms. -/
-@[simp]
-theorem contentPolynomialNilCoxeterBasis_apply (i : Seq ν) (a : Fin ν.degree →₀ ℕ)
-    (w : Equiv.Perm (Fin ν.degree)) :
-    contentPolynomialNilCoxeterBasis ν k (⟨i, a⟩, w) =
-      contentPolynomialNilCoxeterTerm ν k i w (monomial a 1) := by
-  classical
-  simp [contentPolynomialNilCoxeterBasis, contentPolynomialNilCoxeterTerm_apply]
+  (permCoxeterSystem ν.degree).skewNilCoxeterAlgebra
+    (contentSequencePolynomialAction ν k)
 
 section Restriction
 
@@ -148,9 +73,12 @@ private theorem restrictedNilCoxeterCoeff_action (w : Equiv.Perm (Fin ν.degree)
   simp only [AlgHom.comp_apply]
   congr 1
   funext i
-  simp only [AlgHom.pi_apply, Pi.evalAlgHom_apply, sequencePolynomialAction_apply,
-    contentSequencePolynomialAction_apply]
-  congr 2
+  simp only [AlgHom.pi_apply, Pi.evalAlgHom_apply]
+  rw [sequencePolynomialAction_apply, labelPolynomialAction_apply]
+  apply congrArg (rename w)
+  apply congrArg f
+  funext r
+  simp [MulAction.toPermHom, MulAction.toPerm, Seq.smul_apply]
 
 /-- Restriction of the all-sequence polynomial–nilCoxeter model to one content.
 It restricts coefficient families and preserves the standard nilCoxeter elements. -/
@@ -185,33 +113,37 @@ theorem restrictPolynomialNilCoxeter_skewNilCoxeterT (w : Equiv.Perm (Fin ν.deg
       (permCoxeterSystem ν.degree).skewNilCoxeterT (contentSequencePolynomialAction ν k) w :=
   CoxeterSystem.skewNilCoxeterLift_skewNilCoxeterT ..
 
-open Classical in
 /-- Restriction sends a term with a fixed-content label to the corresponding fixed-content term. -/
 @[simp]
 theorem restrictPolynomialNilCoxeter_polynomialNilCoxeterTerm (i : Seq ν)
     (w : Equiv.Perm (Fin ν.degree))
     (p : MvPolynomial (Fin ν.degree) k) :
-    restrictPolynomialNilCoxeter ν k (polynomialNilCoxeterTerm k I ν.degree i w p) =
-      contentPolynomialNilCoxeterTerm ν k i w p := by
+    restrictPolynomialNilCoxeter ν k
+        (polynomialNilCoxeterTerm k (Fin ν.degree → I) ν.degree
+          (sequenceLabelAction ν.degree I) i w p) =
+      polynomialNilCoxeterTerm k (Seq ν) ν.degree (MulAction.toPermHom _ _) i w p := by
   classical
-  rw [polynomialNilCoxeterTerm_apply, contentPolynomialNilCoxeterTerm_apply,
-    ← CoxeterSystem.skewNilCoxeterCoeff_mul, map_mul,
-    restrictPolynomialNilCoxeter_skewNilCoxeterCoeff, restrictPolynomialNilCoxeter_skewNilCoxeterT,
-    CoxeterSystem.skewNilCoxeterCoeff_mul]
+  rw [polynomialNilCoxeterTerm_apply, polynomialNilCoxeterTerm_apply,
+    restrictPolynomialNilCoxeter, CoxeterSystem.skewNilCoxeterLift_smul_skewNilCoxeterT,
+    restrictedNilCoxeterCoeff, AlgHom.comp_apply, CoxeterSystem.skewNilCoxeterCoeff_mul]
   congr 1
-  ext j
-  simp only [Pi.single_apply]
-  have h : (j : Fin ν.degree → I) = i ↔ j = i := Subtype.val_injective.eq_iff
-  simp only [h]
+  apply funext
+  intro j
+  simp only [AlgHom.pi_apply, Pi.evalAlgHom_apply, Pi.single_apply]
+  congr 1
+  exact propext ⟨fun h => Seq.ext (congrFun h), congrArg (fun j : Seq ν => (j : Fin ν.degree → I))⟩
 
 /-- Every fixed-content term, hence every element of the model, lifts to the all-sequence model. -/
 theorem restrictPolynomialNilCoxeter_surjective :
     Function.Surjective (restrictPolynomialNilCoxeter ν k) := by
   suffices h : LinearMap.range (restrictPolynomialNilCoxeter ν k).toLinearMap = ⊤ from
     LinearMap.range_eq_top.mp h
-  rw [eq_top_iff, ← (contentPolynomialNilCoxeterBasis ν k).span_eq, Submodule.span_le]
+  rw [eq_top_iff,
+    ← (polynomialNilCoxeterBasis k (Seq ν) ν.degree (MulAction.toPermHom _ _)).span_eq,
+    Submodule.span_le]
   rintro _ ⟨⟨⟨i, a⟩, w⟩, rfl⟩
-  exact ⟨polynomialNilCoxeterTerm k I ν.degree i w (monomial a 1), by simp⟩
+  exact ⟨polynomialNilCoxeterTerm k (Fin ν.degree → I) ν.degree
+    (sequenceLabelAction ν.degree I) i w (monomial a 1), by simp⟩
 
 end Restriction
 
@@ -224,9 +156,7 @@ variable (ν : I →₀ ℕ) (k : Type*) [CommRing k]
 /-- The fixed-content polynomial–nilCoxeter model is free over invariant polynomial families. -/
 instance instFreeContentPolynomialNilCoxeter :
     Free (contentPolynomialInvariants ν k) (contentPolynomialNilCoxeterAlgebra ν k) :=
-  .of_basis ((Free.chooseBasis (contentPolynomialInvariants ν k)
-    (Seq ν → MvPolynomial (Fin ν.degree) k)).smulTower
-      ((permCoxeterSystem ν.degree).skewNilCoxeterBasis (contentSequencePolynomialAction ν k)))
+  Module.Free.trans (S := Seq ν → MvPolynomial (Fin ν.degree) k)
 
 /-- The fixed-content model is finite over invariant polynomial families. -/
 instance instFiniteContentPolynomialNilCoxeter :
@@ -235,7 +165,7 @@ instance instFiniteContentPolynomialNilCoxeter :
 
 /-- Over a nonzero ring the model has rank `(ν.degree!)²` over invariant polynomial families. -/
 @[simp]
-theorem finrank_contentPolynomialNilCoxeter [Nontrivial k] :
+theorem finrank_contentPolynomialNilCoxeterAlgebra [Nontrivial k] :
     finrank (contentPolynomialInvariants ν k) (contentPolynomialNilCoxeterAlgebra ν k) =
       ν.degree.factorial ^ 2 := by
   rw [← Module.finrank_mul_finrank (contentPolynomialInvariants ν k)
