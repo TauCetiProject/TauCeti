@@ -39,6 +39,11 @@ open InnerProductSpace
 
 namespace TauCeti
 
+/-- The squared nonnegative norm is the real self-inner product viewed in `ℝ≥0`. -/
+theorem nnNorm_sq_eq_toNNReal_inner {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (x : E) : ‖x‖₊ ^ 2 = (⟪x, x⟫_ℝ).toNNReal := by
+  rw [real_inner_self_eq_norm_sq, Real.toNNReal_pow (norm_nonneg _), norm_toNNReal]
+
 variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- The inner product of two finite linear combinations is a double sum of pairwise inner
