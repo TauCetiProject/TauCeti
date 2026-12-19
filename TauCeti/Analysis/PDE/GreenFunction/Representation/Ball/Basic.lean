@@ -9,6 +9,8 @@ public import TauCeti.Analysis.PDE.GreenFunction.Representation.Rescaled
 public import TauCeti.Analysis.PDE.TorsionFunction.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
+import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
+import TauCeti.MeasureTheory.Integral.Kernel.Potential
 
 /-!
 # Green's representation formula on the unit ball
@@ -117,12 +119,13 @@ variable {n : ℕ}
 
 /-- **The Green operator on `L¹` of the unit ball.** For `g` integrable on the unit ball, the
 function `(x, y) ↦ G(x, y) g(y)` is integrable on the square of the ball. -/
-theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+theorem integrable_ballGreenKernel_mul [Nonempty (Fin n)] {g : EuclideanSpace ℝ (Fin n) → ℝ}
     (hg : IntegrableOn g (ball 0 1)) :
-    Integrable (Function.uncurry fun x y => ballGreenKernel (n + 1) x y * g y)
+    Integrable (Function.uncurry fun x y => ballGreenKernel n x y * g y)
       ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) := by
-  simpa only [rescaledBallGreenKernel_zero_one] using
-    integrable_rescaledBallGreenKernel_mul (c := 0) (R := 1) hg
+  obtain ⟨C, hC⟩ := exists_abs_ballGreenKernel_le n
+  exact (locallyIntegrable_newtonianKernel n).integrable_uncurry_mul_of_abs_le
+    measurableSet_ball isBounded_ball (measurable_ballGreenKernel _).aestronglyMeasurable hC hg
 
 /-- For a pole in the open unit ball, the corrector is integrable on the ball. -/
 private theorem integrableOn_ball_ballGreenCorrector {x : EuclideanSpace ℝ (Fin n)}
