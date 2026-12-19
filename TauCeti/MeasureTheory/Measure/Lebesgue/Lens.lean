@@ -55,7 +55,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- The heights of the points of a planar disc of radius `R ≥ 0` along a unit vector `e`, measured
 from the centre, are distributed with the length `2 √(R² - s²)` of the chord at height `s` as
 density. -/
-theorem volume_sep_inner_sub_mem_ball_of_finrank_eq_two (hV : finrank ℝ V = 2) (x : V) {R : ℝ}
+theorem volume_ball_sep_inner_sub_mem_of_finrank_eq_two (hV : finrank ℝ V = 2) (x : V) {R : ℝ}
     (hR : 0 ≤ R) {e : V} (he : ‖e‖ = 1) {I : Set ℝ} (hI : MeasurableSet I) :
     volume {z ∈ ball x R | ⟪e, z - x⟫ ∈ I} =
       ∫⁻ s in I, ENNReal.ofReal (2 * √(R ^ 2 - s ^ 2)) := by
@@ -89,7 +89,7 @@ theorem volume_ball_inter_setOf_lt_inner_of_finrank_eq_two (hV : finrank ℝ V =
     volume (ball x R ∩ {z | t < ⟪e, z - x⟫}) =
       ENNReal.ofReal (R ^ 2 * arccos (t / R) - t * √(R ^ 2 - t ^ 2)) := by
   rw [← setLIntegral_Ioi_two_mul_sqrt hR t]
-  convert volume_sep_inner_sub_mem_ball_of_finrank_eq_two hV x hR he
+  convert volume_ball_sep_inner_sub_mem_of_finrank_eq_two hV x hR he
     (measurableSet_Ioi (a := t)) using 2
   ext z
   simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi]
