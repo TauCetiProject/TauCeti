@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Trans
 public import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 public import TauCeti.FieldTheory.FunctionField.Elliptic.Weierstrass.Model
 public import TauCeti.FieldTheory.FunctionField.Place.Existence
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Automorphisms of elliptic function fields
@@ -65,6 +66,8 @@ when a rational place has finite orbit (Rosenlicht, §3, p. 5).
   translation fixes a place of degree one.
 * `TauCeti.Place.IsWeierstrassCoordinates.finite_stabilizer`: an elliptic Weierstrass model
   implies finiteness of every rational-place stabilizer, even over imperfect constants.
+* `TauCeti.Place.IsWeierstrassCoordinates.finite_iff_finite_orbit`: with an elliptic Weierstrass
+  model, a subgroup is finite exactly when a rational place has finite orbit.
 * `TauCeti.Place.finite_stabilizer_of_genus_eq_one`: over a perfect field, a rational-place
   stabilizer in a genus-one function field is finite.
 * `TauCeti.Place.finite_iff_finite_orbit_of_genus_eq_one`: a subgroup is finite exactly when a
@@ -89,7 +92,7 @@ public section
 
 namespace TauCeti
 
-open AlgebraicGeometry WeierstrassCurve MulAction
+open AlgebraicGeometry WeierstrassCurve _root_.MulAction
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
@@ -220,7 +223,8 @@ theorem translationHom_smul_eq_self_iff {Q : Place k F} (hQ : Q.degree = 1)
   · intro hc
     have heq := h.divisorClass_pointDifference_translationHom_smul hF hP c hQ
     rw [hc, WeilDivisor.pointDifference_self, map_zero] at heq
-    exact Multiplicative.toAdd.injective (Subtype.ext heq.symm)
+    refine toAdd_eq_zero.mp (Subtype.ext ?_)
+    rw [← heq, ZeroMemClass.coe_zero]
   · rintro rfl
     simp
 
@@ -235,19 +239,22 @@ theorem finite_stabilizer (h : P.IsWeierstrassCoordinates W x y)
   let T := (h.translationHom hF hP).range
   have : T.FiniteIndex := h.finiteIndex_range_translationHom hF hP
   have hbot : T.comap S.subtype = ⊥ := by
-    apply eq_bot_iff.mpr
-    intro σ hσ
-    obtain ⟨c, hc⟩ := MonoidHom.mem_range.mp (Subgroup.mem_comap.mp hσ)
-    have hfix : h.translationHom hF hP c • Q = Q := by
-      rw [hc]
-      exact mem_stabilizer_iff.mp σ.property
-    have hc1 := (h.translationHom_smul_eq_self_iff hF hP hQ c).mp hfix
-    rw [Subgroup.mem_bot]
-    apply Subtype.ext
-    simpa [hc1] using hc.symm
+    rw [Subgroup.comap_subtype, Subgroup.subgroupOf_eq_bot, Subgroup.disjoint_def]
+    intro σ hσT hσ
+    obtain ⟨c, rfl⟩ := MonoidHom.mem_range.mp hσT
+    rw [(h.translationHom_smul_eq_self_iff hF hP hQ c).mp (mem_stabilizer_iff.mp hσ), map_one]
   have : (T.comap S.subtype).FiniteIndex := inferInstance
   rw [hbot] at this
   exact Subgroup.finiteIndex_bot_iff.mp this
+
+omit [DecidableEq k] in
+/-- For a function field with an elliptic Weierstrass model, a subgroup of automorphisms is finite
+exactly when the orbit of a rational place is finite, even over an imperfect constant field. -/
+theorem finite_iff_finite_orbit (h : P.IsWeierstrassCoordinates W x y)
+    (hF : IsFunctionField k F) (hP : P.degree = 1) {Q : Place k F} (hQ : Q.degree = 1)
+    (H : Subgroup (F ≃ₐ[k] F)) : Finite H ↔ (orbit H Q).Finite := by
+  have := h.finite_stabilizer hF hP hQ
+  exact H.finite_iff_finite_orbit_of_finite_stabilizer
 
 end Place.IsWeierstrassCoordinates
 
@@ -300,16 +307,8 @@ exactly when the orbit of a rational place is finite. -/
 theorem finite_iff_finite_orbit_of_genus_eq_one [PerfectField k] (P : Place k F)
     (hF : IsFunctionField k F) (hg : genus k F = 1) (hP : P.degree = 1)
     (H : Subgroup (F ≃ₐ[k] F)) : Finite H ↔ (orbit H P).Finite := by
-  constructor
-  · intro hH
-    exact Finite.finite_mulAction_orbit P
-  · intro hOrbit
-    have := P.finite_stabilizer_of_genus_eq_one hF hg hP
-    have : Finite (stabilizer H P) := by
-      rw [← stabilizer_subgroupOf, ← Subgroup.comap_subtype]
-      exact Finite.of_injective _ (H.subtype.subgroupComap_injective _ Subtype.val_injective)
-    have := hOrbit.to_subtype
-    exact Finite.of_equiv _ (orbitProdStabilizerEquivGroup H P)
+  have := P.finite_stabilizer_of_genus_eq_one hF hg hP
+  exact H.finite_iff_finite_orbit_of_finite_stabilizer
 
 end Place
 
