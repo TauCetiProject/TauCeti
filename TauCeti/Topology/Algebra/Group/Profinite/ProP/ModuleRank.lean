@@ -95,10 +95,7 @@ theorem topologicalGeneratorRankNat_eq_finrank [IsMulTorsionFree A] (hA : IsProP
 /-- **Additivity of free ranks for a closed subgroup and its quotient.** In a topologically
 finitely generated abelian pro-`p` group the `ℤ_[p]`-ranks of the canonical modules of a
 closed subgroup and its quotient sum to that of the ambient group. These ranks count the
-free factors in the structure theorem, whether or not any of the groups has torsion.
-Apply `Submodule.finrank_quotient_add_finrank` to the submodule supplied by
-`IsProP.closedSubgroupSubmoduleOrderIso`, using `IsProP.subgroupContinuousLinearEquivModule`
-and `IsProP.quotientContinuousLinearEquivModule` to transport the ranks. -/
+free factors in the structure theorem, whether or not any of the groups has torsion. -/
 theorem finrank_quotient_add_finrank_subgroup (hA : IsProP p A)
     (hfg : IsTopologicallyFinitelyGenerated A) (H : ClosedSubgroup A) :
     letI := hA.module

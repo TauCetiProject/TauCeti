@@ -235,8 +235,7 @@ theorem isMulTorsionFree_quotient_iff_pow_mem (hA : IsProP p A) (H : ClosedSubgr
 
 /-- A topologically finitely generated torsion-free quotient of an abelian pro-`p` group
 by a closed subgroup admits a continuous group homomorphism section of the quotient
-projection. This follows from
-`IsProP.quotientMkLinear` and `LinearMap.exists_rightInverse_of_surjective`. -/
+projection. -/
 theorem exists_continuousMonoidHom_rightInverse_quotientMk (hA : IsProP p A)
     (H : ClosedSubgroup A) (hfg : IsTopologicallyFinitelyGenerated (A ⧸ H.toSubgroup))
     (hQ : IsMulTorsionFree (A ⧸ H.toSubgroup)) :

@@ -105,8 +105,7 @@ variable {p : ℕ} [Fact p.Prime] {M ι : Type*} [AddCommGroup M] [Module ℤ_[p
   {N : Submodule ℤ_[p] M} {r : ℕ}
 
 /-- The quotient by a submodule in normalized Smith form is topologically a product of the
-cyclic modules `ℤ_[p] / (p ^ a i)` and a free module of rank `Nat.card ι - r`.
-The cyclic factors are finite by `PadicInt.quotientSpanPowEquivZMod`. -/
+cyclic modules `ℤ_[p] / (p ^ a i)` and a free module of rank `Nat.card ι - r`. -/
 theorem nonempty_continuousLinearEquiv_quotient_padicInt [Finite ι]
     [TopologicalSpace M] [T2Space M] [ContinuousAdd M] [ContinuousSMul ℤ_[p] M]
     (snf : Basis.SmithNormalForm N ι r) (a : Fin r → ℕ)

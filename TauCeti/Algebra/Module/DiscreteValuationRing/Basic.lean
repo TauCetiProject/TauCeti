@@ -74,7 +74,7 @@ variable {R M : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   [AddCommMonoid M] [Module R M]
 
 /-- A module over a discrete valuation ring is torsion-free if and only if multiplication by
-a uniformizer is injective, by `IsDiscreteValuationRing.eq_unit_mul_pow_irreducible`. -/
+a uniformizer is injective. -/
 theorem isTorsionFree_iff_isSMulRegular_of_irreducible {ϖ : R} (hϖ : Irreducible ϖ) :
     _root_.Module.IsTorsionFree R M ↔ IsSMulRegular M ϖ := by
   refine ⟨fun h ↦ IsSMulRegular.of_ne_zero hϖ.ne_zero, fun h ↦ ⟨fun r hr ↦ ?_⟩⟩

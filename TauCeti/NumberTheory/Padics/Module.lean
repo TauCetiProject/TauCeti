@@ -274,8 +274,7 @@ theorem lift_cardinalMk_le_of_surjective_padicIntPi [Finite ι] (hf : Function.S
   simpa [rank_fun', Cardinal.mk_fintype] using LinearMap.lift_rank_le_of_surjective _ hl
 
 /-- A continuous surjective group homomorphism between finite powers of the additive group of p-adic
-integers of equal rank is injective. This follows from
-`OrzechProperty.injective_of_surjective_of_injective`. -/
+integers of equal rank is injective. -/
 theorem injective_of_surjective_padicIntPi [Finite ι] (hf : Function.Surjective f)
     (h : Cardinal.lift.{v} (Cardinal.mk ι) = Cardinal.lift.{u} (Cardinal.mk κ)) :
     Function.Injective f := by
