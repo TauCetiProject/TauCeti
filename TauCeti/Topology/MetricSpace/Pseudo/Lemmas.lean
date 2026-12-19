@@ -25,7 +25,10 @@ a positive-radius ball lying in that set (`TauCeti.exists_ball_subset_inter_ball
 
 For finitely many points with prescribed neighbourhoods, a single radius works for all the
 points. When the radius tends to zero along a filter, the parameter can be chosen from any set
-that meets every member of the filter (`Filter.Tendsto.exists_mem_forall_closedBall_subset`).
+that meets every member of the filter (`Filter.Tendsto.exists_mem_forall_closedBall_subset`). If
+the closed ball of radius `R` about `x` lies in `s` and `y → x` along a filter, then for `r < R` the
+closed balls of radius `r` about `y i` eventually lie in `s`
+(`Filter.Tendsto.eventually_closedBall_subset`).
 
 The frontier of the closed annulus `closedBall y R \ ball y r` lies on its two boundary spheres
 (`TauCeti.frontier_closedBall_sdiff_ball_subset`), and so does that of the open annulus
@@ -78,6 +81,14 @@ theorem _root_.Filter.Tendsto.exists_mem_forall_closedBall_subset {α ι : Type*
   have h : ∀ᶠ a in l, ∀ i, closedBall (x i) (r a) ⊆ U i :=
     eventually_all.mpr fun i ↦ hr.eventually (eventually_closedBall_subset (hU i))
   exact (hs.and_eventually h).exists
+
+/-- If the closed ball of radius `R` about `x` lies in `s` and `y → x` along `l`, then for every
+`r < R` the closed balls of radius `r` about `y i` eventually lie in `s`. -/
+theorem _root_.Filter.Tendsto.eventually_closedBall_subset {ι : Type*} {l : Filter ι}
+    {y : ι → X} {x : X} (hy : Tendsto y l (𝓝 x)) {s : Set X} {r R : ℝ}
+    (hs : closedBall x R ⊆ s) (hrR : r < R) : ∀ᶠ i in l, closedBall (y i) r ⊆ s :=
+  (Metric.tendsto_nhds.1 hy (R - r) (sub_pos.2 hrR)).mono fun _ hi ↦
+    (closedBall_subset_closedBall' (lt_sub_iff_add_lt'.1 hi).le).trans hs
 
 /-- If `g` is continuous at `x`, then for a neighbourhood `W` of `g x` and a finite set `Z`, some
 closed ball about `x` of positive radius is mapped into `W`, and meets `g ⁻¹' Z` only in points

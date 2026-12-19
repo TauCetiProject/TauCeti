@@ -9,9 +9,9 @@ public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Analysis.ODE.LyapunovPerron.VectorField
 public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
-import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.VectorField.Chart.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Local stable and unstable manifolds at a hyperbolic zero of a vector field
@@ -421,8 +421,7 @@ theorem exists_localStableGraph_tendstoUniformlyOn_fderiv_of_contMDiffAt :
       hφxs hWs0 hWs' (half_pos hR)
   -- The balls of radius `r` around `φ x` and around the nearby `φ (xs i)` lie in the chart target.
   have hball : ∀ᶠ i in l, closedBall (extChartAt I x (xs i)) r ⊆ (extChartAt I x).target :=
-    (Metric.tendsto_nhds.1 hφxs (R / 2) (half_pos hR)).mono fun i hi ↦
-      (closedBall_subset_closedBall' (by linarith)).trans hRt
+    hφxs.eventually_closedBall_subset hRt (by linarith : r < R)
   have hrt : closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target :=
     (closedBall_subset_closedBall (by linarith)).trans hRt
   refine ⟨r, hr, ρ, hρ, g, G, hrt, ?_, hg, ?_, hGg, hGg'⟩
@@ -469,8 +468,7 @@ theorem exists_localUnstableGraph_tendstoUniformlyOn_fderiv_of_contMDiffAt :
       hφxs hWs0 hWs' (half_pos hR)
   -- The balls of radius `r` around `φ x` and around the nearby `φ (xs i)` lie in the chart target.
   have hball : ∀ᶠ i in l, closedBall (extChartAt I x (xs i)) r ⊆ (extChartAt I x).target :=
-    (Metric.tendsto_nhds.1 hφxs (R / 2) (half_pos hR)).mono fun i hi ↦
-      (closedBall_subset_closedBall' (by linarith)).trans hRt
+    hφxs.eventually_closedBall_subset hRt (by linarith : r < R)
   have hrt : closedBall (extChartAt I x x) r ⊆ (extChartAt I x).target :=
     (closedBall_subset_closedBall (by linarith)).trans hRt
   -- `‖z - P z‖` is the norm of `(1 - P) z`, the truncation of the normed theorem.
@@ -510,31 +508,9 @@ private theorem coordinateFieldFamily_data {n : ℕ} (hn : 1 ≤ n)
         (c₀, extChartAt I x x) ∧
       mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c₀) (extChartAt I x x) = 0 ∧
       HasFDerivAt (mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c₀)) A (extChartAt I x x) := by
-  have hW := hV.contDiffAt_uncurry_mpullback_extChartAt_symm_self
-  -- The coordinate field of `V c₀` is the slice of the family at `c₀`.
-  have hW₀ : ContDiffAt ℝ n (mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c₀))
-      (extChartAt I x x) :=
-    hW.comp (extChartAt I x x) (contDiffAt_const.prodMk contDiffAt_id)
-  refine ⟨hW, ?_, ?_⟩
-  · rw [mpullback_extChartAt_symm_apply_eq_mfderiv (V c₀) (mem_extChartAt_source x)
-      (by simp only [I.range_eq_univ, univ_mem]), hx, map_zero]
-  · have hd := (hW₀.differentiableAt (by exact_mod_cast Nat.one_le_iff_ne_zero.1 hn)).hasFDerivAt
-    rwa [show A = fderiv ℝ (mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c₀)) (extChartAt I x x)
-      from ContinuousLinearMap.coe_injective (hA.trans (vectorFieldChartDerivative_def _ x))]
-
-omit [I.Boundaryless] [IsManifold I 1 M] [NormedSpace ℝ Λ] in
-/-- If `y` is continuous at `c₀` with `y c₀ = φ x`, and the closed ball of radius `R` around `φ x`
-lies in the chart target, then for `c` near `c₀` the closed ball of radius `r ≤ R / 2` around `y c`
-lies in the chart target as well. -/
-private theorem exists_forall_closedBall_subset_extChartAt_target {y : Λ → E} {R r δ : ℝ}
-    (hR : 0 < R) (hRt : closedBall (extChartAt I x x) R ⊆ (extChartAt I x).target)
-    (hrR : r ≤ R / 2) (hδ : 0 < δ) (hyc₀ : y c₀ = extChartAt I x x) (hy : ContinuousAt y c₀) :
-    ∃ δ' > 0, δ' ≤ δ ∧ ∀ c ∈ ball c₀ δ', closedBall (y c) r ⊆ (extChartAt I x).target := by
-  obtain ⟨δ₁, hδ₁, hy₁⟩ := Metric.continuousAt_iff.1 hy (R / 2) (half_pos hR)
-  refine ⟨min δ δ₁, lt_min hδ hδ₁, min_le_left _ _, fun c hc ↦ ?_⟩
-  have hdist : dist (y c) (extChartAt I x x) < R / 2 :=
-    hyc₀ ▸ hy₁ ((mem_ball.1 hc).trans_le (min_le_right _ _))
-  exact (closedBall_subset_closedBall' (by linarith)).trans hRt
+  -- The field `V c₀` is the slice of the family at `c₀`.
+  exact ⟨hV.contDiffAt_uncurry_mpullback_extChartAt_symm_self,
+    (coordinateField_data hn (hV.comp x (contMDiffAt_const.prodMk contMDiffAt_id)) hx hA).2⟩
 
 end TauCeti
 
@@ -599,12 +575,15 @@ theorem exists_localStableGraph_contDiffAt_prod_of_contMDiffAt :
       (V := fun c ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c)) hs hu hα hP hAP hn hWn hW0
       hWA (half_pos hR)
   -- Shrink the parameter ball so that the balls of radius `r` around the `y c` lie in the chart.
-  obtain ⟨δ', hδ', hδ'δ, hball⟩ := TauCeti.exists_forall_closedBall_subset_extChartAt_target hR
-    hRt hrR hδ hyc₀ (hgc c₀ (mem_ball_self hδ)).1.continuousAt
-  refine ⟨y, hyc₀, δ', hδ', r, hr, ρ, hρ, g, C, hg₀, fun c hc ↦ ?_,
+  have hy : Tendsto y (𝓝 c₀) (𝓝 (extChartAt I x x)) :=
+    hyc₀ ▸ (hgc c₀ (mem_ball_self hδ)).1.continuousAt.tendsto
+  obtain ⟨ε, hε, hball⟩ :=
+    Metric.eventually_nhds_iff_ball.1 (hy.eventually_closedBall_subset hRt (by linarith : r < R))
+  have hδ'δ : min δ ε ≤ δ := min_le_left _ _
+  refine ⟨y, hyc₀, min δ ε, lt_min hδ hε, r, hr, ρ, hρ, g, C, hg₀, fun c hc ↦ ?_,
     fun c hc ↦ hgn c (ball_subset_ball hδ'δ hc)⟩
   obtain ⟨hyn, hy0, huniq, hgL, hg0, hPg, hgP, hset, htend⟩ := hgc c (ball_subset_ball hδ'δ hc)
-  have hct := hball c hc
+  have hct := hball c (ball_subset_ball (min_le_right _ _) hc)
   have hset' := TauCeti.setOf_exists_isMIntegralCurveOn_mapsTo_eq_image (V := V c) hct
     self_mem_Ici fun z ↦ ‖P z‖ ≤ ρ
   rw [hset, image_image] at hset'
@@ -660,12 +639,15 @@ theorem exists_localUnstableGraph_contDiffAt_prod_of_contMDiffAt :
       (V := fun c ↦ mpullback 𝓘(ℝ, E) I (extChartAt I x).symm (V c)) hs hu hα hP hAP hn hWn hW0
       hWA (half_pos hR)
   -- Shrink the parameter ball so that the balls of radius `r` around the `y c` lie in the chart.
-  obtain ⟨δ', hδ', hδ'δ, hball⟩ := TauCeti.exists_forall_closedBall_subset_extChartAt_target hR
-    hRt hrR hδ hyc₀ (hgc c₀ (mem_ball_self hδ)).1.continuousAt
-  refine ⟨y, hyc₀, δ', hδ', r, hr, ρ, hρ, g, C, hg₀, fun c hc ↦ ?_,
+  have hy : Tendsto y (𝓝 c₀) (𝓝 (extChartAt I x x)) :=
+    hyc₀ ▸ (hgc c₀ (mem_ball_self hδ)).1.continuousAt.tendsto
+  obtain ⟨ε, hε, hball⟩ :=
+    Metric.eventually_nhds_iff_ball.1 (hy.eventually_closedBall_subset hRt (by linarith : r < R))
+  have hδ'δ : min δ ε ≤ δ := min_le_left _ _
+  refine ⟨y, hyc₀, min δ ε, lt_min hδ hε, r, hr, ρ, hρ, g, C, hg₀, fun c hc ↦ ?_,
     fun c hc ↦ hgn c (ball_subset_ball hδ'δ hc)⟩
   obtain ⟨hyn, hy0, huniq, hgL, hg0, hPg, hgP, hset, htend⟩ := hgc c (ball_subset_ball hδ'δ hc)
-  have hct := hball c hc
+  have hct := hball c (ball_subset_ball (min_le_right _ _) hc)
   -- `‖z - P z‖` is the norm of `(1 - P) z`, the truncation of the normed theorem.
   have hsub (z : E) : ‖(ContinuousLinearMap.id ℝ E - P) z‖ = ‖z - P z‖ := by
     rw [sub_apply, id_apply]
