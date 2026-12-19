@@ -47,6 +47,8 @@ together with its exact domain of summability and truncated power-series remaind
   `-log (1 - x)` and `-log (1 - x⁻¹)`.
 * `TauCeti.abs_log_mul_one_sub_sub_le`: scaled Taylor remainder bound for `log (c * (1 - u))` when
   `c > 0` and `|u| < 1`.
+* `TauCeti.abs_log_norm_one_add_le`: `|log ‖1 + w‖| ≤ -log (1 - ‖w‖)` for `‖w‖ < 1` in a normed
+  ring with `‖1‖ = 1`.
 * `Complex.norm_neg_log_one_sub_sub_le`: for complex `z` with `‖z‖ ≤ 1/2`, the remainder
   `-log (1 - z) - z` has norm at most `‖z‖ ^ 2`.
 
@@ -324,5 +326,19 @@ theorem abs_log_mul_one_sub_sub_le {c u : ℝ} (hc : 0 < c) (hu : |u| < 1) (n : 
   rw [log_mul hc.ne' h1u.ne']
   convert abs_log_sub_add_sum_range_le hu n using 2
   ring
+
+/-- In a normed ring with `‖1‖ = 1`, a perturbation `w` of `1` with `‖w‖ < 1` satisfies
+`|log ‖1 + w‖| ≤ -log (1 - ‖w‖)`, since `1 - ‖w‖ ≤ ‖1 + w‖ ≤ 1 + ‖w‖ ≤ (1 - ‖w‖)⁻¹`. -/
+theorem abs_log_norm_one_add_le {R : Type*} [SeminormedRing R] [NormOneClass R] {w : R}
+    (hw : ‖w‖ < 1) : |Real.log ‖1 + w‖| ≤ -Real.log (1 - ‖w‖) := by
+  have h1 : 0 < 1 - ‖w‖ := sub_pos.2 hw
+  have hlo : 1 - ‖w‖ ≤ ‖1 + w‖ := by simpa using norm_sub_norm_le (1 : R) (-w)
+  have hhi : ‖1 + w‖ ≤ 1 + ‖w‖ := by simpa using norm_add_le (1 : R) w
+  have hprod : Real.log ‖1 + w‖ + Real.log (1 - ‖w‖) ≤ 0 := by
+    rw [← Real.log_mul (h1.trans_le hlo).ne' h1.ne']
+    refine Real.log_nonpos (by positivity) ?_
+    nlinarith [mul_le_mul_of_nonneg_right hhi h1.le]
+  rw [abs_le]
+  exact ⟨by linarith [Real.log_le_log h1 hlo], by linarith⟩
 
 end TauCeti
