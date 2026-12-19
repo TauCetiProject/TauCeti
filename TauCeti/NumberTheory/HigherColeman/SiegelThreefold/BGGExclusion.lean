@@ -58,10 +58,8 @@ theorem mem_plusBGGSafeRegion_kostantRep_zero_of_siegelSlope_lt {m k₁ k₂ : �
   rintro v hv hv1 ⟨-, h⟩
   obtain rfl := (eq_one_or_eq_shortReflection_of_mem_parabolic hv).resolve_left hv1
   have h' := (siegelSlope_le_of_rootConeLE h).trans_lt hs
-  rw [map_add, siegelSlope_inv_kostantRep_smul_twoParabolicWeylVector, kostantRep_zero, inv_one,
-    one_mul, siegelSlope_shortReflection_smul_dotAction_shortReflection, ← Int.cast_add,
-    Int.cast_lt] at h'
-  simp at h'
-  omega
+  rw [map_add, siegelSlope_inv_kostantRep_smul_twoParabolicWeylVector, kostantRep_zero] at h'
+  simp [siegelSlope_shortReflection_smul_dotAction_shortReflection] at h'
+  linarith
 
 end TauCeti.SiegelThreefold

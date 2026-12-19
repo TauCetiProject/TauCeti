@@ -49,7 +49,8 @@ at least one of `λ ≥ a_an(w) - ν_v` and `λ ≥ a_an(w) + w⁻¹ 2ρ_nc - ν
 slope bounds for the weight `ν_v`, both inequalities hold for the slope of an eigencharacter of the
 column `v` twisted by `-ν_v`, so on this region every nonidentity column is excluded. The region
 for the `-` supports (`TauCeti.minusBGGSafeRegion`) uses the twisted `-` bounds `b_an(w) + ν_v`
-and `b_an(w) + w⁻¹ 2ρ_nc + ν_v`.
+and `b_an(w) + w⁻¹ 2ρ_nc + ν_v`; indexed by `κ`, it is the `-` test for the comparison whose target
+is the Serre dual weight `κ^∨`.
 
 The main results are:
 
@@ -68,8 +69,8 @@ The main results are:
 * **The `+` region in algebraic form**: `λ` lies in the `+` BGG exclusion region exactly when, for
   every `v ≠ 1` in `W_M`, at least one of `λ ≥ a_w(v · κ)` and `λ ≥ a_w(v · κ) + w⁻¹ 2ρ_nc` fails
   (`TauCeti.mem_plusBGGSafeRegion_iff_smul_dotAction`).
-* **The `-` region is the negative of the `+` region** (`TauCeti.minusBGGSafeRegion_eq_neg`): the
-  `-` exclusion at `λ` is the `+` exclusion at `-λ`, as Serre duality inverts eigencharacters.
+* **The `-` region is the negative of the `+` region** (`TauCeti.minusBGGSafeRegion_eq_neg`): for
+  the same `κ`, the `-` exclusion at `λ` is the `+` exclusion at `-λ`.
 * If `W_M` is trivial, both regions are everything (`TauCeti.plusBGGSafeRegion_eq_univ`,
   `TauCeti.minusBGGSafeRegion_eq_univ`). The `+` region is closed downwards and the `-` region
   upwards in cone dominance (`TauCeti.mem_plusBGGSafeRegion_of_rootConeLE`,
@@ -273,11 +274,14 @@ def plusBGGSafeRegion (w₀ w : P.weylGroup) (κ : M) : Set M :=
         P.rootConeLE b (analyticPlusSlopeBound P b w₀ w + w⁻¹ • twoParabolicWeylVector P b J -
           bggCharacter P b w₀ w v (stratumTorusWeight P b w₀ w κ)) s)}
 
-/-- The **BGG exclusion region** of the stratum `w` and the bundle weight `κ` for cohomology with
-the `-` supports: the slopes `λ` such that, for every `v ≠ 1` in `W_M`, at least one of the cone
+/-- The **BGG exclusion region** of the stratum `w` for cohomology with the `-` supports, indexed by
+the bundle weight `κ` whose Serre dual `κ^∨` is the target weight of the `-` comparison being
+tested: the slopes `λ` such that, for every `v ≠ 1` in `W_M`, at least one of the cone
 inequalities `λ ≤ b_an(w) + ν_v` and `λ ≤ b_an(w) + w⁻¹ 2ρ_nc + ν_v` fails, where `ν_v` is the BGG
-character of `v` at `ν_w(κ)`. It is the negative of the `+` region
-(`TauCeti.minusBGGSafeRegion_eq_neg`). -/
+character of `v` at `ν_w(κ)`. These are the two `-` analytic bounds twisted by `+ν_v`; for
+`v = 1` and `w₀` the longest element of `W_M`, `b_an(w) + ν_w(κ) = w⁻¹ κ^∨` is the `-` algebraic
+bound of `κ^∨` (`TauCeti.inv_smul_serreDualWeight_stratumBundleWeight`). It is the negative of
+the `+` region of the same `κ` (`TauCeti.minusBGGSafeRegion_eq_neg`). -/
 def minusBGGSafeRegion (w₀ w : P.weylGroup) (κ : M) : Set M :=
   {s | ∀ v ∈ (weylCoxeterSystem P b).parabolic J, v ≠ 1 →
     ¬ (P.rootConeLE b s (analyticMinusSlopeBound P b w +
@@ -347,10 +351,10 @@ variable (hw₀ : w₀ ∈ (weylCoxeterSystem P b).parabolic J)
     (weylCoxeterSystem P b).length v ≤ (weylCoxeterSystem P b).length w₀)
 
 include hw₀ hmax in
-/-- **The `-` BGG exclusion region is the negative of the `+` one**: `λ` lies in the `-` region
-exactly when `-λ` lies in the `+` region, since `-(a_an(w) - ν_v) = b_an(w) + w⁻¹ 2ρ_nc + ν_v`
-and `-(a_an(w) + w⁻¹ 2ρ_nc - ν_v) = b_an(w) + ν_v`. Serre duality inverts eigencharacters, so the
-`-` exclusion for the comparison with the Serre dual weight is the `+` exclusion at `-λ`. -/
+/-- **The `-` BGG exclusion region is the negative of the `+` one**: for the same `κ`, `λ` lies in
+the `-` region exactly when `-λ` lies in the `+` region, since
+`-(a_an(w) - ν_v) = b_an(w) + w⁻¹ 2ρ_nc + ν_v` and
+`-(a_an(w) + w⁻¹ 2ρ_nc - ν_v) = b_an(w) + ν_v`. -/
 theorem minusBGGSafeRegion_eq_neg :
     minusBGGSafeRegion P b J w₀ w κ = -plusBGGSafeRegion P b J w₀ w κ := by
   ext s

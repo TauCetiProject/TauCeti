@@ -509,10 +509,8 @@ Levi, which pairs trivially with `t₂`. -/
 theorem siegelSlope_shortReflection_smul_dotAction_shortReflection (m k₁ k₂ : ℤ) :
     siegelSlope (shortReflection • dotAction rootPairing base shortReflection
         ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 (m, ![k₁, k₂]))) = (-m - k₁ - k₂ : ℤ) := by
-  rw [dotAction_def, smul_sub, smul_smul, shortReflection_mul_self, one_smul, map_sub, map_add,
-    weylVector_base, shortReflection_smul_tmul, siegelSlope_tmul, siegelSlope_tmul,
-    siegelSlope_tmul]
-  simp
+  rw [dotAction_def, smul_sub, smul_smul, shortReflection_mul_self]
+  simp [weylVector_base, shortReflection_smul_tmul]
 
 /-- **The slope condition from the bounds `a_w` and `a_w + w⁻¹ 2ρ_nc`**: for `κ = (m, (k₁, k₂))`
 with `k₁ + 1 ≥ k₂ > 2`, a `t₂`-slope `s` lies strictly below the value on `t₂` of one of `a_w`
