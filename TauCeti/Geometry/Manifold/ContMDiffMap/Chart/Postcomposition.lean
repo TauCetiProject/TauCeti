@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 
 /-!
-# Smoothness of postcomposition on the Banach space of `C^k` maps
+# Smoothness of postcomposition on the normed spaces of `C^k` maps
 
 Let `M` be a manifold with a finite chart atlas whose compact pieces have relative interiors
 covering `M`, so that the vector-valued `C^k` maps on `M` form a normed space for the finite-atlas
@@ -21,7 +21,9 @@ covering `M`, so that the vector-valued `C^k` maps on `M` form a normed space fo
 normed spaces, postcomposition `u ↦ g ∘ u` sends `C^k` maps with values in `F` to `C^k` maps with
 values in `G`; it is written `(ContMDiffMap.ofContDiff g hg).comp`, for `hg : ContDiff ℝ n g`.
 This is the *omega lemma*: postcomposition is as smooth as `g` allows, with a loss of `k`
-derivatives.
+derivatives. The target `G` is assumed complete, so the `C^k` maps with values in `G` form a
+Banach space (`ContMDiffMap.completeSpace_finiteAtlas`); the source `F` need not be complete, and
+then the `C^k` maps with values in `F` need not form one.
 
 * **Pointwise application.** A `C^k` family `A x : F →L[ℝ] G` acts on `C^k` maps by
   `f ↦ (x ↦ A x (f x))`, with the Leibniz bound `‖A f‖ ≤ 2 ^ k ‖A‖ ‖f‖` for the finite-atlas norms
@@ -252,7 +254,8 @@ theorem fderiv_compLeft {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 include hK in
 /-- **The omega lemma.** Give the `C^k` maps on `M` the norm of a finite atlas whose compact pieces
 have relative interiors covering `M`. If `g : F → G` is `C^(k + m)`, then postcomposition
-`u ↦ g ∘ u` is a `C^m` map between the Banach spaces of `C^k` maps. -/
+`u ↦ g ∘ u` is a `C^m` map between the normed spaces of `C^k` maps. Only `G` is assumed
+complete: the target is a Banach space, the source need not be one. -/
 theorem contDiff_compLeft {F G : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] (m : ℕ) (g : F → G)
     (hg : ContDiff ℝ (k + m) g) :
@@ -287,8 +290,8 @@ theorem contDiff_compLeft {F G : Type u} [NormedAddCommGroup F] [NormedSpace ℝ
 
 include hK in
 /-- **The omega lemma for smooth maps.** If `g : F → G` is smooth, then postcomposition
-`u ↦ g ∘ u` is a smooth map between the Banach spaces of `C^k` maps, for the finite-atlas `C^k`
-norms. -/
+`u ↦ g ∘ u` is a smooth map between the normed spaces of `C^k` maps, for the finite-atlas `C^k`
+norms. Only `G` is assumed complete. -/
 theorem contDiff_infty_compLeft {F G : Type u} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] (g : F → G)
     (hg : ContDiff ℝ ∞ g) :

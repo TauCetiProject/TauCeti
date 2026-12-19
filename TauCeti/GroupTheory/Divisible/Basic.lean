@@ -19,7 +19,9 @@ import TauCeti.GroupTheory.Divisible.FactorialRoots
 operations.
 
 An `ℕ`-rootable monoid `G` becomes an `ℕ`-divisible additive monoid under `Additive G`:
-`Additive.instDivisibleByNat` transfers `RootableBy G ℕ` to `DivisibleBy (Additive G) ℕ`.
+`Additive.instIsDivisibleByNat` transfers `IsRootableBy G ℕ` to `IsDivisibleBy (Additive G) ℕ`.
+Conversely, `Multiplicative.instIsRootableByNat` makes `Multiplicative A` `ℕ`-rootable for an
+`ℕ`-divisible additive monoid `A`.
 
 In an `ℕ`-rootable monoid `G`, the successive roots `TauCeti.factorialRoots` of `x` yield a
 compatible family `y : ℕ+ → G` with `y 1 = x` and `y (n * d) ^ d = y n` for all `n d : ℕ+`.
@@ -33,8 +35,10 @@ vanishing on `S` and sending `d` to `c`.
 ## Main definitions
 
 * `AddSubgroup.IsDivisible`: a subgroup in which multiplication by every `n ≠ 0` is surjective.
-* `Additive.instDivisibleByNat`: transfers `RootableBy G ℕ` on a monoid `G` to
-  `DivisibleBy (Additive G) ℕ`.
+* `Additive.instIsDivisibleByNat`: transfers `IsRootableBy G ℕ` on a monoid `G` to
+  `IsDivisibleBy (Additive G) ℕ`.
+* `Multiplicative.instIsRootableByNat`: transfers `IsDivisibleBy A ℕ` on an additive monoid `A` to
+  `IsRootableBy (Multiplicative A) ℕ`.
 
 ## Main results
 
@@ -46,8 +50,8 @@ vanishing on `S` and sending `d` to `c`.
   `ℕ`-divisible additive monoid.
 * `TauCeti.exists_apply_one_eq_and_forall_pow_eq`: compatible `ℕ+`-indexed roots in an `ℕ`-rootable
   monoid.
-* `TauCeti.exists_apply_one_eq_and_forall_pow_eq_of_rootableBy_units`: compatible `ℕ+`-indexed roots
-  in a group with zero whose unit group is `ℕ`-rootable.
+* `TauCeti.exists_apply_one_eq_and_forall_pow_eq_of_isRootableBy_units`: compatible `ℕ+`-indexed
+  roots in a group with zero whose unit group is `ℕ`-rootable.
 -/
 
 public section
@@ -78,12 +82,11 @@ theorem isDivisible_iff_surjective_nsmul {D : AddSubgroup A} :
   · obtain ⟨y, hy⟩ := hD n hn ⟨x, hx⟩
     exact ⟨y, y.property, congrArg Subtype.val hy⟩
 
-/-- A subgroup is divisible exactly when it carries a Mathlib `DivisibleBy _ ℕ` structure. -/
-theorem isDivisible_iff_nonempty_divisibleBy {D : AddSubgroup A} :
-    D.IsDivisible ↔ Nonempty (DivisibleBy D ℕ) := by
-  rw [isDivisible_iff_surjective_nsmul]
-  exact ⟨fun h ↦ ⟨divisibleByOfSMulRightSurj D ℕ fun hn ↦ h _ hn⟩,
-    fun ⟨_⟩ _ hn ↦ DivisibleBy.surjective_smul D ℕ hn⟩
+/-- A subgroup is divisible exactly when it is `ℕ`-divisible in the sense of Mathlib's
+`IsDivisibleBy`. -/
+theorem isDivisible_iff_isDivisibleBy {D : AddSubgroup A} :
+    D.IsDivisible ↔ IsDivisibleBy D ℕ := by
+  rw [isDivisible_iff_surjective_nsmul, isDivisibleBy_iff_smul_surjective]
 
 /-- The whole group is divisible exactly when multiplication by every `n ≠ 0` is surjective. -/
 theorem isDivisible_top_iff :
@@ -112,13 +115,23 @@ end AddSubgroup
 namespace Additive
 
 /-- An `ℕ`-rootable monoid becomes `ℕ`-divisible when viewed additively via `Additive`. -/
-instance instDivisibleByNat {G : Type*} [Monoid G] [RootableBy G ℕ] :
-    DivisibleBy (Additive G) ℕ where
-  div a n := Additive.ofMul (RootableBy.root a.toMul n)
-  div_zero a := congrArg Additive.ofMul (RootableBy.root_zero a.toMul)
-  div_cancel a hn := congrArg Additive.ofMul (RootableBy.root_cancel a.toMul hn)
+instance instIsDivisibleByNat {G : Type*} [Monoid G] [IsRootableBy G ℕ] :
+    IsDivisibleBy (Additive G) ℕ where
+  exists_div a _ hn :=
+    (IsRootableBy.exists_root a.toMul hn).imp fun _ h ↦ congrArg Additive.ofMul h
 
 end Additive
+
+namespace Multiplicative
+
+/-- An `ℕ`-divisible additive monoid becomes `ℕ`-rootable when viewed multiplicatively via
+`Multiplicative`: an `n`-th root of `ofAdd a` is `ofAdd m` for any `m` with `n • m = a`. -/
+instance instIsRootableByNat {A : Type*} [AddMonoid A] [IsDivisibleBy A ℕ] :
+    IsRootableBy (Multiplicative A) ℕ where
+  exists_root a _ hn :=
+    (IsDivisibleBy.exists_div a.toAdd hn).imp fun _ h ↦ congrArg Multiplicative.ofAdd h
+
+end Multiplicative
 
 namespace AddSubgroup
 
@@ -126,15 +139,16 @@ namespace AddSubgroup
 of a `ℤ`-divisible additive commutative group `A` is the value at `d` of an additive homomorphism
 `L →+ A` vanishing on `S` (constructed via Baer's criterion on `L ⧸ S`). -/
 theorem exists_addMonoidHom_eq_zero_and_apply_eq {L A : Type*} [AddCommGroup L] [AddCommGroup A]
-    [DivisibleBy A ℤ] (S : AddSubgroup L) {d : L} (hd : ∀ n : ℤ, n ≠ 0 → n • d ∉ S) (c : A) :
+    [IsDivisibleBy A ℤ] (S : AddSubgroup L) {d : L} (hd : ∀ n : ℤ, n ≠ 0 → n • d ∉ S) (c : A) :
     ∃ w : L →+ A, (∀ s ∈ S, w s = 0) ∧ w d = c := by
+  have := AddGroup.isDivisibleBy_int_iff_isDivisibleBy_nat.1 ‹IsDivisibleBy A ℤ›
   let π : L →+ L ⧸ S := QuotientAddGroup.mk' S
   let f : ℤ →+ L ⧸ S := zmultiplesHom (L ⧸ S) (π d)
   have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun n hn ↦
     by_contra fun hn0 ↦ hd n hn0 <| (QuotientAddGroup.eq_zero_iff (n • d)).mp <| by
       simpa [f, π, map_zsmul] using hn
   obtain ⟨φ, hφ⟩ :=
-    (Module.Baer.of_divisible A).extension_property_addMonoidHom f hf (zmultiplesHom A c)
+    (Module.Baer.of_isDivisibleBy A).extension_property_addMonoidHom f hf (zmultiplesHom A c)
   refine ⟨φ.comp π, fun s hs ↦ ?_, ?_⟩
   · simp [π, (QuotientAddGroup.eq_zero_iff s).mpr hs]
   · simpa [f, π] using DFunLike.congr_fun hφ 1
@@ -147,7 +161,7 @@ namespace TauCeti
 additive commutative group `A` is the value at `d` of an additive homomorphism `L →+ A` sending `a`
 to `0`. -/
 theorem exists_addMonoidHom_apply_eq_zero_and_apply_eq {L A : Type*} [AddCommGroup L]
-    [AddCommGroup A] [DivisibleBy A ℤ] {a d : L}
+    [AddCommGroup A] [IsDivisibleBy A ℤ] {a d : L}
     (hd : ∀ (n k : ℤ), n ≠ 0 → n • d ≠ k • a) (c : A) :
     ∃ w : L →+ A, w a = 0 ∧ w d = c := by
   obtain ⟨w, hwS, hwd⟩ := (AddSubgroup.zmultiples a).exists_addMonoidHom_eq_zero_and_apply_eq
@@ -158,7 +172,7 @@ theorem exists_addMonoidHom_apply_eq_zero_and_apply_eq {L A : Type*} [AddCommGro
 
 /-- Every element of an `ℕ`-rootable monoid admits a compatible `ℕ+`-indexed family of
 roots: `y 1 = x` and `y (n * d) ^ (d : ℕ) = y n` for all `n d : ℕ+`. -/
-theorem exists_apply_one_eq_and_forall_pow_eq {G : Type*} [Monoid G] [RootableBy G ℕ] (x : G) :
+theorem exists_apply_one_eq_and_forall_pow_eq {G : Type*} [Monoid G] [IsRootableBy G ℕ] (x : G) :
     ∃ y : ℕ+ → G, y 1 = x ∧ ∀ n d : ℕ+, y (n * d) ^ (d : ℕ) = y n := by
   -- `y n = z n ^ (n! / n)` for the factorial roots `z` of `x`: an `n`-th root of `z 0 = x`.
   refine ⟨fun n ↦ factorialRoots x n ^ (Nat.factorial n / n),
@@ -178,23 +192,18 @@ theorem exists_apply_one_eq_and_forall_pow_eq {G : Type*} [Monoid G] [RootableBy
 
 /-- Every element of an `ℕ`-divisible additive monoid admits a compatible `ℕ+`-indexed
 family of divisions: `y 1 = x` and `d • y (n * d) = y n` for all `n d : ℕ+`. -/
-theorem exists_apply_one_eq_and_forall_nsmul_eq {A : Type*} [AddMonoid A] [DivisibleBy A ℕ]
+theorem exists_apply_one_eq_and_forall_nsmul_eq {A : Type*} [AddMonoid A] [IsDivisibleBy A ℕ]
     (x : A) :
     ∃ y : ℕ+ → A, y 1 = x ∧ ∀ n d : ℕ+, (d : ℕ) • y (n * d) = y n := by
   -- `Multiplicative A` is `ℕ`-rootable; apply `exists_apply_one_eq_and_forall_pow_eq` there.
-  let : RootableBy (Multiplicative A) ℕ := rootableByOfPowLeftSurj _ ℕ fun {n} hn a ↦
-    ⟨.ofAdd (DivisibleBy.div a.toAdd n), by
-      -- Unfold the `fun z ↦ z ^ n` application of `rootableByOfPowLeftSurj`.
-      beta_reduce
-      rw [← ofAdd_nsmul, DivisibleBy.div_cancel _ hn, ofAdd_toAdd]⟩
   obtain ⟨y, hy1, hyd⟩ := exists_apply_one_eq_and_forall_pow_eq (Multiplicative.ofAdd x)
   exact ⟨fun n ↦ (y n).toAdd, congrArg Multiplicative.toAdd hy1,
     fun n d ↦ by simpa only [toAdd_pow] using congrArg Multiplicative.toAdd (hyd n d)⟩
 
 /-- Every element of a group with zero whose unit group is `ℕ`-rootable admits a compatible
 `ℕ+`-indexed family of roots: `y 1 = x` and `y (n * d) ^ (d : ℕ) = y n` for all `n d : ℕ+`. -/
-theorem exists_apply_one_eq_and_forall_pow_eq_of_rootableBy_units {M₀ : Type*}
-    [GroupWithZero M₀] [RootableBy M₀ˣ ℕ] (x : M₀) :
+theorem exists_apply_one_eq_and_forall_pow_eq_of_isRootableBy_units {M₀ : Type*}
+    [GroupWithZero M₀] [IsRootableBy M₀ˣ ℕ] (x : M₀) :
     ∃ y : ℕ+ → M₀, y 1 = x ∧ ∀ n d : ℕ+, y (n * d) ^ (d : ℕ) = y n := by
   rcases eq_or_ne x 0 with rfl | hx
   · exact ⟨0, rfl, fun _ d ↦ zero_pow d.ne_zero⟩

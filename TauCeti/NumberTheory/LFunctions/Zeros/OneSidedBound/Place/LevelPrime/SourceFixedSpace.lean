@@ -78,11 +78,6 @@ private theorem exists_integralScalar_pow_mem_rowUnitaryLevel_iff_dvd
     (integralScalar_pow_mem_principalUnitaryLevel_cons_iff z (D.levelPrimePlaces.erase w) w
       (Finset.notMem_erase _ _) hrest n).trans hn
 
--- Use the number-field instance directly to avoid searching through the host's tower of fields.
-local instance (n : ℕ) : Algebra.IsIntegral ℚ (P.hostField n) := by
-  let : FiniteDimensional ℚ (P.hostField n) := (P.instNumberFieldHostField n).to_finiteDimensional
-  exact Algebra.IsIntegral.of_finite ℚ _
-
 /-- At each place of the level factor, there is an integral norm-one scalar supported on that
 place and its conjugate, with return period `N - 1` at the source row level. The kernel of one
 minus its translation has rank exactly `1 / (N - 1)` of the source-level rank, in multiplicative
@@ -113,14 +108,10 @@ theorem exists_integralScalar_finrank_ker_one_sub_eq
   have hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)) :=
     (isUnitaryLevel_rowUnitaryLevel i (span_singleton_eq_bot.not.mpr D.auxiliaryLevelFactor_ne_zero)
       (span_singleton_eq_bot.not.mpr D.πN_ne_zero)).isOpen
-  obtain ⟨v, hv⟩ := D.auxiliaryPrimePlaces_nonempty
   have hJ : K ⊔ Subgroup.zpowers (integralScalar E ι z) ≤
       principalUnitaryLevel E ι (span {D.auxiliaryLevelFactor}) :=
     sup_le (rowUnitaryLevel_le_principalUnitaryLevel _ _ i) (Subgroup.zpowers_le.mpr hM)
-  have hfree := D.mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces V
-    (fun _ : Unit ↦ v) () hv (H := ⊥) (fun a ha ↦ by rw [Subgroup.mem_bot.mp ha, Pi.one_apply])
-    (hJ.trans (principalUnitaryLevel_le_residueLevel fun _ ↦
-      (span_singleton_le_iff_mem (I := v.asIdeal)).mpr (D.mem_auxiliaryPrimePlaces_iff.mp hv)))
+  have hfree := D.mackeySubgroup_eq_bot_of_le_principalUnitaryLevel V hJ
   have hdim := V.period_mul_finrank_fixedSubmodule_algebraicModularFormsOfLevelCentralizerAction
     ρ ⟨_, hz⟩ hK rfl hfree (Nat.sub_ne_zero_of_lt D.prime_N.one_lt) hpow
   rw [← LinearMap.ker_neg, neg_sub, Module.End.one_eq_id, ← LinearMap.fixedSubmodule_eq_ker]

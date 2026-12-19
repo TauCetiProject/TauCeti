@@ -8,6 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.BesselFunction
+public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.QuotientSchurBound
+import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # Schur bounds for Bessel functions
@@ -43,6 +47,10 @@ with coefficients the entries of `X`, so its bound also involves those coefficie
   and `D ≤ D'`.
 * `TauCeti.schurLe_def`, `TauCeti.hasSchurBound_def`: the defining formulas.
 * `TauCeti.schurLe_zero`, `TauCeti.hasSchurBound_zero`: the zero function satisfies both.
+* `TauCeti.IsBesselFunction.hasSchurBound_of_isIdempotentKernel`: a Bessel function reproduced by
+  an idempotent kernel `ψ`, equipped with integrable right-derivative kernels `X w` whose `L²`
+  norms are controlled by `B ^ (2 |w|) · ‖ψ 1‖`, has the Schur bound
+  `(B, ‖ψ 1‖⁻¹ · ∫⁻ ‖F‖ₑ² ∂(ν.cutoffMeasure μ))`.
 
 ## Implementation notes
 
@@ -54,12 +62,17 @@ involves no Bessel structure and is stated for any group, as the hypothesis of a
 ## References
 
 * Adapted from `New.SchurLe` and `New.RealPlace.HasSchurBound` in
-  `grh/src/New/Spanning/Bessel/Basic.lean` of [lsernau/grh-lean][short-proof] (Apache 2.0,
-  Copyright 2026 Anthropic PBC). There the values lie in `ℂ^I`, `N = 1`, the quotient measure is
-  fixed and the type takes values in unitary matrices; here the values lie in any complex normed
-  space, `μ` and `μq` are parameters and the type takes values in linear isometries.
+  `grh/src/New/Spanning/Bessel/Basic.lean` ([Basic][short-proof]) and
+  `New.IsBesselFunction.hasSchurBound_of_convolve_eq` in
+  `grh/src/New/Spanning/Bessel/SchurBound.lean` ([SchurBound][short-proof-schur]) of
+  lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC). There the values lie in `ℂ^I`,
+  `N = 1`, the quotient measure is fixed, the idempotent kernel is the discrete-series kernel
+  `deg · c_λ`, and the type takes values in unitary matrices; here the values lie in any complex
+  normed (or inner product) space, `μ`, `μq`, `ψ`, and the derivative kernels `X` are parameters,
+  and the type takes values in linear isometries.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Bessel/Basic.lean
+[short-proof-schur]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Bessel/SchurBound.lean
 -/
 
 public section
@@ -189,6 +202,67 @@ theorem mono (h : HasSchurBound ϱ N μ μq π W B D) (hB : |B| ≤ |B'|) (hD : 
   gcongr
 
 end HasSchurBound
+
+/-- **Schur's bound for a Bessel function fixed by an idempotent kernel.** Let `ψ` be an idempotent
+kernel for a left- and inversion-invariant locally finite inner-regular measure `μ` on
+`G = U(splitGram ϱ (middleGram N))`, and let `ν` be an s-finite inversion-invariant measure on
+`besselU ϱ (middleGram N)` with an orbit cutoff. Let `F` be a Bessel function of type `π` into a
+complex inner product space `E`, integrable for `ν.cutoffMeasure μ` and reproduced by `ψ`. Given
+integrable kernels `X w` with `X [] = ψ`, `ψ ⋆ X w = X w`,
+`(∫ ‖X w‖² ∂μ) / ‖ψ 1‖ ≤ B ^ (2 * w.length)` for `w.length ≤ 2 * (ϱ + 1) ^ 2`, and whose right
+convolutions with `F` satisfy the right-derivative chain rule, `F` has the Schur bound
+`(B, ‖ψ 1‖⁻¹ · ∫⁻ ‖F‖ₑ² ∂(ν.cutoffMeasure μ))`. -/
+theorem IsBesselFunction.hasSchurBound_of_isIdempotentKernel
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
+    [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
+    [MeasurableInv (besselU ϱ (middleGram (κ := κ) N))]
+    [MeasurableSMul₂ (besselU ϱ (middleGram (κ := κ) N))
+      (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
+    {ν : Measure (besselU ϱ (middleGram (κ := κ) N))} [SFinite ν] [ν.IsInvInvariant]
+    [HasOrbitCutoff ν (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
+    {μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))}
+    [μ.IsMulLeftInvariant] [μ.IsInvInvariant] [IsLocallyFiniteMeasure μ]
+    [μ.InnerRegularCompactLTTop]
+    {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)}
+    {F : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E}
+    (hF : IsBesselFunction ϱ N π F) (hFν : Integrable F (ν.cutoffMeasure μ))
+    {ψ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → ℂ}
+    (hψ : IsIdempotentKernel ψ μ)
+    (hFψ : ∀ y, ∫ a, ψ a⁻¹ • F (y * a) ∂μ = F y)
+    {X : List (BesselIndex ϱ κ × BesselIndex ϱ κ) →
+      unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → ℂ}
+    (hX_nil : X [] = ψ) (hX_int : ∀ w, Integrable (X w) μ)
+    (hX_conv : ∀ w, w.length ≤ 2 * (ϱ + 1) ^ 2 → ∀ y, ∫ a, X w a⁻¹ * ψ (y * a) ∂μ = X w y)
+    {B : ℝ}
+    (hX_norm : ∀ w, w.length ≤ 2 * (ϱ + 1) ^ 2 →
+      (∫ g, ‖X w g‖ ^ 2 ∂μ) / ‖ψ 1‖ ≤ B ^ (2 * w.length))
+    (hX_deriv : ∀ (w : List (BesselIndex ϱ κ × BesselIndex ϱ κ))
+      (γ : ℝ → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
+      (Z : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) (t : ℝ),
+      HasDerivAt (fun s ↦ ((γ s : GL (BesselIndex ϱ κ) ℂ) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ))
+        (((γ t : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) * Z) t →
+      HasDerivAt ((fun y ↦ ∫ a, X w a⁻¹ • F (y * a) ∂μ) ∘ γ)
+        (∑ a, ∑ c, Z a c • ∫ u, X ((a, c) :: w) u⁻¹ • F (γ t * u) ∂μ) t) :
+    HasSchurBound ϱ N μ (ν.cutoffMeasure μ) π F B
+      (ENNReal.ofReal ‖ψ 1‖⁻¹ * ∫⁻ y, ‖F y‖ₑ ^ 2 ∂ν.cutoffMeasure μ) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · have hF0 : F = 0 := funext fun y ↦ (hFψ y).symm.trans (integral_of_not_completeSpace hE)
+    rw [hF0]
+    exact hasSchurBound_zero
+  obtain ⟨C, hC⟩ := hF.exists_norm_le
+  have hFtop : MemLp F ∞ μ :=
+    memLp_top_of_bound hF.stronglyMeasurable.aestronglyMeasurable C (Filter.Eventually.of_forall hC)
+  refine ⟨fun w ↦ ⟨fun y ↦ ∫ a, X w a⁻¹ • F (y * a) ∂μ,
+      continuous_integral_smul_apply_mul (hX_int w).comp_inv hFtop⟩,
+    funext fun y ↦ by simp [hX_nil, hFψ],
+    fun w ↦ ⟨hF.integral_smul_apply_mul (hX_int w).comp_inv, hX_deriv w, fun hw φ hφ ↦ ?_⟩⟩
+  have hle := hψ.lintegral_cutoffMeasure_eNorm_sq_le (ρ := ν)
+    (c := fun n ↦ (besselPhase n : ℂ)) (fun n ↦ Circle.norm_coe _)
+    hF.stronglyMeasurable hFν hF.apply_smul hC hFψ (hX_int w) (hX_conv w hw) hφ
+  exact hle.trans (by gcongr; exact hX_norm w hw)
 
 end HasSchurBound
 

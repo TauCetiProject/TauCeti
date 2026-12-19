@@ -41,7 +41,9 @@ these estimates.
 * `TauCeti.unitSphereGraph`: the cut-off lower boundary of the unit ball over the tangent space,
   with `TauCeti.contDiff_unitSphereGraph` and `TauCeti.exists_holderWith_fderiv_unitSphereGraph`.
 * `TauCeti.unitSphereChart`: the rigid coordinates at a point of the unit sphere, with
-  `TauCeti.unitSphereChart_symm_apply` and `TauCeti.norm_unitSphereChart_symm_sq`.
+  `TauCeti.unitSphereChart_symm_apply`, `TauCeti.unitSphereChart_apply_fst`,
+  `TauCeti.unitSphereChart_linearIsometryEquiv_apply_self` and
+  `TauCeti.norm_unitSphereChart_symm_sq`.
 * `TauCeti.unitSphereChart_symm_mem_ball_iff`: near the chart centre the unit ball is the region
   above `TauCeti.unitSphereGraph`.
 * `TauCeti.exists_affineIsometryEquiv_unitSphereGraph_chart`: such charts at every point of the
@@ -192,6 +194,28 @@ theorem unitSphereChart_symm_apply (ν : E) (hν : ‖ν‖ = 1) (z : WithLp 2 (
 @[simp]
 theorem unitSphereChart_apply_self (ν : E) (hν : ‖ν‖ = 1) : unitSphereChart ν hν ν = 0 := by
   simp [unitSphereChart]
+
+/-- The first coordinate of `z` in the rigid coordinates at `ν` is `1 - ⟪z, ν⟫`. -/
+@[simp]
+theorem unitSphereChart_apply_fst (ν : E) (hν : ‖ν‖ = 1) (z : E) :
+    (unitSphereChart ν hν z).fst = 1 - ⟪z, ν⟫_ℝ := by
+  have h := congrArg (⟪·, ν⟫_ℝ) ((unitSphereChart ν hν).symm_apply_apply z)
+  have h0 : ⟪((unitSphereChart ν hν z).snd : E), ν⟫_ℝ = 0 :=
+    Submodule.mem_orthogonal_singleton_iff_inner_left.1 (unitSphereChart ν hν z).snd.property
+  simp only [unitSphereChart_symm_apply, inner_add_left, inner_sub_left, inner_smul_left,
+    real_inner_self_eq_norm_sq, hν, one_pow, conj_trivial, mul_one, h0, add_zero] at h
+  linarith
+
+/-- The linear part of the rigid coordinates at `ν` sends `ν` to `(-1, 0)`. -/
+@[simp]
+theorem unitSphereChart_linearIsometryEquiv_apply_self (ν : E) (hν : ‖ν‖ = 1) :
+    (unitSphereChart ν hν).linearIsometryEquiv ν = WithLp.toLp 2 ((-1 : ℝ), 0) := by
+  set e := unitSphereChart ν hν
+  -- `ν` is the difference of the points with coordinates `(-1, 0)` and `0`.
+  have hν' : e.symm (WithLp.toLp 2 ((-1 : ℝ), 0)) -ᵥ e.symm 0 = ν := by
+    simp [e, unitSphereChart_symm_apply]
+  have h := e.map_vsub (e.symm (WithLp.toLp 2 ((-1 : ℝ), 0))) (e.symm 0)
+  rwa [hν', e.apply_symm_apply, e.apply_symm_apply, vsub_eq_sub, sub_zero] at h
 
 /-- The squared norm of the point with coordinates `(t, v)` at `ν` is `(1 - t)² + ‖v‖²`. -/
 theorem norm_unitSphereChart_symm_sq (ν : E) (hν : ‖ν‖ = 1) (z : WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ)) :

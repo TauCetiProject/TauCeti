@@ -32,7 +32,8 @@ the homotopy decomposition `g_# T - f_# T = R + ∂ S` for the straight-line hom
 `(1 - t) f + t g` (`ContinuousLinearMap.exists_comp_cutoffPullbackCLM_sub_eq_add_comp_extDerivCLM`),
 whose mass bounds need the hypotheses on the support of the cutoff. As the maps are smooth, the
 hypotheses on the support of `T` hold up to any `η > 0` on a neighbourhood of it; cutting off
-there and letting `η → 0`, they are only needed on the support.
+there and letting `η → 0`, they are only needed on the support. Given a cutoff equal to one near
+the support, this estimate works in arbitrary real normed spaces.
 
 Consequently, if maps `gⱼ` smooth on `Ω` converge uniformly on the support to `f`, with uniformly
 bounded derivatives there, then `gⱼ# T (ω)` converges for every test form `ω`, to a limit which
@@ -87,7 +88,7 @@ variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Estimate
 
-variable [FiniteDimensional ℝ E] [CompleteSpace F]
+variable [CompleteSpace F]
 
 omit [CompleteSpace F] in
 /-- Given a cutoff `χ` equal to one near the compact support of `T` in `Ω`, and a function `u`
@@ -98,11 +99,10 @@ private theorem exists_cutoff_forall_mem_tsupport_lt {T : 𝓓(Ω, E [⋀^Fin m]
     {η : ℝ} (hη : ∀ x ∈ dsupport T, u x < η) :
     ∃ ψ : 𝓓(Ω, ℝ), (∀ᶠ x in 𝓝ˢ (dsupport T), ψ x = 1) ∧
       (χ : E → ℝ) =ᶠ[𝓝ˢ (dsupport T)] ψ ∧ ∀ x ∈ tsupport ψ, u x < η := by
-  obtain ⟨hKc, hKΩ⟩ := isCompact_dsupport_and_subset_of_eventually_eq_one hχ
-  obtain ⟨ψ, -, hψ, hψu⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤) hKc
-    (hu.isOpen_inter_preimage Ω.isOpen isOpen_Iio) (fun x hx ↦ ⟨hKΩ hx, hη x hx⟩)
-    inter_subset_left
-  exact ⟨ψ, hψ, (hχ.and hψ).mono fun x h ↦ h.1.trans h.2.symm, fun x hx ↦ (hψu hx).2⟩
+  have hKΩ := (isCompact_dsupport_and_subset_of_eventually_eq_one hχ).2
+  obtain ⟨ψ, hψ, -, -, hψu, hχψ⟩ := exists_cutoff_abs_le_one hχ
+    ((hu.isOpen_inter_preimage Ω.isOpen isOpen_Iio).mem_nhdsSet.2 fun x hx ↦ ⟨hKΩ hx, hη x hx⟩)
+  exact ⟨ψ, hψ, hχψ, fun x hx ↦ (hψu hx).2⟩
 
 /-- **The homotopy estimate for pushforwards**: let `T` be a normal `(k + 1)`-current whose
 support is a compact subset of `Ω`, and let `f` and `g` be smooth on `Ω`. If `‖g - f‖ ≤ ε` and
@@ -203,7 +203,7 @@ end Estimate
 
 section Pushforward
 
-variable [FiniteDimensional ℝ E] [CompleteSpace F] {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ}
+variable [CompleteSpace F] {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ}
 
 /-- The homotopy estimate in every degree: the difference of two pushforwards of a normal
 current is bounded by `ε C`, where `ε` bounds the distance of the maps on the support and `C`
@@ -280,7 +280,7 @@ private theorem cauchySeq_map_cutoffPullbackCLM (hT : IsNormal T) {χ : 𝓓(Ω,
   rw [dist_eq_norm]
   exact hδe (g N) (g n) (hg N) (hg n) hnN (hgL N) (hgL n)
 
-omit [FiniteDimensional ℝ E] [CompleteSpace F] in
+omit [CompleteSpace F] in
 /-- `T` is normal with compact support in `Ω`, and `f` is the uniform limit on the support of maps
 smooth on `Ω` whose derivatives are uniformly bounded on the support. -/
 private def IsApproximable (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) (f : E → E') : Prop :=
@@ -413,6 +413,10 @@ theorem lipschitzPushforward_congr {f' : E → E'} (h : EqOn f f' (dsupport T)) 
     exact (key h.symm hT hχ hg hgf hgL).symm
   rw [lipschitzPushforward, lipschitzPushforward, dite_eq_right hf, dite_eq_right hf']
 
+section SmoothNearSupport
+
+variable [FiniteDimensional ℝ E]
+
 /-- A map smooth on a neighbourhood of the support of a normal current agrees near the support with
 a globally smooth map, along which the pushforward is the smooth pushforward. -/
 private theorem exists_contDiff_eventuallyEq_and_lipschitzPushforward_eq (hT : IsNormal T)
@@ -484,6 +488,8 @@ theorem norm_lipschitzPushforward_sub_le_finZero {T : 𝓓(Ω, E [⋀^Fin 0]→L
   rw [(hff' x hx).self_of_nhds, (hgg' x hx).self_of_nhds]
   exact hε x hx
 
+end SmoothNearSupport
+
 /-- The pushforward of the zero current is zero. -/
 @[simp]
 theorem lipschitzPushforward_zero :
@@ -522,7 +528,7 @@ theorem lipschitzPushforward_smul (c : ℝ) :
     simpa only [inv_smul_smul₀ hc] using (key c⁻¹ h').1)
   rw [lipschitzPushforward, lipschitzPushforward, dite_eq_right h, dite_eq_right h', smul_zero]
 
-variable [FiniteDimensional ℝ E'] {U : Set E} {L : ℝ≥0}
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] {U : Set E} {L : ℝ≥0}
 
 /-- The pushforward is additive, for normal currents with compact supports in `Ω` and a map
 Lipschitz on a neighbourhood of both supports. -/
@@ -705,7 +711,7 @@ private theorem exists_cutoff_seq_contDiff_mapsTo (hKc : IsCompact (dsupport T))
     fun j ↦ hfsL _, fun j x hx ↦ interior_subset (hδK' (Metric.mem_thickening_iff.2
       ⟨f x, mem_image_of_mem f hx, by rw [dist_comm]; exact hN _ (Nat.le_add_left N j) x hx⟩))⟩
 
-omit [FiniteDimensional ℝ E'] in
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- If `fⱼ → f` on the support of `T` and `gᵢ → g` on a set `K'` containing every `fⱼ (spt T)`,
 with bounded derivatives, and the diagonal composites `gⱼ ∘ fⱼ` converge to `g ∘ f` on the support,
 then `gᵢ# (f_# T) → (g ∘ f)_# T` on each test form. The homotopy estimate makes the convergence of

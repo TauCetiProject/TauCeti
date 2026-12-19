@@ -28,6 +28,8 @@ maximal order is already coprime to `𝔣` in `O`.
 
 * `Ideal.Quotient.isUnit_mk_iff`: the class of `x` is a unit modulo `C` exactly when
   `(x) + C = R`; no finiteness is needed here.
+* `Ideal.Quotient.isUnit_mk_iff_forall_isPrime`: the class of `x` is a unit modulo `C` exactly
+  when `x` lies in no prime ideal containing `C`.
 * `Ideal.Quotient.isUnit_mk_span_singleton_iff`: the class of `b` is a unit modulo `a` exactly
   when `a` and `b` are coprime.
 * `Ideal.sup_eq_top_of_pow_sub_one_mem`: an element with a positive power congruent to `1` modulo
@@ -55,6 +57,18 @@ theorem Quotient.isUnit_mk_iff {x : R} : IsUnit (Quotient.mk C x) ↔ span {x} �
   · rintro ⟨a, b, hb, hab⟩
     refine IsUnit.of_mul_eq_one_right (Quotient.mk C a) ?_
     simpa [Quotient.eq_zero_iff_mem.mpr hb] using congrArg (Quotient.mk C) hab
+
+/-- The class of `x` is a unit of `R ⧸ C` exactly when `x` lies in no prime ideal containing `C`.
+-/
+theorem Quotient.isUnit_mk_iff_forall_isPrime {x : R} :
+    IsUnit (Quotient.mk C x) ↔ ∀ p : Ideal R, p.IsPrime → C ≤ p → x ∉ p := by
+  rw [Quotient.isUnit_mk_iff]
+  refine ⟨fun h p hp hCp hx ↦ hp.ne_top (top_le_iff.1 (h ▸ sup_le
+    ((span_singleton_le_iff_mem p).2 hx) hCp)), fun h ↦ by_contra fun hne ↦ ?_⟩
+  -- a maximal ideal containing `(x) + C` is a prime containing `C` and `x`
+  obtain ⟨m, hm, hle⟩ := exists_le_maximal _ hne
+  exact h m hm.isPrime (le_sup_right.trans hle)
+    (hle (le_sup_left (a := span {x}) (mem_span_singleton_self x)))
 
 /-- The class of `b` is a unit of `R ⧸ (a)` exactly when `a` and `b` are coprime. -/
 theorem Quotient.isUnit_mk_span_singleton_iff {a b : R} :

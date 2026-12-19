@@ -18,7 +18,7 @@ public section
 
 namespace WittVector
 
-variable {p : ℕ} {R : Type*}
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 
 /-- The Witt vectors over a subsingleton ring form a subsingleton. -/
 instance [Subsingleton R] : Subsingleton (WittVector p R) :=

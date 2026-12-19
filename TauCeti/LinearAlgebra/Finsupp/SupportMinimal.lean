@@ -218,7 +218,7 @@ theorem IsSupportMinimal.apply_eq_apply_of_smul_mem (hv : S.IsSupportMinimal v) 
   have heq := hv.eq_smul_of_support_subset hf hsupp hi
   have hcoord {k : ι} (hk : k ∈ v.support) : f k = (f • v) i * (v i)⁻¹ := by
     have := congr($heq k)
-    simp only [Finsupp.coe_pointwise_smul, smul_eq_mul, Finsupp.smul_apply] at this
+    simp only [Finsupp.coe_pointwise_smul, smul_eq_mul, smul_apply] at this
     exact mul_right_cancel₀ (Finsupp.mem_support_iff.mp hk) this
   rw [hcoord hi, hcoord hj]
 

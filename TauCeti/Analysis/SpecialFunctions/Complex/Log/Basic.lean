@@ -75,6 +75,11 @@ theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
   rw [← arg_neg_eq_arg_sub_pi_iff, Complex.ext_iff]
   simp [log_re, log_im]
 
+/-- On the negative imaginary axis, the principal logarithm has imaginary part `-π / 2`. -/
+theorem log_ofReal_mul_neg_I {r : ℝ} (hr : 0 < r) :
+    log ((r : ℂ) * (-I)) = Real.log r - π / 2 * I := by
+  rw [log_ofReal_mul hr (neg_ne_zero.mpr I_ne_zero), log_neg_I, neg_mul, sub_eq_add_neg]
+
 /-- Scalar reconstruction of `y : ℂ` relative to a nonzero base point `p₀ : ℂ`:
 `y = p₀ * (1 + (Complex.exp (-Complex.log p₀) * y - 1))`. -/
 theorem eq_mul_one_add_cexp_neg_log_mul_sub_one (p₀ : ℂ) (hp₀ : p₀ ≠ 0) (y : ℂ) :

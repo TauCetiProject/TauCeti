@@ -511,7 +511,7 @@ theorem commutationMap_apply_apply (C : ColumnTurn n) (c : GridChainMinus R n)
       c.sum fun x p =>
         rename (Equiv.swap C.column (finRotate n C.column)) p *
           (G.pentagonCoefficient R C x y + G.initialPentagonCoefficient R C x y) := by
-  simp only [commutationMap_apply, Finsupp.add_apply, pentagonMap_apply_apply,
+  simp only [commutationMap_apply, add_apply, pentagonMap_apply_apply,
     initialPentagonMap_apply_apply, mul_add, Finsupp.sum_add]
 
 /-- The matrix coefficient of the commutation map from `x` to `y`, counting the pentagons turning

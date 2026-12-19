@@ -14,6 +14,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
+import TauCeti.AlgebraicGeometry.Pullback.Over
+import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
@@ -404,8 +408,7 @@ theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (L : Inverti
   -- The preimages of the cover `V` under any morphism form an fpqc covering family.
   have hcov {Y : Scheme.{u}} (g : Y ⟶ F.obj i₀) :
       Sieve.ofArrows _ (fun a ↦ (g ⁻¹ᵁ V a).ι) ∈ Scheme.fpqcTopology Y :=
-    Scheme.zariskiTopology_le_fpqcTopology _
-      (Scheme.openCoverOfIsOpenCover _ _ (hV.comap g.base.hom)).mem_grothendieckTopology
+    Scheme.ofArrows_opens_mem_fpqcTopology (fun a ↦ g ⁻¹ᵁ V a) (hV.comap g.base.hom).iSup_eq_top
   -- Compare the descent data of `L` and of `𝒪` on the preimages `W a` of the cover `V`.
   let W : s → c.pt.Opens := fun a ↦ c.π.app i₀ ⁻¹ᵁ V a
   let fY : ∀ a, (W a : Scheme) ⟶ c.pt := fun a ↦ (W a).ι
@@ -497,16 +500,8 @@ theorem exists_pullbackSections_eq_of_invertibleSheaf (hc : IsLimit c)
   -- Write the comparison through `eK`, whose source and target unfold the
   -- invertible-sheaf wrappers as in `hb'` above.
   change eK.hom.app ⊤ ((c.π.app j).pullbackSections M ⊤ t) = s
-  calc
-    _ = N.unitHomEquivTop
-        (((Scheme.Modules.pullback (c.π.app j)).obj M).unitHomEquivTop.symm
-          ((c.π.app j).pullbackSections M ⊤ t) ≫ eK.hom) := by
-      rw [unitHomEquivTop_comp]
-      simp only [Scheme.Hom.preimage_top, Equiv.apply_symm_apply]
-    _ = N.unitHomEquivTop (N.unitHomEquivTop.symm s) := by
-      rw [unitHomEquivTop_symm_pullbackSections]
-      exact congrArg N.unitHomEquivTop ((Category.assoc _ _ _).trans h2)
-    _ = s := Equiv.apply_symm_apply _ _
+  exact (app_pullbackSections_eq_unitHomEquivTop_comp (c.π.app j) M t eK.hom).trans
+    ((congrArg N.unitHomEquivTop h2).trans (N.unitHomEquivTop.apply_symm_apply s))
 
 /-- A global section `s` of the pullback to the limit of a line bundle `K` on a stage comes from a
 section `t` at some later stage, and the nonvanishing locus of `s` is the preimage of that of `t`.
@@ -741,3 +736,47 @@ theorem isOpen_setOf_lineBundleClass_pullback_fromSpecStalk_eq {X S : Scheme.{u}
     ← LineBundleClass.pullback_comp, ← LineBundleClass.pullback_comp, hU]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+/-- A line-bundle class on the base change along an affine morphism to a quasi-compact,
+quasi-separated scheme is pulled back from a stage affine and of finite type over the base. -/
+theorem exists_lineBundleClass_pullback_finiteType {X S G : Scheme.{u}}
+    (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] [CompactSpace S] [QuasiSeparatedSpace S]
+    (g : G ⟶ S) [IsAffineHom g] (a : LineBundleClass (pullback g f)) :
+    ∃ (U : Over S) (_ : IsAffineHom U.hom) (_ : LocallyOfFiniteType U.hom) (ι : Over.mk g ⟶ U)
+      (b : LineBundleClass (pullback U.hom f)),
+        LineBundleClass.pullback ((Over.pullback f).map ι).left b = a := by
+  obtain ⟨I, hI, hcof, D, p, π, ⟨hc⟩, hcomp, htrans, hstage⟩ :=
+    g.exists_isLimit_finiteType_of_isAffineHom
+  let := hI
+  let := hcof
+  have : Nonempty I := IsCofiltered.nonempty
+  have : IsConnected I := IsCofiltered.isConnected I
+  let C := Over.liftCone D p (Cone.mk G π) g hcomp
+  let F := Over.pullback f ⋙ Over.forget X
+  let E := F.mapCone C
+  have hE : IsLimit E := isLimitOfPreserves F (Over.isLimitLiftCone D p _ g hcomp hc)
+  have (i : I) : IsAffineHom (p.app i) := (hstage i).1
+  have hObj (i : I) : (Over.lift D p ⋙ F).obj i = pullback (p.app i) f := by
+    simp [F, Over.lift, Over.pullback]
+  have (i : I) : CompactSpace ((Over.lift D p ⋙ F).obj i) := by
+    rw [hObj]
+    have : CompactSpace (D.obj i) := QuasiCompact.compactSpace_of_compactSpace (Y := S) (p.app i)
+    exact QuasiCompact.compactSpace_of_compactSpace (pullback.fst (p.app i) f)
+  have (i : I) : QuasiSeparatedSpace ((Over.lift D p ⋙ F).obj i) := by
+    rw [hObj]
+    have : QuasiSeparatedSpace (D.obj i) := quasiSeparatedSpace_of_quasiSeparated (Y := S) (p.app i)
+    exact quasiSeparatedSpace_pullback (p.app i) f
+  have {i j : I} (r : i ⟶ j) : IsAffineHom ((Over.lift D p ⋙ F).map r) :=
+    MorphismProperty.overPullbackMap (P := @IsAffineHom) f ((Over.lift D p).map r) (htrans r)
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  obtain ⟨i, M, ⟨e⟩⟩ := hE.exists_pullback_obj_iso_of_invertibleSheaf L
+  exact ⟨Over.mk (p.app i), (hstage i).1, (hstage i).2,
+    C.π.app i, LineBundleClass.mk M,
+    (LineBundleClass.pullback_mk _ M).trans
+      (LineBundleClass.mk_eq_mk_iff.2 ⟨(ObjectProperty.ι _).mapIso e⟩)⟩
+
+end TauCeti.AlgebraicGeometry

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -58,6 +59,9 @@ type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
 `0`, column `j` of the adjugate is constant
 (`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
 Laplacian is computed from its principal minors.
+
+For a singular matrix, `A * adj A = 0` says that the image of `adj A` lies in the kernel of `A`
+(`Matrix.range_adjugate_mulVecLin_le_ker`).
 
 Transporting the determinant trick along a ring homomorphism `ψ : S →+* T` shows that if `ψ` kills
 every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`
@@ -271,6 +275,28 @@ theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
     Z.adjugate (Fin.last n) (Fin.last n) = (Z.submatrix Fin.castSucc Fin.castSucc).det := by
   simp [adjugate_fin_succ_eq_det_submatrix, ← two_mul, pow_mul]
 
+/-- Expansion of the `2 × 2` minor of `adjugate A` on rows `![j, j']` and columns `![i, i']` in
+terms of `n × n` minors of `A`. -/
+theorem det_submatrix_adjugate_vecCons {n : ℕ} (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+    (i i' j j' : Fin (n + 1)) :
+    ((adjugate A).submatrix ![j, j'] ![i, i']).det =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') *
+        ((A.submatrix i.succAbove j.succAbove).det *
+            (A.submatrix i'.succAbove j'.succAbove).det -
+          (A.submatrix i.succAbove j'.succAbove).det *
+            (A.submatrix i'.succAbove j.succAbove).det) := by
+  rw [det_fin_two]
+  simp only [submatrix_apply, cons_val_zero, cons_val_one, adjugate_fin_succ_eq_det_submatrix]
+  have hs1 : (-1 : R) ^ ((i : ℕ) + j) * (-1) ^ ((i' : ℕ) + j') =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
+  have hs2 : (-1 : R) ^ ((i' : ℕ) + j) * (-1) ^ ((i : ℕ) + j') =
+      (-1 : R) ^ ((i : ℕ) + i' + j + j') := by rw [← pow_add]; congr 1; omega
+  set X := (A.submatrix i.succAbove j.succAbove).det
+  set Y := (A.submatrix i'.succAbove j'.succAbove).det
+  set Z := (A.submatrix i.succAbove j'.succAbove).det
+  set W := (A.submatrix i'.succAbove j.succAbove).det
+  linear_combination (X * Y) * hs1 - (Z * W) * hs2
+
 /-- A diagonal entry `adj A i i` of the adjugate is the principal minor of `A` obtained by deleting
 the row and the column of `i`. -/
 theorem adjugate_apply_self_eq_det_submatrix {n : Type*} [Fintype n] [DecidableEq n]
@@ -348,6 +374,13 @@ theorem exists_mul_eq_iff_forall_vecMul_eq_smul_dvd {d n : Type*} [Fintype d] [D
       hdvd (Q.adjugate i) ((1 : Matrix d d R) i)
         (funext fun k ↦ by
           rw [← Matrix.mul_apply_eq_vecMul, adjugate_mul, Matrix.smul_apply, Pi.smul_apply]) j
+
+/-- The image of the adjugate of a singular matrix lies in its kernel, since
+`A * adj A = det A • 1 = 0`. -/
+theorem range_adjugate_mulVecLin_le_ker {n : Type*} [Fintype n] [DecidableEq n]
+    {A : Matrix n n R} (hdet : A.det = 0) :
+    LinearMap.range (adjugate A).mulVecLin ≤ LinearMap.ker A.mulVecLin := by
+  rw [LinearMap.range_le_ker_iff, ← mulVecLin_mul, mul_adjugate, hdet, zero_smul, mulVecLin_zero]
 
 end Matrix
 

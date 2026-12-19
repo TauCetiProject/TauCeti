@@ -27,7 +27,8 @@ These are the conditions satisfied, on a small enough box, by a map with a hyper
 the origin and uniformly continuous derivative near it, in coordinates that straighten its local
 stable and unstable manifolds onto the two axes and for a norm on `Eₛ` adapted to the contraction:
 the derivative of `(F p).1` in `y` vanishes on the unstable axis, so the `y`-dependence is small
-near that axis.
+near that axis. `TauCeti.Dynamics.LambdaLemma.ContDiff` checks them for a `C¹` map and states the
+λ-lemma in that form.
 
 The **λ-lemma** (inclination lemma) says that the forward images of a disc crossing the stable axis
 accumulate on the unstable axis, as graphs converging in `C¹`. This file proves it in Lipschitz

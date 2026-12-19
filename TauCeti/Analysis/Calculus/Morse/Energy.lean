@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.Morse.Basic
 public import TauCeti.Analysis.Calculus.Morse.GradientFlow
 public import TauCeti.Dynamics.Flow.Stable
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.Morse.Linearization
 
 /-!
 # Finite energy of negative gradient trajectories
@@ -17,7 +22,15 @@ norm of the gradient is integrable on the whole real line, and its integral is t
 of the limiting values. Integrability is a conclusion, not an assumption. No continuity of the
 gradient or nondegeneracy of the limiting points is required: the nonnegative derivative of
 `-f ∘ γ` is automatically integrable on compact intervals, and convergence of its primitive
-controls the improper integrals.
+controls the improper integrals. Equivalently, the gradient along such a trajectory, which is
+minus its velocity, lies in `L²(ℝ, E)` (`IsIntegralCurve.memLp_two_gradient`).
+
+When the limiting points are nondegenerate critical points, the energy also controls the
+distance between two trajectories with the same ends. Near a nondegenerate critical point `q` the
+distance to `q` is bounded by a multiple of the norm of the gradient
+(`TauCeti.IsNondegenerateCriticalPoint.exists_mul_norm_sub_le_norm_gradient`), so two negative
+gradient trajectories from `p` to `q` differ by a square integrable path
+(`IsIntegralCurve.memLp_two_sub`). No Lipschitz bound on the gradient is used.
 
 The half-line formulas identify the energy remaining before or after any time. Mathlib's
 `MeasureTheory.tendsto_integral_Iic_zero` and `MeasureTheory.tendsto_integral_Ioi_zero` give the
@@ -152,6 +165,32 @@ theorem integrable_norm_gradient_sq
       hminus,
     (hγ.isIntegralCurveOn (Ici 0)).integrableOn_Ioi_norm_gradient_sq 0 (fun t _ ↦ hf t) hplus⟩
 
+/-- **The gradient along a trajectory of finite energy is square integrable.** For a negative
+gradient trajectory with finite limiting values of `f` at both ends, `t ↦ ∇f(γ t)`, which is minus
+its velocity, lies in `L²(ℝ, E)`; this is the finite energy
+`IsIntegralCurve.integrable_norm_gradient_sq`. -/
+theorem memLp_two_gradient
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
+    (hminus : Tendsto (f ∘ γ) atBot (𝓝 cMinus))
+    (hplus : Tendsto (f ∘ γ) atTop (𝓝 cPlus)) :
+    MemLp (fun t ↦ ∇ f (γ t)) 2 := by
+  -- The gradient along `γ` is minus its derivative, hence measurable.
+  have hmeas : AEStronglyMeasurable (fun t ↦ ∇ f (γ t)) volume := by
+    convert (aestronglyMeasurable_deriv γ volume).neg using 1
+    funext t
+    simp [(hγ t).deriv]
+  exact (memLp_two_iff_integrable_sq_norm hmeas).2 (hγ.integrable_norm_gradient_sq hf hminus hplus)
+
+/-- A negative gradient trajectory from `p` at `-∞` to `q` at `+∞`, for a function continuous at
+`p` and `q`, has square integrable gradient: this is `IsIntegralCurve.memLp_two_gradient` with
+the limiting values `f p` and `f q`. -/
+theorem memLp_two_gradient_of_tendsto {p q : E}
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
+    (hfp : ContinuousAt f p) (hfq : ContinuousAt f q)
+    (hγp : Tendsto γ atBot (𝓝 p)) (hγq : Tendsto γ atTop (𝓝 q)) :
+    MemLp (fun t ↦ ∇ f (γ t)) 2 :=
+  hγ.memLp_two_gradient hf (hfp.tendsto.comp hγp) (hfq.tendsto.comp hγq)
+
 /-- **Total energy identity.** The energy of a negative gradient trajectory with finite limiting
 values at both ends equals their difference. Integrability is proved from these limits. -/
 theorem integral_norm_gradient_sq_eq_sub_of_tendsto
@@ -165,6 +204,64 @@ theorem integral_norm_gradient_sq_eq_sub_of_tendsto
       (hasDerivAt_comp_neg_gradient hγ (hf t)).fun_neg)
     (integrable_norm_gradient_sq hγ hf hminus hplus) hminus.neg hplus.neg
   simpa only [neg_sub_neg] using h
+
+section Nondegenerate
+
+open TauCeti
+
+variable {δ : ℝ → E} {p : E} {q : E}
+
+/-- Along two curves tending to a nondegenerate critical point, their distance is eventually
+bounded by a multiple of the sum of the norms of the gradient along them. -/
+private theorem exists_pos_eventually_mul_norm_sub_le {l : Filter ℝ}
+    (hp : IsNondegenerateCriticalPoint f p) (hδ : Tendsto δ l (𝓝 p)) (hγ : Tendsto γ l (𝓝 p)) :
+    ∃ c > 0, ∀ᶠ t in l, c * ‖δ t - γ t‖ ≤ ‖∇ f (δ t)‖ + ‖∇ f (γ t)‖ := by
+  obtain ⟨c, hc, h⟩ := hp.exists_mul_norm_sub_le_norm_gradient
+  refine ⟨c, hc, ?_⟩
+  filter_upwards [hδ.eventually h, hγ.eventually h] with t hδt hγt
+  have htri : ‖δ t - γ t‖ ≤ ‖δ t - p‖ + ‖γ t - p‖ := by
+    simpa [norm_sub_rev p] using norm_sub_le_norm_sub_add_norm_sub (δ t) p (γ t)
+  nlinarith
+
+/-- **Two trajectories between nondegenerate critical points differ by a square integrable
+path.** Let `δ` and `γ` be negative gradient trajectories of a function differentiable along
+both, from a nondegenerate critical point `p` at `-∞` to a nondegenerate critical point `q` at
+`+∞`. Then `δ - γ` lies in `L²(ℝ, E)`. The gradient need not be Lipschitz. -/
+theorem memLp_two_sub (hδ : IsIntegralCurve δ fun _ x ↦ -∇ f x)
+    (hγ : IsIntegralCurve γ fun _ x ↦ -∇ f x) (hδf : ∀ t, DifferentiableAt ℝ f (δ t))
+    (hγf : ∀ t, DifferentiableAt ℝ f (γ t))
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hδp : Tendsto δ atBot (𝓝 p)) (hδq : Tendsto δ atTop (𝓝 q))
+    (hγp : Tendsto γ atBot (𝓝 p)) (hγq : Tendsto γ atTop (𝓝 q)) :
+    MemLp (δ - γ) 2 := by
+  have hg : Integrable fun t ↦ ‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2 :=
+    ((hδ.memLp_two_gradient_of_tendsto hδf hp.contDiffAt.continuousAt hq.contDiffAt.continuousAt
+      hδp hδq).integrable_norm_pow two_ne_zero).add
+      ((hγ.memLp_two_gradient_of_tendsto hγf hp.contDiffAt.continuousAt
+        hq.contDiffAt.continuousAt hγp hγq).integrable_norm_pow two_ne_zero)
+  -- Near each end the squared distance is dominated by the energy densities.
+  have hO {l : Filter ℝ} {r : E} (hr : IsNondegenerateCriticalPoint f r)
+      (hδr : Tendsto δ l (𝓝 r)) (hγr : Tendsto γ l (𝓝 r)) :
+      (fun t ↦ ‖(δ - γ) t‖ ^ 2) =O[l] fun t ↦ ‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2 := by
+    obtain ⟨c, hc, h⟩ := exists_pos_eventually_mul_norm_sub_le hr hδr hγr
+    refine Asymptotics.IsBigO.of_bound (2 / c ^ 2) ?_
+    filter_upwards [h] with t ht
+    -- Square `c ‖δ - γ‖ ≤ a + b` and use `(a + b) ^ 2 ≤ 2 (a ^ 2 + b ^ 2)`.
+    have hsq : c ^ 2 * ‖δ t - γ t‖ ^ 2 ≤ 2 * (‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2) := by
+      nlinarith [mul_self_le_mul_self (by positivity) ht,
+        sq_nonneg (‖∇ f (δ t)‖ - ‖∇ f (γ t)‖)]
+    have hle : ‖δ t - γ t‖ ^ 2 ≤ 2 / c ^ 2 * (‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2) := by
+      field_simp
+      linarith
+    simpa [abs_of_nonneg (by positivity : (0 : ℝ) ≤ ‖∇ f (δ t)‖ ^ 2 + ‖∇ f (γ t)‖ ^ 2)] using hle
+  have hcont : Continuous (δ - γ) := hδ.continuous.sub hγ.continuous
+  rw [memLp_two_iff_integrable_sq_norm hcont.aestronglyMeasurable]
+  have hloc : LocallyIntegrable (fun t ↦ ‖(δ - γ) t‖ ^ 2) volume :=
+    (hcont.norm.pow 2).locallyIntegrable
+  exact hloc.integrable_of_isBigO_atBot_atTop (hO hp hδp hγp) (hg.integrableAtFilter _)
+    (hO hq hδq hγq) (hg.integrableAtFilter _)
+
+end Nondegenerate
 
 end IsIntegralCurve
 

@@ -48,7 +48,7 @@ theorem fromRel_adj_iff (hs : B.IsSkewSymmetrizer s) (i j : I) :
     · exact h
     · exact hs.apply_eq_zero_iff.not.mpr h
   · intro h
-    exact ⟨fun hij ↦ h (hij ▸ hs.apply_self i), Or.inl h⟩
+    exact ⟨hs.ne_of_apply_ne_zero h, Or.inl h⟩
 
 end Ring
 

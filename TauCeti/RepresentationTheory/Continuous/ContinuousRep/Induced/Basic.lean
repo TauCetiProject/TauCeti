@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Complement
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Continuity
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -50,9 +51,6 @@ coset of `H`.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.continuous_of_apply_mul`: an `H`-equivariant function out of `Γ` is
-  continuous; `TauCeti.ContinuousRep.continuous_uncurry_of_apply_mul` is the version jointly in a
-  parameter on which it depends continuously.
 * `TauCeti.ContinuousRep.toContRepresentation_ind`: the operators of `ind H σ` are those of
   Mathlib's `ContRepresentation.coind`.
 * `TauCeti.ContinuousRep.isModuleTopology_indV`: for a finite right transversal, the topology of
@@ -78,44 +76,10 @@ namespace TauCeti
 
 namespace ContinuousRep
 
-section Continuity
+section Transversal
 
 variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [Semiring A]
   [AddCommMonoid U] [Module A U] [TopologicalSpace U] {H : Subgroup Γ}
-
-/-- **Equivariant functions are continuous.** Let `H` be an open subgroup of `Γ` and `σ` a jointly
-continuous representation of `H`. A family `F p : Γ → U` with `F p (h * x) = σ h (F p x)`,
-continuous in `p` at each point of `Γ`, is jointly continuous: near `(p₀, x)` it is
-`(p, y) ↦ σ (y * x⁻¹) (F p x)`. -/
-theorem continuous_uncurry_of_apply_mul {P : Type*} [TopologicalSpace P]
-    (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) {F : P → Γ → U}
-    (hF : ∀ p (h : H) x, F p (h * x) = σ h (F p x))
-    (hc : ∀ x, Continuous fun p => F p x) : Continuous fun q : P × Γ => F q.1 q.2 := by
-  refine continuous_iff_continuousAt.2 fun ⟨p₀, x⟩ => ?_
-  -- on `P × H`, the translate `(p, y) ↦ F p (y * x)` is `σ y (F p x)`
-  have hk : ContinuousOn (fun q : P × Γ => F q.1 (q.2 * x)) (Set.univ ×ˢ (H : Set Γ)) := by
-    have e : (Set.univ ×ˢ (H : Set Γ)).domRestrict (fun q : P × Γ => F q.1 (q.2 * x)) =
-        fun q => σ ⟨q.val.2, q.property.2⟩ (F q.val.1 x) :=
-      funext fun q => hF q.val.1 ⟨q.val.2, q.property.2⟩ x
-    rw [continuousOn_iff_continuous_domRestrict, e]
-    exact Continuous.continuousRep_apply σ
-      ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
-      ((hc x).comp (continuous_fst.comp continuous_subtypeVal))
-  have h1 : ContinuousAt (fun q : P × Γ => F q.1 (q.2 * x)) (p₀, 1) :=
-    hk.continuousAt (prod_mem_nhds Filter.univ_mem (hH.mem_nhds H.one_mem))
-  have h2 : ContinuousAt (fun q : P × Γ => (q.1, q.2 * x⁻¹)) (p₀, x) := by fun_prop
-  have := ContinuousAt.comp_of_eq h1 h2 (by simp)
-  simpa [Function.comp_def] using this
-
-/-- **Equivariant functions are continuous.** For an open subgroup `H` of `Γ`, every function
-`f : Γ → U` with `f (h * x) = σ h (f x)` is continuous. -/
-theorem continuous_of_apply_mul (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
-    {f : Γ → U} (hf : ∀ (h : H) x, f (h * x) = σ h (f x)) : Continuous f :=
-  (continuous_uncurry_of_apply_mul (P := Unit) σ hH (F := fun _ => f) (fun _ => hf)
-    fun _ => continuous_const).comp
-    (continuous_const.prodMk continuous_id : Continuous fun x : Γ => ((), x))
-
-section Transversal
 
 variable {S : Set Γ} (σ : ContinuousRep H A U) (hS : Subgroup.IsComplement (H : Set Γ) S)
 
@@ -162,7 +126,6 @@ theorem continuous_transversalExtend (hH : IsOpen (H : Set Γ)) :
 
 end Transversal
 
-end Continuity
 
 section Ring
 

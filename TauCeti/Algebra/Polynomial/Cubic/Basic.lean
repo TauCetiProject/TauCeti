@@ -58,6 +58,20 @@ end Polynomial
 
 namespace Cubic
 
+/-- The four coefficients of a cubic in descending degree, including a possibly zero
+leading coefficient. -/
+def equivProd (R : Type*) : Cubic R ≃ R × R × R × R where
+  toFun P := (P.a, P.b, P.c, P.d)
+  invFun x := ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp] theorem equivProd_apply (R : Type*) (P : Cubic R) :
+    equivProd R P = (P.a, P.b, P.c, P.d) := (rfl)
+
+@[simp] theorem equivProd_symm_apply (R : Type*) (x : R × R × R × R) :
+    (equivProd R).symm x = ⟨x.1, x.2.1, x.2.2.1, x.2.2.2⟩ := (rfl)
+
 section Map
 
 variable {R S : Type*}
@@ -84,6 +98,11 @@ theorem map_c : (P.map φ).c = φ P.c :=
 /-- The constant coefficient of `P.map φ` is `φ` applied to that of `P`. -/
 @[simp]
 theorem map_d : (P.map φ).d = φ P.d :=
+  rfl
+
+/-- Mapping a cubic given by its coefficients applies `φ` to each coefficient. -/
+@[simp]
+theorem map_mk (a b c d : R) : (⟨a, b, c, d⟩ : Cubic R).map φ = ⟨φ a, φ b, φ c, φ d⟩ :=
   rfl
 
 /-- Mapping a cubic's coefficients along two ring homomorphisms agrees with mapping along their

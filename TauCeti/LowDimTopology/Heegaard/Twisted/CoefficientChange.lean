@@ -253,13 +253,10 @@ theorem exact_smul_augmentationChainMap (hgen : AddSubgroup.zmultiples P = ⊤) 
     Function.Exact
       ((1 + single (Multiplicative.ofAdd P) (1 : ZMod 2)) • · :
         (H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) → _)
-      H.augmentationChainMap := by
-  -- The monomial `t^P` generates the group of periodic domains, written multiplicatively.
-  have hgen' : Subgroup.zpowers (Multiplicative.ofAdd P) = ⊤ := SetLike.coe_injective <| by
-    rw [← ofAdd_image_zmultiples_eq_zpowers_ofAdd, hgen, AddSubgroup.coe_top,
-      Set.image_univ_of_surjective Multiplicative.ofAdd.surjective, Subgroup.coe_top]
-  exact Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton
-    (TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single (ZMod 2) hgen')
+      H.augmentationChainMap :=
+  Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton
+    (TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single_of_zmultiples_eq_top
+      (ZMod 2) hgen)
 
 end Cyclic
 

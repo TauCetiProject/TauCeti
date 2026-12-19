@@ -300,7 +300,7 @@ theorem residuePairing_meromorphicMul (f : MeromorphicFunction X)
     (μ : PrincipalParts D) (ω : differentialSections (-E) ⊤) :
     residuePairing E (meromorphicMul f hf μ) ω =
       residuePairing D μ (differentialSections.meromorphicMul f
-        (fun x ↦ by simpa only [Finsupp.neg_apply, neg_sub_neg] using hf x) ω) := by
+        (fun x ↦ by simpa only [neg_apply, neg_sub_neg] using hf x) ω) := by
   classical
   have hS : ∀ x ∉ μ.support, μ x = 0 := fun x hx ↦ DFinsupp.notMem_support_iff.1 hx
   rw [residuePairing_eq_sum _ _ μ.support fun x hx ↦ by

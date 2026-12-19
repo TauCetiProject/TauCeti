@@ -44,6 +44,8 @@ derivatives of polynomial vectors and induction on `N`.
 
 ## Main results
 
+* `TauCeti.Fock.enorm_le_moment`, `TauCeti.Fock.norm_le_toReal_moment`: every moment bounds the
+  norm.
 * `TauCeti.Fock.moment_zero`, `TauCeti.Fock.moment_add_le`, `TauCeti.Fock.moment_heisenbergRep_le`,
   `TauCeti.Fock.moment_weilRep_le`, `TauCeti.Fock.moment_integral_le`: `M_0` is the norm, the
   moments are subadditive, grow at most polynomially under the Heisenberg operators and the Weil
@@ -112,6 +114,18 @@ theorem moment_zero (v : FockSpace ε) : moment 0 v = ‖v‖ₑ := by
   rw [moment, ← ofReal_norm, ReproducingModel.norm_eq_integral_norm,
     ofReal_integral_norm_eq_lintegral_eNorm v.integrable]
   simp
+
+/-- The norm is at most every moment: `‖v‖ ≤ M_N(v)`. -/
+theorem enorm_le_moment (N : ℕ) (v : FockSpace ε) : ‖v‖ₑ ≤ moment N v := by
+  -- The weight `(1 + ‖y‖) ^ N` is at least `1 = (1 + ‖y‖) ^ 0`.
+  rw [← moment_zero]
+  exact lintegral_mono fun y ↦ by gcongr <;> simp
+
+/-- The norm is at most every finite moment: `‖v‖ ≤ M_N(v)` when `M_N(v) < ∞`. -/
+theorem norm_le_toReal_moment {N : ℕ} {v : FockSpace ε} (hv : moment N v ≠ ⊤) :
+    ‖v‖ ≤ (moment N v).toReal := by
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hv (enorm_le_moment N v)
 
 theorem moment_smul (N : ℕ) (c : ℂ) (v : FockSpace ε) : moment N (c • v) = ‖c‖ₑ * moment N v := by
   simp [moment, ← lintegral_const_mul', mul_left_comm]

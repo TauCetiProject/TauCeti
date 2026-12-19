@@ -106,7 +106,7 @@ private theorem cellRep_apply_eq_ite_add (h : c.IsJucysMurphyFamily L content) (
   refine ⟨r, hr, ?_⟩
   rw [CellularBasis.cellRep_apply, c.repr_eq_of_sub_mem_lowerSpan hmem u s]
   classical
-  simp [Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply]
 
 /-- The cell representation of a Jucys–Murphy element is lower triangular: its entry `(u, s)`
 vanishes unless `s ≤ u`. -/

@@ -252,7 +252,7 @@ theorem enclosure_eq_image_of_nodup (e : IntervalExpr ι) (X : ι → NonemptyIn
   apply Set.Subset.antisymm _ (Set.image_subset_iff.mpr fun _ hx ↦ e.eval_mem_enclosure hx)
   induction e with
   | var i =>
-    rw [box_def]
+    rw [box_def, enclosure_var, NonemptyInterval.coe_def]
     exact Set.subset_eval_image_pi ⟨_, by simpa only [box_def] using fst_mem_box X⟩ i
   | const c =>
     rintro z (rfl : z = c)

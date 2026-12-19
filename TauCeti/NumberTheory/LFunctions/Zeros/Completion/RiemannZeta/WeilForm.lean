@@ -71,12 +71,11 @@ theorem weilForm_def (g h : ℝ → ℂ) :
 /-- Weil's form is Hermitian: `conj (W(h, g)) = W(g, h)`, for all `g` and `h`. -/
 @[simp]
 theorem weilForm_conj_symm (g h : ℝ → ℂ) : conj (weilForm h g) = weilForm g h := by
-  let e : ℂ ≃ ℂ := ⟨fun ρ ↦ 1 - conj ρ, fun ρ ↦ 1 - conj ρ, fun ρ ↦ by simp, fun ρ ↦ by simp⟩
-  rw [weilForm_def, weilForm_def, conj_tsum,
-    ← e.tsum_eq fun ρ ↦ (zetaZeroMult ρ : ℂ) * (mellin g ρ * conj (mellin h (1 - conj ρ)))]
+  have h := tsum_zetaZeroMult_smul_one_sub_conj fun ρ ↦ mellin g ρ * conj (mellin h (1 - conj ρ))
+  simp only [nsmul_eq_mul] at h
+  rw [weilForm_def, weilForm_def, conj_tsum, ← h]
   refine tsum_congr fun ρ ↦ ?_
-  simp only [e, Equiv.coe_fn_mk, zetaZeroMult_one_sub_conj, map_mul, map_natCast, conj_conj,
-    map_sub, map_one, sub_sub_cancel]
+  simp only [map_mul, map_natCast, conj_conj, map_sub, map_one, sub_sub_cancel]
   ring
 
 /-- The diagonal value `W(g, g)` of Weil's form is real. -/

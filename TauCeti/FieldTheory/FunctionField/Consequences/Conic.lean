@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Map
 -- Proof-only: `-(X ^ 2 + 1)` is squarefree away from characteristic two.
-import TauCeti.Algebra.Polynomial.Squarefree
+import TauCeti.Algebra.Polynomial.Squarefree.Basic
 
 /-!
 # A genus-zero function field that is not rational

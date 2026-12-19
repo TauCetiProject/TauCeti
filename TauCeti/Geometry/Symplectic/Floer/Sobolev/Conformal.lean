@@ -606,7 +606,30 @@ theorem floerConformalSobolevOperator_const_eq (ω : SymplecticForm V) (J₀ : V
   rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def,
     floerConformalJetCoeff_const, floerConformalJetCoeff_const]
 
+/-- If the realization of `D_u` on `U` has a finite-dimensional kernel, so has the first-order
+operator of its coefficient field, which is the same operator
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_def`). -/
+theorem finiteDimensional_ker_jetOperator_floerConformalJetCoeff (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator U ρ J Ks Kt u).ker] :
+    FiniteDimensional ℝ ((jetOperator 2 (volume.restrict U)
+      (ω.floerConformalJetCoeff ρ J Ks Kt u)).comp (H1 V U ρ).subtypeL).ker := by
+  rw [← floerConformalSobolevOperator_def]
+  infer_instance
+
 variable {U ρ}
+
+/-- If the realization of `D_u` on `U` is onto, so is the first-order operator of its coefficient
+field stabilized by the zero map on `Unit`. -/
+theorem surjective_jetOperator_floerConformalJetCoeff_coprod_zero (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hDu : Function.Surjective (ω.floerConformalSobolevOperator U ρ J Ks Kt u)) :
+    Function.Surjective (((jetOperator 2 (volume.restrict U)
+      (ω.floerConformalJetCoeff ρ J Ks Kt u)).comp (H1 V U ρ).subtypeL).coprod
+        (0 : Unit →L[ℝ] Lp V 2 (volume.restrict U))) := fun y ↦ by
+  obtain ⟨ξ, hξ⟩ := hDu y
+  rw [floerConformalSobolevOperator_def] at hξ
+  exact ⟨(ξ, ()), by simpa using hξ⟩
 
 /-- The conformal Sobolev realization of the linearized Floer operator only depends on the
 coefficient field on conformal jets over `U`: two sets of Floer data and maps whose coefficient

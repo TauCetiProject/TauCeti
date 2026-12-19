@@ -292,7 +292,7 @@ theorem coeff_specialize (t : K) (p : (RatFunc K)[X]) (n : ℕ) :
     (specialize t p).coeff n = RatFunc.eval (RingHom.id K) t (p.coeff n) := by
   rw [specialize, coeff_sum, Polynomial.sum_def]
   simp_rw [coeff_monomial_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [notMem_support_iff.mp h, RatFunc.eval_zero]

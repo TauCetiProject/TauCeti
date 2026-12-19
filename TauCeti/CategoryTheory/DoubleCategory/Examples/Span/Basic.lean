@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.UnitPure
 public import TauCeti.CategoryTheory.Bicategory.Span.Framed
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import Mathlib.CategoryTheory.IsoCat
@@ -22,7 +23,8 @@ Given a category `C` with pullbacks, this file constructs the pseudo double cate
 * `TauCeti.SpanDbl.toSpanBicatStrict` and `TauCeti.SpanDbl.ofSpanBicatStrict`: strict
   pseudofunctors identifying `LooseBicat (SpanDbl C)` with `SpanBicat C ⊤ ⊤`, bijective on
   objects (`toSpanBicat_obj_bijective`) and inducing strict category isomorphisms on every
-  hom-category (`toSpanBicatMapIsoCat`, `isIso_globular_iff_isIso_hom`).
+  hom-category (`toSpanBicatMapIsoCat`, `isIso_globular_iff_isIso_hom`);
+* `TauCeti.SpanDbl.full_unit`: `SpanDbl C` is unit-pure, i.e. its unit functor is full.
 
 ## References
 
@@ -359,6 +361,28 @@ theorem isIsoCell_iff_isIso_hom {a b c d : SpanDbl C} {m : Loose a b} {n : Loose
 end PseudoDoubleCategory
 
 variable {C : Type u} [Category.{v} C] [HasPullbacks C]
+
+/-! ### Unit-purity -/
+
+section UnitPure
+
+/-- `SpanDbl C` is unit-pure: its unit functor is full. A cell `Cell (looseId a) (looseId b) f g`
+is a morphism `h : a.of ⟶ b.of` with `h = f.hom` and `h = g.hom`, so its frames agree and it is
+the unit cell of `f`. -/
+instance full_unit : (PseudoDoubleCategory.unit (SpanDbl C)).Full := by
+  -- The loose identity `looseId a` is the span `Span.id a.of`, whose apex is `a.of` and whose
+  -- legs are `𝟙 a.of`; the type ascriptions unfold it.
+  have hom_eq {a b : SpanDbl C} {f g : a ⟶ b} (α : Cell (looseId a) (looseId b) f g) :
+      FramedHom.hom α = f.hom ∧ FramedHom.hom α = g.hom := by
+    have hl : FramedHom.hom α ≫ 𝟙 _ = 𝟙 _ ≫ f.hom := α.hom_l
+    have hr : FramedHom.hom α ≫ 𝟙 _ = 𝟙 _ ≫ g.hom := α.hom_r
+    rw [Category.comp_id, Category.id_comp] at hl hr
+    exact ⟨hl, hr⟩
+  exact full_unit_iff.mpr
+    ⟨fun α => InducedCategory.hom_ext ((hom_eq α).1.symm.trans (hom_eq α).2),
+      fun α => cell_ext ((unitCell_hom _).trans (hom_eq α).1.symm).symm⟩
+
+end UnitPure
 
 /-! ### Comparison with `SpanBicat C ⊤ ⊤` -/
 

@@ -60,6 +60,8 @@ any dimension; the Morse indices are computed for finite-dimensional `V`, of com
   plus the complex dimension of the kernel of `q.flip + q` is `n`.
 * `TauCeti.leviForm_norm_sq`, `TauCeti.morseIndex_norm_sq_complex`: the Levi form of `‖z‖ ^ 2`
   is the inner product, and its Morse index is zero.
+* `TauCeti.extendRCLike_fderiv_norm_sq`: the complex-linear extension of the real differential
+  of `‖z‖ ^ 2` at `x` is `2 ⟪x, ·⟫_ℂ`.
 * `TauCeti.leviForm_norm_sq_comp_apply`, `TauCeti.leviForm_re_sq_comp_apply`: for a continuous
   complex linear `ℓ`, the Levi forms of `‖ℓ z‖ ^ 2` and of `(Re (ℓ z)) ^ 2` are `⟪ℓ v, ℓ w⟫_ℂ`
   and `⟪ℓ v, ℓ w⟫_ℂ / 2`.
@@ -200,6 +202,15 @@ theorem leviForm_norm_sq (x : E) : leviForm (fun z ↦ ‖z‖ ^ 2) x = innerₛ
   ext v w
   apply Complex.ext <;>
   simp [fderiv_fderiv_norm_sq_apply_complex, inner_smul_left, inner_smul_right] <;> ring
+
+/-- The complex-linear extension of the real differential of `‖·‖²` at `x`, twice the
+`(1, 0)`-part `∂‖·‖²`, is `2 ⟪x, ·⟫`. -/
+theorem extendRCLike_fderiv_norm_sq (x w : E) :
+    StrongDual.extendRCLike (𝕜 := ℂ) (fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2) x) w = 2 * inner ℂ x w := by
+  -- The real inner product of the underlying real inner product space is `Re ⟪v, w⟫_ℂ`.
+  let := InnerProductSpace.complexToReal (G := E)
+  rw [StrongDual.extendRCLike_apply, (hasStrictFDerivAt_norm_sq x).hasFDerivAt.fderiv]
+  apply Complex.ext <;> simp [real_inner_eq_re_inner, inner_smul_right]
 
 /-- The Hessian quadratic form of the squared norm of a complex inner product space is
 `v ↦ 2 * ‖v‖ ^ 2`. -/

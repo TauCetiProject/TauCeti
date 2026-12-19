@@ -50,8 +50,8 @@ theorem repr_apply_rotate (b : Module.Basis ι A V)
     · subst hj
       by_cases hi : i = i'
       · simp [hi]
-      · simp [Ne.symm hi]
-    · simp [Ne.symm hj]
+      · simp [hi]
+    · simp [hj]
   simpa using LinearMap.congr_fun key x
 
 /-- Curried basis coordinates intertwine the given family action with its componentwise

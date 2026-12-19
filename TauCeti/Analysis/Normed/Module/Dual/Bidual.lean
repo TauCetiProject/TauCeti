@@ -28,7 +28,8 @@ closed-range theorem gives `range T* = (ker T)ᗮ`, so `ker T** = (range T*)ᗮ 
 with the submodule identification, `(ker T).subtypeL**` identifies `(ker T)**` isometrically with
 `ker T**`. This pulls bidual-valued maps landing in `ker T**` (such as derivations into `ker Δ**`
 in the characterization of amenable Banach algebras) back to `(ker T)**` without requiring `ker T`
-to be complemented.
+to be complemented. Over a real or complex normed field, the bidual map of an open
+continuous linear map is surjective.
 
 ## Main definitions
 
@@ -37,6 +38,9 @@ to be complemented.
   `(ker T)** ≃ₗᵢ[𝕜] ker T**` for a closed-range operator `T` between Banach spaces.
 
 ## Main results
+
+* `ContinuousLinearMap.surjective_precomp_precomp_of_isOpenMap`: surjectivity of the bidual
+  map induced by an open continuous linear map.
 
 * `Submodule.coe_bidualEquivDoubleAnnihilator`, `Submodule.norm_comp_precomp_subtypeL`,
   `Submodule.range_precomp_precomp_subtypeL`: `S.subtypeL**` is an isometry onto `Sᗮᗮ`.
@@ -126,6 +130,31 @@ theorem range_precomp_precomp_subtypeL (S : Submodule 𝕜 E) :
 end Submodule
 
 namespace ContinuousLinearMap
+
+variable {𝕜 E F : Type*} in
+/-- The bidual is surjective if the map into the separated target is open. -/
+theorem surjective_precomp_precomp_of_isOpenMap_separationQuotient
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (T : E →L[𝕜] F) (hT : IsOpenMap ((SeparationQuotient.mkCLM 𝕜 F).comp T)) :
+    Function.Surjective (precomp 𝕜 (T.precomp 𝕜) :
+      StrongDual 𝕜 (StrongDual 𝕜 E) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 F)) := by
+  obtain ⟨C, _, hbound⟩ := T.exists_norm_le_mul_norm_precomp_of_isOpenMap_separationQuotient hT
+  let A : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E := T.precomp 𝕜
+  exact ContinuousLinearMap.surjective_precomp_of_norm_le_mul_norm A (K := C) hbound
+
+variable {𝕜 E F : Type*} in
+/-- The bidual map of an open continuous linear map is surjective. -/
+theorem surjective_precomp_precomp_of_isOpenMap
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (T : E →L[𝕜] F) (hT : IsOpenMap T) :
+    Function.Surjective (precomp 𝕜 (T.precomp 𝕜) :
+      StrongDual 𝕜 (StrongDual 𝕜 E) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 F)) :=
+  T.surjective_precomp_precomp_of_isOpenMap_separationQuotient
+    (SeparationQuotient.isOpenMap_mk.comp hT)
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]

@@ -112,6 +112,98 @@ theorem hom_map_inv_map
       ((representedMatesDoubleIso B).extract.inv.map β) = β :=
   eq_of_heq ((representedMatesDoubleIso B).extract.hom_map_inv_map_heq β)
 
+/-- Extracted mates preserves horizontal identity squares without boundary casts. -/
+@[simp↓]
+theorem hom_map_hId (l : Adj.Hom a b) :
+    (representedMatesDoubleIso B).extract.hom.map
+        ((leftAdjointDoubleCategory.representation B).extract.hId l) =
+      (rightAdjointDoubleCategory.representation B).extract.hId l :=
+  eq_of_heq ((heq_of_eq ((representedMatesDoubleIso B).extract.hom.map_hId l)).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..))
+
+/-- Extracted mates preserves vertical identity squares without boundary casts. -/
+@[simp↓]
+theorem hom_map_vId (p : a ⟶ b) :
+    (representedMatesDoubleIso B).extract.hom.map
+        ((leftAdjointDoubleCategory.representation B).extract.vId p) =
+      (rightAdjointDoubleCategory.representation B).extract.vId p :=
+  eq_of_heq ((heq_of_eq ((representedMatesDoubleIso B).extract.hom.map_vId p)).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..))
+
+/-- Extracted mates preserves horizontal pasting without boundary casts. -/
+@[simp↓]
+theorem hom_map_hComp {e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (leftAdjointDoubleCategory.representation B).extract.Cell p r l m)
+    (β : (leftAdjointDoubleCategory.representation B).extract.Cell q t m n) :
+    (representedMatesDoubleIso B).extract.hom.map
+        ((leftAdjointDoubleCategory.representation B).extract.hComp α β) =
+      (rightAdjointDoubleCategory.representation B).extract.hComp
+        ((representedMatesDoubleIso B).extract.hom.map α)
+        ((representedMatesDoubleIso B).extract.hom.map β) :=
+  eq_of_heq ((heq_of_eq ((representedMatesDoubleIso B).extract.hom.map_hComp α β)).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..))
+
+/-- Extracted mates preserves vertical pasting without boundary casts. -/
+@[simp↓]
+theorem hom_map_vComp {e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (leftAdjointDoubleCategory.representation B).extract.Cell p q l m)
+    (β : (leftAdjointDoubleCategory.representation B).extract.Cell q r n t) :
+    (representedMatesDoubleIso B).extract.hom.map
+        ((leftAdjointDoubleCategory.representation B).extract.vComp α β) =
+      (rightAdjointDoubleCategory.representation B).extract.vComp
+        ((representedMatesDoubleIso B).extract.hom.map α)
+        ((representedMatesDoubleIso B).extract.hom.map β) :=
+  eq_of_heq ((heq_of_eq ((representedMatesDoubleIso B).extract.hom.map_vComp α β)).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..))
+
+/-- The extracted inverse preserves horizontal identity squares without boundary casts. -/
+@[simp↓]
+theorem inv_map_hId (l : Adj.Hom a b) :
+    (representedMatesDoubleIso B).extract.inv.map
+        ((rightAdjointDoubleCategory.representation B).extract.hId l) =
+      (leftAdjointDoubleCategory.representation B).extract.hId l :=
+  eq_of_heq ((heq_of_eq ((representedMatesDoubleIso B).extract.inv.map_hId l)).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..))
+
+/-- The extracted inverse preserves vertical identity squares without boundary casts. -/
+@[simp↓]
+theorem inv_map_vId (p : a ⟶ b) :
+    (representedMatesDoubleIso B).extract.inv.map
+        ((rightAdjointDoubleCategory.representation B).extract.vId p) =
+      (leftAdjointDoubleCategory.representation B).extract.vId p :=
+  eq_of_heq ((heq_of_eq ((representedMatesDoubleIso B).extract.inv.map_vId p)).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..))
+
+/-- The extracted inverse preserves horizontal pasting without boundary casts. -/
+@[simp↓]
+theorem inv_map_hComp {e f : B} {p : a ⟶ b} {q : b ⟶ c}
+    {r : d ⟶ e} {t : e ⟶ f} {l : Adj.Hom a d} {m : Adj.Hom b e} {n : Adj.Hom c f}
+    (α : (rightAdjointDoubleCategory.representation B).extract.Cell p r l m)
+    (β : (rightAdjointDoubleCategory.representation B).extract.Cell q t m n) :
+    (representedMatesDoubleIso B).extract.inv.map
+        ((rightAdjointDoubleCategory.representation B).extract.hComp α β) =
+      (leftAdjointDoubleCategory.representation B).extract.hComp
+        ((representedMatesDoubleIso B).extract.inv.map α)
+        ((representedMatesDoubleIso B).extract.inv.map β) :=
+  eq_of_heq ((heq_of_eq ((representedMatesDoubleIso B).extract.inv.map_hComp α β)).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..))
+
+/-- The extracted inverse preserves vertical pasting without boundary casts. -/
+@[simp↓]
+theorem inv_map_vComp {e f : B} {p : a ⟶ b} {q : c ⟶ d} {r : e ⟶ f}
+    {l : Adj.Hom a c} {m : Adj.Hom b d} {n : Adj.Hom c e} {t : Adj.Hom d f}
+    (α : (rightAdjointDoubleCategory.representation B).extract.Cell p q l m)
+    (β : (rightAdjointDoubleCategory.representation B).extract.Cell q r n t) :
+    (representedMatesDoubleIso B).extract.inv.map
+        ((rightAdjointDoubleCategory.representation B).extract.vComp α β) =
+      (leftAdjointDoubleCategory.representation B).extract.vComp
+        ((representedMatesDoubleIso B).extract.inv.map α)
+        ((representedMatesDoubleIso B).extract.inv.map β) :=
+  eq_of_heq ((heq_of_eq ((representedMatesDoubleIso B).extract.inv.map_vComp α β)).trans
+    (DoubleCategoryStruct.Cell.cast_heq ..))
+
 end representedMatesDoubleIso.extract
 
 end TauCeti.Bicategory

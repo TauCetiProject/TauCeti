@@ -37,6 +37,9 @@ with this bigrading it is the bigraded vector space of Ozsváth--Stipsicz--Szab�
   bidegree-`(g + (1, 1))` piece before
   (`TauCeti.GridDiagram.rank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_insert`): the
   graded form of the doubling behind `GH~ ≅ G-hat ⊗ W ^ (n - ℓ)`.
+* **Fully blocked homology.** Blocking every column gives `GH~`
+  (`TauCeti.GridDiagram.partiallyBlockedHomologyUnivEquiv`), which this file grades by transport
+  along that identification (`TauCeti.GridDiagram.collapsedBigradedFullyBlockedHomologyGrading`).
 
 For a diagram with an odd number of components, `Homology/PartiallyBlocked/Bigraded.lean` compares
 this bigrading with the knot-normalized one.
@@ -45,6 +48,8 @@ this bigrading with the knot-normalized one.
 
 * `TauCeti.GridDiagram.collapsedBigradedPartiallyBlockedHomologyGrading`: the
   (`O`-Maslov, collapsed Alexander) grading of partially blocked grid homology.
+* `TauCeti.GridDiagram.collapsedBigradedFullyBlockedHomologyGrading`: the
+  (`O`-Maslov, collapsed Alexander) grading of fully blocked grid homology `GH~`.
 
 ## Main results
 
@@ -325,5 +330,35 @@ theorem finrank_collapsedBigradedPartiallyBlockedHomologyGrading_piece_eq_of_bij
       Module.finrank F ((G.collapsedBigradedPartiallyBlockedHomologyGrading S').piece g) := by
   obtain ⟨e, he⟩ := G.exists_isHomogeneous_linearEquiv_partiallyBlockedHomology_of_bijOn hS hS'
   exact (he.pieceEquiv g).finrank_eq
+
+/-! ### The collapsed bigrading of fully blocked homology -/
+
+/-- The (`O`-Maslov, collapsed Alexander) grading of the fully blocked grid homology `GH~` of a
+grid diagram with any number of link components, transported from the partially blocked homology
+of every column (`TauCeti.GridDiagram.partiallyBlockedHomologyUnivEquiv`). For an odd number of
+components it is the `(O-Maslov, Alexander)` grading shifted in the Alexander degree
+(`TauCeti.OddComponentGridDiagram.collapsedBigradedFullyBlockedHomologyGrading_piece_add_eq`). -/
+noncomputable def collapsedBigradedFullyBlockedHomologyGrading :
+    InternalGrading F G.fullyBlockedHomology (ℤ × ℤ) :=
+  (G.collapsedBigradedPartiallyBlockedHomologyGrading Finset.univ).map
+    G.partiallyBlockedHomologyUnivEquiv
+
+/-- The bidegree-`g` piece of `GH~` is the image of the bidegree-`g` piece of the partially blocked
+homology of every column. -/
+@[simp]
+theorem collapsedBigradedFullyBlockedHomologyGrading_piece (g : ℤ × ℤ) :
+    G.collapsedBigradedFullyBlockedHomologyGrading.piece g =
+      ((G.collapsedBigradedPartiallyBlockedHomologyGrading Finset.univ).piece g).map
+        G.partiallyBlockedHomologyUnivEquiv.toLinearMap :=
+  InternalGrading.map_piece _ _ _
+
+/-- A class of `GH~` is homogeneous of collapsed bidegree `g` exactly when the corresponding class
+of the partially blocked homology of every column is. -/
+theorem mem_collapsedBigradedFullyBlockedHomologyGrading_piece_iff {g : ℤ × ℤ}
+    {y : G.fullyBlockedHomology} :
+    y ∈ G.collapsedBigradedFullyBlockedHomologyGrading.piece g ↔
+      G.partiallyBlockedHomologyUnivEquiv.symm y ∈
+        (G.collapsedBigradedPartiallyBlockedHomologyGrading Finset.univ).piece g :=
+  InternalGrading.mem_map_piece_iff _ _ _ _
 
 end TauCeti.GridDiagram

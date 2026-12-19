@@ -59,6 +59,9 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(iii)) and of the distributio
 
 ## Main results
 
+* `TauCeti.mellinContAtZero_indicator_Ioc`, `TauCeti.mellinContAtTop_indicator_Ioi`: the
+  continuations of the truncations `(Ioc 0 1).indicator f` and `(Ioi 1).indicator f` are those of
+  `f` with the complementary Mellin integral removed (DLMF 2.5.25, 2.5.27).
 * `TauCeti.mellinContAtZero_zero_eq_mellin`, `TauCeti.mellinContAtTop_zero_eq_mellin`: with no
   terms subtracted, each continuation is the Mellin integral split at `1`.
 * `TauCeti.mellinContAtZero_eq_mellin`, `TauCeti.mellinContAtTop_eq_mellin`: the continuations
@@ -131,6 +134,23 @@ theorem mellinContAtZero_def (f : ℝ → E) (a : ℕ → E) (α : ℕ → ℂ) 
       (∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) +
         ∑ k ∈ Finset.range n, (z + α k)⁻¹ • a k + ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • f t :=
   (rfl)
+
+/-- **DLMF 2.5.25.** The continuation of `𝓜f₁` through an expansion at `0+`, for the truncation
+`f₁ = (Ioc 0 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(1, ∞)` removed:
+`∫₀¹ t^{z-1} (f(t) - ∑_{k<n} a_k t^{α_k}) dt + ∑_{k<n} a_k/(z + α_k)`. -/
+theorem mellinContAtZero_indicator_Ioc (f : ℝ → E) (a : ℕ → E) (α : ℕ → ℂ) (n : ℕ) (z : ℂ) :
+    mellinContAtZero ((Ioc 0 1).indicator f) a α n z =
+      mellinContAtZero f a α n z - ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • f t := by
+  have h₁ : (∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) •
+      ((Ioc 0 1).indicator f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) =
+      ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) •
+        (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k) :=
+    setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ by rw [indicator_of_mem ht]
+  have h₂ : (∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • (Ioc 0 1).indicator f t) = 0 :=
+    setIntegral_eq_zero_of_forall_eq_zero fun t (ht : 1 < t) ↦ by
+      rw [indicator_of_notMem (show t ∉ Ioc 0 1 from fun h ↦ ht.not_ge h.2), smul_zero]
+  rw [mellinContAtZero_def, mellinContAtZero_def, h₁, h₂]
+  abel
 
 section AtZero
 
@@ -243,7 +263,8 @@ private theorem eventually_rpow_le_norm_cpow_smul_sub_sum {k : ℕ}
   have hA : 0 < ‖a k‖ := norm_pos_iff.mpr hk
   set g : ℕ → ℝ → E := fun n (t : ℝ) ↦ f t - ∑ j ∈ Finset.range n, (t : ℂ) ^ α j • a j with hg
   -- Near `0`, `‖g (k + 1) t‖ ≤ C t ^ Re α_{k+1}`, and `C t ^ (Re α_{k+1} - Re α_k) < ‖a_k‖ / 2`.
-  obtain ⟨C, hC⟩ := (hk1.trans (isBigO_ofReal_cpow_rpow self_mem_nhdsWithin (α (k + 1)))).bound
+  obtain ⟨C, hC⟩ :=
+    (hk1.trans (isTheta_ofReal_cpow_rpow self_mem_nhdsWithin (α (k + 1))).isBigO).bound
   filter_upwards [hC, eventually_mul_rpow_lt_nhdsGT_zero (sub_pos.mpr hα) C (half_pos hA),
     self_mem_nhdsWithin] with t ht₁ ht₂ (ht₀ : 0 < t)
   have hnorm (w : ℂ) (x : E) : ‖(t : ℂ) ^ w • x‖ = t ^ w.re * ‖x‖ := by
@@ -416,6 +437,23 @@ theorem mellinContAtTop_def (f : ℝ → E) (b : ℕ → E) (β : ℕ → ℂ) (
           (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k)) -
         ∑ k ∈ Finset.range n, (z - β k)⁻¹ • b k :=
   (rfl)
+
+/-- **DLMF 2.5.27.** The continuation of `𝓜f₂` through an expansion at `+∞`, for the truncation
+`f₂ = (Ioi 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(0, 1]` removed:
+`∫₁^∞ t^{z-1} (f(t) - ∑_{k<n} b_k t^{-β_k}) dt - ∑_{k<n} b_k/(z - β_k)`. -/
+theorem mellinContAtTop_indicator_Ioi (f : ℝ → E) (b : ℕ → E) (β : ℕ → ℂ) (n : ℕ) (z : ℂ) :
+    mellinContAtTop ((Ioi 1).indicator f) b β n z =
+      mellinContAtTop f b β n z - ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • f t := by
+  have h₁ : (∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) •
+      ((Ioi 1).indicator f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k)) =
+      ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) •
+        (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ (-β k) • b k) :=
+    setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by rw [indicator_of_mem ht]
+  have h₂ : (∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • (Ioi 1).indicator f t) = 0 :=
+    setIntegral_eq_zero_of_forall_eq_zero fun t ht ↦ by
+      rw [indicator_of_notMem (show t ∉ Ioi 1 from not_lt.mpr ht.2), smul_zero]
+  rw [mellinContAtTop_def, mellinContAtTop_def, h₁, h₂]
+  abel
 
 section AtTop
 
@@ -741,7 +779,7 @@ theorem integrableOn_Ioi_cpow_smul_sub_sum (hf : LocallyIntegrableOn f (Ioi 0)) 
   refine integrableOn_Ioi_cpow_smul_of_isBigO
     (hf.sub (locallyIntegrableOn_sum_cpow_smul _ a j)) (a := j + α) ?_ hw
   have hre : (-((j : ℂ) + α)).re = -((j : ℝ) + α) := by simp
-  have h := hj.trans (isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) (-((j : ℂ) + α)))
+  have h := hj.trans (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) (-((j : ℂ) + α))).isBigO
   rwa [hre] at h
 
 /-- `tⁿ` times the remainder after `n + 1` terms is integrable on `(0, ∞)` when `f` is locally

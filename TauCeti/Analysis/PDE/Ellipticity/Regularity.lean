@@ -35,6 +35,8 @@ conormal pairings `y ↦ matrixBilinearForm (a y) η (∇ ψ y)`.
   bilinear forms, and `C¹` entries give bilinear forms that are Hölder on compact sets.
 * `TauCeti.PDE.holderOnWith_apply_apply_of_matrixBilinearForm`: conversely, the entries of a
   coefficient field with Hölder bilinear forms are Hölder with the same constant.
+* `HolderOnWith.matrixBilinearForm_const_smul`: scaling the coefficient field by `c` scales the
+  Hölder constant of its bilinear forms by `‖c‖`.
 * `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_of_norm_fderiv_le`: entries with derivatives
   bounded by `B` on a convex set give a bilinear form that is Lipschitz there, with constant
   `∑ᵢⱼ B`.
@@ -117,6 +119,26 @@ theorem holderOnWith_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpace
   refine Finset.sum_le_sum fun j _ => ?_
   rw [Matrix.sub_apply, ← Real.dist_eq]
   exact (ha i j).dist_le hx hy
+
+/-- If the bilinear forms of a coefficient field `a` are `α`-Hölder on `s` with constant `K`, then
+those of `c • a` are `α`-Hölder on `s` with constant `K ‖c‖`. -/
+theorem _root_.HolderOnWith.matrixBilinearForm_const_smul {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix n n ℝ} {s : Set X} {K α : ℝ≥0}
+    (hK : HolderOnWith K α (fun x => matrixBilinearForm (a x)) s) (c : ℝ) :
+    HolderOnWith (K * ‖c‖₊) α (fun x => matrixBilinearForm ((c • a) x)) s := by
+  -- The bilinear forms of `c • a` are those of `a` scaled by `c`, bounded through the operator
+  -- norm, since the generic scalar-multiplication classes on bilinear maps are slow to infer.
+  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
+  have hxy := hK.dist_le hx hy
+  rw [dist_eq_norm, ← matrixBilinearForm_sub] at hxy
+  calc _ = ‖c • matrixBilinearForm (a x - a y)‖ := by
+        rw [dist_eq_norm, Pi.smul_apply, Pi.smul_apply, ← matrixBilinearForm_sub, ← smul_sub,
+          matrixBilinearForm_smul]
+    _ ≤ ‖c‖ * ‖matrixBilinearForm (a x - a y)‖ := ContinuousLinearMap.opNorm_smul_le _ _
+    _ ≤ ‖c‖ * (K * dist x y ^ (α : ℝ)) := by gcongr
+    _ = ((K * ‖c‖₊ : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
+        rw [NNReal.coe_mul, coe_nnNorm]
+        ring
 
 /-- The entries `x ↦ a(x)ᵢⱼ` of a coefficient field that is `α`-Hölder on `s` with constant `K` as
 a bilinear form are `α`-Hölder on `s` with constant `K`. -/

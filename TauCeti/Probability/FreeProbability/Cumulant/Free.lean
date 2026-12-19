@@ -67,8 +67,10 @@ open Finset Function
 
 namespace TauCeti
 
-variable {R A ι α : Type*} [CommRing R] [Semiring A] [Algebra R A] [LinearOrder α]
-  {φ : A →ₗ[R] R} {B : ι → Subalgebra R A} {s : Finset α} {ℓ : α → ι}
+section Collapse
+
+variable {R A ι α : Type*} [CommRing R] [Monoid A] [LinearOrder α]
+  {φ : A → R} {s : Finset α} {ℓ : α → ι}
 
 /-- If the mixed free cumulants of the proper subwords of `b` along `s` vanish, a noncrossing
 partition `π ≠ 1` of `s` with a mixed part contributes zero to the moment–cumulant formula. -/
@@ -82,31 +84,35 @@ private theorem prod_freeCumulant_eq_zero_of_mixed {b : α → A}
   exact Subtype.ext <| (Finpartition.eq_top_of_mem_parts (hXs ▸ hX)).trans
     NoncrossingPartition.coe_top.symm
 
-/-- *Grouping two adjacent letters with equal labels*: let `i < j` be adjacent positions of `s` with
-`ℓ i = ℓ j`, and let the labels along `s` not all be equal. If the mixed free cumulants of the
-proper subwords of `a` along `s` vanish, then grouping the letters at `i` and `j` into the letter
-`a i * a j` does not change the free cumulant. By the formula for cumulants with products as
-arguments, every other contribution comes from a partition `π ≠ 1` whose parts through `i` and `j`
-cover `s`, so one of these two parts is mixed. -/
+/-- Grouping a mixed word along a monotone map that can identify only two positions of equal
+label preserves its free cumulant if all proper mixed subwords have vanishing cumulants. -/
 private theorem freeCumulant_fiberProd_collapse_eq {a : α → A}
     (hsub : ∀ t ⊂ s, ∀ x ∈ t, ∀ y ∈ t, ℓ x ≠ ℓ y → freeCumulant φ a t = 0) {x y : α}
-    (hx : x ∈ s) (hy : y ∈ s) (hxy : ℓ x ≠ ℓ y) {i j : α} (hi : i ∈ s) (hj : j ∈ s) (hij : i < j)
-    (hadj : ∀ z ∈ s, z ≤ i ∨ j ≤ z) (hℓ : ℓ i = ℓ j) :
-    freeCumulant φ (fiberProd a s fun z => if z = j then i else z)
-      (s.image fun z => if z = j then i else z) = freeCumulant φ a s := by
-  obtain ⟨hf, hfeq, -⟩ := Finset.collapse_adjacent_spec hi hj hij hadj
+    (hx : x ∈ s) (hy : y ∈ s) (hxy : ℓ x ≠ ℓ y) {β : Type*} [LinearOrder β] {f : α → β}
+    (hf : MonotoneOn f s) {i j : α}
+    (hfeq : ∀ {u v}, u ∈ s → v ∈ s → f u = f v → u ≠ v → (u = i ∨ u = j) ∧ (v = i ∨ v = j))
+    (hℓ : ℓ i = ℓ j) :
+    freeCumulant φ (fiberProd a s f) (s.image f) = freeCumulant φ a s := by
   rw [freeCumulant_fiberProd_eq_sum_prod φ a hf, sum_eq_single_of_mem ⊤ (by simp) ?_,
     ← partitionCumulant_eq_prod_freeCumulant, ← freeCumulant_def]
   intro π hπ hπtop
   obtain ⟨z, hz, hzi⟩ : ∃ z ∈ s, ℓ z ≠ ℓ i := by
     by_contra! h
     exact hxy ((h x hx).trans (h y hy).symm)
-  rcases mem_union.1 (NoncrossingPartition.mem_part_union_part_of_sup_comap_bot_eq_top hf hi hj
-    hij.le hadj (fun _ _ => hfeq) (mem_filter.1 hπ).2 hz) with hz' | hz'
-  · exact prod_freeCumulant_eq_zero_of_mixed hsub hπtop (π.val.part_mem.2 hi) hz'
+  have hcover := (NoncrossingPartition.eq_top_or_part_union_eq_of_sup_comap_bot_eq_top
+    hf hfeq (mem_filter.1 hπ).2).resolve_left hπtop
+  rcases mem_union.1 (hcover.symm ▸ hz : z ∈ π.val.part i ∪ π.val.part j) with hz' | hz'
+  · have hi := π.val.part_nonempty.1 ⟨z, hz'⟩
+    exact prod_freeCumulant_eq_zero_of_mixed hsub hπtop (π.val.part_mem.2 hi) hz'
       (π.val.mem_part_self.2 hi) hzi
-  · exact prod_freeCumulant_eq_zero_of_mixed hsub hπtop (π.val.part_mem.2 hj) hz'
+  · have hj := π.val.part_nonempty.1 ⟨z, hz'⟩
+    exact prod_freeCumulant_eq_zero_of_mixed hsub hπtop (π.val.part_mem.2 hj) hz'
       (π.val.mem_part_self.2 hj) (hℓ ▸ hzi)
+
+end Collapse
+
+variable {R A ι α : Type*} [CommRing R] [Semiring A] [Algebra R A] [LinearOrder α]
+  {φ : A →ₗ[R] R} {B : ι → Subalgebra R A} {s : Finset α} {ℓ : α → ι}
 
 /-- The inductive step when two adjacent letters `a i`, `a j` of a mixed word have equal labels:
 grouping them into the letter `a i * a j` gives a shorter mixed word with the same cumulant, which
@@ -118,7 +124,7 @@ private theorem freeCumulant_eq_zero_of_label_eq
     (hxy : ℓ x ≠ ℓ y) {i j : α} (hi : i ∈ s) (hj : j ∈ s) (hij : i < j)
     (hadj : ∀ z ∈ s, z ≤ i ∨ j ≤ z) (hℓ : ℓ i = ℓ j) : freeCumulant φ a s = 0 := by
   -- Collapse `j` onto `i`; this preserves labels and the order of the positions of `s`.
-  obtain ⟨-, -, hcard⟩ := Finset.collapse_adjacent_spec hi hj hij hadj
+  obtain ⟨hf, hfeq, hcard⟩ := Finset.collapse_adjacent_spec hi hj hij hadj
   set f : α → α := fun z => if z = j then i else z
   have hfℓ : ∀ z, ℓ (f z) = ℓ z := fun z => by by_cases h : z = j <;> simp [f, h, hℓ]
   -- The grouped word is shorter, and its letters lie in the subalgebras, since grouping preserves
@@ -128,7 +134,7 @@ private theorem freeCumulant_eq_zero_of_label_eq
     obtain ⟨hws, rfl⟩ := mem_filter.1 ((mem_sort _).1 hw)
     exact hfℓ w ▸ ha w hws
   rw [← freeCumulant_fiberProd_collapse_eq (fun t ht => ih t (card_lt_card ht) a
-    fun z hz => ha z (ht.subset hz)) hx hy hxy hi hj hij hadj hℓ]
+    fun z hz => ha z (ht.subset hz)) hx hy hxy hf (fun _ _ => hfeq) hℓ]
   exact ih _ hcard _ hmem _ (mem_image_of_mem f hx) _ (mem_image_of_mem f hy) (by rwa [hfℓ, hfℓ])
 
 /-- A word of length greater than one whose adjacent labels differ has zero free cumulant when its
@@ -376,10 +382,11 @@ private theorem freeCumulant_list_prod_eq_zero
     exact (sum_image fun _ _ _ _ h => eV.injective h).symm.trans_le
       (sum_le_sum_of_subset (f := fun z => (L' z).length - 1) (subset_univ _))
   -- Grouping the two halves of the split letter recovers the original word.
+  obtain ⟨hf, hfeq, -⟩ := Finset.collapse_adjacent_spec (mem_univ _) (mem_univ _)
+    p.castSucc_lt_succ (fun z _ => by simp only [Fin.le_def, Fin.val_castSucc, Fin.val_succ]; omega)
   rw [hgroup, freeCumulant_ite_eq_freeCumulant_fiberProd a',
     freeCumulant_fiberProd_collapse_eq (fun t _ => hsub t) (mem_univ (e k)) (mem_univ (e k'))
-      (by rwa [hℓ'e, hℓ'e]) (mem_univ _) (mem_univ _) p.castSucc_lt_succ
-      (fun z _ => by simp only [Fin.le_def, Fin.val_castSucc, Fin.val_succ]; omega)
+      (by rwa [hℓ'e, hℓ'e]) hf (fun _ _ => hfeq)
       (by rw [← hep, hℓ'e, hℓ'p])]
   exact hsub univ _ (mem_univ (e k)) _ (mem_univ (e k')) (by rwa [hℓ'e, hℓ'e])
 

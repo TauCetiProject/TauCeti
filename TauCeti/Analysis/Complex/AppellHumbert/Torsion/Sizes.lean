@@ -302,6 +302,21 @@ theorem thetaSize_eq_valuation_twistedTranslate (D : AppellHumbertData L) (f : V
 
 /-! ### Products, translates, and periodicity of sizes -/
 
+/-- For `n • a ∈ L` and `m • b ∈ L`, the Heisenberg phase `exp (-(π i E(a, b)))` is a
+`(2 * n * m)`-th root of unity. -/
+theorem exp_neg_pi_mul_I_riemannForm_pow_eq_one (D : AppellHumbertData L)
+    {a b : V} {n m : ℕ} (ha : n • a ∈ L) (hb : m • b ∈ L) :
+    exp (-(π * I * D.riemannForm a b)) ^ (2 * n * m) = 1 := by
+  rw [← exp_natCast_mul]
+  have h_eq : ((2 * n * m : ℕ) : ℂ) * -(π * I * D.riemannForm a b) =
+      -((2 * π * D.riemannForm (n • a) (m • b) : ℝ) : ℂ) * I := by
+    simp only [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
+    push_cast
+    ring
+  rw [h_eq, neg_mul, exp_neg, ← Circle.coe_exp,
+    D.circleExp_two_pi_mul_riemannForm_eq_one ⟨n • a, ha⟩ ⟨m • b, hb⟩,
+    Circle.coe_one, inv_one]
+
 /-- At torsion points `a`, `b`, the phase `exp (-(π i E(a, b)))` is a root of unity, so it has
 valuation `1`. -/
 theorem valuation_exp_neg_pi_mul_I_riemannForm_eq_one (D : AppellHumbertData L)
@@ -309,17 +324,8 @@ theorem valuation_exp_neg_pi_mul_I_riemannForm_eq_one (D : AppellHumbertData L)
     v (exp (-(π * I * D.riemannForm a b))) = 1 := by
   obtain ⟨n, hn, ha⟩ := Submodule.mem_torsionPoints_iff.mp a.property
   obtain ⟨m, hm, hb⟩ := Submodule.mem_torsionPoints_iff.mp b.property
-  have hpow : exp (-(π * I * D.riemannForm a b)) ^ (2 * n * m) = 1 := by
-    rw [← exp_natCast_mul]
-    have h_eq : ((2 * n * m : ℕ) : ℂ) * -(π * I * D.riemannForm a b) =
-        -((2 * π * D.riemannForm (n • (a : V)) (m • (b : V)) : ℝ) : ℂ) * I := by
-      simp only [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
-      push_cast
-      ring
-    rw [h_eq, neg_mul, exp_neg, ← Circle.coe_exp,
-      D.circleExp_two_pi_mul_riemannForm_eq_one ⟨n • (a : V), ha⟩ ⟨m • (b : V), hb⟩,
-      Circle.coe_one, inv_one]
-  exact v.map_eq_one_of_pow_eq_one (by positivity) hpow
+  exact v.map_eq_one_of_pow_eq_one (by positivity)
+    (D.exp_neg_pi_mul_I_riemannForm_pow_eq_one ha hb)
 
 /-- The size at `x` of the twisted translate `D.twistedTranslate w f` is the size of `f` at `x + w`,
 for torsion points `w`, `x`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.FundamentalDiscriminant
 public import Mathlib.Data.Nat.Squarefree
 import TauCeti.Algebra.Squarefree
+import TauCeti.NumberTheory.SumTwoSquares
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.RingTheory.PrincipalIdealDomain
@@ -33,6 +34,8 @@ prime-discriminant theory.
 * `Int.IsFundamentalDiscr.eq_neg_four_or_eq_neg_eight_or_exists_prime_of_card_primeFactors_eq_one`:
   a negative fundamental discriminant with a single prime factor is `-4`, `-8` or `-p` for a prime
   `p ≡ 3 (mod 4)`.
+* `Int.IsFundamentalDiscr.eq_sq_add_sq_iff`: a fundamental discriminant is a sum of two integer
+  squares exactly when it is positive and no prime `p ≡ 3 (mod 4)` divides it.
 -/
 
 public section
@@ -157,5 +160,26 @@ theorem IsFundamentalDiscr.eq_neg_four_or_eq_neg_eight_or_exists_prime_of_card_p
     have habs := Nat.prod_primeFactors_of_squarefree (squarefree_natAbs.mpr hsf)
     rcases Finset.subset_singleton_iff.mp hsub with h | h <;>
       rw [h] at habs <;> simp only [Finset.prod_empty, Finset.prod_singleton] at habs <;> omega
+
+/-- **The two-square criterion for fundamental discriminants.** A fundamental discriminant `D` is
+a sum of two integer squares if and only if `D > 0` and no prime `p ≡ 3 (mod 4)` divides `D`. An
+odd prime divides a fundamental discriminant at most once, so the even-valuation condition of
+Fermat's criterion `Int.eq_sq_add_sq_iff` becomes the absence of such prime divisors. The
+squares need not be coprime or nonzero, as in `8 = 2² + 2²`. Fundamentality is needed: `9 = 0² + 3²`
+is divisible by `3`. -/
+theorem IsFundamentalDiscr.eq_sq_add_sq_iff {D : ℤ} (hD : IsFundamentalDiscr D) :
+    (∃ x y : ℤ, D = x ^ 2 + y ^ 2) ↔ 0 < D ∧ ∀ p : ℕ, p.Prime → (p : ℤ) ∣ D → p % 4 ≠ 3 := by
+  rw [Int.eq_sq_add_sq_iff, hD.ne_zero.symm.le_iff_lt]
+  refine and_congr_right fun _ => forall₂_congr fun p hp => ?_
+  have : Fact p.Prime := ⟨hp⟩
+  refine ⟨fun h hdvd hp3 => ?_, fun h hp3 => ?_⟩
+  · -- A valuation that is positive and even is at least `2`, but `p² ∤ D` for odd `p`.
+    have h1 : 1 ≤ padicValInt p D :=
+      ((padicValInt_dvd_iff 1 D).mp (by rwa [pow_one])).resolve_left hD.ne_zero
+    obtain ⟨k, hk⟩ := h hp3
+    exact (isFundamentalDiscr_def.mp hD).2.2 p hp (Nat.odd_iff.mpr (by omega))
+      ((padicValInt_dvd_iff 2 D).mpr (Or.inr (by omega)))
+  · rw [padicValInt.eq_zero_of_not_dvd fun hdvd => h hdvd hp3]
+    exact Even.zero
 
 end Int

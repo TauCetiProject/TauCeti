@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 public import TauCeti.Topology.QuaternionicProjectiveSpace.Charts
 import all TauCeti.Topology.QuaternionicProjectiveSpace.Basic

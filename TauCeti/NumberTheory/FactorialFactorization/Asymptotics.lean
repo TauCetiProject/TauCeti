@@ -392,8 +392,8 @@ private lemma sum_Ico_filter_dvd_factorization_le {n L p q : ℕ} (hL_lt : L < n
       have := (Finset.mem_Ico.1 (Finset.mem_filter.1 hm).1).1
       rintro rfl; simp at this
     rw [Nat.mul_div_cancel_left k hq_prime.pos, factorization_mul hq_prime.ne_zero hk0,
-      Finsupp.add_apply, hq_prime.factorization, Finsupp.single_apply]
-    simp [hqp]
+      add_apply, hq_prime.factorization, Finsupp.single_apply]
+    simp [hqp.symm]
   have hle_Icc : ∑ m ∈ (Finset.Ico 1 n).filter (q ∣ ·), (m / q).factorization p ≤
       ∑ c ∈ Finset.Icc 1 L, c.factorization p := by
     rw [← Finset.sum_image (f := fun c ↦ c.factorization p) (g := (· / q))]

@@ -27,6 +27,8 @@ form of the `t`-step transition of the forward chain.
 * `TauCeti.Probability.noiseKernel`: the kernel `x ↦ law of √a • x + √(1 - a) • e`.
 * `TauCeti.Probability.noiseKernel_apply`: `noiseKernel a x` is the isotropic Gaussian with mean
   `√a • x` and covariance parameter `(1 - a) • 1`, for every real `a`.
+* `TauCeti.Probability.integral_noiseKernel_eq_integral_stdGaussian`: Mehler's form of integrals
+  against `noiseKernel a x`, for every real `a`.
 * `TauCeti.Probability.noiseKernel_eq_gaussianKernel`: `noiseKernel a` is the Gaussian
   observation kernel `gaussianKernel √a (1 - a)`.
 * `TauCeti.Probability.noiseKernel_comp`: `noiseKernel b ∘ₖ noiseKernel a = noiseKernel (a * b)`
@@ -70,6 +72,28 @@ theorem noiseKernel_apply_eq_map (a : ℝ) (x : EuclideanSpace ℝ ι) :
     Kernel.const_apply, Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop)]
   simp only [Function.comp_def]
 
+/-- Integrals against the noising kernel in Mehler's form: as Bochner integrals, the integral of
+`g` against `noiseKernel a x` equals that of `e ↦ g (√a • x + √(1 - a) • e)` against the standard
+Gaussian law, for every `g`. When `F` is complete and `g` is integrable, both sides are the
+expectation of `g (√a • x + √(1 - a) • e)` for `e` standard Gaussian. -/
+theorem integral_noiseKernel_eq_integral_stdGaussian {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (a : ℝ) (g : EuclideanSpace ℝ ι → F) (x : EuclideanSpace ℝ ι) :
+    ∫ y, g y ∂noiseKernel a x =
+      ∫ e, g (√a • x + √(1 - a) • e) ∂stdGaussian (EuclideanSpace ℝ ι) := by
+  rw [noiseKernel_apply_eq_map]
+  by_cases hσ : √(1 - a) = 0
+  · -- Without noise, the pushforward is the point mass at `√a • x`.
+    simp_rw [hσ, zero_smul, add_zero]
+    refine integral_map aemeasurable_const ?_
+    rw [Measure.map_const, measure_univ, one_smul]
+    exact aestronglyMeasurable_dirac
+  · -- With nonzero noise, the affine map `e ↦ √a • x + √(1 - a) • e` is a homeomorphism.
+    let φ := (Homeomorph.smulOfNeZero _ hσ).trans (Homeomorph.addLeft (√a • x))
+    have hφ : ⇑φ = fun e ↦ √a • x + √(1 - a) • e := funext fun e ↦ by
+      rw [Homeomorph.trans_apply, Homeomorph.smulOfNeZero_apply, Homeomorph.coe_addLeft]
+    rw [← hφ]
+    exact φ.measurableEmbedding.integral_map g
+
 /-- With no noise, the noising kernel is the identity kernel. -/
 @[simp]
 theorem noiseKernel_one : noiseKernel (ι := ι) 1 = Kernel.id := by
@@ -107,6 +131,12 @@ theorem noiseKernel_eq_gaussianKernel (a : ℝ) :
   rw [noiseKernel_apply, gaussianKernel_apply]
 
 end DecidableEq
+
+/-- Every noising law `noiseKernel a x` is Gaussian; for `a ≥ 1` it is a point mass. -/
+instance (a : ℝ) (x : EuclideanSpace ℝ ι) : IsGaussian (noiseKernel a x) := by
+  classical
+  rw [noiseKernel_eq_gaussianKernel]
+  infer_instance
 
 /-- Composing two noising kernels multiplies their signal levels: noising with level `a` and
 then with level `b` is noising with level `a * b`. The first level need not be nonnegative, since

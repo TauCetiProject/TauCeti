@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.DeterminantOne
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!

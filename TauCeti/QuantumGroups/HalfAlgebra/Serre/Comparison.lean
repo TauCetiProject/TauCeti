@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.Presentation
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Coproduct
 
 import TauCeti.Algebra.Coalgebra.Graded.Primitive
 import TauCeti.Algebra.DirectSum.Supported
@@ -21,6 +23,9 @@ quantum Serre elements. A hypothetical nonzero kernel of the comparison from the
 presentation has a homogeneous vector of least height. The coproduct and counit force
 it to be primitive, so the antipode square fixes it. The Cartan weight bounds on the vector
 make this impossible. The argument works over fields of arbitrary characteristic.
+
+The resulting algebra isomorphism intertwines the braided coproduct of the Serre presentation
+with the braided coproduct of Lusztig's half.
 
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 and Theorem 33.1.3, for the radical
 construction and the Serre presentation over the rational function field.
@@ -50,8 +55,8 @@ private theorem halfSerreCoalgebra_comul_mem (hq : q ≠ 0) {ν : I →₀ ℕ} 
     (hx : x ∈ G ν) :
     let := halfSerreCoalgebra D q hq hfac
     Coalgebra.comul (R := K) x ∈ ((𝒢).tensorProduct 𝒢).piece ν := by
-  let χ := cartanBicharacter D q hq
-  let C := halfSerreComul D q χ (cartanBicharacter_single_single D q hq) hfac
+  let χ := cartanBicharacter D.toSymmetrizableDatum (Units.mk0 q hq)
+  let C := halfSerreComul D q χ (cartanBicharacter_mk0_single_single D q hq) hfac
   let U := (ofLinearEquiv G G χ).symm.toLinearMap
   have hle : grading G G χ ν ≤ (((𝒢).tensorProduct 𝒢).piece ν).comap U := by
     refine grading_le G G χ fun μ κ h a ha b hb => ?_
@@ -178,5 +183,45 @@ theorem halfSerreEquivHalf_symm_halfGenerator
         (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i) =
       halfSerreGenerator D q i :=
   (halfSerreEquivHalf D q hgen).symm_apply_eq.mpr (by simp)
+
+section Coproduct
+
+variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
+variable (χ : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) K))
+variable (hχ : ∀ i j, χ (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j)
+
+/-- The comparison isomorphism preserves the multidegree. -/
+private def halfSerreEquivHalfGraded :
+    G →ₐᵍ[K] halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) :=
+  GradedAlgHom.ofAdjoinRangeEqTop (halfSerreEquivHalf D q hgen).toAlgHom
+    (adjoin_range_halfSerreGenerator D q) (halfSerreGenerator_mem_halfSerreGradedPiece D q)
+    fun i => by
+      simpa using halfGenerator_mem_halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) i
+
+/-- The isomorphism from the Serre presentation to Lusztig's half intertwines the two braided
+coproducts on the underlying tensor squares. -/
+theorem halfComul_halfSerreEquivHalf (x : H) :
+    (halfComul (cartanBraiding D q) (cartanBraiding_symm D q) χ hχ
+        (halfSerreEquivHalf D q hgen x)).toTensorProduct =
+      TensorProduct.map (halfSerreEquivHalf D q hgen).toLinearMap
+        (halfSerreEquivHalf D q hgen).toLinearMap
+        (halfSerreComul D q χ hχ (fun i j _ => quantumFactorial_ne_zero (hgen i) _)
+          x).toTensorProduct := by
+  let e := halfSerreEquivHalfGraded D q hgen
+  have h : (halfComul (cartanBraiding D q) (cartanBraiding_symm D q) χ hχ).toAlgHom.comp
+      (halfSerreEquivHalf D q hgen).toAlgHom = (mapGraded χ e e).toAlgHom.comp
+        (halfSerreComul D q χ hχ
+          (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j))).toAlgHom := by
+    apply AlgHom.ext_of_adjoin_eq_top (adjoin_range_halfSerreGenerator D q)
+    rintro _ ⟨i, rfl⟩
+    simp [e, halfSerreEquivHalfGraded]
+  have he : (GradedAlgHom.toAlgHom e).toLinearMap = (halfSerreEquivHalf D q hgen).toLinearMap :=
+    LinearMap.ext fun y => by simp [e, halfSerreEquivHalfGraded]
+  have hx := congrArg BraidedTensorProduct.toTensorProduct (DFunLike.congr_fun h x)
+  simp only [AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
+    toTensorProduct_mapGraded, he] at hx
+  exact hx
+
+end Coproduct
 
 end TauCeti

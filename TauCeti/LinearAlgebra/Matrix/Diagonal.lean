@@ -54,6 +54,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   is spanned by the columns of `U` scaled by `d`; `U` may be rectangular and singular.
 * `Matrix.inv_diagonal_of_ne_zero`: over a field, `(diagonal v)⁻¹ = diagonal v⁻¹` when every
   `v i` is nonzero.
+* `Matrix.isUnit_det_diagonal_iff`: the determinant of `diagonal v` is a unit exactly when every
+  `v i` is a unit.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
   vanishing `(i, j)` entry wherever that diagonal matrix separates `i` from `j`.
 * `TauCeti.commute_diagonal_of_apply_eq_zero`: conversely, a matrix vanishing wherever a diagonal
@@ -264,6 +266,11 @@ theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field
   inv_eq_left_inv <| by
     rw [diagonal_mul_diagonal, ← diagonal_one]
     exact congrArg diagonal (funext fun i ↦ inv_mul_cancel₀ (hv i))
+
+/-- The determinant of a diagonal matrix is a unit exactly when every diagonal entry is a unit. -/
+theorem isUnit_det_diagonal_iff {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {v : n → R} : IsUnit (diagonal v).det ↔ ∀ i, IsUnit (v i) := by
+  rw [← isUnit_iff_isUnit_det, isUnit_diagonal, Pi.isUnit_iff]
 
 /-- For invertible `V`, the image of `U * diagonal d * V` is spanned by the columns of `U`
 scaled by the entries of `d`. The matrix `U` may be rectangular and singular.

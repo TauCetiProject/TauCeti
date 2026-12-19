@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.FiniteRange
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -758,12 +758,17 @@ omit [CompleteSpace F] in
 variable (𝕜 E) in
 /-- The nonunital star subalgebra of finite-rank bounded operators on a Hilbert space `E`. -/
 def finiteRankOperators : NonUnitalStarSubalgebra 𝕜 (E →L[𝕜] E) where
-  carrier := {F | (F : E →ₗ[𝕜] E).HasFiniteRange}
-  add_mem' hF₁ hF₂ := hF₁.add hF₂
-  zero_mem' := LinearMap.HasFiniteRange.zero
-  mul_mem' hF₁ _ := hF₁.comp_right _
-  smul_mem' c _ hF := hF.smul c
-  star_mem' hF := hF.star
+  __ := finiteRange 𝕜 E E
+  mul_mem' hA _ := (mem_finiteRange_iff_hasFiniteRange ..).mpr
+    (((mem_finiteRange_iff_hasFiniteRange ..).mp hA).comp_right _)
+  star_mem' hA := (mem_finiteRange_iff_hasFiniteRange ..).mpr
+    (((mem_finiteRange_iff_hasFiniteRange ..).mp hA).star)
+
+omit [CompleteSpace F] in
+/-- The underlying submodule of the finite-rank star algebra is the finite-range submodule. -/
+@[simp]
+theorem toSubmodule_finiteRankOperators :
+    (finiteRankOperators 𝕜 E).toNonUnitalSubalgebra.toSubmodule = finiteRange 𝕜 E E := (rfl)
 
 omit [CompleteSpace F] in
 /-- A bounded operator belongs to `ContinuousLinearMap.finiteRankOperators 𝕜 E` if and only if
@@ -771,7 +776,7 @@ its underlying linear map has finite rank. -/
 @[simp]
 theorem mem_finiteRankOperators {T : E →L[𝕜] E} :
     T ∈ finiteRankOperators 𝕜 E ↔ (T : E →ₗ[𝕜] E).HasFiniteRange :=
-  Iff.rfl
+  mem_finiteRange_iff_hasFiniteRange ..
 
 end ContinuousLinearMap
 

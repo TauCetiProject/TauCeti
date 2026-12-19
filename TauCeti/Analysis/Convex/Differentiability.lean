@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Rademacher
-public import TauCeti.Analysis.Convex.EffectiveDomain
+public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -23,8 +23,8 @@ basic examples. This file connects such functions to Mathlib's real-valued conve
 differentiability theory.
 
 The effective-domain and real-representative convexity bridges are in
-`TauCeti.Analysis.Convex.EffectiveDomain`. In finite dimension, Rademacher's theorem for convex
-functions applies: at almost every point of the effective domain, `f` is finite on a
+`TauCeti.Analysis.Convex.EffectiveDomain.Basic`. In finite dimension, Rademacher's theorem for
+convex functions applies: at almost every point of the effective domain, `f` is finite on a
 neighbourhood and the real representative
 is differentiable (`TauCeti.ae_eventually_ne_top_and_differentiableAt_toReal`). This is the
 almost-everywhere differentiability of convex potentials used to turn optimal plans into

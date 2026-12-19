@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import TauCeti.KnotTheory.Jimbo.Basic
 public import TauCeti.LinearAlgebra.Finsupp.ProductDensity
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -254,12 +255,12 @@ theorem signedCheckedR_apply (s : R) (j k : Fin n) (v : (Fin n → ι) →₀ R)
   induction v using Finsupp.induction_linear with
   | zero => simp
   | add v v' hv hv' =>
-    rw [map_add, Finsupp.add_apply, hv, hv', Finsupp.add_apply, Finsupp.add_apply]
+    rw [map_add, add_apply, hv, hv', add_apply, add_apply]
     split_ifs <;> ring
   | single w r =>
-    rw [← smul_single_one, map_smul, Finsupp.smul_apply, signedCheckedR_single_apply_comm,
+    rw [← smul_single_one, map_smul, smul_apply, signedCheckedR_single_apply_comm,
       signedCheckedR_single_one]
-    split_ifs <;> simp only [Finsupp.sub_apply, Finsupp.smul_apply, Finsupp.neg_apply, single_apply,
+    split_ifs <;> simp only [sub_apply, smul_apply, neg_apply, single_apply,
       smul_eq_mul, eq_comm (a := w)] <;> split_ifs <;> ring
 
 /-- For self-adjoint `s`, the coefficients of the signed checked R-matrix in the word basis are
@@ -372,12 +373,8 @@ type-A Hecke quadratic relation `T * T = (s - s⁻¹) • T + 1`, equivalently
 theorem inv_smul_signedCheckedR_mul_self (j k : Fin n) :
     (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) *
         (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) =
-      ((s : R) - ((s⁻¹ : Rˣ) : R)) • (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) + 1 := by
-  have hs : ((s⁻¹ : Rˣ) : R) * (s : R) = 1 := Units.inv_mul s
-  rw [smul_mul_smul_comm, signedCheckedR_mul_self pos _ j k]
-  match_scalars
-  · linear_combination (((s⁻¹ : Rˣ) : R) * (s : R)) * hs
-  · linear_combination (((s⁻¹ : Rˣ) : R) * (s : R) + 1) * hs
+      ((s : R) - ((s⁻¹ : Rˣ) : R)) • (((s⁻¹ : Rˣ) : R) • signedCheckedR pos (s : R) j k) + 1 :=
+  inv_smul_mul_self_of_mul_self s (signedCheckedR_mul_self pos _ j k)
 
 /-- The signed checked R-matrix on the two strands crossed by the elementary braid `σ i`, as a
 unit, with inverse `s⁻¹ ^ 2 • (X + (1 - Q) • 1)`. -/

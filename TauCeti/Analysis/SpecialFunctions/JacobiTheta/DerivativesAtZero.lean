@@ -11,7 +11,7 @@ import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Complex.LocallyUniformLimit
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 

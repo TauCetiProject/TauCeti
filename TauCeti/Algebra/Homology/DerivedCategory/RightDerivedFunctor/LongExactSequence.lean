@@ -19,12 +19,17 @@ morphisms. This file constructs, for a short exact sequence `0 ⟶ X₁ ⟶ X₂
 the connecting morphisms `RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` (`CategoryTheory.Functor.rightDerivedδ`), and
 shows that they make
 
-`⋯ ⟶ RⁿF(X₁) ⟶ RⁿF(X₂) ⟶ RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁) ⟶ Rⁿ⁺¹F(X₂) ⟶ ⋯`
+`0 ⟶ R⁰F(X₁) ⟶ ⋯ ⟶ RⁿF(X₁) ⟶ RⁿF(X₂) ⟶ RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁) ⟶ Rⁿ⁺¹F(X₂) ⟶ ⋯`
 
 a long exact sequence (`CategoryTheory.Functor.rightDerived_exact₁`,
 `CategoryTheory.Functor.rightDerived_exact₂` and `CategoryTheory.Functor.rightDerived_exact₃`),
 natural in morphisms of short exact sequences
-(`CategoryTheory.Functor.rightDerivedδ_naturality`).
+(`CategoryTheory.Functor.rightDerivedδ_naturality`). At its left end, `R⁰F` preserves
+monomorphisms (`CategoryTheory.Functor.preservesMonomorphisms_rightDerived_zero`), even when `F`
+does not: in the bounded below derived category, `RF⁺(X[0])` has no cohomology in negative degrees
+(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`). As a consequence of
+the long exact sequence, a left exact functor sends a short exact sequence with `R¹F(X₁) = 0` to a
+short exact sequence (`CategoryTheory.Functor.shortExact_map_of_isZero_rightDerived_one`).
 
 The construction goes through Mathlib's bounded below right derived functor
 `F.rightDerivedFunctorPlus : DerivedCategory.Plus C ⥤ DerivedCategory.Plus D`, which needs only
@@ -191,6 +196,53 @@ lemma rightDerived_exact₂ (n : ℕ) :
       ((F.rightDerivedFunctorPlusHomologyIso n).hom.naturality S.g).symm)
     ((Plus.homologyFunctor D 0).homologySequence_exact₂ _
       (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) n)
+
+include hS in
+/-- A left exact functor sends a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with
+`R¹F(X₁) = 0` to a short exact sequence: by the long exact sequence, `R⁰F(X₂) ⟶ R⁰F(X₃)` is an
+epimorphism, and `R⁰F` is `F`. -/
+lemma shortExact_map_of_isZero_rightDerived_one [Limits.PreservesFiniteLimits F]
+    (h : Limits.IsZero ((F.rightDerived 1).obj S.X₁)) : (S.map F).ShortExact := by
+  have := hS.mono_f
+  have : Epi ((F.rightDerived 0).map S.g) :=
+    (F.rightDerived_exact₃ hS 0 1 rfl).epi_f (h.eq_of_tgt _ _)
+  -- `F ⟶ R⁰F` is an isomorphism for left exact `F`, and natural in `S.g`
+  have : Epi (F.map S.g ≫ F.toRightDerivedZero.app S.X₃) := by
+    rw [F.toRightDerivedZero.naturality]
+    infer_instance
+  exact
+    { exact := hS.exact.map_of_mono_of_preservesKernel F hS.mono_f inferInstance
+      mono_f := inferInstanceAs (Mono (F.map S.f))
+      epi_g := (epi_comp_iff_of_isIso _ (F.toRightDerivedZero.app S.X₃)).1 this }
+
+include hS in
+/-- The map `R⁰F(X₁) ⟶ R⁰F(X₂)` of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is a
+monomorphism: the long exact sequence starts with `0 ⟶ R⁰F(X₁)`. -/
+private lemma mono_rightDerived_zero_map_f : Mono ((F.rightDerived 0).map S.f) := by
+  -- In the long exact cohomology sequence of the image triangle, the term `H⁻¹(RF⁺(X₃[0]))`
+  -- before `H⁰(RF⁺(X₁[0]))` vanishes.
+  have hmono := ((Plus.homologyFunctor D 0).homologySequence_exact₁ _
+    (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) (-1) 0 (by lia)).mono_g
+    ((DerivedCategory.isZero_of_isGE
+      (Plus.ι.obj (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj S.X₃))) 0 (-1)
+      (by lia)).eq_of_src _ _)
+  -- The second map of that sequence is `H⁰(RF⁺(S.f))`, which is `R⁰F(S.f)` up to isomorphism.
+  -- It is restated here through the `ℕ`-indexed `Plus.homologyFunctor D (0 : ℕ)`, which is
+  -- definitionally the shift-by-`0` form of `Plus.homologyFunctor D 0` appearing in
+  -- `homologySequence_exact₁`, as for `plusHomologyδ`.
+  have : Mono ((Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙
+      Plus.homologyFunctor D (0 : ℕ)).map S.f) := hmono
+  rw [← Iso.inv_hom_id_app_assoc (F.rightDerivedFunctorPlusHomologyIso 0) S.X₁
+    ((F.rightDerived 0).map S.f), ← NatTrans.naturality]
+  infer_instance
+
+/-- **`R⁰F` preserves monomorphisms.** The zeroth right derived functor of an additive functor
+preserves monomorphisms, even when `F` itself does not: the long exact sequence of right derived
+functors starts with `0 ⟶ R⁰F(X₁) ⟶ R⁰F(X₂)`. -/
+instance preservesMonomorphisms_rightDerived_zero : (F.rightDerived 0).PreservesMonomorphisms where
+  preserves f hf :=
+    have : Mono (ShortComplex.cokernelSequence f).f := hf
+    F.mono_rightDerived_zero_map_f ⟨ShortComplex.cokernelSequence_exact f⟩
 
 end
 

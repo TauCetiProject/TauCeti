@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Commutative
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Reduced
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
@@ -80,13 +80,13 @@ noncomputable instance instIsCocommUnipotentFactor :
 noncomputable instance instSmoothSemisimpleFactor : Algebra.Smooth k (semisimpleFactor k H) :=
   (smoothCommHopfAlgProperty_iff _).mp <|
     smoothCommHopfAlgProperty.image _
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
 
 /-- The closed unipotent factor is smooth. -/
 noncomputable instance instSmoothUnipotentFactor : Algebra.Smooth k (unipotentFactor k H) :=
   (smoothCommHopfAlgProperty_iff _).mp <|
     smoothCommHopfAlgProperty.image _
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
 
 private theorem semisimplePart_idempotent :
     _root_.CommHopfAlgCat.ofHom (semisimplePartBialgHom k H) ≫

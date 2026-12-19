@@ -290,7 +290,6 @@ theorem nontrivial_maximalSpectrum :
 
 /-- The components of the componentwise inverse of an element of the Novikov ring are the inverses
 of its components: `χ_s (a⁺) = (χ_s a)⁻¹`, which is `0` when `χ_s a = 0`. -/
-@[simp]
 theorem fractionCharacter_componentwiseInv (s : ℤˣ) (a : NovikovSeries ℤ (ℤ × ZMod 2) period) :
     fractionCharacter s (IsArtinianRing.componentwiseInv (algebraMap _ _ a)) =
       (character s a)⁻¹ := by
@@ -328,7 +327,7 @@ theorem prod_fractionCharacter_componentwiseInv_mixedDifferential :
     ((fractionCharacter 1).prod (fractionCharacter (-1)))
         (IsArtinianRing.componentwiseInv (algebraMap _ _ mixedDifferential)) =
       ((2 * (1 - HahnSeries.single 1 1))⁻¹, 0) := by
-  simp
+  simp [fractionCharacter_componentwiseInv]
 
 variable {G : Type*} [Group G]
   (m' : G →* (FractionRing (NovikovSeries ℤ (ℤ × ZMod 2) period))ˣ)

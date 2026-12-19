@@ -71,6 +71,7 @@ elementary coupling bound between a law and its conditioning.
 * `ProbabilityTheory.cond_congr_ae`
 * `ProbabilityTheory.cond_prod_cond` — products of conditional measures
 * `ProbabilityTheory.cond_apply_singleton` — the conditional mass of a point
+* `ProbabilityTheory.cond_real_singleton` — the real conditional mass of a point
 * `ProbabilityTheory.instNullSingletonClass_cond`
 * `ProbabilityTheory.integral_cond_eq_setAverage` — integrals under conditioning are set averages
 * `MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral`
@@ -160,6 +161,16 @@ be measurable. -/
 theorem cond_apply_singleton [MeasurableSingletonClass Ω] (μ : Measure Ω) (s : Set Ω) (y : Ω)
     [Decidable (y ∈ s)] : μ[{y} | s] = if y ∈ s then (μ s)⁻¹ * μ {y} else 0 := by
   split_ifs with hy <;> simp [cond_apply' (measurableSet_singleton y), hy]
+
+/-- With measurable singletons, the real conditional mass of a point `y` given an event `s` is
+the real mass of `y` divided by the real mass of `s` when `y ∈ s`, and `0` otherwise. The event
+`s` need not be measurable. -/
+theorem cond_real_singleton [MeasurableSingletonClass Ω] (μ : Measure Ω) (s : Set Ω) (y : Ω)
+    [Decidable (y ∈ s)] : μ[|s].real {y} = if y ∈ s then μ.real {y} / μ.real s else 0 := by
+  split_ifs with hy
+  · exact cond_real_of_subset (measurableSet_singleton y) (singleton_subset_iff.2 hy)
+  · rw [measureReal_def, cond_apply' (measurableSet_singleton y),
+      inter_singleton_eq_empty.2 hy, measure_empty, mul_zero, ENNReal.toReal_zero]
 
 /-- Conditioning on agreement on a set of coordinates satisfies detailed balance for singleton
 masses. This holds for every measure, including boxes of zero or infinite mass. -/

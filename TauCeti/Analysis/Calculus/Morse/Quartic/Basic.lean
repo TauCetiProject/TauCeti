@@ -42,7 +42,8 @@ product acts coordinatewise, and its flow `quarticWellSumFlow` is the coordinate
 `TauCeti.intervalBaseFlow 1`. It keeps the cube `[-1, 1]^ι` invariant, and every point of the cube
 has a forward limit, the coordinatewise sign, and a backward limit, which keeps the coordinates
 equal to `±1` and replaces the others by `0`. So the points of the cube flowing backward to a
-critical point `p` form the open face of the cube centred at `p`. A point `y` of the cube lies on a
+critical point `p` form the open face of the cube centred at `p`
+(`TauCeti.tendsto_quarticWellSumFlow_atBot_iff`). A point `y` of the cube lies on a
 trajectory from `p` to `q` exactly when, coordinatewise, either `p i = 0`, `y i ∈ (-1, 1)` and
 `q i` is the sign of `y i`, or `y i = p i = q i = ±1`
 (`TauCeti.tendsto_quarticWellSumFlow_atBot_atTop_iff`). The coordinates that move are those with
@@ -61,8 +62,11 @@ trajectory from `p` to `q` exactly when, coordinatewise, either `p i = 0`, `y i 
 * `TauCeti.hasDerivAt_quarticWellSumFlow`, `TauCeti.fderiv_quarticWellSum_apply`: the coordinatewise
   flow integrates the negative Euclidean gradient.
 * `TauCeti.tendsto_quarticWellSumFlow_atTop`, `TauCeti.tendsto_quarticWellSumFlow_atBot`,
-  `TauCeti.tendsto_quarticWellSumFlow_atBot_atTop_iff`: limits and connecting trajectories in the
-  cube.
+  `TauCeti.tendsto_quarticWellSumFlow_atBot_iff`,
+  `TauCeti.tendsto_quarticWellSumFlow_atBot_atTop_iff`: limits, descending cells and connecting
+  trajectories in the cube.
+* `TauCeti.tendsto_quarticWellSumFlow_atBot_zero_iff`: the points of the cube flowing backward to
+  the origin form the open cube.
 
 ## References
 
@@ -160,6 +164,43 @@ theorem tendsto_quarticWellSumFlow_atBot_atTop_iff {y p q : ι → ℝ} (hy : y 
   have hq : q = fun i ↦ (SignType.sign (y i) : ℝ) := funext fun i ↦ ((key i).2 (h i)).2
   exact ⟨hp ▸ hbot, hq ▸ htop⟩
 
+/-- In the cube `[-1, 1]^ι`, the descending manifold of the critical point `σ ∈ {-1, 0, 1}^ι` of
+the Euclidean quartic, the set of points flowing backward to `σ`, is the open face through `σ`:
+the coordinates `i` with `σ i = 0` range over `(-1, 1)` and the others are fixed at `σ i`. -/
+theorem tendsto_quarticWellSumFlow_atBot_iff {y : ι → ℝ} (hy : y ∈ Icc (-1) 1)
+    (σ : ι → SignType) :
+    Tendsto (fun s ↦ quarticWellSumFlow s y) atBot (𝓝 fun i ↦ (σ i : ℝ)) ↔
+      ∀ i, y i ∈ if σ i = 0 then Ioo (-1) 1 else {(σ i : ℝ)} := by
+  have hlim := tendsto_quarticWellSumFlow_atBot hy
+  have hcoord : ∀ i, (if y i ∈ Ioo (-1) 1 then 0 else y i) = (σ i : ℝ) ↔
+      y i ∈ if σ i = 0 then Ioo (-1) 1 else {(σ i : ℝ)} := by
+    intro i
+    have h₁ := hy.1 i
+    have h₂ := hy.2 i
+    simp only [Pi.neg_apply, Pi.one_apply] at h₁ h₂
+    rcases σ i with _ | _ | _
+    · simp only [SignType.zero_eq_zero, SignType.coe_zero, ↓reduceIte]
+      grind
+    · simp only [SignType.neg_eq_neg_one, SignType.coe_neg_one,
+        show (-1 : SignType) ≠ 0 by decide, ↓reduceIte, mem_singleton_iff]
+      grind
+    · simp only [SignType.pos_eq_one, SignType.coe_one, one_ne_zero, ↓reduceIte,
+        mem_singleton_iff]
+      grind
+  constructor
+  · intro h i
+    exact (hcoord i).1 (congrFun (tendsto_nhds_unique hlim h) i)
+  · intro h
+    convert hlim using 2
+    exact funext fun i ↦ ((hcoord i).2 (h i)).symm
+
+/-- **The unstable cell of the origin is the open cube.** A point of the cube `[-1, 1]^ι` flows
+backward to the origin exactly when none of its coordinates is `±1`. -/
+theorem tendsto_quarticWellSumFlow_atBot_zero_iff {y : ι → ℝ} (hy : y ∈ Icc (-1) 1) :
+    Tendsto (fun s ↦ quarticWellSumFlow s y) atBot (𝓝 0) ↔
+      y ∈ univ.pi fun _ ↦ Ioo (-1 : ℝ) 1 := by
+  simpa [← Pi.zero_def] using tendsto_quarticWellSumFlow_atBot_iff hy 0
+
 variable [Fintype ι]
 
 /-- The **Euclidean quartic** `∑ i, (yᵢ² - 1)² / 4` on `ι → ℝ`, the separated sum of copies of
@@ -173,13 +214,17 @@ private theorem quarticWellSum_eq :
     (quarticWellSum : (ι → ℝ) → ℝ) = fun z ↦ ∑ i, intervalBasePotential 1 (z i) :=
   funext quarticWellSum_def
 
+/-- The Euclidean quartic is smooth. -/
+theorem contDiff_quarticWellSum {n : WithTop ℕ∞} :
+    ContDiff ℝ n (quarticWellSum : (ι → ℝ) → ℝ) := by
+  rw [quarticWellSum_eq]
+  exact ContDiff.sum fun i _ ↦
+    (contDiff_intervalBasePotential 1).comp (contDiff_apply ℝ (fun _ ↦ ℝ) i)
+
 /-- The Euclidean quartic is continuous. -/
 @[fun_prop, continuity]
-theorem continuous_quarticWellSum : Continuous (quarticWellSum : (ι → ℝ) → ℝ) := by
-  have h : Continuous (intervalBasePotential 1) :=
-    (contDiff_intervalBasePotential (n := 0) 1).continuous
-  rw [quarticWellSum_eq]
-  fun_prop
+theorem continuous_quarticWellSum : Continuous (quarticWellSum : (ι → ℝ) → ℝ) :=
+  (contDiff_quarticWellSum (n := 0)).continuous
 
 /-- The partial derivatives of the Euclidean quartic are those of its summands, so its gradient
 for the Euclidean inner product is `(yᵢ (yᵢ² - 1))ᵢ`, and `TauCeti.quarticWellSumFlow` integrates

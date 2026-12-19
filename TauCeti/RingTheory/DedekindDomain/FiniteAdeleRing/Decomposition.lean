@@ -34,6 +34,8 @@ coordinate, and whose inverse is continuous because the local integers are open.
   outside `S`.
 * `IsDedekindDomain.FiniteAdeleRing.awayEquiv R K hS`: the isomorphism of topological
   `K`-algebras `𝔸_{K,f} ≃ (∏_{v ∈ S} K_v) × 𝔸_{K,f}^S` for a finite set `S`.
+* `IsDedekindDomain.FiniteAdeleRing.extendByZero hS`: extension by zero `𝔸_{K,f}^S → 𝔸_{K,f}`,
+  the additive section `y ↦ (awayEquiv R K hS).symm (0, y)` of `restrictAway K S`.
 
 ## References
 
@@ -275,5 +277,38 @@ theorem awayEquiv_symm_zero_mem_integralAdeles_iff (x : Away R K S) :
   · by_cases hv : v ∈ S
     · simp [hv]
     · simpa only [awayEquiv_symm_apply_of_notMem _ _ hS _ _ hv] using h ⟨v, hv⟩
+
+
+section extendByZero
+
+variable {R K}
+
+/-- Extension by zero `𝔸_f^S → 𝔸_f`, `y ↦ (awayEquiv R K hS).symm (0, y)`, as an additive map. -/
+noncomputable def extendByZero : Away R K S →+ FiniteAdeleRing R K :=
+  AddMonoidHom.mk' (fun y ↦ (awayEquiv R K hS).symm (0, y)) fun y z ↦ by
+    rw [← map_add, Prod.mk_add_mk, add_zero]
+
+/-- `extendByZero hS` is the map `y ↦ (awayEquiv R K hS).symm (0, y)`. -/
+theorem coe_extendByZero :
+    ⇑(extendByZero (K := K) hS) = fun y ↦ (awayEquiv R K hS).symm (0, y) := by
+  rw [extendByZero, AddMonoidHom.mk'_apply]
+
+/-- The defining formula `extendByZero hS y = (awayEquiv R K hS).symm (0, y)`. -/
+@[simp]
+theorem extendByZero_apply (y : Away R K S) :
+    extendByZero hS y = (awayEquiv R K hS).symm (0, y) := by
+  rw [coe_extendByZero]
+
+/-- Extension by zero is continuous. -/
+@[fun_prop]
+theorem continuous_extendByZero : Continuous (extendByZero (K := K) hS) := by
+  rw [coe_extendByZero]
+  fun_prop
+
+/-- Extension by zero is a section of `restrictAway`. -/
+theorem restrictAway_extendByZero (y : Away R K S) : restrictAway K S (extendByZero hS y) = y := by
+  rw [extendByZero_apply, ← awayEquiv_apply_snd R K hS, ContinuousAlgEquiv.apply_symm_apply]
+
+end extendByZero
 
 end IsDedekindDomain.FiniteAdeleRing

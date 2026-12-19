@@ -19,7 +19,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Area
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
@@ -297,7 +297,8 @@ private theorem mvfderiv_coe_mfderiv_sphereLongitudeHeight (a : ℝ) (y : longit
   have hcomp : ((↑) : S² → ℝ³) ∘ sphereLongitudeHeight a = lhVec ∘ Subtype.val :=
     funext (Set.val_codRestrict_apply _ _ _)
   rw [hcomp, mvfderiv_comp_apply_of_differentiableAt hd
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero), mvfderiv_apply_eq_mfderiv_apply,
+    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero),
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
     Manifold.tangentSpaceOpenEquiv_apply]
 

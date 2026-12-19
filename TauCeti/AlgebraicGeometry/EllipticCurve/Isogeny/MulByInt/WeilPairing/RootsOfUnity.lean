@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairi
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Bilinear
 import TauCeti.LinearAlgebra.BilinearForm.Basic
--- Proof-only: the fixed field of all automorphisms of a Galois extension is the base field.
-import Mathlib.FieldTheory.Galois.Infinite
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
 # The Weil pairing takes primitive values
@@ -23,7 +23,12 @@ alternating property give `e_N(P, a • P + c • Q) = c • e_N(P, Q)`, so if `
 `r • P` pairs trivially with all of `E[N]`, and nondegeneracy forces `r = 0`. Hence `e_N(P, Q)` is
 a primitive `N`-th root of unity, and `e_N(P, ·)` maps `E[N]` onto `μ_N`.
 
-Combined with Galois equivariance, `e_N(σ S, σ T) = σ (e_N(S, T))`, this shows that over any field
+More generally, the injective homomorphism `S ↦ e_N(S, ·)` preserves order. The image of each
+character is cyclic since it lies in `μ_N`, so its size equals the order of the character.
+Since `μ_N` has `N` elements, the image is all of `μ_N` exactly when `S` has order `N`.
+This is the criterion `AddMonoidHom.apply_surjective_iff_addOrderOf_eq` applied to the Weil pairing.
+
+Surjectivity and Galois equivariance, `e_N(σ S, σ T) = σ (e_N(S, T))`, show that over any field
 `F`, with `K` a separably closed extension, an `F`-automorphism of `K` acting trivially on `E[N]`
 fixes every `N`-th root of unity in `K`. When `K` is Galois over `F`, for instance a separable
 closure, and the Galois action on `E[N]` is trivial, `F` itself contains a primitive `N`-th root of
@@ -36,6 +41,8 @@ Mordell–Weil theorem and the finiteness of the `N`-Selmer group (Silverman VII
 * `TauCeti.Isogeny.exists_isPrimitiveRoot_weilPairing`: some value `e_N(S, T)` is a primitive
   `N`-th root of unity.
 * `TauCeti.Isogeny.exists_surjective_weilPairing`: for some `S`, the map `e_N(S, ·)` is onto `μ_N`.
+* `WeierstrassCurve.weilPairing_apply_surjective_iff`: the character `e_N(S, ·)` is onto `μ_N`
+  exactly when `S` has order `N`.
 * `WeierstrassCurve.algEquiv_apply_eq_self_of_torsionGaloisAction_eq_one`: an automorphism acting
   trivially on `E[N]` fixes the `N`-th roots of unity.
 * `WeierstrassCurve.exists_isPrimitiveRoot_of_forall_torsionGaloisAction_eq_one`: if the Galois
@@ -86,6 +93,14 @@ theorem exists_surjective_weilPairing :
   refine ⟨i.val • T, Additive.toMul.injective (Subtype.ext ?_)⟩
   rw [map_nsmul, toMul_nsmul, SubmonoidClass.coe_pow,
     ← h.coe_zmodEquivRootsOfUnity_apply_natCast i.val, ZMod.natCast_zmod_val]
+
+/-- Over a separably closed field in which `N` is invertible, the Weil character
+`T ↦ e_N(S, T)` maps `E[N]` onto `μ_N` if and only if `S` has exact order `N`. -/
+theorem _root_.WeierstrassCurve.weilPairing_apply_surjective_iff
+    (S : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)) :
+    Function.Surjective (weilPairing W N hN S) ↔ addOrderOf S = N := by
+  have : NeZero (N : F) := ⟨hN⟩
+  exact (weilPairing W N hN).apply_surjective_iff_addOrderOf_eq (W.weilPairing_injective N hN) S
 
 end TauCeti.Isogeny
 

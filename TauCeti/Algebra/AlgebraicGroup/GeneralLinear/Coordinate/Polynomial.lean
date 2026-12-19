@@ -19,6 +19,14 @@ This bundles `TauCeti.GeneralLinear.coordinateRingMap` using the matrix-multipli
 bialgebra of `TauCeti.MatrixMonoid.coordinateBialgebra`. See J. A. Green,
 *Polynomial Representations of GLₙ*, §1, for the coefficient-algebra viewpoint.
 
+The comultiplication and the counit of the function of a polynomial `p` are its values at a
+product of two generic matrices and at the identity matrix
+(`TauCeti.GeneralLinear.map_comul_coordinateRingMap` and
+`TauCeti.GeneralLinear.counit_coordinateHopfAlgebraAlgEquiv_coordinateRingMap`), the restrictions
+of the matrix-monoid formulas `TauCeti.MatrixMonoid.map_comul_apply` and
+`TauCeti.MatrixMonoid.counit_apply`. The image of the function of `p` under an algebra map is the
+value of `p` at the image of the generic matrix (`TauCeti.GeneralLinear.aeval_map_genericMatrix`).
+
 Conversely, every coordinate function on `GLₙ` becomes polynomial after multiplication by a power
 of the determinant (`TauCeti.GeneralLinear.exists_mul_det_genericMatrix_pow_eq`).
 
@@ -108,6 +116,77 @@ theorem polynomialCoordinateBialgHom_injective :
   exact congrArg (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n))
     (coordinateRingMap_injective R n ((coordinateHopfAlgebraAlgEquiv R n).injective h))
 
+/-- The polynomial function of a polynomial `p` in the matrix coordinates is the value of `p` at
+the generic matrix of `GLₙ`. -/
+theorem aeval_genericMatrix (p : MatrixMonoid.CoordinateRing R (Fin n)) :
+    MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ genericMatrix R n ij.1 ij.2) p =
+      coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p) := by
+  have h : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ genericMatrix R n ij.1 ij.2) =
+      (coordinateHopfAlgebraAlgEquiv R n).toAlgHom.comp (coordinateRingMap R n) :=
+    MvPolynomial.algHom_ext fun ij ↦ by simp [genericMatrix_apply]
+  exact congr($h p)
+
+/-- The image under an algebra map `f` of the polynomial function of a polynomial `p` in the
+matrix coordinates is the value of `p` at the image of the generic matrix of `GLₙ` under `f`. -/
+theorem aeval_map_genericMatrix {A : Type*} [CommSemiring A] [Algebra R A]
+    (f : coordinateHopfAlgebra R n →ₐ[R] A) (p : MatrixMonoid.CoordinateRing R (Fin n)) :
+    MvPolynomial.aeval (fun ij : Fin n × Fin n ↦ (genericMatrix R n).map f ij.1 ij.2) p =
+      f (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p)) := by
+  rw [← aeval_genericMatrix, MvPolynomial.comp_aeval_apply]
+  simp only [Matrix.map_apply]
+
+/-- **The comultiplication of a polynomial function.** For algebra maps `f` and `g` out of the
+coordinate algebra of `GLₙ`, the image under `f ⊗ g` of the comultiplication of the function of a
+polynomial `p` in the matrix coordinates is the value of `p` at the product of the images of the
+generic matrix under `f` and `g`: on points, `(Δ p) (x, y) = p (x y)`. -/
+theorem map_comul_coordinateRingMap {A B : Type*} [CommSemiring A] [Algebra R A]
+    [CommSemiring B] [Algebra R B] (f : coordinateHopfAlgebra R n →ₐ[R] A)
+    (g : coordinateHopfAlgebra R n →ₐ[R] B) (p : MatrixMonoid.CoordinateRing R (Fin n)) :
+    Algebra.TensorProduct.map f g (Coalgebra.comul (R := R)
+        (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p))) =
+      MvPolynomial.aeval (fun ij : Fin n × Fin n ↦
+        (((genericMatrix R n).map f).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
+          ((genericMatrix R n).map g).map (Algebra.TensorProduct.includeRight (R := R)) :
+            Matrix (Fin n) (Fin n) (A ⊗[R] B)) ij.1 ij.2) p := by
+  -- Restrict the matrix-monoid formula along the inclusion of the polynomial coordinates, which
+  -- sends the matrix of variables to the generic matrix.
+  have hf : (Matrix.mvPolynomialX (Fin n) (Fin n) R).map
+      ((f.comp (coordinateHopfAlgebraAlgEquiv R n).toAlgHom).comp (coordinateRingMap R n)) =
+        (genericMatrix R n).map f := by
+    ext i j
+    simp [Matrix.mvPolynomialX_apply]
+  have hg : (Matrix.mvPolynomialX (Fin n) (Fin n) R).map
+      ((g.comp (coordinateHopfAlgebraAlgEquiv R n).toAlgHom).comp (coordinateRingMap R n)) =
+        (genericMatrix R n).map g := by
+    ext i j
+    simp [Matrix.mvPolynomialX_apply]
+  rw [coordinateHopfAlgebra_comul_apply, comul_coordinateRingMap, ← AlgHom.comp_apply,
+    ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, ← Algebra.TensorProduct.map_comp,
+    MatrixMonoid.map_comul_apply, hf, hg]
+
+/-- **The counit of a polynomial function.** The counit of the coordinate algebra of `GLₙ` sends
+the function of a polynomial `p` in the matrix coordinates to the value of `p` at the identity
+matrix. -/
+theorem counit_coordinateHopfAlgebraAlgEquiv_coordinateRingMap
+    (p : MatrixMonoid.CoordinateRing R (Fin n)) :
+    Coalgebra.counit (R := R) (coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p)) =
+      MvPolynomial.eval (fun ij : Fin n × Fin n ↦ (1 : Matrix (Fin n) (Fin n) R) ij.1 ij.2) p := by
+  rw [coordinateHopfAlgebra_counit_apply, counit_coordinateRingMap, MatrixMonoid.counit_apply]
+
+/-- The polynomial function of the determinant of the matrix of variables is the determinant of
+the generic matrix of `GLₙ`. -/
+theorem coordinateRingMap_det_mvPolynomialX :
+    coordinateHopfAlgebraAlgEquiv R n
+        (coordinateRingMap R n (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R))) =
+      (genericMatrix R n).det := by
+  have hgen : genericMatrix R n =
+      ((coordinateHopfAlgebraAlgEquiv R n).toAlgHom.comp (coordinateRingMap R n)).mapMatrix
+        (Matrix.mvPolynomialX (Fin n) (Fin n) R) := by
+    ext i j
+    simp [genericMatrix_apply]
+  rw [hgen, ← AlgHom.map_det]
+  rfl
+
 /-- **Every coordinate function on `GLₙ` is polynomial up to a power of the determinant.**
 Multiplying an element of the coordinate Hopf algebra by a suitable power of the generic
 determinant lands in the polynomial matrix coordinates. -/
@@ -118,13 +197,8 @@ theorem exists_mul_det_genericMatrix_pow_eq (f : coordinateHopfAlgebra R n) :
   obtain ⟨m, p, hmp⟩ := IsLocalization.Away.surj
     (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R))
     ((coordinateHopfAlgebraAlgEquiv R n).symm f)
-  have hgen : genericMatrix R n =
-      ((coordinateHopfAlgebraAlgEquiv R n).toAlgHom.comp (coordinateRingMap R n)).mapMatrix
-        (Matrix.mvPolynomialX (Fin n) (Fin n) R) := by
-    ext i j
-    simp [genericMatrix_apply]
   refine ⟨m, p, ?_⟩
-  rw [hgen, ← AlgHom.map_det]
+  rw [← coordinateRingMap_det_mvPolynomialX]
   simpa using congr(coordinateHopfAlgebraAlgEquiv R n $hmp)
 
 /-! ### The coordinate algebra of `GLₙ` as an algebra over the polynomial coordinates -/

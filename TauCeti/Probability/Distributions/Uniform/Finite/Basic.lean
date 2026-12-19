@@ -33,6 +33,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   normalized finite sum.
 * `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
   `𝔼 x, f x`.
+* `TauCeti.Probability.setIntegral_uniformOn_univ_prod`: a set integral on the product with a
+  finite uniform law is the average of the integrals over the sections.
 * `Finset.measureReal_map_uniformOn_finset_apply` and `Finset.cdf_map_uniformOn_finset`:
   label masses and cumulative masses are proportions of inputs.
 * `Set.integrable_map_uniformOn` and `Finset.integral_map_uniformOn_finset`:
@@ -51,6 +53,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   probability measure.
 * `TauCeti.Probability.uniformOn_univ_pi` identifies the uniform law on a finite dependent product
   with the product of the uniform laws on its factors.
+* `TauCeti.Probability.uniformOn_univ_prod`: the uniform law on a product `α × β` is the
+  product of the uniform laws on `α` and on `β`.
 * `TauCeti.Probability.measureReal_pi_uniformOn_univ_bool_pi_singleton` and
   `TauCeti.Probability.measureReal_pi_uniformOn_univ_bool_setOf_forall_eq_le`: under independent
   fair coins, prescribed values at `n` coins have probability `2⁻¹ ^ n`, and `n` coins all agree
@@ -163,6 +167,21 @@ theorem integral_uniformOn_univ_eq_expect [Fintype α] [NormedAddCommGroup E] [N
   rw [integral_uniformOn_univ, Finset.expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
   simp
 
+/-- A set integral on the product of the uniform law on a finite type with an s-finite measure
+is the average, over the points of the finite type, of the integrals over the sections. -/
+theorem setIntegral_uniformOn_univ_prod [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace β] {μ : Measure β} [SFinite μ] {h : α × β → E}
+    {A : Set (α × β)} (hA : MeasurableSet A)
+    (hh : IntegrableOn h A ((uniformOn (Set.univ : Set α)).prod μ)) :
+    ∫ z in A, h z ∂(uniformOn Set.univ).prod μ =
+      (Fintype.card α : ℝ)⁻¹ • ∑ a, ∫ b in Prod.mk a ⁻¹' A, h (a, b) ∂μ := by
+  rw [← integral_indicator hA, integral_prod _ (hh.integrable_indicator hA),
+    integral_uniformOn_univ]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [← integral_indicator (measurable_prodMk_left hA)]
+  exact integral_congr_ae (.of_forall fun b ↦ (Set.indicator_comp_right (Prod.mk a)).symm)
+
 end TauCeti.Probability
 
 namespace Set.BijOn
@@ -271,6 +290,32 @@ theorem uniformOn_univ_pi [∀ i, Finite (Ω i)] [∀ i, MeasurableSpace (Ω i)]
   simp only [Measure.pi_singleton, uniformOn_univ, Measure.count_singleton, Fintype.card_pi,
     Nat.cast_prod, one_div]
   exact ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ Or.inr (ENNReal.natCast_ne_top _)
+
+/-- The uniform law on a product of two types is the product of the uniform laws on the
+factors, for any measurable structures on the factors. If a factor is infinite, both sides are
+the zero measure. -/
+theorem uniformOn_univ_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
+    uniformOn (Set.univ : Set (α × β)) =
+      (uniformOn (Set.univ : Set α)).prod (uniformOn (Set.univ : Set β)) := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · exact Subsingleton.elim _ _
+  rcases isEmpty_or_nonempty β with hβ | hβ
+  · exact Subsingleton.elim _ _
+  -- If a factor is infinite, then `α × β` is infinite and both sides are `0`.
+  rcases finite_or_infinite α with hαf | hαf; swap
+  · have h : uniformOn (Set.univ : Set α) = 0 := by simp [Set.infinite_univ]
+    simp [h, Set.infinite_univ]
+  rcases finite_or_infinite β with hβf | hβf; swap
+  · have h : uniformOn (Set.univ : Set β) = 0 := by simp [Set.infinite_univ]
+    simp [h, Set.infinite_univ]
+  let _ : Fintype α := Fintype.ofFinite α
+  let _ : Fintype β := Fintype.ofFinite β
+  refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
+  rw [uniformOn_univ, uniformOn_univ, uniformOn_univ, Measure.count_apply (hs.prod ht),
+    Measure.count_apply hs, Measure.count_apply ht, Set.encard_prod, ENat.toENNReal_mul,
+    Fintype.card_prod, Nat.cast_mul]
+  exact ENNReal.mul_div_mul_comm (Or.inr (ENNReal.natCast_ne_top _))
+    (Or.inl (ENNReal.natCast_ne_top _))
 
 section FairCoins
 

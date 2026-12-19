@@ -65,7 +65,7 @@ variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G)
 well defined as a coboundary takes at `g` a value in the range of `ρ g - 1`. -/
 noncomputable def H1Eval (g : G) : H1 A →ₗ[k] A ⧸ LinearMap.range (A.ρ g - 1) :=
   LinearMap.liftOfSurjective (f := (H1π A).hom)
-    ((ModuleCat.epi_iff_surjective (H1π A)).1 inferInstance)
+    (H1π_surjective A)
     ⟨(LinearMap.range (A.ρ g - 1)).mkQ ∘ₗ LinearMap.proj g ∘ₗ (cocycles₁ A).subtype,
       fun c hc ↦ by
         -- A coboundary `g ↦ ρ g v - v` takes at `g` the value `(ρ g - 1) v`.

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
+public import TauCeti.LinearAlgebra.RootSystem.Basic
 -- `Function.Injective.isDomain`, pulling `IsDomain` back along an injective algebra map.
 import Mathlib.Algebra.Ring.Hom.InjSurj
 
@@ -56,6 +57,8 @@ can be written on `κ → S` without tensor products, see
   tensors.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
+* `RootPairing.tmul_mem_corootKer_flip_baseChange`: if every root kills a coweight `z`, every root
+  of the extension kills `a ⊗ z`.
 * `RootPairing.tmul_coroot_reflectionPerm` and `RootPairing.root'_reflectionPerm_baseChange_apply`:
   the scalar-extended coroots and roots are permuted by the scalar-extended coreflections, for any
   `R`-algebra `S` and any coweight space.
@@ -223,6 +226,16 @@ theorem baseChange_reflection_tmul (i : ι) (a : S) (x : M) :
 theorem baseChange_coreflection_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).coreflection i (a ⊗ₜ y) = a ⊗ₜ P.coreflection i y := by
   simp [coreflection_apply, tmul_sub, smul_tmul', Algebra.smul_def, mul_comm]
+
+variable {P} in
+/-- **Extension of scalars keeps a coweight killed by every root**: if every root kills `z`, every
+root of `P.baseChange S` kills `a ⊗ z`. -/
+theorem tmul_mem_corootKer_flip_baseChange {z : N} (hz : z ∈ P.flip.corootKer) (a : S) :
+    a ⊗ₜ z ∈ (P.baseChange S).flip.corootKer := by
+  refine mem_corootKer.mpr fun i ↦ ?_
+  have h := mem_corootKer.mp hz i
+  simp only [coroot', flip_toLinearMap, LinearMap.flip_flip, flip_coroot] at h ⊢
+  rw [← root', baseChange_root'_tmul, root', h, map_zero, mul_zero]
 
 section IsValuedIn
 

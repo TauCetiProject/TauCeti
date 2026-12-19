@@ -10,13 +10,15 @@ public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.SchauderFixedPoint
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Convex.PartitionOfUnity
 import Mathlib.Topology.EMetricSpace.Paracompact
 
 /-!
 # The lemma of Knaster, Kuratowski and Mazurkiewicz and Ky Fan's minimax inequality
 
-This file proves three intersection theorems in a real normed space `E`.
+This file proves three intersection theorems in a real normed space `E`, and Ky Fan's section
+lemma.
 
 * **The lemma of Knaster, Kuratowski and Mazurkiewicz** (`TauCeti.knaster_kuratowski_mazurkiewicz`):
   let `a i` be finitely many points of `E` and `F i` closed sets such that, for every set `A` of
@@ -30,6 +32,10 @@ This file proves three intersection theorems in a real normed space `E`.
   compact subset of `E` and `f : E → E → ℝ` such that `f x` is lower semicontinuous on `K` and
   `x ↦ f x y` is quasiconcave on `K` for `x, y ∈ K`, and `f x x ≤ 0` on `K`. Then some `y ∈ K`
   has `f x y ≤ 0` for every `x ∈ K`.
+* **Ky Fan's section lemma** (`TauCeti.kyFan_section_lemma`): let `K` be a nonempty compact convex
+  subset of `E` and `D ⊆ E × E` a set containing the diagonal of `K`, such that for `x, y ∈ K` the
+  section `{y ∈ K | (x, y) ∈ D}` is closed and the set of `x ∈ K` with `(x, y) ∉ D` is convex.
+  Then some `y ∈ K` has `(x, y) ∈ D` for every `x ∈ K`.
 
 The lemma of Knaster, Kuratowski and Mazurkiewicz is proved as in Border, §6.1: if the sets `F i`
 had no common point on the compact convex set `K = convexHull ℝ (range a)`, a partition of unity
@@ -37,20 +43,18 @@ subordinate to their complements would give a continuous self-map of `K` sending
 the convex hull of the points `a i` with `x ∉ F i`. Its fixed point, given by Schauder's theorem
 for compact convex sets (`TauCeti.schauderFixedPoint_compactConvex`), contradicts the covering
 hypothesis. Fan's form follows from the finite intersection property inside the compact set, and
-Ky Fan's inequality is Fan's form applied to the sets `{y ∈ K | f x y ≤ 0}`.
+Ky Fan's inequality is Fan's form applied to the sets `{y ∈ K | f x y ≤ 0}`. The section lemma
+is Ky Fan's inequality for the indicator function of the complement of `D`.
 
-The hypotheses are needed. In `ℝ`, the points `0, 1` with `F 0 = [0, 1/2)` and `F 1 = [1/2, 1]`
-satisfy the covering hypothesis and `F 0 ∩ F 1 = ∅`, so closedness is needed. The sets
-`F n = [n, ∞)` indexed by `X = ℕ ⊆ ℝ` satisfy the covering hypothesis and have no common point,
-so a compact set is needed in Fan's form. In Ky Fan's inequality on `K = [0, 1]`, the function
-`f x y = |x - y|` is continuous and vanishes on the diagonal, but no `y` has `f x y ≤ 0` for all
-`x`; it is not quasiconcave in `x`.
+Counterexamples on the real line showing that several of the hypotheses are needed are in
+`TauCeti.Examples.Analysis.Convex.KnasterKuratowskiMazurkiewicz`.
 
 ## Main results
 
 * `TauCeti.knaster_kuratowski_mazurkiewicz`: the lemma of Knaster, Kuratowski and Mazurkiewicz.
 * `TauCeti.fan_kkm`: Fan's form of the lemma.
 * `TauCeti.kyFan_minimax_inequality`: Ky Fan's minimax inequality.
+* `TauCeti.kyFan_section_lemma`: Ky Fan's section lemma.
 
 ## References
 
@@ -60,7 +64,7 @@ so a compact set is needed in Fan's form. In Ky Fan's inequality on `K = [0, 1]`
 * K. Fan, *A minimax inequality and applications*, in *Inequalities III*, Academic Press, 1972,
   103–113.
 * Kim C. Border, *Fixed point theory*, lecture notes, Caltech: Theorem 2.1 and Corollaries 2.3
-  and 2.5 (p. 5), §6.1 (p. 12).
+  and 2.5 (p. 5), Corollary 4.4 (p. 8), §6.1 (p. 12).
 -/
 
 public section
@@ -159,5 +163,39 @@ theorem kyFan_minimax_inequality {K : Set E} (hK : IsCompact K) (hne : K.Nonempt
     (fun x hx ↦ (hFc x hx).isClosed) ⟨x₀, hx₀, hFc x₀ hx₀⟩ hcover
   rw [mem_iInter₂] at hy
   exact ⟨y, (hy x₀ hx₀).1, fun x hx ↦ (hy x hx).2⟩
+
+/-- **Ky Fan's section lemma**: let `K` be a nonempty compact convex subset of a real normed space
+and `D ⊆ E × E` a set with `(x, x) ∈ D` for every `x ∈ K`, such that for `x, y ∈ K` the section
+`{y ∈ K | (x, y) ∈ D}` is closed and the set of `x ∈ K` with `(x, y) ∉ D` is convex. Then some
+`y ∈ K` has `(x, y) ∈ D` for every `x ∈ K`. The sections are closed when `D` is. -/
+theorem kyFan_section_lemma {K : Set E} (hK : IsCompact K) (hconv : Convex ℝ K)
+    (hne : K.Nonempty) {D : Set (E × E)} (hD : ∀ x ∈ K, IsClosed {y ∈ K | (x, y) ∈ D})
+    (hdiag : ∀ x ∈ K, (x, x) ∈ D) (hsec : ∀ y ∈ K, Convex ℝ {x ∈ K | (x, y) ∉ D}) :
+    ∃ y ∈ K, ∀ x ∈ K, (x, y) ∈ D := by
+  -- Ky Fan's inequality for the indicator `f x` of the complement of the section of `D` at `x`,
+  -- which is lower semicontinuous because the section is closed.
+  let f : E → E → ℝ := fun x ↦ {y ∈ K | (x, y) ∈ D}ᶜ.indicator fun _ ↦ 1
+  have hf0 (x y : E) : 0 ≤ f x y := indicator_nonneg (fun _ _ ↦ zero_le_one) y
+  have hf1 {x y : E} (h : (x, y) ∉ D) : f x y = 1 :=
+    indicator_of_mem (fun h' ↦ h h'.2) _
+  have hf : ∀ x ∈ K, LowerSemicontinuousOn (f x) K := fun x hx ↦
+    (hD x hx).isOpen_compl.lowerSemicontinuousOn_indicator zero_le_one
+  have hqc : ∀ y ∈ K, QuasiconcaveOn ℝ K fun x ↦ f x y := by
+    intro y hy r
+    rcases le_or_gt r 0 with hr | hr
+    · convert hconv using 1
+      exact sep_eq_self_iff_mem_true.2 fun x _ ↦ hr.trans (hf0 x y)
+    rcases le_or_gt r 1 with hr₁ | hr₁
+    · convert hsec y hy using 1
+      ext x
+      by_cases hxy : (x, y) ∈ D <;> simp [f, hy, hxy, hr₁, not_le.2 hr]
+    · convert convex_empty (𝕜 := ℝ) (E := E) using 1
+      refine eq_empty_of_forall_notMem fun x ⟨_, hx⟩ ↦ ?_
+      by_cases hxy : (x, y) ∈ D <;> simp [f, hy, hxy] at hx <;> linarith
+  obtain ⟨y, hy, hle⟩ := kyFan_minimax_inequality hK hne hf hqc fun x hx ↦ by
+    simp [f, hx, hdiag x hx]
+  refine ⟨y, hy, fun x hx ↦ ?_⟩
+  by_contra hxy
+  linarith [hle x hx, hf1 hxy]
 
 end TauCeti

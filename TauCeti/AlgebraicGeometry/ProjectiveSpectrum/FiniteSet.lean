@@ -6,8 +6,12 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Topology.Sets.OpenCover
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -27,6 +31,10 @@ Iterating the avoidance on the generic points of irreducible components covers a
 scheme of dimension below `n` mapping to a projective spectrum by the preimages of `n` such
 basic opens.
 
+In homogeneous coordinates, the singleton case gives a form of positive degree that vanishes
+on the parameters mapping into a closed set and is nonzero at a chosen parameter outside its
+preimage.
+
 No field, finite generation, degree-one generation or nonempty-set hypothesis is required.
 The homogeneous prime-avoidance argument raises two sections to a common degree before adding
 them, so it applies over finite fields as well.
@@ -44,12 +52,17 @@ group orbits in projective and quasi-projective quotients.
   `AlgebraicGeometry.Proj.exists_homogeneous_basicOpen_superset_le`: a positive-degree homogeneous
   basic open around a finite set inside a prescribed open. The singleton case gives
   `AlgebraicGeometry.Proj.isBasis_basicOpen_pos` via Mathlib's `Opens.isBasis_iff_nbhd`.
+* `TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preimage_subset`
+  gives a positive-degree homogeneous polynomial vanishing on the preimage of a closed set
+  and nonzero at a chosen point outside that preimage.
 * `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isAffineHom_proj` and
   `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion_proj`: common affine
   neighbourhoods inside prescribed source opens for affine morphisms and immersions into `Proj`.
 * `AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt`:
   a Noetherian scheme of dimension below `n` mapping to `Proj` is covered by the preimages of `n`
   positive-degree homogeneous basic opens.
+* `AlgebraicGeometry.Scheme.Hom.exists_finite_homogeneous_cover_of_finite_fibers`: finitely many
+  pullbacks of same-degree homogeneous basic opens whose fibre-containment loci cover the base.
 
 ## References
 
@@ -181,6 +194,42 @@ end ProjectiveSpectrum
 
 end
 
+section
+
+open Topology MvPolynomial ProjectiveSpectrum
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {R A ι X T : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
+  [TopologicalSpace X] {Φ : T → X} {j : X → ProjectiveSpectrum (homogeneousSubmodule ι R)}
+
+/-- A positive-degree homogeneous polynomial separates a chosen point from the preimage
+of a closed set in the given coordinates. -/
+theorem TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preimage_subset
+    (hj : IsInducing j) (v : T → ι → A)
+    (hv : ∀ t (p : MvPolynomial ι R) (n : ℕ), p.IsHomogeneous n →
+      (p ∈ (j (Φ t)).asHomogeneousIdeal ↔ aeval (v t) p = 0))
+    {Z : Set X} (hZ : IsClosed Z)
+    {t : T} (ht : Φ t ∉ Z) :
+    ∃ (n : ℕ) (p : MvPolynomial ι R), 0 < n ∧ p.IsHomogeneous n ∧
+      aeval (v t) p ≠ 0 ∧
+      Φ ⁻¹' Z ⊆ {u | aeval (v u) p = 0} := by
+  obtain ⟨W, hW, rfl⟩ := hj.isClosed_iff.mp hZ
+  let U : TopologicalSpace.Opens (ProjectiveSpectrum (homogeneousSubmodule ι R)) :=
+    ⟨Wᶜ, hW.isOpen_compl⟩
+  have htU : {j (Φ t)} ⊆ (U : Set _) := Set.singleton_subset_iff.mpr ht
+  obtain ⟨n, hn, p, hp, hx, hu⟩ :=
+    exists_basicOpen_superset_le (Set.finite_singleton _) htU
+  refine ⟨n, p, hn, hp, ?_, ?_⟩
+  · exact (hv t p n hp).not.mp ((mem_basicOpen _ _ _).mp
+      (hx (Set.mem_singleton _)))
+  · intro u huZ
+    apply (hv u p n hp).mp
+    by_contra h
+    exact hu ((mem_basicOpen _ _ _).mpr h) huZ
+
+end
+
 open CategoryTheory AlgebraicGeometry
 open scoped AlgebraicGeometry
 
@@ -278,3 +327,44 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_iSup_preimage_basicOpen_eq_top_of_to
       obtain ⟨j, hj⟩ := TopologicalSpace.Opens.mem_iSup.mp (hcover.ge (Set.mem_univ z))
       exact TopologicalSpace.Opens.mem_iSup.mpr ⟨j.succ, by
         simpa only [Fin.cons_succ, Scheme.Hom.mem_preimage, Scheme.Hom.comp_apply] using hj⟩
+
+universe u v
+
+/-- Let `Y ⟶ X` be universally closed with finite fibres and compact target. For an affine morphism
+`Y ⟶ Proj 𝒜`, finitely many homogeneous elements of one positive degree give affine
+opens of `Y` that contain every fibre in one member. The loci of fibres contained in
+these opens form an open cover of `X`. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_finite_homogeneous_cover_of_finite_fibers
+    {A : Type u} {σ : Type v} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+    {𝒜 : ℕ → σ} [GradedRing 𝒜]
+    {X Y : Scheme.{u}} [CompactSpace X] (π : Y ⟶ X) [UniversallyClosed π]
+    (hfin : ∀ x : X, (π ⁻¹' {x}).Finite) (f : Y ⟶ Proj 𝒜) [IsAffineHom f] :
+    ∃ (I : Type u) (_ : Finite I) (d : ℕ) (_ : 0 < d) (s : I → A),
+      (∀ i, s i ∈ 𝒜 d) ∧
+      (∀ i, IsAffineOpen (f ⁻¹ᵁ Proj.basicOpen 𝒜 (s i))) ∧
+      ⨆ i, π.fiberSubsetOpen (f ⁻¹ᵁ Proj.basicOpen 𝒜 (s i)) = ⊤ := by
+  classical
+  let W (U : (Proj 𝒜).Opens) : X.Opens :=
+    π.fiberSubsetOpen (f ⁻¹ᵁ U)
+  have exists_open (x : X) : ∃ n > 0, ∃ a ∈ 𝒜 n, x ∈ W (Proj.basicOpen 𝒜 a) := by
+    obtain ⟨n, hn, a, ha, hcontain, _⟩ := Proj.exists_homogeneous_basicOpen_superset_le
+      ((hfin x).image f) (W := ⊤) (fun _ _ ↦ TopologicalSpace.Opens.mem_top _)
+    refine ⟨n, hn, a, ha, (π.mem_fiberSubsetOpen _ x).mpr (fun y hy ↦ ?_)⟩
+    exact hcontain ⟨y, Set.mem_singleton_iff.mpr hy, rfl⟩
+  choose deg hdeg a ha hx using exists_open
+  have hOpenCover : TopologicalSpace.IsOpenCover (fun x ↦ W (Proj.basicOpen 𝒜 (a x))) :=
+    .mk (top_unique fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hx x⟩)
+  obtain ⟨points, hcover⟩ := hOpenCover.exists_finite_of_compactSpace
+  let d := ∏ x ∈ points, deg x
+  have hd : 0 < d := Finset.prod_pos fun x _ ↦ hdeg x
+  have hdvd (x : points) : deg x ∣ d := Finset.dvd_prod_of_mem deg x.property
+  let s (x : points) := a x ^ (d / deg x)
+  have hs (x : points) : s x ∈ 𝒜 d := by
+    simpa only [smul_eq_mul, Nat.div_mul_cancel (hdvd x)] using
+      SetLike.pow_mem_graded (d / deg x) (ha x)
+  have hW (x : points) : W (Proj.basicOpen 𝒜 (s x)) = W (Proj.basicOpen 𝒜 (a x)) := by
+    have hpow := Nat.div_pos (Nat.le_of_dvd hd (hdvd x)) (hdeg x)
+    exact congrArg W (Proj.basicOpen_pow 𝒜 (a x) _ hpow)
+  refine ⟨points, inferInstance, d, hd, s, hs,
+    fun i ↦ (Proj.isAffineOpen_basicOpen 𝒜 (s i) (hs i) hd).preimage f, ?_⟩
+  exact (iSup_congr hW).trans hcover.iSup_eq_top

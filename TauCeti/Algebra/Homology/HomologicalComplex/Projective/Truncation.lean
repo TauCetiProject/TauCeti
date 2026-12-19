@@ -43,8 +43,10 @@ In both cases the terms of the truncation are retracts of those of `K`
 
 Regraded as chain complexes, these results remove an exact lower or upper end of a chain complex
 up to homotopy equivalence (`ChainComplex.exists_homotopyEquiv_of_exactAt_lt` and
-`ChainComplex.exists_homotopyEquiv_of_exactAt_gt`), keeping the other terms up to retracts. For
-complexes of modules this preserves finite generation and projectivity of the terms.
+`ChainComplex.exists_homotopyEquiv_of_exactAt_gt`). The new complex keeps the terms on the other
+side of the cut, has the cycles, respectively the opcycles, in the degree of the cut, and all of its
+terms are retracts of those of `K`. For complexes of modules this preserves finite generation and
+projectivity of the terms.
 
 ## Main results
 
@@ -215,11 +217,13 @@ variable {C : Type*} [Category* C] [Abelian C] (K : ChainComplex C ℤ)
 
 /-- **Removing an exact lower end of a chain complex**: if `K` vanishes below `a`, is exact in
 degrees `< k` and has projective terms in degrees `< k`, then it is homotopy equivalent to a complex
-which vanishes below `k` and whose terms are retracts of those of `K`. -/
+which vanishes below `k` and whose terms are retracts of those of `K`. Above `k` its terms are
+those of `K`, and in degree `k` it has the cycles of `K`. -/
 theorem exists_homotopyEquiv_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i < a, IsZero (K.X i))
     (hK : ∀ i < k, K.ExactAt i) (hP : ∀ i < k, Projective (K.X i)) :
     ∃ L : ChainComplex C ℤ, (∀ i < k, IsZero (L.X i)) ∧
-      (∀ i, Nonempty (Retract (L.X i) (K.X i))) ∧ Nonempty (HomotopyEquiv L K) := by
+      (∀ i, Nonempty (Retract (L.X i) (K.X i))) ∧ (∀ i, k < i → Nonempty (L.X i ≅ K.X i)) ∧
+        Nonempty (L.X k ≅ K.cycles k) ∧ Nonempty (HomotopyEquiv L K) := by
   -- Regrade to the cochain complex `M` with `Mʲ = K_(k-j)` and cut it above degree `0`.
   let E := regradeEquivalence C k
   let M := E.functor.obj K
@@ -234,25 +238,32 @@ theorem exists_homotopyEquiv_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i < a, 
     fun i hi ↦ (M.truncLE 0).isZero_of_isStrictlyLE 0 (k - i) (by lia),
     fun i ↦ (M.nonempty_retract_truncLEX 0 (k - i)).map fun r ↦
       r.trans (.ofIso ((eval C _ i).mapIso (E.unitIso.app K).symm)),
+    fun i hi ↦ ⟨M.truncLEXIso 0 (k - i) ≪≫ (eval C _ i).mapIso (E.unitIso.app K).symm⟩,
+    ⟨(M.truncLE 0).XIsoOfEq (sub_self k) ≪≫ M.truncLEXIsoCycles 0 ≪≫
+      K.restrictionCyclesIso (embeddingUpIntDownIntSub k) 0 1 (by simp) (j' := k) (by simp)
+        (k' := k - 1) (by simp) (by simp)⟩,
     ⟨(e.restriction (embeddingDownIntUpIntSub k)).trans (.ofIso (E.unitIso.app K).symm)⟩⟩
 
 /-- **Removing an exact upper end of a chain complex**: if `K` is exact in degrees `> l`, has
 projective terms in degrees `≥ l` and the cokernel `K.opcycles l` of the differential into degree
 `l` is projective, then `K` is homotopy equivalent to a complex which vanishes above `l` and whose
-terms are retracts of those of `K`. -/
+terms are retracts of those of `K`. Below `l` its terms are those of `K`, and in degree `l` it has
+the opcycles of `K`. -/
 theorem exists_homotopyEquiv_of_exactAt_gt (l : ℤ) [Projective (K.opcycles l)]
     (hK : ∀ i, l < i → K.ExactAt i) (hP : ∀ i, l ≤ i → Projective (K.X i)) :
     ∃ L : ChainComplex C ℤ, (∀ i, l < i → IsZero (L.X i)) ∧
-      (∀ i, Nonempty (Retract (L.X i) (K.X i))) ∧ Nonempty (HomotopyEquiv L K) := by
+      (∀ i, Nonempty (Retract (L.X i) (K.X i))) ∧ (∀ i < l, Nonempty (L.X i ≅ K.X i)) ∧
+        Nonempty (L.X l ≅ K.opcycles l) ∧ Nonempty (HomotopyEquiv L K) := by
   -- Regrade to the cochain complex `M` with `Mʲ = K_(l-j)` and cut it below degree `0`.
   let E := regradeEquivalence C l
   let M := E.functor.obj K
   have : M.IsGE 0 := (M.isGE_iff 0).2 fun i hi ↦ by
     rw [exactAt_iff_isZero_homology]
     exact (hK (l - i) (by lia)).isZero_homology.of_iso (regradeHomologyIso l K i)
-  have : Projective (M.opcycles 0) := Projective.of_iso
-    (K.restrictionOpcyclesIso (embeddingUpIntDownIntSub l) (-1) 0 (by simp) (i' := l + 1)
-      (by simp) (j' := l) (by simp) (by simp)).symm inferInstance
+  let eQ : M.opcycles 0 ≅ K.opcycles l := K.restrictionOpcyclesIso
+    (embeddingUpIntDownIntSub l) (-1) 0 (by simp) (i' := l + 1) (by simp) (j' := l) (by simp)
+    (by simp)
+  have : Projective (M.opcycles 0) := Projective.of_iso eQ.symm inferInstance
   have hMP (i : ℤ) (hi : i ≤ 0) : Projective (M.X i) := hP (l - i) (by lia)
   obtain ⟨e, -⟩ := M.homotopyEquivalences_πTruncGE_of_projective 0 hMP
   have : IsSplitEpi (M.pOpcycles 0) :=
@@ -261,6 +272,8 @@ theorem exists_homotopyEquiv_of_exactAt_gt (l : ℤ) [Projective (K.opcycles l)]
     fun i hi ↦ (M.truncGE 0).isZero_of_isStrictlyGE 0 (l - i) (by lia),
     fun i ↦ (M.nonempty_retract_truncGEX 0 (l - i)).map fun r ↦
       r.trans (.ofIso ((eval C _ i).mapIso (E.unitIso.app K).symm)),
+    fun i hi ↦ ⟨M.truncGEXIso 0 (l - i) ≪≫ (eval C _ i).mapIso (E.unitIso.app K).symm⟩,
+    ⟨(M.truncGE 0).XIsoOfEq (sub_self l) ≪≫ M.truncGEXIsoOpcycles 0 ≪≫ eQ⟩,
     ⟨(e.restriction (embeddingDownIntUpIntSub l)).symm.trans (.ofIso (E.unitIso.app K).symm)⟩⟩
 
 end ChainComplex

@@ -287,10 +287,8 @@ theorem of_finite (S : Type v) [CommRing S] [IsDomain S] [Algebra R S] [Faithful
   have : FiniteDimensional (FractionRing R) L := Module.Finite.trans (FractionRing S) L
   have := finite_integralClosure (R := R) (FractionRing R) L
   -- The integral closure of `S` in `L` is that of `R`, as `S` is integral over `R`.
-  have : IsIntegralClosure (integralClosure S L) R L :=
-    TauCeti.IsIntegralClosure.tower_bot (A := S)
   have : Module.Finite R (integralClosure S L) :=
-    .equiv (IsIntegralClosure.equiv R (integralClosure R L) L (integralClosure S L)).toLinearEquiv
+    (finite_integralClosure_iff_of_isIntegral R S L).mpr this
   exact .of_restrictScalars_finite R S _
 
 /-- Being Japanese is invariant under ring isomorphisms. -/
@@ -326,11 +324,7 @@ theorem finite_integralClosure_of_isSeparable [IsNoetherianRing R]
   have : IsIntegrallyClosed B := integralClosure.isIntegrallyClosedOfFiniteExtension K
   have : Module.Finite B (integralClosure B E) :=
     IsIntegralClosure.finite B M E (integralClosure B E)
-  have : Module.Finite R (integralClosure B E) := .trans B _
-  have : IsIntegralClosure (integralClosure B E) R E :=
-    TauCeti.IsIntegralClosure.tower_bot (A := B)
-  exact .equiv (IsIntegralClosure.equiv R (integralClosure B E) E
-    (integralClosure R E)).toLinearEquiv
+  exact (finite_integralClosure_iff_of_isIntegral R B E).mp (.trans B _)
 
 /-- **Finiteness of the integral closure in a finite étale algebra.** Let `R` be a Noetherian N-1
 domain with fraction field `K`, for instance an integrally closed Noetherian domain. Then the

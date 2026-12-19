@@ -61,6 +61,10 @@ does not change the total complex in these degrees.
   has finitely many nonzero terms, for instance when only finitely many columns are nonzero.
 * `HomologicalComplex₂.finite_antidiagonals_flip`: the antidiagonals of the flip of a double
   complex are finite when those of the double complex are.
+* `HomologicalComplex₂.finite_antidiagonals_of_isZero_X`: the antidiagonals are finite when only
+  finitely many columns are nonzero.
+* `HomologicalComplex₂.isZero_total_X_of_lt`: the total complex vanishes in low degrees when the
+  columns vanish to the left and every column vanishes in low degrees.
 * `HomologicalComplex₂.acyclic_total_of_finite_antidiagonals`: the acyclic assembly lemma.
 
 ## References
@@ -208,15 +212,37 @@ lemma finite_antidiagonals_flip [HasZeroMorphisms C]
     {q : ℤ | ¬ IsZero ((K.flip.X q).X (n - q))}.Finite :=
   ((hK n).image (n - ·)).subset fun q hq ↦ ⟨n - q, by simpa using hq, by simp⟩
 
+/-- A double complex indexed by `ℤ × ℤ` whose columns vanish outside `[a, b]` has finitely many
+nonzero terms on each antidiagonal. -/
+lemma finite_antidiagonals_of_isZero_X [HasZeroMorphisms C]
+    (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) (a b : ℤ)
+    (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) (n : ℤ) :
+    {p : ℤ | ¬ IsZero ((L.X p).X (n - p))}.Finite :=
+  (Set.finite_Icc a b).subset fun p hp ↦ by
+    by_contra h
+    simp only [Set.mem_Icc, not_and_or, not_le] at h
+    exact hp ((HomologicalComplex.eval C _ (n - p)).map_isZero (hL p h))
+
 /-- The total complex of a double complex indexed by `ℤ × ℤ` exists in a category with finite
 coproducts when its columns vanish outside `[a, b]`. -/
 lemma hasTotal_of_isZero_X [Preadditive C] [HasFiniteCoproducts C]
     (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) (a b : ℤ)
     (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) : L.HasTotal (ComplexShape.up ℤ) :=
-  hasTotal_of_finite_setOf_not_isZero_X _ L ((Set.finite_Icc a b).subset fun p hp ↦ by
-      by_contra h
-      exact hp (hL p (by simp only [Set.mem_Icc, not_and_or, not_le] at h; exact h)))
-    fun _ _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h
+  hasTotal_of_finite_antidiagonals L (finite_antidiagonals_of_isZero_X L a b hL)
+
+/-- The total complex of a double complex indexed by `ℤ × ℤ` vanishes in the degrees below
+`a + m` when its columns vanish below `a` and every column vanishes below degree `m`: every term
+on such an antidiagonal lies in a column below `a` or in a degree below `m`. -/
+lemma isZero_total_X_of_lt [Preadditive C]
+    (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
+    [L.HasTotal (ComplexShape.up ℤ)] (a m : ℤ) (hL : ∀ p, p < a → IsZero (L.X p))
+    (hL' : ∀ p q, q < m → IsZero ((L.X p).X q)) (n : ℤ) (hn : n < a + m) :
+    IsZero ((L.total (ComplexShape.up ℤ)).X n) :=
+  (IsZero.iff_id_eq_zero _).2 <| total.hom_ext _ fun p q h ↦ IsZero.eq_of_src (by
+    simp only [ComplexShape.π_def] at h
+    by_cases hp : p < a
+    · exact (HomologicalComplex.eval C _ q).map_isZero (hL p hp)
+    · exact hL' p q (by omega)) _ _
 
 variable [Preadditive C] (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ))
   [L.HasTotal (ComplexShape.up ℤ)] (c : ℤ) (hL : ∀ p, p ≠ c → IsZero (L.X p))

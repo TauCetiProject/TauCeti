@@ -76,7 +76,7 @@ noncomputable def locallyConstantFinsuppEquiv :
   left_inv v := by
     classical
     ext t ⟨y⟩
-    simp [Finset.sum_apply',
+    simp [sum_apply,
       locallyConstantFinsuppPairing_charFn, Finsupp.single_apply]
   right_inv ψ := by
     ext φ t

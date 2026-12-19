@@ -86,6 +86,8 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
   target, pointwise and as a composite of continuous linear maps.
 * `TauCeti.SmoothAlmostComplexStructure.eventually_inChart_inChart_writtenInExtChartAt`: for a
   boundaryless model, it squares to `-1` near the chart image of `u p`, for any map `u`.
+* `TauCeti.SmoothAlmostComplexStructure.differentiableAt_inChart_writtenInExtChartAt`: for a
+  boundaryless model, it is differentiable at the chart image of `u p`, for any map `u`.
 * `TauCeti.SmoothAlmostComplexStructure.inChart_extChartAt_self`: it is `J x` at the chart point.
 * `TauCeti.SmoothAlmostComplexStructure.inChart_modelWithCornersSelf`: on a model space it is the
   structure's own endomorphism field.
@@ -293,8 +295,9 @@ theorem chartPushforward_symm_trans_comp_fderiv {G' : Type*} [NormedAddCommGroup
   rw [chartPushforward_apply, chartPushforward_apply, ← hsymm, hy]
   have h := DFunLike.congr_fun (ψ₁.mvfderiv_eq_fderiv_symm_trans_comp hw hψ₁ hΘ)
     (J (ψ₁.symm w) (mfderiv 𝓘(ℝ, G) I ψ₁.symm w v))
-  rw [mvfderiv_apply_eq_mfderiv_apply, ContinuousLinearMap.comp_apply,
-    mvfderiv_apply_eq_mfderiv_apply] at h
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    ContinuousLinearMap.comp_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h
   exact h
 
 /-- **The Cauchy–Riemann equation within a set, read in a chart.** For a map `g` from the plane
@@ -772,6 +775,16 @@ theorem eventually_inChart_inChart_writtenInExtChartAt [I.Boundaryless]
   rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source p)]
   filter_upwards [extChartAt_target_mem_nhds (I := I) (u p)] with z hz v
   exact J.inChart_inChart (u p) hz v
+
+/-- For a boundaryless model, the structure read in the chart at `u p` is differentiable at the
+coordinate expression of `u : X → M` at the centre of the chart at `p`. -/
+theorem differentiableAt_inChart_writtenInExtChartAt [I.Boundaryless]
+    {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
+    {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+    (u : X → M) (p : X) :
+    DifferentiableAt ℝ (J.inChart (u p)) (writtenInExtChartAt IX I p u (extChartAt IX p p)) := by
+  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source p)]
+  exact (J.contDiffAt_inChart (u p) (mem_extChartAt_target (u p))).differentiableAt (by simp)
 
 /-- At the chart point, the almost complex structure read in the chart is `J x`. -/
 theorem inChart_extChartAt_self : J.inChart x (extChartAt I x x) = J.toEndomorphism x := by

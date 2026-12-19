@@ -72,6 +72,13 @@ theorem constantCoeff_cartier (q r : ℕ) (F : PowerSeries R) :
     constantCoeff (cartier R q r F) = F.coeff r := by
   simp [← coeff_zero_eq_constantCoeff_apply]
 
+/-- Cartier operators commute with changing the coefficient semiring. -/
+@[simp]
+theorem map_cartier {S : Type*} [Semiring S] (f : R →+* S) (q r : ℕ) (F : PowerSeries R) :
+    map f (cartier R q r F) = cartier S q r (map f F) := by
+  ext n
+  simp
+
 /-- The residue-zero Cartier operator of modulus one is the identity. -/
 @[simp]
 theorem cartier_one_zero : cartier R 1 0 = LinearMap.id := by
@@ -109,6 +116,17 @@ theorem cartier_one_comp_mulLeft_X_pow {R : Type*} [CommSemiring R] (k : ℕ) :
     cartier R 1 k ∘ₗ LinearMap.mulLeft R (X ^ k : R⟦X⟧) = LinearMap.id :=
   LinearMap.ext fun a ↦ by ext n; simp [coeff_X_pow_mul']
 
+/-- Multiplication by `X ^ s` with `r < s ≤ q + r` carries the index-`r` Cartier component of
+modulus `q` to `X` times the component of index `q + r - s`. -/
+theorem cartier_X_pow_mul (q r s : ℕ) (hrs : r < s) (hsq : s ≤ q + r) (F : PowerSeries R) :
+    cartier R q r (X ^ s * F) = X * cartier R q (q + r - s) F := by
+  ext n
+  rcases n with _ | n
+  · simp [coeff_X_pow_mul', hrs.not_ge]
+  · have h : s ≤ q * (n + 1) + r := by rw [Nat.mul_succ]; omega
+    simp only [coeff_cartier, coeff_X_pow_mul', h, ite_true, coeff_succ_X_mul]
+    rw [Nat.mul_succ, show q * n + q + r - s = q * n + (q + r - s) by omega]
+
 /-- At nonzero modulus, a Cartier operator sends a polynomial to a polynomial whose degree is at
 most the original degree divided by the modulus. This holds for every index `r`. -/
 theorem exists_cartier_coe_polynomial_eq (q r : ℕ) (hq : q ≠ 0) (P : Polynomial R) :
@@ -120,7 +138,7 @@ theorem exists_cartier_coe_polynomial_eq (q r : ℕ) (hq : q ≠ 0) (P : Polynom
     ?_⟩
   ext n
   simp only [coeff_cartier, Polynomial.coeff_coe, Polynomial.finsetSum_coeff,
-    Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+    Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hn
   · rfl
   · refine Polynomial.coeff_eq_zero_of_natDegree_lt ?_
@@ -301,6 +319,16 @@ theorem sum_X_pow_mul_expand_cartier (q : ℕ) (hq : q ≠ 0) (F : PowerSeries R
     · rfl
   · intro hnot
     exact (hnot (Finset.mem_range.mpr (Nat.mod_lt n hq'))).elim
+
+/-- The series `mk f` is the sum over residues `r < q` of `X ^ r` times the expanded series of
+the section `n ↦ f (q * n + r)`. -/
+theorem mk_eq_sum_X_pow_mul_expand (q : ℕ) (hq : q ≠ 0) (f : ℕ → R) :
+    mk f = ∑ r ∈ Finset.range q, X ^ r * expand q hq (mk fun n ↦ f (q * n + r)) := by
+  conv_lhs => rw [sum_X_pow_mul_expand_cartier q hq (mk f)]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  congr 2
+  ext n
+  simp
 
 /-- The even part of `F(-X)` is the even part of `F`, evaluated at `X`. -/
 @[simp]

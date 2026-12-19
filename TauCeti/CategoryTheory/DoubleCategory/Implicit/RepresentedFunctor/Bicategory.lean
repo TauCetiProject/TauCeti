@@ -338,6 +338,43 @@ theorem map_rightReduction_heq {a b c d : O₁}
       (congr_arg_heq (fun k ↦ (R₂.mulIso (F.hGenerator f) k).hom.cell) (hF.map_mul g h)))
 
 include hF in
+/-- Preservation of the right-associated triple reduction `rightReductionIso` as an isomorphism in
+the horizontal globular category, flanked by endpoint transports. -/
+theorem map_rightReductionIso {a b c d : O₁}
+    (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
+    (F.toStrictDoubleFunctor.horizontalGlobularFunctor a d).mapIso
+        (R₁.rightReductionIso f g h) =
+      eqToIso (congrArg HorizontalGlobular.mk (by simp [Quiver.Hom.toPath])) ≪≫
+        R₂.rightReductionIso (F.hGenerator f) (F.hGenerator g) (F.hGenerator h) ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk
+          ((F.hMap_toPath (R₁.mul f (R₁.mul g h))).trans
+            (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+              ((hF.map_mul f (R₁.mul g h)).trans
+                (congrArg (R₂.mul (F.hGenerator f)) (hF.map_mul g h))))).symm) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom,
+    HorizontalRepresentation.rightReductionIso_hom]
+  -- Unfold the horizontal globular functor cell wrapper and equality-transport boundary casts.
+  erw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
+    HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  exact eq_of_heq ((Cell.cast_heq ..).trans
+    ((hF.map_rightReduction_heq f g h).trans (Cell.cast_heq ..).symm))
+
+include hF in
+/-- An implicit double functor preserving a horizontal representation preserves the inverse
+right-associated triple reduction cell up to heterogeneous equality. -/
+theorem map_rightReductionIso_inv_heq {a b c d : O₁}
+    (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
+    F.map (R₁.rightReductionIso f g h).inv.cell ≍
+      (R₂.rightReductionIso (F.hGenerator f) (F.hGenerator g) (F.hGenerator h)).inv.cell := by
+  have hinv := congrArg (fun e ↦ e.inv.cell) (hF.map_rightReductionIso f g h)
+  simp only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv, Category.assoc,
+    HorizontalGlobular.eqToHom_comp_eqToHom_cell,
+    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell] at hinv
+  exact (Cell.cast_heq ..).symm.trans ((heq_of_eq hinv).trans (Cell.cast_heq ..))
+
+include hF in
 /-- A representation-preserving double functor preserves the generator associator square,
 with the mapped boundaries identified by heterogeneous equality. -/
 theorem map_generator_associator_heq {a b c d : O₁}

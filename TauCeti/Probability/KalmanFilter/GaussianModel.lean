@@ -45,11 +45,15 @@ pairwise uncorrelated. So the orthogonality principle proved there holds in the 
 
 ## Main results
 
+* `TauCeti.StateSpaceModel.exists_affineMap_filtMean_obsWindow`: along random observations, the
+  filtered mean is an affine function of the observation window.
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_states_obsWindow`: the states and
   the observations up to time `n` are jointly Gaussian.
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_state_state_succ_obsWindow`: the
   states at times `k` and `k + 1` and the observations up to time `N` are jointly Gaussian, for
   all `k` and `N`.
+* `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_state_obsWindow`: the state at
+  time `k` and the observations up to time `N` are jointly Gaussian.
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.isSecondOrderModel`: a linear Gaussian model
   whose observation-noise covariances are positive semidefinite is a second-order model.
 
@@ -91,6 +95,16 @@ variable [MeasurableSpace Ω]
 namespace StateSpaceModel
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+omit [MeasurableSpace Ω] in
+/-- The filtered mean `x̂(k|k)` along a random observation sequence is an affine function of the
+observation window `(y 0, …, y k)`. -/
+theorem exists_affineMap_filtMean_obsWindow (M : StateSpaceModel ι κ)
+    (y : ℕ → Ω → EuclideanSpace ℝ κ) (k : ℕ) :
+    ∃ g : (Fin (k + 1) → EuclideanSpace ℝ κ) →ᵃ[ℝ] EuclideanSpace ℝ ι,
+      ∀ ω, M.filtMean (fun j ↦ y j ω) k = g (obsWindow y k ω) := by
+  obtain ⟨g, hg⟩ := M.exists_affineMap_filtMean k
+  exact ⟨g, fun ω ↦ (hg _).trans (congrArg g (funext fun j ↦ (obsWindow_apply y k ω j).symm))⟩
 
 /-- The random sequences `x`, `y`, `w`, `v` on `(Ω, P)` form the linear Gaussian state-space model
 with the coefficients of `M`: `x (k + 1) = A k (x k) + w k` and `y k = C k (x k) + v k`
@@ -235,6 +249,16 @@ theorem hasGaussianLaw_state_state_succ_obsWindow (h : M.IsLinearGaussianModel P
   rw [hrepr]
   exact (h.hasGaussianLaw_states_obsWindow n).map_fun _
 
+/-- In a linear Gaussian model, the state `x k` and the observations up to time `N` are jointly
+Gaussian. -/
+theorem hasGaussianLaw_state_obsWindow (h : M.IsLinearGaussianModel P x y w v) (k N : ℕ) :
+    HasGaussianLaw (fun ω ↦ (x k ω, obsWindow y N ω)) P := by
+  let T : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι × (Fin (N + 1) → EuclideanSpace ℝ κ) →L[ℝ]
+      EuclideanSpace ℝ ι × (Fin (N + 1) → EuclideanSpace ℝ κ) :=
+    (ContinuousLinearMap.fst ℝ _ _).prod
+      ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _))
+  simpa [T] using (h.hasGaussianLaw_state_state_succ_obsWindow k N).map_fun T
+
 /-! ### The Gaussian model is a second-order model -/
 
 /-- The initial state of a linear Gaussian model is independent of every process noise. -/
@@ -291,15 +315,20 @@ theorem isSecondOrderModel (h : M.IsLinearGaussianModel P x y w v)
       cov_w := fun k ↦ (h.hasLaw_w k).covariance_inner_multivariateGaussian (h.posSemidef_Q k)
       cov_v := fun k ↦ (h.hasLaw_v k).covariance_inner_multivariateGaussian (hR k)
       cov_init_w := fun k ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_init_w k).hasCrossCov_zero hx (hw k))
+        hasCrossCov_zero_iff.mp ((h.indepFun_init_w k).hasCrossCov_zero
+          h.measurable_init.aemeasurable (h.measurable_w k).aemeasurable)
       cov_init_v := fun k ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_init_v k).hasCrossCov_zero hx (hv k))
+        hasCrossCov_zero_iff.mp ((h.indepFun_init_v k).hasCrossCov_zero
+          h.measurable_init.aemeasurable (h.measurable_v k).aemeasurable)
       cov_w_w := fun j k hjk ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_w_w hjk).hasCrossCov_zero (hw j) (hw k))
+        hasCrossCov_zero_iff.mp ((h.indepFun_w_w hjk).hasCrossCov_zero
+          (h.measurable_w j).aemeasurable (h.measurable_w k).aemeasurable)
       cov_v_v := fun j k hjk ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_v_v hjk).hasCrossCov_zero (hv j) (hv k))
+        hasCrossCov_zero_iff.mp ((h.indepFun_v_v hjk).hasCrossCov_zero
+          (h.measurable_v j).aemeasurable (h.measurable_v k).aemeasurable)
       cov_w_v := fun j k ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_w_v j k).hasCrossCov_zero (hw j) (hv k)) }
+        hasCrossCov_zero_iff.mp ((h.indepFun_w_v j k).hasCrossCov_zero
+          (h.measurable_w j).aemeasurable (h.measurable_v k).aemeasurable) }
 
 end IsLinearGaussianModel
 

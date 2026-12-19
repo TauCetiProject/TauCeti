@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 public import TauCeti.Analysis.InnerProductSpace.Orientation
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The Hodge star of alternating forms
@@ -69,7 +70,12 @@ metric this expresses the star through the inverse metric and the volume of the 
   `Orientation.neg_one_pow_smul_formHodgeStar_wedgeCovector_formHodgeStar` absorbs the sign of
   the codifferential, `(-1) ^ (n (k + 2) + 1) ⋆ ε_u ⋆ = -ι_u`.
 * `Orientation.wedgeCovector_formHodgeStar`: conversely `ε_u ⋆α = (-1) ^ k ⋆(ι_u α)` on
-  `(k + 1)`-forms.
+  `(k + 1)`-forms, and `Orientation.formHodgeStar_curryLeftFlipL`: `⋆(ι_u α) = (-1) ^ k ε_u ⋆α`.
+* `Orientation.formHodgeStar_wedgeCovector`: `⋆(ε_u β) = (-1) ^ k ι_u ⋆β` on `k`-forms.
+* `Orientation.formHodgeStar_wedgeCovector_curryLeftFlipL_sub`: `⋆[ε_u, ι_v] = -[ε_v, ι_u] ⋆`, and
+  `Orientation.formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub`: the star anticommutes with
+  `∑_{i,j} cᵢⱼ [ε_{eᵢ}, ι_{eⱼ}]` for a symmetric matrix `c`, the operators of Witten's frame
+  formula.
 * `Orientation.contDiffAt_formHodgeStar_comp`, `Orientation.contDiff_formHodgeStar_comp`,
   `Orientation.differentiableAt_formHodgeStar_comp`: applying the star pointwise preserves the
   regularity of differential forms.
@@ -438,6 +444,69 @@ theorem wedgeCovector_formHodgeStar (u : V) {k l : ℕ} (hkl : k + 1 + l = finra
     rw [hn, show k + (k + 1 + l) * k + (l + 1) * k = k * (k + 1) + 2 * (k + l * k) by ring]
     exact (Nat.even_mul_succ_self k).add (even_two_mul _)
   rw [heven.neg_one_pow, one_smul]
+
+/-- **The star of an interior product is an exterior product of the star**:
+`⋆(ι_u α) = (-1) ^ k ε_u ⋆α` on `(k + 1)`-forms, where `ι_u` is the interior product
+`ContinuousAlternatingMap.curryLeftFlipL u` and `ε_u` is `TauCeti.wedgeCovector u`. This is
+`Orientation.wedgeCovector_formHodgeStar` solved for the star. -/
+theorem formHodgeStar_curryLeftFlipL (u : V) {k l : ℕ} (hkl : k + 1 + l = finrank ℝ V)
+    (hkl' : k + (l + 1) = finrank ℝ V) (α : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    o.formHodgeStar hkl' (curryLeftFlipL (n := k) u α) =
+      (-1 : ℝ) ^ k • wedgeCovector u l (o.formHodgeStar hkl α) := by
+  rw [o.wedgeCovector_formHodgeStar u hkl hkl', TauCeti.neg_one_pow_smul_neg_one_pow_smul]
+
+/-- **The star of an exterior product is an interior product of the star**:
+`⋆(ε_u β) = (-1) ^ k ι_u ⋆β` on `k`-forms, where `ι_u` is the interior product
+`ContinuousAlternatingMap.curryLeftFlipL u` and `ε_u` is `TauCeti.wedgeCovector u`. This is
+`Orientation.koszulDifferential_hodgeStar` read on forms. -/
+theorem formHodgeStar_wedgeCovector (u : V) {k l : ℕ} (hkl : k + (l + 1) = finrank ℝ V)
+    (hkl' : k + 1 + l = finrank ℝ V) (β : V [⋀^Fin k]→L[ℝ] ℝ) :
+    o.formHodgeStar hkl' (wedgeCovector u k β) =
+      (-1 : ℝ) ^ k • curryLeftFlipL (n := l) u (o.formHodgeStar hkl β) := by
+  obtain ⟨x, rfl⟩ := (alternatingFormEquiv V k).surjective β
+  rw [wedgeCovector_alternatingFormEquiv, formHodgeStar_alternatingFormEquiv,
+    formHodgeStar_alternatingFormEquiv, curryLeftFlipL_alternatingFormEquiv,
+    o.koszulDifferential_hodgeStar u hkl hkl', map_smul, TauCeti.neg_one_pow_smul_neg_one_pow_smul]
+
+/-- **The star anticommutes the commutators of exterior and interior products**, up to exchanging
+the two vectors: `⋆[ε_u, ι_v] = -[ε_v, ι_u] ⋆` on `(k + 1)`-forms, that is
+`⋆(ε_u ι_v a - ι_v ε_u a) = ι_u ε_v ⋆a - ε_v ι_u ⋆a`. Here `ι_v` is the interior product
+`ContinuousAlternatingMap.curryLeftFlipL v` and `ε_u` is `TauCeti.wedgeCovector u`. -/
+theorem formHodgeStar_wedgeCovector_curryLeftFlipL_sub (u v : V) {k l : ℕ}
+    (h : k + 1 + (l + 1) = finrank ℝ V) (a : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    o.formHodgeStar h (wedgeCovector u k (curryLeftFlipL (n := k) v a) -
+        curryLeftFlipL (n := k + 1) v (wedgeCovector u (k + 1) a)) =
+      curryLeftFlipL (n := l + 1) u (wedgeCovector v (l + 1) (o.formHodgeStar h a)) -
+        wedgeCovector v l (curryLeftFlipL (n := l) u (o.formHodgeStar h a)) := by
+  rw [map_sub, o.formHodgeStar_wedgeCovector u (k := k) (l := l + 1) (by omega) h,
+    o.formHodgeStar_curryLeftFlipL v (k := k) (l := l + 1) h (by omega),
+    o.formHodgeStar_curryLeftFlipL v (k := k + 1) (l := l) (by omega) h,
+    o.formHodgeStar_wedgeCovector u (k := k + 1) (l := l) h (by omega)]
+  simp only [map_smul, TauCeti.neg_one_pow_smul_neg_one_pow_smul]
+
+/-- **The star anticommutes with the Hessian-type operators** `∑_{i,j} cᵢⱼ [ε_{eᵢ}, ι_{eⱼ}]` for a
+symmetric matrix `c` and any family of vectors `e`: on `(k + 1)`-forms,
+
+`⋆ ∑_{i,j} cᵢⱼ (ε_{eᵢ} ι_{eⱼ} a - ι_{eⱼ} ε_{eᵢ} a) =
+  -∑_{i,j} cᵢⱼ (ε_{eᵢ} ι_{eⱼ} ⋆a - ι_{eⱼ} ε_{eᵢ} ⋆a)`,
+
+with `ι_{eⱼ} a = a.curryLeft eⱼ` and `ε_{eᵢ} = TauCeti.wedgeCovector eᵢ`. For an orthonormal
+basis `e` and the Hessian `c` of a function, these are the operators of Witten's frame formula. -/
+theorem formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub {ι : Type*} [Fintype ι]
+    (e : ι → V) (c : ι → ι → ℝ) (hc : ∀ i j, c i j = c j i) {k l : ℕ}
+    (h : k + 1 + (l + 1) = finrank ℝ V) (a : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    o.formHodgeStar h (∑ i, ∑ j, c i j • (wedgeCovector (e i) k (a.curryLeft (e j)) -
+        (wedgeCovector (e i) (k + 1) a).curryLeft (e j))) =
+      -∑ i, ∑ j, c i j • (wedgeCovector (e i) l ((o.formHodgeStar h a).curryLeft (e j)) -
+        (wedgeCovector (e i) (l + 1) (o.formHodgeStar h a)).curryLeft (e j)) := by
+  simp only [← ContinuousAlternatingMap.curryLeftFlipL_apply_apply, map_sum, map_smul,
+    o.formHodgeStar_wedgeCovector_curryLeftFlipL_sub]
+  -- Exchange the indices and use the symmetry of `c`.
+  rw [Finset.sum_comm, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [hc j i, smul_sub, smul_sub, neg_sub]
 
 end CurryLeftFlipL
 

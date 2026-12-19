@@ -78,7 +78,7 @@ theorem re_coeff_one_sub_sum_tupleIdempotent_le_one_sub_card_mul
       (hs c hc w).1 (hs c hc w).2 (hsplit c hc w)
   have hsum := Finset.card_nsmul_le_sum s _ _ htuple
   rw [nsmul_eq_mul] at hsum
-  simpa only [wt, MonoidAlgebra.coeff_sub_apply, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simpa only [wt, MonoidAlgebra.coeff_sub_apply, MonoidAlgebra.coeff_sum, sum_apply,
     MonoidAlgebra.coeff_one_one, Complex.sub_re, Complex.one_re, Complex.re_sum,
     sub_le_sub_iff_left] using hsum
 

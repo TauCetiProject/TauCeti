@@ -10,8 +10,12 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.NearZero
+import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
+import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
 /-!
@@ -39,6 +43,14 @@ closed negative real axis, where the principal logarithm is analytic. Its `k = 0
 are the analytic facts against which the native series `₂F₁(a, a; 2a; 1 - x)` is matched near
 `x = 0`, and from which the cusp asymptotics of ratios of zero-balanced series are read off.
 
+For those asymptotics the terms of index `k ≥ 1` are bounded uniformly in a real parameter
+`a ∈ [0, 1]`. There `|(a)ₖ / k!| ≤ 1` and `0 ≤ ψ(k + 1) - ψ(k + a) ≤ 1`, so their sum is at most
+`‖x‖ / (1 - ‖x‖) · (‖log x‖ + 2)`. Both factors are also Lipschitz in `a`, the Pochhammer quotient
+with constant `k` and digamma with constant `ψ′(1) = π² / 6`, so the sums at two parameters `a` and
+`b` differ by at most `2 (‖log x‖ + 4) |a - b| ‖x‖ / (1 - ‖x‖)²`. For `‖x‖` bounded away from `1`
+both bounds are `O(‖x‖ (1 + ‖log x‖))`, the second with the extra factor `|a - b|`; this is what
+separates two zero-balanced series whose parameters are close.
+
 ## Main definitions
 
 * `TauCeti.zeroBalancedTerm a x k`: the term `(a)ₖ² / (k!)² xᵏ (-log x + 2 (ψ(k + 1) - ψ(k + a)))`.
@@ -54,13 +66,17 @@ are the analytic facts against which the native series `₂F₁(a, a; 2a; 1 - x)
 * `TauCeti.analyticOnNhd_zeroBalancedSeries`: analyticity on `slitPlane ∩ ball 0 1`.
 * `TauCeti.tendsto_zeroBalancedSeries_add_log`: the limit at `x = 0` after removing the
   logarithmic singularity.
+* `TauCeti.norm_tsum_zeroBalancedTerm_succ_le`: for `a ∈ [0, 1]`, the sum over `k ≥ 1` is at most
+  `‖x‖ / (1 - ‖x‖) · (‖log x‖ + 2)`.
+* `TauCeti.norm_tsum_zeroBalancedTerm_succ_sub_le`: for `a, b ∈ [0, 1]`, the sums over `k ≥ 1`
+  differ by at most `2 (‖log x‖ + 4) |a - b| ‖x‖ / (1 - ‖x‖)²`.
 
 ## References
 
 * [NIST DLMF, equation 15.8.10](https://dlmf.nist.gov/15.8.E10), with the normalization of
   [15.2.2](https://dlmf.nist.gov/15.2.E2).
 * F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.,
-  Lemma 5.1.20.
+  Lemma 5.1.20, and Lemma 5.2.9 for the uniform bounds on the terms of index `k ≥ 1`.
 -/
 
 public section
@@ -292,5 +308,143 @@ theorem tendsto_zeroBalancedSeries_add_log (a : ℂ) :
   rw [sub_zero, smul_eq_mul, ordinaryHypergeometric_zero] at hFx
   rw [eqOn_zeroBalancedSeries a hx]
   linear_combination (Gamma (2 * a) / Gamma a ^ 2 * Complex.log x) * hFx
+
+/-! ### Uniform bounds on the terms of index `k ≥ 1` -/
+
+/-- For real `a`, the digamma factor `ψ(n + 1) - ψ(n + a)` of `TauCeti.zeroBalancedTerm` is the
+coercion of its real counterpart. -/
+private theorem digamma_natCast_add_one_sub_digamma_add (a : ℝ) (n : ℕ) :
+    digamma ((n : ℂ) + 1) - digamma ((n : ℂ) + a) =
+      ((Real.digamma (n + 1) - Real.digamma (n + a) : ℝ) : ℂ) := by
+  rw [show (n : ℂ) + 1 = ((n + 1 : ℝ) : ℂ) by push_cast; ring,
+    show (n : ℂ) + a = ((n + a : ℝ) : ℂ) by push_cast; ring, digamma_ofReal, digamma_ofReal,
+    ofReal_sub]
+
+/-- A real `a ∈ [0, 1]` has complex norm at most `1`. -/
+private theorem norm_ofReal_le_one {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) : ‖(a : ℂ)‖ ≤ 1 := by
+  rw [norm_real, Real.norm_of_nonneg ha₀]
+  exact ha₁
+
+/-- For real `a ∈ [0, 1]`, the normalized Pochhammer coefficient satisfies `‖(a)ₙ / n!‖ ≤ 1`. -/
+private theorem norm_eval_ascPochhammer_ofReal_div_factorial_le_one {a : ℝ} (ha₀ : 0 ≤ a)
+    (ha₁ : a ≤ 1) (n : ℕ) : ‖(ascPochhammer ℂ n).eval (a : ℂ) / (n ! : ℂ)‖ ≤ 1 :=
+  (norm_eval_ascPochhammer_div_factorial_le (norm_ofReal_le_one ha₀ ha₁) n).trans_eq
+    (Ring.multichoose_one _)
+
+/-- For real `a ∈ [0, 1]`, the logarithmic-digamma factor of the term of index `k + 1` of the
+zero-balanced series satisfies `‖-log x + 2 (ψ(k + 2) - ψ(k + 1 + a))‖ ≤ ‖log x‖ + 2`. -/
+private theorem norm_neg_log_add_two_mul_digamma_sub_le {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
+    (x : ℂ) (k : ℕ) :
+    ‖-Complex.log x + 2 * ((Real.digamma ((k + 1 : ℕ) + 1) -
+      Real.digamma ((k + 1 : ℕ) + a) : ℝ) : ℂ)‖ ≤ ‖Complex.log x‖ + 2 := by
+  have hD := Real.abs_digamma_add_one_sub_digamma_add_le ha₀ ha₁
+    (by exact_mod_cast Nat.le_add_left 1 k : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ))
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_neg, norm_mul, norm_real, Real.norm_eq_abs, Complex.norm_two]
+  linarith
+
+/-- For real `a`, the term of index `n` of the zero-balanced series is
+`((a)ₙ / n!)² xⁿ (-log x + 2 (ψ(n + 1) - ψ(n + a)))` with a real digamma factor. -/
+private theorem zeroBalancedTerm_ofReal (a : ℝ) (x : ℂ) (n : ℕ) :
+    zeroBalancedTerm a x n =
+      ((ascPochhammer ℂ n).eval (a : ℂ) / (n ! : ℂ)) ^ 2 * x ^ n *
+        (-Complex.log x + 2 * ((Real.digamma (n + 1) - Real.digamma (n + a) : ℝ) : ℂ)) := by
+  rw [zeroBalancedTerm_def, div_pow, digamma_natCast_add_one_sub_digamma_add]
+
+/-- For `0 ≤ a ≤ 1`, the term of index `k + 1` of the zero-balanced series is bounded by
+`‖x‖ᵏ⁺¹ (‖log x‖ + 2)`. -/
+private theorem norm_zeroBalancedTerm_succ_le {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) (x : ℂ)
+    (k : ℕ) :
+    ‖zeroBalancedTerm a x (k + 1)‖ ≤ ‖x‖ ^ (k + 1) * (‖Complex.log x‖ + 2) := by
+  have hP := norm_eval_ascPochhammer_ofReal_div_factorial_le_one ha₀ ha₁ (k + 1)
+  have hL := norm_neg_log_add_two_mul_digamma_sub_le ha₀ ha₁ x k
+  rw [zeroBalancedTerm_ofReal, norm_mul, norm_mul, norm_pow, norm_pow]
+  calc _ ≤ 1 ^ 2 * ‖x‖ ^ (k + 1) * (‖Complex.log x‖ + 2) := by gcongr
+    _ = _ := by ring
+
+/-- For `a, b ∈ [0, 1]`, the terms of index `k + 1` of the zero-balanced series at `a` and `b`
+differ by at most `2 (‖log x‖ + 4) |a - b| (k + 1) ‖x‖ᵏ⁺¹`. -/
+private theorem norm_zeroBalancedTerm_succ_sub_le {a b : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
+    (hb₀ : 0 ≤ b) (hb₁ : b ≤ 1) (x : ℂ) (k : ℕ) :
+    ‖zeroBalancedTerm a x (k + 1) - zeroBalancedTerm b x (k + 1)‖ ≤
+      2 * (‖Complex.log x‖ + 4) * |a - b| * ((k + 1) * ‖x‖ ^ (k + 1)) := by
+  have hk : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left 1 k
+  set P : ℂ → ℂ := fun c ↦ (ascPochhammer ℂ (k + 1)).eval c / ((k + 1) ! : ℂ)
+  set D : ℝ → ℝ := fun c ↦ Real.digamma ((k + 1 : ℕ) + 1) - Real.digamma ((k + 1 : ℕ) + c)
+    with hDdef
+  set L := Complex.log x
+  have hPa : ‖P a‖ ≤ 1 := norm_eval_ascPochhammer_ofReal_div_factorial_le_one ha₀ ha₁ (k + 1)
+  have hPb : ‖P b‖ ≤ 1 := norm_eval_ascPochhammer_ofReal_div_factorial_le_one hb₀ hb₁ (k + 1)
+  have hPab : ‖P a - P b‖ ≤ (k + 1) * |a - b| := by
+    have h := norm_eval_ascPochhammer_div_factorial_sub_le (norm_ofReal_le_one ha₀ ha₁)
+      (norm_ofReal_le_one hb₀ hb₁) k
+    rwa [one_add_one_eq_two, Ring.multichoose_two, ← ofReal_sub, norm_real,
+      Real.norm_eq_abs] at h
+  have hDa : ‖-L + 2 * (D a : ℂ)‖ ≤ ‖L‖ + 2 := norm_neg_log_add_two_mul_digamma_sub_le ha₀ ha₁ x k
+  have hDab : ‖2 * ((D a : ℂ) - D b)‖ ≤ 4 * |a - b| := by
+    have h := Real.abs_digamma_add_sub_digamma_add_le hb₀ ha₀ hk
+    rw [abs_sub_comm b a] at h
+    rw [← ofReal_sub, norm_mul, norm_real, Real.norm_eq_abs, Complex.norm_two]
+    simp only [hDdef, sub_sub_sub_cancel_left]
+    linarith
+  have hX : ‖x ^ (k + 1)‖ = ‖x‖ ^ (k + 1) := norm_pow x (k + 1)
+  have hsum : ‖P a + P b‖ ≤ 2 := (norm_add_le _ _).trans (by linarith)
+  have e : zeroBalancedTerm a x (k + 1) - zeroBalancedTerm b x (k + 1) =
+      (P a - P b) * (P a + P b) * x ^ (k + 1) * (-L + 2 * (D a : ℂ)) +
+        P b ^ 2 * x ^ (k + 1) * (2 * ((D a : ℂ) - D b)) := by
+    rw [zeroBalancedTerm_ofReal, zeroBalancedTerm_ofReal]
+    ring
+  have h1 : ‖(P a - P b) * (P a + P b) * x ^ (k + 1) * (-L + 2 * (D a : ℂ))‖ ≤
+      (k + 1) * |a - b| * 2 * ‖x‖ ^ (k + 1) * (‖L‖ + 2) := by
+    rw [norm_mul, norm_mul, norm_mul, hX]
+    gcongr
+  have h2 : ‖P b ^ 2 * x ^ (k + 1) * (2 * ((D a : ℂ) - D b))‖ ≤
+      ‖x‖ ^ (k + 1) * (4 * |a - b|) := by
+    rw [norm_mul, norm_mul, norm_pow, hX]
+    calc _ ≤ 1 ^ 2 * ‖x‖ ^ (k + 1) * (4 * |a - b|) := by gcongr
+      _ = _ := by ring
+  have hk0 : 0 ≤ (k : ℝ) * (|a - b| * ‖x‖ ^ (k + 1)) := by positivity
+  rw [e]
+  refine (norm_add_le _ _).trans ?_
+  linarith
+
+/-- **Uniform bound on the terms of index `k ≥ 1`.** For real `a ∈ [0, 1]` and `‖x‖ < 1`, the sum
+`∑_{k ≥ 1} (a)ₖ² / (k!)² xᵏ (-log x + 2 (ψ(k + 1) - ψ(k + a)))` of the terms of the zero-balanced
+series after its constant term has norm at most `‖x‖ / (1 - ‖x‖) · (‖log x‖ + 2)`, uniformly in
+`a`. For `‖x‖` bounded away from `1` it is `O(‖x‖ (1 + ‖log x‖))`. -/
+theorem norm_tsum_zeroBalancedTerm_succ_le {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) {x : ℂ}
+    (hx : ‖x‖ < 1) :
+    ‖∑' k : ℕ, zeroBalancedTerm a x (k + 1)‖ ≤ ‖x‖ / (1 - ‖x‖) * (‖Complex.log x‖ + 2) := by
+  have hs : Summable fun k : ℕ ↦ zeroBalancedTerm a x (k + 1) :=
+    (summable_nat_add_iff (f := zeroBalancedTerm a x) 1).mpr (summable_zeroBalancedTerm a hx)
+  have hg : HasSum (fun k : ℕ ↦ ‖x‖ ^ (k + 1) * (‖Complex.log x‖ + 2))
+      (‖x‖ / (1 - ‖x‖) * (‖Complex.log x‖ + 2)) := by
+    have h := ((hasSum_geometric_of_lt_one (norm_nonneg x) hx).mul_left ‖x‖).mul_right
+      (‖Complex.log x‖ + 2)
+    simpa only [← pow_succ', div_eq_mul_inv] using h
+  exact hs.hasSum.norm_le_of_bounded hg fun k ↦ norm_zeroBalancedTerm_succ_le ha₀ ha₁ x k
+
+/-- **Uniform Lipschitz bound in the parameter.** For real `a, b ∈ [0, 1]` and `‖x‖ < 1`, the sums
+`∑_{k ≥ 1}` of the terms of the zero-balanced series at `a` and at `b` differ by at most
+`2 (‖log x‖ + 4) |a - b| ‖x‖ / (1 - ‖x‖)²`. This controls the variation of the sum in `a`
+uniformly, with the same size `O(‖x‖ (1 + ‖log x‖))` as the sum itself when `‖x‖` is bounded away
+from `1`; it is the form in which a bound on the `a`-derivative is applied, comparing two
+parameters at distance `|a - b|`. -/
+theorem norm_tsum_zeroBalancedTerm_succ_sub_le {a b : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1)
+    (hb₀ : 0 ≤ b) (hb₁ : b ≤ 1) {x : ℂ} (hx : ‖x‖ < 1) :
+    ‖∑' k : ℕ, zeroBalancedTerm a x (k + 1) - ∑' k : ℕ, zeroBalancedTerm b x (k + 1)‖ ≤
+      2 * (‖Complex.log x‖ + 4) * |a - b| * (‖x‖ / (1 - ‖x‖) ^ 2) := by
+  have hs (c : ℂ) : Summable fun k : ℕ ↦ zeroBalancedTerm c x (k + 1) :=
+    (summable_nat_add_iff (f := zeroBalancedTerm c x) 1).mpr (summable_zeroBalancedTerm c hx)
+  have hx' : ‖‖x‖‖ < 1 := by rwa [norm_norm]
+  have hg : HasSum (fun k : ℕ ↦ 2 * (‖Complex.log x‖ + 4) * |a - b| * ((k + 1) * ‖x‖ ^ (k + 1)))
+      (2 * (‖Complex.log x‖ + 4) * |a - b| * (‖x‖ / (1 - ‖x‖) ^ 2)) := by
+    have h := (hasSum_nat_add_iff' (f := fun n : ℕ ↦ (n : ℝ) * ‖x‖ ^ n) 1).mpr
+      (hasSum_coe_mul_geometric_of_norm_lt_one hx')
+    simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, zero_mul, sub_zero,
+      Nat.cast_add, Nat.cast_one] at h
+    exact h.mul_left _
+  exact ((hs a).hasSum.sub (hs b).hasSum).norm_le_of_bounded hg fun k ↦
+    norm_zeroBalancedTerm_succ_sub_le ha₀ ha₁ hb₀ hb₁ x k
 
 end TauCeti

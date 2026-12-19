@@ -10,7 +10,6 @@ public import TauCeti.Data.Matrix.Mul
 public import TauCeti.NumberTheory.FrobeniusNumber
 
 import TauCeti.Combinatorics.Quiver.Path.LoopErasure
-import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # The period of an index of a square matrix
@@ -258,6 +257,49 @@ theorem eventually_pos_pow_apply_self_of_period_eq_one (hA : ∀ i j, 0 ≤ A i 
     (h : A.period i = 1) : ∀ᶠ m in atTop, 0 < (A ^ m) i i := by
   simpa [h] using eventually_pos_pow_period_mul_apply_self hA i
 
+/-- The period at `i` of the `k`-th power of a nonnegative matrix divides `p` exactly
+when the original period divides `k * p`. This includes the zeroth power and period zero. -/
+theorem period_pow_dvd_iff (hA : ∀ i j, 0 ≤ A i j) {k p : ℕ} :
+    (A ^ k).period i ∣ p ↔ A.period i ∣ k * p := by
+  let d := A.period i
+  let e := (A ^ k).period i
+  constructor
+  · intro hp
+    -- Two consecutive large multiples of e lift to returns differing by k * e.
+    obtain ⟨N, hN⟩ := eventually_atTop.mp
+      (eventually_pos_pow_period_mul_apply_self (pow_apply_nonneg hA k) i)
+    have hd (m : ℕ) (hm : N ≤ m) : d ∣ k * (e * m) := by
+      apply period_dvd_of_pow_apply_pos
+      rw [pow_mul]
+      exact hN m hm
+    have h := hd (N + 1) N.le_succ
+    rw [Nat.mul_succ, Nat.mul_add] at h
+    exact ((Nat.dvd_add_right (hd N le_rfl)).mp h).trans (Nat.mul_dvd_mul_left k hp)
+  · rintro ⟨q, hq⟩
+    -- For positive k, d * N and d * N + p lift to sufficiently large multiples of d.
+    obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_pos_pow_period_mul_apply_self hA i)
+    have he (m t : ℕ) (ht : N ≤ t) (h : k * m = d * t) : e ∣ m := by
+      apply period_dvd_of_pow_apply_pos
+      rw [← pow_mul, h]
+      exact hN t ht
+    rcases k.eq_zero_or_pos with rfl | hk
+    · apply period_dvd_of_pow_apply_pos
+      simp
+    have hN' := Nat.le_mul_of_pos_left N hk
+    apply (Nat.dvd_add_right (he (d * N) (k * N) hN' (mul_left_comm ..))).mp
+    apply he _ (k * N + q) (by omega)
+    rw [Nat.mul_add, hq, Nat.mul_add, mul_left_comm k d]
+
+/-- Transfer the period law for powers when positive diagonal entries of `B ^ m` correspond
+to those of `A ^ (k * m)`. Only the matrix whose powers are sampled needs to be nonnegative. -/
+theorem period_dvd_iff_of_pow_apply_pos_iff {S : Type*} [Semiring S] [LT S] {B : Matrix n n S}
+    (hA : ∀ i j, 0 ≤ A i j) {k p : ℕ} (h : ∀ m, 0 < (B ^ m) i i ↔ 0 < (A ^ (k * m)) i i) :
+    B.period i ∣ p ↔ A.period i ∣ k * p := by
+  have heq : B.returnLengths i = (A ^ k).returnLengths i := by
+    ext m
+    simp only [mem_returnLengths, h, pow_mul]
+  rw [← period_pow_dvd_iff hA, period_def, heq, period_def]
+
 end Nonneg
 
 section Irreducible
@@ -278,9 +320,7 @@ theorem IsIrreducible.exists_mem_returnLengths_le_card (hA : A.IsIrreducible) (i
     ∃ k ∈ A.returnLengths i, k ≤ Fintype.card n := by
   let := toQuiver A
   obtain ⟨p, hp⟩ := hA.connected i i
-  -- With the zero weight every closed path has weight `0`, so loop erasure only shortens `p`.
-  obtain ⟨q, hq, hqn, -⟩ := p.exists_pos_length_le_card_addWeight_ge (R := ℕ) (fun _ ↦ 0)
-    (fun _ c ↦ by rw [Quiver.Path.addWeight_const, smul_zero]) hp
+  obtain ⟨q, hq, hqn⟩ := p.exists_pos_length_le_card hp
   exact ⟨q.length, ⟨hq, (pow_apply_pos_iff_nonempty_path hA.nonneg _ i i).mpr ⟨⟨q, rfl⟩⟩⟩, hqn⟩
 
 /-- The period of an index of an irreducible matrix lies between `1` and the number of

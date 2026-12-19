@@ -73,6 +73,29 @@ theorem IsHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv [Comm
   funext (K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
     (fun _ _ h ↦ hf.mul_right _ h) (fun _ _ h ↦ hg.mul_left _ h))
 
+/-- Counting convolution commutes on the Hecke functions exactly when the Hecke algebra
+is commutative, provided multiplication by the subgroup order is injective. -/
+theorem countingConvolution_comm_iff_isMulCommutative [CommSemiring A] (K : Subgroup G)
+    (hK : IsLeftRegular (Nat.card K : A)) :
+    (∀ f g : G → A, K.IsHeckeFunction f → K.IsHeckeFunction g →
+      countingConvolution f g = countingConvolution g f) ↔
+      IsMulCommutative (K.HeckeFunctionAlgebra A) := by
+  rw [isMulCommutative_iff]
+  constructor
+  · intro h f g
+    have heq := h f g f.isHeckeFunction g.isHeckeFunction
+    rw [f.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv g.isHeckeFunction,
+      g.isHeckeFunction.countingConvolution_eq_natCast_card_smul_heckeConv f.isHeckeFunction] at heq
+    apply DFunLike.coe_injective
+    rw [HeckeFunctionAlgebra.coe_mul, HeckeFunctionAlgebra.coe_mul]
+    exact funext fun x ↦ hK (congrFun heq x)
+  · intro h f g hf hg
+    rw [hf.countingConvolution_eq_natCast_card_smul_heckeConv hg,
+      hg.countingConvolution_eq_natCast_card_smul_heckeConv hf]
+    have heq := congrArg DFunLike.coe (h ⟨f, hf⟩ ⟨g, hg⟩)
+    simp only [HeckeFunctionAlgebra.coe_mul, HeckeFunctionAlgebra.coe_mk] at heq
+    rw [heq]
+
 /-- Counting convolution preserves bi-invariance, even if the subgroup order vanishes
 in the coefficient semiring. -/
 theorem IsHeckeFunction.countingConvolution [CommSemiring A] {f g : G → A}
@@ -91,6 +114,18 @@ theorem IsHeckeFunction.normalizedConvolution [Semifield A] {f g : G → A}
 end Subgroup
 
 namespace Subgroup.HeckeFunctionAlgebra
+
+/-- Hecke convolution with a function lifted from the left coset space equals counting
+convolution scaled by `Ring.inverse` of the subgroup order when that order is a unit. -/
+theorem heckeConv_cosetCoeff_eq_ringInverse_card_mul_countingConvolution {A G : Type*} [Group G]
+    {K : Subgroup G} [Fintype G] [CommSemiring A] (hK : IsUnit (Nat.card K : A))
+    (f : K.HeckeFunctionAlgebra A) (v : MonoidAlgebra A (G ⧸ K)) (x : G) :
+    K.heckeConv (fun y : G ↦ v.coeff (y : G ⧸ K)) f x =
+      Ring.inverse (Nat.card K : A) *
+        countingConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f x := by
+  rw [K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
+    (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
+    (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h), Ring.inverse_mul_cancel_left _ _ hK]
 
 variable {A G : Type*} [Group G] {K : Subgroup G} [Fintype G] [Semifield A]
 
@@ -118,16 +153,6 @@ theorem normalizedConvolution_toNormalizedFunction_apply (hG : (Fintype.card G :
   rw [normalizedConvolution_apply, toNormalizedFunction_eq_card_div_smul,
     countingConvolution_smul_right, Pi.smul_apply, smul_eq_mul, div_eq_mul_inv,
     mul_assoc (Fintype.card G : A), inv_mul_cancel_left₀ hG]
-
-/-- Hecke convolution with a function lifted from the left coset space equals counting
-convolution divided by the subgroup order when that order is nonzero. -/
-theorem heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution (hK : (Nat.card K : A) ≠ 0)
-    (f : K.HeckeFunctionAlgebra A) (v : MonoidAlgebra A (G ⧸ K)) (x : G) :
-    K.heckeConv (fun y : G ↦ v.coeff (y : G ⧸ K)) f x =
-      (Nat.card K : A)⁻¹ * countingConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f x := by
-  rw [K.countingConvolution_apply_eq_natCast_card_mul_heckeConv
-    (fun y _ hg ↦ congrArg v.coeff (QuotientGroup.mk_mul_of_mem y hg))
-    (fun _ _ h ↦ f.isHeckeFunction.mul_left _ h), inv_mul_cancel_left₀ hK]
 
 /-- The zero Hecke function has zero normalized coordinates. -/
 @[simp] theorem toNormalizedFunction_zero :

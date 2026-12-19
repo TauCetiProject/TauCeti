@@ -162,7 +162,7 @@ lemma single_eq_zsmul_ofPoint (a : X) (b : ℤ) :
 @[simp]
 lemma coeff_sum_ofPoint [DecidableEq X] (s : Finset X) (x : X) :
     coeff (∑ y ∈ s, ofPoint y) x = if x ∈ s then 1 else 0 := by
-  simp [coeff, ofPoint, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [coeff, ofPoint, sum_apply, Finsupp.single_apply]
 
 /-- A divisor is effective when it is nonnegative in the coefficientwise order, `0 ≤ D`, that is,
 when every coefficient is nonnegative. Effective divisors form the submonoid
@@ -212,7 +212,7 @@ the fibre of `f` above `y`. -/
 lemma coeff_pushforward [DecidableEq Y] (f : X → Y) (D : WeilDivisor X) (y : Y) :
     coeff (pushforward f D) y = ∑ x ∈ D.support with f x = y, coeff D x := by
   simp [coeff, pushforward_apply, Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply,
-    Finset.sum_filter]
+    eq_comm (a := y), Finset.sum_filter]
 
 /-- Pushing a formal divisor forward along an injective map preserves the coefficient
 at the image of each point. -/
@@ -265,6 +265,19 @@ restriction of a divisor to the chart: the coefficients outside the image are di
 lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor Y) (x : X) :
     coeff (pullback hf D) x = coeff D (f x) :=
   Finsupp.comapDomain_apply f D hf.injOn x
+
+/-- Pullback along an injection preserves the coefficientwise order. -/
+lemma pullback_mono {f : X → Y} (hf : Function.Injective f) : Monotone (pullback hf) := by
+  intro D E h x
+  simpa only [← coeff_eq_apply, coeff_pullback] using h (f x)
+
+/-- The pullback vanishes exactly when all coefficients along the injection vanish. -/
+lemma pullback_eq_zero_iff {f : X → Y} (hf : Function.Injective f) {D : WeilDivisor Y} :
+    pullback hf D = 0 ↔ ∀ x, D (f x) = 0 := by
+  constructor
+  · intro h x
+    rw [← coeff_eq_apply, ← coeff_pullback hf, h, coeff_zero]
+  · exact fun h ↦ ext fun x ↦ by rw [coeff_pullback, coeff_zero, coeff_eq_apply, h]
 
 /-- A point lies in the support of a pulled-back divisor exactly when its image lies in the
 support of the divisor. -/

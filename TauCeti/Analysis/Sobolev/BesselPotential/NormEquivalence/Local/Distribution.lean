@@ -56,8 +56,8 @@ theorem existsUnique_wkp_mapCLM_restrictCLM_of_isLocallyMemSobolevAt
   let W := {x | T.IsLocallyMemSobolevAt k p x}
   have hWΩ : W ⊆ Ω := fun _ hx ↦ hx.mem
   have hUΩ : U ≤ Ω := fun _ hx ↦ (hreg _ (subset_closure hx)).mem
-  obtain ⟨χ, hχ₁, hχW⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    hU (T.isOpen_setOf_isLocallyMemSobolevAt k p) hreg hWΩ
+  obtain ⟨χ, hχ₁, hχW⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    hU ((T.isOpen_setOf_isLocallyMemSobolevAt k p).mem_nhdsSet.2 hreg) fun y hy ↦ hWΩ (hreg y hy)
   have hχ : ∀ x ∈ U, χ x = 1 := fun x hx ↦ hχ₁.self_of_nhdsSet x (subset_closure hx)
   have hS : TemperedDistribution.MemSobolev k p (T.cutoffTempered χ) :=
     memSobolev_cutoffTempered_of_forall_isLocallyMemSobolevAt hχW

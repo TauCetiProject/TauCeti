@@ -147,7 +147,7 @@ theorem norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E}
   -- The block of `v` is the `Lᵖ` function `w`, since both have the same distribution.
   have hvw : v.block j = w :=
     Lp.toTemperedDistribution_injective ((coe_block v j).trans (by rw [huv, hw]))
-  rw [norm_weightedBlocks_apply, hvw, hwn, Equiv.subRight_apply, lp.coeFn_smul, Pi.smul_apply,
+  rw [norm_weightedBlocks_apply, hvw, hwn, Equiv.subRight_apply, FunLike.coe_smul, Pi.smul_apply,
     norm_smul, norm_weightedBlocks_apply, Complex.norm_of_nonneg hc]
 
 end TauCeti.HomogeneousBesovSpace

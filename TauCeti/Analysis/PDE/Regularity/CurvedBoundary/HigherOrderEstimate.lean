@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables.Bounds
+import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.FlatBoundary.HigherOrderEstimate
 import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
+import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
+import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 
 /-!
 # The `H^{m+2}` estimate up to a curved boundary, uniformly in the coefficients
@@ -34,10 +38,15 @@ neighbourhood `V` of `x₀` and a constant `C` such that
 for every such coefficient and solution. On a bounded open set with `C^{m+2}` boundary, these local
 estimates and the interior ones glue to the global estimate of Evans, §6.3.2, Theorem 5, again
 with one constant for all such coefficients
-(`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`): the weak solution
-`u ∈ H¹₀(Ω)` of the Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) = F` satisfies
+(`TauCeti.PDE.exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`): if moreover the
+drift `b` and the mass `c` are of class `Cᵐ` with derivatives of order at most `m` bounded by `B`,
+the weak solution `u ∈ H¹₀(Ω)` of the Dirichlet problem for
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = F` satisfies
 
-`‖u‖_{W^{m+2,2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)})`.
+`‖u‖_{W^{m+2,2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)})`,
+
+with `C` depending only on `Ω`, an open set `W ⊇ closure Ω` on which the entries of `a` are
+`C^{m+1}`, `m`, `λ`, `Λ`, `A` and `B`.
 
 The case `m = 0`, for a `C^{1,1}` boundary and Lipschitz coefficients, is
 `TauCeti.PDE.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph`.
@@ -71,6 +80,12 @@ side, `u ∘ Φ` solves `-∂ᵢ(a'ⁱʲ ∂ⱼ(u ∘ Φ)) = F ∘ Φ`, where `a
   inequality, applied to the equation tested against `u`, bounds `‖u‖_{H¹}` by `‖u‖_{L²}` and
   `‖F‖` (`TauCeti.PDE.UniformlyEllipticOn.norm_le_of_isWeakSolutionDirichlet_of_norm_le`), and
   `TauCeti.PDE.le_mul_add_of_le_mul_add_of_le_div_mul` combines the two bounds.
+* **Lower-order terms.** They are moved to the right-hand side by induction on `m`. Once `u` is
+  bounded in `W^{m+1,2}(Ω)` by `‖u‖_{L²}` and `‖F‖` (for `m = 0` by Gårding's inequality, and
+  otherwise by the estimate one order lower), the forcing `G = F - ⟨b, ∇u⟩ - c u` of the principal
+  equation lies in `W^{m,2}(Ω)` with a norm bound that sees `b` and `c` only through `B`
+  (`TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_and_seminorm_le_of_wkp_top`), and the
+  estimate for the principal equation applies to `G`.
 
 ## References
 
@@ -344,13 +359,11 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph (m : ℕ) 
   obtain ⟨U', U, L, ν, c₀, hΦ, hΨ, hν, himage, hx₀U', hx₀H, hΦx₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph (by omega) hh₀ hr₀ hγ0
       (by exact_mod_cast hγ : ContDiff ℝ (m + 2 : ℕ) γ) hgraph
+  -- `Φ = e⁻¹ ∘ G⁻¹ ∘ e` is a homeomorphism with inverse `Ψ`.
+  let χ := (e.toHomeomorph.trans (graphFlattening γ hγ.continuous).symm).trans e.symm.toHomeomorph
   have h := exists_value_eq_value_restrictL_and_norm_le_of_isChangeOfVariables (mu := mu) (W := W)
-    m hΦ hΨ
-    (fun x => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (fun y => by simp [-graphFlattening_apply, -graphFlattening_symm_apply])
-    (e.symm.continuous.comp ((graphFlattening γ _).symm.continuous.comp e.continuous))
-    (e.symm.continuous.comp ((graphFlattening γ _).continuous.comp e.continuous)) hν himage
-    hx₀U' hx₀H (by rwa [hΦx₀]) lam Lam A
+    m hΦ hΨ χ.symm_apply_apply χ.apply_symm_apply χ.continuous χ.symm.continuous hν himage hx₀U'
+    hx₀H (by rwa [hΦx₀]) lam Lam A
   rwa [hΦx₀] at h
 
 /-! ### The global estimate -/
@@ -433,26 +446,13 @@ private theorem exists_value_eq_value_and_norm_le_of_contDiff_graph {E : Type*}
     exact ⟨w, by rw [hwv]; exact W1p.value_restrictL_ae inf_le_left u, hwn⟩
   exact ⟨v, Lp.ext hv, hvn.trans (by gcongr; exact le_max_left _ _)⟩
 
-/-- **The global `H^{m+2}` estimate up to a `C^{m+2}` boundary, uniformly in the coefficients**
-(Evans, §6.3.2, Theorem 5). Let `m ≥ 0` and let `Ω` be a bounded open set with `C^{m+2}`
-boundary: at every boundary point `x`, in rigid coordinates `e` with `e x = 0`, inside a normal
-cylinder, `Ω` is the region above the graph of a `C^{m+2}` function `γ` with `γ 0 = 0`. Let `W` be
-open with `closure Ω ⊆ W`, and fix `λ`, `Λ` and `A`. There is a constant `C`, depending only on
-`Ω`, `W`, `m` and these numbers, with the following property. Let `a` be uniformly elliptic on `Ω`
-with constants `λ`, `Λ`, with entries of class `C^{m+1}` on `W` whose derivatives of order at
-most `m + 1` are bounded by `A` on `Ω`. Then every weak solution `u ∈ H¹₀(Ω)` of the Dirichlet
-problem
-
-`-∂ᵢ(aⁱʲ ∂ⱼu) = F` in `Ω`, `u = 0` on `∂Ω`, with `F ∈ W^{m,2}(Ω)`,
-
-is the value of some `w ∈ W^{m+2,2}(Ω)` with
-
-`‖w‖_{W^{m+2,2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)})`.
-
-The case `m = 0` with a `C^{1,1}` boundary, Lipschitz `a` and lower-order terms is
-`TauCeti.PDE.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph`. -/
-theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+/-- **The global `H^{m+2}` estimate for the principal equation.** Under the hypotheses of
+`exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph` with `b = 0` and `c = 0`, one
+constant `C` gives `‖w‖ ≤ C (‖u‖_{L²(Ω)} + ‖F‖)`: Gårding's inequality, applied to the equation
+tested against `u`, replaces `‖u‖_{H¹}` by `‖u‖_{L²}` and `‖F‖` in the bound of
+`exists_value_eq_value_and_norm_le_of_contDiff_graph`. -/
+private theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_principal
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (m : ℕ)
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
       ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
@@ -490,5 +490,221 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph {E : Type
   exact le_mul_add_of_le_mul_add_of_le_div_mul hC0 hlam (by positivity) (norm_nonneg F)
     (norm_nonneg _) (hwle.trans_eq (by rw [add_comm]))
     (hu_le.trans (by gcongr; exact Wkp.norm_value_le m F))
+
+omit [DecidableEq ι] in
+/-- **The forcing of the principal equation, with its norm.** Fix the order `m` and a bound `B`.
+There is a constant `K`, depending only on the dimension, `m` and `B`, with the following property.
+Let the principal energy density of `a` be essentially bounded on `Ω`, let the drift `b` and the
+mass `c` be of class `Cᵐ` on `Ω` with derivatives of order at most `m` bounded by `B` there, let
+`F ∈ W^{m,2}(Ω)`, and let `u`, the value of `w ∈ W^{m+1,2}(Ω)`, be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` in `Ω`. Then `u` is a weak solution of the principal equation
+`-∂ᵢ(aⁱʲ ∂ⱼu) = G` for some `G ∈ W^{m,2}(Ω)` with `‖G‖ ≤ (m + 1) ‖F‖ + K ‖w‖`. -/
+private theorem exists_forcing_energyFormH1_principal_eq_and_norm_le (m : ℕ) (B : ℝ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+      {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2} (w : Wkp mu Omega 2 (m + 1)),
+      MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega) →
+      ContDiffOn ℝ m b Omega → ContDiffOn ℝ m c Omega →
+      (∀ l ≤ m, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖iteratedFDeriv ℝ l b x‖ ≤ B) →
+      (∀ l ≤ m, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖iteratedFDeriv ℝ l c x‖ ≤ B) →
+      Wkp.value (m + 1) w = W1p.value u →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+      ∃ G : Wkp mu Omega 2 m, (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+        ∫ x in Omega, Wkp.value m G x * W1p.value (v : W1p mu Omega 2) x ∂mu) ∧
+        ‖G‖ ≤ (m + 1) * ‖F‖ + K * ‖w‖ := by
+  set B' : ℝ := max B 0
+  refine ⟨∑ j : Fin (m + 1), (Fintype.card ι : ℝ) ^ (j : ℕ) *
+    ∑ l ∈ Finset.range (j + 1), ((j : ℕ).choose l : ℝ) * ((Fintype.card ι : ℝ) * B' + B'),
+    by positivity, fun {a b c F u} w ha hb hc hbB hcB hw hu => ?_⟩
+  -- The coordinates of `b` and the mass `c` lie in `W^{m,∞}(Ω)`, with seminorms at most `B'`: a
+  -- coordinate projection has norm at most one, so it does not increase derivatives.
+  have hproj (i : ι) : ‖(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ)‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y => by
+      rw [one_mul]
+      exact PiLp.norm_apply_le y i
+  choose Bf hBf hBs using fun i : ι => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
+    (mu := mu) (Omega := Omega) m (f := fun y => b y i)
+    ((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).contDiff.comp_contDiffOn hb)
+    (R := fun _ => B') (fun _ _ => le_max_right _ _) fun l hl x hx =>
+      (((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).norm_iteratedFDeriv_comp_left
+        (hb.contDiffAt (Omega.isOpen.mem_nhds hx)) (by exact_mod_cast hl)).trans
+          (mul_le_of_le_one_left (norm_nonneg _) (hproj i))).trans
+        ((hbB l hl x hx).trans (le_max_left _ _))
+  obtain ⟨Cf, hCf, hCs⟩ := Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
+    (Omega := Omega) m hc (R := fun _ => B') (fun _ _ => le_max_right _ _)
+    fun l hl x hx => (hcB l hl x hx).trans (le_max_left _ _)
+  obtain ⟨G, hG, hGs⟩ := exists_wkp_forcing_energyFormH1_principal_eq_and_seminorm_le_of_wkp_top
+    ha m Bf hBf Cf hCf w hw hu (β := fun _ => B') (γ := fun _ => B') (η := fun _ => ‖w‖) hBs hCs
+    fun l hl => Wkp.seminorm_le_norm hl w
+  -- The norm is at most the sum of the seminorms, each bounded by the Leibniz estimate.
+  refine ⟨G, hG, ?_⟩
+  calc ‖G‖ ≤ ∑ j : Fin (m + 1), Wkp.seminorm m j j.is_le G := Wkp.norm_le_sum_seminorm m G
+    _ ≤ ∑ j : Fin (m + 1), (‖F‖ + (Fintype.card ι : ℝ) ^ (j : ℕ) *
+        (∑ l ∈ Finset.range (j + 1),
+          ((j : ℕ).choose l : ℝ) * ((Fintype.card ι : ℝ) * B' + B')) * ‖w‖) :=
+      Finset.sum_le_sum fun j _ => (hGs j j.is_le).trans (add_le_add
+        (Wkp.seminorm_le_norm j.is_le F) (le_of_eq (by
+          rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul]
+          exact Finset.sum_congr rfl fun l _ => by ring)))
+    _ = (m + 1) * ‖F‖ + _ * ‖w‖ := by
+      simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+        nsmul_eq_mul, Nat.cast_add, Nat.cast_one, Finset.sum_mul]
+
+/-- **The induction step of the global estimate with lower-order terms.** Suppose that, under the
+hypotheses of `exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph`, every solution
+`u` is the value of some `w ∈ W^{m+1,2}(Ω)` with `‖w‖ ≤ C₁ (‖u‖_{L²(Ω)} + ‖F‖)`. Then one
+constant `C` gives the same bound in `W^{m+2,2}(Ω)`. The forcing `G = F - ⟪b, ∇u⟫ - c u` of the
+principal equation has `‖G‖_{W^{m,2}} ≤ (m + 1) ‖F‖ + K ‖w‖`, with `K` determined by the
+dimension, `m` and `B` (`exists_forcing_energyFormH1_principal_eq_and_norm_le`), and the estimate
+for the principal equation applies to it. -/
+private theorem exists_value_eq_value_and_norm_le_norm_value_of_forall_exists_norm_le
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (m : ℕ)
+    (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
+      ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
+          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
+    (hW : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W) (lam Lam A B C₁ : ℝ)
+    (h₁ : ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {c : EuclideanSpace ℝ ι → ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) →
+      (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
+        ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
+      ContDiffOn ℝ m b Omega → ContDiffOn ℝ m c Omega →
+      (∀ l ≤ m, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖iteratedFDeriv ℝ l b x‖ ≤ B) →
+      (∀ l ≤ m, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖iteratedFDeriv ℝ l c x‖ ≤ B) →
+      ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2}, u ∈ w1p0Submodule mu Omega 2 →
+        (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+          ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+        ∃ w : Wkp mu Omega 2 (m + 1), Wkp.value (m + 1) w = W1p.value u ∧
+          ‖w‖ ≤ C₁ * (‖W1p.value u‖ + ‖F‖)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) →
+      (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
+        ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
+      ContDiffOn ℝ m b Omega → ContDiffOn ℝ m c Omega →
+      (∀ l ≤ m, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖iteratedFDeriv ℝ l b x‖ ≤ B) →
+      (∀ l ≤ m, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖iteratedFDeriv ℝ l c x‖ ≤ B) →
+      ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2}, u ∈ w1p0Submodule mu Omega 2 →
+        (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+          ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+        ∃ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u ∧
+          ‖w‖ ≤ C * (‖W1p.value u‖ + ‖F‖) := by
+  obtain ⟨C₀, hC₀, hprin⟩ :=
+    exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_principal (mu := mu) hΩ m hbdry
+      hW lam Lam A
+  obtain ⟨K, hK, hforce⟩ := exists_forcing_energyFormH1_principal_eq_and_norm_le (mu := mu)
+    (Omega := Omega) m B
+  set C₁' : ℝ := max C₁ 0
+  refine ⟨C₀ * (m + 2 + K * C₁'), by positivity,
+    fun {a b c} ha hdiff hA hb hc hbB hcB {F u} hu0 hu => ?_⟩
+  obtain ⟨w, hw, hwle⟩ := h₁ ha hdiff hA hb hc hbB hcB hu0 hu
+  -- The lower-order terms join the forcing `G` of the principal equation.
+  obtain ⟨G, hG, hGle⟩ := hforce w (memLp_energyIntegrand_of_continuousOn hΩ.isCompact_closure
+      (continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => (hdiff i j).continuousOn.mono hW)
+      continuousOn_const continuousOn_const) hb hc hbB hcB hw hu
+  obtain ⟨w', hw', hw'le⟩ := hprin ha hdiff hA hu0 hG
+  refine ⟨w', hw', hw'le.trans ?_⟩
+  have hwC : ‖w‖ ≤ C₁' * (‖W1p.value u‖ + ‖F‖) :=
+    hwle.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ hC₀
+  have hF := norm_nonneg F
+  have hu2 := norm_nonneg (W1p.value u)
+  have hKw := mul_le_mul_of_nonneg_left hwC hK
+  nlinarith
+
+/-- **The global `H^{m+2}` estimate up to a `C^{m+2}` boundary, uniformly in the coefficients**
+(Evans, §6.3.2, Theorem 5). Let `m ≥ 0` and let `Ω` be a bounded open set with `C^{m+2}`
+boundary: at every boundary point `x`, in rigid coordinates `e` with `e x = 0`, inside a normal
+cylinder, `Ω` is the region above the graph of a `C^{m+2}` function `γ` with `γ 0 = 0`. Let `W` be
+open with `closure Ω ⊆ W`, and fix `λ`, `Λ`, `A` and `B`. There is a constant `C`, depending only
+on `Ω`, `W`, `m` and these numbers, with the following property. Let `a` be uniformly elliptic on
+`Ω` with constants `λ`, `Λ`, with entries of class `C^{m+1}` on `W` whose derivatives of order at
+most `m + 1` are bounded by `A` on `Ω`, and let the drift `b` and the mass `c` be of class `Cᵐ` on
+`Ω`, with derivatives of order at most `m` bounded by `B` there. Then every weak solution
+`u ∈ H¹₀(Ω)` of the Dirichlet problem
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = F` in `Ω`, `u = 0` on `∂Ω`, with `F ∈ W^{m,2}(Ω)`,
+
+is the value of some `w ∈ W^{m+2,2}(Ω)` with
+
+`‖w‖_{W^{m+2,2}(Ω)} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{m,2}(Ω)})`.
+
+No sign condition on `c` and no smallness of `b` is assumed, so `u` need not be unique, and the
+`L²` norm of `u` cannot be dropped from the right-hand side. For a single coefficient field the
+estimate is
+`TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_norm_value_of_value_eq_value_of_contDiff_graph`,
+whose constant depends on the coefficients themselves. The case `m = 0` with a `C^{1,1}`
+boundary and Lipschitz `a` is
+`TauCeti.PDE.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph`. -/
+theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (m : ℕ)
+    (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
+      ∃ (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ (m + 2) γ ∧
+          ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ γ z.snd < z.fst))
+    (hW : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W) (lam Lam A B : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      (∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) W) →
+      (∀ i j l, l ≤ m + 1 → ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
+        ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
+      ContDiffOn ℝ m b Omega → ContDiffOn ℝ m c Omega →
+      (∀ l ≤ m, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖iteratedFDeriv ℝ l b x‖ ≤ B) →
+      (∀ l ≤ m, ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖iteratedFDeriv ℝ l c x‖ ≤ B) →
+      ∀ {F : Wkp mu Omega 2 m} {u : W1p mu Omega 2}, u ∈ w1p0Submodule mu Omega 2 →
+        (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+          ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+        ∃ w : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) w = W1p.value u ∧
+          ‖w‖ ≤ C * (‖W1p.value u‖ + ‖F‖) := by
+  induction m with
+  | zero =>
+    -- Gårding's inequality bounds `u` in `H¹(Ω)`.
+    by_cases hlam : 0 < lam
+    swap
+    · exact ⟨0, le_rfl, fun {_ _ _} ha _ _ _ _ _ _ {_ _} _ _ => (hlam ha.pos).elim⟩
+    set κ : ℝ := lam / 2 + |B| + B ^ 2 / (2 * lam)
+    have hκ : 0 ≤ κ := by positivity
+    refine exists_value_eq_value_and_norm_le_norm_value_of_forall_exists_norm_le (mu := mu) hΩ 0
+      hbdry hW lam Lam A B (2 / lam * (1 + κ))
+      fun {a b c} ha hdiff _ hb hc hbB hcB {F u} hu0 hu => ⟨u, Wkp.value_one u, ?_⟩
+    have hΩW : (Omega : Set (EuclideanSpace ℝ ι)) ⊆ W := subset_closure.trans hW
+    have hmΩ := Omega.isOpen.measurableSet
+    have hu_le : ‖u‖ ≤ 2 / lam * (‖Wkp.value 0 F‖ + κ * ‖W1p.value u‖) :=
+      ha.norm_le_of_isWeakSolutionDirichlet_of_norm_le (u := ⟨u, hu0⟩) (beta := B) (gamma := B)
+        ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j =>
+          (hdiff i j).continuousOn.mono hΩW).aestronglyMeasurable hmΩ)
+        (hb.continuousOn.aestronglyMeasurable hmΩ) (hc.continuousOn.aestronglyMeasurable hmΩ)
+        ((ae_restrict_mem hmΩ).mono fun x hx => by simpa using hbB 0 le_rfl x hx)
+        ((ae_restrict_mem hmΩ).mono fun x hx => by simpa using hcB 0 le_rfl x hx)
+        ((isWeakSolutionDirichlet_iff _ _).2 hu)
+    have hF := Wkp.norm_value_le 0 F
+    have hu2 := norm_nonneg (W1p.value u)
+    calc ‖u‖ ≤ 2 / lam * (‖F‖ + κ * ‖W1p.value u‖) := hu_le.trans (by gcongr)
+      _ ≤ 2 / lam * ((1 + κ) * (‖W1p.value u‖ + ‖F‖)) := by
+        gcongr
+        nlinarith [norm_nonneg F]
+      _ = 2 / lam * (1 + κ) * (‖W1p.value u‖ + ‖F‖) := by ring
+  | succ m ih =>
+    -- The estimate one order lower, applied with `F` seen in `W^{m,2}(Ω)`.
+    obtain ⟨C, hC0, hC⟩ := ih fun x hx => by
+      obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry x hx
+      exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.of_le (by norm_cast; omega), hgraph⟩
+    refine exists_value_eq_value_and_norm_le_norm_value_of_forall_exists_norm_le (mu := mu) hΩ
+      (m + 1) hbdry hW lam Lam A B C fun {a b c} ha hdiff hA hb hc hbB hcB {F u} hu0 hu => ?_
+    obtain ⟨w, hw, hwle⟩ := hC ha (fun i j => (hdiff i j).of_le (by norm_cast; omega))
+      (fun i j l hl => hA i j l (by omega)) (hb.of_le (by exact_mod_cast m.le_succ))
+      (hc.of_le (by exact_mod_cast m.le_succ)) (fun l hl => hbB l (by omega))
+      (fun l hl => hcB l (by omega)) (F := Wkp.lowerOrder m F) hu0
+      fun v => by rw [hu v, Wkp.value_succ]
+    exact ⟨w, hw, hwle.trans
+      (mul_le_mul_of_nonneg_left (add_le_add le_rfl (Wkp.norm_lowerOrder_le m F)) hC0)⟩
 
 end TauCeti.PDE

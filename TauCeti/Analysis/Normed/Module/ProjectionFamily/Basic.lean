@@ -95,6 +95,13 @@ theorem partialSum_comp [DecidableEq ι] (s t : Finset ι) :
   simp only [D.component_partialSum]
   rw [partialSum_apply, Finset.sum_ite_mem]
 
+/-- A finite projection fixes its own image. -/
+theorem partialSum_partialSum (s : Finset ι) (x : E) :
+    D.partialSum s (D.partialSum s x) = D.partialSum s x := by
+  classical
+  simpa only [ContinuousLinearMap.comp_apply, Finset.inter_self] using
+    congrArg (fun T : E →L[𝕜] E ↦ T x) (D.partialSum_comp s s)
+
 /-- A finite projection retains an individual component exactly when its index is present. -/
 theorem partialSum_component [DecidableEq ι] (s : Finset ι) (i : ι) (x : E) :
     D.partialSum s (D.component i x) = if i ∈ s then D.component i x else 0 := by
@@ -128,6 +135,13 @@ theorem sum_smul_component_sum_smul_component (s : Finset ι) (a b : ι → 𝕜
   apply Finset.sum_congr rfl
   intro i hi
   rw [D.component_sum_smul_component, ite_eq_left hi, smul_smul]
+
+/-- A finite weighted component sum is unchanged by first projecting onto those components. -/
+theorem sum_smul_component_partialSum (s : Finset ι) (a : ι → 𝕜) (x : E) :
+    ∑ i ∈ s, a i • D.component i (D.partialSum s x) =
+      ∑ i ∈ s, a i • D.component i x := by
+  simpa only [partialSum_apply, one_smul, mul_one] using
+    D.sum_smul_component_sum_smul_component s a (fun _ ↦ 1) x
 
 /-- The finite sums of ranges, represented as ranges of finite projections. -/
 def finiteSumsOfRanges : Set E := {x | ∃ s : Finset ι, ∃ y : E, x = D.partialSum s y}

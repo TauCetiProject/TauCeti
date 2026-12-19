@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism
 public import TauCeti.RingTheory.AdicRing.Padic
 public import TauCeti.RingTheory.AdicRing.Quotient
+public import Mathlib.Topology.Instances.ZMod
 
 /-!
 # Examples of morphisms of formal spectra
@@ -61,11 +62,7 @@ end Evaluation
 
 section Nonreduced
 
-/-- The discrete topology on the nonreduced coefficient ring. -/
-private local instance zmodFourTopology : TopologicalSpace (ZMod 4) := ⊥
-private local instance : DiscreteTopology (ZMod 4) := ⟨rfl⟩
-
-/-- The discrete topology on its polynomial ring. -/
+/-- The discrete topology on the polynomial ring over the nonreduced coefficient ring. -/
 private local instance zmodFourPolynomialTopology : TopologicalSpace (Polynomial (ZMod 4)) := ⊥
 private local instance : DiscreteTopology (Polynomial (ZMod 4)) := ⟨rfl⟩
 
@@ -93,10 +90,6 @@ example : map (RingHom.id A) continuous_id = 𝟙 (Spf A) := map_id
 end Composition
 
 section Zero
-
-/-- The discrete topology on the zero ring. -/
-private local instance zmodOneTopology : TopologicalSpace (ZMod 1) := ⊥
-private local instance : DiscreteTopology (ZMod 1) := ⟨rfl⟩
 
 example : map (RingHom.id (ZMod 1)) continuous_id = 𝟙 (Spf (ZMod 1)) := map_id
 

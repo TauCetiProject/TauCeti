@@ -273,7 +273,7 @@ private theorem pow_mul_coeff_eq {F Q : MvPowerSeries (Fin 2) R}
       have hi : m i ≠ 0 := diag_le_iff.mp hm i
       obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hi
       obtain ⟨f, rfl⟩ := Nat.exists_eq_succ_of_ne_zero he
-      simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+      simp only [Finsupp.tsub_apply, add_apply, smul_apply, smul_eq_mul,
         diag_apply, hk, Nat.succ_sub_one, Nat.mul_succ]
       omega
     rw [hsub, pow_mul_coeff_nsmul_add hQ _ (e - 1) (by omega)]

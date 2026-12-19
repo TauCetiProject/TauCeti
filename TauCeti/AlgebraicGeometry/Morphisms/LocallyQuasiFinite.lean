@@ -46,6 +46,9 @@ of the chart is mapped into a hypersurface.
   quasi-finite morphism.
 * `AlgebraicGeometry.Scheme.Hom.strictMono`: a locally quasi-finite morphism
   is strictly monotone for the specialization order.
+* `AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`: a nontrivial
+  irreducible scheme mapping injectively to the source of a locally quasi-finite morphism is not
+  mapped to a single point.
 * `AlgebraicGeometry.Scheme.Hom.coheight_le_coheight_apply`: under a locally quasi-finite morphism
   the coheight of a point is at most the coheight of its image.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le`: the source of a locally quasi-finite
@@ -182,6 +185,24 @@ theorem Scheme.Hom.strictMono {X Y : Scheme.{u}} (f : X ⟶ Y)
     (f.isDiscrete_preimage_singleton (f x)).eq_of_specializes (le_iff_specializes.mp hxy.le)
       hfxy.symm rfl
   exact hxy_eq ▸ le_rfl
+
+/-- A nontrivial irreducible scheme mapping injectively to the source of a locally quasi-finite
+morphism is not mapped to a single point of its target, since the fibres of a locally
+quasi-finite morphism are discrete. -/
+theorem Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite {W Z C : Scheme.{u}}
+    (r : W ⟶ Z) [LocallyQuasiFinite r] [IrreducibleSpace C] [Nontrivial C] (e : C ⟶ W)
+    (he : Function.Injective e) : ¬ (Set.range (e ≫ r)).Subsingleton := by
+  intro hsub
+  obtain ⟨c₀⟩ : Nonempty C := inferInstance
+  have hz : Set.range e ⊆ r ⁻¹' {r (e c₀)} := by
+    rintro _ ⟨x, rfl⟩
+    simpa using hsub ⟨x, rfl⟩ ⟨c₀, rfl⟩
+  have hirr : IsPreirreducible (Set.range e) := Set.image_univ (f := e) ▸
+    ((IrreducibleSpace.isIrreducible_univ C).image e e.continuous.continuousOn).isPreirreducible
+  have hrange : (Set.range e).Subsingleton :=
+    ((r.isDiscrete_preimage_singleton _).mono hz).subsingleton_of_isPreirreducible hirr
+  obtain ⟨a, b, hab⟩ := exists_pair_ne C
+  exact hab (he (hrange ⟨a, rfl⟩ ⟨b, rfl⟩))
 
 /-- Under a locally quasi-finite morphism the coheight of a point is at most the coheight of its
 image. -/

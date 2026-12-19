@@ -186,15 +186,16 @@ theorem isVanishingOn_compl_dsupport [T2Space F] (T : 𝓢'(E, F)) :
   -- A general test is the limit of its products with dilated cutoffs.
   intro f hf
   set b : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  have ht := SchwartzMap.tendsto_smulLeftCLM_comp_smul b.contDiff b.hasCompactSupport
-    b.eventuallyEq_one f
+  set b' := b.hasCompactSupport.toSchwartzMap b.contDiff
+  have ht := SchwartzMap.tendsto_smulLeftCLM_comp_smul (F := ℂ) f
+    (g := b') b.eventuallyEq_one.eq_of_nhds
   have hT := ((T : 𝓢(E, ℂ) →L[ℂ] F).continuous.tendsto f).comp
     (ht.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ)))
   refine tendsto_nhds_unique hT (tendsto_const_nhds.congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with ε hε
   have hcs : HasCompactSupport (fun x ↦ b (ε • x)) := b.hasCompactSupport.comp_smul hε
   have hg := hcs.hasTemperateGrowth (b.contDiff.comp (contDiff_const_smul _))
-  refine (hc _ ?_ ?_).symm
+  refine (hc _ ?_ ?_).symm <;> simp only [HasCompactSupport.toSchwartzMap_toFun, b']
   · rw [SchwartzMap.smulLeftCLM_apply hg]
     exact hcs.smul_right
   · rw [SchwartzMap.smulLeftCLM_apply hg]

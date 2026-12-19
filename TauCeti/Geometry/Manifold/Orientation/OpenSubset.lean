@@ -69,7 +69,8 @@ Restriction is compatible with the usual sources of orientations and with maps.
 * `TauCeti.Manifold.Orientation.restrict_ofTopForm`: restriction of the orientation of a top form.
 * `TauCeti.Manifold.Orientation.restrict_isOrientedAtlas_orientation`: restriction of the
   orientation of an oriented atlas.
-* `TauCeti.Manifold.Orientation.map_orientationAt_restrict`: the tangent orientations of the
+* `TauCeti.Manifold.Orientation.map_orientationAt_restrict`,
+  `TauCeti.Manifold.Orientation.orientationAt_restrict`: the tangent orientations of the
   restriction.
 -/
 
@@ -108,6 +109,18 @@ theorem map_orientationAt_restrict (o : Orientation I M ι) (U : Opens M) (x : U
     _root_.Orientation.map ι (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv
       ((o.restrict U).orientationAt x) = o.orientationAt x :=
   map_orientationAt_pullback _ _ _ _ x _ (mfderiv_subtype_val x).symm
+
+/-- The tangent orientation of the restriction of `o` to `U` at `x` is the tangent orientation of
+`o` at `x`, both tangent spaces being read as `E`. -/
+@[simp]
+theorem orientationAt_restrict (o : Orientation I M ι) (U : Opens M) (x : U) :
+    (o.restrict U).orientationAt x = o.orientationAt x := by
+  rw [← map_orientationAt_restrict o U x]
+  -- The canonical identification of the tangent spaces of `U` and `M` is the identity of `E`.
+  have hrefl : (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv = LinearEquiv.refl ℝ E :=
+    LinearEquiv.ext (tangentSpaceOpenEquiv_apply x)
+  rw [hrefl]
+  exact (Equiv.ext_iff.mp (_root_.Orientation.map_refl (R := ℝ) (M := E) ι) _).symm
 
 /-- For open subsets `U ≤ W`, the inclusion of `U` into `W` preserves the orientations restricted
 from `M`. -/
@@ -148,7 +161,8 @@ theorem isOrientationPreservingAt_restrict_comp_subtype_val_iff (o : Orientation
     rw [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
       tangentSpaceOpenEquiv_symm_apply]
     exact (congrArg (· v) he).trans (mfderiv_comp_subtype_val_apply (x := x) v)
-  · simpa [_root_.Orientation.map_trans, ← map_orientationAt_restrict o U x] using hmap
+  · simpa [_root_.Orientation.map_trans, ← map_orientationAt_restrict o U x,
+      -orientationAt_restrict] using hmap
 
 /-- A map into an open subset `V` of a manifold preserves orientation at a point, for the
 restricted orientation of `V`, exactly when its composition with the inclusion of `V` does. -/
@@ -234,15 +248,10 @@ theorem restrict_isOrientedAtlas_orientation {n : ℕ∞ω} [NeZero n] [IsManifo
     (model : _root_.Orientation ℝ E ι) (hι : Fintype.card ι = Module.finrank ℝ E) :
     ((isOrientedAtlas_atlas I n M).orientation model hι).restrict U =
       (isOrientedAtlas_atlas I n U).orientation model hι := by
-  refine (eq_restrict_iff.mpr fun x ↦ (isOrientationPreservingAt_iff _ _ _ _).mpr ?_).symm
-  refine ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm, ?_⟩
-  -- In the preferred charts both orientations read as the model orientation, and the tangent
-  -- spaces of `U` and `M` are identified by the identity of `E`.
-  rw [IsOrientedAtlas.orientationAt_orientation _ _ _ (chart_mem_atlas H x),
-    IsOrientedAtlas.orientationAt_orientation _ _ _ (chart_mem_atlas H (x : M))]
-  have hrefl : (tangentSpaceOpenEquiv (I := I) x).toLinearEquiv = LinearEquiv.refl ℝ E :=
-    LinearEquiv.ext (tangentSpaceOpenEquiv_apply x)
-  rw [hrefl]
-  exact Equiv.ext_iff.mp (_root_.Orientation.map_refl (R := ℝ) (M := E) ι) model
+  -- In the preferred charts both orientations read as the model orientation.
+  ext x
+  rw [orientationAt_restrict,
+    IsOrientedAtlas.orientationAt_orientation _ _ _ (chart_mem_atlas H (x : M)),
+    IsOrientedAtlas.orientationAt_orientation _ _ _ (chart_mem_atlas H x)]
 
 end TauCeti.Manifold.Orientation

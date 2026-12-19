@@ -115,6 +115,16 @@ theorem IsSectionLaplaceType.sectionPrincipalSymbol_eq (hP : IsSectionLaplaceTyp
     sectionPrincipalSymbol I hx P ξ = -(c * ‖ξ‖ ^ 2) • LinearMap.id :=
   hP.2 x hx ξ
 
+/-- The geometric principal symbol of an operator of Laplace type is a negative multiple of the
+identity at every nonzero covector at an interior point. -/
+theorem IsSectionLaplaceType.exists_neg_sectionPrincipalSymbol_eq_smul_id
+    (hP : IsSectionLaplaceType P c) {x : M} (hx : I.IsInteriorPoint x)
+    {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol I hx P ξ = q • LinearMap.id :=
+  ⟨-(c * ‖ξ‖ ^ 2), neg_neg_of_pos (mul_pos hP.pos
+    (pow_pos ((norm_pos_iff (E := TangentSpace I x →L[ℝ] ℝ)).2 hξ) 2)),
+    hP.sectionPrincipalSymbol_eq hx ξ⟩
+
 /-- The geometric principal symbol of an operator of Laplace type with constant `c` multiplies
 every vector by `-(c ‖ξ‖²)`. -/
 theorem IsSectionLaplaceType.sectionPrincipalSymbol_apply (hP : IsSectionLaplaceType P c) {x : M}

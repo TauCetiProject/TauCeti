@@ -39,6 +39,8 @@ is constructed here, and for unbounded rates balance need not describe one.
   rates (`isBalanced_reverseRate`, which needs only finite weights, because balance stops all flow
   into a state of weight `0`: `IsBalanced.mul_eq_zero_of_eq_zero`), and reversing twice gives
   back `q` (`reverseRate_reverseRate`).
+* `TauCeti.Probability.IsBalanced.subtype`: balanced weights restrict to a set of states that no
+  rate enters or leaves.
 * `TauCeti.Probability.isBalanced_ofReal_iff_vecMul_eq_zero`: on a finite state space, for a
   Q-matrix `Q` and a nonnegative row vector `p`, balance of `p` for the rates `Q i j` (`i ≠ j`)
   is stationarity `p ᵥ* Q = 0`.
@@ -148,6 +150,29 @@ theorem IsBalanced.mul_eq_zero_of_eq_zero (hbal : IsBalanced q π) {i : S} (hi :
   · -- The flow into `i` is a sum of the flows `π j * q j i`, and it equals `π i * outRate q i = 0`.
     have hflow := tsum_eq_zero_iff.1 ((hbal i).trans (by rw [hi, zero_mul])) j
     simpa only [hji, ↓reduceIte] using hflow
+
+/-- **Balance on a closed class.** If no rate of `q` leads into or out of the states satisfying
+`p`, then weights balanced for `q` restrict to weights balanced for the rates between the states
+satisfying `p`. -/
+theorem IsBalanced.subtype (hbal : IsBalanced q π) {p : S → Prop}
+    (hout : ∀ i j, p i → ¬p j → q i j = 0) (hin : ∀ i j, ¬p i → p j → q i j = 0) :
+    IsBalanced (fun i j : Subtype p ↦ q i j) fun i ↦ π i := by
+  intro j
+  have hflowIn : (∑' i : Subtype p, if i = j then 0 else π i * q i j) =
+      ∑' i, if i = j.val then 0 else π i * q i j := by
+    have h := tsum_subtype_eq_of_support_subset (s := {i | p i})
+      (f := fun i ↦ if i = j.val then 0 else π i * q i j) fun i hi ↦ by
+        by_contra hpi
+        exact hi (by simp [hin i j hpi j.property])
+    exact (tsum_congr fun i ↦ by simp [Subtype.ext_iff]).trans h
+  have hflowOut : outRate (fun i j : Subtype p ↦ q i j) j = outRate q j := by
+    have h := tsum_subtype_eq_of_support_subset (s := {k | p k})
+      (f := fun k ↦ if k = j.val then 0 else q j k) fun k hk ↦ by
+        by_contra hpk
+        exact hk (by simp [hout j k j.property hpk])
+    rw [outRate_def, outRate_def]
+    exact (tsum_congr fun k ↦ by simp [Subtype.ext_iff]).trans h
+  rw [hflowIn, hflowOut, hbal j]
 
 /-- **Kelly's reversal lemma.** If the rates `q'` have the out-rates of `q` and
 `π j * q j k = π k * q' k j` for all `j ≠ k`, then `π` is balanced for both `q` and `q'`. No

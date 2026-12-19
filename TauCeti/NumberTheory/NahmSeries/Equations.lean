@@ -51,6 +51,8 @@ solution of the unsigned equations of a positive definite integral matrix is non
 * `TauCeti.nahmEq_reindex_iff`, `TauCeti.signedNahmEq_reindex_iff`,
   `TauCeti.nahmDiscriminant_reindex`: covariance under permutations of the coordinates.
 * `TauCeti.nahmEq_iff_log_one_sub_eq`: the unsigned equations in logarithmic form.
+* `TauCeti.NahmEq.one_sub_pow_eq`: if `M = d A` is integral, a solution satisfies
+  `(1 - x i) ^ d = ∏ j, x j ^ M i j`, with integer powers.
 * `TauCeti.NahmEq.one_sub_positiveRootLift_pow_eq`: if `M = d A` is integral with `d ≠ 0`, the
   positive root lift `y` of a solution solves the coherent equations
   `1 - y i ^ d = ∏ j, y j ^ M i j`, with integer powers.
@@ -154,6 +156,17 @@ theorem NahmEq.one_sub_positiveRootLift_pow_eq {A : Matrix ι ι ℝ} {x : ι �
   have hij : (M i j : ℝ) = d * A i j := by simpa using congrFun (congrFun hM i) j
   rw [← Real.rpow_intCast, hij, Real.rpow_natCast_mul (positiveRootLift_nonneg (h.pos j).le),
     positiveRootLift_pow hd (h.pos j).le]
+
+/-- **Powers of the unsigned equations.** If `x` solves the unsigned Nahm equations of `A` and
+`M = d A` is integral, then `(1 - x i) ^ d = ∏ j, x j ^ M i j`, with integer powers. -/
+theorem NahmEq.one_sub_pow_eq {A : Matrix ι ι ℝ} {x : ι → ℝ} (h : NahmEq A x) {d : ℕ}
+    {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℝ) = (d : ℝ) • A) (i : ι) :
+    (1 - x i) ^ d = ∏ j, x j ^ M i j := by
+  rw [h.one_sub_eq i, ← Finset.prod_pow]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  have hij : (M i j : ℝ) = A i j * d := by
+    simpa [mul_comm] using congrFun (congrFun hM i) j
+  rw [← Real.rpow_intCast, hij, Real.rpow_mul_natCast (h.pos j).le]
 
 /-! ### The signed equations -/
 

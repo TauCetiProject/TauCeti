@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 public import TauCeti.Algebra.Homology.DieudonneComplex.Basic
 
@@ -27,6 +28,7 @@ de Rham–Witt complex.
 
 * `TauCeti.DieudonneComplex.IsSaturated`: saturation of a Dieudonné complex.
 * `TauCeti.DieudonneComplex.IsSaturated.V`: the Verschiebung of a saturated Dieudonné complex.
+* `TauCeti.DieudonneComplex.Saturated`: the full subcategory of saturated Dieudonné complexes.
 
 ## Main results
 
@@ -313,6 +315,11 @@ lemma mem_range_F_of_V_iterate_add_d_V_iterate_eq {r : ℕ} {i n : ℤ} {a w : M
     ⟨(M.d n (n + 1)).hom w, by simpa using congrArg (M.d n (n + 1)).hom h.symm⟩
 
 end IsSaturated
+
+variable (p) in
+/-- The full subcategory of saturated Dieudonné complexes. -/
+abbrev Saturated : Type (u + 1) :=
+  ObjectProperty.FullSubcategory (IsSaturated (M := ·) : ObjectProperty (DieudonneComplex.{u} p))
 
 end DieudonneComplex
 
