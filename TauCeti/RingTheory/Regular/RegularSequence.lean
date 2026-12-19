@@ -50,6 +50,8 @@ extend sections of `M~` across `V(I)` (Stacks, Lemma 31.5.11 (0E9I)).
   by a list as the span of the set of its entries, membership of the head, and of a finset as
   the ideal of its list of elements.
 * `List.Perm.ideal_ofList_eq`: permuting a list does not change the ideal it generates.
+* `RingTheory.Sequence.isWeaklyRegular_iff_mul_mem_map`: weak regularity on an algebra is
+  equivalent to cancellation modulo the extended ideals of the preceding terms.
 * `RingTheory.Sequence.isWeaklyRegular_of_forall_isUnit`: any finite list of units of `R` is
   weakly regular on every `R`-module `M`.
 * `RingTheory.Sequence.IsRegular.map_of_bijective`: a bijective ring homomorphism maps regular
@@ -251,6 +253,18 @@ end WeaklyRegular
 variable {R : Type u} [CommRing R] (M : Type v) [AddCommGroup M] [Module R M]
 
 namespace RingTheory.Sequence
+
+/-- A sequence is weakly regular on an algebra exactly when each term can be cancelled
+modulo the ideal generated in the algebra by the preceding terms. -/
+theorem isWeaklyRegular_iff_mul_mem_map {D : Type*} [CommRing D] [Algebra R D]
+    {xs : List R} :
+    IsWeaklyRegular D xs ↔ ∀ k (hk : k < xs.length) (y : D),
+      algebraMap R D xs[k] * y ∈ (Ideal.ofList (xs.take k)).map (algebraMap R D) →
+      y ∈ (Ideal.ofList (xs.take k)).map (algebraMap R D) := by
+  rw [isWeaklyRegular_iff]
+  refine forall_congr' fun k ↦ forall_congr' fun hk ↦ ?_
+  rw [Ideal.smul_top_eq_map, isSMulRegular_quotient_iff_mem_of_smul_mem]
+  simp only [Submodule.restrictScalars_mem, Algebra.smul_def]
 
 /-- Concatenating two sequences gives an `M`-regular sequence if and only if the prefix is
 `M`-regular and the suffix is regular on `M ⧸ (rs)M`. -/

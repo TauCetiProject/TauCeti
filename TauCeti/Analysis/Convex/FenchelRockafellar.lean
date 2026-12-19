@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 

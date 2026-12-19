@@ -310,11 +310,6 @@ private theorem exp_neg_two_mul_modelWeight_le (ha : ∀ i, a i ≠ 0)
 
 attribute [local instance] InnerProductSpace.complexToReal
 
-/-- The sphere with moving input ends minus its output puncture, the plane minus the centers, in
-the real coordinates of `ℂ`. -/
-private abbrev modelDomain (c : ι → ℂ) : Set (ℝ × ℝ) :=
-  {z | ∀ i, equivRealProdCLM.symm z ≠ c i}
-
 /-! ### The data of the model operator -/
 
 /-- The constant complex structure `i` of the model operator. -/
@@ -433,7 +428,7 @@ private theorem contDiffOn_floerLinearizationCoeff_model (ha : ∀ i, a i ≠ 0)
     (bout : ℝ) :
     ContDiffOn ℝ 1 ((imInnerSymplecticForm F).floerLinearizationCoeff
       modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
-      (fun _ ↦ 0)) (modelDomain c) := by
+      (fun _ ↦ 0)) (movingEndsDomain c) := by
   have hHs (i : ι) : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b i) contDiff_const
   have hHouts : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) :=
@@ -455,14 +450,14 @@ weighted field `e^{-g} ξ` is holomorphic, and square integrable for the weight 
 private theorem eqOn_zero_of_modelSlope (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {b : ι → ℝ} {bout : ℝ}
     (hb : ∀ i, -(2 * π) ≤ b i) (hbout : bout ≤ 0) {ξ : ℝ × ℝ → F}
-    (hξ : ContDiffOn ℝ 1 ξ (modelDomain c))
-    (hD : ∀ z ∈ modelDomain c, fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1) =
+    (hξ : ContDiffOn ℝ 1 ξ (movingEndsDomain c))
+    (hD : ∀ z ∈ movingEndsDomain c, fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1) =
       modelSlope c a b bout (equivRealProdCLM.symm z) 1 • ξ z +
         modelSlope c a b bout (equivRealProdCLM.symm z) I • (I • ξ z))
-    (hi : IntegrableOn (fun z ↦ movingEndsWeight c z * ‖ξ z‖ ^ 2) (modelDomain c)) :
-    EqOn ξ 0 (modelDomain c) := by
+    (hi : IntegrableOn (fun z ↦ movingEndsWeight c z * ‖ξ z‖ ^ 2) (movingEndsDomain c)) :
+    EqOn ξ 0 (movingEndsDomain c) := by
   have hρ := isWeight_movingEndsWeight c
-  have hU : modelDomain c = equivRealProdCLM.symm ⁻¹' (Set.range c)ᶜ := by
+  have hU : movingEndsDomain c = equivRealProdCLM.symm ⁻¹' (Set.range c)ᶜ := by
     ext z
     simp [eq_comm]
   rw [hU] at hi ⊢
