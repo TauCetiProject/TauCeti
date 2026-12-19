@@ -101,8 +101,7 @@ theorem coneDivisorSectionsRestrictHom_cartierEquiv {σ τ : Φ.cones} {a : Φ.R
   apply Subtype.ext
   refine (coe_coneDivisorSectionsRestrictHom_apply R h _).trans ?_
   simp only [coe_coneDivisorSectionsCartierEquiv]
-  change _ = mapDomainRingHom R (dualSemigroup Φ.lattice τ.val).subtype
-    (mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)) g) * _
+  simp only [chartRestrictRingHom, CommRingCat.hom_ofHom]
   rw [← RingHom.comp_apply, ← mapDomainRingHom_comp, AddSubmonoid.subtype_comp_inclusion]
 
 variable (Φ) in

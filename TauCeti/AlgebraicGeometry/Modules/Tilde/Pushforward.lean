@@ -157,7 +157,7 @@ theorem tildeToPushforward_comp_pushforwardCongr_toOpen {φ : R ⟶ S} {a : Spec
 
 /-- The restriction–pushforward transpose of the map induced by `g` sends the section of `x`
 over an image open to the section of `g x` on the original open. -/
-theorem restrictAdjunction_symm_tildeToPushforward_app_toOpen {φ : R ⟶ S}
+theorem restrictAdjunction_homEquiv_symm_tildeToPushforward_app_toOpen {φ : R ⟶ S}
     [IsOpenImmersion (Spec.map φ)] (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj N)
     (U : (Spec S).Opens) (x : M) :
     (((Scheme.Modules.restrictAdjunction (Spec.map φ)).homEquiv _ _).symm
