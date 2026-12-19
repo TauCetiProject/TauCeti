@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluin
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Convergence
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.W1p
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Congr
 
@@ -334,7 +335,7 @@ private theorem tendsto_eLpNorm_indicator_capDisc_orthonormalJet_sub_preglueEnd 
         (ne_endCenter_one_of_mem_cappedDomain (hDU hz))
         (by have := hN z hz; rw [cappedEndCoord_true] at this; linarith))
   exact ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_eventuallyEq_sub
-    isWeight_cappedCylindricalWeight hD hDU p hm
+    hasBoundedGeometry_cappedCylindricalWeight.isWeight hD hDU p hm
     ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hD).1 (hwu.mono hDU))
     ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hD).1 (hdwu.mono hDU))
     (.of_forall fun k _ hz ↦ hd (hw k) hz) (fun _ hz ↦ hd hu hz) hev
@@ -451,7 +452,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_ca
   have hFm : ∀ᶠ k in l, AEStronglyMeasurable (F k) μ :=
     (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦
       ((ConformalSobolev.continuousOn_orthonormalJet
-        isWeight_cappedCylindricalWeight ((hw k).sub
+        hasBoundedGeometry_cappedCylindricalWeight.isWeight ((hw k).sub
           (contDiffOn_preglueEnd_one_cappedDomain hx hxp hv hvp hk hu))).aestronglyMeasurable
         isOpen_cappedDomain.measurableSet).mono_ac
         ConformalSobolev.areaMeasure_absolutelyContinuous
