@@ -94,40 +94,7 @@ theorem isotropicChartIso_hom_ι_subschemeι_toSpec :
       Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x ⧸ isotropicChartIdeal ω x))) := by
   rw [isotropicChartIso_hom_ι_subschemeι_assoc, specMap_quotient_mk_chartι_toSpec]
 
-variable {ω x} {A : Type u} [CommRing A] [Algebra R A]
-
-/-- An algebra presentation of the chart quotient gives a presentation of the open
-subscheme by the corresponding affine scheme. -/
-noncomputable def isotropicChartIsoOfAlgEquiv
-    (e : (ChartAlgebra R x ⧸ isotropicChartIdeal ω x) ≃ₐ[R] A) :
-    Spec (.of A) ≅
-      ((schemeIsotropicLocus k ω).subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme :=
-  chartIsoOfAlgEquiv (isotropicChartIso ω x) e
-
-/-- The ambient chart map is induced by the quotient followed by the presentation `e`.
-The forward ring map gives the map out of `Spec A` by contravariance. -/
-@[reassoc (attr := simp)]
-theorem isotropicChartIsoOfAlgEquiv_hom_ι_subschemeι
-    (e : (ChartAlgebra R x ⧸ isotropicChartIdeal ω x) ≃ₐ[R] A) :
-    (isotropicChartIsoOfAlgEquiv e).hom ≫
-      ((schemeIsotropicLocus k ω).subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
-        (schemeIsotropicLocus k ω).subschemeι =
-      Spec.map (CommRingCat.ofHom
-        (e.toRingEquiv.toRingHom.comp (Ideal.Quotient.mk (isotropicChartIdeal ω x)))) ≫
-          chartι R x := by
-  exact chartIsoOfAlgEquiv_hom_ι_subschemeι (isotropicChartIso ω x) e
-    (isotropicChartIso_hom_ι_subschemeι ω x)
-
-/-- The chart isomorphism commutes with the structure morphisms to `Spec R`. -/
-@[reassoc]
-theorem isotropicChartIsoOfAlgEquiv_hom_ι_subschemeι_toSpec
-    (e : (ChartAlgebra R x ⧸ isotropicChartIdeal ω x) ≃ₐ[R] A) :
-    (isotropicChartIsoOfAlgEquiv e).hom ≫
-      ((schemeIsotropicLocus k ω).subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
-        (schemeIsotropicLocus k ω).subschemeι ≫ toSpec R M k =
-      Spec.map (CommRingCat.ofHom (algebraMap R A)) := by
-  exact chartIsoOfAlgEquiv_hom_ι_subschemeι_toSpec (isotropicChartIso ω x) e
-    (isotropicChartIso_hom_ι_subschemeι_toSpec ω x)
+variable {ω}
 
 /-- **Affine chart on the Lagrangian Grassmannian.** In a symplectic basis the open
 where any given selection of one vector per pair spans the quotient is the affine space
@@ -138,7 +105,8 @@ noncomputable def lagrangianChartIso
     Spec (.of (MvPolynomial (Sym2 (Fin k)) R)) ≅
       ((schemeIsotropicLocus k ω).subschemeι ⁻¹ᵁ
         (chartι R (I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr))).opensRange).toScheme :=
-  isotropicChartIsoOfAlgEquiv (piecewiseLagrangianChartQuotientEquivMvPolynomial b hb I)
+  chartIsoOfAlgEquiv (isotropicChartIso ω _)
+    (piecewiseLagrangianChartQuotientEquivMvPolynomial b hb I)
 
 /-- In a Lagrangian chart the ambient map is given by the polynomial presentation
 of the isotropic quotient, followed by the ambient chart inclusion. -/
@@ -153,7 +121,7 @@ theorem lagrangianChartIso_hom_ι_subschemeι
       Spec.map (CommRingCat.ofHom
         ((piecewiseLagrangianChartQuotientEquivMvPolynomial b hb I).toRingEquiv.toRingHom.comp
           (Ideal.Quotient.mk _))) ≫ chartι R (I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr)) :=
-  isotropicChartIsoOfAlgEquiv_hom_ι_subschemeι _
+  chartIsoOfAlgEquiv_hom_ι_subschemeι _ _ (isotropicChartIso_hom_ι_subschemeι ω _)
 
 /-- The affine chart of the Lagrangian Grassmannian is an isomorphism over the base. -/
 @[reassoc]
@@ -165,6 +133,6 @@ theorem lagrangianChartIso_hom_ι_subschemeι_toSpec
         (chartι R (I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr))).opensRange).ι ≫
         (schemeIsotropicLocus k ω).subschemeι ≫ toSpec R M k =
       Spec.map (CommRingCat.ofHom (algebraMap R (MvPolynomial (Sym2 (Fin k)) R))) :=
-  isotropicChartIsoOfAlgEquiv_hom_ι_subschemeι_toSpec _
+  chartIsoOfAlgEquiv_hom_ι_subschemeι_toSpec _ _ (isotropicChartIso_hom_ι_subschemeι_toSpec ω _)
 
 end Module.Grassmannian

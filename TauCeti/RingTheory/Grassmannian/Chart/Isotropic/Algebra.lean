@@ -274,8 +274,9 @@ noncomputable def lagrangianChartQuotientEquivMvPolynomial
 
 variable {ω} (b : Basis (Fin k ⊕ Fin k) R M) (hb : ω.toMatrix b = Matrix.J (Fin k) R)
 
-/-- The universal Lagrangian graph has the variable indexed by the unordered pair
-`s(i, j)` as its `(i, j)` entry. -/
+/-- The `(i, j)` entry of the normalized universal quotient map is `MvPolynomial.X s(i, j)`.
+The corresponding coefficient in the graph vectors of `chartGraphVector` is
+`-MvPolynomial.X s(i, j)`. -/
 @[simp]
 theorem lagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLinearMap (i j : Fin k) :
     lagrangianChartQuotientEquivMvPolynomial b hb
@@ -288,7 +289,8 @@ theorem lagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLinearMap (i 
     isotropicChartQuotientCongr_apply_mk_universalLinearMap, h]
   simp
 
-/-- Each symmetric coordinate pulls back to the corresponding universal matrix entry. -/
+/-- Each symmetric coordinate pulls back to the corresponding entry of the normalized
+universal quotient map. -/
 @[simp]
 theorem lagrangianChartQuotientEquivMvPolynomial_symm_X (i j : Fin k) :
     (lagrangianChartQuotientEquivMvPolynomial b hb).symm (MvPolynomial.X s(i, j)) =
@@ -308,8 +310,9 @@ noncomputable def piecewiseLagrangianChartQuotientEquivMvPolynomial
 
 variable (I : Set (Fin k)) [DecidablePred (· ∈ I)]
 
-/-- In a selected chart the complementary row is taken with the sign prescribed by
-the symplectic exchange. Its entries are the symmetric coordinates. -/
+/-- In a selected chart the complementary row of the normalized universal quotient map
+is taken with the sign prescribed by the symplectic exchange. Its entries are the symmetric
+coordinates. -/
 @[simp]
 theorem piecewiseLagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLinearMap
     (i j : Fin k) :
@@ -345,8 +348,8 @@ theorem piecewiseLagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLine
   have h := piecewiseLagrangianChartQuotientEquivMvPolynomial_apply_mk_universalLinearMap b hb I i j
   simpa [hi] using h
 
-/-- A symmetric variable pulls back to the corresponding signed entry of the selected
-Lagrangian chart. -/
+/-- A symmetric variable pulls back to the corresponding signed entry of the normalized
+quotient map in the selected Lagrangian chart. -/
 @[simp]
 theorem piecewiseLagrangianChartQuotientEquivMvPolynomial_symm_X (i j : Fin k) :
     (piecewiseLagrangianChartQuotientEquivMvPolynomial b hb I).symm (MvPolynomial.X s(i, j)) =
