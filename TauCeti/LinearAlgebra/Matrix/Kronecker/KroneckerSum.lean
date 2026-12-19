@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import Mathlib.RingTheory.TensorProduct.Finite
@@ -52,20 +53,6 @@ open Polynomial
 open scoped Kronecker
 
 namespace Matrix
-
-/-- The Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B` of two upper triangular matrices is upper triangular for
-the lexicographic order on pairs of indices. -/
-theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*} [NonAssocSemiring α]
-    [Preorder m] [Preorder n] [DecidableEq m] [DecidableEq n] {A : Matrix m m α}
-    {B : Matrix n n α} (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) :
-    (reindex toLex toLex
-      (A ⊗ₖ (1 : Matrix n n α) + (1 : Matrix m m α) ⊗ₖ B)).IsUpperTriangular := by
-  have h := (IsUpperTriangular.kronecker hA
-      (blockTriangular_one (b := id) : (1 : Matrix n n α).IsUpperTriangular)).add
-    (IsUpperTriangular.kronecker
-      (blockTriangular_one (b := id) : (1 : Matrix m m α).IsUpperTriangular) hB)
-  intro i j hij
-  simpa [reindex_apply, submatrix_apply] using h hij
 
 variable {R : Type*} [CommRing R] {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
   [DecidableEq n]

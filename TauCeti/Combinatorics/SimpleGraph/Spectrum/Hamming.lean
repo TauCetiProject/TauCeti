@@ -71,13 +71,8 @@ private theorem hamming_step (d k : ℕ) :
   have hR : ∑ i ∈ range (d + 2), replicate ((d + 1).choose i * k ^ i) (θ i) =
       ∑ i ∈ range (d + 1), f i +
         ∑ i ∈ range (d + 1), replicate (d.choose i * k ^ (i + 1)) (θ (i + 1)) := by
-    have hshift : ∑ i ∈ range (d + 1), f (i + 1) + f 0 = ∑ i ∈ range (d + 1), f i := by
-      rw [← sum_range_succ', sum_range_succ, hf]
-      simp
-    rw [sum_range_succ', ← hshift]
-    simp only [Nat.choose_succ_succ', add_mul, replicate_add, sum_add_distrib, hf,
-      Nat.choose_zero_right]
-    abel
+    simpa only [Multiset.nsmul_replicate, hf] using
+      (Finset.sum_choose_succ_nsmul (fun i _ ↦ replicate (k ^ i) (θ i)) d)
   rw [hR, ← coe_mapAddMonoidHom, ← coe_mapAddMonoidHom, map_sum, map_sum, Finset.smul_sum]
   simp only [coe_mapAddMonoidHom, Multiset.map_replicate, nsmul_replicate, hf]
   -- The term `i` contributes `θ i` with multiplicity `C(d, i) k^i` and `θ (i + 1)` with

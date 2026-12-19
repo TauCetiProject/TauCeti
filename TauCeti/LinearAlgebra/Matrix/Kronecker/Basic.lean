@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -224,6 +225,31 @@ theorem kronecker_eq_kronecker_one_mul_one_kronecker {V W R : Type*} [DecidableE
     (B : Matrix W W R) :
     A ⊗ₖ B = (A ⊗ₖ (1 : Matrix W W R)) * ((1 : Matrix V V R) ⊗ₖ B) := by
   rw [← mul_kronecker_mul, mul_one, one_mul]
+
+/-- The Kronecker product of two upper triangular matrices is upper triangular for the
+lexicographic order on pairs of indices. -/
+theorem IsUpperTriangular.kronecker {α m n : Type*} [MulZeroClass α] [Preorder m]
+    [Preorder n] {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular)
+    (hB : B.IsUpperTriangular) : (reindex toLex toLex (A ⊗ₖ B)).IsUpperTriangular := by
+  intro i j (hji : j < i)
+  rw [reindex_apply, submatrix_apply, kroneckerMap_apply]
+  rcases Prod.Lex.lt_iff.mp hji with h | ⟨-, h'⟩
+  · exact mul_eq_zero_of_left (hA h) _
+  · exact mul_eq_zero_of_right _ (hB h')
+
+/-- The Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B` of two upper triangular matrices is upper triangular for
+the lexicographic order on pairs of indices. -/
+theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*} [MulZeroClass α]
+    [One α] [AddZeroClass α] [Preorder m] [Preorder n] [DecidableEq m] [DecidableEq n]
+    {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) :
+    (reindex toLex toLex
+      (A ⊗ₖ (1 : Matrix n n α) + (1 : Matrix m m α) ⊗ₖ B)).IsUpperTriangular := by
+  have h := (IsUpperTriangular.kronecker hA
+      (blockTriangular_one (b := id) : (1 : Matrix n n α).IsUpperTriangular)).add
+    (IsUpperTriangular.kronecker
+      (blockTriangular_one (b := id) : (1 : Matrix m m α).IsUpperTriangular) hB)
+  intro i j hij
+  simpa [reindex_apply, submatrix_apply] using h hij
 
 end Matrix
 
