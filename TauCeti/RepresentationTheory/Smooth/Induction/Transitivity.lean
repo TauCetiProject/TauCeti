@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import TauCeti.RepresentationTheory.Smooth.Induction
+public import TauCeti.RepresentationTheory.Smooth.Res
 import Mathlib.CategoryTheory.Adjunction.Unique
 
 /-!
 # Transitivity of smooth induction
 
-Let `K ≤ H` be subgroups of a topological group `G`. Smooth induction `Ind_K^H` takes smooth
+Let `K ≤ H` be subgroups of a group `G` with a topology for which multiplication is separately
+continuous. Smooth induction `Ind_K^H` takes smooth
 representations of `K` seen as a subgroup `K.subgroupOf H` of `H`, and `Ind_K^G` takes smooth
 representations of `K` seen as a subgroup of `G`. The two copies of `K` are identified by a
 continuous isomorphism `Subgroup.subgroupOfContinuousMulEquivOfLe`.
@@ -26,9 +28,11 @@ nor any condition on the coefficient ring beyond commutativity is needed.
 ## Main results
 
 * `TauCeti.SmoothRep.indCompIndIso`: the natural isomorphism
-  `Ind_K^G ≅ Ind_K^H ⋙ Ind_H^G`, with `Ind_K^G` precomposed with the restriction along the
+  `Ind_K^H ⋙ Ind_H^G ≅ Ind_K^G`, with `Ind_K^G` precomposed with the restriction along the
   identification of `K` with `K.subgroupOf H`.
-* `TauCeti.SmoothRep.indCompIndIso_hom_app_apply_one`: the isomorphism keeps the value at `1`.
+* `TauCeti.SmoothRep.indCompIndIso_hom_app_apply_val_val`: it sends `F` to `g ↦ F(g)(1)`.
+* `TauCeti.SmoothRep.indCompIndIso_inv_app_apply_val_val`: its inverse sends `f` to
+  `g ↦ (h ↦ f(h g))`.
 
 ## References
 
@@ -45,7 +49,8 @@ namespace TauCeti.SmoothRep
 
 universe u v w
 
-variable {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {H K : Subgroup G}
+variable {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  {H K : Subgroup G}
 
 variable (A : Type u) [CommRing A]
 
@@ -57,12 +62,8 @@ private noncomputable def resCompResIso (h : K ≤ H) :
           (⟨(K.subgroupOf H).subtype, continuous_subtypeVal⟩ : K.subgroupOf H →ₜ* H) ≅
       resFunctor.{max v w} A (⟨K.subtype, continuous_subtypeVal⟩ : K →ₜ* G) ⋙
         (resEquiv.{max v w} A (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm).inverse :=
-  NatIso.ofComponents
-    (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun k ↦ by
-      -- Both sides act on the same module by the element of `G` underlying `k`.
-      ext v
-      rfl)
-    fun _ ↦ rfl
+  -- The two composite homomorphisms `K.subgroupOf H → G` are equal by definition.
+  resFunctorCompIso A _ _ ≪≫ (resFunctorCompIso A _ _).symm
 
 /-- Induction from `K` to `G` is right adjoint to restriction from `G` to `K.subgroupOf H`. -/
 private noncomputable def resIndAdjunctionOfLe (h : K ≤ H) :
@@ -88,6 +89,9 @@ private theorem resIndAdjunctionOfLe_counit_apply (h : K ≤ H)
     (f : ((indFunctor.{u, v, w} A K).obj ((resFunctor.{max v w} A
       (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)).obj) :
     ((resIndAdjunctionOfLe A h).counit.app W).hom.hom f = f.val.val 1 := by
+  -- The counit of the composite adjunction is the counit of `resEquiv` after the counit of
+  -- `resIndAdjunction`. Restriction keeps linear maps and the counit of `resEquiv` is the identity
+  -- on the underlying module (`resEquiv_counitIso_hom_app_hom_hom_apply`), both by definition.
   have hc : (resIndAdjunctionOfLe A h).counit.app W = _ :=
     Adjunction.comp_counit_app (resIndAdjunction A K) _ W
   exact (congrArg (fun φ ↦ φ.hom.hom f) hc).trans
@@ -100,36 +104,105 @@ private theorem resIndCompAdjunction_counit_apply (h : K ≤ H)
     (f : ((indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).obj) :
     ((resIndCompAdjunction A h).counit.app W).hom.hom f = (f.val.val 1).val.val 1 := by
   -- The inner counit evaluates `f` at `1`, and the outer counit evaluates the result at `1`.
+  -- `Adjunction.ofNatIsoLeft` precomposes the counit with the inverse of `resCompResIso`, which is
+  -- the identity on the underlying module by definition
+  -- (`resFunctorCompIso_hom_app_hom_hom_apply`, `resFunctorCompIso_inv_app_hom_hom_apply`).
   have h₁ := (congrArg (fun φ ↦ φ.hom f) (resIndAdjunction_counit_app_hom
     ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W))).trans (indEvalOne_hom_apply _ f)
   have h₂ := (congrArg (fun φ ↦ φ.hom (f.val.val 1)) (resIndAdjunction_counit_app_hom W)).trans
     (indEvalOne_hom_apply W (f.val.val 1))
   exact (congrArg ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom h₁).trans h₂
 
-/-- **Transitivity of smooth induction.** For subgroups `K ≤ H` of a topological group `G`, smooth
-induction from `K` to `G` is naturally isomorphic to smooth induction from `K` to `H` followed by
-smooth induction from `H` to `G`. Here `K` is a subgroup of `H` as `K.subgroupOf H`, and smooth
+/-- **Transitivity of smooth induction.** For subgroups `K ≤ H` of a group `G`
+with separately continuous multiplication, smooth
+induction from `K` to `H` followed by smooth induction from `H` to `G` is naturally isomorphic to
+smooth induction from `K` to `G`. Here `K` is a subgroup of `H` as `K.subgroupOf H`, and smooth
 induction from `K` to `G` is precomposed with restriction along the identification
 `K ≃ₜ* K.subgroupOf H`. -/
 noncomputable def indCompIndIso (h : K ≤ H) :
-    resFunctor.{max v w} A
-        (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom ⋙
-      indFunctor.{u, v, w} A K ≅
-    indFunctor.{u, v, w} A (K.subgroupOf H) ⋙ indFunctor.{u, v, w} A H :=
+    indFunctor.{u, v, w} A (K.subgroupOf H) ⋙ indFunctor.{u, v, w} A H ≅
+      resFunctor.{max v w} A
+          (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom ⋙
+        indFunctor.{u, v, w} A K :=
   -- Both functors are right adjoint to restriction from `G` to `K.subgroupOf H`.
-  Adjunction.rightAdjointUniq (resIndAdjunctionOfLe A h) (resIndCompAdjunction A h)
+  Adjunction.rightAdjointUniq (resIndCompAdjunction A h) (resIndAdjunctionOfLe A h)
 
-/-- **The isomorphism of `indCompIndIso` keeps the value at `1`.** A vector `f` of `Ind_K^G W` is
-sent to a function on `G` whose value at `1` is a function on `H` with value `f 1` at `1`. By
-Frobenius reciprocity this property determines the isomorphism. -/
-theorem indCompIndIso_hom_app_apply_one (h : K ≤ H) (W : SmoothRep.{max v w} A (K.subgroupOf H))
+/-- The isomorphism `indCompIndIso` is compatible with the evaluations at `1`. -/
+private theorem indCompIndIso_hom_app_apply_one (h : K ≤ H)
+    (W : SmoothRep.{max v w} A (K.subgroupOf H))
+    (F : ((indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).obj) :
+    (((indCompIndIso A h).hom.app W).hom.hom F).val.val 1 = (F.val.val 1).val.val 1 := by
+  -- Both counits are evaluations at `1`, and the isomorphism is compatible with the counits.
+  have key := congrArg (fun φ ↦ φ.hom.hom F) (Adjunction.rightAdjointUniq_hom_app_counit
+    (resIndCompAdjunction A h) (resIndAdjunctionOfLe A h) W)
+  exact (resIndAdjunctionOfLe_counit_apply A h W _).symm.trans
+    (key.trans (resIndCompAdjunction_counit_apply A h W F))
+
+/-- A morphism to a smooth induction is determined by its values at `1`. -/
+private theorem hom_apply_val_val {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A K}
+    (φ : X ⟶ (indFunctor.{u, v, w} A K).obj Y) (x : X.obj) (g : G) :
+    (φ.hom.hom x).val.val g = (φ.hom.hom (X.obj.ρ g x)).val.val 1 := by
+  rw [← resIndHomEquiv_symm_apply_hom_apply, ← resIndHomEquiv_apply_hom_hom_apply_val_val,
+    Equiv.apply_symm_apply]
+
+/-- The value of a twice induced vector at `k * g`, for `k` in `H`, is the translate by `k` of its
+value at `g`. -/
+private theorem indIndFunctor_apply_coe_mul (W : SmoothRep.{max v w} A (K.subgroupOf H))
+    (F : ((indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).obj)
+    (g : G) (k : H) : (F.val.val (k * g)).val.val 1 = (F.val.val g).val.val k := by
+  have h₁ := congrArg (fun v : ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W).obj ↦ v.val.val 1)
+    (F.val.property k g)
+  have h₂ := indFunctor_obj_ρ_apply_val_val W k (F.val.val g) 1
+  exact h₁.trans (h₂.trans (congrArg (F.val.val g).val.val (one_mul k)))
+
+/-- The translate of a twice induced vector `F` by `g` has the value `F(g)` at `1`. -/
+private theorem indIndFunctor_ρ_apply_one (W : SmoothRep.{max v w} A (K.subgroupOf H))
+    (F : ((indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).obj)
+    (g : G) :
+    ((((indFunctor.{u, v, w} A H).obj
+      ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).obj.ρ g F).val.val 1).val.val 1 =
+        (F.val.val g).val.val 1 := by
+  have h₁ := indFunctor_obj_ρ_apply_val_val ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W) g F 1
+  have h₂ := h₁.trans (congrArg F.val.val (one_mul g))
+  exact congrArg (fun v : ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W).obj ↦ v.val.val 1) h₂
+
+-- The formulas below are not `@[simp]`, as the evaluation lemmas for `indFunctor`: `simp` first
+-- normalizes the functor objects in the types of their left-hand sides.
+
+/-- **The isomorphism `Ind_H^G (Ind_K^H W) ≅ Ind_K^G W` sends `F` to `g ↦ F(g)(1)`.** -/
+theorem indCompIndIso_hom_app_apply_val_val (h : K ≤ H)
+    (W : SmoothRep.{max v w} A (K.subgroupOf H))
+    (F : ((indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).obj)
+    (g : G) :
+    (((indCompIndIso.{u, v, w} A h).hom.app W).hom.hom F).val.val g = (F.val.val g).val.val 1 := by
+  -- Both values are the values at `1` for the translate of `F` by `g`.
+  have h₁ := hom_apply_val_val A
+    (X := (indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W))
+    (Y := (resFunctor.{max v w} A
+      (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)
+    ((indCompIndIso.{u, v, w} A h).hom.app W) F g
+  have h₂ := indCompIndIso_hom_app_apply_one A h W
+    (((indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).obj.ρ g F)
+  exact h₁.trans (h₂.trans (indIndFunctor_ρ_apply_one A W F g))
+
+/-- **The isomorphism `Ind_K^G W ≅ Ind_H^G (Ind_K^H W)` sends `f` to `g ↦ (k ↦ f(k g))`**, for
+`g` in `G` and `k` in `H`. -/
+theorem indCompIndIso_inv_app_apply_val_val (h : K ≤ H)
+    (W : SmoothRep.{max v w} A (K.subgroupOf H))
     (f : ((indFunctor.{u, v, w} A K).obj ((resFunctor.{max v w} A
-      (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)).obj) :
-    ((((indCompIndIso A h).hom.app W).hom.hom f).val.val 1).val.val 1 = f.val.val 1 := by
-  -- Both counits are evaluation at `1`, and the isomorphism is compatible with the counits.
-  have key := congrArg (fun φ ↦ φ.hom.hom f) (Adjunction.rightAdjointUniq_hom_app_counit
-    (resIndAdjunctionOfLe A h) (resIndCompAdjunction A h) W)
-  exact (resIndCompAdjunction_counit_apply A h W _).symm.trans
-    (key.trans (resIndAdjunctionOfLe_counit_apply A h W f))
+      (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)).obj)
+    (g : G) (k : H) :
+    ((((indCompIndIso.{u, v, w} A h).inv.app W).hom.hom f).val.val g).val.val k =
+      f.val.val (k * g) := by
+  -- Apply the formula for the isomorphism to the image of `f` under its inverse.
+  have hf := congrArg (fun φ ↦ φ.hom.hom f) ((indCompIndIso.{u, v, w} A h).inv_hom_id_app W)
+  have h₁ := indCompIndIso_hom_app_apply_val_val A h W
+    (((indCompIndIso.{u, v, w} A h).inv.app W).hom.hom f) (k * g)
+  have h₂ := indIndFunctor_apply_coe_mul A W
+    (((indCompIndIso.{u, v, w} A h).inv.app W).hom.hom f) g k
+  have h₃ := congrArg (fun x : ((indFunctor.{u, v, w} A K).obj ((resFunctor.{max v w} A
+    (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)).obj ↦
+      x.val.val ((k : G) * g)) hf
+  exact h₂.symm.trans (h₁.symm.trans h₃)
 
 end TauCeti.SmoothRep
