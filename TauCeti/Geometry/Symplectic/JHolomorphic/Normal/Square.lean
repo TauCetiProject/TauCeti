@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.AmbientMap
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 
 /-!
@@ -49,7 +50,8 @@ without invertibility of `dv`, in
   (`TauCeti.SmoothEmbedding.normalClass_cauchyRiemannLinearization_eq_of_lift`). Pushed forward by
   `dΨ`, that direction becomes `ξ ∘ ψ`. At a solution of the Cauchy–Riemann equation the
   linearization is natural under the target map `Ψ`
-  (`TauCeti.cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero`) and under the source
+  (`TauCeti.cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero`)
+  and under the source
   map `ψ` (`TauCeti.cauchyRiemannLinearization_comp_right`).
 * `N` intertwines the normal complex structures
   (`TauCeti.SmoothEmbedding.normalMap_normalComplexStructureAt`), which gives the statement for the
@@ -122,6 +124,25 @@ private def squareLift (f : SmoothEmbedding I I' n M X) (g : SmoothEmbedding I�
   (fderiv ℝ (writtenInExtChartAt I'' I' (g x) v) (writtenInExtChartAt I₁ I'' x g z)).inverse
     (f.normalChartLift hn ν (φ x) (writtenInExtChartAt I₁ I x φ z))
 
+omit [IsManifold I ∞ M] [IsManifold I₁ ∞ M'] [IsManifold I' ∞ X] [IsManifold I'' ∞ X']
+  [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
+  [I.Boundaryless] [I₁.Boundaryless] [I'.Boundaryless]
+  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
+  [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)]
+  [RiemannianBundle (fun y : X' ↦ TangentSpace I'' y)]
+  [IsContMDiffRiemannianBundle I'' 1 V' (fun y : X' ↦ TangentSpace I'' y)] in
+/-- At the coordinate expression `G` of `g` at the chart centre, the coordinate expression `Ψ` of
+`v` is `C²`, and its derivative is invertible when `dv` is invertible at `g x`. -/
+private theorem contDiffAt_writtenInExtChartAt_and_isInvertible_fderiv (hv : ContMDiff I'' I' 2 v)
+    {x : M'} (hvx : (mfderiv I'' I' v (g x)).IsInvertible) :
+    ContDiffAt ℝ 2 (writtenInExtChartAt I'' I' (g x) v)
+        (writtenInExtChartAt I₁ I'' x g (extChartAt I₁ x x)) ∧
+      (fderiv ℝ (writtenInExtChartAt I'' I' (g x) v)
+        (writtenInExtChartAt I₁ I'' x g (extChartAt I₁ x x))).IsInvertible := by
+  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x),
+    ((hv (g x)).mdifferentiableAt two_ne_zero).fderiv_writtenInExtChartAt]
+  exact ⟨(hv (g x)).contDiffAt_writtenInExtChartAt, hvx⟩
+
 omit [IsManifold I ∞ M] [IsManifold I₁ ∞ M'] [IsManifold I'' ∞ X'] [FiniteDimensional ℝ E]
   [FiniteDimensional ℝ E'] [I.Boundaryless] [I'.Boundaryless]
   [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)]
@@ -139,20 +160,10 @@ private theorem eventually_fderiv_apply_squareLift (hn : n ≠ 0) (hv : ContMDif
         fderiv ℝ (writtenInExtChartAt I'' I' (g x) v) (writtenInExtChartAt I₁ I'' x g z)
             (squareLift f g φ v hn ν x z) =
           f.normalChartLift hn ν (φ x) (writtenInExtChartAt I₁ I x φ z) := by
-  have hGc : writtenInExtChartAt I₁ I'' x g (extChartAt I₁ x x) = extChartAt I'' (g x) (g x) :=
-    writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
-  have hΨ : ContDiffAt ℝ 2 (writtenInExtChartAt I'' I' (g x) v) (extChartAt I'' (g x) (g x)) :=
-    (hv (g x)).contDiffAt_writtenInExtChartAt
-  have hdΨ : ContinuousAt (fderiv ℝ (writtenInExtChartAt I'' I' (g x) v))
-      (extChartAt I'' (g x) (g x)) :=
-    (hΨ.fderiv_right (m := 1) (by norm_num)).continuousAt
+  obtain ⟨hΨ, hinv⟩ := contDiffAt_writtenInExtChartAt_and_isInvertible_fderiv hv hvx
+  have hdΨ := (hΨ.fderiv_right (m := 1) (by norm_num)).continuousAt
   have hG : ContinuousAt (writtenInExtChartAt I₁ I'' x g) (extChartAt I₁ x x) :=
     ((g.contMDiff x).contDiffAt_writtenInExtChartAt).continuousAt
-  have hinv : (fderiv ℝ (writtenInExtChartAt I'' I' (g x) v)
-      (extChartAt I'' (g x) (g x))).IsInvertible := by
-    rw [((hv (g x)).mdifferentiableAt two_ne_zero).fderiv_writtenInExtChartAt]
-    exact hvx
-  rw [← hGc] at hΨ hdΨ hinv
   filter_upwards [(hdΨ.comp hG).eventually hinv.eventually_nhds,
     hG.eventually ((hΨ.eventually (by simp)).mono fun _ h ↦ h.differentiableAt (by simp))]
     with z hz hzd
@@ -170,32 +181,16 @@ private theorem differentiableAt_squareLift (hn : n ≠ 0) (hn' : n' ≠ 0) (h2 
     (hν : letI := f.normalSpaceFiberBundle hn hdim
       MDifferentiableAt I (I.prod 𝓘(ℝ, P)) (fun y ↦ TotalSpace.mk' P y (ν y)) (φ x)) :
     DifferentiableAt ℝ (squareLift f g φ v hn ν x) (extChartAt I₁ x x) := by
-  have hGc : writtenInExtChartAt I₁ I'' x g (extChartAt I₁ x x) = extChartAt I'' (g x) (g x) :=
-    writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
-  have hψc : writtenInExtChartAt I₁ I x φ (extChartAt I₁ x x) = extChartAt I (φ x) (φ x) :=
-    writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
-  have hΨ : ContDiffAt ℝ 2 (writtenInExtChartAt I'' I' (g x) v) (extChartAt I'' (g x) (g x)) :=
-    (hv (g x)).contDiffAt_writtenInExtChartAt
-  have hinv : (fderiv ℝ (writtenInExtChartAt I'' I' (g x) v)
-      (extChartAt I'' (g x) (g x))).IsInvertible := by
-    rw [((hv (g x)).mdifferentiableAt two_ne_zero).fderiv_writtenInExtChartAt]
-    exact hvx
+  obtain ⟨hΨ, hinv⟩ := contDiffAt_writtenInExtChartAt_and_isInvertible_fderiv hv hvx
   -- The inverse of the derivative of `Ψ` along `G` is differentiable at the chart centre.
-  have hdΨ : DifferentiableAt ℝ (fderiv ℝ (writtenInExtChartAt I'' I' (g x) v))
-      (writtenInExtChartAt I₁ I'' x g (extChartAt I₁ x x)) := by
-    rw [hGc]
-    exact (hΨ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  have hdΨ := (hΨ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   have hG : DifferentiableAt ℝ (writtenInExtChartAt I₁ I'' x g) (extChartAt I₁ x x) :=
     ((g.contMDiff x).mdifferentiableAt hn').differentiableAt_writtenInExtChartAt
-  have hinvd : DifferentiableAt ℝ ContinuousLinearMap.inverse
-      (fderiv ℝ (writtenInExtChartAt I'' I' (g x) v)
-        (writtenInExtChartAt I₁ I'' x g (extChartAt I₁ x x))) := by
-    rw [hGc]
-    exact (hinv.contDiffAt_map_inverse (n := 1)).differentiableAt (by norm_num)
+  have hinvd := (hinv.contDiffAt_map_inverse (n := 1)).differentiableAt (by norm_num)
   -- The chart lift of `ν`, read through `ψ`, is differentiable at the chart centre.
   have hξ : DifferentiableAt ℝ (f.normalChartLift hn ν (φ x))
       (writtenInExtChartAt I₁ I x φ (extChartAt I₁ x x)) := by
-    rw [hψc]
+    rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]
     exact differentiableAt_normalChartLift h2 hdim hν
   exact (hinvd.comp (extChartAt I₁ x x) (hdΨ.comp (extChartAt I₁ x x) hG)).clm_apply
     (hξ.comp (extChartAt I₁ x x) hφ.differentiableAt_writtenInExtChartAt)
@@ -205,7 +200,8 @@ omit [IsManifold I ∞ M] [IsManifold I₁ ∞ M'] [FiniteDimensional ℝ E] [Fi
   [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)]
   [RiemannianBundle (fun y : X' ↦ TangentSpace I'' y)]
   [IsContMDiffRiemannianBundle I'' 1 V' (fun y : X' ↦ TangentSpace I'' y)] in
-/-- Near the chart centre, `dv` carries the tangent vector at `g y`, `y = φ⁻¹ z`, with coordinates
+/-- Near the chart centre, `dv` carries the tangent vector at `g y`, where
+`y = (extChartAt I₁ x).symm z` is the point of `M'` with chart coordinate `z`, with coordinates
 `squareLift z` in the trivialization at `g x` to the orthogonal representative of `ν (φ y)`. -/
 private theorem eventually_mfderiv_trivializationAt_symm_squareLift (hn : n ≠ 0)
     (h : v ∘ g = f ∘ φ) (hv : ContMDiff I'' I' 2 v) {x : M'} (hφ : ContinuousAt φ x)
@@ -274,8 +270,9 @@ omit [IsManifold I ∞ M] [IsManifold I₁ ∞ M'] [FiniteDimensional ℝ E] [Fi
   [RiemannianBundle (fun y : X' ↦ TangentSpace I'' y)]
   [IsContMDiffRiemannianBundle I'' 1 V' (fun y : X' ↦ TangentSpace I'' y)] in
 /-- Near the chart centre, `squareLift` lifts `ν'` along the coordinate expression of `g`: at each
-chart point `z` near the centre, the tangent vector at `g y`, `y = φ⁻¹ z`, with coordinates
-`squareLift z` in the trivialization at `g x` has normal class `ν' y`. -/
+chart point `z` near the centre, the tangent vector at `g y`, where `y = (extChartAt I₁ x).symm z`
+is the point of `M'` with chart coordinate `z`, with coordinates `squareLift z` in the
+trivialization at `g x` has normal class `ν' y`. -/
 private theorem eventually_normalClass_trivializationAt_symm_squareLift (hn : n ≠ 0)
     (hn' : n' ≠ 0) (h : v ∘ g = f ∘ φ) (hv : ContMDiff I'' I' 2 v) {x : M'}
     (hφ : ContinuousAt φ x) (hvinv : ∀ᶠ y in 𝓝 x, (mfderiv I'' I' v (g y)).IsInvertible)
@@ -320,36 +317,18 @@ private theorem fderiv_comp_cauchyRiemannLinearization_squareLift (hn : n ≠ 0)
       cauchyRiemannLinearization (j'.inChart x (extChartAt I₁ x x)) (J.inChart (f (φ x)))
         (writtenInExtChartAt I I' (φ x) f ∘ writtenInExtChartAt I₁ I x φ)
         (f.normalChartLift hn ν (φ x) ∘ writtenInExtChartAt I₁ I x φ) (extChartAt I₁ x x) := by
+  -- At a solution of the Cauchy–Riemann equation, `dΨ` carries the linearization of `G` to that
+  -- of `Ψ ∘ G`.
+  rw [← cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero
+    (hv (g x)) hvK (j'.inChart x (extChartAt I₁ x x))
+    (writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x))
+    ((g.contMDiff x).mdifferentiableAt hn').differentiableAt_writtenInExtChartAt
+    (differentiableAt_squareLift hn hn' h2 hdim hv hφ hvx hν)
+    (eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero hg).self_of_nhds,
+    show v (g x) = f (φ x) from congrFun h x]
   set c' := extChartAt I₁ x x
   set G := writtenInExtChartAt I₁ I'' x g
   set Ψ := writtenInExtChartAt I'' I' (g x) v
-  have hGc : G c' = extChartAt I'' (g x) (g x) :=
-    writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
-  have hΨ : ContDiffAt ℝ 2 Ψ (G c') := by
-    rw [hGc]
-    exact (hv (g x)).contDiffAt_writtenInExtChartAt
-  -- `dΨ` intertwines the structures read in the charts at `g x` and at `v (g x)`.
-  have hKJ : ∀ᶠ y in 𝓝 (G c'), (fderiv ℝ Ψ y).comp (K.inChart (g x) y) =
-      (J.inChart (v (g x)) (Ψ y)).comp (fderiv ℝ Ψ y) := by
-    rw [hGc]
-    filter_upwards [eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero hvK] with y hy
-    exact ContinuousLinearMap.ext fun w ↦ fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero hy w
-  have hK : DifferentiableAt ℝ (K.inChart (g x)) (G c') := by
-    rw [hGc]
-    exact ((K.contDiffOn_inChart (g x)).contDiffAt
-      (extChartAt_target_mem_nhds (g x))).differentiableAt (by simp)
-  have hJ : DifferentiableAt ℝ (J.inChart (v (g x))) (Ψ (G c')) := by
-    have hΨc : Ψ (extChartAt I'' (g x) (g x)) = extChartAt I' (v (g x)) (v (g x)) :=
-      writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source (g x))
-    rw [hGc, hΨc]
-    exact ((J.contDiffOn_inChart (v (g x))).contDiffAt
-      (extChartAt_target_mem_nhds (v (g x)))).differentiableAt (by simp)
-  rw [← cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero (j'.inChart x c')
-    (K.inChart (g x)) (J.inChart (v (g x))) G (squareLift f g φ v hn ν x) Ψ c'
-    (((g.contMDiff x).mdifferentiableAt hn').differentiableAt_writtenInExtChartAt)
-    (differentiableAt_squareLift hn hn' h2 hdim hv hφ hvx hν) hΨ hK hJ hKJ
-    (eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero hg).self_of_nhds,
-    show v (g x) = f (φ x) from congrFun h x]
   -- Near the chart centre `Ψ ∘ G = F ∘ ψ`, and the pushed-forward direction is `ξ ∘ ψ`.
   have hsq : Ψ ∘ G =ᶠ[𝓝 c'] writtenInExtChartAt I I' (φ x) f ∘ writtenInExtChartAt I₁ I x φ := by
     have h₁ := g.contMDiff.continuous.continuousAt.writtenInExtChartAt_comp (I := I₁) (I' := I'')
