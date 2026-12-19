@@ -63,7 +63,8 @@ actions of Lie groups.
   chart of the torus lifts the kernel torus near the identity to angles `t` with
   `β_ℝ t ∈ 2π i(N)`, and as this lattice is discrete, `β_ℝ t` is constant along the lift, so every
   tangent vector of the kernel torus at the identity lies in `𝔫`
-  (`TauCeti.Toric.IsIntegralLattice.mfderiv_toAdd_coe_kernelTorus_mem`), and every element `t` of
+  (`TauCeti.Toric.IsIntegralLattice.mfderiv_toAdd_coe_kernelTorus_mem`; its coordinates are the
+  angle velocities `TauCeti.Toric.facetAngleVelocity`), and every element `t` of
   `𝔫` is such a tangent vector, the velocity of the one-parameter subgroup
   `s ↦ [s t]` (`TauCeti.Toric.IsIntegralLattice.exists_mfderiv_toAdd_coe_kernelTorus_eq`).
   Hence the orbit directions, and so the vertical vectors, are exactly those carried into `𝔫 · x`
@@ -267,6 +268,31 @@ theorem IsIntegralLattice.exists_mfderiv_toAdd_coe_kernelTorus_eq (hi : IsIntegr
   rw [hJg, ha.mfderiv] at h
   -- The derivative `s ↦ s • t`, followed by the identity, sends `1` to `1 • t`.
   exact h.symm.trans (one_smul ℝ t)
+
+/-! ### The angle velocities of the kernel torus -/
+
+variable (u) in
+/-- **The `j`-th angle velocity** `ξ ↦ t_j` on the Lie algebra of the kernel torus `N_Δ`: the
+`j`-th coordinate of the derivative at the identity of the inclusion of `N_Δ` into the torus
+`(ℝ / 2πℤ)^ι`, read in the angle coordinates `ℝ^ι`. -/
+def facetAngleVelocity (hi : IsIntegralLattice i) (j : ι) :
+    letI := (kernelTorusData i u hi).chartedSpace
+    Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :=
+  letI := (kernelTorusData i u hi).chartedSpace
+  (LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
+    (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+    (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap
+
+/-- The `j`-th angle velocity of `ξ` is the `j`-th coordinate of the image of `ξ` in `ℝ^ι`. -/
+theorem facetAngleVelocity_apply (hi : IsIntegralLattice i) (j : ι)
+    (ξ : letI := (kernelTorusData i u hi).chartedSpace
+      GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :
+    letI := (kernelTorusData i u hi).chartedSpace
+    facetAngleVelocity u hi j ξ = mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
+      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1 ξ j := by
+  rw [facetAngleVelocity]
+  rfl
 
 /-! ### The action of the kernel torus on the level -/
 

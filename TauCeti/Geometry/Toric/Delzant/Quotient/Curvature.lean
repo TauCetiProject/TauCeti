@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.Connection
-public import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Symplectic
 
@@ -32,7 +31,8 @@ curvature form of a connection of the `j`-th facet.
   character `χ_j(θ) = exp(-i θ_j)`. A connection form of the facet `j`
   (`TauCeti.Toric.IsDelzant.IsFacetConnectionForm`) is a one-form `a` on `Z`, invariant under
   `N_Δ`, pairing the fundamental vector field `ξ_Z` of each `ξ` in the Lie algebra of `N_Δ` with
-  `-t_j`, where `t ∈ 𝔫 = ker β_ℝ` are the angle velocities of `ξ`; this is the differential of
+  `-t_j`, where `t ∈ 𝔫 = ker β_ℝ` are the angle velocities of `ξ`
+  (`TauCeti.Toric.facetAngleVelocity`); this is the differential of
   `χ_j` divided by `i`. Such forms exist
   (`TauCeti.Toric.IsDelzant.exists_isFacetConnectionForm`): pair a connection form of the
   principal `N_Δ`-bundle `Z → M_Δ` with the covector `ξ ↦ t_j`.
@@ -76,8 +76,6 @@ where the coordinate `z_2` vanishes at the single fixed point over the vertex `a
 
 ## Main definitions
 
-* `TauCeti.Toric.facetAngleVelocity`: the `j`-th angle velocity `ξ ↦ t_j` on the Lie algebra of
-  the kernel torus.
 * `TauCeti.Toric.IsDelzant.IsFacetConnectionForm`: a connection form of a facet, on the level.
 
 ## Main results
@@ -117,32 +115,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   [FiniteDimensional ℝ V] {i : N →+ V} {u : ι → N} {c : ι → ℝ}
-
-/-! ### The angle velocities of the kernel torus -/
-
-variable (u) in
-/-- **The `j`-th angle velocity** `ξ ↦ t_j` on the Lie algebra of the kernel torus `N_Δ`: the
-`j`-th coordinate of the derivative at the identity of the inclusion of `N_Δ` into the torus
-`(ℝ / 2πℤ)^ι`, read in the angle coordinates `ℝ^ι`. -/
-def facetAngleVelocity (hi : IsIntegralLattice i) (j : ι) :
-    letI := (kernelTorusData i u hi).chartedSpace
-    Module.Dual ℝ (GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :=
-  letI := (kernelTorusData i u hi).chartedSpace
-  (LinearMap.proj j).comp (mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
-    (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-    (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1).toLinearMap
-
-omit [FiniteDimensional ℝ V] in
-/-- The `j`-th angle velocity of `ξ` is the `j`-th coordinate of the image of `ξ` in `ℝ^ι`. -/
-theorem facetAngleVelocity_apply (hi : IsIntegralLattice i) (j : ι)
-    (ξ : letI := (kernelTorusData i u hi).chartedSpace
-      GroupLieAlgebra 𝓘(ℝ, kernelTorusLieAlgebra i u) (kernelTorus i u)) :
-    letI := (kernelTorusData i u hi).chartedSpace
-    facetAngleVelocity u hi j ξ = mfderiv 𝓘(ℝ, kernelTorusLieAlgebra i u)
-      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (fun k : kernelTorus i u ↦ (k : Multiplicative (ι → AddCircle (2 * π))).toAdd) 1 ξ j := by
-  rw [facetAngleVelocity]
-  rfl
 
 namespace IsDelzant
 
@@ -341,6 +313,7 @@ private theorem mpullback_coe_radialPrimitive_apply_fundamentalVectorField
   have := hΔ.contMDiffSMul_kernelTorus hi
   rw [SmoothForm.mpullback_apply_one, SymplecticForm.radialPrimitive_apply,
     Toric.mfderiv_coe_fundamentalVectorField _ _ hi z ξ]
+  simp only [facetAngleVelocity_apply]
   exact two_inv_mul_stdSymplecticForm_weightGenerator_neg z (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)
 
 /-! ### The symplectic form by facet curvatures -/
@@ -572,8 +545,11 @@ theorem exists_sum_smul_eq_mextDerivₗ (ℓ : Module.Dual ℝ V)
     (α' := ∑ j, ℓ (i (u j)) • a j) (c := 0) (fun g ↦ map_zero _)
     (fun g ↦ by simp only [map_sum, map_smul, (ha _).mpullback_smul g]) (fun z ξ ↦ by simp)
     (fun z ξ ↦ by
-      simpa [(ha _).apply_fundamentalVectorField, facetAngleVelocity_apply] using
-        sum_mul_eq_zero_of_mem_ker ℓ (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ))
+      -- The angle velocities of `ξ` satisfy the linear relation `Σ_j ℓ(i(u_j)) t_j = 0`.
+      have ht : ∑ j, ℓ (i (u j)) * facetAngleVelocity u hi j ξ = 0 := by
+        simpa only [facetAngleVelocity_apply] using
+          sum_mul_eq_zero_of_mem_ker ℓ (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)
+      simp [(ha _).apply_fundamentalVectorField, ht])
     (β := 0) (β' := ∑ j, ℓ (i (u j)) • F j) (by rw [map_zero, map_zero])
     (by simp only [map_sum, map_smul, hF])
   exact ⟨b, by rw [hb, zero_add]⟩
@@ -606,7 +582,7 @@ theorem sum_smul_deRhamCohomology_mk_eq_zero (ℓ : Module.Dual ℝ V)
   obtain ⟨b, hb⟩ := hΔ.exists_sum_smul_eq_mextDerivₗ hi ℓ ha hF
   rw [← neg_eq_zero, ← hΔ.deRhamCohomology_mk_neg_sum_smul hi, deRhamCohomology.mk_eq_zero_iff]
   simp only [hb, exactForms_succ]
-  exact ⟨-b, map_neg _ b⟩
+  exact neg_mem (LinearMap.mem_range_self _ b)
 
 /-- **The curvature class does not depend on the connection**: two connection forms of the same
 facet have curvature forms with the same de Rham class. -/

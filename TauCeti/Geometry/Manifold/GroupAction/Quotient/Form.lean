@@ -219,12 +219,6 @@ namespace ProperSMul
 variable [ProperSMul G M] [IsCancelSMul G M]
 
 omit [TopologicalSpace G] [TopologicalSpace M] [ProperSMul G M] [IsCancelSMul G M] in
-private theorem quotientMk_smul (g : G) (x : M) :
-    (Quotient.mk (MulAction.orbitRel G M) (g • x) : MulAction.orbitRel.Quotient G M) =
-      Quotient.mk _ x :=
-  Quotient.sound (MulAction.orbitRel_apply.2 (MulAction.mem_orbit _ g))
-
-omit [TopologicalSpace G] [TopologicalSpace M] [ProperSMul G M] [IsCancelSMul G M] in
 private theorem exists_smul_eq_of_quotientMk_eq (x y : M)
     (h : (Quotient.mk (MulAction.orbitRel G M) x : MulAction.orbitRel.Quotient G M) =
       Quotient.mk _ y) : ∃ g : G, g • x = y :=
@@ -245,7 +239,8 @@ theorem existsUnique_mpullback_quotientMk_eq {α : SmoothForm I' M F k}
         (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) β = α :=
   let _ := orbitRelQuotientChartedSpace I G I' M
   (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).existsUnique_mpullback_eq
-    Quotient.mk_surjective quotientMk_smul exists_smul_eq_of_quotientMk_eq
+    Quotient.mk_surjective (fun _ _ ↦ MulAction.orbitRel.Quotient.quotient_smul_eq)
+    exists_smul_eq_of_quotientMk_eq
     (fun x ↦ (ker_mfderiv_quotientMk x).le) hinv hvert
 
 /-- **Descent of the exterior derivative of an invariant one-form.** For a free proper action, the
@@ -264,7 +259,8 @@ theorem existsUnique_mpullback_quotientMk_eq_mextDerivₗ {α : SmoothForm I' M 
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   exact (isSubmersion_quotientMk (I := I) (G := G) (I' := I')
-    (M := M)).existsUnique_mpullback_eq_mextDerivₗ Quotient.mk_surjective quotientMk_smul
+    (M := M)).existsUnique_mpullback_eq_mextDerivₗ Quotient.mk_surjective
+    (fun _ _ ↦ MulAction.orbitRel.Quotient.quotient_smul_eq)
     exists_smul_eq_of_quotientMk_eq (fun x ↦ (ker_mfderiv_quotientMk x).le) hαinv hα
 
 /-- **The descended exterior derivative is closed.** A two-form on `M ⧸ G` whose pullback along
@@ -296,7 +292,8 @@ theorem existsUnique_mpullback_quotientMk_eq_sub {α α' : SmoothForm I' M ℝ 1
         (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := M)) γ = α' - α :=
   let _ := orbitRelQuotientChartedSpace I G I' M
   (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).existsUnique_mpullback_eq_sub
-    Quotient.mk_surjective quotientMk_smul exists_smul_eq_of_quotientMk_eq
+    Quotient.mk_surjective (fun _ _ ↦ MulAction.orbitRel.Quotient.quotient_smul_eq)
+    exists_smul_eq_of_quotientMk_eq
     (fun x ↦ (ker_mfderiv_quotientMk x).le) hαinv hα'inv hα hα'
 
 /-- **Changing the one-form changes the descended two-form by an exact form.** For a free proper
@@ -324,7 +321,8 @@ theorem exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ {α α' : Smo
           β' = β + mextDerivₗ _ 1 γ :=
   let _ := orbitRelQuotientChartedSpace I G I' M
   (isSubmersion_quotientMk (I := I) (G := G) (I' := I')
-    (M := M)).exists_mpullback_eq_sub_and_eq_add_mextDerivₗ Quotient.mk_surjective quotientMk_smul
+    (M := M)).exists_mpullback_eq_sub_and_eq_add_mextDerivₗ Quotient.mk_surjective
+    (fun _ _ ↦ MulAction.orbitRel.Quotient.quotient_smul_eq)
     exists_smul_eq_of_quotientMk_eq (fun x ↦ (ker_mfderiv_quotientMk x).le) hαinv hα'inv hα hα'
 
 end ProperSMul
