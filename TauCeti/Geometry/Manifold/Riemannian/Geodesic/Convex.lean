@@ -155,7 +155,7 @@ private theorem contMDiffAt_norm_riemannianLog_sq_riemannianExp {p₀ : M} {W₀
   have hpt : (p₀, riemannianExp I M p₀ ((0 : ℝ) • e.symmL ℝ p₀ w₀)) ∈ W₀ ×ˢ W₀ := by simp [hp₀]
   have hlog_sq : ContMDiffOn (I.prod I) 𝓘(ℝ) ∞
       (fun x : M × M ↦ ‖riemannianLog I M x.1 (Metric.ball 0 R) x.2‖ ^ 2) (W₀ ×ˢ W₀) :=
-    (contMDiffOn_norm_riemannianLog_sq hW₀ fun p hp ↦ (hnorm p hp).1).mono
+    (contMDiffOn_norm_riemannianLog_sq fun p hp ↦ (hnorm p hp).1).mono
       fun x hx ↦ ⟨hx.1, (hnorm x.1 hx.1).2 hx.2⟩
   exact (hlog_sq.contMDiffAt ((hW₀.prod hW₀).mem_nhds hpt)).comp pt (hp_fst.prodMk hexp)
 
