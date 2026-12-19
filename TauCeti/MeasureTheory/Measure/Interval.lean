@@ -65,6 +65,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Icc_add_one_le`: a measure on `ℝ`
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
+* `MeasureTheory.ae_le_of_measure_Iio_eq_zero`: a measure without mass on `(-∞, a)` is carried
+  by `[a, ∞)`.
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
@@ -176,6 +178,12 @@ end NegInvariant
 end Measure
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+
+/-- A measure that gives no mass to `(-∞, a)` is carried by `[a, ∞)`: almost every point is at
+least `a`. -/
+theorem ae_le_of_measure_Iio_eq_zero [LinearOrder α] {a : α} (h : μ (Iio a) = 0) :
+    ∀ᵐ x ∂μ, a ≤ x :=
+  measure_mono_null (fun x (hx : ¬a ≤ x) ↦ (not_le.1 hx : x < a)) h
 
 section Preorder
 
