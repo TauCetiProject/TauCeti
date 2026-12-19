@@ -44,7 +44,8 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
   {B : LinearMap.BilinForm K V}
 
 /-- **The unbalanced unipotent pair criterion.** Over a field of characteristic different from
-two, a Lie subalgebra of the square of a symplectic Lie algebra surjecting onto both factors is the full product if it is stable
+two, a Lie subalgebra of the square of a symplectic Lie algebra surjecting onto both factors
+is the full product if it is stable
 under conjugation by a pair of unipotent isometries with fixed spaces of different
 finranks. This inequality already forces the underlying space to be finite-dimensional. -/
 theorem IsAlt.eq_top_of_unbalanced_unipotent_pair [NeZero (2 : K)]
@@ -67,7 +68,8 @@ theorem IsAlt.eq_top_of_unbalanced_unipotent_pair [NeZero (2 : K)]
     by_cases hz : finrank K a.toLinearEquiv.toLinearMap.fixedSubmodule = 0
     · exact hb.finite_of_finite_fixedSubmodule
         (Module.finite_of_finrank_pos (Nat.pos_of_ne_zero (fun h₀ ↦ hne (hz.trans h₀.symm))))
-    · exact ha.finite_of_finite_fixedSubmodule (Module.finite_of_finrank_pos (Nat.pos_of_ne_zero hz))
+    · exact ha.finite_of_finite_fixedSubmodule
+        (Module.finite_of_finrank_pos (Nat.pos_of_ne_zero hz))
   have hs := hB.isSimple_skewAdjointLieSubalgebra hnd
   obtain htop | ⟨f, hf⟩ := S.eq_top_or_exists_lieEquiv_graph
     hs.eq_bot_or_eq_top hs.eq_bot_or_eq_top p₁ p₂
@@ -90,7 +92,8 @@ theorem IsAlt.eq_top_of_unbalanced_unipotent_pair [NeZero (2 : K)]
   rw [← hq₁, ← hA, ← hq, hq₂, hA]
 
 /-- Over a field of characteristic different from two, two surjective Lie maps into the same
-Lie algebra are jointly surjective if a symplectic realization of their image is stable under an unbalanced unipotent pair.
+Lie algebra are jointly surjective if a symplectic realization of their image is stable
+under an unbalanced unipotent pair.
 The source need not be finite-dimensional. -/
 theorem IsAlt.prod_surjective_of_unbalanced_unipotent_pair [NeZero (2 : K)]
     {T U : Type*} [LieRing T] [LieAlgebra K T] [LieRing U] [LieAlgebra K U]

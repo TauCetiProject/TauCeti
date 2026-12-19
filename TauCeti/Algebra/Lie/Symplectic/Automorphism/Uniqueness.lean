@@ -98,7 +98,8 @@ theorem lieConj_eq_on_skewAdjoint_iff (f g : B.IsometryEquiv C) (hB : B.IsAlt) (
   obtain ⟨p, q, hpq⟩ := exists_apply_eq_one_of_ne_zero hB₀
   constructor
   · intro h
-    obtain ⟨c, hscalar⟩ := IsAlt.exists_eq_smul_of_lieConj_eq_on_skewAdjoint hB f.toLinearEquiv g.toLinearEquiv h
+    obtain ⟨c, hscalar⟩ := IsAlt.exists_eq_smul_of_lieConj_eq_on_skewAdjoint hB
+      f.toLinearEquiv g.toLinearEquiv h
     have hs (v : V) : f v = c • g v := by
       simpa only [coe_toLinearEquiv] using hscalar v
     have hc2 : c ^ 2 = 1 := by

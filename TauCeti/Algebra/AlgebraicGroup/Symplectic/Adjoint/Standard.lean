@@ -102,7 +102,8 @@ variable {m} {H : Type*} [CommRing H] [_root_.HopfAlgebra R H]
 
 /-- The differential of a map into the symplectic group intertwines the adjoint action
 of a point with conjugation by its standard symplectic matrix. -/
-theorem tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation {A : Type*} [CommRing A] [Algebra R A]
+theorem tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation {A : Type*}
+    [CommRing A] [Algebra R A]
     (f : coordinateHopfAlgebra R m →ₐc[R] H) (x : H →ₐ[R] A)
     (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
     (tangentLieEquivSkewAdjoint m (derivationCompLieHom (B := A) f

@@ -17,7 +17,8 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 # An unbalanced unipotent pair in a product of symplectic groups
 
 For two homomorphisms to a symplectic group with surjective differentials over a coefficient
-field of characteristic different from two, an unbalanced unipotent pair rules out the graph case for the joint differential.
+field of characteristic different from two, an unbalanced unipotent pair rules out
+the graph case for the joint differential.
 For a closed subgroup of the square in characteristic zero, surjectivity on
 geometric points suffices and the defining Hopf ideal is then zero. The unipotent
 pair is required at a rational point over the base field.
@@ -44,9 +45,10 @@ variable {m : ℕ} {R H : Type*} {K : Type u} [CommRing R] [CommRing H] [_root_.
 variable [Field K]
 
 /-- For two maps to the standard symplectic group with surjective differentials over a coefficient
-field of characteristic different from two, if a point has unipotent images whose fixed spaces have unequal dimensions, their joint
-differential is surjective. -/
-theorem derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair [NeZero (2 : K)] [Algebra R K]
+field of characteristic different from two, if a point has unipotent images whose fixed
+spaces have unequal dimensions, their joint differential is surjective. -/
+theorem derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair
+    [NeZero (2 : K)] [Algebra R K]
     (f g : coordinateHopfAlgebra R m →ₐc[R] H)
     (hf : Surjective (derivationCompLieHom (B := K) f))
     (hg : Surjective (derivationCompLieHom (B := K) g))
@@ -75,7 +77,8 @@ theorem derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair [NeZer
       by simpa only [hxa] using tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation f x d,
       by simpa only [hxb] using tangentLieEquivSkewAdjoint_derivationCompLieHom_adDerivation g x d⟩
 
-/-- **An unbalanced unipotent pair forces the full product.** Over a field of characteristic zero, let a closed subgroup of
+/-- **An unbalanced unipotent pair forces the full product.** Over a field of characteristic
+zero, let a closed subgroup of
 the square of the standard symplectic group project surjectively on geometric points
 to each factor. If the subgroup contains a rational point with
 unipotent projections having fixed spaces of different dimensions, its Lie algebra
@@ -111,8 +114,8 @@ theorem lieSubalgebra_eq_top_and_hopfIdeal_eq_bot_of_unbalanced_unipotent_pair [
   have hLie : I.lieSubalgebra (B := K) = ⊤ := by
     apply I.lieSubalgebra_eq_top_of_surjective_prod
     let A := (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m) ⧸ I.toIdeal
-    have hp := derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair (R := K) (K := K) (m := m)
-      (H := A) f g
+    have hp := derivationCompLieHom_prod_surjective_of_unbalanced_unipotent_pair
+      (R := K) (K := K) (m := m) (H := A) f g
     have d {T : Type u} [CommRing T] [_root_.HopfAlgebra K T]
         (p : coordinateHopfAlgebra K m →ₐc[K] T)
         (hs : Surjective (BialgHom.mapDomain (A := L) p)) :
