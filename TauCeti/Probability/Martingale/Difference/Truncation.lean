@@ -96,6 +96,13 @@ theorem truncateDifferences_of_ge (hab : a ≤ b) (hn : b ≤ n) :
   ext ω
   simp [min_eq_right hn, min_eq_right (hab.trans hn)]
 
+/-- The truncated process adds to `x` the process `f` frozen at time `b` minus `f` frozen at
+time `a`. -/
+theorem truncateDifferences_eq_const_add_sub (x : Ω → E) (f : ι → Ω → E) (a b : ι) :
+    truncateDifferences x f a b = (fun _ ↦ x) + ((fun n ↦ f (min n b)) - fun n ↦ f (min n a)) := by
+  ext n ω
+  exact truncateDifferences_apply x f a b n ω
+
 /-- The truncated process adds to `x` the process `f` stopped at `b` minus `f` stopped at `a`. -/
 theorem truncateDifferences_eq_const_add_stoppedProcess_sub_stoppedProcess [Nonempty ι]
     (x : Ω → E) (f : ι → Ω → E) (a b : ι) :
@@ -110,10 +117,7 @@ theorem truncateDifferences_eq_const_add_stoppedProcess_sub_stoppedProcess [None
 theorem aestronglyMeasurable_truncateDifferences (hx : AEStronglyMeasurable x μ)
     (hf : ∀ n, AEStronglyMeasurable (f n) μ) (a b n : ι) :
     AEStronglyMeasurable (truncateDifferences x f a b n) μ := by
-  have h : truncateDifferences x f a b n = x + (f (min n b) - f (min n a)) := by
-    ext ω
-    exact truncateDifferences_apply x f a b n ω
-  rw [h]
+  rw [congr_fun (truncateDifferences_eq_const_add_sub x f a b) n]
   exact hx.add ((hf _).sub (hf _))
 
 /-- Truncating the differences of a martingale on a cover gives a martingale on a cover, provided
@@ -122,11 +126,7 @@ that the backward value is a martingale on a cover when held constant in time
 theorem MartingaleOnCover.truncateDifferences [NormedSpace ℝ E] [CompleteSpace E]
     {ℱ : Filtration ι m} (hf : MartingaleOnCover f ℱ μ) (hx : MartingaleOnCover (fun _ ↦ x) ℱ μ)
     (a b : ι) : MartingaleOnCover (TauCeti.truncateDifferences x f a b) ℱ μ := by
-  have h : TauCeti.truncateDifferences x f a b =
-      (fun _ ↦ x) + ((fun n ↦ f (min n b)) - fun n ↦ f (min n a)) := by
-    ext n ω
-    exact truncateDifferences_apply x f a b n ω
-  rw [h]
+  rw [truncateDifferences_eq_const_add_sub]
   exact hx.add ((hf.min_const b).sub (hf.min_const a))
 
 /-- The truncated process is bounded by the backward value plus twice the maximal function. -/
