@@ -57,16 +57,20 @@ Consequently, for the intersection form of `X`:
 The bounds on virtual dimensions and the exceptional images are the regularity and genericity
 inputs of the count; they remain hypotheses here.
 
-**The converse, from positive local intersection numbers.** Read through a tube `Φ : V → X`
-around an embedded curve `C` with an integral Thom class, the intersection number of `C` with an
+**The converse, from positive local evaluations.** Read through a tube `Φ : V → X` around an
+embedded curve `C` with an integral Thom class `u`, the intersection number of `C` with an
 embedded curve `D` meeting it in finitely many points is, up to sign, the sum of the local
-intersection numbers of `D` with `C`
-(`TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`). So if
-these are all positive and `[C] · [D] = 0`, then `D` misses `C`
+evaluations of `u` along `D` at the points of `D⁻¹(C)`
+(`TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`). So if these
+local evaluations are all positive and `[C] · [D] = 0`, then `D` misses `C`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.disjoint_range_of_intersectionForm_homologyClass_eq_zero`).
-This is how distinct embedded tori on a square-zero homology ray are shown to be disjoint. The
-positivity of the local intersection numbers of two pseudoholomorphic curves, read through a tube
-whose fibres along `C` are oriented by `J`, is a hypothesis here.
+The local evaluations of `u` are the local intersection numbers of `D` with `C` only up to one
+global sign fixed by `u`; they are the local intersection numbers themselves for the Thom class
+compatible with the orientations, either `u` or `-u`
+(`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). This is how distinct embedded
+tori on a square-zero homology ray are shown to be disjoint. The positivity of the local
+evaluations, for that Thom class of a normal tube of `C` whose fibres are oriented by `J`, is a
+hypothesis here and is not proved.
 
 ## References
 
@@ -200,12 +204,14 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X} {n : ℕ}
   (C D : EmbeddedPseudoholomorphicCurve J)
 
-/-- **Embedded curves with intersection number zero and positive local intersection numbers are
+/-- **Embedded curves with intersection number zero and positive local evaluations are
 disjoint.** Let `X` be a closed oriented four-manifold and `C`, `D` embedded pseudoholomorphic
 curves meeting in finitely many points. Let `Φ : V → X` be a tube around `C` on a real vector
 bundle `V` of rank two over its surface, with an integral Thom class `u`, and suppose the local
-intersection numbers of `D` with `C` read through this tube are positive at every point where `D`
-meets `C`. If `[C] · [D] = 0`, then `D` misses `C`. -/
+evaluations of `u` along `D` are positive at every point of `D⁻¹(C)`. If `[C] · [D] = 0`, then
+`D` misses `C`. These local evaluations are the local intersection numbers of `D` with `C` up to
+one global sign fixed by `u`, and equal them when `u` is the Thom class compatible with the
+orientations (`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). -/
 theorem disjoint_range_of_intersectionForm_homologyClass_eq_zero
     (o : HomologicalOrientation X E n) (hE : Module.finrank ℝ E = n) (h : 2 + 2 = n)
     {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : C.carrier → Type}
