@@ -85,10 +85,13 @@ private theorem extendContentOperator_term [DecidableEq I]
   funext j
   have hi : Function.Injective (fun i : Seq ν => (i : Fin ν.degree → I)) :=
     fun _ _ h => Subtype.ext h
+  have hsmul (w : Equiv.Perm (Fin ν.degree)) :
+      ((w • i : Seq ν) : Fin ν.degree → I) = i ∘ (w⁻¹ : Equiv.Perm (Fin ν.degree)) :=
+    funext fun r => Seq.smul_apply w i r
   simp only [extendContentOperator, LinearMap.comp_apply, LinearMap.compRight_apply,
     LinearMap.lcomp_apply, contentPolynomialCrossingWordTerm_apply,
-    polynomialCrossingWordTerm_apply, Function.ExtendByZero.linearMap_apply, hi.extend_single]
-  rfl
+    polynomialCrossingWordTerm_apply, Function.ExtendByZero.linearMap_apply, hi.extend_single,
+    hsmul, LinearMap.funLeft_apply]
 
 /-- Monomial normal-form operators of fixed content are linearly independent for ordered
 parameter factors. Reduced expressions may be chosen separately for every source sequence. -/
@@ -129,7 +132,8 @@ theorem Parameters.linearIndependent_contentPolynomialCrossingWordTerm [LinearOr
   convert h using 1
   funext b
   simp only [Function.comp_apply, extendContentOperator_term]
-  simp [idx, ω', b.1.property]
-  rfl
+  have hword : ω' (b.1 : Fin ν.degree → I) b.2.1 = ω b.1 b.2.1 :=
+    dite_eq_left b.1.property
+  simp only [idx, hword]
 
 end TauCeti.KLR
