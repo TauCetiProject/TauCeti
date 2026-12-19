@@ -158,7 +158,7 @@ private theorem isStronglyPolynomiallyTractable_tensorComplexity_of_tsum_le_one
 
 /-- For antitone eigenvalues, `lam j > ε²` forces the one-dimensional count to be at least
 `j + 1`, since then `lam 0, …, lam j > ε²`. -/
-theorem natCast_add_one_le_tensorComplexity_one (hanti : Antitone lam) {j : ℕ}
+theorem natCast_add_one_le_tensorComplexity_dim_one (hanti : Antitone lam) {j : ℕ}
     (hj : ε ^ 2 < lam j) : ((j + 1 : ℕ) : ℕ∞) ≤ tensorComplexity lam 1 ε := by
   rw [tensorComplexity_dim_one, ← Nat.card_Iic, ← encard_coe_eq_coe_finsetCard, Finset.coe_Iic]
   exact encard_le_encard fun i hi ↦ hj.trans_le (hanti hi)
@@ -195,7 +195,7 @@ private theorem exists_rpow_decay_of_isStronglyPolynomiallyTractable (hanti : An
   have hε2 : ε ^ 2 = (t + min (lam j) (1 / 2)) / 2 := Real.sq_sqrt (by linarith)
   have hε₀ : 0 < ε := Real.sqrt_pos.2 (by linarith)
   have hε₁ : ε < 1 := by rw [Real.sqrt_lt' one_pos]; linarith [min_le_right (lam j) (1 / 2)]
-  have hcount := (ENat.toENNReal_le.2 (natCast_add_one_le_tensorComplexity_one hanti
+  have hcount := (ENat.toENNReal_le.2 (natCast_add_one_le_tensorComplexity_dim_one hanti
     (by linarith [min_le_left (lam j) (1 / 2)] : ε ^ 2 < lam j))).trans (hN 1 le_rfl ε ⟨hε₀, hε₁⟩)
   rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast,
     ENNReal.ofReal_le_ofReal_iff (by positivity)] at hcount
