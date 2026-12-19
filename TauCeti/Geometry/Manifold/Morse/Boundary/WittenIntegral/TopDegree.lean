@@ -10,9 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.NullSet
 public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
-import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Morse.Stable.Disc
-import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 
 /-!
 # The Witten integration map in top degree
