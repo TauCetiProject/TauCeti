@@ -65,7 +65,6 @@ def eigenmatrix (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matrix X X 
 
 omit [DecidableEq X] in
 /-- The entries of the first eigenmatrix are `P_ij = tr (A_j E_i) / tr E_i`. -/
-@[simp]
 theorem eigenmatrix_apply (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matrix X X ℝ)
     (i j : Fin (d + 1)) :
     eigenmatrix rel E i j = (adjMat rel j * E i).trace / (E i).trace :=
@@ -81,7 +80,6 @@ def dualEigenmatrix (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matrix 
 omit [DecidableEq X] in
 /-- The entries of the second eigenmatrix are
 `Q_ij = (∑ x, ∑ y, (A_i)_xy (E_j)_xy) / v_i`. -/
-@[simp]
 theorem dualEigenmatrix_apply (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) → Matrix X X ℝ)
     (i j : Fin (d + 1)) :
     dualEigenmatrix rel E i j = (∑ x, ∑ y, adjMat rel i x y * E j x y) / valency rel i :=
@@ -137,7 +135,7 @@ theorem trace_adjMat_mul_idempotent {rel : X → X → Fin (d + 1)}
   intro x _
   apply Finset.sum_congr rfl
   intro y _
-  rw [hE.apply_symm h i]
+  rw [Matrix.IsSymm.apply (hE.transpose_eq_self h i)]
 
 /-- The relation `m_i P_ij = v_j Q_ji` between the two eigenmatrices and the multiplicities
 `m_i = tr E_i`. -/
@@ -149,54 +147,36 @@ theorem trace_mul_eigenmatrix {rel : X → X → Fin (d + 1)} (h : IsAssocScheme
   field_simp [hE.trace_ne_zero i]
 
 /-- The boundary values of the second eigenmatrix: `Q_i0 = 1`. -/
+@[simp]
 theorem dualEigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : dualEigenmatrix rel E i 0 = 1 := by
   rw [dualEigenmatrix_apply, div_eq_iff (h.valency_ne_zero i), one_mul, hE.apply_zero]
   simp only [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, mul_one]
   have hcard := h.card_cast_ne_zero
-  calc
-    ∑ x, ∑ y, adjMat rel i x y * (Fintype.card X : ℝ)⁻¹ =
-        (Fintype.card X : ℝ)⁻¹ * ∑ x, ∑ y, adjMat rel i x y := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro x _
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro y _
-      ring
-    _ = (Fintype.card X : ℝ)⁻¹ * ∑ _x, valency rel i := by
-      congr 1
-      apply Finset.sum_congr rfl
-      intro x _
-      exact h.sum_adjMat_apply_eq_valency i x
-    _ = (Fintype.card X : ℝ)⁻¹ * ((Fintype.card X : ℝ) * valency rel i) := by
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    _ = valency rel i := by field_simp
+  simp_rw [← Finset.sum_mul, h.sum_adjMat_apply_eq_valency]
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  field_simp
 
 omit [DecidableEq X] in
 /-- The boundary values of the second eigenmatrix: `Q_0j = m_j = tr E_j`. -/
+@[simp]
 theorem dualEigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (j : Fin (d + 1)) :
     dualEigenmatrix rel E 0 j = (E j).trace := by
-  rw [dualEigenmatrix_apply, h.valency_zero, div_one]
-  simp only [Matrix.trace, Matrix.diag]
-  apply Finset.sum_congr rfl
-  intro x _
-  rw [Finset.sum_eq_single x]
-  · simp [adjMat_apply, h.rel_self]
-  · intro y _ hyx
-    have hxy : rel x y ≠ 0 := fun h0 => hyx ((h.rel_eq_zero_iff x y).mp h0).symm
-    simp [adjMat_apply, hxy]
-  · simp
+  classical
+  rw [dualEigenmatrix_apply, h.valency_zero, div_one, h.adjMat_zero]
+  simp [Matrix.trace, Matrix.one_apply]
 
 /-- The boundary values of the first eigenmatrix: `P_i0 = 1`. -/
+@[simp]
 theorem eigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : eigenmatrix rel E i 0 = 1 := by
   rw [eigenmatrix_apply, h.adjMat_zero, one_mul, div_self (hE.trace_ne_zero i)]
 
 /-- The boundary values of the first eigenmatrix: `P_0j = v_j`. -/
+@[simp]
 theorem eigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (j : Fin (d + 1)) : eigenmatrix rel E 0 j = valency rel j := by
@@ -277,13 +257,11 @@ theorem dualEigenmatrix_mul_eigenmatrix {rel : X → X → Fin (d + 1)}
 /-- The weighted orthogonality relations `∑_i m_i P_ij P_ik = |X| v_j δ_jk`. -/
 theorem sum_trace_mul_eigenmatrix_mul_eigenmatrix {rel : X → X → Fin (d + 1)}
     (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E)
-    (hQP : dualEigenmatrix rel E * eigenmatrix rel E =
-      (Fintype.card X : ℝ) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ))
-    (j k : Fin (d + 1)) :
+    (hE : IsPrimitiveIdempotents rel E) (j k : Fin (d + 1)) :
     ∑ i, (E i).trace * eigenmatrix rel E i j * eigenmatrix rel E i k =
       if j = k then (Fintype.card X : ℝ) * valency rel j else 0 := by
   classical
+  have hQP := dualEigenmatrix_mul_eigenmatrix h hE
   have hjk := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M j k) hQP
   simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at hjk
   calc
@@ -308,7 +286,7 @@ theorem eigenmatrix_mul_dualEigenmatrix {rel : X → X → Fin (d + 1)} (h : IsA
         if j = k then (Fintype.card X : ℝ) * valency rel j else 0 := by
   have hPQ := eigenmatrix_mul_dualEigenmatrix_left h hE
   have hQP := dualEigenmatrix_mul_eigenmatrix h hE
-  exact ⟨hPQ, hQP, sum_trace_mul_eigenmatrix_mul_eigenmatrix h hE hQP⟩
+  exact ⟨hPQ, hQP, sum_trace_mul_eigenmatrix_mul_eigenmatrix h hE⟩
 
 /-- The spectral identity `P_ij P_ik = ∑_l p^l_(j,k) P_il`. -/
 theorem eigenmatrix_mul_eigenmatrix {rel : X → X → Fin (d + 1)}
@@ -359,5 +337,21 @@ theorem charpoly_intersectionMatrix {rel : X → X → Fin (d + 1)} (h : IsAssoc
       eigenmatrix_mul_inv_card_smul_dualEigenmatrix h hE, Matrix.mul_one]
   have hcon := Matrix.charpoly_units_conj U (intersectionMatrix rel j)
   rw [← hcon, hUval, hsim, Matrix.charpoly_diagonal]
+
+/-- The entrywise meaning of the second eigenmatrix: `E j` takes the value
+`|X|⁻¹ Q_(rel x y, j)` on the pairs `(x, y)` of class `rel x y`. -/
+theorem IsPrimitiveIdempotents.apply_eq_dualEigenmatrix {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (j : Fin (d + 1)) (x y : X) :
+    E j x y = (Fintype.card X : ℝ)⁻¹ * dualEigenmatrix rel E (rel x y) j := by
+  have h2 := congrArg (fun M : Matrix X X ℝ => M x y)
+    (adjMat_eq_sum_and_eq_sum_adjMat h hE j).2
+  simp only [Matrix.smul_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
+    adjMat_apply] at h2
+  rw [h2, Finset.sum_eq_single (rel x y)]
+  · simp
+  · intro i _ hne
+    simp [hne.symm]
+  · simp
 
 end TauCeti

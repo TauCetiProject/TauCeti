@@ -122,12 +122,6 @@ theorem transpose_eq_self (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents r
     (i : Fin (d + 1)) : (E i)ᵀ = E i :=
   h.transpose_eq_self_of_mem_bmAlgebra (hE.mem_bmAlgebra i)
 
-/-- On a scheme, every primitive idempotent has symmetric entries: `E_i y x = E_i x y`. -/
-theorem apply_symm (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
-    (i : Fin (d + 1)) (x y : X) : E i y x = E i x y := by
-  have ht := congrArg (fun M : Matrix X X ℝ => M x y) (hE.transpose_eq_self h i)
-  simpa [Matrix.transpose_apply] using ht
-
 /-- On a scheme, every primitive idempotent is positive semidefinite, being a symmetric
 idempotent: `E i = (E i)ᵀ * E i`. -/
 theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
