@@ -107,11 +107,7 @@ open scoped TensorProduct
 
 /-- A property of ring maps stable under base change spreads out of small filtered colimits
 if every algebra with the property is a base change of one with the property over a finite
-type ℤ-algebra. The map from this ring of definition to the base need not be injective.
-
-The proof follows the plan of `Ring.DirectLimit.exists_etale_finite_algEquiv_tensorProduct`
-for finite étale algebras. We factor the map from the ring of definition to the colimit
-through a stage, then use pasting of pushout squares to recover the original algebra. -/
+type ℤ-algebra. The map from this ring of definition to the base need not be injective. -/
 theorem IsStableUnderBaseChange.preIndSpreads_of_exists_finiteType
     {P : ∀ {R S : Type ringUniverse} [CommRing R] [CommRing S], (R →+* S) → Prop}
     (hP : IsStableUnderBaseChange P)
@@ -122,6 +118,9 @@ theorem IsStableUnderBaseChange.preIndSpreads_of_exists_finiteType
           Algebra.FiniteType ℤ A₀ ∧ P (algebraMap A₀ B₀) ∧ Nonempty (B ≃ₐ[A] A ⊗[A₀] B₀)) :
     MorphismProperty.PreIndSpreads.{ringUniverse} (toMorphismProperty P) where
   exists_isPushout {J} _ _ {D} {c} hc {T} f hf := by
+    -- The proof follows the plan of `Ring.DirectLimit.exists_etale_finite_algEquiv_tensorProduct`
+    -- for finite étale algebras. We factor the map from the ring of definition to the colimit
+    -- through a stage, then use pasting of pushout squares to recover the original algebra.
     let := f.hom.toAlgebra
     obtain ⟨A₀, B₀, _, _, _, _, hft, hb, ⟨e⟩⟩ := hmodel c.pt T
       (by simpa [toMorphismProperty, algebraMap_toAlgebra] using hf)
