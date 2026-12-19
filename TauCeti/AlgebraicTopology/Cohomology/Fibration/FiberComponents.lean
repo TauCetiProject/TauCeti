@@ -175,18 +175,6 @@ section Skeleton
 variable {R : Type u} [CommRing R] (M : ModuleCat.{u} R) [T2Space B] (C : Set B) {D : Set B}
   [RelCWComplex C D]
 
-/-- The inclusion of a subset of `B` into `B`, the map along which
-`serreFiberCohomologyLocalSystemOn` restricts the local system of fibre cohomology. -/
-private abbrev valMap (S : Set B) : C(_root_.TopCat.of S, B) :=
-  ⟨Subtype.val, continuous_subtypeVal⟩
-
-/-- The map from `p⁻¹(Xⁿ)` to `B` through the skeleton, along which the values of the cellular
-cochains of `C` are pulled back to `p⁻¹(Xⁿ)`. -/
-private abbrev skeletonBaseMap (n : ℕ) : (preimageSkeletonPair p C n).fst ⟶ B :=
-  _root_.TopCat.ofHom (((valMap C).comp
-    (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)).comp
-      (TopPair.Hom.fst (preimageSkeletonPairProj p C n)).hom)
-
 include hp in
 variable (p) in
 /-- **Evaluation at the points of the fibres, over the skeletal pairs.** The evaluation of the
@@ -201,14 +189,16 @@ def serreSkeletonFiberEvaluation (n : ℕ) :
   (LocalCoefficientSystem.pullback _).map
       ((LocalCoefficientSystem.pullbackCompIso (X := skeletonObj C (n + 1))
         (Y := _root_.TopCat.of C) (ContinuousMap.inclusion
-          (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex) (valMap C)).inv.app
+          (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex)
+          (ContinuousMap.subtypeVal C)).inv.app
             (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) R M 0)) ≫
     ((LocalCoefficientSystem.pullbackCompIso (Y := skeletonObj C (n + 1))
       (TopPair.Hom.fst (preimageSkeletonPairProj p C n)).hom
-      ((valMap C).comp (ContinuousMap.inclusion
+      ((ContinuousMap.subtypeVal C).comp (ContinuousMap.inclusion
         (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex))).app _).inv ≫
     serreFiberEvaluation hp M
-      (φ := _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (g := skeletonBaseMap C n)
+      (φ := _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
+      (g := preimageSkeletonBaseMap p C n)
       rfl
 
 include hp in
