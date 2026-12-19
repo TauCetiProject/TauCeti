@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 
@@ -42,15 +42,15 @@ def automorphyCarryPoints (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ]
       intro he
       norm_num [he] at hx)
 
+@[simp]
 theorem mem_automorphyCarryPoints {m n : ℕ} {x : Γ.CompactifiedQuotient} :
     x ∈ automorphyCarryPoints Γ m n ↔
       1 ≤ Int.fract (m * orbifoldDefect x) + Int.fract (n * orbifoldDefect x) := by
   simp [automorphyCarryPoints]
 
-@[simp]
 theorem ofCusp_notMem_automorphyCarryPoints (m n : ℕ) (C : Γ.CuspOrbit) :
     ofCusp C ∉ automorphyCarryPoints Γ m n := by
-  norm_num [mem_automorphyCarryPoints, orbifoldDefect_ofCusp]
+  norm_num [orbifoldDefect_ofCusp]
 
 variable (ω : OneForm Γ.CompactifiedQuotient)
 
