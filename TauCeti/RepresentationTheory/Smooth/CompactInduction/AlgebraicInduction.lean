@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Induced
+public import TauCeti.RepresentationTheory.Induction.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 
 /-!
@@ -25,7 +25,6 @@ extension `Representation.IntertwiningMap.compactInductionLift` of the class `�
 
 ## Main definitions
 
-* `Representation.indUnit`: the embedding `w ↦ ⟦1 ⊗ w⟧` of `σ` into its algebraic induction.
 * `Representation.indToCompactInduction`: the intertwining map `⟦x ⊗ w⟧ ↦ x⁻¹ • 1_H w`, where
   `1_H w` is the identity-coset vector of `w`.
 * `Representation.compactInductionToInd`: the intertwining map out of compact induction that
@@ -62,23 +61,6 @@ variable {A G V W : Type u} [CommRing A] [Group G]
   [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] {H : Subgroup G}
   {σ : Representation A H V} {τ : Representation A H W}
 
-/-- The embedding `w ↦ ⟦1 ⊗ w⟧` of `σ` into the restriction of its algebraic induction. -/
-noncomputable def indUnit (σ : Representation A H V) :
-    σ.IntertwiningMap ((σ.ind H.subtype).comp H.subtype) :=
-  ((Rep.indResHomEquiv.{u, u, u, u} H.subtype (Rep.of σ) (Rep.ind H.subtype (Rep.of σ)))
-    (𝟙 (Rep.ind H.subtype (Rep.of σ)))).hom
-
-/-- The embedding of `σ` sends `w` to the class `⟦1 ⊗ w⟧`. -/
-theorem indUnit_apply (σ : Representation A H V) (w : V) :
-    indUnit σ w = IndV.mk H.subtype σ 1 w := by
-  rfl
-
-/-- Algebraic induction of `φ` acts on a class `⟦x ⊗ w⟧` by applying `φ` to `w`. -/
-theorem indMap_hom_mk (φ : σ.IntertwiningMap τ) (x : G) (w : V) :
-    (Rep.indMap H.subtype (Rep.ofHom φ)).hom (IndV.mk H.subtype σ x w) =
-      IndV.mk H.subtype τ x (φ w) := by
-  rfl
-
 variable [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth σ]
 
 /-- Compact induction of `σ` as an object of `Rep A G`. -/
@@ -102,17 +84,20 @@ theorem indToCompactInduction_mk (hH : IsOpen (H : Set G)) (x : G) (w : V) :
   simp [indToCompactInduction]
 
 /-- The comparison map from compact induction to algebraic induction. It is the extension
-`compactInductionLift` of the embedding `w ↦ ⟦1 ⊗ w⟧` to compact induction. -/
+`compactInductionLift` to compact induction of the embedding `w ↦ ⟦1 ⊗ w⟧`, the unit of Mathlib's
+`Rep.indResAdjunction`. -/
 noncomputable def compactInductionToInd (hH : IsOpen (H : Set G)) :
     σ.compactInduction.toRepresentation.IntertwiningMap (σ.ind H.subtype) :=
-  (indUnit σ).compactInductionLift hH
+  IntertwiningMap.compactInductionLift (τ := σ) (ρ := σ.ind H.subtype)
+    ((Rep.indResAdjunction.{u} A H.subtype).unit.app (Rep.of σ)).hom hH
 
 /-- The comparison map from compact induction sends the identity-coset vector of `w` to
 `⟦1 ⊗ w⟧`. -/
+@[simp]
 theorem compactInductionToInd_compactInductionUnit (hH : IsOpen (H : Set G)) (w : V) :
     compactInductionToInd hH (compactInductionUnit hH w) = IndV.mk H.subtype σ 1 w := by
-  rw [compactInductionToInd, IntertwiningMap.compactInductionLift_apply_compactInductionUnit,
-    indUnit_apply]
+  rw [compactInductionToInd, IntertwiningMap.compactInductionLift_apply_compactInductionUnit]
+  exact TauCeti.Rep.indResAdjunction_unit_app_hom_apply H.subtype (Rep.of σ) w
 
 private theorem indToCompactInduction_comp_compactInductionToInd (hH : IsOpen (H : Set G)) :
     (indToCompactInduction hH).comp (compactInductionToInd hH) =
@@ -153,6 +138,18 @@ noncomputable def compactInductionEquivInd (hH : IsOpen (H : Set G)) :
         (indToCompactInduction_comp_compactInductionToInd hH)))
     fun g ↦ (compactInductionToInd hH).isIntertwining' g
 
+/-- The equivalence is the comparison map `compactInductionToInd`. -/
+@[simp]
+theorem coe_compactInductionEquivInd (hH : IsOpen (H : Set G)) :
+    ⇑(compactInductionEquivInd (σ := σ) hH) = compactInductionToInd hH :=
+  (rfl)
+
+/-- The inverse of the equivalence is the comparison map `indToCompactInduction`. -/
+@[simp]
+theorem coe_compactInductionEquivInd_symm (hH : IsOpen (H : Set G)) :
+    ⇑(compactInductionEquivInd (σ := σ) hH).symm = indToCompactInduction hH :=
+  (rfl)
+
 /-- The equivalence sends the identity-coset vector of `w` to `⟦1 ⊗ w⟧`. -/
 theorem compactInductionEquivInd_apply_compactInductionUnit (hH : IsOpen (H : Set G)) (w : V) :
     compactInductionEquivInd hH (compactInductionUnit hH w) = IndV.mk H.subtype σ 1 w :=
@@ -176,7 +173,7 @@ theorem compactInductionToInd_natural (hH : IsOpen (H : Set G)) (φ : σ.Intertw
   refine IntertwiningMap.compactInduction_ext hH fun w hw ↦ ?_
   rw [← compactInductionUnit_apply hH w hw, IntertwiningMap.comp_apply,
     IntertwiningMap.comp_apply, compactInductionMap_compactInductionUnit hH φ,
-    compactInductionToInd_compactInductionUnit, compactInductionToInd_compactInductionUnit,
-    indMap_hom_mk]
+    compactInductionToInd_compactInductionUnit, compactInductionToInd_compactInductionUnit]
+  exact (Rep.indMap_hom_mk H.subtype (Rep.ofHom φ) 1 w).symm
 
 end Representation
