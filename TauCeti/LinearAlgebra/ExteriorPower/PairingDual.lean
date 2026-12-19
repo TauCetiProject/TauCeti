@@ -142,9 +142,8 @@ theorem tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti {P : Type*}
   -- of `y` in `P ⊗ ⋀ⁿ F` vanishes.
   obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R M)
   suffices hy : (map n s).lTensor P y = 0 by
-    have := congrArg ((map n (Finsupp.linearCombination R id)).lTensor P) hy
-    rwa [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, ← map_comp, hs, map_id,
-      LinearMap.lTensor_id, LinearMap.id_apply, map_zero] at this
+    simpa [← LinearMap.lTensor_comp_apply, ← map_comp, hs] using
+      congrArg ((map n (Finsupp.linearCombination R id)).lTensor P) hy
   -- The coordinates of `⋀ⁿ F` in the basis of wedges of basis vectors are pairings with wedges of
   -- coordinate forms (`exteriorPower.basis_coord`), which pull back along `⋀ⁿ s` to pairings with
   -- wedges of linear forms on `M`.
@@ -154,8 +153,8 @@ theorem tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti {P : Type*}
   ext t
   have hcoord : (b.exteriorPower n).coord t ∘ₗ map n s = pairingDual R M n
       (ιMulti R n (s.dualMap ∘ b.coord ∘ Set.powersetCard.ofFinEmbEquiv.symm t)) := by
-    rw [basis_coord, ιMultiDual, ιMulti_family, ← LinearMap.dualMap_apply', ← LinearMap.comp_apply,
-      ← pairingDual_comp_map_dualMap, LinearMap.comp_apply, map_apply_ιMulti]
+    refine linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
+    simp [basis_coord, ιMultiDual, ιMulti_family, Function.comp_def]
   rw [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent,
     LinearMap.tensorComponent_lTensor, hcoord, map_zero, zero_apply]
   exact h _

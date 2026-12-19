@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Flat
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
-import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
 
 /-!
@@ -98,7 +97,7 @@ private theorem tensorComponent_evalForm_extDeriv (D E : Derivation R A A)
           E.liftKaehlerDifferential ω • D.liftKaehlerDifferential -
             D.liftKaehlerDifferential ω • E.liftKaehlerDifferential := by
       ext α
-      simp [Derivation.evalForm_apply, mul_comm]
+      simp [mul_comm]
     have hpair : LinearMap.tensorComponent (D.evalForm E)
         ((LinearMap.mulRight A (ExteriorAlgebra.ι A ω)).lTensor M
           ((ExteriorAlgebra.ι A).lTensor M (c m))) =
@@ -107,12 +106,8 @@ private theorem tensorComponent_evalForm_extDeriv (D E : Derivation R A A)
       rw [LinearMap.tensorComponent_lTensor, LinearMap.tensorComponent_lTensor,
         LinearMap.comp_assoc, hform]
       simp [evalDerivation_eq_contract, contract_apply]
-    have hd : D.evalForm E (KaehlerDeRham.extDeriv R A (ExteriorAlgebra.ι A ω)) =
-        D (E.liftKaehlerDifferential ω) - E (D.liftKaehlerDifferential ω) -
-          ⁅D, E⁆.liftKaehlerDifferential ω := by
-      exact D.evalForm_extDeriv_ι E ω
     rw [LinearMap.lTensor_tmul, extDeriv_tmul, map_add, hpair]
-    simp only [LinearMap.tensorComponent_tmul, hd, evalDerivation_leibniz]
+    simp only [LinearMap.tensorComponent_tmul, D.evalForm_extDeriv_ι E ω, evalDerivation_leibniz]
     module
   | add x y hx hy =>
     simp only [map_add, hx, hy]
@@ -180,14 +175,9 @@ theorem isIntegrable_iff_forall_evalCurvature_eq_zero [Module.Projective A Ω[A�
   obtain ⟨E, hE⟩ := (KaehlerDifferential.linearMapEquivDerivation R A).symm.surjective (f 1)
   rw [KaehlerDifferential.linearMapEquivDerivation_symm_apply] at hD hE
   have hf : f = ![D.liftKaehlerDifferential, E.liftKaehlerDifferential] := by
-    rw [hD, hE]
-    funext i
-    fin_cases i <;> rfl
-  have hpair : exteriorPower.pairingDual A Ω[A⁄R] 2 (exteriorPower.ιMulti A 2 f) =
-      D.evalForm E ∘ₗ (⋀[A]^2 Ω[A⁄R]).subtype := LinearMap.ext fun x ↦ by
-    rw [hf, exteriorPower.pairingDual_ιMulti_two_apply, LinearMap.comp_apply,
-      Derivation.evalForm_apply, Submodule.subtype_apply]
-  rw [hpair, ← LinearMap.tensorComponent_lTensor, hy]
+    ext i : 1
+    fin_cases i <;> simp [hD, hE]
+  rw [hf, D.pairingDual_ιMulti_two_eq_evalForm, ← LinearMap.tensorComponent_lTensor, hy]
   have hm := LinearMap.congr_fun (h D E) m
   rwa [evalCurvature, LinearMap.comp_apply, LinearMap.zero_apply] at hm
 

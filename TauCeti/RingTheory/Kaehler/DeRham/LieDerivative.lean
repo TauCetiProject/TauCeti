@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.LieDeriv
@@ -67,6 +68,9 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   commuting Lie derivatives on `ExteriorAlgebra S Ω[S⁄R]`.
 * `Derivation.evalForm D E`: the `S`-linear form on `ExteriorAlgebra S Ω[S⁄R]` evaluating a
   `2`-form on two `R`-derivations `D` and `E`.
+* `Derivation.evalForm_ι_mul_ι` and `Derivation.pairingDual_ιMulti_two_eq_evalForm`: the value
+  `α D * β E - β D * α E` of `α ∧ β` on `D` and `E`, and the pairing with the wedge of the linear
+  forms induced by `D` and `E` as the restriction of `D.evalForm E` to `2`-forms.
 * `Derivation.evalForm_extDeriv_ι`: the exterior derivative of a `1`-form `ω` takes the value
   `D (ω E) - E (ω D) - ω ⁅D, E⁆` on two `R`-derivations `D` and `E`.
 * `Derivation.deRhamLieDeriv_contractLeft_commutator`: `[L_δ, ι_ε] = ι_[δ,ε]` for
@@ -427,6 +431,24 @@ theorem evalForm_apply (D E : Derivation R S S) (x : ExteriorAlgebra S Ω[S⁄R]
     D.evalForm E x = ExteriorAlgebra.algebraMapInv
       (contractLeft E.liftKaehlerDifferential (contractLeft D.liftKaehlerDifferential x)) :=
   (rfl)
+
+/-- **The value of `α ∧ β` on two derivations.** `D.evalForm E` takes the `2`-form `α ∧ β` to
+`α D * β E - β D * α E`. -/
+@[simp]
+theorem evalForm_ι_mul_ι (D E : Derivation R S S) (α β : Ω[S⁄R]) :
+    D.evalForm E (ExteriorAlgebra.ι S α * ExteriorAlgebra.ι S β) =
+      D.liftKaehlerDifferential α * E.liftKaehlerDifferential β -
+        D.liftKaehlerDifferential β * E.liftKaehlerDifferential α :=
+  ExteriorAlgebra.algebraMapInv_contractLeft_contractLeft_ι_mul_ι _ _ α β
+
+/-- **Pairing with `D ∧ E` evaluates `2`-forms on `D` and `E`.** The pairing
+`exteriorPower.pairingDual` with the wedge of the linear forms induced by `D` and `E` is the
+restriction of `D.evalForm E` to `⋀² Ω[S⁄R]`. -/
+theorem pairingDual_ιMulti_two_eq_evalForm (D E : Derivation R S S) :
+    exteriorPower.pairingDual S Ω[S⁄R] 2
+        (exteriorPower.ιMulti S 2 ![D.liftKaehlerDifferential, E.liftKaehlerDifferential]) =
+      D.evalForm E ∘ₗ (⋀[S]^2 Ω[S⁄R]).subtype :=
+  LinearMap.ext fun x ↦ exteriorPower.pairingDual_ιMulti_two_apply _ _ x
 
 /-- **The exterior derivative of a `1`-form on two derivations.** For `R`-derivations `D` and `E` of
 `S` and a `1`-form `ω`, evaluating `dω` on `D` and `E` gives `D (ω E) - E (ω D) - ω ⁅D, E⁆`, where
