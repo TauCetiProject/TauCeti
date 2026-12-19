@@ -276,17 +276,6 @@ variable {q : ℂ} [Fact (q ≠ 0)]
 
 open LadderModule
 
-/-- The raw channel as an actual quantum-group-linear endomorphism. -/
-@[expose] def nativeRawChannelEnd (q : ℂ) [Fact (q ≠ 0)] :
-    Module.End (UqSl2 q) (NativeChannelTensor q) where
-  toFun := nativeChannelOperator q
-  map_add' := (nativeChannelOperator q).map_add
-  map_smul' a v := nativeChannelOperator_smul q a v
-
-/-- Evaluation uses the native cap and cup, with no normalized denominator. -/
-@[simp] theorem nativeRawChannelEnd_apply (v : NativeChannelTensor q) :
-    nativeRawChannelEnd q v = nativeChannelCap q v • nativeChannelCup q := rfl
-
 private theorem native_end_k_basis (i j : Fin 2) :
     k q • nativeChannelBasis q (i, j) =
       (if i = 0 then (if j = 0 then q ^ 2 else 1)

@@ -11,8 +11,9 @@ public import Mathlib.LinearAlgebra.Projection
 /-!
 # The channel splitting as an actual quantum-group linear equivalence
 
-The range and kernel of the native equivariant projector are genuine UqSl2
-submodules. Their underlying vectors are the complex cup line and the raw cap
+The range and kernel of the raw equivariant channel are genuine UqSl2
+submodules at every nonzero parameter. Their underlying vectors are the complex cup line
+and the raw cap
 kernel. The complementary-submodule equivalence therefore preserves the full
 quantum-group action in its type, as well as the original tensor coordinates.
 -/
@@ -23,27 +24,52 @@ variable (q : ℂ) [Fact (q ≠ 0)]
 
 /-- The cup line as an actual quantum-group submodule of the native tensor. -/
 @[expose] def nativeChannelUqCup : Submodule (UqSl2 q) (NativeChannelTensor q) :=
-  LinearMap.range (nativeChannelEquivariantProjector q)
+  LinearMap.range (nativeRawChannelEnd q)
 
 /-- The cap kernel as an actual quantum-group submodule of the native tensor. -/
 @[expose] def nativeChannelUqKernel : Submodule (UqSl2 q) (NativeChannelTensor q) :=
-  LinearMap.ker (nativeChannelEquivariantProjector q)
+  LinearMap.ker (nativeRawChannelEnd q)
 
-/-- The actual quantum-group cup submodule has exactly the original cup-line vectors. -/
-theorem mem_nativeChannelUqCup_iff (hq : q ^ 2 + 1 ≠ 0) (v : NativeChannelTensor q) :
+/-- The raw cup submodule has the original cup-line vectors at every nonzero parameter. -/
+theorem mem_nativeChannelUqCup_iff (v : NativeChannelTensor q) :
     v ∈ nativeChannelUqCup q ↔ v ∈ Submodule.span ℂ {nativeChannelCup q} := by
-  change (∃ w, nativeChannelProjector q w = v) ↔ _
-  rw [← LinearMap.mem_range, nativeChannelProjector_range q hq]
+  constructor
+  · rintro ⟨w, rfl⟩
+    rw [nativeRawChannelEnd_apply]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
+  · intro hv
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hv
+    refine ⟨c • nativeChannelBasis q (0, 1), ?_⟩
+    rw [nativeRawChannelEnd_apply, map_smul, nativeChannelCap_basis]
+    simp [channelCupCoordinates]
 
-/-- The actual quantum-group kernel consists exactly of tensors with zero raw cap. -/
-theorem mem_nativeChannelUqKernel_iff (hq : q ^ 2 + 1 ≠ 0) (v : NativeChannelTensor q) :
+/-- The raw channel kernel is exactly the original contraction kernel at every parameter. -/
+theorem mem_nativeChannelUqKernel_iff (v : NativeChannelTensor q) :
     v ∈ nativeChannelUqKernel q ↔ nativeChannelCap q v = 0 := by
-  change nativeChannelProjector q v = 0 ↔ _
-  rw [← LinearMap.mem_ker, nativeChannelProjector_ker q hq, LinearMap.mem_ker]
+  change nativeChannelCap q v • nativeChannelCup q = 0 ↔ _
+  constructor
+  · intro h
+    have hc := congrArg (fun w => nativeChannelCoordinates q w (0, 1)) h
+    simpa [map_smul, nativeChannelCup_coordinates, channelCupCoordinates] using hc
+  · intro h
+    rw [h, zero_smul]
 
-/-- The two genuine quantum-group submodules are complementary. -/
+/-- Away from the repeated root, the raw cup line and cap kernel are complementary. -/
 theorem nativeChannelUq_isCompl (hq : q ^ 2 + 1 ≠ 0) :
     IsCompl (nativeChannelUqCup q) (nativeChannelUqKernel q) := by
+  have hr : nativeChannelUqCup q =
+      LinearMap.range (nativeChannelEquivariantProjector q) := by
+    ext v
+    rw [mem_nativeChannelUqCup_iff]
+    change _ ↔ v ∈ LinearMap.range (nativeChannelProjector q)
+    rw [nativeChannelProjector_range q hq]
+  have hk : nativeChannelUqKernel q =
+      LinearMap.ker (nativeChannelEquivariantProjector q) := by
+    ext v
+    rw [mem_nativeChannelUqKernel_iff]
+    change _ ↔ v ∈ LinearMap.ker (nativeChannelProjector q)
+    rw [nativeChannelProjector_ker q hq, LinearMap.mem_ker]
+  rw [hr, hk]
   exact ((nativeChannelEquivariantProjector q).isProj_range_iff_isIdempotentElem.mpr
     (nativeChannelEquivariantProjector_idempotent q hq)).isCompl
 

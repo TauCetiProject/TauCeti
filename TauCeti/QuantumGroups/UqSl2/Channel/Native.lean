@@ -194,4 +194,15 @@ theorem nativeChannelOperator_smul (x : UqSl2 q)
   simp [nativeChannelOperator, nativeChannelCap_smul q, nativeChannelCup_smul q,
     smul_comm x, smul_smul, mul_comm]
 
+/-- The raw channel as an actual quantum-group-linear endomorphism. -/
+@[expose] def nativeRawChannelEnd (q : ℂ) [Fact (q ≠ 0)] :
+    Module.End (UqSl2 q) (NativeChannelTensor q) where
+  toFun := nativeChannelOperator q
+  map_add' := (nativeChannelOperator q).map_add
+  map_smul' a v := nativeChannelOperator_smul q a v
+
+/-- Evaluation uses the native cap and cup, with no normalized denominator. -/
+@[simp] theorem nativeRawChannelEnd_apply {q : ℂ} [Fact (q ≠ 0)] (v : NativeChannelTensor q) :
+    nativeRawChannelEnd q v = nativeChannelCap q v • nativeChannelCup q := rfl
+
 end TauCeti.UqSl2
