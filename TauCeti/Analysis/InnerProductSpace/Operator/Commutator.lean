@@ -9,11 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Algebra.Algebra.CyclicQuotient
-import TauCeti.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.BoundedOperator
-import TauCeti.LinearAlgebra.Matrix.Trace.CyclicQuotient
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.CyclicQuotient
 
 /-!
 # Commutators and algebraic traces on bounded operators
@@ -27,6 +26,10 @@ Thus every tracial linear functional vanishes in infinite dimension, even withou
 positivity or continuity. In finite dimension these functionals are the scalar
 multiples of the matrix trace. Mathlib's `LinearMap.trace` is zero in infinite
 dimension, so its kernel describes the commutator span in both cases.
+
+## References
+
+* P. R. Halmos, *Commutators of Operators, II*, Amer. J. Math. 76 (1954), 191–198.
 -/
 
 public section
@@ -36,7 +39,8 @@ open TauCeti
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [CompleteSpace H]
 
-/-- On a zero or infinite-dimensional Hilbert space there are two fixed operators
+/-- **Halmos's two-commutator theorem** with fixed first factors.
+On a zero or infinite-dimensional Hilbert space there are two fixed operators
 such that every operator is a sum of a commutator with each of them. -/
 theorem TauCeti.exists_forall_exists_eq_sum_two_commutators
     (hH : Subsingleton H ∨ ¬ FiniteDimensional 𝕜 H) :
@@ -62,9 +66,9 @@ theorem TauCeti.commutatorSubmodule_continuousLinearMap_eq_top
 
 /-- Every tracial linear map on the bounded operators of a zero or infinite-dimensional
 Hilbert space vanishes, with no regularity assumption on the map. -/
-theorem LinearMap.eq_zero_of_mul_comm_of_not_finiteDimensional
+theorem LinearMap.eq_zero_of_map_mul_comm_continuousLinearMap
     {V : Type*} [AddCommMonoid V] [Module 𝕜 V] (τ : (H →L[𝕜] H) →ₗ[𝕜] V)
-    (hH : Subsingleton H ∨ ¬ FiniteDimensional 𝕜 H) (hτ : ∀ x y, τ (x * y) = τ (y * x)) :
+    (hτ : ∀ x y, τ (x * y) = τ (y * x)) (hH : Subsingleton H ∨ ¬ FiniteDimensional 𝕜 H) :
     τ = 0 := by
   have h := (commutatorSubmodule_le_ker_iff τ).mpr hτ
   rw [commutatorSubmodule_continuousLinearMap_eq_top hH, top_le_iff, LinearMap.ker_eq_top] at h
@@ -75,29 +79,34 @@ linear trace vanishes. In infinite dimension this trace is identically zero. -/
 theorem ContinuousLinearMap.mem_commutatorSubmodule_iff_trace_eq_zero (x : H →L[𝕜] H) :
     x ∈ commutatorSubmodule 𝕜 (H →L[𝕜] H) ↔ LinearMap.trace 𝕜 H x.toLinearMap = 0 := by
   by_cases h : FiniteDimensional 𝕜 H
-  · let b := Module.finBasis 𝕜 H
-    rw [← algEquiv_apply_mem_commutatorSubmodule_iff
+  · rw [← algEquiv_apply_mem_commutatorSubmodule_iff
       (Module.End.toContinuousLinearMap (𝕜 := 𝕜) H).symm,
-      ← algEquiv_apply_mem_commutatorSubmodule_iff (LinearMap.toMatrixAlgEquiv b),
-      mem_commutatorSubmodule_matrix_iff, LinearMap.trace_eq_matrix_trace 𝕜 b]
-    -- These algebra equivalences act by forgetting continuity and taking the basis matrix.
-    rfl
+      Module.End.mem_commutatorSubmodule_iff_trace_eq_zero]
+    simp [Module.End.toContinuousLinearMap]
   · simp [commutatorSubmodule_continuousLinearMap_eq_top (Or.inr h),
       TauCeti.LinearMap.trace_eq_zero_of_not_finite h]
 
 /-- The algebraic tracial functionals on bounded operators are exactly the scalar
 multiples of the linear trace, including when that trace is zero. -/
-theorem LinearMap.mul_comm_iff_exists_eq_mul_trace (τ : (H →L[𝕜] H) →ₗ[𝕜] 𝕜) :
+theorem LinearMap.forall_map_mul_comm_iff_exists_eq_mul_trace_continuousLinearMap
+    (τ : (H →L[𝕜] H) →ₗ[𝕜] 𝕜) :
     (∀ x y, τ (x * y) = τ (y * x)) ↔
       ∃ c : 𝕜, ∀ x, τ x = c * LinearMap.trace 𝕜 H x.toLinearMap := by
-  rw [← commutatorSubmodule_le_ker_iff]
   constructor
   · intro hτ
-    let tr : (H →L[𝕜] H) →ₗ[𝕜] 𝕜 := (LinearMap.trace 𝕜 H).comp (ContinuousLinearMap.coeLM 𝕜)
-    have hker : LinearMap.ker tr ≤ LinearMap.ker τ :=
-      fun x hx ↦ hτ (x.mem_commutatorSubmodule_iff_trace_eq_zero.mpr hx)
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp
-      (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
-    exact ⟨c, fun _ ↦ rfl⟩
-  · rintro ⟨c, hc⟩ x hx
-    rw [LinearMap.mem_ker, hc, x.mem_commutatorSubmodule_iff_trace_eq_zero.mp hx, mul_zero]
+    by_cases h : FiniteDimensional 𝕜 H
+    · let e := Module.End.toContinuousLinearMap (𝕜 := 𝕜) H
+      obtain ⟨c, hc⟩ := (τ.comp e.toLinearMap).forall_map_mul_comm_iff_exists_eq_mul_trace_end.mp
+        (by
+          intro x y
+          simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_mul]
+            using hτ (e x) (e y))
+      refine ⟨c, fun x ↦ ?_⟩
+      have hx := hc (e.symm x)
+      rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply] at hx
+      simpa [e, Module.End.toContinuousLinearMap] using hx
+    · rw [τ.eq_zero_of_map_mul_comm_continuousLinearMap hτ (Or.inr h)]
+      exact ⟨0, fun x ↦ by simp⟩
+  · rintro ⟨c, hc⟩ x y
+    rw [hc, hc, ContinuousLinearMap.toLinearMap_mul, ContinuousLinearMap.toLinearMap_mul,
+      LinearMap.trace_mul_comm]
