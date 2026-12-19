@@ -333,4 +333,19 @@ theorem fourierMultiplierBound_zero : FourierMultiplierBound p (0 : V → X →L
       (Real.fourierInv_const_smul (0 : ℂ) (0 : V → Y))
   simp [hz]
 
+/-- The sum rule for finitely many Fourier multiplier estimates when `1 ≤ p`: a finite sum of
+symbols has the sum of their bounds. -/
+theorem fourierMultiplierBound_finsetSum {ι : Type*} {s : Finset ι} {m : ι → V → X →L[ℂ] Y}
+    {C : ι → ℝ≥0} (hp : 1 ≤ p) (h : ∀ i ∈ s, FourierMultiplierBound p (m i) (C i)) :
+    FourierMultiplierBound p (fun ξ ↦ ∑ i ∈ s, m i ξ) (∑ i ∈ s, C i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact fourierMultiplierBound_zero
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (h i (Finset.mem_insert_self i s)).add
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj)) hp
+
 end TauCeti
