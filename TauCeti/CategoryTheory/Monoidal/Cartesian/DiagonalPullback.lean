@@ -13,16 +13,14 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 In a cartesian monoidal category, the triples `(a, a, b)` and `(c, d, d)` in `X ⊗ (X ⊗ X)`
 have a common point exactly when `a = b = c = d`. We express this as a pullback square whose
-apex is `X` and whose two maps out of the apex are the diagonal. These squares compute the
-composites of the two zigzag spans built from the diagonal span `1 ← X → X ⊗ X` and its
-reverse.
+apex is `X` and whose two maps out of the apex are the diagonal. This square and its flip
+(`CategoryTheory.IsPullback.flip`) compute the composites of the two zigzag spans built from the
+diagonal span `1 ← X → X ⊗ X` and its reverse.
 
 ## Main results
 
 * `CategoryTheory.CartesianMonoidalCategory.isPullback_diag_diag_snake_left`: the diagonal
   square for `(a, b) ↦ (a, (a, b))` against `(c, d) ↦ (c, (d, d))` is a pullback.
-* `CategoryTheory.CartesianMonoidalCategory.isPullback_diag_diag_snake_right`: the same
-  square with the two sides exchanged is a pullback.
 
 ## References
 
@@ -63,13 +61,5 @@ theorem isPullback_diag_diag_snake_left :
       · simpa using h1
       · simpa using h2
     exact ⟨a ≫ fst X X, ha, hb⟩
-
-/-- The square of `isPullback_diag_diag_snake_left` with the two sides exchanged, that is
-the pullback of `(c, d) ↦ (c, (d, d))` against `(a, b) ↦ (a, (a, b))`. -/
-theorem isPullback_diag_diag_snake_right :
-    IsPullback (lift (𝟙 X) (𝟙 X)) (lift (𝟙 X) (𝟙 X))
-      (lift (fst X X) (lift (snd X X) (snd X X)))
-      (lift (fst X X) (lift (fst X X) (snd X X))) :=
-  (isPullback_diag_diag_snake_left X).flip
 
 end CategoryTheory.CartesianMonoidalCategory
