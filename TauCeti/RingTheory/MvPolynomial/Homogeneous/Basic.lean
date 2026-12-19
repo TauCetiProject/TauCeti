@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.MvPolynomial.Division
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
@@ -366,6 +367,34 @@ end TauCeti
 namespace MvPolynomial
 
 variable {σ R : Type*}
+
+section CoefficientMap
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable (σ K L : Type*) [CommSemiring K] [CommSemiring L] [Algebra K L]
+
+/-- Extending polynomial coefficients preserves the total degree grading. -/
+noncomputable def gradedCoeffMap :
+    homogeneousSubmodule σ K →+*ᵍ homogeneousSubmodule σ L where
+  toRingHom := map (algebraMap K L)
+  map_mem h := (IsHomogeneous.map h (algebraMap K L))
+
+@[simp]
+theorem gradedCoeffMap_apply (p : MvPolynomial σ K) :
+    gradedCoeffMap σ K L p = map (algebraMap K L) p := (rfl)
+
+/-- The underlying ring homomorphism of the graded map is coefficientwise extension. -/
+@[simp]
+theorem gradedCoeffMap_toRingHom :
+    (gradedCoeffMap σ K L).toRingHom = map (algebraMap K L) := (rfl)
+
+/-- The graded coefficient map respects the ground ring. -/
+theorem gradedCoeffMap_commutes (r : K) :
+    gradedCoeffMap σ K L (algebraMap K _ r) = algebraMap K (MvPolynomial σ L) r :=
+  map_C (algebraMap K L) r
+
+end CoefficientMap
 
 section CommSemiring
 

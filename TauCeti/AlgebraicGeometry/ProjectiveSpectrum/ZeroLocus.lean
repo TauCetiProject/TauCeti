@@ -107,6 +107,28 @@ noncomputable def projι : Proj I.quotientGrading ⟶ Proj 𝒜 :=
   Proj.map I.quotientGradingMk
     (irrelevant_le_map_of_surjective _ I.quotientGradingMk_surjective)
 
+/-- The projective quotient embedding is the map induced by the graded quotient homomorphism. -/
+theorem projι_def : I.projι = Proj.map I.quotientGradingMk
+    (irrelevant_le_map_of_surjective _ I.quotientGradingMk_surjective) := (rfl)
+
+/-- The projective quotient embedding contracts the homogeneous prime of a point. -/
+@[simp]
+theorem projι_asHomogeneousIdeal (x : ProjectiveSpectrum I.quotientGrading) :
+    (I.projι x : ProjectiveSpectrum 𝒜).asHomogeneousIdeal =
+      x.asHomogeneousIdeal.comap I.quotientGradingMk := by
+  rw [projι, Proj.map_asHomogeneousIdeal]
+
+/-- The projective quotient embedding lies over the common coefficient ring. -/
+@[reassoc]
+theorem projι_toSpecCoeff :
+    I.projι ≫ Proj.toSpecCoeff 𝒜 = Proj.toSpecCoeff I.quotientGrading := by
+  rw [projι]
+  apply Proj.map_toSpecCoeff
+  intro r
+  apply Subtype.ext
+  change I.quotientGradingMk (algebraMap R A r) = algebraMap R (A ⧸ I.toIdeal) r
+  rw [quotientGradingMk_apply, Ideal.Quotient.mk_algebraMap]
+
 instance : IsClosedImmersion I.projι :=
   Proj.isClosedImmersion_map I.quotientGradingMk _ I.quotientGradingMk_surjective
 

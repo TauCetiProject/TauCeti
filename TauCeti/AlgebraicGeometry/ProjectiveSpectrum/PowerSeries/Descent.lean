@@ -14,9 +14,9 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 # Descent of the closed subscheme of a power-series image
 
 The homogeneous relations define an integral closed subscheme over the ground
-field. Over a perfect ground field its scalar extension to a complete valued
-field is the reduced closure of the analytic image. Over any ground field the closure maps
-to this model and, for finitely many coordinates, has the same dimension.
+field. Its scalar extension to a complete valued field is the reduced closure of the analytic
+image, since the formal homogeneous relation ideal remains prime after scalar extension.
+For finitely many coordinates this closure has the dimension of the ground-field model.
 
 ## References
 
@@ -79,11 +79,15 @@ theorem isIntegral_subscheme_weightedEvalImageIdeal :
 include hU hs in
 /-- The homogeneous quotient over the ground field has the analytic image
 closure as its scheme-theoretic inverse image. -/
-theorem comap_projectiveCoeffMap_ker_projι_homogeneousRelations [PerfectField K] :
+theorem comap_projectiveCoeffMap_ker_projι_homogeneousRelations :
     (homogeneousRelations K B).projι.ker.comap (projectiveCoeffMap σ K F) =
       weightedEvalImageIdeal B hn := by
-  rw [HomogeneousIdeal.ker_projι, comap_projectiveCoeffMap_projectiveVanishingIdeal,
-    weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn]
+  let J := homogeneousRelations F (fun i ↦ MvPowerSeries.map (algebraMap K F) (B i))
+  have hJ : J.toIdeal =
+      (homogeneousRelations K B).toIdeal.map (MvPolynomial.map (algebraMap K F)) :=
+    (map_homogeneousRelations_mvPowerSeries F B).symm
+  rw [comap_projectiveCoeffMap_ker_projι σ K F _ J hJ, HomogeneousIdeal.ker_projι,
+    weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn, hJ]
 
 include hU hs in
 /-- The closure has the dimension of the single ground-field model. -/
@@ -117,7 +121,7 @@ theorem weightedEvalImageMap_subschemeι :
 
 /-- The square exhibiting the analytic image closure as a base change of
 the closed subscheme defined by the homogeneous relations is cartesian. -/
-theorem isPullback_weightedEvalImageMap [PerfectField K] :
+theorem isPullback_weightedEvalImageMap :
     IsPullback (weightedEvalImageMap hU B hs hn)
       ((weightedEvalImageIdeal B hn).subschemeι ≫ Proj.toSpecCoeff (homogeneousSubmodule σ F))
       ((homogeneousRelations K B).projι.ker.subschemeι ≫

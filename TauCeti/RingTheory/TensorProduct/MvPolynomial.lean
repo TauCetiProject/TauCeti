@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.TensorProduct.IsIntegral
 
 /-!
@@ -41,6 +44,10 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 ## Main declarations
 
 * `MvPolynomial.isBaseChange_mapAlgHom` identifies extension of coefficients with base change.
+* `MvPolynomial.isBaseChange_quotientMap_mapAlgHom` identifies the quotient by extended equations
+  with the base change of the original quotient.
+* `MvPolynomial.apply_algebraTensorAlgEquiv_eq` compares linear coordinate equations and their
+  scalar extensions on arbitrary tensors.
 * `MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow`: the binomial expansion of
   `(u + a v) ^ i` on the tensor side.
 * `MvPolynomial.ext_lid_rTensor_lcoeff`: elements of `R[X_σ] ⊗[R] N` with the same coefficients
@@ -66,6 +73,68 @@ theorem isBaseChange_mapAlgHom (σ R A : Type*) [CommSemiring R] [CommSemiring A
     IsBaseChange A (mapAlgHom (σ := σ) (Algebra.ofId R A)).toLinearMap := by
   refine IsBaseChange.of_equiv (algebraTensorAlgEquiv R A).toLinearEquiv fun x ↦ ?_
   exact (algebraTensorAlgEquiv_tmul R A 1 x).trans (one_smul A _)
+
+/-- The quotient of a multivariate polynomial ring by an extended ideal realizes base change
+of the original quotient along the coefficient homomorphism. -/
+theorem isBaseChange_quotientMap_mapAlgHom {R S σ : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] (I : Ideal (MvPolynomial σ R)) (J : Ideal (MvPolynomial σ S))
+    (hJ : J = I.map (map (algebraMap R S))) :
+    IsBaseChange S (Ideal.quotientMapₐ (I := I) J (mapAlgHom (Algebra.ofId R S))
+      (by rw [hJ]; exact Ideal.le_comap_map)).toLinearMap := by
+  subst J
+  let e := algebraTensorAlgEquiv (σ := σ) R S
+  let J := I.map (Algebra.TensorProduct.includeRightRingHom (A := S) (R := R))
+  have he : I.map (map (algebraMap R S)) = J.map e.toRingHom := by
+    rw [show J = I.map (Algebra.TensorProduct.includeRightRingHom (A := S) (R := R)) from rfl,
+      Ideal.map_map]
+    apply congrArg (fun f : MvPolynomial σ R →+* MvPolynomial σ S ↦ I.map f)
+    apply RingHom.ext
+    intro p
+    change map (algebraMap R S) p = e (1 ⊗ₜ[R] p)
+    simp [e]
+  let q := Ideal.quotientEquivAlg J (I.map (map (algebraMap R S))) e he
+  refine IsBaseChange.of_equiv
+    ((Algebra.TensorProduct.tensorQuotientEquiv (R := R) S (MvPolynomial σ R) S I).trans
+      q).toLinearEquiv ?_
+  intro x
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+  change q ((Algebra.TensorProduct.tensorQuotientEquiv (R := R) S (MvPolynomial σ R) S I)
+      (1 ⊗ₜ[R] Ideal.Quotient.mk I p)) = _
+  rw [Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul]
+  change q (Ideal.Quotient.mk J ((1 : S) ⊗ₜ[R] p)) =
+    Ideal.quotientMapₐ (I.map (map (algebraMap R S)))
+      (mapAlgHom (Algebra.ofId R S)) Ideal.le_comap_map (Ideal.Quotient.mk I p)
+  have hq : q (Ideal.Quotient.mk J ((1 : S) ⊗ₜ[R] p)) =
+      Ideal.Quotient.mk (I.map (map (algebraMap R S))) (e (1 ⊗ₜ[R] p)) :=
+    Ideal.quotientEquivAlg_mk (I := J) (J := I.map (map (algebraMap R S))) e he _
+  rw [hq]
+  have hmap := Ideal.quotient_map_mkₐ (I := I) (I.map (map (algebraMap R S)))
+    (mapAlgHom (Algebra.ofId R S)) Ideal.le_comap_map (x := p)
+  rw [hmap, Ideal.Quotient.mkₐ_eq_mk]
+  simp [e]
+
+section LinearMap
+
+open TensorProduct
+
+variable {R S σ δ : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  (f : MvPolynomial σ R →ₗ[R] (δ → R)) (g : MvPolynomial σ S →ₗ[S] (δ → S))
+  (h : ∀ p i, g (map (algebraMap R S) p) i = algebraMap R S (f p i))
+include h
+
+/-- For compatible polynomial linear maps with scalar-valued coordinates, evaluation after
+changing coefficients agrees with tensoring the original linear map and taking a coordinate. -/
+theorem apply_algebraTensorAlgEquiv_eq (x : S ⊗[R] MvPolynomial σ R) (i : δ) :
+    g (algebraTensorAlgEquiv R S x) i =
+      TensorProduct.rid R S (piRightHom R S S (fun _ : δ ↦ R) (f.baseChange S x) i) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s p =>
+    rw [algebraTensorAlgEquiv_tmul, map_smul, Pi.smul_apply, h, LinearMap.baseChange_tmul,
+      piRightHom_tmul, TensorProduct.rid_tmul, smul_eq_mul, Algebra.smul_def, mul_comm]
+  | add x y hx hy =>
+    simp only [map_add, Pi.add_apply, hx, hy]
+
+end LinearMap
 
 section Binomial
 

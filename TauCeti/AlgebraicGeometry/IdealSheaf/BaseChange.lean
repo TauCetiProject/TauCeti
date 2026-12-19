@@ -11,7 +11,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
-import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
@@ -453,7 +452,7 @@ end TauCeti
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
-open AlgebraicGeometry TauCeti.AlgebraicGeometry
+open AlgebraicGeometry
 
 variable {L : Type u} [Field L] {S X Y : Scheme.{u}} {f : X ⟶ S}
   {h : Spec (.of L) ⟶ S} {g : Y ⟶ Spec (.of L)} {π : Y ⟶ X}
@@ -470,9 +469,7 @@ theorem comap_vanishingIdeal_of_geometricallyReduced
   have : AlgebraicGeometry.IsReduced (I.comap π).subscheme :=
     GeometricallyReduced.geometrically_isReduced (f := I.subschemeι ≫ f) h _ _ hp
   have hsupport : (I.comap π).support = Z.preimage π.continuous := by
-    rw [support_comap]
-    exact congrArg (fun S : TopologicalSpace.Closeds X ↦ S.preimage π.continuous)
-      (TopologicalSpace.Closeds.ext (coe_support_vanishingIdeal Z))
+    rw [support_comap, show I = vanishingIdeal Z from rfl, support_vanishingIdeal]
   rw [← hsupport]
   exact ((I.comap π).vanishingIdeal_support_of_isReduced).symm
 

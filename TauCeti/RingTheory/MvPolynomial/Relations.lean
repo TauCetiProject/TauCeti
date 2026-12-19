@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TensorProduct.MvPolynomial
+public import TauCeti.RingTheory.TensorProduct.MvPolynomial
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Flat.Equalizer
@@ -31,16 +31,6 @@ variable {R S σ δ : Type*} [CommRing R] [CommRing S] [Algebra R S]
   (h : ∀ p i, g (map (algebraMap R S) p) i = algebraMap R S (f p i))
 include h
 
-private theorem apply_algebraTensorAlgEquiv_eq (x : S ⊗[R] MvPolynomial σ R) (i : δ) :
-    g (algebraTensorAlgEquiv R S x) i =
-      TensorProduct.rid R S (piRightHom R S S (fun _ : δ ↦ R) (f.baseChange S x) i) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s p =>
-    rw [algebraTensorAlgEquiv_tmul, map_smul, Pi.smul_apply, h, LinearMap.baseChange_tmul,
-      piRightHom_tmul, TensorProduct.rid_tmul, smul_eq_mul, Algebra.smul_def, mul_comm]
-  | add x y hx hy =>
-    simp only [map_add, Pi.add_apply, hx, hy]
-
 /-- Under a projective scalar extension, the ideal cut out by a possibly infinite
 family of linear coefficient equations `f` extends to the ideal cut out by the
 scalar extensions `g` of those same equations, with compatibility given by `h`. -/
@@ -63,17 +53,14 @@ theorem map_ideal_of_linear_equations [Module.Projective R S]
       apply (TensorProduct.rid R S).injective
       rw [← apply_algebraTensorAlgEquiv_eq f g h, (hJ _).mp hp]
       simp only [map_zero, Pi.zero_apply]
-    clear hp
-    rw [Submodule.baseChange_eq_span] at hx
-    induction hx using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨q, hq, rfl⟩ := hy
-      rw [TensorProduct.mk_apply, algebraTensorAlgEquiv_tmul, one_smul]
-      exact Ideal.mem_map_of_mem _ ((hI _).mpr hq)
-    | zero => rw [map_zero]; exact zero_mem _
-    | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-    | smul s x _ hx =>
-      rw [map_smul, Algebra.smul_def]
-      exact Ideal.mul_mem_left _ _ hx
+    have hle : (LinearMap.ker f).baseChange S ≤
+        ((I.map (map (algebraMap R S))).restrictScalars S).comap
+          (algebraTensorAlgEquiv R S).toLinearMap := by
+      rw [Submodule.baseChange_le_iff_le_comap]
+      intro q hq
+      change algebraTensorAlgEquiv R S (1 ⊗ₜ[R] q) ∈ I.map (map (algebraMap R S))
+      rw [algebraTensorAlgEquiv_tmul, one_smul]
+      exact Ideal.mem_map_of_mem _ ((hI _).mpr (LinearMap.mem_ker.mp hq))
+    exact hle hx
 
 end MvPolynomial
