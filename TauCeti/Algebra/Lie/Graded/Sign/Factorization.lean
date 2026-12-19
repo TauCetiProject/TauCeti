@@ -221,6 +221,24 @@ theorem signFactorizationEquiv_symm_one (k : ℕ) :
   simpa using d.signFactorizationEquiv_symm_of_mem ℒ θ
     ((d.truncatedSignSubgroup ℒ θ k s).one_mem) s
 
+/-- A homomorphism preserving each sign subgroup carries sign factors to sign factors. -/
+theorem signFactorizationEquiv_symm_natural {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    [LieAlgebra ℚ L'] [IsScalarTower ℚ R L'] {ℳ : N → Submodule R L'}
+    [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+    {k l : ℕ} (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ t, Set.MapsTo φ (d.truncatedSignSubgroup ℒ θ l t)
+      (d.truncatedSignSubgroup ℳ θ k t))
+    (a : BCHGroup (d.truncatedLie ℒ l)) (s : SignType) :
+    φ ((d.signFactorizationEquiv ℒ θ l).symm a s : BCHGroup (d.truncatedLie ℒ l)) =
+      ((d.signFactorizationEquiv ℳ θ k).symm (φ a) s : BCHGroup (d.truncatedLie ℳ k)) := by
+  let b := (d.signFactorizationEquiv ℒ θ l).symm a
+  let c (t : SignType) : d.truncatedSignSubgroup ℳ θ k t := ⟨φ (b t), hφ t (b t).property⟩
+  have he : c = (d.signFactorizationEquiv ℳ θ k).symm (φ a) := by
+    apply (d.signFactorizationEquiv ℳ θ k).eq_symm_apply.mpr
+    have hb := congrArg φ ((d.signFactorizationEquiv ℒ θ l).apply_symm_apply a)
+    simpa only [signFactorizationEquiv_apply, c, b, map_mul] using hb
+  exact congrArg (fun x => (x s : BCHGroup (d.truncatedLie ℳ k))) he
+
 /-- Taking a sign factor commutes with lowering the degree cutoff. -/
 @[simp]
 theorem truncationMap_signFactorizationEquiv_symm {k l : ℕ} (h : k ≤ l)
@@ -229,17 +247,10 @@ theorem truncationMap_signFactorizationEquiv_symm {k l : ℕ} (h : k ≤ l)
         ((d.signFactorizationEquiv ℒ θ l).symm a s : BCHGroup (d.truncatedLie ℒ l)) =
       ((d.signFactorizationEquiv ℒ θ k).symm
         (BCHGroup.truncationMap d ℒ h a) s : BCHGroup (d.truncatedLie ℒ k)) := by
-  let b := (d.signFactorizationEquiv ℒ θ l).symm a
-  let c (t : SignType) : d.truncatedSignSubgroup ℒ θ k t :=
-    ⟨BCHGroup.truncationMap d ℒ h (b t), by
-      rw [← d.map_truncatedSignSubgroup ℒ θ h t]
-      exact Subgroup.mem_map_of_mem _ (b t).property⟩
-  have he : c = (d.signFactorizationEquiv ℒ θ k).symm (BCHGroup.truncationMap d ℒ h a) := by
-    apply (d.signFactorizationEquiv ℒ θ k).eq_symm_apply.mpr
-    have hb := congrArg (BCHGroup.truncationMap d ℒ h)
-      ((d.signFactorizationEquiv ℒ θ l).apply_symm_apply a)
-    simpa only [signFactorizationEquiv_apply, c, b, map_mul] using hb
-  exact congrArg (fun x => (x s : BCHGroup (d.truncatedLie ℒ k))) he
+  refine d.signFactorizationEquiv_symm_natural ℒ θ (BCHGroup.truncationMap d ℒ h) ?_ a s
+  intro t x hx
+  rw [← d.map_truncatedSignSubgroup ℒ θ h t]
+  exact Subgroup.mem_map_of_mem _ hx
 
 /-- Degree-preserving graded Lie maps commute with the finite sign factors. -/
 @[simp]
@@ -254,22 +265,17 @@ theorem map_signFactorizationEquiv_symm {L' : Type*} [LieRing L'] [LieAlgebra R 
         (BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
           g) t : BCHGroup (d.truncatedLie ℳ k)) := by
   let F := BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
-  let a := (d.signFactorizationEquiv ℒ θ k).symm g
   have hf (n) (y) (hy : y ∈ d.truncatedGrading ℒ k n) :
       f.truncatedMap k (PositiveDegreeMap.id_modulus k).le y ∈ d.truncatedGrading ℳ k n := by
     simpa only [PositiveDegreeMap.id_apply] using
       f.truncatedMap_mem k (PositiveDegreeMap.id_modulus k).le hy
-  let b (u : SignType) : d.truncatedSignSubgroup ℳ θ k u :=
-    ⟨F (a u), (d.mem_truncatedSignSubgroup ℳ θ).mpr <| by
-      rw [BCHGroup.log_map, LieHom.restrictScalars_apply]
-      exact map_mem_signSubalgebra (d.truncatedGrading ℒ k) θ
-        (d.truncatedGrading ℳ k)
-        (f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).toLinearMap.toAddMonoidHom hf
-        ((d.mem_truncatedSignSubgroup ℒ θ).mp (a u).property)⟩
-  have hb : b = (d.signFactorizationEquiv ℳ θ k).symm (F g) := by
-    apply (d.signFactorizationEquiv ℳ θ k).eq_symm_apply.mpr
-    have ha := congrArg F ((d.signFactorizationEquiv ℒ θ k).apply_symm_apply g)
-    simpa only [PositiveDegrees.signFactorizationEquiv_apply, b, a, map_mul] using ha
-  exact congrArg (fun c => (c t : BCHGroup (d.truncatedLie ℳ k))) hb
+  refine d.signFactorizationEquiv_symm_natural ℒ θ F ?_ g t
+  intro u x hx
+  apply (d.mem_truncatedSignSubgroup ℳ θ).mpr
+  rw [BCHGroup.log_map, LieHom.restrictScalars_apply]
+  exact map_mem_signSubalgebra (d.truncatedGrading ℒ k) θ
+    (d.truncatedGrading ℳ k)
+    (f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).toLinearMap.toAddMonoidHom hf
+    ((d.mem_truncatedSignSubgroup ℒ θ).mp hx)
 
 end TauCeti.PositiveDegrees

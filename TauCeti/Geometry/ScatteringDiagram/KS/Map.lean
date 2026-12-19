@@ -87,6 +87,13 @@ def map (D : KSComplex s d ℒ C k)
       (D.label P)
   label_mem P := s.map_labelSubgroup_le f (P : Set V) k (Subgroup.mem_map_of_mem _ (D.label_mem P))
 
+/-- Changing coefficients preserves heterogeneous equality over equal complexes. -/
+theorem map_heq_of_heq (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
+    {D : KSComplex s d ℒ C k} {D' : KSComplex s d ℒ E k}
+    (hc : C = E) (hD : HEq D D') : HEq (D.map f) (D'.map f) := by
+  subst hc
+  rw [eq_of_heq hD]
+
 /-- Coefficient change retains coorienting degrees. -/
 @[simp]
 theorem map_degree (D : KSComplex s d ℒ C k)

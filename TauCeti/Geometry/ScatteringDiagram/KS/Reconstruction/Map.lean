@@ -157,6 +157,7 @@ theorem levelClass_mapClass (k : ℕ)
   induction D using Quotient.inductionOn with
   | h D =>
     rw [mapClass_mk, levelClass_mk, levelClass_mk, KSComplex.mapClass_mk]
+    -- The exposed body of mapDiagram identifies the complex and its dependent level together.
     rfl
 
 end CompletedDiagram
@@ -196,11 +197,7 @@ theorem mapDiagram_reconstruct
   subst hk
   have hL := d.reconstruct_level_heq s ℒ g k₁
   have hR := d.reconstruct_level_heq s ℳ (f.completedMap g) k₁
-  have hmap : ∀ {C₁ C₂ : FinitePolyhedralComplex h} {D₁ : KSComplex s d ℒ C₁ k₁}
-      {D₂ : KSComplex s d ℒ C₂ k₁}, C₁ = C₂ → HEq D₁ D₂ → HEq (D₁.map f) (D₂.map f) := by
-    rintro C _ D₁ D₂ rfl hD
-    rw [eq_of_heq hD]
-  refine (hmap (d.reconstruct_complex s ℒ g k₁) hL).trans ?_
+  refine (KSComplex.map_heq_of_heq f (d.reconstruct_complex s ℒ g k₁) hL).trans ?_
   rw [d.map_reconstructFinite s f (projection k₁ g),
     ← f.projection_completedMap_of_le (PositiveDegreeMap.id_modulus k₁).le g]
   exact hR.symm
