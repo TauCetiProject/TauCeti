@@ -35,7 +35,8 @@ Bessel group** `R(𝔸) ⊆ G(s)`: the `g` whose rational coordinates `x g x⁻�
   coordinates; those of `x⁻¹ γ x` are images of `γ` (`coe_*GradedCoords_rationalEmbedding`).
 * `TauCeti.FramedHermitianSpace.exists_gradedCoords_eq`: the graded coordinates at the infinite and
   finite places are jointly surjective; `TauCeti.FramedHermitianSpace.ofGradedCoords` is the
-  element with given graded coordinates, and depends continuously on them.
+  element with given graded coordinates, inverse to them (`ofGradedCoords_gradedCoords`), and
+  depends continuously on them.
 * `TauCeti.FramedHermitianSpace.continuous_infiniteGradedCoords`, `continuous_finiteGradedCoords`:
   the coordinates are continuous; `isClosed_besselGroup`: `R(𝔸)` is closed in `G(s)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_mem_besselGroup_iff`,
@@ -135,6 +136,11 @@ def ofGradedCoords :
       unitaryGroupOf (gradedGram X m (algebraMap E 𝔸ᶠ[E] N))) :
     V.finiteGradedCoords Y (V.ofGradedCoords Y u) = u.2 := by
   ext : 3; simp [ofGradedCoords, mul_assoc]
+
+/-- An element of `G(s)` is the element with its own graded coordinates. -/
+@[simp] theorem ofGradedCoords_gradedCoords (g : adelicUnitaryGroup E s) :
+    V.ofGradedCoords Y (V.infiniteGradedCoords Y g, V.finiteGradedCoords Y g) = g :=
+  V.ext_gradedCoords Y (by simp) (by simp)
 
 /-- The element with given graded coordinates depends continuously on them. -/
 theorem continuous_ofGradedCoords : Continuous (V.ofGradedCoords Y) := by

@@ -50,8 +50,6 @@ the row entries `(u - 1)_{q,X}` needed when averaging on the Bessel group.
   unipotent group of the grades.
 * `TauCeti.exists_mem_gradedUnipotent_val_eq_siegelTransvection`: the Eichler map with
   `ς = h(y, y) / 2` is the matrix of an element of the unipotent group of the grades.
-* `TauCeti.mul_apply_eq_add_of_mem_gradedUnipotent`: entries of products of unipotent elements
-  in adjacent grades add up.
 * `TauCeti.gradedRowTransvection`: the row transvection `S(x, -y, -h(y, y) / 2)` of `y : X → R`,
   with `TauCeti.gradedRowTransvection_mem_gradedUnipotent`, its row entries
   `TauCeti.gradedRowTransvection_apply_inr_inl` and its continuity
@@ -161,29 +159,11 @@ theorem exists_mem_gradedUnipotent_val_eq_siegelTransvection [Invertible (2 : R)
 
 end CommRing
 
-/-! ### Rows of unipotent elements and row transvections -/
+/-! ### Row transvections -/
 
 section RowTransvection
 
-variable [CommRing R] [StarRing R]
-
-/-- **Entries of a product of unipotent elements in adjacent grades.** If `A` and `B` lie in the
-unipotent group of the grades, then the entry of `A B` at `(i, j)`, with `i ≠ j` and
-`grade i < grade j + 2`, is the sum of the entries of `A` and of `B` there. -/
-theorem mul_apply_eq_add_of_mem_gradedUnipotent {A B : unitaryGroupOf (gradedGram X s N)}
-    (hA : A ∈ gradedUnipotent X s N) (hB : B ∈ gradedUnipotent X s N) {i j : X ⊕ Fin s}
-    (hij : i ≠ j) (h : gradedGrade X s i < gradedGrade X s j + 2) :
-    (A * B).val.val i j = A.val.val i j + B.val.val i j := by
-  -- `A B - 1 = (A - 1) (B - 1) + (A - 1) + (B - 1)`, and `(A - 1) (B - 1)` raises grades by `2`.
-  have h₂ := (mem_gradedUnipotent_iff_raisesDegree.1 hA).mul
-    (mem_gradedUnipotent_iff_raisesDegree.1 hB)
-  have e : (A * B).val.val = (A.val.val - 1) * (B.val.val - 1) + A.val.val + B.val.val - 1 := by
-    simp only [Subgroup.coe_mul, Units.val_mul]
-    noncomm_ring
-  rw [e, Matrix.sub_apply, Matrix.add_apply, Matrix.add_apply, h₂.apply_eq_zero (by omega),
-    one_apply_ne hij, zero_add, sub_zero]
-
-variable [Invertible (2 : R)] (hJ : (gradedGram X s N).IsHermitian)
+variable [CommRing R] [StarRing R] [Invertible (2 : R)] (hJ : (gradedGram X s N).IsHermitian)
   {x : X ⊕ Fin s → R} (hx : ∀ p, gradedGrade X s p ≤ 0 → x p = 0)
 
 omit [StarRing R] [Fintype X] [DecidableEq X] [Invertible (2 : R)] in
