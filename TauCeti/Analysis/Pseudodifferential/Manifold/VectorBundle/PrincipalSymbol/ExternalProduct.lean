@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Prod
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.DirectSum
+import TauCeti.Algebra.Order.Ring.WeightedSquares
 import TauCeti.Analysis.InnerProductSpace.ExternalProductBlock.LinearMap
 import TauCeti.LinearAlgebra.Isomorphisms
 
@@ -342,28 +343,6 @@ theorem sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotange
   simpa using smul_add_smul_comp_smul_add_smul_sectionExternalProductCotangentSymbol χ q₁ q₂ χ q₁ q₂
     hq₁0 hq₂0 hq₁0 hq₂0 ha ha' hb hb' 0 p ζ
 
-/-- If `cᵢ = 0` or `sᵢ > 0` for each `i`, and one of the `cᵢ` is at least `1 / 2`, then
-`c₁² s₁ + c₂² s₂ > 0`. -/
-private theorem sq_mul_add_sq_mul_pos {c₁ c₂ s₁ s₂ : ℝ} (h₁ : c₁ = 0 ∨ 0 < s₁)
-    (h₂ : c₂ = 0 ∨ 0 < s₂) (hc : 1 / 2 ≤ c₁ ∨ 1 / 2 ≤ c₂) : 0 < c₁ ^ 2 * s₁ + c₂ ^ 2 * s₂ := by
-  have h₁' : 0 ≤ c₁ ^ 2 * s₁ := by
-    rcases h₁ with rfl | h
-    · simp
-    · positivity
-  have h₂' : 0 ≤ c₂ ^ 2 * s₂ := by
-    rcases h₂ with rfl | h
-    · simp
-    · positivity
-  rcases hc with hc | hc
-  · have : 0 < s₁ := h₁.resolve_left (by linarith)
-    have : 0 < c₁ := by linarith
-    have : 0 < c₁ ^ 2 * s₁ := by positivity
-    linarith
-  · have : 0 < s₂ := h₂.resolve_left (by linarith)
-    have : 0 < c₂ := by linarith
-    have : 0 < c₂ ^ 2 * s₂ := by positivity
-    linarith
-
 omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
   [∀ y, TopologicalSpace (F₁ y)] in
 /-- **Cut-off external products of the same factors are joined by elliptic symbols.** Let `a`,
@@ -443,8 +422,9 @@ theorem bijective_smul_add_smul_sectionExternalProductCotangentSymbol
     · rcases χ'.apply_div_add_eq_one_or (hd hq₁0' hq₁pos' hq₂0' hq₂pos').ne' with h | h
       · exact .inl (by rw [h]; nlinarith)
       · exact .inr (by rw [h]; nlinarith)
+  have hc0 := hc.imp (fun h ↦ (one_half_pos.trans_le h).ne') fun h ↦ (one_half_pos.trans_le h).ne'
   exact LinearMap.bijective_of_comp_eq_smul
-    (Complex.ofReal_ne_zero.2 (sq_mul_add_sq_mul_pos hc₁ hc₂ hc).ne').isUnit hNM hMN
+    (Complex.ofReal_ne_zero.2 (sq_mul_add_sq_mul_pos hc₁ hc₂ hc0).ne').isUnit hNM hMN
 
 end Segment
 
