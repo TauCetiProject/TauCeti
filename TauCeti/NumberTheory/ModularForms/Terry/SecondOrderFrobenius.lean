@@ -498,6 +498,71 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
   simpa only [modularOrdinaryFirstCoeff, modularOrdinaryZeroCoeff] using h
 
 
+/-- The exponential cusp coordinate locally inverts its logarithmic lift on the slit plane. -/
+private theorem invQParam_qParam_eventuallyEq {q : ℂ} (hq : q ∈ slitPlane) :
+    (fun z ↦ Function.Periodic.invQParam 1 (Function.Periodic.qParam 1 z))
+      =ᶠ[𝓝 (Function.Periodic.invQParam 1 q)] id := by
+  have hmul : (2 * π * I) * Function.Periodic.invQParam 1 q = Complex.log q := by
+    simp only [Function.Periodic.invQParam, Complex.ofReal_one]
+    field_simp
+  have hlow : -π < ((2 * π * I) * Function.Periodic.invQParam 1 q).im := by
+    rw [hmul]
+    exact Complex.neg_pi_lt_log_im q
+  have hhigh : ((2 * π * I) * Function.Periodic.invQParam 1 q).im < π := by
+    rw [hmul, Complex.log_im]
+    apply Complex.arg_lt_pi_iff.mpr
+    exact (mem_slitPlane_iff.mp hq).imp le_of_lt id
+  have hc : Continuous (fun z : ℂ ↦ ((2 * π * I) * z).im) :=
+    Complex.continuous_im.comp (continuous_const.mul continuous_id)
+  have helow := continuousAt_const.eventually_lt hc.continuousAt hlow
+  have hehigh := hc.continuousAt.eventually_lt continuousAt_const hhigh
+  filter_upwards [helow, hehigh] with z hzlow hzhigh
+  simp only [Function.Periodic.invQParam, Function.Periodic.qParam, Complex.ofReal_one, div_one]
+  rw [Complex.log_exp hzlow hzhigh.le]
+  change 1 / (2 * ↑π * I) * (2 * ↑π * I * z) = z
+  field_simp
+
+/-- Analyticity of the logarithmic cusp pullback implies analyticity of the original germ. -/
+private theorem analyticAt_of_comp_invQParam {f : ℂ → ℂ} {q : ℂ} (hq : q ∈ slitPlane)
+    (hf : AnalyticAt ℂ (f ∘ Function.Periodic.invQParam 1) q) :
+    AnalyticAt ℂ f (Function.Periodic.invQParam 1 q) := by
+  have hqp : AnalyticAt ℂ (Function.Periodic.qParam 1) (Function.Periodic.invQParam 1 q) :=
+    Complex.analyticAt_iff_eventually_differentiableAt.mpr
+      (Eventually.of_forall (fun _ ↦ Function.Periodic.differentiable_qParam.differentiableAt))
+  have hcomp := hf.comp_of_eq hqp
+    (Function.Periodic.qParam_right_inv one_ne_zero (slitPlane_ne_zero hq))
+  apply hcomp.congr
+  filter_upwards [invQParam_qParam_eventuallyEq hq] with z hz
+  simp only [Function.comp_apply, hz, id_eq]
+
+
+/-- The supplied series identifies an analytic cusp germ on exactly the original open domain. -/
+private theorem analyticAt_cusp_of_series {F : ℍ → ℂ} {w : ℂ → ℂ} {r : ℝ} {q : ℂ}
+    (hd : DifferentiableOn ℂ w {z | z ∈ slitPlane ∧ ‖z‖ < r})
+    (heq : Set.EqOn (UpperHalfPlane.cuspFunction 1 F) w
+      {z | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1})
+    (hq : q ∈ slitPlane) (hqr : ‖q‖ < r) (hq1 : ‖q‖ < 1) :
+    AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q := by
+  have hopen : IsOpen {z : ℂ | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1} :=
+    isOpen_slitPlane.inter ((isOpen_lt continuous_norm continuous_const).inter
+      (isOpen_lt continuous_norm continuous_const))
+  have hdiff : DifferentiableOn ℂ w {z | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1} :=
+    hd.mono (by intro z hz; exact ⟨hz.1, hz.2.1⟩)
+  exact (hdiff.congr heq).analyticOnNhd hopen q ⟨hq, hqr, hq1⟩
+
+
+/-- The local exponential inverse transfers a supplied analytic cusp germ back to its lift. -/
+private theorem analyticAt_lift_of_analyticAt_cuspPullback {F : ℍ → ℂ} {q : ℂ}
+    (hcusp : AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q) (hq : q ∈ slitPlane) :
+    AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q) := by
+  have hcomp : AnalyticAt ℂ ((F ∘ UpperHalfPlane.ofComplex) ∘
+      Function.Periodic.invQParam 1) q := by
+    apply hcusp.congr
+    filter_upwards [eventually_ne_nhds (slitPlane_ne_zero hq)] with z hz
+    simpa only [Function.comp_apply] using
+      TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hz F
+  exact analyticAt_of_comp_invQParam hq hcomp
+
 /-- A locally equal ordinary solution transfers both differentiability and its Serre equation. -/
 private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} {w : ℂ → ℂ}
     {q : ℂ} (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex)
@@ -521,13 +586,12 @@ private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} 
   rw [hsecond hmem, hderiv hmem, heq hmem]
   exact hode
 
-/-- If the cusp pullback of a given holomorphic `F` agrees with the Frobenius series
+/-- If the cusp pullback of a given `F` agrees with the Frobenius series
 on the slit disc of radius `min r 1`, then the coefficient series is summable
 for `‖q‖ < r` and `F` satisfies the Serre equation at the corresponding lifts
 near the cusp. -/
 theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ} {r : ℝ}
-    {fs gs a : ℕ → ℂ} (hF : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-      AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
+    {fs gs a : ℕ → ℂ}
     (hf : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun s ↦ fs s * q ^ s) (q * modularOrdinaryFirstCoeff k B₁ q))
     (hg : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
@@ -554,12 +618,17 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
       (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
       (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
       hroot ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
+    have hcusp : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+        AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q := by
+      intro q hq hqr hq1
+      apply analyticAt_cusp_of_series (by simpa using hreg.2.1)
+        (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) hq hqr hq1
     refine ⟨by simpa using hreg.1, ?_, ?_⟩
     · intro q hq
-      exact (analyticAt_cuspPullback_of_lift
-        (hF q hq.1 hq.2.1 hq.2.2) hq.1).differentiableAt.differentiableWithinAt
+      exact (hcusp q hq.1 hq.2.1 hq.2.2).differentiableAt.differentiableWithinAt
     · intro q hq hqr hq1
-      apply (transfer_of_ordinary_germ k (hF q hq hqr hq1) hq hqr hq1
+      apply (transfer_of_ordinary_germ k
+        (analyticAt_lift_of_analyticAt_cuspPullback (hcusp q hq hqr hq1) hq) hq hqr hq1
         (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
       simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
   · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
@@ -568,13 +637,12 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
       fun q hq ↦ False.elim (hnot q hq.2.1),
       fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
 
-/-- If the cusp pullback of a given holomorphic `F` agrees with the resonant
+/-- If the cusp pullback of a given `F` agrees with the resonant
 Frobenius expression on the slit disc of radius `min r 1`, then the `b` coefficient
 series is summable for `‖q‖ < r` and `F` satisfies the Serre equation at the
 corresponding lifts near the cusp. -/
 theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
-    {B₁ B₀ F : ℍ → ℂ} {r : ℝ} {fs gs a b : ℕ → ℂ} (hF : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-      AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
+    {B₁ B₀ F : ℍ → ℂ} {r : ℝ} {fs gs a b : ℕ → ℂ}
     (hf : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun s ↦ fs s * q ^ s) (q * modularOrdinaryFirstCoeff k B₁ q))
     (hg : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
@@ -610,12 +678,17 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       hroot hN ha hb hb'
       (w := fun q ↦ q ^ α₂ * (∑' s, b s * q ^ s) +
         c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) (by simp)
+    have hcusp : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+        AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q := by
+      intro q hq hqr hq1
+      apply analyticAt_cusp_of_series (by simpa using hreg.2.1)
+        (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) hq hqr hq1
     refine ⟨by simpa using hreg.1, ?_, ?_⟩
     · intro q hq
-      exact (analyticAt_cuspPullback_of_lift
-        (hF q hq.1 hq.2.1 hq.2.2) hq.1).differentiableAt.differentiableWithinAt
+      exact (hcusp q hq.1 hq.2.1 hq.2.2).differentiableAt.differentiableWithinAt
     · intro q hq hqr hq1
-      apply (transfer_of_ordinary_germ k (hF q hq hqr hq1) hq hqr hq1
+      apply (transfer_of_ordinary_germ k
+        (analyticAt_lift_of_analyticAt_cuspPullback (hcusp q hq hqr hq1) hq) hq hqr hq1
         (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
       simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
   · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
