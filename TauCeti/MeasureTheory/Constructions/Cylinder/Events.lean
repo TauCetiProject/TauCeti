@@ -32,6 +32,8 @@ moves the σ-algebras of events depending on the coordinates outside a finite se
   `cylinderEvents Δ₁` and `cylinderEvents Δ₂`.
 * `Measurable.dependsOn_of_cylinderEvents`, `MeasurableSet.dependsOn_of_cylinderEvents`: functions
   and events measurable for `cylinderEvents Δ` depend only on the coordinates in `Δ`.
+* `DependsOn.measurable`: a function of finitely many countable coordinates with measurable
+  singletons is measurable.
 * `TauCeti.MeasureTheory.measurableSet_cylinderEvents_iff_dependsOn`: conversely, a measurable
   event depending only on the coordinates in `Δ` is measurable for `cylinderEvents Δ`.
 * `TauCeti.MeasureTheory.comap_comp_cylinderEvents`: the pullback of `cylinderEvents Δ` along
@@ -110,6 +112,18 @@ coordinates in `Δ`. -/
 theorem MeasurableSet.dependsOn_of_cylinderEvents {s : Set (∀ i, X i)}
     (hs : MeasurableSet[cylinderEvents Δ] s) : DependsOn (· ∈ s) Δ :=
   (@measurable_mem _ _ (cylinderEvents Δ) |>.2 hs).dependsOn_of_cylinderEvents
+
+/-- A function of finitely many coordinates, each ranging over a countable space with measurable
+singletons, is measurable for the product σ-algebra. -/
+theorem DependsOn.measurable [∀ i, Countable (X i)] [∀ i, MeasurableSingletonClass (X i)]
+    {Z : Type*} [MeasurableSpace Z] {f : (∀ i, X i) → Z} (hf : DependsOn f Δ) (hΔ : Δ.Finite) :
+    Measurable f := by
+  have : Finite Δ := hΔ.to_subtype
+  rcases isEmpty_or_nonempty (∀ i, X i) with _ | ⟨⟨x⟩⟩
+  · exact measurable_of_empty f
+  have : Nonempty Z := ⟨f x⟩
+  obtain ⟨g, rfl⟩ := dependsOn_iff_exists_comp.mp hf
+  exact (measurable_of_countable g).comp (Measurable.of_eval fun _ ↦ measurable_pi_apply _)
 
 namespace TauCeti
 

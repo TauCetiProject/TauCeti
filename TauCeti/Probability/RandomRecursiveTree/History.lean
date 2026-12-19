@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Arborescence
 public import Mathlib.Logic.Function.DependsOn
-public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 
 /-!
 # Histories of growing recursive trees
@@ -172,16 +172,9 @@ theorem dependsOn_depth (i : ℕ) : DependsOn (fun h : History ↦ h.depth i) (S
       exact ih _ (Nat.lt_succ_of_le (Nat.lt_succ_iff.mp (h k).isLt))
         fun j hj ↦ hgh j (Set.mem_Iio.mpr (lt_trans (Set.mem_Iio.mp hj) (h k).isLt))
 
-/-- A function of a finite prefix of the history is measurable for the product σ-algebra. -/
-private theorem measurable_of_dependsOn {β : Type*} [MeasurableSpace β] {f : History → β}
-    {m : ℕ} (hf : DependsOn f (Set.Iio m)) : Measurable f := by
-  have : Nonempty β := ⟨f fun _ ↦ 0⟩
-  obtain ⟨g, rfl⟩ := dependsOn_iff_exists_comp.mp hf
-  exact (measurable_of_countable g).comp (Measurable.of_eval fun _ ↦ measurable_pi_apply _)
-
 /-- The depth of a fixed label is a measurable function of the history. -/
 theorem measurable_depth (i : ℕ) : Measurable fun h : History ↦ h.depth i :=
-  measurable_of_dependsOn (dependsOn_depth i)
+  (dependsOn_depth i).measurable (Set.finite_Iio i)
 
 /-- The number of children of the label `i` among the labels `1, …, n`, that is, in the tree
 at time `n`. It vanishes when `i` is not yet born or has no children. -/
@@ -230,7 +223,7 @@ theorem dependsOn_children (n i : ℕ) :
 /-- The number of children of a fixed label at a fixed time is a measurable function of the
 history. -/
 theorem measurable_children (n i : ℕ) : Measurable fun h : History ↦ h.children n i :=
-  measurable_of_dependsOn (dependsOn_children n i)
+  (dependsOn_children n i).measurable (Set.finite_Iio n)
 
 /-- The parent map restricted to the labels `0, …, n`. -/
 def parentFin (h : History) (n : ℕ) (i : Fin (n + 1)) : Fin (n + 1) :=

@@ -97,8 +97,8 @@ theorem IsArborescence.parentEdgeEquiv_apply (hp : IsArborescence r p) (v : {v :
 
 /-- **Distances to the root.** If `d` vanishes at `r` and increases by one along every parent
 arc `v → p v` with `v ≠ r`, then `d v` is the graph distance from `r` to `v` in the parent graph.
-Such a height function exists exactly for arborescences, where `d v` counts the parent steps
-from `v` to `r`. -/
+Such a height function exists exactly when iterating `p` from every vertex reaches `r`, in
+particular for arborescences, and then `d v` counts the parent steps from `v` to `r`. -/
 theorem dist_parentGraph_root {d : V → ℕ} (hr : d r = 0)
     (hd : ∀ v, v ≠ r → d v = d (p v) + 1) (v : V) :
     (parentGraph r p).dist r v = d v := by
