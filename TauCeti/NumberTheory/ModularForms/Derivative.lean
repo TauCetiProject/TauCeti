@@ -24,7 +24,8 @@ namespace TauCeti.UpperHalfPlane
 /-- The Euler derivative at positive width is the width times the normalized derivative. -/
 theorem mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
     (w : ℝ) (hw : 0 < w) {F : ℍ → ℂ}
-    (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {q : ℂ}
+    {q : ℂ} (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam w q)))
     (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
     q * deriv (_root_.UpperHalfPlane.cuspFunction w F) q =
       (w : ℂ) * Derivative.normalizedDerivOfComplex F

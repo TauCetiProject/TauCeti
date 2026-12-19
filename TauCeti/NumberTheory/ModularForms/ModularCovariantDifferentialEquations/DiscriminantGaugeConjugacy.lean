@@ -183,7 +183,7 @@ private theorem shifted_serre_next_on_slit
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have hmd := hserre.mdifferentiable hJ₀ j
   have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
-    1 zero_lt_one hmd hq hq₁
+    1 zero_lt_one hmd.mdifferentiableAt hq hq₁
   simp only [Complex.ofReal_one, one_mul] at hraw
   rw [Filter.EventuallyEq.deriv_eq hnear] at hraw
   have hpderiv : deriv (fun z ↦ cuspPrefactor n r z * v z) q =

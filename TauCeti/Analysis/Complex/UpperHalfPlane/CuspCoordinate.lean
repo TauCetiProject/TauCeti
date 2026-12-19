@@ -268,8 +268,9 @@ theorem hasDerivAt_invQParam (w : ℝ) {q : ℂ} (hq : q ∈ Complex.slitPlane) 
   exact (Complex.hasDerivAt_log hq).const_mul ((w : ℂ) / (2 * Real.pi * Complex.I))
 
 /-- Differentiate a holomorphic function along a positive-width logarithmic cusp coordinate. -/
-theorem hasDerivAt_cuspFunction (w : ℝ) (hw : 0 < w) {F : ℍ → ℂ}
-    (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {q : ℂ}
+theorem hasDerivAt_cuspFunction (w : ℝ) (hw : 0 < w) {F : ℍ → ℂ} {q : ℂ}
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam w q)))
     (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
     HasDerivAt (_root_.UpperHalfPlane.cuspFunction w F)
       (deriv (F ∘ _root_.UpperHalfPlane.ofComplex) (Function.Periodic.invQParam w q) *
@@ -277,7 +278,7 @@ theorem hasDerivAt_cuspFunction (w : ℝ) (hw : 0 < w) {F : ℍ → ℂ}
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hw hq1 hq0
   have hdiff := _root_.UpperHalfPlane.mdifferentiableAt_iff.mp
-    (hF (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam w q)))
+    hF
   rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos him] at hdiff
   apply (hdiff.hasDerivAt.comp q (hasDerivAt_invQParam w hq)).congr_of_eventuallyEq
   filter_upwards [eventually_ne_nhds hq0] with z hz0
