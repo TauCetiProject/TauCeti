@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.Algebra.Structures
+public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
 public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
@@ -30,15 +31,23 @@ describes its extended charts, and `TauCeti.nonempty_chartedSpace_prod` charts `
 When `M` and `N` are `C^r` manifolds, these composite charts make `M × N` a `C^r` manifold
 modelled on `EuclideanSpace 𝕜 (Fin (n + m))` (`TauCeti.isManifold_prodEuclideanChartedSpace`), and
 the identity map is a `C^r` diffeomorphism between `TauCeti.prodEuclideanChartedSpace` and the
-native product charted space (`TauCeti.prodEuclideanDiffeomorph`); in particular the inclusions of
-the factors and the projections onto them are `C^r`
+native product charted space (`TauCeti.prodEuclideanDiffeomorph`); in particular a map into
+`M × N` is `C^r` when its components are (`TauCeti.contMDiff_prodMk_prodEuclideanChartedSpace`),
+and the inclusions of the factors and the projections onto them are `C^r`
 (`TauCeti.contMDiff_prodMk_left_prodEuclideanChartedSpace`,
 `TauCeti.contMDiff_prodMk_right_prodEuclideanChartedSpace`,
 `TauCeti.contMDiff_fst_prodEuclideanChartedSpace`,
-`TauCeti.contMDiff_snd_prodEuclideanChartedSpace`). The charts are the change of
+`TauCeti.contMDiff_snd_prodEuclideanChartedSpace`). For products of actions, the maps
+`((g, h), (x, y)) ↦ (g, x)` and `((g, h), (x, y)) ↦ (h, y)` out of `(G × H) × (M × N)` are `C^r`
+(`TauCeti.contMDiff_prodMap_fst_fst_prodEuclideanChartedSpace`,
+`TauCeti.contMDiff_prodMap_snd_snd_prodEuclideanChartedSpace`), hence so is the moved base point
+`((g, h), (x, y)) ↦ (u g x, u' h y)` of two smooth actions
+(`TauCeti.contMDiff_prodMk_uncurry_prodEuclideanChartedSpace`). The charts are the change of
 model (`Homeomorph.chartedSpaceComp`) along the diffeomorphism of models
 `TauCeti.finAddEquivProdSymmDiffeomorph` (`TauCeti.prodEuclideanChartedSpace_eq_chartedSpaceComp`),
-so the general results on changes of model along diffeomorphisms apply to them. The product of
+so the general results on changes of model along diffeomorphisms apply to them. It is the
+diffeomorphism `TauCeti.euclideanSpaceProdDiffeomorph` from the product manifold `𝕜ⁿ × 𝕜ᵐ`, read out
+of the model (`Diffeomorph.toModelProd`). The product of
 charts of the maximal atlases of `M` and `N` lies in the maximal atlas of `M × N`
 (`OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas`), and the product `(x, y) ↦ f x g y` of
 smooth real functions is smooth for these charts (`ContMDiffMap.prodEuclideanMul`).
@@ -53,6 +62,15 @@ and the reassociation `TauCeti.prodEuclideanAssoc r : (M × N) × P ≃ M × (N 
 the atlas on `𝕜ⁿ⁺⁰` to the atlas of `M`: it is `TauCeti.prodEuclideanDiffeomorph` followed by the
 projection `Diffeomorph.prodUniqueOfModels`. Their underlying maps are `Prod.swap`,
 `Equiv.prodAssoc` and `Prod.fst`.
+
+Diffeomorphisms `h₁ : M ≃ M'` and `h₂ : N ≃ N'` give the product diffeomorphism
+`Diffeomorph.prodCongrProdEuclidean h₁ h₂ : M × N ≃ M' × N'`, `(x, y) ↦ (h₁ x, h₂ y)`, for these
+charts. Restricted to the factors through the inclusions `x ↦ (x, y)` and `y ↦ (x, y)`, its
+differential is the differential of `h₁`, respectively `h₂`
+(`Diffeomorph.mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_left`,
+`Diffeomorph.mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_right`). On diffeomorphism groups
+it is a homomorphism (`Diffeomorph.prodCongrProdEuclideanHom`), through which actions of groups
+`G` on `M` and `H` on `N` by diffeomorphisms give the product action of `G × H` on `M × N`.
 
 `TauCeti.prodEuclideanChartedSpace` is a definition rather than an instance, so that the Euclidean
 model can be chosen explicitly alongside Mathlib's product model.
@@ -153,36 +171,60 @@ theorem nonempty_chartedSpace_prod {d : ℕ} (h : n + m = d) :
   subst h
   exact ⟨prodEuclideanChartedSpace⟩
 
-/-- The identification `EuclideanSpace.finAddEquivProd.symm` of the product model `𝕜ⁿ × 𝕜ᵐ` with
-`𝕜ⁿ⁺ᵐ`, as a `C^r` diffeomorphism of models. Following the product charts of `M × N` with it gives
+/-- The identification `EuclideanSpace.finAddEquivProd.symm` of `𝕜ⁿ × 𝕜ᵐ` with `𝕜ⁿ⁺ᵐ`, as a `C^r`
+diffeomorphism from the product manifold. -/
+noncomputable def euclideanSpaceProdDiffeomorph (r : ℕ∞ω) :
+    (EuclideanSpace 𝕜 (Fin n) × EuclideanSpace 𝕜 (Fin m))
+      ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)).prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)),
+        𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))⟯ EuclideanSpace 𝕜 (Fin (n + m)) where
+  toEquiv := (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm.toEquiv
+  contMDiff_toFun := by
+    rw [chartedSpaceSelf_prod, ← modelWithCornersSelf_prod]
+    exact (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm.contDiff.contMDiff
+  contMDiff_invFun := by
+    rw [chartedSpaceSelf_prod, ← modelWithCornersSelf_prod]
+    exact (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).contDiff.contMDiff
+
+/-- `TauCeti.euclideanSpaceProdDiffeomorph r` is `EuclideanSpace.finAddEquivProd.symm`. -/
+@[simp]
+theorem coe_euclideanSpaceProdDiffeomorph (r : ℕ∞ω) :
+    ⇑(euclideanSpaceProdDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r) =
+      (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm :=
+  (rfl)
+
+/-- The inverse of `TauCeti.euclideanSpaceProdDiffeomorph r` is `EuclideanSpace.finAddEquivProd`. -/
+@[simp]
+theorem coe_euclideanSpaceProdDiffeomorph_symm (r : ℕ∞ω) :
+    ⇑(euclideanSpaceProdDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r).symm =
+      EuclideanSpace.finAddEquivProd (𝕜 := 𝕜) :=
+  (rfl)
+
+/-- `TauCeti.euclideanSpaceProdDiffeomorph r` read out of the product model `𝕜ⁿ × 𝕜ᵐ` charted over
+itself, as a `C^r` diffeomorphism of models. Following the product charts of `M × N` with it gives
 `TauCeti.prodEuclideanChartedSpace`. -/
 noncomputable def finAddEquivProdSymmDiffeomorph (r : ℕ∞ω) :
     ModelProd (EuclideanSpace 𝕜 (Fin n)) (EuclideanSpace 𝕜 (Fin m))
       ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)).prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)),
         𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))⟯
-      EuclideanSpace 𝕜 (Fin (n + m)) where
-  toEquiv := (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm.toEquiv
-  contMDiff_toFun := by
-    rw [← modelWithCornersSelf_prod]
-    exact (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm.contDiff.contMDiff
-  contMDiff_invFun := by
-    rw [← modelWithCornersSelf_prod]
-    exact (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).contDiff.contMDiff
+      EuclideanSpace 𝕜 (Fin (n + m)) :=
+  (euclideanSpaceProdDiffeomorph r).toModelProd le_rfl
 
 /-- `TauCeti.finAddEquivProdSymmDiffeomorph r` is `EuclideanSpace.finAddEquivProd.symm`. -/
 @[simp]
 theorem coe_finAddEquivProdSymmDiffeomorph (r : ℕ∞ω) :
     ⇑(finAddEquivProdSymmDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r) =
-      (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm :=
-  (rfl)
+      (EuclideanSpace.finAddEquivProd (𝕜 := 𝕜)).symm := by
+  rw [finAddEquivProdSymmDiffeomorph, Diffeomorph.coe_toModelProd,
+    coe_euclideanSpaceProdDiffeomorph]
 
 /-- The inverse of `TauCeti.finAddEquivProdSymmDiffeomorph r` is
 `EuclideanSpace.finAddEquivProd`. -/
 @[simp]
 theorem coe_finAddEquivProdSymmDiffeomorph_symm (r : ℕ∞ω) :
     ⇑(finAddEquivProdSymmDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) r).symm =
-      EuclideanSpace.finAddEquivProd (𝕜 := 𝕜) :=
-  (rfl)
+      EuclideanSpace.finAddEquivProd (𝕜 := 𝕜) := by
+  rw [finAddEquivProdSymmDiffeomorph, Diffeomorph.coe_toModelProd_symm,
+    coe_euclideanSpaceProdDiffeomorph_symm]
 
 /-- The charts `TauCeti.prodEuclideanChartedSpace` are the product charts followed by the
 diffeomorphism of models `TauCeti.finAddEquivProdSymmDiffeomorph r`, for every `r`. -/
@@ -221,27 +263,35 @@ theorem coe_prodEuclideanDiffeomorph_symm (r : ℕ∞ω) :
     ⇑(prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).symm = id :=
   (finAddEquivProdSymmDiffeomorph r).coe_chartedSpaceCompDiffeomorph_symm (M × N)
 
+/-- For `TauCeti.prodEuclideanChartedSpace`, a map `p ↦ (f p, g p)` into `M × N` is `C^r` when
+its components `f` and `g` are. -/
+theorem contMDiff_prodMk_prodEuclideanChartedSpace {EP HP : Type*} [NormedAddCommGroup EP]
+    [NormedSpace 𝕜 EP] [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} {P : Type*}
+    [TopologicalSpace P] [ChartedSpace HP P] {r : ℕ∞ω} {f : P → M} {g : P → N}
+    (hf : ContMDiff IP 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) r f)
+    (hg : ContMDiff IP 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) r g) :
+    letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+    ContMDiff IP 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) r fun p ↦ (f p, g p) := by
+  let := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+  have h := (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+    r).symm.contMDiff.comp (hf.prodMk hg)
+  rwa [coe_prodEuclideanDiffeomorph_symm] at h
+
 /-- For `TauCeti.prodEuclideanChartedSpace`, the inclusion `y ↦ (y, b)` of the first factor is
 `C^r`. -/
 theorem contMDiff_prodMk_left_prodEuclideanChartedSpace {r : ℕ∞ω} (b : N) :
     letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
     ContMDiff 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) r
-      fun y : M ↦ (y, b) := by
-  let := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
-  have h := (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
-    r).symm.contMDiff.comp (contMDiff_id.prodMk (contMDiff_const (c := b)))
-  rwa [coe_prodEuclideanDiffeomorph_symm] at h
+      fun y : M ↦ (y, b) :=
+  contMDiff_prodMk_prodEuclideanChartedSpace contMDiff_id contMDiff_const
 
 /-- For `TauCeti.prodEuclideanChartedSpace`, the inclusion `y ↦ (a, y)` of the second factor is
 `C^r`. -/
 theorem contMDiff_prodMk_right_prodEuclideanChartedSpace {r : ℕ∞ω} (a : M) :
     letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
     ContMDiff 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) r
-      fun y : N ↦ (a, y) := by
-  let := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
-  have h := (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
-    r).symm.contMDiff.comp ((contMDiff_const (c := a)).prodMk contMDiff_id)
-  rwa [coe_prodEuclideanDiffeomorph_symm] at h
+      fun y : N ↦ (a, y) :=
+  contMDiff_prodMk_prodEuclideanChartedSpace contMDiff_const contMDiff_id
 
 /-- For `TauCeti.prodEuclideanChartedSpace`, the projection `(x, y) ↦ x` onto the first factor is
 `C^r`. -/
@@ -264,6 +314,55 @@ theorem contMDiff_snd_prodEuclideanChartedSpace {r : ℕ∞ω} :
   have h := contMDiff_snd.comp
     (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).contMDiff
   rwa [coe_prodEuclideanDiffeomorph] at h
+
+section ProdAction
+
+variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] [TopologicalSpace HG]
+  {IG : ModelWithCorners 𝕜 EG HG} {G : Type*} [TopologicalSpace G] [ChartedSpace HG G]
+  {EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH] [TopologicalSpace HH]
+  {IH : ModelWithCorners 𝕜 EH HH} {H : Type*} [TopologicalSpace H] [ChartedSpace HH H]
+  {r : ℕ∞ω}
+
+/-- For `TauCeti.prodEuclideanChartedSpace` on `M × N`, the map `((g, h), (x, y)) ↦ (g, x)` is
+`C^r`. -/
+theorem contMDiff_prodMap_fst_fst_prodEuclideanChartedSpace :
+    letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+    ContMDiff ((IG.prod IH).prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))))
+      (IG.prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))) r
+      (Prod.map Prod.fst Prod.fst : (G × H) × (M × N) → G × M) :=
+  letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+  contMDiff_fst.prodMap contMDiff_fst_prodEuclideanChartedSpace
+
+/-- For `TauCeti.prodEuclideanChartedSpace` on `M × N`, the map `((g, h), (x, y)) ↦ (h, y)` is
+`C^r`. -/
+theorem contMDiff_prodMap_snd_snd_prodEuclideanChartedSpace :
+    letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+    ContMDiff ((IG.prod IH).prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))))
+      (IH.prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m))) r
+      (Prod.map Prod.snd Prod.snd : (G × H) × (M × N) → H × N) :=
+  letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+  contMDiff_snd.prodMap contMDiff_snd_prodEuclideanChartedSpace
+
+/-- **The moved base point of a product action is smooth.** If `(g, x) ↦ u g x` and
+`(h, y) ↦ u' h y` are `C^r`, so is `((g, h), (x, y)) ↦ (u g x, u' h y)`, for `M × N` charted by
+`TauCeti.prodEuclideanChartedSpace`. For actions by diffeomorphisms `ρ g` and `ρ' h`, with
+`u g x = (ρ g)⁻¹ x` and `u' h y = (ρ' h)⁻¹ y`, this is the smoothness of the action of `G × H` on
+`M × N`. -/
+theorem contMDiff_prodMk_uncurry_prodEuclideanChartedSpace {u : G → M → M} {u' : H → N → N}
+    (hu : ContMDiff (IG.prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) r
+      fun p : G × M ↦ u p.1 p.2)
+    (hu' : ContMDiff (IH.prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m))) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) r
+      fun p : H × N ↦ u' p.1 p.2) :
+    letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+    ContMDiff ((IG.prod IH).prod 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))))
+      𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) r
+      fun p : (G × H) × (M × N) ↦ (u p.1.1 p.2.1, u' p.1.2 p.2.2) :=
+  letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+  contMDiff_prodMk_prodEuclideanChartedSpace
+    (hu.comp contMDiff_prodMap_fst_fst_prodEuclideanChartedSpace)
+    (hu'.comp contMDiff_prodMap_snd_snd_prodEuclideanChartedSpace)
+
+end ProdAction
 
 /-! ### Laws of the Euclidean product charts -/
 
@@ -440,3 +539,114 @@ theorem tsupport_prodEuclideanMul_subset (f : C^∞⟮𝓘(ℝ, EuclideanSpace �
   exact tsupport_mulProd_subset f g
 
 end ContMDiffMap
+
+namespace Diffeomorph
+
+open TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} {M M' N N' : Type*} [TopologicalSpace M]
+  [TopologicalSpace M'] [TopologicalSpace N] [TopologicalSpace N']
+  [ChartedSpace (EuclideanSpace 𝕜 (Fin n)) M] [ChartedSpace (EuclideanSpace 𝕜 (Fin n)) M']
+  [ChartedSpace (EuclideanSpace 𝕜 (Fin m)) N] [ChartedSpace (EuclideanSpace 𝕜 (Fin m)) N']
+  {r : ℕ∞ω}
+
+attribute [local instance] prodEuclideanChartedSpace
+
+/-- The **product** `(x, y) ↦ (h₁ x, h₂ y)` of `C^r` diffeomorphisms `h₁ : M ≃ M'` and
+`h₂ : N ≃ N'`, as a `C^r` diffeomorphism for the Euclidean product charts
+`TauCeti.prodEuclideanChartedSpace` on `𝕜ⁿ⁺ᵐ`: Mathlib's `Diffeomorph.prodCongr`, for the product
+model, read through `TauCeti.prodEuclideanDiffeomorph`. -/
+-- The body is exposed: fibres of bundles over `M' × N'` at its values, such as the external
+-- tensor products `E (h₁ x) ⊗ F (h₂ y)`, are only well typed when `(h₁ x, h₂ y)` reduces.
+@[expose]
+def prodCongrProdEuclidean
+    (h₁ : M ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))⟯ M')
+    (h₂ : N ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m))⟯ N') :
+    (M × N) ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))⟯
+      (M' × N') where
+  toEquiv := h₁.toEquiv.prodCongr h₂.toEquiv
+  contMDiff_toFun := by
+    simpa using (prodEuclideanDiffeomorph r).symm.contMDiff.comp
+      ((h₁.prodCongr h₂).contMDiff.comp (prodEuclideanDiffeomorph r).contMDiff)
+  contMDiff_invFun := by
+    simpa using (prodEuclideanDiffeomorph r).symm.contMDiff.comp
+      ((h₁.symm.prodCongr h₂.symm).contMDiff.comp (prodEuclideanDiffeomorph r).contMDiff)
+
+variable (h₁ : M ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))⟯ M')
+  (h₂ : N ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m))⟯ N')
+
+/-- The product of two diffeomorphisms acts factorwise. -/
+@[simp]
+theorem coe_prodCongrProdEuclidean : ⇑(h₁.prodCongrProdEuclidean h₂) = Prod.map h₁ h₂ :=
+  (rfl)
+
+/-- The inverse of the product of two diffeomorphisms is the product of their inverses. -/
+@[simp]
+theorem prodCongrProdEuclidean_symm :
+    (h₁.prodCongrProdEuclidean h₂).symm = h₁.symm.prodCongrProdEuclidean h₂.symm :=
+  (rfl)
+
+/-- **The differential of a product of diffeomorphisms along the first factor.** Restricted to the
+first factor through the inclusion `x ↦ (x, y)`, the differential of `(h₁, h₂)` at `(x, y)` is
+the differential of `h₁` followed by the inclusion `x' ↦ (x', h₂ y)`. -/
+theorem mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_left (hr : r ≠ 0) (p : M × N) :
+    (mfderiv 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))
+        (h₁.prodCongrProdEuclidean h₂) p).comp
+      (mfderiv 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))
+        (fun x : M ↦ (x, p.2)) p.1) =
+      (mfderiv 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))
+        (fun x : M' ↦ (x, h₂ p.2)) (h₁ p.1)).comp
+      (mfderiv 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) h₁ p.1) := by
+  rw [← mfderiv_comp p.1 ((h₁.prodCongrProdEuclidean h₂).mdifferentiable hr _)
+      ((contMDiff_prodMk_left_prodEuclideanChartedSpace p.2).mdifferentiableAt hr),
+    ← mfderiv_comp p.1 ((contMDiff_prodMk_left_prodEuclideanChartedSpace (h₂ p.2)).mdifferentiableAt
+      hr) (h₁.mdifferentiable hr _)]
+  -- Both composites are `x ↦ (h₁ x, h₂ y)` by `coe_prodCongrProdEuclidean`, which holds by `rfl`;
+  -- `simp` cannot rewrite inside `mfderiv`, whose tangent spaces depend on the map's values.
+  rfl
+
+/-- **The differential of a product of diffeomorphisms along the second factor.** Restricted to
+the second factor through the inclusion `y ↦ (x, y)`, the differential of `(h₁, h₂)` at `(x, y)`
+is the differential of `h₂` followed by the inclusion `y' ↦ (h₁ x, y')`. -/
+theorem mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_right (hr : r ≠ 0) (p : M × N) :
+    (mfderiv 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))
+        (h₁.prodCongrProdEuclidean h₂) p).comp
+      (mfderiv 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))
+        (fun y : N ↦ (p.1, y)) p.2) =
+      (mfderiv 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))
+        (fun y : N' ↦ (h₁ p.1, y)) (h₂ p.2)).comp
+      (mfderiv 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) h₂ p.2) := by
+  rw [← mfderiv_comp p.2 ((h₁.prodCongrProdEuclidean h₂).mdifferentiable hr _)
+      ((contMDiff_prodMk_right_prodEuclideanChartedSpace p.1).mdifferentiableAt hr),
+    ← mfderiv_comp p.2
+      ((contMDiff_prodMk_right_prodEuclideanChartedSpace (h₁ p.1)).mdifferentiableAt hr)
+      (h₂.mdifferentiable hr _)]
+  -- Both composites are `y ↦ (h₁ x, h₂ y)` by `coe_prodCongrProdEuclidean`, which holds by `rfl`;
+  -- `simp` cannot rewrite inside `mfderiv`, whose tangent spaces depend on the map's values.
+  rfl
+
+variable (𝕜 n m M N r) in
+/-- The product of diffeomorphisms of `M` and of `N` as a homomorphism from pairs of
+diffeomorphisms to the diffeomorphism group of `M × N`, for the Euclidean product charts. A pair
+of actions of groups `G` on `M` and `H` on `N` by diffeomorphisms composes with it to the product
+action of `G × H` on `M × N`. -/
+-- The body is exposed for the reason given at `Diffeomorph.prodCongrProdEuclidean`: fibres of
+-- bundles at the values of the product action must reduce.
+@[expose]
+def prodCongrProdEuclideanHom :
+    (M ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))⟯ M) ×
+        (N ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m))⟯ N) →*
+      ((M × N) ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))),
+        𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m)))⟯ (M × N)) where
+  toFun h := h.1.prodCongrProdEuclidean h.2
+  map_one' := Diffeomorph.ext fun _ ↦ rfl
+  map_mul' _ _ := Diffeomorph.ext fun _ ↦ rfl
+
+@[simp]
+theorem prodCongrProdEuclideanHom_apply
+    (h : (M ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n))⟯ M) ×
+      (N ≃ₘ^r⟮𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)), 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m))⟯ N)) :
+    prodCongrProdEuclideanHom 𝕜 n m M N r h = h.1.prodCongrProdEuclidean h.2 :=
+  (rfl)
+
+end Diffeomorph

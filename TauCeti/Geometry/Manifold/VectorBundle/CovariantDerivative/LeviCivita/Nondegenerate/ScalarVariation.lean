@@ -306,8 +306,8 @@ private theorem traceCLM_inverse_comp_eq (x : M) {K : E →L[ℝ] E →L[ℝ] �
         LinearMap.BilinMap.metricTrace_eq_sum Kx.toBilinForm e
     _ = _ := by
       refine Finset.sum_congr rfl fun j _ ↦ (hK (e j) (e j)).unique
-        ((g.hasDerivAt_ricciTensor_sum_of_isLeviCivitaConnection hc hcov x e.toBasis
-          (e j) (e j)).congr_deriv ?_)
+        ((g.hasDerivAt_ricciTensor_sum_of_isLeviCivitaConnection hc (.of_forall hcov)
+          x e.toBasis (e j) (e j)).congr_deriv ?_)
       simp only [e.coe_toBasis, e.coe_toBasis_repr_apply, e.repr_apply_apply]
 
 omit [IsManifold IP 1 P] in
@@ -365,7 +365,8 @@ theorem hasDerivAt_scalarCurvature (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
   have hB : HasDerivAt (F := E →L[ℝ] E →L[ℝ] ℝ) B (deriv B t) t := by
     apply DifferentiableAt.hasDerivAt (𝕜 := ℝ) (F := E →L[ℝ] E →L[ℝ] ℝ)
     exact differentiableAt_clm_apply₂.mpr fun u v ↦
-      (g.hasDerivAt_ricciTensor_of_isLeviCivitaConnection hc hcov x u v).differentiableAt
+      (g.hasDerivAt_ricciTensor_of_isLeviCivitaConnection hc
+        (.of_forall hcov) x u v).differentiableAt
   have hK (u v : TangentSpace I x) :
       HasDerivAt (fun s ↦ (cov s).ricciTensor x u v) (deriv B t u v) t :=
     hasDerivAt_clm_apply₂.mp hB u v
@@ -419,7 +420,7 @@ theorem hasDerivAt_scalarCurvature_of_derivBilinearTensor_eq_zero
             ((CovariantDerivative.leviCivitaConnection I M).ricciTensor
               x).toContinuousBilinearMap))) t := by
   obtain ⟨cov, hcov, _⟩ := g.exists_isLeviCivitaConnection_comp c
-  have hK := g.hasDerivAt_ricciTensor_zero_of_derivBilinearTensor_eq_zero hc hcov
+  have hK := g.hasDerivAt_ricciTensor_zero_of_derivBilinearTensor_eq_zero hc (.of_forall hcov)
     (hh.mono fun y hy ↦ ((cov t).derivBilinearTensor_congr fun _ hY ↦
       g.apply_eq_leviCivitaConnection_of_apply_eq_inner (hcov t) hg hY).trans hy)
   -- The inverse metric, read on the model space, where `Ric'` vanishes.

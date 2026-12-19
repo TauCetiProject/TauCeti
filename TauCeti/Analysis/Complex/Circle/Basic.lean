@@ -104,8 +104,9 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.isCyclic_of_finite`: every finite subgroup of the circle is cyclic.
 * `Circle.mem_iff_pow_natCard_eq_one`: a finite subgroup of the circle with `N` elements is the
   group of `N`-th roots of unity.
-* `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`: the pointwise inverse of a
-  differentiable, respectively `Cⁿ`, circle-valued map is differentiable, respectively `Cⁿ`.
+* `Circle.continuousOn_coe_inv`, `Circle.differentiableAt_coe_inv` and `Circle.contDiff_coe_inv`:
+  the pointwise inverse of a continuous, differentiable, respectively `Cⁿ`, circle-valued map is
+  continuous, differentiable, respectively `Cⁿ`.
 * `Circle.contDiff_coe_of_mul_eq_norm`: a circle-valued map `u` with `u h = |h|` for a
   nowhere-vanishing `h` is `|h| / h`, so it is as regular as `h`.
 * `Circle.coe_mem_unitary` and `TauCeti.circleEquivUnitary`: inclusion of `Circle` into
@@ -402,6 +403,14 @@ theorem im_conj_mul_add_smul (e : Circle) (z : ℂ) (t : ℝ) :
 theorem im_conj_mul_smul_I_mul (e : Circle) (r : ℝ) :
     (conj (e : ℂ) * (r • (Complex.I * e))).im = r := by
   simp [Complex.real_smul, mul_left_comm, conj_coe_mul_self]
+
+/-- The pointwise inverse of a circle-valued map that is continuous on `s`, as a map into `ℂ`, is
+continuous on `s`. -/
+theorem continuousOn_coe_inv {E : Type*} [TopologicalSpace E] {u : E → Circle} {s : Set E}
+    (hu : ContinuousOn (fun w ↦ (u w : ℂ)) s) :
+    ContinuousOn (fun w ↦ ((u⁻¹ w : Circle) : ℂ)) s := by
+  simp only [Pi.inv_apply, coe_inv]
+  exact hu.inv₀ fun w _ ↦ coe_ne_zero _
 
 /-- The pointwise inverse of a circle-valued map that is differentiable at `z`, as a map into `ℂ`,
 is differentiable at `z`. -/

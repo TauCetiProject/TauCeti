@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 import TauCeti.AlgebraicGeometry.Curves.Differentials
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
-import TauCeti.AlgebraicGeometry.Curves.Genus.DegreeOne
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.Curves.Degree.RationalPoint
@@ -88,19 +87,6 @@ theorem eulerDegree_fieldValuedBaseChange_injective_of_smooth_of_genus_eq_zero
   exact eulerDegree_injective_of_smooth_of_genus_eq_zero
     ((finrank_cohomology_one_trivial_eq_of_isPullback_of_smooth H).trans hg)
 
-private theorem exists_section_of_eulerDegree_eq_one
-    (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
-    {a : LineBundleClass X} (ha : eulerDegree k a = 1) :
-    ∃ s : S ⟶ X, s ≫ f = 𝟙 S := by
-  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
-  intro _ _ _ _ _ _ _ _ _
-  obtain ⟨i, hi⟩ := X.exists_iso_projectiveLine_of_genus_eq_zero_of_eulerDegree_eq_one
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le hg a ha
-  have h : i.inv ≫ f = projectiveLine k ↘ S := by
-    rw [← hi.comp_over, Iso.inv_hom_id_assoc]
-  refine ⟨projectiveLine.infinitySection k ≫ i.inv, ?_⟩
-  rw [Category.assoc, h, projectiveLine.infinitySection_over]
-
 /-- A smooth proper geometrically connected genus-zero curve has a rational point if and
 only if it has a line-bundle class of degree one. -/
 theorem exists_section_iff_exists_eulerDegree_eq_one_of_genus_eq_zero
@@ -110,7 +96,11 @@ theorem exists_section_iff_exists_eulerDegree_eq_one_of_genus_eq_zero
   · rintro ⟨s, hs⟩
     exact eulerDegree_surjective_of_smooth_of_section hs 1
   · rintro ⟨a, ha⟩
-    exact exists_section_of_eulerDegree_eq_one hg ha
+    obtain ⟨L, rfl⟩ := mk_surjective a
+    rw [eulerDegree_mk] at ha
+    have : ConnectedSpace X := GeometricallyConnected.connectedSpace_of_subsingleton f
+    obtain ⟨s, hs, _⟩ := L.exists_point_of_eulerDegree_eq_one (hg.le.trans (Nat.zero_le 1)) ha
+    exact ⟨s, hs⟩
 
 private theorem exists_eulerDegree_eq_neg_two
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :

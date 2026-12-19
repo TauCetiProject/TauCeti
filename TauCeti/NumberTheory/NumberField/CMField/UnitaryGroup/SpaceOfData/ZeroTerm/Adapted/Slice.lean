@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.RationalSlices
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 
 /-!
@@ -79,9 +79,23 @@ right-invariant probability measure `μ` on `𝔸^p / E^p`. -/
 theorem hasSum_apply_slice_rationalVectors (f : W.spaceOfData s) :
     HasSum (fun ξ : p → E ↦
       θ₀ (D.slice W μ θ θ₀ ((FramedHermitianSpace.standard E p).rationalVectors ξ) f)) (θ f) :=
-  D.hasSum_apply_slice W μ hθ h₄ h₇ hθ₀ <|
-    (((D.isMixedLaw_slice W μ hθ hθ₀).summable_norm_rationalVectors W h₄ h₇ f).mul_left
-      ‖θ₀‖).of_norm_bounded fun _ ↦ θ₀.le_opNorm _
+  by
+    apply D.hasSum_apply_slice W μ hθ h₄ h₇ hθ₀
+    simpa only [IsMixedLaw.rationalSlices_apply] using
+      (((D.isMixedLaw_slice W μ hθ hθ₀).rationalSlices W h₄ h₇ f).memℓp.summable_of_one.mapL θ₀)
+
+/-- The theta functional factors through the bounded operator of rational slices:
+sum in the smaller space of data before applying its theta functional. -/
+theorem eq_comp_tsumCLM_rationalSlices :
+    θ = θ₀.comp ((lp.tsumCLM ℂ (p → E) (W.spaceOfData s₀)).comp
+      ((D.isMixedLaw_slice W μ hθ hθ₀).rationalSlices W h₄ h₇)) := by
+  apply ContinuousLinearMap.ext
+  intro f
+  let u := (D.isMixedLaw_slice W μ hθ hθ₀).rationalSlices W h₄ h₇ f
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, lp.tsumCLM_apply]
+  rw [θ₀.map_tsum u.memℓp.summable_of_one]
+  simpa only [u, IsMixedLaw.rationalSlices_apply] using
+    (D.hasSum_apply_slice_rationalVectors W μ hθ h₄ h₇ hθ₀ f).tsum_eq.symm
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The slices of a moved vacuum.** Let `g` be adapted to `t` and `θ ≠ 0`. There is `c ≠ 0`

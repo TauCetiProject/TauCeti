@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Predictable.Martingale
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 import TauCeti.Probability.Martingale.Convergence.Relative
 
@@ -105,26 +106,11 @@ theorem CubeBound.hasSum_martingale_differences (hC : CubeBound 𝕜 E p C)
     (hf : MartingaleOnCover f F μ) (hg : ∀ j, g j =ᵐ[μ] f j) (hp : p ≠ ∞)
     {u : Lp E p μ} (hlim : Tendsto g atTop (𝓝 u)) :
     HasSum (fun j ↦ g (j + 1) - g j) (u - g 0) := by
-  have hsum : Summable (fun j ↦ g (j + 1) - g j) := by
-    refine summable_iff_vanishing_norm.mpr fun ε hε ↦ ?_
-    have hδ : 0 < ε / ((C : ℝ) + 1) := by positivity
-    obtain ⟨M, hM⟩ := Metric.cauchySeq_iff.mp hlim.cauchySeq (ε / ((C : ℝ) + 1)) hδ
-    refine ⟨range M, fun s hs ↦ ?_⟩
-    let N := max M (s.sup id + 1)
-    have hs' : s ⊆ Ico M N := by
-      intro j hj
-      have hjM : M ≤ j := by
-        by_contra h
-        exact disjoint_left.mp hs hj (mem_range.mpr (by omega))
-      exact mem_Ico.mpr ⟨hjM, (mem_range.mp (subset_range_sup_succ s hj)).trans_le
-        (le_max_right _ _)⟩
-    have hMN := hM N (le_max_left _ _) M le_rfl
-    rw [dist_eq_norm] at hMN
-    calc
-      _ ≤ C * ‖g N - g M‖ := norm_sum_sub_le hC hf hg hp s M N hs'
-      _ ≤ C * (ε / ((C : ℝ) + 1)) := mul_le_mul_of_nonneg_left hMN.le C.coe_nonneg
-      _ < ε := by rw [← mul_div_assoc, div_lt_iff₀ (by positivity)]; nlinarith
-  apply hsum.hasSum_iff_tendsto_nat.mpr
+  have hbound (s : Finset ℕ) (M N : ℕ) (hMN : M ≤ N) (hs : s ⊆ Ico M N) :
+      ‖∑ j ∈ s, (g (j + 1) - g j)‖ ≤ (C : ℝ) * ‖∑ j ∈ Ico M N, (g (j + 1) - g j)‖ := by
+    simpa only [sum_Ico_eq_sub _ hMN, sum_range_sub, sub_sub_sub_cancel_right] using
+      norm_sum_sub_le hC hf hg hp s M N hs
+  apply (hasSum_iff_tendsto_nat_of_norm_sum_Ico_le hbound).2
   simpa only [sum_range_sub] using hlim.sub_const (g 0)
 
 /-- A contractive deterministic multiplier of an Lᵖ-convergent martingale expansion
