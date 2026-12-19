@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Basic.Real.Basic
-import Mathlib.Tactic.Ring
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 
 /-!
 # Brier loss on a finite label space
@@ -38,16 +39,11 @@ theorem sum_mul_sum_sub_ite_sq_sub_sum_mul_sum_sub_ite_sq_eq_sum_sub_sq
     [DecidableEq ι] (hp : ∑ i, p i = 1) (q : ι → ℝ) :
     (∑ j, p j * ∑ k, (q k - if k = j then 1 else 0) ^ 2) -
       (∑ j, p j * ∑ k, (p k - if k = j then 1 else 0) ^ 2) = ∑ k, (q k - p k) ^ 2 := by
-  -- Isolate the contribution of the observed label to the squared loss.
-  have loss (r : ι → ℝ) (j : ι) :
-      (∑ k, (r k - if k = j then 1 else 0) ^ 2) = (∑ k, r k ^ 2) + (1 - 2 * r j) := by
-    calc
-      _ = ∑ k, (r k ^ 2 + if k = j then 1 - 2 * r k else 0) := by
-        refine sum_congr rfl fun k _ ↦ ?_
-        split <;> ring
-      _ = _ := by simp [sum_add_distrib]
-  simp_rw [loss, mul_add, sum_add_distrib, ← sum_mul, hp, one_mul]
-  simp only [← sum_sub_distrib, ← sum_add_distrib]
-  exact sum_congr rfl fun k _ ↦ by ring
+  simp only [mul_sum, ← sum_sub_distrib]
+  rw [sum_comm]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [sum_sub_distrib, sub_eq_iff_eq_add]
+  -- The weighted mean of the indicator for label k is p k.
+  simpa [mul_ite] using univ.sum_mul_sub_sq_eq hp (q k) (fun j ↦ if k = j then 1 else 0)
 
 end TauCeti
