@@ -16,6 +16,8 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.TensorProduct.Finite
 
@@ -203,5 +205,28 @@ theorem exists_isProjectiveOver_finiteExtension
     pullback.fst _ _ ≫ pullback.fst _ _, ?_, IsProjectiveOver.of_isPullback hz⟩
   rw [← heq]
   exact hz.paste_horiz (IsPullback.of_hasPullback (X ↘ Spec (.of k)) q)
+
+/-- An algebraic extension that makes a scheme projective contains a finite intermediate
+field that already makes it projective. -/
+theorem exists_isProjectiveOver_intermediateField
+    {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsAlgebraic k K]
+    {X Y : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of K))]
+    [Y.IsProjectiveOver K] {π : Y ⟶ X}
+    (h : IsPullback π (Y ↘ Spec (.of K)) (X ↘ Spec (.of k))
+      (Spec.algebraMap k K)) :
+    ∃ (E : IntermediateField k K), Module.Finite k E ∧
+      let Z := pullback (X ↘ Spec (.of k)) (Spec.algebraMap k E)
+      let : Z.Over (Spec (.of E)) := ⟨pullback.snd _ _⟩
+      Z.IsProjectiveOver E := by
+  obtain ⟨s, hs⟩ := exists_isProjectiveOver_adjoinFinset h
+  let R := Algebra.adjoin k (s : Set K)
+  have : Algebra.IsAlgebraic k R := Algebra.IsAlgebraic.of_injective R.val Subtype.val_injective
+  let E := Algebra.IsAlgebraic.toIntermediateField R
+  have : Finite (s : Set K) := s.finite_toSet
+  have hE : E = IntermediateField.adjoin k (s : Set K) :=
+    IntermediateField.toSubalgebra_injective (IntermediateField.adjoin_toSubalgebra _).symm
+  refine ⟨E, ?_, hs⟩
+  rw [hE]
+  infer_instance
 
 end AlgebraicGeometry.Scheme

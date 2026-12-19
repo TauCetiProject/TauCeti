@@ -73,6 +73,13 @@ noncomputable def sectionsEquiv {Z : Over S} (a : Z.left ⟶ S') (ha : a ≫ p =
     F.obj (op Z) ≃ (Over.mk a ⟶ X) :=
   (F.mapIso (Over.mapMkIso a ha).op).toEquiv.trans e.homEquiv.symm
 
+/-- The classifying morphism is obtained by restriction to the chosen lift of the base map. -/
+theorem sectionsEquiv_apply_eq {Z : Over S} (a : Z.left ⟶ S') (ha : a ≫ p = Z.hom)
+    (ζ : F.obj (op Z)) :
+    sectionsEquiv e a ha ζ = e.homEquiv.symm (F.map (Over.mapMkIso a ha).hom.op ζ) := by
+  unfold sectionsEquiv
+  rfl
+
 variable {e}
 
 /-- The identification `sectionsEquiv` is natural: restricting a section along
