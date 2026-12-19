@@ -57,9 +57,9 @@ private theorem coe_apply_eq_sum (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ)
     (θ a : N →+ ℤ) v = a.sum fun k n ↦ (n : ℤ) * (θ (single k 1) : N →+ ℤ) v := by
   let g : (ι →₀ ℕ) →+ ℤ := (AddMonoidHom.eval v).comp ((dualSemigroup hi σ).subtype.comp θ)
   have hg (b : ι →₀ ℕ) : g b = (θ b : N →+ ℤ) v := rfl
-  rw [← hg, ← a.sum_single, map_finsuppSum, a.sum_single]
+  conv_lhs => rw [← hg, ← a.sum_single, map_finsuppSum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  dsimp only
+  beta_reduce
   rw [← smul_single_one, map_nsmul, hg, nsmul_eq_mul]
 
 /-- If every coordinate character other than `θ eⱼ` vanishes at `v`, then `θ a` takes the value
@@ -231,7 +231,7 @@ theorem injective_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} 
     by_contra! hle
     have hneg : -(θ (single j 1) : N →+ ℤ) ∈ dualSemigroup hi σ :=
       (mem_dualSemigroup_iff_primitiveGenerator hi hσ _).2 fun ρ ↦ by simpa using hle ρ
-    exact h0 j (isAddUnit_iff_neg_mem_dualSemigroup.2 hneg)
+    exact h0 j ((AddSubmonoid.isAddUnit_iff_neg_mem _).2 hneg)
   have hzero (k : ι) (hk : k ≠ j) :
       (θ (single k 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) = 0 :=
     apply_primitiveGenerator_eq_zero_of_subsingleton hσ
