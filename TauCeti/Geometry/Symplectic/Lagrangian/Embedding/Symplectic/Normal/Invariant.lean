@@ -25,10 +25,11 @@ This file shows that `TM^σ` carries a smooth connection `∇` invariant under t
 its minimal coupling form `ω_∇ = π^* (f^* σ) + dλ_∇` (`CovariantDerivative.minimalCouplingForm`)
 is invariant under the action of `Γ` on the total space of `TM^σ`
 (`TauCeti.SmoothEmbedding.exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_symplecticNormalAction`).
-The connection is the Haar average of any smooth connection
-(`TauCeti.LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section`), and the form on
-the base is invariant because `f` is equivariant and `σ` is preserved, so the invariance of `ω_∇`
-is `CovariantDerivative.mpullback_minimalCouplingForm_inv_smul`.
+This specializes the general existence of invariant connections with invariant minimal coupling
+forms
+(`CovariantDerivative.exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_inv_smul`),
+whose connection is the Haar average of any smooth connection: the action of `Γ` on `M` is smooth
+and preserves the form `f^* σ` on the base, because `f` is equivariant and `σ` is preserved.
 
 This is the model for the equivariant normal form of a symplectic action near an invariant compact
 symplectic submanifold, such as a component of the fixed set of a compact group of
@@ -120,8 +121,11 @@ theorem exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_symple
   have : ContMDiffConstSMul J ∞ Γ N := ContMDiffSMul.contMDiffConstSMul IΓ
   let Φ := f.symplecticNormalAction IΓ (Fin r → ℝ) hσ hf hσΓ hn
   have hΦ := f.contMDiff_symplecticNormalAction_symm (IΓ := IΓ) h hf hσΓ hn hm (by simp) hr
-  obtain ⟨cov, hcov, hinv⟩ := Φ.exists_contMDiffCovariantDerivative_smul_section hΦ
-  refine ⟨cov, hcov, fun g _ _ hs ↦ hinv g hs, fun g _ ↦ ?_⟩
+  obtain ⟨cov, hcov, hinv, hform⟩ :=
+    CovariantDerivative.exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_inv_smul
+      (f.contMDiff_symplecticNormalSpaceFlat h hn hm _ hr) Φ hΦ
+      f.symplecticNormalSpaceFlat_symplecticNormalAction
+  refine ⟨cov, hcov, hinv, fun g ha ↦ ?_⟩
   have hfs : ContMDiff I J ∞ f := f.contMDiff.of_le hn'
   -- The action of `g⁻¹` on `M` is smooth, since `f` intertwines it with that on `N`.
   have hcomp : f ∘ (fun y : M ↦ g⁻¹ • y) = (fun z : N ↦ g⁻¹ • z) ∘ f := funext (hf g⁻¹)
@@ -129,12 +133,8 @@ theorem exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_symple
     ((f.isSmoothEmbedding.of_le hn').contMDiff_iff_comp).2
       (hcomp ▸ (contMDiff_const_smul g⁻¹).comp hfs)
   -- The action of `g⁻¹` on `M` preserves `f^* σ`.
-  have hfσ : SmoothForm.mpullback _ hg (SmoothForm.mpullback f hfs σ) =
-      SmoothForm.mpullback f hfs σ := by
+  exact hform g _ hg ha <| by
     rw [SmoothForm.mpullback_mpullback_of_comp_eq hg hfs hfs (contMDiff_const_smul g⁻¹) hcomp,
       hσΓ g⁻¹]
-  exact cov.mpullback_minimalCouplingForm_inv_smul _ Φ
-    (fun _ ↦ hΦ.comp (contMDiff_const.prodMk contMDiff_id)) g (hinv g)
-    (f.symplecticNormalSpaceFlat_symplecticNormalAction g) hg hfσ
 
 end TauCeti.SmoothEmbedding
