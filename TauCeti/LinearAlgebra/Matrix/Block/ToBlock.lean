@@ -17,8 +17,11 @@ off the diagonal.
 
 ## Main results
 
-* `Matrix.exists_submatrix_smul_one_sub`: the block decomposition of `θ • 1 - M` along `X` and
+* `Matrix.exists_submatrix_toBlock`: reindexed along a finite set `X` of indices and its
+  complement, any square matrix is the block matrix of its `Matrix.toBlock` blocks along `X`,
   `Xᶜ`, with a reindexing equivalence that restricts to the inclusions of `X` and of `Xᶜ`.
+* `Matrix.exists_submatrix_smul_one_sub`: the same decomposition for the shifted matrix
+  `θ • 1 - M`, with negated mixed blocks.
 
 ## Provenance
 
@@ -32,6 +35,27 @@ public section
 namespace Matrix
 
 variable {V R : Type*}
+
+/-- Reindexed along a finite set `X` of indices and its complement, any square matrix is the
+block matrix of its `Matrix.toBlock` blocks along `X` and `Xᶜ`. The reindexing equivalence
+restricts to the inclusions of `X` and of `Xᶜ`. This is a plain reindexing fact, involving no
+algebraic structure. -/
+theorem exists_submatrix_toBlock [Fintype V] [DecidableEq V] (M : Matrix V V R) (X : Finset V) :
+    ∃ e : X ⊕ ↥Xᶜ ≃ V, (∀ x : X, e (.inl x) = x) ∧ (∀ x : ↥Xᶜ, e (.inr x) = x) ∧
+      M.submatrix e e =
+        fromBlocks (M.toBlock (· ∈ X) (· ∈ X))
+          (M.toBlock (· ∈ X) (· ∈ Xᶜ))
+          (M.toBlock (· ∈ Xᶜ) (· ∈ X))
+          (M.toBlock (· ∈ Xᶜ) (· ∈ Xᶜ)) := by
+  let e : X ⊕ ↥Xᶜ ≃ V :=
+    ((Equiv.refl X).sumCongr (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_compl)).trans
+      (Equiv.sumCompl (· ∈ X))
+  have hinl (x : X) : e (.inl x) = x := by simp [e]
+  have hinr (x : ↥Xᶜ) : e (.inr x) = x := by simp [e]
+  refine ⟨e, hinl, hinr, ?_⟩
+  ext (x | x) (y | y) <;>
+    simp only [submatrix_apply, hinl, hinr, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+      fromBlocks_apply₂₁, fromBlocks_apply₂₂]
 
 /-- Reindexed along a finite set `X` of indices and its complement, the shifted matrix `θ • 1 - M`
 is the block matrix whose diagonal blocks are the shifted principal blocks of `M` and whose
