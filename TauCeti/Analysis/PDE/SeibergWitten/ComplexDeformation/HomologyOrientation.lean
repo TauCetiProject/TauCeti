@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity.Canonical
+public import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.Decomposition
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Orientation
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.CanonicalOrientation
