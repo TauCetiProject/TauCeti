@@ -95,7 +95,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_lie_lie_eq (ρ : F) (M : S) {x y z w 
     simpa only [Nat.cast_ofNat, ← lie_zsmul, ← hxy] using hxxy
   have hMcz := fun n => Associative.dividedPower_zsmul_smul_mem c _ M (hMz n)
   have hMdw := fun n => Associative.dividedPower_zsmul_smul_mem d _ M (hMw n)
-  rw [← baseChangeExp_zsmul c M hMz hMcz hz, ← baseChangeExp_zsmul d M hMw hMdw hw]
+  rw [← baseChangeExp_zsmul c M hMz (fun _ => hz), ← baseChangeExp_zsmul d M hMw (fun _ => hw)]
   exact baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul M
     (mul_eq_mul_add_zsmul_of_lie_eq ρ hxy) (mul_zsmul_eq_add_nsmul_of_zsmul_lie_eq ρ hxz)
     ((commute_of_lie_eq_zero ρ hxw).smul_right d) ((commute_of_lie_eq_zero ρ hyz).smul_right c)
