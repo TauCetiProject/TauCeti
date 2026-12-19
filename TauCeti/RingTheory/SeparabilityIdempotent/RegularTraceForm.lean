@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Discriminant.Regular
 public import TauCeti.RingTheory.SeparabilityIdempotent
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Separability idempotents from the regular trace form
@@ -104,17 +105,17 @@ theorem isSeparabilityIdempotent_sum_inv_regularTraceForm_tmul (h : IsUnit (regu
   refine ⟨by simpa using hsum, fun a ↦ ?_⟩
   simp only [Finset.mul_sum, Finset.sum_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
     one_mul]
-  -- expand `a bᵢ` in the basis `b` and `dₖ a` in the dual basis; the coefficients agree
-  conv_lhs =>
-    enter [2, i]
-    rw [← b.sum_repr (a * b i)]
-  conv_rhs =>
-    enter [2, k]
-    rw [← p.sum_apply_smul_leftDualBasis b (d k * a)]
-  simp only [sum_tmul, tmul_sum, smul_tmul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← p.apply_leftDualBasis_eq_repr b, regularTraceForm_apply, regularTraceForm_apply, mul_assoc]
+  -- `∑ᵢ bᵢ ⊗ dᵢ` is the Casimir element of the trace `y ↦ tr(L_y)`, so it commutes with `a`
+  refine sum_mul_tmul_eq_sum_tmul_mul ((LinearMap.trace R S).comp (lmul R S).toLinearMap)
+    (fun x y ↦ by simpa using (regularTraceForm_isSymm R S).eq x y) (fun x ↦ ?_) (fun x ↦ ?_) a
+  · conv_rhs => rw [← b.sum_repr x]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← p.apply_leftDualBasis_eq_repr b, (regularTraceForm_isSymm R S).eq]
+    simp [p, d]
+  · conv_rhs => rw [← p.sum_apply_smul_leftDualBasis b x]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [(regularTraceForm_isSymm R S).eq]
+    simp [p, d]
 
 /-- **Separability after base change.** If the image in a commutative `R`-algebra `A` of the
 regular discriminant of a finite basis of `S` is a unit, then `A ⊗[R] S` has a separability
