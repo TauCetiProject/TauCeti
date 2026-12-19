@@ -48,7 +48,7 @@ public section
 
 universe u
 
-open CategoryTheory MonoidalCategory MonoidalClosed HomotopicalAlgebra Limits
+open CategoryTheory MonoidalCategory MonoidalClosed HomotopicalAlgebra Limits MorphismProperty
 
 open scoped Simplicial
 
@@ -192,6 +192,26 @@ lemma rightAnodyneExtensions_pushoutObjObjι'
   refine (rightAnodyneExtensions.arrow_mk_iso_iff ?_).1
     (rightAnodyneExtensions_pushoutObjObjι sq₁₂.flipTensor hi)
   exact Arrow.isoMk (Iso.refl _) (β_ _ _)
+
+/-- Restricting along a right anodyne extension against a right fibration gives
+a trivial fibration of internal homs. -/
+theorem rightAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ
+    (hi : rightAnodyneExtensions i) [RightFibration p]
+    (P : internalHom.PullbackObjObj i p) : (monomorphisms SSet.{u}).rlp P.π := by
+  intro K L k (_ : Mono k)
+  let Q := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i k
+  rw [← internalHomAdjunction₂.hasLiftingProperty_iff Q P]
+  exact (rightAnodyneExtensions_pushoutObjObjι' Q hi).hasLiftingProperty p
+
+/-- Restricting along a left anodyne extension against a left fibration gives
+a trivial fibration of internal homs. -/
+theorem leftAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ
+    (hi : leftAnodyneExtensions i) [LeftFibration p]
+    (P : internalHom.PullbackObjObj i p) : (monomorphisms SSet.{u}).rlp P.π := by
+  intro K L k (_ : Mono k)
+  let Q := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i k
+  rw [← internalHomAdjunction₂.hasLiftingProperty_iff Q P]
+  exact (leftAnodyneExtensions_pushoutObjObjι' Q hi).hasLiftingProperty p
 
 end
 

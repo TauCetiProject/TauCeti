@@ -12,6 +12,7 @@ import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # Infinity types trivial on a finite-index group of units
@@ -133,16 +134,10 @@ private theorem two_mul_log_norm_embeddingCharacter (μ : AlgebraicInfinityType 
     simp [Function.Involutive.coe_toPerm, involutive_conjugate K σ]
   rw [two_mul]
   nth_rw 2 [hsym]
-  -- Group the embeddings by their places; each fibre has `mult v` elements.
-  rw [← Finset.sum_add_distrib, ← Finset.sum_fiberwise Finset.univ mk]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have hfib : ∀ σ ∈ ({σ | mk σ = v} : Finset (K →+* ℂ)),
-      (μ σ : ℝ) * Real.log ‖σ (x : K)‖ + (μ (conjugate σ) : ℝ) * Real.log ‖σ (x : K)‖ =
-        (placeConjSum μ v : ℝ) * Real.log (v x) := fun σ hσ ↦ by
-    obtain rfl := (Finset.mem_filter.mp hσ).2
-    rw [← add_mul, ← Int.cast_add, add_apply_conjugate_eq_placeConjSum, apply]
-  rw [Finset.sum_congr rfl hfib, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
-  ring
+  rw [← Finset.sum_add_distrib]
+  simp_rw [← add_mul, ← Int.cast_add, add_apply_conjugate_eq_placeConjSum]
+  refine (sum_comp_mk (fun v ↦ (placeConjSum μ v : ℝ) * Real.log (v x))).trans ?_
+  simp [nsmul_eq_mul, mul_left_comm]
 
 /-- **The embedding monomial has absolute value one on all units exactly when the conjugate sum
 is constant.** For an algebraic infinity type `μ` of a number field, `|∏_σ σ(u) ^ μ(σ)| = 1` for

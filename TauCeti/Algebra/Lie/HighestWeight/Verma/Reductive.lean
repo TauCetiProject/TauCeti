@@ -127,7 +127,7 @@ theorem isHighestWeightVector_reductiveVermaGenerator :
 /-- The canonical generator generates `M(ζ, λ)`. -/
 theorem lieSpan_reductiveVermaGenerator_eq_top :
     LieSubmodule.lieSpan K L {reductiveVermaGenerator b ζ lam} = ⊤ :=
-  (WithCentralWeight.lieSpan_of_eq_top_iff ζ).mpr (lieSpan_cyclicGenerator_eq_top _)
+  (WithCentralWeight.lieSpan_of_eq_top_iff ζ).mpr (lieSpan_vermaGenerator_eq_top b lam)
 
 /-! ### The universal property -/
 
@@ -156,7 +156,7 @@ theorem existsUnique_lieModuleHom_apply_reductiveVermaGenerator (v : N)
     (fun x hx ↦ by rw [LieIdeal.coe_bracket_of_module, hpos x hx])
   -- The centre acts through `ζ` on the whole image of `ψ`, as it does on `ψ` of the generator.
   have hz (z : center K L) : ∀ m, ⁅(z : L), ψ m⁆ = ζ z • ψ m :=
-    lie_center_apply_eq_smul_of_lieSpan_eq_top (lieSpan_cyclicGenerator_eq_top _) ψ z
+    lie_center_apply_eq_smul_of_lieSpan_eq_top (lieSpan_vermaGenerator_eq_top b lam) ψ z
       (by rw [hψ]; exact hcenter z)
   exact ⟨WithCentralWeight.lift ζ ψ hz, by simpa using hψ,
     fun φ hφ ↦ ReductiveVermaModule.hom_ext b ζ lam (by simpa [hψ] using hφ)⟩
@@ -252,7 +252,7 @@ theorem isGreatest_reductiveVermaModule_lieSubmoduleOrderIso_maximalSubmodule :
     IsGreatest {N : LieSubmodule K L (ReductiveVermaModule b ζ lam) | N ≠ ⊤}
       (WithCentralWeight.lieSubmoduleOrderIso ζ (maximalSubmodule H (VermaModule b lam) lam)) := by
   have h := isGreatest_maximalSubmodule_of_isHighestWeightVector_of_lieSpan_eq_top
-    (isHighestWeightVector_vermaGenerator b lam) (lieSpan_cyclicGenerator_eq_top _)
+    (isHighestWeightVector_vermaGenerator b lam) (lieSpan_vermaGenerator_eq_top b lam)
   refine ⟨fun h' ↦ h.1 ((map_eq_top_iff _).mp h'), fun N hN ↦ ?_⟩
   rw [← OrderIso.symm_apply_le]
   exact h.2 fun h' ↦ hN (by rw [← (WithCentralWeight.lieSubmoduleOrderIso ζ).apply_symm_apply N,
@@ -264,7 +264,7 @@ theorem ker_reductiveIrreducibleQuotientMk :
       WithCentralWeight.lieSubmoduleOrderIso ζ (maximalSubmodule H (VermaModule b lam) lam) := by
   rw [reductiveIrreducibleQuotientMk, WithCentralWeight.ker_map,
     ker_eq_maximalSubmodule_of_surjective_of_isIrreducible
-      (isHighestWeightVector_vermaGenerator b lam) (lieSpan_cyclicGenerator_eq_top _) _
+      (isHighestWeightVector_vermaGenerator b lam) (lieSpan_vermaGenerator_eq_top b lam) _
       (irreducibleQuotientMk_surjective b lam)]
 
 /-! ### The classification of irreducible highest weight modules -/

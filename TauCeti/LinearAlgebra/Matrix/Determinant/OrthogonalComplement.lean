@@ -39,6 +39,10 @@ Over a ring whose unimodular frames complete to invertible matrices, this applie
 (`Matrix.det_transpose_map_mul_mul_mul`) it compares the Gram determinant of a matrix `F` whose
 columns are `J`-orthogonal to `n` with that of `n`.
 
+For a frame given together with its annihilator, rather than by a completion to a square matrix,
+the identity reads `det (L S N) * det (Y X) = det S * (det (L N) * det (Y S⁻¹ X))` for `L X = 0` and
+`Y N = 0`, over any commutative ring.
+
 Over a commutative star ring, the same frames give Jacobi's identity with an added block. For `J`
 hermitian with `J J' = 1`, `k` with a left inverse `L`, `n` with `nᴴ J k = 0`, a `ν × ρ` matrix `p`
 and a unit `c`, put `Q = J' Lᴴ`, `X = (k - Q | c⁻¹ p)`, `Y = (kᴴ J; pᴴ J (1 - Q kᴴ J))` and
@@ -53,6 +57,7 @@ of `Q`.
 * `Matrix.det_transpose_map_mul_mul_eq_map_det_mul_det`,
   `Matrix.det_transpose_map_mul_mul_eq_det_mul_det`: Jacobi's identity between the Gram
   determinants of `n` and of `k`, in twisted form and for a hermitian `J`.
+* `Matrix.det_mul_mul_mul_det_mul_eq`: the identity for a frame and its annihilator.
 * `Matrix.det_conjTranspose_fromCols_mul_mul_one_add_mul_mul_fromCols`,
   `Matrix.det_mul_one_add_fromCols_mul_fromRows_mul_pow`: Jacobi's identity with an added block,
   in matrix form: the two determinant identities for `H = J (1 + X Y)`.
@@ -128,6 +133,41 @@ theorem det_transpose_map_mul_mul_eq_det_mul_det [RingHomClass S A A] [Fintype �
   rw [det_transpose_map_mul_mul_eq_map_det_mul_det hH e, map_mul,
     map_det_eq_det_of_transpose_map_eq hHh,
     map_det_eq_det_of_transpose_map_eq (by rw [transpose_map_transpose_map_mul_mul hσ, hJ])]
+
+section Frame
+
+variable {m p : Type*} [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p]
+
+/-- **Jacobi's identity for a frame and its annihilator.** Let `S W = 1`, let the number of columns
+of `N` (and of rows of `L`) be complementary to that of `X` (and of `Y`), along `e : m ⊕ p ≃ ν`,
+and let `L X = 0` and `Y N = 0`. Then
+`det (L S N) * det (Y X) = det S * (det (L N) * det (Y W X))`. The matrix `S` need not be
+symmetric, and the products `L N`, `Y X` need be neither symmetric nor invertible. -/
+theorem det_mul_mul_mul_det_mul_eq {S W : Matrix ν ν A} (hSW : S * W = 1) (e : m ⊕ p ≃ ν)
+    {L : Matrix m ν A} {N : Matrix ν m A} {Y : Matrix p ν A} {X : Matrix ν p A}
+    (hLX : L * X = 0) (hYN : Y * N = 0) :
+    (L * S * N).det * (Y * X).det = S.det * ((L * N).det * (Y * W * X).det) := by
+  -- with `V = (L; Y)` and `U = (N | W X)`, the matrices `V S U` and `V U` are block triangular
+  set V := fromRows L Y
+  set U := fromCols N (W * X)
+  -- determinants of the square reindexings of `V` and `U`
+  have hV (T : Matrix ν ν A) : (V * T * U).det =
+      (V.submatrix id e).det * T.det * (U.submatrix e id).det := by
+    rw [← det_submatrix_equiv_self e T, ← det_mul, ← det_mul, submatrix_mul_equiv,
+      submatrix_mul_equiv, submatrix_id_id]
+  have h1 : (V * S * U).det = (L * S * N).det * (Y * X).det := by
+    have h : V * S * U = fromBlocks (L * S * N) 0 (Y * S * N) (Y * X) := by
+      rw [fromRows_mul, fromRows_mul_fromCols]
+      simp only [Matrix.mul_assoc, ← Matrix.mul_assoc S W, hSW, Matrix.one_mul, hLX]
+    rw [h, det_fromBlocks_zero₁₂]
+  have h2 : (V * (1 : Matrix ν ν A) * U).det = (L * N).det * (Y * W * X).det := by
+    have h : V * (1 : Matrix ν ν A) * U = fromBlocks (L * N) (L * (W * X)) 0 (Y * W * X) := by
+      rw [Matrix.mul_one, fromRows_mul_fromCols, hYN, Matrix.mul_assoc Y]
+    rw [h, det_fromBlocks_zero₂₁]
+  rw [← h1, ← h2, hV, hV, det_one]
+  ring
+
+end Frame
 
 section Star
 

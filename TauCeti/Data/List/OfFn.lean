@@ -108,6 +108,13 @@ theorem ofFn_insertNth_perm :
       simpa only [Fin.cons_zero, Fin.cons_succ] using
         ((ofFn_insertNth_perm q a (Fin.tail f)).cons (f 0)).trans (Perm.swap a (f 0) _)
 
+/-- Move the entry at `i` to the front of the list of entries of a tuple, leaving the other
+entries in their original order. -/
+theorem ofFn_perm_cons_succAbove {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (n + 1)) :
+    (ofFn f).Perm (f i :: ofFn (f ∘ i.succAbove)) := by
+  have h : i.insertNth (f i) (f ∘ i.succAbove) = f := Fin.insertNth_eq_iff.mpr ⟨rfl, rfl⟩
+  simpa only [h] using ofFn_insertNth_perm i (f i) (f ∘ i.succAbove)
+
 /-- Combine the entries `l` and `l + 1` of a list with `op`, leaving the list unchanged when it has
 no entry `l + 1`. This is the list analogue of `Fin.contractNth`. -/
 def contractNth : ℕ → (α → α → α) → List α → List α
