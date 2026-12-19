@@ -139,7 +139,7 @@ include hl in
 theorem stalkSubringOver_le_of_lift :
     stalkSubringOver p (l (closedPoint (CommRingCat.of V))) ≤ V := by
   rintro _ ⟨a, rfl⟩
-  obtain ⟨v, hv⟩ := p.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_eq
+  obtain ⟨v, hv⟩ := p.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_comp_eq
     (algebraMap V X.functionField) l hl a
   rw [stalkToBaseFunctionField_apply, ← p.functionFieldEquiv_symm_apply, ← hv]
   rw [Algebra.algebraMap_ofSubsemiring_apply]
@@ -155,7 +155,8 @@ theorem inv_mem_stalkSubringOver_of_isUnit {x : X.functionField}
   have haV : Scheme.stalkClosedPointTo l a =
       ⟨_, stalkSubringOver_le_of_lift p l hl ⟨a, rfl⟩⟩ := by
     apply Subtype.ext
-    have ha := p.stalkClosedPointTo_comp_of_specMap_eq_apply (algebraMap V X.functionField) l hl a
+    have ha := p.stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq_apply
+      (algebraMap V X.functionField) l hl a
     rw [Algebra.algebraMap_ofSubsemiring_apply] at ha
     simpa only [stalkToBaseFunctionField_apply] using ha
   obtain ⟨u, hu⟩ := isUnit_of_map_unit (Scheme.stalkClosedPointTo l).hom a (haV ▸ hunit)
@@ -176,7 +177,7 @@ theorem ringKrullDim_pos_of_lift (hV : V ≠ ⊤) :
 
 /-- Elements of an affine chart containing the valuative lift map into the stalk subring
 at the image of the closed point. -/
-theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp {Y' : Scheme.{u}} [IrreducibleSpace Y']
+theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp_eq {Y' : Scheme.{u}} [IrreducibleSpace Y']
     (p' : Y' ⟶ X) [IsDominant p'] [IsIso p'.functionFieldMap]
     {V : Subring X.functionField} [IsLocalRing V] {B : Type u} [CommRing B]
     (c : Spec (.of B) ⟶ Y') [IsOpenImmersion c] (ψ : B →+* V)
@@ -198,7 +199,8 @@ theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp {Y' : Scheme.{u}} [Irre
       Y'.functionField) ≫
       inv p'.functionFieldMap =
       CommRingCat.ofHom ψ ≫ CommRingCat.ofHom (algebraMap V X.functionField) := by
-    refine (congrArg (m ≫ ·) (p'.stalkClosedPointTo_comp_of_specMap_eq _ _ hl').symm).trans ?_
+    refine (congrArg (m ≫ ·)
+      (p'.stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq _ _ hl').symm).trans ?_
     exact (Category.assoc m _ _).symm.trans (congrArg (· ≫ _) hm)
   refine ⟨m z, (stalkToBaseFunctionField_apply _ _ _).trans ?_⟩
   have hval := ConcreteCategory.congr_hom hcomp z

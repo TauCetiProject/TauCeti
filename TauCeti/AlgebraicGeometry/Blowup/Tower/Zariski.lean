@@ -184,7 +184,7 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
       stalkToBaseFunctionField S.tower.toBase _
         (S.scheme.presheaf.germ U _ hyU r) := by
     rw [stalkToBaseFunctionField_apply,
-      ← S.tower.toBase.stalkClosedPointTo_comp_of_specMap_eq_apply
+      ← S.tower.toBase.stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq_apply
         (algebraMap V X.functionField) S.lift S.lift_fromBase,
       ValuationSubring.algebraMap_apply]
     simp [φ]
@@ -335,7 +335,7 @@ private theorem exists_next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
       exact congrArg Subtype.val (Ideal.algebraMap_mul_algHom_divBy ψ hxJ)
     rw [← hval]
     exact
-      coe_ringHom_mem_stalkSubringOver_of_specMap_comp (V := V.toSubring)
+      coe_ringHom_mem_stalkSubringOver_of_specMap_comp_eq (V := V.toSubring)
         (S.centerIdeal.blowupToBase ≫ S.tower.toBase) c ψ.toRingHom hm_from
         ⟨divBy x a₀, Ideal.divBy_mem_affineBlowup hxJ⟩
   refine ⟨m, hm_base, hm_from,
