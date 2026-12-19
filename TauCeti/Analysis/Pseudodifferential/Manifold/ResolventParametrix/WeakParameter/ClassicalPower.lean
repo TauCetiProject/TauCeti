@@ -277,7 +277,9 @@ private theorem eq_sub_of_eq_integral_sub {σ a b s : ℝ} (ha : 0 ≤ a) (hs : 
     ContinuousLinearMap.compL ℂ _ _ _ ι₀ ∘L
       (ContinuousLinearMap.compL ℂ _ _ _).flip (E : chartSobolevSpace he φ 0 →L[ℂ] Lp ℂ 2 μ)
   have hJ (Y : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
-      J Y = ι₀ ∘L Y ∘L (E : chartSobolevSpace he φ 0 →L[ℂ] Lp ℂ 2 μ) := rfl
+      J Y = ι₀ ∘L Y ∘L (E : chartSobolevSpace he φ 0 →L[ℂ] Lp ℂ 2 μ) := by
+    simp only [J, ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply,
+      ContinuousLinearMap.flip_apply]
   have hJinj : Function.Injective J := fun Y Y' hYY' ↦ ContinuousLinearMap.ext fun f ↦ by
     have hf := DFunLike.congr_fun hYY' (E.symm f)
     simp only [hJ, ι₀, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
@@ -292,10 +294,15 @@ private theorem eq_sub_of_eq_integral_sub {σ a b s : ℝ} (ha : 0 ≤ a) (hs : 
   have hpt : ∀ t ∈ Ioi (0 : ℝ), J (t ^ (-σ) • (chartSobolevToLp μ he φ hμ hφ hd ∘L G t ∘L
       (E.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0))) = t ^ (-σ - 1) • X t := by
     intro t (ht : 0 < t)
-    rw [ContinuousLinearMap.map_smul_of_tower, Real.rpow_sub_one ht.ne', div_eq_mul_inv, mul_smul,
-      ← Complex.coe_smul t⁻¹, Complex.ofReal_inv, ← hGX t ht]
+    have hσ : t ^ (-σ - 1) * t = t ^ (-σ) := by
+      rw [Real.rpow_sub_one ht.ne']
+      field_simp
+    rw [ContinuousLinearMap.map_smul_of_tower, ← hσ, mul_smul]
+    -- It remains that `t` times `G t` read in `H^{-1}(M)` is `X t`, which is `hGX`.
     refine congrArg _ (ContinuousLinearMap.ext fun x ↦ ?_)
-    simp [hJ, hι]
+    have hx := DFunLike.congr_fun (hGX t ht) x
+    simp only [ContinuousLinearMap.comp_apply] at hx
+    simp [hJ, hι, hx, ← Complex.coe_smul, ht.ne']
   have hJI := (ContinuousLinearMap.integral_comp_comm (𝕜 := ℂ) (E := Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ)
     (Fₗ := chartSobolevSpace he φ 0 →L[ℂ] chartSobolevSpace he φ (0 - 1)) J hint).symm.trans
     (setIntegral_congr_fun measurableSet_Ioi hpt :)
