@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Subrepresentation
+public import TauCeti.Algebra.Module.Submodule.GroupAction
 public import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -24,8 +25,12 @@ replace a representation by a subrepresentation on which a given coefficient fun
 * `Subrepresentation.mem_core`: membership in the core.
 * `Subrepresentation.toSubmodule_core_le`: the core is contained in the submodule.
 * `Subrepresentation.le_core_iff`: the universal property of the core.
-* `Representation.IntertwiningMap.apply_mem_core`: an intertwining map with image in a submodule
-  has image in its core.
+* `Subrepresentation.gc_toSubmodule_core`, `Subrepresentation.core_mono`: the core as an upper
+  adjoint, and its monotonicity.
+* `Subrepresentation.core_eq_self`, `Subrepresentation.core_eq_top_iff`: when the core is the given
+  submodule or everything.
+* `Representation.IntertwiningMap.apply_mem_core`: if an intertwining map takes the translates of
+  `v` into a submodule, then it takes `v` into the core.
 
 ## References
 
@@ -40,13 +45,12 @@ namespace Subrepresentation
 variable {A G W : Type*} [Semiring A] [Monoid G] [AddCommMonoid W] [Module A W]
 
 /-- The **core** of a submodule `N` for a representation `ρ`: the largest subrepresentation of `ρ`
-contained in `N`. Its vectors are the `v` with `ρ g v ∈ N` for every `g`. -/
+contained in `N`. It is the invariant core of `N` under the operators `ρ g`, so its vectors are the
+`v` with `ρ g v ∈ N` for every `g`. -/
 def core (ρ : Representation A G W) (N : Submodule A W) : Subrepresentation ρ where
-  toSubmodule := ⨅ g, N.comap (ρ g)
-  apply_mem_toSubmodule g v hv := by
-    simp only [Submodule.mem_iInf, Submodule.mem_comap] at hv ⊢
-    intro h
-    simpa [map_mul] using hv (h * g)
+  toSubmodule := N.invariantCore (MonoidHom.mrange ρ)
+  apply_mem_toSubmodule g _ hv :=
+    Submodule.smul_mem_invariantCore (⟨ρ g, g, rfl⟩ : MonoidHom.mrange ρ) hv
 
 variable {ρ : Representation A G W} {N : Submodule A W} {v : W}
 
@@ -54,7 +58,10 @@ variable {ρ : Representation A G W} {N : Submodule A W} {v : W}
 @[simp]
 theorem mem_core : v ∈ core ρ N ↔ ∀ g, ρ g v ∈ N := by
   rw [← Subrepresentation.mem_toSubmodule]
-  simp [core, Submodule.mem_iInf]
+  refine (Submodule.mem_invariantCore (Γ := MonoidHom.mrange ρ)).trans
+    ⟨fun h g ↦ h ⟨ρ g, g, rfl⟩, ?_⟩
+  rintro h ⟨_, g, rfl⟩
+  exact h g
 
 /-- The core of a submodule is contained in it. -/
 theorem toSubmodule_core_le : (core ρ N).toSubmodule ≤ N := fun _ hv ↦ by
@@ -66,6 +73,28 @@ theorem le_core_iff {S : Subrepresentation ρ} : S ≤ core ρ N ↔ S.toSubmodu
   ⟨fun h _ hv ↦ toSubmodule_core_le (h hv),
     fun h _ hv ↦ mem_core.2 fun g ↦ h (S.apply_mem_toSubmodule g hv)⟩
 
+variable (ρ) in
+/-- The core is the upper adjoint of the map from subrepresentations to submodules. -/
+theorem gc_toSubmodule_core :
+    GaloisConnection (toSubmodule : Subrepresentation ρ → Submodule A W) (core ρ) :=
+  fun _ _ ↦ le_core_iff.symm
+
+variable (ρ) in
+/-- The core is monotone in the submodule. -/
+theorem core_mono : Monotone (core ρ) :=
+  (gc_toSubmodule_core ρ).monotone_u
+
+/-- The core of a subrepresentation is the subrepresentation. -/
+@[simp]
+theorem core_eq_self (S : Subrepresentation ρ) : core ρ S.toSubmodule = S :=
+  le_antisymm (fun _ hv ↦ toSubmodule_core_le hv) (le_core_iff.2 le_rfl)
+
+/-- The core of `N` is the whole representation exactly when `N` is the whole module. -/
+@[simp]
+theorem core_eq_top_iff : core ρ N = ⊤ ↔ N = ⊤ :=
+  ⟨fun h ↦ eq_top_iff.2 fun _ _ ↦ toSubmodule_core_le (h.symm ▸ mem_top),
+    fun h ↦ eq_top_iff.2 (le_core_iff.2 (h.symm ▸ le_top))⟩
+
 end Subrepresentation
 
 namespace Representation.IntertwiningMap
@@ -73,12 +102,14 @@ namespace Representation.IntertwiningMap
 variable {A G V W : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
   [AddCommMonoid W] [Module A W] {σ : Representation A G V} {ρ : Representation A G W}
 
-/-- If an intertwining map takes all its values in a submodule `N`, then it takes all its values in
-the core of `N`. -/
-theorem apply_mem_core (f : IntertwiningMap σ ρ) {N : Submodule A W} (hf : ∀ v, f v ∈ N) (v : V) :
-    f v ∈ Subrepresentation.core ρ N :=
+/-- If an intertwining map takes the `σ`-translates of `v` into `N`, then it takes `v` into the
+core of `N`. -/
+theorem apply_mem_core (f : IntertwiningMap σ ρ) {N : Submodule A W} {v : V}
+    (hv : ∀ g, f (σ g v) ∈ N) : f v ∈ Subrepresentation.core ρ N :=
   Subrepresentation.mem_core.2 fun g ↦ by
-    have h : f (σ g v) = ρ g (f v) := LinearMap.congr_fun (f.isIntertwining' g) v
-    exact h ▸ hf _
+    -- `f` intertwines `σ g` and `ρ g`.
+    have h : f (σ g v) = ρ g (f v) := congr($(f.isIntertwining' g) v)
+    rw [← h]
+    exact hv g
 
 end Representation.IntertwiningMap
