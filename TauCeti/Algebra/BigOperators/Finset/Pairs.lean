@@ -72,11 +72,14 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   off-diagonal pairs is twice its sum over the strictly increasing pairs.
 * `Finset.sum_mul_sum_Ioi_sub_sum_Iio`: folds a weighted antisymmetric difference of upper and
   lower sums onto strictly increasing index pairs.
+* `Finset.sum_mul_sum_eq_sum_add_sum_filter_lt`: expands a product of two sums over the same
+  finite set into the diagonal terms and the strictly increasing pairs.
 * `TauCeti.prod_prod_Ioi_eq_of_two`: separates the first pair and its cross terms from a product
   over the increasing pairs of a finite ordinal.
 * `TauCeti.prod_prod_Ioi_three` and `TauCeti.prod_prod_Ioi_four`: the products over the increasing
   pairs of `Fin 3` and of `Fin 4`, written out.
-* `TauCeti.prod_prod_Ioi_snoc`: splits the pair product of a tuple with a final entry.
+* `TauCeti.prod_prod_Ioi_snoc` and `TauCeti.sum_sum_Ioi_snoc`: split the pair product (sum) of a
+  tuple with a final entry.
 * `TauCeti.prod_prod_Ioi_append`: the pair product of appended tuples splits into the pair
   products of each tuple and their cross terms.
 * `TauCeti.prod_prod_Ioi_append_of_mul`: the cross term for a bimultiplicative pairing
@@ -274,6 +277,8 @@ theorem prod_prod_Ioi_four {M : Type*} [CommMonoid M] (f : Fin 4 → Fin 4 → M
 
 /-- A pair product on a tuple extended by a final entry splits into the old pairs and the
 pairings with that entry. -/
+@[to_additive /-- A pair sum on a tuple extended by a final entry splits into the old pairs and
+the pairings with that entry. -/]
 theorem prod_prod_Ioi_snoc {A M : Type*} [CommMonoid M] {n : ℕ}
     (f : A → A → M) (w : Fin n → A) (a : A) :
     (∏ i : Fin (n + 1), ∏ j ∈ (Ioi i : Finset (Fin (n + 1))),
@@ -742,3 +747,18 @@ theorem exists_prod_lt_comp_swap {α M : Type*} [Fintype α] [LinearOrder α] [C
     simp [f, hab.lt, hab.lt.not_gt]
 
 end TauCeti
+
+namespace Finset
+
+/-- Expanding a product of two sums over the same finite set `s` in a linear order into the
+diagonal terms and the strictly increasing pairs `i < j`. -/
+theorem sum_mul_sum_eq_sum_add_sum_filter_lt {ι R : Type*} [LinearOrder ι]
+    [NonUnitalNonAssocSemiring R] (s : Finset ι) (f g : ι → R) :
+    (∑ i ∈ s, f i) * (∑ j ∈ s, g j) =
+      (∑ i ∈ s, f i * g i) + ∑ i ∈ s, ∑ j ∈ s with i < j, (f i * g j + f j * g i) := by
+  rw [sum_mul_sum, ← sum_product', ← diag_union_offDiag, sum_union (disjoint_diag_offDiag s),
+    sum_diag, TauCeti.sum_offDiag_eq_sum_lt_add_swap]
+  congr 1
+  simp [Finset.sum_filter, Finset.sum_product]
+
+end Finset
