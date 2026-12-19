@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
-import TauCeti.Basic.Real.Abs
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Basic.Real.Sign
 
 /-!
@@ -324,7 +324,7 @@ private theorem bipartitenessRatio_sq_mul_le (x : V → ℝ) :
             (fun _ _ ↦ by split_ifs <;> positivity) fun p _ ↦ ?_
           split_ifs
           · rw [sq_abs]
-            exact Real.sq_mul_abs_add_mul_abs_le _ _
+            exact TauCeti.sq_mul_abs_add_mul_abs_le _ _
           · simp
       _ ≤ (2 * Q) * ∑ u, ∑ v, if G.Adj u v then 2 * (x u ^ 2 + x v ^ 2) else 0 := by
           rw [sum_sum_ite_adj_add_sq]
