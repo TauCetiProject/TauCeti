@@ -139,12 +139,9 @@ theorem metricTangentialTrace_eq_trace_inv_gram_mul [CompleteSpace S]
       b.repr_apply_apply, coe_coe, inner_compression_apply, Submodule.subtypeL_apply,
       Matrix.of_apply]
   let : FiniteDimensional ℝ S := b.toBasis.finiteDimensional_of_finite
-  let E := (Module.End.toContinuousLinearMap (𝕜 := ℝ) S).symm
-  -- The inverse algebra equivalence forgets the continuity witness.
-  have hE (C : S →L[ℝ] S) : E C = C.toLinearMap := rfl
   have hinv : M (A.compression S.subtypeL).inverse.toLinearMap =
       (M (A.compression S.subtypeL).toLinearMap)⁻¹ := by
-    rw [← ringInverse_eq_inverse, ← hE (Ring.inverse _), map_ringInverse, hE]
+    rw [toLinearMap_inverse]
     exact LinearMap.toMatrix_ringInverse b.toBasis _
   rw [metricTangentialTrace_def, LinearMap.trace_eq_matrix_trace ℝ b.toBasis,
     toLinearMap_mul, LinearMap.toMatrix_mul]
