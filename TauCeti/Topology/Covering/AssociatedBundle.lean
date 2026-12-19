@@ -267,9 +267,8 @@ theorem associatedFiniteRankCore_eq_automorphyFiniteRankCore {r : ℕ}
 theorem associatedFiniteRankCore_baseSet {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) (x : X) :
     (hp.associatedFiniteRankCore ρ).core.baseSet x =
-      (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source :=
-  hp.automorphyFiniteRankCore_baseSet (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_val_ofMonoidHom ρ) x
+      (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source := by
+  rw [associatedFiniteRankCore_eq_automorphyFiniteRankCore, automorphyFiniteRankCore_baseSet]
 
 @[simp] theorem associatedFiniteRankCore_localTriv_baseSet {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) (x : X) :
@@ -283,8 +282,10 @@ theorem associatedFiniteRankCore_baseSet {r : ℕ}
     (hp.associatedFiniteRankCore ρ).core.coordChange i j x =
       (ρ (hp.deckChange (Function.surjInv hp.surjective i)
         (Function.surjInv hp.surjective j) x) : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)) := by
-  rw [associatedFiniteRankCore_eq_automorphyFiniteRankCore,
-    automorphyFiniteRankCore_coordChange, AutomorphyFactor.ofMonoidHom_apply]
+  have h := hp.automorphyFiniteRankCore_coordChange (AutomorphyFactor.ofMonoidHom ρ)
+    (AutomorphyFactor.continuous_val_ofMonoidHom ρ) i j x
+  rw [AutomorphyFactor.ofMonoidHom_apply] at h
+  exact h
 
 /-- The transition functions of `hp.associatedFiniteRankCore ρ` are locally constant on chart
 overlaps. -/
