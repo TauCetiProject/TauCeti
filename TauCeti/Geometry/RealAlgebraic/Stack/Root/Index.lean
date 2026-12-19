@@ -77,6 +77,24 @@ theorem mem_rootIndices {k : ι} {i : Fin D.count} :
     i ∈ D.rootIndices k ↔ 0 < D.multiplicity k i := by
   simp [rootIndices]
 
+/-- Every enumerated root position of the `k`-th member belongs to `D.rootIndices k`. -/
+theorem rootOrderEmb_mem_rootIndices (k : ι) (b : Fin #(D.rootIndices k)) :
+    D.rootOrderEmb k b ∈ D.rootIndices k := by
+  rw [D.rootOrderEmb_def k]
+  exact orderEmbOfFin_mem (D.rootIndices k) rfl b
+
+/-- The `k`-th member has positive multiplicity at each of its enumerated root positions. -/
+@[simp]
+theorem multiplicity_rootOrderEmb_pos (k : ι) (b : Fin #(D.rootIndices k)) :
+    0 < D.multiplicity k (D.rootOrderEmb k b) :=
+  D.mem_rootIndices.1 (D.rootOrderEmb_mem_rootIndices k b)
+
+/-- The range of `D.rootOrderEmb k` is the set of root positions `D.rootIndices k`. -/
+@[simp]
+theorem range_rootOrderEmb (k : ι) :
+    Set.range (D.rootOrderEmb k) = D.rootIndices k := by
+  rw [D.rootOrderEmb_def k, range_orderEmbOfFin]
+
 /-- The finset `(P k x).roots.toFinset` (the distinct real roots when `P k x ≠ 0`, and `∅` when
 `P k x = 0` by `Polynomial.roots` convention) consists of the stack values at the root positions
 of the `k`-th member. -/
@@ -106,8 +124,8 @@ theorem orderEmbOfFin_roots_toFinset (k : ι) (x : X) (b : Fin #(D.rootIndices k
       D.root (D.rootOrderEmb k b) x := by
   refine (congrFun (orderEmbOfFin_unique (D.card_roots_toFinset k x) (fun b ↦ ?_)
     ((D.strictMono_root x).comp (D.rootOrderEmb k).strictMono)) b).symm
-  rw [D.roots_toFinset_eq_image k x, D.rootOrderEmb_def k]
-  exact mem_image_of_mem _ (orderEmbOfFin_mem (D.rootIndices k) rfl b)
+  rw [D.roots_toFinset_eq_image k x]
+  exact mem_image_of_mem _ (D.rootOrderEmb_mem_rootIndices k b)
 
 /-- **Root indices.** The element of `(P k x).roots.toFinset` (empty when `P k x = 0` by
 `Polynomial.roots` convention) with exactly `a` smaller elements below it is the stack root at
@@ -129,11 +147,9 @@ family. -/
 theorem exists_rootOrderEmb_eq (i : Fin D.count) :
     ∃ (k : ι) (b : Fin #(D.rootIndices k)), D.rootOrderEmb k b = i := by
   obtain ⟨k, hk⟩ := D.exists_multiplicity_pos i
-  obtain ⟨b, hb⟩ : ∃ b, (D.rootIndices k).orderEmbOfFin rfl b = i := by
-    rw [← Set.mem_range, range_orderEmbOfFin]
-    exact mem_coe.2 (D.mem_rootIndices.2 hk)
-  rw [← D.rootOrderEmb_def k] at hb
-  exact ⟨k, b, hb⟩
+  refine ⟨k, ?_⟩
+  rw [← Set.mem_range, D.range_rootOrderEmb k]
+  exact mem_coe.2 (D.mem_rootIndices.2 hk)
 
 /-- A point `z` lies on the stack section at position `D.rootOrderEmb k b` if and only if `z.2`
 belongs to `(P k z.1).roots.toFinset` and has exactly `b` elements of `(P k z.1).roots.toFinset`
