@@ -50,7 +50,8 @@ def FixedVectorExpansion.transport {X ι κ : Type*} {F : X → ι → ℂ}
         (fun n : ℤ ↦ s.coeff (e j) n * wave (s.exponent (e j) + (n : ℂ)) x) ∘
           Equiv.addRight (q j) := by
       funext n
-      simp only [liftedCoefficients, Function.comp_apply, Equiv.coe_addRight, lifted_exponent_identity]
+      simp only [liftedCoefficients, Function.comp_apply, Equiv.coe_addRight,
+        lifted_exponent_identity]
     rw [he]
     exact hf
 
