@@ -119,11 +119,13 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨x, rfl⟩ := b.equivFun.surjective v
   rw [coe_toLin, coe_kroneckerHom, mulVecLin_equivFun]
-  simp only [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
-    LinearMap.GeneralLinearGroup.val_ofLinearEquiv, LinearEquiv.trans_apply,
-    LinearMap.GeneralLinearGroup.coe_toLinearEquiv, b, LinearEquiv.symm_apply_apply,
-    LinearMap.GeneralLinearGroup.coe_tensorProduct, coe_toLin, Matrix.toLin_kronecker,
-    Matrix.toLin_eq_toLin', Matrix.toLin'_apply']
+  change _ = b.equivFun ((LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h) :
+    Module.End R _) (b.equivFun.symm (b.equivFun x)))
+  rw [LinearEquiv.symm_apply_apply, LinearMap.GeneralLinearGroup.coe_tensorProduct,
+    coe_toLin, coe_toLin]
+  unfold b
+  rw [Matrix.toLin_kronecker, Matrix.toLin_eq_toLin', Matrix.toLin_eq_toLin',
+    Matrix.toLin'_apply', Matrix.toLin'_apply']
 
 end CommRing
 
