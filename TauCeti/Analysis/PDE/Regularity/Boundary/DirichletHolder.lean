@@ -160,9 +160,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
         |W1p.value u x| ≤ (N.toNNReal : ℝ) * (ρ / R) ^ (α : ℝ) := fun z hz ρ hρ hρR => by
     have hle : mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z R) ≤
         mu.restrict Omega := Measure.restrict_mono inter_subset_left le_rfl
-    have hloc : (eLpNorm f r (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
-        ball z R))).toReal ≤ F :=
-      ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure f hle)
+    have hloc : _ ≤ F := ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure f hle)
     filter_upwards [hdecay h ha (hf.mono_measure hle) hu0 hu hρ hρR
       (ae_restrict_of_ae_restrict_of_subset inter_subset_left hbound) (hext z hz)] with x hx
     exact hx.trans (by rw [Real.coe_toNNReal _ hN0, hN, mul_right_comm]; gcongr)
@@ -172,8 +170,10 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_add_add_le_mul_one_add_mul_one_add hC.le (Real.rpow_nonneg hR.le _)
-    ENNReal.toReal_nonneg hlam.le hCb.le (by linarith) (by positivity) (by positivity) hM hN
+  convert mul_add_add_le_mul_one_add_mul_one_add (K := C * R ^ (-(α : ℝ))) (T := F / lam)
+    (Cb := Cb) (Cd := Cd) (P := P) (Q := Q) (M := M) (N := N) (by positivity) (by positivity)
+    hCb.le (by linarith) (by positivity) (by positivity) (by rw [hM, mul_div_assoc])
+    (by rw [hN, mul_div_assoc]) using 1 <;> ring
 
 end PDE
 

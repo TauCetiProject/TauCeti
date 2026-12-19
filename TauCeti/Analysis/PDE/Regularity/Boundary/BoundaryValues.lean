@@ -161,8 +161,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   set Q := R ^ (1 - (Fintype.card ι : ℝ) / q)
   set M := Cb * N₀ / lam * P with hM
   set N := Cd * (M + Q * N₀ / lam) with hN
-  have hM0 : 0 ≤ M := by positivity
-  have hN0 : 0 ≤ N := by positivity
+  obtain ⟨hM0, hN0⟩ : 0 ≤ M ∧ 0 ≤ N := ⟨by positivity, by positivity⟩
   -- Stampacchia's global bound `|u| ≤ M`.
   have hbound : ∀ᵐ x ∂mu.restrict Omega, |W1p.value u x| ≤ M :=
     hbd (u := ⟨u, hu0⟩) (c := 0) (gamma := 0) hfin h ha aestronglyMeasurable_zero (by simp)
@@ -173,9 +172,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
         |W1p.value u x| ≤ (N.toNNReal : ℝ) * (ρ / R) ^ (α : ℝ) := fun z hz ρ hρ hρR => by
     have hle : mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z R) ≤
         mu.restrict Omega := Measure.restrict_mono inter_subset_left le_rfl
-    have hloc : (eLpNorm F q (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
-        ball z R))).toReal ≤ N₀ :=
-      ENNReal.toReal_mono hF.eLpNorm_ne_top (eLpNorm_mono_measure F hle)
+    have hloc : _ ≤ N₀ := ENNReal.toReal_mono hF.eLpNorm_ne_top (eLpNorm_mono_measure F hle)
     filter_upwards [hdecay h ha (hF.mono_measure hle) hu0 (fun v _ => hu v) hR
       (ae_restrict_of_ae_restrict_of_subset inter_subset_left hbound) (hext z hz) hρ hρR]
       with x hx
@@ -187,8 +184,10 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
   refine hglob'.mono (Real.toNNReal_le_toNNReal ?_)
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_add, Real.coe_toNNReal _ hM0,
     Real.coe_toNNReal _ hN0]
-  exact mul_add_add_le_mul_one_add_mul_one_add hC.le (Real.rpow_nonneg hR.le _)
-    ENNReal.toReal_nonneg hlam.le hCb.le (by linarith) (by positivity) (by positivity) hM hN
+  convert mul_add_add_le_mul_one_add_mul_one_add (K := C * R ^ (-(α : ℝ))) (T := N₀ / lam)
+    (Cb := Cb) (Cd := Cd) (P := P) (Q := Q) (M := M) (N := N) (by positivity) (by positivity)
+    hCb.le (by linarith) (by positivity) (by positivity) (by rw [hM, mul_div_assoc])
+    (by rw [hN, mul_div_assoc]) using 1 <;> ring
 
 /-- **The global Hölder estimate for the Dirichlet problem with a divergence datum, under an
 exterior density condition, normalized by the ellipticity constant.** Let `n ≥ 1` be the dimension,
