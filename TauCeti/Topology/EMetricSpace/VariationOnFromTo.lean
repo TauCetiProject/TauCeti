@@ -36,8 +36,10 @@ and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 
 On the unit interval, the cumulative variation of a finite-length path at `1` is its total length
 and takes values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_one`,
-`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). The general continuity, image and
-arclength-factorization statements for ordered parameters are in
+`TauCeti.variationOnFromTo_unitInterval_mem_Icc`), and it is continuous
+(`TauCeti.continuous_variationOnFromTo_unitInterval`) and factors through a 1-Lipschitz map
+(`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`). The general
+continuity, image and arclength-factorization statements for ordered parameters are in
 `TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
@@ -483,10 +485,15 @@ theorem continuous_variationOnFromTo_unitInterval {p : C(I, M)}
     simpa only [unitInterval.univ_eq_Icc] using hcont
   simpa only [continuousOn_univ] using hcont'
 
-omit [PseudoEMetricSpace M] in
+end UnitIntervalVariation
+
+section UnitIntervalFactorization
+
+variable {M : Type*} [MetricSpace M]
+
 /-- A finite-length unit-interval path factors through its cumulative variation by a `1`-Lipschitz
 map, with the endpoint values of the path. -/
-theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval [MetricSpace M]
+theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval
     {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
     ∃ g : ℝ → M,
       LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
@@ -520,6 +527,6 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval [Metri
   have h := hgEq (by simp : t ∈ Icc (0 : I) 1)
   simpa only [unitInterval.univ_eq_Icc] using h
 
-end UnitIntervalVariation
+end UnitIntervalFactorization
 
 end TauCeti
