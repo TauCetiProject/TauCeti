@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Monotone
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # The quantile function of a real law
@@ -1338,5 +1339,42 @@ theorem realMod0MeasureIso_toFun (ν : Measure ℝ) [IsProbabilityMeasure ν]
 theorem realMod0MeasureIso_invFun (ν : Measure ℝ) [IsProbabilityMeasure ν]
     [NullSingletonClass ν] : (realMod0MeasureIso ν).invFun = ν.quantile :=
   (rfl)
+
+private lemma neZero_of_lt_measureReal_univ {μ : Measure ℝ} {m : ℝ}
+    (hm0 : 0 < m) (hm1 : m < μ.real Set.univ) : NeZero μ :=
+  ⟨measure_univ_ne_zero.mp fun h ↦ by
+    have htot : 0 < μ.real Set.univ := hm0.trans hm1
+    simp [measureReal_def, h] at htot⟩
+
+/-- For a measure `μ` on `ℝ` and `0 < m < μ.real univ`, the strict lower ray below the
+normalized `(m / μ.real univ)`-quantile has real mass at most `m`. -/
+theorem measureReal_Iio_quantile_inv_univ_smul_le {μ : Measure ℝ} {m : ℝ}
+    (hm0 : 0 < m) (hm1 : m < μ.real Set.univ) :
+    μ.real (Set.Iio (((μ Set.univ)⁻¹ • μ).quantile (m / μ.real Set.univ))) ≤ m := by
+  have htot : 0 < μ.real Set.univ := hm0.trans hm1
+  have : NeZero μ := neZero_of_lt_measureReal_univ hm0 hm1
+  have h := ((μ Set.univ)⁻¹ • μ).measureReal_Iio_quantile_le (div_pos hm0 htot)
+  rwa [measureReal_inv_univ_smul_apply, div_le_div_iff_of_pos_right htot] at h
+
+/-- For a finite measure `μ` on `ℝ` and `0 < m < μ.real univ`, the closed lower ray up to the
+normalized `(m / μ.real univ)`-quantile has real mass at least `m`. -/
+theorem le_measureReal_Iic_quantile_inv_univ_smul {μ : Measure ℝ} [IsFiniteMeasure μ] {m : ℝ}
+    (hm0 : 0 < m) (hm1 : m < μ.real Set.univ) :
+    m ≤ μ.real (Set.Iic (((μ Set.univ)⁻¹ • μ).quantile (m / μ.real Set.univ))) := by
+  have htot : 0 < μ.real Set.univ := hm0.trans hm1
+  have : NeZero μ := neZero_of_lt_measureReal_univ hm0 hm1
+  have h := ((μ Set.univ)⁻¹ • μ).le_cdf_quantile ((div_lt_one htot).2 hm1)
+  rwa [cdf_eq_real, measureReal_inv_univ_smul_apply, div_le_div_iff_of_pos_right htot] at h
+
+/-- For a finite measure `μ` on `ℝ` and `0 < m < μ.real univ`, every `x` strictly below the
+normalized `(m / μ.real univ)`-quantile satisfies `μ.real (Iic x) < m`. -/
+theorem measureReal_Iic_lt_of_lt_quantile_inv_univ_smul {μ : Measure ℝ} [IsFiniteMeasure μ]
+    {m x : ℝ} (hm0 : 0 < m) (hm1 : m < μ.real Set.univ)
+    (hx : x < ((μ Set.univ)⁻¹ • μ).quantile (m / μ.real Set.univ)) :
+    μ.real (Set.Iic x) < m := by
+  have htot : 0 < μ.real Set.univ := hm0.trans hm1
+  have : NeZero μ := neZero_of_lt_measureReal_univ hm0 hm1
+  have h := (((μ Set.univ)⁻¹ • μ).lt_quantile_iff (div_pos hm0 htot) ((div_lt_one htot).2 hm1)).1 hx
+  rwa [cdf_eq_real, measureReal_inv_univ_smul_apply, div_lt_div_iff_of_pos_right htot] at h
 
 end MeasureTheory.Measure
