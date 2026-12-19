@@ -341,55 +341,56 @@ section Integral
 
 open AlgebraicTopology
 
-variable {M : Type u} {E : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M]
+variable {M : Type u} {E : Type*} [TopologicalSpace M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
 
-/-- On a connected closed manifold with nonzero integral top homology, restriction to `z`
-followed by its chart coordinate identifies top homology with the integers. -/
-def singularHomologyTopAddEquivOfNeZero [ConnectedSpace M] (hd : finrank ℝ E = d) (z : M)
-    {μ : ((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
-      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)} (hμ : μ ≠ 0) :
+/-- If restriction to local homology at `z` is bijective, the chart there identifies integral
+top homology with the integers. On a connected closed manifold a nonzero top class suffices
+by `TauCeti.singularHomologyToLocalHomology_bijective_of_ne_zero`. -/
+def singularHomologyTopAddEquivOfBijective [T1Space M] (hd : finrank ℝ E = d) (z : M)
+    (h : Function.Bijective (singularHomologyToLocalHomology
+      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d)) :
     (((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
-      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) ≃+ ℤ := by
-  let F := ULift.{u} (Fin d) → ℝ
-  letI : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
-  let N := ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)
-  let c := (TopCat.of M).singularHomologyUliftAddEquiv ℤ d
-  have : IsDomain (ULift.{u} ℤ) := ULift.ringEquiv.toMulEquiv.isDomain ℤ
-  have h := singularHomologyToLocalHomology_bijective_of_ne_zero N (LinearEquiv.refl _ _)
-    (E := F) (n := d) (by simp [F]) z ((map_ne_zero_iff c c.injective).2 hμ)
-  let res := LinearEquiv.ofBijective (singularHomologyToLocalHomology N z d) h
-  exact c.trans (res.toAddEquiv.trans (localHomologySingletonIntAddEquiv hd z))
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) ≃+ ℤ :=
+  let res := LinearEquiv.ofBijective _ h
+  ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d).trans
+    (res.toAddEquiv.trans (localHomologySingletonIntAddEquiv hd z))
 
 /-- The integer coordinate evaluates a class by changing coefficients, restricting to `z`
 and applying the chart coordinate on local homology. -/
-theorem singularHomologyTopAddEquivOfNeZero_apply [ConnectedSpace M] (hd : finrank ℝ E = d) (z : M)
-    {μ : ((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
-      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)} (hμ : μ ≠ 0)
+theorem singularHomologyTopAddEquivOfBijective_apply [T1Space M] (hd : finrank ℝ E = d) (z : M)
+    (h : Function.Bijective (singularHomologyToLocalHomology
+      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d))
     (a : ((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
       (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) :
-    singularHomologyTopAddEquivOfNeZero hd z hμ a =
+    singularHomologyTopAddEquivOfBijective hd z h a =
       localHomologySingletonIntAddEquiv hd z (singularHomologyToLocalHomology
         (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d
         ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d a)) :=
   (rfl)
 
+variable [T2Space M] [CompactSpace M]
+
 /-- The chart at `z` identifies integral top homology with the integers on a closed simply
-connected manifold. Simple connectedness ensures that top homology contains a nonzero class. -/
+connected manifold. Simple connectedness makes restriction to `z` bijective. -/
 def singularHomologyTopAddEquivOfSimplyConnectedSpace [SimplyConnectedSpace M]
     (hd : finrank ℝ E = d) (z : M) :
     (((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
       (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) ≃+ ℤ := by
   let F := ULift.{u} (Fin d) → ℝ
   letI : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
-  let top := singularHomologyIsoOfSimplyConnectedSpace (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))
-    (E := F) (n := d) (by simp [F]) z
-  let e := ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d).trans top.toLinearEquiv.toAddEquiv
-  exact singularHomologyTopAddEquivOfNeZero hd z ((map_ne_zero_iff e.symm e.symm.injective).2
-    (one_ne_zero : (1 : ULift.{u} ℤ) ≠ 0))
+  let N := ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)
+  have h := isIso_localHomologySystemCone_π_app N (E := F) (n := d) (by simp [F])
+    (FundamentalGroupoid.mk z)
+  -- Restriction from ordinary homology is the quotient map followed by the cone projection.
+  refine singularHomologyTopAddEquivOfBijective hd z ?_
+  rw [funext (singularHomologyToLocalHomology_apply N z (k := d))]
+  rw [localHomologySystemCone_π_app] at h
+  exact ((ConcreteCategory.isIso_iff_bijective _).1 h).comp
+    (singularHomologyπ_compl_univ_bijective M N d)
 
-/-- The simply connected coordinate evaluates by the same restriction and chart as the
-coordinate for a nonzero top class. -/
+/-- The simply connected coordinate evaluates a class by restricting to local homology at `z`
+after changing coefficients and then applying the chart coordinate. -/
 theorem singularHomologyTopAddEquivOfSimplyConnectedSpace_apply [SimplyConnectedSpace M]
     (hd : finrank ℝ E = d) (z : M)
     (a : ((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
@@ -399,7 +400,7 @@ theorem singularHomologyTopAddEquivOfSimplyConnectedSpace_apply [SimplyConnected
         (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d
         ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d a)) := by
   unfold singularHomologyTopAddEquivOfSimplyConnectedSpace
-  apply singularHomologyTopAddEquivOfNeZero_apply
+  apply singularHomologyTopAddEquivOfBijective_apply
 
 end Integral
 
