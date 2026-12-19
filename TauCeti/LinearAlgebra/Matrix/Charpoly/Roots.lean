@@ -414,4 +414,13 @@ theorem isUnit_aeval_of_mul_eval_pos [Preorder K] {φ : F →+* K} {A : Matrix n
 
 end RootNumbering
 
+/-- The characteristic polynomial of an invertible matrix has nonzero constant term. -/
+theorem not_X_dvd_charpoly_of_isUnit {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+    {B : Matrix n n K} (hB : IsUnit B) :
+    ¬ (X : K[X]) ∣ B.charpoly := by
+  rw [X_dvd_iff]; intro h0
+  have hdet := Matrix.det_eq_sign_charpoly_coeff B
+  rw [h0, mul_zero] at hdet
+  exact ((isUnit_iff_isUnit_det B).mp hB).ne_zero hdet
+
 end Matrix

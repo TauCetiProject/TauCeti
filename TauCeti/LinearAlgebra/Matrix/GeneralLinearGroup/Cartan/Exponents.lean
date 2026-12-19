@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
-import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 
 /-!
@@ -261,28 +262,20 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   rw [← Matrix.map_apply (f := algebraMap R K), Matrix.map_mul, Matrix.map_mul, hD, hg]
   simp [val_map_apply]
 
-private def revPermGL (R : Type*) [CommRing R] (n : ℕ) : GL (Fin n) R :=
-  let hrev : Fin.revPerm * Fin.revPerm = (1 : Equiv.Perm (Fin n)) := by ext k; simp [Fin.revPerm]
-  have hmul : Fin.revPerm.permMatrix R * Fin.revPerm.permMatrix R = 1 := by
-    have h := (Matrix.permMatrixHom (R := R) (n := Fin n)).map_mul Fin.revPerm Fin.revPerm
-    rw [hrev, map_one] at h; exact h.symm
-  ⟨Fin.revPerm.permMatrix R, Fin.revPerm.permMatrix R, hmul, hmul⟩
-
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-private theorem map_revPermGL_conj_diagonal (d : Fin n → Kˣ) :
-    map (algebraMap R K) (revPermGL R n) * GeneralLinearGroup.diagonal (fun j ↦ d (Fin.rev j)) *
-      map (algebraMap R K) (revPermGL R n)⁻¹ = GeneralLinearGroup.diagonal d := by
-  have hPinv : (revPermGL R n)⁻¹ = revPermGL R n := Units.ext rfl
-  rw [hPinv]; ext r s
-  simp only [Units.val_mul, val_map_apply, coe_diagonal_apply, revPermGL, Equiv.Perm.permMatrix,
-    Matrix.mul_apply, Matrix.map_apply, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply,
-    Fin.revPerm_apply, Matrix.diagonal_apply, mul_ite, mul_zero]
-  rw [Finset.sum_eq_single r.rev]
-  · by_cases hrs : r = s
-    · subst hrs; simp [Fin.rev_rev]
-    · simp [hrs, Fin.rev_rev, eq_comm]
-  · intro k _ hk; simp [hk.symm]
-  · simp
+private theorem map_revPerm_conj_diagonal (d : Fin n → Kˣ) :
+    map (algebraMap R K) (TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))) *
+        GeneralLinearGroup.diagonal (fun j ↦ d (Fin.rev j)) *
+      map (algebraMap R K) (TauCeti.permutationGL (k := R) (Fin.revPerm (n := n)))⁻¹ =
+      GeneralLinearGroup.diagonal d := by
+  let P := TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))
+  have hP : (map (algebraMap R K) P : Matrix (Fin n) (Fin n) K) = Fin.revPerm.permMatrix K := by
+    unfold P
+    rw [val_map_apply, TauCeti.permutationGL_coe]
+    ext i j
+    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Fin.revPerm]
+  rw [map_inv, TauCeti.mul_diagGL_of_coe_eq_permMatrix _ _ hP, mul_inv_cancel_right]
+  simp [Function.comp_def]
 
 /-- Inversion negates and reverses the Cartan exponents. -/
 theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
@@ -298,18 +291,19 @@ theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
     have hdinv : (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ =
         GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j) := by
       rw [← map_inv]; congr 1; funext j; rw [Pi.inv_apply, _root_.zpow_neg]
+    let P := TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))
     refine (cartanExponents_eq_iff hϖ hπ _ _).mpr
       ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)),
-        mem_doubleCoset.mpr ⟨map (algebraMap R K) (y⁻¹ * revPermGL R n), ⟨_, rfl⟩,
-          map (algebraMap R K) ((revPermGL R n)⁻¹ * x⁻¹), ⟨_, rfl⟩, ?_⟩⟩
+        mem_doubleCoset.mpr ⟨map (algebraMap R K) (y⁻¹ * P), ⟨_, rfl⟩,
+          map (algebraMap R K) (P⁻¹ * x⁻¹), ⟨_, rfl⟩, ?_⟩⟩
     calc
       g⁻¹ = map (algebraMap R K) y⁻¹ * (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ *
             map (algebraMap R K) x⁻¹ := by
               rw [hg, _root_.mul_inv_rev, _root_.mul_inv_rev, map_inv, map_inv, mul_assoc]
       _ = _ := by
-            rw [hdinv, ← map_revPermGL_conj_diagonal (R := R) (d := fun j ↦ π ^ (-a j)),
+            rw [hdinv, ← map_revPerm_conj_diagonal (R := R) (d := fun j ↦ π ^ (-a j)),
               map_mul, map_mul]
-            simp only [mul_assoc]
+            simp only [P, mul_assoc]
   exact congrFun hvec i
 
 /-- The determinant of `g` is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`. -/
@@ -322,10 +316,7 @@ theorem exists_unit_det_eq_mul_zpow_sum_cartanExponents (hϖ : Irreducible ϖ)
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
   rw [← ha_def] at hg
   refine ⟨det x * det y, ?_⟩
-  have hprod (s : Finset (Fin n)) : ∏ i ∈ s, (π : K) ^ a i = (π : K) ^ ∑ i ∈ s, a i := by
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons i s hi ih => rw [Finset.prod_cons, Finset.sum_cons, zpow_add₀ π.ne_zero, ih]
+  have hprod := Finset.prod_zpow_eq_zpow_sum_of_isUnit Finset.univ π.isUnit a
   rw [hg]
   simp only [Units.val_mul, Matrix.det_mul, val_map_apply, coe_diagonal_apply,
     Matrix.det_diagonal, ← RingHom.mapMatrix_apply, ← RingHom.map_det, map_mul,

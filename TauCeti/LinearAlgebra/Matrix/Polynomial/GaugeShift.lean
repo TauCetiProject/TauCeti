@@ -8,11 +8,13 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 public import TauCeti.FieldTheory.RatFunc.Mobius
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
+public import TauCeti.FieldTheory.FunctionField.Place.Cartan
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightFactor
 import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.RingTheory.Polynomial.Roots
 
@@ -26,10 +28,11 @@ Given a matrix polynomial factorization `A(z) = M(z) (z I - B)` over a field `K`
 
 This shift preserves the degree and leading coefficient of the polynomial matrix, scales the
 characteristic roots of the moved factor by `q⁻¹`, conjugates `A(0)` to `q⁻¹ B A(0) B⁻¹` when `B`
-is invertible, and evaluates to the identity at `∞`. Its determinant divisor is
+is invertible, and evaluates to the identity at `∞`. If the characteristic polynomial of `B` splits
+with roots `aⱼ` counted with multiplicity, its determinant divisor is
 `(∑ j, [aⱼ]) - n [0]`, and its local Cartan/Smith exponents are `(-1, …, -1)` at `0` (when `B` is
 invertible), `(0, …, 0, 1)` at each simple nonzero characteristic root of `B`, and `(0, …, 0)` at
-`∞` and at every other finite place.
+`∞` and at finite places away from zero that do not divide the characteristic polynomial.
 
 ## References
 
@@ -223,58 +226,40 @@ end Rational
 
 section DegreeAndEndpoints
 
-/-- Moving a monic linear factor from right to left preserves the matrix-polynomial degree. -/
-theorem natDegree_matPolyEquiv_charmatrix_mul_eq {R n : Type*} [CommRing R] [Fintype n]
-    [DecidableEq n] (M : Matrix n n R[X]) (B₁ B₂ : Matrix n n R) :
-    (matPolyEquiv (charmatrix B₁ * M)).natDegree =
-      (matPolyEquiv (M * charmatrix B₂)).natDegree := by
-  rw [map_mul, map_mul, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix]
-  by_cases hM : matPolyEquiv M = 0
-  · simp [hM]
-  · have hnt : Nontrivial (Matrix n n R) :=
-      ⟨⟨(matPolyEquiv M).leadingCoeff, 0, leadingCoeff_ne_zero.mpr hM⟩⟩
-    rw [(monic_X_sub_C B₁).natDegree_mul' hM,
-      ((monic_X_sub_C B₂).natDegree_mul_comm (matPolyEquiv M)).symm,
-      (monic_X_sub_C B₂).natDegree_mul' hM, natDegree_X_sub_C, natDegree_X_sub_C]
-
-/-- Moving a monic linear factor from right to left preserves the matrix-polynomial leading
-coefficient. -/
-theorem leadingCoeff_matPolyEquiv_charmatrix_mul_eq {R n : Type*} [CommRing R] [Fintype n]
-    [DecidableEq n] (M : Matrix n n R[X]) (B₁ B₂ : Matrix n n R) :
-    (matPolyEquiv (charmatrix B₁ * M)).leadingCoeff =
-      (matPolyEquiv (M * charmatrix B₂)).leadingCoeff := by
-  rw [map_mul, map_mul, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix,
-    leadingCoeff_monic_mul (monic_X_sub_C B₁), leadingCoeff_mul_monic (monic_X_sub_C B₂)]
-
 variable {K n : Type*} [Field K] [DecidableEq n]
 
-/-- The determinant of the shifted polynomial `(X I - q⁻¹ B) M(X)` scales the roots of `B` by
-`q⁻¹` and leaves `M.det` unchanged. -/
-theorem det_charmatrix_smul_mul [Fintype n] (q : Kˣ) (M : Matrix n n K[X]) (B : Matrix n n K)
+/-- The determinant of the shifted polynomial `(X I - c B) M(X)` scales the roots of `B` by
+`c` and leaves `M.det` unchanged. -/
+theorem det_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X]) (B : Matrix n n K)
     {a : n → K} (hB : B.charpoly = ∏ j, (X - C (a j))) :
-    (charmatrix ((q : K)⁻¹ • B) * M).det =
-      (∏ j, (X - C ((q : K)⁻¹ * a j))) * M.det := by
+    (charmatrix (c • B) * M).det =
+      (∏ j, (X - C (c * a j))) * M.det := by
   rw [det_mul]
-  exact congrArg (· * M.det) (charpoly_smul_eq_prod_X_sub_C hB (q : K)⁻¹)
+  exact congrArg (· * M.det) (charpoly_smul_eq_prod_X_sub_C hB c)
 
-/-- Evaluation at `z = 0` satisfies `A'(0) B = q⁻¹ B A(0)`. -/
-theorem eval_zero_charmatrix_smul_mul_mul [Fintype n] (q : Kˣ) (M : Matrix n n K[X])
+section
+
+variable {K : Type*} [CommRing K]
+
+/-- Evaluation at `z = 0` satisfies `A'(0) B = c B A(0)`. -/
+theorem eval_zero_charmatrix_smul_mul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
     (B : Matrix n n K) :
-    (charmatrix ((q : K)⁻¹ • B) * M).map (eval 0) * B =
-      (q : K)⁻¹ • (B * (M * charmatrix B).map (eval 0)) := by
-  have hc (A : Matrix n n K) : (charmatrix A).map (eval 0) = -A := by
-    ext i j; by_cases hij : i = j <;> simp [hij]
-  rw [← coe_evalRingHom 0, Matrix.map_mul, Matrix.map_mul, coe_evalRingHom, hc, hc]
+    (charmatrix (c • B) * M).map (eval 0) * B =
+      c • (B * (M * charmatrix B).map (eval 0)) := by
+  rw [← coe_evalRingHom 0, Matrix.map_mul, Matrix.map_mul, coe_evalRingHom,
+    Matrix.map_eval_charmatrix, Matrix.map_eval_charmatrix]
   simp [Matrix.mul_assoc]
 
-/-- When `B` is invertible, evaluation at `z = 0` gives `A'(0) = q⁻¹ B A(0) B⁻¹`. -/
-theorem eval_zero_charmatrix_smul_mul [Fintype n] (q : Kˣ) (M : Matrix n n K[X])
+/-- When `B` is invertible, evaluation at `z = 0` gives `A'(0) = c B A(0) B⁻¹`. -/
+theorem eval_zero_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
     {B : Matrix n n K} (hB : IsUnit B) :
-    (charmatrix ((q : K)⁻¹ • B) * M).map (eval 0) =
-      (q : K)⁻¹ • (B * (M * charmatrix B).map (eval 0) * B⁻¹) := by
-  have h := congrArg (· * B⁻¹) (eval_zero_charmatrix_smul_mul_mul q M B)
+    (charmatrix (c • B) * M).map (eval 0) =
+      c • (B * (M * charmatrix B).map (eval 0) * B⁻¹) := by
+  have h := congrArg (· * B⁻¹) (eval_zero_charmatrix_smul_mul_mul c M B)
   simpa only [Matrix.mul_assoc, Matrix.mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB),
     Matrix.mul_one, smul_mul_assoc] using h
+
+end
 
 private theorem one_apply_mem_integers (P : Place K (RatFunc K)) (i j : n) :
     (1 : Matrix n n (RatFunc K)) i j ∈ P.integers := by
@@ -351,13 +336,6 @@ theorem ord_infty_det_rightFactorGaugeRat (B : Matrix n n K) :
     RatFunc.intDegree_polynomial, B.charpoly_natDegree_eq_dim]
   simp
 
-private theorem not_X_dvd_charpoly_of_isUnit {B : Matrix n n K} (hB : IsUnit B) :
-    ¬ (X : K[X]) ∣ B.charpoly := by
-  rw [X_dvd_iff]; intro h0
-  have hdet := Matrix.det_eq_sign_charpoly_coeff B
-  rw [h0, mul_zero] at hdet
-  exact ((isUnit_iff_isUnit_det B).mp hB).ne_zero hdet
-
 /-- When `B` is invertible, `det (I - X⁻¹ B)` has order `-n` at `0`. -/
 theorem ord_zero_det_rightFactorGaugeRat {B : Matrix n n K} (hB : IsUnit B) :
     (Place.adicOfIrreducible (irreducible_X (R := K))).ord (rightFactorGaugeRat B).det =
@@ -380,9 +358,6 @@ theorem ord_adicOfIrreducible_det_rightFactorGaugeRat (B : Matrix n n K) {p : K[
       (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero),
     P.ord_pow, P.ord_inv, Place.ord_adicOfIrreducible_X_of_not_associated hp hX,
     Place.ord_adicOfIrreducible_algebraMap hp]; simp
-
-private theorem not_associated_X_sub_C_X {c : K} (hc : c ≠ 0) : ¬ Associated (X - C c) X := by
-  intro h; have hr := dvd_iff_isRoot.mp h.dvd; simp [IsRoot.def, hc] at hr
 
 /-- At a nonzero rational point `c`, the order of `det (I - X⁻¹ B)` is
 `B.charpoly.rootMultiplicity c`. -/
@@ -436,7 +411,7 @@ theorem principal_det_gauge_shift_div (q : Kˣ) (M : Matrix n n K[X]) (B : Matri
       (by
         rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
         refine RatFunc.algebraMap_ne_zero ?_
-        rw [det_charmatrix_smul_mul q M B hB]
+        rw [det_charmatrix_smul_mul (q : K)⁻¹ M B hB]
         exact mul_ne_zero
           (Finset.prod_ne_zero_iff.mpr fun j _ ↦ (irreducible_X_sub_C _).ne_zero) hM)
     let u₀ : (RatFunc K)ˣ := Units.mk0
@@ -457,11 +432,9 @@ theorem principal_det_gauge_shift_div (q : Kˣ) (M : Matrix n n K[X]) (B : Matri
       Units.mk0 (rightFactorGaugeRat ((q : K)⁻¹ • B)).det (det_rightFactorGaugeRat_ne_zero _) /
         Units.mk0 (rightFactorGaugeRat B).det (det_rightFactorGaugeRat_ne_zero B) := by
     apply Units.ext
-    rw [Units.val_div_eq_div_val, Units.val_div_eq_div_val, Units.val_mk0, Units.val_mk0,
-      Units.val_mk0, Units.val_mk0, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
-      ← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, det_mul, map_mul, map_mul,
-      det_rightFactorGaugeRat, det_rightFactorGaugeRat,
-      mul_comm (algebraMap K[X] (RatFunc K) M.det),
+    simp only [u₁, u₀, Units.val_div_eq_div_val, Units.val_mk0, ← RingHom.mapMatrix_apply,
+      ← RingHom.map_det, det_mul, map_mul, det_rightFactorGaugeRat]
+    rw [mul_comm (algebraMap K[X] (RatFunc K) M.det),
       mul_div_mul_right _ _ (RatFunc.algebraMap_ne_zero hM),
       mul_div_mul_left _ _ (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))]
     rfl
@@ -475,42 +448,6 @@ end Divisor
 section SmithTypes
 
 variable {K : Type*} [Field K] {n : ℕ}
-
-private theorem sum_cartanExponents_place (P : Place K (RatFunc K)) (g : GL (Fin n) (RatFunc K)) :
-    ∑ i, g.cartanExponents P.integers i = P.ord (g : Matrix (Fin n) (Fin n) (RatFunc K)).det := by
-  obtain ⟨t, ht⟩ := P.exists_isUniformizer
-  have ht1 : P.ord t = 1 := P.isUniformizer_iff_ord_eq_one.mp ht
-  have ht0 : t ≠ 0 := fun h ↦ by simp [h] at ht1
-  have ht_mem : t ∈ P.integers := P.mem_integers_iff_ord_nonneg.mpr (by omega)
-  let ϖ : P.integers := ⟨t, ht_mem⟩
-  let π : (RatFunc K)ˣ := Units.mk0 t ht0
-  have hπ : algebraMap P.integers (RatFunc K) ϖ = π := (Units.val_mk0 ht0).symm
-  obtain ⟨u, hu⟩ :=
-    Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents (R := P.integers)
-      (ϖ := ϖ) (π := π) (P.irreducible_of_isUniformizer ht) hπ g
-  have hu_ne : ((u : P.integers) : RatFunc K) ≠ 0 := fun h ↦ u.ne_zero (Subtype.ext h)
-  have hu0 : P.ord ((u : P.integers) : RatFunc K) = 0 :=
-    (P.isUnit_iff_ord_eq_zero hu_ne).mp u.isUnit
-  have hu_eq : algebraMap P.integers (RatFunc K) u = ((u : P.integers) : RatFunc K) := rfl
-  rw [hu, hu_eq, Units.val_mk0, P.ord_mul hu_ne (zpow_ne_zero _ ht0), hu0, zero_add, P.ord_zpow,
-    ht1, mul_one]
-
-private theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
-    (P : Place K (RatFunc K)) (g : GL (Fin n) (RatFunc K))
-    (hmem : ∀ i j, (g : Matrix (Fin n) (Fin n) (RatFunc K)) i j ∈ P.integers)
-    (hord : P.ord (g : Matrix (Fin n) (Fin n) (RatFunc K)).det = 0) :
-    g.cartanExponents P.integers = 0 := by
-  rw [Matrix.GeneralLinearGroup.cartanExponents_eq_zero_iff]
-  let A : Matrix (Fin n) (Fin n) P.integers := Matrix.of fun i j ↦ ⟨g.val i j, hmem i j⟩
-  have hAmap : A.map (algebraMap P.integers (RatFunc K)) = g.val := by ext i j; rfl
-  have hAdet_eq : (A.det : RatFunc K) = g.val.det := by
-    rw [← hAmap, ← RingHom.mapMatrix_apply, ← RingHom.map_det]; rfl
-  have hAdet : IsUnit A.det :=
-    (P.isUnit_iff_ord_eq_zero
-      (by rw [hAdet_eq]; exact ((isUnit_iff_isUnit_det _).mp g.isUnit).ne_zero)).mpr
-      (by rw [hAdet_eq, hord])
-  exact ⟨((isUnit_iff_isUnit_det A).mpr hAdet).unit,
-    Units.ext (by simpa [Matrix.GeneralLinearGroup.val_map_apply] using hAmap)⟩
 
 /-- At `z = ∞`, the Smith exponents of `rightFactorGaugeGL B` are all `0`. -/
 theorem cartanExponents_infty_rightFactorGaugeGL (B : Matrix (Fin n) (Fin n) K) :
