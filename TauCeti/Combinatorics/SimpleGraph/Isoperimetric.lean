@@ -478,4 +478,51 @@ theorem isoperimetricConstant_spec (hV : 2 ≤ Fintype.card V) :
   ⟨G.exists_isoperimetricConstant_eq hV, fun _ ↦ G.isoperimetricConstant_le,
     G.card_edgeBoundary_compl, G.isoperimetricConstant_pos_iff_connected hV⟩
 
+variable {G}
+
+/-- A graph isomorphism preserves the number of edge-boundary pairs: the image of `S` has as many
+boundary pairs as `S`. -/
+@[simp]
+theorem Iso.card_edgeBoundary_image {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
+    [DecidableRel H.Adj] (e : G ≃g H) (S : Finset V) :
+    #(H.edgeBoundary (S.image e)) = #(G.edgeBoundary S) := by
+  have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S :=
+    ⟨fun hx ↦ by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx; simpa using hy,
+      fun hx ↦ Finset.mem_image.2 ⟨e.symm x, hx, by simp⟩⟩
+  refine card_nbij' (fun p ↦ (e.symm p.1, e.symm p.2)) (fun p ↦ (e p.1, e p.2)) ?_ ?_ ?_ ?_ <;>
+    rintro ⟨a, b⟩ h <;>
+    simp_all [mem_edgeBoundary, ← e.symm.map_adj_iff]
+
+/-- In a finite graph, a nonempty vertex set `A` whose vertices all have degree at least `k` and
+each have a neighbour outside `A` has at least `k` pairs in its edge boundary. -/
+theorem le_card_edgeBoundary_of_forall_le_degree {k : ℕ} {A : Finset V}
+    (hk : ∀ x ∈ A, k ≤ G.degree x) (hA : A.Nonempty) (h : ∀ x ∈ A, ∃ y ∉ A, G.Adj x y) :
+    k ≤ #(G.edgeBoundary A) := by
+  have h1 : k * #A ≤ #(G.interedges A A) + #(G.edgeBoundary A) := by
+    rw [← G.sum_degree_eq_card_interedges_add_card_edgeBoundary A, mul_comm, ← smul_eq_mul,
+      ← sum_const]
+    exact sum_le_sum hk
+  have h2 : #(G.interedges A A) + #A ≤ #A * #A := by
+    have hsub : G.interedges A A ⊆ A.offDiag := fun p hp ↦ by
+      rw [mem_interedges_iff] at hp
+      exact mem_offDiag.2 ⟨hp.1, hp.2.1, hp.2.2.ne⟩
+    have := card_le_card hsub
+    rw [offDiag_card] at this
+    have := Nat.le_mul_self #A
+    omega
+  have h3 : #A ≤ #(G.edgeBoundary A) := by
+    refine card_le_card_of_surjOn Prod.fst fun x hx ↦ ?_
+    obtain ⟨y, hy, hxy⟩ := h x hx
+    exact ⟨(x, y), mk_mem_edgeBoundary.2 ⟨hx, hy, hxy⟩, rfl⟩
+  have h4 : 1 ≤ #A := hA.card_pos
+  by_contra! hlt
+  nlinarith
+
+/-- In a `k`-regular finite graph, a nonempty vertex set each of whose vertices has a neighbour
+outside it has at least `k` pairs in its edge boundary. -/
+theorem IsRegularOfDegree.le_card_edgeBoundary {k : ℕ} (hk : G.IsRegularOfDegree k)
+    {A : Finset V} (hA : A.Nonempty) (h : ∀ x ∈ A, ∃ y ∉ A, G.Adj x y) :
+    k ≤ #(G.edgeBoundary A) :=
+  G.le_card_edgeBoundary_of_forall_le_degree (fun x _ ↦ (hk x).ge) hA h
+
 end SimpleGraph
