@@ -77,6 +77,15 @@ theorem IsGeodesicCurveOn.comp_affine (h : IsGeodesicCurveOn I γ s) (a b : ℝ)
   isGeodesicCurveOn_iff_isGeodesicOn.2
     ((isGeodesicCurveOn_iff_isGeodesicOn.1 h).comp_affine a b hu hmaps)
 
+/-- Reversing the parameter on a nondegenerate closed interval preserves the geodesic equation. -/
+theorem IsGeodesicCurveOn.comp_add_sub {a b : ℝ} (h : IsGeodesicCurveOn I γ (Icc a b))
+    (hab : a < b) : IsGeodesicCurveOn I (γ ∘ fun t : ℝ ↦ a + b - t) (Icc a b) := by
+  have hr : MapsTo (fun t : ℝ ↦ -1 * t + (a + b)) (Icc a b) (Icc a b) := by
+    intro t ht
+    exact ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  simpa only [neg_one_mul, neg_add_eq_sub] using
+    h.comp_affine (-1) (a + b) (uniqueDiffOn_Icc hab) hr
+
 /-- A geodesic remains a geodesic after restriction to a smaller parameter set with unique
 derivatives. The smaller set need not be open or an interval. -/
 theorem IsGeodesicCurveOn.mono (h : IsGeodesicCurveOn I γ s) (hu : UniqueDiffOn ℝ u)

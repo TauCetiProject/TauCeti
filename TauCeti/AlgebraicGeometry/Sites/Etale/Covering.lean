@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Small
 
 The big étale precoverage `precoverage @Etale` of `Scheme.{u}` is `u`-small
 (`AlgebraicGeometry.Scheme.small_precoverage_etale`) and stable under base change
-(`AlgebraicGeometry.Scheme.isStableUnderBaseChange_precoverage_etale`).
+(`AlgebraicGeometry.Scheme.isStableUnderBaseChange_precoverage_etale`), and contains the Zariski
+precoverage (`AlgebraicGeometry.Scheme.zariskiPrecoverage_le_etalePrecoverage`).
 
 On the small étale site of the empty scheme every sieve covers
 (`AlgebraicGeometry.Scheme.smallEtaleTopology_eq_top_of_isEmpty`).
@@ -46,6 +47,11 @@ instance isStableUnderBaseChange_precoverage_etale :
     (precoverage.{u} @Etale).IsStableUnderBaseChange :=
   (fun (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange] ↦
     (inferInstance : (precoverage P).IsStableUnderBaseChange)) @Etale
+
+/-- Every Zariski covering family is an étale covering family. -/
+theorem zariskiPrecoverage_le_etalePrecoverage :
+    zariskiPrecoverage.{u} ≤ etalePrecoverage.{u} :=
+  etalePrecoverage.eq_def ▸ precoverage_mono fun _ _ _ _ ↦ inferInstance
 
 variable (S : Scheme.{u})
 

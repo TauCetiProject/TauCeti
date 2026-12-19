@@ -71,7 +71,7 @@ variables. For `p > 0` the substitution `t ↦ t + √(t² + p)` is positive and
 `a ≥ 0`, `{x | x² ≤ a}` is the interval `[-√a, √a]`, and for every `a`, `{x | a ≤ x²}` is a union
 of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive values as `u → 0⁺` when
 `c > 0`), `α / (β y + √(y² + c)) → 0` as `y → +∞` for `β ≠ -1`, and the forward difference
-`√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`.
+`√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`. Along the natural numbers, `√(1 / n)` tends to zero.
 
 The natural floor of a square root is the integer square root of the natural floor:
 `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`, which extends Mathlib's `Real.nat_floor_real_sqrt_eq_nat_sqrt` from
@@ -183,6 +183,7 @@ original number; this builds unit parameters from positive reals.
   iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
+* `TauCeti.tendsto_sqrt_one_div_natCast` gives `√(1 / n) → 0` along the natural numbers.
 
 ## References
 
@@ -1204,5 +1205,11 @@ open Filter in
 theorem tendsto_sqrt_natCast_add_one_atTop :
     Tendsto (fun n : ℕ ↦ √((n + 1 : ℕ) : ℝ)) atTop atTop :=
   Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
+
+open Filter Topology in
+/-- The square root of the reciprocal of a natural number tends to zero as `n → ∞`. -/
+theorem tendsto_sqrt_one_div_natCast :
+    Tendsto (fun n : ℕ ↦ √(1 / (n : ℝ))) atTop (𝓝 0) := by
+  simpa only [Real.sqrt_zero] using (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).sqrt
 
 end TauCeti

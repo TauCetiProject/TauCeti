@@ -87,26 +87,27 @@ theorem exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary
     ∃ M : (G.deleteEdges F).Subgraph, M.IsPerfectMatching := by
   classical
   set P := (univ : Finset (V × V)).filter fun q ↦ G.Adj q.1 q.2 ∧ s(q.1, q.2) ∈ F with hP
-  -- Each deleted edge gives at most two ordered pairs, so `P` has fewer than `2 Δ(G)` pairs.
+  -- Each deleted edge gives two ordered pairs in `K := G ⊓ fromEdgeSet F`, so `#P < 2 Δ(G)`.
+  set K : SimpleGraph V := G ⊓ SimpleGraph.fromEdgeSet F
   have hPcard : #P < 2 * G.maxDegree := by
-    let f : V × V → Sym2 V := fun q ↦ s(q.1, q.2)
-    have himg : P.image f ⊆ F.toFinset := by
-      intro e he
-      obtain ⟨q, hq, rfl⟩ := mem_image.1 he
-      exact Set.mem_toFinset.2 (mem_filter.1 hq).2.2
-    have hfib : #P ≤ 2 * #(P.image f) := by
-      rw [card_eq_sum_card_image f P]
-      refine (sum_le_sum fun e he => ?_).trans_eq (by rw [sum_const, smul_eq_mul, mul_comm])
-      obtain ⟨q, -, rfl⟩ := mem_image.1 he
-      refine (card_le_card (t := {q, q.swap}) fun r hr => ?_).trans card_le_two
-      simp only [mem_filter] at hr
-      have := hr.2
-      simp only [f, Sym2.eq, Sym2.rel_iff', Prod.mk.injEq, Prod.swap_prod_mk] at this
-      simpa [Prod.ext_iff, or_comm] using this
-    have hle := card_le_card himg
-    have hFc : #F.toFinset < G.maxDegree := by
-      rw [Set.ncard_eq_toFinset_card'] at hF
-      simpa using hF
+    have hPeq : #P = ∑ u : V, K.degree u := by
+      simp_rw [← card_neighborFinset_eq_degree]
+      rw [hP, ← card_sigma]
+      refine card_bij (fun q _ ↦ ⟨q.1, q.2⟩) (fun q hq ↦ ?_) (fun _ _ _ _ h ↦ by cases h; rfl)
+        fun ⟨u, v⟩ huv ↦ ?_
+      · simp only [mem_filter, mem_univ, true_and] at hq
+        simp only [mem_sigma, mem_univ, true_and, mem_neighborFinset, K, inf_adj, fromEdgeSet_adj]
+        exact ⟨hq.1, hq.2, hq.1.ne⟩
+      · simp only [mem_sigma, mem_univ, true_and, mem_neighborFinset, K, inf_adj,
+          fromEdgeSet_adj] at huv
+        exact ⟨(u, v), mem_filter.2 ⟨mem_univ _, huv.1, huv.2.1⟩, rfl⟩
+    have hKe : K.edgeSet ⊆ F := fun e he ↦ by
+      rw [edgeSet_inf, edgeSet_fromEdgeSet] at he
+      exact he.2.1
+    have hKcard : #K.edgeFinset ≤ F.ncard := by
+      rw [← Set.ncard_coe_finset, coe_edgeFinset]
+      exact Set.ncard_le_ncard hKe (Set.toFinite F)
+    have hsum := K.sum_degrees_eq_twice_card_edges
     omega
   refine tutte.2 (not_isTutteViolator_of_maxDegree_le_card_edgeBoundary hb heven P hPcard ?_)
   intro x y hxy hn

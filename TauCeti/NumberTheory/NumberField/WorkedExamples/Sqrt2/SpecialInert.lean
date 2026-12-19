@@ -9,13 +9,16 @@ public import Mathlib.NumberTheory.NumberField.Ideal.KummerDedekind
 public import TauCeti.NumberTheory.NumberField.Ideal.SpecialInert
 public import TauCeti.NumberTheory.NumberField.Index.Basic
 public import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.Basic
+import Mathlib.Algebra.Polynomial.Eval.Irreducible
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Algebra.Polynomial.SpecificDegree
+import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.NumberTheory.NumberField.Ideal.KummerDedekind
 import TauCeti.NumberTheory.NumberField.Index.Discriminant
 import TauCeti.NumberTheory.NumberField.Index.Exponent
-import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
+import TauCeti.NumberTheory.NumberField.Minpoly
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.Ramification
-import Mathlib.Algebra.Polynomial.SpecificDegree
-import Mathlib.Tactic.NormNum.Prime
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -45,9 +48,10 @@ square modulo `17` and `35` is not a square modulo `103`, while the other prime 
 
 ## Main results
 
-* `TauCeti.NumberField.Sqrt2.adjoin_eq_top_of_sq_eq_sub_three`,
-  `TauCeti.NumberField.Sqrt2.minpoly_eq_of_sq_eq_sub_three`: `α` generates `F` over `ℚ`, with
-  minimal polynomial `X⁴ + 6X² + 7`.
+* `TauCeti.NumberField.Sqrt2.minpoly_eq_of_sq_eq_sub_three` gives the minimal polynomial
+  `X⁴ + 6X² + 7` from the two square equations in any characteristic-zero algebra.
+* `TauCeti.NumberField.Sqrt2.adjoin_eq_top_of_sq_eq_sub_three` shows that `α` generates `F`
+  over `ℚ` when `θ` generates `K` and `[F : K] = 2`.
 * `TauCeti.NumberField.Sqrt2.isUnramifiedIn_of_sq_eq_sub_three`: every prime `p ≠ 2, 7` is
   unramified in `F`, and `TauCeti.NumberField.Sqrt2.not_isUnramifiedIn_seven_of_sq_eq_sub_three`:
   `7` is not.
@@ -72,9 +76,11 @@ open scoped NumberField
 
 namespace TauCeti.NumberField.Sqrt2
 
-variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
-
 /-! ### Primes of degree one of `ℚ(√2)` -/
+
+section
+
+variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
 
 /-- No prime divides the conductor exponent of `θ`, since `𝓞 K = ℤ[θ]`. -/
 private theorem not_dvd_exponent (hmin : minpoly ℤ θ = X ^ 2 - 2)
@@ -96,111 +102,62 @@ private theorem span_sub_intCast_mem_primesOver (hmin : minpoly ℤ θ = X ^ 2 -
   NumberField.Ideal.span_sub_intCast_mem_primesOver (not_dvd_exponent hmin hgen p)
     (isRoot_map_minpoly hmin hc)
 
-/-! ### The quartic field `ℚ(√(√2 - 3))` -/
-
-variable {F : Type*} [Field F] [NumberField F] [Algebra K F] {α : 𝓞 F}
-
-section
-
-omit [NumberField K] [NumberField F]
-
-/-- The generator `α` is a root of `X⁴ + 6X² + 7`. -/
-private theorem aeval_quartic (hmin : minpoly ℤ θ = X ^ 2 - 2)
-    (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) :
-    aeval α (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]) = 0 := by
-  have h2 : (algebraMap (𝓞 K) (𝓞 F) θ) ^ 2 = 2 := by
-    rw [← map_pow, sq_eq_two hmin, map_ofNat]
-  simp only [map_add, map_pow, map_mul, aeval_X, map_ofNat]
-  linear_combination (α ^ 2 + algebraMap (𝓞 K) (𝓞 F) θ + 3) * hα + h2
-
-private theorem algebraMap_eq_sq_add (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) :
-    algebraMap (𝓞 K) (𝓞 F) θ = α ^ 2 + 3 := by
-  rw [hα, sub_add_cancel]
-
-/-- In `F`, the image of `θ` is `α² + 3`. -/
-private theorem algebraMap_coe_eq (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) :
-    algebraMap K F (θ : K) = (α : F) ^ 2 + 3 := by
-  have h := congrArg (algebraMap (𝓞 F) F) hα
-  simp only [map_pow, map_sub, map_ofNat] at h
-  rw [h, sub_add_cancel, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 F) F]
-  exact (IsScalarTower.algebraMap_apply (𝓞 K) K F θ).symm
-
-/-- A square root of `θ - 3` in an extension of `ℚ(√2)` lies outside the base field. -/
-private theorem coe_notMem_range_algebraMap [CharZero K] (hmin : minpoly ℤ θ = X ^ 2 - 2)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) :
-    (α : F) ∉ Set.range (algebraMap K F) := by
-  rintro ⟨k, hk⟩
-  have hint : IsIntegral ℤ k := by
-    rw [← isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ K F) (algebraMap K F).injective]
-    simpa [hk] using α.isIntegral_coe
-  let κ : 𝓞 K := ⟨k, hint⟩
-  have hκ : κ ^ 2 = θ - 3 := by
-    apply RingOfIntegers.coe_injective
-    apply (algebraMap K F).injective
-    simp only [map_pow, map_sub, map_ofNat]
-    rw [← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
-      show (κ : K) = k from RingOfIntegers.coe_mk hint, hk, algebraMap_coe_eq hα,
-      add_sub_cancel_right]
-  -- In ℤ[θ], a square (a + bθ)² = θ - 3 would have rational part a² + 2b² = -3.
-  have : Algebra.IsQuadraticExtension ℚ K := ⟨finrank_eq_two hmin hgen⟩
-  have : NumberField K := ⟨⟩
-  set e := TauCeti.NumberField.ringOfIntegersAlgEquivGen (minpoly_eq_X_sq_sub_C hmin) hgen
-    (Int.prime_two.squarefree) (by decide)
-  have he : e κ * e κ = QuadraticAlgebra.omega - 3 := by
-    rw [← map_mul, ← sq, hκ, map_sub, map_ofNat,
-      TauCeti.NumberField.ringOfIntegersAlgEquivGen_apply_gen]
-  have hre := congrArg QuadraticAlgebra.re he
-  simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.re_sub, QuadraticAlgebra.re_omega,
-    QuadraticAlgebra.re_ofNat] at hre
-  nlinarith [mul_self_nonneg (e κ).re, mul_self_nonneg (e κ).im]
-
 end
 
-private theorem algebraMap_mem_adjoin (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) (k : K) :
-    algebraMap K F k ∈ Algebra.adjoin ℚ {(α : F)} := by
-  have hk : k ∈ Algebra.adjoin ℚ {(θ : K)} := hgen ▸ Algebra.mem_top
-  induction hk using Algebra.adjoin_induction with
-  | mem x hx =>
-    rw [Set.mem_singleton_iff.mp hx, algebraMap_coe_eq hα]
-    have h3 : ((3 : ℕ) : F) ∈ Algebra.adjoin ℚ {(α : F)} := natCast_mem _ 3
-    exact add_mem (pow_mem (Algebra.subset_adjoin rfl) 2) (by exact_mod_cast h3)
-  | algebraMap r =>
-    rw [← IsScalarTower.algebraMap_apply]
-    exact Subalgebra.algebraMap_mem _ r
-  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
-  | mul x y _ _ hx hy => simpa only [map_mul] using mul_mem hx hy
+/-! ### The quartic field `ℚ(√(√2 - 3))` -/
 
-/-- **The generator of the quartic field.** If `F` is a quadratic extension of `ℚ(√2)` containing
-`α` with `α² = θ - 3`, then `α` generates `F` over `ℚ`. -/
-theorem adjoin_eq_top_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^ 2 - 2)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3)
-    (hKF : finrank K F = 2) : Algebra.adjoin ℚ {(α : F)} = ⊤ := by
-  -- `K⟮α⟯` is a proper extension of `K` inside the quadratic extension `F`, hence all of `F`.
-  have hne : finrank K (IntermediateField.adjoin K {(α : F)}) ≠ 1 := by
-    rw [Ne, IntermediateField.finrank_eq_one_iff, IntermediateField.adjoin_simple_eq_bot_iff,
-      IntermediateField.mem_bot]
-    exact coe_notMem_range_algebraMap hmin hgen hα
-  have htop : IntermediateField.adjoin K {(α : F)} = ⊤ := by
-    rw [← IntermediateField.finrank_eq_one_iff_eq_top]
-    have h := Module.finrank_mul_finrank K (IntermediateField.adjoin K {(α : F)}) F
-    rw [hKF] at h
-    have hpos : 0 < finrank (IntermediateField.adjoin K {(α : F)}) F := Module.finrank_pos
-    rcases Nat.dvd_prime Nat.prime_two |>.mp (Dvd.intro_left _ h) with h1 | h1
-    · omega
-    · rw [h1] at h
-      omega
-  rw [eq_top_iff]
-  rintro x -
-  have hx : x ∈ Algebra.adjoin K {(α : F)} := by
-    rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
-      (Algebra.IsAlgebraic.isAlgebraic _), htop]
-    trivial
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx => exact Set.mem_singleton_iff.mp hx ▸ Algebra.subset_adjoin rfl
-  | algebraMap k => exact algebraMap_mem_adjoin hgen hα k
-  | add x y _ _ hx hy => exact add_mem hx hy
-  | mul x y _ _ hx hy => exact mul_mem hx hy
+/-- The quartic `X⁴ + 6X² + 7` is irreducible over `ℤ`. -/
+private theorem irreducible_quartic : Irreducible (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]) := by
+  -- Modulo 5, the quartic has neither a root nor a monic quadratic factor.
+  let : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+  refine Monic.irreducible_of_irreducible_map (Int.castRingHom (ZMod 5)) _ (by monicity!) ?_
+  have hform : (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]).map (Int.castRingHom (ZMod 5)) =
+      X ^ 4 + C 6 * X ^ 2 + C 0 * X + C 7 := by simp [C_ofNat]
+  rw [hform]
+  have hdeg : (X ^ 4 + C 6 * X ^ 2 + C 0 * X + C 7 : (ZMod 5)[X]).natDegree = 4 := by
+    compute_degree!
+  refine Monic.irreducible_of_degree_le_five_of_not_isRoot_of_not_quadratic_dvd
+    (by monicity!) (by rw [hdeg]; decide) ?_ ?_
+  · simp only [IsRoot, eval_add, eval_pow, eval_X, eval_mul, eval_C]
+    decide
+  · simp only [X_sq_add_C_mul_X_add_C_dvd_X_pow_four_add_iff]
+    decide
+
+/-- A square root of `θ - 3`, with `θ² = 2`, has minimal polynomial `X⁴ + 6X² + 7` over `ℤ`
+in any characteristic-zero algebra. -/
+theorem minpoly_eq_of_sq_eq_sub_three {A B : Type*} [CommSemiring A] [Ring B] [Algebra A B]
+    [CharZero B] {θ : A} {α : B} (hθ : θ ^ 2 = 2) (hα : α ^ 2 = algebraMap A B θ - 3) :
+    minpoly ℤ α = X ^ 4 + 6 * X ^ 2 + 7 := by
+  have hm : (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]).Monic := by monicity!
+  refine (hm.eq_minpoly_of_irreducible_of_aeval_eq_zero irreducible_quartic ?_).symm
+  have h2 : (α ^ 2 + 3) ^ 2 = 2 := by rw [hα, sub_add_cancel, ← map_pow, hθ, map_ofNat]
+  simp only [map_add, map_pow, map_mul, aeval_X, map_ofNat]
+  calc
+    _ = (α ^ 2 + 3) ^ 2 - 2 := by
+      noncomm_ring
+      norm_num
+    _ = 0 := by rw [h2, sub_self]
+
+/-- If `F` is a quadratic extension of `ℚ(√2)` containing `α` with `α² = θ - 3`, then `α`
+generates `F` over `ℚ`. -/
+theorem adjoin_eq_top_of_sq_eq_sub_three {K F : Type*} [Field K] [Field F]
+    [CharZero K] [CharZero F] [Algebra K F] {θ : 𝓞 K} {α : 𝓞 F}
+    (hmin : minpoly ℤ θ = X ^ 2 - 2) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+    (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) (hKF : finrank K F = 2) :
+    Algebra.adjoin ℚ {(α : F)} = ⊤ := by
+  have hdeg : finrank ℚ F = 4 := by
+    rw [← Module.finrank_mul_finrank ℚ K F, finrank_eq_two hmin hgen, hKF]
+  have : Module.Finite ℚ F := Module.finite_of_finrank_pos (by rw [hdeg]; decide)
+  have : NumberField F := ⟨⟩
+  -- The minimal polynomial has the full degree of the tower.
+  rw [← IntermediateField.adjoin_eq_top_iff_of_isAlgebraic (fun x _ => IsAlgebraic.of_finite ℚ x),
+    Field.primitive_element_iff_minpoly_natDegree_eq, RingOfIntegers.minpoly_rat_coe,
+    (minpoly.monic α.isIntegral).natDegree_map, minpoly_eq_of_sq_eq_sub_three (sq_eq_two hmin) hα,
+    hdeg]
+  compute_degree!
+
+variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
+variable {F : Type*} [Field F] [NumberField F] [Algebra K F] {α : 𝓞 F}
 
 /-- The generator `α` of the quartic field, as an integral primitive element of `F`. -/
 private noncomputable def primitiveElement (hmin : minpoly ℤ θ = X ^ 2 - 2)
@@ -213,20 +170,6 @@ private theorem primitiveElement_val (hmin : minpoly ℤ θ = X ^ 2 - 2)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3)
     (hKF : finrank K F = 2) : (primitiveElement hmin hgen hα hKF).val = α :=
   rfl
-
-/-- **The minimal polynomial of the quartic generator.** If `F` is a quadratic extension of
-`ℚ(√2)` containing `α` with `α² = θ - 3`, then `α` has minimal polynomial `X⁴ + 6X² + 7`. -/
-theorem minpoly_eq_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^ 2 - 2)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3)
-    (hKF : finrank K F = 2) : minpoly ℤ α = X ^ 4 + 6 * X ^ 2 + 7 := by
-  have hmonic : (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]).Monic := by monicity!
-  have hdeg : (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]).natDegree = 4 := by compute_degree!
-  refine (eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic α.isIntegral) hmonic
-    (minpoly.isIntegrallyClosed_dvd α.isIntegral (aeval_quartic hmin hα)) ?_).symm
-  have h := (primitiveElement hmin hgen hα hKF).natDegree_minpoly
-  rw [← Module.finrank_mul_finrank ℚ K F, finrank_eq_two hmin hgen, hKF] at h
-  rw [primitiveElement_val] at h
-  omega
 
 /-- The discriminant of `X⁴ + 6X² + 7` is `2¹⁰ · 7`. -/
 private theorem discr_quartic : (X ^ 4 + 6 * X ^ 2 + 7 : ℤ[X]).discr = 2 ^ 10 * 7 := by
@@ -254,7 +197,7 @@ theorem isUnramifiedIn_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^ 2 - 2)
   rw [← not_dvd_discr_iff_isUnramifiedIn F (𝓞 F) hpZ]
   intro h
   apply not_dvd_discr_quartic hp hp2 hp7
-  rw [← discr_quartic, ← minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF]
+  rw [← discr_quartic, ← minpoly_eq_of_sq_eq_sub_three (sq_eq_two hmin) hα]
   have := (primitiveElement hmin hgen hα hKF).discr_minpoly_eq_index_sq_mul_discr
   rw [primitiveElement_val] at this
   rw [this]
@@ -270,7 +213,7 @@ theorem not_isUnramifiedIn_seven_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^
   rw [← not_dvd_discr_iff_isUnramifiedIn F (𝓞 F) (by exact_mod_cast h7), not_not]
   have h := (primitiveElement hmin hgen hα hKF).discr_minpoly_eq_index_sq_mul_discr
   rw [primitiveElement_val] at h
-  rw [minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF, discr_quartic] at h
+  rw [minpoly_eq_of_sq_eq_sub_three (sq_eq_two hmin) hα, discr_quartic] at h
   rcases h7.dvd_or_dvd (h ▸ dvd_mul_left 7 (2 ^ 10) : (7 : ℤ) ∣ _) with hi | hd
   · obtain ⟨k, hk⟩ := h7.dvd_of_dvd_pow hi
     rw [hk] at h
@@ -286,7 +229,7 @@ private theorem not_dvd_exponent_of_sq_eq_sub_three (hmin : minpoly ℤ θ = X ^
     ¬p ∣ α.exponent := by
   have := (primitiveElement hmin hgen hα hKF).not_dvd_exponent_of_not_dvd_discr_minpoly
     (p := p) (by
-      rw [primitiveElement_val, minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF, discr_quartic]
+      rw [primitiveElement_val, minpoly_eq_of_sq_eq_sub_three (sq_eq_two hmin) hα, discr_quartic]
       exact not_dvd_discr_quartic hp hp2 hp7)
   rwa [primitiveElement_val] at this
 
@@ -318,7 +261,7 @@ private theorem not_isSpecialInert_of_isSquare (hmin : minpoly ℤ θ = X ^ 2 - 
   obtain ⟨r, hr⟩ := hsq
   obtain ⟨d, rfl⟩ := ZMod.intCast_surjective r
   have hroot : ((minpoly ℤ α).map (Int.castRingHom (ZMod p))).IsRoot d := by
-    simp only [minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF, IsRoot, eval_map, eval₂_add,
+    simp only [minpoly_eq_of_sq_eq_sub_three (sq_eq_two hmin) hα, IsRoot, eval_map, eval₂_add,
       eval₂_pow, eval₂_mul, eval₂_X, eval₂_ofNat]
     linear_combination (↑d * ↑d + (c : ZMod p) + 3) * hr.symm + hc
   set P := span {(p : 𝓞 F), α - d}
@@ -334,7 +277,7 @@ private theorem not_isSpecialInert_of_isSquare (hmin : minpoly ℤ θ = X ^ 2 - 
   have hθ : algebraMap (𝓞 K) (𝓞 F) (θ - c) = (α + d) * (α - d) + p * m := by
     have hm' : ((d * d - (c - 3) : ℤ) : 𝓞 F) = ((p * m : ℤ) : 𝓞 F) := by rw [hm]
     push_cast at hm'
-    rw [map_sub, algebraMap_eq_sq_add hα, map_intCast]
+    rw [map_sub, eq_add_of_sub_eq hα.symm, map_intCast]
     linear_combination hm'
   have hlo := liesOver_span_sub_intCast hmin hgen hc P hP.1.ne_top (subset_span (by simp))
     (hθ ▸ add_mem (mul_mem_left _ _ (subset_span (by simp)))
@@ -370,7 +313,7 @@ private theorem isSpecialInert_of_not_isSquare (hmin : minpoly ℤ θ = X ^ 2 - 
     · simp only [IsRoot, eval_sub, eval_pow, eval_X, eval_C] at hx
       linear_combination -hx
     · have hC : (C (c : ZMod p)) ^ 2 = 2 := by rw [← map_pow, hc, map_ofNat]
-      simp only [minpoly_eq_of_sq_eq_sub_three hmin hgen hα hKF, Polynomial.map_add,
+      simp only [minpoly_eq_of_sq_eq_sub_three (sq_eq_two hmin) hα, Polynomial.map_add,
         Polynomial.map_pow, Polynomial.map_mul, map_X, Polynomial.map_ofNat, map_sub, map_add,
         map_ofNat]
       linear_combination hC
@@ -384,7 +327,7 @@ private theorem isSpecialInert_of_not_isSquare (hmin : minpoly ℤ θ = X ^ 2 - 
     refine liesOver_span_sub_intCast hmin hgen hc P IsPrime.ne_top' ?_ ?_ <;> rw [hPeq]
     · exact subset_span (by simp)
     · refine subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton_iff.mpr ?_))
-      rw [map_sub, algebraMap_eq_sq_add hα]
+      rw [map_sub, eq_add_of_sub_eq hα.symm]
       simp only [map_intCast, hQdef, eq_intCast, Int.cast_sub, Int.cast_ofNat, aeval_sub, map_pow,
         aeval_X, map_ofNat]
       ring

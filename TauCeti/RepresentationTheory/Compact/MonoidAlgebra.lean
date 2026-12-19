@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Compact.Convolution
 public import TauCeti.RepresentationTheory.Compact.Finite
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Finite group algebras as probability-Haar convolution algebras
@@ -41,19 +42,18 @@ noncomputable def monoidAlgebraHaarEquiv : 𝕜[G] ≃ₗ[𝕜] C(G, 𝕜) :=
   let : Finite G := Nat.finite_of_card_ne_zero fun h ↦
     NeZero.ne (Nat.card G : 𝕜) (by rw [h, Nat.cast_zero])
   (LinearEquiv.smulOfNeZero 𝕜 𝕜[G] (Nat.card G : 𝕜) (NeZero.ne _)).trans
-    ((MonoidAlgebra.coeffLinearEquiv 𝕜).trans
-      ((Finsupp.linearEquivFunOnFinite 𝕜 𝕜 G).trans
-        { ContinuousMap.equivFnOfDiscrete.symm with
-          map_add' := fun _ _ ↦ rfl
-          map_smul' := fun _ _ ↦ rfl }))
+    ((MonoidAlgebra.coeffFunLinearEquiv 𝕜).trans
+      { ContinuousMap.equivFnOfDiscrete.symm with
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl })
 
 variable {𝕜 G}
 
 /-- The probability-Haar function associated to a group-algebra element. -/
 @[simp]
 theorem _root_.MonoidAlgebra.monoidAlgebraHaarEquiv_apply (f : 𝕜[G]) (g : G) :
-    monoidAlgebraHaarEquiv 𝕜 G f g = (Nat.card G : 𝕜) * f.coeff g :=
-  (rfl)
+    monoidAlgebraHaarEquiv 𝕜 G f g = (Nat.card G : 𝕜) * f.coeff g := by
+  simp [monoidAlgebraHaarEquiv]
 
 /-- Recover group-algebra coefficients by dividing by the group order. -/
 @[simp]

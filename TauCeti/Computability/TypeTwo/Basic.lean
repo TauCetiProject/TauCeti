@@ -36,6 +36,7 @@ length bounds.
 ## Main results
 
 * `TauCeti.TypeTwo.join_mem_cylinder`: streams agreeing below `m` have joins agreeing below `2 m`.
+* `TauCeti.TypeTwo.le_prefixCode`: a prefix code of length `m` is at least `m`.
 * `TauCeti.TypeTwo.prefixCode_eq_iff`: equal length-`m` prefix codes are agreement below `m`.
 * `TauCeti.TypeTwo.eq_and_mem_cylinder_of_prefixCode_eq`: equal prefix codes have equal lengths.
 * `TauCeti.TypeTwo.continuous_iff_forall_exists_cylinder`: a map into Baire space is continuous
@@ -63,6 +64,14 @@ theorem join_two_mul (p x : ℕ → ℕ) (k : ℕ) : join p x (2 * k) = p k :=
 theorem join_two_mul_add_one (p x : ℕ → ℕ) (k : ℕ) : join p x (2 * k + 1) = x k :=
   Stream'.get_interleave_right k p x
 
+/-- The join read by parity: even addresses read `p`, odd addresses read `x`. -/
+theorem join_apply (p x : ℕ → ℕ) (z : ℕ) :
+    join p x z = if z % 2 = 0 then p (z / 2) else x (z / 2) := by
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z
+  · simp
+  · have hdiv : (2 * k + 1) / 2 = k := by omega
+    simp [hdiv]
+
 /-- Streams agreeing below `m` have joins, with the same first stream, agreeing below `2 m`. -/
 theorem join_mem_cylinder {p x y : ℕ → ℕ} {m : ℕ} (h : y ∈ PiNat.cylinder x m) :
     join p y ∈ PiNat.cylinder (join p x) (2 * m) := by
@@ -80,6 +89,11 @@ def prefixCode (x : ℕ → ℕ) (m : ℕ) : ℕ :=
 /-- The prefix code is the code of the list of the first `m` entries. -/
 theorem prefixCode_def (x : ℕ → ℕ) (m : ℕ) : prefixCode x m = Encodable.encode (PiNat.res x m) :=
   (rfl)
+
+/-- A prefix code of length `m` is at least `m`. -/
+theorem le_prefixCode (x : ℕ → ℕ) (m : ℕ) : m ≤ prefixCode x m :=
+  calc m = (PiNat.res x m).length := (PiNat.res_length x m).symm
+    _ ≤ Encodable.encode (PiNat.res x m) := Encodable.length_le_encode _
 
 /-- Two streams have the same length-`m` prefix code exactly when they agree below `m`. -/
 theorem prefixCode_eq_iff {x y : ℕ → ℕ} {m : ℕ} :

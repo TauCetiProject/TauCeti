@@ -1,0 +1,216 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball
+import TauCeti.MeasureTheory.Integral.Scheffe
+
+/-!
+# The Green kernel of the unit ball as a continuous `L¹`-valued map
+
+Let `B` be the unit ball of `ℝⁿ` and `G = TauCeti.ballGreenKernel n` its Dirichlet Green kernel.
+This file proves that the map `x ↦ 1_B(x) G(x, ·)`, a function of the pole, is a continuous map of
+`ℝⁿ` into `L¹(B)` (`TauCeti.continuous_ballGreenKernelL1`). For `n ≠ 2` its norm is the torsion
+function of the ball, `‖G(x, ·)‖_{L¹(B)} = (1 - ‖x‖²) / (2n)` for `x ∈ B`
+(`TauCeti.norm_ballGreenKernelL1`); in particular `G(x, ·) → 0` in `L¹(B)` as the pole `x` tends to
+the unit sphere. As `G` is symmetric, this is the same as continuity of `y ↦ 1_B(y) G(·, y)`.
+
+The motivation is Green potentials of measures: for a finite measure `ν` carried by the closed
+ball, the potential `∫_B G(·, y) dν(y)` can be defined as the `L¹(B)`-valued integral of
+`TauCeti.ballGreenKernelL1 n` against `ν`, and boundedness and continuity of the map let such
+potentials pass to weak limits of the source measures. This is the step needed for the Riesz
+representation `u = P[u] - ∫_B G(·, y) dμ_u(y)` of a subharmonic function `u` with Riesz measure
+`μ_u`, obtained from the same formula for the mollifications of `u`.
+
+The proof is Scheffé's lemma (`MeasureTheory.tendsto_integral_norm_of_norm_le_of_tendsto_integral`).
+Outside dimension two the Green kernel is nonnegative on the ball, and it is continuous in the pole
+off the diagonal. Its integral over the ball is the torsion function at every point of the closed
+ball (`TauCeti.setIntegral_ballGreenKernel_eq`), which is continuous and vanishes on the sphere. So
+pointwise convergence and convergence of the integrals give convergence in `L¹(B)`
+(`TauCeti.tendsto_setIntegral_abs_ballGreenKernel_sub`). In dimension two `TauCeti.ballGreenKernel`
+vanishes identically, and the Green kernel of the disk is `TauCeti.planarGreenKernelDisk`.
+
+## Main declarations
+
+* `TauCeti.tendsto_setIntegral_abs_ballGreenKernel_sub`: as the pole `x` tends to `x₀` in the
+  closed ball, `∫_B |G(x, y) - G(x₀, y)| dy → 0`.
+* `TauCeti.ballGreenKernelL1`: the map `x ↦ 1_B(x) G(x, ·)` from `ℝⁿ` to `L¹(B)`, with
+  `TauCeti.coeFn_ballGreenKernelL1` and `TauCeti.ballGreenKernelL1_of_notMem_ball`.
+* `TauCeti.norm_ballGreenKernelL1`: its norm is the torsion function on the ball.
+* `TauCeti.continuous_ballGreenKernelL1`: it is continuous.
+
+## References
+
+* J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §4 (Proposition 4.22,
+  the Riesz representation on balls).
+* H. Scheffé, *A useful convergence theorem for probability distributions*, Ann. Math. Statist.
+  **18** (1947), 434–438.
+-/
+
+public section
+
+namespace TauCeti
+
+open InnerProductSpace MeasureTheory Metric Set Filter Topology
+
+variable {n : ℕ}
+
+/-- For a pole in the closed unit ball the Green kernel is nonnegative almost everywhere on the
+ball. -/
+private theorem ae_restrict_ball_nonneg_ballGreenKernel {x : EuclideanSpace ℝ (Fin n)}
+    (hx : ‖x‖ ≤ 1) :
+    ∀ᵐ y ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) 1)), 0 ≤ ballGreenKernel n x y := by
+  -- In dimensions zero and two the Green kernel vanishes.
+  rcases eq_or_ne n 2 with rfl | hn
+  · exact Eventually.of_forall fun y => by simp
+  rcases n with _ | n
+  · exact Eventually.of_forall fun y => by simp
+  rcases hx.lt_or_eq with hx | hx
+  · filter_upwards [ae_restrict_mem measurableSet_ball,
+      ae_restrict_of_ae (Measure.ae_ne volume x)] with y hy hyx
+    exact (ballGreenKernel_pos hn hx (mem_ball_zero_iff.1 hy) hyx).le
+  · exact Eventually.of_forall fun y => (ballGreenKernel_eq_zero_of_norm_eq_one_left hx y).ge
+
+/-- For almost every `y` in the unit ball, `G(x, y) → G(x₀, y)` as the pole `x` tends to `x₀` in
+the closed ball: off the pole, `G(·, y) = G(y, ·)` is harmonic, hence continuous, at `x₀`. -/
+private theorem ae_restrict_ball_tendsto_ballGreenKernel [Nontrivial (EuclideanSpace ℝ (Fin n))]
+    {x₀ : EuclideanSpace ℝ (Fin n)} (hx₀ : ‖x₀‖ ≤ 1) :
+    ∀ᵐ y ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) 1)),
+      Tendsto (fun x => ballGreenKernel n x y) (𝓝[closedBall 0 1] x₀)
+        (𝓝 (ballGreenKernel n x₀ y)) := by
+  filter_upwards [ae_restrict_mem measurableSet_ball,
+    ae_restrict_of_ae (Measure.ae_ne volume x₀)] with y hy hyx₀
+  simp_rw [ballGreenKernel_comm _ y]
+  exact ((harmonicAt_ballGreenKernel hyx₀.symm (norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos
+    (norm_mul_norm_ne_one_of_norm_lt_one_of_norm_le_one (mem_ball_zero_iff.1 hy) hx₀))).1
+    |>.continuousAt.tendsto).mono_left nhdsWithin_le_nhds
+
+/-- **The Green kernel of the unit ball is continuous in `L¹` in its pole.** As the pole `x` tends
+to `x₀` within the closed unit ball, `G(x, ·) → G(x₀, ·)` in `L¹(B)`. For `x₀` on the unit sphere
+`G(x₀, ·) = 0`, so this says `G(x, ·) → 0` in `L¹(B)` as `x` tends to the sphere. -/
+theorem tendsto_setIntegral_abs_ballGreenKernel_sub {x₀ : EuclideanSpace ℝ (Fin n)}
+    (hx₀ : ‖x₀‖ ≤ 1) :
+    Tendsto (fun x => ∫ y in ball 0 1, |ballGreenKernel n x y - ballGreenKernel n x₀ y|)
+      (𝓝[closedBall 0 1] x₀) (𝓝 0) := by
+  rcases eq_or_ne n 2 with rfl | hn
+  · simp_rw [ballGreenKernel_two, Pi.zero_apply, sub_self, abs_zero, integral_zero]
+    exact tendsto_const_nhds
+  rcases subsingleton_or_nontrivial (EuclideanSpace ℝ (Fin n)) with hE | hE
+  · simp_rw [Subsingleton.elim _ x₀, sub_self, abs_zero, integral_zero]
+    exact tendsto_const_nhds
+  have hmem : ∀ᶠ x in 𝓝[closedBall 0 1] x₀, ‖x‖ ≤ 1 :=
+    eventually_nhdsWithin_of_forall fun x hx => mem_closedBall_zero_iff.1 hx
+  have hint : ∀ {x : EuclideanSpace ℝ (Fin n)}, ‖x‖ ≤ 1 →
+      ∫ y in ball 0 1, ballGreenKernel n x y + ballGreenKernel n x₀ y =
+        PDE.ballTorsionFunction (Fin n) x + PDE.ballTorsionFunction (Fin n) x₀ := fun hx => by
+    rw [integral_add (integrableOn_ballGreenKernel hx) (integrableOn_ballGreenKernel hx₀),
+      setIntegral_ballGreenKernel_eq hn hx, setIntegral_ballGreenKernel_eq hn hx₀]
+  have hT : Continuous (PDE.ballTorsionFunction (Fin n)) :=
+    (PDE.contDiff_ballTorsionFunction (k := 0)).continuous
+  have hlim := ae_restrict_ball_tendsto_ballGreenKernel hx₀
+  -- Scheffé's lemma, with `|G(x, ·) - G(x₀, ·)| ≤ G(x, ·) + G(x₀, ·)`: the dominating functions
+  -- converge pointwise, and their integrals, values of the torsion function, converge too.
+  simpa only [Real.norm_eq_abs] using tendsto_integral_norm_of_norm_le_of_tendsto_integral
+    (μ := volume.restrict (ball 0 1)) (l := 𝓝[closedBall 0 1] x₀)
+    (f := fun x y => ballGreenKernel n x y - ballGreenKernel n x₀ y)
+    (g := fun x y => ballGreenKernel n x y + ballGreenKernel n x₀ y)
+    (G := fun y => ballGreenKernel n x₀ y + ballGreenKernel n x₀ y)
+    (hmem.mono fun x hx =>
+      ((integrableOn_ballGreenKernel hx).sub
+        (integrableOn_ballGreenKernel hx₀)).aestronglyMeasurable)
+    (hmem.mono fun x hx => (integrableOn_ballGreenKernel hx).add (integrableOn_ballGreenKernel hx₀))
+    ((integrableOn_ballGreenKernel hx₀).add (integrableOn_ballGreenKernel hx₀))
+    (hmem.mono fun x hx => by
+      filter_upwards [ae_restrict_ball_nonneg_ballGreenKernel hx,
+        ae_restrict_ball_nonneg_ballGreenKernel hx₀] with y h₁ h₂
+      rw [Real.norm_eq_abs, abs_sub_le_iff]
+      constructor <;> linarith)
+    (hlim.mono fun y hy => by simpa only [sub_self] using hy.sub_const (ballGreenKernel n x₀ y))
+    (hlim.mono fun y hy => hy.add_const _)
+    (by
+      rw [hint hx₀]
+      exact (hT.continuousWithinAt.tendsto.add tendsto_const_nhds).congr'
+        (hmem.mono fun x hx => (hint hx).symm))
+
+/-- The function `1_B(x) G(x, ·)` is integrable on the unit ball `B` for every pole `x`. -/
+private theorem integrableOn_indicator_ballGreenKernel (x : EuclideanSpace ℝ (Fin n)) :
+    IntegrableOn ((ball 0 1).indicator (ballGreenKernel n) x) (ball 0 1) := by
+  by_cases hx : x ∈ ball 0 1
+  · rw [indicator_of_mem hx]
+    exact integrableOn_ballGreenKernel (mem_ball_zero_iff.1 hx).le
+  · rw [indicator_of_notMem hx]
+    exact integrableOn_zero
+
+/-- **The Green kernel of the unit ball as an `L¹`-valued map.** The map `x ↦ 1_B(x) G(x, ·)` from
+`ℝⁿ` to `L¹(B)`, `B` the unit ball and `G = TauCeti.ballGreenKernel n` its Green kernel. As `G`
+vanishes when the pole is on the sphere, `1_B(x) G(x, ·)` is `G(x, ·)` on the closed ball and `0`
+outside it. -/
+noncomputable def ballGreenKernelL1 (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
+    Lp ℝ 1 (volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) 1)) :=
+  (integrableOn_indicator_ballGreenKernel x).toL1 _
+
+/-- The element `TauCeti.ballGreenKernelL1 n x` of `L¹(B)` is the function `1_B(x) G(x, ·)`. -/
+theorem coeFn_ballGreenKernelL1 (x : EuclideanSpace ℝ (Fin n)) :
+    ballGreenKernelL1 n x =ᵐ[volume.restrict (ball 0 1)]
+      (ball 0 1).indicator (ballGreenKernel n) x :=
+  Integrable.coeFn_toL1 _
+
+/-- For a pole in the closed unit ball, `TauCeti.ballGreenKernelL1 n x` is the function
+`G(x, ·)`. -/
+theorem coeFn_ballGreenKernelL1_of_norm_le_one {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :
+    ballGreenKernelL1 n x =ᵐ[volume.restrict (ball 0 1)] ballGreenKernel n x := by
+  refine (coeFn_ballGreenKernelL1 x).trans (Eventually.of_forall fun y => ?_)
+  rcases hx.lt_or_eq with hx | hx
+  · rw [indicator_of_mem (mem_ball_zero_iff.2 hx)]
+  · rw [indicator_of_notMem (by simp [hx]), Pi.zero_apply,
+      ballGreenKernel_eq_zero_of_norm_eq_one_left hx]
+
+/-- Outside the open unit ball, `TauCeti.ballGreenKernelL1 n x` is zero. -/
+theorem ballGreenKernelL1_of_notMem_ball {x : EuclideanSpace ℝ (Fin n)} (hx : x ∉ ball 0 1) :
+    ballGreenKernelL1 n x = 0 := by
+  refine Lp.ext_iff.2 ((coeFn_ballGreenKernelL1 x).trans ?_)
+  rw [indicator_of_notMem hx]
+  exact (Lp.coeFn_zero ..).symm
+
+/-- **The `L¹` norm of the Green kernel is the torsion function.** Let `n ≠ 2`. For a pole `x` in
+the unit ball `B`, `‖G(x, ·)‖_{L¹(B)} = (1 - ‖x‖²) / (2n)`, and outside the ball the norm is `0`.
+-/
+theorem norm_ballGreenKernelL1 (hn : n ≠ 2) (x : EuclideanSpace ℝ (Fin n)) :
+    ‖ballGreenKernelL1 n x‖ = (ball 0 1).indicator (PDE.ballTorsionFunction (Fin n)) x := by
+  by_cases hx : x ∈ ball 0 1
+  swap
+  · rw [ballGreenKernelL1_of_notMem_ball hx, indicator_of_notMem hx, norm_zero]
+  have hx' := (mem_ball_zero_iff.1 hx).le
+  rw [indicator_of_mem hx, L1.norm_eq_integral_norm, ← setIntegral_ballGreenKernel_eq hn hx']
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_ballGreenKernelL1_of_norm_le_one hx',
+    ae_restrict_ball_nonneg_ballGreenKernel hx'] with y hy hy₀
+  rw [hy, Real.norm_of_nonneg hy₀]
+
+/-- **The Green kernel of the unit ball is a continuous `L¹`-valued map.** The map
+`x ↦ 1_B(x) G(x, ·)` from `ℝⁿ` to `L¹(B)` is continuous; in particular `G(x, ·) → 0` in `L¹(B)`
+as `x` tends to the unit sphere. -/
+theorem continuous_ballGreenKernelL1 (n : ℕ) : Continuous (ballGreenKernelL1 n) := by
+  -- The map is continuous on the closed ball, and it vanishes on the closed set `{1 ≤ ‖x‖}`.
+  have hcover : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ∪ {x | 1 ≤ ‖x‖} = univ :=
+    eq_univ_of_forall fun x => (le_total ‖x‖ 1).imp mem_closedBall_zero_iff.2 id
+  rw [← continuousOn_univ, ← hcover]
+  refine ContinuousOn.union_of_isClosed (fun x₀ hx₀ => ?_)
+    (continuousOn_const.congr fun x hx => ballGreenKernelL1_of_notMem_ball
+      (fun h => (mem_ball_zero_iff.1 h).not_ge hx)) isClosed_closedBall
+    (isClosed_le continuous_const continuous_norm)
+  have hx₀' := mem_closedBall_zero_iff.1 hx₀
+  rw [ContinuousWithinAt, tendsto_iff_dist_tendsto_zero]
+  refine (tendsto_setIntegral_abs_ballGreenKernel_sub hx₀').congr'
+    (eventually_nhdsWithin_of_forall fun x hx => ?_)
+  dsimp only
+  rw [L1.dist_eq_integral_dist]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_ballGreenKernelL1_of_norm_le_one (mem_closedBall_zero_iff.1 hx),
+    coeFn_ballGreenKernelL1_of_norm_le_one hx₀'] with y h₁ h₂
+  rw [h₁, h₂, Real.dist_eq]
+
+end TauCeti

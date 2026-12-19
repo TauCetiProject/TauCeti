@@ -49,6 +49,13 @@ half-ball, with the local estimate
 (`TauCeti.PDE.exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le`). This is the step
 from frozen coefficients at a boundary point to regularity on domains flattened by charts.
 
+Both estimates also hold with constants depending on `λ` and `Λ` only through a bound `ratio` for
+`Λ / λ`: dividing `a`, `A` and `G` by `λ` does not change the solutions, turns the ellipticity
+constants of `A` into `1, Λ / λ` and a deviation `δ λ` of `a` from `A` into `δ`. In these forms the
+deviation is measured as `‖a - A‖ ≤ δ λ` and the datum enters as `‖G‖_{Lᵖ} / λ`
+(`TauCeti.PDE.exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero_of_le_mul`,
+`TauCeti.PDE.exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_le_mul`).
+
 ## The argument
 
 The field `b` equal to `a` where `∇u` does not vanish and to `A` elsewhere gives the same weak
@@ -169,6 +176,51 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
       ((norm_setAverage_le_of_norm_le_const hm fun x _ => ?_).trans (min_le_left _ _))
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
     exact hbA x
+
+/-- **The `W^{1,p}` estimate up to a flat boundary, near an elliptic matrix, normalized by the
+ellipticity constant.** Let `2 < p < ∞` and fix `ratio`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p` and `ratio`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}`
+with `ν ≠ 0`, and let `A` be a constant matrix, uniformly elliptic with constants
+`λ ≤ Λ ≤ ratio · λ`. Let `a` be a coefficient matrix measurable on `H` whose bilinear form is
+within `δ λ` of that of `A`, in operator norm, on `s ∩ H` for a measurable set `s`. Let
+`u ∈ H¹(ℝ^{n+1})` vanish off `H`, let `∇u` vanish off `s`, and let `u` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `H`, with `G ∈ Lᵖ(H)`. If `∇u` lies in `Lᵖ`, then
+
+`‖∇u‖_{Lᵖ} ≤ C ‖G‖_{Lᵖ(H)} / λ`.
+
+Compare `TauCeti.PDE.exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero`, whose
+constant and tolerance depend on `λ` and `Λ` separately. -/
+theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero_of_le_mul {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ∞) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {H : Opens E} {ν : E} {c₀ : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {s : Set E} {lam Lam : ℝ},
+        ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → MeasurableSet s →
+        AEStronglyMeasurable a (volume.restrict H) →
+        UniformlyEllipticOn univ (fun _ : E => A) lam Lam → Lam ≤ ratio * lam →
+        (∀ x ∈ s, x ∈ H → ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ * lam) →
+        ∀ (u : W1p volume (⊤ : Opens E) 2) (G : E → E),
+          (∀ᵐ x, x ∉ H → W1p.value u x = 0) → (∀ᵐ x, x ∉ s → W1p.gradient u x = 0) →
+          (∀ v : W1p0 volume H 2,
+            energyFormH1 a 0 0 (W1p.restrictL (le_top : H ≤ ⊤) u) (v : W1p volume H 2) =
+              ∫ x in H, ⟪G x, W1p.gradient (v : W1p volume H 2) x⟫_ℝ) →
+          MemLp (W1p.gradient u : E → E) p volume → MemLp G p (volume.restrict H) →
+          eLpNorm (W1p.gradient u : E → E) p volume ≤
+            C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p (volume.restrict H)) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, hδ, fun {H ν c₀ a A s lam Lam} hν hH hs ham hA hratio hsA u G hu0 hus hu hgp
+    hGp => ?_⟩
+  have hlam := hA.pos
+  -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a`, `λ⁻¹ A` and `λ⁻¹ G`.
+  have key := h (A := lam⁻¹ • A) hν hH hs (ham.const_smul lam⁻¹) (hA.inv_smul_of_le_mul hratio)
+    (fun x hxs hxH => norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam (hsA x hxs hxH))
+    u (lam⁻¹ • G) hu0 hus
+    (fun v => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu v))
+    hgp (hGp.const_smul lam⁻¹)
+  rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
 /-! ### Near a flat boundary portion -/
 
@@ -1008,6 +1060,62 @@ theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le {p : ℝ�
     exact hx'
   rw [hempty, Measure.restrict_empty, eLpNorm_measure_zero]
   exact ⟨memLp_measure_zero, zero_le⟩
+
+/-- **Local `W^{1,p}` regularity near a flat boundary portion, normalized by the ellipticity
+constant.** Let `2 < p < ∞` and fix `ratio`. There are constants `C`, `δ > 0` and `0 < θ ≤ 1`,
+depending only on `n`, `p` and `ratio`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}`,
+let `y₀` lie on its boundary hyperplane, and let `Ω` be open with
+`Ω ∩ B(y₀, 2R) = H ∩ B(y₀, 2R)`. Let `A` be a constant matrix, uniformly elliptic with constants
+`λ ≤ Λ ≤ ratio · λ`, and let `a` be measurable on `Ω ∩ B(y₀, R)` with bilinear form within `δ λ`
+of that of `A`, in operator norm, there. Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in
+`Ω`, tested against test functions, and vanish on the flat boundary portion: `χ u ∈ H¹₀(Ω)` for
+every smooth `χ` compactly supported in `B(y₀, 2R)`. If `G ∈ Lᵖ(Ω ∩ B(y₀, R))`, then
+`∇u ∈ Lᵖ(Ω ∩ B(y₀, θR))` and
+
+`‖∇u‖_{Lᵖ(Ω ∩ B(y₀, θR))} ≤`
+`  C (‖G‖_{Lᵖ(Ω ∩ B(y₀, R))} / λ + |B(y₀, R)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(y₀, R))})`.
+
+Compare `TauCeti.PDE.exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le`, whose
+constants depend on `λ` and `Λ` separately. -/
+theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_le_mul {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ∞) (ratio : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧ θ ≤ 1 ∧
+      ∀ {Ω H : Opens E} {ν y₀ : E} {c₀ R : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ},
+        (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪y₀, ν⟫_ℝ = c₀ →
+        (Ω : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R) →
+        AEStronglyMeasurable a (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) →
+        UniformlyEllipticOn univ (fun _ : E => A) lam Lam → Lam ≤ ratio * lam →
+        (∀ x ∈ ball y₀ R, x ∈ H →
+          ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ * lam) →
+        ∀ (u : W1p volume Ω 2) (G : E → E),
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+          (∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+            tsupport χ ⊆ ball y₀ (2 * R) → ∃ v : W1p0 volume Ω 2,
+              W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω]
+                fun x => χ x * W1p.value u x) →
+          MemLp G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) →
+          MemLp (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (θ * R))) ∧
+            eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball y₀ (θ * R))) ≤
+              C * (ENNReal.ofReal lam⁻¹ * eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball y₀ R)) +
+                volume (ball y₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
+                  eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball y₀ R))) := by
+  obtain ⟨C, δ, θ, hδ, hθ, hθ1, h⟩ :=
+    exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le (n := n) hp hp_top 1 ratio
+  refine ⟨C, δ, θ, hδ, hθ, hθ1, fun {Ω H ν y₀ c₀ R a A lam Lam} hH hy₀ hΩ ham hA hratio ha u G hu
+    hu0 hGp => ?_⟩
+  have hlam := hA.pos
+  -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a`, `λ⁻¹ A` and `λ⁻¹ G`.
+  have key := h (A := lam⁻¹ • A) hH hy₀ hΩ (ham.const_smul lam⁻¹) (hA.inv_smul_of_le_mul hratio)
+    (fun x hx hxH => norm_matrixBilinearForm_inv_smul_sub_inv_smul_le hlam (ha x hx hxH))
+    u (lam⁻¹ • G)
+    (fun φ => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
+    hu0 (hGp.const_smul lam⁻¹)
+  rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
+  exact key
 
 end PDE
 

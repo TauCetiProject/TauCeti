@@ -51,7 +51,10 @@ stated, and `N`, `N'` are the neck data of the two compositions
   `TauCeti.Floer.associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf`),
   so beyond the height `2` of the output end the family is the pair-of-pants datum whose only
   nonzero Hamiltonian is the output Hamiltonian `Hout`
-  (`TauCeti.Floer.associativityPerturbation_eq_pairOfPantsPerturbation_single_inf`);
+  (`TauCeti.Floer.associativityPerturbation_eq_pairOfPantsPerturbation_single_inf`, and
+  `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation` in
+  the positive end chart `φ'_∞`), whose end Hamiltonian there is `H'(t, y) = -Hout(-t, y)`
+  (by the general `TauCeti.Floer.positiveEndHamiltonian_single_inf` of the end charts);
   there the neck data vanish, and the family is the datum `Σ_τ` of the moving input ends on the
   part `s > 0` of every input end and the part `s ≤ -1` of the output end
   (`associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSpherePerturbation`,
@@ -430,6 +433,18 @@ theorem associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (hL : 2 
   ext v
   simp
 
+/-- Beyond the height `2` of the output end, read in the positive end chart `φ'_∞`, the
+associativity family is the pair-of-pants datum whose only nonzero Hamiltonian is the output
+Hamiltonian `Hout`, the form of the end agreement consumed by the gluing at the output end. -/
+theorem associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (hL : 2 < L)
+    (τ : ℝ) (hHout : Periodic Hout 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    associativityPerturbation H Hout G G' L τ
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) =
+      pairOfPantsPerturbation (Pi.single inf Hout)
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) := by
+  refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf hL τ hHout ?_
+  rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
 `Σ_τ` of the moving input ends: both are `β(s - 1) H_i(t) dt` in the end coordinates, so the neck
@@ -802,7 +817,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer MeasureTheory
 
 variable {E E' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace E']
-  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {L : ℝ}
 
 /-- The two copies of a neck Hamiltonian scaled by `β ∈ [0, 1]` are absorbed into twice any

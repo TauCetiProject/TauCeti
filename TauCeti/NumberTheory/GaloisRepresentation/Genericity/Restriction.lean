@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.DecomposedGeneric
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.Frobenius.Tower
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
@@ -171,12 +172,9 @@ theorem IsDecomposedGenericPrime.of_comp_restrictScalarsHom
   obtain ⟨hI, hgenτ⟩ := isGenericAt_iff.1 (hgen Q τ hτ)
   refine isGenericAt_iff.2 ⟨fun g hg ↦ ?_, hgenτ⟩
   obtain ⟨g, rfl⟩ := hstab (Q.inertia_le_stabilizer hg)
-  -- `g` and its image in `Gal(L/K)` act in the same way on `𝓞 L`.
-  have hact (x : 𝓞 L) : AlgEquiv.restrictScalarsHom K g • x = g • x := by
-    ext
-    simp only [AlgEquiv.restrictScalarsHom_apply, algebraMap_smul_eq_apply,
-      AlgEquiv.coe_restrictScalars]
-  exact hI (by simpa only [mem_inertia, hact] using hg)
+  apply hI
+  simpa only [mem_inertia, AlgEquiv.restrictScalarsHom_apply,
+    AlgEquiv.restrictScalars_smul_ringOfIntegers] using hg
 
 /-- **Descent of decomposed genericity.** For finite extensions `K ⊆ F ⊆ L` of number fields with
 `L / K` Galois, if the restriction of `r : Gal(L/K) →* GL n k` to `Gal(L/F)` is decomposed generic,
@@ -212,13 +210,8 @@ theorem IsDecomposedGenericPrime.comp_restrictScalarsHom (h : r.IsDecomposedGene
         (absNorm_eq_of_ncard_primesOver_eq_finrank _ hsplit) Q hσ)
   obtain ⟨hI, hgenσ⟩ := isGenericAt_iff.1 (hgen Q _ hσK)
   refine isGenericAt_iff.2 ⟨fun g hg ↦ hI ?_, hgenσ⟩
-  -- `g` and its image in `Gal(L/K)` act in the same way on `𝓞 L`, so the image is in the inertia
-  -- group of `Q` over `K`.
-  have hact (x : 𝓞 L) : AlgEquiv.restrictScalarsHom K g • x = g • x := by
-    ext
-    simp only [AlgEquiv.restrictScalarsHom_apply, algebraMap_smul_eq_apply,
-      AlgEquiv.coe_restrictScalars]
-  simpa only [mem_inertia, hact] using hg
+  simpa only [mem_inertia, AlgEquiv.restrictScalarsHom_apply,
+    AlgEquiv.restrictScalars_smul_ringOfIntegers] using hg
 
 /-- **Decomposed generic primes splitting completely in an intermediate field.** For finite
 extensions `K ⊆ F ⊆ L` of number fields with `L / K` Galois, a rational prime that splits

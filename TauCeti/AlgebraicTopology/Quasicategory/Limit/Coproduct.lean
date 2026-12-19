@@ -15,6 +15,13 @@ A cocone on a coproduct of simplicial diagrams consists of cocones on the summan
 common apex. If each summand has a colimit cocone, the whole diagram has a colimit if and
 only if their apices have a coproduct. This is the coproduct step of Lurie's *Higher Topos Theory*,
 Proposition 4.4.2.6.
+
+For a diagram on a coproduct of cone shapes `K i ⋆ Δ[0]`, restricting cocones to the coproduct of
+the apices is a trivial fibration, compatibly with pushing cocones forward along a map of
+quasicategories. So such a map preserves the colimits of the diagram exactly when it preserves those
+of its restriction to the apices (`SSet.coslice.forall_isColimit_map_sigma_join_iff`), the
+coproduct step of the criterion for preservation of colimits, *Higher Topos Theory*, Proposition
+4.4.2.7.
 -/
 
 public section
@@ -48,18 +55,9 @@ lemma homEquiv_comp_sigmaRestrict_coe (p : ∐ K ⟶ X) (i : I) (f : A ⟶ cosli
 and their restrictions to the summands. -/
 lemma sigma_hom_ext {p : ∐ K ⟶ X} {f g : A ⟶ coslice p}
     (hπ : f ≫ π p = g ≫ π p) (h : ∀ i, f ≫ sigmaRestrict p i = g ≫ sigmaRestrict p i) :
-    f = g := by
-  apply hom_ext
-  let t := f ≫ π p
-  let f' : ∐ K ⟶ slice t := slice.homEquiv.symm ⟨(homEquiv f).val, (comp_π f).symm⟩
-  let g' : ∐ K ⟶ slice t := slice.homEquiv.symm
-    ⟨(homEquiv g).val, (comp_π g).symm.trans hπ.symm⟩
-  have he : f' = g' := Sigma.hom_ext _ _ fun i ↦ by
-    apply slice.hom_ext
-    simpa only [f', g', slice.homEquiv_comp_coe, Equiv.apply_symm_apply,
-      homEquiv_comp_sigmaRestrict_coe] using congrArg (fun F ↦ (homEquiv F).val) (h i)
-  simpa only [f', g', Equiv.apply_symm_apply] using
-    congrArg (fun F ↦ (slice.homEquiv F).val) he
+    f = g :=
+  hom_ext_of_restrict (Sigma.ι K) (fun h ↦ Sigma.hom_ext _ _ h) (fun _ ↦ rfl) hπ fun i ↦ by
+    simpa only [sigmaRestrict] using h i
 
 /-- A family of cocones on the summands with a common apex glues to a cocone on the
 coproduct diagram. -/
@@ -67,18 +65,11 @@ lemma exists_sigma_hom {p : ∐ K ⟶ X} (t : A ⟶ X)
     (f : ∀ i, A ⟶ coslice (Sigma.ι K i ≫ p))
     (h : ∀ i, f i ≫ π (Sigma.ι K i ≫ p) = t) :
     ∃ F : A ⟶ coslice p, F ≫ π p = t ∧ ∀ i, F ≫ sigmaRestrict p i = f i := by
-  let g : ∐ K ⟶ slice t := Sigma.desc fun i ↦
-    slice.homEquiv.symm ⟨(homEquiv (f i)).val, (comp_π (f i)).symm.trans (h i)⟩
-  have hg (i : I) : join.map (Sigma.ι K i) (𝟙 A) ≫ (slice.homEquiv g).val =
-      (homEquiv (f i)).val := by
-    rw [← slice.homEquiv_comp_coe]
-    simp only [g, Sigma.ι_comp_desc, Equiv.apply_symm_apply]
-  have hp : join.inl (∐ K) A ≫ (slice.homEquiv g).val = p := Sigma.hom_ext _ _ fun i ↦ by
-    rw [← join.inl_map_assoc _ (𝟙 A), hg, (homEquiv (f i)).property]
-  refine ⟨homEquiv.symm ⟨_, hp⟩, ?_, fun i ↦ hom_ext ?_⟩
-  · rw [comp_π, Equiv.apply_symm_apply]
-    exact (slice.homEquiv g).property
-  · rw [homEquiv_comp_sigmaRestrict_coe, Equiv.apply_symm_apply, hg]
+  -- No compatibility is needed: the relations are indexed by the empty type.
+  obtain ⟨F, hF, hf⟩ := exists_hom_of_restrict (Sigma.ι K) (M := Empty.elim) (s := Empty.elim)
+    (t := Empty.elim) (fun r ↦ r.elim) (fun r ↦ r.elim) (fun h ↦ Sigma.hom_ext _ _ h)
+    (fun g _ ↦ ⟨Sigma.desc g, Sigma.ι_comp_desc g⟩) (fun _ ↦ rfl) t f h (fun r ↦ r.elim)
+  exact ⟨F, hF, fun i ↦ by simpa only [sigmaRestrict] using hf i⟩
 
 /-- If restriction of cocones on each summand has the right lifting property against
 monomorphisms, so does restriction along the coproduct of the shape maps. -/
@@ -133,6 +124,30 @@ theorem exists_isColimit_sigma_join_iff [Quasicategory X]
   simpa only [isColimit_iff] using exists_isInitialVertex_iff_of_rlp
     (rlp_map_sigmaMap (fun i ↦ join.inr (K i) Δ[0]) q fun i ↦
       rlp_map_inr_stdSimplex_zero (Sigma.ι (fun i ↦ (K i).join Δ[0]) i ≫ q))
+
+omit [HasCoproduct K] in
+/-- **Preservation of colimits across a coproduct of cone shapes.** A map `G` of quasicategories
+preserves the colimits of a diagram on a coproduct of cone shapes `K i ⋆ Δ[0]` exactly when it
+preserves the colimits of its restriction to the coproduct of their apices. -/
+theorem forall_isColimit_map_sigma_join_iff {Y : SSet.{u}} [Quasicategory X] [Quasicategory Y]
+    (G : X ⟶ Y) [HasCoproduct (fun _ : I ↦ (Δ[0] : SSet.{u}))]
+    [HasCoproduct (fun i ↦ (K i).join Δ[0])] (q : ∐ (fun i ↦ (K i).join Δ[0]) ⟶ X) :
+    (∀ c, IsColimit q c → IsColimit (q ≫ G) ((map (𝟙 _) G (Category.id_comp _)).app _ c)) ↔
+      ∀ c, IsColimit (Limits.Sigma.map (fun i ↦ join.inr (K i) Δ[0]) ≫ q) c →
+        IsColimit (Limits.Sigma.map (fun i ↦ join.inr (K i) Δ[0]) ≫ q ≫ G)
+          ((map (𝟙 _) G (by rw [Category.id_comp, Category.assoc])).app _ c) := by
+  -- Restriction to the apices is a trivial fibration on both sides, compatible with `G`.
+  simp only [isColimit_iff]
+  refine forall_isInitialVertex_app_iff_of_rlp (a := 𝟙 _) (a' := 𝟙 _)
+    ((monomorphisms SSet.{u}).rlp.id_mem _)
+    (rlp_map_sigmaMap _ q fun i ↦
+      rlp_map_inr_stdSimplex_zero (Sigma.ι (fun i ↦ (K i).join Δ[0]) i ≫ q))
+    ((monomorphisms SSet.{u}).rlp.id_mem _)
+    (rlp_map_sigmaMap _ (q ≫ G) fun i ↦
+      rlp_map_inr_stdSimplex_zero (Sigma.ι (fun i ↦ (K i).join Δ[0]) i ≫ q ≫ G))
+    (by rw [Category.id_comp, Category.comp_id]) ?_
+  rw [map_comp, map_comp]
+  exact map_eq_map (by simp) (by simp) _ _
 
 /-- A coproduct of diagrams with colimit cocones has a colimit exactly when their cone points
 have a coproduct. -/

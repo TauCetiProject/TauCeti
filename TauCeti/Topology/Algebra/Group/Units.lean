@@ -20,6 +20,8 @@ file records consequences of that definition.
 * Inversion on `Mˣ` is continuous for any topology on `M`: its coordinates in `M × Mᵐᵒᵖ` are
   `u ↦ u⁻¹` and `u ↦ u`. Mathlib obtains this only through `Units.instIsTopologicalGroup`, which
   needs continuous multiplication on `M`.
+* `Units.continuous_conj_apply` gives continuity of conjugation of a fixed element by a
+  variable unit when multiplication is continuous.
 * The neighbourhood filter of a unit `u` is the meet of the pullbacks of the neighbourhood filters
   of `u` and of `u⁻¹` along the coercion and the inverse coercion.  Concretely, a set is a
   neighbourhood of `u` in `Mˣ` exactly when it contains every unit `v` with `v` in a prescribed
@@ -128,6 +130,11 @@ Polish space. -/]
 instance instPolishSpace [ContinuousMul M] [PolishSpace M] : PolishSpace Mˣ :=
   ((Homeomorph.refl M).prodCongr MulOpposite.opHomeomorph.symm).isClosedEmbedding.comp
     isClosedEmbedding_embedProduct |>.polishSpace
+
+/-- Conjugation of a fixed element depends continuously on the unit. -/
+theorem continuous_conj_apply [ContinuousMul M] (y : M) :
+    Continuous fun a : Mˣ ↦ a.val * y * ↑(a⁻¹) :=
+  (continuous_val.mul continuous_const).mul continuous_coe_inv
 
 end Units
 

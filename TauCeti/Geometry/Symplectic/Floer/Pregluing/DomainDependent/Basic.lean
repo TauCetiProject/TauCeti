@@ -101,6 +101,11 @@ cylindrical.
   `eventually_isFredholm_and_index_floerSobolevOperator_preglue_comp_sub`,
   `eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue_comp_sub`,
   `eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_comp_sub`).
+  Symmetrically, when `u` carries data `D` that are cylindrical for large `s` and `v` has the
+  cylindrical datum, the data along `w_R` can be taken to be the translate `D(s + R, t)`
+  (`eventually_exists_rightInverse_floerSobolevOperator_preglue_comp_add`,
+  `eventually_isFredholm_and_index_floerSobolevOperator_preglue_comp_add`): this glues a Floer
+  cylinder to the positive end of a continuation cylinder or of the capped pair of pants.
 
 These are the linear estimates on which the gluing of broken Floer trajectories, and of a Floer
 cylinder to a continuation cylinder or to the capped pair of pants, rests.
@@ -137,8 +142,7 @@ cylinder over `x`, and likewise along `v` as `s → -∞`. -/
 private theorem tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq
     {Ju : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} (hJ : ContDiff ℝ 1 (uncurry J))
     (hH : ContDiff ℝ 2 (uncurry H))
-    (hJp : Periodic J 1) (hHp : Periodic H 1)
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     {l : Filter ℝ} (hux : TendstoUniformly (fun s t ↦ u (s, t)) x l)
     (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
       (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) l)
@@ -146,7 +150,8 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq
     TendstoUniformlyOn (curry (ω.floerJetCoeff Ju Ks Kt u))
       (fun t ↦ ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun p ↦ x p.2)
         (0, t)) l (Icc 0 1) :=
-  (ω.tendstoUniformlyOn_curry_floerJetCoeff hJ hH hJp hHp hx hxp hux hdux).congr
+  (ω.tendstoUniformlyOn_curry_floerJetCoeff hJ hH hx hux.tendstoUniformlyOn
+    hdux.tendstoUniformlyOn).congr
     (hdu.mono fun _ hs t _ ↦ (ω.floerJetCoeff_congr_data u (hs t).1 (hs t).2.1 (hs t).2.2).symm)
 
 section Exponent
@@ -197,30 +202,22 @@ theorem eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue_of_ev
       ((ω.floerSobolevOperator q (Jg R) (Ksg R) (Ktg R) (preglue x u v R)).coprod
           (gluedStabilizer ι₁ ι₂ R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 8 * (‖Q₁‖ + ‖Q₂‖) := by
-  -- The stabilized operators of the glued coefficient fields have right inverses bounded by `4 K`.
+  -- The stabilized operators of the glued coefficient fields have right inverses bounded by
+  -- `4 K`, for `K = ‖Q₁‖ + ‖Q₂‖`.
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hMu hMv
-    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hux hdux hdu)
-    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hvx hdvx hdv)
+    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hux hdux hdu)
+    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hvx hdvx hdv)
     hι₁ hι₂ (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₂)
-  obtain ⟨K, hK⟩ : ∃ K, K = ‖Q₁‖ + ‖Q₂‖ := ⟨_, rfl⟩
-  have hK0 : 0 ≤ K := by rw [hK]; positivity
   filter_upwards [eventually_ge_atTop R₀,
     ω.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq (q := q)
       hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hdu hdv hgu hgv hMu hMv
-      (by positivity : 0 < 1 / (8 * (K + 1)))] with R hR hS
+      (by positivity : 0 < 1 / (8 * (‖Q₁‖ + ‖Q₂‖ + 1)))] with R hR hS
   obtain ⟨Q, hQ, hQn⟩ := hR₀ R hR
-  rw [← hK] at hQn
   -- The stabilized operators differ by `D_{w_R}` minus the glued operator on the first factor,
   -- and a Neumann series corrects `Q`.
-  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_of_norm_sub_mul_le_half hQ _ (by
-    calc _ ≤ 1 / (8 * (K + 1)) * (4 * K) :=
-          mul_le_mul ((opNorm_coprod_sub_coprod_le _ _ _).trans hS) hQn (opNorm_nonneg _)
-            (by positivity)
-      _ ≤ 1 / 2 := by
-        rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
-        linarith)
-  exact ⟨Q', hQ', hK ▸ hQ'n.trans (by linarith)⟩
+  exact exists_rightInverse_norm_le_of_norm_sub_le hQ hQn
+    ((opNorm_coprod_sub_coprod_le _ _ _).trans hS)
 
 /-- **Uniformly bounded right inverses of the stabilized operator along the pre-glued map.** Let
 `J` be a `C¹` family of endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and
@@ -450,8 +447,8 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue_of_eventual
   obtain ⟨ε, hε, R₀, hR₀⟩ :=
     exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le
       hq hMu hMv
-      (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hux hdux hdu)
-      (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hvx hdvx hdv)
+      (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hux hdux hdu)
+      (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hvx hdvx hdv)
       hDu hDv
   filter_upwards [eventually_ge_atTop R₀,
     ω.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq (q := q)
@@ -680,8 +677,8 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_o
     rw [← floerSobolevOperator_def ω q]
     infer_instance
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_forall_gluingKerMap_bijective hq hMu hMv
-    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hux hdux hdu)
-    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hvx hdvx hdv)
+    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hux hdux hdu)
+    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hvx hdvx hdv)
     hι₁ hι₂ (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₂) C
   -- The stabilized operators along `w_R` and of the glued coefficient field are within
@@ -957,5 +954,93 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_c
     hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
     (Eventually.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) hdv (eventually_forall_lt_zero_comp_sub_eq hdv)
     (Eventually.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) hMu hMv hι₁ hι₂ hQ₁ hQ₂ C
+
+/-! ### A Floer cylinder glued to the positive end of domain-dependent data -/
+
+omit [FiniteDimensional ℝ V] in
+/-- The data `D(s + R, t)` of `u` translated by `R` are, on `s ≥ 0` and for large `R`, the
+cylindrical data `(J_t, 0, H_t)` when `D` is cylindrical for large `s`. -/
+theorem eventually_forall_nonneg_comp_add_eq
+    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t) :
+    ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, 0 ≤ z.1 →
+      Ju (z + (R, 0)) = J (z - (R, 0)).2 ∧ Ksu (z + (R, 0)) = 0 ∧
+        Ktu (z + (R, 0)) = H (z - (R, 0)).2 := by
+  obtain ⟨Su, hSu⟩ := eventually_atTop.1 hdu
+  filter_upwards [eventually_ge_atTop Su] with R hR ⟨s, t⟩ hs
+  simpa using hSu (s + R) (by linarith) t
+
+/-- **Uniformly bounded right inverses along a Floer cylinder glued to the positive end of
+domain-dependent data.** Let `u` be a map of the cylinder converging to the orbit `x` at `+∞`, with
+data `(J_u, K_s^u, K_t^u)` that are the cylindrical data `(J_t, 0, H_t)` for large `s`, such as a
+continuation cylinder or the capped pair of pants read on the cylinder, and `v` a map converging to
+`x` at `-∞`, with the cylindrical datum `K = H_t dt`. If the realizations `D_u` and `D_v` from
+`W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` have bounded linear right inverses `Q_u` and `Q_v`, then
+for every large `R` the realization along the pre-glued map `w_R` for the translated data
+`(J_u, K_s^u, K_t^u)(s + R, t)` has a bounded linear right inverse of norm at most
+`8 (‖Q_u‖ + ‖Q_v‖)`. -/
+theorem eventually_exists_rightInverse_floerSobolevOperator_preglue_comp_add
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (ω : SymplecticForm V)
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
+    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
+    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
+    {Qu Qv : Lp V q stripMeasure →L[ℝ] W1p V q}
+    (hQu : (ω.floerSobolevOperator q Ju Ksu Ktu u).comp Qu = ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
+      ContinuousLinearMap.id ℝ _) :
+    ∀ᶠ R in atTop, ∃ Q : Lp V q stripMeasure →L[ℝ] W1p V q,
+      (ω.floerSobolevOperator q (fun z ↦ Ju (z + (R, 0))) (fun z ↦ Ksu (z + (R, 0)))
+          (fun z ↦ Ktu (z + (R, 0))) (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
+        ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) :=
+  ω.eventually_exists_rightInverse_floerSobolevOperator_preglue_of_eventually_eq
+    (Jv := fun p ↦ J p.2) (Ksv := fun _ _ ↦ 0) (Ktv := fun p ↦ H p.2)
+    hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
+    hdu (Eventually.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
+    (Eventually.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) (eventually_forall_nonneg_comp_add_eq hdu)
+    hQu hQv
+
+/-- **The index of a Floer cylinder glued to the positive end of domain-dependent data is
+additive.** Under the hypotheses of
+`eventually_exists_rightInverse_floerSobolevOperator_preglue_comp_add` on `u` and `v`, if the
+coefficients of the linearized operators along `u` and `v` are essentially bounded and their
+realizations `D_u` and `D_v` from `W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)`, for a finite exponent
+`1 ≤ q`, are Fredholm, then for every large `R` the realization along the pre-glued map `w_R` for
+the translated data `(J_u, K_s^u, K_t^u)(s + R, t)` is Fredholm of index `ind D_u + ind D_v`. -/
+theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue_comp_add
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (ω : SymplecticForm V) (hq : q ≠ ∞)
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
+    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
+    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
+    (hMu : MemLp (ω.floerJetCoeff Ju Ksu Ktu u) ∞ stripMeasure)
+    (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
+      stripMeasure)
+    (hDu : (ω.floerSobolevOperator q Ju Ksu Ktu u).IsFredholm)
+    (hDv : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).IsFredholm) :
+    ∀ᶠ R in atTop,
+      (ω.floerSobolevOperator q (fun z ↦ Ju (z + (R, 0))) (fun z ↦ Ksu (z + (R, 0)))
+          (fun z ↦ Ktu (z + (R, 0))) (preglue x u v R)).IsFredholm ∧
+        (ω.floerSobolevOperator q (fun z ↦ Ju (z + (R, 0))) (fun z ↦ Ksu (z + (R, 0)))
+            (fun z ↦ Ktu (z + (R, 0))) (preglue x u v R)).index =
+          (ω.floerSobolevOperator q Ju Ksu Ktu u).index +
+            (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).index :=
+  ω.eventually_isFredholm_and_index_floerSobolevOperator_preglue_of_eventually_eq hq
+    (Jv := fun p ↦ J p.2) (Ksv := fun _ _ ↦ 0) (Ktv := fun p ↦ H p.2)
+    hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
+    hdu (Eventually.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
+    (Eventually.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩) (eventually_forall_nonneg_comp_add_eq hdu)
+    hMu hMv hDu hDv
 
 end TauCeti.SymplecticForm

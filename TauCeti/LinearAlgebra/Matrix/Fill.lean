@@ -40,6 +40,15 @@ The inclusion is not an equality for every matrix, since terms may cancel: the m
 * `TauCeti.cholesky_ne_zero_adj_filledGraph`: **Cholesky fill.** A nonzero entry below the
   diagonal of the Cholesky factor of a positive definite real matrix is an edge of the filled
   graph.
+* `TauCeti.cholesky_eq_zero_of_isVertexSetSeparator`: **separation forces a zero.** If a
+  positive definite `A` vanishes off the edges of `G` and the indices `k > i` other than `j`
+  separate `i` from `j` in `G`, then the Cholesky factor of `A` vanishes at `(j, i)`.
+* `TauCeti.cholesky_eq_zero_of_bandwidth`: **the Cholesky factor keeps the bandwidth** of a
+  positive definite matrix.
+
+For the Cholesky factor `L` of the precision matrix `Q` of a Gaussian vector, the zeros of `L`
+are conditional independences (`TauCeti.Probability.cholesky_eq_zero_iff_condIndepFun`); the last
+two results find zeros of `L` from the graph of `Q` alone, without computing `L`.
 
 ## References
 
@@ -47,6 +56,8 @@ The inclusion is not an equality for every matrix, since terms may cancel: the m
   p. 276.
 * T. A. Davis, S. Rajamanickam and W. M. Sid-Lakhdar, *A survey of direct methods for sparse
   linear systems*, Acta Numerica 25 (2016), 383–566, Section 4, p. 395.
+* H. Rue and L. Held, *Gaussian Markov Random Fields: Theory and Applications*, Chapman &
+  Hall/CRC, 2005, Corollary 2.2, p. 42, and Theorem 2.9, p. 45.
 -/
 
 public section
@@ -129,5 +140,45 @@ theorem cholesky_ne_zero_adj_filledGraph {n : ℕ} (A : PosDefMatrix n) {i j : F
   exact hA.isLU_ldl.adj_filledGraph
     (fun k hk ↦ ((Matrix.posDef_iff_forall_det_leadingMinor_pos hA.isHermitian).1 hA k hk.le).ne')
     hji (Or.inl (left_ne_zero_of_mul h))
+
+/-- **Separation forces a zero of the Cholesky factor** (Rue–Held, Corollary 2.2). Let `A` be a
+positive definite real matrix that vanishes off the edges of a graph `G`. If the indices `k` with
+`i < k` and `k ≠ j` separate `i` from `j` in `G`, then the entry `(j, i)` of the Cholesky factor
+of `A` is zero. -/
+theorem cholesky_eq_zero_of_isVertexSetSeparator {n : ℕ} (A : PosDefMatrix n)
+    {G : SimpleGraph (Fin n)}
+    (hAG : ∀ k l, k ≠ l → ¬G.Adj k l → (A.val : Matrix (Fin n) (Fin n) ℝ) k l = 0) {i j : Fin n}
+    (hS : G.IsVertexSetSeparator {k | i < k ∧ k ≠ j} {i} {j}) : (cholesky A).val j i = 0 := by
+  rcases lt_trichotomy i j with hij | rfl | hji
+  · by_contra h
+    exact not_filledGraph_adj_of_isVertexSetSeparator hS (by simp) (by simp)
+      (fun _ hv ↦ Or.inl hv.1) (filledGraph_mono (Matrix.matrixGraph_le_iff.2 hAG)
+        (cholesky_ne_zero_adj_filledGraph A hij h).symm)
+  · -- the walk of length `0` at `i` avoids the separator
+    obtain ⟨v, hv, hvi, -⟩ := hS.exists_mem_support rfl rfl .nil
+    exact absurd hvi (by simp_all)
+  · exact (cholesky A).property.1 hji
+
+/-- **The Cholesky factor keeps the bandwidth** (Rue–Held, Theorem 2.9). If the positive definite
+real matrix `A` has lower bandwidth `p`, that is `A l k = 0` whenever `l > k + p`, then so has its
+Cholesky factor. -/
+theorem cholesky_eq_zero_of_bandwidth {n p : ℕ} (A : PosDefMatrix n)
+    (hA : ∀ k l : Fin n, (k : ℕ) + p < l → (A.val : Matrix (Fin n) (Fin n) ℝ) l k = 0)
+    {i j : Fin n} (hij : (i : ℕ) + p < j) : (cholesky A).val j i = 0 := by
+  by_contra h
+  -- by symmetry of `A`, the graph of `A` joins only indices at most `p` apart
+  have hband (k l : Fin n)
+      (hkl : (Matrix.matrixGraph (A.val : Matrix (Fin n) (Fin n) ℝ)).Adj k l) :
+      (k : ℕ) ≤ l + p := by
+    by_contra hlt
+    have hlk := hA l k (by lia)
+    have hkl' : (A.val : Matrix (Fin n) (Fin n) ℝ) l k = 0 := by
+      rw [← A.property.isHermitian.apply l k, hlk, star_zero]
+    rcases (Matrix.matrixGraph_adj.1 hkl).2 with h' | h'
+    · exact h' hlk
+    · exact h' hkl'
+  have := val_le_add_of_filledGraph_adj hband
+    (cholesky_ne_zero_adj_filledGraph A (Fin.lt_def.2 (by lia)) h)
+  lia
 
 end TauCeti

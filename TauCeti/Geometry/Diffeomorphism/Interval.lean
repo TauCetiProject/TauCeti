@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.Analysis.Calculus.Deriv.Inverse
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
 import Mathlib.Analysis.Calculus.Deriv.MeanValue

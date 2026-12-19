@@ -23,6 +23,25 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
 
+/-- The Euclidean metric on an open subset of the real line multiplies its tangent coordinates. -/
+theorem restrictOpenTangentSpace_real_inner {U : Opens ℝ} {n : ℕ∞ω}
+    (s : U) (v w : TangentSpace 𝓘(ℝ) s) :
+    (((riemannianMetricVectorSpace ℝ).ofLE (m := n) le_top).restrictOpenTangentSpace U).inner
+      s v w = (show ℝ from v) * (show ℝ from w) := by
+  rw [ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner,
+    ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner, Real.inner_apply]
+  simp only [Manifold.tangentSpaceOpenEquiv_apply]
+  -- Both tangent models are the real line; forgetting the base point leaves the vector.
+  rfl
+
+/-- Squared tangent length on an open subset of the real line is the square of the coordinate. -/
+theorem restrictOpenTangentSpace_real_inner_self {U : Opens ℝ} {n : ℕ∞ω}
+    (s : U) (v : TangentSpace 𝓘(ℝ) s) :
+    (((riemannianMetricVectorSpace ℝ).ofLE (m := n) le_top).restrictOpenTangentSpace U).inner
+      s v v = (show ℝ from v) ^ 2 := by
+  rw [restrictOpenTangentSpace_real_inner, pow_two]
+
+
 /-- The Laplace–Beltrami operator of the restricted Euclidean metric on an open
 subset of `ℝ` is the ordinary second derivative. -/
 theorem laplaceBeltrami_restrictOpenTangentSpace_real_eq_deriv_deriv

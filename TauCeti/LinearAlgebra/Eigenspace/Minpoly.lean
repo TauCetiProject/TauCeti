@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Minimal polynomials of split endomorphisms
@@ -23,6 +25,8 @@ is perfect.
 * `Module.End.minpoly_dvd_prod_X_sub_C_pow_of_iSup_maxGenEigenspace_eq_top`: the minimal
   polynomial of a split endomorphism divides the `finrank`-th power of the product of
   `X - C μ` over its eigenvalues.
+* `Module.End.iSup_maxGenEigenspace_eq_top_iff_splits_minpoly`: the generalized eigenspaces of
+  an endomorphism of a finite-dimensional space span if and only if its minimal polynomial splits.
 * `Module.End.exists_ne_zero_aeval_apply_eq_zero_of_dvd_minpoly`: a factor of positive degree of
   the minimal polynomial of `f` has a nonzero vector in the kernel of its evaluation at `f`.
 -/
@@ -58,6 +62,29 @@ theorem minpoly_dvd_prod_X_sub_C_pow_of_iSup_maxGenEigenspace_eq_top {f : End K 
       simp
   | zero => simp
   | add _ _ _ _ h h' => simp only [map_add, h, h', add_zero, LinearMap.zero_apply]
+
+/-- The generalized eigenspaces of an endomorphism of a finite-dimensional space span the whole
+space if and only if its minimal polynomial splits over the base field. -/
+theorem iSup_maxGenEigenspace_eq_top_iff_splits_minpoly {f : End K V} :
+    ⨆ μ, f.maxGenEigenspace μ = ⊤ ↔ (minpoly K f).Splits := by
+  classical
+  refine ⟨fun hf ↦ ?_, fun hs ↦ ?_⟩
+  · refine ((Splits.prod fun _ _ ↦ Splits.X_sub_C _).pow (finrank K V)).of_dvd
+      (pow_ne_zero _ (Finset.prod_ne_zero_iff.mpr fun _ _ ↦ X_sub_C_ne_zero _))
+      (minpoly_dvd_prod_X_sub_C_pow_of_iSup_maxGenEigenspace_eq_top hf)
+  · have hprod : minpoly K f =
+        ∏ μ ∈ (minpoly K f).roots.toFinset, (X - C μ) ^ (minpoly K f).roots.count μ := by
+      conv_lhs => rw [hs.eq_prod_roots_of_monic (minpoly.monic (.of_finite K f))]
+      exact Finset.prod_multiset_map_count _ _
+    have hcop : ((minpoly K f).roots.toFinset : Set K).Pairwise
+        (Function.onFun IsCoprime fun μ ↦ (X - C μ) ^ (minpoly K f).roots.count μ) :=
+      fun μ _ ν _ hμν ↦ (isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hμν).isUnit).pow
+    have hker := iSup_ker_aeval_eq_ker_aeval_prod f hcop
+    rw [← hprod, minpoly.aeval, LinearMap.ker_zero] at hker
+    refine eq_top_iff.mpr (hker.ge.trans (iSup₂_le fun μ _ ↦ ?_))
+    refine le_trans ?_ (le_iSup f.maxGenEigenspace μ)
+    rw [map_pow, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, ← genEigenspace_nat]
+    exact (f.genEigenspace μ).monotone le_top
 
 /-- A factor of positive degree of the minimal polynomial of an endomorphism of a
 finite-dimensional space has a nonzero vector in the kernel of its evaluation at the

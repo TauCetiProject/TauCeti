@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Harmonic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 public import TauCeti.Geometry.Sphere.Connected
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 
 /-!
 # Degree-specific harmonic subspaces of the round sphere and their reproducing kernels
