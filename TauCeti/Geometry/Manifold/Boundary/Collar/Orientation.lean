@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Boundary.InducedOrientation
 public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 import TauCeti.Geometry.Manifold.Boundary.TangentSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.LinearAlgebra.Orientation.MoveLast
 
 /-!
@@ -78,10 +79,11 @@ local instance : IsManifold (𝓡 n) 1 ((𝓡∂ (n + 1)).boundary M) := isManif
 variable (c : SmoothCollar n k M) (hk : 1 ≤ k)
   (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1)))
 
+include hk in
 omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
 /-- The derivative of a collar at a point `(x, 0)` of its zero slice restricts on the boundary
 directions to the derivative of the boundary inclusion. -/
-theorem mfderiv_apply_inl (hk : 1 ≤ k) (x : ↥((𝓡∂ (n + 1)).boundary M))
+theorem mfderiv_apply_inl (x : ↥((𝓡∂ (n + 1)).boundary M))
     (v : TangentSpace (𝓡 n) x) :
     mfderiv ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) c (x, normalIioOpensZero one_pos) (v, 0) =
       mfderiv (𝓡 n) (𝓡∂ (n + 1)) (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x v :=
@@ -115,10 +117,10 @@ private theorem mvfderiv_comp_apply_inr_nonneg (x : ↥((𝓡∂ (n + 1)).bounda
   · simpa only [Function.comp_apply, hcx] using hle (c (x, t))
   · exact (isOutwardPointing_iff_proj hb).not.2 (by simp)
 
+include hk in
 /-- The derivative of a collar at a point `(x, 0)` of its zero slice carries the unit depth
 vector to an inward vector: its negative points outward. -/
-theorem isOutwardPointing_neg_mfderiv_apply_inr (hk : 1 ≤ k)
-    (x : ↥((𝓡∂ (n + 1)).boundary M)) :
+theorem isOutwardPointing_neg_mfderiv_apply_inr (x : ↥((𝓡∂ (n + 1)).boundary M)) :
     IsOutwardPointing (x : M) (-mfderiv ((𝓡 n).prod (𝓡∂ 1)) (𝓡∂ (n + 1)) c
       (x, normalIioOpensZero one_pos) (0, EuclideanSpace.single 0 1)) := by
   let I₂ := (𝓡 n).prod (𝓡∂ 1)
@@ -162,10 +164,11 @@ theorem isOutwardPointing_neg_mfderiv_apply_inr (hk : 1 ≤ k)
   obtain ⟨u, rfl⟩ := ((c.isLocalDiffeomorph p₀).isInvertible_mfderiv hk0).surjective w
   exact DFunLike.congr_fun hL u
 
+include hk in
 /-- At a point `(x, 0)` of the zero slice, the collar preserves orientations from the product of
 the induced boundary orientation and the standard orientation of `[0, 1)` to `(-1) ^ (n + 1) o`,
 that is, to `o` for `n` odd and to `-o` for `n` even. -/
-private theorem isOrientationPreservingAt_zero (hk : 1 ≤ k) (x : ↥((𝓡∂ (n + 1)).boundary M)) :
+private theorem isOrientationPreservingAt_zero (x : ↥((𝓡∂ (n + 1)).boundary M)) :
     IsOrientationPreservingAt ((boundaryOrientation o).prod normalIioOrientation)
       (if Even n then -o else o) c (x, normalIioOpensZero one_pos) := by
   let I₂ := (𝓡 n).prod (𝓡∂ 1)
@@ -179,7 +182,9 @@ private theorem isOrientationPreservingAt_zero (hk : 1 ≤ k) (x : ↥((𝓡∂ 
     (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis
   let B : Module.Basis (Fin (n + 1)) ℝ (TangentSpace I₂ p₀) := (b.prod e).reindex finSumFinEquiv
   let B' := B.map D.toLinearEquiv
-  rw [isOrientationPreservingAt_iff_of_basis B B' fun i ↦ by rw [Module.Basis.map_apply, ← hD]; rfl]
+  rw [isOrientationPreservingAt_iff_of_basis B B' fun i ↦ by
+    rw [Module.Basis.map_apply, ← hD, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.coe_coe]]
   have he :
       e.orientation = normalIioOrientation.orientationAt (normalIioOpensZero one_pos) :=
     (orientationAt_normalIioOrientation _).symm
@@ -194,33 +199,32 @@ private theorem isOrientationPreservingAt_zero (hk : 1 ≤ k) (x : ↥((𝓡∂ 
   let B'' : Module.Basis (Fin (n + 1)) ℝ (TangentSpace (𝓡∂ (n + 1)) (x : M)) := B'.consNegLast
   have hB'' : ⇑B'' = Fin.cons (-w) fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1))
       (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x (b i) := by
-    refine B'.coe_consNegLast.trans (congrArg₂ Fin.cons ?_ ?_)
-    · -- The bases below live on `TangentSpace` types while their vectors are stated in the
-      -- model spaces; `simp` does not see through this, so the basis lemmas use `erw`.
-      have h : (b.prod e) (Sum.inr 0) = (0, EuclideanSpace.single 0 1) :=
-        Prod.ext (b.prod_apply_inr_fst e 0) ((b.prod_apply_inr_snd e 0).trans
+    have hB := Module.Basis.coe_prod_reindex_finSumFinEquiv b e
+    refine B'.coe_consNegLast.trans (congrArg₂ Fin.cons ?_ (funext fun i ↦ ?_))
+    · have h : B (Fin.last n) = (0, EuclideanSpace.single 0 1) :=
+        (congrFun hB (Fin.natAdd n 0)).trans <| (Fin.append_right _ _ 0).trans <| Prod.ext rfl
           (show (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis 0 = EuclideanSpace.single 0 1 by
-            rw [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply]))
-      erw [Module.Basis.map_apply, Module.Basis.reindex_apply, finSumFinEquiv_symm_last, h]
-      rfl
-    · funext i
-      have h : (b.prod e) (Sum.inl i) = (b i, 0) :=
-        Prod.ext (b.prod_apply_inl_fst e i) (b.prod_apply_inl_snd e i)
-      rw [← c.mfderiv_apply_inl hk x (b i), ← hD]
-      erw [Function.comp_apply, Module.Basis.map_apply, Module.Basis.reindex_apply,
-        finSumFinEquiv_symm_apply_castSucc, h]
-      rfl
+            rw [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply])
+      rw [Module.Basis.map_apply, h, ContinuousLinearEquiv.coe_toLinearEquiv]
+      exact rfl
+    · have h : B i.castSucc = (b i, 0) :=
+        (congrFun hB i.castSucc).trans (Fin.append_left _ _ i)
+      rw [Function.comp_apply, Module.Basis.map_apply, h, ← c.mfderiv_apply_inl hk x (b i), ← hD,
+        ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.coe_coe]
+      -- The two sides differ only in reading `(b i, 0)` in `TangentSpace I₂ p₀` or the model.
+      exact rfl
   -- `B''` lives at `x = c p₀`; `orientationAt` has point-dependent type, hence `eq_of_heq`.
   have hO (o' : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) :
       o'.orientationAt (c p₀) = o'.orientationAt (x : M) := eq_of_heq (by rw [hcx])
   -- `B'.orientation_consNegLast` is stated at `c p₀`; `show` reads it at `x`, as `B''` is.
   rw [boundaryOrientation_spec o x hw b B'' hB'',
     show B''.orientation = -((-1 : ℝˣ) ^ n • B'.orientation) from B'.orientation_consNegLast]
-  refine (neg_neg_one_pow_smul_eq_iff (E := TangentSpace (𝓡∂ (n + 1)) (x : M)) _ _).trans ?_
+  refine (neg_neg_one_pow_smul_eq_iff (M := TangentSpace (𝓡∂ (n + 1)) (x : M)) _ _).trans ?_
   split_ifs with hn <;> simp only [orientationAt_neg, hO, hn, ↓reduceIte] <;> exact Iff.rfl
 
+include hk in
 /-- Orientation preservation by a collar is constant along each depth segment `{x} × [0, 1)`. -/
-private theorem isOrientationPreservingAt_iff_zero (hk : 1 ≤ k)
+private theorem isOrientationPreservingAt_iff_zero
     (o' : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1)))
     (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     IsOrientationPreservingAt ((boundaryOrientation o).prod normalIioOrientation) o' c p ↔
@@ -242,7 +246,7 @@ theorem isOrientationPreservingAt_boundaryOrientation_prod_ite
     (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     IsOrientationPreservingAt ((boundaryOrientation o).prod normalIioOrientation)
       (if Even n then -o else o) c p :=
-  (c.isOrientationPreservingAt_iff_zero o hk _ p).2 (c.isOrientationPreservingAt_zero o hk p.1)
+  (c.isOrientationPreservingAt_iff_zero hk o _ p).2 (c.isOrientationPreservingAt_zero hk o p.1)
 
 include hk in
 /-- **A collar preserves orientations in odd boundary dimension.** For an orientation `o` of `M`

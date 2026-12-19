@@ -14,8 +14,7 @@ For a basis `B` indexed by `Fin (n + 1)`, the basis `(-B last, B 0, …, B (n - 
 moving the last vector to the front and negating it, `Module.Basis.consNegLast`, has orientation
 `-(-1) ^ n` times that of `B` (`Module.Basis.orientation_consNegLast`). This is the comparison
 between a product basis `(tangential directions, inward normal)` and the outward-normal-first
-convention for boundary orientations. `Orientation.neg_neg_one_pow_smul_eq_iff` unfolds the sign
-`-(-1) ^ n` by the parity of `n`.
+convention for boundary orientations.
 -/
 
 public section
@@ -62,17 +61,3 @@ theorem orientation_consNegLast (B : Module.Basis (Fin (n + 1)) R E) :
   rw [consNegLast, orientation_neg_single, orientation_reindex_cycleRange, Fin.val_last]
 
 end Module.Basis
-
-variable [PartialOrder R] [IsStrictOrderedRing R]
-
-/-- The sign `-(-1) ^ n` relating two orientations, unfolded by the parity of `n`. -/
-theorem Orientation.neg_neg_one_pow_smul_eq_iff {ι : Type*} (X Y : Orientation R E ι) :
-    -((-1 : Rˣ) ^ n • X) = Y ↔ X = if Even n then -Y else Y := by
-  rcases Nat.even_or_odd n with hn | hn
-  · rw [hn.neg_one_pow, one_smul]
-    simp only [hn, ↓reduceIte]
-    exact neg_eq_iff_eq_neg (G := Orientation R E ι)
-  · rw [hn.neg_one_pow, Module.Ray.units_smul_of_neg _ (by simp)]
-    simp only [Nat.not_even_iff_odd.mpr hn, ↓reduceIte]
-    -- `rw [neg_neg]` fails: the negation on `Module.Ray` is not syntactically `InvolutiveNeg.neg`.
-    exact Iff.of_eq (congrArg (· = Y) (neg_neg X))
