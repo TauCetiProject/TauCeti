@@ -274,6 +274,7 @@ theorem fenchelConjugate_add_const (f : E → EReal) (r : ℝ) (y : F) :
   exact iSup_congr fun x => (EReal.coe_sub_add_coe (f x) (B x y) r).trans (sub_eq_add_neg _ _)
 
 /-- Adding the linear function `x ↦ B x q` to `f` translates the conjugate by `q`. -/
+@[simp]
 theorem fenchelConjugate_add_linear {F : Type*} [AddCommGroup F] [Module ℝ F]
     (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (f : E → EReal) (q y : F) :
     fenchelConjugate B (fun x => f x + (B x q : EReal)) y = fenchelConjugate B f (y - q) := by

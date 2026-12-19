@@ -18,8 +18,8 @@ convolution `f⋆ □ g⋆` of the conjugates as soon as neither `f` nor `g` is 
 needs no convexity and holds for every pairing. If `f` and `g` are convex and `g` is finite and
 continuous at a point where `f` is not `⊤`, the two are equal, and at every `u` the infimum
 `⨅ v, f⋆ v + g⋆ (u - v)` is attained, trivially so where its value is `⊤`. More generally, for a
-continuous linear map `A`, the conjugate of `f + g ∘ A` at `u` is the attained minimum of
-`f⋆ (u - v ∘ A) + g⋆ v` over `v`.
+continuous linear map `A`, the conjugate of `f + g ∘ A` at every `u` equals
+`f⋆ (u - v ∘ A) + g⋆ v` for some `v`.
 
 The equality is Fenchel–Rockafellar duality for `f - u` and `g`: the primal value is
 `-(f + g ∘ A)⋆ u`, and the dual objective at `v` is `-(f⋆ (u - v ∘ A) + g⋆ v)`.
