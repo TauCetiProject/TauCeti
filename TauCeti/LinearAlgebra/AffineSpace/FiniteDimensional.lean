@@ -14,7 +14,9 @@ import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 Adding one or two points to an affine subspace preserves properness when its
 codimension exceeds the number of added points. The ambient affine space is over
-an arbitrary division ring; no topology is needed.
+an arbitrary division ring; no topology is needed. An affine subspace whose direction has
+dimension one is the line `AffineSubspace.mk' p (k ∙ v)` through a point `p` in a nonzero
+direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`).
 
 `TauCeti.exists_affineBasis_range_eq_insert` extends a translated affine basis of the kernel of a
 linear functional by a transverse point to an affine basis of the ambient space.
@@ -55,6 +57,18 @@ theorem affineSpan_pair_union_ne_top_of_finrank (S : AffineSubspace k P)
     simpa only [insert_union, singleton_union] using he
   rw [← direction_affineSpan, he', direction_top, finrank_top] at hsecond
   omega
+
+/-- An affine subspace whose direction has dimension one is a line: the affine subspace through
+one of its points whose direction is spanned by a nonzero vector. -/
+theorem exists_eq_mk'_span_singleton {s : AffineSubspace k P}
+    (hs : Module.finrank k s.direction = 1) : ∃ (p : P) (v : V), v ≠ 0 ∧ s = mk' p (k ∙ v) := by
+  have hne : s.direction ≠ ⊥ := by
+    intro h
+    rw [h, finrank_bot] at hs
+    exact zero_ne_one hs
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  obtain ⟨p, hp⟩ := (nonempty_iff_ne_bot s).2 fun h ↦ hne (h ▸ direction_bot k V P)
+  exact ⟨p, v, hv0, by rw [← eq_span_singleton_of_mem_of_finrank_eq_one hs hv hv0, mk'_eq hp]⟩
 
 end AffineSubspace
 
