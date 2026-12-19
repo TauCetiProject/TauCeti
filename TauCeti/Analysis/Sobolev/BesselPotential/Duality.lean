@@ -52,7 +52,7 @@ which reduce the statement to the duality `L^q(E, F⋆) ≃ (Lᵖ(E, F))⋆` of 
 with Banach values: the Bochner integral pairing is isometric
 (`TauCeti.norm_bochnerDualMap`) and onto (`TauCeti.HasRNPWith.bochnerDualMap_surjective`).
 Without the Radon–Nikodým assumption, `BesselPotentialSpace.toDualₗᵢ` is still an isometric
-embedding; its surjectivity is equivalent to that property.
+embedding; for `1 ≤ p < ∞`, its surjectivity is equivalent to that property.
 
 The sesquilinear counterpart is the `L²` inner product: for Schwartz functions `a` and `b` with
 values in a complex Hilbert space, the inner product of the `L²` parts of `a ∈ H^{-r}` and
@@ -75,8 +75,8 @@ values in a complex Hilbert space, the inner product of the `L²` parts of `a �
 * `BesselPotentialSpace.norm_toDistr_apply_le`: hence `‖u ψ‖ ≤ ‖u‖_{H^{s,p}} ‖ψ‖_{H^{-s,q}}`.
 * `BesselPotentialSpace.toDualₗᵢ`: the isometric embedding induced by the density pairing,
   with `BesselPotentialSpace.norm_le_of_forall_toDualₗᵢ_le` showing that the pairing is norming
-  without a Radon–Nikodým assumption, and `BesselPotentialSpace.surjective_toDualₗᵢ_iff`
-  characterizing when it represents every functional.
+  without a Radon–Nikodým assumption, and `BesselPotentialSpace.toDualₗᵢ_surjective_iff`
+  characterizing when it represents every functional for `1 ≤ p < ∞`.
 * `BesselPotentialSpace.dualEquiv`: the isometric isomorphism
   `H^{-s,q}(E, F⋆) ≃ₗᵢ[ℂ] (H^{s,p}(E, F))⋆` given by the density pairing when the dual fibre has
   the Radon–Nikodým property and `1 ≤ p < ∞`, with
@@ -287,6 +287,13 @@ theorem toDualₗᵢ_apply (w : H^{-s, q}(E, StrongDual ℂ F)) (u : H^{s, p}(E,
     toDualₗᵢ s w u =
       (ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing s p q u w := by rfl
 
+/-- Evaluation of the dual embedding is the Bochner pairing of the `Lᵖ` parts. -/
+private theorem toDualₗᵢ_apply_eq_bochnerDualMap (s : ℝ)
+    (w : H^{-s, q}(E, StrongDual ℂ F)) (u : H^{s, p}(E, F)) :
+    toDualₗᵢ s w u = TauCeti.bochnerDualMap ℂ F volume p q w.toLp u.toLp := by
+  simpa [toDualₗᵢ_apply, ContinuousLinearMap.flip_apply] using
+    congrArg (fun Λ ↦ Λ u) (flip_besselPotentialPairing_eq_comp s w)
+
 /-- Dual-valued Bessel potentials norm the primal space, without a Radon–Nikodým
 assumption on the fibre. The estimate includes both endpoint exponents. -/
 theorem norm_le_of_forall_toDualₗᵢ_le {s : ℝ} (u : H^{s, p}(E, F)) {C : ℝ} (hC : 0 ≤ C)
@@ -296,9 +303,7 @@ theorem norm_le_of_forall_toDualₗᵢ_le {s : ℝ} (u : H^{s, p}(E, F)) {C : �
   apply TauCeti.norm_le_of_dual_pairing_bound (𝕜 := ℂ) (q := q) _ hC
   intro g
   have hg : ‖ofLp (-s) g‖ = ‖g‖ := by rw [← norm_toLp_eq, toLp_ofLp]
-  simpa only [toDualₗᵢ_apply, ContinuousLinearMap.besselPotentialPairing_apply,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, toLp_ofLp,
-    TauCeti.bochnerDualMap_apply, hg] using hbound (ofLp (-s) g)
+  simpa only [toDualₗᵢ_apply_eq_bochnerDualMap, toLp_ofLp, hg] using hbound (ofLp (-s) g)
 
 variable (s) in
 /-- Every functional `Λ` on `H^{s,p}(E, F)` is a density pairing: `Λ ∘ J^{-s}` is a functional on
@@ -312,16 +317,13 @@ private theorem toDualₗᵢ_surjective (hp_top : p ≠ ∞)
   obtain ⟨g, hg⟩ := hF.bochnerDualMap_surjective (p := p) (q := q) hp_top
     (Λ.comp e.symm.toLinearIsometry.toContinuousLinearMap)
   refine ⟨ofLp (-s) g, ContinuousLinearMap.ext fun u ↦ ?_⟩
-  rw [toDualₗᵢ_apply, ContinuousLinearMap.besselPotentialPairing_apply, toLp_ofLp]
-  have hgu := congrArg (fun φ ↦ φ (toLp u)) hg
-  simp only [TauCeti.bochnerDualMap_apply, ContinuousLinearMap.comp_apply] at hgu
-  simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hgu]
+  rw [toDualₗᵢ_apply_eq_bochnerDualMap, toLp_ofLp, hg, ContinuousLinearMap.comp_apply]
   simp only [e, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.coe_toLinearIsometry, ← toLpₗᵢ_apply, LinearIsometryEquiv.symm_apply_apply]
 
-/-- The density pairing represents every continuous functional precisely when the dual
-fibre has the Radon–Nikodým property with respect to Lebesgue measure. -/
-theorem surjective_toDualₗᵢ_iff (s : ℝ) (hp_top : p ≠ ∞) :
+/-- For `1 ≤ p < ∞`, the density pairing represents every continuous functional precisely when
+the dual fibre has the Radon–Nikodým property with respect to Lebesgue measure. -/
+theorem toDualₗᵢ_surjective_iff (s : ℝ) (hp_top : p ≠ ∞) :
     Function.Surjective (toDualₗᵢ (E := E) (F := F) (p := p) (q := q) s) ↔
       TauCeti.HasRNPWith (StrongDual ℂ F) (volume : Measure E) := by
   refine ⟨fun h ↦ ?_, toDualₗᵢ_surjective s hp_top⟩
@@ -331,9 +333,7 @@ theorem surjective_toDualₗᵢ_iff (s : ℝ) (hp_top : p ≠ ∞) :
   obtain ⟨w, hw⟩ := h (Λ.comp e.toLinearIsometry.toContinuousLinearMap)
   refine ⟨w.toLp, ContinuousLinearMap.ext fun f ↦ ?_⟩
   have heq := congrArg (fun Ψ ↦ Ψ (e.symm f)) hw
-  simpa only [toDualₗᵢ_apply, ContinuousLinearMap.besselPotentialPairing_apply,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply,
-    TauCeti.bochnerDualMap_apply, ContinuousLinearMap.comp_apply,
+  simpa only [toDualₗᵢ_apply_eq_bochnerDualMap, ContinuousLinearMap.comp_apply,
     LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
     ← toLpₗᵢ_apply, e, LinearIsometryEquiv.apply_symm_apply] using heq
 
