@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.LinearAlgebra.Basis.IndexEquiv
 import Mathlib.Algebra.Module.Submodule.Union
 
 /-!
@@ -108,7 +108,13 @@ variable (h : ∀ x : extremePoints 𝕜 (polyhedron (Dual.eval 𝕜 E ∘ v) d)
 
 local notation "𝓕" => Σ x : 𝒱, Set.Elem (𝒜 x)
 
-private abbrev edgeDir (u : 𝓕) := (dualVertexBasis u.1 (h u.1)).coord u.2
+private def edgeDir (u : 𝓕) := (dualVertexBasis u.1 (h u.1)).coord u.2
+
+open scoped Classical in
+@[simp] private theorem edgeDir_apply_active (u : 𝓕) (i : 𝒜 u.1) :
+    edgeDir h u (v i) = if i = u.2 then 1 else 0 := by
+  simp only [edgeDir, Basis.coord_apply, dualVertexBasis_repr_self, Finsupp.single_apply,
+    eq_comm (a := u.2)]
 
 /-- A step along a bounded edge, with the constraint hit at the far end marked. -/
 private def EdgeStep (u w : 𝓕) : Prop :=
@@ -118,7 +124,7 @@ private theorem active_along_edge (u : 𝓕) (i : 𝒜 u.1) (hi : i ≠ u.2) (t 
     i.val ∈ 𝒜 (u.1.val + t • edgeDir h u) := by
   classical
   have ha : u.1.val (v i) = d i := mem_activeSet.mp i.property
-  simp [edgeDir, ha, hi]
+  simp [ha, hi]
 
 private theorem first_hit (u : 𝓕) (hneg : ∃ i, edgeDir h u (v i) < 0) :
     ∃ (t : 𝕜) (j : ι), 0 < t ∧ edgeDir h u (v j) < 0 ∧
@@ -136,7 +142,7 @@ private theorem first_hit (u : 𝓕) (hneg : ∃ i, edgeDir h u (v i) < 0) :
   have ht : 0 < r j := by
     refine div_pos (sub_pos.mpr ((hx j).lt_of_ne fun he ↦ ?_)) (neg_pos.mpr hn)
     have hnonneg (i : 𝒜 u.1) : 0 ≤ edgeDir h u (v i) := by
-      simp [edgeDir, Finsupp.single_apply]
+      rw [edgeDir_apply_active]
       split <;> simp
     exact hn.not_ge (hnonneg ⟨j, mem_activeSet.mpr he.symm⟩)
   refine ⟨r j, j, ht, hn, mem_polyhedron.mpr fun i ↦ ?_, ?_⟩
@@ -164,10 +170,8 @@ private theorem exists_edgeStep (u : 𝓕) (hneg : ∃ i, edgeDir h u (v i) < 0)
       apply (dualVertexBasis u.1 (h u.1)).ext
       intro i
       by_cases hi : i = u.2
-      · simp [hi, edgeDir]
-      simp only [dualVertexBasis_apply, LinearMap.smul_apply, edgeDir, Basis.coord_apply,
-        dualVertexBasis_repr_self, Finsupp.single_apply, ite_eq_right (Ne.symm hi), smul_zero]
-      exact hf i (active_along_edge h u i hi t)
+      · simp [hi]
+      simpa [hi] using hf i (active_along_edge h u i hi t)
     have hz : f (v j) = 0 := hf j hj
     rw [he, LinearMap.smul_apply, smul_eq_mul] at hz
     rw [he, (mul_eq_zero.mp hz).resolve_right hn.ne, zero_smul]
@@ -179,26 +183,22 @@ private theorem EdgeStep.exchange {u w : 𝓕} (hs : EdgeStep h u w) :
   obtain ⟨⟨t, _, hw⟩, hn⟩ := hs
   have hnew (i : 𝒜 u.1) : i.val ≠ w.2.val := by
     intro hi
-    rw [← hi, edgeDir, Basis.coord_apply, dualVertexBasis_repr_self, Finsupp.single_apply] at hn
+    rw [← hi, edgeDir_apply_active] at hn
     split at hn <;> linarith
   have hkeep (i : 𝒜 u.1) (hi : i ≠ u.2) : i.val ∈ 𝒜 w.1 := by
     rw [hw]
     exact active_along_edge h u i hi t
   let f (i : 𝒜 u.1) : 𝒜 w.1 := if hi : i = u.2 then w.2 else ⟨i, hkeep i hi⟩
   have hf : Function.Bijective f := by
-    let := Fintype.ofFinite (𝒜 u.1)
-    let := Fintype.ofFinite (𝒜 w.1)
-    refine (Fintype.bijective_iff_injective_and_card f).mpr ⟨?_, ?_⟩
-    · intro i j he
-      have he' := congrArg Subtype.val he
-      dsimp [f] at he'
-      split at he' <;> split at he'
-      · exact ‹i = u.2›.trans ‹j = u.2›.symm
-      · exact (hnew j he'.symm).elim
-      · exact (hnew i he').elim
-      · exact Subtype.ext he'
-    · rw [← finrank_eq_card_basis (dualVertexBasis u.1 (h u.1)),
-        ← finrank_eq_card_basis (dualVertexBasis w.1 (h w.1))]
+    apply (dualVertexBasis u.1 (h u.1)).bijective_of_injective (dualVertexBasis w.1 (h w.1))
+    intro i j he
+    have he' := congrArg Subtype.val he
+    dsimp [f] at he'
+    split at he' <;> split at he'
+    · exact ‹i = u.2›.trans ‹j = u.2›.symm
+    · exact (hnew j he'.symm).elim
+    · exact (hnew i he').elim
+    · exact Subtype.ext he'
   exact ⟨Equiv.ofBijective f hf, by simp [f], fun i hi ↦ by simp [f, hi]⟩
 
 private theorem EdgeStep.symm {u w : 𝓕} (hs : EdgeStep h u w) : EdgeStep h w u := by
@@ -210,12 +210,10 @@ private theorem EdgeStep.symm {u w : 𝓕} (hs : EdgeStep h u w) : EdgeStep h w 
     intro j
     obtain ⟨i, rfl⟩ := e.surjective j
     by_cases hi : i = u.2
-    · simp [hi, he, edgeDir]
+    · simp [hi, he]
     have hne : e i ≠ w.2 := he ▸ e.injective.ne hi
-    rw [dualVertexBasis_apply, LinearMap.smul_apply]
-    have hz : edgeDir h w (v (e i)) = 0 := by simp [edgeDir, hne]
-    rw [hz, smul_zero, hkeep i hi]
-    simp [edgeDir, hi]
+    rw [dualVertexBasis_apply, LinearMap.smul_apply, edgeDir_apply_active, ite_eq_right hne]
+    simp [hkeep i hi, hi]
   refine ⟨⟨-(t * edgeDir h u (v w.2)), neg_pos.mpr (mul_neg_of_pos_of_neg ht hn), ?_⟩, ?_⟩
   · ext a
     simp only [hw, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, neg_mul, mul_assoc]
@@ -223,8 +221,7 @@ private theorem EdgeStep.symm {u w : 𝓕} (hs : EdgeStep h u w) : EdgeStep h w 
     rw [LinearMap.smul_apply, smul_eq_mul] at heq
     rw [← heq, add_neg_cancel_right]
   · have heq := DFunLike.congr_fun hd (v u.2)
-    rw [edgeDir, Basis.coord_apply, dualVertexBasis_repr_self, Finsupp.single_eq_same,
-      LinearMap.smul_apply, smul_eq_mul] at heq
+    rw [edgeDir_apply_active, ite_eq_left rfl, LinearMap.smul_apply, smul_eq_mul] at heq
     exact neg_of_mul_pos_right (heq ▸ zero_lt_one) hn.le
 
 private theorem EdgeStep.le {u w : 𝓕} {t s : 𝕜}
@@ -256,7 +253,7 @@ private theorem EdgeStep.unique {u w z : 𝓕} (hw : EdgeStep h u w) (hz : EdgeS
   by_cases hi : i = u.2
   · rw [hi, hew]
   have hn : edgeDir h u (v (e i)) < 0 := hz.2
-  simp [hkeep i hi, edgeDir, hi] at hn
+  simp [hkeep i hi, hi] at hn
 
 /-- **Edge reversal for simple polyhedra.** A flag marks the active constraint to leave
 at a vertex. A ray has nonnegative derivative on every normal and is fixed. Otherwise the
