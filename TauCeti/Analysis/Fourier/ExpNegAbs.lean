@@ -55,45 +55,62 @@ private theorem fourier_phase_eq (ξ x : ℝ) :
   push_cast
   ring
 
-/-- **The Lorentzian pairing of the two-sided exponential with a complex oscillation.** -/
-theorem integral_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
-    (∫ x : ℝ, Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
-      = ((2 * a / (a ^ 2 + b ^ 2) : ℝ) : ℂ) := by
-  -- Rewrite the integrand as a single complex exponential on each half-line.
-  have hre₁ : ((a : ℂ) + b * Complex.I).re = a := by simp
-  have hre₂ : (-(a : ℂ) + b * Complex.I).re = -a := by simp
-  have hm : EqOn (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
+/-- On the left half-line, the pairing of `exp (-(a * |x|))` with `exp (b * x * I)` is
+`1 / (a + b i)`. -/
+private theorem setIntegral_Iic_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
+    (∫ x in Iic (0 : ℝ), Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
+      = 1 / ((a : ℂ) + b * Complex.I) := by
+  -- There `|x| = -x`, so the integrand is the single complex exponential `exp ((a + b i) x)`.
+  have hm : EqOn
+      (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
       (fun x : ℝ ↦ Complex.exp (((a : ℂ) + b * Complex.I) * x)) (Iic 0) := by
     intro x hx
     have hxa : -(a * |x|) = a * x := by rw [abs_of_nonpos (mem_Iic.mp hx)]; ring
     simpa only [hxa] using exp_mul_I_mul_ofReal_exp_mul b a x
-  have hp : EqOn (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
+  rw [setIntegral_congr_fun measurableSet_Iic hm,
+    integral_exp_mul_complex_Iic (by simpa using ha)]
+  simp
+
+/-- On the right half-line, the pairing of `exp (-(a * |x|))` with `exp (b * x * I)` is
+`1 / (a - b i)`. -/
+private theorem setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
+    (∫ x in Ioi (0 : ℝ), Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
+      = 1 / ((a : ℂ) - b * Complex.I) := by
+  -- There `|x| = x`, so the integrand is the single complex exponential `exp ((-a + b i) x)`.
+  have hp : EqOn
+      (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
       (fun x : ℝ ↦ Complex.exp ((-(a : ℂ) + b * Complex.I) * x)) (Ioi 0) := by
     intro x hx
     have hxa : -(a * |x|) = -a * x := by rw [abs_of_pos (mem_Ioi.mp hx)]; ring
     simpa only [hxa, Complex.ofReal_neg] using exp_mul_I_mul_ofReal_exp_mul b (-a) x
-  have hint := integrable_exp_mul_I_mul_exp_neg_mul_abs ha b
-  have hne₁ := Complex.ofReal_add_mul_I_ne_zero ha.ne' b
-  have hne₂ : -(a : ℂ) + b * Complex.I ≠ 0 := by
-    simpa using Complex.ofReal_add_mul_I_ne_zero (neg_ne_zero.2 ha.ne') b
-  have hsq : (0 : ℝ) < a ^ 2 + b ^ 2 := by positivity
-  -- Evaluate the two half-line integrals and combine the resulting rational functions.
-  rw [← intervalIntegral.integral_Iic_add_Ioi hint.integrableOn hint.integrableOn,
-    setIntegral_congr_fun measurableSet_Iic hm, setIntegral_congr_fun measurableSet_Ioi hp,
-    integral_exp_mul_complex_Iic (by rw [hre₁]; exact ha),
-    integral_exp_mul_complex_Ioi (by rw [hre₂]; linarith)]
-  have hprod : ((a : ℂ) + b * Complex.I) * (-(a : ℂ) + b * Complex.I)
-      = -((a : ℂ) ^ 2 + (b : ℂ) ^ 2) := by
-    linear_combination ((b : ℂ) ^ 2) * Complex.I_sq
-  have hdenom : ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) ≠ 0 := by
-    have : ((a ^ 2 + b ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hsq.ne'
-    push_cast at this
-    exact this
-  rw [Complex.ofReal_div]
+  rw [setIntegral_congr_fun measurableSet_Ioi hp,
+    integral_exp_mul_complex_Ioi (by simpa using ha)]
+  simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero]
+  rw [neg_div, ← div_neg, neg_add', neg_neg]
+
+/-- The common denominator of the two half-line pairings:
+`(a + b i) (a - b i) = a ^ 2 + b ^ 2`. -/
+private theorem add_mul_I_mul_sub_mul_I (a b : ℝ) :
+    ((a : ℂ) + b * Complex.I) * ((a : ℂ) - b * Complex.I) = ((a ^ 2 + b ^ 2 : ℝ) : ℂ) := by
   push_cast
-  simp only [mul_zero, Complex.exp_zero]
-  field_simp
-  linear_combination (-2 * (a : ℂ)) * hprod
+  linear_combination (-(b : ℂ) ^ 2) * Complex.I_sq
+
+/-- **The Lorentzian pairing of the two-sided exponential with a complex oscillation.** -/
+theorem integral_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
+    (∫ x : ℝ, Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
+      = ((2 * a / (a ^ 2 + b ^ 2) : ℝ) : ℂ) := by
+  have hint := integrable_exp_mul_I_mul_exp_neg_mul_abs ha b
+  have hprod := add_mul_I_mul_sub_mul_I a b
+  have hne : ((a ^ 2 + b ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
+  have hne₁ : (a : ℂ) + b * Complex.I ≠ 0 := left_ne_zero_of_mul (hprod ▸ hne)
+  have hne₂ : (a : ℂ) - b * Complex.I ≠ 0 := right_ne_zero_of_mul (hprod ▸ hne)
+  -- The pairing is the sum `1 / (a + b i) + 1 / (a - b i)` of the two half-line pairings.
+  rw [← intervalIntegral.integral_Iic_add_Ioi hint.integrableOn hint.integrableOn,
+    setIntegral_Iic_exp_mul_I_mul_exp_neg_mul_abs ha,
+    setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs ha, div_add_div _ _ hne₁ hne₂, hprod,
+    Complex.ofReal_div]
+  push_cast
+  ring
 
 /-- **The Fourier transform of the two-sided exponential.** With Mathlib's normalisation
 `𝓕 f ξ = ∫ x, exp (-2 π i x ξ) f x`, the transform of `x ↦ exp (-(a * |x|))` is the Lorentzian
@@ -119,50 +136,36 @@ theorem integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
     (∫ x : ℝ, Complex.exp ((b : ℂ) * x * Complex.I) *
         ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ))
       = ((2 * b / (a ^ 2 + b ^ 2) : ℝ) : ℂ) * Complex.I := by
-  -- Rewrite the integrand as a single complex exponential on each open half-line.
-  have hre₁ : ((a : ℂ) + b * Complex.I).re = a := by simp
-  have hre₂ : (-(a : ℂ) + b * Complex.I).re = -a := by simp
+  -- Off the origin, `sign x` is `-1` on the left half-line and `1` on the right one.
   have hm : EqOn (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) *
         ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ))
-      (fun x : ℝ ↦ -Complex.exp (((a : ℂ) + b * Complex.I) * x)) (Iio 0) := by
+      (fun x : ℝ ↦ -(Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ)))
+      (Iio 0) := by
     intro x hx
-    have hxa : -(a * |x|) = a * x := by rw [abs_of_neg (mem_Iio.mp hx)]; ring
-    beta_reduce
-    rw [Real.sign_of_neg (mem_Iio.mp hx), hxa, Complex.ofReal_mul, Complex.ofReal_neg,
-      Complex.ofReal_one, neg_one_mul, mul_neg, exp_mul_I_mul_ofReal_exp_mul b a x]
+    simp [Real.sign_of_neg (mem_Iio.mp hx)]
   have hp : EqOn (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) *
         ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ))
-      (fun x : ℝ ↦ Complex.exp ((-(a : ℂ) + b * Complex.I) * x)) (Ioi 0) := by
+      (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
+      (Ioi 0) := by
     intro x hx
-    have hxa : -(a * |x|) = -a * x := by rw [abs_of_pos (mem_Ioi.mp hx)]; ring
-    beta_reduce
-    rw [Real.sign_of_pos (mem_Ioi.mp hx), one_mul, hxa]
-    simpa only [Complex.ofReal_neg] using exp_mul_I_mul_ofReal_exp_mul b (-a) x
+    simp [Real.sign_of_pos (mem_Ioi.mp hx)]
   have hint : Integrable (fun x : ℝ ↦ Complex.exp ((b : ℂ) * x * Complex.I) *
       ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ)) :=
     (integrable_sign_mul_exp_neg_mul_abs ha).ofReal.bdd_mul (c := 1) (by fun_prop)
       (.of_forall fun x ↦ by simp [Complex.norm_exp])
-  have hne₁ := Complex.ofReal_add_mul_I_ne_zero ha.ne' b
-  have hne₂ : -(a : ℂ) + b * Complex.I ≠ 0 := by
-    simpa using Complex.ofReal_add_mul_I_ne_zero (neg_ne_zero.2 ha.ne') b
-  -- Evaluate the two half-line integrals and combine the resulting rational functions.
+  have hprod := add_mul_I_mul_sub_mul_I a b
+  have hne : ((a ^ 2 + b ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
+  have hne₁ : (a : ℂ) + b * Complex.I ≠ 0 := left_ne_zero_of_mul (hprod ▸ hne)
+  have hne₂ : (a : ℂ) - b * Complex.I ≠ 0 := right_ne_zero_of_mul (hprod ▸ hne)
+  -- The pairing is the difference `1 / (a - b i) - 1 / (a + b i)` of the two half-line pairings.
   rw [← intervalIntegral.integral_Iic_add_Ioi hint.integrableOn hint.integrableOn,
     integral_Iic_eq_integral_Iio, setIntegral_congr_fun measurableSet_Iio hm,
     setIntegral_congr_fun measurableSet_Ioi hp, integral_neg, ← integral_Iic_eq_integral_Iio,
-    integral_exp_mul_complex_Iic (by rw [hre₁]; exact ha),
-    integral_exp_mul_complex_Ioi (by rw [hre₂]; linarith)]
-  have hdenom : ((a : ℂ) ^ 2 + (b : ℂ) ^ 2) ≠ 0 := by
-    have : ((a ^ 2 + b ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
-    push_cast at this
-    exact this
-  have hprod : ((a : ℂ) + b * Complex.I) * (-(a : ℂ) + b * Complex.I)
-      = -((a : ℂ) ^ 2 + (b : ℂ) ^ 2) := by
-    linear_combination ((b : ℂ) ^ 2) * Complex.I_sq
-  rw [Complex.ofReal_div]
+    setIntegral_Iic_exp_mul_I_mul_exp_neg_mul_abs ha,
+    setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs ha, neg_add_eq_sub, div_sub_div _ _ hne₂ hne₁,
+    mul_comm ((a : ℂ) - b * Complex.I) (a + b * Complex.I), hprod, Complex.ofReal_div]
   push_cast
-  simp only [mul_zero, Complex.exp_zero]
-  field_simp
-  linear_combination (2 * (b : ℂ) * Complex.I) * hprod - 4 * (b : ℂ) ^ 3 * Complex.I * Complex.I_sq
+  ring
 
 /-- **The Fourier transform of the odd two-sided exponential.** With Mathlib's normalisation
 `𝓕 f ξ = ∫ x, exp (-2 π i x ξ) f x`, the transform of `x ↦ sign x * exp (-(a * |x|))` is

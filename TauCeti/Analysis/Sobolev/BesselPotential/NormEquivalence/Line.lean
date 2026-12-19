@@ -29,7 +29,7 @@ of an element of `H^{2ℓ,p}(ℝ, G)` is an `Lᵖ` function, with norm bounded b
 tempered distributions, and this file does not restate the result for `TauCeti.MemWkp`. No
 geometric assumption on `G` (such as UMD) and no restriction `1 < p < ∞` is needed, in contrast
 with the first-order statement `TemperedDistribution.MemSobolev.lineDerivOp_of_one_lt`, which
-needs the boundedness of the Hilbert transform. In higher dimensions the second-order step
+needs a complex Hilbert space target and `1 < p < ∞`. In higher dimensions the second-order step
 is not available for general `G`: there it is the boundedness of products of two Riesz
 transforms.
 
@@ -120,7 +120,7 @@ theorem fourier_lineDerivBesselKernelTwo (m : ℝ) :
     exact integral_const_mul _ _
   have hden' : (2 * π) ^ 2 + (2 * π * ξ) ^ 2 = (2 * π) ^ 2 * (1 + ξ ^ 2) := by ring
   rw [hlin, fourier_sign_mul_exp_neg_mul_abs h2π, hden', Pi.smul_apply, Pi.mul_apply,
-    Real.norm_eq_abs, sq_abs, show (-2 : ℝ) / 2 = -1 by norm_num, Real.rpow_neg_one,
+    Real.norm_eq_abs, sq_abs, neg_div_self two_ne_zero, Real.rpow_neg_one,
     real_inner_eq_re_inner, smul_eq_mul]
   simp only [RCLike.inner_apply, conj_trivial, RCLike.mul_re, RCLike.re_to_real, RCLike.im_to_real,
     mul_zero, sub_zero]
@@ -316,14 +316,14 @@ theorem norm_le_of_toDistr_eq_lineDerivOp_lineDerivOp {m w : ℝ} {u : H^{s, p}(
   -- element of `H^{s-2,p}` with the same `Lᵖ` function as `u`.
   set Ju : H^{s - 2, p}(ℝ, G) := ofLp (s - 2) u.toLp
   have hJu : Ju.toDistr = besselPotential ℝ G 2 u.toDistr := by
-    rw [toDistr_ofLp, ← u.besselPotential_neg_toLp_eq, besselPotential_besselPotential_apply,
-      show -(s - 2) = -s + 2 by ring]
+    have hs : -(s - 2) = -s + 2 := by ring
+    rw [toDistr_ofLp, ← u.besselPotential_neg_toLp_eq, besselPotential_besselPotential_apply, hs]
   have hv : v = ((4 * π ^ 2 * m * w : ℝ) : ℂ) • (inclusion (by linarith) u - Ju) := ext <| by
     rw [toDistr_smul, toDistr_sub, toDistr_inclusion, hJu, huv,
       lineDerivOp_lineDerivOp_eq_smul_sub_besselPotential_two]
   have hJu_norm : ‖Ju‖ = ‖u‖ := by rw [← norm_toLp_eq Ju, ← norm_toLp_eq u, toLp_ofLp]
   rw [hv, norm_smul, Complex.norm_real, Real.norm_eq_abs,
-    show 4 * π ^ 2 * m * w = 4 * π ^ 2 * (m * w) by ring, abs_mul,
+    mul_assoc (4 * π ^ 2) m w, abs_mul,
     abs_of_pos (by positivity : (0 : ℝ) < 4 * π ^ 2)]
   calc 4 * π ^ 2 * |m * w| * ‖inclusion _ u - Ju‖
       ≤ 4 * π ^ 2 * |m * w| * (‖u‖ + ‖u‖) := by
