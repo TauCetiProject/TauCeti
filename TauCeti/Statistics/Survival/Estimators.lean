@@ -132,9 +132,8 @@ theorem antitone_kaplanMeier : Antitone (kaplanMeier T C) :=
 theorem kaplanMeier_le_exp_neg_nelsonAalen (t : α) :
     kaplanMeier T C t ≤ Real.exp (-nelsonAalen T C t) := by
   rw [kaplanMeier_def, nelsonAalen_def, ← sum_neg_distrib, Real.exp_sum]
-  refine prod_le_prod₀ (fun s _ ↦ sub_nonneg.mpr (hazardIncrement_le_one T C s)) ?_
-  intro s _
-  simpa only [sub_eq_add_neg, add_comm] using Real.add_one_le_exp (-hazardIncrement T C s)
+  exact prod_le_prod₀ (fun s _ ↦ sub_nonneg.mpr (hazardIncrement_le_one T C s))
+    fun _ _ ↦ Real.one_sub_le_exp_neg _
 
 section Distinct
 
@@ -210,17 +209,18 @@ private theorem prod_survival_mul_card (h : ∀ i, T i ≤ C i) (A : Finset α)
       grind
     obtain ⟨i, hi⟩ := hA s (mem_insert_self ..)
     have hy : (atRiskCount T C s : ℝ) ≠ 0 := by
-      have hp := atRiskCount_pos_of_mem_failureTimes T C
-        ((mem_failureTimes T C (t := s) (s := s)).2 ⟨le_rfl, i, h i, hi⟩)
+      have hp := lt_of_lt_of_le ((failureCount_pos_iff T C).2 ⟨i, h i, hi⟩)
+        (failureCount_le_atRiskCount T C s)
       positivity
-    rw [prod_insert hs, mul_assoc, ih', hrisk, hsurv, hazardIncrement_def, sub_mul,
-      one_mul, div_mul_cancel₀ _ hy, atRiskCount_eq_failureCount_add_card_filter h,
-      Nat.cast_add, add_sub_cancel_left]
+    rw [prod_insert hs, mul_assoc, ih', hrisk, hsurv, hazardIncrement_def]
+    field_simp
+    rw [atRiskCount_eq_failureCount_add_card_filter h, Nat.cast_add]
+    ring
 
-/-- Without censoring the Kaplan–Meier estimator is the empirical survival function.
-Ties are allowed, and for an empty sample the product is one. -/
-theorem kaplanMeier_eq_one_sub_empiricalCdf {T C : ι → ℝ} (h : ∀ i, T i ≤ C i) (t : ℝ) :
-    kaplanMeier T C t = 1 - empiricalCdf T t := by
+/-- Without censoring, the survival estimate times the sample size counts the subjects
+whose failure time is strictly later than `t`, even when failure times coincide. -/
+theorem kaplanMeier_mul_card_eq_card_lt (h : ∀ i, T i ≤ C i) (t : α) :
+    kaplanMeier T C t * Fintype.card ι = (#{i | t < T i} : ℝ) := by
   have hmem : ∀ i, T i ∈ failureTimes T C t ↔ T i ≤ t := fun i ↦ by
     rw [mem_failureTimes]
     exact ⟨And.left, fun hi ↦ ⟨hi, i, h i, rfl⟩⟩
@@ -229,12 +229,22 @@ theorem kaplanMeier_eq_one_sub_empiricalCdf {T C : ι → ℝ} (h : ∀ i, T i �
       obtain ⟨i, _, hi⟩ := ((mem_failureTimes T C).1 hs).2
       exact ⟨i, hi⟩)
     (fun s hs i hi ↦ (hmem i).2 (hi.le.trans ((mem_failureTimes T C).1 hs).1))
+  simpa only [kaplanMeier_def, hmem, not_le] using hprod
+
+/-- Without censoring the Kaplan–Meier estimator is the empirical survival function.
+Ties are allowed, and for an empty sample the product is one. -/
+theorem kaplanMeier_eq_one_sub_empiricalCdf {T C : ι → ℝ} (h : ∀ i, T i ≤ C i) (t : ℝ) :
+    kaplanMeier T C t = 1 - empiricalCdf T t := by
   rcases isEmpty_or_nonempty ι with hempty | hne
   · simp [kaplanMeier_def, failureTimes_def]
   have hn : (Fintype.card ι : ℝ) ≠ 0 := by positivity
-  rw [kaplanMeier_def, empiricalCdf_eq_card_filter_div, eq_sub_iff_add_eq,
-    ← mul_left_inj' hn, add_mul, div_mul_cancel₀ _ hn, hprod, one_mul, add_comm]
-  simp only [hmem, ← Nat.cast_add, card_filter_add_card_filter_not, card_univ]
+  have hsplit := card_filter_add_card_filter_not (s := univ) (fun i ↦ T i ≤ t)
+  simp only [not_le, card_univ] at hsplit
+  have hcard := congrArg (Nat.cast : ℕ → ℝ) hsplit
+  push_cast at hcard
+  rw [empiricalCdf_eq_card_filter_div]
+  field_simp
+  linarith [kaplanMeier_mul_card_eq_card_lt h t]
 
 end Uncensored
 
