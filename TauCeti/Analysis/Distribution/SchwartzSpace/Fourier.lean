@@ -129,6 +129,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 * `SchwartzMap.fourier_cutoffExponential`: its Fourier transform.
 * `SchwartzMap.tendsto_integral_mul_cutoffExponential`: as `ε → 0`, it tends to the exponential
   `φ(0) exp(i ⟪y, ξ⟫)` as a tempered distribution, tested against integrable functions.
+* `MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier`: Parseval's pairing
+  `∫ g a = ∫ 𝓕⁻ g · 𝓕 a` of an integrable function `g` with a Schwartz function `a`.
 
 ## References
 
@@ -794,3 +796,23 @@ theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductS
   rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
 
 end SchwartzMap
+
+/-- **Parseval's pairing against a Schwartz function.** For an integrable `g` and a Schwartz
+function `a`, `∫ g a = ∫ 𝓕⁻ g · 𝓕 a`. -/
+theorem MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {g : E → ℂ} (hg : Integrable g) (a : 𝓢(E, ℂ)) :
+    ∫ x, g x * a x = ∫ ξ, 𝓕⁻ g ξ * 𝓕 (a : E → ℂ) ξ := by
+  -- `𝓕` is `VectorFourier.fourierIntegral 𝐞 volume (innerₗ E)` by definition.
+  have hF (f : E → ℂ) (ξ : E) : VectorFourier.fourierIntegral 𝐞 volume (innerₗ E) f ξ = 𝓕 f ξ := by
+    rw [Real.fourier_eq]
+    simp only [VectorFourier.fourierIntegral, innerₗ_apply_apply]
+  -- Self-adjointness of `𝓕`, paired with `𝓕⁻ a`, whose Fourier transform is `a`.
+  have h := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := innerₗ E)
+    Real.continuous_fourierChar continuous_inner hg ((𝓕⁻ a).integrable (μ := volume))
+  simp only [flip_innerₗ, hF, smul_eq_mul] at h
+  rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq] at h
+  rw [← h, ← integral_neg_eq_self]
+  congr 1 with ξ
+  rw [Real.fourierInv_eq_fourier_neg, SchwartzMap.fourierInv_apply_eq_fourier_neg,
+    SchwartzMap.fourier_coe, neg_neg, mul_comm]

@@ -70,54 +70,9 @@ open scoped Real FourierTransform RealInnerProductSpace SchwartzMap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- **Parseval's pairing against a Schwartz function.** For an integrable `g` and a Schwartz
-function `a`, `∫ g a = ∫ 𝓕⁻ g · 𝓕 a`. -/
-theorem MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier {g : E → ℂ}
-    (hg : Integrable g) (a : 𝓢(E, ℂ)) :
-    ∫ x, g x * a x = ∫ ξ, 𝓕⁻ g ξ * 𝓕 (a : E → ℂ) ξ := by
-  -- `𝓕` is `VectorFourier.fourierIntegral 𝐞 volume (innerₗ E)` by definition.
-  have hF (f : E → ℂ) (ξ : E) : VectorFourier.fourierIntegral 𝐞 volume (innerₗ E) f ξ = 𝓕 f ξ := by
-    rw [Real.fourier_eq]
-    simp only [VectorFourier.fourierIntegral, innerₗ_apply_apply]
-  have hflip : (innerₗ E).flip = innerₗ E := by
-    ext x y
-    simp
-  -- Self-adjointness of `𝓕`, paired with `𝓕⁻ a`, whose Fourier transform is `a`.
-  have h := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := innerₗ E)
-    Real.continuous_fourierChar continuous_inner hg ((𝓕⁻ a).integrable (μ := volume))
-  simp only [hflip, hF, smul_eq_mul] at h
-  rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq] at h
-  rw [← h, ← integral_neg_eq_self]
-  congr 1 with ξ
-  rw [Real.fourierInv_eq_fourier_neg, SchwartzMap.fourierInv_apply_eq_fourier_neg,
-    SchwartzMap.fourier_coe, neg_neg, mul_comm]
-
 namespace TauCeti
 
 section Fresnel
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The quadratic form `⟪Q x, x⟫` in an orthonormal eigenbasis `v` of `Q` with eigenvalues `μ`. -/
-private theorem inner_apply_self_eq_sum {Q : E ≃L[ℝ] E} {n : ℕ}
-    (v : OrthonormalBasis (Fin n) ℝ E) {μ : Fin n → ℝ} (hv : ∀ i, Q (v i) = μ i • v i) (x : E) :
-    ⟪Q x, x⟫ = ∑ i, μ i * ⟪v i, x⟫ ^ 2 := by
-  have h := LinearMap.re_inner_apply_self_eq_sum_of_eigenbasis (Q : E →ₗ[ℝ] E) v
-    (μ := μ) (by simpa using hv) x
-  simpa [v.repr_apply_apply, sq_abs] using h
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The dual quadratic form `⟪Q⁻¹ ξ, ξ⟫` in an orthonormal eigenbasis `v` of `Q`. -/
-private theorem inner_symm_apply_self_eq_sum {Q : E ≃L[ℝ] E} {n : ℕ}
-    (v : OrthonormalBasis (Fin n) ℝ E) {μ : Fin n → ℝ} (hv : ∀ i, Q (v i) = μ i • v i) (ξ : E) :
-    ⟪Q.symm ξ, ξ⟫ = ∑ i, (μ i)⁻¹ * ⟪v i, ξ⟫ ^ 2 := by
-  have hμ (i : Fin n) : μ i ≠ 0 := by
-    intro h
-    have h0 : Q (v i) = Q 0 := by rw [hv, h, zero_smul, map_zero]
-    simpa using congrArg norm (Q.injective h0) |>.symm.trans (v.orthonormal.1 i)
-  have hsymm (i : Fin n) : Q.symm (v i) = (μ i)⁻¹ • v i := by
-    apply Q.injective
-    rw [Q.apply_symm_apply, map_smul, hv, smul_smul, inv_mul_cancel₀ (hμ i), one_smul]
-  exact inner_apply_self_eq_sum (Q := Q.symm) v hsymm ξ
 
 /-- Pairing the damped Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with a Schwartz function, on the Fourier
 side. -/
@@ -350,10 +305,14 @@ theorem integral_cexp_inner_mul_eq {Q : E ≃L[ℝ] E} (hQ : IsSelfAdjoint (Q : 
     hS.det_eq_prod_eigenvalues rfl
   have hneg : sigNeg q = {i | μ i < 0}.ncard :=
     hS.sigNeg_eq_ncard_eigenvalues_neg rfl (by simpa using hq)
+  have hQ_inner (x : E) : ⟪Q x, x⟫ = ∑ i, μ i * ⟪v i, x⟫ ^ 2 :=
+    ((Q : E →L[ℝ] E) : E →ₗ[ℝ] E).inner_apply_self_eq_sum_of_eigenbasis v hv x
+  have hQ_symm_inner (ξ : E) : ⟪Q.symm ξ, ξ⟫ = ∑ i, (μ i)⁻¹ * ⟪v i, ξ⟫ ^ 2 :=
+    Q.toLinearEquiv.inner_symm_apply_self_eq_sum_of_eigenbasis v hv hμ ξ
   calc ∫ x, cexp (((t * ⟪Q x, x⟫ / 2 : ℝ) : ℂ) * I) * a x
       = ∫ x, cexp (((∑ i, c i * ⟪v i, x⟫ ^ 2 : ℝ) : ℂ) * I) * a x := by
         congr 1 with x
-        rw [inner_apply_self_eq_sum v hv, Finset.mul_sum, Finset.sum_div]
+        rw [hQ_inner, Finset.mul_sum, Finset.sum_div]
         congr 4
         exact Finset.sum_congr rfl fun i _ ↦ by simp only [c]; ring
     _ = _ := hlim
@@ -362,7 +321,7 @@ theorem integral_cexp_inner_mul_eq {Q : E ≃L[ℝ] E} (hQ : IsSelfAdjoint (Q : 
         cexp (((π / 4 * ((finrank ℝ E : ℝ) - 2 * sigNeg q)) : ℝ) * I) *
         (cexp (((-(2 * π ^ 2 * ⟪Q.symm ξ, ξ⟫ / t)) : ℝ) * I) * 𝓕 (a : E → ℂ) ξ) := by
         congr 1 with ξ
-        rw [prod_cpow_mul_cexp_eq ht hμ, hdet, hneg, inner_symm_apply_self_eq_sum v hv]
+        rw [prod_cpow_mul_cexp_eq ht hμ, hdet, hneg, hQ_symm_inner]
         ring
     _ = _ := integral_const_mul _ _
 

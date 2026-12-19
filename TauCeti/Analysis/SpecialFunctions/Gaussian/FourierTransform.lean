@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.Covariance
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Bilinear
 
 /-!
 # Fourier transforms of Gaussians
@@ -196,14 +197,28 @@ orthonormal basis `v` is integrable. -/
 theorem integrable_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β : ι → ℂ}
     (hβ : ∀ i, 0 < (β i).re) :
     Integrable fun x : E ↦ cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2) := by
-  have h := GaussianFourier.integrable_cexp_neg_sum_mul_add hβ 0
-  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero] at h
-  have h2 : Integrable fun w : EuclideanSpace ℝ ι ↦ cexp (-∑ i, β i * (w i : ℂ) ^ 2) := by
-    rw [← (PiLp.volume_preserving_toLp ι).integrable_comp_emb
-      (MeasurableEquiv.toLp 2 _).measurableEmbedding]
-    simpa [Function.comp_def] using h
-  rw [← v.measurePreserving_repr.integrable_comp_emb v.repr.toHomeomorph.measurableEmbedding] at h2
-  simpa [Function.comp_def, v.repr_apply_apply] using h2
+  -- The exponent is the bilinear form `B x y = ∑ βᵢ ⟪vᵢ, x⟫ ⟪vᵢ, y⟫` on the diagonal.
+  let B : E →ₗ[ℝ] E →ₗ[ℝ] ℂ := LinearMap.mk₂ ℝ (fun x y ↦ ∑ i, β i * ⟪v i, x⟫ * ⟪v i, y⟫)
+    (fun _ _ _ ↦ by
+      simp only [inner_add_right, ofReal_add, mul_add, add_mul, Finset.sum_add_distrib])
+    (fun _ _ _ ↦ by
+      simp only [inner_smul_right, ofReal_mul, Finset.smul_sum, real_smul]
+      exact Finset.sum_congr rfl fun _ _ ↦ by ring)
+    (fun _ _ _ ↦ by simp only [inner_add_right, ofReal_add, mul_add, Finset.sum_add_distrib])
+    (fun _ _ _ ↦ by
+      simp only [inner_smul_right, ofReal_mul, Finset.smul_sum, real_smul]
+      exact Finset.sum_congr rfl fun _ _ ↦ by ring)
+  have hB (x : E) (hx : x ≠ 0) : 0 < (B x x).re := by
+    obtain ⟨j, hj⟩ : ∃ j, ⟪v j, x⟫ ≠ 0 := by
+      by_contra! h
+      exact hx (by rw [← v.sum_repr' x]; simp [h])
+    simp only [B, LinearMap.mk₂_apply, re_sum]
+    refine Finset.sum_pos' (fun i _ ↦ ?_) ⟨j, Finset.mem_univ j, ?_⟩
+    · norm_cast
+      simpa [mul_assoc] using mul_nonneg (hβ i).le (mul_self_nonneg ⟪v i, x⟫)
+    · norm_cast
+      simpa [mul_assoc] using mul_pos (hβ j) (mul_self_pos.mpr hj)
+  simpa [B, sq, mul_assoc] using integrable_cexp_neg_bilinear volume B hB
 
 /-- **The Fourier transform of an anisotropic complex Gaussian.** For an orthonormal basis `v`
 and complex rates `βᵢ` of positive real part,
