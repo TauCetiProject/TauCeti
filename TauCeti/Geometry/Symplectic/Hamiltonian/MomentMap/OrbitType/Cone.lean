@@ -20,8 +20,7 @@ neighbourhood of an orbit in a singular reduced space is modelled on the reduced
 `μ⁻¹(0) / K` of the symplectic slice representation.
 
 The zero level `μ⁻¹(0)` is the preimage `orbitPreimageSubMulAction 0` of the coadjoint orbit of `0`
-(`TauCeti.SymplecticForm.mem_orbitPreimageSubMulAction_zero_iff_linearActionMomentMap_eq_zero`).
-It is closed
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero`). It is closed
 (`TauCeti.SymplecticForm.isClosed_orbitPreimageSubMulAction_zero_linearActionMomentMap`) and, as
 `μ` is homogeneous of degree two, it is a cone: it is preserved by the real dilations.
 The largest norm along an orbit, `‖v‖_K = sup_k ‖k • v‖` (`MulAction.orbitSupNorm`), is a cone
@@ -90,17 +89,6 @@ variable (hω : ∀ (k : K) (u w : V), ω (k • u) (k • w) = ω u w)
 
 include hω in
 variable (I) in
-/-- A vector lies in the preimage of the coadjoint orbit of `0` exactly when the quadratic moment
-map vanishes there. -/
-theorem mem_orbitPreimageSubMulAction_zero_iff_linearActionMomentMap_eq_zero {v : V} :
-    v ∈ (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0 ↔
-      linearActionMomentMap I K ω v = 0 := by
-  rw [SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction]
-  simp only [map_zero]
-  exact ⟨fun ⟨_, h⟩ ↦ h.symm, fun h ↦ ⟨1, h.symm⟩⟩
-
-include hω in
-variable (I) in
 /-- The preimage of the coadjoint orbit of `0` under the quadratic moment map, the zero level
 `μ⁻¹(0)`, is closed in `V`. -/
 theorem isClosed_orbitPreimageSubMulAction_zero_linearActionMomentMap :
@@ -108,7 +96,7 @@ theorem isClosed_orbitPreimageSubMulAction_zero_linearActionMomentMap :
       0 : Set V) := by
   convert isClosed_setOf_linearActionMomentMap_eq_zero I K ω using 1
   ext v
-  exact mem_orbitPreimageSubMulAction_zero_iff_linearActionMomentMap_eq_zero I hω
+  exact SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _
 
 variable [CompactSpace K]
 
@@ -121,7 +109,8 @@ theorem isConeGauge_orbitSupNorm_linearActionZeroLevel :
       0).IsConeGauge (orbitSupNorm K) :=
   haveI := continuousSMul_of_contMDiffSMul I K V
   have hmem {v : V} :=
-    mem_orbitPreimageSubMulAction_zero_iff_linearActionMomentMap_eq_zero I hω (v := v)
+    (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).mem_orbitPreimageSubMulAction_zero
+      (x := v)
   SubMulAction.isConeGauge_orbitSupNorm (hmem.2 (linearActionMomentMap_zero ω))
     fun t _ v hv ↦ hmem.2 (by rw [linearActionMomentMap_real_smul, hmem.1 hv, smul_zero])
 

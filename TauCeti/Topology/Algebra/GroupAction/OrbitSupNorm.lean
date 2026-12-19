@@ -45,6 +45,10 @@ def orbitSupNorm (v : E) : ℝ :=
 
 variable {K}
 
+/-- The largest norm along an orbit is the supremum of the norms along the orbit. -/
+theorem orbitSupNorm_def (v : E) : orbitSupNorm K v = ⨆ k : K, ‖k • v‖ :=
+  (rfl)
+
 /-- The largest norm along an orbit is constant on the orbit. -/
 @[simp]
 theorem orbitSupNorm_smul (k : K) (v : E) : orbitSupNorm K (k • v) = orbitSupNorm K v := by
@@ -78,7 +82,6 @@ theorem norm_le_orbitSupNorm (v : E) : ‖v‖ ≤ orbitSupNorm K v := by
 theorem continuous_orbitSupNorm : Continuous (orbitSupNorm K : E → ℝ) := by
   have h := isCompact_univ.continuous_sSup (f := fun (v : E) (k : K) ↦ ‖k • v‖)
     (continuous_snd.smul continuous_fst).norm
-  unfold orbitSupNorm
-  simpa only [Set.image_univ, sSup_range] using h
+  simpa only [Set.image_univ, sSup_range, ← orbitSupNorm_def] using h
 
 end MulAction
