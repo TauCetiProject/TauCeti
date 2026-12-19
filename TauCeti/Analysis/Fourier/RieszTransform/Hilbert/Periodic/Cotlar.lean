@@ -20,15 +20,16 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 
 For a mean-zero trigonometric polynomial `f`, the polynomial `f + i H f` has only positive
 frequencies, and bilinear products of such polynomials again have only positive frequencies.
-For mean-zero `f` and `g` this gives **Cotlar's identity**
+This gives **Cotlar's identity**
 
 `B (H f) (H g) = B f g + H (B (H f) g + B f (H g))`
 
 for every continuous bilinear pairing `B`, with the product on the frequency sums `s + t`
 (`ContinuousLinearMap.apply_periodicHilbertSum_eq_add_periodicHilbertSum`). On frequencies it
-is the symbol identity `σ m σ n = 1 + σ (m + n) (σ m + σ n)` for `m, n ≠ 0`
-(`Int.periodicHilbertSymbol_mul_periodicHilbertSymbol`). A sesquilinear pairing `B` is
-conjugate-linear in its first argument, which reverses the frequencies of that argument:
+is the symbol identity `σ m σ n = 1 + σ (m + n) (σ m + σ n)` for `n ≠ 0`
+(`Int.periodicHilbertSymbol_mul_periodicHilbertSymbol`), so only `g` needs mean zero. A
+sesquilinear pairing `B` is conjugate-linear in its first argument, which reverses the
+frequencies of that argument:
 `conj e_m = e_{-m}`, and `conj (σ m) = σ (-m)` since the symbol is odd and purely imaginary.
 The symbol identity at `-m` then gives the same identity for every continuous sesquilinear
 pairing `B`, with the product on the frequency differences `t - s`
@@ -117,9 +118,8 @@ private theorem neg_add_mem_sub {s t : Finset ℤ} : ∀ m ∈ s, ∀ n ∈ t, -
 private theorem apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff
     (hφ : ∀ m (x : AddCircle T), σ (AddCircle.fourier m x) = AddCircle.fourier (φ m) x)
     (hσ : ∀ m, σ (periodicHilbertSymbol m) = periodicHilbertSymbol (φ m))
-    (hφ₀ : ∀ m, m ≠ 0 → φ m ≠ 0) (B : X →SL[σ] Y →L[ℂ] Z) {s t u : Finset ℤ}
-    (hu : ∀ m ∈ s, ∀ n ∈ t, φ m + n ∈ u) {a : ℤ → X} {b : ℤ → Y} (ha : a 0 = 0) (hb : b 0 = 0)
-    (x : AddCircle T) :
+    (B : X →SL[σ] Y →L[ℂ] Z) {s t u : Finset ℤ} (hu : ∀ m ∈ s, ∀ n ∈ t, φ m + n ∈ u)
+    {a : ℤ → X} {b : ℤ → Y} (hb : b 0 = 0) (x : AddCircle T) :
     B (periodicHilbertSum s a x) (periodicHilbertSum t b x) =
       B (∑ m ∈ s, AddCircle.fourier m x • a m) (∑ n ∈ t, AddCircle.fourier n x • b n) +
         periodicHilbertSum u (cotlarCoeff B φ s t a b) x := by
@@ -134,11 +134,9 @@ private theorem apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff
   rw [hH, periodicHilbertSum_def, periodicHilbertSum_def]
   simp only [B.apply_sum_fourier_smul hφ, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun n _ ↦ ?_
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp [ha]
   rcases eq_or_ne n 0 with rfl | hn
   · simp [hb]
-  have hσmn := Int.periodicHilbertSymbol_mul_periodicHilbertSymbol (hφ₀ m hm) hn
+  have hσmn := Int.periodicHilbertSymbol_mul_periodicHilbertSymbol (φ m) hn
   simp only [map_smulₛₗ, smul_apply, hσ, smul_smul, RingHom.id_apply]
   rw [← add_smul]
   congr 1
@@ -151,9 +149,8 @@ private theorem apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo [Fa
     [CompleteSpace Z]
     (hφ : ∀ m (x : AddCircle T), σ (AddCircle.fourier m x) = AddCircle.fourier (φ m) x)
     (hσ : ∀ m, σ (periodicHilbertSymbol m) = periodicHilbertSymbol (φ m))
-    (hφ₀ : ∀ m, m ≠ 0 → φ m ≠ 0) (B : X →SL[σ] Y →L[ℂ] Z) {s t u : Finset ℤ}
-    (hu : ∀ m ∈ s, ∀ n ∈ t, φ m + n ∈ u) {a : ℤ → X} {b : ℤ → Y} (ha : a 0 = 0) (hb : b 0 = 0)
-    (x : AddCircle T) :
+    (B : X →SL[σ] Y →L[ℂ] Z) {s t u : Finset ℤ} (hu : ∀ m ∈ s, ∀ n ∈ t, φ m + n ∈ u)
+    {a : ℤ → X} {b : ℤ → Y} (hb : b 0 = 0) (x : AddCircle T) :
     B (periodicHilbertSum s a x) (periodicHilbertSum t b x) =
       B (∑ m ∈ s, AddCircle.fourier m x • a m) (∑ n ∈ t, AddCircle.fourier n x • b n) +
         periodicHilbertSum u (AddCircle.fourierCoeff fun y : AddCircle T ↦
@@ -165,43 +162,42 @@ private theorem apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo [Fa
       (↑u : Set ℤ).indicator (cotlarCoeff B φ s t a b) := by
     simp only [apply_periodicHilbertSum_add_apply_periodicHilbertSum hφ hσ B hu]
     exact TauCeti.fourierCoeff_sum_fourier_smul _ _
-  rw [apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff hφ hσ hφ₀ B hu ha hb x,
+  rw [apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff hφ hσ B hu hb x,
     hcoeff, periodicHilbertSum_def, periodicHilbertSum_def]
   congr 1
   exact Finset.sum_congr rfl fun k hk ↦ by rw [Set.indicator_of_mem (Finset.mem_coe.2 hk)]
 
-/-- **Cotlar's identity** for a bilinear pairing `B` of two mean-zero trigonometric
-polynomials `f = ∑ a m e_m` and `g = ∑ b n e_n`:
+/-- **Cotlar's identity** for a bilinear pairing `B` of a trigonometric polynomial
+`f = ∑ a m e_m` and a mean-zero trigonometric polynomial `g = ∑ b n e_n`:
 `B (H f) (H g) = B f g + H (B (H f) g + B f (H g))`, where `H` is the periodic Hilbert
 transform. The product polynomial on the right is synthesized from its Fourier coefficients on
 the frequency sums `s + t`. -/
 theorem apply_periodicHilbertSum_eq_add_periodicHilbertSum [Fact (0 < T)] [CompleteSpace Z]
-    (B : X →L[ℂ] Y →L[ℂ] Z) (s t : Finset ℤ) {a : ℤ → X} {b : ℤ → Y} (ha : a 0 = 0)
-    (hb : b 0 = 0) (x : AddCircle T) :
+    (B : X →L[ℂ] Y →L[ℂ] Z) (s t : Finset ℤ) {a : ℤ → X} {b : ℤ → Y} (hb : b 0 = 0)
+    (x : AddCircle T) :
     B (periodicHilbertSum s a x) (periodicHilbertSum t b x) =
       B (∑ m ∈ s, AddCircle.fourier m x • a m) (∑ n ∈ t, AddCircle.fourier n x • b n) +
         periodicHilbertSum (s + t) (AddCircle.fourierCoeff fun y : AddCircle T ↦
           B (periodicHilbertSum s a y) (∑ n ∈ t, AddCircle.fourier n y • b n) +
             B (∑ m ∈ s, AddCircle.fourier m y • a m) (periodicHilbertSum t b y)) x :=
   apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo (φ := id) (fun _ _ ↦ rfl)
-    (fun _ ↦ rfl) (fun _ ↦ id) B (fun _ hm _ hn ↦ Finset.add_mem_add hm hn) ha hb x
+    (fun _ ↦ rfl) B (fun _ hm _ hn ↦ Finset.add_mem_add hm hn) hb x
 
-/-- **Cotlar's identity** for a sesquilinear pairing `B` of two mean-zero trigonometric
-polynomials `f = ∑ a m e_m` and `g = ∑ b n e_n`:
+/-- **Cotlar's identity** for a sesquilinear pairing `B` of a trigonometric polynomial
+`f = ∑ a m e_m` and a mean-zero trigonometric polynomial `g = ∑ b n e_n`:
 `B (H f) (H g) = B f g + H (B (H f) g + B f (H g))`, where `H` is the periodic Hilbert
 transform. The product polynomial on the right is synthesized from its Fourier coefficients on
 the frequency differences `t - s`. -/
 theorem apply_periodicHilbertSum_eq_add_periodicHilbertSumₛₗ [Fact (0 < T)] [CompleteSpace Z]
-    (B : X →L⋆[ℂ] Y →L[ℂ] Z) (s t : Finset ℤ) {a : ℤ → X} {b : ℤ → Y} (ha : a 0 = 0)
-    (hb : b 0 = 0) (x : AddCircle T) :
+    (B : X →L⋆[ℂ] Y →L[ℂ] Z) (s t : Finset ℤ) {a : ℤ → X} {b : ℤ → Y} (hb : b 0 = 0)
+    (x : AddCircle T) :
     B (periodicHilbertSum s a x) (periodicHilbertSum t b x) =
       B (∑ m ∈ s, AddCircle.fourier m x • a m) (∑ n ∈ t, AddCircle.fourier n x • b n) +
         periodicHilbertSum (t - s) (AddCircle.fourierCoeff fun y : AddCircle T ↦
           B (periodicHilbertSum s a y) (∑ n ∈ t, AddCircle.fourier n y • b n) +
             B (∑ m ∈ s, AddCircle.fourier m y • a m) (periodicHilbertSum t b y)) x :=
   apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo (φ := Neg.neg)
-    (fun _ _ ↦ AddCircle.fourier_neg.symm) (fun _ ↦ by simp) (fun _ ↦ neg_ne_zero.2) B
-    neg_add_mem_sub ha hb x
+    (fun _ _ ↦ AddCircle.fourier_neg.symm) (fun _ ↦ by simp) B neg_add_mem_sub hb x
 
 section Doubling
 
@@ -238,8 +234,7 @@ private theorem sq_eLpNorm_periodicHilbertSum_le_add (B : X →L⋆[ℂ] X →L[
   have hcot (y : AddCircle T) : B (G y) (G y) = B (F y) (F y) +
       periodicHilbertSum (s - s) (cotlarCoeff B Neg.neg s s c c) y :=
     apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff (φ := Neg.neg)
-      (fun _ _ ↦ AddCircle.fourier_neg.symm) (fun _ ↦ by simp) (fun _ ↦ neg_ne_zero.2) B
-      neg_add_mem_sub hc hc y
+      (fun _ _ ↦ AddCircle.fourier_neg.symm) (fun _ ↦ by simp) B neg_add_mem_sub hc y
   calc eLpNorm G (2 * p) haarAddCircle ^ 2
       = eLpNorm (fun y ↦ ‖G y‖ ^ 2) p haarAddCircle := by
         have := eLpNorm_norm_rpow (p := p) (μ := haarAddCircle) G hG.aestronglyMeasurable two_pos
@@ -355,7 +350,7 @@ theorem eLpNorm_periodicHilbertSum_two_eq {s : Finset ℤ} {c : ℤ → E} (hc :
     hu.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   -- Integrating Cotlar's identity for the inner product removes the Hilbert transform term.
   have hcot := (innerSL ℂ (E := E)).apply_periodicHilbertSum_eq_add_periodicHilbertSumₛₗ (T := T)
-    s s hc hc
+    s s (a := c) hc
   simp only [innerSL_apply_apply] at hcot
   have hn (v : E) : ((‖v‖ ^ 2 : ℝ) : ℂ) = inner ℂ v v := by
     rw [inner_self_eq_norm_sq_to_K]
