@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.FontaineTheta
 public import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
 import TauCeti.RingTheory.Perfectoid.Untilt
-import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
+import TauCeti.RingTheory.WittVector.AdicLift
 
 /-!
 # The ramified Fontaine map and Mathlib's `p`-typical Fontaine map
@@ -32,10 +32,9 @@ Fontaine map `θ_Q : W_O(R^(♭,Q)) → R` then agrees with Mathlib's `WittVecto
 `W(PreTilt R p)`, transported along these two identifications
 (`TauCeti.RamifiedWittVector.fontaineTheta_eq_wittVector_fontaineTheta`). Both are ring maps out
 of the Witt vectors of a perfect ring of characteristic `p` into a `p`-adically separated ring,
-so they are determined by their values on Teichmüller representatives `[a]`. There both are the
-Teichmüller lift of `a` modulo `p`: `θ_Q([a])` lifts the zeroth coordinate of `a`, and its
-`p ^ n`-th root `θ_Q([a ^ (1 / p ^ n)])` lifts the `n`-th one. In particular `θ_Q` does not depend
-on `Q` in this case.
+so they are determined by their reductions modulo `p` (`TauCeti.WittVector.eq_of_mk_comp_eq`).
+Both reduce a Witt vector `w` to the untilt of the image of its zeroth coordinate `w₀`, which is
+the Teichmüller lift of `w₀` modulo `p`. In particular `θ_Q` does not depend on `Q` in this case.
 
 ## Main definitions
 
@@ -105,34 +104,29 @@ namespace RamifiedWittVector
 
 open TwistedPreTilt TwistedRamifiedWittVector
 
-variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {p f : ℕ}
-  [Fact p.Prime] [Fact (maximalIdeal O = Ideal.span {(p : O)})]
+variable {O : Type*} [CommRing O] {p f : ℕ} [Fact p.Prime]
+  {R : Type*} [CommRing R] [Algebra O R] [Fact ¬IsUnit (p : R)]
+  [IsAdicComplete (Ideal.span {(p : R)}) R]
+
+/-- `R ⧸ span {algebraMap O R p}` is `ModP R p`, which has characteristic `p`; this is the form of
+the characteristic assumption that `θ_Q` uses. -/
+local instance charP_quotient_span_algebraMap : CharP (R ⧸ Ideal.span {algebraMap O R p}) p := by
+  rw [map_natCast]
+  infer_instance
+
+/-- `R` is complete for `span {algebraMap O R p} = (p)`; this is the form of the completeness
+assumption that `θ_Q` uses. -/
+local instance isAdicComplete_span_algebraMap :
+    IsAdicComplete (Ideal.span {algebraMap O R p}) R := by
+  rw [map_natCast]
+  infer_instance
+
+variable [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {(p : O)})]
   [Fact ((p : O) ∈ nonZeroDivisors O)] [Fact (Nat.card (ResidueField O) = p ^ f)] [Fact (f ≠ 0)]
   {Q : O[X]}
   [Fact (Q.map (Ideal.Quotient.mk (Ideal.span {(p : O)})) = X ^ Nat.card (ResidueField O))]
-  {R : Type*} [CommRing R] [Algebra O R] [CharP (R ⧸ Ideal.span {algebraMap O R p}) p]
-  [IsAdicComplete (Ideal.span {algebraMap O R p}) R]
-  [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
 
 local notation "T" => TwistedPreTilt (Ideal.span {algebraMap O R p}) p f (Q.map (algebraMap O R))
-
-omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R] in
-/-- `θ_Q` sends the image of a Teichmüller representative `[a]` of Mathlib's `p`-typical Witt
-vectors to the multiplicative Teichmüller lift of the reduction of `a` modulo `p`: it is a
-multiplicative lift of `a` whose `p ^ n`-th root `θ_Q([a ^ (1 / p ^ n)])` lifts the `n`-th
-coordinate. -/
-private theorem fontaineTheta_ringEquivWittVector_symm_teichmuller
-    (hq : Nat.card (ResidueField O) = p) (a : T) :
-    fontaineTheta ((ringEquivWittVector hq).symm (_root_.WittVector.teichmuller p a)) =
-      Perfection.teichmuller₀ p (Ideal.span {algebraMap O R p}) (equivPerfection a) := by
-  refine (Perfection.teichmuller₀_spec fun n ↦ ⟨fontaineTheta ((ringEquivWittVector hq).symm
-    (_root_.WittVector.teichmuller p ((frobeniusEquiv T p).symm^[n] a))), ?_, ?_⟩).symm
-  · have h0 := coeff_equivPerfection ((frobeniusEquiv T p).symm^[n] a) 0
-    rw [zero_mul] at h0
-    rw [mk_fontaineTheta, coeff_ringEquivWittVector_symm, _root_.WittVector.teichmuller_coeff_zero,
-      ← h0, ← RingEquiv.coe_toRingHom, RingHom.map_iterate_frobeniusEquiv_symm,
-      Perfection.coeff_iterate_symm_frobeniusEquiv, zero_add, RingEquiv.coe_toRingHom]
-  · rw [← map_pow, ← map_pow, ← map_pow, iterate_frobeniusEquiv_symm_pow_p_pow]
 
 /-- **`θ_Q` is Mathlib's Fontaine map.** Let `O` have uniformizer `p` and residue field `𝔽_p`, so
 that its ramified Witt vectors are Mathlib's `p`-typical Witt vectors. Then, for every
@@ -144,13 +138,22 @@ theorem fontaineTheta_eq_wittVector_fontaineTheta (hq : Nat.card (ResidueField O
     fontaineTheta x = _root_.WittVector.fontaineTheta R p
       (_root_.WittVector.map (preTiltEquiv : T ≃+* PreTilt R p).toRingHom
         (ringEquivWittVector hq x)) := by
-  -- Both sides are ring maps out of `W(R^(♭,Q))`, determined by Teichmüller representatives.
+  -- Both sides are ring maps out of `W(R^(♭,Q))`, determined by their reductions modulo `p`, and
+  -- both reduce to the untilt of the image of the zeroth coordinate.
   have h : (fontaineTheta (π := (p : O)) (R := R) (p := p) (f := f) (Q := Q)).toRingHom.comp
         (ringEquivWittVector hq).symm.toRingHom =
       (_root_.WittVector.fontaineTheta R p).comp
-        (_root_.WittVector.map (preTiltEquiv : T ≃+* PreTilt R p).toRingHom) :=
-    _root_.WittVector.ringHom_ext_teichmuller fun a ↦ by
-      simp [fontaineTheta_ringEquivWittVector_symm_teichmuller hq]
+        (_root_.WittVector.map (preTiltEquiv : T ≃+* PreTilt R p).toRingHom) := by
+    refine WittVector.eq_of_mk_comp_eq
+      ((Ideal.span {algebraMap O R p}).natCast_mem_of_charP_quotient p) (RingHom.ext fun y ↦ ?_)
+    have h₀ := coeff_equivPerfection (y.coeff 0) 0
+    rw [zero_mul] at h₀
+    have h₁ := _root_.WittVector.mk_fontaineTheta (R := R) (p := p)
+      (_root_.WittVector.map (preTiltEquiv : T ≃+* PreTilt R p).toRingHom y)
+    rw [_root_.WittVector.map_coeff, ← PreTilt.mk_untilt_eq_coeff_zero, Ideal.Quotient.eq,
+      ← map_natCast (algebraMap O R), RingEquiv.coe_toRingHom,
+      untilt_preTiltEquiv, ← Ideal.Quotient.eq, Perfection.mk_teichmuller₀, h₀] at h₁
+    simpa [mk_fontaineTheta, coeff_ringEquivWittVector_symm] using h₁.symm
   simpa using RingHom.congr_fun h (ringEquivWittVector hq x)
 
 end RamifiedWittVector
