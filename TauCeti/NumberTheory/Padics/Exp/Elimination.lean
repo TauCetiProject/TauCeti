@@ -28,7 +28,7 @@ Yu's Lemma 2.2; bounds on the polynomial factors are separate inputs.
 
 In Yu's setting `α j = β j ^ N ζ ^ r j` for a root of unity `ζ` that moves `β j ^ N` into the
 exponential disc. Then `‖∏ j, α j ^ b j - 1‖ ≤ ‖Θ‖` for `Θ = ∏ j, β j ^ b j - 1`
-(`TauCeti.norm_prod_pow_mul_pow_zpow_sub_one_le`): if `Θ` is in that disc, then so is the root of
+(`Finset.norm_prod_pow_mul_pow_zpow_sub_one_le`): if `Θ` is in that disc, then so is the root of
 unity `ζ ^ (∑ j, r j b j)`, which is therefore `1`.
 
 ## References
@@ -52,8 +52,8 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ
 `‖∏ j, (β j ^ N ζ ^ r j) ^ b j - 1‖ ≤ ‖∏ j, β j ^ b j - 1‖`. When the right side is smaller than
 the exponential radius, the root of unity `ζ ^ (∑ j, r j b j)` lies in the exponential disc, so it
 is `1`; otherwise the left side is already smaller than that radius. -/
-theorem norm_prod_pow_mul_pow_zpow_sub_one_le {ι : Type*} (s : Finset ι) {β : ι → K} {ζ : K}
-    (hζ : IsOfFinOrder ζ) (N : ℕ) (r : ι → ℕ) (b : ι → ℤ)
+theorem _root_.Finset.norm_prod_pow_mul_pow_zpow_sub_one_le {ι : Type*} (s : Finset ι)
+    {β : ι → K} {ζ : K} (hζ : IsOfFinOrder ζ) (N : ℕ) (r : ι → ℕ) (b : ι → ℤ)
     (hα : ∀ j ∈ s, ‖β j ^ N * ζ ^ r j - 1‖ < amiceRadius p 0) :
     ‖∏ j ∈ s, (β j ^ N * ζ ^ r j) ^ b j - 1‖ ≤ ‖∏ j ∈ s, β j ^ b j - 1‖ := by
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
@@ -78,9 +78,9 @@ theorem norm_prod_pow_mul_pow_zpow_sub_one_le {ι : Type*} (s : Finset ι) {β :
   have huN : ‖u ^ N - 1‖ < amiceRadius p 0 :=
     (norm_pow_sub_one_le_norm_sub_one hu.le N).trans_lt hΘ
   have hω : ‖ω - 1‖ < amiceRadius p 0 := by
+    have hfac : u ^ N * ω - 1 - (u ^ N - 1) = u ^ N * (ω - 1) := by ring
     have hnorm : ‖ω - 1‖ = ‖(u ^ N * ω - 1) - (u ^ N - 1)‖ := by
-      rw [show u ^ N * ω - 1 - (u ^ N - 1) = u ^ N * (ω - 1) by ring, norm_mul, norm_pow, hu,
-        one_pow, one_mul]
+      rw [hfac, norm_mul, norm_pow, hu, one_pow, one_mul]
     rw [hnorm]
     exact (IsUltrametricDist.norm_sub_le_max _ _).trans_lt (max_lt hprod huN)
   have hp : p.Prime := Fact.out

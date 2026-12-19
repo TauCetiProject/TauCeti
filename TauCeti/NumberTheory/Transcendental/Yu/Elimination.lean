@@ -32,7 +32,7 @@ for every `p`-adic integer `y`. This file proves this estimate in norm form,
 
 * the exponential comparison `Finset.norm_sum_mul_exp_sub_sum_mul_exp_eliminate_log_le`, which
   bounds the change by `‖∏ j, (β j ^ N ζ ^ r j) ^ b j - 1‖ / ‖b_n‖`;
-* `TauCeti.norm_prod_pow_mul_pow_zpow_sub_one_le`: this product differs from `1` by at most
+* `Finset.norm_prod_pow_mul_pow_zpow_sub_one_le`: this product differs from `1` by at most
   `‖Θ‖`, because the root of unity `ζ ^ (∑ j, r j b j)` in it is `1` when `Θ` is small;
 * the `p`-adic size bound `PadicInt.norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le` for
   `Λ(y, τ)`, whose first factor is evaluated at the `p`-adic integer `q⁻ᴶ y + λ₋₁`.
@@ -110,7 +110,7 @@ theorem _root_.Finset.norm_sum_mul_aeval_multichoose_mul_exp_sub_sum_le
       exact mul_le_mul (hc i hi) (hΛ i) (norm_nonneg _) hC) hy
   refine h.trans ?_
   gcongr
-  exact norm_prod_pow_mul_pow_zpow_sub_one_le univ hζ N r b (fun j _ ↦ hα j)
+  exact univ.norm_prod_pow_mul_pow_zpow_sub_one_le hζ N r b (fun j _ ↦ hα j)
 
 end Yu
 
