@@ -452,4 +452,13 @@ theorem finite_inter_Icc_of_forall_le_sub {S : Set K} {ε : K} (hε : 0 < ε)
     · linarith [hS a ha.1 b hb.1 hab]
     · linarith [hS b hb.1 a ha.1 hab]
 
+/-- Dividing an element of an ordered field into `⌊x / r⌋₊ + 1` equal parts gives a mesh
+smaller than `r`. -/
+theorem div_natFloor_div_add_one_lt {x r : K} (hr : 0 < r) :
+    x / (⌊x / r⌋₊ + 1 : ℕ) < r := by
+  have hn : (0 : K) < (⌊x / r⌋₊ + 1 : ℕ) := by positivity
+  exact (div_lt_iff₀ hn).2 (by
+    simpa only [mul_comm, Nat.cast_add, Nat.cast_one] using
+      (div_lt_iff₀ hr).1 (Nat.lt_floor_add_one (x / r)))
+
 end TauCeti
