@@ -5,18 +5,20 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.RepeatedIntegral
+public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.HalfInteger
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Hermite
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Repeated integrals of the complementary error function
@@ -93,17 +95,6 @@ theorem iteratedErfc_def (n : ℕ) (z : ℂ) :
 
 /-! ### The scaling to the repeated Gaussian integrals -/
 
-private theorem sq_sqrt_two_mul_div_two (z : ℂ) : (√2 * z) ^ 2 / 2 = z ^ 2 := by
-  rw [mul_pow, sq_ofReal_sqrt_two, mul_div_cancel_left₀ _ two_ne_zero]
-
-private theorem sq_sqrt_two_mul_div_four (z : ℂ) : (√2 * z) ^ 2 / 4 = z ^ 2 / 2 := by
-  rw [← sq_sqrt_two_mul_div_two z, div_div]
-  norm_num
-
-private theorem ofReal_sqrt_two_pow_mul_self (n : ℕ) :
-    (√2 : ℂ) ^ n * (√2 : ℂ) ^ n = 2 ^ n := by
-  rw [← mul_pow, ← sq, sq_ofReal_sqrt_two]
-
 /-- The integrand of `Hh_n(√2 z)` at `√2 t` is `√2ⁿ` times the integrand of `iⁿ erfc(z)` at `t`. -/
 private theorem repeatedGaussianIntegral_integrand_sqrt_two (n : ℕ) (z : ℂ) (t : ℝ) :
     ((√2 * t : ℝ) : ℂ) ^ n / n ! * cexp (-((√2 * z + (√2 * t : ℝ)) ^ 2) / 2) =
@@ -134,30 +125,20 @@ theorem iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral (n : ℕ) (z : ℂ)
   rw [iteratedErfc_def, ← h]
   field_simp [ofReal_sqrt_ne_zero two_pos]
 
-/-- The normalization of DLMF 7.18.12: `√(2^{n−1} π) = √π √2ⁿ⁺¹ / 2`. -/
-private theorem sqrt_two_rpow_sub_one_mul_pi (n : ℕ) :
-    √(2 ^ ((n : ℝ) - 1) * π) = √π * √2 ^ (n + 1) / 2 := by
-  have h : (2 : ℝ) ^ ((n : ℝ) - 1) = (√2 ^ (n + 1) / 2) ^ 2 := by
-    rw [div_pow, ← pow_mul, mul_comm (n + 1), pow_mul, Real.sq_sqrt zero_le_two,
-      Real.rpow_sub_one two_ne_zero, Real.rpow_natCast]
-    ring
-  rw [h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
-  ring
-
 /-- **DLMF 7.18.12**: `iⁿ erfc(z) = (2^{n−1} π)^{−1/2} Hh_n(√2 z)`, with `Hh_n` the repeated
 Gaussian integral `TauCeti.repeatedGaussianIntegral`. -/
 theorem iteratedErfc_eq_repeatedGaussianIntegral (n : ℕ) (z : ℂ) :
     iteratedErfc n z =
       ((√(2 ^ ((n : ℝ) - 1) * π))⁻¹ : ℂ) * repeatedGaussianIntegral n (√2 * z) := by
-  rw [iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral, sqrt_two_rpow_sub_one_mul_pi]
+  rw [iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral, Real.sqrt_mul (by positivity),
+    sqrt_two_rpow_natCast_sub_one, mul_comm _ √π, ← mul_div_assoc]
   push_cast
   rw [inv_div]
 
 /-- Passing from `n` to `n + 1` divides the normalization by `√2`. -/
 private theorem two_div_mul_sqrt_two (n : ℕ) :
     2 / (√π * (√2 : ℂ) ^ (n + 1 + 1)) * √2 = 2 / (√π * (√2 : ℂ) ^ (n + 1)) := by
-  rw [pow_succ _ (n + 1)]
-  field_simp [ofReal_sqrt_ne_zero two_pos]
+  rw [pow_succ _ (n + 1), ← mul_assoc, ← div_div, div_mul_cancel₀ _ (ofReal_sqrt_ne_zero two_pos)]
 
 /-! ### Recurrence and derivatives -/
 
@@ -191,11 +172,11 @@ theorem hasDerivAt_iteratedErfc_eq_neg_two_mul (n : ℕ) (z : ℂ) :
 /-- **DLMF 7.18.3**: `(iⁿ⁺¹ erfc)′ = −iⁿ erfc` for `n : ℕ`. -/
 theorem hasDerivAt_iteratedErfc (n : ℕ) (z : ℂ) :
     HasDerivAt (iteratedErfc (n + 1)) (-iteratedErfc n z) z := by
-  refine (hasDerivAt_iteratedErfc_eq_neg_two_mul (n + 1) z).congr_deriv ?_
-  have hn : (n + 2 : ℂ) ≠ 0 := by exact_mod_cast (n + 1).succ_ne_zero
-  rw [iteratedErfc_add_two]
-  push_cast
-  field_simp
+  have h := ((hasDerivAt_repeatedGaussianIntegral_succ n (√2 * z)).comp z
+    (hasDerivAt_const_mul (√2 : ℂ))).const_mul (2 / (√π * (√2 : ℂ) ^ (n + 1 + 1)))
+  rw [funext (iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral (n + 1))]
+  refine h.congr_deriv ?_
+  rw [iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral, ← two_div_mul_sqrt_two n]
   ring
 
 /-- Each `iⁿ erfc` is entire. -/
@@ -279,10 +260,8 @@ theorem iteratedErfc_ode (n : ℕ) (A B z : ℂ) :
     ring
   have h2 := ((((hasDerivAt_id' z).mul (hd n A B z)).add
     ((hd' z).const_mul (n + 1 : ℂ))).const_mul (-2)).deriv
-  rw [Function.iterate_succ_apply', Function.iterate_one]
-  conv_lhs => enter [1, 1]; rw [h1]
-  rw [h1]
-  refine (congrArg (· + _ - _) h2).trans ?_
+  have hsecond := (congrArg (fun f : ℂ → ℂ => deriv f z) h1).trans h2
+  rw [Function.iterate_succ_apply', Function.iterate_one, hsecond, (hd n A B z).deriv]
   ring
 
 /-- The weighted function `e^{z²} iⁿ erfc(z)` has derivative `−2 (n + 1) e^{z²} iⁿ⁺¹ erfc(z)`. -/
@@ -343,15 +322,12 @@ theorem iteratedErfc_succ_eq_integral (n : ℕ) (z : ℂ) :
 
 /-! ### Kummer's function, the Maclaurin series and the Hermite polynomials -/
 
-private theorem cexp_neg_mul_cexp (z : ℂ) : cexp (-z) * cexp z = 1 := by
-  rw [Complex.exp_neg, inv_mul_cancel₀ (Complex.exp_ne_zero _)]
-
 /-- `iⁿ erfc` through Weber's function `U(n + ½, √2 z) = e^{z²/2} Hh_n(√2 z)`. -/
-private theorem iteratedErfc_eq_parabolicCylinderU (n : ℕ) (z : ℂ) :
+theorem iteratedErfc_eq_parabolicCylinderU (n : ℕ) (z : ℂ) :
     iteratedErfc n z = 2 / (√π * (√2 : ℂ) ^ (n + 1)) *
       (cexp (-(z ^ 2 / 2)) * parabolicCylinderU (n + 1 / 2) (√2 * z)) := by
   rw [parabolicCylinderU_nat_add_one_half, sq_sqrt_two_mul_div_four, ← mul_assoc (cexp _),
-    cexp_neg_mul_cexp, one_mul, iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral]
+    Complex.exp_neg_mul_exp, one_mul, iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral]
 
 /-- **`iⁿ erfc` through Kummer's function** (DLMF 7.18.9). With `M(a, b, z) = Γ(b) 𝐌(a, b, z)`,
 where `𝐌` is `Complex.regularizedHGFun`,
@@ -379,16 +355,27 @@ theorem iteratedErfc_eq_regularizedHGFun (n : ℕ) (z : ℂ) :
   have he : cexp (-z ^ 2) = cexp (-(z ^ 2 / 2)) * cexp (-(z ^ 2 / 2)) := by
     rw [← Complex.exp_add]
     ring_nf
-  rw [iteratedErfc_eq_parabolicCylinderU, parabolicCylinderU_def, parabolicCylinderEven_def,
-    parabolicCylinderOdd_def, p₁, p₂, p₃, p₄, q₁, q₂, sq_sqrt_two_mul_div_two, neg_div,
-    sq_sqrt_two_mul_div_four, he, ← ofReal_sqrt_two_pow_mul_self, pow_succ]
+  let c := 2 / (√π * (√2 : ℂ) ^ (n + 1))
+  have even : c * (√π * ((√2 : ℂ) ^ (n + 1))⁻¹) = 1 / 2 ^ n := by
+    dsimp [c]
+    rw [← ofReal_sqrt_two_pow_mul_self, pow_succ]
+    field_simp [ofReal_sqrt_ne_zero two_pos]
+    rw [sq_ofReal_sqrt_two]
+  have odd : c * (√π * ((√2 : ℂ) ^ n)⁻¹) * √2 = 2 / 2 ^ n := by
+    dsimp [c]
+    rw [← ofReal_sqrt_two_pow_mul_self, pow_succ]
+    field_simp [ofReal_sqrt_ne_zero two_pos]
+  rw [iteratedErfc_eq_parabolicCylinderU, parabolicCylinderU_def]
+  simp only [parabolicCylinderEven_def, parabolicCylinderOdd_def, p₁, p₂, p₃, p₄, q₁, q₂,
+    sq_sqrt_two_mul_div_two, neg_div, sq_sqrt_two_mul_div_four, he]
   set M := Gamma (1 / 2) * regularizedHGFun {(n : ℂ) / 2 + 1 / 2} {1 / 2} (z ^ 2)
   set N := Gamma (3 / 2) * regularizedHGFun {(n : ℂ) / 2 + 1} {3 / 2} (z ^ 2)
-  simp only [div_eq_mul_inv, mul_inv]
-  field_simp [ofReal_sqrt_ne_zero two_pos]
-  rw [sq_ofReal_sqrt_two]
+  set E := cexp (-(z ^ 2 / 2))
+  linear_combination E ^ 2 * M / Gamma (n / 2 + 1) * even -
+    E ^ 2 * z * N / Gamma (n / 2 + 1 / 2) * odd
 
 /-- **The value at the origin**: `iⁿ erfc(0) = 1/(2ⁿ Γ(n/2 + 1))`. -/
+@[simp]
 theorem iteratedErfc_zero_right (n : ℕ) :
     iteratedErfc n 0 = 1 / (2 ^ n * Gamma (n / 2 + 1)) := by
   have hΓ : Gamma 2⁻¹ ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
@@ -405,7 +392,7 @@ private theorem iteratedErfc_eq_regularizedHGFun_neg_sq (n : ℕ) (z : ℂ) :
           (Gamma (3 / 2) * regularizedHGFun {-(n / 2 - 1 / 2 : ℂ)} {3 / 2} (-z ^ 2)) := by
   have p₁ : (1 / 2 : ℂ) - (n / 2 + 1 / 2) = -(n / 2) := by ring
   have p₂ : (3 / 2 : ℂ) - (n / 2 + 1) = -(n / 2 - 1 / 2) := by ring
-  have he := cexp_neg_mul_cexp (z ^ 2)
+  have he := Complex.exp_neg_mul_exp (z ^ 2)
   have p₃ : (n : ℂ) / 2 - 1 / 2 + 1 = n / 2 + 1 / 2 := by ring
   rw [iteratedErfc_eq_regularizedHGFun, regularizedHGFun_singleton_eq_exp_mul (n / 2 + 1 / 2),
     regularizedHGFun_singleton_eq_exp_mul (n / 2 + 1), p₁, p₂, p₃]
@@ -428,33 +415,25 @@ theorem hasSum_iteratedErfc (n : ℕ) (z : ℂ) :
     rw [← h4, div_eq_mul_inv _ (2 : ℂ), ← zpow_sub_one₀ two_ne_zero]
     push_cast
     ring_nf
-  have hs (k : ℕ) : (-1 : ℂ) ^ k * (-1) ^ k = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  have hz (k : ℕ) : (-z ^ 2) ^ k = (-1) ^ k * z ^ (2 * k) := by rw [neg_pow, ← pow_mul]
+  have coeff (s : ℂ) (k : ℕ) :
+      z ^ (2 * k) / Gamma (s - k + 1) =
+        (-z ^ 2) ^ k * ((ascPochhammer ℂ k).eval (-s) / Gamma (s + 1)) := by
+    rw [ascPochhammer_neg_div_Gamma, ← mul_div_assoc, ← mul_pow, neg_mul_neg, mul_one, pow_mul]
   rw [iteratedErfc_eq_regularizedHGFun_neg_sq]
   refine HasSum.even_add_odd
     (((hasSum_Gamma_one_half_mul_regularizedHGFun _ _).mul_left _).congr_fun fun k => ?_)
     (((hasSum_Gamma_three_halves_mul_regularizedHGFun _ _).mul_left _).congr_fun fun k => ?_)
   · have hp : 1 + ((n : ℂ) - (2 * k : ℕ)) / 2 = n / 2 - k + 1 := by push_cast; ring
-    have h := ascPochhammer_neg_div_Gamma (n / 2) k
     rw [h4, hp, (even_two_mul k).neg_one_pow, one_mul]
-    calc _ = z ^ (2 * k) * 4 ^ k / (2 ^ n * (2 * k)!) * (1 / Gamma (n / 2 - k + 1)) := by
+    calc _ = 4 ^ k / (2 ^ n * (2 * k)!) * (z ^ (2 * k) / Gamma (n / 2 - k + 1)) := by
           field_simp
-      _ = z ^ (2 * k) * 4 ^ k / (2 ^ n * (2 * k)!) * (-1) ^ k *
-          ((-1) ^ k / Gamma (n / 2 - k + 1)) := by
-          linear_combination -(z ^ (2 * k) * 4 ^ k / (2 ^ n * (2 * k)!) *
-            (1 / Gamma (n / 2 - k + 1))) * hs k
-      _ = _ := by rw [← h, mul_pow, hz]; ring
+      _ = _ := by rw [coeff, mul_pow]; ring
   · have hp : 1 + ((n : ℂ) - (2 * k + 1 : ℕ)) / 2 = n / 2 - 1 / 2 - k + 1 := by push_cast; ring
-    have h := ascPochhammer_neg_div_Gamma (n / 2 - 1 / 2) k
-    rw [h4', hp, (odd_two_mul_add_one k).neg_one_pow]
-    calc _ = -2 * z ^ (2 * k + 1) * 4 ^ k / (2 ^ n * (2 * k + 1)!) *
-          (1 / Gamma (n / 2 - 1 / 2 - k + 1)) := by
+    rw [h4', hp, (odd_two_mul_add_one k).neg_one_pow, pow_succ z]
+    calc _ = -2 * z * 4 ^ k / (2 ^ n * (2 * k + 1)!) *
+          (z ^ (2 * k) / Gamma (n / 2 - 1 / 2 - k + 1)) := by
           field_simp
-      _ = -2 * z ^ (2 * k + 1) * 4 ^ k / (2 ^ n * (2 * k + 1)!) * (-1) ^ k *
-          ((-1) ^ k / Gamma (n / 2 - 1 / 2 - k + 1)) := by
-          linear_combination -(-2 * z ^ (2 * k + 1) * 4 ^ k / (2 ^ n * (2 * k + 1)!) *
-            (1 / Gamma (n / 2 - 1 / 2 - k + 1))) * hs k
-      _ = _ := by rw [← h, mul_pow, hz, pow_succ z]; ring
+      _ = _ := by rw [coeff, mul_pow]; ring
 
 /-- **`iⁿ erfc` and the Hermite polynomials** (DLMF 7.18.8):
 `(−1)ⁿ iⁿ erfc(z) + iⁿ erfc(−z) = i⁻ⁿ / (2ⁿ⁻¹ n!) H_n(i z)`. The physicists' Hermite polynomial is
@@ -469,19 +448,26 @@ theorem neg_one_pow_mul_iteratedErfc_add_iteratedErfc_neg (n : ℕ) (z : ℂ) :
     rw [mul_add, mul_one_div, Complex.sin_add_pi_div_two, mul_comm]
     exact_mod_cast congrArg ((↑) : ℝ → ℂ) (Real.cos_nat_mul_pi n)
   have hΓ : (1 / 2 : ℂ) + (n + 1 / 2) = n + 1 := by ring
-  have hV := parabolicCylinderV_natCast_add_one_half n (√2 * z)
-  have hE := cexp_neg_mul_cexp (z ^ 2 / 2)
-  rw [hsin, hΓ, Gamma_nat_eq_factorial, hV, sq_sqrt_two_mul_div_four,
-    Real.sqrt_div zero_le_two, ofReal_div] at hU
-  have hn : (n ! : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  rw [iteratedErfc_eq_parabolicCylinderU, iteratedErfc_eq_parabolicCylinderU, neg_sq, mul_neg, hU,
-    ← ofReal_sqrt_two_pow_mul_self, mul_left_comm (√2 : ℂ) I z,
-    ← mul_self_ofReal_sqrt Real.pi_pos.le, pow_succ]
-  generalize aeval (I * (√2 * z)) (hermite n) = H
-  generalize cexp (z ^ 2 / 2) = E at hE ⊢
-  generalize cexp (-(z ^ 2 / 2)) = E' at hE ⊢
-  field_simp [ofReal_sqrt_ne_zero two_pos]
-  linear_combination (√π * √2 * (-I) ^ n * H) * hE
+  rw [hsin, hΓ, Gamma_nat_eq_factorial] at hU
+  let c := 2 / (√π * (√2 : ℂ) ^ (n + 1))
+  have scalar : c * π * (√(2 / π) : ℂ) = 2 / 2 ^ n * (√2 : ℂ) ^ n := by
+    dsimp [c]
+    rw [Real.sqrt_div zero_le_two, ofReal_div, ← ofReal_sqrt_two_pow_mul_self, pow_succ,
+      ← mul_self_ofReal_sqrt Real.pi_pos.le]
+    field_simp [ofReal_sqrt_ne_zero two_pos]
+  calc
+    _ = c * cexp (-(z ^ 2 / 2)) * (π / (n ! : ℂ) *
+        parabolicCylinderV (n + 1 / 2) (√2 * z)) := by
+      rw [iteratedErfc_eq_parabolicCylinderU, iteratedErfc_eq_parabolicCylinderU, neg_sq,
+        mul_neg, hU]
+      unfold c
+      ring
+    _ = _ := by
+      rw [parabolicCylinderV_natCast_add_one_half, sq_sqrt_two_mul_div_four,
+        mul_left_comm (√2 : ℂ) I z]
+      have h : c * π * (√(2 / π) : ℂ) * (cexp (-(z ^ 2 / 2)) * cexp (z ^ 2 / 2)) =
+          2 / 2 ^ n * (√2 : ℂ) ^ n := by rw [Complex.exp_neg_mul_exp, mul_one, scalar]
+      linear_combination (-I) ^ n * aeval (I * (√2 * z)) (hermite n) / (n ! : ℂ) * h
 
 /-! ### The real line -/
 

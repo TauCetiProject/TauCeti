@@ -1042,6 +1042,16 @@ theorem Finsupp.prod_pow_rpow {σ : Type*} (μ : σ →₀ ℕ) {c : σ → ℝ}
 
 namespace TauCeti
 
+open scoped Real in
+/-- Write the square root of `2^(n-1)` using natural powers, including when `n = 0`. -/
+theorem sqrt_two_rpow_natCast_sub_one (n : ℕ) :
+    √(2 ^ ((n : ℝ) - 1)) = √2 ^ (n + 1) / 2 := by
+  have h : (2 : ℝ) ^ ((n : ℝ) - 1) = (√2 ^ (n + 1) / 2) ^ 2 := by
+    rw [div_pow, ← pow_mul, mul_comm (n + 1), pow_mul, Real.sq_sqrt zero_le_two,
+      Real.rpow_sub_one two_ne_zero, Real.rpow_natCast]
+    ring
+  rw [h, Real.sqrt_sq (by positivity)]
+
 /-- **Rapid decay of the two-sided real exponential.** For any positive real rate `a`,
 `exp (-(a * |x|))` is little-o of `|x| ^ s` at `cocompact ℝ`, for every real exponent `s`.
 

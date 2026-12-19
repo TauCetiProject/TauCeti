@@ -70,12 +70,6 @@ theorem ofNat_cpow_one_half (n : ℕ) [n.AtLeastTwo] :
     (ofNat(n) : ℂ) ^ (1 / 2 : ℂ) = ((√(ofNat(n) : ℝ) : ℝ) : ℂ) := by
   rw [ofReal_sqrt_eq_cpow (Nat.ofNat_nonneg _), ofReal_ofNat]
 
-/-- The half-integral powers of `2`: `2^{−m/2} = √2⁻ᵐ`. -/
-theorem two_cpow_neg_natCast_div_two (m : ℕ) :
-    (2 : ℂ) ^ (-(m / 2 : ℂ)) = ((√2 : ℂ) ^ m)⁻¹ := by
-  rw [ofReal_sqrt_eq_cpow zero_le_two, ofReal_ofNat, ← cpow_nat_mul, ← cpow_neg]
-  ring_nf
-
 /-- The principal square root splits across a nonnegative real factor: `√(r z) = √r √z`. -/
 theorem sqrt_ofReal_mul {r : ℝ} (hr : 0 ≤ r) (z : ℂ) : sqrt (r * z) = sqrt r * sqrt z := by
   simpa only [Complex.sqrt] using Complex.ofReal_mul_cpow hr z 2⁻¹
@@ -238,6 +232,15 @@ theorem sq_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) ^ 2 = x := by
 theorem sq_ofReal_sqrt_two : (√2 : ℂ) ^ 2 = 2 := by
   rw [sq_ofReal_sqrt zero_le_two, ofReal_ofNat]
 
+/-- Scaling by `√2` cancels the denominator in a quadratic exponent. -/
+theorem sq_sqrt_two_mul_div_two (z : ℂ) : (√2 * z) ^ 2 / 2 = z ^ 2 := by
+  rw [mul_pow, sq_ofReal_sqrt_two, mul_div_cancel_left₀ _ two_ne_zero]
+
+/-- Scaling by `√2` halves the denominator in a quadratic exponent. -/
+theorem sq_sqrt_two_mul_div_four (z : ℂ) : (√2 * z) ^ 2 / 4 = z ^ 2 / 2 := by
+  rw [← sq_sqrt_two_mul_div_two z, div_div]
+  norm_num
+
 /-- `(√3)² = 3` in `ℂ`. -/
 theorem sq_ofReal_sqrt_three : (√3 : ℂ) ^ 2 = 3 := by
   rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
@@ -261,3 +264,20 @@ theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
   simpa using congrArg re h
 
 end Complex
+
+namespace TauCeti
+
+open Complex
+
+/-- The half-integral powers of `2`: `2^{−m/2} = √2⁻ᵐ`. -/
+theorem two_cpow_neg_natCast_div_two (m : ℕ) :
+    (2 : ℂ) ^ (-(m / 2 : ℂ)) = ((√2 : ℂ) ^ m)⁻¹ := by
+  rw [ofReal_sqrt_eq_cpow zero_le_two, ofReal_ofNat, ← cpow_nat_mul, ← cpow_neg]
+  ring_nf
+
+/-- The product of two copies of `√2ⁿ` in `ℂ` is `2ⁿ`. -/
+theorem ofReal_sqrt_two_pow_mul_self (n : ℕ) :
+    (√2 : ℂ) ^ n * (√2 : ℂ) ^ n = 2 ^ n := by
+  rw [← mul_pow, ← sq, sq_ofReal_sqrt_two]
+
+end TauCeti
