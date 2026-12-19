@@ -249,6 +249,13 @@ theorem twistCore_localTriv_apply (k : ℤ) (y : OnePoint 𝕜) (s : OnePoint �
     ((twistCore k).localTriv y ⟨p, s p⟩).2 = twistTransition k p y p * s p :=
   (rfl)
 
+/-- In the preferred trivialization at `y`, a vector `v` of the fibre of `𝒪(k)` at `p` has the
+coordinate `twistTransition k p y p * v`. -/
+theorem trivializationAt_twistCore_apply (k : ℤ) (y p : OnePoint 𝕜) (v : 𝕜) :
+    (trivializationAt 𝕜 (twistCore k).Fiber y ⟨p, v⟩).2 = twistTransition k p y p * v := by
+  rw [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, twistCore_indexAt]
+  exact twistCore_localTriv_apply k y (fun _ ↦ v) p
+
 variable {n : ℕ∞ω}
 
 /-- **Sections of `𝒪(k)` in the two charts.** A section `s` of `𝒪(k)` is `C^n` exactly when its
