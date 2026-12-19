@@ -480,6 +480,17 @@ theorem balancedProductInducedMomentMap_mk_one (n : N) :
 
 omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
   [T2Space N] in
+/-- **The momentum map of a commutative group.** For commutative `G` the coadjoint action is
+trivial, so the momentum map of `G ×_K N` is `[g, n] ↦ f n`, constant along the orbits. -/
+theorem balancedProductInducedMomentMap_mk_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (n : N) :
+    balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) n) =
+      (f n : E →ₗ[ℝ] ℝ) := by
+  rw [balancedProductInducedMomentMap_mk, Lie.coadjointRepresentation_eq_one]
+  exact one_apply_eq_self _
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
 /-- **The level of the momentum map through a class `[g, n]`.** If `g` fixes `ν` under the
 coadjoint action, the momentum map `[g, n] ↦ Ad*_g (f n)` of `G ×_K N` takes the value `ν` at
 `[g, n]` exactly when `f n = ν`. -/
