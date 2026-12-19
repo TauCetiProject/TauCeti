@@ -57,7 +57,7 @@ open scoped ENNReal NNReal Topology
 namespace TauCeti.ENNReal
 
 /-- Off zero, the extended logarithm of the extended norm is the real logarithm of the norm. -/
-theorem log_enorm_of_ne_zero {E : Type*} [NormedAddCommGroup E] {x : E} (hx : x ≠ 0) :
+theorem log_enorm_of_ne_zero {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) :
     ENNReal.log ‖x‖ₑ = (Real.log ‖x‖ : EReal) := by
   rw [← ofReal_norm, ENNReal.log_ofReal_of_pos (norm_pos_iff.2 hx)]
 
