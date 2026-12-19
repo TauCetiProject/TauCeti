@@ -243,23 +243,11 @@ theorem continuous_toContMDiffMap_symm {P : Type*} [TopologicalSpace P]
     Continuous fun p ↦ (e p).symm.toContMDiffMap := by
   refine continuous_iff_continuousAt.mpr fun p₀ ↦ ?_
   refine ContMDiffMap.tendsto_manifoldWeakWhitney_iff.mpr fun y x m hm K hK V hV h₀ ↦ ?_
-  simp only [ContMDiffMap.mem_chartJetSet] at h₀ ⊢
+  simp only [ContMDiffMap.mem_chartJetSet, coe_toContMDiffMap] at h₀ ⊢
   refine hK.eventually_forall_of_forall_eventually fun w hw ↦ ?_
-  have he' : Continuous (fun q : P × (extChartAt J y).target ↦
-      (e q.1).symm ((extChartAt J y).symm q.2)) :=
-    he.comp (continuous_fst.prodMk
-      ((continuousOn_iff_continuous_domRestrict.mp
-        (continuousOn_extChartAt_symm (I := J) y)).comp continuous_snd))
-  have hsrc : ∀ᶠ q : P × (extChartAt J y).target in 𝓝 (p₀, w),
-      (e q.1).symm ((extChartAt J y).symm q.2) ∈ (extChartAt I x).source :=
-    he'.continuousAt.preimage_mem_nhds
-      ((isOpen_extChartAt_source x).mem_nhds (h₀ w hw).1)
-  have hD := (TauCeti.tendsto_iteratedFDerivWithin_diffeomorph_symm_extChartAt hc he
-    w.property (h₀ w hw).1 hm).eventually (hV.mem_nhds (h₀ w hw).2)
-  rw [nhds_prod_eq] at hsrc ⊢
-  simpa only [Diffeomorph.toContMDiffMap, ContMDiffMap.coeFn_mk, Function.comp_def,
-    Prod.map_fst, Prod.map_snd, id_eq, Membership.mem, Set.Mem] using
-    hsrc.and ((tendsto_id.prodMap (map_nhds_subtypeVal w).le).eventually hD)
+  exact TauCeti.eventually_diffeomorph_symm_extChartAt_source_and he (h₀ w hw).1
+    ((TauCeti.tendsto_iteratedFDerivWithin_diffeomorph_symm_extChartAt hc he
+      w.property (h₀ w hw).1 hm).eventually (hV.mem_nhds (h₀ w hw).2))
 
 variable [CompactSpace M] [CompactSpace N] [T2Space N]
 

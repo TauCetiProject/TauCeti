@@ -183,6 +183,21 @@ theorem tendsto_extChartAt_diffeomorph_symm_eval
   exact ⟨hsrc, tendsto_nhdsWithin_iff.mpr ⟨(continuousOn_extChartAt x _ hf₀).tendsto.comp
     (tendsto_nhdsWithin_iff.mpr ⟨hv, hsrc⟩), hsrc.mono fun _ hp ↦ (extChartAt I x).map_source hp⟩⟩
 
+/-- A condition on the parameter and the point of the target chart that holds eventually within
+the target chart near `(p₀, w)` holds eventually near `(p₀, w)` on the target chart, together
+with the condition that the inverse image lies in the source chart. This is the pointwise step
+in proving that compact chart tests on inverse maps define open sets of parameters. -/
+theorem eventually_diffeomorph_symm_extChartAt_source_and
+    (he : Continuous fun q : P × N ↦ (e q.1).symm q.2) {p₀ : P} {x : M} {y : N}
+    {w : (extChartAt J y).target}
+    (hw : (e p₀).symm ((extChartAt J y).symm w) ∈ (extChartAt I x).source)
+    {T : P × F → Prop} (hT : ∀ᶠ q in 𝓝 p₀ ×ˢ 𝓝[(extChartAt J y).target] (w : F), T q) :
+    ∀ᶠ q : P × (extChartAt J y).target in 𝓝 (p₀, w),
+      (e q.1).symm ((extChartAt J y).symm q.2) ∈ (extChartAt I x).source ∧ T (q.1, q.2) := by
+  rw [nhds_prod_eq]
+  exact (tendsto_id.prodMap (map_nhds_subtypeVal w).le).eventually
+    ((tendsto_extChartAt_diffeomorph_symm_eval he w.property hw).1.and hT)
+
 /-- The forward map sends the chart-source inverse image of a point of the target chart back into
 the target chart's source. -/
 theorem diffeomorph_toContMDiffMap_symm_extChartAt_mem_source
@@ -258,20 +273,9 @@ theorem isOpen_diffeomorph_symm_fderivWithin_test
           (extChartAt J y).target w ∈ V} := by
   refine isOpen_iff_mem_nhds.mpr fun p₀ hp₀ ↦ ?_
   refine hK.eventually_forall_of_forall_eventually fun w hw ↦ ?_
-  have he' : Continuous (fun q : P × (extChartAt J y).target ↦
-      (e q.1).symm ((extChartAt J y).symm q.2)) :=
-    he.comp (continuous_fst.prodMk
-      ((continuousOn_iff_continuous_domRestrict.mp
-        (continuousOn_extChartAt_symm (I := J) y)).comp continuous_snd))
-  have hsrc : ∀ᶠ q : P × (extChartAt J y).target in 𝓝 (p₀, w),
-      (e q.1).symm ((extChartAt J y).symm q.2) ∈ (extChartAt I x).source :=
-    he'.continuousAt.preimage_mem_nhds
-      ((isOpen_extChartAt_source x).mem_nhds (hp₀ w hw).1)
-  have hD := (tendsto_fderivWithin_diffeomorph_symm_extChartAt hc he hn w.property
-      (hp₀ w hw).1).eventually
-    (hV.mem_nhds (hp₀ w hw).2)
-  rw [nhds_prod_eq] at hsrc ⊢
-  exact hsrc.and ((tendsto_id.prodMap (map_nhds_subtypeVal w).le).eventually hD)
+  exact eventually_diffeomorph_symm_extChartAt_source_and he (hp₀ w hw).1
+    ((tendsto_fderivWithin_diffeomorph_symm_extChartAt hc he hn w.property
+      (hp₀ w hw).1).eventually (hV.mem_nhds (hp₀ w hw).2))
 
 end Continuity
 
