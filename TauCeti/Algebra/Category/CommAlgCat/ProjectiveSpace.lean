@@ -35,7 +35,8 @@ reducing statements on `ℙ^(d + 1)` to `ℙ^d` and `ℙ¹`.
   `TauCeti.CommAlgCat.projSpace.mk_eq_mk_iff_exists_units`,
   `TauCeti.CommAlgCat.projSpace.mk_eq_mk_iff_forall_mul_eq_mul`,
   `TauCeti.CommAlgCat.projSpace.affinePoint`, `TauCeti.CommAlgCat.projSpace.map_affinePoint`,
-  `TauCeti.CommAlgCat.projSpace.affinePoint_injective`, and
+  `TauCeti.CommAlgCat.projSpace.affinePoint_injective`,
+  `TauCeti.CommAlgCat.projSpace.affinePoint_inj`, and
   `TauCeti.CommAlgCat.projSpace.exists_affinePoint_eq_mk_iff`: a point is an affine point at `i`
   exactly when its `i`-th coordinate is a unit.
 * `TauCeti.CommAlgCat.projSpace.exists_isUnit_coord_of_mul_eq_zero`,
@@ -146,6 +147,7 @@ abbrev affinePoint {d : ℕ} (i : Fin (d + 1)) (v : Fin d → A) :
   mk (i.insertNth 1 v) (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨i, by simp⟩) isUnit_one)
 
 /-- A map of algebras sends the affine point `v` at `i` to the affine point `f ∘ v` at `i`. -/
+@[simp]
 theorem map_affinePoint {d : ℕ} {B : CommAlgCat.{w} R} (f : A ⟶ B) (i : Fin (d + 1))
     (v : Fin d → A) :
     (projSpace.{w} R (Fin (d + 1))).map f (affinePoint i v) = affinePoint i (f.hom ∘ v) := by
@@ -156,6 +158,12 @@ theorem map_affinePoint {d : ℕ} {B : CommAlgCat.{w} R} (f : A ⟶ B) (i : Fin 
 theorem affinePoint_injective {d : ℕ} (i : Fin (d + 1)) :
     Function.Injective (affinePoint (R := R) (A := A) i) := fun v w h ↦ funext fun j ↦ by
   simpa using mk_eq_mk_iff_forall_mul_eq_mul.1 h (i.succAbove j) i
+
+/-- Two affine points at `i` agree exactly when their coordinates do. -/
+@[simp]
+theorem affinePoint_inj {d : ℕ} (i : Fin (d + 1)) {v w : Fin d → A} :
+    affinePoint (R := R) i v = affinePoint i w ↔ v = w :=
+  (affinePoint_injective i).eq_iff
 
 /-- A point `[v]` is an affine point at `i` exactly when its `i`-th coordinate is a unit. -/
 theorem exists_affinePoint_eq_mk_iff {d : ℕ} (i : Fin (d + 1)) {v : Fin (d + 1) → A}

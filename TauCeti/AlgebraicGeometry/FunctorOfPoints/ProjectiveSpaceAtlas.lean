@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
 
+import TauCeti.LinearAlgebra.Unimodular
+
 /-!
 # The standard atlas of projective space
 
@@ -16,18 +18,20 @@ sends a `k`-algebra `A` to the unimodular vectors in `A^{d+1}` modulo `Aˣ`. Its
 chart is the polynomial ring `k[X₁, …, X_d]` with the point `[X₁ : … : 1 : … : X_d]`, the `1` in
 place `i`: the map it gives from `h_{k[X]}` sends `a ∈ A^d` to the point with coordinate `1` in
 place `i` and `a` elsewhere. This map is injective, and its image is the open locus where the
-`i`-th coordinate is a unit. Over a field some coordinate of a point is a unit, and two points
-`[v]`, `[w]` agree exactly where the minors `vₐ w_b - wₐ v_b` vanish, so the `d + 1` standard
-charts form an atlas of dimension `d` (`TauCeti.FunctorOfPoints.HasAtlas`).
+`i`-th coordinate is a unit. Every point with values in a field has a unit coordinate, and two
+points `[v]`, `[w]` agree exactly where the minors `vₐ w_b - wₐ v_b` vanish, so the `d + 1`
+standard charts form an atlas of dimension `d` (`TauCeti.FunctorOfPoints.HasAtlas`).
 
 ## Main definitions and results
 
-* `TauCeti.CommAlgCat.projSpace.presheaf k d`: projective `d`-space as a presheaf on the affine
-  site of `k`.
+* `TauCeti.CommAlgCat.projSpace.presheaf k ι`: projective space indexed by `ι` as a presheaf on
+  the affine site of `k`.
+* `TauCeti.CommAlgCat.projSpace.isSeparated`: projective space indexed by any `ι` is separated;
+  the parallel for the functor on rings is `TauCeti.projSpace.exists_ideal_map_eq_map_iff_le_ker`.
 * `TauCeti.CommAlgCat.projSpace.stdChart k i`: the `i`-th standard chart, an étale chart of
-  dimension `d`; its locus is the locus where the `i`-th coordinate is a unit
+  dimension `d`, with `stdChart_R`, `stdChart_coord` and `stdChart_pt`; its locus is the locus
+  where the `i`-th coordinate is a unit
   (`TauCeti.CommAlgCat.projSpace.mem_locus_stdChart_obj_iff`).
-* `TauCeti.CommAlgCat.projSpace.isSeparated`: projective space is separated.
 * `TauCeti.CommAlgCat.projSpace.hasAtlas`: the standard charts form an atlas of dimension `d`.
 
 ## References
@@ -42,34 +46,56 @@ public section
 
 open CategoryTheory Opposite TauCeti.FunctorOfPoints
 
-universe u
+universe u v
 
 namespace TauCeti.CommAlgCat.projSpace
 
-variable (k : Type u) [CommRing k] (d : ℕ)
+variable (k : Type u) [CommRing k]
 
-/-- Projective `d`-space over `k` as a presheaf on the affine site `(CommAlgCat k)ᵒᵖ`. -/
-abbrev presheaf : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u :=
-  unopUnop _ ⋙ projSpace.{u} k (Fin (d + 1))
+/-- Projective space indexed by `ι` over `k` as a presheaf on the affine site `(CommAlgCat k)ᵒᵖ`. -/
+abbrev presheaf (ι : Type v) : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type (max v u) :=
+  unopUnop _ ⋙ projSpace.{u} k ι
+
+/-- The presheaf of projective space acts on morphisms as projective space does. -/
+@[simp]
+lemma presheaf_map_op_op {ι : Type v} {A B : _root_.CommAlgCat.{u} k} (φ : A ⟶ B)
+    (x : (projSpace.{u} k ι).obj A) :
+    (presheaf k ι).map φ.op.op x = (projSpace.{u} k ι).map φ x :=
+  rfl
 
 /-- **Projective space is separated.** Two points `[v]` and `[w]` agree after `φ` exactly when `φ`
 kills the minors `vₐ w_b - wₐ v_b`. -/
-theorem isSeparated :
-    (opOp (_root_.CommAlgCat.{u} k) ⋙ presheaf k d).IsSeparated
-      (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat) := by
-  refine (Functor.isSeparated_iff).2 fun A x y ↦ ?_
-  induction x using projSpace.inductionOn with | h v hv =>
-  induction y using projSpace.inductionOn with | h w hw =>
+theorem isSeparated (ι : Type v) :
+    (projSpace.{u} k ι).IsSeparated (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat) := by
+  refine Functor.isSeparated_iff.2 fun A x y ↦ ?_
+  induction x using inductionOn with | h v hv =>
+  induction y using inductionOn with | h w hw =>
   refine ⟨⨆ (a) (b), Ideal.span {v a * w b - w a * v b}, fun B φ ↦ ?_⟩
-  change (projSpace k _).map φ (mk v hv) = (projSpace k _).map φ (mk w hw) ↔ _
   rw [map_mk, map_mk, mk_eq_mk_iff_forall_mul_eq_mul]
   simp [iSup_le_iff, Ideal.span_le, RingHom.mem_ker, sub_eq_zero]
 
-variable {k d}
+variable {k} {d : ℕ}
+
+/-- The points that come from the point `[X₁ : … : 1 : … : X_d]` over the polynomial ring are the
+affine points at `i`. -/
+private lemma exists_map_affinePoint_X_eq_iff (i : Fin (d + 1)) {A : _root_.CommAlgCat.{u} k}
+    (x : (projSpace.{u} k (Fin (d + 1))).obj A) :
+    (∃ φ : _root_.CommAlgCat.of k (MvPolynomial (Fin d) k) ⟶ A,
+      (projSpace.{u} k (Fin (d + 1))).map φ (affinePoint i MvPolynomial.X) = x) ↔
+      ∃ a, affinePoint i a = x := by
+  constructor
+  · rintro ⟨φ, rfl⟩
+    exact ⟨_, (map_affinePoint φ i _).symm⟩
+  · rintro ⟨a, rfl⟩
+    refine ⟨_root_.CommAlgCat.ofHom (MvPolynomial.aeval a), ?_⟩
+    rw [map_affinePoint, affinePoint_inj]
+    ext j
+    simp
 
 /-- The `i`-th standard chart of projective `d`-space: the polynomial ring `k[X₁, …, X_d]` with
 the point that has coordinate `1` in place `i` and the variables elsewhere. -/
-@[expose] noncomputable def stdChart (i : Fin (d + 1)) : EtaleChart (presheaf k d) d where
+@[expose] noncomputable def stdChart (i : Fin (d + 1)) :
+    EtaleChart (presheaf k (Fin (d + 1))) d where
   R := _root_.CommAlgCat.of k (MvPolynomial (Fin d) k)
   coord := MvPolynomial.X
   etale_aeval := by
@@ -77,29 +103,39 @@ the point that has coordinate `1` in place `i` and the variables elsewhere. -/
     exact RingHom.Etale.of_bijective Function.bijective_id
   pt := affinePoint i MvPolynomial.X
   isOpenImmersion := by
-    have hmap : ∀ (A : _root_.CommAlgCat.{u} k)
-        (φ : _root_.CommAlgCat.of k (MvPolynomial (Fin d) k) ⟶ A),
-        (presheaf k d).map φ.op.op (affinePoint i MvPolynomial.X) =
-          affinePoint i (fun j ↦ φ.hom (MvPolynomial.X j)) :=
-      fun A φ ↦ map_affinePoint φ i _
     refine ⟨fun X φ ψ h ↦ ?_, (isOpenSubfunctor_iff _).2 fun A x ↦ ?_⟩
-    · have h' := affinePoint_injective i ((hmap _ φ.unop).symm.trans (h.trans (hmap _ ψ.unop)))
+    · have h' : affinePoint i _ = affinePoint i _ :=
+        (map_affinePoint φ.unop i _).symm.trans (h.trans (map_affinePoint ψ.unop i _))
+      rw [affinePoint_inj] at h'
       exact Quiver.Hom.unop_inj (_root_.CommAlgCat.hom_ext
         (MvPolynomial.algHom_ext fun j ↦ congrFun h' j))
     · change (projSpace k (Fin (d + 1))).obj A at x
-      induction x using projSpace.inductionOn with | h v hv =>
+      induction x using inductionOn with | h v hv =>
       refine ⟨Ideal.span {v i}, fun B φ ↦ ?_⟩
-      change (projSpace k _).map φ (mk v hv) ∈ _ ↔ _
-      rw [map_mk, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
+      rw [presheaf_map_op_op, map_mk, Ideal.map_span, Set.image_singleton,
+        Ideal.span_singleton_eq_top]
       change _ ↔ IsUnit ((φ.hom ∘ v) i)
       rw [← exists_affinePoint_eq_mk_iff i (v := φ.hom ∘ v) (by
-        rw [Set.range_comp, ← RingHom.coe_coe φ.hom, ← Ideal.map_span, hv, Ideal.map_top])]
-      simp only [Subfunctor.range_obj, Set.mem_range]
-      refine ⟨fun ⟨ψ, hψ⟩ ↦ ⟨_, (hmap _ ψ.unop).symm.trans hψ⟩, fun ⟨a, ha⟩ ↦
-        ⟨(_root_.CommAlgCat.ofHom (MvPolynomial.aeval a)).op, (hmap _ _).trans
-          (Eq.trans (congrArg _ (funext fun j ↦ by
-            change MvPolynomial.aeval a (MvPolynomial.X j) = a j
-            exact MvPolynomial.aeval_X a j)) ha)⟩⟩
+        rw [Set.range_comp, ← RingHom.coe_coe φ.hom, ← Ideal.map_span, hv, Ideal.map_top]),
+        ← exists_map_affinePoint_X_eq_iff]
+      exact ⟨fun ⟨ψ, hψ⟩ ↦ ⟨ψ.unop, hψ⟩, fun ⟨ψ, hψ⟩ ↦ ⟨ψ.op, hψ⟩⟩
+
+/-- The algebra of the `i`-th standard chart is the polynomial ring in `d` variables. -/
+@[simp]
+lemma stdChart_R (i : Fin (d + 1)) :
+    (stdChart (k := k) i).R = _root_.CommAlgCat.of k (MvPolynomial (Fin d) k) :=
+  rfl
+
+/-- The coordinates of the `i`-th standard chart are the variables. -/
+@[simp]
+lemma stdChart_coord (i : Fin (d + 1)) : (stdChart (k := k) i).coord = MvPolynomial.X :=
+  rfl
+
+/-- The point of the `i`-th standard chart has coordinate `1` in place `i` and the variables
+elsewhere. -/
+@[simp]
+lemma stdChart_pt (i : Fin (d + 1)) : (stdChart (k := k) i).pt = affinePoint i MvPolynomial.X :=
+  rfl
 
 /-- A point `[v]` lies in the locus of the `i`-th standard chart exactly when its `i`-th
 coordinate is a unit. -/
@@ -107,31 +143,21 @@ theorem mem_locus_stdChart_obj_iff (i : Fin (d + 1)) {A : _root_.CommAlgCat.{u} 
     {v : Fin (d + 1) → A} (hv : Ideal.span (Set.range v) = ⊤) :
     mk v hv ∈ (stdChart i).locus.obj (op (op A)) ↔ IsUnit (v i) := by
   rw [EtaleChart.mem_locus_obj_iff, ← exists_affinePoint_eq_mk_iff i hv]
-  refine ⟨fun ⟨φ, hφ⟩ ↦
-      ⟨fun j ↦ φ.hom ((stdChart i).coord j), (map_affinePoint φ i _).symm.trans hφ⟩,
-    fun ⟨a, ha⟩ ↦ ⟨_root_.CommAlgCat.ofHom (MvPolynomial.aeval a), (map_affinePoint _ i _).trans
-      (Eq.trans (congrArg _ (funext fun j ↦ by
-            change MvPolynomial.aeval a (MvPolynomial.X j) = a j
-            exact MvPolynomial.aeval_X a j)) ha)⟩⟩
+  exact exists_map_affinePoint_X_eq_iff i _
 
 variable (k d)
 
 /-- **Projective space has an atlas.** The `d + 1` standard charts form an atlas of dimension `d`
-of projective `d`-space: over a field some coordinate of a point is a unit. -/
-theorem hasAtlas : HasAtlas (presheaf k d) d where
-  isSeparated := isSeparated k d
+of projective `d`-space: every point with values in a field has a unit coordinate. -/
+theorem hasAtlas : HasAtlas (presheaf k (Fin (d + 1))) d where
+  isSeparated := isSeparated k _
   exists_finite_charts := by
     refine ⟨Set.range stdChart, Set.finite_range _, fun K hK x ↦ ?_⟩
     let := hK.toField
     change (projSpace k (Fin (d + 1))).obj K at x
-    induction x using projSpace.inductionOn with | h v hv =>
-    obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
-      by_contra! h
-      have h0 : Ideal.span (Set.range v) = ⊥ := by
-        rw [Ideal.span_eq_bot]
-        rintro _ ⟨j, rfl⟩
-        exact h j
-      exact top_ne_bot (hv.symm.trans h0)
-    exact ⟨stdChart i, ⟨i, rfl⟩, (mem_locus_stdChart_obj_iff i hv).2 hi.isUnit⟩
+    induction x using inductionOn with | h v hv =>
+    obtain ⟨i, hi⟩ := TauCeti.Module.isUnimodular_iff_exists_isUnit.mp
+      (TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top.mpr hv)
+    exact ⟨stdChart i, ⟨i, rfl⟩, (mem_locus_stdChart_obj_iff i hv).2 hi⟩
 
 end TauCeti.CommAlgCat.projSpace
