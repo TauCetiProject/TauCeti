@@ -92,18 +92,13 @@ private theorem add_m_mem_of_shift (F : ExtendedSemiModule (m + k * h) h (fun i 
     a + m ∈ F.A := by
   have H := F.isNormalizedSemiModule
   have hb := F.φ_le_semiModuleJump a ha
-  obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists.mp (by
-    have := F.φ_ne_bot_iff.mpr ha
-    simpa [hψ] using this : ψ a ≠ ⊥)
+  have hne : ψ a ≠ ⊥ := by
+    simpa [hψ] using F.φ_ne_bot_iff.mpr ha
   simp only [hψ] at hb
-  -- The inclusion ℕ → WithBot ℕ is definitionally the natural cast. Use the same cast
-  -- as for k so that exact_mod_cast can move the sum back to ℕ.
-  change (n : WithBot ℕ) = ψ a at hn
-  rw [← hn] at hb
-  have hnk : n + k ≤ semiModuleJump (m + k * h) h F.A a := by
-    exact_mod_cast hb
+  have hk : k ≤ semiModuleJump (m + k * h) h F.A a := by
+    exact_mod_cast (WithBot.le_add_self hne (k : WithBot ℕ)).trans hb
   have hm := (add_sub_mul_mem_iff_le_semiModuleJump F.h_pos H.bddBelow H.add_h_mem
-    (H.add_m_mem a ha) k).2 ((Nat.le_add_left k n).trans hnk)
+    (H.add_m_mem a ha) k).2 hk
   simpa [← add_assoc] using hm
 
 private theorem surjective_raise : Function.Surjective (raise (m := m) (μ := μ) k) := by
