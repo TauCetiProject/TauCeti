@@ -307,38 +307,15 @@ theorem centerCoeff_eq_mul_of_shiftedMean_eq_smul {T : Matrix p p E} (hT : T.det
     fun b h hh ↦ D.centerCoeff_adelicLineShift_add hj hΓ hu T _ b h hh
   have hcont (x : adelicUnitaryGroup E s) : Continuous (F x) :=
     D.continuous_centerCoeff_adelicLineShift_mul hj hΓ hf T _
-  -- the character `ψ(R, ·)` times an invariant function is invariant
-  have hχper (R : Matrix p Unit E) (x : adelicUnitaryGroup E s) :
-      ∀ b, ∀ h ∈ principalMatrixProdSubgroup E Unit p,
-        (adeleAddChar E (matrixProdTracePairing R (b + h)) : ℂ) * F x (b + h) =
-          adeleAddChar E (matrixProdTracePairing R b) * F x b := fun b h hh ↦ by
-    rw [hper x b h hh, adeleAddChar_matrixProdTracePairing_add_of_mem R b hh]
-  have hχcont (R : Matrix p Unit E) (x : adelicUnitaryGroup E s) :
-      Continuous fun b ↦ (adeleAddChar E (matrixProdTracePairing R b) : ℂ) * F x b :=
-    (continuous_coe_adeleAddChar_matrixProdTracePairing R).mul (hcont x)
-  -- all Fourier coefficients of `F g' - c F g` vanish, since `T` is invertible
-  have hzero := eq_zero_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_zero
-    (F := fun b ↦ F g' b - c * F g b) ((hcont g').sub (continuous_const.mul (hcont g)))
-    (fun b h hh ↦ by rw [hper _ b h hh, hper _ b h hh]) fun R ↦ by
+  -- all Fourier coefficients of `F g'` are `c` times those of `F g`, since `T` is invertible
+  have hsmul := eq_smul_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_smul
+    (hcont g') (hcont g) (hper g') (hper g) (c := c) fun R ↦ by
       obtain ⟨r, rfl⟩ : ∃ r : Matrix Unit p E, -(T * rᴴ) = R :=
         ⟨-(T⁻¹ * R)ᴴ, by simp [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hT.isUnit]⟩
-      have hsplit : (fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) •
-            (F g' b - c * F g b)) =
-          (fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) * F g' b) -
-            c • fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) * F g b := by
-        ext b
-        simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-        ring
-      have hsub := AddSubgroup.quotientMean_sub_of_continuous
-        (principalMatrixProdSubgroup E Unit p) (hχper (-(T * rᴴ)) g')
-        (F₂ := c • fun b ↦ (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) * F g b)
-        (fun b h hh ↦ by simp only [Pi.smul_apply]; exact congrArg (c • ·) (hχper _ g b h hh))
-        (hχcont _ g')
-        (continuous_const.smul (hχcont _ g))
-      rw [hsplit, hsub, AddSubgroup.quotientMean_smul,
-        ← D.shiftedMean_rat_add hj hΓ hu hv huv, ← D.shiftedMean_rat_add hj hΓ hu hv huv, h,
-        Pi.smul_apply, sub_self]
-  exact sub_eq_zero.mp (congrFun hzero b)
+      simp only [smul_eq_mul]
+      rw [← D.shiftedMean_rat_add hj hΓ hu hv huv, ← D.shiftedMean_rat_add hj hΓ hu hv huv, h,
+        Pi.smul_apply, smul_eq_mul]
+  exact congrFun hsmul b
 
 /-- **The shifted means pass to the opposite side.** Let `det T ≠ 0` and `φ⁺_{g'} = c φ⁺_g`.
 Then `φ⁻_{g'} = c φ⁻_g`. -/

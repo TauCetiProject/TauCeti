@@ -26,7 +26,10 @@ are square Gram matrices, so this retains all frames with the specified Gram mat
 For adelic matrices written by their archimedean and finite components,
 `eq_zero_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_zero` is
 Fourier uniqueness: a continuous function, invariant under the rational matrices, all of whose
-Fourier coefficients `mean over x of ψ(tr(R x)) F(x)` vanish, is zero.
+Fourier coefficients `mean over x of ψ(tr(R x)) F(x)` vanish, is zero. Its corollary
+`eq_smul_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_smul` says that two
+such functions whose Fourier coefficients are proportional, with a common factor `c`, satisfy
+`F₁ = c • F₂`.
 
 This is the Fourier extraction in `New.Space.Splitting.centreCoeff_integral_eq_tsum` in
 [lsernau/grh-lean, `Lib/Weil/Periods/DescentVanishing.lean` at `72fead1`][short-proof].
@@ -209,6 +212,15 @@ theorem continuous_coe_adeleAddChar_matrixProdTracePairing (R : Matrix n m K) :
     Continuous fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) :=
   continuous_subtypeVal.comp (continuous_adeleAddChar.comp (continuous_matrixProdTracePairing R))
 
+/-- `x ↦ ψ(tr(R x)) • F(x)` is invariant under the rational matrices when `F` is. -/
+theorem adeleAddChar_matrixProdTracePairing_smul_add_of_mem {E : Type*} [AddCommGroup E]
+    [Module ℂ E] (R : Matrix n m K) {F : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K] → E}
+    (hper : ∀ x, ∀ h ∈ principalMatrixProdSubgroup K m n, F (x + h) = F x) :
+    ∀ x, ∀ h ∈ principalMatrixProdSubgroup K m n,
+      (adeleAddChar K (matrixProdTracePairing R (x + h)) : ℂ) • F (x + h) =
+        (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F x := fun x _ hh ↦ by
+  rw [hper x _ hh, adeleAddChar_matrixProdTracePairing_add_of_mem R x hh]
+
 variable (K m n) in
 /-- The trace characters of the quotient of adelic matrices by the rational matrices, labelled
 by the rational matrices of the transposed shape. -/
@@ -278,10 +290,42 @@ theorem eq_zero_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_
         induction q using QuotientAddGroup.induction_on with | H x => ?_
         rw [adeleMatrixProdQuotientChar_mk, QuotientAddGroup.liftPeriodic_mk,
           QuotientAddGroup.liftPeriodic_mk]
-      · intro x h hh
-        rw [hper x h hh, adeleAddChar_matrixProdTracePairing_add_of_mem R x hh]
+      · exact adeleAddChar_matrixProdTracePairing_smul_add_of_mem R hper
   funext x
   simpa using congrFun hzero (x : _ ⧸ H)
+
+/-- **Fourier coefficients determine a function up to a scalar.** Let `F₁` and `F₂` be continuous
+functions of adelic `m × n` matrices, invariant under the rational matrices. If each Fourier
+coefficient `mean over x of ψ(tr(R x)) F₁(x)`, for `R ∈ M_{n×m}(K)`, is `c` times the
+corresponding coefficient of `F₂`, then `F₁ = c • F₂`. -/
+theorem eq_smul_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {F₁ F₂ : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K] → E}
+    (hF₁ : Continuous F₁) (hF₂ : Continuous F₂)
+    (hper₁ : ∀ x, ∀ h ∈ principalMatrixProdSubgroup K m n, F₁ (x + h) = F₁ x)
+    (hper₂ : ∀ x, ∀ h ∈ principalMatrixProdSubgroup K m n, F₂ (x + h) = F₂ x) {c : ℂ}
+    (hmean : ∀ R : Matrix n m K, (principalMatrixProdSubgroup K m n).quotientMean
+      (fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F₁ x) =
+        c • (principalMatrixProdSubgroup K m n).quotientMean
+          (fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F₂ x)) :
+    F₁ = c • F₂ := by
+  refine sub_eq_zero.mp
+    (eq_zero_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_zero
+      (hF₁.sub (hF₂.const_smul c)) (fun x h hh ↦ by simp [hper₁ x h hh, hper₂ x h hh]) fun R ↦ ?_)
+  have hsplit : (fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • (F₁ - c • F₂) x) =
+      (fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F₁ x) -
+        c • fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F₂ x := by
+    ext x
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_sub, smul_comm c]
+  rw [hsplit, AddSubgroup.quotientMean_sub_of_continuous _
+      (F₁ := fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F₁ x)
+      (F₂ := c • fun x ↦ (adeleAddChar K (matrixProdTracePairing R x) : ℂ) • F₂ x)
+      (adeleAddChar_matrixProdTracePairing_smul_add_of_mem R hper₁)
+      (fun x h hh ↦ congrArg (c • ·) (adeleAddChar_matrixProdTracePairing_smul_add_of_mem R hper₂
+        x h hh))
+      ((continuous_coe_adeleAddChar_matrixProdTracePairing R).smul hF₁)
+      (((continuous_coe_adeleAddChar_matrixProdTracePairing R).smul hF₂).const_smul c),
+    AddSubgroup.quotientMean_smul, hmean R, sub_self]
 
 end Prod
 
