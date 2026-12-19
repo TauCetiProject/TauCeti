@@ -145,7 +145,7 @@ def rawBracket (A : FormalVertexAxioms 𝕜 V) :
   Finsupp.lsum 𝕜 (bracketLeft A)
 
 /-- On two modes, the bracket is the finite OPE sum with generalized binomial coefficients. -/
-theorem rawBracket_single_intCast (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V) :
+theorem rawBracket_single_eq_finsum_intCast (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V) :
     rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
       ∑ᶠ i : ℕ, (Ring.choose (R := ℤ) m i : 𝕜) •
         Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
@@ -158,7 +158,7 @@ theorem rawBracket_single_eq_sum_intCast (A : FormalVertexAxioms 𝕜 V) (m k : 
     rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
       ∑ i ∈ Finset.range N, (Ring.choose (R := ℤ) m i : 𝕜) •
         Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
-  rw [rawBracket_single_intCast]
+  rw [rawBracket_single_eq_finsum_intCast]
   exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by
     simp only [hN i hi, Finsupp.single_zero, smul_zero]
 
