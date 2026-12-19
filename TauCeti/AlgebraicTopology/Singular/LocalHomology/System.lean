@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.ChartedSpace
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.ChartTransport
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Algebra.Group.ULift
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
 
@@ -446,9 +447,7 @@ theorem localHomologySingletonIntAddEquiv_apply [T1Space M] {E : Type*} [NormedA
       ((localHomologySingletonIso N
         (chartAt E z ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph)
         ⟨mem_chart_source E z, mem_univ _⟩ hF).hom a).down := by
-  -- AddEquiv.ulift extends Equiv.ulift with additivity, so their functions agree definitionally.
-  have ulift_apply : ⇑(AddEquiv.ulift : ULift.{w} ℤ ≃+ ℤ) = ULift.down := Equiv.ulift_apply
-  simp [localHomologySingletonIntAddEquiv, ulift_apply, localHomologySingletonLinearEquiv,
+  simp [localHomologySingletonIntAddEquiv, localHomologySingletonLinearEquiv,
     ChartedSpace.chartAt_ofFinrankEq]
 
 /-- The local class of `μ` at a point `x` of a set `S` is the restriction to `x` of the image of

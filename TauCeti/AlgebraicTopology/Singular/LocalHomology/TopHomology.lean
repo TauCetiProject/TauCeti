@@ -74,7 +74,8 @@ coefficient theorem needs for the vanishing of the cohomology of `M` above its d
   `TauCeti.singularHomologyToLocalHomology_bijective_of_ne_zero`: for compact connected `M`, with
   coefficients free of rank one over a domain, the map `Hₙ(M; N) → Hₙ(M, M ∖ {x}; N)` is surjective,
   hence bijective, as soon as `Hₙ(M; N)` is nonzero.
-* `TauCeti.isIso_localHomologySystemCone_π_app` and
+* `TauCeti.isIso_localHomologySystemCone_π_app`,
+  `TauCeti.singularHomologyToLocalHomology_bijective_of_simplyConnectedSpace` and
   `TauCeti.singularHomologyIsoOfSimplyConnectedSpace`: for compact simply connected `M`,
   `Hₙ(M) ≅ Hₙ(M, M ∖ {x}) ≅ N`.
 * `TauCeti.singularHomologyTopAddEquivOfBijective` identifies `Hₙ(M; ℤ)` with `ℤ` via the
@@ -373,24 +374,31 @@ theorem singularHomologyTopAddEquivOfBijective_apply [T1Space M] (hd : finrank �
 
 variable [T2Space M] [CompactSpace M]
 
+/-- On a closed simply connected manifold of dimension `d`, restriction
+`H_d(M; N) → H_d(M, M ∖ {z}; N)` is bijective at every point `z`. -/
+theorem singularHomologyToLocalHomology_bijective_of_simplyConnectedSpace
+    {Λ : Type u} [Ring Λ] (N : ModuleCat.{u} Λ) [SimplyConnectedSpace M]
+    (hd : finrank ℝ E = d) (z : M) :
+    Function.Bijective (singularHomologyToLocalHomology N z d) := by
+  let F := ULift.{u} (Fin d) → ℝ
+  let : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
+  have h := isIso_localHomologySystemCone_π_app N (E := F) (n := d) (by simp [F])
+    (FundamentalGroupoid.mk z)
+  -- Restriction from ordinary homology is the quotient map followed by the cone projection.
+  rw [funext (singularHomologyToLocalHomology_apply N z (k := d))]
+  rw [localHomologySystemCone_π_app] at h
+  exact ((ConcreteCategory.isIso_iff_bijective _).1 h).comp
+    (singularHomologyπ_compl_univ_bijective M N d)
+
 /-- On a closed simply connected manifold, restriction to `z` is bijective and gives an
 integer coordinate on integral top homology. Its sign uses `chartAt E z` transported by
 `ContinuousLinearEquiv.ofFinrankEq` as in `TauCeti.localHomologySingletonIntAddEquiv`. -/
 def singularHomologyTopAddEquivOfSimplyConnectedSpace [SimplyConnectedSpace M]
     (hd : finrank ℝ E = d) (z : M) :
     (((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
-      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) ≃+ ℤ := by
-  let F := ULift.{u} (Fin d) → ℝ
-  letI : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
-  let N := ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)
-  have h := isIso_localHomologySystemCone_π_app N (E := F) (n := d) (by simp [F])
-    (FundamentalGroupoid.mk z)
-  -- Restriction from ordinary homology is the quotient map followed by the cone projection.
-  refine singularHomologyTopAddEquivOfBijective hd z ?_
-  rw [funext (singularHomologyToLocalHomology_apply N z (k := d))]
-  rw [localHomologySystemCone_π_app] at h
-  exact ((ConcreteCategory.isIso_iff_bijective _).1 h).comp
-    (singularHomologyπ_compl_univ_bijective M N d)
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) ≃+ ℤ :=
+  singularHomologyTopAddEquivOfBijective hd z
+    (singularHomologyToLocalHomology_bijective_of_simplyConnectedSpace _ hd z)
 
 /-- The simply connected coordinate evaluates a class by restricting to local homology at `z`
 after changing coefficients and then applying the transported chart coordinate. -/
@@ -401,9 +409,8 @@ theorem singularHomologyTopAddEquivOfSimplyConnectedSpace_apply [SimplyConnected
     singularHomologyTopAddEquivOfSimplyConnectedSpace hd z a =
       localHomologySingletonIntAddEquiv hd z (singularHomologyToLocalHomology
         (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d
-        ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d a)) := by
-  unfold singularHomologyTopAddEquivOfSimplyConnectedSpace
-  apply singularHomologyTopAddEquivOfBijective_apply
+        ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d a)) :=
+  (rfl)
 
 end Integral
 
