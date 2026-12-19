@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Probability.Process.EmpiricalMeasure
-import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Regular
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Polynomial
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
 
 /-!
@@ -83,7 +84,7 @@ noncomputable def adjSpectralMeasure : Measure ℝ :=
 `Matrix.spectralMeasure (G.adjMatrix ℝ) (G.isHermitian_adjMatrix ℝ)`. -/
 theorem adjSpectralMeasure_eq_spectralMeasure [Nonempty V] :
     G.adjSpectralMeasure =
-      ((G.adjMatrix ℝ).spectralMeasure (G.isHermitian_adjMatrix ℝ) : Measure ℝ) := by
+      (Matrix.spectralMeasure (G.adjMatrix ℝ) (G.isHermitian_adjMatrix ℝ) : Measure ℝ) := by
   rw [adjSpectralMeasure, Matrix.spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀]
   rfl
 
@@ -121,13 +122,15 @@ theorem support_adjSpectralMeasure :
   simp only [Set.mem_iUnion, Finset.mem_univ, true_and, Finset.mem_coe, Multiset.mem_toFinset,
     adjSpectrum_def, Multiset.mem_map, Finset.mem_val]
   have hc : (((Fintype.card (Fin (Fintype.card V)) : ℕ) : ℝ≥0∞)⁻¹) ≠ 0 := by
-    simp [ENNReal.inv_ne_zero]
+    simp
   constructor
   · rintro ⟨i, hi⟩
-    rw [Measure.support_smul_measure _ _ hc, Measure.support_dirac] at hi
+    rw [Measure.support_smul_measure _ _ hc, Measure.support_dirac, closure_singleton] at hi
     exact ⟨i, hi.symm⟩
   · rintro ⟨i, rfl⟩
-    exact ⟨i, by rw [Measure.support_smul_measure _ _ hc, Measure.support_dirac]; rfl⟩
+    exact ⟨i, by
+      rw [Measure.support_smul_measure _ _ hc, Measure.support_dirac, closure_singleton]
+      rfl⟩
 
 /-- The cardinality of the support of `G.adjSpectralMeasure` is the number of distinct adjacency
 eigenvalues. -/
@@ -163,10 +166,9 @@ theorem predistancePolynomial_def (k : ℝ) (i : ℕ) :
 /-- `p_0 = 1` for any nonempty graph and any `k`. -/
 @[simp]
 theorem predistancePolynomial_zero [Nonempty V] (k : ℝ) : G.predistancePolynomial k 0 = 1 := by
-  have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have h1 : pairing G.adjSpectralMeasure 1 1 = 1 := by
     rw [pairing_adjSpectralMeasure_eq_sum_adjSpectrum]
-    simp [G.card_adjSpectrum, div_self hn]
+    simp [G.card_adjSpectrum]
   simp [predistancePolynomial_def, h1]
 
 /-- Evaluation of `p_i` at `k`: `p_i(k) = r_i(k)² / ⟨r_i, r_i⟩`. -/
@@ -182,9 +184,9 @@ theorem eval_predistancePolynomial (k : ℝ) (i : ℕ) :
 theorem pairing_predistancePolynomial_self (k : ℝ) (i : ℕ) :
     pairing G.adjSpectralMeasure (G.predistancePolynomial k i) (G.predistancePolynomial k i) =
       (G.predistancePolynomial k i).eval k := by
+  rw [predistancePolynomial_def, pairing_C_mul_left, pairing_C_mul_right, eval_mul, eval_C]
   set r := monic G.adjSpectralMeasure i
   set N := pairing G.adjSpectralMeasure r r
-  rw [predistancePolynomial_def, pairing_C_mul_left, pairing_C_mul_right, eval_mul, eval_C]
   by_cases hN : N = 0
   · simp [hN]
   · field_simp [hN]
@@ -266,10 +268,9 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
   have hsum_deg : (∑ i ∈ range m, G.predistancePolynomial k i).natDegree < m := by
     by_cases hm : m = 0
     · omega
-    · refine (natDegree_sum_le _ _).trans_lt ?_
-      rw [Finset.sup_lt_iff (Nat.pos_of_ne_zero hm)]
-      intro i hi
-      exact (G.natDegree_predistancePolynomial_le k i).trans_lt (Finset.mem_range.1 hi)
+    · exact (natDegree_sum_le_of_forall_le _ (m - 1) fun i hi ↦
+        Nat.le_pred_of_lt ((G.natDegree_predistancePolynomial_le k i).trans_lt
+          (Finset.mem_range.1 hi))).trans_lt (Nat.sub_lt (Nat.pos_of_ne_zero hm) one_pos)
   have hdiff_deg : (∑ i ∈ range m, G.predistancePolynomial k i - L).natDegree < m :=
     (natDegree_sub_le _ _).trans_lt (max_lt hsum_deg hdeg)
   have hm_encard : (m : ℕ∞) ≤ G.adjSpectralMeasure.support.encard := by
