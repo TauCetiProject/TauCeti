@@ -7,7 +7,15 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasisFunctor.Basic
 
-/-! # Extraction under linear monoidal embeddings -/
+/-! # Extraction under linear monoidal embeddings
+
+`map_left` and `map_right` transport the left and right fusion channels through
+the monoidal tensorator. The theorem `map_fSymbols` preserves the complete
+extracted F-symbol datum, including F and Finv, when both the source family and
+its image satisfy `IsSplitSimpleFamily`. Thus a category and its image under a
+fully faithful linear monoidal functor have the same extracted F-symbols;
+this provides the comparison used in a reconstruction equivalence.
+-/
 
 public section
 noncomputable section
