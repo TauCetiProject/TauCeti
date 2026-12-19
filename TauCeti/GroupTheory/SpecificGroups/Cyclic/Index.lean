@@ -44,6 +44,8 @@ long as the order of `N` is prime to the index of one of the two subgroups.
 * `IsCyclic.index_zpowGroupHom_range`, `IsCyclic.index_zpowGroupHom_range_of_infinite`: in a cyclic
   commutative group `G`, the `m`-th power subgroup has index `m.gcd (Nat.card G)` (and `m.natAbs`
   when `G` is infinite), with additive versions for `zsmulAddGroupHom`.
+* `IsCyclic.index_powMonoidHom_range_eq_gcd`: the same for `powMonoidHom n` with `n : ℕ`, for finite
+  and infinite `G`, with the additive version for `nsmulAddMonoidHom`.
 * `Subgroup.index_inf_eq_lcm_of_isCyclic_quotient`: the same holds in a group with a normal
   subgroup `N` whose quotient is cyclic, provided the order of `N` is prime to the index of one of
   the two subgroups. This is the group theory behind Abhyankar's lemma, where `N` is the wild
@@ -241,6 +243,21 @@ theorem _root_.IsCyclic.index_zpowGroupHom_range {G : Type*} [CommGroup G] [IsCy
   obtain ⟨g, hg⟩ := isCyclic_iff_exists_zpowers_eq_top.mp ‹_›
   rw [MonoidHom.range_eq_map, ← hg, MonoidHom.map_zpowers, zpowGroupHom_apply,
     Subgroup.index_zpowers_zpow hg, orderOf_eq_card_of_zpowers_eq_top hg]
+
+/-- **Index of the `n`-th power subgroup of a cyclic group, for a natural exponent.** In a cyclic
+commutative group `G`, the image of `powMonoidHom n : G →* G` has index `n.gcd (Nat.card G)`.
+Unlike Mathlib's `IsCyclic.index_powMonoidHom_range`, `G` need not be finite: for infinite `G` the
+index is `n`. -/
+@[to_additive
+/-- **Index of the `n`-th multiple subgroup of an additive cyclic group, for a natural
+multiplier.** In an additive cyclic commutative group `G`, the image of
+`nsmulAddMonoidHom n : G →+ G` has index `n.gcd (Nat.card G)`. -/]
+theorem _root_.IsCyclic.index_powMonoidHom_range_eq_gcd {G : Type*} [CommGroup G] [IsCyclic G]
+    (n : ℕ) : (powMonoidHom n : G →* G).range.index = n.gcd (Nat.card G) := by
+  have : (powMonoidHom n : G →* G).range = (zpowGroupHom (n : ℤ) : G →* G).range := by
+    ext
+    simp
+  rw [this, IsCyclic.index_zpowGroupHom_range, Int.gcd_natCast_natCast]
 
 /-- **Index of the `m`-th power subgroup of an infinite cyclic group.** In an infinite cyclic
 commutative group `G` (such as `Multiplicative ℤ`), the image of `zpowGroupHom m : G →* G` has

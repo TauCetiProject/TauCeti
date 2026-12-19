@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.FourierType.Dimension
+import TauCeti.Analysis.Fourier.FourierType.Interpolation
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Holder
 
@@ -18,6 +19,10 @@ source exponent it is the operator norm of the unique extension agreeing with th
 integral on `L¹ ∩ Lᵖ`. In particular every finite optimal bound is attained
 (`TauCeti.fourierBound_toNNReal_fourierENorm`).
 
+Interpolation with the `L¹ → L∞` bound lowers the exponent: for `1 ≤ a ≤ p ≤ ∞` with conjugate
+exponents `a'` and `p'`, the optimal bounds satisfy `F_(a) ≤ F_(p) ^ (p' / a')`
+(`TauCeti.fourierENorm_le_rpow_of_le`).
+
 For conjugate exponents `1 ≤ p ≤ 2` and `q = p'`, write `F_d` for this optimal bound on
 `ℝᵈ`. The dimension comparison is
 
@@ -29,7 +34,7 @@ and the zero fibre. The convention `∞ ^ (1 / ∞) = 1` is implemented by `toRe
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
-  Springer, 2016, §2.4 (Fourier type and dimension comparison).
+  Springer, 2016, §2.4 (Fourier type, its interpolation and dimension comparison).
 -/
 
 public noncomputable section
@@ -94,6 +99,28 @@ theorem fourierENorm_le_iff (hp : p ≠ ∞) :
 theorem fourierBound_toNNReal_fourierENorm (hp : p ≠ ∞) (h : fourierENorm X V p q ≠ ∞) :
     FourierBound X V p q (fourierENorm X V p q).toNNReal :=
   (fourierENorm_le_iff hp).1 (by rw [ENNReal.coe_toNNReal h])
+
+/-- **Lowering the exponent of the optimal Fourier constant.** For `1 ≤ a ≤ p`, with `q`
+conjugate to `p` and `r` conjugate to `a`, the optimal constants satisfy
+`F_(a, r) ≤ F_(p, q) ^ (q / r)`, including when `F_(p, q)` is infinite. At `a = 1` the
+exponent is zero and the bound is one. -/
+theorem fourierENorm_le_rpow_of_le [CompleteSpace X] [p.HolderConjugate q] {a r : ℝ≥0∞}
+    [Fact (1 ≤ a)] [Fact (1 ≤ r)] [a.HolderConjugate r] (hap : a ≤ p) :
+    fourierENorm X V a r ≤ fourierENorm X V p q ^ (q.toReal / r.toReal) := by
+  by_cases ha : a = 1
+  · subst a
+    obtain rfl : r = ∞ := ENNReal.HolderConjugate.unique 1 r ∞
+    simpa using (fourierBound_one_top : FourierBound X V 1 ∞ 1).fourierENorm_le
+  have ha1 : 1 < a := lt_of_le_of_ne Fact.out (Ne.symm ha)
+  have hq : 0 < q.toReal := ENNReal.toReal_pos (ENNReal.HolderConjugate.pos q p).ne'
+    ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 (ha1.trans_le hap)).ne
+  have hr : 0 < r.toReal := ENNReal.toReal_pos (ENNReal.HolderConjugate.pos r a).ne'
+    ((ENNReal.HolderConjugate.lt_top_iff_one_lt r a).2 ha1).ne
+  have hqr := div_pos hq hr
+  -- Each Fourier bound `A` at `(p, q)` gives the bound `A ^ (q / r)` at `(a, r)`.
+  simp only [fourierENorm_def (p := p), ENNReal.iInf_rpow_of_pos hqr]
+  refine le_iInf₂ fun A hA => ?_
+  simpa [ENNReal.coe_rpow_of_nonneg _ hqr.le] using (hA.of_le hap (r := r)).fourierENorm_le
 
 /-- The optimal Fourier constant depends only on the dimension of the domain. -/
 theorem fourierENorm_congr_of_finrank_eq (h : finrank ℝ V = finrank ℝ W) :
