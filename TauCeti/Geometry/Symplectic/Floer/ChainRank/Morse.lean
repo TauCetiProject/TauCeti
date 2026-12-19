@@ -146,8 +146,9 @@ include hq h hf in
 `ker c₁ ≤ ker ω`, if the class-indexed counts `D`, `Φ`, `Ψ`, `K` and `K'` satisfy the index
 conditions and the identities of their moduli spaces against the signed Morse matrix, with the
 critical points in the cochain degrees `d - ind`, then there are at least as many orbits as the
-total dimension of the integral Morse homology over the field `𝕜`: the nondegenerate Arnold bound,
-through the finite Laurent model. -/
+total dimension of the integral Morse homology over the field `𝕜`. This is the Morse-homology form
+of the nondegenerate Arnold bound, which it becomes once Morse homology is identified with singular
+homology. -/
 theorem sum_finrank_homology_signedMorseComplex_le_card_of_ker_le (hker : c.ker ≤ ω.ker)
     (hD : ∀ i k, ∀ A ∈ (D i k).support, e₁ k + degree ω c (q A) = e₁ i + 1)
     (hΦ : ∀ p k, ∀ A ∈ (Φ p k).support,
