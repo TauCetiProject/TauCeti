@@ -312,8 +312,10 @@ theorem littlestoneDim_eq_log_ncard_of_isChain (hc : IsChain (· ≤ ·) H) (hH 
     rw [Finset.card_univ, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   let e : Fin (2 ^ Nat.log 2 H.ncard) ↪o H :=
     (Fin.castLEOrderEmb (Nat.pow_log_le_self 2 hpos.ne')).trans (Finset.univ.orderEmbOfFin hcard)
+  -- `IsChain.linearOrder` extends the subtype order, so the coercion to `X → Bool` is
+  -- strictly monotone.
   exact natCast_le_littlestoneDim_of_strictMono H (f := fun i ↦ (e i : X → Bool))
-    (fun _ _ hij ↦ e.strictMono hij) fun i ↦ (e i).property
+    ((Subtype.val_strictMono _).comp e.strictMono) fun i ↦ (e i).property
 
 /-- An infinite class whose members form a chain for the pointwise order has Littlestone
 dimension `⊤`. -/

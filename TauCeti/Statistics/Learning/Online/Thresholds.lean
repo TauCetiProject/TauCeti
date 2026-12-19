@@ -192,6 +192,7 @@ theorem vcDimSet_image_comp_val_thresholds {N : ℕ} (hN : N ≠ 0) :
 /-- The restrictions to `Fin N` of the thresholds on `ℕ` have Littlestone dimension
 `⌊log₂ (N + 1)⌋`. Since they form a class of `N + 1` members, this attains the bound
 `Set.littlestoneDim_le_log_ncard`. -/
+@[simp]
 theorem littlestoneDim_image_comp_val_thresholds (N : ℕ) :
     ((fun h : ℕ → Bool ↦ h ∘ Fin.val) '' thresholds ℕ : Set (Fin N → Bool)).littlestoneDim =
       Nat.log 2 (N + 1) := by
