@@ -472,15 +472,12 @@ theorem sectionChartSobolevExpansionParametrix_toSectionChartSobolevSpace
       toSectionChartSobolevSpace hc Φ s₀ ρ₀ hρ₀ b₀ d
         ((-z⁻¹) • sectionPatchedExpansionRightNormalizedResolventParametrix he hE φ ψ₁ θ hp b N
           z⁻¹ hz u) := by
-  obtain ⟨B, hBK, hB⟩ := exists_smul_eq_sum_of_hasParameterDecay he hE φ ψ₁ θ
-    (fun i ↦ WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix
-      (hp := hp i) (a := b i) N) _
-    (exists_sectionPatchedExpansionRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp b N)
+  obtain ⟨C, hC⟩ := exists_norm_smul_sectionPatchedExpansionRightNormalizedResolventParametrix_le
+    hc Φ s₀ ρ₀ hρ₀ b₀ hΦ hρΦ he hE φ ψ₁ θ hp b N 0
+  rw [zero_add] at hC
   rw [sectionChartSobolevExpansionParametrix, dite_eq_left hz]
   exact LinearMap.rangeClosureExtension_toRangeClosure
-    (exists_norm_sectionChartReading_neg_smul_le hc s₀ hρ₀ b₀ he hE φ θ hΦ hρΦ
-      (fun i ↦ (B i).hasCompactSpatialSupport_eval (ψ₁ i).hasCompactSupport.isCompact (hBK i) _)
-      (hB z⁻¹ hz)) u
+    ⟨C, fun v ↦ by simpa [LinearMap.smul_apply, neg_smul, norm_neg] using hC z⁻¹ hz v⟩ u
 
 variable {Φ ρ₀} in
 /-- **Continuity in the spectral parameter.** For `ρ < d`, the resolvent parametrix of an
