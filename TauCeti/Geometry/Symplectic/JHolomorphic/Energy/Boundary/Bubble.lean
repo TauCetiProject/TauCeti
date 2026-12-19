@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Boundary.SmoothConvergence
 import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Hofer
 import TauCeti.Geometry.Manifold.Complex.ClosedUpperHalfPlane
-import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -54,11 +54,10 @@ In the second case the maps are recentred at the real points `re cₙ`, so that 
 closed upper half-plane itself, with the point of normalized derivative at `i (im cₙ / εₙ)`. A
 rescaling `w ↦ a + ε w` with `0 ≤ im a` and `ε > 0` maps the closed upper half-plane into itself,
 so a rescaled solution is again a solution, with boundary values in `L` when `a` is real. The
-rescaled maps are `2`-Lipschitz on growing half-discs, so Arzelà–Ascoli
-(`TauCeti.exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall`, parametrizing the closed
-upper half-plane by the plane through `closedUpperHalfPlaneModel.symm`) gives a pointwise limit
-`v`. On each bounded half-disc,
-smooth compactness up to the boundary for a convergent sequence
+rescaled maps have derivatives at most `2` on growing half-discs, so Arzelà–Ascoli
+(`TauCeti.exists_subseq_tendsto_of_norm_fderivWithin_le`, parametrizing the closed upper
+half-plane by the plane through `closedUpperHalfPlaneModel.symm`) gives a pointwise limit `v`.
+On each bounded half-disc, smooth compactness up to the boundary for a convergent sequence
 (`TauCeti.contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto`) shows
 that all derivatives converge, and the half-discs exhaust the closed upper half-plane.
 
@@ -152,7 +151,7 @@ omit [FiniteDimensional ℝ V] in
 half-discs `ball 0 ρₙ ∩ {0 ≤ im}`, with values there in a compact set and derivatives within the
 closed upper half-plane of norm at most `2`, where `ρₙ → ∞`, have a subsequence converging
 pointwise on the closed upper half-plane. -/
-private theorem exists_subseq_tendsto_of_norm_fderivWithin_le (hK : IsCompact K)
+private theorem exists_subseq_tendsto_of_norm_fderivWithin_le_two (hK : IsCompact K)
     {v : ℕ → ℂ → V} {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop)
     (h : ∀ᶠ n in atTop, ContDiffOn ℝ 1 (v n) (ball 0 (ρ n) ∩ {z | 0 ≤ z.im}) ∧
       MapsTo (v n) (ball 0 (ρ n) ∩ {z | 0 ≤ z.im}) K ∧
@@ -169,22 +168,11 @@ private theorem exists_subseq_tendsto_of_norm_fderivWithin_le (hK : IsCompact K)
   have hQH : range Q = H := Subset.antisymm
     (range_subset_iff.2 fun p ↦ (closedUpperHalfPlaneModel.symm (e p)).property) fun z hz ↦
       ⟨e.symm z, by simp [Q, coe_closedUpperHalfPlaneModel_symm_of_im_nonneg hz]⟩
-  refine exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall hK (Q := Q) (L := 2)
-    (lipschitzWith_coe_closedUpperHalfPlaneModel_symm.comp e.lipschitzWith) hQH
-    (tendsto_atTop_add_const_right _ (-1) hρ) (h.mono fun n ⟨hcd, hnK, hbd⟩ ↦ ?_)
+  refine exists_subseq_tendsto_of_norm_fderivWithin_le hK (convex_halfSpace_im_ge 0) (Q := Q)
+    (lipschitzWith_coe_closedUpperHalfPlaneModel_symm.comp e.lipschitzWith) hQH hρ (M := 2)
+    (h.mono fun n ⟨hcd, hnK, hbd⟩ ↦ ?_)
   rw [hQ0]
-  -- The maps are `2`-Lipschitz on the convex half-discs of radii `ρₙ - 1`.
-  have hsub : H ∩ closedBall 0 (ρ n + -1) ⊆ ball 0 (ρ n) ∩ H :=
-    fun w hw ↦ ⟨closedBall_subset_ball (by linarith) hw.2, hw.1⟩
-  refine ⟨((convex_halfSpace_im_ge 0).inter
-    (convex_closedBall _ _)).lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-      (f' := fderivWithin ℝ (v n) H) (fun w hw ↦ ?_) (fun w hw ↦ ?_), fun w hw ↦ hnK (hsub hw)⟩
-  · have hd := (hcd.differentiableOn one_ne_zero) w (hsub hw)
-    rw [inter_comm] at hd
-    exact ((differentiableWithinAt_inter (isOpen_ball.mem_nhds (hsub hw).1)).1
-      hd).hasFDerivWithinAt.mono inter_subset_left
-  · rw [← NNReal.coe_le_coe, coe_nnNorm]
-    exact_mod_cast hbd w (hsub hw)
+  exact ⟨hcd.differentiableOn one_ne_zero, hnK, hbd⟩
 
 /-! ### The half-plane bubble -/
 
@@ -288,7 +276,7 @@ private theorem exists_halfPlane_bubble (hW : IsOpen W) (hJ : ContDiffOn ℝ ∞
     ((hh.eventually (Iio_mem_nhds (lt_add_one h₀))).mono fun _ hn ↦ hn.le) hev
   have hR' : Tendsto (fun n ↦ R n - (h₀ + 1)) atTop atTop := tendsto_atTop_add_const_right _ _ hR
   -- Along a subsequence the rescaled maps converge pointwise on the closed upper half-plane.
-  obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_norm_fderivWithin_le hK hR'
+  obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_norm_fderivWithin_le_two hK hR'
     (hsol.mono fun n hn ↦ (hn.2 _ le_rfl).elim fun hcd ⟨_, _, hnK, hbd⟩ ↦ ⟨hcd, hnK, hbd⟩)
   -- On each half-disc of integer radius, the whole subsequence converges with all derivatives.
   have hm (m : ℕ) := contDiffOn_and_forall_tendstoLocallyUniformlyOn_iteratedFDerivWithin_of_tendsto
@@ -440,27 +428,19 @@ omit [FiniteDimensional ℝ V] in
 /-- **Arzelà–Ascoli for discs.** Maps that are eventually differentiable on the discs `ball 0 ρₙ`,
 with derivatives of norm at most `2` and values in a compact set there, where `ρₙ → ∞`, have a
 subsequence converging pointwise on the plane. -/
-private theorem exists_subseq_tendsto_of_norm_fderiv_le (hK : IsCompact K) {v : ℕ → ℂ → V}
+private theorem exists_subseq_tendsto_of_norm_fderiv_le_two (hK : IsCompact K) {v : ℕ → ℂ → V}
     {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop)
     (h : ∀ᶠ n in atTop, ∀ w : ℂ, ‖w‖ < ρ n →
       DifferentiableAt ℝ (v n) w ∧ ‖fderiv ℝ (v n) w‖ ≤ 2 ∧ v n w ∈ K) :
     ∃ (φ : ℕ → ℕ) (g : ℂ → V), StrictMono φ ∧ ∀ y, Tendsto (fun n ↦ v (φ n) y) atTop (𝓝 (g y)) := by
   -- The plane is parametrized by `ℝ × ℝ`.
   set e : (ℝ × ℝ) ≃L[ℝ] ℂ := equivRealProdCLM.symm
-  obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall hK (L := 2)
-    e.lipschitzWith e.surjective.range_eq (hρ.atTop_div_const two_pos)
-    ((h.and (hρ.eventually_gt_atTop 0)).mono fun n hn ↦ by
-      rw [map_zero]
-      -- The maps are `2`-Lipschitz on the discs of radii `ρₙ / 2`.
-      have hlt (w : ℂ) (hw : w ∈ univ ∩ closedBall 0 (ρ n / 2)) : ‖w‖ < ρ n :=
-        (mem_closedBall_zero_iff.1 hw.2).trans_lt (half_lt_self hn.2)
-      refine ⟨(convex_univ.inter
-        (convex_closedBall _ _)).lipschitzOnWith_of_nnNorm_hasFDerivWithin_le (f' := fderiv ℝ (v n))
-        (fun w hw ↦ (hn.1 w (hlt w hw)).1.hasFDerivAt.hasFDerivWithinAt) (fun w hw ↦ ?_),
-        fun w hw ↦ (hn.1 w (hlt w hw)).2.2⟩
-      rw [← NNReal.coe_le_coe, coe_nnNorm]
-      exact_mod_cast (hn.1 w (hlt w hw)).2.1)
-  exact ⟨φ, g, hφ, fun y ↦ hg y (mem_univ y)⟩
+  refine exists_subseq_tendsto_of_norm_fderiv_le hK e.lipschitzWith e.surjective hρ (M := 2)
+    (h.mono fun n hn ↦ ?_)
+  rw [map_zero]
+  exact ⟨fun w hw ↦ (hn w (mem_ball_zero_iff.1 hw)).1.differentiableWithinAt,
+    fun w hw ↦ (hn w (mem_ball_zero_iff.1 hw)).2.2,
+    fun w hw ↦ (hn w (mem_ball_zero_iff.1 hw)).2.1⟩
 
 /-- **Smooth convergence on translated discs.** Let the maps `vₙ` converge pointwise on the plane to
 `g`, and for every `m` let the translates `w ↦ vₙ(w - b)` by `b = i (m + 1)` eventually be
@@ -568,7 +548,7 @@ private theorem exists_plane_bubble (hW : IsOpen W) (hJ : ContDiffOn ℝ ∞ J W
   -- Along a subsequence the rescaled maps converge pointwise on the plane, and then with all their
   -- derivatives, by smooth compactness on translated discs high in the upper half-plane.
   obtain ⟨φ, g, hφ, hg⟩ :=
-    exists_subseq_tendsto_of_norm_fderiv_le hK hρ (hdisc.mono fun _ hn ↦ hn.2)
+    exists_subseq_tendsto_of_norm_fderiv_le_two hK hρ (hdisc.mono fun _ hn ↦ hn.2)
   obtain ⟨hv, hvK, hvCR, hconv⟩ := contDiff_and_tendstoLocallyUniformly_of_translate hW hJ hK hKW
     hJsq hLV hJL (v := fun n w ↦ u (φ n) (c (φ n) + ε (φ n) • w)) hg fun m ↦
       hφ.tendsto_atTop.eventually ((hsub.and (hρ.eventually_ge_atTop ((m : ℝ) + 1))).mono
