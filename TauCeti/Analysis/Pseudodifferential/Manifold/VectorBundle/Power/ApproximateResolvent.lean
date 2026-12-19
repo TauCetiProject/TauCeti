@@ -63,10 +63,10 @@ part is replaced by a combination of integer powers `A^{-(k + 1)}`
 **Balakrishnan integrals of the parametrices.** For remainders gaining `r' > 0` orders the
 integrand `τ ^ (-σ) G(-τ)` is integrable on `(0, ∞)` in operator norm
 (`TauCeti.integrableOn_rpow_neg_smul_sectionChartSobolevToLpSection_comp_of_sub_smul_eq_add`),
-so bounded operators may be moved through the integral. Seeley's parametrices are computed in a
-weaker space than `L²(E, μ)`: read in `H^q(M; E)`, `q ≤ 0`, the parametrix `G(-τ)` is `τ⁻¹ X τ`
-for chart quantizations `X τ`, whose Balakrishnan integral is known up to a remainder. Comparing
-both descriptions through the injective inclusion `L²(E, μ) ≃ H⁰(M; E) ⊆ H^q(M; E)` gives: if
+so bounded operators may be moved through the integral. Suppose that, read in a weaker space
+`H^q(M; E)`, `q ≤ 0`, each parametrix `G(-τ)` is `τ⁻¹ X τ` for operators `X τ` whose Balakrishnan
+integral is known up to a remainder. Comparing both descriptions through the injective inclusion
+`L²(E, μ) ≃ H⁰(M; E) ⊆ H^q(M; E)` gives: if
 
 `(sin (π σ) / π) ∫₀^∞ τ ^ (-σ - 1) X τ dτ = K - K'`
 
@@ -476,12 +476,8 @@ private theorem comp_rpow_smul_comp_eq {σ q s' τ : ℝ} (hq : q ≤ 0) (hs' : 
   refine ContinuousLinearMap.ext fun x ↦ ?_
   have hx := DFunLike.congr_fun hBX x
   simp only [ContinuousLinearMap.comp_apply, smul_apply] at hx
-  simp only [ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearEquiv.coe_coe,
-    sectionChartSobolevToLpSection_apply]
-  rw [← Complex.coe_smul, map_smul, map_smul, ← Complex.coe_smul (τ ^ (-σ - 1)),
-    ContinuousLinearEquiv.symm_apply_apply,
-    sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply,
-    ContinuousLinearEquiv.symm_apply_apply, hx, smul_smul, hστ]
+  simp [← Complex.coe_smul, sectionChartSobolevToLpSection_apply,
+    sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply, hx, smul_smul, hστ]
 
 /-- **Comparing two descriptions of an operator on `L²(E, μ)`.** Let `N` be Balakrishnan's
 integral `(sin (π σ) / π) ∫₀^∞ τ ^ (-σ) B τ dτ` of operators `B τ : H⁰(M; E) → H^{s'}(M; E)` read
@@ -578,9 +574,10 @@ with remainders gaining `r'` orders, for `z` in a set `Λ` containing the negati
 in `H^q(M; E)`, for operators `K : H⁰(M; E) → H^a(M; E)`, `a ≥ 0`, and `K' : H⁰(M; E) → H^c(M; E)`.
 Then `A^{-σ}` is `K` read in `L²(E, μ)` up to an operator `L²(E, μ) → H^{s m}(M; E)`.
 
-For Seeley's parametrices of a positive elliptic operator, `X τ` is the chart quantization of the
-truncated parametrices of the chart symbols at the reciprocal parameter `-τ⁻¹`, and `K` the chart
-quantization of classical symbols of order `-m σ`; this then describes `A^{-σ}` as in
+The intended application takes `X τ` to be the chart quantization of the truncated parametrices of
+the chart symbols at the reciprocal parameter `-τ⁻¹`, and `K` the chart quantization of classical
+symbols of order `-m σ`; neither the identity `hGX` nor the classicality of `K` is established here
+for these parametrices. Once they are, this describes `A^{-σ}` as in
 `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quantization_sub`. -/
 theorem IsSectionClassicalElliptic.exists_negPow_eq_sub_of_integral_eq_sub
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)

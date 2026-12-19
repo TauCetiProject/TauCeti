@@ -387,7 +387,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quan
   subst hm'
   -- The sum `Q` of the chart quantizations of the `aᵢ` is classical of order `-m σ`.
   set Q := ∑ i, (c i).sectionChartQuantization (hc i) (s i) (s' i) (θ i) (ψ₀ i) (hθ i) (hψ₀ i)
-    (a i) with hQdef
+    (a i)
   have hQ : Q ∈ sectionClassicalPseudodifferentialOperators (-(m * σ)) :=
     Submodule.sum_mem _ fun i _ ↦
       (c i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (hc i) (s i)
@@ -406,9 +406,9 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quan
     F (ContMDiffSection.toLp 2 μ u)) hS
   simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp] at hEq
-  rw [hEq, hQu, sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
-    ContinuousLinearMap.comp_apply, sectionChartSobolevToLpSection_sectionChartSobolevInclusion,
-    hQdef, LinearMap.sum_apply]
+  simp only [hEq, hQu, sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
+    ContinuousLinearMap.comp_apply, sectionChartSobolevToLpSection_sectionChartSobolevInclusion, Q,
+    LinearMap.sum_apply]
 
 end IsSectionClassicalElliptic
 
