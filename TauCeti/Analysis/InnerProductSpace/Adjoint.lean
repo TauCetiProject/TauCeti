@@ -419,14 +419,6 @@ theorem norm_compAdjointL_apply_le (T S : V →L[𝕜] W) : ‖compAdjointL T S�
 
 end RealAdjoint
 
-/-- Operator-norm bound `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`. -/
-theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
-    [SeminormedAddCommGroup H] [NormedSpace 𝕜 H] [CompleteSpace E] [CompleteSpace F]
-    (P : E →L[𝕜] F) (T : H →L[𝕜] F) (Q : G →L[𝕜] H) : ‖P† ∘L T ∘L Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖ := by
-  calc ‖P† ∘L T ∘L Q‖ ≤ ‖P†‖ * (‖T‖ * ‖Q‖) := (opNorm_comp_le _ _).trans <|
-        mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
-    _ = ‖P‖ * ‖T‖ * ‖Q‖ := by rw [adjoint.norm_map]; ring
-
 /-- An extended operator-norm bound `‖T‖ₑ ≤ M` bounds the adjoint pointwise:
 `‖T† v‖ ≤ M * ‖v‖`. -/
 theorem norm_adjoint_apply_le_of_enorm_le [CompleteSpace E] [CompleteSpace F] {T : E →L[𝕜] F}

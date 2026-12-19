@@ -125,6 +125,27 @@ theorem compression_one (V : F →ₗᵢ[𝕜] E) :
     (1 : E →L[𝕜] E).compression V.toContinuousLinearMap = 1 := by
   rw [compression_def, one_def, id_comp, LinearIsometry.adjoint_comp_self]
 
+/-- Operator-norm bound `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`. -/
+theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
+    (P : E →L[𝕜] F) (T : H →L[𝕜] F) (Q : G →L[𝕜] H) :
+    ‖adjoint P ∘L T ∘L Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖ := by
+  calc
+    _ ≤ ‖adjoint P‖ * (‖T‖ * ‖Q‖) := (opNorm_comp_le _ _).trans <|
+      mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
+    _ = _ := by rw [adjoint.norm_map]; ring
+
+/-- Compression along a linear isometry does not increase the operator norm. -/
+theorem norm_compression_le (V : F →ₗᵢ[𝕜] E) :
+    ‖A.compression V.toContinuousLinearMap‖ ≤ ‖A‖ := by
+  have hV := V.norm_toContinuousLinearMap_le
+  rw [compression_def]
+  calc
+    _ ≤ ‖V.toContinuousLinearMap‖ * ‖A‖ * ‖V.toContinuousLinearMap‖ :=
+      norm_adjoint_comp_comp_le _ _ _
+    _ ≤ 1 * ‖A‖ * 1 := by gcongr
+    _ = _ := by simp
+
 /-- Compressing in two steps is compressing along the composite. -/
 theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
     [CompleteSpace G] (Y : G →L[𝕜] F) :

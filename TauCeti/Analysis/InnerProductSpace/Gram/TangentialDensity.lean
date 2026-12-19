@@ -6,11 +6,10 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Subspace
-public import TauCeti.LinearAlgebra.BilinearForm.DetRatio
+public import TauCeti.Analysis.InnerProductSpace.Gram.Compression
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Compression
-import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # Metric tangential area density
@@ -24,7 +23,7 @@ planes of a fixed dimension, this factor differs from one by at most a constant 
 public noncomputable section
 
 open ContinuousLinearMap Module
-open scoped InnerProductSpace
+open scoped InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -39,22 +38,22 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
             |√(LinearMap.BilinForm.detRatio (innerₗ S)
               (LinearMap.BilinForm.comp (innerₗ E) S.subtype (A.toLinearMap.comp S.subtype))) - 1| ≤
                 C * ‖A - 1‖ := by
-  obtain ⟨ε₀, C, hε₀, hC, hbound⟩ := exists_pos_abs_sqrt_det_sub_one_le (EuclideanSpace ℝ (Fin r))
-  refine ⟨ε₀, C, hε₀, hC, fun E _ _ _ S _ hr A hA ↦ ?_⟩
+  let F := EuclideanSpace ℝ (Fin r)
+  have hdet₁ : (1 : F →L[ℝ] F).det = 1 := by
+    rw [one_def, ContinuousLinearMap.det, coe_id, LinearMap.det_id]
+  have hdiff : ContDiffAt ℝ 1 (fun L : F →L[ℝ] F ↦ √L.det) 1 :=
+    (Real.contDiffAt_sqrt (hdet₁.trans_ne one_ne_zero)).comp _ contDiff_det.contDiffAt
+  obtain ⟨C, hC, hbig⟩ := (hdiff.differentiableAt one_ne_zero).isBigO_sub.exists_pos
+  obtain ⟨ρ, hρ, hbound⟩ := Metric.eventually_nhds_iff.mp (Asymptotics.isBigOWith_iff.mp hbig)
+  refine ⟨ρ / 2, C, half_pos hρ, hC, fun E _ _ _ S _ hr A hA ↦ ?_⟩
   let e : S ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin r) :=
     ((stdOrthonormalBasis ℝ S).reindex (finCongr hr)).repr
   let X := S.subtypeₗᵢ.comp e.symm.toLinearIsometry
   let L := A.compression X.toContinuousLinearMap
   have hL : ‖L - 1‖ ≤ ‖A - 1‖ := by
     dsimp only [L]
-    rw [← compression_one X, ← compression_sub, compression_def]
-    calc
-      _ ≤ ‖X.toContinuousLinearMap‖ * ‖A - 1‖ * ‖X.toContinuousLinearMap‖ :=
-        norm_adjoint_comp_comp_le _ _ _
-      _ ≤ 1 * ‖A - 1‖ * 1 := mul_le_mul
-        (mul_le_mul_of_nonneg_right X.norm_toContinuousLinearMap_le (norm_nonneg _))
-        X.norm_toContinuousLinearMap_le (norm_nonneg _) (by simp)
-      _ = _ := by simp
+    rw [← compression_one X, ← compression_sub]
+    exact norm_compression_le (A - 1) X
   have hX : X.toContinuousLinearMap = S.subtypeL ∘L
       (e.toContinuousLinearEquiv.symm : EuclideanSpace ℝ (Fin r) →L[ℝ] S) := by
     ext v
@@ -66,23 +65,12 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
       simp
     dsimp only [L]
     rw [hX, compression_comp, compression_def, hAdj, det_conj]
-  have hratio : LinearMap.BilinForm.detRatio (innerₗ S)
-      (LinearMap.BilinForm.comp (innerₗ E) S.subtype (A.toLinearMap.comp S.subtype)) =
-      (A.compression S.subtypeL).det := by
-    let b := stdOrthonormalBasis ℝ S
-    have hb : LinearMap.BilinForm.toMatrix b.toBasis (innerₗ S) = 1 := by
-      ext i j
-      simp [LinearMap.BilinForm.toMatrix_apply, b.inner_eq_ite, Matrix.one_apply]
-    rw [b.toBasis.bilinFormDetRatio_eq_det_bilinFormToMatrix_of_eq_one hb,
-      ContinuousLinearMap.det, ← LinearMap.det_toMatrix b.toBasis]
-    congr 1
-    ext i j
-    simp only [LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.comp_apply,
-      LinearMap.comp_apply, LinearMap.toMatrix_apply, b.coe_toBasis_repr_apply, b.coe_toBasis,
-      b.repr_apply_apply, coe_coe, inner_compression_apply, Submodule.subtype_apply,
-      Submodule.subtypeL_apply, innerₗ_apply_apply]
-  have h := hbound L (hL.trans hA)
-  rw [hdet, ← hratio] at h
+  have hdist : dist L 1 < ρ := by
+    rw [dist_eq_norm]
+    exact (hL.trans hA).trans_lt (half_lt_self hρ)
+  have h : |√L.det - 1| ≤ C * ‖L - 1‖ := by
+    simpa only [hdet₁, Real.sqrt_one, Real.norm_eq_abs] using hbound hdist
+  rw [hdet, ← A.detRatio_innerₗ_comp_eq_det_compression S] at h
   exact h.trans (mul_le_mul_of_nonneg_left hL hC.le)
 
 end TauCeti
