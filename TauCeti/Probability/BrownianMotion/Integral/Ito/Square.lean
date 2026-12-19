@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Formula
 import TauCeti.Probability.BrownianMotion.Predictable
+import TauCeti.Probability.Process.Indistinguishable
 
 /-!
 # The Itô integral of Brownian motion against itself

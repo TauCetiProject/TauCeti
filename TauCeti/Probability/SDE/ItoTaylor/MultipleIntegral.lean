@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
 import TauCeti.Probability.BrownianMotion.Predictable
+import TauCeti.Probability.Process.Indistinguishable
 
 /-!
 # Multiple Itô integrals
@@ -192,7 +193,6 @@ theorem isMultipleItoIntegral_repeated (hW : IsFilteredPreBrownianReal ℱ (W j)
     (hcont : ∀ᵐ ω ∂P, Continuous (W j · ω)) :
     IsMultipleItoIntegral ℱ P W (fun _ _ ↦ 1) [j.succ, j.succ] J ↔
       J ≡ᵐ[P] fun t ω ↦ (W j t ω ^ 2 - t) / 2 := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
   -- `H` is a predictable version of `W j`, the integral for `[j.succ]`
   obtain ⟨H, hH, -, -, hHW⟩ := hW.exists_isStronglyPredictable_isBrownianReal_indist hcont
   have hHW' (T : ℝ≥0) : Function.uncurry H =ᵐ[(timeMeasure T).prod P] Function.uncurry (W j) :=
