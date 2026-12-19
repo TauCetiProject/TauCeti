@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
@@ -27,11 +28,13 @@ set, and the tangent spaces of `Σ` there are maximal subspaces on which the Hes
 positive semidefinite. For a torus this is
 `TauCeti.SmoothTwoForm.IsMomentMap.exists_minimizingManifold_norm_apply_sq`. This file proves the
 nonabelian statement at the critical points `x₀` whose moment value `β = μ x₀` is fixed by the
-coadjoint action (`exists_minimizingManifold_momentNormSq_of_coadjoint_eq`, in the namespace
-`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). This is the local case of Kirwan's argument: at a
-critical point with value `β`, the symplectic cross-section along the image of `ad β` is a
-Hamiltonian space of the stabilizer `G_β`, on which the restriction of `β` to the Lie algebra of
-`G_β` is fixed by the coadjoint action of `G_β`.
+coadjoint action (`exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace`, in the
+namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). Its local form
+(`exists_minimizingManifold_momentNormSq_of_adjoint_eq`) only needs `K β` to be fixed by the
+adjoint action, and `K` need not be `Ad`-equivariant there. Central values are the local case of
+Kirwan's argument: at a critical point with value `β`, the symplectic cross-section along the
+image of `ad β` is a Hamiltonian space of the stabilizer `G_β`, on which the restriction of `β` to
+the Lie algebra of `G_β` is fixed by the coadjoint action of `G_β`.
 
 ## The central torus and its weight chart
 
@@ -67,8 +70,9 @@ critical set, and it vanishes only at `β`.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
-* `exists_minimizingManifold_momentNormSq_of_coadjoint_eq`: minimal degeneracy of `‖μ‖²` at a
-  critical point with central value whose nearby critical points share its moment value.
+* `exists_minimizingManifold_momentNormSq_of_adjoint_eq`: minimal degeneracy of `‖μ‖²` at a
+  critical point `x₀` with `K (μ x₀)` fixed by the adjoint action, whose nearby critical points
+  share its moment value.
 * `eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq`: on a compact manifold,
   the critical points near such a point share its moment value.
 * `exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace`: minimal degeneracy at a
@@ -295,11 +299,8 @@ private theorem fderiv_eq_zero_of_mem_coordSubmodule (h : σ.IsEquivariantMoment
     · simp [hθ0 i hi']
     · obtain ⟨h1, h2⟩ := mem_coordSubmodule.1 hz0 i hi'
       exact absurd hi (by simp [h1, h2])
-  have hL : (fderiv ℝ m z).comp (weightRotation θ) = fderiv ℝ m z := by
-    calc (fderiv ℝ m z).comp (weightRotation θ) = fderiv ℝ (m ∘ weightRotation θ) z := by
-          rw [fderiv_comp z (by rwa [hRz]) (weightRotation θ).differentiableAt,
-            ContinuousLinearMap.fderiv, hRz]
-      _ = fderiv ℝ m z := hmR.fderiv_eq
+  have hL : (fderiv ℝ m z).comp (weightRotation θ) = fderiv ℝ m z :=
+    HasFDerivAt.comp_eq_of_eventuallyEq hm.hasFDerivAt (weightRotation θ).hasFDerivAt hRz hmR
   have hR : weightRotation θ (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) =
       -(EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) := by
     ext j <;> by_cases hj : j = k <;> simp [weightRotation_apply_fst, weightRotation_apply_snd,
@@ -563,9 +564,10 @@ private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
 /-- **Minimal degeneracy of the norm square of a nonabelian moment map at a central value.** Let a
 compact Lie group `G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without
 boundary, preserving `σ`, with coadjoint-equivariant moment map `μ`, and let `K : 𝔤* → 𝔤` be
-symmetric, positive definite and `Ad`-equivariant. Let `x₀` be a critical point of
-`f = ‖μ‖² = ⟨μ, K μ⟩` whose value `β = μ x₀` is fixed by the coadjoint action, and suppose that
-the critical points of `f` near `x₀` have moment value `β` (on a compact manifold this is automatic:
+symmetric and positive definite. Let `x₀` be a critical point of `f = ‖μ‖² = ⟨μ, K μ⟩` whose
+value `β = μ x₀` has `K β` fixed by the adjoint action (as when `β` is fixed by the coadjoint
+action and `K` is `Ad`-equivariant), and suppose that the critical points of `f` near `x₀` have
+moment value `β` (in that equivariant case on a compact manifold this is automatic:
 `exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace`). Then there are a map
 `Ψ` from `M` to a Euclidean space and a linear subspace `S` such that `Ψ` is smooth at `x₀` and has
 surjective differential at every point near `x₀`, so that near `x₀` the set `Σ = Ψ⁻¹ S` is a
@@ -579,17 +581,15 @@ submanifold, with tangent space `(dΨ_y)⁻¹ S` at `y`, and:
 
 This is Kirwan's minimal degeneracy near `x₀`, in the form of
 `TauCeti.SmoothTwoForm.IsMomentMap.exists_minimizingManifold_norm_apply_sq` for torus actions. -/
-theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq (h : σ.IsEquivariantMomentMap μ)
+theorem exists_minimizingManifold_momentNormSq_of_adjoint_eq (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
     (hKpos : ∀ ν : Dual ℝ (GroupLieAlgebra I G), ν ≠ 0 → 0 < ν (K ν))
-    (hKG : ∀ (g : G) (ν : Dual ℝ (GroupLieAlgebra I G)),
-      K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν))
     {x₀ : M} (hx₀ : mvfderiv I' (momentNormSq μ K) x₀ = 0)
-    (hβ : ∀ g : G, coadjointRepresentation ℝ I G g (μ x₀) = μ x₀)
+    (hξ : ∀ g : G, adjointRepresentation ℝ I G g (K (μ x₀)) = K (μ x₀))
     (hloc : ∀ᶠ y in 𝓝 x₀, mvfderiv I' (momentNormSq μ K) y = 0 → μ y = μ x₀) :
     ∃ (m : ℕ) (Ψ : M → EuclideanSpace ℝ (Fin m)) (S : Submodule ℝ (EuclideanSpace ℝ (Fin m))),
       ContMDiffAt I' 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) ∞ Ψ x₀ ∧
@@ -602,9 +602,7 @@ theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq (h : σ.IsEquivar
           0 ≤ criticalHessian I' (momentNormSq μ K) y v v) ∧
         finrank ℝ (S.comap (mvfderiv I' Ψ y : TangentSpace I' y →ₗ[ℝ] EuclideanSpace ℝ (Fin m))) +
           manifoldMorseIndex I' (momentNormSq μ K) y = finrank ℝ E' := by
-  -- `K β` is fixed by the adjoint action, and `(K β)_M` vanishes at the critical point `x₀`.
-  have hξ (g : G) : adjointRepresentation ℝ I G g (K (μ x₀)) = K (μ x₀) := by
-    rw [← hKG, hβ g]
+  -- `(K β)_M` vanishes at the critical point `x₀`.
   have hx₀' := (h.toIsMomentMap.mem_criticalPoints_momentNormSq_iff hK
     (hσ.isNondegenerate.nondegenerate_bilinFormAt x₀)).1 (mem_criticalPoints.2 hx₀)
   obtain ⟨n, ψ, α, hx₀ψ, -, hψ, hrot⟩ := h.exists_weightChart_of_adjoint_eq hσ hG hξ hx₀'
@@ -620,13 +618,8 @@ theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq (h : σ.IsEquivar
   have hsrc : ∀ᶠ y in 𝓝 x₀, y ∈ ψ.source := ψ.open_source.mem_nhds hx₀ψ
   -- The differential of `Ψ = e ∘ ψ` is `e ∘ dψ`.
   have hD : ∀ᶠ y in 𝓝 x₀, ∀ v : TangentSpace I' y,
-      mvfderiv I' (fun x ↦ e (ψ x)) y v = e (mvfderiv I' ψ y v) := by
-    filter_upwards [hsrc] with y hy v
-    have hcomp := mvfderiv_comp_apply y (g := fun z ↦ e z) e.differentiableAt.mdifferentiableAt
-      (ψ.mdifferentiableAt (by simp) hy) v
-    rw [TauCeti.mvfderiv_eq_fderiv_apply, e.fderiv] at hcomp
-    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply ψ y v, NormedSpace.fromTangentSpace_apply]
-    exact hcomp
+      mvfderiv I' (fun x ↦ e (ψ x)) y v = e (mvfderiv I' ψ y v) :=
+    Filter.Eventually.of_forall fun y v ↦ e.mvfderiv_comp_apply ψ y v
   refine ⟨_, fun x ↦ e (ψ x), S, e.contDiff.contMDiff.contMDiffAt.comp x₀
       (ψ.contMDiffOn_toFun.contMDiffAt (ψ.open_source.mem_nhds hx₀ψ)), ?_, ?_, ?_, ?_⟩
   · filter_upwards [hsrc, hD] with y hy hDy z
@@ -708,9 +701,11 @@ theorem eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq [Co
   exact (hKpos _ (sub_ne_zero.2 hne)).ne' hφy
 
 /-- **Minimal degeneracy of the norm square of a nonabelian moment map at a central value, on a
-compact manifold.** The conclusion of `exists_minimizingManifold_momentNormSq_of_coadjoint_eq`,
-in this namespace, without its condition on nearby critical points, which holds on a compact
-manifold by `eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq`. -/
+compact manifold.** Let `K` be `Ad`-equivariant and `β = μ x₀` be fixed by the coadjoint action,
+so that `K β` is fixed by the adjoint action. Then the conclusion of
+`exists_minimizingManifold_momentNormSq_of_adjoint_eq`, in this namespace, holds without its
+condition on nearby critical points, which holds on a compact manifold by
+`eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq`. -/
 theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace [CompactSpace M]
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -733,7 +728,8 @@ theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace [
           0 ≤ criticalHessian I' (momentNormSq μ K) y v v) ∧
         finrank ℝ (S.comap (mvfderiv I' Ψ y : TangentSpace I' y →ₗ[ℝ] EuclideanSpace ℝ (Fin m))) +
           manifoldMorseIndex I' (momentNormSq μ K) y = finrank ℝ E' :=
-  h.exists_minimizingManifold_momentNormSq_of_coadjoint_eq hσ hG hK hKpos hKG hx₀ hβ
+  h.exists_minimizingManifold_momentNormSq_of_adjoint_eq hσ hG hK hKpos hx₀
+    (fun g ↦ by rw [← hKG, hβ g])
     (h.eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq hσ.isNondegenerate hG hK
       hKpos hKG hβ)
 
