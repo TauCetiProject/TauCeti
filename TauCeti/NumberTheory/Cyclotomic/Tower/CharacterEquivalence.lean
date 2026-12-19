@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
+
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The cyclotomic tower character and principal units
@@ -18,14 +19,13 @@ full cyclotomic tower is topologically isomorphic to the group of p-adic units. 
 when the image contains the principal units of depth `f`, the corresponding subgroup of the
 cyclotomic tower Galois group is topologically isomorphic to those principal units. A chosen
 principal unit of exact depth parameterizes this subgroup by the additive p-adic integers.
-The results over the p-adic rationals are instances of these constructions.
+The p-adic-rational results follow by instantiating the general constructions using the
+surjectivity of the absolute character over `ℚ_p`.
 -/
 
 public section
 
 namespace TauCeti
-
-section General
 
 variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [Field L] [Algebra K L]
   [∀ n, HasEnoughRootsOfUnity L (p ^ n)]
@@ -70,24 +70,26 @@ include hK
 of tower automorphisms lying above them is topologically isomorphic to the principal units. -/
 noncomputable def cyclotomicTowerPrincipalCharacterEquiv : H ≃ₜ* unitsPrincipal p f := by
   haveI : CompactSpace H := compactSpacePrincipalComap p K L
-  refine ContinuousMulEquiv.ofBijectiveOfCompact ((χ).subgroupComap (unitsPrincipal p f)) ?_ ?_
-  · exact ((continuous_cyclotomicTowerCharacter p K L).comp continuous_subtypeVal).subtype_mk _
-  · refine ⟨MonoidHom.subgroupComap_injective _ _ (cyclotomicTowerCharacter_injective p K L),
-      fun u ↦ ?_⟩
-    have hu : (u : ℤ_[p]ˣ) ∈ (χ).range := by
-      rw [range_cyclotomicTowerCharacter]
-      exact hK u.property
-    obtain ⟨σ, hσ⟩ := hu
-    exact ⟨⟨σ, Subgroup.mem_comap.mpr (by rw [hσ]; exact u.property)⟩, Subtype.ext hσ⟩
+  let c : (F ≃ₐ[K] F) →ₜ* ℤ_[p]ˣ := ⟨χ, continuous_cyclotomicTowerCharacter p K L⟩
+  refine ContinuousMulEquiv.ofBijectiveOfCompact (c.subgroupComap (unitsPrincipal p f))
+    (ContinuousMonoidHom.continuous _) ?_
+  refine ⟨MonoidHom.subgroupComap_injective _ _ (cyclotomicTowerCharacter_injective p K L),
+    fun u ↦ ?_⟩
+  have hu : (u : ℤ_[p]ˣ) ∈ (χ).range := by
+    rw [range_cyclotomicTowerCharacter]
+    exact hK u.property
+  obtain ⟨σ, hσ⟩ := hu
+  exact ⟨⟨σ, Subgroup.mem_comap.mpr (by rw [hσ]; exact u.property)⟩, Subtype.ext hσ⟩
 
 /-- The equivalence on the principal-depth subgroup is given by the tower character. -/
 @[simp]
 theorem cyclotomicTowerPrincipalCharacterEquiv_apply (σ : H) :
     (cyclotomicTowerPrincipalCharacterEquiv p K L hK σ : ℤ_[p]ˣ) = χ σ := by
   have : CompactSpace H := compactSpacePrincipalComap p K L
+  let c : (F ≃ₐ[K] F) →ₜ* ℤ_[p]ˣ := ⟨χ, continuous_cyclotomicTowerCharacter p K L⟩
   exact (congrArg Subtype.val
     (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) σ)).trans
-      ((χ).subgroupComap_apply_coe (unitsPrincipal p f) σ)
+      (c.subgroupComap_apply_coe (unitsPrincipal p f) σ)
 
 /-- The inverse of the principal-depth equivalence has the prescribed character. -/
 @[simp high] -- Simplify the inverse before expanding `cyclotomicTowerCharacter_apply`.
@@ -167,94 +169,5 @@ theorem cyclotomicTowerPrincipalParameterizationOfLe_character_one (hf : 0 < f)
     χ (cyclotomicTowerPrincipalParameterizationOfLe p K L hK hf hf₂ hw hw'
       (Multiplicative.ofAdd 1)) = w := by
   rw [cyclotomicTowerPrincipalParameterizationOfLe_character, principalUnitsEquiv_ofAdd_one]
-
-end General
-
-section RatPadic
-
-variable (p : ℕ) [Fact p.Prime] (L : Type*) [Field L] [Algebra ℚ_[p] L]
-  [∀ n, HasEnoughRootsOfUnity L (p ^ n)]
-
-local notation "F" => cyclotomicTower p ℚ_[p] L
-
-/-- Over the p-adic rationals the full cyclotomic tower has Galois group
-topologically isomorphic to the group of p-adic units. -/
-noncomputable def cyclotomicTowerCharacterEquivRatPadic : (F ≃ₐ[ℚ_[p]] F) ≃ₜ* ℤ_[p]ˣ :=
-  cyclotomicTowerCharacterEquiv p ℚ_[p] L (surjective_localCyclotomicCharacter_ratPadic p)
-
-/-- Evaluation of the character equivalence over the p-adic rationals. -/
-@[simp]
-theorem cyclotomicTowerCharacterEquivRatPadic_apply (σ : F ≃ₐ[ℚ_[p]] F) :
-    cyclotomicTowerCharacterEquivRatPadic p L σ = cyclotomicTowerCharacter p ℚ_[p] L σ :=
-  cyclotomicTowerCharacterEquiv_apply p ℚ_[p] L _ σ
-
-/-- The inverse equivalence over the p-adic rationals has the prescribed character. -/
-@[simp high] -- Simplify the inverse before expanding `cyclotomicTowerCharacter_apply`.
-theorem cyclotomicTowerCharacter_cyclotomicTowerCharacterEquivRatPadic_symm (u : ℤ_[p]ˣ) :
-    cyclotomicTowerCharacter p ℚ_[p] L ((cyclotomicTowerCharacterEquivRatPadic p L).symm u) = u :=
-  cyclotomicTowerCharacter_cyclotomicTowerCharacterEquiv_symm p ℚ_[p] L _ u
-
-private theorem unitsPrincipal_le_ratPadic_range (f : ℕ) :
-    unitsPrincipal p f ≤ (localCyclotomicCharacter p ℚ_[p]).range := by
-  rw [MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_ratPadic p)]
-  exact le_top
-
-/-- A chosen principal unit of exact depth gives a continuous embedding of the additive
-p-adic integers into the Galois group of the full cyclotomic tower over the p-adic rationals. -/
-noncomputable def cyclotomicTowerPrincipalParameterization {f : ℕ} (hf : 0 < f)
-    (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
-    (hw' : w ∉ unitsPrincipal p (f + 1)) :
-    Multiplicative ℤ_[p] →ₜ* (F ≃ₐ[ℚ_[p]] F) :=
-  cyclotomicTowerPrincipalParameterizationOfLe p ℚ_[p] L
-    (unitsPrincipal_le_ratPadic_range p f) hf hf₂ hw hw'
-
-/-- The parameterized automorphism has the prescribed principal-unit character. -/
-theorem cyclotomicTowerPrincipalParameterization_character {f : ℕ} (hf : 0 < f)
-    (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
-    (hw' : w ∉ unitsPrincipal p (f + 1)) (z : Multiplicative ℤ_[p]) :
-    cyclotomicTowerCharacter p ℚ_[p] L
-      (cyclotomicTowerPrincipalParameterization p L hf hf₂ hw hw' z) =
-      (principalUnitsEquiv hf hf₂ hw hw' z : ℤ_[p]ˣ) :=
-  cyclotomicTowerPrincipalParameterizationOfLe_character p ℚ_[p] L _ hf hf₂ hw hw' z
-
-/-- Evaluation of the parameterization over the p-adic rationals through the character
-equivalence. -/
-@[simp]
-theorem cyclotomicTowerPrincipalParameterization_apply {f : ℕ} (hf : 0 < f)
-    (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
-    (hw' : w ∉ unitsPrincipal p (f + 1)) (z : Multiplicative ℤ_[p]) :
-    cyclotomicTowerPrincipalParameterization p L hf hf₂ hw hw' z =
-      (cyclotomicTowerCharacterEquivRatPadic p L).symm
-        (principalUnitsEquiv hf hf₂ hw hw' z : ℤ_[p]ˣ) := by
-  apply cyclotomicTowerCharacter_injective p ℚ_[p] L
-  rw [cyclotomicTowerPrincipalParameterization_character,
-    cyclotomicTowerCharacter_cyclotomicTowerCharacterEquivRatPadic_symm]
-
-/-- The principal-unit parameterization is injective. -/
-theorem cyclotomicTowerPrincipalParameterization_injective {f : ℕ} (hf : 0 < f)
-    (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
-    (hw' : w ∉ unitsPrincipal p (f + 1)) :
-    Function.Injective (cyclotomicTowerPrincipalParameterization p L hf hf₂ hw hw') :=
-  cyclotomicTowerPrincipalParameterizationOfLe_injective p ℚ_[p] L _ hf hf₂ hw hw'
-
-/-- The parameterization has precisely the Galois subgroup whose character has principal
-depth at least f as its image. -/
-theorem cyclotomicTowerPrincipalParameterization_range {f : ℕ} (hf : 0 < f)
-    (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
-    (hw' : w ∉ unitsPrincipal p (f + 1)) :
-    (cyclotomicTowerPrincipalParameterization p L hf hf₂ hw hw').toMonoidHom.range =
-      (unitsPrincipal p f).comap (cyclotomicTowerCharacter p ℚ_[p] L) :=
-  cyclotomicTowerPrincipalParameterizationOfLe_range p ℚ_[p] L _ hf hf₂ hw hw'
-
-/-- At the additive generator one, the parameterized Galois element has character w. -/
-theorem cyclotomicTowerPrincipalParameterization_character_one {f : ℕ} (hf : 0 < f)
-    (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
-    (hw' : w ∉ unitsPrincipal p (f + 1)) :
-    cyclotomicTowerCharacter p ℚ_[p] L
-      (cyclotomicTowerPrincipalParameterization p L hf hf₂ hw hw'
-        (Multiplicative.ofAdd 1)) = w := by
-  rw [cyclotomicTowerPrincipalParameterization_character, principalUnitsEquiv_ofAdd_one]
-
-end RatPadic
 
 end TauCeti
