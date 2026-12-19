@@ -140,13 +140,13 @@ theorem Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le {W X : Type*}
   refine ⟨fun hp v ↦ ?_, fun hp ↦ ?_⟩
   · obtain ⟨_, ⟨x, hx, rfl⟩, hle⟩ :=
       ((Dual.eval ℝ W v).convexOn convex_univ).exists_ge_of_mem_convexHull (subset_univ _) hp
-    exact ⟨x, hx, hle⟩
+    exact ⟨x, hx, by rwa [Dual.eval_apply, Dual.eval_apply] at hle⟩
   -- The family and `p` vanish on the common kernel `K` of the family, and `W ⧸ K` embeds in
   -- `s → ℝ`, so it is finite-dimensional.
   have : Finite s := hs.to_subtype
   let K := LinearMap.ker (LinearMap.pi fun x : s ↦ ν x)
-  have hK (x : X) (hx : x ∈ s) : K ≤ LinearMap.ker (ν x) := fun v hv ↦
-    congr_fun (LinearMap.mem_ker.1 hv) ⟨x, hx⟩
+  have hK (x : X) (hx : x ∈ s) : K ≤ LinearMap.ker (ν x) :=
+    (LinearMap.ker_pi _).le.trans (iInf_le (fun y : s ↦ LinearMap.ker (ν y)) ⟨x, hx⟩)
   have hpK : K ≤ LinearMap.ker p := fun v hv ↦ by
     obtain ⟨x, hx, h⟩ := hp v
     obtain ⟨y, hy, h'⟩ := hp (-v)
@@ -185,7 +185,8 @@ theorem Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le' {W X : Type*
     {ν : X → StrongDual ℝ W} {p : StrongDual ℝ W} :
     p ∈ convexHull ℝ (ν '' s) ↔ ∀ v, ∃ x ∈ s, p v ≤ ν x v := by
   -- Forgetting continuity is an injective linear map to `Dual ℝ W`, which commutes with hulls.
-  let e : StrongDual ℝ W →ₗ[ℝ] Dual ℝ W := ContinuousLinearMap.coeLM ℝ
-  have he : Function.Injective e := ContinuousLinearMap.coe_injective
-  rw [← he.mem_set_image, e.image_convexHull, image_image]
-  exact hs.mem_convexHull_image_iff_forall_exists_apply_le
+  let e := topDualPairing ℝ W
+  have he : Function.Injective e := topDualPairing_injective
+  rw [← he.mem_set_image, e.image_convexHull, image_image,
+    hs.mem_convexHull_image_iff_forall_exists_apply_le]
+  simp only [e, topDualPairing_apply]

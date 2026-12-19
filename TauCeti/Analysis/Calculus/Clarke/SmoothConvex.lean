@@ -67,8 +67,8 @@ theorem TauCeti.limsup_slope_le_clarkeDirDeriv :
   have hφ : Tendsto (fun t : ℝ ↦ (x, t)) (𝓝[>] 0) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) :=
     tendsto_const_nhds.prodMk tendsto_id
   rw [TauCeti.clarkeDirDeriv_def]
-  exact limsup_le_limsup_of_le
-    (u := fun p : E × ℝ ↦ (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal)) hφ
+  exact hφ.limsup_comp_le_limsup
+    (u := fun p : E × ℝ ↦ (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal))
 
 /-- A limit `d` of the difference quotients `(f (x + t • v) - f x) / t` as `t ↓ 0` is at most
 Clarke's generalized directional derivative `f°(x; v)`. -/
