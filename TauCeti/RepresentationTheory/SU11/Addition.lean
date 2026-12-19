@@ -65,7 +65,7 @@ namespace TauCeti.SU11
 /-- The circle `ℝ / 2πℤ` carrying the angle `φ`. -/
 local notation "𝕋" => AddCircle (2 * π)
 
-local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+local instance additionTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-- **The Euler angles of a product.** If `b_{t₁} g(φ, t₂, 0) = g(α, t, γ)` then
 `cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`. -/
