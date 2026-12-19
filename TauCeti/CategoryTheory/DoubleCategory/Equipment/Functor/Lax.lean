@@ -39,6 +39,13 @@ composition of lax double functors (`id_restrictIso`, `comp_restrictIso_hom`).
 * `TauCeti.LaxDoubleFunctor.isStronglyCartesian_mapLooseArrow_map`: `F.mapLooseArrow` preserves
   strongly cartesian morphisms for `srcTgt`.
 
+* `TauCeti.LaxDoubleFunctor.mapCell_eq_vcomp_mapGlobular_lift`: factor mapped cells through
+  mapped globular lifts and restriction cells.
+* `TauCeti.LaxDoubleFunctor.mapCell_injective` and `mapCell_surjective`: transfer faithfulness
+  and fullness on globular hom-categories to each cell type with fixed frames.
+* `TauCeti.LaxDoubleFunctor.faithful_mapLooseArrow` and `full_mapLooseArrow`: transfer
+  faithfulness and fullness on tight and globular hom-categories to loose-arrow categories.
+
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
@@ -670,5 +677,83 @@ theorem comp_restrictIso_hom (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E 
   exact hl.trans hr.symm
 
 end RestrictIso
+
+section Equipments
+
+variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
+  {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
+  [IsEquipment D] [IsEquipment E]
+
+omit [IsEquipment E] in
+/-- Express the action of a lax double functor on any cell `α` via its action on the globular lift
+of `α` through the chosen restriction of its codomain. -/
+theorem mapCell_eq_vcomp_mapGlobular_lift (F : LaxDoubleFunctor D E)
+    {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    let R := Restriction.ofCompanionConjoint (Companion.choose f) n (Conjoint.choose g)
+    F.mapCell α =
+      vcomp (F.mapGlobular (R.lift α (Category.id_comp f) (Category.id_comp g)))
+        (F.mapCell R.cell) (Category.id_comp _) (Category.id_comp _) := by
+  intro R
+  rw [PrelaxDoubleFunctor.mapGlobular_vcomp, R.lift_vcomp]
+
+/-- A lax double functor between equipments that is faithful on `LooseHom a b` is injective on
+every cell type with domain `m : Loose a b` and fixed tight frames. -/
+theorem mapCell_injective (F : LaxDoubleFunctor D E)
+    {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+    [(F.mapHomFunctor a b).Faithful] :
+    Function.Injective (F.mapCell (m := m) (n := n) (f := f) (g := g)) := by
+  intro α β h
+  let R := Restriction.ofCompanionConjoint (Companion.choose f) n (Conjoint.choose g)
+  have hEq := (F.mapCell_eq_vcomp_mapGlobular_lift α).symm.trans
+    (h.trans (F.mapCell_eq_vcomp_mapGlobular_lift β))
+  have hglob := (F.mapHomFunctor a b).map_injective
+    (IsCartesianCell.vcomp_ext (F.mapCell R.cell) (Category.id_comp _) (Category.id_comp _) hEq)
+  have h1 := congrArg (fun ξ => vcomp ξ R.cell (Category.id_comp f) (Category.id_comp g)) hglob
+  exact (R.lift_vcomp α (Category.id_comp f) (Category.id_comp g)).symm.trans
+    (h1.trans (R.lift_vcomp β (Category.id_comp f) (Category.id_comp g)))
+
+/-- A lax double functor between equipments that is full on `LooseHom a b` is surjective on every
+cell type with domain `m : Loose a b` and fixed tight frames. -/
+theorem mapCell_surjective (F : LaxDoubleFunctor D E)
+    {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+    [(F.mapHomFunctor a b).Full] :
+    Function.Surjective (F.mapCell (m := m) (n := n) (f := f) (g := g)) := by
+  intro β
+  let R := Restriction.ofCompanionConjoint (Companion.choose f) n (Conjoint.choose g)
+  let θ : Globular (F.mapLoose m) (F.mapLoose R.loose) :=
+    (F.mapRestriction R).lift β (Category.id_comp _) (Category.id_comp _)
+  obtain ⟨γ, hγ⟩ := (F.mapHomFunctor a b).map_surjective θ
+  refine ⟨vcomp γ R.cell (Category.id_comp f) (Category.id_comp g), ?_⟩
+  rw [← PrelaxDoubleFunctor.mapGlobular_vcomp, ← mapRestriction_cell F R]
+  exact (congrArg (fun ξ => vcomp ξ (F.mapRestriction R).cell
+      (Category.id_comp _) (Category.id_comp _)) hγ).trans
+    ((F.mapRestriction R).lift_vcomp β (Category.id_comp _) (Category.id_comp _))
+
+/-- A lax double functor between equipments that is faithful on tight arrows and on each globular
+hom-category is faithful on loose-arrow categories. -/
+theorem faithful_mapLooseArrow (F : LaxDoubleFunctor D E) [F.toFunctor.Faithful]
+    [∀ a b : D, (F.mapHomFunctor a b).Faithful] : F.mapLooseArrow.Faithful where
+  map_injective {X Y} φ ψ h := by
+    have hl : φ.left = ψ.left := F.toFunctor.map_injective (congrArg LooseArrow.Hom.left h)
+    have hr : φ.right = ψ.right := F.toFunctor.map_injective (congrArg LooseArrow.Hom.right h)
+    refine LooseArrow.Hom.ext hl hr ?_
+    refine F.mapCell_injective ?_
+    rw [PrelaxDoubleFunctor.mapCell_cast]
+    exact LooseArrow.cell_cast_eq_of_eq h
+
+/-- A lax double functor between equipments that is full on tight arrows and on each globular
+hom-category is full on loose-arrow categories. -/
+theorem full_mapLooseArrow (F : LaxDoubleFunctor D E) [F.toFunctor.Full]
+    [∀ a b : D, (F.mapHomFunctor a b).Full] : F.mapLooseArrow.Full where
+  map_surjective {X Y} ψ := by
+    obtain ⟨f, hf⟩ := F.toFunctor.map_surjective ψ.left
+    obtain ⟨g, hg⟩ := F.toFunctor.map_surjective ψ.right
+    obtain ⟨α, hα⟩ := F.mapCell_surjective (ψ.cell.cast hf.symm hg.symm)
+    refine ⟨⟨f, g, α⟩, LooseArrow.Hom.ext' hf hg ?_⟩
+    refine (Cell.cast_eq_iff_heq (F.mapCell α) ψ.cell hf hg).mp ?_
+    exact (congrArg (fun γ => Cell.cast γ hf hg) hα).trans
+      ((Cell.cast_cast ψ.cell hf.symm hg.symm hf hg).trans (Cell.cast_rfl ψ.cell))
+
+end Equipments
 
 end TauCeti.LaxDoubleFunctor

@@ -181,7 +181,8 @@ instance (D E : EquipCat.{u, v, w, x}) : (forget.mapFunctor D E).Faithful := by
 /-- Equivalences in `EquipCat` between bundled equipments correspond identically to equivalences
 between their underlying pseudo double categories in `DblCat`. -/
 -- Exposed so the endpoint 1-cells of `unit` and `counit` compute in their projection statements.
-@[expose]
+@[expose, simps! apply_hom apply_inv apply_unit apply_counit
+  symm_apply_hom symm_apply_inv symm_apply_unit symm_apply_counit]
 def equivalenceEquivDblCat (D E : EquipCat.{u, v, w, x}) :
     Bicategory.Equivalence D E ≃ Bicategory.Equivalence D.toDblCat E.toDblCat where
   toFun e :=
@@ -198,43 +199,6 @@ def equivalenceEquivDblCat (D E : EquipCat.{u, v, w, x}) :
       left_triangle := e.left_triangle }
   left_inv _ := rfl
   right_inv _ := rfl
-
-@[simp]
-theorem equivalenceEquivDblCat_hom {D E : EquipCat.{u, v, w, x}} (e : Bicategory.Equivalence D E) :
-    (equivalenceEquivDblCat D E e).hom = e.hom := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_inv {D E : EquipCat.{u, v, w, x}} (e : Bicategory.Equivalence D E) :
-    (equivalenceEquivDblCat D E e).inv = e.inv := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_unit {D E : EquipCat.{u, v, w, x}} (e : Bicategory.Equivalence D E) :
-    (equivalenceEquivDblCat D E e).unit = e.unit := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_counit {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D E) :
-    (equivalenceEquivDblCat D E e).counit = e.counit := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_symm_hom {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D.toDblCat E.toDblCat) :
-    ((equivalenceEquivDblCat D E).symm e).hom = e.hom := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_symm_inv {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D.toDblCat E.toDblCat) :
-    ((equivalenceEquivDblCat D E).symm e).inv = e.inv := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_symm_unit {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D.toDblCat E.toDblCat) :
-    ((equivalenceEquivDblCat D E).symm e).unit = e.unit := (rfl)
-
-@[simp]
-theorem equivalenceEquivDblCat_symm_counit {D E : EquipCat.{u, v, w, x}}
-    (e : Bicategory.Equivalence D.toDblCat E.toDblCat) :
-    ((equivalenceEquivDblCat D E).symm e).counit = e.counit := (rfl)
 
 end EquipCat
 

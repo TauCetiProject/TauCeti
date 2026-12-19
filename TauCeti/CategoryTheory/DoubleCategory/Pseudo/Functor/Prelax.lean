@@ -242,13 +242,11 @@ theorem faithful_mapHomFunctor (F : PrelaxDoubleFunctor D E) [F.mapLooseArrow.Fa
     have hmap : F.mapLooseArrow.map φ = F.mapLooseArrow.map ψ := by
       rw [mapLooseArrow_map, mapLooseArrow_map]
       refine LooseArrow.Hom.ext' rfl rfl (heq_of_eq ?_)
-      have hαβ : F.mapCell α = F.mapCell β := by
-        rw [F.mapCell_globular α, F.mapCell_globular β]
-        exact congrArg (fun γ => Cell.cast γ (F.map_id a).symm (F.map_id b).symm) h
-      exact hαβ
+      rw [F.mapCell_globular α, F.mapCell_globular β]
+      exact congrArg (fun γ => Cell.cast γ (F.map_id a).symm (F.map_id b).symm) h
     have hφψ : φ = ψ := F.mapLooseArrow.map_injective hmap
     -- Unfold the two globular loose-arrow morphisms and their reflexive frame casts.
-    simpa [φ, ψ] using LooseArrow.cell_cast_eq_of_eq hφψ
+    simpa only [φ, ψ, Cell.cast_rfl] using LooseArrow.cell_cast_eq_of_eq hφψ
 
 /-- If `F.toFunctor` is faithful and `F.mapLooseArrow` is full, then `F` is full on each globular
 hom-category. -/
