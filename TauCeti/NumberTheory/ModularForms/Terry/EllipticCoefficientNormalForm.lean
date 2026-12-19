@@ -36,15 +36,6 @@ theorem mem_compatibleSubspace_iff {A : V →L[ℂ] V} {m : ℕ} {v : V} :
   change (A ^ m) v - v = 0 ↔ (A ^ m) v = v
   exact sub_eq_zero
 /-- Iterating an eigenvector equation raises its eigenvalue to the same power. -/
-theorem iterate_apply_of_apply_eq_smul {A : V →L[ℂ] V} {μ : ℂ} {v : V}
-    (hAv : A v = μ • v) (j : ℕ) : (A.toLinearMap ^ j) v = μ ^ j • v := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-      rw [pow_succ']
-      change A ((A.toLinearMap ^ j) v) = _
-      rw [ih, map_smul, hAv, pow_succ, mul_smul]
-/-- The bundled continuous-linear-map version of `iterate_apply_of_apply_eq_smul`. -/
 theorem continuousLinearMap_pow_apply_of_apply_eq_smul {A : V →L[ℂ] V} {μ : ℂ} {v : V}
     (hAv : A v = μ • v) (j : ℕ) : (A ^ j) v = μ ^ j • v := by
   induction j with
@@ -775,73 +766,81 @@ theorem localCoefficientNormalForm [CompleteSpace V]
   exact ⟨coefficientRelation_of_equivariantOnBall A ξ H r hr hξnorm hH hEquiv,
     exists_normalRadius_taylorCoefficient H r hr hH⟩
 /-- The caller-facing local bridge from an actual analytic weight-`k` germ to its normally
-convergent elliptic coefficient normal form.  Analyticity and automorphy are assumed only as germs
-at the fixed point; the disk radius and every nonvanishing denominator are derived. -/
-theorem exists_localCoefficientNormalForm_of_analyticAt_automorphic [CompleteSpace V]
-    {a b c d τ₀ : ℂ} {k : ℤ} (ρ : V →L[ℂ] V) (F : ℂ → V)
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (hτ₀ : τ₀ ≠ star τ₀)
-    (hunit : (c * τ₀ + d) * (c * star τ₀ + d) = 1)
-    (hξnorm : ‖((c * τ₀ + d)⁻¹) ^ 2‖ = 1)
+convergent elliptic coefficient normal form, for a real special-linear transformation fixing a
+point of the upper half-plane.  Analyticity and automorphy are assumed only as germs at the fixed
+point.  The disk radius, the conjugate fixed point, both nonvanishing denominators, the
+unit-factor identity and the unit norm of the multiplier are all derived. -/
+theorem exists_localCoefficientNormalForm_of_analyticAt_automorphic [CompleteSpace V] {k : ℤ}
+    (γ : SL(2, ℝ)) (τ₀ : ℍ) (ρ : V →L[ℂ] V) (F : ℂ → V)
+    (hfix : complexMobius (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1) (τ₀ : ℂ) = (τ₀ : ℂ))
     (hAnalytic : AnalyticAt ℂ F τ₀)
-    (hF : ∀ᶠ z in 𝓝 τ₀,
-      F (complexMobius a b c d z) = (c * z + d) ^ k • ρ (F z)) :
+    (hF : ∀ᶠ z in 𝓝 (τ₀ : ℂ), F (complexMobius (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1) z) =
+      ((γ 1 0 : ℂ) * z + γ 1 1) ^ k • ρ (F z)) :
     ∃ r : ℝ, 0 < r ∧
-      DifferentiableOn ℂ (localEllipticGauge τ₀ k F) (Metric.ball 0 r) ∧
+      DifferentiableOn ℂ (localEllipticGauge (τ₀ : ℂ) k F) (Metric.ball 0 r) ∧
       Set.EqOn
-        (fun t ↦ localEllipticGauge τ₀ k F (((c * τ₀ + d)⁻¹) ^ 2 * t))
-        (fun t ↦ (c * τ₀ + d) ^ k • ρ (localEllipticGauge τ₀ k F t))
+        (fun t ↦ localEllipticGauge (τ₀ : ℂ) k F
+          ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2 * t))
+        (fun t ↦ ((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ (localEllipticGauge (τ₀ : ℂ) k F t))
         (Metric.ball 0 r) ∧
-      CoefficientRelation ((c * τ₀ + d) ^ k • ρ) (((c * τ₀ + d)⁻¹) ^ 2)
-        (taylorCoefficient (localEllipticGauge τ₀ k F)) ∧
+      CoefficientRelation (((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ)
+        ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2)
+        (taylorCoefficient (localEllipticGauge (τ₀ : ℂ) k F)) ∧
       ∃ R : ENNReal,
-        HasFPowerSeriesOnBall (localEllipticGauge τ₀ k F)
-          (coefficientPowerSeries (taylorCoefficient (localEllipticGauge τ₀ k F))) 0 R ∧
+        HasFPowerSeriesOnBall (localEllipticGauge (τ₀ : ℂ) k F)
+          (coefficientPowerSeries (taylorCoefficient (localEllipticGauge (τ₀ : ℂ) k F))) 0 R ∧
         ∀ {z : ℂ}, z ∈ Metric.eball 0 R →
           Summable fun n : ℕ ↦
-            ‖z ^ n • taylorCoefficient (localEllipticGauge τ₀ k F) n‖ := by
-  let H := localEllipticGauge τ₀ k F
+            ‖z ^ n • taylorCoefficient (localEllipticGauge (τ₀ : ℂ) k F) n‖ := by
+  obtain ⟨-, hfixStar, hτden, hStarDen, hunit⟩ := sl2_fixedPoint_data γ τ₀ hfix
+  have hdet : (γ 0 0 : ℂ) * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
+    have h := γ.property
+    rw [Matrix.det_fin_two] at h
+    exact_mod_cast h
+  have hτ₀ : (τ₀ : ℂ) ≠ star (τ₀ : ℂ) := fun h ↦
+    UpperHalfPlane.im_ne_zero τ₀ (Complex.conj_eq_iff_im.mp h.symm)
+  have hconj : (γ 1 0 : ℂ) * star (τ₀ : ℂ) + γ 1 1 =
+      starRingEnd ℂ ((γ 1 0 : ℂ) * τ₀ + γ 1 1) := by
+    simp
+  have hnorm : ‖(γ 1 0 : ℂ) * τ₀ + γ 1 1‖ = 1 := by
+    rw [hconj, Complex.mul_conj, Complex.ofReal_eq_one, Complex.normSq_eq_norm_sq] at hunit
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp hunit
+  have hξnorm : ‖(((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2‖ = 1 := by
+    rw [norm_pow, norm_inv, hnorm, inv_one, one_pow]
+  let H := localEllipticGauge (τ₀ : ℂ) k F
   have hHa : AnalyticAt ℂ H 0 := localEllipticGauge_analyticAt hτ₀ hAnalytic
   have hHeq : ∀ᶠ t in 𝓝 0,
-      H (((c * τ₀ + d)⁻¹) ^ 2 * t) = (c * τ₀ + d) ^ k • ρ (H t) :=
+      H ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2 * t) = ((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ (H t) :=
     localEllipticGauge_eventually_equivariant ρ F hdet hfix hfixStar hτden hStarDen
       hτ₀ hunit hF
   have hlocal : ∀ᶠ t in 𝓝 (0 : ℂ),
       AnalyticAt ℂ H t ∧
-        H (((c * τ₀ + d)⁻¹) ^ 2 * t) = (c * τ₀ + d) ^ k • ρ (H t) :=
+        H ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2 * t) = ((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ (H t) :=
     hHa.eventually_analyticAt.and hHeq
   rcases Metric.eventually_nhds_iff.mp hlocal with ⟨r, hr, hball⟩
   have hHd : DifferentiableOn ℂ H (Metric.ball 0 r) := by
     intro t ht
     exact (hball (by simpa [Metric.mem_ball] using ht)).1.differentiableAt.differentiableWithinAt
   have hEqOn : Set.EqOn
-      (fun t ↦ H (((c * τ₀ + d)⁻¹) ^ 2 * t))
-      (fun t ↦ (c * τ₀ + d) ^ k • ρ (H t)) (Metric.ball 0 r) := by
+      (fun t ↦ H ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2 * t))
+      (fun t ↦ ((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ (H t)) (Metric.ball 0 r) := by
     intro t ht
     exact (hball (by simpa [Metric.mem_ball] using ht)).2
   refine ⟨r, hr, hHd, hEqOn, ?_⟩
-  exact localCoefficientNormalForm ((c * τ₀ + d) ^ k • ρ)
-    (((c * τ₀ + d)⁻¹) ^ 2) H r hr hξnorm hHd hEqOn
+  exact localCoefficientNormalForm (((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ)
+    ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2) H r hr hξnorm hHd hEqOn
 /-- Every coefficient forced by an order-`m` multiplier belongs to the compatible subspace. -/
 theorem coefficient_mem_compatibleSubspace {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ}
     {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v) (n : ℕ) :
     v n ∈ compatibleSubspace A m :=
   mem_compatibleSubspace_of_coefficient_relation hξ (hv n)
-/-- Powers of an `m`th root only depend on the exponent modulo `m`. -/
-theorem pow_eq_pow_mod {ξ : ℂ} {m n : ℕ} (hξ : ξ ^ m = 1) :
-    ξ ^ n = ξ ^ (n % m) := by
-  conv_lhs => rw [← Nat.mod_add_div n m]
-  rw [pow_add, pow_mul, hξ, one_pow, mul_one]
 /-- The matching Fourier projector recovers every actual Taylor coefficient. -/
 theorem spectralProjection_apply_coefficient {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ}
     {v : ℕ → V} (hξ : IsPrimitiveRoot ξ m) (hm : 0 < m)
     (hv : CoefficientRelation A ξ v) (n : ℕ) :
     spectralProjection A ξ m (n % m) (v n) = v n := by
   apply spectralProjection_apply_of_eigen hm (hξ.ne_zero hm.ne')
-  rw [← pow_eq_pow_mod hξ.pow_eq_one]
+  rw [← _root_.pow_eq_pow_mod n hξ.pow_eq_one]
   exact hv n
 /-- Exact vanishing-order congruence: a coefficient placed in the wrong eigenspace is zero. -/
 theorem coefficient_eq_zero_of_wrong_eigen {A : V →L[ℂ] V} {ξ : ℂ} {m a n : ℕ}
@@ -851,7 +850,7 @@ theorem coefficient_eq_zero_of_wrong_eigen {A : V →L[ℂ] V} {ξ : ℂ} {m a n
   have hm : 0 < m := Nat.zero_lt_of_lt ha
   have hpne : ξ ^ n ≠ ξ ^ a := by
     intro hp
-    have hp' : ξ ^ (n % m) = ξ ^ a := (pow_eq_pow_mod hξ.pow_eq_one).symm.trans hp
+    have hp' : ξ ^ (n % m) = ξ ^ a := (_root_.pow_eq_pow_mod n hξ.pow_eq_one).symm.trans hp
     exact hna (hξ.pow_inj (Nat.mod_lt n hm) ha hp')
   have hs : (ξ ^ n - ξ ^ a) • v n = 0 := by
     rw [sub_smul, ← hv n, ← hva, sub_self]
@@ -930,14 +929,15 @@ theorem residueQuotientGerm_analyticAt [CompleteSpace V] (v : ℕ → V) (m a : 
     (r : NNReal) (hr : 0 < r)
     (hs : Summable fun q : ℕ ↦ ‖residueCoefficients v m a q‖ * (r : ℝ) ^ q) :
     AnalyticAt ℂ (residueQuotientGerm v m a) 0 := by
-  let p := residueQuotientPowerSeries v m a
-  have hs' : Summable fun q : ℕ ↦ ‖p q‖ * (r : ℝ) ^ q := by
-    simpa [p, residueQuotientPowerSeries, coefficientPowerSeries,
-      ContinuousMultilinearMap.norm_mkPiRing] using hs
-  have hle : (r : ENNReal) ≤ p.radius := p.le_radius_of_summable hs'
-  have hpos : 0 < p.radius :=
-    lt_of_lt_of_le (by exact_mod_cast hr) hle
-  exact (p.hasFPowerSeriesOnBall hpos).analyticAt
+  have heq : residueQuotientGerm v m a =
+      fun w : ℂ ↦ ∑' q : ℕ, w ^ q • residueCoefficients v m a q := by
+    funext w
+    rw [residueQuotientGerm, FormalMultilinearSeries.sum]
+    apply tsum_congr
+    intro q
+    simp [residueQuotientPowerSeries, coefficientPowerSeries]
+  rw [heq]
+  exact analyticAt_tsum_of_summable_norm _ r hr hs
 /-- The quotient analytic power series are unique: any coefficient-level residue decomposition
 has precisely the canonical residue coefficients. -/
 theorem residueQuotientPowerSeries_unique (v : ℕ → V) {m a : ℕ} (ha : a < m)
@@ -1013,26 +1013,6 @@ theorem summable_residue_norm (v : ℕ → V) (r : ℝ) {m : ℕ} (hm : 0 < m) (
     simp only [Function.comp_apply, residueCoefficients, pow_add, pow_mul]
   rw [hfun]
   exact hv.comp_injective hi
-/-- A positive normal-convergence radius for the original Taylor series automatically gives a
-positive analytic radius for every residue quotient.  No separate residue summability assumption
-is needed. -/
-theorem residueQuotientGerm_analyticAt_of_normalMajorant [CompleteSpace V]
-    (v : ℕ → V) (r : ℝ) (hr : 0 < r) {m : ℕ} (hm : 0 < m) (a : ℕ)
-    (hv : Summable fun n : ℕ ↦ r ^ n * ‖v n‖) :
-    AnalyticAt ℂ (residueQuotientGerm v m a) 0 := by
-  have hs := summable_residue_norm v r hm a hv
-  have hra : r ^ a ≠ 0 := pow_ne_zero a hr.ne'
-  have hs' : Summable fun q : ℕ ↦ (r ^ m) ^ q * ‖residueCoefficients v m a q‖ := by
-    apply (summable_mul_left_iff hra).mp
-    convert hs using 1
-    ext q
-    ring
-  let R : NNReal := ⟨r ^ m, pow_nonneg hr.le m⟩
-  have hR : 0 < R := by
-    exact_mod_cast pow_pos hr m
-  apply residueQuotientGerm_analyticAt v m a R hR
-  change Summable fun q : ℕ ↦ ‖residueCoefficients v m a q‖ * (r ^ m) ^ q
-  simpa [mul_comm] using hs'
 /-- The same majorant identifies the canonical formal power series of the residue quotient. -/
 theorem residueQuotientGerm_hasFPowerSeriesAt_of_normalMajorant [CompleteSpace V]
     (v : ℕ → V) (r : ℝ) (hr : 0 < r) {m : ℕ} (hm : 0 < m) (a : ℕ)
@@ -1057,6 +1037,14 @@ theorem residueQuotientGerm_hasFPowerSeriesAt_of_normalMajorant [CompleteSpace V
   have hpos : 0 < p.radius := lt_of_lt_of_le (by exact_mod_cast hR) hle
   change HasFPowerSeriesAt p.sum p 0
   exact ⟨p.radius, p.hasFPowerSeriesOnBall hpos⟩
+/-- A positive normal-convergence radius for the original Taylor series automatically gives a
+positive analytic radius for every residue quotient.  No separate residue summability assumption
+is needed. -/
+theorem residueQuotientGerm_analyticAt_of_normalMajorant [CompleteSpace V]
+    (v : ℕ → V) (r : ℝ) (hr : 0 < r) {m : ℕ} (hm : 0 < m) (a : ℕ)
+    (hv : Summable fun n : ℕ ↦ r ^ n * ‖v n‖) :
+    AnalyticAt ℂ (residueQuotientGerm v m a) 0 :=
+  (residueQuotientGerm_hasFPowerSeriesAt_of_normalMajorant v r hr hm a hv).analyticAt
 /-- Native uniqueness of power series upgrades equality of arbitrary analytic quotient germs to
 equality with the canonical residue quotient series.  No coefficient decomposition is assumed. -/
 theorem residueQuotientPowerSeries_unique_of_eventuallyEq [CompleteSpace V]
