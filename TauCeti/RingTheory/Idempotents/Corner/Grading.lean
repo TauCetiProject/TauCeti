@@ -18,6 +18,9 @@ only to make compression an algebra map; in that case compression is a graded su
 
 This construction lets homogeneous central idempotents split a graded algebra into graded
 blocks, while keeping each block's unit equal to its defining idempotent.
+
+A graded algebra map `f : A → B` read in the corner of `B` at `1` (`GradedAlgHom.toCornerOne`)
+preserves degrees; induction along it is extension of scalars along `f`.
 -/
 
 public section
@@ -39,6 +42,32 @@ def grading (𝒜 : ι → Submodule R A) (i : ι) : Submodule R he.Corner where
 @[simp]
 theorem mem_grading_iff (𝒜 : ι → Submodule R A) (i : ι) (x : he.Corner) :
     x ∈ he.grading 𝒜 i ↔ x.val ∈ 𝒜 i := Iff.rfl
+
+/-- The map on corners induced by a graded algebra map preserves degrees. -/
+theorem cornerAlgHom_mem_grading {B : Type*} [Semiring B] [Algebra R B]
+    {𝒜 : ι → Submodule R A} {ℬ : ι → Submodule R B} {e' : B} (he' : IsIdempotentElem e')
+    (f : A →ₐ[R] B) (hf : ∀ ⦃i : ι⦄ ⦃a : A⦄, a ∈ 𝒜 i → f a ∈ ℬ i)
+    (heq : f e = e') {i : ι} {a : he.Corner} (ha : a ∈ he.grading 𝒜 i) :
+    he.cornerAlgHom he' f heq a ∈ he'.grading ℬ i := by
+  rw [mem_grading_iff, val_cornerAlgHom_apply]
+  exact hf ((he.mem_grading_iff 𝒜 i a).1 ha)
+
+section GradedRing
+
+variable [AddMonoid ι] [DecidableEq ι] {σ : Type*} [SetLike σ A] [AddSubmonoidClass σ A]
+  (𝒜 : ι → σ) [GradedRing 𝒜]
+
+/-- Every homogeneous component of a corner element remains in the corner. -/
+theorem decompose_mem_corner (he₀ : e ∈ 𝒜 0) (i : ι) (x : he.Corner) :
+    (DirectSum.decompose 𝒜 x.val i : A) ∈ Subsemigroup.corner e := by
+  apply (Subsemigroup.mem_corner_iff he).mpr
+  constructor
+  · simpa only [he.mul_corner_val] using
+      (DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 he₀ (b := x.val) (j := i)).symm
+  · simpa only [he.corner_val_mul] using
+      (DirectSum.coe_decompose_mul_of_right_mem_zero 𝒜 he₀ (a := x.val) (i := i)).symm
+
+end GradedRing
 
 variable [AddMonoid ι] (𝒜 : ι → Submodule R A)
   (he₀ : e ∈ 𝒜 0)
@@ -86,16 +115,6 @@ variable [DecidableEq ι] [GradedAlgebra 𝒜]
 
 include he₀
 
-/-- Every homogeneous component of a corner element remains in the corner. -/
-theorem decompose_mem_corner (i : ι) (x : he.Corner) :
-    (DirectSum.decompose 𝒜 x.val i : A) ∈ Subsemigroup.corner e := by
-  apply (Subsemigroup.mem_corner_iff he).mpr
-  constructor
-  · simpa only [he.mul_corner_val] using
-      (DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 he₀ (b := x.val) (j := i)).symm
-  · simpa only [he.corner_val_mul] using
-      (DirectSum.coe_decompose_mul_of_right_mem_zero 𝒜 he₀ (a := x.val) (i := i)).symm
-
 /-- The pieces inherited by a corner at a degree-zero idempotent form an internal direct sum. -/
 theorem isInternal_grading : DirectSum.IsInternal (he.grading 𝒜) :=
   -- The nonunital subsemiring inclusion has the same underlying subtype as the corner ring.
@@ -140,3 +159,28 @@ theorem surjective_compressGradedAlgHom_on_piece (hc : IsMulCentral e) (i : ι)
   ⟨x.val, hx, he.compressAlgHom_val R hc x⟩
 
 end IsIdempotentElem
+
+namespace GradedAlgHom
+
+variable {R A B ι : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A]
+  [Algebra R B] [DecidableEq ι] [AddMonoid ι] {𝒜 : ι → Submodule R A} {ℬ : ι → Submodule R B}
+  [GradedAlgebra 𝒜] [GradedAlgebra ℬ] (f : 𝒜 →ₐᵍ[R] ℬ)
+
+/-- A graded algebra map `f : A → B`, read in the corner of `B` at the idempotent `1`. Induction
+along it, in the sense of maps into corner rings, is extension of scalars along `f`. -/
+def toCornerOne : A →ₐ[R] (IsIdempotentElem.one : IsIdempotentElem (1 : B)).Corner :=
+  (IsIdempotentElem.one.compressAlgHom R (Set.mem_center_iff.mp Set.one_mem_center)).comp
+    f.toAlgHom
+
+@[simp]
+theorem val_toCornerOne_apply (a : A) : (f.toCornerOne a).val = f a := by
+  rw [toCornerOne, AlgHom.comp_apply, IsIdempotentElem.val_compressAlgHom, one_mul,
+    GradedAlgHom.coe_toAlgHom]
+
+/-- `GradedAlgHom.toCornerOne` preserves degrees. -/
+theorem toCornerOne_mem_grading ⦃i : ι⦄ ⦃a : A⦄ (ha : a ∈ 𝒜 i) :
+    f.toCornerOne a ∈ IsIdempotentElem.one.grading ℬ i := by
+  rw [IsIdempotentElem.mem_grading_iff, val_toCornerOne_apply]
+  exact f.map_mem ha
+
+end GradedAlgHom

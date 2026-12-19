@@ -113,7 +113,7 @@ theorem extensionBasis_repr_natAdd_of_mem (p : Submodule R V) (bp : Basis (Fin m
     (bq : Basis (Fin n) R (V ⧸ p)) (x : V) (hx : x ∈ p) (j : Fin n) :
     (extensionBasis p bp bq).repr x (Fin.natAdd m j) = 0 := by
   rw [extensionBasis_repr_natAdd, Submodule.mkQ_apply,
-    (Submodule.Quotient.mk_eq_zero p).mpr hx, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    (Submodule.Quotient.mk_eq_zero p).mpr hx, map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 section Matrix
 

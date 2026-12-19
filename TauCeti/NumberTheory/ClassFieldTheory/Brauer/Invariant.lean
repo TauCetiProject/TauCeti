@@ -329,7 +329,7 @@ theorem brRes_surjective : Function.Surjective (brRes K L σ) := by
   have := finite_of_valuativeExtension K L
   have hn : (Module.finrank K L : ℤ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
   intro y
-  obtain ⟨q, hq⟩ := DivisibleBy.surjective_smul _ ℤ hn (invMap L y)
+  obtain ⟨q, hq⟩ := IsDivisibleBy.surjective_smul _ ℤ hn (invMap L y)
   refine ⟨(invMap K).symm q, (invMap L).injective ?_⟩
   rw [invMap_brRes, AddEquiv.apply_symm_apply, ← natCast_zsmul]
   exact hq

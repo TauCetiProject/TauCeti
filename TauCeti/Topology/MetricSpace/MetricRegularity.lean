@@ -37,8 +37,11 @@ property with modulus `0`, but `F` is not metrically regular with modulus `0`.
   property of the inverse gives metric regularity with the same modulus.
 * `TauCeti.metricallyRegularAt_iff_hasAubinPropertyAt`: for `0 < κ`, metric regularity of `F` is
   equivalent to the Aubin property of its inverse, with the same modulus.
+* `TauCeti.MetricallyRegularAt.exists_dist_lt`: on pseudometric spaces, metric regularity as
+  removal of residuals by moving the point less than `k` times the residual, for any `k > κ`.
 
-The results hold on pseudo-extended-metric spaces.
+The results hold on pseudo-extended-metric spaces, except the last one, which is stated with real
+distances.
 
 ## References
 
@@ -170,5 +173,36 @@ modulus `κ`. -/
 theorem metricallyRegularAt_iff_hasAubinPropertyAt (hκ : 0 < κ) :
     MetricallyRegularAt F x₀ y₀ κ ↔ HasAubinPropertyAt (fun y => {x | y ∈ F x}) y₀ x₀ κ :=
   ⟨MetricallyRegularAt.hasAubinPropertyAt, fun h => h.metricallyRegularAt hκ⟩
+
+end TauCeti
+
+namespace TauCeti
+
+variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {F : X → Set Y} {x₀ : X}
+  {y₀ : Y} {κ : ℝ≥0}
+
+/-- A metrically regular map with modulus `κ` admits, for every `k > κ`, a radius `b` such that
+near `(x₀, y₀)` any residual `dist v w < t` with `w ∈ F u` is removed by moving `u` less than
+`k t`. -/
+theorem MetricallyRegularAt.exists_dist_lt (hF : MetricallyRegularAt F x₀ y₀ κ) {k : ℝ}
+    (hk : κ < k) :
+    ∃ b > 0, ∀ u ∈ ball x₀ b, ∀ v ∈ ball y₀ b, ∀ t > 0, (∃ w ∈ F u, dist v w < t) →
+      ∃ u', v ∈ F u' ∧ dist u u' < k * t := by
+  obtain ⟨b, hb, hreg⟩ := Metric.eventually_nhds_iff.1 hF.eventually_infEDist_le
+  refine ⟨b, hb, fun u hu v hv t ht ⟨w, hw, hvw⟩ ↦ ?_⟩
+  have hD : infEDist v (F u) < ENNReal.ofReal t :=
+    infEDist_lt_iff.2 ⟨w, hw, edist_lt_ofReal.2 hvw⟩
+  have huv := hreg (y := (u, v)) (by
+    rw [Prod.dist_eq, max_lt_iff]
+    exact ⟨mem_ball.1 hu, mem_ball.1 hv⟩)
+  have hlt : infEDist u {x | v ∈ F x} < ENNReal.ofReal (k * t) := calc
+    _ ≤ κ * infEDist v (F u) := huv
+    _ ≤ κ * ENNReal.ofReal t := by gcongr
+    _ = ENNReal.ofReal (κ * t) := by
+      rw [ENNReal.ofReal_mul κ.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+    _ < ENNReal.ofReal (k * t) := (ENNReal.ofReal_lt_ofReal_iff
+      (mul_pos (κ.coe_nonneg.trans_lt hk) ht)).2 (mul_lt_mul_of_pos_right hk ht)
+  obtain ⟨u', hu', huu'⟩ := infEDist_lt_iff.1 hlt
+  exact ⟨u', hu', edist_lt_ofReal.1 huu'⟩
 
 end TauCeti

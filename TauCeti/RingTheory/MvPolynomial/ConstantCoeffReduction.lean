@@ -102,7 +102,7 @@ theorem constantCoeffReduction_mapRange_constantCoeff
   | single i p =>
     ext j
     rw [Finsupp.mapRange_single, constantCoeffReduction_single_apply, Finsupp.mapRange_apply,
-      ← Finsupp.smul_single_one i p, map_smulₛₗ, Finsupp.smul_apply, smul_eq_mul, map_mul, hτ]
+      ← Finsupp.smul_single_one i p, map_smulₛₗ, smul_apply, smul_eq_mul, map_mul, hτ]
 
 /-- The reduction of a composite is the composite of the reductions. -/
 @[simp]

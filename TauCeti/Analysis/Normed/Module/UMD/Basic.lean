@@ -305,16 +305,10 @@ theorem cubeBound_iff_paleyWalshProcess_transform_bound_with_initial_value_of_in
         (∀ k, ‖c k‖ = 1) →
         eLpNorm (paleyWalshProcess r (c 0 • x) (fun k a ↦ c (k + 1) • v k a) n) p μ ≤
           C * eLpNorm (paleyWalshProcess r x v n) p μ := by
-  have hshift (n : ℕ) :
-      IdentDistrib (bitPrefix (fun k ↦ r (k + 1)) n) (bitPrefix r n) μ μ := by
-    refine ⟨(measurable_bitPrefix (n := n) fun k ↦ hr (k + 1)).aemeasurable,
-      (measurable_bitPrefix (n := n) fun i ↦ hr i).aemeasurable, ?_⟩
-    rw [map_bitPrefix_eq_uniformOn (fun k ↦ hr (k + 1))
-      (hind.precomp Nat.succ_injective) (fun k ↦ hfair (k + 1)),
-      map_bitPrefix_eq_uniformOn hr hind hfair]
   exact (cubeBound_iff_paleyWalshProcess_transform_bound_zero_start_of_independent
     hr hind hfair).trans
-    (paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value hshift
+    (paleyWalshProcess_transform_bound_zero_start_iff_with_initial_value
+      (identDistrib_bitPrefix_shift hr hind hfair)
       {c : 𝕜 | ‖c‖ = 1} p C)
 
 end TauCeti.UMD

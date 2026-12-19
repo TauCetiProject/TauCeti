@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 
 /-!
@@ -26,6 +27,8 @@ loop that arises when `u` and `v` are adjacent is discarded and parallel edges a
 * `SimpleGraph.contract_adj`: adjacency in the contraction.
 * `SimpleGraph.contract_adj_left`: adjacency at the merged vertex.
 * `SimpleGraph.contract_adj_of_ne`: adjacencies between vertices other than `u` are those of `G`.
+* `SimpleGraph.natCard_connectedComponent_contract`: contracting two distinct vertices joined by
+  a walk keeps the number of connected components.
 
 The definition is adapted from `contract` of B. Braams, `lean-ASGT`, file
 `ASGT/GraphPolynomials/Chromatic.lean` (<https://github.com/bjbraams/lean-ASGT>).
@@ -120,5 +123,44 @@ noncomputable def contractHom (huv : u ≠ v) : G.deleteEdges {s(u, v)} →g G.c
 /-- The contraction homomorphism acts on vertices by collapsing `v` to `u`. -/
 @[simp] theorem contractHom_apply (huv : u ≠ v) (x : V) :
     G.contractHom huv x = collapse huv x := (rfl)
+
+/-- Contracting two distinct vertices `u`, `v` that are joined by a walk keeps the number of
+connected components. -/
+theorem natCard_connectedComponent_contract (huv : u ≠ v) (h : G.Reachable u v) :
+    Nat.card (G.contract u v).ConnectedComponent = Nat.card G.ConnectedComponent := by
+  have hfwd {x y : V} (hxy : G.Reachable x y) :
+      (G.contract u v).Reachable (collapse huv x) (collapse huv y) := by
+    rw [reachable_iff_reflTransGen] at hxy ⊢
+    refine hxy.lift' _ fun a b hab ↦ ?_
+    rw [Function.onFun, ← reachable_iff_reflTransGen]
+    by_cases he : s(a, b) = s(u, v)
+    · -- both ends of the contracted edge go to the merged vertex
+      rcases Sym2.eq_iff.1 he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+        simp only [collapse_self, collapse_of_ne huv huv, Reachable.refl]
+    · exact ((G.contractHom huv).map_adj ((deleteEdges_adj ..).2 ⟨hab, he⟩)).reachable
+  have hbwd {x y : {x // x ≠ v}} (hxy : (G.contract u v).Reachable x y) :
+      G.Reachable x y := by
+    rw [reachable_iff_reflTransGen] at hxy ⊢
+    refine hxy.lift' Subtype.val fun a b hab ↦ ?_
+    rw [Function.onFun, ← reachable_iff_reflTransGen]
+    rcases contract_adj.1 hab with ⟨-, h' | ⟨ha, h'⟩ | ⟨hb, h'⟩⟩
+    · exact h'.reachable
+    · exact ha ▸ h.trans h'.reachable
+    · exact hb ▸ (h.trans h'.reachable).symm
+  have hcol (x : V) : G.Reachable (collapse huv x) x := by
+    rcases eq_or_ne x v with rfl | hx
+    · rwa [collapse_self]
+    · rw [collapse_of_ne huv hx]
+  exact Nat.card_congr
+    { toFun := ConnectedComponent.lift (fun x ↦ G.connectedComponentMk x)
+        fun _ _ p _ ↦ ConnectedComponent.sound (hbwd p.reachable)
+      invFun := ConnectedComponent.lift
+        (fun x ↦ (G.contract u v).connectedComponentMk (collapse huv x))
+        fun _ _ p _ ↦ ConnectedComponent.sound (hfwd p.reachable)
+      left_inv := fun c ↦ c.ind fun x ↦ by
+        simp only [ConnectedComponent.lift_mk, collapse_of_ne huv x.property]
+      right_inv := fun c ↦ c.ind fun x ↦ by
+        simp only [ConnectedComponent.lift_mk]
+        exact ConnectedComponent.sound (hcol x) }
 
 end SimpleGraph

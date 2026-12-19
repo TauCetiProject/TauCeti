@@ -10,8 +10,10 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 public import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.HasseBound
+import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 
@@ -45,11 +47,24 @@ no Frobenius interpretation is asserted there.
 ## Main results
 
 * `WeierstrassCurve.frobeniusAngle_def`: the defining formula of the angle, at every prime.
+* `WeierstrassCurve.pi_div_two_lt_frobeniusAngle_iff`: the angle exceeds `π/2` exactly when its
+  cosine is negative.
 * `WeierstrassCurve.cos_frobeniusAngle`: at a good prime, `cos θ_p = a_p / (2√p)`.
 * `WeierstrassCurve.map_localPolynomial_eq_mul`: at a good prime, the local polynomial
   `1 - a_p T + p T²` of `E` factors over `ℂ` as `(1 - α T)(1 - conj α T)` with
   `α = √p exp (i θ_p)`.
+* `WeierstrassCurve.sqrt_mul_exp_frobeniusAngle_mul_I`: at a good prime, that root is
+  `α = (a_p + i √(4p - a_p²)) / 2`, the root of `X² - a_p X + p` with nonnegative imaginary part.
 * `WeierstrassCurve.frobeniusAngle_smul`: isomorphic elliptic curves have the same angles.
+* `WeierstrassCurve.card_point_reduction_minimal_baseChange` and
+  `WeierstrassCurve.frobeniusTrace_reduction_minimal_baseChange`: for an integral equation `W`
+  whose discriminant is not divisible by `p ^ 12` (so it is minimal at `p`), the minimal reduction
+  has as many points as `W` read modulo `p`; if moreover `p` does not divide the discriminant, the
+  trace `a_p` entering the angle is `p + 1 - #W(ZMod p)`. This is how the angles of an explicit
+  curve are computed.
+* `WeierstrassCurve.cos_frobeniusAngle_baseChange_of_not_dvd` and
+  `WeierstrassCurve.sqrt_mul_exp_frobeniusAngle_baseChange_of_not_dvd`: `cos θ_p` and the Frobenius
+  root of an integral equation at a good prime, in terms of its point count modulo `p`.
 
 ## References
 
@@ -91,6 +106,13 @@ theorem frobeniusAngle_nonneg (p : Nat.Primes) : 0 ≤ E.frobeniusAngle p :=
 /-- The Frobenius angle is at most `π`. -/
 theorem frobeniusAngle_le_pi (p : Nat.Primes) : E.frobeniusAngle p ≤ Real.pi :=
   Real.arccos_le_pi _
+
+/-- The Frobenius angle exceeds `π/2` exactly when its cosine is negative, since it lies in
+`[0, π]`. At a good prime this says that the trace of Frobenius `a_p` is negative. -/
+theorem pi_div_two_lt_frobeniusAngle_iff (p : Nat.Primes) :
+    Real.pi / 2 < E.frobeniusAngle p ↔ Real.cos (E.frobeniusAngle p) < 0 := by
+  rw [← Real.pi_div_two_lt_arccos,
+    Real.arccos_cos (E.frobeniusAngle_nonneg p) (E.frobeniusAngle_le_pi p)]
 
 /-- **`a_p = 2√p cos θ_p`**: at a prime of good reduction, the cosine of the Frobenius angle is the
 trace of Frobenius of the minimal reduction divided by `2√p`. The Hasse bound `a_p² ≤ 4p` puts this
@@ -154,6 +176,36 @@ theorem map_localPolynomial_eq_mul {p : Nat.Primes} (hp : E.HasGoodReductionAt p
     Polynomial.map_pow, Polynomial.map_C, map_X]
   simp only [eq_intCast, Int.cast_natCast]
 
+/-- **The Frobenius root with nonnegative imaginary part.** At a prime of good reduction,
+`α = √p exp (i θ_p)` is `(a_p + i √(4p - a_p²)) / 2`: its real part is `a_p / 2` because
+`cos θ_p = a_p / (2√p)`, and its imaginary part is nonnegative because `θ_p ∈ [0, π]`. So `α` is
+the root of the Frobenius polynomial `X² - a_p X + p` singled out by the Frobenius angle. -/
+theorem sqrt_mul_exp_frobeniusAngle_mul_I {p : Nat.Primes} (hp : E.HasGoodReductionAt p) :
+    (√(p : ℝ) : ℂ) * Complex.exp (E.frobeniusAngle p * Complex.I) =
+      ((((E.baseChange ℚ_[p]).minimal ℤ_[p]).reduction ℤ_[p]).frobeniusTrace +
+        √(4 * p - (((E.baseChange ℚ_[p]).minimal ℤ_[p]).reduction ℤ_[p]).frobeniusTrace ^ 2) *
+          Complex.I) / 2 := by
+  have hcos := E.cos_frobeniusAngle hp
+  have hsin0 : 0 ≤ Real.sin (E.frobeniusAngle p) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (E.frobeniusAngle_nonneg p) (E.frobeniusAngle_le_pi p)
+  rw [← Complex.ofReal_intCast]
+  generalize E.frobeniusAngle p = θ at hcos hsin0 ⊢
+  generalize ((((E.baseChange ℚ_[p]).minimal ℤ_[p]).reduction ℤ_[p]).frobeniusTrace : ℝ) = a
+    at hcos ⊢
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast p.prop.pos
+  have : 0 < √(p : ℝ) := Real.sqrt_pos.2 hp0
+  have hcos' : 2 * √(p : ℝ) * Real.cos θ = a := by
+    rw [hcos]
+    field_simp
+  -- `(2√p sin θ)² = 4p - (2√p cos θ)²`, and `2√p sin θ ≥ 0`
+  have hsin : 2 * √(p : ℝ) * Real.sin θ = √(4 * p - a ^ 2) := by
+    rw [← hcos', ← Real.sqrt_sq (by positivity : 0 ≤ 2 * √(p : ℝ) * Real.sin θ)]
+    congr 1
+    nlinarith [Real.sin_sq_add_cos_sq θ, Real.sq_sqrt hp0.le]
+  rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, ← hsin, ← hcos']
+  push_cast
+  ring
+
 /-- **Isomorphic elliptic curves over `ℚ` have the same Frobenius angles**, at every prime: the
 minimal reductions of two isomorphic curves are isomorphic over `𝔽_p`, so they have the same
 number of nonsingular points. -/
@@ -167,5 +219,73 @@ theorem frobeniusAngle_smul [E.IsElliptic] (C : VariableChange ℚ) (p : Nat.Pri
   rw [frobeniusAngle_def, frobeniusAngle_def]
   simp only [hb]
   rw [← hD', Nat.card_congr (Affine.Point.equivVariableChange _ D')]
+
+/-! ### Integral equations -/
+
+section Integral
+
+variable (W : WeierstrassCurve ℤ) (p : Nat.Primes)
+
+/-- **The minimal reduction of an integral equation minimal at `p` is counted modulo `p`.** If
+`p ^ 12` does not divide the discriminant of `W`, the equation is already minimal over `ℤ_p`, so
+the minimal reduction used by `frobeniusAngle` is `W` read modulo `p`, up to a change of
+variables and the identification of the residue field of `ℤ_p` with `ZMod p`; in particular it
+has as many nonsingular points. -/
+theorem card_point_reduction_minimal_baseChange (h12 : ¬ (p : ℤ) ^ 12 ∣ W.Δ) :
+    Nat.card ((((W.baseChange ℚ).baseChange ℚ_[p]).minimal ℤ_[p]).reduction ℤ_[p]).toAffine.Point =
+      Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point := by
+  rw [baseChange_baseChange]
+  have := W.isMinimal_baseChange_padic_of_not_pow_twelve_dvd p h12
+  have : (W.baseChange ℚ_[p]).IsElliptic := by
+    rw [isElliptic_iff, baseChange, map_Δ, algebraMap_int_eq, eq_intCast]
+    exact (Int.cast_ne_zero.2 fun h ↦ h12 (by rw [h]; exact dvd_zero _)).isUnit
+  -- the chosen minimal equation and `W` itself are two minimal models over `ℤ_p`
+  obtain ⟨C, hC⟩ := (W.baseChange ℚ_[p]).exists_smul_eq_minimal ℤ_[p]
+  obtain ⟨D, hD⟩ := exists_smul_reduction_eq_of_isMinimal_smul ℤ_[p] C hC
+  rw [← hD, Nat.card_congr (Affine.Point.equivVariableChange _ D)]
+  -- the reduction of `W` over `ℤ_p` is `W` modulo `p`, carried along `ZMod p ≃ 𝔽_p`
+  let e := (PadicInt.residueField (p := p)).symm
+  have hred : (W.baseChange ℚ_[p]).reduction ℤ_[p] =
+      (W.map (Int.castRingHom (ZMod p))).map e.toRingHom := by
+    rw [reduction, integralModel_baseChange_eq_map, map_map, map_map]
+    exact congrArg _ (RingHom.ext_int _ _)
+  classical
+  rw [hred]
+  exact (Nat.card_congr (Affine.Point.mapAlongAddEquiv e.toRingHom e.bijective).toEquiv).symm
+
+/-- **At a prime of good reduction of an integral equation, `a_p` is computed modulo `p`.** If `p`
+does not divide the discriminant of `W`, the Frobenius trace of the minimal reduction, which is the
+`a_p` of `cos_frobeniusAngle`, is `p + 1` minus the number of points of `W` over `ZMod p`. -/
+theorem frobeniusTrace_reduction_minimal_baseChange (h : ¬ (p : ℤ) ∣ W.Δ) :
+    ((((W.baseChange ℚ).baseChange ℚ_[p]).minimal ℤ_[p]).reduction ℤ_[p]).frobeniusTrace =
+      (p : ℤ) + 1 - Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point := by
+  have := (hasGoodReduction_iff_isElliptic_reduction ℤ_[p]).1
+    ((W.baseChange ℚ).hasGoodReductionAt_iff.1 (hasGoodReductionAt_baseChange_of_not_dvd W p h))
+  rw [frobeniusTrace_eq_card_point, PadicInt.card_residueField,
+    card_point_reduction_minimal_baseChange W p
+      fun h12 ↦ h ((dvd_pow_self _ (by norm_num)).trans h12)]
+
+/-- **`cos θ_p` of an integral equation at a prime of good reduction**: if `p` does not divide the
+discriminant of `W`, then `cos θ_p = (p + 1 - #W(ZMod p)) / (2√p)`. -/
+theorem cos_frobeniusAngle_baseChange_of_not_dvd (h : ¬ (p : ℤ) ∣ W.Δ) :
+    Real.cos ((W.baseChange ℚ).frobeniusAngle p) =
+      ((p : ℝ) + 1 - Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point) /
+        (2 * √(p : ℝ)) := by
+  rw [cos_frobeniusAngle _ (hasGoodReductionAt_baseChange_of_not_dvd W p h),
+    frobeniusTrace_reduction_minimal_baseChange W p h]
+  norm_num
+
+/-- **The Frobenius root of an integral equation at a prime of good reduction**: if `p` does not
+divide the discriminant of `W`, then `√p exp (i θ_p) = (a + i √(4p - a²)) / 2` with
+`a = p + 1 - #W(ZMod p)`. -/
+theorem sqrt_mul_exp_frobeniusAngle_baseChange_of_not_dvd (h : ¬ (p : ℤ) ∣ W.Δ) :
+    (√(p : ℝ) : ℂ) * Complex.exp ((W.baseChange ℚ).frobeniusAngle p * Complex.I) =
+      (((p : ℤ) + 1 - Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ) +
+        √(4 * p - (((p : ℤ) + 1 - Nat.card (W.map (Int.castRingHom (ZMod p))).toAffine.Point : ℤ)
+          : ℝ) ^ 2) * Complex.I) / 2 := by
+  rw [sqrt_mul_exp_frobeniusAngle_mul_I _ (hasGoodReductionAt_baseChange_of_not_dvd W p h),
+    frobeniusTrace_reduction_minimal_baseChange W p h]
+
+end Integral
 
 end WeierstrassCurve

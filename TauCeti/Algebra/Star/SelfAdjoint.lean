@@ -80,6 +80,9 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
   infinitely many self-adjoint elements.
 * `TauCeti.isSelfAdjoint_neg_fact`: packages `Fact (IsSelfAdjoint (-x))` from
   `Fact (IsSelfAdjoint x)`.
+* `IsSelfAdjoint.mulSkewAdjoint`, `IsSelfAdjoint.coe_mulSkewAdjoint`: left multiplication of a
+  skew-adjoint element by a self-adjoint element in a non-unital non-associative commutative star
+  ring.
 * `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`: polarization of the self-adjoint square law.
 -/
 
@@ -290,6 +293,20 @@ theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring
   exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
 
 end TauCeti
+
+/-- Left multiplication of a skew-adjoint element by a self-adjoint element in a non-unital
+non-associative commutative star ring. -/
+def IsSelfAdjoint.mulSkewAdjoint {A : Type*} [NonUnitalNonAssocCommRing A] [StarRing A] {u : A}
+    (hu : IsSelfAdjoint u) (β : skewAdjoint A) : skewAdjoint A :=
+  ⟨u * β, by rw [skewAdjoint.mem_iff, star_mul, hu.star_eq, skewAdjoint.star_val_eq, neg_mul,
+    mul_comm]⟩
+
+/-- The underlying element of `hu.mulSkewAdjoint β` is `u * β`. -/
+@[simp]
+theorem IsSelfAdjoint.coe_mulSkewAdjoint {A : Type*} [NonUnitalNonAssocCommRing A] [StarRing A]
+    {u : A} (hu : IsSelfAdjoint u) (β : skewAdjoint A) :
+    (hu.mulSkewAdjoint β : A) = u * β :=
+  (rfl)
 
 namespace AddMonoidHom
 

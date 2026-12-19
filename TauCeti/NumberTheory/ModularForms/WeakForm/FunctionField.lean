@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 
 /-!

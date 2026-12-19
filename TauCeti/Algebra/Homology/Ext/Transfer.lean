@@ -9,7 +9,6 @@ public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Group.Torsion
 public import TauCeti.Algebra.Homology.Ext.Total
-import TauCeti.Algebra.Group.Torsion
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Module.Torsion.Field
 
@@ -19,10 +18,10 @@ import TauCeti.Algebra.Module.Torsion.Field
 In an abelian category `C` with `HasExt.{w} C`, pulling back Mathlib's `End Y`-action along a ring
 homomorphism `ρ : k →+* End Y` from a characteristic-zero division semiring `k` (via
 `HasUniqueDiv.of_ringHom`) shows that `Extⁿ(X, Y)` and `TotalExt X Y` have unique division.
-Combined with the abstract transfer criterion `Function.Injective.of_comp_eq_nsmul` and additivity
-of `Ext.mk₀`, we obtain transfer injectivity for `Ext` and `TotalExt`: if `ν ≫ α = n • l` with
-`n ≠ 0` and precomposition by `l` is injective, then precomposition by `α` is injective under
-unique division.
+Combined with additivity of `Ext.mk₀`, we obtain transfer injectivity on `Ext` and `TotalExt`:
+if `ν ≫ α = n • l`, precomposition by `l` is injective, and `n • ·` is injective on `Extᵐ(N, F)`
+(resp. `TotalExt N F`) — for instance when `n ≠ 0` under unique division from an endomorphism
+action on `F` — then precomposition by `α` is injective.
 
 ## Main results
 
@@ -75,12 +74,21 @@ lemma precomp_mk₀_precomp_mk₀_of_comp_eq_nsmul {α : N' ⟶ N} {ν : Q ⟶ N
   rw [h, Ext.mk₀_nsmul]
   exact Ext.nsmul_comp n (Ext.mk₀ l) x (zero_add m)
 
-/-- Transfer injectivity for contravariant `Ext` when `Extᵐ(Q, F)` has unique division. -/
+/-- Transfer injectivity for contravariant `Ext`: if `ν ≫ α = n • l`, precomposition with `l`
+is injective on `Extᵐ(-, F)`, and `n • ·` is injective on `Extᵐ(N, F)`, then precomposition with
+`α` is injective on `Extᵐ(-, F)`. -/
 lemma precomp_mk₀_injective_of_comp_eq_nsmul {α : N' ⟶ N} {ν : Q ⟶ N'} {l : Q ⟶ N} {n m : ℕ}
-    (hn : n ≠ 0) (h_comp : ν ≫ α = n • l)
+    (h_comp : ν ≫ α = n • l)
     (hl : Function.Injective ((Ext.mk₀ l).precomp F (zero_add m)))
-    [HasUniqueDiv (Ext.{w} Q F m)] : Function.Injective ((Ext.mk₀ α).precomp F (zero_add m)) :=
-  Function.Injective.of_comp_eq_nsmul hn (precomp_mk₀_precomp_mk₀_of_comp_eq_nsmul h_comp m) hl
+    (hn : Function.Injective (fun x : Ext.{w} N F m ↦ n • x)) :
+    Function.Injective ((Ext.mk₀ α).precomp F (zero_add m)) := by
+  have hcomp :
+      ((Ext.mk₀ ν).precomp F (zero_add m)) ∘ ((Ext.mk₀ α).precomp F (zero_add m)) =
+        ((Ext.mk₀ l).precomp F (zero_add m)) ∘ (fun x : Ext.{w} N F m ↦ n • x) := by
+    funext x
+    exact (precomp_mk₀_precomp_mk₀_of_comp_eq_nsmul h_comp m x).trans
+      (map_nsmul ((Ext.mk₀ l).precomp F (zero_add m)) n x).symm
+  exact Function.Injective.of_comp (hcomp ▸ hl.comp hn)
 
 /-- Transfer injectivity when a characteristic-zero division semiring acts on `F`. -/
 lemma precomp_mk₀_injective_of_comp_eq_nsmul_of_endHom {k : Type*} [DivisionSemiring k] [CharZero k]
@@ -88,8 +96,8 @@ lemma precomp_mk₀_injective_of_comp_eq_nsmul_of_endHom {k : Type*} [DivisionSe
     (hn : n ≠ 0) (h_comp : ν ≫ α = n • l)
     (hl : Function.Injective ((Ext.mk₀ l).precomp F (zero_add m))) :
     Function.Injective ((Ext.mk₀ α).precomp F (zero_add m)) := by
-  have _ := hasUniqueDiv_of_endHom (X := Q) ρ m
-  exact precomp_mk₀_injective_of_comp_eq_nsmul hn h_comp hl
+  have _ := hasUniqueDiv_of_endHom (X := N) ρ m
+  exact precomp_mk₀_injective_of_comp_eq_nsmul h_comp hl (nsmul_right_injective hn)
 
 end Ext
 
@@ -103,16 +111,23 @@ lemma hasUniqueDiv_of_endHom {k : Type*} [DivisionSemiring k] [CharZero k]
     (ρ : k →+* End Y) : HasUniqueDiv (TotalExt.{w} X Y) :=
   HasUniqueDiv.of_ringHom (R := End Y) ρ
 
-/-- Transfer injectivity for contravariant `TotalExt`. -/
+/-- Transfer injectivity for contravariant `TotalExt`: if `ν ≫ α = n • l`, precomposition with `l`
+is injective on `TotalExt - F`, and `n • ·` is injective on `TotalExt N F`, then precomposition
+with `α` is injective on `TotalExt - F`. -/
 lemma mk₀_comp_injective_of_comp_eq_nsmul {Q N' N F : C} {α : N' ⟶ N} {ν : Q ⟶ N'} {l : Q ⟶ N}
-    {n : ℕ} (hn : n ≠ 0) (h_comp : ν ≫ α = n • l)
+    {n : ℕ} (h_comp : ν ≫ α = n • l)
     (hl : Function.Injective (TotalExt.comp (Z := F) (TotalExt.mk₀.{w} l)))
-    [HasUniqueDiv (TotalExt.{w} Q F)] :
-    Function.Injective (TotalExt.comp (Z := F) (TotalExt.mk₀.{w} α)) :=
-  Function.Injective.of_comp_eq_nsmul (v := TotalExt.comp (Z := F) (TotalExt.mk₀.{w} ν)) hn
-    (fun x ↦ by
-      rw [← TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀, h_comp, TotalExt.mk₀_nsmul, map_nsmul,
-        AddMonoidHom.nsmul_apply]) hl
+    (hn : Function.Injective (fun x : TotalExt.{w} N F ↦ n • x)) :
+    Function.Injective (TotalExt.comp (Z := F) (TotalExt.mk₀.{w} α)) := by
+  have hcomp :
+      TotalExt.comp (Z := F) (TotalExt.mk₀.{w} ν) ∘
+        TotalExt.comp (Z := F) (TotalExt.mk₀.{w} α) =
+        TotalExt.comp (Z := F) (TotalExt.mk₀.{w} l) ∘ (fun x : TotalExt.{w} N F ↦ n • x) := by
+    funext x
+    simp only [Function.comp_apply]
+    rw [← TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀, h_comp, TotalExt.mk₀_nsmul, map_nsmul,
+      AddMonoidHom.nsmul_apply, ← map_nsmul]
+  exact Function.Injective.of_comp (hcomp ▸ hl.comp hn)
 
 end TotalExt
 

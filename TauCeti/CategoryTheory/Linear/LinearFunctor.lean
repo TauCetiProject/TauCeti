@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
@@ -15,6 +16,11 @@ Together with Mathlib's detection through a full essentially surjective functor 
 this proves invariance under a naturally commuting square of scalar-linear comparisons.
 In particular, scalar-linear equivalences of source and target preserve linearity. The opposite of
 a linear functor is linear (`CategoryTheory.Functor.op_linear`).
+
+Additive maps from the Hom functor `Hom(X, Q(-))` of a scalar-linear functor `Q` to a functor `G`
+with values in modules are automatically scalar-linear once they are natural, provided scalars act
+on the values of `G` through the images of scalar multiples of identities, as they do when `G` is
+scalar-linear (`CategoryTheory.Functor.map_smul_of_naturality`).
 
 ## Identity and composite equivalences
 
@@ -69,6 +75,20 @@ theorem map_smul_id_comp_map {R : Type*} [Semiring R] {C D : Type*} [Category* C
     H.map (r • 𝟙 X) ≫ H.map f = H.map f ≫ H.map (r • 𝟙 Y) := by
   rw [← H.map_comp, ← H.map_comp, Linear.smul_comp, Linear.comp_smul, Category.id_comp,
     Category.comp_id]
+
+/-- **Natural additive maps are linear.** Let `Q : C ⥤ D` be an `R`-linear functor, `X` an object
+of `D`, and `G : C ⥤ ModuleCat R` a functor on which a scalar `r` acts through `G.map (r • 𝟙 N)`,
+as it does when `G` is `R`-linear. Additive maps `e N : (X ⟶ Q.obj N) →+ G.obj N`, natural in
+`N : C`, commute with scalars. -/
+theorem map_smul_of_naturality {R : Type*} [Ring R] {C D : Type*} [Category* C] [Category* D]
+    [Preadditive C] [Preadditive D] [CategoryTheory.Linear R C] [CategoryTheory.Linear R D]
+    (Q : C ⥤ D) [Q.Linear R] (G : C ⥤ ModuleCat R)
+    (hG : ∀ (N : C) (r : R) (x : G.obj N), G.map (r • 𝟙 N) x = r • x) {X : D}
+    (e : ∀ N : C, (X ⟶ Q.obj N) →+ G.obj N)
+    (he : ∀ {N N' : C} (g : N ⟶ N') (φ : X ⟶ Q.obj N), e N' (φ ≫ Q.map g) = G.map g (e N φ))
+    {N : C} (r : R) (φ : X ⟶ Q.obj N) : e N (r • φ) = r • e N φ := by
+  -- On both sides `r` acts through the image of `r • 𝟙 N`.
+  rw [← hG, ← he, Q.map_smul, Q.map_id, Linear.comp_smul, Category.comp_id]
 
 end CategoryTheory.Functor
 

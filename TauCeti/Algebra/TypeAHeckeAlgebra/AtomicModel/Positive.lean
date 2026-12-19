@@ -120,14 +120,14 @@ theorem signedChecked_star_single_apply (x : TypeAHeckeAlgebra R q n) (w u : Fin
     obtain ⟨i, rfl⟩ := hy
     have hinv : IsSelfAdjoint ((q⁻¹ : Rˣ) : R) := by
       simpa only [Ring.inverse_unit] using hq.out.ringInverse
-    simp only [star_T, signedChecked_T, LinearMap.smul_apply, coe_smul, Pi.smul_apply, smul_eq_mul,
-      star_mul', hinv.star_eq, Units.mul_right_inj]
+    simp only [star_T, signedChecked_T, LinearMap.smul_apply, FunLike.coe_smul, Pi.smul_apply,
+      smul_eq_mul, star_mul', hinv.star_eq, Units.mul_right_inj]
     rw [(isSelfAdjoint_signedCheckedR_single_apply pos hq.out _ _ _ _).star_eq,
       signedCheckedR_single_apply_comm]
   | algebraMap r =>
     by_cases h : w = u <;> simp [← algebraMap_star_comm, Module.algebraMap_end_apply, h]
   | add y z _ _ hy hz =>
-    simp only [star_add, map_add, LinearMap.add_apply, Finsupp.add_apply, hy, hz]
+    simp only [star_add, map_add, LinearMap.add_apply, add_apply, hy, hz]
   | mul y z _ _ hy hz =>
     set s := (signedChecked pos q (star y) (single w 1)).support ∪
       (signedChecked pos q z (single u 1)).support

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -52,6 +53,7 @@ this holds over every commutative ring.
   `TauCeti.SymmetricFunction.map_omega_psumSeries`: on generating series, `ω(H(t)) = E(t)`,
   `ω(E(t)) = H(t)` and `ω(P(t)) = P(-t)`.
 * `TauCeti.SymmetricFunction.omega_of_stablePsum`: `ω(pₙ) = (-1)ⁿ⁺¹ pₙ` for `n ≠ 0`.
+* `TauCeti.SymmetricFunction.omega_pow_of_stablePsum`: `ωᵈ(pₙ) = ((-1)ⁿ⁺¹)ᵈ pₙ` for `n ≠ 0`.
 * `TauCeti.SymmetricFunction.omega_of_stablePsumPart`: `ω(p_μ) = (-1)^(|μ| - ℓ(μ)) p_μ` for the
   power-sum product `p_μ` of a partition `μ`.
 * `TauCeti.SymmetricFunction.hsymmAlgHom_injective`,
@@ -60,7 +62,9 @@ this holds over every commutative ring.
 * `TauCeti.SymmetricFunction.esymmAlgEquiv_trans_omega`,
   `TauCeti.SymmetricFunction.hsymmAlgEquiv_trans_omega`: `ω` carries the free generation by the
   `e_r` to the free generation by the `h_r`, and back.
-* `TauCeti.SymmetricFunction.algHom_ext_of_stableHsymm`: algebra homomorphisms out of `Λ_R` agree
+* `TauCeti.SymmetricFunction.ringHom_ext_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.algHom_ext_of_stableHsymm`: ring homomorphisms out of `Λ_R` agree once
+  they agree on the scalars and the `h_r`, and algebra homomorphisms out of `Λ_R` agree
   once they agree on the `h_r`.
 * `TauCeti.SymmetricFunction.map_hsymmAlgHom`, `TauCeti.SymmetricFunction.hsymmAlgEquiv_symm_map`,
   `TauCeti.SymmetricFunction.map_omega`: the change of coefficients
@@ -257,17 +261,28 @@ theorem hsymmAlgEquiv_trans_omega : (hsymmAlgEquiv R).trans (omega R) = esymmAlg
     rw [AlgEquiv.trans_apply, esymmAlgEquiv_apply, hsymmAlgEquiv_apply, omega_hsymmAlgHom]
 
 variable {R} in
+/-- **Ring homomorphisms out of the symmetric functions are determined on the scalars and the
+complete homogeneous symmetric functions** `h_(n + 1)`. -/
+theorem ringHom_ext_of_stableHsymm {A : Type*} [Semiring A] {f g : SymmetricFunction R →+* A}
+    (hC : ∀ r, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (h : ∀ n, f (DirectSum.of _ (n + 1) (stableHsymm R (n + 1))) =
+      g (DirectSum.of _ (n + 1) (stableHsymm R (n + 1)))) : f = g := by
+  have hfg : f.comp (hsymmAlgHom R).toRingHom = g.comp (hsymmAlgHom R).toRingHom :=
+    MvPolynomial.ringHom_ext (fun r => by simpa [← algebraMap_eq] using hC r)
+      fun n => by simpa using h n
+  refine RingHom.ext fun x => ?_
+  obtain ⟨p, rfl⟩ := (hsymmAlgEquiv R).surjective x
+  exact DFunLike.congr_fun hfg p
+
+variable {R} in
 /-- **Algebra homomorphisms out of the symmetric functions are determined by their values on the
 complete homogeneous symmetric functions** `h₁, h₂, …`. -/
 theorem algHom_ext_of_stableHsymm {A : Type*} [Semiring A] [Algebra R A]
     {f g : SymmetricFunction R →ₐ[R] A}
     (h : ∀ n, f (DirectSum.of _ (n + 1) (stableHsymm R (n + 1))) =
       g (DirectSum.of _ (n + 1) (stableHsymm R (n + 1)))) : f = g := by
-  have hfg : f.comp (hsymmAlgEquiv R).toAlgHom = g.comp (hsymmAlgEquiv R).toAlgHom :=
-    MvPolynomial.algHom_ext fun r => by simpa using h r
-  refine AlgHom.ext fun x => ?_
-  obtain ⟨p, rfl⟩ := (hsymmAlgEquiv R).surjective x
-  exact DFunLike.congr_fun hfg p
+  have hfg : f.toRingHom = g.toRingHom := ringHom_ext_of_stableHsymm (fun r => by simp) h
+  exact AlgHom.ext fun x => DFunLike.congr_fun hfg x
 
 /-! ### `ω` on the power sums -/
 
@@ -315,6 +330,16 @@ theorem omega_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
   rw [PowerSeries.coeff_map, PowerSeries.coeff_rescale, coeff_psumSeries, RingHom.coe_coe] at h
   rw [h, pow_succ, pow_succ]
   ring
+
+/-- **`ωᵈ(p_n) = ((-1)^(n + 1))ᵈ p_n`**, for `n ≠ 0`, iterating `ω(p_n) = (-1)^(n + 1) p_n`. -/
+theorem omega_pow_of_stablePsum {n : ℕ} (hn : n ≠ 0) (d : ℕ) :
+    (omega R ^ d) (DirectSum.of _ n (stablePsum R hn)) =
+      ((-1) ^ (n + 1)) ^ d * DirectSum.of _ n (stablePsum R hn) := by
+  have h : (omega R).toLinearMap (DirectSum.of _ n (stablePsum R hn)) =
+      ((-1 : R) ^ (n + 1)) • DirectSum.of _ n (stablePsum R hn) := by
+    simp [Algebra.smul_def]
+  rw [← AlgEquiv.toLinearMap_apply, AlgEquiv.pow_toLinearMap, Module.End.pow_apply_of_eq_smul h]
+  simp [Algebra.smul_def]
 
 /-- **`ω(p_μ) = ε_μ p_μ`**: the involution `ω` multiplies the power-sum product of a partition `μ`
 of `n` by the sign `(-1)^(n - ℓ(μ))` of a permutation of cycle type `μ`, over every commutative

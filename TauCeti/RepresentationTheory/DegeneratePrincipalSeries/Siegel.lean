@@ -78,6 +78,8 @@ archimedean `F` the open-stabilizer vectors are not the smooth (Casselman–Wall
   the function and the row-vector conventions.
 * `TauCeti.SignedHermitianSpace.siegelNormalizedCharacter_eq_one_of_mem_siegelRadical`: the
   covariance character is trivial on the unipotent radical.
+* `TauCeti.SignedHermitianSpace.coe_siegelNormalizedCharacter_eq_of_abs_eq_one`: where `|ν|` and
+  `|det Δ|_E` are trivial, the covariance character is `χ(det Δ)⁻¹` for every `s`.
 * `TauCeti.SignedHermitianSpace.coe_siegelInducingCharacter_eq_of_snd_eq_one`: on the unitary
   group the multiplier factor drops out.
 * `TauCeti.SignedHermitianSpace.coe_siegelInducingCharacter_eq_mul_of_twist`: replacing `χ` by
@@ -313,6 +315,20 @@ theorem coe_siegelNormalizedCharacter_inv_eq
           (s * finrank E V / 2 + finrank E V ^ 2 / 2) := by
   rw [map_inv, Units.val_inv_eq_inv_val, H.coe_siegelNormalizedCharacter_eq hfix ht]
   simp only [Complex.cpow_neg, mul_inv, inv_inv]
+
+/-- **The normalized inducing character where the absolute values are trivial.** If
+`|ν(p)| = 1` and `|det Δ(p)|_E = 1`, as for every element of a compact subgroup when `v` is
+continuous, then the modulus character is trivial at `p` and the normalized inducing character at
+`p` is `χ(det Δ(p))⁻¹`, whatever `s` is. -/
+theorem coe_siegelNormalizedCharacter_eq_of_abs_eq_one
+    (hfix : ∀ z : E, IsSelfAdjoint z → z ∈ Set.range (algebraMap F E)) {t : Eˣ}
+    (ht : (t : E) ∈ skewAdjoint E) (v : F →*₀ ℝ≥0) (χ : Eˣ →* ℂˣ) (s : ℂ)
+    {p : H.form.siegelParabolic F} (hν : v ((p : ((V × V) ≃ₗ[E] V × V) × Fˣ).2 : F) = 1)
+    (hdet : v (Algebra.norm F (LinearMap.det (H.form.siegelDiagHom F p : Module.End E V))) = 1) :
+    (H.siegelNormalizedCharacter F v χ s p : ℂ) =
+      (χ (LinearEquiv.det (H.form.siegelDiagHom F p)) : ℂ)⁻¹ := by
+  rw [H.coe_siegelNormalizedCharacter_eq hfix ht, hν, hdet]
+  simp
 
 end Formula
 

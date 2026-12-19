@@ -76,6 +76,9 @@ this file.
 
 ## Main results
 
+* `TauCeti.StrandsAlgebra.oneStrandChord_mem_iSup`,
+  `TauCeti.StrandsAlgebra.smul_oneStrandChord_mem_iSup`: a chord, or a multiple of it, is a
+  coefficient of degree `λ⁻¹` between generators whose degrees it relates.
 * `TauCeti.StrandsAlgebra.coeff_torusRho₁₂TypeD_mem_homogeneousMatrices`,
   `TauCeti.StrandsAlgebra.coeff_torusRho₂₃TypeD_mem_homogeneousMatrices`,
   `TauCeti.StrandsAlgebra.coeff_torusBoundedRho₁₂TypeD_mem_homogeneousMatrices`,
@@ -103,23 +106,52 @@ noncomputable section
 
 namespace TauCeti
 
+/-- The form `L` on the boundaries of the points `0, 1, 2, 3`, written out. -/
+theorem StrandGradingGroup.linking_fin_four (δ δ' : Fin 4 → ℤ) :
+    linking δ δ' = -((δ 0 : ℚ) * δ' 0 / 2) - δ 1 * (δ' 0 + δ' 1 / 2) -
+      δ 2 * (δ' 0 + δ' 1 + δ' 2 / 2) - δ 3 * (δ' 0 + δ' 1 + δ' 2 + δ' 3 / 2) := by
+  simp [linking_apply, pointMultiplicity_apply, Fin.sum_univ_four, Finset.sum_filter]
+  ring
+
 namespace StrandsAlgebra
 
 open StrandDiagram StrandGradingGroup PointedMatchedCircle
 
-variable (R : Type*) [CommRing R] {T : Type*} [MulAction (StrandGradingGroup (Fin 4)) T]
+variable {T : Type*} [MulAction (StrandGradingGroup (Fin 4)) T]
 
 /-! ### Gradings of the type `D` structures -/
 
+section CommSemiring
+
+variable (R : Type*) [CommSemiring R]
+
 /-- A chord of grading `g` with `g • t' = λ⁻¹ • t` is a coefficient of degree `λ⁻¹` from a
 generator of degree `t` to one of degree `t'`. -/
-private theorem oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T}
+theorem oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T}
     (ht : (single u v h.le).grading • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t) :
     oneStrandChord R genusOne.pair h ∈
       ⨆ g : {g : StrandGradingGroup (Fin 4) //
           g • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t},
         matchedSummandGradedPart R genusOne.pair 1 g.val :=
   Submodule.mem_iSup_of_mem ⟨_, ht⟩ (oneStrandChord_mem_matchedSummandGradedPart _ h)
+
+/-- A multiple `c • ρ_uv` of a chord is a coefficient of degree `λ⁻¹` from a generator of degree
+`t` to one of degree `t'` when `gr(ρ_uv) • t' = λ⁻¹ • t` holds as soon as `c ≠ 0`. -/
+theorem smul_oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T} (c : R)
+    (ht : c ≠ 0 →
+      (single u v h.le).grading • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t) :
+    c • oneStrandChord R genusOne.pair h ∈
+      ⨆ g : {g : StrandGradingGroup (Fin 4) //
+          g • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t},
+        matchedSummandGradedPart R genusOne.pair 1 g.val := by
+  by_cases hc : c = 0
+  · rw [hc, zero_smul]
+    exact zero_mem _
+  · exact Submodule.smul_mem _ c (oneStrandChord_mem_iSup R h (ht hc))
+
+end CommSemiring
+
+variable (R : Type*) [CommRing R]
 
 /-- A one-generator type `D` structure whose arrow is labelled by the chord `ρ_uv` is graded with
 its generator in any degree `t` fixed by `λ gr(ρ_uv)`. -/
@@ -283,6 +315,18 @@ theorem isGraded_torusRho₃Rho₂TypeA {s₀ : S}
       (concentratedGradedPart R s₀) lambda⁻¹ := by
   rw [torusRho₃Rho₂TypeA_eq_threePointTypeA]
   exact isGraded_threePointTypeA hs₀
+
+/-- The powers of `c = λ gr(ρ₂) gr(ρ₁)`, the element whose fixed points grade the solid-torus
+module `torusRho₂Rho₁TypeA`: `cʲ` has Maslov component `-j / 2` and boundary `j ([2] - [0])`. -/
+theorem lambda_mul_grading_one_two_mul_grading_zero_one_zpow (j : ℤ) :
+    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 2 (by decide)).grading *
+      (single (0 : Fin 4) 1 (by decide)).grading) ^ j =
+        StrandGradingGroup.mk (-j / 2) (j • (Pi.single 2 1 - Pi.single 0 1)) := by
+  rw [grading_single (by decide), grading_single (by decide)]
+  ext i
+  · simp [linking_fin_four]
+    ring
+  · fin_cases i <;> simp
 
 /-! ### The gradings of the pairings -/
 

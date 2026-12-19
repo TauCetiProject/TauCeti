@@ -25,7 +25,7 @@ Two lifts of a homomorphism `G →* PGL_ι(R)` to `G_D` therefore differ by mult
 unique homomorphism `G →* μ_D` (`TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`).
 When every unit of `R` has an `r`-th root the projection is surjective, since every matrix can be
 rescaled to determinant one. So, when every unit has an `n`-th root for each `n ≠ 0`
-(`RootableBy Rˣ ℕ`, for instance over an algebraically closed field) and `ι` is nonempty,
+(`IsRootableBy Rˣ ℕ`, for instance over an algebraically closed field) and `ι` is nonempty,
 `1 → μ_D → G_D → PGL_ι(R) → 1` is a central extension (`TauCeti.detSubgroupExtension ι D`).
 When `R` is a domain (for instance a field such as `ℂ`) and `D` is finite, the kernel `μ_D` is
 finite, since each `ζ ^ r = d` has at most `r` solutions, so this is a finite central isogeny onto
@@ -159,7 +159,7 @@ end Subgroups
 
 section Rootable
 
-variable (ι : Type*) [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R] [RootableBy Rˣ ℕ]
+variable (ι : Type*) [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R] [IsRootableBy Rˣ ℕ]
   (D : Subgroup Rˣ)
 
 /-- **The central extension `1 → μ_D → G_D → PGL_ι(R) → 1`**, when every unit of `R` has all
@@ -172,7 +172,7 @@ noncomputable def detSubgroupExtension [Nonempty ι] :
   inl_injective := detSubgroupKernelToDetSubgroup_injective ι D
   range_inl_eq_ker_rightHom := (ker_detSubgroupToPGL ι D).symm
   rightHom_surjective :=
-    detSubgroupToPGL_surjective ι D (RootableBy.surjective_pow Rˣ ℕ Fintype.card_ne_zero)
+    detSubgroupToPGL_surjective ι D (IsRootableBy.surjective_pow Rˣ ℕ Fintype.card_ne_zero)
 
 @[simp]
 theorem detSubgroupExtension_inl [Nonempty ι] :

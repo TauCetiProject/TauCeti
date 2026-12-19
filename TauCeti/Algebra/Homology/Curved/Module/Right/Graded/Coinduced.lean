@@ -100,9 +100,8 @@ private noncomputable def shiftObjNegOneOneIso
 private theorem hom_shiftObjNegOneOneIso_hom
     (N : GradedModuleCat.{uN} (InternalGrading.ofDecomposition 𝒜).opposite.piece) :
     (shiftObjNegOneOneIso N).hom.hom = LinearMap.id := by
-  -- `GradedModuleCat.shift` is `@[expose]`, unfolding `counitIso` to `LinearEquiv.refl`.
-  dsimp [shiftObjNegOneOneIso, GradedModuleCat.shift]
-  exact LinearEquiv.refl_toLinearMap
+  rw [shiftObjNegOneOneIso, Iso.app_hom]
+  exact GradedModuleCat.hom_shiftFunctorEquivalence_counitIso_hom_app _ 1 N
 
 /-- The natural graded right-module projection `U(G⁻ N) ⟶ N` sending `(x, y)` to `x`. -/
 noncomputable def coinducedFst (h : IsCurvedDGAlgebra 𝒜 d w)

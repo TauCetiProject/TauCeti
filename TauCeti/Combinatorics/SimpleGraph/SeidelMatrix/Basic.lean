@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Order.SymmDiff
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
@@ -54,7 +55,10 @@ switching equivalent graphs have the same Seidel spectrum.
   vertices the all-one vector is a Seidel eigenvector with eigenvalue `n - 1 - 2k`.
 * `SimpleGraph.seidelMatrix_mulVec_eq_smul_of_adjMatrix_mulVec_eq_smul`: an eigenvector of the
   adjacency matrix with eigenvalue `θ` and coordinate sum `0` is a Seidel eigenvector with
-  eigenvalue `-1 - 2θ`.
+  eigenvalue `-1 - 2θ`; conversely
+  (`SimpleGraph.adjMatrix_mulVec_eq_smul_of_seidelMatrix_mulVec_eq_smul`), when `2 ≠ 0`, a Seidel
+  eigenvector with eigenvalue `θ` and coordinate sum `0` is an adjacency eigenvector with
+  eigenvalue `(-1 - θ) / 2`.
 * `SimpleGraph.seidelMatrix_switch`: the Seidel matrix of `G.switch U` is `D S D`, where `D` is
   diagonal with `-1` at the vertices of `U` and `1` elsewhere.
 * `SimpleGraph.charpoly_seidelMatrix_switch`: switching does not change the characteristic
@@ -322,6 +326,24 @@ theorem IsRegularOfDegree.seidelMatrix_mulVec_const {k : ℕ} (hG : G.IsRegularO
   rw [seidelMatrix_mulVec_const_apply, hG v, Function.const_apply]
 
 end Eigenvectors
+
+section EigenvectorsField
+
+variable [Fintype V] [Field R] [NeZero (2 : R)] {G}
+
+/-- If `x` is an eigenvector of the Seidel matrix with eigenvalue `θ` and the coordinates of `x`
+sum to `0`, then `x` is an eigenvector of the adjacency matrix with eigenvalue `(-1 - θ) / 2`. -/
+theorem adjMatrix_mulVec_eq_smul_of_seidelMatrix_mulVec_eq_smul {x : V → R} {θ : R}
+    (hθ : G.seidelMatrix R *ᵥ x = θ • x) (hx : ∑ v, x v = 0) :
+    G.adjMatrix R *ᵥ x = ((-1 - θ) / 2) • x := by
+  rw [seidelMatrix_mulVec_of_sum_eq_zero R hx, two_nsmul] at hθ
+  ext v
+  have h := congrFun hθ v
+  simp only [Pi.sub_apply, Pi.neg_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h ⊢
+  rw [div_mul_eq_mul_div, eq_div_iff two_ne_zero]
+  linear_combination -h
+
+end EigenvectorsField
 
 section SeidelSwitch
 

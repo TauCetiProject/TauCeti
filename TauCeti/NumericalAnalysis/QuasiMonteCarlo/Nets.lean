@@ -16,6 +16,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Algebra.Order.Floor.Digits
 
 /-!
 # Radical inverses, Halton and Hammersley points, nets and the van der Corput sequence
@@ -32,6 +33,7 @@ expected number of points in every elementary box.
 * `TauCeti.radicalInverse b i`: the radical inverse of `i` in base `b`.
 * `TauCeti.halton s i`: the `i`-th point of the `s`-dimensional Halton sequence.
 * `TauCeti.hammersley s n`: the `s`-dimensional Hammersley point set with `n` points.
+* `TauCeti.elementaryBox b d a`: the elementary box `∏ⱼ [aⱼ b^{-dⱼ}, (aⱼ + 1) b^{-dⱼ})` in base `b`.
 * `TauCeti.IsNet b t m s P`: `P` is a `(t, m, s)`-net in base `b`.
 * `TauCeti.IsTSSequence b t s x`: `x` is a `(t, s)`-sequence in base `b`.
 
@@ -45,6 +47,8 @@ expected number of points in every elementary box.
   `⌊b ^ (m + 1) φ_b(n)⌋ = ⌊b ^ m φ_b(n / b)⌋ + b ^ m (n % b)`.
 * `TauCeti.mod_pow_eq_of_floor_pow_mul_radicalInverse_eq`: the elementary interval of length
   `b^{-m}` containing `φ_b(n)` determines `n` modulo `b ^ m`.
+* `TauCeti.mem_elementaryBox_iff_floor_eq`: a point lies in an elementary box exactly when its
+  coordinates have the prescribed leading base-`b` digits.
 * `TauCeti.isNet_self`: any `b ^ m` points of `[0, 1)^s` form an `(m, m, s)`-net.
 * `TauCeti.isTSSequence_vanDerCorput`: the van der Corput sequence is a `(0, 1)`-sequence in
   every base `b ≥ 2`.
@@ -147,15 +151,6 @@ theorem floor_pow_succ_mul_radicalInverse {b : ℕ} (hb : 0 < b) (m n : ℕ) :
   field_simp
   ring
 
-/-- The rescaled radical inverse has floor `a` exactly when `φ_b(n)` lies in the elementary
-interval `[a b^{-m}, (a + 1) b^{-m})`. -/
-theorem floor_pow_mul_radicalInverse_eq_iff_mem_Ico {b : ℕ} (hb : 0 < b) (m n a : ℕ) :
-    ⌊(b : ℝ) ^ m * radicalInverse b n⌋₊ = a ↔
-      radicalInverse b n ∈ Ico ((a : ℝ) / (b : ℝ) ^ m) (((a : ℝ) + 1) / (b : ℝ) ^ m) := by
-  have hbm : (0 : ℝ) < (b : ℝ) ^ m := by positivity
-  rw [Nat.floor_eq_iff (pow_mul_radicalInverse_nonneg b m n), mem_Ico,
-    div_le_iff₀ hbm, lt_div_iff₀ hbm, mul_comm]
-
 /-- In a base `b ≥ 1`, the elementary interval `[a b^{-m}, (a + 1) b^{-m})` that contains
 `φ_b(n)` determines `n` modulo `b ^ m`. -/
 theorem mod_pow_eq_of_floor_pow_mul_radicalInverse_eq {b : ℕ} (hb : 0 < b) {m n n' : ℕ}
@@ -220,22 +215,49 @@ theorem hammersley_mem_Ico (s n : ℕ) (i : Fin n) (j : Fin s) : hammersley s n 
   · rw [hammersley_apply_of_val_ne_zero i hj]
     exact radicalInverse_mem_Ico (Nat.prime_nth_prime _).two_le i
 
+/-- The elementary box `∏ⱼ [aⱼ b^{-dⱼ}, (aⱼ + 1) b^{-dⱼ})` in base `b` with depths `d` and
+indices `a`. -/
+def elementaryBox {s : ℕ} (b : ℕ) (d a : Fin s → ℕ) : Set (Fin s → ℝ) :=
+  Set.pi Set.univ fun j ↦ Ico ((a j : ℝ) / (b : ℝ) ^ d j) (((a j : ℝ) + 1) / (b : ℝ) ^ d j)
+
+/-- The defining product of intervals of an elementary box. -/
+theorem elementaryBox_def {s : ℕ} (b : ℕ) (d a : Fin s → ℕ) : elementaryBox b d a =
+    Set.pi Set.univ fun j ↦ Ico ((a j : ℝ) / (b : ℝ) ^ d j) (((a j : ℝ) + 1) / (b : ℝ) ^ d j) :=
+  (rfl)
+
+/-- A point lies in an elementary box when each coordinate lies in the corresponding interval. -/
+@[simp]
+theorem mem_elementaryBox {s b : ℕ} {d a : Fin s → ℕ} {y : Fin s → ℝ} :
+    y ∈ elementaryBox b d a ↔
+      ∀ j, y j ∈ Ico ((a j : ℝ) / (b : ℝ) ^ d j) (((a j : ℝ) + 1) / (b : ℝ) ^ d j) :=
+  Set.mem_univ_pi
+
+/-- In a base `b ≥ 1`, a point lies in the elementary box with depths `d` and indices `a` exactly
+when each coordinate `yⱼ` is nonnegative and has first `dⱼ` base-`b` digits `⌊b^{dⱼ} yⱼ⌋₊ = aⱼ`. -/
+theorem mem_elementaryBox_iff_floor_eq {s b : ℕ} (hb : 0 < b) {d a : Fin s → ℕ}
+    {y : Fin s → ℝ} :
+    y ∈ elementaryBox b d a ↔ ∀ j, 0 ≤ y j ∧ ⌊(b : ℝ) ^ d j * y j⌋₊ = a j := by
+  refine mem_elementaryBox.trans (forall_congr' fun j ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩)
+  · have hy : 0 ≤ y j := le_trans (by positivity) h.1
+    exact ⟨hy, (floor_pow_mul_eq_iff_mem_Ico hy hb.ne' _ _).2 h⟩
+  · exact (floor_pow_mul_eq_iff_mem_Ico h.1 hb.ne' _ _).1 h.2
+
+instance {s b : ℕ} (d a : Fin s → ℕ) : DecidablePred (· ∈ elementaryBox b d a) :=
+  fun _ ↦ decidable_of_iff _ mem_elementaryBox.symm
+
 /-- A `(t, m, s)`-net in base `b`: `b ^ m` points of `[0, 1)^s` such that every elementary box
 `∏ⱼ [aⱼ b^{-dⱼ}, (aⱼ + 1) b^{-dⱼ})` with `∑ⱼ dⱼ = m - t` contains exactly `b ^ t` of them,
 counted with multiplicity. -/
 def IsNet (b t m s : ℕ) (P : Fin (b ^ m) → Fin s → ℝ) : Prop :=
   t ≤ m ∧ (∀ i j, P i j ∈ Ico (0 : ℝ) 1) ∧
     ∀ d : Fin s → ℕ, ∑ j, d j = m - t → ∀ a : Fin s → ℕ, (∀ j, a j < b ^ d j) →
-      (Finset.univ.filter fun i ↦ ∀ j,
-        P i j ∈ Ico ((a j : ℝ) / (b : ℝ) ^ d j) (((a j : ℝ) + 1) / (b : ℝ) ^ d j)).card = b ^ t
+      (Finset.univ.filter fun i ↦ P i ∈ elementaryBox b d a).card = b ^ t
 
 /-- The defining property of a `(t, m, s)`-net. -/
 theorem isNet_iff {b t m s : ℕ} {P : Fin (b ^ m) → Fin s → ℝ} :
     IsNet b t m s P ↔ t ≤ m ∧ (∀ i j, P i j ∈ Ico (0 : ℝ) 1) ∧
       ∀ d : Fin s → ℕ, ∑ j, d j = m - t → ∀ a : Fin s → ℕ, (∀ j, a j < b ^ d j) →
-        (Finset.univ.filter fun i ↦ ∀ j,
-          P i j ∈ Ico ((a j : ℝ) / (b : ℝ) ^ d j) (((a j : ℝ) + 1) / (b : ℝ) ^ d j)).card =
-            b ^ t :=
+        (Finset.univ.filter fun i ↦ P i ∈ elementaryBox b d a).card = b ^ t :=
   (Iff.rfl)
 
 /-- Any `b ^ m` points of `[0, 1)^s` form an `(m, m, s)`-net in base `b`: the only elementary
@@ -248,6 +270,51 @@ theorem isNet_self {b m s : ℕ} {P : Fin (b ^ m) → Fin s → ℝ} (hP : ∀ i
     exact hd j (Finset.mem_univ j)
   have ha0 (j : Fin s) : a j = 0 := by simpa [hd0 j] using ha j
   simp [hd0, ha0, hP]
+
+/-- A `(t, m, s)`-net in base `b ≥ 1` is a `(u, m, s)`-net for every `t ≤ u ≤ m`: an elementary
+box of volume `b^{u-m}` is the union of `b ^ (u - t)` elementary boxes of volume `b^{t-m}`, each
+containing `b ^ t` of the points. -/
+theorem IsNet.mono {b t u m s : ℕ} {P : Fin (b ^ m) → Fin s → ℝ} (hb : 0 < b)
+    (hP : IsNet b t m s P) (htu : t ≤ u) (hum : u ≤ m) : IsNet b u m s P := by
+  induction u, htu using Nat.le_induction with
+  | base => exact hP
+  | succ u _ ih =>
+    obtain ⟨-, hP01, hcount⟩ := ih (by omega)
+    refine isNet_iff.mpr ⟨hum, hP01, fun d hd a ha => ?_⟩
+    have hfl (i : Fin (b ^ m)) (j : Fin s) (e c : ℕ) :
+        P i j ∈ Ico ((c : ℝ) / (b : ℝ) ^ e) (((c : ℝ) + 1) / (b : ℝ) ^ e) ↔
+          ⌊(b : ℝ) ^ e * P i j⌋₊ = c :=
+      (floor_pow_mul_eq_iff_mem_Ico (hP01 i j).1 hb.ne' e c).symm
+    simp only [mem_elementaryBox, hfl] at hcount ⊢
+    cases s with
+    | zero =>
+      have hm : m = u + 1 := by simp only [Finset.univ_eq_empty, Finset.sum_empty] at hd; omega
+      simp [hm]
+    | succ s =>
+      -- Split the box along the next base-`b` digit `c` of coordinate `0`: the subbox with depths
+      -- `d'` and indices `a' c` has volume `b^{t-m}`.
+      set d' : Fin (s + 1) → ℕ := Fin.cons (d 0 + 1) (Fin.tail d)
+      set a' : ℕ → Fin (s + 1) → ℕ := fun c ↦ Fin.cons (b * a 0 + c) (Fin.tail a)
+      have hd' : ∑ j, d' j = m - u := by
+        simp only [d', Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Fin.tail] at hd ⊢
+        omega
+      have ha' (c : ℕ) (hc : c < b) (j : Fin (s + 1)) : a' c j < b ^ d' j := by
+        refine Fin.cases ?_ (fun j ↦ ?_) j
+        · simp only [a', d', Fin.cons_zero, pow_succ']
+          calc b * a 0 + c < b * (a 0 + 1) := by rw [mul_add, mul_one]; omega
+            _ ≤ b * b ^ d 0 := Nat.mul_le_mul_left b (ha 0)
+        · simpa [a', d', Fin.tail] using ha j.succ
+      rw [Finset.card_eq_sum_card_fiberwise (f := fun i ↦ ⌊(b : ℝ) ^ (d 0 + 1) * P i 0⌋₊ % b)
+        (t := Finset.range b) fun i _ ↦ Finset.mem_range.2 (Nat.mod_lt _ hb)]
+      rw [Finset.sum_congr rfl fun c hc ↦ ?_, Finset.sum_const, Finset.card_range, smul_eq_mul,
+        pow_succ']
+      rw [← hcount d' hd' (a' c) (ha' c (Finset.mem_range.1 hc)), Finset.filter_filter]
+      congr 1
+      refine Finset.filter_congr fun i _ ↦ ?_
+      simp only [Fin.forall_fin_succ, d', a', Fin.cons_zero, Fin.cons_succ, Fin.tail,
+        floor_pow_mul_eq_floor_pow_succ_mul_div (P i 0) hb.ne' (d 0)]
+      rw [and_right_comm, Nat.div_mod_unique hb]
+      simp [Finset.mem_range.1 hc, add_comm c, eq_comm]
 
 /-- A `(t, s)`-sequence in base `b`: a sequence in `[0, 1)^s` each of whose blocks
 `x (ℓ b ^ m), …, x ((ℓ + 1) b ^ m - 1)` with `m > t` is a `(t, m, s)`-net in base `b`. -/
@@ -269,7 +336,7 @@ theorem isTSSequence_vanDerCorput {b : ℕ} (hb : 2 ≤ b) :
   refine isTSSequence_iff.mpr ⟨fun i _ => radicalInverse_mem_Ico hb i, fun m _ ℓ =>
     isNet_iff.mpr ⟨Nat.zero_le m, fun i _ => radicalInverse_mem_Ico hb _, fun d hd a ha => ?_⟩⟩
   simp only [Fin.sum_univ_one, Nat.sub_zero] at hd
-  simp only [Fin.forall_fin_one, hd] at ha ⊢
+  simp only [mem_elementaryBox, Fin.forall_fin_one, hd] at ha ⊢
   -- The index of the elementary interval of length `b^{-m}` that contains a point.
   let f : Fin (b ^ m) → Fin (b ^ m) := fun i =>
     ⟨⌊(b : ℝ) ^ m * radicalInverse b (ℓ * b ^ m + i)⌋₊, floor_pow_mul_radicalInverse_lt hb m _⟩
@@ -284,7 +351,7 @@ theorem isTSSequence_vanDerCorput {b : ℕ} (hb : 2 ≤ b) :
   have hmem (i : Fin (b ^ m)) : radicalInverse b (ℓ * b ^ m + i) ∈
       Ico ((a 0 : ℝ) / (b : ℝ) ^ m) (((a 0 : ℝ) + 1) / (b : ℝ) ^ m) ↔ e i = ⟨a 0, ha⟩ := by
     simp only [e, Fin.ext_iff, Equiv.ofBijective_apply, f_val,
-      floor_pow_mul_radicalInverse_eq_iff_mem_Ico (by omega : 0 < b)]
+      floor_pow_mul_eq_iff_mem_Ico (radicalInverse_nonneg _ _) (by omega : b ≠ 0)]
   simp only [hmem]
   rw [pow_zero, Finset.card_eq_one]
   exact ⟨e.symm ⟨a 0, ha⟩, by ext i; simp [Equiv.eq_symm_apply]⟩

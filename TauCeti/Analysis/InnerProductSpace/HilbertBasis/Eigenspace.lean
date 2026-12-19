@@ -101,16 +101,8 @@ theorem finrank_eigenspace_eq_ncard (hT : ∀ i, T (b i) = a i • b i) (μ : �
     finrank 𝕜 (eigenspace (T : E →ₗ[𝕜] E) μ) = {i | a i = μ}.ncard := by
   by_cases hμ : {i | a i = μ}.Finite
   · rw [b.eigenspace_eq_span_image hT hμ, b.finrank_span_image]
-  rw [Set.Infinite.ncard hμ]
-  refine finrank_of_not_finite fun hfin ↦ hμ ?_
-  -- The basis vectors of eigenvalue `μ` form an infinite linearly independent family in the
-  -- eigenspace.
-  have hmem (i : {i | a i = μ}) : b i ∈ eigenspace (T : E →ₗ[𝕜] E) μ := by
-    rw [mem_eigenspace_iff, ContinuousLinearMap.coe_coe, hT, i.property]
-  have hli : LinearIndependent 𝕜 fun i : {i | a i = μ} ↦
-      (⟨b i, hmem i⟩ : eigenspace (T : E →ₗ[𝕜] E) μ) :=
-    LinearIndependent.of_comp (eigenspace (T : E →ₗ[𝕜] E) μ).subtype
-      (b.orthonormal.linearIndependent.comp _ Subtype.val_injective)
-  exact Set.finite_coe_iff.1 hli.finite
+  rw [Set.Infinite.ncard hμ, b.finrank_eq_zero_of_image_subset hμ]
+  rintro _ ⟨i, hi, rfl⟩
+  rw [SetLike.mem_coe, mem_eigenspace_iff, ContinuousLinearMap.coe_coe, hT, hi]
 
 end HilbertBasis

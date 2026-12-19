@@ -21,6 +21,9 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
 * `TauCeti.isInducing_iff_nhds_one` characterises inducing group homomorphisms by the neighbourhood
   filters at the identity, assuming only continuous left translations on both groups.
 * `TauCeti.isInducing_iff_nhds_zero` is the additive counterpart.
+* `TauCeti.continuous_of_tendsto_nhds_one` proves continuity of a monoid homomorphism tending to
+  `1` at `1`, assuming only continuous left translations on both domain and codomain;
+  `TauCeti.continuous_of_tendsto_nhds_zero` is the additive counterpart.
 * `TauCeti.preimage_mul_mem_nhds_one` and `TauCeti.frontier_preimage_mul` move a neighbourhood
   of `p` to one of the identity, and a frontier, along left multiplication by `p`;
   `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_preimage_add` are the additive
@@ -93,6 +96,27 @@ frontier of `s`. -/
 theorem frontier_preimage_mul (s : Set G) (p : G) :
     frontier ((p * ·) ⁻¹' s) = (p * ·) ⁻¹' frontier s :=
   ((Homeomorph.smul p).preimage_frontier s).symm
+
+/-- A monoid homomorphism from a group with continuous left translations to a monoid with
+continuous left translations is continuous provided it tends to `1` at `1`.
+
+This generalises Mathlib's `continuous_of_tendsto_nhds_one`. -/
+@[to_additive
+  /-- An additive monoid homomorphism from an additive group with continuous left translations to
+  an additive monoid with continuous left translations is continuous provided it tends to `0` at
+  `0`.
+
+  This generalises Mathlib's `continuous_of_tendsto_nhds_zero`. -/]
+theorem continuous_of_tendsto_nhds_one {M hom : Type*} [MulOneClass M] [TopologicalSpace M]
+    [ContinuousConstSMul M M] [FunLike hom G M] [MonoidHomClass hom G M] (f : hom)
+    (hf : Tendsto f (𝓝 1) (𝓝 1)) : Continuous f := by
+  refine continuous_iff_continuousAt.mpr fun g ↦ ?_
+  have hmap : Filter.map (Homeomorph.smul (α := G) g) (𝓝 (1 : G)) = 𝓝 g := by
+    simpa only [Homeomorph.smul_apply, smul_eq_mul, mul_one] using
+      (Homeomorph.smul (α := G) g).map_nhds_eq (1 : G)
+  simpa only [ContinuousAt, ← hmap, tendsto_map'_iff, Function.comp_def, Homeomorph.smul_apply,
+    smul_eq_mul, map_mul, mul_one] using
+    ((continuous_const_smul (f g)).continuousAt (x := 1)).tendsto.comp hf
 
 end TauCeti
 

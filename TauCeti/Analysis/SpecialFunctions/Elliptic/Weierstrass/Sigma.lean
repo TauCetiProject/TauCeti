@@ -55,6 +55,9 @@ complex torus.
   `PeriodPair.halfPeriodSigma_eq_zero_iff`: `σ_{W,t}` is entire; for `t ∉ Λ`,
   `σ_{W,t} (0) = 1` and it vanishes exactly on `-t + Λ`.
 * `PeriodPair.analyticOrderAt_weierstrassSigma_coe`: these zeros are simple.
+* `PeriodPair.analyticAt_weierstrassSigma_mul_add`,
+  `PeriodPair.analyticOrderAt_weierstrassSigma_mul_add`: `σ(a w + b)` is analytic, and for
+  `a ≠ 0` it vanishes simply exactly where `a w + b ∈ Λ`.
 * `PeriodPair.weierstrassSigma_neg`, `PeriodPair.hasDerivAt_weierstrassSigma_zero`: `σ` is odd
   and `σ'(0) = 1`.
 * `PeriodPair.logDeriv_weierstrassSigma`, `PeriodPair.hasDerivAt_weierstrassSigma`: `σ' / σ = ζ`
@@ -414,6 +417,26 @@ theorem analyticOrderAt_weierstrassSigma_coe (l : L.lattice) :
   refine mul_ne_zero ?_ (exp_ne_zero _)
   rintro rfl
   simp at hε
+
+/-- `σ(a w + b)` is analytic in `w` everywhere. -/
+theorem analyticAt_weierstrassSigma_mul_add (a b z : ℂ) :
+    AnalyticAt ℂ (fun w ↦ L.weierstrassSigma (a * w + b)) z :=
+  (L.differentiable_weierstrassSigma.comp (by fun_prop : Differentiable ℂ fun w ↦ a * w + b))
+    |>.analyticAt z
+
+open scoped Classical in
+/-- For `a ≠ 0`, `σ(a w + b)` vanishes at `z` exactly when `a z + b ∈ Λ`, and then simply. -/
+theorem analyticOrderAt_weierstrassSigma_mul_add {a : ℂ} (ha : a ≠ 0) (b z : ℂ) :
+    analyticOrderAt (fun w ↦ L.weierstrassSigma (a * w + b)) z =
+      if a * z + b ∈ L.lattice then 1 else 0 := by
+  have hd : HasDerivAt (fun w : ℂ ↦ a * w + b) a z := by
+    simpa using ((hasDerivAt_id z).const_mul a).add_const b
+  rw [← Function.comp_def L.weierstrassSigma, analyticOrderAt_comp_of_deriv_ne_zero
+    (by fun_prop) (by rwa [hd.deriv])]
+  split_ifs with h
+  · exact L.analyticOrderAt_weierstrassSigma_coe ⟨_, h⟩
+  · exact (L.differentiable_weierstrassSigma.analyticAt _).analyticOrderAt_eq_zero.mpr
+      (L.weierstrassSigma_ne_zero h)
 
 /-- **`σ` depends only on the lattice**, not on the chosen pair of periods. -/
 theorem weierstrassSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice) :

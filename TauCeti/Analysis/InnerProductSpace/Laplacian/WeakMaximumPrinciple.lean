@@ -47,6 +47,9 @@ actually uses is the **weak maximum principle**, which relaxes `0 < Δ f` to the
   `TauCeti.eq_zero_of_tendsto_cocompact_of_mul_laplacian_nonneg`: the same Liouville argument for
   a real `C²` function satisfying only the sign condition `0 ≤ f · Δ f`, as differences of
   solutions of monotone semilinear equations do.
+* `TauCeti.le_of_laplacian_nonneg_of_eventually_le_add_mul`: the weak maximum principle on a
+  closed set, compact or not, for functions dominated at infinity by every positive multiple of a
+  superharmonic barrier.
 -/
 
 public section
@@ -268,6 +271,99 @@ theorem eq_zero_of_tendsto_cocompact_of_mul_laplacian_nonneg {f : E → ℝ} (hf
     rw [Pi.neg_apply, neg_pos] at hy
     nlinarith) (by rw [← neg_zero]; exact h.neg) x
   simpa using hneg
+
+section Barrier
+
+open Filter Metric Set
+
+variable {K : Set E}
+
+/-- The case of a fixed multiple `ε h` of the barrier in
+`TauCeti.le_of_laplacian_nonneg_of_eventually_le_add_mul`, by the weak maximum principle on
+`K ∩ closedBall 0 R` for a large radius `R`. -/
+private theorem le_add_mul_of_laplacian_nonneg_of_eventually {u h : E → ℝ} {m ε : ℝ}
+    (hK : IsClosed K) (hu : ContinuousOn u K) (hh : ContinuousOn h K) (hε : 0 ≤ ε)
+    (hud : ∀ x ∈ interior K, m < u x → ContDiffAt ℝ 2 u x)
+    (huΔ : ∀ x ∈ interior K, m < u x → 0 ≤ Δ u x)
+    (hhd : ∀ x ∈ interior K, ContDiffAt ℝ 2 h x) (hhΔ : ∀ x ∈ interior K, Δ h x ≤ 0)
+    (hbdry : ∀ x ∈ frontier K, u x ≤ m) (hlt : ∀ x ∈ K, m < u x - ε * h x → m < u x)
+    (hinf : ∀ᶠ x in cocompact E, x ∈ K → u x ≤ m + ε * h x) {x : E} (hx : x ∈ K) :
+    u x ≤ m + ε * h x := by
+  rw [← cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff] at hinf
+  obtain ⟨R, -, hR⟩ := hinf
+  have hsub : K ∩ closedBall 0 (max R ‖x‖) ⊆ K := inter_subset_left
+  have := le_of_laplacian_nonneg_of_lt_le_frontier (f := u - ε • h) (m := m)
+    ((isCompact_closedBall 0 (max R ‖x‖)).inter_left hK)
+    ((hu.mono hsub).sub ((hh.mono hsub).const_smul ε))
+    (fun y hy hv ↦ ?_) (fun y hy hv ↦ ?_) (fun y hy ↦ ?_)
+    ⟨hx, mem_closedBall_zero_iff.2 (le_max_right _ _)⟩
+  · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at this
+    linarith
+  · have hyK := interior_mono hsub hy
+    exact (hud y hyK (hlt y (interior_subset hyK) hv)).sub ((hhd y hyK).const_smul ε)
+  · have hyK := interior_mono hsub hy
+    have hm := hlt y (interior_subset hyK) hv
+    have hεh : ContDiffAt ℝ 2 (ε • h) y := (hhd y hyK).const_smul ε
+    rw [(hud y hyK hm).laplacian_sub hεh, laplacian_smul ε (hhd y hyK)]
+    exact sub_nonneg.2 ((mul_nonpos_of_nonneg_of_nonpos hε (hhΔ y hyK)).trans (huΔ y hyK hm))
+  · by_contra! hv
+    have hyK : y ∈ K := (hK.inter isClosed_closedBall).frontier_subset hy |>.1
+    rcases frontier_inter_subset _ _ hy with hy | hy
+    · exact (hbdry y hy.1).not_gt (hlt y hyK hv)
+    · have hy₂ := mem_sphere_zero_iff_norm.1 (frontier_closedBall_subset_sphere hy.2)
+      have := hR (show R ≤ ‖y‖ from hy₂ ▸ le_max_left _ _) hyK
+      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hv
+      linarith
+
+/-- **The weak maximum principle on a closed set, with a barrier at infinity.** Let `K` be closed
+and let `u` be continuous on `K` and, at the points of `interior K` where `u > m`, `C²` and
+subharmonic. Let `h` be continuous on `K`, and `C²` and superharmonic on `interior K`. If `u ≤ m` on
+`frontier K` and, for every `ε > 0`, `u ≤ m + ε h` at the points of `K` near infinity, then `u ≤ m`
+on `K`. No sign condition on `h` is needed. -/
+theorem le_of_laplacian_nonneg_of_eventually_le_add_mul {u h : E → ℝ} {m : ℝ}
+    (hK : IsClosed K) (hu : ContinuousOn u K) (hh : ContinuousOn h K)
+    (hud : ∀ x ∈ interior K, m < u x → ContDiffAt ℝ 2 u x)
+    (huΔ : ∀ x ∈ interior K, m < u x → 0 ≤ Δ u x)
+    (hhd : ∀ x ∈ interior K, ContDiffAt ℝ 2 h x) (hhΔ : ∀ x ∈ interior K, Δ h x ≤ 0)
+    (hbdry : ∀ x ∈ frontier K, u x ≤ m)
+    (hinf : ∀ ε > 0, ∀ᶠ x in cocompact E ⊓ 𝓟 K, u x ≤ m + ε * h x) {x : E} (hx : x ∈ K) :
+    u x ≤ m := by
+  -- Near infinity `u ≤ m + h`; elsewhere `h` is bounded below by a constant `-C`.
+  have h₁ := eventually_inf_principal.1 (hinf 1 one_pos)
+  rw [← cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff] at h₁
+  obtain ⟨R, -, hR⟩ := h₁
+  obtain ⟨C₀, hC₀⟩ := ((isCompact_closedBall (0 : E) R).inter_left hK).exists_bound_of_continuousOn
+    (hh.mono inter_subset_left)
+  obtain ⟨C, hC, hC₀C⟩ : ∃ C, 0 ≤ C ∧ C₀ ≤ C := ⟨max 0 C₀, le_max_left _ _, le_max_right _ _⟩
+  have hhC (y : E) (hy : y ∈ K) : 0 ≤ h y + C ∨ u y ≤ m + h y := by
+    rcases le_or_gt R ‖y‖ with hRy | hRy
+    · exact .inr (by simpa using hR hRy hy)
+    · have := (hC₀ y ⟨hy, mem_closedBall_zero_iff.2 hRy.le⟩).trans hC₀C
+      exact .inl (by linarith [neg_le_of_abs_le this])
+  -- The bound for a fixed `ε`, with the barrier `h + C`.
+  have key {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) : u x ≤ m + ε * (h x + C) := by
+    refine le_add_mul_of_laplacian_nonneg_of_eventually (h := h + fun _ ↦ C) hK hu
+      (hh.add continuousOn_const) hε.le hud huΔ (fun y hy ↦ (hhd y hy).add contDiffAt_const)
+      (fun y hy ↦ ?_) hbdry (fun y hy hv ↦ ?_) ?_ hx
+    · rw [(hhd y hy).laplacian_add contDiffAt_const, laplacian_const]
+      simpa using hhΔ y hy
+    · simp only [Pi.add_apply] at hv
+      rcases hhC y hy with h₀ | h₀
+      · nlinarith [mul_nonneg hε.le h₀]
+      · by_contra! hm
+        nlinarith [mul_nonneg hε.le hC, mul_nonneg (sub_nonneg.2 hε₁) hC]
+    · filter_upwards [eventually_inf_principal.1 (hinf ε hε)] with y hy hyK
+      simp only [Pi.add_apply]
+      nlinarith [hy hyK, mul_nonneg hε.le hC]
+  have hlim : Tendsto (fun ε : ℝ ↦ m + ε * (h x + C)) (𝓝[>] 0) (𝓝 m) := by
+    have : Tendsto (fun ε : ℝ ↦ m + ε * (h x + C)) (𝓝 0) (𝓝 (m + 0 * (h x + C))) :=
+      (Continuous.tendsto (by fun_prop) 0)
+    rw [zero_mul, add_zero] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [Ioc_mem_nhdsGT one_pos] with ε hε using key hε.1 hε.2
+
+end Barrier
 
 end Nontrivial
 

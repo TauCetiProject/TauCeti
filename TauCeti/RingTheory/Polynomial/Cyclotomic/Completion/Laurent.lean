@@ -25,6 +25,12 @@ polynomials at `q`. It extends the polynomial map, is the only `R`-algebra map t
 with coefficient change and order restriction, and is injective exactly when the polynomial map
 is: when `S` contains a positive order or `R` is the zero ring.
 
+Modulo an index `f` of `R[q]^S`, the Laurent map induces the comparison isomorphism
+`R[q, q⁻¹]/(f) ≃ R[q]/(f)`. This gives the *Laurent image criterion* of Habiro's proof of
+Proposition 7.3: if `f x` is a Laurent polynomial `g` for some `x ∈ R[q]^S`, then `g` vanishes
+modulo `f`, so `f` divides `g` among the Laurent polynomials, and as `f` is a non-zero-divisor
+of `R[q]^S`, `x` is the Laurent polynomial `g / f`.
+
 In the full completion `R[q]^{ℕ_{>0}}` the inverse of `q` has the explicit factorial expansion
 `q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`, `P_n = (1 - q) ⋯ (1 - q ^ n)`. This follows from the polynomial
 telescoping identity `q ∑_{n < N} q ^ n P_n = 1 - P_N`
@@ -54,6 +60,9 @@ The inverse of `q` does not make the cyclotomic factors units: over a nonzero ri
   followed by the projection `R[q]^S → R[q]/(f)` to an index `f`, the Laurent map has kernel `(f)`
   and induces the comparison isomorphism `R[T;T⁻¹] ⧸ (f) ≃ R[q]/(f)` of
   `TauCeti.quotientSpanToLaurentAlgEquiv`.
+* `TauCeti.CycloCompletion.exists_eq_fromLaurent_of_fromPoly_mul_eq`: the Laurent image criterion,
+  if `f x` is a Laurent polynomial `g` for an index `f`, then `f` divides `g` among the Laurent
+  polynomials and `x` is the Laurent polynomial `g / f`.
 * `TauCeti.CycloCompletion.fromLaurent_injective_iff`: the Laurent map is injective exactly when
   `S` contains a positive order or `R` is the zero ring.
 * `TauCeti.CycloCompletion.val_inv_unitX_eq_factorialSeries`: in the full completion,
@@ -66,7 +75,8 @@ The inverse of `q` does not make the cyclotomic factors units: over a nonzero ri
 ## References
 
 * K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
-  (2004), 1127–1146, §7.1, Proposition 7.1 and its proof.
+  (2004), 1127–1146, §7.1, Proposition 7.1 and its proof, and §7.2, the proof of Proposition 7.3,
+  pp. 1142–1143, for the Laurent image criterion.
 -/
 
 public section
@@ -216,6 +226,21 @@ theorem ker_proj_comp_fromLaurent (f : cycloIndex R S) :
       Ideal.span {toLaurent (f : R[X])} := by
   rw [fromLaurent_def, comp_laurentEval]
   exact ker_laurentEval_eq_span_toLaurent (by simp)
+
+/-- **The Laurent image criterion** (Habiro, proof of Proposition 7.3). If an index multiple `f x`
+of `x ∈ R[q]^S` is a Laurent polynomial `g`, then `f` divides `g` among the Laurent polynomials,
+and `x` is the Laurent polynomial `g / f`. -/
+theorem exists_eq_fromLaurent_of_fromPoly_mul_eq {f : R[X]} (hf : f ∈ cycloIndex R S)
+    {x : CycloCompletion R S} {g : R[T;T⁻¹]} (h : fromPoly R S f * x = fromLaurent R S g) :
+    ∃ p : R[T;T⁻¹], g = toLaurent f * p ∧ x = fromLaurent R S p := by
+  have hg : g ∈ RingHom.ker ((proj (⟨f, hf⟩ : cycloIndex R S)).comp (fromLaurent R S) :
+      R[T;T⁻¹] →+* AdjoinRoot f) := by
+    rw [RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.comp_apply, ← h, map_mul, proj_fromPoly,
+      AdjoinRoot.mk_self, zero_mul]
+  rw [ker_proj_comp_fromLaurent, Ideal.mem_span_singleton'] at hg
+  obtain ⟨p, rfl⟩ := hg
+  refine ⟨p, mul_comm _ _, fromPoly_mul_injective ⟨f, hf⟩ ?_⟩
+  simp only [h, map_mul, fromLaurent_toLaurent, mul_comm]
 
 /-- The Laurent map is injective exactly when the polynomial map is, that is, when `S` contains
 a positive order or `R` is the zero ring. -/

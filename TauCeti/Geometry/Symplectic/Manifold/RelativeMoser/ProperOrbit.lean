@@ -127,7 +127,7 @@ private theorem mpullback_smul_subtype_source {θ : SmoothTwoForm J Y}
     mpullback J J ((Diffeomorph.smul I J ∞ g).subtype hg) (SmoothForm.mpullback _ hΨS σ₂).val =
       (SmoothForm.mpullback _ hΨS σ₂).val := by
   refine ⟨?_, ?_⟩
-  · rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val _ (by simp) hg]
+  · rw [SmoothForm.coe_mpullback, mpullback_subtype_mpullback_subtype_val _ hg]
     exact congrArg _ (hθG g)
   · have hcomp : (Ψ ∘ Subtype.val) ∘ (Diffeomorph.smul I J ∞ g).subtype hg =
         (g • ·) ∘ (Ψ ∘ Subtype.val) :=
@@ -150,14 +150,14 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
       (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) ∞) (x₀ : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y))
     (hΦ'σ : ∀ x ∈ Φ'.source, mpullback J J Φ' (SmoothForm.mpullback _ hΨS σ₂).val x =
       (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal θ).val x) :
-    (∀ y, y ∈ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ).source ↔ ∃ x ∈ Φ'.source, (x : Y) = y) ∧
-      (∀ x ∈ Φ'.source, (Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ x = Ψ (Φ' x)) ∧
-      IsSymplecticMapOn θ σ₂ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ)
-        ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ).source := by
-  set Λ := Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩
+    (∀ y, y ∈ ((Φ'.liftOpens ⟨x₀⟩).trans Ψ).source ↔ ∃ x ∈ Φ'.source, (x : Y) = y) ∧
+      (∀ x ∈ Φ'.source, (Φ'.liftOpens ⟨x₀⟩).trans Ψ x = Ψ (Φ' x)) ∧
+      IsSymplecticMapOn θ σ₂ ((Φ'.liftOpens ⟨x₀⟩).trans Ψ)
+        ((Φ'.liftOpens ⟨x₀⟩).trans Ψ).source := by
+  set Λ := Φ'.liftOpens ⟨x₀⟩
   have hΛs {y : Y} : y ∈ Λ.source ↔ ∃ x ∈ Φ'.source, (x : Y) = y := by
     rw [PartialDiffeomorph.liftOpens_source, mem_image]
-  have hΛ (x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)) : Λ x = Φ' x := Φ'.liftOpens_apply_coe _ _ x
+  have hΛ (x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)) : Λ x = Φ' x := Φ'.liftOpens_apply_coe x
   have hsrcΦ {y : Y} : y ∈ (Λ.trans Ψ).source ↔ y ∈ Λ.source := by
     rw [PartialDiffeomorph.trans_source]
     refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, ?_⟩⟩
@@ -181,31 +181,9 @@ private theorem trans_liftOpens_spec {θ : SmoothTwoForm J Y} {σ₂ : SmoothTwo
   have h : mpullback J I₂ (Λ.trans Ψ) σ₂.val x = θ.val x := by
     rw [PartialDiffeomorph.coe_trans, mpullback_comp_at
       (Λ.mdifferentiableAt (by simp) (hsrcΦ.1 hy)) (Ψ.mdifferentiableAt (by simp) hΨx),
-      mpullback_liftOpens_apply_coe Φ' (by simp) _ _ _ hx, hσΨ, hΦ'σ x hx,
+      mpullback_liftOpens_apply_coe Φ' _ x, hσΨ, hΦ'σ x hx,
       SmoothForm.coe_mpullback_subtype_val_apply]
   rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair, h]
-
-omit [FiniteDimensional ℝ EY] [J.Boundaryless] [IsManifold J ∞ Y] [T2Space Y]
-  [IsManifold I₂ ∞ M₂] in
-/-- **Reading a partial diffeomorphism of the source of `Ψ` in `Y`, to first order.** If a partial
-diffeomorphism `Φ'` of the open submanifold `Ψ.source` of `Y` fixes a point `x` of its source with
-identity differential, then `Ψ ∘ Φ'`, read in `Y`, has the differential of `Ψ` at `x`. -/
-private theorem mfderiv_trans_liftOpens_eq (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞)
-    (Φ' : PartialDiffeomorph J J (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)
-      (⟨Ψ.source, Ψ.open_source⟩ : Opens Y) ∞) (x₀ : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y))
-    {x : (⟨Ψ.source, Ψ.open_source⟩ : Opens Y)} (hx : x ∈ Φ'.source) (hfix : Φ' x = x)
-    (hd : mfderiv J J Φ' x = ContinuousLinearMap.id ℝ (TangentSpace J (x : Y))) :
-    mfderiv J I₂ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ) x = mfderiv J I₂ Ψ x := by
-  have hΛ : Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩ x = x := by
-    rw [PartialDiffeomorph.liftOpens_apply_coe]
-    exact congrArg Subtype.val hfix
-  have hsrc : (x : Y) ∈ ((Φ'.liftOpens ⟨x₀⟩ ⟨x₀⟩).trans Ψ).source := by
-    rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.liftOpens_source]
-    exact ⟨⟨x, hx, rfl⟩, by rw [mem_preimage, hΛ]; exact x.property⟩
-  rw [PartialDiffeomorph.mfderiv_trans _ _ (by simp) hsrc]
-  ext v
-  rw [ContinuousLinearMap.comp_apply, PartialDiffeomorph.mfderiv_liftOpens_apply_coe, hd, hΛ]
-  rfl
 
 include I in
 /-- **Moser's argument along an orbit with an equivariant fibre-scaling homotopy.** Let a Lie group
@@ -350,10 +328,10 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     refine ⟨(hsrcΦ _).2 ⟨_, hs, hy.symm⟩, ?_⟩
     rw [hy, hΦv _ hs, hfix]
   · -- `Φ'` fixes the orbit of `y₀` to first order, where `β` has zero first jet.
-    obtain ⟨hs, -, hfix⟩ := hΦ'K ⟨gS g x₀, hxg g⟩ (hβxg g)
+    obtain ⟨-, -, hfix⟩ := hΦ'K ⟨gS g x₀, hxg g⟩ (hβxg g)
     rw [← hgS g x₀]
-    exact mfderiv_trans_liftOpens_eq Ψ Φ' x₀ hs hfix
-      (hΦ'1 ⟨gS g x₀, hxg g⟩ (hβxg g) (hβjetg g))
+    exact Ψ.mfderiv_trans_liftOpens_eq Φ' (Ψ.mdifferentiableAt (by simp) (gS g x₀).property)
+      hfix (hΦ'1 ⟨gS g x₀, hxg g⟩ (hβxg g) (hβjetg g))
   · -- `Φ'` commutes with the action, since the data are invariant.
     obtain ⟨x, hx, rfl⟩ := (hsrcΦ y).1 hy
     have hcomm (z : W') (t : Icc (0 : ℝ) 1) :

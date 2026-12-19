@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.BaerSum
-public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Scalar
-public import TauCeti.Algebra.Subalgebra.Center.Basic
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Linear
 
 /-!
 # The extension class map of continuous outer derivations
@@ -21,17 +18,10 @@ map out of the continuous outer derivations,
 
 `OutDer_cont(A) →ₗ[Z(A)] Ext¹(M, M)`, `[δ] ↦ [E_δ(M)]`.
 
-The category of `A`-modules is `R`-linear, with `r` acting on a module through `algebraMap R A r`,
-so `Ext¹(M, M)` is an `R`-module. Scaling a derivation by `r ∈ R` is multiplication by the
-central element `algebraMap R A r`, so the class of `E_(r • δ)(M)` is `r` times the class of
-`E_δ(M)`. Together with additivity (`TauCeti.DerivationExtension.extClass_add`) this makes the
-class map `R`-linear on continuous derivations, and invariance under an inner change
+The center-linear class map on continuous derivations is `TauCeti.DerivationExtension.extClassHom`
+in `DerivationExtension.Linear`. Invariance under an inner change
 (`TauCeti.DerivationExtension.extClass_eq_of_inner`) makes it descend to the quotient
-`TauCeti.ContinuousOuterDerivation R A` by the inner derivations. In fact both maps are
-linear over the whole algebraic center `Z(A) = Subalgebra.center R A`: the center acts on the
-category of discrete modules through its canonical inclusion into `A`, and the pushforward
-formula `extClass_center_smul` identifies this action on Ext with scaling derivations.
-No central coefficient is required to be invertible or to belong to the base ring.
+`TauCeti.ContinuousOuterDerivation R A` by the inner derivations.
 The descended map is natural in `M`: pushforward of the class along a module map equals
 pullback of the class of the target.
 
@@ -41,16 +31,11 @@ deformations of modules in Frenkel's local categories.
 
 ## Main definitions
 
-* `TauCeti.DerivationExtension.extClassHom M`: `δ ↦ [E_δ(M)]`, as a center-linear map from the
-  continuous derivations to `Ext¹(M, M)`.
-* `TauCeti.DerivationExtension.outerExtClass M`: the induced center-linear map from the continuous
+* `TauCeti.DerivationExtension.outerExtClass R M`: the induced center-linear map from the continuous
   outer derivations to `Ext¹(M, M)`.
 
 ## Main results
 
-* `TauCeti.DerivationExtension.extClass_center_smul'`: central scaling of a derivation scales
-  its extension class by the same element of the center.
-* `TauCeti.DerivationExtension.extClass_smul`: the base-ring specialization of this identity.
 * `TauCeti.DerivationExtension.outerExtClass_mk`: the class map sends the outer class of `δ` to
   the class of `E_δ(M)`.
 * `TauCeti.DerivationExtension.outerExtClass_naturality`: naturality of the class map in `M`.
@@ -78,67 +63,7 @@ universe u w
 
 variable {R : Type*} [CommRing R] {A : Type u} [Ring A] [Algebra R A] [TopologicalSpace A]
 
-/-- The center-linear structure on discrete modules, using the canonical center algebra. -/
-noncomputable local instance :
-    Linear (Subalgebra.center R A) (discreteModules.{max u w} A).FullSubcategory :=
-  Linear.fullSubcategory _
-
-/-- A central scalar times the identity is the endomorphism given by central multiplication. -/
-theorem center_smul_id_eq_homMk_smulLeft (z : Subalgebra.center R A)
-    (M : (discreteModules.{max u w} A).FullSubcategory) :
-    z • 𝟙 M = ObjectProperty.homMk
-      (ModuleCat.ofHom (Module.End.smulLeft (z : A) z.property)) := by
-  apply ObjectProperty.hom_ext
-  ext m
-  -- The restricted ModuleCat action uses the center's structure map, namely inclusion into A.
-  change (z : A) • m = Module.End.smulLeft (z : A) z.property m
-  exact (Module.End.smulLeft_apply (z : A) z.property m).symm
-
-section Smul
-
-variable [SeparatelyContinuousAdd A]
-
-/-- Central scaling on Ext is pushforward along central multiplication on the target. -/
-theorem center_smul_ext_eq_comp_mk₀ (z : Subalgebra.center R A)
-    {M N : (discreteModules.{max u w} A).FullSubcategory} {n : ℕ}
-    (e : Ext.{max u w} M N n) :
-    z • e = e.comp (Ext.mk₀ (ObjectProperty.homMk
-      (ModuleCat.ofHom (Module.End.smulLeft (z : A) z.property)))) (add_zero n) := by
-  rw [Ext.smul_eq_comp_mk₀, center_smul_id_eq_homMk_smulLeft]
-
-variable [SeparatelyContinuousMul A]
-
-/-- The extension class of a centrally scaled continuous derivation is the corresponding
-central multiple of its extension class. -/
-theorem extClass_center_smul' (z : Subalgebra.center R A) {δ : derivationLieAlgebra R A}
-    (hδ : Continuous (δ : Module.End R A))
-    (M : (discreteModules.{max u w} A).FullSubcategory) :
-    extClass (derivationLieAlgebra.continuous_center_smul z hδ) M = z • extClass hδ M := by
-  rw [center_smul_ext_eq_comp_mk₀, extClass_def, extClass_def]
-  exact extClass_center_smul z δ hδ M
-
-/-- **The extension class is `R`-linear in the derivation**: the class of the self-extension
-along `r • δ` is `r` times the class along `δ`, for the `R`-module structure on `Ext` coming from
-the `R`-linear category of discrete `A`-modules. Continuity of `r • δ` is a separate hypothesis,
-since scalar multiplication on `A` is not assumed continuous. -/
-theorem extClass_smul (r : R) {δ : derivationLieAlgebra R A}
-    (hδ : Continuous (δ : Module.End R A))
-    (hrδ : Continuous ((r • δ : derivationLieAlgebra R A) : Module.End R A))
-    (M : (discreteModules.{max u w} A).FullSubcategory) :
-    extClass hrδ M = r • extClass hδ M := by
-  let z : Subalgebra.center R A := ⟨algebraMap R A r, Subalgebra.algebraMap_mem _ r⟩
-  have hz : r • δ = z • δ + innerDerivation R 0 := by
-    ext a
-    simp [z, Algebra.smul_def]
-  have hscalar : z • 𝟙 M = r • 𝟙 M := by
-    ext m
-    -- Both scalar actions use the same element algebraMap R A r on the target module.
-    rfl
-  rw [← extClass_eq_of_inner (derivationLieAlgebra.continuous_center_smul z hδ) hrδ 0 hz,
-    extClass_center_smul' z hδ M,
-    Ext.smul_eq_comp_mk₀, Ext.smul_eq_comp_mk₀, hscalar]
-
-end Smul
+attribute [local instance] instLinearCenterDiscreteModules
 
 section Outer
 
@@ -151,31 +76,15 @@ that every `R`-module structure on `Ext` below is elaborated through the same te
 noncomputable local instance : Linear R (discreteModules.{max u w} A).FullSubcategory :=
   Linear.fullSubcategory _
 
-variable (R) in
-/-- The extension class of the self-extension `E_δ(M)` of a discrete module `M`, as a center-linear
-map `δ ↦ [E_δ(M)]` from the continuous derivations to `Ext¹(M, M)`. -/
-noncomputable def extClassHom (M : (discreteModules.{max u w} A).FullSubcategory) :
-    continuousDerivationLieAlgebra R A →ₗ[Subalgebra.center R A] Ext.{max u w} M M 1 where
-  toFun D := extClass (continuous D) M
-  map_add' D E := extClass_add (continuous D) (continuous E) (continuous (D + E)) M
-  map_smul' z D := by
-    -- Expose the underlying derivation and the continuity witness stored by the center action.
-    change extClass (derivationLieAlgebra.continuous_center_smul z (continuous D)) M =
-      z • extClass (continuous D) M
-    exact extClass_center_smul' z (continuous D) M
-
-/-- The class map evaluates to the extension class of the self-extension. -/
-@[simp]
-theorem extClassHom_apply (M : (discreteModules.{max u w} A).FullSubcategory)
-    (D : continuousDerivationLieAlgebra R A) :
-    extClassHom R M D = extClass (continuous D) M :=
-  (rfl)
-
 -- The existing Lie-ideal quotient is over R, so its liftQ needs the base-ring linear map.
 private noncomputable def extClassHomBase (M : (discreteModules.{max u w} A).FullSubcategory) :
     continuousDerivationLieAlgebra R A →ₗ[R] Ext.{max u w} M M 1 :=
   { (extClassHom R M).toAddMonoidHom with
-    map_smul' := fun r D => extClass_smul r (continuous D) (continuous (r • D)) M }
+    map_smul' := fun r D => by
+      -- Remove the additive-map coercions so `extClassHom_apply` matches both sides.
+      change extClassHom R M (r • D) = r • extClassHom R M D
+      rw [extClassHom_apply, extClassHom_apply]
+      exact extClass_smul r (continuous D) M }
 
 /-- The inner derivations lie in the kernel of the base-ring class map. -/
 private theorem idealRange_le_ker_extClassHom
@@ -234,7 +143,8 @@ self-extension `E_δ(M)`. -/
 theorem outerExtClass_mk (M : (discreteModules.{max u w} A).FullSubcategory)
     (D : continuousDerivationLieAlgebra R A) :
     outerExtClass R M (Submodule.Quotient.mk D) = extClass (continuous D) M :=
-  outerExtClassBase_apply M D
+  -- Bundling the center action leaves the underlying map `outerExtClassBase` unchanged.
+  (outerExtClassBase_apply M D).trans (extClassHom_apply M D)
 
 /-- **Naturality of the outer class map**: for a map `f : M ⟶ N` of discrete modules and a
 continuous outer derivation `x`, pushforward along `f` of the class of `x` for `M` equals pullback

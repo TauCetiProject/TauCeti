@@ -67,6 +67,8 @@ The Haar characters do not depend on the normalizations; those enter only in the
   different `𝔇⁻¹`.
 * `TauCeti.GlobalNumberFields.finiteAdeleHaar_real_finiteAdelicIdeal`: `μ_f(I Ô) = N(I)⁻¹` for
   every nonzero fractional ideal `I`.
+* `TauCeti.GlobalNumberFields.coe_distribHaarChar_finiteAdeleRing_eq_inv_absNorm`: the Haar
+  character of a finite idele `t`, its idele norm, is `N(t)⁻¹` for the fractional ideal of `t`.
 * `TauCeti.GlobalNumberFields.infiniteAdeleHaar_eq_map_pi`: `μ_∞` is the product of `dx` at the
   real places and `2 dx dy` at the complex places.
 * `TauCeti.GlobalNumberFields.infiniteAdeleHaar_apply`, `TauCeti.GlobalNumberFields.adeleHaar_prod`:
@@ -242,6 +244,15 @@ theorem finiteAdeleHaar_real_finiteAdelicIdeal (I : (FractionalIdeal (𝓞 K)⁰
     exact_mod_cast FractionalIdeal.absNorm_eq_zero_iff.not.2 (toFractionalIdeal u).ne_zero
   rw [h2] at h1
   exact mul_left_cancel₀ (inv_ne_zero hN) h1
+
+/-- **The idele norm of a finite idele is the inverse norm of its ideal.** Multiplication by a
+finite idele `t` scales additive Haar measure on the finite adeles by
+`|t| = ∏_v |t_v|_v = N(t)⁻¹`, where `N(t)` is the absolute norm of the fractional ideal of `t`. -/
+theorem coe_distribHaarChar_finiteAdeleRing_eq_inv_absNorm (t : 𝔸fˣ) :
+    (distribHaarChar 𝔸f t : ℝ) =
+      ((FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ)⁻¹ := by
+  rw [← finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal,
+    finiteAdeleHaar_real_finiteAdelicIdeal]
 
 end AdelicIdeal
 

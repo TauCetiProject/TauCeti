@@ -136,16 +136,12 @@ theorem horizontalCellEquiv_hComp {a b c : B} {p q : Path a b} {p' q' : Path b c
         horizontalCellEquiv p q α ▷ p'.eval ≫
           q.eval ◁ horizontalCellEquiv p' q' β ≫
             (Path.evalComp q q').inv := by
-  have hm : (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hComp α β) =
-      (leftAdjointDoubleCategory B).hComp ((matesDoubleIso B).inv.map α)
-        ((matesDoubleIso B).inv.map β) :=
-    eq_of_heq ((heq_of_eq ((matesDoubleIso B).inv.map_hComp α β)).trans
-      (DoubleCategoryStruct.Cell.cast_heq ..))
   have hl := leftAdjointDoubleCategory.horizontalCellEquiv_hComp
     ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β)
   exact (horizontalCellEquiv_mates_inv_map (p.comp p') (q.comp q')
       ((rightAdjointDoubleCategory B).hComp α β)).symm.trans
-    ((congrArg (leftAdjointDoubleCategory.horizontalCellEquiv (p.comp p') (q.comp q')) hm).trans
+    ((congrArg (leftAdjointDoubleCategory.horizontalCellEquiv (p.comp p') (q.comp q'))
+      (mates_inv_map_hComp α β)).trans
       (hl.trans (by
         congr 2
         · exact congrArg (· ▷ p'.eval) (horizontalCellEquiv_mates_inv_map p q α)

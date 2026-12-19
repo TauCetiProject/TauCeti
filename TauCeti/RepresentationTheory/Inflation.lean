@@ -25,6 +25,9 @@ This file shows that taking `U`-invariants is adjoint to inflation on both sides
   `G`-equivariant map into an inflated representation is determined by its restriction to the
   `U`-invariants, through the averaging projection `A → A^U`.
 
+Consequently taking `U`-invariants preserves all limits, and it preserves all colimits when `U` is
+finite of invertible order; in that case it is an exact functor.
+
 These are the inflation/invariants adjunctions underlying Harish-Chandra induction and
 restriction for finite groups with a split parabolic `P = L ⋉ U`, where `π : P →* L` is the
 projection onto the Levi factor.
@@ -39,6 +42,13 @@ projection onto the Levi factor.
   invertible order.
 * `Rep.kerInvariantsResAdjunction k π hπ`: when `ker π` is finite of invertible order, inflation
   along `π` is right adjoint to `Rep.kerInvariantsFunctor`.
+
+## Main statements
+
+* `Rep.kerInvariantsFunctor_additive`, `Rep.kerInvariantsFunctor_preservesLimits`: taking
+  `ker π`-invariants is additive and preserves limits.
+* `Rep.kerInvariantsFunctor_preservesColimits`: when `ker π` is finite of invertible order, taking
+  `ker π`-invariants preserves colimits, so it is exact.
 
 ## References
 
@@ -94,6 +104,9 @@ theorem coe_kerInvariantsFunctor_map_hom_apply {A B : Rep.{w} k G} (f : A ⟶ B)
     (v : Representation.invariants (A.ρ.comp π.ker.subtype)) :
     Subtype.val (((kerInvariantsFunctor k π hπ).map f).hom v) = f.hom v :=
   (rfl)
+
+/-- Taking invariants under the kernel of a surjective homomorphism is an additive functor. -/
+instance kerInvariantsFunctor_additive : (kerInvariantsFunctor.{w} k π hπ).Additive where
 
 /-! ### Inflation is left adjoint to kernel invariants -/
 
@@ -164,6 +177,11 @@ theorem resKerInvariantsAdjunction_counit_app_hom_apply (A : Rep.{w} k G)
     (v : Representation.invariants (A.ρ.comp π.ker.subtype)) :
     ((resKerInvariantsAdjunction k π hπ).counit.app A).hom v = (v : A) :=
   (rfl)
+
+/-- Taking invariants under the kernel of a surjective homomorphism preserves limits. -/
+instance kerInvariantsFunctor_preservesLimits :
+    Limits.PreservesLimits (kerInvariantsFunctor.{w} k π hπ) :=
+  (resKerInvariantsAdjunction k π hπ).rightAdjoint_preservesLimits
 
 /-! ### Inflation is right adjoint to kernel invariants -/
 
@@ -268,6 +286,14 @@ theorem kerInvariantsResAdjunction_counit_app_hom_apply (M : Rep.{w} k Q)
     (v : Representation.invariants ((res π M).ρ.comp π.ker.subtype)) :
     ((kerInvariantsResAdjunction k π hπ).counit.app M).hom v = (v : M) :=
   (rfl)
+
+/-- **Invariants under a kernel of invertible order are exact.** For a surjective homomorphism
+`π : G →* Q` whose kernel is finite of order invertible in `k`, taking `ker π`-invariants
+preserves colimits; together with `Rep.kerInvariantsFunctor_preservesLimits` this makes it an
+exact functor. -/
+instance kerInvariantsFunctor_preservesColimits :
+    Limits.PreservesColimits (kerInvariantsFunctor.{w} k π hπ) :=
+  (kerInvariantsResAdjunction k π hπ).leftAdjoint_preservesColimits
 
 end Finite
 

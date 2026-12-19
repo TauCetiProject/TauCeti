@@ -158,12 +158,10 @@ private theorem chart_mem (P : PreferredPartition n M V E) (i : Fin P.m) :
 
 omit [FiniteDimensional ℂ V] [T2Space M] [CompactSpace M] [∀ x, Module ℂ (E x)] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-private theorem chart_symm_eq (P : PreferredPartition n M V E) (i : Fin P.m) {y : CoordinateSpace n}
-    (hy : y ∈ (P.A.chartData i).chart.target) :
-    (P.A.chartData i).chart.symm y = (extChartAt 𝓘(ℝ, CoordinateSpace n) (P.center i)).symm y := by
-  rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart] at hy ⊢
-  rw [P.B.dualDensityCenterChart_symm_apply i hy]
-  simp
+private theorem chart_symm_eq (P : PreferredPartition n M V E) (i : Fin P.m) :
+    ⇑(P.A.chartData i).chart.symm = (extChartAt 𝓘(ℝ, CoordinateSpace n) (P.center i)).symm := by
+  rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart]
+  exact coe_baseSetChart_symm _ _
 
 omit [FiniteDimensional ℂ V] [T2Space M] [CompactSpace M] [∀ x, Module ℂ (E x)] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
@@ -281,7 +279,7 @@ private theorem localSchwartz_apply (P : PreferredPartition n M V E)
     Bundle.Trivialization.cutoffFrameCoeff_apply, P.ρ₀_eq_one i _ hys,
     Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) _ hb, Complex.reCLM_apply,
     Complex.ofRealCLM_apply, coordFunctional, FirstJetBundle.localRep_apply]
-  rw [← RCLike.re_to_complex, StrongDual.re_extendRCLike_apply, P.chart_symm_eq i hyt]
+  rw [← RCLike.re_to_complex, StrongDual.re_extendRCLike_apply, P.chart_symm_eq i]
 
 /-- **The localization of a smooth section in a preferred chart.** In the slot `(i, j)`, the
 distributional section of a smooth section `u` localizes to the Haar factor times
@@ -296,12 +294,8 @@ private theorem localization_ofSection (P : PreferredPartition n M V E)
   have h : P.B.ofSectionLocalization P.pou P.hpou i j (BundleTest.ofCompactSpace _ V E u) =
       (haarFactor : ℂ) • P.localSchwartz i j u := by
     ext y
-    rw [smul_apply, localSchwartz_apply, smul_eq_mul]
-    by_cases hy : y ∈ (P.B.dualDensityCenterChart i).target
-    · rw [FiniteBundleAtlas.ofSectionLocalization_apply_of_mem _ _ _ i j _ hy, ← hu, mul_assoc]
-    · rw [FiniteBundleAtlas.ofSectionLocalization_apply_of_notMem _ _ _ i j _ hy,
-        SquareChartPartition.chartCutoff_apply_of_notMem _ (by simpa using hy), zero_mul,
-        mul_zero]
+    rw [smul_apply, localSchwartz_apply, smul_eq_mul, FiniteBundleAtlas.ofSectionLocalization_apply,
+      ← hu, mul_assoc]
   rw [hu, FiniteBundleAtlas.localization_ofSection, h, map_smul]
 
 end PreferredPartition
@@ -410,7 +404,7 @@ private theorem localSchwartz_chart_apply (P : PreferredPartition n M V E)
   have hxc := P.A.tsupport_cutoff_subset i hx
   have hxt := (P.A.chartData i).chart.map_source hxc
   rw [localSchwartz_apply, SquareChartPartition.chartCutoff_apply_of_mem _ hxt,
-    (P.A.chartData i).chart.left_inv hxc, FirstJetBundle.localRep_apply, ← P.chart_symm_eq i hxt,
+    (P.A.chartData i).chart.left_inv hxc, FirstJetBundle.localRep_apply, ← P.chart_symm_eq i,
     (P.A.chartData i).chart.left_inv hxc]
 
 /-- The cut-off frame section `x ↦ χᵢ(x) tᵢ⁻¹ wⱼ` of `E` along which the slot `(i, j)` of `H^s(P)`

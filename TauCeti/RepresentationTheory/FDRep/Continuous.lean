@@ -55,6 +55,7 @@ continuous representations, is built in
   continuous representations are closed under direct sums and tensor products, and the trivial
   representation is continuous. The zero representation is continuous as well, so
   `TauCeti.ContFDRep k G` has a zero object.
+* `FDRep.continuous_character`: the character of a continuous representation is continuous.
 * `FDRep.isContinuous_ofShrink_iff`: continuity of a representation given on any carrier.
 * `Subrepresentation.continuous_dual_apply_toRepresentation`: the matrix coefficients of a
   subrepresentation are matrix coefficients of the ambient representation, so they are continuous
@@ -174,6 +175,16 @@ theorem isContinuous_tensor [ContinuousAdd k] [ContinuousMul k] {X Y : FDRep k G
         Module.Basis.coord_apply]
     simp only [h]
     exact continuous_finsetSum _ fun i _ => (hY _ y).mul (hX _ x)
+
+/-- **The character of a continuous representation is continuous**: in a basis `(bᵢ)` of `V`, the
+trace of `ρ g` is the sum `∑ᵢ bᵢ* (ρ g bᵢ)` of diagonal matrix coefficients. -/
+theorem continuous_character [ContinuousAdd k] {V : FDRep k G} (hV : isContinuous k G V) :
+    Continuous V.character := by
+  let b := Module.finBasis k V
+  have h (g : G) : V.character g = ∑ i, b.coord i (V.ρ g (b i)) := by
+    simp [character, LinearMap.trace_eq_matrix_trace k b, Matrix.trace, LinearMap.toMatrix_apply]
+  rw [funext h]
+  exact continuous_finsetSum _ fun i _ => hV _ _
 
 instance [ContinuousAdd k] [ContinuousMul k] : (isContinuous k G).IsMonoidal where
   prop_unit := isContinuous_tensorUnit

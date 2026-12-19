@@ -115,8 +115,7 @@ theorem IsMaximalTotallyRealMap.isMaximalTotallyReal_range_fderiv_writtenInExtCh
       (fderiv ℝ (writtenInExtChartAt I' I x₀ ι) (extChartAt I' x₀ x₀)).range := by
   rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x₀), J.inChart_extChartAt_self,
     writtenInExtChartAt, ← hι.mfderiv_eq_fderiv_extChartAt_conj rfl]
-  have := isMaximalTotallyRealMap_iff.1 h x₀
-  rwa [ContMDiffAlmostComplexStructure.almostComplexStructureAt_toLinearMap] at this
+  exact h.isMaximalTotallyReal_range_mfderiv x₀
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- **Adapted charts from adapted extensions.** Let `ι` be a `C^k` map, `J` a `C^ℓ` almost

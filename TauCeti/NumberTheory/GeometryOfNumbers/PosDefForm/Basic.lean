@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Algebra.GCDMonoid.Nat
 import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Positive definite real forms and their similarity classes
@@ -94,6 +95,11 @@ theorem pairing_comm (A : PosDefForm n) (x y : Fin n → ℝ) : A.pairing x y = 
   have h : A.valᵀ = A.val := by simpa using A.prop.isHermitian.eq
   rw [pairing_apply, pairing_apply, dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, h]
 
+/-- The pairing `xᵀAy` is the dot product of `Ax` with `y`. -/
+theorem pairing_eq_mulVec_dotProduct (A : PosDefForm n) (x y : Fin n → ℝ) :
+    A.pairing x y = (A.val *ᵥ x) ⬝ᵥ y := by
+  rw [pairing_comm, pairing_apply, dotProduct_comm]
+
 /-- **Polarization.** `(x + y)ᵀA(x + y) = xᵀAx + yᵀAy + 2 xᵀAy`. -/
 theorem eval_add (A : PosDefForm n) (x y : Fin n → ℝ) :
     A.eval (x + y) = A.eval x + A.eval y + 2 * A.pairing x y := by
@@ -112,6 +118,11 @@ theorem eval_nonneg (A : PosDefForm n) (x : Fin n → ℝ) : 0 ≤ A.eval x :=
 @[simp]
 theorem eval_eq_zero_iff (A : PosDefForm n) {x : Fin n → ℝ} : A.eval x = 0 ↔ x = 0 :=
   A.posDef_eval.anisotropic.eq_zero_iff
+
+/-- The value of a form at the `i`-th standard basis vector is the diagonal entry `A i i`. -/
+@[simp]
+theorem eval_single (A : PosDefForm n) (i : Fin n) : A.eval (Pi.single i 1) = A.val i i :=
+  A.val.toQuadraticForm'_single i
 
 /-! ### The action of `GL_n(ℤ)` -/
 

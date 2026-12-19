@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
+public import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The points of a group object built from a representing presheaf
@@ -15,12 +17,23 @@ that represents the underlying presheaf of sets of `F`. Mathlib's `GrpObj.ofRepr
 `Y` a group object. This file shows that the representing bijection `(T ⟶ Y) ≃ F.obj (op T)` is
 then an isomorphism of groups, for `F` with values in groups of any universe. Mathlib's
 `yonedaGrpObjIsoOfRepresentableBy` gives the same isomorphism only when the groups of `F` lie in
-the universe of the morphisms of `D`.
+the universe of the morphisms of `D`. A representing object for an additive
+commutative group presheaf also represents the same presheaf in multiplicative notation.
+
+Dually, let `C` be a category whose opposite is cartesian monoidal, `F` a functor from `C` to
+groups and `T` an object of `C` that corepresents the underlying functor to sets of `F`. Then
+`op T` is a group object of `Cᵒᵖ` (`CategoryTheory.Functor.grpObjOfCorepresentableBy`): the
+corepresentation is a representation of a presheaf of groups on `Cᵒᵖ`, to which
+`GrpObj.ofRepresentableBy` applies.
 
 ## Main definitions
 
 * `CategoryTheory.Functor.RepresentableBy.homMulEquiv`: the representing bijection as an
   isomorphism of groups.
+* `CategoryTheory.Functor.RepresentableBy.toMultiplicative`: the representing bijection with
+  values written multiplicatively.
+* `CategoryTheory.Functor.grpObjOfCorepresentableBy`: the group object structure on the opposite
+  of an object corepresenting a functor to groups.
 -/
 
 public section
@@ -30,6 +43,25 @@ open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj Opposite
 universe w v u
 
 namespace CategoryTheory.Functor.RepresentableBy
+
+section Additive
+
+variable {C : Type u} [Category.{v} C] {Y : C}
+
+/-- A representation of an additive commutative group presheaf, written multiplicatively. -/
+def toMultiplicative {A : Cᵒᵖ ⥤ AddCommGrpCat.{w}}
+    (e : (A ⋙ forget AddCommGrpCat).RepresentableBy Y) :
+    ((A ⋙ AddCommGrpCat.toCommGrp) ⋙ forget CommGrpCat).RepresentableBy Y :=
+  e.ofIso (NatIso.ofComponents (fun _ ↦ Equiv.toIso Multiplicative.ofAdd) fun _ ↦ rfl)
+
+/-- The multiplicative representation sends a morphism to the multiplicative form of its
+additive class. -/
+theorem toMultiplicative_homEquiv' {A : Cᵒᵖ ⥤ AddCommGrpCat.{w}}
+    (e : (A ⋙ forget AddCommGrpCat).RepresentableBy Y) {T : C} (a : T ⟶ Y) :
+    e.toMultiplicative.homEquiv' a = Multiplicative.ofAdd (e.homEquiv a) :=
+  (rfl)
+
+end Additive
 
 variable {D : Type u} [Category.{v} D] [CartesianMonoidalCategory D] {Y : D}
   {F : Dᵒᵖ ⥤ GrpCat.{w}} (α : (F ⋙ forget _).RepresentableBy Y)
@@ -63,3 +95,19 @@ theorem homMulEquiv_apply {T : D} (x : T ⟶ Y) :
   (rfl)
 
 end CategoryTheory.Functor.RepresentableBy
+
+namespace CategoryTheory.Functor
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory Cᵒᵖ] (F : C ⥤ GrpCat.{w})
+  {T : C} (e : (F ⋙ forget GrpCat.{w}).CorepresentableBy T)
+
+/-- If `T` corepresents the underlying functor to sets of a functor `F` from `C` to groups, and
+the opposite category `Cᵒᵖ` is cartesian monoidal, then `op T` is a group object of `Cᵒᵖ`: the
+structure `GrpObj.ofRepresentableBy` of the presheaf of groups `unopUnop C ⋙ F` on `Cᵒᵖ`, which
+`op T` represents (`CategoryTheory.Functor.CorepresentableBy.unopUnop`). Its group of morphisms
+from `op A` is `F.obj A`, through `CategoryTheory.Functor.RepresentableBy.homMulEquiv`. -/
+@[expose, instance_reducible]
+noncomputable def grpObjOfCorepresentableBy : GrpObj (op T) :=
+  GrpObj.ofRepresentableBy (op T) (unopUnop C ⋙ F) e.unopUnop
+
+end CategoryTheory.Functor

@@ -545,8 +545,9 @@ theorem lintegral_graftPointMeasure_past {g : C(ℝ≥0, ℝ)} {ζ s : ℝ≥0} 
       u.toNNReal ≤ s ∧ ((s : ℝ) - u).toNNReal = s - u.toNNReal := fun hu0 hus ↦ by
     have hus' : u.toNNReal ≤ s :=
       NNReal.coe_le_coe.mp ((Real.coe_toNNReal u (le_of_lt hu0)).trans_le (le_of_lt hus))
-    exact ⟨hus', Subtype.ext (by simp [Real.coe_toNNReal _ (sub_nonneg.mpr (le_of_lt hus)),
-      Real.coe_toNNReal _ (le_of_lt hu0), NNReal.coe_sub hus'])⟩
+    exact ⟨hus', NNReal.eq <| by
+      rw [Real.coe_toNNReal _ (sub_nonneg.mpr (le_of_lt hus)),
+        NNReal.coe_sub hus', Real.coe_toNNReal _ (le_of_lt hu0)]⟩
   by_cases hu : u ∈ S₂
   · have hus : u < (s : ℝ) := lt_of_lt_of_le hu.1.2 (min_le_left _ _)
     obtain ⟨hus', hsub⟩ := hsub_of hu.1.1 hus

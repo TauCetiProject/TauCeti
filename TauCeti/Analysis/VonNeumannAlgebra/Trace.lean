@@ -47,7 +47,7 @@ variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Complete
 limits. Index types use the universe of `H`, as in `IsNormalFunctional`. -/
 structure NormalTrace (M : VonNeumannAlgebra H) extends (Nonneg M.toStarSubalgebra →+ ℝ≥0∞) where
   map_nnreal_smul' (c : ℝ≥0) (x : Nonneg M.toStarSubalgebra) :
-    toAddMonoidHom ⟨(c : ℝ) • (x : M.toStarSubalgebra), smul_nonneg c.property x.property⟩ =
+    toAddMonoidHom ⟨(c : ℝ) • (x : M.toStarSubalgebra), smul_nonneg c.val_nonneg x.val_nonneg⟩ =
       (c : ℝ≥0∞) * toAddMonoidHom x
   map_star_mul_self' (x : M.toStarSubalgebra) :
     toAddMonoidHom ⟨star x * x, star_mul_self_nonneg x⟩ =
@@ -84,7 +84,8 @@ theorem toAddMonoidHom_apply (τ : NormalTrace M) (x : Nonneg M.toStarSubalgebra
 
 /-- Positive homogeneity, including the extended-real convention `0 * ∞ = 0`. -/
 theorem map_nnreal_smul (τ : NormalTrace M) (c : ℝ≥0) (x : Nonneg M.toStarSubalgebra) :
-    τ ⟨(c : ℝ) • (x : M.toStarSubalgebra), smul_nonneg c.property x.property⟩ = (c : ℝ≥0∞) * τ x :=
+    τ ⟨(c : ℝ) • (x : M.toStarSubalgebra), smul_nonneg c.val_nonneg x.val_nonneg⟩ =
+      (c : ℝ≥0∞) * τ x :=
   τ.map_nnreal_smul' c x
 
 /-- The trace takes equal values on `x⋆x` and `xx⋆`. -/
@@ -99,7 +100,7 @@ theorem map_star_mul_self (τ : NormalTrace M) (x : M.toStarSubalgebra) :
 theorem monotone (τ : NormalTrace M) : Monotone τ := by
   intro x y hxy
   let z : Nonneg M.toStarSubalgebra := ⟨(y : M.toStarSubalgebra) - x, sub_nonneg.mpr hxy⟩
-  have hy : y = x + z := Subtype.ext (by simp [z])
+  have hy : y = x + z := Nonneg.ext (by simp [z])
   rw [hy, map_add]
   exact le_add_of_nonneg_right bot_le
 
@@ -157,7 +158,7 @@ theorem le_nnnorm_mul_apply_one (τ : NormalTrace M) (x : Nonneg M.toStarSubalge
     τ x ≤ (‖(x : M.toStarSubalgebra)‖₊ : ℝ≥0∞) * τ 1 := by
   have hx : x ≤ (⟨‖(x : M.toStarSubalgebra)‖ • (1 : M.toStarSubalgebra),
       smul_nonneg (norm_nonneg _) zero_le_one⟩ : Nonneg M.toStarSubalgebra) := by
-    exact (x.property.isSelfAdjoint.le_algebraMap_norm_self).trans_eq
+    exact (x.val_nonneg.isSelfAdjoint.le_algebraMap_norm_self).trans_eq
       (Algebra.algebraMap_eq_smul_one _)
   exact (τ.monotone hx).trans_eq (τ.map_nnreal_smul ‖(x : M.toStarSubalgebra)‖₊ 1)
 
@@ -187,8 +188,8 @@ noncomputable def ofLinearMap (τ : M.toStarSubalgebra →ₗ[ℂ] ℂ)
           map_zero' := by simp
           map_add' := fun x y => by
             simp only [Nonneg.coe_add, map_add, Complex.add_re]
-            exact ENNReal.ofReal_add (Complex.nonneg_iff.mp (hpos' x x.property)).1
-              (Complex.nonneg_iff.mp (hpos' y y.property)).1 }
+            exact ENNReal.ofReal_add (Complex.nonneg_iff.mp (hpos' x x.val_nonneg)).1
+              (Complex.nonneg_iff.mp (hpos' y y.val_nonneg)).1 }
       map_nnreal_smul' := fun c x => by
         simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
         simp [← Complex.coe_smul, map_smul, Complex.mul_re]
@@ -217,14 +218,14 @@ theorem faithful_ofLinearMap (τ : M.toStarSubalgebra →ₗ[ℂ] ℂ)
     (hfaithful : ∀ x, τ (star x * x) = 0 → x = 0) :
     (ofLinearMap τ hpos htr hnormal).Faithful := by
   intro x hx
-  obtain ⟨y, hy⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp x.property
+  obtain ⟨y, hy⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp x.val_nonneg
   rw [ofLinearMap_apply, hy] at hx
   have hre : (τ (star y * y)).re = 0 :=
     le_antisymm (ENNReal.ofReal_eq_zero.mp hx) (Complex.nonneg_iff.mp (hpos y)).1
   have hzero : τ (star y * y) = 0 := by
     rw [Complex.eq_re_of_ofReal_le (hpos y), hre]
     rfl
-  apply Subtype.ext
+  apply Nonneg.ext
   simpa [hfaithful y hzero] using hy
 
 /-- The zero trace is normal and semifinite. -/

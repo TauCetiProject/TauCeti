@@ -59,8 +59,10 @@ kernel of `ψ` contains the inertia groups at every place outside `S`, the level
 with all prime factors in `S`
 (`exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le`).
 
-For a prime `l` and `ψ : G_ℚ → (ℤ/l)ˣ` unramified outside `l`, the level is a power of `l`. The
-values of `ψ` have order dividing `l - 1`, prime to `l`, so the level can be lowered to `l`
+For a prime `l` and `ψ` unramified outside `l`, the level is a power of `l`
+(`exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le`). For
+`ψ : G_ℚ → (ℤ/l)ˣ` the values of `ψ` have order dividing `l - 1`, prime to `l`, so the level can
+be lowered to `l`
 (`TauCeti.ker_localModularCyclotomicCharacter_le_ker_of_coprime_exponent`), and `ψ` factors
 through the cyclotomic character `χ_l : G_ℚ → (ℤ/l)ˣ`. As `(ℤ/l)ˣ` is cyclic, `ψ` is a power
 of `χ_l` (`exists_eq_localModularCyclotomicCharacter_pow`). This is the statement of class field
@@ -291,6 +293,28 @@ theorem exists_ker_localModularCyclotomicCharacter_le_ker {A : Type*} [CommGroup
     Set.univ fun v hv ↦ absurd (Set.mem_univ v) hv
   exact ⟨n, hn, h⟩
 
+/-- **Characters of `G_ℚ` unramified outside `l` factor through the cyclotomic character mod a
+power of `l`.** For `l ≠ 0`, a homomorphism `ψ` from the absolute Galois group of `ℚ` to a
+commutative group, with open kernel, whose kernel contains the inertia groups at every finite place
+of `ℚ` of norm other than `l`, is trivial on the kernel of the cyclotomic character mod `l ^ a` for
+some `a`. This is of interest for prime `l`: otherwise `ψ` is unramified everywhere and `a = 0`
+works. -/
+theorem exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le {A : Type*}
+    [CommGroup A] {l : ℕ} [NeZero l] (ψ : Field.absoluteGaloisGroup ℚ →* A)
+    (hψ : IsOpen (ψ.ker : Set (Field.absoluteGaloisGroup ℚ)))
+    (hram : ∀ v : HeightOneSpectrum (𝓞 ℚ), Ideal.absNorm v.asIdeal ≠ l →
+      ∀ Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)), Q.IsMaximal →
+        Q.under (𝓞 ℚ) = v.asIdeal → GaloisRep.inertiaGroup ℚ Q ≤ ψ.ker) :
+    ∃ a : ℕ, (localModularCyclotomicCharacter ℚ (l ^ a)).ker ≤ ψ.ker := by
+  obtain ⟨n, _, hnS, hn⟩ := exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le
+    ψ hψ {v | Ideal.absNorm v.asIdeal = l} hram
+  obtain ⟨a, rfl⟩ : ∃ a, n = l ^ a := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (NeZero.ne n)
+    fun {p} hp hpn ↦ by
+      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+      rw [← hv]
+      exact hnS v (hv ▸ hpn)⟩
+  exact ⟨a, hn⟩
+
 /-- **Characters mod `l` of `G_ℚ` unramified outside `l` are powers of the cyclotomic
 character.** For a prime `l`, a continuous homomorphism `ψ : G_ℚ → (ℤ/l)ˣ` whose kernel contains
 the inertia groups at every finite place of `ℚ` other than `l` is a power of the cyclotomic
@@ -302,19 +326,14 @@ theorem exists_eq_localModularCyclotomicCharacter_pow {l : ℕ} [Fact l.Prime]
         Q.under (𝓞 ℚ) = v.asIdeal → GaloisRep.inertiaGroup ℚ Q ≤ ψ.ker) :
     ∃ k : ℕ, ψ = localModularCyclotomicCharacter ℚ l ^ k := by
   have hl : l.Prime := Fact.out
-  -- By Kronecker–Weber, `ψ` is trivial on the kernel of `χ_n` for a power `n = l ^ a` of `l`.
-  obtain ⟨n, _, hnS, hn⟩ := exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le
-    ψ (hψ.isOpen_preimage {1} (isOpen_discrete _)) {v | Ideal.absNorm v.asIdeal = l} hram
-  obtain ⟨a, hnl⟩ : ∃ a, n = l ^ a := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (NeZero.ne n)
-    fun {p} hp hpn ↦ by
-      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
-      rw [← hv]
-      exact hnS v (hv ▸ hpn)⟩
+  -- By Kronecker–Weber, `ψ` is trivial on the kernel of `χ_{l ^ a}` for some `a`.
+  obtain ⟨a, hn⟩ := exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le ψ
+    (hψ.isOpen_preimage {1} (isOpen_discrete _)) hram
   -- Hence on the kernel of `χ_{l ^ (a + 1)}`, and, its values having order prime to `l`, on the
   -- kernel of `χ_l`.
   have hker : (localModularCyclotomicCharacter ℚ (l ^ (a + 1))).ker ≤ ψ.ker :=
     fun σ hσ ↦ hn <| by
-      have hdvd : n ∣ l ^ (a + 1) := hnl ▸ pow_dvd_pow l a.le_succ
+      have hdvd : l ^ a ∣ l ^ (a + 1) := pow_dvd_pow l a.le_succ
       rw [MonoidHom.mem_ker, ← unitsMap_localModularCyclotomicCharacter ℚ hdvd, hσ, map_one]
   have hexp : (Monoid.exponent (ZMod l)ˣ).Coprime l :=
     Nat.Coprime.coprime_dvd_left (ZMod.card_units l ▸ Group.exponent_dvd_card)

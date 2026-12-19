@@ -77,4 +77,18 @@ theorem isStrictCommFormal_zero (hcomm : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p
     exact Function.bijective_id
   · exact bijective_cohomologyMap_dgAlgHomCohomologyOfZero
 
+/-- A graded-commutative DG algebra is strict commutative span formal as soon as it admits a DG
+morphism to its cohomology with zero differential sending each cycle to its own class: the span
+is formed by the identity of `A` and this morphism. -/
+theorem isStrictCommFormal_of_apply_eq_mk {hA : IsDGAlgebra 𝒜 dA}
+    (hcomm : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q → a * b = (p * q).negOnePow • (b * a))
+    (ψ : DGAlgHom hA (isDGAlgebra_zero hA.cohomologyGrading))
+    (hψ : ∀ z (hz : z ∈ hA.cycles), ψ z = Ideal.Quotient.mk hA.boundaries.asIdeal ⟨z, hz⟩) :
+    hA.IsStrictCommFormal := by
+  rw [isStrictCommFormal_def]
+  refine ⟨DGAlgCat.of R hA, hcomm, DGAlgHom.id hA, ψ, ?_,
+    ψ.bijective_cohomologyMap_of_apply_eq_mk hψ⟩
+  rw [DGAlgHom.cohomologyMap_id]
+  exact Function.bijective_id
+
 end TauCeti.IsDGAlgebra

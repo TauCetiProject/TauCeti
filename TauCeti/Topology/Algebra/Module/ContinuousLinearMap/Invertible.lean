@@ -39,6 +39,10 @@ A one-sided inverse of an invertible map is its inverse
 completeness assumption; this is how invertibility of a derivative of a composite passes to
 the factors.
 
+An invertible map is a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`
+(`ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv`), so it can be used with API stated for
+continuous linear equivalences, such as Schur complements of block operators.
+
 An endomorphism is invertible exactly when it is a unit of the endomorphism ring
 (`ContinuousLinearMap.isInvertible_iff_isUnit`), and two invertible maps determine a transition
 unit (`ContinuousLinearMap.IsInvertible.transitionUnit`). A map is invertible exactly when its
@@ -255,6 +259,38 @@ theorem IsInvertible.eq_inverse_of_comp_eq_id_right (hf : f.IsInvertible)
   rw [← id_comp g, ← hf.inverse_comp_self, comp_assoc, h, comp_id]
 
 end OneSided
+
+section ToContinuousLinearEquiv
+
+variable {R M M₂ : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂] {f : M →L[R] M₂}
+
+/-- An invertible continuous linear map `f` as a continuous linear equivalence, with inverse
+`ContinuousLinearMap.inverse f`. -/
+noncomputable def IsInvertible.toContinuousLinearEquiv (hf : f.IsInvertible) : M ≃L[R] M₂ :=
+  .ofContinuousLinearMap f f.inverse hf.self_comp_inverse hf.inverse_comp_self
+
+@[simp]
+theorem IsInvertible.coe_toContinuousLinearEquiv (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv : M →L[R] M₂) = f :=
+  ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap _ _ _ _
+
+@[simp]
+theorem IsInvertible.toContinuousLinearEquiv_apply (hf : f.IsInvertible) (x : M) :
+    hf.toContinuousLinearEquiv x = f x :=
+  (rfl)
+
+@[simp]
+theorem IsInvertible.coe_toContinuousLinearEquiv_symm (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv.symm : M₂ →L[R] M) = f.inverse := by
+  rw [← inverse_equiv, coe_toContinuousLinearEquiv]
+
+@[simp]
+theorem IsInvertible.toContinuousLinearEquiv_symm_apply (hf : f.IsInvertible) (y : M₂) :
+    hf.toContinuousLinearEquiv.symm y = f.inverse y :=
+  DFunLike.congr_fun hf.coe_toContinuousLinearEquiv_symm y
+
+end ToContinuousLinearEquiv
 
 section Comp
 

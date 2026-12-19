@@ -129,7 +129,7 @@ theorem eval_one_eq_zero_of_smul_single_mem_range {p : MvPolynomial (Fin n) R}
     eval (fun _ : Fin n => (1 : R)) p = 0 := by
   obtain ⟨c, hc⟩ := hp
   have h := congrArg (fun f : GridChainMinus R n => eval (fun _ : Fin n => (1 : R)) (f z)) hc
-  simp only [Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one] at h
+  simp only [smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one] at h
   rw [← h, G.eval_one_unblockedDifferential_apply_eq_zero R hz]
 
 /-- If every grid state has an even number of counted rectangles into `z`, then no monomial

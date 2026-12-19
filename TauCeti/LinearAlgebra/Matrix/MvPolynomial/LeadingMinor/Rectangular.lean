@@ -111,22 +111,19 @@ theorem rectangularLeadingMinorProd_ne_zero [Nontrivial R] (e : Fin (min m n) �
 
 /-- With lower triangular `L` and upper triangular `U`, substituting `L * X * U` acts on the
 rectangular product by its joint diagonal weight, computed on the common leading indices.
-The evaluation matrix can have entries in any commutative `R`-algebra. -/
+The three matrices can have entries in any commutative `R`-algebra. -/
 theorem aeval_rectangularLeadingMinorProd_mul_mul [CommRing S] [Algebra R S]
-    {L : Matrix (Fin m) (Fin m) R} {U : Matrix (Fin n) (Fin n) R}
+    {L : Matrix (Fin m) (Fin m) S} {U : Matrix (Fin n) (Fin n) S}
     (hL : L.IsLowerTriangular) (hU : U.IsUpperTriangular)
     (X : Matrix (Fin m) (Fin n) S) (e : Fin (min m n) → ℕ) :
-    aeval (fun ij : Fin m × Fin n ↦
-      (L.map (algebraMap R S) * X * U.map (algebraMap R S)) ij.1 ij.2)
-      (rectangularLeadingMinorProd R e) =
+    aeval (fun ij : Fin m × Fin n ↦ (L * X * U) ij.1 ij.2) (rectangularLeadingMinorProd R e) =
     (∏ j, (L (Fin.castLE (min_le_left m n) j) (Fin.castLE (min_le_left m n) j) *
       U (Fin.castLE (min_le_right m n) j) (Fin.castLE (min_le_right m n) j)) ^
-        leadingMinorWeight e j) •
+        leadingMinorWeight e j) *
       aeval (fun ij : Fin m × Fin n ↦ X ij.1 ij.2) (rectangularLeadingMinorProd R e) := by
   let r := Fin.castLEEmb (min_le_left m n)
   let c := Fin.castLEEmb (min_le_right m n)
-  have hblock := submatrix_mul_mul_of_isLowerTriangular_of_isUpperTriangular X
-    (hL.map (algebraMap R S)) (hU.map (algebraMap R S)) r c
+  have hblock := submatrix_mul_mul_of_isLowerTriangular_of_isUpperTriangular X hL hU r c
     (by simpa [r] using Fin.isLowerSet_range_castLE (min_le_left m n))
     (by simpa [c] using Fin.isLowerSet_range_castLE (min_le_right m n))
   -- Renaming the variables along the leading block evaluates on the submatrix of that block.
@@ -141,8 +138,8 @@ theorem aeval_rectangularLeadingMinorProd_mul_mul [CommRing S] [Algebra R S]
     fun _ _ hij ↦ hL (Fin.strictMono_castLE (min_le_left m n) hij)
   have hU' : (U.submatrix c c).IsUpperTriangular :=
     fun _ _ hij ↦ hU (Fin.strictMono_castLE (min_le_right m n) hij)
-  rw [hblock, submatrix_map, submatrix_map, ← aeval_mvPolynomialSubst,
-    mvPolynomialSubst_leadingMinorProd hL' hU', map_smul]
+  -- The square case, on the leading block.
+  rw [hblock, aeval_leadingMinorProd_mul_mul hL' hU']
   simp [r, c]
 
 /-- Under substitution of `gᵀ * X * h` for the generic rectangular matrix `X`, upper
@@ -161,9 +158,11 @@ theorem aeval_rectangularLeadingMinorProd_transpose_mul_mul
       (X : Fin m × Fin n → MvPolynomial (Fin m × Fin n) R) := by
     funext ij
     simp [mvPolynomialX_apply]
-  simpa only [MvPolynomial.algebraMap_eq, transpose_apply, hX, aeval_X_left_apply] using
-    aeval_rectangularLeadingMinorProd_mul_mul
-      (L := gᵀ) (U := h) (fun _ _ hij ↦ hg hij) hh (mvPolynomialX (Fin m) (Fin n) R) e
+  have hgt : gᵀ.IsLowerTriangular := fun _ _ hij ↦ hg hij
+  simpa only [Matrix.map_apply, transpose_apply, hX, aeval_X_left_apply, smul_eq_C_mul, map_prod,
+    map_pow, map_mul] using
+    aeval_rectangularLeadingMinorProd_mul_mul (R := R) (hgt.map C) (hh.map C)
+      (mvPolynomialX (Fin m) (Fin n) R) e
 
 /-- For the action by `X ↦ gᵀ * X * h`, upper unitriangular matrices in both factors fix
 all products of rectangular leading minors. -/

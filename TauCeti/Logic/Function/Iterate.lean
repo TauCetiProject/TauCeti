@@ -19,7 +19,8 @@ which cancel `j` steps of a left inverse against `n ≥ j` steps of the map it i
 steps of a map against `n ≥ j` steps of its left inverse, and
 `Function.iterate_comp_right_apply`, which computes the iterates of precomposition with a map,
 and `Function.setOf_mem_and_apply_eq_of_iterate`, which reads a unique fixed point of `f` off a
-unique fixed point of `f^[n]`.
+unique fixed point of `f^[n]`, and `Function.setOf_mem_and_iterate_mul_eq`, which identifies the
+fixed points of `f^[k * n]` in a set with those of `f^[n]` when the former are fixed by `f^[n]`.
 For a self-equivalence `e`, `Equiv.iterate_apply_iterate_symm_apply` and
 `Equiv.iterate_symm_apply_iterate_apply` cancel `n` steps of `e` against `n` steps of `e.symm`.
 
@@ -47,6 +48,8 @@ single steps have to be inspected, and the lengths of the stretches never have t
   with the iterates of `f`.
 * `Function.setOf_mem_and_apply_eq_of_iterate`: a fixed point of `f` that is the only point of `s`
   fixed by `f^[n]` is the only point of `s` fixed by `f`.
+* `Function.setOf_mem_and_iterate_mul_eq`: if the points of `s` fixed by `f^[k * n]` are fixed by
+  `f^[n]`, the two iterates have the same fixed points in `s`.
 * `Equiv.iterate_apply_iterate_symm_apply`, `Equiv.iterate_symm_apply_iterate_apply`: the
   iterates of a self-equivalence and of its inverse cancel.
 -/
@@ -102,6 +105,16 @@ theorem setOf_mem_and_apply_eq_of_iterate {α : Type*} {f : α → α} {s : Set 
   refine ⟨fun ⟨hzs, hz⟩ ↦ ?_, fun (hz : z = p) ↦ hz ▸ ⟨((Set.ext_iff.1 h p).2 rfl).1, hp⟩⟩
   have hz' : z ∈ {z | z ∈ s ∧ f^[n] z = z} := ⟨hzs, iterate_fixed hz n⟩
   rwa [h] at hz'
+
+/-- If every point of `s` fixed by `f^[k * n]` is fixed by `f^[n]`, then the points of `s` fixed by
+`f^[k * n]` are those fixed by `f^[n]`, since every fixed point of `f^[n]` is fixed by its
+iterates. -/
+theorem setOf_mem_and_iterate_mul_eq {α : Type*} {f : α → α} {s : Set α} {k n : ℕ}
+    (h : ∀ z ∈ s, f^[k * n] z = z → f^[n] z = z) :
+    {z | z ∈ s ∧ f^[k * n] z = z} = {z | z ∈ s ∧ f^[n] z = z} :=
+  Set.ext fun z ↦ and_congr_right fun hz ↦ ⟨h z hz, fun hz' ↦ by
+    rw [Nat.mul_comm, iterate_mul]
+    exact iterate_fixed hz' k⟩
 
 end Function
 

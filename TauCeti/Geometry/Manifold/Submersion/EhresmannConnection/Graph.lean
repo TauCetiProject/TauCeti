@@ -36,7 +36,11 @@ and Lipschitz in `y`, locally uniformly in time: the velocity `γ'` is merely co
 more is needed. For complete `F`, its maximal solution `TauCeti.odeMaximalSolution` through `y₀`
 at time `t₀` is therefore the unique maximal horizontal lift of `γ` through `(γ t₀, y₀)`, and a
 lift whose points stay in one compact subset of `U` up to a finite time extends through that
-time. For the product connection the maximal lift is constant.
+time. Running the maximal lift backwards gives the maximal lift of the reversed path
+`s ↦ γ (-s)`. A path made of two `C¹` pieces `γ₁` and `γ₂` meeting at a time `s` has velocity
+jumping at `s`; a curve over it which is horizontal on each side of `s` and continuous at `s` is
+the maximal lift of `γ₁` followed by the maximal lift of `γ₂` through its value at `s`. For the
+product connection the maximal lift is constant.
 
 ## Main results
 
@@ -57,6 +61,11 @@ time. For the product connection the maximal lift is constant.
 * `TauCeti.mem_odeMaximalInterval_graphLiftField_of_isCompact_of_mapsTo_Ico` and
   `TauCeti.mem_odeMaximalInterval_graphLiftField_of_isCompact_of_mapsTo_Ioc`: a horizontal lift
   confined to a compact subset of `U` extends through a finite endpoint.
+* `TauCeti.neg_odeMaximalInterval_graphLiftField` and
+  `TauCeti.odeMaximalSolution_graphLiftField_neg`: reversing time maps the maximal lift of `γ` to
+  the maximal lift of the reversed path.
+* `TauCeti.eqOn_ite_odeMaximalSolution_graphLiftField`: a curve horizontal over `γ₁` before `s`
+  and over `γ₂` after `s`, continuous at `s`, is the concatenation of their maximal lifts.
 * `TauCeti.odeMaximalSolution_graphLiftField_zero`: horizontal lifts of the product connection
   are constant in the fibre.
 * `TauCeti.isCompact_graphLiftDomain`: the points over a compact set along a compact set of times
@@ -74,7 +83,7 @@ time. For the product connection the maximal lift is constant.
 public section
 
 open Set Filter Topology
-open scoped Manifold ContDiff NNReal
+open scoped Manifold ContDiff NNReal Pointwise
 
 namespace TauCeti
 
@@ -282,6 +291,42 @@ theorem odeMaximalSolution_graphLiftField_zero {S : Set (ℝ × F)}
     (fun s hs ↦ (hd s hs).differentiableAt.differentiableWithinAt) (fun s hs ↦ (hd s hs).deriv) ht
     (self_mem_odeMaximalInterval_of_nonempty ⟨t, ht⟩), odeMaximalSolution_self]
 
+/-- The horizontal-lift field along the reversed path `s ↦ γ (-s)` is the time reversal
+`(t, y) ↦ -graphLiftField A γ (-t, y)` of the horizontal-lift field along `γ`. -/
+theorem graphLiftField_comp_neg (A : E × F → E →L[ℝ] F) (γ : ℝ → E) (p : ℝ × F) :
+    graphLiftField A (fun s ↦ γ (-s)) p = -graphLiftField A γ (-p.1, p.2) := by
+  simp [deriv_comp_neg]
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] in
+/-- The domain of the horizontal-lift equation along the reversed path `s ↦ γ (-s)` over the
+reflected set of times is the reflection `{(t, y) | (-t, y) ∈ graphLiftDomain U γ T}`. -/
+theorem graphLiftDomain_comp_neg (U : Set (E × F)) (γ : ℝ → E) (T : Set ℝ) :
+    graphLiftDomain U (fun s ↦ γ (-s)) (-T) = {p | (-p.1, p.2) ∈ graphLiftDomain U γ T} := by
+  ext
+  simp
+
+/-- **Reversal of the maximal interval of horizontal lifts.** The times of the maximal horizontal
+lift of the reversed path `s ↦ γ (-s)` through `y₀` at time `-t₀` are the negatives of those of
+the maximal horizontal lift of `γ` through `y₀` at time `t₀`. -/
+theorem neg_odeMaximalInterval_graphLiftField :
+    -odeMaximalInterval (graphLiftField A γ) (graphLiftDomain U γ T) t₀ y₀ =
+      odeMaximalInterval (graphLiftField A fun s ↦ γ (-s))
+        (graphLiftDomain U (fun s ↦ γ (-s)) (-T)) (-t₀) y₀ := by
+  rw [funext (graphLiftField_comp_neg A γ), graphLiftDomain_comp_neg]
+  exact neg_odeMaximalInterval
+
+/-- **Reversal of maximal horizontal lifts.** For `A` locally Lipschitz on an open set `U` and a
+`C¹` path `γ` on an open set `T` of times, running the maximal horizontal lift of `γ` through `y₀`
+at time `t₀` backwards gives the maximal horizontal lift of the reversed path `s ↦ γ (-s)`, over
+the reflected times `-T`, through `y₀` at time `-t₀`. -/
+theorem odeMaximalSolution_graphLiftField_neg (hU : IsOpen U) (hA : LocallyLipschitzOn U A)
+    (hγ : ContDiffOn ℝ 1 γ T) (hT : IsOpen T) (t : ℝ) :
+    odeMaximalSolution (graphLiftField A γ) (graphLiftDomain U γ T) t₀ y₀ (-t) =
+      odeMaximalSolution (graphLiftField A fun s ↦ γ (-s))
+        (graphLiftDomain U (fun s ↦ γ (-s)) (-T)) (-t₀) y₀ t := by
+  rw [funext (graphLiftField_comp_neg A γ), graphLiftDomain_comp_neg]
+  exact odeMaximalSolution_neg (fun _ hp ↦ exists_lipschitzOnWith_graphLiftField hU hA hγ hT hp) t
+
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- Along a path continuous on a compact set `T` of times, the domain of the horizontal-lift
 equation over a compact set `K` is compact. -/
@@ -338,6 +383,43 @@ theorem mem_odeMaximalInterval_graphLiftField_of_isCompact_of_mapsTo_Ioc (hU : I
     (isCompact_graphLiftDomain isCompact_Icc (hγ.continuousOn.mono haT) hK)
     (fun _ hp ↦ ⟨haT hp.1, hKU hp.2⟩)
     fun _ ht ↦ ⟨Ioc_subset_Icc_self ht.2, hmaps ht⟩
+
+/-- **Concatenation of maximal horizontal lifts.** Let `A` be locally Lipschitz on an open set
+`U`, and let `γ₁` and `γ₂` be `C¹` paths on open sets `T₁` and `T₂` of times which meet at a time
+`s ∈ T₂`, `γ₂ s = γ₁ s`. Let `a < t₀ < s < b`, and let the maximal horizontal lift `y₁` of `γ₁`
+through `(γ₁ t₀, y₀)` be defined at `s`. A curve `y` with `y t₀ = y₀`, continuous at `s`, whose
+points `(γ₁ t, y t)` lie in `U` and which is horizontal over `γ₁` on `Ioo a s`, and whose points
+`(γ₂ t, y t)` lie in `U` and which is horizontal over `γ₂` on `Ioo s b`, is on `Ioo a b` the
+concatenation of `y₁` up to `s` with the maximal horizontal lift of `γ₂` through `(γ₂ s, y₁ s)`
+at time `s`. -/
+theorem eqOn_ite_odeMaximalSolution_graphLiftField (hU : IsOpen U) (hA : LocallyLipschitzOn U A)
+    {γ₁ γ₂ : ℝ → E} {T₁ T₂ : Set ℝ} (hγ₁ : ContDiffOn ℝ 1 γ₁ T₁) (hT₁ : IsOpen T₁)
+    (hγ₂ : ContDiffOn ℝ 1 γ₂ T₂) (hT₂ : IsOpen T₂) {s a b : ℝ} (hsT₂ : s ∈ T₂)
+    (hγs : γ₂ s = γ₁ s)
+    (hs₁ : s ∈ odeMaximalInterval (graphLiftField A γ₁) (graphLiftDomain U γ₁ T₁) t₀ y₀)
+    (ha : a < t₀) (ht₀ : t₀ < s) (hb : s < b)
+    (hy₁ : ∀ t ∈ Ioo a s,
+      HasDerivAt y (graphLiftField A γ₁ (t, y t)) t ∧ (t, y t) ∈ graphLiftDomain U γ₁ T₁)
+    (hy₀ : y t₀ = y₀) (hyc : ContinuousAt y s)
+    (hy₂ : ∀ t ∈ Ioo s b,
+      HasDerivAt y (graphLiftField A γ₂ (t, y t)) t ∧ (t, y t) ∈ graphLiftDomain U γ₂ T₂) :
+    EqOn y (fun r ↦ if r ≤ s then
+        odeMaximalSolution (graphLiftField A γ₁) (graphLiftDomain U γ₁ T₁) t₀ y₀ r else
+        odeMaximalSolution (graphLiftField A γ₂) (graphLiftDomain U γ₂ T₂) s
+          (odeMaximalSolution (graphLiftField A γ₁) (graphLiftDomain U γ₁ T₁) t₀ y₀ s) r)
+      (Ioo a b) := by
+  have hVL₂ := fun p (hp : p ∈ graphLiftDomain U γ₂ T₂) ↦
+    exists_lipschitzOnWith_graphLiftField hU hA hγ₂ hT₂ hp
+  have hopen₂ := isOpen_graphLiftDomain hU hγ₂.continuousOn hT₂
+  have hcont₂ := continuousOn_graphLiftField hA.continuousOn hγ₂ hT₂
+  -- The junction point `(s, y₁ s)` lies in the domain of the equation along `γ₂`.
+  have hmem : (s, odeMaximalSolution (graphLiftField A γ₁) (graphLiftDomain U γ₁ T₁) t₀ y₀ s) ∈
+      graphLiftDomain U γ₂ T₂ :=
+    ⟨hsT₂, hγs ▸ (prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval hs₁).2⟩
+  exact eqOn_ite_odeMaximalSolution
+    (fun _ hp ↦ exists_lipschitzOnWith_graphLiftField hU hA hγ₁ hT₁ hp) hVL₂ hs₁
+    ((self_mem_odeMaximalInterval_iff hopen₂ hcont₂ hVL₂).2 hmem)
+    (hcont₂.continuousAt (hopen₂.mem_nhds hmem)) ha ht₀ hb hy₁ hy₀ hyc hy₂
 
 end Lift
 

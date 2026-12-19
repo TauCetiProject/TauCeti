@@ -80,14 +80,14 @@ private theorem exists_smul_basis_mem (I : TwoSidedIdeal (CrossedProduct c)) (n 
       obtain ⟨x, hx⟩ := DFunLike.ne_iff.1 hne
       have hb : ∀ τ, (basis c).repr (a * inc c x - inc c (ρ x) * a) τ =
           (basis c).repr a τ * (τ x - ρ x) := fun τ => by
-        rw [← smul_def, map_sub, Finsupp.sub_apply, repr_mul_inc, map_smul, Finsupp.smul_apply,
+        rw [← smul_def, map_sub, sub_apply, repr_mul_inc, map_smul, smul_apply,
           smul_eq_mul]
         ring
       refine ih (a * inc c x - inc c (ρ x) * a)
         (I.sub_mem (I.mul_mem_right _ _ haI) (I.mul_mem_left _ _ haI)) ?_ ?_
       · intro h0
         have := hb σ
-        rw [h0, map_zero, Finsupp.zero_apply] at this
+        rw [h0, map_zero, zero_apply] at this
         exact mul_ne_zero (Finsupp.mem_support_iff.1 hσ) (sub_ne_zero.2 hx) this.symm
       · have hsub : ((basis c).repr (a * inc c x - inc c (ρ x) * a)).support ⊆
             ((basis c).repr a).support.erase ρ := fun τ hτ => by
@@ -143,7 +143,7 @@ instance instIsCentral [Algebra.IsInvariant K L (L ≃ₐ[K] L)] :
       obtain ⟨x, hx⟩ := DFunLike.ne_iff.1 hσ
       rw [AlgEquiv.one_apply] at hx
       have h := congrArg (fun b => (basis c).repr b σ) (ha (inc c x))
-      simp only [← smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul, repr_mul_inc] at h
+      simp only [← smul_def, map_smul, smul_apply, smul_eq_mul, repr_mul_inc] at h
       exact (mul_eq_zero.1 (by linear_combination h)).resolve_right (sub_ne_zero.2 hx.symm)
     -- so `a = y · c(1, 1)⁻¹ · u_1 = inc c y` for `y = a_1 · c(1, 1)`
     set y := (basis c).repr a 1 * c.toFun 1 1
@@ -151,7 +151,7 @@ instance instIsCentral [Algebra.IsInvariant K L (L ≃ₐ[K] L)] :
       apply (basis c).repr.injective
       ext σ
       rw [inc_apply, mul_assoc, Units.mul_inv, mul_one, map_smul, Module.Basis.repr_self,
-        Finsupp.smul_apply, smul_eq_mul]
+        smul_apply, smul_eq_mul]
       by_cases hσ : σ = 1
       · simp [hσ]
       · simp [h1 σ hσ, Ne.symm hσ]
@@ -160,7 +160,7 @@ instance instIsCentral [Algebra.IsInvariant K L (L ≃ₐ[K] L)] :
       rw [AlgEquiv.smul_def]
       have h := ha (basis c τ)
       rw [ha1, basis_mul_inc, ← smul_def, ← smul_def] at h
-      simpa only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, smul_eq_mul,
+      simpa only [map_smul, Module.Basis.repr_self, smul_apply, smul_eq_mul,
         Finsupp.single_eq_same, mul_one] using congrArg (fun b => (basis c).repr b τ) h
     obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := K) y hfix
     rw [ha1, ← hr, AlgHom.commutes]

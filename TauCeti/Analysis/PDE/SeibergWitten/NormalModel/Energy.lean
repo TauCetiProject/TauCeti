@@ -115,7 +115,11 @@ Taubes's coordinates rescaled by `h = (2r)^(-1/2)`, the vortices with a divisor 
 along the curve are expected to supply such a family, with base derivative of order `h` on a
 compact window of divisors. The flat moving-divisor family `X (w, z) = y_{σ w}(z)` of normalized
 vortices is treated in `TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`, with cost
-`K δ` for `δ` a bound on `‖Dσ‖`.
+`K δ` for `δ` a bound on `‖Dσ‖`. The commutator of base derivatives with the moving projection is
+bounded in `TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric`
+(`Vortex.exists_forall_norm_fderiv_starProjection_weakGaugeFixedKernel_normalizedVortex_sub_le`),
+and `TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel` uses it to bound the base energy
+of the kernel component by the normal model.
 
 ## Main results
 
@@ -160,13 +164,6 @@ open scoped RealInnerProductSpace InnerProductSpace
 section Slice
 
 variable {Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {p : ℂ × ℂ}
-
-/-- A coordinate of the derivative of a normal slice is read off the derivative of the family. -/
-private theorem fderiv_slice_snd_apply_coord (hΦ : DifferentiableAt ℝ Φ p) (u : ℂ) (i : Fin 4) :
-    fderiv ℝ (fun z ↦ Φ (p.1, z) i) p.2 u = fderiv ℝ Φ p (0, u) i := by
-  rw [DifferentiableAt.fderiv_piLp_apply hΦ.hasFDerivAt_slice_snd.differentiableAt,
-    hΦ.hasFDerivAt_slice_snd.fderiv]
-  simp
 
 /-- The derivative of a base slice is read off the derivative of the family. -/
 private theorem fderiv_slice_fst_apply (hΦ : DifferentiableAt ℝ Φ p) (v : ℂ) :
@@ -220,7 +217,7 @@ private theorem gaugeFixedOperator_slice_eq_jetOperator (hΦ : DifferentiableAt 
   rw [gradient, sliceGradients_apply]
   congr 1
   ext u
-  simpa using fderiv_slice_snd_apply_coord hΦ u j
+  simpa using hΦ.fderiv_slice_snd_piLp_apply j u
 
 variable {X}
 
@@ -245,7 +242,7 @@ private theorem continuous_gaugeFixedAdjoint_slice (hX : Continuous X) (hΦ : Co
   have hc := hΦ.continuous
   have hd (i : Fin 4) (u : ℂ) :
       Continuous fun p : ℂ × ℂ ↦ fderiv ℝ (fun z ↦ Φ (p.1, z) i) p.2 u := by
-    simp_rw [fun p : ℂ × ℂ ↦ fderiv_slice_snd_apply_coord (hΦ.differentiable one_ne_zero p) u i]
+    simp_rw [fun p : ℂ × ℂ ↦ (hΦ.differentiable one_ne_zero p).fderiv_slice_snd_piLp_apply i u]
     fun_prop
   have h₀ : Continuous fun p : ℂ × ℂ ↦
       Vortex.gaugeFixedAdjoint (fun z ↦ X (p.1, z)) (fun z ↦ Φ (p.1, z)) p.2 0 := by
@@ -947,7 +944,10 @@ moving divisor it is integrable
 (`integrable_norm_sub_starProjection_weakGaugeFixedKernel_normalizedVortex_sq` in
 `TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`). That kernel component is not
 controlled here. Bounding it through its base derivatives also needs the commutator of those
-derivatives with `Π_w`. -/
+derivatives with `Π_w`, which is bounded in `TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric`.
+Along a moving divisor, the resulting control of the kernel component by the normal model is
+`exists_forall_integral_norm_fderiv_starProjection_sq_le_familyNormalModel_add` in
+`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`. -/
 theorem mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add
     {X : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {X' : ℂ × ℂ → ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)}
     (hX : Continuous X) (hXd : ∀ p, HasFDerivAt (fun w ↦ X (w, p.2)) (X' p) p.1)

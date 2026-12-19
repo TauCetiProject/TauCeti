@@ -20,7 +20,8 @@ The colimit half says that morphisms to a constant pro-object are determined at 
 morphism `mk Y ⟶ const.obj A` factors as `π Y i ≫ const.map g`
 (`TauCeti.Pro.exists_π_comp_const_map_eq`), and two stage representatives give the same
 morphism exactly when they agree at a common earlier stage
-(`TauCeti.Pro.π_comp_const_map_eq_iff`). Dually to `Ind`, this is finite presentability of
+(`TauCeti.Pro.π_comp_const_map_eq_iff`), a condition that faithful functors detect
+(`TauCeti.Pro.π_comp_const_map_map_eq_iff`). Dually to `Ind`, this is finite presentability of
 representable ind-objects. The limit half is the universal property of `mk Z`
 (`TauCeti.Pro.mkConeIsLimit`).
 
@@ -148,6 +149,15 @@ theorem π_comp_const_map_eq_iff {i i' : I} (g : Y.obj i ⟶ A) (g' : Y.obj i' �
   · rintro ⟨k, a, b, hab⟩
     rw [← π_naturality Y a, ← π_naturality Y b, Category.assoc, Category.assoc, ← const.map_comp,
       ← const.map_comp, hab]
+
+/-- A faithful functor detects equality of stage representatives: the images under `G` of two
+stage maps represent the same morphism from `mk (Y ⋙ G)` exactly when the maps represent the same
+morphism from `mk Y`. -/
+theorem π_comp_const_map_map_eq_iff {D : Type*} [Category.{v} D] (G : C ⥤ D) [G.Faithful]
+    {i i' : I} (g : Y.obj i ⟶ A) (g' : Y.obj i' ⟶ A) :
+    π (Y ⋙ G) i ≫ const.map (G.map g) = π (Y ⋙ G) i' ≫ const.map (G.map g') ↔
+      π Y i ≫ const.map g = π Y i' ≫ const.map g' := by
+  simp only [π_comp_const_map_eq_iff, Functor.comp_map, ← G.map_comp, G.map_injective.eq_iff]
 
 /-- The stage representatives of morphisms from `mk Y` to `const.obj A`, as a cocone over the
 diagram `i ↦ (Y.obj i ⟶ A)`. -/

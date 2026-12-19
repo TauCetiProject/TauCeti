@@ -39,6 +39,8 @@ bijective, it also identifies the two summands of the Fitting decomposition of a
 * `Module.End.IsSemisimple.prodMap`: a product of semisimple endomorphisms is semisimple.
 * `Module.End.eigenspace_prodMap`: the `μ`-eigenspace of `f.prodMap g` is the product of the
   `μ`-eigenspaces of `f` and `g`.
+* `Module.End.genEigenspace_prodMap`, `Module.End.iSup_maxGenEigenspace_prodMap`: the
+  generalized eigenspaces of `f.prodMap g` and their span are the products of those of `f` and `g`.
 * `Module.End.commute_prodMap_iff_of_isCoprime`: if `f` and `g` have coprime minimal polynomials,
   the endomorphisms commuting with `f × g` are the products `a × b` with `a` commuting with `f`
   and `b` commuting with `g`.
@@ -119,9 +121,7 @@ theorem _root_.IsNilpotent.exp_prodMap {f : Module.End K V} {g : Module.End K W}
     IsNilpotent.exp (f.prodMap g) = (IsNilpotent.exp f).prodMap (IsNilpotent.exp g) := by
   have h : IsNilpotent (f, g) := Prod.isNilpotent_iff.2 ⟨hf, hg⟩
   rw [← LinearMap.prodMapRingHom_apply (R := K) (f := (f, g)),
-    ← IsNilpotent.map_exp h, LinearMap.prodMapRingHom_apply]
-  exact congrArg₂ _ (IsNilpotent.map_exp h (RingHom.fst _ _))
-    (IsNilpotent.map_exp h (RingHom.snd _ _))
+    ← IsNilpotent.map_exp h, IsNilpotent.exp_prodMk hf hg, LinearMap.prodMapRingHom_apply]
 
 /-- The finite logarithm of a componentwise product of unipotent endomorphisms is the
 componentwise product of the logarithms. -/
@@ -130,9 +130,7 @@ theorem _root_.IsNilpotent.log_prodMap {f : Module.End K V} {g : Module.End K W}
     IsNilpotent.log (f.prodMap g) = (IsNilpotent.log f).prodMap (IsNilpotent.log g) := by
   have h : IsNilpotent ((f, g) - 1) := Prod.isNilpotent_iff.2 ⟨hf, hg⟩
   rw [← LinearMap.prodMapRingHom_apply (R := K) (f := (f, g)),
-    ← IsNilpotent.map_log h, LinearMap.prodMapRingHom_apply]
-  exact congrArg₂ _ (IsNilpotent.map_log h (RingHom.fst _ _))
-    (IsNilpotent.map_log h (RingHom.snd _ _))
+    ← IsNilpotent.map_log h, IsNilpotent.log_prodMk hf hg, LinearMap.prodMapRingHom_apply]
 
 end ExpLog
 
@@ -212,6 +210,53 @@ theorem _root_.Module.End.eigenspace_prodMap (f : Module.End K V) (g : Module.En
   rw [Module.End.eigenspace_def, Module.End.eigenspace_def, Module.End.eigenspace_def,
     ← LinearMap.ker_prodMap]
   congr 1
+
+/-- The generalized `μ`-eigenspace of a componentwise product of endomorphisms is the product of
+the generalized `μ`-eigenspaces of the factors. -/
+theorem _root_.Module.End.genEigenspace_prodMap (f : Module.End K V) (g : Module.End K W) (μ : K)
+    (k : ℕ∞) :
+    Module.End.genEigenspace (f.prodMap g) μ k =
+      (Module.End.genEigenspace f μ k).prod (Module.End.genEigenspace g μ k) := by
+  have hsub : f.prodMap g - μ • (1 : Module.End K (V × W)) =
+      (f - μ • (1 : Module.End K V)).prodMap (g - μ • (1 : Module.End K W)) := by
+    ext <;> simp
+  have hpow (l : ℕ) : (f.prodMap g - μ • (1 : Module.End K (V × W))) ^ l =
+      ((f - μ • (1 : Module.End K V)) ^ l).prodMap ((g - μ • (1 : Module.End K W)) ^ l) := by
+    rw [hsub, Module.End.prodMap_pow]
+  ext ⟨x, y⟩
+  simp only [Submodule.mem_prod, Module.End.mem_genEigenspace, LinearMap.mem_ker, hpow,
+    LinearMap.prodMap_apply, Prod.mk_eq_zero]
+  refine ⟨fun ⟨l, hl, hx, hy⟩ ↦ ⟨⟨l, hl, hx⟩, ⟨l, hl, hy⟩⟩, ?_⟩
+  rintro ⟨⟨l₁, hl₁, hx⟩, ⟨l₂, hl₂, hy⟩⟩
+  refine ⟨max l₁ l₂, ?_, ?_, ?_⟩
+  · exact_mod_cast max_le hl₁ hl₂
+  · exact (f - μ • (1 : Module.End K V)).iterateKer.monotone (le_max_left l₁ l₂) hx
+  · exact (g - μ • (1 : Module.End K W)).iterateKer.monotone (le_max_right l₁ l₂) hy
+
+/-- The span of the maximal generalized eigenspaces of `f.prodMap g` is the product of the spans
+of the maximal generalized eigenspaces of `f` and `g`. -/
+theorem _root_.Module.End.iSup_maxGenEigenspace_prodMap (f : Module.End K V) (g : Module.End K W) :
+    ⨆ μ, Module.End.maxGenEigenspace (f.prodMap g) μ =
+      (⨆ μ, Module.End.maxGenEigenspace f μ).prod (⨆ μ, Module.End.maxGenEigenspace g μ) := by
+  refine le_antisymm ?_ ?_
+  · refine iSup_le fun μ ↦ ?_
+    rw [Module.End.maxGenEigenspace, Module.End.genEigenspace_prodMap]
+    exact Submodule.prod_mono (le_iSup f.maxGenEigenspace μ) (le_iSup g.maxGenEigenspace μ)
+  · rintro ⟨x, y⟩ ⟨hx, hy⟩
+    have hmem {μ : K} {u : V} {v : W} (hu : u ∈ Module.End.maxGenEigenspace f μ)
+        (hv : v ∈ Module.End.maxGenEigenspace g μ) :
+        (u, v) ∈ ⨆ ν, Module.End.maxGenEigenspace (f.prodMap g) ν :=
+      Submodule.mem_iSup_of_mem μ <| by
+        rw [Module.End.maxGenEigenspace, Module.End.genEigenspace_prodMap]
+        exact ⟨hu, hv⟩
+    have h1 : (⨆ μ, Module.End.maxGenEigenspace f μ).map (inl K V W) ≤
+        ⨆ μ, Module.End.maxGenEigenspace (f.prodMap g) μ :=
+      Submodule.map_le_iff_le_comap.mpr (iSup_le fun μ u hu ↦ hmem hu (zero_mem _))
+    have h2 : (⨆ μ, Module.End.maxGenEigenspace g μ).map (inr K V W) ≤
+        ⨆ μ, Module.End.maxGenEigenspace (f.prodMap g) μ :=
+      Submodule.map_le_iff_le_comap.mpr (iSup_le fun μ v hv ↦ hmem (zero_mem _) hv)
+    simpa using Submodule.add_mem _ (h1 (Submodule.mem_map_of_mem hx))
+      (h2 (Submodule.mem_map_of_mem hy))
 
 /-- The componentwise product of two semisimple endomorphisms is semisimple. -/
 theorem _root_.Module.End.IsSemisimple.prodMap {f : Module.End K V} {g : Module.End K W}

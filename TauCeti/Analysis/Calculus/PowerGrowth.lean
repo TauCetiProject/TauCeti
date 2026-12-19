@@ -43,6 +43,9 @@ the almost-everywhere Grönwall inequality for monotone functions in
 `∫ₛᵗ 1 / (σ (1 + C σ)) = log (t / (1 + C t)) - log (s / (1 + C s))`
 (`TauCeti.integral_inv_mul_one_add_mul`).
 
+When supporting lines satisfy the unforced Euler inequality, the same power bound follows
+without assuming differentiability (`TauCeti.le_rpow_mul_of_forall_supporting`).
+
 In the normalization `f(σ) ≤ (σ / 2) (1 + C σ) (1 + δ) f'(σ) + A σ ^ 4` the exponent is
 `2 / (1 + δ)` (`TauCeti.rpow_mul_le_rpow_mul_add_of_le_mul_deriv_add`). When `0 < h ≤ 1` and
 `δ ≤ K h`, the power `σ ^ (2 / (1 + δ))` is bounded by a constant times `σ ^ 2` for
@@ -227,6 +230,39 @@ theorem rpow_mul_add_le_rpow_mul_add_of_mul_le_mul_deriv_add {f : ℝ → ℝ} {
   rw [hexp, mul_div_assoc', div_le_iff₀ (by positivity)] at key
   simp only [g] at key
   linarith
+
+open Topology in
+/-- **Power growth from supporting lines.** Let `0 ≤ a` and `f ≥ 0` on `[0, 1]`. If each
+`s ∈ (0, 1]` has a supporting line on `[0, 1]` whose slope `σ` satisfies `a f(s) ≤ s σ`, then
+`f t ≤ t ^ a * f 1` for every `t ∈ (0, 1]`. The slopes imply monotonicity on `(0, 1]` and agree
+with the derivative at differentiability points in `(0, 1)`. -/
+theorem le_rpow_mul_of_forall_supporting {f : ℝ → ℝ} {a : ℝ} (ha : 0 ≤ a)
+    (hf : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ f t)
+    (hsupp : ∀ s ∈ Ioc (0 : ℝ) 1, ∃ σ, (∀ t ∈ Icc (0 : ℝ) 1, f s + (t - s) * σ ≤ f t) ∧
+      a * f s ≤ s * σ)
+    {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) : f t ≤ t ^ a * f 1 := by
+  have hIcc : Icc t 1 ⊆ Ioc 0 1 := fun s hs => ⟨ht.1.trans_le hs.1, hs.2⟩
+  have hmono : MonotoneOn f (Icc t 1) := by
+    intro s hs s' hs' hss'
+    obtain ⟨σ, hσ, haσ⟩ := hsupp s (hIcc hs)
+    have hfs := mul_nonneg ha (hf s (Ioc_subset_Icc_self (hIcc hs)))
+    have hσ0 : 0 ≤ σ := nonneg_of_mul_nonneg_right (hfs.trans haσ) (hIcc hs).1
+    linarith [hσ s' (Ioc_subset_Icc_self (hIcc hs')), mul_nonneg (sub_nonneg.2 hss') hσ0]
+  have hae : ∀ᵐ s, s ∈ Ioo t 1 → a * f s ≤ s * deriv f s := by
+    filter_upwards [(hmono.mono Ioo_subset_Icc_self).ae_differentiableWithinAt_of_mem]
+      with s hd hs
+    obtain ⟨σ, hσ, haσ⟩ := hsupp s (hIcc (Ioo_subset_Icc_self hs))
+    have hd' := (hd hs).differentiableAt (Ioo_mem_nhds hs.1 hs.2)
+    have hmin : IsLocalMin (fun τ => f τ - τ * σ) s := by
+      filter_upwards [Icc_mem_nhds (ht.1.trans hs.1) hs.2] with τ hτ
+      linarith [hσ τ hτ]
+    have hderiv := hmin.hasDerivAt_eq_zero (hd'.hasDerivAt.sub (hasDerivAt_mul_const σ))
+    rwa [sub_eq_zero.mp hderiv]
+  have hn : a < ((⌊a⌋₊ + 1 : ℕ) : ℝ) := by simpa using Nat.lt_floor_add_one a
+  have key := rpow_mul_add_le_rpow_mul_add_of_mul_le_mul_deriv_add (n := ⌊a⌋₊ + 1)
+    ht.1 ht.2 le_rfl hn le_rfl hmono (hf t (Ioc_subset_Icc_self ht))
+    (by simpa only [zero_mul, add_zero, mul_one] using hae)
+  simpa using key
 
 /-- **Integrated monotonicity inequality.** Let `C, δ, A ≥ 0` and `p = 2 / (1 + δ)`. If `f` is
 monotone on `[s, t] ⊆ (0, ∞)`, `f s ≥ 0`, and

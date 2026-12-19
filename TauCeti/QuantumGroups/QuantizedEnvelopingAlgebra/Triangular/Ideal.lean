@@ -32,8 +32,9 @@ derivatives. On the right, `z(E) K_y = K_y (sᵧ z)(E)`, and the commutator form
 of skew derivatives of `z`.
 
 No homogeneity or augmentation hypothesis is needed for this correspondence. The radical of
-Lusztig's half pairing satisfies the stability conditions. Applied to the quantum Serre ideal,
-the correspondence gives the triangular decomposition of the quantized enveloping algebra.
+Lusztig's half pairing satisfies the stability conditions, and so does the quantum Serre ideal when
+its quantum factorials are nonzero. These two give the triangular decompositions of the quantized
+enveloping algebra and of its Serre presentation.
 
 ## Main definitions
 

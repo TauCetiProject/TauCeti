@@ -13,7 +13,11 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.LinearAlgebra.LinearIndependent.Restrict
 import TauCeti.Analysis.Analytic.ExtractZeros
+import TauCeti.Analysis.Analytic.IteratedDeriv
+import TauCeti.Analysis.Analytic.IteratedFDeriv
 public import TauCeti.Analysis.Calculus.DSlope.Basic
 
 /-!
@@ -51,9 +55,11 @@ germs of analytic and meromorphic functions are compared with the functions them
   functions on a preconnected normed field with the same Taylor series at `a` are equal everywhere.
 * `AnalyticAt.factorial_smul_coeff_taylorSeries`,
   `AnalyticAt.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv`,
-  `AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div`: `n! • aₙ` is the `n`-th iterated
-  derivative, and in characteristic zero `aₙ = (n!)⁻¹ • iteratedDeriv n f a` (or
-  `iteratedDeriv n f a / n!` into a normed field).
+  `AnalyticAt.coeff_taylorSeries_eq_iteratedDeriv_div`,
+  `AnalyticAt.curry_left_coeff_taylorSeries_snd`: `n! • aₙ` is the `n`-th iterated
+  derivative, in characteristic zero `aₙ = (n!)⁻¹ • iteratedDeriv n f a` (or
+  `iteratedDeriv n f a / n!` into a normed field), and in characteristic zero slice Taylor
+  coefficients of a jointly analytic family are analytic in the parameter.
 * `TauCeti.derivative_taylorSeries`: formal differentiation of `taylorSeries f a` gives
   `taylorSeries (deriv f) a`.
 * `TauCeti.taylorSeries_comp`, `TauCeti.taylorSeries_comp_mul_left`,
@@ -351,14 +357,66 @@ theorem AnalyticOnNhd.eq_of_taylorSeries_eq [PreconnectedSpace 𝕜]
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
   hf.eq_of_eventuallyEq hg ((TauCeti.taylorSeries_inj (hf a trivial) (hg a trivial)).mp h)
 
+/-- If the Taylor series of `g` at `b` is the image under a ring homomorphism `σ` of the Taylor
+series of `f` at `a`, then `g b = σ (f a)`. -/
+theorem TauCeti.apply_eq_of_taylorSeries_eq_map {𝕜' B : Type*} [NontriviallyNormedField 𝕜']
+    [NormedRing B] [NormedAlgebra 𝕜' B] {f : 𝕜 → A} {g : 𝕜' → B} {a : 𝕜} {b : 𝕜'} {σ : A →+* B}
+    (h : TauCeti.taylorSeries g b = PowerSeries.map σ (TauCeti.taylorSeries f a)) :
+    g b = σ (f a) := by
+  simpa only [PowerSeries.coeff_map, TauCeti.coeff_taylorSeries, Function.iterate_zero, id_eq] using
+    congrArg (PowerSeries.coeff 0) h
+
+/-- Linear independence transfers along Taylor-series conjugation for globally analytic `f` and
+locally analytic `g`. -/
+theorem TauCeti.linearIndependent_of_taylorSeries_eq_map {𝕜' ι : Type*} [PreconnectedSpace 𝕜]
+    [NontriviallyNormedField 𝕜'] {f : ι → 𝕜 → 𝕜} {g : ι → 𝕜' → 𝕜'} {a : 𝕜} {b : 𝕜'}
+    {σ : 𝕜 →+* 𝕜'} (hf : ∀ i, AnalyticOnNhd 𝕜 (f i) Set.univ) (hg : ∀ i, AnalyticAt 𝕜' (g i) b)
+    (hli : LinearIndependent 𝕜 f)
+    (hser : ∀ i, TauCeti.taylorSeries (g i) b = PowerSeries.map σ (TauCeti.taylorSeries (f i) a)) :
+    LinearIndependent 𝕜' g := by
+  rw [linearIndependent_iff']
+  intro s c hc
+  have hli_coeff : LinearIndependent 𝕜 (fun (i : s) (k : ℕ) ↦
+      PowerSeries.coeff k (TauCeti.taylorSeries (f i) a)) := by
+    refine Fintype.linearIndependent_iff.2 fun d hd i ↦ ?_
+    have hcomb : ∑ j : s, d j • f j = 0 := by
+      refine AnalyticOnNhd.eq_of_taylorSeries_eq (a := a)
+        (fun z _ ↦ Finset.analyticAt_sum Finset.univ fun j _ ↦
+          analyticAt_const.smul (hf j z trivial))
+        (fun _ _ ↦ analyticAt_const) ?_
+      ext k
+      rw [TauCeti.taylorSeries_sum (f := fun j : s ↦ d j • f j) Finset.univ
+          fun j _ ↦ analyticAt_const.smul (hf j a trivial), map_sum, TauCeti.taylorSeries_zero,
+        map_zero]
+      simpa only [TauCeti.taylorSeries_const_smul _ (hf _ a trivial), PowerSeries.coeff_C_mul,
+        smul_eq_mul, Finset.sum_apply, Pi.smul_apply, Pi.zero_apply] using congrFun hd k
+    exact Fintype.linearIndependent_iff.1 (hli.comp Subtype.val Subtype.val_injective) d hcomb i
+  obtain ⟨K, hK⟩ := hli_coeff.exists_finset_linearIndependent_restrict
+  have hK' : LinearIndependent 𝕜' (fun (i : s) (k : K) ↦
+      σ (PowerSeries.coeff k (TauCeti.taylorSeries (f i) a))) := by
+    let : Algebra 𝕜 𝕜' := σ.toAlgebra
+    simpa only [RingHom.algebraMap_toAlgebra, Function.comp_def] using
+      (TauCeti.linearIndependent_algebraMap_comp_iff_of_field (K := 𝕜) (S := 𝕜')).2 hK
+  have hc' : ∑ i : s, c i • (fun k : K ↦
+      σ (PowerSeries.coeff k (TauCeti.taylorSeries (f i) a))) = 0 := by
+    ext k
+    have h0 := congrArg (PowerSeries.coeff (k : ℕ)) <|
+      (TauCeti.taylorSeries_sum (f := fun i ↦ c i • g i) s
+        fun i _ ↦ analyticAt_const.smul (hg i)).symm.trans (by rw [hc, TauCeti.taylorSeries_zero])
+    simp only [map_sum, TauCeti.taylorSeries_const_smul _ (hg _), PowerSeries.coeff_C_mul, hser,
+      PowerSeries.coeff_map, map_zero] at h0
+    rw [Finset.sum_apply, Pi.zero_apply, ← h0]
+    simpa only [Pi.smul_apply, smul_eq_mul] using Finset.sum_coe_sort s
+      (fun x ↦ c x * σ ((PowerSeries.coeff (k : ℕ)) (TauCeti.taylorSeries (f x) a)))
+  exact fun i hi ↦ Fintype.linearIndependent_iff.1 hK' (fun j : s ↦ c j) hc' ⟨i, hi⟩
+
 /-- The `n`-th Taylor coefficient of a function analytic at `a`, multiplied by `n!`, is its `n`-th
 iterated derivative at `a`. -/
 theorem AnalyticAt.factorial_smul_coeff_taylorSeries [CompleteSpace A] (hf : AnalyticAt 𝕜 f a)
     (n : ℕ) :
     n.factorial • PowerSeries.coeff n (TauCeti.taylorSeries f a) = iteratedDeriv n f a := by
-  obtain ⟨p, r, hp⟩ := hf
-  rw [hp.hasFPowerSeriesAt.coeff_taylorSeries, iteratedDeriv_eq_iteratedFDeriv,
-    ← hp.factorial_smul, p.apply_eq_pow_smul_coeff, one_pow, one_smul]
+  obtain ⟨p, hp⟩ := hf
+  rw [hp.coeff_taylorSeries, hp.factorial_smul_coeff]
 
 /-- In characteristic zero, the `n`-th coefficient of `TauCeti.taylorSeries f a` for an analytic
 function `f : 𝕜 → A` into a complete normed `𝕜`-algebra `A` is
@@ -370,6 +428,22 @@ theorem AnalyticAt.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv [Compl
   have h := hf.factorial_smul_coeff_taylorSeries n
   have hfac : (n.factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   rw [← h, ← Nat.cast_smul_eq_nsmul 𝕜, inv_smul_smul₀ hfac]
+
+/-- In characteristic zero, if `f : E × 𝕜 → A` is jointly analytic at `p` and `A` is complete,
+then the `n`-th Taylor coefficient of the slice `y ↦ f (x, y)` at `p.2` is analytic in `x` at
+`p.1`. -/
+theorem AnalyticAt.curry_left_coeff_taylorSeries_snd
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [CharZero 𝕜] [CompleteSpace A] {f : E × 𝕜 → A} {p : E × 𝕜}
+    (hf : AnalyticAt 𝕜 f p) (n : ℕ) :
+    AnalyticAt 𝕜 (fun x : E ↦ PowerSeries.coeff n (TauCeti.taylorSeries (fun y ↦ f (x, y)) p.2))
+      p.1 := by
+  refine ((analyticAt_const (v := (n.factorial : 𝕜)⁻¹)).smul
+    (hf.curry_left_iteratedDeriv_snd n)).congr ?_
+  have hnear : ∀ᶠ x in 𝓝 p.1, AnalyticAt 𝕜 f (x, p.2) :=
+    ((continuous_id.prodMk continuous_const).tendsto p.1).eventually hf.eventually_analyticAt
+  filter_upwards [hnear] with x hx
+  exact (hx.curry_right.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv n).symm
 
 /-- For an analytic function `f : 𝕜 → L` into a complete characteristic-zero normed field `L` over
 `𝕜`, the `n`-th coefficient of `TauCeti.taylorSeries f a` is `iteratedDeriv n f a / n!`. -/
@@ -450,7 +524,7 @@ theorem taylorSeries_comp {F φ : 𝕜 → 𝕜} (hF : AnalyticAt 𝕜 F (φ a))
     funext z
     simpa [u, c, D, Finset.sum_apply, mul_comm] using
       (sum_add_pow_sub_smul_iterate_dslope F b (φ z) (n + 1)).symm
-  have hD : AnalyticAt 𝕜 (D ∘ φ) a := (hF.iterate_dslope (n + 1)).comp hφ
+  have hD : AnalyticAt 𝕜 (D ∘ φ) a := (hF.iterate_dslope b (n + 1)).comp hφ
   have hL : taylorSeries (F ∘ φ) a =
       ∑ j ∈ range (n + 1), PowerSeries.C (c j) * ψ ^ j + ψ ^ (n + 1) * taylorSeries (D ∘ φ) a := by
     rw [hFφ, taylorSeries_add (Finset.analyticAt_sum _ fun j _ ↦ analyticAt_const.mul (hu.pow j))

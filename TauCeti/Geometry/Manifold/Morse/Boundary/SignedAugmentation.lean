@@ -52,6 +52,9 @@ the chains, as for the boundary.
   index `0`, and `0` at the other critical points.
 * `TauCeti.MorseOrientation.signedMorseAugmentation`: the augmentation of the Morse chains with
   coefficients in a ring `R`.
+* `TauCeti.IsAdaptedPseudoGradient.indexOneTrajectorySign`: the sign of a trajectory from a
+  critical point of index `1` to one of index `0`, measured against the orientation data at its
+  start.
 
 ## Main results
 
@@ -61,11 +64,20 @@ the chains, as for the boundary.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `trajectorySign_eq_signBasis`: the sign of a trajectory from a critical point of index `1` to one
+  of index `0`, measured against the positive orientation at its end, compares the orientation at
+  its start with the direction in which `f` increases along the unstable manifold.
 * `trajectorySign_eq_neg_of_notMem_orbit`: two different trajectories leaving a critical point of
   index `1` carry opposite signs, measured against the orientations of the empty basis at their
   ends.
+* `finsum_mem_indexOneTrajectorySign`: the signs of the trajectories from a critical point `p` of
+  index `1` to one `q` of index `0`, measured against the orientation data at `p`
+  (`indexOneTrajectorySign`), add up to the augmentation sign of `q` times the boundary
+  coefficient.
 * `IsMorseSmale.finsum_augmentationSign_mul_signedMorseBoundaryCoeff`: the boundary coefficients of
   a critical point, weighted by the augmentation signs, add up to zero.
+* `IsMorseSmale.sum_augmentationSign_mul_signedMorseBoundaryCoeff_eq_zero`: the same sum, over the
+  critical points of index `0`.
 * `IsMorseSmale.signedMorseAugmentation_comp_signedMorseBoundary`: `ε ∘ ∂ = 0`.
 * `IsMorseSmale.signedMorseBoundaryCoeff_eq_zero_of_unique_index_zero`: the integral boundary does
   not reach a unique critical point of index `0`.
@@ -247,7 +259,7 @@ index `1`, and let `C` be a basis of the coordinates of negative weight at `p` w
 sent by the unstable frame at `y` to vectors along which `f` increases. Then the comparison map at
 `y` is an isomorphism, and the sign at `y`, measured against the positive orientation at `q`, is
 the sign of `op` relative to `C`. -/
-private theorem trajectorySign_eq_signBasis {p q : M} {φp : MorseChart E f p}
+theorem trajectorySign_eq_signBasis {p q : M} {φp : MorseChart E f p}
     {φq : MorseChart E f q} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0)
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y : M}
     (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)))
@@ -382,6 +394,57 @@ theorem trajectorySign_eq_neg_of_notMem_orbit (hf : IsMorse 𝓘(ℝ, E) f)
       fun j ↦ by rw [hC₁, map_neg, ha₁, map_neg]; linarith,
     Orientation.signBasis_eq_neg_of_orientation_eq_neg op C₁ C₂ hor, Units.val_neg]
 
+/-! ### Signs of the trajectories from a critical point of index `1` -/
+
+section IndexOne
+
+variable (hX) (𝔬 : MorseOrientation f X)
+
+/-- The sign of a trajectory from a critical point `p` of index `1` to a critical point `q` of
+index `0` through `y`, measured against the orientation `𝔬` of `W^u(p)` at `p` and the positive
+orientation of the point `W^u(q)`, that of the empty basis. It is `1` when `𝔬` orients `W^u(p)`
+in the direction in which `f` increases, against the flow, and `-1` when it orients it along the
+flow (`TauCeti.IsAdaptedPseudoGradient.trajectorySign_eq_signBasis`). -/
+noncomputable def indexOneTrajectorySign
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
+    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) (y : M) : ℤ :=
+  hX.trajectorySign (𝔬.chart p.val) (𝔬.chart q.val) (𝔬.orientation p.val)
+    (Module.finBasisOfFinrankEq ℝ _ (𝔬.chart q.val).finrank_negativeWeight_fun).orientation
+    (by rw [p.property, q.property]) y
+
+/-- The sign of a trajectory from a critical point of index `1` to one of index `0` is the
+trajectory sign against the orientation of `W^u(p)` chosen by `𝔬` and the orientation of the empty
+basis at `q`. -/
+theorem indexOneTrajectorySign_def
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
+    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) (y : M) :
+    hX.indexOneTrajectorySign 𝔬 p q y =
+      hX.trajectorySign (𝔬.chart p.val) (𝔬.chart q.val) (𝔬.orientation p.val)
+        (Module.finBasisOfFinrankEq ℝ _ (𝔬.chart q.val).finrank_negativeWeight_fun).orientation
+        (by rw [p.property, q.property]) y :=
+  (rfl)
+
+variable {hX 𝔬}
+
+/-- The signs of the trajectories from `p` to a critical point `q` of index `0`, measured against
+the positive orientation at `q`, add up to the boundary coefficient of `q` in the boundary of `p`
+times the augmentation sign of `q`. -/
+theorem finsum_mem_indexOneTrajectorySign
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
+    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) :
+    ∑ᶠ y ∈ hX.morseTrajectorySlice p.val.val q.val.val, hX.indexOneTrajectorySign 𝔬 p q y =
+      𝔬.augmentationSign q.val * hX.signedMorseBoundaryCoeff 𝔬 p.val q.val := by
+  have hpq : manifoldMorseIndex 𝓘(ℝ, E) f p.val = manifoldMorseIndex 𝓘(ℝ, E) f q.val + 1 := by
+    rw [p.property, q.property]
+  rw [𝔬.augmentationSign_of_morseIndex_eq_zero q.property,
+    signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
+    mul_finsum_mem]
+  exact finsum_mem_congr rfl fun y _ ↦ by
+    rw [indexOneTrajectorySign_def]
+    exact (signBasis_mul_trajectorySign _ _).symm
+
+end IndexOne
+
 /-! ### The augmentation vanishes on boundaries -/
 
 namespace IsMorseSmale
@@ -442,6 +505,23 @@ theorem finsum_augmentationSign_mul_signedMorseBoundaryCoeff (p : criticalPoints
     exact signBasis_mul_trajectorySign _ _
   rw [Finset.sum_congr rfl fun q _ ↦ hq q, Finset.sum_fiberwise, Fin.sum_univ_two, hs,
     add_neg_cancel]
+
+/-- **The augmentation of the boundary of a critical point vanishes, over the critical points of
+index `0`.** The boundary coefficients of a critical point, weighted by the augmentation signs, add
+up to zero over the critical points of index `0`, the only ones with a nonzero augmentation sign. -/
+theorem sum_augmentationSign_mul_signedMorseBoundaryCoeff_eq_zero
+    [Fintype (criticalPoints 𝓘(ℝ, E) f)] (p : criticalPoints 𝓘(ℝ, E) f) :
+    ∑ q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0},
+      𝔬.augmentationSign q.val * hX.signedMorseBoundaryCoeff 𝔬 p q.val = 0 := by
+  classical
+  have h0 := h.finsum_augmentationSign_mul_signedMorseBoundaryCoeff hf 𝔬 p
+  rw [finsum_eq_sum_of_fintype, ← Fintype.sum_subtype_add_sum_subtype
+    (fun q : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f q = 0)] at h0
+  have hne : ∑ q : {q : criticalPoints 𝓘(ℝ, E) f // ¬manifoldMorseIndex 𝓘(ℝ, E) f q = 0},
+      𝔬.augmentationSign q.val * hX.signedMorseBoundaryCoeff 𝔬 p q.val = 0 :=
+    Finset.sum_eq_zero fun q _ ↦ by
+      rw [𝔬.augmentationSign_of_morseIndex_ne_zero q.property, zero_mul]
+  rwa [hne, add_zero] at h0
 
 /-- **The augmentation vanishes on boundaries.** With coefficients in any ring `R`, the
 augmentation of the integral Morse boundary of every chain is zero: `ε ∘ ∂ = 0`. -/

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Elementary
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import TauCeti.LinearAlgebra.Dimension.ProperSubspace
-import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 
 /-!
 # Orbits of the stabilizer of a singular vector in the elementary orthogonal group
@@ -38,13 +36,10 @@ field, two singular vectors `x` and `y` not orthogonal to `u` satisfy
 **Vectors orthogonal to `u`.** Let `x` and `y` be singular, orthogonal to `u`, and outside
 `K ∙ u`. Let `z` be a singular vector orthogonal to `u` and orthogonal to neither `x` nor `y`,
 and put `c = B z x / B z y`. By the first step, applied to `z`, `x` and `c • y`, a transvection
-`E_{z,w}` sends `x` to `c • y`, and it fixes `u`. Such a `z` exists: if `B x y = 0`,
-nondegeneracy gives a vector `w` orthogonal to `u` with `B x w ≠ 0` and `B y w ≠ 0`, and
-`z = w - (Q w / B x w) • x`. If `B x y ≠ 0`, take `z = x - (Q e / B x y) • y + e` for a
-nonsingular vector `e` orthogonal to `u`, `x` and `y`. Such an `e` exists once the dimension
-exceeds four: otherwise the polar form vanishes on the vectors orthogonal to `u`, `x` and `y`,
-nondegeneracy forces these to be multiples of `u`, and the space is spanned by four vectors. This
-case does not use that `u` is singular.
+`E_{z,w}` sends `x` to `c • y`, and it fixes `u`. The singular partner theorem
+`QuadraticMap.exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero` gives
+such a `z` with `B x z = 1` in dimension greater than four. This case does not require
+`u` to be singular or nonzero.
 
 The bound on the dimension is sharp. In dimension four with Witt index two the singular points
 form a grid `ℙ¹ × ℙ¹`, the two lines through a point consist of the points orthogonal to it, and
@@ -146,120 +141,23 @@ theorem exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_
   exact ⟨_, transvection_mem_elementaryOrthogonalGroup hu huw, transvection_apply_self hu huw,
     hgx⟩
 
-/-- Let `x` and `y` be singular vectors orthogonal to `u` with `B x y ≠ 0`, and let `q` be
-orthogonal to `x` and `y` with `B u q = 1`. If every vector orthogonal to `u`, `x` and `y` is
-singular, then `u`, `q`, `x` and `y` span the space. -/
-private theorem mem_span_of_forall_apply_eq_zero (hQ : (polarBilin Q).Nondegenerate)
-    {u q x y : V} (hx : Q x = 0) (hy : Q y = 0) (hux : polar Q u x = 0) (huy : polar Q u y = 0)
-    (hxy : polar Q x y ≠ 0) (hqu : polar Q u q = 1) (hqx : polar Q x q = 0)
-    (hqy : polar Q y q = 0)
-    (h : ∀ e, polar Q u e = 0 → polar Q x e = 0 → polar Q y e = 0 → Q e = 0) (v : V) :
-    v ∈ Submodule.span K ({u, q, x, y} : Set V) := by
-  -- The projection `p` onto the vectors orthogonal to `u`, `x` and `y`.
-  obtain ⟨p, hp⟩ : ∃ p : V → V, ∀ v, p v = v - polar Q u v • q -
-      (polar Q y v / polar Q x y) • x - (polar Q x v / polar Q x y) • y := ⟨_, fun _ => rfl⟩
-  have hpu (v : V) : polar Q u (p v) = 0 := by
-    simp [hp, polar_sub_right, polar_smul_right, hqu, hux, huy]
-  have hpx (v : V) : polar Q x (p v) = 0 := by
-    simp [hp, polar_sub_right, polar_smul_right, hqx, polar_self, hx, div_mul_cancel₀ _ hxy]
-  have hpy (v : V) : polar Q y (p v) = 0 := by
-    simp [hp, polar_sub_right, polar_smul_right, hqy, polar_self, hy, polar_comm Q y x,
-      div_mul_cancel₀ _ hxy]
-  -- The polar form vanishes on these vectors, so each of them is a multiple of `u`.
-  have hpp (e v : V) (heu : polar Q u e = 0) (hex : polar Q x e = 0) (hey : polar Q y e = 0) :
-      polar Q e (p v) = 0 := by
-    have hadd := QuadraticMap.map_add Q e (p v)
-    rw [h e heu hex hey, h (p v) (hpu v) (hpx v) (hpy v),
-      h (e + p v) (by rw [polar_add_right, heu, hpu, add_zero])
-        (by rw [polar_add_right, hex, hpx, add_zero])
-        (by rw [polar_add_right, hey, hpy, add_zero])] at hadd
-    simpa using hadd.symm
-  have hv (v : V) : v = p v + polar Q u v • q + (polar Q y v / polar Q x y) • x +
-      (polar Q x v / polar Q x y) • y := by
-    rw [hp]
-    module
-  have hpv : p v = polar Q (p v) q • u := by
-    refine sub_eq_zero.mp (hQ.1 _ fun t => ?_)
-    have ht : polar Q (p v) t = polar Q u t * polar Q (p v) q := by
-      simpa [polar_add_right, polar_smul_right, hpp (p v) t (hpu v) (hpx v) (hpy v),
-        polar_comm Q (p v) x, hpx, polar_comm Q (p v) y, hpy] using
-        congrArg (polar Q (p v)) (hv t)
-    simp [ht, mul_comm]
-  rw [hv v, hpv]
-  refine add_mem (add_mem (add_mem ?_ ?_) ?_) ?_ <;>
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-
-/-- In dimension greater than four, two singular vectors `x` and `y` with `B x y ≠ 0`, both
-orthogonal to a nonzero vector `u`, are orthogonal together with `u` to some nonsingular vector. -/
-private theorem exists_polar_eq_zero_and_apply_ne_zero (hQ : (polarBilin Q).Nondegenerate)
-    (hV : 4 < Module.rank K V) {u x y : V} (hx : Q x = 0) (hy : Q y = 0) (hu₀ : u ≠ 0)
-    (hux : polar Q u x = 0) (huy : polar Q u y = 0) (hxy : polar Q x y ≠ 0) :
-    ∃ e, polar Q u e = 0 ∧ polar Q x e = 0 ∧ polar Q y e = 0 ∧ Q e ≠ 0 := by
-  by_contra! h
-  -- A vector `q` orthogonal to `x` and `y` with `B u q = 1`.
-  have hli : LinearIndependent K ![u, x] :=
-    (LinearIndependent.pair_iff' hu₀).mpr fun a ha =>
-      hxy (by rw [← ha, polar_smul_left, huy, smul_zero])
-  obtain ⟨q₀, hq₀u : polar Q u q₀ = 1, hq₀x : polar Q x q₀ = 0⟩ :=
-    hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 0
-  have hqu : polar Q u (q₀ - (polar Q y q₀ / polar Q x y) • x) = 1 := by
-    simp [polar_sub_right, polar_smul_right, hux, hq₀u]
-  have hqx : polar Q x (q₀ - (polar Q y q₀ / polar Q x y) • x) = 0 := by
-    simp [polar_sub_right, polar_smul_right, polar_self, hx, hq₀x]
-  have hqy : polar Q y (q₀ - (polar Q y q₀ / polar Q x y) • x) = 0 := by
-    simp [polar_sub_right, polar_smul_right, polar_comm Q y x, hxy]
-  -- Four vectors span the space, against the hypothesis on its dimension.
-  classical
-  obtain ⟨v, hv⟩ := Submodule.exists_notMem_span_finset_of_card_lt_rank (R := K)
-    (s := {u, q₀ - (polar Q y q₀ / polar Q x y) • x, x, y})
-    (hV.trans_le' (mod_cast Finset.card_le_four))
-  exact hv (by simpa using mem_span_of_forall_apply_eq_zero hQ hx hy hux huy hxy hqu hqx hqy h v)
-
-/-- In dimension greater than four, two singular vectors `x` and `y` orthogonal to a nonzero
-vector `u`, neither a multiple of `u`, are both non-orthogonal to some singular vector `z`
-orthogonal to `u`. -/
-private theorem exists_apply_eq_zero_and_polar_ne_zero (hQ : (polarBilin Q).Nondegenerate)
-    (hV : 4 < Module.rank K V) {u x y : V} (hx : Q x = 0) (hy : Q y = 0) (hu₀ : u ≠ 0)
-    (hux : polar Q u x = 0) (huy : polar Q u y = 0) (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u) :
-    ∃ z, Q z = 0 ∧ polar Q u z = 0 ∧ polar Q x z ≠ 0 ∧ polar Q y z ≠ 0 := by
-  have hxx : polar Q x x = 0 := by simp [polar_self, hx]
-  have hyy : polar Q y y = 0 := by simp [polar_self, hy]
-  by_cases hxy : polar Q x y = 0
-  · -- Make a vector `w` pairing with `x` and `y` singular by subtracting a multiple of `x`.
-    obtain ⟨w, hwu : polar Q u w = 0, hwx : polar Q x w ≠ 0, hwy : polar Q y w ≠ 0⟩ :=
-      hQ.1.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero hxu hyu
-    refine ⟨w - (Q w / polar Q x w) • x, ?_, ?_, ?_, ?_⟩
-    · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx,
-        polar_smul_right, polar_comm Q w x, hwx]
-    · simp [polar_sub_right, polar_smul_right, hux, hwu]
-    · simpa [polar_sub_right, polar_smul_right, hxx] using hwx
-    · simpa [polar_sub_right, polar_smul_right, polar_comm Q y x, hxy] using hwy
-  · -- Correct `x - (Q e / B x y) • y` by a nonsingular vector `e` orthogonal to `u`, `x`, `y`.
-    obtain ⟨e, heu, hex, hey, he⟩ :=
-      exists_polar_eq_zero_and_apply_ne_zero hQ hV hx hy hu₀ hux huy hxy
-    refine ⟨x + (-Q e / polar Q x y) • y + e, ?_, ?_, ?_, ?_⟩
-    · simp [QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx, hy, polar_add_left,
-        polar_smul_left, polar_smul_right, hex, hey, hxy]
-    · simp [polar_add_right, polar_smul_right, hux, huy, heu]
-    · simpa [polar_add_right, polar_smul_right, hxx, hex, hxy] using he
-    · simpa [polar_add_right, polar_smul_right, hyy, hey, polar_comm Q y x] using hxy
-
 /-- **The stabilizer of a vector `u` is transitive, up to scalars, on the singular vectors
 orthogonal to `u` and outside `K ∙ u`.** Over a field, let the polar form of `Q` be nondegenerate
-and let the dimension be greater than four. If `x` and `y` are singular, orthogonal to the nonzero
+and let the dimension be greater than four. If `x` and `y` are singular, orthogonal to the
 vector `u`, and not multiples of `u`, then some element of the elementary orthogonal group fixes
 `u` and sends `x` to a nonzero multiple of `y`. Here `u` need not be singular. -/
 theorem exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_polar_eq_zero
     (hQ : (polarBilin Q).Nondegenerate) (hV : 4 < Module.rank K V) {u x y : V} (hx : Q x = 0)
-    (hy : Q y = 0) (hu₀ : u ≠ 0) (hux : polar Q u x = 0) (huy : polar Q u y = 0)
+    (hy : Q y = 0) (hux : polar Q u x = 0) (huy : polar Q u y = 0)
     (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u) :
     ∃ g ∈ elementaryOrthogonalGroup Q, ∃ c ≠ (0 : K), g u = u ∧ g x = c • y := by
-  obtain ⟨z, hz, huz, hxz, hyz⟩ :=
-    exists_apply_eq_zero_and_polar_ne_zero hQ hV hx hy hu₀ hux huy hxu hyu
+  obtain ⟨z, hz, hxz, huz, hyz⟩ :=
+    exists_isotropic_polar_eq_one_and_polar_eq_zero_and_polar_ne_zero hQ hV hx hux hxu hyu
   rw [polar_comm] at hxz hyz
+  have hzx := hxz.trans_ne one_ne_zero
   obtain ⟨w, hzw, hgx, hgv⟩ :=
-    exists_transvection_apply_eq_smul_of_polar_ne_zero hz hx hy hxz hyz
-  exact ⟨_, transvection_mem_elementaryOrthogonalGroup hz hzw, _, div_ne_zero hxz hyz,
+    exists_transvection_apply_eq_smul_of_polar_ne_zero hz hx hy hzx hyz
+  exact ⟨_, transvection_mem_elementaryOrthogonalGroup hz hzw, _, div_ne_zero hzx hyz,
     hgv u huz (by rw [hux, huy, mul_zero]), hgx⟩
 
 /-- **The stabilizer of a singular vector `u` has at most two orbits, up to scalars, on the
@@ -269,12 +167,12 @@ let the dimension be greater than four. If `u`, `x` and `y` are singular, `x ∉
 fixes `u` and sends `x` to a nonzero multiple of `y`. -/
 theorem exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul
     (hQ : (polarBilin Q).Nondegenerate) (hV : 4 < Module.rank K V) {u x y : V} (hu : Q u = 0)
-    (hx : Q x = 0) (hy : Q y = 0) (hu₀ : u ≠ 0) (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u)
+    (hx : Q x = 0) (hy : Q y = 0) (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u)
     (h : polar Q u x = 0 ↔ polar Q u y = 0) :
     ∃ g ∈ elementaryOrthogonalGroup Q, ∃ c ≠ (0 : K), g u = u ∧ g x = c • y := by
   by_cases hux : polar Q u x = 0
   · exact exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_polar_eq_zero
-      hQ hV hx hy hu₀ hux (h.mp hux) hxu hyu
+      hQ hV hx hy hux (h.mp hux) hxu hyu
   · have huy : polar Q u y ≠ 0 := fun huy => hux (h.mpr huy)
     obtain ⟨g, hg, hgu, hgx⟩ :=
       exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_polar_ne_zero

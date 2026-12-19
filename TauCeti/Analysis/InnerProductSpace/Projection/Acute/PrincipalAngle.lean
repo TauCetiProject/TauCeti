@@ -138,13 +138,13 @@ theorem principalTangents_eq_zero_iff (h : ∀ i, U.principalAngles V i < Real.p
     U.principalTangents V = 0 ↔ U ≤ V := by
   rw [← principalAngles_eq_zero_iff, Finsupp.ext_iff, Finsupp.ext_iff]
   refine forall_congr' fun i ↦ ⟨fun hi ↦ ?_, fun hi ↦ ?_⟩
-  · rw [← arctan_principalTangents U V (h i), hi, Finsupp.coe_zero, Pi.zero_apply, Real.arctan_zero]
-  · rw [principalTangents_apply, hi, Finsupp.coe_zero, Pi.zero_apply, Real.tan_zero]
+  · rw [← arctan_principalTangents U V (h i), hi, FunLike.coe_zero, Pi.zero_apply, Real.arctan_zero]
+  · rw [principalTangents_apply, hi, FunLike.coe_zero, Pi.zero_apply, Real.tan_zero]
 
 @[simp]
 theorem principalTangents_self : U.principalTangents U = 0 := by
   ext i
-  rw [principalTangents_apply, principalAngles_self, Finsupp.coe_zero, Pi.zero_apply,
+  rw [principalTangents_apply, principalAngles_self, FunLike.coe_zero, Pi.zero_apply,
     Real.tan_zero]
 
 /-- There are at most `dim U` nonzero principal tangents. -/
@@ -180,7 +180,7 @@ theorem avoidsQuarterTurn_iff : U.AvoidsQuarterTurn V ↔ ∀ i, U.principalSine
 itself. -/
 theorem avoidsQuarterTurn_self : U.AvoidsQuarterTurn U := by
   refine (avoidsQuarterTurn_iff_principalAngles U U).2 fun i ↦ ?_
-  rw [principalAngles_self, Finsupp.coe_zero, Pi.zero_apply]
+  rw [principalAngles_self, FunLike.coe_zero, Pi.zero_apply]
   exact (div_pos Real.pi_pos four_pos).ne
 
 /-- A pair whose directed gap is less than `√2/2` avoids the quarter turn. -/

@@ -119,6 +119,12 @@ theorem heunP_add_one (α β : ℂ) (n : ℕ) :
   push_cast
   ring
 
+/-- `Pₙ₊₁ = 0` exactly when `α = -n` or `β = -n`. -/
+@[simp]
+theorem heunP_add_one_eq_zero_iff (α β : ℂ) (n : ℕ) :
+    heunP α β (n + 1) = 0 ↔ α = -n ∨ β = -n := by
+  simp only [heunP_add_one, mul_eq_zero, add_eq_zero_iff_eq_neg']
+
 /-- The defining formula of `Qⱼ`. -/
 theorem heunQ_def (a α β γ δ : ℂ) (j : ℕ) :
     heunQ a α β γ δ j = (j : ℂ) * (((j : ℂ) - 1 + γ) * (1 + a) + a * δ + heunEps α β γ δ) :=
@@ -330,7 +336,7 @@ theorem le_radius_heunLocalSeries :
     rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at ht
   simpa [ofScalars_norm] using
     (summable_norm_heunLocalCoeff_mul_pow (q := q) (α := α) (β := β) (γ := γ) (δ := δ)
-      t.property ht')
+      t.val_nonneg ht')
 
 /-- For `a ≠ 0`, `Hl` is the sum of its Maclaurin series on the disc `‖z‖ < min 1 ‖a‖`. -/
 theorem hasFPowerSeriesOnBall_heunLocal (ha : a ≠ 0) :

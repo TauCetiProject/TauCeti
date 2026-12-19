@@ -480,7 +480,7 @@ theorem exists_map_proj_comp_eq_top_of_rank_quotient_lt (W : Submodule 𝕜 E) {
     simp [Φ, hx, inv_mul_cancel_right₀ (hv i)]
   have hle := LinearMap.lift_rank_le_of_surjective (W.liftQ Φ hWΦ)
     (by rwa [← LinearMap.range_eq_top, range_liftQ, LinearMap.range_eq_top])
-  rw [rank_fun', Cardinal.lift_natCast, Cardinal.nat_le_lift_iff] at hle
+  rw [rank_fun', Cardinal.lift_natCast, Cardinal.natCast_le_lift_iff] at hle
   exact hle.not_gt hW
 
 end DivisionRing
@@ -530,8 +530,8 @@ theorem rank_quotient_comap_le_of_le [Ring 𝕜] {M : Type u} {N : Type v}
     [AddCommGroup M] [Module 𝕜 M] [AddCommGroup N] [Module 𝕜 N]
     {p : Submodule 𝕜 N} {n : ℕ} (hp : Module.rank 𝕜 (N ⧸ p) ≤ n) (f : M →ₗ[𝕜] N) :
     Module.rank 𝕜 (M ⧸ p.comap f) ≤ n :=
-  Cardinal.lift_le_nat_iff.mp ((p.lift_rank_quotient_comap_le f).trans
-    (Cardinal.lift_le_nat_iff.mpr hp))
+  Cardinal.lift_le_natCast_iff.mp ((p.lift_rank_quotient_comap_le f).trans
+    (Cardinal.lift_le_natCast_iff.mpr hp))
 
 /-- A submodule of rank greater than `n` contains a nonzero vector of the kernel of every linear
 map `f` of rank at most `n`. -/
@@ -541,7 +541,7 @@ theorem exists_mem_ker_ne_zero_of_rank_lt [Ring 𝕜] {M : Type u} {N : Type v}
     ∃ x ∈ V, x ∈ LinearMap.ker f ∧ x ≠ 0 := by
   by_contra! h
   have hle := (lift_rank_le_of_disjoint_ker (disjoint_def.mpr h)).trans (Cardinal.lift_le.mpr hf)
-  rw [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
+  rw [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] at hle
   exact hle.not_gt hV
 
 /-- A submodule of `finrank` at least two contains two linearly independent vectors. -/
@@ -725,7 +725,7 @@ theorem finrank_ker_conj {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Mod
 theorem rank_eq_natCast_iff {R : Type*} {M : Type u} {N : Type v} [Semiring R]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) {k : ℕ} :
     Module.rank R M = k ↔ Module.rank R N = k := by
-  rw [← Cardinal.lift_eq_nat_iff.{u, v}, e.lift_rank_eq, Cardinal.lift_eq_nat_iff]
+  rw [← Cardinal.lift_eq_natCast_iff.{u, v}, e.lift_rank_eq, Cardinal.lift_eq_natCast_iff]
 
 end LinearEquiv
 

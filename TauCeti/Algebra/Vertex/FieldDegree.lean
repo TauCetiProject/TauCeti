@@ -26,6 +26,9 @@ needed. The n-th product adds field weights and subtracts n + 1.
 * `VertexOperator.HasWeight.add`, `VertexOperator.HasWeight.neg`,
   `VertexOperator.HasWeight.sub`, and `VertexOperator.HasWeight.smul`: closure at fixed weight.
 * `VertexOperator.hasWeight_idField`: the identity field has weight zero.
+* `VertexOperator.isHomogeneous_ncoeff_nthProduct`, `VertexOperator.isHomogeneous_ncoeff_idField`:
+  the degrees of the modes of an n-th product and of the identity field, for pieces indexed by
+  any additive group, such as charge or multi-degree gradings.
 
 ## References
 
@@ -123,44 +126,72 @@ theorem mem_weightSubmodule {G : ℤ → Submodule R V} {d : ℤ} {A : VertexOpe
     A ∈ weightSubmodule G d ↔ HasWeight G d A :=
   Iff.rfl
 
-/-- The n-th product of fields of weights a and b has weight a + b - n - 1. -/
-@[grind ←]
-theorem HasWeight.nthProduct {G : ℤ → Submodule R V} {a b : ℤ} {A B : VertexOperator R V}
-    (hA : HasWeight G a A) (hB : HasWeight G b B) (n : ℤ) :
-    HasWeight G (a + b - n - 1) (nthProduct n A B) := by
-  apply hasWeight_def.mpr
-  intro q m v hv
+/-- **Degrees of the modes of an n-th product**, for pieces indexed by any additive group `M`
+with a unit degree `s`. If every mode `A[[k]]` is homogeneous of degree `a - (k + 1) • s` and
+every mode `B[[k]]` of degree `b - (k + 1) • s`, then every mode `(A₍ₙ₎ B)[[m]]` is homogeneous of
+degree `(a + b - (n + 1) • s) - (m + 1) • s`. With `s = 1` in `ℤ` this is
+`VertexOperator.HasWeight.nthProduct`; with `s = 0` it says that `n`-th products add charges. -/
+theorem isHomogeneous_ncoeff_nthProduct {M : Type*} [AddCommGroup M] {G : M → Submodule R V}
+    {s a b : M} {A B : VertexOperator R V}
+    (hA : ∀ k : ℤ, (A[[k]]).IsHomogeneous G G (a - (k + 1) • s))
+    (hB : ∀ k : ℤ, (B[[k]]).IsHomogeneous G G (b - (k + 1) • s)) (n m : ℤ) :
+    ((nthProduct n A B)[[m]]).IsHomogeneous G G (a + b - (n + 1) • s - (m + 1) • s) := by
+  refine LinearMap.isHomogeneous_def.mpr fun q v hv ↦ ?_
   obtain ⟨P, hP⟩ := A.exists_forall_ncoeff_apply_eq_zero v
   obtain ⟨Q, hQ⟩ := B.exists_forall_ncoeff_add_apply_eq_zero v m
   rw [ncoeff_nthProduct_apply_eq_sum n A B m v (K := max P Q)
     (fun i hi ↦ hP i (by omega)) (fun i hi ↦ hQ i (by omega))]
   apply Submodule.sum_mem
   intro i _
+  -- both composites in the `i`-th term have the degree of the product mode
   have hAB : ((A[[n - i]]).comp (B[[m + i]])).IsHomogeneous G G
-      ((a + b - n - 1) - m - 1) := by
-    convert (hA.isHomogeneous (n - i)).comp (hB.isHomogeneous (m + i)) using 1
-    omega
+      (a + b - (n + 1) • s - (m + 1) • s) := by
+    convert (hA (n - i)).comp (hB (m + i)) using 1
+    simp only [add_smul, sub_smul, one_smul]
+    abel
   have hBA : ((B[[n + m - i]]).comp (A[[i]])).IsHomogeneous G G
-      ((a + b - n - 1) - m - 1) := by
-    convert (hB.isHomogeneous (n + m - i)).comp (hA.isHomogeneous i) using 1
-    omega
+      (a + b - (n + 1) • s - (m + 1) • s) := by
+    convert (hB (n + m - i)).comp (hA i) using 1
+    simp only [add_smul, sub_smul, one_smul]
+    abel
   apply zsmul_mem
   apply zsmul_mem
   apply sub_mem
-  · simpa only [LinearMap.comp_apply, add_sub_assoc] using hAB.map_mem hv
+  · simpa only [LinearMap.comp_apply] using hAB.map_mem hv
   · rw [Units.smul_def]
     apply zsmul_mem
-    simpa only [LinearMap.comp_apply, add_sub_assoc] using hBA.map_mem hv
+    simpa only [LinearMap.comp_apply] using hBA.map_mem hv
+
+/-- The n-th product of fields of weights a and b has weight a + b - n - 1. -/
+@[grind ←]
+theorem HasWeight.nthProduct {G : ℤ → Submodule R V} {a b : ℤ} {A B : VertexOperator R V}
+    (hA : HasWeight G a A) (hB : HasWeight G b B) (n : ℤ) :
+    HasWeight G (a + b - n - 1) (nthProduct n A B) := by
+  have hunit (c k : ℤ) : c - (k + 1) • (1 : ℤ) = c - k - 1 := by
+    rw [smul_eq_mul, mul_one]
+    ring
+  refine hasWeight_iff_isHomogeneous.mpr fun m ↦ ?_
+  have h := isHomogeneous_ncoeff_nthProduct (G := G) (s := 1) (a := a) (b := b)
+    (fun k ↦ by simpa only [hunit] using hA.isHomogeneous k)
+    (fun k ↦ by simpa only [hunit] using hB.isHomogeneous k) n m
+  rwa [hunit, hunit] at h
+
+/-- The modes of the identity field, for pieces indexed by any additive group `M` with a unit
+degree `s`: the mode `n` is homogeneous of degree `0 - (n + 1) • s`. -/
+theorem isHomogeneous_ncoeff_idField {M : Type*} [AddCommGroup M] (G : M → Submodule R V)
+    (s : M) (n : ℤ) : ((idField (R := R) (V := V))[[n]]).IsHomogeneous G G (0 - (n + 1) • s) := by
+  rw [ncoeff_idField]
+  split_ifs with hn
+  · subst n
+    simpa only [Module.End.one_eq_id, neg_add_cancel, zero_smul, sub_zero] using
+      LinearMap.isHomogeneous_id (R := R) G
+  · exact LinearMap.isHomogeneous_zero G G _
 
 /-- The identity field has weight zero. -/
 @[simp]
 theorem hasWeight_idField (G : ℤ → Submodule R V) : HasWeight G 0 (idField (R := R) (V := V)) := by
-  intro n
-  rw [ncoeff_idField]
-  split_ifs with hn
-  · subst n
-    simpa only [Module.End.one_eq_id, show (0 - (-1) - 1 : ℤ) = 0 by omega] using
-      LinearMap.isHomogeneous_id (R := R) G
-  · exact LinearMap.isHomogeneous_zero G G _
+  refine hasWeight_iff_isHomogeneous.mpr fun n ↦ ?_
+  simpa only [smul_eq_mul, mul_one, sub_sub, add_comm (1 : ℤ)] using
+    isHomogeneous_ncoeff_idField G 1 n
 
 end VertexOperator

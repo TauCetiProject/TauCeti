@@ -30,6 +30,8 @@ coordinates, including one-sided approaches to the branch cut.
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Complex.log_sq`: `log (z ^ 2) = 2 * log z` for `-π/2 < arg z ≤ π/2`.
+* `Complex.log_div_ofReal`: `log (x / r) = log x - Real.log r` for `x ≠ 0` and `r > 0`.
 * `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
   the open upper half-plane or on the negative real axis.
 * `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
@@ -74,6 +76,28 @@ theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
     log (-z) = log z - π * I ↔ 0 < z.im ∨ z.im = 0 ∧ z.re < 0 := by
   rw [← arg_neg_eq_arg_sub_pi_iff, Complex.ext_iff]
   simp [log_re, log_im]
+
+/-- On the negative imaginary axis, the principal logarithm has imaginary part `-π / 2`. -/
+theorem log_ofReal_mul_neg_I {r : ℝ} (hr : 0 < r) :
+    log ((r : ℂ) * (-I)) = Real.log r - π / 2 * I := by
+  rw [log_ofReal_mul hr (neg_ne_zero.mpr I_ne_zero), log_neg_I, neg_mul, sub_eq_add_neg]
+
+/-- The principal logarithm of a square is twice the principal logarithm for `-π/2 < arg z ≤ π/2`,
+the arguments for which `2 arg z` stays in `(-π, π]`. At `z = 0` both sides are `0`. -/
+theorem log_sq {z : ℂ} (h₁ : -(π / 2) < arg z) (h₂ : arg z ≤ π / 2) :
+    log (z ^ 2) = 2 * log z := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp
+  have him : (2 * log z).im = 2 * arg z := by simp [log_im]
+  have hexp : exp (2 * log z) = z ^ 2 := by rw [two_mul, exp_add, exp_log hz, sq]
+  rw [← hexp, log_exp (by rw [him]; linarith) (by rw [him]; linarith)]
+
+/-- Dividing a nonzero complex number by a positive real number subtracts the real logarithm from
+its principal logarithm. -/
+theorem log_div_ofReal {r : ℝ} (hr : 0 < r) {x : ℂ} (hx : x ≠ 0) :
+    log (x / r) = log x - Real.log r := by
+  rw [div_eq_mul_inv, ← ofReal_inv, log_mul_ofReal _ (inv_pos.2 hr) _ hx, Real.log_inv, ofReal_neg,
+    neg_add_eq_sub]
 
 /-- Scalar reconstruction of `y : ℂ` relative to a nonzero base point `p₀ : ℂ`:
 `y = p₀ * (1 + (Complex.exp (-Complex.log p₀) * y - 1))`. -/

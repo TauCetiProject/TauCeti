@@ -32,6 +32,16 @@ iteration.
 * `TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul`: the bound on `‖∫ f‖ₑ ^ r`.
 * `TauCeti.MeasureTheory.norm_integral_smul_le_eLpNorm_mul_eLpNorm_mul_measureReal_rpow`: the
   inequality for a function vanishing off a set.
+* `TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero`: Cauchy–Schwarz on the
+  support; if `g` vanishes almost everywhere off `S`, then `‖∫ g dμ‖² ≤ μ S · ∫_S ‖g‖² dμ`.
+
+## References
+
+* `TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero` is adapted from grh-lean
+  (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), folder `grh`, file
+  `src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean` (`New.Floors.enorm_integral_sq_le`), for
+  functions with values in any real normed space, with `g` vanishing almost everywhere off `S`.
 -/
 
 public section
@@ -101,6 +111,17 @@ theorem norm_integral_smul_le_eLpNorm_mul_eLpNorm_mul_measureReal_rpow {f : Ω �
     finiteness [hf.eLpNorm_ne_top, hw.eLpNorm_ne_top, hAfin]
   simpa [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← measureReal_def] using
     ENNReal.toReal_mono hfin key
+
+/-- **Cauchy–Schwarz on the support.** If `g` vanishes almost everywhere off `S`, then the square
+of the norm of its integral is at most `μ S` times the integral of `‖g‖²` over `S`. -/
+theorem eNorm_integral_sq_le_of_ae_compl_eq_zero {g : Ω → E} {S : Set Ω}
+    (hS : ∀ᵐ x ∂μ, x ∉ S → g x = 0) :
+    ‖∫ x, g x ∂μ‖ₑ ^ 2 ≤ μ S * ∫⁻ x in S, ‖g x‖ₑ ^ 2 ∂μ := by
+  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hS]
+  have h := enorm_integral_rpow_le_measure_univ_rpow_mul (μ := μ.restrict S) g
+    (r := 2) one_le_two
+  norm_num [Measure.restrict_apply_univ, ENNReal.rpow_two] at h
+  exact h
 
 end MeasureTheory
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RingClass.Field
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Overorder
+import TauCeti.NumberTheory.NumberField.Embeddings
 
 /-!
 # Restriction in the tower of ring class fields
@@ -119,14 +120,15 @@ theorem kerMapPicArtinEquiv_apply (h : O.toSubalgebra ≤ O'.toSubalgebra)
 
 /-- **The relative degree in the tower of ring class fields**: for orders `O ⊆ O'`,
 `[ringClassField O : ringClassField O']` is the order of the kernel of extension
-`Pic O → Pic O'`. -/
+`Pic O → Pic O'`.
+The formula holds for every module structure, in particular for every embedding of the lower
+field into the upper field. -/
 theorem finrank_ringClassField_ringClassField (h : O.toSubalgebra ≤ O'.toSubalgebra)
-    [Algebra (ringClassField O') (ringClassField O)]
-    [IsScalarTower K (ringClassField O') (ringClassField O)] :
+    [Module (ringClassField O') (ringClassField O)] :
     Module.finrank (ringClassField O') (ringClassField O) =
-      Nat.card (Hom.ofLE h).mapPic.ker :=
-  (Hom.ofLE h).mapPic.finrank_eq_natCard_ker_of_restrictNormalHom (ringClassArtinEquiv O)
-    (ringClassArtinEquiv O') (ringClassArtinEquiv O').injective
-    (restrictNormalHom_ringClassArtinEquiv h)
+      Nat.card (Hom.ofLE h).mapPic.ker := by
+  apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := K) (M := ringClassField O'))
+  rw [Module.finrank_mul_finrank_of_numberField, finrank_ringClassField, finrank_ringClassField,
+    card_pic_eq_card_ker_mapPic_ofLE_mul h, mul_comm]
 
 end TauCeti.ClassFieldTheory

@@ -447,6 +447,7 @@ private theorem groupFunctorGrpMap_comp {C : Type u} [Category.{v} C]
     groupFunctorGrpMap_hom_hom, Functor.whiskerRight_comp]
   rfl
 
+omit [IsAlgClosed k] in
 private theorem pointwiseQuotientPresheafGrpProjection_eq
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     CommHopfAlgCat.pointwiseQuotientPresheafGrpProjection H.obj
@@ -467,6 +468,7 @@ private theorem pointwiseQuotientPresheafGrpProjection_eq
   simp_rw [eqToHom_hom_hom, groupFunctorGrpMap_hom_hom]
   rfl
 
+omit [IsAlgClosed k] in
 private theorem fppfQuotientProjection_eq
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     CommHopfAlgCat.fppfQuotientProjection H.obj
@@ -501,6 +503,7 @@ private theorem componentPointwiseQuotientNatIso_hom_app
   rw [componentPointwiseQuotientNatIso.eq_1]
   rfl
 
+omit [IsAlgClosed k] in
 private theorem pointwiseQuotientProjection_app'
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) (A : CommAlgCat.{u} k) :
     (CommHopfAlgCat.pointwiseQuotientProjection H.obj

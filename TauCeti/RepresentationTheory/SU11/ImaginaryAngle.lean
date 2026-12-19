@@ -79,9 +79,9 @@ theorem boostY_eq_boost_iff {s t : ℝ} : boostY s = boost t ↔ s = 0 ∧ t = 0
 
 /-- Rapidity adds under multiplication of the imaginary boosts. -/
 theorem boostY_add (s t : ℝ) : boostY (s + t) = boostY s * boostY t := by
-  have h : rotation (-(π / 2)) * rotation (π / 2) = 1 := by
-    rw [← rotation_add, neg_add_cancel, rotation_zero]
-  simp [boostY_eq_euler, euler_def, boost_add, eq_inv_of_mul_eq_one_left h, mul_assoc]
+  have h (x : SU11) : rotation (-(π / 2)) * (rotation (π / 2) * x) = x := by
+    rw [← mul_assoc, ← rotation_add, neg_add_cancel, rotation_zero, one_mul]
+  simp [boostY_eq_euler, euler_def, boost_add, h, mul_assoc]
 
 /-- The imaginary boosts depend continuously on rapidity. -/
 @[fun_prop]

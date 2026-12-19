@@ -211,16 +211,6 @@ theorem toBundleDistribution_apply {w : SobolevSection A μ p k} {s : ∀ x, V x
 
 /-! ### Injectivity and Sobolev regularity of the distributional section -/
 
-omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [T2Space M] in
-/-- The reading at the centre of chart `i` of a locally integrable section is locally integrable on
-the target of the chart `baseSetChart` there. -/
-private theorem locallyIntegrableOn_localRep_center {s : ∀ x, V x}
-    (hs : LocallyIntegrableSection 𝓘(ℝ, E) F s) (i : Fin A.n) :
-    LocallyIntegrableOn (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i))
-      (A.dualDensityCenterChart i).target (Module.finBasis ℝ E).addHaar :=
-  hs.locallyIntegrableOn_target (A.dualDensityCenterChart i) (baseSetChart_source_subset _ _)
-    (fun x _ ↦ A.dualDensityCenterChart_apply i x)
-
 /-- In the chart `baseSetChart` at the centre of chart `i` and the preferred frame of the
 dual-density bundle, the component along `v` of the distributional section of a locally
 integrable section is the regular distribution of `v` applied to its reading at the centre. -/
@@ -247,8 +237,7 @@ theorem represents_of_toBundleDistribution_eq [SigmaCompactSpace M]
   obtain ⟨s, hs⟩ := exists_ae_eq_coord w
   -- The chart image lies where the readings at the centre of the chart are defined.
   have hsub := (A.image_subset_dualDensityCenterChart_target i).trans
-    (target_subset_inter_preimage_baseSet _ (baseSetChart_source_subset _ _)
-      fun x _ ↦ A.dualDensityCenterChart_apply i x)
+    (baseSetChart_target_dualDensity (I := 𝓘(ℝ, E)) (G := F) (W := V) (A.center i)).le
   -- The section `s` read off from the chart data of `w` has the distributional section of `t`.
   have hst := ae_restrict_of_ae_restrict_of_subset hsub
     (BundleDistribution.localRep_ae_eq_of_ofSection_eq (locallyIntegrableSection hs) ht
@@ -283,14 +272,15 @@ theorem memBesselPotential_toBundleDistribution (hp : 1 < p) (hp_top : p ≠ (�
   obtain ⟨i, hi⟩ := A.exists_mem_dom x
   rw [BundleTest.isLocallyMemSobolevAt_iff hp hp_top _ (contMDiffOn_baseSetChart _ _)
     (contMDiffOn_baseSetChart_symm _ _) (baseSetChart_source_subset _ _)
-    (A.dom_subset_baseSetChart_source i hi)]
+    (A.dom_subset_dualDensityCenterChart_source i hi)]
   intro v
   obtain ⟨c₀, hc₀⟩ : ∃ c₀ : NNReal, (Module.finBasis ℝ E).addHaar = (c₀ : ℝ≥0∞) • volume :=
     ⟨_, Measure.isAddLeftInvariant_eq_smul (Module.finBasis ℝ E).addHaar volume⟩
   set g : E → ℝ := fun y ↦ c₀ * v (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y)
+  have ht := baseSetChart_target_dualDensity (I := 𝓘(ℝ, E)) (G := F) (W := V) (A.center i)
   have hloc : LocallyIntegrableOn (fun y ↦ v (FirstJetBundle.localRep 𝓘(ℝ, E) F s (A.center i) y))
       (A.dualDensityCenterChart i).target volume :=
-    (v.locallyIntegrableOn_comp (locallyIntegrableOn_localRep_center hsl i)).of_isAddHaarMeasure
+    (v.locallyIntegrableOn_comp ((hsl.locallyIntegrableOn _).mono_set ht.le)).of_isAddHaarMeasure
       volume
   rw [chartComponent_center hsl i v, hc₀,
     Distribution.ofFun_smul_measure

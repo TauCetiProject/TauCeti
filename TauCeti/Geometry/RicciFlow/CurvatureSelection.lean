@@ -132,9 +132,7 @@ theorem IsKappaNoncollapsedOn.exists_parabolicRescale_scalarCurvature_eq_one_le_
   obtain ⟨q, Q, hQ, L, hq, hQeq, hqx, hL, hnormal, hcurv⟩ :=
     exists_parabolicRescale_scalarCurvature_eq_one_le b x hr hx hcompact hmono hpos
   let G := TauCeti.Manifold.parabolicRescale g b hQ
-  have hG : IsKappaNoncollapsedOn G (Iic 0) κ ∞ := by
-    simpa only [ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr (Real.sqrt_pos.mpr hQ))]
-      using hg.parabolicRescale hQ
+  have hG : IsKappaNoncollapsedOn G (Iic 0) κ ∞ := hg.parabolicRescale_top hQ
   refine ⟨q, Q, hQ, L, hq, hQeq, hqx, hL, hnormal, hcurv, hG, ?_⟩
   intro a ha haL hnorm
   apply (isKappaNoncollapsedOn_iff (g := G) _ _ _).mp hG 0 q a ha le_top (fun _ hs ↦ hs.2)

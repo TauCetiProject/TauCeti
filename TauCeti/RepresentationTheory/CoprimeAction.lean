@@ -74,7 +74,8 @@ theorem exists_mem_fixedPoints_subgroup_inv_mul_mem_ker
     simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, map_mul]
     simp [← map_mul]
   obtain ⟨c, hc, hgc⟩ := TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime
-    hcop.symm hsolv hg
+    (hcop.symm.coprime_dvd_right (Subgroup.card_subgroup_dvd_card _))
+    (hsolv.imp_right fun (_ : Group.IsSolvable Γ) => inferInstance) hg
   exact ⟨⟨c, hc⟩, by simpa using (ρ.comp inl).ker.inv_mem hgc⟩
 
 end Representation

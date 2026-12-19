@@ -289,7 +289,6 @@ private theorem mem_span_iff_forall_wedgeForms_eq_zero
     have hB : ⇑B = x := coe_basisOfLinearIndependentOfCardEqFinrank' x hx _
     have hfB (i : Fin (Fintype.card ι)) : f i = B.coord i := B.ext fun j ↦ by
       rw [Basis.coord_apply, B.repr_self, Finsupp.single_apply, hB, hf]
-      exact if_congr eq_comm rfl rfl
     obtain ⟨j₀, hj₀k, hj₀⟩ : ∃ j₀ : Fin (Fintype.card ι), k ≤ (j₀ : ℕ) ∧ f j₀ u ≠ 0 := by
       by_contra! hc
       refine hu ?_

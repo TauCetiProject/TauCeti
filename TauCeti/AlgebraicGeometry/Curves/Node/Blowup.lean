@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
 public import TauCeti.AlgebraicGeometry.Curves.Node.FiniteEtale
-public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 public import TauCeti.RingTheory.Node.TangentCone
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic

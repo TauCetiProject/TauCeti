@@ -49,6 +49,9 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
   `P.IsSolutionMap ⊤`.
 * `TauCeti.CompactFormPair.isSolutionMap_bot_iff`: on `L = ⊥` the solution map is `0`.
 * `TauCeti.CompactFormPair.form_solutionMap_sub_eq_zero`: Galerkin orthogonality.
+* `TauCeti.CompactFormPair.IsSolutionMap.inner_inclusion_apply` and
+  `TauCeti.CompactFormPair.IsSolutionMap.form_sub_apply_sub_apply`: `⟪f, j (S g)⟫ = a(S f, S g)`
+  and `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`.
 * `TauCeti.CompactFormPair.energy_solutionMap_sub_eq_inner`: the energy of the error
   `S₀ f - S f` is `⟪f, j (S₀ f - S f)⟫`.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
@@ -153,18 +156,31 @@ theorem form_solutionMap_sub_eq_zero (P : CompactFormPair ℝ V H) {L : Submodul
     (hv : v ∈ L) : P.form (S₀ f - S f) v = 0 := by
   simp [map_sub, sub_apply, h₀.form_apply f Submodule.mem_top, h.form_apply f hv]
 
+/-- For a solution map `S` on any subspace, `⟪f, j (S g)⟫ = a(S f, S g)`. -/
+theorem IsSolutionMap.inner_inclusion_apply {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
+    {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) (f g : H) :
+    ⟪f, P.inclusion (S g)⟫_ℝ = P.form (S f) (S g) :=
+  (h.form_apply f (h.apply_mem g)).symm
+
+/-- For the solution maps `S₀` on `V` and `S` on a subspace, the form of the errors is the
+inner product `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`. -/
+theorem IsSolutionMap.form_sub_apply_sub_apply {P : CompactFormPair ℝ V H}
+    {L : Submodule ℝ V} {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
+    (h : P.IsSolutionMap L S) (f g : H) :
+    P.form ((S₀ - S) f) ((S₀ - S) g) = ⟪f, P.inclusion ((S₀ - S) g)⟫_ℝ := by
+  -- Galerkin orthogonality, with the arguments of the symmetric form swapped.
+  have horth : P.form (S f) (S₀ g - S g) = 0 := by
+    rw [P.hermitian, P.form_solutionMap_sub_eq_zero h₀ h g (h.apply_mem f), star_zero]
+  simp only [sub_apply, map_sub P.form, horth, sub_zero]
+  exact h₀.form_apply f Submodule.mem_top
+
 /-- **The energy of the Galerkin error**: if `S₀` is the solution map on `V` and `S` the solution
 map on `L`, then `a(S₀ f - S f, S₀ f - S f) = ⟪f, j (S₀ f - S f)⟫`. In terms of the solution
 operators `T = j ∘ S₀` and `T_L = j ∘ S` this is `q(S₀ f - S f) = ⟪f, (T - T_L) f⟫`. -/
 theorem energy_solutionMap_sub_eq_inner (P : CompactFormPair ℝ V H) {L : Submodule ℝ V}
     {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) (h : P.IsSolutionMap L S) (f : H) :
     P.energy (S₀ f - S f) = ⟪f, P.inclusion (S₀ f - S f)⟫_ℝ := by
-  -- Expand in the first slot; the term `a(S f, S₀ f - S f)` vanishes by symmetry of the form
-  -- and Galerkin orthogonality.
-  have horth : P.form (S f) (S₀ f - S f) = 0 := by
-    rw [P.hermitian, P.form_solutionMap_sub_eq_zero h₀ h f (h.apply_mem f), star_zero]
-  rw [energy_def, RCLike.re_to_real, map_sub P.form, sub_apply, horth, sub_zero,
-    h₀.form_apply f Submodule.mem_top]
+  simpa [energy_def, sub_apply] using h₀.form_sub_apply_sub_apply h f f
 
 variable [CompleteSpace V]
 

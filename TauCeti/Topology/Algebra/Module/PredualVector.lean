@@ -77,6 +77,5 @@ theorem sum_repr_coord_mul_apply (b' : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (b : B
     LinearMap.coe_toContinuousLinearMap', Basis.coord_apply, Basis.repr_self,
     Finsupp.single_apply] at h
   rw [h]
-  exact if_congr eq_comm rfl rfl
 
 end Module.Basis

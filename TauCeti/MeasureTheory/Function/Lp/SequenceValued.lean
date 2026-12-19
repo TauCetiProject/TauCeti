@@ -73,7 +73,7 @@ theorem evalCLM_compLpL_comp_lpPi (s : Finset ι) (T : ∀ j, E →L[𝕜] Lp (F
   apply Lp.ext
   filter_upwards [(lp.evalCLM 𝕜 F q j).coeFn_compLpL (lpPi q s T f), coeFn_lpPi q s T f,
     Lp.coeFn_zero (F j) p μ] with x h₁ h₂ h₃
-  rw [ContinuousLinearMap.comp_apply, h₁, h₂, lp.evalCLM_apply, lp.coeFn_sum, Finset.sum_apply]
+  rw [ContinuousLinearMap.comp_apply, h₁, h₂, lp.evalCLM_apply, FunLike.coe_sum, Finset.sum_apply]
   split_ifs with hj
   · simp [hj]
   · rw [_root_.zero_apply, h₃, Pi.zero_apply]

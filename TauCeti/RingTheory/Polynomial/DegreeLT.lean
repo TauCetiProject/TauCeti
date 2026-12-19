@@ -39,6 +39,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
   `natDegree < n`.
 * `Polynomial.modByMonic_mem_degreeLT`, `Polynomial.divByMonic_mem_degreeLT`: where `%ₘ` and `/ₘ`
   land.
+* `Polynomial.coeff_modByMonic_eq_sum`: below the degree bound `n`, the coefficients of `p %ₘ g`
+  are those of `p` combined with those of the remainders `X ^ l %ₘ g`, `l < n`.
 * `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.Monic.divByMonic_mul_add`: division with
   remainder reads off `g * v + u`.
 * `Polynomial.divByMonic_divByMonic`: dividing by a monic `p` and then by `q` is dividing by
@@ -56,7 +58,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.map_degreeLTEquiv_symm`: a change of coefficients commutes with
   `(Polynomial.degreeLTEquiv R n).symm`.
 * `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
-  degree `< m`.
+  degree `< m`, and `Polynomial.mul_mem_degreeLT_iff`: without zero divisors, for `d ≠ 0`,
+  `d * s` has degree `< m` exactly when `s` has degree `< m - deg d`.
 * `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`; over a finite
   semiring `R[X]_n` is a `Finite` type.
 * `Polynomial.finrank_degreeLT`: `R[X]_n` has rank `n`.
@@ -186,6 +189,17 @@ theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDeg
   rw [show m = k + s.natDegree + l + 1 by omega, mem_degreeLT_succ_iff_natDegree_le]
   exact natDegree_mul_le.trans (by omega)
 
+/-- Without zero divisors, for `d ≠ 0`, the product `d * s` has degree `< n` exactly when `s` has
+degree `< n - deg d`. -/
+theorem mul_mem_degreeLT_iff [NoZeroDivisors R] {d s : R[X]} {n : ℕ} (hd : d ≠ 0) :
+    d * s ∈ degreeLT R n ↔ s ∈ degreeLT R (n - d.natDegree) := by
+  refine ⟨fun h ↦ ?_, mul_mem_degreeLT_of_natDegree_le le_rfl⟩
+  rcases eq_or_ne s 0 with rfl | hs
+  · exact Submodule.zero_mem _
+  rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt (mul_ne_zero hd hs), natDegree_mul hd hs] at h
+  rw [mem_degreeLT, ← natDegree_lt_iff_degree_lt hs]
+  omega
+
 /-- There are `#R ^ n` polynomials of degree `< n` over `R`, one for each coefficient tuple. -/
 theorem natCard_degreeLT (n : ℕ) : Nat.card (degreeLT R n) = Nat.card R ^ n := by
   rw [Nat.card_congr (degreeLTEquiv R n).toEquiv, Nat.card_fun, Nat.card_fin]
@@ -292,6 +306,17 @@ theorem modByMonic_mem_degreeLT (hg : g.Monic) (q : R[X]) :
     q %ₘ g ∈ degreeLT R g.natDegree := by
   nontriviality R
   exact (mem_degreeLT_natDegree_iff hg.ne_zero).mpr (degree_modByMonic_lt q hg)
+
+/-- The coefficients of the remainder modulo `g` of a polynomial `p` of degree below `n` combine
+the coefficients of `p` with those of the remainders of the monomials `X ^ l`, `l < n`. -/
+theorem coeff_modByMonic_eq_sum {n : ℕ} {p : R[X]} (hp : p ∈ degreeLT R n) (j : ℕ) :
+    (p %ₘ g).coeff j = ∑ l ∈ Finset.range n, p.coeff l * (X ^ l %ₘ g).coeff j := by
+  have h := congrArg Subtype.val ((degreeLT.basis R n).sum_repr ⟨p, hp⟩)
+  simp only [degreeLT.basis_repr, degreeLT.basis_val, Submodule.coe_sum,
+    Submodule.coe_smul] at h
+  conv_lhs => rw [← h]
+  rw [← modByMonicHom_apply, map_sum, finsetSum_coeff, Finset.sum_range]
+  simp
 
 theorem Monic.divByMonic_mul_add (hg : g.Monic) (v u : R[X]) :
     (g * v + u) /ₘ g = v + u /ₘ g := by

@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.SuccessorArray
 public import TauCeti.Combinatorics.Enumerative.ExcursionProcess
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Successive visits as stopping times
@@ -20,9 +22,12 @@ the state space is required; measurability of the singleton of `a` suffices.
 
 The finite-value characterization connects these stopping times to the combinatorial
 `visitTime`, whose value at nonexistent visits is zero. The visit indexed by `k` exists exactly
-when `k` is below the extended number of visits (`successiveVisit_ne_top_iff_lt_encard`). The
-next-visit identity uses `hittingAfter` starting strictly after the current visit, including when
-there is no next visit. The natural-valued `returnGap` is the difference of consecutive
+when `k` is below the extended number of visits (`successiveVisit_ne_top_iff_lt_encard`), and
+precedes a horizon `t` exactly when more than `k` visits occur strictly before `t`
+(`successiveVisit_lt_iff_lt_encard`), a count that is measurable for any measurable horizon
+(`measurable_encard_setOf_lt_and_eq`). The next-visit identity uses `hittingAfter` starting
+strictly after the current visit, including when there is no next visit. The natural-valued
+`returnGap` is the difference of consecutive
 combinatorial visit times; for realized consecutive visits it is the excursion length
 plus one. Up to any existing visit, summing these gaps recovers the elapsed time
 since the first entrance. Missing visits leave only default gap values, not finite
@@ -103,6 +108,13 @@ theorem successiveVisit_eq_coe_iff :
   · simp only [hx, false_and]
     exact iff_false_intro fun h => (not_lt_of_ge h.2) h.1
 
+/-- At every finite visit to `a`, the stopped process value is `a`. -/
+theorem stoppedValue_successiveVisit (h : successiveVisit X a k ω ≠ ⊤) :
+    stoppedValue X (successiveVisit X a k) ω = a := by
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h
+  rw [stoppedValue_of_eq hn.symm]
+  exact (successiveVisit_eq_coe_iff.mp hn.symm).1
+
 /-- A missing visit is infinity, rather than the combinatorial visit time's junk value. -/
 @[simp]
 theorem successiveVisit_eq_top_iff :
@@ -167,6 +179,22 @@ theorem successiveVisit_ne_top_iff_lt_encard :
   · rw [successiveVisit_ne_top_iff_lt_ncard hf, ← hf.cast_ncard_eq, Nat.cast_lt]
   · rw [Set.encard_eq_top_iff.mpr hf]
     exact iff_of_true (forall_successiveVisit_lt_top_iff.mpr hf k).ne (ENat.natCast_lt_top k)
+
+/-- Visit number `k` (numbering from zero) precedes a possibly infinite horizon exactly
+when more than `k` visits occur strictly before that horizon. -/
+theorem successiveVisit_lt_iff_lt_encard {t : WithTop ℕ} :
+    successiveVisit X a k ω < t ↔
+      (k : ℕ∞) < {n : ℕ | (n : WithTop ℕ) < t ∧ X n ω = a}.encard := by
+  classical
+  induction t using WithTop.recTopCoe with
+  | top => rw [lt_top_iff_ne_top, successiveVisit_ne_top_iff_lt_encard]; simp
+  | coe n =>
+    have hset : {i : ℕ | (i : WithTop ℕ) < WithTop.some n ∧ X i ω = a} =
+        ↑((Finset.range n).filter fun i => X i ω = a) := by
+      ext
+      simp
+    rw [hset, ← Nat.cast_withTop, Set.encard_coe_eq_coe_finsetCard, Nat.cast_lt,
+      successiveVisit_lt_iff, visitCount_eq_count, Nat.count_eq_card_filter_range]
 
 /-- Successive visits commute with a change of sample space. In particular, their laws
 can be transferred by composing the measurable path functional with a path-law identity. -/
@@ -396,5 +424,13 @@ theorem measurableSet_setOf_infinite_setOf_eq (hX : ∀ n, Measurable (X n))
     MeasurableSet {ω | {n | X n ω = a}.Infinite} :=
   MeasurableSet.setOfPred_infinite.preimage
     (Measurable.of_mem fun n => measurableSet_setOfPred.1 (hX n ha))
+
+/-- If the coordinates, the singleton `{a}` and the horizon `τ` are measurable, then the number
+of visits to `a` strictly before `τ` is measurable. -/
+theorem measurable_encard_setOf_lt_and_eq (hX : ∀ n, Measurable (X n))
+    (ha : MeasurableSet ({a} : Set α)) {τ : Ω → WithTop ℕ} (hτ : Measurable τ) :
+    Measurable fun ω => {n : ℕ | (n : WithTop ℕ) < τ ω ∧ X n ω = a}.encard :=
+  measurable_encard.comp <| Measurable.of_mem fun n =>
+    ((measurableSet_lt measurable_const hτ).inter (ha.preimage (hX n))).mem
 
 end TauCeti.Probability

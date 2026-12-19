@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.BigOperators.AlternatingSum
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 public import TauCeti.LinearAlgebra.Matrix.RowCol
@@ -64,6 +65,9 @@ range condition.
 * `TauCeti.ColumnSystem.chainComplex`: the augmented chain complex, in `Rep k G`.
 * `TauCeti.ColumnSystem.Adjacent`: two members with one column are the faces of a member with two.
 * `TauCeti.frameSystem`, `TauCeti.affineFrameSystem`: the complexes `F_n^0` and `F_n^1`.
+* `TauCeti.standardUnimodularFrame`: the standard frame `(e₁, …, e_p)` of `Rⁿ`, and
+  `TauCeti.stabilizerStandardUnimodularFrameEquivAffineGroup`: its stabiliser is the affine group
+  `A_{n-p,p}(R)`.
 
 ## Main results
 
@@ -465,6 +469,52 @@ def frameSystem : ColumnSystem (MonoidHom.id (GL m R)) where
 theorem frameSystem_carrier (p : ℕ) :
     (frameSystem R m).carrier p = unimodularFrames R m (Fin p) :=
   (rfl)
+
+/-- The stabiliser of a frame in `GL m S` is that of its underlying matrix, on which `GL m S`
+acts by left multiplication. -/
+theorem stabilizer_frameSystem {S : Type*} [CommRing S] {p : ℕ}
+    (A : (frameSystem S m).carrier p) :
+    MulAction.stabilizer (GL m S) A = MulAction.stabilizer (GL m S) (A : Matrix m (Fin p) S) := by
+  ext g
+  simp [MulAction.mem_stabilizer_iff, Subtype.ext_iff]
+
+/-- The **standard frame** `(e₁, …, e_p)` of `Sⁿ`, `p ≤ n`: the first `p` columns of the identity
+matrix, as a frame of the complex of unimodular frames. -/
+def standardUnimodularFrame (S : Type*) [CommRing S] {p n : ℕ} (h : p ≤ n) :
+    (frameSystem S (Fin n)).carrier p :=
+  ⟨(1 : Matrix (Fin n) (Fin n) S).submatrix id (Fin.castLE h), by
+    simpa using submatrix_one_mem_unimodularFrames (R := S) (Fin.castLE_injective h)⟩
+
+@[simp]
+theorem coe_standardUnimodularFrame (S : Type*) [CommRing S] {p n : ℕ} (h : p ≤ n) :
+    (standardUnimodularFrame S h : Matrix (Fin n) (Fin p) S) =
+      (1 : Matrix (Fin n) (Fin n) S).submatrix id (Fin.castLE h) :=
+  (rfl)
+
+/-- The stabiliser in `GL_n(S)` of the standard frame `(e₁, …, e_p)` is isomorphic to the affine
+group `A_{n-p,p}(S)` of the block matrices `(g 0; u 1)`, by reindexing along
+`Fin n ≃ Fin (n - p) ⊕ Fin p`. -/
+def stabilizerStandardUnimodularFrameEquivAffineGroup (S : Type*) [CommRing S] {p n : ℕ}
+    (h : p ≤ n) :
+    MulAction.stabilizer (GL (Fin n) S) (standardUnimodularFrame S h) ≃*
+      affineGroup S (Fin (n - p)) (Fin p) :=
+  (MulEquiv.subgroupCongr (stabilizer_frameSystem _)).trans
+    (stabilizerCastLEEquivAffineGroup S h)
+
+@[simp]
+theorem coe_stabilizerStandardUnimodularFrameEquivAffineGroup_apply (S : Type*) [CommRing S]
+    {p n : ℕ} (h : p ≤ n)
+    (g : MulAction.stabilizer (GL (Fin n) S) (standardUnimodularFrame S h)) :
+    (stabilizerStandardUnimodularFrameEquivAffineGroup S h g : GL (Fin (n - p) ⊕ Fin p) S) =
+      (finSubSumEquiv h).reindexGL S g :=
+  coe_stabilizerCastLEEquivAffineGroup_apply h _
+
+@[simp]
+theorem coe_stabilizerStandardUnimodularFrameEquivAffineGroup_symm_apply (S : Type*)
+    [CommRing S] {p n : ℕ} (h : p ≤ n) (M : affineGroup S (Fin (n - p)) (Fin p)) :
+    ((stabilizerStandardUnimodularFrameEquivAffineGroup S h).symm M : GL (Fin n) S) =
+      (finSubSumEquiv h).symm.reindexGL S M :=
+  coe_stabilizerCastLEEquivAffineGroup_symm_apply h M
 
 variable (R m) in
 /-- The unimodular frames of `Rᵐ ⊕ R` whose vectors lie in the affine hyperplane `Rᵐ + e_*`, the

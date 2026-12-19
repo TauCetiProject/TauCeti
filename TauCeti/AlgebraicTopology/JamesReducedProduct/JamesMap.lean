@@ -129,7 +129,7 @@ theorem mooreMeridian_apply (x : X) (t : ℝ≥0) :
   rw [toMoorePath_mooreMeridian, MoorePath.rescale_apply, Path.toMoorePath_apply,
     Path.length_toMoorePath, one_mul]
   rcases le_total (t / u x : ℝ≥0) 1 with h | h
-  · have hmem : ((t / u x : ℝ≥0) : ℝ) ∈ Set.Icc 0 1 := ⟨(t / u x).property, mod_cast h⟩
+  · have hmem : ((t / u x : ℝ≥0) : ℝ) ∈ Set.Icc 0 1 := ⟨(t / u x).val_nonneg, mod_cast h⟩
     rw [Path.extend_apply _ hmem, Set.projIcc_of_mem _ hmem, meridian_apply]
   · rw [Path.extend_of_one_le _ (mod_cast h), Set.projIcc_of_right_le _ (mod_cast h)]
     exact (mk_one x).symm

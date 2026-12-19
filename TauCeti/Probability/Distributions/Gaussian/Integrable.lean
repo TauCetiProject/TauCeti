@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Calculus.Taylor.Integrable
 
 /-!
 # Integrability of functions of polynomial growth against Gaussian measures
@@ -20,7 +22,17 @@ with bounded second derivative of Gaussian integration by parts and interpolatio
 and second derivatives.
 
 More generally, `ProbabilityTheory.HasGaussianLaw.memLp_comp_of_norm_le` shows that a function
-of polynomial growth of a Gaussian random variable has moments of every finite order.
+of polynomial growth of a Gaussian random variable has moments of every finite order; in particular
+a function of polynomial growth is integrable for a Gaussian measure
+(`ProbabilityTheory.IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow`), for instance the
+polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable_one_add_norm_pow`).
+
+On `ℝ`, a function whose derivatives `h, h′, …, h^(k)` are differentiable and whose `(k + 1)`-st
+derivative is bounded differs from its Taylor polynomial of order `k` at `0` by at most a constant
+times `|x|^(k+1)`, by the Lagrange form of the remainder. The finite moment of order `k + 1`
+therefore makes the function integrable for every Gaussian measure on `ℝ`
+(`ProbabilityTheory.IsGaussian.integrable_of_iteratedDeriv_mem_Icc`). These are
+the smooth test functions of Stein's method for higher derivatives.
 -/
 
 public section
@@ -88,3 +100,50 @@ theorem memLp_comp_of_norm_le (hX : HasGaussianLaw X P) {g : E → F}
     rw [Real.norm_of_nonneg (by positivity)]))
 
 end ProbabilityTheory.HasGaussianLaw
+
+namespace ProbabilityTheory.IsGaussian
+
+section PolynomialGrowth
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [CompleteSpace E] [SecondCountableTopology E] [NormedAddCommGroup F]
+  {μ : Measure E} [IsGaussian μ]
+
+/-- A function of polynomial growth is integrable for a Gaussian measure. -/
+theorem integrable_of_norm_le_mul_one_add_norm_pow {g : E → F} (hg : AEStronglyMeasurable g μ)
+    {C : ℝ} {m : ℕ} (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ m) : Integrable g μ :=
+  memLp_one_iff_integrable.1 (hasGaussianLaw_id.memLp_comp_of_norm_le hg hgC ENNReal.one_ne_top)
+
+/-- The polynomial weight `(1 + ‖x‖) ^ n` is integrable for a Gaussian measure. -/
+theorem integrable_one_add_norm_pow (n : ℕ) : Integrable (fun x : E ↦ (1 + ‖x‖) ^ n) μ :=
+  integrable_of_norm_le_mul_one_add_norm_pow (C := 1) (m := n) (by fun_prop)
+    (fun x ↦ by simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖x‖)])
+
+/-- A function bounded by a product of polynomial weights is integrable against the product
+of two Gaussian measures. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_prod_of_isGaussian_of_norm_le
+    {D : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [MeasurableSpace D] [BorelSpace D] [CompleteSpace D]
+    [SecondCountableTopology D] {ν : Measure D} [IsGaussian ν] {f : E × D → F}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) {M : ℝ} {m n : ℕ}
+    (h : ∀ q, ‖f q‖ ≤ M * ((1 + ‖q.1‖) ^ m * (1 + ‖q.2‖) ^ n)) :
+    Integrable f (μ.prod ν) :=
+  (((integrable_one_add_norm_pow m).mul_prod (integrable_one_add_norm_pow n)).const_mul M).mono'
+    hf (.of_forall h)
+
+end PolynomialGrowth
+
+/-- A function on `ℝ` whose derivatives `h, h′, …, h^(k)` are differentiable and whose
+`(k + 1)`-st derivative takes values in `[a, b]` is integrable for every Gaussian measure on `ℝ`:
+by the Lagrange form of the remainder it differs from its Taylor polynomial of order `k` at `0` by
+at most `max (-a) b |x|^(k+1) / (k+1)!`. -/
+theorem integrable_of_iteratedDeriv_mem_Icc {μ : Measure ℝ} [IsGaussian μ] {h : ℝ → ℝ} {k : ℕ}
+    {a b : ℝ} (hd : ∀ j ≤ k, Differentiable ℝ (iteratedDeriv j h))
+    (hab : ∀ x, iteratedDeriv (k + 1) h x ∈ Set.Icc a b) : Integrable h μ := by
+  refine (IsGaussian.memLp_id μ (k + 1 : ℕ) (by simp)).integrable_comp_of_abs_iteratedDeriv_le
+    hd (M := max (-a) b) ?_
+  intro x
+  exact abs_le.mpr ⟨(neg_le.mpr (le_max_left _ _)).trans (hab x).1,
+    (hab x).2.trans (le_max_right _ _)⟩
+
+end ProbabilityTheory.IsGaussian

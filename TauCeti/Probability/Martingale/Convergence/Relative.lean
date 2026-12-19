@@ -29,6 +29,9 @@ and `u` need not be integrable.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_condExp_of_sigmaFiniteFiltration`: in particular, for
   `u ∈ Lᵖ` with `1 ≤ p < ∞`, Mathlib's conditional expectations `μ[u | ℱ n]` converge to
   `μ[u | ⨆ n, ℱ n]` in `Lᵖ`.
+* `MeasureTheory.MemLp.exists_stronglyMeasurable_isRelativeCondExp_tendsto_eLpNorm`: for a
+  terminal-measurable `u ∈ Lᵖ`, choose strongly measurable relative conditional expectations
+  at every level that converge to `u` in `Lᵖ`.
 * `MeasureTheory.MemLp.exists_stronglyMeasurable_filtration_eLpNorm_sub_lt`: consequently, the
   functions in `Lᵖ` that are strongly measurable for a single level `ℱ n` are dense among the
   functions in `Lᵖ` that are almost everywhere strongly measurable for `⨆ n, ℱ n`.
@@ -128,14 +131,15 @@ theorem tendsto_eLpNorm_condExp_of_sigmaFiniteFiltration [SigmaFiniteFiltration 
       (fun _ => hui.isRelativeCondExp_condExp) hui.isRelativeCondExp_condExp
   · simp only [condExp_of_not_integrable hui, sub_self, eLpNorm_zero, tendsto_const_nhds]
 
-/-- **Density of the levels of a filtration in `Lᵖ`.** Let the measure be σ-finite on every level
-of the filtration `ℱ` and let `1 ≤ p < ∞`. Every function in `Lᵖ` that is almost everywhere
-strongly measurable for `⨆ n, ℱ n` is the `Lᵖ` limit of functions in `Lᵖ` that are strongly
-measurable for a single level `ℱ n`. -/
-theorem exists_stronglyMeasurable_filtration_eLpNorm_sub_lt [SigmaFiniteFiltration μ ℱ]
+/-- A terminal-measurable `Lᵖ` function admits relative conditional expectations at all
+levels of a σ-finite filtration, strongly measurable at their respective levels and converging
+to the function in `Lᵖ`, for `1 ≤ p < ∞`. The measure itself may be infinite. -/
+theorem exists_stronglyMeasurable_isRelativeCondExp_tendsto_eLpNorm [SigmaFiniteFiltration μ ℱ]
     {p : ℝ≥0∞} (hu : MemLp u p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
-    (hum : AEStronglyMeasurable[⨆ n, ℱ n] u μ) {ε : ℝ≥0∞} (hε : 0 < ε) :
-    ∃ n, ∃ v : Ω → E, StronglyMeasurable[ℱ n] v ∧ MemLp v p μ ∧ eLpNorm (u - v) p μ < ε := by
+    (hum : AEStronglyMeasurable[⨆ n, ℱ n] u μ) :
+    ∃ v : ℕ → Ω → E, (∀ n, StronglyMeasurable[ℱ n] (v n)) ∧
+      (∀ n, IsRelativeCondExp (ℱ.le n) μ u (v n)) ∧
+      Tendsto (fun n => eLpNorm (v n - u) p μ) atTop (𝓝 0) := by
   have hf (n : ℕ) : ∃ v : Ω → E,
       StronglyMeasurable[ℱ n] v ∧ IsRelativeCondExp (ℱ.le n) μ u v := by
     obtain ⟨v, hv⟩ := (hu.sigmaIntegrable (ℱ.le n) hp).exists_isRelativeCondExp (ℱ.le n)
@@ -146,8 +150,20 @@ theorem exists_stronglyMeasurable_filtration_eLpNorm_sub_lt [SigmaFiniteFiltrati
   have : SigmaFinite (μ.trim hle) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
   -- `u` is its own relative conditional expectation with respect to `⨆ n, ℱ n`.
   have hu' : IsRelativeCondExp hle μ u u := (hu.sigmaIntegrable hle hp).isRelativeCondExp_self hum
+  exact ⟨v, hvm, hv, hu.tendsto_eLpNorm_of_isRelativeCondExp hp hp_top hv hu'⟩
+
+/-- **Density of the levels of a filtration in `Lᵖ`.** Let the measure be σ-finite on every level
+of the filtration `ℱ` and let `1 ≤ p < ∞`. Every function in `Lᵖ` that is almost everywhere
+strongly measurable for `⨆ n, ℱ n` is the `Lᵖ` limit of functions in `Lᵖ` that are strongly
+measurable for a single level `ℱ n`. -/
+theorem exists_stronglyMeasurable_filtration_eLpNorm_sub_lt [SigmaFiniteFiltration μ ℱ]
+    {p : ℝ≥0∞} (hu : MemLp u p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    (hum : AEStronglyMeasurable[⨆ n, ℱ n] u μ) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ n, ∃ v : Ω → E, StronglyMeasurable[ℱ n] v ∧ MemLp v p μ ∧ eLpNorm (u - v) p μ < ε := by
+  obtain ⟨v, hvm, hv, hlim⟩ :=
+    hu.exists_stronglyMeasurable_isRelativeCondExp_tendsto_eLpNorm hp hp_top hum
   obtain ⟨n, hn⟩ :=
-    ((hu.tendsto_eLpNorm_of_isRelativeCondExp hp hp_top hv hu').eventually (gt_mem_nhds hε)).exists
+    (hlim.eventually (gt_mem_nhds hε)).exists
   exact ⟨n, v n, hvm n, (hv n).memLp hp hu, by rwa [eLpNorm_sub_comm]⟩
 
 end MeasureTheory.MemLp

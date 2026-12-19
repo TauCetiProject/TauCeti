@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
+import TauCeti.Data.Set.Function
+import TauCeti.Data.Set.Pairwise
 import TauCeti.Data.Set.Prod
 import TauCeti.Logic.Function.Fiber
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -45,7 +47,11 @@ by the arguments that `φ` maps into that fibre, provided `φ` is injective on t
 and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
 (`Set.encard_setOf_sigma_fst_eq`). For a map injective on `s`, the fibre of `s` over `y` has
 one element when `y` is a value of the map on `s` and none otherwise
-(`Set.InjOn.encard_inter_preimage_singleton`).
+(`Set.InjOn.encard_inter_preimage_singleton`). When the fibre is covered by pairwise disjoint
+subsets of `s` on each of which the map is injective and takes the value `y`, it has as many
+elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`). In particular,
+a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
+elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
@@ -72,9 +78,11 @@ a strictly increasing tail `z : ℕ → ι` above `a`, the rank of `z n` is `a.n
 (`Set.ncard_sep_lt_eq_ncard_add`). This lists `s` in increasing order of `f`, as a sequence
 indexed by `ℕ`, such as the zeros of an analytic function ordered by modulus.
 
-A set covered by finitely many finite sets `C i` is finite, with at most `∑ i, |C i|` elements
-(`Set.finite_and_ncard_le_sum_of_subset_biUnion`). Over a finite index type, the triples
-`(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted fibrewise by `∑ i, |A i| * |B i|`
+A set contained in a finset `F` is finite, with at most `#F` elements
+(`Set.finite_and_ncard_le_of_subset_finset`). A set covered by finitely many finite sets `C i` is
+finite, with at most `∑ i, |C i|` elements (`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
+Over a finite index type, the triples `(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted
+fibrewise by `∑ i, |A i| * |B i|`
 (`Set.ncard_setOf_and_and_mem_and_mem`); this is the count behind the coefficients of a composite
 of two counting matrices. Cast into a semiring, the count is `∑ i, a i * b i` for coefficients
 `a i` equal to `|A i|` when `P i` holds and `0` otherwise, and `b i` likewise for `B i` and `Q i`
@@ -98,6 +106,11 @@ coinfiniteness from this counting invariant.
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
 sides are `0` when `S` is infinite or `n = 0`.
+
+A map whose fibres are the pairs `{x, σ x}`, for a map `σ` without fixed points, doubles
+cardinalities: the preimage of a set `B` in its range has twice as many elements as `B`
+(`Set.ncard_preimage_eq_two_mul_ncard`). The quotient of a group by a central subgroup of order
+two is such a map.
 
 The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`
 (`Set.encard_setOf_natCast_lt`).
@@ -199,6 +212,11 @@ theorem ncard_preimage_sigmaMk_range {κ α : Type*} {Y : κ → Type*}
       exact ⟨⟨a, rfl⟩, hi⟩
   rw [← preimage_inter_range, ncard_preimage_of_injective_subset_range sigma_mk_injective
     inter_subset_right, himage, hφ.ncard_image]
+
+/-- A set contained in a finset `F` is finite, with at most `#F` elements. -/
+theorem finite_and_ncard_le_of_subset_finset {α : Type*} {S : Set α} {F : Finset α}
+    (hS : S ⊆ F) : S.Finite ∧ S.ncard ≤ F.card :=
+  ⟨F.finite_toSet.subset hS, (ncard_le_ncard hS F.finite_toSet).trans (ncard_coe_finset F).le⟩
 
 /-- A set covered by the sets `C i`, `i ∈ t`, each finite with at most `b i` elements, is finite
 with at most `∑ i ∈ t, b i` elements. The sets `C i` may overlap. -/
@@ -427,6 +445,20 @@ theorem ncard_preimage_div (S : Set ℕ) (n : ℕ) : ((· / n) ⁻¹' S).ncard =
       congrArg (· / n) hpq
   exact Prod.ext h₁ (Fin.ext (by simpa [h₁] using hpq))
 
+/-- **A two-to-one map doubles cardinalities.** Let the fibres of `f : α → β` be the pairs
+`{x, σ x}`, for a map `σ` without fixed points. Then the preimage of a set `B` in the range of
+`f` has twice as many elements as `B`. -/
+theorem ncard_preimage_eq_two_mul_ncard {α β : Type*} {f : α → β} {σ : α → α} {B : Set β}
+    (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y) (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ range f) :
+    (f ⁻¹' B).ncard = 2 * B.ncard := by
+  obtain hfin | hinf := B.finite_or_infinite
+  · obtain ⟨T, hbij, hd, hT⟩ := exists_bijOn_disjoint_image_union_image_eq_preimage hf hσ hB
+    have hTfin : T.Finite := hbij.finite_iff_finite.mpr hfin
+    rw [← hT, ncard_union_eq hd hTfin (hTfin.image σ),
+      ncard_image_of_injective _ (Function.involutive_of_forall_apply_eq_iff hf hσ).injective,
+      hbij.ncard_eq, two_mul]
+  · rw [hinf.ncard, (hinf.preimage hB).ncard]
+
 /-- If `a ∈ s` has a smaller value under `f` than `b`, and only finitely many points of `s` have
 value below `f b`, then fewer points of `s` have value below `f a` than below `f b`. -/
 theorem ncard_sep_lt_lt_ncard_sep_lt {ι α : Type*} [Preorder α] {f : ι → α} {s : Set ι}
@@ -635,6 +667,33 @@ theorem InjOn.encard_inter_preimage_singleton {α β : Type*} {f : α → β} {s
     (hf : InjOn f s) (y : β) : (s ∩ f ⁻¹' {y}).encard = (f '' s).indicator 1 y := by
   rw [← (hf.mono inter_subset_left).encard_image, image_inter_preimage]
   by_cases hy : y ∈ f '' s <;> simp [hy]
+
+/-- **Counting a fibre by a cover.** If the solutions of `f t = y` in `s` are covered by pairwise
+disjoint sets `U x ⊆ s`, `x ∈ Z`, on each of which `f` is injective and takes the value `y`, then
+there are as many solutions as points of `Z`. -/
+theorem encard_inter_preimage_singleton_eq_of_cover {ι α β : Type*} {f : α → β} {s : Set α}
+    {Z : Set ι} {U : ι → Set α} {y : β} (hUs : ∀ x ∈ Z, U x ⊆ s)
+    (hinj : ∀ x ∈ Z, InjOn f (U x)) (hU : Z.PairwiseDisjoint U) (hy : ∀ x ∈ Z, y ∈ f '' U x)
+    (hcov : ∀ t ∈ s, f t = y → ∃ x ∈ Z, t ∈ U x) : (s ∩ f ⁻¹' {y}).encard = Z.encard := by
+  rcases Z.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · simpa [eq_empty_iff_forall_notMem] using hcov
+  have : Nonempty α := (hy x₀ hx₀).nonempty
+  choose! φ hφU hφy using hy
+  have hbij : BijOn φ Z (s ∩ f ⁻¹' {y}) :=
+    hU.bijOn (fun x hx ↦ ⟨hUs x hx (hφU x hx), hφy x hx⟩) hφU
+      (fun x hx t ht htx ↦ hinj x hx htx (hφU x hx) (ht.2.trans (hφy x hx).symm))
+      fun t ht ↦ hcov t ht.1 ht.2
+  rw [← hbij.image_eq, hbij.injOn.encard_image]
+
+/-- **Counting a set by a cover by singletons.** If `s` is covered by pairwise disjoint sets
+`U x ⊆ s`, `x ∈ Z`, each with exactly one element, then `s` has as many elements as `Z`. -/
+theorem encard_eq_of_pairwiseDisjoint_subsingleton_cover {ι α : Type*} {s : Set α} {Z : Set ι}
+    {U : ι → Set α} (hUs : ∀ x ∈ Z, U x ⊆ s) (hsub : ∀ x ∈ Z, (U x).Subsingleton)
+    (hU : Z.PairwiseDisjoint U) (hne : ∀ x ∈ Z, (U x).Nonempty)
+    (hcov : ∀ t ∈ s, ∃ x ∈ Z, t ∈ U x) : s.encard = Z.encard := by
+  simpa using encard_inter_preimage_singleton_eq_of_cover (f := fun _ : α ↦ ()) (y := ()) hUs
+    (fun x hx ↦ (hsub x hx).injOn _) hU (fun x hx ↦ let ⟨t, ht⟩ := hne x hx; ⟨t, ht, rfl⟩)
+    fun t ht _ ↦ hcov t ht
 
 /-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
 cardinalities of the fibres over `S`. -/

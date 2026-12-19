@@ -23,6 +23,15 @@ and `y = 1` pointwise and maps the strip injectively into itself, then it maps t
 itself: it maps the open strip `ℝ × (0, 1)` onto a subset of itself which is open, by invariance
 of domain, and closed in it.
 
+If such a map also fixes the segment `{0} × [0, 1]` pointwise, it fixes every segment
+`{k} × [0, 1]`, `k ∈ ℤ`, and maps the square `[0, 1] × [0, 1]` onto itself. The points `(x, y)` of
+the strip with `0 < x < 1` form a connected set which, by injectivity, is not sent onto the
+segments, so it is sent between two consecutive segments, which by continuity are `{0} × [0, 1]`
+and `{1} × [0, 1]`. The square is then a fundamental domain of the deck translations on which the
+map restricts to a bijection fixing the boundary of the square pointwise: this is where a
+diffeomorphism of the annulus fixing its boundary and a radial arc becomes a diffeomorphism of the
+square.
+
 ## Main results
 
 * `TauCeti.isClosed_image_univ_prod_Icc_of_add_int`: a continuous map commuting with the deck
@@ -30,6 +39,11 @@ of domain, and closed in it.
 * `TauCeti.bijOn_univ_prod_Icc_of_add_int_of_injOn`: a continuous map commuting with the deck
   translations, fixing both boundary lines and injective on the strip maps the strip bijectively
   onto itself.
+* `TauCeti.apply_intCast_mk_of_add_int`: a map commuting with the deck translations and fixing the
+  segment `{0} × [0, 1]` pointwise fixes every segment `{k} × [0, 1]`.
+* `TauCeti.bijOn_Icc_prod_Icc_of_add_int_of_bijOn`: a continuous map commuting with the deck
+  translations, fixing the segment `{0} × [0, 1]` and mapping the strip bijectively onto itself
+  maps the square `[0, 1] × [0, 1]` bijectively onto itself.
 -/
 
 public section
@@ -110,5 +124,166 @@ theorem bijOn_univ_prod_Icc_of_add_int_of_injOn {f : ℝ × ℝ → ℝ × ℝ} 
   by_cases hqU : q ∈ U
   · exact image_mono hUS (hsurjU hqU)
   · exact ⟨q, hq, hfix q hq hqU⟩
+
+/-- A map of the strip commuting with the deck translations and fixing the segment `{0} × [0, 1]`
+pointwise fixes every segment `{k} × [0, 1]`, `k ∈ ℤ`, pointwise. -/
+theorem apply_intCast_mk_of_add_int {f : ℝ × ℝ → ℝ × ℝ}
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y)) (k : ℤ) {y : ℝ} (hy : y ∈ Icc (0 : ℝ) 1) :
+    f ((k : ℝ), y) = ((k : ℝ), y) := by
+  simpa [hseg y hy] using hper (0, y) k
+
+/-- An injective map of the strip fixing the segments `ℤ × [0, 1]` pointwise sends no point off
+these segments onto them. -/
+private theorem fst_eq_of_apply_fst_eq {f : ℝ × ℝ → ℝ × ℝ}
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y))
+    (hbij : BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) {p : ℝ × ℝ}
+    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) {k : ℤ} (hk : (f p).1 = k) : p.1 = k := by
+  have hfp := (hbij.mapsTo hp).2
+  have hq : ((k : ℝ), (f p).2) ∈ univ ×ˢ Icc (0 : ℝ) 1 := ⟨mem_univ _, hfp⟩
+  have := hbij.injOn hp hq (by rw [apply_intCast_mk_of_add_int hper hseg k hfp, ← hk])
+  rw [this]
+
+/-- No point `(x, y)` with `0 < x < 1` lies on an integer vertical line. -/
+private theorem fst_ne_intCast_of_mem_Ioo {p : ℝ × ℝ} (hp : p.1 ∈ Ioo (0 : ℝ) 1) (k : ℤ) :
+    p.1 ≠ k := by
+  intro h
+  rw [h] at hp
+  have : (0 : ℤ) < k := by exact_mod_cast hp.1
+  have : k < 1 := by exact_mod_cast hp.2
+  omega
+
+/-- A map of the strip as in `TauCeti.bijOn_Icc_prod_Icc_of_add_int_of_bijOn` maps the points
+`(x, y)` of the strip with `0 < x < 1` to points whose first coordinate lies between two
+consecutive integers: by injectivity it avoids the segments `ℤ × [0, 1]`, which `f` fixes, and the
+set of these points is connected. -/
+private theorem exists_forall_fst_apply_mem_Ioo {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y))
+    (hbij : BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) :
+    ∃ k : ℤ, ∀ p ∈ Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, (f p).1 ∈ Ioo (k : ℝ) (k + 1) := by
+  set Q := Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
+  have hA : IsPreconnected ((fun p ↦ (f p).1) '' Q) :=
+    ((convex_Ioo (0 : ℝ) 1).prod (convex_Icc (0 : ℝ) 1)).isPreconnected.image _
+      (continuous_fst.comp hf).continuousOn
+  have hnot (r : ℝ) (hr : r ∈ (fun p ↦ (f p).1) '' Q) (k : ℤ) : r ≠ k := by
+    rintro rfl
+    obtain ⟨p, hp, hpk⟩ := hr
+    exact fst_ne_intCast_of_mem_Ioo hp.1 k
+      (fst_eq_of_apply_fst_eq hper hseg hbij ⟨mem_univ _, hp.2⟩ hpk)
+  have hp₀ : ((1 / 2 : ℝ), (0 : ℝ)) ∈ Q := ⟨⟨by norm_num, by norm_num⟩, by norm_num, by norm_num⟩
+  refine ⟨⌊(f (1 / 2, 0)).1⌋, fun p hp ↦ ?_⟩
+  have ha := mem_image_of_mem (fun p ↦ (f p).1) hp
+  have h₀ := mem_image_of_mem (fun p ↦ (f p).1) hp₀
+  exact ⟨lt_of_not_ge fun hle ↦ hnot _ (hA.Icc_subset ha h₀ ⟨hle, Int.floor_le _⟩) _ rfl,
+    lt_of_not_ge fun hle ↦ hnot _ (hA.Icc_subset h₀ ha ⟨(Int.lt_floor_add_one _).le, hle⟩)
+      (⌊(f (1 / 2, 0)).1⌋ + 1) (by push_cast; rfl)⟩
+
+/-- A map of the strip as in `TauCeti.bijOn_Icc_prod_Icc_of_add_int_of_bijOn` maps the points
+`(x, y)` of the strip with `0 < x < 1` to points with the same property. -/
+private theorem fst_apply_mem_Ioo_of_bijOn {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y))
+    (hbij : BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) :
+    ∀ p ∈ Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, (f p).1 ∈ Ioo (0 : ℝ) 1 := by
+  obtain ⟨k, hk⟩ := exists_forall_fst_apply_mem_Ioo hf hper hseg hbij
+  -- By continuity the segments `{0} × [0, 1]` and `{1} × [0, 1]`, which `f` fixes, are sent into
+  -- the closure `[k, k + 1]`, so `k = 0`.
+  have hcl (p : ℝ × ℝ) (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :
+      (f p).1 ∈ Icc (k : ℝ) (k + 1) := by
+    have hpQ : p ∈ closure (Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := by
+      rwa [closure_prod_eq, closure_Ioo zero_ne_one, closure_Icc]
+    have hW : f '' (Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) ⊆
+        (fun q : ℝ × ℝ ↦ q.1) ⁻¹' Icc (k : ℝ) (k + 1) := by
+      rintro _ ⟨q, hq, rfl⟩
+      exact Ioo_subset_Icc_self (hk q hq)
+    exact closure_minimal hW (isClosed_Icc.preimage continuous_fst)
+      (image_closure_subset_closure_image hf ⟨p, hpQ, rfl⟩)
+  have hy : (1 / 2 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+  have h0 := hcl (0, 1 / 2) ⟨⟨le_rfl, zero_le_one⟩, hy⟩
+  have h1 := hcl (1, 1 / 2) ⟨⟨zero_le_one, le_rfl⟩, hy⟩
+  rw [hseg _ hy] at h0
+  rw [show ((1 : ℝ), (1 / 2 : ℝ)) = (((1 : ℤ) : ℝ), 1 / 2) by simp,
+    apply_intCast_mk_of_add_int hper hseg 1 hy] at h1
+  have hk0 : k = 0 := by
+    have h0' : (k : ℝ) ≤ 0 := h0.1
+    have : k ≤ 0 := by exact_mod_cast h0'
+    have : 0 ≤ k := by exact_mod_cast (by simpa using h1.2 : (0 : ℝ) ≤ k)
+    omega
+  intro p hp
+  simpa [hk0] using hk p hp
+
+/-- A map of the strip fixing the segments `ℤ × [0, 1]` pointwise fixes the points of the square
+`[0, 1] × [0, 1]` off `(0, 1) × [0, 1]`, which lie on the segments `{0} × [0, 1]` and
+`{1} × [0, 1]`. -/
+private theorem apply_eq_self_of_mem_Icc_prod_Icc_of_notMem {f : ℝ × ℝ → ℝ × ℝ}
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y)) {p : ℝ × ℝ}
+    (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) (hpQ : p ∉ Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :
+    f p = p := by
+  obtain ⟨⟨hx₀, hx₁⟩, hy⟩ := hp
+  have : p.1 = ((0 : ℤ) : ℝ) ∨ p.1 = ((1 : ℤ) : ℝ) := by
+    by_contra h
+    push Not at h
+    exact hpQ ⟨⟨lt_of_le_of_ne hx₀ (by simpa using h.1.symm),
+      lt_of_le_of_ne hx₁ (by simpa using h.2)⟩, hy⟩
+  obtain ⟨x, y⟩ := p
+  rcases this with h | h <;> simp only at h <;> rw [h] <;>
+    exact apply_intCast_mk_of_add_int hper hseg _ hy
+
+/-- A map of the strip as in `TauCeti.bijOn_Icc_prod_Icc_of_add_int_of_bijOn` sends no point of
+the strip outside the square `[0, 1] × [0, 1]` into `(0, 1) × [0, 1]`. -/
+private theorem mem_Icc_prod_Icc_of_apply_mem {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y))
+    (hbij : BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) {p : ℝ × ℝ}
+    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) (hfp : f p ∈ Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :
+    p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 := by
+  -- The point `p` lies in the translate of `[0, 1) × [0, 1]` by `j = ⌊p.1⌋`. It is not on the
+  -- segment `{j} × [0, 1]`, since `f` fixes that segment, so its translate back lies in
+  -- `(0, 1) × [0, 1]` and has image `f p - (j, 0)` there, which forces `j = 0`.
+  set j := ⌊p.1⌋
+  have h₁ := Int.floor_le p.1
+  have h₂ := Int.lt_floor_add_one p.1
+  have hp' : p + (((-j : ℤ) : ℝ), 0) ∈ Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 := by
+    refine ⟨⟨?_, ?_⟩, by simpa using hp.2⟩ <;> simp only [Prod.fst_add, Int.cast_neg]
+    · refine lt_of_le_of_ne (by linarith) fun h ↦ ?_
+      have hpj : p.1 = j := by linarith
+      have hfix : f p = p := by
+        rw [show p = ((j : ℝ), p.2) from Prod.ext hpj rfl]
+        exact apply_intCast_mk_of_add_int hper hseg j hp.2
+      exact fst_ne_intCast_of_mem_Ioo (p := f p) hfp.1 j (by rw [hfix, hpj])
+    · linarith
+  have hj := fst_apply_mem_Ioo_of_bijOn hf hper hseg hbij _ hp'
+  rw [hper] at hj
+  simp only [Prod.fst_add, Int.cast_neg] at hj
+  have hj0 : j = 0 := by
+    have : j < 1 := by exact_mod_cast (by linarith [hj.1, hfp.1.2] : (j : ℝ) < 1)
+    have : -1 < j := by exact_mod_cast (by linarith [hj.2, hfp.1.1] : (-1 : ℝ) < j)
+    omega
+  refine ⟨Ioo_subset_Icc_self ?_, hp.2⟩
+  simpa [hj0] using hp'.1
+
+/-- **Maps of the strip preserve the unit square.** A continuous map of the plane commuting with
+the deck translations `(x, y) ↦ (x + k, y)`, fixing the segment `{0} × [0, 1]` pointwise and
+mapping the strip `ℝ × [0, 1]` bijectively onto itself, maps the square `[0, 1] × [0, 1]`
+bijectively onto itself. -/
+theorem bijOn_Icc_prod_Icc_of_add_int_of_bijOn {f : ℝ × ℝ → ℝ × ℝ} (hf : Continuous f)
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y))
+    (hbij : BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) :
+    BijOn f (Icc 0 1 ×ˢ Icc 0 1) (Icc 0 1 ×ˢ Icc 0 1) := by
+  have hsq : Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 ⊆ univ ×ˢ Icc 0 1 :=
+    prod_mono (subset_univ _) subset_rfl
+  refine ⟨fun p hp ↦ ?_, hbij.injOn.mono hsq, fun q hq ↦ ?_⟩
+  · by_cases hpQ : p ∈ Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
+    · exact ⟨Ioo_subset_Icc_self (fst_apply_mem_Ioo_of_bijOn hf hper hseg hbij p hpQ),
+        (hbij.mapsTo (hsq hp)).2⟩
+    · rwa [apply_eq_self_of_mem_Icc_prod_Icc_of_notMem hper hseg hp hpQ]
+  by_cases hqQ : q ∈ Ioo (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1
+  · obtain ⟨p, hp, rfl⟩ := hbij.surjOn (hsq hq)
+    exact ⟨p, mem_Icc_prod_Icc_of_apply_mem hf hper hseg hbij hp hqQ, rfl⟩
+  · exact ⟨q, hq, apply_eq_self_of_mem_Icc_prod_Icc_of_notMem hper hseg hq hqQ⟩
 
 end TauCeti

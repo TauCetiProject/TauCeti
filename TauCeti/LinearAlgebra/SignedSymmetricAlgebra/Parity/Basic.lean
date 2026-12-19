@@ -119,17 +119,15 @@ theorem isDGAlgebra_liftDerivation_iff_liftDerivation_parityEquiv_comp_self_eq_z
         simpa only [h1] using
           (isHomogeneous_coarsenEquiv_comp G (f := Int.castAddHom (ZMod 2))
             (fun p ↦ by rw [Int.coe_castAddHom]; exact uzpow_intCast (-1) p) hδ).map_mem hx) :
-    IsDGAlgebra (signedSymPiece G) (liftDerivation δ hδ (uzpow_one (-1))) ↔
-      liftDerivation ((parityEquiv G).toLinearMap ∘ₗ δ) hδ' (uzpow_one (-1)) ∘ₗ
-        liftDerivation ((parityEquiv G).toLinearMap ∘ₗ δ) hδ' (uzpow_one (-1)) = 0 := by
-  have hconj : (parityEquiv G).toLinearEquiv.conj (liftDerivation δ hδ (uzpow_one (-1))) =
-      liftDerivation ((parityEquiv G).toLinearMap ∘ₗ δ) hδ' (uzpow_one (-1)) := by
-    rw [conj_coarsenEquiv_liftDerivation G (f := Int.castAddHom (ZMod 2))]
-    exact eq_liftDerivation hδ' (uzpow_one (-1)) (liftDerivation_mul _ _)
-      (liftDerivation_generator _ _)
-  rw [isDGAlgebra_iff_conj_parityEquiv_comp_self_eq_zero G
-      (isHomogeneous_liftDerivation hδ (uzpow_one (-1)))
-      (liftDerivation_mul hδ (uzpow_one (-1))),
+    IsDGAlgebra (signedSymPiece G) (liftDerivation δ hδ) ↔
+      liftDerivation ((parityEquiv G).toLinearMap ∘ₗ δ) hδ' ∘ₗ
+        liftDerivation ((parityEquiv G).toLinearMap ∘ₗ δ) hδ' = 0 := by
+  have hconj : (parityEquiv G).toLinearEquiv.conj (liftDerivation δ hδ) =
+      liftDerivation ((parityEquiv G).toLinearMap ∘ₗ δ) hδ' := by
+    rw [conj_coarsenEquiv_liftDerivation G (f := Int.castAddHom (ZMod 2)) _ _ (uzpow_one (-1))]
+    exact eq_liftDerivation hδ' (liftDerivation_mul _) (liftDerivation_generator _)
+  rw [isDGAlgebra_iff_conj_parityEquiv_comp_self_eq_zero G (isHomogeneous_liftDerivation hδ)
+      (liftDerivation_mul_of_odd hδ (uzpow_one (-1))),
     hconj]
 
 end TauCeti.SignedSym

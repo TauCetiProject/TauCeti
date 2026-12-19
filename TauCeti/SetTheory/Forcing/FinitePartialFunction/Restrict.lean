@@ -20,9 +20,10 @@ restrictions, and `p.restrict s` is the strongest condition supported in `s` tha
 (`restrict_le_iff`). Restriction is monotone, and every condition is the union of its restrictions
 to a set and to its complement (`union_restrict_compl`). Accordingly the forcing order splits into
 the orders of these two restrictions (`le_iff_restrict_le_and_restrict_compl_le`), which is the
-order part of the decomposition of `Fn(I, J)` as a product along a splitting of `I`. Two
-conditions agree, hence are compatible, exactly when their restrictions to the common domain
-coincide (`agree_iff_restrict_eq`).
+order part of the decomposition of `Fn(I, J)` as a product along a splitting of `I`
+(`TauCeti.Forcing.FinitePartialFunction.orderIsoProdOfIsCompl`). Two conditions agree, hence are
+compatible, exactly when their restrictions to the common domain coincide
+(`agree_iff_restrict_eq`).
 
 Restriction to `s` maps the conditions below `p` onto the conditions supported in `s` below
 `p.restrict s` (`exists_le_restrict_eq_iff`): a strengthening of the restriction lifts to a
@@ -237,10 +238,8 @@ theorem restrict_map (f : ι ↪ ι') (g : ∀ i, β i → β' (f i)) (t : Set �
   by_cases hj : j ∈ Set.range f
   · obtain ⟨i, rfl⟩ := hj
     by_cases hi : f i ∈ t <;> simp [hi]
-  · have hk (q : FinitePartialFunction β) : (q.map f g).lookup j = none := by
-      rw [lookup_eq_none_iff, keys_map, Finset.mem_map]
-      exact fun ⟨i, _, hi⟩ => hj ⟨i, hi⟩
-    rw [hk, lookup_restrict, hk, ite_self]
+  · rw [lookup_map_eq_none_of_notMem_range f g _ hj, lookup_restrict,
+      lookup_map_eq_none_of_notMem_range f g _ hj, ite_self]
 
 /-- The action on values commutes with restriction. -/
 @[simp]

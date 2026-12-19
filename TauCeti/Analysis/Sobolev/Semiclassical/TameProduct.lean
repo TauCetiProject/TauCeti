@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Semiclassical.Mixed
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Basic
+import TauCeti.Topology.Algebra.Support.Bilinear
 
 /-!
 # The tame product estimate for semiclassical Sobolev norms
@@ -52,7 +53,9 @@ the highest norm of the other.
 ## Main results
 
 * `TauCeti.exists_semiclassicalSobolevNorm_bilinear_le_tame`: the tame product estimate for the
-  isotropic semiclassical norms, uniformly in `h ≥ 0`.
+  isotropic semiclassical norms, uniformly in `h ≥ 0`, and
+  `TauCeti.exists_semiclassicalSobolevNorm_apply_apply_le_tame`, the same for one fixed bilinear
+  map.
 * `Submodule.exists_mixedSemiclassicalSobolevNorm_bilinear_le_tame`: the tame product estimate for
   the mixed semiclassical norms of a tube, uniformly in `h > 0`.
 
@@ -72,8 +75,8 @@ open scoped ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-  {F G H : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedAddCommGroup G]
-  [InnerProductSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H]
+  {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H]
 
 namespace TauCeti
 
@@ -132,6 +135,18 @@ theorem exists_semiclassicalSobolevNorm_bilinear_le_tame (k : ℕ) :
         rw [← mul_sum, sum_add_distrib, ← mul_sum, ← sum_mul]
         ring
 
+/-- The tame product estimate `TauCeti.exists_semiclassicalSobolevNorm_bilinear_le_tame` for one
+fixed continuous bilinear map `L`, with its operator norm absorbed into the constant. -/
+theorem exists_semiclassicalSobolevNorm_apply_apply_le_tame (k : ℕ) (L : F →L[ℝ] G →L[ℝ] H) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 ≤ h → ∀ (f : E → F) (g : E → G),
+      ContDiff ℝ k f → HasCompactSupport f → ContDiff ℝ k g → HasCompactSupport g →
+        semiclassicalSobolevNorm k h (fun x ↦ L (f x) (g x)) ≤
+          C * (lpNorm f ∞ volume * semiclassicalSobolevNorm k h g +
+            semiclassicalSobolevNorm k h f * lpNorm g ∞ volume) := by
+  obtain ⟨C, hC, hB⟩ := exists_semiclassicalSobolevNorm_bilinear_le_tame (E := E) (F := F)
+    (G := G) (H := H) k
+  exact ⟨C * ‖L‖, by positivity, fun h hh f g hf hfc hg hgc ↦ hB h hh L f g hf hfc hg hgc⟩
+
 end TauCeti
 
 namespace Submodule
@@ -160,8 +175,7 @@ theorem exists_mixedSemiclassicalSobolevNorm_bilinear_le_tame (j : ℕ) :
   -- preserves smoothness, compact support, products and sup norms.
   set δ := V.normalDilation h
   have hLfg : ContDiff ℝ j fun x ↦ L (f x) (g x) := L.isBoundedBilinearMap.contDiff.comp₂ hf hg
-  have hLfgc : HasCompactSupport fun x ↦ L (f x) (g x) :=
-    hfc.mono fun x hx hfx ↦ hx (by simp [hfx])
+  have hLfgc : HasCompactSupport fun x ↦ L (f x) (g x) := hfc.clm_apply_apply_right L g
   obtain ⟨-, hle⟩ :=
     V.memLp_mixedIteratedFDeriv_and_mixedSemiclassicalSobolevNorm_le_of_comp_normalDilation
       (φ := fun x ↦ L (f x) (g x)) hh fun n hn ↦

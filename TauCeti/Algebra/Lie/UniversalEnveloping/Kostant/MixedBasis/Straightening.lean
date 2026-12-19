@@ -41,12 +41,12 @@ theorem weightedWordSpan_pbwKostantFactor_eq_span_pbwKostantBasis (c : Finset (F
     (hswap : ∀ i j, i < j → ∀ m n,
       b.pbwKostantFactor c j m * b.pbwKostantFactor c i n -
         b.pbwKostantFactor c i n * b.pbwKostantFactor c j m ∈
-      weightedWordSpanLT (fun p : Fin r × ℕ => b.pbwKostantFactor c p.1 p.2)
+      weightedWordSpanLT ℤ (fun p : Fin r × ℕ => b.pbwKostantFactor c p.1 p.2)
         Prod.snd (m + n)) (d : ℕ) :
-    weightedWordSpan (fun p : Fin r × ℕ => b.pbwKostantFactor c p.1 p.2) Prod.snd d =
+    weightedWordSpan ℤ (fun p : Fin r × ℕ => b.pbwKostantFactor c p.1 p.2) Prod.snd d =
       Submodule.span ℤ {x | ∃ a : Fin r → ℕ, ∑ i, a i ≤ d ∧ b.pbwKostantBasis c a = x} := by
   simpa only [orderedFactorSpan_def, pbwKostantBasis_eq_prod_pbwKostantFactor] using
-    weightedWordSpan_eq_orderedFactorSpan (b.pbwKostantFactor c)
+    weightedWordSpan_eq_orderedFactorSpan ℤ (b.pbwKostantFactor c)
       (pbwKostantFactor_zero b c) hswap (mul_pbwKostantFactor_mem_span b c) d
 
 /-- Lower-degree exchanges identify the mixed PBW lattice with the integral module of the
@@ -55,7 +55,7 @@ theorem pbwKostantLattice_eq_kostantForm (c : Finset (Fin r))
     (hswap : ∀ i j, i < j → ∀ m n,
       b.pbwKostantFactor c j m * b.pbwKostantFactor c i n -
         b.pbwKostantFactor c i n * b.pbwKostantFactor c j m ∈
-      weightedWordSpanLT (fun p : Fin r × ℕ => b.pbwKostantFactor c p.1 p.2)
+      weightedWordSpanLT ℤ (fun p : Fin r × ℕ => b.pbwKostantFactor c p.1 p.2)
         Prod.snd (m + n)) :
     b.pbwKostantLattice c =
       (kostantForm (fun i : {i // i ∉ c} => b i)

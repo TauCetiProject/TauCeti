@@ -793,13 +793,13 @@ theorem exists_openPartialHomeomorph_sum_inl {I J : Finset (A₁ ⊕ A₂)} (hJ 
     (rfl)
   -- The first summand of `X_J` is a copy of `X₁_(J₁)`.
   have hι := isOpenEmbedding_sumThickening_inl (T₁ := T₁) (T₂ := T₂) hJ
-  refine ⟨(e₁.transHomeomorph ((Homeomorph.refl M).prodCongr G)).lift_openEmbedding hι, rfl,
+  refine ⟨(e₁.transHomeomorph ((Homeomorph.refl M).prodCongr G)).liftOpenEmbedding hι, rfl,
     fun y ↦ ?_, ?_⟩
-  · rw [← Subtype.coe_eta y hJ, OpenPartialHomeomorph.lift_openEmbedding_apply]
+  · rw [← Subtype.coe_eta y hJ, OpenPartialHomeomorph.liftOpenEmbedding_apply]
     simp only [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
       Homeomorph.coe_prodCongr, Prod.map_fst, Homeomorph.refl_apply, id_eq]
   · rintro _ ⟨y, hy, rfl⟩
-    rw [OpenPartialHomeomorph.lift_openEmbedding_apply]
+    rw [OpenPartialHomeomorph.liftOpenEmbedding_apply]
     refine funext fun ⟨α, hα⟩ ↦ ?_
     cases α with
     | inl a =>
@@ -843,13 +843,13 @@ theorem exists_openPartialHomeomorph_sum_inr {I J : Finset (A₁ ⊕ A₂)} (hJ 
     (rfl)
   -- The second summand of `X_J` is a copy of `X₂_(J₂)`.
   have hι := isOpenEmbedding_sumThickening_inr (T₁ := T₁) (T₂ := T₂) hJ
-  refine ⟨(e₂.transHomeomorph ((Homeomorph.refl M).prodCongr G)).lift_openEmbedding hι, rfl,
+  refine ⟨(e₂.transHomeomorph ((Homeomorph.refl M).prodCongr G)).liftOpenEmbedding hι, rfl,
     fun y ↦ ?_, ?_⟩
-  · rw [← Subtype.coe_eta y hJ, OpenPartialHomeomorph.lift_openEmbedding_apply]
+  · rw [← Subtype.coe_eta y hJ, OpenPartialHomeomorph.liftOpenEmbedding_apply]
     simp only [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
       Homeomorph.coe_prodCongr, Prod.map_fst, Homeomorph.refl_apply, id_eq]
   · rintro _ ⟨y, hy, rfl⟩
-    rw [OpenPartialHomeomorph.lift_openEmbedding_apply]
+    rw [OpenPartialHomeomorph.liftOpenEmbedding_apply]
     refine funext fun ⟨α, hα⟩ ↦ ?_
     cases α with
     | inl a => exact ((hl a).1 hα |> notMem_empty a).elim

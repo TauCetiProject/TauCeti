@@ -23,9 +23,13 @@ representations, `[V] - [W]`, with `[V ⊕ W] = [V] + [W]` and `[V] * [W] = [V �
 Forgetting continuity gives a ring homomorphism `TauCeti.contRepRingToRepRing` to the
 representation ring `TauCeti.repRing k G` of all finite-dimensional representations of the
 underlying monoid. For a discrete `G` every representation is continuous and it is an isomorphism
-(`TauCeti.contRepRingEquivRepRing`). For a nondiscrete group it is in general not surjective:
-the circle group has discontinuous characters as an abstract group, and their classes in
-`repRing ℂ` do not come from continuous representations.
+(`TauCeti.contRepRingEquivRepRing`). For a nondiscrete group it is in general not surjective. The
+character of every class in its image is continuous
+(`TauCeti.continuous_repRingCharacter_contRepRingToRepRing`), so a representation with a
+discontinuous character has a class outside the image
+(`TauCeti.splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character`).
+The circle group has discontinuous characters as an abstract group, so forgetting continuity is
+not surjective for it (`TauCeti.not_surjective_contRepRingToRepRing_addCircle`).
 
 ## Main definitions
 
@@ -33,6 +37,13 @@ the circle group has discontinuous characters as an abstract group, and their cl
   representations, a commutative ring.
 * `TauCeti.contRepRingToRepRing k G`: the ring homomorphism forgetting continuity, and
   `TauCeti.contRepRingEquivRepRing k G` the ring isomorphism it is for a discrete `G`.
+
+## Main statements
+
+* `TauCeti.continuous_repRingCharacter_contRepRingToRepRing`: virtual continuous representations
+  have continuous characters.
+* `TauCeti.splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character`: a
+  representation with a discontinuous character is not in the image of forgetting continuity.
 
 ## References
 
@@ -75,6 +86,25 @@ variable {k G}
 theorem contRepRingToRepRing_of (V : ContFDRep k G) :
     contRepRingToRepRing k G (SplitK0.of V) = SplitK0.of V.obj :=
   SplitK0.mapRingHom_of _ V
+
+/-- **The characters of continuous virtual representations are continuous.** The character of the
+image in `repRing k G` of a class of `R(G)` is a continuous function on `G`, being a difference of
+characters of continuous representations (`FDRep.continuous_character`). -/
+theorem continuous_repRingCharacter_contRepRingToRepRing [ContinuousSub k]
+    (x : contRepRing k G) : Continuous (repRingCharacter k G (contRepRingToRepRing k G x)) := by
+  obtain ⟨X, Y, rfl⟩ := SplitK0.exists_eq_sub x
+  simp only [map_sub, contRepRingToRepRing_of, repRingCharacter_of]
+  exact (FDRep.continuous_character X.property).sub (FDRep.continuous_character Y.property)
+
+/-- **A representation with a discontinuous character is not a virtual continuous one.** If the
+character of a finite-dimensional representation `V` of `G` is not continuous, then the class of
+`V` in `repRing k G` is not the image of any class of `R(G)` under forgetting continuity. -/
+theorem splitK0Of_notMem_range_contRepRingToRepRing_of_not_continuous_character
+    [ContinuousSub k] {V : FDRep k G} (hV : ¬Continuous V.character) :
+    SplitK0.of V ∉ Set.range (contRepRingToRepRing k G) := by
+  rintro ⟨x, hx⟩
+  apply hV
+  simpa [hx] using continuous_repRingCharacter_contRepRingToRepRing x
 
 section Discrete
 

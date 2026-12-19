@@ -73,9 +73,8 @@ variable {U V W : C}
 The body is exposed because the sheaf of the restriction is, by definition, the restriction of
 the sheaf, and its sections are acted on as sections of `P`; statements about the restriction
 apply the action of `P` to them. -/
-@[expose] def overMapPullback (a : V ⟶ U) : Torsor (G.over U) ⥤ Torsor (G.over V) where
-  obj P := P.restrict (J.over V) (Over.map a)
-  map φ := restrictMap (J.over V) (Over.map a) φ
+@[expose] def overMapPullback (a : V ⟶ U) : Torsor (G.over U) ⥤ Torsor (G.over V) :=
+  restrictFunctor (J.over V) (Over.map a) (G.over U)
 
 /-- The sheaf of the restriction of a torsor is the restriction of its sheaf. -/
 @[simp]
@@ -99,6 +98,16 @@ restriction of the underlying morphism of sheaves. -/
 lemma overMapPullback_map_hom (a : V ⟶ U) {P Q : Torsor (G.over U)} (φ : P ⟶ Q) :
     ((overMapPullback a).map φ).hom = (J.overMapPullback (Type w) a).map φ.hom :=
   restrictMap_hom (J.over V) (Over.map a) φ
+
+/-- When `G` is commutative, the restriction along `a : V ⟶ U` of the translation of a torsor by a
+compatible family `s` of sections of `G.over U` is the translation of the restricted torsor by the
+restriction of `s` along `Over.map a`. -/
+@[simp]
+lemma overMapPullback_map_translationHom [∀ U, IsMulCommutative (G.obj.obj U)] (a : V ⟶ U)
+    (P : Torsor (G.over U)) (s : ((G.over U).obj ⋙ forget GrpCat).sections) :
+    (overMapPullback a).map (P.translationHom s) =
+      ((overMapPullback a).obj P).translationHom (GrpCat.sectionsPrecomp (Over.map a).op s) :=
+  restrictMap_translationHom (J.over V) (Over.map a) P s
 
 /-- Restricting torsors and then taking underlying sheaves is taking underlying sheaves and then
 restricting them, through identities. -/
@@ -250,11 +259,11 @@ the pseudofunctor `J.pseudofunctorOver (Type w)` of sheaves on slices
   LocallyDiscrete.mkCatPseudofunctor (obj := fun U ↦ Cat.of (Torsor (G.over U.unop)))
     (fun f ↦ Torsor.overMapPullback f.unop) (fun U ↦ Torsor.overMapPullbackId G U.unop)
     (fun f g fg h ↦ Torsor.overMapPullbackCompSymm G f.unop g.unop fg.unop (by simp [← h]))
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' P ↦ Torsor.overMapPullbackCompSymm_assoc f.unop g.unop
-      h.unop fg.unop gh.unop fgh.unop (by simp [← hfg]) (by simp [← hgh])
-      (by simp [← hfgh]) (by simp [← hfgh']) P)
-    (fun f _ P ↦ Torsor.overMapPullbackCompSymm_comp_id f.unop P)
-    (fun f _ P ↦ Torsor.overMapPullbackCompSymm_id_comp f.unop P)
+    (fun f g h fg gh fgh hfg hgh hfgh P ↦ Torsor.overMapPullbackCompSymm_assoc f.unop g.unop
+      h.unop fg.unop gh.unop fgh.unop (Quiver.Hom.op_inj hfg) (Quiver.Hom.op_inj hgh)
+      (Quiver.Hom.op_inj hfgh) (Quiver.Hom.op_inj (Category.comp_eq_of_comp_eq hfg hgh hfgh)) P)
+    (fun f P ↦ Torsor.overMapPullbackCompSymm_comp_id f.unop P)
+    (fun f P ↦ Torsor.overMapPullbackCompSymm_id_comp f.unop P)
 
 /-- The fibre of the pseudofunctor of torsors over `U` is the category of torsors under
 `G.over U`. -/

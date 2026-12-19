@@ -331,7 +331,7 @@ theorem minorsIdeal_eq_bot_iff_finrank_lt (U : Submodule K V) [FiniteDimensional
       ext i j
       have := congr($(hg j) (b (Fin.castLE hp i)))
       simp only [LinearMap.comp_apply, Submodule.subtype_apply] at this
-      simp [this, Matrix.one_apply, Finsupp.single_apply]
+      simp [this, Matrix.one_apply, Finsupp.single_apply, eq_comm]
     have := det_mem_minorsIdeal (N := U) g (v := fun i ↦ (b (Fin.castLE hp i) : V))
       fun i ↦ (b _).property
     rw [h, hdet, Matrix.det_one, Ideal.mem_bot] at this

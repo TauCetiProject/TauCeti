@@ -1,0 +1,175 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Tactic.TFAE
+public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
+public import TauCeti.Analysis.CStarAlgebra.Kraus
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.Vec
+
+/-!
+# Choi's criterion for complete positivity
+
+For a complex-linear map `φ : M_n(ℂ) → M_m(ℂ)`, with `M_n(ℂ) = CStarMatrix n n ℂ`, Choi's theorem
+says that the following are equivalent:
+
+* `φ` is completely positive;
+* `φ` is `n`-positive, where `n` is the number of rows of the input matrices;
+* the Choi matrix `[φ(e_ij)]_ij`, flattened to an `(n × m) × (n × m)` matrix by
+  `TauCeti.choiMatrix`, is positive semidefinite;
+* `φ` is a Kraus map `a ↦ ∑ k, (V k)ᴴ * a * V k` for some family `V : n × m → Matrix n m ℂ`.
+
+The Choi matrix of a Kraus map is the Gram matrix of the vectorized transposes of its Kraus
+operators. Hence `φ` is a Kraus map with Kraus operators indexed by `ι` exactly when its Choi
+matrix is positive semidefinite of rank at most `Fintype.card ι`, so the least number of Kraus
+operators of a completely positive map is the rank of its Choi matrix.
+
+## Main declarations
+
+* `TauCeti.IsNPositive.posSemidef_choiMatrix`: an `n`-positive map has a positive semidefinite
+  Choi matrix.
+* `TauCeti.exists_krausMap_eq_iff`: Kraus decompositions with operators indexed by `ι` exist
+  exactly when the Choi matrix is positive semidefinite of rank at most `Fintype.card ι`.
+* `LinearMap.isNPositive_choiMatrix_tfae`: Choi's theorem.
+* `TauCeti.isNPositive_card_iff_forall_isNPositive`: an `n`-positive map on `M_n(ℂ)` is
+  completely positive.
+* `CompletelyPositiveMap.exists_krausMap_eq`: a completely positive map has a Kraus decomposition
+  with as many operators as the rank of its Choi matrix.
+
+## Implementation notes
+
+The block matrix `[e_ij]_ij` of matrix units is positive, being `n` times a rank-one projection.
+Applying an `n`-positive map to it gives the Choi matrix, which is therefore positive. A positive
+semidefinite Choi matrix is a Gram matrix
+(`Matrix.posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self`), and unvectorizing the rows of its
+Gram factor produces Kraus operators. Kraus maps are completely positive, which closes the cycle.
+
+## References
+
+* M.-D. Choi, *Completely positive linear maps on complex matrices*, Linear Algebra and its
+  Applications 10 (1975), 285–290, Theorems 1 and 2.
+-/
+
+public section
+
+open scoped CStarAlgebra ComplexOrder Matrix
+open CStarMatrix
+
+variable {n m ι : Type*} [Fintype n] [DecidableEq n] [Fintype m] [Fintype ι]
+
+namespace TauCeti
+
+omit [Fintype n] [Fintype m] in
+/-- Two linear maps of `M_n(ℂ)` into `M_m(ℂ)` with the same Choi matrix are equal. -/
+@[simp]
+theorem choiMatrix_ofMatrix_inj [Finite n] {φ ψ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
+    choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix) = choiMatrix (ofMatrix.symm ∘ ψ ∘ ofMatrix) ↔
+      φ = ψ := by
+  let e : (Matrix n n ℂ →ₗ[ℂ] Matrix m m ℂ) ≃ₗ[ℂ] (CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ) :=
+    ofMatrixₗ.arrowCongr ofMatrixₗ
+  -- Transport both maps to ordinary matrices, where `choiMatrix_inj` applies.
+  have h (χ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ) :
+      ofMatrix.symm ∘ χ ∘ ofMatrix = ⇑(e.symm χ) := by
+    funext X
+    simp [e]
+  rw [h, h, choiMatrix_inj, e.symm.injective.eq_iff]
+
+/-- An `n`-positive map on `M_n(ℂ)`, `n` the number of rows, has a positive semidefinite Choi
+matrix. -/
+theorem IsNPositive.posSemidef_choiMatrix {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ}
+    (hφ : IsNPositive (Fintype.card n) φ) :
+    (choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).PosSemidef := by
+  have h := hφ.map_cstarMatrix_nonneg_of_card_le le_rfl ofMatrix_of_matrixUnit_nonneg
+  rw [← map_le_map_iff (compStarAlgEquiv ℂ n m ℂ), map_zero, nonneg_iff_posSemidef] at h
+  convert h using 1
+  ext p q
+  simp [← ofMatrix_symm_matrixUnit]
+
+/-- **Kraus decompositions.** A linear map `φ : M_n(ℂ) → M_m(ℂ)` is a Kraus map with Kraus operators
+indexed by `ι` exactly when its Choi matrix is positive semidefinite of rank at most
+`Fintype.card ι`. In particular the least number of Kraus operators of `φ` is the rank of its Choi
+matrix. -/
+theorem exists_krausMap_eq_iff {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
+    (∃ V : ι → Matrix n m ℂ, (Matrix.krausMap V).toLinearMap = φ) ↔
+      (choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).PosSemidef ∧
+        (choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).rank ≤ Fintype.card ι := by
+  rw [Matrix.posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self]
+  constructor
+  · rintro ⟨V, rfl⟩
+    exact ⟨_, (choiMatrix_krausMap V).trans
+      (choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self V)⟩
+  · rintro ⟨A, hA⟩
+    -- Unvectorize the rows of the Gram factor `A` into the transposed Kraus operators.
+    refine ⟨fun k => ((Matrix.vecLinearEquiv ℂ).symm (A k))ᵀ, choiMatrix_ofMatrix_inj.mp ?_⟩
+    rw [CompletelyPositiveMap.coe_toLinearMap, choiMatrix_krausMap,
+      choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self, hA]
+    ext p q
+    simp [Matrix.mul_apply]
+
+/-- A linear map `φ : M_n(ℂ) → M_m(ℂ)` has a positive semidefinite Choi matrix exactly when it is
+a Kraus map with `Fintype.card (n × m)` Kraus operators. -/
+theorem posSemidef_choiMatrix_iff_exists_krausMap_eq
+    {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
+    (choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).PosSemidef ↔
+      ∃ V : n × m → Matrix n m ℂ, (Matrix.krausMap V).toLinearMap = φ := by
+  rw [exists_krausMap_eq_iff, and_iff_left (Matrix.rank_le_card_width _)]
+
+/-- **Choi's theorem.** For a linear map `φ : M_n(ℂ) → M_m(ℂ)` the following are equivalent:
+`φ` is completely positive; `φ` is `n`-positive, `n` the number of rows; the Choi matrix of `φ` is
+positive semidefinite; `φ` is a Kraus map. -/
+theorem _root_.LinearMap.isNPositive_choiMatrix_tfae
+    (φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ) :
+    List.TFAE [∀ k, IsNPositive k φ, IsNPositive (Fintype.card n) φ,
+      (choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).PosSemidef,
+      ∃ V : n × m → Matrix n m ℂ, (Matrix.krausMap V).toLinearMap = φ] := by
+  tfae_have 1 → 2 := fun h => h _
+  tfae_have 2 → 3 := IsNPositive.posSemidef_choiMatrix
+  tfae_have 3 ↔ 4 := posSemidef_choiMatrix_iff_exists_krausMap_eq
+  tfae_have 4 → 1 := by
+    rintro ⟨V, rfl⟩
+    exact (Matrix.krausMap V).isNPositive
+  tfae_finish
+
+omit [DecidableEq n] in
+/-- A linear map of `M_n(ℂ)` that is `n`-positive, `n` the number of rows, is completely
+positive. -/
+theorem isNPositive_card_iff_forall_isNPositive
+    {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
+    IsNPositive (Fintype.card n) φ ↔ ∀ k, IsNPositive k φ := by
+  classical
+  exact (φ.isNPositive_choiMatrix_tfae.out 1 2).symm
+
+/-- A linear map of `M_n(ℂ)` is `n`-positive, `n` the number of rows, exactly when its Choi matrix
+is positive semidefinite. -/
+theorem isNPositive_card_iff_posSemidef_choiMatrix
+    {φ : CStarMatrix n n ℂ →ₗ[ℂ] CStarMatrix m m ℂ} :
+    IsNPositive (Fintype.card n) φ ↔ (choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).PosSemidef :=
+  φ.isNPositive_choiMatrix_tfae.out 2 3
+
+end TauCeti
+
+namespace CompletelyPositiveMap
+
+/-- The Choi matrix of a completely positive map of `M_n(ℂ)` is positive semidefinite. -/
+theorem posSemidef_choiMatrix (φ : CStarMatrix n n ℂ →CP CStarMatrix m m ℂ) :
+    (TauCeti.choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).PosSemidef :=
+  (φ.isNPositive _).posSemidef_choiMatrix
+
+/-- **Kraus decomposition** of a completely positive map `φ : M_n(ℂ) → M_m(ℂ)`, with as many
+Kraus operators as the rank of its Choi matrix; by `TauCeti.exists_krausMap_eq_iff` no Kraus
+decomposition of `φ` has fewer. -/
+theorem exists_krausMap_eq (φ : CStarMatrix n n ℂ →CP CStarMatrix m m ℂ) :
+    ∃ V : Fin (TauCeti.choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).rank → Matrix n m ℂ,
+      Matrix.krausMap V = φ := by
+  obtain ⟨V, hV⟩ := TauCeti.exists_krausMap_eq_iff (φ := φ.toLinearMap)
+    (ι := Fin (TauCeti.choiMatrix (ofMatrix.symm ∘ φ ∘ ofMatrix)).rank) |>.mpr
+    ⟨φ.posSemidef_choiMatrix, (Fintype.card_fin _).ge⟩
+  exact ⟨V, DFunLike.ext _ _ fun a => by simpa using LinearMap.congr_fun hV a⟩
+
+end CompletelyPositiveMap

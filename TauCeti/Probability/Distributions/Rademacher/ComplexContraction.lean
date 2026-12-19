@@ -119,8 +119,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_smul_le_pi_div_two_mu
     (hc : ∀ i, ‖c i‖ ≤ 1) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun ω => ∑ i, (c i * r i ω) • x i) p μ ≤
       ENNReal.ofReal (π / 2) * eLpNorm (fun ω => ∑ i, (r i ω : ℂ) • x i) p μ :=
-  eLpNorm_sum_mul_smul_le_pi_div_two_mul_of_map_units_smul_eq hr (hind.map_units_smul_eq hr hsymm)
-    x hc hp
+  eLpNorm_sum_mul_smul_le_pi_div_two_mul_of_map_units_smul_eq hr
+    (fun ε ↦ hind.map_units_smul_eq hr (ε := ε) (fun i _ ↦ hsymm i)) x hc hp
 
 /-- The `n`-th root of unity `ζⱼ = exp (2πj i / n)`, the `j`-th power of `exp (2π i / n)`. -/
 private def rootOfUnity (n : ℕ) (j : Fin n) : Circle :=

@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.Tactic.Module
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -69,10 +70,15 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   the support of the Fourier transform does not change.
 * `TauCeti.integral_norm_fourierInv_comp_sub_const`: translation preserves the `L¹` norm of the
   inverse Fourier transform.
+* `TauCeti.fourier_fourierChar_smul_comp_const_sub_smul`: modulation of a reflected,
+  translated and dilated kernel.
 * `TauCeti.fourier_fourierChar_smul`: modulation by the character `𝐞 ⟪·, c⟫` translates the
   Fourier transform by `c`.
+* `TauCeti.fourierInv_fourierChar_smul`: modulation by `𝐞 ⟪·, c⟫` translates the inverse
+  Fourier transform by `-c`.
 * `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`, and
   `TauCeti.fourier_sum_smul_const` its form for finite sums of integrable functions.
+  `TauCeti.fourierInv_smul_const` is the inverse-transform identity.
 * `Real.conj_fourier_apply`: conjugating the Fourier transform of a scalar function reflects
   and conjugates its input. `Real.star_fourierInv_apply` gives the inverse-transform identity
   for values in any complex normed space with a continuous conjugate-linear involution.
@@ -403,12 +409,25 @@ theorem fourier_fourierChar_smul (f : E → F) (c ζ : E) :
   -- On functions, `𝓕` is the Fourier integral for the pairing `innerₗ E`.
   congrFun (VectorFourier.fourierIntegral_char_smul 𝐞 volume (innerₗ E) f c) ζ
 
+/-- **Modulation and the inverse transform**: multiplying a function by the character `𝐞 ⟪·, c⟫`
+translates its inverse Fourier transform by `-c`, `𝓕⁻ (𝐞 ⟪·, c⟫ • f) x = 𝓕⁻ f (x + c)`. -/
+theorem fourierInv_fourierChar_smul (f : E → F) (c x : E) :
+    𝓕⁻ (fun ξ ↦ 𝐞 ⟪ξ, c⟫ • f ξ) x = 𝓕⁻ f (x + c) := by
+  rw [Real.fourierInv_eq_fourier_neg, fourier_fourierChar_smul, Real.fourierInv_eq_fourier_neg,
+    neg_add']
+
 /-- The Fourier transform of a scalar function times a constant vector:
 `𝓕 (f · • v) w = 𝓕 f w • v`. -/
 theorem fourier_smul_const [CompleteSpace F] (f : E → ℂ) (v : F) (w : E) :
     𝓕 (fun z ↦ f z • v) w = 𝓕 f w • v := by
   simp only [Real.fourier_eq, ← smul_assoc]
   exact integral_smul_const _ v
+
+/-- The inverse Fourier transform of a scalar function times a constant vector:
+`𝓕⁻ (f · • v) x = 𝓕⁻ f x • v`. -/
+theorem fourierInv_smul_const [CompleteSpace F] (f : E → ℂ) (v : F) (x : E) :
+    𝓕⁻ (fun ξ ↦ f ξ • v) x = 𝓕⁻ f x • v := by
+  simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const f v (-x)
 
 /-- The Fourier transform of a finite sum `∑ i ∈ s, f i · • v i` of integrable scalar functions
 times constant vectors: `𝓕 (∑ i ∈ s, f i · • v i) w = ∑ i ∈ s, 𝓕 (f i) w • v i`. -/
@@ -420,6 +439,21 @@ theorem fourier_sum_smul_const [CompleteSpace F] {ι : Type*} (s : Finset ι) {f
     (Real.fourierIntegral_convergent_iff w).2 ((hf i hi).smul_const (v i))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Real.fourier_eq, fourier_smul_const, Real.fourier_eq]
+
+/-- Modulating the reflected and rescaled kernel `x ↦ f (t - c • x)` shifts the frequency
+before the change of scale. The formula also holds at zero scale by `fourier_comp_smul`. -/
+theorem fourier_fourierChar_smul_comp_const_sub_smul (f : E → F) (c : ℝ) (t a y : E) :
+    𝓕 (fun x ↦ 𝐞 ⟪x, a⟫ • f (t - c • x)) y =
+      |c ^ finrank ℝ E|⁻¹ • 𝐞 ⟪t, c⁻¹ • (a - y)⟫ • 𝓕 f (c⁻¹ • (a - y)) := by
+  have harg (x : E) : t - c • x = (-c) • x - -t := by
+    module
+  have hfreq : (-c)⁻¹ • (y - a) = c⁻¹ • (a - y) := by
+    rw [inv_neg]
+    module
+  rw [fourier_fourierChar_smul]
+  simp_rw [harg]
+  rw [fourier_comp_smul (fun x ↦ f (x - -t)), hfreq, fourier_comp_sub_const f]
+  simp [abs_pow]
 
 /-! ### Complex conjugation -/
 

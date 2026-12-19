@@ -135,7 +135,7 @@ private theorem coe_toMul_cup_eq {a b : Kˣ} {α β : (SeparableClosure K)ˣ}
 `g s = ζ ^ m • s` with `m = n / d` for `d = [L : K]` dividing `n`. Then `g` generates `Aut(L/K)`,
 and every `σ ∈ G_K` restricts on `L` to `g ^ p` for some `p < d`; it moves `β` by `ζ ^ (m p)`, so
 the exponent of `σ β / β` with respect to `ζ` is `m p`. -/
-private theorem exists_restrictNormalHom_eq_pow_kummerLog_eq {L : Type*} [Field L] [Algebra K L]
+theorem exists_restrictNormalHom_eq_pow_kummerLog_eq {L : Type*} [Field L] [Algebra K L]
     [Normal K L] {g : L ≃ₐ[K] L} {s : L} (hd : finrank K L ∣ n)
     (hgs : g s = algebraMap K L (ζ ^ (n / finrank K L)) * s) (ι : L →ₐ[K] SeparableClosure K)
     {b : Kˣ} {β : (SeparableClosure K)ˣ} (hβs : (β : SeparableClosure K) = ι s)

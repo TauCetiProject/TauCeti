@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.CoefficientSystem.Normalized
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
 public import TauCeti.Algebra.Cluster.Seed.Word
@@ -21,7 +22,8 @@ generating chart extends to an identification of the ambient semiring with the t
 of the Laurent ring. Such charts can mutate exactly when their formal numerator is regular.
 The Laurent exchange involution identifies the new chart with the old total quotient.
 Over a commutative ring, admissibility in the zero-column directions therefore suffices for
-mutation in every direction.
+mutation in every direction. Over the group ring `ℤ[P]` of a coefficient semifield, generating
+seeds form a total class.
 -/
 
 public section
@@ -320,5 +322,33 @@ theorem IsGenerating.exists_isMutationWord [DecidableEq K] {s : Seed cC row 1 B}
     isTotal_isGenerating_admissible.isMutationWord_mutationWord ⟨s, hs, ha⟩ w⟩
 
 end CommRing
+
+section CoefficientSemifield
+
+variable {P I K F : Type*} [CoefficientSemifield P] [Fintype I] [DecidableEq I] {row : K ↪ I}
+  [Semiring F] [Algebra (MonoidAlgebra ℤ P) F]
+
+/-- Every exchange element of a generating normalized seed over `ℤ[P]` is a unit of `F`. -/
+theorem IsGenerating.isUnit_exchangeElement_ofCoefficientSemifield
+    {s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
+    (hs : s.IsGenerating) (k : K) : IsUnit (s.exchangeElement k) :=
+  (hs.isUnit_exchangeElement_iff k).mpr
+    (s.state.isRegular_exchangeNumerator_ofCoefficientSemifield k)
+
+/-- Generating normalized seeds over `ℤ[P]` form a total class. -/
+theorem isTotal_isGenerating_ofCoefficientSemifield [DecidableEq K] :
+    IsTotal {s : Seed (CoefficientSystem.ofCoefficientSemifield
+      (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F | s.IsGenerating} where
+  isUnit_exchangeElement {_} hs k := IsGenerating.isUnit_exchangeElement_ofCoefficientSemifield hs k
+  mem_of_isMutation {_ _ _} hs h := IsMutation.isGenerating h hs
+
+/-- Every finite mutation word starting at a generating normalized seed over `ℤ[P]` defines a
+reachable seed. -/
+theorem IsGenerating.exists_isMutationWord_ofCoefficientSemifield [DecidableEq K]
+    {s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
+    (hs : s.IsGenerating) (w : List K) : ∃ t, s.IsMutationWord w t :=
+  ⟨_, isTotal_isGenerating_ofCoefficientSemifield.isMutationWord_mutationWord ⟨s, hs⟩ w⟩
+
+end CoefficientSemifield
 
 end TauCeti.Seed

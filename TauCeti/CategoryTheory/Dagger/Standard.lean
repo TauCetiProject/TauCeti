@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Dagger.Basic
+public import TauCeti.CategoryTheory.Dagger.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Rescale
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
@@ -17,6 +18,10 @@ and the dagger of its evaluation. The pairing is standard if closing any endomor
 of `X` with these two cups gives the same endomorphism of the tensor unit.
 
 When `X` has scalar endomorphisms, it suffices to compare the two closures of its identity.
+
+In a dagger monoidal category, standardness is invariant under unitary transport: if the
+comparison `rightDualIso P Q` between the right duals of two exact pairings `P` and `Q` of `X`
+is unitary and `P` is standard, then so is `Q`.
 
 ## References
 
@@ -47,6 +52,35 @@ theorem isStandard_iff (P : ExactPairing X Y) :
 theorem IsStandard.coevaluation_comp_dagger {P : ExactPairing X Y} (h : P.IsStandard) :
     η_ X Y ≫ dagger (η_ X Y) = dagger (ε_ X Y) ≫ ε_ X Y := by
   simpa using h (𝟙 X)
+
+section Transport
+
+variable [DaggerMonoidalCategory C] {Y' : C}
+
+/-- Standardness transports along a unitary comparison of right duals: if `P` is standard and
+the canonical isomorphism `rightDualIso P Q` from the right dual of `P` to that of `Q` is
+unitary, then `Q` is standard. -/
+theorem IsStandard.of_isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.IsStandard)
+    (Q : ExactPairing X Y') (hT : IsUnitary (rightDualIso P Q).hom) : Q.IsStandard := by
+  -- The evaluation of `Q` is that of `P` after the dagger of the comparison.
+  have hε : dagger (rightDualIso P Q).hom ▷ X ≫ ε_ X Y = ε_ X Y' := by
+    rw [(rightDualIso P Q).dagger_hom_eq_inv_of_isUnitary hT,
+      rightDualIso_inv_whiskerRight_evaluation P Q]
+  intro f
+  rw [← coevaluation_comp_whiskerLeft_rightDualIso_hom P Q, ← hε]
+  generalize (rightDualIso P Q).hom = T at hT ⊢
+  calc
+    _ = η_ X Y ≫ f ▷ Y ≫ X ◁ (T ≫ dagger T) ≫ dagger (η_ X Y) := by
+      simp only [dagger_comp, dagger_whiskerLeft, Category.assoc,
+        MonoidalCategory.whiskerLeft_comp, whisker_exchange_assoc]
+    _ = dagger (ε_ X Y) ≫ Y ◁ f ≫ (T ≫ dagger T) ▷ X ≫ ε_ X Y := by
+      rw [hT.hom_dagger_id, MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.id_comp,
+        Category.id_comp, hP f]
+    _ = _ := by
+      simp only [dagger_comp, dagger_whiskerRight, dagger_dagger, Category.assoc,
+        comp_whiskerRight, whisker_exchange_assoc]
+
+end Transport
 
 variable [Preadditive C] [MonoidalPreadditive C]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 public import TauCeti.RingTheory.Idempotents.Corner.Grading
 public import TauCeti.RingTheory.Morita.Corner.Exact
@@ -33,6 +34,8 @@ functors of graded cyclotomic quiver Hecke algebras.
 * `IsIdempotentElem.gradedCornerFunctor`: the functor `M ↦ eM` on graded modules.
 * `IsIdempotentElem.gradedCornerFunctorCompToModuleCatIso`: forgetting the grading of `eM` gives
   the ungraded corner of the underlying module.
+* `IsIdempotentElem.gradedCornerShiftIso`: the graded corner functor commutes with the grading
+  shifts.
 
 ## Main results
 
@@ -139,6 +142,36 @@ instance : (he.gradedCornerFunctor.{v} he₀).Linear k where
     ext x
     rfl
 
+/-- The graded corner functor commutes with the grading shift `M ↦ M{n}`: both composites send
+`M` to `eM` with its grading shifted by `n`, so the components are identities. -/
+def gradedCornerShiftIso (n : ℤ) :
+    shiftFunctor n ⋙ he.gradedCornerFunctor.{v} he₀ ≅
+      he.gradedCornerFunctor.{v} he₀ ⋙ shiftFunctor n :=
+  NatIso.ofComponents
+    (fun M ↦ isoMk (LinearEquiv.refl he.Corner (he.gradedCornerObj he₀ M)) fun p _ ↦
+      ((he.mem_gradedCornerObj_piece_iff he₀ _).trans (mem_shiftObj_piece_iff M n p _)).trans
+        (((he.mem_gradedCornerObj_piece_iff he₀ M).symm).trans
+          (mem_shiftObj_piece_iff _ n p _).symm))
+    fun _ ↦ rfl
+
+/-- The components of `IsIdempotentElem.gradedCornerShiftIso` are identities. -/
+@[simp]
+theorem gradedCornerShiftIso_hom_app_hom (n : ℤ) (M : GradedModuleCat.{v} 𝒜) :
+    ((he.gradedCornerShiftIso he₀ n).hom.app M).hom = LinearMap.id :=
+  (rfl)
+
+/-- The inverse components of `IsIdempotentElem.gradedCornerShiftIso` are identities. -/
+@[simp]
+theorem gradedCornerShiftIso_inv_app_hom (n : ℤ) (M : GradedModuleCat.{v} 𝒜) :
+    ((he.gradedCornerShiftIso he₀ n).inv.app M).hom = LinearMap.id :=
+  (rfl)
+
+/-- The graded corner module `eM` of a module `M` finite over `k` is finite over `k`, being the
+image of `M` under multiplication by `e`. -/
+instance (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M] :
+    Module.Finite k ((he.gradedCornerFunctor he₀).obj M) :=
+  inferInstanceAs (Module.Finite k ↥(e • (⊤ : Submodule k M)))
+
 /-- The graded corner module and the ungraded corner of `M` have the same elements: `eM` as a
 `k`-submodule and as an additive subgroup. -/
 def gradedCornerObjLinearEquiv (M : GradedModuleCat.{v} 𝒜) :
@@ -206,5 +239,83 @@ instance : Limits.PreservesFiniteLimits (he.gradedCornerFunctor.{v} he₀) :=
 instance : Limits.PreservesFiniteColimits (he.gradedCornerFunctor.{v} he₀) :=
   (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
     (he.gradedCornerFunctorCompToModuleCatIso he₀)).2
+
+section ChangeScalars
+
+variable {B : Type*} [Ring B] [Algebra k B] {ℬ : ℤ → Submodule k B}
+  {e' : B} (he' : IsIdempotentElem e') (f : A →ₐ[k] B)
+  (hf : ∀ ⦃p : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 p → f a ∈ ℬ p) (heq : f e = e')
+
+/-- Taking an idempotent corner before or after restriction of scalars keeps the same
+ambient vectors, with the corner scalar action transported by the induced corner map. -/
+def gradedCornerRestrictScalarsLinearEquiv (M : GradedModuleCat.{v} ℬ) :
+    he.gradedCornerObj he₀ ((restrictScalars f hf).obj M) ≃ₗ[he.Corner]
+      (restrictScalars (he.cornerAlgHom he' f heq)
+        (fun _ _ ha ↦ he.cornerAlgHom_mem_grading he' f hf heq ha)).obj
+          (he'.gradedCornerObj (heq ▸ hf he₀) M) where
+  toFun x := ⟨x.val, he'.mem_smul_top_iff_smul_eq_self.2 (by
+    rw [← heq]
+    exact he.smul_eq_self_of_mem_smul_top x.property)⟩
+  invFun y := ⟨y.val, he.mem_smul_top_iff_smul_eq_self.2 (by
+    -- Name the ambient carrier: rewriting inside the restricted subtype cannot infer its action.
+    change f e • (y.val : M) = y.val
+    rw [heq]
+    exact he'.smul_eq_self_of_mem_smul_top y.property)⟩
+  map_add' _ _ := Subtype.ext rfl
+  map_smul' a x := Subtype.ext (by
+    -- Both corner actions use ambient values; specify the carrier to avoid the restricted action.
+    change @SMul.smul B M _ (f a.val) x.val =
+      @SMul.smul B M _ (he.cornerAlgHom he' f heq a).val x.val
+    rw [val_cornerAlgHom_apply])
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := Subtype.ext rfl
+
+/-- The corner change-of-scalars comparison fixes ambient vectors. -/
+@[simp]
+theorem coe_gradedCornerRestrictScalarsLinearEquiv_apply (M : GradedModuleCat.{v} ℬ) (x) :
+    (he.gradedCornerRestrictScalarsLinearEquiv he₀ he' f hf heq M x).val = x.val := by
+  simp only [gradedCornerRestrictScalarsLinearEquiv]
+  rfl
+
+/-- The inverse corner change-of-scalars comparison fixes ambient vectors. -/
+@[simp]
+theorem coe_gradedCornerRestrictScalarsLinearEquiv_symm_apply (M : GradedModuleCat.{v} ℬ) (x) :
+    ((he.gradedCornerRestrictScalarsLinearEquiv he₀ he' f hf heq M).symm x).val = x.val := by
+  simp only [gradedCornerRestrictScalarsLinearEquiv]
+  rfl
+
+/-- Taking a degree-zero corner commutes with restriction along a graded algebra map that
+carries its idempotent to the target idempotent. Both components keep ambient vectors. -/
+def gradedCornerRestrictScalarsIso :
+    restrictScalars f hf ⋙ he.gradedCornerFunctor he₀ ≅
+      he'.gradedCornerFunctor (heq ▸ hf he₀) ⋙
+        restrictScalars (he.cornerAlgHom he' f heq)
+          (fun _ _ ha ↦ he.cornerAlgHom_mem_grading he' f hf heq ha) :=
+  NatIso.ofComponents
+    (fun M ↦ isoMk (he.gradedCornerRestrictScalarsLinearEquiv he₀ he' f hf heq M)
+      fun p x ↦ (he.mem_gradedCornerObj_piece_iff he₀ _).trans <|
+        (Iff.of_eq (congrArg (fun z : M ↦ z ∈ M.grading.piece p)
+          (he.coe_gradedCornerRestrictScalarsLinearEquiv_apply he₀ he' f hf heq M x))).symm.trans
+            (he'.mem_gradedCornerObj_piece_iff (heq ▸ hf he₀) M).symm) fun _ ↦ by
+        ext x
+        rfl
+
+/-- The components of the corner change-of-scalars comparison are the linear equivalences
+`gradedCornerRestrictScalarsLinearEquiv`. -/
+@[simp]
+theorem gradedCornerRestrictScalarsIso_hom_app_hom (M : GradedModuleCat.{v} ℬ) :
+    ((he.gradedCornerRestrictScalarsIso he₀ he' f hf heq).hom.app M).hom =
+      (he.gradedCornerRestrictScalarsLinearEquiv he₀ he' f hf heq M).toLinearMap :=
+  (rfl)
+
+/-- The inverse components of the corner change-of-scalars comparison are the inverse linear
+equivalences. -/
+@[simp]
+theorem gradedCornerRestrictScalarsIso_inv_app_hom (M : GradedModuleCat.{v} ℬ) :
+    ((he.gradedCornerRestrictScalarsIso he₀ he' f hf heq).inv.app M).hom =
+      (he.gradedCornerRestrictScalarsLinearEquiv he₀ he' f hf heq M).symm.toLinearMap :=
+  (rfl)
+
+end ChangeScalars
 
 end IsIdempotentElem

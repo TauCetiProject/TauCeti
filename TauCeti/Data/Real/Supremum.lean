@@ -12,7 +12,8 @@ import Mathlib.Tactic.Linarith
 # Uniform perturbations of real suprema
 
 A uniform pointwise bound on the difference of two functions bounds the difference of their
-suprema even when the domain is empty or the functions are unbounded above.
+suprema even when the domain is empty or the functions are unbounded above. The bound can be
+expressed using either one-sided differences or their absolute value.
 -/
 
 public section
@@ -40,5 +41,15 @@ theorem abs_sSup_image_sub_sSup_image_le {W : Type*} {U : Set W} {F G : W → �
   · have hF : ¬BddAbove (F '' U) := fun hF ↦ hG ⟨_, ub hGF hF⟩
     rw [Real.sSup_of_not_bddAbove hF, Real.sSup_of_not_bddAbove hG]
     simpa using hc
+
+/-- If `0 ≤ c` and `|F - G| ≤ c` on `U`, the suprema of `F` and `G` over `U` differ by at most
+`c`. -/
+theorem abs_sSup_image_sub_sSup_image_le_of_abs_le {W : Type*} {U : Set W} {F G : W → ℝ} {c : ℝ}
+    (hc : 0 ≤ c) (h : ∀ u ∈ U, |F u - G u| ≤ c) : |sSup (F '' U) - sSup (G '' U)| ≤ c := by
+  apply abs_sSup_image_sub_sSup_image_le hc
+  · intro u hu
+    exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).1
+  · intro u hu
+    exact sub_le_iff_le_add'.1 (abs_sub_le_iff.1 (h u hu)).2
 
 end Real

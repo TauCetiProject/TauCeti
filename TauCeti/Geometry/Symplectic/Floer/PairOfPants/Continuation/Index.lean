@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Topology.UniformSpace.UniformConvergence.Translate
 
 /-!
 # Index additivity for a continuation cylinder glued into an end of a pair of pants
@@ -123,9 +124,8 @@ theorem floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_eq
         u z := by
   have hev : preglueEnd q x u v R =ᶠ[𝓝 z] u := by
     filter_upwards [(continuousAt_fst_positiveEndCoord q (Puncture.ne_endCenter hz q)).eventually_lt
-      continuousAt_const h, isOpen_thricePuncturedSphereReal.mem_nhds hz] with w hw hwS
-    exact preglueEnd_eq_of_fst_positiveEndCoord_le hT₀ hux hvx hR (Puncture.ne_endCenter hwS q)
-      hw.le
+      continuousAt_const h] with w hw
+    exact preglueEnd_eq_of_fst_positiveEndCoord_le hT₀ hux hvx hR hw.le
   have hσ : q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤
       (fun _ : Puncture ↦ 2 * R) q := by
     rw [← fst_positiveEndCoord]
@@ -189,32 +189,6 @@ theorem floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_co
   simp only [hadd, hJ]
   rw [ω.floerLinearizationCoeff_congr_data _
     (J' := fun w _ ↦ (Jq w.2).toLinearMap.toContinuousLinearMap) (by simp only [hJ]) rfl rfl]
-
-/-- **Fields that agree up to the translation by `2R`.** Let `M` and `N` be fields on the strip
-such that, for every `R ≥ T₀ + 1`, `M(s, t) = N(s - 2R, t)` whenever `T₀ < s < 2R`. Then `M(s, ·)`
-as `s → ∞` and `N(s, ·)` as `s → -∞` are eventually the field `N(-T₀ - 2, ·)`, so both converge
-to it uniformly. -/
-private theorem tendstoUniformlyOn_of_eq_translate {E : Type*} [PseudoMetricSpace E]
-    (hT₀ : 0 ≤ T₀) {M N : ℝ × ℝ → E}
-    (h : ∀ R, T₀ + 1 ≤ R → ∀ ζ : ℝ × ℝ, T₀ < ζ.1 → ζ.1 < 2 * R → M ζ = N (ζ.1 - 2 * R, ζ.2)) :
-    TendstoUniformlyOn (fun s t ↦ M (s, t)) (fun t ↦ N (-T₀ - 2, t)) atTop (Icc 0 1) ∧
-      TendstoUniformlyOn (Function.curry N) (fun t ↦ N (-T₀ - 2, t)) atBot (Icc 0 1) := by
-  -- `N(σ, t)` for `σ ≤ -T₀ - 1` is `M(T₀ + 1, t)`, with `R = (T₀ + 1 - σ) / 2`.
-  have hconst (σ : ℝ) (hσ : σ ≤ -T₀ - 1) (t : ℝ) : N (σ, t) = M (T₀ + 1, t) := by
-    rw [h ((T₀ + 1 - σ) / 2) (by linarith) (T₀ + 1, t) (by dsimp only; linarith)
-      (by dsimp only; linarith)]
-    congr 2
-    dsimp only
-    ring
-  refine ⟨Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_,
-    Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_⟩
-  · filter_upwards [eventually_gt_atTop T₀] with s hs t _
-    rw [h ((s + T₀ + 2) / 2) (by linarith) (s, t) hs (by dsimp only; linarith),
-      show (s, t).1 - 2 * ((s + T₀ + 2) / 2) = -T₀ - 2 by dsimp only; ring, dist_self]
-    exact hε
-  · filter_upwards [eventually_le_atBot (-T₀ - 2)] with σ hσ t _
-    rw [Function.curry_apply, hconst σ (by linarith), hconst (-T₀ - 2) (by linarith), dist_self]
-    exact hε
 
 /-- **The coefficient field along the pre-glued pair of pants is essentially bounded.** Let the
 inner and outer Hamiltonians be period-one, jointly `C²` and agree on every end other than `q`,

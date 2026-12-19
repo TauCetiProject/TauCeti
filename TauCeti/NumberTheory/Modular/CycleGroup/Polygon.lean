@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Bisector.Geometry
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.Algebra.Order.BigOperators.Group.List
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.UpperHalfPlane.SemicircleHeight
 
 /-!
 # The Ford polygon of a digit cycle
@@ -82,11 +83,6 @@ def cyclePolygon (n : List ℕ) : Set ℍ :=
 
 variable {n : List ℕ} {z : ℍ}
 
-/-- The squared Euclidean distance from `z` to a natural-number centre `N`, in coordinates. -/
-private theorem normSq_coe_sub_natCast (z : ℍ) (N : ℕ) :
-    Complex.normSq ((z : ℂ) - N) = (z.re - N) ^ 2 + z.im ^ 2 := by
-  rw [← Complex.ofReal_natCast, Complex.normSq_sub_ofReal, coe_re, coe_im]
-
 /-- Membership in the Ford polygon is the strip condition together with the `ℓ + 1`
 exterior-disc inequalities. -/
 @[simp]
@@ -145,18 +141,13 @@ theorem disjoint_setOf_normSq_sub_take_sum_le_one (hn : ∀ a ∈ n, 2 ≤ a) {j
     (hj : j ≤ n.length) (hk : k ≤ n.length) :
     Disjoint {z : ℍ | Complex.normSq ((z : ℂ) - ((n.take j).sum : ℂ)) ≤ 1}
       {z : ℍ | Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) ≤ 1} := by
-  -- Points within distance `1` of two real centres force the centres to be less than `2` apart.
-  have key {a b : ℕ} (hab : a + 2 ≤ b) (z : ℍ)
-      (ha : Complex.normSq ((z : ℂ) - (a : ℂ)) ≤ 1)
-      (hb : Complex.normSq ((z : ℂ) - (b : ℂ)) ≤ 1) : False := by
-    have hab' : (a : ℝ) + 2 ≤ b := by exact_mod_cast hab
-    rw [normSq_coe_sub_natCast] at ha hb
-    nlinarith [z.im_pos, sq_nonneg (z.re - a + (z.re - b))]
-  rw [Set.disjoint_left]
-  intro z hzj hzk
-  rcases hjk.lt_or_gt with h | h
-  · exact key (List.sum_take_add_le_sum_take hn h (h.trans_le hk)) z hzj hzk
-  · exact key (List.sum_take_add_le_sum_take hn h (h.trans_le hj)) z hzk hzj
+  have hsep : ((n.take j).sum : ℝ) + 2 ≤ (n.take k).sum ∨
+      ((n.take k).sum : ℝ) + 2 ≤ (n.take j).sum := by
+    rcases hjk.lt_or_gt with h | h
+    · exact Or.inl (by exact_mod_cast List.sum_take_add_le_sum_take hn h (h.trans_le hk))
+    · exact Or.inr (by exact_mod_cast List.sum_take_add_le_sum_take hn h (h.trans_le hj))
+  simpa only [Complex.ofReal_natCast] using
+    TauCeti.UpperHalfPlane.disjoint_setOf_normSq_sub_le_one hsep
 
 /-- If every digit is at least `2`, a point of the strip `0 ≤ Re z ≤ m` on the unit circle about
 a prefix sum `N_i` lies in the Ford polygon: the other centres are at least `2` away from `N_i`. -/
@@ -176,8 +167,8 @@ polygon. -/
 theorem mem_cyclePolygon_of_one_le_im (h0 : 0 ≤ z.re) (hm : z.re ≤ (n.sum : ℝ))
     (him : 1 ≤ z.im) : z ∈ cyclePolygon n := by
   refine mem_cyclePolygon.2 ⟨h0, hm, fun k _ ↦ ?_⟩
-  rw [normSq_coe_sub_natCast]
-  nlinarith [sq_nonneg (z.re - (n.take k).sum)]
+  simpa only [Complex.ofReal_natCast] using
+    TauCeti.UpperHalfPlane.one_le_normSq_sub_of_one_le_im him ((n.take k).sum : ℝ)
 
 /-- The points `N_k + i` lie in the Ford polygon, for every prefix sum `N_k`. -/
 theorem take_sum_vadd_I_mem_cyclePolygon (k : ℕ) :
@@ -252,7 +243,7 @@ theorem mem_cyclePolygon_of_re_mem_Icc {k : ℕ}
   have hsum : ((n.take (k + 1)).sum : ℝ) ≤ n.sum := by
     exact_mod_cast (List.take_sublist (k + 1) n).sum_le_sum fun _ _ ↦ Nat.zero_le _
   refine mem_cyclePolygon.2 ⟨by linarith, by linarith, fun j _ ↦ ?_⟩
-  rw [normSq_coe_sub_natCast]
+  rw [Complex.normSq_sub_natCast, coe_re, coe_im]
   -- The centre `N_j` lies at or left of `N_k`, or at or right of `N_{k+1}`.
   have hgap : 1 ≤ (z.re - (n.take j).sum) ^ 2 := by
     rcases le_or_gt j k with hjk | hjk

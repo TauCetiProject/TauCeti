@@ -45,9 +45,9 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
 * `Δ(g⁻¹) = det g · Δ(g)` and `Δ(gᵀ) = Δ(g)`;
 * `Δ(σ g) = σ Δ(g)` for a ring homomorphism `σ : 𝔸_f(E) → 𝔸_f(L)` carrying `Ô_E` into `Ô_L`,
   such as conjugation;
-* `Δ` is multiplicative on block-diagonal matrices, and on products `a b` where `a` is `1`
-  along `1 - e` and `b` is `1` along `e`, for an idempotent `e` of `𝔸_f`: for instance `a`
-  supported at a set `S` of finite places and `b` supported off `S`.
+* `Δ` is invariant under reindexing, and multiplicative on block-diagonal matrices and on
+  products `a b` where `a` is `1` along `1 - e` and `b` is `1` along `e`, for an idempotent `e` of
+  `𝔸_f`: for instance `a` supported at a set `S` of finite places and `b` supported off `S`.
 
 ## Main declarations
 
@@ -62,7 +62,9 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `u`), `Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier` (`Δ_χ(g) = χ(det u)`),
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
   `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_transpose`,
-  `glMultiplier_map`, `glMultiplier_fromBlocksGL` and `glMultiplier_cutGL_mul_cutGL_one_sub`.
+  `glMultiplier_map`, `glMultiplier_reindexGL`, `glMultiplier_fromBlocksGL` and
+  `glMultiplier_cutGL_mul_cutGL_one_sub`, with its Weil-data-free index form
+  `relIndex_comap_cutGL_mul_cutGL_one_sub`.
 
 ## References
 
@@ -293,6 +295,13 @@ theorem glMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁ 
   ext
   simp [val_det_apply, det_fromBlocks_zero₂₁]
 
+/-- **Invariance under reindexing.** -/
+@[simp]
+theorem glMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (g : GL n 𝔸ᶠ[E]) : glMultiplier (e.reindexGL 𝔸ᶠ[E] g) = glMultiplier g := by
+  obtain ⟨u, hu⟩ := exists_isSaturating g
+  rw [(hu.reindexGL e).glMultiplier_eq, hu.glMultiplier_eq, Equiv.det_reindexGL]
+
 /-- **Multiplicativity along complementary idempotents.** For an idempotent `e` of `𝔸_f`, the
 multiplier of `a b`, where `a` is `g₁` along `e` and `1` along `1 - e` and `b` is `1` along `e` and
 `g₂` along `1 - e`, is `Δ(a) Δ(b)`. For the idempotent `e` that is `1` at the places of a set `S`
@@ -312,5 +321,27 @@ theorem glMultiplier_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempotent
   simp only [map_one, mul_one, one_mul] at h₁ h₂
   rw [(hu₁.cutGL_mul_cutGL_one_sub he heS hu₂).glMultiplier_eq, h₁.glMultiplier_eq,
     h₂.glMultiplier_eq, map_mul, QuotientGroup.mk_mul]
+
+/-- **The lattice index along complementary idempotents.** For `a`, `b` as in
+`glMultiplier_cutGL_mul_cutGL_one_sub`, `[Ôⁿ : Ôⁿ ∩ (ab)⁻¹Ôⁿ]` is the product of their indices. -/
+theorem relIndex_comap_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempotentElem e)
+    (g₁ g₂ : GL n 𝔸ᶠ[E]) :
+    ((piIntegralAdeles (𝓞 E) E n).comap (((he.cutGL g₁ * he.one_sub.cutGL g₂ : GL n 𝔸ᶠ[E]) :
+      Matrix n n 𝔸ᶠ[E])).mulVecLin.toAddMonoidHom).relIndex (piIntegralAdeles (𝓞 E) E n) =
+      ((piIntegralAdeles (𝓞 E) E n).comap ((he.cutGL g₁ : GL n 𝔸ᶠ[E]) :
+        Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).relIndex (piIntegralAdeles (𝓞 E) E n) *
+      ((piIntegralAdeles (𝓞 E) E n).comap ((he.one_sub.cutGL g₂ : GL n 𝔸ᶠ[E]) :
+        Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).relIndex (piIntegralAdeles (𝓞 E) E n) := by
+  obtain ⟨u₁, hu₁⟩ := exists_isSaturating g₁
+  obtain ⟨u₂, hu₂⟩ := exists_isSaturating g₂
+  have heS := mem_integralAdeles_of_isIdempotentElem he
+  have h_one : IsSaturating (integralAdeles (𝓞 E) E) (1 : GL n 𝔸ᶠ[E]) 1 :=
+    isSaturating_one_of_mem (by rw [Units.val_one]; exact one_mem _)
+  have h₁ := (hu₁.cutGL_mul_cutGL_one_sub he heS h_one).genIndex_det_eq_relIndex_comap
+  have h₂ := (h_one.cutGL_mul_cutGL_one_sub he heS hu₂).genIndex_det_eq_relIndex_comap
+  simp only [map_one, mul_one, one_mul] at h₁ h₂
+  have h := (hu₁.cutGL_mul_cutGL_one_sub he heS hu₂).genIndex_det_eq_relIndex_comap
+  rw [map_mul, Units.val_mul, map_mul, h₁, h₂] at h
+  exact_mod_cast h.symm
 
 end NumberField.FiniteAdeleRing

@@ -580,11 +580,11 @@ theorem IsHillSolution.exists_eq_smul_add_smul (hu : IsHillSolution Q lam u)
     field_simp
     ring
 
-/-- Two nonzero Hill solutions with distinct multipliers along the same shift have nonzero
-Wronskian. -/
+/-- Two nonzero Hill solutions with distinct multipliers along the same map `f` (for instance a
+shift `x ↦ x + T` or a reflection) have nonzero Wronskian. -/
 theorem IsHillSolution.wronskian_ne_zero_of_ne (hQ : Continuous Q) (hu : IsHillSolution Q lam u)
-    (hw : IsHillSolution Q lam w) (hu0 : u ≠ 0) (hw0 : w ≠ 0) {T : ℝ} {ρ σ : ℂ} (hρσ : ρ ≠ σ)
-    (hmu : ∀ x, u (x + T) = ρ * u x) (hmw : ∀ x, w (x + T) = σ * w x) :
+    (hw : IsHillSolution Q lam w) (hu0 : u ≠ 0) (hw0 : w ≠ 0) {f : ℝ → ℝ} {ρ σ : ℂ} (hρσ : ρ ≠ σ)
+    (hmu : ∀ x, u (f x) = ρ * u x) (hmw : ∀ x, w (f x) = σ * w x) :
     u 0 * deriv w 0 - deriv u 0 * w 0 ≠ 0 := by
   intro hW
   obtain ⟨k, rfl⟩ := hu.exists_eq_smul_of_wronskian_eq_zero hQ hw hu0 hW
