@@ -47,6 +47,13 @@ For `B = R⸨t⸩` and `D = d/dt` this is the infinitesimal gauge action `A ↦ 
 the loop algebra `𝔤⸨t⸩` on connections `d + A dt` on the punctured formal disc, computed with
 coefficients in `R⸨t⸩[ε]`.
 
+The adjoint connection is covariant for the gauge action: `Ad g` carries the adjoint connection
+of `D + A` to that of `D + g · A`, `∇_{g · A} (Ad g x) = Ad g (∇_A x)`
+(`Derivation.adConnection_pointGauge_adDerivation`). For `A = 0` this measures the failure of
+`Ad g` to commute with `D`: `(Ad g x)′ = Ad g x′ + [dlog g, Ad g x]`
+(`Derivation.tangentDeriv_adDerivation`). For loops this is the Maurer–Cartan equation behind the
+action of the loop group on the affine Kac–Moody algebra.
+
 ## Main definitions
 
 * `Derivation.tangentDeriv D`: the derivative `x ↦ D ∘ x` of tangent vectors along `D`.
@@ -60,6 +67,8 @@ coefficients in `R⸨t⸩[ε]`.
 * `Derivation.pointGauge_dualNumberPoint`: the infinitesimal gauge action is `-∇_ad`.
 * `Derivation.dualNumberPoint_mem_pointGaugeStabilizer_iff`: `1 + ε x` fixes `A` exactly when
   `∇_ad x = 0`.
+* `Derivation.adConnection_pointGauge_adDerivation`: gauge covariance of the adjoint connection.
+* `Derivation.tangentDeriv_adDerivation`: `(Ad g x)′ = Ad g x′ + [dlog g, Ad g x]`.
 
 ## References
 
@@ -337,5 +346,77 @@ theorem coe_kerAdConnectionMulEquivStabilizer_apply
   (rfl)
 
 end InfinitesimalGauge
+
+section GaugeCovariance
+
+/-- **Gauge covariance of the adjoint connection.** The adjoint action of `g ∈ G(B)` carries the
+adjoint connection of `D + A` to that of its gauge transform `g · A = Ad g A - dlog g`:
+`∇_{g · A} (Ad g x) = Ad g (∇_A x)`. -/
+theorem adConnection_pointGauge_adDerivation (g : WithConv (H →ₐ[R] B))
+    (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.adConnection (D.pointGauge g A)
+        (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x) =
+      adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)
+        (D.adConnection A x) := by
+  have hGGi : toConv g.ofConv.toLinearMap * toConv (g⁻¹).ofConv.toLinearMap = 1 :=
+    WithConv.algHom_toConv_mul_toConv_inv g
+  have hGiG (y : WithConv (H →ₗ[R] B)) :
+      toConv (g⁻¹).ofConv.toLinearMap * (toConv g.ofConv.toLinearMap * y) = y := by
+    rw [← mul_assoc, WithConv.algHom_toConv_inv_mul_toConv g, one_mul]
+  -- `D` kills the identity point, whose values are scalars.
+  have hD1 : toConv ((D : B →ₗ[R] B) ∘ₗ (1 : WithConv (H →ₗ[R] B)).ofConv) = 0 := by
+    refine ofConv_injective (LinearMap.ext fun a => ?_)
+    simp [LinearMap.convOne_apply]
+  -- Differentiating `g ⋆ g⁻¹ = 1` gives `D ∘ g⁻¹ = -(g⁻¹ ⋆ (D ∘ g) ⋆ g⁻¹)`.
+  have hDGi : toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap) =
+      -(toConv (g⁻¹).ofConv.toLinearMap * (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
+        toConv (g⁻¹).ofConv.toLinearMap)) := by
+    have h := Derivation.toConv_comp_convMul D (toConv g.ofConv.toLinearMap)
+      (toConv (g⁻¹).ofConv.toLinearMap)
+    rw [hGGi, hD1, ofConv_toConv, ofConv_toConv] at h
+    rw [← hGiG (toConv ((D : B →ₗ[R] B) ∘ₗ (g⁻¹).ofConv.toLinearMap)),
+      eq_neg_of_add_eq_zero_right h.symm, mul_neg]
+  have hAd (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+      (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
+          ↑(adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) y) =
+        (toConv g.ofConv.toLinearMap *
+          toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
+            (y : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) *
+          toConv (g⁻¹).ofConv.toLinearMap).ofConv := by
+    rw [← toConv_algEquivSelf_comp_adDerivation, ofConv_toConv]
+  have key : toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
+        (D.adConnection (D.pointGauge g A)
+          (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x) :
+            H →ₗ[R] Bialgebra.CounitAlgebra R H B)) =
+      toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
+        (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)
+          (D.adConnection A x) : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) := by
+    conv_rhs => rw [toConv_algEquivSelf_comp_adDerivation, toConv_algEquivSelf_comp_adConnection]
+    rw [toConv_algEquivSelf_comp_adConnection, pointGauge_def, Derivation.coe_sub_linearMap,
+      LinearMap.comp_sub, toConv_sub, toConv_algEquivSelf_comp_pointRightLogDeriv, hAd, hAd,
+      ofConv_toConv, Derivation.toConv_comp_convMul, ofConv_toConv,
+      Derivation.toConv_comp_convMul, hDGi]
+    -- Both sides are now words in `g`, `g⁻¹`, `D ∘ g` and the coefficients of `A` and `x`.
+    simp only [toConv_ofConv, mul_add, add_mul, mul_sub, sub_mul, mul_neg, mul_assoc, hGiG]
+    abel
+  exact Derivation.ext fun a => (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+    (LinearMap.congr_fun (congrArg ofConv key) a)
+
+/-- **The derivative of an adjoint transform.** For a point `g ∈ G(B)` and a tangent vector `x`,
+`(Ad g x)′ = Ad g x′ + [dlog g, Ad g x]`: the adjoint action fails to commute with `D` by the
+adjoint action of the logarithmic derivative `dlog g = (D g) g⁻¹`. This is the case `A = 0` of the
+gauge covariance `Derivation.adConnection_pointGauge_adDerivation`. -/
+theorem tangentDeriv_adDerivation (g : WithConv (H →ₐ[R] B))
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    D.tangentDeriv (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x) =
+      adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)
+          (D.tangentDeriv x) +
+        ⁅D.pointRightLogDeriv g,
+          adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x⁆ := by
+  have h := D.adConnection_pointGauge_adDerivation g 0 x
+  rw [pointGauge_zero, adConnection_zero, adConnection_apply, neg_lie] at h
+  rw [← h, neg_add_cancel_right]
+
+end GaugeCovariance
 
 end Derivation

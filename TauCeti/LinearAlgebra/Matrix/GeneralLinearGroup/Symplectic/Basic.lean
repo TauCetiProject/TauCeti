@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 -- `GLSymplectic.upperUnipotent` is built from `Matrix.upperBlockGL`, which its compiled body uses.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -424,8 +425,7 @@ theorem JFin_mul_self : JFin m R * JFin m R = -1 := by
 through the reindexing. -/
 @[simp]
 theorem JFin_transpose : (JFin m R)ᵀ = -JFin m R := by
-  rw [JFin, Matrix.transpose_submatrix, Matrix.J_transpose, Matrix.submatrix_neg, Pi.neg_apply,
-    Pi.neg_apply]
+  exact Matrix.transpose_submatrix_of_transpose_eq_neg (Matrix.J_transpose (Fin m) R) _
 
 /-- The transported alternating form is orthogonal: `J Jᵀ = -J J = 1`. -/
 theorem JFin_mem_orthogonalGroup : JFin m R ∈ orthogonalGroup (Fin (m + m)) R := by
@@ -526,6 +526,11 @@ def GLSymplecticFin : Subgroup (GL (Fin (m + m)) R) :=
 namespace GLSymplecticFin
 
 variable {m R}
+
+/-- The symplectic group in rank zero is trivial over every commutative ring. -/
+theorem subsingleton_zero (R : Type u) [CommRing R] : Subsingleton (GLSymplecticFin 0 R) := by
+  have : Subsingleton (Matrix.GeneralLinearGroup (Fin 0) R) := Units.val_injective.subsingleton
+  exact Subtype.val_injective.subsingleton (α := GLSymplecticFin 0 R)
 
 /-- Membership in the `Fin`-indexed symplectic subgroup is membership of the reindexed matrix in
 `GLSymplectic`. -/
