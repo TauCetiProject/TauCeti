@@ -76,15 +76,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [DistribMulAction K V] [SMulCommClass K ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) (⊤ : ℕ∞) K V]
   {ω : SymplecticForm V}
 
-omit [FiniteDimensional ℝ E] [LieGroup I (⊤ : ℕ∞) K] [FiniteDimensional ℝ V]
-  [SMulCommClass K ℝ V] in
-include I in
-variable (I K V) in
-/-- A smooth action is continuous. This is the instance the cone results below need; it cannot be
-a local instance, as the model `I` is not determined by `ContinuousSMul K V`. -/
-private theorem continuousSMul_of_contMDiffSMul : ContinuousSMul K V :=
-  ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞)
-
 variable (hω : ∀ (k : K) (u w : V), ω (k • u) (k • w) = ω u w)
 
 include hω in
@@ -107,7 +98,7 @@ degree two, and `‖v‖_K = sup_k ‖k • v‖` is a cone gauge on it. -/
 theorem isConeGauge_orbitSupNorm_linearActionZeroLevel :
     ((ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction
       0).IsConeGauge (orbitSupNorm K) :=
-  haveI := continuousSMul_of_contMDiffSMul I K V
+  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := K) (M := V) (⊤ : ℕ∞)
   have hmem {v : V} :=
     (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).mem_orbitPreimageSubMulAction_zero
       (x := v)
@@ -132,7 +123,7 @@ def linearActionZeroLevelHomeomorphOpenCone :
         ((ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction
           0) ≃ₜ
       OpenCone (orbitRel.Quotient K (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).link) :=
-  haveI := continuousSMul_of_contMDiffSMul I K V
+  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := K) (M := V) (⊤ : ℕ∞)
   (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).orbitRelQuotientHomeomorphOpenCone
     (isClosed_orbitPreimageSubMulAction_zero_linearActionMomentMap I hω)
 
@@ -145,7 +136,7 @@ theorem linearActionZeroLevelHomeomorphOpenCone_symm_mk
       Quotient.mk _ ⟨(t : ℝ) • (x : V),
         (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).nnreal_smul_mem t
           ((isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).mem_link.1 x.property).1⟩ :=
-  haveI := continuousSMul_of_contMDiffSMul I K V
+  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := K) (M := V) (⊤ : ℕ∞)
   SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone_symm_mk _ _ x t
 
 variable (I) in
@@ -154,7 +145,7 @@ variable (I) in
 theorem linearActionZeroLevelHomeomorphOpenCone_symm_apex :
     (linearActionZeroLevelHomeomorphOpenCone I hω).symm (OpenCone.apex _) =
       Quotient.mk _ ⟨0, (isConeGauge_orbitSupNorm_linearActionZeroLevel I hω).zero_mem⟩ :=
-  haveI := continuousSMul_of_contMDiffSMul I K V
+  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := K) (M := V) (⊤ : ℕ∞)
   SubMulAction.IsConeGauge.orbitRelQuotientHomeomorphOpenCone_symm_apex _ _
 
 variable (I) in
