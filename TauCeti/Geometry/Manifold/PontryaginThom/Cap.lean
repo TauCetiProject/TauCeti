@@ -341,8 +341,9 @@ theorem isIso_singularCohomologyMap_onePointThomPairIncl {C : Type*} [Category.{
 /-- **Every class of `(V, V ∖ 0)` extends to `(V⁺, V⁺ ∖ 0)`.** For a `T₁` space `V`, every class of
 `(V, V ∖ 0)` is the restriction of a class of `(V⁺, V⁺ ∖ 0)`, by excision onto the finite part of
 `V⁺` (`TauCeti.isIso_singularCohomologyMap_onePointThomPairIncl`). -/
-theorem exists_singularCohomologyMap_onePointThomPairIncl_eq {k : Type w} [CommRing k]
-    {R N : ModuleCat.{w} k} (V : Type w) [TopologicalSpace V] [T1Space V] [Zero V] {n : ℕ}
+theorem exists_singularCohomologyMap_onePointThomPairIncl_eq {C : Type*} [Category.{w} C]
+    [HasCoproducts.{w} C] [Abelian C] {R : C} {k : Type*} [Ring k] [Linear k C] {N : C}
+    (V : Type w) [TopologicalSpace V] [T1Space V] [Zero V] {n : ℕ}
     (γ : (TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularCohomology R k N n) :
     ∃ θ : (onePointThomPair V).singularCohomology R k N n,
       TopPair.singularCohomologyMap (onePointThomPairIncl V) n θ = γ :=
