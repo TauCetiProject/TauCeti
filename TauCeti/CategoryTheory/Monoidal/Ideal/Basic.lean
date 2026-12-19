@@ -69,12 +69,14 @@ theorem ext {I J : MonoidalIdeal C}
 instance : PartialOrder (MonoidalIdeal C) :=
   PartialOrder.lift toMorphismIdeal toMorphismIdeal_injective
 
-theorem le_def {I J : MonoidalIdeal C} : I ≤ J ↔ I.toMorphismIdeal ≤ J.toMorphismIdeal :=
+/-- The underlying morphism ideals are ordered as the tensor ideals are. -/
+theorem toMorphismIdeal_le_toMorphismIdeal {I J : MonoidalIdeal C} :
+    I.toMorphismIdeal ≤ J.toMorphismIdeal ↔ I ≤ J :=
   Iff.rfl
 
 /-- A tensor ideal is below another exactly when each member of the first is a member of the
 second. -/
-theorem le_iff {I J : MonoidalIdeal C} :
+theorem le_def {I J : MonoidalIdeal C} :
     I ≤ J ↔ ∀ ⦃X Y : C⦄ (f : X ⟶ Y), f ∈ I.hom X Y → f ∈ J.hom X Y :=
   Iff.rfl
 
@@ -105,8 +107,8 @@ theorem mem_sInf_hom {s : Set (MonoidalIdeal C)} {X Y : C} {f : X ⟶ Y} :
   AddSubgroup.mem_iInf.trans <| forall_congr' fun _ ↦ AddSubgroup.mem_iInf
 
 theorem isGLB_sInf (s : Set (MonoidalIdeal C)) : IsGLB s (sInf s) :=
-  ⟨fun I hI ↦ le_iff.2 fun _ _ _ hf ↦ mem_sInf_hom.1 hf I hI,
-    fun _ hJ ↦ le_iff.2 fun _ _ _ hf ↦ mem_sInf_hom.2 fun _ hI ↦ le_iff.1 (hJ hI) _ hf⟩
+  ⟨fun I hI ↦ le_def.2 fun _ _ _ hf ↦ mem_sInf_hom.1 hf I hI,
+    fun _ hJ ↦ le_def.2 fun _ _ _ hf ↦ mem_sInf_hom.2 fun _ hI ↦ le_def.1 (hJ hI) _ hf⟩
 
 /-- Tensor ideals form a complete lattice, with intersections as infima. -/
 instance : CompleteLattice (MonoidalIdeal C) :=
@@ -137,7 +139,7 @@ theorem mem_bot_hom [MonoidalPreadditive C] {X Y : C} {f : X ⟶ Y} :
         MorphismIdeal.mem_bot.2 (by simp [MorphismIdeal.mem_bot.1 hf])
       whiskerRight_mem {_ _} {_} _ hf :=
         MorphismIdeal.mem_bot.2 (by simp [MorphismIdeal.mem_bot.1 hf]) }
-  refine ⟨fun hf ↦ MorphismIdeal.mem_bot.1 <| le_iff.1 (bot_le (a := Z)) f hf,
+  refine ⟨fun hf ↦ MorphismIdeal.mem_bot.1 <| le_def.1 (bot_le (a := Z)) f hf,
     by rintro rfl; exact zero_mem _⟩
 
 variable (I : MonoidalIdeal C)
