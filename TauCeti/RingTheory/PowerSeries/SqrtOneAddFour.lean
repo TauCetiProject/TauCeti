@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.PowerSeries.Catalan
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+public import Mathlib.RingTheory.PowerSeries.Substitution
+public import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -114,5 +116,105 @@ example : coeff 3 sqrtOneAddFour = 4 := by
 
 example : coeff 4 sqrtOneAddFour = -10 := by
   simp [catalan_three]
+
+/-! ## Squares of units over fields -/
+
+/-- A nonzero square constant term lifts to a square when two is nonzero in the field. -/
+theorem isSquare_powerSeries_of_constantCoeff {k : Type*} [Field k] (h2 : (2 : k) ≠ 0)
+    {s : PowerSeries k} (h0 : constantCoeff s ≠ 0) (hs : IsSquare (constantCoeff s)) :
+    IsSquare s := by
+  obtain ⟨c, hc⟩ := hs
+  let t : PowerSeries k := (s - C (constantCoeff s)) * C ((4 * constantCoeff s)⁻¹)
+  have ht0 : constantCoeff t = 0 := by simp [t]
+  have ht : HasSubst t := HasSubst.of_constantCoeff_zero' ht0
+  let f : PowerSeries k := TauCeti.sqrtOneAddFour.map (Int.castRingHom k)
+  have hf : f ^ 2 = 1 + 4 * X := by
+    simpa only [map_pow, map_add, map_one, map_mul, map_ofNat, map_X] using
+      congrArg (PowerSeries.map (Int.castRingHom k)) TauCeti.sqrtOneAddFour_sq
+  let e : PowerSeries k →ₐ[k] PowerSeries k := substAlgHom ht
+  have he : (e f) ^ 2 = 1 + 4 * t := by
+    simpa only [map_pow, map_add, map_one, map_mul, map_ofNat, e, substAlgHom_X] using
+      congrArg e hf
+  have h4 : (4 : k) ≠ 0 := by
+    simpa only [show (2 : k) * 2 = 4 by norm_num] using mul_ne_zero h2 h2
+  have hi : C (4 * constantCoeff s) * C ((4 * constantCoeff s)⁻¹) = (1 : PowerSeries k) := by
+    rw [← map_mul, mul_inv_cancel₀ (mul_ne_zero h4 h0), map_one]
+  refine ⟨C c * e f, ?_⟩
+  calc
+    s = C (constantCoeff s) * (1 + 4 * t) := by
+      symm
+      calc
+        _ = C (constantCoeff s) +
+            (C (4 * constantCoeff s) * C ((4 * constantCoeff s)⁻¹)) *
+              (s - C (constantCoeff s)) := by
+          simp only [map_mul, map_ofNat, t]
+          ring
+        _ = s := by rw [hi]; ring
+    _ = (C c * e f) * (C c * e f) := by
+      rw [← he, hc, map_mul]
+      ring
+
+/-- A power-series unit is square exactly when its constant unit is square, away from two. -/
+theorem isSquare_powerSeries_unit_iff_constantCoeff {k : Type*} [Field k] (h2 : (2 : k) ≠ 0)
+    (u : (PowerSeries k)ˣ) :
+    IsSquare u ↔ IsSquare (Units.map constantCoeff.toMonoidHom u) := by
+  constructor
+  · exact fun hu ↦ hu.map (Units.map constantCoeff.toMonoidHom)
+  · rintro ⟨c, hc⟩
+    have h0 : constantCoeff (u : PowerSeries k) ≠ 0 :=
+      (Units.map constantCoeff.toMonoidHom u).ne_zero
+    have hs : IsSquare (constantCoeff (u : PowerSeries k)) :=
+      ⟨(c : k), congrArg Units.val hc⟩
+    obtain ⟨g, hg⟩ := isSquare_powerSeries_of_constantCoeff h2 h0 hs
+    have hu : IsUnit (g * g) := by rw [← hg]; exact u.isUnit
+    obtain ⟨v, hv⟩ := isUnit_of_mul_isUnit_left hu
+    refine ⟨v, ?_⟩
+    apply Units.ext
+    change (u : PowerSeries k) = (v : PowerSeries k) * (v : PowerSeries k)
+    simpa only [hv] using hg
+
+/-- In characteristic two, the unit 1+X has no square root. -/
+theorem not_isSquare_powerSeries_one_add_X_of_two_eq_zero {k : Type*} [Field k] (h2 : (2 : k) = 0) :
+    ¬ IsSquare (1 + X : PowerSeries k) := by
+  rintro ⟨s, hs⟩
+  have h1 : coeff 1 (s * s) = 0 := by
+    rw [← pow_two, coeff_one_pow]
+    simp only [Nat.cast_ofNat, h2, zero_mul]
+  have he := congrArg (coeff 1) hs
+  rw [h1] at he
+  simp at he
+
+/-- Every power-series unit is square exactly when the constant units are square and
+characteristic two is excluded. -/
+theorem forall_isSquare_powerSeries_units_iff {k : Type*} [Field k] :
+    (∀ u : (PowerSeries k)ˣ, IsSquare u) ↔
+      (∀ a : kˣ, IsSquare a) ∧ ringChar k ≠ 2 := by
+  constructor
+  · intro hall
+    constructor
+    · intro a
+      obtain ⟨u, hu⟩ := hall (Units.map C.toMonoidHom a)
+      refine ⟨Units.map constantCoeff.toMonoidHom u, ?_⟩
+      apply Units.ext
+      have he := congrArg (fun v : (PowerSeries k)ˣ ↦ constantCoeff (v : PowerSeries k)) hu
+      have hC : constantCoeff ((Units.map C.toMonoidHom a : (PowerSeries k)ˣ) :
+          PowerSeries k) = (a : k) := by
+        change constantCoeff (C (a : k)) = (a : k)
+        exact constantCoeff_C _
+      rw [Units.val_mul, map_mul, hC] at he
+      exact he
+    · intro hc
+      have h2 : (2 : k) = 0 := by
+        simpa only [hc, Nat.cast_ofNat] using CharP.cast_eq_zero k (ringChar k)
+      have hunit : IsUnit (1 + X : PowerSeries k) :=
+        isUnit_iff_constantCoeff.mpr (by simp)
+      obtain ⟨u, hu⟩ := hunit
+      obtain ⟨v, hv⟩ := hall u
+      apply not_isSquare_powerSeries_one_add_X_of_two_eq_zero h2
+      refine ⟨(v : PowerSeries k), ?_⟩
+      rw [← hu]
+      exact congrArg Units.val hv
+  · rintro ⟨hk, hc⟩ u
+    exact (isSquare_powerSeries_unit_iff_constantCoeff (Ring.two_ne_zero hc) u).mpr (hk _)
 
 end TauCeti
