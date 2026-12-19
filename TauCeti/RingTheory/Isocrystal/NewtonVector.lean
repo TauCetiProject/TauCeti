@@ -66,6 +66,10 @@ For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the
 * `TauCeti.IsNewtonVector.exists_int_factorial_mul_eq`: `n! νᵢ` is an integer.
 * `TauCeti.IsNewtonVector.exists_int_eq_of_card_eq_one`: a slope of multiplicity one is an
   integer.
+* `TauCeti.const_mem_admissibleNewtonVectors_iff`: for decreasing `μ`, the constant vector
+  `(c, …, c)` lies in the admissible set exactly when `n c` is the total of `μ`.
+* `TauCeti.existsUnique_const_mem_admissibleNewtonVectors`: for `n ≠ 0` and decreasing `μ`, exactly
+  one constant vector, with entries `(∑ μ) / n`, lies in the admissible set.
 * `TauCeti.finite_admissibleNewtonVectors`: for every integral vector `μ`, the Newton vectors
   `ν ≼ μ` form a finite set; for decreasing `μ` this is `B(GL_n, μ)`.
 * `TauCeti.sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff`: for Newton vectors `ν_w ≼ μ_w`,
@@ -150,6 +154,26 @@ theorem mem_admissibleNewtonVectors {μ : Fin n → ℤ} {ν : Fin n → ℚ} :
 theorem intCast_mem_admissibleNewtonVectors {μ : Fin n → ℤ} (hμ : Antitone μ) :
     (fun i ↦ (μ i : ℚ)) ∈ admissibleNewtonVectors μ :=
   ⟨isNewtonVector_intCast hμ, Dominates.refl _⟩
+
+/-- **The basic Newton vector.** For a decreasing integral vector `μ`, the constant vector
+`(c, …, c)` is a Newton vector dominated by `μ` exactly when `n c` is the total of `μ`. -/
+theorem const_mem_admissibleNewtonVectors_iff {μ : Fin n → ℤ} (hμ : Antitone μ) {c : ℚ} :
+    (fun _ : Fin n ↦ c) ∈ admissibleNewtonVectors μ ↔ n * c = ((∑ i, μ i : ℤ) : ℚ) := by
+  have hμ' : Antitone fun i ↦ (μ i : ℚ) := fun _ _ hij ↦ Int.cast_le.mpr (hμ hij)
+  rw [mem_admissibleNewtonVectors, dominates_const_iff_nsmul_eq_sum hμ', nsmul_eq_mul,
+    Int.cast_sum, isNewtonVector_const_iff]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨⟨∑ i, μ i, by simpa using h⟩, h⟩⟩
+
+/-- **The minimum of the admissible set at a fixed total.** If `n ≠ 0` and `μ` is a decreasing
+integral vector, exactly one constant vector lies in `TauCeti.admissibleNewtonVectors μ`: the
+vector with every entry `(∑ μ) / n`. -/
+theorem existsUnique_const_mem_admissibleNewtonVectors {μ : Fin n → ℤ} (hn : n ≠ 0)
+    (hμ : Antitone μ) : ∃! c : ℚ, (fun _ : Fin n ↦ c) ∈ admissibleNewtonVectors μ := by
+  have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  refine ⟨((∑ i, μ i : ℤ) : ℚ) / n, ?_, fun c hc ↦ ?_⟩
+  · exact (const_mem_admissibleNewtonVectors_iff hμ).mpr (mul_div_cancel₀ _ hn')
+  · rw [eq_div_iff hn', mul_comm]
+    exact (const_mem_admissibleNewtonVectors_iff hμ).mp hc
 
 /-- **Finiteness of the admissible set.** For every integral vector `μ`, the set of Newton
 vectors `ν ≼ μ` is finite: their coordinates lie between the last and the first coordinates of
