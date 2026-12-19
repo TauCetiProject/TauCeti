@@ -25,7 +25,7 @@ of `SetDegree`.
 
 If `A` is a noncomputable set, one of `A` and `Aᶜ`, say `X`, is not c.e.; then
 `PFun.res (fun _ => 0) X` is computable from `A`, is not partial computable, and does not compute
-`A`, because the constant `0` extends it (`TuringReducible.computablePred_of_oracle_res_const`).
+`A`, because the constant `0` extends it (`TuringReducible.computablePred_of_oracle_res`).
 So its degree lies strictly between `⊥` and the degree of `A`. Taking for `X` the complement of the
 halting set gives a degree above `⊥` that bounds no nonzero degree of a set.
 
@@ -308,7 +308,7 @@ theorem exists_toAntisymmetrization_mem_Ioo_oracle {A : Set ℕ}
       ⟨h A .rfl, h Aᶜ (Set.oracle_compl_turingReducible A)⟩)
   refine ⟨PFun.res (fun _ => 0) X, bot_lt_iff_ne_bot.2 fun h => hXre ?_, lt_of_le_of_ne
     (turingDegree_le_iff.2 ((PFun.res_const_turingReducible_oracle X 0).trans hXA))
-    fun h => hA (TuringReducible.computablePred_of_oracle_res_const (X := X) (c := 0) ?_)⟩
+    fun h => hA (TuringReducible.computablePred_of_oracle_res (Computable.const 0) (X := X) ?_)⟩
   · exact (Computable.partrec_res_iff (Computable.const 0)).1
       (toAntisymmetrization_eq_bot_iff.1 h)
   · exact turingDegree_le_iff.1 h.ge
@@ -324,7 +324,8 @@ theorem exists_bot_lt_forall_toAntisymmetrization_oracle_eq_bot_of_le :
   classical
   refine ⟨PFun.res (fun _ => 0) (∅ : Set ℕ).jumpᶜ, bot_lt_iff_ne_bot.2 fun h => ?_,
     fun B hB => toAntisymmetrization_eq_bot_iff.2 ((Set.partrec_oracle_iff B).2
-      (turingDegree_le_iff.1 hB).computablePred_of_oracle_res_const)⟩
+      (TuringReducible.computablePred_of_oracle_res (Computable.const 0)
+        (turingDegree_le_iff.1 hB)))⟩
   -- otherwise the complement of the halting set would be c.e.
   exact Set.not_computablePred_mem_jump ∅ (ComputablePred.computable_iff_re_compl_re.2
     ⟨Set.rePred_mem_jump_empty, (Computable.partrec_res_iff (Computable.const 0)).1

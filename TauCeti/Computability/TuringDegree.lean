@@ -100,13 +100,15 @@ the degrees of sets faithfully.
   Turing equivalent to the set of codes `Nat.pair x (g x)` of its graph.
 * `TuringReducible.of_le_of_forall_dom`: a total function reducible to `f` is reducible to every
   pointwise extension of `f`, in the order of `Part`.
+* `TuringReducible.partrec_of_le`: a total function reducible to an oracle extended by a partial
+  computable function is partial computable.
 * `TuringReducible.partrec_of_le_const`: **constant simulation**, a total function reducible to an
   oracle extended by a constant function is partial computable.
 * `PFun.res_const_turingReducible_oracle`: `PFun.res (fun _ => c) X` is computable from `X`.
 * `PFun.res_turingReducible_const_iff`: the restriction of a computable function to `X` is
   computable from a constant oracle only when `X` is c.e., although the function extends it.
-* `TuringReducible.computablePred_of_oracle_res_const`: every set computable from
-  `PFun.res (fun _ => c) X` is computable.
+* `TuringReducible.computablePred_of_oracle_res`: every set computable from `PFun.res f X`, for a
+  computable `f`, is computable.
 
 ## References
 
@@ -637,11 +639,18 @@ theorem TuringReducible.of_le_of_forall_dom {f h g : ℕ →. ℕ} (hfh : ∀ n,
   exact hg'.of_eq fun n => (Part.eq_some_iff.2 (hle n _ (Part.get_mem (hg n)))).trans
     (Part.some_get (hg n))
 
+/-- A total function Turing reducible to an oracle that is extended pointwise by a partial
+computable function is partial computable. -/
+theorem TuringReducible.partrec_of_le {f h g : ℕ →. ℕ} (hh : Partrec h) (hfh : ∀ n, f n ≤ h n)
+    (hg : ∀ n, (g n).Dom) (hgf : g ≤ᵀ f) : Partrec g :=
+  RecursiveIn.partrec_of_oracle (by simpa only [Set.mem_singleton_iff, forall_eq] using hh)
+    (hgf.of_le_of_forall_dom hfh hg)
+
 /-- **Constant simulation.** A total function Turing reducible to an oracle that is extended by a
 constant function is partial computable. -/
 theorem TuringReducible.partrec_of_le_const {f g : ℕ →. ℕ} {s : Part ℕ} (hfs : ∀ n, f n ≤ s)
     (hg : ∀ n, (g n).Dom) (hgf : g ≤ᵀ f) : Partrec g :=
-  (hgf.of_le_of_forall_dom (h := fun _ => s) hfs hg).partrec_of_const
+  hgf.partrec_of_le (Partrec.const' s) hfs hg
 
 namespace PFun
 
@@ -667,8 +676,9 @@ theorem res_turingReducible_const_iff {f : ℕ → ℕ} (hf : Computable f) (X :
 
 end PFun
 
-/-- Every set computable from `PFun.res (fun _ => c) X` is computable. -/
-theorem TuringReducible.computablePred_of_oracle_res_const {X B : Set ℕ} {c : ℕ}
-    (h : B.oracle ≤ᵀ PFun.res (fun _ => c) X) : ComputablePred (· ∈ B) :=
+/-- Every set computable from the restriction `PFun.res f X` of a computable function `f` is
+computable. -/
+theorem TuringReducible.computablePred_of_oracle_res {f : ℕ → ℕ} (hf : Computable f)
+    {X B : Set ℕ} (h : B.oracle ≤ᵀ PFun.res f X) : ComputablePred (· ∈ B) :=
   (Set.partrec_oracle_iff B).1 <|
-    h.partrec_of_le_const (PFun.res_le_some _ X) fun _ => by simp
+    h.partrec_of_le hf.partrec (PFun.res_le_some f X) fun _ => by simp

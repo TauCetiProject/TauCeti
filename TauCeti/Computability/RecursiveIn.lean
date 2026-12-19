@@ -140,13 +140,13 @@ theorem exists_recursiveIn_ge {O O' : Set (ℕ →. ℕ)} (hO : ∀ f ∈ O, ∃
     obtain ⟨h', hh', eh⟩ := ihh
     exact ⟨_, .pair hf' hh', fun n => (monotone_fst.partMap.partSeq monotone_snd :
       Monotone fun p : Part ℕ × Part ℕ => Nat.pair <$> p.1 <*> p.2)
-        (show (_, _) ≤ (_, _) from ⟨ef n, eh n⟩)⟩
+        (Prod.mk_le_mk.2 ⟨ef n, eh n⟩)⟩
   | comp _ _ ihf ihh =>
     obtain ⟨f', hf', ef⟩ := ihf
     obtain ⟨h', hh', eh⟩ := ihh
     exact ⟨_, .comp hf' hh', fun n => (monotone_snd.partBind monotone_fst :
       Monotone fun p : (ℕ → Part ℕ) × Part ℕ => p.2.bind p.1)
-        (show (_, _) ≤ (_, _) from ⟨ef, eh n⟩)⟩
+        (Prod.mk_le_mk.2 ⟨ef, eh n⟩)⟩
   | prec _ _ ihf ihh =>
     obtain ⟨f', hf', ef⟩ := ihf
     obtain ⟨h', hh', eh⟩ := ihh
@@ -158,7 +158,7 @@ theorem exists_recursiveIn_ge {O O' : Set (ℕ →. ℕ)} (hO : ∀ f ∈ O, ∃
     | succ y ih =>
       exact (monotone_fst.partBind monotone_snd :
         Monotone fun q : Part ℕ × (ℕ → Part ℕ) => q.1.bind q.2)
-        (show (_, _) ≤ (_, fun _ => h' _) from ⟨ih, fun _ => eh _⟩)
+        (Prod.mk_le_mk.2 ⟨ih, fun _ => eh _⟩ : (_, _) ≤ (_, fun _ => h' _))
   | rfind _ ihf =>
     obtain ⟨f', hf', ef⟩ := ihf
     exact ⟨_, .rfind hf', fun a => Nat.rfind_mono fun _ => monotone_id.partMap (ef _)⟩
