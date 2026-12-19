@@ -43,8 +43,9 @@ of `TauCeti.LowDimTopology.Heegaard.Triple.TriangleMap`.
   that of `x'` in `F̂(x ⊗ y)`, is nonzero
   (`TauCeti.HeegaardRegionSystem.bijective_hatTriangleMap_pushOffTriple_iff`). For `y = Θ` the
   diagonal domains are the triangle domains from `x ⊗ Θ` to `x'`. Ozsváth and Szabó show that
-  for weakly admissible `H` the small triangle is the only one counted, so that the map at `Θ` is
-  an isomorphism; that count is not part of this file.
+  for weakly admissible `H` the small triangle is the only one counted
+  (`TauCeti.LowDimTopology.Heegaard.Triple.PushOff.SmallTriangle`), so that the map at `Θ` is an
+  isomorphism (`TauCeti.LowDimTopology.Heegaard.Triple.PushOff.Isomorphism`).
 
 As in `TauCeti.LowDimTopology.Heegaard.Triple.TriangleMap`, these are statements about counts of
 domains, not of holomorphic triangles.
