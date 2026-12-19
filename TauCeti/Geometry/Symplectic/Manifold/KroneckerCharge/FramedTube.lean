@@ -11,7 +11,6 @@ import TauCeti.AlgebraicTopology.Cohomology.Excision
 import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
 import TauCeti.AlgebraicTopology.Cohomology.ProdThomPair.Basic
-import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 
 /-!
 # Relative classes on the cores of framed tubes are determined by their charges
@@ -25,9 +24,11 @@ these charges determine `c`, and computes `c` from them.
 
 * **The charge of a normal disc is read on the fibre.** The tube is a map of pairs from the Thom
   pair `(S × ℂ, S × (ℂ ∖ {0}))` of the product bundle to `(Y, Y ∖ f(S))`, and the normal disc at
-  `x` is the unit disc of the fibre over `x`. So the charge of `c` on it is the pairing of the
-  restriction of `c` to the fibre pair `(ℂ, ℂ ∖ {0})` over `x` with the local orientation of `ℂ`
-  (`TauCeti.IsFramedTube.relativeCharge_normalDisc_eq_singularKronecker`).
+  `x` is the unit disc of the fibre over `x`. So the charge of `c` on it is the charge on the unit
+  disc of `ℂ` of the restriction of `c` to the fibre pair `(ℂ, ℂ ∖ {0})` over `x`
+  (`TauCeti.IsFramedTube.framingPairMap`), that is, its pairing with the local orientation of `ℂ`
+  (`TauCeti.relativeCharge_coe_eq_singularKronecker_localOrientation`,
+  `TauCeti.IsFramedTube.relativeCharge_normalDisc_eq_singularKronecker`).
 * **Classes are determined by their charges on normal discs.** By excision along the open tube,
   `H²(Y, Y ∖ f(S))` is the second cohomology of the Thom pair of the product bundle, whose classes
   are determined on the fibres (`TauCeti.singularCohomology_prodThomPair_ext`), and a class of
@@ -106,13 +107,8 @@ theorem normalDisc_apply (h : IsFramedTube f τ) (x : S) (z : 𝔻) :
 theorem preimage_normalDisc_range (h : IsFramedTube f τ) (x : S) :
     h.normalDisc x ⁻¹' range f = {0} := by
   ext z
-  simp only [mem_preimage, normalDisc_apply, mem_range, mem_singleton_iff]
-  constructor
-  · rintro ⟨y, hy⟩
-    rw [← h.apply_zero] at hy
-    exact Complex.UnitDisc.coe_eq_zero.1 (congrArg Prod.snd (h.isOpenEmbedding.injective hy)).symm
-  · rintro rfl
-    exact ⟨x, by rw [Complex.UnitDisc.coe_zero, h.apply_zero]⟩
+  rw [mem_preimage, normalDisc_apply, h.apply_mem_range_iff, Complex.UnitDisc.coe_eq_zero,
+    mem_singleton_iff]
 
 /-- A normal disc meets the core in a compact set. -/
 theorem isCompact_preimage_normalDisc_range (h : IsFramedTube f τ) (x : S) :
@@ -122,28 +118,13 @@ theorem isCompact_preimage_normalDisc_range (h : IsFramedTube f τ) (x : S) :
 
 /-! ### The charge of a normal disc -/
 
-/-- The framing of a framed tube at `x ∈ S`, `v ↦ τ (x, v)`, as a map of pairs
-`(ℂ, ℂ ∖ {0}) → (Y, Y ∖ f(S))`: the inclusion of the fibre pair over `x`. -/
-def framingPairMap (h : IsFramedTube f τ) (x : S) :
-    TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ)) ⟶
-      TopPair.ofSubset (X := TopCat.of Y) (range f)ᶜ :=
-  TopPair.ofSubsetMap (TopCat.ofHom (h.framing x)) fun v hv ⟨y, hy⟩ ↦ by
-    rw [← h.apply_zero] at hy
-    exact hv (congrArg Prod.snd (h.isOpenEmbedding.injective (hy.trans (h.framing_apply x v)))).symm
-
-/-- The framing at `x` as a map of pairs is the framing on the ambient spaces. -/
-@[simp]
-theorem framingPairMap_fst (h : IsFramedTube f τ) (x : S) :
-    TopPair.Hom.fst (h.framingPairMap x) = TopCat.ofHom (h.framing x) :=
-  TopPair.ofSubsetMap_fst _ _
-
 /-- The framed tube as a map of pairs from the Thom pair `(S × ℂ, S × (ℂ ∖ {0}))` of the product
 bundle to `(Y, Y ∖ f(S))`. -/
 private def prodThomPairTubeMap (h : IsFramedTube f τ) :
     prodThomPair S ℂ ⟶ TopPair.ofSubset (X := TopCat.of Y) (range f)ᶜ :=
-  TopPair.ofSubsetMap (TopCat.ofHom ⟨τ, h.isOpenEmbedding.continuous⟩) fun p hp ⟨y, hy⟩ ↦ by
-    rw [← h.apply_zero] at hy
-    exact hp (congrArg Prod.snd (h.isOpenEmbedding.injective hy)).symm
+  TopPair.ofSubsetMap (TopCat.ofHom ⟨τ, h.isOpenEmbedding.continuous⟩) fun ⟨_, _⟩ hp hpf ↦ hp <|
+    h.apply_mem_range_iff.1 <| by
+      simpa only [ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk] using hpf
 
 /-- The tube restricted to the fibre pair over `x` is the framing at `x`. -/
 private theorem prodThomPairFiberMap_comp_prodThomPairTubeMap (h : IsFramedTube f τ) (x : S) :
@@ -163,48 +144,33 @@ private theorem isIso_singularCohomologyMap_prodThomPairTubeMap (h : IsFramedTub
   TopPair.isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding
     (f := TopCat.ofHom ⟨τ, h.isOpenEmbedding.continuous⟩) (S := {p : S × ℂ | p.2 ≠ 0})
     (T := (range f)ᶜ) h.isOpenEmbedding _
-    (fun p hp hp0 ↦ hp ⟨p.1, by rw [← h.apply_zero]; exact congrArg τ (Prod.ext rfl hp0.symm)⟩)
+    (fun ⟨_, _⟩ hp hp0 ↦ hp <| by
+      simpa only [ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk] using
+        h.apply_mem_range_iff.2 hp0)
     hf.isOpen_compl
     (fun y hy ↦ by
       obtain ⟨x, rfl⟩ := not_not.1 hy
       exact ⟨(x, 0), h.apply_zero x⟩) 2
 
-/-- The inclusion `𝔻 → ℂ` as a continuous map. -/
-private def coeDisc : C(𝔻, ℂ) :=
-  ⟨(↑), Complex.UnitDisc.continuous_coe⟩
-
-/-- Pairing a class of `(ℂ, ℂ ∖ {0})`, pulled back along the inclusion of the unit disc, with the
-fundamental class of the disc along its centre is pairing it with the local orientation of `ℂ`. The
-set `A` is the centre of the disc, given as any set equal to it. -/
-private theorem singularKronecker_ofSubsetMap_coeDisc {A : Set 𝔻} (hA : A = coeDisc ⁻¹' {0})
-    (hAc : IsCompact A) (hmaps : MapsTo (TopCat.ofHom coeDisc) Aᶜ ({0}ᶜ : Set (TopCat.of ℂ)))
+/-- The charge of a class of `(ℂ, ℂ ∖ {0})` on the unit disc `𝔻 ↪ ℂ`, written as a pairing with the
+fundamental class of the disc along any set `A` equal to its centre. This transports
+`TauCeti.relativeCharge_eq_singularKronecker_singularCohomologyMap` along the equation for `A`: the
+preimage of the core under a normal disc is the centre of the disc only propositionally. -/
+private theorem singularKronecker_ofSubsetMap_coe {A : Set 𝔻}
+    (hA : A = (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0}) (hAc : IsCompact A)
+    (hmaps : MapsTo (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) Aᶜ
+      ({0}ᶜ : Set (TopCat.of ℂ)))
     (β : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
-    ((TopPair.ofSubset (Aᶜ : Set (TopCat.of 𝔻))).singularKronecker ℤ 2
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom coeDisc) hmaps) 2
-          β)).hom
+    (((TopPair.ofSubset (Aᶜ : Set (TopCat.of 𝔻))).singularKronecker ℤ 2
+        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap
+          (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) hmaps) 2 β)).hom
         (((complexHomologicalOrientation ℂ).comap
           Complex.UnitDisc.isOpenEmbedding_coe).fundamentalClassOn
-          Complex.finrank_real_complex hAc) =
-      ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularKronecker ℤ 2 β).hom
-        (Complex.orientation.localOrientation Complex.finrank_real_complex).val := by
+          Complex.finrank_real_complex hAc)).down =
+      relativeCharge β ⟨(↑), Complex.UnitDisc.continuous_coe⟩ (hA ▸ hAc) := by
   subst hA
-  -- The inclusion `𝔻 → ℂ` has local degree one at the origin: it is the zero charge of the
-  -- identity of `ℂ` along the unit disc.
-  have hdeg : ((complexHomologicalOrientation ℂ).comap
-      Complex.UnitDisc.isOpenEmbedding_coe).localDegree (complexHomologicalOrientation ℂ)
-      Complex.finrank_real_complex coeDisc 0 = 1 := by
-    have h := ContinuousMap.zeroCharge_eq_ite_norm_sub_lt (f := ContinuousMap.id ℂ)
-      (σ := coeDisc) (c := 0) (a := 0) one_pos fun z ↦ by simp [coeDisc]
-    rwa [sub_zero, norm_zero, ite_eq_left_iff.2 (fun h ↦ (h one_pos).elim),
-      ContinuousMap.zeroCharge_eq_localDegree (complexHomologicalOrientation ℂ),
-      ContinuousMap.id_comp] at h
-  rw [TopPair.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
-    ← localHomologyMap_def _ _ subset_rfl,
-    ((complexHomologicalOrientation ℂ).comap
-      Complex.UnitDisc.isOpenEmbedding_coe).localHomologyMap_fundamentalClassOn_preimage_singleton
-      (complexHomologicalOrientation ℂ) Complex.finrank_real_complex coeDisc hAc,
-    hdeg, one_smul, complexHomologicalOrientation_complex_zero]
+  exact (relativeCharge_eq_singularKronecker_singularCohomologyMap _ _ _).symm
 
 variable (a : (TopPair.ofSubset ((range f)ᶜ : Set (TopCat.of Y))).singularCohomology
   (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
@@ -217,23 +183,26 @@ theorem relativeCharge_normalDisc_eq_singularKronecker (h : IsFramedTube f τ) (
       (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularKronecker ℤ 2
         (TopPair.singularCohomologyMap (h.framingPairMap x) 2 a)).hom
         (Complex.orientation.localOrientation Complex.finrank_real_complex).val).down := by
-  have hA : h.normalDisc x ⁻¹' range f = coeDisc ⁻¹' {0} := by
+  have hA : h.normalDisc x ⁻¹' range f =
+      (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0} := by
     rw [h.preimage_normalDisc_range]
     ext z
-    simp [coeDisc]
-  have hmaps : MapsTo (TopCat.ofHom coeDisc) (h.normalDisc x ⁻¹' range f)ᶜ
-      ({0}ᶜ : Set (TopCat.of ℂ)) := by
-    rw [hA]
-    exact fun z hz ↦ hz
+    simp
+  have hmaps : MapsTo (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩)
+      (h.normalDisc x ⁻¹' range f)ᶜ ({0}ᶜ : Set (TopCat.of ℂ)) := by
+    rw [hA, ← preimage_compl, ConcreteCategory.hom_ofHom]
+    exact mapsTo_preimage _ _
   -- The normal disc, as a map of pairs, is the inclusion of the unit disc into the fibre over `x`,
   -- followed by the framing.
   have hfac : TopPair.ofSubsetMap (TopCat.ofHom (h.normalDisc x))
       ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 (subset_refl _))) =
-      TopPair.ofSubsetMap (TopCat.ofHom coeDisc) hmaps ≫ h.framingPairMap x :=
+      TopPair.ofSubsetMap (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) hmaps ≫
+        h.framingPairMap x :=
     TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun _ ↦ by
-      simp [TopPair.Hom.fst_comp, coeDisc])
+      simp [TopPair.Hom.fst_comp])
   rw [relativeCharge_eq_singularKronecker_singularCohomologyMap, hfac,
-    TopPair.singularCohomologyMap_comp_apply, singularKronecker_ofSubsetMap_coeDisc hA]
+    TopPair.singularCohomologyMap_comp_apply, singularKronecker_ofSubsetMap_coe hA,
+    relativeCharge_coe_eq_singularKronecker_localOrientation]
 
 /-- **Classes on the core of a framed tube are determined by their charges.** Two classes of
 `H²(Y, Y ∖ f(S); ℤ)` with the same charge on every normal disc of a framed tube around `f` with
@@ -313,17 +282,9 @@ theorem relativeCharge_singularCohomologyMap_pontryaginThomCollapsePairMap
       Complex.orientation.localCohomologyClass Complex.finrank_real_complex) (x : S) :
     relativeCharge (TopPair.singularCohomologyMap h.pontryaginThomCollapsePairMap 2 θ)
       (h.normalDisc x) (h.isCompact_preimage_normalDisc_range x) = 1 := by
-  -- The framing followed by the collapse is the inclusion of `ℂ` into `ℂ⁺`.
-  have hfac : h.framingPairMap x ≫ h.pontryaginThomCollapsePairMap = onePointThomPairIncl ℂ :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun v ↦ by
-      simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply, framingPairMap_fst,
-        pontryaginThomCollapsePairMap_fst, ConcreteCategory.hom_ofHom, framing_apply]
-      rw [coe_pontryaginThomCollapseMap (M := Y) h.isOpenEmbedding,
-        pontryaginThomCollapse_apply h.isOpenEmbedding.injective]
-      exact (TopPair.ofSubsetMap_fst_apply
-        (TopCat.ofHom ⟨((↑) : ℂ → OnePoint ℂ), OnePoint.continuous_coe⟩) _ v).symm)
   rw [relativeCharge_normalDisc_eq_singularKronecker, ← TopPair.singularCohomologyMap_comp_apply,
-    hfac, hθ, Orientation.kronecker_localCohomologyClass, ULift.one_down]
+    h.framingPairMap_comp_pontryaginThomCollapsePairMap, hθ,
+    Orientation.kronecker_localCohomologyClass, ULift.one_down]
 
 /-- **A class on the core of a framed tube is a multiple of its Thom class.** Let `S` be compact and
 path-connected and `Y` Hausdorff, and let `θ` be a class of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the
