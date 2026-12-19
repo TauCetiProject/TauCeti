@@ -26,14 +26,14 @@ weights vanish.
 
 ## Main results
 
-* `Nat.binomial_succ_right_mul`: the recurrence between consecutive weights.
+* `TauCeti.binomial_succ_right_mul`: the recurrence between consecutive weights.
 * `TauCeti.binomial_le_binomial_succ_right` and `TauCeti.binomial_succ_right_le_binomial`: the
   comparisons between consecutive weights.
 -/
 
 public section
 
-namespace Nat
+namespace TauCeti
 
 /-- The recurrence in a commutative ring, from which the general form is transported. -/
 private theorem binomial_succ_right_mul_of_comm {R : Type*} [CommRing R] (n j : ℕ) (p : R) :
@@ -57,10 +57,6 @@ theorem binomial_succ_right_mul {R : Type*} [Ring R] (n j : ℕ) (p : R) :
   simpa using congrArg (Polynomial.aeval p)
     (binomial_succ_right_mul_of_comm n j (Polynomial.X : Polynomial ℤ))
 
-end Nat
-
-namespace TauCeti
-
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- The binomial weights increase from `j` to `j + 1` when `(j + 1) (1 - p) ≤ (n - j) p`, for a rate
@@ -76,7 +72,7 @@ theorem binomial_le_binomial_succ_right {n j : ℕ} {p : R} (hq : 0 < 1 - p)
       linarith
     have hp : 0 ≤ p := by nlinarith [hnj, (by positivity : (0 : R) < ((j : R) + 1) * (1 - p))]
     refine le_of_mul_le_mul_right ?_ (by positivity : 0 < ((j : R) + 1) * (1 - p))
-    rw [Nat.binomial_succ_right_mul n j p]
+    rw [binomial_succ_right_mul n j p]
     exact mul_le_mul_of_nonneg_left h (by positivity)
   · -- at `j = n` the condition fails
     rw [sub_self, zero_mul] at h
@@ -98,7 +94,7 @@ theorem binomial_succ_right_le_binomial {n j : ℕ} {p : R} (hp : 0 ≤ p)
       by_contra hq
       nlinarith [(by positivity : (0 : R) ≤ (j : R) + 1)]
     refine le_of_mul_le_mul_right ?_ (by positivity : 0 < ((j : R) + 1) * (1 - p))
-    rw [Nat.binomial_succ_right_mul n j p]
+    rw [binomial_succ_right_mul n j p]
     exact mul_le_mul_of_nonneg_left h (by positivity)
   · -- beyond `n` the left side vanishes
     rw [Nat.choose_eq_zero_of_lt (by omega : n < j + 1), Nat.sub_eq_zero_of_le hj]

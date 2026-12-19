@@ -8,7 +8,7 @@ module
 import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.NormNum
-import TauCeti.Data.Nat.Choose.BinomialMode
+import TauCeti.Data.Nat.Choose.Binomial.Mode
 
 /-!
 # Regression examples: the mode of the binomial law

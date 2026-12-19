@@ -6,21 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Interval.Set.Defs
-public import TauCeti.Data.Nat.Choose.BinomialWeight
+public import TauCeti.Data.Nat.Choose.Binomial.Weight
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Order.SuccPred.Archimedean
 import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 
 /-!
 # The mode of the binomial law
 
 The binomial probabilities `b_j = p ^ j (1 - p) ^ (n - j) C(n, j)` of `j` successes in `n` trials
 of rate `p` sum to `1` (`add_pow`). Consecutive probabilities satisfy
-`b_{j+1} (j + 1) (1 - p) = b_j (n - j) p` (`Nat.binomial_succ_right_mul`), so for `j < n` and a
+`b_{j+1} (j + 1) (1 - p) = b_j (n - j) p` (`TauCeti.binomial_succ_right_mul`), so for `j < n` and a
 rate in `(0, 1)` the probability does not decrease from `j` to `j + 1` exactly when
 `j + 1 ≤ (n + 1) p`. At the rate `0` the law is the point mass at `0`, and at the rate `1` the
 point mass at `n`. Hence for `s ≤ n` with `s ≤ (n + 1) p ≤ s + 1`, that is at a **mode** `s`,
@@ -86,10 +85,11 @@ theorem binomial_le_binomial_of_mem_Icc {n s : ℕ} {p : R} (hsn : s ≤ n)
 
 /-- **An integral mean is a mode.** If `n p = s` for a rate `p` in `[0, 1]`, then `(n + 1) p`
 lies between `s` and `s + 1`. -/
-theorem add_one_mul_mem_Icc_of_mul_eq {n s : ℕ} {p : R} (h : (n : R) * p = s) (hp : 0 ≤ p)
-    (hp1 : p ≤ 1) : ((n : R) + 1) * p ∈ Set.Icc (s : R) (s + 1) := by
+theorem add_one_mul_mem_Icc_of_mul_eq {S : Type*} [Semiring S] [PartialOrder S]
+    [IsOrderedAddMonoid S] {n s : ℕ} {p : S} (h : (n : S) * p = s) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
+    ((n : S) + 1) * p ∈ Set.Icc (s : S) (s + 1) := by
   rw [add_mul, one_mul, h]
-  exact Set.mem_Icc.2 ⟨by linarith, by linarith⟩
+  exact Set.mem_Icc.2 ⟨le_add_of_nonneg_right hp, add_le_add_right hp1 _⟩
 
 /-- **The binomial probability at a mode.** If `(n + 1) p` lies between `s` and `s + 1`, for
 `s ≤ n`, the probability `p ^ s (1 - p) ^ (n - s) C(n, s)` of `s` successes is at least

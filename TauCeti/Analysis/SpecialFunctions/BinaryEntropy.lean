@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
-import TauCeti.Data.Nat.Choose.BinomialMode
+import TauCeti.Data.Nat.Choose.Binomial.Mode
 
 /-!
 # Binomial coefficients and the binary entropy
