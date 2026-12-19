@@ -63,6 +63,6 @@ theorem nilpotentExp_kronecker_one_add_one_kronecker {m A : Type*} [Fintype m] [
       (IsNilpotent.exp X) (IsNilpotent.exp Y)).symm
   rw [← hmul, IsNilpotent.map_exp hX L, IsNilpotent.map_exp hY R,
     ← IsNilpotent.exp_add_of_commute hc (hX.map L) (hY.map R)]
-  simp
+  simp [L, R]
 
 end Matrix
