@@ -102,9 +102,10 @@ theorem localMultiplicity_eq_two_of_mem_fiber_I
       ofQuotient (Quotient.mk'' UpperHalfPlane.I)) :
     localMultiplicity (Subgroup.compactifiedQuotientMap
       (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R) x = 2 := by
-  exact (Subgroup.localMultiplicity_compactifiedQuotientMap_of_free
-    (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R UpperHalfPlane.I
-    (fun w _ ↦ stabilizer_Gamma1_map_eq_bot (by norm_num) w) hx).trans
+  exact
+    (Subgroup.localMultiplicity_compactifiedQuotientMap_eq_card_stabilizer_of_stabilizer_eq_bot
+      (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R UpperHalfPlane.I
+      (fun w _ ↦ stabilizer_Gamma1_map_eq_bot (by norm_num) w) hx).trans
       ModularGroup.card_stabilizer_psl2zToPSL2RRange_I
 
 /-- **Over `j = 1728`, `X₁(13)` has `42` points**: their multiplicities `2` add up to the degree
@@ -112,9 +113,9 @@ theorem localMultiplicity_eq_two_of_mem_fiber_I
 theorem ncard_fiber_I :
     (Subgroup.compactifiedQuotientMap (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R ⁻¹'
       {ofQuotient (Quotient.mk'' UpperHalfPlane.I)}).ncard = 42 := by
-  have h := Subgroup.ncard_fiber_mul_card_stabilizer_eq_degree
-    (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R UpperHalfPlane.I
-    (fun w _ ↦ stabilizer_Gamma1_map_eq_bot (by norm_num) w)
+  have h := Subgroup.ncard_fiber_compactifiedQuotientMap_mul_card_stabilizer_eq_degree
+      (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R UpperHalfPlane.I
+      (fun w _ ↦ stabilizer_Gamma1_map_eq_bot (by norm_num) w)
   rw [ModularGroup.card_stabilizer_psl2zToPSL2RRange_I,
     degree_compactifiedQuotientMap_Gamma1_thirteen] at h
   omega

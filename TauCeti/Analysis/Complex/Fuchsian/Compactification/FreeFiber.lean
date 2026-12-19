@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Degree
-import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.Fiber
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
@@ -24,11 +24,32 @@ open scoped MatrixGroups
 
 namespace Subgroup
 
-variable {Δ Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
+variable {Δ Γ : Subgroup PSL(2, ℝ)}
+
+/-- The number of lifts times the target stabilizer order is the subgroup index when
+the source stabilizers above this orbit are trivial. No discreteness or finiteness is
+needed. The stabilizer acts freely on the cosets, which split into copies of that group. -/
+theorem card_fiber_compactifiedQuotientMap_mul_card_stabilizer_eq_index (h : Δ ≤ Γ) (z : ℍ)
+    (hf : ∀ w : ℍ, orbitRel Γ ℍ w z → stabilizer Δ w = ⊥) :
+    Nat.card {y : Δ.CompactifiedQuotient //
+      compactifiedQuotientMap h y = .ofQuotient (Quotient.mk'' z)} *
+        Nat.card (stabilizer Γ z) = (Δ.subgroupOf Γ).index := by
+  have free (c : Γ ⧸ Δ.subgroupOf Γ) : stabilizer (↥(stabilizer Γ z)) c = ⊥ := by
+    induction c using QuotientGroup.induction_on with
+    | H g =>
+      have hw : orbitRel Γ ℍ (g⁻¹ • z) z := ⟨g⁻¹, rfl⟩
+      rw [eq_bot_iff_card, card_stabilizer_coset_eq_card_stabilizer_inv_smul,
+        card_stabilizer_subgroupOf h, hf _ hw, card_bot]
+  rw [← Nat.card_congr (orbitFiberEquivCompactifiedFiber h (Quotient.mk'' z)),
+    card_fiber_orbitRel_map_eq_card_stabilizerOrbitRelQuotient h z, ← Nat.card_prod]
+  exact (Nat.card_congr (selfEquivOrbitsQuotientProd free)).symm
+
+variable [DiscreteTopology Γ]
 
 /-- Above an orbit on which the subgroup acts freely, the multiplicity at each lift is
 the order of the target stabilizer. -/
-theorem localMultiplicity_compactifiedQuotientMap_of_free (h : Δ ≤ Γ) (z : ℍ)
+theorem localMultiplicity_compactifiedQuotientMap_eq_card_stabilizer_of_stabilizer_eq_bot
+    (h : Δ ≤ Γ) (z : ℍ)
     (hf : ∀ w : ℍ, orbitRel Γ ℍ w z → stabilizer Δ w = ⊥)
     {x : Δ.CompactifiedQuotient} (hx : compactifiedQuotientMap h x =
       ofQuotient (Quotient.mk'' z)) :
@@ -47,17 +68,14 @@ theorem localMultiplicity_compactifiedQuotientMap_of_free (h : Δ ≤ Γ) (z : �
 
 /-- For a finite-index subgroup acting freely on the orbit of `z`, the size of the fibre
 times the stabilizer order at `z` equals the degree. -/
-theorem ncard_fiber_mul_card_stabilizer_eq_degree (h : Δ ≤ Γ) [Δ.IsFiniteRelIndex Γ]
+theorem ncard_fiber_compactifiedQuotientMap_mul_card_stabilizer_eq_degree
+    (h : Δ ≤ Γ) [Δ.IsFiniteRelIndex Γ]
     (z : ℍ) (hf : ∀ w : ℍ, orbitRel Γ ℍ w z → stabilizer Δ w = ⊥) :
     letI : DiscreteTopology Δ := DiscreteTopology.of_subset ‹DiscreteTopology Γ› h
     (compactifiedQuotientMap h ⁻¹' {ofQuotient (Quotient.mk'' z)}).ncard *
       Nat.card (stabilizer Γ z) = degree (compactifiedQuotientMap h) := by
   let : DiscreteTopology Δ := DiscreteTopology.of_subset ‹DiscreteTopology Γ› h
-  rw [degree_compactifiedQuotientMap,
-    ← fiberMultiplicitySum_compactifiedQuotientMap h (ofQuotient (Quotient.mk'' z)),
-    fiberMultiplicitySum_def, ← smul_eq_mul, ← Set.finsum_mem_const]
-  exact finsum_mem_congr rfl fun x hx ↦
-    (localMultiplicity_compactifiedQuotientMap_of_free h z hf
-      (Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx))).symm
+  rw [degree_compactifiedQuotientMap, ← Nat.card_coe_set_eq]
+  exact card_fiber_compactifiedQuotientMap_mul_card_stabilizer_eq_index h z hf
 
 end Subgroup
