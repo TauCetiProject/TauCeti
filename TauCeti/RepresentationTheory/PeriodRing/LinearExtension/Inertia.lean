@@ -8,14 +8,11 @@ module
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.Index
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
-import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Eventual
 import TauCeti.RepresentationTheory.PeriodRing.Descent
 
 /-!
 # Inertia criteria and descent for linear extensions on filter-based period invariants
-
-The span criterion `Filter.eventually_eq_one_of_span_eq_top_of_commute` works over
-an arbitrary commutative semiring, in particular for integral lattices.
 
 For a representation `ρ` of `G` on an `F`-vector space `V`, a period ring `B`, a subring `E` of
 invariant scalars, and a filter `l : Filter G`, we establish the inertia criteria for `B`-linear
@@ -48,49 +45,6 @@ public section
 
 open Filter Module TensorProduct
 open scoped TensorProduct
-
-/-- If the elements of `D` are eventually fixed pointwise, any linear extension of the
-action on `D` eventually fixes a given finite subset of its span, uniformly in the extension. -/
-theorem Filter.eventually_forall_apply_eq_of_subset_span
-    {B G M : Type*} [Semiring B] [AddCommMonoid M] [Module B M] {l : Filter G}
-    {D : Set M} (σ : G → M → M) (hf : ∀ d ∈ D, ∀ᶠ g in l, σ g d = d)
-    (T : Finset M) (hT : (T : Set M) ⊆ Submodule.span B D) :
-    ∀ᶠ g in l, ∀ β : Module.End B M, (∀ d ∈ D, β d = σ g d) → ∀ t ∈ T, β t = t := by
-  obtain ⟨U, hU, hTU⟩ := Submodule.subset_span_finite_of_subset_span hT
-  filter_upwards [(Filter.eventually_all_finset U).mpr fun d hd ↦ hf d (hU hd)] with g hg β hβ t ht
-  exact LinearMap.eqOn_span (f := β) (g := LinearMap.id)
-    (fun d hd ↦ (hβ d (hU hd)).trans (hg d hd)) (hTU ht)
-
-/-- If each vector of a spanning set is eventually fixed by an action, then
-eventually every linear extension of that action commuting with a finite module's
-coefficient ring is the identity. -/
-theorem Filter.eventually_eq_one_of_span_eq_top_of_commute
-    {A B R G V : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B] [Semiring R]
-    [AddCommMonoid V] [Module A V] [Module R V] [SMulCommClass R A V] [Module.Finite R V]
-    {l : Filter G} {D : Set (B ⊗[A] V)} (hD : Submodule.span B D = ⊤)
-    (σ : G → (B ⊗[A] V) → (B ⊗[A] V)) (hf : ∀ d ∈ D, ∀ᶠ g in l, σ g d = d) :
-    ∀ᶠ g in l, ∀ β : Module.End B (B ⊗[A] V),
-      (∀ r : R, Commute ((DistribSMul.toLinearMap A V r).baseChange B) β) →
-      (∀ d ∈ D, β d = σ g d) → β = 1 := by
-  classical
-  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := R) (M := V)
-  filter_upwards [Filter.eventually_forall_apply_eq_of_subset_span (B := B) σ hf
-    (S.image ((1 : B) ⊗ₜ[A] ·)) (by rw [hD]; exact fun _ _ ↦ Submodule.mem_top)]
-    with g hg β hc hβ
-  refine LinearMap.ext fun y ↦ ?_
-  induction y using TensorProduct.inductionOn with
-  | tmul b x =>
-    have hx : x ∈ Submodule.span R (S : Set V) := hS.symm ▸ Submodule.mem_top
-    have h1 : β ((1 : B) ⊗ₜ[A] x) = (1 : B) ⊗ₜ[A] x :=
-      Submodule.span_induction
-        (fun v hv ↦ hg β hβ _ (Finset.mem_image_of_mem _ hv)) (by simp)
-        (fun _ _ _ _ hx₁ hx₂ ↦ by rw [tmul_add, map_add, hx₁, hx₂])
-        (fun r x₁ _ hx₁ ↦ by
-          have hc := LinearMap.congr_fun (hc r).eq ((1 : B) ⊗ₜ[A] x₁)
-          simpa only [mul_apply_eq_comp, LinearMap.baseChange_tmul,
-            DistribSMul.toLinearMap_apply, hx₁] using hc.symm) hx
-    rw [← mul_one b, ← smul_eq_mul, ← smul_tmul', map_smul, h1, one_apply_eq_self]
-  | add _ _ hx hy => rw [map_add, hx, hy, one_apply_eq_self, one_apply_eq_self, one_apply_eq_self]
 
 namespace Representation
 
