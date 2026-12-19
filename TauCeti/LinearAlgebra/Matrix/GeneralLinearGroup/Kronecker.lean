@@ -119,14 +119,9 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨x, rfl⟩ := b.equivFun.surjective v
   rw [coe_toLin, coe_kroneckerHom, mulVecLin_equivFun]
-  change _ = b.equivFun ((LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h) :
-    Module.End R _) (b.equivFun.symm (b.equivFun x)))
-  rw [LinearEquiv.symm_apply_apply, LinearMap.GeneralLinearGroup.coe_tensorProduct,
-    coe_toLin, coe_toLin]
-  unfold b
-  rw [Matrix.toLin_kronecker, Matrix.toLin_eq_toLin', Matrix.toLin_eq_toLin',
-    Matrix.toLin'_apply', Matrix.toLin'_apply']
-
+  rw [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply]
+  simp [b, LinearMap.GeneralLinearGroup.coe_tensorProduct, Matrix.toLin_kronecker,
+    Matrix.toLin_eq_toLin', Matrix.toLin'_apply', coe_toLin]
 end CommRing
 
 /-- The determinant of the Kronecker product of `g₁ ∈ GL_m(R)` and `g₂ ∈ GL_n(R)` is
