@@ -22,12 +22,12 @@ follows from the composition law of the naturality isomorphisms of `η`
 (`homPresheafMap_app_presheafHomObjHomEquiv`).
 
 When `F` and `G` are prestacks this is a morphism of sheaves (`homSheafMap`). When moreover `F`
-and `G` are gerbes banded by the same sheaf `A` and `η` preserves the bands, it is injective (the
-fibres of `F` are groupoids) and locally surjective (local anchors exist by the gerbe condition),
-so it is an isomorphism of sheaves (`isIso_homSheafMap`, `homSheafIso`). Evaluating at the
-identity slice, `η_U.map : (x ⟶ y) → (η_U x ⟶ η_U y)` is bijective with no global anchor
-(`BandedMorphism.map_bijective`), so every component functor of `η` is full (`BandedMorphism.full`)
-(Olsson, Lemma 31.3).
+is a gerbe, `G` has groupoid fibres, both are banded by the same sheaf `A` and `η` preserves the
+bands, it is injective (the fibres of `F` are groupoids) and locally surjective (local anchors
+exist by the gerbe condition on `F`), so it is an isomorphism of sheaves (`isIso_homSheafMap`,
+`homSheafIso`). Evaluating at the identity slice, `η_U.map : (x ⟶ y) → (η_U x ⟶ η_U y)` is
+bijective with no global anchor (`BandedMorphism.map_bijective`), so every component functor of
+`η` is full (`BandedMorphism.full`) (Olsson, Lemma 31.3).
 
 ## Main declarations
 
@@ -164,31 +164,33 @@ theorem homPresheafMap_imageSieve_mem [F.IsGerbe J] [∀ V : C, IsGroupoid (G.ob
     ((G.presheafHom _ _).map a.op s)
   exact ⟨r, (homPresheafMap_app η (op S) r).trans hr⟩
 
-variable (J) [F.IsGerbe J] [G.IsGerbe J]
+variable (J) [F.IsGerbe J] [G.IsPrestack J] [∀ V : C, IsGroupoid (G.obj (.mk (op V)))]
 
+omit [∀ V : C, IsGroupoid (G.obj (.mk (op V)))] in
 include bF bG in
-/-- The map on sheaves of morphisms of a band-preserving morphism of gerbes is locally
-injective. -/
+/-- The map on sheaves of morphisms of a band-preserving morphism from a gerbe to a prestack is
+locally injective. -/
 theorem isLocallyInjective_homSheafMap (x y : F.obj (.mk (op U))) :
     Sheaf.IsLocallyInjective (homSheafMap η J x y) :=
   Presheaf.isLocallyInjective_of_injective _ _ (homPresheafMap_injective η bF bG)
 
 include bF bG in
-/-- The map on sheaves of morphisms of a band-preserving morphism of gerbes is locally
-surjective. -/
+/-- The map on sheaves of morphisms of a band-preserving morphism from a gerbe to a prestack in
+groupoids is locally surjective. -/
 theorem isLocallySurjective_homSheafMap (x y : F.obj (.mk (op U))) :
     Sheaf.IsLocallySurjective (homSheafMap η J x y) where
   imageSieve_mem s := homPresheafMap_imageSieve_mem η bF bG _ s
 
 include bF bG in
-/-- **The sheaves of morphisms are isomorphic.** For a band-preserving morphism of gerbes, the
-map on sheaves of morphisms is an isomorphism (Olsson, Lemma 31.3). -/
+/-- **The sheaves of morphisms are isomorphic.** For a band-preserving morphism from a gerbe to a
+prestack in groupoids, the map on sheaves of morphisms is an isomorphism (Olsson, Lemma 31.3). -/
 theorem isIso_homSheafMap (x y : F.obj (.mk (op U))) : IsIso (homSheafMap η J x y) :=
   (Sheaf.isLocallyBijective_iff_isIso _).1
     ⟨isLocallyInjective_homSheafMap η J bF bG x y, isLocallySurjective_homSheafMap η J bF bG x y⟩
 
 /-- **The isomorphism of sheaves of morphisms** `F.sheafHom J x y ≅ G.sheafHom J (η_U x) (η_U y)`
-of a band-preserving morphism of gerbes, with forward map `homSheafMap`. -/
+of a band-preserving morphism from a gerbe to a prestack in groupoids, with forward map
+`homSheafMap`. -/
 noncomputable def homSheafIso (x y : F.obj (.mk (op U))) :
     F.sheafHom J x y ≅
       G.sheafHom J ((η.app (.mk (op U))).toFunctor.obj x)
@@ -218,8 +220,8 @@ theorem homSheafIso_inv_app (T : (Over U)ᵒᵖ)
   rw [homPresheafMap_app, ← mapIso_hom, mapIso_preimageIso]
 
 include bF bG in
-/-- Every component of the map on presheaves of morphisms of a band-preserving morphism of gerbes
-is bijective. -/
+/-- Every component of the map on presheaves of morphisms of a band-preserving morphism from a
+gerbe to a prestack in groupoids is bijective. -/
 theorem homPresheafMap_bijective (T : (Over U)ᵒᵖ) :
     Function.Bijective ((homPresheafMap η x y).app T) := by
   have h := (((sheafToPresheaf (J.over U) _).mapIso (homSheafIso η J bF bG x y)).app T).isIso_hom
@@ -234,12 +236,13 @@ namespace BandedMorphism
 variable {C : Type u} [Category.{v} C] {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {J : GrothendieckTopology C} {A : Sheaf J AddCommGrpCat.{w}} (bF : F.AbelianBanding J A)
   (bG : G.AbelianBanding J A) (η : StrongTrans F G) [BandPreserving bF bG η]
-  [F.IsGerbe J] [G.IsGerbe J]
+  [F.IsGerbe J] [G.IsPrestack J] [∀ V : C, IsGroupoid (G.obj (.mk (op V)))]
 
 include bF bG in
-/-- **Fullness and faithfulness on fibres, with no anchor.** For a band-preserving morphism of
-gerbes, `η_U.map : (x ⟶ y) → (η_U x ⟶ η_U y)` is bijective for all `x, y` over `U`. In particular
-if there is no morphism `x ⟶ y` then there is no morphism `η_U x ⟶ η_U y`. -/
+/-- **Fullness and faithfulness on fibres, with no anchor.** For a band-preserving morphism from a
+gerbe to a prestack in groupoids, `η_U.map : (x ⟶ y) → (η_U x ⟶ η_U y)` is bijective for all
+`x, y` over `U`. In particular if there is no morphism `x ⟶ y` then there is no morphism
+`η_U x ⟶ η_U y`. -/
 theorem map_bijective {U : C} (x y : F.obj (.mk (op U))) :
     Function.Bijective
       fun p : x ⟶ y ↦ (η.app (.mk (op U))).toFunctor.map p := by
@@ -253,13 +256,14 @@ theorem map_bijective {U : C} (x y : F.obj (.mk (op U))) :
     (Equiv.symm_apply_apply _ _)).symm
 
 include bF bG in
-/-- **Fullness.** The component functors of a band-preserving morphism of gerbes are full
-(Olsson, Lemma 31.3). -/
+/-- **Fullness.** The component functors of a band-preserving morphism from a gerbe to a prestack
+in groupoids are full (Olsson, Lemma 31.3). -/
 theorem full (U : C) : (η.app (.mk (op U))).toFunctor.Full where
   map_surjective {x y} := (map_bijective bF bG η x y).2
 
 include bF bG in
-/-- The component functors of a band-preserving morphism of gerbes are fully faithful. -/
+/-- The component functors of a band-preserving morphism from a gerbe to a prestack in groupoids
+are fully faithful. -/
 noncomputable def fullyFaithful (U : C) : (η.app (.mk (op U))).toFunctor.FullyFaithful :=
   have := full bF bG η U
   have := faithful bF bG η (U := U)

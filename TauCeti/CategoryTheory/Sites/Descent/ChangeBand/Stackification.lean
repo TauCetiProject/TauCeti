@@ -32,9 +32,10 @@ The universal property combines the one of the stackification with the extension
 `changeBandLift` of compatible transformations to the change-of-band prestack. A modification
 between restrictions to `F` extends uniquely, because the arrows of the change-of-band prestack are
 locally translates of arrows of `F` and band-preserving transformations commute with translation.
-So modifications and isomorphisms between band-preserving transformations out of `φ_* F` are
-given by their restrictions along `toChangeBand` (`changeBandModificationMk`, `changeBandIsoMk`,
-`changeBand_modification_ext`).
+So modifications and isomorphisms between band-preserving transformations out of `φ_* F` into a
+prestack in groupoids are given by their restrictions along `toChangeBand`
+(`changeBandModificationMk`, `changeBandIsoMk`, `changeBand_modification_ext`); this only uses
+descent of morphisms in the target.
 
 ## Main declarations
 
@@ -44,6 +45,9 @@ In the namespace `CategoryTheory.Pseudofunctor.AbelianBanding`:
 * `toChangeBand`: the morphism `F ⟶ φ_* F`, with `bandCompatible_toChangeBand`.
 * `isGerbe_changeBand_of_isStack`, `isGerbe_changeBand`, `isStack_changeBand_of_isIso`: the change
   of band is a gerbe.
+* `exists_covering_iso_changeBand`, `isGerbe_changeBand_over_of_isStack`: any two objects of the
+  change of band are locally isomorphic, so its restriction to a slice is a gerbe as soon as it is
+  a stack there.
 * `changeBandPrecomp`, `changeBandUniversal`: the universal property.
 * `changeBandDesc`: the extension of a compatible transformation, with the restriction isomorphism
   `toChangeBandCompChangeBandDescIso`.
@@ -144,6 +148,36 @@ instance isGerbe_changeBand_of_isStack [(b.changeBand φ).IsStack J] :
     (b.exists_covering_nonempty_changeBandPrestack φ)
     (b.exists_covering_iso_changeBandPrestack φ)
 
+/-- Any two objects of the change of band are locally isomorphic, because this holds for the
+change-of-band prestack and the unit of the stackification is locally essentially surjective. -/
+theorem exists_covering_iso_changeBand {U : C} (x y : (b.changeBand φ).obj (.mk (op U))) :
+    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      Nonempty (((b.changeBand φ).map f.op.toLoc).toFunctor.obj x ≅
+        ((b.changeBand φ).map f.op.toLoc).toFunctor.obj y) :=
+  have := isLocallyEssSurj_toStackification.{t, t, t} J (b.changeBandPrestack φ)
+  StrongTrans.exists_covering_iso_of_isLocallyEssSurj
+    (toStackification.{t, t, t} J (b.changeBandPrestack φ))
+    (b.exists_covering_iso_changeBandPrestack φ) x y
+
+/-- The restriction of the change of band to a slice is a gerbe as soon as it is a stack there: its
+fibres are groupoids, and it has objects locally and any two of its objects are locally
+isomorphic, because this holds for the change-of-band prestack and the unit of the
+stackification is locally essentially surjective. -/
+instance isGerbe_changeBand_over_of_isStack (U : C)
+    [((b.changeBand φ).over U).IsStack (J.over U)] :
+    ((b.changeBand φ).over U).IsGerbe (J.over U) :=
+  have := isLocallyEssSurj_toStackification.{t, t, t} J (b.changeBandPrestack φ)
+  { isGroupoid X := b.isGroupoid_changeBand_obj φ (.mk (op X.left))
+    exists_covering_nonempty X := by
+      obtain ⟨R, hR, h⟩ := b.exists_covering_nonempty_changeBandPrestack φ X.left
+      exact ⟨(Sieve.overEquiv X).symm R, J.overEquiv_symm_mem_over X R hR,
+        fun _ g hg ↦ (h g.left ((Sieve.overEquiv_symm_iff R g).1 hg)).map
+          ((toStackification.{t, t, t} J (b.changeBandPrestack φ)).app _).toFunctor.obj⟩
+    exists_covering_iso {X} x y := by
+      obtain ⟨R, hR, h⟩ := b.exists_covering_iso_changeBand φ x y
+      exact ⟨(Sieve.overEquiv X).symm R, J.overEquiv_symm_mem_over X R hR,
+        fun _ g hg ↦ h g.left ((Sieve.overEquiv_symm_iff R g).1 hg)⟩ }
+
 /-- Along an isomorphism of bands, in particular along the identity, the change of band is a
 stack: the change-of-band prestack is then already a stack (`isGerbe_changeBandPrestack_of_isIso`),
 so the unit of its stackification is an equivalence on fibres. -/
@@ -193,25 +227,9 @@ lemma changeBand_modification_ext [G.IsPrestack J] {θ θ' : b.changeBand φ ⟶
   have := StrongTrans.faithful_precomp G (b.toChangeBand φ) J
   (precomp G (b.toChangeBand φ)).map_injective h
 
-variable [G.IsStack J]
+section Prestack
 
-/-- The extension of a `φ`-compatible transformation `ψ : F ⟶ G` to the change of band,
-obtained by extending to the change-of-band prestack and then to its stackification. -/
-def changeBandDesc (ψ : F ⟶ G) [BandCompatible φ b bG ψ] : b.changeBand φ ⟶ G :=
-  stackificationLift.{t, t, t} J (b.changeBandLift φ bG ψ)
-
-/-- The extension of a compatible transformation to the change of band preserves the bands. -/
-instance bandPreserving_changeBandDesc (ψ : F ⟶ G) [BandCompatible φ b bG ψ] :
-    BandPreserving (b.changeBandBanding φ) bG (b.changeBandDesc φ bG ψ) :=
-  (bandPreserving_stackificationLift_iff _ bG _).2 inferInstance
-
-/-- The extension to the change of band restricts to the original compatible transformation. -/
-def toChangeBandCompChangeBandDescIso (ψ : F ⟶ G) [BandCompatible φ b bG ψ] :
-    b.toChangeBand φ ≫ b.changeBandDesc φ bG ψ ≅ ψ :=
-  α_ _ _ _ ≪≫ whiskerLeftIso _ (toStackificationCompStackificationLiftIso.{t}
-    J (b.changeBandLift φ bG ψ)) ≪≫ b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ
-
-variable [∀ U : C, IsGroupoid (G.obj (.mk (op U)))]
+variable [G.IsPrestack J] [∀ U : C, IsGroupoid (G.obj (.mk (op U)))]
 
 instance faithful_changeBandPrecomp : (b.changeBandPrecomp φ bG).Faithful :=
   have := StrongTrans.faithful_precomp G (b.toChangeBand φ) J
@@ -258,26 +276,6 @@ instance full_changeBandPrecomp : (b.changeBandPrecomp φ bG).Full where
     -- These agree by unfolding the full subcategory inclusion.
     exact (Category.assoc _ _ _).trans
       ((congrArg (m.hom ≫ ·) (Iso.hom_inv_id _)).trans (Category.comp_id _))
-
-instance essSurj_changeBandPrecomp : (b.changeBandPrecomp φ bG).EssSurj where
-  mem_essImage ψ :=
-    ⟨BandedMorphism.HomCategory.mk (b.changeBandDesc φ bG ψ.obj),
-      ⟨ObjectProperty.isoMk _ (b.toChangeBandCompChangeBandDescIso φ bG ψ.obj)⟩⟩
-
-instance isEquivalence_changeBandPrecomp : (b.changeBandPrecomp φ bG).IsEquivalence where
-
-/-- **The universal property of the change of band** (Olsson, Theorem 31.7): for every `B`-banded
-stack in groupoids `G`, in particular every `B`-banded gerbe, precomposition with
-`toChangeBand : F ⟶ φ_* F` is an equivalence from the groupoid of band-preserving morphisms
-`φ_* F ⟶ G` to the groupoid of morphisms `F ⟶ G` compatible with `φ`. -/
-def changeBandUniversal :
-    BandedMorphism.HomCategory (b.changeBandBanding φ) bG ≌
-      BandedMorphism.CompatibleHomCategory φ b bG :=
-  (b.changeBandPrecomp φ bG).asEquivalence
-
-@[simp]
-lemma changeBandUniversal_functor :
-    (b.changeBandUniversal φ bG).functor = b.changeBandPrecomp φ bG := (rfl)
 
 variable {bG} {θ θ' : b.changeBand φ ⟶ G} [BandPreserving (b.changeBandBanding φ) bG θ]
   [BandPreserving (b.changeBandBanding φ) bG θ']
@@ -337,6 +335,48 @@ lemma changeBandIsoMk_hom (e : b.toChangeBand φ ≫ θ ≅ b.toChangeBand φ �
 lemma changeBandIsoMk_inv (e : b.toChangeBand φ ≫ θ ≅ b.toChangeBand φ ≫ θ') :
     (b.changeBandIsoMk φ bG e).inv = b.changeBandModificationMk φ bG e.inv :=
   (rfl)
+
+end Prestack
+
+variable [G.IsStack J]
+
+/-- The extension of a `φ`-compatible transformation `ψ : F ⟶ G` to the change of band,
+obtained by extending to the change-of-band prestack and then to its stackification. -/
+def changeBandDesc (ψ : F ⟶ G) [BandCompatible φ b bG ψ] : b.changeBand φ ⟶ G :=
+  stackificationLift.{t, t, t} J (b.changeBandLift φ bG ψ)
+
+/-- The extension of a compatible transformation to the change of band preserves the bands. -/
+instance bandPreserving_changeBandDesc (ψ : F ⟶ G) [BandCompatible φ b bG ψ] :
+    BandPreserving (b.changeBandBanding φ) bG (b.changeBandDesc φ bG ψ) :=
+  (bandPreserving_stackificationLift_iff _ bG _).2 inferInstance
+
+/-- The extension to the change of band restricts to the original compatible transformation. -/
+def toChangeBandCompChangeBandDescIso (ψ : F ⟶ G) [BandCompatible φ b bG ψ] :
+    b.toChangeBand φ ≫ b.changeBandDesc φ bG ψ ≅ ψ :=
+  α_ _ _ _ ≪≫ whiskerLeftIso _ (toStackificationCompStackificationLiftIso.{t}
+    J (b.changeBandLift φ bG ψ)) ≪≫ b.toChangeBandPrestackCompChangeBandLiftIso φ bG ψ
+
+variable [∀ U : C, IsGroupoid (G.obj (.mk (op U)))]
+
+instance essSurj_changeBandPrecomp : (b.changeBandPrecomp φ bG).EssSurj where
+  mem_essImage ψ :=
+    ⟨BandedMorphism.HomCategory.mk (b.changeBandDesc φ bG ψ.obj),
+      ⟨ObjectProperty.isoMk _ (b.toChangeBandCompChangeBandDescIso φ bG ψ.obj)⟩⟩
+
+instance isEquivalence_changeBandPrecomp : (b.changeBandPrecomp φ bG).IsEquivalence where
+
+/-- **The universal property of the change of band** (Olsson, Theorem 31.7): for every `B`-banded
+stack in groupoids `G`, in particular every `B`-banded gerbe, precomposition with
+`toChangeBand : F ⟶ φ_* F` is an equivalence from the groupoid of band-preserving morphisms
+`φ_* F ⟶ G` to the groupoid of morphisms `F ⟶ G` compatible with `φ`. -/
+def changeBandUniversal :
+    BandedMorphism.HomCategory (b.changeBandBanding φ) bG ≌
+      BandedMorphism.CompatibleHomCategory φ b bG :=
+  (b.changeBandPrecomp φ bG).asEquivalence
+
+@[simp]
+lemma changeBandUniversal_functor :
+    (b.changeBandUniversal φ bG).functor = b.changeBandPrecomp φ bG := (rfl)
 
 end Universal
 
