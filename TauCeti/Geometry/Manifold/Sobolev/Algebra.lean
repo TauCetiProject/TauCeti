@@ -30,8 +30,9 @@ it a commutative algebra with unit the constant function `1`:
   of two chart partitions (`TauCeti.chartSobolevSpaceCongr_chartSobolevMul`), so it does not depend
   on the chart partition.
 
-The Sobolev spaces of maps from a compact manifold, such as the gauge group `H^{s + 1}(X, U(1))`
-of the Seiberg–Witten equations on a closed four-manifold, are built on this multiplication.
+Sobolev spaces of maps from a compact manifold into a Lie group, such as the gauge group
+`H^{s + 1}(X, U(1))` of the Seiberg–Witten equations on a closed four-manifold, use this
+multiplication.
 
 ## The argument
 
@@ -79,28 +80,6 @@ noncomputable section
 
 open Set TauCeti OpenPartialHomeomorph Module
 open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace
-
-namespace OpenPartialHomeomorph
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-  (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-
-/-- **Reading a product in a chart.** If the cutoff `χ` equals `1` on the support of the cutoff
-`ψ`, the reading `ψ · ((u v) ∘ c⁻¹)` of a product is the product of the readings
-`ψ · (u ∘ c⁻¹)` and `χ · (v ∘ c⁻¹)`. -/
-theorem cutoffPushforwardSchwartz_mul_apply {ψ χ : 𝓓(⟨c.target, c.open_target⟩, ℝ)}
-    (hχ : ∀ y ∈ tsupport ψ, χ y = 1) (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (y : CoordinateSpace n) :
-    c.cutoffPushforwardSchwartz hc ψ (u * v) y =
-      c.cutoffPushforwardSchwartz hc ψ u y * c.cutoffPushforwardSchwartz hc χ v y := by
-  simp only [cutoffPushforwardSchwartz_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-    Complex.real_smul]
-  by_cases hy : y ∈ tsupport ψ
-  · rw [hχ y hy, Complex.ofReal_one, one_mul, mul_assoc]
-  · rw [image_eq_zero_of_notMem_tsupport hy, Complex.ofReal_zero, zero_mul, zero_mul, zero_mul]
-
-end OpenPartialHomeomorph
 
 namespace TauCeti
 
@@ -176,6 +155,11 @@ private def chartSobolevMulAmbient :
       rw [LinearMap.mk₂_apply]
       exact norm_toLp_mulComponent_le he ψ hs x y
 
+omit [T2Space M] in
+private theorem norm_chartSobolevMulAmbient_apply_le (x y : chartSobolevSpace he ψ s) :
+    ‖chartSobolevMulAmbient he ψ hs x y‖ ≤ mulConst he ψ hs * ‖x‖ * ‖y‖ :=
+  norm_toLp_mulComponent_le he ψ hs x y
+
 include hψ in
 /-- On smooth functions the ambient product is the chart reading of the pointwise product. -/
 private theorem chartSobolevMulAmbient_toChartSobolevSpace
@@ -210,22 +194,22 @@ product of smooth functions on `M` (`TauCeti.chartSobolevMul_toChartSobolevSpace
 `TauCeti.chartSobolevMul_assoc`, `TauCeti.chartSobolevMul_one_left`). -/
 def chartSobolevMul :
     chartSobolevSpace he ψ s →L[ℂ] chartSobolevSpace he ψ s →L[ℂ] chartSobolevSpace he ψ s :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ ℂ (fun x y ↦
-        ⟨chartSobolevMulAmbient he ψ hs x y, chartSobolevMulAmbient_mem he ψ hψ hs x y⟩)
-      (fun x x' y ↦ Subtype.ext (by simp)) (fun c x y ↦ Subtype.ext (by simp))
-      (fun x y y' ↦ Subtype.ext (by simp)) (fun c x y ↦ Subtype.ext (by simp)))
-    (mulConst he ψ hs) fun x y ↦ by
-      rw [LinearMap.mk₂_apply]
-      exact norm_toLp_mulComponent_le he ψ hs x y
+  LinearMap.mkContinuous
+    { toFun x := (chartSobolevMulAmbient he ψ hs x).codRestrict _
+        (chartSobolevMulAmbient_mem he ψ hψ hs x)
+      map_add' x x' := by ext1 y; exact Subtype.ext (by simp)
+      map_smul' c x := by ext1 y; exact Subtype.ext (by simp) }
+    (mulConst he ψ hs) fun x ↦
+      ContinuousLinearMap.opNorm_le_bound _
+        (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) (norm_nonneg x)) fun y ↦
+          norm_chartSobolevMulAmbient_apply_le he ψ hs x y
 
-/-- The product in `H^s(M)` is the ambient product in `⨁ᵢ H^s(ℝⁿ)`. This holds by definition; it
-is not proved by `LinearMap.mkContinuous₂_apply` because the topologies on the subspace
-`H^s(M)` in the two statements are found through different instance paths. -/
+/-- The product in `H^s(M)` is the ambient product in `⨁ᵢ H^s(ℝⁿ)`. -/
 private theorem coe_chartSobolevMul_apply (x y : chartSobolevSpace he ψ s) :
     (chartSobolevMul he ψ hψ hs x y : PiLp 2 fun _ : ι ↦ H^{s}(CoordinateSpace n)) =
-      chartSobolevMulAmbient he ψ hs x y :=
-  rfl
+      chartSobolevMulAmbient he ψ hs x y := by
+  rw [chartSobolevMul, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
+    ContinuousLinearMap.coe_codRestrict_apply]
 
 /-- On smooth functions, the multiplication of `H^s(M)` is the pointwise product. -/
 @[simp]
@@ -241,9 +225,8 @@ theorem chartSobolevMul_toChartSobolevSpace (u v : C^∞⟮𝓘(ℝ, CoordinateS
 theorem exists_norm_chartSobolevMul_le :
     ∃ C, ∀ x y, ‖chartSobolevMul he ψ hψ hs x y‖ ≤ C * ‖x‖ * ‖y‖ :=
   ⟨mulConst he ψ hs, fun x y ↦ by
-    rw [← Submodule.norm_coe, coe_chartSobolevMul_apply, chartSobolevMulAmbient,
-      LinearMap.mkContinuous₂_apply, LinearMap.mk₂_apply]
-    exact norm_toLp_mulComponent_le he ψ hs x y⟩
+    rw [← Submodule.norm_coe, coe_chartSobolevMul_apply]
+    exact norm_chartSobolevMulAmbient_apply_le he ψ hs x y⟩
 
 /-- **Multiplication on `H^s(M)` is commutative.** -/
 theorem chartSobolevMul_comm (x y : chartSobolevSpace he ψ s) :
