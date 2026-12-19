@@ -182,8 +182,8 @@ private lemma lintegral_indicator_rpow_abs_div_sqrt_log_le {q : ℝ} (hq : 0 ≤
   rw [← lintegral_const_mul _ (Measurable.ennreal_ofReal (by fun_prop))]
   refine lintegral_mono fun x ↦ ?_
   by_cases hx : 3 < |x| / √(Real.log (j + 2))
-  · rw [Set.indicator_of_mem (show x ∈ {x | 3 < |x| / √(Real.log (j + 2))} from hx),
-      ← ENNReal.ofReal_mul (by positivity)]
+  · simp only [Set.indicator_apply, Set.mem_ofPred_eq, hx, ↓reduceIte]
+    rw [← ENNReal.ofReal_mul (by positivity)]
     exact ENNReal.ofReal_le_ofReal (rpow_abs_div_sqrt_log_le hq j hx)
   · simp [hx]
 
@@ -194,7 +194,7 @@ private lemma summable_add_two_rpow_neg_nine_div_five :
     (by norm_num : (1 : ℝ) < 9 / 5))).congr fun j ↦ ?_
   rw [Real.rpow_neg (by positivity)]
   push_cast
-  rfl
+  ring
 
 /-- The harmonic tails `∑_{m ≤ j < n} 1 / (j + 2)` diverge as `n → ∞`. -/
 private lemma tendsto_sum_Ico_inv_add_two (m : ℕ) :
@@ -236,7 +236,7 @@ theorem lintegral_iSup_ofReal_abs_div_sqrt_log_rpow_lt_top
     rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hq]
     by_cases hj : 3 < |g j ω| / √(Real.log (j + 2))
     · refine le_add_left (le_trans (le_of_eq ?_) (le_tsum _ j))
-      simp [hh, Set.indicator_of_mem (show g j ω ∈ {x | 3 < |x| / √(Real.log (j + 2))} from hj)]
+      simp only [hh, Set.indicator_apply, Set.mem_ofPred_eq, hj, ↓reduceIte]
     · refine le_add_right ?_
       rw [← ENNReal.ofReal_ofNat 3, ENNReal.ofReal_rpow_of_nonneg (by norm_num) hq]
       exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow (by positivity) (not_lt.1 hj) hq)
@@ -280,8 +280,8 @@ theorem iSup_eLpNorm_partialSum_smul_map_single_lt_top (T : C₀(ℕ, 𝕜) →L
     (hg : ∀ j, HasLaw (g j) (gaussianReal 0 1) P) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     ⨆ n, eLpNorm (partialSum (fun j ω ↦ (g j ω : 𝕜) • T (single j (√(Real.log (j + 2)) : 𝕜)⁻¹))
       n) p P < ∞ := by
-  have hmeas (n : ℕ) : AEStronglyMeasurable (partialSum (fun j ω ↦ (g j ω : 𝕜) •
-      T (single j (√(Real.log (j + 2)) : 𝕜)⁻¹)) n) P :=
+  set F : ℕ → Ω → X := fun j ω ↦ (g j ω : 𝕜) • T (single j (√(Real.log (j + 2)) : 𝕜)⁻¹)
+  have hmeas (n : ℕ) : AEStronglyMeasurable (partialSum F n) P :=
     aestronglyMeasurable_partialSum fun j _ ↦
       ((RCLike.continuous_ofReal.comp_aestronglyMeasurable
         (hg j).aemeasurable.aestronglyMeasurable)).smul_const _
@@ -289,8 +289,7 @@ theorem iSup_eLpNorm_partialSum_smul_map_single_lt_top (T : C₀(ℕ, 𝕜) →L
   · simp [eLpNorm_exponent_zero (hmeas _)]
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   set Y : Ω → ℝ≥0∞ := fun ω ↦ ⨆ j : ℕ, ENNReal.ofReal (|g j ω| / √(Real.log (j + 2)))
-  have hpt (n : ℕ) (ω : Ω) : ‖partialSum (fun j ω ↦ (g j ω : 𝕜) •
-      T (single j (√(Real.log (j + 2)) : 𝕜)⁻¹)) n ω‖ₑ ≤ ‖T‖ₑ * Y ω := by
+  have hpt (n : ℕ) (ω : Ω) : ‖partialSum F n ω‖ₑ ≤ ‖T‖ₑ * Y ω := by
     rw [partialSum_apply, sum_smul_map_single]
     refine T.le_opENorm_of_le ?_
     rw [eNorm_eq_nnNorm, nnnorm_sum_single, ENNReal.coe_finset_sup]
@@ -337,32 +336,24 @@ private lemma tendsto_measure_iInter_Ico_abs_div_sqrt_log_le_one (hind : iIndepF
       ((tendsto_sum_Ico_inv_add_two m).const_mul_atTop (by positivity))))
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le) hle
 
-omit [MeasurableSpace Ω] in
 /-- If `T` is bounded below with constant `K` and some normalized coefficient
-`|aⱼ| / √log (j + 2)` with `m ≤ j < n` exceeds one, then the partial sums of
-`∑ aⱼ T(eⱼ / √log (j + 2))` at `m` and `n` are more than `1 / (K + 1)` apart. -/
-private lemma inv_add_one_lt_norm_partialSum_sub {T : C₀(ℕ, 𝕜) →L[𝕜] X} {K : ℝ≥0}
-    (hT : AntilipschitzWith K T) (g : ℕ → Ω → ℝ) (ω : Ω) {m n j : ℕ} (hj : j ∈ Ico m n)
-    (hgt : 1 < |g j ω| / √(Real.log (j + 2))) :
-    ((K : ℝ) + 1)⁻¹ < ‖partialSum (fun j ω ↦ (g j ω : 𝕜) •
-        T (single j (√(Real.log (j + 2)) : 𝕜)⁻¹)) n ω -
-      partialSum (fun j ω ↦ (g j ω : 𝕜) • T (single j (√(Real.log (j + 2)) : 𝕜)⁻¹)) m ω‖ := by
-  set v := ∑ i ∈ Ico m n, single i ((g i ω / √(Real.log (i + 2)) : ℝ) : 𝕜)
-  have hmn : m ≤ n := ((Finset.mem_Ico.1 hj).1.trans (Finset.mem_Ico.1 hj).2.le)
-  have hdiff : partialSum (fun j ω ↦ (g j ω : 𝕜) • T (single j (√(Real.log (j + 2)) : 𝕜)⁻¹))
-      n ω - partialSum (fun j ω ↦ (g j ω : 𝕜) • T (single j (√(Real.log (j + 2)) : 𝕜)⁻¹))
-      m ω = T v := by
-    rw [partialSum_apply, partialSum_apply, ← Finset.sum_Ico_eq_sub _ hmn, sum_smul_map_single]
+`|aⱼ| / √log (j + 2)` with `j ∈ s` exceeds one, then the image under `T` of
+`∑_{i ∈ s} (aᵢ / √log (i + 2)) eᵢ` has norm more than `1 / (K + 1)`. -/
+private lemma inv_add_one_lt_norm_map_sum_single {T : C₀(ℕ, 𝕜) →L[𝕜] X} {K : ℝ≥0}
+    (hT : AntilipschitzWith K T) (a : ℕ → ℝ) {s : Finset ℕ} {j : ℕ} (hj : j ∈ s)
+    (hgt : 1 < |a j| / √(Real.log (j + 2))) :
+    ((K : ℝ) + 1)⁻¹ < ‖T (∑ i ∈ s, single i ((a i / √(Real.log (i + 2)) : ℝ) : 𝕜))‖ := by
+  set v := ∑ i ∈ s, single i ((a i / √(Real.log (i + 2)) : ℝ) : 𝕜)
   have hv : 1 < ‖v‖ := by
     refine hgt.trans_le ?_
     rw [← coe_nnNorm, nnnorm_sum_single]
-    calc |g j ω| / √(Real.log (j + 2)) = ‖((g j ω / √(Real.log (j + 2)) : ℝ) : 𝕜)‖₊ := by
+    calc |a j| / √(Real.log (j + 2)) = ‖((a j / √(Real.log (j + 2)) : ℝ) : 𝕜)‖₊ := by
           rw [coe_nnNorm, RCLike.norm_ofReal, abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
       _ ≤ _ := NNReal.coe_le_coe.2 (Finset.le_sup (f := fun i ↦
-          ‖((g i ω / √(Real.log (i + 2)) : ℝ) : 𝕜)‖₊) hj)
+          ‖((a i / √(Real.log (i + 2)) : ℝ) : 𝕜)‖₊) hj)
   have hK : ‖v‖ ≤ K * ‖T v‖ := by
     simpa [dist_eq_norm] using hT.le_mul_dist v 0
-  rw [hdiff, inv_lt_iff_one_lt_mul₀ (by positivity)]
+  rw [inv_lt_iff_one_lt_mul₀ (by positivity)]
   nlinarith [norm_nonneg (T v)]
 
 /-- For independent standard real Gaussians `gⱼ` and a bounded-below continuous linear map
@@ -394,8 +385,11 @@ theorem not_tendstoInMeasure_partialSum_smul_map_single {T : C₀(ℕ, 𝕜) →
           simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage,
             not_or, not_le, not_forall] at h
           obtain ⟨⟨hn, hm'⟩, j, hj, hgt⟩ := h
-          have hsep := inv_add_one_lt_norm_partialSum_sub (𝕜 := 𝕜) hT g ω hj hgt
-          rw [← hSn] at hsep
+          have hmn : m ≤ n := (Finset.mem_Ico.1 hj).1.trans (Finset.mem_Ico.1 hj).2.le
+          have hsep : ε < ‖Sn n ω - Sn m ω‖ := by
+            rw [hSn, partialSum_apply, partialSum_apply, ← Finset.sum_Ico_eq_sub _ hmn,
+              sum_smul_map_single]
+            exact inv_add_one_lt_norm_map_sum_single hT (fun i ↦ g i ω) hj hgt
           have := dist_triangle_right (Sn n ω) (Sn m ω) (S ω)
           rw [dist_eq_norm] at this
           linarith
