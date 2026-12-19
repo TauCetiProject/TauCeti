@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Dimension.Submodule
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
@@ -25,17 +24,10 @@ Given a finite family `v : ι → N` of vectors in an `R`-module `N`, let
 `V = Fintype.linearCombination R v : (ι → R) →ₗ[R] N`. Saturation for torsion-free `N` follows
 from the quotient torsion-freeness instance in `TauCeti.LinearAlgebra.Quotient.Basic`.
 
-Over a ring `R` satisfying `StrongRankCondition` and `HasRankNullity` (such as a division ring
-or a commutative domain), if `v` spans `N`, then `LinearMap.ker V` has rank
-`#ι - finrank R N`. Over `ℤ`, if the image of `v` in `ℚ ⊗[ℤ] N` spans `ℚ ⊗[ℤ] N`, then
-`LinearMap.ker V` has `ℤ`-rank `#ι - finrank ℤ N` (in particular `#ι - 2` when `N` has rank two).
-
-## Main results
-
-* `Fintype.finrank_ker_linearCombination`: rank of `ker V` for a spanning family over a ring
-  satisfying `StrongRankCondition` and `HasRankNullity`.
-* `Fintype.finrank_ker_linearCombination_of_span_baseChange`: kernel rank for a family spanning
-  after extension to the fraction field.
+Over a domain `R` with fraction field `K`, a family that spans after extension to `K`
+has kernel of rank `#ι - finrank R N` by
+`Fintype.finrank_ker_linearCombination_of_span_baseChange`. In particular, if the extended
+family spans a plane, the kernel has rank `#ι - 2`.
 -/
 
 public section
@@ -43,25 +35,6 @@ public section
 open Module TensorProduct
 
 namespace Fintype
-
-section Ring
-
-universe u v
-
-variable {R : Type u} {N : Type*} {ι : Type v} [Ring R] [StrongRankCondition R]
-  [HasRankNullity.{max v u} R] [AddCommGroup N] [Module R N] [Fintype ι]
-
-/-- Over a ring satisfying `StrongRankCondition` and `HasRankNullity`, if `v` spans `N`, then
-`ker V` has rank `#ι - finrank R N`. -/
-theorem finrank_ker_linearCombination {v : ι → N}
-    (hspan : Submodule.span R (Set.range v) = ⊤) :
-    Module.finrank R (LinearMap.ker (Fintype.linearCombination R v)) =
-      Fintype.card ι - Module.finrank R N := by
-  rw [(Fintype.linearCombination R v).finrank_ker_eq_sub_of_surjective
-    (LinearMap.range_eq_top.mp (by rw [Fintype.range_linearCombination, hspan])),
-    Module.finrank_fintype_fun_eq_card]
-
-end Ring
 
 section FractionField
 
