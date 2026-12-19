@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StdSimplex
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import TauCeti.MeasureTheory.Function.NormalizeWeights
 public import TauCeti.Probability.Distributions.Gamma.Pi
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
