@@ -22,6 +22,13 @@ In particular the form vanishes at that cusp. In even weight the same convention
 gives integral order, including for the zero form. The period in these statements
 is twice the projective width, independently of the weight.
 
+For a positive projective width, a nonzero form has nonzero doubled-width expansion
+(`TauCeti.ModularForm.qExpansion_two_mul_widthInfty_ne_zero`). A negative translation by
+the width suffices for the leading degree to have the parity of the weight
+(`TauCeti.ModularForm.even_qExpansion_order_toNat_iff_even_weight_of_neg_upperRightHom_mem`).
+When the width is zero, this translation is `-1` and forces the weight of a nonzero form
+to be even.
+
 For any subgroup, `TauCeti.ModularForm.fract_orderAtCusp` computes the fractional part
 of a nonzero form's order. Two such half-integral orders give an extra unit in the
 integral part of the order of the product (`TauCeti.ModularForm.floor_orderAtCusp_mul`).
@@ -117,27 +124,63 @@ theorem isZeroAtImInfty_of_odd_of_not_isRegularAtInfty [Γ.IsArithmetic]
     ModularFormClass.tendsto_atImInfty f
     (mul_pos (by norm_num) Γ.widthInfty_pos) Γ.two_mul_widthInfty_mem_strictPeriods
 
+include k in
+/-- For positive projective width the expansion of a nonzero form at twice that width
+is nonzero. -/
+theorem qExpansion_two_mul_widthInfty_ne_zero (f : F) (hf : (f : ℍ → ℂ) ≠ 0)
+    (hw : 0 < Γ.widthInfty) :
+    qExpansion (2 * Γ.widthInfty) f ≠ 0 := by
+  have hw₂ := mul_pos (by norm_num : (0 : ℝ) < 2) hw
+  have hp := Γ.two_mul_widthInfty_mem_strictPeriods
+  have : Fact (IsCusp OnePoint.infty Γ) := ⟨Γ.isCusp_of_mem_strictPeriods hw₂ hp⟩
+  exact (UpperHalfPlane.qExpansion_eq_zero_iff hw₂
+    (SlashInvariantFormClass.periodic_comp_ofComplex f hp)
+    (ModularFormClass.holo f) (ModularFormClass.bdd_at_infty f)).not.mpr hf
+
+/-- Under a negative translation by the projective width, the doubled-width leading degree
+of a nonzero form has the parity of its weight. At width zero the negative translation is
+`-1`, so the weight is even and the order convention gives zero. -/
+theorem even_qExpansion_order_toNat_iff_even_weight_of_neg_upperRightHom_mem
+    (f : F) (hf : (f : ℍ → ℂ) ≠ 0) (hneg : -upperRightHom Γ.widthInfty ∈ Γ) :
+    Even (qExpansion (2 * Γ.widthInfty) f).order.toNat ↔ Even k := by
+  rcases Γ.widthInfty_nonneg.eq_or_lt with hw | hw
+  · have hzero := qExpansionOrderAtCusp_zero_width (g := ⇑f)
+    rw [qExpansionOrderAtCusp_def, Int.natCast_eq_zero] at hzero
+    rw [← hw, mul_zero, hzero]
+    refine iff_of_true (by simp) ?_
+    by_contra hk
+    apply hf
+    funext z
+    have h := SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem f hneg z
+    rw [← hw, zero_vadd, (Int.not_even_iff_odd.mp hk).neg_one_zpow, neg_one_mul] at h
+    rw [Pi.zero_apply]
+    linear_combination h / 2
+  exact even_qExpansion_index_iff_even_weight f hw hneg
+    (PowerSeries.coeff_order (qExpansion_two_mul_widthInfty_ne_zero f hf hw))
+
+/-- A negative translation by the projective width forces the doubled-width leading
+degree of a nonzero form of odd weight to be odd. -/
+theorem odd_qExpansion_order_of_neg_upperRightHom_mem (f : F) (hf : (f : ℍ → ℂ) ≠ 0)
+    (hk : Odd k) (hneg : -upperRightHom Γ.widthInfty ∈ Γ) :
+    Odd (qExpansion (2 * Γ.widthInfty) f).order.toNat :=
+  Nat.not_even_iff_odd.mp
+    ((even_qExpansion_order_toNat_iff_even_weight_of_neg_upperRightHom_mem f hf hneg).not.mpr
+      (Int.not_even_iff_odd.mpr hk))
+
 /-- The nonzero leading coefficient at an irregular cusp has the parity of the weight. -/
 theorem even_qExpansion_order_toNat_iff_even_weight [Γ.IsArithmetic]
     (f : F) (hf : (f : ℍ → ℂ) ≠ 0) (hΓ : ¬Γ.IsRegularAtInfty) :
-    Even (qExpansion (2 * Γ.widthInfty) f).order.toNat ↔ Even k := by
-  have : Fact (IsCusp OnePoint.infty Γ) := ⟨Γ.isCusp_of_mem_strictPeriods
-    (mul_pos (by norm_num) Γ.widthInfty_pos) Γ.two_mul_widthInfty_mem_strictPeriods⟩
-  have hq : qExpansion (2 * Γ.widthInfty) f ≠ 0 :=
-    (UpperHalfPlane.qExpansion_eq_zero_iff (mul_pos (by norm_num) Γ.widthInfty_pos)
-      (SlashInvariantFormClass.periodic_comp_ofComplex f Γ.two_mul_widthInfty_mem_strictPeriods)
-      (ModularFormClass.holo f) (ModularFormClass.bdd_at_infty f)).not.mpr hf
-  exact even_qExpansion_index_iff_even_weight f Γ.widthInfty_pos
+    Even (qExpansion (2 * Γ.widthInfty) f).order.toNat ↔ Even k :=
+  even_qExpansion_order_toNat_iff_even_weight_of_neg_upperRightHom_mem f hf
     (Γ.neg_upperRightHom_widthInfty_mem_of_not_isRegularAtInfty hΓ)
-    (PowerSeries.coeff_order hq)
 
 /-- A nonzero odd-weight form at an irregular cusp has odd leading degree in
 the expansion of period twice the projective width. -/
 theorem odd_qExpansion_order_of_not_isRegularAtInfty [Γ.IsArithmetic]
     (f : F) (hf : (f : ℍ → ℂ) ≠ 0) (hk : Odd k) (hΓ : ¬Γ.IsRegularAtInfty) :
-    Odd (qExpansion (2 * Γ.widthInfty) f).order.toNat := by
-  exact Nat.not_even_iff_odd.mp fun he ↦ (Int.not_even_iff_odd.mpr hk)
-    ((even_qExpansion_order_toNat_iff_even_weight f hf hΓ).mp he)
+    Odd (qExpansion (2 * Γ.widthInfty) f).order.toNat :=
+  odd_qExpansion_order_of_neg_upperRightHom_mem f hf hk
+    (Γ.neg_upperRightHom_widthInfty_mem_of_not_isRegularAtInfty hΓ)
 
 /-- The order of a nonzero odd-weight form at an irregular cusp is a strictly
 half-integral nonnegative number, with the doubled-width convention. -/
@@ -189,19 +232,13 @@ theorem fract_orderAtCusp (f : F) (hf : (f : ℍ → ℂ) ≠ 0) :
     Subgroup.mem_strictPeriods_iff.mp Γ.widthInfty_mem_periods
   have hneg := (Subgroup.mem_adjoinNegOne_iff.mp hmem).resolve_left
     (mt Subgroup.mem_strictPeriods_iff.mpr hp)
-  have hw₂ := mul_pos (by norm_num : (0 : ℝ) < 2) hw
-  have hp₂ := Γ.two_mul_widthInfty_mem_strictPeriods
-  have hq : qExpansion (2 * Γ.widthInfty) f ≠ 0 := by
-    rw [Ne, ← PowerSeries.order_eq_top, qExpansion_order_eq_analyticOrderAt_cuspFunction
-      (ModularFormClass.analyticAt_cuspFunction_zero f hw₂ hp₂)]
-    exact analyticOrderAt_cuspFunction_ne_top hw₂ hp₂ hf
-  have hpar := even_qExpansion_index_iff_even_weight f hw hneg (PowerSeries.coeff_order hq)
   rw [orderAtCusp_def, qExpansionOrderAtCusp_def, Int.cast_natCast, ← Nat.cast_ofNat (R := ℚ),
     Int.fract_div_natCast_eq_div_natCast_mod]
   by_cases hk : Odd k
-  · have hn := Nat.not_even_iff_odd.mp (hpar.not.mpr (Int.not_even_iff_odd.mpr hk))
+  · have hn := odd_qExpansion_order_of_neg_upperRightHom_mem f hf hk hneg
     simp [hp, hk, Nat.odd_iff.mp hn]
-  · have hn := hpar.mpr (Int.not_odd_iff_even.mp hk)
+  · have hn := (even_qExpansion_order_toNat_iff_even_weight_of_neg_upperRightHom_mem f hf hneg).mpr
+      (Int.not_odd_iff_even.mp hk)
     simp [hk, Nat.even_iff.mp hn]
 
 open Classical in
