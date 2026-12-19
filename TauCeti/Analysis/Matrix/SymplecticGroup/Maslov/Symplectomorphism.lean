@@ -24,7 +24,7 @@ pair of paths of Lagrangians of an abstract symplectic vector space well defined
 symplectomorphisms of it onto coordinate spaces differ by such a `g`.
 
 It rests on two facts: a real-linear symplectomorphism of `ℂⁿ` is a symplectic matrix acting in
-real coordinates (`Matrix.UnitaryGroup.exists_realCoordLin_eq_of_isSymplectomorphism`), and
+real coordinates (`Matrix.exists_realCoordLin_eq_of_isSymplectomorphism`), and
 reindexing the coordinates along an equivalence `m ≃ n`, which identifies `ℂᵐ` with `ℂⁿ`, does
 not change the pair index (`Matrix.UnitaryGroup.pairMaslovIndex_eq_of_coe_eq_submatrix`).
 

@@ -133,8 +133,7 @@ private theorem im_inner_graphCoord {b : Basis (ι ⊕ ι) ℝ V}
     (⟪graphCoord b p, graphCoord b q⟫_ℂ).im = twistedProd ω ω p q := by
   rw [twistedProd_apply, apply_eq_neg_im_sum ω hb, apply_eq_neg_im_sum ω hb]
   simp [graphCoord, PiLp.inner_apply, Fintype.sum_sum_type, Complex.mul_im, Finset.sum_add_distrib,
-    Complex.im_sum]
-  simp only [mul_comm ((b.repr q.1) _) _, mul_comm ((b.repr q.2) _) _]
+    Complex.im_sum, mul_comm]
   ring
 
 /-- The coordinates `TauCeti.SymplecticForm.graphCoord` carry the graph of `A` onto the graph

@@ -22,7 +22,7 @@ isomorphism, so it keeps the dimension of the intersection of two Lagrangians
 (`TauCeti.GLSymplectic.finrank_realImage_imageUnitaryFrame_inf`).
 
 Every real-linear symplectomorphism of `ℂⁿ` for `Im ⟪·, ·⟫` acts in real coordinates by a
-symplectic matrix (`Matrix.UnitaryGroup.exists_realCoordLin_eq_of_isSymplectomorphism`). By the
+symplectic matrix (`Matrix.exists_realCoordLin_eq_of_isSymplectomorphism`). By the
 linear Darboux theorem some symplectomorphism carries the Lagrangian `ℝⁿ`
 (`TauCeti.isLagrangian_realSubspace`) onto any given Lagrangian `L`, so moving the identity frame
 of `ℝⁿ` by its matrix gives a unitary frame of `L`: every Lagrangian subspace of `ℂⁿ` is `U ℝⁿ` for
@@ -123,7 +123,7 @@ theorem finrank_realImage_imageUnitaryFrame_inf (Ψ : GLSymplectic n ℝ)
 
 end TauCeti.GLSymplectic
 
-namespace Matrix.UnitaryGroup
+namespace Matrix
 
 open TauCeti TauCeti.SymplecticForm
 
@@ -145,6 +145,8 @@ theorem exists_realCoordLin_eq_of_isSymplectomorphism
   exact ⟨⟨GLSymplectic.ofSymplecticGroup n ℝ ⟨Q, hQ⟩, GLSymplectic.ofSymplecticGroup_mem _ _ _⟩,
     by simp [Q]⟩
 
+namespace UnitaryGroup
+
 /-- **Lagrangian subspaces of `ℂⁿ` have unitary frames.** Every Lagrangian subspace of `ℂⁿ`, for
 the form `Im ⟪·, ·⟫`, is the image `U ℝⁿ` of `ℝⁿ` under a unitary matrix `U`. -/
 theorem exists_realImage_eq_of_isLagrangian {L : Submodule ℝ (EuclideanSpace ℂ n)}
@@ -159,4 +161,6 @@ theorem exists_realImage_eq_of_isLagrangian {L : Submodule ℝ (EuclideanSpace �
   congr 1
   simpa using realImage_map_ofReal (isUnit_one (M := Matrix n n ℝ))
 
-end Matrix.UnitaryGroup
+end UnitaryGroup
+
+end Matrix
