@@ -124,18 +124,34 @@ theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAs
   rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
   simp [hE.complete.toOrthogonalIdempotents.mul_eq]
 
-/-- The trace identity `tr (A_j E_i) = v_j Q_ji`. -/
+/-- The eigenvalue property characterises the entries of the first eigenmatrix: a scalar `c` with
+`A_j E_i = c • E_i` is `P_ij`. -/
+theorem eigenmatrix_eq_of_adjMat_mul_eq_smul {rel : X → X → Fin (d + 1)}
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    {i j : Fin (d + 1)} {c : ℝ} (hc : adjMat rel j * E i = c • E i) :
+    eigenmatrix rel E i j = c := by
+  rw [eigenmatrix_apply, hc, Matrix.trace_smul, smul_eq_mul,
+    mul_div_cancel_right₀ _ (hE.trace_ne_zero i)]
+
+/-- The eigenvalue property characterises the entries of the first eigenmatrix:
+`A_j E_i = c • E_i` if and only if `c = P_ij`. -/
+theorem adjMat_mul_eq_smul_iff {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    (i j : Fin (d + 1)) (c : ℝ) :
+    adjMat rel j * E i = c • E i ↔ eigenmatrix rel E i j = c :=
+  ⟨eigenmatrix_eq_of_adjMat_mul_eq_smul hE, fun hc => by
+    rw [← hc]; exact adjMat_mul_eq_eigenmatrix_smul h hE j i⟩
+
+omit [DecidableEq X] in
+/-- The trace identity `tr (A_j E_i) = v_j Q_ji`: the Frobenius inner product of the symmetric
+adjacency matrix `A_j` with `E_i` is the trace of `A_j E_i`. -/
 theorem trace_adjMat_mul_idempotent {rel : X → X → Fin (d + 1)}
     (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
-    (hE : IsPrimitiveIdempotents rel E) (j i : Fin (d + 1)) :
+    (j i : Fin (d + 1)) :
     (adjMat rel j * E i).trace = valency rel j * dualEigenmatrix rel E j i := by
-  rw [dualEigenmatrix_apply, mul_div_cancel₀ _ (h.valency_ne_zero j)]
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
-  apply Finset.sum_congr rfl
-  intro x _
-  apply Finset.sum_congr rfl
-  intro y _
-  rw [Matrix.IsSymm.apply (hE.transpose_eq_self h i)]
+  rw [dualEigenmatrix_apply, mul_div_cancel₀ _ (h.valency_ne_zero j),
+    ← Matrix.frobenius_real_inner_eq_sum_mul, Matrix.frobenius_inner_eq_trace_conjTranspose_mul,
+    conjTranspose_eq_transpose_of_trivial, (h.isSymm_adjMat j).eq]
 
 /-- The relation `m_i P_ij = v_j Q_ji` between the two eigenmatrices and the multiplicities
 `m_i = tr E_i`. -/
@@ -143,7 +159,7 @@ theorem trace_mul_eigenmatrix {rel : X → X → Fin (d + 1)} (h : IsAssocScheme
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i j : Fin (d + 1)) :
     (E i).trace * eigenmatrix rel E i j = valency rel j * dualEigenmatrix rel E j i := by
-  rw [eigenmatrix_apply, trace_adjMat_mul_idempotent h hE j i]
+  rw [eigenmatrix_apply, trace_adjMat_mul_idempotent h j i]
   field_simp [hE.trace_ne_zero i]
 
 /-- The boundary values of the second eigenmatrix: `Q_i0 = 1`. -/
