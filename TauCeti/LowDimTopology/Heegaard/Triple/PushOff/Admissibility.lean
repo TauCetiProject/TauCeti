@@ -224,6 +224,18 @@ theorem sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one (j : Fin n) :
       c j := by
   simp
 
+/-- The boundary of the `j`-th thin annulus is `βⱼ - γⱼ`, so on every `β`-arc of the push-off
+triple, along `βⱼ`, a sum of thin annuli has `β`-boundary minus the coefficient of the `j`-th
+annulus. -/
+theorem pushOffTriple_betaBoundary_sum_smul_pushOffStrip_sub_pushOffBigon {p : Fin n → Point}
+    {hp : ∀ j, H.beta (p j) = j} (y : Point ⊕ Fin n × Fin 2) :
+    (H.pushOffTriple p hp).betaBoundary
+        (∑ j, c j • (H.pushOffStrip j - pushOffBigon Point Region j)) y =
+      -c (Sum.elim H.beta Prod.fst y) := by
+  rcases y with q | ⟨j, k⟩
+  · simp
+  · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp
+
 end Annulus
 
 /-! ### Restriction of triply periodic domains -/
