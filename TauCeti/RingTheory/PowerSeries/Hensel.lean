@@ -90,9 +90,9 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
 * `TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`: over a field `K` with `(2 : K) ≠ 0`,
   a unit of `K⟦X⟧` is a square if and only if its constant coefficient, viewed as a unit of `K`,
   is a square. This is the square-root case of the Hensel lifting result above.
-* `TauCeti.not_isSquare_powerSeries_one_add_X_of_two_eq_zero`: over a field `K` with
-  `(2 : K) = 0`, the unit `1 + X` is not a square. Its degree-one coefficient obstructs a
-  square root, so the hypothesis excluding characteristic two is necessary.
+* `TauCeti.not_isSquare_powerSeries_one_add_X_of_two_eq_zero`: over a nontrivial commutative
+  ring `R` with `(2 : R) = 0`, the unit `1 + X` is not a square. Its degree-one coefficient
+  obstructs a square root, so the hypothesis excluding characteristic two is necessary.
 * `TauCeti.forall_isSquare_powerSeries_units_iff`: over a field `K`, every unit of `K⟦X⟧` is
   a square if and only if every unit of `K` is a square and `ringChar K ≠ 2`.
 
@@ -559,8 +559,8 @@ theorem isSquare_powerSeries_unit_iff_constantCoeff {k : Type*} [Field k] (h2 : 
     simpa only [hv, pow_two] using hg.symm
 
 /-- In characteristic two, the unit 1+X has no square root. -/
-theorem not_isSquare_powerSeries_one_add_X_of_two_eq_zero {k : Type*} [Field k] (h2 : (2 : k) = 0) :
-    ¬ IsSquare (1 + X : PowerSeries k) := by
+theorem not_isSquare_powerSeries_one_add_X_of_two_eq_zero {R : Type*} [CommRing R]
+    [Nontrivial R] (h2 : (2 : R) = 0) : ¬ IsSquare (1 + X : PowerSeries R) := by
   rintro ⟨s, hs⟩
   have h1 : coeff 1 (s * s) = 0 := by
     rw [← pow_two, coeff_one_pow]
