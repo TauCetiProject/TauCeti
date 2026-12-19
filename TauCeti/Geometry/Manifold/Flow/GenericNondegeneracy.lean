@@ -6,11 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.VectorFieldSpace
+public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Geometry.Manifold.Flow.IteratePerturbation
 import TauCeti.Geometry.Manifold.Flow.KupkaSmale
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
+import TauCeti.Geometry.Manifold.Flow.Locality
+import TauCeti.Geometry.Manifold.Flow.Return.Derivative
+import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Smoothing
+import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction.Banach
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ZeroSectionCompl
+import TauCeti.Topology.FiberBundle.Separation
 import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
@@ -27,13 +34,13 @@ the section or on the point of the orbit.
 On a noncompact manifold the flow need not be complete, and a small change of the field far away
 may move closed orbits through a compact set arbitrarily. The windows are therefore the closed
 orbits contained in a compact set `K`, as in
-`TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`. This file
-proves that for every compact set `K`, every closed set `L` of nonzero tangent vectors and every
-`A`, the `C^k` vector fields whose closed orbits of return time in `(0, A]`, contained in `K` and
-through a point with velocity in `L`, are nondegenerate, multiple covers included, form a dense set
-(`TauCeti.dense_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`). This is the
-perturbation half of the Kupka–Smale theorem for closed orbits. Since smooth fields are dense
-(`ContMDiffSection.dense_setOf_contMDiff`), it suffices to approximate a smooth field. The
+`TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative_param`. This
+file proves that for every compact set `K`, every closed set `L` of nonzero tangent vectors and
+every `A`, the `C^k` vector fields whose closed orbits of return time in `(0, A]`, contained in
+`K` and through a point with velocity in `L`, are nondegenerate, multiple covers included, form a
+dense set (`TauCeti.dense_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`).
+This is the perturbation half of the Kupka–Smale theorem for closed orbits. Since smooth fields are
+dense (`ContMDiffSection.dense_setOf_contMDiff`), it suffices to approximate a smooth field. The
 perturbations are smooth fields supported in compact sets, and the proof follows Peixoto's
 induction on the period bound.
 
@@ -63,14 +70,38 @@ their parameters in the frame topology (`ContMDiffSection.continuous_frameTopolo
 Nondegeneracy transfers along each orbit by
 `TauCeti.exists_not_hasEigenvalue_returnDerivative_flowOf`.
 
-On a compact manifold, taking `K = M` gives the density of every velocity window, and with the
-openness and Baire-category steps of `TauCeti.Geometry.Manifold.Flow.VectorFieldSpace` the
-**Kupka–Smale theorem for closed orbits**: the `C^k` fields, `k ≥ 1`, all of whose nonstationary
-closed orbits are nondegenerate form a residual and dense set
-(`TauCeti.setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual`,
-`TauCeti.dense_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative`). On a noncompact manifold
-the openness of the windows in the frame topology, and so the residual statement, is not proved
-here.
+**Openness.** The window of a compact set `K`, a closed set `L` and a bound `A` is also open in
+the frame topology of a covering frame system, for `k ≥ 1`
+(`TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`).
+The frame topology is not normable on a noncompact manifold, so the openness of windows in
+families indexed by Banach manifolds does not apply to the space of all fields directly. Instead,
+near a field `X₀` of the window, choose a compact neighbourhood `K'` of `K` and the finitely many
+chart cutoffs `ρᵢ` meeting it. Every field `X` agrees on `K'` with `X₀ + ∑ᵢ ρᵢ (X - X₀)`, a member
+of a jointly `C¹` family of fields indexed by a Banach space of tuples of `C^k` maps supported in
+the compact sets `cᵢ '' tsupport ρᵢ`
+(`Bundle.Trivialization.contMDiff_chartTestSection_ofSupportedIn`), whose parameter, the tuple of
+chart localizations of `ρᵢ (X - X₀)`, depends continuously on `X`
+(`Bundle.Trivialization.continuous_chartLocalization`). The closed orbits contained in `K` and
+their linearized return maps depend only on the field near `K`
+(`TauCeti.flowOf_eq_of_eqOn`, `TauCeti.returnDerivative_eq_of_eqOn`). On a compact manifold,
+taking `K = M` gives the openness of the velocity windows
+(`TauCeti.isOpen_setOf_forall_velocity_mem_not_hasEigenvalue_returnDerivative`) and of the windows
+of closed orbits of bounded period through a compact set
+(`TauCeti.isOpen_setOf_forall_not_hasEigenvalue_returnDerivative_period_le`).
+
+**The Kupka–Smale theorem for closed orbits.** A closed orbit is compact, so it lies in a member of
+a compact exhaustion of `M`, and its velocity in a member of a countable cover of the nonzero
+tangent vectors by compact sets. Hence the `C^k` fields, `k ≥ 1`, all of whose nonstationary closed
+orbits are nondegenerate at every positive return time in the flow domain are the intersection of
+countably many open windows, a `Gδ` set
+(`TauCeti.isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative`), which is residual if and
+only if every window is dense
+(`TauCeti.setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual_iff`). Since the
+windows are dense, they form a residual and, the frame topology being Baire, dense
+set (`TauCeti.setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual`,
+`TauCeti.dense_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative`). The return times are
+restricted to the flow domain because, outside it, the totalized flow `TauCeti.flowOf` returns the
+initial point; on a compact manifold every trajectory is defined for all time.
 
 ## Main results
 
@@ -81,9 +112,21 @@ here.
 * `TauCeti.dense_setOf_forall_velocity_mem_not_hasEigenvalue_returnDerivative`: on a compact
   manifold, for a closed set `L` of nonzero tangent vectors, the `C^k` fields whose closed orbits of
   return time in `(0, A]` with velocity in `L` are nondegenerate are dense.
+* `TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`: on
+  a σ-compact manifold, for `k ≥ 1`, a compact set `K` and a closed set `L` of tangent vectors, the
+  `C^k` fields whose closed orbits of return time in `(0, A]` contained in `K` with velocity in `L`
+  are nondegenerate form an open set.
+* `TauCeti.isOpen_setOf_forall_velocity_mem_not_hasEigenvalue_returnDerivative`: on a compact
+  manifold, for `k ≥ 1` and a closed set `L` of tangent vectors, the `C^k` fields whose closed
+  orbits of return time in `(0, A]` with velocity in `L` are nondegenerate form an open set.
+* `TauCeti.isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative`: on a σ-compact manifold,
+  the `C^k` fields all of whose nonstationary closed orbits are nondegenerate form a `Gδ` set.
+* `TauCeti.setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual_iff`: that set is
+  residual if and only if every window of a compact set and a closed set of nonzero tangent vectors
+  is dense.
 * `TauCeti.setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual`: **the Kupka–Smale
-  theorem for closed orbits**, the `C^k` fields all of whose nonstationary closed orbits are
-  nondegenerate form a residual set.
+  theorem for closed orbits** on a σ-compact manifold, the `C^k` fields all of whose nonstationary
+  closed orbits are nondegenerate form a residual set.
 * `TauCeti.dense_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative`: this set is dense.
 
 ## References
@@ -364,6 +407,30 @@ private theorem eventually_forall_isNondegenerateReturn_of_notMem [FiniteDimensi
       (a₀ := 0) (y := (t, x)) hD fun _ ↦ h0 x t ht hper hmaps hxL htx] with z hz hzper _
     exact hz.2 hzper
 
+/-- **Windows depend only on the field near `K`.** If `Y` agrees with `X` on an open set
+containing the compact set `K`, and the closed orbits of `Y` in the window of `K` and `L` are
+nondegenerate, then so are those of `X`. -/
+private theorem isNondegenerateWindow_of_eqOn {Y : (x : M) → TangentSpace I x}
+    (hX : CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I M))) (hK : IsCompact K) {W : Set M}
+    (hW : IsOpen W) (hKW : K ⊆ W) (hYX : EqOn Y X W) {A : ℝ}
+    (hYw : IsNondegenerateWindow Y K L A) : IsNondegenerateWindow X K L A := by
+  intro x t ht hper hmaps hxL
+  have hD := mem_flowDomain_of_mapsTo hX hK ht.1.le hmaps
+  -- Up to time `t` the trajectory of `x` under `X` stays in `K ⊆ W`, where `Y = X`.
+  have hmapsW (s : ℝ) (hs : s ∈ Icc 0 t) : MapsTo (fun r ↦ flowOf X r x) (uIcc 0 s) W := by
+    rw [uIcc_of_le hs.1]
+    exact (hmaps.mono_left (Icc_subset_Icc_right hs.2)).mono_right hKW
+  have hflow (s : ℝ) (hs : s ∈ Icc 0 t) : flowOf Y s x = flowOf X s x :=
+    (flowOf_eq_of_eqOn hX hY hW hYX (uIcc_subset_setOf_mem_flowDomain hD (Icc_subset_uIcc hs))
+      (hmapsW s hs)).2
+  have hYx : Y x = X x :=
+    hYX (hKW (by simpa only [flowOf_zero] using hmaps (left_mem_Icc.2 ht.1.le)))
+  obtain ⟨g, hg, hgv, hnd⟩ := hYw x t ht (by rw [hflow t (right_mem_Icc.2 ht.1.le), hper])
+    (fun s hs ↦ by simpa only [hflow s hs] using hmaps hs) (by rwa [hYx])
+  refine ⟨g, hg, by rwa [← hYx], ?_⟩
+  rwa [← returnDerivative_eq_of_eqOn hX hY hW hYX hD (hmapsW t (right_mem_Icc.2 ht.1.le))]
+
 end VelocityWindow
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
@@ -557,6 +624,116 @@ private theorem mem_closure_setOf_isNondegenerateWindow (hK : IsCompact K) (hL :
 
 end VectorFieldSpace
 
+section CutoffFamily
+
+variable [IsManifold I ∞ M] {k : ℕ}
+
+open NormedContDiffMapSupportedIn
+
+/- The chart cutoffs `Ac` and the spaces `NormedContDiffMapSupportedIn` come from private imports,
+so the helpers below take them as explicit binders rather than as section variables. -/
+
+/-- The perturbation of `X₀` by the chart extensions of a tuple of `C^k` maps, the map of index
+`i ∈ S` being supported in the chart image `cᵢ '' tsupport ρᵢ` of the support of the cutoff `ρᵢ`
+and read in the trivialization at `i`. -/
+private def cutoffFamily (Ac : ChartCutoffs I M k M)
+    (hAc : ∀ x, (Ac.chart x).source ⊆ (trivializationAt E (TangentSpace (M := M) I) x).baseSet)
+    (S : Finset M) (X₀ : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯)
+    (a : (i : S) → NormedContDiffMapSupportedIn E E k (Ac.chartSupport i)) (x : M) :
+    TangentSpace I x :=
+  X₀ x + ∑ i : S, ((trivializationAt E (TangentSpace (M := M) I) i).chartTestSection (I := I)
+    (Ac.chart i) (Ac.contMDiffOn_chart i) (hAc i)
+      (TestFunction.ofSupportedIn (Ac.chartSupport_subset_target i)
+        (toContDiffMapSupportedIn (a i)))).val x
+
+/-- The perturbations of `X₀` by chart extensions form a jointly `C¹` family indexed by the Banach
+space of tuples of `C^k` maps supported in the compact sets `cᵢ '' tsupport ρᵢ`. -/
+private theorem contMDiff_cutoffFamily (Ac : ChartCutoffs I M k M)
+    (hAc : ∀ x, (Ac.chart x).source ⊆ (trivializationAt E (TangentSpace (M := M) I) x).baseSet)
+    (S : Finset M) (X₀ : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯)
+    (hk : 1 ≤ k) :
+    ContMDiff (𝓘(ℝ, (i : S) → NormedContDiffMapSupportedIn E E k (Ac.chartSupport i)).prod I)
+      I.tangent 1 (fun z : ((i : S) → NormedContDiffMapSupportedIn E E k (Ac.chartSupport i)) × M ↦
+        (⟨z.2, cutoffFamily Ac hAc S X₀ z.1 z.2⟩ : TangentBundle I M)) := by
+  have hk' : ((1 : ℕ) : ℕ∞ω) ≤ ((k : ℕ∞) : ℕ∞ω) := by exact_mod_cast hk
+  refine ContMDiff.add_sum_param (n := 1)
+    (J := 𝓘(ℝ, (i : S) → NormedContDiffMapSupportedIn E E k (Ac.chartSupport i)))
+    (s := Finset.univ)
+    (w := fun (i : S) (a : (i : S) → NormedContDiffMapSupportedIn E E k (Ac.chartSupport i)) x ↦
+      ((trivializationAt E (TangentSpace (M := M) I) i).chartTestSection (I := I) (Ac.chart i)
+        (Ac.contMDiffOn_chart i) (hAc i) (TestFunction.ofSupportedIn
+          (Ac.chartSupport_subset_target i) (toContDiffMapSupportedIn (a i)))).val x)
+    (X₀.contMDiff.of_le (by exact_mod_cast hk)) fun i _ ↦ ?_
+  -- Each term is the chart-extension family, composed with the projection to the factor `i`.
+  exact (((trivializationAt E (TangentSpace (M := M) I) i).contMDiff_chartTestSection_ofSupportedIn
+    (Ac.chart i) (Ac.contMDiffOn_chart i) (hAc i) (Ac.chartSupport_subset_target i)).of_le
+      hk').comp ((((ContinuousLinearMap.proj (R := ℝ)
+        (φ := fun i : S ↦ NormedContDiffMapSupportedIn E E k (Ac.chartSupport i)) i).contDiff
+          ).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+
+/-- The tuple of chart localizations `(ρᵢ (X - X₀)) ∘ cᵢ⁻¹`, `i ∈ S`, read in the trivializations
+at the indices. -/
+private def cutoffLocalization (Ac : ChartCutoffs I M k M)
+    (hAc : ∀ x, (Ac.chart x).source ⊆ (trivializationAt E (TangentSpace (M := M) I) x).baseSet)
+    (S : Finset M) (X₀ : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯)
+    (X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) :
+    (i : S) → NormedContDiffMapSupportedIn E E k (Ac.chartSupport i) := fun i ↦
+  ofContDiffMapSupportedIn ((trivializationAt E (TangentSpace (M := M) I) i).chartLocalization
+    (Ac.chart i) (Ac.contMDiffOn_chart_symm i) (hAc i) (Ac.cutoff i) (Ac.chartSupport i)
+    (Ac.chartSupport_subset_target i) (Ac.mapsTo_chartSupport i) (X - X₀))
+
+omit [T2Space M] in
+/-- The chart localizations depend continuously on the field, for the frame topology of any
+covering system of smooth frames. -/
+private theorem continuous_cutoffLocalization [FiniteDimensional ℝ E] (Ac : ChartCutoffs I M k M)
+    (hAc : ∀ x, (Ac.chart x).source ⊆ (trivializationAt E (TangentSpace (M := M) I) x).baseSet)
+    (S : Finset M) (X₀ : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯)
+    {κ : Type*}
+    (e : κ → Trivialization E (π E (TangentSpace (M := M) I))) [∀ j, MemTrivializationAtlas (e j)]
+    (U : κ → Opens M) (hU : ∀ j, (U j : Set M) ⊆ (e j).baseSet)
+    (hcover : ∀ y : M, ∃ j, y ∈ U j) :
+    letI := frameTopology (I := I) (n := k) e U hU
+    Continuous (cutoffLocalization Ac hAc S X₀) := by
+  let := frameTopology (I := I) (n := k) e U hU
+  let _ := isTopologicalAddGroup_frameTopology (I := I) (n := k) e U hU
+  -- Each component is the chart localization of `X - X₀`, read in the normed space.
+  refine continuous_pi fun i ↦ (((continuousLinearEquiv ℝ E E k
+    (Ac.chartSupport i)).symm.continuous.comp (((trivializationAt E (TangentSpace (M := M) I)
+      i).continuous_chartLocalization (Ac.chart i) (Ac.contMDiffOn_chart_symm i) (hAc i)
+        (Ac.cutoff i) (Ac.chartSupport i) (Ac.chartSupport_subset_target i)
+          (Ac.mapsTo_chartSupport i) e U hU hcover).comp
+            (continuous_id.sub (continuous_const (y := X₀)))))).congr fun X ↦ ?_
+  simp [cutoffLocalization]
+
+omit [T2Space M] in
+/-- The chart localizations of `X₀` itself vanish. -/
+private theorem cutoffLocalization_self (Ac : ChartCutoffs I M k M)
+    (hAc : ∀ x, (Ac.chart x).source ⊆ (trivializationAt E (TangentSpace (M := M) I) x).baseSet)
+    (S : Finset M) (X₀ : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯)
+    :
+    cutoffLocalization Ac hAc S X₀ X₀ = 0 := by
+  funext i
+  simp only [cutoffLocalization, sub_self, map_zero, ofContDiffMapSupportedIn_zero, Pi.zero_apply]
+
+/-- On a compact set `K'`, the perturbation of `X₀` by the chart localizations of `X` along the
+cutoffs meeting `K'` is `X₀ + ∑ᵢ ρᵢ (X - X₀) = X`, since these cutoffs sum to `1` on `K'`. -/
+private theorem eqOn_cutoffFamily_cutoffLocalization (Ac : ChartCutoffs I M k M)
+    (hAc : ∀ x, (Ac.chart x).source ⊆ (trivializationAt E (TangentSpace (M := M) I) x).baseSet)
+    (X₀ : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯)
+    {K' : Set M} (hK' : IsCompact K')
+    (X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) :
+    EqOn (cutoffFamily Ac hAc (Ac.meeting K' hK') X₀
+      (cutoffLocalization Ac hAc (Ac.meeting K' hK') X₀ X)) X K' := by
+  intro x hx
+  -- On `K'`, the sum over the cutoffs meeting `K'` recovers `X - X₀`.
+  have h := Ac.sum_chartTestSection_chartLocalization_apply_of_mem
+    (fun i ↦ trivializationAt E (TangentSpace (M := M) I) i) hAc hK' (X - X₀) hx
+  rw [ContMDiffSection.coe_sum, Finset.sum_apply, ← Finset.sum_coe_sort] at h
+  simp only [cutoffFamily, cutoffLocalization, toContDiffMapSupportedIn_ofContDiffMapSupportedIn, h]
+  rw [ContMDiffSection.coe_sub, Pi.sub_apply, add_sub_cancel]
+
+end CutoffFamily
+
 section Dense
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
@@ -570,8 +747,7 @@ need not be compact, and give the `C^k` vector fields on `M` the frame topology 
 smooth frames. For every compact set `K`, every closed set `L` of nonzero tangent vectors and every
 `A`, the `C^k` vector fields all of whose closed orbits with return time `t ∈ (0, A]`, multiple
 covers included, contained in `K` on `[0, t]` and through a point with velocity in `L`, are
-nondegenerate form a dense set. For a family of fields indexed by a Banach manifold, these
-conditions are open in the parameter
+nondegenerate form a dense set. For `k ≥ 1` and a covering frame system it is also open
 (`TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`). -/
 theorem dense_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative
     [SigmaCompactSpace M] {K : Set M} (hK : IsCompact K) {L : Set (TangentBundle I M)}
@@ -606,33 +782,213 @@ theorem dense_setOf_forall_velocity_mem_not_hasEigenvalue_returnDerivative [Comp
   intro X hX x t ht hper hxL
   exact hX x t ht hper (mapsTo_univ _ _) hxL
 
-/-- **The Kupka–Smale theorem for closed orbits.** Let `M` be a compact Hausdorff boundaryless
-smooth manifold modelled on a finite-dimensional real space, `k ≥ 1`, and give the `C^k` vector
-fields on `M` the frame topology of any covering system of smooth frames. The `C^k` vector fields
-all of whose nonstationary closed orbits are nondegenerate at every positive return time, multiple
-covers included, form a residual set. -/
-theorem setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual [CompactSpace M]
+open NormedContDiffMapSupportedIn in
+/-- **Nondegeneracy of the closed orbits contained in a compact set is an open condition.** Let `M`
+be a σ-compact Hausdorff boundaryless smooth manifold modelled on a finite-dimensional real space,
+which need not be compact, `k ≥ 1`, and give the `C^k` vector fields on `M` the frame topology of
+any covering system of smooth frames. For every compact set `K`, every closed set `L` of tangent
+vectors and every `A`, the `C^k` vector fields all of whose closed orbits with return time
+`t ∈ (0, A]`, contained in `K` on `[0, t]` and through a point with velocity in `L`, are
+nondegenerate form an open set. For families of fields indexed by a Banach manifold this is
+`TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative_param`. -/
+theorem isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative
+    [SigmaCompactSpace M] (hk : 1 ≤ k) (hcover : ∀ y : M, ∃ j, y ∈ U j) {K : Set M}
+    (hK : IsCompact K) {L : Set (TangentBundle I M)} (hL : IsClosed L) (A : ℝ) :
+    letI := frameTopology (I := I) (n := k) e U hU
+    IsOpen {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, ∀ t ∈ Ioc 0 A, flowOf X t x = x →
+      MapsTo (fun s ↦ flowOf X s x) (Icc 0 t) K → (⟨x, X x⟩ : TangentBundle I M) ∈ L →
+        ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
+          ¬(returnDerivative X g t x).HasEigenvalue 1} := by
+  let := frameTopology (I := I) (n := k) e U hU
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have hC1 (X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) :
+      CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)) :=
+    X.contMDiff.of_le (by exact_mod_cast hk)
+  refine isOpen_iff_mem_nhds.2 fun X₀ hX₀ ↦ ?_
+  -- Near `X₀`, every field agrees on a neighbourhood of `K` with a member of a jointly `C¹` family
+  -- indexed by a Banach space, built from the finitely many chart cutoffs meeting a compact
+  -- neighbourhood `K'` of `K`.
+  obtain ⟨K', hK'c, hKK'⟩ := exists_compact_superset hK
+  obtain ⟨Ac, hAc⟩ := ChartCutoffs.exists_source_subset_baseSet (I := I) (F := E)
+    (V := TangentSpace (M := M) I) (n := (k : ℕ∞))
+  set S := Ac.meeting K' hK'c
+  have hv := contMDiff_cutoffFamily Ac hAc S X₀ hk
+  have hloc := continuous_cutoffLocalization Ac hAc S X₀ e U hU hcover
+  have hloc0 := cutoffLocalization_self Ac hAc S X₀
+  have hvloc := eqOn_cutoffFamily_cutoffLocalization Ac hAc X₀ hK'c
+  -- Near `K`, `X₀` is the member of the family at `0`, so its window stays nondegenerate for the
+  -- members near `0`; and `X` agrees near `K` with the member at its localization, which tends to
+  -- `0` as `X → X₀`.
+  have h0 : IsNondegenerateWindow (cutoffFamily Ac hAc S X₀ 0) K L A :=
+    isNondegenerateWindow_of_eqOn (hv.apply_param 0) (hC1 X₀) hK isOpen_interior hKK'
+      (fun x hx ↦ (hloc0 ▸ hvloc X₀ (interior_subset hx)).symm) hX₀
+  have hev := eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative hv
+    (a₀ := 0) hK hL fun x t ht _ ↦ h0 x t ht
+  filter_upwards [(hloc.tendsto X₀).eventually (by rw [hloc0]; exact hev)] with X hX
+  exact isNondegenerateWindow_of_eqOn (hC1 X) (hv.apply_param _) hK isOpen_interior hKK'
+    ((hvloc X).mono interior_subset) hX
+
+/-- **Nondegeneracy of the closed orbits with velocity in a closed set is open in the space of
+`C^k` vector fields.** Let `M` be a compact Hausdorff boundaryless smooth manifold modelled on a
+finite-dimensional real space, `k ≥ 1`, and give the `C^k` vector fields on `M` the frame topology
+of any covering system of smooth frames. For every closed set `L` of tangent vectors and every `A`,
+the `C^k` vector fields `X` such that every closed orbit of `X` with return time in `(0, A]`,
+multiple covers included, through a point `x` with velocity `X x ∈ L` is nondegenerate form an open
+set. No condition on the zeros of `X` is imposed. -/
+theorem isOpen_setOf_forall_velocity_mem_not_hasEigenvalue_returnDerivative [CompactSpace M]
+    (hk : 1 ≤ k) (hcover : ∀ y : M, ∃ j, y ∈ U j) {L : Set (TangentBundle I M)} (hL : IsClosed L)
+    (A : ℝ) :
+    letI := frameTopology (I := I) (n := k) e U hU
+    IsOpen {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, ∀ t ∈ Ioc 0 A, flowOf X t x = x →
+      (⟨x, X x⟩ : TangentBundle I M) ∈ L → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
+        mvfderiv I g x (X x) ≠ 0 ∧ ¬(returnDerivative X g t x).HasEigenvalue 1} := by
+  -- Every closed orbit is contained in the compact set `M`.
+  convert isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU hk
+    hcover isCompact_univ hL A using 1
+  ext X
+  exact ⟨fun h x t ht hper _ hxL ↦ h x t ht hper hxL,
+    fun h x t ht hper hxL ↦ h x t ht hper (mapsTo_univ _ _) hxL⟩
+
+/-- **Nondegeneracy of the closed orbits of bounded period is open in the space of `C^k` vector
+fields.** Let `M` be a compact Hausdorff boundaryless smooth manifold modelled on a
+finite-dimensional real space, `k ≥ 1`, and give the `C^k` vector fields on `M` the frame topology
+of any covering system of smooth frames. For every compact set `K ⊆ M` and every `A`, the `C^k`
+vector fields `X` such that every closed orbit through a point of `K` with return time in `(0, A]`,
+multiple covers included, is nondegenerate form an open set. For `A > 0` such a field has no zero
+on `K`. -/
+theorem isOpen_setOf_forall_not_hasEigenvalue_returnDerivative_period_le [CompactSpace M]
+    (hk : 1 ≤ k) (hcover : ∀ y : M, ∃ j, y ∈ U j) {K : Set M} (hK : IsCompact K) (A : ℝ) :
+    letI := frameTopology (I := I) (n := k) e U hU
+    IsOpen {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x ∈ K, ∀ t ∈ Ioc 0 A,
+      flowOf X t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
+        ¬(returnDerivative X g t x).HasEigenvalue 1} := by
+  -- This is the velocity window of the tangent vectors based in `K`.
+  convert isOpen_setOf_forall_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU hk hcover
+    (hK.isClosed.preimage (FiberBundle.continuous_proj E (TangentSpace (M := M) I))) A using 1
+  ext X
+  exact ⟨fun h x t ht hper hxK ↦ h x hxK t ht hper, fun h x hxK t ht hper ↦ h x t ht hper hxK⟩
+
+/-- The vector fields all of whose nonstationary closed orbits in the flow domain are nondegenerate
+are those whose closed orbits with return time at most `A`, contained in `K n` and with velocity in
+`L m`, are nondegenerate, for all `n`, `A` and `m`, for some compact sets `K n` and some compact
+sets `L m` of nonzero tangent vectors. -/
+private theorem exists_isCompact_setOf_forall_ne_zero_eq_iInter [SigmaCompactSpace M]
+    (hk : 1 ≤ k) :
+    ∃ K : ℕ → Set M, (∀ n, IsCompact (K n)) ∧ ∃ L : ℕ → Set (TangentBundle I M),
+      (∀ m, IsCompact (L m)) ∧ (∀ m, L m ⊆ zeroSectionCompl E (TangentSpace (M := M) I)) ∧
+      {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain X →
+        flowOf X t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
+          mvfderiv I g x (X x) ≠ 0 ∧ ¬(returnDerivative X g t x).HasEigenvalue 1} =
+        ⋂ p : ℕ × ℕ × ℕ, {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x,
+          ∀ t ∈ Ioc 0 (p.2.1 : ℝ), flowOf X t x = x →
+            MapsTo (fun s ↦ flowOf X s x) (Icc 0 t) (K p.1) →
+              (⟨x, X x⟩ : TangentBundle I M) ∈ L p.2.2 → ∃ g : M → ℝ,
+                ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
+                  ¬(returnDerivative X g t x).HasEigenvalue 1} := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- The nonzero tangent vectors are σ-compact, and `M` has a compact exhaustion.
+  obtain ⟨L, hLc, hL⟩ := exists_isCompact_tangentBundle_ne_zero_iff_exists_mem (I := I) (M := M)
+  let K := CompactExhaustion.choice M
+  refine ⟨K, K.isCompact, L, hLc, fun m p hp ↦
+    (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).2
+      ((hL p.proj p.snd).2 ⟨m, hp⟩), ?_⟩
+  ext X
+  simp only [mem_ofPred_eq, mem_iInter, Prod.forall]
+  exact forall_ne_zero_not_hasEigenvalue_returnDerivative_iff_forall_mapsTo_velocity_mem
+    (X.contMDiff.of_le (by exact_mod_cast hk)) K hL
+
+/-- **Nondegeneracy of all nonstationary closed orbits is a `Gδ` condition on `C^k` vector
+fields.** Let `M` be a σ-compact Hausdorff boundaryless smooth manifold modelled on a
+finite-dimensional real space, which need not be compact, `k ≥ 1`, and give the `C^k` vector fields
+on `M` the frame topology of any covering system of smooth frames. The `C^k` vector fields `X` such
+that every closed orbit of `X` through a point `x` with `X x ≠ 0`, at every positive return time in
+the flow domain, so with all its multiple covers, is nondegenerate form a `Gδ` set. The zeros of `X`
+are unrestricted. -/
+theorem isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative [SigmaCompactSpace M]
     (hk : 1 ≤ k) (hcover : ∀ y : M, ∃ j, y ∈ U j) :
     letI := frameTopology (I := I) (n := k) e U hU
-    {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0, flowOf X t x = x →
-      ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
+    IsGδ {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0,
+      (t, x) ∈ flowDomain X → flowOf X t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
+        mvfderiv I g x (X x) ≠ 0 ∧ ¬(returnDerivative X g t x).HasEigenvalue 1} := by
+  let := frameTopology (I := I) (n := k) e U hU
+  obtain ⟨K, hK, L, hLc, -, hKL⟩ :=
+    exists_isCompact_setOf_forall_ne_zero_eq_iInter (I := I) (M := M) k hk
+  rw [hKL]
+  exact IsGδ.iInter_of_isOpen fun p ↦
+    isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU hk hcover
+      (hK p.1) (hLc p.2.2).isClosed p.2.1
+
+/-- **The closed-return genericity theorem reduces to the density of the windows.** Let `M` be a
+σ-compact Hausdorff boundaryless smooth manifold modelled on a finite-dimensional real space, which
+need not be compact, `k ≥ 1`, and give the `C^k` vector fields on `M` the frame topology of any
+covering system of smooth frames. The `C^k` vector fields all of whose nonstationary closed orbits
+are nondegenerate at every positive return time in the flow domain, multiple covers included, form
+a residual set if and only if, for every compact set `K`, every closed set `L` of nonzero tangent
+vectors and every `A`, the vector fields whose closed orbits of return time in `(0, A]`, contained
+in `K` and with velocity in `L`, are nondegenerate form a dense set. -/
+theorem setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual_iff
+    [SigmaCompactSpace M] (hk : 1 ≤ k) (hcover : ∀ y : M, ∃ j, y ∈ U j) :
+    letI := frameTopology (I := I) (n := k) e U hU
+    {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain X →
+      flowOf X t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
+        ¬(returnDerivative X g t x).HasEigenvalue 1} ∈
+        residual Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ ↔
+      ∀ K : Set M, IsCompact K → ∀ L : Set (TangentBundle I M), IsClosed L →
+        L ⊆ zeroSectionCompl E (TangentSpace (M := M) I) → ∀ A : ℝ,
+          Dense {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, ∀ t ∈ Ioc 0 A,
+            flowOf X t x = x → MapsTo (fun s ↦ flowOf X s x) (Icc 0 t) K →
+              (⟨x, X x⟩ : TangentBundle I M) ∈ L → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
+                mvfderiv I g x (X x) ≠ 0 ∧ ¬(returnDerivative X g t x).HasEigenvalue 1} := by
+  let := frameTopology (I := I) (n := k) e U hU
+  constructor
+  · -- Each window contains the residual set, and the space of sections is a Baire space.
+    intro h K hK L _ hL0 A
+    have := baireSpace_frameTopology (I := I) (n := k) e U hU hcover
+    refine dense_of_mem_residual (mem_of_superset h fun X hX x t ht hper hmaps hxL ↦ ?_)
+    exact hX x ((mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).1 (hL0 hxL)) t
+      ht.1 (mem_flowDomain_of_mapsTo (X.contMDiff.of_le (by exact_mod_cast hk)) hK ht.1.le hmaps)
+      hper
+  · -- Countably many open dense windows cut out the set.
+    intro h
+    obtain ⟨K, hK, L, hLc, hL0, hKL⟩ :=
+      exists_isCompact_setOf_forall_ne_zero_eq_iInter (I := I) (M := M) k hk
+    rw [hKL]
+    exact countable_iInter_mem.2 fun p ↦ residual_of_dense_open
+      (isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU hk
+        hcover (hK p.1) (hLc p.2.2).isClosed p.2.1)
+      (h _ (hK p.1) _ (hLc p.2.2).isClosed (hL0 p.2.2) p.2.1)
+
+/-- **The Kupka–Smale theorem for closed orbits.** Let `M` be a σ-compact Hausdorff boundaryless
+smooth manifold modelled on a finite-dimensional real space, which need not be compact, `k ≥ 1`,
+and give the `C^k` vector fields on `M` the frame topology of any covering system of smooth frames.
+The `C^k` vector fields all of whose nonstationary closed orbits are nondegenerate at every
+positive return time in the flow domain, multiple covers included, form a residual set. The
+flow-domain condition only matters on a noncompact manifold: on a compact manifold every trajectory
+is defined for all time (`TauCeti.isCompleteVectorField_of_compactSpace`). -/
+theorem setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual [SigmaCompactSpace M]
+    (hk : 1 ≤ k) (hcover : ∀ y : M, ∃ j, y ∈ U j) :
+    letI := frameTopology (I := I) (n := k) e U hU
+    {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain X →
+      flowOf X t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
         ¬(returnDerivative X g t x).HasEigenvalue 1} ∈
         residual Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ :=
   (setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual_iff k e U hU hk hcover).2
-    fun _ hL hL0 A ↦
-      dense_setOf_forall_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU hL hL0 A
+    fun _ hK _ hL hL0 A ↦
+      dense_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU hK hL hL0 A
 
-/-- **Generic vector fields have nondegenerate closed orbits.** Let `M` be a compact Hausdorff
-boundaryless smooth manifold modelled on a finite-dimensional real space, `k ≥ 1`, and give the
-`C^k` vector fields on `M` the frame topology of any covering system of smooth frames. The `C^k`
-vector fields all of whose nonstationary closed orbits are nondegenerate at every positive return
-time, multiple covers included, form a dense set. -/
-theorem dense_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative [CompactSpace M]
+/-- **Generic vector fields have nondegenerate closed orbits.** Let `M` be a σ-compact Hausdorff
+boundaryless smooth manifold modelled on a finite-dimensional real space, which need not be compact,
+`k ≥ 1`, and give the `C^k` vector fields on `M` the frame topology of any covering system of
+smooth frames. The `C^k` vector fields all of whose nonstationary closed orbits are nondegenerate at
+every positive return time in the flow domain, multiple covers included, form a dense set. -/
+theorem dense_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative [SigmaCompactSpace M]
     (hk : 1 ≤ k) (hcover : ∀ y : M, ∃ j, y ∈ U j) :
     letI := frameTopology (I := I) (n := k) e U hU
-    Dense {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0, flowOf X t x = x →
-      ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
-        ¬(returnDerivative X g t x).HasEigenvalue 1} := by
+    Dense {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0,
+      (t, x) ∈ flowDomain X → flowOf X t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
+        mvfderiv I g x (X x) ≠ 0 ∧ ¬(returnDerivative X g t x).HasEigenvalue 1} := by
   let := frameTopology (I := I) (n := k) e U hU
   have := baireSpace_frameTopology (I := I) (n := k) e U hU hcover
   exact dense_of_mem_residual
