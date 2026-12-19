@@ -16,13 +16,6 @@ Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
 @[expose] public section
 namespace TauCeti.VectorCoefficients
 
-/-- Integer translation is a genuine bijection of the entire Laurent index carrier. -/
-def integerTranslate (q : ℤ) : ℤ ≃ ℤ where
-  toFun n := n + q
-  invFun n := n - q
-  left_inv n := by dsimp; omega
-  right_inv n := by dsimp; omega
-
 /-- Reordered components with exactly transported integer coefficient indices. -/
 def liftedCoefficients {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
     (c : ι → ℤ → ℂ) : κ → ℤ → ℂ := fun j n ↦ c (e j) (n + q j)
@@ -51,14 +44,13 @@ def FixedVectorExpansion.transport {X ι κ : Type*} {F : X → ι → ℂ}
   coeff := liftedCoefficients e q s.coeff
   fullSum := by
     intro x j
-    have hf := (integerTranslate (q j)).hasSum_iff.mpr (s.fullSum x (e j))
+    have hf := (Equiv.addRight (q j)).hasSum_iff.mpr (s.fullSum x (e j))
     have he : (fun n : ℤ ↦ liftedCoefficients e q s.coeff j n *
         wave ((s.exponent (e j) + (q j : ℂ)) + (n : ℂ)) x) =
         (fun n : ℤ ↦ s.coeff (e j) n * wave (s.exponent (e j) + (n : ℂ)) x) ∘
-          integerTranslate (q j) := by
+          Equiv.addRight (q j) := by
       funext n
-      simp only [liftedCoefficients, Function.comp_apply, integerTranslate,
-        Equiv.coe_fn_mk, lifted_exponent_identity]
+      simp only [liftedCoefficients, Function.comp_apply, Equiv.coe_addRight, lifted_exponent_identity]
     rw [he]
     exact hf
 
@@ -67,27 +59,29 @@ theorem FixedVectorExpansion.transport_coeff {X ι κ : Type*} {F : X → ι →
     {wave : ℂ → X → ℂ} (s : FixedVectorExpansion F wave) (e : κ ≃ ι) (q : κ → ℤ)
     (j : κ) (n : ℤ) : (s.transport e q).coeff j n = s.coeff (e j) (n + q j) := rfl
 
-/-- Full natural-coefficient witnesses are preserved in BOTH directions. -/
-theorem lifted_all_natural_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
-    (c : ι → ℤ → ℂ) :
-    (∀ j n, ∃ a : ℕ, liftedCoefficients e q c j n = (a : ℂ)) ↔
-      ∀ i n, ∃ a : ℕ, c i n = (a : ℂ) := by
+/-- Every predicate on ALL coefficients is invariant under exact lift/component transport. -/
+theorem lifted_all_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
+    (c : ι → ℤ → ℂ) (P : ℂ → Prop) :
+    (∀ j n, P (liftedCoefficients e q c j n)) ↔ ∀ i n, P (c i n) := by
   constructor
   · intro h i n
     simpa [liftedCoefficients] using h (e.symm i) (n - q (e.symm i))
   · intro h j n
     exact h (e j) (n + q j)
 
-/-- Full integral-coefficient witnesses are preserved in BOTH directions. -/
+/-- Full natural-coefficient witnesses specialize the common ALL-index predicate equivalence. -/
+theorem lifted_all_natural_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
+    (c : ι → ℤ → ℂ) :
+    (∀ j n, ∃ a : ℕ, liftedCoefficients e q c j n = (a : ℂ)) ↔
+      ∀ i n, ∃ a : ℕ, c i n = (a : ℂ) :=
+  lifted_all_iff e q c (fun z ↦ ∃ a : ℕ, z = (a : ℂ))
+
+/-- Full integer-coefficient witnesses specialize the common ALL-index predicate equivalence. -/
 theorem lifted_all_integral_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
     (c : ι → ℤ → ℂ) :
     (∀ j n, ∃ z : ℤ, liftedCoefficients e q c j n = (z : ℂ)) ↔
-      ∀ i n, ∃ z : ℤ, c i n = (z : ℂ) := by
-  constructor
-  · intro h i n
-    simpa [liftedCoefficients] using h (e.symm i) (n - q (e.symm i))
-  · intro h j n
-    exact h (e j) (n + q j)
+      ∀ i n, ∃ z : ℤ, c i n = (z : ℂ) :=
+  lifted_all_iff e q c (fun z ↦ ∃ a : ℤ, z = (a : ℂ))
 
 /-- The exact componentwise lower support bound changes by the integer lift, in BOTH directions. -/
 theorem lifted_pole_bound_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)

@@ -115,7 +115,7 @@ theorem VectorTailCertificate.all_integral {ι : Type*} {c : ι → ℤ → ℂ}
 
 /-- A zero grouped main term and zero whole-error bound force exact cancellation. -/
 theorem coefficient_eq_zero_of_zero_error (c : ℂ) (h : ‖c - (0 : ℂ)‖ ≤ 0) : c = 0 := by
-  simpa using norm_eq_zero.mp (le_antisymm (by simpa using h) (norm_nonneg c))
+  simpa using h
 
 /-- Exact dictionary equality transports certificates without changing their indices. -/
 def VectorTailCertificate.transport {ι : Type*} {c d : ι → ℤ → ℂ}

@@ -17,10 +17,6 @@ supply positivity. Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
 open scoped BigOperators
 namespace TauCeti.VectorCoefficients
 
-/-- The entire grouped main term, with no leading contribution dropped. -/
-def matrixGroupedMain {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (m : ι → ℤ → ℂ) : κ → ℤ → ℂ := matrixCoefficients A m
-
 /-- The entire matrix-amplified remainder envelope at EVERY integer index. -/
 noncomputable def matrixWholeError {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (E : ι → ℤ → ℝ) : κ → ℤ → ℝ := fun j n ↦ ∑ i, ‖A j i‖ * E i n
@@ -29,16 +25,16 @@ noncomputable def matrixWholeError {ι κ : Type*} [Fintype ι] (A : Matrix κ �
 remainders. -/
 theorem matrix_remainder_identity {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (c m : ι → ℤ → ℂ) (j : κ) (n : ℤ) :
-    matrixCoefficients A c j n - matrixGroupedMain A m j n =
+    matrixCoefficients A c j n - matrixCoefficients A m j n =
       ∑ i, A j i * (c i n - m i n) := by
-  simp only [matrixCoefficients, matrixGroupedMain, mul_sub, Finset.sum_sub_distrib]
+  simp only [matrixCoefficients, Matrix.mulVec, dotProduct, mul_sub, Finset.sum_sub_distrib]
 
 /-- Every nonzero entry contributes its WHOLE original remainder, including all cancellation
 groups. -/
 theorem matrix_whole_error_bound {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (c m : ι → ℤ → ℂ) (E : ι → ℤ → ℝ) (j : κ) (n : ℤ)
     (he : ∀ i, A j i ≠ 0 → ‖c i n - m i n‖ ≤ E i n) :
-    ‖matrixCoefficients A c j n - matrixGroupedMain A m j n‖ ≤ matrixWholeError A E j n := by
+    ‖matrixCoefficients A c j n - matrixCoefficients A m j n‖ ≤ matrixWholeError A E j n := by
   rw [matrix_remainder_identity]
   apply (norm_sum_le _ _).trans
   apply Finset.sum_le_sum
@@ -51,7 +47,7 @@ theorem matrix_whole_error_bound {ι κ : Type*} [Fintype ι] (A : Matrix κ ι 
 /-- Exact reality of the grouped main preserves the SAME complete error bound. -/
 theorem matrix_real_grouped_error_bound {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (c m : ι → ℤ → ℂ) (E : ι → ℤ → ℝ) (j : κ) (n : ℤ) (R : ℝ)
-    (hm : matrixGroupedMain A m j n = (R : ℂ))
+    (hm : matrixCoefficients A m j n = (R : ℂ))
     (he : ∀ i, A j i ≠ 0 → ‖c i n - m i n‖ ≤ E i n) :
     ‖matrixCoefficients A c j n - (R : ℂ)‖ ≤ matrixWholeError A E j n := by
   rw [← hm]
@@ -62,7 +58,7 @@ theorem matrix_coefficient_natural_of_whole_error {ι κ : Type*} [Fintype ι]
     (A : Matrix κ ι ℂ) (c m : ι → ℤ → ℂ) (E : ι → ℤ → ℝ)
     (j : κ) (n : ℤ) (R : ℝ)
     (hi : ∃ z : ℤ, matrixCoefficients A c j n = (z : ℂ))
-    (hm : matrixGroupedMain A m j n = (R : ℂ))
+    (hm : matrixCoefficients A m j n = (R : ℂ))
     (he : ∀ i, A j i ≠ 0 → ‖c i n - m i n‖ ≤ E i n)
     (hd : matrixWholeError A E j n ≤ R) :
     ∃ a : ℕ, matrixCoefficients A c j n = (a : ℂ) :=
@@ -73,7 +69,7 @@ theorem matrix_coefficient_natural_of_whole_error {ι κ : Type*} [Fintype ι]
 coefficient. -/
 theorem matrix_coefficient_zero_of_whole_error {ι κ : Type*} [Fintype ι]
     (A : Matrix κ ι ℂ) (c m : ι → ℤ → ℂ) (E : ι → ℤ → ℝ) (j : κ) (n : ℤ)
-    (hm : matrixGroupedMain A m j n = 0) (hE : matrixWholeError A E j n = 0)
+    (hm : matrixCoefficients A m j n = 0) (hE : matrixWholeError A E j n = 0)
     (he : ∀ i, A j i ≠ 0 → ‖c i n - m i n‖ ≤ E i n) :
     matrixCoefficients A c j n = 0 := by
   apply coefficient_eq_zero_of_zero_error
@@ -87,7 +83,7 @@ noncomputable def matrixWholeTailCertificate {ι κ : Type*} [Fintype ι] (A : M
     (hl : ∀ j i n, A j i ≠ 0 → n < L j → c i n = 0)
     (hp : ∀ j n, L j ≤ n → n ≤ B j → ∃ a : ℕ, matrixCoefficients A c j n = (a : ℂ))
     (hi : ∀ j n, B j < n → ∃ z : ℤ, matrixCoefficients A c j n = (z : ℂ))
-    (hm : ∀ j n, B j < n → matrixGroupedMain A m j n = (R j n : ℂ))
+    (hm : ∀ j n, B j < n → matrixCoefficients A m j n = (R j n : ℂ))
     (he : ∀ j i n, B j < n → A j i ≠ 0 → ‖c i n - m i n‖ ≤ E i n)
     (hd : ∀ j n, B j < n → matrixWholeError A E j n ≤ R j n) :
     VectorTailCertificate (matrixCoefficients A c) where
@@ -97,6 +93,7 @@ noncomputable def matrixWholeTailCertificate {ι κ : Type*} [Fintype ι] (A : M
   error := matrixWholeError A E
   below := by
     intro j n hn
+    change (∑ i, A j i * c i n) = 0
     apply Finset.sum_eq_zero
     intro i _
     by_cases hz : A j i = 0
@@ -116,9 +113,16 @@ theorem FixedVectorExpansion.matrixTransport_natural_of_whole_certificate
     {X ι κ : Type*} [Fintype ι] {F : X → ι → ℂ} {wave : ℂ → X → ℂ}
     (s : FixedVectorExpansion F wave) (A : Matrix κ ι ℂ) (beta : κ → ℂ)
     (hcompat : ∀ j i, A j i ≠ 0 → s.exponent i = beta j)
-    (cert : VectorTailCertificate (matrixCoefficients A s.coeff)) :
+    (m : ι → ℤ → ℂ) (E : ι → ℤ → ℝ) (L B : κ → ℤ) (R : κ → ℤ → ℝ)
+    (hl : ∀ j i n, A j i ≠ 0 → n < L j → s.coeff i n = 0)
+    (hp : ∀ j n, L j ≤ n → n ≤ B j →
+      ∃ a : ℕ, matrixCoefficients A s.coeff j n = (a : ℂ))
+    (hi : ∀ j n, B j < n → ∃ z : ℤ, matrixCoefficients A s.coeff j n = (z : ℂ))
+    (hm : ∀ j n, B j < n → matrixCoefficients A m j n = (R j n : ℂ))
+    (he : ∀ j i n, B j < n → A j i ≠ 0 → ‖s.coeff i n - m i n‖ ≤ E i n)
+    (hd : ∀ j n, B j < n → matrixWholeError A E j n ≤ R j n) :
     ∀ j n, ∃ a : ℕ, (s.matrixTransport A beta hcompat).coeff j n = (a : ℂ) :=
-  cert.all_natural
+  (matrixWholeTailCertificate A s.coeff m E L B R hl hp hi hm he hd).all_natural
 
 /-- An explicitly integer-valued matrix supplies the independent integral tail from ALL original
 integers. -/

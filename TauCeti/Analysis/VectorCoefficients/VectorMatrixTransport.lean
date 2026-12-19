@@ -20,8 +20,8 @@ open scoped BigOperators Matrix
 namespace TauCeti.VectorCoefficients
 
 /-- Full coefficient matrix action at every integer index. -/
-def matrixCoefficients {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (c : ι → ℤ → ℂ) : κ → ℤ → ℂ := fun j n ↦ ∑ i, A j i * c i n
+def matrixCoefficients {ι κ X : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
+    (c : ι → X → ℂ) : κ → X → ℂ := fun j n ↦ (A *ᵥ fun i ↦ c i n) j
 
 /-- Finite matrix action preserves a full expansion when all nonzero entries respect exponent
 lifts. -/
@@ -38,7 +38,7 @@ def FixedVectorExpansion.matrixTransport {X ι κ : Type*} [Fintype ι]
     have he : (fun n : ℤ ↦ matrixCoefficients A s.coeff j n * wave (beta j + (n : ℂ)) x) =
         (fun n : ℤ ↦ ∑ i, A j i * (s.coeff i n * wave (s.exponent i + (n : ℂ)) x)) := by
       funext n
-      rw [matrixCoefficients, Finset.sum_mul]
+      rw [matrixCoefficients, Matrix.mulVec, dotProduct, Finset.sum_mul]
       apply Finset.sum_congr rfl
       intro i _
       by_cases hz : A j i = 0
@@ -61,23 +61,24 @@ theorem matrixCoefficients_match {ι κ : Type*} [Fintype ι] (A : Matrix κ ι 
     (he : ∀ i n, n ∈ S → c i n = d i n) :
     ∀ j n, n ∈ S → matrixCoefficients A c j n = matrixCoefficients A d j n := by
   intro j n hn
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [he i n hn]
+  apply congrArg (fun v ↦ (A *ᵥ v) j)
+  funext i
+  exact he i n hn
 
 /-- One lower support bound for all original components is preserved by every finite matrix. -/
 theorem matrixCoefficients_below {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (c : ι → ℤ → ℂ) (L : ℤ) (hl : ∀ i n, n < L → c i n = 0) :
     ∀ j n, n < L → matrixCoefficients A c j n = 0 := by
   intro j n hn
-  simp [matrixCoefficients, hl _ n hn]
+  have h : (fun i ↦ c i n) = 0 := funext (fun i ↦ hl i n hn)
+  simp only [matrixCoefficients, h, Matrix.mulVec_zero, Pi.zero_apply]
 
 /-- An explicitly supplied left inverse recovers EVERY original coefficient. -/
-theorem matrixCoefficients_left_inverse {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem matrixCoefficients_left_inverse {ι κ X : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] (A : Matrix κ ι ℂ) (B : Matrix ι κ ℂ) (hBA : B * A = 1)
-    (c : ι → ℤ → ℂ) : matrixCoefficients B (matrixCoefficients A c) = c := by
+    (c : ι → X → ℂ) : matrixCoefficients B (matrixCoefficients A c) = c := by
   funext i n
-  change (B *ᵥ (A *ᵥ fun k ↦ c k n)) i = c i n
+  simp only [matrixCoefficients]
   rw [Matrix.mulVec_mulVec, hBA, Matrix.one_mulVec]
 
 /-- With a supplied left inverse, finite matching is equivalent in BOTH directions. -/
@@ -92,51 +93,37 @@ theorem matrixCoefficients_match_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
     simpa only [matrixCoefficients_left_inverse A B hBA] using h
   · exact matrixCoefficients_match A c d S
 
-/-- Explicit finite sums of integer-valued complex coefficients remain integer-valued. -/
-theorem finite_complex_sum_integral {ι : Type*} (s : Finset ι) (f : ι → ℂ)
-    (hf : ∀ i ∈ s, ∃ z : ℤ, f i = (z : ℂ)) : ∃ z : ℤ, ∑ i ∈ s, f i = (z : ℂ) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert i s hi ih =>
-    obtain ⟨a, ha⟩ := hf i (Finset.mem_insert_self i s)
-    obtain ⟨b, hb⟩ := ih (fun k hk ↦ hf k (Finset.mem_insert_of_mem hk))
-    exact ⟨a + b, by simp [Finset.sum_insert hi, ha, hb]⟩
+/-- ALL-index membership in any complex nonunital subsemiring is preserved by its matrix entries. -/
+theorem matrixCoefficients_all_mem {ι κ : Type*} [Fintype ι] (S : NonUnitalSubsemiring ℂ)
+    (A : Matrix κ ι ℂ) (c : ι → ℤ → ℂ)
+    (hA : ∀ j i, A j i ∈ S) (hc : ∀ i n, c i n ∈ S) :
+    ∀ j n, matrixCoefficients A c j n ∈ S := by
+  intro j n
+  exact S.sum_mem (fun i _ ↦ S.mul_mem (hA j i) (hc i n))
 
-/-- Explicit finite sums of natural-valued complex coefficients remain natural-valued. -/
-theorem finite_complex_sum_natural {ι : Type*} (s : Finset ι) (f : ι → ℂ)
-    (hf : ∀ i ∈ s, ∃ a : ℕ, f i = (a : ℂ)) : ∃ a : ℕ, ∑ i ∈ s, f i = (a : ℂ) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert i s hi ih =>
-    obtain ⟨a, ha⟩ := hf i (Finset.mem_insert_self i s)
-    obtain ⟨b, hb⟩ := ih (fun k hk ↦ hf k (Finset.mem_insert_of_mem hk))
-    exact ⟨a + b, by simp [Finset.sum_insert hi, ha, hb]⟩
+/-- ALL-index witnesses in any semiring map range specialize the common closure theorem. -/
+theorem matrixCoefficients_all_range {ι κ R : Type*} [Fintype ι] [Semiring R]
+    (f : R →+* ℂ) (A : Matrix κ ι ℂ) (c : ι → ℤ → ℂ)
+    (hA : ∀ j i, ∃ z : R, A j i = f z) (hc : ∀ i n, ∃ z : R, c i n = f z) :
+    ∀ j n, ∃ z : R, matrixCoefficients A c j n = f z := by
+  have h := matrixCoefficients_all_mem f.srange A c
+    (fun j i ↦ (hA j i).imp fun _ hz ↦ hz.symm)
+    (fun i n ↦ (hc i n).imp fun _ hz ↦ hz.symm)
+  exact fun j n ↦ (h j n).imp fun _ hz ↦ hz.symm
 
-/-- ALL-index integrality transports through an explicitly integer-valued matrix. -/
+/-- ALL-index integrality specializes subsemiring closure for the integer cast range. -/
 theorem matrixCoefficients_all_integral {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (c : ι → ℤ → ℂ) (hA : ∀ j i, ∃ z : ℤ, A j i = (z : ℂ))
     (hc : ∀ i n, ∃ z : ℤ, c i n = (z : ℂ)) :
-    ∀ j n, ∃ z : ℤ, matrixCoefficients A c j n = (z : ℂ) := by
-  intro j n
-  apply finite_complex_sum_integral Finset.univ
-  intro i _
-  obtain ⟨a, ha⟩ := hA j i
-  obtain ⟨b, hb⟩ := hc i n
-  exact ⟨a * b, by simp [ha, hb]⟩
+    ∀ j n, ∃ z : ℤ, matrixCoefficients A c j n = (z : ℂ) :=
+  matrixCoefficients_all_range (Int.castRingHom ℂ) A c hA hc
 
-/-- ALL-index natural coefficients transport through an explicitly natural-valued matrix. -/
+/-- ALL-index natural coefficients specialize subsemiring closure for the natural cast range. -/
 theorem matrixCoefficients_all_natural {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (c : ι → ℤ → ℂ) (hA : ∀ j i, ∃ a : ℕ, A j i = (a : ℂ))
     (hc : ∀ i n, ∃ a : ℕ, c i n = (a : ℂ)) :
-    ∀ j n, ∃ a : ℕ, matrixCoefficients A c j n = (a : ℂ) := by
-  intro j n
-  apply finite_complex_sum_natural Finset.univ
-  intro i _
-  obtain ⟨a, ha⟩ := hA j i
-  obtain ⟨b, hb⟩ := hc i n
-  exact ⟨a * b, by simp [ha, hb]⟩
+    ∀ j n, ∃ a : ℕ, matrixCoefficients A c j n = (a : ℂ) :=
+  matrixCoefficients_all_range (Nat.castRingHom ℂ) A c hA hc
 
 /-- Integer-valued A and its left inverse make ALL-index integrality equivalent in both
 directions. -/
@@ -159,12 +146,12 @@ theorem matrixCoefficients_all_nonnegative {ι κ : Type*} [Fintype ι] (A : Mat
     ∀ j n, 0 ≤ (matrixCoefficients A c j n).re ∧ (matrixCoefficients A c j n).im = 0 := by
   intro j n
   constructor
-  · simp only [matrixCoefficients, Complex.re_sum, Complex.mul_re]
+  · simp only [matrixCoefficients, Matrix.mulVec, dotProduct, Complex.re_sum, Complex.mul_re]
     apply Finset.sum_nonneg
     intro i _
     simpa only [(hA j i).2, zero_mul, sub_zero] using mul_nonneg (hA j i).1 (hc i n).1
-  · simp [matrixCoefficients, Complex.im_sum, Complex.mul_im, fun i ↦ (hA j i).2,
-      fun i ↦ (hc i n).2]
+  · simp [matrixCoefficients, Matrix.mulVec, dotProduct, Complex.im_sum, Complex.mul_im,
+      fun i ↦ (hA j i).2, fun i ↦ (hc i n).2]
 
 /-- A supplied left inverse also recovers the SAME original actual function, pointwise. -/
 theorem matrix_actual_function_left_inverse {X ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -172,7 +159,7 @@ theorem matrix_actual_function_left_inverse {X ι κ : Type*} [Fintype ι] [Fint
     (F : X → ι → ℂ) :
     (fun x i ↦ ∑ j, B i j * (∑ k, A j k * F x k)) = F := by
   funext x i
-  change (B *ᵥ (A *ᵥ F x)) i = F x i
-  rw [Matrix.mulVec_mulVec, hBA, Matrix.one_mulVec]
+  exact congrFun (congrFun (matrixCoefficients_left_inverse A B hBA
+    (fun k y ↦ F y k)) i) x
 
 end TauCeti.VectorCoefficients
