@@ -615,11 +615,10 @@ theorem mem_lieAnnihilator_of_forall_apply_lie_eq_zero {ν : Module.Dual R L} {�
   rw [mem_lieAnnihilator]
   ext ξ
   obtain ⟨z, hz, η, hη, rfl⟩ := Submodule.mem_sup.1 (h𝔮.eq_top ▸ Submodule.mem_top : ξ ∈ _)
-  have hz' := LinearMap.congr_fun ((mem_lieAnnihilator R L).1 hz) y
-  rw [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero, ← lie_skew, map_neg,
-    neg_eq_zero] at hz'
-  rw [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero, lie_add, map_add, hz', hy η hη,
-    add_zero]
+  have hz' : ν ⁅y, z⁆ = 0 := by
+    rw [← lie_skew, map_neg, neg_eq_zero]
+    simpa [Module.Dual.lie_apply] using LinearMap.congr_fun ((mem_lieAnnihilator R L).1 hz) y
+  simp [Module.Dual.lie_apply, hz', hy η hη]
 
 /-- **A vector is annihilated by a generated Lie subalgebra if and only if it is annihilated by
 the generating set.** -/

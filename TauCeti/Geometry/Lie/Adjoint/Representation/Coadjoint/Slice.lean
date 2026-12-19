@@ -30,8 +30,8 @@ so the affine subspace `ν + 𝔮⁰` of the covectors agreeing with `ν` on `�
 The proofs combine three facts.
 
 * Near `1`, every element of `G` is a product `(exp Y)⁻¹ · h` with `h ∈ G_ν` and `Y` small in a
-  complement `𝔠` of `𝔤_ν`, by the exponential-product chart of the closed subgroup `G_ν`
-  (`TauCeti.Lie.exists_complement_data_of_isClosed_subgroup`, applied to `g⁻¹`). Then
+  complement `𝔠` of `𝔤_ν`, by the local cross-section of the closed subgroup `G_ν`
+  (`TauCeti.Lie.exists_tendsto_lieExp_mul_mem_of_isClosed`). Then
   `Ad*_g ν = Ad*_(exp Y)⁻¹ ν`.
 * The adjoint-exponential formula `Ad (exp Y) = exp (ad Y)`
   (`TauCeti.Lie.tangentAd_mulInvariantExp_apply`) writes `(Ad*_(exp Y)⁻¹ ν)(η) = ν (exp (ad Y) η)`,
@@ -87,23 +87,16 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {𝔮 : Submodule ℝ (GroupLieAlgebra I G)}
 
 variable (I G) in
-/-- The Lie bracket of `𝔤`, as a bilinear map. -/
-private def bracketₗ : GroupLieAlgebra I G →ₗ[ℝ] GroupLieAlgebra I G →ₗ[ℝ] GroupLieAlgebra I G :=
-  LinearMap.mk₂ ℝ (fun X Y ↦ LieAlgebra.ad ℝ (GroupLieAlgebra I G) X Y)
-    (fun X X' Y ↦ by rw [map_add, LinearMap.add_apply])
-    (fun c X Y ↦ by rw [map_smul, LinearMap.smul_apply])
-    (fun X Y Y' ↦ map_add _ Y Y') (fun c X Y ↦ map_smul _ c Y)
-
-variable (I G) in
 /-- The adjoint representation `X ↦ ad X` of the Lie algebra, as a continuous linear map into the
 bounded operators on the model space. -/
 private def adCLM : E →L[ℝ] E →L[ℝ] E :=
   LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ (bracketₗ I G : E →ₗ[ℝ] E →ₗ[ℝ] E))
+    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
+      ((LieAlgebra.ad ℝ (GroupLieAlgebra I G) :
+        GroupLieAlgebra I G →ₗ[ℝ] Module.End ℝ (GroupLieAlgebra I G)) : E →ₗ[ℝ] E →ₗ[ℝ] E))
 
-private theorem adCLM_apply (X Y : E) :
-    adCLM I G X Y = LieAlgebra.ad ℝ (GroupLieAlgebra I G) X Y := by
-  exact rfl
+private theorem adCLM_apply (X Y : GroupLieAlgebra I G) : adCLM I G X Y = ⁅X, Y⁆ :=
+  rfl
 
 /-- **Local injectivity of `Y ↦ ν ∘ exp (ad Y)` on `𝔮`.** For a subspace `𝔠` meeting `𝔤_ν` only
 in `0` and `𝔤_ν + 𝔮 = 𝔤`, every small `Y ∈ 𝔠` with `ν (exp (ad Y) η) = ν η` for all `η ∈ 𝔮` is
@@ -130,6 +123,7 @@ private theorem eventually_eq_zero_of_forall_apply_exp_adCLM_eq {𝔠 : Submodul
     { toFun := fun T ↦ νL ∘L T ∘L π
       map_add' := fun T T' ↦ by ext; simp
       map_smul' := fun c T ↦ by ext; simp }
+  have hΛ (T : E →L[ℝ] E) (ξ : E) : Λ T ξ = ν (T (π ξ)) := rfl
   let L : E →L[ℝ] E →L[ℝ] ℝ := Λ ∘L adCLM I G
   have hψ : HasFDerivAt (fun Y ↦ Λ (NormedSpace.exp (adCLM I G Y))) L 0 := by
     have hexp : HasFDerivAt (NormedSpace.exp : (E →L[ℝ] E) → E →L[ℝ] E)
@@ -141,12 +135,13 @@ private theorem eventually_eq_zero_of_forall_apply_exp_adCLM_eq {𝔠 : Submodul
   have hker : LinearMap.ker ((L ∘L 𝔠.subtypeL : 𝔠 →L[ℝ] E →L[ℝ] ℝ) : 𝔠 →ₗ[ℝ] E →L[ℝ] ℝ) = ⊥ := by
     refine (Submodule.eq_bot_iff _).2 fun Y hY ↦ ?_
     refine Subtype.ext (h𝔠 _ Y.property
-      (mem_lieAnnihilator_of_forall_apply_lie_eq_zero h𝔮 fun η hη ↦ ?_))
-    -- `L Y η = ν (ad Y (π η))` by the definitions of `L`, `Λ` and `νL`.
-    have h : ν (adCLM I G Y (π η)) = 0 :=
+      (mem_lieAnnihilator_of_forall_apply_lie_eq_zero h𝔮 fun (η : E) hη ↦ ?_))
+    -- `L Y = Λ (ad Y)` by the definition of `L`; `η` is read in the model space `E` of `hΛ`.
+    have h : Λ (adCLM I G Y) η = 0 :=
       congrArg (fun T : E →L[ℝ] ℝ ↦ T η) (LinearMap.mem_ker.1 hY)
-    rw [adCLM_apply, hπ η hη] at h
-    exact h
+    rw [hΛ, hπ η hη] at h
+    -- `ad Y η = ⁅Y, η⁆`.
+    exact (congrArg ν (adCLM_apply (I := I) (G := G) (Y : E) η)).symm.trans h
   have hψ𝔠 : HasFDerivAt (fun Y : 𝔠 ↦ Λ (NormedSpace.exp (adCLM I G Y))) (L ∘L 𝔠.subtypeL) 0 := by
     have h := hψ
     rw [← map_zero 𝔠.subtypeL] at h
@@ -158,9 +153,7 @@ private theorem eventually_eq_zero_of_forall_apply_exp_adCLM_eq {𝔠 : Submodul
   by_contra hY0
   refine hY ⟨Y, hY𝔠⟩ rfl (fun h ↦ hY0 (congrArg Subtype.val h)) ?_
   ext ξ
-  -- `Λ T ξ = ν (T (π ξ))` by the definitions of `Λ` and `νL`.
-  change νL (NormedSpace.exp (adCLM I G Y) (π ξ)) = νL (NormedSpace.exp (adCLM I G 0) (π ξ))
-  rw [map_zero, NormedSpace.exp_zero]
+  rw [hΛ, hΛ, map_zero, NormedSpace.exp_zero]
   exact hYη (π ξ) (hπ𝔮 ξ)
 
 /-- A left-invariant derivation in a complement of the Lie algebra of `G_ν` whose value at `1`
@@ -180,8 +173,8 @@ private theorem eq_zero_of_mem_of_mem_lieAnnihilator [T2Space G]
 
 /-- **A transverse coordinate to the coadjoint stabilizer near `1`.** Near `1`, every `g ∈ G` is
 `exp (-Y) · h` with `h ∈ G_ν`, for a coordinate `Y` tending to `0` in a subspace `𝔠` of `𝔤`
-meeting `𝔤_ν` only in `0`: this is the exponential-product chart of the closed subgroup `G_ν`,
-applied to `g⁻¹`. -/
+meeting `𝔤_ν` only in `0`: this is the local cross-section of the closed subgroup `G_ν`
+(`TauCeti.Lie.exists_tendsto_lieExp_mul_mem_of_isClosed`), read in the model space. -/
 private theorem exists_tendsto_mulInvariantExp_mul_mem_stabilizer [T2Space G] :
     ∃ 𝔠 : Submodule ℝ E,
       (∀ Y ∈ 𝔠, (show GroupLieAlgebra I G from Y) ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) ν →
@@ -189,52 +182,26 @@ private theorem exists_tendsto_mulInvariantExp_mul_mem_stabilizer [T2Space G] :
       ∃ Y : G → E, Tendsto Y (𝓝 1) (𝓝 0) ∧ (∀ g, Y g ∈ 𝔠) ∧
         ∀ᶠ g in 𝓝 (1 : G), mulInvariantExp (I := I) (show GroupLieAlgebra I G from Y g) * g ∈
           (coadjointRepresentation ℝ I G).stabilizer ν := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have hGν := isClosed_stabilizer_coadjointRepresentation I ν
-  -- The exponential-product chart `(X₁, X₂) ↦ exp X₁ * exp X₂` of `G_ν` at `1`.
-  obtain ⟨𝔠, -, h𝔤𝔠, -, -, hf⟩ := exists_complement_data_of_isClosed_subgroup (I := I) hGν
+  obtain ⟨𝔠, h𝔤𝔠, X, hX, hX𝔠, hXν⟩ :=
+    exists_tendsto_lieExp_mul_mem_of_isClosed (I := I)
+      (isClosed_stabilizer_coadjointRepresentation I ν)
   set e : LeftInvariantDerivation I G ≃ₗ[ℝ] E :=
     (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint).trans (groupLieAlgebraEquivModelVectorSpace (I := I))
-  set ψ := hf.localInverse
   -- The transverse factor `𝔠` maps to a subspace of `𝔤` meeting `𝔤_ν` only in `0`.
-  have h𝔠 : ∀ Y ∈ 𝔠.map (e : LeftInvariantDerivation I G →ₗ[ℝ] E),
-      (show GroupLieAlgebra I G from Y) ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) ν → Y = 0 := by
-    rintro _ ⟨X, hX, rfl⟩ hYν
-    rw [eq_zero_of_mem_of_mem_lieAnnihilator h𝔤𝔠.disjoint hX hYν, map_zero]
-  -- For `g` near `1`, write `g⁻¹ = exp X₁ * exp X₂` through the local inverse `ψ` of the chart.
-  have hinv : Tendsto (fun g : G ↦ g⁻¹) (𝓝 1) (𝓝 (Submodule.lieExpMulLieExp
-      (lieSubalgebraOfSubgroup (I := I) ((coadjointRepresentation ℝ I G).stabilizer ν)).toSubmodule
-      𝔠 0)) := by
-    rw [Submodule.lieExpMulLieExp_zero]
-    exact continuous_inv.tendsto' (1 : G) 1 inv_one
-  have hsource : ∀ᶠ g in 𝓝 (1 : G), g⁻¹ ∈ ψ.source :=
-    hinv.eventually (hf.localInverse_open_source.mem_nhds hf.localInverse_mem_source)
-  have hψ : Tendsto (fun g : G ↦ ψ g⁻¹) (𝓝 1) (𝓝 0) := by
-    have h := hf.continuousAt_localInverse.tendsto.comp hinv
-    rwa [hf.localInverse_left_inv hf.localInverse_mem_target] at h
-  have hY : Tendsto (fun g : G ↦ e (ψ g⁻¹).2) (𝓝 1) (𝓝 0) := by
-    have h := ((((e : LeftInvariantDerivation I G →ₗ[ℝ] E).continuous_of_finiteDimensional).comp
-      (continuous_subtypeVal.comp continuous_snd)).tendsto _).comp hψ
-    simp only [comp_apply, Prod.snd_zero, ZeroMemClass.coe_zero, map_zero] at h
-    exact h
-  refine ⟨_, h𝔠, fun g ↦ e (ψ g⁻¹).2, hY, fun g ↦ Submodule.mem_map_of_mem (ψ g⁻¹).2.property, ?_⟩
-  filter_upwards [hsource] with g hg
-  -- `g⁻¹ = exp X₁ * exp X₂` with `exp X₁ ∈ G_ν`, so `exp X₂ * g = (exp X₁)⁻¹ ∈ G_ν`.
-  have hz : lieExp (I := I) ((ψ g⁻¹).1 : LeftInvariantDerivation I G) *
-      lieExp (I := I) ((ψ g⁻¹).2 : LeftInvariantDerivation I G) = g⁻¹ := by
-    rw [← Submodule.lieExpMulLieExp_apply, hf.localInverse_right_inv hg]
-  have h₂ : lieExp (I := I) ((ψ g⁻¹).2 : LeftInvariantDerivation I G) * g =
-      (lieExp (I := I) ((ψ g⁻¹).1 : LeftInvariantDerivation I G))⁻¹ := by
-    rw [eq_inv_mul_iff_mul_eq.2 hz, mul_assoc, inv_mul_cancel, mul_one]
-  have hexp : mulInvariantExp (I := I)
-      (show GroupLieAlgebra I G from e ((ψ g⁻¹).2 : LeftInvariantDerivation I G)) =
-        lieExp (I := I) ((ψ g⁻¹).2 : LeftInvariantDerivation I G) :=
-    (lieExp_eq_mulInvariantExp _).symm
-  rw [hexp, h₂]
-  exact inv_mem (lieExp_mem_of_mem_lieSubalgebraOfSubgroup hGν (ψ g⁻¹).1.property)
+  refine ⟨𝔠.map (e : LeftInvariantDerivation I G →ₗ[ℝ] E), ?_, fun g ↦ e (X g), ?_,
+    fun g ↦ Submodule.mem_map_of_mem (hX𝔠 g), ?_⟩
+  · rintro _ ⟨Y, hY, rfl⟩ hYν
+    rw [eq_zero_of_mem_of_mem_lieAnnihilator h𝔤𝔠.disjoint hY hYν, map_zero]
+  · have he := (e : LeftInvariantDerivation I G →ₗ[ℝ] E).continuous_of_finiteDimensional
+    simpa [Function.comp_def] using (he.tendsto 0).comp hX
+  · filter_upwards [hXν] with g hg
+    have hexp : mulInvariantExp (I := I) (show GroupLieAlgebra I G from e (X g)) =
+        lieExp (I := I) (X g) :=
+      (lieExp_eq_mulInvariantExp _).symm
+    rwa [hexp]
 
 /-- **Near `1`, the elements fixing `ν` on `𝔮` fix `ν`.** Let `𝔮 ⊆ 𝔤` be a subspace with
 `𝔤_ν + 𝔮 = 𝔤`, for instance a complement of the infinitesimal coadjoint stabilizer `𝔤_ν`. Then
@@ -250,22 +217,23 @@ theorem eventually_coadjointRepresentation_eq_of_forall_apply_eq
   filter_upwards [hYν, hY.eventually (eventually_eq_zero_of_forall_apply_exp_adCLM_eq h𝔠 h𝔮)]
     with g hg hgY hgν
   -- `Ad*_g ν = Ad*_(exp Y)⁻¹ ν`, which reads `ν ∘ exp (ad Y)`.
-  set X : GroupLieAlgebra I G := Y g
-  have hg' : mulInvariantExp (I := I) X * g ∈ (coadjointRepresentation ℝ I G).stabilizer ν := hg
   have hAd : coadjointRepresentation ℝ I G g ν =
-      coadjointRepresentation ℝ I G (mulInvariantExp (I := I) X)⁻¹ ν := by
-    conv_rhs => rw [← Representation.mem_stabilizer.1 hg']
+      coadjointRepresentation ℝ I G (mulInvariantExp (I := I) (Y g))⁻¹ ν := by
+    conv_rhs => rw [← Representation.mem_stabilizer.1 hg]
     rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_left]
   have hexp (ξ : GroupLieAlgebra I G) :
-      coadjointRepresentation ℝ I G (mulInvariantExp (I := I) X)⁻¹ ν ξ =
-        ν (NormedSpace.exp (adCLM I G X) ξ) := by
+      coadjointRepresentation ℝ I G (mulInvariantExp (I := I) (Y g))⁻¹ ν ξ =
+        ν (NormedSpace.exp (adCLM I G (Y g)) ξ) := by
     rw [coadjointRepresentation_apply, inv_inv, ← tangentAd_apply]
     exact congrArg ν (tangentAd_mulInvariantExp_apply (I := I) (G := G) _ ξ)
   have hzero : Y g = 0 := hgY (hY𝔠 g) fun η hη ↦ by
     rw [← hexp, ← hAd]
     exact hgν η hη
-  have hX : X = 0 := hzero
-  rw [hAd, hX, mulInvariantExp_zero, inv_one, map_one, one_apply_eq_self]
+  have h1 : mulInvariantExp (I := I) (G := G) (Y g) = 1 := by
+    rw [hzero]
+    -- `0 : E` is the zero of `𝔤 = GroupLieAlgebra I G`.
+    exact mulInvariantExp_zero
+  simp [hAd, h1]
 
 end TauCeti.Lie
 
@@ -282,6 +250,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
   {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {𝔮 : Submodule ℝ (GroupLieAlgebra I G)}
 
+variable (ν) in
 /-- **A locally closed coadjoint orbit meets the affine slice `ν + 𝔮⁰` only at `ν`, near `ν`.**
 Let `G` be σ-compact, let the coadjoint orbit `O` of `ν` be locally closed in `𝔤*`, and let
 `𝔮 ⊆ 𝔤` be a subspace with `𝔤_ν + 𝔮 = 𝔤`. Then every covector `λ ∈ O` near `ν` with

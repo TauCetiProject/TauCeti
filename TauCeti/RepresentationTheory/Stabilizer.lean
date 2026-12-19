@@ -522,8 +522,7 @@ theorem range_orbitMap : Set.range (ρ.orbitMap v) = Set.range fun g : G ↦ ρ 
 theorem apply_mem_range_orbitMap_iff (g : G) (w : V) :
     ρ g w ∈ Set.range (ρ.orbitMap v) ↔ w ∈ Set.range (ρ.orbitMap v) := by
   refine ⟨fun ⟨x, hx⟩ ↦ ⟨g⁻¹ • x, ?_⟩, fun ⟨x, hx⟩ ↦ ⟨g • x, ?_⟩⟩
-  · rw [orbitMap_smul, hx, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
-      one_apply_eq_self]
+  · simp [orbitMap_smul, hx, ← mul_apply_eq_comp, ← map_mul]
   · rw [orbitMap_smul, hx]
 
 /-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/

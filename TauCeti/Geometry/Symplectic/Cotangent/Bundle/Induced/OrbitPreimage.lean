@@ -26,7 +26,8 @@ When `ν` is fixed by the coadjoint action, the level of `μ_Y` at `ν` is `G ×
 and the reduced space at `ν` is the orbit space `μ⁻¹(O) / G` of the preimage of the coadjoint orbit
 `O = G · ν`, which is homeomorphic to `μ⁻¹(ν) / G_ν` when `O` is locally closed
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelOrbitRelQuotientHomeomorph`). This file
-computes `μ⁻¹(O)` near the orbit of `p`, for every locally closed coadjoint orbit `O`:
+computes `μ⁻¹(O)` near the orbit of `p`, for the coadjoint orbit `O` of `ν = μ(p)`, whenever `O` is
+locally closed:
 
 * **In the model.** For `(a, v)` near `0`, the value `μ_Y [g, a, v]` lies on `O` exactly when
   `a = 0` and `μ_V(v) = 0`
@@ -60,8 +61,8 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   `O ∋ ν` at `[g, a, v]` exactly when `a = 0` and `μ_V(v) = 0`.
 * `exists_isOpen_forall_balancedProductInducedMomentMap_mem_range_orbitMap_iff`: on an invariant
   open neighbourhood of the zero orbit, the preimage of `O` is `G ×_K ({0} × μ_V⁻¹(0))`.
-* `exists_partialDiffeomorph_apply_mem_range_orbitMap_iff`: the normal form near `p` carries the
-  preimage `μ⁻¹(O)` onto `G ×_K ({0} × μ_V⁻¹(0))`.
+* `exists_partialDiffeomorph_apply_mem_range_orbitMap_iff`: on the source of the normal form `Φ`
+  near `p`, the preimage `μ⁻¹(O)` is exactly the preimage under `Φ` of `G ×_K ({0} × μ_V⁻¹(0))`.
 
 ## References
 
@@ -135,14 +136,13 @@ theorem eventually_forall_balancedProductInducedMomentMap_mk_mem_range_orbitMap_
   have : T2Space (Module.Dual ℝ (GroupLieAlgebra I G)) :=
     ModuleTopology.t2Space (Module.finBasis ℝ _)
   -- The fibre map, read in `𝔤*`, tends to `ν` at `0`.
-  -- The fibre map, read in `𝔤*`, tends to `ν` at `0`.
   let coe : (E →L[ℝ] ℝ) →ₗ[ℝ] Module.Dual ℝ (GroupLieAlgebra I G) := ContinuousLinearMap.coeLM ℝ
   have hf : Tendsto (fun z ↦ coe (localModelMap ωV ν P R z)) (𝓝 0) (𝓝 (coe ν)) := by
     have h := (coe.continuous_of_finiteDimensional.comp
       (contDiff_localModelMap ωV ν P R).continuous).tendsto 0
     rwa [comp_apply, localModelMap_zero] at h
   filter_upwards [hf.eventually (Module.Dual.eventually_eq_of_mem_range_orbitMap_of_forall_apply_eq
-    hO h𝔮)] with z hz g
+    _ hO h𝔮)] with z hz g
   rw [balancedProductInducedMomentMap_mk]
   -- Read the fibre value through `coe`, so that it has the type `𝔤*` of the orbit.
   change Lie.coadjointRepresentation ℝ I G g (coe (localModelMap ωV ν P R z)) ∈
@@ -152,7 +152,10 @@ theorem eventually_forall_balancedProductInducedMomentMap_mk_mem_range_orbitMap_
     fun h ↦ ⟨QuotientGroup.mk 1, ?_⟩⟩
   · -- The fibre value agrees with `ν` on `𝔮`, where `P` and `R` vanish.
     have key (ξ : E) (hξ : (ξ : GroupLieAlgebra I G) ∈ 𝔮) : localModelMap ωV ν P R z ξ = ν ξ := by
-      rw [localModelMap_apply, hP𝔮 ξ hξ, hR𝔮 ξ hξ, map_zero, map_zero, add_zero, add_zero]
+      simp [localModelMap_apply, hP𝔮 ξ hξ, hR𝔮 ξ hξ]
+    -- The goal is `key` read through `coe = ContinuousLinearMap.coeLM ℝ`, which only forgets
+    -- continuity, with `q : 𝔤` for `ξ : E`, where `𝔤 = GroupLieAlgebra I G` is a type synonym
+    -- of `E`. It is not type-correct at reducible transparency, so `exact` closes it by defeq.
     exact key q hq
   · rw [h, Representation.orbitMap_mk, map_one, one_apply_eq_self]
 
@@ -244,7 +247,7 @@ the model.** Let `G` be σ-compact and act properly, and let `p`, the local mode
 that the coadjoint orbit `O` of `ν = μ(p)` is locally closed in `𝔤*`, that `𝔤_ν + 𝔮 = 𝔤`, and that
 `R` vanishes on `𝔮`. Then the normal form `Φ` can be chosen so that, besides its properties there,
 a point `x` of its invariant source has `μ(x) ∈ O` exactly when `Φ x` is a class `[g, 0, v]` with
-`μ_V(v) = 0`: near the orbit of `p`, the preimage `μ⁻¹(O)` is carried onto
+`μ_V(v) = 0`: near the orbit of `p`, the preimage `μ⁻¹(O)` is the preimage under `Φ` of
 `G ×_K ({0} × μ_V⁻¹(0))`. -/
 theorem exists_partialDiffeomorph_apply_mem_range_orbitMap_iff [SigmaCompactSpace G]
     {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
