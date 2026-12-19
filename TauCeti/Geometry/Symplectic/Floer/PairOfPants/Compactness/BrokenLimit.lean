@@ -209,11 +209,10 @@ end TauCeti.SmoothTwoForm.IsNondegenerate
 
 /-! ### The broken limit of families of Floer pairs of pants
 
-The convergence of the limit on `S` along its ends
+The broken limit combines the chains of levels along the three ends with the convergence of the
+limit on `S` along its ends
 (`exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_subseq_off_finset_of_cylindrical`, in
-the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`) is stated for the manifold structure
-`IsManifold I ⊤ M` with `⊤ : ℕ∞ω`, an analytic atlas on `M`, so the broken limit is stated for it
-as well. -/
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -221,7 +220,7 @@ open Floer TauCeti.ThricePuncturedSphere.Puncture
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
@@ -300,10 +299,9 @@ private theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
   exact ⟨tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu, hvp⟩
 
 /-- **Floer pairs of pants converge to a broken configuration.** Let `ω` be a nondegenerate
-two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for `⊤ : ℕ∞ω`), and
-let `K_p` and `J_p(z, x)` be perturbations on `S = ℂ ∖ {0, 1}` and structures on the tangent
-spaces of `M`, over parameters `p` in a compact window `C` of a finite-dimensional space,
-satisfying the hypotheses of
+two-form on a closed smooth manifold `M`, and let `K_p` and `J_p(z, x)` be perturbations on
+`S = ℂ ∖ {0, 1}` and structures on the tangent spaces of `M`, over parameters `p` in a compact
+window `C` of a finite-dimensional space, satisfying the hypotheses of
 `exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_subseq_off_finset_of_cylindrical`: they
 are `C³` in the charts of `M` jointly in `(p, z)` on an open `W ⊇ C × S`, `J_p` is tamed by `ω` on
 `S`, uniformly with respect to `e` over compact parts of `S`, the Hamiltonian vector fields of `K_p`

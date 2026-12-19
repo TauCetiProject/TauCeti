@@ -49,6 +49,7 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
   `[0, 2π) × [-2π, 2π)` to twice the product of the arclength measures.
 * `TauCeti.circleAverage_sub_zpow`: the circle average of `(z - c) ^ n` is `1` for `n = 0` and
   `0` otherwise, the orthogonality relation of the characters of the circle.
+* `Circle.measurableEmbedding_coe`: the inclusion of the circle in `ℂ` is a measurable embedding.
 * `MeasureTheory.Measure.integrable_coe_pow`: the moments `z ↦ zⁿ` are integrable for every
   finite measure on `Circle`.
 
@@ -312,6 +313,11 @@ theorem measurePreserving_circleExp_add_half_sub_half :
   ring
 
 end TauCeti
+
+/-- The inclusion of the unit circle in `ℂ` is a measurable embedding: it is the inclusion of the
+measurable set `sphere 0 1`. -/
+theorem Circle.measurableEmbedding_coe : MeasurableEmbedding fun z : Circle ↦ (z : ℂ) :=
+  MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet
 
 namespace MeasureTheory.Measure
 
