@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Topology.Sym.Basic
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Topology.Sym.Metric
 
 /-!
@@ -195,21 +195,11 @@ theorem tendsto_comap_re_atTop_of_mem_iff {Ω : Set ℂ} (hΩb : Bornology.IsBou
 
 /-! ### Up to the boundary lines -/
 
-/-- If `u` is continuous on `K` and the points of `K` over any compact set form a compact set, and
-the points of `K` over `ζ₀` lie in an open set `U`, then so do the points of `K` over a ball around
-`ζ₀`: the restriction of `u` to `K` is proper, hence closed. -/
-private theorem exists_pos_forall_dist_lt_mem {K U : Set ℂ} {u : ℂ → ℂ} (hu : ContinuousOn u K)
-    (hK : ∀ L, IsCompact L → IsCompact (K ∩ u ⁻¹' L)) (hU : IsOpen U) {ζ₀ : ℂ}
-    (hζ₀ : ∀ w ∈ K, u w = ζ₀ → w ∈ U) :
-    ∃ δ > 0, ∀ w ∈ K, dist (u w) ζ₀ < δ → w ∈ U := by
-  have hp : IsProperMap (u ∘ ((↑) : K → ℂ)) := isProperMap_iff_isCompact_preimage.2
-    ⟨hu.comp_continuous continuous_subtypeVal Subtype.property, fun L hL => by
-      rw [Subtype.isCompact_iff, preimage_comp, Subtype.image_preimage_coe]
-      exact hK L hL⟩
-  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1
-    (hp.isClosedMap.eventually_nhds_fiber (p := fun w : K => (w : ℂ) ∈ U) ζ₀ fun w hw =>
-      (hU.preimage continuous_subtypeVal).mem_nhds (hζ₀ w w.property hw))
-  exact ⟨δ, hδ, fun w hwK hw => h hw ⟨w, hwK⟩ rfl⟩
+/-- The points of the closed strip `0 ≤ Im z ≤ 1` outside the open strip `0 < Im z < 1` are those
+of its two boundary lines `Im z = 0` and `Im z = 1`. -/
+theorem im_mem_Icc_sdiff_Ioo_iff {z : ℂ} :
+    z.im ∈ Icc (0 : ℝ) 1 \ Ioo 0 1 ↔ z.im = 0 ∨ z.im = 1 := by
+  rw [Icc_sdiff_Ioo_same zero_le_one, mem_insert_iff, mem_singleton_iff]
 
 /-- A point `z` of the closed strip `0 ≤ Im z ≤ 1` is a limit of points of the open strip in any
 ball containing it: move `z` vertically towards the line `Im w = 1 / 2`. -/
@@ -223,7 +213,9 @@ private theorem mem_closure_inter_ball {z ζ₀ : ℂ} {δ : ℝ} (hz : z.im ∈
   filter_upwards [Ioo_mem_nhdsGT (one_pos (α := ℝ)),
     hgz.eventually (isOpen_ball.mem_nhds hzδ)] with t ht htδ
   refine ⟨?_, htδ⟩
-  have him : (g t).im = (1 - t) * z.im + t / 2 := by simp [g]; ring
+  have him : (g t).im = (1 - t) * z.im + t / 2 := by
+    simp only [g, add_im, mul_im, ofReal_re, ofReal_im, I_re, I_im]
+    ring
   simp only [mem_ofPred_eq, him, mem_Ioo]
   constructor <;> nlinarith [ht.1, ht.2, hz.1, hz.2]
 
@@ -284,10 +276,13 @@ private theorem continuousWithinAt_of_coe_eq_pair {K : Set ℂ} {u : ℂ → ℂ
     rw [mem_ball] at hwc'
     linarith [min_le_right ε (dist a b / 3)]
   -- over a ball around `ζ₀`, the points of `K` lie near `a` or near `b`
-  obtain ⟨δ, hδ, hnear⟩ := exists_pos_forall_dist_lt_mem (U := ball a r ∪ ball b r) hu hK
-    (isOpen_ball.union isOpen_ball) fun w hwK hw => by
-      rcases (hfib w).1 ⟨hwK, hw⟩ with rfl | rfl
-      exacts [.inl (mem_ball_self hr), .inr (mem_ball_self hr)]
+  obtain ⟨δ, hδ, hnear⟩ := Metric.eventually_nhds_iff.1
+    (hu.eventually_nhds_fiber_of_isCompact_inter_preimage hK (p := (· ∈ ball a r ∪ ball b r)) ζ₀
+      fun w hwK hw => mem_nhdsWithin_of_mem_nhds <| (isOpen_ball.union isOpen_ball).mem_nhds <| by
+        rcases (hfib w).1 ⟨hwK, hw⟩ with rfl | rfl
+        exacts [.inl (mem_ball_self hr), .inr (mem_ball_self hr)])
+  replace hnear (w : ℂ) (hwK : w ∈ K) (hw : dist (u w) ζ₀ < δ) : w ∈ ball a r ∪ ball b r :=
+    hnear hw w hwK rfl
   -- over the open strip near `ζ₀` there is one point near `a` and one near `b`
   obtain ⟨haK, hau⟩ := (hfib a).2 (.inl rfl)
   obtain ⟨hbK, hbu⟩ := (hfib b).2 (.inr rfl)
@@ -338,8 +333,7 @@ theorem continuousOn_of_mem_iff_of_nodup {K : Set ℂ} {u : ℂ → ℂ} (hu : C
   by_cases hS : ζ₀.im ∈ Ioo 0 1
   · exact (hv.continuousAt ((isOpen_Ioo.preimage continuous_im).mem_nhds hS)).continuousWithinAt
   -- on a boundary line `v ζ₀` is a pair of distinct points `a` and `b` of `K`
-  have hbd : ζ₀.im = 0 ∨ ζ₀.im = 1 := by
-    simpa using (Icc_sdiff_Ioo_same (zero_le_one' ℝ)).subset ⟨hζ₀, hS⟩
+  have hbd : ζ₀.im = 0 ∨ ζ₀.im = 1 := im_mem_Icc_sdiff_Ioo_iff.1 ⟨hζ₀, hS⟩
   obtain ⟨a, b, hab⟩ : ∃ a b : ℂ, (v ζ₀ : Multiset ℂ) = {a, b} :=
     Multiset.card_eq_two.1 (v ζ₀).property
   exact continuousWithinAt_of_coe_eq_pair hu hK hKS hv hvu hζ₀ hab

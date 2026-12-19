@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 public import TauCeti.Topology.Sym.Basic
+import TauCeti.Data.Sym.Pair
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Maps.OpenQuotient
@@ -75,16 +76,8 @@ within `ε` of `a` and the other within `ε` of `b`, then the pair `{a, b}` is `
 theorem rel_dist_lt_pair_of_mem {s : Sym α 2} {a b x y : α} {ε : ℝ} (hx : x ∈ s) (hy : y ∈ s)
     (hxy : x ≠ y) (hax : dist a x < ε) (hby : dist b y < ε) :
     Multiset.Rel (fun c d ↦ dist c d < ε) {a, b} (s : Multiset α) := by
-  obtain ⟨c, d, hcd⟩ : ∃ c d : α, (s : Multiset α) = {c, d} := Multiset.card_eq_two.1 s.property
-  rw [← Sym.mem_coe, hcd] at hx hy
-  simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton] at hx hy
-  rw [hcd]
-  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-  · exact absurd rfl hxy
-  · exact .cons hax (.cons hby .zero)
-  · rw [Multiset.pair_comm a b]
-    exact .cons hby (.cons hax .zero)
-  · exact absurd rfl hxy
+  rw [(mem_and_mem_iff hxy).1 ⟨hx, hy⟩]
+  exact .cons (r := fun c d ↦ dist c d < ε) hax (.cons hby .zero)
 
 end Sym
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.StripDoubleCover
 import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Separation.InvFunOn
 
 /-!
@@ -343,10 +344,8 @@ private theorem mem_closure_connectedComponentIn_of_continuousOn {Ω C : Set ℂ
       exact ⟨isPreconnected_Ico, closure_Ico h.ne ▸ right_mem_Icc.2 h.le⟩
     · rw [uIcc_of_le h.le, Icc_sdiff_left]
       exact ⟨isPreconnected_Ioc, closure_Ioc h.ne ▸ left_mem_Icc.2 h.le⟩
-  refine closure_mono ((hpre.image _ hFc.continuousOn).subset_connectedComponentIn
-    ⟨t, ⟨right_mem_uIcc, hta⟩, rfl⟩ ?_) (hFc.continuousAt.continuousWithinAt.mem_closure_image hcl)
-  rintro _ ⟨s, ⟨hs, hsa⟩, rfl⟩
-  exact hI s hs hsa
+  exact hpre.mem_closure_connectedComponentIn hFc.continuousOn ⟨right_mem_uIcc, hta⟩ hcl
+    hFc.continuousAt.continuousWithinAt fun s ⟨hs, hsa⟩ => hI s hs hsa
 
 /-- **The fibres over the boundary lines, read through a Carathéodory map.** Let `f` be a
 Carathéodory map of the closed upper half-plane onto `closure Ω \ {y₂}`, with inverse `φ`, sending
@@ -386,9 +385,7 @@ private theorem exists_inter_preimage_eq_pair_of_caratheodory {Ω : Set ℂ} {f 
   have hmem {t : ℝ} (ht : t = t₁ ∨ t = t₂) : t ≠ a₁ ∧ t ≠ c ∧ t ≠ a₂ := by
     have : (t : ℂ) ∈ ({(t₁ : ℂ), (t₂ : ℂ)} : Set ℂ) := by rcases ht with rfl | rfl <;> simp
     rw [← hfib] at this
-    simp only [mem_inter_iff, Set.mem_sdiff, mem_insert_iff, mem_singleton_iff, not_or] at this
-    exact ⟨fun h => this.1.2.1 (by rw [h]), fun h => this.1.2.2.1 (by rw [h]),
-      fun h => this.1.2.2.2 (by rw [h])⟩
+    simpa only [mem_insert_iff, mem_singleton_iff, not_or, ofReal_inj] using this.1.2
   obtain ⟨ha₁, -, -⟩ := hmem (.inl rfl)
   obtain ⟨-, -, ha₂⟩ := hmem (.inr rfl)
   refine ⟨f t₁, f t₂, fun h => hne (hinj h), ?_,

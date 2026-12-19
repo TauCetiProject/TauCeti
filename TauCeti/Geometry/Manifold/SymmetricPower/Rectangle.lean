@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Conformal.Jordan.Rectangle
 public import TauCeti.Data.Sym.Pi
 public import TauCeti.Geometry.Manifold.SymmetricPower.Fiber
 import TauCeti.Analysis.Complex.StripEnd
+import TauCeti.Data.Sym.Pair
 import TauCeti.Topology.JordanCurve.Separation
 import TauCeti.Topology.Maps.Proper.Frontier
 
@@ -58,7 +59,7 @@ boundary lines are mapped to the tori `Sym.pi Tα` and `Sym.pi Tβ`.
   double point `{b, b}`.
 * `TauCeti.exists_contMDiffOn_sym_two_of_isJordanCurve_frontier`: for a Jordan rectangle `Ω`, the
   conformal double cover `u` of the strip by `Ω` and such a map `v`.
-* `TauCeti.exists_contMDiffOn_sym_two_mapsTo_sym_pi_of_isJordanCurve_frontier`: when the sides of
+* `TauCeti.exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier`: when the sides of
   the rectangle lie alternately on closed sets `A` and `B`, those on `A` covered by disjoint closed
   sets `Tα 0 ∋ x₁` and `Tα 1 ∋ x₂` and those on `B` by `Tβ 0 ∋ x₁` and `Tβ 1 ∋ x₂`, such a map `v`
   sending one boundary line of the strip into `Sym.pi Tα` and the other into `Sym.pi Tβ`.
@@ -167,9 +168,10 @@ private theorem exists_contMDiffOn_sym_two_mem_iff {Ω : Set ℂ} (hΩo : IsOpen
 a pair, the unordered fibres of `u` extend a map `v` given on the open strip by the fibres of `u` on
 `Ω`: the extension takes as values the fibres of `u` on `closure Ω \ C` over the whole closed strip,
 and these are pairs of distinct points over the boundary lines. -/
-private theorem exists_eqOn_mem_iff_of_ncard_eq_two {Ω C : Set ℂ} (hΩo : IsOpen Ω)
+private theorem exists_eqOn_mem_iff_of_eq_pair {Ω C : Set ℂ} (hΩo : IsOpen Ω)
     (hΩC : Disjoint Ω C) {u : ℂ → ℂ} (hfrS : MapsTo u (frontier Ω \ C) {z | z.im ∈ Ioo 0 1}ᶜ)
-    (hbd : ∀ ζ : ℂ, ζ.im = 0 ∨ ζ.im = 1 → ((closure Ω \ C) ∩ u ⁻¹' {ζ}).ncard = 2)
+    (hbd : ∀ ζ : ℂ, ζ.im = 0 ∨ ζ.im = 1 → ∃ w₁ w₂ : ℂ, w₁ ≠ w₂ ∧
+      (closure Ω \ C) ∩ u ⁻¹' {ζ} = {w₁, w₂})
     {v : ℂ → Sym ℂ 2} (hvu : ∀ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, ∀ w, w ∈ v z ↔ w ∈ Ω ∧ u w = z) :
     ∃ V : ℂ → Sym ℂ 2, EqOn V v {z | z.im ∈ Ioo 0 1} ∧
       (∀ z ∈ {z : ℂ | z.im ∈ Icc 0 1}, ∀ w, w ∈ V z ↔ w ∈ closure Ω \ C ∧ u w = z) ∧
@@ -179,7 +181,7 @@ private theorem exists_eqOn_mem_iff_of_ncard_eq_two {Ω C : Set ℂ} (hΩo : IsO
   have hpair (z : ℂ) : ∃ s : Sym ℂ 2, (z.im = 0 ∨ z.im = 1) →
       (s : Multiset ℂ).Nodup ∧ ∀ w, w ∈ s ↔ w ∈ closure Ω \ C ∧ u w = z := by
     by_cases hz : z.im = 0 ∨ z.im = 1
-    · obtain ⟨w₁, w₂, hne, h⟩ := ncard_eq_two.1 (hbd z hz)
+    · obtain ⟨w₁, w₂, hne, h⟩ := hbd z hz
       refine ⟨w₁ ::ₛ w₂ ::ₛ .nil, fun _ => ⟨by simp [Sym.coe_cons, hne], fun w => ?_⟩⟩
       have := Set.ext_iff.1 h w
       simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_insert_iff] at this
@@ -198,9 +200,8 @@ private theorem exists_eqOn_mem_iff_of_ncard_eq_two {Ω C : Set ℂ} (hΩo : IsO
       · rintro ⟨⟨hwcl, hwC⟩, rfl⟩
         exact ⟨by_contra fun hwΩ => hfrS ⟨⟨hwcl, by rwa [hΩo.interior_eq]⟩, hwC⟩ hzS, rfl⟩
     · simp only [ite_eq_right hzS]
-      exact (hP z (by simpa using (Icc_sdiff_Ioo_same (zero_le_one' ℝ)).subset ⟨hz, hzS⟩)).2 w
-  · have hzS : z.im ∉ Ioo 0 1 := by rcases hz with h | h <;> simp [h]
-    simp only [ite_eq_right hzS]
+      exact (hP z (im_mem_Icc_sdiff_Ioo_iff.1 ⟨hz, hzS⟩)).2 w
+  · simp only [ite_eq_right (im_mem_Icc_sdiff_Ioo_iff.2 hz).2]
     exact (hP z hz).1
 
 /-- **The holomorphic map to `Sym² ℂ` given by a double cover of the strip.** Let `Ω` be a bounded
@@ -232,8 +233,8 @@ theorem exists_contMDiffOn_sym_two_of_mapsTo_strip {Ω : Set ℂ} (hΩo : IsOpen
     (hy₂u : Tendsto u (𝓝[closure Ω \ {x₁, y₁, x₂, y₂}] y₂) (comap re atTop)) {b : ℂ} (hb : b ∈ Ω)
     (hcard : ∀ ζ ∈ {z : ℂ | z.im ∈ Ioo 0 1},
       (Ω ∩ u ⁻¹' {ζ}).ncard = if ζ = u b then 1 else 2)
-    (hbd : ∀ ζ : ℂ, ζ.im = 0 ∨ ζ.im = 1 →
-      ((closure Ω \ {x₁, y₁, x₂, y₂}) ∩ u ⁻¹' {ζ}).ncard = 2) :
+    (hbd : ∀ ζ : ℂ, ζ.im = 0 ∨ ζ.im = 1 → ∃ w₁ w₂ : ℂ, w₁ ≠ w₂ ∧
+      (closure Ω \ {x₁, y₁, x₂, y₂}) ∩ u ⁻¹' {ζ} = {w₁, w₂}) :
     letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
     ∃ v : ℂ → Sym ℂ 2, ContMDiffOn 𝓘(ℂ) 𝓘(ℂ, Fin 2 → ℂ) ω v {z | z.im ∈ Ioo 0 1} ∧
       ContinuousOn v {z | z.im ∈ Icc 0 1} ∧
@@ -251,7 +252,7 @@ theorem exists_contMDiffOn_sym_two_of_mapsTo_strip {Ω : Set ℂ} (hΩo : IsOpen
   obtain ⟨v₀, hv₀c, hv₀u, hv₀b, hv₀nd⟩ := exists_contMDiffOn_sym_two_mem_iff hΩo hΩb hx₁ hx₂ hy₁
     hy₂ hud huc huΩ hufr hx₁u hx₂u hy₁u hy₂u hb hcard
   -- extend `v₀` to the boundary lines by the pairs over them
-  obtain ⟨v, hvv₀, hvu, hvnd⟩ := exists_eqOn_mem_iff_of_ncard_eq_two hΩo hΩC hfrS hbd hv₀u
+  obtain ⟨v, hvv₀, hvu, hvnd⟩ := exists_eqOn_mem_iff_of_eq_pair hΩo hΩC hfrS hbd hv₀u
   have hΩK : Ω ⊆ closure Ω \ C := fun w hw => ⟨subset_closure hw, hΩC.notMem_of_mem_left hw⟩
   have hKcl : closure (closure Ω \ C) \ C ⊆ closure Ω \ C :=
     fun w hw => ⟨closure_minimal sdiff_subset isClosed_closure hw.1, hw.2⟩
@@ -283,7 +284,7 @@ theorem exists_contMDiffOn_sym_two_of_mapsTo_strip {Ω : Set ℂ} (hΩo : IsOpen
   by_cases hzS : z.im ∈ Ioo 0 1
   · rw [hvv₀ hzS]
     exact hv₀nd z hzS hzb
-  · exact hvnd z (by simpa using (Icc_sdiff_Ioo_same (zero_le_one' ℝ)).subset ⟨hz, hzS⟩)
+  · exact hvnd z (im_mem_Icc_sdiff_Ioo_iff.1 ⟨hz, hzS⟩)
 
 /-- **The holomorphic map to `Sym² ℂ` with a Jordan rectangle as domain.** Let `Ω` be a bounded
 domain whose frontier is a Jordan curve, with frontier points `x₁`, `y₁`, `x₂`, `y₂` in cyclic
@@ -302,7 +303,7 @@ continuous on the closed strip, such that
 
 This is the holomorphic disc in `Sym² ℂ` with the rectangle `Ω` as domain. Its boundary lies on the
 products of the curves through the sides of the rectangle
-(`TauCeti.exists_contMDiffOn_sym_two_mapsTo_sym_pi_of_isJordanCurve_frontier`). -/
+(`TauCeti.exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier`). -/
 theorem exists_contMDiffOn_sym_two_of_isJordanCurve_frontier {Ω : Set ℂ} (hΩo : IsOpen Ω)
     (hΩc : IsConnected Ω) (hΩb : Bornology.IsBounded Ω) (hΩJ : IsJordanCurve (frontier Ω))
     {x₁ y₁ x₂ y₂ : ℂ} (hx₁ : x₁ ∈ frontier Ω) (hx₂ : x₂ ∈ frontier Ω)
@@ -338,7 +339,7 @@ theorem exists_contMDiffOn_sym_two_of_isJordanCurve_frontier {Ω : Set ℂ} (hΩ
       (fun h => hsep (h ▸ mem_connectedComponentIn hy₁)) hud huc huΩ hufr hx₁u hx₂u hy₁u hy₂u hb
       hcard fun ζ hζ => by
         obtain ⟨w₁, w₂, hne, h, -⟩ := hbd ζ hζ
-        rw [h, ncard_pair hne]⟩
+        exact ⟨w₁, w₂, hne, h⟩⟩
 
 /-- Over a boundary line `Im z = c` of the strip, the fibre `v ζ` of the disc of a rectangle
 consists of a point on a side ending at `x₁` and a point on a side ending at `x₂`. If the sides
@@ -346,7 +347,7 @@ mapped to that line lie on the closed set `S`, the frontier being covered by `S`
 on it only at the corners, and those sides are covered by disjoint closed sets `T 0 ∋ x₁` and
 `T 1 ∋ x₂`, then the first point lies on `T 0` and the second on `T 1`: the line is mapped into
 `Sym.pi T`. -/
-private theorem mapsTo_sym_pi {Ω S S' : Set ℂ} (hΩo : IsOpen Ω) (hS : IsClosed S)
+private theorem mapsTo_symPi {Ω S S' : Set ℂ} (hΩo : IsOpen Ω) (hS : IsClosed S)
     (hS' : IsClosed S') (hSS' : frontier Ω ⊆ S ∪ S') {x₁ y₁ x₂ y₂ : ℂ}
     (hcorners : frontier Ω ∩ (S ∩ S') = {x₁, y₁, x₂, y₂}) {u : ℂ → ℂ}
     (huΩ : MapsTo u Ω {z | z.im ∈ Ioo 0 1}) {c : ℝ} (hc : c = 0 ∨ c = 1)
@@ -392,18 +393,10 @@ private theorem mapsTo_sym_pi {Ω S S' : Set ℂ} (hΩo : IsOpen Ω) (hS : IsClo
   have hw₁ : w₁ ∈ (closure Ω \ C) ∩ u ⁻¹' {ζ} := hfib ▸ by simp
   have hw₂ : w₂ ∈ (closure Ω \ C) ∩ u ⁻¹' {ζ} := hfib ▸ by simp
   -- `v ζ` is the pair `{w₁, w₂}`
-  have hv : v ζ = Sym.ofFn ![w₁, w₂] := by
-    refine Sym.coe_injective (Eq.symm ?_)
-    rw [Sym.coe_ofFn]
-    refine Multiset.eq_of_le_of_card_le ((Multiset.le_iff_subset (by simp [hne])).2 ?_) (by simp)
-    intro w hw
-    simp only [List.ofFn_succ, List.ofFn_zero, Matrix.cons_val_zero, Matrix.cons_val_succ,
-      Multiset.mem_coe, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl
-    exacts [(hvu ζ hζ w).2 ⟨hw₁.1, hw₁.2⟩, (hvu ζ hζ w).2 ⟨hw₂.1, hw₂.2⟩]
-  rw [hv]
-  exact Sym.ofFn_mem_pi (Fin.forall_fin_two.2 ⟨hside hT₀₁ subset_rfl hw₁ hx₁ h₁,
-    hside hT₀₁.symm (union_comm _ _).subset hw₂ hx₂ h₂⟩)
+  rw [(Sym.mem_and_mem_iff hne).1 ⟨(hvu ζ hζ w₁).2 hw₁, (hvu ζ hζ w₂).2 hw₂⟩]
+  exact Sym.cons_mem_pi (hside hT₀₁ subset_rfl hw₁ hx₁ h₁)
+    (Sym.cons_mem_pi (hside hT₀₁.symm (union_comm _ _).subset hw₂ hx₂ h₂)
+      (Sym.mem_pi_iff.2 ⟨![], finZeroElim, Subsingleton.elim _ _⟩))
 
 /-- **The holomorphic disc of a rectangle, with boundary on the tori.** Let `Ω` be a bounded domain
 whose frontier is a Jordan curve, with corners `x₁`, `y₁`, `x₂`, `y₂` in cyclic order, its frontier
@@ -418,7 +411,7 @@ form a map `v` from the closed strip `0 ≤ Im z ≤ 1` to `Sym² ℂ`, as in
 the strip into `Sym.pi Tα` and the other into `Sym.pi Tβ`. This is the holomorphic disc in `Sym² ℂ`
 from the generator `{x₁, x₂}` to the generator `{y₁, y₂}` with boundary on the tori `T_α` and
 `T_β`. -/
-theorem exists_contMDiffOn_sym_two_mapsTo_sym_pi_of_isJordanCurve_frontier {Ω A B : Set ℂ}
+theorem exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier {Ω A B : Set ℂ}
     (hΩo : IsOpen Ω) (hΩc : IsConnected Ω) (hΩb : Bornology.IsBounded Ω)
     (hΩJ : IsJordanCurve (frontier Ω)) {x₁ y₁ x₂ y₂ : ℂ} (hy₁ : y₁ ∉ ({x₁, x₂} : Set ℂ))
     (hy₂ : y₂ ∉ ({x₁, x₂} : Set ℂ)) (hsep : y₂ ∉ connectedComponentIn (frontier Ω \ {x₁, x₂}) y₁)
@@ -458,7 +451,7 @@ theorem exists_contMDiffOn_sym_two_mapsTo_sym_pi_of_isJordanCurve_frontier {Ω A
       (fun h => hsep (h ▸ mem_connectedComponentIn ⟨hfr y₁ (by simp), hy₁⟩)) hud huc huΩ hufr
       hx₁u hx₂u hy₁u hy₂u hb hcard fun ζ hζ => by
         obtain ⟨w₁, w₂, hne, h, -⟩ := hbd ζ hζ
-        rw [h, ncard_pair hne]
+        exact ⟨w₁, w₂, hne, h⟩
   refine ⟨u, hud, b, hb, v, hvc, hcont, hvu, hend₁, hend₂, hvb, hvnd, ?_⟩
   -- each boundary line goes to the torus of the curves carrying the sides sent to it
   have hline {c : ℝ} (hc : c = 0 ∨ c = 1) {S S' : Set ℂ} (hS : IsClosed S) (hS' : IsClosed S')
@@ -466,7 +459,7 @@ theorem exists_contMDiffOn_sym_two_mapsTo_sym_pi_of_isJordanCurve_frontier {Ω A
       (hl : ∀ w ∈ frontier Ω \ S, (u w).im ≠ c) {T : Fin 2 → Set ℂ} (hT : ∀ i, IsClosed (T i))
       (hT₀₁ : Disjoint (T 0) (T 1)) (hST : frontier Ω \ S' ⊆ T 0 ∪ T 1) (hx₁ : x₁ ∈ T 0)
       (hx₂ : x₂ ∈ T 1) : MapsTo v {z | z.im = c} (Sym.pi T) :=
-    mapsTo_sym_pi hΩo hS hS' hSS' hcS huΩ hc hl (fun ζ hζ => hbd ζ (hζ ▸ hc))
+    mapsTo_symPi hΩo hS hS' hSS' hcS huΩ hc hl (fun ζ hζ => hbd ζ (hζ ▸ hc))
       (fun z hz => hvu z (by rcases hc with rfl | rfl <;> simp [hz])) hT hT₀₁ hST hx₁ hx₂
   have hBA : frontier Ω ∩ (B ∩ A) = {x₁, y₁, x₂, y₂} := by rw [inter_comm B, hcorners]
   have hBA' : frontier Ω ⊆ B ∪ A := union_comm A B ▸ hAB
