@@ -72,7 +72,7 @@ theorem idealSheafOfMultiplicities_zero :
 theorem idealSheafOfMultiplicities_add (D E : CodimensionOnePoint X →₀ ℕ) :
     idealSheafOfMultiplicities ((D : CodimensionOnePoint X → ℕ) + (E : CodimensionOnePoint X → ℕ)) =
       idealSheafOfMultiplicities D * idealSheafOfMultiplicities E := by
-  rw [← Finsupp.coe_add]
+  rw [← FunLike.coe_add]
   simp only [idealSheafOfMultiplicities_def]
   exact Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)
 

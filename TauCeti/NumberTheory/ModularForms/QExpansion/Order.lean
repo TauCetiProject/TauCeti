@@ -29,6 +29,8 @@ functions `𝕢 ^ k * f` through which Laurent expansions of meromorphic functio
 ## Main declarations
 
 * `TauCeti.qExpansion_nat_mul`: `qExpansion (m * h) g = expand m (qExpansion h g)`.
+* `ModularFormClass.qExpansion_natCast_eq_expand`: for modular forms with strict period one,
+  changing to a positive integer period `m` substitutes `q ^ m` for `q`.
 * `TauCeti.qExpansion_nat_mul_order`: `(qExpansion (m * h) g).order = (qExpansion h g).order * m`.
 
 ## References
@@ -96,6 +98,16 @@ lemma qExpansion_nat_mul {g : ℍ → ℂ} {m : ℕ} (hh : h ≠ 0) (hm : 0 < m)
   rw [_root_.UpperHalfPlane.qExpansion_coeff, (cuspFunction_nat_mul_eventuallyEq
       hh hm hg_per hg.continuousAt).iteratedDeriv_eq, PowerSeries.coeff_expand,
     _root_.UpperHalfPlane.qExpansion_coeff, ← div_eq_inv_mul, ← div_eq_inv_mul, ← hn]
+
+/-- If the modular group has strict period `1`, the expansion of a modular form at a positive
+integer period `m` is its expansion at period `1` in the variable `q ^ m`. -/
+theorem _root_.ModularFormClass.qExpansion_natCast_eq_expand {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
+    {F : Type*} [FunLike F ℍ ℂ] [ModularFormClass F Γ k] {m : ℕ} [NeZero m]
+    (f : F) (hΓ : (1 : ℝ) ∈ Γ.strictPeriods) :
+    qExpansion m f = PowerSeries.expand m (NeZero.ne m) (qExpansion 1 f) := by
+  simpa only [mul_one] using TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos m)
+    (SlashInvariantFormClass.periodic_comp_ofComplex f hΓ)
+    (ModularFormClass.analyticAt_cuspFunction_zero f one_pos hΓ)
 
 /-- The order of the `q`-expansion at period `m * h` is `m` times the order at period `h`. -/
 lemma qExpansion_nat_mul_order {g : ℍ → ℂ} {m : ℕ} (hh : 0 < h) (hm : 0 < m)

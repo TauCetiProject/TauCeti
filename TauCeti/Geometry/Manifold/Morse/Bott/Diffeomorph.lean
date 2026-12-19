@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Count
 public import TauCeti.Geometry.Manifold.Morse.Bott.Naturality
-public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
+public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedBettiNumber
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Map
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -65,7 +65,7 @@ that they induce (`twistedHomologyIsoCompDiffeomorph_hom_eq_twistedHomologyCoeff
 the namespace `TauCeti.IsMorseBottFamily`): the change of coefficients by which maps of disc-sphere
 pairs along bundle isomorphisms act on twisted homology. Over `ℤ` these groups can have torsion,
 as `H₀(S¹; o(ν⁻)) ≅ ℤ/2` for a Möbius negative normal line, so the integral isomorphism says more
-than any count of dimensions. Over a field it gives the equality of the
+than any count of dimensions. Over any ring it gives the equality of the
 twisted Betti numbers of the two families, the twisted Morse–Bott counts that enter the Morse–Bott
 inequalities (`TauCeti.IsMorseBottFamily.twistedBettiNumber_comp_diffeomorph`), even for
 non-orientable negative normal bundles, where they can differ from the ordinary Betti numbers of
@@ -103,7 +103,7 @@ onto the image under `Θ` of the corresponding negative disc bundle of `f`.
   `TauCeti.IsMorseBottFamily`: the isomorphism of twisted homologies is the change of coefficients
   along the identifications of the negative normal bundles.
 * `TauCeti.IsMorseBottFamily.twistedBettiNumber_comp_diffeomorph`: the twisted Betti numbers of
-  the pieces over a field agree.
+  the pieces over any ring agree.
 
 In the namespace `TauCeti.SmoothEmbedding.IsCriticalSubmanifold`:
 
@@ -311,7 +311,7 @@ end TauCeti
 
 The manifolds, their models and the pieces lie in one universe, as in the twisted identification
 across a critical level; the coefficient ring of the twisted homology may lie in any universe, and
-the twisted Betti numbers take a coefficient field in the universe `u` of the manifolds. -/
+the twisted Betti numbers take a coefficient ring in the universe `u` of the manifolds. -/
 
 open Bundle CategoryTheory Module TauCeti.VectorBundleOrientationCover
   TauCeti.LocalCoefficientSystem
@@ -576,8 +576,8 @@ diffeomorphism and let the family `i'` exhibit `f` as a Morse–Bott function, s
 `i = σ⁻¹ ∘ i'` of the same pieces exhibits `f ∘ σ` as one
 (`TauCeti.IsMorseBottFamily.comp_diffeomorph`). Choose smooth fibre metrics `g` and `g'` on the
 normal bundles of the pieces of `i` and of `i'`, whose negative normal spaces form bundles `ν⁻ j`
-and `ν'⁻ j` of rank `r j`. Then `dim Hₖ(S j; o(ν⁻ j) ⊗ K) = dim Hₖ(S j; o(ν'⁻ j) ⊗ K)` for every
-piece, every degree and every field `K`: the twisted Morse–Bott counts of `f ∘ σ` and of `f` agree.
+and `ν'⁻ j` of rank `r j`. Then `rank Hₖ(S j; o(ν⁻ j) ⊗ K) = rank Hₖ(S j; o(ν'⁻ j) ⊗ K)` for every
+piece, every degree and every ring `K`: the twisted Morse–Bott counts of `f ∘ σ` and of `f` agree.
 The metrics `g` and `g'` need not correspond under `σ`. -/
 theorem twistedBettiNumber_comp_diffeomorph (hn : (∞ : ℕ∞ω) ≠ 0) (h : IsMorseBottFamily i' f)
     (σ : M ≃ₘ^m⟮I, I'⟯ M') (hm : ∞ ≤ m) (hi : ∀ j, ⇑(i' j) = σ ∘ i j)
@@ -608,10 +608,11 @@ theorem twistedBettiNumber_comp_diffeomorph (hn : (∞ : ℕ∞ω) ≠ 0) (h : I
       ∀ j, HasLocalSubbundleFrames (P' j) (Fin (r j))
         ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn
           (g' j).toRiemannianMetric))
-    (K : Type u) [Field K] (j : ι) (k : ℕ) :
+    (K : Type u) [Ring K] (j : ι) (k : ℕ) :
     (h.comp_diffeomorph σ hm hn hi).twistedBettiNumber hn hdim g hV K j k =
       h.twistedBettiNumber hn hdim' g' hV' K j k := by
-  rw [twistedBettiNumber_def, twistedBettiNumber_def]
+  rw [twistedBettiNumber_def, twistedBettiNumber_def, negativeNormalOrientationSystem_fin,
+    negativeNormalOrientationSystem_fin]
   exact (h.twistedHomologyIsoCompDiffeomorph hn σ hm hi hdim g hV hdim' g' hV' K j
     k).toLinearEquiv.finrank_eq
 

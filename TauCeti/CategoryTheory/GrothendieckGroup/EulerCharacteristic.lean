@@ -77,6 +77,8 @@ objects only that it vanishes on zero objects and satisfies the degreewise homol
   and from its cohomology, for every invariant additive on short exact sequences.
 * `TauCeti.AbelianK0.of_kernel_add_of_kernel` and
   `TauCeti.AbelianK0.eulerChar_eq_homologyEulerChar`: the two statements above in abelian `K₀`.
+* `TauCeti.AbelianK0.of_kernel_add_of_kernel_of_exact`: for an exact sequence
+  `X₁ ⟶ X₂ ⟶ X₃`, `[ker S.g] + [ker S.f] = [X₁]` in abelian `K₀`.
 * `TauCeti.AbelianK0.homologyEulerChar_eq_homologyEulerChar`: the alternating class of the
   cohomology does not depend on the summation range as soon as the cohomology is bounded; the
   terms of the complex need not be.
@@ -291,6 +293,12 @@ abelian category, `[ker S.g] + [ker S.f] = [S.homology] + [S.X₁]`. -/
 theorem of_kernel_add_of_kernel (S : ShortComplex A) :
     (of (kernel S.g) : AbelianK0 A) + of (kernel S.f) = of S.homology + of S.X₁ := by
   simpa using AdditiveInvariant.obj_kernel_add_obj_kernel ofInvariant S
+
+/-- In an exact sequence `X₁ ⟶ X₂ ⟶ X₃`, the class of `X₁` is the sum of the classes of the two
+kernels. -/
+theorem of_kernel_add_of_kernel_of_exact {S : ShortComplex A} (hS : S.Exact) :
+    (of (kernel S.g) : AbelianK0 A) + of (kernel S.f) = of S.X₁ := by
+  rw [of_kernel_add_of_kernel, of_eq_zero_of_isZero (S.exact_iff_isZero_homology.1 hS), zero_add]
 
 section CochainComplex
 

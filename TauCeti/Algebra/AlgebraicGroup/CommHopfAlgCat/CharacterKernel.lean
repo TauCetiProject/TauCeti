@@ -64,7 +64,7 @@ theorem sub_one_mem_characterKernelIdeal (x : GroupLike R H) :
     (_root_.CommHopfAlgCat.ofHom
       (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H)))
     (x := MonoidAlgebra.single x (1 : R) - 1) (by simp)
-  simpa [map_sub, MonoidAlgebra.liftGroupLikeBialgHom_single] using h
+  simpa [map_sub, x.liftGroupLikeBialgHom_single] using h
 
 /-- A coordinate map kills the character-kernel ideal exactly when all characters evaluate to
 one. In particular this characterizes membership of points in the common kernel. -/
@@ -81,7 +81,7 @@ theorem characterKernelIdeal_toIdeal_le_ker_iff
     rw [characterKernelIdeal_def, kernelHopfIdeal_toIdeal_le_ker_iff]
     apply MonoidAlgebra.algHom_ext
     · intro x
-      simpa [MonoidAlgebra.liftGroupLikeBialgHom_single] using h x
+      simpa [x.liftGroupLikeBialgHom_single] using h x
     · exact Subsingleton.elim _ _
 
 /-- A closed subgroup lies in the common kernel of characters precisely when every character

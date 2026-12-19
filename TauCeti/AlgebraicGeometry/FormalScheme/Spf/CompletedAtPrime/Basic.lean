@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedNeighbourhood
+public import TauCeti.RingTheory.CohenMacaulay.Basic
 
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.Localization.LocalizationLocalization
@@ -36,7 +37,8 @@ corresponding to a prime ideal `𝔭 ⊇ I`. This file defines the completed loc
   family of elements of the colimit comes from a single `A_{f}` (`RingHom.Flat.of_isColimit`).
   Its maximal ideal maps into the kernel of the residue map of `Â_𝔭`, so it is faithfully flat.
 * Since `I ⊆ 𝔭`, the ring `Â_𝔭` is local with maximal ideal `𝔭 Â_𝔭`, and for noetherian `A` it has
-  the Krull dimension of `A_𝔭` and is regular exactly when `A_𝔭` is.
+  the Krull dimension of `A_𝔭` and is regular, respectively Cohen–Macaulay, exactly when `A_𝔭`
+  is.
 
 ## Main definitions
 
@@ -55,8 +57,10 @@ corresponding to a prime ideal `𝔭 ⊇ I`. This file defines the completed loc
 * `TauCeti.FormalScheme.Spf.maximalIdeal_completedAtPrime`: `Â_𝔭` is a local ring with maximal
   ideal `𝔭 Â_𝔭`.
 * `TauCeti.FormalScheme.Spf.ringKrullDim_completedAtPrime`,
-  `TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff`: for noetherian `A`, the rings
-  `Â_𝔭` and `A_𝔭` have the same Krull dimension, and one is regular if and only if the other is.
+  `TauCeti.FormalScheme.Spf.isRegularLocalRing_completedAtPrime_iff`,
+  `TauCeti.FormalScheme.Spf.isCohenMacaulay_completedAtPrime_iff`: for noetherian `A`, the rings
+  `Â_𝔭` and `A_𝔭` have the same Krull dimension, and one is regular, respectively Cohen–Macaulay,
+  if and only if the other is.
 
 ## References
 
@@ -259,8 +263,8 @@ theorem faithfullyFlat_colimitToCompletedAtPrime [IsNoetherianRing A] :
 
 /-! ### The completed localisation as a local ring -/
 
-/-- The ideal of definition of `A_𝔭` lies in its maximal ideal, since `I ⊆ 𝔭`. -/
-private theorem map_ideal_le_maximalIdeal :
+/-- The ideal of definition `I A_𝔭` of `A_𝔭` lies in its maximal ideal, since `I ⊆ 𝔭`. -/
+theorem map_ideal_le_maximalIdeal :
     (IsAdicRing.ideal A).map (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) ≤
       maximalIdeal (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) := by
   rw [← Localization.AtPrime.map_eq_maximalIdeal]
@@ -292,5 +296,13 @@ theorem isRegularLocalRing_completedAtPrime_iff [IsNoetherianRing A] :
     IsRegularLocalRing (CompletedAtPrime p) ↔
       IsRegularLocalRing (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) :=
   TauCeti.AdicCompletion.isRegularLocalRing_iff (map_ideal_le_maximalIdeal p)
+
+/-- For a noetherian adic ring `A`, the completed localisation `Â_𝔭` is a Cohen–Macaulay local
+ring if and only if `A_𝔭` is. -/
+theorem isCohenMacaulay_completedAtPrime_iff [IsNoetherianRing A] :
+    Module.IsCohenMacaulay (CompletedAtPrime p) (CompletedAtPrime p) ↔
+      Module.IsCohenMacaulay (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
+        (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) :=
+  TauCeti.AdicCompletion.isCohenMacaulay_iff (map_ideal_le_maximalIdeal p)
 
 end TauCeti.FormalScheme.Spf

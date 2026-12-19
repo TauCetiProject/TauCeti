@@ -129,4 +129,15 @@ theorem isLeftRejective_iff_forall_exists_isLeftApproximation_and_epi (P : Objec
     obtain ⟨X, f, hf, hepi⟩ := h M.unop
     exact ⟨Opposite.op X, f.op, (isRightApproximation_op_iff f).mpr hf, (op_mono_iff f).mpr hepi⟩
 
+attribute [to_dual existing IsLeftRejective] IsRightRejective
+attribute [to_dual existing isLeftRejective_iff_forall_exists_isLeftApproximation_and_epi]
+  isRightRejective_iff_forall_exists_isRightApproximation_and_mono
+
+/-- The whole category is right rejective. -/
+@[to_dual (attr := simp) isLeftRejective_top
+  /-- The whole category is left rejective. -/]
+theorem isRightRejective_top : (⊤ : ObjectProperty C).IsRightRejective :=
+  (isRightRejective_iff_forall_exists_isRightApproximation_and_mono _).2 fun M ↦
+    ⟨M, 𝟙 M, isRightApproximation_id (by simp), inferInstance⟩
+
 end CategoryTheory.ObjectProperty
