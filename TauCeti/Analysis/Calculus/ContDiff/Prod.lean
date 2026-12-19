@@ -278,6 +278,7 @@ theorem contDiffAt_iterate_deriv_fst {m n : WithTop ℕ∞} {g : 𝕜 × E → X
   induction k generalizing n g with
   | zero => simpa using hg.of_le (by simpa using hmn)
   | succ k ih =>
+    simp only [Function.iterate_succ_apply]
     refine ih (hg.contDiffAt_deriv_fst (m := m + k) ?_) le_rfl
     rw [add_assoc]
     exact_mod_cast hmn
