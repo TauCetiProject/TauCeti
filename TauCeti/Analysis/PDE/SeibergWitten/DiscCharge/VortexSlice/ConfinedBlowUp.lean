@@ -78,8 +78,8 @@ compared with balls about the centres on which localization and confinement hold
   to a gauge-transformed pulled-back vortex tends to zero.
 * `exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure`, in
   the namespace `TauCeti.SeibergWitten`: the same for the slices of confined large-parameter
-  solutions on their dilated normal discs, on normal discs where the solutions are eventually in the
-  vacuum outside a fixed blown-up radius.
+  solutions on their dilated normal discs, on normal discs where the solutions of the subsequence
+  are eventually in the vacuum between a fixed blown-up radius and `R / ε n`.
 * `exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_of_ball`,
   in the namespace `TauCeti.SeibergWitten`: the same on every normal disc that is small compared
   with balls on which localization and confinement hold.
