@@ -317,7 +317,7 @@ theorem ker_quotientMap [L.IsNondegenerate] :
 integer multiple of `δ`. -/
 theorem quotientMap_eq_zero_iff [L.IsNondegenerate] (x : C.nullOrthogonal) :
     C.quotientMap x = 0 ↔ (x : L) ∈ ℤ ∙ C.nullVector :=
-  L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_sum x
+  L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullVector x
 
 /-- When `L` is unimodular, the quotient lattice `E = δ^⊥ / ℤδ` is unimodular. -/
 theorem isUnimodular_quotientLattice (hL : L.IsUnimodular) : C.quotientLattice.IsUnimodular :=
@@ -326,7 +326,7 @@ theorem isUnimodular_quotientLattice (hL : L.IsUnimodular) : C.quotientLattice.I
 /-- When `L` is nondegenerate, `rank E + 2 = rank L`. -/
 theorem finrank_quotientLattice_add_two [L.IsNondegenerate] :
     Module.finrank ℤ C.quotientLattice + 2 = Module.finrank ℤ L :=
-  L.finrank_isotropicQuotient_add_two C.isPrimitive_sum.ne_zero C.integralForm_nullVector_self
+  L.finrank_isotropicQuotient_add_two C.isPrimitive_nullVector.ne_zero C.integralForm_nullVector_self
 
 /-! ## The cycle sublattice `Mbar ≅ -A_{n-1}` and the image `R` of `K = M^⊥` in `E` -/
 
@@ -627,6 +627,9 @@ private theorem mem_cycleSubmodule_of_torsion_mk (x : C.nullOrthogonal)
 /-- The order of `Tor(L / M)` divides the saturation index of the projected cycle in `E`. -/
 theorem natCard_torsion_dvd_saturationIndex :
     Nat.card (Submodule.torsion ℤ (L ⧸ C.cycleSubmodule)) ∣ C.saturationIndex := by
+  have : Module.IsTorsionFree ℤ (L ⧸ C.nullOrthogonal) := by
+    rw [C.nullOrthogonal_eq]
+    infer_instance
   let M := C.cycleSubmodule.submoduleOf C.nullOrthogonal
   have hM : M ≤ C.quotientCycle.comap C.quotientMap := by
     rw [C.quotientCycle_eq_map]
