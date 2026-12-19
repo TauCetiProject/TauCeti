@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 
 /-!
 # Finite local freeness of smooth relative differentials
@@ -54,34 +55,9 @@ variable (X : Scheme.{u}) [X.Over (Spec (.of R))]
 
 /-- Relative differentials of a scheme smooth over `Spec R` are finite locally free. -/
 theorem isFiniteLocallyFree_relativeDifferentials [Smooth (X ↘ Spec (.of R))] :
-    Scheme.Modules.isFiniteLocallyFree X (X.relativeDifferentials R) := by
-  -- Use all canonical affine charts so that their algebra structures are exactly the base-ring
-  -- maps used by the restriction comparison for relative differentials.
-  let 𝒰 : X.OpenCover := Scheme.Cover.mkOfCovers X.affineOpens
-    (fun U : X.affineOpens ↦ Spec Γ(X, U))
-    (fun U ↦ U.property.fromSpec)
-    (fun x ↦ by
-      obtain ⟨U, hx⟩ := (Opens.mem_iSup.mp
-        ((iSup_affineOpens_eq_top X).symm ▸ (Opens.mem_top x)))
-      have h := U.property.opensRange_fromSpec
-      rw [← h] at hx
-      obtain ⟨p, hp⟩ := hx
-      exact ⟨U, p, hp⟩)
-    (fun U ↦ IsAffineOpen.isOpenImmersion_fromSpec U.property)
-  refine (Scheme.Modules.isFiniteLocallyFree_iff_forall_pullback 𝒰
-    (X.relativeDifferentials R)).mpr fun (U : X.affineOpens) ↦ ?_
-  let : Algebra R Γ(X, U) :=
-    ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-  let : U.property.fromSpec.IsOver (Spec (.of R)) := isOver_fromSpec R X U
-  have : IsOpenImmersion U.property.fromSpec :=
-    IsAffineOpen.isOpenImmersion_fromSpec U.property
-  have : Algebra.Smooth R Γ(X, U) :=
-    RingHom.smooth_algebraMap.mp (smooth_baseRingToStructurePresheaf_app R U.property)
-  let e := ((Scheme.Modules.restrictFunctorIsoPullback U.property.fromSpec).app
-    (X.relativeDifferentials R)).symm ≪≫
-      relativeDifferentialsRestrictIso R U.property.fromSpec
-  exact (Scheme.Modules.isFiniteLocallyFree (Spec Γ(X, U))).prop_of_iso e.symm
-    (isFiniteLocallyFree_relativeDifferentials_spec R Γ(X, U))
+    Scheme.Modules.isFiniteLocallyFree X (X.relativeDifferentials R) :=
+  (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso (Scheme.relativeDifferentialsOverSpecIso R)
+    ((X ↘ Spec (.of R)).isFiniteLocallyFree_relativeDifferentials)
 
 /-- The sheaf of relative differentials of a smooth scheme is locally free. -/
 instance isLocallyFree_relativeDifferentials [Smooth (X ↘ Spec (.of R))] :
