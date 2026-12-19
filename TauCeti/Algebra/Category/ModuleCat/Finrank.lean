@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Finrank and rank of zero objects, biproducts and short exact sequences in `ModuleCat`
@@ -24,7 +25,9 @@ has finrank one (`ModuleCat.finrank_of_self`), a zero object is finitely generat
 (`ModuleCat.finite_of_isZero`) of finrank zero, a module isomorphic to a finite coproduct of
 finitely generated modules is finitely generated (`ModuleCat.finite_of_iso_sigma`), and finrank is
 additive on biproducts of finite free modules (`ModuleCat.finrank_biprod`, the analogue of
-`FGModuleCat.finrank_biprod`).
+`FGModuleCat.finrank_biprod`). In a commuting square of morphisms of modules whose vertical sides
+are an epimorphism and an isomorphism, the ranges of the horizontal sides have the same finrank
+(`ModuleCat.finrank_range_hom_eq_of_comp_eq`).
 
 Over a ring satisfying the rank-nullity theorem (`HasRankNullity`), such as a division ring or a
 commutative domain, the rank is additive on every short exact sequence
@@ -93,6 +96,16 @@ theorem finsum_neg_one_pow_finrank_eq_sum_range {M : ℕ → ModuleCat.{v} R} {N
   simp [finrank_eq_zero_of_isZero (hN n (by simpa using hn))]
 
 end Nontrivial
+
+/-- In a commuting square `e₁ ≫ g = f ≫ e₂` in `ModuleCat R` with `e₁` an epimorphism and `e₂` an
+isomorphism, the ranges of `f` and `g` have the same finrank. This is
+`LinearMap.finrank_range_eq_of_comp_eq` for morphisms of `ModuleCat R`. -/
+theorem finrank_range_hom_eq_of_comp_eq {M N M' N' : ModuleCat.{v} R} {f : M ⟶ N}
+    {g : M' ⟶ N'} {e₁ : M ⟶ M'} {e₂ : N ⟶ N'} [Epi e₁] [IsIso e₂] (h : e₁ ≫ g = f ≫ e₂) :
+    Module.finrank R (LinearMap.range g.hom) = Module.finrank R (LinearMap.range f.hom) :=
+  LinearMap.finrank_range_eq_of_comp_eq f.hom (asIso e₂).toLinearEquiv
+    ((epi_iff_surjective e₁).1 inferInstance)
+    ((hom_comp _ _).symm.trans ((congrArg Hom.hom h).trans (hom_comp _ _)))
 
 /-- The finrank of a biproduct of finite free modules is the sum of their finranks. -/
 @[simp]
