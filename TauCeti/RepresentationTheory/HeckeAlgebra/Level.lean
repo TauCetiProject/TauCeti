@@ -31,11 +31,12 @@ instance for `GL_n(O)` in `GL_n(F)` over a nonarchimedean local field `F` with r
 * the Hecke algebra of level `K`, `H(G, K; A) = Fun_G(G/K × G/K, A)`
   (`TauCeti.HeckeAlgebraLevel G K A`), multiplied as matrices.
 
-Under this finiteness the Hecke functions are exactly the `K`-bi-invariant functions supported on
-finitely many double cosets (`Subgroup.isHeckeFunction_iff_finite_doubleCoset`); in particular the
-indicator of a double coset is a Hecke function (`Subgroup.isHeckeFunction_indicator_doubleCoset`),
-and so is `x ↦ f x⁻¹` for every Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which
-gives an `A`-linear involution `f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`).
+Under this finiteness, `K ∩ g K g⁻¹` has finite index in `K` for every `g`
+(`Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits`), the Hecke functions are exactly
+the `K`-bi-invariant functions supported on finitely many double cosets
+(`Subgroup.isHeckeFunction_iff_finite_doubleCoset`), and `x ↦ f x⁻¹` is a Hecke function for every
+Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-linear involution
+`f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
@@ -130,13 +131,6 @@ theorem Subgroup.isHeckeFunction_iff_finite_doubleCoset {f : G → A} :
     · rw [mem_stabilizer_iff, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
       exact QuotientGroup.mk_eq_one_iff.2 (K.inv_mem ha)
     · simp [hd, MulAction.Quotient.smul_mk, mul_assoc, QuotientGroup.mk_mul_of_mem _ hb]
-
-variable (K) in
-/-- The indicator function of a double coset `K g K` is a Hecke function when every double coset
-is a finite union of left cosets. -/
-theorem Subgroup.isHeckeFunction_indicator_doubleCoset (g : G) :
-    K.IsHeckeFunction ((doubleCoset g (K : Set G) K).indicator (1 : G → A)) :=
-  K.isHeckeFunction_indicator_doubleCoset_of_isFiniteRelIndex A g
 
 /-- **`x ↦ f x⁻¹` is a Hecke function** when `f` is one and every double coset is a finite union of
 left cosets: inversion carries the double coset `K g K` to `K g⁻¹ K`. -/

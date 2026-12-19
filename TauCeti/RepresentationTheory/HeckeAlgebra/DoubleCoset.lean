@@ -36,8 +36,8 @@ characteristic-zero semiring `A`, its support is therefore the union of the left
 
 ## Main results
 
-* `Subgroup.isHeckeFunction_indicator_doubleCoset_of_isFiniteRelIndex`: the indicator of `K g K` is
-  a Hecke function whenever `K ∩ g K g⁻¹` has finite index in `K`.
+* `Subgroup.isHeckeFunction_indicator_doubleCoset`: the indicator of `K g K` is a Hecke function
+  whenever `K ∩ g K g⁻¹` has finite index in `K`.
 * `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset`,
   `Subgroup.HeckeFunctionAlgebra.support_indicatorDoubleCoset`: the support of `1_{K g K}` is
   contained in `K g K`, and equals `K g K` when `A` is nontrivial.
@@ -67,8 +67,8 @@ variable {G A : Type*} [Group G] [CommSemiring A] {K : Subgroup G}
 
 /-- The indicator function of a double coset `K g K` is a Hecke function whenever `K ∩ g K g⁻¹`
 has finite index in `K` (equivalently, `K g K` is a finite union of left cosets of `K`). -/
-theorem isHeckeFunction_indicator_doubleCoset_of_isFiniteRelIndex (K : Subgroup G) (A : Type*)
-    [CommSemiring A] (g : G) [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] :
+theorem isHeckeFunction_indicator_doubleCoset (K : Subgroup G) {A : Type*} [CommSemiring A]
+    (g : G) [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] :
     K.IsHeckeFunction ((doubleCoset g (K : Set G) K).indicator (1 : G → A)) := by
   have hcoset := isCosetSystem_out_mul K K g
   refine isHeckeFunction_iff.mpr
@@ -81,8 +81,7 @@ namespace HeckeFunctionAlgebra
 `K ∩ g K g⁻¹` has finite index in `K`. -/
 def indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (g : G)
     [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] : K.HeckeFunctionAlgebra A :=
-  ⟨(doubleCoset g (K : Set G) K).indicator 1,
-    K.isHeckeFunction_indicator_doubleCoset_of_isFiniteRelIndex A g⟩
+  ⟨(doubleCoset g (K : Set G) K).indicator 1, K.isHeckeFunction_indicator_doubleCoset g⟩
 
 @[simp]
 theorem coe_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring A] (g : G)
