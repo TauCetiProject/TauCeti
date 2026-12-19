@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
