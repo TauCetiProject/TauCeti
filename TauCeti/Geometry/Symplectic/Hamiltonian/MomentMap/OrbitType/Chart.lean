@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.SubMulAction
