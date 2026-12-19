@@ -96,7 +96,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- The operator of the coefficient field along `u` has a finite-dimensional kernel when its
 realization `D_u` does, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
-private theorem finiteDimensional_ker_jetOperator_floerJetCoeff {J : ℝ × ℝ → V → V →L[ℝ] V}
+theorem finiteDimensional_ker_jetOperator_floerJetCoeff {J : ℝ × ℝ → V → V →L[ℝ] V}
     {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
     [FiniteDimensional ℝ (ω.floerSobolevOperator q J Ks Kt u).ker] :
     FiniteDimensional ℝ
@@ -169,10 +169,6 @@ theorem preglueDetLineEquiv_apply (ω : SymplecticForm V) {J' : ℝ × ℝ → V
     {Ks' Kt' : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V} {R : ℝ}
     [FiniteDimensional ℝ (ω.floerSobolevOperator q Ju Ksu Ktu u).ker]
     [FiniteDimensional ℝ (ω.floerSobolevOperator q Jv Ksv Ktv v).ker]
-    [FiniteDimensional ℝ
-      ((jetOperator q stripMeasure (ω.floerJetCoeff Ju Ksu Ktu u)).comp (W1p V q).subtypeL).ker]
-    [FiniteDimensional ℝ
-      ((jetOperator q stripMeasure (ω.floerJetCoeff Jv Ksv Ktv v)).comp (W1p V q).subtypeL).ker]
     {Q Q' : Lp V q stripMeasure →L[ℝ] W1p V q × (S₁ × S₂)}
     (hQ : Function.RightInverse Q (((jetOperator q stripMeasure (uncurry (gluedCoeff
       (curry (ω.floerJetCoeff Ju Ksu Ktu u)) (curry (ω.floerJetCoeff Jv Ksv Ktv v)) R))).comp

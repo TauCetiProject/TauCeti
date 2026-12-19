@@ -158,9 +158,7 @@ theorem projGluingKerMap_smul_add_smul_left
     projGluingKerMap (rightInverse_smul_add_smul hQ₁ hQ₂ hab) hQ' k =
       a • projGluingKerMap hQ₁ hQ' k + b • projGluingKerMap hQ₂ hQ' k := by
   -- The projection along `Q'` is linear, and the gluing map is affine in `Q`.
-  simp only [projGluingKerMap, ContinuousLinearMap.comp_apply]
-  rw [gluingKerMap_smul_add_smul hQ₁ hQ₂ hab k, map_add, map_add, map_smul, map_smul, map_smul,
-    map_smul]
+  simp [projGluingKerMap_apply, gluingKerMap_smul_add_smul hQ₁ hQ₂ hab k]
 
 /-- **The gluing map onto a nearby kernel is affine in the right inverse of `A'`.** For right
 inverses `Q₁'` and `Q₂'` of `A' = D.coprod j_R` and `a + b = 1`, the gluing map along
