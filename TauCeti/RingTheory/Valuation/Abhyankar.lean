@@ -384,10 +384,7 @@ private theorem natCard_le_toENat_trdeg (p : LTSeries (Set.Ici W)) :
   have : (W.valuation.comap (algebraMap K L)).HasExtension W.valuation := ⟨Valuation.IsEquiv.refl⟩
   have hle := Valuation.HasExtension.lift_cardinalMk_add_le_trdeg (W.valuation.comap
     (algebraMap K L)) W.valuation hx (y := (Empty.elim : Empty → _)) algebraicIndependent_empty_type
-  rw [Cardinal.mk_eq_zero Empty, Cardinal.lift_zero, add_zero, ← Nat.cast_card,
-    Cardinal.lift_natCast] at hle
-  have := OrderHomClass.mono Cardinal.toENat hle
-  rwa [Cardinal.toENat_lift, Cardinal.toENat_nat] at this
+  simpa [Cardinal.mk_eq_zero, Fintype.card_subtype, s] using OrderHomClass.mono Cardinal.toENat hle
 
 /-- **The height bound.** The height of a valuation subring `W` of `L` is at most the height of
 its pullback to `K` plus the transcendence degree of `L / K`. In particular a valuation on a field

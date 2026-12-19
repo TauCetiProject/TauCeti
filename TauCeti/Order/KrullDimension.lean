@@ -210,15 +210,15 @@ theorem length_le_height_apply_last_add_card (f : α → β) (hf : Monotone f) (
         ¬f (p.snoc x hx i.castSucc) < f (p.snoc x hx i.succ)} =
         Nat.card {i : Fin p.length // ¬f (p i.castSucc) < f (p i.succ)} +
           if f p.last < f x then 0 else 1 := by
-      rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype,
-        Fintype.card_subtype, Finset.card_filter, Finset.card_filter]
+      simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
       refine (Fin.sum_univ_castSucc (n := p.length) _).trans ?_
-      -- The successor in `Fin (p.snoc x hx).length` of an index of `p`.
+      -- The successor in `Fin (p.snoc x hx).length` of an index of `p`; the length
+      -- `(p.snoc x hx).length` is `p.length + 1` by definition, as in `RelSeries.last_snoc'`.
       have h₁ (i : Fin p.length) :
           p.snoc x hx (Fin.succ (n := (p.snoc x hx).length) i.castSucc) = p i.succ :=
-        RelSeries.snoc_castSucc p x hx i.succ
+        (congrArg (p.snoc x hx) (Fin.succ_castSucc i)).trans (RelSeries.snoc_castSucc p x hx _)
       have h₂ : p.snoc x hx (Fin.succ (n := (p.snoc x hx).length) (Fin.last p.length)) = x :=
-        RelSeries.last_snoc' p x hx
+        (congrArg (p.snoc x hx) (Fin.succ_last p.length)).trans (RelSeries.last_snoc' p x hx)
       simp only [RelSeries.snoc_castSucc, h₁, h₂, RelSeries.last]
       split_ifs <;> simp_all
     rw [hcard, RelSeries.snoc_length, RelSeries.last_snoc]
