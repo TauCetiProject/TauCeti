@@ -29,8 +29,8 @@ This file constructs:
 * the category `RelativeDifferenceConnection σ I` of regular horizontal morphisms, its faithful
   isomorphism-reflecting forgetful functor to `FiniteLocallyFreeSheaf X`, its preadditive
   structure, zero object, and binary biproducts;
-* divisor enlargement functors `enlarge : Q_I ⥤ Q_{I'}` for nested complements (fully faithful when `I'` is
-  effective Cartier) and common-divisor comparisons `enlargeMulLeft`, `enlargeMulRight`;
+* divisor enlargement functors `enlarge : Q_I ⥤ Q_{I'}` for nested complements (fully faithful when
+  `I'` is effective Cartier) and common-divisor comparisons `enlargeMulLeft`, `enlargeMulRight`;
 * equivariant pullback `pullback` along `h : X' ⟶ X` with `h ≫ σ = σ' ≫ h` and base change
   `baseChange` along `S' ⟶ S`;
 * invariant pullback connections `ofPullbackInvariant` for `σ ≫ π = π`.
@@ -267,15 +267,18 @@ using the pullback composition comparison on the source and target sheaves. -/
   -- Rewrite the `eqToHom` object transports to identities by unfolding `enlarge`.
   change f.hom.hom = 𝟙 E.sheaf ≫ f.hom.hom ≫ 𝟙 F.sheaf; simp
 
-instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) : (enlarge σ h).Faithful where
+instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
+    (enlarge σ h).Faithful where
   map_injective h' := hom_ext (by simpa [enlarge] using congrArg (fun f ↦ f.hom.hom) h')
 
-instance enlarge_additive {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) : (enlarge σ h).Additive where
+instance enlarge_additive {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
+    (enlarge σ h).Additive where
   map_add := hom_ext rfl
 
 /-- Enlargement is full when `I'` is effective Cartier. See `enlargeFullyFaithful` for the
 fully faithful functor. -/
-theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) (hI' : I'.IsEffectiveCartier) :
+theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
+    (hI' : I'.IsEffectiveCartier) :
     (enlarge σ h).Full where
   map_surjective {E F} g := by
     have : (FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).Faithful :=
@@ -285,7 +288,8 @@ theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.suppo
     exact (enlarge_comm_iff σ h (E := E) (F := F) g.hom.hom).mp (comm g)
 
 /-- Fully faithful enlargement functor when `I'` is effective Cartier. -/
-def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) (hI' : I'.IsEffectiveCartier) :
+def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
+    (hI' : I'.IsEffectiveCartier) :
     (enlarge σ h).FullyFaithful :=
   @Functor.FullyFaithful.ofFullyFaithful _ _ _ _ (enlarge σ h) (enlarge_full σ h hI')
     (enlarge_faithful σ h)
