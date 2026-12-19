@@ -36,7 +36,7 @@ def oneParameterHom : Multiplicative ℝ →* G :=
 
 include hmul in
 /-- The natural powers of the time-one map are the maps at natural times. -/
-theorem apply_one_pow_eq_apply_natCast (n : ℕ) : u 1 ^ n = u n := by
+theorem oneParameter_one_pow (n : ℕ) : u 1 ^ n = u n := by
   simpa [toAdd_pow, nsmul_eq_mul] using
     (map_pow (oneParameterHom u hmul) (Multiplicative.ofAdd 1) n).symm
 
@@ -73,7 +73,7 @@ variable {X : Type*} [MulAction G X]
     exact ⟨⟨u t, TauCeti.mem_oneParameterRange_self u hmul t⟩, rfl⟩
 
 /-- A second action of the flow shifts the time of the first action. -/
-theorem smul_smul_eq_add {u : ℝ → G} (hmul : ∀ s t, u (s + t) = u s * u t)
+theorem smul_smul_of_oneParameter {u : ℝ → G} (hmul : ∀ s t, u (s + t) = u s * u t)
     (s t : ℝ) (x : X) : u s • u t • x = u (t + s) • x := by
   rw [add_comm, hmul, mul_smul]
 
@@ -83,6 +83,6 @@ theorem periodic_smul_of_return {u : ℝ → G} {p : ℝ} {x : X}
     Function.Periodic (fun t ↦ u t • x) p := by
   intro t
   dsimp only
-  rw [add_comm, ← smul_smul_eq_add hmul, hx]
+  rw [add_comm, ← smul_smul_of_oneParameter hmul, hx]
 
 end TauCeti

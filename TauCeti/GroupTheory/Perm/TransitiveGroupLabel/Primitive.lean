@@ -11,14 +11,14 @@ import TauCeti.GroupTheory.Perm.SylowFour
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 
 /-!
-# Primitivity of the transitive groups of degree at most six
+# Primitivity of the transitive groups of degree at most seven
 
-The reference subgroups `TauCeti.referenceSubgroup` of degree at most six represent the
-transitive subgroups of the symmetric groups on at most six points. This file determines which of
+The reference subgroups `TauCeti.referenceSubgroup` of degree at most seven represent the
+transitive subgroups of the symmetric groups on at most seven points. This file determines which of
 them act primitively.
 
-In prime degree every transitive group is primitive, which settles the degrees two, three and
-five, and the one-point action of degree one is primitive by Mathlib's convention. In degree
+In prime degree every transitive group is primitive, which settles the degrees two, three, five
+and seven, and the one-point action of degree one is primitive by Mathlib's convention. In degree
 four, the alternating group `4T4` and the symmetric group `4T5` are primitive, while the cyclic
 group `4T1`, the Klein four-group `4T2` and the dihedral group `4T3` are not: the dihedral group
 of order eight is the image of the imprimitive wreath product `C₂ ≀ S₂`, which preserves a
@@ -33,7 +33,7 @@ is doubly transitive, hence primitive.
 
 Primitivity of a permutation group with a transitive-group label depends only on the label
 (`TauCeti.TransitiveGroupLabel.isPreprimitive_iff`), so the table applies to every transitive
-subgroup of degree at most five and to every labelled subgroup of degree six.
+subgroup of degree at most five and to every labelled subgroup of degree six or seven.
 
 ## Main results
 

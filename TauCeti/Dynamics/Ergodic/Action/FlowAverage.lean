@@ -43,7 +43,7 @@ theorem measurePreserving_smul_of_tendsto_flowEmpiricalProbability (hu : Continu
     MeasurePreserving (u s • ·) (ν : Measure X) (ν : Measure X) := by
   apply measurePreserving_of_tendsto_flowEmpiricalProbability (continuous_const_smul (u s))
     (s := s) _ hl h
-  exact fun t ↦ smul_smul_eq_add hmul s t x
+  exact fun t ↦ smul_smul_of_oneParameter hmul s t x
 
 /-- Weak convergence to an invariant probability on a closed orbit gives
 equidistribution when the group of the orbit contains the flow. -/

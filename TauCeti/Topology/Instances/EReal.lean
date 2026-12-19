@@ -41,6 +41,8 @@ semicontinuity lemmas for `EReal`-valued families:
   semicontinuous.
 * `LowerSemicontinuousOn.ereal_sub_coe`: subtracting an upper semicontinuous real function from a
   lower semicontinuous extended-real function preserves lower semicontinuity on a set.
+* `LowerSemicontinuousOn.exists_forall_coe_le`: an extended-real function lower semicontinuous on
+  a compact set and never `⊥` there has a real lower bound there.
 -/
 
 public section
@@ -246,3 +248,14 @@ theorem LowerSemicontinuousOn.ereal_sub_coe {X : Type*} [TopologicalSpace X] {f 
   exact hf.add'
     (continuous_coe_real_ereal.comp_lowerSemicontinuousOn hg.neg EReal.coe_strictMono.monotone)
     (fun _ _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
+
+/-- An extended-real function lower semicontinuous on a compact set and never `⊥` there is
+bounded below there by a real constant. -/
+theorem LowerSemicontinuousOn.exists_forall_coe_le {X : Type*} [TopologicalSpace X]
+    {f : X → EReal} {K : Set X} (hK : IsCompact K) (hf : LowerSemicontinuousOn f K)
+    (hbot : ∀ x ∈ K, f x ≠ ⊥) : ∃ c : ℝ, ∀ x ∈ K, (c : EReal) ≤ f x := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, fun _ hx ↦ hx.elim⟩
+  obtain ⟨a, ha, hmin⟩ := hf.exists_isMinOn hne hK
+  obtain ⟨c, -, hc⟩ := EReal.exists_between_coe_real (bot_lt_iff_ne_bot.2 (hbot a ha))
+  exact ⟨c, fun x hx ↦ hc.le.trans (hmin hx)⟩

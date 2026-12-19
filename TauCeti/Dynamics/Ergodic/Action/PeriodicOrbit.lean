@@ -72,7 +72,7 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
       obtain ⟨s, rfl⟩ := (TauCeti.mem_oneParameterRange u hmul).mp hg
       apply Measure.mem_smulStabilizer.mpr
       exact measurePreserving_flowEmpiricalMeasure_of_periodic hq.measurable hper
-        (measurable_const_smul (u s)) (s := s) fun t ↦ smul_smul_eq_add hmul s t x
+        (measurable_const_smul (u s)) (s := s) fun t ↦ smul_smul_of_oneParameter hmul s t x
     intro l
     simp only [Subgroup.smul_def]
     exact (Measure.mem_smulStabilizer (g := (l : G))).mp
