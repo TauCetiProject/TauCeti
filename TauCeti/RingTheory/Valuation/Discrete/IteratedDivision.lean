@@ -33,7 +33,8 @@ open IsDiscreteValuationRing
 variable {K : Type*} [Field K]
 
 /-- A subring contains inverses of all its elements that are units in `V`. -/
-abbrev ClosedUnderUnitInverses (V : ValuationSubring K) {R : Subring K} (h : R ≤ V.toSubring) : Prop :=
+abbrev ClosedUnderUnitInverses (V : ValuationSubring K) {R : Subring K}
+    (h : R ≤ V.toSubring) : Prop :=
   ∀ x (hx : x ∈ R), IsUnit (⟨x, h hx⟩ : V) → x⁻¹ ∈ R
 
 /-- Some nonzero nonunit divides all nonunits of `V` in `R` with quotient in `S`. -/
