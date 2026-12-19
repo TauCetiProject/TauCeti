@@ -360,8 +360,9 @@ theorem setIntegral_ballGreenKernel_eq (hn : n ≠ 2) {x : EuclideanSpace ℝ (F
     (integrableOn_ball_ballGreenCorrector hx),
     HarmonicOnNhd.setIntegral_ball_eq hφ, ballGreenCorrector_zero_right,
     setIntegral_ball_newtonianKernel_sub_of_norm_sub_le hn (by rw [sub_zero]; exact hx.le),
-    PDE.ballTorsionFunction_apply, Fintype.card_fin, sub_zero, smul_eq_mul, mul_inv_rev,
-    mul_inv_cancel_left₀ hω]
+    PDE.ballTorsionFunction_apply]
+  simp only [Fintype.card_fin, sub_zero, smul_eq_mul]
+  field_simp
   ring
 
 /-- **The harmonic correction of the torsion function is a constant.** Let `n ≠ 2`. The Newtonian
