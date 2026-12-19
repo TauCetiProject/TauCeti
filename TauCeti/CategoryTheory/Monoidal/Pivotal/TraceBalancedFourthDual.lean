@@ -17,7 +17,8 @@ to the normalized double-dual comparison. On simple objects its inverse balances
 double-dual traces. These equations on simple representatives determine the whole natural
 isomorphism uniquely. Forward components satisfy scalar and unitor forms of the trace equation
 for any simple-object double-dual comparison. The inverse trace equation extends to every
-object by finite semisimple decomposition. Both forward and inverse equations extend to every object. Its unit component is
+object by finite semisimple decomposition. Both forward and inverse equations extend to every
+object. Its unit component is
 the fourth-dual unit comparison. The tensor candidate satisfies the universal trace
 equation exactly when the comparison is monoidal; monoidality is not assumed.
 The trace equations on all objects characterize each inverse component among arbitrary
