@@ -1058,6 +1058,7 @@ omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched parametrix of a one-term expansion.** Without lower-order terms, the patched
 parametrix of the expansions `1 - r (pᵢ + 0 + 0 + ⋯)` is the patched parametrix
 (`TauCeti.patchedRightNormalizedResolventParametrix`) of the `1 - r pᵢ`. -/
+@[simp]
 theorem patchedExpansionRightNormalizedResolventParametrix_zero_right {ι : Type*} [Fintype ι]
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
