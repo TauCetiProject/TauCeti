@@ -22,6 +22,8 @@ determined by its pullback to `ℝⁿ`.
 
 * `TauCeti.FlatTorus.mpullback_mk_addDescend`: the pullback along `π` of a descended form.
 * `TauCeti.FlatTorus.mpullback_mk_injective`: pullback along `π` is injective.
+* `TauCeti.FlatTorus.mpullback_mk_apply`: the pullback of a form along `π` takes at `x` the value
+  of the form at `π x`.
 -/
 
 public section
@@ -62,6 +64,15 @@ theorem mpullback_mk_injective :
     rintro f hf rfl
     exact SmoothForm.mpullback_addQuotientMk_injective
   exact key mk contMDiff_mk (funext mk_def)
+
+/-- Since the projection `π : ℝⁿ → ℝⁿ / ℤⁿ` has derivative the identity, the pullback of a form
+`φ` along `π` takes at `x` the value of `φ` at `π x`. -/
+theorem mpullback_mk_apply (φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) F k) (x : ℝ^n)
+    (w : Fin k → TangentSpace 𝓘(ℝ, ℝ^n) x) :
+    (SmoothForm.mpullback mk contMDiff_mk φ).val x w = φ.val (mk x) w := by
+  rw [SmoothForm.mpullback_apply]
+  -- `π` has derivative the identity of `ℝⁿ`, the tangent spaces of both sides being `ℝⁿ`.
+  exact congrArg (φ.val (mk x)) (funext fun i ↦ by rw [mfderiv_mk]; rfl)
 
 end FlatTorus
 

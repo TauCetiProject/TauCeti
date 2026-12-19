@@ -84,10 +84,13 @@ critical points multiplies its coefficients by the corresponding signs
 
 That these signed counts satisfy the associativity homotopy formula,
 `TauCeti.IsAdaptedPseudoGradient.signedMorseTreeDefect = 0`, is the oriented count of the ends of
-the one-dimensional tree slices; it needs the orientation of those slices and the compactness and
-gluing of trees with long internal edges, and is not treated here. The finiteness of the rigid tree
-slices, which excludes rigid trees of unbounded length, needs the same compactness, and is a
-hypothesis here.
+the one-dimensional tree slices; it needs the orientation of those slices and the gluing of trees
+with long internal edges, and is not treated here. The finiteness of the rigid tree slices is a
+hypothesis here; when, in addition to the tree transversality
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree` assumed here, the functions are Morse, the
+pseudo-gradients are Morse–Smale and the triples of both bracketings are Morse–Smale
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`), it holds by
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.finite_morseTreeSlice`.
 
 ## Main definitions
 

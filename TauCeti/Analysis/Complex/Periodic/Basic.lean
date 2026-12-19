@@ -25,6 +25,10 @@ function of nonzero width `h` factors through its cusp function along the parame
 
 ## Main declarations
 
+* `TauCeti.Periodic.analyticAt_invQParam`, `invQParam_qParam_eventuallyEq`, and
+  `analyticAt_of_comp_invQParam`: the logarithmic cusp coordinate is an analytic local
+  inverse of the exponential cusp coordinate on the slit plane.
+
 * `TauCeti.Periodic.qParam_zpow`: `𝕢 h z ^ n = exp (2 π I n z / h)`.
 * `TauCeti.Periodic.qParam_sub`: `𝕢 h (z - j) = 𝕢 h z * exp (-2 π I j / h)`.
 * `TauCeti.Periodic.periodic_qParam`: the parameter `𝕢 h` has period `h`.
@@ -244,6 +248,8 @@ theorem invQParam_qParam_eventuallyEq {h : ℝ} (hh : h ≠ 0) {q : ℂ}
     exact ((continuous_const.mul continuous_id).div_const (h : ℂ)).continuousAt.tendsto
   have hleft := Complex.expOpenPartialHomeomorph.eventually_left_inverse' hq
   filter_upwards [hlim.eventually hleft] with z hz
+  -- The partial homeomorphism and its inverse coerce to exp and log. This definitional
+  -- change exposes their eventual left-inverse identity before the linear rescaling.
   change Complex.log (Complex.exp ((2 * π * I) * z / h)) = (2 * π * I) * z / h at hz
   simp only [invQParam, qParam]
   rw [hz]

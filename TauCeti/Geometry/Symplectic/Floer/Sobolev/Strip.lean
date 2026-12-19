@@ -59,6 +59,8 @@ and Sard–Smale theorems require.
 
 * `TauCeti.SymplecticForm.floerStripSobolevOperator_jetLp_ae_eq`: on the jet of a test section the
   realization is the linearized Floer operator.
+* `TauCeti.SymplecticForm.memLp_floerJetCoeff_of_floerStripSobolevOperator_comp_eq_id`: a
+  realization with a right inverse has essentially bounded coefficients.
 * `TauCeti.SymplecticForm.quasilinearLinearization_eq_floerStripSobolevOperator`,
   `TauCeti.SymplecticForm.quasilinearLinearization_zero_eq_floerStripSobolevOperator`: the
   linearization of the Floer coefficients is the realization.
@@ -130,6 +132,15 @@ theorem floerStripSobolevOperator_jetLp_ae_eq
   filter_upwards [coeFn_floerStripSobolevOperator hM
       ⟨jetLp p (testSection F₀ F₁) ξ, jetLp_mem_jetClosure ξ⟩, coeFn_jetLp p ξ] with z h₁ h₂
   rw [h₁, h₂, floerJetCoeff_jet]
+
+/-- A Sobolev realization of the linearized Floer operator on the strip that has a right inverse
+has essentially bounded coefficients, as soon as `Lᵖ(ℝ × [0, 1], V)` is nontrivial: otherwise the
+realization is `0` by convention. -/
+theorem memLp_floerJetCoeff_of_floerStripSobolevOperator_comp_eq_id
+    [Nontrivial (Lp V p stripMeasure)] {Q : Lp V p stripMeasure →L[ℝ] W1p F₀ F₁ p}
+    (hQ : (ω.floerStripSobolevOperator p F₀ F₁ J Ks Kt u).comp Q = ContinuousLinearMap.id ℝ _) :
+    MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure :=
+  memLp_of_jetOperator_comp_comp_eq_id (by rwa [floerStripSobolevOperator_def] at hQ)
 
 /-! ### The derivative of the Floer section of the strip -/
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Delzant.Basic
 import Mathlib.Analysis.Real.Cardinality
@@ -18,7 +18,7 @@ Let `α : ι → StrongDual ℝ 𝔱` be weights on the Lie algebra `𝔱` of a 
 `ℂ^ι = EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` by `ξ • z = (exp(i α_j(ξ)) z_j)_j`
 (`TauCeti.weightRotation`), with moment map `μ(z) = -½ Σ_j |z_j|² α_j`
 (`TauCeti.weightMomentMap`). The orbits and fixed points of this local model are described in
-`TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic`; this file relates the model to the
+`TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Orbit`; this file relates the model to the
 period lattice of the torus.
 
 **Integral weights.** Let `i : N →+ 𝔱` be an integral lattice (`TauCeti.Toric.IsIntegralLattice`),

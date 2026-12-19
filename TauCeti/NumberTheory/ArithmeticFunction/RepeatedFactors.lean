@@ -17,7 +17,9 @@ and `Ω n` the number of prime factors of `n` counted with multiplicity
 (`ArithmeticFunction.cardFactors`). The difference `Ω n - ω n`, with casts before the subtraction,
 counts the repeated prime factors of `n`. Each prime factor `p` of `n` contributes its exponent
 minus one, so `Ω n - ω n = ∑_{p ∣ n} (v_p(n) - 1)`. This holds for every `n`, also for `n = 0`
-and `n = 1`, where both sides are `0`. In particular `ω n ≤ Ω n`.
+and `n = 1`, where both sides are `0`. In particular `ω n ≤ Ω n`. With natural subtraction the
+same sum gives `a ^ (Ω n - ω n) = ∏_{p ∈ P} a ^ (v_p(n) - 1)` in every commutative monoid, for
+every finite set `P` containing the prime factors of `n`.
 
 For `0 < n ≤ N` the difference has a finite expansion as a sum of divisibility indicators of
 prime powers: `Ω n - ω n = ∑_{p ≤ N prime} ∑_{2 ≤ j ≤ N} 1_{p ^ j ∣ n}`. The cutoff `N` is a crude
@@ -30,6 +32,10 @@ bound for the exponents and avoids a logarithm.
   `0 ≤ Ω n - ω n` in an ordered additive group with one.
 * `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primeFactors`:
   `Ω n - ω n = ∑_{p ∈ n.primeFactors} (v_p(n) - 1)`.
+* `ArithmeticFunction.cardFactors_sub_cardDistinctFactors_eq_sum_primeFactors`: the same identity
+  with natural subtraction.
+* `ArithmeticFunction.pow_cardFactors_sub_cardDistinctFactors_eq_prod`:
+  `a ^ (Ω n - ω n) = ∏_{p ∈ P} a ^ (v_p(n) - 1)` when `P` contains the prime factors of `n`.
 * `ArithmeticFunction.natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primesLE`:
   `Ω n - ω n = ∑_{p ≤ N prime} ∑_{2 ≤ j ≤ N} 1_{p ^ j ∣ n}` for `0 < n ≤ N`.
 
@@ -65,6 +71,26 @@ theorem natCast_cardFactors_sub_natCast_cardDistinctFactors_eq_sum_primeFactors 
     (Ω n : R) - ω n = ∑ p ∈ n.primeFactors, ((n.factorization p : R) - 1) := by
   rw [cardFactors_eq_sum_factorization, cardDistinctFactors_eq_card_primeFactors, Finsupp.sum,
     Nat.support_factorization, Nat.cast_sum, sum_sub_distrib, sum_const, nsmul_one]
+
+/-- The difference `Ω n - ω n`, with natural subtraction, is the sum over the prime factors `p` of
+`n` of the exponent of `p` minus one. -/
+theorem cardFactors_sub_cardDistinctFactors_eq_sum_primeFactors (n : ℕ) :
+    Ω n - ω n = ∑ p ∈ n.primeFactors, (n.factorization p - 1) := by
+  rw [cardFactors_eq_sum_factorization, cardDistinctFactors_eq_card_primeFactors, Finsupp.sum,
+    Nat.support_factorization, card_eq_sum_ones, sum_tsub_distrib]
+  intro p hp
+  rw [← Nat.support_factorization] at hp
+  exact Nat.one_le_iff_ne_zero.2 (Finsupp.mem_support_iff.1 hp)
+
+/-- If every prime factor of `n` lies in the finite set `P`, then `a ^ (Ω n - ω n)` (natural
+subtraction) is the product over `p ∈ P` of `a ^ (n.factorization p - 1)`. -/
+theorem pow_cardFactors_sub_cardDistinctFactors_eq_prod {M : Type*} [CommMonoid M] {n : ℕ}
+    {P : Finset ℕ} (h : n.primeFactors ⊆ P) (a : M) :
+    a ^ (Ω n - ω n) = ∏ p ∈ P, a ^ (n.factorization p - 1) := by
+  rw [cardFactors_sub_cardDistinctFactors_eq_sum_primeFactors, ← prod_pow_eq_pow_sum]
+  refine prod_subset h fun p _ hp => ?_
+  rw [← Nat.support_factorization, Finsupp.notMem_support_iff] at hp
+  rw [hp, Nat.zero_sub, pow_zero]
 
 /-- For `0 < n ≤ N`, the difference `Ω n - ω n` is the number of pairs of a prime `p ≤ N` and an
 exponent `2 ≤ j ≤ N` with `p ^ j ∣ n`. -/

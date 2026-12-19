@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+public import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Tensor products of internal decompositions
@@ -15,8 +16,11 @@ If `M` and `N` are internal direct sums of families of submodules `A i` and `B j
 tensor-product/direct-sum equivalence and the decomposition obtained from one decomposed factor;
 this file records the symmetric two-factor consequence for internal decompositions.
 
-## Main result
+## Main results
 
+* `TauCeti.DirectSum.map_homogeneousProj_comp_mapIncl` and `TauCeti.DirectSum.mapIncl_injective`:
+  for decompositions of both factors, the tensor product of the homogeneous projections is a left
+  inverse of the inclusion of `𝒜 i ⊗ ℬ k`, which is therefore injective.
 * `DirectSum.IsInternal.tensorProduct`: the images of the tensor products of the summands form an
   internal decomposition of the ambient tensor product.
 -/
@@ -24,6 +28,30 @@ this file records the symmetric two-factor consequence for internal decompositio
 public section
 
 open TensorProduct
+
+namespace TauCeti.DirectSum
+
+variable {ι κ R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [DecidableEq ι] [DecidableEq κ]
+  (𝒜 : ι → Submodule R M) [DirectSum.Decomposition 𝒜]
+  (ℬ : κ → Submodule R N) [DirectSum.Decomposition ℬ]
+
+/-- For decompositions of both factors, tensoring the homogeneous projections onto `𝒜 i` and
+`ℬ k` gives a left inverse of the inclusion `𝒜 i ⊗[R] ℬ k → M ⊗[R] N`. -/
+@[simp]
+theorem map_homogeneousProj_comp_mapIncl (i : ι) (k : κ) :
+    TensorProduct.map (homogeneousProj 𝒜 i) (homogeneousProj ℬ k) ∘ₗ
+      TensorProduct.mapIncl (𝒜 i) (ℬ k) = LinearMap.id := by
+  rw [TensorProduct.mapIncl, ← TensorProduct.map_comp, homogeneousProj_comp_subtype,
+    homogeneousProj_comp_subtype, TensorProduct.map_id]
+
+/-- For decompositions of both factors, the inclusion `𝒜 i ⊗[R] ℬ k → M ⊗[R] N` is injective. -/
+theorem mapIncl_injective (i : ι) (k : κ) :
+    Function.Injective (TensorProduct.mapIncl (𝒜 i) (ℬ k)) :=
+  Function.LeftInverse.injective (g := TensorProduct.map (homogeneousProj 𝒜 i)
+    (homogeneousProj ℬ k)) (LinearMap.congr_fun (map_homogeneousProj_comp_mapIncl 𝒜 ℬ i k))
+
+end TauCeti.DirectSum
 
 namespace DirectSum.IsInternal
 
@@ -48,9 +76,7 @@ theorem tensorProduct (hA : DirectSum.IsInternal A) (hB : DirectSum.IsInternal B
   let _ := hB.chooseDecomposition
   -- The summand inclusions are split by the decompositions, so their tensor product is injective.
   have hinj (i : ι) (j : κ) : Function.Injective (mapIncl (A i) (B j)) :=
-    LinearMap.injective_of_comp_eq_id _
-      (TensorProduct.map (component K ι (fun i ↦ A i) i ∘ₗ decomposeLinearEquiv A)
-        (component K κ (fun j ↦ B j) j ∘ₗ decomposeLinearEquiv B)) (by ext; simp)
+    TauCeti.DirectSum.mapIncl_injective A B i j
   let C := fun p : ι × κ ↦ Submodule.map₂ (TensorProduct.mk K M N) (A p.1) (B p.2)
   let e (p : ι × κ) : A p.1 ⊗[K] B p.2 ≃ₗ[K] C p :=
     (LinearEquiv.ofInjective _ (hinj p.1 p.2)).trans

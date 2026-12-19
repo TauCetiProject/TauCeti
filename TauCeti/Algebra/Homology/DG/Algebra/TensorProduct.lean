@@ -110,6 +110,17 @@ theorem dgTensorDifferential_tmul_of_mem {p : ℤ} {a : A} (ha : a ∈ 𝒜 p) (
   rw [gradedTensor_smul_tmul, negOnePow_smul_eq_negOnePowCast_smul (R := R),
     negOnePowCast_eq_intCast, one_mul]
 
+/-- When `d_B` annihilates `1`, the differential of `a ᵍ⊗ₜ 1` is `d_A a ᵍ⊗ₜ 1`. -/
+theorem dgTensorDifferential_tmul_one (hB : dB 1 = 0) (a : A) :
+    dgTensorDifferential 𝒜 ℬ dA dB (a ᵍ⊗ₜ[R] (1 : B)) = dA a ᵍ⊗ₜ[R] (1 : B) := by
+  rw [dgTensorDifferential_tmul, hB, gradedTensor_tmul_zero, add_zero]
+
+/-- When `d_A` annihilates `1`, the differential of `1 ᵍ⊗ₜ b` is `1 ᵍ⊗ₜ d_B b`. -/
+theorem dgTensorDifferential_one_tmul (hA : dA 1 = 0) (b : B) :
+    dgTensorDifferential 𝒜 ℬ dA dB ((1 : A) ᵍ⊗ₜ[R] b) = (1 : A) ᵍ⊗ₜ[R] dB b := by
+  rw [dgTensorDifferential_tmul_of_mem (SetLike.one_mem_graded 𝒜), hA, gradedTensor_zero_tmul,
+    zero_add, Int.negOnePow_zero, one_smul]
+
 /-- The Koszul symmetry of the graded tensor product commutes with its differential whenever
 the two factor maps have degree one. -/
 theorem dgTensorDifferential_comm (hA : ∀ {i a}, a ∈ 𝒜 i → dA a ∈ 𝒜 (i + 1))
@@ -252,7 +263,7 @@ noncomputable def dgTensorIncludeLeft (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgeb
   toGradedAlgHom := gradedTensorIncludeLeft 𝒜 ℬ
   map_d' a := by
     simp only [gradedTensorIncludeLeft_apply]
-    rw [dgTensorDifferential_tmul, hB.map_one_eq_zero, gradedTensor_tmul_zero, add_zero]
+    exact dgTensorDifferential_tmul_one hB.map_one_eq_zero a
 
 @[simp]
 theorem dgTensorIncludeLeft_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (a : A) :
@@ -269,8 +280,7 @@ noncomputable def dgTensorIncludeRight (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlge
   toGradedAlgHom := gradedTensorIncludeRight 𝒜 ℬ
   map_d' b := by
     simp only [gradedTensorIncludeRight_apply]
-    rw [dgTensorDifferential_tmul_of_mem (SetLike.one_mem_graded 𝒜), hA.map_one_eq_zero,
-      gradedTensor_zero_tmul, zero_add, Int.negOnePow_zero, one_smul]
+    exact dgTensorDifferential_one_tmul hA.map_one_eq_zero b
 
 @[simp]
 theorem dgTensorIncludeRight_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (b : B) :

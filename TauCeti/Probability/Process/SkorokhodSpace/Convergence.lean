@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
+public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Interpolation
-import TauCeti.Topology.EMetricSpace.Truncated
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag.Jumps
 
@@ -26,10 +27,25 @@ On such a horizon it suffices to interpolate the time changes at the endpoints o
 of small oscillation of the limit path. Conversely, a translation beyond a growing horizon
 turns locally small displacement into globally small displacement.
 
+The module also gives the J1 continuity of finite step paths with fixed jump times and proves
+`TauCeti.Cadlag.tendsto_gridStepPath`: the grid paths defined in `StepPath` converge to the
+original path, using the same small-oscillation partition and interpolation machinery.
+
+## Main declarations
+
+* `TauCeti.Cadlag.tendsto_iff_exists_orderIso`: the characterization of J1 convergence by time
+  changes with uniformly small displacement and aligned paths.
+* `TauCeti.Cadlag.tendsto_of_tendsto_orderIso`: pointwise convergence of the time changes suffices
+  for the reverse implication.
+* `TauCeti.Cadlag.continuous_finStepPath`: fixed-jump step paths depend continuously on their
+  finite-dimensional values.
+* `TauCeti.Cadlag.tendsto_gridStepPath`: convergence in J1 of approximations on the grid of
+  mesh `1 / (m + 1)`.
+
 ## References
 
 * S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley,
-  1986, Chapter 3, Proposition 5.3 and Remark 5.4, pp. 119–120.
+  1986, Chapter 3, Proposition 5.3 and Remark 5.4, pp. 119–120, and (7.4)–(7.6), pp. 127–128.
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999,
   §12, Lemma 1, p. 122, and Theorem 16.1, p. 168.
 -/
@@ -49,21 +65,116 @@ private theorem exists_finset_edist_le_of_eqOn (y : Cadlag E) (T : ℝ≥0) {ε 
     (hε : 0 < ε) :
     ∃ F : Finset ℝ≥0, ∀ r m : ℝ≥0 ≃o ℝ≥0, EqOn m r F → ∀ t ≤ T,
       r.symm (m t) ≤ T + 1 ∧ edist (y (r.symm (m t))) (y t) ≤ ε := by
-  obtain ⟨δ, -, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 (lt_min hε one_pos)
-  have hδ1 := ENNReal.ofReal_le_one.1 (hδε.le.trans (min_le_right _ _))
-  obtain ⟨v, p, hp0, hpT, hp, hosc⟩ :=
-    letI := PseudoEMetricSpace.truncatedPseudoMetricSpace E
-    y.isCadlag.exists_partition_dist_lt (ENNReal.ofReal_pos.1 hδ) (T + 1)
+  obtain ⟨v, p, hp0, hpT, hp, hosc⟩ := y.isCadlag.exists_partition_edist_lt hε (T + 1)
+  rw [bot_eq_zero'] at hp0
   refine ⟨Finset.univ.image p, fun r m he t ht ↦ ?_⟩
   have he' (j) : m (p j) = r (p j) := he (Finset.mem_image_of_mem _ (Finset.mem_univ j))
   obtain ⟨j, hj, hj'⟩ := Fin.exists_castSucc_le_and_lt_succ p
-    (hp0.trans_le (bot_le : ⊥ ≤ t)) ((ht.trans_lt (lt_add_one T)).trans_eq hpT.symm)
+    (hp0.trans_le (zero_le : (0 : ℝ≥0) ≤ t)) ((ht.trans_lt (lt_add_one T)).trans_eq hpT.symm)
   have hs : r.symm (m t) ∈ Ico (p j.castSucc) (p j.succ) := by
     rw [mem_Ico, r.le_symm_apply, r.symm_apply_lt, ← he', ← he']
     exact ⟨m.monotone hj, m.strictMono hj'⟩
   refine ⟨hs.2.le.trans ((hp.monotone (Fin.le_last _)).trans_eq hpT), ?_⟩
-  exact (PseudoEMetricSpace.edist_lt_ofReal_of_truncatedPseudoMetricSpace_dist_lt hδ1
-    (hosc j _ hs _ ⟨hj, hj'⟩)).le.trans (hδε.le.trans (min_le_left _ _))
+  exact (hosc j _ hs _ ⟨hj, hj'⟩).le
+
+/-- For fixed jump times `r`, the step path `finStepPath r a` depends continuously on its values
+`a` in the J1 topology. -/
+theorem continuous_finStepPath {v : ℕ} (r : Fin v → ℝ≥0) :
+    Continuous (fun a : Fin (v + 1) → E ↦ finStepPath r a) := by
+  let _ := j1PseudoEMetricSpace (E := E)
+  refine (LipschitzWith.of_edist_le fun a b ↦ ?_).continuous
+  rw [edist_j1PseudoEMetricSpace]
+  apply j1EDist_le_of_forall_edist_le
+  intro t
+  simp only [finStepPath_apply]
+  exact edist_le_pi_edist _ _ _
+
+section GridCell
+
+variable [TopologicalSpace E]
+
+omit [PseudoEMetricSpace E] in
+/-- An interpolated clock between two cuts makes the grid path read a value from the same cell,
+provided the clock agrees with the ceiling-grid targets at both cuts and the input is below
+the horizon. -/
+private theorem exists_gridStepPath_eq_of_mem (x : Cadlag E) {m : ℕ} {r : ℝ≥0 ≃o ℝ≥0}
+    {u t v : ℝ≥0} (ht : r t < ((m + 1 : ℕ) : ℝ≥0))
+    (hu : r u = NNReal.ceilGrid m u)
+    (hv : r v = NNReal.ceilGrid m v)
+    (hut : u ≤ t) (htv : t < v) :
+    ∃ s ∈ Ico u v, gridStepPath m x (r t) = x s := by
+  refine ⟨((⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)), ?_, ?_⟩
+  · constructor
+    · exact (NNReal.ceilGrid_le_iff m).1 (hu ▸ r.monotone hut)
+    · exact (lt_iff_lt_of_le_iff_le (NNReal.ceilGrid_le_iff m)).1
+        (hv ▸ r.strictMono htv)
+  · rw [gridStepPath_apply_of_lt m x ht]
+
+omit [PseudoEMetricSpace E] in
+/-- Before the horizon, an interpolant of the ceiling-grid targets makes the grid path read
+from the same small-oscillation cell as the input time. -/
+private theorem exists_gridStepPath_eq_of_eqOn (x : Cadlag E) (T : ℝ≥0) {v : ℕ}
+    (p : Fin (v + 1) → ℝ≥0) (hp0 : p 0 = 0) (hpT : p (Fin.last v) = T + 1)
+    {m : ℕ} {r : ℝ≥0 ≃o ℝ≥0} (hn : T + 1 < ((m + 1 : ℕ) : ℝ≥0))
+    (hr : ∀ u ∈ Finset.univ.image p,
+      r u = NNReal.ceilGrid m u)
+    {t : ℝ≥0} (ht : t ≤ T) :
+    ∃ j : Fin v, ∃ s ∈ Ico (p j.castSucc) (p j.succ),
+      gridStepPath m x (r t) = x s ∧ t ∈ Ico (p j.castSucc) (p j.succ) := by
+  obtain ⟨j, hjt, hjt'⟩ := Fin.exists_castSucc_le_and_lt_succ p
+    (hp0.trans_le (zero_le : (0 : ℝ≥0) ≤ t)) ((ht.trans_lt (lt_add_one T)).trans_eq hpT.symm)
+  have hlast : r (T + 1) ≤ ((m + 1 : ℕ) : ℝ≥0) := by
+    rw [← hpT, hr _ (Finset.mem_image_of_mem _ (Finset.mem_univ (Fin.last v)))]
+    exact NNReal.ceilGrid_le_of_le (hpT.le.trans hn.le)
+  have hrt : r t < ((m + 1 : ℕ) : ℝ≥0) :=
+    (r.strictMono (ht.trans_lt (lt_add_one T))).trans_le hlast
+  obtain ⟨s, hs, hval⟩ := exists_gridStepPath_eq_of_mem x hrt
+    (hr _ (Finset.mem_image_of_mem _ (Finset.mem_univ j.castSucc)))
+    (hr _ (Finset.mem_image_of_mem _ (Finset.mem_univ j.succ))) hjt hjt'
+  exact ⟨j, s, hs, hval, hjt, hjt'⟩
+
+end GridCell
+
+/-- **Grid approximation in J1.** The step paths sampling a càdlàg path on increasingly fine
+grids converge to it. -/
+theorem tendsto_gridStepPath (x : Cadlag E) :
+    Tendsto (fun m : ℕ ↦ gridStepPath m x) atTop (𝓝 x) := by
+  rw [(nhds_basis_logSlope x).tendsto_right_iff]
+  rintro ⟨T, ε⟩ hε
+  obtain ⟨δ, hδ, hδε⟩ := exists_between hε
+  obtain ⟨v, p, hp0, hpT, -, hosc⟩ :=
+    x.isCadlag.exists_partition_edist_lt hδ (T + 1)
+  rw [bot_eq_zero'] at hp0
+  let F := Finset.univ.image p; let I := insert 0 F
+  let good (m : ℕ) := StrictMonoOn
+    (NNReal.ceilGrid m) I
+  -- The fallback gives every index the interpolation lemma's `StrictMonoOn` and `f m 0 = 0`,
+  -- and agrees with the ceiling-grid targets eventually.
+  let f (m : ℕ) (t : ℝ≥0) := if good m then
+    NNReal.ceilGrid m t else t
+  have hgood : ∀ᶠ m in atTop, good m := by
+    simpa only [good] using
+      Finset.eventually_strictMonoOn_ceilGrid I
+  have hf (m : ℕ) : StrictMonoOn (f m) (insert 0 (F : Set ℝ≥0)) :=
+    fun a ha b hb hab ↦ by
+      by_cases h : good m
+      · simp only [f, ite_eq_left h]
+        exact h (by simpa [I] using ha) (by simpa [I] using hb) hab
+      · simpa only [f, ite_eq_right h] using hab
+  have hflim (t : ℝ≥0) : Tendsto (fun m ↦ f m t) atTop (𝓝 t) := by
+    apply (NNReal.tendsto_ceilGrid_atTop t).congr'
+    filter_upwards [hgood] with m hm
+    simp only [f, ite_eq_left hm]
+  obtain ⟨r, hr, he⟩ := F.exists_tendsto_logSlope_eqOn_of_strictMonoOn (f := f) hf
+    (fun m ↦ by simp [f]) fun t _ ↦ hflim t
+  filter_upwards [hr.eventually_lt_const hε, hgood, ((tendsto_natCast_atTop_atTop
+    (R := ℝ≥0)).comp (tendsto_add_atTop_nat 1)).eventually_gt_atTop (T + 1)] with m hm hgm hn
+  refine ⟨r m, hm, lt_of_le_of_lt (iSup₂_le fun t ht ↦ ?_) hδε⟩
+  have hre : ∀ u ∈ Finset.univ.image p,
+      r m u = NNReal.ceilGrid m u := fun u hu ↦ by
+    simpa only [f, ite_eq_left hgm] using he m hu
+  obtain ⟨j, s, hs, hval, htcell⟩ := exists_gridStepPath_eq_of_eqOn x T p hp0 hpT hn hre ht
+  simpa only [hval] using (hosc j _ hs _ htcell).le
 
 /-- Pointwise convergence of the clocks to the identity suffices for J1 convergence
 when the paths after time change converge uniformly on every bounded interval. -/

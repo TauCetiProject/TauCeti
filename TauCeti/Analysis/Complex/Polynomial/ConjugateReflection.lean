@@ -19,6 +19,13 @@ records the symmetry of the coefficients and of the roots of a polynomial that i
 conjugate reflection, and the conjugate reflections of the factored products
 `∏ i ∈ s, (X - x i)` and `∏ i ∈ s, (1 - conj (x i) * X)`, evaluated at a nonzero point.
 
+Under the name `reversedPoly n p`, the conjugate reflection is the reversed polynomial `p*` of the
+theory of orthogonal polynomials on the unit circle; this file gives its algebraic API.
+
+## Main definitions
+
+* `TauCeti.reversedPoly n p`: the reversed polynomial `reflect n (p.map conj)`.
+
 ## Main statements
 
 * `Polynomial.eval_reflect_map_conj`: for `P.natDegree ≤ N` and `x ≠ 0`, the conjugate reflection
@@ -32,6 +39,9 @@ conjugate reflection, and the conjugate reflections of the factored products
   then `P.coeff (N - i) = conj (P.coeff i)` for `i ≤ N`.
 * `Polynomial.isRoot_inv_conj_of_reflect_map_conj_eq`: if moreover `P.natDegree ≤ N`, then the
   roots of `P` come in pairs `ζ`, `(conj ζ)⁻¹`.
+* `TauCeti.eval_reversedPoly_of_ne_zero`: for `p.natDegree ≤ n` and `x ≠ 0`,
+  `reversedPoly n p` takes the value `x ^ n * conj (p ((conj x)⁻¹))` at `x`.
+* `TauCeti.reversedPoly_reversedPoly`: the reversal of a fixed degree is an involution.
 * `TauCeti.pow_card_mul_conj_prod_inv_conj_sub` and
   `TauCeti.pow_card_mul_conj_prod_one_sub_conj_mul_inv_conj`: the conjugate reflection
   `z ^ #s * conj (P ((conj z)⁻¹))` exchanges the products `∏ i ∈ s, (z - x i)` and
@@ -99,6 +109,98 @@ theorem isRoot_inv_conj_of_reflect_map_conj_eq {N : ℕ} {P : ℂ[X]} (hP : P.na
 end Polynomial
 
 namespace TauCeti
+
+open Polynomial
+
+/-- The reversed polynomial of degree `n`: the coefficients of `p` are conjugated and reflected
+at `n`, so that `reversedPoly n p = zⁿ conj (p (1 / conj z))` when `p.natDegree ≤ n`. -/
+noncomputable def reversedPoly (n : ℕ) (p : ℂ[X]) : ℂ[X] :=
+  (p.map (starRingEnd ℂ)).reflect n
+
+theorem reversedPoly_def (n : ℕ) (p : ℂ[X]) :
+    reversedPoly n p = (p.map (starRingEnd ℂ)).reflect n := (rfl)
+
+@[simp]
+theorem coeff_reversedPoly (n : ℕ) (p : ℂ[X]) (i : ℕ) :
+    (reversedPoly n p).coeff i = conj (p.coeff (revAt n i)) := by
+  rw [reversedPoly_def, coeff_reflect, coeff_map]
+
+/-- The constant coefficient of `reversedPoly n p` is the conjugate of the coefficient of `Xⁿ`
+in `p`. -/
+theorem coeff_zero_reversedPoly (n : ℕ) (p : ℂ[X]) :
+    (reversedPoly n p).coeff 0 = conj (p.coeff n) := by
+  rw [coeff_reversedPoly, revAt_zero]
+
+@[simp]
+theorem reversedPoly_zero (n : ℕ) : reversedPoly n 0 = 0 := by
+  simp [reversedPoly_def]
+
+@[simp]
+theorem reversedPoly_add (n : ℕ) (p q : ℂ[X]) :
+    reversedPoly n (p + q) = reversedPoly n p + reversedPoly n q := by
+  simp [reversedPoly_def]
+
+@[simp]
+theorem reversedPoly_sub (n : ℕ) (p q : ℂ[X]) :
+    reversedPoly n (p - q) = reversedPoly n p - reversedPoly n q := by
+  simp [reversedPoly_def]
+
+@[simp]
+theorem reversedPoly_neg (n : ℕ) (p : ℂ[X]) : reversedPoly n (-p) = -reversedPoly n p := by
+  simp [reversedPoly_def]
+
+@[simp]
+theorem reversedPoly_C_mul (n : ℕ) (c : ℂ) (p : ℂ[X]) :
+    reversedPoly n (C c * p) = C (conj c) * reversedPoly n p := by
+  simp [reversedPoly_def]
+
+/-- The reversal of degree `n` maps a constant `c` to `conj c * Xⁿ`. -/
+@[simp]
+theorem reversedPoly_C (n : ℕ) (c : ℂ) : reversedPoly n (C c) = C (conj c) * X ^ n := by
+  simp [reversedPoly_def, reflect_C]
+
+/-- The reversal of degree `n` maps `1` to `Xⁿ`. -/
+@[simp]
+theorem reversedPoly_one (n : ℕ) : reversedPoly n 1 = X ^ n := by
+  simp [reversedPoly_def]
+
+/-- The reversal of degree `n` maps `Xᵏ` to `Xⁿ⁻ᵏ` for `k ≤ n`. -/
+@[simp]
+theorem reversedPoly_X_pow {n k : ℕ} (hk : k ≤ n) : reversedPoly n (X ^ k) = X ^ (n - k) := by
+  simp [reversedPoly_def, revAt_le hk]
+
+/-- The reversal of degree `n + 1` maps `X` to `Xⁿ`. -/
+@[simp]
+theorem reversedPoly_X (n : ℕ) : reversedPoly (n + 1) X = X ^ n := by
+  simpa using reversedPoly_X_pow (n := n + 1) (Nat.le_add_left 1 n)
+
+/-- The reversal of a fixed degree is an involution. -/
+@[simp]
+theorem reversedPoly_reversedPoly (n : ℕ) (p : ℂ[X]) :
+    reversedPoly n (reversedPoly n p) = p := by
+  ext i
+  simp [revAt_invol]
+
+theorem natDegree_reversedPoly_le {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) :
+    (reversedPoly n p).natDegree ≤ n :=
+  natDegree_reflect_le.trans (max_le le_rfl (by rwa [natDegree_map]))
+
+/-- Raising the degree index by one absorbs a factor `X`. -/
+theorem reversedPoly_succ_X_mul {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) :
+    reversedPoly (n + 1) (X * p) = reversedPoly n p := by
+  rw [reversedPoly_def, reversedPoly_def, Polynomial.map_mul, map_X, add_comm,
+    reflect_mul X _ natDegree_X_le (by rwa [natDegree_map]), reflect_one_X, one_mul]
+
+/-- Reversing at degree `n + 1` a polynomial reversed at degree `n` gives back `X * p`. -/
+theorem reversedPoly_succ_reversedPoly {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) :
+    reversedPoly (n + 1) (reversedPoly n p) = X * p := by
+  rw [← reversedPoly_succ_X_mul hp, reversedPoly_reversedPoly]
+
+/-- For `p.natDegree ≤ n` and `x ≠ 0`, `reversedPoly n p` takes the value
+`x ^ n * conj (p ((conj x)⁻¹))` at `x`. -/
+theorem eval_reversedPoly_of_ne_zero {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) {x : ℂ}
+    (hx : x ≠ 0) : (reversedPoly n p).eval x = x ^ n * conj (p.eval (conj x)⁻¹) := by
+  rw [reversedPoly_def, eval_reflect_map_conj hp hx]
 
 variable {ι : Type*}
 

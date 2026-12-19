@@ -61,6 +61,8 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
 * The instances `MulAction.IsPretransitive (AffineEquiv.constVAddHom k P).range P` and
   `IsCancelSMul (AffineEquiv.constVAddHom k P).range P`: the translations act regularly on `P`.
 * `AffineEquiv.linearHom_surjective`: every linear automorphism is a linear part.
+* `AffineEquiv.mul_mul_inv_apply_of_apply_eq_sub_smul`: conjugation by `g` carries the affine
+  reflection `x ↦ x - ℓ x • v` to the one with equation `ℓ ∘ g⁻¹` and direction `g.linear v`.
 * `AffineEquiv.mul_constVAdd_mul_inv`: conjugation by `g` carries the translation by `v` to the
   translation by `g.linear v`.
 * `AffineEquiv.autCongr`: conjugation by an affine equivalence `e : P₁ ≃ᵃ[k] P₂`, as an isomorphism
@@ -105,6 +107,16 @@ theorem apply_eq_linear_add (f : V₁ ≃ᵃ[k] V₂) (x : V₁) : f x = f.linea
 theorem symm_apply_zero (f : V₁ ≃ᵃ[k] V₂) : f.symm 0 = f.linear.symm (-f 0) := by
   rw [LinearEquiv.eq_symm_apply]
   exact eq_neg_of_add_eq_zero_left (by rw [← apply_eq_linear_add, apply_symm_apply])
+
+/-- Conjugating an affine map `x ↦ x - ℓ x • v` of a module, such as the affine reflection with
+equation `ℓ`, by an affine automorphism `g` gives the map `x ↦ x - ℓ (g.symm x) • g.linear v`. -/
+theorem mul_mul_inv_apply_of_apply_eq_sub_smul (g : V₁ ≃ᵃ[k] V₁) (ℓ : V₁ →ᵃ[k] k) (v : V₁)
+    {s : V₁ ≃ᵃ[k] V₁} (hs : ∀ x, s x = x - ℓ x • v) (x : V₁) :
+    (g * s * g⁻¹) x = x - ℓ (g.symm x) • g.linear v :=
+  calc (g * s * g⁻¹) x = g (g.symm x - ℓ (g.symm x) • v) := by simp [mul_def, inv_def, hs]
+    _ = x - ℓ (g.symm x) • g.linear v := by
+      rw [apply_eq_linear_add, map_sub, map_smul, sub_add_eq_add_sub, ← apply_eq_linear_add,
+        apply_symm_apply]
 
 /-- **The semidirect product `L ⋊ W` in the affine group.** For a group `W` of linear automorphisms
 of a module `V` and an additive subgroup `L` stable under `W`, the affine automorphisms of `V`

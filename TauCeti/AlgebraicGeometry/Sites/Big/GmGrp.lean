@@ -57,6 +57,12 @@ noncomputable def GmGrpObjEquiv (T : Over S) : Γ(T.left, ⊤)ˣ ≃* (GmGrp S J
   (MulEquiv.multiplicativeAdditive _).symm.trans
     (abelianSheafToGrpSheafObjEquiv ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T))
 
+/-- The global unit represents the corresponding section of the underlying group sheaf. -/
+theorem GmGrpObjEquiv_apply (T : Over S) (r : Γ(T.left, ⊤)ˣ) :
+    GmGrpObjEquiv (hJ := hJ) T r =
+      abelianSheafToGrpSheafObjEquiv ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T)
+        (.ofAdd (.ofMul r)) := (rfl)
+
 /-- The restriction maps of `𝔾_m` are the maps of units induced by pullback of functions. -/
 @[simp]
 lemma GmGrp_map_GmGrpObjEquiv {T T' : Over S} (f : T ⟶ T') (a : Γ(T'.left, ⊤)ˣ) :

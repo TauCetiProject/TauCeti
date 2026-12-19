@@ -59,6 +59,8 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
   boundary has exactly one fundamental class relative to its boundary.
 * `IsMorseSmale.isUnit_augment_of_isFundamentalClassRel_morseLatourCell`: a fundamental chain of
   the Latour cell of a critical point of index `0`, a point, has unit augmentation.
+* `IsMorseSmale.augment_chain_eq_one_of_isRepresenting`: so a representing cell chain system has
+  augmentation `1` in index `0` when `1` is the only unit.
 * `IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`: representing cell
   chain systems over a representing twisting chain system.
 * `IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`: both chain
@@ -162,6 +164,36 @@ theorem isUnit_augment_of_isFundamentalClassRel_morseLatourCell {k : Type} [Comm
     rw [h.morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero hc hf hx]
     exact notMem_empty _
   exact ha.isUnit_augment_of_isFundamentalClassRel hμ hub
+
+include h hf hc in
+/-- **A representing cell chain system has augmentation `1` in index `0`.** When `1` is the only
+unit of the coefficients `k`, such as for `ZMod 2`, a cell chain system on the Latour cells
+representing classes that are fundamental at the critical points of index `0` has, at every such
+critical point, a chain of augmentation `1`. -/
+theorem augment_chain_eq_one_of_isRepresenting [Fintype (criticalPoints 𝓘(ℝ, E) f)] {k : Type}
+    [CommRing k] [Subsingleton kˣ]
+    {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
+    {Γ : CellChainSystem (hX.morseLatourCellComp hc) S}
+    {μ : ∀ x : criticalPoints 𝓘(ℝ, E) f,
+      ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+        (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology
+        (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat}
+    (hμ : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = 0 →
+      IsFundamentalClassRel (μ x))
+    (hΓ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseLatourCell c x))
+      (fun x ↦ hX.morseLatourCellBoundary c x) Γ μ)
+    {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 0) :
+    NormalizedCubicalChain.augment _ k (Γ.chain x 0) = 1 := by
+  have hΓx := (CellChainSystem.isRepresenting_iff _ _).1 hΓ x (Int.natCast_nonneg _)
+  have hμx := hμ x hx
+  -- The class has degree `(ind x).toNat = 0`.
+  generalize μ x = ν at hΓx hμx
+  generalize hn : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat = n at ν hΓx hμx
+  obtain rfl : n = 0 := by omega
+  exact isUnit_iff_eq_one.1
+    (h.isUnit_augment_of_isFundamentalClassRel_morseLatourCell hf hc hx hμx hΓx)
 
 variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 

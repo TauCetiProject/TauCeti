@@ -18,7 +18,8 @@ For `0 ≤ a`, multiplying by `(√a)⁻¹` and squaring divides the square by `
 `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a`. This is the change of variables `x ↦ (√a)⁻¹ * x` that turns the
 kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square root as its
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
-quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`.
+quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`. For
+`0 ≤ a` and `0 ≤ x`, the square roots of `x / a` and `x / b` multiply to `x / √(a b)`.
 For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
 spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
@@ -28,7 +29,8 @@ is an even power of `√a`: `a ^ p = √a ^ (2p)`. Powers of `(√a)⁻¹` absor
 `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the normalisation that
 leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. For `0 ≤ x` the square root
 commutes with natural powers, `√(x ^ n) = √x ^ n`, which turns a bound in `√(q ^ n)` over a
-degree-`n` field extension into one in `√q ^ n`.
+degree-`n` field extension into one in `√q ^ n`. The fourth power of the iterated square root is
+the identity, `√(√x) ^ 4 = x` for `0 ≤ x`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -69,7 +71,7 @@ variables. For `p > 0` the substitution `t ↦ t + √(t² + p)` is positive and
 `a ≥ 0`, `{x | x² ≤ a}` is the interval `[-√a, √a]`, and for every `a`, `{x | a ≤ x²}` is a union
 of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive values as `u → 0⁺` when
 `c > 0`), `α / (β y + √(y² + c)) → 0` as `y → +∞` for `β ≠ -1`, and the forward difference
-`√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`.
+`√x (√(x + 1) - √x)` tends to `1/2` as `x → ∞`. Along the natural numbers, `√(1 / n)` tends to zero.
 
 The natural floor of a square root is the integer square root of the natural floor:
 `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`, which extends Mathlib's `Real.nat_floor_real_sqrt_eq_nat_sqrt` from
@@ -101,6 +103,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
 * `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
 * `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
+* `Real.sqrt_sqrt_pow_four`: `√(√x) ^ 4 = x` for `0 ≤ x`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
@@ -180,6 +183,7 @@ original number; this builds unit parameters from positive reals.
   iff `t * d ≤ D + v * t ^ 2 / 2` for all `t ≥ 0`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
   divergence of the normalization of an `(n + 1) × (n + 1)` random matrix.
+* `TauCeti.tendsto_sqrt_one_div_natCast` gives `√(1 / n) → 0` along the natural numbers.
 
 ## References
 
@@ -302,6 +306,17 @@ theorem sqrt_div_mul_mul_sqrt_div {u t : ℝ} (h : 0 ≤ u / t) (ht : t ≠ 0) :
     √(u / t) * t * √(u / t) = u := by
   rw [mul_right_comm, mul_self_sqrt h, div_mul_cancel₀ _ ht]
 
+/-- `√(x / a) √(x / b) = x / √(a b)` for `0 ≤ a` and `0 ≤ x`; for `a, b > 0` and `x = A` this is
+the product of the semi-axes of the ellipse `a u² + b y² = A`. There is no sign hypothesis on `b`:
+both sides vanish when `b < 0`. -/
+theorem sqrt_div_mul_sqrt_div {a b x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) :
+    √(x / a) * √(x / b) = x / √(a * b) := by
+  rcases le_or_gt 0 b with hb | hb
+  · rw [← sqrt_mul (div_nonneg hx ha), div_mul_div_comm, sqrt_div' _ (mul_nonneg ha hb),
+      sqrt_mul_self hx]
+  · rw [sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos hx hb.le),
+      sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos ha hb.le), mul_zero, div_zero]
+
 /-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
 `√a * √a' = 1`. -/
 theorem sqrt_mul_sqrt_of_mul_eq_one {a a' : ℝ} (ha : 0 ≤ a) (h : a' * a = 1) :
@@ -387,6 +402,10 @@ theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ}
 `√(x ^ n) = √x ^ n`. -/
 theorem sqrt_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : √(x ^ n) = √x ^ n := by
   rw [← sqrt_sq (pow_nonneg (sqrt_nonneg x) n), ← pow_mul, mul_comm, pow_mul, sq_sqrt hx]
+
+/-- The fourth power of the iterated square root `√(√x)` is `x` for `0 ≤ x`. -/
+theorem sqrt_sqrt_pow_four {x : ℝ} (hx : 0 ≤ x) : √(√x) ^ 4 = x := by
+  rw [show √(√x) ^ 4 = (√(√x) ^ 2) ^ 2 by ring, sq_sqrt (sqrt_nonneg _), sq_sqrt hx]
 
 /-- The power `√n ^ n` (the constant `n^{n/2}`) is positive; it is `1` for `n = 0`. -/
 theorem sqrt_natCast_pow_self_pos (n : ℕ) : 0 < √(n : ℝ) ^ n := by
@@ -1186,5 +1205,11 @@ open Filter in
 theorem tendsto_sqrt_natCast_add_one_atTop :
     Tendsto (fun n : ℕ ↦ √((n + 1 : ℕ) : ℝ)) atTop atTop :=
   Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
+
+open Filter Topology in
+/-- The square root of the reciprocal of a natural number tends to zero as `n → ∞`. -/
+theorem tendsto_sqrt_one_div_natCast :
+    Tendsto (fun n : ℕ ↦ √(1 / (n : ℝ))) atTop (𝓝 0) := by
+  simpa only [Real.sqrt_zero] using (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).sqrt
 
 end TauCeti

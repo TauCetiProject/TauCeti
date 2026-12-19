@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.UnitPure
 public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
@@ -490,32 +490,19 @@ theorem isLocallyDiscrete_iff_full_unit :
     Bicategory.IsLocallyDiscrete (TightBicat D) ↔ (PseudoDoubleCategory.unit D).Full := by
   constructor
   · intro _
-    refine Functor.Full.mk fun {a b} φ => ?_
-    rcases φ with ⟨g, f, α⟩
-    let f' : TightBicat.mk a ⟶ TightBicat.mk b := ⟨f⟩
-    let g' : TightBicat.mk a ⟶ TightBicat.mk b := ⟨g⟩
-    have hfg : f' = g' := IsDiscrete.eq_of_hom (α : f' ⟶ g')
-    obtain rfl : f = g := congrArg Hom.hom hfg
-    have hα : @Eq (f' ⟶ f') α (𝟙 f') := Subsingleton.elim _ _
-    exact ⟨f, LooseArrow.Hom.ext' rfl rfl (heq_of_eq hα.symm)⟩
+    refine full_unit_iff.mpr ⟨fun {a b f g} α => ?_, fun {a b f} α => ?_⟩
+    -- By `homCategory`, a 2-cell `⟨g⟩ ⟶ ⟨f⟩` of `TightBicat D` is by definition a cell
+    -- `Cell (looseId a) (looseId b) f g`, so `α` is such a 2-cell.
+    · let f' : TightBicat.mk a ⟶ TightBicat.mk b := ⟨f⟩
+      let g' : TightBicat.mk a ⟶ TightBicat.mk b := ⟨g⟩
+      let α' : g' ⟶ f' := α
+      exact congrArg Hom.hom (IsDiscrete.eq_of_hom α').symm
+    · let f' : TightBicat.mk a ⟶ TightBicat.mk b := ⟨f⟩
+      let α' : f' ⟶ f' := α
+      exact (Subsingleton.elim α' (𝟙 f')).trans (id₂_def f')
   · intro _ a b
-    have eq_of_hom : ∀ {f g : a ⟶ b}, (f ⟶ g) → f = g := by
-      intro f g α
-      obtain ⟨h, hh⟩ := (PseudoDoubleCategory.unit D).map_surjective (⟨g.hom, f.hom, α⟩ :
-        (PseudoDoubleCategory.unit D).obj a.obj ⟶ (PseudoDoubleCategory.unit D).obj b.obj)
-      exact hom_ext
-        ((congrArg LooseArrow.Hom.right hh).symm.trans (congrArg LooseArrow.Hom.left hh))
-    refine { eq_of_hom := eq_of_hom, subsingleton := fun f g => ⟨fun α β => ?_⟩ }
-    obtain rfl := eq_of_hom α
-    have eq_unitCell : ∀ γ : f ⟶ f, γ = unitCell f.hom := by
-      intro γ
-      obtain ⟨h, hh⟩ := (PseudoDoubleCategory.unit D).map_surjective (⟨f.hom, f.hom, γ⟩ :
-        (PseudoDoubleCategory.unit D).obj a.obj ⟶ (PseudoDoubleCategory.unit D).obj b.obj)
-      have hh' : h = f.hom := congrArg LooseArrow.Hom.left hh
-      have hc : unitCell h ≍ γ := congr_arg_heq LooseArrow.Hom.cell hh
-      subst hh'
-      exact (eq_of_heq hc).symm
-    exact (eq_unitCell α).trans (eq_unitCell β).symm
+    exact { eq_of_hom := fun α => hom_ext (eq_of_cell_looseId α).symm
+            subsingleton := fun _ _ => subsingleton_cell_looseId }
 
 end Bicategory
 

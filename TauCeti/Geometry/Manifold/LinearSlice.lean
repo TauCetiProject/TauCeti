@@ -23,6 +23,9 @@ normed space is the case of the space modelled on itself. For a boundaryless amb
 a linear identification of the product coordinates with the model vector space makes the inclusion
 a smooth embedding, with the transverse model as its immersion complement.
 
+A slice chart of a subset `S` of a manifold, multiplied by the identity of a normed space `F`,
+flattens `F × S` (`TauCeti.exists_isSliceChart_univ_prod`).
+
 The existence statements `TauCeti.exists_isSmoothEmbedding_of_linearSubspaceCharts` and
 `TauCeti.exists_isSmoothEmbedding_of_finrankSubspaceCharts` record this embedding for a subset of
 a boundaryless manifold flattened near each of its points by smooth charts with values in the model
@@ -71,6 +74,25 @@ theorem _root_.OpenPartialHomeomorph.finrank_comap_mfderiv {n : ℕ∞ω} (hn : 
   -- codomain is `E` rather than the tangent space `TangentSpace 𝓘(𝕜, E) (q x)`, which `rw` does
   -- not see through, so the two statements are matched up to definitional unfolding.
   exact key
+
+/-- **Slice charts of a product with a normed space.** If a chart `φ` of the maximal atlas of `N`
+flattens `S` onto a subspace `L`, then the product of the identity of a normed space `F` with `φ`,
+a chart of the maximal atlas of `F × N`, flattens `F × S` onto `F × L` near every point over the
+source of `φ`. -/
+theorem exists_isSliceChart_univ_prod {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {N : Type*} [TopologicalSpace N] [ChartedSpace E N] {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n N]
+    {S : Set N} {L : Submodule 𝕜 E} {φ : OpenPartialHomeomorph N E}
+    (hφ : φ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n N) (hs : IsSliceChart φ (L : Set E) S)
+    {x : F × N} (hx : x.2 ∈ φ.source) :
+    ∃ q : OpenPartialHomeomorph (F × N) (F × E), x ∈ q.source ∧
+      q ∈ IsManifold.maximalAtlas (𝓘(𝕜, F).prod 𝓘(𝕜, E)) n (F × N) ∧
+      IsSliceChart q (((⊤ : Submodule 𝕜 F).prod L : Submodule 𝕜 (F × E)) : Set (F × E))
+        (univ ×ˢ S) := by
+  refine ⟨(OpenPartialHomeomorph.refl F).prod φ, ⟨mem_univ _, hx⟩,
+    IsManifold.mem_maximalAtlas_prod ?_ hφ, ?_⟩
+  · simpa using IsManifold.chart_mem_maximalAtlas (I := 𝓘(𝕜, F)) (n := n) (0 : F)
+  · rw [Submodule.prod_coe, Submodule.top_coe]
+    exact (isSliceChart_univ_iff.2 (subset_univ _)).prod hs
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]

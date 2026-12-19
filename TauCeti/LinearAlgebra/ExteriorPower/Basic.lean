@@ -128,6 +128,8 @@ by vectors of that submodule does not change the product.
 * `Module.Basis.exteriorAlgebra_repr_coe`: the coordinates of an element of `⋀ⁿ M` in the basis
   `b.ExteriorAlgebra` are its coordinates in the basis `b.exteriorPower n` at the index sets of
   cardinality `n`, and vanish at the others (`Module.Basis.exteriorAlgebra_repr_coe_of_card_ne`).
+  An element of `⋀ M` lies in `⋀ⁿ M` exactly when its only nonzero coordinates are at index sets
+  of cardinality `n` (`Module.Basis.mem_exteriorPower_iff_exteriorAlgebra_repr`).
 * `TauCeti.ExteriorAlgebra.linearMap_ext_exteriorPower` and
   `TauCeti.ExteriorAlgebra.linearMap_ext₂_exteriorPower`: semilinear and sesquilinear maps out of
   `ExteriorAlgebra R M` are determined on homogeneous exterior powers.
@@ -886,6 +888,17 @@ theorem _root_.Module.Basis.exteriorAlgebra_repr_coe_of_card_ne {I : Type*} [Lin
   rw [Module.Basis.ExteriorAlgebra, Module.Basis.repr_reindex_apply,
     Set.powersetCard.prodEquiv_symm_apply]
   exact DirectSum.IsInternal.collectedBasis_repr_of_mem_ne _ _ hs.symm x.property
+
+/-- An element of `⋀ M` lies in `⋀ⁿ M` exactly when its only nonzero coordinates in the exterior
+basis `b.ExteriorAlgebra` are at subsets with `n` elements. -/
+theorem _root_.Module.Basis.mem_exteriorPower_iff_exteriorAlgebra_repr {I : Type*}
+    [LinearOrder I] (b : Module.Basis I R M) {n : ℕ} {x : _root_.ExteriorAlgebra R M} :
+    x ∈ ⋀[R]^n M ↔ ∀ s, b.ExteriorAlgebra.repr x s ≠ 0 → s.card = n := by
+  refine ⟨fun hx s hs => by_contra fun hn => hs (b.exteriorAlgebra_repr_coe_of_card_ne ⟨x, hx⟩ hn),
+    fun h => ?_⟩
+  rw [← b.ExteriorAlgebra.linearCombination_repr x, Finsupp.linearCombination_apply]
+  exact Submodule.finsuppSum_mem _ _ _ _ fun s hs =>
+    Submodule.smul_mem _ _ (h s hs ▸ _root_.ExteriorAlgebra.basis_mem_exteriorPower b s)
 
 /-- Two semilinear maps out of `ExteriorAlgebra R M` that agree on all homogeneous exterior powers
 `⋀[R]^p M` are equal. -/

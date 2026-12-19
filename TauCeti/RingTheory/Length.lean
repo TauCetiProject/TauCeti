@@ -57,7 +57,9 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `IsFiniteLength.prod`, `IsFiniteLength.pi`: finite products of modules of finite length have
   finite length.
 * `TauCeti.length_quotient_anti`: `M ⧸ Q` is no longer than `M ⧸ P` when `P ≤ Q`.
-* `LinearMap.length_eq_length_ker_add_length_range`: rank-nullity for length.
+* `LinearMap.length_eq_length_ker_add_length_range`: rank-nullity for length, and
+  `LinearMap.length_toNat_eq_length_ker_toNat_add_length_range_toNat`, its form with natural-number
+  lengths for a module of finite length.
 * `LinearMap.length_quotient_range_eq_length_ker`: an endomorphism of a module of finite length
   has a cokernel and a kernel of the same length.
 * `TauCeti.length_le_add_of_exact`: the middle term of an exact sequence `N ⟶ M ⟶ P` is no longer
@@ -183,6 +185,16 @@ theorem length_eq_length_ker_add_length_range (f : M →ₗ[A] N) :
     Module.length A M = Module.length A (ker f) + Module.length A (range f) :=
   Module.length_eq_add_of_exact _ _ (ker f).injective_subtype f.surjective_rangeRestrict
     (exact_iff.mpr (by rw [ker_rangeRestrict, Submodule.range_subtype]))
+
+/-- **Rank-nullity for length**, with natural-number lengths: for `M` of finite length, the
+length of `M` is the length of the kernel of a linear map out of `M` plus the length of its
+image. -/
+theorem length_toNat_eq_length_ker_toNat_add_length_range_toNat (f : M →ₗ[A] N)
+    (hM : Module.length A M ≠ ⊤) :
+    (Module.length A M).toNat =
+      (Module.length A (ker f)).toNat + (Module.length A (range f)).toNat := by
+  rw [f.length_eq_length_ker_add_length_range] at hM ⊢
+  exact ENat.toNat_add (WithTop.add_ne_top.1 hM).1 (WithTop.add_ne_top.1 hM).2
 
 /-- An endomorphism of a module of finite length has a cokernel and a kernel of the same length. -/
 theorem length_quotient_range_eq_length_ker (f : M →ₗ[A] M) (hM : Module.length A M ≠ ⊤) :

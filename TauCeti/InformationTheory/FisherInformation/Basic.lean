@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.Analysis.Calculus.Gradient.Affine
 
 /-!
 # The Fisher information of a density
@@ -101,12 +102,10 @@ theorem locationFisherInformation_comp_smul [BorelSpace F] [FiniteDimensional �
       ENNReal.ofReal (a ^ 2 * |(a ^ finrank ℝ F)⁻¹|) * locationFisherInformation p := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp [locationFisherInformation_def]
-  have hg (y : F) : ∇ (fun y ↦ p (a • y)) y = a • ∇ p (a • y) := by
-    simp only [gradient, fderiv_comp_smul, map_smul]
   have hint (y : F) : ENNReal.ofReal (‖∇ (fun y ↦ p (a • y)) y‖ ^ 2 / p (a • y)) =
       ENNReal.ofReal (a ^ 2) * ENNReal.ofReal (‖∇ p (a • y)‖ ^ 2 / p (a • y)) := by
-    rw [hg, ← ENNReal.ofReal_mul (sq_nonneg a), norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
-      mul_div_assoc]
+    rw [gradient_comp_smul, conj_trivial, ← ENNReal.ofReal_mul (sq_nonneg a), norm_smul, mul_pow,
+      Real.norm_eq_abs, sq_abs, mul_div_assoc]
   simp_rw [locationFisherInformation_def, hint]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     Measure.lintegral_comp_smul volume (fun y ↦ ENNReal.ofReal (‖∇ p y‖ ^ 2 / p y)) ha,

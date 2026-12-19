@@ -8,7 +8,6 @@ module
 public import TauCeti.Data.Fintype.Fin
 public import TauCeti.RepresentationTheory.Induction.PointStabilizer
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Basic
-import TauCeti.RepresentationTheory.OfMulAction.Trace
 
 /-!
 # The Young permutation module of the shape `(n+1, 1)`
@@ -19,12 +18,12 @@ with the stabilizer of `Fin.last (n+1)`, and `TauCeti.quotientStabilizerEquiv` i
 cosets equivariantly with `Fin (n+2)`. Thus over any commutative ring `R`, the Young permutation
 module `M^{(n+1,1)}` is the natural permutation module `R[Fin (n+2)]`.
 
-The standard representation is the kernel of the coefficient sum. Over a field, the trivial
-quotient contributes `1` to the character in every characteristic. By contrast, the constant
-vectors complement the kernel exactly when `n+2` is a unit in `R`
-(`TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`). For instance, on three
-points the constant vectors lie in the kernel over `ZMod 3`, whereas over `ZMod 4` the
-decomposition holds since `3` is a unit.
+The standard representation is the kernel of the coefficient sum. The trivial quotient
+contributes `1` to the character over every commutative ring. By contrast, the constant vectors
+complement the kernel exactly when `n+2` is a unit in `R`
+(`TauCeti.isCompl_invariantLine_augmentationSubrepresentation_iff`). On three points over
+`ZMod 6`, `3` is nonzero but not a unit: the nonzero constant vector `(2, 2, 2)` lies in the
+kernel. Over `ZMod 4` the decomposition holds since `3` is a unit.
 
 ## Main definitions
 
@@ -40,7 +39,7 @@ decomposition holds since `3` is a unit.
 * `TauCeti.finrank_permutationModule_singletonSecondRow`: over a nontrivial ring the rank is `n+2`.
 * `TauCeti.char_permutationModule_singletonSecondRow`: the character counts fixed points in `R`.
 * `TauCeti.char_permutationModule_singletonSecondRow_eq_one_add_char_standardRepresentation`:
-  over any field the character is `1` plus the character of the standard representation.
+  over any commutative ring the character is `1` plus the standard character.
 
 ## References
 
@@ -125,21 +124,20 @@ theorem char_permutationModule_singletonSecondRow (n : ℕ) (σ : Equiv.Perm (Fi
       (Nat.card {x : Fin (n + 2) // σ x = x} : R) := by
   rw [Representation.char_iso
       (Representation.equivOfIso (permutationModuleSingletonSecondRowIso (R := R) n)),
-    Representation.character, Representation.trace_ofMulAction]
+    char_ofMulAction]
   simp only [Equiv.Perm.smul_def]
 
-end CommRing
-
-/-- Over any field the character of `M^{(n+1,1)}` is `1` plus the standard character, even
-when the characteristic divides `n+2`. This follows from the point-stabilizer character
-identity, independently of the splitting. -/
+/-- Over any commutative ring the character of `M^{(n+1,1)}` is `1` plus the standard character.
+This follows from the point-stabilizer character identity even when `n+2` is not a unit. -/
 theorem char_permutationModule_singletonSecondRow_eq_one_add_char_standardRepresentation
-    {R : Type*} [Field R] (n : ℕ) (σ : Equiv.Perm (Fin (n + 2))) :
+    (n : ℕ) (σ : Equiv.Perm (Fin (n + 2))) :
     (permutationModule (R := R) (Nat.Partition.singletonSecondRow n)).ρ.character σ =
       1 + (standardRepresentation R (Fin (n + 2))).character σ := by
   rw [char_permutationModule_singletonSecondRow,
     ← char_ind_trivial_stabilizer R (Fin.last (n + 1))]
   exact char_ind_trivial_stabilizer_eq_one_add_char_standardRepresentation R _ σ
+
+end CommRing
 
 /-! ### Splitting off the trivial representation when `n+2` is a unit -/
 

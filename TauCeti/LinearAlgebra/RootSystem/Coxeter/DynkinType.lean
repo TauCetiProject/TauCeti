@@ -42,6 +42,8 @@ entries directly.
 * `TauCeti.DynkinType.cartanMatrix_mul_cartanMatrix_mem_of_ne`: the Cartan product of two distinct
   nodes of a standard Cartan matrix lies in `{0, 1, 2, 3}`, each standard matrix being of finite
   type. This is what makes the Coxeter matrix above well defined.
+* `TauCeti.DynkinType.coxeterMatrix_eq_coxeterMatrixOfGeneralizedCartanMatrix` identifies the
+  standard Coxeter matrix with the one attached to the standard Cartan matrix.
 * `TauCeti.DynkinType.coxeterMatrix_apply_of_isSimplyLaced`: on a simply-laced type the Coxeter
   entry is `2` at an orthogonal pair of nodes and `3` at an adjacent one, so the Coxeter matrix is
   the diagram itself.
@@ -112,6 +114,10 @@ entry at a pair of nodes is `TauCeti.coxeterOrder` of their Cartan product.
 The body is not exposed: `TauCeti.DynkinType.coxeterMatrix_apply` is the entry API. -/
 def coxeterMatrix (t : DynkinType) : CoxeterMatrix (Fin t.rank) :=
   coxeterMatrixOfGeneralizedCartanMatrix t.cartanMatrix
+
+/-- The standard Coxeter matrix is the Coxeter matrix of the standard Cartan matrix. -/
+theorem coxeterMatrix_eq_coxeterMatrixOfGeneralizedCartanMatrix (t : DynkinType) :
+    t.coxeterMatrix = coxeterMatrixOfGeneralizedCartanMatrix t.cartanMatrix := (rfl)
 
 /-- The entry of the standard Coxeter matrix of a type at a pair of nodes is `TauCeti.coxeterOrder`
 applied to the product of the two Cartan entries. -/

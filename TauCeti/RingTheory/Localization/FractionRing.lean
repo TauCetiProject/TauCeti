@@ -91,6 +91,15 @@ theorem surjective_smul_quotient_one {K : Type*} [Field K] [Algebra R K] [IsFrac
   dsimp only
   rw [← Submodule.Quotient.mk_smul, Algebra.smul_def, ← mul_assoc, mul_inv_cancel₀ ha', one_mul]
 
+/-- The induced map of fraction rings agrees with the original map on integral inputs. -/
+@[simp]
+theorem map_algebraMap {A B K L : Type*} [CommRing A] [CommRing B]
+    [IsDomain B] [CommRing K] [Algebra A K] [IsFractionRing A K]
+    [CommRing L] [Algebra B L] [IsFractionRing B L] {j : A →+* B}
+    (hj : Function.Injective j) (a : A) :
+    IsFractionRing.map hj (algebraMap A K a) = algebraMap B L (j a) := by
+  simp only [IsFractionRing.map, IsLocalization.map_eq]
+
 end TauCeti.IsFractionRing
 
 namespace Submonoid

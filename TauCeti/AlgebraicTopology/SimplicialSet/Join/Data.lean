@@ -130,6 +130,29 @@ lemma obj₀Equiv_symm_mem_joinFiber_iff {m r : ℕ} (q : Δ[m] ⟶ Δ[r]) (e : 
     stdSimplex.obj₀Equiv.symm j ∈ (joinFiber q e).obj (op ⦋0⦌) ↔ yonedaEquiv q j = e := by
   simp [stdSimplex.hom_app_apply]
 
+/-- Clamping below at a vertex over the last vertex stays in its fibre. -/
+lemma maxRetraction_mem_joinFiber_last {d r : ℕ} (p : Δ[d] ⟶ (Δ[r] : SSet.{u}))
+    (k : Fin (d + 1)) (h : yonedaEquiv p k = Fin.last r) :
+    stdSimplex.objEquiv.symm (SimplexCategory.maxRetraction k) ∈
+      (joinFiber p (Fin.last r)).obj _ := by
+  rw [mem_joinFiber_iff]
+  intro j
+  rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
+    SimplexCategory.maxRetraction_apply]
+  exact le_antisymm (Fin.le_last _)
+    (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (le_max_right j k))
+
+/-- Clamping above at a vertex over zero stays in the fibre over zero. -/
+lemma minRetraction_mem_joinFiber_zero {d r : ℕ} (p : Δ[d] ⟶ (Δ[r] : SSet.{u}))
+    (k : Fin (d + 1)) (h : yonedaEquiv p k = 0) :
+    stdSimplex.objEquiv.symm (SimplexCategory.minRetraction k) ∈ (joinFiber p 0).obj _ := by
+  rw [mem_joinFiber_iff]
+  intro j
+  rw [stdSimplex.hom_app_apply, stdSimplex.objEquiv_symm_apply,
+    SimplexCategory.minRetraction_apply]
+  exact le_antisymm (h ▸ stdSimplex.monotone_apply (yonedaEquiv p) (min_le_right j k))
+    (Fin.zero_le _)
+
 /-- Every vertex of a simplex of `Δ[d]` over the vertex `c` of `Δ[r]` along `q` is sent to `c` by
 `q`. -/
 lemma yonedaEquiv_apply_of_mem_joinFiber {d r : ℕ} {q : Δ[d] ⟶ Δ[r]} {c : Fin (r + 1)} {a : ℕ}
@@ -137,6 +160,38 @@ lemma yonedaEquiv_apply_of_mem_joinFiber {d r : ℕ} {q : Δ[d] ⟶ Δ[r]} {c : 
     yonedaEquiv q (y t) = c := by
   rw [← stdSimplex.hom_app_apply]
   exact (mem_joinFiber_iff _ _ _).1 hy t
+
+/-- A simplex map that agrees with `p` on all vertices over `e` is constant with
+value `e` on that entire fibre. -/
+lemma joinFiber_ι_comp_eq_const_of_forall {d m : ℕ} (p b : Δ[d] ⟶ (Δ[m] : SSet.{u}))
+    (e : Fin (m + 1)) (h : ∀ j, yonedaEquiv p j = e → yonedaEquiv b j = e) :
+    (joinFiber p e).ι ≫ b = const (stdSimplex.const m e _) := by
+  apply stdSimplex.hom_ext
+  rintro ⟨y, hy⟩
+  refine stdSimplex.ext _ _ fun j ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, stdSimplex.hom_app_apply,
+    stdSimplex.const_app_apply]
+  exact h _ (yonedaEquiv_apply_of_mem_joinFiber hy j)
+
+/-- For two maps from a simplex to the interval, the second is one on the first map’s fibre
+over one or zero on its fibre over zero, by comparability of the two cuts. -/
+lemma joinFiber_comp_eq_const_one_or_zero {d : ℕ} (p b : Δ[d] ⟶ (Δ[1] : SSet.{u})) :
+    (joinFiber p 1).ι ≫ b = const (stdSimplex.const 1 1 _) ∨
+    (joinFiber p 0).ι ≫ b = const (stdSimplex.const 1 0 _) := by
+  by_cases h : ∀ j, yonedaEquiv p j = 1 → yonedaEquiv b j = 1
+  · exact Or.inl (joinFiber_ι_comp_eq_const_of_forall p b 1 h)
+  push Not at h
+  obtain ⟨j, hp, hb⟩ := h
+  refine Or.inr (joinFiber_ι_comp_eq_const_of_forall p b 0 fun k hk ↦ ?_)
+  have hkj : k ≤ j := le_of_not_gt fun hjk ↦ by
+    have : yonedaEquiv p j ≤ yonedaEquiv p k :=
+      (yonedaEquiv p).down.toOrderHom.monotone hjk.le
+    rw [hp, hk] at this
+    exact (by decide : ¬ (1 : Fin 2) ≤ 0) this
+  by_contra hf
+  have : yonedaEquiv b k ≤ yonedaEquiv b j := (yonedaEquiv b).down.toOrderHom.monotone hkj
+  rw [Fin.eq_one_of_ne_zero _ hf] at this
+  exact hb (le_antisymm (Fin.le_last _) this)
 
 /-- A map to `Δ[k]` from the part of `Δ[d]` over a vertex `c` of `Δ[r]` is monotone on the vertices
 over `c`. -/
@@ -172,23 +227,13 @@ private lemma apply_lastZero : yonedaEquiv q (lastZero q h) = 0 := by
 private lemma le_lastZero {j : Fin (m + 1)} (hj : yonedaEquiv q j = 0) : j ≤ lastZero q h :=
   Finset.le_max' _ _ (by simp [hj])
 
-private lemma apply_min_lastZero (j : Fin (m + 1)) :
-    yonedaEquiv q (min j (lastZero q h)) = 0 :=
-  le_antisymm ((stdSimplex.monotone_apply _ (min_le_right _ _)).trans
-    (apply_lastZero q h).le) (Fin.zero_le _)
-
 /-- When the vertex `0` of `Δ[m]` lies over the vertex `0` of `Δ[r]` along `q`, the retraction of
 `Δ[m]` onto its part over `0`, which collapses the remaining vertices onto the last vertex over
 `0`. -/
 noncomputable def joinFiberZeroRetraction : Δ[m] ⟶ (joinFiber q 0 : SSet) :=
-  Subcomplex.lift (stdSimplex.map (SimplexCategory.mkHom
-    ⟨fun j ↦ min j (lastZero q h), fun _ _ hab ↦ min_le_min_right _ hab⟩)) (by
-    rintro ⟨k⟩ _ ⟨y, rfl⟩
-    induction k using SimplexCategory.rec with | _ k
-    rw [mem_joinFiber_iff]
-    intro j
-    rw [stdSimplex.hom_app_apply]
-    exact apply_min_lastZero q h _)
+  Subcomplex.lift (stdSimplex.map (SimplexCategory.minRetraction (lastZero q h))) (by
+    rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, yonedaEquiv_map]
+    exact minRetraction_mem_joinFiber_zero q _ (apply_lastZero q h))
 
 /-- The retraction `joinFiberZeroRetraction` fixes the part of `Δ[m]` over `0`. -/
 lemma joinFiberZeroRetraction_app_of_mem {k : ℕ} (y : Δ[m] _⦋k⦌)
@@ -197,7 +242,8 @@ lemma joinFiberZeroRetraction_app_of_mem {k : ℕ} (y : Δ[m] _⦋k⦌)
   refine stdSimplex.ext _ _ fun j ↦ ?_
   have hyj := (mem_joinFiber_iff q 0 y).1 hy j
   rw [stdSimplex.hom_app_apply] at hyj
-  exact min_eq_left (le_lastZero q h hyj)
+  exact (SimplexCategory.minRetraction_apply (lastZero q h) (y j)).trans
+    (min_eq_left (le_lastZero q h hyj))
 
 /-- The retraction `joinFiberZeroRetraction` is a retraction of the inclusion of the part of `Δ[m]`
 over `0`. -/

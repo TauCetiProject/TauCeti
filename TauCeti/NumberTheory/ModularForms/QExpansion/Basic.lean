@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
+public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
@@ -55,6 +57,13 @@ and a periodic function whose `q`-expansion has no constant term is asymptotic a
 expanded through: one multiplies by `q` and divides the expansion of the product by `q`.
 
 ## Main declarations
+
+* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff` and
+  `analyticAt_cuspFunction_iff_eventually_mdifferentiableAt`: local cusp analyticity.
+* `TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction_of_mem_slitPlane` and
+  `differentiableAt_cuspFunction_of_mem_slitPlane`: the derivative of a raw cusp function
+  off the logarithm's branch cut; `eulerDeriv_cuspFunction` gives its Euler derivative
+  at nonnegative width.
 
 * `TauCeti.ModularForm.qExpansionLinearMap`.
 * `ModularForm.qExpansion_zsmul` (at root, so dot notation on `ModularForm` elaborates): the
@@ -596,7 +605,7 @@ theorem analyticAt_cuspFunction_iff_eventually_mdifferentiableAt {h : ℝ} (hh :
 
 /-- Derivative of a raw cusp pullback. Only positive widths require differentiability
 at the upper-half-plane lift; nonpositive widths give a locally constant pullback. -/
-theorem hasDerivAt_cuspPullback {h : ℝ} {F : ℍ → ℂ} {q : ℂ}
+theorem hasDerivAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q : ℂ}
     (hF : 0 < h → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
       (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
@@ -656,12 +665,38 @@ theorem hasDerivAt_cuspPullback {h : ℝ} {F : ℍ → ℂ} {q : ℂ}
 
 /-- A holomorphic upper-half-plane function has a differentiable cusp pullback on the slit
 punctured unit disc. -/
-theorem differentiableAt_cuspPullback {h : ℝ} {F : ℍ → ℂ} {q : ℂ}
+theorem differentiableAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q : ℂ}
     (hF : 0 < h → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
       (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
     DifferentiableAt ℂ (_root_.UpperHalfPlane.cuspFunction h F) q :=
-  (hasDerivAt_cuspPullback hF hq hq1).differentiableAt
+  (hasDerivAt_cuspFunction_of_mem_slitPlane hF hq hq1).differentiableAt
+
+open Derivative in
+/-- At nonnegative width, the Euler derivative of a cusp pullback is the native
+normalized derivative at the logarithmic lift, multiplied by the cusp width. -/
+theorem eulerDeriv_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ} {q : ℂ}
+    (hF : 0 < h → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+      (UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
+    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
+    TauCeti.eulerDeriv ((UpperHalfPlane.cuspFunction h) F) q =
+      (h : ℂ) * D F (UpperHalfPlane.ofComplex
+      ((Function.Periodic.invQParam h) q)) := by
+  rcases hh.eq_or_lt with rfl | hpos
+  · have hcusp := TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction_of_mem_slitPlane hF hq hq1
+    have hd := hcusp.deriv
+    simp only [Complex.ofReal_zero, zero_div, zero_mul, mul_zero] at hd
+    rw [TauCeti.eulerDeriv_apply, smul_eq_mul, hd, mul_zero, Complex.ofReal_zero, zero_mul]
+  · have hF := hF hpos
+    have hq0 : q ≠ 0 := slitPlane_ne_zero hq
+    have him : 0 < ((Function.Periodic.invQParam h) q).im := by
+      exact Function.Periodic.im_invQParam_pos_of_norm_lt_one hpos hq1 hq0
+    have hcusp := TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction_of_mem_slitPlane
+      (fun _ ↦ hF) hq hq1
+    rw [TauCeti.eulerDeriv_apply, smul_eq_mul, hcusp.deriv, normalizedDerivOfComplex]
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos him]
+    field_simp [hq0, Complex.two_pi_I_ne_zero]
+
 
 end UpperHalfPlane
 

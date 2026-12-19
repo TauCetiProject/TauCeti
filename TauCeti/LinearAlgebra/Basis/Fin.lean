@@ -75,6 +75,9 @@ the first factor before that of the second (`Module.Basis.coe_reindex_prod_finPr
 * `Module.Basis.coe_prod_reindex_finSumFinEquiv`,
   `Module.Basis.coe_prod_reindex_finSumFinEquiv_trans_finCongr`: the product basis indexed by
   `Fin (m + n)` or by `Fin k` for `m + n = k`.
+* `Module.Basis.prod_reindex_finSumFinEquiv_castAdd`,
+  `Module.Basis.prod_reindex_finSumFinEquiv_last`: its vectors at the first indices, and at the
+  last index when the second factor has rank one.
 * `Module.Basis.addCases_basisFun_prod_reindex_finSumFinEquiv`: concatenating the components of
   the product of two coordinate bases gives the coordinate basis.
 * `Module.Basis.cons_singleton_prod_basisFun_reindex_finSumFinEquiv_trans_finCongr`: prepending
@@ -143,6 +146,18 @@ theorem coe_prod_reindex_finSumFinEquiv (b : Basis (Fin m) R M) (c : Basis (Fin 
     ⇑((b.prod c).reindex finSumFinEquiv) = Fin.append (fun i ↦ (b i, 0)) (fun j ↦ (0, c j)) := by
   funext i
   induction i using Fin.addCases <;> simp [prod_apply]
+
+/-- The vectors of the product basis of `b` and `c`, reindexed by `Fin (m + n)`, at the first `m`
+indices are those of `b`. -/
+theorem prod_reindex_finSumFinEquiv_castAdd (b : Basis (Fin m) R M) (c : Basis (Fin n) R N)
+    (i : Fin m) : (b.prod c).reindex finSumFinEquiv (Fin.castAdd n i) = (b i, 0) := by
+  rw [coe_prod_reindex_finSumFinEquiv, Fin.append_left]
+
+/-- The vector of the product basis of `b` and a basis `c` indexed by `Fin 1`, reindexed by
+`Fin (m + 1)`, at the last index is that of `c`. -/
+theorem prod_reindex_finSumFinEquiv_last (b : Basis (Fin m) R M) (c : Basis (Fin 1) R N) :
+    (b.prod c).reindex finSumFinEquiv (Fin.last m) = (0, c 0) := by
+  rw [coe_prod_reindex_finSumFinEquiv, Fin.append_right_eq_snoc, Fin.snoc_last]
 
 /-- Concatenating the two components of the product of the coordinate bases of `Fin m → R` and
 `Fin n → R`, reindexed by `Fin (m + n)`, gives the coordinate basis of `Fin (m + n) → R`. -/
