@@ -207,11 +207,11 @@ private theorem isLeftInvariantIntegral_iff_id_mul (φ : H →ₗ[R] R) :
     φ.IsLeftInvariantIntegral ↔ toConv LinearMap.id * scalarConv φ = scalarConv φ := by
   rw [isLeftInvariantIntegral_iff, ← WithConv.ofConv_injective.eq_iff, LinearMap.ext_iff]
   refine forall_congr' fun a ↦ ?_
-  let r := ℛ R a
   have h1 : TensorProduct.rid R H (φ.lTensor H (Coalgebra.comul a)) =
       (toConv LinearMap.id * scalarConv φ).ofConv a := by
-    rw [← r.eq, map_sum, map_sum, r.convMul_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [scalarConv, ← Algebra.commutes, Algebra.smul_def]
+    rw [scalarConv, LinearMap.id_mul_algebraLinearMap_comp, LinearMap.comp_apply,
+      LinearMap.tensorComponent_def]
+    rfl
   rw [h1]
   simp [scalarConv, Algebra.algebraMap_eq_smul_one]
 
@@ -219,11 +219,10 @@ private theorem isRightInvariantIntegral_iff_mul_id (φ : H →ₗ[R] R) :
     φ.IsRightInvariantIntegral ↔ scalarConv φ * toConv LinearMap.id = scalarConv φ := by
   rw [isRightInvariantIntegral_iff, ← WithConv.ofConv_injective.eq_iff, LinearMap.ext_iff]
   refine forall_congr' fun a ↦ ?_
-  let r := ℛ R a
   have h1 : TensorProduct.lid R H (φ.rTensor H (Coalgebra.comul a)) =
       (scalarConv φ * toConv LinearMap.id).ofConv a := by
-    rw [← r.eq, map_sum, map_sum, r.convMul_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [scalarConv, Algebra.smul_def]
+    rw [scalarConv, LinearMap.algebraLinearMap_comp_mul_id]
+    rfl
   rw [h1]
   simp [scalarConv, Algebra.algebraMap_eq_smul_one]
 

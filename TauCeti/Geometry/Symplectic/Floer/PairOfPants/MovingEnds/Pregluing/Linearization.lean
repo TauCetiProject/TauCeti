@@ -82,7 +82,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- Read in the chart `φ'_∞` of the output end, the coefficient field on conformal jets of any Floer
 data for the weight of a sphere with moving input ends is that for the cylindrical weight of the
 pair of pants (`floerConformalJetCoeff_comp_transferCoeff_eq_of_pos`). -/
-private theorem floerConformalJetCoeff_movingEndsWeight_comp_transferCoeff (ω : SymplecticForm V)
+theorem floerConformalJetCoeff_movingEndsWeight_comp_transferCoeff (ω : SymplecticForm V)
     (c : ι → ℂ) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (f : ℝ × ℝ → V)
     (ζ : ℝ × ℝ) :
     (ω.floerConformalJetCoeff (movingEndsWeight c) J Ks Kt f (positiveEndChart inf ζ)).comp
