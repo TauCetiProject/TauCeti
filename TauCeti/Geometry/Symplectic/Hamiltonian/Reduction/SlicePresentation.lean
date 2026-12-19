@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.Bibundle
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.InvariantForm
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Cover
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
@@ -57,6 +58,21 @@ to the slices, `(i ∘ s)^* σ` on `X`.
   locally free counterpart of the Marsden–Weinstein–Meyer theorem
   (`existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`), whose identity
   `π^* ω_red = i^* σ` it replaces when `G_c` acts with finite stabilizers.
+* **The Morita bibundle.** The principal bundle `X × G_c` carries the actions of the slice
+  presentation and of the action groupoid `G_c ⋉ Z`, the latter by `(x, t) ↦ (x, t k⁻¹)` for the
+  arrow labelled `k`. When the slices meet every orbit, both are principal Lie groupoid actions
+  (`isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd`): the arrows of
+  the slice presentation act principally over the map `(x, t) ↦ t⁻¹ • s x` to the level, and
+  `G_c ⋉ Z` acts principally over the projection to the slices. The two actions commute
+  (`TauCeti.GroupoidAction.isBibundle_inducedActionCategoryProd_actionCategoryProd`), `G_c ⋉ Z`
+  acts smoothly (`TauCeti.isLieGroupoidAction_actionCategoryProd`), and the arrows of the slice
+  presentation act smoothly when `G_c` acts properly on `Z`
+  (`TauCeti.isLieGroupoidAction_inducedActionCategoryProd`). For a proper action these are the
+  ingredients of the Morita bibundle between the slice presentation and `G_c ⋉ Z`. The arrow of
+  the slice presentation carrying `(x, t)` to `(x', t')` is the element `t' t⁻¹ ∈ G_c`, which
+  carries `s x` to `s x'`. The two maps out of `X × G_c` in the identity of the previous item are
+  the two anchors of these actions: the reduced form on `X` and the level form on `Z` pull back to
+  the same form on `X × G_c`.
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`. No freeness
 of `G_c` on the level and no quotient manifold is used. A single slice through a locally free
@@ -74,6 +90,9 @@ presentation here glues all such charts at once, through all the arrows between 
 * `existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq`: it is the unique
   form on the slices whose pullback to the principal bundle of the presentation is the pullback of
   the level form.
+* `isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd`: the actions of
+  the slice presentation and of `G_c ⋉ Z` on the principal bundle are principal Lie groupoid
+  actions.
 
 ## References
 
@@ -324,6 +343,69 @@ theorem existsUnique_isSymplectic_mem_invariantForms_mpullback_fst_eq
   exact ⟨_, ⟨h.isSymplectic_mpullback_of_isLocalDiffeomorph_smul hreg hn d hσ hs,
     h.mpullback_mem_invariantForms_of_isLocalDiffeomorph_smul hreg hn d hG hs,
     (key _).2 hcomp.symm⟩, fun η hη ↦ ((key η).1 hη.2.2).trans hcomp⟩
+
+/-! ### The Morita bibundle to the action groupoid of the level -/
+
+section Morita
+
+open scoped ActionGroupoid
+
+/-- **The principal actions on the Morita bibundle of a locally free level.** Let `c` be a regular
+value of the equivariant momentum map `μ`, give the coadjoint stabilizer `G_c` the Lie group
+structure `d`, and let `s : X → μ⁻¹(c)` be a map whose slice map `(g, x) ↦ g • s x` is a smooth
+local diffeomorphism `G_c × X → μ⁻¹(c)` and whose image meets every `G_c`-orbit. Give the arrows of
+the slice presentation the charts of `X` pulled back along the source, and the arrows of the action
+groupoid `G_c ⋉ μ⁻¹(c)` the product charts of labels and sources. Then both actions on the
+principal bundle `X × G_c` are principal Lie groupoid actions: the arrows of the slice presentation
+act principally over the map `(x, t) ↦ t⁻¹ • s x` to the level, and `G_c ⋉ μ⁻¹(c)` acts principally
+over the projection `(x, t) ↦ x` to the slices. The arrow carrying `(x, t)` to `(x', t')` over the
+level is the element `t' t⁻¹ ∈ G_c` with `t' t⁻¹ • s x = s x'`. The two actions commute
+(`TauCeti.GroupoidAction.isBibundle_inducedActionCategoryProd_actionCategoryProd`); their
+smoothness is `TauCeti.isLieGroupoidAction_actionCategoryProd` and, for a proper action of `G_c` on
+the level, `TauCeti.isLieGroupoidAction_inducedActionCategoryProd`. -/
+theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd_and_actionCategoryProd
+    [FiniteDimensional ℝ EX] [J.Boundaryless] :
+    letI := d.chartedSpace
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    haveI := d.finiteDimensional
+    haveI := d.lieGroup
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal
+      (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn)
+    haveI := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
+      (G := (Lie.coadjointRepresentation ℝ I G).stabilizer c)
+    ∀ hs : IsLocalDiffeomorph (𝓘(ℝ, F).prod J) 𝓘(ℝ, Fin n → ℝ) ∞
+        (fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × X ↦ p.1 • s p.2),
+      (∀ z, ∃ g : (Lie.coadjointRepresentation ℝ I G).stabilizer c, ∃ x, g • s x = z) →
+      letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hs.isLocalHomeomorph).chartedSpaceComap (H := HX)
+      letI : IsManifold J ∞ (Quiver.Total (InducedCategory
+          (ActionCategory ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+            (h.levelSubMulAction c)) fun x : X ↦ ActionCategory.objEquiv _ _ (s x))) :=
+        (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hs.isLocalHomeomorph).isManifold_chartedSpaceComap
+      IsPrincipalLieGroupoidAction J (J.prod 𝓘(ℝ, F)) 𝓘(ℝ, Fin n → ℝ)
+          (sliceBundleProj ((Lie.coadjointRepresentation ℝ I G).stabilizer c) s)
+          (sliceBundleMap s :
+            X × (Lie.coadjointRepresentation ℝ I G).stabilizer c → h.levelSubMulAction c) ∧
+        IsPrincipalLieGroupoidAction (𝓘(ℝ, F).prod 𝓘(ℝ, Fin n → ℝ)) (J.prod 𝓘(ℝ, F)) J
+          (fun q : X × (Lie.coadjointRepresentation ℝ I G).stabilizer c ↦
+            ActionCategory.objEquiv ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+              (h.levelSubMulAction c) (sliceBundleMap s q))
+          (sliceBundleProj ((Lie.coadjointRepresentation ℝ I G).stabilizer c) s) := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  have := h.isManifold_levelSubMulAction hreg hn
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have := h.contMDiffSMul_levelSubMulAction d.contMDiff_subtypeVal hemb
+  intro hs hsurj
+  exact ⟨isPrincipalLieGroupoidAction_inducedActionCategoryProd hs hsurj,
+    isPrincipalLieGroupoidAction_actionCategoryProd
+      (contMDiff_of_contMDiff_smul_slice hs.contMDiff)⟩
+
+end Morita
 
 end IsEquivariantMomentMap
 
