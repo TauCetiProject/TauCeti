@@ -54,7 +54,8 @@ adjacency spectrum with multiplicities.
 ## Main results
 
 * `SimpleGraph.mem_adjSpectrum_iff`: membership is membership in the real spectrum.
-* `SimpleGraph.adjSpectrum_bot`: the empty graph has adjacency spectrum `0ⁿ`.
+* `SimpleGraph.adjSpectrum_bot`, `SimpleGraph.lapSpectrum_bot`,
+  `SimpleGraph.signlessLapSpectrum_bot`: the empty graph has all three spectra `0ⁿ`.
 * `SimpleGraph.charpoly_adjMatrix_eq_prod`: `χ_A = ∏_{θ ∈ adjSpectrum} (X - θ)`.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
@@ -140,6 +141,20 @@ theorem mem_adjSpectrum_iff {θ : ℝ} : θ ∈ G.adjSpectrum ↔ θ ∈ spectru
 theorem adjSpectrum_bot :
     (⊥ : SimpleGraph V).adjSpectrum = Multiset.replicate (Fintype.card V) 0 := by
   rw [adjSpectrum_eq_roots_charpoly, adjMatrix_bot, charpoly_zero, roots_X_pow,
+    Multiset.nsmul_singleton]
+
+/-- The empty graph on `n` vertices has Laplacian spectrum `0` with multiplicity `n`. -/
+@[simp]
+theorem lapSpectrum_bot :
+    (⊥ : SimpleGraph V).lapSpectrum = Multiset.replicate (Fintype.card V) 0 := by
+  rw [lapSpectrum_eq_roots_charpoly, lapMatrix_bot, charpoly_zero, roots_X_pow,
+    Multiset.nsmul_singleton]
+
+/-- The empty graph on `n` vertices has signless Laplacian spectrum `0` with multiplicity `n`. -/
+@[simp]
+theorem signlessLapSpectrum_bot :
+    (⊥ : SimpleGraph V).signlessLapSpectrum = Multiset.replicate (Fintype.card V) 0 := by
+  rw [signlessLapSpectrum_eq_roots_charpoly, signlessLapMatrix_bot, charpoly_zero, roots_X_pow,
     Multiset.nsmul_singleton]
 
 /-- **The characteristic polynomial factors over the spectrum**: `χ_A = ∏_{θ} (X - θ)`, over
