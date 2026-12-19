@@ -125,7 +125,7 @@ theorem asdDeformationKerEquiv_apply (a : ker (asdDeformationOperator o)) :
       harmonicForms.toDeRhamCohomology o (show 0 + 1 + 3 = 2 + 2 from rfl)
         ⟨a, ker_asdDeformationOperator_eq_harmonicForms o ▸ a.property⟩ := by
   rw [asdDeformationKerEquiv, LinearEquiv.trans_apply, harmonicFormsEquivDeRhamCohomology_apply]
-  rfl
+  exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
 
 /-- **The harmonic complement of the range of `δ₀` is `H⁰(M) × H⁺`**: the Hodge isomorphism in
 degree zero on the harmonic functions, and the identity on the harmonic self-dual two-forms. -/
@@ -143,8 +143,7 @@ theorem harmonicDeformationTargetEquiv_apply (p : H⁰⁺) :
           ⟨p.val.1, p.property.1⟩,
         ⟨p.val.2, p.property.2⟩) := by
   rw [harmonicDeformationTargetEquiv, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
-    harmonicFormsEquivDeRhamCohomology_apply]
-  rfl
+    harmonicFormsEquivDeRhamCohomology_apply, Submodule.prodEquiv_apply, LinearEquiv.refl_apply]
 
 /-- **The determinant line of `δ₀` in de Rham cohomology**: the identification
 `det (ker δ₀) ⊗ (det (coker δ₀))^* ≃ det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*` of the Hodge decomposition.
@@ -183,7 +182,7 @@ theorem asdDeformationDeRhamDetLineEquiv_detLineEquivOfIsCompl_symm_tmul
         (ψ ∘ₗ (LinearEquiv.detLineCongr (harmonicDeformationTargetEquiv o)).symm.toLinearMap) := by
   rw [asdDeformationDeRhamDetLineEquiv_def, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
     TensorProduct.congr_tmul]
-  rfl
+  exact congrArg _ (LinearMap.ext fun _ ↦ LinearEquiv.dualMap_apply _ _ _)
 
 /-- **The determinant line of `T` in de Rham cohomology**: the identification
 `det (ker T) ⊗ (det (coker T))^* ≃ det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*` for the abelian deformation
@@ -232,7 +231,7 @@ theorem abelianDeformationDeRhamDetLineEquiv_detLineEquivOfIsCompl_symm_tmul
         (ψ ∘ₗ (LinearEquiv.detLineCongr (harmonicDeformationTargetEquiv o)).symm.toLinearMap) := by
   rw [abelianDeformationDeRhamDetLineEquiv_def, LinearEquiv.trans_apply,
     LinearEquiv.apply_symm_apply, TensorProduct.congr_tmul]
-  rfl
+  exact congrArg _ (LinearMap.ext fun _ ↦ LinearEquiv.dualMap_apply _ _ _)
 
 /-- **The rescaling from `δ₀` to `T` in de Rham cohomology.** Read on
 `det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*`, the transport of determinant lines along the positive target
