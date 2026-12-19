@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
@@ -16,6 +18,7 @@ import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
@@ -48,6 +51,8 @@ The normed structure on matrices is Mathlib's `L∞` operator norm, available th
 * `ContinuousLinearMap.contDiff_det`: the determinant of a continuous linear endomorphism
   of a normed space is smooth over a complete field (it is the constant `1` in infinite
   dimension).
+* `ContinuousLinearMap.exists_pos_abs_sqrt_det_sub_one_le`: the deviation of the square root
+  of the determinant from one is bounded by the operator-norm deviation from the identity.
 * `ContinuousLinearMap.contDiff_coordDet`: the determinant `ContinuousLinearMap.coordDet` of an
   operator between finite-dimensional spaces of equal rank is smooth in the operator.
 * `ContinuousLinearMap.hasFDerivAt_det_one`, `ContinuousLinearMap.hasFDerivAt_det_of_comp_eq_one`:
@@ -250,6 +255,27 @@ theorem contDiff_det {r : ℕ∞ω} :
   have h := Matrix.contDiff_det (r := r).comp (toMatrixCLM (Module.finBasis 𝕜 E)).contDiff
   convert h using 2 with f
   exact (det_toMatrixCLM _ f).symm
+
+/-- Near the identity on a real normed space, the square root of the determinant differs from
+one by at most a constant times the operator-norm distance from the identity. -/
+theorem exists_pos_abs_sqrt_det_sub_one_le (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] :
+    ∃ ε₀ C : ℝ, 0 < ε₀ ∧ 0 < C ∧ ∀ L : F →L[ℝ] F, ‖L - 1‖ ≤ ε₀ →
+      |√L.det - 1| ≤ C * ‖L - 1‖ := by
+  have hdet₁ : (1 : F →L[ℝ] F).det = 1 := by
+    rw [one_def, ContinuousLinearMap.det, coe_id, LinearMap.det_id]
+  have hdiff : ContDiffAt ℝ 1 (fun L : F →L[ℝ] F ↦ √L.det) 1 :=
+    (Real.contDiffAt_sqrt (hdet₁.trans_ne one_ne_zero)).comp _ contDiff_det.contDiffAt
+  obtain ⟨K, U, hU, hLip⟩ := hdiff.exists_lipschitzOnWith
+  obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.mp hU
+  refine ⟨ρ / 2, (K : ℝ) + 1, half_pos hρ, add_pos_of_nonneg_of_pos K.coe_nonneg zero_lt_one,
+    fun L hL ↦ ?_⟩
+  have hLU : L ∈ U := hball (by
+    simpa only [Metric.mem_ball, dist_eq_norm] using hL.trans_lt (half_lt_self hρ))
+  have h1U : (1 : F →L[ℝ] F) ∈ U := hball (Metric.mem_ball_self hρ)
+  have h : |√L.det - 1| ≤ (K : ℝ) * ‖L - 1‖ := by
+    simpa only [dist_eq_norm, hdet₁, Real.sqrt_one, Real.norm_eq_abs] using
+      hLip.dist_le_mul L hLU 1 h1U
+  exact h.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _))
 
 omit [FiniteDimensional 𝕜 E] in
 /-- The coordinate determinant `ContinuousLinearMap.coordDet` of operators `F₁ → F'` is a
