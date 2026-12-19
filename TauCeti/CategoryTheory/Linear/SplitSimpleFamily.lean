@@ -12,7 +12,6 @@ public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
-public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
@@ -251,18 +250,12 @@ theorem ofMap (H : C ⥤ D) [H.Linear R] [H.Full] [H.Faithful]
   let : H.Additive := Functor.additive_of_iso H.toEssImageCompι
   refine { bijective_algebraMap := ?_, homOrthogonal := ?_, exists_iso_biproduct := ?_ }
   · intro i
-    let l := (End.linearEquiv (R := R) (X := S i)).trans
-      ((H.homLinearEquiv R (S i) (S i)).trans
-        (End.linearEquiv (R := R) (X := H.obj (S i))).symm)
-    have hl (r : R) : l (algebraMap R (End (S i)) r) =
-        algebraMap R (End (H.obj (S i))) r := by
-      apply End.ext
-      simp [l, End.algebraMap_asHom]
-    have hi (r : R) : l.symm (algebraMap R (End (H.obj (S i))) r) =
-        algebraMap R (End (S i)) r := by
-      apply l.injective
-      rw [l.apply_symm_apply, hl]
-    simpa only [Function.comp_def, hi] using l.symm.bijective.comp (hT.bijective_algebraMap i)
+    have hm : Function.Bijective (H.mapEndAlgHom R (S i)) :=
+      (H.mapEndAlgHom_bijective_iff R _).2 ⟨H.map_injective, H.map_surjective⟩
+    refine (hm.of_comp_iff' _).1 ?_
+    convert hT.bijective_algebraMap i using 1
+    funext r
+    exact (H.mapEndAlgHom R (S i)).commutes r
   · intro i j hij
     exact ⟨fun f g ↦ H.map_injective ((hT.homOrthogonal hij).elim _ _)⟩
   · intro X
