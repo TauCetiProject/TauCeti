@@ -210,11 +210,17 @@ infinite field it is `1`, since `Nat.card K = 0`. -/
 noncomputable def finiteArfInvariant (Q : QuadraticForm K V) : ZMod 2 :=
   if Nat.card V < Nat.card K * Nat.card {v : V // Q v = 0} then 0 else 1
 
+/-- The defining equation of `QuadraticMap.finiteArfInvariant`. -/
+theorem finiteArfInvariant_def (Q : QuadraticForm K V) :
+    Q.finiteArfInvariant =
+      if Nat.card V < Nat.card K * Nat.card {v : V // Q v = 0} then 0 else 1 :=
+  (rfl)
+
 /-- `Q.finiteArfInvariant = 0` exactly when `Nat.card K` times the number of zeros of `Q` exceeds
 `Nat.card V`. -/
 theorem finiteArfInvariant_eq_zero_iff {Q : QuadraticForm K V} :
     Q.finiteArfInvariant = 0 ↔ Nat.card V < Nat.card K * Nat.card {v : V // Q v = 0} := by
-  unfold finiteArfInvariant
+  rw [finiteArfInvariant_def]
   split_ifs with h <;> simp [h]
 
 /-- `Q.finiteArfInvariant = 1` exactly when `Nat.card K` times the number of zeros of `Q` is at
@@ -230,7 +236,7 @@ theorem IsometryEquiv.finiteArfInvariant_eq {Q₁ : QuadraticForm K V} {Q₂ : Q
   have hzero : Nat.card {v : V // Q₁ v = 0} = Nat.card {w : W // Q₂ w = 0} :=
     Nat.card_congr (e.toEquiv.subtypeEquiv fun v ↦ by
       rw [LinearEquiv.coe_toEquiv, IsometryEquiv.coe_toLinearEquiv, e.map_app])
-  rw [finiteArfInvariant, finiteArfInvariant, Nat.card_congr e.toEquiv, hzero]
+  rw [finiteArfInvariant_def, finiteArfInvariant_def, Nat.card_congr e.toEquiv, hzero]
 
 /-- Equivalent quadratic forms have the same Arf invariant by majority vote. -/
 theorem Equivalent.finiteArfInvariant_eq {Q₁ : QuadraticForm K V} {Q₂ : QuadraticForm K W}

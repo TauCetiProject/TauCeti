@@ -319,15 +319,11 @@ does not change its trace Gauss sum. -/
 theorem traceGaussSum_smul [Finite k] [Fintype V] {c : k} (hc : c ≠ 0) (Q : QuadraticForm k V) :
     (c • Q).traceGaussSum = Q.traceGaussSum := by
   -- Write `c = d ^ 2`; then `(c • Q) v = Q (d • v)`, and `v ↦ d • v` is a bijection of `V`.
-  set d := (frobeniusEquiv k 2).symm c
-  have hd : d * d = c := (pow_two d).symm.trans (frobeniusEquiv_symm_pow_p k 2 c)
-  have hd0 : d ≠ 0 := by
-    rintro h
-    rw [h, zero_mul] at hd
-    exact hc hd.symm
+  obtain ⟨d, rfl⟩ := isSquare_of_charTwo' c
+  have hd0 : d ≠ 0 := left_ne_zero_of_mul hc
   rw [traceGaussSum_def, traceGaussSum_def]
   refine Fintype.sum_bijective _ (LinearEquiv.smulOfNeZero k V d hd0).bijective _ _ fun v ↦ ?_
-  rw [LinearEquiv.smulOfNeZero_apply, QuadraticMap.map_smul, hd, smul_apply]
+  rw [LinearEquiv.smulOfNeZero_apply, QuadraticMap.map_smul, smul_apply]
 
 /-- **Gauss-sum formula for the absolute-trace Arf invariant.** For a quadratic form `Q` on a
 space `V` of dimension `2 * m` over a finite field `k` of characteristic two, with nondegenerate
