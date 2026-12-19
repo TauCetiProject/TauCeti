@@ -106,7 +106,7 @@ theorem localOperatorDualCLM_hodgeLaplacianSection_testPairing_adjointComp_weakE
         (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M 0)) =
       testPairing ((weakExtDeriv o hl).adjointComp u) := by
   revert u
-  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl hl']
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl']
   simpa only [wittenLaplacianSection_zero] using
     localOperatorDualCLM_wittenLaplacianSection_testPairing o 0 0 hl'
 
@@ -116,7 +116,7 @@ theorem isLocallySobolevAt_two_testPairing_adjointComp_weakExtDeriv (hl : 0 + 1 
     (u : (weakExtDeriv o hl).adjointComp.domain) (x : M) :
     BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M 0)) x := by
   revert u
-  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl (by omega)]
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 (by omega : 0 + (l + 1) = m)]
   exact fun u ↦ isLocallySobolevAt_two_testPairing_wittenLaplacian o 0 0 _ u x
 
 /-! ### Compact resolvent -/
@@ -126,7 +126,7 @@ Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth metric
 `m = l + 1`, the self-adjoint Hodge Laplacian `(d_w)† d_w` on `L²Ω⁰(M)` has compact resolvent. -/
 theorem hasCompactResolvent_adjointComp_weakExtDeriv [CompactSpace M] (hl : 0 + 1 + l = m) :
     (weakExtDeriv o hl).adjointComp.HasCompactResolvent := by
-  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl (by omega)]
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 (by omega : 0 + (l + 1) = m)]
   exact hasCompactResolvent_wittenLaplacian o 0 0 _
 
 /-- **The weakly closed `L²` functions form a finite-dimensional space.** On a compact oriented
@@ -150,7 +150,7 @@ theorem exists_toL2Form_eq_of_adjointComp_weakExtDeriv_eq_smul [CompactSpace M]
       toL2Form 𝓘(ℝ, CoordinateSpace n) M 0 (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M 0 f) = u ∧
         SmoothForm.hodgeLaplacian o (by omega : 0 + (l + 1) = m) f = c • f := by
   revert u
-  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl (by omega)]
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 (by omega : 0 + (l + 1) = m)]
   intro u hu
   simpa only [TauCeti.wittenLaplacian_zero] using
     exists_toL2Form_eq_of_wittenLaplacian_eq_smul o 0 0 _ hu
@@ -177,7 +177,7 @@ theorem exists_hilbertBasis_adjointComp_weakExtDeriv_eq_smul [CompactSpace M]
         toL2Form 𝓘(ℝ, CoordinateSpace n) M 0 (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M 0 f) =
             b i ∧
           SmoothForm.hodgeLaplacian o (by omega : 0 + (l + 1) = m) f = lam i • f := by
-  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl (by omega)]
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 (by omega : 0 + (l + 1) = m)]
   obtain ⟨s, b, lam, hb, hev, hlam, hfin, hsm⟩ :=
     exists_hilbertBasis_wittenLaplacian_eq_smul o 0 0 (by omega : 0 + (l + 1) = m)
   refine ⟨s, b, lam, hb, hev, hlam, hfin, fun i ↦ ?_⟩

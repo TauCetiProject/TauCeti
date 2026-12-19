@@ -538,13 +538,15 @@ theorem wittenLaplacian_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞�
 
 /-- **At `t = 0` the Witten Laplacian on `L²` functions is the Hodge Laplacian `(d_w)† d_w`**, in
 positive dimension. -/
+@[simp]
 theorem wittenLaplacian_zero_eq_adjointComp_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (hl : 0 + 1 + l = m) (hl' : 0 + (l + 1) = m) :
-    wittenLaplacian o f 0 hl' = (weakExtDeriv o hl).adjointComp := by
+    (f : C^∞⟮I, M; ℝ⟯) (hl : 0 + (l + 1) = m) :
+    wittenLaplacian o f 0 hl = (weakExtDeriv o (by omega : 0 + 1 + l = m)).adjointComp := by
   rw [wittenLaplacian_zero_add_one, weakWittenExtDeriv_zero]
 
 /-- **At `t = 0` the Witten Laplacian on `L²` top forms is the Hodge Laplacian
 `(d*_w)† d*_w`.** -/
+@[simp]
 theorem wittenLaplacian_zero_eq_adjointComp_weakCodifferential
     (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (hk : k + 1 + 0 = m) :
     wittenLaplacian o f 0 hk = (weakCodifferential I M k).adjointComp := by
