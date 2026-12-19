@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Bialgebra.DirectLimit
+import TauCeti.Algebra.Colimit.DirectLimit
 
 /-!
 # Directed colimits of comodule algebras
@@ -104,9 +105,9 @@ private theorem directLimitCoact_mk_eq_algebraMap (i : ι) (x : A i) :
     directLimitCoact f g hg ⟦⟨i, x⟩⟧ =
       Algebra.TensorProduct.map (DirectLimit.Algebra.of A g i) (DirectLimit.Algebra.of H f i)
         (coact (R := R) (C := H i) x) := by
-  rw [directLimitCoact_mk, ← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map]
-  -- `DirectLimit.Module.of` and the linear map of `DirectLimit.Algebra.of` are both `x ↦ ⟦⟨i, x⟩⟧`.
-  rfl
+  rw [directLimitCoact_mk, ← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    DirectLimit.Algebra.toLinearMap_of, DirectLimit.Algebra.toLinearMap_of,
+    TensorProduct.AlgebraTensorModule.map_eq]
 
 /-- A directed colimit of comodule algebras is a comodule algebra over the colimit of the
 bialgebras. -/
@@ -115,22 +116,21 @@ noncomputable def directLimit : ComoduleAlgebra R (DirectLimit H f) (DirectLimit
   coact := directLimitCoact f g hg
   coassoc := by
     refine DirectLimit.Module.hom_ext fun i ↦ ?_
-    have h : comul ∘ₗ DirectLimit.Module.of R ι H f i =
-        TensorProduct.map (DirectLimit.Module.of R ι H f i) (DirectLimit.Module.of R ι H f i) ∘ₗ
-          comul := LinearMap.ext (DirectLimit.comul_mk f i)
+    -- On the stage `i`, replace both coactions of the colimit by the coaction of `A i`.
     rw [LinearMap.comp_assoc, LinearMap.comp_assoc, LinearMap.comp_assoc,
       directLimitCoact_comp_of, ← LinearMap.comp_assoc _ _ (LinearMap.rTensor _ _),
-      LinearMap.rTensor_comp_map, directLimitCoact_comp_of, ← LinearMap.map_comp_rTensor,
-      LinearMap.comp_assoc, ← LinearMap.comp_assoc, ← TensorProduct.map_map_comp_assoc_eq,
-      LinearMap.comp_assoc, Comodule.coassoc, ← LinearMap.comp_assoc, LinearMap.map_comp_lTensor,
-      ← h, ← LinearMap.lTensor_comp_map, LinearMap.comp_assoc]
+      LinearMap.rTensor_comp_map, directLimitCoact_comp_of]
+    -- Move the associator past the maps to the colimits, and use the law for `A i`.
+    rw [← LinearMap.map_comp_rTensor, LinearMap.comp_assoc, ← LinearMap.comp_assoc,
+      ← TensorProduct.map_map_comp_assoc_eq, LinearMap.comp_assoc, Comodule.coassoc]
+    -- Move the comultiplication of `H i` past the maps to the colimits.
+    rw [← LinearMap.comp_assoc, LinearMap.map_comp_lTensor, ← DirectLimit.comul_comp_of,
+      ← LinearMap.lTensor_comp_map, LinearMap.comp_assoc]
   lTensor_counit_comp_coact := by
     refine DirectLimit.Module.hom_ext fun i ↦ ?_
-    have h : counit ∘ₗ DirectLimit.Module.of R ι H f i = counit :=
-      LinearMap.ext (DirectLimit.counit_mk f i)
     rw [LinearMap.comp_assoc, directLimitCoact_comp_of, ← LinearMap.comp_assoc,
-      LinearMap.lTensor_comp_map, h, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_assoc,
-      Comodule.lTensor_counit_comp_coact]
+      LinearMap.lTensor_comp_map, DirectLimit.counit_comp_of, ← LinearMap.rTensor_comp_lTensor,
+      LinearMap.comp_assoc, Comodule.lTensor_counit_comp_coact]
     ext
     simp
   coact_one := by
