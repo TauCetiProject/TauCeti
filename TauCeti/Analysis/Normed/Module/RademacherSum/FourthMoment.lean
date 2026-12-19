@@ -14,12 +14,12 @@ import Mathlib.Analysis.SpecificLimits.Basic
 The fourth power of the fourth moment of a real scalar Rademacher sum with coefficients
 `aᵢ` is `3 (∑ aᵢ²)² - 2 ∑ aᵢ⁴`, that is, three times the fourth power of its second
 moment minus twice the sum of the fourth powers of its coefficients.
-For equal coefficients normalized by the square root of their number, this gives
-fourth moment `3 - 2 / n` and second moment one.
+For `n > 0` equal scalar coefficients normalized by the square root of their number,
+this gives fourth power of the fourth moment `3 - 2 / n` and second moment one.
 
 Consequently every uniform fourth-to-second Rademacher moment multiplier, even on
-one fixed nonzero real normed space, has fourth power at least three. These examples
-supply the lower bound in the sharp fourth-to-second comparison.
+one fixed real seminormed space with nontrivial topology, has fourth power at least
+three. These examples supply the lower bound in the sharp fourth-to-second comparison.
 
 The scalar calculation reuses the noncommutative pairing expansion
 `TauCeti.sum_sum_units_smul_mul_self_mul_mul_self`.
@@ -37,7 +37,7 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- The exact fourth moment of a finite real scalar Rademacher sum. -/
+/-- The exact fourth power of the fourth moment of a finite real scalar Rademacher sum. -/
 theorem rademacherMoment_four_pow {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ι → ℝ) :
     rademacherMoment 4 a ^ 4 = 3 * (∑ i, a i ^ 2) ^ 2 - 2 * ∑ i, a i ^ 4 := by
   have h := sum_sum_units_smul_mul_self_mul_mul_self a
@@ -55,8 +55,8 @@ theorem rademacherMoment_four_pow {ι : Type*} [Fintype ι] [DecidableEq ι] (a 
   simp [nsmul_eq_mul, ← sq, (by decide : Even 4).pow_abs]
   ring
 
-/-- Equal vector coefficients have an exact fourth moment depending only on their number
-and the norm of the common vector. -/
+/-- The fourth power of the fourth moment for equal vector coefficients depends only on
+their number and the norm of the common vector. -/
 theorem rademacherMoment_four_const_pow {ι E : Type*} [Fintype ι] [DecidableEq ι]
     [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : E) :
     rademacherMoment 4 (fun _ : ι ↦ x) ^ 4 =
@@ -66,7 +66,7 @@ theorem rademacherMoment_four_const_pow {ι E : Type*} [Fintype ι] [DecidableEq
   rw [h, mul_pow, rademacherMoment_four_pow]
   simp
 
-/-- The fourth moment of `n` equal coefficients divided by `√n` is `3 - 2/n`,
+/-- The fourth power of the fourth moment of `n` equal coefficients divided by `√n` is `3 - 2/n`,
 multiplied by the fourth power of the vector's norm. -/
 theorem rademacherMoment_four_inv_sqrt_smul_const_pow {E : Type*}
     [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : E) {n : ℕ} (hn : 0 < n) :
@@ -91,8 +91,8 @@ theorem rademacherMoment_two_inv_sqrt_smul_const {E : Type*}
   rw [rademacherMoment_two, rademacherSecondMoment_const, Fintype.card_fin, norm_smul, norm_inv,
     Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_inv_cancel_left₀ (by positivity)]
 
-/-- The fourth moments of normalized equal-coefficient sign sums converge to the scalar
-Gaussian fourth moment, times the fourth power of the vector's norm. -/
+/-- The fourth powers of the fourth moments of normalized equal-coefficient sign sums
+converge to three times the fourth power of the vector's norm. -/
 theorem tendsto_rademacherMoment_four_inv_sqrt_smul_const_pow {E : Type*}
     [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : E) :
     Tendsto (fun n : ℕ ↦
