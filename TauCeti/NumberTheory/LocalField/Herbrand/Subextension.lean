@@ -365,6 +365,18 @@ theorem index_lowerRamificationGroup_one_sup_embeddingSubgroup :
       (Nat.mul_pos (inertiaDegree_pos (K := L) (L := M)) (tameRamificationIndex_pos L M))
       (by linear_combination hmul))
 
+/-- On `(0, φ_{M/K}(1)]`, `G^u = G_1`, so the orbit count is
+`inertiaDegree K L * tameRamificationIndex K L`. -/
+theorem embeddingOrbitCount_of_mem_Ioc_herbrand_one {u : RamificationIndexDomain}
+    (hu₁ : (0 : ℝ) < u) (hu₂ : u ≤ herbrand K M ⟨1, by norm_num⟩) :
+    embeddingOrbitCount K L M u = inertiaDegree K L * tameRamificationIndex K L := by
+  have h₀ : herbrand K M ⟨((0 : ℕ) : ℝ), Nat.cast_mem_ramificationIndexDomain 0⟩ < u := by
+    rw [herbrand_of_coe_le_zero K M (by simp)]
+    exact Subtype.mk_lt_mk.2 (by simpa using hu₁)
+  rw [embeddingOrbitCount_def,
+    upperRamificationGroup_eq_of_herbrand_lt_of_le K M h₀ (by simpa using hu₂)]
+  simp
+
 /-- The relative index `[G_1 H : H]` equals `p ^ wildRamificationExponent K L`, where `p` is the
 residue characteristic of `K`. -/
 theorem relIndex_embeddingSubgroup_lowerRamificationGroup_one :
@@ -523,7 +535,7 @@ private theorem exists_gt_forall_upperRamificationGroup_eq_of_ne_succ
 
 /-- Right-hand jump formula for `embeddingOrbitCount` at `u > 0`: immediately past `u`, the orbit
 count multiplies by `p ^ ((artinSlopeList K L M).count ((u : ℝ) + 1))`. -/
-private theorem exists_gt_forall_embeddingOrbitCount_eq_mul_pow_count
+theorem exists_gt_forall_embeddingOrbitCount_eq_mul_pow_count
     {u : RamificationIndexDomain} (hu : (0 : ℝ) < u) :
     ∃ w : RamificationIndexDomain, u < w ∧ ∀ v : RamificationIndexDomain, u < v → v ≤ w →
       embeddingOrbitCount K L M v = embeddingOrbitCount K L M u *
