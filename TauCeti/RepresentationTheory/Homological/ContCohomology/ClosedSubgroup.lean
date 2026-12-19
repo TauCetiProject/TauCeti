@@ -83,8 +83,8 @@ variable {X : TopRep k G}
 /-! ### Restriction on the coinduced resolution
 
 The restriction of a homogeneous cochain to a subgroup `S` is, on the coinduced resolution,
-`ContinuousCohomology.resolutionMap` along the inclusion of `S` with the identity of the
-coefficients: it reads the iterated map `C(G, C(G, …, X))` on tuples from `S`, so it vanishes
+`TauCeti.ContinuousCohomology.resolutionResMap` along the inclusion of `S` with the identity of
+the coefficients: it reads the iterated map `C(G, C(G, …, X))` on tuples from `S`, so it vanishes
 exactly when the cochain does (`ResolutionVanishesOn`). -/
 
 /-- The restriction of an element of the coinduced resolution to a subgroup `S` is zero exactly

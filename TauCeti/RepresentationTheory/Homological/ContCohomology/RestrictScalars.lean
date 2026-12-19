@@ -90,7 +90,7 @@ what lets every result of the first kind be applied to coefficients of the secon
   corresponding statements for the cochains and the cocycles.
 * `TauCeti.ContCohomology.map_comp_restrictScalarsIntIso_hom_of_hom`: the isomorphism is also
   natural with respect to the simultaneous change of group and coefficients
-  `ContinuousCohomology.map phi f` along a continuous homomorphism `phi : H →ₜ* G`, with the
+  `ContinuousCohomology.resMap phi f` along a continuous homomorphism `phi : H →ₜ* G`, with the
   scalar-restricted coefficient map `TopRep.resRestrictScalarsIntMap phi f`. This is what
   transfers statements about change-of-group maps, such as Shapiro's lemma, from discrete
   `ℤ`-modules to coefficients over an arbitrary ring.

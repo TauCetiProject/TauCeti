@@ -116,8 +116,7 @@ theorem coe_detLineFstEquiv_tmul (w : Fin (finrank K (ker (fst K N V))) → ker 
   rw [detLineFstEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul, TensorProduct.rid_tmul,
     LinearEquiv.detLineCongr_ιMulti, SetLike.val_smul, exteriorPower.ιMulti_apply_coe,
     ← Function.comp_assoc, TauCeti.ExteriorAlgebra.ιMulti_comp_cast, he]
-  simp [ringLmapEquivSelf_apply, Function.comp_def]
-  rfl
+  simp [ringLmapEquivSelf_apply, Function.comp_def, -LinearMap.ker_fst]
 
 end Fst
 
