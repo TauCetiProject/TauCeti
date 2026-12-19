@@ -275,11 +275,15 @@ private theorem rankTwoDatum_coreConditions {x : ℝ} (hx : x ≠ 0) {h : ℝ} {
       mul_diagonal_pow_three := by
         rw [hp, rankTwoDatum_S, htw, diagonal_fin_two]
         ext i j
-        fin_cases i <;> fin_cases j <;> simp [pow_succ]
-        · linear_combination (-(x : ℂ) ^ 2) * hQ
-        · linear_combination ((x : ℂ) * θ) * hQ
-        · linear_combination (x : ℂ) * hQ
-        · linear_combination (-(θ + x ^ 2 + 1)) * hQ }
+        fin_cases i <;> fin_cases j
+        · simp [pow_succ]
+          linear_combination (-(x : ℂ) ^ 2) * hQ
+        · simp [pow_succ]
+          linear_combination ((x : ℂ) * θ) * hQ
+        · simp [pow_succ]
+          linear_combination (x : ℂ) * hQ
+        · simp [pow_succ]
+          linear_combination (-(θ + x ^ 2 + 1)) * hQ }
 
 /-- `rankTwoDatum x h` with a real `x ≠ 0` satisfies the three rank-two conditions when its twist
 `θ = exp (2πih)` is a root of unity with `θ + θ⁻¹ = -m x`, where `x ^ 2 - 1 = m x`. -/
@@ -295,18 +299,22 @@ private theorem rankTwoDatum_conditions {x : ℝ} (hx : x ≠ 0) {m : ℕ} (hm :
     exact exp_ne_zero _
   set θ := (rankTwoDatum x h).twists 1 with hθdef
   have hmC : (x : ℂ) ^ 2 - 1 = m * x := by exact_mod_cast hm
+  have hm' : ((x : ℂ) ^ 2 - 1) / x = m := by
+    rw [hmC, mul_div_cancel_right₀ _ (ofReal_ne_zero.2 hx)]
   have hθq : θ ^ 2 - -(m * x : ℂ) * θ + 1 = 0 :=
     TauCeti.sq_sub_mul_add_one_eq_zero_iff.2 ⟨hθ0, hθ.symm⟩
   refine ⟨⟨N, hN, rankTwoDatum_coreConditions hx hθN (by linear_combination hθq + θ * hmC)⟩,
     ![![![1, 0], ![0, 1]], ![![0, 1], ![1, m]]], fun i j k => ?_,
     (NumericalInput.sourceBalancing_iff _ _).2 fun i j => ?_⟩
   · rw [rankTwoDatum_S, verlinde_rankTwo hx]
-    fin_cases i <;> fin_cases j <;> fin_cases k <;> simp
-    field_simp
-    linear_combination hmC
+    fin_cases i <;> fin_cases j <;> fin_cases k <;> simp [hm']
   · rw [rankTwoDatum_twists, ← rankTwoDatum_twists_one x h, ← hθdef]
-    fin_cases i <;> fin_cases j <;> simp [Fin.sum_univ_two, hθ0]
-    linear_combination -hθq
+    fin_cases i <;> fin_cases j
+    · simp
+    · simp [hθ0]
+    · simp [hθ0]
+    · simp [Fin.sum_univ_two, hθ0]
+      linear_combination -hθq
 
 /-! ### The classification -/
 
@@ -356,13 +364,12 @@ private theorem exists_eq_rankTwoDatum {a : NumericalInput 2} {N : ℕ} (hN : 0 
   have hx : a.S 0 1 = x := by simp [hS]
   have h11 : a.S 1 1 = -1 := by simp [hS]
   -- the Verlinde coefficients `N₁₁⁰ = 1` and `N₁₁¹ = (x ^ 2 - 1) / x`
-  have hv : ∀ k, (n 1 1 k : ℂ) = _ := fun k => (hn 1 1 k).symm.trans
-    (by rw [hS, verlinde_rankTwo hx0])
-  have hn0 : (n 1 1 0 : ℂ) = 1 := by simpa using hv 0
+  have hn0 : (n 1 1 0 : ℂ) = 1 := by
+    rw [← hn, hS, verlinde_rankTwo hx0]
+    simp
   have hm : (x : ℂ) ^ 2 - 1 = n 1 1 1 * x := by
-    have := hv 1
-    simp only [Fin.isValue, cons_val_one, cons_val_zero] at this
-    rw [this]
+    rw [← hn, hS, verlinde_rankTwo hx0]
+    simp only [Fin.isValue, cons_val_one, cons_val_zero]
     field_simp
   have hθN : a.twists 1 ^ N = 1 := ha.twists_pow 1
   have hθ0 : a.twists 1 ≠ 0 := fun h => by simp [h, hN.ne'] at hθN
