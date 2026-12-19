@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.Basic
+public import TauCeti.Analysis.Normed.Module.GaussianSum.ComplexCovariance
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Probability.CentralLimitTheorem
@@ -29,7 +30,9 @@ moment of the block sums converges to the corresponding moment of the Gaussian s
 Consequently every moment comparison that holds for all finite Rademacher sums in a fixed space
 holds with the same constant for all finite Gaussian sums in that space. With Kahane's inequality
 this gives the Gaussian Kahane–Khintchine inequality with the Rademacher constant, at every pair of
-positive finite exponents.
+positive finite exponents. A sum with independent standard circular Gaussian coefficients in a
+complex normed space is a real Gaussian sum of twice as many vectors in the underlying real space,
+so both conclusions hold for circular Gaussian sums with the same constants.
 
 ## Main results
 
@@ -43,6 +46,9 @@ positive finite exponents.
   `G_q(x) ≤ kahaneConst p q * G_p(x)` for `0 < p, q < ∞`.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul`:
   the same comparison on any realization of independent standard real Gaussian coefficients.
+* `TauCeti.eLpNorm_complexGaussianSum_le_mul_of_rademacherMoment_le`,
+  `TauCeti.eLpNorm_complexGaussianSum_le_kahaneConst_mul`: the same two results for circular
+  Gaussian sums in a complex normed space.
 
 ## Implementation notes
 
@@ -53,7 +59,9 @@ the normalized row sums. The realization identity
 `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_eq_ofReal_rademacherMoment` identifies their moments
 with `TauCeti.rademacherMoment`, and `TauCeti.tendsto_lintegral_of_rpow_bound` turns the uniform
 moment bound from Kahane's inequality `TauCeti.rademacherMoment_le_kahaneConst_mul` into
-convergence of moments.
+convergence of moments. The circular case reduces to the real one through the identity in law
+`TauCeti.identDistrib_complexGaussianSum_real` with the real Gaussian sum of
+`TauCeti.circularRealFamily`.
 
 ## References
 
@@ -290,6 +298,46 @@ theorem eLpNorm_gaussianSumCLM_le_kahaneConst_mul {p q : ℝ} (hp : 0 < p) (x : 
   simpa only [ENNReal.ofReal_coe_nnreal] using
     eLpNorm_gaussianSumCLM_le_mul_of_rademacherMoment_le hp
       (fun _ y ↦ rademacherMoment_le_kahaneConst_mul hp hq y) x
+
+/-! ### Circular Gaussian sums -/
+
+section Circular
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- **Rademacher moment comparisons transfer to circular Gaussian sums.** Let `0 < p`. If
+`R_q(y) ≤ C R_p(y)` for every finite family `y` in a complex normed space `F`, then the same
+comparison holds with the same constant for the moments of every finite sum in `F` with
+independent standard circular Gaussian coefficients. -/
+theorem eLpNorm_complexGaussianSum_le_mul_of_rademacherMoment_le {p q : ℝ} (hp : 0 < p)
+    {C : ℝ} (h : ∀ (n : ℕ) (y : Fin n → F), rademacherMoment q y ≤ C * rademacherMoment p y)
+    (x : ι → F) :
+    eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) (.ofReal q)
+        (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) ≤
+      ENNReal.ofReal C * eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) (.ofReal p)
+        (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) := by
+  borelize F
+  -- A circular Gaussian sum is the real Gaussian sum of `circularRealFamily x`.
+  rw [(identDistrib_complexGaussianSum_real x).eLpNorm_eq,
+    (identDistrib_complexGaussianSum_real x).eLpNorm_eq]
+  exact eLpNorm_gaussianSumCLM_le_mul_of_rademacherMoment_le hp h _
+
+/-- **The circular Gaussian Kahane–Khintchine inequality.** For `0 < p` and `0 < q < ∞`, the
+`q`-th moment of a finite sum with independent standard circular Gaussian coefficients in a
+complex normed space is at most `kahaneConst p q` times its `p`-th moment. The constant depends
+neither on the space nor on the number of summands. For `q ≤ 0` the left side is the trivial
+zero-exponent seminorm. -/
+theorem eLpNorm_complexGaussianSum_le_kahaneConst_mul {p q : ℝ} (hp : 0 < p) (x : ι → F) :
+    eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) (.ofReal q)
+        (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) ≤
+      kahaneConst p q * eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) (.ofReal p)
+        (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) := by
+  borelize F
+  rw [(identDistrib_complexGaussianSum_real x).eLpNorm_eq,
+    (identDistrib_complexGaussianSum_real x).eLpNorm_eq]
+  exact eLpNorm_gaussianSumCLM_le_kahaneConst_mul hp _
+
+end Circular
 
 end TauCeti
 
