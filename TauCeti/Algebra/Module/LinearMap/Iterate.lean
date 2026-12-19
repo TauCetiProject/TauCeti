@@ -29,16 +29,13 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
 * `LinearMap.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ` for a semilinear map
   `φ`.
 
+* `TauCeti.iterate_smul_apply_eq_twistedNorm_smul`: the same formula for a function `φ` that is
+  equivariant along an endomorphism of a monoid.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
 * `TauCeti.iterate_map_rat_smul`: the iterates of an additive map between `ℚ`-modules preserve
   rational scalar multiplication.
-
-## References
-
-* Kiran S. Kedlaya, *Slope filtrations revisited*, Documenta Mathematicae 10 (2005),
-  Definition 3.2.1, for the iterates of a scalar multiple.
 -/
 
 public section
@@ -67,6 +64,18 @@ theorem iterate_map_rat_smul [AddCommGroup M] [Module ℚ M] [AddMonoidHomClass 
   induction n with
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', ih, map_rat_smul, Function.iterate_succ_apply']
+
+/-- Let `φ` be a function on a set with an action of a monoid `E`, with `φ (a • v) = σ a • φ v` for
+an endomorphism `σ` of `E`. The `n`-th iterate of `c • φ` is the `n`-th iterate of `φ` scaled by the
+twisted norm `c * σ c * ⋯ * σ^(n - 1) c`. The monoid need not be commutative. -/
+theorem iterate_smul_apply_eq_twistedNorm_smul {E V : Type*} [Monoid E] [MulAction E V]
+    (σ : E →* E) {φ : V → V} (hφ : ∀ (a : E) (v : V), φ (a • v) = σ a • φ v) (c : E) (n : ℕ)
+    (v : V) : (c • φ)^[n] v = σ.twistedNorm n c • φ^[n] v := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', ih, Pi.smul_apply, hφ, smul_smul,
+      MonoidHom.twistedNorm_succ]
 
 end TauCeti
 
@@ -108,11 +117,7 @@ scaled by the twisted norm `c * σ c * ⋯ * σ^(n - 1) c`. -/
 theorem iterate_smul_apply_eq_twistedNorm_smul {E V : Type*} [CommSemiring E] [AddCommMonoid V]
     [Module E V] {σ : E →+* E} (φ : V →ₛₗ[σ] V) (c : E) (n : ℕ) (v : V) :
     (⇑(c • φ))^[n] v = (σ : E →* E).twistedNorm n c • φ^[n] v := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, map_smulₛₗ, LinearMap.smul_apply, smul_smul,
-      Function.iterate_succ_apply', MonoidHom.twistedNorm_succ, mul_comm]
-    rfl
+  simpa only [LinearMap.coe_smul] using
+    TauCeti.iterate_smul_apply_eq_twistedNorm_smul (σ : E →* E) (fun a x ↦ by simp) c n v
 
 end LinearMap
