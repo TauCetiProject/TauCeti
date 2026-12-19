@@ -118,17 +118,10 @@ private def correctedKt (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks 
 private theorem chartCoeff_sq_add_sq_ne_zero {z : ℝ × ℝ} (hz : z ∈ cappedDomain) :
     (chartCoeff z).1 ^ 2 + (chartCoeff z).2 ^ 2 ≠ 0 := by
   intro h
-  have hz' := mem_cappedDomain.1 hz
-  have hπ := Real.pi_pos
-  have h1 : z.1 - 1 = 0 := by
-    have : (2 * Real.pi * (z.1 - 1)) ^ 2 = 0 := by
-      simp only [chartCoeff, neg_sq] at h; nlinarith [sq_nonneg (2 * Real.pi * z.2)]
-    simpa [hπ.ne'] using this
-  have h2 : z.2 = 0 := by
-    have : (2 * Real.pi * z.2) ^ 2 = 0 := by
-      simp only [chartCoeff, neg_sq] at h; nlinarith [sq_nonneg (2 * Real.pi * (z.1 - 1))]
-    simpa [hπ.ne'] using this
-  exact hz' (Complex.ext (by simp; linarith) (by simp [h2]))
+  obtain ⟨h1, h2⟩ := sq_add_sq_eq_zero.mp h
+  simp only [chartCoeff, neg_eq_zero, mul_eq_zero, OfNat.ofNat_ne_zero, Real.pi_ne_zero,
+    false_or, sub_eq_zero] at h1 h2
+  exact mem_cappedDomain.1 hz (Complex.ext (by simp [h1]) (by simp [h2]))
 
 /-- Where the map solves the Floer equation, the correction vanishes. -/
 private theorem correction_eq_zero {z : ℝ × ℝ}
@@ -148,13 +141,11 @@ private theorem floerOperator_corrected_eq_zero {z : ℝ × ℝ} (hz : z ∈ cap
   refine h.trans ?_
   simp only [correction, LinearMap.coe_toContinuousLinearMap']
   set F := ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z
-  have hr : ((chartCoeff z).1 ^ 2 + (chartCoeff z).2 ^ 2)⁻¹ *
-      ((chartCoeff z).1 ^ 2 + (chartCoeff z).2 ^ 2) = 1 :=
-    inv_mul_cancel₀ (chartCoeff_sq_add_sq_ne_zero hz)
-  have hJJ : (J z (u z)).toLinearMap ((J z (u z)).toLinearMap F) = -F := (J z (u z)).apply_apply F
-  simp only [map_smul, map_sub, hJJ]
   -- `(a₁ + a₂ J) (a₁ F - a₂ J F) = (a₁² + a₂²) F`.
-  linear_combination (norm := module) (-hr) • F
+  have key := (J z (u z)).smul_add_smul_apply_smul_sub_smul (chartCoeff z).1 (chartCoeff z).2 F
+  rw [sub_sub, sub_eq_zero, map_smul, map_smul, smul_comm (chartCoeff z).1,
+    smul_comm (chartCoeff z).2, ← smul_add, key, smul_smul,
+    inv_mul_cancel₀ (chartCoeff_sq_add_sq_ne_zero hz), one_smul]
 
 /-- Off the set where the map fails the Floer equation, the corrected data are the data. -/
 private theorem correctedKs_eq {z : ℝ × ℝ}
