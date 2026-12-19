@@ -116,9 +116,8 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph_
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) u
     (lam⁻¹ • G) hu0
     (fun φ => by
-      simpa only [smul_zero, Pi.zero_apply, zero_mul, integral_zero, add_zero] using
-        energyFormH1_smul_coefficients_eq_of_eq (b := 0) (c := 0) (f := 0) lam⁻¹
-          (by simpa only [Pi.zero_apply, zero_mul, integral_zero, add_zero] using hu φ))
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
     (hG.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le] at key
 
