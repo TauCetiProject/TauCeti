@@ -13,9 +13,11 @@ public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 
 A polynomial presentation `TauCeti.RationalMapPresentation σ τ R` of an affine rational map from
 `σ → R` to `τ → R` consists of a common denominator `denom : MvPolynomial σ R` and numerators
-`num : τ → MvPolynomial σ R`. Over a field `K`, `RationalMapPresentation.dom` is the basic
-Zariski-open locus where `denom ≠ 0`, whose complement is Zariski-closed
-(`RationalMapPresentation.isClosed_compl_dom`). A zero denominator gives an empty domain.
+`num : τ → MvPolynomial σ R`. Over a semifield `K`, `RationalMapPresentation.dom` is the
+locus where the denominator does not vanish, and `RationalMapPresentation.eval` gives
+totalized evaluation. Over a field, the complement is a Zariski-closed zero locus
+(`RationalMapPresentation.isClosed_compl_dom` and `RationalMapPresentation.compl_dom_eq_zeroLocus`).
+A zero denominator gives an empty domain.
 Composition uses homogenized substitution via
 `MvPolynomial.homogenizeEquiv` and scales by `f.denom`. Over a semifield,
 `(g.comp f).dom = {x ∈ f.dom | f.eval x ∈ g.dom}`.
@@ -24,7 +26,7 @@ Composition uses homogenized substitution via
 
 * `TauCeti.RationalMapPresentation`: polynomial presentation `σ → τ` with common denominator.
 * `TauCeti.RationalMapPresentation.dom`, `TauCeti.RationalMapPresentation.eval`: domain and
-  evaluation over a field.
+  totalized evaluation over a semifield.
 * `TauCeti.RationalMapPresentation.id`, `TauCeti.RationalMapPresentation.comp`: identity and
   composition over a commutative semiring.
 -/
@@ -229,6 +231,7 @@ theorem eval_comp {σ τ υ K : Type*} [Semifield K] [Fintype υ]
   simp
 
 /-- Composing on the left with the identity preserves totalized evaluation. -/
+@[simp]
 theorem eval_id_comp {σ τ K : Type*} [Semifield K] [Fintype τ]
     (f : RationalMapPresentation σ τ K) (x : σ → K) :
     ((id τ K).comp f).eval x = f.eval x := by
