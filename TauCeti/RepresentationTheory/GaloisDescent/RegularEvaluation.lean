@@ -31,9 +31,12 @@ function `Pi.single g 1` to `φ g v`.
 ## Main results
 
 * `TauCeti.GaloisDescent.regularAct_apply`: the pointwise formula for `regularAct`.
-* `TauCeti.GaloisDescent.regularAct_linearCombination`: the evaluation map intertwines
+* `TauCeti.GaloisDescent.regularAct_one`, `regularAct_mul`, `regularAct_smul`: the laws of a
+  semilinear action.
+* `TauCeti.GaloisDescent.regularAct_single`: the action on the coordinate functions.
+* `TauCeti.GaloisDescent.linearCombination_regularAct`: the evaluation map intertwines
   `regularAct` with `φ`.
-* `TauCeti.GaloisDescent.surjective_linearCombination_of_isIrreducible`: if the only
+* `TauCeti.GaloisDescent.linearCombination_surjective_of_isIrreducible`: if the only
   invariant subspaces of `V` are `⊥` and `⊤`, and `v ≠ 0`, then the evaluation map at `v`
   is surjective.
 
@@ -43,46 +46,65 @@ function `Pi.single g 1` to `φ g v`.
   Section 4.2 and Lemma 4.3.2.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.GaloisDescent
 
 variable {G : Type*} [Group G]
 variable {K : Type*} [Semiring K] {V : Type*} [AddCommMonoid V] [Module K V]
 
-/-- The action of `g` on the regular semilinear representation `G → K`:
+/-- The action of `g` on the regular semilinear representation `G → K`, as an additive map:
 `regularAct σ g f h = σ g (f (g⁻¹ * h))`. -/
-def regularAct (σ : G → K →+* K) (g : G) (f : G → K) : G → K :=
-  fun h ↦ σ g (f (g⁻¹ * h))
+def regularAct (σ : G → K →+* K) (g : G) : (G → K) →+ (G → K) where
+  toFun f h := σ g (f (g⁻¹ * h))
+  map_zero' := funext fun _ ↦ map_zero (σ g)
+  map_add' _ _ := funext fun _ ↦ map_add (σ g) _ _
 
 /-- The pointwise formula for the regular semilinear action `regularAct σ g f`. -/
 @[simp]
 theorem regularAct_apply (σ : G → K →+* K) (g h : G) (f : G → K) :
     regularAct σ g f h = σ g (f (g⁻¹ * h)) :=
-  -- The unfolding of `regularAct` to its body holds by definition.
-  rfl
+  (rfl)
+
+/-- The identity of `G` acts as the identity if `σ 1` is the identity. -/
+theorem regularAct_one {σ : G → K →+* K} (hσ : σ 1 = RingHom.id K) :
+    regularAct σ 1 = AddMonoidHom.id (G → K) :=
+  AddMonoidHom.ext fun f ↦ funext fun h ↦ by simp [hσ]
+
+/-- The regular action of a product is the composite, if this holds for `σ`. -/
+theorem regularAct_mul {σ : G → K →+* K} {g h : G} (hσ : σ (g * h) = (σ g).comp (σ h)) :
+    regularAct σ (g * h) = (regularAct σ g).comp (regularAct σ h) :=
+  AddMonoidHom.ext fun f ↦ funext fun x ↦ by simp [hσ, mul_assoc]
+
+/-- The regular action of `g` is semilinear along `σ g`. -/
+theorem regularAct_smul (σ : G → K →+* K) (g : G) (c : K) (f : G → K) :
+    regularAct σ g (c • f) = σ g c • regularAct σ g f :=
+  funext fun h ↦ by simp
+
+/-- The regular action of `g` moves the coordinate function at `h` to the one at `g * h`. -/
+@[simp]
+theorem regularAct_single [DecidableEq G] (σ : G → K →+* K) (g h : G) (c : K) :
+    regularAct σ g (Pi.single h c) = Pi.single (g * h) (σ g c) := by
+  ext x
+  simp [Pi.single_apply, inv_mul_eq_iff_eq_mul, apply_ite (σ g)]
 
 /-- The evaluation map intertwines the regular action with `φ`:
 `Fintype.linearCombination K (fun h ↦ φ h v) (regularAct σ g f)` equals
 `φ g (Fintype.linearCombination K (fun h ↦ φ h v) f)`.
 The action `φ` is semilinear along `σ` and satisfies the composition law of `G`. -/
-theorem regularAct_linearCombination [Fintype G] (σ : G → K →+* K) (φ : G → V →+ V)
+theorem linearCombination_regularAct [Fintype G] (σ : G → K →+* K) (φ : G → V →+ V)
     (hsmul : ∀ (g : G) (c : K) (w : V), φ g (c • w) = σ g c • φ g w)
     (hmul : ∀ (g h : G) (w : V), φ (g * h) w = φ g (φ h w)) (v : V) (g : G)
     (f : G → K) :
     Fintype.linearCombination K (fun h ↦ φ h v) (regularAct σ g f) =
       φ g (Fintype.linearCombination K (fun h ↦ φ h v) f) := by
-  -- The two sums below are the unfolded forms of both sides, by definition.
-  have hsum := Fintype.sum_equiv (Equiv.mulLeft g⁻¹)
-    (fun h => σ g (f (g⁻¹ * h)) • φ h v) (fun h => φ g (f h • φ h v))
-    (fun x => by simp [hsmul, ← hmul, Equiv.coe_mulLeft])
-  -- Push `φ g` through the right sum, then match the two sums by `hsum`.
-  exact hsum.trans (map_sum (φ g) (fun h => f h • φ h v) Finset.univ).symm
+  simp only [Fintype.linearCombination_apply, map_sum, regularAct_apply]
+  exact Fintype.sum_equiv (Equiv.mulLeft g⁻¹) _ _ fun x ↦ by simp [hsmul, ← hmul]
 
 /-- If the only invariant subspaces of `V` are `⊥` and `⊤`, and `v ≠ 0`, then the
 evaluation map `Fintype.linearCombination K (fun h ↦ φ h v)` from `G → K` to `V`
 is surjective. -/
-theorem surjective_linearCombination_of_isIrreducible [Fintype G] (σ : G → K →+* K)
+theorem linearCombination_surjective_of_isIrreducible [Fintype G] (σ : G → K →+* K)
     (φ : G → V →+ V)
     (hsmul : ∀ (g : G) (c : K) (w : V), φ g (c • w) = σ g c • φ g w)
     (hmul : ∀ (g h : G) (w : V), φ (g * h) w = φ g (φ h w))
@@ -95,7 +117,7 @@ theorem surjective_linearCombination_of_isIrreducible [Fintype G] (σ : G → K 
   rw [← LinearMap.range_eq_top]
   refine (hirr _ ?_).resolve_left ?_
   · rintro g w ⟨x, rfl⟩
-    exact ⟨regularAct σ g x, regularAct_linearCombination σ φ hsmul hmul v g x⟩
+    exact ⟨regularAct σ g x, linearCombination_regularAct σ φ hsmul hmul v g x⟩
   · intro hbot
     apply hv
     have hone' : Fintype.linearCombination K (fun h ↦ φ h v)
