@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke.Marking
+import TauCeti.NumberTheory.ModularForms.Basic
 
 /-!
 # The Fricke weight factor on the quotient with its multiplicative marking
@@ -16,6 +17,12 @@ For `N ≥ 1`, `z ∈ ℍ` and an integer weight `k`, `UpperHalfPlane.apply_quot
 evaluates a weight-`k` rule `s` on the quotient of `(E_z, 1/N)` with its multiplicative marking
 evaluated at `exp(2πi/N)`. The result is `(-z)^(-k)` times its value on `(E_w, 1/N)`
 for `w = -1/(Nz)`.
+
+Let `f(τ)` be the value of `s` on `(E_τ, 1/N)`. The Fricke matrix has determinant `N`
+and denominator `Nz`, so its unnormalized weight-`k` slash sends `f` to
+`z ↦ N⁻¹ z^(-k) f(-1/(Nz))`. Thus
+`UpperHalfPlane.apply_quotientMarkingExactOrder_eq_mul_slash_frickeGL` expresses the quotient
+value as `(-1)^k N` times this slash at `z`.
 
 The quotient isogeny pulls the quotient's invariant differential back to `du`.
 The composite with the marked comparison to `E_w` pulls the standard differential
@@ -61,5 +68,24 @@ theorem apply_quotientMarkingExactOrder {k : ℤ} {s : exactOrder ℂ N → ℂ}
         (frickeGL ℝ N • z).pointedWeierstrassCurve_mem_exactOrder⟩ := by
   simpa only [Units.val_zpow_eq_zpow_val, val_frickeVariableChange_u, ← inv_neg, inv_zpow']
     using hs.apply_of_smul_eq (z.frickeVariableChange_smul_quotientMarkingExactOrder N)
+
+open scoped ModularForm in
+variable {N} in
+/-- For `N ≥ 1` and `k ∈ ℤ`, the value of a weight-`k` rule on the quotient of `(E_z, 1/N)`
+marked by the image of `exp(2πi/N)` under the multiplicative marking is `(-1)^k N` times
+the unnormalized Fricke slash of `τ ↦ s(E_τ, 1/N)` at `z`. -/
+theorem apply_quotientMarkingExactOrder_eq_mul_slash_frickeGL {k : ℤ} {s : exactOrder ℂ N → ℂ}
+    (hs : TauCeti.WeierstrassCurve.HasWeight k s) :
+    s (z.quotientMarkingExactOrder N) = (-1 : ℂ) ^ k * N *
+      ((fun τ : ℍ ↦ s ⟨τ.pointedWeierstrassCurve N, τ.pointedWeierstrassCurve_mem_exactOrder⟩)
+        ∣[k] frickeGL ℝ N) z := by
+  rw [z.apply_quotientMarkingExactOrder hs, ModularForm.slash_apply_of_det_pos k
+    (by rw [← Matrix.GeneralLinearGroup.val_det_apply]; exact val_det_frickeGL_pos),
+    abs_of_pos val_det_frickeGL_pos, val_det_frickeGL]
+  rw [neg_eq_neg_one_mul (z : ℂ), mul_zpow, ← inv_zpow' (-1 : ℂ), inv_neg_one]
+  simp only [denom, coe_frickeGL, Matrix.of_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
+    Complex.ofReal_zero, add_zero, Complex.ofReal_natCast, mul_zpow,
+    zpow_sub_one₀ (NeZero.ne (N : ℂ)), zpow_neg]
+  field_simp [NeZero.ne (N : ℂ)]
 
 end UpperHalfPlane

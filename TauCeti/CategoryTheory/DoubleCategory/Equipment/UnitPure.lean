@@ -19,9 +19,12 @@ A pseudo double category `D` is *unit-pure* when `(PseudoDoubleCategory.unit D).
 says equivalently that a globular cell between companions, or between conjoints, of parallel tight
 arrows exists only when the two arrows are equal, and is then unique
 (`TauCeti.full_unit_iff_companion`, `TauCeti.full_unit_iff_conjoint`). In particular, in a
-unit-pure equipment `f_! ≅ g_!` forces `f = g`, and every globular endomorphism of a companion or
-conjoint is the identity. A flat equipment is unit-pure iff a globular cell `f_! ⟶ g_!` forces
-`f = g` (`TauCeti.full_unit_iff_of_isFlat_companion`).
+unit-pure equipment `f_! ≅ g_!` forces `f = g`, and every globular cell between two companions or
+two conjoints of the same tight arrow is the canonical comparison
+(`TauCeti.globular_companion_eq_uniqueUpToIso_hom`,
+`TauCeti.globular_conjoint_eq_uniqueUpToIso_hom`); so every globular endomorphism of a
+companion or conjoint is the identity. A flat equipment is unit-pure iff a globular cell
+`f_! ⟶ g_!` forces `f = g` (`TauCeti.full_unit_iff_of_isFlat_companion`).
 
 In a unit-pure double category every inclusion is a monomorphism and every cover is an
 epimorphism of the tight category (`TauCeti.mono_of_isInclusion`, `TauCeti.epi_of_isCover`): if
@@ -89,6 +92,12 @@ theorem globular_companion_eq_cellId {a b : D} {f : a ⟶ b} (F : Companion f)
     (φ : Globular F.loose F.loose) : φ = cellId F.loose :=
   Subsingleton.elim _ _
 
+/-- In a unit-pure pseudo double category, every globular cell between two companions of the same
+tight arrow is their canonical comparison. -/
+theorem globular_companion_eq_uniqueUpToIso_hom {a b : D} {f : a ⟶ b} (F G : Companion f)
+    (φ : Globular F.loose G.loose) : φ = (F.uniqueUpToIso G).hom :=
+  Subsingleton.elim _ _
+
 /-- In a unit-pure pseudo double category, a globular cell `f^* ⟶ g^*` between conjoints of
 parallel tight arrows forces `f = g`. -/
 theorem eq_of_globular_conjoint {a b : D} {f g : a ⟶ b} (F' : Conjoint f) (G' : Conjoint g)
@@ -105,6 +114,12 @@ instance subsingleton_globular_conjoint {a b : D} {f g : a ⟶ b} (F' : Conjoint
 identity. -/
 theorem globular_conjoint_eq_cellId {a b : D} {f : a ⟶ b} (F' : Conjoint f)
     (φ : Globular F'.loose F'.loose) : φ = cellId F'.loose :=
+  Subsingleton.elim _ _
+
+/-- In a unit-pure pseudo double category, every globular cell between two conjoints of the same
+tight arrow is their canonical comparison. -/
+theorem globular_conjoint_eq_uniqueUpToIso_hom {a b : D} {f : a ⟶ b} (F' G' : Conjoint f)
+    (φ : Globular F'.loose G'.loose) : φ = (F'.uniqueUpToIso G').hom :=
   Subsingleton.elim _ _
 
 end Full
