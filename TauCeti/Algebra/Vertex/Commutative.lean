@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
@@ -30,6 +30,12 @@ two such vertex algebras are exactly the `R`-algebra homomorphisms intertwining 
 (`Derivation.formalVertexAxiomsHomEquiv`). A morphism preserves the product `a₍₋₁₎ b = a b` and
 the unit `|0⟩ = 1`, and it intertwines the translations `D`; conversely an algebra homomorphism
 `φ` with `φ ∘ D = D' ∘ φ` satisfies `φ (Dᵏ a / k!) = D'ᵏ (φ a) / k!`.
+
+The zero-derivation scalar vertex algebra has a unique vacuum-preserving morphism
+into every formal vertex algebra, `TauCeti.FormalVertexAxioms.scalarVacuumHom`.
+This supplies the native scalar restriction map, with all integer modes preserved.
+
+Scalar vacuum morphism contribution by jcguu95@gmail.com, aided by Muse Spark and Codex.
 
 ## Main definitions
 
@@ -313,3 +319,50 @@ theorem formalVertexAxiomsHomEquiv_symm_apply (φ : {φ : V →ₐ[R] W // ∀ v
 end Hom
 
 end Derivation
+
+namespace TauCeti.FormalVertexAxioms
+variable {R V W : Type*} [CommRing R] [Algebra ℚ R]
+  [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+
+/-- The genuine vacuum morphism from the zero-derivation scalar vertex algebra. -/
+def scalarVacuumHom (B : FormalVertexAxioms R V) :
+    (0 : Derivation R R R).formalVertexAxioms.Hom B where
+  toLinearMap := (LinearMap.id : R →ₗ[R] R).smulRight B.vacuum
+  map_vacuum' := by simp
+  map_ncoeff_field_apply' a b n := by
+    change (((0 : Derivation R R R).formalVertexAxioms.field a)[[n]]) b • B.vacuum =
+      ((B.field (a • B.vacuum))[[n]]) (b • B.vacuum)
+    have hA : (0 : Derivation R R R).formalVertexAxioms.field a = a • VertexOperator.idField := by
+      calc
+        _ = (0 : Derivation R R R).formalVertexAxioms.field
+            (a • (0 : Derivation R R R).formalVertexAxioms.vacuum) := by simp
+        _ = _ := by rw [map_smul, field_vacuum]
+    rw [hA, B.field.map_smul, B.field_vacuum]
+    by_cases hn : n = -1
+    · subst n
+      simp [smul_smul, mul_comm]
+    · simp [hn]
+
+/-- The vacuum morphism has its public scalar-vacuum computation. -/
+@[simp]
+theorem scalarVacuumHom_apply (B : FormalVertexAxioms R V) (r : R) :
+    scalarVacuumHom B r = r • B.vacuum := by rfl
+
+/-- Vacuum preservation determines every native scalar vertex morphism. -/
+theorem scalarVacuumHom_unique (B : FormalVertexAxioms R V)
+    (f : (0 : Derivation R R R).formalVertexAxioms.Hom B) :
+    f = scalarVacuumHom B := by
+  apply Hom.ext
+  intro r
+  calc
+    f r = f (r • (0 : Derivation R R R).formalVertexAxioms.vacuum) := by simp
+    _ = r • B.vacuum := by rw [map_smul, f.map_vacuum]
+    _ = scalarVacuumHom B r := (scalarVacuumHom_apply B r).symm
+
+/-- Native vertex morphisms commute with the scalar vacuum inclusion. -/
+theorem scalarVacuumHom_comp (B : FormalVertexAxioms R V)
+    (C : FormalVertexAxioms R W) (g : B.Hom C) :
+    g.comp (scalarVacuumHom B) = scalarVacuumHom C := by
+  apply scalarVacuumHom_unique
+
+end TauCeti.FormalVertexAxioms
