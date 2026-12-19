@@ -39,6 +39,8 @@ semicontinuity lemmas for `EReal`-valued families:
   limits is defined.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
+* `LowerSemicontinuousOn.ereal_sub_coe`: subtracting an upper semicontinuous real function from a
+  lower semicontinuous extended-real function preserves lower semicontinuity on a set.
 -/
 
 public section
@@ -234,3 +236,13 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
     simp [h] at hy
   exact LowerSemicontinuousAt.add' (hf x) (hg x)
     (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy
+
+/-- Subtracting an upper semicontinuous real function from a lower semicontinuous extended-real
+function preserves lower semicontinuity on a set. -/
+theorem LowerSemicontinuousOn.ereal_sub_coe {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {g : X → ℝ} {A : Set X} (hf : LowerSemicontinuousOn f A) (hg : UpperSemicontinuousOn g A) :
+    LowerSemicontinuousOn (fun x ↦ f x - g x) A := by
+  simp only [sub_eq_add_neg, ← EReal.coe_neg]
+  exact hf.add'
+    (continuous_coe_real_ereal.comp_lowerSemicontinuousOn hg.neg EReal.coe_strictMono.monotone)
+    (fun _ _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))

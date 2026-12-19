@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.SuperMeanValue
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Minimum and comparison principles for superharmonic functions
@@ -88,14 +89,6 @@ section Comparison
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {u : E → ℝ} {s : E → EReal} {Ω U : Set E}
 
-/-- Subtracting a continuous real function preserves lower semicontinuity. -/
-private theorem lowerSemicontinuousOn_sub_coe {X : Type*} [TopologicalSpace X] {f : X → EReal}
-    {g : X → ℝ} {A : Set X} (hf : LowerSemicontinuousOn f A) (hg : ContinuousOn g A) :
-    LowerSemicontinuousOn (fun y ↦ f y - g y) A := by
-  simp only [sub_eq_add_neg, ← EReal.coe_neg]
-  exact hf.add' (continuous_coe_real_ereal.comp_continuousOn hg.neg).lowerSemicontinuousOn
-    (fun _ _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
-
 /-- The core of the comparison principles: if `s - u` dominates its ball means along arbitrarily
 small radii on an open set, nonnegative lower limits of `s - u` at the frontier and at infinity
 give `u ≤ s` there. -/
@@ -111,14 +104,14 @@ private theorem coe_le_of_frequently_ballMean_sub_le [Nontrivial E] [IsFiniteMea
     simp [sub_eq_add_neg, EReal.add_eq_bot_iff, hbot x hx]
   intro x hx
   exact (EReal.sub_nonneg (.inr (EReal.coe_ne_top _)) (.inr (EReal.coe_ne_bot _))).1
-    (le_of_ballMean_le_of_le_liminf hU (lowerSemicontinuousOn_sub_coe hs hu) hbot' hmean hbd hinf
-      x hx)
+    (le_of_ballMean_le_of_le_liminf hU (hs.ereal_sub_coe hu.upperSemicontinuousOn) hbot' hmean
+      hbd hinf x hx)
 
 private theorem SubharmonicOn.lowerSemicontinuousOn_and_frequently_ballMean_sub_le
     (hu : SubharmonicOn u U) (hs : IsSuperharmonicOn s Ω) (hU : IsOpen U) (hsub : U ⊆ Ω) :
     LowerSemicontinuousOn (fun y ↦ s y - u y) U ∧
     ∀ x ∈ U, ∃ᶠ r in 𝓝[>] 0, ballMean (fun y ↦ s y - u y) x r ≤ s x - u x := by
-  refine ⟨lowerSemicontinuousOn_sub_coe (hs.lowerSemicontinuousOn.mono hsub) hu.continuousOn,
+  refine ⟨(hs.lowerSemicontinuousOn.mono hsub).ereal_sub_coe hu.continuousOn.upperSemicontinuousOn,
     fun x hx ↦ ?_⟩
   refine ((hu.frequently_le_setAverage x hx).and_eventually
     ((hs.eventually_ballMean_le (mem_of_superset (hU.mem_nhds hx) hsub)).and
@@ -192,7 +185,7 @@ private theorem coe_le_of_frequently_ballMean_le [Nontrivial E]
     have hz' : z ∈ sphere x r := frontier_ball_subset_sphere hz
     refine ((EReal.sub_nonneg (.inr (EReal.coe_ne_top _)) (.inr (EReal.coe_ne_bot _))).2
       (hle z hz')).trans ((lowerSemicontinuousWithinAt_iff_le_liminf.1
-        (lowerSemicontinuousOn_sub_coe hs hhc z (sphere_subset_closedBall hz'))).trans ?_)
+        (hs.ereal_sub_coe hhc.upperSemicontinuousOn z (sphere_subset_closedBall hz'))).trans ?_)
     exact liminf_le_liminf_of_le (nhdsWithin_mono _ ball_subset_closedBall)
   exact coe_le_of_frequently_ballMean_sub_le isOpen_ball (hs.mono ball_subset_closedBall)
     (hhc.mono ball_subset_closedBall) hbot hmean' hbd (fun hb ↦ absurd isBounded_ball hb)
