@@ -28,6 +28,10 @@ form the closed interval between the reciprocals of its endpoints, in reverse or
 (`Set.image_inv_Icc_of_pos`), and the reciprocals of an unordered closed interval not containing
 `0` form the unordered closed interval between the reciprocals of its endpoints
 (`Set.image_inv_uIcc_of_notMem`). Mathlib's `Set.image_inv_Icc` is the ordered-group version.
+
+`TauCeti.eq_zero_of_le_nsmul_of_le_disjoint` shows that a nonnegative vector below both
+`n • p` and `q` is zero when `p ⊓ q = 0`. This bound enters the supremum
+formula for extreme states.
 -/
 
 public section
@@ -133,3 +137,23 @@ theorem Icc_mul_Icc_of_semilatticeSup {α : Type*} [CommMonoid α] [SemilatticeS
         ac_rfl⟩
 
 end Set
+
+open Set in
+/-- A nonnegative vector dominated by disjoint positive directions is zero, even if one
+direction is scaled by a natural number. -/
+theorem TauCeti.eq_zero_of_le_nsmul_of_le_disjoint {E : Type*}
+    [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] {p q : E}
+    (hp : 0 ≤ p) (hpq : p ⊓ q = 0) (n : ℕ) {y : E}
+    (hy : 0 ≤ y) (hyp : y ≤ n • p) (hyq : y ≤ q) : y = 0 := by
+  induction n generalizing y with
+  | zero =>
+    exact le_antisymm (by simpa using hyp) hy
+  | succ n ih =>
+    have hy' : y ∈ Icc (0 : E) (n • p) + Icc 0 p := by
+      rw [Icc_add_Icc_of_semilatticeSup (nsmul_nonneg hp n) hp, zero_add, ← succ_nsmul]
+      exact ⟨hy, hyp⟩
+    obtain ⟨u, hu, v, hv, rfl⟩ := Set.mem_add.1 hy'
+    have hqv := (le_add_of_nonneg_left hu.1).trans hyq
+    have hv₀ := le_antisymm ((le_inf hv.2 hqv).trans_eq hpq) hv.1
+    rw [hv₀, add_zero] at hyq ⊢
+    exact ih hu.1 hu.2 hyq
