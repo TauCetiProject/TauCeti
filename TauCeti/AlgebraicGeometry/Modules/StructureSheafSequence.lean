@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
 /-!
