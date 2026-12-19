@@ -16,7 +16,8 @@ Let `C` be an essentially small pretriangulated category and `v : K₀(C) →+ �
 Definition 14.1) is a slicing `P` of `C` together with a central charge `Z : Λ →+ ℂ` such that every
 nonzero object `E` of a slice `P φ` has its central charge `Z(v[E])` on the ray
 `ℝ_{>0} · exp (iπφ)` when `φ` is not an integer, and on the closed ray `ℝ_{≥0} · exp (iπφ)` when it
-is. So the central charge may vanish on nonzero objects, but only on those of integer phase.
+is. So the central charge may vanish on a nonzero object of a slice, but only when its phase is an
+integer.
 
 The *zero-charge part* `A⁰(σ)` of `σ` is the property of lying in `P 1` with central charge zero.
 For every integer `n`, the objects of `P n` with central charge zero are, up to isomorphism, the
@@ -24,12 +25,12 @@ shifts `F⟦n - 1⟧` of the objects `F` of `A⁰(σ)`: `P(n) ∩ {Z = 0} = A⁰
 determines every nonzero object with central charge zero that lies in a slice.
 
 Pre-stability conditions are the weak pre-stability conditions whose zero-charge part contains only
-zero objects (`TauCeti.PreStabilityCondition.equivWeakPreStabilityCondition`). A weak
-pre-stability condition with a nonzero object of charge zero cannot be rotated by a non-integer
-amount: if `A⁰(σ)` has a nonzero object `E`, then on the slicing `φ ↦ P (φ + t)` with `t ∉ ℤ` every
-weak pre-stability condition takes a nonzero value at `v[E]`. In particular the formula
-`λ · (Z, P) = (exp (−iπλ) Z, φ ↦ P (φ + Re λ))` for the action of `ℂ` on pre-stability conditions
-does not give a weak pre-stability condition when `Re λ ∉ ℤ`.
+zero objects (`TauCeti.PreStabilityCondition.equivWeakPreStabilityCondition`). A nonzero object of
+a slice of non-integer phase has nonzero central charge. So if `A⁰(σ)` has a nonzero object, then
+for `t ∉ ℤ` no weak pre-stability condition on the slicing `φ ↦ P (φ + t)` has central charge
+`c · Z` for a complex number `c`, and the formula `λ · (Z, P) = (exp (−iπλ) Z, φ ↦ P (φ + Re λ))`
+for the action of `ℂ` on pre-stability conditions does not give a weak pre-stability condition
+when `Re λ ∉ ℤ`.
 
 ## Main definitions
 
@@ -44,21 +45,23 @@ does not give a weak pre-stability condition when `Re λ ∉ ℤ`.
 
 ## Main results
 
-* `TauCeti.WeakPreStabilityCondition.exists_eq_intCast_of_Z_eq_zero`: a nonzero object of a slice
-  with central charge zero has integer phase.
+* `TauCeti.WeakPreStabilityCondition.exists_eq_intCast_of_Z_eq_zero`,
+  `TauCeti.WeakPreStabilityCondition.Z_ne_zero_of_mem`: a nonzero object of a slice with central
+  charge zero has integer phase; a nonzero object of a slice of non-integer phase has nonzero
+  central charge.
 * `TauCeti.WeakPreStabilityCondition.P_intCast_and_Z_eq_zero_iff`: `P(n) ∩ {Z = 0} = A⁰(σ)[n − 1]`
   for every integer `n`.
-* `TauCeti.PreStabilityCondition.isZero_of_zeroCharge`: a pre-stability condition, as a weak one,
-  has `A⁰ = 0`.
-* `TauCeti.WeakPreStabilityCondition.Z_ne_zero_of_slicing_eq_shift`,
-  `TauCeti.WeakPreStabilityCondition.not_forall_Z_eq_mul_of_slicing_eq_shift`: when `A⁰(σ) ≠ 0`,
-  no weak pre-stability condition on the slicing `φ ↦ P (φ + t)` with `t ∉ ℤ` vanishes on the class
-  of a nonzero object of `A⁰(σ)`; in particular none has central charge `c · Z`.
+* `TauCeti.PreStabilityCondition.isZero_of_zeroCharge`,
+  `TauCeti.PreStabilityCondition.zeroCharge_toWeakPreStabilityCondition`: a pre-stability condition,
+  as a weak one, has `A⁰ = 0`.
+* `TauCeti.WeakPreStabilityCondition.not_forall_Z_eq_mul_of_slicing_eq_shift`: when `A⁰(σ) ≠ 0`,
+  no weak pre-stability condition on the slicing `φ ↦ P (φ + t)` with `t ∉ ℤ` has central charge
+  `c · Z`.
 
 ## References
 
 * Arend Bayer, Martí Lahoz, Emanuele Macrì, Howard Nuer, Alexander Perry and Paolo Stellari,
-  *Stability conditions in families*, Publ. Math. IHÉS 133 (2021), Definition 14.1.
+  *Stability conditions in families*, Publ. Math. IHÉS 133 (2021), Definitions 14.1 and 14.3.
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
   Definition 5.1.
 -/
@@ -103,8 +106,14 @@ theorem exists_eq_intCast_of_Z_eq_zero {φ : ℝ} (hE : σ.slicing.P φ E) (hE' 
   rw [h] at hZ
   exact hm (Complex.ofReal_eq_zero.1 ((mul_eq_zero.1 hZ).resolve_right (Complex.exp_ne_zero _)))
 
-/-- The zero-charge part `A⁰(σ)` of a weak pre-stability condition (BLMNPS, Definition 14.1): the
-objects of the slice `P 1` with central charge zero. -/
+/-- A nonzero object of a slice whose phase is not an integer has nonzero central charge. -/
+theorem Z_ne_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) (hE' : ¬ IsZero E)
+    (hφ : ∀ n : ℤ, φ ≠ n) : σ.Z (v (TriangulatedK0.of E)) ≠ 0 := fun hZ ↦
+  (σ.exists_eq_intCast_of_Z_eq_zero hE hE' hZ).elim hφ
+
+/-- The zero-charge part `A⁰(σ)` of a weak pre-stability condition: the objects of the slice `P 1`
+with central charge zero (compare BLMNPS, Definition 14.3, where `A⁰` is taken in the heart
+`P((0, 1])`). -/
 def zeroCharge : ObjectProperty C :=
   fun E ↦ σ.slicing.P 1 E ∧ σ.Z (v (TriangulatedK0.of E)) = 0
 
@@ -116,12 +125,13 @@ lemma zeroCharge_def : σ.zeroCharge E ↔ σ.slicing.P 1 E ∧ σ.Z (v (Triangu
 
 instance : σ.zeroCharge.IsClosedUnderIsomorphisms where
   of_iso e hE := by
-    rw [zeroCharge_def, ← TriangulatedK0.of_congr e] at *
+    rw [zeroCharge_def] at hE ⊢
+    rw [← TriangulatedK0.of_congr e]
     exact ⟨(σ.slicing.P 1).prop_of_iso e hE.1, hE.2⟩
 
 instance : σ.zeroCharge.ContainsZero where
   exists_zero := ⟨0, isZero_zero C, σ.zeroCharge_def.2
-    ⟨(σ.slicing.P 1).prop_of_isZero (isZero_zero C), by rw [TriangulatedK0.of_zero]; simp⟩⟩
+    ⟨(σ.slicing.P 1).prop_of_isZero (isZero_zero C), by simp⟩⟩
 
 /-- **`P(n) ∩ {Z = 0} = A⁰(σ)[n − 1]`.** For every integer `n`, an object `E` lies in `P n` and
 has central charge zero exactly when it is isomorphic to `F⟦n - 1⟧` for an object `F` of the
@@ -167,31 +177,21 @@ lemma toPreStabilityCondition_Z (h : ∀ E, σ.zeroCharge E → IsZero E) :
     (σ.toPreStabilityCondition h).Z = σ.Z :=
   (rfl)
 
-/-- **A weak pre-stability condition with `A⁰ ≠ 0` cannot be moved by a non-integer phase.** Let
-`E` be a nonzero object of `A⁰(σ)` and `t` a real number that is not an integer. Every weak
-pre-stability condition `τ` with slicing `φ ↦ σ.slicing.P (φ + t)` has `τ.Z (v[E]) ≠ 0`: the object
-`E` lies in its slice of phase `1 - t`, which is not an integer. -/
-theorem Z_ne_zero_of_slicing_eq_shift (hE : σ.zeroCharge E) (hE' : ¬ IsZero E) {t : ℝ}
-    (ht : ∀ n : ℤ, t ≠ n) {τ : WeakPreStabilityCondition v}
-    (hτ : τ.slicing = σ.slicing.shift t) : τ.Z (v (TriangulatedK0.of E)) ≠ 0 := by
-  intro hZ
-  have hP : τ.slicing.P (1 - t) E := by
-    rw [hτ, Slicing.shift_def, sub_add_cancel]
-    exact (σ.zeroCharge_def.1 hE).1
-  obtain ⟨n, hn⟩ := τ.exists_eq_intCast_of_Z_eq_zero hP hE' hZ
-  exact ht (1 - n) (by push_cast; linarith)
-
-/-- **The action of `ℂ` does not extend to weak pre-stability conditions with `A⁰ ≠ 0`.** If the
-zero-charge part `A⁰(σ)` has a nonzero object and the real number `t` is not an integer, no weak
-pre-stability condition with slicing `φ ↦ σ.slicing.P (φ + t)` has central charge `c · σ.Z` for a
-complex number `c`. For `c = exp (−iπλ)` and `t = Re λ` this is the pair
+/-- **The formula for the action of `ℂ` does not preserve weak pre-stability conditions with
+`A⁰ ≠ 0`.** If the zero-charge part `A⁰(σ)` has a nonzero object and the real number `t` is not an
+integer, no weak pre-stability condition with slicing `φ ↦ σ.slicing.P (φ + t)` has central charge
+`c · σ.Z` for a complex number `c`. For `c = exp (−iπλ)` and `t = Re λ` this is the pair
 `(exp (−iπλ) Z, φ ↦ P (φ + Re λ))` given by the action of `λ ∈ ℂ` on pre-stability conditions; for
 `λ = 1/2`, `A⁰(σ)` lands in the slice of phase `1/2` with central charge zero. -/
 theorem not_forall_Z_eq_mul_of_slicing_eq_shift (hE : σ.zeroCharge E) (hE' : ¬ IsZero E) {t : ℝ}
     (ht : ∀ n : ℤ, t ≠ n) {τ : WeakPreStabilityCondition v}
-    (hτ : τ.slicing = σ.slicing.shift t) (c : ℂ) : ¬ ∀ x, τ.Z x = c * σ.Z x := fun h ↦
-  σ.Z_ne_zero_of_slicing_eq_shift hE hE' ht hτ (by
-    rw [h, (σ.zeroCharge_def.1 hE).2, mul_zero])
+    (hτ : τ.slicing = σ.slicing.shift t) (c : ℂ) : ¬ ∀ x, τ.Z x = c * σ.Z x := by
+  obtain ⟨hP, hZ⟩ := σ.zeroCharge_def.1 hE
+  intro h
+  refine τ.Z_ne_zero_of_mem (φ := 1 - t) ?_ hE' (fun n hn ↦ ht (1 - n) (by push_cast; linarith))
+    (by rw [h, hZ, mul_zero])
+  rw [hτ, Slicing.shift_def, sub_add_cancel]
+  exact hP
 
 end WeakPreStabilityCondition
 
@@ -221,9 +221,17 @@ lemma toWeakPreStabilityCondition_Z : σ.toWeakPreStabilityCondition.Z = σ.Z :=
 /-- A pre-stability condition, as a weak one, has zero-charge part `A⁰ = 0`: its objects are
 zero. -/
 theorem isZero_of_zeroCharge (hE : σ.toWeakPreStabilityCondition.zeroCharge E) : IsZero E := by
-  rw [WeakPreStabilityCondition.zeroCharge_def] at hE
+  rw [WeakPreStabilityCondition.zeroCharge_def, toWeakPreStabilityCondition_slicing,
+    toWeakPreStabilityCondition_Z] at hE
   by_contra hE'
   exact σ.Z_ne_zero_of_mem hE.1 hE' hE.2
+
+/-- **`A⁰ = 0`**: the zero-charge part of a pre-stability condition, as a weak one, consists of the
+zero objects. -/
+theorem zeroCharge_toWeakPreStabilityCondition :
+    σ.toWeakPreStabilityCondition.zeroCharge = (IsZero : ObjectProperty C) :=
+  funext fun _ ↦ propext ⟨σ.isZero_of_zeroCharge,
+    σ.toWeakPreStabilityCondition.zeroCharge.prop_of_isZero⟩
 
 variable (v) in
 /-- **Pre-stability conditions are the weak pre-stability conditions with `A⁰ = 0`.** A
