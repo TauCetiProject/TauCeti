@@ -35,7 +35,7 @@ defined, and those over floors from `l` on are carried by `G_l`.
 * `TauCeti.PlaceData.groupMeasure_eq_mconv`: `M` splits after the floors below `j`.
 * `TauCeti.PlaceData.quotientMeasureFrom_of_le`, `TauCeti.PlaceData.quotientMeasureFrom_of_gt`:
   `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for `l ≤ ϱ + 1`, and the unit mass at `1` above.
-* `TauCeti.PlaceData.ae_descConv_mem_floorFixingSubgroup`: a descending convolution whose factor of
+* `TauCeti.ae_descConv_mem_floorFixingSubgroup`: a descending convolution whose factor of
   floor `a` is carried by `G_a` is carried by `G_l` from floor `l` on.
 * `TauCeti.PlaceData.ae_partialGroupMeasure_mem_floorFixingSubgroup`,
   `TauCeti.PlaceData.ae_quotientMeasureFrom_mem_floorFixingSubgroup`: the convolutions over
@@ -146,7 +146,8 @@ theorem groupMeasure_eq_mconv {j : ℕ} (hj : j ≤ ϱ + 2) :
 omit [LocallyCompactSpace A] [ContinuousStar A] in
 /-- A descending convolution whose factor of floor `a` is carried by `G_a`, for every `a`, is
 carried by `G_l` when it starts at floor `l`. -/
-theorem ae_descConv_mem_floorFixingSubgroup {σ : ℕ → Measure (unitaryGroupOf (splitGram ϱ T))}
+theorem _root_.TauCeti.ae_descConv_mem_floorFixingSubgroup
+    {σ : ℕ → Measure (unitaryGroupOf (splitGram ϱ T))}
     (hσ : ∀ a, ∀ᵐ x ∂σ a, x ∈ floorFixingSubgroup ϱ T a) (l i : ℕ) :
     ∀ᵐ x ∂descConv σ l i, x ∈ floorFixingSubgroup ϱ T l :=
   ae_mem_descConv_of_antitone
