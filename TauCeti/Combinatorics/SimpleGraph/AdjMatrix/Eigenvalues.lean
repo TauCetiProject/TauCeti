@@ -671,7 +671,7 @@ theorem le_largestEigenvalue_of_smul_le_mulVec [Nonempty V] {g : V → ℝ} {μ 
     μ ≤ G.largestEigenvalue := by
   obtain ⟨v, hv⟩ : ∃ v, g v ≠ 0 := by
     by_contra h
-    push_neg at h
+    push Not at h
     exact hg0 (funext fun v ↦ by simp [h v])
   have hgv : 0 < g v := (hg v).lt_of_ne (Ne.symm hv)
   have hgg : 0 < g ⬝ᵥ g :=
