@@ -15,7 +15,8 @@ public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 For a finite Galois compositum M of two subextensions L and N of K, the subgroup
 fixing L and N is trivial. If the upper filtration of N/K is trivial at an
 integer n, then the upper filtration of M/L is trivial at the inverse Herbrand
-depth of n in L/K. Hilbert's formula gives a bound for the relative different.
+depth of n in L/K. Hilbert's formula gives the relative different exponent bound
+`e(M/L) * (ψ(L/K, n) + 1)`, where `ψ` is the inverse Herbrand function.
 
 Dividing by the absolute ramification degree cancels the relative ramification
 index. These estimates are inputs to the asymptotic different bound in a ramified tower.
@@ -48,51 +49,9 @@ variable (K L M N : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [Algebra N M] [IsScalarTower K N M]
   [IsGalois K L] [IsGalois K N] [IsGalois K M]
 
-/-- If the two subextensions generate the compositum, an upper ramification cutoff
-of the second subextension gives a relative upper cutoff over the first. -/
-theorem upperRamificationGroup_compositum_eq_bot_of_upper_eq_bot
-    (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
-      (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)
-    (n : ℕ) (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
-    haveI : Module.Finite K M := Module.Finite.trans L M
-    haveI := IsGalois.tower_top_of_isGalois K L M
-    upperRamificationGroup L M ⟨psiNat K L n,
-      Nat.cast_mem_ramificationIndexDomain (psiNat K L n)⟩ = ⊥ := by
-  have : Module.Finite K M := Module.Finite.trans L M
-  have : Module.Finite N M := Module.Finite.of_restrictScalars_finite K N M
-  have : ValuativeExtension K M := ValuativeExtension.trans K L M
-  have := IsGalois.tower_top_of_isGalois K L M
-  let v : RamificationIndexDomain := ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩
-  have hv : inverseHerbrand K L v =
-      ⟨psiNat K L n, Nat.cast_mem_ramificationIndexDomain (psiNat K L n)⟩ :=
-    Subtype.ext (coe_psiNat K L n).symm
-  rw [← hv, ← comap_restrictScalarsHom_upperRamificationGroup K L M]
-  apply eq_bot_iff.mpr
-  intro τ hτ
-  let γ := (AlgEquiv.restrictScalarsHom (S := L) K) τ
-  have hNfix : γ ∈ (IsScalarTower.toAlgHom K N M).fieldRange.fixingSubgroup := by
-    rw [← AlgEquiv.ker_restrictNormalHom N]
-    have hmem : AlgEquiv.restrictNormalHom N γ ∈
-        (upperRamificationGroup K M v).map (AlgEquiv.restrictNormalHom N) :=
-      Subgroup.mem_map_of_mem _ hτ
-    rw [map_restrictNormalHom_upperRamificationGroup K N M, hN] at hmem
-    exact hmem
-  have hLfix : γ ∈ (IsScalarTower.toAlgHom K L M).fieldRange.fixingSubgroup := by
-    rw [IntermediateField.mem_fixingSubgroup_iff]
-    rintro z ⟨l, rfl⟩
-    exact τ.commutes l
-  have hfix : γ ∈ ((IsScalarTower.toAlgHom K L M).fieldRange ⊔
-      (IsScalarTower.toAlgHom K N M).fieldRange).fixingSubgroup := by
-    rw [IntermediateField.fixingSubgroup_sup]
-    exact ⟨hLfix, hNfix⟩
-  rw [hsup, IntermediateField.fixingSubgroup_top] at hfix
-  apply Subgroup.mem_bot.mpr
-  apply AlgEquiv.restrictScalarsHom_injective K
-  rw [map_one]
-  exact hfix
-
-/-- A relative different in a compositum is bounded by the relative ramification
-index times the inverse Herbrand value of an upper cutoff of the fixed auxiliary extension. -/
+/-- If the upper filtration of the auxiliary extension `N/K` is trivial at `n`, the relative
+different exponent of `M/L` is at most `e(M/L) * (ψ(L/K, n) + 1)`, where `ψ(L/K, n)` is the
+integral inverse Herbrand value of `L/K` at `n`. -/
 theorem differentExponent_compositum_le_of_upper_eq_bot
     (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
       (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)
@@ -106,9 +65,10 @@ theorem differentExponent_compositum_le_of_upper_eq_bot
 variable (p : ℕ) [Fact p.Prime] [FinitePadicExtension L p] [FinitePadicExtension M p]
   [IsScalarTower ℚ_[p] L M]
 
-/-- With valuations normalized by the residue prime, the relative different in a
-compositum is controlled by the upper cutoff divided by the absolute ramification degree
-of the base. The relative ramification degree cancels from the bound. -/
+/-- With valuations normalized by the residue prime, the relative different exponent divided by
+the absolute ramification index of `M` is at most `(ψ(L/K, n) + 1)` divided by the absolute
+ramification index of `L`, where `ψ(L/K, n)` is the integral inverse Herbrand value of `L/K`.
+The relative ramification index cancels from the bound. -/
 theorem differentExponent_div_absoluteRamificationIndex_le_of_upper_eq_bot
     (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
       (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)

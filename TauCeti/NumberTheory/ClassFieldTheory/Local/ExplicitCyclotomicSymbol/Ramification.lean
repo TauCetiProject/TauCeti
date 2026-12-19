@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.UnitFiltration
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ArtinMap
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
+import TauCeti.NumberTheory.LocalField.Herbrand.Bounds
 
 /-!
 # Upper ramification in the cyclotomic tower of ℚₚ
@@ -20,7 +21,9 @@ At integer depth `n`, the absolute upper ramification group acts on the roots of
 This follows from unit-filtration reciprocity and the inverse-unit normalization of the
 cyclotomic character on Artin symbols. On the `p ^ k`-th roots, the resulting exponents form
 the kernel of reduction modulo `p ^ min n k`. For example, on ninth roots over `ℚ₃`,
-depth one gives the exponents `1, 4, 7`, and depth two fixes every root.
+depth one gives the exponents `1, 4, 7`, and depth two fixes every root. For finite
+subextensions of the cyclotomic tower, the principal-unit index gives a uniform bound on the
+upper ramification index and on the integral inverse Herbrand value.
 
 ## References
 
@@ -127,6 +130,15 @@ theorem index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTow
   rw [map_restrictNormalHom_localAbsoluteUpperRamificationGroup,
     map_localCyclotomicCharacter_localAbsoluteUpperRamificationGroup] at hdiv
   exact Nat.le_of_dvd (unitsPrincipal p n).index_pos hdiv
+
+/-- At each fixed integral upper depth, the integral inverse Herbrand value of
+every finite cyclotomic subextension is bounded independently of the level. -/
+theorem _root_.TauCeti.psiNat_le_mul_index_unitsPrincipal_of_le_cyclotomicTower
+    (hL : L ≤ cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p])) (n : ℕ) :
+    psiNat ℚ_[p] L n ≤ n * (unitsPrincipal p n).index :=
+  (psiNat_le_mul_index_upperRamificationGroup ℚ_[p] L n).trans
+    (Nat.mul_le_mul_left n
+      (index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTower p L hL n))
 
 end FiniteSubextension
 
