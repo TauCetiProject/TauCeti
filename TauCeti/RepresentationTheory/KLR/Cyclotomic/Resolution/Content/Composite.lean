@@ -52,26 +52,9 @@ def contentResolutionIntertwinerMapCorner (n : ℕ) (β ν : I →₀ ℕ) :
       (b := n) (by omega) (.inl (by omega)) ν →ₗ[Polynomial
         (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Cornerᵐᵒᵖ]
     polynomialContentSummand P Λ 1 n (n + 1) (by omega) β
-      (b := 0) (by omega) (.inr (by omega)) ν := by
-  letI := contentPolynomialModule P Λ 0 n (n + 1) (by omega) β
-    (b := n) (by omega) (.inl (by omega)) ν
-  letI := contentPolynomialModule P Λ 1 n (n + 1) (by omega) β
-    (b := 0) (by omega) (.inr (by omega)) ν
-  refine
-    { toFun := contentResolutionIntertwinerMap P Λ n β ν
-      map_add' := map_add _
-      map_smul' := ?_ }
-  intro p x
-  obtain ⟨p, rfl⟩ := map_compressAlgHom_op_surjective P Λ n β p
-  apply Subtype.ext
-  rw [RingHom.id_apply, contentPolynomialModule_mapRingHom_smul,
-    coe_contentResolutionIntertwinerMap, contentPolynomialModule_mapRingHom_smul]
-  let _ := polynomialModule P Λ 0 n (n + 1) (by omega)
-    (b := n) (by omega) (.inl (by omega))
-  let _ := polynomialModule P Λ 1 n (n + 1) (by omega)
-    (b := 0) (by omega) (.inr (by omega))
-  simpa only [coe_contentResolutionIntertwinerMap, Submodule.coe_smul] using
-    congrArg Subtype.val ((contentResolutionIntertwinerMap P Λ n β ν).map_smul p x)
+      (b := 0) (by omega) (.inr (by omega)) ν :=
+  contentPolynomialLinearMap P Λ 0 n (n + 1) (by omega) β
+    (b := n) (by omega) (.inl (by omega)) ν (contentResolutionIntertwinerMap P Λ n β ν)
 
 /-- Changing to content-corner scalars preserves the underlying reverse map. -/
 @[simp]
@@ -81,6 +64,7 @@ theorem coe_contentResolutionIntertwinerMapCorner (n : ℕ) (β ν : I →₀ �
     (contentResolutionIntertwinerMapCorner P Λ n β ν x :
       BlockCyclotomicModule P Λ 1 n (n + 1) (by omega)) =
       resolutionIntertwinerMap P Λ n x := by
+  rw [contentResolutionIntertwinerMapCorner, contentPolynomialLinearMap_apply]
   exact coe_contentResolutionIntertwinerMap P Λ n β ν x
 
 /-- On the fixed-content presenting term, the reverse map after the differential is
