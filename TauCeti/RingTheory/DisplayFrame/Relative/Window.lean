@@ -38,7 +38,7 @@ the formal multiplicative group.
 
 * `TauCeti.RelativeDisplayFrame.Window F P`: the window structures on an `S`-module `P` over an
   `O`-frame `F`.
-* `TauCeti.RelativeDisplayFrame.Window.Hom`: homomorphisms of windows, with `id` and `comp`.
+* `TauCeti.RelativeDisplayFrame.Window.Hom`: window homomorphisms with `O`-bilinear composition.
 * `TauCeti.RelativeDisplayFrame.toWindow`: the frame `(S, I, σ, σ₁)` as a window over itself.
 
 ## Main results
@@ -234,6 +234,120 @@ theorem comp_assoc {P''' : Type*} [AddCommGroup P'''] [Module S P'''] {W''' : F.
     (g'' : Hom W'' W''') (g' : Hom W' W'') (g : Hom W W') :
     (g''.comp g').comp g = g''.comp (g'.comp g) :=
   (rfl)
+
+instance : Zero (Hom W W') where
+  zero :=
+    { toLinearMap := 0
+      map_mem' := fun _ _ ↦ W'.submodule.zero_mem
+      map_divFrobenius' := fun _ ↦ map_zero W'.divFrobenius }
+
+instance : Add (Hom W W') where
+  add f g :=
+    { toLinearMap := f.toLinearMap + g.toLinearMap
+      map_mem' := fun _ hx ↦ W'.submodule.add_mem (f.map_mem hx) (g.map_mem hx)
+      map_divFrobenius' := fun x ↦
+        (map_add W'.divFrobenius ⟨f x, f.map_mem x.property⟩
+          ⟨g x, g.map_mem x.property⟩).trans
+            (congrArg₂ (· + ·) (f.map_divFrobenius x) (g.map_divFrobenius x)) }
+
+instance : Neg (Hom W W') where
+  neg f :=
+    { toLinearMap := -f.toLinearMap
+      map_mem' := fun _ hx ↦ W'.submodule.neg_mem (f.map_mem hx)
+      map_divFrobenius' := fun x ↦
+        (map_neg W'.divFrobenius ⟨f x, f.map_mem x.property⟩).trans
+          (congrArg Neg.neg (f.map_divFrobenius x)) }
+
+instance : Sub (Hom W W') where
+  sub f g := f + -g
+
+/-- Scalars from the coefficient ring act through the structure map of the frame. -/
+instance : SMul O (Hom W W') where
+  smul a f :=
+    { toLinearMap := algebraMap O S a • f.toLinearMap
+      map_mem' := fun _ hx ↦ W'.submodule.smul_mem _ (f.map_mem hx)
+      map_divFrobenius' := fun x ↦ by
+        refine (W'.divFrobenius.map_smulₛₗ (algebraMap O S a)
+          ⟨f x, f.map_mem x.property⟩).trans ?_
+        simp [map_divFrobenius] }
+
+instance : SMul ℕ (Hom W W') where
+  smul n f := (n : O) • f
+
+instance : SMul ℤ (Hom W W') where
+  smul n f := (n : O) • f
+
+theorem toLinearMap_injective : Function.Injective (Hom.toLinearMap (W := W) (W' := W')) :=
+  fun _ _ h ↦ ext (LinearMap.congr_fun h)
+
+instance : AddCommGroup (Hom W W') :=
+  toLinearMap_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
+    (fun f g ↦ (sub_eq_add_neg f.toLinearMap g.toLinearMap).symm)
+    (fun f n ↦ (congrArg (· • f.toLinearMap) (map_natCast (algebraMap O S) n)).trans
+      (Nat.cast_smul_eq_nsmul S n _))
+    (fun f n ↦ (congrArg (· • f.toLinearMap) (map_intCast (algebraMap O S) n)).trans
+      (Int.cast_smul_eq_zsmul S n _))
+
+@[simp] theorem zero_apply (x : P) : (0 : Hom W W') x = 0 := (rfl)
+
+@[simp] theorem add_apply (f g : Hom W W') (x : P) : (f + g) x = f x + g x := (rfl)
+
+@[simp] theorem neg_apply (f : Hom W W') (x : P) : (-f) x = -f x := (rfl)
+
+@[simp] theorem sub_apply (f g : Hom W W') (x : P) : (f - g) x = f x - g x := by
+  simp [sub_eq_add_neg]
+
+@[simp] theorem smul_apply (a : O) (f : Hom W W') (x : P) :
+    (a • f) x = algebraMap O S a • f x := (rfl)
+
+/-- Window homomorphisms form a module over the coefficient ring of the frame. -/
+instance : Module O (Hom W W') where
+  one_smul f := ext fun x ↦ by simp
+  mul_smul a b f := ext fun x ↦ by simp [mul_smul]
+  smul_zero a := ext fun x ↦ by simp
+  smul_add a f g := ext fun x ↦ by simp [smul_add]
+  add_smul a b f := ext fun x ↦ by simp [add_smul]
+  zero_smul f := ext fun x ↦ by simp
+
+@[simp] theorem zero_comp (f : Hom W W') :
+    (0 : Hom W' W'').comp f = 0 :=
+  ext fun x ↦ by simp
+
+@[simp] theorem comp_zero (g : Hom W' W'') :
+    g.comp (0 : Hom W W') = 0 :=
+  ext fun x ↦ by simp
+
+@[simp] theorem add_comp (g h : Hom W' W'') (f : Hom W W') :
+    (g + h).comp f = g.comp f + h.comp f :=
+  ext fun x ↦ by simp
+
+@[simp] theorem comp_add (g : Hom W' W'') (f h : Hom W W') :
+    g.comp (f + h) = g.comp f + g.comp h :=
+  ext fun x ↦ by simp
+
+@[simp] theorem neg_comp (g : Hom W' W'') (f : Hom W W') :
+    (-g).comp f = -g.comp f :=
+  ext fun x ↦ by simp
+
+@[simp] theorem comp_neg (g : Hom W' W'') (f : Hom W W') :
+    g.comp (-f) = -g.comp f :=
+  ext fun x ↦ by simp
+
+@[simp] theorem sub_comp (g h : Hom W' W'') (f : Hom W W') :
+    (g - h).comp f = g.comp f - h.comp f :=
+  ext fun x ↦ by simp
+
+@[simp] theorem comp_sub (g : Hom W' W'') (f h : Hom W W') :
+    g.comp (f - h) = g.comp f - g.comp h :=
+  ext fun x ↦ by simp
+
+@[simp] theorem smul_comp (a : O) (g : Hom W' W'') (f : Hom W W') :
+    (a • g).comp f = a • g.comp f :=
+  ext fun x ↦ by simp
+
+@[simp] theorem comp_smul (a : O) (g : Hom W' W'') (f : Hom W W') :
+    g.comp (a • f) = a • g.comp f :=
+  ext fun x ↦ by simp
 
 end Hom
 

@@ -35,80 +35,6 @@ variable {O : Type*} [CommRing O] {π : O} {q : ℕ} {S : Type*} [CommRing S] [A
   [AddCommGroup P''] [Module S P'']
   {W : F.Window P} {W' : F.Window P'} {W'' : F.Window P''}
 
-instance : Zero (Hom W W') where
-  zero :=
-    { toLinearMap := 0
-      map_mem' := fun _ _ ↦ W'.submodule.zero_mem
-      map_divFrobenius' := fun _ ↦ map_zero W'.divFrobenius }
-
-instance : Add (Hom W W') where
-  add f g :=
-    { toLinearMap := f.toLinearMap + g.toLinearMap
-      map_mem' := fun _ hx ↦ W'.submodule.add_mem (f.map_mem hx) (g.map_mem hx)
-      map_divFrobenius' := fun x ↦
-        (map_add W'.divFrobenius ⟨f x, f.map_mem x.property⟩
-          ⟨g x, g.map_mem x.property⟩).trans
-            (congrArg₂ (· + ·) (f.map_divFrobenius x) (g.map_divFrobenius x)) }
-
-instance : Neg (Hom W W') where
-  neg f :=
-    { toLinearMap := -f.toLinearMap
-      map_mem' := fun _ hx ↦ W'.submodule.neg_mem (f.map_mem hx)
-      map_divFrobenius' := fun x ↦
-        (map_neg W'.divFrobenius ⟨f x, f.map_mem x.property⟩).trans
-          (congrArg Neg.neg (f.map_divFrobenius x)) }
-
-instance : Sub (Hom W W') where
-  sub f g := f + -g
-
-/-- Scalars from the coefficient ring act through the structure map of the frame. -/
-instance : SMul O (Hom W W') where
-  smul a f :=
-    { toLinearMap := algebraMap O S a • f.toLinearMap
-      map_mem' := fun _ hx ↦ W'.submodule.smul_mem _ (f.map_mem hx)
-      map_divFrobenius' := fun x ↦ by
-        refine (W'.divFrobenius.map_smulₛₗ (algebraMap O S a)
-          ⟨f x, f.map_mem x.property⟩).trans ?_
-        simp [map_divFrobenius] }
-
-instance : SMul ℕ (Hom W W') where
-  smul n f := (n : O) • f
-
-instance : SMul ℤ (Hom W W') where
-  smul n f := (n : O) • f
-
-theorem toLinearMap_injective : Function.Injective (Hom.toLinearMap (W := W) (W' := W')) :=
-  fun _ _ h ↦ ext (LinearMap.congr_fun h)
-
-instance : AddCommGroup (Hom W W') :=
-  toLinearMap_injective.addCommGroup _ rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
-    (fun f g ↦ (sub_eq_add_neg f.toLinearMap g.toLinearMap).symm)
-    (fun f n ↦ (congrArg (· • f.toLinearMap) (map_natCast (algebraMap O S) n)).trans
-      (Nat.cast_smul_eq_nsmul S n _))
-    (fun f n ↦ (congrArg (· • f.toLinearMap) (map_intCast (algebraMap O S) n)).trans
-      (Int.cast_smul_eq_zsmul S n _))
-
-@[simp] theorem zero_apply (x : P) : (0 : Hom W W') x = 0 := (rfl)
-
-@[simp] theorem add_apply (f g : Hom W W') (x : P) : (f + g) x = f x + g x := (rfl)
-
-@[simp] theorem neg_apply (f : Hom W W') (x : P) : (-f) x = -f x := (rfl)
-
-@[simp] theorem sub_apply (f g : Hom W W') (x : P) : (f - g) x = f x - g x := by
-  simp [sub_eq_add_neg]
-
-@[simp] theorem smul_apply (a : O) (f : Hom W W') (x : P) :
-    (a • f) x = algebraMap O S a • f x := (rfl)
-
-/-- Window homomorphisms form a module over the coefficient ring of the frame. -/
-instance : Module O (Hom W W') where
-  one_smul f := ext fun x ↦ by simp
-  mul_smul a b f := ext fun x ↦ by simp [mul_smul]
-  smul_zero a := ext fun x ↦ by simp
-  smul_add a f g := ext fun x ↦ by simp [smul_add]
-  add_smul a b f := ext fun x ↦ by simp [add_smul]
-  zero_smul f := ext fun x ↦ by simp
-
 /-- The transpose of a window homomorphism acts by precomposition on linear forms. -/
 noncomputable def dual (f : Hom W W') : Hom W'.dual W.dual where
   toLinearMap := f.toLinearMap.dualMap
@@ -116,9 +42,7 @@ noncomputable def dual (f : Hom W W') : Hom W'.dual W.dual where
     rw [dual_submodule, mem_dualFiltration] at hφ ⊢
     exact fun x hx ↦ hφ _ (f.map_mem hx)
   map_divFrobenius' φ := W.linearMap_ext_divFrobenius fun x ↦ by
-    conv_rhs => rw [LinearMap.dualMap_apply, coe_toLinearMap, ← f.map_divFrobenius]
-    simp only [dual_divFrobenius, dualDivFrobenius_apply_divFrobenius]
-    rfl
+    simp [dual_divFrobenius, dualDivFrobenius_apply_divFrobenius, ← f.map_divFrobenius]
 
 @[simp] theorem dual_toLinearMap (f : Hom W W') :
     f.dual.toLinearMap = f.toLinearMap.dualMap := (rfl)
@@ -136,10 +60,19 @@ noncomputable def dual (f : Hom W W') : Hom W'.dual W.dual where
   simp
 
 /-- Evaluation is natural in the window. -/
-theorem dual_dual_comp_toDualDual (f : Hom W W') :
+@[simp] theorem dual_dual_comp_toDualDual (f : Hom W W') :
     f.dual.dual.comp W.toDualDual = W'.toDualDual.comp f := by
   ext
   simp
+
+/-- The inverse of evaluation is natural in the window. -/
+@[simp] theorem ofDualDual_comp_dual_dual (f : Hom W W') :
+    W'.ofDualDual.comp f.dual.dual = f.comp W.ofDualDual := by
+  calc
+    _ = W'.ofDualDual.comp ((f.dual.dual.comp W.toDualDual).comp W.ofDualDual) := by
+      rw [comp_assoc, toDualDual_comp_ofDualDual, comp_id]
+    _ = _ := by rw [dual_dual_comp_toDualDual, ← comp_assoc, ← comp_assoc,
+      ofDualDual_comp_toDualDual, id_comp]
 
 /-- The triangle identity for window duality. -/
 @[simp] theorem dual_toDualDual_comp_toDualDual (W : F.Window P) :
