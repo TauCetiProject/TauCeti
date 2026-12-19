@@ -18,6 +18,8 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 `Matrix.UnitaryGroup.toLinearEquiv_apply` describes the linear equivalence associated to a unitary
 matrix by its matrix-vector action, and `Matrix.UnitaryGroup.toGL_smul` says that the image of a
 unitary matrix in the general linear group acts on vectors by matrix multiplication.
+`Matrix.UnitaryGroup.coe_nonsing_inv` says that the matrix inverse of a unitary matrix is its
+conjugate transpose.
 `Matrix.permMatrix_mem_unitary` records that permutation matrices over a possibly noncommutative
 star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
@@ -90,6 +92,11 @@ multiplication. -/
 @[simp]
 theorem toLinearEquiv_apply (U : Matrix.unitaryGroup n R) (x : n → R) :
     Matrix.UnitaryGroup.toLinearEquiv U x = Matrix.toLin' (U : Matrix n n R) x := rfl
+
+/-- The matrix inverse `Matrix.nonsing_inv` of a unitary matrix is its conjugate transpose. -/
+@[simp]
+theorem coe_nonsing_inv (U : unitaryGroup n R) : (U : Matrix n n R)⁻¹ = star (U : Matrix n n R) :=
+  Matrix.inv_eq_left_inv (star_mul_self U)
 
 /-- A unitary matrix acts on vectors, through the general linear group, by matrix
 multiplication. -/
