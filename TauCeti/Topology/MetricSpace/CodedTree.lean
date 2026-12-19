@@ -53,7 +53,7 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
   `s` and `u`.
 * `TauCeti.min_codingMin_add_codingMin_le`: the four-point inequality
   `min (m_g(x, z) + m_g(y, w)) (m_g(x, w) + m_g(y, z)) ≤ m_g(x, y) + m_g(z, w)`.
-* `TauCeti.exists_mem_uIcc_apply_eq_and_codingMin_eq`: every value between `g r` and `g s` is a
+* `TauCeti.exists_mem_uIcc_apply_eq_and_codingMin_eq`: every value `a` with `g r ≤ a ≤ g s` is a
   running minimum of `g` from `s` towards `r`.
 * `TauCeti.codingDist_nonneg`, `TauCeti.codingDist_triangle`: `d_g ≥ 0` and the triangle
   inequality for `d_g`.
@@ -164,7 +164,7 @@ theorem codingMin_eq_min_of_mem_uIcc (g : C(I, ℝ)) {s t u : I} (ht : t ∈ uIc
   le_antisymm (le_min (codingMin_le_codingMin g (uIcc_subset_uIcc_left ht))
     (codingMin_le_codingMin g (uIcc_subset_uIcc_right ht))) (min_codingMin_le_codingMin g s t u)
 
-/-- **Running minima.** Every value `a` between `g r` and `g s` is the value of `g` at a time `u`
+/-- **Running minima.** Every value `a` with `g r ≤ a ≤ g s` is the value of `g` at a time `u`
 between `s` and `r` where it is also the minimum of `g` between `s` and `u`. -/
 theorem exists_mem_uIcc_apply_eq_and_codingMin_eq (g : C(I, ℝ)) {s r : I} {a : ℝ}
     (hr : g r ≤ a) (hs : a ≤ g s) : ∃ u ∈ uIcc s r, g u = a ∧ codingMin g s u = a := by
