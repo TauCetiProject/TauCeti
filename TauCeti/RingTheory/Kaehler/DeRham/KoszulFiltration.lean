@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 # The Koszul filtration on algebraic de Rham complexes
 
 For a tower of commutative rings `k → R → S`, taking `M = Ω[S⁄k]` and
-`N = (KaehlerDifferential.mapBaseChange k R S).range` in `ExteriorAlgebra.koszulFiltration` yields
-the **de Rham Koszul filtration** `TauCeti.KaehlerDeRham.koszulFiltration k R S p` on
+`N = (KaehlerDifferential.mapBaseChange k R S).range` in `TauCeti.ExteriorAlgebra.koszulFiltration`
+yields the **de Rham Koszul filtration** `TauCeti.KaehlerDeRham.koszulFiltration k R S p` on
 `ExteriorAlgebra S Ω[S⁄k]`.
 
 We prove that it is stable under the exterior differential `extDeriv k S` (hence a decreasing
@@ -27,6 +27,8 @@ canonical restriction `ExteriorAlgebra.map (KaehlerDifferential.map k R S S)`.
 
 ## Main results
 
+* `TauCeti.KaehlerDeRham.koszulFiltration_def`: definitional unfolding of the de Rham Koszul
+  filtration.
 * `TauCeti.KaehlerDeRham.ι_D_algebraMap_mem_koszulFiltration_one`: every pullback differential
   `ι S (D k S (algebraMap R S r))` lies in `koszulFiltration k R S 1`.
 * `TauCeti.KaehlerDeRham.extDeriv_ι_mem_koszulFiltration_one`: `extDeriv k S` sends degree-one
@@ -60,13 +62,13 @@ variable (k R S : Type*) [CommRing k] [CommRing R] [CommRing S]
 /-- The **de Rham Koszul filtration** on `ExteriorAlgebra S Ω[S⁄k]` for a tower `k → R → S`:
 the Koszul filtration associated to the image of `KaehlerDifferential.mapBaseChange k R S`. -/
 noncomputable def koszulFiltration : ℕ → Submodule S (ExteriorAlgebra S Ω[S⁄k]) :=
-  ExteriorAlgebra.koszulFiltration
+  TauCeti.ExteriorAlgebra.koszulFiltration
     (LinearMap.range (KaehlerDifferential.mapBaseChange k R S))
 
 /-- Unfolding `TauCeti.KaehlerDeRham.koszulFiltration` as a general exterior Koszul filtration. -/
-theorem koszulFiltration_eq (p : ℕ) :
+theorem koszulFiltration_def (p : ℕ) :
     koszulFiltration k R S p =
-      ExteriorAlgebra.koszulFiltration
+      TauCeti.ExteriorAlgebra.koszulFiltration
         (LinearMap.range (KaehlerDifferential.mapBaseChange k R S)) p :=
   (rfl)
 
@@ -75,7 +77,8 @@ theorem koszulFiltration_eq (p : ℕ) :
 theorem ι_D_algebraMap_mem_koszulFiltration_one (r : R) :
     ExteriorAlgebra.ι S (KaehlerDifferential.D k S (algebraMap R S r)) ∈
       koszulFiltration k R S 1 := by
-  refine ExteriorAlgebra.ι_mem_koszulFiltration_one ⟨(1 : S) ⊗ₜ[R] KaehlerDifferential.D k R r, ?_⟩
+  refine TauCeti.ExteriorAlgebra.ι_mem_koszulFiltration_one
+    ⟨(1 : S) ⊗ₜ[R] KaehlerDifferential.D k R r, ?_⟩
   rw [KaehlerDifferential.mapBaseChange_tmul, one_smul, KaehlerDifferential.map_D]
 
 /-- `extDeriv k S` sends every degree-one generator in the image of `mapBaseChange k R S`
@@ -93,7 +96,7 @@ theorem extDeriv_ι_mem_koszulFiltration_one {ω : Ω[S⁄k]}
     · rintro _ ⟨r, rfl⟩
       rw [KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D, _root_.map_smul,
         extDeriv_smul, extDeriv_ι_D, smul_zero, add_zero]
-      exact ExteriorAlgebra.mul_mem_koszulFiltration_left _
+      exact TauCeti.ExteriorAlgebra.mul_mem_koszulFiltration_left
         (ι_D_algebraMap_mem_koszulFiltration_one k R S r)
     · simp only [tmul_zero, map_zero, Submodule.zero_mem]
     · intro η₁ η₂ _ _ ih₁ ih₂
@@ -103,8 +106,8 @@ theorem extDeriv_ι_mem_koszulFiltration_one {ω : Ω[S⁄k]}
       rw [← smul_tmul, Algebra.smul_def, ← smul_eq_mul, ← smul_tmul', _root_.map_smul,
         _root_.map_smul, extDeriv_smul]
       exact Submodule.add_mem _
-        (ExteriorAlgebra.mul_mem_koszulFiltration_left _
-          (ExteriorAlgebra.ι_mem_koszulFiltration_one ⟨s ⊗ₜ[R] η₁, rfl⟩))
+        (TauCeti.ExteriorAlgebra.mul_mem_koszulFiltration_left
+          (TauCeti.ExteriorAlgebra.ι_mem_koszulFiltration_one ⟨s ⊗ₜ[R] η₁, rfl⟩))
         (Submodule.smul_mem _ _ ih₁)
   | add t₁ t₂ ih₁ ih₂ =>
     rw [map_add, map_add, map_add]
@@ -117,15 +120,15 @@ theorem extDeriv_mem_koszulFiltration {p : ℕ} {x : ExteriorAlgebra S Ω[S⁄k]
     extDeriv k S x ∈ koszulFiltration k R S p := by
   induction p generalizing x with
   | zero =>
-    rw [koszulFiltration, ExteriorAlgebra.koszulFiltration_zero]
+    rw [koszulFiltration, TauCeti.ExteriorAlgebra.koszulFiltration_zero]
     exact Submodule.mem_top
   | succ p ih =>
-    rw [koszulFiltration, ExteriorAlgebra.koszulFiltration_succ] at hx ⊢
+    rw [koszulFiltration, TauCeti.ExteriorAlgebra.koszulFiltration_succ] at hx ⊢
     refine Submodule.mul_induction_on' (fun a ha b hb ↦ ?_)
       (fun _ _ _ _ ha hb ↦ by rw [map_add]; exact Submodule.add_mem _ ha hb) hx
     rw [extDeriv_mul]
     refine Submodule.add_mem _ ?_
-      (Submodule.mul_mem_mul (ExteriorAlgebra.involute_mem_span_ι ha) (ih hb))
+      (Submodule.mul_mem_mul (TauCeti.ExteriorAlgebra.involute_mem_span_ι ha) (ih hb))
     have hda : extDeriv k S a ∈ koszulFiltration k R S 1 := by
       refine Submodule.span_induction ?_ ?_ ?_ ?_ ha
       · rintro _ ⟨ω, hω, rfl⟩
@@ -137,18 +140,18 @@ theorem extDeriv_mem_koszulFiltration {p : ℕ} {x : ExteriorAlgebra S Ω[S⁄k]
       · intro s u hu ihu
         rw [extDeriv_smul]
         exact Submodule.add_mem _
-          (ExteriorAlgebra.mul_mem_koszulFiltration_left _
-            (ExteriorAlgebra.span_ι_le_koszulFiltration_one _ hu))
+          (TauCeti.ExteriorAlgebra.mul_mem_koszulFiltration_left
+            (TauCeti.ExteriorAlgebra.span_ι_le_koszulFiltration_one _ hu))
           (Submodule.smul_mem _ s ihu)
-    have hmul := ExteriorAlgebra.mul_mem_koszulFiltration_add hda hb
-    rwa [Nat.add_comm, ExteriorAlgebra.koszulFiltration_succ] at hmul
+    have hmul := TauCeti.ExteriorAlgebra.mul_mem_koszulFiltration_add hda hb
+    rwa [Nat.add_comm, TauCeti.ExteriorAlgebra.koszulFiltration_succ] at hmul
 
 /-- Every element of `koszulFiltration k R S 1` lies in the kernel of the restriction map
 `ExteriorAlgebra.map (KaehlerDifferential.map k R S S) : Ω^•_{S/k} →ₐ[S] Ω^•_{S/R}`. -/
 theorem map_eq_zero_of_mem_koszulFiltration_one {x : ExteriorAlgebra S Ω[S⁄k]}
     (hx : x ∈ koszulFiltration k R S 1) :
     ExteriorAlgebra.map (KaehlerDifferential.map k R S S) x = 0 :=
-  ExteriorAlgebra.map_eq_zero_of_mem_koszulFiltration_one
+  TauCeti.ExteriorAlgebra.map_eq_zero_of_mem_koszulFiltration_one
     (le_of_eq (KaehlerDifferential.exact_mapBaseChange_map k R S).linearMap_ker_eq.symm) hx
 
 end DeRhamKoszul
