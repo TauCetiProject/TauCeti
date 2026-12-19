@@ -18,8 +18,10 @@ Let `G` be a real Lie group with Lie algebra `𝔤 = GroupLieAlgebra I G`, let `
 coadjoint stabilizer `G_ν` and infinitesimal stabilizer `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`, and let `𝔮 ⊆ 𝔤`
 be a subspace with `𝔤_ν + 𝔮 = 𝔤`, for instance a complement of `𝔤_ν`. The tangent space of the
 coadjoint orbit `O = G · ν` at `ν` is the annihilator `𝔤_ν⁰`, and `𝔤_ν⁰ ∩ 𝔮⁰ = (𝔤_ν + 𝔮)⁰ = 0`,
-so the affine subspace `ν + 𝔮⁰` of the covectors agreeing with `ν` on `𝔮` is transverse to `O` at
-`ν`. This file proves the corresponding statements near `ν`.
+so the tangent spaces at `ν` of `O` and of the affine subspace `ν + 𝔮⁰` of the covectors agreeing
+with `ν` on `𝔮` meet only in `0`. When `𝔮` is a complement of `𝔤_ν`, their dimensions add up to
+`dim 𝔤`, and the slice `ν + 𝔮⁰` is transverse to `O` at `ν`. This file proves the corresponding
+statements near `ν`.
 
 * **In the group.** Every `g ∈ G` near `1` with `Ad*_g ν = ν` on `𝔮` lies in `G_ν`
   (`TauCeti.Lie.eventually_coadjointRepresentation_eq_of_forall_apply_eq`).
