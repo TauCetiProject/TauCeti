@@ -64,15 +64,15 @@ ingredient of the hypothesis `hU` of
 `TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`.
 
 When `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)` is one-dimensional, a configuration broken once is an endpoint
-of its compactification. In the product this is a break at `(p, r)` of a trajectory of `(X₀, -X₁)`
-to a critical point `(a, b)` of index one less, so the half-open gluing chart into a transverse set
-(`IsMorseSmale.exists_homeomorph_Ico_of_isSliceChart`) applies to `(X₀, -X₁)` and the graph of `φ`,
-whose dimension `dim M` is the codimension of `W^u_{X₀}(a) × W^s_{X₁}(b)` exactly when
-`ind a = ind b`. The flattened part of the graph contains all its points near `(y, φ y)`, so the
-records of the chart are those of all of `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`: a point `x` is recorded
-by `x` and the point of the orbit of `(x, φ x)` on the level of the trajectory through which the
-configuration breaks. This gives the half-open charts at a break at the source
-(`IsMorseSmaleMap.exists_homeomorph_Ico_of_source`) and at the target
+of its compactification. In the product this is a trajectory of `(X₀, -X₁)` from `(p, r)` to a
+critical point `(a, b)` of index one less, broken at `(a, b)`, so the half-open gluing chart into a
+transverse set (`IsMorseSmale.exists_homeomorph_Ico_of_isSliceChart`) applies to `(X₀, -X₁)` and
+the graph of `φ`, whose dimension `dim M` is the codimension of `W^u_{X₀}(a) × W^s_{X₁}(b)`
+exactly when `ind a = ind b`. The flattened part of the graph contains all its points near
+`(y, φ y)`, so the records of the chart are those of all of `W^u_{X₀}(p) ∩ φ⁻¹ W^s_{X₁}(r)`: a
+point `x` is recorded by `x` and the point of the orbit of `(x, φ x)` on the level of the
+trajectory through which the configuration breaks. This gives the half-open charts at a break at
+the source (`IsMorseSmaleMap.exists_homeomorph_Ico_of_source`) and at the target
 (`IsMorseSmaleMap.exists_homeomorph_Ico_of_target`). For the identity, the latter is the gluing
 at the source for the reversed fields (`IsMorseSmalePair.exists_homeomorph_Ico_of_target`), but a
 general `φ` has no inverse to reverse along. These are the local models at the boundary of the
@@ -152,6 +152,12 @@ private theorem stableSet_prod_neg (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
       hX₀.flow.stableSet c.1 ×ˢ hX₁.flow.unstableSet c.2 := by
   rw [hX₀.stableSet_prod (hX₁.neg hf₁), ← hX₁.unstableSet_eq_stableSet_neg hf₁]
 
+/-- The flow of the product field `(X₀, -X₁)` runs `X₀` forwards and `X₁` backwards. -/
+private theorem flow_prod_neg_apply (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (t : ℝ) (c : M × M') :
+    (hX₀.prod (hX₁.neg hf₁)).flow t c = (hX₀.flow t c.1, hX₁.flow (-t) c.2) := by
+  rw [hX₀.flow_prod_apply (hX₁.neg hf₁), hX₁.neg_flow hf₁, Flow.reverse_apply]
+
 /-- At `(y, φ y)` with `y ∈ W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(b)`, a set whose tangent space is the graph
 of the differential of `φ` is transverse to the unstable manifold `W^u_{X₀}(a) × W^s_{X₁}(b)` of
 `(a, b)` for the product field `(X₀, -X₁)`: this is the Morse–Smale condition for `φ` at `y`
@@ -203,7 +209,7 @@ theorem exists_mem_unstableSet_inter_preimage_stableSet_flow_mem (h : IsMorseSma
   obtain rfl : w' = φ w := hZg _ hwZ
   rw [unstableSet_prod_neg hX₀ hX₁ hf₁] at hwu
   refine ⟨w, hwu, hwN, s, ?_⟩
-  rwa [hX₀.flow_prod_apply (hX₁.neg hf₁), hX₁.neg_flow hf₁, Flow.reverse_apply] at hws
+  rwa [flow_prod_neg_apply hX₀ hX₁ hf₁] at hws
 
 /-- **Gluing at the source.** Let `X₀` and `X₁` be Morse–Smale pseudo-gradients adapted to Morse
 functions and `φ` a smooth Morse–Smale map, `a₁` a point of a trajectory of `X₀` from `p` to a
@@ -325,7 +331,7 @@ private theorem exists_homeomorph_Ico_fst_of_graph (hf₁ : IsMorse 𝓘(ℝ, E'
     · exact ⟨mem_insert _ _, rfl⟩
     have hw : w.2.2 = φ w.2.1 := hZg _ hwZ
     rw [unstableSet_prod_neg hX₀ hX₁ hf₁] at hwu
-    rw [hX₀.flow_prod_apply (hX₁.neg hf₁), hX₁.neg_flow hf₁, Flow.reverse_apply] at ht
+    rw [flow_prod_neg_apply hX₀ hX₁ hf₁] at ht
     simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply] at hwf
     exact ⟨Or.inr ⟨⟨hwu.1, mem_preimage.2 (hw ▸ hwu.2)⟩, by linarith, t, congrArg Prod.fst ht,
       (congrArg Prod.snd ht).trans hw⟩, Prod.ext rfl (Prod.ext rfl hw.symm)⟩
@@ -336,7 +342,7 @@ private theorem exists_homeomorph_Ico_fst_of_graph (hf₁ : IsMorse 𝓘(ℝ, E'
       ?_⟩
     · simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply]
       linarith
-    · rw [hX₀.flow_prod_apply (hX₁.neg hf₁), hX₁.neg_flow hf₁, Flow.reverse_apply]
+    · rw [flow_prod_neg_apply hX₀ hX₁ hf₁]
       exact Prod.ext ht₀ ht₁
 
 /-- **Half-open charts at a configuration broken once, read in the product.** Let `z` be a point
