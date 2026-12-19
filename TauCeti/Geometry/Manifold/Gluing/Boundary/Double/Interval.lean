@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
-public import TauCeti.Analysis.Complex.Circle.Basic
+public import TauCeti.Analysis.Complex.Circle.Path
 public import Mathlib.Geometry.Manifold.Instances.Real
-public import Mathlib.Topology.Order.ProjIcc
 
 /-!
 # The double of a compact interval is the circle
@@ -57,43 +56,13 @@ private theorem mem_boundary_Icc_iff {t : Icc a b} :
   rfl
 
 /-- The parameter `1 - 2 (t - a) / (b - a)` of `[a, b]`, running from `1` at `a` to `-1` at
-`b`. -/
-private noncomputable def height (t : Icc a b) : Icc (-1 : ℝ) 1 :=
-  projIcc (-1) 1 (by norm_num) (1 - 2 * ((t : ℝ) - a) / (b - a))
-
-omit [Fact (a < b)] in
-private theorem continuous_height : Continuous (height (a := a) (b := b)) :=
-  continuous_projIcc.comp (by fun_prop)
+`b`: the affine homeomorphism `[a, b] ≃ₜ [0, 1]` followed by `TauCeti.semicircleCoord`. -/
+private noncomputable def height : Icc a b ≃ₜ Icc (-1 : ℝ) 1 :=
+  (iccHomeoI a b Fact.out).trans semicircleCoord
 
 private theorem coe_height (t : Icc a b) :
     (height t : ℝ) = 1 - 2 * ((t : ℝ) - a) / (b - a) := by
-  have hab : 0 < b - a := sub_pos.2 Fact.out
-  rw [height, projIcc_of_mem]
-  constructor
-  · rw [le_sub_comm, sub_neg_eq_add, div_le_iff₀ hab]
-    linarith [t.property.2]
-  · rw [sub_le_self_iff]
-    exact div_nonneg (by linarith [t.property.1]) hab.le
-
-private theorem height_injective : Injective (height (a := a) (b := b)) := by
-  intro s t h
-  have hab : b - a ≠ 0 := (sub_pos.2 Fact.out).ne'
-  have := congrArg Subtype.val h
-  rw [coe_height, coe_height] at this
-  field_simp at this
-  exact Subtype.ext (by linarith)
-
-private theorem height_surjective : Surjective (height (a := a) (b := b)) := by
-  intro x
-  have hab : 0 < b - a := sub_pos.2 Fact.out
-  have h₁ : a ≤ a + (1 - (x : ℝ)) / 2 * (b - a) :=
-    le_add_of_nonneg_right (mul_nonneg (by linarith [x.property.2]) hab.le)
-  have h₂ : a + (1 - (x : ℝ)) / 2 * (b - a) ≤ b := by
-    nlinarith [x.property.1]
-  refine ⟨⟨_, h₁, h₂⟩, Subtype.ext ?_⟩
-  rw [coe_height]
-  field_simp
-  ring
+  rw [height, Homeomorph.trans_apply, coe_semicircleCoord, iccHomeoI_apply_coe, mul_div_assoc]
 
 private theorem height_sq_eq_one_iff {t : Icc a b} :
     (height t : ℝ) ^ 2 = 1 ↔ (t : ℝ) = a ∨ (t : ℝ) = b := by
@@ -113,9 +82,9 @@ private theorem height_sq_eq_one_iff {t : Icc a b} :
 private noncomputable def doubleMap :
     C(DoubleAlong ((𝓡∂ (0 + 1)).boundary (Icc a b)), Circle) :=
   DoubleAlong.desc _
-    ⟨fun t ↦ upperSemicircle (height t), continuous_upperSemicircle.comp continuous_height⟩
+    ⟨fun t ↦ upperSemicircle (height t), continuous_upperSemicircle.comp height.continuous⟩
     ⟨fun t ↦ (upperSemicircle (height t))⁻¹,
-      (continuous_upperSemicircle.comp continuous_height).inv⟩
+      (continuous_upperSemicircle.comp height.continuous).inv⟩
     fun t ↦ by
       simp only [ContinuousMap.coe_mk, inv_upperSemicircle_of_sq_eq_one
         (height_sq_eq_one_iff.2 (mem_boundary_Icc_iff.1 t.property))]
@@ -135,11 +104,11 @@ private theorem doubleMap_injective : Injective (doubleMap (a := a) (b := b)) :=
     induction q using DoubleAlong.induction_on with
     | hl t =>
       rw [doubleMap_inl, doubleMap_inl] at hpq
-      rw [height_injective (upperSemicircle_injective hpq)]
+      rw [height.injective (upperSemicircle_injective hpq)]
     | hr t =>
       rw [doubleMap_inl, doubleMap_inr] at hpq
       obtain ⟨hh, hsq⟩ := upperSemicircle_eq_inv_iff.1 hpq
-      obtain rfl := height_injective hh
+      obtain rfl := height.injective hh
       exact (DoubleAlong.inl_eq_inr_iff _).2
         ⟨rfl, mem_boundary_Icc_iff.2 (height_sq_eq_one_iff.1 hsq)⟩
   | hr s =>
@@ -147,17 +116,17 @@ private theorem doubleMap_injective : Injective (doubleMap (a := a) (b := b)) :=
     | hl t =>
       rw [doubleMap_inr, doubleMap_inl] at hpq
       obtain ⟨hh, hsq⟩ := upperSemicircle_eq_inv_iff.1 hpq.symm
-      obtain rfl := height_injective hh
+      obtain rfl := height.injective hh
       exact (DoubleAlong.inr_eq_inl_iff _).2
         ⟨rfl, mem_boundary_Icc_iff.2 (height_sq_eq_one_iff.1 hsq)⟩
     | hr t =>
       rw [doubleMap_inr, doubleMap_inr, inv_inj] at hpq
-      rw [height_injective (upperSemicircle_injective hpq)]
+      rw [height.injective (upperSemicircle_injective hpq)]
 
 private theorem doubleMap_surjective : Surjective (doubleMap (a := a) (b := b)) := by
   intro v
   obtain ⟨x, hv⟩ := exists_upperSemicircle_eq_or_inv_eq v
-  obtain ⟨t, rfl⟩ := height_surjective (a := a) (b := b) x
+  obtain ⟨t, rfl⟩ := (height (a := a) (b := b)).surjective x
   rcases hv with hv | hv
   · exact ⟨DoubleAlong.inl _ t, by rw [doubleMap_inl, hv]⟩
   · exact ⟨DoubleAlong.inr _ t, by rw [doubleMap_inr, hv]⟩
