@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Abelianization.Defs
-public import TauCeti.GroupTheory.SpecificGroups.Cyclic.ActionCharacter
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Action.Character
 
 /-!
 # The kernel of an action on a cyclic group

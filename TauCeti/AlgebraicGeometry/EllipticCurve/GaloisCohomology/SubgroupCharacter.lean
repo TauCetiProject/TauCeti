@@ -110,10 +110,8 @@ theorem kernelCharacter_eq_of_smul_eq {σ : AbsoluteGaloisGroup K} {P : W.Torsio
   let _ := C.restrictDistribMulAction hC
   have := isAddCyclic_of_prime_card hCp
   refine cyclicActionCharacter_eq_of_smul_eq hCp (a := ⟨P, hP⟩) ?_ (Subtype.ext (by simpa))
-  refine (hp'.out.eq_one_or_self_of_dvd _
-    ((addOrderOf_dvd_natCard (⟨P, hP⟩ : C)).trans hCp.dvd)).resolve_left ?_
-  rw [AddMonoid.addOrderOf_eq_one_iff]
-  exact fun h0 ↦ hP0 (congrArg Subtype.val h0)
+  exact addOrderOf_eq_prime ((congrArg (· • _) hCp).symm.trans card_nsmul_eq_zero')
+    fun h0 ↦ hP0 (congrArg Subtype.val h0)
 
 /-- **The kernel of the kernel character**: `φ_C(σ) = 1` exactly when `σ` fixes every point of
 `C`. -/
@@ -185,10 +183,9 @@ theorem quotientCharacter_eq_of_smul_sub_mem {σ : AbsoluteGaloisGroup K} {Q : W
   let _ := C.quotientDistribMulAction hC
   have := isAddCyclic_of_prime_card (W.natCard_quotient_torsionCoeff C hp hCp)
   refine cyclicActionCharacter_eq_of_smul_eq _ (a := (Q : W.TorsionCoeff p ⧸ C)) ?_ ?_
-  · have hdvd := (addOrderOf_dvd_natCard (Q : W.TorsionCoeff p ⧸ C)).trans
-      (W.natCard_quotient_torsionCoeff C hp hCp).dvd
-    refine (hp'.out.eq_one_or_self_of_dvd _ hdvd).resolve_left ?_
-    rwa [AddMonoid.addOrderOf_eq_one_iff, QuotientAddGroup.eq_zero_iff]
+  · refine addOrderOf_eq_prime ((congrArg (· • _)
+      (W.natCard_quotient_torsionCoeff C hp hCp)).symm.trans card_nsmul_eq_zero') ?_
+    rwa [Ne, QuotientAddGroup.eq_zero_iff]
   · rwa [AddSubgroup.quotientDistribMulAction_smul_mk, ← QuotientAddGroup.mk_nsmul,
       QuotientAddGroup.eq_iff_sub_mem]
 

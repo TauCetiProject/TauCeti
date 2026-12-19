@@ -109,6 +109,6 @@ theorem ker_cyclicActionCharacter (hA : Nat.card A = n) :
 theorem cyclicActionCharacter_eq_one_iff (hA : Nat.card A = n) {g : G} :
     cyclicActionCharacter hA g = 1 ↔ ∀ a : A, g • a = a := by
   rw [← MonoidHom.mem_ker, ker_cyclicActionCharacter, MonoidHom.mem_ker, Equiv.ext_iff]
-  rfl
+  simp only [MulAction.toPermHom_apply, MulAction.toPerm_apply, Equiv.Perm.coe_one, id_eq]
 
 end TauCeti

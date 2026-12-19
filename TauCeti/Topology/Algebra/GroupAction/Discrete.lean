@@ -14,7 +14,7 @@ public import Mathlib.Topology.Instances.ZMod
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
-public import TauCeti.GroupTheory.SpecificGroups.Cyclic.ActionCharacter
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Action.Character
 
 /-!
 # Continuous actions on discrete spaces
