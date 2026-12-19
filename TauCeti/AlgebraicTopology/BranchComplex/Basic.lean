@@ -29,8 +29,8 @@ A branch complex is an **augmented symmetric Δ-complex** in the sense of Chan, 
 (§3.2). Their indexing category includes `[-1] = ∅`. Their `p`-simplices are `B.cell (p + 1)`
 for `p ≥ 0`, and the augmentation `B.cell 0` indexes the vertices of the cone complex.
 
-Maps of complexes are natural transformations. The dimension invariants `coneDim` and `dualDim`
-distinguish the empty complex from a complex with only rank-zero cells.
+Maps of complexes are natural transformations. `coneDim` distinguishes the empty complex (`⊥`)
+from a complex with only rank-zero cells (`0`). `dualDim` is `⊥` in both cases.
 
 ## References
 
