@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Valuation.Ramification.Idx
 import Mathlib.Algebra.Order.Group.DenselyOrdered
 import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.Data.Set.Card
+import TauCeti.Algebra.Order.Group.Cyclic
 import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
 /-!
@@ -144,6 +145,15 @@ theorem initialIndex_eq_ramificationIdx_of_forall_exists
   refine Set.eq_univ_of_forall fun q ↦ ?_
   induction q using QuotientGroup.induction_on with | H g => exact h g
 
+/-- If `Γ_L / Γ_K` is torsion, then some positive power of each value of `w` is a value of `K`. -/
+private theorem exists_pow_mem_of_isMulTorsion
+    (ht : IsMulTorsion (w.valueGroup ⧸
+      ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup)) (g : w.valueGroup) :
+    ∃ n : ℕ, 0 < n ∧ (g : Γˣ) ^ n ∈ (w.comap (algebraMap K L)).valueGroup := by
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 (ht (QuotientGroup.mk g))
+  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf] at h
+  exact ⟨n, hn, by simpa using h⟩
+
 section FiniteRelIndex
 
 variable [((w.comap (algebraMap K L)).valueGroup).IsFiniteRelIndex w.valueGroup]
@@ -185,12 +195,10 @@ private theorem exists_le_one_mk_eq (g : w.valueGroup) :
   rcases le_total (g : Γˣ) 1 with hg | hg
   · exact ⟨g, hg, rfl⟩
   -- Otherwise `g ^ n` lies in `Γ_K` for some `n ≥ 1`, and `g / g ^ n ≤ 1`.
-  obtain ⟨n, hn, hgn⟩ := isOfFinOrder_iff_pow_eq_one.1 (isOfFinOrder_of_finite
-    (QuotientGroup.mk g : w.valueGroup ⧸
-      ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup))
-  refine ⟨g * (g ^ n)⁻¹, ?_, ?_⟩
-  · simpa using le_self_pow hg hn.ne'
-  · rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.mk_pow, hgn, inv_one, mul_one]
+  obtain ⟨n, hn, hgn⟩ :=
+    exists_pow_mem_of_isMulTorsion (K := K) (fun x ↦ isOfFinOrder_of_finite x) g
+  refine ⟨g * (g ^ n)⁻¹, ?_, (mk_eq_mk_of_coe_eq_mul (inv_mem hgn) (by simp)).symm⟩
+  simpa using le_self_pow hg hn.ne'
 
 /-- **When the initial index is the ramification index, by covering** (Cutkosky–Novacoski,
 Proposition 3.3(ii)). If `[Γ_L : Γ_K]` is finite, then `ε(Γ_L | Γ_K) = [Γ_L : Γ_K]` exactly when
@@ -242,15 +250,6 @@ end FiniteRelIndex
 
 section Torsion
 
-/-- If `Γ_L / Γ_K` is torsion, then some positive power of each value of `w` is a value of `K`. -/
-private theorem exists_pow_mem_of_isMulTorsion
-    (ht : IsMulTorsion (w.valueGroup ⧸
-      ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup)) (g : w.valueGroup) :
-    ∃ n : ℕ, 0 < n ∧ (g : Γˣ) ^ n ∈ (w.comap (algebraMap K L)).valueGroup := by
-  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 (ht (QuotientGroup.mk g))
-  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf] at h
-  exact ⟨n, hn, by simpa using h⟩
-
 /-- **The initial index of a densely ordered value group is `1`.** If `Γ_K` is densely ordered,
 that is, has no largest element below `1` (in additive notation, no least positive element), and
 `Γ_L / Γ_K` is torsion, as for an algebraic extension
@@ -284,16 +283,10 @@ theorem initialIndex_eq_ramificationIdx_of_isCyclic
       ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup)) :
     w.initialIndex K = w.ramificationIdx K := by
   -- A generator `a ≥ 1` of `Γ_K`.
-  obtain ⟨a, haH, ha1, ha⟩ : ∃ a ∈ (w.comap (algebraMap K L)).valueGroup, 1 ≤ a ∧
-      ∀ α ∈ (w.comap (algebraMap K L)).valueGroup, ∃ j : ℤ, a ^ j = α := by
-    obtain ⟨a, ha⟩ := IsCyclic.exists_generator (α := (w.comap (algebraMap K L)).valueGroup)
-    rcases le_total 1 (a : Γˣ) with h | h
-    · refine ⟨a, a.property, h, fun α hα ↦ ?_⟩
-      obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (ha ⟨α, hα⟩)
-      exact ⟨j, by simpa using congrArg Subtype.val hj⟩
-    · refine ⟨(a : Γˣ)⁻¹, inv_mem a.property, one_le_inv.2 h, fun α hα ↦ ?_⟩
-      obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (ha ⟨α, hα⟩)
-      exact ⟨-j, by simpa using congrArg Subtype.val hj⟩
+  obtain ⟨a, ha1, hzp⟩ := (w.comap (algebraMap K L)).valueGroup.exists_one_le_generator
+  have haH : a ∈ (w.comap (algebraMap K L)).valueGroup := hzp ▸ Subgroup.mem_zpowers a
+  have ha (α) (hα : α ∈ (w.comap (algebraMap K L)).valueGroup) : ∃ j : ℤ, a ^ j = α :=
+    Subgroup.mem_zpowers_iff.1 (hzp ▸ hα)
   refine initialIndex_eq_ramificationIdx_of_forall_exists fun g ↦ ?_
   -- With `g ^ n = a ^ m`, the member `γ = g * a ^ q` of the class of `g`, for `q = (-m) / n`,
   -- has `γ ^ n = a ^ (-r)` with `r = (-m) % n`, and `a⁻¹ < γ ≤ 1` since `0 ≤ r < n`.
