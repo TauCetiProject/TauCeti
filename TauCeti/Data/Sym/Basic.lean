@@ -165,6 +165,16 @@ theorem ofFn_fin_append (f : Fin m → α) (g : Fin n → α) :
     ofFn (Fin.append f g) = (ofFn f).append (ofFn g) :=
   Sym.coe_injective <| by simp [Sym.coe_append, List.ofFn_fin_append]
 
+/-- The constant ordered tuple with value `a` is the unordered tuple of `n` copies of `a`. -/
+@[simp]
+theorem ofFn_const (a : α) : ofFn (fun _ : Fin n => a) = replicate n a :=
+  Sym.coe_injective <| by simp [List.ofFn_const, Sym.coe_replicate, Multiset.coe_replicate]
+
+/-- Mapping a function over `n` copies of `a` gives `n` copies of its value at `a`. -/
+@[simp]
+theorem map_replicate (f : α → β) (a : α) : Sym.map f (replicate n a) = replicate n (f a) :=
+  Sym.coe_injective <| by simp [Sym.coe_map, Sym.coe_replicate, Multiset.map_replicate]
+
 /-! ### The fibres of the quotient map -/
 
 /-- Reindexing an ordered tuple by a permutation leaves the underlying unordered tuple unchanged. -/
