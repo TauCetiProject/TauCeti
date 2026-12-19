@@ -103,6 +103,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
   `RingHom.card_map_gradedBesselGroup`: the corresponding factorization, membership and
   cardinality results after entrywise reduction.
 * `TauCeti.continuous_gradedBesselProj`: the projection is continuous.
+* `TauCeti.mul_apply_eq_add_of_mem_gradedUnipotent`: entries of a product of elements of `U` in
+  adjacent grades add up.
 * `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
   grade by at least `0`.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
@@ -186,6 +188,22 @@ theorem mem_gradedUnipotent_iff_raisesDegree {g : unitaryGroupOf (gradedGram X s
   rw [mem_gradedUnipotent_iff, raisesDegree_iff]
   refine forall₂_congr fun i j ↦ ?_
   rw [Matrix.sub_apply, sub_ne_zero, Int.add_one_le_iff, ← not_le, not_imp_not]
+
+/-- **Entries of a product of unipotent elements in adjacent grades.** If `A` and `B` lie in the
+unipotent group of the grades, then the entry of `A B` at `(i, j)`, with `i ≠ j` and
+`grade i < grade j + 2`, is the sum of the entries of `A` and of `B` there. -/
+theorem mul_apply_eq_add_of_mem_gradedUnipotent {A B : unitaryGroupOf (gradedGram X s N)}
+    (hA : A ∈ gradedUnipotent X s N) (hB : B ∈ gradedUnipotent X s N) {i j : X ⊕ Fin s}
+    (hij : i ≠ j) (h : gradedGrade X s i < gradedGrade X s j + 2) :
+    (A * B).val.val i j = A.val.val i j + B.val.val i j := by
+  -- `A B - 1 = (A - 1) (B - 1) + (A - 1) + (B - 1)`, and `(A - 1) (B - 1)` raises grades by `2`.
+  have h₂ := (mem_gradedUnipotent_iff_raisesDegree.1 hA).mul
+    (mem_gradedUnipotent_iff_raisesDegree.1 hB)
+  have e : (A * B).val.val = (A.val.val - 1) * (B.val.val - 1) + A.val.val + B.val.val - 1 := by
+    simp only [Subgroup.coe_mul, Units.val_mul]
+    noncomm_ring
+  rw [e, Matrix.sub_apply, Matrix.add_apply, Matrix.add_apply, h₂.apply_eq_zero (by omega),
+    one_apply_ne hij, zero_add, sub_zero]
 
 /-- For a string of odd length `2ϱ + 1`, the unipotent group of the grades is the unipotent Bessel
 group `TauCeti.besselU` of the split form, read through the reordering `gradedSplitEquiv X ϱ`
