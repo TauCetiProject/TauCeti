@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.Analysis.Normed.Lp.LpEquiv
+import TauCeti.Analysis.Normed.Lp.PiLp.ExponentComparison
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -34,6 +35,9 @@ At the level of extended seminorms, `MeasureTheory.eLpNorm_count_eLpNorm_eval_pi
 the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its weighted version
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
+The counting-measure seminorm of a finite family is its `PiLp` norm
+(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and it does not increase as the exponent increases,
+including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`).
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
 rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
@@ -208,6 +212,32 @@ theorem norm_le_sqrt_card_mul_of_ae_norm_apply_le {E : ι → Type*}
 end MeasureTheory.Lp
 
 namespace MeasureTheory
+
+/-- The counting-measure seminorm of a finite family is its finite-product norm.
+The identity includes the essential-supremum endpoint and empty index types. -/
+theorem eLpNorm_count_eq_enorm_toLp {ι E : Type*} [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : ι → E) : eLpNorm f p Measure.count = ‖WithLp.toLp p f‖ₑ := by
+  let x := Equiv.lpPiLp.symm (WithLp.toLp p f)
+  have hx : (x : ι → E) = f := coe_equiv_lpPiLp_symm _
+  calc
+    _ = eLpNorm (⇑x) p Measure.count := congrArg (eLpNorm · p Measure.count) hx.symm
+    _ = ‖x‖ₑ := lp.eLpNorm_count x
+    _ = _ := by
+      rw [← ofReal_norm, ← equiv_lpPiLp_norm x]
+      simp only [x, Equiv.apply_symm_apply, ofReal_norm]
+
+/-- On a finite index type, the counting-measure seminorm does not increase when the
+exponent increases. The comparison includes the essential-supremum endpoint. -/
+theorem eLpNorm_count_le_of_exponent_le {ι E : Type*} [Finite ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [NormedAddCommGroup E] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hpq : p ≤ q) (f : ι → E) : eLpNorm f q Measure.count ≤ eLpNorm f p Measure.count := by
+  have := Fintype.ofFinite ι
+  have : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans hpq⟩
+  rw [eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_enorm_toLp, ← ofReal_norm, ← ofReal_norm]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa only [WithLp.ofLp_toLp] using PiLp.norm_toLp_ofLp_le_of_le
+    (WithLp.toLp p f) (zero_lt_one.trans_le Fact.out).ne' hpq
 
 /-- The `ℓᵖ` norm of the coordinate `Lᵖ` seminorms of a function into a finite `ℓᵖ` sum
 is its `Lᵖ` seminorm. This includes infinite seminorms and `p = ∞`. -/

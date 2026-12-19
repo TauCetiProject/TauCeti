@@ -55,6 +55,8 @@ how a strict inequality between two ratios is separated by a rational number.
   `A + B`, and `B ≤ k P`, then `A + B ≤ (k + 1) P`.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
+* `ENNReal.ofReal_le_coe_mul_ofReal_iff`: `ofReal a ≤ K * ofReal b` with `K : ℝ≥0` and
+  nonnegative `b` is the real comparison `a ≤ K * b`.
 * `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
   `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` with finite factors is finite.
 
@@ -316,6 +318,13 @@ theorem ofReal_mul_add_mul {c x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0
   · have hle : c * (x + y * z) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hc)
       (add_nonneg hx (mul_nonneg hy hz))
     rw [ENNReal.ofReal_of_nonpos hle, ENNReal.ofReal_of_nonpos (le_of_not_ge hc), zero_mul]
+
+/-- A comparison of `ENNReal.ofReal a` with a nonnegative multiple of `ENNReal.ofReal b`, for
+nonnegative `b`, is the corresponding real comparison. -/
+theorem ofReal_le_coe_mul_ofReal_iff {a b : ℝ} {K : ℝ≥0} (hb : 0 ≤ b) :
+    ENNReal.ofReal a ≤ K * ENNReal.ofReal b ↔ a ≤ K * b := by
+  rw [← ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg,
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg K.coe_nonneg hb)]
 
 /-- A Leibniz-type bound `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` is finite when `c` and every `s_i`
 and `t_i` are. -/

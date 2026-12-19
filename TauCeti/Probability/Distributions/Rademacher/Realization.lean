@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Int
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 
 /-!
 # Realizations of Rademacher moments
@@ -68,6 +69,15 @@ theorem eLpNorm_sum_smul_pi_rademacherMeasure_eq
     _ = _ := by
       simpa only [Int.cast_smul_eq_zsmul, Units.smul_def, U] using
         eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp x
+
+/-- The second moment of a sum with independent real Rademacher coefficients is the
+finite-average Rademacher second moment. -/
+theorem eLpNorm_two_sum_smul_pi_rademacherMeasure_eq
+    {ι E : Type*} [Fintype ι] [DecidableEq ι]
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : ι → E) :
+    eLpNorm (fun z : ι → ℝ ↦ ∑ i, z i • x i) 2 (Measure.pi fun _ : ι ↦ rademacherMeasure) =
+      ENNReal.ofReal (rademacherSecondMoment x) := by
+  simpa [rademacherMoment_two] using eLpNorm_sum_smul_pi_rademacherMeasure_eq two_pos x
 
 end TauCeti
 
