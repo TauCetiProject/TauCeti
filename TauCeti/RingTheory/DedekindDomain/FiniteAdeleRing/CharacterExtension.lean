@@ -21,9 +21,10 @@ with a continuous character of `𝔸_{K,f}ˣ` trivial on `Kˣ`; for instance `ψ
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleChar_of_sIntegralUnits`: the idele
-  class character agreeing with `ψ` on `U^T`.
-* `IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleChar_of_local`: the case `χ(a_v)`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits`:
+  the idele class character agreeing with `ψ` on `U^T`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleClassCharacter_of_local`: the case
+  `ψ(a) = χ(a_v)`.
 
 ## References
 
@@ -31,7 +32,7 @@ with a continuous character of `𝔸_{K,f}ˣ` trivial on `Kˣ`; for instance `ψ
 
 ## Provenance
 
-`IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleChar_of_local` is adapted from
+`IsDedekindDomain.FiniteAdeleRing.exists_continuous_ideleClassCharacter_of_local` is adapted from
 `New.Selmer.exists_ideleClassChar_of_local` in `grh/src/New/Congruences/Selmer/AuxiliaryPrimes.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
@@ -51,7 +52,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Al
 /-- **Idele class characters agreeing with a character on `U^T`.** If the ideles that are units
 off `T` and `Kˣ` generate the finite ideles, a continuous character `ψ` trivial on the principal
 ideles in `U^T` agrees on `U^T` with a continuous character `θ` that is trivial on `Kˣ`. -/
-theorem exists_continuous_ideleChar_of_sIntegralUnits
+theorem exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits
     (hT : sIntegralUnits R K T ⊔ (unitEmbedding R K).range = ⊤)
     {ψ : (FiniteAdeleRing R K)ˣ →* C} (hψ : Continuous ψ)
     (hψT : ∀ x : Kˣ, unitEmbedding R K x ∈ sIntegralUnits R K T → ψ (unitEmbedding R K x) = 1) :
@@ -68,10 +69,10 @@ theorem exists_continuous_ideleChar_of_sIntegralUnits
     ((TauCeti.isOpen_sIntegralUnits R K T).mem_nhds (one_mem _))), fun x ↦ hθK ⟨x, rfl⟩, hθT⟩
 
 /-- **Idele class characters from a local character.** Under the hypothesis of
-`exists_continuous_ideleChar_of_sIntegralUnits`, a continuous character `χ` of `K_vˣ` trivial on
-the `x ∈ Kˣ` whose principal idele is a unit off `T` gives a continuous character `θ` trivial on
-`Kˣ` with `θ a = χ (a_v)` for every idele `a` that is a unit off `T`. -/
-theorem exists_continuous_ideleChar_of_local
+`exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits`, a continuous character `χ` of `K_vˣ`
+trivial on the `x ∈ Kˣ` whose principal idele is a unit off `T` gives a continuous character `θ`
+trivial on `Kˣ` with `θ a = χ (a_v)` for every idele `a` that is a unit off `T`. -/
+theorem exists_continuous_ideleClassCharacter_of_local
     (hT : sIntegralUnits R K T ⊔ (unitEmbedding R K).range = ⊤) {v : HeightOneSpectrum R}
     {χ : (v.adicCompletion K)ˣ →* C} (hχ : Continuous χ)
     (hχT : ∀ x : Kˣ, unitEmbedding R K x ∈ sIntegralUnits R K T →
@@ -79,7 +80,7 @@ theorem exists_continuous_ideleChar_of_local
     ∃ θ : (FiniteAdeleRing R K)ˣ →* C, Continuous θ ∧
       (∀ x : Kˣ, θ (unitEmbedding R K x) = 1) ∧
       ∀ a ∈ sIntegralUnits R K T, θ a = χ (unitsProj K v a) :=
-  exists_continuous_ideleChar_of_sIntegralUnits (ψ := χ.comp (unitsProj K v)) hT
+  exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits (ψ := χ.comp (unitsProj K v)) hT
     (hχ.comp (continuous_unitsProj (K := K) v)) hχT
 
 end IsDedekindDomain.FiniteAdeleRing

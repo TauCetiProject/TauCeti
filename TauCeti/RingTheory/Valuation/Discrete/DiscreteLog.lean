@@ -10,19 +10,19 @@ public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
 # Discrete logarithms at a discrete valuation
 
 Let `F` have a valuation `v : F → ℤᵐ⁰` attaining `exp (-1)`, with residue field `κ` of order
-`1 + q * k`, and let the residue of a unit `u` generate `κˣ`. Then a continuous character
-`χ : Fˣ → ℤ/q` has `χ u = 1` and is trivial on every `t` with `t ^ k ∈ 1 + 𝓂`. The openness of
-`1 + 𝓂` has a `ValuativeRel` analogue in `TauCeti.isOpen_unitFiltration` and
-`TauCeti.unitFiltration_one`.
+`1 + q * k`, and let the residue of a unit `u` generate `κˣ`. Then there is a continuous
+character `χ : Fˣ → ℤ/q` with `χ u = 1` that is trivial on every `t` with `t ^ k ∈ 1 + 𝓂`. The
+openness of `1 + 𝓂` (`Valued.isOpen_principalUnitGroup`) has a `ValuativeRel` analogue in
+`TauCeti.isOpen_unitFiltration` and `TauCeti.unitFiltration_one`.
 
 ## Main results
 
-* `Valued.isOpen_principalUnitGroup`: the principal units are an open subgroup of `Fˣ`.
 * `Valued.exists_continuous_discreteLog`: the discrete logarithm `χ`.
 
 ## Implementation notes
@@ -52,20 +52,10 @@ namespace Valued
 
 variable {F : Type*} [Field F] [Valued F ℤᵐ⁰]
 
-/-- The principal units `1 + 𝓂` of a valued field form an open subgroup of its units. -/
-theorem isOpen_principalUnitGroup :
-    IsOpen ((Valued.v : Valuation F ℤᵐ⁰).valuationSubring.principalUnitGroup : Set Fˣ) := by
-  have h : IsOpen {x : F | Valued.v x < 1} := by
-    convert Valued.isOpen_ball F 1 using 2
-    simp
-  convert h.preimage (show Continuous fun t : Fˣ ↦ (t : F) - 1 by fun_prop)
-  ext t
-  simp [ValuationSubring.mem_principalUnitGroup_iff,
-    (Valued.v.isEquiv_valuation_valuationSubring).lt_one_iff_lt_one]
-
 /-- **Discrete logarithm.** If the valuation attains `exp (-1)`, the residue field has `1 + q * k`
-elements and the residue of the unit `u` generates its units, then some continuous character
-`χ : Fˣ → ℤ/q` has `χ u = 1` and is trivial on every `t` with `t ^ k` a principal unit. -/
+elements and the residue of the unit `u` generates its units, then there is a continuous
+character `χ : Fˣ → ℤ/q` with `χ u = 1` that is trivial on every `t` with `t ^ k` a principal
+unit. -/
 theorem exists_continuous_discreteLog {q k : ℕ}
     (hcard : Nat.card (IsLocalRing.ResidueField
       (Valued.v : Valuation F ℤᵐ⁰).valuationSubring) = 1 + q * k)

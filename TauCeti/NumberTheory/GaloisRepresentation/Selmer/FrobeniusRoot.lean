@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 
 /-!
@@ -75,11 +76,15 @@ theorem valuation_pow_sub_one_lt_one_of_isArithFrobAtIntegralPrime
     simpa [← map_pow, hy] using (hequiv.eq_one_iff_eq_one (x := (u : F))).mpr hu
   have hfrob := (hA.forall_smul_sub_pow_mem_iff (g := σ)).mp (fun b ↦ hσ b) y
     ((A.valuation_le_one_iff y).mp hyA.le)
-  rw [hQP, hcard, ValuationSubring.mem_nonunits_iff, AlgEquiv.smul_def, hfix, pow_add, pow_one,
-    pow_mul, hy, ← mul_one_sub, map_mul, hyA, one_mul, ← map_pow, ← map_one (algebraMap F _),
-    ← map_sub] at hfrob
+  rw [hQP, hcard] at hfrob
+  -- `σ y - y ^ (1 + n * k) = y * (1 - u ^ k)`, and `y` is a unit of `A`
+  have heq : σ y - y ^ (1 + n * k) = y * (1 - algebraMap F _ (u : F) ^ k) := by
+    rw [hfix, pow_add, pow_mul, hy]
+    ring
+  have hlt : A.valuation (algebraMap F (AlgebraicClosure F) (1 - (u : F) ^ k)) < 1 := by
+    simpa [ValuationSubring.mem_nonunits_iff, heq, hyA] using hfrob
   rw [Valuation.map_sub_swap]
-  exact (hequiv.lt_one_iff_lt_one (x := 1 - (u : F) ^ k)).mp hfrob
+  exact (hequiv.lt_one_iff_lt_one (x := 1 - (u : F) ^ k)).mp hlt
 
 /-- Under the hypotheses of `valuation_pow_sub_one_lt_one_of_isArithFrobAtIntegralPrime`,
 `u ^ k` is a principal unit of the completion `F_P`. -/
@@ -91,10 +96,8 @@ theorem pow_mem_principalUnitGroup_of_isArithFrobAtIntegralPrime
       (Valued.v : Valuation (P.adicCompletion F) ℤᵐ⁰).valuationSubring.principalUnitGroup := by
   rw [ValuationSubring.mem_principalUnitGroup_iff,
     ← (Valued.v.isEquiv_valuation_valuationSubring).lt_one_iff_lt_one]
-  have hval (x : F) : Valued.v (algebraMap F (P.adicCompletion F) x) = P.valuation F x := by
-    rw [HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
-      HeightOneSpectrum.valuedAdicCompletion_eq_valuation', Algebra.algebraMap_self_apply]
-  simpa [← map_pow, ← hval] using
-    valuation_pow_sub_one_lt_one_of_isArithFrobAtIntegralPrime hσ hcard hu hy hfix
+  have h := valuation_pow_sub_one_lt_one_of_isArithFrobAtIntegralPrime hσ hcard hu hy hfix
+  rw [← HeightOneSpectrum.valuedAdicCompletion_algebraMap] at h
+  simpa using h
 
 end TauCeti.GaloisRep
