@@ -225,7 +225,7 @@ include hc ha ha₀ hR
 
 /-- The suspension of the field moving the input discs is complete: the field vanishes outside the
 disc of radius `R` at every time. -/
-theorem isCompleteVectorField_configurationField :
+theorem isCompleteVectorField_timeDependentSuspensionField_configurationField :
     IsCompleteVectorField (timeDependentSuspensionField (I := 𝓘(ℝ, ℂ)) (configurationField c a)) :=
   isCompleteVectorField_timeDependentSuspensionField (contMDiff_configurationField hc ha ha₀)
     (isCompact_closedBall (0 : ℂ) R) fun _ w hw ↦
@@ -241,7 +241,8 @@ theorem configurationFlow_of_lt_norm {w : ℂ} (hw : R < ‖w‖) (s t : ℝ) :
 to `u`.** -/
 theorem configurationFlow_trans (s t u : ℝ) (w : ℂ) :
     configurationFlow c a t u (configurationFlow c a s t w) = configurationFlow c a s u w :=
-  timeDependentFlowOf_trans (isCompleteVectorField_configurationField hc ha ha₀ hR)
+  timeDependentFlowOf_trans
+    (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR)
     (contMDiff_configurationField hc ha ha₀) s t u w
 
 /-- **The flow moving the input discs is inverted by the flow backwards.** -/
@@ -252,7 +253,8 @@ theorem configurationFlow_configurationFlow (s t : ℝ) (w : ℂ) :
 /-- **The flow moving the input discs is jointly continuous** in both times and the point. -/
 theorem continuous_configurationFlow :
     Continuous fun p : (ℝ × ℝ) × ℂ ↦ configurationFlow c a p.1.1 p.1.2 p.2 :=
-  (contMDiff_timeDependentFlowOf (isCompleteVectorField_configurationField hc ha ha₀ hR) le_rfl
+  (contMDiff_timeDependentFlowOf
+      (isCompleteVectorField_timeDependentSuspensionField_configurationField hc ha ha₀ hR) le_rfl
     (contMDiff_configurationField hc ha ha₀)).continuous
 
 omit hR in

@@ -286,7 +286,8 @@ private theorem realChart_associativityFlow_of_eq (hL : 0 ≤ L) (i : Fin 3) {e 
 
 /-- The chart of the input `0` of the inserted pair of pants of the plumbed sphere is the end lift
 of the input `0` of the member `0`. -/
-theorem equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (z : ℝ × ℝ) :
+theorem equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero_eq_associativityCenter_add_mul
+    (z : ℝ × ℝ) :
     Complex.equivRealProdCLM.symm (realChart (zero.plumbingMap L) (endChart zero z)) =
       associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 0 +
         associativityScale (Real.exp (-(2 * π * L)) / 4) 0 0 *
@@ -296,7 +297,8 @@ theorem equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (z : ℝ × �
 
 /-- The chart of the input `1` of the inserted pair of pants of the plumbed sphere is the end lift
 of the input `1` of the member `0`. -/
-theorem equivRealProdCLM_symm_realChart_plumbingMap_endChart_one (z : ℝ × ℝ) :
+theorem equivRealProdCLM_symm_realChart_plumbingMap_endChart_one_eq_associativityCenter_add_mul
+    (z : ℝ × ℝ) :
     Complex.equivRealProdCLM.symm (realChart (zero.plumbingMap L) (endChart one z)) =
       associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 1 +
         associativityScale (Real.exp (-(2 * π * L)) / 4) 0 1 *

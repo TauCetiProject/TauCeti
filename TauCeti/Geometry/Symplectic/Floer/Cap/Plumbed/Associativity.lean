@@ -135,9 +135,9 @@ def associativityGlue
   have hL₀ : 0 ≤ L := by linarith
   have hv := continuousOn_comp_realChart_associativityFlow hL₀ hu
   have hv₁ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 0
-    equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (hγ₁ t)
+    equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero_eq_associativityCenter_add_mul (hγ₁ t)
   have hv₂ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 1
-    equivRealProdCLM_symm_realChart_plumbingMap_endChart_one (hγ₂ t)
+    equivRealProdCLM_symm_realChart_plumbingMap_endChart_one_eq_associativityCenter_add_mul (hγ₂ t)
   have hv₃ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 2
     equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (hγ₃ t)
   have hvγ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_endChart_inf hL₀ (hγ t)
@@ -175,9 +175,11 @@ theorem associativityGlue_def
       have hL₀ : 0 ≤ L := by linarith
       have hv := continuousOn_comp_realChart_associativityFlow hL₀ hu
       have hv₁ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 0
-        equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (hγ₁ t)
+        equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero_eq_associativityCenter_add_mul
+          (hγ₁ t)
       have hv₂ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 1
-        equivRealProdCLM_symm_realChart_plumbingMap_endChart_one (hγ₂ t)
+        equivRealProdCLM_symm_realChart_plumbingMap_endChart_one_eq_associativityCenter_add_mul
+          (hγ₂ t)
       have hv₃ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 2
         equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (hγ₃ t)
       have hvγ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_endChart_inf hL₀ (hγ t)
@@ -309,9 +311,11 @@ theorem associativityGlue_eq_of_continuous {u : I → ℝ × ℝ → X} {τ : I 
     (u := fun μ ↦ u μ ∘ realChart (associativityFlow L (τ μ)))
     (continuousOn_comp_realChart_associativityFlow_family hL₀ hτ hU)
     (fun μ t ↦ tendsto_comp_realChart_associativityFlow_of_eq_family hL₀ 0
-      equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (Hγ₁ μ t))
+      equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero_eq_associativityCenter_add_mul
+        (Hγ₁ μ t))
     (fun μ t ↦ tendsto_comp_realChart_associativityFlow_of_eq_family hL₀ 1
-      equivRealProdCLM_symm_realChart_plumbingMap_endChart_one (Hγ₂ μ t))
+      equivRealProdCLM_symm_realChart_plumbingMap_endChart_one_eq_associativityCenter_add_mul
+        (Hγ₂ μ t))
     (fun μ t ↦ tendsto_comp_realChart_associativityFlow_of_eq_family hL₀ 2
       equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (Hγ₃ μ t))
     (fun μ t ↦ tendsto_comp_realChart_associativityFlow_endChart_inf_family hL₀ (Hγ μ t))
