@@ -162,7 +162,7 @@ theorem devRayInt_add_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
 /-- A negative turn on a developing ray acts by inverse monodromy. -/
 theorem devRayInt_sub_length {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     devRayInt d (z - n) =
-      ((monodromy d)⁻¹ : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ devRayInt d z := by
+      ↑((monodromy d)⁻¹ : SL(2, ℤ)) *ᵥ devRayInt d z := by
   simp only [devRayInt, devMatrixInt_sub_length, Matrix.SpecialLinearGroup.coe_mul,
     Matrix.mulVec_mulVec]
 
@@ -252,14 +252,14 @@ private theorem deck_zpow_apply (n : ℕ) (f : ℤ → LiftedConePoint R)
   induction k using Int.induction_on generalizing z with
   | zero => simp
   | succ k ih =>
-    rw [zpow_add, zpow_one, Equiv.Perm.mul_apply, hf, ih, mul_add, mul_one]
+    rw [_root_.zpow_add, zpow_one, Equiv.Perm.mul_apply, hf, ih, mul_add, mul_one]
     congr 1
     omega
   | pred k ih =>
     have hinv : (deck n)⁻¹ (f z) = f (z - n) := by
       apply (deck n).injective
-      rw [hf, sub_add_cancel, Equiv.Perm.apply_inv_self]
-    rw [zpow_sub, zpow_one, Equiv.Perm.mul_apply, hinv, ih, mul_sub, mul_one]
+      rw [hf, sub_add_cancel, Equiv.Perm.inv_def, Equiv.apply_symm_apply]
+    rw [_root_.zpow_sub, zpow_one, Equiv.Perm.mul_apply, hinv, ih, mul_sub, mul_one]
     congr 1
     omega
 
@@ -279,8 +279,8 @@ theorem proj_eq_proj_iff (n : ℕ) (p q : LiftedConePoint R) :
       CycleConePoint.interior.injEq, ZMod.intCast_eq_intCast_iff_dvd_sub, reduceCtorEq]
     · rintro ⟨⟨k, hk⟩, rfl⟩
       exact ⟨k, by rw [deck_zpow_ray, ← hk, add_sub_cancel]⟩
-    · contradiction
-    · contradiction
+    · exact False.elim
+    · exact False.elim
     · rintro ⟨⟨k, hk⟩, rfl, rfl⟩
       exact ⟨k, by rw [deck_zpow_interior, ← hk, add_sub_cancel]⟩
   · rintro ⟨k, rfl⟩
@@ -308,11 +308,12 @@ theorem proj_mem_openStar (n : ℕ) {z : ℤ} {p : LiftedConePoint R} (hp : p �
 than one. -/
 theorem bijOn_proj_openStar {n : ℕ} (hn : n ≠ 1) (z : ℤ) :
     Set.BijOn (proj (R := R) n) (openStar z) (CycleConePoint.openStar (z : ZMod n)) := by
-  haveI := ZMod.nontrivial_iff.mpr hn
+  have := ZMod.nontrivial_iff.mpr hn
   refine ⟨fun _ hp ↦ proj_mem_openStar n hp, ?_, ?_⟩
   · rintro _ (⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩)
-      _ (⟨s, rfl⟩ | ⟨c, d, rfl⟩ | ⟨c, d, rfl⟩) <;> simp
-  · rintro _ (⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩)
+      _ (⟨s, rfl⟩ | ⟨c, d, rfl⟩ | ⟨c, d, rfl⟩) <;> simp [eq_sub_iff_add_eq]
+  · intro q hq
+    rcases CycleConePoint.mem_openStar_iff.mp hq with (⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩)
     · exact ⟨ray z r, Or.inl ⟨r, rfl⟩, rfl⟩
     · exact ⟨interior (z - 1) a b, Or.inr (Or.inl ⟨a, b, rfl⟩), by simp⟩
     · exact ⟨interior z a b, Or.inr (Or.inr ⟨a, b, rfl⟩), rfl⟩
@@ -405,11 +406,10 @@ theorem developingMap_deck {n : ℕ} {R : Type*} [CommRing R] [LT R]
 theorem developingMap_deck_symm {n : ℕ} {R : Type*} [CommRing R] [LT R]
     (d : ZMod n → ℤ) (p : LiftedConePoint R) :
     developingMap d ((LiftedConePoint.deck n).symm p) =
-      (((monodromy d : SL(2, R))⁻¹) : Matrix (Fin 2) (Fin 2) R) *ᵥ developingMap d p := by
+      ↑((monodromy d : SL(2, R))⁻¹ : SL(2, R)) *ᵥ developingMap d p := by
   obtain ⟨q, rfl⟩ := (LiftedConePoint.deck n).surjective p
   rw [Equiv.symm_apply_apply, developingMap_deck, Matrix.mulVec_mulVec,
-    ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one,
-    Matrix.one_mulVec]
+    Matrix.SpecialLinearGroup.coe_inv_mul_coe, Matrix.one_mulVec]
 
 end Developing
 
