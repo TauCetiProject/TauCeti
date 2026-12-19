@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Basic
 import TauCeti.Algebra.Polynomial.SumIteratedDerivative
-import TauCeti.Analysis.Polynomial.ExpIntegral
+import TauCeti.Analysis.Polynomial.Exp.Integral
 import TauCeti.NumberTheory.Transcendental.Lindemann.HermiteIntegral
 
 /-!
@@ -30,7 +30,6 @@ Dividing it by `(m + n)! q(z)` gives the error `eᶻ - p(z) / q(z)` of the appro
 * `TauCeti.factorial_mul_eval_padeNum_eq_integral`,
   `TauCeti.factorial_mul_eval_padeDen_eq_integral`: the integrals for numerator and denominator.
 * `TauCeti.factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum`: the remainder.
-* `TauCeti.pade_integral_and_remainder`: the three identities together.
 
 ## Implementation notes
 
@@ -121,20 +120,5 @@ theorem factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum (m n : ℕ) (z : ℂ
     mul_pow ((1 - u : ℝ) : ℂ)]
   push_cast
   ring
-
-/-- **Perron's integrals and the exact remainder** for the `[m/n]` Padé approximant `p / q` of
-the exponential: `(m + n)! p(z)` and `(m + n)! q(z)` are the integrals over `(0, ∞)` of
-`tⁿ (t + z)ᵐ e⁻ᵗ` and `(t - z)ⁿ tᵐ e⁻ᵗ`, and `(m + n)! (eᶻ q(z) - p(z))` is
-`(-1)ⁿ z^(m + n + 1) ∫₀¹ uⁿ (1 - u)ᵐ e^(u z) du`. -/
-theorem pade_integral_and_remainder (m n : ℕ) (z : ℂ) :
-    ((m + n)! : ℂ) * (padeNum m n).eval z =
-      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * ((t : ℂ) + z) ^ m * (Real.exp (-t) : ℂ) ∧
-    ((m + n)! : ℂ) * (padeDen m n).eval z =
-      ∫ t in Ioi (0 : ℝ), ((t : ℂ) - z) ^ n * (t : ℂ) ^ m * (Real.exp (-t) : ℂ) ∧
-    ((m + n)! : ℂ) * (Complex.exp z * (padeDen m n).eval z - (padeNum m n).eval z) =
-      (-1) ^ n * z ^ (m + n + 1) *
-        ∫ u in (0 : ℝ)..1, (u : ℂ) ^ n * (1 - (u : ℂ)) ^ m * Complex.exp (u * z) :=
-  ⟨factorial_mul_eval_padeNum_eq_integral m n z, factorial_mul_eval_padeDen_eq_integral m n z,
-    factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum m n z⟩
 
 end TauCeti
