@@ -230,7 +230,8 @@ monomials `z ^ {τ_λ} exp ((t_λ x) · z)` and the parameters of
 `TauCeti.SchneiderLang.exists_ne_zero_int_mDeriv_eq_zero`, subject to Waldschmidt's conditions
 (4.15), (4.17) and (4.18), and suppose that Liouville's lower bound (4.14) holds with the constant
 `c₁` for every nonzero derivative `D^σ F_p(s y)` on the grid `sⱼ < S₁` of every combination `F_p`
-with integer coefficients `|p_λ| ≤ e ^ N`. Let `y₁, …, yₙ` satisfy `‖z‖ ≤ B ‖∑ⱼ zⱼ yⱼ‖`. In place
+with integer coefficients `|p_λ| ≤ e ^ N`; write `L = |Λ|` for the number of members of the
+family. Let `y₁, …, yₙ` satisfy `‖z‖ ≤ B ‖∑ⱼ zⱼ yⱼ‖`. In place
 of Waldschmidt's (4.19), the comparison condition `hcomp` asks directly that for every possible
 first nonvanishing order `M ≥ S₀` there be `E' ≥ 1` for which Liouville's lower bound exceeds the
 upper bound of `TauCeti.SchneiderLang.exists_mDeriv_ne_zero_norm_le`, with `σ! ≤ M ^ M` and with
