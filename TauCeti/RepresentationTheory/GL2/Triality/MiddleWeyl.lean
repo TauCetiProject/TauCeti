@@ -255,14 +255,17 @@ theorem middleWeyl_outerRep_apply [μ.IsAddHaarMeasure] (g : GL (Fin 2) K × GL 
   -- The Jacobian `|det (g₁ g₃)|²` cancels the factor `|det (g₁ g₃)|²` in `|y det (g₁ g₃)|²`.
   have hdK : (g.1 : Matrix (Fin 2) (Fin 2) K).det * (g.2 : Matrix (Fin 2) (Fin 2) K).det = d := by
     simp [hd]
+  have hJ : (normalizedAbsoluteValue K (g.1 : Matrix (Fin 2) (Fin 2) K).det : ℝ) ^ 2 *
+      (normalizedAbsoluteValue K (g.2 : Matrix (Fin 2) (Fin 2) K).det : ℝ) ^ 2 =
+      (normalizedAbsoluteValue K (d : K) : ℝ) ^ 2 := by
+    simp [← hdK, mul_pow]
   have hd0 : ((normalizedAbsoluteValue K (d : K) : ℚ≥0) : ℂ) ≠ 0 := by
     exact_mod_cast (coe_normalizedAbsoluteValue_pos d).ne'
-  rw [← hfT, Measure.integral_comp_mul_mul_addHaar_of_isNonarchimedeanLocalField,
-    GeneralLinearGroup.coe_unop_transposeMulEquiv, det_transpose, ← mul_pow, ← NNRat.cast_mul,
-    ← map_mul (normalizedAbsoluteValue K), Fintype.card_fin, hdK, Complex.real_smul,
-    Units.val_mul y d, map_mul]
+  rw [← hfT, Measure.integral_comp_mul_mul_addHaar_of_isNonarchimedeanLocalField]
+  simp only [GeneralLinearGroup.coe_unop_transposeMulEquiv, det_transpose, Fintype.card_fin, hJ,
+    ← hd, Units.val_mul, map_mul, Complex.real_smul]
   push_cast
-  field_simp
+  field_simp [hd0]
 
 /-- **The outer actions commute with the middle Weyl operator**, for every additive Haar
 measure `μ`. -/

@@ -52,8 +52,8 @@ theorem integral_comp_mul_mul_addHaar_of_isNonarchimedeanLocalField [Fintype n] 
     rw [LinearEquiv.coe_trans, Units.toLinearMap_mulLeftLinearEquiv,
       Units.toLinearMap_mulRightLinearEquiv, det_mulLeft_comp_mulRight]
   simp_rw [← hT]
-  rw [integral_comp_linearEquiv_addHaar_of_isNonarchimedeanLocalField μ T f, hdetT, map_mul,
-    map_pow, map_pow, NNRat.cast_mul, NNRat.cast_pow, NNRat.cast_pow]
+  rw [integral_comp_linearEquiv_addHaar_of_isNonarchimedeanLocalField μ T f, hdetT]
+  simp
 
 /-- **Transposition preserves additive Haar measure** on `n × n` matrices over a local field:
 `∫ f xᵀ dμ(x) = ∫ f dμ`. -/
