@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IntegralFrame
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ReadsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
@@ -35,15 +36,12 @@ frame variable are evaluated by orthogonality of characters on `O`
 
 ## Main results
 
-* `TauCeti.ReadsAt.mem_integralAdeles_iff`: a finite adele `z` is integral exactly when it is
-  integral outside `A ∪ conj A`, and `π (star z)` and `π z` lie in `O`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`: the slice of a local
   datum standard in the adapted frame.
 
 ## References
 
-Ported from `New.Exchange.adaptedFrame`, `New.Exchange.ReadsAt.mem_Ô_iff` and
-`New.Exchange.ReadsAt.homSlice_localDatum` in
+Ported from `New.Exchange.adaptedFrame` and `New.Exchange.ReadsAt.homSlice_localDatum` in
 `src/Lib/Weil/MixedModel/Slices.lean` of https://github.com/leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). The source
 states the result for the slices of the theta functional and the fixed volume on a semilocal
@@ -60,29 +58,6 @@ open Matrix NumberField MeasureTheory
 open scoped Kronecker NumberField.AdeleRing
 
 namespace TauCeti
-
-namespace ReadsAt
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [Ring F]
-  [TopologicalSpace F] {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}
-
-/-- **Integrality read in three parts**: a finite adele `z` is integral exactly when it is integral
-at every place outside `A ∪ conj A`, and `π (star z)` and `π z` lie in `O`. -/
-theorem mem_integralAdeles_iff (h : ReadsAt O A π) (z : 𝔸ᶠ[E]) :
-    z ∈ integralAdeles (𝓞 E) E ↔
-      (∀ v ∈ (A ∪ conjPlace ⁻¹' A)ᶜ, z v ∈ v.adicCompletionIntegers E) ∧ π (star z) ∈ O ∧
-        π z ∈ O := by
-  have h_star : π (star z) ∈ O ↔ ∀ v ∈ conjPlace ⁻¹' A, z v ∈ v.adicCompletionIntegers E := by
-    rw [h.mem_iff, ← IsCMField.star_mem_integralAdeles_iff, star_mul, star_star, star_indicatorOne,
-      mul_comm, indicatorOne_mul_mem_integralAdeles_iff]
-  rw [h_star, h.mem_iff, indicatorOne_mul_mem_integralAdeles_iff, mem_integralAdeles]
-  refine ⟨fun hz ↦ ⟨fun v _ ↦ hz v, fun v _ ↦ hz v, fun v _ ↦ hz v⟩, ?_⟩
-  rintro ⟨h_off, h_conj, h_on⟩ v
-  by_cases hv : v ∈ A ∪ conjPlace ⁻¹' A
-  · exact hv.elim (h_on v) (h_conj v)
-  · exact h_off v hv
-
-end ReadsAt
 
 namespace IsotropicSplitting
 
@@ -129,15 +104,8 @@ def adaptedFrame : IntegralFrame O n n₀ p where
       fromCols_mul_fromRows, fromCols_mul_fromRows, ← add_assoc,
       k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord, Matrix.map_one _ (map_zero π) (map_one π)]
   Q_mul_P := by
-    have hQP : fromRows D.finiteSplitting.kCoord
-        (fromRows D.finiteSplitting.ιCoord D.finiteSplitting.lCoord) *
-          fromCols D.finiteSplitting.k (fromCols D.finiteSplitting.ι D.finiteSplitting.l) = 1 := by
-      simp only [fromRows_mul, mul_fromCols, kCoord_mul_k, kCoord_mul_ι,
-        kCoord_mul_l, ιCoord_mul_k, ιCoord_mul_ι, ιCoord_mul_l, lCoord_mul_k, lCoord_mul_ι,
-        lCoord_mul_l]
-      ext (i | i | i) (j | j | j) <;> simp [Matrix.one_apply]
-    rw [← fromCols_map, ← fromCols_map, ← fromRows_map, ← fromRows_map, ← Matrix.map_mul, hQP,
-      Matrix.map_one _ (map_zero π) (map_one π)]
+    rw [← fromCols_map, ← fromCols_map, ← fromRows_map, ← fromRows_map, ← Matrix.map_mul,
+      fromRows_coord_mul_fromCols_frame, Matrix.map_one _ (map_zero π) (map_one π)]
 
 @[simp] theorem adaptedFrame_K : (adaptedFrame hD h).K = D.finiteSplitting.k.map π := (rfl)
 @[simp] theorem adaptedFrame_I : (adaptedFrame hD h).I = D.finiteSplitting.ι.map π := (rfl)
@@ -153,25 +121,6 @@ def adaptedFrame : IntegralFrame O n n₀ p where
     (adaptedFrame hD h).dualL = D.finiteSplitting.lCoord.map π := (rfl)
 
 end AdaptedFrame
-
-/-! ### The frames of the induced splitting read through `π` -/
-
-variable (D) in
-/-- The finite frames of the induced splitting of `Hom(V, U)`, seen from `1`, scaled by
-`(x_U*)⁻¹ ⊗ 1` and read through a ring map `π` to a commutative ring, take `(z, w, y)` to the
-`n′ × n` matrix `z kCoord + y ιCoord + w lCoord` of the coordinates of the finite frames of `D`. -/
-theorem adelicFramesAt_homSource_one_homScaling_snd_map_mulVec {R : Type*} [CommRing R]
-    {π : 𝔸ᶠ[E] →+* R} (U : FramedHermitianSpace E s') (z w : n' × p → R) (y : n' × n₀ → R) :
-    ((D.homSource U).adelicFramesAt 1 (U.homScaling p)).2.map π *ᵥ Sum.elim (Sum.elim z w) y =
-      fun q ↦ (of (fun i c ↦ z (i, c)) * D.finiteSplitting.kCoord.map π +
-        of (fun i d ↦ y (i, d)) * D.finiteSplitting.ιCoord.map π +
-          of (fun i c ↦ w (i, c)) * D.finiteSplitting.lCoord.map π) q.1 q.2 := by
-  rw [adelicFramesAt_homSource_one_homScaling]
-  ext ⟨i, j⟩
-  simp [mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, Matrix.one_apply,
-    Matrix.mul_apply, apply_ite π]
-  simp only [mul_comm (π _)]
-  abel
 
 /-! ### The slice of a standard local datum -/
 

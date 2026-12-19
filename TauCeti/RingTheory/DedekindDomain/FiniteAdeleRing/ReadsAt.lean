@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 import TauCeti.MeasureTheory.Group.MapRestrict
+import TauCeti.MeasureTheory.Integral.AddChar
 
 /-!
 # Ring maps reading a set of places: the induced character and Haar measure
@@ -340,25 +341,12 @@ theorem setIntegral_addChar_mul [MeasurableSpace F] [OpensMeasurableSpace F] [Me
         rw [(h.forall_addChar_mul_eq_one_iff ψ₀ hψ₀ t).2 ht w hw, Circle.coe_one],
       setIntegral_const, measureReal_def, hμ, ENNReal.toReal_one, Complex.real_smul,
       Complex.ofReal_one, mul_one]
-  · -- Translating by `s ∈ O` with `ψ_F(t s) ≠ 1` multiplies the integral by `ψ_F(t s)`.
+  · -- The character `w ↦ ψ_F(t w)` is nontrivial on `O`, so its integral over `O` vanishes.
     obtain ⟨s, hs, hψs⟩ : ∃ s ∈ O, h.addChar ψ₀ (t * s) ≠ 1 := by
       by_contra! h_all
       exact ht ((h.forall_addChar_mul_eq_one_iff ψ₀ hψ₀ t).1 h_all)
-    set I := ∫ w in (O : Set F), (h.addChar ψ₀ (t * w) : ℂ) ∂μ
-    set g : F → ℂ := (O : Set F).indicator fun w ↦ (h.addChar ψ₀ (t * w) : ℂ)
-    have hg : I = ∫ w, g w ∂μ := (integral_indicator hO).symm
-    have hI : I = h.addChar ψ₀ (t * s) * I := calc
-      I = ∫ w, g (s + w) ∂μ := by rw [hg, integral_add_left_eq_self]
-      _ = ∫ w, (h.addChar ψ₀ (t * s) : ℂ) * g w ∂μ := by
-        congr 1 with w
-        by_cases hw : w ∈ O
-        · simp [g, hw, O.add_mem hs hw, mul_add, AddChar.map_add_eq_mul]
-        · simp [g, hw, add_mem_cancel_left hs]
-      _ = h.addChar ψ₀ (t * s) * I := by rw [integral_const_mul, hg]
-    have h_zero : (1 - (h.addChar ψ₀ (t * s) : ℂ)) * I = 0 := by
-      rw [sub_mul, one_mul, ← hI, sub_self]
-    refine (mul_eq_zero.1 h_zero).resolve_left fun h1 ↦ hψs ?_
-    exact Circle.ext (by rw [Circle.coe_one]; exact (sub_eq_zero.1 h1).symm)
+    simpa using AddChar.setIntegral_vadd_addSubgroup_eq_zero
+      ((h.addChar ψ₀).compAddMonoidHom (AddMonoidHom.mulLeft t)) μ O.toAddSubgroup 0 hs hψs
 
 end ReadsAt
 
