@@ -89,6 +89,16 @@ private theorem gradedFullyBlockedComplexInclusion_injective (a m : ℤ) :
     (Function.LeftInverse.injective (g := (eqToHom (G.gradedFullyBlockedComplex_X a m).symm).hom)
       (eqToIso (G.gradedFullyBlockedComplex_X a m)).hom_inv_id_apply)
 
+/-- The inclusion of the graded complex cancels the identification of a homogeneous grid chain
+with a chain of the graded complex. -/
+private theorem gradedFullyBlockedComplexInclusion_eqToHom_symm (a m : ℤ)
+    (c : G.BigradedChainPiece F (m, a)) :
+    G.gradedFullyBlockedComplexInclusion a m
+        ((eqToHom (G.gradedFullyBlockedComplex_X a m).symm).hom c) =
+      G.bigradedChainInclusion F (m, a) c := by
+  rw [gradedFullyBlockedComplexInclusion, LinearMap.comp_apply, ← ModuleCat.comp_apply,
+    eqToHom_trans, eqToHom_refl, ModuleCat.id_apply]
+
 /-- The inclusion of the graded complex intertwines its differential with the fully blocked
 differential. -/
 private theorem gradedFullyBlockedComplexInclusion_d (a : ℤ) {i j : ℤ} (hij : j + 1 = i)
@@ -97,9 +107,10 @@ private theorem gradedFullyBlockedComplexInclusion_d (a : ℤ) {i j : ℤ} (hij 
       G.val.fullyBlockedDifferential (G.gradedFullyBlockedComplexInclusion a i x) := by
   subst hij
   rw [gradedFullyBlockedComplex_d]
-  simp only [gradedFullyBlockedComplexInclusion, LinearMap.comp_apply, ModuleCat.hom_comp]
-  rw [← ModuleCat.comp_apply, eqToHom_trans, eqToHom_refl, ModuleCat.id_apply,
-    ModuleCat.hom_ofHom, bigradedChainInclusion_gradedFullyBlockedDifferential]
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    gradedFullyBlockedComplexInclusion_eqToHom_symm, ModuleCat.hom_ofHom,
+    bigradedChainInclusion_gradedFullyBlockedDifferential, gradedFullyBlockedComplexInclusion,
+    LinearMap.comp_apply]
 
 /-- A cycle of the graded complex is a fully blocked cycle. -/
 private theorem gradedFullyBlockedComplexInclusion_mem_fullyBlockedCycles (a m : ℤ)
@@ -133,8 +144,7 @@ private theorem gradedFullyBlockedComplexHomologyClass_surjective (a m : ℤ) :
   obtain ⟨z, ⟨c, hc⟩, rfl⟩ := G.mem_bigradedFullyBlockedHomologyPiece_iff_exists.1 hy
   set x := (eqToHom (G.gradedFullyBlockedComplex_X a m).symm).hom c
   have hx : G.gradedFullyBlockedComplexInclusion a m x = z := by
-    rw [gradedFullyBlockedComplexInclusion, LinearMap.comp_apply, ← ModuleCat.comp_apply,
-      eqToHom_trans, eqToHom_refl, ModuleCat.id_apply, hc]
+    rw [gradedFullyBlockedComplexInclusion_eqToHom_symm, hc]
   have hxker : x ∈ LinearMap.ker ((G.gradedFullyBlockedComplex a).d m (m - 1)).hom := by
     refine LinearMap.mem_ker.2 (G.gradedFullyBlockedComplexInclusion_injective a (m - 1) ?_)
     rw [G.gradedFullyBlockedComplexInclusion_d a (sub_add_cancel m 1), hx, map_zero,
@@ -160,9 +170,8 @@ private theorem gradedFullyBlockedComplexHomologyClass_eq_zero_iff (a m : ℤ)
     have hg : ((m + 1, a) - (1, 0) : ℤ × ℤ) = (m, a) := by ext <;> simp
     have h := G.fullyBlockedDifferential_bigradedChainInclusion_bigradedChainProjection (m + 1, a) b
     rw [hg, hb] at h
-    rw [G.gradedFullyBlockedComplexInclusion_d a rfl, gradedFullyBlockedComplexInclusion,
-      LinearMap.comp_apply, ← ModuleCat.comp_apply, eqToHom_trans, eqToHom_refl,
-      ModuleCat.id_apply]
+    rw [G.gradedFullyBlockedComplexInclusion_d a rfl,
+      gradedFullyBlockedComplexInclusion_eqToHom_symm]
     simpa only [gradedFullyBlockedComplexInclusion, LinearMap.comp_apply,
       bigradedChainProjection_bigradedChainInclusion] using h
   · rintro ⟨w, hw⟩
