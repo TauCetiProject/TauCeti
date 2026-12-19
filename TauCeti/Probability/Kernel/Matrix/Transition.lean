@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -385,6 +387,12 @@ theorem stationaryMatrix_apply (π : Measure S) (x y : S) : π.stationaryMatrix 
 
 variable [Fintype S] [MeasurableSingletonClass S]
 
+/-- The trace of the stationary matrix of a finite measure `π` is its total mass `π.real univ`. -/
+@[simp]
+theorem trace_stationaryMatrix (π : Measure S) [IsFiniteMeasure π] :
+    π.stationaryMatrix.trace = π.real Set.univ := by
+  simp [Matrix.trace, stationaryMatrix_apply]
+
 /-- The stationary matrix of a finite measure sends a function to the constant function equal to
 its `π`-integral. -/
 @[simp]
@@ -475,7 +483,6 @@ theorem transitionMatrix_sub_stationaryMatrix_pow [DecidableEq S] (κ : Kernel S
       hπ.stationaryMatrix_mul_transitionMatrix, Measure.stationaryMatrix_mul_self]
     abel
 
-
 /-- The `(x, y)` entry of `P ^ t - Π` is `κ ^ t (x, {y}) - π {y}`. -/
 theorem transitionMatrix_pow_sub_stationaryMatrix_apply [DecidableEq S] (κ : Kernel S S)
     [IsFiniteKernel κ] (π : Measure S) (t : ℕ) (x y : S) :
@@ -490,5 +497,17 @@ theorem transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply [DecidableEq S] (
       ∫ y, f y ∂(κ ^ t) x - ∫ y, f y ∂π := by
   rw [Matrix.sub_mulVec, ← transitionMatrix_pow, transitionMatrix_mulVec,
     Measure.stationaryMatrix_mulVec, Pi.sub_apply]
+
+omit [Fintype S] in
+/-- If a Markov kernel moves deterministically by a permutation `σ`, its transition matrix is the
+permutation matrix of `σ`. -/
+theorem transitionMatrix_eq_permMatrix_of_forall_apply_singleton_eq_one [DecidableEq S]
+    (κ : Kernel S S) [IsMarkovKernel κ] {σ : Equiv.Perm S} (hσ : ∀ x, κ x {σ x} = 1) :
+    κ.transitionMatrix = σ.permMatrix ℝ := by
+  ext x y
+  rw [transitionMatrix_apply, measureReal_def,
+    Measure.eq_dirac_of_measure_singleton_eq_one (hσ x), Measure.dirac_apply,
+    Equiv.Perm.permMatrix_apply]
+  by_cases hy : y = σ x <;> simp [hy, eq_comm]
 
 end ProbabilityTheory.Kernel

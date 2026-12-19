@@ -45,6 +45,12 @@ public section
 
 namespace Equiv.Perm
 
+/-- The `(i, j)` entry of the permutation matrix of `σ` is `1` if `j = σ i` and `0` otherwise. -/
+theorem permMatrix_apply {n R : Type*} [DecidableEq n] [Zero R] [One R]
+    (σ : Equiv.Perm n) (i j : n) :
+    σ.permMatrix R i j = if j = σ i then 1 else 0 := by
+  rw [permMatrix, PEquiv.toMatrix_toPEquiv_apply, Pi.single_apply]
+
 /-- Every entry of a permutation matrix is nonnegative. -/
 theorem permMatrix_nonneg {n R : Type*} [DecidableEq n]
     [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (σ : Equiv.Perm n) (i j : n) :

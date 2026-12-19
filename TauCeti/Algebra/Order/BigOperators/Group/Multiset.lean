@@ -30,6 +30,9 @@ yields a nonempty submultiset `S` and an element `q` with `q ::ₘ S ≤ D`, `S.
 * `Multiset.exists_cons_le_prod_le_and_lt_mul_prod`,
   `Multiset.exists_cons_le_sum_le_and_lt_add_sum`: maximal submultiset product/sum below a
   threshold `n`.
+* `Multiset.prod_map_eq_iff_of_le`, `Multiset.sum_map_eq_iff_of_le`: if `f ≤ g` pointwise on `s`,
+  then `(s.map f).prod = (s.map g).prod` (resp. `(s.map f).sum = (s.map g).sum`) if and only if
+  `f = g` on `s`.
 -/
 
 public section
@@ -86,5 +89,16 @@ theorem exists_cons_le_prod_le_and_lt_mul_prod {M : Type*} [CommMonoid M] [Linea
     rw [Multiset.prod_cons, Multiset.prod_zero, mul_one] at hqS_prod
     exact absurd hqS_prod (hD_le q hqD).not_gt
   exact ⟨S, q, hqS_le, hS_ne, hS_prod, by simpa [Multiset.prod_cons] using hqS_prod⟩
+
+/-- If `f ≤ g` pointwise on a multiset `s`, then `(s.map f).prod = (s.map g).prod` if and only if
+`f x = g x` for every `x ∈ s`. -/
+@[to_additive /-- If `f ≤ g` pointwise on a multiset `s`, then `(s.map f).sum = (s.map g).sum`
+if and only if `f x = g x` for every `x ∈ s`. -/]
+theorem prod_map_eq_iff_of_le {α M : Type*} [CommMonoid M] [PartialOrder M]
+    [IsOrderedCancelMonoid M] {s : Multiset α} {f g : α → M} (hle : ∀ x ∈ s, f x ≤ g x) :
+    (s.map f).prod = (s.map g).prod ↔ ∀ x ∈ s, f x = g x := by
+  refine ⟨fun heq x hx ↦ ?_, fun h ↦ congrArg Multiset.prod (Multiset.map_congr rfl h)⟩
+  by_contra hne
+  exact (Multiset.prod_lt_prod hle ⟨x, hx, lt_of_le_of_ne (hle x hx) hne⟩).ne heq
 
 end Multiset

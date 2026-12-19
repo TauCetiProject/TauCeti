@@ -288,10 +288,7 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
 /-- Every complex eigenvalue of the transition matrix of a Markov kernel has modulus at most
 `1`. -/
 theorem norm_le_one_of_mem_spectrum [DecidableEq S] {κ : Kernel S S} [IsMarkovKernel κ] {z : ℂ}
-    (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) : ‖z‖ ≤ 1 := by
-  obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 hz
-  rw [Complex.coe_algebraMap] at hzv
-  exact Matrix.norm_le_of_mulVec_le_smul (transitionMatrix_nonneg κ) (v := fun _ ↦ 1)
-    (fun _ ↦ one_pos) (by simp) hv hzv
+    (hz : z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ))) : ‖z‖ ≤ 1 :=
+  Matrix.norm_le_one_of_mem_spectrum_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic hz
 
 end ProbabilityTheory.Kernel
