@@ -11,6 +11,7 @@ public import TauCeti.Topology.Covering.DeckChange
 public import TauCeti.Topology.FiberBundle.Trivialization
 public import TauCeti.Topology.Homeomorph.Quotient
 public import TauCeti.Topology.VectorBundle.FiniteRank.Basic
+import TauCeti.Topology.VectorBundle.Core.Basic
 import TauCeti.Algebra.Module.ZLattice.Family.LinearAction
 
 /-!
@@ -535,20 +536,6 @@ theorem automorphyFiniteRankCore_trivializationAt_snd (b x : X) (v : Fin r → �
     VectorBundleCore.localTriv_apply, (hp.automorphyFiniteRankCore J hJ).indexAt_eq,
     automorphyCore_indexAt, automorphyCore_coordChange, automorphyFiniteRankCore_coordChange]
 
-private theorem continuous_of_trivializationAt_snd_eq {ι κ F : Type*}
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (C : VectorBundleCore 𝕜 X F ι) (D : VectorBundleCore 𝕜 X F κ)
-    (h : ∀ b x (v : F), (trivializationAt F C.Fiber b ⟨x, v⟩).2 =
-      (trivializationAt F D.Fiber b ⟨x, v⟩).2) :
-    Continuous (fun z : C.TotalSpace ↦ (⟨z.proj, z.snd⟩ : D.TotalSpace)) := by
-  refine continuous_iff_continuousAt.2 fun z ↦ ?_
-  rw [FiberBundle.continuousAt_totalSpace]
-  have hc := (FiberBundle.continuousAt_totalSpace F (id : C.TotalSpace → _)).1
-    (continuous_id.continuousAt (x := z))
-  refine ⟨hc.1, ?_⟩
-  refine hc.2.congr (Filter.Eventually.of_forall fun x ↦ ?_)
-  exact h z.proj x.proj x.snd
-
 /-- The general automorphy core and its finite-rank presentation have the same total space in
 preferred coordinates. -/
 noncomputable def automorphyFiniteRankCoreHomeomorph :
@@ -558,10 +545,10 @@ noncomputable def automorphyFiniteRankCoreHomeomorph :
       invFun := fun z ↦ ⟨z.proj, z.snd⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  continuous_toFun := continuous_of_trivializationAt_snd_eq
+  continuous_toFun := continuous_totalSpaceMk_of_trivializationAt_snd_eq
     (hp.automorphyFiniteRankCore J hJ).core (hp.automorphyCore J hJ)
     (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ)
-  continuous_invFun := continuous_of_trivializationAt_snd_eq
+  continuous_invFun := continuous_totalSpaceMk_of_trivializationAt_snd_eq
     (hp.automorphyCore J hJ) (hp.automorphyFiniteRankCore J hJ).core
     fun b x v ↦ (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v).symm
 

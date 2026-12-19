@@ -200,4 +200,19 @@ theorem mk_eq_mk_iff (Z : VectorBundleCore 𝕜 B F ι) {x y : B} {v w : F} :
   · rintro ⟨rfl, rfl⟩
     rfl
 
+/-- If the preferred charts of two cores have the same fiber coordinates, the identity
+on base points and fiber vectors is continuous between the two total spaces. -/
+theorem continuous_totalSpaceMk_of_trivializationAt_snd_eq {κ : Type*}
+    (C : VectorBundleCore 𝕜 B F ι) (D : VectorBundleCore 𝕜 B F κ)
+    (h : ∀ b x (v : F), (trivializationAt F C.Fiber b ⟨x, v⟩).2 =
+      (trivializationAt F D.Fiber b ⟨x, v⟩).2) :
+    Continuous (fun z : C.TotalSpace ↦ (⟨z.proj, z.snd⟩ : D.TotalSpace)) := by
+  refine continuous_iff_continuousAt.2 fun z ↦ ?_
+  rw [FiberBundle.continuousAt_totalSpace]
+  have hc := (FiberBundle.continuousAt_totalSpace F (id : C.TotalSpace → _)).1
+    (continuous_id.continuousAt (x := z))
+  refine ⟨hc.1, ?_⟩
+  refine hc.2.congr (Filter.Eventually.of_forall fun x ↦ ?_)
+  exact h z.proj x.proj x.snd
+
 end VectorBundleCore
