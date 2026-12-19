@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
-import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Regular
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Polynomial
@@ -21,7 +20,8 @@ bilinear form on the real polynomials. It equals `(1/n) ∑ p(θ) q(θ)` over th
 with multiplicity, so it is positive semidefinite, positive definite on the polynomials of degree
 at most `D`, and multiplication by `X` (indeed by any polynomial) is self-adjoint for it. It is the
 pairing `TauCeti.OrthogonalPolynomials.pairing` of the measure `(1/n) ∑ δ_θ`, whose support is
-finite; this file works with the trace form, which is what the Hoffman polynomial needs.
+finite; this file defines the pairing via the trace form `tr (p(A) q(A)) / n`, which agrees
+with the spectral sum `(1/n) ∑ p(θ) q(θ)` via `SimpleGraph.trace_aeval_adjMatrix`.
 
 The *monic orthogonal polynomials* `r_0, r_1, …` are defined by the three-term recurrence
 `r_0 = 1`, `r_1 = X - ⟨X, 1⟩/⟨1, 1⟩` and `r_(i+2) = (X - α_(i+1)) r_(i+1) - β_(i+1) r_i`, with
