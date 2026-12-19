@@ -85,8 +85,6 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 * `TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`: if `[g, z] ↦ g • ι z` is
   injective on the classes `[g, z]` with `z ∈ W`, the stabilizer of `ι z` in `G` is that of `z` in
   `K` for `z ∈ W`.
-* `TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`: the stabilizer of `[g, z]` in `G`
-  is `g K_z g⁻¹`.
 * `TauCeti.BalancedProduct.isOpenQuotientMap_mk_toRightTranslation`: `(g, z) ↦ [g, z]` is an open
   quotient map, so `G ×_K V` is open for every open `V ⊆ Z`
   (`TauCeti.BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation`).
@@ -515,25 +513,6 @@ theorem stabilizer_eq_map_subtype_stabilizer {W : Set Z}
   simp
 
 end Lift
-
-open MulAction in
-/-- **Stabilizers in `G ×_K Z`.** The stabilizer of `[g, z]` in `G` is the conjugate by `g` of the
-stabilizer of `z` in `K`: `G_[g, z] = g K_z g⁻¹`. -/
-theorem stabilizer_mk_toRightTranslation (g : G) (z : Z) :
-    stabilizer G (mk K (K.toRightTranslation g) z) =
-      ((stabilizer K z).map K.subtype).map (MulAut.conj g).toMonoidHom := by
-  -- `[1, z]` is the image of `z` under the `K`-equivariant map `ι = [1, ·]`, whose action map
-  -- `[g, z] ↦ g • ι z = [g, z]` is the identity, so `G_[1, z] = K_z`.
-  let ι : Z →ₑ[((↑) : K → G)] BalancedProduct K K.RightTranslation Z :=
-    ⟨mk K (K.toRightTranslation 1), mk_toRightTranslation_one_smul⟩
-  have hι (z : Z) : ι z = mk K (K.toRightTranslation 1) z := (rfl)
-  have h1 : stabilizer G (ι z) = (stabilizer K z).map K.subtype := by
-    refine stabilizer_eq_map_subtype_stabilizer ι (W := Set.univ) ?_ (Set.mem_univ z)
-    intro y _ y' _ h
-    induction y using induction_on_toRightTranslation with | h g z =>
-    induction y' using induction_on_toRightTranslation with | h g' z' =>
-    simpa [hι, liftRightTranslation_mk] using h
-  rw [← h1, ← stabilizer_smul_eq_stabilizer_map_conj, hι, smul_mk_toRightTranslation, mul_one]
 
 /-! ### The projection onto `Z ⧸ K` -/
 
