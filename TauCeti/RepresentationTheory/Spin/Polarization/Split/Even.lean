@@ -171,6 +171,24 @@ theorem splitEvenDualBasis_inr (K : Type u) [CommRing K] (n : ℕ) (i : Fin n) :
     splitEvenDualBasis K n (Sum.inr i) = (0, Pi.single i 1) := by
   simp [splitEvenDualBasis, Basis.prod_apply, Pi.basisFun_apply]
 
+/-- The polar form of the standard split quadratic form pairs each vector of
+`TauCeti.splitEvenDualBasis` with its partner, `δᵢ*` with `δᵢ`, and vanishes on every other pair
+of basis vectors. -/
+-- Priority `high`, so that it fires before the general `TauCeti.polar_splitEvenForm`.
+@[simp high]
+theorem polar_splitEvenForm_splitEvenDualBasis (K : Type u) [CommRing K] (n : ℕ)
+    (x y : Fin n ⊕ Fin n) :
+    QuadraticMap.polar (splitEvenForm K n) (splitEvenDualBasis K n x) (splitEvenDualBasis K n y) =
+      if y = x.swap then 1 else 0 := by
+  rcases x with i | i <;> rcases y with j | j <;> simp [Pi.single_apply, eq_comm]
+
+/-- Two vectors of `TauCeti.splitEvenDualBasis` that are not partners are orthogonal. -/
+theorem isOrtho_splitEvenDualBasis (K : Type u) [CommRing K] (n : ℕ) {x y : Fin n ⊕ Fin n}
+    (h : y ≠ x.swap) :
+    QuadraticMap.IsOrtho (splitEvenForm K n) (splitEvenDualBasis K n x)
+      (splitEvenDualBasis K n y) :=
+  QuadraticMap.isOrtho_polarBilin.mp (by simp [h])
+
 /-- In the dual-coordinate and coordinate basis, the polar form of the standard split quadratic
 form has Gram matrix `fromBlocks 0 1 1 0`. -/
 theorem toMatrix_polarBilin_splitEvenForm (K : Type u) [CommRing K] (n : ℕ) :
@@ -309,6 +327,31 @@ theorem splitFormIsometryEquiv_apply_fst (x : Fin (2 * n) → A) (y : Fin n → 
 theorem splitFormIsometryEquiv_apply_snd (x : Fin (2 * n) → A) (i : Fin n) :
     (splitFormIsometryEquiv A n x).2 i = x (Fin.castLE (by omega) i).rev :=
   splitCoordBasis_equivFun_symm_snd A n x i
+
+/-- The coordinate isometry sends the standard basis vector at position `i < n` to the dual
+coordinate functional `δᵢ*`. -/
+@[simp]
+theorem splitFormIsometryEquiv_single_castLE (i : Fin n) :
+    splitFormIsometryEquiv A n (Pi.single (Fin.castLE (by omega) i) 1) =
+      (LinearMap.proj i, 0) := by
+  refine Prod.ext (LinearMap.ext fun y ↦ ?_) (funext fun j ↦ ?_)
+  · simp [Pi.single_apply]
+  · simp [Pi.single_apply, Fin.ext_iff]
+    omega
+
+/-- The coordinate isometry sends the standard basis vector at position `2n - 1 - i` to the
+coordinate vector `δᵢ`. -/
+@[simp]
+theorem splitFormIsometryEquiv_single_rev_castLE (i : Fin n) :
+    splitFormIsometryEquiv A n (Pi.single (Fin.castLE (by omega) i).rev 1) =
+      (0, Pi.single i 1) := by
+  refine Prod.ext (LinearMap.ext fun y ↦ ?_) (funext fun j ↦ ?_)
+  · simp only [splitFormIsometryEquiv_apply_fst, LinearMap.zero_apply]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    rw [Pi.single_apply, ite_eq_right, zero_mul]
+    rw [Fin.ext_iff, Fin.val_rev, Fin.val_castLE, Fin.val_castLE]
+    omega
+  · simp [Pi.single_apply]
 
 /-- The coordinate isometry commutes with base change along an algebra `A → B`. -/
 theorem splitEvenSpaceBaseChange_splitFormIsometryEquiv (B : Type*) [CommRing B] [Algebra A B]

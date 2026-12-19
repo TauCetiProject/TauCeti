@@ -169,49 +169,12 @@ private theorem str_eq_zero_of_commute {e f : V} (hef : polar q e f = 1) {x : Cl
         rw [mul_add, map_add, ← mul_assoc, ← mul_assoc]
     _ = 0 := by rw [h2, add_neg_cancel]
 
-/-- Every basis vector other than `eᵢ` is orthogonal to `fᵢ`. -/
-private theorem isOrtho_inr {i : Fin n} {x : Fin n ⊕ Fin n} (hx : x ≠ Sum.inl i) :
-    QuadraticMap.IsOrtho q (splitEvenDualBasis R n x) (splitEvenDualBasis R n (.inr i)) := by
-  refine isOrtho_polarBilin.mp ?_
-  rw [polarBilin_apply_apply]
-  rcases x with j | j
-  · have hij : i ≠ j := fun h ↦ hx (h ▸ rfl)
-    simp [polar_splitEvenForm, hij.symm]
-  · simp [polar_splitEvenForm]
-
-/-- Every basis vector other than `fᵢ` is orthogonal to `eᵢ`. -/
-private theorem isOrtho_inl {i : Fin n} {x : Fin n ⊕ Fin n} (hx : x ≠ Sum.inr i) :
-    QuadraticMap.IsOrtho q (splitEvenDualBasis R n x) (splitEvenDualBasis R n (.inl i)) := by
-  refine isOrtho_polarBilin.mp ?_
-  rw [polarBilin_apply_apply]
-  rcases x with j | j
-  · simp [polar_splitEvenForm]
-  · have hij : j ≠ i := fun h ↦ hx (h ▸ rfl)
-    simp [polar_splitEvenForm, hij.symm]
-
-private theorem polar_inr_inl (i : Fin n) :
-    polar q (splitEvenDualBasis R n (.inr i)) (splitEvenDualBasis R n (.inl i)) = 1 := by
-  simp [polar_splitEvenForm]
-
-private theorem polar_inl_inr (i : Fin n) :
-    polar q (splitEvenDualBasis R n (.inl i)) (splitEvenDualBasis R n (.inr i)) = 1 := by
-  simp [polar_splitEvenForm]
-
-/-- A word of length less than `2n` in `Fin n ⊕ Fin n` misses `Sum.inl i` or `Sum.inr i` for some
-`i`. -/
-private theorem exists_not_mem {w : List (Fin n ⊕ Fin n)} (hw : w.length < 2 * n) :
-    ∃ i, Sum.inl i ∉ w ∨ Sum.inr i ∉ w := by
-  set m : Multiset (Fin n ⊕ Fin n) := Multiset.ofList w
-  have hcard : ∑ x, m.count x = w.length := by
-    rw [Multiset.sum_count_eq_card fun a _ ↦ Finset.mem_univ a, Multiset.coe_card]
-  rw [Fintype.sum_sum_type] at hcard
-  have hsum : ∑ i, (m.count (.inl i) + m.count (.inr i)) < ∑ _i : Fin n, 2 := by
-    rw [Finset.sum_add_distrib, hcard, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      smul_eq_mul]
-    omega
-  obtain ⟨i, -, hi⟩ := Finset.exists_lt_of_sum_lt hsum
-  have h : m.count (.inl i) = 0 ∨ m.count (.inr i) = 0 := by omega
-  exact ⟨i, by simpa only [Multiset.count_eq_zero, m, Multiset.mem_coe] using h⟩
+/-- A word of length less than `2n` in `Fin n ⊕ Fin n` misses some letter. -/
+private theorem exists_notMem_of_length_lt {w : List (Fin n ⊕ Fin n)} (hw : w.length < 2 * n) :
+    ∃ x, x ∉ w := by
+  obtain ⟨x, -, hx⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := w.toFinset)
+    (t := Finset.univ) (w.toFinset_card_le.trans_lt (by simpa [two_mul] using hw))
+  exact ⟨x, by simpa using hx⟩
 
 /-- **The supertrace vanishes below the top degree**: it kills products of fewer than `2n`
 vectors. -/
@@ -225,15 +188,13 @@ private theorem str_eq_zero_of_mem_filtration {k : ℕ} (hk : k < 2 * n) {x : Cl
     rw [show (w.map fun i ↦ ι q (splitEvenDualBasis R n i)) =
       (w.map (splitEvenDualBasis R n)).map (ι q) from (List.map_map ..).symm]
     rcases Nat.even_or_odd w.length with he | ho
-    · obtain ⟨i, hi | hi⟩ := exists_not_mem (hw.trans_lt hk)
-      · refine str_eq_zero_of_commute (polar_inr_inl i)
-          (commute_ι_prod_map_ι_of_forall_isOrtho (fun v hv ↦ ?_) (by rwa [List.length_map]))
-        obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hv
-        exact isOrtho_inr fun h ↦ hi (h ▸ hx)
-      · refine str_eq_zero_of_commute (polar_inl_inr i)
-          (commute_ι_prod_map_ι_of_forall_isOrtho (fun v hv ↦ ?_) (by rwa [List.length_map]))
-        obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hv
-        exact isOrtho_inl fun h ↦ hi (h ▸ hx)
+    · -- A letter `x₀` missing from the word: its partner commutes with the whole product.
+      obtain ⟨x₀, hx₀⟩ := exists_notMem_of_length_lt (hw.trans_lt hk)
+      refine str_eq_zero_of_commute (e := splitEvenDualBasis R n x₀.swap)
+        (f := splitEvenDualBasis R n x₀) (by simp)
+        (commute_ι_prod_map_ι_of_forall_isOrtho (fun v hv ↦ ?_) (by rwa [List.length_map]))
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hv
+      exact isOrtho_splitEvenDualBasis R n fun h ↦ hx₀ (Sum.swap_injective h ▸ hx)
     · exact str_prod_eq_zero_of_odd (by rwa [List.length_map])
   | zero => exact map_zero _
   | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
@@ -271,8 +232,7 @@ private theorem str_prod_map_apply [NeZero n] (g : V →ₗ[R] V) {l : List V}
   rw [List.length_ofFn] at hl
   have hk : k < 2 * n := by omega
   have h1 : (List.ofFn v).map (fun x ↦ ι q (g x)) = List.ofFn (ι q ∘ (g ∘ v)) := by
-    rw [List.map_ofFn]
-    rfl
+    simp only [List.map_ofFn, Function.comp_def]
   rw [h1, List.map_ofFn, ← strForm_apply hk, ← strForm_apply hk,
     (strForm hk).eq_smul_basis_det ((splitEvenDualBasis R n).reindex
       (finSumFinEquiv.trans (finCongr (by omega : n + n = k + 1)))),
@@ -285,18 +245,6 @@ vacuum. -/
 private noncomputable def vacuum : CliffordAlgebra q :=
   ((List.finRange n).map fun i ↦
     ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i))).prod
-
-/-- `eᵢ fᵢ` commutes with `fⱼ` for `j ≠ i`. -/
-private theorem commute_ι_inr {i j : Fin n} (hij : i ≠ j) :
-    Commute (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i)))
-      (ι q (splitEvenDualBasis R n (.inr j))) := by
-  have h := commute_ι_prod_map_ι_of_forall_isOrtho (Q := q) (m := splitEvenDualBasis R n (.inr j))
-    (l := [splitEvenDualBasis R n (.inl i), splitEvenDualBasis R n (.inr i)])
-    (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-      exact ⟨isOrtho_inr (by simpa using hij), isOrtho_inr (by simp)⟩)
-    (by simp)
-  simpa using h.symm
 
 /-- `eᵢ fᵢ fᵢ = 0`. -/
 private theorem ι_mul_ι_mul_ι_inr (i : Fin n) :
@@ -321,7 +269,7 @@ private theorem prod_mul_ι_inr {L : List (Fin n)} {j : Fin n} (hj : j ∈ L) :
           ι q (splitEvenDualBasis R n (.inr i))).prod (ι q (splitEvenDualBasis R n (.inr j))) :=
         Commute.list_prod_left _ _ fun x hx ↦ by
           obtain ⟨i', hi', rfl⟩ := List.mem_map.1 hx
-          exact commute_ι_inr fun h ↦ hjL (h ▸ hi')
+          exact commute_ι_mul_ι_splitEvenDualBasis_inr_of_ne fun h ↦ hjL (h ▸ hi')
       rw [hc.eq, ← mul_assoc, ι_mul_ι_mul_ι_inr, zero_mul]
 
 /-- The vacuum projector is killed by every vector of the first isotropic summand on the right. -/
@@ -331,28 +279,13 @@ private theorem vacuum_mul_ι_W (w : (splitEvenPolarization R n).W) : vacuum * �
   rw [Submodule.coe_smul, map_smul, mul_smul_comm, coe_splitEvenBasis,
     ← splitEvenDualBasis_inr R n j, vacuum, prod_mul_ι_inr (List.mem_finRange j), smul_zero]
 
-/-- `eᵢ fᵢ` fixes the vacuum `1 ∈ ⋀W`. -/
-private theorem spinAction_ι_mul_ι_one (i : Fin n) :
-    ρ (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i))) 1 = 1 := by
-  have hf : splitEvenDualBasis R n (.inl i) ∈ (splitEvenPolarization R n).W' := by
-    rw [splitEvenPolarization_W']
-    simp [Submodule.mem_prod]
-  have hsum := ι_mul_ι_add_swap (Q := q) (splitEvenDualBasis R n (.inr i))
-    (splitEvenDualBasis R n (.inl i))
-  rw [polar_inr_inl, map_one] at hsum
-  rw [eq_sub_of_add_eq' hsum, map_sub, map_one (spinAction q (splitEvenPolarization R n)),
-    LinearMap.sub_apply, one_apply_eq_self, map_mul, mul_apply_eq_comp,
-    show splitEvenDualBasis R n (.inl i) =
-      ((⟨_, hf⟩ : (splitEvenPolarization R n).W') : V) from rfl,
-    spinAction_ι_contract, contractLeft_one, map_zero, sub_zero]
-
 /-- The vacuum projector fixes the vacuum. -/
 private theorem spinAction_vacuum_one : ρ vacuum 1 = 1 := by
   rw [vacuum]
   induction List.finRange n with
   | nil => simp
   | cons i L ih => rw [List.map_cons, List.prod_cons, map_mul, mul_apply_eq_comp, ih,
-      spinAction_ι_mul_ι_one]
+      spinAction_ι_mul_ι_splitEvenDualBasis_one]
 
 /-- **The vacuum projector**: `e₁ f₁ ⋯ eₙ fₙ` acts on `⋀W` as `s ↦ s₀`, the projection onto the
 scalars. -/
@@ -366,9 +299,9 @@ private theorem spinAction_vacuum :
       Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one, map_smul, spinAction_vacuum_one]
   | add x y hx hy => rw [map_add, hx, hy, map_add]
   | ι_mul x w _ =>
-    rw [← spinAction_ι_wedge, ← mul_apply_eq_comp, ← map_mul, vacuum_mul_ι_W, map_zero,
-      LinearMap.zero_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, spinAction_ι_wedge,
-      map_mul, ExteriorAlgebra.algebraMapInv_ι, zero_mul, map_zero]
+    -- On the left, `w ∧ x` is `ρ w x`, and the vacuum projector kills `w`.
+    conv_lhs => rw [← spinAction_ι_wedge, ← mul_apply_eq_comp, ← map_mul, vacuum_mul_ι_W]
+    simp
 
 /-- The supertrace of the vacuum projector is `1`. -/
 private theorem str_vacuum : str (vacuum : CliffordAlgebra q) = 1 := by
@@ -379,7 +312,8 @@ private theorem str_vacuum : str (vacuum : CliffordAlgebra q) = 1 := by
     refine LinearMap.ext_ring ?_
     simp [grading, map_sub, map_smul, spinAction_splitEvenCentralIdempotent_one]
   rw [str_apply, map_mul, spinAction_vacuum, Module.End.mul_eq_comp, ← LinearMap.comp_assoc,
-    LinearMap.trace_comp_comm', hid, LinearMap.trace_id, Module.finrank_self, Nat.cast_one]
+    LinearMap.trace_comp_comm', hid]
+  simp
 
 /-- The vacuum projector is a product of `2n` vectors. -/
 private theorem exists_prod_eq_vacuum :

@@ -169,16 +169,14 @@ theorem evenEquivOfIsometry_splitEvenCentralIdempotent
 theorem isIdempotentElem_splitEvenDickson
     (g : QuadraticMap.orthogonalGroup (splitEvenForm R n)) :
     IsIdempotentElem (splitEvenDickson g) := by
-  set d := splitEvenDickson g
-  have hmem : ∀ a b : R, a • (1 - splitEvenCentralIdempotent R n) +
-      b • splitEvenCentralIdempotent R n = (splitEvenProdEquivCenterEven R n (a, b) : even q) :=
-    fun a b ↦ (coe_splitEvenProdEquivCenterEven_apply (a, b)).symm
-  have hi := isIdempotentElem_splitEvenCentralIdempotent.map
-    (evenEquivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g))
-  rw [IsIdempotentElem, evenEquivOfIsometry_splitEvenCentralIdempotent, hmem,
-    ← Subalgebra.coe_mul, ← map_mul, Subtype.coe_inj,
-    (splitEvenProdEquivCenterEven R n).injective.eq_iff, Prod.mk_mul_mk, Prod.mk.injEq] at hi
-  exact hi.1
+  -- `g(z)` is an idempotent of the centre, and the Dickson invariant is its first coordinate.
+  have hz : IsIdempotentElem (⟨evenEquivOfIsometry
+      (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) (splitEvenCentralIdempotent R n),
+      MulEquivClass.apply_mem_center _ splitEvenCentralIdempotent_mem_center⟩ :
+        Subalgebra.center R (even q)) :=
+    Subtype.ext (isIdempotentElem_splitEvenCentralIdempotent.map _)
+  rw [splitEvenDickson]
+  exact (hz.map (splitEvenProdEquivCenterEven R n).symm).map (RingHom.fst R R)
 
 /-- **The Dickson invariant is a homomorphism to `ℤ/2ℤ`**: the Dickson invariant of a product is
 the exclusive or `d(g) + d(h) - 2 d(g) d(h)` of the Dickson invariants. -/
@@ -189,9 +187,8 @@ theorem splitEvenDickson_mul (g h : QuadraticMap.orthogonalGroup (splitEvenForm 
     (b := 1 - (splitEvenDickson g + splitEvenDickson h -
       2 * splitEvenDickson g * splitEvenDickson h))
   rw [QuadraticMap.orthogonalGroupEquivIsometryEquiv_mul, ← evenEquivOfIsometry_trans,
-    AlgEquiv.trans_apply,
-    evenEquivOfIsometry_splitEvenCentralIdempotent, map_add, map_smul, map_smul, map_sub, map_one,
-    evenEquivOfIsometry_splitEvenCentralIdempotent]
+    AlgEquiv.trans_apply]
+  simp only [evenEquivOfIsometry_splitEvenCentralIdempotent, map_add, map_smul, map_sub, map_one]
   module
 
 /-- The identity has Dickson invariant `0`. -/
@@ -229,9 +226,8 @@ theorem splitEvenDickson_of_splitEvenSpaceBaseChange {S : Type*} [CommRing S] [A
   have hz := congrArg (fun f ↦ f (splitEvenCentralIdempotent R n)) hcomm
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgHom.coe_restrictScalars',
     splitEvenEvenBaseChange_splitEvenCentralIdempotent] at hz
-  rw [← hz, evenEquivOfIsometry_splitEvenCentralIdempotent, map_add, map_smul, map_smul, map_sub,
-    map_one, splitEvenEvenBaseChange_splitEvenCentralIdempotent, ← algebraMap_smul S,
-    ← algebraMap_smul S (1 - splitEvenDickson g), map_sub, map_one]
+  rw [← hz, evenEquivOfIsometry_splitEvenCentralIdempotent]
+  simp [sub_smul, splitEvenEvenBaseChange_splitEvenCentralIdempotent]
 
 /-- **The swap of a hyperbolic pair has Dickson invariant `1`**: it exchanges the central
 idempotents `z` and `1 - z` of the even Clifford algebra. -/

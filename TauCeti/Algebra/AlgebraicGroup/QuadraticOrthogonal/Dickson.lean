@@ -132,19 +132,20 @@ theorem det_pointsMulEquiv_eq_det_splitPointsMulEquiv
     LinearMap.ext fun v ↦ splitPointsMulEquiv_apply p v
   rw [h, LinearMap.det_conj, Matrix.det_mulVecLin]
 
-/-- The orthogonal automorphism of a point of `O(q_{2n})` commutes with base change along a
-morphism of value algebras. -/
-private theorem splitEvenSpaceBaseChange_splitPointsMulEquiv {B : Type*} [CommRing B]
-    [Algebra R B] (φ : A →ₐ[R] B)
+/-- **The orthogonal automorphism of a point of `O(q_{2n})` commutes with base change.** For an
+`A`-algebra `B` over `R`, the automorphism of the image of a point `p` in the points with values in
+`B` is the base change of the automorphism of `p`, along
+`TauCeti.splitEvenSpaceBaseChange A B n`. -/
+theorem splitEvenSpaceBaseChange_splitPointsMulEquiv {B : Type*} [CommRing B] [Algebra R B]
+    [Algebra A B] [IsScalarTower R A B]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
       (CommAlgCat.of R A)) (v : SplitEvenSpace A n) :
-    letI := φ.toRingHom.toAlgebra
     splitEvenSpaceBaseChange A B n
         ((splitPointsMulEquiv R n A p : SplitEvenSpace A n ≃ₗ[A] SplitEvenSpace A n) v) =
       (splitPointsMulEquiv R n B
-          (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n))) φ p) :
+          (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+            (IsScalarTower.toAlgHom R A B) p) :
         SplitEvenSpace B n ≃ₗ[B] SplitEvenSpace B n) (splitEvenSpaceBaseChange A B n v) := by
-  let _ : Algebra A B := φ.toRingHom.toAlgebra
   set y := (splitFormIsometryEquiv A n).symm v
   have hv : v = splitFormIsometryEquiv A n y :=
     ((splitFormIsometryEquiv A n).apply_symm_apply v).symm
@@ -210,9 +211,14 @@ private theorem mapValue_splitDicksonPointsHom {A : Type w} [CommRing A] [Algebr
   apply ConstantGroup.zmodTwo_point_ext R
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, splitDicksonPointsHom_delta,
     splitDicksonPointsHom_delta]
+  -- Make `B` an `A`-algebra through `φ`, so that `φ` is the scalar-tower map `A → B`.
   let _ : Algebra A B := φ.toRingHom.toAlgebra
-  exact (splitEvenDickson_of_splitEvenSpaceBaseChange _ _
-    (splitEvenSpaceBaseChange_splitPointsMulEquiv φ p)).symm
+  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
+  have hφ : IsScalarTower.toAlgHom R A B = φ := AlgHom.ext fun _ ↦ rfl
+  have h := splitEvenDickson_of_splitEvenSpaceBaseChange _ _
+    (splitEvenSpaceBaseChange_splitPointsMulEquiv (B := B) p)
+  rw [hφ] at h
+  exact h.symm
 
 /-- The Dickson invariant, naturally on the functor of points of `O(q_{2n})`. -/
 private noncomputable def splitDicksonPointsMap :
@@ -265,12 +271,17 @@ theorem splitDicksonMap_delta
       (CommAlgCat.of R A)) :
     p.ofConv ((splitDicksonMap R n).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) =
       splitEvenDickson (splitPointsMulEquiv R n A p) := by
-  -- Every point is the image of the universal point `AlgHom.id` under its own value map, so the
-  -- formula follows from the natural transformation at the universal point.
-  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, splitDicksonMap,
-    CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app, splitDicksonPointsMap_app_apply,
-    mapValue_splitDicksonPointsHom, splitDicksonPointsHom_delta, AlgHom.mapValue_apply,
-    ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+  -- The point map of `D_q` is the natural transformation it was recovered from. By naturality it
+  -- sends `p` to the Dickson invariant of the image of the universal point `AlgHom.id` under the
+  -- value map of `p`, and that image is `p` itself.
+  have hp : (CommHopfAlgCat.Hom.mapPointsFunctor (splitDicksonMap R n)).app (CommAlgCat.of R A) p =
+      splitDicksonPointsHom R n A
+        (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n))) p.ofConv
+          (toConv (AlgHom.id R _))) := by
+    rw [splitDicksonMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app,
+      splitDicksonPointsMap_app_apply, mapValue_splitDicksonPointsHom]
+  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, hp, splitDicksonPointsHom_delta]
+  simp [AlgHom.mapValue_apply]
 
 /-- **`det = (-1)^{D_q}` on `O(q_{2n})`**: the determinant of a point `g` of `O(q_{2n})` with values
 in any `R`-algebra is `1 - 2 D_q(g)`, with `D_q(g)` the idempotent of

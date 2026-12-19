@@ -131,6 +131,11 @@ variable (R) in
 private noncomputable abbrev cFE (i : Fin n) : CliffordAlgebra (splitEvenForm R n) :=
   ι _ (vecF R n i) * ι _ (vecE R n i)
 
+/-- The dual coordinate functional `δᵢ*` of `TauCeti.splitEvenDualBasis` is `fᵢ`. -/
+private theorem splitEvenDualBasis_inl_eq_vecF (i : Fin n) :
+    splitEvenDualBasis R n (.inl i) = vecF R n i :=
+  Prod.ext (LinearMap.ext fun y ↦ by simp) (by simp)
+
 private theorem coe_parity_nil : ((parity R n [] : even q) : CliffordAlgebra q) = 0 := rfl
 
 private theorem coe_parity_cons (i : Fin n) (l : List (Fin n)) :
@@ -224,6 +229,14 @@ private theorem commute_ι_vecF_cEF {i j : Fin n} (hij : i ≠ j) :
   have h := isHyperbolicFamily_splitEvenForm R n
   (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_left_right_of_ne hij))
     (isOrtho_polarBilin.mp (h.polar_right_right hij))).symm
+
+/-- In the basis `TauCeti.splitEvenDualBasis`, the idempotent `fᵢ eᵢ = ι δᵢ* ι δᵢ` of the pair `i`
+commutes with the vector `eⱼ = ι δⱼ` of every other pair. -/
+theorem commute_ι_mul_ι_splitEvenDualBasis_inr_of_ne {i j : Fin n} (hij : i ≠ j) :
+    Commute (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i)))
+      (ι q (splitEvenDualBasis R n (.inr j))) := by
+  rw [splitEvenDualBasis_inl_eq_vecF, splitEvenDualBasis_inr, splitEvenDualBasis_inr]
+  exact (commute_cFE_of_commute_cEF (commute_ι_vecE_cEF hij)).symm
 
 /-- `eⱼ (eⱼ fⱼ) = 0 = (fⱼ eⱼ) eⱼ`. -/
 private theorem semiconjBy_ι_vecE_cEF (j : Fin n) :
@@ -401,6 +414,14 @@ private theorem spinAction_cFE_one (i : Fin n) :
     spinAction q (splitEvenPolarization R n) (cFE R i) 1 = 1 := by
   rw [← one_sub_cEF]
   simp only [map_sub, map_one, LinearMap.sub_apply, one_apply_eq_self, spinAction_cEF_one, sub_zero]
+
+/-- In the basis `TauCeti.splitEvenDualBasis`, the idempotent `fᵢ eᵢ = ι δᵢ* ι δᵢ` fixes the
+vacuum `1 ∈ ⋀W` of the Fock module. -/
+theorem spinAction_ι_mul_ι_splitEvenDualBasis_one (i : Fin n) :
+    spinAction q (splitEvenPolarization R n)
+      (ι q (splitEvenDualBasis R n (.inl i)) * ι q (splitEvenDualBasis R n (.inr i))) 1 = 1 := by
+  rw [splitEvenDualBasis_inl_eq_vecF, splitEvenDualBasis_inr]
+  exact spinAction_cFE_one i
 
 /-- The parity element kills the vacuum. -/
 private theorem spinAction_parity_one (l : List (Fin n)) :
