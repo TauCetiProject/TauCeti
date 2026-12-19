@@ -243,8 +243,7 @@ theorem IsTypeOne.eq_one_of_injective (hq : IsGenericQuantumParameter q) (h : Is
   have hv : φ (LadderModule.vec q m ε 0) ∈ weightSpace q V (ε * q ^ (m : ℤ)) :=
     map_weightSpace_le φ _ (mem_map_of_mem (mem_weightSpace_iff.mpr (by simp)))
   have hv0 : φ (LadderModule.vec q m ε 0) ≠ 0 :=
-    (map_ne_zero_iff φ hφ).mpr
-      (by simpa only [LadderModule.vec_zero] using (LadderModule.basis q m ε).ne_zero 0)
+    (map_ne_zero_iff φ hφ).mpr (by simp)
   obtain ⟨n, hn⟩ := h.mem_of_mem_weightSpace hv hv0
   exact hq.eq_one_of_units_mul_zpow_eq_zpow hn.symm
 

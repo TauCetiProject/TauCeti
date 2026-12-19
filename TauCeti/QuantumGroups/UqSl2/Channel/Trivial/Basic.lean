@@ -7,11 +7,11 @@ module
 public import TauCeti.QuantumGroups.UqSl2.Channel.Native
 
 /-!
-# Cup and cap as morphisms of the actual trivial representation
+# Cup and cap as morphisms of the trivial representation
 
-The raw native cup embeds the existing bialgebra trivial module into the tensor
-square. The raw cap is an intertwiner back
-to that same module; their composite is multiplication by the channel eigenvalue.
+The invariant tensor defines a morphism from the trivial representation to L₁⁺ ⊗ L₁⁺.
+The contraction defines a morphism back to the trivial representation. Their composite is
+multiplication by q² + 1.
 -/
 
 public noncomputable section
@@ -19,51 +19,49 @@ namespace TauCeti.UqSl2
 open BialgebraModule
 variable (q : ℂ) [Fact (q ≠ 0)]
 
-/-- The raw cup embeds the actual trivial representation into the native tensor. -/
+/-- The cup map sends a scalar z to z • (v₀ ⊗ v₁ − q v₁ ⊗ v₀). -/
 def nativeChannelCupMap :
     Trivial ℂ (UqSl2 q) →ₗ[UqSl2 q] NativeChannelTensor q where
   toFun z := trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q
   map_add' z w := by simp [map_add, add_smul]
   map_smul' x z := by
-    -- Expose exactly the `toFun` defined above in the LinearMap structure field.
-    -- The Uq action is then proved by the counit and native cup lemmas below.
+    -- The counit gives the action on the scalar coefficient.
     change trivialEquiv ℂ (UqSl2 q) (x • z) • nativeChannelCup q =
       x • (trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q)
     rw [trivialEquiv_smul, ← counit_apply]
     rw [smul_comm x (trivialEquiv ℂ (UqSl2 q) z), smul_nativeChannelCup,
       smul_smul, mul_comm]
 
-/-- The raw cap is a genuine intertwiner to the existing trivial representation. -/
+/-- The contraction x ↦ x₀₁ − q x₁₀ defines a morphism to the trivial representation. -/
 def nativeChannelCapMap :
     NativeChannelTensor q →ₗ[UqSl2 q] Trivial ℂ (UqSl2 q) where
   toFun v := (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q v)
   map_add' v w := by rw [map_add, map_add]
   map_smul' x v := by
-    -- Expose exactly the `toFun` defined above, before applying `trivialEquiv`.
-    -- Equivariance follows from its action formula and `nativeChannelCap_smul`.
+    -- The contraction and the trivial representation have the same counit action.
     change (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q (x • v)) =
       x • (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q v)
     apply (trivialEquiv ℂ (UqSl2 q)).injective
     rw [LinearEquiv.apply_symm_apply, trivialEquiv_smul,
       LinearEquiv.apply_symm_apply, nativeChannelCap_smul, counit_apply]
 
-/-- The cup map retains its original scalar coefficient and native cup vector. -/
+/-- The cup map sends z to its scalar coordinate times the invariant tensor. -/
 theorem nativeChannelCupMap_apply (z : Trivial ℂ (UqSl2 q)) :
     nativeChannelCupMap q z = trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q := (rfl)
 
-/-- The cap map retains the original raw contraction coordinate. -/
+/-- The scalar coordinate of the cap map is x₀₁ − q x₁₀. -/
 @[simp] theorem nativeChannelCapMap_apply (v : NativeChannelTensor q) :
     trivialEquiv ℂ (UqSl2 q) (nativeChannelCapMap q v) = nativeChannelCap q v :=
   (trivialEquiv ℂ (UqSl2 q)).apply_symm_apply _
 
-/-- The raw cup is an injective module morphism even when the channel eigenvalue vanishes. -/
+/-- The cup map is injective, including when q² + 1 = 0. -/
 theorem nativeChannelCupMap_injective : Function.Injective (nativeChannelCupMap q) := by
   intro z w h
   apply (trivialEquiv ℂ (UqSl2 q)).injective
   have hc := congrArg (fun v => (nativeChannelBasis q).repr v (0, 1)) h
   simpa [nativeChannelCupMap_apply, map_smul, nativeChannelCup_coordinates] using hc
 
-/-- Cup followed by cap is multiplication by the original channel eigenvalue. -/
+/-- Cap composed with cup is multiplication by q² + 1. -/
 @[simp] theorem nativeChannelCapMap_cupMap (z : Trivial ℂ (UqSl2 q)) :
     nativeChannelCapMap q (nativeChannelCupMap q z) = (q ^ 2 + 1) • z := by
   apply (trivialEquiv ℂ (UqSl2 q)).injective

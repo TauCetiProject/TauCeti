@@ -12,11 +12,11 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic
 
 /-!
-# Native fundamental channel comparison
+# The invariant tensor and contraction of the fundamental representation
 
-The original positive ladder basis determines the native tensor coordinates. The raw cup
-b₀₁ − q b₁₀ and cap with values 1 and −q at these two basis vectors are intertwiners for the
-counit action. Their native coordinates supply the coefficients of the OqSL2 pairing.
+Let bᵢⱼ = vᵢ ⊗ vⱼ be the tensor basis of L₁⁺ ⊗ L₁⁺. The q-antisymmetric tensor
+b₀₁ − q b₁₀ and the contraction x ↦ x₀₁ − q x₁₀ intertwine the tensor action with
+the counit action. Their coordinates supply the coefficients of the OqSL2 pairing.
 -/
 
 public noncomputable section
@@ -27,7 +27,7 @@ open Module BialgebraModule
 
 variable (q : ℂ) [Fact (q ≠ 0)]
 
-/-- The tensor square of the native positive highest-weight-one ladder module. -/
+/-- The tensor square L₁⁺ ⊗ L₁⁺ of the positive highest-weight-one ladder module. -/
 abbrev NativeChannelTensor :=
   Tensor ℂ (UqSl2 q) (LadderModule q 1 1) (LadderModule q 1 1)
 
@@ -36,28 +36,28 @@ def nativeChannelBasis : Basis (Fin 2 × Fin 2) ℂ (NativeChannelTensor q) :=
   ((LadderModule.basis q 1 1).tensorProduct (LadderModule.basis q 1 1)).map
     (tensorEquiv ℂ (UqSl2 q) _ _).symm
 
-/-- The tensor-basis vector is the native pure tensor of the two ladder-basis vectors. -/
+/-- Each tensor-basis vector is the pure tensor of the two ladder-basis vectors. -/
 theorem nativeChannelBasis_apply (i j : Fin 2) :
     nativeChannelBasis q (i, j) =
       tmul ℂ (UqSl2 q) (LadderModule.basis q 1 1 i) (LadderModule.basis q 1 1 j) := by
   simp [nativeChannelBasis, Basis.tensorProduct_apply]
 
-/-- Native raw antisymmetric tensor without division by q²+1. -/
+/-- The invariant vector v₀ ⊗ v₁ − q v₁ ⊗ v₀ of L₁⁺ ⊗ L₁⁺, the q-antisymmetric tensor. -/
 def nativeChannelCup : NativeChannelTensor q :=
   nativeChannelBasis q (0, 1) - q • nativeChannelBasis q (1, 0)
 
-/-- Native contraction in the original tensor basis. -/
+/-- The contraction x ↦ x₀₁ − q x₁₀ in the tensor basis. -/
 def nativeChannelCap : NativeChannelTensor q →ₗ[ℂ] ℂ :=
   ((LinearMap.proj (0, 1) : (Fin 2 × Fin 2 → ℂ) →ₗ[ℂ] ℂ) -
     q • LinearMap.proj (1, 0)).comp
     ((nativeChannelBasis q).equivFun).toLinearMap
 
-/-- Public raw cap formula, with no division by the channel eigenvalue. -/
+/-- The contraction is x₀₁ − q x₁₀ in tensor-basis coordinates. -/
 theorem nativeChannelCap_apply (x : NativeChannelTensor q) :
     nativeChannelCap q x = (nativeChannelBasis q).equivFun x (0, 1) -
       q * (nativeChannelBasis q).equivFun x (1, 0) := (rfl)
 
-/-- The raw cup has the literal tensor coordinates used by the OqSL2 pairing. -/
+/-- The invariant tensor has coordinates 1 at (0, 1), −q at (1, 0), and zero elsewhere. -/
 @[simp] theorem nativeChannelCup_coordinates :
     ⇑((nativeChannelBasis q).repr (nativeChannelCup q)) =
       fun p => !![0, 1; -q, 0] p.1 p.2 := by
@@ -65,7 +65,7 @@ theorem nativeChannelCap_apply (x : NativeChannelTensor q) :
   fin_cases i <;> fin_cases j <;>
     simp [nativeChannelCup, Basis.repr_self]
 
-/-- The cap has the same two raw coefficients in the native tensor basis. -/
+/-- The contraction takes values 1 at b₀₁, −q at b₁₀, and zero on the other basis vectors. -/
 @[simp] theorem nativeChannelCap_basis (i j : Fin 2) :
     nativeChannelCap q (nativeChannelBasis q (i, j)) = !![0, 1; -q, 0] i j := by
   fin_cases i <;> fin_cases j <;>
@@ -75,20 +75,20 @@ theorem nativeChannelCap_apply (x : NativeChannelTensor q) :
 /-- The cap evaluated on the cup is q² + 1. -/
 @[simp] theorem nativeChannelCap_cup :
     nativeChannelCap q (nativeChannelCup q) = q ^ 2 + 1 := by
-  simp only [nativeChannelCap_apply, Basis.equivFun_apply, nativeChannelCup_coordinates]
-  simp
+  simp only [nativeChannelCap_apply, Basis.equivFun_apply, nativeChannelCup_coordinates,
+    Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
 
 private theorem nativeChannelCup_e :
     e q • nativeChannelCup q = 0 := by
   simp [nativeChannelCup, nativeChannelBasis_apply, e_smul_tmul,
-    LadderModule.e_smul_basis, LadderModule.k_smul_basis, smul_sub,
+    LadderModule.e_smul_basis, LadderModule.k_smul_basis, LadderModule.vec_zero, smul_sub,
     smul_comm (e q), ← smul_tmul', smul_smul, mul_comm]
 
 private theorem nativeChannelCup_f :
     f q • nativeChannelCup q = 0 := by
   simp [nativeChannelCup, nativeChannelBasis_apply, f_smul_tmul,
-    LadderModule.f_smul_basis, LadderModule.kInv_smul_basis, smul_sub,
+    LadderModule.f_smul_basis, LadderModule.kInv_smul_basis, LadderModule.vec_one, smul_sub,
     smul_comm (f q), ← smul_tmul', smul_smul, mul_comm]
 
 private theorem nativeChannelCup_k :
@@ -103,7 +103,7 @@ private theorem nativeChannelCup_kInv :
     LadderModule.kInv_smul_basis, smul_sub,
     smul_comm (kInv q), ← smul_tmul', smul_smul, (Fact.out : q ≠ 0)]
 
-/-- Every quantum-group element acts on the native raw cup through its counit. -/
+/-- Every quantum-group element acts on the invariant tensor through its counit. -/
 theorem smul_nativeChannelCup (x : UqSl2 q) :
     x • nativeChannelCup q = counit q x • nativeChannelCup q := by
   induction x using UqSl2.induction with
@@ -116,7 +116,7 @@ theorem smul_nativeChannelCup (x : UqSl2 q) :
     rw [mul_smul, hy, smul_comm x (counit q y) (nativeChannelCup q),
       hx, smul_smul, map_mul, mul_comm]
 
-/-- The four generators act on the native tensor basis through the coproduct. -/
+/-- The four generators act on the tensor basis through the coproduct. -/
 private theorem generator_smul_nativeChannelBasis (g : Generator) (i j : Fin 2) :
     generator q g • nativeChannelBasis q (i, j) =
       match g with
@@ -136,7 +136,7 @@ private theorem generator_smul_nativeChannelBasis (g : Generator) (i j : Fin 2) 
     simp [nativeChannelBasis_apply, e_smul_tmul, f_smul_tmul,
       k_smul_tmul, kInv_smul_tmul, LadderModule.e_smul_basis,
       LadderModule.f_smul_basis, LadderModule.k_smul_basis, LadderModule.kInv_smul_basis,
-      ← smul_tmul', smul_smul, mul_comm]
+      LadderModule.vec_zero, LadderModule.vec_one, ← smul_tmul', smul_smul, mul_comm]
 
 private theorem nativeChannelCap_generator (g : Generator) :
     (nativeChannelCap q).comp (Algebra.lsmul ℂ ℂ (NativeChannelTensor q) (generator q g)) =
@@ -149,7 +149,7 @@ private theorem nativeChannelCap_generator (g : Generator) :
     simp [
       smul_eq_mul, mul_comm, mul_left_comm, (Fact.out : q ≠ 0)]
 
-/-- Native contraction intertwines every quantum-group element with its counit. -/
+/-- The contraction intertwines every quantum-group element with its counit. -/
 @[simp] theorem nativeChannelCap_smul (x : UqSl2 q)
     (v : NativeChannelTensor q) :
     nativeChannelCap q (x • v) = counit q x * nativeChannelCap q v := by
