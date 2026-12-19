@@ -86,44 +86,48 @@ section AddMonoid
 variable {R : Type*} [AddMonoid R]
 
 /-- The lowest exponent of the operator, with value zero for the zero operator. -/
-def lowestExponent (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
+def infDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
   sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
 
 /-- The highest exponent of the operator, with value zero for the zero operator. -/
-def highestExponent (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
+def supDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
   sSup (toAdd '' (P.support : Set (Multiplicative ℤ)))
 
+/-- The least exponent of the zero operator defaults to zero. -/
 @[simp]
-theorem lowestExponent_zero :
-    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).lowestExponent = 0 := by
-  simp [lowestExponent, Int.csInf_empty]
+theorem infDegree_zero :
+    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).infDegree = 0 := by
+  simp [infDegree, Int.csInf_empty]
 
+/-- The least exponent of a nonzero monomial is its exponent. -/
 @[simp]
-theorem lowestExponent_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
-    (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).lowestExponent = a.toAdd := by
-  simp [lowestExponent, support, Finsupp.support_single _ hc]
+theorem infDegree_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
+    (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).infDegree = a.toAdd := by
+  simp [infDegree, support, Finsupp.support_single _ hc]
 
+/-- The greatest exponent of the zero operator defaults to zero. -/
 @[simp]
-theorem highestExponent_zero :
-    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).highestExponent = 0 := by
-  simp [highestExponent, Int.csSup_empty]
+theorem supDegree_zero :
+    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).supDegree = 0 := by
+  simp [supDegree, Int.csSup_empty]
 
+/-- The greatest exponent of a nonzero monomial is its exponent. -/
 @[simp]
-theorem highestExponent_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
-    (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).highestExponent = a.toAdd := by
-  simp [highestExponent, support, Finsupp.support_single _ hc]
+theorem supDegree_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
+    (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).supDegree = a.toAdd := by
+  simp [supDegree, support, Finsupp.support_single _ hc]
 
 /-- The horizontal span `max supp - min supp` of the support of a skew Laurent operator in `ℤ`.
 For zero or a nonzero monomial, this width is zero. -/
 def supportWidth (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℕ :=
-  (P.highestExponent -
-    P.lowestExponent).toNat
+  (P.supDegree -
+    P.infDegree).toNat
 
 /-- The support width is the difference between the supremum and infimum of the support
 exponents, converted to a natural number. -/
 theorem supportWidth_eq_toNat_sub (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
-    P.supportWidth = (P.highestExponent -
-      P.lowestExponent).toNat := (rfl)
+    P.supportWidth = (P.supDegree -
+      P.infDegree).toNat := (rfl)
 
 /-- The zero operator has support width zero. -/
 @[simp]
@@ -152,12 +156,12 @@ theorem mem_toAdd_image_support_iff {P : SkewMonoidAlgebra R (Multiplicative ℤ
 
 /-- For a nonzero operator, the infimum and supremum of its support exponents are its least and
 greatest exponents. -/
-theorem isLeast_lowestExponent_and_isGreatest_highestExponent
+theorem isLeast_infDegree_and_isGreatest_supDegree
     {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
     IsLeast (toAdd '' (P.support : Set (Multiplicative ℤ)))
-        (P.lowestExponent) ∧
+        (P.infDegree) ∧
       IsGreatest (toAdd '' (P.support : Set (Multiplicative ℤ)))
-        (P.highestExponent) := by
+        (P.supDegree) := by
   have hs : (toAdd '' (P.support : Set (Multiplicative ℤ))).Nonempty := by
     rw [Set.image_nonempty]
     by_contra! h
@@ -166,35 +170,40 @@ theorem isLeast_lowestExponent_and_isGreatest_highestExponent
   exact ⟨hs.isLeast_csInf hf, hs.isGreatest_csSup hf⟩
 
 
-theorem lowestExponent_eq_of_isLeast {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l : ℤ}
+/-- The least support exponent determines the least degree. -/
+theorem infDegree_eq_of_isLeast {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l : ℤ}
     (h : IsLeast (toAdd '' (P.support : Set (Multiplicative ℤ))) l) :
-    P.lowestExponent = l := h.csInf_eq
+    P.infDegree = l := h.csInf_eq
 
-theorem highestExponent_eq_of_isGreatest {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {u : ℤ}
+/-- The greatest support exponent determines the greatest degree. -/
+theorem supDegree_eq_of_isGreatest {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {u : ℤ}
     (h : IsGreatest (toAdd '' (P.support : Set (Multiplicative ℤ))) u) :
-    P.highestExponent = u := h.csSup_eq
+    P.supDegree = u := h.csSup_eq
 
-theorem lowestExponent_le_highestExponent (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
-    P.lowestExponent ≤ P.highestExponent := by
+/-- The least degree never exceeds the greatest degree. -/
+theorem infDegree_le_supDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.infDegree ≤ P.supDegree := by
   by_cases h : P = 0
   · simp [h]
-  obtain ⟨hl, hu⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent h
+  obtain ⟨hl, hu⟩ := isLeast_infDegree_and_isGreatest_supDegree h
   exact hl.2 hu.1
 
-theorem coeff_lowestExponent_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
-    P.coeff (ofAdd P.lowestExponent) ≠ 0 :=
-  mem_toAdd_image_support_iff.mp (isLeast_lowestExponent_and_isGreatest_highestExponent hP).1.1
+/-- The coefficient at the least exponent of a nonzero operator is nonzero. -/
+theorem coeff_infDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
+    P.coeff (ofAdd P.infDegree) ≠ 0 :=
+  mem_toAdd_image_support_iff.mp (isLeast_infDegree_and_isGreatest_supDegree hP).1.1
 
-theorem coeff_highestExponent_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
-    P.coeff (ofAdd P.highestExponent) ≠ 0 :=
-  mem_toAdd_image_support_iff.mp (isLeast_lowestExponent_and_isGreatest_highestExponent hP).2.1
+/-- The coefficient at the greatest exponent of a nonzero operator is nonzero. -/
+theorem coeff_supDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
+    P.coeff (ofAdd P.supDegree) ≠ 0 :=
+  mem_toAdd_image_support_iff.mp (isLeast_infDegree_and_isGreatest_supDegree hP).2.1
 /-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
 support exponents. -/
-theorem lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero
+theorem infDegree_le_and_le_supDegree_of_coeff_ne_zero
     {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
     {n : ℤ} (hn : P.coeff (ofAdd n) ≠ 0) :
-    P.lowestExponent ≤ n ∧
-      n ≤ P.highestExponent :=
+    P.infDegree ≤ n ∧
+      n ≤ P.supDegree :=
   let hm := mem_toAdd_image_support_iff.mpr hn
   let hf := P.support.finite_toSet.image toAdd
   ⟨csInf_le hf.bddBelow hm, le_csSup hf.bddAbove hm⟩
@@ -203,11 +212,11 @@ theorem lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero
 vanishes. -/
 theorem coeff_eq_zero_of_outside_exponents {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
     {n : ℤ}
-    (hn : n < P.lowestExponent ∨
-      P.highestExponent < n) :
+    (hn : n < P.infDegree ∨
+      P.supDegree < n) :
     P.coeff (ofAdd n) = 0 := by
   by_contra hne
-  obtain ⟨hl, hu⟩ := lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero hne
+  obtain ⟨hl, hu⟩ := infDegree_le_and_le_supDegree_of_coeff_ne_zero hne
   omega
 
 /-- The support width is computed by the least and greatest exponents of the support. -/
@@ -216,8 +225,8 @@ theorem supportWidth_eq_of_isLeast_of_isGreatest
     (hl : IsLeast (toAdd '' (P.support : Set (Multiplicative ℤ))) l)
     (hu : IsGreatest (toAdd '' (P.support : Set (Multiplicative ℤ))) u) :
     P.supportWidth = (u - l).toNat := by
-  rw [supportWidth_eq_toNat_sub, highestExponent_eq_of_isGreatest hu,
-    lowestExponent_eq_of_isLeast hl]
+  rw [supportWidth_eq_toNat_sub, supDegree_eq_of_isGreatest hu,
+    infDegree_eq_of_isLeast hl]
 
 /-- Two nonzero coefficients at exponents `a` and `b` bound the support width below by
 `(b - a).toNat`. -/
@@ -225,8 +234,8 @@ theorem toNat_sub_le_supportWidth {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
     (b - a).toNat ≤ P.supportWidth := by
   rw [supportWidth_eq_toNat_sub]
-  have hl := (lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero ha).1
-  have hu := (lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero hb).2
+  have hl := (infDegree_le_and_le_supDegree_of_coeff_ne_zero ha).1
+  have hu := (infDegree_le_and_le_supDegree_of_coeff_ne_zero hb).2
   omega
 
 /-- A support exponent lies in any window outside which the coefficients vanish. -/
@@ -242,7 +251,7 @@ theorem supportWidth_le_of_window {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
     P.supportWidth ≤ (u - l).toNat := by
   by_cases h0 : P = 0
   · simp [h0]
-  obtain ⟨hl, hu⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent h0
+  obtain ⟨hl, hu⟩ := isLeast_infDegree_and_isGreatest_supDegree h0
   rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu]
   have hl' := le_and_le_of_mem_support_of_window hP hl.1
   have hu' := le_and_le_of_mem_support_of_window hP hu.1
@@ -270,8 +279,8 @@ theorem eq_zero_or_supportWidth_lt_of_window_zero {P : SkewMonoidAlgebra R (Mult
 theorem supportWidth_eq_zero_iff_exists_single {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (hP : P ≠ 0) : P.supportWidth = 0 ↔ ∃ a c, c ≠ 0 ∧ P = single a c := by
   refine ⟨fun hw ↦ ?_, ?_⟩
-  · obtain ⟨hl, hu⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hP
-    set l := P.lowestExponent
+  · obtain ⟨hl, hu⟩ := isLeast_infDegree_and_isGreatest_supDegree hP
+    set l := P.infDegree
     rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu] at hw
     have hsub : P.coeff.support ⊆ {ofAdd l} := fun a ha ↦ by
       have hm : a.toAdd ∈ toAdd '' (P.support : Set (Multiplicative ℤ)) :=
@@ -336,12 +345,12 @@ theorem coeff_mul_ofAdd_add_of_unique {P Q : SkewMonoidAlgebra R (Multiplicative
 The formula permits zero divisors and vanishing coefficients at either boundary. -/
 theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     {l u : ℤ} (hP : ∀ i : ℤ, i < l ∨ u < i → P.coeff (ofAdd i) = 0) :
-    (Q * P).coeff (ofAdd (Q.lowestExponent + l)) =
-      Q.coeff (ofAdd Q.lowestExponent) * ofAdd Q.lowestExponent • P.coeff (ofAdd l) ∧
-    (Q * P).coeff (ofAdd (Q.highestExponent + u)) =
-      Q.coeff (ofAdd Q.highestExponent) * ofAdd Q.highestExponent • P.coeff (ofAdd u) := by
+    (Q * P).coeff (ofAdd (Q.infDegree + l)) =
+      Q.coeff (ofAdd Q.infDegree) * ofAdd Q.infDegree • P.coeff (ofAdd l) ∧
+    (Q * P).coeff (ofAdd (Q.supDegree + u)) =
+      Q.coeff (ofAdd Q.supDegree) * ofAdd Q.supDegree • P.coeff (ofAdd u) := by
   constructor <;> apply coeff_mul_ofAdd_add_of_unique <;> intro k hk m hm hsum <;>
-    have := lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero
+    have := infDegree_le_and_le_supDegree_of_coeff_ne_zero
       (mem_toAdd_image_support_iff.mp hk) <;>
     have := le_and_le_of_mem_support_of_window hP hm <;> omega
 
@@ -364,10 +373,10 @@ theorem isLeast_add_and_isGreatest_add_support_mul
   classical
   have hbound : ∀ k ∈ toAdd '' ((P * Q).support : Set (Multiplicative ℤ)),
       lP + lQ ≤ k ∧ k ≤ uP + uQ := by
-    have : P.lowestExponent = lP := lowestExponent_eq_of_isLeast hlP
-    have : P.highestExponent = uP := highestExponent_eq_of_isGreatest huP
-    have : Q.lowestExponent = lQ := lowestExponent_eq_of_isLeast hlQ
-    have : Q.highestExponent = uQ := highestExponent_eq_of_isGreatest huQ
+    have : P.infDegree = lP := infDegree_eq_of_isLeast hlP
+    have : P.supDegree = uP := supDegree_eq_of_isGreatest huP
+    have : Q.infDegree = lQ := infDegree_eq_of_isLeast hlQ
+    have : Q.supDegree = uQ := supDegree_eq_of_isGreatest huQ
     intro k hk
     by_contra h
     exact mem_toAdd_image_support_iff.mp hk (coeff_mul_eq_zero_outside
@@ -390,33 +399,37 @@ theorem isLeast_add_and_isGreatest_add_support_mul
     have := huQ.2 hm
     omega
 
-theorem lowestExponent_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+/-- Over a semiring without zero divisors, the least exponent of a product of nonzero
+operators is the sum of their least exponents. -/
+theorem infDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (hP : P ≠ 0) (hQ : Q ≠ 0) :
-    (P * Q).lowestExponent = P.lowestExponent + Q.lowestExponent := by
-  obtain ⟨hlP, huP⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hP
-  obtain ⟨hlQ, huQ⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hQ
-  exact lowestExponent_eq_of_isLeast
+    (P * Q).infDegree = P.infDegree + Q.infDegree := by
+  obtain ⟨hlP, huP⟩ := isLeast_infDegree_and_isGreatest_supDegree hP
+  obtain ⟨hlQ, huQ⟩ := isLeast_infDegree_and_isGreatest_supDegree hQ
+  exact infDegree_eq_of_isLeast
     (isLeast_add_and_isGreatest_add_support_mul hlP huP hlQ huQ).1
 
-theorem highestExponent_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
+/-- Over a semiring without zero divisors, the greatest exponent of a product of nonzero
+operators is the sum of their greatest exponents. -/
+theorem supDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (hP : P ≠ 0) (hQ : Q ≠ 0) :
-    (P * Q).highestExponent = P.highestExponent + Q.highestExponent := by
-  obtain ⟨hlP, huP⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hP
-  obtain ⟨hlQ, huQ⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hQ
-  exact highestExponent_eq_of_isGreatest
+    (P * Q).supDegree = P.supDegree + Q.supDegree := by
+  obtain ⟨hlP, huP⟩ := isLeast_infDegree_and_isGreatest_supDegree hP
+  obtain ⟨hlQ, huQ⟩ := isLeast_infDegree_and_isGreatest_supDegree hQ
+  exact supDegree_eq_of_isGreatest
     (isLeast_add_and_isGreatest_add_support_mul hlP huP hlQ huQ).2
 
 /-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
 theorem supportWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :
     (P * Q).supportWidth = P.supportWidth + Q.supportWidth := by
-  obtain ⟨hlP, huP⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hP
-  obtain ⟨hlQ, huQ⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hQ
+  obtain ⟨hlP, huP⟩ := isLeast_infDegree_and_isGreatest_supDegree hP
+  obtain ⟨hlQ, huQ⟩ := isLeast_infDegree_and_isGreatest_supDegree hQ
   obtain ⟨hl, hu⟩ := isLeast_add_and_isGreatest_add_support_mul hlP huP hlQ huQ
   rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu,
     supportWidth_eq_of_isLeast_of_isGreatest hlP huP,
     supportWidth_eq_of_isLeast_of_isGreatest hlQ huQ]
-  have := P.lowestExponent_le_highestExponent
-  have := Q.lowestExponent_le_highestExponent
+  have := P.infDegree_le_supDegree
+  have := Q.infDegree_le_supDegree
   omega
 
 /-- A unit of a skew Laurent operator ring over a semiring without zero divisors has support

@@ -15,8 +15,8 @@ elements. We record the resulting nonvanishing of a product with a nonzero left 
 -/
 
 /-- A translate of a right-regular element cannot annihilate a nonzero left factor. -/
-public theorem mul_smul_ne_zero_of_isRightRegular {G S : Type*} [Group G] [Semiring S]
-    [MulSemiringAction G S] (g : G) {c x : S} (hc : IsRightRegular c) (hx : x ≠ 0) :
+public theorem IsRightRegular.mul_smul_ne_zero {G S : Type*} [Group G] [Semiring S]
+    [MulSemiringAction G S] {c x : S} (hc : IsRightRegular c) (g : G) (hx : x ≠ 0) :
     x * g • c ≠ 0 := by
   intro h
   have heq : (g⁻¹ • x) * c = 0 * c := by

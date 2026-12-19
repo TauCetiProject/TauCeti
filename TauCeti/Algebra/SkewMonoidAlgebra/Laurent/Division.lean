@@ -24,7 +24,7 @@ with right-regular endpoint coefficients
 (`SkewMonoidAlgebra.eq_of_mul_add_eq_mul_add_of_isRightRegular`).
 Over a semiring, every nonzero operator with invertible leading coefficient is left-associate to
 a monic operator supported in `[0, P.supportWidth]` with nonzero constant coefficient
-(`SkewMonoidAlgebra.exists_unit_mul_monic_of_isUnit_coeff_highestExponent`);
+(`SkewMonoidAlgebra.exists_unit_mul_monic_of_isUnit_coeff_supDegree`);
 over a division semiring, this
 applies to every nonzero operator (`SkewMonoidAlgebra.exists_unit_mul_monic`), and its nonzero
 constant coefficient is invertible.
@@ -73,7 +73,7 @@ public theorem exists_eq_mul_add_of_monic {P : D} {n : ℕ}
     {f : D} {b : ℤ} (hf : ∀ i : ℤ, i < b → f.coeff (ofAdd i) = 0) :
     ∃ q r : D, f = q * P + r ∧
       ∀ i : ℤ, i < b ∨ b + (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
-  set u := f.highestExponent
+  set u := f.supDegree
   set m := (u - b).toNat + 1
   apply exists_eq_mul_add_of_coeff_window hmonic hP b m f
   intro i hi
@@ -114,7 +114,7 @@ public theorem exists_eq_mul_add_of_monic_of_isUnit_coeff_zero {P : D} {n : ℕ}
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
     (hP₀ : IsUnit (P.coeff (ofAdd 0))) (f : D) :
     ∃ q r : D, f = q * P + r ∧ ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
-  set b := f.lowestExponent
+  set b := f.infDegree
   set m : ℕ := (-b).toNat
   have hfm (i : ℤ) (hi : i < -(m : ℤ)) : f.coeff (ofAdd i) = 0 :=
     coeff_eq_zero_of_outside_exponents (.inl (by omega))
@@ -143,18 +143,18 @@ public theorem eq_of_mul_add_eq_mul_add_of_isRightRegular {P : D} {n : ℕ} {b :
   · rw [hQ, zero_mul, eq_comm, sub_eq_zero] at hd
     exact ⟨sub_eq_zero.mp hQ, hd.symm⟩
   exfalso
-  set l := Q.lowestExponent
-  set u := Q.highestExponent
-  have hlu : l ≤ u := Q.lowestExponent_le_highestExponent
+  set l := Q.infDegree
+  set u := Q.supDegree
+  have hlu : l ≤ u := Q.infDegree_le_supDegree
   obtain ⟨hbot, htop⟩ := coeff_mul_extremes_of_window (Q := Q) hP
   rw [add_zero] at hbot
   have htop_ne : (Q * P).coeff (ofAdd (u + (n : ℤ))) ≠ 0 :=
-    htop.symm ▸ mul_smul_ne_zero_of_isRightRegular _ hPn (coeff_highestExponent_ne_zero hQ)
+    htop.symm ▸ hPn.mul_smul_ne_zero _ (coeff_supDegree_ne_zero hQ)
   have hu_lt : u < b := by
     by_contra! hub
     exact htop_ne (hd ▸ hw (u + n) (.inr (by omega)))
   have hbot_ne : (Q * P).coeff (ofAdd l) ≠ 0 :=
-    hbot.symm ▸ mul_smul_ne_zero_of_isRightRegular _ hP₀ (coeff_lowestExponent_ne_zero hQ)
+    hbot.symm ▸ hP₀.mul_smul_ne_zero _ (coeff_infDegree_ne_zero hQ)
   exact hbot_ne (hd ▸ hw l (.inl (by omega)))
 
 section Semiring
@@ -166,17 +166,17 @@ attribute [local instance] TauCeti.skewLaurentNatAction
 /-- A nonzero skew Laurent operator over a semiring whose leading coefficient is a unit is
 left-associate to a monic skew polynomial of degree `P.supportWidth` with nonzero constant
 term. -/
-public theorem exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_highestExponent
+public theorem exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_supDegree
     {P : SkewMonoidAlgebra S (Multiplicative ℤ)} (hP : P ≠ 0)
-    (hlead : IsUnit (P.coeff (ofAdd (P.highestExponent)))) :
+    (hlead : IsUnit (P.coeff (ofAdd (P.supDegree)))) :
     ∃ (u : (SkewMonoidAlgebra S (Multiplicative ℤ))ˣ) (p : SkewPolynomial S),
       (u : SkewMonoidAlgebra S (Multiplicative ℤ)) * P = SkewPolynomial.toLaurent S p ∧
       p.coeff P.supportWidth = 1 ∧ (∀ j, P.supportWidth < j → p.coeff j = 0) ∧
       p.coeff 0 ≠ 0 := by
-  obtain ⟨hl, hu⟩ := isLeast_lowestExponent_and_isGreatest_highestExponent hP
-  set l := P.lowestExponent
-  set u₀ := P.highestExponent
-  have hlu : l ≤ u₀ := P.lowestExponent_le_highestExponent
+  obtain ⟨hl, hu⟩ := isLeast_infDegree_and_isGreatest_supDegree hP
+  set l := P.infDegree
+  set u₀ := P.supDegree
+  have hlu : l ≤ u₀ := P.infDegree_le_supDegree
   have hlead' : IsUnit (ofAdd (-l) • P.coeff (ofAdd u₀)) :=
     hlead.map (MulSemiringAction.toRingHom _ S (ofAdd (-l)))
   set c : S := ↑hlead'.unit⁻¹
@@ -195,14 +195,14 @@ public theorem exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_highestExponen
   · rw [hcoeff_p, coeff_eq_zero_of_outside_exponents (.inr (by omega)), smul_zero, mul_zero]
   · rw [hcoeff_p, Nat.cast_zero, add_zero]
     exact hlead'.unit⁻¹.isUnit.mul_right_eq_zero.not.mpr
-      ((smul_ne_zero_iff_ne _).mpr (coeff_lowestExponent_ne_zero hP))
+      ((smul_ne_zero_iff_ne _).mpr (coeff_infDegree_ne_zero hP))
 
 /-- A nonzero skew Laurent operator over a semiring whose leading coefficient is a unit is
 left-associate to an operator supported in `[0, P.supportWidth]` with leading coefficient one and
 nonzero constant coefficient. -/
-public theorem exists_unit_mul_monic_of_isUnit_coeff_highestExponent
+public theorem exists_unit_mul_monic_of_isUnit_coeff_supDegree
     {P : SkewMonoidAlgebra S (Multiplicative ℤ)} (hP : P ≠ 0)
-    (hlead : IsUnit (P.coeff (ofAdd (P.highestExponent)))) :
+    (hlead : IsUnit (P.coeff (ofAdd (P.supDegree)))) :
     ∃ u : (SkewMonoidAlgebra S (Multiplicative ℤ))ˣ,
       ((u : SkewMonoidAlgebra S (Multiplicative ℤ)) * P).coeff
         (ofAdd (P.supportWidth : ℤ)) = 1 ∧
@@ -210,7 +210,7 @@ public theorem exists_unit_mul_monic_of_isUnit_coeff_highestExponent
         ((u : SkewMonoidAlgebra S (Multiplicative ℤ)) * P).coeff (ofAdd i) = 0) ∧
       ((u : SkewMonoidAlgebra S (Multiplicative ℤ)) * P).coeff (ofAdd 0) ≠ 0 := by
   obtain ⟨u, p, hp, hmonic, hdeg, hp₀⟩ :=
-    exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_highestExponent hP hlead
+    exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_supDegree hP hlead
   refine ⟨u, ?_, ?_, ?_⟩
   · rwa [hp, SkewPolynomial.coeff_toLaurent_natCast]
   · rintro i (hi | hi)
@@ -236,8 +236,8 @@ public theorem exists_unit_mul_monic {P : SkewMonoidAlgebra L (Multiplicative �
       (∀ i : ℤ, i < 0 ∨ (P.supportWidth : ℤ) < i →
         ((u : SkewMonoidAlgebra L (Multiplicative ℤ)) * P).coeff (ofAdd i) = 0) ∧
       ((u : SkewMonoidAlgebra L (Multiplicative ℤ)) * P).coeff (ofAdd 0) ≠ 0 :=
-  exists_unit_mul_monic_of_isUnit_coeff_highestExponent hP
-    (coeff_highestExponent_ne_zero hP).isUnit
+  exists_unit_mul_monic_of_isUnit_coeff_supDegree hP
+    (coeff_supDegree_ne_zero hP).isUnit
 
 end DivisionSemiring
 
