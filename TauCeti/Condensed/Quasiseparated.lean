@@ -29,7 +29,9 @@ on top of the profinite criteria of `TauCeti.Condensed.Quasicompact`.
   agree is compact Hausdorff, and agreement of `f` and `g` on points makes `a` surjective on that
   locus, since points lift along epimorphisms (`Stonean.projective_toCondensed`). Profinite sets
   are included, since the condensed set of a profinite set is that of its underlying compact
-  Hausdorff space.
+  Hausdorff space. Consequently, composites with continuous maps `α : L ⟶ S` and `β : L ⟶ S'`
+  agree exactly when they agree at every point of `L`
+  (`CondensedSet.map_comp_eq_map_comp_iff_of_isQuasiseparated`).
 * For morphisms `f` and `g` from compact Hausdorff spaces `S` and `S'` to a quasiseparated
   condensed set, the pairs of points of `S × S'` with the same image form a closed subset
   (`CondensedSet.isClosed_setOf_comp_eq`): it is the image of the profinite set covering the fibre
@@ -161,6 +163,26 @@ theorem hom_ext_of_isQuasiseparated {X : CondensedSet.{u}} (hX : IsQuasiseparate
     _ = compHausToCondensed.map e ≫ p ≫ pullback.snd f g ≫ g := by rw [pullback.condition]
     _ = compHausToCondensed.map (e ≫ a) ≫ g := by rw [hab]; simp [b]
 
+/-- Let `f` and `g` be morphisms from the condensed sets of compact Hausdorff spaces `S` and `S'` to
+a quasiseparated condensed set. For continuous maps `α : L ⟶ S` and `β : L ⟶ S'`, the composites
+of `f` with `α` and of `g` with `β` agree exactly when `f` at `α l` agrees with `g` at `β l` for
+every point `l` of `L`. -/
+theorem map_comp_eq_map_comp_iff_of_isQuasiseparated {X : CondensedSet.{u}}
+    (hX : IsQuasiseparated X) {L S S' : CompHaus.{u}} (α : L ⟶ S) (β : L ⟶ S')
+    (f : S.toCondensed ⟶ X) (g : S'.toCondensed ⟶ X) :
+    compHausToCondensed.map α ≫ f = compHausToCondensed.map β ≫ g ↔
+      ∀ l, compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const (α l)) ≫ f =
+        compHausToCondensed.map ((CompHaus.of PUnit.{u + 1}).const (β l)) ≫ g := by
+  refine ⟨fun h l ↦ ?_, fun h ↦ hom_ext_of_isQuasiseparated hX fun x ↦ ?_⟩
+  · simp only [← CompHausLike.const_comp, Functor.map_comp, Category.assoc, h]
+  · -- A morphism out of the point is the constant map at its value.
+    have hx : x = (CompHaus.of PUnit.{u + 1}).const (x PUnit.unit) := by
+      ext ⟨⟩
+      rfl
+    rw [hx, ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, CompHausLike.const_comp,
+      CompHausLike.const_comp]
+    exact h (x PUnit.unit)
+
 /-- For morphisms `f` and `g` from the condensed sets of compact Hausdorff spaces `S` and `S'` to a
 quasiseparated condensed set, the pairs of points of `S` and `S'` with the same image form a closed
 subset of `S × S'`. -/
@@ -220,18 +242,10 @@ theorem isQuasiseparated_pi {ι : Type (u + 1)} (X : ι → CondensedSet.{u})
   have key (L : CompHaus.{u}) (α : L ⟶ S) (β : L ⟶ S') :
       compHausToCondensed.map α ≫ F = compHausToCondensed.map β ≫ G ↔ ∀ l, (α l, β l) ∈ C := by
     refine ⟨fun h l ↦ Set.mem_iInter.2 fun i ↦ ?_, fun h ↦ Pi.hom_ext _ _ fun i ↦ ?_⟩
-    · simp only [Set.mem_ofPred_eq, ← CompHausLike.const_comp, Functor.map_comp, Category.assoc,
-        reassoc_of% h]
-    · refine hom_ext_of_isQuasiseparated (hX i) fun x ↦ ?_
-      -- The point `x` of `L` is sent to the points `α (x ())` and `β (x ())`.
-      have hα : x ≫ α = (CompHaus.of PUnit.{u + 1}).const (α (x PUnit.unit)) := by
-        ext ⟨⟩
-        rfl
-      have hβ : x ≫ β = (CompHaus.of PUnit.{u + 1}).const (β (x PUnit.unit)) := by
-        ext ⟨⟩
-        rfl
-      simpa only [Set.mem_ofPred_eq, Category.assoc, ← Functor.map_comp_assoc, hα, hβ] using
-        Set.mem_iInter.1 (h (x PUnit.unit)) i
+    · exact (map_comp_eq_map_comp_iff_of_isQuasiseparated (hX i) α β (F ≫ Pi.π X i)
+        (G ≫ Pi.π X i)).1 (by simp only [reassoc_of% h]) l
+    · simpa only [Category.assoc] using (map_comp_eq_map_comp_iff_of_isQuasiseparated (hX i) α β
+        (F ≫ Pi.π X i) (G ≫ Pi.π X i)).2 fun l ↦ Set.mem_iInter.1 (h l) i
   let c₁ : K ⟶ S := CompHausLike.ofHom _ ⟨fun x ↦ x.val.1, by fun_prop⟩
   let c₂ : K ⟶ S' := CompHausLike.ofHom _ ⟨fun x ↦ x.val.2, by fun_prop⟩
   let ψ : K.toCondensed ⟶ pullback F G := pullback.lift _ _ ((key K c₁ c₂).2 fun x ↦ x.property)
@@ -268,15 +282,8 @@ theorem quasicompact_ι_of_isLimit {Y Z : CondensedSet.{u}} (hZ : IsQuasiseparat
   -- values lie in `C`, since maps into `Z` are determined on points.
   have key (L : CompHaus.{u}) (α : L ⟶ S) :
       compHausToCondensed.map α ≫ h ≫ f = compHausToCondensed.map α ≫ h ≫ g ↔
-        ∀ l, α l ∈ C := by
-    refine ⟨fun h' l ↦ ?_, fun h' ↦ hom_ext_of_isQuasiseparated hZ fun x ↦ ?_⟩
-    · simp only [C, Set.mem_ofPred_eq, ← CompHausLike.const_comp, Functor.map_comp,
-        Category.assoc, h']
-    · -- The point `x` of `L` is sent to the point `α (x ())`.
-      have hα : x ≫ α = (CompHaus.of PUnit.{u + 1}).const (α (x PUnit.unit)) := by
-        ext ⟨⟩
-        rfl
-      simpa only [C, Set.mem_ofPred_eq, ← Functor.map_comp_assoc, hα] using h' (x PUnit.unit)
+        ∀ l, α l ∈ C :=
+    map_comp_eq_map_comp_iff_of_isQuasiseparated hZ α α (h ≫ f) (h ≫ g)
   let c₁ : K ⟶ S := CompHausLike.ofHom _ ⟨Subtype.val, continuous_subtypeVal⟩
   let ψ : K.toCondensed ⟶ pullback h c.ι := pullback.lift (compHausToCondensed.map c₁)
     (Fork.IsLimit.lift hc (compHausToCondensed.map c₁ ≫ h)
@@ -288,10 +295,11 @@ theorem quasicompact_ι_of_isLimit {Y Z : CondensedSet.{u}} (hZ : IsQuasiseparat
       simp [α, pullback.condition]
     have hα' := (key L α).1 (by simp only [reassoc_of% hα, c.condition])
     let γ : L ⟶ K := CompHausLike.ofHom _ ⟨fun l ↦ ⟨α l, hα' l⟩, by fun_prop⟩
+    -- `γ` sends `l` to `⟨α l, _⟩` and `c₁` is the inclusion of `C`, so `γ ≫ c₁` and `α` agree at
+    -- every point by construction.
     have hγ : compHausToCondensed.map γ ≫ compHausToCondensed.map c₁ =
         compHausToCondensed.map α := by
-      rw [← Functor.map_comp]
-      rfl
+      rw [← Functor.map_comp, ConcreteCategory.hom_ext (γ ≫ c₁) α fun _ ↦ rfl]
     refine ⟨compHausToCondensed.map γ, pullback.hom_ext ?_ (Fork.IsLimit.hom_ext hc ?_)⟩
     · simp only [Category.assoc, ψ, pullback.lift_fst, hγ, α, Functor.map_preimage]
     · simp only [Category.assoc, ψ, pullback.lift_snd, Fork.IsLimit.lift_ι', reassoc_of% hγ, hα]
