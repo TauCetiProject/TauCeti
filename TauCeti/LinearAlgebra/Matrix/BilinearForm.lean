@@ -84,7 +84,7 @@ by a Gram matrix.
   `Wᵀ A W` on vectors `eₖ` is the bilinear map summed against the entries of `A` on the vectors
   `∑ₖ Wᵢₖ eₖ`.
 * `Matrix.isAlt_toBilin'_iff`: alternation is skew-symmetry and a zero diagonal over any
-  commutative ring.
+  commutative ring; hence it is preserved by ring homomorphisms (`Matrix.isAlt_toBilin'_map`).
 * `Matrix.isAlt_toBilin'_one_iff`: for `R` nontrivial, the standard form on `n → R` is alternating
   exactly when `n` is empty.
 * `Matrix.toBilin_apply_basis`, `Matrix.toBilin_one_apply`, `Matrix.nondegenerate_toBilin_one`,
@@ -333,6 +333,13 @@ theorem isAlt_toBilin'_iff (Λ : Matrix I I R) :
     · intro p
       exact Prod.swap_swap p
   simpa only [Matrix.toBilin'_apply, Fintype.sum_prod_type] using hsum
+
+/-- Applying a ring homomorphism to the entries of a matrix preserves the alternation of its
+form. -/
+theorem isAlt_toBilin'_map {S : Type*} [CommRing S] (f : R →+* S) {Λ : Matrix I I R}
+    (hΛ : Λ.toBilin'.IsAlt) : (Λ.map f).toBilin'.IsAlt := by
+  rw [isAlt_toBilin'_iff] at hΛ ⊢
+  exact ⟨by rw [← transpose_map, hΛ.1, Matrix.map_neg _ (map_neg f)], fun i => by simp [hΛ.2 i]⟩
 
 end BilinearAlternationRing
 

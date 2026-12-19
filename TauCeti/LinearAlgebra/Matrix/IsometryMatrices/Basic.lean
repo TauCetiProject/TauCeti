@@ -45,6 +45,8 @@ the matrix `M * (1 + ½ A⁻¹ E)` is a solution, since all quadratic terms in t
 
 ## Main results
 
+* `Matrix.isometryMatricesMap`: a ring homomorphism, applied to the entries, maps the matrices
+  preserving `A` to those preserving its image.
 * `Matrix.natCard_isometryMatrices_transpose_mul_mul`: the count is invariant under
   `A ↦ Pᵀ * A * P` for invertible `P`.
 * `Matrix.natCard_isometryMatrices_reindex`, `Matrix.natCard_isometryMatrices_map_ringEquiv`: the
@@ -106,6 +108,20 @@ theorem map_mem_isometryMatrices_map (f : R →+* S) {A X : Matrix n n R}
     (hX : X ∈ isometryMatrices A) : X.map f ∈ isometryMatrices (A.map f) := by
   rw [mem_isometryMatrices] at *
   rw [← transpose_map, ← Matrix.map_mul, ← Matrix.map_mul, hX]
+
+/-- Applying a ring homomorphism `f` to the entries, as a monoid homomorphism from the matrices
+preserving `A` to the matrices preserving `A.map f`. -/
+def isometryMatricesMap (f : R →+* S) {A : Matrix n n R} :
+    isometryMatrices A →* isometryMatrices (A.map f) where
+  toFun X := ⟨(X : Matrix n n R).map f, map_mem_isometryMatrices_map f X.property⟩
+  map_one' := Subtype.ext (Matrix.map_one _ (map_zero f) (map_one f))
+  map_mul' _ _ := Subtype.ext (Matrix.map_mul (f := f))
+
+/-- `Matrix.isometryMatricesMap f` applies `f` to the entries. -/
+@[simp]
+theorem coe_isometryMatricesMap_apply (f : R →+* S) {A : Matrix n n R} (X : isometryMatrices A) :
+    (isometryMatricesMap f X : Matrix n n S) = (X : Matrix n n R).map f :=
+  (rfl)
 
 /-- A matrix preserving `A` preserves the values `xᵀ A y`. -/
 theorem mulVec_dotProduct_mulVec_mulVec_of_mem_isometryMatrices {A X : Matrix n n R}
