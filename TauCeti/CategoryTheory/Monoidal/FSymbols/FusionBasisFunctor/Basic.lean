@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
-public import TauCeti.CategoryTheory.Linear.FullyFaithful
+public import TauCeti.CategoryTheory.Monoidal.Linear
 
 /-!
 # Transport of normalized fusion bases
@@ -28,28 +28,20 @@ variable {ι : Type u}
   {S : ι → C} (φ : FusionBasis R S N) (F : C ⥤ D)
   [F.Additive] [F.Linear R] [F.Full] [F.Faithful] [F.Monoidal]
 
-/-- The composite hom equivalence applies the actual tensorator to the image morphism. -/
-theorem homLinearEquiv_tensorator_apply (X Y Z : C) (f : X ⊗ Y ⟶ Z) :
-    ((F.homLinearEquiv R _ _).trans
-      (Linear.homCongr R (Functor.Monoidal.μIso F X Y).symm (Iso.refl _))) f =
-      Functor.LaxMonoidal.μ F X Y ≫ F.map f := by
-  simp only [LinearEquiv.trans_apply, Functor.homLinearEquiv_apply, Linear.homCongr_apply,
-    Iso.symm_inv, Functor.Monoidal.μIso_hom, Iso.refl_hom, Category.comp_id]
-
 /-- A linear monoidal embedding transports the whole normalized fusion basis. -/
 def map : FusionBasis R (fun a ↦ F.obj (S a)) N where
   unitIso := Functor.Monoidal.εIso F ≪≫ F.mapIso φ.unitIso
   basis a b c := (φ.basis a b c).map ((F.homLinearEquiv R _ _).trans
     (Linear.homCongr R (Functor.Monoidal.μIso F (S a) (S b)).symm (Iso.refl _)))
   basis_unitLeft a := by
-    simp only [Module.Basis.map_apply, homLinearEquiv_tensorator_apply,
+    simp only [Module.Basis.map_apply, Functor.homLinearEquiv_trans_homCongr_μIso_apply,
       φ.basis_unitLeft, F.map_comp]
     rw [← Functor.LaxMonoidal.μ_natural_left_assoc,
       ← Functor.OplaxMonoidal.left_unitality_hom, Functor.Monoidal.μ_δ_assoc]
     simp only [Iso.trans_inv, Functor.mapIso_inv, Functor.Monoidal.εIso_inv,
       comp_whiskerRight, Category.assoc]
   basis_unitRight a := by
-    simp only [Module.Basis.map_apply, homLinearEquiv_tensorator_apply,
+    simp only [Module.Basis.map_apply, Functor.homLinearEquiv_trans_homCongr_μIso_apply,
       φ.basis_unitRight, F.map_comp]
     rw [← Functor.LaxMonoidal.μ_natural_right_assoc,
       ← Functor.OplaxMonoidal.right_unitality_hom, Functor.Monoidal.μ_δ_assoc]
@@ -61,7 +53,7 @@ def map : FusionBasis R (fun a ↦ F.obj (S a)) N where
 theorem map_basis (a b c : ι) (i : Fin (N.N a b c)) :
     (φ.map F).basis a b c i = Functor.LaxMonoidal.μ F (S a) (S b) ≫
       F.map (φ.basis a b c i) := by
-  simp only [map, Module.Basis.map_apply, homLinearEquiv_tensorator_apply]
+  simp only [map, Module.Basis.map_apply, Functor.homLinearEquiv_trans_homCongr_μIso_apply]
 
 /-- The transported unit identification uses the actual monoidal unit map. -/
 @[simp]

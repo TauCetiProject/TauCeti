@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.LinearAlgebra.BilinearMap
+public import TauCeti.CategoryTheory.Linear.FullyFaithful
 
 /-!
 # Scalar multiples and the tensor product in a monoidal linear category
@@ -58,3 +59,27 @@ theorem MonoidalCategory.tensorHomLinear_apply {W X Y Z : C} (f : W ⟶ X) (g : 
   (rfl)
 
 end CategoryTheory
+
+namespace CategoryTheory.Functor
+
+noncomputable section
+
+open MonoidalCategory
+
+variable {R : Type*} [CommSemiring R]
+  {C : Type*} [Category* C] [Preadditive C] [CategoryTheory.Linear R C] [MonoidalCategory C]
+  {D : Type*} [Category* D] [Preadditive D] [CategoryTheory.Linear R D] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Additive] [F.Linear R] [F.Full] [F.Faithful] [F.Monoidal]
+
+/-- The composite hom equivalence applies the actual tensorator to the image morphism. -/
+theorem homLinearEquiv_trans_homCongr_μIso_apply (X Y Z : C) (f : X ⊗ Y ⟶ Z) :
+    ((F.homLinearEquiv R _ _).trans
+      (CategoryTheory.Linear.homCongr R (Functor.Monoidal.μIso F X Y).symm (Iso.refl _))) f =
+      Functor.LaxMonoidal.μ F X Y ≫ F.map f := by
+  simp only [LinearEquiv.trans_apply, Functor.homLinearEquiv_apply,
+    CategoryTheory.Linear.homCongr_apply,
+    Iso.symm_inv, Functor.Monoidal.μIso_hom, Iso.refl_hom, Category.comp_id]
+
+end
+
+end CategoryTheory.Functor
