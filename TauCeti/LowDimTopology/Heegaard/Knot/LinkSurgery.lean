@@ -34,7 +34,8 @@ the sum over the nonnegative domains `D` of Maslov index one from `x` to `y`, wh
 `TauCeti.HeegaardRegionSystem.linkSurgeryDifferential`). For a knot, the basis element `U^k x`
 corresponds to the cell `[x, -a(x) - k, A(x) - a(x) - k]` of the subcomplex
 `A_s = C{max(i, j - s) ≤ 0}` of `CFK^∞` in `TauCeti.LowDimTopology.Heegaard.Knot.Surgery`, which
-is how Manolescu and Ozsváth relate the two descriptions; that comparison is not formalized here.
+is how Manolescu and Ozsváth relate the two descriptions; that comparison, with the vertical,
+horizontal and inclusion maps, is `TauCeti.LowDimTopology.Heegaard.Knot.Surgery.LinkSurgery`.
 
 * **The vertical map.** Multiplying each generator `x` by `U^{a(x)} = ∏_q U_q ^ a_q(x)`
   (`TauCeti.HeegaardRegionSystem.linkSurgeryVerticalMap`) is an injective chain map from
@@ -46,7 +47,9 @@ is how Manolescu and Ozsváth relate the two descriptions; that comparison is no
   `∂_s` squares to zero exactly when that minus differential does
   (`linkSurgeryDifferential_comp_self_eq_zero_iff`), in particular when the full differential does
   (`linkSurgeryDifferential_comp_self_eq_zero`). The vertical map is onto exactly when `s` is at
-  least every Alexander grading (`linkSurgeryVerticalMap_surjective_iff`).
+  least every Alexander grading (`linkSurgeryVerticalMap_surjective_iff`). Its image consists of
+  the chains whose coefficient of each `x` is divisible by `U^{a(x)}`
+  (`mem_range_linkSurgeryVerticalMap_iff`).
 * **Inclusions.** For `s ≤ s'`, multiplying `x` by `U^{a_s(x) - a_{s'}(x)}`
   (`TauCeti.HeegaardRegionSystem.linkSurgeryInclusion`) is an injective chain map
   `A⁻(H, s) → A⁻(H, s')` (`linkSurgeryDifferential_comp_linkSurgeryInclusion`), through which the
@@ -59,6 +62,20 @@ is how Manolescu and Ozsváth relate the two descriptions; that comparison is no
   target with a complex of the sublink `L - M`; that identification is not formalized here, except
   when `M` is the whole link, where the inclusion is the vertical map
   (`linkSurgeryInclusion_eq_linkSurgeryVerticalMap`).
+* **Horizontal maps.** Exchanging the roles of the `w`'s and the `z`'s and negating `A` and `s`
+  does not change the complex: `A⁻(H, s)` is the complex `A⁻(H, -s)` of the diagram with the
+  basepoints exchanged and the Alexander multigrading `-A` (`linkSurgeryDifferential_neg`),
+  because `a_q - b_q = A_q - s_q` for `b_q(x) = max(s_q - A_q(x), 0)`. So the vertical map and the
+  inclusions for `-A` give the other half of the maps. The **horizontal map** `x ↦ U^{b(x)} x`,
+  the vertical map for `-A` and `-s` (`linkSurgeryShift_neg`), is an injective chain map from
+  `A⁻(H, s)` to the minus complex of the diagram pointed at the `z`'s
+  (`aevalFullDifferential_comp_linkSurgeryVerticalMap_neg`), onto exactly when `s` is at most every
+  Alexander grading (`linkSurgeryVerticalMap_neg_surjective_iff`). For `s' ≤ s`, multiplying `x` by
+  `U^{b_s(x) - b_{s'}(x)}` (`linkSurgeryInclusionShift_neg`) is an injective chain map
+  `A⁻(H, s) → A⁻(H, s')` (`linkSurgeryDifferential_comp_linkSurgeryInclusion_neg`). Lowering `s`
+  below every Alexander grading on a sublink `M` is the first step of the map of Manolescu and
+  Ozsváth along an edge of the surgery hypercube for `M` with the opposite orientation; for a knot
+  the horizontal map is the map of `A_s` to the chains of `CF⁻` of the diagram pointed at `z`.
 * **Truncation.** On the components where `s` is at least every Alexander grading the complex no
   longer depends on `s`, and on the components where it is at most every Alexander grading the
   exponent of `U_q` counts the `z`'s instead of the `w`'s. Precisely, `A⁻(H, s) = A⁻(H, s')`
@@ -280,6 +297,13 @@ theorem linkSurgeryVerticalMap_surjective_iff :
   have hx := congr($hc x)
   rw [linkSurgeryVerticalMap_apply, Finsupp.single_eq_same] at hx
   exact isUnit_linkSurgeryShift_iff.mp (IsUnit.of_mul_eq_one_right _ hx) q
+
+/-- **The image of the vertical map** consists of the chains whose coefficient of each generator
+`x` is divisible by `U^{a(x)}`. -/
+theorem mem_range_linkSurgeryVerticalMap_iff {d : H.Generator →₀ MvPolynomial K (ZMod 2)} :
+    d ∈ LinearMap.range (H.linkSurgeryVerticalMap A s) ↔
+      ∀ x, H.linkSurgeryShift A s x ∣ d x :=
+  Finsupp.mem_range_linearCombination_single_iff
 
 end VerticalMap
 
@@ -645,6 +669,93 @@ theorem linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_ge
     (fun hD q _ => hA hD q) (fun q _ => h q) fun q hq => absurd (Finset.mem_univ q) hq
 
 end Truncation
+
+section Horizontal
+
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
+/-- `U^{a(x)}` for the multigrading `-A` and `-s` is `U^{b(x)} = ∏_q U_q ^ max(s_q - A_q(x), 0)`,
+the monomial by which the horizontal map of `A⁻(H, s)` multiplies `x`. -/
+theorem linkSurgeryShift_neg (x : H.Generator) :
+    H.linkSurgeryShift (-A) (-s) x = ∏ q, X q ^ (s q - A q x).toNat := by
+  simp only [linkSurgeryShift_def, Pi.neg_apply, neg_sub_neg]
+
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
+/-- The monomial of the inclusion for the multigrading `-A` from `-s` to `-s'` is
+`∏_q U_q ^ (max(s_q - A_q(x), 0) - max(s'_q - A_q(x), 0))`. -/
+theorem linkSurgeryInclusionShift_neg (x : H.Generator) :
+    H.linkSurgeryInclusionShift (-A) (-s) (-s') x =
+      ∏ q, X q ^ ((s q - A q x).toNat - (s' q - A q x).toNat) := by
+  simp only [linkSurgeryInclusionShift_def, Pi.neg_apply, neg_sub_neg]
+
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype K] in
+/-- `-A` is an Alexander multigrading for the diagram with the `w`'s and the `z`'s exchanged. -/
+private theorem neg_sub_neg_eq_componentAlexanderMultiplicity
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q)
+    {x y : H.Generator} {D : Region → ℤ} (hD : H.IsDomainBetween x y D) (q : K) :
+    (-A) q x - (-A) q y = H.componentAlexanderMultiplicity zs ws D q := by
+  have := hA hD q
+  simp only [componentAlexanderMultiplicity_apply, Pi.neg_apply] at this ⊢
+  omega
+
+/-- **Exchanging the `w`'s and the `z`'s.** For an Alexander multigrading `A`, the generalized
+Floer complex `A⁻(H, s)` is the complex `A⁻(H, -s)` of the same diagram with the roles of the
+`w`'s and the `z`'s exchanged and the Alexander multigrading `-A`. With
+`b_q(x) = max(s_q - A_q(x), 0)`, the exponent `E_q(D) = ∑_{w ∈ ws q} n_w(D) + a_q(x) - a_q(y)` is
+also `∑_{z ∈ zs q} n_z(D) + b_q(x) - b_q(y)`, because `a_q - b_q = A_q - s_q`. -/
+theorem linkSurgeryDifferential_neg
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q) :
+    H.linkSurgeryDifferential χ zs (-A) (-s) = H.linkSurgeryDifferential χ ws A s := by
+  have hc : H.linkSurgeryCoefficient χ zs (-A) (-s) = H.linkSurgeryCoefficient χ ws A s := by
+    funext x y
+    rw [linkSurgeryCoefficient_def, linkSurgeryCoefficient_def]
+    refine finsum_mem_congr rfl fun D hD => Finset.prod_congr rfl fun q _ => ?_
+    have hxy := hA (mem_minusDomains_iff.mp hD).1 q
+    rw [componentAlexanderMultiplicity_apply] at hxy
+    simp only [Pi.neg_apply]
+    congr 2
+    omega
+  simp only [linkSurgeryDifferential, hc]
+
+/-- **The horizontal map is a chain map.** For an Alexander multigrading `A`, the horizontal map
+`x ↦ U^{b(x)} x` of `A⁻(H, s)`, with `b_q(x) = max(s_q - A_q(x), 0)` (the vertical map for the
+multigrading `-A` and `-s`), intertwines the differential of `A⁻(H, s)` with the minus differential
+of the diagram pointed at the `z`'s, the full differential with each variable `X_b` evaluated at
+`∏_{q | b ∈ zs q} U_q`. -/
+theorem aevalFullDifferential_comp_linkSurgeryVerticalMap_neg [Fintype Basepoint]
+    [DecidableEq Basepoint]
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q) :
+    H.aevalFullDifferential χ (componentVariable zs) ∘ₗ H.linkSurgeryVerticalMap (-A) (-s) =
+      H.linkSurgeryVerticalMap (-A) (-s) ∘ₗ H.linkSurgeryDifferential χ ws A s := by
+  rw [← linkSurgeryDifferential_neg hA]
+  exact aevalFullDifferential_comp_linkSurgeryVerticalMap
+    (neg_sub_neg_eq_componentAlexanderMultiplicity hA)
+
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
+/-- **Small `s`.** The horizontal map is onto exactly when `s` is at most every Alexander
+grading. -/
+theorem linkSurgeryVerticalMap_neg_surjective_iff :
+    Function.Surjective (H.linkSurgeryVerticalMap (-A) (-s)) ↔ ∀ q x, s q ≤ A q x := by
+  simp [linkSurgeryVerticalMap_surjective_iff]
+
+/-- **The descending inclusions are chain maps.** For an Alexander multigrading `A` and `s' ≤ s`,
+the map `A⁻(H, s) → A⁻(H, s')` sending `x` to `U^{b_s(x) - b_{s'}(x)} x`, with
+`b_{s,q}(x) = max(s_q - A_q(x), 0)` (the inclusion for the multigrading `-A` from `-s` to `-s'`),
+intertwines their differentials. Through it the horizontal map of `A⁻(H, s)` factors as the one of
+`A⁻(H, s')` (`linkSurgeryVerticalMap_comp_linkSurgeryInclusion`), and into `s'` at most every
+Alexander grading it is the horizontal map (`linkSurgeryInclusion_eq_linkSurgeryVerticalMap`). -/
+theorem linkSurgeryDifferential_comp_linkSurgeryInclusion_neg [Finite Basepoint]
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q) (h : s' ≤ s) :
+    H.linkSurgeryDifferential χ ws A s' ∘ₗ H.linkSurgeryInclusion (-A) (-s) (-s') =
+      H.linkSurgeryInclusion (-A) (-s) (-s') ∘ₗ H.linkSurgeryDifferential χ ws A s := by
+  rw [← linkSurgeryDifferential_neg (s := s') hA, ← linkSurgeryDifferential_neg (s := s) hA]
+  exact linkSurgeryDifferential_comp_linkSurgeryInclusion
+    (neg_sub_neg_eq_componentAlexanderMultiplicity hA) (neg_le_neg h)
+
+end Horizontal
 
 end HeegaardRegionSystem
 
