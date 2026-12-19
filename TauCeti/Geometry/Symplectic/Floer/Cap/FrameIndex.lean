@@ -106,19 +106,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-! ### Moving frames and families between equal base points -/
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)] in
-/-- The two-form `σ` takes the same value on two vectors of the model at equal points. -/
-private theorem eval₂_congr {b b' : M} (hb : b = b') (v w : E) :
-    σ.eval₂ b v w = σ.eval₂ b' v w := by
-  subst hb
-  rfl
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)] in
 /-- A frame along `f` is a frame along any map with the same values. -/
 private theorem isSymplecticFrame_of_eq {Y : Type*} [TopologicalSpace Y] {f f' : Y → M}
     {φ : ∀ y, W ≃L[ℝ] TangentSpace I (f y)} (hf : ∀ y, f' y = f y)
     (hφ : IsSymplecticFrame σ ω₀ f φ) : IsSymplecticFrame σ ω₀ f' φ :=
   ⟨hφ.continuous.congr fun q ↦ TotalSpace.ext (hf q.1).symm HEq.rfl,
-    fun y v w ↦ (eval₂_congr (hf y) _ _).trans (hφ.apply_apply y v w)⟩
+    fun y v w ↦ (σ.eval₂_congr_basePoint (hf y) _ _).trans (hφ.apply_apply y v w)⟩
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ G] [Fact (finrank ℝ E = 2 * finrank ℂ G)] in
 /-- A continuous family of linear maps along `γ` preserving `σ`, reparametrized by `r` with
@@ -135,8 +128,8 @@ private theorem family_reparam {γ : unitInterval → M}
       ∀ t (u v : TangentSpace I (f 0)),
         σ.eval₂ (f t) (Φ (r t) u) (Φ (r t) v) = σ.eval₂ (f 0) u v :=
   ⟨(hΦ.comp ((hr.comp continuous_fst).prodMk continuous_snd)).congr fun q ↦
-    TotalSpace.ext (hf q.1).symm HEq.rfl, fun t u v ↦ (eval₂_congr (hf t) _ _).trans
-      ((hΦσ (r t) u v).trans (eval₂_congr (by rw [hf 0, hr₀]) _ _))⟩
+    TotalSpace.ext (hf q.1).symm HEq.rfl, fun t u v ↦ (σ.eval₂_congr_basePoint (hf t) _ _).trans
+      ((hΦσ (r t) u v).trans (σ.eval₂_congr_basePoint (by rw [hf 0, hr₀]) _ _))⟩
 
 omit [FiniteDimensional ℝ E] [Fact (finrank ℝ E = 2 * finrank ℂ G)] [FiniteDimensional ℂ G] in
 /-- A frame of `T_b' M` complex linear for `J` gives a complex linear frame at an equal point `b`
