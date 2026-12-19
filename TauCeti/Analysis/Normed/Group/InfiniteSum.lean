@@ -32,6 +32,10 @@ A family whose finite partial sums are not Cauchy, for instance a non-summable f
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
 (`TauCeti.exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq`). Each block is chosen disjoint
 from the union of the previous ones, through Mathlib's `exists_seq_of_forall_finset_exists'`.
+
+When deleting terms from finite sums cannot increase their norms, ordered convergence to a
+specified limit is equivalent to unconditional convergence
+(`TauCeti.hasSum_iff_tendsto_nat_of_norm_sum_mono`), even in an incomplete group.
 -/
 
 public section
@@ -63,6 +67,33 @@ theorem Set.Subsingleton.enorm_sum_sub_tsum_le {κ E : Type*} [SeminormedAddComm
   split_ifs <;> simp
 
 namespace TauCeti
+
+/-- If deleting terms from a finite sum cannot increase its norm, ordered convergence to a
+specified limit is equivalent to unconditional convergence. The ambient group need not be
+complete. -/
+theorem hasSum_iff_tendsto_nat_of_norm_sum_mono {E : Type*} [SeminormedAddCommGroup E]
+    {f : ℕ → E} {a : E}
+    (hmono : Monotone fun s : Finset ℕ ↦ ‖∑ i ∈ s, f i‖) :
+    HasSum f a ↔ Filter.Tendsto (fun n ↦ ∑ i ∈ Finset.range n, f i)
+      Filter.atTop (nhds a) := by
+  classical
+  refine ⟨HasSum.tendsto_sum_nat, fun h ↦ ?_⟩
+  refine tendsto_nhds_of_cauchySeq_of_subseq
+    (u := fun s : Finset ℕ ↦ ∑ i ∈ s, f i) ?_ Filter.tendsto_finset_range h
+  refine cauchySeq_finset_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff'.1 h.cauchySeq ε hε
+  refine ⟨Finset.range N, fun t ht ↦ ?_⟩
+  let n := max N (t.sup id + 1)
+  have hNn : N ≤ n := le_max_left _ _
+  have htn : t ⊆ Finset.range n :=
+    t.subset_range_sup_succ.trans (Finset.range_mono (le_max_right _ _))
+  have hsub : t ⊆ Finset.range n \ Finset.range N :=
+    Finset.subset_sdiff.2 ⟨htn, ht⟩
+  calc
+    ‖∑ i ∈ t, f i‖ ≤ ‖∑ i ∈ Finset.range n \ Finset.range N, f i‖ := hmono hsub
+    _ = dist (∑ i ∈ Finset.range n, f i) (∑ i ∈ Finset.range N, f i) := by
+      rw [Finset.sum_sdiff_eq_sub (Finset.range_mono hNn), dist_eq_norm]
+    _ < ε := hN n hNn
 
 /-- If `∑ i, ‖f i‖ * ‖y i‖` is summable, the extended sum `∑' i, ‖f i‖ₑ * ‖y i‖ₑ` is its real sum
 viewed as an extended real. -/
