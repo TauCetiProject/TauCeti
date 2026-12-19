@@ -99,12 +99,6 @@ noncomputable section
 open Bundle Manifold MulOpposite TauCeti TauCeti.CliffordAlgebra CliffordAlgebra
 open scoped Manifold ContDiff
 
-local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
-local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
-local notation "I" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
-
-attribute [local instance] finrank_real_complex_fact'
-
 /-! ### The central lift of a one-form -/
 
 namespace CliffordAlgebra.spinCGroup
@@ -182,15 +176,6 @@ theorem fundamentalLinearMap_realDetLiftForm_apply {V : Type*} [NormedAddCommGro
   congr 1
   push_cast
   ring
-
-/-- The central lift of `a` acts on the determinant fiber by multiplication by `i a(v)`. -/
-theorem fundamentalLinearMap_realDetLiftForm_apply_detFiber (a : SmoothForm IB B ℝ 1) (x : B)
-    (v : Fin 1 → TangentSpace IB x) (w : DetFiber n hQ) :
-    fundamentalLinearMap IC G (DetFiber n hQ) ((realDetLiftForm n hQ a).val x v) w =
-      ((a.val x v : ℂ) * Complex.I) • w := by
-  rw [fundamentalLinearMap_realDetLiftForm_apply n hQ 2
-    (fun z w ↦ by rw [DetFiber.ofCircle_smul, zpow_ofNat]) a x v w, Int.cast_ofNat,
-    mul_div_cancel_left₀ _ two_ne_zero]
 
 end CliffordAlgebra.spinCGroup
 
@@ -399,29 +384,3 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smu
   simp [hJ, RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul]
 
 end CliffordAlgebra.spinCGroup
-
-namespace Orientation
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-  [Fact (Module.finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
-  {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
-  {b : OrthonormalBasis (Fin 4) ℝ V}
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W} {ε : ℂ}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
-  {P : B → Type*} [TopologicalSpace (TotalSpace SpinC P)] [∀ x, TopologicalSpace (P x)]
-  [FiberBundle SpinC P] [∀ x, MulAction SpinCᵐᵒᵖ (P x)] [PrincipalBundle SpinC P]
-  [ContMDiffFiberBundle ∞ SpinC P IB I]
-
-/-- The central lift of `a` acts on half-spinors by multiplication by `i a(v) / 2`. -/
-theorem SpinCHalfSpinor.fundamentalLinearMap_realDetLiftForm_apply (a : SmoothForm IB B ℝ 1)
-    (x : B) (v : Fin 1 → TangentSpace IB x) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
-    fundamentalLinearMap I SpinC (SpinCHalfSpinor o hQ b ρ ε)
-        ((spinCGroup.realDetLiftForm 4 hpos a).val x v) ψ =
-      ((a.val x v : ℂ) / 2 * Complex.I) • ψ := by
-  rw [spinCGroup.fundamentalLinearMap_realDetLiftForm_apply 4 hpos 1
-    (fun z ψ ↦ by rw [SpinCHalfSpinor.ofCircle_smul, zpow_one]) a x v ψ, Int.cast_one, one_mul]
-
-end Orientation
