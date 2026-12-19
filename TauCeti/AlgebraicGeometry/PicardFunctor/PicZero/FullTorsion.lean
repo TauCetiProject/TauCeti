@@ -47,7 +47,7 @@ the rational point is part of the construction.
 
 ## Main results
 
-In the namespace `TauCeti.AlgebraicGeometry`:
+In the namespace `AlgebraicGeometry.Scheme`:
 
 * `exists_isScalarTower_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom`:
   if `X` has a rational point over an extension `K₁ / K`, then over a finite Galois extension
@@ -71,12 +71,10 @@ In the namespace `TauCeti.AlgebraicGeometry`:
 
 public section
 
-open CategoryTheory Limits MonObj
+open CategoryTheory Limits MonObj TauCeti TauCeti.AlgebraicGeometry
 open Module (finrank)
 
-namespace TauCeti.AlgebraicGeometry
-
-open _root_.AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme
 
 universe u
 
@@ -171,4 +169,4 @@ theorem exists_finrank_le_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom_of_
   rw [← Module.finrank_mul_finrank K K₁ L]
   exact Nat.mul_le_mul hK₁ (Nat.le_of_dvd (Nat.factorial_pos _) hdeg)
 
-end TauCeti.AlgebraicGeometry
+end AlgebraicGeometry.Scheme
