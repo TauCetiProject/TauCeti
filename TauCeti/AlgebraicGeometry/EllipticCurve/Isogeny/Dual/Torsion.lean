@@ -58,8 +58,9 @@ def kerToTorsionOfDegreeDvd {n : ℕ} (hd : φ.degree ∣ n) :
     (Hom.ofIsogeny φ).pointMapHom.ker →+ Submodule.torsionBy ℤ W₁.Point (n : ℤ) :=
   AddSubgroup.inclusion (K := (Submodule.torsionBy ℤ W₁.Point (n : ℤ)).toAddSubgroup)
     fun _ hP ↦ (Submodule.mem_toAddSubgroup _).mpr <|
-      Submodule.torsionBy_le_torsionBy_of_dvd _ _ (Int.natCast_dvd_natCast.mpr hd)
-        (AddSubgroup.torsionBy.nsmul_iff.mpr (φ.nsmul_eq_zero_of_mem_ker_pointMapHom hP))
+      Submodule.torsionBy_le_torsionBy_of_dvd _ _ (Int.natCast_dvd_natCast.mpr hd) <| by
+        simpa only [Submodule.mem_torsionBy_iff, natCast_zsmul] using
+          φ.nsmul_eq_zero_of_mem_ker_pointMapHom hP
 
 /-- The inclusion of an isogeny's kernel in the torsion subgroup at its degree. -/
 def kerToTorsion : (Hom.ofIsogeny φ).pointMapHom.ker →+
