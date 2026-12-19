@@ -94,7 +94,8 @@ theorem normalizedTrace_algEquiv_apply_of_map_le (E : IntermediateField K L) (σ
   have hcomp : (algebraMap E L).comp f.toRingEquiv =
       (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
     ext y
-    exact hf y
+    simp only [RingHom.comp_apply, IntermediateField.algebraMap_apply, RingHom.coe_coe,
+      AlgEquiv.coe_toRingEquiv, hf]
   have h := TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv f.toRingEquiv σ.toRingEquiv hcomp x
   simpa only [AlgEquiv.coe_toRingEquiv, hf] using congrArg (fun y : E ↦ (y : L)) h
 

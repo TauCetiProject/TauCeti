@@ -258,6 +258,19 @@ private theorem coe_restrictSucc_pow_apply (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω
         simp only [τ₀, AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv]
       simp only [AlgEquiv.coe_pow, hcoe]
 
+/-- The restriction acts on the next cyclotomic level as the ambient automorphism does. -/
+private theorem coe_restrictSucc_apply (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : τ (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m)
+    (y : K (m + 1)) : (restrictSucc p m hfix y : Ω) = τ (y : Ω) := by
+  simpa only [pow_one] using coe_restrictSucc_pow_apply p m hfix 1 y
+
+/-- The normalized trace of an element of the next level can be computed in that finite field. -/
+private theorem normalizedTrace_eq_normalizedTrace_succ (m : ℕ) {x : Ω} (hx : x ∈ K (m + 1)) :
+    normalizedTrace (K m) Ω x = normalizedTrace (K m) (K (m + 1)) ⟨x, hx⟩ := by
+  simpa only [IsScalarTower.toAlgHom_apply, IntermediateField.algebraMap_apply, Subtype.coe_mk]
+    using normalizedTrace_map (K m) Ω (IsScalarTower.toAlgHom (K m) (K (m + 1)) Ω)
+      (⟨x, hx⟩ : K (m + 1))
+
 /-- A nontrivial restriction to the next cyclotomic level generates its prime-order Galois group. -/
 private theorem orderOf_restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hfix : τ (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m)
@@ -270,7 +283,7 @@ private theorem orderOf_restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
     simpa only [hcard] using (pow_card_eq_one' (x := restrictSucc p m hfix))
   · intro h
     apply hmove
-    have hh := coe_restrictSucc_pow_apply p m hfix 1 (root p Ω (m + 1))
+    have hh := coe_restrictSucc_apply p m hfix (root p Ω (m + 1))
     simpa [h] using hh.symm
 
 /-- If a `ℚ_p`-automorphism `τ` of `Ω` fixes `ρ m` but not `ρ (m + 1)`, then on
@@ -286,10 +299,9 @@ theorem sum_pow_apply_eq_mul_normalizedTrace (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] 
   have hsum := ρ.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank
     (orderOf_restrictSucc p m hfix hmove) y
   rw [finrank_succ] at hsum
-  have hR : normalizedTrace (K m) Ω x = normalizedTrace (K m) (K (m + 1)) y :=
-    normalizedTrace_map (K m) Ω (IsScalarTower.toAlgHom (K m) (K (m + 1)) Ω) y
   have htr : Algebra.trace (K m) (K (m + 1)) y = (p : K m) * normalizedTrace (K m) Ω x := by
-    rw [hR, normalizedTrace_eq_of_finiteDimensional_apply, finrank_succ, smul_eq_mul]
+    rw [normalizedTrace_eq_normalizedTrace_succ p m hx,
+      normalizedTrace_eq_of_finiteDimensional_apply, finrank_succ, smul_eq_mul]
     field_simp [Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero]
   calc
     ∑ i ∈ Finset.range p, (τ ^ i) x =
@@ -314,24 +326,19 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
   let y : K (m + 1) := ⟨x, hx⟩
   let ρ := restrictSucc p m hfix
   have hnorm (z : K (m + 1)) : ‖ρ z‖ ≤ ‖z‖ := by
-    have hz := coe_restrictSucc_pow_apply p m hfix 1 z
-    rw [pow_one, pow_one] at hz
     simp only [AddSubgroupClass.coe_norm]
-    rw [hz]
+    rw [coe_restrictSucc_apply p m hfix z]
     exact (AlgEquiv.norm_apply τ (z : Ω)).le
-  have hR : normalizedTrace (K m) Ω x = normalizedTrace (K m) (K (m + 1)) y :=
-    normalizedTrace_map (K m) Ω (IsScalarTower.toAlgHom (K m) (K (m + 1)) Ω) y
   have h := ρ.norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero
-    (orderOf_restrictSucc p m hfix hmove) hnorm (hR.symm.trans h0)
+    (orderOf_restrictSucc p m hfix hmove) hnorm
+    ((normalizedTrace_eq_normalizedTrace_succ p m hx).symm.trans h0)
   rw [finrank_succ] at h
   have hpnorm : ‖(p : K (m + 1))‖ = (p : ℝ)⁻¹ := by
     rw [AddSubgroupClass.coe_norm, ← IntermediateField.algebraMap_apply (K (m + 1)),
       map_natCast, ← map_natCast (algebraMap ℚ_[p] Ω), PadicAlgCl.norm_extends, Padic.norm_p]
-  have hy := coe_restrictSucc_pow_apply p m hfix 1 y
-  rw [pow_one, pow_one] at hy
   rw [hpnorm, inv_inv] at h
   simp only [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_sub] at h
-  rw [hy] at h
+  rw [coe_restrictSucc_apply p m hfix y] at h
   simpa only [y, Subtype.coe_mk] using h
 
 /-- For `x ∈ ℚ_p(ρ (m + 1))`, `‖x - R_m x‖ ≤ p ^ (1 / p ^ (m + 1)) ‖x‖`, where `R_m` is the
