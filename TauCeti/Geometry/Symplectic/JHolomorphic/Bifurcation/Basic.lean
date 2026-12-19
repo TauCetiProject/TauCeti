@@ -107,7 +107,7 @@ variable [AddCommGroup H] {r : ι → ι → Prop} {cls : ι → H} {K K' s U : 
 /-- A configuration `m` of the cluster `K` together with a configuration `n` of the candidates
 `U` compatible with `K` is a configuration of `K ∪ s`, and splitting it along `K` recovers `m`
 and `n`. -/
-private theorem add_mem_compatibleConfigurations_union [DecidablePred (· ∈ K)]
+theorem add_mem_compatibleConfigurations_union [DecidablePred (· ∈ K)]
     (hKs : Disjoint K s) (hUs : U ⊆ s) (hU : ∀ k ∈ K, ∀ d ∈ s, r k d ∧ r d k ↔ d ∈ U)
     {m n : ι →₀ ℕ} (hm : m ∈ compatibleConfigurations r cls K B)
     (hn : n ∈ compatibleConfigurations r cls U (A - B)) :
