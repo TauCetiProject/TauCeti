@@ -37,10 +37,11 @@ classes, when the frames extend over smooth based caps of the ends.
   `q₀ -ᵥ pantsGlue P q₁ q₂`, the opposite of the sphere `pantsGlue P D₁ D₂ -ᵥ D₀` of the raw
   identity.
 * **The index in frames over the caps.** When the frames over the caps are moreover symplectic
-  frames carrying `Im ⟪·, ·⟫_ℂ` to `σ`, their restrictions read the Conley–Zehnder indices of the
-  capped orbits (`TauCeti.Floer.IsSmoothBasedCap.conleyZehnderIndex_eq`). So for a pair of pants,
-  with `Φᵢ` continuous families of linear maps along the three loops preserving `σ`, such as the
-  linearized flows along the asymptotic orbits,
+  frames carrying a linear symplectic form `ω₀` on the model to `σ`, their restrictions read the
+  Conley–Zehnder indices of the cap classes
+  (`TauCeti.Floer.SphericalCapClass.conleyZehnderIndex_mk_homotopyClass_eq_frameConleyZehnderIndex`).
+  So for a pair of pants, with `Φᵢ` continuous families of linear maps along the three loops
+  preserving `σ`, such as the linearized flows along the asymptotic orbits,
 
   `2 c₁^χ(w) + CZ^χ(Φ₁) + CZ^χ(Φ₂) - CZ^χ(Φ₀) = CZ(q₁) + CZ(q₂) - CZ(q₀) - 2 c₁(A)`
 
@@ -101,13 +102,12 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
     (TopCat.of M) →+ ℝ}
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)]
 
 /-! ### The class of a capped cylinder or pair of pants -/
 
 section Class
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)]
 
 /-- **The class of a capped cylinder at cap classes.** Let `w` be a smooth based homotopy from a
 loop `γ₁` to a loop `γ₂` at `x`, and let `u₁`, `u₂` be smooth based caps of the two loops, in a
@@ -204,27 +204,27 @@ section Index
 
 namespace IsSmoothBasedHomotopy
 
-variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ E = 2 * finrank ℂ G)]
+variable {ω₀ : SymplecticForm G}
 
 /-- **The index of a capped cylinder in frames over the caps.** Let `w` be a smooth based homotopy
 from a loop `γ₁` to a loop `γ₂` at `x`, and let `u₁`, `u₂` be smooth based caps of the two loops,
 in a manifold with a fiberwise nondegenerate two-form `σ` taming an almost complex structure `J`.
-Let `χ₁`, `χ₂` be symplectic frames over the caps carrying `Im ⟪·, ·⟫_ℂ` to `σ`, complex linear for
-`J` and constant on the three edges of the unit square where the caps are at the base point, and
-let `Φ₁`, `Φ₂` be continuous families of linear maps along the two loops preserving `σ`. Then
-twice the relative first Chern number of `(TM, J)` along the cylinder relative to the restrictions
-`ρ₀`, `ρ₁` of the frames to its ends, plus the Conley–Zehnder index of `Φ₂` read in the restriction
-of `χ₂`, minus that of `Φ₁` read in the restriction of `χ₁`, is `CZ(q₂) - CZ(q₁) - 2 c₁(A)`, for the
-cap classes `q₁`, `q₂` of the caps and the class `A` of the cylinder relative to them. -/
+Let `χ₁`, `χ₂` be symplectic frames over the caps carrying a linear symplectic form `ω₀` on the
+model to `σ`, complex linear for `J` and constant on the three edges of the unit square where the
+caps are at the base point, and let `Φ₁`, `Φ₂` be continuous families of linear maps along the two
+loops preserving `σ`. Then twice the relative first Chern number of `(TM, J)` along the cylinder
+relative to the restrictions `ρ₀`, `ρ₁` of the frames to its ends, plus the Conley–Zehnder index of
+`Φ₂` read in the restriction of `χ₂`, minus that of `Φ₁` read in the restriction of `χ₁`, is
+`CZ(q₂) - CZ(q₁) - 2 c₁(A)`, for the cap classes `q₁`, `q₂` of the caps and the class `A` of the
+cylinder relative to them. -/
 theorem two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq_sub_sub_two_mul_chern
     (h : σ.IsNondegenerate) (hJ : σ.Tames J)
     (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
     (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w) (hu₁ : IsSmoothBasedCap I γ₁ u₁)
     (hu₂ : IsSmoothBasedCap I γ₂ u₂) [Nonempty (RawCap γ₁)]
     {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)} {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)}
-    (hχ₁ : IsSymplecticFrame σ (imInnerSymplecticForm G) u₁ χ₁)
-    (hχ₂ : IsSymplecticFrame σ (imInnerSymplecticForm G) u₂ χ₂)
+    (hχ₁ : IsSymplecticFrame σ ω₀ u₁ χ₁)
+    (hχ₂ : IsSymplecticFrame σ ω₀ u₂ χ₂)
     (hχ₁J : ∀ z v, χ₁ z (Complex.I • v) = J (u₁ z) (χ₁ z v))
     (hχ₂J : ∀ z v, χ₂ z (Complex.I • v) = J (u₂ z) (χ₂ z v))
     (hχ₁₀ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
@@ -259,9 +259,10 @@ theorem two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq_sub_s
           (SphericalCapClass.mk ω c hu₁.homotopyClass)) : ℝ) := by
   rw [hw.chern_cylinderClass_glue_mk_eq_neg_cylinderClutchingNumber h hJ hc hu₁ hu₂ hχ₁.continuous
       hχ₂.continuous hχ₁J hχ₂J hχ₁₀ hχ₂₀ hκ hρ₀J hρ₁J hρ₀ hρ₁,
-    SphericalCapClass.conleyZehnderIndex_mk, SphericalCapClass.conleyZehnderIndex_mk,
-    RawCap.conleyZehnderIndex_homotopyClass, RawCap.conleyZehnderIndex_homotopyClass,
-    hu₁.conleyZehnderIndex_eq h hχ₁ hχ₁₀, hu₂.conleyZehnderIndex_eq h hχ₂ hχ₂₀]
+    SphericalCapClass.conleyZehnderIndex_mk_homotopyClass_eq_frameConleyZehnderIndex h hc _ _ _
+      hu₁ hχ₁ hχ₁₀,
+    SphericalCapClass.conleyZehnderIndex_mk_homotopyClass_eq_frameConleyZehnderIndex h hc _ _ _
+      hu₂ hχ₂ hχ₂₀]
   push_cast
   ring
 
@@ -269,16 +270,16 @@ theorem two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_sub_eq_sub_s
 pants with output `γ₀` and inputs `γ₁`, `γ₂` at `x`, whose class as a pair of pants is
 `P = w.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂)`, and let `u₀`, `u₁`, `u₂` be smooth based
 caps of the three loops, in a manifold with a fiberwise nondegenerate two-form `σ` taming an almost
-complex structure `J`. Let `χ₀`, `χ₁`, `χ₂` be symplectic frames over the caps carrying
-`Im ⟪·, ·⟫_ℂ` to `σ`, complex linear for `J`, constant on the three edges of the unit square where
-the caps are at the base point, the two input frames agreeing there, with `ρ₀`, `ρ₁` the frames
-along the ends of the pair of pants that they induce, and let `Φ₀`, `Φ₁`, `Φ₂` be continuous
-families of linear maps along the three loops preserving `σ`. Then twice the relative first Chern
-number of `(TM, J)` along the pair of pants relative to `ρ₀` and `ρ₁`, plus the Conley–Zehnder
-indices of `Φ₁` and `Φ₂` read in the restrictions of `χ₁` and `χ₂`, minus that of `Φ₀` read in the
-restriction of `χ₀`, is `CZ(q₁) + CZ(q₂) - CZ(q₀) - 2 c₁(A)`, for the cap classes `qᵢ` of the caps
-and the class `A = productClass (SphericalCapClass.pantsGlue P) q₁ q₂ q₀` of the pair of pants
-relative to them. -/
+complex structure `J`. Let `χ₀`, `χ₁`, `χ₂` be symplectic frames over the caps carrying a linear
+symplectic form `ω₀` on the model to `σ`, complex linear for `J`, constant on the three edges of
+the unit square where the caps are at the base point, the two input frames agreeing there, with
+`ρ₀`, `ρ₁` the frames along the ends of the pair of pants that they induce, and let `Φ₀`, `Φ₁`,
+`Φ₂` be continuous families of linear maps along the three loops preserving `σ`. Then twice the
+relative first Chern number of `(TM, J)` along the pair of pants relative to `ρ₀` and `ρ₁`, plus
+the Conley–Zehnder indices of `Φ₁` and `Φ₂` read in the restrictions of `χ₁` and `χ₂`, minus that
+of `Φ₀` read in the restriction of `χ₀`, is `CZ(q₁) + CZ(q₂) - CZ(q₀) - 2 c₁(A)`, for the cap
+classes `qᵢ` of the caps and the class `A = productClass (SphericalCapClass.pantsGlue P) q₁ q₂ q₀`
+of the pair of pants relative to them. -/
 theorem
     two_mul_cylinderClutchingNumber_add_frameConleyZehnderIndex_add_sub_eq_add_sub_sub_two_mul_chern
     (h : σ.IsNondegenerate) (hJ : σ.Tames J)
@@ -287,9 +288,9 @@ theorem
     (hu₁ : IsSmoothBasedCap I γ₁ u₁) (hu₂ : IsSmoothBasedCap I γ₂ u₂) [Nonempty (RawCap γ₀)]
     {χ₀ : ∀ z, G ≃L[ℝ] TangentSpace I (u₀ z)} {χ₁ : ∀ z, G ≃L[ℝ] TangentSpace I (u₁ z)}
     {χ₂ : ∀ z, G ≃L[ℝ] TangentSpace I (u₂ z)}
-    (hχ₀ : IsSymplecticFrame σ (imInnerSymplecticForm G) u₀ χ₀)
-    (hχ₁ : IsSymplecticFrame σ (imInnerSymplecticForm G) u₁ χ₁)
-    (hχ₂ : IsSymplecticFrame σ (imInnerSymplecticForm G) u₂ χ₂)
+    (hχ₀ : IsSymplecticFrame σ ω₀ u₀ χ₀)
+    (hχ₁ : IsSymplecticFrame σ ω₀ u₁ χ₁)
+    (hχ₂ : IsSymplecticFrame σ ω₀ u₂ χ₂)
     (hχ₀J : ∀ z v, χ₀ z (Complex.I • v) = J (u₀ z) (χ₀ z v))
     (hχ₁J : ∀ z v, χ₁ z (Complex.I • v) = J (u₁ z) (χ₁ z v))
     (hχ₂J : ∀ z v, χ₂ z (Complex.I • v) = J (u₂ z) (χ₂ z v))
@@ -341,11 +342,12 @@ theorem
   rw [hw.chern_productClass_pantsGlue_mk_eq_neg_cylinderClutchingNumber h hJ hc hu₀ hu₁ hu₂
       hχ₀.continuous hχ₁.continuous hχ₂.continuous hχ₀J hχ₁J hχ₂J hχ₀₀ hχ₁₀ hχ₂₀ hχ₁₂ hκ hρ₀J
       hρ₁J hρ₀ hρ₁,
-    SphericalCapClass.conleyZehnderIndex_mk, SphericalCapClass.conleyZehnderIndex_mk,
-    SphericalCapClass.conleyZehnderIndex_mk, RawCap.conleyZehnderIndex_homotopyClass,
-    RawCap.conleyZehnderIndex_homotopyClass, RawCap.conleyZehnderIndex_homotopyClass,
-    hu₀.conleyZehnderIndex_eq h hχ₀ hχ₀₀, hu₁.conleyZehnderIndex_eq h hχ₁ hχ₁₀,
-    hu₂.conleyZehnderIndex_eq h hχ₂ hχ₂₀]
+    SphericalCapClass.conleyZehnderIndex_mk_homotopyClass_eq_frameConleyZehnderIndex h hc _ _ _
+      hu₀ hχ₀ hχ₀₀,
+    SphericalCapClass.conleyZehnderIndex_mk_homotopyClass_eq_frameConleyZehnderIndex h hc _ _ _
+      hu₁ hχ₁ hχ₁₀,
+    SphericalCapClass.conleyZehnderIndex_mk_homotopyClass_eq_frameConleyZehnderIndex h hc _ _ _
+      hu₂ hχ₂ hχ₂₀]
   push_cast
   ring
 
