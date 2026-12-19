@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Determinant.IdSub
 import TauCeti.LinearAlgebra.Determinant.OneAddCompSelf
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Determinants of continuous linear maps read from linear maps
@@ -166,7 +167,8 @@ plane of determinant one with `det (1 - Pⁿ) = 0` for some `n ≠ 0`, such as t
 fixed point of an area-preserving map whose rotation is a multiple of `2π / n`. Then
 `|trace P| ≤ 2` (`Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`), so
 `det (1 + P) = 2 + trace P ≥ 0`, and if `-1` is not an eigenvalue of `P`, then `det (1 + N) > 0`
-for every `N` close to `P`. -/
+for every `N` close to `P`. This is `Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`
+read through the matrix of `P`, which depends continuously on `P`. -/
 theorem eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero {P : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
     (hdet : P.det = 1) {n : ℕ} (hn : n ≠ 0) (hPn : (1 - P ^ n).det = 0)
     (hP : (1 + P).det ≠ 0) : ∀ᶠ N in 𝓝 P, 0 < (1 + N).det := by
@@ -176,12 +178,14 @@ theorem eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero {P : (Fin 2 → �
   have hBn : (1 - LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) ^ n).det = 0 := by
     rwa [← LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix_pow, LinearMap.toMatrix_eq_toMatrix',
       ← toLinearMap_pow, ← det_one_sub_eq_det_one_sub_toMatrix']
-  have hpos : 0 < (1 + P).det := by
-    refine lt_of_le_of_ne ?_ hP.symm
-    rw [det_one_add_eq_det_one_add_toMatrix']
-    exact Matrix.det_one_add_nonneg_of_det_one_sub_pow_eq_zero hB hn hBn
-  exact (continuous_det.comp (continuous_const.add continuous_id)).continuousAt.eventually
-    (lt_mem_nhds hpos)
+  -- Reading a map as its matrix is continuous, so it carries the matrix statement back to `P`.
+  have hcont : Continuous fun N : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ ↦
+      LinearMap.toMatrix' (N : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) :=
+    (LinearMap.toMatrix'.toLinearMap ∘ₗ coeLM ℝ).continuous_of_finiteDimensional
+  rw [det_one_add_eq_det_one_add_toMatrix'] at hP
+  exact (hcont.continuousAt.eventually
+    (Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero hB hn hBn hP)).mono
+    fun N hN ↦ by rwa [det_one_add_eq_det_one_add_toMatrix']
 
 /-- **`det (1 + N) > 0` near a map with eigenvalue `1`.** Let `M` be a linear map of the plane of
 determinant one with the eigenvalue `1`, that is `det (1 - M) = 0`. Then `trace M = 2` and

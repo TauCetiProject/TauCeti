@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.PeriodicPts.SaddleNode
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Saddle-node bifurcations of orbit tori
@@ -132,18 +133,18 @@ end Signs
 
 /-- **`det (1 + Q) > 0` near a determinant-one matrix with eigenvalue `1`.** If `P` has determinant
 one and eigenvalue `1`, so that `det (1 - P) = 0`, then `trace P = 2` and `det (1 + P) = 4`, and
-`det (1 + Q) > 0` for every `Q` close to `P`. This gives the same sign of `det (1 + ·)` at the two
-fixed points born at a fold of area-preserving maps, whose return maps are close to such a `P`
+`det (1 + Q) > 0` for every `Q` close to `P`: the case `n = 1` of
+`Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`. This gives the same sign of
+`det (1 + ·)` at the two fixed points born at a fold of area-preserving maps, whose return maps are
+close to such a `P`
 (`TauCeti.exists_mem_nhds_fixedPoints_inter_eq_pair_of_det_one_add_ne_zero`);
 `ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq` derives that sign condition instead from
 the index of the second iterates, when they also undergo a saddle-node bifurcation. -/
 theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero
     {P : Matrix (Fin 2) (Fin 2) ℝ} (hdet : P.det = 1) (hP : (1 - P).det = 0) :
-    ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det := by
-  have hpos : 0 < (1 + P).det := by
-    rw [det_one_add_eq_four_of_det_one_sub_eq_zero hdet hP]
-    norm_num
-  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually (lt_mem_nhds hpos)
+    ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det :=
+  Matrix.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero hdet one_ne_zero (by rwa [pow_one])
+    (by rw [det_one_add_eq_four_of_det_one_sub_eq_zero hdet hP]; norm_num)
 
 variable {ι G Pt : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G}
   {pts : ι → Finset Pt} {w : ι → ℕ → ℤ} {s : Set ι} {A : G} {ω : G →+ ℝ}
