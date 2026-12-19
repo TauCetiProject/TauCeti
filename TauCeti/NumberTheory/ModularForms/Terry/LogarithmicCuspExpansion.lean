@@ -395,8 +395,9 @@ theorem meromorphicAt_cuspFunction_logarithmicCuspGauge
   obtain ⟨C, hC⟩ := hgrowth i
   exact UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp hw (hper i) (hhol i) hC
 
-/-- Exponential growth yields meromorphy together with one finite lower cutoff valid in
-all coordinates. -/
+/-- For positive `w`, periodic gauge coordinates that are holomorphic near the cusp and have
+exponential growth have cusp functions meromorphic at `0`, and all coordinates share one finite
+lower Laurent cutoff. -/
 theorem exists_logarithmicCuspLaurent_cutoff (w : ℝ) (A : Matrix ι ι ℂ)
     (F : ℍ → ι → ℂ) (hw : 0 < w)
     (hper : ∀ i, Periodic ((fun z ↦ logarithmicCuspGauge w A F z i) ∘ ofComplex) w)
@@ -689,7 +690,7 @@ theorem eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
   exact (exp_smul_sum_mulVec_logarithmicCuspGauge_eq
     w A N r ell F hA hN z).symm
 
-/-- Monodromy, holomorphy and actual exponential growth of the gauge produce both a common finite
+/-- Monodromy, holomorphy and exponential growth of the gauge produce both a common finite
 lower cutoff and the finite nilpotent logarithmic reconstruction. -/
 private theorem exists_cutoff_and_logarithmicCuspExpansion_of_gauge
     (w : ℝ) (A N : Matrix ι ι ℂ)
