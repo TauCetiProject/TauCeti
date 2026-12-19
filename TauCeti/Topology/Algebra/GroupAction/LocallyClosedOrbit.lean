@@ -10,6 +10,7 @@ public import Mathlib.Topology.Baire.LocallyCompactRegular
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 public import TauCeti.Topology.LocallyClosed
+import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # Locally closed orbits are embedded
@@ -80,8 +81,6 @@ theorem isEmbedding_of_isLocallyClosed_range [SigmaCompactSpace G] [LocallyCompa
   have hrange : range f = orbit G x := range_eq_orbit hsmul
   rw [hrange] at h
   have : LocallyCompactSpace (orbit G x) := h.locallyCompactSpace
-  have : ContinuousSMul G (orbit G x) :=
-    ⟨(continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _⟩
   -- The corestriction `φ` of `f` to the orbit: its composite with `G → G ⧸ H` is the orbit map of
   -- the transitive action on the orbit, which is open.
   have hmem (q : G ⧸ H) : f q ∈ orbit G x := hrange ▸ mem_range_self q

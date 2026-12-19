@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.OfCommRing
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
-import Mathlib.Algebra.Category.ModuleCat.Sheaf.Localization
-import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Restriction
 
 /-!
 # Sheafifying a sectionwise pushforward comparison
@@ -228,21 +227,9 @@ instance isIso_sheafifyPushforwardComparison [F.IsCocontinuous J K] [IsIso c] :
   let η := (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app P
   let L := PresheafOfModules.sheafification (𝟙 (ringCatSheaf S).obj)
   have hη : IsIso (L.map ((presheafPushforward φ).map η)) := by
-    -- Sheafification inverts exactly the maps that are locally bijective on additive presheaves.
-    change ((MorphismProperty.isomorphisms _).inverseImage L)
-      ((presheafPushforward φ).map η)
-    rw [← PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms]
-    have eq : (PresheafOfModules.toPresheaf _).map ((presheafPushforward φ).map η) =
-        Functor.whiskerLeft F.op (CategoryTheory.toSheafify K P.presheaf) := by
-      have he := PresheafOfModules.toPresheaf_map_sheafificationAdjunction_unit_app
-        (𝟙 (ringCatSheaf R).obj) P
-      exact congrArg (Functor.whiskerLeft F.op) he
-    -- Evaluate the inverse-image morphism property before applying its section equation.
-    change J.W ((PresheafOfModules.toPresheaf _).map ((presheafPushforward φ).map η))
-    rw [eq]
-    exact (J.W_iff_isLocallyBijective _).mpr
-      ⟨Presheaf.isLocallyInjective_whisker J K F _,
-        Presheaf.isLocallySurjective_whisker J K F _⟩
+    rw [presheafPushforward_def φ]
+    exact isIso_sheafification_map_pushforward_map_sheafificationAdjunction_unit_app
+      (S := ringCatSheaf S) (R := ringCatSheaf R) φ.hom P
   have hc : IsIso (L.map (c.app M.val)) :=
     (L.mapIso ((asIso c).app M.val)).isIso_hom
   have he : IsIso (L.map ((presheafPushforward φ).map
@@ -250,6 +237,8 @@ instance isIso_sheafifyPushforwardComparison [F.IsCocontinuous J K] [IsIso c] :
   dsimp only [η, P] at hη
   have hmap : IsIso (L.map (sheafifyPushforwardPresheafMap φ eR c M)) := by
     dsimp only [sheafifyPushforwardPresheafMap]
+    -- The comparison c is over commutative rings, while sheafification uses the
+    -- underlying rings. Expand these wrappers to distribute the functors over composition.
     erw [Functor.map_comp, Functor.map_comp, Functor.map_comp]
     exact IsIso.comp_isIso' hc (IsIso.comp_isIso' hη he)
   dsimp only [L] at hmap
@@ -257,6 +246,7 @@ instance isIso_sheafifyPushforwardComparison [F.IsCocontinuous J K] [IsIso c] :
   change IsIso ((eS _).hom ≫
     ((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf S).obj)).homEquiv _ _).symm
       (sheafifyPushforwardPresheafMap φ eR c M))
+  -- The right adjoint includes restriction of scalars along the identity.
   erw [Adjunction.homEquiv_counit]
   have hi : IsIso ((eS ((_root_.SheafOfModules.pushforward φ).obj M)).hom) := by infer_instance
   have hj : IsIso ((PresheafOfModules.sheafificationAdjunction

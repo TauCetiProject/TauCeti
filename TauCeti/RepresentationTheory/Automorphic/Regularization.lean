@@ -86,6 +86,42 @@ section Restriction
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] {c : P → StrongDual ℝ E → F}
 
+/-- Restriction to a collection of chambers with selected simple coroots. The selected
+vectors must be bases of a common subspace, and crossing any selected wall must induce
+the prescribed permutation of the smaller flags. -/
+theorem restrict_of_perm (h : IsCorootFamily b τ c) {Q : Type*} (f : Q → P)
+    (s : ∀ q, Set (ι (f q))) (σ : Equiv.Perm (Σ q, s q))
+    (hσ : ∀ u, (⟨f (σ u).1, (σ u).2.val⟩ : Σ p, ι p) = τ ⟨f u.1, u.2.val⟩)
+    {W : Submodule ℝ E} (hW : W ≤ V) (d : ∀ q, Basis (s q) ℝ W)
+    (hd : ∀ q i, Submodule.inclusion hW (d q i) = b (f q) i.val) :
+    IsCorootFamily d σ (fun q ↦ c (f q)) := by
+  have he (u) : (b (f u.1)).dualFacet u.2.val =
+      (b (f (σ u).1)).dualFacet (σ u).2.val := by
+    have hf := h.facet ⟨f u.1, u.2.val⟩
+    rw [← hσ] at hf
+    exact hf
+  refine ⟨fun u ↦ ?_, fun u ↦ ?_, fun p ↦ h.smooth (f p), fun u x hx ↦ ?_⟩
+  · have him (p) (i) := (b (f p)).image_dualFacet (d p) (Submodule.inclusion hW)
+      (Function.Embedding.subtype _) (hd p) i
+    rw [← him, ← him]
+    exact congrArg (Set.image (Submodule.inclusion hW).dualMap) (he u)
+  · let r := (b (f u.1)).repr (b (f (σ u).1) (σ u).2.val) u.2.val
+    have hr : d (σ u).1 (σ u).2 = r • d u.1 u.2 := by
+      apply Submodule.inclusion_injective hW
+      rw [map_smul, hd, hd]
+      exact (b (f u.1)).eq_smul_of_dualFacet_subset _ (he u).subset
+    rw [hr, map_smul, Basis.repr_self, smul_apply, Finsupp.single_eq_same,
+      smul_eq_mul, mul_one]
+    have hn := h.neg ⟨f u.1, u.2.val⟩
+    rw [← hσ] at hn
+    exact hn
+  · have hw := h.wall ⟨f u.1, u.2.val⟩ x
+    rw [← hσ] at hw
+    apply hw
+    dsimp only
+    rw [← hd u.1 u.2, Submodule.coe_inclusion]
+    exact hx
+
 /-- Restriction to the face containing `η` in its relative interior. For each incident
 chamber keep exactly the simple coroots killed by `η`. Given these bases of a common
 subspace `W`, the members on the incident chambers form a family for `W` on the same
@@ -93,37 +129,9 @@ ambient dual. Its regularization uses just the partial denominators on `W`. -/
 theorem restrict (h : IsCorootFamily b τ c) (η : V →ₗ[ℝ] ℝ) {W : Submodule ℝ E} (hW : W ≤ V)
     (d : ∀ p : {p // ∀ i, 0 ≤ η (b p i)}, Basis {i // η (b p.val i) = 0} ℝ W)
     (hd : ∀ p i, Submodule.inclusion hW (d p i) = b p.val i.val) :
-    IsCorootFamily d (Basis.dualFacetPerm b τ h.facet η) (fun p ↦ c p.val) := by
-  let σ := Basis.dualFacetPerm b τ h.facet η
-  have hσ (u) : (⟨(σ u).1.val, (σ u).2.val⟩ : Σ p, ι p) = τ ⟨u.1.val, u.2.val⟩ :=
-    Basis.dualFacetPerm_apply b τ h.facet η u
-  have he (u) : (b u.1.val).dualFacet u.2.val =
-      (b (σ u).1.val).dualFacet (σ u).2.val := by
-    have hf := h.facet ⟨u.1.val, u.2.val⟩
-    rw [← hσ] at hf
-    exact hf
-  refine ⟨fun u ↦ ?_, fun u ↦ ?_, fun p ↦ h.smooth p.val, fun u x hx ↦ ?_⟩
-  · have him (p) (i) := (b p.val).image_dualFacet (d p) (Submodule.inclusion hW)
-      (Function.Embedding.subtype _) (hd p) i
-    rw [← him, ← him]
-    exact congrArg (Set.image (Submodule.inclusion hW).dualMap) (he u)
-  · let r := (b u.1.val).repr (b (σ u).1.val (σ u).2.val) u.2.val
-    have hr : d (σ u).1 (σ u).2 = r • d u.1 u.2 := by
-      apply Submodule.inclusion_injective hW
-      rw [map_smul, hd, hd]
-      exact (b u.1.val).eq_smul_of_dualFacet_subset _ (he u).subset
-    dsimp only [σ] at hr
-    rw [hr, map_smul, Basis.repr_self, smul_apply, Finsupp.single_eq_same,
-      smul_eq_mul, mul_one]
-    have hn := h.neg ⟨u.1.val, u.2.val⟩
-    rw [← hσ] at hn
-    exact hn
-  · have hw := h.wall ⟨u.1.val, u.2.val⟩ x
-    rw [← hσ] at hw
-    apply hw
-    dsimp only
-    rw [← hd u.1 u.2, Submodule.coe_inclusion]
-    exact hx
+    IsCorootFamily d (Basis.dualFacetPerm b τ h.facet η) (fun p ↦ c p.val) :=
+  h.restrict_of_perm Subtype.val (fun p ↦ {i | η (b p.val i) = 0}) _
+    (Basis.dualFacetPerm_apply b τ h.facet η) hW d hd
 
 end Restriction
 
@@ -364,6 +372,23 @@ theorem eq_regularizedSum {g : StrongDual ℝ E → F} (hg : Continuous g)
     g = h.regularizedSum μ :=
   (h.exists_extension μ).choose_spec.2.2.1 g hg he
 
+/-- Changing the measure on the relative space scales the regularized family
+by the same factor as the coroot lattice covolumes, even on the walls. -/
+theorem regularizedSum_eq_addHaarScalarFactor_smul (ν μ : Measure V)
+    [ν.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts ν] [μ.IsAddHaarMeasure]
+    (x : StrongDual ℝ E) :
+    h.regularizedSum ν x =
+      ((ν.addHaarScalarFactor μ : ℝ) : ℂ) • h.regularizedSum μ x := by
+  symm
+  refine congrFun (h.eq_regularizedSum ν
+    ((h.contDiff_regularizedSum μ).continuous.const_smul _) ?_) x
+  intro y hy
+  rw [Pi.smul_apply, h.regularizedSum_eq μ y hy, smul_sum]
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [smul_smul, Basis.arthurTheta_def, Basis.arthurTheta_def,
+    Measure.addHaarScalarFactor_eq_mul ν μ (b p).addHaar]
+  simp [mul_div_assoc]
+
 /-- Limit of the original quotients through regular parameters, in particular at zero. -/
 theorem tendsto_sum (x : StrongDual ℝ E) :
     Tendsto (fun y : StrongDual ℝ E ↦
@@ -380,6 +405,40 @@ theorem regularizedSum_zero_eq_sum_iteratedDeriv {y : StrongDual ℝ E}
       ∑ p, ((b p).arthurTheta μ (V.imaginaryRestriction y))⁻¹ •
         iteratedDeriv (finrank ℝ V) (fun t : ℝ ↦ c p (t • y)) 0 :=
   (h.exists_extension μ).choose_spec.2.2.2 y hy
+
+/-- In positive relative rank the values at zero, weighted by inverse denominators
+in a regular direction, cancel. These values may differ between components of the
+chamber adjacency graph. -/
+theorem sum_inv_arthurTheta_smul_apply_zero (hV : V ≠ ⊥) {y : StrongDual ℝ E}
+    (hy : ∀ p i, y (b p i) ≠ 0) :
+    ∑ p, ((b p).arthurTheta μ (V.imaginaryRestriction y))⁻¹ • c p 0 = 0 := by
+  cases isEmpty_or_nonempty P with
+  | inl => simp
+  | inr hn =>
+    obtain ⟨p⟩ := hn
+    have := (b p).finiteDimensional_of_finite
+    have hn : finrank ℝ V ≠ 0 := mt Submodule.finrank_eq_zero.mp hV
+    let g := h.regularizedSum μ
+    have hg := (h.contDiff_regularizedSum μ).continuous
+    have he : (fun t : ℝ ↦ ∑ p, ((b p).arthurTheta μ (V.imaginaryRestriction y))⁻¹ •
+        c p (t • y)) = fun t : ℝ ↦ (t : ℂ) ^ finrank ℝ V • g (t • y) := by
+      refine Continuous.ext_on (dense_compl_singleton (0 : ℝ))
+        (continuous_finsetSum _ fun p _ ↦ continuous_const.smul
+          ((h.smooth p).continuous.comp (continuous_id.smul continuous_const)))
+        ((Complex.continuous_ofReal.pow _).smul (hg.comp (continuous_id.smul continuous_const))) ?_
+      intro t ht
+      have ht' : t ≠ 0 := ht
+      have hr : V.imaginaryRestriction (t • y : StrongDual ℝ E) =
+          (t : ℂ) • V.imaginaryRestriction y := by
+        ext1 v
+        simp [mul_left_comm]
+      dsimp only [g]
+      rw [h.regularizedSum_eq μ _ (fun p i ↦ by simp [ht', hy]), hr, smul_sum]
+      refine sum_congr rfl fun p _ ↦ ?_
+      rw [Basis.arthurTheta_smul, smul_smul]
+      congr 1
+      field_simp [Complex.ofReal_ne_zero.mpr ht']
+    simpa [hn] using congrFun he 0
 
 /-- With no simple coroots only the total mass of the zero space remains. For one
 chamber and unit mass this recovers the member itself. -/

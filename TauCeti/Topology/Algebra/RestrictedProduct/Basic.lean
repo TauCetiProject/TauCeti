@@ -32,7 +32,9 @@ reference subgroups at every index and trivial on some finite set of indices
 arbitrarily small open subgroups
 (`RestrictedProduct.exists_isOpen_subgroup_subset_of_mem_nhds_one`).
 Dividing an element by its coordinates on a finite set of indices trivialises it there
-(`RestrictedProduct.div_prod_mulSingle_apply`).
+(`RestrictedProduct.div_prod_mulSingle_apply`). The operation `RestrictedProduct.mulIndicator`
+retains a point on a finite set and takes value one elsewhere. Its empty-set and insertion
+formulas describe the finite multiplicative indicators.
 
 Every construction and theorem here is also stated for additive groups (`integralAddSubgroup`,
 `RestrictedProductAddGroup`, `CompactOpenAddSubgroups`, …).
@@ -293,5 +295,55 @@ theorem div_prod_mulSingle_apply [DecidableEq ι] {G : ι → Type*} [∀ i, Com
       (Finset.prod_pi_mulSingle i (fun j ↦ y j) T)
   rw [div_apply, hprod]
   split_ifs <;> simp
+
+section MulIndicator
+
+variable [DecidableEq ι] {G A : ι → Type*}
+  [∀ i, SetLike (A i) (G i)] {B : ∀ i, A i}
+
+section One
+
+variable [∀ i, One (G i)] [∀ i, OneMemClass (A i) (G i)]
+
+/-- The multiplicative indicator of a restricted-product element keeps its coordinates in `S`
+and takes value one elsewhere. -/
+@[to_additive /-- The indicator of a restricted-product element keeps its coordinates in `S`
+and takes value zero elsewhere. -/]
+def mulIndicator (x : Πʳ i, [G i, B i]) (S : Finset ι) : Πʳ i, [G i, B i] :=
+  ⟨fun i ↦ if i ∈ S then x i else 1,
+    Filter.Eventually.mono S.finite_toSet.compl_mem_cofinite fun i hi ↦ by
+      dsimp only
+      split_ifs with hiS
+      · exact (hi hiS).elim
+      · exact one_mem (B i)⟩
+
+/-- The multiplicative indicator agrees with the original element on the finite set. -/
+@[to_additive (attr := simp) /-- The indicator agrees with the original element
+on the finite set. -/]
+theorem mulIndicator_apply (x : Πʳ i, [G i, B i]) (S : Finset ι) (i : ι) :
+    x.mulIndicator S i = if i ∈ S then x i else 1 := (rfl)
+
+/-- The multiplicative indicator of the empty set is the identity element. -/
+@[to_additive (attr := simp) /-- The indicator of the empty set is the zero element. -/]
+theorem mulIndicator_empty (x : Πʳ i, [G i, B i]) : x.mulIndicator ∅ = 1 := by
+  ext i
+  simp
+
+end One
+
+/-- Inserting a new index into the multiplicative indicator multiplies it by the single element. -/
+@[to_additive /-- Inserting a new index into the indicator adds
+the corresponding single element. -/]
+theorem mulIndicator_insert [∀ i, MulOneClass (G i)] [∀ i, SubmonoidClass (A i) (G i)]
+    (x : Πʳ i, [G i, B i]) {i : ι} {S : Finset ι} (hi : i ∉ S) :
+    x.mulIndicator (insert i S) = mulSingle B i (x i) * x.mulIndicator S := by
+  ext j
+  rw [mul_apply]
+  by_cases hji : j = i
+  · subst j
+    simp [hi]
+  · simp [hji, mulSingle_eq_of_ne _ _ hji]
+
+end MulIndicator
 
 end RestrictedProduct

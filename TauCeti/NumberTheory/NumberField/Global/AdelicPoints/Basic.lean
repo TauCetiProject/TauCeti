@@ -64,6 +64,8 @@ its infinite coordinate is the identity point, not zero.
   `TauCeti.AdelicPoints.infiniteDiagonal`: the rational diagonals.
 * `TauCeti.AdelicPoints.diagonal_injective`: for a number field the rational diagonal into the
   adelic points is injective.
+* `TauCeti.AdelicPoints.finiteDiagonal_injective`: when `R` is not a field the rational diagonal
+  into the finite adelic points is injective.
 * `TauCeti.AdelicPoints.finiteProjection`, `TauCeti.AdelicPoints.infiniteProjection`: the finite
   and infinite components.
 * `TauCeti.AdelicPoints.localProjection`, `TauCeti.AdelicPoints.infinitePlaceProjection`: the
@@ -174,6 +176,11 @@ theorem infiniteDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
 in `𝔸_K`. -/
 theorem diagonal_injective [NumberField K] : Function.Injective (diagonal R K H) :=
   AlgHom.mapValue_injective (AdeleRing.algebraMap_injective R K)
+
+/-- When `R` is not a field, the rational diagonal `G(K) → G(𝔸_{K,f})` is injective, since `K`
+then embeds in `𝔸_{K,f}`. -/
+theorem finiteDiagonal_injective (hR : ¬IsField R) : Function.Injective (finiteDiagonal R K H) :=
+  AlgHom.mapValue_injective (FiniteAdeleRing.algebraMap_injective K hR)
 
 variable (R) {H': Type*} [Semiring H'] [Bialgebra K H'] in
 /-- Precomposition by the bialgebra homomorphism `φ` commutes with the rational diagonal

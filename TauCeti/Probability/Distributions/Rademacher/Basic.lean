@@ -313,6 +313,14 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
 
+/-- A real variable with law `rademacherMeasure` squares to one almost surely. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ℝ}
+    (h : HasLaw ε rademacherMeasure μ) :
+    ∀ᵐ ω ∂μ, ε ω ^ 2 = 1 :=
+  (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
+    rcases hω with hω | hω <;> simp [hω]
+
 /-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
 coordinates is mutually independent under `μ`. -/
 structure HasKWiseIndepSigns {Ω ι : Type*} [MeasurableSpace Ω]
@@ -424,6 +432,13 @@ theorem measure_inter_add_measure_inter_neg_of_rademacherMeasure
   simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_not]
   rcases hc with rfl | rfl <;> rcases hω with h | h <;> simp [h]
 
+/-- A Rademacher random variable is bounded by one, so it lies in every `Lᵖ`. -/
+theorem memLp_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (p : ℝ≥0∞) :
+    MemLp X p P := by
+  have := hX.isProbabilityMeasure
+  exact .of_bound hX.aemeasurable.aestronglyMeasurable 1
+    (hX.ae_norm_eq_one_of_rademacherMeasure.mono fun _ h ↦ h.le)
+
 /-- The natural raw moments of a Rademacher random variable alternate between zero and one. -/
 theorem integral_pow_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (n : ℕ) :
     ∫ omega, X omega ^ n ∂P = if Even n then 1 else 0 := by
@@ -471,6 +486,12 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ι 
 theorem HasKWiseIndepSigns.mono {n : ℕ} (hε : HasKWiseIndepSigns μ ε n) (hmn : m ≤ n) :
     HasKWiseIndepSigns μ ε m :=
   ⟨hε.hasLaw, fun s hs ↦ hε.iIndepFun s (hs.trans hmn)⟩
+
+/-- Mutually independent Rademacher signs are `m`-wise independent signs for every `m`. -/
+theorem HasKWiseIndepSigns.of_iIndepFun {X : ι → Ω → ℝ} (h : ProbabilityTheory.iIndepFun X μ)
+    (hX : ∀ j, HasLaw (X j) rademacherMeasure μ) (k : ℕ) :
+    HasKWiseIndepSigns μ (fun ω j ↦ X j ω) k :=
+  ⟨hX, fun _ _ ↦ h.precomp Subtype.val_injective⟩
 
 /-- Under `HasKWiseIndepSigns`, the random sign vector is almost everywhere measurable. -/
 theorem HasKWiseIndepSigns.aemeasurable [Countable ι] (hε : HasKWiseIndepSigns μ ε m) :

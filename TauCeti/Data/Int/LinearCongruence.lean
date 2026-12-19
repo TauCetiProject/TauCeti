@@ -23,6 +23,8 @@ solution `h = (n + 1) / 2`.
   `a * r ≡ b (mod m)` when `a` is coprime to `m`.
 * `Int.exists_lt_add_mul_modEq`: with `a` coprime to `0 < n`, every residue class modulo `n`
   contains `c + i * a` for some natural number `i < n`.
+* `Int.eq_of_add_mul_modEq`: with `a` coprime to `n`, the `c + i * a` with `i < n` lie in
+  pairwise distinct residue classes modulo `n`.
 * `Int.two_mul_add_one_ediv_two_modEq`: for odd `n`, `2 * ((n + 1) / 2) ≡ 1 (mod n)`.
 -/
 
@@ -55,6 +57,16 @@ theorem exists_lt_add_mul_modEq (a : ℤ) {n : ℕ} (hn : 0 < n) (ha : Int.gcd a
   rw [Int.toNat_of_nonneg hr0]
   convert hdvd.neg_right using 1
   ring
+
+/-- With `a` coprime to `n`, the steps `c, c + a, …, c + (n - 1) a` lie in pairwise distinct
+residue classes modulo `n`; with `Int.exists_lt_add_mul_modEq`, each class contains exactly one
+of them. -/
+theorem eq_of_add_mul_modEq (a : ℤ) {n : ℕ} (ha : Int.gcd a n = 1) {c : ℤ} {i j : ℕ}
+    (hi : i < n) (hj : j < n) (hij : c + i * a ≡ c + j * a [ZMOD n]) : i = j := by
+  have h := Int.ModEq.cancel_right_div_gcd (by omega) (hij.add_left_cancel' c)
+  rw [Int.gcd_comm, ha, Nat.cast_one, Int.ediv_one, Int.ModEq,
+    Int.emod_eq_of_lt (by omega) (by omega), Int.emod_eq_of_lt (by omega) (by omega)] at h
+  exact_mod_cast h
 
 /-- Every odd integer has a unique odd representative `2i + 1`, with `i : Fin n`,
 modulo `2n`, for positive `n`. -/

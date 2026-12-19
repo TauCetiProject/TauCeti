@@ -219,6 +219,30 @@ theorem X_pow_smul_piLatticeQuotient_eq_zero (a b : ℤ) (m : ℕ) (h : b ≤ a 
       Submodule.subtype_apply, Submodule.coe_smul]
     exact piLattice_antitone h (X_pow_smul_mem_piLattice a m v.property)
 
+/-- Multiplication by `X` shifts the coordinates of a Laurent jet up by one degree. -/
+@[simp]
+theorem piLatticeQuotientEquiv_X_smul {a b : ℤ}
+    (q : piLattice R ι a ⧸ (piLattice R ι b).comap (piLattice R ι a).subtype)
+    (i : ι) (k : Finset.Ico a b) :
+    piLatticeQuotientEquiv R ι a b ((PowerSeries.X : R⟦X⟧) • q) i k =
+      if hk : a ≤ (k : ℤ) - 1 then
+        piLatticeQuotientEquiv R ι a b q i
+          ⟨(k : ℤ) - 1, Finset.mem_Ico.mpr
+            ⟨hk, by have := (Finset.mem_Ico.mp k.property).2; omega⟩⟩
+      else 0 := by
+  induction q using Submodule.Quotient.induction_on with
+  | _ v =>
+    rw [← Submodule.Quotient.mk_smul]
+    simp only [piLatticeQuotientEquiv_mk, Submodule.coe_smul, Pi.smul_apply, Algebra.smul_def,
+      LaurentSeries.coe_algebraMap, ofPowerSeries_X]
+    have hc := coeff_single_mul_add (r := (1 : R)) (x := (v : ι → R⸨X⸩) i)
+      (b := (1 : ℤ)) (a := (k : ℤ) - 1)
+    rw [one_mul, show (k : ℤ) - 1 + 1 = k by omega] at hc
+    rw [hc]
+    split_ifs with hk
+    · rfl
+    · exact (mem_lattice_iff.mp (mem_piLattice_iff.mp v.property i)) _ (by omega)
+
 /-- `M_N` is killed by `X ^ (2 N)`. -/
 theorem X_pow_smul_boundedLatticeQuotient_eq_zero (N : ℕ) (q : boundedLatticeQuotient R ι N) :
     (PowerSeries.X ^ (2 * N) : R⟦X⟧) • q = 0 :=

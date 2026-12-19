@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Gamma.Multiplication
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.MeasureTheory.Integral.Exp.PowerDecay
@@ -441,9 +442,6 @@ private theorem hasSum_airyAi_sq_add_airyBi_sq_grouped (z : ℂ) :
   have hc₂ := congrArg (fun x : ℝ => (x : ℂ) * z ^ (3 * n + 2))
     (real_pochhammer_airy_coeff_mod_two n)
   rw [cast_airy_product_rhs] at hc₀ hc₁ hc₂
-  have heval (c : ℝ) :
-      (ascPochhammer ℂ n).eval (c : ℂ) = (((ascPochhammer ℝ n).eval c : ℝ) : ℂ) := by
-    simpa using Polynomial.eval_map_apply Complex.ofRealHom c (p := ascPochhammer ℝ n)
   have hz9 : (z ^ 3 / 9) ^ n = ((1 / 9 : ℝ) ^ n : ℂ) * z ^ (3 * n) := by
     rw [div_eq_mul_inv, mul_pow, ← pow_mul, mul_comm]
     push_cast; ring
@@ -466,7 +464,8 @@ private theorem hasSum_airyAi_sq_add_airyBi_sq_grouped (z : ℂ) :
   have hg₂₃ : (2 / 3 : ℂ) + n = ((2 / 3 + (n : ℝ) : ℝ) : ℂ) := by push_cast; ring
   have hg₄₃ : (4 / 3 : ℂ) + n = ((4 / 3 + (n : ℝ) : ℝ) : ℂ) := by push_cast; ring
   rw [← hc₀, ← hc₁, ← hc₂, hz9, h3a, h3b, hp₀, hp₁, hp₂, hg₂₃, hg₄₃,
-    heval, heval, heval, Gamma_ofReal, Gamma_ofReal, pow_add, pow_one]
+    ← ascPochhammer_eval_ofReal, ← ascPochhammer_eval_ofReal, ← ascPochhammer_eval_ofReal,
+    Gamma_ofReal, Gamma_ofReal, pow_add, pow_one]
   push_cast
   ring
 

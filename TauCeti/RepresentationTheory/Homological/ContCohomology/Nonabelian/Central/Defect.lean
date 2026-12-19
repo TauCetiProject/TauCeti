@@ -120,6 +120,20 @@ theorem Cocycle.defect_eq_one {G : Type*} [Group G] [TopologicalSpace G] [MulDis
 theorem defect_one_one (b : G → B) : defect b (1, 1) = b 1 := by
   simp
 
+/-- Twisting `b` by `u`, as in `TauCeti.NonabelianH1.Cocycle.twist`, conjugates its defect
+by `u`. -/
+theorem defect_twist (b : G → B) (u : B) (p : G × G) :
+    defect (fun g ↦ u⁻¹ * b g * g • u) p = u⁻¹ * defect b p * u := by
+  obtain ⟨g, h⟩ := p
+  simp only [defect_apply, smul_mul', smul_inv', mul_smul]
+  group
+
+/-- Twisting `b` by an element `u` commuting with its defect at `p` leaves that value of the
+defect unchanged. -/
+theorem defect_twist_of_commute {b : G → B} {u : B} {p : G × G} (h : Commute (defect b p) u) :
+    defect (fun g ↦ u⁻¹ * b g * g • u) p = defect b p := by
+  rw [defect_twist, mul_assoc, h.eq, inv_mul_cancel_left]
+
 /-- An equivariant homomorphism carries the defect of `b` to the defect of its composite with
 `b`. -/
 theorem map_defect {C : Type*} [Group C] [MulDistribMulAction G C] (q : B →* C)

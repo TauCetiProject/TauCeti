@@ -115,7 +115,7 @@ include hc in
 maps `E_x → F_x`, cut off in the frames, depend continuously on the parameter, the position and the
 nonzero frequency in every chart, then so do its matrix readings over the support of a cutoff `θ`
 in a chart `c` whose image lies in the base sets of the frames. -/
-private theorem continuousOn_chartFrameReading
+theorem continuousOn_chartFrameReading
     (hθT : c.symm '' tsupport θ ⊆ t.baseSet ∩ t'.baseSet)
     {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hH : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
@@ -193,7 +193,7 @@ omit [FiniteDimensional ℂ W] [T2Space M] in
 /-- **Uniform continuity in the parameter.** If the readings of a family `H p` are continuous, then
 for every `ε > 0` parameters closer than some `δ > 0` give readings within `ε` of each other at
 every unit frequency over the support of `θ`. -/
-private theorem exists_forall_dist_chartFrameReading_lt
+theorem exists_forall_dist_chartFrameReading_lt
     {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hHc : ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
       chartFrameReading t t' c (H q.1) q.2) (Icc 0 1 ×ˢ (tsupport θ ×ˢ sphere 0 1)))

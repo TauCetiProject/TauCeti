@@ -73,6 +73,8 @@ provided alongside.
   `IsStronglyGeodesicallyConvex.biInter`) and implying path-connectedness when nonempty.
 * `TauCeti.Manifold.exists_isOpen_mem_strictConvexOn_toReal_edist_sq`: strict convexity of squared
   distance along nonconstant short geodesics (Lee, Lemma 6.16).
+* `TauCeti.Manifold.exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq`: the local second
+  derivative bound along exponential rays used for strict convexity and Hessian estimates.
 * `TauCeti.Manifold.exists_isOpen_mem_isStronglyGeodesicallyConvex_eball`,
   `TauCeti.Manifold.exists_pos_isStronglyGeodesicallyConvex_eball`, and
   `IsCompact.exists_pos_isNormalDomain_and_isStronglyGeodesicallyConvex_eball` (along with their
@@ -87,6 +89,8 @@ provided alongside.
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Ch. 6,
   Lemma 6.16 and Theorem 6.17.
 * M. P. do Carmo, *Riemannian Geometry*, Birkhäuser, 1992, Ch. 3, §4, Theorem 4.2 (Whitehead).
+* Related formalizations: <https://github.com/frenzymath/lean-eval-submissions> and
+  <https://github.com/frenzymath/PoincareConjecture>.
 -/
 
 public section
@@ -155,7 +159,7 @@ private theorem contMDiffAt_norm_riemannianLog_sq_riemannianExp {p₀ : M} {W₀
   have hpt : (p₀, riemannianExp I M p₀ ((0 : ℝ) • e.symmL ℝ p₀ w₀)) ∈ W₀ ×ˢ W₀ := by simp [hp₀]
   have hlog_sq : ContMDiffOn (I.prod I) 𝓘(ℝ) ∞
       (fun x : M × M ↦ ‖riemannianLog I M x.1 (Metric.ball 0 R) x.2‖ ^ 2) (W₀ ×ˢ W₀) :=
-    (contMDiffOn_norm_riemannianLog_sq hW₀ fun p hp ↦ (hnorm p hp).1).mono
+    (contMDiffOn_norm_riemannianLog_sq fun p hp ↦ (hnorm p hp).1).mono
       fun x hx ↦ ⟨hx.1, (hnorm x.1 hx.1).2 hx.2⟩
   exact (hlog_sq.contMDiffAt ((hW₀.prod hW₀).mem_nhds hpt)).comp pt (hp_fst.prodMk hexp)
 
@@ -315,7 +319,7 @@ private theorem iteratedDeriv_two_riemannianLog_sq_smul (p q : M) (R c : ℝ)
 near a point `p₀`: there is an open neighbourhood `W` of `p₀` such that for all `p, q ∈ W` and
 every `v : TangentSpace I q`, the second `τ`-derivative at `0` of
 `τ ↦ ‖log_p (exp_q (τ • v))‖²` is at least `‖v‖²`. -/
-private theorem exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (p₀ : M) :
+theorem exists_isOpen_mem_le_iteratedDeriv_two_riemannianLog_sq (p₀ : M) :
     ∃ R > 0, ∃ W : Set M, IsOpen W ∧ p₀ ∈ W ∧
       (∀ p ∈ W, IsNormalDomain I M p (Metric.ball 0 R) ∧
         W ⊆ riemannianExp I M p '' Metric.ball 0 R) ∧

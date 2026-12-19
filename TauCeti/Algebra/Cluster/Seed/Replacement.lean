@@ -148,6 +148,7 @@ private theorem leading_substitution (h : s.IsMutation k t)
   set a := t.state.exchangeExponent j l
   set δ := latticeMutation row s.state.exchange.matrix k (-1) (t.state.exchangeExponent j 0) -
     s.state.exchangeExponent j 0
+  have hj := s.state.ne_of_dividedColumn_row_ne_zero hp.ne'
   have ha := (replacement_exponents h hp hl).2
   have hN : l * b ≤ N := Nat.mul_le_mul_right b hl
   have hshift : latticeMutation row s.state.exchange.matrix k (-1) a =
@@ -155,11 +156,11 @@ private theorem leading_substitution (h : s.IsMutation k t)
     apply eq_add_of_sub_eq
     simpa only [a, δ, h.state_eq] using
       ExchangeData.latticeMutation_exchangeExponent_mutation_sub_eq
-        (CoefficientSystem.trivial R) hp hl
+        (CoefficientSystem.trivial R) hj hp.le hl
   have hδ : δ (row j) = 0 := by
     simpa only [δ, h.state_eq] using
       ExchangeData.latticeMutation_exchangeExponent_mutation_sub_apply_row_eq_zero
-        (CoefficientSystem.trivial R) hp
+        (d := s.state) (CoefficientSystem.trivial R) hj
   -- Since the shift avoids the second row, the twisting phase is the same at every degree.
   have hpair : s.form δ (s.state.exchangeExponent j l) =
       s.form δ (s.state.exchangeExponent j 0) := by
@@ -374,7 +375,8 @@ private theorem exists_replacementMultiplier (h : p.IsMutation k q)
   have hδj : δ (row j) = 0 := by
     simpa only [δ, h.state_eq] using
       ExchangeData.latticeMutation_exchangeExponent_mutation_sub_apply_row_eq_zero
-        (CoefficientSystem.trivial R) hp
+        (d := p.state) (CoefficientSystem.trivial R)
+          (p.state.ne_of_dividedColumn_row_ne_zero hp.ne')
   refine ⟨φ, inv_leadingExchangeTerm_pow_mul_smul_monomial_mem p hp hδk hδj r, fun l hl ↦ ?_⟩
   have hφ : g ^ N * φ = r • (p.chart.monomial δ : D) :=
     mul_inv_cancel_left₀ (pow_ne_zero _ (leadingExchangeTerm_isUnit p k).ne_zero) _

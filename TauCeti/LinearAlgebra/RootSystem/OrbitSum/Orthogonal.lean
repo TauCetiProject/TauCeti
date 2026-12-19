@@ -390,13 +390,10 @@ theorem pairwise_isOrthogonal_orbitIndices (r : ι) :
       (isPos_reflectionPerm_self_iff_mem_negRoots P b r).mpr ((mem_negRoots P b r).mpr hr)
     have hneg_orb := hpos_case hr_neg
     intro j hj k hk hjk
-    have hmap {z : ι} (hz : z ∈ P.orbitIndices σ r) :
-        P.reflectionPerm z z ∈ P.orbitIndices σ (P.reflectionPerm r r) :=
-      mem_orbitIndices.mpr ((mem_orbitIndices.mp hz).map (g := fun x ↦ P.reflectionPerm x x)
-        fun x ↦ (σ.toHom.indexEquiv_reflectionPerm x x).symm)
     have hne : P.reflectionPerm j j ≠ P.reflectionPerm k k := fun h ↦ hjk <| by
       rw [← P.reflectionPerm_reflectionPerm_self j, h, P.reflectionPerm_reflectionPerm_self]
-    have horth_neg := hneg_orb (hmap hj) (hmap hk) hne
+    have horth_neg := hneg_orb (reflectionPerm_self_mem_orbitIndices hj)
+      (reflectionPerm_self_mem_orbitIndices hk) hne
     have hp (x y : ι) :
         P.pairing (P.reflectionPerm x x) (P.reflectionPerm y y) = P.pairing x y := by
       rw [P.pairing_reflectionPerm_self_left, P.pairing_reflectionPerm_self_right, neg_neg]

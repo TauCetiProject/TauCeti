@@ -35,6 +35,9 @@ into the Hilbert–Schmidt operators. For the rank-one kernel `w ⊗ star u`
 * `TauCeti.integralOperatorL2_mem_finiteSubmodule_hilbertSchmidt`: `T_K` lies in the
   Hilbert–Schmidt ideal.
 * `TauCeti.integralOperatorL2_injective`: equal operators have equal kernel classes.
+* `TauCeti.compKernel_add_left`, `TauCeti.compKernel_smul_left`, `TauCeti.compKernel_add_right`,
+  `TauCeti.compKernel_smul_right`: the composed kernel is bilinear, since its integral operator
+  is the composition of those of its factors.
 * `TauCeti.hasSum_inner_integralOperatorL2_apply`: the Hilbert–Schmidt pairing
   `∑ⱼ ⟪T_K bⱼ, T_L bⱼ⟫` of two integral operators is the pairing `⟪K, L⟫` of their kernels.
 
@@ -124,6 +127,32 @@ theorem integralOperatorL2_injective :
   intro K L h
   rw [← sub_eq_zero, ← norm_eq_zero, ← hilbertSchmidtNorm_integralOperatorL2, map_sub, h,
     sub_self, ContinuousLinearMap.hilbertSchmidtNorm_zero]
+
+section CompKernel
+
+variable {γ : Type*} {mγ : MeasurableSpace γ} {ρ : Measure γ} [SigmaFinite ρ]
+
+/-- The composed kernel is additive in its first argument. -/
+theorem compKernel_add_left (K₁ K₁' : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    compKernel (K₁ + K₁') K₂ = compKernel K₁ K₂ + compKernel K₁' K₂ :=
+  integralOperatorL2_injective (by simp [ContinuousLinearMap.add_comp])
+
+/-- The composed kernel is homogeneous in its first argument. -/
+theorem compKernel_smul_left (c : 𝕜) (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    compKernel (c • K₁) K₂ = c • compKernel K₁ K₂ :=
+  integralOperatorL2_injective (by simp [ContinuousLinearMap.smul_comp])
+
+/-- The composed kernel is additive in its second argument. -/
+theorem compKernel_add_right (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ K₂' : Lp 𝕜 2 (ν.prod ρ)) :
+    compKernel K₁ (K₂ + K₂') = compKernel K₁ K₂ + compKernel K₁ K₂' :=
+  integralOperatorL2_injective (by simp [ContinuousLinearMap.comp_add])
+
+/-- The composed kernel is homogeneous in its second argument. -/
+theorem compKernel_smul_right (c : 𝕜) (K₁ : Lp 𝕜 2 (μ.prod ν)) (K₂ : Lp 𝕜 2 (ν.prod ρ)) :
+    compKernel K₁ (c • K₂) = c • compKernel K₁ K₂ :=
+  integralOperatorL2_injective (by simp)
+
+end CompKernel
 
 end HilbertSchmidt
 

@@ -64,7 +64,8 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 * `Ideal.standardFormValue_comp`, `Ideal.standardFormValue_ofLE`: naturality under
   postcomposition and, under the hypotheses of `Ideal.StandardForm.value_eq_value` at the larger
   level, under enlarging the ideal.
-* `Ideal.standardFormValue_mem_mrange`: the value function lands in the image of `κ`.
+* `Ideal.standardFormValue_mem_mrange`, `Ideal.standardFormValue_mem_range`: the value function
+  lands in the image of `κ`.
 * `Ideal.nonempty_standardForm_leftCornerGL_mul_iff`,
   `Ideal.nonempty_standardForm_mul_rightCornerGL_iff`: multiplying by a corner matrix at level `I`
   preserves and reflects the existence of a standard form.
@@ -694,6 +695,12 @@ theorem standardFormValue_mem_mrange (g : GL (Fin (n + 1)) A) :
   rw [standardFormValue]
   split_ifs with h
   exacts [h.some.value_mem_mrange κ, one_mem _]
+
+/-- The value function of a homomorphism to a group lands in its range. -/
+theorem standardFormValue_mem_range {G : Type*} [Group G]
+    (κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* G)
+    (g : GL (Fin (n + 1)) A) : I.standardFormValue κ g ∈ κ.range :=
+  κ.mem_range.2 (MonoidHom.mem_mrange.1 (I.standardFormValue_mem_mrange κ g))
 
 /-- Under the hypotheses of `Ideal.StandardForm.value_eq_value` at a larger level `J ≥ I`, the
 value function at level `J` agrees with the value function at level `I` for the restriction of

@@ -511,7 +511,7 @@ def regularLeftDualIso : (regular D).leftDual.Iso (regular D) where
   map_left := fun (b : D) (φ : D →ₗ[D] D) ↦ by
     simp only [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
       LinearMap.ringLmapEquivSelf_apply, RingEquiv.refl_apply]
-    rw [(regular D).leftDual_smul_apply]
+    rw [OppositeDual.homModule_smul_apply]
     simpa only [op_smul_eq_mul, one_mul, smul_eq_mul, mul_one] using φ.map_smul b 1
   map_right b := (LinearMap.ringLmapEquivSelf D Dᵐᵒᵖ D).map_smul (op b)
 

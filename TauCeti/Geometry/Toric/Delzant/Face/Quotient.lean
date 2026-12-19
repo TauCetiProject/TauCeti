@@ -62,6 +62,8 @@ is the only active facet of the quotient presentation.
   in `s`, a nonempty face is cut out by the facets meeting it.
 * `TauCeti.Toric.facetFace_eq_image_facetPolyhedron`: the face is the translate of the polyhedron
   of the quotient presentation.
+* `TauCeti.Toric.image_val_preimage_activeSet`: at a point of the face, the facets meeting the face
+  through it are the facets of `Δ` through it outside `s`.
 * `TauCeti.Toric.IsDelzant.isDelzant_face`: a nonempty face of a Delzant polytope is a Delzant
   polytope for the quotient lattice.
 * `TauCeti.Toric.IsDelzant.isIntegralLattice_face`: the quotient lattice map is an
@@ -205,6 +207,15 @@ private theorem facetPolyhedron_face_eq_preimage [Finite ι] [FiniteDimensional 
 
 end LatticeMap
 
+/-- At a point `x` of `F_s`, the facets meeting `F_s` that pass through `x`, read as facets of `Δ`,
+are the facets of `Δ` through `x` outside `s`. -/
+theorem image_val_preimage_activeSet (hx : x ∈ facetFace i u c s) :
+    Subtype.val '' (Subtype.val ⁻¹' activeSet (facetPairing i u) c x : Set (faceFacets i u c s)) =
+      activeSet (facetPairing i u) c x \ s := by
+  rw [image_preimage_eq_inter_range, Subtype.range_coe]
+  exact Subset.antisymm (fun _ hm ↦ ⟨hm.1, notMem_of_mem_faceFacets hm.2⟩)
+    fun _ hm ↦ ⟨hm.1, mem_faceFacets_of_mem_activeSet hx hm.1 hm.2⟩
+
 /-! ### The face of a Delzant polytope is Delzant -/
 
 namespace IsDelzant
@@ -232,13 +243,6 @@ private theorem isBounded_face [Finite ι] [FiniteDimensional ℝ V] [FiniteDime
   rw [facetPolyhedron_face_eq_preimage hfg hf hg hgs hs hx₀]
   exact (hemb.isCompact_preimage hF).isBounded
 
-/-- At a point `x` of `F_s`, the facets meeting `F_s` that pass through `x` are the facets of `Δ`
-through `x` outside `s`. -/
-private theorem activeSet_inter_faceFacets (hx : x ∈ facetFace i u c s) :
-    activeSet (facetPairing i u) c x ∩ faceFacets i u c s = activeSet (facetPairing i u) c x \ s :=
-  Subset.antisymm (fun _ hm ↦ ⟨hm.1, notMem_of_mem_faceFacets hm.2⟩)
-    fun _ hm ↦ ⟨hm.1, mem_faceFacets_of_mem_activeSet hx hm.1 hm.2⟩
-
 /-- **Vertices of the quotient presentation.** A vertex `y` of the quotient presentation of a
 nonempty face `F_s` of a Delzant polytope gives the vertex `x₀ + y ∘ g` of `Δ`, and the normals of
 the facets of `F_s` through it map to a basis of `N'`: `y` is a smooth vertex. -/
@@ -263,8 +267,7 @@ private theorem isSmoothVertex_face [Finite ι] [FiniteDimensional ℝ V'] (hΔ 
   -- The facets of `F_s` through `y` are the facets of `Δ` through `x` outside `s`.
   have hT : Subtype.val '' activeSet (facetPairing i' fun m : faceFacets i u c s ↦ f (u m))
       (fun m ↦ c m - x₀ (i (u m))) y = activeSet (facetPairing i u) c x \ s := by
-    rw [activeSet_facetPairing_face hfg, image_preimage_eq_inter_range, Subtype.range_coe,
-      activeSet_inter_faceFacets hxF]
+    rw [activeSet_facetPairing_face hfg, image_val_preimage_activeSet hxF]
   -- The point `x` is a vertex of `Δ`: its active normals and the kernel of `g` span `V`.
   have hxv : x ∈ (facetPolyhedron i u c).extremePoints ℝ := by
     refine mem_extremePoints_facetPolyhedron_iff_span_eq_top.2 ⟨(mem_facetFace.1 hxF).1, ?_⟩
