@@ -2,6 +2,7 @@
 Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
+This contribution was aided by Muse Spark and Codex.
 -/
 module
 public import TauCeti.LinearAlgebra.Matrix.IntegerCertificate
@@ -10,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.IntegerCertificate
 
 Supplied finite integer data are checked exactly. No normal-form existence or
 algorithm is assumed. Includes signed, zero, rectangular and empty cases.
-Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
 -/
 @[expose] public section
 open Function
@@ -26,21 +26,17 @@ structure ComputedIntegerObstructionRow (m : ℕ) where
   /-- The exact original integer row linear functional. -/
   row : Fin m → ℤ
 
-/-- Common rows retain the signed diagonal; all remaining rows have modulus zero. -/
-@[noinline, nospecialize]
-def RawIntegerCertificate.obstructionModulus {m n : ℕ} (r : RawIntegerCertificate m n)
-    (i : Fin m) : ℤ := if i.val < n then r.diagonal i else 0
-
 /-- Every returned functional is precisely the ORIGINAL ith row of U. -/
 @[noinline, nospecialize]
 def RawIntegerCertificate.obstructionRowData {m n : ℕ} (r : RawIntegerCertificate m n)
-    (i : Fin m) : ComputedIntegerObstructionRow m := ⟨i, r.obstructionModulus i, r.U i⟩
+    (i : Fin m) : ComputedIntegerObstructionRow m := ⟨i, (diagonalCongruenceModulus (n := n)
+      r.diagonal i), r.U i⟩
 
 /-- Boolean failure of the exact signed/zero modulus divisibility check on one original row. -/
 @[noinline, nospecialize]
 def RawIntegerCertificate.failedObstructionRow {m n : ℕ} (r : RawIntegerCertificate m n)
     (t : Fin m → ℤ) (i : Fin m) : Bool :=
-  !decide (r.obstructionModulus i ∣ r.U.mulVec t i)
+  !decide ((diagonalCongruenceModulus (n := n) r.diagonal i) ∣ r.U.mulVec t i)
 
 /-- Direct finite row search, in List.finRange order; no existentially selected index. -/
 @[noinline, nospecialize]
@@ -57,24 +53,26 @@ def RawIntegerCertificate.computedIntegerObstruction {m n : ℕ} (r : RawInteger
 
 /-- A common row uses its exact supplied signed diagonal, including zero. -/
 theorem RawIntegerCertificate.obstructionModulus_common {m n : ℕ} (r : RawIntegerCertificate m n)
-    (i : Fin m) (hi : i.val < n) : r.obstructionModulus i = r.diagonal i := by
-  simp [obstructionModulus, hi]
+    (i : Fin m) (hi : i.val < n) : (diagonalCongruenceModulus (n := n) r.diagonal i) = r.diagonal
+      i := by
+  simp [diagonalCongruenceModulus, hi]
 
 /-- A remaining row uses modulus zero, so its failed check is a nonzero transformed target row. -/
 theorem RawIntegerCertificate.obstructionModulus_remaining {m n : ℕ} (r : RawIntegerCertificate m n)
-    (i : Fin m) (hi : ¬i.val < n) : r.obstructionModulus i = 0 := by
-  simp [obstructionModulus, hi]
+    (i : Fin m) (hi : ¬i.val < n) : (diagonalCongruenceModulus (n := n) r.diagonal i) = 0 := by
+  simp [diagonalCongruenceModulus, hi]
 
 /-- None from the exhaustive finite search is precisely successful original target checking. -/
 theorem RawIntegerCertificate.findObstructionRow_none_iff {m n : ℕ} (r : RawIntegerCertificate m n)
     (t : Fin m → ℤ) : r.findObstructionRow t = none ↔ r.checkTarget t = true := by
-  simp [findObstructionRow, List.find?_eq_none, failedObstructionRow, obstructionModulus,
-    RawIntegerCertificate.checkTarget, Matrix.mulVec, dotProduct]
+  simp only [RawIntegerCertificate.checkTarget, decide_eq_true_eq]
+  simp [findObstructionRow, List.find?_eq_none, failedObstructionRow, diagonalCongruenceModulus,
+    Matrix.mulVec, dotProduct]
 
 /-- The actually found original row fails its exact modulus/target pairing. -/
 theorem RawIntegerCertificate.findObstructionRow_some_bad {m n : ℕ} (r : RawIntegerCertificate m n)
     (t : Fin m → ℤ) (i : Fin m) (hf : r.findObstructionRow t = some i) :
-    ¬r.obstructionModulus i ∣ r.U.mulVec t i := by
+    ¬(diagonalCongruenceModulus (n := n) r.diagonal i) ∣ r.U.mulVec t i := by
   have hb := List.find?_some hf
   simpa [failedObstructionRow] using hb
 
@@ -120,7 +118,8 @@ theorem RawIntegerCertificate.computedIntegerObstruction_some_sound {m n : ℕ}
 theorem RawIntegerCertificate.computedIntegerObstruction_some_index_bad {m n : ℕ}
     (r : RawIntegerCertificate m n) (M : Matrix (Fin m) (Fin n) ℤ) (t : Fin m → ℤ)
     (w : ComputedIntegerObstructionRow m) (hw : r.computedIntegerObstruction M t = some w) :
-    ¬r.obstructionModulus w.index ∣ ∑ k : Fin m, r.U w.index k * t k := by
+    ¬(diagonalCongruenceModulus (n := n) r.diagonal w.index) ∣ ∑ k : Fin m, r.U w.index k * t k
+      := by
   obtain ⟨_, i, hf, rfl⟩ := (r.computedIntegerObstruction_some_iff M t w).mp hw
   simpa only [obstructionRowData, Matrix.mulVec, dotProduct] using r.findObstructionRow_some_bad
     t i hf

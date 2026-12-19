@@ -2,15 +2,16 @@
 Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
+This contribution was aided by Muse Spark and Codex.
 -/
 module
 public import Mathlib.Tactic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 /-!
 # Checked finite integer matrix certificates
 
 Supplied finite integer data are checked exactly. No normal-form existence or
 algorithm is assumed. Includes signed, zero, rectangular and empty cases.
-Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
 -/
 @[expose] public section
 open Function
@@ -21,67 +22,46 @@ variable {ρ κ : Type*} [Fintype ρ] [Fintype κ] [DecidableEq ρ] [DecidableEq
 
 /-- Supplied integer matrices with both inverse identities and the exact transformed matrix. -/
 structure IntegerMatrixChange (M : Matrix ρ κ ℤ) where
-  /-- Supplied integer row transformation. -/
-  U : Matrix ρ ρ ℤ
-  /-- Supplied two-sided integer inverse of the row transformation. -/
-  Ui : Matrix ρ ρ ℤ
-  /-- Supplied integer column transformation. -/
-  V : Matrix κ κ ℤ
-  /-- Supplied two-sided integer inverse of the column transformation. -/
-  Vi : Matrix κ κ ℤ
+  /-- Supplied invertible integer row transformation. -/
+  U : Matrix.GeneralLinearGroup ρ ℤ
+  /-- Supplied invertible integer column transformation. -/
+  V : Matrix.GeneralLinearGroup κ ℤ
   /-- Supplied exact transformed rectangular integer matrix. -/
   D : Matrix ρ κ ℤ
-  u_left : Ui * U = 1
-  u_right : U * Ui = 1
-  v_left : Vi * V = 1
-  v_right : V * Vi = 1
-  factorization : D = U * M * V
-
-/-- A checked left inverse makes the integer row transformation injective. -/
-theorem IntegerMatrixChange.row_injective {M : Matrix ρ κ ℤ} (c : IntegerMatrixChange M) :
-    Injective c.U.mulVec := by
-  intro a b hab
-  have he := congrArg c.Ui.mulVec hab
-  simpa only [Matrix.mulVec_mulVec, c.u_left, Matrix.one_mulVec] using he
+  factorization : D = (U : Matrix ρ ρ ℤ) * M * (V : Matrix κ κ ℤ)
 
 /-- Original and transformed exact integer equations agree at every supplied vector. -/
 theorem IntegerMatrixChange.equation_iff {M : Matrix ρ κ ℤ} (c : IntegerMatrixChange M)
     (a : κ → ℤ) (t : ρ → ℤ) :
-    M.mulVec a = t ↔ c.D.mulVec (c.Vi.mulVec a) = c.U.mulVec t := by
-  have hd : c.D.mulVec (c.Vi.mulVec a) = c.U.mulVec (M.mulVec a) := by
-    rw [c.factorization, Matrix.mulVec_mulVec, Matrix.mul_assoc, c.v_right, Matrix.mul_one,
+    M.mulVec a = t ↔ c.D.mulVec (((↑(c.V⁻¹) : Matrix κ κ ℤ).mulVec) a) = ((↑c.U : Matrix ρ ρ
+      ℤ).mulVec) t := by
+  have hd : c.D.mulVec (((↑(c.V⁻¹) : Matrix κ κ ℤ).mulVec) a) = ((↑c.U : Matrix ρ ρ ℤ).mulVec)
+    (M.mulVec a) := by
+    rw [c.factorization, Matrix.mulVec_mulVec, Matrix.mul_assoc, Units.mul_inv c.V, Matrix.mul_one,
       ← Matrix.mulVec_mulVec]
   rw [hd]
-  exact ⟨congrArg c.U.mulVec, fun h ↦ c.row_injective h⟩
+  exact ⟨fun h ↦ congrArg ((↑c.U : Matrix ρ ρ ℤ).mulVec) h, fun h ↦
+    Matrix.mulVec_injective_of_isUnit c.U.isUnit h⟩
 
 /-- A transformed integer solution reconstructs an exact original solution using V. -/
 theorem IntegerMatrixChange.reconstruct_sound {M : Matrix ρ κ ℤ} (c : IntegerMatrixChange M)
-    (y : κ → ℤ) (t : ρ → ℤ) (hy : c.D.mulVec y = c.U.mulVec t) :
-    M.mulVec (c.V.mulVec y) = t := by
-  apply (c.equation_iff (c.V.mulVec y) t).mpr
-  simpa only [Matrix.mulVec_mulVec, c.v_left, Matrix.one_mulVec] using hy
+    (y : κ → ℤ) (t : ρ → ℤ) (hy : c.D.mulVec y = ((↑c.U : Matrix ρ ρ ℤ).mulVec) t) :
+    M.mulVec (((↑c.V : Matrix κ κ ℤ).mulVec) y) = t := by
+  apply (c.equation_iff (((↑c.V : Matrix κ κ ℤ).mulVec) y) t).mpr
+  simpa only [Matrix.mulVec_mulVec, Units.inv_mul c.V, Matrix.one_mulVec] using hy
 
 /-- Both checked inverse directions give a bijection of the exact integer solution fibres. -/
 def IntegerMatrixChange.solutionEquiv {M : Matrix ρ κ ℤ} (c : IntegerMatrixChange M) (t : ρ → ℤ) :
-    {a : κ → ℤ // M.mulVec a = t} ≃ {y : κ → ℤ // c.D.mulVec y = c.U.mulVec t} where
-  toFun a := ⟨c.Vi.mulVec a.val, (c.equation_iff a.val t).mp a.property⟩
-  invFun y := ⟨c.V.mulVec y.val, c.reconstruct_sound y.val t y.property⟩
+    {a : κ → ℤ // M.mulVec a = t} ≃ {y : κ → ℤ // c.D.mulVec y = ((↑c.U : Matrix ρ ρ ℤ).mulVec)
+      t} where
+  toFun a := ⟨((↑(c.V⁻¹) : Matrix κ κ ℤ).mulVec) a.val, (c.equation_iff a.val t).mp a.property⟩
+  invFun y := ⟨((↑c.V : Matrix κ κ ℤ).mulVec) y.val, c.reconstruct_sound y.val t y.property⟩
   left_inv a := by
     apply Subtype.ext
-    simp only [Matrix.mulVec_mulVec, c.v_right, Matrix.one_mulVec]
+    simp only [Matrix.mulVec_mulVec, Units.mul_inv c.V, Matrix.one_mulVec]
   right_inv y := by
     apply Subtype.ext
-    simp only [Matrix.mulVec_mulVec, c.v_left, Matrix.one_mulVec]
-
-/-- Supplied integer transformation preserves feasibility, without assuming a normal form exists. -/
-theorem IntegerMatrixChange.feasible_iff {M : Matrix ρ κ ℤ} (c : IntegerMatrixChange M) (t : ρ →
-  ℤ) :
-    (∃ a : κ → ℤ, M.mulVec a = t) ↔ ∃ y : κ → ℤ, c.D.mulVec y = c.U.mulVec t := by
-  constructor
-  · rintro ⟨a, ha⟩
-    exact ⟨c.Vi.mulVec a, (c.equation_iff a t).mp ha⟩
-  · rintro ⟨y, hy⟩
-    exact ⟨c.V.mulVec y, c.reconstruct_sound y t hy⟩
+    simp only [Matrix.mulVec_mulVec, Units.inv_mul c.V, Matrix.one_mulVec]
 
 /-- Rectangular diagonal certificates check EVERY entry, with arbitrary signed diagonal values. -/
 structure IntegerRectangularDiagonal {m n : ℕ} (D : Matrix (Fin m) (Fin n) ℤ) where
@@ -178,27 +158,30 @@ theorem IntegralCongruenceObstruction.no_integer_solution {M : Matrix ι κ ℤ}
 
 /-- The supplied factorization and checked integer column inverse give U M = D Vi. -/
 theorem IntegerMatrixChange.row_factorization {m n : ℕ} {M : Matrix (Fin m) (Fin n) ℤ}
-    (c : IntegerMatrixChange M) : c.U * M = c.D * c.Vi := by
-  rw [c.factorization, Matrix.mul_assoc, c.v_right, Matrix.mul_one]
+    (c : IntegerMatrixChange M) : (↑c.U : Matrix (Fin m) (Fin m) ℤ) * M = c.D * (↑(c.V⁻¹) :
+      Matrix (Fin n) (Fin n) ℤ) := by
+  rw [c.factorization, Matrix.mul_assoc, Units.mul_inv c.V, Matrix.mul_one]
 
 /-- Common rows use their signed diagonal modulus; every remaining row uses modulus zero. -/
-def diagonalCongruenceModulus {m n : ℕ} {D : Matrix (Fin m) (Fin n) ℤ}
-    (d : IntegerRectangularDiagonal D) (i : Fin m) : ℤ :=
-  if i.val < n then d.diagonal i else 0
+def diagonalCongruenceModulus {m n : ℕ}
+    (diagonal : Fin m → ℤ) (i : Fin m) : ℤ :=
+  if i.val < n then diagonal i else 0
 
 /-- Every constructed row/modulus pair has the required exact column-divisibility proof. -/
 theorem diagonalCongruence_column_dvd {m n : ℕ} {M : Matrix (Fin m) (Fin n) ℤ}
     (c : IntegerMatrixChange M) (d : IntegerRectangularDiagonal c.D) (i : Fin m) (j : Fin n) :
-    diagonalCongruenceModulus d i ∣ ∑ k : Fin m, c.U i k * M k j := by
+    diagonalCongruenceModulus (n := n) d.diagonal i ∣ ∑ k : Fin m, c.U i k * M k j := by
   classical
-  have he : (∑ k : Fin m, c.U i k * M k j) = c.D.mulVec (fun k ↦ c.Vi k j) i := by
-    change (c.U * M) i j = (c.D * c.Vi) i j
+  have he : (∑ k : Fin m, c.U i k * M k j) = c.D.mulVec (fun k ↦ (↑(c.V⁻¹) : Matrix (Fin n) (Fin
+    n) ℤ) k j) i := by
+    change ((↑c.U : Matrix (Fin m) (Fin m) ℤ) * M) i j = (c.D * (↑(c.V⁻¹) : Matrix (Fin n) (Fin
+      n) ℤ)) i j
     exact congrArg (fun A : Matrix (Fin m) (Fin n) ℤ ↦ A i j) c.row_factorization
   rw [he]
   by_cases hi : i.val < n
   · rw [d.common_row _ i hi]
     simpa only [diagonalCongruenceModulus, ite_eq_left hi] using
-      dvd_mul_right (d.diagonal i) (c.Vi ⟨i.val, hi⟩ j)
+      dvd_mul_right (d.diagonal i) ((↑(c.V⁻¹) : Matrix (Fin n) (Fin n) ℤ) ⟨i.val, hi⟩ j)
   · rw [d.remaining_row _ i hi]
     simp only [diagonalCongruenceModulus, ite_eq_right hi, dvd_zero]
 
@@ -206,13 +189,14 @@ theorem diagonalCongruence_column_dvd {m n : ℕ} {M : Matrix (Fin m) (Fin n) �
 modulus. -/
 def diagonalCongruenceChecks {m n : ℕ} {M : Matrix (Fin m) (Fin n) ℤ}
     (c : IntegerMatrixChange M) (d : IntegerRectangularDiagonal c.D) (t : Fin m → ℤ) : Prop :=
-  ∀ i : Fin m, diagonalCongruenceModulus d i ∣ ∑ k : Fin m, c.U i k * t k
+  ∀ i : Fin m, diagonalCongruenceModulus (n := n) d.diagonal i ∣ ∑ k : Fin m, c.U i k * t k
 
 /-- The root-standard row/modulus checks are precisely the accepted diagonal compatibility
 predicate. -/
 theorem diagonalCongruenceChecks_iff_compatible {m n : ℕ} {M : Matrix (Fin m) (Fin n) ℤ}
     (c : IntegerMatrixChange M) (d : IntegerRectangularDiagonal c.D) (t : Fin m → ℤ) :
-    diagonalCongruenceChecks c d t ↔ d.compatible (c.U.mulVec t) := by
+    diagonalCongruenceChecks c d t ↔ d.compatible (((↑c.U : Matrix (Fin m) (Fin m) ℤ).mulVec) t)
+      := by
   constructor
   · intro h
     constructor
@@ -247,32 +231,12 @@ def RawIntegerCertificate.Valid {m n : ℕ} (r : RawIntegerCertificate m n)
     r.D = r.U * M * r.V ∧
       ∀ i j, r.D i j = if i.val = j.val then r.diagonal i else 0
 
-/-- Two finite universal quantifiers are checked by nested Boolean finite folds. -/
-def integerCertificateForall₂Decidable {m n : ℕ} (p : Fin m → Fin n → Prop)
-    (hp : ∀ i j, Decidable (p i j)) : Decidable (∀ i j, p i j) := by
-  letI := hp
-  exact decidable_of_iff
-    (((List.ofFn (fun i : Fin m ↦ i)).all fun i ↦
-      (List.ofFn (fun j : Fin n ↦ j)).all fun j ↦ decide (p i j)) = true)
-    (by simp)
-
-/-- Matrix equality is decided by its finite list of integer entry equalities. -/
-def integerCertificateMatrixDecidableEq (m n : ℕ) :
-    DecidableEq (Matrix (Fin m) (Fin n) ℤ) := fun A B ↦ by
-  letI := integerCertificateForall₂Decidable (fun i j ↦ A i j = B i j)
-    (fun _ _ ↦ inferInstance)
-  exact decidable_of_iff (∀ i j, A i j = B i j)
-    ⟨fun h ↦ Matrix.ext h, fun h i j ↦ congrFun (congrFun h i) j⟩
-
 /-- Validity uses the constructive finite decision procedures for integer entries. -/
 instance RawIntegerCertificate.decidableValid {m n : ℕ} (r : RawIntegerCertificate m n)
     (M : Matrix (Fin m) (Fin n) ℤ) : Decidable (r.Valid M) := by
-  letI := integerCertificateMatrixDecidableEq m m
-  letI := integerCertificateMatrixDecidableEq n n
-  letI := integerCertificateMatrixDecidableEq m n
-  letI := integerCertificateForall₂Decidable
-    (fun i j ↦ r.D i j = if i.val = j.val then r.diagonal i else 0)
-    (fun _ _ ↦ inferInstance)
+  letI : DecidablePred (fun i : Fin m ↦
+      ∀ j : Fin n, r.D i j = if i.val = j.val then r.diagonal i else 0) :=
+    fun _ ↦ inferInstance
   unfold Valid
   infer_instance
 
@@ -294,15 +258,10 @@ theorem RawIntegerCertificate.check_false_iff {m n : ℕ} (r : RawIntegerCertifi
 /-- A successful raw check builds the already accepted two-sided change of basis. -/
 def RawIntegerCertificate.toChange {m n : ℕ} (r : RawIntegerCertificate m n)
     (M : Matrix (Fin m) (Fin n) ℤ) (hv : r.check M = true) : IntegerMatrixChange M where
-  U := r.U
-  Ui := r.Ui
-  V := r.V
-  Vi := r.Vi
+  U := ⟨r.U, r.Ui, (r.check_true_iff M).mp hv |>.2.1, (r.check_true_iff M).mp hv |>.1⟩
+  V := ⟨r.V, r.Vi, (r.check_true_iff M).mp hv |>.2.2.2.1,
+    (r.check_true_iff M).mp hv |>.2.2.1⟩
   D := r.D
-  u_left := (r.check_true_iff M).mp hv |>.1
-  u_right := (r.check_true_iff M).mp hv |>.2.1
-  v_left := (r.check_true_iff M).mp hv |>.2.2.1
-  v_right := (r.check_true_iff M).mp hv |>.2.2.2.1
   factorization := (r.check_true_iff M).mp hv |>.2.2.2.2.1
 
 /-- A successful raw check also builds the original all-entry diagonal certificate. -/
@@ -315,7 +274,7 @@ def RawIntegerCertificate.toDiagonal {m n : ℕ} (r : RawIntegerCertificate m n)
 /-- Finite target check on the original supplied rows, including modulus zero. -/
 def RawIntegerCertificate.checkTarget {m n : ℕ} (r : RawIntegerCertificate m n)
     (t : Fin m → ℤ) : Bool :=
-  decide (∀ i : Fin m, (if i.val < n then r.diagonal i else 0) ∣
+  decide (∀ i : Fin m, diagonalCongruenceModulus (n := n) r.diagonal i ∣
     ∑ k : Fin m, r.U i k * t k)
 
 /-- The raw target Boolean is precisely the existing finite congruence family. -/
@@ -324,7 +283,8 @@ theorem RawIntegerCertificate.checkTarget_true_iff {m n : ℕ}
     (hv : r.check M = true) (t : Fin m → ℤ) :
     r.checkTarget t = true ↔ diagonalCongruenceChecks (r.toChange M hv)
       (r.toDiagonal M hv) t := by
-  simp [checkTarget, diagonalCongruenceChecks, diagonalCongruenceModulus, toChange, toDiagonal]
+  simp only [checkTarget, decide_eq_true_eq]
+  rfl
 
 /-- Exact integer quotient on common nonzero diagonal rows; every other row gets zero. -/
 @[noinline, nospecialize]
@@ -400,7 +360,7 @@ theorem RawIntegerCertificate.checkTarget_feasible_iff {m n : ℕ}
     apply (r.checkTarget_true_iff M hv t).mpr
     intro i
     have hd := integralRow_image_divisible M ((r.toChange M hv).U i)
-      (diagonalCongruenceModulus (r.toDiagonal M hv) i)
+      (diagonalCongruenceModulus (n := n) (r.toDiagonal M hv).diagonal i)
       (diagonalCongruence_column_dvd (r.toChange M hv) (r.toDiagonal M hv) i) a
     simpa only [ha] using hd
 
