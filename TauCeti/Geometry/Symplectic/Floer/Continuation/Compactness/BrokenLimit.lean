@@ -67,7 +67,8 @@ As in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Breaking`, the
 negative end are assumed nondegenerate in the reflected form: every one-periodic orbit of
 `-H₀(-t)` is nondegenerate. Only the end Hamiltonians and the end structures need to be regular;
 nothing is assumed of `J` between the ends beyond tameness and smoothness. Sphere bubbles are
-allowed at the bubbling points, and their trees are not treated here. All results are in the
+allowed at the bubbling points; their bubble trees are attached in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Tree`. All results are in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 ## References

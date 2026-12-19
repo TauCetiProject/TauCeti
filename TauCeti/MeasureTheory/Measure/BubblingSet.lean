@@ -89,8 +89,10 @@ The factor `2` comes from counting the concentration points in the strip against
 the two adjacent periods about them
 (`TauCeti.card_mul_le_two_mul_of_forall_eventually_le_setIntegral_ball_of_periodic`).
 
-These translates lie in a band `|s| ≤ a` (`TauCeti.exists_forall_lt_abs_fst_notMem`), and their
-complement `{y | (y.1, fract y.2) ∉ Z}` is open (`TauCeti.isOpen_setOf_fract_snd_notMem`). If the
+These translates lie in a band `|s| ≤ a` (`TauCeti.exists_forall_lt_abs_fst_notMem`), so two maps
+that agree off them agree on the vertical lines far out in both directions
+(`TauCeti.eventually_forall_eq_of_forall_fract_snd_notMem`), and their complement
+`{y | (y.1, fract y.2) ∉ Z}` is open (`TauCeti.isOpen_setOf_fract_snd_notMem`). If the
 densities `fₖ` converge locally uniformly on this complement to a function `f` of period one,
 then no energy is created in the limit: `f` is integrable over the strip, and along a subsequence
 every point `z ∈ Z` carries a mass `m z ≥ δ`, the limit of the integrals of `fₖ` over small discs
@@ -536,6 +538,17 @@ theorem exists_forall_lt_abs_fst_notMem (Z : Finset (ℝ × ℝ)) :
     ∃ a, ∀ y : ℝ × ℝ, a < |y.1| → (y.1, Int.fract y.2) ∉ Z :=
   ⟨∑ z ∈ Z, |z.1|, fun y hy hyZ ↦ hy.not_ge (Finset.single_le_sum (f := fun z : ℝ × ℝ ↦ |z.1|)
     (a := (y.1, Int.fract y.2)) (fun _ _ ↦ abs_nonneg _) hyZ)⟩
+
+/-- Two maps on `ℝ × ℝ` that agree off the translates `Z + (0, n)` of a finite set `Z` agree on
+every vertical line `{s} × ℝ` with `s` large enough, and with `-s` large enough: these lines miss
+the band that contains the translates. -/
+theorem eventually_forall_eq_of_forall_fract_snd_notMem {X : Type*} {v w : ℝ × ℝ → X}
+    {Z : Finset (ℝ × ℝ)} (h : ∀ y : ℝ × ℝ, (y.1, Int.fract y.2) ∉ Z → w y = v y) :
+    (∀ᶠ s in atTop, ∀ t, w (s, t) = v (s, t)) ∧ ∀ᶠ s in atBot, ∀ t, w (s, t) = v (s, t) := by
+  obtain ⟨a, ha⟩ := exists_forall_lt_abs_fst_notMem Z
+  exact ⟨(eventually_gt_atTop a).mono fun s hs t ↦ h _ (ha _ (hs.trans_le (le_abs_self s))),
+    (eventually_lt_atBot (-a)).mono fun s hs t ↦
+      h _ (ha _ ((lt_neg_of_lt_neg hs).trans_le (neg_le_abs s)))⟩
 
 /-- The point reflection `y ↦ -y` carries the complement of the translates of the reflected set
 `Z' = {(-s, fract (-t)) | (s, t) ∈ Z}` into the complement of the translates `Z + (0, n)` of `Z`:
