@@ -124,6 +124,7 @@ theorem quotientToCoinvariantsMkQ_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.o
   (rfl)
 
 /-- The projection `V ⟶ V_N` is natural in `V`. -/
+@[reassoc]
 theorem quotientToCoinvariantsMkQ_naturality {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
     f ≫ quotientToCoinvariantsMkQ A N W =
       quotientToCoinvariantsMkQ A N V ≫
