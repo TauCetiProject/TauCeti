@@ -129,25 +129,26 @@ theorem sum_mul_log_div_le_of_nonneg (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i �
 
 section
 
-variable {ι : Type*} [Fintype ι] {p q : ι → ℝ}
+variable {p q : κ → ℝ}
 
 /-- Cross entropy equals entropy plus the finite relative-entropy sum whenever the report is
 nonzero on the support of the weights. The identity does not require normalization. -/
 theorem neg_sum_mul_log_eq_neg_sum_mul_log_add_sum_mul_log_div
-    (hsupp : ∀ i, q i = 0 → p i = 0) :
-    -(∑ i, p i * log (q i)) =
-      -(∑ i, p i * log (p i)) + ∑ i, p i * log (p i / q i) := by
-  simp_rw [mul_log_div_of_zero_imp _ _ (hsupp _), sum_sub_distrib]
+    (hsupp : ∀ i ∈ s, q i = 0 → p i = 0) :
+    -(∑ i ∈ s, p i * log (q i)) =
+      -(∑ i ∈ s, p i * log (p i)) + ∑ i ∈ s, p i * log (p i / q i) := by
+  rw [sum_congr rfl fun i hi ↦ mul_log_div_of_zero_imp _ _ (hsupp i hi), sum_sub_distrib]
   abel
 
 /-- Reporting the true nonnegative weights minimizes logarithmic loss among nonnegative reports
 of at most the same total mass that are positive on the support of the truth. -/
-theorem neg_sum_mul_log_le_neg_sum_mul_log (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, 0 ≤ q i)
-    (hmass : ∑ i, q i ≤ ∑ i, p i) (hsupp : ∀ i, q i = 0 → p i = 0) :
-    -(∑ i, p i * log (p i)) ≤ -(∑ i, p i * log (q i)) := by
+theorem neg_sum_mul_log_le_neg_sum_mul_log (hp : ∀ i ∈ s, 0 ≤ p i) (hq : ∀ i ∈ s, 0 ≤ q i)
+    (hmass : ∑ i ∈ s, q i ≤ ∑ i ∈ s, p i) (hsupp : ∀ i ∈ s, q i = 0 → p i = 0) :
+    -(∑ i ∈ s, p i * log (p i)) ≤ -(∑ i ∈ s, p i * log (q i)) := by
   rw [neg_le_neg_iff, ← sub_nonneg, ← sum_sub_distrib]
   rw [← sub_nonneg, ← sum_sub_distrib] at hmass
-  exact hmass.trans (sum_le_sum fun i _ ↦ sub_le_mul_log_sub_mul_log (hp i) (hq i) (hsupp i))
+  exact hmass.trans (sum_le_sum fun i hi ↦
+    sub_le_mul_log_sub_mul_log (hp i hi) (hq i hi) (hsupp i hi))
 
 end
 
@@ -283,16 +284,19 @@ theorem sum_mul_log_div_sub_log_nonneg {α : Type*} (s : Finset α)
   · have hzero := (sum_eq_zero_iff_of_nonneg hw).mp hW0.symm
     exact le_of_eq (sum_eq_zero fun k hk ↦ by rw [hzero k hk, zero_mul]).symm
   · set W := ∑ j ∈ s, w j
-    have hzero : ∀ k ∈ s, y k = 0 → w k = 0 := fun k hk hy0 ↦
-      le_antisymm (not_lt.mp fun hwk ↦ (hypos k hk hwk).ne' hy0) (hw k hk)
-    have hls := sum_mul_log_div_le_of_nonneg (s := s) hw hy hzero
-    have hy_pos : 0 < ∑ k ∈ s, y k := by
-      obtain ⟨k, hks, hwk⟩ := exists_ne_zero_of_sum_ne_zero hW.ne'
-      exact sum_pos' hy ⟨k, hks, hypos k hks ((hw k hks).lt_of_ne' hwk)⟩
-    have hlog : log W ≤ log (W / ∑ k ∈ s, y k) :=
-      log_le_log hW ((le_div_iff₀ hy_pos).mpr (by nlinarith))
-    rw [sum_mul_log_div_sub_log_eq_sub s hw hW hypos]
-    nlinarith
+    have hmass : ∑ k ∈ s, W * y k ≤ W := by
+      rw [← mul_sum]
+      exact mul_le_of_le_one_right hW.le hysum
+    have hsupp (k) (hk : k ∈ s) (h : W * y k = 0) : w k = 0 := by
+      by_contra hwk
+      exact (mul_pos hW (hypos k hk ((hw k hk).lt_of_ne' hwk))).ne' h
+    have h := neg_sum_mul_log_le_neg_sum_mul_log (q := fun k ↦ W * y k) hw
+      (fun k hk ↦ mul_nonneg hW.le (hy k hk)) hmass hsupp
+    rw [neg_le_neg_iff, ← sub_nonneg, ← sum_sub_distrib] at h
+    refine h.trans_eq (sum_congr rfl fun k hk ↦ ?_)
+    rcases (hw k hk).eq_or_lt with hw0 | hwk
+    · simp [← hw0]
+    · rw [← mul_sub, log_mul hW.ne' (hypos k hk hwk).ne', log_div hwk.ne' hW.ne', sub_sub]
 
 /-- Equality case of the discrete Gibbs inequality: when `∑ k ∈ s, y k ≤ 1` and the Gibbs sum
 vanishes, `y k = w k / ∑ j ∈ s, w j` for every `k ∈ s`. -/
