@@ -487,6 +487,18 @@ theorem baseChangeₛₗ_tmul (f : M →ₛₗ[σ] M') (h : ∀ r, τ (algebraMa
     (a : A) (m : M) : baseChangeₛₗ f h (a ⊗ₜ m) = τ a ⊗ₜ f m :=
   (rfl)
 
+/-- If `τ` restricts to `σ` and `τ₂` restricts to `σ₂` on scalars, then the composite of `τ` and
+`τ₂` restricts to the composite of `σ` and `σ₂`. -/
+theorem _root_.RingHomCompTriple.map_algebraMap {S' C : Type*} [CommSemiring S'] [Semiring C]
+    [Algebra S' C] {σ₂ : S →+* S'} {σ₁₂ : R →+* S'} [RingHomCompTriple σ σ₂ σ₁₂] {τ₂ : B →+* C}
+    {τ₁₂ : A →+* C} [RingHomCompTriple τ τ₂ τ₁₂]
+    (hg : ∀ s, τ₂ (algebraMap S B s) = algebraMap S' C (σ₂ s))
+    (hf : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) (r : R) :
+    τ₁₂ (algebraMap R A r) = algebraMap S' C (σ₁₂ r) := by
+  have h := hg (σ r)
+  rw [← hf] at h
+  simpa only [RingHomCompTriple.comp_apply] using h
+
 /-- The scalar extensions of two composable semilinear maps compose to the scalar extension of the
 composite. -/
 @[simp]
@@ -497,9 +509,8 @@ theorem baseChangeₛₗ_comp_baseChangeₛₗ {S' C M'' : Type*} [CommSemiring 
     (hg : ∀ s, τ₂ (algebraMap S B s) = algebraMap S' C (σ₂ s))
     (hf : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
     ((g.baseChangeₛₗ hg).comp (f.baseChangeₛₗ hf) : A ⊗[R] M →ₛₗ[τ₁₂] C ⊗[S'] M'') =
-      (g.comp f : M →ₛₗ[σ₁₂] M'').baseChangeₛₗ fun r ↦ by
-        rw [← RingHomCompTriple.comp_apply (σ₁₂ := σ) (σ₂₃ := σ₂) (σ₁₃ := σ₁₂), ← hg, ← hf]
-        exact RingHomCompTriple.comp_apply.symm := by
+      (g.comp f : M →ₛₗ[σ₁₂] M'').baseChangeₛₗ
+        (RingHomCompTriple.map_algebraMap hg hf) := by
   refine LinearMap.ext fun t ↦ ?_
   induction t with
   | tmul a m => simp [RingHomCompTriple.comp_apply]
@@ -514,7 +525,7 @@ theorem coe_baseChangeₛₗ_id {C : Type*} [Semiring C] [Algebra R C] (f : A �
 /-- For a linear map and the identity of the algebra, `LinearMap.baseChangeₛₗ` is
 `LinearMap.baseChange`. -/
 @[simp]
-theorem baseChangeₛₗ_id_eq_baseChange {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)
+theorem baseChangeₛₗ_eq_baseChange {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)
     (h : ∀ r, RingHom.id A (algebraMap R A r) = algebraMap R A (RingHom.id R r)) :
     f.baseChangeₛₗ h = f.baseChange A := by
   refine LinearMap.ext fun t ↦ ?_

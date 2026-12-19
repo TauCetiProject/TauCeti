@@ -443,8 +443,7 @@ theorem tensorProductMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
 /-- The scalar action as a semilinear map over `L`. -/
 noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :
     L ⊗[K] A →ₛₗ[σ.toRingHom] L ⊗[K] A :=
-  (LinearMap.id : A →ₗ[K] A).baseChangeₛₗ (τ := σ.toRingHom) fun r ↦ by
-    rw [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, σ.commutes, RingHom.id_apply]
+  (LinearMap.id : A →ₗ[K] A).baseChangeₛₗ (τ := σ.toRingHom) fun r ↦ by simp
 
 /-- The semilinear scalar map agrees pointwise with the scalar action. -/
 @[simp]
@@ -452,8 +451,9 @@ theorem semilinearMap_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     semilinearMap (A := A) σ x = σ • x := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add, hx, hy, smul_add_tensor]
-  | tmul a x => rw [semilinearMap, LinearMap.baseChangeₛₗ_tmul, RingEquiv.coe_toRingHom,
-      AlgEquiv.coe_toRingEquiv, LinearMap.id_apply, smul_tmul]
+  | tmul a x =>
+    rw [semilinearMap, LinearMap.baseChangeₛₗ_tmul]
+    simp
 
 /-- The scalar-factor action is semilinear for the corresponding automorphism of `L`. -/
 theorem smul_smulₛₗ (σ : L ≃ₐ[K] L) (a : L) (x : L ⊗[K] A) :
