@@ -191,3 +191,105 @@ theorem nativeChannelCG_named_projection_coordinate (hq : IsGenericQuantumParame
   simp [LadderModule.basis_repr_vec]
 
 end TauCeti.UqSl2
+
+public noncomputable section
+
+namespace TauCeti.UqSl2
+
+open BialgebraModule
+
+variable (q : ℂ) [Fact (q ≠ 0)]
+
+/-- The actual highest-weight-two channel is identity minus the normalized raw cup-cap map. -/
+theorem nativeChannelCG_named_zero_inclusion_projection_eq_sub_rawP
+    (hq : IsGenericQuantumParameter q) (v : NativeChannelTensor q) :
+    clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+        (⟨0, by decide⟩ : Fin (min 1 1 + 1))
+        (clebschGordanProjection (ε := 1) (δ := 1) hq (⟨0, by decide⟩ : Fin (min 1 1 + 1)) v) =
+      v - (q ^ 2 + 1)⁻¹ • nativeChannelOperator q v := by
+  have h := sum_clebschGordanInclusion_projection (m := 1) (n := 1)
+    (ε := 1) (δ := 1) hq v
+  change (∑ j : Fin 2,
+    clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq j
+      (clebschGordanProjection (ε := 1) (δ := 1) hq j v)) = v at h
+  rw [Fin.sum_univ_two] at h
+  change clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+      (⟨0, by decide⟩ : Fin (min 1 1 + 1))
+      (clebschGordanProjection (ε := 1) (δ := 1) hq
+        (⟨0, by decide⟩ : Fin (min 1 1 + 1)) v) +
+    clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+      (⟨1, by decide⟩ : Fin (min 1 1 + 1))
+      (clebschGordanProjection (ε := 1) (δ := 1) hq
+        (⟨1, by decide⟩ : Fin (min 1 1 + 1)) v) = v at h
+  rw [nativeChannelCG_named_inclusion_projection_eq_rawP] at h
+  exact eq_sub_of_add_eq h
+
+/-- The named highest-weight-two channel equals the existing actual equivariant complement. -/
+theorem nativeChannelCG_named_zero_comp_eq_complement (hq : IsGenericQuantumParameter q) :
+    (clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+        (⟨0, by decide⟩ : Fin (min 1 1 + 1))).comp
+        (clebschGordanProjection (ε := 1) (δ := 1) hq (⟨0, by decide⟩ : Fin (min 1 1 + 1))) =
+      nativeChannelEquivariantComplement q := by
+  apply LinearMap.ext
+  intro v
+  change _ = v - (q ^ 2 + 1)⁻¹ • nativeChannelOperator q v
+  exact nativeChannelCG_named_zero_inclusion_projection_eq_sub_rawP q hq v
+
+/-- On the actual cap kernel, the named highest-weight-two channel reconstructs the vector. -/
+theorem nativeChannelCG_named_zero_reconstructs_cap_kernel (hq : IsGenericQuantumParameter q)
+    (v : NativeChannelTensor q) (hv : nativeChannelCapMap q v = 0) :
+    clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+        (⟨0, by decide⟩ : Fin (min 1 1 + 1))
+        (clebschGordanProjection (ε := 1) (δ := 1) hq
+            (⟨0, by decide⟩ : Fin (min 1 1 + 1)) v) = v := by
+  have hc := congrArg (trivialEquiv ℂ (UqSl2 q)) hv
+  rw [nativeChannelCapMap_apply, map_zero] at hc
+  rw [nativeChannelCG_named_zero_inclusion_projection_eq_sub_rawP]
+  change v - (q ^ 2 + 1)⁻¹ • (nativeChannelCap q v • nativeChannelCup q) = v
+  rw [hc, zero_smul, smul_zero, sub_zero]
+
+/-- The actual highest-weight-two inclusion has image exactly the Uq-linear cap kernel. -/
+theorem nativeChannelCG_named_zero_range_eq_cap_kernel (hq : IsGenericQuantumParameter q) :
+    LinearMap.range (clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+      (⟨0, by decide⟩ : Fin (min 1 1 + 1))) = LinearMap.ker (nativeChannelCapMap q) := by
+  apply le_antisymm
+  · rintro v ⟨y, rfl⟩
+    apply LinearMap.mem_ker.mpr
+    apply (trivialEquiv ℂ (UqSl2 q)).injective
+    rw [nativeChannelCapMap_apply, map_zero]
+    exact nativeChannelCGCap_inclusion_zero q hq y
+  · intro v hv
+    exact ⟨clebschGordanProjection (ε := 1) (δ := 1) hq (⟨0, by decide⟩ : Fin (min 1 1 + 1)) v,
+      nativeChannelCG_named_zero_reconstructs_cap_kernel q hq v (LinearMap.mem_ker.mp hv)⟩
+
+/-- Both actual ladder coordinates reconstruct a native tensor uniquely. -/
+theorem nativeChannelCG_named_unique_reconstruction (hq : IsGenericQuantumParameter q)
+    (v : NativeChannelTensor q) :
+    ∃! y : LadderModule q 2 1 × LadderModule q 0 1,
+      clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+          (⟨0, by decide⟩ : Fin (min 1 1 + 1)) y.1 +
+        clebschGordanInclusion (ε := 1) (δ := 1) hq
+            (⟨1, by decide⟩ : Fin (min 1 1 + 1)) y.2 = v := by
+  refine ⟨⟨clebschGordanProjection (ε := 1) (δ := 1) hq (⟨0, by decide⟩ : Fin (min 1 1 + 1)) v,
+    clebschGordanProjection (ε := 1) (δ := 1) hq (⟨1, by decide⟩ : Fin (min 1 1 + 1)) v⟩, ?_, ?_⟩
+  · dsimp only
+    rw [nativeChannelCG_named_zero_inclusion_projection_eq_sub_rawP,
+      nativeChannelCG_named_inclusion_projection_eq_rawP]
+    exact sub_add_cancel _ _
+  · intro y hy
+    have h01 : (⟨0, by decide⟩ : Fin (min 1 1 + 1)) ≠ ⟨1, by decide⟩ := by decide
+    apply Prod.ext
+    · have h := congrArg
+        (clebschGordanProjection (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+          (⟨0, by decide⟩ : Fin (min 1 1 + 1))) hy
+      rw [map_add, clebschGordanProjection_inclusion_self,
+        clebschGordanProjection_inclusion_of_ne hq h01, add_zero] at h
+      exact h
+    · have h := congrArg
+        (clebschGordanProjection (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+          (⟨1, by decide⟩ : Fin (min 1 1 + 1))) hy
+      rw [map_add, clebschGordanProjection_inclusion_of_ne hq h01.symm,
+        clebschGordanProjection_inclusion_self, zero_add] at h
+      exact h
+
+end TauCeti.UqSl2
