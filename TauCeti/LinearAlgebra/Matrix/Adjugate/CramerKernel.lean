@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -25,9 +24,10 @@ kernel of the rows `P` of `A` over every commutative ring
 
 Over a field, if `δ ≠ 0` and `A_{P,Q}` has size the rank of `A`, the rows `P` of `A` have the same
 kernel as `A`, and the Cramer kernel vectors of the columns outside `Q` form a basis of the kernel
-of `A` (`Matrix.linearIndependent_cramerKerVec`, `Matrix.span_cramerKerVec_eq_ker`). Every
-coordinate of a Cramer kernel vector is, up to sign, a minor of `A` of the size of `A_{P,Q}`, so
-an entrywise bound `M` on `A` bounds it by `r! Mʳ`, where `r` is that size
+of `A` (`Matrix.linearIndependent_cramerKerVec`, `Matrix.span_cramerKerVec_eq_ker`); this uses
+`Matrix.ker_mulVecLin_submatrix_eq_of_rank_eq` from `TauCeti.LinearAlgebra.Matrix.Rank`. Every
+coordinate of a Cramer kernel vector is zero or, up to sign, a minor of `A` of the size of
+`A_{P,Q}`, so an entrywise bound `M` on `A` bounds it by `r! Mʳ`, where `r` is that size
 (`Matrix.abv_cramerKerVec_le`).
 
 Consequently, the kernel over `ℚ` of an integer matrix of rank `r` whose entries have absolute
@@ -42,10 +42,10 @@ on them, effective over `ℚ`: it controls the heights of subspaces cut out by i
 ## Main results
 
 * `Matrix.submatrix_mulVec_cramerKerVec`: the Cramer kernel vectors are killed by the rows `P`.
-* `Matrix.ker_mulVecLin_submatrix_eq_of_rank_eq`: over a field, rows of `A` of full rank cut out
-  the kernel of `A`.
 * `Matrix.linearIndependent_cramerKerVec` and `Matrix.span_cramerKerVec_eq_ker`: the Cramer
   kernel vectors of the columns outside `Q` form a basis of the kernel of `A`.
+* `Matrix.mulVec_cramerKerVec_eq_zero`: in that situation, every Cramer kernel vector lies in the
+  kernel of `A`.
 * `Matrix.abv_cramerKerVec_le`: the entries of a Cramer kernel vector are bounded by `r! Mʳ`.
 * `Matrix.exists_int_basis_ker`: the kernel over `ℚ` of an integer matrix of rank `r` with entries
   at most `M` has a basis of integer vectors with entries at most `r! Mʳ`.
@@ -80,10 +80,8 @@ noncomputable def cramerKerVec (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n) 
 @[simp]
 theorem submatrix_mulVec_cramerKerVec [Fintype n] (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n)
     (j : n) : A.submatrix P id *ᵥ A.cramerKerVec P Q j = 0 := by
-  rw [cramerKerVec, mulVec_sub, mulVec_smul, mulVec_single_one, mulVec_extend_zero Q.injective,
-    submatrix_submatrix, comp_id, id_comp, mulVec_cramer, sub_eq_zero]
   ext a
-  simp
+  simp [cramerKerVec, mulVec_sub, mulVec_smul, mulVec_extend_zero Q.injective, mulVec_cramer]
 
 /-- Off the columns `Q`, the Cramer kernel vector of a column `j` outside `Q` is
 `det A_{P,Q}` at `j`. -/
@@ -207,6 +205,17 @@ theorem span_cramerKerVec_eq_ker {A : Matrix m n K} {P : κ → m} {Q : κ ↪ n
     omega
   · rw [dotProduct_comm]
     exact congr_fun (A.submatrix_mulVec_cramerKerVec P Q j) a
+
+/-- Over a field, if the square submatrix `A_{P,Q}` of `A` has size the rank of `A` and nonzero
+determinant, then every Cramer kernel vector lies in the kernel of `A`. -/
+theorem mulVec_cramerKerVec_eq_zero {A : Matrix m n K} {P : κ → m} {Q : κ ↪ n}
+    (hdet : (A.submatrix P Q).det ≠ 0) (hκ : Fintype.card κ = A.rank) (j : n) :
+    A *ᵥ A.cramerKerVec P Q j = 0 := by
+  by_cases hj : j ∈ Set.range Q
+  · obtain ⟨a, rfl⟩ := hj
+    simp
+  · exact (span_cramerKerVec_eq_ker hdet hκ ▸ Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩ :
+      A.cramerKerVec P Q j ∈ LinearMap.ker A.mulVecLin)
 
 end Field
 

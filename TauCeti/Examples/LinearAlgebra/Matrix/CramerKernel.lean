@@ -33,13 +33,16 @@ abbrev firstOfThree : Fin 1 ↪ Fin 3 := Fin.castLEEmb (by norm_num)
 /-- The first column of a matrix with two columns, as a `1 × 1` column selection. -/
 abbrev firstOfTwo : Fin 1 ↪ Fin 2 := Fin.castLEEmb (by norm_num)
 
+/-- Every column but the first lies outside the first-column selection. -/
+theorem notMem_range_castLEEmb {n : ℕ} (h : 1 ≤ n) {k : Fin n} (hk : 1 ≤ (k : ℕ)) :
+    k ∉ Set.range (Fin.castLEEmb h) := by
+  rintro ⟨a, rfl⟩
+  simp at hk
+
 /-- The Cramer kernel vector of the second column of `[1 1 1]` is `(-1, 1, 0)`. -/
 theorem cramerKerVec_one_one_one_one :
     (!![(1 : ℤ), 1, 1]).cramerKerVec id firstOfThree 1 = ![-1, 1, 0] := by
-  have h1 : (1 : Fin 3) ∉ Set.range firstOfThree := by
-    rintro ⟨a, ha⟩
-    fin_cases a
-    simp at ha
+  have h1 : (1 : Fin 3) ∉ Set.range firstOfThree := notMem_range_castLEEmb _ (by decide)
   have h0 : (!![(1 : ℤ), 1, 1]).cramerKerVec id firstOfThree 1 (firstOfThree 0) = -1 := by
     rw [cramerKerVec_apply_embedding _ _ _ h1]
     simp [cramer_subsingleton_apply]
@@ -47,37 +50,25 @@ theorem cramerKerVec_one_one_one_one :
   fin_cases k
   · simpa using h0
   · simp [det_unique]
-  · exact cramerKerVec_apply_of_ne _ _ _ _ (by
-      rintro ⟨a, ha⟩
-      fin_cases a
-      simp at ha) (by decide)
+  · exact cramerKerVec_apply_of_ne _ _ _ _ (notMem_range_castLEEmb _ (by decide)) (by decide)
 
 /-- The Cramer kernel vector of the third column of `[1 1 1]` is `(-1, 0, 1)`. -/
 theorem cramerKerVec_one_one_one_two :
     (!![(1 : ℤ), 1, 1]).cramerKerVec id firstOfThree 2 = ![-1, 0, 1] := by
-  have h2 : (2 : Fin 3) ∉ Set.range firstOfThree := by
-    rintro ⟨a, ha⟩
-    fin_cases a
-    simp at ha
+  have h2 : (2 : Fin 3) ∉ Set.range firstOfThree := notMem_range_castLEEmb _ (by decide)
   have h0 : (!![(1 : ℤ), 1, 1]).cramerKerVec id firstOfThree 2 (firstOfThree 0) = -1 := by
     rw [cramerKerVec_apply_embedding _ _ _ h2]
     simp [cramer_subsingleton_apply]
   ext k
   fin_cases k
   · simpa using h0
-  · exact cramerKerVec_apply_of_ne _ _ _ _ (by
-      rintro ⟨a, ha⟩
-      fin_cases a
-      simp at ha) (by decide)
+  · exact cramerKerVec_apply_of_ne _ _ _ _ (notMem_range_castLEEmb _ (by decide)) (by decide)
   · simp [det_unique]
 
 /-- The Cramer kernel vector of the second column of `[2 3]` is `(-3, 2)`. -/
 theorem cramerKerVec_two_three :
     (!![(2 : ℤ), 3]).cramerKerVec id firstOfTwo 1 = ![-3, 2] := by
-  have h1 : (1 : Fin 2) ∉ Set.range firstOfTwo := by
-    rintro ⟨a, ha⟩
-    fin_cases a
-    simp at ha
+  have h1 : (1 : Fin 2) ∉ Set.range firstOfTwo := notMem_range_castLEEmb _ (by decide)
   have h0 : (!![(2 : ℤ), 3]).cramerKerVec id firstOfTwo 1 (firstOfTwo 0) = -3 := by
     rw [cramerKerVec_apply_embedding _ _ _ h1]
     simp [cramer_subsingleton_apply]
