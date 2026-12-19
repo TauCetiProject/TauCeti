@@ -47,7 +47,7 @@ theorem isNilpotentLog_kronecker {m A : Type*} [Fintype m] [DecidableEq m]
 open scoped Kronecker in
 /-- The exponential of a Kronecker sum of nilpotents is a Kronecker product. -/
 theorem isNilpotentExp_kronecker_add {m A : Type*} [Fintype m] [DecidableEq m]
-    [CommRing A] [Algebra ℚ A] {X : Matrix n n A} {Y : Matrix m m A}
+    [CommRing A] [Module ℚ A] {X : Matrix n n A} {Y : Matrix m m A}
     (hX : IsNilpotent X) (hY : IsNilpotent Y) :
     IsNilpotent.exp (X ⊗ₖ 1 + 1 ⊗ₖ Y) = IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
   let L := kroneckerOneAlgHom A m (α := A) (m := n)
