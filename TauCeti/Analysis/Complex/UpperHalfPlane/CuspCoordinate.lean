@@ -39,10 +39,8 @@ removable singularity theorem.
   bundled.
 * `TauCeti.UpperHalfPlane.invQParamUpperHalfPlane`: a chosen logarithmic lift/right inverse,
   valued in the upper half-plane.
-* `TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne`: the same lift with its open-disc
-  and nonzero hypotheses supplied directly.
-* `TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction_one`: derivative of the canonical cusp
-  function along the width-one logarithmic coordinate.
+* `TauCeti.UpperHalfPlane.hasDerivAt_cuspFunction`: derivative of the canonical cusp
+  function along a positive-width logarithmic coordinate.
 * `TauCeti.UpperHalfPlane.exists_qParam_eq_iff`: the q-parameter takes exactly the values in the
   punctured unit disc on the upper half-plane.
 * `TauCeti.UpperHalfPlane.qParamPuncturedUnitDisc_eq_iff`: two lifts have the same q-parameter
@@ -258,37 +256,6 @@ theorem qParamPuncturedUnitDisc_invQParamUpperHalfPlane (w : ℝ) (hw : 0 < w)
   exact Function.Periodic.qParam_right_inv hw.ne' fun h ↦
     q.property (Complex.UnitDisc.coe_injective h)
 
-/-- The canonical logarithmic lift, with the punctured-disc membership supplied separately. -/
-def invQParamUpperHalfPlaneOfNormLtOne (w : ℝ) (hw : 0 < w)
-    (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) : ℍ :=
-  invQParamUpperHalfPlane w hw
-    ⟨Complex.UnitDisc.mk q hq, fun h ↦ hq0 (by simpa using congrArg ((↑) : 𝔻 → ℂ) h)⟩
-
-@[simp] theorem coe_invQParamUpperHalfPlaneOfNormLtOne (w : ℝ) (hw : 0 < w)
-    (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
-    (invQParamUpperHalfPlaneOfNormLtOne w hw q hq hq0 : ℂ) =
-      Function.Periodic.invQParam w q := by
-  simp only [invQParamUpperHalfPlaneOfNormLtOne, coe_invQParamUpperHalfPlane,
-    Complex.UnitDisc.coe_mk]
-
-theorem qParam_invQParamUpperHalfPlaneOfNormLtOne (w : ℝ) (hw : 0 < w)
-    (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
-    Function.Periodic.qParam w (invQParamUpperHalfPlaneOfNormLtOne w hw q hq hq0) = q := by
-  have h := qParamPuncturedUnitDisc_invQParamUpperHalfPlane w hw
-    ⟨Complex.UnitDisc.mk q hq, fun h ↦ hq0 (by simpa using congrArg ((↑) : 𝔻 → ℂ) h)⟩
-  simpa only [coe_qParamPuncturedUnitDisc, Complex.UnitDisc.coe_mk,
-    invQParamUpperHalfPlaneOfNormLtOne] using congrArg (fun z : {q : 𝔻 // q ≠ 0} ↦ (z : ℂ)) h
-
-/-- The logarithmic cusp lift agrees with the upper-half-plane coercion. -/
-theorem ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
-    (w : ℝ) (hw : 0 < w) (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
-    _root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam w q) =
-      invQParamUpperHalfPlaneOfNormLtOne w hw q hq hq0 := by
-  apply _root_.UpperHalfPlane.ext
-  rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos
-    (Function.Periodic.im_invQParam_pos_of_norm_lt_one hw hq hq0)]
-  exact (coe_invQParamUpperHalfPlaneOfNormLtOne w hw q hq hq0).symm
-
 /-- The derivative of the logarithmic cusp coordinate `invQParam w` on the slit plane. -/
 theorem hasDerivAt_invQParam (w : ℝ) {q : ℂ} (hq : q ∈ Complex.slitPlane) :
     HasDerivAt (Function.Periodic.invQParam w)
@@ -300,31 +267,21 @@ theorem hasDerivAt_invQParam (w : ℝ) {q : ℂ} (hq : q ∈ Complex.slitPlane) 
   rw [hfun]
   exact (Complex.hasDerivAt_log hq).const_mul ((w : ℂ) / (2 * Real.pi * Complex.I))
 
-/-- The width-one specialization of the logarithmic cusp derivative. -/
-theorem hasDerivAt_invQParam_one {q : ℂ} (hq : q ∈ Complex.slitPlane) :
-    HasDerivAt (Function.Periodic.invQParam 1)
-      ((2 * Real.pi * Complex.I)⁻¹ * q⁻¹) q := by
-  simpa only [Complex.ofReal_one, one_div] using hasDerivAt_invQParam 1 hq
-
-/-- Differentiate a holomorphic function along the width-one logarithmic cusp coordinate. -/
-theorem hasDerivAt_cuspFunction_one {F : ℍ → ℂ}
+/-- Differentiate a holomorphic function along a positive-width logarithmic cusp coordinate. -/
+theorem hasDerivAt_cuspFunction (w : ℝ) (hw : 0 < w) {F : ℍ → ℂ}
     (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {q : ℂ}
     (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
-    HasDerivAt (_root_.UpperHalfPlane.cuspFunction 1 F)
-      (deriv (F ∘ _root_.UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q) *
-        ((2 * Real.pi * Complex.I)⁻¹ * q⁻¹)) q := by
+    HasDerivAt (_root_.UpperHalfPlane.cuspFunction w F)
+      (deriv (F ∘ _root_.UpperHalfPlane.ofComplex) (Function.Periodic.invQParam w q) *
+        ((w : ℂ) / (2 * Real.pi * Complex.I) * q⁻¹)) q := by
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have hdiff : DifferentiableAt ℂ (F ∘ _root_.UpperHalfPlane.ofComplex)
-      (Function.Periodic.invQParam 1 q) := by
-    have hdiff' := _root_.UpperHalfPlane.mdifferentiableAt_iff.mp
-      (hF (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)))
-    rw [ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one q hq1 hq0] at hdiff'
-    simpa only [coe_invQParamUpperHalfPlaneOfNormLtOne] using hdiff'
-  have hinv := hasDerivAt_invQParam_one hq
-  apply (hdiff.hasDerivAt.comp q hinv).congr_of_eventuallyEq
+  have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hw hq1 hq0
+  have hdiff := _root_.UpperHalfPlane.mdifferentiableAt_iff.mp
+    (hF (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam w q)))
+  rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos him] at hdiff
+  apply (hdiff.hasDerivAt.comp q (hasDerivAt_invQParam w hq)).congr_of_eventuallyEq
   filter_upwards [eventually_ne_nhds hq0] with z hz0
-  exact Function.Periodic.cuspFunction_eq_of_ne_zero 1
+  exact Function.Periodic.cuspFunction_eq_of_ne_zero w
     (F ∘ _root_.UpperHalfPlane.ofComplex) hz0
 
 /-- Every nonzero point of the unit disc has a logarithmic lift to the upper half-plane. -/

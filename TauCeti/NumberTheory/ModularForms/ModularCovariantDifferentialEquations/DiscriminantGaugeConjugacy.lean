@@ -5,134 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
 import TauCeti.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 
 /-!
-# Integral discriminant gauges for modular differential equations
+# The indicial test for monic modular differential equations
 
-Multiplication by an integral power of the modular discriminant conjugates changing-weight
-Serre jets.  Negative powers are allowed because the discriminant has no zero on the upper
-half-plane. The resulting linear equivalence acts on every coordinate of the holomorphic
-kernel of an arbitrary full monic Serre operator, with inverse multiplication by the opposite
-integer power.
-
-At the width-one cusp, the native `E₂` germ is the width-one cusp function of `E₂`,
-analytic at zero with value one. Its Fourier expansion `1 - 24 ∑ₙ₌₁ σ₁(n) qⁿ` is proved
-separately in `e2CuspGerm_eq_tsum`.
-Starting with the analytic germ of the actual solution, the changing-weight Serre recurrence
-constructs the subsequent germs and determines the indicial polynomial. Multiplication by Δ^m
-shifts its integral leading index and indicial variable by m, preserving the leading coefficient.
-No boundedness or cuspidality claim is made for negative powers.
+Starting with one convergent cusp germ, the changing-weight Serre recurrence constructs
+all later germs. Their leading coefficients give the indicial polynomial required by
+ModularCovariantDifferentialEquations §3.5. Representations use the canonical cusp function.
 -/
 
 public section
 noncomputable section
 
-open UpperHalfPlane ModularForm Derivative TauCeti.ModularForm TauCeti.SerreDerivative
+open UpperHalfPlane ModularForm Derivative
 open scoped BigOperators Manifold Topology
 
 namespace TauCeti.DiscriminantGaugeConjugacy
 
 open TauCeti.EisensteinSeries
-
-/-- The nowhere-vanishing scalar gauge given by an integral power of the discriminant. -/
-def discriminantGauge (m : ℤ) : ℍ → ℂ :=
-  fun τ => ModularForm.discriminant τ ^ m
-
-/-- The discriminant gauge has weight `12m`. -/
-def gaugeWeight (m : ℤ) : ℤ := 12 * m
-
-@[simp] theorem discriminantGauge_apply (m : ℤ) (τ : ℍ) :
-    discriminantGauge m τ = ModularForm.discriminant τ ^ m := by rfl
-
-/-- The scalar discriminant gauge is the pointwise integer power as a function. -/
-theorem discriminantGauge_eq_zpow (m : ℤ) :
-    discriminantGauge m = ModularForm.discriminant ^ m := by
-  funext τ
-  rfl
-
-@[simp] theorem gaugeWeight_def (m : ℤ) : gaugeWeight m = 12 * m := by rfl
-
-theorem discriminantGauge_ne_zero (m : ℤ) (τ : ℍ) : discriminantGauge m τ ≠ 0 :=
-  zpow_ne_zero m (ModularForm.discriminant_ne_zero τ)
-
-private theorem discriminant_pow_mdifferentiable (n : ℕ) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (fun τ : ℍ => ModularForm.discriminant τ ^ n) :=
-  CuspForm.discriminant.holo'.pow n
-
-/-- Every integral discriminant gauge is holomorphic on the upper half-plane. -/
-theorem discriminantGauge_mdifferentiable (m : ℤ) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (discriminantGauge m) := by
-  cases m with
-  | ofNat n =>
-      unfold discriminantGauge
-      simpa only [Int.ofNat_eq_natCast, zpow_natCast] using
-        discriminant_pow_mdifferentiable n
-  | negSucc n =>
-      have hpow := discriminant_pow_mdifferentiable (n + 1)
-      have hnz : ∀ τ : ℍ, ModularForm.discriminant τ ^ (n + 1) ≠ 0 :=
-        fun τ => pow_ne_zero _ (ModularForm.discriminant_ne_zero τ)
-      unfold discriminantGauge
-      convert hpow.inv hnz using 1
-      ext τ
-      simp only [zpow_negSucc, Pi.inv_apply]
-
-private theorem discriminant_pow_serreDerivative_zero (n : ℕ) :
-    serreDerivative (12 * (n : ℂ)) (fun τ : ℍ => ModularForm.discriminant τ ^ n) = 0 := by
-  induction n with
-  | zero =>
-      have hfun : (fun τ : ℍ => ModularForm.discriminant τ ^ 0) = 1 := by
-        ext τ
-        simp
-      rw [hfun]
-      simpa only [Nat.cast_zero, mul_zero] using serreDerivative_one
-  | succ n ih =>
-      have hΔ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) ModularForm.discriminant :=
-        CuspForm.discriminant.holo'
-      have hn := discriminant_pow_mdifferentiable n
-      have hmul := serreDerivative_mul (12 * (n : ℂ)) 12 hn hΔ
-      rw [ih, ModularForm.serreDerivative_discriminant, zero_mul, mul_zero, add_zero] at hmul
-      have hpow : (fun τ : ℍ => ModularForm.discriminant τ ^ (n + 1)) =
-          (fun τ : ℍ => ModularForm.discriminant τ ^ n) * ModularForm.discriminant := by
-        ext τ
-        simp [pow_succ]
-      rw [hpow]
-      convert hmul using 1
-      push_cast
-      ring_nf
-
-/-- Every integral discriminant gauge is killed by the Serre derivative at weight `12m`. -/
-theorem serreDerivative_discriminantGauge (m : ℤ) :
-    serreDerivative ((gaugeWeight m : ℤ) : ℂ) (discriminantGauge m) = 0 := by
-  cases m with
-  | ofNat n =>
-      unfold gaugeWeight discriminantGauge
-      -- `Int.ofNat n` is the integer cast of `n`; give the cast form to the zpow rewrite.
-      change serreDerivative (((12 * (n : ℤ) : ℤ) : ℂ))
-        (fun τ : ℍ => ModularForm.discriminant τ ^ (n : ℤ)) = 0
-      rw [show (fun τ : ℍ => ModularForm.discriminant τ ^ (n : ℤ)) =
-          fun τ : ℍ => ModularForm.discriminant τ ^ n by ext τ; simp]
-      convert discriminant_pow_serreDerivative_zero n using 1
-      push_cast
-      ring_nf
-  | negSucc n =>
-      have hpow := discriminant_pow_mdifferentiable (n + 1)
-      have hnz : ∀ τ : ℍ, ModularForm.discriminant τ ^ (n + 1) ≠ 0 :=
-        fun τ => pow_ne_zero _ (ModularForm.discriminant_ne_zero τ)
-      have hzero := discriminant_pow_serreDerivative_zero (n + 1)
-      have hinv := serreDerivative_inv_zero (12 * ((n + 1 : ℕ) : ℂ)) hpow hnz hzero
-      unfold gaugeWeight discriminantGauge
-      rw [show (fun τ : ℍ => ModularForm.discriminant τ ^ Int.negSucc n) =
-          (fun τ : ℍ => ModularForm.discriminant τ ^ (n + 1))⁻¹ by
-            ext τ
-            simp only [zpow_negSucc, Pi.inv_apply]]
-      convert hinv using 1
-      push_cast
-      ring_nf
 
 /-- A supplied sequence is the changing-weight Serre jet starting at integral weight `k`. -/
 def IsSerreJet (k : ℤ) (J : ℕ → ℍ → ℂ) : Prop :=
@@ -151,80 +45,7 @@ theorem IsSerreJet.mdifferentiable {k : ℤ} {J : ℕ → ℍ → ℂ}
   | zero => exact hJ0
   | succ n ih =>
       rw [hJ]
-      exact serreDerivative_mdifferentiable _ ih
-
-/-- Multiplying every jet by `Δ^m` shifts the initial weight by exactly `12m`. -/
-theorem isSerreJet_discriminantGauge_mul {k : ℤ} (m : ℤ) {J : ℕ → ℍ → ℂ}
-    (hJ0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)) (hJ : IsSerreJet k J) :
-    IsSerreJet (k + gaugeWeight m) (fun n => discriminantGauge m * J n) := by
-  intro n
-  have hg := discriminantGauge_mdifferentiable m
-  have hj := hJ.mdifferentiable hJ0 n
-  have hmul := serreDerivative_mul (((gaugeWeight m : ℤ) : ℂ))
-    (((k + 2 * (n : ℤ) : ℤ) : ℂ)) hg hj
-  rw [serreDerivative_discriminantGauge, zero_mul, zero_add] at hmul
-  dsimp only
-  rw [hJ n]
-  rw [← hmul]
-  congr 2
-  simp only [gaugeWeight]
-  push_cast
-  ring
-
-/-- Adding integral gauge exponents multiplies their scalar gauge functions. -/
-theorem discriminantGauge_add (m n : ℤ) :
-    discriminantGauge (m + n) = discriminantGauge m * discriminantGauge n := by
-  ext τ
-  exact zpow_add₀ (ModularForm.discriminant_ne_zero τ) m n
-
-@[simp] theorem discriminantGauge_zero : discriminantGauge 0 = 1 := by
-  ext τ
-  simp [discriminantGauge]
-
-/-- The first positive discriminant gauge is the discriminant itself. -/
-@[simp] theorem discriminantGauge_one :
-    discriminantGauge 1 = ModularForm.discriminant := by
-  ext τ
-  simp [discriminantGauge]
-
-theorem discriminantGauge_mul_neg (m : ℤ) :
-    discriminantGauge m * discriminantGauge (-m) = 1 := by
-  rw [← discriminantGauge_add, add_neg_cancel, discriminantGauge_zero]
-
-theorem discriminantGauge_neg_mul (m : ℤ) :
-    discriminantGauge (-m) * discriminantGauge m = 1 := by
-  rw [← discriminantGauge_add, neg_add_cancel, discriminantGauge_zero]
-
-/-- Multiplication of every coordinate by `Δ^m`, as a linear equivalence on jet sequences. -/
-def discriminantGaugeJetLinearEquiv (m : ℤ) :
-    (ℕ → ℍ → ℂ) ≃ₗ[ℂ] (ℕ → ℍ → ℂ) where
-  toFun J n := discriminantGauge m * J n
-  invFun J n := discriminantGauge (-m) * J n
-  left_inv J := by
-    funext n τ
-    have h := congrFun (discriminantGauge_neg_mul m) τ
-    simpa [mul_assoc] using congrArg (fun z : ℂ => z * J n τ) h
-  right_inv J := by
-    funext n τ
-    have h := congrFun (discriminantGauge_mul_neg m) τ
-    simpa [mul_assoc] using congrArg (fun z : ℂ => z * J n τ) h
-  map_add' J K := by
-    funext n τ
-    simp [mul_add]
-  map_smul' c J := by
-    funext n τ
-    simp [mul_left_comm]
-
-@[simp] theorem discriminantGaugeJetLinearEquiv_apply (m : ℤ) (J : ℕ → ℍ → ℂ)
-    (j : ℕ) (τ : ℍ) :
-    discriminantGaugeJetLinearEquiv m J j τ = ModularForm.discriminant τ ^ m * J j τ := by
-  rfl
-
-@[simp] theorem discriminantGaugeJetLinearEquiv_symm_apply (m : ℤ) (J : ℕ → ℍ → ℂ)
-    (j : ℕ) (τ : ℍ) :
-    (discriminantGaugeJetLinearEquiv m).symm J j τ =
-      ModularForm.discriminant τ ^ (-m) * J j τ := by
-  rfl
+      exact _root_.Derivative.serreDerivative_mdifferentiable _ ih
 
 /-- The full monic expression with arbitrary scalar lower coefficients. -/
 def monicSerreOperator (s : ℕ) (b : Fin s → ℍ → ℂ)
@@ -236,209 +57,6 @@ def monicSerreOperator (s : ℕ) (b : Fin s → ℍ → ℂ)
     monicSerreOperator s b J τ = J s τ + ∑ j : Fin s, b j τ * J j.val τ := by
   simp only [monicSerreOperator, Pi.add_apply, Finset.sum_apply, Pi.mul_apply]
 
-/-- Integral discriminant gauge multiplication conjugates the full monic expression. -/
-theorem monicSerreOperator_discriminantGaugeJetLinearEquiv (m : ℤ) (s : ℕ)
-    (b : Fin s → ℍ → ℂ) (J : ℕ → ℍ → ℂ) :
-    monicSerreOperator s b ((discriminantGaugeJetLinearEquiv m) J) =
-      discriminantGauge m * monicSerreOperator s b J := by
-  ext τ
-  simp only [monicSerreOperator, Pi.add_apply, Finset.sum_apply, Pi.mul_apply]
-  simp only [discriminantGaugeJetLinearEquiv_apply, discriminantGauge_apply]
-  rw [mul_add, Finset.mul_sum]
-  apply congrArg (discriminantGauge m τ * J s τ + ·)
-  apply Finset.sum_congr rfl
-  intro j _
-  ring
-
-/-- Vanishing of the full monic equation is preserved by the forward gauge. -/
-theorem monicSerreOperator_discriminantGaugeJetLinearEquiv_eq_zero_iff (m : ℤ) (s : ℕ)
-    (b : Fin s → ℍ → ℂ) (J : ℕ → ℍ → ℂ) :
-    monicSerreOperator s b ((discriminantGaugeJetLinearEquiv m) J) = 0 ↔
-      monicSerreOperator s b J = 0 := by
-  rw [monicSerreOperator_discriminantGaugeJetLinearEquiv]
-  constructor
-  · intro h
-    ext τ
-    have hτ := congrFun h τ
-    exact (mul_eq_zero.mp hτ).resolve_left (discriminantGauge_ne_zero m τ)
-  · intro h
-    rw [h]
-    simp
-
-/-- A holomorphic changing-weight Serre jet satisfying the monic equation. -/
-def IsHolomorphicMonicSolution (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ)
-    (J : ℕ → ℍ → ℂ) : Prop :=
-  (∀ n, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J n)) ∧
-    IsSerreJet k J ∧ monicSerreOperator s b J = 0
-
-theorem isHolomorphicMonicSolution_iff (k : ℤ) (s : ℕ)
-    (b : Fin s → ℍ → ℂ) (J : ℕ → ℍ → ℂ) :
-    IsHolomorphicMonicSolution k s b J ↔
-      (∀ n, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J n)) ∧
-        IsSerreJet k J ∧ monicSerreOperator s b J = 0 := by rfl
-
-/-- The zero jet is a holomorphic monic solution. -/
-theorem isHolomorphicMonicSolution_zero (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ) :
-    IsHolomorphicMonicSolution k s b 0 := by
-  refine ⟨fun _ => mdifferentiable_const, ?_, ?_⟩
-  · intro n
-    have hD : normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
-      simpa only [Pi.zero_def] using normalizedDerivOfComplex_const (0 : ℂ)
-    ext τ
-    simp [serreDerivative_apply, congrFun hD τ]
-  · ext τ
-    simp [monicSerreOperator]
-
-/-- Holomorphic monic solutions are closed under addition. -/
-theorem IsHolomorphicMonicSolution.add {k : ℤ} {s : ℕ} {b : Fin s → ℍ → ℂ}
-    {J K : ℕ → ℍ → ℂ} (hJ : IsHolomorphicMonicSolution k s b J)
-    (hK : IsHolomorphicMonicSolution k s b K) :
-    IsHolomorphicMonicSolution k s b (J + K) := by
-  refine ⟨fun n => (hJ.1 n).add (hK.1 n), ?_, ?_⟩
-  · intro n
-    simp only [Pi.add_apply]
-    rw [serreDerivative_add _ (hJ.1 n) (hK.1 n), ← hJ.2.1 n, ← hK.2.1 n]
-  · ext τ
-    have hJτ := congrFun hJ.2.2 τ
-    have hKτ := congrFun hK.2.2 τ
-    simp only [monicSerreOperator, Pi.add_apply, Finset.sum_apply, Pi.mul_apply,
-      Pi.zero_apply] at hJτ hKτ ⊢
-    simp_rw [mul_add]
-    rw [Finset.sum_add_distrib]
-    calc
-      J s τ + K s τ + ((∑ x, b x τ * J x.val τ) + ∑ x, b x τ * K x.val τ) =
-          (J s τ + ∑ x, b x τ * J x.val τ) +
-            (K s τ + ∑ x, b x τ * K x.val τ) := by ring
-      _ = 0 := by rw [hJτ, hKτ, add_zero]
-
-/-- Holomorphic monic solutions are closed under scalar multiplication. -/
-theorem IsHolomorphicMonicSolution.smul {k : ℤ} {s : ℕ} {b : Fin s → ℍ → ℂ}
-    (c : ℂ) {J : ℕ → ℍ → ℂ} (hJ : IsHolomorphicMonicSolution k s b J) :
-    IsHolomorphicMonicSolution k s b (c • J) := by
-  refine ⟨fun n => (hJ.1 n).const_smul c, ?_, ?_⟩
-  · intro n
-    simp only [Pi.smul_apply]
-    rw [serreDerivative_smul _ _ (hJ.1 n), ← hJ.2.1 n]
-  · ext τ
-    have hJτ := congrFun hJ.2.2 τ
-    simp only [monicSerreOperator, Pi.smul_apply, smul_eq_mul, Pi.add_apply,
-      Finset.sum_apply, Pi.mul_apply, Pi.zero_apply] at hJτ ⊢
-    calc
-      c * J s τ + ∑ j : Fin s, b j τ * (c * J j.val τ) =
-          c * (J s τ + ∑ j : Fin s, b j τ * J j.val τ) := by
-            rw [mul_add, Finset.mul_sum]
-            apply congrArg (c * J s τ + ·)
-            apply Finset.sum_congr rfl
-            intro j _
-            ring
-      _ = 0 := by rw [hJτ, mul_zero]
-
-/-- Holomorphic changing-weight Serre jets annihilated by the full monic expression. -/
-def holomorphicMonicSolutionSpace (k : ℤ) (s : ℕ)
-    (b : Fin s → ℍ → ℂ) : Submodule ℂ (ℕ → ℍ → ℂ) where
-  carrier := {J | IsHolomorphicMonicSolution k s b J}
-  zero_mem' := isHolomorphicMonicSolution_zero k s b
-  add_mem' hJ hK := hJ.add hK
-  smul_mem' c _ hJ := hJ.smul c
-
-@[simp] theorem mem_holomorphicMonicSolutionSpace_iff (k : ℤ) (s : ℕ)
-    (b : Fin s → ℍ → ℂ) (J : ℕ → ℍ → ℂ) :
-    J ∈ holomorphicMonicSolutionSpace k s b ↔ IsHolomorphicMonicSolution k s b J := by rfl
-
-/-- Multiplication by `Δ^m` is a linear equivalence of the actual holomorphic kernels. -/
-def discriminantGaugeSolutionEquiv (k m : ℤ) (s : ℕ)
-    (b : Fin s → ℍ → ℂ) :
-    holomorphicMonicSolutionSpace k s b ≃ₗ[ℂ]
-      holomorphicMonicSolutionSpace (k + gaugeWeight m) s b where
-  toFun J := ⟨discriminantGaugeJetLinearEquiv m J, by
-    constructor
-    · intro n
-      exact (discriminantGauge_mdifferentiable m).mul (J.property.1 n)
-    · exact ⟨isSerreJet_discriminantGauge_mul m (J.property.1 0) J.property.2.1,
-        (monicSerreOperator_discriminantGaugeJetLinearEquiv_eq_zero_iff m s b J).2 J.property.2.2⟩⟩
-  invFun J := ⟨discriminantGaugeJetLinearEquiv (-m) J, by
-    constructor
-    · intro n
-      exact (discriminantGauge_mdifferentiable (-m)).mul (J.property.1 n)
-    · constructor
-      · -- The equivalence coercion evaluates its coordinatewise `toFun`; cancel weights afterward.
-        change IsSerreJet k (fun n => discriminantGauge (-m) * (J : ℕ → ℍ → ℂ) n)
-        have hjet := isSerreJet_discriminantGauge_mul (-m) (J.property.1 0) J.property.2.1
-        simpa [gaugeWeight] using hjet
-      · exact (monicSerreOperator_discriminantGaugeJetLinearEquiv_eq_zero_iff
-          (-m) s b J).2 J.property.2.2⟩
-  left_inv J := by
-    apply Subtype.ext
-    exact (discriminantGaugeJetLinearEquiv m).left_inv J
-  right_inv J := by
-    apply Subtype.ext
-    exact (discriminantGaugeJetLinearEquiv m).right_inv J
-  map_add' J K := by
-    apply Subtype.ext
-    exact (discriminantGaugeJetLinearEquiv m).map_add J K
-  map_smul' c J := by
-    apply Subtype.ext
-    exact (discriminantGaugeJetLinearEquiv m).map_smul c J
-
-@[simp] theorem discriminantGaugeSolutionEquiv_apply (k m : ℤ) (s : ℕ)
-    (b : Fin s → ℍ → ℂ) (J : holomorphicMonicSolutionSpace k s b) (j : ℕ) (τ : ℍ) :
-    ((discriminantGaugeSolutionEquiv k m s b J :
-      holomorphicMonicSolutionSpace (k + gaugeWeight m) s b) : ℕ → ℍ → ℂ) j τ =
-      ModularForm.discriminant τ ^ m * (J : ℕ → ℍ → ℂ) j τ := by
-  rfl
-
-@[simp] theorem discriminantGaugeSolutionEquiv_symm_apply (k m : ℤ) (s : ℕ)
-    (b : Fin s → ℍ → ℂ) (J : holomorphicMonicSolutionSpace (k + gaugeWeight m) s b)
-    (j : ℕ) (τ : ℍ) :
-    (((discriminantGaugeSolutionEquiv k m s b).symm J :
-      holomorphicMonicSolutionSpace k s b) : ℕ → ℍ → ℂ) j τ =
-      ModularForm.discriminant τ ^ (-m) * (J : ℕ → ℍ → ℂ) j τ := by
-  rfl
-
-/-- The discriminant gauge has its actual integral modular weight for every integral power. -/
-theorem discriminantGauge_slash (m : ℤ)
-    (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
-    discriminantGauge m ∣[gaugeWeight m] γ = discriminantGauge m := by
-  have hΔ : ModularForm.discriminant ∣[(12 : ℤ)] γ = ModularForm.discriminant := by
-    rw [ModularForm.SL_slash]
-    exact CuspForm.discriminant.slash_action_eq' _ ⟨γ, rfl⟩
-  rw [discriminantGauge_eq_zpow]
-  rw [show gaugeWeight m = m * 12 by simp [gaugeWeight, mul_comm],
-    ModularForm.zpow_slash_SL2, hΔ]
-
-/-- The scalar slash law is transported from weight `k` to weight `k+12m`. -/
-theorem discriminantGauge_mul_slash (m k : ℤ)
-    (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ) (f : ℍ → ℂ) :
-    (discriminantGauge m * f) ∣[k + gaugeWeight m] γ =
-      discriminantGauge m * (f ∣[k] γ) := by
-  rw [add_comm, ModularForm.mul_slash_SL2, discriminantGauge_slash]
-
-/-- An integral discriminant gauge preserves the scalar multiplier and shifts the slash weight. -/
-theorem discriminantGauge_mul_slash_eq_smul (m k : ℤ)
-    (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ) (c : ℂ) (f : ℍ → ℂ)
-    (hf : f ∣[k] γ = c • f) :
-    (discriminantGauge m * f) ∣[k + gaugeWeight m] γ =
-      c • (discriminantGauge m * f) := by
-  rw [discriminantGauge_mul_slash, hf]
-  ext τ
-  simp only [Pi.smul_apply, smul_eq_mul, Pi.mul_apply]
-  ring
-
-/-- If `F i ∣[k] γ = ∑ j, ρ i j • F j`, then
-`Δ^m · F i ∣[k + 12m] γ = ∑ j, ρ i j • (Δ^m · F j)`. -/
-theorem discriminantGauge_mul_slash_eq_sum {r : ℕ} (m k : ℤ)
-    (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ)
-    (ρ : Matrix (Fin r) (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
-    (hF : ∀ i, F i ∣[k] γ = fun τ => ∑ j, ρ i j * F j τ) (i : Fin r) :
-    (discriminantGauge m * F i) ∣[k + gaugeWeight m] γ =
-      fun τ => ∑ j, ρ i j * (discriminantGauge m * F j) τ := by
-  rw [discriminantGauge_mul_slash, hF i]
-  ext τ
-  simp only [Pi.mul_apply, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  ring
-
 /-- The scalar factor of a width-one cusp representation with integral shift `n`. -/
 def cuspPrefactor (n : ℤ) (r q : ℂ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * r * Function.Periodic.invQParam 1 q) * q ^ n
@@ -449,18 +67,14 @@ theorem cuspPrefactor_def (n : ℤ) (r q : ℂ) :
       Complex.exp (2 * Real.pi * Complex.I * r * Function.Periodic.invQParam 1 q) * q ^ n := by
   rfl
 
-/-- At `q` in the punctured unit disc, the value of `F` at the canonical lift equals
-`cuspPrefactor n r q * v q`. -/
+/-- The canonical cusp function has the prescribed scalar-prefactor representation. -/
 def IsCuspRep (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q : ℂ) : Prop :=
-  ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-    F (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq hq0) =
-      cuspPrefactor n r q * v q
+  _root_.UpperHalfPlane.cuspFunction 1 F q = cuspPrefactor n r q * v q
 
 /-- Characterize a cusp representation without unfolding its implementation. -/
 theorem isCuspRep_iff (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q : ℂ) :
-    IsCuspRep n r F v q ↔ ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-      F (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-        1 zero_lt_one q hq hq0) = cuspPrefactor n r q * v q :=
+    IsCuspRep n r F v q ↔
+      _root_.UpperHalfPlane.cuspFunction 1 F q = cuspPrefactor n r q * v q :=
   Iff.rfl
 
 /-- An actual function with a shifted convergent width-one cusp germ. -/
@@ -478,7 +92,10 @@ private theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
     HasDerivAt (cuspPrefactor n r)
       (((n : ℂ) + r) * cuspPrefactor n r q * q⁻¹) q := by
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have hinv := TauCeti.UpperHalfPlane.hasDerivAt_invQParam_one hq
+  have hinv : HasDerivAt (Function.Periodic.invQParam 1)
+      ((2 * Real.pi * Complex.I)⁻¹ * q⁻¹) q := by
+    simpa only [Complex.ofReal_one, one_div] using
+      TauCeti.UpperHalfPlane.hasDerivAt_invQParam 1 hq
   have hcomp := (Complex.hasDerivAt_exp _).comp q
     (hinv.const_mul (2 * Real.pi * Complex.I * r))
   have hexp : HasDerivAt
@@ -494,26 +111,6 @@ private theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
   · unfold cuspPrefactor
     rw [zpow_sub_one₀ hq0]
     ring
-
-private theorem deriv_cuspFunction_eq_prefactor_mul
-    {n : ℤ} {r : ℂ} {F : ℍ → ℂ} {v : ℂ → ℂ}
-    {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1)
-    (hnear : ∀ᶠ z in 𝓝 q, IsCuspRep n r F v z) :
-    deriv (_root_.UpperHalfPlane.cuspFunction 1 F) q =
-      deriv (fun z ↦ cuspPrefactor n r z * v z) q := by
-  have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have hball : ∀ᶠ z in nhds q, z ∈ Metric.ball (0 : ℂ) 1 :=
-    Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1)
-  have hne : ∀ᶠ z in nhds q, z ≠ 0 := eventually_ne_nhds hq0
-  apply Filter.EventuallyEq.deriv_eq
-  filter_upwards [hball, hne, hnear] with z hzmem hz0 hzrep
-  have hz : ‖z‖ < 1 := by simpa using hzmem
-  have hpoint :=
-    TauCeti.UpperHalfPlane.ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one z hz hz0
-  rw [_root_.UpperHalfPlane.cuspFunction,
-    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ _root_.UpperHalfPlane.ofComplex) hz0,
-    Function.comp_apply, hpoint, hzrep hz hz0]
 
 /-- The analytic cusp germs forced by an initial germ and the changing-weight Serre recurrence. -/
 def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
@@ -559,7 +156,7 @@ def HasShiftedInitialSerreCuspGerm (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → �
   MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧ AnalyticAt ℂ v₀ 0 ∧
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r (J 0) (v₀) q
 
-theorem hasActualShiftedInitialSerreCuspGerm_iff
+theorem hasShiftedInitialSerreCuspGerm_iff
     (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ) (v₀ : ℂ → ℂ) :
     HasShiftedInitialSerreCuspGerm k n r J v₀ ↔
       MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧ AnalyticAt ℂ v₀ 0 ∧
@@ -572,49 +169,41 @@ theorem HasShiftedInitialSerreCuspGerm.germs_analyticAt_zero
     AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) 0 :=
   analyticAt_shiftedSerreCuspGerm_zero hJ.2.2.1 j
 
-/-- One actual Serre step has the cusp germ forced by the analytic recurrence. -/
+/-- One actual Serre step has the canonical cusp germ forced by the recurrence. -/
 private theorem shifted_serre_next_on_slit
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v : ℂ → ℂ}
     (hJ₀ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)) (hserre : IsSerreJet k J)
     (j : ℕ) {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq₁ : ‖q‖ < 1)
-    (hnear : ∀ᶠ z in 𝓝 q, IsCuspRep n r (J j) (v) z)
+    (hnear : ∀ᶠ z in 𝓝 q, IsCuspRep n r (J j) v z)
     (hvq : DifferentiableAt ℂ v q) :
-    J (j + 1) (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one q hq₁ (Complex.slitPlane_ne_zero hq)) =
+    _root_.UpperHalfPlane.cuspFunction 1 (J (j + 1)) q =
       cuspPrefactor n r q *
         (q * deriv v q +
           (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e2CuspGerm q) * v q) := by
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have hmd := hserre.mdifferentiable hJ₀ j
-  have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_one_eq_normalizedDerivOfComplex
-    hmd hq hq₁
-  have hderiv := deriv_cuspFunction_eq_prefactor_mul hq hq₁ hnear
-  rw [hderiv] at hraw
+  have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
+    1 zero_lt_one hmd hq hq₁
+  simp only [Complex.ofReal_one, one_mul] at hraw
+  rw [Filter.EventuallyEq.deriv_eq hnear] at hraw
   have hpderiv : deriv (fun z ↦ cuspPrefactor n r z * v z) q =
       (((n : ℂ) + r) * cuspPrefactor n r q * q⁻¹) * v q +
-        cuspPrefactor n r q * deriv v q := by
-    exact ((hasDerivAt_cuspPrefactor n r hq).mul hvq.hasDerivAt).deriv
+        cuspPrefactor n r q * deriv v q :=
+    ((hasDerivAt_cuspPrefactor n r hq).mul hvq.hasDerivAt).deriv
   rw [hpderiv] at hraw
+  have hval (F : ℍ → ℂ) : _root_.UpperHalfPlane.cuspFunction 1 F q =
+      F (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) :=
+    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ _root_.UpperHalfPlane.ofComplex) hq₀
   have hstep := congrFun (hserre j)
-    (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one q hq₁ hq₀)
-  rw [serreDerivative_apply, Filter.Eventually.self_of_nhds hnear hq₁ hq₀,
-    E2_invQParamUpperHalfPlaneOfNormLtOne_eq_e2CuspGerm] at hstep
-  have hstep' :
-      J (j + 1) (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-        1 zero_lt_one q hq₁ hq₀) =
-        normalizedDerivOfComplex (J j)
-            (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-              1 zero_lt_one q hq₁ hq₀) -
-          ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e2CuspGerm q *
-            (cuspPrefactor n r q * v q) := by
-    simpa only [div_eq_mul_inv] using hstep
-  rw [hstep', ← hraw]
+    (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))
+  rw [_root_.Derivative.serreDerivative_apply, ← hval (J j), ← hval _root_.EisensteinSeries.E2,
+    Filter.Eventually.self_of_nhds hnear] at hstep
+  rw [hval, hstep]
+  rw [← e2CuspGerm_def, ← hraw]
   field_simp [hq₀]
   ring
 
-/-- On the canonical logarithm branch, the actual Serre jet is represented by the recursively
-constructed germs. This is derived from the single initial germ. -/
+/-- The single initial germ forces every later canonical cusp representation on the slit disc. -/
 theorem HasShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_slit
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
     (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) (j : ℕ) :
@@ -623,59 +212,26 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_sli
   induction j with
   | zero =>
       filter_upwards [hJ.2.2.2] with q hq
-      intro _ hq₁ hq₀
-      simpa using hq hq₁ hq₀
+      intro _
+      simpa using hq
   | succ j ih =>
       have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr ih
       have han : ∀ᶠ q in 𝓝[≠] (0 : ℂ),
           AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) q :=
         (hJ.germs_analyticAt_zero j).eventually_analyticAt.filter_mono nhdsWithin_le_nhds
-      filter_upwards [hnear, han] with q hqnear hqan
-      intro hqslit hq₁ hq₀
+      have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+        filter_upwards [nhdsWithin_le_nhds
+          (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
+        exact mem_ball_zero_iff.mp hq
+      filter_upwards [hnear, han, hball] with q hqnear hqan hq₁
+      intro hqslit
       have hrep : ∀ᶠ z in 𝓝 q,
           IsCuspRep n r (J j) (shiftedSerreCuspGerm k n r v₀ j) z := by
         filter_upwards [hqnear, Complex.isOpen_slitPlane.mem_nhds hqslit]
           with z hz hzslit
-        intro hz₁ hz₀
-        exact hz hzslit hz₁ hz₀
-      simpa only [shiftedSerreCuspGerm_succ] using
+        exact hz hzslit
+      simpa only [IsCuspRep, shiftedSerreCuspGerm_succ] using
         shifted_serre_next_on_slit hJ.1 hJ.2.1 j hqslit hq₁ hrep hqan.differentiableAt
-
-/-- An integral discriminant gauge shifts the leading index of a single actual cusp germ. -/
-theorem HasShiftedCuspGerm.discriminantGauge
-    {n : ℤ} {r : ℂ} {F : ℍ → ℂ} {v : ℂ → ℂ}
-    (hF : HasShiftedCuspGerm n r F v) (m : ℤ) :
-    HasShiftedCuspGerm (n + m) r (discriminantGauge m * F)
-      (fun q => discriminantCuspUnit q ^ m * v q) := by
-  constructor
-  · exact (analyticAt_discriminantCuspUnit_zero.zpow (by simp)).mul hF.1
-  · filter_upwards [hF.2] with q hrep
-    intro hq hq0
-    simp only [Pi.mul_apply]
-    rw [hrep hq hq0, discriminantGauge_apply, discriminant_eq_qParam_mul_unit,
-      TauCeti.UpperHalfPlane.qParam_invQParamUpperHalfPlaneOfNormLtOne]
-    simp only [cuspPrefactor]
-    rw [mul_zpow, zpow_add₀ hq0]
-    ring
-
-/-- The initial-germ interface consumed by the indicial theorem is preserved
-by an integral gauge. -/
-theorem HasShiftedInitialSerreCuspGerm.discriminantGauge
-    {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
-    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) (m : ℤ) :
-    HasShiftedInitialSerreCuspGerm (k + gaugeWeight m) (n + m) r
-      (fun j => discriminantGauge m * J j)
-      (fun q => discriminantCuspUnit q ^ m * v₀ q) := by
-  have hrep := (HasShiftedCuspGerm.discriminantGauge
-    (F := J 0) ⟨hJ.2.2.1, hJ.2.2.2⟩ m)
-  exact ⟨(discriminantGauge_mdifferentiable m).mul hJ.1,
-    isSerreJet_discriminantGauge_mul m hJ.1 hJ.2.1, hrep.1, hrep.2⟩
-
-/-- At gauge zero the linear equivalence is the identity on jet sequences. -/
-@[simp] theorem discriminantGaugeJetLinearEquiv_zero_apply (J : ℕ → ℍ → ℂ) :
-    discriminantGaugeJetLinearEquiv 0 J = J := by
-  funext n τ
-  simp [discriminantGaugeJetLinearEquiv]
 
 /-- The polynomial contributed by the first `j` changing-weight Serre steps. -/
 def serreIndicialFactor (k : ℤ) (j : ℕ) (X : ℂ) : ℂ :=
@@ -693,14 +249,6 @@ theorem serreIndicialPolynomial_def (k : ℤ) (s : ℕ) (b0 : Fin s → ℂ) (X 
     serreIndicialPolynomial k s b0 X =
       serreIndicialFactor k s X + ∑ j : Fin s, b0 j * serreIndicialFactor k j.val X := by rfl
 
-theorem serreIndicialFactor_shift (k m : ℤ) (j : ℕ) (X : ℂ) :
-    serreIndicialFactor (k + gaugeWeight m) j (X + m) = serreIndicialFactor k j X := by
-  apply Finset.prod_congr rfl
-  intro t _
-  simp only [gaugeWeight]
-  push_cast
-  ring
-
 @[simp] theorem serreIndicialFactor_succ (k : ℤ) (j : ℕ) (X : ℂ) :
     serreIndicialFactor k (j + 1) X =
       serreIndicialFactor k j X * (X - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12) := by
@@ -716,75 +264,61 @@ theorem shiftedSerreCuspGerm_apply_zero (k n : ℤ) (r : ℂ) (v₀ : ℂ → �
       rw [shiftedSerreCuspGerm_succ_apply_zero, ih, serreIndicialFactor_succ]
       ring
 
-/-- The indicial polynomial translates by the same integer as the actual gauge conjugacy. -/
-theorem serreIndicialPolynomial_shift (k m : ℤ) (s : ℕ)
-    (b0 : Fin s → ℂ) (X : ℂ) :
-    serreIndicialPolynomial (k + gaugeWeight m) s b0 (X + m) =
-      serreIndicialPolynomial k s b0 X := by
-  simp only [serreIndicialPolynomial, serreIndicialFactor_shift]
-
-/-- Cusp-holomorphic lower coefficients evaluated on actual width-one cusp coordinates. -/
+/-- Canonical cusp-function representatives of the holomorphic lower coefficients. -/
 def HasCuspCoefficientGerms {s : ℕ} (b : Fin s → ℍ → ℂ)
     (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ) : Prop :=
   (∀ j, AnalyticAt ℂ (β j) 0) ∧ (∀ j, β j 0 = b0 j) ∧
-    ∀ j, ∀ᶠ q in 𝓝[≠] (0 : ℂ), ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-      b j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq hq0) = β j q
+    ∀ j, ∀ᶠ q in 𝓝[≠] (0 : ℂ), _root_.UpperHalfPlane.cuspFunction 1 (b j) q = β j q
 
-theorem hasActualCuspCoefficientGerms_iff {s : ℕ} (b : Fin s → ℍ → ℂ)
+/-- Characterize the analytic coefficient representatives through their canonical cusp functions. -/
+theorem hasCuspCoefficientGerms_iff {s : ℕ} (b : Fin s → ℍ → ℂ)
     (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ) :
     HasCuspCoefficientGerms b b0 β ↔
       (∀ j, AnalyticAt ℂ (β j) 0) ∧ (∀ j, β j 0 = b0 j) ∧
-        ∀ j, ∀ᶠ q in 𝓝[≠] (0 : ℂ), ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-          b j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-            1 zero_lt_one q hq hq0) = β j q := by rfl
+        ∀ j, ∀ᶠ q in 𝓝[≠] (0 : ℂ), _root_.UpperHalfPlane.cuspFunction 1 (b j) q = β j q :=
+  Iff.rfl
 
-/-- Disc-wide coefficient representatives specialize to the local coefficient-germ interface. -/
+/-- Disc-wide canonical representatives specialize to the local coefficient-germ interface. -/
 theorem HasCuspCoefficientGerms.of_disc {s : ℕ} {b : Fin s → ℍ → ℂ}
     {b0 : Fin s → ℂ} {β : Fin s → ℂ → ℂ}
     (hβ : ∀ j, AnalyticAt ℂ (β j) 0) (hβ0 : ∀ j, β j 0 = b0 j)
-    (hrep : ∀ j q (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-      b j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-        1 zero_lt_one q hq hq0) = β j q) :
-    HasCuspCoefficientGerms b b0 β :=
-  ⟨hβ, hβ0, fun j => Filter.Eventually.of_forall (hrep j)⟩
+    (hrep : ∀ j q, ‖q‖ < 1 → q ≠ 0 →
+      _root_.UpperHalfPlane.cuspFunction 1 (b j) q = β j q) :
+    HasCuspCoefficientGerms b b0 β := by
+  refine ⟨hβ, hβ0, fun j => ?_⟩
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq₀ hq
+  exact hrep j q (mem_ball_zero_iff.mp hq) hq₀
 
-/-- The actual monic equation becomes the corresponding punctured analytic cusp equation. -/
+/-- The actual monic equation becomes the punctured canonical cusp equation. -/
 private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
     {b : Fin s → ℍ → ℂ} {β : Fin s → ℂ → ℂ}
     {J : ℕ → ℍ → ℂ} {v : ℕ → ℂ → ℂ}
-    (heq : monicSerreOperator s b J = 0) {q : ℂ} (hq : ‖q‖ < 1) (hq0 : q ≠ 0)
+    (heq : monicSerreOperator s b J = 0) {q : ℂ} (hq0 : q ≠ 0)
     (hs : IsCuspRep n r (J s) (v s) q)
     (hj : ∀ j : Fin s, IsCuspRep n r (J j.val) (v j.val) q)
-    (hb : ∀ j : Fin s,
-      b j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-        1 zero_lt_one q hq hq0) = β j q) :
+    (hb : ∀ j : Fin s, _root_.UpperHalfPlane.cuspFunction 1 (b j) q = β j q) :
     v s q + ∑ j : Fin s, β j q * v j.val q = 0 := by
+  have hval (F : ℍ → ℂ) : _root_.UpperHalfPlane.cuspFunction 1 F q =
+      F (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) :=
+    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ _root_.UpperHalfPlane.ofComplex) hq0
   have heqτ := congrFun heq
-    (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one q hq hq0)
+    (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))
   simp only [monicSerreOperator, Pi.add_apply, Finset.sum_apply, Pi.mul_apply,
     Pi.zero_apply] at heqτ
+  simp_rw [← hval] at heqτ
+  change _root_.UpperHalfPlane.cuspFunction 1 (J s) q = _ at hs
+  have hjs (j : Fin s) := (isCuspRep_iff n r (J j.val) (v j.val) q).1 (hj j)
+  simp_rw [hs, hjs, hb] at heqτ
   have hpref : cuspPrefactor n r q ≠ 0 :=
     mul_ne_zero (Complex.exp_ne_zero _) (zpow_ne_zero n hq0)
-  have hjs (j : Fin s) := hj j hq hq0
   apply (mul_eq_zero.mp ?_).resolve_left hpref
-  calc
-    cuspPrefactor n r q *
-        (v s q + ∑ j : Fin s, β j q * v j.val q) =
-        J s (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq hq0) +
-          ∑ j : Fin s,
-            b j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-                1 zero_lt_one q hq hq0) *
-              J j.val (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-                1 zero_lt_one q hq hq0) := by
-      rw [hs hq hq0]
-      simp_rw [hjs, hb]
-      rw [mul_add, Finset.mul_sum]
-      apply congrArg
-      apply Finset.sum_congr rfl
-      intro j _
-      ring
-    _ = 0 := heqτ
+  convert heqτ using 1
+  rw [mul_add, Finset.mul_sum]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j _
+  ring
 
 private theorem actual_cusp_monic_eventually_zero_on_pos
     {k n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
@@ -795,12 +329,8 @@ private theorem actual_cusp_monic_eventually_zero_on_pos
     (fun x : ℝ => shiftedSerreCuspGerm k n r v₀ s x +
       ∑ j : Fin s, β j x * shiftedSerreCuspGerm k n r v₀ j.val x) =ᶠ[
       nhdsWithin 0 (Set.Ioi 0)] 0 := by
-  have hq := Complex.tendsto_ofReal_nhdsGT_zero
   have hqNE := Complex.tendsto_ofReal_nhdsGT_zero_nhdsNE
   have hpos : ∀ᶠ x : ℝ in nhdsWithin 0 (Set.Ioi 0), 0 < x := self_mem_nhdsWithin
-  have hball : ∀ᶠ x : ℝ in nhdsWithin 0 (Set.Ioi 0), ‖(x : ℂ)‖ < 1 := by
-    simpa [dist_eq_norm] using
-      hq.eventually (Metric.ball_mem_nhds (0 : ℂ) Real.zero_lt_one)
   have hs : ∀ᶠ (x : ℝ) in nhdsWithin 0 (Set.Ioi 0),
       (x : ℂ) ∈ Complex.slitPlane →
         IsCuspRep n r (J s) (shiftedSerreCuspGerm k n r v₀ s) (x : ℂ) :=
@@ -811,15 +341,13 @@ private theorem actual_cusp_monic_eventually_zero_on_pos
     Filter.eventually_all.mpr (fun j => hqNE.eventually
       (hJ.eventually_eq_shiftedSerreCuspGerm_on_slit j.val))
   have hbs : ∀ᶠ (x : ℝ) in nhdsWithin 0 (Set.Ioi 0), ∀ j : Fin s,
-      ∀ (hq₁ : ‖(x : ℂ)‖ < 1) (hq₀ : (x : ℂ) ≠ 0),
-        b j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-          1 zero_lt_one (x : ℂ) hq₁ hq₀) = β j x :=
+      _root_.UpperHalfPlane.cuspFunction 1 (b j) x = β j x :=
     Filter.eventually_all.mpr (fun j => hqNE.eventually (hb.2.2 j))
-  filter_upwards [hpos, hball, hs, hjs, hbs] with x hx hx₁ hs hjs hbs
+  filter_upwards [hpos, hs, hjs, hbs] with x hx hs hjs hbs
   have hx₀ : (x : ℂ) ≠ 0 := by simpa using (ne_of_gt hx : x ≠ 0)
   have hslit := Complex.ofReal_mem_slitPlane.2 hx
-  exact actual_cusp_monic_eq_zero heq hx₁ hx₀ (hs hslit)
-    (fun j => hjs j hslit) (fun j => hbs j hx₁ hx₀)
+  exact actual_cusp_monic_eq_zero heq hx₀ (hs hslit)
+    (fun j => hjs j hslit) hbs
 
 private theorem actual_cusp_monic_eq_zero_at_cusp
     {k n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}

@@ -28,9 +28,6 @@ transformation of `η` under `S : τ ↦ -1/τ`, `η(-1/τ)² = -i τ η(τ)²`,
 `√τ` in Mathlib's `ModularForm.eta_comp_eq_csqrt_I_inv`, and compares that transformation at `τ`
 and at `c τ` for real `c > 0`, where the branches of `√(c τ)` and `√τ` differ by the factor `√c`.
 
-The discriminant product is also bundled as `Δ(τ) = q·u(q)`, where `u` is analytic on the
-open unit disc and normalized by `u(0) = 1`. This form is convenient for cusp-germ arguments.
-
 ## Main results
 
 * `TauCeti.ModularForm.eta_eq_exp_mul_tprod`: `η(τ) = e^{2π i τ / 24} ∏_{n ≥ 1} (1 - qⁿ)`.
@@ -38,8 +35,6 @@ open unit disc and normalized by `u(0) = 1`. This form is convenient for cusp-ge
   than one.
 * `TauCeti.ModularForm.discriminant_eq_qParam_mul_tprod_pow`: `Δ(τ) = q (∏_{n ≥ 1} (1 - qⁿ))²⁴`,
   the product form of the discriminant with the power taken outside the product.
-* `TauCeti.ModularForm.discriminantCuspUnit`: the normalized product unit `u(q)`.
-* `TauCeti.ModularForm.discriminant_eq_qParam_mul_unit`: the factorization `Δ(τ) = q·u(q)`.
 * `TauCeti.ModularForm.tendsto_eta_div_exp`: `η(z) / e^{2π i z / 24} → 1` as `Im z → ∞`.
 * `TauCeti.ModularForm.mdifferentiable_eta_zpow`: the integer powers of `η` are holomorphic on
   the upper half-plane.
@@ -212,34 +207,5 @@ theorem eta_neg_one_div_ofReal_mul_mul {c : ℝ} (hc : 0 < c) {τ : ℂ} (hτ : 
     rw [Complex.sqrt_ofReal_mul hc.le τ, Complex.sqrt_of_nonneg (zero_le_real.2 hc.le), ofReal_re]
   rw [h₁, h₂, hsqrt]
   ring
-
-/-- The normalized unit in the product expansion `Δ(τ) = q·u(q)`. -/
-noncomputable def discriminantCuspUnit (q : ℂ) : ℂ :=
-  ∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24
-
-theorem discriminantCuspUnit_def (q : ℂ) :
-    discriminantCuspUnit q = ∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24 := by rfl
-
-/-- The discriminant product unit is holomorphic on the open unit disc. -/
-theorem differentiableOn_discriminantCuspUnit :
-    DifferentiableOn ℂ discriminantCuspUnit (Metric.ball 0 1) := by
-  intro q hq
-  exact _root_.ModularForm.differentiableOn_tprod_one_sub_pow_pow 24 q hq
-
-@[simp] theorem discriminantCuspUnit_zero : discriminantCuspUnit 0 = 1 := by
-  simp [discriminantCuspUnit]
-
-/-- The discriminant cusp unit is analytic at the origin. -/
-theorem analyticAt_discriminantCuspUnit_zero :
-    AnalyticAt ℂ discriminantCuspUnit 0 :=
-  DifferentiableOn.analyticAt differentiableOn_discriminantCuspUnit
-    (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)
-
-/-- The native product formula identifies the discriminant with `q` times its cusp unit. -/
-theorem discriminant_eq_qParam_mul_unit (τ : UpperHalfPlane) :
-    _root_.ModularForm.discriminant τ = Function.Periodic.qParam 1 τ *
-      discriminantCuspUnit (Function.Periodic.qParam 1 τ) := by
-  simpa [discriminantCuspUnit, _root_.ModularForm.eta_q] using
-    _root_.ModularForm.discriminant_eq_q_prod τ
 
 end TauCeti.ModularForm
