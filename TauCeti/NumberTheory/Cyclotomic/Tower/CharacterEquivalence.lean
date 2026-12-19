@@ -72,14 +72,20 @@ noncomputable def cyclotomicTowerPrincipalCharacterEquiv : H ≃ₜ* unitsPrinci
   haveI : CompactSpace H := compactSpacePrincipalComap p K L
   let c : (F ≃ₐ[K] F) →ₜ* ℤ_[p]ˣ := ⟨χ, continuous_cyclotomicTowerCharacter p K L⟩
   refine ContinuousMulEquiv.ofBijectiveOfCompact (c.subgroupComap (unitsPrincipal p f))
-    (ContinuousMonoidHom.continuous _) ?_
-  refine ⟨MonoidHom.subgroupComap_injective _ _ (cyclotomicTowerCharacter_injective p K L),
-    fun u ↦ ?_⟩
-  have hu : (u : ℤ_[p]ˣ) ∈ (χ).range := by
-    rw [range_cyclotomicTowerCharacter]
-    exact hK u.property
-  obtain ⟨σ, hσ⟩ := hu
-  exact ⟨⟨σ, Subgroup.mem_comap.mpr (by rw [hσ]; exact u.property)⟩, Subtype.ext hσ⟩
+    (c.subgroupComap (unitsPrincipal p f)).continuous ?_
+  refine ⟨?_, fun u ↦ ?_⟩
+  · have hinj : Function.Injective
+        (c.subgroupComap (unitsPrincipal p f) : H →* unitsPrincipal p f) := by
+      rw [ContinuousMonoidHom.coe_subgroupComap]
+      exact MonoidHom.subgroupComap_injective _ _ (cyclotomicTowerCharacter_injective p K L)
+    exact hinj
+  · have hu : (u : ℤ_[p]ˣ) ∈ (χ).range := by
+      rw [range_cyclotomicTowerCharacter]
+      exact hK u.property
+    obtain ⟨σ, hσ⟩ := hu
+    refine ⟨⟨σ, Subgroup.mem_comap.mpr (by rw [hσ]; exact u.property)⟩, Subtype.ext ?_⟩
+    rw [ContinuousMonoidHom.subgroupComap_apply_coe]
+    exact hσ
 
 /-- The equivalence on the principal-depth subgroup is given by the tower character. -/
 @[simp]
