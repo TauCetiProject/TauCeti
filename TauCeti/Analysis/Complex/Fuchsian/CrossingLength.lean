@@ -32,7 +32,7 @@ then forces the trace to be at most minus two.
 
 * `one_le_sinh_half_translationLength_mul_sinh_half_translationLength_mul_sin`: the
   crossing-angle inequality.
-* `two_mul_arsinh_inv_sinh_le_translationLength`: the lower bound in terms of an upper bound
+* `two_mul_arsinh_one_div_sinh_le_translationLength`: the lower bound in terms of an upper bound
   on the other translation length. The second translation length is positive, so this upper
   bound is positive as well.
 
@@ -88,7 +88,7 @@ theorem one_le_sinh_half_translationLength_mul_sinh_half_translationLength_mul_s
     (hs₁ : s₁ ≠ 0) (hs₂ : s₂ ≠ 0)
     (hcross : geodesicLine p₁ t₁ = geodesicLine p₂ t₂)
     (hdistinct : Set.range (geodesicLine p₁) ≠ Set.range (geodesicLine p₂)) :
-    1 ≤ Real.sinh (translationLength g₁ / 2) * Real.sinh (translationLength g₂ / 2) *
+    1 ≤ Real.sinh (translationLength ℍ g₁ / 2) * Real.sinh (translationLength ℍ g₂ / 2) *
       Real.sin (geodesicAngle (p₁ * ↑(dilation t₁)) (p₂ * ↑(dilation t₂))) := by
   set q₁ : PSL(2, ℝ) := p₁ * ↑(dilation t₁)
   set q₂ : PSL(2, ℝ) := p₂ * ↑(dilation t₂)
@@ -134,7 +134,7 @@ theorem one_le_sinh_half_translationLength_mul_sinh_half_translationLength_mul_s
 /-- An upper bound `B` on the translation length along the second of two distinct
 intersecting axes in a discrete torsion-free group gives the lower bound
 `2 * arsinh (1 / sinh (B / 2))` on the first translation length. -/
-theorem two_mul_arsinh_inv_sinh_le_translationLength
+theorem two_mul_arsinh_one_div_sinh_le_translationLength
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ] [IsMulTorsionFree Γ]
     {g₁ g₂ p₁ p₂ : PSL(2, ℝ)} {s₁ s₂ t₁ t₂ B : ℝ}
     (hg₁ : g₁ ∈ Γ) (hg₂ : g₂ ∈ Γ)
@@ -143,24 +143,24 @@ theorem two_mul_arsinh_inv_sinh_le_translationLength
     (hs₁ : s₁ ≠ 0) (hs₂ : s₂ ≠ 0)
     (hcross : geodesicLine p₁ t₁ = geodesicLine p₂ t₂)
     (hdistinct : Set.range (geodesicLine p₁) ≠ Set.range (geodesicLine p₂))
-    (hB : translationLength g₂ ≤ B) :
-    2 * Real.arsinh (1 / Real.sinh (B / 2)) ≤ translationLength g₁ := by
+    (hB : translationLength ℍ g₂ ≤ B) :
+    2 * Real.arsinh (1 / Real.sinh (B / 2)) ≤ translationLength ℍ g₁ := by
   have h := one_le_sinh_half_translationLength_mul_sinh_half_translationLength_mul_sin
     hg₁ hg₂ h₁ h₂ hs₁ hs₂ hcross hdistinct
-  have hlen₁ := g₁.translationLength_nonneg
-  have hlen₂ : 0 < translationLength g₂ := by
+  have hlen₁ := translationLength_nonneg ℍ g₁
+  have hlen₂ : 0 < translationLength ℍ g₂ := by
     rw [h₂, translationLength_conj, translationLength_dilation]
     exact abs_pos.mpr hs₂
   have hBpos := Real.sinh_pos_iff.mpr (half_pos (hlen₂.trans_le hB))
-  have hm : 0 ≤ Real.sinh (translationLength g₁ / 2) * Real.sinh (translationLength g₂ / 2) :=
+  have hm : 0 ≤ Real.sinh (translationLength ℍ g₁ / 2) * Real.sinh (translationLength ℍ g₂ / 2) :=
     mul_nonneg (Real.sinh_nonneg_iff.mpr (div_nonneg hlen₁ (by norm_num)))
       (Real.sinh_nonneg_iff.mpr (div_nonneg hlen₂.le (by norm_num)))
-  have hmono : Real.sinh (translationLength g₂ / 2) ≤ Real.sinh (B / 2) :=
+  have hmono : Real.sinh (translationLength ℍ g₂ / 2) ≤ Real.sinh (B / 2) :=
     Real.sinh_le_sinh.mpr (div_le_div_of_nonneg_right hB (by norm_num))
   have hprod := h.trans ((mul_le_of_le_one_right hm (Real.sin_le_one _)).trans
     (mul_le_mul_of_nonneg_left hmono
       (Real.sinh_nonneg_iff.mpr (div_nonneg hlen₁ (by norm_num)))))
-  have hhalf : Real.arsinh (1 / Real.sinh (B / 2)) ≤ translationLength g₁ / 2 := by
+  have hhalf : Real.arsinh (1 / Real.sinh (B / 2)) ≤ translationLength ℍ g₁ / 2 := by
     rw [← Real.sinh_le_sinh, Real.sinh_arsinh, div_le_iff₀ hBpos]
     simpa only [mul_comm] using hprod
   linarith
