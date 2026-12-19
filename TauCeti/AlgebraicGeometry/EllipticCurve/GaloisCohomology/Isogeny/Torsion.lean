@@ -103,6 +103,18 @@ theorem degree_nsmul_kerCoeff_eq_zero (P : (ofIsogeny φ).KerCoeff) : φ.degree 
   rw [AddSubgroup.coe_nsmul, coe_kerCoeffToTorsionCoeff, ZeroMemClass.coe_zero] at h
   exact Subtype.ext (by rw [AddSubgroup.coe_nsmul, h, ZeroMemClass.coe_zero])
 
+/-- `H¹(K, E₁[φ])` is killed by `deg φ`, since `E₁(Kˢ)[φ]` is. -/
+theorem degree_nsmul_H1_kerCoeff_eq_zero
+    (x : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) : φ.degree • x = 0 :=
+  nsmul_H1_eq_zero φ.degree_nsmul_kerCoeff_eq_zero x
+
+/-- For every extension `L` of `K`, `H¹(L, E₁[φ])` is killed by `deg φ`: this is
+`TauCeti.Isogeny.degree_nsmul_H1_kerCoeff_eq_zero` for the base change of `φ` to `L`. -/
+theorem degree_nsmul_H1_kerCoeff_baseChange_eq_zero {L : Type*} [Field L] [Algebra K L]
+    (x : H1 (AbsoluteGaloisGroup L) (ofIsogeny (φ.baseChange L)).KerCoeff) :
+    φ.degree • x = 0 := by
+  simpa only [degree_baseChange] using (φ.baseChange L).degree_nsmul_H1_kerCoeff_eq_zero x
+
 /-- `H¹(K, E₂[φ̂])` is killed by `deg φ`, since `E₂(Kˢ)[φ̂]` is killed by `deg φ̂ = deg φ`. -/
 theorem degree_nsmul_H1_kerCoeff_dual_eq_zero
     (y : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) : φ.degree • y = 0 :=

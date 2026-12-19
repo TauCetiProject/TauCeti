@@ -333,6 +333,13 @@ def sensitivityAt : ℕ :=
 theorem sensitivityAt_eq_card : sensitivityAt f x = #{i | f (flipBlock x {i}) ≠ f x} := by
   rw [sensitivityAt]
 
+/-- The sensitivity of `f` at `x` is `n` if and only if each bit flip at `x` changes the value
+of `f`. -/
+theorem sensitivityAt_eq_iff_forall_bitFlip_ne :
+    sensitivityAt f x = n ↔ ∀ i, f (bitFlip i x) ≠ f x := by
+  simpa [sensitivityAt_eq_card] using
+    card_filter_eq_iff (s := univ) (p := fun i => f (flipBlock x {i}) ≠ f x)
+
 variable (f) in
 /-- The sensitivity `s(f)`: the largest sensitivity at an input. -/
 def sensitivity : ℕ :=

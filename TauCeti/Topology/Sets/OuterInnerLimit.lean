@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ClusterPt
+public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Sets.KuratowskiLimit
+import TauCeti.Logic.Function.Extend
+import TauCeti.Order.Filter.Cofinite.Basic
 
 /-!
 # Outer and inner limits of families of sets
@@ -51,6 +54,8 @@ empty, and need not be images of one set.
   neighbourhood filter of `x` is countably generated, `x` is in the outer limit of a sequence
   exactly when it is the limit of points `u k ∈ C (φ k)` along a strictly increasing `φ`, and in
   the inner limit exactly when it is the limit of points `u n ∈ C n` for all large `n`.
+* `TauCeti.continuousOn_of_tendsto_on_innerLimit` gives continuity of the limit of a sequence
+  of maps on varying domains when their values converge along all converging choices of points.
 * `TauCeti.isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit`,
   `TauCeti.IsKuratowskiLimit.outerLimit_eq`, `TauCeti.IsKuratowskiLimit.innerLimit_eq`: a family
   converges to `D` in the sense of Kuratowski exactly when its outer limit lies in `D` and `D` in
@@ -236,6 +241,70 @@ theorem mem_innerLimit_iff_exists_seq {C : ℕ → Set X} [(𝓝 x).IsCountablyG
     hU.toHasBasis.tendsto_right_iff.2 fun k _ => ?_⟩
   filter_upwards [hev k, eventually_ge_atTop k] with n hk hkn
   exact hU.antitone (Nat.le_findGreatest hkn hk) (hu (hm hkn hk)).2
+
+/-! ### Limits of maps on varying domains -/
+
+section Mapping
+
+variable {Y : Type*} [TopologicalSpace Y] {A : ℕ → Set X} {g : ℕ → X → Y}
+
+/-- For nonempty sets, a point of the inner limit can be approximated by a sequence belonging
+to the sets at every index, including the initial terms. -/
+theorem exists_seq_of_mem_innerLimit [(𝓝 x).IsCountablyGenerated]
+    (hne : ∀ n, (A n).Nonempty) (hx : x ∈ innerLimit atTop A) :
+    ∃ u : ℕ → X, (∀ n, u n ∈ A n) ∧ Tendsto u atTop (𝓝 x) := by
+  classical
+  obtain ⟨u, hu, hux⟩ := mem_innerLimit_iff_exists_seq.1 hx
+  refine ⟨fun n ↦ if u n ∈ A n then u n else (hne n).some, fun n ↦ ?_, hux.congr' ?_⟩
+  · dsimp only
+    split
+    · assumption
+    · exact (hne n).some_mem
+  · filter_upwards [hu] with n hn using (ite_eq_left hn).symm
+
+/-- Suppose every sequence of points in the varying domains converging to `x` has images
+converging to `y`. If `x` is in the inner limit of the domains and in the outer limit of the
+preimages of a closed set, then `y` belongs to that closed set. -/
+theorem mem_of_mem_outerLimit_inter_preimage [(𝓝 x).IsCountablyGenerated]
+    (hne : ∀ n, (A n).Nonempty) (hx : x ∈ innerLimit atTop A) {y : Y}
+    (hg : ∀ u : ℕ → X, (∀ n, u n ∈ A n) → Tendsto u atTop (𝓝 x) →
+      Tendsto (fun n ↦ g n (u n)) atTop (𝓝 y))
+    {B : Set Y} (hB : IsClosed B)
+    (h : x ∈ outerLimit atTop (fun n ↦ A n ∩ g n ⁻¹' B)) : y ∈ B := by
+  obtain ⟨φ, hφ, u, hu, hux⟩ := mem_outerLimit_iff_exists_seq.1 h
+  -- Fill the gaps between the selected indices with an approximating sequence from the domains.
+  obtain ⟨v, hv, hvx⟩ := exists_seq_of_mem_innerLimit hne hx
+  have hw := Function.extend_mem φ (fun k ↦ (hu k).1) hv
+  have hwx : Tendsto (Function.extend φ u v) atTop (𝓝 x) := by
+    rw [← Nat.cofinite_eq_atTop] at hux hvx ⊢
+    exact hux.extend_cofinite_of_tendsto φ hvx
+  refine hB.mem_of_tendsto ((hg _ hw hwx).comp hφ.tendsto_atTop) (.of_forall fun k ↦ ?_)
+  rw [Function.comp_apply, hφ.injective.extend_apply]
+  exact (hu k).2
+
+/-- A sequential limit of maps on varying domains is continuous on any part of the inner
+limit where the convergence holds along every convergent choice of points. -/
+theorem continuousOn_of_tendsto_on_innerLimit [FirstCountableTopology X] [RegularSpace Y]
+    (hne : ∀ n, (A n).Nonempty) (hD : D ⊆ innerLimit atTop A) {f : X → Y}
+    (hg : ∀ x ∈ D, ∀ u : ℕ → X, (∀ n, u n ∈ A n) → Tendsto u atTop (𝓝 x) →
+      Tendsto (fun n ↦ g n (u n)) atTop (𝓝 (f x))) :
+    ContinuousOn f D := by
+  intro x hx
+  refine (closed_nhds_basis _).tendsto_right_iff.2 fun B hB ↦ ?_
+  -- Outside B, approximating sequences eventually miss its interior.
+  let C := fun n ↦ A n ∩ g n ⁻¹' (interior B)ᶜ
+  have hmiss : x ∉ outerLimit atTop C := fun h ↦
+    mem_of_mem_outerLimit_inter_preimage hne (hD hx) (hg x hx)
+      isOpen_interior.isClosed_compl h (mem_interior_iff_mem_nhds.2 hB.1)
+  filter_upwards [mem_nhdsWithin_of_mem_nhds
+    ((isClosed_outerLimit atTop C).isOpen_compl.mem_nhds hmiss), self_mem_nhdsWithin] with z hz hzD
+  by_contra hzB
+  obtain ⟨u, hu, huz⟩ := exists_seq_of_mem_innerLimit hne (hD hzD)
+  have hout := (hg z hzD u hu huz).eventually (hB.2.isOpen_compl.eventually_mem hzB)
+  exact hz (innerLimit_subset_outerLimit C (mem_innerLimit_of_tendsto
+    (hout.mono fun n hn ↦ ⟨hu n, fun h ↦ hn (interior_subset h)⟩) huz))
+
+end Mapping
 
 /-! ### Kuratowski convergence through outer and inner limits -/
 

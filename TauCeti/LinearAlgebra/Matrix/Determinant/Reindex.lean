@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Reindex
+public import TauCeti.Data.Fin.Sum
 
 /-!
 # Squaring a matrix along a bijection of its index types
@@ -21,6 +23,10 @@ determinant only changes sign, and the inverse, read back as a matrix with rows 
 Reindexing a square matrix `M` along one equivalence `e` on both sides is an algebra isomorphism,
 so it keeps the determinants of `1 - M`, `1 - M ^ k` and `1 + M`.
 
+Two `2 N × N` matrices `U` and `V` give the square matrix with interleaved columns
+`U₀, V₀, U₁, V₁, …`, squared along `TauCeti.finSumFinInterleaveEquiv N`; its determinant is a signed
+sum over the permutations of the rows.
+
 ## Main statements
 
 * `Matrix.det_submatrix_id_symm_eq_sum`: the Leibniz expansion of the determinant as a signed sum
@@ -31,6 +37,7 @@ so it keeps the determinants of `1 - M`, `1 - M ^ k` and `1 + M`.
   with rows `n` and columns `m`, does not depend on `e`.
 * `Matrix.det_one_sub_reindex`, `Matrix.det_one_sub_reindex_pow`, `Matrix.det_one_add_reindex`:
   reindexing keeps `det (1 - M)`, `det (1 - M ^ k)` and `det (1 + M)`.
+* `Matrix.det_fromCols_submatrix_finSumFinInterleaveEquiv`: the determinant of interleaved columns.
 -/
 
 public section
@@ -88,5 +95,20 @@ theorem det_one_sub_reindex_pow [Fintype n] [DecidableEq n] (e : m ≃ n) (M : M
 theorem det_one_add_reindex [Fintype n] [DecidableEq n] (e : m ≃ n) (M : Matrix m m R) :
     (1 + reindex e e M).det = (1 + M).det := by
   rw [← det_reindexAlgEquiv R R e, map_add, map_one, coe_reindexAlgEquiv]
+
+/-- **The determinant of interleaved columns.** For `2 N × N` matrices `U` and `V`, the determinant
+of the `2 N × 2 N` matrix with columns `U₀, V₀, U₁, V₁, …, U_{N-1}, V_{N-1}` is the signed sum over
+permutations of the products `∏ j, U (σ (2 j)) j * V (σ (2 j + 1)) j`. -/
+theorem det_fromCols_submatrix_finSumFinInterleaveEquiv {N : ℕ}
+    (U V : Matrix (Fin (2 * N)) (Fin N) R) :
+    ((fromCols U V).submatrix id (TauCeti.finSumFinInterleaveEquiv N).symm).det =
+      ∑ σ : Equiv.Perm (Fin (2 * N)), ((σ.sign : ℤ) : R) *
+        ∏ j, U (σ (TauCeti.finSumFinInterleaveEquiv N (.inl j))) j *
+          V (σ (TauCeti.finSumFinInterleaveEquiv N (.inr j))) j := by
+  rw [det_apply']
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  rw [← (TauCeti.finSumFinInterleaveEquiv N).prod_comp, Fintype.prod_sum_type,
+    Finset.prod_mul_distrib]
+  simp only [submatrix_apply, id_eq, Equiv.symm_apply_apply, fromCols_apply_inl, fromCols_apply_inr]
 
 end Matrix

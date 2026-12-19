@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.TensorProduct
@@ -154,6 +155,29 @@ theorem riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le
       _ = C := by simp only [b.orthonormal.1, mul_one]
   simpa only [Fintype.card_fin, VectorBundle.finrank_eq ℝ E (TangentSpace I) x] using
     cov.riemannCurvatureNorm_le_of_bound x b hcoeff
+
+variable {cov} in
+/-- In dimension at least two, the full curvature norm bounds the absolute value of a
+prescribed sectional curvature at the point. -/
+theorem HasSectionalCurvatureAt.abs_le_riemannCurvatureNorm
+    [IsContMDiffRiemannianBundle I 2 E (TangentSpace I : M → Type _)]
+    {hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov}
+    {x : M} {k : ℝ}
+    (h : cov.HasSectionalCurvatureAt hcov x k)
+    (hd : 2 ≤ Module.finrank ℝ E) : |k| ≤ cov.riemannCurvatureNorm x := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hdim : 2 ≤ Module.finrank ℝ (TangentSpace I x) := by
+    rwa [VectorBundle.finrank_eq ℝ E (TangentSpace I) x]
+  let i : Fin (Module.finrank ℝ (TangentSpace I x)) := Fin.castLE hdim 0
+  let j : Fin (Module.finrank ℝ (TangentSpace I x)) := Fin.castLE hdim 1
+  have hb : Orthonormal ℝ ![b i, b j] := by
+    convert b.orthonormal.comp (Fin.castLE hdim) (Fin.castLE_injective hdim) using 1
+    funext a
+    fin_cases a <;> rfl
+  have hk := h.sectionalCurvature_eq (b i) (b j) hb.linearIndependent
+  rw [cov.sectionalCurvature_eq_of_orthonormal hcov x (b i) (b j) hb] at hk
+  simpa only [riemannCurvatureTensor_apply, hk, b.norm_eq_one, mul_one] using
+    cov.abs_riemannCurvatureTensor_le x (b i) (b j) (b j) (b i)
 
 variable [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
 

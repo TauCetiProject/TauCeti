@@ -476,8 +476,8 @@ theorem cyclicComplexBasis_repr_cyclicComplex_d_basis (a b : A) (i : {i // orbit
     (cyclicComplexBasis R d hd δ hδ hδδ b).repr
       (((cyclicComplex R d hd δ hδ hδδ).d a b).hom (cyclicComplexBasis R d hd δ hδ hδδ a i)) k =
       cyclicMatrix δ i k := by
-  rw [cyclicComplex_d_basis, map_sum, Finsupp.finsetSum_apply]
-  simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, smul_eq_mul]
+  rw [cyclicComplex_d_basis, map_sum, sum_apply]
+  simp only [map_smul, Module.Basis.repr_self, smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single k (fun c _ hc ↦ by rw [Finsupp.single_eq_of_ne' hc, mul_zero])
     (fun h ↦ (h (Finset.mem_univ k)).elim), Finsupp.single_eq_same, mul_one]
 
@@ -486,6 +486,12 @@ theorem finrank_cyclicComplex_X [Nontrivial R] (a : A) :
     Module.finrank R ((cyclicComplex R d hd δ hδ hδδ).X a) =
       Fintype.card {i // orbitDegree d i = a} :=
   Module.finrank_eq_card_basis (cyclicComplexBasis R d hd δ hδ hδδ a)
+
+/-- The cyclic complex of a Laurent differential whose cyclic matrix vanishes has zero
+differentials. -/
+theorem cyclicComplex_d_eq_zero (h : cyclicMatrix δ = 0) (a b : A) :
+    (cyclicComplex R d hd δ hδ hδδ).d a b = 0 :=
+  gradedMatrixComplex_d_eq_zero h a b
 
 end CyclicComplex
 

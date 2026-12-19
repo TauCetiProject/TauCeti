@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Data.PNat.Basic
 import Mathlib.Tactic.Ring
@@ -68,6 +69,7 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 
 * `TauCeti.limsup_norm_le_of_refinement_bound`: the limiting error of an eventual affine
   error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
+* `TauCeti.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
 -/
 
 public section
@@ -157,6 +159,16 @@ theorem summable_of_norm_succ_le_mul_pow {E : Type*} [SeminormedAddCommGroup E] 
     refine Summable.of_norm_bounded_eventually_nat (g := fun _ ↦ 0) summable_zero ?_
     filter_upwards [Filter.eventually_ge_atTop 2] with n hn
     simpa [add_tsub_cancel_of_le (hj2.trans hn)] using hzero j hj (n - j)
+
+/-- For `0 ≤ η < 1`, `√n ηⁿ → 0`, since `√n ηⁿ ≤ n ηⁿ`. -/
+theorem tendsto_sqrt_mul_pow_of_lt_one {η : ℝ} (hη₀ : 0 ≤ η) (hη : η < 1) :
+    Filter.Tendsto (fun n : ℕ ↦ √(n : ℝ) * η ^ n) Filter.atTop (nhds 0) := by
+  refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
+    (tendsto_self_mul_const_pow_of_lt_one hη₀ hη)
+  gcongr
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hn))
 
 /-- For any shift `c` and `r` with `‖r‖ < 1` in a seminormed ring, the shifted
 polynomial-geometric sequence `(n + c) ^ k * r ^ n` tends to `0`. This is useful for absorbing

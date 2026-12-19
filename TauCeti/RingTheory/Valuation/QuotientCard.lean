@@ -12,6 +12,7 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The order of a principal quotient of a valuation ring
@@ -61,6 +62,11 @@ extension it gives `d_L = i · r · d_K` for the p-ranks.
 * `Valuation.finite_quotient_span_singleton_iff_of_comap`: for a nonzero nonunit `a` such that
   `w.comap f` takes finitely many values in `[w (f a), 1)`, `O_L ⧸ (a)` is finite exactly when the
   residue field of `L` and `i` are finite.
+* `ValuationSubring.finite_Ico_of_finite_quotient`,
+  `ValuationSubring.natCard_quotient_span_singleton`,
+  `ValuationSubring.ncard_Ico_mul_eq_of_natCard_quotient_eq_pow`: the counting results above for
+  a valuation subring `V` and `a ∈ V`, with `e` the number of elements of the interval
+  `Set.Ico (V.valuation a) 1` of the value group.
 
 ## References
 
@@ -354,3 +360,53 @@ theorem finite_quotient_span_singleton_iff_of_comap
 end Comap
 
 end Valuation
+
+namespace ValuationSubring
+
+/-! The forms of the lemmas above for a valuation subring `V` itself, with the interval
+`Set.Ico (V.valuation a) 1` of the value group: `V` is the valuation subring of `V.valuation`, and
+every element of the value group is a value of `V`. -/
+
+variable {K : Type*} [Field K] (V : ValuationSubring K) {a : V}
+
+/-- The principal quotient `V ⧸ (a)`, transported from the valuation subring of `V.valuation`. -/
+private noncomputable def quotientSpanSingletonEquiv (a : V) :
+    (V.valuation.valuationSubring ⧸ Ideal.span {V.valuationSubringValuationEquiv.symm a}) ≃+*
+      (V ⧸ Ideal.span {a}) :=
+  Ideal.quotientEquiv _ _ V.valuationSubringValuationEquiv <| by simp [Ideal.map_span]
+
+/-- If `V ⧸ (a)` is finite, then `V` has only finitely many values in `[|a|, 1)`. -/
+theorem finite_Ico_of_finite_quotient [Finite (V ⧸ Ideal.span {a})] :
+    (Set.Ico (V.valuation a) 1).Finite := by
+  have := Finite.of_equiv _ (V.quotientSpanSingletonEquiv a).symm.toEquiv
+  simpa [V.valuation_surjective.range_eq] using
+    V.valuation.finite_range_inter_Ico_of_finite_quotient
+      (a := V.valuationSubringValuationEquiv.symm a)
+
+/-- **The order of a principal quotient of a valuation subring.** For a nonzero `a ∈ V` such that
+`V` has only finitely many values in `[|a|, 1)`, `Nat.card (V ⧸ (a)) = Nat.card k ^ e`, where `k` is
+the residue field and `e` is the number of these values. When `k` is finite, this is the number of
+elements of `V ⧸ (a)`; when `k` is infinite and `a` is not a unit, both sides are `0`. -/
+theorem natCard_quotient_span_singleton (ha0 : a ≠ 0) (hS : (Set.Ico (V.valuation a) 1).Finite) :
+    Nat.card (V ⧸ Ideal.span {a}) =
+      Nat.card (ResidueField V) ^ (Set.Ico (V.valuation a) 1).ncard := by
+  have hc := V.valuation.natCard_quotient_span_singleton
+    (a := V.valuationSubringValuationEquiv.symm a) (by simpa using ha0)
+    (by simpa [V.valuation_surjective.range_eq] using hS)
+  rw [Nat.card_congr (V.quotientSpanSingletonEquiv a).toEquiv,
+    Nat.card_congr (ResidueField.mapEquiv V.valuationSubringValuationEquiv).toEquiv] at hc
+  simpa [V.valuation_surjective.range_eq] using hc
+
+/-- **`d = e · f`.** If `V ⧸ (a)` has `q ^ d` elements and the residue field has `q ^ f`
+elements, with `1 < q`, then `e * f = d`, where `e` is the number of values of `V` in
+`[|a|, 1)`. -/
+theorem ncard_Ico_mul_eq_of_natCard_quotient_eq_pow (ha0 : a ≠ 0) {q d f : ℕ} (hq : 1 < q)
+    (hd : Nat.card (V ⧸ Ideal.span {a}) = q ^ d) (hf : Nat.card (ResidueField V) = q ^ f) :
+    (Set.Ico (V.valuation a) 1).ncard * f = d := by
+  rw [← Nat.card_congr (V.quotientSpanSingletonEquiv a).toEquiv] at hd
+  rw [← Nat.card_congr (ResidueField.mapEquiv V.valuationSubringValuationEquiv).toEquiv] at hf
+  simpa [V.valuation_surjective.range_eq] using
+    V.valuation.ncard_range_inter_Ico_mul_eq_of_natCard_quotient_eq_pow
+      (a := V.valuationSubringValuationEquiv.symm a) (by simpa using ha0) hq hd hf
+
+end ValuationSubring

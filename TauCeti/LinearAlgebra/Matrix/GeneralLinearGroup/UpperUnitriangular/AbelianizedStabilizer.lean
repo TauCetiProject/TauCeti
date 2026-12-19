@@ -59,6 +59,18 @@ Over a commutative ring this is an `R`-linear representation of `A` on the coord
 (`TauCeti.UpperUnitriangularGroup.stabilizerRep`); `B` itself is only an abelian group, and the
 `R`-module structure is that of the coordinates.
 
+Explicitly, `a ∈ A` fixes the coordinates of distance two and acts at distance three by
+
+```text
+(a • b)_{i,i+3} = b_{i,i+3} + aᵢ b_{i+1,i+3} - b_{i,i+2} a_{i+2}.
+```
+
+On the basis vectors `e_kl` this is Harpaz–Wittenberg's action formula (4.2): the adjacent
+generator `e_{i,i+1}(t)` sends `e_kl` to `e_kl + t e_il` if `k = i + 1`, to `e_kl - t e_{k,i+1}` if
+`l = i`, and fixes it otherwise, where an added vector of distance four is read as zero. So the
+basis vectors of distance three are fixed, and the action is nontrivial exactly when `n ≥ 3`
+(for a nontrivial ring), although `B` is abelian.
+
 ## Main declarations
 
 * `TauCeti.UpperUnitriangularGroup.StabilizerPosition`: the positions of distance two or three,
@@ -77,11 +89,20 @@ Over a commutative ring this is an `R`-linear representation of `A` on the coord
 * `TauCeti.UpperUnitriangularGroup.stabilizerRep`: the representation of `A = Rⁿ` on the
   coordinates, and `TauCeti.UpperUnitriangularGroup.stabilizerHom_conjNormal`: it is induced by
   conjugation in `U`.
+* `TauCeti.UpperUnitriangularGroup.stabilizerRep_apply_of_eq_add_two` and
+  `TauCeti.UpperUnitriangularGroup.stabilizerRep_apply_of_eq_add_three`: the coordinates of
+  `a • b` at distance two and three.
+* `TauCeti.UpperUnitriangularGroup.stabilizerRep_ofAdd_single_single_of_eq_succ`,
+  `TauCeti.UpperUnitriangularGroup.stabilizerRep_ofAdd_single_single_of_eq_castSucc` and
+  `TauCeti.UpperUnitriangularGroup.stabilizerRep_ofAdd_single_single_of_ne`: the action of the
+  adjacent generators on the basis vectors.
+* `TauCeti.UpperUnitriangularGroup.stabilizerRep_eq_trivial_iff`: the action is trivial exactly
+  when `n ≤ 2`.
 
 ## References
 
 * Y. Harpaz and O. Wittenberg, *The Massey vanishing conjecture for number fields*, Duke Math. J.
-  172 (2023), §4, p. 12.
+  172 (2023), §4, p. 12, including the action formula (4.2).
 -/
 
 public section
@@ -121,6 +142,12 @@ private def stabilizerPositionEquiv : StabilizerPosition n ≃ Fin (n - 1) ⊕ F
 theorem card_stabilizerPosition : Fintype.card (StabilizerPosition n) = 2 * n - 3 := by
   rw [Fintype.card_congr stabilizerPositionEquiv, Fintype.card_sum, Fintype.card_fin,
     Fintype.card_fin]
+  omega
+
+/-- Every position has distance two or three. -/
+theorem StabilizerPosition.eq_add_two_or_eq_add_three (p : StabilizerPosition n) :
+    (p.val.2 : ℕ) = p.val.1 + 2 ∨ (p.val.2 : ℕ) = p.val.1 + 3 := by
+  have := p.property
   omega
 
 section Ring
@@ -453,6 +480,18 @@ private theorem coe_stabilizerLift_sub_one (b : StabilizerPosition n → R) :
   · rw [unitDiagonalMatrixOfEntries_apply_of_notMem _ _ hij h, Matrix.one_apply_ne hij, sub_zero,
       dite_eq_right h]
 
+/-- The entries of `bandMatrix b` at the positions of distance two and three are the coordinates
+`b`. -/
+private theorem bandMatrix_apply (b : StabilizerPosition n → R) (p : StabilizerPosition n) :
+    bandMatrix b p.val.1 p.val.2 = b p := by
+  rw [bandMatrix, Matrix.of_apply, dite_eq_left p.property]
+
+/-- `bandMatrix b` vanishes below its second superdiagonal. -/
+private theorem vanishesBelow_two_bandMatrix (b : StabilizerPosition n → R) :
+    VanishesBelow 2 (bandMatrix b) :=
+  coe_stabilizerLift_sub_one b ▸
+    (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 (stabilizerLift R b).property
+
 /-- The coordinates of the conjugate of the class with coordinates `b` by an element with adjacent
 entries `a`, written with `X = S - 1` for the sparse lift `S` of `a` and `Y = bandMatrix b`. -/
 private noncomputable def stabilizerAct (a : Fin n → R) (b : StabilizerPosition n → R) :
@@ -488,7 +527,6 @@ private theorem toAdd_stabilizerHom_conjNormal (g : upperUnitriangularGroup (Fin
       stabilizerAct (adjacentHom R n g).toAdd (stabilizerHom R n Q).toAdd := by
   funext p
   have hp : p.val.1 ≠ p.val.2 := Fin.ne_of_val_ne (by omega)
-  have hY' := coe_stabilizerLift_sub_one (stabilizerHom R n Q).toAdd
   -- The matrices `Q - 1` and `bandMatrix` of the coordinates of `Q` agree at distance two.
   have hYY : ∀ k j : Fin (n + 1), (j : ℕ) = k + 2 →
       (((Q : upperUnitriangularGroup (Fin (n + 1)) R) : GL (Fin (n + 1)) R) - 1 :
@@ -497,8 +535,7 @@ private theorem toAdd_stabilizerHom_conjNormal (g : upperUnitriangularGroup (Fin
     rw [Matrix.sub_apply, Matrix.one_apply_ne (Fin.ne_of_val_ne (by omega)), sub_zero, bandMatrix,
       Matrix.of_apply, dite_eq_left (by omega), toAdd_stabilizerHom_apply]
   have hY := (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 Q.property
-  have hY'2 : VanishesBelow 2 (bandMatrix (stabilizerHom R n Q).toAdd) :=
-    hY' ▸ (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 (stabilizerLift R _).property
+  have hY'2 := vanishesBelow_two_bandMatrix (stabilizerHom R n Q).toAdd
   have hconj := conjNormal_sub_one_apply g Q (i := p.val.1) (j := p.val.2) p.property.2
   rw [Matrix.sub_apply, Matrix.one_apply_ne hp, sub_zero] at hconj
   rw [toAdd_stabilizerHom_apply, hconj, stabilizerAct, Matrix.sub_apply, Matrix.add_apply,
@@ -607,6 +644,128 @@ theorem stabilizerHom_conjNormal (g : upperUnitriangularGroup (Fin (n + 1)) R)
     stabilizerHom R n (MulAut.conjNormal g Q) =
       Multiplicative.ofAdd (stabilizerRep R n (adjacentHom R n g) (stabilizerHom R n Q).toAdd) := by
   rw [stabilizerRep_apply_eq_stabilizerAct, ← toAdd_stabilizerHom_conjNormal, ofAdd_toAdd]
+
+/-! ### The action formula -/
+
+/-- The coordinates of distance two are fixed by the action of `A`. -/
+@[simp]
+theorem stabilizerRep_apply_of_eq_add_two (a : Multiplicative (Fin n → R))
+    (b : StabilizerPosition n → R) {p : StabilizerPosition n}
+    (hp : (p.val.2 : ℕ) = p.val.1 + 2) : stabilizerRep R n a b p = b p := by
+  have hX := vanishesBelow_one_sub_one (sparseLift R a.toAdd)
+  have hY := vanishesBelow_two_bandMatrix b
+  rw [stabilizerRep_apply_eq_stabilizerAct, stabilizerAct, Matrix.sub_apply,
+    (hX.mul hY).apply_eq_zero (by omega), (hY.mul hX).apply_eq_zero (by omega)]
+  simp
+
+/-- **The action formula at distance three.** For `a ∈ A` and coordinates `b`, the coordinate of
+`a • b` at a position `(i, i + 3)` is `b_{i,i+3} + aᵢ b_{i+1,i+3} - b_{i,i+2} a_{i+2}`. -/
+theorem stabilizerRep_apply_of_eq_add_three (a : Multiplicative (Fin n → R))
+    (b : StabilizerPosition n → R) {p : StabilizerPosition n}
+    (hp : (p.val.2 : ℕ) = p.val.1 + 3) :
+    stabilizerRep R n a b p = b p +
+      a.toAdd ⟨p.val.1, by have := p.val.2.isLt; omega⟩ *
+        b ⟨(⟨p.val.1 + 1, by have := p.val.2.isLt; omega⟩, p.val.2), by simp only; omega⟩ -
+      b ⟨(p.val.1, ⟨p.val.1 + 2, by have := p.val.2.isLt; omega⟩), by simp only; omega⟩ *
+        a.toAdd ⟨p.val.1 + 2, by have := p.val.2.isLt; omega⟩ := by
+  have hX := vanishesBelow_one_sub_one (sparseLift R a.toAdd)
+  have hY := vanishesBelow_two_bandMatrix b
+  have := p.val.2.isLt
+  rw [stabilizerRep_apply_eq_stabilizerAct, stabilizerAct, Matrix.sub_apply,
+    hX.mul_apply_eq_mul hY (k := ⟨p.val.1 + 1, by omega⟩) rfl (by omega),
+    hY.mul_apply_eq_mul hX (k := ⟨p.val.1 + 2, by omega⟩) rfl (by omega),
+    sparseLift_sub_one_apply _ rfl, sparseLift_sub_one_apply _ (by simp only; omega),
+    bandMatrix_apply b ⟨(⟨p.val.1 + 1, by omega⟩, p.val.2), by simp only; omega⟩,
+    bandMatrix_apply b ⟨(p.val.1, ⟨p.val.1 + 2, by omega⟩), by simp only; omega⟩, add_sub_assoc]
+
+/-- The basis vectors of distance three are fixed by `A`. -/
+@[simp]
+theorem stabilizerRep_single_of_eq_add_three (a : Multiplicative (Fin n → R))
+    {q : StabilizerPosition n} (hq : (q.val.2 : ℕ) = q.val.1 + 3) (c : R) :
+    stabilizerRep R n a (Pi.single q c) = Pi.single q c := by
+  funext p
+  rcases p.eq_add_two_or_eq_add_three with hp | hp
+  · exact stabilizerRep_apply_of_eq_add_two a _ hp
+  rw [stabilizerRep_apply_of_eq_add_three a _ hp]
+  simp only [Pi.single_apply, Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff]
+  split_ifs <;> first | omega | ring
+
+/-- **The action formula, first case.** The adjacent generator `e_{i,i+1}(t)` sends the basis
+vector `e_{i+1,i+3}` to `e_{i+1,i+3} + t e_{i,i+3}`. -/
+theorem stabilizerRep_ofAdd_single_single_of_eq_succ {i : Fin n} (t : R)
+    {q : StabilizerPosition n} (hk : q.val.1 = i.succ) (hq : (q.val.2 : ℕ) = q.val.1 + 2)
+    (c : R) :
+    stabilizerRep R n (Multiplicative.ofAdd (Pi.single i t)) (Pi.single q c) =
+      Pi.single q c +
+        Pi.single ⟨(i.castSucc, q.val.2), by
+          simp only [hq, hk, Fin.val_succ, Fin.val_castSucc]; omega⟩ (t * c) := by
+  funext p
+  rw [Fin.ext_iff, Fin.val_succ] at hk
+  rcases p.eq_add_two_or_eq_add_three with hp | hp
+  · rw [stabilizerRep_apply_of_eq_add_two _ _ hp]
+    simp only [Pi.add_apply, Pi.single_apply, Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff,
+      Fin.val_castSucc]
+    split_ifs <;> first | omega | ring
+  rw [stabilizerRep_apply_of_eq_add_three _ _ hp]
+  simp only [toAdd_ofAdd, Pi.add_apply, Pi.single_apply, Subtype.ext_iff, Prod.ext_iff,
+    Fin.ext_iff, Fin.val_castSucc]
+  split_ifs <;> first | omega | ring
+
+/-- **The action formula, second case.** The adjacent generator `e_{i,i+1}(t)` sends the basis
+vector `e_{i-2,i}` to `e_{i-2,i} - t e_{i-2,i+1}`. -/
+theorem stabilizerRep_ofAdd_single_single_of_eq_castSucc {i : Fin n} (t : R)
+    {q : StabilizerPosition n} (hl : q.val.2 = i.castSucc) (hq : (q.val.2 : ℕ) = q.val.1 + 2)
+    (c : R) :
+    stabilizerRep R n (Multiplicative.ofAdd (Pi.single i t)) (Pi.single q c) =
+      Pi.single q c -
+        Pi.single ⟨(q.val.1, i.succ), by
+          rw [Fin.ext_iff, Fin.val_castSucc] at hl; simp only [Fin.val_succ]; omega⟩
+          (t * c) := by
+  funext p
+  rw [Fin.ext_iff, Fin.val_castSucc] at hl
+  rcases p.eq_add_two_or_eq_add_three with hp | hp
+  · rw [stabilizerRep_apply_of_eq_add_two _ _ hp]
+    simp only [Pi.sub_apply, Pi.single_apply, Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff,
+      Fin.val_succ]
+    split_ifs <;> first | omega | ring
+  rw [stabilizerRep_apply_of_eq_add_three _ _ hp]
+  simp only [toAdd_ofAdd, Pi.sub_apply, Pi.single_apply, Subtype.ext_iff, Prod.ext_iff,
+    Fin.ext_iff, Fin.val_succ]
+  split_ifs <;> first | omega | ring
+
+/-- **The action formula, remaining cases.** The adjacent generator `e_{i,i+1}(t)` fixes every
+basis vector `e_kl` with `k ≠ i + 1` and `l ≠ i`. -/
+@[simp]
+theorem stabilizerRep_ofAdd_single_single_of_ne {i : Fin n} (t : R) {q : StabilizerPosition n}
+    (hk : q.val.1 ≠ i.succ) (hl : q.val.2 ≠ i.castSucc) (c : R) :
+    stabilizerRep R n (Multiplicative.ofAdd (Pi.single i t)) (Pi.single q c) = Pi.single q c := by
+  funext p
+  rw [Ne, Fin.ext_iff, Fin.val_succ] at hk
+  rw [Ne, Fin.ext_iff, Fin.val_castSucc] at hl
+  rcases p.eq_add_two_or_eq_add_three with hp | hp
+  · exact stabilizerRep_apply_of_eq_add_two _ _ hp
+  rw [stabilizerRep_apply_of_eq_add_three _ _ hp]
+  simp only [toAdd_ofAdd, Pi.single_apply, Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff]
+  split_ifs <;> first | omega | ring
+
+/-- The action of `A` on the abelianized stabilizer is trivial exactly when `n ≤ 2`, although the
+abelianized stabilizer is abelian: for `n ≥ 3` the generator `e₀₁(1)` sends `e₁₃` to
+`e₁₃ + e₀₃`. -/
+@[simp]
+theorem stabilizerRep_eq_trivial_iff [Nontrivial R] :
+    stabilizerRep R n = Representation.trivial R _ _ ↔ n ≤ 2 := by
+  refine ⟨fun h ↦ ?_, fun hn ↦ ?_⟩
+  · by_contra! hn
+    have key := stabilizerRep_ofAdd_single_single_of_eq_succ (n := n) (i := ⟨0, by omega⟩) (1 : R)
+      (q := ⟨(⟨1, by omega⟩, ⟨3, by omega⟩), by simp⟩) rfl rfl 1
+    rw [h, Representation.trivial_apply, left_eq_add, mul_one] at key
+    exact one_ne_zero ((Pi.single_eq_same _ _).symm.trans (congrFun key _))
+  · refine MonoidHom.ext fun a ↦ LinearMap.ext fun b ↦ funext fun p ↦ ?_
+    rw [Representation.trivial_apply]
+    refine stabilizerRep_apply_of_eq_add_two _ _ ?_
+    have := p.property
+    have := p.val.2.isLt
+    omega
 
 end CommRing
 

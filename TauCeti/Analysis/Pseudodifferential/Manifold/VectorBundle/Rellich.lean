@@ -342,10 +342,8 @@ theorem IsSectionClassicalElliptic.finiteDimensional_ker_of_isFormalAdjoint
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
     FiniteDimensional ℂ (LinearMap.ker Q) :=
-  ((isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hG hG' hP (.of_compactSpace Q) hPQ).2
-    hPe).finiteDimensional_ker
-    (mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hG hG' hP
-      (.of_compactSpace Q) hPQ)
+  have ⟨hQ, hQe⟩ := mem_and_isSectionClassicalElliptic_of_isFormalAdjoint hμ hG hG' hP hPe hPQ
+  hQe.finiteDimensional_ker hQ
 
 end IsFormalAdjoint
 
