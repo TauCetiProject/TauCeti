@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.Analysis.Matrix.TridiagonalToeplitz
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.SineProgressionSum
 public import TauCeti.RepresentationTheory.ModularData.Verlinde
 
 /-!
@@ -38,6 +39,8 @@ diagonal entries `θ a⁻¹`.
 * `TauCeti.QuantumGroupModularData.normalizedS_square`: `S * S = 1`. Equivalently, the discrete
   sine vectors are orthogonal with squared norm `(k + 2) / 2`.
 * `TauCeti.QuantumGroupModularData.normalizedS_im`: the entries of `normalizedS k` are real.
+* `TauCeti.QuantumGroupModularData.normalizedS_dotProduct_self_star`: every row of
+  `normalizedS k` has norm `1`.
 * `TauCeti.QuantumGroupModularData.normalizedS_zero_re_pos`,
   `TauCeti.QuantumGroupModularData.normalizedS_zero_ne_zero`: the entries of the unit row have
   positive real part, so in particular they are nonzero.
@@ -59,7 +62,8 @@ diagonal entries `θ a⁻¹`.
 ## Implementation notes
 
 The fusion rule rests on the identity
-`sin x * ∑ j < n, sin ((d + 2 j + 1) x) = sin (n x) * sin ((n + d) x)` (`Real.sin_mul_sum_sin`):
+`sin x * ∑ j < n, sin ((d + 2 j + 1) x) = sin (n x) * sin ((n + d) x)`
+(`Real.sin_mul_sum_sin_add_two_mul`):
 for `a + b ≤ k` the progression is the untruncated Clebsch–Gordan range, and otherwise its end
 points are the reflections `ℓ - (a + 1)` and `ℓ - (b + 1)`, at which `sin (ℓ x) = 0` changes the
 sines only by the sign `-cos (ℓ x) = ±1`. Orthogonality of the sine vectors then gives the
@@ -162,6 +166,21 @@ theorem normalizedS_square (k : ℕ) :
 theorem normalizedS_im (k : ℕ) (a b : Labels k) : (normalizedS k a b).im = 0 := by
   rw [normalizedS_apply, Complex.ofReal_im]
 
+/-- The entries of the normalized sine matrix are self-conjugate. -/
+theorem star_normalizedS_apply (k : ℕ) (a b : Labels k) :
+    star (normalizedS k a b) = normalizedS k a b :=
+  Complex.conj_eq_iff_im.2 (normalizedS_im k a b)
+
+/-- Every row of the normalized sine matrix has norm `1`,
+`normalizedS k a ⬝ᵥ star (normalizedS k a) = 1`. -/
+theorem normalizedS_dotProduct_self_star (k : ℕ) (a : Labels k) :
+    normalizedS k a ⬝ᵥ star (normalizedS k a) = 1 := by
+  have h := congrFun (congrFun (normalizedS_square k) a) a
+  rw [Matrix.mul_apply, Matrix.one_apply_eq] at h
+  rw [dotProduct, ← h]
+  exact Finset.sum_congr rfl fun l _ ↦ by
+    rw [Pi.star_apply, star_normalizedS_apply, (isSymm_normalizedS k).apply l a]
+
 /-- The entries of the unit row of the normalized sine matrix have positive real part. -/
 theorem normalizedS_zero_re_pos (k : ℕ) (b : Labels k) : 0 < (normalizedS k 0 b).re := by
   have hb := pi_mul_succ_div_succ_mem_Ioo b
@@ -261,9 +280,11 @@ theorem sum_fusionCoefficient_smul {M : Type*} [AddCommMonoid M] (k : ℕ) (a b 
   let P : ℕ → Prop := fun c ↦ Nat.dist a.val b.val ≤ c ∧
     c ≤ min (a.val + b.val) (2 * k - a.val - b.val) ∧ Even (a.val + b.val + c)
   have h (c : Labels k) : fusionCoefficient k a b c • f c.val = if P c.val then f c.val else 0 := by
-    by_cases hc : P c.val
-    · simp [hc, fusionCoefficient_eq_one_iff.2 hc]
-    · simp [hc, fusionCoefficient_eq_zero_iff.2 hc]
+    -- `P c.val` is the right-hand side of `fusionAllowed_iff`.
+    have hc : FusionAllowed k a b c ↔ P c.val := fusionAllowed_iff k a b c
+    by_cases h' : P c.val
+    · simp [fusionCoefficient_eq_one_iff.2 (hc.2 h'), h']
+    · simp [fusionCoefficient_eq_zero_iff.2 (mt hc.1 h'), h']
   simp_rw [h]
   rw [Fin.sum_univ_eq_sum_range (fun c ↦ if P c then f c else 0), ← Finset.sum_filter]
   have ha := a.isLt
@@ -272,20 +293,6 @@ theorem sum_fusionCoefficient_smul {M : Type*} [AddCommMonoid M] (k : ℕ) (a b 
   refine Finset.sum_nbij' (fun j ↦ Nat.dist a.val b.val + 2 * j)
     (fun c ↦ (c - Nat.dist a.val b.val) / 2) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
     simp only [Finset.mem_range, Finset.mem_filter, P, Nat.even_iff, Nat.dist] <;> omega
-
-/-- `sin x * ∑ j < n, sin ((d + 2 j + 1) x) = sin (n x) * sin ((n + d) x)`. -/
-private theorem sin_mul_sum_sin_add_two_mul (x : ℝ) (d n : ℕ) :
-    sin x * ∑ j ∈ Finset.range n, sin ((((d + 2 * j : ℕ) : ℝ) + 1) * x) =
-      sin ((n : ℝ) * x) * sin (((n + d : ℕ) : ℝ) * x) := by
-  have h := sin_mul_sum_sin n (2 * x) (((d : ℝ) + 1) * x)
-  rw [mul_div_cancel_left₀ x two_ne_zero] at h
-  convert h using 3
-  · congr 1
-    push_cast
-    ring
-  · ring
-  · push_cast
-    ring
 
 /-- The truncated Clebsch–Gordan rule for `U a (x) = sin ((a + 1) x) / sin x`: at every `x` with
 `sin ((k + 2) x) = 0`, `U a (x) * U b (x) = ∑ c, N a b c * U c (x)`, stated without division. -/
@@ -372,18 +379,10 @@ theorem sum_normalizedS_mul_div_eq_fusionCoefficient (k : ℕ) (a b c : Labels k
 type-A1 fusion multiplicities. -/
 theorem verlinde_normalizedS (k : ℕ) (a b c : Labels k) :
     (normalizedS k).verlinde 0 a b c = fusionCoefficient k a b c := by
-  have hstar (i j : Labels k) : star (normalizedS k i j) = normalizedS k i j :=
-    Complex.conj_eq_iff_im.2 (normalizedS_im k i j)
-  have hδ : normalizedS k 0 ⬝ᵥ star (normalizedS k 0) = 1 := by
-    have h := congrFun (congrFun (normalizedS_square k) 0) 0
-    rw [Matrix.mul_apply, Matrix.one_apply_eq] at h
-    rw [dotProduct, ← h]
-    exact Finset.sum_congr rfl fun l _ ↦ by
-      rw [Pi.star_apply, hstar, (isSymm_normalizedS k).apply l 0]
-  rw [Matrix.verlinde_def, hδ, inv_one, one_mul,
+  rw [Matrix.verlinde_def, normalizedS_dotProduct_self_star, inv_one, one_mul,
     ← sum_normalizedS_mul_div_eq_fusionCoefficient]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [hstar, (isSymm_normalizedS k).apply a l, (isSymm_normalizedS k).apply b l,
+  rw [star_normalizedS_apply, (isSymm_normalizedS k).apply a l, (isSymm_normalizedS k).apply b l,
     (isSymm_normalizedS k).apply c l]
 
 end TauCeti.QuantumGroupModularData
