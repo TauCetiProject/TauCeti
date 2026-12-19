@@ -60,4 +60,7 @@ theorem HasDerivWithinAt.exists_norm_add_norm_le_mul_norm_sub_of_not_sameRay
     dsimp only [C₀]
     nlinarith [norm_nonneg v₁, norm_nonneg v₂, sub_nonneg.2 hs.1, sub_nonneg.2 ht.1]
   rw [div_mul_eq_mul_div, le_div_iff₀ hm]
-  nlinarith
+  calc
+    _ ≤ (C₀ * ((s - x₁) + (t - x₂))) * m := mul_le_mul_of_nonneg_right hup hm.le
+    _ = (2 * C₀) * (m / 2 * ((s - x₁) + (t - x₂))) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hlow (mul_nonneg two_pos.le hC₀.le)
