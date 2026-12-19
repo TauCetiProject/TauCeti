@@ -49,6 +49,8 @@ Frobenius distance `sqDist` (`TauCeti.exists_isMinOn_sqDist_hasTensorTrain`).
   distances.
 * `TauCeti.cutApply_one`, `TauCeti.cutApply_cutApply`: `cutApply` is an action of the matrix
   monoid.
+* `TauCeti.exists_cutUnfold_cutApply_eq_mul`: acting on the row side of a cut `j ≤ k` acts on
+  the unfolding at the cut `k` by left multiplication.
 * `TauCeti.HasTensorTrain.rank_cutUnfold_le`: the unfolding of a tensor train at the cut `k` has
   rank at most `r k`.
 * `TauCeti.hasTensorTrain_iff_cutRank_le`: tensor-train ranks are cut ranks.
@@ -239,6 +241,42 @@ theorem cutApply_cutApply [NonUnitalSemiring F] (T : (∀ i, Fin (n i)) → F) (
       (∀ j : {j : Fin d // j.val < k}, Fin (n j.val)) F) :
     cutApply (cutApply T k N) k M = cutApply T k (M * N) :=
   cutUnfold_injective k <| by simp only [cutUnfold_cutApply, Matrix.mul_assoc]
+
+/-- Acting by a matrix on the row side of a cut `j ≤ k` acts on the unfolding at the cut `k` by
+left multiplication with some matrix: the modes `j, …, k - 1` are row modes of both cuts and are
+left untouched. -/
+theorem exists_cutUnfold_cutApply_eq_mul [NonUnitalNonAssocSemiring F]
+    (T : (∀ i, Fin (n i)) → F) {j k : ℕ} (hjk : j ≤ k)
+    (M : Matrix (∀ i : {i : Fin d // i.val < j}, Fin (n i.val))
+      (∀ i : {i : Fin d // i.val < j}, Fin (n i.val)) F) :
+    ∃ N : Matrix (∀ i : {i : Fin d // i.val < k}, Fin (n i.val))
+        (∀ i : {i : Fin d // i.val < k}, Fin (n i.val)) F,
+      cutUnfold (cutApply T j M) k = N * cutUnfold T k := by
+  classical
+  -- The row index at the cut `k` that is `c` on the modes `i < j` and `a` on the others.
+  let glue (c : ∀ i : {i : Fin d // i.val < j}, Fin (n i.val))
+      (a : ∀ i : {i : Fin d // i.val < k}, Fin (n i.val)) :
+      ∀ i : {i : Fin d // i.val < k}, Fin (n i.val) :=
+    fun i ↦ if h : i.val.val < j then c ⟨i.val, h⟩ else a i
+  let restrict (a : ∀ i : {i : Fin d // i.val < k}, Fin (n i.val)) :
+      ∀ i : {i : Fin d // i.val < j}, Fin (n i.val) :=
+    fun i ↦ a ⟨i.val, i.property.trans_le hjk⟩
+  refine ⟨of fun a a' ↦ ∑ c, if a' = glue c a then M (restrict a) c else 0, ?_⟩
+  ext a b
+  simp only [Matrix.mul_apply, of_apply, Finset.sum_mul, ite_mul, zero_mul]
+  rw [Finset.sum_comm]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, cutUnfold_eq_cutMerge, cutApply_def]
+  refine Finset.sum_congr rfl fun c _ ↦ congrArg₂ _ (congrArg₂ M ?_ rfl) (congrArg T ?_)
+  · exact funext fun i ↦ cutMerge_of_lt _ _ (i.property.trans_le hjk)
+  · funext i
+    by_cases hij : i.val < j
+    · rw [cutMerge_of_lt _ _ (hij.trans_le hjk)]
+      simp [glue, hij]
+    · simp only [hij, ↓reduceDIte]
+      by_cases hik : i.val < k
+      · rw [cutMerge_of_lt _ _ hik, cutMerge_of_lt _ _ hik]
+        simp [glue, hij]
+      · rw [cutMerge_of_le _ _ (Nat.le_of_not_gt hik), cutMerge_of_le _ _ (Nat.le_of_not_gt hik)]
 
 end CutUnfold
 
