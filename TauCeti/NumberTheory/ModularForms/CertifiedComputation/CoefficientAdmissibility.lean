@@ -5,7 +5,6 @@ Authors: Jin-Cheng Guu
 -/
 module
 public import TauCeti.Analysis.Complex.Basic
-public import Mathlib.Tactic.Linarith
 /-!
 # Certificates for integer-indexed complex coefficient families
 
@@ -23,6 +22,41 @@ is asserted.
 -/
 public section
 namespace TauCeti
+
+/-- Sign data for complex coefficient families, with no integrality witnesses.
+The inclusive prefix supplies only nonnegative real parts; the tail bounds control the
+whole error. No reality, cutoff existence or analytic expansion is asserted. -/
+structure ComplexCoefficientSignCertificate {ι : Type*} (c : ι → ℤ → ℂ) where
+  /-- Componentwise lower support bound. -/
+  lower : ι → ℤ
+  /-- Last index of the inclusive prefix. -/
+  cutoff : ι → ℤ
+  /-- Main term on the tail. -/
+  main : ∀ i n, cutoff i < n → ℝ
+  /-- Bound for the whole error on the tail. -/
+  error : ∀ i n, cutoff i < n → ℝ
+  /-- Vanishing below the support bound. -/
+  eq_zero_of_lt_lower : ∀ i n, n < lower i → c i n = 0
+  /-- Sign witnesses on the inclusive prefix. -/
+  prefix_re_nonneg : ∀ i n, lower i ≤ n → n ≤ cutoff i → 0 ≤ (c i n).re
+  /-- The main-term approximation bounds the whole error. -/
+  tail_norm_sub_main_le_error : ∀ i n (hn : cutoff i < n),
+    ‖c i n - (main i n hn : ℂ)‖ ≤ error i n hn
+  /-- Main-term domination holds at every tail index. -/
+  tail_error_le_main : ∀ i n (hn : cutoff i < n), error i n hn ≤ main i n hn
+
+/-- Sign data alone give nonnegative real parts at all integer indices. -/
+theorem ComplexCoefficientSignCertificate.forall_re_nonneg {ι : Type*}
+    {c : ι → ℤ → ℂ} (s : ComplexCoefficientSignCertificate c) :
+    ∀ i n, 0 ≤ (c i n).re := by
+  intro i n
+  by_cases hc : n ≤ s.cutoff i
+  · by_cases hl : n < s.lower i
+    · simp [s.eq_zero_of_lt_lower i n hl]
+    exact s.prefix_re_nonneg i n (le_of_not_gt hl) hc
+  exact Complex.re_nonneg_of_norm_sub_ofReal_le
+    ((s.tail_norm_sub_main_le_error i n (lt_of_not_ge hc)).trans
+      (s.tail_error_le_main i n (lt_of_not_ge hc)))
 
 /-- Natural-valued coefficients are certified by zeros below `lower`, natural witnesses
 on the inclusive prefix, and integer-valued tails with dominating main terms.
@@ -47,6 +81,22 @@ structure ComplexCoefficientTailCertificate {ι : Type*} (c : ι → ℤ → ℂ
     ‖c i n - (main i n hn : ℂ)‖ ≤ error i n hn
   /-- The grouped main term dominates the certified error at every later index. -/
   tail_error_le_main : ∀ i n (hn : cutoff i < n), error i n hn ≤ main i n hn
+
+/-- Forget integer/natural witnesses while retaining the original certificate API. -/
+def ComplexCoefficientTailCertificate.toSignCertificate {ι : Type*}
+    {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
+    ComplexCoefficientSignCertificate c where
+  lower := s.lower
+  cutoff := s.cutoff
+  main := s.main
+  error := s.error
+  eq_zero_of_lt_lower := s.eq_zero_of_lt_lower
+  prefix_re_nonneg := by
+    intro i n hl hc
+    obtain ⟨a, ha⟩ := s.prefix_exists_natCast i n hl hc
+    simp [ha]
+  tail_norm_sub_main_le_error := s.tail_norm_sub_main_le_error
+  tail_error_le_main := s.tail_error_le_main
 
 /-- Finite groups of remainders produce a bound for the whole tail error. -/
 def ComplexCoefficientTailCertificate.ofGroupedRemainders {ι κ : Type*}
@@ -89,16 +139,8 @@ theorem ComplexCoefficientTailCertificate.forall_exists_intCast_eq {ι : Type*}
 /-- Every coefficient of `c` has nonnegative real part. -/
 theorem ComplexCoefficientTailCertificate.forall_re_nonneg {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
-    ∀ i n, 0 ≤ (c i n).re := by
-  intro i n
-  by_cases hc : n ≤ s.cutoff i
-  · by_cases hl : n < s.lower i
-    · simp [s.eq_zero_of_lt_lower i n hl]
-    obtain ⟨a, ha⟩ := s.prefix_exists_natCast i n (le_of_not_gt hl) hc
-    simp [ha]
-  exact Complex.re_nonneg_of_norm_sub_ofReal_le
-    ((s.tail_norm_sub_main_le_error i n (lt_of_not_ge hc)).trans
-      (s.tail_error_le_main i n (lt_of_not_ge hc)))
+    ∀ i n, 0 ≤ (c i n).re :=
+  s.toSignCertificate.forall_re_nonneg
 /-- Every coefficient of `c` is the cast of a natural number. -/
 theorem ComplexCoefficientTailCertificate.forall_exists_natCast_eq {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
