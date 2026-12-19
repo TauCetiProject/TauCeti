@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.LineBundle
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ChartCoefficients
 public import TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
@@ -173,14 +171,6 @@ theorem totalSpaceChart_chart_coord {s : Π x, V x} {i : Fin A.n} {x : M} (hx : 
   rw [A.coord_chart s hx]
   exact A.totalSpaceChart_chart_triv (y := ⟨x, s x⟩) hx
 
-omit [∀ x, AddCommGroup (V x)] in
-/-- The inverse of chart `j` carries the overlap of charts `i` and `j` into the base sets of the
-trivializations of both charts. -/
-theorem symm_mem_baseSet_inter_of_mem_overlap {i j : Fin A.n} {y : ℂ} (hy : y ∈ A.overlap i j) :
-    (A.chart j).symm y ∈ (A.triv i).baseSet ∩ (A.triv j).baseSet :=
-  ⟨A.dom_subset_baseSet i (A.symm_mem_dom_of_mem_overlap hy).1,
-    A.dom_subset_baseSet j (A.symm_mem_dom_of_mem_overlap hy).2⟩
-
 end Chart
 
 section CoordChange
@@ -265,34 +255,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(
   [FiberBundle ℂ V] [VectorBundle ℝ ℂ V] [VectorBundle ℂ ℂ V]
   [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M ℂ V)
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-
-omit [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
-  [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] in
-/-- On the image of chart `i`, the reading of a `(0,1)`-form with values in a line bundle with model
-fibre `ℂ` is complex antilinear: `θᵢ ξ = conj ξ * θᵢ 1`. -/
-theorem coord_tangentHom_apply_eq_conj_mul {θ : Π x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-    {i : Fin A.n} {y : ℂ} (hy : y ∈ A.image i)
-    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ ((A.chart i).symm y))) (ξ : ℂ) :
-    A.tangentHom.coord i θ y ξ = conj ξ * A.tangentHom.coord i θ y 1 := by
-  set L := A.tangentHom.coord i θ y
-  have hL : complexAntilinearPartL L = L :=
-    ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2
-      ((A.isZeroOneForm_iff_coord_tangentHom i θ hy).1 hθ)
-  -- For the real linear map `L`, the conjugate Wirtinger derivative at `0` is its antilinear part.
-  have h := conjWirtingerDeriv_apply_eq_conj_smul_apply_one (f := ⇑L) 0 ξ
-  rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL,
-    conjWirtingerDeriv_apply_eq_complexAntilinearPartL, L.fderiv, hL, smul_eq_mul] at h
-  exact h
-
-/-- In chart `i` of a finite bundle atlas, the zeroth-order term of a real Cauchy–Riemann operator
-takes values in the complex antilinear forms: on the chart image,
-`Zᵢ v ξ = conj ξ * Zᵢ v 1`. -/
-theorem chartZeroOrder_apply_apply_eq_conj_mul
-    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D) {i : Fin A.n} {z : ℂ}
-    (hz : z ∈ A.image i) (v ξ : ℂ) :
-    A.chartZeroOrder D i z v ξ = conj ξ * A.chartZeroOrder D i z v 1 := by
-  rw [A.chartZeroOrder_apply_eq_coord_tangentHom hD hz]
-  exact A.coord_tangentHom_apply_eq_conj_mul hz (hD.isZeroOneForm _ _) ξ
 
 /-- **The coefficients change as those of a real Cauchy–Riemann operator**, written with the
 coordinate change `h` from the trivialization of chart `i` to that of chart `j`, read in chart `j`
@@ -445,49 +407,6 @@ theorem isNormalModelAtlas_totalSpaceChart
         (mem_prod.2 ⟨hz, mem_univ p'.2⟩)] with p'' hp''
       exact A.totalSpaceChart_transition_mul hp''.1
 
-omit [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [VectorBundle ℂ ℂ V] in
-/-- **Smooth coefficients of the zeroth-order term.** For a smooth real Cauchy–Riemann operator,
-there are smooth functions `ν i`, `μ i` on `ℂ` with which, on the image of chart `i`, the
-zeroth-order term of chart `i` evaluated at `1` reads `Zᵢ v 1 = ν i z * v + μ i z * conj v`. -/
-theorem exists_contDiff_chartZeroOrder_apply_one_eq
-    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
-    (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ) :
-    ∃ ν μ : Fin A.n → ℂ → ℂ, (∀ i, ContDiff ℝ ∞ (ν i) ∧ ContDiff ℝ ∞ (μ i)) ∧
-      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v := by
-  have := A.t2Space
-  -- In each chart, a cutoff equal to `1` near the closure of the chart image, supported where the
-  -- zeroth-order term is smooth.
-  have hU (i : Fin A.n) : IsOpen ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :=
-    (A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet
-  choose θ hθ hθ1 _ hθs _ using fun i ↦
-    (A.isCompact_closure_image i).exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, ℂ) (hU i)
-      (A.closure_image_subset_target_inter_preimage_baseSet i)
-  have hZ (i : Fin A.n) (v : ℂ) : ContDiffOn ℝ ∞ (fun z ↦ A.chartZeroOrder D i z v 1)
-      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) :=
-    ((A.contDiffOn_chartZeroOrder_of_univ hD hDs i).clm_apply contDiffOn_const).clm_apply
-      contDiffOn_const
-  let F (i : Fin A.n) (z : ℂ) : ℂ :=
-    (A.chartZeroOrder D i z 1 1 - I * A.chartZeroOrder D i z I 1) / 2
-  let G (i : Fin A.n) (z : ℂ) : ℂ :=
-    (A.chartZeroOrder D i z 1 1 + I * A.chartZeroOrder D i z I 1) / 2
-  have hcut (i : Fin A.n) {H : ℂ → ℂ}
-      (hH : ContDiffOn ℝ ∞ H ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet)) :
-      ContDiff ℝ ∞ fun z ↦ θ i z • H z :=
-    (((contMDiff_iff_contDiff.1 (hθ i)).contDiffOn).smul hH).contDiff_of_tsupport_subset (hU i)
-      ((tsupport_smul_subset_left (θ i) H).trans (hθs i))
-  refine ⟨fun i z ↦ θ i z • F i z, fun i z ↦ θ i z • G i z, fun i ↦ ⟨hcut i ?_, hcut i ?_⟩,
-    fun i z hz v ↦ ?_⟩
-  · exact (((hZ i 1).sub (contDiffOn_const.mul (hZ i I))).div_const 2)
-  · exact (((hZ i 1).add (contDiffOn_const.mul (hZ i I))).div_const 2)
-  · have h1 : θ i z = 1 := (hθ1 i).self_of_nhdsSet z (subset_closure hz)
-    simp only [h1, one_smul, F, G]
-    -- The real linear map `v ↦ Zᵢ v 1` is the sum of its complex linear and antilinear parts.
-    set L := (A.chartZeroOrder D i z).flip 1
-    have hL := congrArg (· v) (fderiv_eq_wirtingerPartsCLM (⇑L) 0)
-    simp only [L.fderiv, wirtingerPartsCLM_apply, wirtingerDeriv_apply, conjWirtingerDeriv_apply,
-      smul_eq_mul, mul_one, L, ContinuousLinearMap.flip_apply] at hL
-    linear_combination hL
-
 /-- **Holomorphic sections in a bundle chart are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, let `s` be a
 section of `V` differentiable at a point `x` of the domain of chart `i`. The section written in the bundle chart
@@ -558,17 +477,8 @@ theorem isPseudoholomorphicAt_section_iff
   obtain ⟨i, hx⟩ := A.exists_mem_dom x
   have hsrc := A.dom_subset_chart_source i hx
   -- The chart `i` is holomorphic at `x`, and its inverse at the chart point.
-  have hc : IsPseudoholomorphicAt (ofComplexManifold ℂ M)
-      (AlmostComplexStructure.ofComplexModule ℂ).constSmooth (A.chart i) x := by
-    rw [← ofComplexManifold_self_eq_constSmooth, isPseudoholomorphicAt_ofComplexManifold_iff]
-    exact ((contMDiffOn_chart (I := 𝓘(ℂ, ℂ)) (n := ∞)).contMDiffAt
-      ((A.chart i).open_source.mem_nhds hsrc)).mdifferentiableAt (by simp)
-  have hcs : IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth
-      (ofComplexManifold ℂ M) (A.chart i).symm (A.chart i x) := by
-    rw [← ofComplexManifold_self_eq_constSmooth, isPseudoholomorphicAt_ofComplexManifold_iff]
-    exact ((contMDiffOn_chart_symm (I := 𝓘(ℂ, ℂ)) (n := ∞)).contMDiffAt
-      ((A.chart i).open_target.mem_nhds ((A.chart i).map_source hsrc))).mdifferentiableAt
-        (by simp)
+  have hc := isPseudoholomorphicAt_chartAt hsrc
+  have hcs := isPseudoholomorphicAt_chartAt_symm ((A.chart i).map_source hsrc)
   rw [← A.isPseudoholomorphicAt_totalSpaceChart_coord_iff hD hνμ hZ hs hx]
   constructor
   · -- Near the chart point, the section read in chart `i` is the graph composed with the inverse

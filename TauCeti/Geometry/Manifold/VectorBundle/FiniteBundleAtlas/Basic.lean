@@ -326,6 +326,14 @@ theorem symm_mem_dom_of_mem_overlap {i i' : Fin A.n} {y : E} (hy : y ∈ A.overl
   obtain ⟨x, hx, rfl⟩ := hy
   rwa [(A.chart i').left_inv (A.dom_subset_chart_source i' hx.2)]
 
+/-- The inverse of chart `i'` carries the overlap of charts `i` and `i'` into the base sets of the
+trivializations of both charts. -/
+theorem symm_mem_baseSet_inter_of_mem_overlap {i i' : Fin A.n} {y : E}
+    (hy : y ∈ A.overlap i i') :
+    (A.chart i').symm y ∈ (A.triv i).baseSet ∩ (A.triv i').baseSet :=
+  ⟨A.dom_subset_baseSet i (A.symm_mem_dom_of_mem_overlap hy).1,
+    A.dom_subset_baseSet i' (A.symm_mem_dom_of_mem_overlap hy).2⟩
+
 /-- A section read in chart `i`: its coordinates in the trivialization of chart `i`, as a function
 on the model space of `M`. -/
 def coord (i : Fin A.n) (s : ∀ x, V x) (y : E) : F :=
@@ -852,10 +860,13 @@ theorem overlap_subset_extChartAt_symm_trans_source {𝕜 : Type*} [Nontrivially
   exact ⟨(A.chart i').map_source hx', by
     rw [(A.chart i').left_inv hx']; exact A.dom_subset_chart_source i hx.1⟩
 
-/-- Chart transitions of a `Cⁿ` manifold are `Cⁿ` on the overlap of the chart domains. -/
-theorem contDiffOn_transition {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, E) n M] (i i' : Fin A.n) :
-    ContDiffOn ℝ n (A.transition i i') (A.overlap i i') :=
-  (contDiffOn_ext_coord_change (I := 𝓘(ℝ, E)) (n := n) (A.center i)
+omit [NormedSpace ℝ E] in
+/-- Chart transitions of a `Cⁿ` manifold, for the model `𝓘(𝕜, E)` over any field `𝕜` over which
+`E` is a normed space, are `Cⁿ` over `𝕜` on the overlap of the chart domains. -/
+theorem contDiffOn_transition {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    {n : WithTop ℕ∞} [IsManifold 𝓘(𝕜, E) n M] (i i' : Fin A.n) :
+    ContDiffOn 𝕜 n (A.transition i i') (A.overlap i i') :=
+  (contDiffOn_ext_coord_change (I := 𝓘(𝕜, E)) (n := n) (A.center i)
     (A.center i')).congr_mono (fun y _ ↦ by simp [transition])
     (A.overlap_subset_extChartAt_symm_trans_source i i')
 
@@ -928,10 +939,8 @@ variable (A : FiniteBundleAtlas ℂ M F V)
 domains. -/
 theorem hasDerivAt_transition [IsManifold 𝓘(ℂ, ℂ) 1 M] {i i' : Fin A.n} {z : ℂ}
     (hz : z ∈ A.overlap i i') : HasDerivAt (A.transition i i') (deriv (A.transition i i') z) z :=
-  have hcd := (contDiffOn_ext_coord_change (I := 𝓘(ℂ, ℂ)) (n := 1) (A.center i)
-    (A.center i')).congr_mono (fun y _ ↦ by simp [transition])
-    (A.overlap_subset_extChartAt_symm_trans_source i i')
-  ((hcd.contDiffAt ((A.isOpen_overlap i i').mem_nhds hz)).differentiableAt one_ne_zero).hasDerivAt
+  (((A.contDiffOn_transition (𝕜 := ℂ) (n := 1) i i').contDiffAt
+    ((A.isOpen_overlap i i').mem_nhds hz)).differentiableAt one_ne_zero).hasDerivAt
 
 end FiniteBundleAtlas
 
@@ -1070,8 +1079,7 @@ theorem continuousOn_coordChange_transition {i i' : Fin A.n} {g : E → F}
       (g (A.transition i i' y))) (A.overlap i i') :=
   ((continuousOn_coordChange ℝ (A.triv i) (A.triv i')).comp
     ((A.continuousOn_chart_symm i').mono (A.overlap_subset_image i i')) fun _ hy ↦
-      ⟨A.dom_subset_baseSet i (A.symm_mem_dom_of_mem_overlap hy).1,
-        A.dom_subset_baseSet i' (A.symm_mem_dom_of_mem_overlap hy).2⟩).clm_apply
+      A.symm_mem_baseSet_inter_of_mem_overlap hy).clm_apply
     (hg.comp (A.continuousOn_transition i i') fun _ hy ↦
       A.overlap_subset_image i' i (A.transition_mem_overlap hy))
 
