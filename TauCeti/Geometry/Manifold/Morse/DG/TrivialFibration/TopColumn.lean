@@ -46,10 +46,18 @@ the augmented Barraud–Cornea cocycle `ε ∘ m`
 Declarations cited without the `TauCeti.` prefix are in the namespace
 `TauCeti.IsAdaptedPseudoGradient`.
 
-This is the DG Morse form of the statement that for the trivial fibration `B × F → B` the class
-`[B] × α` lives over the fundamental class for every `α ≠ 0`, with `i_!([B] × α) = α` for the
-shriek map `i_!` of the inclusion of a point (Barraud–Damian–Humilière–Oancea, Definition 2.3).
-The identification of the component at the maximum with that shriek map is not made here. On the
+These results concern the component at the maximum and the top column of the DG Morse homology,
+not the predicate `TauCeti.LivesOverFundamentalClass` itself. They are the DG Morse counterpart of
+the statement that for the trivial fibration `B × F → B` the class `[B] × α` lives over the
+fundamental class for every `α ≠ 0`, with `i_!([B] × α) = α` for the shriek map `i_!` of the
+inclusion of a point (Barraud–Damian–Humilière–Oancea, Definition 2.3). The identification of the
+component at the maximum with that shriek map is not made here. The predicate itself is read off
+the DG Morse complex, through the Morse fibration comparison, by
+`livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison` in
+`TauCeti.Geometry.Manifold.Morse.DG.LivesOver`: under the hypotheses stated there, among them a
+single critical point of top index and a base with a single top cell, a class lives over the
+fundamental class exactly when the coefficient at the maximum of a representing cycle is not a
+boundary. On the
 spheres of dimension at least two, where every critical point of the height function is a cycle
 of `𝒦`, the hypotheses on `g` are discharged in
 `TauCeti.Geometry.Manifold.Morse.DG.Sphere.TrivialFibration`.

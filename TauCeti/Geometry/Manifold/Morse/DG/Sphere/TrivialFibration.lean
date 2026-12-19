@@ -34,15 +34,18 @@ the class of the cross product `α × [S^{m+2}]` and which is nonzero on the top
 `exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero_sphereHeight`.
 This holds for every twisting chain system, with no hypothesis on its chains.
 
-This is the DG Morse form, on spheres of dimension at least two, of the statement that for the
-trivial fibration `B × F → B` the class `[B] × α` lives over the fundamental class for every
-`α ≠ 0`, with `i_!([B] × α) = α`, the component at the maximum playing the part of the shriek map
-`i_!` of the inclusion of a point. The identification of the two is not made here. The Hopf
-fibration is the other example of this kind, in
-`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf`. On the circle the two critical points have
-consecutive indices, and the north pole is a cycle of the augmented complex exactly when the
-augmentation of the entry of the cocycle between the poles vanishes, which depends on the chain
-system; there the general statement
+This file proves the top-column and component-at-the-maximum form, on spheres of dimension at
+least two, of the statement that for the trivial fibration `B × F → B` the class `[B] × α` lives
+over the fundamental class for every `α ≠ 0`, with `i_!([B] × α) = α`, the component at the
+maximum playing the part of the shriek map `i_!` of the inclusion of a point. The identification of
+the two is not made here, and the predicate `TauCeti.LivesOverFundamentalClass` is not proved here.
+That predicate is read off the DG Morse complex of the sphere, for a Hurewicz fibration, by
+`livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_sphereHeight` in
+`TauCeti.Geometry.Manifold.Morse.DG.Sphere.LivesOver`. The Hopf fibration is treated in the same
+top-column form in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf`. On the circle the two
+critical points have consecutive indices, and the north pole is a cycle of the augmented complex
+exactly when the augmentation of the entry of the cocycle between the poles vanishes, which depends
+on the chain system; there the general statement
 (`exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero`) applies
 under that hypothesis.
 
