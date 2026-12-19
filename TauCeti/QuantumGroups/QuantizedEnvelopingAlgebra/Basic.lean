@@ -54,7 +54,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
-  diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`.
+  diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
+  `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -895,6 +896,41 @@ def reverseOpEquiv : U ≃ₐ[K] Uᵐᵒᵖ :=
 @[simp] theorem reverseOpEquiv_unop_reverseOpEquiv (x : U) :
     reverseOpEquiv D q (unop (reverseOpEquiv D q x)) = op x := by
   simpa only [reverseOpEquiv_symm_apply, unop_op] using (reverseOpEquiv D q).apply_symm_apply (op x)
+
+/-- The anti-involution `σ` of `U` fixing every `Eᵢ` and `Fᵢ` and sending `K_y` to `K_(-y)`, as a
+linear automorphism of `U`; it reverses products (`reverse_mul`). -/
+def reverse : U ≃ₗ[K] U :=
+  (reverseOpEquiv D q).toLinearEquiv.trans (opLinearEquiv K).symm
+
+theorem reverse_apply (x : U) : reverse D q x = unop (reverseOpEquiv D q x) := (rfl)
+
+@[simp] theorem reverse_mul (x y : U) : reverse D q (x * y) = reverse D q y * reverse D q x := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_one : reverse D q 1 = 1 := by simp [reverse_apply]
+
+@[simp] theorem reverse_algebraMap (c : K) : reverse D q (algebraMap K U c) = algebraMap K U c := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_e (i : ι) : reverse D q (e D q i) = e D q i := by simp [reverse_apply]
+
+@[simp] theorem reverse_f (i : ι) : reverse D q (f D q i) = f D q i := by simp [reverse_apply]
+
+@[simp] theorem reverse_k (y : Y) : reverse D q (k D q y) = k D q (-y) := by simp [reverse_apply]
+
+@[simp] theorem reverse_simpleK (i : ι) : reverse D q (simpleK D q i) = simpleKInv D q i := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_simpleKInv (i : ι) : reverse D q (simpleKInv D q i) = simpleK D q i := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_reverse (x : U) : reverse D q (reverse D q x) = x := by
+  simp [reverse_apply]
+
+theorem reverse_involutive : Function.Involutive (reverse D q) := reverse_reverse D q
+
+@[simp] theorem reverse_symm : (reverse D q).symm = reverse D q :=
+  LinearEquiv.ext fun x => (reverse D q).symm_apply_eq.2 (reverse_reverse D q x).symm
 
 end Reversal
 
