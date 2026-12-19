@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Submodule.Relation.Projective
 public import TauCeti.LinearAlgebra.Submodule.Relation.Regular.Basic
-public import Mathlib.Algebra.Module.Projective
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import Mathlib.Tactic.Abel
 
@@ -35,30 +35,8 @@ open LinearMap
 
 section Lifting
 
-variable {R P M N : Type*} [Semiring R] [AddCommMonoid P] [Module R P]
-  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-
-variable [Module.Projective R P]
-
-/-- A linear family of outputs in a relational image, indexed by a projective
-module, has a linear family of witnesses in the input submodule. -/
-theorem exists_linearMap_of_mem_relImage (C : Submodule R (M × N)) {U : Submodule R M}
-    (f : P →ₗ[R] N) (hf : ∀ x, f x ∈ C.relImage U) :
-    ∃ g : P →ₗ[R] M, ∀ x, g x ∈ U ∧ (g x, f x) ∈ C := by
-  let D := C ⊓ U.comap (LinearMap.fst R M N)
-  let p := (LinearMap.snd R M N).domRestrict D
-  have hp : ∀ x, f x ∈ p.range := by
-    intro x
-    obtain ⟨y, hy, h⟩ := mem_relImage.mp (hf x)
-    exact ⟨⟨(y, f x), h, hy⟩, rfl⟩
-  obtain ⟨l, hl⟩ := Module.projective_lifting_property p.rangeRestrict
-    (f.codRestrict _ hp) (range_eq_top.mp (range_rangeRestrict p))
-  refine ⟨(LinearMap.fst R M N).domRestrict D ∘ₗ l, fun x ↦ ?_⟩
-  have e : (l x).val.2 = f x := congrArg Subtype.val (LinearMap.congr_fun hl x)
-  rw [← e]
-  obtain ⟨hc, hu⟩ := Submodule.mem_inf.mp (l x).property
-  exact ⟨Submodule.mem_comap.mp hu, hc⟩
-
+variable {R P M : Type*} [Semiring R] [AddCommMonoid P] [Module R P]
+  [AddCommMonoid M] [Module R M] [Module.Projective R P]
 variable (C : Submodule R (M × M))
 
 -- Lift a predecessor p of f. Solving the shorter problem for p ∘ T
