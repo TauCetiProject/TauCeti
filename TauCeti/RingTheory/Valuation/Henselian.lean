@@ -9,8 +9,10 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
+public import Mathlib.RingTheory.Trace.Defs
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import Mathlib.RingTheory.Trace.Basic
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
@@ -27,10 +29,11 @@ A henselian valuation subring `A` of `K` admits a unique prolongation to each al
 extension `L / K`: the unique valuation subring whose pullback to `K` is `A` is the
 integral closure of `A` in `L`. Uniqueness means equality of valuation subrings, independent
 of value groups or normalizations. This applies in particular to complete discrete valuation
-rings. Every `K`-automorphism of `L` preserves the prolongation, so the decomposition group
-for its ramification action is the full group. When every ideal of `A` is principal and `L / K`
-is finite separable, the prolongation is free of rank `[L : K]` over `A`, so its quotient by the
-image of `a ∈ A` has `#(A / (a)) ^ [L : K]` elements
+rings. In a finite extension, the trace maps the prolongation into `A`
+(`ValuationSubring.trace_mem_of_comap_eq`). Every `K`-automorphism of `L` preserves the
+prolongation, so the decomposition group for its ramification action is the full group. When
+every ideal of `A` is principal and `L / K` is finite separable, the prolongation is free of rank
+`[L : K]` over `A`, so its quotient by the image of `a ∈ A` has `#(A / (a)) ^ [L : K]` elements
 (`ValuationSubring.natCard_quotient_span_singleton_of_comap_eq`).
 
 If a natural number `q` is invertible in the residue field of `A`, every principal unit of `A`
@@ -127,6 +130,15 @@ theorem toSubring_eq_integralClosure_of_comap_eq {B : ValuationSubring L} {A : V
   ext x
   simpa only [mem_toSubring, Subalgebra.mem_toSubring, mem_integralClosure_iff] using
     mem_iff_isIntegral_of_comap_eq hB (Algebra.IsAlgebraic.isAlgebraic x)
+
+/-- In a finite extension `L / K`, the trace of an element of a prolongation `B` of a henselian
+valuation subring `A` of `K` lies in `A`. -/
+theorem trace_mem_of_comap_eq [FiniteDimensional K L] {B : ValuationSubring L}
+    {A : ValuationSubring K} [HenselianRing A (maximalIdeal A)]
+    (hB : B.comap (algebraMap K L) = A) {x : L} (hx : x ∈ B) : Algebra.trace K L x ∈ A := by
+  obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace (L := K)
+    ((mem_iff_isIntegral_of_comap_eq hB (Algebra.IsAlgebraic.isAlgebraic x)).mp hx))
+  exact ha ▸ a.property
 
 /-- A henselian valuation subring has a unique prolongation to every algebraic field extension.
 Uniqueness is equality of valuation subrings, hence is independent of normalization. -/
