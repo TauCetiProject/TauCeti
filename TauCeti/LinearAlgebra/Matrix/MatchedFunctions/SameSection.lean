@@ -257,13 +257,10 @@ theorem sameSectionPairs.exists_linear_factor {O : Subring A} [Finite (MaximalSp
   -- A row block `x` with primitive transpose is the last rows of the inverse of some `k x`.
   have h_rows (x : Matrix a (b ⊕ a) A) (hx : xᵀ ∈ P) : ∃ k : GL (b ⊕ a) A, k⁻¹.val.toRows₂ = x := by
     obtain ⟨U, hU, hUx⟩ := hx
-    obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp hU
-    obtain ⟨k, hk⟩ := (exists_toRows₂_inv_eq_iff Uᵀ).mpr
-      ⟨Lᵀ, by rw [← transpose_mul, hL, transpose_one]⟩
-    have hxU : x = (U.map O.subtype)ᵀ := by rw [← transpose_transpose x, ← hUx]
-    subst hxU
+    obtain ⟨k, hk⟩ := Uᵀ.exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames
+      (by rwa [transpose_transpose])
     refine ⟨GeneralLinearGroup.map O.subtype k, ?_⟩
-    rw [← transpose_map, ← hk]
+    rw [← transpose_transpose x, ← hUx, ← transpose_map, ← hk]
     ext i j
     simp [toRows₂, ← map_inv]
   choose! k hk using h_rows
@@ -293,10 +290,8 @@ theorem sameSectionPairs.exists_linear_factor {O : Subring A} [Finite (MaximalSp
     -- The underlying function of `LocallyConstant.indicator` is `Set.indicator`.
     have hl : IsLocallyConstant (piece q) :=
       (LocallyConstant.indicator ⟨Φ, hΦl⟩ (hP.preimage (by fun_prop))).isLocallyConstant
-    have hc : HasCompactSupport (piece q) := by
-      refine hΦc.mono ?_
-      rw [Set.support_indicator]
-      exact Set.inter_subset_right
+    have hc : HasCompactSupport (piece q) :=
+      hΦc.mono (by rw [Set.support_indicator]; exact Set.inter_subset_right)
     simpa [hg, det_transpose] using hΛ g (piece q) hl hc
       fun x hx ↦ hΦs x fun h ↦ hx (Set.indicator_apply_eq_zero.mpr fun _ ↦ h)
   calc (Λ ∘ₗ recover) Ψ

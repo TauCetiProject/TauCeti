@@ -45,6 +45,8 @@ being stably free and not free.
   injective `f : k → n` consists of exactly the `n × k` matrices with a left inverse.
 * `Matrix.exists_toCols₁_eq_iff`: a matrix over a semilocal ring is the first columns of an
   invertible matrix if and only if it has a left inverse.
+* `Matrix.exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames`: a matrix over a semilocal
+  ring whose transpose is a frame is the last rows of the inverse of an invertible matrix.
 * `Matrix.exists_toRows₂_inv_eq_iff`: a matrix over a semilocal ring is the last rows of the
   inverse of an invertible matrix if and only if it has a right inverse.
 
@@ -188,6 +190,19 @@ theorem exists_toCols₁_eq_iff [Finite (MaximalSpectrum R)] (y : Matrix (b ⊕ 
   · rintro ⟨k, hk⟩
     exact ⟨k, (hcols k).symm.trans hk⟩
 
+/-- Over a commutative semilocal ring, a matrix whose transpose is a frame is the last rows of the
+inverse of an invertible matrix. -/
+theorem exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames [Finite (MaximalSpectrum R)]
+    (x : Matrix a (b ⊕ a) R) (hx : xᵀ ∈ TauCeti.unimodularFrames R (b ⊕ a) a) :
+    ∃ k : GL (b ⊕ a) R, (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ = x := by
+  -- `xᵀ` is the last columns of some `g`, so `x` is the last rows of `gᵀ`.
+  rw [← TauCeti.orbit_submatrix_one Sum.inr_injective] at hx
+  obtain ⟨g, hg⟩ := hx
+  refine ⟨((GeneralLinearGroup.transposeMulEquiv _ g).unop)⁻¹, ?_⟩
+  rw [inv_inv, ← transpose_transpose x, ← hg]
+  ext i j
+  simp [GeneralLinearGroup.smul_def, Matrix.mul_apply, Matrix.one_apply]
+
 /-- Over a commutative semilocal ring, a matrix is the last rows of the inverse of an invertible
 matrix if and only if it has a right inverse. -/
 theorem exists_toRows₂_inv_eq_iff [Finite (MaximalSpectrum R)] (x : Matrix a (b ⊕ a) R) :
@@ -202,15 +217,9 @@ theorem exists_toRows₂_inv_eq_iff [Finite (MaximalSpectrum R)] (x : Matrix a (
         (1 : Matrix (b ⊕ a) (b ⊕ a) R) (Sum.inr i) (Sum.inr j) := by
       rw [Units.inv_mul]
     simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using h
-  · -- `xᵀ` is the last columns of some `g`, so `x` is the last rows of `gᵀ`.
+  · -- A right inverse `t` of `x` gives the left inverse `tᵀ` of `xᵀ`.
     rintro ⟨t, ht⟩
-    have hx : xᵀ ∈ TauCeti.unimodularFrames R (b ⊕ a) a :=
-      TauCeti.mem_unimodularFrames_iff.mpr ⟨tᵀ, by rw [← transpose_mul, ht, transpose_one]⟩
-    rw [← TauCeti.orbit_submatrix_one Sum.inr_injective] at hx
-    obtain ⟨g, hg⟩ := hx
-    refine ⟨((GeneralLinearGroup.transposeMulEquiv _ g).unop)⁻¹, ?_⟩
-    rw [inv_inv, ← transpose_transpose x, ← hg]
-    ext i j
-    simp [GeneralLinearGroup.smul_def, Matrix.mul_apply, Matrix.one_apply]
+    exact x.exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames
+      (TauCeti.mem_unimodularFrames_iff.mpr ⟨tᵀ, by rw [← transpose_mul, ht, transpose_one]⟩)
 
 end Matrix
