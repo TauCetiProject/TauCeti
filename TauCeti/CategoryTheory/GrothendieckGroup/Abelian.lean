@@ -169,6 +169,11 @@ theorem surjective_of_forall_of_mem_range {G : Type*} [AddGroup G] {f : G →+ A
 
 variable {G : Type*} [AddCommGroup G]
 
+/-- An additive map out of abelian `K₀` is additive on short exact sequences. -/
+theorem map_of_shortExact (f : AbelianK0 C →+ G) {S : ShortComplex C} (hS : S.ShortExact) :
+    f (of S.X₂) = f (of S.X₁) + f (of S.X₃) := by
+  rw [of_shortExact hS, map_add]
+
 section KernelCokernel
 
 variable {X Y Z : C}
@@ -258,7 +263,7 @@ noncomputable def lift : AdditiveInvariant C G ≃ (AbelianK0 C →+ G) where
   toFun a := ExactK0.lift a.toExact
   invFun f :=
     { obj := fun X => f (of X)
-      map_shortExact := fun _ hS => by rw [of_shortExact hS, map_add] }
+      map_shortExact := fun _ hS => map_of_shortExact f hS }
   left_inv a := by ext X; exact ExactK0.lift_of a.toExact X
   right_inv f := hom_ext fun X => ExactK0.lift_of _ X
 
