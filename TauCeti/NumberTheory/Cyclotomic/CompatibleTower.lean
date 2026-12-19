@@ -274,7 +274,7 @@ theorem isScalarTower_fieldAlgebra_fieldAlgebra {l m n : ℕ} [NeZero l] [NeZero
   letI := T.fieldAlgebra K hlm
   letI := T.fieldAlgebra K hmn
   letI := T.fieldAlgebra K (hlm.trans hmn)
-  IsScalarTower.of_algebraMap_eq' rfl
+  IsScalarTower.of_algebraMap_eq fun x ↦ (inclusion_inclusion _ _ x).symm
 
 theorem finite_fieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
     letI := T.fieldAlgebra K h

@@ -161,6 +161,35 @@ Along the square `K(ζ_m) ⊆ K(ζ_{mp})`, `K(ζ_{mℓ}) ⊆ K(ζ_{mℓp})`, the
 the numbers `c_{mℓ}` and `c_m`. These are the norm relations of the Euler system of cyclotomic
 units, with Euler polynomial `1 - X` at every prime `ℓ ∤ mp`. -/
 
+/-! The square has top field `K(ζ_{mℓp})`, which `IsPrimitiveRoot.norm_norm_one_sub_of_dvd` and
+`IsPrimitiveRoot.norm_norm_one_sub_mul_autEquivPow_symm_inv_apply` see as the `mpℓ`-th
+cyclotomic extension of `K` over `K(ζ_{mp})`. The following private facts do this reindexing. -/
+
+section Reindex
+
+variable (p)
+
+/-- `K(ζ_{mℓp})` is the `mpℓ`-th cyclotomic extension of `K`. -/
+private theorem isCyclotomicExtension_mul_mul_comm (ℓ : ℕ) [NeZero ℓ] :
+    IsCyclotomicExtension {m * p * ℓ} K (T.field K (m * ℓ * p)) :=
+  mul_right_comm m ℓ p ▸ inferInstance
+
+/-- `ζ_{mℓp}` is a primitive `mpℓ`-th root of unity. -/
+private theorem isPrimitiveRoot_zeta_mul_mul_comm (ℓ : ℕ) [NeZero ℓ] :
+    IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) :=
+  mul_right_comm m ℓ p ▸ T.isPrimitiveRoot_zeta K _
+
+/-- The inclusion `K(ζ_{mp}) → K(ζ_{mℓp})` sends `ζ_{mp}` to `ζ_{mℓp} ^ ℓ`. -/
+private theorem algebraMap_zeta_mul_mul_comm (ℓ : ℕ) [NeZero ℓ] :
+    letI := T.fieldAlgebra K (mul_dvd_mul_right (dvd_mul_right m ℓ) p)
+    algebraMap (T.field K (m * p)) (T.field K (m * ℓ * p)) (T.zeta K (m * p)) =
+      T.zeta K (m * ℓ * p) ^ ℓ := by
+  rw [T.algebraMap_zeta K]
+  congr 1
+  rw [mul_right_comm, Nat.mul_div_cancel_left ℓ (NeZero.pos (m * p))]
+
+end Reindex
+
 /-- **The norm relation when `ℓ ∣ mp`**: if `ℓ` divides `m * p`, then
 `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m`, provided `Φ_{mℓp}` is irreducible over `K`. This covers every
 prime `ℓ ∣ m` and, for `ℓ = p`, the tower relation
@@ -172,8 +201,7 @@ theorem norm_extendedCyclotomicNumber_mul_of_dvd {ℓ : ℕ} [NeZero ℓ]
       T.extendedCyclotomicNumber K p m := by
   -- Apply the norm relation for `1 - ζ_{mℓp}` with `M = K(ζ_{mp})`, `N = K(ζ_{mℓp})` and the
   -- intermediate field `K(ζ_{mℓ})` of `N / K(ζ_m)`.
-  have hc : m * ℓ * p = m * p * ℓ := mul_right_comm m ℓ p
-  have hmp : m * p ∣ m * ℓ * p := hc ▸ dvd_mul_right (m * p) ℓ
+  have hmp : m * p ∣ m * ℓ * p := mul_dvd_mul_right (dvd_mul_right m ℓ) p
   let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
   let _ := T.fieldAlgebra K (dvd_mul_right m p)
   let _ := T.fieldAlgebra K (dvd_mul_right (m * ℓ) p)
@@ -182,17 +210,10 @@ theorem norm_extendedCyclotomicNumber_mul_of_dvd {ℓ : ℕ} [NeZero ℓ]
   have := T.isScalarTower_fieldAlgebra K hmp
   have := T.isScalarTower_fieldAlgebra_fieldAlgebra K (dvd_mul_right m p) hmp
   have := T.isScalarTower_fieldAlgebra_fieldAlgebra K (dvd_mul_right m ℓ) (dvd_mul_right (m * ℓ) p)
-  have : IsCyclotomicExtension {m * p * ℓ} K (T.field K (m * ℓ * p)) := by
-    rw [← hc]; infer_instance
-  have hζ : IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) := by
-    rw [← hc]; exact T.isPrimitiveRoot_zeta K _
-  have hdiv : m * ℓ * p / (m * p) = ℓ := by
-    rw [hc, Nat.mul_div_cancel_left ℓ (NeZero.pos (m * p))]
-  have hη : algebraMap (T.field K (m * p)) (T.field K (m * ℓ * p)) (T.zeta K (m * p)) =
-      T.zeta K (m * ℓ * p) ^ ℓ := by
-    rw [T.algebraMap_zeta K hmp, hdiv]
+  have := T.isCyclotomicExtension_mul_mul_comm K p m ℓ
   rw [extendedCyclotomicNumber_def, extendedCyclotomicNumber_def]
-  exact hζ.norm_norm_one_sub_of_dvd (by rwa [← hc]) hη h
+  exact (T.isPrimitiveRoot_zeta_mul_mul_comm K p m ℓ).norm_norm_one_sub_of_dvd
+    (mul_right_comm m ℓ p ▸ hirr) (T.algebraMap_zeta_mul_mul_comm K p m ℓ) h
 
 /-- **The tower relation** `N_{K(ζ_{mp})/K(ζ_m)}(c_{mp}) = c_m`, provided `Φ_{mp²}` is irreducible
 over `K`. This is the norm compatibility of the family `c` in the `p`-direction; no Euler factor
@@ -218,8 +239,7 @@ theorem norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply {ℓ : 
           (T.extendedCyclotomicNumber K p m) =
       T.extendedCyclotomicNumber K p m := by
   -- The same square as in `norm_extendedCyclotomicNumber_mul_of_dvd`.
-  have hc : m * ℓ * p = m * p * ℓ := mul_right_comm m ℓ p
-  have hmp : m * p ∣ m * ℓ * p := hc ▸ dvd_mul_right (m * p) ℓ
+  have hmp : m * p ∣ m * ℓ * p := mul_dvd_mul_right (dvd_mul_right m ℓ) p
   let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
   let _ := T.fieldAlgebra K (dvd_mul_right m p)
   let _ := T.fieldAlgebra K (dvd_mul_right (m * ℓ) p)
@@ -229,18 +249,11 @@ theorem norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply {ℓ : 
   have := T.isScalarTower_fieldAlgebra K hmp
   have := T.isScalarTower_fieldAlgebra_fieldAlgebra K (dvd_mul_right m p) hmp
   have := T.isScalarTower_fieldAlgebra_fieldAlgebra K (dvd_mul_right m ℓ) (dvd_mul_right (m * ℓ) p)
-  have : IsCyclotomicExtension {m * p * ℓ} K (T.field K (m * ℓ * p)) := by
-    rw [← hc]; infer_instance
-  have hζ : IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) := by
-    rw [← hc]; exact T.isPrimitiveRoot_zeta K _
-  have hdiv : m * ℓ * p / (m * p) = ℓ := by
-    rw [hc, Nat.mul_div_cancel_left ℓ (NeZero.pos (m * p))]
-  have hη : algebraMap (T.field K (m * p)) (T.field K (m * ℓ * p)) (T.zeta K (m * p)) =
-      T.zeta K (m * ℓ * p) ^ ℓ := by
-    rw [T.algebraMap_zeta K hmp, hdiv]
+  have := T.isCyclotomicExtension_mul_mul_comm K p m ℓ
   rw [extendedCyclotomicNumber_def, extendedCyclotomicNumber_def]
-  exact hζ.norm_norm_one_sub_mul_autEquivPow_symm_inv_apply (by rwa [← hc]) hη h
-    (dvd_mul_right m p) (Nat.Coprime.mul_right hcop hp)
+  exact IsPrimitiveRoot.norm_norm_one_sub_mul_autEquivPow_symm_inv_apply
+    (mul_right_comm m ℓ p ▸ hirr) (T.isPrimitiveRoot_zeta_mul_mul_comm K p m ℓ)
+    (T.algebraMap_zeta_mul_mul_comm K p m ℓ) h (dvd_mul_right m p) (Nat.Coprime.mul_right hcop hp)
 
 /-- **The auxiliary-prime relation as a quotient**: in the setting of
 `norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply`,
