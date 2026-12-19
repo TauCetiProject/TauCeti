@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.Combinatorics.AssociationScheme.Delsarte
 public import TauCeti.Combinatorics.AssociationScheme.Idempotents
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FieldSimp
@@ -48,6 +49,8 @@ public section
 noncomputable section
 
 open Finset Matrix
+
+open scoped RealInnerProductSpace Matrix.Norms.Frobenius
 
 namespace TauCeti
 
@@ -103,36 +106,16 @@ theorem adjMat_eq_sum_and_eq_sum_adjMat {rel : X → X → Fin (d + 1)} (h : IsA
       simpa [Matrix.trace_smul, smul_eq_mul] using htr.symm
     rw [← hc]
     exact Finset.sum_congr rfl fun i _ => by rw [hcoeff i]
-  · obtain ⟨b, hb⟩ := (mem_bmAlgebra_iff_exists_sum rel).1 (hE.mem_bmAlgebra j)
-    have hbentry (x y : X) : E j x y = b (rel x y) := by
-      have he := congrFun (congrFun hb x) y
-      simpa [sum_smul_adjMat] using he.symm
-    have hsum (i : Fin (d + 1)) :
-        (∑ x, ∑ y, adjMat rel i x y * E j x y) =
-          ((Fintype.card X : ℝ) * valency rel i) * b i := by
-      calc
-        _ = ∑ x, ∑ y, adjMat rel i x y * b i := by
-          apply Finset.sum_congr rfl
-          intro x _
-          apply Finset.sum_congr rfl
-          intro y _
-          by_cases hxy : rel x y = i <;> simp [adjMat_apply, hbentry, hxy]
-        _ = _ := by
-          simp_rw [← Finset.sum_mul, h.sum_adjMat_apply_eq_valency]
-          simp [mul_assoc]
-    have hcoeff (i : Fin (d + 1)) : b i =
-        (Fintype.card X : ℝ)⁻¹ * dualEigenmatrix rel E i j := by
-      have hQ : dualEigenmatrix rel E i j = (Fintype.card X : ℝ) * b i := by
-        rw [dualEigenmatrix_apply, hsum i]
-        apply (div_eq_iff (h.valency_ne_zero i)).2
-        ring
-      rw [hQ]
-      have hcard : (Fintype.card X : ℝ) ≠ 0 := by exact_mod_cast h.card_ne_zero
-      field_simp [hcard]
-    rw [← hb, Finset.smul_sum]
+  · -- `E j` lies in the Bose–Mesner algebra, so it equals its Frobenius projection onto it,
+    -- and the projection formula `starProjection_bmAlgebra_eq_sum` gives the second expansion.
+    have hproj : (bmAlgebra rel).starProjection (E j) = E j :=
+      Submodule.starProjection_eq_self_iff.2 (hE.mem_bmAlgebra j)
+    rw [← hproj, starProjection_bmAlgebra_eq_sum, Finset.smul_sum]
     apply Finset.sum_congr rfl
     intro i _
-    rw [smul_smul, hcoeff i]
+    rw [dualEigenmatrix_apply, Matrix.frobenius_real_inner_eq_sum_mul, smul_smul]
+    congr 1
+    field_simp
 
 /-- The adjacency matrix `A_j` acts on the primitive idempotent `E_i` by the eigenvalue
 `P_ij`: `A_j E_i = P_ij E_i`. -/
@@ -165,12 +148,13 @@ theorem trace_mul_eigenmatrix {rel : X → X → Fin (d + 1)} (h : IsAssocScheme
   field_simp [hE.trace_ne_zero h i]
 
 /-- The boundary values of the second eigenmatrix: `Q_i0 = 1`. -/
+@[simp]
 theorem dualEigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : dualEigenmatrix rel E i 0 = 1 := by
   rw [dualEigenmatrix_apply, div_eq_iff (h.valency_ne_zero i), one_mul, hE.apply_zero]
   simp only [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, mul_one]
-  have hcard : (Fintype.card X : ℝ) ≠ 0 := by exact_mod_cast h.card_ne_zero
+  have hcard := h.card_cast_ne_zero
   calc
     ∑ x, ∑ y, adjMat rel i x y * (Fintype.card X : ℝ)⁻¹ =
         (Fintype.card X : ℝ)⁻¹ * ∑ x, ∑ y, adjMat rel i x y := by
@@ -192,6 +176,7 @@ theorem dualEigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : Is
 
 omit [DecidableEq X] in
 /-- The boundary values of the second eigenmatrix: `Q_0j = m_j = tr E_j`. -/
+@[simp]
 theorem dualEigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (j : Fin (d + 1)) :
     dualEigenmatrix rel E 0 j = (E j).trace := by
@@ -207,12 +192,14 @@ theorem dualEigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsA
   · simp
 
 /-- The boundary values of the first eigenmatrix: `P_i0 = 1`. -/
+@[simp]
 theorem eigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : eigenmatrix rel E i 0 = 1 := by
   rw [eigenmatrix_apply, h.adjMat_zero, one_mul, div_self (hE.trace_ne_zero h i)]
 
 /-- The boundary values of the first eigenmatrix: `P_0j = v_j`. -/
+@[simp]
 theorem eigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (j : Fin (d + 1)) : eigenmatrix rel E 0 j = valency rel j := by
@@ -227,7 +214,7 @@ theorem eigenmatrix_mul_dualEigenmatrix_left {rel : X → X → Fin (d + 1)}
     eigenmatrix rel E * dualEigenmatrix rel E =
       (Fintype.card X : ℝ) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ) := by
   classical
-  have hcard : (Fintype.card X : ℝ) ≠ 0 := by exact_mod_cast h.card_ne_zero
+  have hcard := h.card_cast_ne_zero
   ext k j
   have hscale := congrArg (fun M : Matrix X X ℝ => (Fintype.card X : ℝ) • M)
     (adjMat_eq_sum_and_eq_sum_adjMat h hE j).2
@@ -263,7 +250,7 @@ theorem eigenmatrix_mul_inv_card_smul_dualEigenmatrix {rel : X → X → Fin (d 
     (hE : IsPrimitiveIdempotents rel E) :
     eigenmatrix rel E * ((Fintype.card X : ℝ)⁻¹ • dualEigenmatrix rel E) = 1 := by
   rw [mul_smul_comm, eigenmatrix_mul_dualEigenmatrix_left h hE, smul_smul]
-  have hcard : (Fintype.card X : ℝ) ≠ 0 := by exact_mod_cast h.card_ne_zero
+  have hcard := h.card_cast_ne_zero
   simp [hcard]
 
 /-- The scaled inverse identity `(|X|⁻¹ • Q) P = 1`. -/
@@ -279,7 +266,7 @@ theorem dualEigenmatrix_mul_eigenmatrix {rel : X → X → Fin (d + 1)}
     (hE : IsPrimitiveIdempotents rel E) :
     dualEigenmatrix rel E * eigenmatrix rel E =
       (Fintype.card X : ℝ) • (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ) := by
-  have hcard : (Fintype.card X : ℝ) ≠ 0 := by exact_mod_cast h.card_ne_zero
+  have hcard := h.card_cast_ne_zero
   have hleft := inv_card_smul_dualEigenmatrix_mul_eigenmatrix h hE
   calc
     dualEigenmatrix rel E * eigenmatrix rel E = (Fintype.card X : ℝ) •
