@@ -84,6 +84,15 @@ theorem oseenDuhamel_def (hpq : p ≤ q) (ν : ℝ) (u v : ℝ → Lp E r (volum
       ∫ s in 0..t, oseenConvolutionL hpq (ν * (t - s)) (tensorLpL p (u s) (v s)) :=
   (rfl)
 
+/-- The Duhamel term at time `t` depends only on the two paths on `[0,t]`. -/
+theorem oseenDuhamel_congr (hpq : p ≤ q) {ν t : ℝ} (ht : 0 ≤ t)
+    {u u' v v' : ℝ → Lp E r (volume : Measure E)}
+    (hu : EqOn u u' (Icc 0 t)) (hv : EqOn v v' (Icc 0 t)) :
+    oseenDuhamel hpq ν u v t = oseenDuhamel hpq ν u' v' t := by
+  simp only [oseenDuhamel_def]
+  exact intervalIntegral.integral_congr fun s hs ↦ by
+    rw [hu (uIcc_of_le ht ▸ hs), hv (uIcc_of_le ht ▸ hs)]
+
 /-- The Duhamel term vanishes at time `0`. -/
 @[simp]
 theorem oseenDuhamel_zero (hpq : p ≤ q) (ν : ℝ) (u v : ℝ → Lp E r (volume : Measure E)) :
@@ -159,6 +168,18 @@ private theorem ae_eq_realOperator_sub_iff (hp₀ : p₀ ≠ ∞) (hp₀r : p₀
   · exact h.trans ((hfree.symm.sub .rfl).trans (Lp.coeFn_sub _ _).symm)
   · exact h.trans ((Lp.coeFn_sub _ _).trans (hfree.sub .rfl))
 
+/-- Adding the Duhamel term to a mild solution recovers the heat evolution of its initial datum
+as a spatial almost-everywhere identity, for arbitrary initial and solution exponents. -/
+theorem IsNavierStokesMildSolution.add_oseenDuhamel_ae_eq {hp₀ : p₀ ≠ ∞} {ν T : ℝ}
+    {u₀ : Lp E p₀ (volume : Measure E)} {u : ℝ → Lp E r (volume : Measure E)}
+    (hu : IsNavierStokesMildSolution p hp₀ ν T u₀ u) {t : ℝ} (ht : t ∈ Ioc 0 T) :
+    ⇑(u t + oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t) =ᵐ[volume]
+      ⇑((heatSemigroup hp₀).realOperator (ν * t) u₀) := by
+  filter_upwards [(isNavierStokesMildSolution_iff hp₀).1 hu t ht,
+    Lp.coeFn_add (u t) (oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t)] with x hx hsum
+  rw [hsum]
+  exact eq_sub_iff_add_eq.mp hx
+
 /-- **The integral equation in `Lʳ`.** Let `ν > 0`, `p₀ < ∞` and `p₀ ≤ r`. The heat flow of
 `u₀ ∈ L^p₀` then takes values in `Lʳ` at positive times (`TauCeti.heatConvolutionL`), and `u` is a
 mild solution if and only if `u(t) = e^{νtΔ} u₀ - ∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ u)(s) ds` in `Lʳ` for
@@ -171,6 +192,19 @@ theorem isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel (hp₀ : p₀ ≠ ∞
         oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t := by
   rw [isNavierStokesMildSolution_iff]
   exact forall₂_congr fun t ht ↦ ae_eq_realOperator_sub_iff hp₀ hp₀r (mul_pos hν ht.1)
+
+/-- When the initial datum and the solution have the same finite exponent, the mild
+equation is an equality in that space with the heat semigroup acting on the datum. -/
+theorem isNavierStokesMildSolution_iff_eq_realOperator_sub_oseenDuhamel
+    {ν T : ℝ} {a : Lp E r (volume : Measure E)}
+    {u : ℝ → Lp E r (volume : Measure E)} (hr : r ≠ ∞) (hν : 0 < ν) :
+    IsNavierStokesMildSolution p hr ν T a u ↔ ∀ t ∈ Ioc 0 T,
+      u t = (heatSemigroup hr).realOperator (ν * t) a -
+        oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t := by
+  rw [isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel hr le_rfl hν]
+  refine forall₂_congr fun t ht ↦ ?_
+  rw [show heatConvolutionL (le_refl r) (ν * t) a = (heatSemigroup hr).realOperator (ν * t) a from
+    Lp.ext (heatConvolutionL_ae_eq_realOperator hr le_rfl (mul_pos hν ht.1) a)]
 
 /-- The restriction of a mild solution to a shorter time interval is a mild solution. -/
 theorem IsNavierStokesMildSolution.mono {hp₀ : p₀ ≠ ∞} {ν T T' : ℝ}
