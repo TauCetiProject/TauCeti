@@ -34,7 +34,9 @@ The law of the mean of `n + 1` independent observations from `ν` is `ν.sampleM
 The Legendre transform of any `Λ` is lower semicontinuous with a convex epigraph, and in finite
 dimension it is a good rate function as soon as `Λ` is finite near `0`; `ν.logMGF` has a convex
 epigraph by Hölder's inequality. For an integrable probability law the transform of `ν.logMGF`
-vanishes at the mean, by Jensen's inequality.
+vanishes at the mean, by Jensen's inequality. A bound on `⟪t, v⟫` throughout the effective
+domain of `Λ` controls how much its transform can increase under translation by `v`,
+subject to the truncation at zero.
 
 ## Main definitions
 
@@ -51,6 +53,9 @@ vanishes at the mean, by Jensen's inequality.
 * `TauCeti.Probability.legendreRate_le_iff`, `TauCeti.Probability.coe_legendreRate_le_iff`,
   `TauCeti.Probability.legendreRate_eq_zero_iff`: upper bounds on the Legendre transform, and its
   zeros, through the terms `⟪t, x⟫ - Λ t`.
+* `TauCeti.Probability.coe_legendreRate_add_le_of_forall_inner_le`: if `⟪t, v⟫ ≤ r` whenever
+  `Λ t ≠ ⊤`, then `legendreRate Λ y + r` bounds the rate at `y + v` whenever the bound is
+  nonnegative.
 * `TauCeti.Probability.isGoodRateFunction_legendreRate`: in finite dimension, if `0` is an
   interior point of `{t | Λ t < ⊤}`, then `legendreRate Λ` is a good rate function.
 * `MeasureTheory.Measure.convex_epigraph_logMGF`: `ν.logMGF` has a convex epigraph.
@@ -131,6 +136,17 @@ theorem coe_legendreRate_le_iff {Λ : E → EReal} {x : E} {a : EReal} :
 theorem sub_le_coe_legendreRate (Λ : E → EReal) (t x : E) :
     (⟪t, x⟫ : EReal) - Λ t ≤ legendreRate Λ x :=
   (coe_legendreRate_le_iff.1 le_rfl).2 t
+
+/-- If `⟪t, v⟫ ≤ r` throughout the effective domain of `Λ`, then `legendreRate Λ y + r`
+bounds the rate at `y + v` whenever this bound is nonnegative. -/
+theorem coe_legendreRate_add_le_of_forall_inner_le {Λ : E → EReal} {v : E} {r : ℝ} (y : E)
+    (hr : 0 ≤ (legendreRate Λ y : EReal) + r) (h : ∀ t, Λ t ≠ ⊤ → ⟪t, v⟫ ≤ r) :
+    (legendreRate Λ (y + v) : EReal) ≤ (legendreRate Λ y : EReal) + r := by
+  refine coe_legendreRate_le_iff.2 ⟨hr, fun t ↦ ?_⟩
+  by_cases ht : Λ t = ⊤
+  · simp [ht]
+  rw [inner_add_right, EReal.coe_add, sub_eq_add_neg, add_right_comm, ← sub_eq_add_neg]
+  exact add_le_add (sub_le_coe_legendreRate Λ t y) (EReal.coe_le_coe_iff.2 (h t ht))
 
 /-- An extended nonnegative real `α` bounds the Legendre transform at `x` exactly when it
 bounds `⟪t, x⟫ - Λ t` for every `t`. -/

@@ -221,6 +221,7 @@ variable {R : Type v} [CommRing R] [Algebra ℤ R]
 
 -- Match tensor products to the module structure carried by the explicit `ℤ`-algebra.
 attribute [local instance high] Algebra.toModule
+attribute [local instance] HasUniqueDiv.of_module_rat
 
 /-- **The Chevalley commutator relation for the chain `β`, `α + β`, `2α + β`.** If
 `x * y = y * x + z` and `x * z = z * x + 2 • w`, with `w` commuting with `x` and `y` commuting
@@ -245,15 +246,14 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) * baseChangeExp x M hMx t := by
   classical
-  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul
-    (R := ℚ) (c := 2) hxy (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz)
-    hyz (isUnit_iff_ne_zero.mpr (by norm_num))
+  have h2 : IsSMulRegular A (2 : ℕ) := .nat_of_hasUniqueDiv two_ne_zero
+  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz h2
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
   obtain ⟨kz, hkz⟩ := hz
-  obtain ⟨kw, hkw⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hxz hxw hzw ⟨kx, hkx⟩
-  set N := kx + ky + kz + 2 * kw
+  have hkw := Associative.pow_eq_zero_of_commutator_eq_smul hxz hzw hkx h2
+    (.nat_of_hasUniqueDiv kx.factorial_ne_zero)
+  set N := 3 * kx + ky + kz
   have hxN : x ^ N = 0 := pow_eq_zero_of_le (by omega) hkx
   have hyN : y ^ N = 0 := pow_eq_zero_of_le (by omega) hky
   have hzN : z ^ N = 0 := pow_eq_zero_of_le (by omega) hkz
@@ -328,9 +328,8 @@ theorem commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul
           (Multiplicative.ofAdd (Multiplicative.toAdd t * Multiplicative.toAdd u)) *
         baseChangeExpHom w M hMw hw
           (Multiplicative.ofAdd (Multiplicative.toAdd t ^ 2 * Multiplicative.toAdd u)) := by
-  have hyw : Commute y w := hyz.of_commutator_eq_of_commutator_eq_smul_left (R := ℚ) (c := 2)
-    hxy (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz)
-    (isUnit_iff_ne_zero.mpr (by norm_num))
+  have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz
+    (.nat_of_hasUniqueDiv two_ne_zero)
   have hconj : baseChangeExpHom x M hMx hx t * baseChangeExpHom y M hMy hy u *
         (baseChangeExpHom x M hMx hx t)⁻¹ =
       baseChangeExpHom y M hMy hy u *
@@ -376,10 +375,8 @@ theorem commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul_rev
   have hxz' : Commute x ((-1 : ℤ) • z) := hxz.smul_right (-1 : ℤ)
   have hMz' : ∀ n, ∀ v ∈ M, Associative.dividedPower n ((-1 : ℤ) • z) • v ∈ M :=
     fun n => Associative.dividedPower_zsmul_smul_mem (-1 : ℤ) z M (hMz n)
-  have hzw : Commute ((-1 : ℤ) • z) w :=
-    hyw.of_commutator_eq_of_commutator_eq_smul (R := ℚ) (c := 2) hyx
-      (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hyz') hxz'
-      (isUnit_iff_ne_zero.mpr (by norm_num))
+  have hzw := hyw.of_commutator_eq_of_commutator_eq_smul hyx hyz' hxz'
+    (.nat_of_hasUniqueDiv two_ne_zero)
   rw [← commutatorElement_inv,
     commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul M hyx hyz' hyw hxz'
       hy hx (hz.smul (-1 : ℤ)) hw hMy hMx hMz' hMw u t,

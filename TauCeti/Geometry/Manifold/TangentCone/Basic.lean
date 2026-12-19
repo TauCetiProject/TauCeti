@@ -103,6 +103,8 @@ at `y`.
 * `TauCeti.mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top` and its span form
   `TauCeti.span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top`: the tangent cone of a
   transverse intersection is the intersection of the tangent spaces.
+* `TauCeti.exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq`: both, in a
+  finite-dimensional model, where no complement needs to be supplied.
 * `TauCeti.span_tangentConeAt_sup_eq_top_of_span_mtangentConeAt_sup_eq_top`: transversality read
   in a chart of the maximal atlas.
 * `TauCeti.exists_hasStrictFDerivAt_comp_eq_id_of_span_mtangentConeAt_sup_eq_top`: a flattened set
@@ -646,6 +648,31 @@ theorem span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 
     ((hcs₁ _ (OpenPartialHomeomorph.map_source _ hy₁')).differentiableAt hn)
     ((hcs₂ _ (OpenPartialHomeomorph.map_source _ hy₂')).differentiableAt hn) htr
     hL₁ hL₂ hI
+
+/-- **A transverse intersection in finite dimension.** In a finite-dimensional model, where every
+subspace is complemented, two sets flattened near `y` by charts of the maximal atlas, with tangent
+spaces spanning the model space, meet in a set flattened near `y` by a chart of the maximal atlas
+onto the intersection of their tangent spaces, which is its tangent space. -/
+theorem exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq [FiniteDimensional 𝕜 E]
+    (hn : n ≠ 0) (hq₁ : q₁ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    (hq₂ : q₂ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    (h₁ : IsSliceChart q₁ (L₁ : Set E) s₁) (h₂ : IsSliceChart q₂ (L₂ : Set E) s₂)
+    (hy₁ : y ∈ q₁.source) (hy₂ : y ∈ q₂.source)
+    (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊔
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) = ⊤) :
+    ∃ q : OpenPartialHomeomorph M E, y ∈ q.source ∧ q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M ∧
+      IsSliceChart q ((Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊓
+        Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) : Submodule 𝕜 E) : Set E) (s₁ ∩ s₂) ∧
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) (s₁ ∩ s₂) y) =
+        Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊓
+          Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) := by
+  have hc (L : Submodule 𝕜 E) : L.ClosedComplemented :=
+    Submodule.ClosedComplemented.of_finiteDimensional_quotient
+      (Submodule.isClosed_of_finiteDimensional _)
+  obtain ⟨q, hyq, hq, hs⟩ := exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top hn hq₁ hq₂
+    h₁ h₂ hy₁ hy₂ htr (hc _) (hc _) (hc _)
+  exact ⟨q, hyq, hq, hs, span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top hn hq₁ hq₂ h₁
+    h₂ hy₁ hy₂ htr (hc _) (hc _) (hc _)⟩
 
 end Transverse
 
