@@ -44,10 +44,9 @@ Away from the real axis, `π cot (π u)` tends to `-π i` as `Im u → ∞`, and
 * `Complex.cot_pi_sub`: reflection about `π/2` negates the cotangent.
 * `Complex.cot_pi_div_two`: the cotangent vanishes at `π/2`.
 * `Complex.cot_periodic`, `Complex.cot_add_pi`: the cotangent is `π`-periodic.
-* `Complex.one_div_sin_two_mul`, `Real.one_div_sin_two_mul`: the cosecant of twice an angle is a
-  difference of cotangents, with half-angle consequences `Real.one_div_sin_add_cot` and
-  `Real.one_div_sin_sub_cot`, and complex norms `Real.norm_one_sub_I_mul_cot` and
-  `Real.norm_one_add_I_mul_cot`.
+* `Complex.one_div_sin_two_mul`: the cosecant of twice an angle is a difference of cotangents,
+  with real half-angle forms `Real.one_div_sin_add_cot` and `Real.one_div_sin_sub_cot`.
+* `Real.norm_one_sub_I_mul_cot`, `Real.norm_one_add_I_mul_cot`: `‖1 ∓ i cot x‖ = |sin x|⁻¹`.
 * `TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast`: the expansion over `ℤ`.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_add_pi_mul_I`: the `q`-expansion in the upper half-plane.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_div_add_pi_mul_I`,
@@ -129,15 +128,11 @@ theorem cot_pi_sub (x : ℝ) : cot (π - x) = -cot x := by
 theorem cot_neg (x : ℝ) : cot (-x) = -cot x := by
   exact_mod_cast Complex.cot_neg (x : ℂ)
 
-/-- The cosecant at `2 * x` is the difference of the cotangents at `x` and `2 * x`,
-including the totalized values at the poles. -/
-theorem one_div_sin_two_mul (x : ℝ) : 1 / sin (2 * x) = cot x - cot (2 * x) := by
-  exact_mod_cast Complex.one_div_sin_two_mul (x : ℂ)
-
 /-- Half-angle identity `1 / sin x + cot x = cot (x / 2)`, including the totalized values at the
 poles. -/
 theorem one_div_sin_add_cot (x : ℝ) : 1 / sin x + cot x = cot (x / 2) := by
-  have h := one_div_sin_two_mul (x / 2)
+  have h : 1 / sin (2 * (x / 2)) = cot (x / 2) - cot (2 * (x / 2)) := by
+    exact_mod_cast Complex.one_div_sin_two_mul ((x / 2 : ℝ) : ℂ)
   rw [mul_div_cancel₀ x two_ne_zero] at h
   linarith
 
@@ -155,13 +150,13 @@ theorem inv_sin_sq_eq_one_add_cot_sq {x : ℝ} (hx : sin x ≠ 0) :
   simpa only [cos_pi_div_two_sub, tan_pi_div_two_sub, tan_inv_eq_cot, inv_inv] using
     (congrArg (·⁻¹) (inv_one_add_tan_sq hcos)).symm
 
-/-- Away from the poles, `‖1 - I * cot x‖ = |sin x|⁻¹`. -/
+/-- For `x : ℝ` with `sin x ≠ 0`, `‖1 - I * cot x‖ = |sin x|⁻¹`. -/
 theorem norm_one_sub_I_mul_cot {x : ℝ} (hx : sin x ≠ 0) :
     ‖(1 : ℂ) - Complex.I * (Real.cot x : ℂ)‖ = |sin x|⁻¹ := by
   rw [Complex.norm_def, Complex.normSq_apply]
   simp [-Complex.ofReal_cot, ← sq, ← inv_sin_sq_eq_one_add_cot_sq hx, Real.sqrt_sq_eq_abs]
 
-/-- Away from the poles, `‖1 + I * cot x‖ = |sin x|⁻¹`. -/
+/-- For `x : ℝ` with `sin x ≠ 0`, `‖1 + I * cot x‖ = |sin x|⁻¹`. -/
 theorem norm_one_add_I_mul_cot {x : ℝ} (hx : sin x ≠ 0) :
     ‖(1 : ℂ) + Complex.I * (Real.cot x : ℂ)‖ = |sin x|⁻¹ := by
   simpa [cot_neg, sin_neg] using norm_one_sub_I_mul_cot (x := -x) (by simpa using hx)
