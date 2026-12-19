@@ -17,8 +17,8 @@ import TauCeti.NumberTheory.Padics.Basic
 
 Let `K` be a number field, `Ω` an algebraically closed normal extension of `K`,
 `e : Ω →+* ℚ_pᵃˡᵍ` an embedding, and `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` the place of `Ω` it induces, above the
-finite place `v` of `K` induced by `e` on `K`. Every place of `Ω` above `p` is of this form
-(`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`).
+finite place `v` of `K` induced by `e` on `K`. For `Ω = AlgebraicClosure K`, every place of `Ω`
+above `p` is of this form (`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`).
 
 The embedding `e` extends to a continuous `ℚ_p`-embedding `K_v → ℚ_pᵃˡᵍ`
 (`RingHom.adicCompletionAlgHom`), over which `ℚ_pᵃˡᵍ` is an algebraic closure of
@@ -36,8 +36,11 @@ Transporting the geometric local Artin map of `K_v` along it gives
 Art_A = geometricArtinMapAt K e : K_vˣ →* D_A^ab,
 ```
 
-with values in the topological abelianization of `D_A`, normalized so that uniformizers go to
-classes of inverses of arithmetic Frobenius elements.
+with values in the topological abelianization of `D_A`. Its normalization is inherited from
+`TauCeti.ClassFieldTheory.geometricArtinMap`: a uniformizer goes to the class of the image of the
+inverse of an arithmetic Frobenius lift in `G_{K_v}`
+(`TauCeti.ClassFieldTheory.isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer`). The
+comparison with Frobenius elements at `A` is not made here.
 
 The statements use the `ℚ_p`-algebra structure on `K_v` given by
 `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver`, activated locally.
@@ -83,21 +86,39 @@ namespace TauCeti.PadicAlgCl
 
 attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
 
-variable {p : ℕ} [Fact p.Prime] (K : Type) [Field K] [NumberField K] {Ω : Type*} [Field Ω]
+section Galois
+
+variable {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [NumberField K] {Ω : Type*} [Field Ω]
   [Algebra K Ω] (e : Ω →+* PadicAlgCl p)
 
 local notation "Kᵥ" =>
   HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
 
+/-- `ℚ_pᵃˡᵍ` as an algebra over `K_v` through the extension of `e` to `K_v`. -/
+private abbrev adicCompletionAlgebra : Algebra Kᵥ (PadicAlgCl p) :=
+  ((e.comp (algebraMap K Ω)).adicCompletionAlgHom p).toRingHom.toAlgebra
+
+private theorem isScalarTower_adicCompletionAlgebra :
+    letI := adicCompletionAlgebra K e
+    IsScalarTower ℚ_[p] Kᵥ (PadicAlgCl p) :=
+  letI := adicCompletionAlgebra K e
+  IsScalarTower.of_algebraMap_eq fun x ↦
+    (((e.comp (algebraMap K Ω)).adicCompletionAlgHom p).commutes x).symm
+
+private theorem isAlgClosure_adicCompletionAlgebra :
+    letI := adicCompletionAlgebra K e
+    IsAlgClosure Kᵥ (PadicAlgCl p) :=
+  letI := adicCompletionAlgebra K e
+  haveI := isScalarTower_adicCompletionAlgebra K e
+  ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := ℚ_[p]) _⟩
+
 /-- **`ℚ_pᵃˡᵍ` as an algebraic closure of `K_v`.** A `ℚ_p`-isomorphism from the algebraic closure
 of `K_v` onto `ℚ_pᵃˡᵍ` that restricts to the extension `RingHom.adicCompletionAlgHom` of `e` on
 `K_v` (`TauCeti.PadicAlgCl.algebraicClosureEquiv_algebraMap`). -/
 def algebraicClosureEquiv : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p :=
-  letI := ((e.comp (algebraMap K Ω)).adicCompletionAlgHom p).toRingHom.toAlgebra
-  haveI : IsScalarTower ℚ_[p] Kᵥ (PadicAlgCl p) := IsScalarTower.of_algebraMap_eq fun x ↦
-    (((e.comp (algebraMap K Ω)).adicCompletionAlgHom p).commutes x).symm
-  haveI : IsAlgClosure Kᵥ (PadicAlgCl p) :=
-    ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := ℚ_[p]) _⟩
+  letI := adicCompletionAlgebra K e
+  haveI := isScalarTower_adicCompletionAlgebra K e
+  haveI := isAlgClosure_adicCompletionAlgebra K e
   (IsAlgClosure.equiv Kᵥ (AlgebraicClosure Kᵥ) (PadicAlgCl p)).restrictScalars ℚ_[p]
 
 /-- `algebraicClosureEquiv K e` restricts to the extension of `e` on `K_v`. -/
@@ -106,7 +127,8 @@ theorem algebraicClosureEquiv_algebraMap (x : Kᵥ) :
     algebraicClosureEquiv K e (algebraMap Kᵥ (AlgebraicClosure Kᵥ) x) =
       (e.comp (algebraMap K Ω)).adicCompletionAlgHom p x := by
   unfold algebraicClosureEquiv
-  let := ((e.comp (algebraMap K Ω)).adicCompletionAlgHom p).toRingHom.toAlgebra
+  -- the `K_v`-algebra structure of the definition, whose `algebraMap` is the extension of `e`
+  let := adicCompletionAlgebra K e
   exact AlgEquiv.commutes _ x
 
 /-- **The Galois group over `ι(K_v)` is the Galois group over `e(K)`.** The subgroup of
@@ -142,6 +164,7 @@ def absoluteGaloisGroupEquivDecompositionSubgroup :
 
 /-- `decompositionSubgroupEquiv K e` takes the image of `τ ∈ G_{K_v}` in `D_A` to the conjugate
 `ι ∘ τ ∘ ι⁻¹`, where `ι = algebraicClosureEquiv K e`. -/
+@[simp]
 theorem coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup
     (τ : Field.absoluteGaloisGroup Kᵥ) :
     (decompositionSubgroupEquiv K e (absoluteGaloisGroupEquivDecompositionSubgroup K e τ) :
@@ -151,6 +174,7 @@ theorem coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubg
 
 /-- The image in `D_A` of `τ ∈ G_{K_v}` acts on `Ω` as `ι ∘ τ ∘ ι⁻¹` acts on `e(Ω)`, where
 `ι = algebraicClosureEquiv K e`. -/
+@[simp]
 theorem apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply
     (τ : Gal(AlgebraicClosure Kᵥ/Kᵥ)) (x : Ω) :
     e ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) x) =
@@ -158,6 +182,16 @@ theorem apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply
   rw [← decompositionSubgroupEquiv_apply_apply,
     coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup K e τ]
   exact AlgEquiv.restrictScalarsAutCongr_apply_apply _ (algebraicClosureEquiv K e) τ (e x)
+
+end Galois
+
+section ArtinMap
+
+variable {p : ℕ} [Fact p.Prime] (K : Type) [Field K] [NumberField K] {Ω : Type*} [Field Ω]
+  [Algebra K Ω] [Normal K Ω] [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p)
+
+local notation "Kᵥ" =>
+  HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
 
 /-- **The local Artin map at a place of `Ω`.** For the place `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` of `Ω` above
 the place `v` of `K` induced by `e`, the homomorphism `Art_A : K_vˣ →* D_A^ab` into the topological
@@ -169,6 +203,15 @@ def geometricArtinMapAt : (Kᵥ)ˣ →*
   ((absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr :
     _ →* _).comp (ClassFieldTheory.geometricArtinMap Kᵥ)
 
+/-- `Art_A(x)` is the image of the geometric local Artin symbol of `x` under the isomorphism
+`G_{K_v}^ab ≃ D_A^ab` induced by `absoluteGaloisGroupEquivDecompositionSubgroup K e`. -/
+@[simp]
+theorem geometricArtinMapAt_apply (x : (Kᵥ)ˣ) :
+    geometricArtinMapAt K e x = (absoluteGaloisGroupEquivDecompositionSubgroup K e
+      ).topologicalAbelianizationCongr (ClassFieldTheory.geometricArtinMap Kᵥ x) := by
+  rw [geometricArtinMapAt, MonoidHom.comp_apply]
+  rfl
+
 /-- `Art_A(x)` is the class of the image in `D_A` of any representative `τ ∈ G_{K_v}` of the
 geometric local Artin symbol of `x`. -/
 theorem geometricArtinMapAt_eq_mk {x : (Kᵥ)ˣ} {τ : Field.absoluteGaloisGroup Kᵥ}
@@ -176,7 +219,7 @@ theorem geometricArtinMapAt_eq_mk {x : (Kᵥ)ˣ} {τ : Field.absoluteGaloisGroup
       ClassFieldTheory.geometricArtinMap Kᵥ x) :
     geometricArtinMapAt K e x =
       (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : TopologicalAbelianization _) := by
-  rw [geometricArtinMapAt, MonoidHom.comp_apply, ← hτ]
+  rw [geometricArtinMapAt_apply, ← hτ]
   exact ContinuousMulEquiv.topologicalAbelianizationCongr_mk _ τ
 
 /-- The local Artin map at a place of `Ω` is continuous. -/
@@ -188,5 +231,7 @@ theorem continuous_geometricArtinMapAt : Continuous (geometricArtinMapAt K e) :=
 theorem denseRange_geometricArtinMapAt : DenseRange (geometricArtinMapAt K e) :=
   let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
   j.surjective.denseRange.comp (ClassFieldTheory.denseRange_geometricArtinMap Kᵥ) j.continuous
+
+end ArtinMap
 
 end TauCeti.PadicAlgCl
