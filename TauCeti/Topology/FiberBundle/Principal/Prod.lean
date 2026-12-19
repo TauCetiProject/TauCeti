@@ -318,7 +318,10 @@ noncomputable def extendSndEquiv :
     Equiv H (Extend (FiberProd P Q) (ContinuousMonoidHom.snd G H : G × H →* H)
       (map_continuous (ContinuousMonoidHom.snd G H))) Q :=
   Extend.principalEquivOfEquivariant (P := FiberProd P Q) _ _ (fun _ z ↦ z.snd)
-    (fun _ z g ↦ by rw [snd_smul]; rfl) continuous_totalSpaceMk_snd
+    (fun _ z g ↦ by
+      rw [snd_smul, unop_op]
+      simp only [MonoidHom.coe_ofClass, ContinuousMonoidHom.snd_toFun])
+    continuous_totalSpaceMk_snd
 
 /-- **The equivalence `(P ×_B Q) ×_{pr₂} H ≃ Q` at `[(p, q), 1]`**: it sends `[(p, q), 1]` to
 `q`. -/
