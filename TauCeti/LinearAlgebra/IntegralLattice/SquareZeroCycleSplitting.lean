@@ -178,7 +178,8 @@ theorem ambientIsometry_carrierEquiv_symm_apply [L.IsNondegenerate] (y : S.perp)
   (S.ambientIsometryOfEq_spec _ C.nullOrthogonal_def S.perp_le_nullOrthogonal).1 y
 
 @[simp]
-theorem ambientIsometry_carrierEquiv_restrictRadicalQuotientMap [L.IsNondegenerate] (x : C.nullOrthogonal) :
+theorem ambientIsometry_carrierEquiv_restrictRadicalQuotientMap
+    [L.IsNondegenerate] (x : C.nullOrthogonal) :
     S.ambientIsometry.carrierEquiv (L.restrictRadicalQuotientMap _ x) =
       L.restrictCarrierEquiv S.perp (S.projPerp x) :=
   (S.ambientIsometryOfEq_spec _ C.nullOrthogonal_def S.perp_le_nullOrthogonal).2 x

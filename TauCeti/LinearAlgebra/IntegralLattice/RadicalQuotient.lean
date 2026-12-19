@@ -416,7 +416,8 @@ private theorem bijective_restrictRadicalQuotientMap_comp_inclusion :
         (L.restrictCarrierEquiv P).symm.toLinearMap) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
   · obtain ⟨y, rfl⟩ := (L.restrictCarrierEquiv P).surjective x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at hx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply] at hx
     have hy : Submodule.inclusion hle y ∈ P.comap S.subtype := by
       rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_inclusion]
       exact y.property
