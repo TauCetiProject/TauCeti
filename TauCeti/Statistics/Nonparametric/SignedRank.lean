@@ -189,6 +189,16 @@ private theorem map_rankSum_apply {S : Set ℝ} (hS : MeasurableSet S) :
   rw [Measure.pi_singleton]
   simp [ENNReal.inv_pow]
 
+/-- Under a symmetric law with null singletons, the Wilcoxon signed-rank statistic has the law of
+`rankSum` under the uniform law on sign vectors. -/
+private theorem _root_.MeasureTheory.Measure.map_signedRankStatistic_pi_eq_map_rankSum
+    (P : Measure ℝ) [IsProbabilityMeasure P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P) :
+    (Measure.pi fun _ : Fin n ↦ P).map signedRankStatistic =
+      (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum := by
+  ext S hS
+  rw [Measure.map_apply measurable_signedRankStatistic hS,
+    P.measure_signedRankStatistic_preimage hsymm hS, map_rankSum_apply hS]
+
 /-- **The null law of the Wilcoxon signed-rank statistic**: under a symmetric law with null
 singletons, `W⁺` has the law of `∑ j, (j + 1) B j` for independent Bernoulli variables
 `B j ∈ {0, 1}` with success probability `1/2`. -/
@@ -201,11 +211,8 @@ theorem _root_.MeasureTheory.Measure.map_signedRankStatistic_pi (P : Measure ℝ
   -- the literal parameter is Mathlib's `unitInterval.half`, as `unitInterval.coe_half` states
   have hhalf : (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half :=
     Subtype.ext unitInterval.coe_half.symm
-  rw [hhalf]
-  ext S hS
-  rw [Measure.map_apply measurable_signedRankStatistic hS,
-    P.measure_signedRankStatistic_preimage hsymm hS, map_sum_pi_bernoulliMeasure_half,
-    map_rankSum_apply hS]
+  rw [hhalf, map_sum_pi_bernoulliMeasure_half]
+  exact P.map_signedRankStatistic_pi_eq_map_rankSum hsymm
 
 /-- Under the uniform law on sign vectors, `rankSum` has mean `n(n + 1)/4` and variance
 `n(n + 1)(2n + 1)/24`. -/
@@ -250,15 +257,10 @@ theorem _root_.MeasureTheory.Measure.integral_variance_signedRankStatistic (P : 
     ∫ x, signedRankStatistic x ∂(Measure.pi fun _ : Fin n ↦ P) = n * (n + 1) / 4 ∧
       Var[signedRankStatistic; Measure.pi fun _ : Fin n ↦ P] =
         n * (n + 1) * (2 * n + 1) / 24 := by
-  have hlaw : (Measure.pi fun _ : Fin n ↦ P).map signedRankStatistic =
-      (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum := by
-    -- the literal parameter is Mathlib's `unitInterval.half`, as `unitInterval.coe_half` states
-    have hhalf : (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half :=
-      Subtype.ext unitInterval.coe_half.symm
-    rw [P.map_signedRankStatistic_pi hsymm, hhalf, map_sum_pi_bernoulliMeasure_half]
   have h : IdentDistrib signedRankStatistic rankSum (Measure.pi fun _ : Fin n ↦ P)
       (Measure.pi fun _ : Fin n ↦ fairCoin) :=
-    ⟨measurable_signedRankStatistic.aemeasurable, (measurable_of_finite _).aemeasurable, hlaw⟩
+    ⟨measurable_signedRankStatistic.aemeasurable, (measurable_of_finite _).aemeasurable,
+      P.map_signedRankStatistic_pi_eq_map_rankSum hsymm⟩
   exact ⟨h.integral_eq.trans integral_variance_rankSum.1,
     h.variance_eq.trans integral_variance_rankSum.2⟩
 
