@@ -714,3 +714,6 @@ theorem Matrix.IsSkewSymmetrizer.isSkewSymmetrizable {K : Type*} {B : Matrix K K
 theorem Matrix.IsSkewSymmetrizable.of_submatrix {K K' : Type*} {B : Matrix K K ℤ}
     (h : B.IsSkewSymmetrizable) (e : K' → K) : (B.submatrix e e).IsSkewSymmetrizable :=
   (h.choose_spec.submatrix e).isSkewSymmetrizable
+
+theorem Matrix.IsSkewSymmetrizable.exists_symmetrizer {K : Type*} {B : Matrix K K ℤ}
+    (h : B.IsSkewSymmetrizable) : ∃ s, B.IsSkewSymmetrizer s := h
