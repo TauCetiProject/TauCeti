@@ -71,7 +71,9 @@ theorem eventually_retractFixedPointIndex_comp_subtypeVal_eq [IsEuclideanNeighbo
       (F₀.comp U.subtypeVal).retractFixedPointIndex := by
   obtain ⟨n, ⟨ρ⟩⟩ := IsEuclideanNeighborhoodRetract.exists_neighborhoodRetraction (X := X)
   let i : C(X, EuclideanSpace ℝ (Fin n)) := ⟨fun x ↦ ρ.incl x, by fun_prop⟩
-  have hiinj : Function.Injective i := ρ.incl_injective
+  -- `i` is the inclusion `ρ.incl` with values in `ℝⁿ`, as a continuous map.
+  have hincl (x : X) : i x = ρ.incl x := rfl
+  have hiinj : Function.Injective i := fun x y hxy ↦ ρ.incl_injective (by rwa [hincl, hincl] at hxy)
   -- The fixed points of `F₀` in the closure of `U` lie in `U`.
   have hmemU (x : X) (hx : x ∈ closure (U : Set X)) (hFx : F₀ x = x) : x ∈ U :=
     Function.IsFixedPt.mem_of_mem_closure hFx U.isOpen hx hF₀
@@ -84,8 +86,9 @@ theorem eventually_retractFixedPointIndex_comp_subtypeVal_eq [IsEuclideanNeighbo
   -- `F₀` is bounded below.
   set K₁ : Set X := closure (U : Set X) \ i ⁻¹' V
   have hK₁ : IsCompact K₁ := hU.diff (V.isOpen.preimage i.continuous)
-  have hK₁F₀ (x : X) (hx : x ∈ K₁) : F₀ x ≠ x := fun hFx ↦ hx.2 <|
-    hfV ⟨i x, NeighborhoodRetraction.incl_mem_preimage.2 (hmemU x hx.1 hFx)⟩
+  have hK₁F₀ (x : X) (hx : x ∈ K₁) : F₀ x ≠ x := fun hFx ↦ hx.2 <| by
+    rw [mem_preimage, hincl, SetLike.mem_coe]
+    exact hfV ⟨ρ.incl x, NeighborhoodRetraction.incl_mem_preimage.2 (hmemU x hx.1 hFx)⟩
       ((ρ.transfer_apply_eq_iff _ _).2 ⟨⟨x, hmemU x hx.1 hFx⟩, hFx, rfl⟩)
   obtain ⟨η, hη, hηK₁⟩ := hK₁.exists_forall_le' (f := fun x ↦ dist (i (F₀ x)) (i x))
     (by fun_prop) (a := 0) fun x hx ↦ dist_pos.2 fun h ↦ hK₁F₀ x hx (hiinj h)
@@ -94,20 +97,18 @@ theorem eventually_retractFixedPointIndex_comp_subtypeVal_eq [IsEuclideanNeighbo
   have hi := (continuous_postcomp i).tendsto F₀
   rw [tendsto_iff_forall_isCompact_tendstoUniformlyOn] at hi
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 (hi _ hU) _ (lt_min hδ hη)] with F hF'
-  have hF (x : X) (hx : x ∈ closure (U : Set X)) : dist (i (F x)) (i (F₀ x)) < min δ η := by
-    rw [dist_comm]
-    exact hF' x hx
+  have hF (x : X) (hx : x ∈ closure (U : Set X)) : dist (i (F x)) (i (F₀ x)) < min δ η :=
+    (dist_comm _ _).trans_lt (hF' x hx)
   -- Close to `F₀`, `F` has no fixed point in `K₁`, so its fixed points in `U` are read in `V`.
   have hK₁F (x : X) (hx : x ∈ K₁) : F x ≠ x := fun hFx ↦ by
     have h₁ := hF x hx.1
-    have h₂ := hηK₁ x hx
     rw [hFx, dist_comm] at h₁
-    exact (min_le_right δ η).not_gt (h₁.trans_le' h₂)
+    exact (min_le_right δ η).not_gt (h₁.trans_le' (hηK₁ x hx))
   have hFV (z : ρ.preimage U) (hz : ρ.transfer (F.comp U.subtypeVal) z = z) :
       (z : EuclideanSpace ℝ (Fin n)) ∈ V := by
     obtain ⟨x, hx, hzx⟩ := (ρ.transfer_apply_eq_iff _ _).1 hz
-    by_contra hzV
-    exact hK₁F x ⟨subset_closure x.property, fun hxV ↦ hzV (hzx ▸ hxV)⟩ hx
+    refine by_contra fun hzV ↦ hK₁F x ⟨subset_closure x.property, fun hxV ↦ hzV ?_⟩ hx
+    rwa [hzx, ← hincl, ← SetLike.mem_coe, ← mem_preimage]
   rw [retractFixedPointIndex_eq_fixedPointIndex_transfer ρ,
     retractFixedPointIndex_eq_fixedPointIndex_transfer ρ,
     ← fixedPointIndex_comp_inclusion hVU _ hFV]
@@ -115,6 +116,7 @@ theorem eventually_retractFixedPointIndex_comp_subtypeVal_eq [IsEuclideanNeighbo
   -- On `V` the two readings differ by `i (F y) - i (F₀ y)` at the retracted point `y ∈ U`.
   rw [← dist_eq_norm, comp_apply, NeighborhoodRetraction.transfer_apply,
     NeighborhoodRetraction.transfer_apply]
+  simp only [comp_apply, Opens.subtypeVal_apply, ← hincl]
   exact (hF _ (subset_closure (ρ.retractRestrict U (inclusion hVU z)).property)).trans_le
     (min_le_left δ η)
 

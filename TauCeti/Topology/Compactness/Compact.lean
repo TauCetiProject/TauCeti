@@ -12,7 +12,6 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
-public import TauCeti.Topology.Sets.Opens.SubtypeVal
 import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -52,11 +51,9 @@ Swapping the factors of a product exchanges the compactness of `Prod.swap ⁻¹'
 `s ∩ u ×ˢ t` (`TauCeti.isCompact_preimage_swap_inter_prod_iff`).
 
 A fixed point in the closure of an open set `U` lies in `U` when no fixed point lies on the
-frontier of `U` (`Function.IsFixedPt.mem_of_mem_closure`). So the fixed points of a self-map of a
-Hausdorff space in an open set with compact closure and no fixed point on its frontier form a
-compact set (`ContinuousMap.isCompact_setOf_comp_subtypeVal_apply_eq`), as do the solutions of an
-equation on such a set for a compact family of maps
-(`TauCeti.isCompact_setOf_apply_eq_of_frontier`).
+frontier of `U` (`Function.IsFixedPt.mem_of_mem_closure`). The solutions of an equation on an open
+set with compact closure and no solution on its frontier, for a compact family of maps, form a
+compact set (`TauCeti.isCompact_setOf_apply_eq_of_frontier`).
 
 A continuous injection on a compact set `K` with values in a Hausdorff space restricts to a closed
 embedding of `K` (`IsCompact.isClosedEmbedding_domRestrict`). So neighbourhoods of a point of `K`
@@ -510,19 +507,6 @@ theorem _root_.Function.IsFixedPt.mem_of_mem_closure {f : X → X} {U : Set X} {
     (hfx : Function.IsFixedPt f x) (hU : IsOpen U) (hx : x ∈ closure U)
     (hf : ∀ y ∈ frontier U, ¬Function.IsFixedPt f y) : x ∈ U :=
   by_contra fun hxU ↦ hf x (hU.frontier_eq ▸ ⟨hx, hxU⟩) hfx
-
-/-- **Fixed points on an isolating open set form a compact set.** If a continuous self-map `F` of a
-Hausdorff space has no fixed point on the frontier of an open set `U` with compact closure, then its
-fixed points in `U` are those in the closure of `U`, and they form a compact set. -/
-theorem _root_.ContinuousMap.isCompact_setOf_comp_subtypeVal_apply_eq [T2Space X] {F : C(X, X)}
-    {U : TopologicalSpace.Opens X} (hU : IsCompact (closure (U : Set X)))
-    (hF : ∀ x ∈ frontier (U : Set X), F x ≠ x) :
-    IsCompact {x : U | F.comp U.subtypeVal x = x} := by
-  rw [IsEmbedding.subtypeVal.isCompact_iff]
-  convert hU.inter_right (isClosed_eq F.continuous continuous_id) using 1
-  ext x
-  refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨subset_closure y.property, hy⟩, fun ⟨hx, hFx⟩ ↦ ?_⟩
-  exact ⟨⟨x, Function.IsFixedPt.mem_of_mem_closure hFx U.isOpen hx hF⟩, hFx, rfl⟩
 
 /-- A compact set contains no infinite subset all of whose subsets are closed: such a subset would
 be closed, hence compact, and discrete. -/
