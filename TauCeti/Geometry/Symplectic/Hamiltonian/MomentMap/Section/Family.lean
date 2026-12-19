@@ -149,14 +149,18 @@ private theorem exists_contMDiffOn_section_prod_isCompl (h : σ.HamiltonianTorus
             ((LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E), 0)).toLinearMap) := by
   obtain ⟨L, hDL, hLinj, hLc⟩ := exists_continuousLinearMap_prod_isCompl h hdim hσx hx
   obtain ⟨W, hW, hpW, s, hsx, hs, hμs, T, hT⟩ := exists_contMDiffOn_section_prod_mfderiv_eq_comp
-    h.toIsMomentMap.contMDiff_toContinuousLinearMap (by simp) hDL
+    (h.toIsMomentMap.contMDiff_toContinuousLinearMap.contMDiffOn (s := univ)) isOpen_univ
+    (mem_univ x) (by simp) hDL
   refine ⟨W, hW, hpW, s, hsx, hs, hμs, ?_, ?_⟩
   · rw [hT]
     exact fun a b hab ↦ T.injective (hLinj hab)
   · -- Precomposing with the isomorphism `T` does not change the range.
+    have hrange : LinearMap.range (L.comp T.toContinuousLinearMap).toLinearMap =
+        LinearMap.range L.toLinearMap := by
+      rw [ContinuousLinearMap.toLinearMap_comp]
+      exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 T.surjective)
     rw [hT]
-    exact (LinearMap.range_comp_of_range_eq_top L.toLinearMap
-      (LinearMap.range_eq_top.2 T.surjective)).symm ▸ hLc
+    exact hrange ▸ hLc
 
 /-- **Families of sections through a free orbit.** Let a commutative Lie group `G` act properly on
 a boundaryless manifold `M` of dimension `2 (r + dim G)`, with Hamiltonian torus data `(σ, μ)`, and
