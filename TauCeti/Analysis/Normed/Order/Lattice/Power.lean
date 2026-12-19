@@ -94,7 +94,6 @@ theorem LatticePower.le_of_forall_sum_smul_le (h : LatticePower p x y) {u : E}
 
 /-- A lattice `ℓᵖ` sum is nonnegative. -/
 theorem LatticePower.nonneg (h : LatticePower p x y) : 0 ≤ y := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.one_le_conjExponent p⟩
   simpa using h.sum_smul_le (b := 0) (by simp)
 
 /-- A finite family has at most one lattice `ℓᵖ` sum. -/
@@ -110,7 +109,6 @@ unique lattice `ℓᵖ` sum, for every exponent `p`; for `1 ≤ p < ∞` this is
 theorem existsUnique_latticePower [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
     [HasSolidNorm E] [NormedSpace ℝ E] [IsOrderedModule ℝ E] [CompleteSpace E]
     (p : ℝ≥0∞) (x : ι → E) : ∃! y, LatticePower p x y := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.one_le_conjExponent p⟩
   obtain ⟨y, hy⟩ := exists_isLUB_of_forall_exists_finset_le_add_smul
       (S := (fun b : ι → ℝ ↦ ∑ i, b i • x i) '' {b | ‖WithLp.toLp p.conjExponent b‖ ≤ 1})
       (∑ i, |x i|) fun δ hδ ↦ by
@@ -143,7 +141,6 @@ theorem continuousMap_latticePower {p : ℝ≥0∞} (hp : 1 ≤ p) (J : C(S, ℝ
     LatticePower p (fun i ↦ J (f i)) (J g) := by
   classical
   have : Fact (1 ≤ p) := ⟨hp⟩
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.one_le_conjExponent p⟩
   have hsup := J.map_sup_of_map_abs hJ
   have hmono : Monotone J := fun a b hab ↦ by
     rw [← sup_eq_right.2 hab, hsup]

@@ -27,7 +27,8 @@ the Sobolev exponent `n / (n - 1)` of the Gagliardo–Nirenberg–Sobolev inequa
 
 Finally, an exponent `p` in `ℝ≥0∞` with `1 / 2 < 1 / p < 1` has `1 < p` and Hölder conjugate
 exponent `2 < q` (`ENNReal.one_lt_toNNReal_and_two_lt_conjExponent`), and the conjugate exponent
-`1 + (p - 1)⁻¹` of every `p` in `ℝ≥0∞` is at least one (`ENNReal.one_le_conjExponent`).
+`1 + (p - 1)⁻¹` of every `p` in `ℝ≥0∞` is at least one (`ENNReal.one_le_conjExponent`),
+registered as the instance `ENNReal.fact_one_le_conjExponent`.
 -/
 
 public section
@@ -110,3 +111,8 @@ theorem ENNReal.one_lt_toNNReal_and_two_lt_conjExponent {p : ℝ≥0∞} (hp₁ 
 theorem ENNReal.one_le_conjExponent (p : ℝ≥0∞) : 1 ≤ p.conjExponent := by
   rw [ENNReal.conjExponent]
   exact le_self_add
+
+/-- The conjugate exponent of every `p` in `ℝ≥0∞` is at least one, as a `Fact` instance, so that
+`PiLp p.conjExponent` and `lp _ p.conjExponent` are normed spaces. -/
+instance ENNReal.fact_one_le_conjExponent (p : ℝ≥0∞) : Fact (1 ≤ p.conjExponent) :=
+  ⟨ENNReal.one_le_conjExponent p⟩

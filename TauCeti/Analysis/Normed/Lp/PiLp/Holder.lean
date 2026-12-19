@@ -67,8 +67,8 @@ theorem exists_sum_mul_eq_norm (x : PiLp p fun _ : ι ↦ 𝕜) :
       have hsingle : e (lp.single p i 1) = single p i 1 := by
         rw [← lpPiLpₗᵢ_symm_single (𝕜 := 𝕜)]
         exact e.apply_symm_apply _
-      simp only [f, ContinuousLinearMap.comp_apply, coe_lpPiLpₗᵢ_symm, y]
-      exact congrArg g hsingle.symm
+      simp only [f, ContinuousLinearMap.comp_apply, coe_lpPiLpₗᵢ_symm, y,
+        LinearIsometryEquiv.coe_coe'', hsingle]
     rw [← (lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).symm.norm_map y]
     exact (ContinuousLinearMap.norm_le_opNorm_of_forall_eq_lp_single f _ hfy).trans
       ((g.opNorm_comp_linearIsometryEquiv e).trans_le hg)
