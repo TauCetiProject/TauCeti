@@ -156,26 +156,10 @@ theorem IsContactDistribution.contMDiff_contactVectorField_uncurry :
   rintro ⟨u₀, x₀⟩
   obtain ⟨U, hx₀, γ, hγ, hγD⟩ := hD.exists_opens_isContactForm x₀
   -- On `ℝ × U` the field is the contact Hamiltonian field of the `γ`-components of `V`.
-  have hloc := hγ.contMDiff_contactHamiltonianVectorField_uncurry (n := ∞) le_rfl
-    (contMDiff_apply_restrict hV γ)
-  let W : Opens (ℝ × M) := ⟨univ ×ˢ U, isOpen_univ.prod U.isOpen⟩
-  let e : W → ℝ × U := fun q ↦ (q.val.1, ⟨q.val.2, q.property.2⟩)
-  have he : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) ∞ e :=
-    (contMDiff_fst.comp contMDiff_subtypeVal).prodMk
-      ((ContMDiff.subtypeVal_comp_iff U _).1 (contMDiff_snd.comp contMDiff_subtypeVal))
-  have heq : (fun q : W ↦
-      (⟨q.val.2, contactVectorField I D (V q.val.1) q.val.2⟩ : TangentBundle I M)) =
-      tangentMap I I (Subtype.val : U → M) ∘
-        (fun q : ℝ × U ↦ (⟨q.2, γ.contactHamiltonianVectorField
-          (fun z ↦ γ.val z ![(V q.1 z : TangentSpace I z)]) q.2⟩ : TangentBundle I U)) ∘
-          e := by
-    funext q
-    simp only [Function.comp_apply, tangentMap, e]
-    rw [contactVectorField_apply_eq_of_opens hV hD hγ hγD _ ⟨q.val.2, q.property.2⟩]
-  refine contMDiffAt_subtype_iff (U := W) (x := ⟨(u₀, x₀), mem_univ _, hx₀⟩) |>.1 ?_
-  rw [heq]
-  exact (((contMDiff_subtypeVal (n := ω)).contMDiff_tangentMap le_top).contMDiffAt).comp _
-    ((hloc _).comp _ he.contMDiffAt)
+  exact contMDiffAt_timeDependentField_of_opens isOpen_univ
+    (hγ.contMDiff_contactHamiltonianVectorField_uncurry (n := ∞) le_rfl
+      (contMDiff_apply_restrict hV γ)).contMDiffOn
+    (fun u _ ↦ contactVectorField_apply_eq_of_opens hV hD hγ hγD u) (mem_univ u₀) hx₀
 
 variable [I.Boundaryless]
 
