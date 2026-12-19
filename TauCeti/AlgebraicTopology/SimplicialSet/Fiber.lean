@@ -511,4 +511,47 @@ lemma fiber_opFunctor_map (q : X ⟶ Y) (y : Y _⦋0⦌) :
   -- Both sides compare with a degeneracy of `y`, along the unique map `n ⟶ ⦋0⦌`.
   congr!
 
+namespace fiber
+
+variable {E F S T : SSet.{u}} {p : E ⟶ S} {q : F ⟶ T} {x : S _⦋0⦌}
+    {g : E ⟶ F} {f : S ⟶ T}
+
+/-- The induced morphism of fibres in a commutative square of simplicial sets. -/
+def mapOfCommSq (sq : CommSq g p q f) (x : S _⦋0⦌) :
+    (fiber p x : SSet) ⟶ fiber q (f.app _ x) :=
+  fiber.lift ((fiber p x).ι ≫ g) q (f.app _ x) (by
+    rw [Category.assoc, sq.w, fiber.ι_comp_assoc, const_comp])
+
+@[reassoc (attr := simp)]
+lemma mapOfCommSq_ι (sq : CommSq g p q f) (x : S _⦋0⦌) :
+    mapOfCommSq sq x ≫ (fiber q (f.app _ x)).ι = (fiber p x).ι ≫ g :=
+  fiber.lift_ι _ _ _ _
+
+/-- The composite with the fibre inclusion determines the map induced by a square. -/
+lemma eq_mapOfCommSq (sq : CommSq g p q f) (x : S _⦋0⦌)
+    {k : (fiber p x : SSet) ⟶ fiber q (f.app _ x)}
+    (hk : k ≫ (fiber q (f.app _ x)).ι = (fiber p x).ι ≫ g) :
+    k = mapOfCommSq sq x := by
+  rw [← cancel_mono (fiber q _).ι, hk, mapOfCommSq_ι]
+
+/-- The fibre isomorphism of a pullback acts by its underlying commutative square. -/
+lemma isoOfIsPullback_hom (sq : IsPullback g p q f) (x : S _⦋0⦌) :
+    (isoOfIsPullback sq x).hom = mapOfCommSq sq.toCommSq x :=
+  eq_mapOfCommSq _ _ (isoOfIsPullback_hom_ι sq x)
+
+/-- A square over the identity induces the ordinary map of fibres over a common base. -/
+lemma mapOfCommSq_eq_map {r : F ⟶ S} (sq : CommSq g p r (𝟙 S)) (x : S _⦋0⦌) :
+    mapOfCommSq sq x = fiber.map g (sq.w.trans (Category.comp_id _)) x := by
+  symm
+  exact eq_mapOfCommSq sq x (fiber.map_ι _ _ _)
+
+/-- The induced fibre map acts on simplices by the top map of the square. -/
+@[simp↓]
+lemma mapOfCommSq_apply (sq : CommSq g p q f) {n : SimplexCategoryᵒᵖ}
+    (a : (fiber p x : SSet).obj n) :
+    ((mapOfCommSq sq x).app _ a).val = g.app _ a.val :=
+  congrArg (fun t ↦ t.app _ a) (mapOfCommSq_ι sq x)
+
+end fiber
+
 end SSet
