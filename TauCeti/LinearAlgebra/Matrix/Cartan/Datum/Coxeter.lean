@@ -51,6 +51,7 @@ on `Y` follows by the perfect pairing.
 * `TauCeti.CartanDatum.coreflection_mul_coreflection_pow_coxeterMatrix`,
   `TauCeti.CartanDatum.reflection_mul_reflection_pow_coxeterMatrix`: the Coxeter relations.
 * `TauCeti.CartanDatum.isLiftable_coreflection`: the braid relations of length `mᵢⱼ` on `Y`.
+* `TauCeti.CartanDatum.ne_of_cartan_ne_two`: an entry other than `2` is off the diagonal.
 * `TauCeti.CartanDatum.cartan_pair_cases_of_mul_lt_four`: the six pairs `(aᵢⱼ, aⱼᵢ)` with
   `aᵢⱼ aⱼᵢ < 4`.
 * `TauCeti.CartanDatum.weightCoxeterHom_injective`,
@@ -76,13 +77,17 @@ namespace CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
 
+/-- An entry `aᵢⱼ ≠ 2` of the Cartan matrix is off the diagonal, since `aᵢᵢ = 2`. -/
+theorem ne_of_cartan_ne_two {i j : ι} (h : D.cartan i j ≠ 2) : i ≠ j := by
+  rintro rfl; exact h (D.cartan_apply_self i)
+
 /-- The pairs `(aᵢⱼ, aⱼᵢ)` of off-diagonal Cartan entries with `aᵢⱼ aⱼᵢ < 4`: the types
 `A₁ × A₁`, `A₂`, `B₂` (both ways round) and `G₂` (both ways round). -/
-theorem cartan_pair_cases_of_mul_lt_four {i j : ι} (hij : i ≠ j)
-    (h4 : D.cartan i j * D.cartan j i < 4) :
+theorem cartan_pair_cases_of_mul_lt_four {i j : ι} (h4 : D.cartan i j * D.cartan j i < 4) :
     (D.cartan i j = 0 ∧ D.cartan j i = 0) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -1) ∨
       (D.cartan i j = -2 ∧ D.cartan j i = -1) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -2) ∨
       (D.cartan i j = -3 ∧ D.cartan j i = -1) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -3) := by
+  have hij : i ≠ j := by rintro rfl; rw [D.cartan_apply_self] at h4; omega
   have hz := D.cartan_eq_zero_iff i j
   have h1 := D.cartan_nonpos hij
   have h2 := D.cartan_nonpos hij.symm

@@ -74,16 +74,11 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 
 variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
 
-omit [DecidableEq ι] in
-/-- An index with an off-diagonal Cartan entry: `aᵢᵢ = 2`. -/
-private theorem ne_of_cartan_ne_two {i j : ι} (h : D.cartan i j ≠ 2) : i ≠ j := by
-  rintro rfl; exact h (D.cartan_apply_self i)
-
 /-- `Tᵢ` sends the reversed raising string `σ(xₜ)` to `x_(n-t)`, for `n = -aᵢⱼ` and `t ≤ n`. -/
 theorem braidOperator_reverse_adStringE {i j : ι} {n t : ℕ}
     (hn : (n : ℤ) = -D.cartan i j) (ht : t ≤ n) :
     braidOperator hgen i (reverse D q (adStringE D q i j t)) = adStringE D q i j (n - t) := by
-  have hij : i ≠ j := ne_of_cartan_ne_two (D := D) (by omega)
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   induction t with
   | zero =>
     rw [adStringE_zero, reverse_e, braidOperator_e_of_ne hgen hij, ← hn, Int.toNat_natCast,
@@ -115,7 +110,7 @@ theorem braidOperator_reverse_adStringF {i j : ι} {n t : ℕ}
     braidOperator hgen i (reverse D q (adStringF D q i j t)) =
       ((-q ^ D.symmetrizer i) ^ n * (q ^ D.symmetrizer i) ^ (-2 * (t : ℤ))) •
         adStringF D q i j (n - t) := by
-  have hij : i ≠ j := ne_of_cartan_ne_two (D := D) (by omega)
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   induction t with
   | zero =>
     rw [adStringF_zero, reverse_f, braidOperator_f_of_ne hgen hij, ← hn, Int.toNat_natCast,
@@ -171,8 +166,8 @@ variable {i j : ι}
 /-- If `aⱼᵢ = -1`, then `Tⱼ(Eᵢ) = σ(x₁)` for the raising string `x₁` of `i` over `j`. -/
 theorem braidOperator_e_eq_reverse_adStringE (h : D.cartan j i = -1) :
     braidOperator hgen j (e D q i) = reverse D q (adStringE D q i j 1) := by
-  have hij : i ≠ j := (ne_of_cartan_ne_two (D := D) (by omega)).symm
-  rw [braidOperator_e_of_ne hgen hij.symm, h, show (- -1 : ℤ).toNat = 1 by rfl,
+  have hij : i ≠ j := (D.ne_of_cartan_ne_two (by omega)).symm
+  rw [braidOperator_e_of_ne hgen hij.symm, h, show (- -1 : ℤ).toNat = 1 by norm_num,
     adStringE_one_eq_reverse (hgen _).sub_inv_ne_zero (hgen _).sub_inv_ne_zero]
 
 /-- If `aⱼᵢ = -1`, then `Tⱼ(x₁) = Eᵢ` for the raising string `x₁` of `i` over `j`. -/
@@ -180,7 +175,7 @@ theorem braidOperator_adStringE_one (h : D.cartan j i = -1) :
     braidOperator hgen j (adStringE D q i j 1) = e D q i := by
   rw [← reverse_reverse D q (adStringE D q i j 1), 
     ← adStringE_one_eq_reverse (hgen _).sub_inv_ne_zero (hgen _).sub_inv_ne_zero,
-    braidOperator_reverse_adStringE hgen (n := 1) (by rw [h]; rfl) le_rfl,
+    braidOperator_reverse_adStringE hgen (n := 1) (by omega) le_rfl,
     Nat.sub_self, adStringE_zero]
 
 /-- If `aⱼᵢ = -1`, then `Tⱼ(x₂) = σ(x₂)` for the raising string `x₂` of `i` over `j`. -/
@@ -202,8 +197,8 @@ theorem braidOperator_adStringE_two (h : D.cartan j i = -1) :
 theorem braidOperator_f_eq_reverse_adStringF (h : D.cartan j i = -1) :
     braidOperator hgen j (f D q i) =
       (-q ^ D.symmetrizer j) • reverse D q (adStringF D q i j 1) := by
-  have hij : i ≠ j := (ne_of_cartan_ne_two (D := D) (by omega)).symm
-  rw [braidOperator_f_of_ne hgen hij.symm, h, show (- -1 : ℤ).toNat = 1 by rfl, pow_one,
+  have hij : i ≠ j := (D.ne_of_cartan_ne_two (by omega)).symm
+  rw [braidOperator_f_of_ne hgen hij.symm, h, show (- -1 : ℤ).toNat = 1 by norm_num, pow_one,
     adStringF_one_eq_reverse (hgen _).sub_inv_ne_zero (hgen _).sub_inv_ne_zero]
 
 /-- If `aⱼᵢ = -1`, then `Tⱼ(y₁) = -qⱼ⁻¹ Fᵢ` for the lowering string `y₁` of `i` over `j`. -/
@@ -211,7 +206,7 @@ theorem braidOperator_adStringF_one (h : D.cartan j i = -1) :
     braidOperator hgen j (adStringF D q i j 1) = (-(q ^ D.symmetrizer j)⁻¹) • f D q i := by
   rw [← reverse_reverse D q (adStringF D q i j 1), 
     ← adStringF_one_eq_reverse (hgen _).sub_inv_ne_zero (hgen _).sub_inv_ne_zero,
-    braidOperator_reverse_adStringF hgen (n := 1) (by rw [h]; rfl) le_rfl,
+    braidOperator_reverse_adStringF hgen (n := 1) (by omega) le_rfl,
     Nat.sub_self, adStringF_zero]
   congr 1
   have hq : q ^ D.symmetrizer j ≠ 0 := (hgen j).ne_zero
@@ -259,26 +254,27 @@ private theorem rev_f {n : ℕ} (hn : (n : ℤ) = -D.cartan i j) (t u : ℕ)
 
 private theorem e_eq {n : ℕ} (hn : (n : ℤ) = -D.cartan i j) :
     braidOperator hgen i (e D q j) = adStringE D q i j n := by
-  have hij : i ≠ j := ne_of_cartan_ne_two (D := D) (by omega)
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   rw [braidOperator_e_of_ne hgen hij, ← hn, Int.toNat_natCast]
 
 private theorem f_eq {n : ℕ} (hn : (n : ℤ) = -D.cartan i j) :
     braidOperator hgen i (f D q j) = (-q ^ D.symmetrizer i) ^ n • adStringF D q i j n := by
-  have hij : i ≠ j := ne_of_cartan_ne_two (D := D) (by omega)
+  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   rw [braidOperator_f_of_ne hgen hij, ← hn, Int.toNat_natCast]
 
 /-- Type `A₂`: if `aᵢⱼ = aⱼᵢ = -1`, then `TᵢTⱼ(Eᵢ) = Eⱼ`. -/
 private theorem chain_e_one (h1 : D.cartan i j = -1) (h2 : D.cartan j i = -1) :
     braidOperator hgen i (braidOperator hgen j (e D q i)) = e D q j := by
-  rw [braidOperator_e_eq_reverse_adStringE hgen h2, rev_e hgen (n := 1) (by rw [h1]; rfl)
+  rw [braidOperator_e_eq_reverse_adStringE hgen h2, rev_e hgen (n := 1) (by omega)
     1 0 rfl, adStringE_zero]
 
 private theorem chain_f_one (h1 : D.cartan i j = -1) (h2 : D.cartan j i = -1) :
     braidOperator hgen i (braidOperator hgen j (f D q i)) = f D q j := by
   have hd : D.symmetrizer i = D.symmetrizer j := by
     have := D.symmetrizer_mul_cartan i j; rw [h1, h2] at this; omega
-  rw [braidOperator_f_eq_reverse_adStringF hgen h2, map_smul,
-    rev_f hgen (n := 1) (by rw [h1]; rfl) 1 0 rfl, adStringF_zero, smul_smul, ← hd]
+  have hn : ((1 : ℕ) : ℤ) = -D.cartan i j := by omega
+  rw [braidOperator_f_eq_reverse_adStringF hgen h2]
+  simp only [map_smul, rev_f hgen hn 1 0 rfl, adStringF_zero, smul_smul, ← hd]
   convert one_smul K (f D q j) using 2
   have hq := (hgen i).ne_zero
   push_cast [neg_mul, zpow_neg]
@@ -288,16 +284,17 @@ private theorem chain_f_one (h1 : D.cartan i j = -1) (h2 : D.cartan j i = -1) :
 private theorem chain_e_two_short (h1 : D.cartan i j = -2)
     (h2 : D.cartan j i = -1) :
     braidOperator hgen i (braidOperator hgen j (braidOperator hgen i (e D q j))) = e D q j := by
-  have hn : ((2 : ℕ) : ℤ) = -D.cartan i j := by rw [h1]; rfl
+  have hn : ((2 : ℕ) : ℤ) = -D.cartan i j := by omega
   rw [e_eq hgen hn, braidOperator_adStringE_two hgen h2, rev_e hgen hn 2 0 rfl,
     adStringE_zero]
 
 private theorem chain_f_two_short (h1 : D.cartan i j = -2)
     (h2 : D.cartan j i = -1) :
     braidOperator hgen i (braidOperator hgen j (braidOperator hgen i (f D q j))) = f D q j := by
-  have hn : ((2 : ℕ) : ℤ) = -D.cartan i j := by rw [h1]; rfl
-  rw [f_eq hgen hn, map_smul, map_smul, braidOperator_adStringF_two hgen h2,
-    rev_f hgen hn 2 0 rfl, adStringF_zero, smul_smul]
+  have hn : ((2 : ℕ) : ℤ) = -D.cartan i j := by omega
+  rw [f_eq hgen hn]
+  simp only [map_smul, braidOperator_adStringF_two hgen h2, rev_f hgen hn 2 0 rfl,
+    adStringF_zero, smul_smul]
   convert one_smul K (f D q j) using 2
   have hq := (hgen i).ne_zero
   push_cast [neg_mul, zpow_neg]
@@ -307,20 +304,18 @@ private theorem chain_f_two_short (h1 : D.cartan i j = -2)
 private theorem chain_e_two_long (h1 : D.cartan i j = -1)
     (h2 : D.cartan j i = -2) :
     braidOperator hgen i (braidOperator hgen j (braidOperator hgen i (e D q j))) = e D q j := by
-  have hn : ((2 : ℕ) : ℤ) = -D.cartan j i := by rw [h2]; rfl
-  rw [e_eq hgen (n := 1) (by rw [h1]; rfl),
+  have hn : ((2 : ℕ) : ℤ) = -D.cartan j i := by omega
+  rw [e_eq hgen (n := 1) (by omega),
     adStringE_one_eq_reverse (hgen j).sub_inv_ne_zero (hgen i).sub_inv_ne_zero,
     rev_e hgen hn 1 1 rfl, braidOperator_adStringE_one hgen h1]
 
 private theorem chain_f_two_long (h1 : D.cartan i j = -1)
     (h2 : D.cartan j i = -2) :
     braidOperator hgen i (braidOperator hgen j (braidOperator hgen i (f D q j))) = f D q j := by
-  have hn : ((2 : ℕ) : ℤ) = -D.cartan j i := by rw [h2]; rfl
-  rw [f_eq hgen (n := 1) (by rw [h1]; rfl),
-    adStringF_one_eq_reverse (hgen j).sub_inv_ne_zero (hgen i).sub_inv_ne_zero, map_smul,
-    map_smul, rev_f hgen hn 1 1 rfl, map_smul,
-    braidOperator_adStringF_one hgen h1,
-    smul_smul, smul_smul]
+  have hn : ((2 : ℕ) : ℤ) = -D.cartan j i := by omega
+  rw [f_eq hgen (n := 1) (by omega),
+    adStringF_one_eq_reverse (hgen j).sub_inv_ne_zero (hgen i).sub_inv_ne_zero]
+  simp only [map_smul, rev_f hgen hn 1 1 rfl, braidOperator_adStringF_one hgen h1, smul_smul]
   convert one_smul K (f D q j) using 2
   have hqi := (hgen i).ne_zero
   have hqj := (hgen j).ne_zero
@@ -332,7 +327,7 @@ private theorem chain_e_three_short (h1 : D.cartan i j = -3)
     (h2 : D.cartan j i = -1) :
     braidOperator hgen i (braidOperator hgen j (braidOperator hgen i (braidOperator hgen j
       (braidOperator hgen i (e D q j))))) = e D q j := by
-  have hn : ((3 : ℕ) : ℤ) = -D.cartan i j := by rw [h1]; rfl
+  have hn : ((3 : ℕ) : ℤ) = -D.cartan i j := by omega
   have hfac : quantumFactorial (q ^ D.symmetrizer i) (2 + 1) ≠ 0 :=
     quantumFactorial_ne_zero (hgen i) _
   have h3 : quantumInteger (q ^ D.symmetrizer i) ((2 : ℕ) + 1) ≠ 0 :=
@@ -356,7 +351,7 @@ private theorem chain_f_three_short (h1 : D.cartan i j = -3)
     (h2 : D.cartan j i = -1) :
     braidOperator hgen i (braidOperator hgen j (braidOperator hgen i (braidOperator hgen j
       (braidOperator hgen i (f D q j))))) = f D q j := by
-  have hn : ((3 : ℕ) : ℤ) = -D.cartan i j := by rw [h1]; rfl
+  have hn : ((3 : ℕ) : ℤ) = -D.cartan i j := by omega
   have hqi := (hgen i).ne_zero
   have hqj := (hgen j).ne_zero
   have hfac : quantumFactorial (q ^ D.symmetrizer i) (2 + 1) ≠ 0 :=
@@ -372,7 +367,7 @@ private theorem chain_f_three_short (h1 : D.cartan i j = -3)
     braidOperator_adStringF_two hgen h2, rev_f hgen hn 1 2 rfl,
     rev_f hgen hn 2 1 rfl, braidOperator_adStringF_one hgen h2,
     reverse_mul, reverse_f, smul_mul_assoc, mul_smul_comm, smul_smul,
-    show (2 : ℕ) + 1 = 3 from rfl] at hA hB
+    Nat.reduceAdd] at hA hB
   set c₁ := (-q ^ D.symmetrizer i) ^ 3 * (q ^ D.symmetrizer i) ^ (-2 * ((1 : ℕ) : ℤ))
   set c₂ := (-q ^ D.symmetrizer i) ^ 3 * (q ^ D.symmetrizer i) ^ (-2 * ((2 : ℕ) : ℤ))
   have hC : braidOperator hgen j (braidOperator hgen i (braidOperator hgen j
@@ -382,8 +377,8 @@ private theorem chain_f_three_short (h1 : D.cartan i j = -3)
     refine hA.symm.trans ?_
     rw [smul_comm, ← hB]
     match_scalars <;> field_simp
-  rw [f_eq hgen hn, map_smul, map_smul, map_smul, map_smul, hC, map_smul,
-    rev_f hgen hn 3 0 rfl, adStringF_zero, smul_smul, smul_smul]
+  rw [f_eq hgen hn]
+  simp only [map_smul, hC, rev_f hgen hn 3 0 rfl, adStringF_zero, smul_smul]
   convert one_smul K (f D q j) using 2
   simp only [c₁, c₂]
   push_cast [neg_mul, zpow_neg]
@@ -394,8 +389,8 @@ private theorem chain_e_three_long (h1 : D.cartan i j = -1)
     (h2 : D.cartan j i = -3) :
     braidOperator hgen i (braidOperator hgen j (braidOperator hgen i (braidOperator hgen j
       (braidOperator hgen i (e D q j))))) = e D q j := by
-  have hn : ((3 : ℕ) : ℤ) = -D.cartan j i := by rw [h2]; rfl
-  rw [e_eq hgen (n := 1) (by rw [h1]; rfl),
+  have hn : ((3 : ℕ) : ℤ) = -D.cartan j i := by omega
+  rw [e_eq hgen (n := 1) (by omega),
     adStringE_one_eq_reverse (hgen j).sub_inv_ne_zero (hgen i).sub_inv_ne_zero,
     rev_e hgen hn 1 2 rfl, braidOperator_adStringE_two hgen h1,
     rev_e hgen hn 2 1 rfl, braidOperator_adStringE_one hgen h1]
@@ -404,13 +399,11 @@ private theorem chain_f_three_long (h1 : D.cartan i j = -1)
     (h2 : D.cartan j i = -3) :
     braidOperator hgen i (braidOperator hgen j (braidOperator hgen i (braidOperator hgen j
       (braidOperator hgen i (f D q j))))) = f D q j := by
-  have hn : ((3 : ℕ) : ℤ) = -D.cartan j i := by rw [h2]; rfl
-  rw [f_eq hgen (n := 1) (by rw [h1]; rfl),
-    adStringF_one_eq_reverse (hgen j).sub_inv_ne_zero (hgen i).sub_inv_ne_zero, map_smul,
-    map_smul, map_smul, map_smul, rev_f hgen hn 1 2 rfl, map_smul, map_smul, map_smul,
-    braidOperator_adStringF_two hgen h1, rev_f hgen hn 2 1 rfl, map_smul,
-    braidOperator_adStringF_one hgen h1]
-  simp only [smul_smul]
+  have hn : ((3 : ℕ) : ℤ) = -D.cartan j i := by omega
+  rw [f_eq hgen (n := 1) (by omega),
+    adStringF_one_eq_reverse (hgen j).sub_inv_ne_zero (hgen i).sub_inv_ne_zero]
+  simp only [map_smul, rev_f hgen hn 1 2 rfl, braidOperator_adStringF_two hgen h1,
+    rev_f hgen hn 2 1 rfl, braidOperator_adStringF_one hgen h1, smul_smul]
   convert one_smul K (f D q j) using 2
   have hqi := (hgen i).ne_zero
   have hqj := (hgen j).ne_zero
@@ -459,40 +452,40 @@ private theorem braidWord_left (hij : i ≠ j) (h4 : D.cartan i j * D.cartan j i
   -- In each case `mᵢⱼ = coxeterOrder (aᵢⱼ aⱼᵢ)` is evaluated, and `shift` is applied with the
   -- words `alternatingWord j i m = P ++ [i]` and `alternatingWord i j m = y :: P`, which agree with
   -- these lists by unfolding `alternatingWord`.
-  rcases D.cartan_pair_cases_of_mul_lt_four hij h4 with
+  rcases D.cartan_pair_cases_of_mul_lt_four h4 with
     ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩
   · -- `A₁ × A₁`, `m = 2`: the words `[j, i]` and `[i, j]`
-    rw [show D.cartan i j * D.cartan j i = 0 by rw [ha, hb]; rfl, coxeterOrder_zero]
+    rw [show D.cartan i j * D.cartan j i = 0 by rw [ha, hb]; norm_num, coxeterOrder_zero]
     refine shift hgen [j] i i ?_ ?_ ?_
     · exact list_prod_map_e_of_cartan_eq_zero (braidOperator_generator hgen) (by simpa using hb)
     · exact list_prod_map_f_of_cartan_eq_zero (braidOperator_generator hgen) (by simpa using hb)
     · simp [D.coreflection_simpleTorus, hb]
   · -- `A₂`, `m = 3`: the words `[i, j, i]` and `[j, i, j]`
-    rw [show D.cartan i j * D.cartan j i = 1 by rw [ha, hb]; rfl, coxeterOrder_one]
+    rw [show D.cartan i j * D.cartan j i = 1 by rw [ha, hb]; norm_num, coxeterOrder_one]
     refine shift hgen [i, j] i j ?_ ?_ ?_
     · simpa [AlgEquiv.mul_apply] using chain_e_one hgen ha hb
     · simpa [AlgEquiv.mul_apply] using chain_f_one hgen ha hb
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `B₂` with `i` short, `m = 4`: the words `[j, i, j, i]` and `[i, j, i, j]`
-    rw [show D.cartan i j * D.cartan j i = 2 by rw [ha, hb]; rfl, coxeterOrder_two]
+    rw [show D.cartan i j * D.cartan j i = 2 by rw [ha, hb]; norm_num, coxeterOrder_two]
     refine shift hgen [j, i, j] i i ?_ ?_ ?_
     · simpa [AlgEquiv.mul_apply] using chain_e_two_long hgen hb ha
     · simpa [AlgEquiv.mul_apply] using chain_f_two_long hgen hb ha
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `B₂` with `i` long, `m = 4`
-    rw [show D.cartan i j * D.cartan j i = 2 by rw [ha, hb]; rfl, coxeterOrder_two]
+    rw [show D.cartan i j * D.cartan j i = 2 by rw [ha, hb]; norm_num, coxeterOrder_two]
     refine shift hgen [j, i, j] i i ?_ ?_ ?_
     · simpa [AlgEquiv.mul_apply] using chain_e_two_short hgen hb ha
     · simpa [AlgEquiv.mul_apply] using chain_f_two_short hgen hb ha
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `G₂` with `i` short, `m = 6`: the words `[j, i, j, i, j, i]` and `[i, j, i, j, i, j]`
-    rw [show D.cartan i j * D.cartan j i = 3 by rw [ha, hb]; rfl, coxeterOrder_three]
+    rw [show D.cartan i j * D.cartan j i = 3 by rw [ha, hb]; norm_num, coxeterOrder_three]
     refine shift hgen [j, i, j, i, j] i i ?_ ?_ ?_
     · simpa [AlgEquiv.mul_apply] using chain_e_three_long hgen hb ha
     · simpa [AlgEquiv.mul_apply] using chain_f_three_long hgen hb ha
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `G₂` with `i` long, `m = 6`
-    rw [show D.cartan i j * D.cartan j i = 3 by rw [ha, hb]; rfl, coxeterOrder_three]
+    rw [show D.cartan i j * D.cartan j i = 3 by rw [ha, hb]; norm_num, coxeterOrder_three]
     refine shift hgen [j, i, j, i, j] i i ?_ ?_ ?_
     · simpa [AlgEquiv.mul_apply] using chain_e_three_short hgen hb ha
     · simpa [AlgEquiv.mul_apply] using chain_f_three_short hgen hb ha
