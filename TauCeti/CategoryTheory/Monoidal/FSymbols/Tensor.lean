@@ -672,7 +672,7 @@ end Index
 variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
 
 /-- Native tensor pairs of model summands resolve the tensor identity, without the pentagon. -/
-public theorem tensorPair_sum_proj_comp_incl (X Y : Model P) :
+public theorem sum_tensorHom_proj_comp_tensorHom_incl (X Y : Model P) :
     ∑ p : Σ a, X.basis a, ∑ q : Σ b, Y.basis b,
       (Model.proj X p ⊗ₘ Model.proj Y q) ≫ (Model.incl X p ⊗ₘ Model.incl Y q) =
         𝟙 (Model.tensorObj X Y) := by
@@ -708,7 +708,7 @@ def simpleTensorBasis (a b c : ι) :
       (homSimpleEquiv (tensorObj (simple P a) (simple P b)) c).symm
 
 /-- A canonical simple tensor basis vector is a native coordinate vector. -/
-theorem simpleTensorBasis_coordinates (a b c : ι) (i : Fin (N.N a b c)) :
+theorem homSimpleEquiv_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
     homSimpleEquiv (tensorObj (simple P a) (simple P b)) c (simpleTensorBasis a b c i) =
       Pi.single (simpleTensorIndexEquiv a b c i) (1 : R) := by
   simp only [simpleTensorBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
@@ -718,7 +718,7 @@ theorem simpleTensorBasis_coordinates (a b c : ι) (i : Fin (N.N a b c)) :
 theorem simpleTensorBasis_unitLeft (a : ι) :
     simpleTensorBasis N.unit a a (N.unitLeft a) = (λ_ (simple P a)).hom := by
   apply (homSimpleEquiv (tensorObj (simple P N.unit) (simple P a)) a).injective
-  rw [simpleTensorBasis_coordinates]
+  rw [homSimpleEquiv_simpleTensorBasis]
   ext x
   rw [homSimpleEquiv_apply]
   rcases x with ⟨b, c, x, y, i⟩
@@ -734,7 +734,7 @@ theorem simpleTensorBasis_unitLeft (a : ι) :
 theorem simpleTensorBasis_unitRight (a : ι) :
     simpleTensorBasis a N.unit a (N.unitRight a) = (ρ_ (simple P a)).hom := by
   apply (homSimpleEquiv (tensorObj (simple P a) (simple P N.unit)) a).injective
-  rw [simpleTensorBasis_coordinates]
+  rw [homSimpleEquiv_simpleTensorBasis]
   ext x
   rw [homSimpleEquiv_apply]
   rcases x with ⟨b, c, x, y, i⟩

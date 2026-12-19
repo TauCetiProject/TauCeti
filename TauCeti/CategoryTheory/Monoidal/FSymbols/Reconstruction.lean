@@ -363,21 +363,24 @@ theorem coordinatesLinearEquiv_eq_iff {X Y : Model P}
 
 variable (hS : IsSplitSimpleFamily R S)
 
+include hS in
+private theorem essSurj : (functor P S).EssSurj where
+  mem_essImage Y := by
+    classical
+    obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct Y
+    let X : Model P := ⟨fun a ↦ ULift.{u} {k : κ // f k = a}⟩
+    let t : (Σ a, X.basis a) ≃ κ :=
+      (Equiv.sigmaCongrRight fun _ ↦ Equiv.ulift).trans (Equiv.sigmaFiberEquiv f)
+    refine ⟨X, ⟨?_ ≪≫ e.symm⟩⟩
+    exact biproductBiproductIso X.basis (fun a _ ↦ S a) ≪≫
+      biproduct.whiskerEquiv t (fun p ↦ eqToIso (congrArg S p.2.down.property))
+
 /-- The `R`-linear equivalence realizing the F-symbol model in a category with a split simple
 family. Its underlying functor sends each basis vector in grade `a` to a copy of `S a`. -/
-@[expose] def equivalence : Model P ≌ C := by
+def equivalence : Model P ≌ C := by
   letI := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).full
   letI := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).faithful
-  letI : (functor P S).EssSurj := {
-    mem_essImage Y := by
-      classical
-      obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct Y
-      let X : Model P := ⟨fun a ↦ ULift.{u} {k : κ // f k = a}⟩
-      let t : (Σ a, X.basis a) ≃ κ :=
-        (Equiv.sigmaCongrRight fun _ ↦ Equiv.ulift).trans (Equiv.sigmaFiberEquiv f)
-      refine ⟨X, ⟨?_ ≪≫ e.symm⟩⟩
-      exact biproductBiproductIso X.basis (fun a _ ↦ S a) ≪≫
-        biproduct.whiskerEquiv t (fun p ↦ eqToIso (congrArg S p.2.down.property)) }
+  letI := essSurj P S hS
   letI : (functor P S).IsEquivalence := {}
   exact (functor P S).asEquivalence
 
@@ -459,7 +462,7 @@ theorem tensorator_comp_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
             proj P S (Model.simple P c) c default =
       (if j = i then 1 else 0 : R) • 𝟙 (S c) := by
     rw [functor_map_entry]
-    have h := congrFun (Model.simpleTensorBasis_coordinates (P := P) a b c i)
+    have h := congrFun (Model.homSimpleEquiv_simpleTensorBasis (P := P) a b c i)
       (Model.simpleTensorIndexEquiv a b c j)
     rw [Model.homSimpleEquiv_apply] at h
     rw [h]
@@ -679,11 +682,16 @@ theorem incl_comp_functor_map_tensorHom {X X' Y Y' : Model P} (f : X ⟶ X') (g 
       ∑ x' : X'.basis a, ∑ y' : Y'.basis b, (f a x x' * g b y y') •
         incl P S (Model.tensorObj X' Y') c ⟨a, b, x', y', i⟩ := by
   classical
+  have h_basis_incl (x' : X'.basis a) (y' : Y'.basis b) :
+      incl P S (X' ⊗ Y') c ⟨a, b, x', y', i⟩ =
+        incl P S (Model.tensorObj X' Y') c ⟨a, b, x', y', i⟩ := by
+    -- The tensor instance has exactly tensorObj's nested sigma basis labels.
+    rfl
   rw [incl_comp_functor_map, Model.sum_tensorObj_basis]
   simp only [Model.tensorHom_entry_delta, dite_smul, zero_smul]
-  simp [Finset.sum_dite_eq, Finset.sum_ite_eq, Finset.sum_dite_irrel]
-  -- The model tensor instance uses tensorObj, with the displayed nested sigma basis labels.
-  rfl
+  simp only [Finset.sum_dite_irrel, Finset.sum_const_zero, Finset.sum_dite_eq,
+    Finset.mem_univ, ↓reduceIte, dite_smul, zero_smul, ite_smul, Finset.sum_ite_eq,
+    h_basis_incl]
 
 variable [MonoidalLinear R C]
 
@@ -765,7 +773,7 @@ theorem functor_sum_proj_comp_incl (X : Model P) :
     _ = _ := by rw [Model.sum_proj_comp_incl, (functor P S).map_id]
 
 /-- The comparison followed by its native-summand inverse is the identity. -/
-theorem tensorator_comp_inv (X Y : Model P) :
+theorem tensorator_comp_tensoratorInv (X Y : Model P) :
     tensorator P S φ X Y ≫ tensoratorInv P S φ hS X Y =
       𝟙 ((functor P S).obj X ⊗ (functor P S).obj Y) := by
   classical
@@ -780,7 +788,7 @@ theorem tensorator_comp_inv (X Y : Model P) :
     tensorHom_id, id_whiskerRight]
 
 /-- The native-summand inverse followed by the comparison is the identity. -/
-theorem tensorator_inv_comp (X Y : Model P) :
+theorem tensoratorInv_comp_tensorator (X Y : Model P) :
     tensoratorInv P S φ hS X Y ≫ tensorator P S φ X Y =
       𝟙 ((functor P S).obj (Model.tensorObj X Y)) := by
   classical
@@ -792,22 +800,16 @@ theorem tensorator_inv_comp (X Y : Model P) :
   simp only [IsIso.inv_hom_id_assoc, ← Functor.map_comp]
   conv_rhs =>
     rw [← (functor P S).map_id (Model.tensorObj X Y),
-      ← Model.tensorPair_sum_proj_comp_incl (P := P) X Y]
+      ← Model.sum_tensorHom_proj_comp_tensorHom_incl (P := P) X Y]
   simp only [Functor.map_sum]
-
-include hS in
-/-- The canonical tensorator is invertible for every model-object pair over a commutative ring. -/
-theorem tensorator_isIso (X Y : Model P) : IsIso (tensorator P S φ X Y) :=
-  ⟨tensoratorInv P S φ hS X Y, tensorator_comp_inv P S φ hS X Y,
-    tensorator_inv_comp P S φ hS X Y⟩
 
 /-- The canonical tensor comparison is an isomorphism with the native-summand inverse. -/
 def tensoratorIso (X Y : Model P) :
     (functor P S).obj X ⊗ (functor P S).obj Y ≅ (functor P S).obj (Model.tensorObj X Y) where
   hom := tensorator P S φ X Y
   inv := tensoratorInv P S φ hS X Y
-  hom_inv_id := tensorator_comp_inv P S φ hS X Y
-  inv_hom_id := tensorator_inv_comp P S φ hS X Y
+  hom_inv_id := tensorator_comp_tensoratorInv P S φ hS X Y
+  inv_hom_id := tensoratorInv_comp_tensorator P S φ hS X Y
 
 /-- The isomorphism's forward map is the canonical tensorator. -/
 @[simp]
@@ -948,25 +950,23 @@ variable [MonoidalLinear R C] (hS : IsSplitSimpleFamily R S)
 theorem sum_left_comp_incl_comp_functor_map_associator
     (X Y Z : Model (φ.fSymbols hS).toPreFSymbols) (a b c : ι)
     (x : X.basis a) (y : Y.basis b) (z : Z.basis c) :
-    let P := (φ.fSymbols hS).toPreFSymbols
     (∑ d, ∑ t : N.Left a b c d, φ.left a b c d t ≫
-      incl P S (Model.tensorObj (Model.tensorObj X Y) Z) d
+      incl (φ.fSymbols hS).toPreFSymbols S (Model.tensorObj (Model.tensorObj X Y) Z) d
         ((Model.leftEquiv X Y Z d).symm ⟨(a, b, c), (x, y, z), t⟩)) ≫
-          (functor P S).map (α_ X Y Z).hom =
+          (functor (φ.fSymbols hS).toPreFSymbols S).map (α_ X Y Z).hom =
       (α_ (S a) (S b) (S c)).hom ≫
         ∑ d, ∑ r : N.Right a b c d, φ.right a b c d r ≫
-          incl P S (Model.tensorObj X (Model.tensorObj Y Z)) d
+          incl (φ.fSymbols hS).toPreFSymbols S (Model.tensorObj X (Model.tensorObj Y Z)) d
             ((Model.rightEquiv X Y Z d).symm ⟨(a, b, c), (x, y, z), r⟩) := by
   classical
-  dsimp only
   simp only [Preadditive.sum_comp, Preadditive.comp_sum, Category.assoc]
   apply Finset.sum_congr rfl
   intro d _
   conv_lhs =>
     arg 2
     ext t
-    -- `erw` unfolds the extracted PreFSymbols let and Model.tensorObj sigma carriers.
-    erw [incl_comp_functor_map_associator _ S X Y Z a b c d x y z t]
+    rw [incl_comp_functor_map_associator (φ.fSymbols hS).toPreFSymbols
+      S X Y Z a b c d x y z t]
     simp only [Preadditive.comp_sum, Linear.comp_smul]
   conv_rhs =>
     arg 2
@@ -978,13 +978,16 @@ theorem sum_left_comp_incl_comp_functor_map_associator
 /-- Reconstruction of the actual extracted datum has an associative tensor comparison. -/
 theorem tensorator_associativity
     (X Y Z : Model (φ.fSymbols hS).toPreFSymbols) :
-    let P := (φ.fSymbols hS).toPreFSymbols
-    (tensorator P S φ X Y ▷ (functor P S).obj Z) ≫
-      tensorator P S φ (Model.tensorObj X Y) Z ≫ (functor P S).map (α_ X Y Z).hom =
-    (α_ ((functor P S).obj X) ((functor P S).obj Y) ((functor P S).obj Z)).hom ≫
-      ((functor P S).obj X ◁ tensorator P S φ Y Z) ≫
-        tensorator P S φ X (Model.tensorObj Y Z) := by
-  dsimp only
+    (tensorator (φ.fSymbols hS).toPreFSymbols S φ X Y ▷
+      (functor (φ.fSymbols hS).toPreFSymbols S).obj Z) ≫
+      tensorator (φ.fSymbols hS).toPreFSymbols S φ (Model.tensorObj X Y) Z ≫
+      (functor (φ.fSymbols hS).toPreFSymbols S).map (α_ X Y Z).hom =
+    (α_ ((functor (φ.fSymbols hS).toPreFSymbols S).obj X)
+      ((functor (φ.fSymbols hS).toPreFSymbols S).obj Y)
+      ((functor (φ.fSymbols hS).toPreFSymbols S).obj Z)).hom ≫
+      ((functor (φ.fSymbols hS).toPreFSymbols S).obj X ◁
+        tensorator (φ.fSymbols hS).toPreFSymbols S φ Y Z) ≫
+        tensorator (φ.fSymbols hS).toPreFSymbols S φ X (Model.tensorObj Y Z) := by
   apply tensor_triple_hom_ext _ S
   intro a b c x y z
   rw [tensorator_left_incl_assoc, associator_naturality_assoc, tensorator_right_incl]
@@ -1266,8 +1269,9 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 /-- The actual reconstruction equivalence has the proved forward monoidal structure. -/
 @[instance_reducible]
 instance extractedEquivalenceMonoidal :
-    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal :=
-  extractedMonoidal S φ hS
+    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal := by
+  rw [equivalence_functor]
+  exact extractedMonoidal S φ hS
 
 /-- The reconstruction equivalence's unit map is the native unit comparison. -/
 @[simp]
@@ -1275,7 +1279,11 @@ theorem extractedEquivalenceMonoidal_ε :
     letI := extractedEquivalenceMonoidal S φ hS
     CategoryTheory.Functor.LaxMonoidal.ε
       (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor =
-        unitComparison (φ.fSymbols hS).toPreFSymbols S φ := by
+        (by rw [equivalence_functor]; exact unitComparison (φ.fSymbols hS).toPreFSymbols S φ) := by
+  let := extractedMonoidal S φ hS
+  -- The public functor equation fixes the carrier; the instance transports the original ε data.
+  change CategoryTheory.Functor.LaxMonoidal.ε
+    (functor (φ.fSymbols hS).toPreFSymbols S) = _
   exact extractedMonoidal_ε S φ hS
 
 /-- The reconstruction equivalence's tensor map is the native general tensorator. -/
@@ -1284,7 +1292,12 @@ theorem extractedEquivalenceMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymb
     letI := extractedEquivalenceMonoidal S φ hS
     CategoryTheory.Functor.LaxMonoidal.μ
       (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor X Y =
-        tensorator (φ.fSymbols hS).toPreFSymbols S φ X Y := by
+        (by rw [equivalence_functor];
+            exact tensorator (φ.fSymbols hS).toPreFSymbols S φ X Y) := by
+  let := extractedMonoidal S φ hS
+  -- The public functor equation fixes the carriers; the instance transports the original μ data.
+  change CategoryTheory.Functor.LaxMonoidal.μ
+    (functor (φ.fSymbols hS).toPreFSymbols S) X Y = _
   exact extractedMonoidal_μ S φ hS X Y
 
 end TauCeti.FSymbols.Reconstruction
