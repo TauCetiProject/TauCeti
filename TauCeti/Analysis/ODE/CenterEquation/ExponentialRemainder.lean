@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.ODE.CenterEquation
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
-import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # The center equation with an exponentially small remainder

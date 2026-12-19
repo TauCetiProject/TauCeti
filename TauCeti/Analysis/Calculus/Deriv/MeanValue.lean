@@ -53,8 +53,6 @@ equating it with a derivative value, and covers `u = v`.
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
 * `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
   `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
-* `TauCeti.abs_le_of_abs_deriv_le_neg_deriv`: if `f` and `G` tend to `0` at `+∞` and
-  `|f'| ≤ -G'` on `[a, ∞)`, then `|f| ≤ G` there.
 * `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
   there and a common limit at `a⁻` coincide on `(-∞, a)`.
 
@@ -273,35 +271,6 @@ theorem exists_abs_deriv_le_of_abs_le {f f' : ℝ → ℝ} {p q C : ℝ} (hpq : 
   rw [hξeq, abs_div, abs_of_pos (sub_pos.2 hpq)]
   gcongr
   linarith [abs_sub (f q) (f p)]
-
-/-- **A tail bound from a derivative bound.** If `f` and `G` tend to `0` at `+∞` and, on
-`[a, ∞)`, have derivatives `f'` and `G'` with `|f'| ≤ -G'`, then `|f| ≤ G` on `[a, ∞)`. For
-instance `|f'| ≤ K e^{-c x}` with `c > 0` gives `|f| ≤ (K / c) e^{-c x}`. -/
-theorem abs_le_of_abs_deriv_le_neg_deriv {f f' G G' : ℝ → ℝ} {a : ℝ}
-    (hf : ∀ x ≥ a, HasDerivAt f (f' x) x) (hG : ∀ x ≥ a, HasDerivAt G (G' x) x)
-    (hfG : ∀ x ≥ a, |f' x| ≤ -G' x) (hf₀ : Tendsto f atTop (𝓝 0))
-    (hG₀ : Tendsto G atTop (𝓝 0)) : ∀ x ≥ a, |f x| ≤ G x := by
-  -- `f + G` is antitone and `f - G` is monotone on `[a, ∞)`, and both tend to `0`.
-  have hanti : AntitoneOn (fun x ↦ f x + G x) (Ici a) := by
-    refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun x ↦ f' x + G' x) (convex_Ici a)
-      (fun x hx ↦ ((hf x hx).add (hG x hx)).continuousAt.continuousWithinAt) ?_ ?_ <;>
-      rw [interior_Ici]
-    · exact fun x hx ↦ ((hf x hx.le).add (hG x hx.le)).hasDerivWithinAt
-    · exact fun x hx ↦ by linarith [(abs_le.1 (hfG x hx.le)).2]
-  have hmono : MonotoneOn (fun x ↦ f x - G x) (Ici a) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun x ↦ f' x - G' x) (convex_Ici a)
-      (fun x hx ↦ ((hf x hx).sub (hG x hx)).continuousAt.continuousWithinAt) ?_ ?_ <;>
-      rw [interior_Ici]
-    · exact fun x hx ↦ ((hf x hx.le).sub (hG x hx.le)).hasDerivWithinAt
-    · exact fun x hx ↦ by linarith [(abs_le.1 (hfG x hx.le)).1]
-  intro x hx
-  have h₁ : 0 ≤ f x + G x := by
-    refine le_of_tendsto (by simpa using hf₀.add hG₀) ?_
-    filter_upwards [eventually_ge_atTop x] with y hy using hanti hx (hx.trans hy) hy
-  have h₂ : f x - G x ≤ 0 := by
-    refine ge_of_tendsto (by simpa using hf₀.sub hG₀) ?_
-    filter_upwards [eventually_ge_atTop x] with y hy using hmono hx (hx.trans hy) hy
-  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- Two functions differentiable on `(-∞, a)` with equal derivatives there and the same limit at
 `a⁻` coincide on `(-∞, a)`: they differ by a constant, which the limits force to vanish. -/
