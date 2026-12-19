@@ -14,10 +14,12 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import Mathlib.CategoryTheory.Filtered.Final
 
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
@@ -115,6 +117,11 @@ Artinian quotients of `𝒪_{S,s}` or over its completion does not by itself giv
   `CategoryTheory.Limits.IsLimit.exists_lineBundleClass_pullback_eq_pullback`: a line-bundle
   class on a stage that is trivial on the limit is trivial at some later stage, and two classes
   that agree on the limit agree at some later stage.
+* `CategoryTheory.Limits.IsLimit.exists_lineBundleClass_pullback_eq`: given one quasi-compact
+  quasi-separated stage `i₀`, every line-bundle class on the limit comes from a stage.
+* `CategoryTheory.Limits.IsLimit.exists_lineBundleClass_pullback_eq_pullback_of_limit_eq`: given
+  one quasi-compact quasi-separated stage `i₀`, classes on two stages that agree on the limit
+  agree at a common refinement.
 * `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_lineBundleClass_pullback_ι_eq`: classes on
   `X` that agree over `Spec 𝒪_{S,s}` agree over an affine open neighbourhood of `s`.
 * `AlgebraicGeometry.Scheme.Hom.isOpen_setOf_lineBundleClass_pullback_fromSpecStalk_eq`: the
@@ -133,6 +140,7 @@ Artinian quotients of `𝒪_{S,s}` or over its completion does not by itself giv
 public section
 
 open CategoryTheory Limits TopologicalSpace AlgebraicGeometry
+open scoped TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -599,6 +607,20 @@ theorem exists_isAmple_pullback (hc : IsLimit c) [∀ i, CompactSpace (F.obj i)]
     exact hz
   · exact ht' ▸ (ht y.val).preimage e
 
+section QcqsRestriction
+
+local instance {i : I} {j k : Over i} (f : j ⟶ k) :
+    IsAffineHom ((Over.forget i ⋙ F).map f) :=
+  inferInstanceAs (IsAffineHom (F.map f.left))
+
+local instance {i : I} [CompactSpace (F.obj i)] (j : Over i) :
+    CompactSpace ((Over.forget i ⋙ F).obj j) :=
+  QuasiCompact.compactSpace_of_compactSpace (F.map j.hom)
+
+local instance {i : I} [QuasiSeparatedSpace (F.obj i)] (j : Over i) :
+    QuasiSeparatedSpace ((Over.forget i ⋙ F).obj j) :=
+  quasiSeparatedSpace_of_quasiSeparated (F.map j.hom)
+
 /-- **Triviality of a line bundle descends to a finite stage of a limit.** Let `F` be a cofiltered
 diagram of schemes with affine transition morphisms and limit cone `c`, and let `a` be a
 line-bundle class on a quasi-compact quasi-separated stage `F i`. If the pullback of `a` to the
@@ -609,14 +631,7 @@ theorem exists_lineBundleClass_pullback_eq_one (hc : IsLimit c) {i : I}
     (ha : LineBundleClass.pullback (c.π.app i) a = 1) :
     ∃ (j : I) (f : j ⟶ i), LineBundleClass.pullback (F.map f) a = 1 := by
   -- Restrict to the stages over `i`, which are quasi-compact and quasi-separated as `F i` is.
-  have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ F).map f) :=
-    inferInstanceAs (IsAffineHom (F.map f.left))
-  have (j : Over i) : CompactSpace ((Over.forget i ⋙ F).obj j) :=
-    QuasiCompact.compactSpace_of_compactSpace (F.map j.hom)
-  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ F).obj j) :=
-    quasiSeparatedSpace_of_quasiSeparated (F.map j.hom)
-  have hc' : IsLimit (c.whisker (Over.forget i)) :=
-    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  let hc' := (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
   obtain ⟨K, rfl⟩ := LineBundleClass.mk_surjective a
   rw [LineBundleClass.pullback_mk, InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top]
     at ha
@@ -645,6 +660,39 @@ theorem exists_lineBundleClass_pullback_eq_pullback (hc : IsLimit c) {i : I}
   obtain ⟨j, f, hf⟩ := hc.exists_lineBundleClass_pullback_eq_one (a := a / b) <| by
     rw [LineBundleClass.pullback_div, hab, div_self']
   exact ⟨j, f, div_eq_one.mp ((LineBundleClass.pullback_div _ _ _).symm.trans hf)⟩
+
+/-- On a cofiltered limit with affine transitions and a quasi-compact quasi-separated stage,
+every line-bundle class is pulled back from a stage. -/
+theorem exists_lineBundleClass_pullback_eq (hc : IsLimit c) (i₀ : I)
+    [CompactSpace (F.obj i₀)] [QuasiSeparatedSpace (F.obj i₀)] (a : LineBundleClass c.pt) :
+    ∃ (i : I) (b : LineBundleClass (F.obj i)), LineBundleClass.pullback (c.π.app i) b = a := by
+  let hc' := (Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  obtain ⟨i, M, ⟨e⟩⟩ := hc'.exists_pullback_obj_iso_of_invertibleSheaf L
+  refine ⟨i.left, LineBundleClass.mk M, ?_⟩
+  rw [LineBundleClass.pullback_mk]
+  exact LineBundleClass.mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible c.pt).ι.mapIso e⟩
+
+end QcqsRestriction
+
+/-- Two classes with the same pullback to a cofiltered limit with affine transitions and a
+quasi-compact quasi-separated stage agree at a common refinement. -/
+theorem exists_lineBundleClass_pullback_eq_pullback_of_limit_eq (hc : IsLimit c) (i₀ : I)
+    [CompactSpace (F.obj i₀)] [QuasiSeparatedSpace (F.obj i₀)]
+    {i j : I} {a : LineBundleClass (F.obj i)} {b : LineBundleClass (F.obj j)}
+    (hab : LineBundleClass.pullback (c.π.app i) a = LineBundleClass.pullback (c.π.app j) b) :
+    ∃ (k : I) (f : k ⟶ i) (g : k ⟶ j),
+      LineBundleClass.pullback (F.map f) a = LineBundleClass.pullback (F.map g) b := by
+  obtain ⟨l, fi, fj, _⟩ := IsCofilteredOrEmpty.cone_objs i j
+  obtain ⟨m, gl, g₀, _⟩ := IsCofilteredOrEmpty.cone_objs l i₀
+  have : CompactSpace (F.obj m) := QuasiCompact.compactSpace_of_compactSpace (F.map g₀)
+  have : QuasiSeparatedSpace (F.obj m) := quasiSeparatedSpace_of_quasiSeparated (F.map g₀)
+  have he : LineBundleClass.pullback (c.π.app m) (LineBundleClass.pullback (F.map (gl ≫ fi)) a) =
+      LineBundleClass.pullback (c.π.app m) (LineBundleClass.pullback (F.map (gl ≫ fj)) b) := by
+    simpa only [LineBundleClass.pullback_comp, c.w] using hab
+  obtain ⟨k, t, ht⟩ := hc.exists_lineBundleClass_pullback_eq_pullback he
+  exact ⟨k, t ≫ gl ≫ fi, t ≫ gl ≫ fj,
+    by simpa only [LineBundleClass.pullback_comp, F.map_comp] using ht⟩
 
 end CategoryTheory.Limits.IsLimit
 
@@ -749,34 +797,21 @@ theorem exists_lineBundleClass_pullback_finiteType {X S G : Scheme.{u}}
     ∃ (U : Over S) (_ : IsAffineHom U.hom) (_ : LocallyOfFiniteType U.hom) (ι : Over.mk g ⟶ U)
       (b : LineBundleClass (pullback U.hom f)),
         LineBundleClass.pullback ((Over.pullback f).map ι).left b = a := by
-  obtain ⟨I, hI, hcof, D, p, π, ⟨hc⟩, hcomp, htrans, hstage⟩ :=
-    g.exists_isLimit_finiteType_of_isAffineHom
-  let := hI
-  let := hcof
-  have : Nonempty I := IsCofiltered.nonempty
+  have : IsAffineHom (Over.mk g).hom := inferInstanceAs (IsAffineHom g)
+  obtain ⟨I, hI, hcof, D, π, ⟨hc⟩, htrans, hstage⟩ :=
+    (Over.mk g).exists_isLimit_finiteType_of_isAffineHom
   have : IsConnected I := IsCofiltered.isConnected I
-  let C := Over.liftCone D p (Cone.mk G π) g hcomp
   let F := Over.pullback f ⋙ Over.forget X
-  let E := F.mapCone C
-  have hE : IsLimit E := isLimitOfPreserves F (Over.isLimitLiftCone D p _ g hcomp hc)
-  have (i : I) : IsAffineHom (p.app i) := (hstage i).1
-  have hObj (i : I) : (Over.lift D p ⋙ F).obj i = pullback (p.app i) f := by
-    simp [F, Over.lift, Over.pullback]
-  have (i : I) : CompactSpace ((Over.lift D p ⋙ F).obj i) := by
-    rw [hObj]
-    have : CompactSpace (D.obj i) := QuasiCompact.compactSpace_of_compactSpace (Y := S) (p.app i)
-    exact QuasiCompact.compactSpace_of_compactSpace (pullback.fst (p.app i) f)
-  have (i : I) : QuasiSeparatedSpace ((Over.lift D p ⋙ F).obj i) := by
-    rw [hObj]
-    have : QuasiSeparatedSpace (D.obj i) := quasiSeparatedSpace_of_quasiSeparated (Y := S) (p.app i)
-    exact quasiSeparatedSpace_pullback (p.app i) f
-  have {i j : I} (r : i ⟶ j) : IsAffineHom ((Over.lift D p ⋙ F).map r) :=
-    MorphismProperty.overPullbackMap (P := @IsAffineHom) f ((Over.lift D p).map r) (htrans r)
-  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  obtain ⟨i, M, ⟨e⟩⟩ := hE.exists_pullback_obj_iso_of_invertibleSheaf L
-  exact ⟨Over.mk (p.app i), (hstage i).1, (hstage i).2,
-    C.π.app i, LineBundleClass.mk M,
-    (LineBundleClass.pullback_mk _ M).trans
-      (LineBundleClass.mk_eq_mk_iff.2 ⟨(ObjectProperty.ι _).mapIso e⟩)⟩
+  let E := F.mapCone (Cone.mk (Over.mk g) π)
+  have hE : IsLimit E := isLimitOfPreserves F hc
+  let i₀ : I := Classical.choice IsCofiltered.nonempty
+  have : IsAffineHom (D.obj i₀).hom := (hstage i₀).1
+  have : CompactSpace (D.obj i₀).left :=
+    QuasiCompact.compactSpace_of_compactSpace (Y := S) (D.obj i₀).hom
+  have : QuasiSeparatedSpace (D.obj i₀).left :=
+    quasiSeparatedSpace_of_quasiSeparated (Y := S) (D.obj i₀).hom
+  have {i j : I} (r : i ⟶ j) : IsAffineHom (D.map r).left := htrans r
+  obtain ⟨i, b, hb⟩ := hE.exists_lineBundleClass_pullback_eq i₀ a
+  exact ⟨D.obj i, (hstage i).1, (hstage i).2, π.app i, b, hb⟩
 
 end TauCeti.AlgebraicGeometry
