@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.LineGraph.Star
+import TauCeti.Data.Sym.Sym2
 
 /-!
 # Whitney's line graph isomorphism theorem
@@ -18,9 +19,9 @@ This file proves Whitney's line graph isomorphism theorem: any two connected sim
 or infinite) with isomorphic line graphs are isomorphic, except for the pair `K₃` and `K_{1,3}`,
 whose line graphs are both `K₃`.
 
-It also defines `SimpleGraph.pawGraph` and `SimpleGraph.diamondGraph`, which are the two
-exceptional 4-vertex graphs appearing in Whitney's line-graph automorphism theorem (where not every
-line-graph automorphism is induced by a unique graph automorphism).
+It also defines `SimpleGraph.pawGraph` and `SimpleGraph.diamondGraph`, two of the exceptional
+graphs (together with `K₂` and `K₄`) in Whitney's line-graph automorphism theorem, for which the
+induced map `Aut G → Aut L(G)` is not bijective.
 
 ## Main definitions
 
@@ -159,6 +160,41 @@ private theorem adj_iff_of_three_star {v A₀ A₁ A₂ : V} {e₀ e₁ e₂ : G
     · rw [adj_comm, ← mem_edgeSet, ← hA₁]; exact e₁.property
     · rw [adj_comm, ← mem_edgeSet, ← hA₂]; exact e₂.property
 
+/-- In a connected graph with an edge, if every edge has all its endpoints in `S`, then every
+vertex lies in `S`. -/
+private theorem mem_of_forall_edge_endpoints_mem (hG : G.Connected) (hE : G.edgeSet.Nonempty)
+    {S : Set V} (hS : ∀ e : G.edgeSet, ∀ x ∈ (e : Sym2 V), x ∈ S) (x : V) : x ∈ S := by
+  obtain ⟨e, he⟩ := hG.preconnected.incidenceSetEdges_nonempty hE x
+  exact hS e x (mem_incidenceSetEdges.1 he)
+
+/-- Given three distinct edges `e₀, e₁, e₂` incident to `v`, their other endpoints `A₀, A₁, A₂` are
+pairwise distinct and distinct from `v`, with `eᵢ = s(v, Aᵢ)`. -/
+private theorem exists_endpoints_of_three_star {v : V} {e₀ e₁ e₂ : G.edgeSet}
+    (he₀ : e₀ ∈ G.incidenceSetEdges v) (he₁ : e₁ ∈ G.incidenceSetEdges v)
+    (he₂ : e₂ ∈ G.incidenceSetEdges v) (h₀₁ : e₀ ≠ e₁) (h₀₂ : e₀ ≠ e₂) (h₁₂ : e₁ ≠ e₂) :
+    ∃ A₀ A₁ A₂ : V,
+      A₀ = Sym2.Mem.other (mem_incidenceSetEdges.1 he₀) ∧
+      A₁ = Sym2.Mem.other (mem_incidenceSetEdges.1 he₁) ∧
+      A₂ = Sym2.Mem.other (mem_incidenceSetEdges.1 he₂) ∧
+      (e₀ : Sym2 V) = s(v, A₀) ∧ (e₁ : Sym2 V) = s(v, A₁) ∧ (e₂ : Sym2 V) = s(v, A₂) ∧
+      v ≠ A₀ ∧ v ≠ A₁ ∧ v ≠ A₂ ∧ A₀ ≠ A₁ ∧ A₀ ≠ A₂ ∧ A₁ ≠ A₂ :=
+  ⟨Sym2.Mem.other (mem_incidenceSetEdges.1 he₀),
+   Sym2.Mem.other (mem_incidenceSetEdges.1 he₁),
+   Sym2.Mem.other (mem_incidenceSetEdges.1 he₂),
+   rfl, rfl, rfl,
+   (Sym2.other_spec (mem_incidenceSetEdges.1 he₀)).symm,
+   (Sym2.other_spec (mem_incidenceSetEdges.1 he₁)).symm,
+   (Sym2.other_spec (mem_incidenceSetEdges.1 he₂)).symm,
+   (G.edge_other_ne e₀.property (mem_incidenceSetEdges.1 he₀)).symm,
+   (G.edge_other_ne e₁.property (mem_incidenceSetEdges.1 he₁)).symm,
+   (G.edge_other_ne e₂.property (mem_incidenceSetEdges.1 he₂)).symm,
+   mt (fun h => Subtype.ext ((Sym2.other_eq_other_iff
+     (mem_incidenceSetEdges.1 he₀) (mem_incidenceSetEdges.1 he₁)).1 h)) h₀₁,
+   mt (fun h => Subtype.ext ((Sym2.other_eq_other_iff
+     (mem_incidenceSetEdges.1 he₀) (mem_incidenceSetEdges.1 he₂)).1 h)) h₀₂,
+   mt (fun h => Subtype.ext ((Sym2.other_eq_other_iff
+     (mem_incidenceSetEdges.1 he₁) (mem_incidenceSetEdges.1 he₂)).1 h)) h₁₂⟩
+
 /-- A connected graph whose edges are exactly three edges of `incidenceSetEdges G v` is
 `K_{1,3}`. -/
 private theorem nonempty_iso_completeBipartite_of_three_star (hG : G.Connected) {v : V}
@@ -166,28 +202,15 @@ private theorem nonempty_iso_completeBipartite_of_three_star (hG : G.Connected) 
     (he₂ : e₂ ∈ G.incidenceSetEdges v) (h₀₁ : e₀ ≠ e₁) (h₀₂ : e₀ ≠ e₂) (h₁₂ : e₁ ≠ e₂)
     (hcover : ∀ e : G.edgeSet, e = e₀ ∨ e = e₁ ∨ e = e₂) :
     Nonempty (G ≃g completeBipartiteGraph (Fin 1) (Fin 3)) := by
-  let A₀ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₀)
-  let A₁ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₁)
-  let A₂ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₂)
-  have hA₀ : (e₀ : Sym2 V) = s(v, A₀) := (Sym2.other_spec (mem_incidenceSetEdges.1 he₀)).symm
-  have hA₁ : (e₁ : Sym2 V) = s(v, A₁) := (Sym2.other_spec (mem_incidenceSetEdges.1 he₁)).symm
-  have hA₂ : (e₂ : Sym2 V) = s(v, A₂) := (Sym2.other_spec (mem_incidenceSetEdges.1 he₂)).symm
-  have hvA₀ : v ≠ A₀ := (G.edge_other_ne e₀.property (mem_incidenceSetEdges.1 he₀)).symm
-  have hvA₁ : v ≠ A₁ := (G.edge_other_ne e₁.property (mem_incidenceSetEdges.1 he₁)).symm
-  have hvA₂ : v ≠ A₂ := (G.edge_other_ne e₂.property (mem_incidenceSetEdges.1 he₂)).symm
-  have hA₀₁ : A₀ ≠ A₁ := mt (other_injective (mem_incidenceSetEdges.1 he₀)
-    (mem_incidenceSetEdges.1 he₁)).1 h₀₁
-  have hA₀₂ : A₀ ≠ A₂ := mt (other_injective (mem_incidenceSetEdges.1 he₀)
-    (mem_incidenceSetEdges.1 he₂)).1 h₀₂
-  have hA₁₂ : A₁ ≠ A₂ := mt (other_injective (mem_incidenceSetEdges.1 he₁)
-    (mem_incidenceSetEdges.1 he₂)).1 h₁₂
-  have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ := fun x => by
-    obtain ⟨e, he⟩ := incidenceSetEdges_nonempty_of_connected hG ⟨e₀, e₀.property⟩ x
-    have hx := mem_incidenceSetEdges.1 he
-    rcases hcover e with rfl | rfl | rfl
-    · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
-    · rw [hA₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
-    · rw [hA₂, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
+  obtain ⟨A₀, A₁, A₂, -, -, -, hA₀, hA₁, hA₂, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂⟩ :=
+    exists_endpoints_of_three_star he₀ he₁ he₂ h₀₁ h₀₂ h₁₂
+  have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ :=
+    mem_of_forall_edge_endpoints_mem hG ⟨e₀, e₀.property⟩
+      (S := {x | x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂}) fun e x hx => by
+        rcases hcover e with rfl | rfl | rfl
+        · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
+        · rw [hA₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
+        · rw [hA₂, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
   have hK : ∀ z : Fin 1 ⊕ Fin 3,
       z = Sum.inl 0 ∨ z = Sum.inr 0 ∨ z = Sum.inr 1 ∨ z = Sum.inr 2 := fun z => by
     rcases z with k | k <;> fin_cases k <;> simp
@@ -211,13 +234,13 @@ private theorem nonempty_iso_top_of_triangle (hH : H.Connected) {a b c : W} (hab
     (hcover : ∀ f : H.edgeSet, f = f₀ ∨ f = f₁ ∨ f = f₂) :
     Nonempty (H ≃g (⊤ : SimpleGraph (Fin 3))) := by
   classical
-  have hverts : ∀ x : W, x = a ∨ x = b ∨ x = c := fun x => by
-    obtain ⟨f, hf⟩ := incidenceSetEdges_nonempty_of_connected hH ⟨f₀, f₀.property⟩ x
-    have hx := mem_incidenceSetEdges.1 hf
-    rcases hcover f with rfl | rfl | rfl
-    · rw [h₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
-    · rw [h₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr)
-    · rw [h₂, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr)
+  have hverts : ∀ x : W, x = a ∨ x = b ∨ x = c :=
+    mem_of_forall_edge_endpoints_mem hH ⟨f₀, f₀.property⟩
+      (S := {x | x = a ∨ x = b ∨ x = c}) fun f x hx => by
+        rcases hcover f with rfl | rfl | rfl
+        · rw [h₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
+        · rw [h₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr)
+        · rw [h₂, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr)
   have hadj : ∀ x y : W, H.Adj x y ↔ x ≠ y := fun x y => by
     refine ⟨fun h => h.ne, fun hne => ?_⟩
     rw [← mem_edgeSet]
@@ -242,6 +265,32 @@ private theorem nonempty_iso_top_of_triangle (hH : H.Connected) {a b c : W} (hab
     fin_cases i <;> simp [χ, hψa, hψb, hψc]
   let e : W ≃ Fin 3 := ⟨ψ, χ, hχψ, hψχ⟩
   refine ⟨⟨e, fun {x y} => by simp [top_adj, hadj]⟩⟩
+
+/-- An edge adjacent to the sides `s(a, b)` and `s(a, c)` of the triangle `a, b, c`, but not to
+the side `s(b, c)` and different from the sides, is a pendant edge at `a`. -/
+private theorem exists_pendant_of_adj_two {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    {f₀ f₁ f₂ g : H.edgeSet} (h₀ : (f₀ : Sym2 W) = s(a, b)) (h₁ : (f₁ : Sym2 W) = s(a, c))
+    (h₂ : (f₂ : Sym2 W) = s(b, c)) (hg₀ : H.lineGraph.Adj g f₀) (hg₁ : H.lineGraph.Adj g f₁)
+    (hg₂ : ¬ H.lineGraph.Adj g f₂) (hne₂ : g ≠ f₂) :
+    ∃ t : W, t ≠ a ∧ t ≠ b ∧ t ≠ c ∧ (g : Sym2 W) = s(a, t) := by
+  obtain ⟨-, x, hxg, hxf₀⟩ := lineGraph_adj_iff_exists.1 hg₀
+  obtain ⟨-, y, hyg, hyf₁⟩ := lineGraph_adj_iff_exists.1 hg₁
+  rw [h₀, Sym2.mem_iff] at hxf₀
+  rw [h₁, Sym2.mem_iff] at hyf₁
+  have ha : a ∈ (g : Sym2 W) := by
+    by_contra ha
+    have hb : b ∈ (g : Sym2 W) := hxf₀.elim (fun h => absurd (h ▸ hxg) ha) (fun h => h ▸ hxg)
+    have hc : c ∈ (g : Sym2 W) := hyf₁.elim (fun h => absurd (h ▸ hyg) ha) (fun h => h ▸ hyg)
+    exact hne₂ (Subtype.ext (((Sym2.mem_and_mem_iff hbc).1 ⟨hb, hc⟩).trans h₂.symm))
+  obtain ⟨-, hf₀₂, hf₁₂⟩ := ne_of_triangle_image Iso.refl hab hac hbc h₀ h₁ h₂
+  refine ⟨Sym2.Mem.other ha, H.edge_other_ne g.property ha, fun ht => ?_, fun ht => ?_,
+    (Sym2.other_spec ha).symm⟩
+  · have hg : g = f₀ := Subtype.ext ((Sym2.other_spec ha).symm.trans (by rw [ht, h₀]))
+    exact hg₂ (hg ▸ lineGraph_adj_iff_exists.2
+      ⟨hf₀₂, b, by rw [h₀]; exact Sym2.mem_mk_right _ _, by rw [h₂]; exact Sym2.mem_mk_left _ _⟩)
+  · have hg : g = f₁ := Subtype.ext ((Sym2.other_spec ha).symm.trans (by rw [ht, h₁]))
+    exact hg₂ (hg ▸ lineGraph_adj_iff_exists.2
+      ⟨hf₁₂, c, by rw [h₁]; exact Sym2.mem_mk_right _ _, by rw [h₂]; exact Sym2.mem_mk_right _ _⟩)
 
 /-- If `f` is adjacent to `e₀` and `e₁` but not to `e₂`, and `f ≠ e₂`, then the image of `f` is a
 pendant edge at the common endpoint `a` of the images of `e₀` and `e₁`. -/
@@ -269,6 +318,28 @@ private theorem lineGraph_adj_of_chord_pair {p q r : V} {f g : G.edgeSet}
   rcases h' with ⟨-, h'⟩ | ⟨h', h''⟩
   · exact hqr h'
   · exact hqr (h''.trans h')
+
+/-- A chord `s(P, Q)` with endpoints distinct from `v` is adjacent in the line graph to the
+spoke `s(v, R)` exactly when `R` is one of its endpoints. -/
+private theorem chord_adj_spoke_of_ne {v : V} {f g : G.edgeSet} (P Q R : V)
+    (hf : (f : Sym2 V) = s(P, Q)) (hg : (g : Sym2 V) = s(v, R)) (hPv : P ≠ v) (hQv : Q ≠ v) :
+    G.lineGraph.Adj f g ↔ P = R ∨ Q = R := by
+  constructor
+  · intro h
+    obtain ⟨-, x, hxf, hxg⟩ := lineGraph_adj_iff_exists.1 h
+    rw [hg, Sym2.mem_iff] at hxg
+    rw [hf, Sym2.mem_iff] at hxf
+    rcases hxg with rfl | rfl
+    · exact hxf.elim (fun h => absurd h.symm hPv) (fun h => absurd h.symm hQv)
+    · exact hxf.imp Eq.symm Eq.symm
+  · intro hPR
+    refine lineGraph_adj_iff_exists.2 ⟨?_, R, ?_, by rw [hg]; exact Sym2.mem_mk_right _ _⟩
+    · intro h
+      have hv : v ∈ s(P, Q) := by rw [← hf, h, hg]; exact Sym2.mem_mk_left _ _
+      exact (Sym2.mem_iff.1 hv).elim (fun h => hPv h.symm) (fun h => hQv h.symm)
+    · rcases hPR with rfl | rfl
+      · rw [hf]; exact Sym2.mem_mk_left _ _
+      · rw [hf]; exact Sym2.mem_mk_right _ _
 
 /-- A single chord `s(P, Q)` between two spokes `s(v, P)` and `s(v, Q)` maps to a pendant at the
 common triangle vertex `a` of their images. -/
@@ -397,21 +468,36 @@ private theorem forall_eq_of_chord_config_image (hH : H.Connected) (φ : G.lineG
     · obtain ⟨f, -⟩ := hP01 hP; exact ⟨φ f, (φ f).property⟩
     · obtain ⟨f, -⟩ := hP02 hP; exact ⟨φ f, (φ f).property⟩
     · obtain ⟨f, -⟩ := hP12 hP; exact ⟨φ f, (φ f).property⟩
-  obtain ⟨g', hg'⟩ := incidenceSetEdges_nonempty_of_connected hH hE x
-  obtain ⟨e, rfl⟩ : ∃ e : G.edgeSet, φ e = g' := ⟨φ.symm g', φ.apply_symm_apply g'⟩
-  have hx : x ∈ ((φ e : H.edgeSet) : Sym2 W) := mem_incidenceSetEdges.1 hg'
-  have key : ∀ {z : Sym2 W} {p q : W}, z = s(p, q) → x ∈ z → x = p ∨ x = q := fun hz hxz =>
-    Sym2.mem_iff.1 (hz ▸ hxz)
-  rcases hclass e with hc | hc | hc | ⟨hP', hc⟩ | ⟨hP', hc⟩ | ⟨hP', hc⟩
-  · have he : e = e₀ := Subtype.ext (hc.trans hA₀.symm)
-    exact (key hφ₀ (he ▸ hx)).elim Or.inl (Or.inr ∘ Or.inl)
-  · have he : e = e₁ := Subtype.ext (hc.trans hA₁.symm)
-    exact (key hφ₁ (he ▸ hx)).elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
-  · have he : e = e₂ := Subtype.ext (hc.trans hA₂.symm)
-    exact (key hφ₂ (he ▸ hx)).elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inl)
-  · exact (key (himg01 hP' e hc) hx).elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
-  · exact (key (himg02 hP' e hc) hx).elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
-  · exact (key (himg12 hP' e hc) hx).elim (Or.inr ∘ Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
+  exact mem_of_forall_edge_endpoints_mem hH hE
+    (S := {x | x = a ∨ x = b ∨ x = c ∨ x = t}) (fun g' x hx => by
+      obtain ⟨e, rfl⟩ : ∃ e : G.edgeSet, φ e = g' := ⟨φ.symm g', φ.apply_symm_apply g'⟩
+      have key : ∀ {z : Sym2 W} {p q : W}, z = s(p, q) → x ∈ z → x = p ∨ x = q := fun hz hxz =>
+        Sym2.mem_iff.1 (hz ▸ hxz)
+      rcases hclass e with hc | hc | hc | ⟨hP', hc⟩ | ⟨hP', hc⟩ | ⟨hP', hc⟩
+      · have he : e = e₀ := Subtype.ext (hc.trans hA₀.symm)
+        exact (key hφ₀ (he ▸ hx)).elim Or.inl (Or.inr ∘ Or.inl)
+      · have he : e = e₁ := Subtype.ext (hc.trans hA₁.symm)
+        exact (key hφ₁ (he ▸ hx)).elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
+      · have he : e = e₂ := Subtype.ext (hc.trans hA₂.symm)
+        exact (key hφ₂ (he ▸ hx)).elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inl)
+      · exact (key (himg01 hP' e hc) hx).elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
+      · exact (key (himg02 hP' e hc) hx).elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
+      · exact (key (himg12 hP' e hc) hx).elim (Or.inr ∘ Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr))
+    x
+
+/-- Pendants at distinct triangle vertices that are adjacent in the line graph share their outer
+endpoint. -/
+private theorem pendant_eq_of_adj {t u p q : W} (hpq : p ≠ q) (htp : t ≠ p) (htq : t ≠ q)
+    (hup : u ≠ p) (f g : H.edgeSet) (hf : (f : Sym2 W) = s(p, t)) (hg : (g : Sym2 W) = s(q, u))
+    (hadj : H.lineGraph.Adj f g) : t = u := by
+  obtain ⟨-, x, hxf, hxg⟩ := lineGraph_adj_iff_exists.1 hadj
+  rw [hf, Sym2.mem_iff] at hxf
+  rw [hg, Sym2.mem_iff] at hxg
+  rcases hxf with rfl | rfl <;> rcases hxg with h | h
+  · exact absurd h hpq
+  · exact absurd h.symm hup
+  · exact absurd h htq
+  · exact h
 
 /-- In the chord configuration, if at least one chord between `A₀, A₁, A₂` is present, there is
 a unique vertex `t` outside `{a, b, c}` to which all chord images attach as pendants. -/
@@ -598,34 +684,22 @@ private theorem nonempty_iso_of_three_star_and_chord (hG : G.Connected) (hH : H.
     (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c))
     (hd : ∃ d : G.edgeSet, d ≠ e₀ ∧ d ≠ e₁ ∧ d ≠ e₂) : Nonempty (G ≃g H) := by
   obtain ⟨d, hd₀, hd₁, hd₂⟩ := hd
-  let A₀ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₀)
-  let A₁ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₁)
-  let A₂ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₂)
-  have hlocal := eq_spoke_or_chord_of_triangle_image hG φ he₀ he₁ he₂ hcover hab hac hbc hφ₀ hφ₁ hφ₂
-  have hA₀ : (e₀ : Sym2 V) = s(v, A₀) := (Sym2.other_spec (mem_incidenceSetEdges.1 he₀)).symm
-  have hA₁ : (e₁ : Sym2 V) = s(v, A₁) := (Sym2.other_spec (mem_incidenceSetEdges.1 he₁)).symm
-  have hA₂ : (e₂ : Sym2 V) = s(v, A₂) := (Sym2.other_spec (mem_incidenceSetEdges.1 he₂)).symm
-  have hvA₀ : v ≠ A₀ := (G.edge_other_ne e₀.property (mem_incidenceSetEdges.1 he₀)).symm
-  have hvA₁ : v ≠ A₁ := (G.edge_other_ne e₁.property (mem_incidenceSetEdges.1 he₁)).symm
-  have hvA₂ : v ≠ A₂ := (G.edge_other_ne e₂.property (mem_incidenceSetEdges.1 he₂)).symm
   obtain ⟨d₀₁, d₀₂, d₁₂⟩ := ne_of_triangle_image φ hab hac hbc hφ₀ hφ₁ hφ₂
-  have hA₀₁ : A₀ ≠ A₁ := mt (other_injective (mem_incidenceSetEdges.1 he₀)
-    (mem_incidenceSetEdges.1 he₁)).1 d₀₁
-  have hA₀₂ : A₀ ≠ A₂ := mt (other_injective (mem_incidenceSetEdges.1 he₀)
-    (mem_incidenceSetEdges.1 he₂)).1 d₀₂
-  have hA₁₂ : A₁ ≠ A₂ := mt (other_injective (mem_incidenceSetEdges.1 he₁)
-    (mem_incidenceSetEdges.1 he₂)).1 d₁₂
-  have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ := fun x => by
-    obtain ⟨e, he⟩ := incidenceSetEdges_nonempty_of_connected hG ⟨e₀, e₀.property⟩ x
-    have hx := mem_incidenceSetEdges.1 he
-    rcases hlocal e with rfl | rfl | rfl | h | h | h
-    · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
-    · rw [hA₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
-    · rw [hA₂, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
-    · rw [h, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inl)
-    · rw [h, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
-    · rw [h, Sym2.mem_iff] at hx
-      exact hx.elim (Or.inr ∘ Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
+  obtain ⟨A₀, A₁, A₂, hA₀eq, hA₁eq, hA₂eq, hA₀, hA₁, hA₂, hvA₀, hvA₁, hvA₂,
+    hA₀₁, hA₀₂, hA₁₂⟩ := exists_endpoints_of_three_star he₀ he₁ he₂ d₀₁ d₀₂ d₁₂
+  have hlocal := eq_spoke_or_chord_of_triangle_image hG φ he₀ he₁ he₂ hcover hab hac hbc hφ₀ hφ₁ hφ₂
+  simp only [← hA₀eq, ← hA₁eq, ← hA₂eq] at hlocal
+  have hverts : ∀ x : V, x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂ :=
+    mem_of_forall_edge_endpoints_mem hG ⟨e₀, e₀.property⟩
+      (S := {x | x = v ∨ x = A₀ ∨ x = A₁ ∨ x = A₂}) fun e x hx => by
+        rcases hlocal e with rfl | rfl | rfl | h | h | h
+        · rw [hA₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
+        · rw [hA₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inl)
+        · rw [hA₂, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr ∘ Or.inr)
+        · rw [h, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inl)
+        · rw [h, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
+        · rw [h, Sym2.mem_iff] at hx
+          exact hx.elim (Or.inr ∘ Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inr)
   have hdcl : (d : Sym2 V) = s(A₀, A₁) ∨ (d : Sym2 V) = s(A₀, A₂) ∨ (d : Sym2 V) = s(A₁, A₂) := by
     rcases hlocal d with h | h | h | h | h | h
     · exact absurd h hd₀
@@ -687,7 +761,7 @@ private theorem exists_image_incidenceSetEdges_eq_of_not_nontrivial (hG : G.Conn
     ∃ w : W, (⇑φ) '' (G.incidenceSetEdges v) = H.incidenceSetEdges w := by
   classical
   obtain ⟨e₀, f₀, hef₀⟩ := hE
-  obtain ⟨e, he⟩ := incidenceSetEdges_nonempty_of_connected hG ⟨e₀, e₀.property⟩ v
+  obtain ⟨e, he⟩ := hG.preconnected.incidenceSetEdges_nonempty ⟨e₀, e₀.property⟩ v
   have hsingle : ∀ f ∈ G.incidenceSetEdges v, f = e :=
     fun f hf => (Set.not_nontrivial_iff.1 hv) hf he
   let u := Sym2.Mem.other (mem_incidenceSetEdges.1 he)
@@ -795,11 +869,10 @@ private theorem verts_and_adj_of_single_edge (hG : G.Connected) (e0 : G.edgeSet)
     (hcover : ∀ e : G.edgeSet, e = e0) {a b : V} (he0 : (e0 : Sym2 V) = s(a, b)) :
     (∀ x : V, x = a ∨ x = b) ∧
     (∀ x y : V, G.Adj x y ↔ (x = a ∧ y = b) ∨ (x = b ∧ y = a)) := by
-  refine ⟨fun x => ?_, fun x y => ⟨fun hxy => ?_, ?_⟩⟩
-  · obtain ⟨e, he⟩ := incidenceSetEdges_nonempty_of_connected hG ⟨e0, e0.property⟩ x
-    have hx := mem_incidenceSetEdges.1 he
-    rw [hcover e, he0, Sym2.mem_iff] at hx
-    exact hx
+  refine ⟨mem_of_forall_edge_endpoints_mem hG ⟨e0, e0.property⟩
+      (S := {x | x = a ∨ x = b}) fun e x hx => by
+        rw [hcover e, he0, Sym2.mem_iff] at hx; exact hx,
+    fun x y => ⟨fun hxy => ?_, ?_⟩⟩
   · have h : s(x, y) = s(a, b) :=
       (congrArg Subtype.val (hcover ⟨s(x, y), (mem_edgeSet G).2 hxy⟩)).trans he0
     exact Sym2.eq_iff.1 h

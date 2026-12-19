@@ -456,19 +456,18 @@ theorem connected_iff_forall_transGen_adj {V : Type*} [Nontrivial V] {G : Simple
   · exact huv
 
 
-/-- A connected graph with no edges has at most one vertex. -/
-theorem subsingleton_of_connected_of_edgeSet_eq_empty {V : Type*} {G : SimpleGraph V}
-    (hG : G.Connected) (h : G.edgeSet = ∅) : Subsingleton V := by
-  have hbot : G = ⊥ := edgeSet_eq_empty.1 h
-  subst hbot
-  exact (connected_bot_iff.1 hG).1
+/-- A preconnected graph with no edges has at most one vertex. -/
+theorem Preconnected.subsingleton_of_edgeSet_eq_empty {V : Type*} {G : SimpleGraph V}
+    (hG : G.Preconnected) (h : G.edgeSet = ∅) : Subsingleton V := by
+  obtain rfl := edgeSet_eq_empty.1 h
+  exact preconnected_bot_iff_subsingleton.1 hG
 
 /-- Connected graphs without edges are isomorphic. -/
 theorem nonempty_iso_of_edgeSet_eq_empty {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (hG : G.Connected) (hH : H.Connected) (h : G.edgeSet = ∅) (h' : H.edgeSet = ∅) :
     Nonempty (G ≃g H) := by
-  have := subsingleton_of_connected_of_edgeSet_eq_empty hG h
-  have := subsingleton_of_connected_of_edgeSet_eq_empty hH h'
+  have := hG.preconnected.subsingleton_of_edgeSet_eq_empty h
+  have := hH.preconnected.subsingleton_of_edgeSet_eq_empty h'
   refine ⟨{ toEquiv := ⟨fun _ => hH.nonempty.some, fun _ => hG.nonempty.some,
     fun _ => Subsingleton.elim _ _, fun _ => Subsingleton.elim _ _⟩, map_rel_iff' := ?_ }⟩
   obtain rfl := edgeSet_eq_empty.1 h
