@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Schatten
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 import TauCeti.Analysis.InnerProductSpace.KyFan
 
 /-!
@@ -24,8 +25,9 @@ case of the duality `Lᵖ(M)* = L^q(M)` of noncommutative `Lᵖ` spaces; the end
 ## Proof
 
 Hölder's inequality follows from von Neumann's trace inequality
-`re tr (u x) ≤ ∑ᵢ σᵢ(u) σᵢ(x)` (`LinearMap.re_trace_comp_le_sum_singularValues_mul`) and the
-scalar Hölder inequality for the singular values. For the dual element, write `h = x⋆x` and
+`re tr (u x) ≤ ∑ᵢ σᵢ(u) σᵢ(x)`
+(`LinearMap.re_trace_comp_le_sum_singularValues_mul_singularValues`) and the scalar Hölder
+inequality for the singular values. For the dual element, write `h = x⋆x` and
 `g(t) = t ^ ((q - 2) / 2)` through the functional calculus of `h`, and take `u = g(h) x⋆`. Then
 `u x = g(h) h = h ^ (q / 2)` and `u u⋆ = g(h) h g(h) = h ^ (q - 1)`, so
 `re tr (u x) = ‖x‖_q ^ q` and `‖u‖ₚ ^ p = tr h ^ ((q - 1) p / 2) = ‖x‖_q ^ q`; a scalar multiple
@@ -74,7 +76,7 @@ theorem re_trace_mul_le_matrixLpGauge_mul_matrixLpGauge {p q : ℝ≥0} (hpq : p
     matrixLpGauge_eq_singularValues_sum hpq.symm.pos,
     ← B.sum_fin_singularValues (· ^ (p : ℝ)) (Real.zero_rpow (NNReal.coe_pos.mpr hpq.pos).ne'),
     ← A.sum_fin_singularValues (· ^ (q : ℝ)) (Real.zero_rpow (NNReal.coe_pos.mpr hpq.symm.pos).ne')]
-  exact (B.re_trace_comp_le_sum_singularValues_mul A).trans
+  exact (B.re_trace_comp_le_sum_singularValues_mul_singularValues A).trans
     (Real.inner_le_Lp_mul_Lq_of_nonneg _ (NNReal.holderConjugate_coe_iff.mpr hpq)
       (fun _ _ ↦ B.singularValues_nonneg _) fun _ _ ↦ A.singularValues_nonneg _)
 
@@ -107,6 +109,27 @@ private def dualElement [DecidableEq n] (q : ℝ≥0) (x : CStarMatrix n n ℂ) 
     ((CStarMatrix.ofMatrix.symm x)ᴴ * CStarMatrix.ofMatrix.symm x) *
       (CStarMatrix.ofMatrix.symm x)ᴴ)
 
+/-- The spectrum of a matrix is finite, so every function is continuous on it. -/
+private theorem continuousOn_spectrum [DecidableEq n] (f : ℝ → ℝ) (A : Matrix n n ℂ) :
+    ContinuousOn f (spectrum ℝ A) :=
+  A.finite_real_spectrum.continuousOn f
+
+/-- `g(A) A g(A) = (g · id · g)(A)` for a Hermitian matrix `A`. -/
+private theorem cfc_mul_self_mul_cfc [DecidableEq n] (g : ℝ → ℝ) {A : Matrix n n ℂ}
+    (hA : IsSelfAdjoint A) : cfc g A * A * cfc g A = cfc (fun t ↦ g t * t * g t) A := by
+  rw [cfc_mul _ _ _ (continuousOn_spectrum _ _) (continuousOn_spectrum _ _),
+    cfc_mul_id g A (continuousOn_spectrum _ _) hA]
+
+/-- Two functions agree at `x⋆x` when they agree at `0` and on the positive reals, since the
+spectrum of `x⋆x` is nonnegative. -/
+private theorem cfc_conjTranspose_mul_self_congr [DecidableEq n] (M : Matrix n n ℂ)
+    {f g : ℝ → ℝ} (h0 : f 0 = g 0) (hpos : ∀ t, 0 < t → f t = g t) :
+    cfc f (Mᴴ * M) = cfc g (Mᴴ * M) :=
+  cfc_congr fun t ht ↦ by
+    obtain rfl | ht := (spectrum_nonneg_of_nonneg (Matrix.nonneg_iff_posSemidef.mpr
+      (Matrix.posSemidef_conjTranspose_mul_self M)) ht).eq_or_lt
+    exacts [h0, hpos t ht]
+
 /-- `‖g(x⋆x) x⋆‖ₚ ^ p = ‖x‖_q ^ q`: indeed `u u⋆ = g(x⋆x) x⋆x g(x⋆x) = (x⋆x) ^ (q - 1)`, and
 `(q - 1) p = q`. -/
 private theorem matrixLpGauge_dualElement_rpow [DecidableEq n] {p q : ℝ≥0}
@@ -116,24 +139,21 @@ private theorem matrixLpGauge_dualElement_rpow [DecidableEq n] {p q : ℝ≥0}
   set M := CStarMatrix.ofMatrix.symm x
   set g : ℝ → ℝ := fun t ↦ t ^ (((q : ℝ) - 2) / 2)
   have hH : IsSelfAdjoint (Mᴴ * M) := (Matrix.posSemidef_conjTranspose_mul_self M).isHermitian
-  -- The spectrum of a matrix is finite, so every function is continuous on it.
-  have hcont (f : ℝ → ℝ) (A : Matrix n n ℂ) : ContinuousOn f (spectrum ℝ A) :=
-    A.finite_real_spectrum.continuousOn f
   have hG : (cfc g (Mᴴ * M))ᴴ = cfc g (Mᴴ * M) := (cfc_predicate g (Mᴴ * M) : IsSelfAdjoint _)
+  have hu : CStarMatrix.ofMatrix.symm (dualElement q x) = cfc g (Mᴴ * M) * Mᴴ :=
+    Equiv.symm_apply_apply _ _
+  -- `u u⋆ = g(x⋆x) x⋆x g(x⋆x)`.
   have huu : CStarMatrix.ofMatrix.symm (star (star (dualElement q x)) * star (dualElement q x)) =
       cfc (fun t ↦ g t * t * g t) (Mᴴ * M) := by
-    rw [star_star, CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star, dualElement,
-      Equiv.symm_apply_apply, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, hG,
-      cfc_mul _ g _ (hcont _ _) (hcont _ _), cfc_mul g _ _ (hcont _ _) (hcont _ _),
-      cfc_id' ℝ (Mᴴ * M)]
-    simp only [M, g, Matrix.mul_assoc]
+    rw [star_star, CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star, hu,
+      Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, hG,
+      ← cfc_mul_self_mul_cfc g hH, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
   rw [← matrixLpGauge_star, matrixLpGauge_rpow_eq_re_trace_cfc hpq.pos,
     matrixLpGauge_rpow_eq_re_trace_cfc hpq.symm.pos, huu, CStarMatrix.ofMatrix_symm_mul,
-    CStarMatrix.ofMatrix_symm_star,
-    ← cfc_comp' _ _ _ (((Mᴴ * M).finite_real_spectrum.image _).continuousOn _) (hcont _ _)]
-  refine congrArg (fun A : Matrix n n ℂ ↦ A.trace.re) (cfc_congr fun t ht ↦ ?_)
-  obtain rfl | ht := (spectrum_nonneg_of_nonneg (Matrix.nonneg_iff_posSemidef.mpr
-    (Matrix.posSemidef_conjTranspose_mul_self M)) ht).eq_or_lt
+    CStarMatrix.ofMatrix_symm_star, ← cfc_comp' _ _ _
+      (((Mᴴ * M).finite_real_spectrum.image _).continuousOn _) (continuousOn_spectrum _ _)]
+  refine congrArg (fun A : Matrix n n ℂ ↦ A.trace.re)
+    (cfc_conjTranspose_mul_self_congr M ?_ fun t ht ↦ ?_)
   · simp [g, Real.zero_rpow (div_pos (NNReal.coe_pos.mpr hpq.pos) two_pos).ne',
       Real.zero_rpow (div_pos (NNReal.coe_pos.mpr hpq.symm.pos) two_pos).ne']
   · simp only [g]
@@ -147,18 +167,15 @@ private theorem re_trace_dualElement_mul [DecidableEq n] {q : ℝ≥0} (hq : 0 <
     (Matrix.trace (CStarMatrix.ofMatrix.symm (dualElement q x * x))).re =
       matrixLpGauge q x ^ (q : ℝ) := by
   set M := CStarMatrix.ofMatrix.symm x
-  have hH : IsSelfAdjoint (Mᴴ * M) := (Matrix.posSemidef_conjTranspose_mul_self M).isHermitian
-  have hcont (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ (Mᴴ * M)) :=
-    (Mᴴ * M).finite_real_spectrum.continuousOn f
   have hmul : cfc (fun t : ℝ ↦ t ^ (((q : ℝ) - 2) / 2)) (Mᴴ * M) * (Mᴴ * M) =
-      cfc (fun t : ℝ ↦ t ^ (((q : ℝ) - 2) / 2) * t) (Mᴴ * M) := by
-    rw [cfc_mul _ _ _ (hcont _) (hcont _), cfc_id' ℝ (Mᴴ * M)]
+      cfc (fun t : ℝ ↦ t ^ (((q : ℝ) - 2) / 2) * t) (Mᴴ * M) :=
+    (cfc_mul_id _ _ (continuousOn_spectrum _ _)
+      (Matrix.posSemidef_conjTranspose_mul_self M).isHermitian).symm
   rw [CStarMatrix.ofMatrix_symm_mul, dualElement, Equiv.symm_apply_apply, Matrix.mul_assoc, hmul,
     matrixLpGauge_rpow_eq_re_trace_cfc hq, CStarMatrix.ofMatrix_symm_mul,
     CStarMatrix.ofMatrix_symm_star]
-  refine congrArg (fun A : Matrix n n ℂ ↦ A.trace.re) (cfc_congr fun t ht ↦ ?_)
-  obtain rfl | ht := (spectrum_nonneg_of_nonneg (Matrix.nonneg_iff_posSemidef.mpr
-    (Matrix.posSemidef_conjTranspose_mul_self M)) ht).eq_or_lt
+  refine congrArg (fun A : Matrix n n ℂ ↦ A.trace.re)
+    (cfc_conjTranspose_mul_self_congr M ?_ fun t ht ↦ ?_)
   · simp [Real.zero_rpow (by positivity : (q : ℝ) / 2 ≠ 0)]
   · rw [← Real.rpow_add_one ht.ne']
     ring_nf
