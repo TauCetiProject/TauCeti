@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.SiegelTransvection
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Levi
 
 /-!
 # Adelic Eichler transformations in the graded coordinates
@@ -17,11 +18,27 @@ graded coordinates `G(s) → U(gradedGram)(E_∞) × U(gradedGram)(𝔸_f)` are 
 the matrix-level Eichler (Siegel) transformations at the infinite and at the finite places lift to
 a single element of `G(s)`.
 
+The row of `g ∈ G(s)` along an embedding `v` of a type `q` into the string indices collects the
+entries of the graded coordinates of `g` in the rows `v j` and the columns of `X`. When the indices
+`v j` have grade `1`, the row is additive on the unipotent subgroup `U`, and every row `b` is the
+row of an explicit Eichler transformation in `U`, the row transvection, which depends continuously
+on `b`.
+
+## Main definitions
+
+* `TauCeti.FramedHermitianSpace.besselRow`: the row of `g ∈ G(s)` along `v`.
+* `TauCeti.FramedHermitianSpace.besselRowTransvection`: the row transvection with row `b`.
+
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.exists_gradedCoords_eq_siegelTransvection`: given vectors `x, y`
   of suitable grades at the infinite and at the finite places, some `g ∈ G(s)` has graded
   coordinates in `gradedUnipotent` equal to the Eichler maps `S(x, -y, -h(y, y) / 2)` at both.
+* `TauCeti.FramedHermitianSpace.besselRow_mul`: the row is additive on `U`.
+* `TauCeti.FramedHermitianSpace.besselRowTransvection_mem_besselUnipotent`,
+  `TauCeti.FramedHermitianSpace.besselRow_besselRowTransvection`,
+  `TauCeti.FramedHermitianSpace.continuous_besselRowTransvection`: the row transvection with row
+  `b` lies in `U`, has row `b`, and depends continuously on `b`.
 
 ## Attribution
 
@@ -29,6 +46,13 @@ This follows `exists_ratCoordMatrix_eq_eichlerMap` in `src/Lib/Weil/Periods/Bess
 of grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC),
 where the adele ring is a single ring; here the lift is split over the infinite and finite places.
+The row and the row transvections follow `New.Grading.besselRow`,
+`New.Grading.besselRow_mul_of_mem_unipotent`,
+`New.Grading.besselRow_eq_of_ratCoordMatrix_eq_eichlerMap` and
+`New.Grading.exists_continuous_unipotent_besselRow_mul` in the same file of
+leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0, descended from
+grh-lean); there the row carries a factor `genericConst` and the Eichler elements are chosen,
+here the row has no factor and the row transvections are explicit.
 -/
 
 public section
@@ -79,5 +103,83 @@ theorem exists_gradedCoords_eq_siegelTransvection (hd : 0 ≤ d)
     (isHermitian_gradedGram_algebraMap V Y) hd hx₂ hy₂
   obtain ⟨g, rfl, rfl⟩ := V.exists_gradedCoords_eq Y u₁ u₂
   exact ⟨g, hu₁, hu₂, e₁, e₂⟩
+
+/-! ### The row of a unipotent element and row transvections -/
+
+variable {q : Type*}
+
+/-- The **row** of `g ∈ G(s)` along `v : q → Fin m`: the entries of the graded coordinates of `g`
+in the rows of the string indices `v j` and the columns of `X`, at the infinite and at the finite
+places. -/
+def besselRow (v : q → Fin m) (g : adelicUnitaryGroup E s) :
+    (q × X → InfiniteAdeleRing E) × (q × X → 𝔸ᶠ[E]) :=
+  (fun p ↦ (V.infiniteGradedCoords Y g).val.val (.inr (v p.1)) (.inl p.2),
+    fun p ↦ (V.finiteGradedCoords Y g).val.val (.inr (v p.1)) (.inl p.2))
+
+/-- **The row is additive on the unipotent subgroup** when the string indices `v j` have grade
+`1`. -/
+theorem besselRow_mul {v : q → Fin m} (hv : ∀ j, gradedGrade X m (.inr (v j)) = 1)
+    {g h : adelicUnitaryGroup E s} (hg : g ∈ V.besselUnipotent Y) (hh : h ∈ V.besselUnipotent Y) :
+    V.besselRow Y v (g * h) = V.besselRow Y v g + V.besselRow Y v h := by
+  have hgr (p : q × X) : gradedGrade X m (.inr (v p.1)) < gradedGrade X m (.inl p.2) + 2 := by
+    rw [hv]; simp
+  rw [mem_besselUnipotent_iff] at hg hh
+  refine Prod.ext (funext fun p ↦ ?_) (funext fun p ↦ ?_) <;>
+    simp only [besselRow, map_mul, Prod.fst_add, Prod.snd_add, Pi.add_apply]
+  · exact mul_apply_eq_add_of_mem_gradedUnipotent hg.1 hh.1 Sum.inr_ne_inl (hgr p)
+  · exact mul_apply_eq_add_of_mem_gradedUnipotent hg.2 hh.2 Sum.inr_ne_inl (hgr p)
+
+omit [Fintype X] in
+/-- The sum of the string basis vectors `e_{v j}` of grade `1` vanishes in grades `≤ 0`. -/
+private theorem sum_single_eq_zero_of_gradedGrade_le {R : Type*} [CommRing R] [Fintype q]
+    {v : q → Fin m} (hv : ∀ j, gradedGrade X m (.inr (v j)) = 1) (p : X ⊕ Fin m)
+    (hp : gradedGrade X m p ≤ 0) :
+    (∑ j, Pi.single (.inr (v j)) (1 : R) : X ⊕ Fin m → R) p = 0 := by
+  rw [Finset.sum_apply]
+  refine Finset.sum_eq_zero fun j _ ↦ Pi.single_eq_of_ne ?_ _
+  rintro rfl
+  have := hv j
+  omega
+
+variable [Fintype q] (v : q ↪ Fin m) (hv : ∀ j, gradedGrade X m (.inr (v j)) = 1)
+
+/-- The **row transvection** of `G(s)` with row `b` along an embedding `v` of `q` into the string
+indices of grade `1`: at each place, the row transvection along `x = Σ_j e_{v j}` of
+`y x' = Σ_j star (b (j, x'))`. -/
+def besselRowTransvection (b : (q × X → InfiniteAdeleRing E) × (q × X → 𝔸ᶠ[E])) :
+    adelicUnitaryGroup E s :=
+  V.ofGradedCoords Y
+    (gradedRowTransvection (isHermitian_gradedGram_algebraMap V Y)
+      (sum_single_eq_zero_of_gradedGrade_le hv) fun x' ↦ ∑ j, star (b.1 (j, x')),
+    gradedRowTransvection (isHermitian_gradedGram_algebraMap V Y)
+      (sum_single_eq_zero_of_gradedGrade_le hv) fun x' ↦ ∑ j, star (b.2 (j, x')))
+
+/-- The row transvection with row `b` lies in the unipotent subgroup `U`. -/
+theorem besselRowTransvection_mem_besselUnipotent
+    (b : (q × X → InfiniteAdeleRing E) × (q × X → 𝔸ᶠ[E])) :
+    V.besselRowTransvection Y v hv b ∈ V.besselUnipotent Y := by
+  rw [mem_besselUnipotent_iff, besselRowTransvection, infiniteGradedCoords_ofGradedCoords,
+    finiteGradedCoords_ofGradedCoords]
+  exact ⟨gradedRowTransvection_mem_gradedUnipotent _ (sum_single_eq_zero_of_gradedGrade_le hv) _,
+    gradedRowTransvection_mem_gradedUnipotent _ (sum_single_eq_zero_of_gradedGrade_le hv) _⟩
+
+/-- **The row transvection with row `b` has row `b`.** -/
+theorem besselRow_besselRowTransvection (b : (q × X → InfiniteAdeleRing E) × (q × X → 𝔸ᶠ[E])) :
+    V.besselRow Y v (V.besselRowTransvection Y v hv b) = b := by
+  -- There is at most one string index of grade `1`, so `q` is a subsingleton.
+  have : Subsingleton q := ⟨fun j j' ↦ v.injective <| Fin.ext <| by
+    have := hv j
+    have := hv j'
+    simp only [gradedGrade_inr] at *
+    omega⟩
+  refine Prod.ext (funext fun p ↦ ?_) (funext fun p ↦ ?_) <;>
+    simp [besselRow, besselRowTransvection, gradedRowTransvection_apply_inr_inl,
+      Fintype.sum_subsingleton _ p.1]
+
+/-- The row transvection depends continuously on the row. -/
+theorem continuous_besselRowTransvection : Continuous (V.besselRowTransvection Y v hv) :=
+  (V.continuous_ofGradedCoords Y).comp <| .prodMk
+    ((continuous_gradedRowTransvection _ _).comp (by fun_prop))
+    ((continuous_gradedRowTransvection _ _).comp (by fun_prop))
 
 end TauCeti.FramedHermitianSpace
