@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Continuous
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Inclusion
 public import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
@@ -97,14 +98,12 @@ the tangent bundle of `M × N`**: `(p, w) ↦ (p, (0, w))` is continuous on the 
 theorem continuous_mk_tangentSpaceProdInr :
     Continuous fun v : TotalSpace F (⇑(ContinuousMap.snd : C(M × N, N)) *ᵖ (TangentSpace J)) ↦
       (⟨v.proj, tangentSpaceProdInr v.proj v.snd⟩ : TangentBundle (I.prod J) (M × N)) :=
-  -- `tangentSpaceProdInr` is not unfolded here, so rewrite it with `tangentSpaceProdInr_apply`
-  -- pointwise: the fibre of `pr₂^* T N` at `v.proj` is `T N` at `v.proj.2` only after unfolding
-  -- the pullback, so `simp` cannot rewrite it under the binder.
-  (continuous_mk_tangentSpaceProdEquiv_symm (f := TotalSpace.proj)
-    ((Trivialization.continuous_zeroSection ℝ (E := TangentSpace I)).comp
-      (continuous_fst.comp (Pullback.continuous_proj F _ _)))
-    (Pullback.continuous_lift F (TangentSpace J) (ContinuousMap.snd : C(M × N, N)))).congr
-    fun v ↦ congrArg (TotalSpace.mk v.proj) (tangentSpaceProdInr_apply (I := I) v.proj v.snd).symm
+  -- The metric-free inclusion `w ↦ (0, w)` is continuous; it is stated on the pullback along
+  -- `Prod.snd`, which is the pullback along `ContinuousMap.snd` by unfolding the coercion. Rewrite
+  -- `tangentSpaceProdInr` pointwise: the fibre of `pr₂^* T N` at `v.proj` is `T N` at `v.proj.2`
+  -- only after unfolding the pullback, so `simp` cannot rewrite it under the binder.
+  continuous_totalSpaceMk_tangentSpaceProdEquiv_symm_zero_mk.congr fun v ↦
+    congrArg (TotalSpace.mk v.proj) (tangentSpaceProdInr_apply (I := I) v.proj v.snd).symm
 
 /-! ### The second inclusion for a metric inducing that of the second factor -/
 
@@ -138,13 +137,9 @@ omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
 theorem continuous_totalSpaceMk_tangentSpaceProdInrOfInner :
     Continuous fun v : TotalSpace F (⇑(ContinuousMap.snd : C(M × N, N)) *ᵖ (TangentSpace J)) ↦
       (⟨v.proj, tangentSpaceProdInrOfInner hY v.proj v.snd⟩ : TangentBundle (I.prod J) (M × N)) :=
-  -- As for `continuous_mk_tangentSpaceProdInr`: the fibre of `pr₂^* T N` at `v.proj` is `T N` at
-  -- `v.proj.2` only after unfolding the pullback, so rewrite pointwise rather than under `simp`.
-  (continuous_mk_tangentSpaceProdEquiv_symm (f := TotalSpace.proj)
-    ((Trivialization.continuous_zeroSection ℝ (E := TangentSpace I)).comp
-      (continuous_fst.comp (Pullback.continuous_proj F _ _)))
-    (Pullback.continuous_lift F (TangentSpace J) (ContinuousMap.snd : C(M × N, N)))).congr
-    fun v ↦ congrArg (TotalSpace.mk v.proj) (tangentSpaceProdInrOfInner_apply hY v.proj v.snd).symm
+  -- As for `continuous_mk_tangentSpaceProdInr`, from the metric-free inclusion `w ↦ (0, w)`.
+  continuous_totalSpaceMk_tangentSpaceProdEquiv_symm_zero_mk.congr fun v ↦
+    congrArg (TotalSpace.mk v.proj) (tangentSpaceProdInrOfInner_apply hY v.proj v.snd).symm
 
 end OfInner
 

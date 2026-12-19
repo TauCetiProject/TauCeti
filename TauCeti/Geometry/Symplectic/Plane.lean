@@ -323,10 +323,10 @@ theorem apply_eq_of_apply_apply_eq_one (hV : finrank ℝ V = 2) {J : AlmostCompl
   -- Write `v₂ = a v₁ + b J v₁` in the basis `(v₁, J v₁)`; then `J v₂ = -b v₁ + a J v₁`.
   obtain ⟨a, b, rfl⟩ := exists_eq_smul_add_smul hV h₁ v₂
   have hJ : J (a • v₁ + b • J v₁) = (-b) • v₁ + a • J v₁ := by
-    rw [map_add, map_smul, map_smul, J.apply_apply, smul_neg, neg_smul, add_comm]
+    simp only [map_add, map_smul, J.apply_apply]
+    module
   have e (c d : ℝ) : ω v₁ (c • v₁ + d • J v₁) = d := by
-    have h := ω.apply_smul_add_smul v₁ (J v₁) 1 0 c d
-    rwa [one_smul, zero_smul, add_zero, one_mul, zero_mul, sub_zero, h₁, mul_one] at h
+    simp [h₁]
   -- The three pairings are `a`, `a ^ 2 + b ^ 2` and `b`.
   rw [hJ, e] at h₁₂
   rw [hJ, ω.apply_smul_add_smul, h₁] at h₂

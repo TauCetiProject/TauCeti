@@ -47,7 +47,7 @@ the time-`(p⁻¹ * q) t` translation of `AddCircle q`.
 * `AddCircle.contMDiff_timeVectorField`: `∂_t` is a `C^n` section of the tangent bundle for every
   `n`, including analytic.
 * `AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero`: on a product
-  `AddCircle p × N`, the circle direction `(∂_t, 0)` is a smooth vector field.
+  `AddCircle p × N`, the circle direction `(∂_t, 0)` is a `C^n` vector field.
 * `AddCircle.isCompleteVectorField_timeVectorField`, `AddCircle.globalFlow_timeVectorField`:
   `∂_t` is complete, and its flow is the translation flow.
 * `AddCircle.diffeomorphAddCircle_translationFlow`: the rescalings intertwine the translation
@@ -113,11 +113,11 @@ theorem contMDiff_timeVectorField {n : ℕ∞ω} :
   rfl
 
 /-- On a product `AddCircle p × N`, the circle direction `(∂_t, 0)`, the vector `(1, 0)` at every
-point, is a smooth vector field. -/
-theorem contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero {F G N : Type*}
+point, is a `C^n` vector field for every `n`, including analytic. -/
+theorem contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero {n : ℕ∞ω} {F G N : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-    [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N] :
-    ContMDiff (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent ∞ fun q : AddCircle p × N ↦
+    [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N] :
+    ContMDiff (𝓘(ℝ).prod J) (𝓘(ℝ).prod J).tangent n fun q : AddCircle p × N ↦
       (⟨q, (TauCeti.Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)⟩ :
         TangentBundle (𝓘(ℝ).prod J) (AddCircle p × N)) :=
   (TauCeti.Manifold.contMDiff_prodVectorField (contMDiff_timeVectorField p)
