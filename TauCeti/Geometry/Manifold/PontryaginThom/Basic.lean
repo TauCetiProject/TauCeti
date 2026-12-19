@@ -221,6 +221,13 @@ theorem range_subset_range (h : IsFramedTube f τ) : range f ⊆ range τ := by
   rintro _ ⟨x, rfl⟩
   exact ⟨(x, 0), h.apply_zero x⟩
 
+/-- A point `τ (x, v)` of a framed tube lies on the core exactly when `v = 0`. -/
+theorem apply_mem_range_iff (h : IsFramedTube f τ) {x : S} {v : V} :
+    τ (x, v) ∈ range f ↔ v = 0 := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hv ↦ ⟨x, by rw [hv, h.apply_zero]⟩⟩
+  rw [← h.apply_zero] at hy
+  exact (congrArg Prod.snd (h.isOpenEmbedding.injective hy)).symm
+
 /-- The core `f = τ ∘ (·, 0)` of a framed tube is an embedding. -/
 theorem isEmbedding (h : IsFramedTube f τ) : IsEmbedding f := by
   have hf : f = τ ∘ fun x ↦ (x, (0 : V)) := funext fun x ↦ (h.apply_zero x).symm
