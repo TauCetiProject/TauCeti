@@ -305,7 +305,8 @@ theorem update_realChart_inv_apply_endCenter_zero {X : Type*} (u : ℝ × ℝ �
 
 /-- `TauCeti.Floer.update_realChart_inv_endChart_zero` in coordinates: the circle at height `s` and
 angle `-t` of the end at `0` reads `u` at height `-s` and angle `t` of the output end. -/
-theorem update_realChart_inv_endChart_zero_neg {X : Type*} (u : ℝ × ℝ → X) (y : X) (s t : ℝ) :
+private theorem update_realChart_inv_endChart_zero_neg {X : Type*} (u : ℝ × ℝ → X) (y : X)
+    (s t : ℝ) :
     update (fun w ↦ u (TauCeti.Complex.realChart (·⁻¹) w)) 0 y (endChart .zero (s, -t)) =
       u (endChart .inf (-s, t)) := by
   simp

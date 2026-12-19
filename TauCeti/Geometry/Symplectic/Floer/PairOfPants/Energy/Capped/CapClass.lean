@@ -32,17 +32,18 @@ computation assumes that the input loops of `u` at height `0`, and their collare
 have smooth based caps; the class itself is glued from the trivial caps only. The trivial caps have
 area `0` (`TauCeti.Floer.RawCap.area_id`), and so:
 
-* **The area of the class.** For a closed `C¹` two-form `σ` and a homomorphism `a` on `H₂(M; ℤ)`
-  which is the integral of `σ` on spherical classes, if the input loops of `u` at height `0` and
-  their collared concatenation have smooth based caps, then the area `a(A)` of the class of `u` is
+* **The area of the class.** For a closed `C¹` two-form `σ` on a compact manifold `M` and a
+  homomorphism `a` on `H₂(M; ℤ)` which is the integral of `σ` on spherical classes, if the
+  symplectic area density of `u` is integrable and the input loops of `u` at height `0` and their
+  collared concatenation have smooth based caps, then the area `a(A)` of the class of `u` is
   the symplectic area `∫ u^* σ` of `u` (`TauCeti.Floer.area_threePoleSphereClass`, and
   `TauCeti.SmoothTwoForm.area_threePoleSphereClass_eq_integral_eval₂` with the integrand written
   through `TauCeti.SmoothBundleForm.eval₂`).
 
 Combined with the energy identity on the capped three-pole sphere
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedComparisonPerturbation`), for a
-closed nondegenerate two-form `ω` on a compact manifold, under the same smooth-based-cap hypothesis
-on the input loops, and every `R`:
+closed nondegenerate two-form `ω` on a compact manifold, under the same integrability hypothesis
+on the area density and smooth-based-cap hypothesis on the input loops, and every `R`:
 
 * **The energy identity at the class.** `E(u) = a(A) - ∫ R_{K_R}(u)`
   (`integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub`, in the namespace
