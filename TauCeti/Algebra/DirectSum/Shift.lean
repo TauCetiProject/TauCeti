@@ -91,8 +91,8 @@ theorem lmap_shiftLinearMap (s : ι) {f : ∀ i, M i →ₗ[R] M (i + s)}
 
 /-- For a sequence of modules with transition maps `f i : P i → P (i + 1)`, the map `id - shift` on
 `⨁ i, P i` is injective. -/
-theorem id_sub_shiftLinearMap_injective {R : Type*} [Ring R] {P : ℕ → Type*}
-    [∀ i, AddCommGroup (P i)] [∀ i, Module R (P i)] (f : ∀ i, P i →ₗ[R] P (i + 1)) :
+theorem id_sub_shiftLinearMap_injective {P : ℕ → Type*} [∀ i, AddCommGroup (P i)]
+    [∀ i, Module R (P i)] (f : ∀ i, P i →ₗ[R] P (i + 1)) :
     Function.Injective ((LinearMap.id : (⨁ i, P i) →ₗ[R] ⨁ i, P i) - shiftLinearMap 1 f) := by
   rw [injective_iff_map_eq_zero]
   intro x hx
