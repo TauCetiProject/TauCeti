@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreser
 public import TauCeti.MeasureTheory.Integral.PeakFunction
 public import TauCeti.Order.Filter.SmallSets
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
+public import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
@@ -29,8 +30,9 @@ integrable weight `f` then acts on `E` by the **integrated form**
 
 a bounded operator with `‖π(f)‖ ≤ C * ‖f‖₁` when `‖π g‖ ≤ C`. This file builds the map
 `f ↦ π(f)` as a continuous linear map `L¹(G, μ) →L E →L E` over any nontrivially normed field,
-with a commuting real normed-space structure on `E` for integration. For groups with a
-left-invariant measure, translating the weight composes with `π`. Over an `RCLike` field, on an
+with a real normed-space structure on `E` for integration. The scalar actions commute by
+continuity. For groups with a left-invariant measure, translating the weight composes with `π`.
+Over an `RCLike` field, on an
 abelian group with a right-invariant measure, convolution of weights becomes composition of
 operators. For a unitary `π` over an `RCLike` field and an inversion-invariant `μ`, adjoints
 correspond to the involution `f^*(g) = conj (f (-g))`.
@@ -123,29 +125,15 @@ section Normed
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddMonoid G] [TopologicalSpace G]
   [MeasurableSpace G] [R1Space G] [BorelSpace G]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
 
-omit [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E] in
+omit [NormedSpace ℝ E] in
 /-- The integrand of the integrated form is integrable. -/
 private theorem integrable_smul_apply (hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v)
     {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C) {f : G → 𝕜} (hf : Integrable f μ) (v : E) :
     Integrable (fun g ↦ f g • π (.ofAdd g) v) μ :=
   hf.smul_bdd_of_continuous (C * ‖v‖) (hcont v) (.of_forall fun _ ↦ (π _).le_of_opNorm_le (hC _) v)
-
-omit [TopologicalSpace G] [R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]
-  [SMulCommClass ℝ 𝕜 E] in
-/-- The integral of the integrand of the integrated form is bounded by the `L¹` norm of the
-weight. -/
-private theorem norm_integral_smul_apply_le {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C) {f : G → 𝕜}
-    (hf : Integrable f μ) (v : E) :
-    ‖∫ g, f g • π (.ofAdd g) v ∂μ‖ ≤ C * (∫ g, ‖f g‖ ∂μ) * ‖v‖ := by
-  calc ‖∫ g, f g • π (.ofAdd g) v ∂μ‖ ≤ ∫ g, ‖f g‖ * (C * ‖v‖) ∂μ := by
-        refine norm_integral_le_of_norm_le (hf.norm.mul_const _) (.of_forall fun g ↦ ?_)
-        rw [norm_smul]
-        gcongr
-        exact (π _).le_of_opNorm_le (hC _) v
-    _ = C * (∫ g, ‖f g‖ ∂μ) * ‖v‖ := by rw [integral_mul_const]; ring
 
 variable (π) in
 /-- The **integrated form** of a strongly continuous, uniformly bounded representation `π` of an
@@ -156,63 +144,40 @@ noncomputable def _root_.ContRepresentation.integratedOperatorL1
     (hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v)
     (hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C) (μ : Measure G) [μ.InnerRegularCompactLTTop] :
     (G →₁[μ] 𝕜) →L[𝕜] E →L[𝕜] E :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂ 𝕜 (fun (f : G →₁[μ] 𝕜) v ↦ ∫ g, f g • π (.ofAdd g) v ∂μ)
-      (fun f₁ f₂ v ↦ by
-        rw [← integral_add (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn _) v)
-          (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn _) v)]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_add f₁ f₂] with g hg
-        rw [hg, Pi.add_apply, add_smul])
-      (fun c f v ↦ by
-        rw [← integral_smul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul c f] with g hg
-        rw [hg, Pi.smul_apply, smul_eq_mul, mul_smul])
-      (fun f v w ↦ by
-        rw [← integral_add (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn _) v)
-          (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn _) w)]
-        simp_rw [map_add, smul_add])
-      (fun c f v ↦ by
-        rw [← integral_smul]
-        simp_rw [map_smul, smul_comm c]))
-    hbdd.choose fun f v ↦ by
-      simpa [L1.norm_eq_integral_norm] using norm_integral_smul_apply_le hbdd.choose_spec
-        (L1.integrable_coeFn f) v
+  TauCeti.weightedStrongIntegralL1 (fun g => π (.ofAdd g)) μ
+    (fun f v => integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn f) v)
+    ⟨hbdd.choose, .of_forall fun g => hbdd.choose_spec (.ofAdd g)⟩
 
 variable {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
 /-- The integrated form acts on a vector by integrating its orbit against the weight. -/
 theorem _root_.ContRepresentation.integratedOperatorL1_apply (f : G →₁[μ] 𝕜) (v : E) :
-    π.integratedOperatorL1 hcont hbdd μ f v = ∫ g, f g • π (.ofAdd g) v ∂μ :=
-  (rfl)
+    π.integratedOperatorL1 hcont hbdd μ f v = ∫ g, f g • π (.ofAdd g) v ∂μ := by
+  rw [ContRepresentation.integratedOperatorL1, TauCeti.weightedStrongIntegralL1_apply]
 
 /-- The integrated form of the class of an integrable function. -/
 @[simp]
 theorem _root_.ContRepresentation.integratedOperatorL1_toL1 {f : G → 𝕜} (hf : Integrable f μ)
     (v : E) :
     π.integratedOperatorL1 hcont hbdd μ (hf.toL1 f) v = ∫ g, f g • π (.ofAdd g) v ∂μ := by
-  rw [ContRepresentation.integratedOperatorL1_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toL1] with g hg
-  rw [hg]
+  rw [ContRepresentation.integratedOperatorL1]
+  exact TauCeti.weightedStrongIntegralL1_toL1 _ _ _ _ hf v
 
 /-- On an incomplete space every Bochner integral is the junk value `0`, so the integrated form
 vanishes. -/
 theorem _root_.ContRepresentation.integratedOperatorL1_of_not_completeSpace
     (hE : ¬CompleteSpace E) (f : G →₁[μ] 𝕜) : π.integratedOperatorL1 hcont hbdd μ f = 0 := by
-  ext v
-  simp [ContRepresentation.integratedOperatorL1_apply, integral_of_not_completeSpace hE]
+  rw [ContRepresentation.integratedOperatorL1]
+  exact TauCeti.weightedStrongIntegralL1_of_not_completeSpace _ _ _ _ hE f
 
 /-- The integrated form is bounded by the uniform bound of the representation times the `L¹`
 norm of the weight. -/
 theorem _root_.ContRepresentation.norm_integratedOperatorL1_le {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C)
     (f : G →₁[μ] 𝕜) :
     ‖π.integratedOperatorL1 hcont hbdd μ f‖ ≤ C * ‖f‖ := by
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 1)
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  simpa [ContRepresentation.integratedOperatorL1_apply, L1.norm_eq_integral_norm] using
-    norm_integral_smul_apply_le hC (L1.integrable_coeFn f) v
+  rw [ContRepresentation.integratedOperatorL1]
+  exact TauCeti.norm_weightedStrongIntegralL1_le _ _ _
+    (.of_forall fun g => hC (.ofAdd g)) f
 
 end Normed
 
@@ -220,7 +185,7 @@ section Translate
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddGroup G] [TopologicalSpace G]
   [MeasurableSpace G] [R1Space G] [BorelSpace G]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
@@ -271,7 +236,7 @@ section Commute
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddCommMonoid G] [TopologicalSpace G]
   [MeasurableSpace G] [R1Space G] [BorelSpace G]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
 
@@ -328,7 +293,7 @@ section Convolution
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddCommGroup G] [TopologicalSpace G] [MeasurableSpace G]
   [R1Space G] [BorelSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   [SecondCountableTopologyEither G E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] [SFinite μ] [μ.IsAddRightInvariant]
   {π : ContRepresentation 𝕜 (Multiplicative G) E}
@@ -382,7 +347,7 @@ section InnerProduct
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddMonoid G] [TopologicalSpace G] [MeasurableSpace G]
   [R1Space G] [BorelSpace G]
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
@@ -401,7 +366,7 @@ section Adjoint
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddGroup G] [TopologicalSpace G] [MeasurableSpace G]
   [R1Space G] [BorelSpace G]
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
@@ -430,7 +395,7 @@ section Unitary
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddCommGroup G] [TopologicalSpace G]
   [MeasurableSpace G] [R1Space G] [BorelSpace G] [MeasurableNeg G]
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] [μ.IsNegInvariant]
   {π : ContRepresentation 𝕜 (Multiplicative G) E}
@@ -453,7 +418,7 @@ section ApproximateIdentity
 
 variable {𝕜 G E : Type*} [RCLike 𝕜] [AddMonoid G] [TopologicalSpace G] [MeasurableSpace G]
   [R1Space G] [BorelSpace G]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
   [CompleteSpace E]
   {μ : Measure G} [μ.InnerRegularCompactLTTop] {π : ContRepresentation 𝕜 (Multiplicative G) E}
   {hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v} {hbdd : ∃ C, ∀ g, ‖π g‖ ≤ C}
