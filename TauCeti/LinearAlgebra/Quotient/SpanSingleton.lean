@@ -30,7 +30,7 @@ of `δ` on `V`.
 * `Submodule.quotSpanSingletonMulRight`: the map `A ⧸ A f → A ⧸ A (f * g)` induced by right
   multiplication by `g`.
 * `Submodule.quotSpanSingletonLinearMapEquivKer`: the evaluation equivalence for `A ⧸ A δ`.
-* `Submodule.quotientSpanEquivOfMulEq`: an isomorphism `A ⧸ A b ≃ A ⧸ A a` induced by right
+* `Submodule.quotSpanSingletonEquivOfMulEq`: an isomorphism `A ⧸ A b ≃ A ⧸ A a` induced by right
   multiplication by a right regular `q` from a relation `p * a = b * q` and an isomorphism
   `A ⧸ A p ≃ A ⧸ A q` sending `1` to `a`.
 
@@ -46,7 +46,7 @@ of `δ` on `V`.
 * `Submodule.quotSpanSingletonMulRight_mk`: the map sends the class of `a` to the class of `a * g`.
 * `Submodule.exact_quotSpanSingletonMulRight_factor`: the sequence
   `A ⧸ A f → A ⧸ A (f * g) → A ⧸ A g` is exact.
-* `Submodule.quotientSpanEquivOfMulEq_mk`: `quotientSpanEquivOfMulEq` sends the class of `x` to
+* `Submodule.quotSpanSingletonEquivOfMulEq_mk`: `quotSpanSingletonEquivOfMulEq` sends the class of `x` to
   the class of `x * q`.
 * `LinearEquiv.eq_zero_of_quotient_span_zero_equiv`: in a Dedekind-finite ring,
   `A ⧸ A 0 ≃ A ⧸ A q` forces `q = 0`.
@@ -113,13 +113,14 @@ private theorem surjective_mkQ_comp_mulRight {p q a : A}
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective (Ideal.span {a}) y
   obtain ⟨z, hz⟩ := Quotient.mk_surjective (Ideal.span {p}) (e.symm (Quotient.mk y))
   have hzy : Quotient.mk (z * a) = (Quotient.mk y : A ⧸ Ideal.span {q}) := by
-    rw [← smul_eq_mul, Quotient.mk_smul, ← he, ← e.apply_quotient_mk_eq_smul_apply_one,
+    rw [← smul_eq_mul, Quotient.mk_smul, ← he, ← LinearMap.apply_quotient_mk_eq_smul_apply_one e,
       hz, e.apply_symm_apply]
   obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp ((Quotient.eq _).mp hzy)
   refine ⟨-x, ?_⟩
   simp only [LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply, Quotient.eq]
   have hdiff : -x * q - y = -(z * a) := by
-    rw [neg_mul, hx, neg_sub, sub_sub_cancel_left]
+    rw [neg_mul, hx]
+    abel
   rw [hdiff]
   exact (Ideal.span {a}).neg_mem (Ideal.mul_mem_left _ z (Ideal.subset_span rfl))
 
@@ -132,7 +133,7 @@ private theorem ker_mkQ_comp_mulRight {p q a b : A} (hq : IsRightRegular q)
     Quotient.mk_eq_zero, Ideal.mem_span_singleton']
   refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c * p, by rw [← hc, mul_assoc, hpq, mul_assoc]⟩⟩
   have hy0 : e (Quotient.mk y) = 0 := by
-    rw [e.apply_quotient_mk_eq_smul_apply_one, he, ← Quotient.mk_smul, smul_eq_mul, hy,
+    rw [LinearMap.apply_quotient_mk_eq_smul_apply_one e, he, ← Quotient.mk_smul, smul_eq_mul, hy,
       Quotient.mk_eq_zero]
     exact Ideal.mul_mem_left _ x (Ideal.subset_span rfl)
   have hy_mem : y ∈ Ideal.span {p} := by
@@ -145,21 +146,21 @@ private theorem ker_mkQ_comp_mulRight {p q a b : A} (hq : IsRightRegular q)
 /-- Let `e : A ⧸ A p ≃ A ⧸ A q` send the class of `1` to the class of `a`, and let
 `p * a = b * q` with `q` right regular. Right multiplication by `q` induces an isomorphism
 `A ⧸ A b ≃ A ⧸ A a`. -/
-noncomputable def quotientSpanEquivOfMulEq {p q a b : A} (hq : IsRightRegular q)
+noncomputable def quotSpanSingletonEquivOfMulEq {p q a b : A} (hq : IsRightRegular q)
     (hpq : p * a = b * q) (e : (A ⧸ Ideal.span {p}) ≃ₗ[A] (A ⧸ Ideal.span {q}))
     (he : e (Quotient.mk 1) = Quotient.mk a) :
     (A ⧸ Ideal.span {b}) ≃ₗ[A] (A ⧸ Ideal.span {a}) :=
   (quotEquivOfEq _ _ (ker_mkQ_comp_mulRight hq hpq e he).symm).trans
     (LinearMap.quotKerEquivOfSurjective _ (surjective_mkQ_comp_mulRight e he))
 
-/-- The equivalence `quotientSpanEquivOfMulEq` sends the class of `x` to the class of
+/-- The equivalence `quotSpanSingletonEquivOfMulEq` sends the class of `x` to the class of
 `x * q`. -/
 @[simp]
-theorem quotientSpanEquivOfMulEq_mk {p q a b : A} (hq : IsRightRegular q)
+theorem quotSpanSingletonEquivOfMulEq_mk {p q a b : A} (hq : IsRightRegular q)
     (hpq : p * a = b * q) (e : (A ⧸ Ideal.span {p}) ≃ₗ[A] (A ⧸ Ideal.span {q}))
     (he : e (Quotient.mk 1) = Quotient.mk a) (x : A) :
-    quotientSpanEquivOfMulEq hq hpq e he (Quotient.mk x) = Quotient.mk (x * q) := by
-  simp [quotientSpanEquivOfMulEq]
+    quotSpanSingletonEquivOfMulEq hq hpq e he (Quotient.mk x) = Quotient.mk (x * q) := by
+  simp [quotSpanSingletonEquivOfMulEq]
 
 end CyclicLeft
 

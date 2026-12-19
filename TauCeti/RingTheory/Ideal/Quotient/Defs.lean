@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.Ideal.Span
 
 A linear map or equivalence from the quotient by a left ideal is determined by its value on the
 class of `1` (`LinearMap.apply_quotient_mk_eq_smul_apply_one` and
-`LinearEquiv.apply_quotient_mk_eq_smul_apply_one`).
+`LinearMap.apply_idealQuotient_mk_eq_smul_apply_one`).
 
 For a two-sided ideal `I` of a ring `R` and an element `x ∈ R`, the fibre of the quotient map
 `Ideal.Quotient.mk I : R →+* R ⧸ I` over `Ideal.Quotient.mk I x` is the coset `x + I`
@@ -35,25 +35,21 @@ variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
 
 /-- A linear map out of `R ⧸ J` takes the value `r • f (Submodule.Quotient.mk 1)` at the
 class of `r`. -/
-theorem apply_quotient_mk_eq_smul_apply_one (f : (R ⧸ J) →ₗ[R] M) (r : R) :
+theorem apply_quotient_mk_eq_smul_apply_one {F : Type*} [FunLike F (R ⧸ J) M]
+    [LinearMapClass F R (R ⧸ J) M] (f : F) (r : R) :
     f (Submodule.Quotient.mk r) = r • f (Submodule.Quotient.mk 1) := by
   have hr : (Submodule.Quotient.mk r : R ⧸ J) = r • Submodule.Quotient.mk 1 := by
     rw [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one]
   rw [hr, map_smul]
 
+/-- For a two-sided ideal, evaluate a linear map on a residue using the quotient ring unit. -/
+theorem apply_idealQuotient_mk_eq_smul_apply_one [J.IsTwoSided] {F : Type*}
+    [FunLike F (R ⧸ J) M] [LinearMapClass F R (R ⧸ J) M] (f : F) (r : R) :
+    f (Ideal.Quotient.mk J r) = r • f 1 := by
+  simpa only [Ideal.Quotient.mk_eq_mk, map_one] using
+    apply_quotient_mk_eq_smul_apply_one (J := J) f r
+
 end LinearMap
-
-namespace LinearEquiv
-
-variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
-
-/-- A linear equivalence out of `R ⧸ J` takes the value `r • e (Submodule.Quotient.mk 1)` at the
-class of `r`. -/
-theorem apply_quotient_mk_eq_smul_apply_one (e : (R ⧸ J) ≃ₗ[R] M) (r : R) :
-    e (Submodule.Quotient.mk r) = r • e (Submodule.Quotient.mk 1) :=
-  e.toLinearMap.apply_quotient_mk_eq_smul_apply_one r
-
-end LinearEquiv
 
 namespace Ideal.Quotient
 
