@@ -43,6 +43,10 @@ contraction of conditional expectation on `Lᵖ` gives `‖f j - g j‖_p ≤ 2 
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
   Springer, 2016, Section 3.6.
+* The construction and its finite-valued conditional expectations
+  (`TauCeti.exists_finite_range_ae_eq_condExp`) are adapted from the earlier formalization by
+  `jmamvanneerven` in Tau Ceti pull request
+  [#56913](https://github.com/TauCetiProject/TauCeti/pull/56913).
 -/
 
 public section
