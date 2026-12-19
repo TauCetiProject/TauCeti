@@ -57,7 +57,7 @@ with the orientation restricted from `o`, that its duality map is bijective in e
 * `TauCeti.HomologicalOrientation.torsionPoincareDualEquiv`: for a closed oriented manifold,
   capping with the fundamental class restricts to an isomorphism of the torsion subgroups of
   integral cohomology and homology in complementary degrees.
-* `TauCeti.HomologicalOrientation.isZero_singularHomology_codim_one_of_isZero`: if first integral
+* `TauCeti.HomologicalOrientation.isZero_singularHomology_codimOne_of_isZero`: if first integral
   homology vanishes on a closed oriented manifold, so does its codimension-one homology with
   every abelian coefficient group.
 
@@ -169,7 +169,7 @@ theorem coe_torsionPoincareDualEquiv_apply [CompactSpace M] {p q : ℕ} (h : p +
 
 /-- On a closed oriented manifold with vanishing first integral homology, codimension-one
 homology vanishes with every abelian coefficient group. -/
-theorem isZero_singularHomology_codim_one_of_isZero [CompactSpace M]
+theorem isZero_singularHomology_codimOne_of_isZero [CompactSpace M]
     {q : ℕ} (o : HomologicalOrientation M E (q + 1)) (hd : finrank ℝ E = q + 1)
     (L : ModuleCat ℤ) (h₁ : IsZero (((singularHomologyFunctor (ModuleCat ℤ) 1).obj
       (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of M))) :

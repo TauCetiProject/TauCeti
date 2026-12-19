@@ -37,7 +37,7 @@ namespace TauCeti
 /-- The codimension-one singular homology of a closed simply connected manifold without
 boundary vanishes with abelian coefficients. Both the manifold and coefficient group live in
 universe zero. -/
-theorem isZero_singularHomology_codim_one_of_simplyConnectedSpace
+theorem isZero_singularHomology_codimOne_of_simplyConnectedSpace
     {M : Type} {E : Type*} [TopologicalSpace M] [T2Space M] [CompactSpace M]
     [SimplyConnectedSpace M] [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E M]
     {q : ℕ} (hd : finrank ℝ E = q + 1) (L : ModuleCat ℤ) :
@@ -51,6 +51,6 @@ theorem isZero_singularHomology_codim_one_of_simplyConnectedSpace
   have h₁ := isZero_singularHomologyFunctor_ulift_of_subsingleton_homotopyGroup
     (X := TopCat.of M) (fun _ ↦ subsingleton_homotopyGroup_of_lt_two x) ℤ one_ne_zero
     (by decide : 1 < 2)
-  exact o.isZero_singularHomology_codim_one_of_isZero hF L h₁
+  exact o.isZero_singularHomology_codimOne_of_isZero hF L h₁
 
 end TauCeti

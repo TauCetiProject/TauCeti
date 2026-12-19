@@ -63,7 +63,7 @@ theorem subsingleton_homotopyGroup_threeManifold_of_lt (hd : finrank ℝ E = 3) 
   have := subsingleton_homotopyGroup_of_isZero_singularHomologyFunctor_ulift_of_le (e x)
     (k := 2) fun n hn ↦ by
       obtain rfl : n = 0 := by omega
-      exact isZero_singularHomology_codim_one_of_simplyConnectedSpace (M := Shrink.{0} M)
+      exact isZero_singularHomology_codimOne_of_simplyConnectedSpace (M := Shrink.{0} M)
         (E := Fin 3 → ℝ) (by simp) (ModuleCat.of ℤ (ULift.{0} ℤ))
   exact (HomotopyGroup.homeomorphEquiv (N := Fin 2) e x).subsingleton
 
