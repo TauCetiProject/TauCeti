@@ -84,24 +84,6 @@ theorem integral_halfQuadraticVariation [IsFiniteMeasure P] (hZ : IsSecondOrderS
   simp only [hI.integral_sq_sub, hlag, hγ, sum_const, card_range, nsmul_eq_mul]
   ring
 
-/-- The covariance of two increments `Z ((j + 1) / n) - Z (j / n)` and `Z ((k + 1) / n) - Z (k / n)`
-of a second-order stationary process is a second difference of its stationary covariance. -/
-private theorem covariance_sub_sub_eq [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P)
-    (n j k : ℕ) :
-    cov[fun ω ↦ Z (((j : ℝ) + 1) / n) ω - Z ((j : ℝ) / n) ω,
-      fun ω ↦ Z (((k : ℝ) + 1) / n) ω - Z ((k : ℝ) / n) ω; P] =
-      2 * stationaryCov Z P (((j : ℝ) - k) / n) - stationaryCov Z P (((j : ℝ) - k + 1) / n) -
-        stationaryCov Z P (((j : ℝ) - k - 1) / n) := by
-  have hL := hZ.isSecondOrderField.memLp
-  rw [covariance_fun_sub_fun_sub (hL _) (hL _) (hL _) (hL _), hZ.covariance_eq,
-    hZ.covariance_eq, hZ.covariance_eq, hZ.covariance_eq]
-  have e1 : ((j : ℝ) + 1) / n - ((k : ℝ) + 1) / n = ((j : ℝ) - k) / n := by ring
-  have e2 : ((j : ℝ) + 1) / n - (k : ℝ) / n = ((j : ℝ) - k + 1) / n := by ring
-  have e3 : (j : ℝ) / n - ((k : ℝ) + 1) / n = ((j : ℝ) - k - 1) / n := by ring
-  have e4 : (j : ℝ) / n - (k : ℝ) / n = ((j : ℝ) - k) / n := by ring
-  rw [e1, e2, e3, e4]
-  ring
-
 /-- **Variance of the quadratic variation** (Stein's (5)): for a second-order stationary
 Gaussian process with stationary covariance `K`,
 `Var U_n = 2 n (K(0) - K(1/n))² + ∑_{j=1}^{n-1} (n - j) (2 K(j/n) - K((j+1)/n) - K((j-1)/n))²`.
@@ -123,8 +105,9 @@ theorem variance_halfQuadraticVariation (hG : IsGaussianProcess Z P)
   have hW0 (j : ℕ) : P[W j] = 0 := hI.integral_sub_eq_zero' _ _
   -- Their covariances depend on the lag through the second difference `c` of `K`.
   set c : ℝ → ℝ := fun x ↦ 2 * K (x / n) - K ((x + 1) / n) - K ((x - 1) / n)
-  have hcov (j k : ℕ) : cov[W j, W k; P] = c ((j : ℝ) - k) :=
-    covariance_sub_sub_eq hZ n j k
+  have hcov (j k : ℕ) : cov[W j, W k; P] = c ((j : ℝ) - k) := by
+    simp only [W, add_div _ (1 : ℝ), hZ.covariance_sub_sub, c, K]
+    ring_nf
   have hc_neg (x : ℝ) : c (-x) ^ 2 = c x ^ 2 := by
     have e1 : -x / n = -(x / n) := by ring
     have e2 : (-x + 1) / n = -((x - 1) / n) := by ring
@@ -155,13 +138,10 @@ theorem variance_halfQuadraticVariation (hG : IsGaussianProcess Z P)
   rw [hc0]
   ring
 
-/-- The constant of `TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn` is nonnegative,
-`K(0) = C`, and `|K(1/n) - (C - D/n)| ≤ A / n²`. -/
-private theorem zero_le_and_eq_and_abs_sub_le {K : ℝ → ℝ} {C D A : ℝ}
-    (h1 : ∀ t ∈ Icc (0 : ℝ) 1, |K t - (C - D * t)| ≤ A * t ^ 2) :
-    0 ≤ A ∧ K 0 = C ∧ ∀ n : ℕ, 1 ≤ n → |K (1 / n) - (C - D * (1 / n))| ≤ A / n ^ 2 := by
-  refine ⟨(abs_nonneg _).trans (by simpa using h1 1 ⟨zero_le_one, le_rfl⟩),
-    by simpa [sub_eq_zero] using h1 0 ⟨le_rfl, zero_le_one⟩, fun n hn ↦ ?_⟩
+/-- If `|K(t) - (C - D t)| ≤ A t²` on `[0, 1]`, then `|K(1/n) - (C - D/n)| ≤ A / n²`. -/
+private theorem abs_one_div_sub_le_div_sq {K : ℝ → ℝ} {C D A : ℝ}
+    (h1 : ∀ t ∈ Icc (0 : ℝ) 1, |K t - (C - D * t)| ≤ A * t ^ 2) {n : ℕ} (hn : 1 ≤ n) :
+    |K (1 / n) - (C - D * (1 / n))| ≤ A / n ^ 2 := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have h := h1 (1 / n) ⟨by positivity, by rw [div_le_one hn0]; exact_mod_cast hn⟩
   exact h.trans_eq (by ring)
@@ -177,7 +157,7 @@ theorem isBigO_integral_halfQuadraticVariation_sub [IsFiniteMeasure P]
       |iteratedDerivWithin 2 (stationaryCov Z P) (Ioc 0 1) t| ≤ M) :
     (fun n : ℕ ↦ P[halfQuadraticVariation Z n] - D) =O[atTop] (fun n : ℕ ↦ (n : ℝ)⁻¹) := by
   obtain ⟨A, h1, -⟩ := exists_sq_bounds_of_isLittleO_of_contDiffOn hK hK2 hK2b
-  obtain ⟨-, hC, ha⟩ := zero_le_and_eq_and_abs_sub_le h1
+  have hC : stationaryCov Z P 0 = C := by simpa [sub_eq_zero] using h1 0 ⟨le_rfl, zero_le_one⟩
   refine IsBigO.of_bound A (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have heq : (n : ℝ) * (stationaryCov Z P 0 - stationaryCov Z P (1 / n)) - D =
@@ -185,11 +165,11 @@ theorem isBigO_integral_halfQuadraticVariation_sub [IsFiniteMeasure P]
     rw [hC]
     field_simp
     ring
-  rw [integral_halfQuadraticVariation hZ, heq, norm_neg, norm_mul, Real.norm_eq_abs,
-    Real.norm_eq_abs, Real.norm_eq_abs, abs_inv, abs_of_pos hn0]
+  rw [integral_halfQuadraticVariation hZ, heq]
+  simp only [norm_neg, norm_mul, Real.norm_eq_abs, abs_inv, abs_of_pos hn0]
   calc (n : ℝ) * |stationaryCov Z P (1 / n) - (C - D * (1 / n))| ≤ n * (A / n ^ 2) := by
         gcongr
-        exact ha n hn
+        exact abs_one_div_sub_le_div_sq h1 hn
     _ = A * (n : ℝ)⁻¹ := by
       field_simp
 
@@ -255,7 +235,7 @@ theorem halfQuadraticVariation_rates (hG : IsGaussianProcess Z P)
   refine ⟨isBigO_integral_halfQuadraticVariation_sub hZ hK hK2 hK2b, ?_⟩
   set K := stationaryCov Z P
   obtain ⟨A, h1, h2⟩ := exists_sq_bounds_of_isLittleO_of_contDiffOn hK hK2 hK2b
-  obtain ⟨-, hC, ha⟩ := zero_le_and_eq_and_abs_sub_le h1
+  have hC : K 0 = C := by simpa [sub_eq_zero] using h1 0 ⟨le_rfl, zero_le_one⟩
   refine IsBigO.of_bound (4 * |D| * A + 3 * A ^ 2) (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   -- The sum over lags `j ≥ 1` lies in `[0, A² / n²]`.
@@ -263,7 +243,7 @@ theorem halfQuadraticVariation_rates (hG : IsGaussianProcess Z P)
   obtain ⟨hS0, hS⟩ := sum_Ico_mul_sq_le h2 hn
   -- The diagonal term is `2 n (D / n - a)²` with `|a| ≤ A / n²`.
   set a := K (1 / n) - (C - D * (1 / n))
-  have hab : |a| ≤ A / n ^ 2 := ha n hn
+  have hab : |a| ≤ A / n ^ 2 := abs_one_div_sub_le_div_sq h1 hn
   have ha2 : a ^ 2 ≤ (A / n ^ 2) ^ 2 := by
     rw [← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) hab 2
@@ -273,8 +253,8 @@ theorem halfQuadraticVariation_rates (hG : IsGaussianProcess Z P)
     rw [hC, hK1]
     field_simp
     ring
-  rw [variance_halfQuadraticVariation hG hZ, hexp, Real.norm_eq_abs, Real.norm_eq_abs,
-    abs_inv, abs_of_pos (by positivity : (0 : ℝ) < n ^ 2)]
+  rw [variance_halfQuadraticVariation hG hZ, hexp]
+  simp only [Real.norm_eq_abs, abs_inv, abs_of_pos (by positivity : (0 : ℝ) < n ^ 2)]
   have h4 : |-(4 * D * a)| ≤ 4 * |D| * (A / n ^ 2) := by
     rw [abs_neg, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
     gcongr
