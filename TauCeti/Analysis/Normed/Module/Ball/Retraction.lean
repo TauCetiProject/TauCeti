@@ -46,6 +46,10 @@ constant never matters for cutting off, where one is free to shrink the radius i
 * `TauCeti.norm_sub_radialRetraction`: for `0 ≤ r`, it moves `x` by `max (‖x‖ - r) 0`.
 * `TauCeti.enorm_radialRetraction`, `TauCeti.enorm_sub_radialRetraction`: the same two facts for
   the extended norm, `min ‖x‖ₑ r` and `‖x‖ₑ - r`.
+* `TauCeti.norm_radialRetraction_sub_radialRetraction`,
+  `TauCeti.enorm_radialRetraction_sub_radialRetraction_le`: for heights `s ≤ r`, the retractions
+  at `r` and `s` differ by the part of `x` between these heights, of norm
+  `min ‖x‖ r - min ‖x‖ s`, which is at most `r - s` and vanishes when `‖x‖ ≤ s`.
 * `TauCeti.max_norm_smul_radialRetraction`: scaling the retraction of `x` by `max ‖x‖ r` gives
   `r • x`, so `x` is recovered from its retraction and its norm.
 * `TauCeti.radialRetraction_eventuallyEq_id`: inside the open ball, it agrees locally with the
@@ -93,7 +97,7 @@ public section
 
 open Filter Metric Set Topology
 
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -373,6 +377,23 @@ theorem norm_radialRetraction_sub_radialRetraction_le {s : ℝ} (hs : 0 ≤ s) (
     (x : E) : ‖radialRetraction r x - radialRetraction s x‖ ≤ min ‖x‖ r := by
   rw [norm_radialRetraction_sub_radialRetraction hs hsr]
   exact sub_le_self _ (le_min (norm_nonneg x) hs)
+
+/-- For heights `s ≤ r` in `ℝ≥0`, the radial retractions of `x` at `r` and at `s` differ by a
+vector of extended norm at most `r - s`, and of extended norm zero when `‖x‖ₑ ≤ s`: the part of
+`x` between the heights `s` and `r` vanishes unless `x` rises above `s`. -/
+theorem enorm_radialRetraction_sub_radialRetraction_le {s r : ℝ≥0} (hsr : s ≤ r) (x : E) :
+    ‖radialRetraction r x - radialRetraction s x‖ₑ ≤
+      if (s : ℝ≥0∞) < ‖x‖ₑ then ((r - s : ℝ≥0) : ℝ≥0∞) else 0 := by
+  have hsr' : (s : ℝ) ≤ r := NNReal.coe_le_coe.2 hsr
+  rw [← ofReal_norm, norm_radialRetraction_sub_radialRetraction (NNReal.coe_nonneg s) hsr']
+  split_ifs with hx
+  · rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_sub hsr]
+    refine ENNReal.ofReal_le_ofReal ((le_abs_self _).trans
+      ((abs_min_sub_min_le_max _ _ _ _).trans ?_))
+    rw [sub_self, abs_zero, abs_of_nonneg (sub_nonneg.2 hsr'),
+      max_eq_right (sub_nonneg.2 hsr')]
+  · have h : ‖x‖ ≤ s := by exact_mod_cast eNorm_le_coe.1 (not_lt.1 hx)
+    rw [min_eq_left h, min_eq_left (h.trans hsr'), sub_self, ENNReal.ofReal_zero]
 
 /-- The centred radial retraction takes values in its closed ball. -/
 theorem centeredRadialRetraction_mem_closedBall {x₀ : E} (hr : 0 ≤ r) (x : E) :
