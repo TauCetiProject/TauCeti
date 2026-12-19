@@ -56,7 +56,7 @@ relative to these cap classes to its energy.
   inserted half into a cap class of the neck loop and gluing that along the receiving half
   (`TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomLeft`), and the area of each gluing is
   `TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom`. The two halves of the neck add
-  up to the neck.
+  up to the neck (`TauCeti.Floer.rectangleIntegral_neck_add`).
 
 The hypotheses are those of `TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom` for
 the four ends of `u`, a chart containing the loop of `u` along the middle circle of the neck, which
@@ -98,8 +98,9 @@ variable {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M}
 include hu
 
 omit [IsManifold I 1 M] in
-/-- The map read in the end chart of `q` is `C¹` on the preimage of the plumbed sphere. -/
-private theorem contMDiffOn_comp_endChart :
+/-- A map `C¹` on the plumbed sphere `Σ_L`, read in the end chart of `q`, is `C¹` on the
+preimage of `Σ_L`. -/
+theorem contMDiffOn_comp_endChart :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ endChart q)
       (endChart q ⁻¹' {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
@@ -218,8 +219,10 @@ theorem integrableOn_and_setIntegral_comp_endChart_inf_plumbedInsertedMap
   rw [rectangleIntegral_def]
   exact key
 
-/-- The two halves `[0, L/2]` and `[L/2, L]` of the neck add up to the neck. -/
-private theorem rectangleIntegral_neck_add (hφ : IsSmoothForm I 0 φ) (hq : q ≠ inf) (hL : 4 < L) :
+/-- For a map `u` which is `C¹` on the plumbed sphere `Σ_L`, the integrals of a continuous
+two-form `φ` over `u` read in the end chart of `q` on the two halves `[0, L/2] × [0, 1]` and
+`[L/2, L] × [0, 1]` of the neck add up to its integral over the neck `[0, L] × [0, 1]`. -/
+theorem rectangleIntegral_neck_add (hφ : IsSmoothForm I 0 φ) (hq : q ≠ inf) (hL : 4 < L) :
     rectangleIntegral φ (u ∘ endChart q) (0, 0) (L / 2, 1) +
         rectangleIntegral φ (u ∘ endChart q) (L / 2, 0) (L, 1) =
       rectangleIntegral φ (u ∘ endChart q) (0, 0) (L, 1) := by

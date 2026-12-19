@@ -240,7 +240,7 @@ private theorem setIntegral_annulus_inf_eq_rectangleIntegral [IsManifold I 1 M]
     exact (comp_plumbedOuterClamp_eventuallyEq hq hL u hmem hzi).eq_of_nhds
   rw [hcongr, rectangleIntegral_comp_prodMap_of_contMDiffOn hφ
     ((isOpen_plumbedSphere q L).preimage (contDiff_endChart q 0).continuous)
-    (hu.comp (contDiff_endChart q 1).contMDiff.contMDiffOn fun _ hz ↦ hz) (σ := fun s ↦ s + L)
+    (contMDiffOn_comp_endChart hu) (σ := fun s ↦ s + L)
     (σ' := fun _ ↦ 1)
     (c := L / 2) (d := L) (fun s _ ↦ (hasDerivAt_id' s).add_const L) continuousOn_const
     (fun s hs ↦ by
@@ -443,15 +443,9 @@ private theorem integrableOn_and_setIntegral_plumbedSphere_eq_add [IsManifold I 
     hAS
   obtain ⟨⟨hI₀, hI₁⟩, hS⟩ := integrableOn_ends_and_setIntegral_insertedPart_eq hφ hq hL hu hAv
   refine ⟨⟨hI₀, hI₁, hIr, hIi⟩, ?_⟩
-  -- The two halves of the neck add up to the neck.
-  have hneck := rectangleIntegral_add_adjacent_fst_of_contMDiffOn (a := (0, 0)) (b := (L, 1))
-    (c := L / 2) hφ ((isOpen_plumbedSphere q L).preimage (contDiff_endChart q 0).continuous)
-    (hu.comp (contDiff_endChart q 1).contMDiff.contMDiffOn fun _ hz ↦ hz) (fun z hz ↦ by
-      rw [uIcc_of_le hL0.le] at hz
-      exact endChart_mem_plumbedSphere hq hL0 hz.1 z.2)
-    (by rw [uIcc_of_le hL0.le]; constructor <;> linarith)
+  -- Split the plumbed sphere along the middle circle, and add the two halves of the neck.
   rw [hU, setIntegral_union₀ hd himm.nullMeasurableSet hAS (hA.mono_set hψB), hcv, hR, hS,
-    ← hneck]
+    ← rectangleIntegral_neck_add hu hφ hq hL]
   ring
 
 namespace SphericalCapClass

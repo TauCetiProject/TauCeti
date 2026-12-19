@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Path
-import Mathlib.Algebra.Ring.Periodic
+import TauCeti.Algebra.Order.Floor.Ring
 
 /-!
 # Properties along extended paths
@@ -77,9 +77,7 @@ theorem Path.tendsto_apply_extend_fract {E α : Type*} [TopologicalSpace E] {x :
     (hγ : ∀ t : unitInterval, Filter.Tendsto f (l ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) {l' : Filter α}
     {g : α → ℝ} (hg : Filter.Tendsto g l' l) (t : ℝ) :
     Filter.Tendsto (fun a ↦ f (g a, t)) l' (𝓝 (γ.extend (Int.fract t))) := by
-  have h : (fun a ↦ f (g a, t)) = fun a ↦ f (g a, Int.fract t) := funext fun a ↦ by
-    simpa [Int.self_sub_floor] using
-      ((show Function.Periodic (fun t ↦ f (g a, t)) 1 from hf (g a)).sub_int_mul_eq (x := t)
-        ⌊t⌋).symm
+  have h : (fun a ↦ f (g a, t)) = fun a ↦ f (g a, Int.fract t) := funext fun a ↦
+    (Function.Periodic.apply_fract (f := fun t ↦ f (g a, t)) (fun t ↦ hf (g a) t) t).symm
   rw [h, γ.extend_apply (unitInterval.fract_mem t)]
   exact (hγ ⟨_, unitInterval.fract_mem t⟩).comp (hg.prodMk tendsto_const_nhds)

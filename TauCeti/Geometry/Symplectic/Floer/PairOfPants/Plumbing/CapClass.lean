@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Area
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Asymptotic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Instances.Real.Periodic
 import TauCeti.Topology.Path.Extend.Basic
 
@@ -38,7 +39,8 @@ The right-hand side does not change when one of the cap classes is recapped.
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation`) reads
   its Hamiltonian terms at the loops of `u` along its four outer ends, as periodic functions of the
   time, which are the asymptotic loops read at the fractional part of the time
-  (`Path.tendsto_apply_extend_fract`). With the area of the glued cap class
+  (`Path.tendsto_apply_extend_fract`), with the Hamiltonian terms of the loops themselves
+  (`Path.intervalIntegral_extend_fract`). With the area of the glued cap class
   (`TauCeti.Floer.SphericalCapClass.area_glue₃_plumbedSphereHomLeft_eq_add_setIntegral`) this
   gives the identity above
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_zero_eq_`
@@ -77,6 +79,11 @@ namespace TauCeti.Floer
 
 /-! ### The loops along the outer ends -/
 
+/-- A map read in an end chart is `1`-periodic in the time. -/
+private theorem comp_endChart_add_one {X : Type*} (f : ℝ × ℝ → X) (p : Puncture) (s t : ℝ) :
+    (f ∘ endChart p) (s, t + 1) = (f ∘ endChart p) (s, t) := by
+  simp only [Function.comp_apply, endChart_add_one]
+
 /-- **The loops of the sphere plumbed at the input `0` along its outer ends.** If the loops of `u`
 along the inputs of the inserted pair of pants and along the input `1` and the output of the
 receiving one converge to `γ₁`, `γ₂`, `γ₃` and `γ`, then along each of these ends, at every time
@@ -103,22 +110,22 @@ private theorem tendsto_plumbedSphere_zero_loops {M : Type*} [TopologicalSpace M
     · simpa only [Function.comp_apply, TauCeti.Complex.realChart_apply, endChart_mk, id,
         ContinuousLinearEquiv.symm_apply_apply] using
         γ₁.tendsto_apply_extend_fract
-          (fun s t ↦ by simp only [Function.comp_apply, endChart_add_one]) hγ₁ tendsto_id t
+          (comp_endChart_add_one (u ∘ realChart (zero.plumbingMap L)) zero) hγ₁ tendsto_id t
     · simpa only [Function.comp_apply, TauCeti.Complex.realChart_apply, endChart_mk, id,
         ContinuousLinearEquiv.symm_apply_apply] using
         γ₂.tendsto_apply_extend_fract
-          (fun s t ↦ by simp only [Function.comp_apply, endChart_add_one]) hγ₂ tendsto_id t
+          (comp_endChart_add_one (u ∘ realChart (zero.plumbingMap L)) one) hγ₂ tendsto_id t
     · exact absurd rfl hp
   · cases p
     · exact absurd rfl hp
     · simpa only [Function.comp_apply, endChart_mk, endSign_one, endSign_inf, one_mul, neg_one_mul,
         id] using
         γ₃.tendsto_apply_extend_fract
-          (fun s t ↦ by simp only [Function.comp_apply, endChart_add_one]) hγ₃ tendsto_id t
+          (comp_endChart_add_one u one) hγ₃ tendsto_id t
     · simpa only [Function.comp_apply, endChart_mk, endSign_one, endSign_inf, one_mul, neg_one_mul,
         id] using
         γ.tendsto_apply_extend_fract
-          (fun s t ↦ by simp only [Function.comp_apply, endChart_add_one]) hγ
+          (comp_endChart_add_one u inf) hγ
           tendsto_neg_atTop_atBot t
 
 /-- **The loops of the sphere plumbed at the input `1` along its outer ends.** If the loops of `u`
@@ -147,22 +154,22 @@ private theorem tendsto_plumbedSphere_one_loops {M : Type*} [TopologicalSpace M]
     · simpa only [Function.comp_apply, TauCeti.Complex.realChart_apply, endChart_mk, id,
         ContinuousLinearEquiv.symm_apply_apply] using
         γ₂.tendsto_apply_extend_fract
-          (fun s t ↦ by simp only [Function.comp_apply, endChart_add_one]) hγ₂ tendsto_id t
+          (comp_endChart_add_one (u ∘ realChart (one.plumbingMap L)) zero) hγ₂ tendsto_id t
     · simpa only [Function.comp_apply, TauCeti.Complex.realChart_apply, endChart_mk, id,
         ContinuousLinearEquiv.symm_apply_apply] using
         γ₃.tendsto_apply_extend_fract
-          (fun s t ↦ by simp only [Function.comp_apply, endChart_add_one]) hγ₃ tendsto_id t
+          (comp_endChart_add_one (u ∘ realChart (one.plumbingMap L)) one) hγ₃ tendsto_id t
     · exact absurd rfl hp
   · cases p
     · simpa only [Function.comp_apply, endChart_mk, endSign_zero, endSign_inf, one_mul,
         neg_one_mul, id] using
         γ₁.tendsto_apply_extend_fract
-          (fun s t ↦ by simp only [Function.comp_apply, endChart_add_one]) hγ₁ tendsto_id t
+          (comp_endChart_add_one u zero) hγ₁ tendsto_id t
     · exact absurd rfl hp
     · simpa only [Function.comp_apply, endChart_mk, endSign_one, endSign_inf, one_mul, neg_one_mul,
         id] using
         γ.tendsto_apply_extend_fract
-          (fun s t ↦ by simp only [Function.comp_apply, endChart_add_one]) hγ
+          (comp_endChart_add_one u inf) hγ
           tendsto_neg_atTop_atBot t
 
 end TauCeti.Floer
@@ -189,6 +196,18 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup Vn] [NormedSpace ℝ Vn] [FiniteDimensional ℝ Vn]
   {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂} {γ₃ : Path y₃ y₃} {γ : Path y y}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- The symplectic area density of `u`, written through `SmoothBundleForm.eval₂`, is integrable
+on `s` when it is so written through `ω`
+(`TauCeti.SmoothTwoForm.eval₂_mfderiv_stdComplexLine`). -/
+private theorem integrableOn_eval₂_mfderiv_stdComplexLine {s : Set (ℝ × ℝ)}
+    (hA : IntegrableOn (fun z ↦ ω.val (u z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) s) :
+    IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) s := by
+  simpa only [SmoothTwoForm.eval₂_mfderiv_stdComplexLine] using hA
 
 /-- **The energy identity of the sphere plumbed at the input `0`, at cap classes of its asymptotic
 orbits.** Plumb the output end of a pair of pants with Hamiltonians `Ha` into the input `0` of one
@@ -334,28 +353,18 @@ theorem
   simp only [Real.norm_eq_abs] at hBa hBb
   -- The asymptotic loops of `u`, as periodic functions of the time.
   obtain ⟨hxa, hxb⟩ := tendsto_plumbedSphere_zero_loops hγ₁ hγ₂ hγ₃ hγ
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1} := by
-    simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
   have key := hω.integral_floerEnergyDensity_plumbedPerturbation (q := zero) (by decide) hHa hHb
-    hHas hHbs hab hL hBa hBb hu₁ hxa hxb hE hA'
+    hHas hHbs hab hL hBa hBb hu₁ hxa hxb hE (integrableOn_eval₂_mfderiv_stdComplexLine hA)
   have harea := SphericalCapClass.area_glue₃_plumbedSphereHomLeft_eq_add_setIntegral hL hu hA hγ₁
     hγ₂ hγ₃ hγ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ₂ hξp₂ hξΦ₂ hsrc₂ hconv₂ hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃ hξ
     hξp hξΦ hsrc hconv hneck ha hc₁ hc₂ hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃
-  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] at key
+  simp only [SmoothTwoForm.eval₂_mfderiv_stdComplexLine] at key
   rw [key, Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_erase_eq_sub
     (Finset.mem_univ _), Puncture.sum_univ, Puncture.sum_univ, ← SphericalCapClass.area_sub_area
     (ha y) h, SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add,
     SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add, harea]
   -- The loops read at the fractional part of the time have the Hamiltonian terms of the loops.
-  have hfract {x : M} (δ : Path x x) (Ham : ℝ → M → ℝ) :
-      ∫ t in (0 : ℝ)..1, Ham t (δ.extend (Int.fract t)) = ∫ t in (0 : ℝ)..1, Ham t (δ.extend t) :=
-    intervalIntegral.integral_congr fun t ht ↦ by
-      rw [δ.extend_fract (uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1) ▸ ht)]
-  simp only [endSign_zero, endSign_one, endSign_inf, hfract]
+  simp only [endSign_zero, endSign_one, endSign_inf, Path.intervalIntegral_extend_fract]
   ring
 
 /-- **The energy identity of the sphere plumbed at the input `1`, at cap classes of its asymptotic
@@ -497,28 +506,18 @@ theorem
   simp only [Real.norm_eq_abs] at hBa hBb
   -- The asymptotic loops of `u`, as periodic functions of the time.
   obtain ⟨hxa, hxb⟩ := tendsto_plumbedSphere_one_loops hγ₁ hγ₂ hγ₃ hγ
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ one.plumbingMap L 1} := by
-    simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
   have key := hω.integral_floerEnergyDensity_plumbedPerturbation (q := one) (by decide) hHa hHb
-    hHas hHbs hab hL hBa hBb hu₁ hxa hxb hE hA'
+    hHas hHbs hab hL hBa hBb hu₁ hxa hxb hE (integrableOn_eval₂_mfderiv_stdComplexLine hA)
   have harea := SphericalCapClass.area_glue₃_plumbedSphereHomRight_eq_add_setIntegral hL hu hA
     hγ₁ hγ₂ hγ₃ hγ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ₂ hξp₂ hξΦ₂ hsrc₂ hconv₂ hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃
     hξ hξp hξΦ hsrc hconv hneck ha hc₁ hc₂ hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃
-  simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] at key
+  simp only [SmoothTwoForm.eval₂_mfderiv_stdComplexLine] at key
   rw [key, Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_erase_eq_sub
     (Finset.mem_univ _), Puncture.sum_univ, Puncture.sum_univ, ← SphericalCapClass.area_sub_area
     (ha y) h, SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add,
     SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add, harea]
   -- The loops read at the fractional part of the time have the Hamiltonian terms of the loops.
-  have hfract {x : M} (δ : Path x x) (Ham : ℝ → M → ℝ) :
-      ∫ t in (0 : ℝ)..1, Ham t (δ.extend (Int.fract t)) = ∫ t in (0 : ℝ)..1, Ham t (δ.extend t) :=
-    intervalIntegral.integral_congr fun t ht ↦ by
-      rw [δ.extend_fract (uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1) ▸ ht)]
-  simp only [endSign_zero, endSign_one, endSign_inf, hfract]
+  simp only [endSign_zero, endSign_one, endSign_inf, Path.intervalIntegral_extend_fract]
   ring
 
 /-- **The action bound on the sphere plumbed at the input `0`, at cap classes.** Let `u` solve the
@@ -645,16 +644,10 @@ theorem
           (SphericalCapClass.transport (plumbedReceivingSeam hu.continuousOn (by decide) hL
             (by decide) (by decide) hγ₃ hγ) κ₃) -ᵥ κ) := by
   have he (z) (hz) := floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-        Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1} := by
-    simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
   -- The energy density is nonnegative, so it is integrable, and its integral is nonnegative.
   have hE := hω.integrableOn_floerEnergyDensity_plumbedPerturbation (q := zero) (by decide) hHa hHb
-    hHas hHbs hab hL hBa hBb (hu.of_le (m := 1) (by simp)) he hA'
+    hHas hHbs hab hL hBa hBb (hu.of_le (m := 1) (by simp)) he
+    (integrableOn_eval₂_mfderiv_stdComplexLine hA)
   have hpos := setIntegral_nonneg (μ := volume) (isOpen_plumbedSphere zero L).measurableSet he
   have key :=
     integral_floerEnergyDensity_plumbedPerturbation_zero_eq_action_add_action_add_action_sub_action
@@ -790,16 +783,10 @@ theorem
             (by decide) hγ₃).trans (plumbedNeckSeam hu.continuousOn (by decide) hL hγ)) κ₃) -ᵥ
           κ) := by
   have he (z) (hz) := floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
-  have hA' : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-        Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ one.plumbingMap L 1} := by
-    simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using hA
   -- The energy density is nonnegative, so it is integrable, and its integral is nonnegative.
   have hE := hω.integrableOn_floerEnergyDensity_plumbedPerturbation (q := one) (by decide) hHa hHb
-    hHas hHbs hab hL hBa hBb (hu.of_le (m := 1) (by simp)) he hA'
+    hHas hHbs hab hL hBa hBb (hu.of_le (m := 1) (by simp)) he
+    (integrableOn_eval₂_mfderiv_stdComplexLine hA)
   have hpos := setIntegral_nonneg (μ := volume) (isOpen_plumbedSphere one L).measurableSet he
   have key :=
     integral_floerEnergyDensity_plumbedPerturbation_one_eq_action_add_action_add_action_sub_action
