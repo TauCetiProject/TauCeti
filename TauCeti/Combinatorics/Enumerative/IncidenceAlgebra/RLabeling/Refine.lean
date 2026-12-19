@@ -24,7 +24,7 @@ on each interval between consecutive nodes) and `restrictChain` (keeping the nod
 lattice (`IncidenceAlgebra.sum_Iic_eq_iff` and `Finset.mu_eq_neg_one_pow_card_sdiff`).
 
 See `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic` for the definitions and
-`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains` for the Möbius function
+`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Mobius` for the Möbius function
 consequence `neg_one_pow_mul_mu_eq_numChainsWithDescents`.
 
 ## Main results
@@ -44,19 +44,12 @@ namespace TauCeti
 
 open Finset IncidenceAlgebra
 
+namespace RLabeling
+
 section RefineChain
 
 variable {P : Type*} [PartialOrder P] [BoundedOrder P] [GradeMinOrder ℕ P]
   {lab : P → P → ℤ}
-
-/-- The nodes attached to a chain lie in the chain together with `⊥` and `⊤`. -/
-theorem chainNode_mem_or (C : Finset P) (a : ℕ) :
-    chainNode C a = ⊥ ∨ chainNode C a = ⊤ ∨ chainNode C a ∈ C := by
-  rw [chainNode]
-  split_ifs with h0 h
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inr h.choose_spec.1)
-  · exact Or.inr (Or.inl rfl)
 
 /-- Two nodes attached to a chain are comparable. -/
 theorem chainNode_comparable {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) (a b : ℕ) :
@@ -88,7 +81,7 @@ theorem chainNode_le_chainNode {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set
   rcases chainNode_comparable hC a b with h | h
   · exact h
   · have : chainNode C b = chainNode C a :=
-      eq_of_grade_eq_of_le h (by
+      h.eq_of_not_lt fun hlt => (grade_strictMono (𝕆 := ℕ) hlt).ne (by
         rw [hga, hgb]
         exact le_antisymm (by rw [← hgb, ← hga]; exact grade_mono h) hab)
     exact this.ge
@@ -149,19 +142,6 @@ theorem loAnchor_succ_of_anchor {n : ℕ} {T : Finset ℕ} {k : ℕ} (hk : k ∈
   have h1 : k ≤ loAnchor n T (k + 1) := le_loAnchor hk (Nat.le_succ k)
   have h2 := loAnchor_le n T (k + 1)
   omega
-
-/-- The node of the top grade is `⊤`. -/
-theorem chainNode_top (C : Finset P) {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P)))
-    (hCT : C.image (grade ℕ) = T) : chainNode C (grade ℕ (⊤ : P)) = ⊤ := by
-  by_cases hn : grade ℕ (⊤ : P) = 0
-  · rw [hn, chainNode_zero]
-    refine eq_of_grade_eq_of_le bot_le ?_
-    rw [grade_bot]
-    exact hn.symm
-  · refine chainNode_grade_top (fun x hx h => ?_) hn
-    have := hT (hCT ▸ mem_image_of_mem (grade ℕ) hx)
-    rw [h] at this
-    exact (mem_Ioo.1 this).2.ne rfl
 
 /-- The refinement starts at `⊥`. -/
 theorem refineChain_zero (hlab : IsRLabeling P lab) {C : Finset P}
@@ -357,7 +337,7 @@ theorem loAnchor_eq_loAnchor_succ_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ}
   exact loAnchor_eq_loAnchor_of_le (by omega) (Nat.le_succ k)
 
 /-- If `k < n` and `k` is not an anchor then `k` and `k + 1` have the same upper anchor. -/
-theorem hiAnchor_eq_hiAnchor_succ_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (hk : k < n)
+theorem hiAnchor_succ_eq_hiAnchor_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (hk : k < n)
     (h : k ∉ anchors n T) : hiAnchor n T (k + 1) = hiAnchor n T k := by
   have := lt_hiAnchor_of_notMem (by omega) h
   exact hiAnchor_eq_hiAnchor_of_le (Nat.le_succ k) (by omega) (by omega)
@@ -402,7 +382,7 @@ theorem refineChain_succ_of_notMem (hlab : IsRLabeling P lab) {C : Finset P}
     refine Eq.symm ((rChainNat_congr hlab _ (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) hk1)
       rfl rfl e0).trans ?_)
     rw [rChainNat_zero, hlo1]
-  · have hhi := hiAnchor_eq_hiAnchor_succ_of_notMem hk h
+  · have hhi := hiAnchor_succ_eq_hiAnchor_of_notMem hk h
     have hlt : k + 1 < hiAnchor (grade ℕ (⊤ : P)) T k := by
       have := lt_hiAnchor_of_notMem (n := grade ℕ (⊤ : P)) (by omega) h
       have hne : hiAnchor (grade ℕ (⊤ : P)) T k ≠ k + 1 :=
@@ -502,7 +482,7 @@ theorem label_refineChain_le_of_notMem (hlab : IsRLabeling P lab) {C : Finset P}
   · rw [label_refineChain_of_notMem hlab hC hT hCT (k := k) (by omega) hka]
     -- same segment: `lo k = lo (k+1)` and `hi k = hi (k+1)`
     have hlo := loAnchor_eq_loAnchor_succ_of_notMem (n := grade ℕ (⊤ : P)) (T := T) h
-    have hhi := hiAnchor_eq_hiAnchor_succ_of_notMem (n := grade ℕ (⊤ : P)) (T := T)
+    have hhi := hiAnchor_succ_eq_hiAnchor_of_notMem (n := grade ℕ (⊤ : P)) (T := T)
       (k := k) (by omega) hka
     have hlen : k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1) <
         grade ℕ (chainNode C (hiAnchor (grade ℕ (⊤ : P)) T (k + 1))) -
@@ -563,9 +543,8 @@ theorem image_descentSet_refineChain_subset (hlab : IsRLabeling P lab) {C : Fins
         chainLabels lab (refineChain hlab hC hT hCT) ⟨i + 1, h1⟩ := rfl
     rw [e1, e2] at hle
     exact absurd hle (not_le.2 hlt)
-  rcases mem_insert.1 hmid with h0 | hmid
+  rcases mem_anchors.1 hmid with h0 | hn | hT'
   · omega
-  rcases mem_insert.1 hmid with hn | hT'
   · omega
   · exact hT'
 
@@ -631,10 +610,9 @@ theorem chainNode_restrictChain_anchor {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade
     {c : Fin (grade ℕ (⊤ : P) + 1) → P} (hc : IsMaxChainFun c) {a : ℕ}
     (ha : a ∈ anchors (grade ℕ (⊤ : P)) T) (han : a ≤ grade ℕ (⊤ : P)) :
     chainNode (restrictChain T c) a = c ⟨a, by omega⟩ := by
-  rcases mem_insert.1 ha with rfl | ha
+  rcases mem_anchors.1 ha with rfl | rfl | ha
   · rw [chainNode_zero, ← hc.1]
     exact congrArg c (Fin.ext rfl)
-  rcases mem_insert.1 ha with rfl | ha
   · refine (chainNode_top _ hT (image_grade_restrictChain hT hc)).trans ?_
     exact hc.2.1.symm.trans (congrArg c (Fin.ext (Fin.val_last _).symm)).symm
   · exact chainNode_restrictChain hT hc ha
@@ -887,6 +865,17 @@ theorem card_descSubset_eq_sum [Finite P] (lab : P → P → ℤ) {T : Finset �
     simp only [coe_filter, Set.mem_ofPred_eq, mem_univ, true_and] at hcc
     exact mem_powerset.2 hcc.2
 
+end RefineChain
+
+end RLabeling
+
+section RLabelingResults
+
+open RLabeling
+
+variable {P : Type*} [PartialOrder P] [BoundedOrder P] [GradeMinOrder ℕ P]
+  {lab : P → P → ℤ}
+
 /-- For an R-labeling and `T ⊆ {1, …, n - 1}`, `α(T) = ∑_{U ⊆ T} γ(U)`, where `γ(U)` is the
 number of maximal chains with shifted descent set `U`. -/
 theorem flagF_eq_sum_numChainsWithDescents [Finite P] (hlab : IsRLabeling P lab) {T : Finset ℕ}
@@ -896,7 +885,7 @@ theorem flagF_eq_sum_numChainsWithDescents [Finite P] (hlab : IsRLabeling P lab)
   push_cast
   rfl
 
-end RefineChain
+end RLabelingResults
 
 section RLabelingTheorem
 

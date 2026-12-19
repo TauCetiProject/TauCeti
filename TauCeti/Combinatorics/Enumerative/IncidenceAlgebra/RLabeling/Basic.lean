@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
-public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Order.Grade
 public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.Order.Grade
+import TauCeti.Order.Chain
 
 /-!
 # R-labelings and flag vectors: definitions and basic results
@@ -136,6 +136,8 @@ theorem IsSatChain.monotone {α : Type*} [PartialOrder α] {m : ℕ} {c : Fin (m
 
 /-! ### The increasing chain of an interval -/
 
+namespace RLabeling
+
 section RLabeling
 
 variable {P : Type*} [PartialOrder P] [Fintype P] [DecidableEq P] [LocallyFiniteOrder P]
@@ -144,19 +146,18 @@ variable {P : Type*} [PartialOrder P] [Fintype P] [DecidableEq P] [LocallyFinite
 omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- The unique saturated chain from `s` to `t` with weakly increasing labels, for an
 R-labeling `lab` and `s ≤ t`. -/
-@[expose]
 noncomputable def rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
     Fin (grade ℕ t - grade ℕ s + 1) → P :=
   (hlab s t hst).choose
 
 omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The increasing chain of \`[s, t]\` starts at \`s\`. -/
+/-- The increasing chain of `[s, t]` starts at `s`. -/
 theorem rChain_zero (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
     rChain hlab hst 0 = s :=
   (hlab s t hst).choose_spec.1.1
 
 omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
-/-- The increasing chain of \`[s, t]\` ends at \`t\`. -/
+/-- The increasing chain of `[s, t]` ends at `t`. -/
 theorem rChain_last (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) :
     rChain hlab hst (Fin.last _) = t :=
   (hlab s t hst).choose_spec.1.2.1
@@ -191,7 +192,6 @@ theorem grade_rChain (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t)
 omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- The increasing chain of the interval `[s, t]`, indexed by natural numbers: its value at `i`
 for `i` at most the length of the interval, and `t` afterwards. -/
-@[expose]
 noncomputable def rChainNat (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) (i : ℕ) : P :=
   if h : i < grade ℕ t - grade ℕ s + 1 then rChain hlab hst ⟨i, h⟩ else t
 
@@ -258,8 +258,12 @@ end RLabeling
 
 /-- The **anchors** of a set `T` of grades in a poset of rank `n`: `T` together with `0` and
 `n`. -/
-@[expose]
 def anchors (n : ℕ) (T : Finset ℕ) : Finset ℕ := insert 0 (insert n T)
+
+@[simp]
+theorem mem_anchors {n : ℕ} {T : Finset ℕ} {a : ℕ} :
+    a ∈ anchors n T ↔ a = 0 ∨ a = n ∨ a ∈ T := by
+  simp [anchors]
 
 theorem zero_mem_anchors (n : ℕ) (T : Finset ℕ) : 0 ∈ anchors n T := mem_insert_self _ _
 
@@ -278,13 +282,11 @@ theorem le_of_mem_anchors {n : ℕ} {T : Finset ℕ} (hT : T ⊆ Ioo 0 n) {a : �
   · exact (mem_Ioo.1 (hT ha)).2.le
 
 /-- The greatest anchor at most `k`. -/
-@[expose]
 def loAnchor (n : ℕ) (T : Finset ℕ) (k : ℕ) : ℕ := ((anchors n T).filter (· ≤ k)).max' ⟨0,
   mem_filter.2 ⟨zero_mem_anchors n T, Nat.zero_le _⟩⟩
 
 /-- The least anchor at least `k`: the minimum of the anchors `≥ k` when there is one, and
 `n` otherwise. -/
-@[expose]
 def hiAnchor (n : ℕ) (T : Finset ℕ) (k : ℕ) : ℕ :=
   if h : ((anchors n T).filter (k ≤ ·)).Nonempty then ((anchors n T).filter (k ≤ ·)).min' h
   else n
@@ -373,41 +375,47 @@ section Refine
 variable {P : Type*} [PartialOrder P]
   [BoundedOrder P] [GradeMinOrder ℕ P] {lab : P → P → ℤ}
 
-/-- The grade of every element is at most the grade of `⊤`. -/
-theorem grade_le_grade_top (x : P) : grade ℕ x ≤ grade ℕ (⊤ : P) :=
-  grade_mono le_top
-
 /-- The element of grade `a` attached to a chain `C`: `⊥` if `a = 0`, the element of `C` of grade
 `a` if there is one, and `⊤` otherwise. -/
-@[expose]
 noncomputable def chainNode (C : Finset P) (a : ℕ) : P :=
   if a = 0 then ⊥ else if h : ∃ x ∈ C, grade ℕ x = a then h.choose else ⊤
 
+@[simp]
 theorem chainNode_zero (C : Finset P) : chainNode C 0 = ⊥ := by
   rw [chainNode, ite_eq_left rfl]
 
-omit [BoundedOrder P] in
-/-- In a chain, two elements of the same grade are equal. -/
-theorem eq_of_grade_eq_of_le {x y : P} (hxy : x ≤ y) (h : grade ℕ x = grade ℕ y) : x = y := by
-  refine hxy.eq_of_not_lt fun hlt => ?_
-  exact absurd ((grade_strictMono (𝕆 := ℕ)) hlt) (by rw [h]; exact lt_irrefl _)
+/-- The nodes attached to a chain lie in the chain together with `⊥` and `⊤`. -/
+theorem chainNode_mem_or (C : Finset P) (a : ℕ) :
+    chainNode C a = ⊥ ∨ chainNode C a = ⊤ ∨ chainNode C a ∈ C := by
+  rw [chainNode]
+  split_ifs with h0 h
+  · exact Or.inl rfl
+  · exact Or.inr (Or.inr h.choose_spec.1)
+  · exact Or.inr (Or.inl rfl)
 
 theorem chainNode_of_mem {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) {x : P} (hx : x ∈ C)
     (hx0 : grade ℕ x ≠ 0) : chainNode C (grade ℕ x) = x := by
   have h : ∃ y ∈ C, grade ℕ y = grade ℕ x := ⟨x, hx, rfl⟩
   rw [chainNode, ite_eq_right hx0, dite_eq_left h]
   obtain ⟨hyC, hy⟩ := h.choose_spec
-  by_cases hyx : h.choose = x
-  · exact hyx
-  rcases hC hyC hx hyx with hle | hle
-  · exact eq_of_grade_eq_of_le hle hy
-  · exact (eq_of_grade_eq_of_le hle hy.symm).symm
+  exact (hC.injOn_of_strictMonoOn (grade_strictMono.strictMonoOn _)) hyC hx hy
 
 theorem chainNode_grade_top {C : Finset P} (hC : ∀ x ∈ C, grade ℕ x ≠ grade ℕ (⊤ : P))
     (hn : grade ℕ (⊤ : P) ≠ 0) : chainNode C (grade ℕ (⊤ : P)) = ⊤ := by
   rw [chainNode, ite_eq_right hn, dite_eq_right]
   rintro ⟨x, hx, h⟩
   exact hC x hx h
+
+/-- The node of the top grade is `⊤`. -/
+theorem chainNode_top (C : Finset P) {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P)))
+    (hCT : C.image (grade ℕ) = T) : chainNode C (grade ℕ (⊤ : P)) = ⊤ := by
+  by_cases hn : grade ℕ (⊤ : P) = 0
+  · rw [hn, chainNode_zero]
+    exact bot_le.eq_of_not_lt fun hlt => (grade_strictMono (𝕆 := ℕ) hlt).ne (by simp [hn])
+  · refine chainNode_grade_top (fun x hx h => ?_) hn
+    have := hT (hCT ▸ mem_image_of_mem (grade ℕ) hx)
+    rw [h] at this
+    exact (mem_Ioo.1 this).2.ne rfl
 
 /-- The grade of the node of an anchor, for a chain whose grades lie in `T ⊆ {1, …, n - 1}`. -/
 theorem grade_chainNode {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) {T : Finset ℕ}
@@ -417,12 +425,7 @@ theorem grade_chainNode {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) {T
   rcases mem_insert.1 ha with rfl | ha
   · rw [chainNode_zero, grade_bot]; rfl
   rcases mem_insert.1 ha with rfl | ha
-  · by_cases hn : grade ℕ (⊤ : P) = 0
-    · rw [hn, chainNode_zero, grade_bot]; rfl
-    · rw [chainNode_grade_top (fun x hx h => ?_) hn]
-      have := hT (hCT ▸ mem_image_of_mem (grade ℕ) hx)
-      rw [h] at this
-      exact (mem_Ioo.1 this).2.ne rfl
+  · rw [chainNode_top C hT hCT]
   · have hx : ∃ x ∈ C, grade ℕ x = a := by
       rw [← hCT] at ha
       exact mem_image.1 ha
@@ -431,5 +434,7 @@ theorem grade_chainNode {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) {T
     rw [chainNode_of_mem hC hxC hx0]
 
 end Refine
+
+end RLabeling
 
 end TauCeti
