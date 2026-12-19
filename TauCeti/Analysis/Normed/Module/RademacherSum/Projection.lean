@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 public import TauCeti.Probability.Distributions.Rademacher.Moment
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
-import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 
 /-!
 # Change of exponent for bounded Rademacher projections

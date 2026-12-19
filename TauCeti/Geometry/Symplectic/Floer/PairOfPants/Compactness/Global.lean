@@ -563,7 +563,7 @@ open Floer SymplecticForm
 
 variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
@@ -589,7 +589,7 @@ private theorem eq_smul_endAngularForm_of_add_endOffset {Q : Type*} {K : Q → �
   · rw [endOffset_of_ne hq, map_zero, add_zero]
     exact hKH p hp q hq w x hw
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- In a family whose output end is recentred at `a(p)`, the structures are `J_q(t)` beyond `T₀`
 in the end chart of every end `q` moved by the offset of `q`. -/
 private theorem eq_of_endChart_add_endOffset {Q : Type*}

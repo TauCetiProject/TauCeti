@@ -25,7 +25,8 @@ dimension of the code it generates, and `[B | I]` has as many rows as the codime
 it checks.
 
 Sums of partitioned matrices are computed blockwise (`Matrix.fromCols_add`,
-`Matrix.fromRows_add`), as for `Matrix.fromBlocks_add`.
+`Matrix.fromRows_add`), as for `Matrix.fromBlocks_add`, and so is the matrix `Aᵀ N A` for
+`A = fromCols X Y` (`Matrix.transpose_fromCols_mul_mul_fromCols`).
 
 It also identifies the row-partitioned matrix `(0; 1)`, reindexed along an equivalence
 `e : ι ≃ n₁ ⊕ n₂`, with the frame of the standard basis columns `e⁻¹ (inr j)` of `ι`.
@@ -46,6 +47,8 @@ a combination of the gradients of the equations.
 * `Matrix.linearIndependent_row_fromCols_one`: the rows of `[B | I]` are linearly
   independent.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
+* `Matrix.transpose_fromCols_mul_mul_fromCols`: the matrix `Aᵀ N A` for `A = fromCols X Y`, in
+  blocks.
 * `Matrix.conjTranspose_mul_self_fromRows_add_eq`, `Matrix.conjTranspose_mul_self_fromRows_add`:
   replacing pairs of rows by their sums adds the cross term to the Gram matrix.
 * `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
@@ -87,6 +90,13 @@ theorem fromRows_add (A₁ B₁ : Matrix m₁ n R) (A₂ B₂ : Matrix m₂ n R)
   ext (i | i) j <;> rfl
 
 end Add
+
+/-- The matrix `Aᵀ N A` for `A = fromCols X Y`, in blocks. -/
+theorem transpose_fromCols_mul_mul_fromCols {m n₁ n₂ R : Type*} [Fintype m] [Semiring R]
+    (X : Matrix m n₁ R) (Y : Matrix m n₂ R) (N : Matrix m m R) :
+    (fromCols X Y)ᵀ * N * fromCols X Y =
+      fromBlocks (Xᵀ * N * X) (Xᵀ * N * Y) (Yᵀ * N * X) (Yᵀ * N * Y) := by
+  rw [transpose_fromCols, fromRows_mul, fromRows_mul_fromCols]
 
 /-- **Replacing pairs of rows by their sums.** The Gram matrix of the matrix with rows `U + W`
 and `V` is the Gram matrix of the matrix with rows `U`, `W` and `V` plus the cross term
