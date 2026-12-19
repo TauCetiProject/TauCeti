@@ -178,10 +178,9 @@ theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V
   have := L.finiteDimensional
   let S := L.integralForm.orthogonal (ℤ ∙ δ)
   let f := L.restrictMap S
-  let D := ℚ ∙ (δ : V)
-  have hrange : LinearMap.range f = L.form.orthogonal D :=
+  have hrange : LinearMap.range f = L.form.orthogonal (ℚ ∙ (δ : V)) :=
     L.range_restrictMap_orthogonal_span_singleton δ
-  have horth : L.form.orthogonal (LinearMap.range f) = D := by
+  have horth : L.form.orthogonal (LinearMap.range f) = (ℚ ∙ (δ : V)) := by
     rw [hrange, L.form.orthogonal_orthogonal L.form_nondegenerate L.isSymm.isRefl]
   ext v
   rw [← horth, Submodule.mem_map, LinearMap.BilinForm.mem_orthogonal_iff]
@@ -190,9 +189,9 @@ theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V
     rw [L.isSymm.eq, L.form_restrictMap]
     exact ((L.restrict S).mem_radical_iff x).mp hx y
   · intro hv
-    have hvD : v ∈ D := by
+    have hvD : v ∈ (ℚ ∙ (δ : V)) := by
       rwa [← horth, LinearMap.BilinForm.mem_orthogonal_iff]
-    have hle : D ≤ LinearMap.range f := by
+    have hle : (ℚ ∙ (δ : V)) ≤ LinearMap.range f := by
       rw [Submodule.span_singleton_le_iff_mem]
       exact ⟨1 ⊗ₜ[ℤ] ⟨δ, L.self_mem_orthogonal_span_singleton h0⟩, by simp [f]⟩
     obtain ⟨x, rfl⟩ := hle hvD
