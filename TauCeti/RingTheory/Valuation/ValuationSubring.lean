@@ -63,6 +63,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   dominating it.
 * `ValuationSubring.coe_mem_iff_of_le`: a nonzero element lies in a coarsening `S` of `A` exactly
   when it lies in `A` or is a unit of `S`.
+* `ValuationSubring.valuation_eq_one_of_le`, `ValuationSubring.valuation_eq_one_of_mem_of_notMem`:
+  units of `A` are units of every coarsening `B`, and so are the elements of `B` outside `A`.
 * `ValuationSubring.isCoatom_toSubring`: a proper valuation subring of Krull dimension at most one
   is maximal among proper subrings, by Mathlib’s `ValuationSubring.ofLE` and
   `ValuationSubring.eq_of_lt`; `ValuationSubring.toSubring_ofLE` identifies the underlying overring.
@@ -257,6 +259,18 @@ theorem coe_mem_iff_of_le {A S : ValuationSubring K} (h : A ≤ S) (x : Kˣ) :
   · rintro (hx | hx)
     · exact h hx
     · exact (valuation_le_one_iff S _).mp ((mem_unitGroup_iff S x).mp hx).le
+
+/-- A unit of a valuation subring `A` is a unit of every coarsening `B` of `A`. -/
+theorem valuation_eq_one_of_le {A B : ValuationSubring K} (h : A ≤ B) {x : K}
+    (hx : A.valuation x = 1) : B.valuation x = 1 :=
+  valuation_map_eq_one (f := RingHom.id K) (by rwa [comap_id]) hx
+
+/-- An element of a coarsening `B` of `A` that does not lie in `A` is a unit of `B`. -/
+theorem valuation_eq_one_of_mem_of_notMem {A B : ValuationSubring K} (h : A ≤ B) {x : K}
+    (hxB : x ∈ B) (hxA : x ∉ A) : B.valuation x = 1 := by
+  have hx0 : x ≠ 0 := fun hx ↦ hxA (hx ▸ A.zero_mem)
+  exact (B.valuation_eq_one_iff_mem_and_inv_mem hx0).mpr
+    ⟨hxB, h ((A.mem_or_inv_mem x).resolve_left hxA)⟩
 
 /-- The subring underlying the valuation subring obtained by extending `R` to `S`. -/
 @[simp] theorem toSubring_ofLE (R : ValuationSubring K) (S : Subring K) (h : R.toSubring ≤ S) :
