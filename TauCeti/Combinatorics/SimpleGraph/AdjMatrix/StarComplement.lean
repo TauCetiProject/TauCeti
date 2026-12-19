@@ -33,8 +33,8 @@ results that now live in more general files. These are the principal-minor theor
 `Matrix.IsSymm.exists_finset_card_eq_rank_and_principalMinor_ne_zero`
 (`TauCeti/LinearAlgebra/Matrix/Symmetric/PrincipalMinor.lean`), the block decomposition
 `Matrix.exists_submatrix_smul_one_sub`
-(`TauCeti/LinearAlgebra/Matrix/Block/ToBlock.lean`), and the rank form
-`SimpleGraph.rank_add_count_adjSpectrum` of the eigenvalue multiplicity
+(`TauCeti/LinearAlgebra/Matrix/Block/ToBlock.lean`), and the nullity form
+`SimpleGraph.count_adjSpectrum_eq_card_sub_rank` of the eigenvalue multiplicity
 (`TauCeti/Combinatorics/SimpleGraph/Spectrum.lean`).
 
 ## References
@@ -70,9 +70,9 @@ theorem exists_isStarSet (θ : ℝ) : ∃ X, G.IsStarSet θ X := by
   obtain ⟨Y, hY, hdet⟩ := hM.exists_finset_card_eq_rank_and_principalMinor_ne_zero
   rw [principalMinor_def] at hdet
   refine ⟨Yᶜ, (G.isStarSet_def θ Yᶜ).mpr ⟨?_, ?_⟩⟩
-  · have hr : M.rank + G.adjSpectrum.count θ = Fintype.card V :=
-      G.rank_add_count_adjSpectrum θ
-    rw [Finset.card_compl, hY, ← hr, Nat.add_sub_cancel_left]
+  · have hr : G.adjSpectrum.count θ = Fintype.card V - M.rank :=
+      G.count_adjSpectrum_eq_card_sub_rank θ
+    rw [Finset.card_compl, hY, hr]
   · rw [compl_compl, mem_adjSpectrum_iff, ← G.toBlock_adjMatrix_eq_induce Y,
       spectrum.notMem_iff_isUnit_smul_one_sub, isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
     have hshifted : θ • (1 : Matrix Y Y ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ Y) (· ∈ Y) =
@@ -127,7 +127,11 @@ theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
   obtain ⟨e, -, -, he⟩ := hdec
   have hs := rank_submatrix (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) e e
   rw [he] at hs
-  have hrank := G.rank_add_count_adjSpectrum θ
+  have hrank : (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank +
+      G.adjSpectrum.count θ = Fintype.card V := by
+    have h := G.count_adjSpectrum_eq_card_sub_rank θ
+    have h2 := Matrix.rank_le_card_width (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)
+    omega
   rw [← hs, hblock, ← X.card_add_card_compl] at hrank
   have hcard : X.card = G.adjSpectrum.count θ ↔ (A - B * C⁻¹ * D).rank = 0 := by omega
   exact hcard.trans (rank_eq_zero_iff.trans sub_eq_zero)
