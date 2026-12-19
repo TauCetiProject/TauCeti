@@ -41,6 +41,9 @@ Write `xₜ = adStringE D q i j t` for the `t`-th left `q`-adjoint string of `E�
 * `TauCeti.QuantizedEnvelopingAlgebra.braidOperator_reverse_adStringE`,
   `TauCeti.QuantizedEnvelopingAlgebra.braidOperator_reverse_adStringF`: `Tᵢ` on the reversed
   adjoint strings.
+* `TauCeti.QuantizedEnvelopingAlgebra.prod_map_alternatingWord_of_cartan_eq_neg_one` and its
+  `B₂`, `G₂` analogues (`..._of_cartan_eq_neg_two_of_cartan_eq_neg_one`, etc.): the exact rank-two
+  identities `TᵢTⱼ(Eᵢ) = Eⱼ`, `TᵢTⱼTᵢ(Eⱼ) = Eⱼ` and `TᵢTⱼTᵢTⱼTᵢ(Eⱼ) = Eⱼ`, with the same for `F`.
 * `TauCeti.QuantizedEnvelopingAlgebra.prod_map_braidWord_braidOperator_of_eq_or_eq`: the braid
   relation for `i, j` holds on `Eₗ` and `Fₗ` for `l ∈ {i, j}`.
 * `TauCeti.QuantizedEnvelopingAlgebra.prod_map_braidWord_braidOperator_eq`: the braid relation for
@@ -414,6 +417,70 @@ private theorem chain_f_three_long (h1 : D.cartan i j = -1)
 
 end Chains
 
+/-! ### The rank-two identities as words -/
+
+section Words
+
+variable {i j : ι}
+
+/-- Type `A₂`: if `aᵢⱼ = aⱼᵢ = -1`, then `TᵢTⱼ` sends `Eᵢ` to `Eⱼ` and `Fᵢ` to `Fⱼ`, exactly. -/
+theorem prod_map_alternatingWord_of_cartan_eq_neg_one (h1 : D.cartan i j = -1)
+    (h2 : D.cartan j i = -1) :
+    ((alternatingWord i j 2).map (braidOperator hgen)).prod (e D q i) = e D q j ∧
+      ((alternatingWord i j 2).map (braidOperator hgen)).prod (f D q i) = f D q j := by
+  -- `alternatingWord` unfolds to the explicit list
+  change ([i, j].map (braidOperator hgen)).prod (e D q i) = e D q j ∧
+    ([i, j].map (braidOperator hgen)).prod (f D q i) = f D q j
+  simpa [AlgEquiv.mul_apply] using ⟨chain_e_one hgen h1 h2, chain_f_one hgen h1 h2⟩
+
+/-- Type `B₂` with `i` short: if `aᵢⱼ = -2` and `aⱼᵢ = -1`, then `TᵢTⱼTᵢ` fixes `Eⱼ` and `Fⱼ`,
+exactly. -/
+theorem prod_map_alternatingWord_of_cartan_eq_neg_two_of_cartan_eq_neg_one
+    (h1 : D.cartan i j = -2) (h2 : D.cartan j i = -1) :
+    ((alternatingWord j i 3).map (braidOperator hgen)).prod (e D q j) = e D q j ∧
+      ((alternatingWord j i 3).map (braidOperator hgen)).prod (f D q j) = f D q j := by
+  -- `alternatingWord` unfolds to the explicit list
+  change ([i, j, i].map (braidOperator hgen)).prod (e D q j) = e D q j ∧
+    ([i, j, i].map (braidOperator hgen)).prod (f D q j) = f D q j
+  simpa [AlgEquiv.mul_apply] using ⟨chain_e_two_short hgen h1 h2, chain_f_two_short hgen h1 h2⟩
+
+/-- Type `B₂` with `i` long: if `aᵢⱼ = -1` and `aⱼᵢ = -2`, then `TᵢTⱼTᵢ` fixes `Eⱼ` and `Fⱼ`,
+exactly. -/
+theorem prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_two
+    (h1 : D.cartan i j = -1) (h2 : D.cartan j i = -2) :
+    ((alternatingWord j i 3).map (braidOperator hgen)).prod (e D q j) = e D q j ∧
+      ((alternatingWord j i 3).map (braidOperator hgen)).prod (f D q j) = f D q j := by
+  -- `alternatingWord` unfolds to the explicit list
+  change ([i, j, i].map (braidOperator hgen)).prod (e D q j) = e D q j ∧
+    ([i, j, i].map (braidOperator hgen)).prod (f D q j) = f D q j
+  simpa [AlgEquiv.mul_apply] using ⟨chain_e_two_long hgen h1 h2, chain_f_two_long hgen h1 h2⟩
+
+/-- Type `G₂` with `i` short: if `aᵢⱼ = -3` and `aⱼᵢ = -1`, then `TᵢTⱼTᵢTⱼTᵢ` fixes `Eⱼ` and `Fⱼ`,
+exactly. -/
+theorem prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one
+    (h1 : D.cartan i j = -3) (h2 : D.cartan j i = -1) :
+    ((alternatingWord j i 5).map (braidOperator hgen)).prod (e D q j) = e D q j ∧
+      ((alternatingWord j i 5).map (braidOperator hgen)).prod (f D q j) = f D q j := by
+  -- `alternatingWord` unfolds to the explicit list
+  change ([i, j, i, j, i].map (braidOperator hgen)).prod (e D q j) = e D q j ∧
+    ([i, j, i, j, i].map (braidOperator hgen)).prod (f D q j) = f D q j
+  simpa [AlgEquiv.mul_apply] using
+    ⟨chain_e_three_short hgen h1 h2, chain_f_three_short hgen h1 h2⟩
+
+/-- Type `G₂` with `i` long: if `aᵢⱼ = -1` and `aⱼᵢ = -3`, then `TᵢTⱼTᵢTⱼTᵢ` fixes `Eⱼ` and `Fⱼ`,
+exactly. -/
+theorem prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_three
+    (h1 : D.cartan i j = -1) (h2 : D.cartan j i = -3) :
+    ((alternatingWord j i 5).map (braidOperator hgen)).prod (e D q j) = e D q j ∧
+      ((alternatingWord j i 5).map (braidOperator hgen)).prod (f D q j) = f D q j := by
+  -- `alternatingWord` unfolds to the explicit list
+  change ([i, j, i, j, i].map (braidOperator hgen)).prod (e D q j) = e D q j ∧
+    ([i, j, i, j, i].map (braidOperator hgen)).prod (f D q j) = f D q j
+  simpa [AlgEquiv.mul_apply] using
+    ⟨chain_e_three_long hgen h1 h2, chain_f_three_long hgen h1 h2⟩
+
+end Words
+
 /-! ### The braid relations on `Eᵢ`, `Fᵢ`, `Eⱼ`, `Fⱼ` -/
 
 section Braid
@@ -465,32 +532,32 @@ private theorem braidWord_left (hij : i ≠ j) (h4 : D.cartan i j * D.cartan j i
   · -- `A₂`, `m = 3`: the words `[i, j, i]` and `[j, i, j]`
     rw [show D.cartan i j * D.cartan j i = 1 by rw [ha, hb]; norm_num, coxeterOrder_one]
     refine shift hgen [i, j] i j ?_ ?_ ?_
-    · simpa [AlgEquiv.mul_apply] using chain_e_one hgen ha hb
-    · simpa [AlgEquiv.mul_apply] using chain_f_one hgen ha hb
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_one hgen ha hb).1
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_one hgen ha hb).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `B₂` with `i` short, `m = 4`: the words `[j, i, j, i]` and `[i, j, i, j]`
     rw [show D.cartan i j * D.cartan j i = 2 by rw [ha, hb]; norm_num, coxeterOrder_two]
     refine shift hgen [j, i, j] i i ?_ ?_ ?_
-    · simpa [AlgEquiv.mul_apply] using chain_e_two_long hgen hb ha
-    · simpa [AlgEquiv.mul_apply] using chain_f_two_long hgen hb ha
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_two hgen hb ha).1
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_two hgen hb ha).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `B₂` with `i` long, `m = 4`
     rw [show D.cartan i j * D.cartan j i = 2 by rw [ha, hb]; norm_num, coxeterOrder_two]
     refine shift hgen [j, i, j] i i ?_ ?_ ?_
-    · simpa [AlgEquiv.mul_apply] using chain_e_two_short hgen hb ha
-    · simpa [AlgEquiv.mul_apply] using chain_f_two_short hgen hb ha
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_two_of_cartan_eq_neg_one hgen hb ha).1
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_two_of_cartan_eq_neg_one hgen hb ha).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `G₂` with `i` short, `m = 6`: the words `[j, i, j, i, j, i]` and `[i, j, i, j, i, j]`
     rw [show D.cartan i j * D.cartan j i = 3 by rw [ha, hb]; norm_num, coxeterOrder_three]
     refine shift hgen [j, i, j, i, j] i i ?_ ?_ ?_
-    · simpa [AlgEquiv.mul_apply] using chain_e_three_long hgen hb ha
-    · simpa [AlgEquiv.mul_apply] using chain_f_three_long hgen hb ha
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_three hgen hb ha).1
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_three hgen hb ha).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `G₂` with `i` long, `m = 6`
     rw [show D.cartan i j * D.cartan j i = 3 by rw [ha, hb]; norm_num, coxeterOrder_three]
     refine shift hgen [j, i, j, i, j] i i ?_ ?_ ?_
-    · simpa [AlgEquiv.mul_apply] using chain_e_three_short hgen hb ha
-    · simpa [AlgEquiv.mul_apply] using chain_f_three_short hgen hb ha
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one hgen hb ha).1
+    · exact (prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one hgen hb ha).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
 
 /-- **The braid relations on the rank-two generators.** For any `i` and `j`, the two alternating
