@@ -13,12 +13,14 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Contact.Levi
 import TauCeti.Geometry.Contact.Reeb
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Coordinates
 import TauCeti.Geometry.Manifold.Morse.Hessian.Mul
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedHessian
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
-import TauCeti.Geometry.Symplectic.Manifold.Flat
+import TauCeti.Geometry.Symplectic.Manifold.Flat.Apply
+import TauCeti.Topology.VectorBundle.Coordinates.Apply
 
 /-!
 # Sections of the contact line with prescribed Hessians along an isotropic submanifold
@@ -116,9 +118,7 @@ private def symmetricExtension : X →L[ℝ] X →L[ℝ] ℝ :=
 
 private theorem symmetricExtension_apply (v w : X) :
     symmetricExtension Ω θ R A v w = Ω v (A w) - θ v * Ω (A R) w := by
-  simp [symmetricExtension, ContinuousLinearMap.precomp]
-  -- `precomp` is the composition `Ψ ↦ Ψ ∘ A`, applied here to `Ω v`.
-  rfl
+  simp [symmetricExtension, ContinuousLinearMap.precomp_apply]
 
 variable {Ω θ R A}
   (hΩ : ∀ a b, Ω a b = -Ω b a) (hR : θ R = 1) (hΩR : ∀ a, Ω a R = 0)
@@ -149,12 +149,6 @@ section LocalHessian
 
 variable (i : SmoothEmbedding J I ∞ Q M)
   (L : T → (q : Q) → TangentSpace I (i q) →L[ℝ] TangentSpace I (i q))
-
-omit [FiniteDimensional ℝ E] in
-/-- The exterior derivative of a one-form, as the bilinear form `dα(v, w)`. -/
-private theorem flat_mextDerivₗ_apply (α : SmoothForm I M ℝ 1) (x : M) (v w : TangentSpace I x) :
-    SmoothTwoForm.flat (mextDerivₗ I 1 α) x v w = mextDeriv α.val x ![v, w] := by
-  simp [SmoothBundleForm.eval₂_apply, mextDerivₗ_apply]
 
 /-- The Hessian prescribed in the trivialization of the contact line by a local contact form `α`:
 the symmetric extension of `(v, w) ↦ -dα(L t q v, w)` along the Reeb vector of `α`. -/
@@ -194,13 +188,13 @@ private theorem localHessian_spec {α : SmoothForm I M ℝ 1} {q : Q}
     exact SmoothForm.apply_reebVectorField_of_isContactFormAt hc
   have hΩR (a : TangentSpace I (i q)) :
       SmoothTwoForm.flat (mextDerivₗ I 1 α) (i q) a (α.reebVectorField (i q)) = 0 := by
-    rw [flat_mextDerivₗ_apply]
+    rw [SmoothTwoForm.flat_mextDerivₗ_apply]
     exact SmoothForm.mextDeriv_reebVectorField_right_of_isContactFormAt hc a
   have hsymm (a b : TangentSpace I (i q)) (ha : SmoothForm.degreeOneEquiv α (i q) a = 0)
       (hb : SmoothForm.degreeOneEquiv α (i q) b = 0) :
       SmoothTwoForm.flat (mextDerivₗ I 1 α) (i q) (L t q a) b =
         SmoothTwoForm.flat (mextDerivₗ I 1 α) (i q) (L t q b) a := by
-    rw [flat_mextDerivₗ_apply, flat_mextDerivₗ_apply]
+    rw [SmoothTwoForm.flat_mextDerivₗ_apply, SmoothTwoForm.flat_mextDerivₗ_apply]
     -- Read the Levi symmetry of `L` through `α`, comparing `D` with itself along the identity.
     have h := (distributionLeviForm_eq_iff_mextDeriv_eq hD₁ hD₁ hα hα
       (C := ContinuousLinearMap.id ℝ _) (c := LinearMap.id) (fun _ ↦ rfl) (k := 1)
@@ -212,11 +206,12 @@ private theorem localHessian_spec {α : SmoothForm I M ℝ 1} {q : Q}
     symmetricExtension_apply_symm (X := E) hΩ hR hΩR hsymm v w
   have hD' (v : TangentSpace I (i q)) (w : TangentSpace I (i q)) (hw : w ∈ D (i q)) :
       localHessian i L α t q v w = -mextDeriv α.val (i q) ![L t q v, w] := by
-    rw [← flat_mextDerivₗ_apply]
+    rw [← SmoothTwoForm.flat_mextDerivₗ_apply]
     exact symmetricExtension_apply_of_eq_zero (X := E) hΩ hR hΩR hsymm v
       ((hθ w).trans ((hker w).1 hw))
   refine ⟨hsym, hD', fun u w ↦ ?_⟩
-  rw [hsym, hD' w _ (hiD.mfderiv_mem q u), ← flat_mextDerivₗ_apply, hΩ, flat_mextDerivₗ_apply,
+  rw [hsym, hD' w _ (hiD.mfderiv_mem q u), ← SmoothTwoForm.flat_mextDerivₗ_apply, hΩ,
+    SmoothTwoForm.flat_mextDerivₗ_apply,
     ((mem_leviOrthogonal_iff_of_ker_eq hD₁ hiD hα).1 (hLD t q w)).2 u, neg_zero, neg_zero]
 
 /-- **The local Hessians read in another local defining form.** If `β` is a contact form at `i q`
@@ -276,7 +271,8 @@ private theorem criticalHessian_sum_apply [I.Boundaryless] {ι : Type*} (s : Fin
     refine (hρ k hk).mul ((h.congr_of_eventuallyEq (Eventually.of_forall fun y ↦ ?_)).of_le
       (by simp))
     exact (SmoothForm.degreeOneEquiv_apply_apply_vec α y _).symm
-  refine ⟨mvfderiv_sum_mul_of_eq_zero s hφ hG hG₀ hdG, fun v w hw ↦ ?_⟩
+  refine ⟨mvfderiv_sum_mul_of_eq_zero s (fun k hk ↦ (hφ k hk).mdifferentiableAt (by simp))
+    (fun k hk ↦ (hG k hk).mdifferentiableAt (by simp)) hG₀ hdG, fun v w hw ↦ ?_⟩
   rw [criticalHessian_sum_mul_of_eq_zero s hφ hG hG₀ hdG, sum_apply, sum_apply]
   have hterm (k : ι) (hk : k ∈ s) :
       ((ρ k (i q) * α.val (i q) ![(β k).reebVectorField (i q)]) •
@@ -294,33 +290,6 @@ section Coordinates
 
 variable {i : SmoothEmbedding J I ∞ Q M}
   {L : T → (q : Q) → TangentSpace I (i q) →L[ℝ] TangentSpace I (i q)}
-
-omit [FiniteDimensional ℝ E] in
-/-- In the tangent coordinates at `x₀`, a one-form at `x` is read through the inverse
-trivialization. -/
-private theorem inCoordinates_degreeOneEquiv_apply (α : SmoothForm I M ℝ 1) {x₀ x : M}
-    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) (a : E) :
-    ContinuousLinearMap.inCoordinates E (TangentSpace I) ℝ (Trivial M ℝ) x₀ x x₀ x
-        (SmoothForm.degreeOneEquiv α x) a =
-      (SmoothForm.degreeOneEquiv α x : E →L[ℝ] ℝ)
-        ((trivializationAt E (TangentSpace I) x₀).symm x a) := by
-  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
-    ContinuousLinearMap.comp_apply]
-  rw [Trivialization.symmL_apply _ hx]
-
-omit [FiniteDimensional ℝ E] in
-/-- In the tangent coordinates at `x₀`, the flat map of a two-form at `x` is read through the
-inverse trivialization. -/
-private theorem inCoordinates_flat_apply (σ : SmoothTwoForm I M) {x₀ x : M}
-    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) (a b : E) :
-    ContinuousLinearMap.inCoordinates E (TangentSpace I) (E →L[ℝ] ℝ)
-        (fun y : M ↦ TangentSpace I y →L[ℝ] Trivial M ℝ y) x₀ x x₀ x (σ.flat x) a b =
-      (σ.flat x : E →L[ℝ] E →L[ℝ] ℝ) ((trivializationAt E (TangentSpace I) x₀).symm x a)
-        ((trivializationAt E (TangentSpace I) x₀).symm x b) := by
-  rw [inCoordinates_apply_eq₂ (E₃ := Trivial M ℝ) (ϕ := σ.flat x) hx hx (mem_univ _)]
-  simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
-    LinearMap.id_coe, id_eq]
 
 omit [FiniteDimensional ℝ E] in
 /-- **The symmetric extension in tangent coordinates.** In the tangent coordinates at `x₀`, the
@@ -345,9 +314,8 @@ private theorem symmetricExtension_inCoordinates (α : SmoothForm I M ℝ 1) {x�
   set e := trivializationAt E (TangentSpace I) x₀
   have hA (y : E) : (A : E →L[ℝ] E) (e.symm x y) =
       e.symm x (ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x x₀ x
-        A y) := by
-    rw [← e.symmL_apply (R := ℝ) hx, ← e.symmL_apply (R := ℝ) hx]
-    exact (e.symmL_continuousLinearMapAt hx _).symm
+        A y) :=
+    (ContinuousLinearMap.symm_inCoordinates_apply hx hx A y).symm
   have hR : α.reebVectorField x = e.symm x (e ⟨x, α.reebVectorField x⟩).2 :=
     (e.symm_apply_apply_mk hx _).symm
   -- `symmetricExtension` reads the tangent fibre at `x` as the model space `E`, so the identities
@@ -363,13 +331,13 @@ private theorem symmetricExtension_inCoordinates (α : SmoothForm I M ℝ 1) {x�
   set Ac := ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I) x₀ x x₀ x A
   have h₁ : (SmoothTwoForm.flat (mextDerivₗ I 1 α) x : E →L[ℝ] E →L[ℝ] ℝ) (e.symm x a)
       ((A : E →L[ℝ] E) (e.symm x b)) = Ωc a (Ac b) := by
-    rw [hA, inCoordinates_flat_apply _ hx]
+    rw [hA, SmoothTwoForm.inCoordinates_flat_apply _ hx]
   have h₃ : (SmoothTwoForm.flat (mextDerivₗ I 1 α) x : E →L[ℝ] E →L[ℝ] ℝ)
       ((A : E →L[ℝ] E) (α.reebVectorField x)) (e.symm x b) =
         Ωc (Ac (e ⟨x, α.reebVectorField x⟩).2) b := by
-    rw [hAR, inCoordinates_flat_apply _ hx]
+    rw [hAR, SmoothTwoForm.inCoordinates_flat_apply _ hx]
   exact congrArg₂ (fun u v ↦ u - v) h₁
-    (congrArg₂ (· * ·) (inCoordinates_degreeOneEquiv_apply α hx a).symm h₃)
+    (congrArg₂ (· * ·) (SmoothForm.inCoordinates_degreeOneEquiv_apply α hx a).symm h₃)
 
 variable [TopologicalSpace T] [ChartedSpace HT T]
 
@@ -401,10 +369,7 @@ private theorem exists_contMDiffAt_smul_localHessian {α : SmoothForm I M ℝ 1}
     simp [image_eq_zero_of_notMem_tsupport hp]
   set e := trivializationAt E (TangentSpace I) (i p₀.2)
   -- The flat map of `dα`, the form `α`, and the Reeb vector, read in the coordinates at `i p₀.2`.
-  have hΩ := ((contMDiffAt_hom_bundle _).1
-    (SmoothTwoForm.contMDiffAt_sectionAlong_flat (b := fun p : T × Q ↦ i p.2)
-      (σ := fun _ ↦ mextDerivₗ I 1 α)
-      (((mextDerivₗ I 1 α).contMDiff.contMDiffAt).comp p₀ hb))).2
+  have hΩ := SmoothTwoForm.contMDiffAt_inCoordinates_flat (mextDerivₗ I 1 α) hb
   have hθ := ((contMDiffAt_hom_bundle _).1
     ((SmoothForm.contMDiff_degreeOneEquiv_comp α (b := fun p : T × Q ↦ i p.2)
       (i.contMDiff.comp (contMDiff_snd (I := IT) (J := J)))) p₀)).2
