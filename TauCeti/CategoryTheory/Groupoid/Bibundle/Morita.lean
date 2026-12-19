@@ -93,18 +93,6 @@ namespace GroupoidAction
 variable {C : Type*} [Category C] {D : Type*} [Category D] {X : Type*} {p : X → C} {q : X → D}
   [GroupoidAction C p] [GroupoidAction D q]
 
-/-- An isotropy arrow `g` at `p x` moves `x` within the fibre of `p` over `p x`. -/
-private theorem apply_act_arrow (x : X) (g : Isotropy C (p x)) :
-    p (act g.arrow x g.left_eq) = p x :=
-  (p_act _ _ _).trans g.right_eq
-
-/-- Acting by a product of isotropy arrows is acting by the second factor and then by the first. -/
-private theorem act_mul {E : Type*} [Category E] {r : X → E} [GroupoidAction E r] {e : E}
-    (g g' : Isotropy E e) (y : X) (h : (g * g').arrow.left = r y) (h₁ : g'.arrow.left = r y)
-    (h₂ : g.arrow.left = r (act g'.arrow y h₁)) :
-    act (g * g').arrow y h = act g.arrow (act g'.arrow y h₁) h₂ :=
-  (act_congr (Isotropy.arrow_mul g g') rfl h _).trans (act_comp _ _ _ h₁ _)
-
 namespace IsBibundle
 
 variable (hb : IsBibundle p q)
@@ -239,8 +227,8 @@ variable (x : X)
 /-- The isotropy arrow of `D` at `q x` carrying `g · x` back to `x`, for an isotropy arrow `g` of
 `C` at `p x`. -/
 private def isotropyFun (g : Isotropy C (p x)) : Isotropy D (q x) :=
-  ⟨hD.div (apply_act_arrow x g), (hD.div_left _).trans (hb.apply_act_left _ _ _),
-    hD.div_right _⟩
+  ⟨hD.div (g • (⟨x, rfl⟩ : {y // p y = p x})).property,
+    (hD.div_left _).trans (hb.apply_act_left _ _ _), hD.div_right _⟩
 
 private theorem act_isotropyFun (g : Isotropy C (p x)) :
     act (isotropyFun hb hD x g).arrow (act g.arrow x g.left_eq) (hD.div_left _) = x :=
@@ -279,12 +267,13 @@ private theorem isotropyFun_mul (g g' : Isotropy C (p x)) :
     act_isotropyFun hb hD x g'
   -- `y = g' · x` and `z = g · y = (g * g') · x` lie over `p x` and over `q x`.
   set y := act g'.arrow x g'.left_eq
-  have hy : p y = p x := apply_act_arrow x g'
+  have hy : p y = p x := (g' • (⟨x, rfl⟩ : {y // p y = p x})).property
   have hqy : q y = q x := hb.apply_act_left _ _ _
   have hg : g.arrow.left = p y := g.left_eq.trans hy.symm
   set z := act g.arrow y hg
   have hqz : q z = q x := (hb.apply_act_left _ _ _).trans hqy
-  have hz : act (g * g').arrow x (g * g').left_eq = z := act_mul g g' x _ g'.left_eq hg
+  have hz : act (g * g').arrow x (g * g').left_eq = z :=
+    congrArg Subtype.val (mul_smul g g' (⟨x, rfl⟩ : {y // p y = p x}))
   rw [isotropyFun_eq_iff hb hD x _ _ ((k * k').left_eq.trans (hb.apply_act_left _ _ _).symm)]
   -- `(k * k') · z = k · (k' · (g · y)) = k · (g · (k' · y)) = k · (g · x) = x`.
   have h₁ : k.arrow.left = q (act k'.arrow z (k'.left_eq.trans hqz.symm)) :=
@@ -294,7 +283,8 @@ private theorem isotropyFun_mul (g g' : Isotropy C (p x)) :
   have h₃ : k.arrow.left = q (act g.arrow (act k'.arrow y (k'.left_eq.trans hqy.symm)) h₂) :=
     k.left_eq.trans ((hb.apply_act_left _ _ _).trans ((p_act _ _ _).trans k'.right_eq)).symm
   calc _ = act (k * k').arrow z ((k * k').left_eq.trans hqz.symm) := act_congr rfl hz _ _
-    _ = act k.arrow (act k'.arrow z (k'.left_eq.trans hqz.symm)) h₁ := act_mul k k' z _ _ h₁
+    _ = act k.arrow (act k'.arrow z (k'.left_eq.trans hqz.symm)) h₁ :=
+      congrArg Subtype.val (mul_smul k k' (⟨z, hqz⟩ : {y // q y = q x}))
     _ = act k.arrow (act g.arrow (act k'.arrow y (k'.left_eq.trans hqy.symm)) h₂) h₃ :=
       act_congr rfl (hb.act_act g.arrow k'.arrow y hg _).symm _ _
     _ = act k.arrow (act g.arrow x g.left_eq) (hD.div_left _) :=

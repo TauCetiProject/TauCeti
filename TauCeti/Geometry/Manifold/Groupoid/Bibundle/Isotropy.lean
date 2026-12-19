@@ -87,13 +87,14 @@ variable {E H E' H' F G F' G' EX HX : Type*}
   [IsManifold J' ∞ (Quiver.Total D)] [IsLieGroupoid I' J' D]
   {X : Type*} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold K ∞ X]
   {p : X → C} {q : X → D} [GroupoidAction C p] [GroupoidAction D q]
-  (hb : IsBibundle p q) (hC : IsPrincipalLieGroupoidAction J K I' p q)
-  (hD : IsPrincipalLieGroupoidAction J' K I q p) (x : X)
+  (hb : IsBibundle p q)
 include hb
 
 /-- **The isomorphism of isotropy groups of a smooth biprincipal bibundle is smooth**, for the
-constant-rank level atlases of the isotropy groups at `p x` and at `q x`. -/
-theorem contMDiff_isotropyMulEquiv [IsLieGroupoidAction I J K p] :
+constant-rank level atlases of the isotropy groups at `p x` and at `q x`. Only the action of `D`
+needs to be smoothly principal. -/
+theorem contMDiff_isotropyMulEquiv (hC : IsPrincipal p q)
+    (hD : IsPrincipalLieGroupoidAction J' K I q p) (x : X) [IsLieGroupoidAction I J K p] :
     letI := IsLieGroupoid.isotropyChartedSpace I J (p x)
     letI := IsLieGroupoid.isotropyChartedSpace I' J' (q x)
     ContMDiff
@@ -101,7 +102,7 @@ theorem contMDiff_isotropyMulEquiv [IsLieGroupoidAction I J K p] :
         (p x)) → ℝ)
       𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ F' - finrank ℝ F) → ℝ) - IsLieGroupoid.anchorRank I' J'
         (q x)) → ℝ) ∞
-      (hb.isotropyMulEquiv hC.isPrincipal hD.isPrincipal x) := by
+      (hb.isotropyMulEquiv hC hD.isPrincipal x) := by
   let := IsLieGroupoid.isotropyChartedSpace I J (p x)
   let := IsLieGroupoid.isotropyChartedSpace I' J' (q x)
   refine (IsLieGroupoid.contMDiff_isotropy_iff I' J' (q x) le_rfl).2 ?_
@@ -110,6 +111,9 @@ theorem contMDiff_isotropyMulEquiv [IsLieGroupoidAction I J K p] :
   exact hD.contMDiff_div_comp le_rfl
     ((IsLieGroupoid.contMDiff_isotropyArrow I J (p x)).groupoidAct I J le_rfl contMDiff_const _)
     contMDiff_const _
+
+variable (hC : IsPrincipalLieGroupoidAction J K I' p q)
+  (hD : IsPrincipalLieGroupoidAction J' K I q p) (x : X)
 
 /-- **A smooth biprincipal bibundle identifies the isotropy Lie groups.** At every point `x`, the
 isomorphism of isotropy groups `TauCeti.GroupoidAction.IsBibundle.isotropyMulEquiv` from `C` at
@@ -127,9 +131,9 @@ def isotropyDiffeomorph [IsLieGroupoidAction I J K p] [IsLieGroupoidAction I' J'
   letI := IsLieGroupoid.isotropyChartedSpace I J (p x)
   letI := IsLieGroupoid.isotropyChartedSpace I' J' (q x)
   { toEquiv := (hb.isotropyMulEquiv hC.isPrincipal hD.isPrincipal x).toEquiv
-    contMDiff_toFun := hb.contMDiff_isotropyMulEquiv hC hD x
+    contMDiff_toFun := hb.contMDiff_isotropyMulEquiv hC.isPrincipal hD x
     contMDiff_invFun := by
-      have h := hb.symm.contMDiff_isotropyMulEquiv hD hC x
+      have h := hb.symm.contMDiff_isotropyMulEquiv (J := J') (I' := I) hD.isPrincipal hC x
       rw [← isotropyMulEquiv_symm] at h
       exact h }
 
