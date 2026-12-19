@@ -52,6 +52,8 @@ cellular cochains with values in a local system
   exact.
 * `TopPair.directCohomology`, `TopPair.directCohomologyπ` and `TopPair.directCohomologyδ`: relative
   cohomology, the map to absolute cohomology and the connecting morphism of the pair.
+* `TopPair.directCochainComplexι_ofSubset_univ` and `TopPair.directCohomologyπ_ofSubset_univ`: the
+  relative cochains of `(X, X)` vanish, and so does the map `Hⁿ(X, X; L) ⟶ Hⁿ(X; L)`.
 
 ## References
 
@@ -209,6 +211,36 @@ instance mono_directCohomologyπ_zero : Mono (P.directCohomologyπ L 0) := by
   exact HomologicalComplex.mono_homologyMap_of_mono_of_not_rel _ 0 fun i h ↦ by
     rw [ComplexShape.up_Rel] at h
     omega
+
+/-- **The relative cochains of `(X, X)` vanish**: a relative cochain of the pair of `X` and its
+subset `X` vanishes on every simplex of the subspace, which are all the simplices of `X`. -/
+@[simp]
+theorem directCochainComplexι_ofSubset_univ {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) :
+    (ofSubset (Set.univ : Set X)).directCochainComplexι L = 0 := by
+  ext n c : 3
+  refine cochainComplex_ext _ fun σ ↦ ?_
+  obtain ⟨τ, hτ⟩ :=
+    ((ofSubset (Set.univ : Set X)).isEmbedding_map.isInducing.mem_range_toSSet_map_app_iff _ σ).2
+      (by rw [range_ofSubset_map]; exact Set.subset_univ _)
+  rw [← hτ, ((ofSubset (Set.univ : Set X)).exists_directCochainComplexι_f_apply_eq_iff L n _).1
+    ⟨c, rfl⟩ τ]
+  simp
+
+/-- The map `Hⁿ(X, X; L) ⟶ Hⁿ(X; L)` vanishes. -/
+@[simp]
+lemma directCohomologyπ_ofSubset_univ {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (n : ℕ) :
+    (ofSubset (Set.univ : Set X)).directCohomologyπ L n = 0 := by
+  rw [directCohomologyπ, directCochainComplexι_ofSubset_univ, HomologicalComplex.homologyMap_zero]
+
+/-- A class of `Hⁿ(X; L)` coming from `Hⁿ(X, S; L)` with `S = X` vanishes. -/
+lemma eq_zero_of_mem_range_directCohomologyπ_ofSubset_univ {X : TopCat.{v}}
+    {L : LocalCoefficientSystem.{u, v, max v w} R X} {S : Set X} (hS : S = Set.univ) {n : ℕ}
+    {x : L.cohomology n} (hx : x ∈ Set.range ((ofSubset S).directCohomologyπ L n).hom) : x = 0 := by
+  subst hS
+  obtain ⟨a, rfl⟩ := hx
+  simp
 
 section Coefficients
 
