@@ -8,14 +8,13 @@ module
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Line
 public import Mathlib.Algebra.Field.ZMod
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.UpperGamma0Line
+public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.LevelSubgroup
 import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
-import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.GroupTheory.Coset.Basic
-import Mathlib.LinearAlgebra.Projectivization.Cardinality
 
 /-!
 # The degree of the determinant-`p` double coset at tame level
@@ -46,8 +45,8 @@ image of `adj(M)ᵀ` modulo `p`, a point of `ℙ¹(𝔽_p)`: the line through `(
 integral representative `γ g δ`, with `δ ∈ Γ`, gives the same point
 (`CongruenceSubgroup.diagCosetLine_mk_eq_adjugateLine_mul`). Two cosets have the
 same point exactly when they agree modulo `Γ ∩ Γ⁰(p)`, whose `p + 1` cosets in `Γ` match the
-`p + 1` points of `ℙ¹(𝔽_p)`. So the map is surjective
-(`CongruenceSubgroup.diagCosetLine_surjective`) and each of its fibers has `e` elements
+`p + 1` points of `ℙ¹(𝔽_p)` (`CongruenceSubgroup.upperCosetLine_bijective`). So the map is
+surjective (`CongruenceSubgroup.diagCosetLine_surjective`) and each of its fibers has `e` elements
 (`CongruenceSubgroup.natCard_diagCosetLine_preimage`). By
 `TauCeti.BinaryQuadraticForm.exists_map_eq_normalizedAction_inv_iff`, for an integral binary form
 `Q` the transform `M⁻¹ · Q` is integral exactly when `Q` vanishes modulo `p` at this point.
@@ -257,79 +256,6 @@ theorem relIndex_diagConjSubgroup (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
           ((Γ.map (map (Int.castRingHom (ZMod N)))).map toGL) := by
   rw [diagConjSubgroup, Subgroup.relIndex_comap]
   exact relIndex_conj_diag_eq_tameIndex_mul hp.out hpN hΓ
-
-variable (p) in
-/-- The lines through `(d, -b)` and `(d', -b')` modulo `p` agree exactly when `γ⁻¹ γ'` lies in
-`Γ⁰(p)`. -/
-private theorem mk_coset_vec_eq_iff (γ γ' : SL(2, ℤ)) :
-    Projectivization.mk (ZMod p) _
-          (intCast_vecCons_apply_one_one_neg_apply_zero_one_ne_zero (R := ZMod p) γ) =
-        Projectivization.mk (ZMod p) _
-          (intCast_vecCons_apply_one_one_neg_apply_zero_one_ne_zero (R := ZMod p) γ') ↔
-      γ⁻¹ * γ' ∈ upperGamma0 p := by
-  rw [Projectivization.mk_eq_mk_iff_det_eq_zero, mem_upperGamma0_iff_dvd,
-    inv_mul_apply_zero_one, ← ZMod.intCast_zmod_eq_zero_iff_dvd, det_fin_two]
-  simp only [of_apply, cons_val_zero, cons_val_one, cons_val', empty_val', cons_val_fin_one]
-  push_cast
-  constructor <;> intro h <;> linear_combination -h
-
-variable (p) in
-/-- At tame level, `Γ ∩ Γ⁰(p)` has index `p + 1` in `Γ`, as `Γ⁰(p)` does in `SL(2, ℤ)`. -/
-private theorem index_upperGamma0_subgroupOf (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
-    ((upperGamma0 p).subgroupOf Γ).index = p + 1 := by
-  rw [← Subgroup.relIndex, relIndex_eq_index_of_Gamma_le hpN (Gamma_le_upperGamma0 p) hΓ,
-    upperGamma0_prime_index hp.out]
-
-variable (p Γ) in
-/-- The point of `ℙ¹(𝔽_p)` attached to a coset of `Γ ∩ Γ⁰(p)` in `Γ`: the line through `(d, -b)`
-modulo `p` for a representative `γ = [[a, b], [c, d]]`. It is injective
-(`CongruenceSubgroup.upperCosetLine_injective`), at tame level a bijection
-(`CongruenceSubgroup.upperCosetLine_bijective`), and `CongruenceSubgroup.diagCosetLine` is built
-from it. -/
-noncomputable def upperCosetLine :
-    Γ ⧸ (upperGamma0 p).subgroupOf Γ → ℙ (ZMod p) (Fin 2 → ZMod p) :=
-  Quotient.lift (fun γ : Γ ↦ Projectivization.mk (ZMod p) _
-      (intCast_vecCons_apply_one_one_neg_apply_zero_one_ne_zero (R := ZMod p) γ))
-    fun _ _ h ↦ (mk_coset_vec_eq_iff p _ _).mpr <|
-      Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp h)
-
-/-- The point of the coset of `γ` is the line through `(d, -b)` for `γ = [[a, b], [c, d]]`. -/
-@[simp]
-theorem upperCosetLine_mk (γ : Γ) :
-    upperCosetLine p Γ (γ : Γ ⧸ (upperGamma0 p).subgroupOf Γ) =
-      Projectivization.mk (ZMod p) _
-        (intCast_vecCons_apply_one_one_neg_apply_zero_one_ne_zero (R := ZMod p) γ) :=
-  (rfl)
-
-/-- Two cosets of `Γ ∩ Γ⁰(p)` in `Γ` with the same point of `ℙ¹(𝔽_p)` are equal. -/
-theorem upperCosetLine_injective : Function.Injective (upperCosetLine p Γ) := by
-  intro c c' h
-  induction c using QuotientGroup.induction_on with | H γ => ?_
-  induction c' using QuotientGroup.induction_on with | H γ' => ?_
-  rw [upperCosetLine_mk, upperCosetLine_mk] at h
-  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv]
-  exact (mk_coset_vec_eq_iff p _ _).mp h
-
-/-- At tame level, the point map on the cosets of `Γ ∩ Γ⁰(p)` in `Γ` is a bijection onto
-`ℙ¹(𝔽_p)`: it is injective, and both sides have `p + 1` elements. -/
-theorem upperCosetLine_bijective (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
-    Function.Bijective (upperCosetLine p Γ) := by
-  -- both sides have `p + 1` elements: `[Γ : Γ ∩ Γ⁰(p)] = [SL(2, ℤ) : Γ⁰(p)]` as `Γ(N) ≤ Γ`
-  refine upperCosetLine_injective.bijective_of_nat_card_le ?_
-  rw [Projectivization.card_of_finrank_two _ _ (by simp), Nat.card_zmod,
-    ← Subgroup.index_eq_card, index_upperGamma0_subgroupOf p hpN hΓ]
-
-/-- At tame level, the cosets of `Γ ∩ Γ⁰(p)` in `Γ` correspond to the points of `ℙ¹(𝔽_p)`, by
-`CongruenceSubgroup.upperCosetLine`. -/
-noncomputable def upperCosetLineEquiv (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
-    Γ ⧸ (upperGamma0 p).subgroupOf Γ ≃ ℙ (ZMod p) (Fin 2 → ZMod p) :=
-  Equiv.ofBijective _ (upperCosetLine_bijective hpN hΓ)
-
-@[simp]
-theorem upperCosetLineEquiv_apply (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ)
-    (c : Γ ⧸ (upperGamma0 p).subgroupOf Γ) :
-    upperCosetLineEquiv hpN hΓ c = upperCosetLine p Γ c := by
-  rw [upperCosetLineEquiv, Equiv.ofBijective_apply]
 
 variable (p Γ) in
 /-- **The projective point of a determinant-`p` coset.** For `g = diag(p, 1)`, the left coset

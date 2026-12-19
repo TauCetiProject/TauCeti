@@ -8,10 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Projectivization.Basic
-public import Mathlib.Data.ZMod.Defs
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Positivity
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
@@ -27,7 +23,8 @@ line, the kernel of `A` (since `A * adj A = det A • 1 = 0`), and defines a poi
 `Matrix.adjugateLine A` of the projective line `ℙ¹(K)`.
 
 The motivating case is the reduction modulo a prime `p` of an integral matrix `M` of determinant
-`p`. Its transpose is nonzero and singular modulo `p`, and the point of `ℙ¹(𝔽_p)` given by the
+`p`. Its transpose is nonzero and singular modulo `p` (`Matrix.map_ne_zero_of_det_eq` and
+`Matrix.det_map_eq_zero_of_det_eq`), and the point of `ℙ¹(𝔽_p)` given by the
 image of `adj(M)ᵀ` modulo `p` records which index-`p` sublattice `M` describes. Multiplying
 `M` on the right by a matrix invertible modulo `p` does not move this point
 (`Matrix.adjugateLine_mul_left`, applied to the transpose).
@@ -45,9 +42,6 @@ image of `adj(M)ᵀ` modulo `p` records which index-`p` sublattice `M` describes
 * `Matrix.adjugateLine_eq_mk`: it is the class of any nonzero vector in the image of `adj A`.
 * `Matrix.adjugateLine_mul_left`: left multiplication that keeps the matrix nonzero does not
   change it.
-* `Matrix.map_ne_zero_of_det_eq`, `Matrix.det_map_eq_zero_of_det_eq`: an integral matrix of
-  determinant `p > 1` is nonzero and singular modulo `p`, so its reduction (and that of its
-  transpose) has an adjugate line in `ℙ¹(𝔽_p)`.
 -/
 
 public section
@@ -124,27 +118,5 @@ theorem adjugateLine_mul_left {B : Matrix (Fin 2) (Fin 2) K} (h0' : B * A ≠ 0)
   rw [submodule_adjugateLine, submodule_adjugateLine]
   exact Submodule.eq_of_le_of_finrank_eq hBA (by
     rw [finrank_range_adjugate_mulVecLin h0' hdet', finrank_range_adjugate_mulVecLin h0 hdet])
-
-/-- An integral two-by-two matrix of determinant `p > 1` is nonzero modulo `p`: otherwise its
-determinant would be divisible by `p²`. -/
-theorem map_ne_zero_of_det_eq {p : ℕ} (hp : 1 < p) {A : Matrix (Fin 2) (Fin 2) ℤ}
-    (hA : A.det = p) : A.map (Int.castRingHom (ZMod p)) ≠ 0 := by
-  intro h
-  have hdvd (i j : Fin 2) : (p : ℤ) ∣ A i j := by
-    simpa [ZMod.intCast_zmod_eq_zero_iff_dvd] using congrFun (congrFun h i) j
-  obtain ⟨a, ha⟩ := hdvd 0 0
-  obtain ⟨b, hb⟩ := hdvd 0 1
-  obtain ⟨c, hc⟩ := hdvd 1 0
-  obtain ⟨d, hd⟩ := hdvd 1 1
-  rw [det_fin_two, ha, hb, hc, hd] at hA
-  have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast (zero_lt_one.trans hp).ne'
-  have h1 : (p : ℤ) * (p * (a * d - b * c)) = p * 1 := by linear_combination hA
-  have h1' : (p : ℤ) ∣ 1 := ⟨a * d - b * c, (mul_left_cancel₀ hp0 h1).symm⟩
-  exact hp.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h1')
-
-/-- An integral square matrix of determinant `p` is singular modulo `p`. -/
-theorem det_map_eq_zero_of_det_eq {n : Type*} [Fintype n] [DecidableEq n] {p : ℕ}
-    {A : Matrix n n ℤ} (hA : A.det = p) : (A.map (Int.castRingHom (ZMod p))).det = 0 := by
-  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, hA, map_natCast, ZMod.natCast_self]
 
 end Matrix

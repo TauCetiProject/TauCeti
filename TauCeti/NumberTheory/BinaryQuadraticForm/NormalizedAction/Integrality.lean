@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Line
+public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.NumberTheory.BinaryQuadraticForm.NormalizedAction.Basic
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ProjectiveZeros
 public import Mathlib.Algebra.Field.ZMod
@@ -87,9 +88,10 @@ private theorem smul_normalizedAction_inv (Q : BinaryQuadraticForm ℤ)
   rw [map_compAdjugate]
   apply eval_injective
   funext x y
-  rw [eval_smul', eval_normalizedAction, map_inv, inv_inv, GeneralLinearGroup.val_det_apply, hdet,
-    hinv, eval_compAdjugate, transpose_smul, smul_mulVec, ← toQuadraticMap_apply,
-    QuadraticMap.map_smul, smul_eq_mul]
+  -- write both sides with `Q` as a quadratic map, which is homogeneous of degree two
+  rw [eval_smul', eval_normalizedAction, ← toQuadraticMap_apply, eval_compAdjugate]
+  -- `M⁻¹ = p⁻¹ adj(A)` scales the argument by `p⁻¹`, and `det M⁻¹ = p⁻¹`
+  simp [hdet, hinv, smul_mulVec, QuadraticMap.map_smul, -toQuadraticMap_apply]
   field_simp
 
 /-- Reducing `Q ∘ adj(A)ᵀ` modulo `p` and evaluating at `(s, t)` evaluates `Q` modulo `p` at
