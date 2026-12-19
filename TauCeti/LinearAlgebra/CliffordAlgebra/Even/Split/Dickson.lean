@@ -80,7 +80,7 @@ local notation "z" => (splitEvenCentralIdempotent R n : CliffordAlgebra (splitEv
 /-- The anticommutator of `a (1 - z) + b z` with a vector `v` is `(a + b) v`. -/
 private theorem smul_one_sub_add_smul_mul_ι_add (a b : R) (v : SplitEvenSpace R n) :
     (a • (1 - z) + b • z) * ι q v + ι q v * (a • (1 - z) + b • z) = (a + b) • ι q v := by
-  rw [add_mul, mul_add, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, mul_smul_comm,
+  simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
     (ι_mul_one_sub_splitEvenCentralIdempotent v).eq, ι_mul_splitEvenCentralIdempotent, sub_mul,
     one_mul]
   module
@@ -90,8 +90,7 @@ private theorem smul_one_sub_add_smul_mul_ι_add (a b : R) (v : SplitEvenSpace R
 private theorem equivOfIsometry_mul_ι_add (g : QuadraticMap.IsometryEquiv q q) (v : V) :
     equivOfIsometry g z * ι q v + ι q v * equivOfIsometry g z = ι q v := by
   have h := congrArg (equivOfIsometry g) (smul_one_sub_add_smul_mul_ι_add (0 : R) 1 (g.symm v))
-  rwa [zero_smul, zero_add, one_smul, zero_add, one_smul, map_add, map_mul, map_mul,
-    equivOfIsometry_ι, g.apply_symm_apply] at h
+  simpa using h
 
 /-- A scalar killing the isotropic vector `fᵢ = (0, δᵢ)` in the Clifford algebra is zero. -/
 private theorem eq_zero_of_smul_ι_single_eq_zero {r : R} {i : Fin n}
@@ -106,6 +105,14 @@ private theorem eq_zero_of_smul_ι_single_eq_zero {r : R} {i : Fin n}
 
 variable [NeZero n]
 
+/-- The image `g(z)` of the central idempotent under an orthogonal automorphism `g`, as an element
+of the centre of the even Clifford algebra. -/
+private noncomputable def centralImage (g : QuadraticMap.orthogonalGroup (splitEvenForm R n)) :
+    Subalgebra.center R (even q) :=
+  ⟨evenEquivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g)
+      (splitEvenCentralIdempotent R n),
+    MulEquivClass.apply_mem_center _ splitEvenCentralIdempotent_mem_center⟩
+
 /-- **The Dickson invariant** of an orthogonal automorphism `g` of the split even form
 `q = TauCeti.splitEvenForm R n`, for `n ≥ 1`. The automorphism `CliffordAlgebra.evenEquivOfIsometry`
 of `g` preserves the centre `R (1 - z) ⊕ R z` of the even Clifford algebra
@@ -114,10 +121,7 @@ of `g` preserves the centre `R (1 - z) ⊕ R z` of the even Clifford algebra
 coefficient `d`. It is an idempotent of `R`, the locus where `g` exchanges the two central
 idempotents (Conrad's `D_q(g) = 1`). -/
 noncomputable def splitEvenDickson (g : QuadraticMap.orthogonalGroup (splitEvenForm R n)) : R :=
-  ((splitEvenProdEquivCenterEven R n).symm
-    ⟨evenEquivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g)
-        (splitEvenCentralIdempotent R n),
-      MulEquivClass.apply_mem_center _ splitEvenCentralIdempotent_mem_center⟩).1
+  ((splitEvenProdEquivCenterEven R n).symm (centralImage g)).1
 
 /-- **The Dickson invariant is determined by the image of `z`**: if `g(z) = a (1 - z) + b z`, then
 the Dickson invariant of `g` is `a`. -/
@@ -127,10 +131,7 @@ theorem splitEvenDickson_eq_of_evenEquivOfIsometry
         (splitEvenCentralIdempotent R n) =
       a • (1 - splitEvenCentralIdempotent R n) + b • splitEvenCentralIdempotent R n) :
     splitEvenDickson g = a := by
-  have hab : (splitEvenProdEquivCenterEven R n).symm
-      ⟨evenEquivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g)
-          (splitEvenCentralIdempotent R n),
-        MulEquivClass.apply_mem_center _ splitEvenCentralIdempotent_mem_center⟩ = (a, b) := by
+  have hab : (splitEvenProdEquivCenterEven R n).symm (centralImage g) = (a, b) := by
     rw [AlgEquiv.symm_apply_eq]
     exact Subtype.ext (h.trans (coe_splitEvenProdEquivCenterEven_apply (a, b)).symm)
   rw [splitEvenDickson, hab]
@@ -146,22 +147,20 @@ theorem evenEquivOfIsometry_splitEvenCentralIdempotent
         (1 - splitEvenDickson g) • splitEvenCentralIdempotent R n := by
   rw [splitEvenDickson]
   set e := QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g
-  set p := (splitEvenProdEquivCenterEven R n).symm
-    ⟨evenEquivOfIsometry e (splitEvenCentralIdempotent R n),
-      MulEquivClass.apply_mem_center _ splitEvenCentralIdempotent_mem_center⟩
+  set p := (splitEvenProdEquivCenterEven R n).symm (centralImage g)
+  -- `g(z)` is the coordinate expression of `p` in the basis `1 - z, z` of the centre.
   have hp : evenEquivOfIsometry e (splitEvenCentralIdempotent R n) =
       p.1 • (1 - splitEvenCentralIdempotent R n) + p.2 • splitEvenCentralIdempotent R n := by
     have h := congrArg Subtype.val ((splitEvenProdEquivCenterEven R n).apply_symm_apply
-      ⟨evenEquivOfIsometry e (splitEvenCentralIdempotent R n),
-        MulEquivClass.apply_mem_center _ splitEvenCentralIdempotent_mem_center⟩)
+      (centralImage g))
     rw [coe_splitEvenProdEquivCenterEven_apply] at h
     exact h.symm
   -- The anticommutator with the vector `f₀ = (0, δ₀)` forces the two coefficients to add up to `1`.
   have h2 : p.2 = 1 - p.1 := by
     have hflip := equivOfIsometry_mul_ι_add e (0, Pi.single (0 : Fin n) 1)
-    rw [← coe_evenEquivOfIsometry_apply, hp, Subalgebra.coe_add, Subalgebra.coe_smul,
-      Subalgebra.coe_smul, Subalgebra.coe_sub, Subalgebra.coe_one,
-      smul_one_sub_add_smul_mul_ι_add] at hflip
+    rw [← coe_evenEquivOfIsometry_apply, hp] at hflip
+    push_cast at hflip
+    rw [smul_one_sub_add_smul_mul_ι_add] at hflip
     rw [eq_sub_iff_add_eq, add_comm, ← sub_eq_zero]
     exact eq_zero_of_smul_ι_single_eq_zero (by rw [sub_smul, one_smul, hflip, sub_self])
   rw [hp, h2]
@@ -175,17 +174,14 @@ theorem equivOfIsometry_splitEvenCentralIdempotent
       splitEvenDickson g • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra _)) +
         (1 - splitEvenDickson g) • (splitEvenCentralIdempotent R n : CliffordAlgebra _) := by
   rw [← coe_evenEquivOfIsometry_apply, evenEquivOfIsometry_splitEvenCentralIdempotent]
-  simp only [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_sub, Subalgebra.coe_one]
+  simp
 
 /-- The Dickson invariant is an idempotent. -/
 theorem isIdempotentElem_splitEvenDickson
     (g : QuadraticMap.orthogonalGroup (splitEvenForm R n)) :
     IsIdempotentElem (splitEvenDickson g) := by
   -- `g(z)` is an idempotent of the centre, and the Dickson invariant is its first coordinate.
-  have hz : IsIdempotentElem (⟨evenEquivOfIsometry
-      (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) (splitEvenCentralIdempotent R n),
-      MulEquivClass.apply_mem_center _ splitEvenCentralIdempotent_mem_center⟩ :
-        Subalgebra.center R (even q)) :=
+  have hz : IsIdempotentElem (centralImage g) :=
     Subtype.ext (isIdempotentElem_splitEvenCentralIdempotent.map _)
   rw [splitEvenDickson]
   exact (hz.map (splitEvenProdEquivCenterEven R n).symm).map (RingHom.fst R R)
@@ -207,8 +203,7 @@ theorem splitEvenDickson_mul (g h : QuadraticMap.orthogonalGroup (splitEvenForm 
 @[simp]
 theorem splitEvenDickson_one : splitEvenDickson (1 : QuadraticMap.orthogonalGroup q) = 0 := by
   apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1)
-  rw [QuadraticMap.orthogonalGroupEquivIsometryEquiv_one, evenEquivOfIsometry_refl,
-    AlgEquiv.coe_refl, id_eq, zero_smul, zero_add, one_smul]
+  simp
 
 /-! ### Base change, swaps and mixtures -/
 
@@ -253,7 +248,7 @@ theorem splitEvenDickson_splitEvenSwap (j : Fin n) :
     simp only [φ, AlgEquiv.coe_toAlgHom, equivOfIsometry_ι,
       QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv]
   have hz := φ.map_splitEvenCentralIdempotent_of_swap (j := j)
-    (by rw [map_mul, hι, hι, splitEvenSwap_apply_single, splitEvenSwap_apply_proj])
+    (by simp only [map_mul, hι, splitEvenSwap_apply_single, splitEvenSwap_apply_proj])
     (fun i hi ↦ by simp only [map_mul, hι, splitEvenSwap_apply]; simp [hi, Ne.symm hi])
   apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 0)
   apply Subtype.ext

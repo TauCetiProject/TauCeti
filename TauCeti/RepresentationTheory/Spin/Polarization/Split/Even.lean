@@ -361,8 +361,7 @@ theorem splitEvenSpaceBaseChange_splitFormIsometryEquiv (B : Type*) [CommRing B]
   refine Prod.ext (LinearMap.ext fun y ↦ ?_) (funext fun i ↦ ?_)
   · rw [splitEvenSpaceBaseChange_fst_apply, splitFormIsometryEquiv_apply_fst]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [splitFormIsometryEquiv_apply_fst, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj])
-      (by simp), Pi.single_eq_same, mul_one, Algebra.smul_def, Function.comp_apply]
+    simp [splitFormIsometryEquiv_apply_fst, Pi.single_apply, Algebra.smul_def]
   · rw [splitEvenSpaceBaseChange_snd, splitFormIsometryEquiv_apply_snd,
       splitFormIsometryEquiv_apply_snd, Function.comp_apply]
 
@@ -441,8 +440,7 @@ private noncomputable def mixedSwapLinearMap (j : Fin n) (ε : R) : V →ₗ[R] 
 
 private theorem mixedSwapLinearMap_apply (j : Fin n) (ε : R) (v : V) :
     mixedSwapLinearMap j ε v = (1 - ε) • v + ε • (splitEvenSwap R j : V ≃ₗ[R] V) v := by
-  rw [mixedSwapLinearMap, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.smul_apply,
-    LinearMap.id_apply, LinearEquiv.coe_toLinearMap]
+  simp [mixedSwapLinearMap]
 
 /-- For an idempotent `ε`, the map `v ↦ (1 - ε) v + ε sⱼ(v)` is an involution. -/
 private theorem involutive_mixedSwapLinearMap (j : Fin n) {ε : R} (hε : IsIdempotentElem ε) :
@@ -457,9 +455,8 @@ private theorem splitEvenForm_mixedSwapLinearMap (j : Fin n) {ε : R} (hε : IsI
     (v : V) : q (mixedSwapLinearMap j ε v) = q v := by
   have hq : q ((splitEvenSwap R j : V ≃ₗ[R] V) v) = q v :=
     QuadraticMap.mem_orthogonalGroup_iff.mp (splitEvenSwap R j).property v
-  rw [mixedSwapLinearMap_apply, QuadraticMap.map_add (q : V → R), QuadraticMap.map_smul,
-    QuadraticMap.map_smul, QuadraticMap.polar_smul_left, QuadraticMap.polar_smul_right, hq,
-    smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
+  simp only [mixedSwapLinearMap_apply, QuadraticMap.map_add, QuadraticMap.map_smul,
+    QuadraticMap.polar_smul_left, QuadraticMap.polar_smul_right, hq, smul_eq_mul]
   linear_combination (2 * q v - QuadraticMap.polar q v ((splitEvenSwap R j : V ≃ₗ[R] V) v)) *
     hε.eq
 

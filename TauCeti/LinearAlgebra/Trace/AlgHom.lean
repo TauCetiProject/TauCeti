@@ -89,14 +89,13 @@ theorem trace_apply_end {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module
   classical
   by_cases H : ∃ s : Finset M, Nonempty (Module.Basis s R M)
   swap
-  · rw [LinearMap.trace, dite_eq_right H, LinearMap.zero_apply, LinearMap.zero_apply]
+  · simp [LinearMap.trace, H]
   obtain ⟨s, ⟨b⟩⟩ := H
   let e := LinearMap.toMatrixAlgEquiv b
   have hb (f : Module.End R M) : LinearMap.toMatrix b b f = e f :=
     Matrix.ext fun i j ↦ by rw [LinearMap.toMatrix_apply, LinearMap.toMatrixAlgEquiv_apply]
   have h := trace_apply_matrix ((e : Module.End R M →ₐ[R] _).comp (σ.comp e.symm)) (e f)
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
-    AlgEquiv.symm_apply_apply] at h
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_apply] at h
   rw [LinearMap.trace_eq_matrix_trace R b, LinearMap.trace_eq_matrix_trace R b, hb, hb, h]
 
 end AlgHom

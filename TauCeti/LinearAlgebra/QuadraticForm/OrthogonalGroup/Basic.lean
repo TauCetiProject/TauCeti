@@ -450,18 +450,13 @@ self-isometries. -/
 theorem orthogonalGroupEquivIsometryEquiv_mul (f g : orthogonalGroup Q) :
     orthogonalGroupEquivIsometryEquiv Q (f * g) =
       (orthogonalGroupEquivIsometryEquiv Q g).trans (orthogonalGroupEquivIsometryEquiv Q f) :=
-  DFunLike.ext _ _ fun m ↦ by
-    rw [coe_orthogonalGroupEquivIsometryEquiv, IsometryEquiv.trans_apply,
-      coe_orthogonalGroupEquivIsometryEquiv, coe_orthogonalGroupEquivIsometryEquiv,
-      TauCeti.QuadraticMap.orthogonalGroup.coe_mul_apply]
+  DFunLike.ext _ _ fun m ↦ by simp [coe_orthogonalGroupEquivIsometryEquiv]
 
 /-- The self-isometry of the identity is the identity isometry. -/
 @[simp]
 theorem orthogonalGroupEquivIsometryEquiv_one :
     orthogonalGroupEquivIsometryEquiv Q 1 = IsometryEquiv.refl Q :=
-  DFunLike.ext _ _ fun m ↦ by
-    rw [coe_orthogonalGroupEquivIsometryEquiv, Subgroup.coe_one, one_apply_eq_self,
-      IsometryEquiv.refl_apply]
+  DFunLike.ext _ _ fun m ↦ by simp [coe_orthogonalGroupEquivIsometryEquiv]
 
 end IsometryEquiv
 

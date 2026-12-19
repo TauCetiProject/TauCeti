@@ -289,8 +289,7 @@ private theorem spinAction_vacuum :
   refine LinearMap.ext fun s ↦ ?_
   induction s using CliffordAlgebra.left_induction with
   | algebraMap r =>
-    rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, ExteriorAlgebra.algebraMap_leftInverse,
-      Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one, map_smul, spinAction_vacuum_one]
+    simp [Algebra.algebraMap_eq_smul_one, spinAction_vacuum_one]
   | add x y hx hy => rw [map_add, hx, hy, map_add]
   | ι_mul x w _ =>
     -- On the left, `w ∧ x` is `ρ w x`, and the vacuum projector kills `w`.

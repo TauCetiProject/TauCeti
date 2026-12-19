@@ -304,8 +304,8 @@ theorem splitDicksonMap_delta_eq_invOf_two_mul [Invertible (2 : A)]
     p.ofConv ((splitDicksonMap R n).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) =
       ⅟2 * (1 - (((pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A p : GL (Fin (2 * n)) A) :
         Matrix (Fin (2 * n)) (Fin (2 * n)) A)).det) := by
-  rw [det_eq_one_sub_two_mul_splitDicksonMap_delta, sub_sub_cancel, ← mul_assoc, invOf_mul_self,
-    one_mul]
+  rw [det_eq_one_sub_two_mul_splitDicksonMap_delta]
+  simp
 
 end Dickson
 
