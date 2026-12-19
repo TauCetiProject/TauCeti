@@ -205,6 +205,11 @@ theorem apply_eq_zero_of_mem_span {B : LinearMap.BilinForm K V} {s t : Set V}
   (Submodule.span_le.mpr fun y hy ↦ Submodule.mem_orthogonalBilin_span.mpr fun x hx ↦
     h x hx y hy : Submodule.span K t ≤ (Submodule.span K s).orthogonalBilin B) hy x hx
 
+/-- Orthogonality to a cyclic submodule can be tested on its generator. -/
+theorem mem_orthogonal_span_singleton_iff {B : LinearMap.BilinForm K V} {x u : V} :
+    u ∈ B.orthogonal (Submodule.span K {x}) ↔ B x u = 0 := by
+  simp [orthogonal, Submodule.mem_orthogonalBilin_span]
+
 /-- A vector is orthogonal to the span of `x` and `y` exactly when it is orthogonal to `x` and to
 `y`. -/
 theorem mem_orthogonal_span_pair_iff {B : LinearMap.BilinForm K V} {x y u : V} :
