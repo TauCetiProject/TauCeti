@@ -37,7 +37,9 @@ formula gives `dim S₂(11, 1) = dim S₂(Γ₀(11)) = 1` and `dim S₂(22, 1) =
   dimension `0` (`newDimension_twentyTwo`).
 
 * At level `27`, the genus formula gives dimensions `0`, `0` and `1` at levels `3`, `9` and `27`.
-  The divisor formula then gives one normalized newform of trivial character
+  The second-difference formula at prime powers
+  (`TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two`)
+  then gives `1 - 2 · 0 + 0 = 1` normalized newform of trivial character
   (`card_newform_twentySeven`).
 
 ## References
@@ -236,8 +238,11 @@ theorem card_newform_twentySeven : Nat.card {f : Newform 27 2 // f.χ = 1} = 1 :
     finrank_cuspForm_three_pow_of_signature (e := 2) (by decide)
   rw [card_newform_eq_newDimension, newDimension_def]
   apply Nat.cast_injective (R := ℤ)
-  have h := natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow (p := 3) 1 2
+  have h := natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two
+    Nat.prime_three 1 2
   refine h.trans ?_
+  -- Match the three genus calculations above. The powers reduce to numerals, and the
+  -- subgroup coercion in those calculations unfolds to the explicit map along `mapGL ℝ`.
   change (finrank ℂ (CuspForm (Gamma0 27) 2) : ℤ) -
     2 * finrank ℂ (CuspForm (Gamma0 9) 2) + finrank ℂ (CuspForm (Gamma0 3) 2) = _
   norm_num [h₃, h₉, h₂₇]
