@@ -36,8 +36,6 @@ coefficients.
   `Polynomial.norm_eval_le_add_one_mul_supNorm_mul`: its form in terms of the sup norm.
 * `Polynomial.norm_eval_le_add_one_mul_mul_pow`: the evaluation bound `(n + 1) c Aⁿ` on the disc
   of radius `A` under the homogeneous coefficient bounds `‖cᵢ‖ ≤ c Aⁿ⁻ⁱ`.
-* `Polynomial.Monic.norm_eval_sub_eval_le`: the difference of the values of two monic polynomials
-  of the same degree is bounded by the differences of their lower coefficients.
 * `Polynomial.l1Norm_comp_le` and `Polynomial.l1Norm_comp_X_add_C_le`: the composition and
   translation bounds.
 * `Polynomial.l1Norm_hasseDeriv_le` and `Polynomial.l1Norm_hasseDeriv_le_pow`: Hasse derivative
@@ -339,26 +337,6 @@ theorem norm_eval_le_add_one_mul_mul_pow {P : R[X]} {n : ℕ} (hP : P.natDegree 
         _ = c * A ^ n := by rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hi]
     _ = (n + 1) * c * A ^ n := by
       rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_succ, mul_assoc]
-
-/-- **The values of two monic polynomials of the same degree.** For monic `f` and `g` of degree `n`
-and every `x`, `‖g (x) - f (x)‖ ≤ ∑_{i < n} ‖g_i - f_i‖ ‖x‖ ^ i`: the leading coefficients
-cancel. -/
-theorem Monic.norm_eval_sub_eval_le {f g : R[X]} (hf : f.Monic) (hg : g.Monic)
-    (hdeg : g.natDegree = f.natDegree) (x : R) :
-    ‖g.eval x - f.eval x‖ ≤
-      ∑ i ∈ Finset.range f.natDegree, ‖g.coeff i - f.coeff i‖ * ‖x‖ ^ i := by
-  -- Expand both values over `range (n + 1)`; the leading terms are both `x ^ n` and cancel.
-  have hg₁ : g.coeff f.natDegree = 1 := hdeg ▸ hg.coeff_natDegree
-  have hsum : g.eval x - f.eval x =
-      ∑ i ∈ Finset.range f.natDegree, (g.coeff i - f.coeff i) * x ^ i := by
-    rw [eval_eq_sum_range' (n := f.natDegree + 1) (by omega),
-      eval_eq_sum_range' (n := f.natDegree + 1) (by omega)]
-    simp [Finset.sum_range_succ, hg₁, hf.coeff_natDegree, sub_mul]
-  rw [hsum]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rcases i.eq_zero_or_pos with rfl | hi
-  · simp
-  · exact (norm_mul_le _ _).trans (by gcongr; exact norm_pow_le' x hi)
 
 /-- Taking a positive power raises the coefficient l¹-norm by at most the same power. -/
 theorem l1Norm_pow_le_of_ne_zero (P : R[X]) {n : ℕ} (hn : n ≠ 0) :

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
-import TauCeti.Analysis.Polynomial.L1Norm
+public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Analysis.Normed.Field.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Analysis.Polynomial.SimpleRoots.Basic
 
 /-!
 # Simple roots move Lipschitz continuously
@@ -17,21 +19,13 @@ perturbation of size `η` of the coefficients of a polynomial of degree `n`, the
 most a constant times `η ^ (1 / n)` (`Polynomial.Monic.rel_roots_norm_sub_le`), and a root of
 multiplicity `k` can split into roots at distance of order `η ^ (1 / k)`, as `X ^ 2 - η` shows for
 `k = 2`. A **simple** root moves linearly. This file proves this in a quantitative form over a
-proper algebraically closed normed field, `ℂ` being the case of interest.
+complete nontrivially normed field, `ℂ` being the case of interest.
 
-Let `w₀` be a simple root of a monic polynomial `f`. Continuity of roots matches the roots of every
-monic `g` of the same degree with coefficients close to those of `f` with the roots of `f`, matched
-roots being closer than a fixed `ε`. Choose `ε` at most half the distance from `w₀` to the other
-roots of `f`. Then exactly one root `w` of `g` is matched with `w₀`, and the other roots of `g` stay
-at distance more than `ε` from `w₀`. Writing `g (w₀)` as the product of the differences of `w₀` with
-the roots of `g` gives `‖w - w₀‖ ε ^ (n - 1) ≤ ‖g (w₀)‖`, so
-
-`‖w - w₀‖ ≤ C ‖g (w₀)‖`
-
-(`Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul_norm_eval`). Since `f (w₀) = 0`,
-the value `g (w₀)` is bounded by the defects of the coefficients
-(`Polynomial.Monic.norm_eval_sub_eval_le`), so a root of `g` lies within `C η` of `w₀` when the
-coefficients of `g` are within `η` of those of `f`
+Let `w₀` be a simple root of a monic polynomial `f` of degree `n`. By the implicit function theorem
+(`TauCeti.Polynomial.exists_analyticAt_isRoot_monicOfCoeff`), a root of the monic polynomial with
+lower coefficients `c` is given near the coefficients of `f` by a function of `c` that is analytic,
+hence locally Lipschitz. So a root of `g` lies within `C η` of `w₀` when `g` is monic of degree `n`
+with coefficients within `η` of those of `f`
 (`Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`). For a family `x ↦ F x` of
 monic polynomials whose coefficients are `L`-Lipschitz at `x₀`, a simple root of `F x₀` is thus
 tracked by a root of `F x` at distance at most `C' dist x x₀` for `x` near `x₀`, for some constant
@@ -44,18 +38,11 @@ holds: `X ^ 2 - x` has roots `± √x`.
 
 ## Main results
 
-* `Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul_norm_eval`: near a monic
-  polynomial with a simple root `w₀`, every monic polynomial `g` of the same degree has a root
-  within `C ‖g (w₀)‖` of `w₀`.
-* `Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`: the same with `C η` for
-  coefficients within `η` of those of `f`.
+* `Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`: near a monic polynomial with a
+  simple root `w₀`, every monic polynomial of the same degree with coefficients within `η` has a
+  root within `C η` of `w₀`.
 * `Polynomial.exists_forall_exists_mem_roots_norm_sub_le_mul_dist`: a simple root of a family of
   monic polynomials with coefficients Lipschitz at a point moves Lipschitz continuously.
-
-## References
-
-* A. M. Ostrowski, *Solution of Equations in Euclidean and Banach Spaces*, Academic Press, 1973,
-  Appendix A.
 -/
 
 public section
@@ -64,82 +51,40 @@ open Filter Metric Topology
 
 namespace Polynomial
 
-variable {K : Type*} [NormedField K] [IsAlgClosed K] [ProperSpace K]
-
-/-- **A simple root has a nearby root of every nearby monic polynomial, at a distance linear in
-the value there.** Let `w₀` be a simple root of a monic polynomial `f`. There are `δ > 0` and
-`C ≥ 0` such that every monic polynomial `g` of the degree of `f` whose lower coefficients are
-`δ`-close to those of `f` has a root `w` with `‖w - w₀‖ ≤ C ‖g (w₀)‖`. -/
-theorem Monic.exists_forall_exists_mem_roots_norm_sub_le_mul_norm_eval {f : K[X]} (hf : f.Monic)
-    {w₀ : K} (hw₀ : f.rootMultiplicity w₀ = 1) :
-    ∃ δ > 0, ∃ C : ℝ, 0 ≤ C ∧ ∀ g : K[X], g.Monic → g.natDegree = f.natDegree →
-      (∀ i < f.natDegree, ‖g.coeff i - f.coeff i‖ < δ) →
-      ∃ w ∈ g.roots, ‖w - w₀‖ ≤ C * ‖g.eval w₀‖ := by
-  classical
-  -- The root multiset of `f` is `w₀ ::ₘ t`, with `w₀ ∉ t` since `w₀` is simple.
-  have hcount : f.roots.count w₀ = 1 := by rw [count_roots, hw₀]
-  obtain ⟨t, ht⟩ := Multiset.exists_cons_of_mem (Multiset.count_pos.1 (hcount ▸ one_pos))
-  have hwt : w₀ ∉ t := by
-    rw [ht, Multiset.count_cons_self, add_eq_right] at hcount
-    exact Multiset.count_eq_zero.1 hcount
-  -- Choose `ε > 0` at most half the distance from `w₀` to the other roots of `f`.
-  have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ z ∈ t, 2 * ε ≤ ‖z - w₀‖ := by
-    refine (t.toFinset.eventually_all.2 fun z hz ↦ ?_).filter_mono nhdsWithin_le_nhds |>.mono
-      fun ε h z hz ↦ h z (Multiset.mem_toFinset.2 hz)
-    have hpos : 0 < ‖z - w₀‖ :=
-      norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hwt (h ▸ Multiset.mem_toFinset.1 hz))
-    exact ((continuous_const_mul 2).tendsto 0).eventually_le_const (by simpa using hpos)
-  obtain ⟨ε, hεt, hε⟩ := (hev.and self_mem_nhdsWithin).exists
-  obtain ⟨δ, hδ, hrel⟩ := hf.exists_rel_roots_norm_sub_lt hε
-  refine ⟨δ, hδ, (ε ^ Multiset.card t)⁻¹, by positivity, fun g hg hdeg hcoeff ↦ ?_⟩
-  -- Continuity of roots matches `w₀` with a root `w` of `g` and `t` with the other roots `t'`.
-  obtain ⟨w, t', -, htt', hg'⟩ := Multiset.rel_cons_left.1 (ht ▸ hrel g hg hdeg hcoeff)
-  refine ⟨w, hg' ▸ Multiset.mem_cons_self w t', ?_⟩
-  -- The other roots of `g` stay at distance more than `ε` from `w₀`.
-  have hfar : ∀ v ∈ t', ε ≤ ‖w₀ - v‖ := fun v hv ↦ by
-    obtain ⟨z, hz, hzv⟩ := Multiset.exists_mem_of_rel_of_mem (Multiset.rel_flip.2 htt') hv
-    have h₁ := hεt z hz
-    have h₂ : ‖z - w₀‖ ≤ ‖z - v‖ + ‖v - w₀‖ := norm_sub_le_norm_sub_add_norm_sub z v w₀
-    have h₃ : ‖z - v‖ < ε := hzv
-    have h₄ : ‖v - w₀‖ = ‖w₀ - v‖ := norm_sub_rev v w₀
-    linarith
-  -- Hence `‖w₀ - w‖ ε ^ (n - 1) ≤ ‖g (w₀)‖`.
-  have hprod : ε ^ Multiset.card t ≤ (t'.map fun v ↦ ‖w₀ - v‖).prod := by
-    rw [Multiset.card_eq_card_of_rel htt']
-    calc ε ^ Multiset.card t' = (t'.map fun _ ↦ ε).prod := by
-          rw [Multiset.map_const', Multiset.prod_replicate]
-      _ ≤ (t'.map fun v ↦ ‖w₀ - v‖).prod :=
-          Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ (hε : 0 < ε).le) hfar
-  have heval : ‖w₀ - w‖ * (t'.map fun v ↦ ‖w₀ - v‖).prod = ‖g.eval w₀‖ := by
-    rw [(IsAlgClosed.splits g).eval_eq_prod_roots_of_monic hg, hg', Multiset.map_cons,
-      Multiset.prod_cons, norm_mul, Multiset.norm_prod_map]
-  have hεpos : 0 < ε ^ Multiset.card t := pow_pos hε _
-  rw [norm_sub_rev, le_inv_mul_iff₀' hεpos]
-  calc ‖w₀ - w‖ * ε ^ Multiset.card t ≤ ‖w₀ - w‖ * (t'.map fun v ↦ ‖w₀ - v‖).prod := by gcongr
-    _ = ‖g.eval w₀‖ := heval
+variable {K : Type*} [NontriviallyNormedField K] [CompleteSpace K]
 
 /-- **A simple root moves linearly with the coefficients.** Let `w₀` be a simple root of a monic
-polynomial `f` of degree `n`. There are `δ > 0` and `C ≥ 0` such that, for `0 ≤ η < δ`, every monic
+polynomial `f` of degree `n`. There are `δ > 0` and `C ≥ 0` such that, for `η < δ`, every monic
 polynomial `g` of degree `n` with `‖g_i - f_i‖ ≤ η` for `i < n` has a root within `C η` of `w₀`. -/
 theorem Monic.exists_forall_exists_mem_roots_norm_sub_le_mul {f : K[X]} (hf : f.Monic) {w₀ : K}
     (hw₀ : f.rootMultiplicity w₀ = 1) :
     ∃ δ > 0, ∃ C : ℝ, 0 ≤ C ∧ ∀ g : K[X], g.Monic → g.natDegree = f.natDegree → ∀ η < δ,
       (∀ i < f.natDegree, ‖g.coeff i - f.coeff i‖ ≤ η) → ∃ w ∈ g.roots, ‖w - w₀‖ ≤ C * η := by
-  obtain ⟨δ, hδ, C, hC, h⟩ := hf.exists_forall_exists_mem_roots_norm_sub_le_mul_norm_eval hw₀
-  have hroot : f.eval w₀ = 0 := (rootMultiplicity_pos (hf.ne_zero)).1 (hw₀ ▸ one_pos)
-  set S := ∑ i ∈ Finset.range f.natDegree, ‖w₀‖ ^ i
-  refine ⟨δ, hδ, C * S, by positivity, fun g hg hdeg η hη hcoeff ↦ ?_⟩
-  obtain ⟨w, hw, hww⟩ := h g hg hdeg fun i hi ↦ (hcoeff i hi).trans_lt hη
-  refine ⟨w, hw, hww.trans ?_⟩
-  have hval : ‖g.eval w₀‖ ≤ η * S := by
-    calc ‖g.eval w₀‖ = ‖g.eval w₀ - f.eval w₀‖ := by rw [hroot, sub_zero]
-      _ ≤ ∑ i ∈ Finset.range f.natDegree, ‖g.coeff i - f.coeff i‖ * ‖w₀‖ ^ i :=
-          hf.norm_eval_sub_eval_le hg hdeg w₀
-      _ ≤ ∑ i ∈ Finset.range f.natDegree, η * ‖w₀‖ ^ i :=
-          Finset.sum_le_sum fun i hi ↦ by gcongr; exact hcoeff i (Finset.mem_range.1 hi)
-      _ = η * S := by rw [Finset.mul_sum]
-  calc C * ‖g.eval w₀‖ ≤ C * (η * S) := by gcongr
-    _ = C * S * η := by ring
+  -- `w₀` is a root of `f` at which the derivative does not vanish.
+  have hroot : f.IsRoot w₀ := (rootMultiplicity_pos hf.ne_zero).1 (hw₀ ▸ one_pos)
+  have hsimple : (derivative f).eval w₀ ≠ 0 := fun h ↦ by
+    have := (one_lt_rootMultiplicity_iff_isRoot hf.ne_zero).2 ⟨hroot, h⟩
+    omega
+  -- `f` has positive degree, since it has a root.
+  have hn : 0 < f.natDegree := hf.natDegree_pos.2 fun h ↦ by simp [h] at hroot
+  -- The root `ψ c` of the monic polynomial with lower coefficients `c` is analytic at the
+  -- coefficients of `f`, hence Lipschitz on a ball around them.
+  set c₀ : Fin f.natDegree → K := fun i ↦ f.coeff i
+  have hc₀ : TauCeti.Polynomial.monicOfCoeff c₀ = f := TauCeti.Polynomial.monicOfCoeff_coeff hf rfl
+  obtain ⟨ψ, hψ₀, hψa, hψr⟩ := TauCeti.Polynomial.exists_analyticAt_isRoot_monicOfCoeff
+    (c₀ := c₀) (by rwa [hc₀]) (by rwa [hc₀])
+  obtain ⟨C, s, hs, hψL⟩ := hψa.hasStrictFDerivAt.exists_lipschitzOnWith
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem hs hψr)
+  refine ⟨δ, hδ, C, C.coe_nonneg, fun g hg hdeg η hη hcoeff ↦ ?_⟩
+  set c : Fin f.natDegree → K := fun i ↦ g.coeff i
+  have hc : TauCeti.Polynomial.monicOfCoeff c = g := TauCeti.Polynomial.monicOfCoeff_coeff hg hdeg
+  -- The coefficient tuple of `g` is within `η` of that of `f`.
+  have hcη : ‖c - c₀‖ ≤ η :=
+    (pi_norm_le_iff_of_nonneg ((norm_nonneg _).trans (hcoeff 0 hn))).2 fun i ↦ hcoeff i i.isLt
+  obtain ⟨hcs, hcr⟩ := hball (mem_ball_iff_norm.2 (hcη.trans_lt hη))
+  refine ⟨ψ c, (mem_roots hg.ne_zero).2 (hc ▸ hcr), ?_⟩
+  rw [← hψ₀]
+  exact (hψL.norm_sub_le hcs (mem_of_mem_nhds hs)).trans (by gcongr)
 
 /-- **A simple root of a family with Lipschitz coefficients moves Lipschitz continuously.** Let
 `F x` be polynomials, indexed by a pseudometric space, that near `x₀` are monic of the degree of
