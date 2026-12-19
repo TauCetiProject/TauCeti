@@ -591,24 +591,16 @@ the lattices in `ι → K` that are free over `B`. -/
 noncomputable def quotientEquivFree :
     GL ι K ⧸ (GeneralLinearGroup.map (algebraMap B K)).range ≃
       {Λ : ProjectiveLattice B K (ι → K) // Module.Free B Λ.toSubmodule} :=
-  Equiv.ofBijective
-    (Quotient.lift (fun g ↦ ⟨g • standard B K ι, (exists_GL_smul_standard_eq_iff S _).mp ⟨g, rfl⟩⟩)
-      fun _ _ h ↦ Subtype.ext (smul_standard_eq_smul_standard_iff.mpr
-        (QuotientGroup.leftRel_apply.mp h)))
-    ⟨fun q q' h ↦ by
-      induction q using QuotientGroup.induction_on with | H g =>
-      induction q' using QuotientGroup.induction_on with | H g' =>
-      exact QuotientGroup.eq.mpr (smul_standard_eq_smul_standard_iff.mp (congrArg Subtype.val h)),
-    fun Λ ↦ by
-      obtain ⟨g, hg⟩ := (exists_GL_smul_standard_eq_iff S Λ.val).mpr Λ.property
-      exact ⟨g, Subtype.ext hg⟩⟩
+  (Subgroup.quotientEquivOfEq (stabilizer_standard (B := B) (K := K) (ι := ι)).symm).trans
+    ((MulAction.orbitEquivQuotientStabilizer _ (standard B K ι)).symm.trans
+      (Equiv.subtypeEquivRight fun Λ ↦ exists_GL_smul_standard_eq_iff S Λ))
 
 /-- The free lattice of the coset of `g` is `g • standard`. -/
 @[simp]
 theorem coe_quotientEquivFree_mk (g : GL ι K) :
     (quotientEquivFree S (g : GL ι K ⧸ (GeneralLinearGroup.map (algebraMap B K)).range) :
       ProjectiveLattice B K (ι → K)) = g • standard B K ι :=
-  (rfl)
+  MulAction.orbitEquivQuotientStabilizer_symm_apply _ _ g
 
 /-- **Transitivity on lattices over a local ring.** When `B` is local, `K` a localization of `B`
 and `B → K` injective, every lattice in `ι → K` is the image of the standard lattice under some
