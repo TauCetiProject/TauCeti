@@ -223,6 +223,8 @@ theorem doubleDualTrace_rightAdjointMate_fourthDual_tensorObj {X Y : C}
     erw [Functor.Monoidal.δ_μ_assoc]
     rfl
   rw [doubleDualTrace_rightAdjointMate_comp_fourthDual_δ]
+  -- Fold q into the partial-trace expression; its explicit type identifies the
+  -- double-dual functor carriers with the iterated right duals in the statement.
   change doubleDualTrace ((hᘁᘁ ≫ δ D ((Xᘁ : C)ᘁ) ((Yᘁ : C)ᘁ) ≫ (a ⊗ₘ b))ᘁ) =
     doubleDualTrace (((λ_ ((Yᘁ : C)ᘁ)).inv ≫
       η_ (Xᘁ : C) ((Xᘁ : C)ᘁ) ▷ ((Yᘁ : C)ᘁ) ≫

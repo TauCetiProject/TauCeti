@@ -558,11 +558,15 @@ theorem squaredNorm_rightAdjointMate_symm
 @[simp] theorem doubleDualTrace_doubleRightDualFunctor_ε
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C] :
     doubleDualTrace (ε (doubleRightDualFunctor C)) = 𝟙 (𝟙_ C) := by
-  erw [doubleDualTrace_def, doubleRightDualFunctor_ε, comp_whiskerRight,
-    Category.assoc, ExactPairing.rightMate_comp_evaluation,
+  -- The double-dual functor unit has an opaque functor-object codomain. Unfold
+  -- the trace and unit map at their concrete iterated-dual carrier before pairing.
+  erw [doubleDualTrace_def, doubleRightDualFunctor_ε]
+  -- Move the right mate across evaluation and cancel the chosen right-dual transport.
+  erw [comp_whiskerRight, Category.assoc, ExactPairing.rightMate_comp_evaluation,
     ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
-    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom,
-    ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
+    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom]
+  -- The remaining coevaluation/evaluation are the canonical unit pairing.
+  erw [ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
 
 /-- The mate of the inverse unit comparison also has unit trace. -/
 @[simp] theorem doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_η
@@ -570,8 +574,11 @@ theorem squaredNorm_rightAdjointMate_symm
     doubleDualTrace (@rightAdjointMate C _ _ _ _
       (RightRigidCategory.rightDual _) (RightRigidCategory.rightDual _)
       (η (doubleRightDualFunctor C))) = 𝟙 (𝟙_ C) := by
-  erw [doubleDualTrace_rightAdjointMate, doubleRightDualFunctor_η,
-    MonoidalCategory.whiskerLeft_comp, ← Category.assoc, ← Category.assoc,
+  -- The mate uses the explicitly selected RightRigidCategory dual instances.
+  -- Expand its trace and the inverse unit comparison at the concrete carrier.
+  erw [doubleDualTrace_rightAdjointMate, doubleRightDualFunctor_η]
+  -- Move coevaluation through the right mate, then cancel the chosen dual transport.
+  erw [MonoidalCategory.whiskerLeft_comp, ← Category.assoc, ← Category.assoc,
     ExactPairing.coevaluation_comp_rightMate, Category.assoc, Category.assoc,
     ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
     ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom,

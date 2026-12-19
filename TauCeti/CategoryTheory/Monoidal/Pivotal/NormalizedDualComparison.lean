@@ -5,7 +5,9 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Semisimple.ScalarComparisons
+public import TauCeti.CategoryTheory.Semisimple.SimpleRepresentatives
+public import TauCeti.CategoryTheory.Pi.NatTransSplitSimple
+public import TauCeti.CategoryTheory.Semisimple.DualBasis
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.SquaredNorm
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 
@@ -41,19 +43,34 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
 
 /-- The normalized isomorphisms on simple classes extend to the whole category. -/
 noncomputable def normalizedDoubleDualNatIso : 𝟭 C ≅ doubleRightDualFunctor C :=
-  extendSimpleClassesIso k (fun S ↦ normalizedDoubleDualIso k S.repr)
+  extendRepresentativeIso (SimpleClasses.repr (C := C)) SimpleClasses.classOf
+    (fun S _ ↦ (SimpleClasses.classOfReprIso S).symm)
+    (fun S ↦ normalizedDoubleDualIso k S.repr) (by
+      -- The existing split-simple API includes automatic naturality. Use its
+      -- singleton-product form, then retain the additive representative extension.
+      let _ := CategoryTheory.Abelian.hasFiniteBiproducts (C := C)
+      let _ : (Pi.eval (fun _ : Unit ↦ C) ()).Multilinear k :=
+        { map_update_add := by intros; simp [Pi.eval]
+          map_update_smul := by intros; simp [Pi.eval] }
+      intro S T f
+      exact IsSplitSimpleFamily.map_comp_eq_comp_map
+        (Φ := Pi.eval (fun _ : Unit ↦ C) ())
+        (Ψ := Pi.eval (fun _ : Unit ↦ C) () ⋙ doubleRightDualFunctor C)
+        (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
+        (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).hom)
+        (s := fun _ ↦ S) (t := fun _ ↦ T) (fun _ ↦ f))
 
 /-- On each chosen simple representative the comparison has the prescribed normalization. -/
 theorem normalizedDoubleDualNatIso_hom_app (S : SimpleClasses C) :
     (normalizedDoubleDualNatIso k (C := C)).hom.app S.repr =
       (normalizedDoubleDualIso k S.repr).hom := by
-  apply extendSimpleClassesIso_hom_app
+  apply extendRepresentativeIso_hom_app
 
 /-- On each chosen representative the inverse is the normalized inverse. -/
 theorem normalizedDoubleDualNatIso_inv_app (S : SimpleClasses C) :
     (normalizedDoubleDualNatIso k (C := C)).inv.app S.repr =
       (normalizedDoubleDualIso k S.repr).inv := by
-  apply extendSimpleClassesIso_inv_app
+  apply extendRepresentativeIso_inv_app
 
 /-- Closing the mate of an inverse component at any simple object gives the identity. -/
 theorem doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_app
@@ -220,7 +237,7 @@ theorem normalizedDoubleDualNatIso_rightDual_trace_compatibility (X : C) [Simple
 theorem normalizedDoubleDualNatIso_hom_app_unit :
     (normalizedDoubleDualNatIso k (C := C)).hom.app (𝟙_ C) =
       ε (doubleRightDualFunctor C) := by
-  rw [normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualIso_unit]
-  rfl
+  rw [normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualIso_unit,
+    Functor.Monoidal.εIso_hom]
 
 end TauCeti

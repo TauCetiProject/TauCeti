@@ -17,8 +17,9 @@ to the normalized double-dual comparison. On simple objects its inverse balances
 double-dual traces. These equations on simple representatives determine the whole natural
 isomorphism uniquely. Forward components satisfy scalar and unitor forms of the trace equation
 for any simple-object double-dual comparison. The inverse trace equation extends to every
-object by finite semisimple decomposition. Its unit component is the fourth-dual unit comparison;
-monoidality is not asserted.
+object by finite semisimple decomposition. Both forward and inverse equations extend to every object. Its unit component is
+the fourth-dual unit comparison. The tensor candidate satisfies the universal trace
+equation exactly when the comparison is monoidal; monoidality is not assumed.
 The trace equations on all objects characterize each inverse component among arbitrary
 comparison morphisms, and the whole inverse among natural transformations, without assuming
 that the candidate maps are invertible.
@@ -302,6 +303,8 @@ theorem traceBalancedFourthDualNatIso_hom_app_eq_of_trace (X : C) [Simple X]
   have he : doubleDualTrace e = 𝟙 (𝟙_ C) :=
     doubleDualTrace_doubleRightDualFunctor_ε (C := C)
   have hi : doubleDualTrace (rightAdjointMate i) = 𝟙 (𝟙_ C) := by
+    -- Identify the local unit inverse and the chosen RightRigidCategory dual instances
+    -- with those in the public unit-trace lemma.
     change doubleDualTrace (@rightAdjointMate C _ _ _ _
       (RightRigidCategory.rightDual _) (RightRigidCategory.rightDual _)
       (η (doubleRightDualFunctor C))) = 𝟙 (𝟙_ C)
@@ -309,8 +312,11 @@ theorem traceBalancedFourthDualNatIso_hom_app_eq_of_trace (X : C) [Simple X]
   obtain ⟨r, hr⟩ := exists_eq_smul_hom_of_simple k
     (Functor.Monoidal.εIso (doubleRightDualFunctor C)) f
   have hf : f = r • e := hr
+  -- The composite functor objects differ definitionally from the iterated duals.
+  -- Expand its unit inverse and the double-dual map at that concrete carrier.
   erw [hf, Functor.Monoidal.εIso_inv, Functor.OplaxMonoidal.comp_η,
     doubleRightDualFunctor_map]
+  -- Fold the typed local unit maps e and i after the composite map expansion.
   change doubleDualTrace (((r • e)ᘁᘁ ≫ iᘁᘁ ≫ i)ᘁ) = doubleDualTrace (r • e)
   simp only [rightAdjointMate_smul, Linear.smul_comp, ← Category.assoc,
     ← comp_rightAdjointMate, hei, rightAdjointMate_id, Category.id_comp,
@@ -320,8 +326,8 @@ theorem traceBalancedFourthDualNatIso_hom_app_eq_of_trace (X : C) [Simple X]
 theorem traceBalancedFourthDualNatIso_hom_app_unit :
     (traceBalancedFourthDualNatIso k (C := C)).hom.app (𝟙_ C) =
       ε (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) := by
-  rw [traceBalancedFourthDualNatIso_hom_app_simple, traceBalancedFourthDualIso_unit]
-  rfl
+  rw [traceBalancedFourthDualNatIso_hom_app_simple, traceBalancedFourthDualIso_unit,
+    Functor.Monoidal.εIso_hom]
 
 /-- The inverse trace equation determines the fourth-dual inverse component on every
 object, even among comparison morphisms that are not assumed to be isomorphisms. -/
@@ -469,6 +475,8 @@ theorem traceBalancedFourthDualNatIso_isMonoidal_iff_trace :
     let c : T.obj (X ⊗ Y) ⟶ X ⊗ Y := R.inv.app (X ⊗ Y)
     let r : T.obj X ⊗ T.obj Y ⟶ X ⊗ Y := R.inv.app X ⊗ₘ R.inv.app Y
     have ht := hi.tensor X Y
+    -- Expand the inverse monoidal tensor field and the identity functor tensorator;
+    -- c and r retain the composite functor carriers.
     change μ T X Y ≫ c = r ≫ 𝟙 (X ⊗ Y) at ht
     rw [Category.comp_id] at ht
     have hc := congrArg (fun z ↦ δ T X Y ≫ z) ht
@@ -479,17 +487,23 @@ theorem traceBalancedFourthDualNatIso_isMonoidal_iff_trace :
       (traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace k X Y).mpr (hh X Y)
     have hi : NatTrans.IsMonoidal R.inv :=
       { unit := by
+          -- The inverse monoidal unit field has the composite functor unit map.
           change ε T ≫ R.inv.app (𝟙_ C) = 𝟙 (𝟙_ C)
           rw [← traceBalancedFourthDualNatIso_hom_app_unit k, Iso.hom_inv_id_app]
-          rfl
+          -- The identity functor unit map is the identity of the monoidal unit.
+          exact (Functor.LaxMonoidal.id_ε (C := C)).symm
         tensor := fun X Y ↦ by
           let c : T.obj (X ⊗ Y) ⟶ X ⊗ Y := R.inv.app (X ⊗ Y)
           let r : T.obj X ⊗ T.obj Y ⟶ X ⊗ Y := R.inv.app X ⊗ₘ R.inv.app Y
           have hc : c = δ T X Y ≫ r := ht X Y
+          -- Expand the tensor field using the composite tensorator and identity
+          -- tensorator, while keeping c and r at their typed functor carriers.
           change μ T X Y ≫ c = r ≫ 𝟙 (X ⊗ Y)
           rw [Category.comp_id, hc, ← Category.assoc, Functor.Monoidal.μ_δ,
             Category.id_comp] }
-    have hs : NatTrans.IsMonoidal R.symm.hom := hi
+    -- Apply Mathlib's monoidality-of-inverse instance to the symmetric isomorphism:
+    -- its hom is R.inv and its inverse is R.hom.
+    let _ : NatTrans.IsMonoidal R.symm.hom := hi
     exact inferInstanceAs (NatTrans.IsMonoidal R.symm.inv)
 
 end TauCeti
