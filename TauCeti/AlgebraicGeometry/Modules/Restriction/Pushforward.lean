@@ -110,9 +110,10 @@ lemma restrictFunctorComp_inv_app_comp_restrictFunctor_map_pushforwardRestrictio
 inclusion of their composite, using the canonical identifications of the restrictions. -/
 theorem restrictAdjunction_homEquiv_symm_comp_pushforward_map
     {W U X : Scheme.{u}} {i : W ⟶ U} {j : U ⟶ X} {k : W ⟶ X} (w : i ≫ j = k)
-    [IsOpenImmersion i] [IsOpenImmersion j] [IsOpenImmersion k]
+    [IsOpenImmersion i] [IsOpenImmersion j]
     {L : X.Modules} {M : U.Modules} {N : W.Modules}
     (x : L ⟶ (pushforward j).obj M) (y : M ⟶ (pushforward i).obj N) :
+    letI : IsOpenImmersion k := w ▸ inferInstanceAs (IsOpenImmersion (i ≫ j))
     (restrictFunctorCongr w).hom.app L ≫
         ((restrictAdjunction k).homEquiv _ _).symm
           (x ≫ (pushforward j).map y ≫
@@ -120,6 +121,8 @@ theorem restrictAdjunction_homEquiv_symm_comp_pushforward_map
       (restrictFunctorComp i j).hom.app L ≫
         (restrictFunctor i).map (((restrictAdjunction j).homEquiv _ _).symm x) ≫
           ((restrictAdjunction i).homEquiv _ _).symm y := by
+  dsimp only
+  haveI : IsOpenImmersion k := w ▸ inferInstanceAs (IsOpenImmersion (i ≫ j))
   let y' := ((restrictAdjunction i).homEquiv _ _).symm y
   let e := (pushforwardComp i j).hom ≫ (pushforwardCongr w).hom
   have hy : y = (restrictAdjunction i).homEquiv _ _ y' := (Equiv.apply_symm_apply _ _).symm
