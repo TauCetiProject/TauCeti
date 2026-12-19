@@ -72,7 +72,7 @@ private theorem two_le_abs_trace_crossing_commutator
   have habs := Γ.two_le_abs_trace_of_mem_of_isMulTorsionFree hmem
   rw [trace_mul_mul_inv] at habs
   dsimp only [X] at habs
-  rw [trace_commutatorElement_dilation_rotation] at habs
+  rw [trace_commutatorElement_dilation_conj_rotation_dilation] at habs
   exact habs
 
 /-- In a discrete torsion-free subgroup, the hyperbolic sines of the half-lengths of two
