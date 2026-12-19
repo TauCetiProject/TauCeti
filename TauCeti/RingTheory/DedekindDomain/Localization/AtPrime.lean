@@ -36,9 +36,11 @@ valuation `Oᵥ` carries as a discrete valuation ring — Mathlib's
 valuation ring — is the `v`-adic valuation itself. Without that identification a result proved at
 `Oᵥ` cannot be compared with the `v`-adic factorisation of an element of `O`.
 
-The final result localises a product `∏ₖ vₖ ^ aₖ` of powers of distinct height-one primes at one
-of them, retaining only that prime's power. The general comparison of prime-power quotients and
-the corresponding tensor products is in `TauCeti.RingTheory.Localization.AtPrime.Quotient`.
+The final results localise ideals at a nonzero prime `q`. A product `∏ₖ vₖ ^ aₖ` of powers of
+distinct height-one primes localised at one of them retains only that prime's power, and any nonzero
+ideal `I` generates the power of the maximal ideal given by the multiplicity of `q` in `I`. The
+general comparison of prime-power quotients and the corresponding tensor products is in
+`TauCeti.RingTheory.Localization.AtPrime.Quotient`.
 
 ## Main declarations
 
@@ -59,7 +61,9 @@ the corresponding tensor products is in `TauCeti.RingTheory.Localization.AtPrime
 * `IsDedekindDomain.HeightOneSpectrum.valuation_maximalIdeal_localizationAtPrime`:
   the valuation of `Oᵥ` as a discrete valuation ring is the `v`-adic valuation;
 * `Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow`: localising a product of powers of
-  distinct height-one primes at one of them retains only that prime's power.
+  distinct height-one primes at one of them retains only that prime's power;
+* `Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity`: localising a nonzero ideal `I` at a
+  nonzero prime `q` gives the power of the maximal ideal given by the multiplicity of `q` in `I`.
 -/
 
 public section
@@ -225,6 +229,26 @@ theorem _root_.Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow {R : Ty
       IsLocalization.AtPrime.map_eq_top_of_not_le (Localization.AtPrime (P k).asIdeal) hle,
       ← Ideal.one_eq_top, one_pow]
   · simp
+
+/-- **Localising an ideal of a Dedekind domain at a prime reads off its multiplicity**: at a
+nonzero prime `q`, a nonzero ideal `I` generates `𝔪 ^ n` in the localization at `q`, where `n` is
+the multiplicity of `q` in `I`. -/
+theorem _root_.Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity {R : Type*} [CommRing R]
+    [IsDedekindDomain R] {q I : Ideal R} [q.IsPrime] (hq : q ≠ ⊥) (hI : I ≠ ⊥) (T : Type*)
+    [CommRing T] [Algebra R T] [IsLocalization.AtPrime T q] [IsLocalRing T] :
+    I.map (algebraMap R T) = maximalIdeal T ^ multiplicity q I := by
+  set n := multiplicity q I
+  -- Write `I = q ^ n * J` with `J` not contained in `q`; then `J` becomes the unit ideal.
+  obtain ⟨J, hJ⟩ := pow_multiplicity_dvd q I
+  have hfin : FiniteMultiplicity q I :=
+    FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime hq ‹_›) hI
+  have hJq : ¬ J ≤ q := by
+    rw [← Ideal.dvd_iff_le]
+    rintro ⟨K, rfl⟩
+    exact hfin.not_pow_dvd_of_multiplicity_lt (Nat.lt_succ_self n)
+      ⟨K, by rw [pow_succ, mul_assoc, ← hJ]⟩
+  rw [hJ, Ideal.map_mul, Ideal.map_pow, IsLocalization.AtPrime.map_eq_maximalIdeal,
+    IsLocalization.AtPrime.map_eq_top_of_not_le T hJq, Ideal.mul_top]
 
 end IsDedekindDomain.HeightOneSpectrum
 

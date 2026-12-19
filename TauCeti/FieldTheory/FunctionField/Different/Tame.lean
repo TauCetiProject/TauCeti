@@ -45,6 +45,8 @@ the statement.
 * `TauCeti.Place.IsTame` and `TauCeti.Place.IsWild`: tame and wild places, with
   `TauCeti.Place.isTame_iff` and `TauCeti.Place.isWild_iff` unfolding the two predicates into
   their defining residue conditions.
+* `TauCeti.Place.isSeparable_quotient_centerIntegralClosure_iff`: the residue extension of the
+  local model at the centre of `P'` is separable exactly when that of the two places is.
 * `TauCeti.Place.isTame_iff_isSeparable_residueField`: tameness read on the residue fields of
   the two places rather than on the local model.
 * `TauCeti.Place.ramificationIdx_eq_differentExponent_add_one_iff`: **Dedekind's different theorem,
@@ -121,12 +123,15 @@ theorem isTame_iff :
           0 :=
   Iff.rfl
 
-/-- **Tameness read on residue fields**: a place `P'` of `F' / k'` is tame over `F` exactly when
-the residue extension `F'_{P'} / F_P` of the two places is separable and `e(P' ∣ P)` is nonzero in
-`F_P`. -/
-theorem isTame_iff_isSeparable_residueField :
-    IsTame k F P' ↔ Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField ∧
-      ((ramificationIdx F P' : ℕ) : (P'.restrict k F).ResidueField) ≠ 0 := by
+/-- **The residue extension of the local model is the residue extension of the places**: the
+extension `(𝒪'_P ⧸ 𝔓') / (𝒪_P ⧸ 𝔪_P)` of residue rings of the local model at the centre `𝔓'` of
+`P'` is separable exactly when the residue extension `F'_{P'} / F_P` of the two places is. -/
+theorem isSeparable_quotient_centerIntegralClosure_iff :
+    Algebra.IsSeparable
+        (((P'.restrict k F).integers) ⧸ IsLocalRing.maximalIdeal ((P'.restrict k F).integers))
+        (integralClosure ((P'.restrict k F).integers) F' ⧸
+          (centerIntegralClosure k F P').asIdeal) ↔
+      Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
   have hS := algebraMap_mem_integers_of_mem_integralClosure k F P'
   have : (centerIntegralClosure k F P').asIdeal.IsMaximal :=
     (centerIntegralClosure k F P').isPrime.isMaximal (centerIntegralClosure k F P').ne_bot
@@ -155,8 +160,16 @@ theorem isTame_iff_isSeparable_residueField :
     change algebraMap _ _ (IsLocalRing.residue _ r) = _
     rw [IsLocalRing.ResidueField.algebraMap_residue]
     exact congrArg _ (Subtype.ext (by simp [IsScalarTower.algebraMap_apply _ F F']))
+  exact Algebra.IsSeparable.iff_of_equiv_equiv e₀ e he
+
+/-- **Tameness read on residue fields**: a place `P'` of `F' / k'` is tame over `F` exactly when
+the residue extension `F'_{P'} / F_P` of the two places is separable and `e(P' ∣ P)` is nonzero in
+`F_P`. -/
+theorem isTame_iff_isSeparable_residueField :
+    IsTame k F P' ↔ Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField ∧
+      ((ramificationIdx F P' : ℕ) : (P'.restrict k F).ResidueField) ≠ 0 := by
   rw [isTame_iff]
-  exact and_congr (Algebra.IsSeparable.iff_of_equiv_equiv e₀ e he) Iff.rfl
+  exact and_congr (isSeparable_quotient_centerIntegralClosure_iff k F P') Iff.rfl
 
 /-- A place `P'` of `F'` is **wild** over `F` (Stichtenoth, Definition 3.5.4) when it is not tame:
 the residue extension of its local model is inseparable or its ramification index vanishes in the
