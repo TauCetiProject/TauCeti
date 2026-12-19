@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import TauCeti.Probability.PointProcess.Finite.ConfigLaw
 public import TauCeti.Probability.PointProcess.Finite.Gibbs.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.Probability.PointProcess.Finite.ConfigurationBorel
 import TauCeti.Probability.PointProcess.Finite.GNZ
 import TauCeti.Probability.PointProcess.Finite.Poisson.Density
@@ -24,14 +25,17 @@ measurable diagonal, it is the Poisson law of intensity `z μ`, for every energy
 
 Its conditional intensity `gibbsIntensity z β H x ξ` is `z` times the Boltzmann factor of the local
 energy of `ξ` in `x`: it is `z e^{-β (H (x ∪ {ξ}) - H x)}` where `H x < ∞`, and `z` where
-`H x = ⊤`, by the convention `∞ - ∞ = 0`. For a hereditary measurable energy and a window on
-which `μ` has no atoms, in a space with measurable diagonal, the
-**Georgii–Nguyen–Zessin formula**
-`E ∑_{ξ ∈ X} g(ξ, X ∖ {ξ}) = ∫_Λ E[g(ξ, X) gibbsIntensity z β H X ξ] dμ(ξ)`, for all measurable
-`g ≥ 0`, holds for the Gibbs measure. For a non-degenerate such energy on a window of finite mass
-in a standard Borel space, it characterises the Gibbs measure among the laws of random finite
-configurations: a solution is proportional to the measure with density `z^{n(x)} e^{-β H x}`, so
-that `Z` is automatically finite when a solution exists.
+`H x = ⊤`, by the convention `∞ - ∞ = 0`. At a configuration `x` of nonzero weight and a point
+`ξ ∉ x` it is the Papangelou intensity of the weight `z^{n(x)} e^{-β H x}`; elsewhere the two may
+differ. For a hereditary measurable energy and a window on which `μ` has no atoms, in a space with
+measurable diagonal, the **Georgii–Nguyen–Zessin formula**
+`E ∑_{ξ ∈ X} g(ξ, X ∖ {ξ}) = ∫_Λ E[g(ξ, X) gibbsIntensity z β H X ξ] dμ(ξ)`, for all `g ≥ 0`
+measurable on every tuple space, holds for the Gibbs measure. For a non-degenerate such energy on
+a window of finite mass, the formula characterises the Gibbs measure among the probability
+measures on finite configurations: a solution is proportional to the measure with density
+`z^{n(x)} e^{-β H x}`, so that `Z` is finite when a solution exists. In a countably separated
+space this is a characterisation of the laws of random finite configurations, with jointly
+measurable test functions.
 
 ## Main definitions
 
@@ -47,10 +51,13 @@ that `Z` is automatically finite when a solution exists.
 * `TauCeti.Probability.gibbsLaw_zero`: the Poisson case `β = 0`.
 * `TauCeti.Probability.coe_gibbsIntensity`: the conditional intensity is `z` times the Boltzmann
   factor of the local energy.
-* `TauCeti.Probability.papangelou_gibbsWeight`: the Papangelou intensity of
-  `z^{n(x)} e^{-β H x}` is the conditional intensity.
+* `TauCeti.Probability.papangelou_gibbsWeight`: at a configuration of nonzero weight and a point
+  outside it, the Papangelou intensity of `z^{n(x)} e^{-β H x}` is the conditional intensity.
 * `TauCeti.Probability.lintegral_sum_erase_gibbsLaw`: the Georgii–Nguyen–Zessin formula.
-* `TauCeti.Probability.map_eq_gibbsLaw_iff_gnz`: the characterisation.
+* `TauCeti.Probability.eq_gibbsLaw_of_gnz`: a probability measure that satisfies the formula is the
+  Gibbs measure.
+* `TauCeti.Probability.map_eq_gibbsLaw_iff_gnz`: the characterisation of the law of a random finite
+  configuration in a countably separated space.
 
 ## References
 
@@ -110,26 +117,9 @@ theorem coe_gibbsIntensity (z : ℝ≥0) (β : ℝ) (H : Finset S → WithTop �
 
 /-- At `β = 0` the conditional intensity is the activity `z`, for every energy. -/
 @[simp]
-theorem gibbsIntensity_zero_left (z : ℝ≥0) (H : Finset S → WithTop ℝ) (x : Finset S) (ξ : S) :
+theorem gibbsIntensity_zero (z : ℝ≥0) (H : Finset S → WithTop ℝ) (x : Finset S) (ξ : S) :
     gibbsIntensity z 0 H x ξ = z := by
   rw [← NNReal.coe_inj, coe_gibbsIntensity, boltzmann_zero_left, mul_one]
-
-/-- For a hereditary energy, multiplying the weight `z^{n(x)} e^{-β H x}` by the conditional
-intensity at a new point gives the weight of the configuration with the point added. -/
-theorem IsHereditaryEnergy.gibbsIntensity_mul (hH : IsHereditaryEnergy H) (z : ℝ≥0) (β : ℝ)
-    (hξ : ξ ∉ x) : gibbsIntensity z β H x ξ * (z ^ x.card * gibbsWeight β H x) =
-      z ^ (insert ξ x).card * gibbsWeight β H (insert ξ x) := by
-  have hcard := Finset.card_insert_of_notMem hξ
-  by_cases hx : H x = ⊤
-  · rw [gibbsIntensity_of_eq_top hx, hcard, pow_succ']
-    by_cases hβ : β = 0
-    · simp [hβ]
-    · rw [(hH.isHereditary_gibbsWeight β).eq_zero_of_subset (Finset.subset_insert ξ x)
-        (gibbsWeight_of_eq_top hx hβ), gibbsWeight_of_eq_top hx hβ]
-      simp
-  · have hw := (gibbsWeight_pos_of_ne_top (β := β) hx).ne'
-    rw [gibbsIntensity_of_ne_top hx, hcard, pow_succ]
-    field_simp
 
 /-- **The Papangelou intensity of the Gibbs weight** `z^{n(x)} e^{-β H x}` is the conditional
 intensity, at every configuration of nonzero weight and every point outside it. -/
@@ -145,6 +135,19 @@ theorem papangelou_gibbsWeight (hξ : ξ ∉ x) (hx : z ^ x.card * gibbsWeight �
       exact hw (gibbsWeight_of_eq_top htop hβ)
     simp
   · rw [gibbsIntensity_of_ne_top htop]
+
+/-- For a hereditary energy, multiplying the weight `z^{n(x)} e^{-β H x}` by the conditional
+intensity at a new point gives the weight of the configuration with the point added. -/
+theorem IsHereditaryEnergy.gibbsIntensity_mul (hH : IsHereditaryEnergy H) (z : ℝ≥0) (β : ℝ)
+    (hξ : ξ ∉ x) : gibbsIntensity z β H x ξ * (z ^ x.card * gibbsWeight β H x) =
+      z ^ (insert ξ x).card * gibbsWeight β H (insert ξ x) := by
+  by_cases hx : z ^ x.card * gibbsWeight β H x = 0
+  · -- a zero weight stays zero when a point is added
+    rw [hx, mul_zero, eq_comm, Finset.card_insert_of_notMem hξ, pow_succ, mul_right_comm]
+    rcases mul_eq_zero.1 hx with h | h
+    · simp [h]
+    · simp [(hH.isHereditary_gibbsWeight β).eq_zero_of_subset (Finset.subset_insert ξ x) h]
+  · rw [← papangelou_gibbsWeight hξ hx, papangelou_def, div_mul_cancel₀ _ hx]
 
 /-- The conditional intensity of a measurable energy is measurable on every tuple space, as a
 function of a point and a tuple. -/
@@ -220,22 +223,21 @@ theorem gibbsLaw_zero [MeasurableEq S] (μ : Measure S) {Λ : Set S}
     [NullSingletonClass (μ.restrict Λ)] (hΛ : μ Λ ≠ ∞) (z : ℝ≥0) (H : Finset S → WithTop ℝ) :
     gibbsLaw μ Λ z 0 H = poissonConfigLaw (z • μ) Λ := by
   have hz : z • μ = μ.withDensity fun _ ↦ ((z : ℝ≥0) : ℝ≥0∞) := (withDensity_const _).symm
+  have hρ : ∫⁻ _ in Λ, ((z : ℝ≥0) : ℝ≥0∞) ∂μ ≠ ∞ := by
+    rw [setLIntegral_const]
+    exact ENNReal.mul_ne_top ENNReal.coe_ne_top hΛ
+  -- The Poisson density is a constant `c` times `z^{n(x)}`; it has integral one, so `c Z = 1`.
+  set c := ENNReal.ofReal (Real.exp (μ Λ).toReal) *
+    ENNReal.expNeg (∫⁻ _ in Λ, ((z : ℝ≥0) : ℝ≥0∞) ∂μ)
+  have hd (x : Finset S) : poissonConfigDensity μ Λ (fun _ ↦ z) x =
+      c * ((z ^ x.card * gibbsWeight 0 H x : ℝ≥0) : ℝ≥0∞) := by
+    simp [poissonConfigDensity_def, c, gibbsWeight_zero_left]
+  have h1 := lintegral_poissonConfigDensity_eq_one μ hΛ measurable_const hρ
+  simp_rw [hd] at h1
+  rw [lintegral_const_mul' _ _ (by finiteness)] at h1
   rw [hz, poissonConfigLaw_withDensity_eq μ hΛ measurable_const, gibbsLaw_def, configLaw_def]
   congr with x
-  have hZ := partitionFunction_zero μ hΛ z H
-  rw [partitionFunction_def] at hZ
-  obtain ⟨r, hr⟩ : ∃ r : ℝ≥0, (r : ℝ≥0∞) = μ Λ := ⟨_, ENNReal.coe_toNNReal hΛ⟩
-  -- the normalising constants agree: `e^{r} e^{-z r} = (e^{(z - 1) r})⁻¹`
-  have hexp : ENNReal.ofReal (Real.exp r) * ENNReal.expNeg (z * r) =
-      (ENNReal.ofReal (Real.exp ((z - 1) * r)))⁻¹ := by
-    rw [← ENNReal.coe_mul, ENNReal.expNeg_coe, ENNReal.ofNNReal_toNNReal,
-      ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _)]
-    congr 1
-    rw [← Real.exp_add, ← Real.exp_neg]
-    push_cast
-    ring_nf
-  rw [hZ, poissonConfigDensity_def]
-  simp [gibbsWeight_zero_left, ← hr, hexp, div_eq_mul_inv, mul_comm]
+  rw [hd, div_eq_mul_inv, ENNReal.eq_inv_of_mul_eq_one_left h1, mul_comm]
 
 /-- **The Georgii–Nguyen–Zessin formula for the Gibbs measure.** For a hereditary measurable
 energy and a window `Λ` on which `μ` has no atoms, and for `g` measurable on every tuple space,
@@ -260,10 +262,12 @@ theorem lintegral_sum_erase_gibbsLaw [DecidableEq S] [MeasurableEq S]
       (fun n ↦ (measurable_gibbsIntensity_toConfig hH z β n).coe_nnreal_ennreal)
       (fun x ξ hξ ↦ by exact_mod_cast hher.gibbsIntensity_mul z β hξ) hg]
 
-/-- A probability measure on finite configurations that satisfies the Georgii–Nguyen–Zessin
-formula with the conditional intensity of a non-degenerate, hereditary, measurable energy is the
-Gibbs measure. -/
-private theorem eq_gibbsLaw_of_gnz [DecidableEq S] [MeasurableEq S]
+/-- **The Georgii–Nguyen–Zessin formula characterises the Gibbs measure.** Let `μ` have no atoms
+on the window `Λ` of finite mass, in a space with measurable diagonal, and let `H` be a
+non-degenerate, hereditary, measurable energy. A probability measure `Q` on finite configurations
+with `∫ ∑_{ξ ∈ x} g(ξ, x ∖ {ξ}) dQ = ∫_Λ ∫ g(ξ, x) gibbsIntensity z β H x ξ dQ dμ(ξ)` for every
+`g` measurable on every tuple space is the Gibbs measure. -/
+theorem eq_gibbsLaw_of_gnz [DecidableEq S] [MeasurableEq S]
     [NullSingletonClass (μ.restrict Λ)] (hΛ : μ Λ ≠ ∞) (hnd : IsNonDegenerate H)
     (hher : IsHereditaryEnergy H) (hH : IsEnergyMeasurable H) {Q : Measure (Finset S)}
     [IsProbabilityMeasure Q]
@@ -303,12 +307,13 @@ private theorem eq_gibbsLaw_of_gnz [DecidableEq S] [MeasurableEq S]
   exact h
 
 /-- **The Georgii–Nguyen–Zessin characterisation of the Gibbs measure.** Let `μ` have no atoms on
-the window `Λ` of finite mass, and let `H` be a non-degenerate, hereditary, measurable energy. A
-random finite configuration `X` has the law `gibbsLaw μ Λ z β H` exactly when
+the window `Λ` of finite mass in a countably separated space, and let `H` be a non-degenerate,
+hereditary, measurable energy. A random finite configuration `X` has the law
+`gibbsLaw μ Λ z β H` exactly when
 `E ∑_{ξ ∈ X} g(ξ, X ∖ {ξ}) = ∫_Λ E[g(ξ, X) gibbsIntensity z β H X ξ] dμ(ξ)` for every measurable
 `g ≥ 0`. Stability of the energy is not needed: when the partition function is infinite, neither
 side holds. -/
-theorem map_eq_gibbsLaw_iff_gnz [DecidableEq S] [StandardBorelSpace S] {Ω : Type*}
+theorem map_eq_gibbsLaw_iff_gnz [DecidableEq S] [MeasurableSpace.CountablySeparated S] {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → Finset S}
     (hX : AEMeasurable X P) [NullSingletonClass (μ.restrict Λ)] (hΛ : μ Λ ≠ ∞)
     (hnd : IsNonDegenerate H) (hher : IsHereditaryEnergy H) (hH : IsEnergyMeasurable H)

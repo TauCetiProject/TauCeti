@@ -24,10 +24,12 @@ Its special case `f = 1` is the Mecke equation of the Poisson reference law, pro
 splitting one coordinate off a tuple of independent points. A hereditary density is determined,
 up to its total mass, by its Papangelou intensity, so the intensity determines the law.
 
-Conversely, the formula itself determines the law: two measures on finite configurations that
-satisfy it with the same intensity are proportional, with the ratio of their masses at the empty
-configuration. Indeed the formula with a test function of `X ∪ {ξ}` expresses the part of the
-measure on the configurations with `n + 1` points through the part on those with `n` points.
+Conversely, in a space with measurable diagonal the formula determines a measure on finite
+configurations from its mass at the empty configuration: if two measures `Q` and `Q'` satisfy it
+with the same intensity, for all test functions measurable on every tuple space, and
+`a Q{∅} = b Q'{∅}` for some `a, b ≥ 0`, then `a Q = b Q'`. Indeed the formula with a test function
+of `X ∪ {ξ}` expresses the part of the measure on the configurations with `n + 1` points through
+the part on those with `n` points.
 
 ## Main definitions
 
@@ -45,7 +47,8 @@ measure on the configurations with `n + 1` points through the part on those with
   for a measure `f · poissonConfigLaw μ W` and an intensity `l` with `l x ξ * f x = f (x ∪ {ξ})`
   for `ξ ∉ x`.
 * `TauCeti.smul_eq_smul_of_gnz`: measures on finite configurations that satisfy the formula with
-  the same intensity are proportional.
+  the same intensity and have proportional masses at `∅`, with ratio `b / a`, satisfy
+  `a Q = b Q'`.
 * `TauCeti.gnz_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula.
 * `TauCeti.ae_eq_of_papangelou_ae_eq`: hereditary densities of the same finite mass with
   almost everywhere equal Papangelou intensities agree almost everywhere.

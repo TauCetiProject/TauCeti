@@ -9,6 +9,7 @@ public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 public import TauCeti.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
 public import Mathlib.Data.Finset.Sort
+import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 
 /-!
@@ -26,8 +27,10 @@ laws and Markov kernels. Throughout, configurations carry `TauCeti.configMeasura
 activated by the scope `TauCeti.FiniteConfiguration`, rather than the σ-algebra generated only
 by individual membership tests.
 
-A function of a point and a configuration is jointly measurable exactly when it is measurable in
-the point and the tuple on every tuple space (`TauCeti.measurable_uncurry_iff_comp_toConfig`).
+On a countably separated point space, a function of a point and a configuration is jointly
+measurable exactly when it is measurable in the point and the tuple on every tuple space
+(`TauCeti.measurable_uncurry_iff_comp_toConfig`); the proof enumerates each configuration in
+increasing order.
 -/
 
 public section
@@ -177,25 +180,46 @@ theorem standardBorelSpace_finset [StandardBorelSpace S] : StandardBorelSpace (F
 
 scoped[TauCeti.FiniteConfiguration] attribute [instance] TauCeti.standardBorelSpace_finset
 
-/-- On a standard Borel point space, a function of a point and a finite configuration is jointly
-measurable exactly when it is measurable on every tuple space, as a function of a point and a
-tuple. -/
-theorem measurable_uncurry_iff_comp_toConfig [StandardBorelSpace S] {β : Type*}
+/-- On a countably separated point space, a function of a point and a finite configuration is
+jointly measurable exactly when it is measurable on every tuple space, as a function of a point
+and a tuple. -/
+theorem measurable_uncurry_iff_comp_toConfig [MeasurableSpace.CountablySeparated S] {β : Type*}
     [MeasurableSpace β] {g : S → Finset S → β} :
     Measurable (uncurry g) ↔
       ∀ n : ℕ, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2) := by
   refine ⟨fun hg ↦ hg.comp_toConfig_snd, fun hg ↦ ?_⟩
-  have := standardBorelSpace_finset (S := S)
-  -- The tuple maps present the pairs of a point and a configuration as a measurable quotient of
-  -- a standard Borel space.
-  let q : (Σ n : ℕ, S × (Fin n → S)) → S × Finset S := fun z ↦ (z.2.1, toConfig z.2.2)
-  have hq : Measurable q := measurable_sigma_iff.2 fun n ↦
-    measurable_fst.prodMk ((measurable_toConfig n).comp measurable_snd)
-  have hsurj : Surjective q := fun ⟨ξ, x⟩ ↦
-    ⟨⟨x.card, ξ, fun i ↦ x.equivFin.symm i⟩, Prod.ext rfl <| Finset.ext fun a ↦ by
-      rw [mem_toConfig]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (x.equivFin.symm i).property,
-        fun ha ↦ ⟨x.equivFin ⟨a, ha⟩, by simp⟩⟩⟩
-  exact (hq.measurable_comp_iff_of_surjective hsurj).1 (measurable_sigma_iff.2 hg)
+  obtain hS | ⟨⟨ξ₀⟩⟩ := isEmpty_or_nonempty S
+  · exact Subsingleton.measurable
+  -- An injective measurable real-valued map orders the points, and the increasing enumeration
+  -- `E x` of a configuration `x` is measurable in `x`.
+  obtain ⟨φ, hφ, hφi⟩ := MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated S
+  have hf : Measurable (embeddingReal (ℕ → Bool) ∘ φ) := (measurable_embeddingReal _).comp hφ
+  have hfi : Injective (embeddingReal (ℕ → Bool) ∘ φ) :=
+    (measurableEmbedding_embeddingReal _).injective.comp hφi
+  let E := increasingTuplesMeasurableEquiv _ hf hfi
+  -- the first `n` entries of an enumeration, padded with `ξ₀`
+  let pad (n : ℕ) (z : Σ m : ℕ, Fin m → S) : Fin n → S := fun i ↦
+    if h : (i : ℕ) < z.1 then z.2 ⟨i, h⟩ else ξ₀
+  have hpad (n : ℕ) : Measurable (pad n) := measurable_pi_iff.2 fun i ↦
+    measurable_sigma_iff.2 fun m ↦ by
+      by_cases h : (i : ℕ) < m
+      · simpa only [pad, h, dite_true] using measurable_pi_apply (⟨i, h⟩ : Fin m)
+      · simpa only [pad, h, dite_false] using measurable_const
+  have hcfg (x : Finset S) : toConfig (pad x.card (E.symm x).val) = x := by
+    have hx : toConfig (E.symm x).val.2 = x := E.apply_symm_apply x
+    have hinj : Injective (E.symm x).val.2 := (E.symm x).property.injective.of_comp
+    generalize (E.symm x).val = z at hx hinj
+    obtain ⟨m, t⟩ := z
+    subst hx
+    rw [card_toConfig_of_injective hinj]
+    congr 1
+    funext i
+    simp [pad]
+  have h := (measurable_from_prod_countable_right (f := fun p : ℕ × (S × Finset S) ↦
+    g p.2.1 (toConfig (pad p.1 (E.symm p.2.2).val))) fun n ↦ (hg n).comp
+      (measurable_fst.prodMk ((hpad n).comp
+        (measurable_subtypeVal.comp (E.symm.measurable.comp measurable_snd))))).comp
+    ((measurable_card.comp measurable_snd).prodMk measurable_id)
+  simpa only [Function.comp_def, id_eq, hcfg, uncurry_def] using h
 
 end TauCeti
