@@ -37,7 +37,7 @@ variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   {W : Subgroup G} {J : Subgroup W} {ρ : Representation k G V}
 
 /-- Elements where each matrix coefficient that is constant on `J` has its value at one. -/
-private def matrixCoeffHull (ρ : Representation k G V) (J : Subgroup W) : Submonoid G where
+private def matrixCoefficientHull (ρ : Representation k G V) (J : Subgroup W) : Submonoid G where
   carrier := {a | ∀ (v : V) (L : V →ₗ[k] k), (∀ b ∈ J,
     L (ρ b.val v) = L v) → L (ρ a v) = L v}
   one_mem' := by
@@ -56,22 +56,22 @@ private def matrixCoeffHull (ρ : Representation k G V) (J : Subgroup W) : Submo
     rw [h c hc]
     simpa only [Subgroup.coe_mul, map_mul, mul_apply_eq_comp] using h _ (J.mul_mem hd hc)
 
-private theorem mem_matrixCoeffHull {a : G} :
-    a ∈ matrixCoeffHull ρ J ↔ ∀ (v : V) (L : V →ₗ[k] k),
+private theorem mem_matrixCoefficientHull {a : G} :
+    a ∈ matrixCoefficientHull ρ J ↔ ∀ (v : V) (L : V →ₗ[k] k),
       (∀ b ∈ J, L (ρ b.val v) = L v) → L (ρ a v) = L v := Iff.rfl
 
-private theorem matrixCoeffHull_cover [IsDomain k] {n : ℕ} (r : Fin n → W)
+private theorem matrixCoefficientHull_cover [IsDomain k] {n : ℕ} (r : Fin n → W)
     (hr : ∀ a : W, ∃ i, (r i)⁻¹ * a ∈ J)
     (hd : ∀ (z : Fin n → V) (L : Fin n → V →ₗ[k] k) (P : MvPolynomial (Fin n) k),
       (∀ a ∈ W, MvPolynomial.eval (fun i ↦ L i (ρ a (z i))) P = 0) →
       ∀ b : G, MvPolynomial.eval (fun i ↦ L i (ρ b (z i))) P = 0)
-    (b : G) : ∃ i, (r i).val⁻¹ * b ∈ matrixCoeffHull ρ J := by
+    (b : G) : ∃ i, (r i).val⁻¹ * b ∈ matrixCoefficientHull ρ J := by
   by_contra! hn
   have hbad (i : Fin n) : ∃ (v : V) (L : V →ₗ[k] k),
       (∀ a ∈ J, L (ρ a.val v) = L v) ∧
       L (ρ ((r i).val⁻¹ * b) v) ≠ L v := by
     by_contra! h
-    exact hn i (mem_matrixCoeffHull.mpr h)
+    exact hn i (mem_matrixCoefficientHull.mpr h)
   choose z L hJ hne using hbad
   let T (i : Fin n) := L i ∘ₗ ρ ((r i).val⁻¹)
   let P : MvPolynomial (Fin n) k := ∏ i, (MvPolynomial.X i - MvPolynomial.C (L i (z i)))
@@ -92,16 +92,16 @@ private theorem matrixCoeffHull_cover [IsDomain k] {n : ℕ} (r : Fin n → W)
 
 variable [TopologicalSpace G]
 
-private theorem isClosed_matrixCoeffHull [TopologicalSpace k] [T1Space k]
+private theorem isClosed_matrixCoefficientHull [TopologicalSpace k] [T1Space k]
     (hc : ∀ (v : V) (L : V →ₗ[k] k), Continuous (fun g ↦ L (ρ g v))) :
-    IsClosed (matrixCoeffHull ρ J : Set G) := by
+    IsClosed (matrixCoefficientHull ρ J : Set G) := by
   apply closure_subset_iff_isClosed.mp
   intro a ha
-  apply mem_matrixCoeffHull.mpr
+  apply mem_matrixCoefficientHull.mpr
   intro v L h
   have he : IsClosed {g : G | L (ρ g v) = L v} := isClosed_singleton.preimage (hc v L)
-  exact closure_minimal (s := (matrixCoeffHull ρ J : Set G))
-    (fun _ hb ↦ mem_matrixCoeffHull.mp hb v L h) he ha
+  exact closure_minimal (s := (matrixCoefficientHull ρ J : Set G))
+    (fun _ hb ↦ mem_matrixCoefficientHull.mp hb v L h) he ha
 
 variable [ContinuousMul G]
 
@@ -110,7 +110,7 @@ If polynomial identities in these coefficients extend from `W` to `G`, a coeffic
 that is constant on a subgroup of finite index in `W` is constant on `G`.
 This applies, for example, to the adjoint action of a connected group when the image
 of `W` is Zariski dense in the adjoint image of the group. -/
-theorem matrixCoeff_eq_of_finiteIndex [IsDomain k] [TopologicalSpace k] [T1Space k]
+theorem matrixCoefficient_eq_of_finiteIndex [IsDomain k] [TopologicalSpace k] [T1Space k]
     [ConnectedSpace G] [J.FiniteIndex]
     (hc : ∀ (v : V) (L : V →ₗ[k] k), Continuous (fun g ↦ L (ρ g v)))
     (hd : ∀ (n : ℕ) (z : Fin n → V) (L : Fin n → V →ₗ[k] k) (P : MvPolynomial (Fin n) k),
@@ -123,15 +123,15 @@ theorem matrixCoeff_eq_of_finiteIndex [IsDomain k] [TopologicalSpace k] [T1Space
   have hr (a : W) : ∃ i, (r i)⁻¹ * a ∈ J := by
     refine ⟨e (a : W ⧸ J), QuotientGroup.eq.mp ?_⟩
     exact (QuotientGroup.out_eq' _).trans (e.symm_apply_apply _)
-  have he : matrixCoeffHull ρ J = ⊤ :=
+  have he : matrixCoefficientHull ρ J = ⊤ :=
     Submonoid.eq_top_of_isClosed_of_finiteIndex_cover (J := J) (r := r)
-      (isClosed_matrixCoeffHull (J := J) hc)
-      (fun _ ha ↦ mem_matrixCoeffHull.mpr fun _ _ h ↦ h _ ha)
-      (matrixCoeffHull_cover (ρ := ρ) (J := J) r hr (hd n))
+      (isClosed_matrixCoefficientHull (J := J) hc)
+      (fun _ ha ↦ mem_matrixCoefficientHull.mpr fun _ _ h ↦ h _ ha)
+      (matrixCoefficientHull_cover (ρ := ρ) (J := J) r hr (hd n))
   intro v L h a
-  have hm : a ∈ matrixCoeffHull ρ J := by
+  have hm : a ∈ matrixCoefficientHull ρ J := by
     rw [he]
     exact Submonoid.mem_top _
-  exact mem_matrixCoeffHull.mp hm v L h
+  exact mem_matrixCoefficientHull.mp hm v L h
 
 end Representation
