@@ -60,6 +60,8 @@ of `x u = 0`.
 * `TemperedDistribution.principalValueInv`: the tempered distribution `PV(1/x)`.
 * `TemperedDistribution.invAddI0`, `TemperedDistribution.invSubI0`: the boundary values
   `1 / (x + i0)` and `1 / (x - i0)`.
+* `TemperedDistribution.tendsto_setIntegral_Ioi_mul_principalValueInv`: `PV(1/x)` as the limit of
+  integrals against kernels dominated by `1 / x` and converging to it.
 * `TemperedDistribution.tendsto_setIntegral_div_principalValueInv`: `PV(1/x)` as the limit of
   symmetric truncations.
 * `TemperedDistribution.tendsto_toTemperedDistribution_inv_add_mul_I`,
@@ -206,12 +208,14 @@ theorem principalValueInv_apply_of_odd {f : 𝓢(ℝ, ℂ)} (hf : ∀ x, f (-x) 
 
 /-! ### Integrals against odd kernels -/
 
-/-- If odd kernels `k ε`, bounded on `(0, ∞)` by `1 / x`, converge to `1 / x` at every `x > 0`,
-then `∫_{x > 0} (f(x) - f(-x)) k ε (x) dx` converges to `PV(1/x) f`. -/
-private theorem tendsto_setIntegral_Ioi_mul_principalValueInv (f : 𝓢(ℝ, ℂ)) {l : Filter ℝ}
-    [l.IsCountablyGenerated] {k : ℝ → ℝ → ℂ}
+/-- If kernels `k ε`, eventually bounded on `(0, ∞)` by `1 / x`, converge to `1 / x` at every
+`x > 0` along a countably generated filter, then `∫_{x > 0} (f(x) - f(-x)) k ε (x) dx` converges
+to `PV(1/x) f`. For an odd kernel `k ε` with `f · k ε` integrable this integral is
+`∫ f(x) k ε (x) dx` (`MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd`). -/
+theorem tendsto_setIntegral_Ioi_mul_principalValueInv (f : 𝓢(ℝ, ℂ)) {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {k : ι → ℝ → ℂ}
     (hmeas : ∀ᶠ ε in l, AEStronglyMeasurable (k ε) (volume.restrict (Ioi 0)))
-    (hbound : ∀ ε, ∀ x > 0, ‖k ε x‖ ≤ x⁻¹)
+    (hbound : ∀ᶠ ε in l, ∀ x > 0, ‖k ε x‖ ≤ x⁻¹)
     (hlim : ∀ x > 0, Tendsto (fun ε ↦ k ε x) l (𝓝 (x : ℂ)⁻¹)) :
     Tendsto (fun ε ↦ ∫ x in Ioi 0, (f x - f (-x)) * k ε x) l (𝓝 (principalValueInv f)) := by
   rw [principalValueInv_apply]
@@ -221,10 +225,11 @@ private theorem tendsto_setIntegral_Ioi_mul_principalValueInv (f : 𝓢(ℝ, ℂ
     (integrableOn_sub_comp_neg_div f).norm ?_
   · filter_upwards [hmeas] with ε hε
     exact hcont.aestronglyMeasurable.mul hε
-  · refine .of_forall fun ε ↦ (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun x hx ↦ ?_)
+  · filter_upwards [hbound] with ε hε
+    refine (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun x hx ↦ ?_)
     have hx' : (0 : ℝ) < x := hx
     rw [norm_mul, norm_div, norm_real, Real.norm_of_nonneg hx'.le, div_eq_mul_inv]
-    exact mul_le_mul_of_nonneg_left (hbound ε x hx') (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_left (hε x hx') (norm_nonneg _)
   · refine (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun x hx ↦ ?_)
     rw [div_eq_mul_inv]
     exact (hlim x hx).const_mul _
@@ -252,7 +257,7 @@ theorem tendsto_setIntegral_div_principalValueInv (f : 𝓢(ℝ, ℂ)) :
       (by simpa [abs_of_pos hx] using hε)).symm
   refine (tendsto_setIntegral_Ioi_mul_principalValueInv f
     (.of_forall fun ε ↦ (measurable_ofReal.inv.indicator (hmeas ε)).aestronglyMeasurable)
-    hbound hlim).congr' ?_
+    (.of_forall hbound) hlim).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   have hint : Integrable fun x ↦ f x * k ε x := by
     refine f.integrable.mul_bdd (c := ε⁻¹)
@@ -271,6 +276,44 @@ theorem tendsto_setIntegral_div_principalValueInv (f : 𝓢(ℝ, ℂ)) :
       by_cases h : ε < |x|
       · simp [hk, indicator_of_mem (s := {x : ℝ | ε < |x|}) h, div_eq_mul_inv]
       · simp [hk, indicator_of_notMem (s := {x : ℝ | ε < |x|}) h]
+
+/-- **`PV(1/x)` as a limit of integrals over annuli.** For a Schwartz function `f`,
+`∫_{ε ≤ |x| ≤ R} f(x) / x dx → PV(1/x) f` as `ε → 0⁺` and `R → ∞` independently. -/
+theorem tendsto_setIntegral_annulus_div_principalValueInv (f : 𝓢(ℝ, ℂ)) :
+    Tendsto (fun q : ℝ × ℝ ↦ ∫ x in {x : ℝ | q.1 ≤ |x| ∧ |x| ≤ q.2}, f x / x)
+      (𝓝[>] 0 ×ˢ atTop) (𝓝 (principalValueInv f)) := by
+  set k : ℝ × ℝ → ℝ → ℂ := fun q ↦ {x : ℝ | q.1 ≤ |x| ∧ |x| ≤ q.2}.indicator fun x ↦ (x : ℂ)⁻¹
+    with hk
+  have hs : ∀ q : ℝ × ℝ, MeasurableSet {x : ℝ | q.1 ≤ |x| ∧ |x| ≤ q.2} := fun q ↦ by measurability
+  have hmeas : ∀ q, AEStronglyMeasurable (k q) volume := fun q ↦
+    (measurable_ofReal.inv.indicator (hs q)).aestronglyMeasurable
+  have hodd : ∀ q x, k q (-x) = -k q x := fun q x ↦ by
+    simp only [hk, indicator_apply, mem_ofPred_eq, abs_neg, ofReal_neg, inv_neg]
+    split_ifs
+    · rfl
+    · exact neg_zero.symm
+  have hbound : ∀ q, ∀ x > 0, ‖k q x‖ ≤ x⁻¹ := fun q x hx ↦
+    (norm_indicator_le_norm_self (fun x : ℝ ↦ (x : ℂ)⁻¹) x).trans_eq
+      (by simp [abs_of_pos hx])
+  have hlim : ∀ x > 0, Tendsto (fun q ↦ k q x) (𝓝[>] 0 ×ˢ atTop) (𝓝 (x : ℂ)⁻¹) := fun x hx ↦ by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [tendsto_fst.eventually (nhdsWithin_le_nhds (gt_mem_nhds hx)),
+      tendsto_snd.eventually (eventually_ge_atTop x)] with q hq₁ hq₂
+    have hx' : x ∈ {x : ℝ | q.1 ≤ |x| ∧ |x| ≤ q.2} := by
+      simpa [abs_of_pos hx] using And.intro (le_of_lt hq₁) hq₂
+    exact (indicator_of_mem hx' fun x : ℝ ↦ (x : ℂ)⁻¹).symm
+  refine (tendsto_setIntegral_Ioi_mul_principalValueInv f (.of_forall fun q ↦ (hmeas q).restrict)
+    (.of_forall hbound) hlim).congr' ?_
+  filter_upwards [tendsto_fst.eventually self_mem_nhdsWithin] with q (hq : 0 < q.1)
+  have hint : Integrable fun x ↦ f x * k q x := by
+    refine f.integrable.mul_bdd (c := q.1⁻¹) (hmeas q) (.of_forall fun x ↦ ?_)
+    by_cases h : x ∈ {x : ℝ | q.1 ≤ |x| ∧ |x| ≤ q.2}
+    · simpa [hk, indicator_of_mem h] using inv_anti₀ hq h.1
+    · simpa [hk, indicator_of_notMem h] using hq.le
+  rw [← integral_mul_eq_setIntegral_Ioi_of_odd (.of_forall (hodd q)) hint,
+    ← integral_indicator (hs q)]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [hk, indicator_apply, div_eq_mul_inv, mul_ite, mul_zero]
 
 /-! ### The Sokhotski–Plemelj formula -/
 
@@ -316,7 +359,7 @@ private theorem tendsto_integral_mul_conjugatePoisson (f : 𝓢(ℝ, ℂ)) :
     exact h.mono_left nhdsWithin_le_nhds
   refine (tendsto_setIntegral_Ioi_mul_principalValueInv f
     (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦
-      (continuous_conjugatePoisson hε).aestronglyMeasurable) hbound hlim).congr' ?_
+      (continuous_conjugatePoisson hε).aestronglyMeasurable) (.of_forall hbound) hlim).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   refine (integral_mul_eq_setIntegral_Ioi_of_odd (.of_forall fun x ↦ ?_)
     (integrable_mul_conjugatePoisson f hε)).symm
