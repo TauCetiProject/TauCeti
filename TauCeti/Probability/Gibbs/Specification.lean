@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.MarkovRandomField.Brook
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
 # Specifications and Gibbs measures on a subshift
@@ -222,6 +223,13 @@ theorem measurable_kernel_apply (Λ : Finset I) {C : Set X} (hC : MeasurableSet 
     Measurable fun ω => γ.kernel Λ ω C :=
   ((γ.kernel Λ).measurable_coe hC).mono (X.exterior_le Λ) le_rfl
 
+/-- Integrating a measurable function against a kernel of a specification gives a measurable
+function of the boundary condition. -/
+theorem measurable_integral_kernel (Λ : Finset I)
+    {h : X → ℝ} (hm : Measurable h) : Measurable fun ω ↦ ∫ η, h η ∂γ.kernel Λ ω :=
+  (hm.stronglyMeasurable.integral_kernel
+    (κ := (γ.kernel Λ).comap id (measurable_id'' (X.exterior_le Λ)))).measurable
+
 /-- The kernel `γ_Λ (· | ω)` of a specification depends only on the boundary condition `ω` off
 `Λ`. -/
 theorem kernel_eq_of_forall_notMem_eq (Λ : Finset I) {ω ω' : X}
@@ -276,6 +284,71 @@ theorem kernel_apply_singleton_eq_mul [Countable I] [MeasurableSingletonClass S]
   conv_lhs => rw [← hcomp, Kernel.comp_apply' _ _ _ (measurableSet_singleton x)]
   simp only [Kernel.comap_apply, id_eq, γ.kernel_singleton_apply_singleton]
   rw [lintegral_indicator_const ((Subshift.exterior_le _ _) hB)]
+
+section FullShift
+
+variable (γ : Specification (⊤ : Subshift Γ I S))
+
+/-- **The single-site kernel resamples one spin.** The kernel `γ_{{i}}(· | ω)` on the full shift
+is the law of the configuration equal to `ω` off `i` whose spin at `i` is drawn from the law of
+the spin at `i` under `γ_{{i}}(· | ω)`. -/
+theorem map_update_kernel_singleton [DecidableEq I] (i : I) (ω : (⊤ : Subshift Γ I S)) :
+    (γ.kernel {i} ω).map (fun η ↦ (⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩ :
+      (⊤ : Subshift Γ I S))) = γ.kernel {i} ω := by
+  set u : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S) :=
+    fun η ↦ ⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩
+  have hu : Measurable u := Subshift.measurable_update_val ω i
+  have hev := Subshift.measurable_val_apply (X := (⊤ : Subshift Γ I S)) i
+  -- The events `{η | η i ∈ A} ∩ B`, with `B` an exterior event of `{i}`, form a π-system `P`
+  -- generating the σ-algebra.
+  set P : Set (Set (⊤ : Subshift Γ I S)) := {C | ∃ A : Set S, MeasurableSet A ∧ ∃ B,
+    MeasurableSet[(⊤ : Subshift Γ I S).exterior (({i} : Finset I) : Set I)] B ∧
+      C = {η | η.val i ∈ A} ∩ B}
+  have hcoord (k : I) {A : Set S} (hA : MeasurableSet A) : {η | η.val k ∈ A} ∈ P := by
+    by_cases hk : k = i
+    · exact ⟨A, hA, univ, MeasurableSet.univ, by simp [hk]⟩
+    · exact ⟨univ, .univ, _, Subshift.measurable_apply_exterior (by simpa using hk) hA,
+        by ext; simp⟩
+  have hgen : (Subtype.instMeasurableSpace : MeasurableSpace (⊤ : Subshift Γ I S)) =
+      MeasurableSpace.generateFrom P := by
+    refine le_antisymm ?_ (MeasurableSpace.generateFrom_le ?_)
+    · refine Measurable.comap_le (@measurable_pi_iff _ _ _ (.generateFrom P) _ _ |>.2
+        fun k A hA ↦ MeasurableSpace.measurableSet_generateFrom (hcoord k hA))
+    · rintro _ ⟨A, hA, B, hB, rfl⟩
+      exact (hev hA).inter (Subshift.exterior_le _ _ hB)
+  have hpi : IsPiSystem P := by
+    rintro _ ⟨A, hA, B, hB, rfl⟩ _ ⟨A', hA', B', hB', rfl⟩ _
+    exact ⟨A ∩ A', hA.inter hA', B ∩ B', hB.inter hB', by ext; simp; tauto⟩
+  refine ext_of_generate_finite P hgen hpi ?_ (by simp [Measure.map_apply hu .univ])
+  rintro _ ⟨A, hA, B, hB, rfl⟩
+  have hAi : MeasurableSet {η : (⊤ : Subshift Γ I S) | η.val i ∈ A} := hev hA
+  -- An exterior event of `{i}` contains `u η` if and only if it contains `ω`.
+  have hBu (η : (⊤ : Subshift Γ I S)) : u η ∈ B ↔ ω ∈ B := by
+    have h := γ.kernel_apply_of_measurableSet_exterior {i} hB (u η)
+    rw [γ.kernel_eq_of_forall_notMem_eq {i} (ω' := ω) fun k hk ↦ by
+      simp [u, Function.update_of_ne (by simpa using hk)],
+      γ.kernel_apply_of_measurableSet_exterior {i} hB ω] at h
+    by_cases h₁ : ω ∈ B <;> by_cases h₂ : u η ∈ B <;> simp_all
+  rw [Measure.map_apply hu (hAi.inter (Subshift.exterior_le _ _ hB)),
+    γ.kernel_apply_inter {i} hAi hB ω]
+  by_cases hω : ω ∈ B
+  · have : u ⁻¹' ({η | η.val i ∈ A} ∩ B) = {η | η.val i ∈ A} := by
+      ext η; simp [u, hBu, hω]
+    simp [this, hω]
+  · have : u ⁻¹' ({η | η.val i ∈ A} ∩ B) = ∅ := by
+      ext η; simp [hBu, hω]
+    simp [this, hω]
+
+/-- Integrals against the single-site kernel `γ_{{i}}(· | ω)` only see the spin at `i`:
+`∫ h dγ_{{i}}(· | ω) = ∫ h(ω with spin η_i at i) dγ_{{i}}(η | ω)`. -/
+theorem integral_kernel_singleton_eq_integral_update [DecidableEq I] (i : I)
+    (ω : (⊤ : Subshift Γ I S)) {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) :
+    ∫ η, h η ∂γ.kernel {i} ω =
+      ∫ η, h ⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩ ∂γ.kernel {i} ω := by
+  conv_lhs => rw [← γ.map_update_kernel_singleton i ω]
+  exact integral_map (Subshift.measurable_update_val ω i).aemeasurable hm.aestronglyMeasurable
+
+end FullShift
 
 section SingleSite
 

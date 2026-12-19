@@ -116,24 +116,29 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
   calc |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) / 2 * tvDist μ ν := hb
     _ = (b - a) * (tvDist μ ν / 2) := by ring
 
+/-- For a measurable function whose values differ by at most `c`, the integrals against
+measures of equal finite mass differ by at most `c` times half their total variation distance. -/
+theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le [IsFiniteMeasure μ]
+    (h : μ univ = ν univ) {g : α → ℝ} (hg : Measurable g) {c : ℝ} (hc : ∀ x y, g x - g y ≤ c) :
+    |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
+  let x₀ := Classical.choice hα
+  have hbdd : BddBelow (range g) :=
+    ⟨g x₀ - c, by rintro _ ⟨x, rfl⟩; linarith [hc x₀ x]⟩
+  have hmem (x : α) : g x ∈ Icc (⨅ y, g y) ((⨅ y, g y) + c) :=
+    ⟨ciInf_le hbdd x, sub_le_iff_le_add.mp (le_ciInf fun y ↦ by linarith [hc x y])⟩
+  simpa only [add_sub_cancel_left] using abs_integral_sub_integral_le_mul_tvDist_div_two h
+    hg.aestronglyMeasurable hg.aestronglyMeasurable (.of_forall hmem) (.of_forall hmem)
+
 /-- **Total variation controls means of functions of bounded oscillation.** On a finite space
 with measurable singletons, if `|g x - g y| ≤ c` for all points, the integrals of `g` against a
 finite measure `μ` and a measure `ν` of the same total mass (e.g. two probability measures) differ
 by at most `c * (tvDist μ ν / 2)`. -/
 theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [Finite α]
     [MeasurableSingletonClass α] [IsFiniteMeasure μ] (h : μ univ = ν univ) {g : α → ℝ} {c : ℝ}
-    (hg : ∀ x y, |g x - g y| ≤ c) : |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
-  rcases isEmpty_or_nonempty α with hα | hα
-  · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
-  have := Fintype.ofFinite α
-  obtain ⟨x₀, -, hx₀⟩ := Finset.exists_min_image Finset.univ g Finset.univ_nonempty
-  obtain ⟨x₁, -, hx₁⟩ := Finset.exists_max_image Finset.univ g Finset.univ_nonempty
-  have hmem (y : α) : g y ∈ Icc (g x₀) (g x₁) :=
-    ⟨hx₀ y (Finset.mem_univ y), hx₁ y (Finset.mem_univ y)⟩
-  refine (abs_integral_sub_integral_le_mul_tvDist_div_two h
-    Measurable.of_discrete.aestronglyMeasurable Measurable.of_discrete.aestronglyMeasurable
-    (.of_forall hmem) (.of_forall hmem)).trans ?_
-  exact mul_le_mul_of_nonneg_right ((le_abs_self _).trans (hg x₁ x₀))
-    (div_nonneg tvDist_nonneg zero_le_two)
+    (hg : ∀ x y, |g x - g y| ≤ c) : |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) :=
+  abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le h Measurable.of_discrete
+    fun x y ↦ (le_abs_self _).trans (hg x y)
 
 end MeasureTheory

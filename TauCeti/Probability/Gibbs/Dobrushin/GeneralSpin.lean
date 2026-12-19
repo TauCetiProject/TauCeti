@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dobrushin
+public import TauCeti.Probability.Gibbs.Dobrushin.Basic
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
@@ -20,8 +20,8 @@ its interdependence coefficients satisfy `sup_i ∑_j c_{ij} < 1`, then `γ` has
 probability measure. No countability, finiteness or topology of `S` and no countability of `I` is
 needed.
 
-The proof is that of the finite-spin theorem `Specification.existsUnique_isGibbs_of_dobrushin`,
-with continuous functions replaced by bounded measurable quasilocal ones. Integrating such a
+The finite-spin theorem `Specification.existsUnique_isGibbs_of_dobrushin` follows by combining
+uniqueness with existence for quasilocal specifications. Integrating a bounded measurable quasilocal
 function `h` against the single-site kernel `γ_{{i}}` keeps it bounded, measurable and quasilocal
 (`Specification.IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel`), and moves its
 oscillation from `i` to the other sites with weights `c_{ij}`
@@ -30,13 +30,11 @@ kernel only resamples the spin at `i` (`Specification.map_update_kernel_singleto
 second estimate compares the laws of the spin at `i` under two boundary conditions, which are at
 total variation distance at most `c_{ij}`. For a quasilocal `h` the total oscillation bounds
 `|h ω - h ω'|`, and hence `|∫ h dμ - ∫ h dν|` for any two probability measures. Sweeping finite
-sets of sites as in the finite-spin proof gives `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for Gibbs
+sets of sites gives `|∫ h dμ - ∫ h dν| ≤ αⁿ ∑_j δ_j(h)` for Gibbs
 measures `μ, ν`, so that they agree on cylinder events.
 
 ## Main results
 
-* `Specification.map_update_kernel_singleton`: the single-site kernel `γ_{{i}}(· | ω)` is the law
-  of the configuration `ω` with the spin at `i` resampled.
 * `Specification.siteOscillation_integral_kernel_singleton_le_of_measurable`: integrating a
   bounded measurable `h` against `γ_{{i}}` gives oscillations `δ_j ≤ δ_j(h) + c_{ij} δ_i(h)`, and
   `0` at `i`.
@@ -77,12 +75,6 @@ variable {Γ I S : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace S]
 
 section Oscillation
 
-/-- A function bounded by `C` has oscillation at most `2 C` at every site. -/
-theorem siteOscillation_le_ofReal_two_mul {X : Subshift Γ I S} {h : X → ℝ} {C : ℝ}
-    (hC : ∀ ω, |h ω| ≤ C) (j : I) : siteOscillation h j ≤ ENNReal.ofReal (2 * C) :=
-  siteOscillation_le fun ω ω' _ ↦ ENNReal.ofReal_le_ofReal <|
-    (abs_sub _ _).trans (by linarith [hC ω, hC ω'])
-
 /-- **Oscillation bound for quasilocal functions.** For a function `h` on the full shift that is
 quasilocal, `|h ω - h ω'| ≤ ∑_j δ_j(h)`: up to `ε`, `h ω'` is the value of `h` at the
 configuration equal to `ω'` on a large finite set and to `ω` elsewhere. -/
@@ -106,10 +98,11 @@ theorem IsQuasilocalFun.ofReal_abs_sub_le_tsum_siteOscillation
 
 /-- **Comparison of two laws.** For probability measures `μ, ν` on the full shift and a
 measurable quasilocal function `h`, `|∫ h dμ - ∫ h dν| ≤ ∑_j δ_j(h)`. -/
-theorem ofReal_abs_integral_sub_integral_le_tsum_siteOscillation_of_isQuasilocalFun
-    [MeasurableSpace S] (μ ν : Measure (⊤ : Subshift Γ I S)) [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h)
-    (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) :
+theorem IsQuasilocalFun.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation
+    [MeasurableSpace S] {h : (⊤ : Subshift Γ I S) → ℝ}
+    (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩)
+    (μ ν : Measure (⊤ : Subshift Γ I S)) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hm : Measurable h) :
     ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ ∑' j, siteOscillation h j := by
   set T := ∑' j, siteOscillation h j
   rcases eq_or_ne T ⊤ with hT | hT
@@ -117,17 +110,8 @@ theorem ofReal_abs_integral_sub_integral_le_tsum_siteOscillation_of_isQuasilocal
   have hle (ω ω' : (⊤ : Subshift Γ I S)) : h ω - h ω' ≤ T.toReal :=
     (le_abs_self _).trans <| (ENNReal.ofReal_le_iff_le_toReal hT).1 <|
       hh.ofReal_abs_sub_le_tsum_siteOscillation ω ω'
-  -- The values of `h` lie in `[a, a + T]`, with `a` their infimum.
-  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure μ
-  have : Nonempty (⊤ : Subshift Γ I S) := ⟨ω₀⟩
-  have hbdd : BddBelow (range h) :=
-    ⟨h ω₀ - T.toReal, by rintro _ ⟨ω, rfl⟩; linarith [hle ω₀ ω]⟩
-  have hmem (ω : (⊤ : Subshift Γ I S)) : h ω ∈ Icc (⨅ ω, h ω) ((⨅ ω, h ω) + T.toReal) :=
-    ⟨ciInf_le hbdd ω, by linarith [le_ciInf fun ω' ↦ (by linarith [hle ω ω'] :
-      h ω - T.toReal ≤ h ω')]⟩
-  have hb := abs_integral_sub_integral_le_mul_tvDist_div_two (μ := μ) (ν := ν) (by simp)
-    hm.aestronglyMeasurable hm.aestronglyMeasurable (ae_of_all _ hmem) (ae_of_all _ hmem)
-  rw [add_sub_cancel_left] at hb
+  have hb := abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le
+    (μ := μ) (ν := ν) (by simp) hm hle
   refine (ENNReal.ofReal_le_iff_le_toReal hT).2 (hb.trans ?_)
   exact mul_le_of_le_one_right ENNReal.toReal_nonneg tvDist_div_two_le_one
 
@@ -137,124 +121,9 @@ variable [MeasurableSpace S]
 
 namespace Specification
 
-/-- **Single-site laws and Dobrushin's coefficient.** If the boundary conditions `ω, ω'` differ
-only at `j` and the values of a measurable function `g` of the spins differ by at most `D`, then
-the means of `g` of the spin at `i` under `γ_{{i}}(· | ω)` and `γ_{{i}}(· | ω')` differ by at most
-`c_{ij} D`. -/
-theorem ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul {X : Subshift Γ I S}
-    (γ : Specification X) {i j : I} {ω ω' : X} (hω : ∀ k, k ≠ j → ω.val k = ω'.val k)
-    {g : S → ℝ} (hg : Measurable g) {D : ℝ} (hD : ∀ s t, g s - g t ≤ D) :
-    ENNReal.ofReal |∫ η, g (η.val i) ∂γ.kernel {i} ω - ∫ η, g (η.val i) ∂γ.kernel {i} ω'| ≤
-      dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j * ENNReal.ofReal D := by
-  set c := dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j
-  have hc : c ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top
-    (dobrushinCoeff_le_one (fun Λ ω ↦ inferInstance) i j)
-  have hev : Measurable fun η : X ↦ η.val i := (measurable_pi_apply i).comp measurable_subtypeVal
-  -- The laws `p, q` of the spin at `i` are at distance at most `c`.
-  set p := (γ.kernel {i} ω).map fun η ↦ η.val i
-  set q := (γ.kernel {i} ω').map fun η ↦ η.val i
-  have hpq : tvDist p q / 2 ≤ c.toReal := by
-    suffices tvDist p q ≤ 2 * c.toReal by linarith
-    refine (tvDist_le_two_mul_iff (by simp [p, q, Measure.map_apply hev .univ])).2 fun A hA ↦ ?_
-    have h := (ENNReal.ofReal_le_iff_le_toReal hc).1
-      (ofReal_abs_sub_le_dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) (i := i) hω hA)
-    simp only [p, q, measureReal_def, Measure.map_apply hev hA]
-    -- the preimage of `A` under the spin at `i` is the event `{x | x.val i ∈ A}`
-    change (γ.kernel {i} ω {x | x.val i ∈ A}).toReal ≤
-      (γ.kernel {i} ω' {x | x.val i ∈ A}).toReal + c.toReal
-    linarith [le_abs_self ((γ.kernel {i} ω {x | x.val i ∈ A}).toReal -
-      (γ.kernel {i} ω' {x | x.val i ∈ A}).toReal)]
-  -- The values of `g` lie in `[a, a + D]`, with `a` their infimum.
-  have hD0 : 0 ≤ D := by simpa using hD (ω.val i) (ω.val i)
-  have : Nonempty S := ⟨ω.val i⟩
-  have hbdd : BddBelow (range g) :=
-    ⟨g (ω.val i) - D, by rintro _ ⟨s, rfl⟩; linarith [hD (ω.val i) s]⟩
-  have hmem (s : S) : g s ∈ Icc (⨅ t, g t) ((⨅ t, g t) + D) :=
-    ⟨ciInf_le hbdd s, by linarith [le_ciInf fun t ↦ (by linarith [hD s t] : g s - D ≤ g t)]⟩
-  have hb := abs_integral_sub_integral_le_mul_tvDist_div_two (μ := p) (ν := q)
-    (by simp [p, q, Measure.map_apply hev .univ]) hg.aestronglyMeasurable
-    hg.aestronglyMeasurable (ae_of_all _ hmem) (ae_of_all _ hmem)
-  rw [add_sub_cancel_left, integral_map hev.aemeasurable hg.aestronglyMeasurable,
-    integral_map hev.aemeasurable hg.aestronglyMeasurable] at hb
-  calc ENNReal.ofReal |∫ η, g (η.val i) ∂γ.kernel {i} ω - ∫ η, g (η.val i) ∂γ.kernel {i} ω'|
-      ≤ ENNReal.ofReal (D * c.toReal) :=
-        ENNReal.ofReal_le_ofReal (hb.trans (mul_le_mul_of_nonneg_left hpq hD0))
-    _ = c * ENNReal.ofReal D := by
-        rw [ENNReal.ofReal_mul hD0, ENNReal.ofReal_toReal hc, mul_comm]
-
-/-- Integrating a measurable function against a kernel of a specification gives a measurable
-function of the boundary condition. -/
-theorem measurable_integral_kernel {X : Subshift Γ I S} (γ : Specification X) (Λ : Finset I)
-    {h : X → ℝ} (hm : Measurable h) : Measurable fun ω ↦ ∫ η, h η ∂γ.kernel Λ ω :=
-  (hm.stronglyMeasurable.integral_kernel
-    (κ := (γ.kernel Λ).comap id (measurable_id'' (X.exterior_le Λ)))).measurable
-
 section FullShift
 
 variable (γ : Specification (⊤ : Subshift Γ I S))
-
-/-- **The single-site kernel resamples one spin.** The kernel `γ_{{i}}(· | ω)` on the full shift
-is the law of the configuration equal to `ω` off `i` whose spin at `i` is drawn from the law of
-the spin at `i` under `γ_{{i}}(· | ω)`. -/
-theorem map_update_kernel_singleton [DecidableEq I] (i : I) (ω : (⊤ : Subshift Γ I S)) :
-    (γ.kernel {i} ω).map (fun η ↦ (⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩ :
-      (⊤ : Subshift Γ I S))) = γ.kernel {i} ω := by
-  set u : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S) :=
-    fun η ↦ ⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩
-  have hev (k : I) : Measurable fun η : (⊤ : Subshift Γ I S) ↦ η.val k :=
-    (measurable_pi_apply k).comp measurable_subtypeVal
-  have hu : Measurable u := ((measurable_update ω.val).comp (hev i)).subtype_mk
-  -- The events `{η | η i ∈ A} ∩ B`, with `B` an exterior event of `{i}`, form a π-system `P`
-  -- generating the σ-algebra.
-  set P : Set (Set (⊤ : Subshift Γ I S)) := {C | ∃ A : Set S, MeasurableSet A ∧ ∃ B,
-    MeasurableSet[(⊤ : Subshift Γ I S).exterior (({i} : Finset I) : Set I)] B ∧
-      C = {η | η.val i ∈ A} ∩ B}
-  have hcoord (k : I) {A : Set S} (hA : MeasurableSet A) : {η | η.val k ∈ A} ∈ P := by
-    by_cases hk : k = i
-    · exact ⟨A, hA, univ, MeasurableSet.univ, by simp [hk]⟩
-    · exact ⟨univ, .univ, _, Subshift.measurable_apply_exterior (by simpa using hk) hA,
-        by ext; simp⟩
-  have hgen : (Subtype.instMeasurableSpace : MeasurableSpace (⊤ : Subshift Γ I S)) =
-      MeasurableSpace.generateFrom P := by
-    refine le_antisymm ?_ (MeasurableSpace.generateFrom_le ?_)
-    · refine Measurable.comap_le (@measurable_pi_iff _ _ _ (.generateFrom P) _ _ |>.2
-        fun k A hA ↦ MeasurableSpace.measurableSet_generateFrom (hcoord k hA))
-    · rintro _ ⟨A, hA, B, hB, rfl⟩
-      exact (hev i hA).inter (Subshift.exterior_le _ _ hB)
-  have hpi : IsPiSystem P := by
-    rintro _ ⟨A, hA, B, hB, rfl⟩ _ ⟨A', hA', B', hB', rfl⟩ _
-    exact ⟨A ∩ A', hA.inter hA', B ∩ B', hB.inter hB', by ext; simp; tauto⟩
-  refine ext_of_generate_finite P hgen hpi ?_ (by simp [Measure.map_apply hu .univ])
-  rintro _ ⟨A, hA, B, hB, rfl⟩
-  have hAi : MeasurableSet {η : (⊤ : Subshift Γ I S) | η.val i ∈ A} := hev i hA
-  -- An exterior event of `{i}` contains `u η` if and only if it contains `ω`.
-  have hBu (η : (⊤ : Subshift Γ I S)) : u η ∈ B ↔ ω ∈ B := by
-    have h := γ.kernel_apply_of_measurableSet_exterior {i} hB (u η)
-    rw [γ.kernel_eq_of_forall_notMem_eq {i} (ω' := ω) fun k hk ↦ by
-      simp [u, Function.update_of_ne (by simpa using hk)],
-      γ.kernel_apply_of_measurableSet_exterior {i} hB ω] at h
-    by_cases h₁ : ω ∈ B <;> by_cases h₂ : u η ∈ B <;> simp_all
-  rw [Measure.map_apply hu (hAi.inter (Subshift.exterior_le _ _ hB)),
-    γ.kernel_apply_inter {i} hAi hB ω]
-  by_cases hω : ω ∈ B
-  · have : u ⁻¹' ({η | η.val i ∈ A} ∩ B) = {η | η.val i ∈ A} := by
-      ext η; simp [u, hBu, hω]
-    simp [this, hω]
-  · have : u ⁻¹' ({η | η.val i ∈ A} ∩ B) = ∅ := by
-      ext η; simp [hBu, hω]
-    simp [this, hω]
-
-/-- Integrals against the single-site kernel `γ_{{i}}(· | ω)` only see the spin at `i`:
-`∫ h dγ_{{i}}(· | ω) = ∫ h(ω with spin η_i at i) dγ_{{i}}(η | ω)`. -/
-theorem integral_kernel_singleton_eq_integral_update [DecidableEq I] (i : I)
-    (ω : (⊤ : Subshift Γ I S)) {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) :
-    ∫ η, h η ∂γ.kernel {i} ω =
-      ∫ η, h ⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩ ∂γ.kernel {i} ω := by
-  have hu : Measurable fun η : (⊤ : Subshift Γ I S) ↦
-      (⟨Function.update ω.val i (η.val i), Subshift.mem_top _⟩ : (⊤ : Subshift Γ I S)) :=
-    ((measurable_update ω.val).comp ((measurable_pi_apply i).comp measurable_subtypeVal)).subtype_mk
-  conv_lhs => rw [← γ.map_update_kernel_singleton i ω]
-  exact integral_map hu.aemeasurable hm.aestronglyMeasurable
 
 /-- **Oscillation under a single-site kernel.** Integrating a bounded measurable `h` against the
 single-site kernel at `i` gives a function whose oscillation at `j` is at most `δ_j(h)` (or `0`
@@ -270,8 +139,7 @@ theorem siteOscillation_integral_kernel_singleton_le_of_measurable [DecidableEq 
     fun ω s ↦ ⟨Function.update ω.val i s, Subshift.mem_top _⟩
   have hv (ω₁ : (⊤ : Subshift Γ I S)) : Measurable fun η : (⊤ : Subshift Γ I S) ↦
       h (v ω₁ (η.val i)) :=
-    hm.comp (((measurable_update ω₁.val).comp
-      ((measurable_pi_apply i).comp measurable_subtypeVal)).subtype_mk)
+    hm.comp (Subshift.measurable_update_val ω₁ i)
   have hint (ω₁ ω₂ : (⊤ : Subshift Γ I S)) :
       Integrable (fun η ↦ h (v ω₁ (η.val i))) (γ.kernel {i} ω₂) :=
     .of_bound (hv ω₁).aestronglyMeasurable C (ae_of_all _ fun η ↦ hC _)
@@ -348,6 +216,7 @@ theorem IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel (hγ : γ.IsUnifor
       ← a.integral_eq_integral (a.integrable_of_isFiniteMeasure), SimpleFunc.integral_eq]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [smul_eq_mul, mul_comm, measureReal_def, Measure.map_apply hr (a.measurableSet_fiber x)]
+    -- A cylinder is the preimage under restriction, composed here with subtype inclusion.
     rfl
   have hclose (η : (⊤ : Subshift Γ I S)) : ‖h η - a (Δ.restrict η.val)‖ ≤ ε := by
     have h₁ := hΔ η.val
@@ -425,6 +294,32 @@ private theorem IsUniformlyQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsU
             funext j
             split_ifs <;> simp_all [b]
 
+/-- Sweeping a finite set preserves Gibbs integrals and bounds the new total oscillation
+by `α` times the original total oscillation plus the tail outside the set. -/
+theorem IsUniformlyQuasilocal.exists_sweep_finset (hγ : γ.IsUniformlyQuasilocal)
+    {α : ℝ≥0∞} (hα : ∀ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j ≤ α) (F : Finset I)
+    {C : ℝ}
+    {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) (hC : ∀ ω, |h ω| ≤ C)
+    (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) :
+    ∃ h' : (⊤ : Subshift Γ I S) → ℝ, Measurable h' ∧ (∀ ω, |h' ω| ≤ C) ∧
+      IsQuasilocalFun (fun ω ↦ h' ⟨ω, Subshift.mem_top ω⟩) ∧
+      (∀ μ : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ → γ.IsGibbs μ →
+        ∫ ω, h' ω ∂μ = ∫ ω, h ω ∂μ) ∧
+      ∑' j, siteOscillation h' j ≤
+        α * ∑' j, siteOscillation h j + ∑' j : {j // j ∉ F}, siteOscillation h j := by
+  classical
+  obtain ⟨h', hm', hC', hh', hint, hle⟩ :=
+    hγ.exists_sweep hα F.toList hm hC hh (a := 1) le_rfl
+  simp only [Pi.one_apply, mul_one, Finset.mem_toList] at hle
+  refine ⟨h', hm', hC', hh', hint, ?_⟩
+  have hsub : ∑' j : {j // j ∉ F}, siteOscillation h j =
+      ∑' j, Set.indicator {j | j ∉ F} (siteOscillation h) j :=
+    tsum_subtype {j | j ∉ F} (siteOscillation h)
+  refine hle.trans ?_
+  rw [hsub, ← ENNReal.tsum_mul_left, ← tsum_add]
+  refine tsum_le_tsum fun j ↦ ?_
+  by_cases hj : j ∈ F <;> simp [hj, mul_comm]
+
 /-- Under Dobrushin's condition `sup_i ∑_j c_{ij} < 1`, two Gibbs probability measures of a
 uniformly quasilocal specification on the full shift give the same integral to every bounded
 measurable quasilocal function `h` with `∑_j δ_j(h) < ∞`: sweeping a finite set `F` of sites
@@ -446,26 +341,15 @@ private theorem IsUniformlyQuasilocal.integral_eq_of_dobrushin (hγ : γ.IsUnifo
     induction n with
     | zero =>
       intro h hm _ hh _
-      simpa using ofReal_abs_integral_sub_integral_le_tsum_siteOscillation_of_isQuasilocalFun
-        μ ν hm hh
+      simpa using hh.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation μ ν hm
     | succ n ih =>
       intro h hm hC hh hT
       set T := ∑' j, siteOscillation h j
       -- After a sweep over `F`, the weights on `F` have dropped to `α`.
       have hF (F : Finset I) : ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤
           α ^ n * (α * T + ∑' j : {j // j ∉ F}, siteOscillation h j) := by
-        obtain ⟨h', hm', hC', hh', hint, hle⟩ :=
-          hγ.exists_sweep hα F.toList hm hC hh (a := 1) le_rfl
-        simp only [Pi.one_apply, mul_one, Finset.mem_toList] at hle
-        have hle' : ∑' j, siteOscillation h' j ≤ α * T + ∑' j : {j // j ∉ F},
-            siteOscillation h j := by
-          have hsub : ∑' j : {j // j ∉ F}, siteOscillation h j =
-              ∑' j, Set.indicator {j | j ∉ F} (siteOscillation h) j :=
-            tsum_subtype {j | j ∉ F} (siteOscillation h)
-          refine hle.trans ?_
-          rw [hsub, ← ENNReal.tsum_mul_left, ← tsum_add]
-          refine tsum_le_tsum fun j ↦ ?_
-          by_cases hj : j ∈ F <;> simp [hj, mul_comm]
+        obtain ⟨h', hm', hC', hh', hint, hle'⟩ :=
+          hγ.exists_sweep_finset hα F hm hC hh
         have hT' : ∑' j, siteOscillation h' j ≠ ⊤ :=
           ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top hα' hT,
             ne_top_of_le_ne_top hT (tsum_comp_le_tsum_of_injective Subtype.val_injective _)⟩) hle'
@@ -521,6 +405,24 @@ theorem gibbsSet_subsingleton_of_dobrushin (γ : Specification (⊤ : Subshift �
     ((isPiSystem_measurableCylinders).comap _) (fun B hB ↦ ?_) huniv
   obtain ⟨A, hA, rfl⟩ := hB
   exact hcyl A hA
+
+/-- **Dobrushin's uniqueness theorem.** A quasilocal specification on the full shift over a
+countable set of sites and a finite alphabet whose interdependence coefficients satisfy
+`sup_i ∑_j c_{ij} < 1` has exactly one Gibbs probability measure. -/
+theorem existsUnique_isGibbs_of_dobrushin [Countable I] [Finite S] [Nonempty S]
+    [DiscreteMeasurableSpace S] [DiscreteTopology S] (γ : Specification (⊤ : Subshift Γ I S))
+    (hq : γ.IsQuasilocal) (hc : (⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j) < 1) :
+    ∃! μ : Measure (⊤ : Subshift Γ I S), IsProbabilityMeasure μ ∧ γ.IsGibbs μ := by
+  classical
+  have := Fintype.ofFinite S
+  have : Nonempty (⊤ : Subshift Γ I S) :=
+    ⟨⟨fun _ ↦ Classical.arbitrary S, Subshift.mem_top _⟩⟩
+  obtain ⟨μ, hμ, hμG⟩ := exists_isGibbs_of_isQuasilocal hq
+  refine ⟨μ, ⟨hμ, hμG⟩, fun ν ⟨hν, hνG⟩ ↦ ?_⟩
+  have hs := γ.gibbsSet_subsingleton_of_dobrushin
+    (isUniformlyQuasilocal_iff_isQuasilocal.2 hq) hc
+  exact congrArg ProbabilityMeasure.toMeasure
+    (hs (x := ⟨ν, hν⟩) (y := ⟨μ, hμ⟩) (mem_gibbsSet_iff.2 hνG) (mem_gibbsSet_iff.2 hμG))
 
 end Specification
 
