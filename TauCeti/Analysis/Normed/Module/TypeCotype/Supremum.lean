@@ -139,54 +139,64 @@ theorem forall_norm_toLp_pi_le_mul_rademacherMoment_iff {C : ℝ} :
       (mul_le_mul_of_nonneg_right h (rademacherMoment_nonneg _ _))
 
 /-- Randomizing the coordinate unit vectors in a nonempty finite complex
-supremum-norm space has Steinhaus moment one at every positive moment. -/
+supremum-norm space, enumerated by `Fintype.equivFin`, has Steinhaus moment one
+at every positive moment. -/
 @[simp]
-theorem steinhausMoment_pi_single_one {n : ℕ} [NeZero n] {s : ℝ} (hs : 0 < s) :
-    steinhausMoment s (fun i : Fin n ↦ (Pi.single i (1 : ℂ) : Fin n → ℂ)) = 1 := by
-  have hn (ω : Fin n → AddCircle (1 : ℝ)) :
-      ‖∑ i, AddCircle.fourier 1 (ω i) • (Pi.single i (1 : ℂ) : Fin n → ℂ)‖ = 1 := by
-    rw [← PiLp.norm_toLp]
+theorem steinhausMoment_pi_single_one {s : ℝ} (hs : 0 < s) :
+    steinhausMoment s (fun i : Fin (Fintype.card κ) ↦
+      (Pi.single ((Fintype.equivFin κ).symm i) (1 : ℂ) : κ → ℂ)) = 1 := by
+  have hn (ω : Fin (Fintype.card κ) → AddCircle (1 : ℝ)) :
+      ‖∑ i, AddCircle.fourier 1 (ω i) •
+        (Pi.single ((Fintype.equivFin κ).symm i) (1 : ℂ) : κ → ℂ)‖ = 1 := by
+    rw [← (Fintype.equivFin κ).sum_comp, ← PiLp.norm_toLp]
     calc
-      _ = ‖WithLp.toLp ∞ (fun _ : Fin n ↦ (1 : ℝ))‖ :=
+      _ = ‖WithLp.toLp ∞ (fun _ : κ ↦ (1 : ℝ))‖ :=
         PiLp.norm_eq_of_forall_norm_eq fun i ↦ by
           simp [Finset.sum_apply, Pi.single_apply, AddCircle.fourier_apply]
       _ = 1 := by simp
   rw [steinhausMoment_def]
-  have heq : eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) ↦
-        ∑ i, AddCircle.fourier 1 (ω i) • (Pi.single i (1 : ℂ) : Fin n → ℂ))
+  have heq : eLpNorm (fun ω : Fin (Fintype.card κ) → AddCircle (1 : ℝ) ↦
+        ∑ i, AddCircle.fourier 1 (ω i) •
+          (Pi.single ((Fintype.equivFin κ).symm i) (1 : ℂ) : κ → ℂ))
         (ENNReal.ofReal s) volume =
-      eLpNorm (fun _ : Fin n → AddCircle (1 : ℝ) ↦ (1 : ℝ)) (ENNReal.ofReal s) volume :=
+      eLpNorm (fun _ : Fin (Fintype.card κ) → AddCircle (1 : ℝ) ↦ (1 : ℝ))
+        (ENNReal.ofReal s) volume :=
     eLpNorm_congr_norm_ae (by
-      exact (by fun_prop : Continuous (fun ω : Fin n → AddCircle (1 : ℝ) ↦
-        ∑ i, AddCircle.fourier 1 (ω i) • (Pi.single i (1 : ℂ) : Fin n → ℂ))).aestronglyMeasurable)
+      exact (by fun_prop : Continuous (fun ω : Fin (Fintype.card κ) → AddCircle (1 : ℝ) ↦
+        ∑ i, AddCircle.fourier 1 (ω i) •
+          (Pi.single ((Fintype.equivFin κ).symm i) (1 : ℂ) : κ → ℂ))).aestronglyMeasurable)
       aestronglyMeasurable_const <|
       .of_forall fun ω ↦ by simpa using hn ω
   rw [heq, eLpNorm_const' _ (by simpa using hs) ENNReal.ofReal_ne_top]
   simp
 
+omit [DecidableEq κ] in
 include hq hqtop hs in
 /-- The coordinate unit vectors characterize the sharp cotype multiplier
 for finite complex supremum-norm spaces and independent uniform phases. -/
-theorem forall_norm_toLp_pi_le_mul_steinhausMoment_iff {N : ℕ} [NeZero N] {C : ℝ} :
-    (∀ (n : ℕ) (x : Fin n → Fin N → ℂ),
+theorem forall_norm_toLp_pi_le_mul_steinhausMoment_iff {C : ℝ} :
+    (∀ (n : ℕ) (x : Fin n → κ → ℂ),
       ‖WithLp.toLp q x‖ ≤ C * steinhausMoment s x) ↔
-      (N : ℝ) ^ (1 / q.toReal) ≤ C := by
+      (Fintype.card κ : ℝ) ^ (1 / q.toReal) ≤ C := by
+  classical
   have : Fact (1 ≤ q) := ⟨le_trans (by norm_num) hq⟩
   constructor
   · intro h
-    have h' := h N (fun i ↦ Pi.single i 1)
+    have h' := h (Fintype.card κ)
+      (fun i ↦ Pi.single ((Fintype.equivFin κ).symm i) (1 : ℂ))
     rw [steinhausMoment_pi_single_one (by linarith), mul_one] at h'
-    have heq : ‖WithLp.toLp q (fun i : Fin N ↦ (Pi.single i (1 : ℂ) : Fin N → ℂ))‖ =
-        (N : ℝ) ^ (1 / q.toReal) := by
+    have heq : ‖WithLp.toLp q (fun i : Fin (Fintype.card κ) ↦
+        (Pi.single ((Fintype.equivFin κ).symm i) (1 : ℂ) : κ → ℂ))‖ =
+        (Fintype.card κ : ℝ) ^ (1 / q.toReal) := by
       calc
-        _ = ‖WithLp.toLp q (fun _ : Fin N ↦ (1 : ℝ))‖ :=
+        _ = ‖WithLp.toLp q (fun _ : Fin (Fintype.card κ) ↦ (1 : ℝ))‖ :=
           PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp [Pi.norm_single]
         _ = _ := by
           simpa [Function.const_def, ENNReal.toReal_div] using
-            PiLp.norm_toLp_const (ι := Fin N) hqtop (1 : ℝ)
+            PiLp.norm_toLp_const (ι := Fin (Fintype.card κ)) hqtop (1 : ℝ)
     rwa [heq] at h'
   · intro h n x
     exact (norm_toLp_pi_le_card_rpow_mul_steinhausMoment hq hqtop hs x).trans
-      (by simpa using mul_le_mul_of_nonneg_right h (steinhausMoment_nonneg _))
+      (mul_le_mul_of_nonneg_right h (steinhausMoment_nonneg _))
 
 end TauCeti
