@@ -16,7 +16,7 @@ some shape `c`, and let `e : c.Embedding (ComplexShape.up ℤ)` be an embedding 
 for instance `ComplexShape.embeddingUpNat` for a first grading indexed by `ℕ`. Shifting every row
 of `K` by `y` and then extending the first grading along `e` gives the bicomplex
 `HomologicalComplex₂.shiftFunctor₂ y` applied to `K.extend e`
-(`CategoryTheory.Functor.mapHomologicalComplexExtendObjIso`), so Mathlib's
+(`HomologicalComplex.mapExtendIso`), so Mathlib's
 `HomologicalComplex₂.totalShift₂Iso` identifies its total complex with the shift by `y` of the
 total complex of `K.extend e`. On the summand in first degree `p` this isomorphism is the
 multiplication by `(-1)^(p y)` (`HomologicalComplex₂.ι_totalExtendShift₂Iso_hom_f`).
@@ -52,29 +52,29 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C]
 instance [HasTotal (K.extend e) (ComplexShape.up ℤ)] :
     HasTotal ((((shiftFunctor (CochainComplex C ℤ) y).mapHomologicalComplex c).obj K).extend e)
       (ComplexShape.up ℤ) :=
-  hasTotal_of_iso ((shiftFunctor _ y).mapHomologicalComplexExtendObjIso e K) _
+  hasTotal_of_iso (HomologicalComplex.mapExtendIso (shiftFunctor _ y) K e) _
 
 variable [HasTotal (K.extend e) (ComplexShape.up ℤ)]
 
 /-- **Totalization of an extended bicomplex commutes with the second shift.** Shifting the rows
 of `K` by `y` and extending along `e`, the total complex is the shift by `y` of the total complex
 of `K.extend e`. The shift is moved through the extension
-(`CategoryTheory.Functor.mapHomologicalComplexExtendObjIso`) and then out of the total complex by
+(`HomologicalComplex.mapExtendIso`) and then out of the total complex by
 Mathlib's `HomologicalComplex₂.totalShift₂Iso`, which multiplies the summand in first degree `p` by
 `(-1)^(p y)` (`HomologicalComplex₂.ι_totalExtendShift₂Iso_hom_f`). -/
 def totalExtendShift₂Iso :
     total ((((shiftFunctor (CochainComplex C ℤ) y).mapHomologicalComplex c).obj K).extend e)
         (ComplexShape.up ℤ) ≅
       (total (K.extend e) (ComplexShape.up ℤ))⟦y⟧ :=
-  total.mapIso ((shiftFunctor _ y).mapHomologicalComplexExtendObjIso e K).symm _ ≪≫
+  total.mapIso (HomologicalComplex.mapExtendIso (shiftFunctor _ y) K e).symm _ ≪≫
     totalShift₂Iso _ y
 
 /-- `totalExtendShift₂Iso` is the total map of the inverse of
-`CategoryTheory.Functor.mapHomologicalComplexExtendObjIso`, followed by
+`HomologicalComplex.mapExtendIso`, followed by
 `HomologicalComplex₂.totalShift₂Iso`. -/
 lemma totalExtendShift₂Iso_hom :
     (totalExtendShift₂Iso e K y).hom =
-      total.map ((shiftFunctor _ y).mapHomologicalComplexExtendObjIso e K).inv _ ≫
+      total.map (HomologicalComplex.mapExtendIso (shiftFunctor _ y) K e).inv _ ≫
         (totalShift₂Iso (K.extend e) y).hom :=
   (rfl)
 
@@ -86,7 +86,7 @@ lemma ι_totalExtendShift₂Iso_hom_f (p q n : ℤ) (h : p + q = n) (q' : ℤ) (
     (n' : ℤ) (hn' : n' = n + y) :
     ιTotal _ (ComplexShape.up ℤ) p q n h ≫ (totalExtendShift₂Iso e K y).hom.f n =
       (p * y).negOnePow •
-        ((((shiftFunctor _ y).mapHomologicalComplexExtendObjIso e K).inv.f p).f q ≫
+        (((HomologicalComplex.mapExtendIso (shiftFunctor _ y) K e).inv.f p).f q ≫
           (shiftFunctor₂XXIso (K.extend e) p q y q' hq').hom ≫
             ιTotal _ (ComplexShape.up ℤ) p q' n' (by dsimp; lia) ≫
               (CochainComplex.shiftFunctorObjXIso _ y n n' hn').inv) := by
@@ -105,11 +105,11 @@ lemma totalExtendShift₂Iso_hom_naturality (g : K ⟶ L) :
         (total.map (HomologicalComplex.extendMap g e) (ComplexShape.up ℤ))⟦y⟧' := by
   have h : HomologicalComplex.extendMap
         (((shiftFunctor (CochainComplex C ℤ) y).mapHomologicalComplex c).map g) e ≫
-        ((shiftFunctor _ y).mapHomologicalComplexExtendObjIso e L).inv =
-      ((shiftFunctor _ y).mapHomologicalComplexExtendObjIso e K).inv ≫
+        (HomologicalComplex.mapExtendIso (shiftFunctor _ y) L e).inv =
+      (HomologicalComplex.mapExtendIso (shiftFunctor _ y) K e).inv ≫
         (shiftFunctor₂ C y).map (HomologicalComplex.extendMap g e) := by
     rw [Iso.comp_inv_eq, Category.assoc,
-      Functor.mapHomologicalComplexExtendObjIso_hom_naturality, Iso.inv_hom_id_assoc]
+      HomologicalComplex.mapExtendIso_hom_naturality, Iso.inv_hom_id_assoc]
   rw [totalExtendShift₂Iso_hom, totalExtendShift₂Iso_hom, ← total.map_comp_assoc, h,
     total.map_comp, Category.assoc, totalShift₂Iso_hom_naturality, Category.assoc]
 
