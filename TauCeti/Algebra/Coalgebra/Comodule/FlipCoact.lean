@@ -1,0 +1,109 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.RingTheory.Coalgebra.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+
+/-!
+# Flipping a right coaction to a left coaction
+
+Let `C` be a coalgebra over a commutative semiring `k`, and let `V` be a right `C`-comodule
+with coaction `ρ : V → V ⊗ C`. The map `swap ∘ ρ : V → C ⊗ V` is a left coaction of `C`
+for the opposite coproduct `swap ∘ Δ`. This file proves the coassociativity and counit
+identities of this left coaction.
+
+## Main definitions
+
+* `TauCeti.Comodule.flipCoact`: the map `swap ∘ ρ : V → C ⊗ V`.
+
+## Main results
+
+* `TauCeti.Comodule.flipCoact_apply`: the value of `flipCoact` on a vector.
+* `TauCeti.Comodule.comul_rTensor_flipCoact`: coassociativity of `flipCoact`.
+* `TauCeti.Comodule.counit_rTensor_flipCoact`: the counit identity of `flipCoact`.
+
+## References
+
+* M. Sweedler, *Hopf Algebras* (1969), Chapter 2, for comodules over a coalgebra.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti.Comodule
+
+variable {k C V : Type*} [CommSemiring k]
+variable [AddCommMonoid C] [Module k C] [Coalgebra k C]
+variable [AddCommMonoid V] [Module k V] [Comodule k C V]
+
+/-- The right coaction of `V`, followed by the swap of its tensor factors. It is a map
+`V → C ⊗ V`. -/
+noncomputable def flipCoact : V →ₗ[k] C ⊗[k] V :=
+  (TensorProduct.comm k V C).toLinearMap ∘ₗ coact (R := k) (C := C) (M := V)
+
+/-- The value of `flipCoact` on a vector is the swap of its right coaction. -/
+@[simp]
+theorem flipCoact_apply (m : V) :
+    flipCoact m = TensorProduct.comm k V C (coact (R := k) (C := C) (M := V) m) :=
+  -- This holds by unfolding the definition of `flipCoact`.
+  (rfl)
+
+/-- Coassociativity of `flipCoact`. The comultiplication on the left factor equals the
+reassociated coassociativity of `flipCoact`, with the two factors of `C ⊗ C` swapped. -/
+theorem comul_rTensor_flipCoact :
+    LinearMap.rTensor V (Coalgebra.comul (R := k) (A := C)) ∘ₗ flipCoact =
+      LinearMap.rTensor V (TensorProduct.comm k C C).toLinearMap ∘ₗ
+        (TensorProduct.assoc k C C V).symm.toLinearMap ∘ₗ
+          LinearMap.lTensor C flipCoact ∘ₗ flipCoact := by
+  -- Reassociation and swapping of a tensor in `(V ⊗ C) ⊗ C`, for every element.
+  have key : ∀ y : (V ⊗[k] C) ⊗[k] C,
+      LinearMap.rTensor V (TensorProduct.comm k C C).toLinearMap
+          ((TensorProduct.assoc k C C V).symm
+            (LinearMap.lTensor C (TensorProduct.comm k V C).toLinearMap
+              (TensorProduct.comm k (V ⊗[k] C) C y))) =
+        TensorProduct.comm k V (C ⊗[k] C) (TensorProduct.assoc k V C C y) := by
+    intro y
+    refine TensorProduct.inductionOn y ?_ ?_
+    · intro x d
+      refine TensorProduct.inductionOn x ?_ ?_
+      · intro m c
+        simp [TensorProduct.comm_tmul, TensorProduct.assoc_tmul,
+          TensorProduct.assoc_symm_tmul]
+      · intro x x' hx hx'
+        simp only [TensorProduct.add_tmul, map_add, hx, hx']
+    · intro y y' hy hy'
+      simp only [map_add, hy, hy']
+  -- The left factor of the flipped coaction, applied to a swapped tensor, is the swap of the
+  -- coaction applied to the right factor.
+  have bridge : ∀ x : V ⊗[k] C,
+      LinearMap.lTensor C flipCoact (TensorProduct.comm k V C x) =
+        LinearMap.lTensor C (TensorProduct.comm k V C).toLinearMap
+          (TensorProduct.comm k (V ⊗[k] C) C
+            (LinearMap.rTensor C (coact (R := k) (C := C) (M := V)) x)) := by
+    intro x
+    rw [flipCoact, LinearMap.lTensor_comp_apply, LinearMap.lTensor_comm]
+  refine LinearMap.ext fun m => ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, flipCoact_apply]
+  rw [bridge, LinearMap.rTensor_comm, ← coassoc_apply m]
+  exact (key _).symm
+
+/-- Counit identity of `flipCoact`: applying the counit to the `C` factor and the unitor
+on `k ⊗ V` recovers the vector. -/
+theorem counit_rTensor_flipCoact :
+    (TensorProduct.lid k V).toLinearMap ∘ₗ
+        LinearMap.rTensor V (Coalgebra.counit (R := k) (A := C)) ∘ₗ flipCoact =
+      LinearMap.id := by
+  refine LinearMap.ext fun m => ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, flipCoact_apply,
+    LinearMap.id_apply]
+  rw [LinearMap.rTensor_comm, lTensor_counit_coact, TensorProduct.comm_tmul,
+    TensorProduct.lid_tmul, one_smul]
+
+end TauCeti.Comodule
