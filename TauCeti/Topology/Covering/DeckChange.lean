@@ -38,6 +38,12 @@ noncomputable def deckChange (e e' : E) (x : X) : G :=
       ⟨_, hp.isLocalHomeomorph.apply_localInverseAt_of_mem h.2⟩
   else 1
 
+/-- Outside the overlap of the two sections the deck change is the identity. -/
+theorem deckChange_eq_one_of_notMem
+    (h : x ∉ (hp.isLocalHomeomorph.localInverseAt e).source ∩
+      (hp.isLocalHomeomorph.localInverseAt e').source) : hp.deckChange e e' x = 1 :=
+  dite_eq_right h
+
 /-- Over a common point of their domains, `deckChange e e' x` is the unique group element
 carrying the local section through `e` to the local section through `e'`. -/
 theorem deckChange_eq_iff (h : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source ∩
@@ -60,7 +66,7 @@ theorem deckChange_smul_localInverseAt (h : x ∈ (hp.isLocalHomeomorph.localInv
 theorem deckChange_self (e : E) (x : X) : hp.deckChange e e x = 1 := by
   by_cases h : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source
   · exact (hp.deckChange_eq_iff ⟨h, h⟩).2 (one_smul _ _)
-  · exact dite_eq_right fun hx ↦ h hx.1
+  · exact hp.deckChange_eq_one_of_notMem fun hx ↦ h hx.1
 
 /-- The deck transformations between local sections form a cocycle. -/
 theorem deckChange_mul_deckChange (h : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source ∩
@@ -125,7 +131,7 @@ theorem deckChange_symm (e e' : E) (x : X) :
     exact eq_inv_of_mul_eq_one_left hm
   · have h' : x ∉ (hp.isLocalHomeomorph.localInverseAt e').source ∩
         (hp.isLocalHomeomorph.localInverseAt e).source := fun hx ↦ h ⟨hx.2, hx.1⟩
-    rw [deckChange, dite_eq_right h', deckChange, dite_eq_right h, inv_one]
+    rw [hp.deckChange_eq_one_of_notMem h', hp.deckChange_eq_one_of_notMem h, inv_one]
 
 /-- The local section through `g • y` passes through `y` after the deck transformation `g⁻¹`. -/
 @[simp]
@@ -171,7 +177,8 @@ theorem deckChange_localInverseAt_right
   · have hz := hp.isLocalHomeomorph.mem_localInverseAt_localInverseAt_source he'
     rw [← hp.deckChange_mul_deckChange ⟨⟨he, he'⟩, hz⟩,
       hp.deckChange_localInverseAt he', one_mul]
-  · rw [deckChange, dite_eq_right fun h ↦ he h.1, deckChange, dite_eq_right fun h ↦ he h.1]
+  · rw [hp.deckChange_eq_one_of_notMem fun h ↦ he h.1,
+      hp.deckChange_eq_one_of_notMem fun h ↦ he h.1]
 
 /-- The deck change from a section equals the deck change from its value over `x`. -/
 theorem deckChange_localInverseAt_left

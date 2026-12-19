@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Topology.Covering.AutomorphyBundle
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 
 /-!
 # Smooth transitions and sections of automorphy bundles

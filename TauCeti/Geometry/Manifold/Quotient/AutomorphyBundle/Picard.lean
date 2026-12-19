@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Quotient.Covering
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Picard
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 
 /-!
 # Smooth automorphy bundles on quotient coverings

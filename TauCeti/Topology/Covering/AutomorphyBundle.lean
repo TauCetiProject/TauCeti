@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
+public import TauCeti.Topology.Algebra.Group.AutomorphyFactor
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Topology.Covering.DeckChange
 public import TauCeti.Topology.FiberBundle.Trivialization
@@ -42,22 +42,6 @@ public section
 open Bundle CategoryTheory Filter Set Topology VectorBundleCore
 open TauCeti (FiniteRankBundleCore)
 open TauCeti.AutomorphicBundles (AutomorphyFactor)
-
-/-- A constant automorphy factor is continuous in the base variable. -/
-theorem TauCeti.AutomorphicBundles.AutomorphyFactor.continuous_ofMonoidHom
-    {E G H : Type*} [TopologicalSpace E] [Monoid G] [MulAction G E]
-    [Monoid H] [TopologicalSpace H] (ρ : G →* H) (g : G) :
-    Continuous fun y : E ↦ AutomorphyFactor.ofMonoidHom ρ g y := by
-  simp only [ofMonoidHom_apply]
-  exact continuous_const
-
-/-- A constant automorphy factor depends continuously on the base point. -/
-theorem TauCeti.AutomorphicBundles.AutomorphyFactor.continuous_val_ofMonoidHom
-    {E G 𝕜 F : Type*} [TopologicalSpace E] [Monoid G] [MulAction G E]
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (ρ : G →* (F →L[𝕜] F)ˣ) (g : G) :
-    Continuous fun y : E ↦ (AutomorphyFactor.ofMonoidHom ρ g y).val :=
-  Units.continuous_val.comp (continuous_ofMonoidHom (E := E) ρ g)
 
 namespace IsQuotientCoveringMap
 
