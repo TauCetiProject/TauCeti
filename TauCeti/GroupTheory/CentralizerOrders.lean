@@ -27,6 +27,7 @@ theorem natCard_centralizer_eq_apply {G : Type*} [Group G] (φ : MulAut G) (g : 
   apply Nat.card_congr
   exact φ.toEquiv.subtypeEquiv fun x ↦ by
     simp only [Subgroup.mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
+    -- The application of the underlying equivalence `φ.toEquiv` is definitionally `φ x`.
     change g * x = x * g ↔ φ g * φ x = φ x * φ g
     constructor
     · intro h
