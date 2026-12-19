@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.ChamberExpansion
 public import TauCeti.RepresentationTheory.Automorphic.PartialRegularization
-import Mathlib.Data.Finset.Preimage
 import TauCeti.RepresentationTheory.Automorphic.FaceCoefficient
 import TauCeti.Topology.Algebra.Module.Baire
 
@@ -46,144 +45,7 @@ open scoped RealInnerProductSpace
 attribute [local instance] Module.Finite.span_range
 
 variable {E F P : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-  {ι : P → Type*} [∀ p, Fintype (ι p)]
-
-section Projection
-
-open TauCeti
-
-variable {I J : Type*} [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
-  [InnerProductSpace ℝ E] {v : J → E} {w : I → E} {d : E → F}
-  {a : Finset J → ℂˣ} {q : Finset J → E → F}
-
-/-- Restrict a chamber expansion to the face with free coordinates indexed by
-`e`. The new coroots are the orthogonal projections of those free coroots.
-Changing the normalizations to `a'` rescales each surviving coefficient by the
-ratio of its old and new multipliers in the cleared expansion. -/
-theorem TauCeti.ArthurFamily.IsChamberExpansion.comp_faceProjection
-    (h : IsChamberExpansion (fun j ↦ innerSL ℝ (v j)) a (faceProjection ℝ v) d q)
-    (e : I ↪ J) (hw : ∀ i, w i = faceProjection ℝ v (univ.map e) (v (e i)))
-    (a' : Finset I → ℂˣ) :
-    IsChamberExpansion (fun i ↦ innerSL ℝ (w i)) a' (faceProjection ℝ w)
-      (d ∘ faceProjection ℝ v (univ.map e))
-      (fun s x ↦ (((a ∅ : ℂ) / a (s.map e)) / ((a' ∅ : ℂ) / a' s)) • q (s.map e) x) := by
-  let t := univ.map e
-  have hi (i : I) (x : E) : ⟪w i, x⟫ = ⟪v (e i), faceProjection ℝ v t x⟫ := by
-    rw [hw, faceProjection_def, inner_starProjection_left_eq_right]
-  have hfix (s : Finset I) (x : E) (hx : faceProjection ℝ v (s.map e) x = x) :
-      faceProjection ℝ v t x = x ∧ faceProjection ℝ w s x = x := by
-    rw [faceProjection_eq_self_iff] at hx
-    have ht : faceProjection ℝ v t x = x := (faceProjection_eq_self_iff _ _ _).mpr
-      (fun j hj ↦ hx j (fun hj' ↦ hj ((map_subset_map (f := e)).mpr (subset_univ s) hj')))
-    refine ⟨ht, (faceProjection_eq_self_iff _ _ _).mpr fun i his ↦ ?_⟩
-    rw [hi, ht]
-    exact hx _ (by simpa using his)
-  have hp (s : Finset I) :
-      faceProjection ℝ v (s.map e) ∘L faceProjection ℝ v t = faceProjection ℝ v (s.map e) ∧
-      faceProjection ℝ v (s.map e) ∘L faceProjection ℝ w s = faceProjection ℝ v (s.map e) := by
-    simp only [faceProjection_def]
-    simp only [faceProjection_def, starProjection_eq_self_iff] at hfix
-    constructor <;> apply starProjection_comp_starProjection_of_le <;> intro x hx
-    · exact (hfix s x hx).1
-    · exact (hfix s x hx).2
-  refine ⟨fun s ↦ (h.continuous _).const_smul _, fun s x ↦ ?_, fun x ↦ ?_⟩
-  · rw [← h.proj (s.map e) (faceProjection ℝ w s x), ← ContinuousLinearMap.comp_apply,
-      (hp s).2, h.proj]
-  · have hz : ∀ j ∉ t, ⟪v j, faceProjection ℝ v t x⟫ = 0 := by
-      rw [← faceProjection_eq_self_iff, faceProjection_def, starProjection_eq_self_iff]
-      simp
-    have hs : t.powerset = univ.map (mapEmbedding e).toEmbedding := by
-      ext s
-      simp [t, subset_map_iff, eq_comm]
-    rw [Function.comp_apply, h.eq_sum_powerset hz, hs, sum_map]
-    refine sum_congr rfl fun s _ ↦ ?_
-    have hq : q (s.map e) (faceProjection ℝ v t x) = q (s.map e) x := by
-      rw [← h.proj, ← ContinuousLinearMap.comp_apply, (hp s).1, h.proj]
-    simp only [RelEmbedding.coe_toEmbedding, mapEmbedding_apply, theta_def,
-      innerSL_apply_apply, prod_map, hi, hq, smul_smul]
-    congr 1
-    field_simp
-
-end Projection
-
-section Mass
-
-variable {J : Type*} {v : J → E} [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- With no coroots, the normalization is the inverse mass of their span. -/
-@[simp] theorem LinearIndependent.coe_arthurNormalization_empty
-    (hs : LinearIndependent ℝ (v ∘ (Subtype.val : ↥(∅ : Finset J) → J)))
-    (μ : Measure (span ℝ (Set.range (v ∘ (Subtype.val : ↥(∅ : Finset J) → J)))))
-    [μ.IsAddHaarMeasure] :
-    (hs.arthurNormalization μ : ℂ) = (μ.real Set.univ : ℂ)⁻¹ := by
-  have he := (Basis.span hs).arthurTheta_of_isEmpty μ (0 : _ →ₗ[ℝ] ℂ)
-  rw [Basis.arthurTheta_eq_prod_div_covolume] at he
-  simpa [coe_arthurNormalization] using he
-
-end Mass
-
-section Dual
-
-variable [NormedSpace ℝ E] {V : Submodule ℝ E} [MeasurableSpace V] [BorelSpace V]
-  {b : ∀ p, Basis (ι p) ℝ V} {τ : Equiv.Perm (Σ p, ι p)} {c : P → StrongDual ℝ E → F}
-
-/-- Changing the measure on the relative space scales the regularized family
-by the same factor as the coroot lattice covolumes, even on the walls. -/
-theorem TauCeti.ArthurFamily.IsCorootFamily.regularizedSum_eq_addHaarScalarFactor_smul
-    [Fintype P] (h : IsCorootFamily b τ c) (ν μ : Measure V)
-    [ν.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts ν] [μ.IsAddHaarMeasure]
-    (x : StrongDual ℝ E) :
-    h.regularizedSum ν x =
-      ((ν.addHaarScalarFactor μ : ℝ) : ℂ) • h.regularizedSum μ x := by
-  symm
-  refine congrFun (h.eq_regularizedSum ν
-    ((h.contDiff_regularizedSum μ).continuous.const_smul _) ?_) x
-  intro y hy
-  rw [Pi.smul_apply, h.regularizedSum_eq μ y hy, smul_sum]
-  refine sum_congr rfl fun p _ ↦ ?_
-  rw [smul_smul, Basis.arthurTheta_def, Basis.arthurTheta_def,
-    Measure.addHaarScalarFactor_eq_mul ν μ (b p).addHaar]
-  simp [mul_div_assoc]
-
-/-- In positive relative rank the values at zero, weighted by inverse denominators
-in a regular direction, cancel. These values may differ between components of the
-chamber adjacency graph. -/
-theorem TauCeti.ArthurFamily.IsCorootFamily.sum_inv_arthurTheta_smul_apply_zero
-    [Fintype P] (h : IsCorootFamily b τ c) (μ : Measure V) [μ.IsAddLeftInvariant]
-    [IsFiniteMeasureOnCompacts μ] (hV : V ≠ ⊥) {y : StrongDual ℝ E}
-    (hy : ∀ p i, y (b p i) ≠ 0) :
-    ∑ p, ((b p).arthurTheta μ (V.imaginaryRestriction y))⁻¹ • c p 0 = 0 := by
-  cases isEmpty_or_nonempty P with
-  | inl => simp
-  | inr hn =>
-    obtain ⟨p⟩ := hn
-    have := (b p).finiteDimensional_of_finite
-    have hn : finrank ℝ V ≠ 0 := mt Submodule.finrank_eq_zero.mp hV
-    let g := h.regularizedSum μ
-    have hg := (h.contDiff_regularizedSum μ).continuous
-    have he : (fun t : ℝ ↦ ∑ p, ((b p).arthurTheta μ (V.imaginaryRestriction y))⁻¹ •
-        c p (t • y)) = fun t : ℝ ↦ (t : ℂ) ^ finrank ℝ V • g (t • y) := by
-      refine Continuous.ext_on (dense_compl_singleton (0 : ℝ))
-        (continuous_finsetSum _ fun p _ ↦ continuous_const.smul
-          ((h.smooth p).continuous.comp (continuous_id.smul continuous_const)))
-        ((Complex.continuous_ofReal.pow _).smul (hg.comp (continuous_id.smul continuous_const))) ?_
-      intro t ht
-      have ht' : t ≠ 0 := ht
-      have hr : V.imaginaryRestriction (t • y : StrongDual ℝ E) =
-          (t : ℂ) • V.imaginaryRestriction y := by
-        ext1 v
-        simp [mul_left_comm]
-      dsimp only [g]
-      rw [h.regularizedSum_eq μ _ (fun p i ↦ by simp [ht', hy]), hr, smul_sum]
-      refine sum_congr rfl fun p _ ↦ ?_
-      rw [Basis.arthurTheta_smul, smul_smul]
-      congr 1
-      field_simp [Complex.ofReal_ne_zero.mpr ht']
-    simpa [hn] using congrFun he 0
-
-end Dual
-
-variable [InnerProductSpace ℝ E] {V : Submodule ℝ E}
+  {ι : P → Type*} [∀ p, Fintype (ι p)] [InnerProductSpace ℝ E] {V : Submodule ℝ E}
 
 namespace TauCeti.ArthurFamily.IsCorootFamily
 
@@ -286,17 +148,17 @@ theorem regularizedSum_eq_sum_of_isCorootExpansion [Fintype P] [FiniteDimensiona
     exact hr p i
   rw [Function.comp_apply, h.regularizedSum_eq _ _ hr']
   -- Use the ambient chamber basis to compute the full normalization on its span.
-  let A := fun p (t : Finset (ι p)) ↦
-    ((b p).linearIndependent_coe_basis.comp (Subtype.val : ↥(tᶜ) → ι p)
+  let A := fun p (s : Finset (ι p)) ↦
+    ((b p).linearIndependent_coe_basis.comp (Subtype.val : ↥s → ι p)
       Subtype.val_injective).arthurNormalization (μ _)
   have he (p) : ((b p).arthurTheta (μ V) (V.imaginaryRestriction (innerSL ℝ y)))⁻¹ •
       c p (innerSL ℝ y) =
-      ∑ t, (theta (fun i ↦ innerSL ℝ (b p i : E)) tᶜ (A p t) y)⁻¹ • q p t y := by
-    refine Eq.trans ?_ ((hq p).inv_theta_smul_eq_sum (x := y) (hr p))
+      ∑ t, (theta (fun i ↦ innerSL ℝ (b p i : E)) tᶜ (A p tᶜ) y)⁻¹ • q p t y := by
+    refine Eq.trans ?_ ((hq p).inv_theta_smul_eq_sum (a := fun t ↦ A p tᶜ) (x := y) (hr p))
     congr 2
-    rw [theta_def, LinearIndependent.arthurNormalization_eq_of_range μ _ (b p)
-      (by simp [Function.comp_def]), Basis.arthurTheta_eq_prod_div_covolume]
-    simp [real_inner_comm y, prod_mul_distrib, div_mul_eq_mul_div]
+    rw [theta_def, compl_empty, (b p).arthurNormalization_univ μ,
+      Basis.arthurTheta_eq_prod_div_covolume]
+    simp [finrank_eq_card_basis (b p), real_inner_comm y, prod_mul_distrib, div_mul_eq_mul_div]
   simp_rw [he]
   -- Group presentations by face on both sides, keeping only full chambers on the right.
   let face := fun u : Σ p, Finset (ι p) ↦ (b u.1).dualFace ↑(u.2ᶜ)
@@ -366,11 +228,6 @@ theorem regularizedSum_eq_sum_of_comp_faceProjection [Fintype P]
     h.regularizedSum_eq_sum_of_isCorootExpansion μ (hμ := hμ) hr, smul_sum, smul_sum]
   refine sum_congr rfl fun p _ ↦ ?_
   -- The two extreme normalizations account for the full lattice and the zero space.
-  have hfull : (A p univ : ℂ) =
-      Complex.I ^ finrank ℝ V / (covolume (span ℤ (Set.range (b p))) (μ V) : ℂ) := by
-    dsimp only [A]
-    rw [LinearIndependent.arthurNormalization_eq_of_range μ _ (b p) (by simp [Function.comp_def]),
-      card_univ, finrank_eq_card_basis (b p)]
   have hempty : (A p ∅ : ℂ)⁻¹ = ((μ ⊥).real Set.univ : ℂ) := by
     dsimp only [A]
     rw [LinearIndependent.coe_arthurNormalization_empty, inv_inv]
@@ -382,9 +239,7 @@ theorem regularizedSum_eq_sum_of_comp_faceProjection [Fintype P]
   dsimp only [r]
   rw [compl_empty, compl_univ, ← hempty, smul_smul, smul_smul, hvol, Complex.ofReal_mul]
   congr 1
-  rw [div_div_eq_mul_div, ← mul_div_assoc, mul_assoc, mul_comm _ (A p ∅ : ℂ),
-    inv_mul_cancel_left₀ (A p ∅).ne_zero, hfull]
-  simp only [div_eq_mul_inv, mul_inv_rev, inv_inv]
-  ring
+  rw [(b p).arthurNormalization_univ μ]
+  field_simp [Complex.I_ne_zero, covolume_ne_zero]
 
 end TauCeti.ArthurFamily.IsCorootFamily
