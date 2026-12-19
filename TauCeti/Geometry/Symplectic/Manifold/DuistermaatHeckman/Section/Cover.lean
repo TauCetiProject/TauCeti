@@ -36,7 +36,8 @@ saturations has density `(2π)ⁿ` times the total volume of `X_c`
 This is the reduced-volume form of the density on the union of the saturations. For a proper action
 on a second-countable manifold with a nondegenerate form, countably many sections satisfying the
 hypotheses on the `s_i` have saturations covering exactly the free points over any open set of
-values (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_countable_contMDiffOn_section_prod_iUnion_eq`).
+values
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_countable_contMDiffOn_section_prod_iUnion_eq`).
 The theorem of Duistermaat and Heckman, that over values with free action the density of the
 Duistermaat–Heckman measure is `(2π)ⁿ` times the reduced volume, is the case where moreover the
 `X_c` are the reduced spaces `μ⁻¹(c) / G` and `q_{i,c} = π ∘ s_i (c, ·)`; that identification of
