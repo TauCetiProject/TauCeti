@@ -75,8 +75,8 @@ their Maslov gradings are `-1`, `-2`, `-1`, `0`
 `∂ x₁ = X_{w₂} x₀ + X_{w₁} x₂`, `∂ x₃ = X_{z₁} x₀ + X_{z₂} x₂` and `∂ x₀ = ∂ x₂ = 0`
 (`TauCeti.HeegaardRegionSystem.fullCoefficient_hopfLink`): the two domains counted in each opposite
 direction have the same multiplicities at the basepoints and cancel modulo two. It squares to zero
-(`TauCeti.HeegaardRegionSystem.fullDifferential_hopfLink_comp_self`). Every counted domain meets a
-basepoint, so the hat differential vanishes and `HFL̂` of the diagram has rank four
+(`TauCeti.HeegaardRegionSystem.fullDifferential_hopfLink_comp_self_eq_zero`). Every counted domain
+meets a basepoint, so the hat differential vanishes and `HFL̂` of the diagram has rank four
 (`TauCeti.HeegaardRegionSystem.finrank_hatHomology_hopfLink`), one generator in each Alexander
 multigrading, as `HFL̂` of the Hopf link does.
 
@@ -89,7 +89,8 @@ of Manolescu and Ozsváth (`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential
 
 and `∂_s x₀ = ∂_s x₂ = 0`, where `[P]` is `1` when `P` holds and `0` otherwise. In the symmetric
 normalization the conditions `s_q ≥ 1` and `s_q ≤ 0` read `s_q ≥ 1/2` and `s_q ≤ -1/2`. It squares
-to zero for every `s` (`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self`).
+to zero for every `s`
+(`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self_eq_zero`).
 These complexes, with the inclusion and vertical maps of
 `TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`, are the vertices and the first maps of the
 surgery hypercube of the Hopf link.
@@ -119,8 +120,8 @@ complexes here are the polynomial ones.
 * `TauCeti.HeegaardRegionSystem.fullCoefficient_hopfLink`: the full link Floer differential.
 * `TauCeti.HeegaardRegionSystem.finrank_hatHomology_hopfLink`: `HFL̂` has rank four.
 * `TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient_hopfLink` and
-  `TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self`: the generalized Floer
-  complexes `A⁻(H, s)`.
+  `TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self_eq_zero`: the
+  generalized Floer complexes `A⁻(H, s)`.
 
 ## References
 
@@ -585,8 +586,8 @@ theorem fullCoefficient_hopfLink (a c : Fin 4) :
       ![![0, 0, 0, 0], ![X 1, 0, X 0, 0], ![0, 0, 0, 0], ![X 2, 0, X 3, 0]] a c := by
   have heven {a c : Fin 4} (h : Even ((a : ℕ) + c)) :
       (hopfLink ![0, 1, 2, 3]).fullCoefficient 1 (hopfLinkGenerator _ a)
-        (hopfLinkGenerator _ c) = 0 := by
-    rw [fullCoefficient_def, minusDomains_hopfLink_eq_empty_of_even h, finsum_mem_empty]
+        (hopfLinkGenerator _ c) = 0 :=
+    fullCoefficient_eq_zero_of_minusDomains_eq_empty (minusDomains_hopfLink_eq_empty_of_even h)
   fin_cases a <;> fin_cases c
   -- the entries `(a, c)` in lexicographic order: generators of the same parity, pairs of domains
   -- cancelling modulo two, and the four bigons
@@ -641,7 +642,7 @@ theorem fullDifferential_hopfLink_single_of_even {a : Fin 4} (ha : Even (a : ℕ
 
 /-- **The full differential of the Hopf link diagram squares to zero**: it maps `x₁` and `x₃`
 into the span of `x₀` and `x₂`, on which it vanishes. -/
-theorem fullDifferential_hopfLink_comp_self :
+theorem fullDifferential_hopfLink_comp_self_eq_zero :
     (hopfLink ![0, 1, 2, 3]).fullDifferential 1 ∘ₗ (hopfLink ![0, 1, 2, 3]).fullDifferential 1 =
       0 := by
   refine Finsupp.lhom_ext fun x p => ?_
@@ -678,7 +679,7 @@ theorem hatDifferential_hopfLink : (hopfLink ![0, 1, 2, 3]).hatDifferential 1 = 
   fin_cases a <;> fin_cases c <;> simp
 
 /-- The hat differential of the Hopf link diagram squares to zero, since it vanishes. -/
-theorem hatDifferential_hopfLink_comp_self :
+theorem hatDifferential_hopfLink_comp_self_eq_zero :
     (hopfLink ![0, 1, 2, 3]).hatDifferential 1 ∘ₗ (hopfLink ![0, 1, 2, 3]).hatDifferential 1 =
       0 := by
   rw [hatDifferential_hopfLink, LinearMap.zero_comp]
@@ -687,7 +688,7 @@ theorem hatDifferential_hopfLink_comp_self :
 of the four Alexander multigradings, as `HFL̂` of the Hopf link does. -/
 theorem finrank_hatHomology_hopfLink :
     Module.finrank (ZMod 2)
-      ((hopfLink ![0, 1, 2, 3]).hatHomology 1 hatDifferential_hopfLink_comp_self) = 4 := by
+      ((hopfLink ![0, 1, 2, 3]).hatHomology 1 hatDifferential_hopfLink_comp_self_eq_zero) = 4 := by
   rw [(((hopfLink ![0, 1, 2, 3]).hatDifferential 1).homologyEquivOfEqZero _
       hatDifferential_hopfLink).finrank_eq,
     Module.finrank_finsupp_self, Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
@@ -806,13 +807,14 @@ theorem linkSurgeryDifferential_hopfLink_single_of_even (s : Fin 2 → ℤ) {a :
 
 /-- **The differential of `A⁻(H, s)` squares to zero** for every `s`, since the full differential
 of the Hopf link diagram does. -/
-theorem linkSurgeryDifferential_hopfLink_comp_self (s : Fin 2 → ℤ) :
+theorem linkSurgeryDifferential_hopfLink_comp_self_eq_zero (s : Fin 2 → ℤ) :
     (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s ∘ₗ
         (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading
           s =
       0 :=
   linkSurgeryDifferential_comp_self_eq_zero (zs := ![{2}, {3}])
-    hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading fullDifferential_hopfLink_comp_self
+    hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading
+    fullDifferential_hopfLink_comp_self_eq_zero
 
 end LinkSurgery
 
