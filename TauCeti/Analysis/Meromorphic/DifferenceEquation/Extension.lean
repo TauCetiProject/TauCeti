@@ -84,11 +84,18 @@ private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype
     filter_upwards [hev] with z hz
     have hz' : f.map (Pi.evalRingHom _ z) = (l * fq * r).map (Pi.evalRingHom _ z) := Matrix.ext hz
     rw [Matrix.map_mul, Matrix.map_mul] at hz'
-    simpa [f, fq, l, r, Matrix.map_map, Function.comp_def] using hz'
+    have hev (g : ℂ → Matrix κ ι ℂ) :
+        (Matrix.of fun i j t ↦ g t i j).map (Pi.evalRingHom _ z) = g z := by
+      ext i j
+      simp
+    rw [show f.map (Pi.evalRingHom _ z) = f₀ z from hev f₀,
+      show fq.map (Pi.evalRingHom _ z) = f₀ ((q : ℂ) * z) from hev (fun t ↦ f₀ ((q : ℂ) * t))] at hz'
+    simpa [l, r, Matrix.map_map, Function.comp_def] using hz'
 
 /-- A meromorphic matrix near zero satisfying a contracting two-sided dilation equation
 extends entrywise to a meromorphic matrix on the whole plane. -/
-theorem _root_.TauCeti.exists_meromorphicAt_extension_of_eq_mul_comp_mul {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem _root_.TauCeti.exists_meromorphicAt_extension_of_eq_mul_comp_mul
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
     {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1)
     {l : ℂ → Matrix κ κ ℂ} {r : ℂ → Matrix ι ι ℂ} {f₀ : ℂ → Matrix κ ι ℂ}
     (hl : ∀ z i j, _root_.MeromorphicAt (fun w ↦ l w i j) z)
