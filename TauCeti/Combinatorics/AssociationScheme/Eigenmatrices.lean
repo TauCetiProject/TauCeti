@@ -102,12 +102,13 @@ theorem adjMat_eq_sum_and_eq_sum_adjMat {rel : X → X → Fin (d + 1)} (h : IsA
         simp [hE.complete.toOrthogonalIdempotents.mul_eq]
       have htr := congrArg Matrix.trace hmul
       rw [eigenmatrix_apply]
-      apply (eq_div_iff (hE.trace_ne_zero h i)).2
+      apply (eq_div_iff (hE.trace_ne_zero i)).2
       simpa [Matrix.trace_smul, smul_eq_mul] using htr.symm
     rw [← hc]
     exact Finset.sum_congr rfl fun i _ => by rw [hcoeff i]
   · -- `E j` lies in the Bose–Mesner algebra, so it equals its Frobenius projection onto it,
     -- and the projection formula `starProjection_bmAlgebra_eq_sum` gives the second expansion.
+    have hcard : (Fintype.card X : ℝ) ≠ 0 := h.card_cast_ne_zero
     have hproj : (bmAlgebra rel).starProjection (E j) = E j :=
       Submodule.starProjection_eq_self_iff.2 (hE.mem_bmAlgebra j)
     rw [← hproj, starProjection_bmAlgebra_eq_sum, Finset.smul_sum]
@@ -115,7 +116,7 @@ theorem adjMat_eq_sum_and_eq_sum_adjMat {rel : X → X → Fin (d + 1)} (h : IsA
     intro i _
     rw [dualEigenmatrix_apply, Matrix.frobenius_real_inner_eq_sum_mul, smul_smul]
     congr 1
-    field_simp
+    field_simp [hcard, h.valency_ne_zero i]
 
 /-- The adjacency matrix `A_j` acts on the primitive idempotent `E_i` by the eigenvalue
 `P_ij`: `A_j E_i = P_ij E_i`. -/
@@ -145,7 +146,7 @@ theorem trace_mul_eigenmatrix {rel : X → X → Fin (d + 1)} (h : IsAssocScheme
     (i j : Fin (d + 1)) :
     (E i).trace * eigenmatrix rel E i j = valency rel j * dualEigenmatrix rel E j i := by
   rw [eigenmatrix_apply, trace_adjMat_mul_idempotent h hE j i]
-  field_simp [hE.trace_ne_zero h i]
+  field_simp [hE.trace_ne_zero i]
 
 /-- The boundary values of the second eigenmatrix: `Q_i0 = 1`. -/
 @[simp]
@@ -196,7 +197,7 @@ theorem dualEigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsA
 theorem eigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : eigenmatrix rel E i 0 = 1 := by
-  rw [eigenmatrix_apply, h.adjMat_zero, one_mul, div_self (hE.trace_ne_zero h i)]
+  rw [eigenmatrix_apply, h.adjMat_zero, one_mul, div_self (hE.trace_ne_zero i)]
 
 /-- The boundary values of the first eigenmatrix: `P_0j = v_j`. -/
 @[simp]

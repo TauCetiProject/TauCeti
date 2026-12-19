@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Combinatorics.AssociationScheme.Basic
@@ -137,10 +136,10 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
   rwa [conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h,
     (hE.complete.idem i).eq] at hpsd
 
-/-- On a scheme, every primitive idempotent has nonzero trace: its multiplicity is nonzero. -/
-theorem trace_ne_zero (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
+/-- Every primitive idempotent has nonzero trace: its multiplicity is nonzero. -/
+theorem trace_ne_zero (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : (E i).trace ≠ 0 :=
-  fun htr => hE.ne_zero i ((Matrix.PosSemidef.trace_eq_zero_iff (hE.posSemidef h i)).1 htr)
+  fun htr => hE.ne_zero i ((Matrix.IsIdempotentElem.trace_eq_zero_iff (hE.complete.idem i)).1 htr)
 
 /-- The multiplicity of the idempotent `E 0 = J / |X|` is `1`. -/
 theorem trace_apply_zero (hE : IsPrimitiveIdempotents rel E) : (E 0).trace = 1 := by
