@@ -41,9 +41,10 @@ pass from the fibres over `S` to the fibres over `Y`.
   (`Scheme.Hom.fiberCompMap_fiberToSpecResidueField`);
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
-* `AlgebraicGeometry.Scheme.Hom.isProper_fiberToSpecResidueField` and
-  `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_fiberToSpecResidueField`: properness
-  and smoothness of a given relative dimension pass to the residue-field fibres.
+* `AlgebraicGeometry.Scheme.Hom.isProper_fiberToSpecResidueField`,
+  `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_fiberToSpecResidueField` and
+  `AlgebraicGeometry.Scheme.Hom.locallyOfFiniteType_fiberToSpecResidueField`: properness,
+  smoothness of a given relative dimension and local finite type pass to the residue-field fibres.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
 * `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_fiberι`: the embedding of the fibre over a
@@ -88,6 +89,12 @@ instance smoothOfRelativeDimension_fiberToSpecResidueField (n : ℕ) (f : X ⟶ 
     SmoothOfRelativeDimension n (f.fiberToSpecResidueField s) :=
   -- Use the second projection instance for the defining pullback of the fibre.
   inferInstanceAs (SmoothOfRelativeDimension n (pullback.snd f (S.fromSpecResidueField s)))
+
+/-- The fibres of a morphism locally of finite type are locally of finite type over the residue
+fields: `f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
+instance locallyOfFiniteType_fiberToSpecResidueField (f : X ⟶ S) [LocallyOfFiniteType f] (s : S) :
+    LocallyOfFiniteType (f.fiberToSpecResidueField s) :=
+  inferInstanceAs (LocallyOfFiniteType (pullback.snd _ _))
 
 /-- The fibres of a universally closed morphism are universally closed over the residue fields:
 `f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
