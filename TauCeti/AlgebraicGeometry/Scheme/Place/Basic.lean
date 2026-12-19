@@ -135,7 +135,8 @@ theorem _root_.AlgebraicGeometry.Scheme.coe_stalkToPlaceIntegersAlgEquiv (X : Sc
       (X.toPlace (k := k) x).integers) : X.functionField) =
       algebraMap (X.presheaf.stalk x) X.functionField a := by
   simp only [Scheme.stalkToPlaceIntegersAlgEquiv, AlgEquiv.ofCommutes_apply,
-    RingEquiv.trans_apply, RingEquiv.coe_subringCongr_apply,
+    RingEquiv.trans_apply]
+  rw [RingEquiv.coe_subringCongr_apply,
     IsDiscreteValuationRing.coe_equivValuationSubring]
 
 /-- Two points with discrete valuation ring stalks and the same function-field place have

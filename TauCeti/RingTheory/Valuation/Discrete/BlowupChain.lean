@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 
 Each subring `R n` of a DVR `V` contains the inverses of its elements that are units in `V`.
 At each step a nonzero nonunit in `R n` divides every nonunit of `V` in `R n` with quotient in
-`R (n + 1)`. If every element of `V` is a quotient of two elements of `R 0` with nonzero denominator,
+`R (n + 1)`. If every element of `V` is a quotient of two elements of `R 0` with nonzero
+denominator,
 then `⨆ n, R n = V`
 (`ValuationSubring.iSup_eq_toSubring_of_blowup_chain`).
 

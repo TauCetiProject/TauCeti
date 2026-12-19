@@ -429,7 +429,8 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
   rw [S.stalkSubringOver_next hV]
-  exact stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.blowupToBase_next_center hV)
+  exact stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase
+    (S.blowupToBase_next_center hV)
 
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
 `t ∈ stalkSubringOver S.tower.toBase S.center` dividing all nonunits inside `S.next`. -/
