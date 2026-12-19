@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Angle
-public import TauCeti.Analysis.Complex.UpperHalfPlane.TranslationLength
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Length
 
 import TauCeti.Analysis.Complex.Fuchsian.ProperAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
