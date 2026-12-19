@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -48,6 +49,10 @@ roots `aᵢ` are holomorphic.
 * `TauCeti.UpperHalfPlane.contMDiff_im` and `TauCeti.UpperHalfPlane.contMDiff_log_im` — `Im` and
   `log ∘ Im` are real-analytic on `ℍ`.
 * `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`.
+* `UpperHalfPlane.mdifferentiableAt_iff_vector` and `mdifferentiable_iff_vector` —
+  canonical complex-chart differentiability for normed-space targets, without completeness.
+* `UpperHalfPlane.analyticOnNhd_of_mdifferentiable` — analyticity of the canonical extension
+  for complete normed-space targets.
 * `MvPolynomial.mdifferentiable_aeval_coe` — `z ↦ P(z, 1)` is holomorphic for a polynomial `P`
   in two variables.
 * `TauCeti.UpperHalfPlane.mdifferentiable_coeff_prod_X_sub_C` — the coefficients of
@@ -169,6 +174,33 @@ lemma analyticAt_comp_ofComplex {f : ℍ → ℂ} (hf : MDiff f) {w : ℂ} (hw :
     AnalyticAt ℂ (f ∘ ofComplex) w :=
   (UpperHalfPlane.mdifferentiable_iff.mp hf).analyticAt
     (isOpen_upperHalfPlaneSet.mem_nhds hw)
+
+/-- Vector-valued manifold differentiability is ordinary differentiability in the complex chart. -/
+theorem _root_.UpperHalfPlane.mdifferentiableAt_iff_vector {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : UpperHalfPlane → E} {τ : UpperHalfPlane} :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) f τ ↔
+      DifferentiableAt ℂ (f ∘ ofComplex) (τ : ℂ) := by
+  rw [← mdifferentiableAt_iff_differentiableAt]
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · exact (ofComplex_apply τ ▸ hf).comp _ (mdifferentiableAt_ofComplex τ.im_pos)
+  · simpa only [Function.comp_def, ofComplex_apply] using hf.comp τ (mdifferentiable_coe τ)
+
+/-- Vector-valued manifold holomorphy is differentiability on the open upper half plane. -/
+theorem _root_.UpperHalfPlane.mdifferentiable_iff_vector {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : UpperHalfPlane → E} :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f ↔ DifferentiableOn ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
+  ⟨fun h z hz ↦ (mdifferentiableAt_iff_vector.mp (h ⟨z, hz⟩)).differentiableWithinAt,
+    fun h ⟨z, hz⟩ ↦ mdifferentiableAt_iff_vector.mpr <| (h z hz).differentiableAt
+      <| isOpen_upperHalfPlaneSet.mem_nhds hz⟩
+
+/-- Vector-valued manifold holomorphy gives an analytic canonical extension for complete targets. -/
+theorem _root_.UpperHalfPlane.analyticOnNhd_of_mdifferentiable {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {f : UpperHalfPlane → E} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) :
+    AnalyticOnNhd ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
+  (mdifferentiable_iff_vector.mp hf).analyticOnNhd isOpen_upperHalfPlaneSet
 
 /-- The zeros of a nonzero holomorphic function's complex extension do not accumulate at
 any point of the upper half-plane. -/

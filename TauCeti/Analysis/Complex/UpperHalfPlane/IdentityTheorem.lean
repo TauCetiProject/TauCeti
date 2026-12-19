@@ -5,8 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 public import Mathlib.Analysis.Complex.Convex
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
-public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Tactic.Linarith
@@ -14,21 +13,23 @@ public import Mathlib.Tactic.Linarith
 # Identity theorems for vector-valued analytic functions on the upper half plane
 
 Functions into a complex normed space whose canonical extensions are analytic on the
-open upper half plane are equal if they agree at points accumulating to any point. Agreement above
+open upper half plane are equal if they agree on a set accumulating at some point τ of that
+upper half plane, frequently in 𝓝[≠] τ. Agreement above
 a given real height and eventual equality along `UpperHalfPlane.atImInfty`
 also determines equality on the entire upper half plane.
 
-The chart equivalences generalize Mathlib’s scalar `UpperHalfPlane.mdifferentiableAt_iff`
-and `UpperHalfPlane.mdifferentiable_iff` to normed-space targets. Manifold-holomorphic
-versions use complete targets to obtain analyticity; the analytic versions retain their
-original assumptions without completeness.
+The `AnalyticOnNhd` statements require no completeness assumption. For
+manifold-holomorphic functions into a complete complex normed space, obtain the analytic
+canonical extensions using `UpperHalfPlane.analyticOnNhd_of_mdifferentiable` from the
+upper-half-plane manifold module, then apply these same identity theorems.
 -/
 public section
 namespace UpperHalfPlane
 open Filter Topology
 open scoped Manifold
 
-/-- Equality at points accumulating to any upper-half-plane point determines analytic functions. -/
+/-- Agreement on a set accumulating at some upper-half-plane point τ, frequently in
+`𝓝[≠] τ`, determines analytic functions. -/
 theorem eq_of_frequently_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
@@ -79,61 +80,5 @@ theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedS
     (hc : f =ᶠ[UpperHalfPlane.atImInfty] g) : f = g := by
   obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
   exact eq_of_forall_im_gt_eq f g R hf hg (fun τ hτ ↦ hR τ hτ.le)
-
-/-- Vector-valued manifold differentiability is ordinary differentiability in the complex chart. -/
-theorem mdifferentiableAt_iff_vector {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f : UpperHalfPlane → E} {τ : UpperHalfPlane} :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) f τ ↔
-      DifferentiableAt ℂ (f ∘ ofComplex) (τ : ℂ) := by
-  rw [← mdifferentiableAt_iff_differentiableAt]
-  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
-  · exact (ofComplex_apply τ ▸ hf).comp _ (mdifferentiableAt_ofComplex τ.im_pos)
-  · simpa only [Function.comp_def, ofComplex_apply] using hf.comp τ (mdifferentiable_coe τ)
-
-/-- Vector-valued manifold holomorphy is differentiability on the open upper half plane. -/
-theorem mdifferentiable_iff_vector {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f : UpperHalfPlane → E} :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f ↔ DifferentiableOn ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
-  ⟨fun h z hz ↦ (mdifferentiableAt_iff_vector.mp (h ⟨z, hz⟩)).differentiableWithinAt,
-    fun h ⟨z, hz⟩ ↦ mdifferentiableAt_iff_vector.mpr <| (h z hz).differentiableAt
-      <| isOpen_upperHalfPlaneSet.mem_nhds hz⟩
-
-/-- Vector-valued manifold holomorphy gives an analytic canonical extension for complete targets. -/
-theorem analyticOnNhd_of_mdifferentiable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] {f : UpperHalfPlane → E} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) :
-    AnalyticOnNhd ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
-  (mdifferentiable_iff_vector.mp hf).analyticOnNhd isOpen_upperHalfPlaneSet
-
-/-- Frequently equal manifold-holomorphic maps into a complete complex normed space are equal. -/
-theorem eq_of_frequently_eq_of_mdifferentiable {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) g)
-    (hc : ∃ᶠ z in 𝓝[≠] τ, f z = g z) : f = g :=
-  eq_of_frequently_eq f g τ (analyticOnNhd_of_mdifferentiable hf)
-    (analyticOnNhd_of_mdifferentiable hg) hc
-
-/-- Local equality determines complete-target manifold-holomorphic maps on the whole plane. -/
-theorem eq_of_eventuallyEq_of_mdifferentiable {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) g)
-    (hc : f =ᶠ[𝓝 τ] g) : f = g :=
-  eq_of_frequently_eq_of_mdifferentiable f g τ hf hg
-    (hc.filter_mono nhdsWithin_le_nhds).frequently
-
-/-- Agreement above a height determines complete-target manifold-holomorphic maps. -/
-theorem eq_of_forall_im_gt_eq_of_mdifferentiable {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] (f g : UpperHalfPlane → E) (R : ℝ)
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) g)
-    (hc : ∀ τ : UpperHalfPlane, R < τ.im → f τ = g τ) : f = g :=
-  eq_of_forall_im_gt_eq f g R (analyticOnNhd_of_mdifferentiable hf)
-    (analyticOnNhd_of_mdifferentiable hg) hc
-
-/-- Equality at imaginary infinity determines complete-target manifold-holomorphic maps. -/
-theorem eq_of_eventuallyEq_atImInfty_of_mdifferentiable {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] (f g : UpperHalfPlane → E)
-    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) (hg : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) g)
-    (hc : f =ᶠ[UpperHalfPlane.atImInfty] g) : f = g :=
-  eq_of_eventuallyEq_atImInfty f g (analyticOnNhd_of_mdifferentiable hf)
-    (analyticOnNhd_of_mdifferentiable hg) hc
 
 end UpperHalfPlane
