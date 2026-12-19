@@ -13,7 +13,8 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 /-!
 # The indicial test for monic modular differential equations
 
-Starting with one convergent cusp germ, the changing-weight Serre recurrence constructs
+Starting with one convergent cusp germ and eventual holomorphy along canonical slit-plane lifts,
+the changing-weight Serre recurrence constructs
 all later germs. Their leading coefficients give the indicial polynomial required by
 ModularCovariantDifferentialEquations §3.5. Representations use the canonical cusp function.
 -/
@@ -46,6 +47,97 @@ theorem IsSerreJet.mdifferentiable {k : ℤ} {J : ℕ → ℍ → ℂ}
   | succ n ih =>
       rw [hJ]
       exact _root_.Derivative.serreDerivative_mdifferentiable _ ih
+
+/-- Holomorphy on a neighborhood propagates to the actual normalized derivative there. -/
+private theorem normalizedDeriv_eventually_differentiable (F : ℍ → ℂ) {z : ℂ} (hz : 0 < z.im)
+    (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (F ∘ ofComplex) w) :
+    ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (normalizedDerivOfComplex F ∘ ofComplex) w := by
+  have hA : AnalyticAt ℂ (F ∘ ofComplex) z :=
+    (show DifferentiableOn ℂ (F ∘ ofComplex)
+      {w | DifferentiableAt ℂ (F ∘ ofComplex) w} from
+      fun w hw => hw.differentiableWithinAt).analyticAt hF
+  filter_upwards [hA.eventually_analyticAt, isOpen_upperHalfPlaneSet.mem_nhds hz]
+    with w hw hwim
+  have hD := hw.deriv.differentiableAt.const_mul ((2 * Real.pi * Complex.I)⁻¹)
+  apply hD.congr_of_eventuallyEq
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hwim] with u hu
+  simp [normalizedDerivOfComplex, Function.comp_apply, ofComplex_apply_of_im_pos hu]
+
+/-- A Serre step preserves holomorphy on the same neighborhood, with no global hypothesis. -/
+private theorem serreDerivative_eventually_differentiable (k : ℂ) (F : ℍ → ℂ)
+    {z : ℂ} (hz : 0 < z.im)
+    (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (F ∘ ofComplex) w) :
+    ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (serreDerivative k F ∘ ofComplex) w := by
+  have hD := normalizedDeriv_eventually_differentiable F hz hF
+  filter_upwards [hD, hF, isOpen_upperHalfPlaneSet.mem_nhds hz] with w hwD hwF hwim
+  have hE := UpperHalfPlane.mdifferentiableAt_iff.mp
+    (_root_.E2_mdifferentiable (ofComplex w))
+  rw [ofComplex_apply_of_im_pos hwim] at hE
+  have h := hwD.sub ((hE.const_mul (k * 12⁻¹)).mul hwF)
+  convert h using 1
+  ext u
+  simp only [Function.comp_apply, serreDerivative_apply, Pi.sub_apply, Pi.mul_apply]
+
+/-- The logarithmic coordinate maps an actual slit-plane neighborhood onto a lift neighborhood. -/
+private theorem invQParam_map_nhds {q : ℂ} (hq : q ∈ Complex.slitPlane) :
+    Filter.map (Function.Periodic.invQParam 1) (𝓝 q) =
+      𝓝 (Function.Periodic.invQParam 1 q) := by
+  have hfun : Function.Periodic.invQParam 1 =
+      fun w => ((1 : ℂ) / (2 * Real.pi * Complex.I)) * Complex.log w := by
+    funext w
+    simp [Function.Periodic.invQParam, div_eq_mul_inv, mul_comm, mul_left_comm]
+  rw [hfun]
+  apply ((Complex.hasStrictDerivAt_log hq).const_mul
+    ((1 : ℂ) / (2 * Real.pi * Complex.I))).map_nhds_eq
+  exact mul_ne_zero (div_ne_zero one_ne_zero Complex.two_pi_I_ne_zero)
+    (inv_ne_zero (Complex.slitPlane_ne_zero hq))
+
+/-- The supplied Serre recurrence propagates holomorphy on the same complex neighborhood. -/
+theorem IsSerreJet.eventually_differentiable_comp_ofComplex {k : ℤ} {J : ℕ → ℍ → ℂ}
+    (hJ : IsSerreJet k J) {z : ℂ} (hz : 0 < z.im)
+    (h0 : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (J 0 ∘ ofComplex) w) :
+    ∀ j, ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (J j ∘ ofComplex) w := by
+  intro j
+  induction j with
+  | zero => exact h0
+  | succ j ih =>
+      rw [(isSerreJet_iff k J).mp hJ j]
+      exact serreDerivative_eventually_differentiable _ _ hz ih
+
+/-- Eventual initial holomorphy on canonical lifts suffices for every supplied Serre entry. -/
+theorem IsSerreJet.eventually_mdifferentiableAt_lift {k : ℤ} {J : ℕ → ℍ → ℂ}
+    (hJ : IsSerreJet k J)
+    (h0 : ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) (ofComplex (Function.Periodic.invQParam 1 q)))
+    (j : ℕ) :
+    ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (J j) (ofComplex (Function.Periodic.invQParam 1 q)) := by
+  have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr h0
+  have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+    filter_upwards [nhdsWithin_le_nhds
+      (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
+    exact mem_ball_zero_iff.mp hq
+  filter_upwards [hnear, hball] with q hqnear hq1
+  intro hqslit
+  have hq0 := Complex.slitPlane_ne_zero hqslit
+  have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one zero_lt_one hq1 hq0
+  have hcomp : ∀ᶠ z in 𝓝 q,
+      DifferentiableAt ℂ (J 0 ∘ ofComplex) (Function.Periodic.invQParam 1 z) := by
+    filter_upwards [hqnear, Complex.isOpen_slitPlane.mem_nhds hqslit,
+      (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq1))] with z hz hzslit hzball
+    have hz0 := Complex.slitPlane_ne_zero hzslit
+    have hzim := Function.Periodic.im_invQParam_pos_of_norm_lt_one
+      zero_lt_one (mem_ball_zero_iff.mp hzball) hz0
+    have h := UpperHalfPlane.mdifferentiableAt_iff.mp (hz hzslit)
+    rwa [ofComplex_apply_of_im_pos hzim] at h
+  have hlift : ∀ᶠ z in 𝓝 (Function.Periodic.invQParam 1 q),
+      DifferentiableAt ℂ (J 0 ∘ ofComplex) z := by
+    rw [← invQParam_map_nhds hqslit]
+    exact hcomp
+  have hj := (IsSerreJet.eventually_differentiable_comp_ofComplex hJ him hlift j).self_of_nhds
+  apply UpperHalfPlane.mdifferentiableAt_iff.mpr
+  rwa [ofComplex_apply_of_im_pos him]
+
 
 /-- The full monic expression with arbitrary scalar lower coefficients. -/
 def monicSerreOperator (s : ℕ) (b : Fin s → ℍ → ℂ)
@@ -153,17 +245,21 @@ theorem shiftedSerreCuspGerm_succ_apply_zero
         shiftedSerreCuspGerm k n r v₀ j 0 := by
   simp only [shiftedSerreCuspGerm_succ, zero_mul, zero_add, cuspFunction_E2_zero, mul_one]
 
-/-- Initial analytic cusp data for an actual Serre jet. All later germs are constructed rather
-than supplied by the caller. -/
+/-- Initial analytic cusp data for an actual Serre jet. Only eventual holomorphy along canonical
+slit-plane lifts is required; all later germs are constructed rather than supplied. -/
 def HasShiftedInitialSerreCuspGerm (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ)
     (v₀ : ℂ → ℂ) : Prop :=
-  MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧
+  (∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)
+        (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))) ∧ IsSerreJet k J ∧
     HasShiftedCuspGerm n r (J 0) v₀
 
 theorem hasShiftedInitialSerreCuspGerm_iff
     (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ) (v₀ : ℂ → ℂ) :
     HasShiftedInitialSerreCuspGerm k n r J v₀ ↔
-      MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧
+      (∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)
+        (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))) ∧ IsSerreJet k J ∧
         HasShiftedCuspGerm n r (J 0) v₀ := by rfl
 
 /-- The initial Serre datum directly supplies the existing shifted cusp-germ interface. -/
@@ -182,8 +278,10 @@ theorem HasShiftedInitialSerreCuspGerm.germs_analyticAt_zero
 /-- One actual Serre step has the canonical cusp germ forced by the recurrence. -/
 private theorem shifted_serre_next_on_slit
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v : ℂ → ℂ}
-    (hJ₀ : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)) (hserre : IsSerreJet k J)
+    (hserre : IsSerreJet k J)
     (j : ℕ) {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq₁ : ‖q‖ < 1)
+    (hJj : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (J j)
+      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)))
     (hnear : ∀ᶠ z in 𝓝 q, IsCuspRep n r (J j) v z)
     (hvq : DifferentiableAt ℂ v q) :
     _root_.UpperHalfPlane.cuspFunction 1 (J (j + 1)) q =
@@ -192,9 +290,8 @@ private theorem shifted_serre_next_on_slit
           (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 *
         _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) * v q) := by
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have hmd := hserre.mdifferentiable hJ₀ j
   have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_eq_width_mul_normalizedDerivOfComplex
-    1 zero_lt_one hmd.mdifferentiableAt hq hq₁
+    1 zero_lt_one hJj hq hq₁
   simp only [Complex.ofReal_one, one_mul] at hraw
   rw [Filter.EventuallyEq.deriv_eq hnear] at hraw
   have hpderiv : deriv (fun z ↦ cuspPrefactor n r z * v z) q =
@@ -226,6 +323,7 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_sli
       intro _
       simpa using hq
   | succ j ih =>
+      have hmd := hJ.2.1.eventually_mdifferentiableAt_lift hJ.1 j
       have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr ih
       have han : ∀ᶠ q in 𝓝[≠] (0 : ℂ),
           AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) q :=
@@ -234,7 +332,7 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_sli
         filter_upwards [nhdsWithin_le_nhds
           (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
         exact mem_ball_zero_iff.mp hq
-      filter_upwards [hnear, han, hball] with q hqnear hqan hq₁
+      filter_upwards [hnear, han, hball, hmd] with q hqnear hqan hq₁ hqmd
       intro hqslit
       have hrep : ∀ᶠ z in 𝓝 q,
           IsCuspRep n r (J j) (shiftedSerreCuspGerm k n r v₀ j) z := by
@@ -242,7 +340,8 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_sli
           with z hz hzslit
         exact hz hzslit
       simpa only [IsCuspRep, shiftedSerreCuspGerm_succ] using
-        shifted_serre_next_on_slit hJ.1 hJ.2.1 j hqslit hq₁ hrep hqan.differentiableAt
+        shifted_serre_next_on_slit hJ.2.1 j hqslit hq₁ (hqmd hqslit)
+          hrep hqan.differentiableAt
 
 /-- The polynomial contributed by the first `j` changing-weight Serre steps. -/
 def serreIndicialFactor (k : ℤ) (j : ℕ) (X : ℂ) : ℂ :=
