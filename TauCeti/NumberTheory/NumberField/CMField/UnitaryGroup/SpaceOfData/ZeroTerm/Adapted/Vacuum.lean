@@ -26,6 +26,9 @@ every `f`. Taking `t = 1`, the norms of `T_0` on the translates of `ω(g) vac` a
 
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw`: for
   `g` adapted to `t` there is `c` with `T_x(ω(g) vac) = c |vac(t* x)|² vac₀` for all `x ∈ 𝔸^p`.
+* `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_dataVacuum_finVec`: if
+  `T_0(ω(g) vac) = c vac₀`, then `T_{(t⁻¹)* finVec w}(ω(g) vac)` is `c vac₀` for integral `w` and
+  `0` otherwise.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.ne_zero_of_apply_dataWeilRep_dataVacuum`: such a `c` is
   nonzero when `T_0 ≠ 0`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_eq_smul`: two families with the mixed law are
@@ -110,6 +113,41 @@ theorem IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw (hg : D.IsAd
       ← innerSL_dataVacuum_smul_dataVacuum]
     simp [smul_smul, mul_comm]
   · simp [W.finiteVacuum_of_notMem (by simpa using hz_mem)]
+
+open scoped Classical in
+/-- **The moved vacuum at a finite index.** Let `E` contain primitive fourth and seventh roots of
+unity, let `T` obey the law of a mixed model for `D`, let `g` be adapted to `t` and
+`T_0(ω(g) vac) = c vac₀`. Then for `w ∈ 𝔸_f^p`, `T_{(t⁻¹)* finVec w}(ω(g) vac)` is `c vac₀` if
+`w` is integral and `0` otherwise. -/
+theorem IsAdapted.apply_dataWeilRep_dataVacuum_finVec (hg : D.IsAdapted g t)
+    (hT : D.IsMixedLaw W T) {c : ℂ}
+    (hc : T 0 (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) = c • W.dataVacuum s₀)
+    (w : p → 𝔸ᶠ[E]) :
+    T (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec
+        (W.finVec w)) (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
+      (if w ∈ piIntegralAdeles (𝓞 E) E p then c else 0) • W.dataVacuum s₀ := by
+  obtain ⟨c', hc'⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
+  -- The adelic vacuum at the finite vector of `w` is `1_{Ô^p}(w)` in absolute value.
+  have h_norm (w : p → 𝔸ᶠ[E]) : (‖W.adelicVacuum p (W.finVec w)‖ : ℂ) ^ 2 =
+      if w ∈ piIntegralAdeles (𝓞 E) E p then 1 else 0 := by
+    rw [finVec_eq_coordEquiv, adelicVacuum_coordEquiv, Fock.gaussian_zero, one_mul]
+    split_ifs with hw
+    · rw [finiteVacuum_of_mem W hw, Circle.norm_coe, Complex.ofReal_one, one_pow]
+    · rw [finiteVacuum_of_notMem W hw, norm_zero, Complex.ofReal_zero, zero_pow two_ne_zero]
+  -- At the index `0` the constant of `hc'` is `c`.
+  have h_cc' : c' = c := by
+    have h_one := h_norm 0
+    rw [W.finVec_zero, ite_eq_left (zero_mem _)] at h_one
+    have h0 := hc' 0
+    rw [map_zero, h_one, mul_one, hc] at h0
+    exact (smul_left_injective ℂ (W.dataVacuum_ne_zero s₀) h0).symm
+  have h_inv : ((↑t.1 : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2 : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec
+      (((↑t.1⁻¹ : Matrix p p (InfiniteAdeleRing E))ᴴ, (↑t.2⁻¹ : Matrix p p 𝔸ᶠ[E])ᴴ).adelicMulVec
+        (W.finVec w)) = W.finVec w := by
+    simp only [Prod.adelicMulVec_apply, mulVec_mulVec, ← conjTranspose_mul, ← Units.val_mul,
+      inv_mul_cancel, Units.val_one, conjTranspose_one, one_mulVec]
+  rw [hc', h_inv, h_norm, h_cc']
+  split_ifs <;> simp
 
 include h₄ h₇ in
 /-- For `T` with the mixed law of `D` and `T_0 ≠ 0`, a constant `c` with

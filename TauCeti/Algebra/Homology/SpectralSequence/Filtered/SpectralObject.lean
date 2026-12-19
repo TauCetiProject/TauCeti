@@ -370,6 +370,12 @@ lemma isZero_filtrationFunctor_obj_bot : IsZero ((filtrationFunctor F hF).obj �
   rw [filtrationFunctor_obj, filtrationEInt_bot]
   exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
 
+/-- The object at `q` of the functor of a filtration vanishes when the piece `F_q` is `⊥`. -/
+lemma isZero_filtrationFunctor_obj_coe_of_eq_bot {q : ℤ} (hq : F q = ⊥) :
+    IsZero ((filtrationFunctor F hF).obj (q : EInt)) := by
+  rw [filtrationFunctor_obj_coe, hq]
+  exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
+
 /-- The maps `F_⊥ ⟶ F_a` of the functor of a filtration vanish, their source being zero. -/
 lemma filtrationFunctor_map_bot (a : EInt) :
     (filtrationFunctor F hF).map (homOfLE (bot_le : (⊥ : EInt) ≤ a)) = 0 :=
