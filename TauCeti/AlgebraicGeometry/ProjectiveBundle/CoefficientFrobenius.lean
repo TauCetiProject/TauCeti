@@ -70,7 +70,8 @@ variable {p}
 
 /-- Positive dilation allows every source coefficient to be read back at its new degree. -/
 @[simp]
-theorem coefficientFrobeniusCutoff_apply_mul (hp : 0 < p) (v : Fin N → R) (j : Fin N) :
+theorem coefficientFrobeniusCutoff_apply_coefficientFrobeniusIndex
+    (hp : 0 < p) (v : Fin N → R) (j : Fin N) :
     coefficientFrobeniusCutoff R p N v (coefficientFrobeniusIndex p j) = v j := by
   simp [coefficientFrobeniusCutoff_apply, hp.ne', ← Fin.ext_iff]
 
@@ -79,8 +80,8 @@ theorem coefficientFrobeniusCutoff_injective (hp : 0 < p) :
     Function.Injective (coefficientFrobeniusCutoff R p N) := by
   intro v w h
   funext j
-  rw [← coefficientFrobeniusCutoff_apply_mul hp v j, h,
-    coefficientFrobeniusCutoff_apply_mul hp]
+  rw [← coefficientFrobeniusCutoff_apply_coefficientFrobeniusIndex hp v j, h,
+    coefficientFrobeniusCutoff_apply_coefficientFrobeniusIndex hp]
 
 end Semiring
 
