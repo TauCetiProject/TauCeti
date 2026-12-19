@@ -12,10 +12,11 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 /-!
 # Multiplication of the pieces of a graded algebra
 
-Let `A` be an algebra over `R`, graded by a group `G`, with graded pieces `𝒜 g`.
-Multiplication gives a linear map `𝒜 g ⊗[R] 𝒜 h → 𝒜 (g + h)`. Suppose that `𝒜 0` is contained in the
-image of `R`, and that `1 = ∑ j, e j * f j` for finitely many `e j ∈ 𝒜 g` and `f j ∈ 𝒜 (-g)`. Then
-the multiplication map is an isomorphism for every `h`, with inverse `z ↦ ∑ j, e j ⊗ₜ (f j * z)`.
+Let `A` be an algebra over `R`, graded by an additive type `G`, with graded pieces `𝒜 g`.
+Multiplication gives a linear map `𝒜 g ⊗[R] 𝒜 h → 𝒜 (g + h)`. Now let `G` be a group. Suppose
+that `𝒜 0` is contained in the image of `R`, and that `1 = ∑ j, e j * f j` for finitely many
+`e j ∈ 𝒜 g` and `f j ∈ 𝒜 (-g)`. Then the multiplication map is an isomorphism for every `h`, with
+inverse `z ↦ ∑ j, e j ⊗ₜ (f j * z)`.
 
 ## Main definitions
 
@@ -40,7 +41,9 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {R A G : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddGroup G]
+section Add
+
+variable {R A G : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Add G]
   (𝒜 : G → Submodule R A) [SetLike.GradedMul 𝒜]
 
 /-- The multiplication map `𝒜 g ⊗[R] 𝒜 h → 𝒜 (g + h)` of a graded algebra. -/
@@ -53,6 +56,13 @@ noncomputable def gradedMulMap (g h : G) : 𝒜 g ⊗[R] 𝒜 h →ₗ[R] 𝒜 (
 theorem coe_gradedMulMap_tmul {g h : G} (x : 𝒜 g) (y : 𝒜 h) :
     (gradedMulMap 𝒜 g h (x ⊗ₜ[R] y) : A) = x * y := by
   simp [gradedMulMap, Submodule.val_mulMap'_tmul]
+
+end Add
+
+section AddGroup
+
+variable {R A G : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddGroup G]
+  (𝒜 : G → Submodule R A) [SetLike.GradedMul 𝒜]
 
 /-- Left multiplication by an element of degree `-g` sends the degree `g + h` to the degree `h`. -/
 theorem mul_mem_graded_of_mem_neg_of_mem_add {g h : G} (x : 𝒜 (-g)) {z : A} (hz : z ∈ 𝒜 (g + h)) :
@@ -125,5 +135,7 @@ theorem gradedTensorEquivMul_apply (h₀ : 𝒜 0 ≤ 1) (hef : ∑ j, (e j : A)
 theorem gradedTensorEquivMul_symm_apply (h₀ : 𝒜 0 ≤ 1) (hef : ∑ j, (e j : A) * f j = 1) {h : G}
     (z : 𝒜 (g + h)) : (gradedTensorEquivMul 𝒜 h₀ hef h).symm z = gradedMulInv 𝒜 e f h z :=
   (rfl)
+
+end AddGroup
 
 end TauCeti
