@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Fredholm
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Cylinder
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Cylinder.Correction
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Geometry.Symplectic.Hamiltonian.OrbitRotation
 
@@ -25,10 +25,10 @@ inputs capped at `1`
 (`TauCeti.Floer.perturbationPullback_positiveEndChart_one_cappedExchangePerturbation_one`),
 because the exchange `w ↦ 1 - w` carries the member `1` to the capping family at `1`
 (`TauCeti.Floer.cappedCylinderComponent_exchangeEndData`). This datum is `H_1(t) dt` near `+∞`
-and `H_∞(t + 1/2) dt` near `-∞`. So along a solution `u` of the Floer equation of `K_1` on the whole
-capped surface, whose reading `u ∘ φ'_1` on the cylinder converges at `-∞` to a nondegenerate orbit
-`x₋` of `H_∞(t + 1/2)` and at `+∞` to a nondegenerate orbit `x₊` of `H_1`, for almost complex
-structures cylindrical in the reading through `φ'_1`:
+and `H_∞(t + 1/2) dt` near `-∞`. So along a map `u` which solves the Floer equation of `K_1` on the
+capped surface off a compact set, whose reading `u ∘ φ'_1` on the cylinder converges at `-∞` to a
+nondegenerate orbit `x₋` of `H_∞(t + 1/2)` and at `+∞` to a nondegenerate orbit `x₊` of `H_1`, for
+almost complex structures cylindrical in the reading through `φ'_1`:
 
 * the realization `D_u : W^{1,2}_0(ℂ ∖ {1}, F) → L²(ℂ ∖ {1}, F)` of the linearized Floer operator,
   for the cylindrical weight of the capped surface, is Fredholm
@@ -52,8 +52,10 @@ nondegeneracy nor the Conley–Zehnder index of an orbit
 `index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderIndex_sub_of_rotation`
 in the same namespace.
 
-These follow by reading the operator on the cylinder through `φ'_1`
-(`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_cappedCylindricalWeight_eq`), where
+These follow by reading the operator on the cylinder through `φ'_1`, which only needs the Floer
+equation off a compact set
+(`index_floerConformalSobolevOperator_cappedCylindricalWeight_eq_of_isCompact`, in the namespace
+`TauCeti.SymplecticForm`), where
 the index theorems of the capped cylinder datum apply
 (`index_floerSobolevOperator_cappedCylinderComponent_eq_continuationHomotopy` and
 `index_floerSobolevOperator_cappedCylinderComponent_eq_orbitConleyZehnderIndex_sub`, in the
@@ -62,9 +64,11 @@ through `φ'_1`: since `φ_1(z) = 1 + φ_∞(z + log 4 / 2π + i/2)`, near `-∞
 lift of the output end recentred at `1`, translated by `log 4 / 2π` along the cylinder and by half a
 period around it. The comparison of the index between members of the family
 (`index_floerConformalSobolevOperator_cappedExchangePerturbation_eq_of_translate`, in the same
-namespace) states its output end hypotheses through the recentred chart `1 + φ'_∞` instead. Once
-those are translated into the reading through `φ'_1`, the value at `c = 1` computed here, combined
-with that comparison, gives the index at every member of the family.
+namespace) works with maps that solve the Floer equation only far out on the ends, such as the
+reading of a solution of another member through a cut-off translation, which the index at `c = 1`
+computed here allows. That comparison states its output end hypotheses through the recentred chart
+`1 + φ'_∞`; once those are translated into the reading through `φ'_1`, the value at `c = 1`
+combined with that comparison gives the index at every member of the family.
 
 ## References
 
@@ -126,10 +130,17 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   (hJu : ContinuousOn (fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap) cappedDomain)
   {B : ℝ} (hJB : ∀ z ∈ cappedDomain, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B)
   (hud : ∀ z ∈ cappedDomain, DifferentiableAt ℝ u z)
-  (hF : ∀ z ∈ cappedDomain, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+  {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ cappedDomain)
+  (hF : ∀ z ∈ cappedDomain \ K,
+    ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I) u
+      z = 0)
+  (hFK : ContinuousOn (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
     (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I) u
-    z = 0)
+    (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I) u) K)
+  (hJK : ContinuousOn
+    (fun z ↦ fderiv ℝ (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (u z)) K)
 
 include hHinf hHone hXm hXp hxm hndm hxp hndp hδm hδp in
 /-- The hypotheses on the two ends, restated for the end data `exchangeEndData H` of the pair of
@@ -155,11 +166,12 @@ private theorem exchangeEndData_end_hypotheses :
   rw [exchangeEndData_inf, exchangeEndData_zero]
   exact ⟨hHinf, hHone, hXm, hXp, hxm, hndm, hxp, hndp, hδm, hδp⟩
 
-include hH hHs hL hM hJu hJB hud hF in
+include hH hHs hL hM hJu hJB hud hK hKU hF hFK hJK in
 /-- The Fredholm property and the index of the linearized operator of the member `1` on the capped
 surface are those of the operator on the cylinder of the capped datum of the exchanged
 Hamiltonians, along `u ∘ φ'_1`: the member read through `φ'_1` is that datum, and its components
-are `C²` in the target point at every point of the capped surface. -/
+are `C²` in the target point at every point of the capped surface. The index statement assumes
+the operator on the cylinder Fredholm. -/
 private theorem isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData :
     ((ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -171,6 +183,11 @@ private theorem isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndD
         (cappedCylinderComponent (exchangeEndData H) L 1)
         (cappedCylinderComponent (exchangeEndData H) L Complex.I)
         (u ∘ positiveEndChart one)).IsFredholm) ∧
+      ((ω.floerSobolevOperator 2
+        (fun ζ y ↦ (J (positiveEndChart one ζ) y).toLinearMap.toContinuousLinearMap)
+        (cappedCylinderComponent (exchangeEndData H) L 1)
+        (cappedCylinderComponent (exchangeEndData H) L Complex.I)
+        (u ∘ positiveEndChart one)).IsFredholm →
       (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
@@ -180,9 +197,9 @@ private theorem isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndD
           (fun ζ y ↦ (J (positiveEndChart one ζ) y).toLinearMap.toContinuousLinearMap)
           (cappedCylinderComponent (exchangeEndData H) L 1)
           (cappedCylinderComponent (exchangeEndData H) L Complex.I)
-          (u ∘ positiveEndChart one)).index := by
+          (u ∘ positiveEndChart one)).index) := by
   -- Off the puncture `1` the components of the member are `C²` jointly, hence in the target point.
-  have hK (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ cappedDomain) :
+  have hKv (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ cappedDomain) :
       ContDiff ℝ 2 fun x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x v :=
     contDiff_iff_contDiffAt.2 fun x ↦
       (contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL 1 (mem_cappedDomain.1 hz) x v).comp
@@ -195,25 +212,43 @@ private theorem isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndD
       (by simp [stdComplexLineReal_eq, Complex.equivRealProdCLM_symm_apply]),
     ← hpull stdComplexLineImag Complex.I
       (by simp [stdComplexLineImag_eq, Complex.equivRealProdCLM_symm_apply])]
-  exact ⟨ω.isFredholm_floerConformalSobolevOperator_cappedCylindricalWeight_iff hM hJu hJB
-      (hK 1) (hK Complex.I) hud hF,
-    ω.index_floerConformalSobolevOperator_cappedCylindricalWeight_eq hM hJu hJB (hK 1)
-      (hK Complex.I) hud hF⟩
+  exact ⟨ω.isFredholm_floerConformalSobolevOperator_cappedCylindricalWeight_iff_of_isCompact hM hJu
+      hJB (hKv 1) (hKv Complex.I) hud hK hKU hF hFK hJK,
+    ω.index_floerConformalSobolevOperator_cappedCylindricalWeight_eq_of_isCompact hM hJu hJB
+      (hKv 1) (hKv Complex.I) hud hK hKU hF hFK hJK⟩
 
 include hω hH hHs hHinf hHone hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm
-  hδm huxp hδp hM hJu hJB hud hF in
+  hδm huxp hδp in
+/-- The operator on the cylinder of the capped datum of the exchanged Hamiltonians along `u ∘ φ'_1`
+is Fredholm. -/
+private theorem isFredholm_floerSobolevOperator_cappedCylinderComponent_exchangeEndData :
+    (ω.floerSobolevOperator 2
+      (fun ζ y ↦ (J (positiveEndChart one ζ) y).toLinearMap.toContinuousLinearMap)
+      (cappedCylinderComponent (exchangeEndData H) L 1)
+      (cappedCylinderComponent (exchangeEndData H) L Complex.I)
+      (u ∘ positiveEndChart one)).IsFredholm := by
+  obtain ⟨hHinf', hHzero', hXm', hXp', hxm', hndm', hxp', hndp', hδm', hδp'⟩ :=
+    exchangeEndData_end_hypotheses ω hHinf hHone hXm hXp hxm hndm hxp hndp hδm hδp
+  exact ω.isFredholm_floerSobolevOperator_cappedCylinderComponent hω (periodic_exchangeEndData hH)
+    (contDiff_uncurry_exchangeEndData hHs) hHinf' hHzero' hL hXm' hXp' hxm' hxmper hndm' hxp'
+    hxpper hndp' (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp hJRm hu huxm hδm' huxp hδp'
+
+include hω hH hHs hHinf hHone hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm
+  hδm huxp hδp hM hJu hJB hud hK hKU hF hFK hJK in
 /-- **The end member of the input-exchange family capped at `0` is Fredholm.** Let `F` be a
 finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, let `H_q`
 be jointly `C²` Hamiltonians of period one in `t`, with `H_1` and `H_∞(t + 1/2)` jointly `C³` and
-their suspended vector fields globally Lipschitz, and let `L > 4`. Let `u` solve, on the whole
-capped surface `ℂ ∖ {1}`, the Floer equation of `J` and of the member `K_1` of the input-exchange
-family capped at `0`, with `u` differentiable and `J` continuous and bounded along `u` there, and
-with an essentially bounded coefficient field on conformal jets for the cylindrical weight `ρ` of
-the capped surface. Read through the positive end chart `φ'_1` of the input end at `1`, let `J` be
-`C¹` and `ω`-compatible, equal to `Jp_t` for `s ≥ R` and to `Jm_t` for `s ≤ -R`, and let `u` be `C¹`
-with loops converging uniformly to a one-periodic orbit `xm` of `H_∞(t + 1/2)` at `-∞` and to a
-one-periodic orbit `xp` of `H_1` at `+∞`, starting at nondegenerate fixed points of the time-one
-maps, with slice defects tending uniformly to zero at the corresponding ends. Then the realization
+their suspended vector fields globally Lipschitz, and let `L > 4`. Let `u` solve the Floer equation
+of `J` and of the member `K_1` of the input-exchange family capped at `0` on the capped surface
+`ℂ ∖ {1}` off a compact subset `K`, with `u` differentiable and `J` continuous and bounded along `u`
+on the whole capped surface, its Floer operator and the target derivative of `J` along `u`
+continuous on `K`, and with an essentially bounded coefficient field on conformal jets for the
+cylindrical weight `ρ` of the capped surface. Read through the positive end chart `φ'_1` of the
+input end at `1`, let `J` be `C¹` and `ω`-compatible, equal to `Jp_t` for `s ≥ R` and to `Jm_t`
+for `s ≤ -R`, and let `u` be `C¹` with loops converging uniformly to a one-periodic orbit `xm` of
+`H_∞(t + 1/2)` at `-∞` and to a one-periodic orbit `xp` of `H_1` at `+∞`, starting at
+nondegenerate fixed points of the time-one maps, with slice defects tending uniformly to zero at
+the corresponding ends. Then the realization
 `D_u : W^{1,2}_0(ℂ ∖ {1}, F) → L²(ℂ ∖ {1}, F)` of the linearized Floer operator of `(J, K_1)` is
 Fredholm. -/
 theorem isFredholm_floerConformalSobolevOperator_cappedExchange_one :
@@ -222,17 +257,13 @@ theorem isFredholm_floerConformalSobolevOperator_cappedExchange_one :
       (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedExchangePerturbation H L 1 (Complex.equivRealProdCLM.symm z) x Complex.I)
       u).IsFredholm := by
-  obtain ⟨hHinf', hHzero', hXm', hXp', hxm', hndm', hxp', hndp', hδm', hδp'⟩ :=
-    exchangeEndData_end_hypotheses ω hHinf hHone hXm hXp hxm hndm hxp hndp hδm hδp
   exact (isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData ω hH hHs hL hM hJu
-    hJB hud hF).1.2 <|
-    ω.isFredholm_floerSobolevOperator_cappedCylinderComponent hω (periodic_exchangeEndData hH)
-      (contDiff_uncurry_exchangeEndData hHs) hHinf' hHzero' hL hXm' hXp' hxm' hxmper hndm' hxp'
-      hxpper hndp' (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp hJRm hu huxm hδm' huxp
-      hδp'
+    hJB hud hK hKU hF hFK hJK).1.2 <|
+    isFredholm_floerSobolevOperator_cappedCylinderComponent_exchangeEndData ω hω hH hHs hHinf hHone
+      hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm hδm huxp hδp
 
 include hω hH hHs hHinf hHone hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm
-  hδm huxp hδp hM hJu hJB hud hF in
+  hδm huxp hδp hM hJu hJB hud hK hKU hF hFK hJK in
 /-- **The end member of the input-exchange family capped at `0` has the index of the continuation
 cylinders.** Under the hypotheses of
 `TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_cappedExchange_one`, let `J'₋` and
@@ -267,10 +298,12 @@ theorem index_floerConformalSobolevOperator_cappedExchange_one_eq_continuationHo
     hJRm h₀ (hJmt := hJmt) (hJpt := hJpt) hJm' hJp' hJmc hJpc hu huxm hδm' huxp hδp'
   rw [exchangeEndData_inf, exchangeEndData_zero] at h
   rw [(isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData ω hH hHs hL hM hJu hJB
-    hud hF).2, h]
+    hud hK hKU hF hFK hJK).2
+      (isFredholm_floerSobolevOperator_cappedCylinderComponent_exchangeEndData ω hω hH hHs hHinf
+        hHone hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm hδm huxp hδp), h]
 
 include hω hH hHs hHinf hHone hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm
-  hδm huxp hδp hM hJu hJB hud hF in
+  hδm huxp hδp hM hJu hJB hud hK hKU hF hFK hJK in
 /-- **The index at the end member of the input-exchange family capped at `0`.** Under the hypotheses
 of `TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_cappedExchange_one`, the
 realization `D_u : W^{1,2}_0(ℂ ∖ {1}, F) → L²(ℂ ∖ {1}, F)` of the linearized Floer operator of
@@ -294,10 +327,14 @@ theorem index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZeh
     hXp' hxm' hxmper hndm' hxp' hxpper hndp' (J := fun ζ ↦ J (positiveEndChart one ζ)) hJ hJc hJRp
     hJRm hu huxm hδm' huxp hδp'
   rw [(isFredholm_iff_and_index_eq_cappedCylinderComponent_exchangeEndData ω hH hHs hL hM hJu hJB
-    hud hF).2, h, ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_zero H) rfl,
+    hud hK hKU hF hFK hJK).2
+      (isFredholm_floerSobolevOperator_cappedCylinderComponent_exchangeEndData ω hω hH hHs hHinf
+        hHone hL hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huxm hδm huxp hδp), h,
+    ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_zero H) rfl,
     ω.orbitConleyZehnderIndex_congr _ _ _ _ (exchangeEndData_inf H) rfl]
 
-include hω hH hHs hHone hL hXp hxp hxpper hndp hJ hJc hJRp hJRm hu huxp hδp hM hJu hJB hud hF in
+include hω hH hHs hHone hL hXp hxp hxpper hndp hJ hJc hJRp hJRm hu huxp hδp hM hJu hJB hud hK hKU hF
+  hFK hJK in
 /-- **The index at the end member of the input-exchange family capped at `0`, in terms of the orbit
 of `H_∞`.** Under the hypotheses of
 `TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_cappedExchange_one` on the input
@@ -340,7 +377,7 @@ index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderInde
   rw [index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderIndex_sub ω hω hH
     hHs (hH₃.uncurry_comp_add_right _) hHone hL hXm hXp hxm
     (hyper.add_const (1 / 2)) hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huy hδy huxp hδp hM hJu hJB
-    hud hF]
+    hud hK hKU hF hFK hJK]
   -- Rotating the time origin by half a period does not change the index of the orbit.
   congr 1
   exact ω.orbitConleyZehnderIndex_comp_add_right (hH₃.of_le (by norm_num)) (hH inf)
