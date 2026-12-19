@@ -14,7 +14,8 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 
 At any positive width, the Euler derivative of the canonical cusp function is the width
 times the normalized complex derivative. The file also shows that the normalized and Serre
-derivatives preserve holomorphy on a neighborhood, and gives the chain-rule derivative of the
+derivatives preserve local analyticity and neighborhood holomorphy, and gives the chain-rule
+derivative of the
 canonical cusp function.
 -/
 
@@ -23,6 +24,30 @@ noncomputable section
 open UpperHalfPlane ModularForm Derivative
 open scoped Manifold Topology
 namespace TauCeti.SerreDerivative
+
+/-- At a positive lift, the actual normalized derivative preserves an analytic germ. -/
+theorem analyticAt_normalizedDerivOfComplex_comp_ofComplex {F : ℍ → ℂ} {z : ℂ}
+    (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ ofComplex) z) :
+    AnalyticAt ℂ (normalizedDerivOfComplex F ∘ ofComplex) z := by
+  have hD : AnalyticAt ℂ (fun w ↦ (2 * Real.pi * Complex.I)⁻¹ *
+      deriv (F ∘ ofComplex) w) z := analyticAt_const.mul hF.deriv
+  apply hD.congr
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
+  simp only [Function.comp_apply, normalizedDerivOfComplex, ofComplex_apply_of_im_pos hw]
+
+/-- At a positive lift, a Serre derivative of any complex weight preserves an analytic germ. -/
+theorem analyticAt_serreDerivative_comp_ofComplex (k : ℂ) {F : ℍ → ℂ} {z : ℂ}
+    (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ ofComplex) z) :
+    AnalyticAt ℂ (serreDerivative k F ∘ ofComplex) z := by
+  have hD := analyticAt_normalizedDerivOfComplex_comp_ofComplex hz hF
+  have hE := (UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable).analyticOnNhd
+    isOpen_upperHalfPlaneSet z hz
+  have hA : AnalyticAt ℂ (fun w ↦ (normalizedDerivOfComplex F ∘ ofComplex) w -
+      (k * 12⁻¹) * (EisensteinSeries.E2 ∘ ofComplex) w * (F ∘ ofComplex) w) z :=
+    hD.sub ((analyticAt_const.mul hE).mul hF)
+  convert hA using 1
+  ext w
+  simp only [Function.comp_apply, serreDerivative_apply]
 
 /-- Holomorphy on a neighborhood propagates to the actual normalized derivative there. -/
 theorem eventually_differentiableAt_normalizedDerivOfComplex_comp_ofComplex
@@ -33,12 +58,8 @@ theorem eventually_differentiableAt_normalizedDerivOfComplex_comp_ofComplex
     (show DifferentiableOn ℂ (F ∘ ofComplex)
       {w | DifferentiableAt ℂ (F ∘ ofComplex) w} from
       fun w hw => hw.differentiableWithinAt).analyticAt hF
-  filter_upwards [hA.eventually_analyticAt, isOpen_upperHalfPlaneSet.mem_nhds hz]
-    with w hw hwim
-  have hD := hw.deriv.differentiableAt.const_mul ((2 * Real.pi * Complex.I)⁻¹)
-  apply hD.congr_of_eventuallyEq
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hwim] with u hu
-  simp [normalizedDerivOfComplex, Function.comp_apply, ofComplex_apply_of_im_pos hu]
+  exact (analyticAt_normalizedDerivOfComplex_comp_ofComplex hz hA).eventually_analyticAt.mono
+    fun _ hw ↦ hw.differentiableAt
 
 /-- A Serre step preserves holomorphy on the same neighborhood, with no global hypothesis. -/
 theorem eventually_differentiableAt_serreDerivative_comp_ofComplex (k : ℂ) (F : ℍ → ℂ)
