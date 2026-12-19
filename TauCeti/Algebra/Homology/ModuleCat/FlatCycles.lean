@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -41,6 +41,20 @@ of complexes of modules over a commutative ring `R`.
   `0 ⟶ Z_q(K) ⟶ K_q ⟶ K_q / Z_q(K) ⟶ 0` makes `Z_q(K)` flat whenever `K_q` and `K_q / Z_q(K)` are
   flat; and for `c.Rel i j` the presentation `0 ⟶ K_i / Z_i(K) ⟶ Z_j(K) ⟶ H_j(K) ⟶ 0` shows that
   when `H_j(K)` is flat, `Z_j(K)` is flat if and only if `K_i / Z_i(K)` is flat.
+
+* **Exactness after quotient base change**
+  (`HomologicalComplex.flat_cycles_of_lTensor_quotient_exact`): exactness in two consecutive
+  degrees, together with exactness in the preceding degree after tensoring with quotients
+  of finitely generated ideals, makes the last cycle module flat. This requires flatness of
+  only the intervening term and works without any boundedness assumption. The converse
+  (`HomologicalComplex.exact_lTensor_d_of_flat_cycles`) preserves exactness after tensoring with
+  any module. In particular, `HomologicalComplex.flat_cycles_iff_lTensor_quotient_exact` gives
+  a test for flatness of the last cycle module using only quotient rings.
+
+* **Canonical truncation** (`HomologicalComplex.flat_truncLE_X`): the terms of a canonical
+  truncation from above are flat if the terms in the interior and the cycles on the boundary
+  are flat. For integer-indexed cochain complexes, the boundary flatness can be tested by the
+  degree-local quotient criterion.
 
 * **Nonnegative chain complexes with flat homology**
   (`ChainComplex.flat_cokernel_iCycles_of_flat_homology`,
@@ -125,6 +139,95 @@ namespace HomologicalComplex
 
 variable {R : Type u} [CommRing R]
 
+/-- A canonical truncation from above has flat terms if the interior terms and the boundary
+cycle modules are flat. -/
+theorem flat_truncLE_X {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+    (K : HomologicalComplex (ModuleCat.{v} R) c') (e : c.Embedding c') [e.IsTruncLE]
+    (hFlat : ∀ i, ¬ e.BoundaryLE i → Module.Flat R (K.X (e.f i)))
+    (hCycle : ∀ i, e.BoundaryLE i → Module.Flat R (K.cycles (e.f i))) (i' : ι') :
+    Module.Flat R ((K.truncLE e).X i') := by
+  classical
+  by_cases h : ∃ i, e.f i = i'
+  · obtain ⟨i, rfl⟩ := h
+    by_cases hi : e.BoundaryLE i
+    · have := hCycle i hi
+      exact Module.Flat.of_linearEquiv (K.truncLEXIsoCycles e rfl hi).toLinearEquiv
+    · have := hFlat i hi
+      exact Module.Flat.of_linearEquiv (K.truncLEXIso e rfl hi).toLinearEquiv
+  · have hzero : IsZero (((K.truncLE' e).extend e).X i') :=
+      (K.truncLE' e).isZero_extend_X e i' fun i hi ↦ h ⟨i, hi⟩
+    have : Subsingleton (((K.truncLE' e).extend e).X i') :=
+      ModuleCat.subsingleton_of_isZero hzero
+    exact Module.Flat.of_linearEquiv
+      ((HomologicalComplex.Hom.isoApp (K.truncLEIso e) i').toLinearEquiv)
+
+/-- If `K` is exact at `k` and `l`, and its differentials from `i` to `j` to `k` remain exact
+after tensoring with `R ⧸ I` for every finitely generated ideal `I`, then the cycles at `l` are
+flat, provided `k` succeeds `j`, `l` succeeds `k`, and `K.X k` is flat. -/
+theorem flat_cycles_of_lTensor_quotient_exact {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{v} R) c) {i j k l : ι}
+    (hjk : c.Rel j k) (hkl : c.Rel k l) (hk : K.ExactAt k) (hl : K.ExactAt l)
+    [Module.Flat R (K.X k)]
+    (hI : ∀ ⦃I : Ideal R⦄, I.FG → Function.Exact
+      ((K.d i j).hom.lTensor (R ⧸ I)) ((K.d j k).hom.lTensor (R ⧸ I))) :
+    Module.Flat R (K.cycles l) := by
+  have hS := K.shortExact_mk_iCycles_toCycles k l hkl hl
+  have hep := HomologicalComplex.epi_toCycles_of_exactAt hk (c.prev_eq' hjk)
+  refine Module.Flat.of_exact_of_lTensor_quotient_injective (K.iCycles k).hom
+    (K.toCycles k l).hom ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
+      hS.exact) hS.moduleCat_surjective_g fun I hfg ↦ ?_
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective (R ⧸ I)
+    ((ModuleCat.epi_iff_surjective _).mp hep) x
+  have h₁ : (K.iCycles k).hom.comp (K.toCycles j k).hom = (K.d j k).hom := by
+    rw [← ModuleCat.hom_comp, K.toCycles_i]
+  have hy : (K.d j k).hom.lTensor (R ⧸ I) y = 0 := by
+    rw [← h₁, LinearMap.lTensor_comp, LinearMap.comp_apply, hx]
+  obtain ⟨z, rfl⟩ := (hI hfg y).mp hy
+  have h₂ : (K.toCycles j k).hom.comp (K.d i j).hom = 0 := by
+    rw [← ModuleCat.hom_comp, K.comp_toCycles_eq_zero k _ (K.d_comp_d i j k), ModuleCat.hom_zero]
+  rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, h₂, LinearMap.lTensor_zero,
+    LinearMap.zero_apply]
+
+/-- Tensoring the differentials from `i` to `j` to `k` with any module preserves exactness at
+`j` if the cycles at `l` are flat, the original complex is exact at `j`, `k` and `l`, and
+these four degrees are consecutive. -/
+theorem exact_lTensor_d_of_flat_cycles {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{v} R) c) {i j k l : ι}
+    (hij : c.Rel i j) (hjk : c.Rel j k) (hkl : c.Rel k l)
+    (hj : K.ExactAt j) (hk : K.ExactAt k) (hl : K.ExactAt l)
+    [Module.Flat R (K.cycles l)] (N : Type*) [AddCommGroup N] [Module R N] :
+    Function.Exact ((K.d i j).hom.lTensor N) ((K.d j k).hom.lTensor N) := by
+  have hS := K.shortExact_mk_iCycles_toCycles k l hkl hl
+  have hinj := LinearMap.lTensor_injective_of_exact_of_flat (K.toCycles k l).hom
+    hS.moduleCat_surjective_g (K.iCycles k).hom hS.moduleCat_injective_f
+    ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hS.exact) N
+  have hep := HomologicalComplex.epi_toCycles_of_exactAt hk (c.prev_eq' hjk)
+  have hE := K.exact_toCycles k (K.d i j) (K.d_comp_d i j k)
+    ((K.exactAt_iff' i j k (c.prev_eq' hij) (c.next_eq' hjk)).mp hj)
+  have ht := _root_.lTensor_exact N
+    ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hE)
+    ((ModuleCat.epi_iff_surjective _).mp hep)
+  have hcomp : (K.iCycles k).hom.comp (K.toCycles j k).hom = (K.d j k).hom := by
+    rw [← ModuleCat.hom_comp, K.toCycles_i]
+  intro x
+  rw [← hcomp, LinearMap.lTensor_comp, LinearMap.comp_apply,
+    ← map_zero ((K.iCycles k).hom.lTensor N), hinj.eq_iff]
+  exact ht x
+
+/-- If `i`, `j`, `k` and `l` are consecutive, the complex is exact at `j`, `k` and `l`, and the
+term at `k` is flat, then the cycles at `l` are flat exactly when the differentials at `j`
+remain exact after tensoring with the quotients by finitely generated ideals. -/
+theorem flat_cycles_iff_lTensor_quotient_exact {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{v} R) c) {i j k l : ι}
+    (hij : c.Rel i j) (hjk : c.Rel j k) (hkl : c.Rel k l)
+    (hj : K.ExactAt j) (hk : K.ExactAt k) (hl : K.ExactAt l) [Module.Flat R (K.X k)] :
+    Module.Flat R (K.cycles l) ↔ ∀ ⦃I : Ideal R⦄, I.FG → Function.Exact
+      ((K.d i j).hom.lTensor (R ⧸ I)) ((K.d j k).hom.lTensor (R ⧸ I)) :=
+  ⟨fun _h _ _ ↦ K.exact_lTensor_d_of_flat_cycles hij hjk hkl hj hk hl _,
+    K.flat_cycles_of_lTensor_quotient_exact hjk hkl hk hl⟩
+
 /-- The degree-`q` term of `K.cyclesComplexShortComplex.X₁` is flat when `K.cycles q` is flat. -/
 instance flat_cyclesComplexShortComplex_X₁_X {ι : Type*} {c : ComplexShape ι}
     (K : HomologicalComplex (ModuleCat.{v} R) c) (q : ι) [Module.Flat R (K.cycles q)] :
@@ -201,6 +304,62 @@ theorem flat_cycles_iff_flat_cokernel_iCycles_of_flat_homology {ι : Type*} {c :
     exact Module.Flat.of_linearEquiv (K.homologyPresentationX₂Iso i j hij).symm.toLinearEquiv
 
 end HomologicalComplex
+
+namespace CochainComplex
+
+variable {R : Type u} [CommRing R]
+
+/-- An acyclic cochain complex of flat modules, with no boundedness hypothesis, has flat cycles
+in all degrees exactly when it stays exact after tensoring with each quotient of `R` by a
+finitely generated ideal. -/
+theorem forall_flat_cycles_iff_lTensor_quotient_exact
+    (K : CochainComplex (ModuleCat.{v} R) ℤ) (hFlat : ∀ i, Module.Flat R (K.X i))
+    (hK : K.Acyclic) : (∀ i, Module.Flat R (K.cycles i)) ↔
+      ∀ ⦃I : Ideal R⦄, I.FG → ∀ j : ℤ, Function.Exact
+        ((K.d (j - 1) j).hom.lTensor (R ⧸ I)) ((K.d j (j + 1)).hom.lTensor (R ⧸ I)) := by
+  constructor
+  · intro h I _ j
+    have := h (j + 1 + 1)
+    exact K.exact_lTensor_d_of_flat_cycles (i := j - 1) (j := j) (k := j + 1)
+      (l := j + 1 + 1) (by simp) (by simp) (by simp) (hK _) (hK _) (hK _) _
+  · intro h l
+    have := hFlat (l - 1)
+    refine K.flat_cycles_of_lTensor_quotient_exact (i := l - 3) (j := l - 2) (k := l - 1)
+      (l := l) (by simp; omega) (by simp) (hK _) (hK _) fun I hfg ↦ ?_
+    have h₁ : l - 2 - 1 = l - 3 := by omega
+    have h₂ : l - 2 + 1 = l - 1 := by omega
+    have hE := h hfg (l - 2)
+    rw [h₁, h₂] at hE
+    exact hE
+
+/-- A canonical truncation from above has flat terms when the terms strictly below the cut are
+flat, the complex is exact at the cut and directly below it, and exactness two degrees below
+the cut is preserved by tensoring with quotients by finitely generated ideals. -/
+theorem flat_truncLE_X_of_lTensor_quotient_exact
+    (K : CochainComplex (ModuleCat.{v} R) ℤ) (n : ℤ)
+    (hFlat : ∀ i, i < n → Module.Flat R (K.X i))
+    (hprev : K.ExactAt (n - 1)) (hcut : K.ExactAt n)
+    (hI : ∀ ⦃I : Ideal R⦄, I.FG → Function.Exact
+      ((K.d (n - 3) (n - 2)).hom.lTensor (R ⧸ I))
+      ((K.d (n - 2) (n - 1)).hom.lTensor (R ⧸ I))) (i : ℤ) :
+    Module.Flat R ((K.truncLE n).X i) := by
+  have := hFlat (n - 1) (by omega)
+  have hCycle : Module.Flat R (K.cycles n) :=
+    K.flat_cycles_of_lTensor_quotient_exact (by simp; omega) (by simp) hprev hcut hI
+  refine HomologicalComplex.flat_truncLE_X K (ComplexShape.embeddingUpIntLE n) ?_ ?_ i
+  · intro j hj
+    rw [ComplexShape.boundaryLE_embeddingUpIntLE_iff] at hj
+    apply hFlat
+    simp only [ComplexShape.embeddingUpIntLE_f]
+    omega
+  · intro j hj
+    rw [ComplexShape.boundaryLE_embeddingUpIntLE_iff] at hj
+    have hf : (ComplexShape.embeddingUpIntLE n).f j = n := by
+      simp only [ComplexShape.embeddingUpIntLE_f]
+      omega
+    rwa [hf]
+
+end CochainComplex
 
 namespace ChainComplex
 
