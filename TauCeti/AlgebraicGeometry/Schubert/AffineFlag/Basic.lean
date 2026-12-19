@@ -54,6 +54,8 @@ ambient module and includes the empty list.
   incidence ideal sheaf and the flag scheme.
 * `TauCeti.AlgebraicGeometry.GrassmannianFlag`: flags of Grassmannian points of an arbitrary
   module, that is, nested kernels whose finite projective quotients have prescribed ranks.
+* `TauCeti.AlgebraicGeometry.GrassmannianFlag.restrict`: select the steps indexed by a monotone
+  map, allowing repetitions.
 
 ## Main results
 
@@ -64,8 +66,9 @@ ambient module and includes the empty list.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv`: affine points of the flag scheme are nested
   families of Grassmannian points.
 
-The type `GrassmannianFlag` and its monotonicity lemma are adapted from Richard Eager's
-`Grassmannians.Refinement.Steps`.
+The flag type, monotonicity, restriction and transport of kernels are adapted from Richard Eager's
+`Grassmannians.Refinement.Steps`, `Grassmannians.Refinement.StepsProduct` and
+`Grassmannians.Refinement.OrderedGap`.
 
 ## References
 
@@ -515,6 +518,47 @@ theorem GrassmannianFlag.mono {A : Type*} {M : Type*} [CommRing A] [AddCommGroup
     (F.val i).toSubmodule ≤ (F.val j).toSubmodule := by
   have hm : Monotone fun k ↦ (F.val k).toSubmodule := monotone_iff_forall_lt.mpr F.property
   exact hm hij
+
+namespace GrassmannianFlag
+
+variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
+  {m n : ℕ} {q : Fin n → ℕ} {e : Fin m → Fin n}
+
+/-- A flag is determined by its kernel at every index. -/
+theorem ext {F G : GrassmannianFlag K V q}
+    (h : ∀ i, (F.val i).toSubmodule = (G.val i).toSubmodule) : F = G :=
+  Subtype.ext (funext fun i ↦ Module.Grassmannian.ext (h i))
+
+/-- Select the steps of a flag indexed by a monotone map, possibly repeating steps. -/
+def restrict (F : GrassmannianFlag K V q) (he : Monotone e) : GrassmannianFlag K V (q ∘ e) :=
+  ⟨fun i ↦ F.val (e i), fun _ _ hij ↦ F.mono (he hij.le)⟩
+
+@[simp]
+theorem restrict_val (F : GrassmannianFlag K V q) (he : Monotone e) (i : Fin m) :
+    (F.restrict he).val i = F.val (e i) :=
+  (rfl)
+
+@[simp]
+theorem restrict_id (F : GrassmannianFlag K V q) :
+    F.restrict monotone_id = F :=
+  (rfl)
+
+/-- Restricting twice selects the steps indexed by the composite. -/
+@[simp]
+theorem restrict_restrict (F : GrassmannianFlag K V q) (he : Monotone e)
+    {l : ℕ} {f : Fin l → Fin m} (hf : Monotone f) :
+    (F.restrict he).restrict hf = F.restrict (he.comp hf) :=
+  (rfl)
+
+/-- Transport along an equality of quotient ranks leaves the underlying kernels unchanged.
+Using `h ▸ F` keeps the rank equality visible to `simp` even after a restriction. -/
+@[simp]
+theorem toSubmodule_eqRec {q' : Fin n → ℕ} (h : q = q') (F : GrassmannianFlag K V q) (i : Fin n) :
+    (((h ▸ F) : GrassmannianFlag K V q').val i).toSubmodule = (F.val i).toSubmodule := by
+  subst q'
+  rfl
+
+end GrassmannianFlag
 
 /-- Affine points of the flag scheme are nested families of submodules of `A ⊗[R] M` with
 finite projective quotients of the specified ranks. -/
