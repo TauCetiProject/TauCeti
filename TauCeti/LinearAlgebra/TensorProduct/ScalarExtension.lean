@@ -516,11 +516,10 @@ theorem baseChangeₛₗ_comp_baseChangeₛₗ {S' C M'' : Type*} [CommSemiring 
   | tmul a m => simp [RingHomCompTriple.comp_apply]
   | add x y hx hy => simp_all
 
-/-- For a linear map `f` and a ring homomorphism `τ` whose underlying function is that of an
-`R`-linear map `φ`, the function of `LinearMap.baseChangeₛₗ` is `φ ⊗ f`. -/
-theorem coe_baseChangeₛₗ {C N : Type*} [Semiring C] [Algebra R C] [AddCommMonoid N] [Module R N]
-    {τ : A →+* C} (φ : A →ₗ[R] C) (hφ : ∀ a, τ a = φ a) (f : M →ₗ[R] N)
-    (h : ∀ r, τ (algebraMap R A r) = algebraMap R C (RingHom.id R r)) :
+/-- For a `σ`-semilinear map `f` and a ring homomorphism `τ` whose underlying function is that of a
+`σ`-semilinear map `φ`, the function of `LinearMap.baseChangeₛₗ` is `φ ⊗ f`. -/
+theorem coe_baseChangeₛₗ (φ : A →ₛₗ[σ] B) (hφ : ∀ a, τ a = φ a) (f : M →ₛₗ[σ] M')
+    (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
     ⇑(f.baseChangeₛₗ h) = TensorProduct.map φ f := by
   funext t
   induction t with
