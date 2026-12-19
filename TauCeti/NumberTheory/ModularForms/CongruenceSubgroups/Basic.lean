@@ -1266,9 +1266,9 @@ theorem apply_eq_of_Gamma_le_ker {G : Type*} [Monoid G] (ρ : SL(2, ℤ) →* G)
 containment, and hence preserves the exact congruence level whenever it exists. -/
 theorem Gamma_le_ker_comp_conjJ_iff {G : Type*} [Monoid G] (ρ : SL(2, ℤ) →* G) (n : ℕ) :
     CongruenceSubgroup.Gamma n ≤
-        (ρ.comp (conjJMulAut : MulAut SL(2, ℤ)).toMonoidHom).ker ↔
+        (ρ.comp ((conjJMulAut : MulAut SL(2, ℤ)) : SL(2, ℤ) →* SL(2, ℤ))).ker ↔
       CongruenceSubgroup.Gamma n ≤ ρ.ker := by
-  rw [← comap_ker, MulEquiv.toMonoidHom_eq_coe]
+  rw [← comap_ker]
   -- Rewrite only the left-hand `Γ(n)` as its own pullback along the reflection automorphism.
   nth_rw 1 [← CongruenceSubgroup.comap_conjJMulAut_Gamma n]
   exact Subgroup.comap_le_comap_of_surjective (MulEquiv.surjective _)
