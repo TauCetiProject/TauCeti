@@ -25,6 +25,8 @@ file states the first for an abstract finite Galois group and records consequenc
 
 * `IsGaloisGroup.algebraMap_trace_eq_sum`: for a finite Galois group `G` of `L/K`, the trace of
   `x` is the sum of the `g • x` over `g : G`.
+* `AlgEquiv.sum_pow_apply_eq_trace_of_orderOf_eq_finrank`: the trace of an element in a finite
+  cyclic Galois extension is the sum of the powers of a generator.
 * `Algebra.trace_eq_zero_of_apply_eq_neg`: an element negated by an automorphism of order two has
   trace zero.
 * `MonoidHom.prod_fiber_eq_prod_liftNormal_mul` (and `MonoidHom.sum_fiber_eq_sum_liftNormal_mul`):
@@ -83,6 +85,30 @@ theorem trace_eq_zero_of_apply_eq_neg [IsGalois K L] {τ : Gal(L/K)} (hτ : τ �
   · simpa using hτ
 
 end Algebra
+
+namespace AlgEquiv
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+
+/-- The trace in a cyclic Galois extension is the sum of the powers of a generator. -/
+theorem sum_pow_apply_eq_trace_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
+    (hσ : orderOf σ = Module.finrank K L) (x : L) :
+    ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x = algebraMap K L (Algebra.trace K L x) := by
+  classical
+  let d := Module.finrank K L
+  let f : Fin d → (L ≃ₐ[K] L) := fun i ↦ σ ^ (i : ℕ)
+  have hf : Function.Injective f := by
+    intro i j hij
+    have h := pow_inj_mod.mp hij
+    rw [hσ] at h
+    apply Fin.ext
+    simpa only [Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt] using h
+  have hb : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).mpr
+    ⟨hf, by rw [Fintype.card_fin, Fintype.card_eq_nat_card, IsGalois.card_aut_eq_finrank]⟩
+  rw [trace_eq_sum_automorphisms, Finset.sum_range]
+  exact Fintype.sum_bijective f hb _ _ (fun i ↦ rfl)
+
+end AlgEquiv
 
 namespace MonoidHom
 
