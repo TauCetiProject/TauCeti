@@ -24,8 +24,9 @@ An integrable scalar majorant bounds its operator norm. If the field itself is
 Bochner integrable in operator norm, the orbitwise integral agrees with that
 Bochner integral.
 
-An essentially bounded operator family also integrates scalar L¹ weights vectorwise,
-via `weightedStrongIntegralL1`. This construction admits a seminormed input space
+An essentially bounded operator family whose weighted vector orbits are integrable also
+integrates scalar L¹ weights vectorwise, via `weightedStrongIntegralL1`. This construction admits
+a seminormed input space
 and a distinct output space, with no completeness or operator-norm measurability
 hypothesis. On an incomplete codomain its value is the total Bochner integral's zero.
 
