@@ -136,7 +136,7 @@ theorem inductionOnOver {S : Scheme.{u}} [X.Over S]
       I.blowupToBase.IsOver S → motive U hU → motive (U.snoc I) (hU.snoc p hp hreg hdim)) :
     motive T hT := by
   refine BlowupTower.inductionOnOver (S := S)
-    (motive := fun T [_] [_] ↦ ∀ h, motive T h) T (fun _ ↦ nil) ?_ hT
+    (motive := fun {_} {_} T [_] [_] ↦ ∀ h, motive T h) T (fun _ ↦ nil) ?_ hT
   intro m Z U I _ _ _ _ hcomp ih ht
   obtain ⟨hU, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
   exact snoc U hU p hp hreg hdim hcomp (ih hU)
