@@ -173,13 +173,13 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_continuationNecks_ap
         ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
         ∀ h h',
           ∃ c : ℝ, 0 < c ∧ ∀ t,
-            preglueEndDetLineEquiv ω q
+            preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q)
                 (contDiff_uncurry_continuationHomotopy
                   (contDiff_uncurry_positiveEndHamiltonian (hGs q))
                   (contDiff_uncurry_positiveEndHamiltonian (hHs q))) hJq (J := J) (u := u) hv hvB
                 (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R hQ' h'
                 t =
-              c • preglueEndDetLineEquiv ω q
+              c • preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q)
                   (contDiff_uncurry_continuationHomotopy
                     (contDiff_uncurry_positiveEndHamiltonian (hGs q))
                     (contDiff_uncurry_positiveEndHamiltonian (hHs q))) hJq (J := J) (u := u) hv

@@ -27,7 +27,8 @@ The condition can also be imposed only at the points of a set `s`
 
 The identity is a symplectic map, composites of differentiable symplectic maps are symplectic
 maps, and out of a nondegenerate form the differential of a symplectic map is injective at every
-point, since a vector in its kernel pairs to zero with every vector.
+point, since a vector in its kernel pairs to zero with every vector; likewise for a symplectic map
+on a set, at the points of the set.
 
 A **symplectomorphism** is a diffeomorphism, of any order of differentiability, that is a
 symplectic map (`TauCeti.SmoothTwoForm.IsSymplectomorphism`). The identity is one, and for
@@ -50,8 +51,9 @@ dynamics are transported, and the maps whose fixed points fixed-point Floer theo
   through the differential.
 * `TauCeti.SmoothTwoForm.IsSymplecticMapOn`: maps whose differential preserves the forms at the
   points of a set, such as partial diffeomorphisms pulling one form back to the other on their
-  sources, with `TauCeti.SmoothTwoForm.IsSymplecticMapOn.comp` and
-  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.congr`.
+  sources, with `TauCeti.SmoothTwoForm.IsSymplecticMapOn.comp`,
+  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.congr` and
+  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_injective`.
 * `TauCeti.SmoothTwoForm.IsSymplectomorphism`: diffeomorphisms that are symplectic maps, with
   `TauCeti.SmoothTwoForm.IsSymplectomorphism.symm` and
   `TauCeti.SmoothTwoForm.IsSymplectomorphism.trans`.
@@ -136,15 +138,6 @@ theorem IsSymplecticMap.flat_apply (h : σ.IsSymplecticMap σ' φ) (x : M) (v : 
     rw [SmoothTwoForm.flat_apply, ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_apply,
       h x v w]
 
-/-- **Symplectic maps have injective differentials.** Out of a nondegenerate form, the
-differential of a symplectic map is injective at every point: a vector in its kernel pairs to zero
-with every tangent vector. -/
-theorem IsSymplecticMap.mfderiv_injective (h : σ.IsSymplecticMap σ' φ) (hσ : σ.IsNondegenerate)
-    (x : M) : Function.Injective (mfderiv I I' φ x) := by
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦
-    (isNondegenerate_iff_separatingLeft.1 hσ) x v fun w ↦ ?_
-  rw [← h x v w, hv, SmoothBundleForm.eval₂_zero_left]
-
 /-! ### Symplectic maps on a set -/
 
 /-- A map `φ : M → M'` is a **symplectic map on `s`** from `σ` to `σ'` when its differential
@@ -179,6 +172,21 @@ theorem isSymplecticMapOn_univ : σ.IsSymplecticMapOn σ' φ Set.univ ↔ σ.IsS
 theorem IsSymplecticMap.isSymplecticMapOn (h : σ.IsSymplecticMap σ' φ) (s : Set M) :
     σ.IsSymplecticMapOn σ' φ s :=
   fun x _ ↦ h x
+
+/-- **Symplectic maps on a set have injective differentials there.** Out of a nondegenerate form,
+the differential of a symplectic map on `s` is injective at every point of `s`: a vector in its
+kernel pairs to zero with every tangent vector. -/
+theorem IsSymplecticMapOn.mfderiv_injective {s : Set M} (h : σ.IsSymplecticMapOn σ' φ s)
+    (hσ : σ.IsNondegenerate) {x : M} (hx : x ∈ s) : Function.Injective (mfderiv I I' φ x) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦
+    (isNondegenerate_iff_separatingLeft.1 hσ) x v fun w ↦ ?_
+  rw [← h.apply hx v w, hv, SmoothBundleForm.eval₂_zero_left]
+
+/-- **Symplectic maps have injective differentials.** Out of a nondegenerate form, the
+differential of a symplectic map is injective at every point. -/
+theorem IsSymplecticMap.mfderiv_injective (h : σ.IsSymplecticMap σ' φ) (hσ : σ.IsNondegenerate)
+    (x : M) : Function.Injective (mfderiv I I' φ x) :=
+  (h.isSymplecticMapOn Set.univ).mfderiv_injective hσ (Set.mem_univ x)
 
 /-- A symplectic map on `s` is a symplectic map on every subset of `s`. -/
 theorem IsSymplecticMapOn.mono {s t : Set M} (h : σ.IsSymplecticMapOn σ' φ s) (hts : t ⊆ s) :

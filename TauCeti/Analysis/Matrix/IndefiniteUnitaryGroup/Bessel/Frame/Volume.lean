@@ -67,7 +67,7 @@ theorem norm_det_mul_le_of_besselFrame_pairing
   have hJT : (-((V * T)ᴴ * J * (V * T))).PosSemidef := by
     simpa only [conjTranspose_mul, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc] using
       hV.conjTranspose_mul_mul_same T
-  have hJ : J.IsHermitian := isHermitian_splitGram (isHermitian_middleGram (by simp))
+  have hJ : J.IsHermitian := isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
   have hdet := hJ.norm_det_one_add_mul_conjTranspose_le_of_frame_difference hU hJT hD
   have hnorm : ‖B.det‖ * ‖T.det‖ = ‖L.det‖ := by
     simpa only [det_mul, norm_mul] using congrArg (fun M : Matrix m m ℂ ↦ ‖M.det‖) hBT

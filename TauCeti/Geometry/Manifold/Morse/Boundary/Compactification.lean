@@ -142,6 +142,30 @@ theorem disjoint_morseTrajectoryPairs_morseBrokenTrajectoryPairs (p r : M) (c₁
   have hqr' : q ≠ r := by rintro rfl; omega
   exact (Flow.disjoint_stableSet hqr').notMem_of_mem_left hy.2 hw.1.2
 
+/-- The second point of an unbroken trajectory pair from `p` to `r` lies on a trajectory from `p`
+to `r`. -/
+theorem snd_mem_unstableSet_inter_stableSet_of_mem_morseTrajectoryPairs {p r : M} {c₁ c₂ : ℝ}
+    {w : M × M} (hw : w ∈ hX.morseTrajectoryPairs p r c₁ c₂) :
+    w.2 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r := by
+  obtain ⟨hw₁, -, -, t, ht⟩ := hX.mem_morseTrajectoryPairs.1 hw
+  exact ht ▸ Flow.isInvariant_unstableSet_inter_stableSet hX.flow p r t hw₁
+
+/-- **An unbroken half-trajectory read on two levels.** A point `q` of a trajectory from `x` to `r`
+below two levels `c₀` and `c₂` under `f x` has its upper level points on these levels on one
+trajectory from `x` to `r`. -/
+theorem mk_upperLevelPoint_mem_morseTrajectoryPairs {x r q : M}
+    (hq : q ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet r) {c₀ c₂ : ℝ} (h₀ : f q ≤ c₀)
+    (h₂ : f q ≤ c₂) (hc₀ : c₀ < f x) (hc₂ : c₂ < f x) :
+    (hX.upperLevelPoint c₀ q, hX.upperLevelPoint c₂ q) ∈ hX.morseTrajectoryPairs x r c₀ c₂ := by
+  obtain ⟨t₀, ht₀⟩ := hX.exists_upperLevelPoint_eq_flow c₀ q
+  obtain ⟨t₂, ht₂⟩ := hX.exists_upperLevelPoint_eq_flow c₂ q
+  refine hX.mem_morseTrajectoryPairs.2
+    ⟨hX.upperLevelPoint_mem_unstableSet_inter_stableSet hq c₀, ?_, ?_, t₂ - t₀, ?_⟩
+  · rw [hX.apply_upperLevelPoint_eq_max hq.1 hc₀, max_eq_right h₀]
+  · rw [hX.apply_upperLevelPoint_eq_max hq.1 hc₂, max_eq_right h₂]
+  · dsimp only
+    rw [ht₀, ht₂, ← Flow.map_add, sub_add_cancel]
+
 /-- **The unbroken trajectories form a copy of a level slice.** Recording a trajectory from `p`
 to `r` by its point on the level `c₁` identifies the pairs of its points on the levels `c₁` and
 `c₂`, for `f r < c₂ < f p`, with the level slice `W^u(p) ∩ W^s(r) ∩ {f = c₁}`. -/

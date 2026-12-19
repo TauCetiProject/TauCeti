@@ -9,9 +9,12 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
+public import TauCeti.RingTheory.Valuation.ValuationIndependent
+import Mathlib.Data.Finset.Lattice.Prod
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 import TauCeti.RingTheory.Valuation.LinearIndependent
+import TauCeti.RingTheory.Valuation.Orthogonality
 
 /-!
 # The fundamental inequality for an extension of valued fields
@@ -24,9 +27,10 @@ are linearly independent over `K`, and the residue degree `[k_L : k_K]` is at mo
 `[L : K]`.
 
 Multiplying them by elements whose values lie in distinct cosets of the value group of `K` keeps
-the products linearly independent: in a relation, group the terms by the first factor; each group
-has the value of an element of `K` times the value of its first factor, so the nonzero groups have
-pairwise distinct values and cannot cancel. This gives the **fundamental inequality**
+the products valuation independent, hence linearly independent: in a combination, group the terms
+by the first factor; each group has the largest value of its terms, which is the value of an
+element of `K` times the value of its first factor, so the nonzero groups have pairwise distinct
+values and the combination has the largest of them. This gives the **fundamental inequality**
 `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]` for a finite extension, where `Γ_K` is the subgroup of values
 of elements of `K` in the value group `Γ_L` of `vL`.
 
@@ -41,6 +45,9 @@ that `Γ_L / Γ_K` is torsion, `Valuation.isMulTorsion_quotient_valueGroup`, is 
 * `Valuation.HasExtension.rank_residueField_le_rank`: `rank_{k_K} k_L ≤ rank_K L`, and
   `Valuation.HasExtension.finrank_residueField_le_finrank`: `[k_L : k_K] ≤ [L : K]` when `L / K`
   is finite.
+* `Valuation.HasExtension.valuationIndependent_mul_of_linearIndependent_residue`: products of
+  elements with values in distinct cosets of `Γ_K` with elements of `L₀` whose residues are
+  linearly independent over the residue field of `K` are valuation independent.
 * `Valuation.HasExtension.linearIndependent_mul_of_linearIndependent_residue`: products of
   elements with values in distinct cosets of `Γ_K` with elements of `L₀` whose residues are
   linearly independent over the residue field of `K` are linearly independent.
@@ -94,6 +101,51 @@ theorem finrank_residueField_le_finrank [Module.Finite K L] :
   rw [← finrank_eq_rank, ← finrank_eq_rank] at h
   exact_mod_cast h
 
+/-- **Value-coset representatives times residually independent elements are valuation
+independent.** Let `x k ∈ L` have nonzero values `g k` whose classes modulo the value group of `K`
+are pairwise distinct, and let the residues of `y i ∈ L₀` be linearly independent over the
+residue field of `K`. Then the products `x k * y i` are valuation independent over `K`: a
+combination of them has the largest value of its terms. -/
+theorem valuationIndependent_mul_of_linearIndependent_residue {κ ι : Type*} {x : κ → L}
+    {g : κ → vL.valueGroup} (hx : ∀ k, vL (x k) = ((g k : Γ₁ˣ) : Γ₁))
+    (hg : Function.Injective fun k ↦
+      QuotientGroup.mk
+        (s := ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup) (g k))
+    {y : ι → L₀} (hy : LinearIndependent (ResidueField K₀) fun i ↦ residue L₀ (y i)) :
+    vL.ValuationIndependent K fun p : κ × ι ↦ x p.1 * (y p.2 : L) := by
+  classical
+  -- It suffices to consider combinations indexed by products `T ×ˢ I`.
+  refine valuationIndependent_of_exists_superset fun s ↦
+    ⟨s.image Prod.fst ×ˢ s.image Prod.snd, fun p hp ↦ Finset.mem_product.2
+      ⟨Finset.mem_image_of_mem _ hp, Finset.mem_image_of_mem _ hp⟩, fun c' ↦ ?_⟩
+  set T := s.image Prod.fst
+  set I := s.image Prod.snd
+  -- Group the terms by their first factor: the group of `k` is `x k * S k`.
+  set S : κ → L := fun k ↦ ∑ i ∈ I, c' (k, i) • (y i : L)
+  have hgroup : ∑ p ∈ T ×ˢ I, c' p • (x p.1 * (y p.2 : L)) = ∑ k ∈ T, x k * S k := by
+    simp only [S, Finset.sum_product, Finset.mul_sum, mul_smul_comm]
+  -- Each group has the largest value of its terms.
+  have hy1 := map_eq_one_of_linearIndependent_residue vK vL hy
+  have hvi := valuationIndependent_of_linearIndependent_residue vK vL hy
+  have hS (k : κ) : vL (x k * S k) = I.sup fun i ↦ vL (c' (k, i) • (x k * (y i : L))) := by
+    simp only [S, Finset.mul_sum, mul_smul_comm]
+    exact (hvi.mul_left (x k)).map_sum I fun i ↦ c' (k, i)
+  -- The value of each group is that of a scalar multiple of its first factor.
+  have hc₀ (k : κ) : ∃ a : K, vL (x k * S k) = vL (a • x k) := by
+    rcases I.eq_empty_or_nonempty with hI | hI
+    · exact ⟨0, by simp [S, hI]⟩
+    obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup I hI fun i ↦ vL (c' (k, i) • (x k * (y i : L)))
+    exact ⟨c' (k, i), by rw [hS, hi, ← smul_mul_assoc, map_mul, hy1, mul_one]⟩
+  choose a ha using hc₀
+  -- Nonzero groups have pairwise distinct values, so the sum has the largest of them.
+  rw [hgroup, vL.map_sum_eq_sup_of_ne fun k _ k' _ hne h0 ↦ ?_, Finset.sup_product_left]
+  · simp only [hS]
+  have hak : a k ≠ 0 := fun h ↦ h0 (by rw [ha, h, zero_smul, map_zero])
+  rw [ha, ha]
+  by_cases hak' : a k' = 0
+  · rwa [hak', zero_smul, map_zero, ← ha]
+  exact vL.map_smul_ne_of_quotient_valueGroup hx hg hne hak hak'
+
 /-- **Value-coset representatives times residually independent elements are linearly
 independent.** Let `x k ∈ L` have nonzero values `g k` whose classes modulo the value group of
 `K` are pairwise distinct, and let the residues of `y i ∈ L₀` be linearly independent over the
@@ -105,46 +157,10 @@ theorem linearIndependent_mul_of_linearIndependent_residue {κ ι : Type*} {x : 
         (s := ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup) (g k))
     {y : ι → L₀} (hy : LinearIndependent (ResidueField K₀) fun i ↦ residue L₀ (y i)) :
     LinearIndependent K fun p : κ × ι ↦ x p.1 * (y p.2 : L) := by
-  classical
-  rw [linearIndependent_iff]
-  intro l hl
-  set T := l.support.image Prod.fst
-  set I := l.support.image Prod.snd
-  have hsupp : l.support ⊆ T ×ˢ I := fun p hp ↦
-    Finset.mem_product.2 ⟨Finset.mem_image_of_mem _ hp, Finset.mem_image_of_mem _ hp⟩
-  -- Group the terms of the relation by their first factor.
-  set S : κ → L := fun k ↦ ∑ i ∈ I, l (k, i) • (y i : L)
-  have hsum : ∑ k ∈ T, x k * S k = 0 := by
-    rw [← hl, Finsupp.linearCombination_apply,
-      Finsupp.sum_of_support_subset l hsupp (fun p a ↦ a • (x p.1 * (y p.2 : L))) (by simp),
-      Finset.sum_product]
-    simp only [S, Finset.mul_sum, mul_smul_comm]
-  -- Each group has the value of a scalar multiple of its first factor.
-  have hS (k : κ) : ∃ c : K, vL (x k * S k) = vL (c • x k) := by
-    rcases I.eq_empty_or_nonempty with hI | hI
-    · exact ⟨0, by simp [S, hI]⟩
-    obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_sup I hI fun i ↦ vL (algebraMap K L (l (k, i)))
-    refine ⟨l (k, i), ?_⟩
-    rw [map_mul, map_sum_smul_eq_sup vK vL (hy.linearIndepOn _), hi, Algebra.smul_def, map_mul,
-      mul_comm]
-  choose c hc using hS
-  -- Nonzero groups have distinct values, so they cannot cancel: every group vanishes.
-  have hzero (k : κ) (hk : k ∈ T) : vL (x k * S k) = 0 := by
-    by_contra hk0
-    obtain ⟨k₁, -, k₂, -, hne, h₁, h₂, heq⟩ :=
-      vL.exists_map_eq_of_map_sum_eq_zero hk hk0 (by rw [hsum, map_zero])
-    simp only [hc] at h₁ h₂ heq
-    refine vL.map_smul_ne_of_quotient_valueGroup hx hg hne (fun h ↦ h₁ ?_) (fun h ↦ h₂ ?_) heq
-      <;> simp [h]
-  ext ⟨k, i⟩
-  by_contra hki
-  have hp : (k, i) ∈ l.support := Finsupp.mem_support_iff.2 hki
-  have hk := hzero k (Finset.mem_image_of_mem _ hp)
-  rw [map_mul, hx, mul_eq_zero, or_iff_right (Units.ne_zero _),
-    map_sum_smul_eq_sup vK vL (hy.linearIndepOn _)] at hk
-  have hle := (Finset.le_sup (f := fun i ↦ vL (algebraMap K L (l (k, i))))
-    (Finset.mem_image_of_mem Prod.snd hp)).trans hk.le
-  exact hki (by simpa using hle)
+  refine (valuationIndependent_mul_of_linearIndependent_residue vK vL hx hg hy).linearIndependent
+    fun p ↦ ?_
+  rw [← vL.ne_zero_iff, map_mul, hx, map_eq_one_of_linearIndependent_residue vK vL hy, mul_one]
+  exact Units.ne_zero _
 
 /-- **The fundamental inequality**: for a finite extension of valued fields,
 `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]`, where `[Γ_L : Γ_K]` is `vL.ramificationIdx K`. -/
@@ -160,7 +176,7 @@ theorem ramificationIdx_mul_finrank_residueField_le_finrank [Module.Finite K L] 
   have := hli.finite
   let _ := Fintype.ofFinite (vL.valueGroup ⧸
     ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup)
-  rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card,
+  rw [← natCard_quotient_valueGroup_eq_ramificationIdx, Nat.card_eq_fintype_card,
     ← Fintype.card_fin (finrank _ _), ← Fintype.card_prod]
   exact hli.fintype_card_le_finrank
 

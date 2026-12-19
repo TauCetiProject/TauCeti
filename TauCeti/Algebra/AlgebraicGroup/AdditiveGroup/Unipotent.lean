@@ -108,6 +108,9 @@ monomial `xⁿ`. -/
 noncomputable def coeff (n : ℕ) : SymmetricAlgebra R R →ₗ[R] R :=
   (monomialBasis R).coord n
 
+/-- The `n`-th coefficient functional is the `n`-th coordinate of the basis of monomials. -/
+theorem coeff_eq_coord (n : ℕ) : coeff R n = (monomialBasis R).coord n := (rfl)
+
 @[simp]
 theorem coeff_pow (m n : ℕ) :
     coeff R n ((ι R R 1 : SymmetricAlgebra R R) ^ m) = if m = n then 1 else 0 := by

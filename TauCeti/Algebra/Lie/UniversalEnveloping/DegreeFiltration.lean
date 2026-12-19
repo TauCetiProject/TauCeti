@@ -14,7 +14,8 @@ public import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 
 The word description of the enveloping grading shows that nonnegative support of the Lie
 algebra implies nonnegative support of its enveloping algebra, without a basis assumption.
-Every strictly positive degree ideal lies in the augmentation ideal. Conversely,
+Every strictly positive degree ideal lies in the augmentation ideal, so the counit vanishes on
+filtration order one. Conversely,
 the degree filtration contains the powers of the augmentation ideal when the Lie
 algebra is supported in strictly positive degrees. When the canonical map `L → U(L)` is
 injective, the Lie elements it sends into filtration order `k` are those of degree at least `k`.
@@ -134,6 +135,12 @@ theorem degreeFiltration_le_augmentation (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
           (TauCeti.UniversalEnvelopingAlgebra.ι_mem_augmentation R L (a.2 : L))))
   exact fun a ha => (Submodule.restrictScalars_mem R _ _).mp (hle ha)
 
+/-- The counit of the enveloping algebra vanishes on the first term of the degree filtration. -/
+theorem counit_eq_zero_of_mem_degreeFiltration_one (hneg : ∀ n, d n < 0 → ℒ n = ⊥) :
+    ∀ a ∈ (degreeFiltration ℒ d hneg).ideal 1, Coalgebra.counit (R := R) a = 0 := fun _ ha =>
+  (TauCeti.HopfIdeal.mem_augmentation R (_root_.UniversalEnvelopingAlgebra R L)).mp
+    (degreeFiltration_le_augmentation ℒ d hneg one_pos ha)
+
 /-- A strictly positive Lie grading puts every Lie generator in filtration order one. -/
 theorem ι_mem_degreeFiltration_one (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥) (x : L) :
     ι R x ∈ (degreeFiltration ℒ d (fun n hn => hpos n hn.le)).ideal 1 := by
@@ -155,6 +162,13 @@ theorem augmentation_le_degreeFiltration_one (hpos : ∀ n, d n ≤ 0 → ℒ n 
   rw [TauCeti.UniversalEnvelopingAlgebra.augmentation_toIdeal_eq_span_range_ι, Ideal.span_le]
   rintro _ ⟨x, rfl⟩
   exact ι_mem_degreeFiltration_one ℒ d hpos x
+
+/-- For a positive Lie grading, the kernel of the counit lies in filtration order one. -/
+theorem mem_degreeFiltration_one_of_counit_eq_zero (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥)
+    {a : _root_.UniversalEnvelopingAlgebra R L} (ha : Coalgebra.counit (R := R) a = 0) :
+    a ∈ (degreeFiltration ℒ d (fun n hn => hpos n hn.le)).ideal 1 :=
+  augmentation_le_degreeFiltration_one ℒ d hpos
+    ((TauCeti.HopfIdeal.mem_augmentation R (_root_.UniversalEnvelopingAlgebra R L)).mpr ha)
 
 /-- Powers of the augmentation ideal have at least their corresponding total degree. -/
 theorem augmentation_pow_le_degreeFiltration (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥) (k : ℕ) :

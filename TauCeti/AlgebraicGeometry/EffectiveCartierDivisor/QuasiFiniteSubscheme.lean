@@ -86,7 +86,7 @@ theorem isRelativeEffectiveCartier_of_locallyQuasiFinite (f : X ⟶ S)
   have := SmoothOfRelativeDimension.smooth 1 f
   have : LocallyOfFinitePresentation I.subschemeι :=
     locallyOfFinitePresentation_of_comp I.subschemeι f
-  refine (isRelativeEffectiveCartier_iff_forall_isEffectiveCartier_comap_fiberι_of_smooth).mpr
+  refine (isRelativeEffectiveCartier_iff_forall_isEffectiveCartier_comap_fiberι).mpr
     fun s ↦ ?_
   have H := IsPullback.of_hasPullback f (S.fromSpecResidueField s)
   have hSmooth : SmoothOfRelativeDimension 1 (pullback.snd f (S.fromSpecResidueField s)) :=

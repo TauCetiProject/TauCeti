@@ -153,15 +153,9 @@ theorem locallyFiniteSubmodule_eq_top_of_isSl2Triple [LieModule.IsIrreducible K 
     (t : IsSl2Triple h₀ e₀ f₀) (he₀ : e₀ ∈ rootSpace H ((i : Weight K H L) : H → K))
     (hf₀ : f₀ ∈ rootSpace H ((-(i : Weight K H L) : Weight K H L) : H → K)) :
     locallyFiniteSubmodule K M (t.toLieSubalgebra K : Set L) = ⊤ := by
-  have hα : (i : Weight K H L).IsNonZero := H.isNonZero_coe_root i
-  have hipos := support_subset_posRoots (IsKilling.rootSystem H) b hi
-  -- the generating vector is a primitive vector of eigenvalue `n` for the triple of `αᵢ`
-  have hP : t.HasPrimitiveVectorWith v (n : K) :=
-    { ne_zero := hv.ne_zero
-      lie_h := by
-        rw [t.h_eq_coroot hα he₀ hf₀, ← hn, IsKilling.rootSystem_coroot_apply]
-        exact hv.lie_eq_smul _
-      lie_e := hv.lie_eq_zero_of_mem_rootSpace hipos he₀ }
+  have hP := hv.hasPrimitiveVectorWith (support_subset_posRoots (IsKilling.rootSystem H) b hi) t
+    he₀ hf₀
+  rw [hn] at hP
   have hzero : ((toEnd K L M f₀) ^ (n + 1)) v = 0 :=
     pow_toEnd_eq_zero_of_isHighestWeightVector_of_isIrreducible hv hi hn hf₀
   -- Reuse the stable weight-string submodule; `hzero` truncates its generators to a finite set.

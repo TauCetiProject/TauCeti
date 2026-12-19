@@ -41,6 +41,9 @@ classical Auerbach basis.
   of linear forms measured through a ring homomorphism into a normed field.
 * `TauCeti.exists_basis_norm_eq_one_and_norm_coord_eq_one`: Auerbach's lemma for a
   finite-dimensional normed space over `ℝ` or `ℂ`.
+* `TauCeti.exists_continuousLinearEquiv_pi_norm_le_one_and_norm_symm_le`: Auerbach coordinates
+  identify an `n`-dimensional normed space with `𝕜ⁿ` under the sup norm, with `‖e‖ ≤ 1` and
+  `‖e⁻¹‖ ≤ n`.
 * `MonoidHom.exists_norm_conj_apply_le_one`: a continuous representation of a compact monoid by
   matrices over a normed field is conjugate to one whose entries have norm at most `1`.
 
@@ -235,6 +238,31 @@ theorem exists_basis_norm_eq_one_and_norm_coord_eq_one {ι 𝕜 E : Type*} [Fint
   · nlinarith [hmul k, hball (a k), norm_nonneg (z k)]
   · rw [hak k]
     exact le_antisymm (hball _) (by nlinarith [hmul k, hz k, norm_nonneg (a k : StrongDual 𝕜 E)])
+
+/-- **Auerbach coordinates.** An `n`-dimensional normed space `E` over `ℝ` or `ℂ` is isomorphic to
+`ι → 𝕜` with the sup norm, for any `ι` with `n` elements, by a continuous linear equivalence `e`
+with `‖e‖ ≤ 1` and `‖e⁻¹‖ ≤ n`; so the Banach–Mazur distance from `E` to `ℓ^∞` in dimension `n` is
+at most `n`. The map `e` takes coordinates in an Auerbach basis
+(`TauCeti.exists_basis_norm_eq_one_and_norm_coord_eq_one`): each coordinate functional has norm
+one, and `e⁻¹ c = ∑ₖ cₖ zₖ` is a sum of `n` terms of norm at most `‖c‖`. -/
+theorem exists_continuousLinearEquiv_pi_norm_le_one_and_norm_symm_le {ι 𝕜 E : Type*} [Fintype ι]
+    [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    (hι : Fintype.card ι = Module.finrank 𝕜 E) :
+    ∃ e : E ≃L[𝕜] (ι → 𝕜), ‖(e : E →L[𝕜] ι → 𝕜)‖ ≤ 1 ∧
+      ‖(e.symm : (ι → 𝕜) →L[𝕜] E)‖ ≤ Fintype.card ι := by
+  obtain ⟨z, hz⟩ := exists_basis_norm_eq_one_and_norm_coord_eq_one (𝕜 := 𝕜) (E := E) hι
+  refine ⟨z.equivFun.toContinuousLinearEquiv, ?_, ?_⟩
+  · have he : (z.equivFun.toContinuousLinearEquiv : E →L[𝕜] ι → 𝕜) =
+        ContinuousLinearMap.pi fun k => LinearMap.toContinuousLinearMap (z.coord k) := by
+      ext v k
+      simp
+    rw [he]
+    exact ContinuousLinearMap.norm_pi_le_of_le (fun k => (hz k).2.le) zero_le_one
+  · refine ContinuousLinearMap.opNorm_le_bound _ (Nat.cast_nonneg _) fun c => ?_
+    calc ‖z.equivFun.symm c‖ = ‖∑ k, c k • z k‖ := by rw [z.equivFun_symm_apply]
+      _ ≤ ∑ k, ‖c k‖ := (norm_sum_le _ _).trans_eq (by simp [norm_smul, (hz _).1])
+      _ ≤ ∑ _k : ι, ‖c‖ := Finset.sum_le_sum fun k _ => norm_le_pi_norm c k
+      _ = Fintype.card ι * ‖c‖ := by simp
 
 open Matrix in
 /-- **Auerbach's lemma for representations.** A continuous representation `r` of a compact monoid

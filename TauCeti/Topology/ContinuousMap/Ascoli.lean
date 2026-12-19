@@ -16,7 +16,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 public import Mathlib.Topology.UnitInterval
-public import TauCeti.Topology.MetricSpace.Antilipschitz
+public import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.ContinuousMap.Ordered

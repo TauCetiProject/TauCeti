@@ -17,9 +17,10 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.JointImplicitFunction
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Dynamics.Flow.Variational
+import TauCeti.Dynamics.Flow.TimeDependent.Diffeomorph
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Topology.Instances.AddCircle.Annulus
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # Isotopies of the closed strip as isotopies of the plane
@@ -54,7 +55,7 @@ The maps `k_t` form the flow of the velocity field of the isotopy.
   time and of the height, equal to `1` on `[0, 1]`, cuts off to a globally Lipschitz field.
 * **The flow.** The time-dependent flow `k_t` of the cut-off field from time `0` consists of `C^r`
   diffeomorphisms of the plane, jointly `C^r` in `(t, p)`
-  (`TauCeti.contDiff_timeDependentFlow`), commuting with the deck translation and
+  (`TauCeti.timeDependentFlowDiffeomorphOfLipschitz`), commuting with the deck translation and
   preserving both boundary lines, hence the strip. For `p ∈ S`, the curve `t ↦ h_t p` solves the
   equation of this flow for `t ∈ [0, 1]` and starts at `h_0 p = p`, so by uniqueness of solutions
   it is `t ↦ k_t p`.
@@ -274,16 +275,14 @@ private theorem exists_lipschitzWith_bump_smul {W : ℝ × (ℝ × ℝ) → ℝ 
     (fun ⟨t, x, y⟩ ↦ by simp [hper])
     (((χ.contDiff.comp contDiff_fst).mul (χ.contDiff.comp contDiff_snd.snd)).smul hW)
     ((isCompact_closedBall (1 / 2 : ℝ) χ.rOut).prod ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
-      (isCompact_closedBall (1 / 2 : ℝ) χ.rOut))) fun q hq ↦ ?_
+      (isCompact_closedBall (1 / 2 : ℝ) χ.rOut))) fun q ↦ ?_
   -- On the support both bumps are nonzero; translate `q` by an integer in `x` into `[0, 1]`.
-  have hsupp := tsupport_smul_subset_left (fun q : ℝ × (ℝ × ℝ) ↦ χ q.1 * χ q.2.2) W hq
-  have h₁ : q.1 ∈ tsupport χ :=
-    tsupport_comp_subset_preimage χ continuous_fst (tsupport_mul_subset_left hsupp)
-  have h₂ : q.2.2 ∈ tsupport χ :=
-    tsupport_comp_subset_preimage χ continuous_snd.snd (tsupport_mul_subset_right hsupp)
-  rw [χ.tsupport_eq] at h₁ h₂
-  refine ⟨-⌊q.2.1⌋, by simpa using h₁, ?_, by simpa using h₂⟩
-  simpa using fst_add_neg_floor_mem q.2
+  rw [← χ.tsupport_eq]
+  refine exists_add_zsmul_mem_of_mem_tsupport (isClosed_tsupport χ) (isClosed_tsupport χ)
+    fun q hq ↦ ?_
+  have h := left_ne_zero_of_smul hq
+  exact ⟨subset_tsupport χ (left_ne_zero_of_mul h), mem_univ _,
+    subset_tsupport χ (right_ne_zero_of_mul h)⟩
 
 /-- **The cut-off velocity field.** A globally Lipschitz `C^n` field on the plane, depending on the
 time, periodic in `x` and tangent to both boundary lines of the strip, along which every point of
@@ -351,32 +350,21 @@ theorem exists_diffeomorph_eqOn_strip_of_isotopy {n : ℕ∞} (hn : 1 ≤ n)
   obtain ⟨X, K, hXK, hX, hXper, hXline, hXh⟩ :=
     exists_cutoff_velocity hn hh hdeck hbij hline hinv
   have hS := lipschitzWith_timeDependentSuspension hXK
-  have hjoint := contDiff_timeDependentFlow hS hX
-  -- The time-dependent flow of the cut-off field, from time `0`.
-  let k (t : ℝ) : (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ) :=
-    ⟨⟨timeDependentFlow X hS 0 t, timeDependentFlow X hS t 0,
-      leftInverse_timeDependentFlow X hS 0 t, rightInverse_timeDependentFlow X hS 0 t⟩,
-      (contDiff_timeDependentFlow_apply hS hX 0 t).contMDiff,
-      (contDiff_timeDependentFlow_apply hS hX t 0).contMDiff⟩
-  have hk (t : ℝ) : ⇑(k t) = timeDependentFlow X hS 0 t := rfl
-  have hks (t : ℝ) : ⇑(k t).symm = timeDependentFlow X hS t 0 := rfl
   have h₀ (t x : ℝ) : (X t (x, 0)).2 = 0 := (hXline t x).1
   have h₁ (t x : ℝ) : (X t (x, 1)).2 = 0 := (hXline t x).2
-  refine ⟨k, ?_, ?_, fun p ↦ timeDependentFlow_self X hS 0 p,
+  -- The time-dependent flow of the cut-off field, from time `0`.
+  refine ⟨timeDependentFlowDiffeomorphOfLipschitz hS hX 0,
+    contDiff_timeDependentFlowDiffeomorphOfLipschitz hS hX 0,
+    contDiff_timeDependentFlowDiffeomorphOfLipschitz_symm hS hX 0, ?_⟩
+  simp only [coe_timeDependentFlowDiffeomorphOfLipschitz]
+  refine ⟨fun p ↦ timeDependentFlow_self X hS 0 p,
     fun t p ↦ timeDependentFlow_add_const X hS hXper 0 t p,
     fun t x ↦ ⟨timeDependentFlow_snd_eq_of_snd_eq hS h₀ 0 t rfl,
       timeDependentFlow_snd_eq_of_snd_eq hS h₁ 0 t rfl⟩,
     fun t ↦ bijOn_timeDependentFlow_univ_prod_Icc hS h₀ h₁ 0 t,
     fun t ht p hp ↦ ?_⟩
-  · have hc := hjoint.comp
-      (by fun_prop : ContDiff ℝ n fun q : ℝ × (ℝ × ℝ) ↦ (((0 : ℝ), q.1), q.2))
-    simpa only [hk, Function.comp_def] using hc
-  · have hc := hjoint.comp
-      (by fun_prop : ContDiff ℝ n fun q : ℝ × (ℝ × ℝ) ↦ ((q.1, (0 : ℝ)), q.2))
-    simpa only [hks, Function.comp_def] using hc
   -- For `t ∈ [0, 1]`, the orbits of the flow and of the isotopy through `p` solve the same
   -- equation, from the same initial point `p`.
-  rw [hk]
   refine ODE_solution_unique_of_mem_Icc_right (v := X) (s := fun _ ↦ univ) (K := K)
     (fun s _ ↦ (lipschitzWith_of_lipschitzWith_timeDependentSuspension X hS s).lipschitzOnWith)
     (fun s _ ↦ (hasDerivAt_timeDependentFlow X hS 0 s p).continuousAt.continuousWithinAt)

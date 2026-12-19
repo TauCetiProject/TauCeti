@@ -26,6 +26,8 @@ determines the measure outright.
 
 ## Main results
 
+* `MeasureTheory.Measure.bddAbove_abs_measureReal_sub` — the absolute differences of two finite
+  measures on any family of sets are bounded above;
 * `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
   nonzero constant passes to real-valued measures when each summand is finite;
 * `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
@@ -67,6 +69,14 @@ open MeasureTheory Set
 open scoped Pointwise ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- The absolute differences of two finite measures on any family of sets are bounded above. -/
+theorem bddAbove_abs_measureReal_sub {α ι : Type*} [MeasurableSpace α] (μ ν : Measure α)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (s : ι → Set α) :
+    BddAbove (range fun i ↦ |μ.real (s i) - ν.real (s i)|) := by
+  refine ⟨μ.real univ + ν.real univ, forall_mem_range.2 fun i ↦ (abs_sub _ _).trans ?_⟩
+  rw [abs_of_nonneg measureReal_nonneg, abs_of_nonneg measureReal_nonneg]
+  exact add_le_add (measureReal_mono (subset_univ _)) (measureReal_mono (subset_univ _))
 
 /-- The real measure of a finite union is at most the number of sets times a uniform bound
 on their real measures. -/

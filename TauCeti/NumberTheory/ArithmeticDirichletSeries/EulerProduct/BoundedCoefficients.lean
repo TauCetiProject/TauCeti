@@ -10,10 +10,12 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.NumberTheory.EulerProduct.ExpLog
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.ResidueDegree
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Euler products over the primes of a number field with bounded coefficients
@@ -85,6 +87,11 @@ theorem IsDedekindDomain.HeightOneSpectrum.norm_div_absNorm_cpow (𝔭 : HeightO
   rw [norm_div, norm_natCast_cpow_of_pos (NumberField.HeightOneSpectrum.one_lt_absNorm 𝔭).pos,
     Real.rpow_neg (Nat.cast_nonneg _), div_eq_mul_inv]
 
+/-- The norm power `N(𝔭) ^ s` never vanishes, since `N(𝔭) ≠ 0`. -/
+theorem IsDedekindDomain.HeightOneSpectrum.natCast_absNorm_cpow_ne_zero
+    (𝔭 : HeightOneSpectrum (𝓞 K)) (s : ℂ) : (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s ≠ 0 :=
+  cpow_ne_zero_iff.mpr (Or.inl 𝔭.natCast_absNorm_ne_zero)
+
 namespace TauCeti
 
 /-- **The Euler product with coefficients `a`** over the height-one primes of `𝓞 K`:
@@ -108,32 +115,47 @@ theorem primeEulerProduct_zero (s : ℂ) :
     primeEulerProduct (0 : HeightOneSpectrum (𝓞 K) → ℂ) s = 1 := by
   simp [primeEulerProduct_def]
 
-/-- A local ratio `a(𝔭) N(𝔭) ^ (-s)` with `‖a 𝔭‖ ≤ 1` has modulus at most `N(𝔭) ^ (-Re s)`. -/
-theorem norm_div_absNorm_cpow_le_rpow_neg {𝔭 : HeightOneSpectrum (𝓞 K)} (ha : ‖a 𝔭‖ ≤ 1) :
-    ‖a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-s.re) := by
-  rw [𝔭.norm_div_absNorm_cpow]
-  exact mul_le_of_le_one_left (by positivity) ha
+/-! ### Bounds for the local ratios
 
-/-- For `Re s ≥ 1` a local ratio `a(𝔭) N(𝔭) ^ (-s)` with `‖a 𝔭‖ ≤ 1` has modulus at most `1/2`,
-since `N(𝔭) ≥ 2`. -/
-theorem norm_div_absNorm_cpow_le_half {𝔭 : HeightOneSpectrum (𝓞 K)} (ha : ‖a 𝔭‖ ≤ 1)
-    (hs : 1 ≤ s.re) : ‖a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ ≤ 1 / 2 :=
-  (norm_div_absNorm_cpow_le_rpow_neg ha).trans
-    (Real.rpow_neg_le_half (two_le_absNorm_asIdeal_real 𝔭) hs)
+The bounds are stated for a coefficient `x` with `‖x‖ ≤ N(𝔭) ^ c`. Coefficients of modulus at most
+`1` are the case `c = 0`, and the Frobenius eigenvalues of a system pure of weight `w` are the case
+`c = w/2`. -/
+
+/-- If `‖x‖ ≤ N(𝔭) ^ c` and `σ + c ≤ Re s`, the local ratio `x N(𝔭) ^ (-s)` has modulus at most
+`N(𝔭) ^ (-σ)`. -/
+theorem norm_div_absNorm_cpow_le_rpow_neg {𝔭 : HeightOneSpectrum (𝓞 K)} {x : ℂ} {c σ : ℝ}
+    (hx : ‖x‖ ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ c) (hσ : σ + c ≤ s.re) :
+    ‖x / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-σ) := by
+  have hq : (1 : ℝ) ≤ Ideal.absNorm 𝔭.asIdeal := one_le_two.trans (two_le_absNorm_asIdeal_real 𝔭)
+  rw [𝔭.norm_div_absNorm_cpow]
+  calc ‖x‖ * (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-s.re)
+      ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ c * (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-s.re) := by gcongr
+    _ = (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (c + -s.re) := (Real.rpow_add (by positivity) _ _).symm
+    _ ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-σ) :=
+        Real.rpow_le_rpow_of_exponent_le hq (by linarith)
+
+/-- If `‖x‖ ≤ N(𝔭) ^ c` and `Re s ≥ 1 + c`, the local ratio `x N(𝔭) ^ (-s)` has modulus at most
+`1/2`, since `N(𝔭) ≥ 2`. -/
+theorem norm_div_absNorm_cpow_le_half {𝔭 : HeightOneSpectrum (𝓞 K)} {x : ℂ} {c : ℝ}
+    (hx : ‖x‖ ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ c) (hs : 1 + c ≤ s.re) :
+    ‖x / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ ≤ 1 / 2 :=
+  (norm_div_absNorm_cpow_le_rpow_neg hx hs).trans
+    (Real.rpow_neg_le_half (two_le_absNorm_asIdeal_real 𝔭) le_rfl)
 
 /-- For `Re s > 1` and `‖a‖ ≤ 1` the local ratios `a(𝔭) N(𝔭) ^ (-s)` are absolutely summable. -/
 theorem summable_norm_div_absNorm_cpow (ha : ∀ 𝔭, ‖a 𝔭‖ ≤ 1) (hs : 1 < s.re) :
     Summable fun 𝔭 : HeightOneSpectrum (𝓞 K) ↦ ‖a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ :=
   (summable_absNorm_rpow_primes_of_one_lt hs).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-    fun 𝔭 ↦ norm_div_absNorm_cpow_le_rpow_neg (ha 𝔭)
+    fun 𝔭 ↦ norm_div_absNorm_cpow_le_rpow_neg ((ha 𝔭).trans_eq (Real.rpow_zero _).symm)
+      (add_zero _).le
 
-/-- For `Re s ≥ 1` and `‖a‖ ≤ 1` the Euler factor `1 - a(𝔭) N(𝔭) ^ (-s)` lies in the slit plane,
-where the principal logarithm is continuous. -/
-theorem one_sub_div_absNorm_cpow_mem_slitPlane {𝔭 : HeightOneSpectrum (𝓞 K)} (ha : ‖a 𝔭‖ ≤ 1)
-    (hs : 1 ≤ s.re) : 1 - a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s ∈ slitPlane := by
-  rw [sub_eq_add_neg]
-  exact mem_slitPlane_of_norm_lt_one
-    (by rw [norm_neg]; linarith [norm_div_absNorm_cpow_le_half ha hs])
+/-- If `‖x‖ ≤ N(𝔭) ^ c` and `Re s ≥ 1 + c`, the Euler factor `1 - x N(𝔭) ^ (-s)` lies in the slit
+plane, where the principal logarithm is continuous. -/
+theorem one_sub_div_absNorm_cpow_mem_slitPlane {𝔭 : HeightOneSpectrum (𝓞 K)} {x : ℂ} {c : ℝ}
+    (hx : ‖x‖ ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ c) (hs : 1 + c ≤ s.re) :
+    1 - x / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s ∈ slitPlane :=
+  one_sub_mem_slitPlane_of_norm_lt_one
+    ((norm_div_absNorm_cpow_le_half hx hs).trans_lt one_half_lt_one)
 
 /-- For `Re s > 1` and `‖a‖ ≤ 1` the logarithms of the Euler factors are summable. -/
 theorem summable_neg_log_one_sub_div_absNorm_cpow (ha : ∀ 𝔭, ‖a 𝔭‖ ≤ 1) (hs : 1 < s.re) :
@@ -141,19 +163,18 @@ theorem summable_neg_log_one_sub_div_absNorm_cpow (ha : ∀ 𝔭, ‖a 𝔭‖ �
       -log (1 - a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s) :=
   (summable_norm_div_absNorm_cpow ha hs).of_norm.clog_one_sub.neg
 
-/-- For `Re s ≥ 1`, `σ ≤ Re s` and `‖a 𝔭‖ ≤ 1` the logarithm of the Euler factor at `𝔭` has modulus
-at most `3/2 N(𝔭) ^ (-σ)`, since `‖log (1 + z)‖ ≤ 3/2 ‖z‖` for `‖z‖ ≤ 1/2`. -/
-theorem norm_neg_log_one_sub_div_absNorm_cpow_le {𝔭 : HeightOneSpectrum (𝓞 K)} (ha : ‖a 𝔭‖ ≤ 1)
-    (hs : 1 ≤ s.re) {σ : ℝ} (hσ : σ ≤ s.re) :
-    ‖-log (1 - a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s)‖ ≤
+/-- If `‖x‖ ≤ N(𝔭) ^ c`, `Re s ≥ 1 + c` and `Re s ≥ σ + c`, the logarithm of the Euler factor
+`(1 - x N(𝔭) ^ (-s))⁻¹` has modulus at most `3/2 N(𝔭) ^ (-σ)`, since `‖log (1 + z)‖ ≤ 3/2 ‖z‖` for
+`‖z‖ ≤ 1/2`. -/
+theorem norm_neg_log_one_sub_div_absNorm_cpow_le {𝔭 : HeightOneSpectrum (𝓞 K)} {x : ℂ} {c σ : ℝ}
+    (hx : ‖x‖ ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ c) (hs : 1 + c ≤ s.re) (hσ : σ + c ≤ s.re) :
+    ‖-log (1 - x / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s)‖ ≤
       3 / 2 * (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-σ) := by
   rw [norm_neg, sub_eq_add_neg]
   refine (norm_log_one_add_half_le_self
-    (by rw [norm_neg]; exact norm_div_absNorm_cpow_le_half ha hs)).trans ?_
+    (by rw [norm_neg]; exact norm_div_absNorm_cpow_le_half hx hs)).trans ?_
   rw [norm_neg]
-  refine mul_le_mul_of_nonneg_left ((norm_div_absNorm_cpow_le_rpow_neg ha).trans ?_) (by norm_num)
-  exact Real.rpow_le_rpow_of_exponent_le
-    (one_le_two.trans (two_le_absNorm_asIdeal_real 𝔭)) (neg_le_neg hσ)
+  exact mul_le_mul_of_nonneg_left (norm_div_absNorm_cpow_le_rpow_neg hx hσ) (by norm_num)
 
 /-- **Convergence of the Euler product in exponential form.** For `Re s > 1` and `‖a‖ ≤ 1` the
 product of the factors `(1 - a(𝔭) N(𝔭) ^ (-s))⁻¹` converges unconditionally to the exponential of
@@ -165,7 +186,8 @@ theorem hasProd_exp_tsum_neg_log (ha : ∀ 𝔭, ‖a 𝔭‖ ≤ 1) (hs : 1 < s
   have hsum := (summable_neg_log_one_sub_div_absNorm_cpow ha hs).neg
   simp only [neg_neg] at hsum
   have hprod := hasProd_of_hasSum_log
-    (fun 𝔭 ↦ slitPlane_ne_zero (one_sub_div_absNorm_cpow_mem_slitPlane (ha 𝔭) hs.le)) hsum.hasSum
+    (fun 𝔭 ↦ slitPlane_ne_zero (one_sub_div_absNorm_cpow_mem_slitPlane
+      ((ha 𝔭).trans_eq (Real.rpow_zero _).symm) (by linarith))) hsum.hasSum
   rw [tsum_neg, exp_neg]
   exact hprod.inv₀ (exp_ne_zero _)
 
@@ -201,19 +223,18 @@ theorem continuousOn_tsum_neg_log_one_sub_div_absNorm_cpow (ha : ∀ 𝔭, ‖a 
   refine tendsto_tsum_of_dominated_convergence
     (bound := fun 𝔭 ↦ 3 / 2 * (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-σ))
     ((summable_absNorm_rpow_primes_of_one_lt hσ).mul_left _) (fun 𝔭 ↦ ?_) ?_
-  · have hN : (Ideal.absNorm 𝔭.asIdeal : ℂ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (NumberField.HeightOneSpectrum.one_lt_absNorm 𝔭).ne_bot
-    have hpow : Continuous fun t : ℝ ↦ (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (t : ℂ) :=
-      continuous_ofReal.const_cpow (Or.inl hN)
+  · have hpow : Continuous fun t : ℝ ↦ (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (t : ℂ) :=
+      continuous_ofReal.const_cpow (Or.inl 𝔭.natCast_absNorm_ne_zero)
     have hcont : ContinuousAt (fun t : ℝ ↦ 1 - a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ (t : ℂ))
         s₀ :=
       (continuous_const.sub (continuous_const.div hpow
-        fun t ↦ cpow_ne_zero_iff.mpr (Or.inl hN))).continuousAt
-    exact (hcont.clog (one_sub_div_absNorm_cpow_mem_slitPlane (ha 𝔭)
-      (by rw [ofReal_re]; exact hs₀.le))).neg
+        fun t ↦ 𝔭.natCast_absNorm_cpow_ne_zero t)).continuousAt
+    exact (hcont.clog (one_sub_div_absNorm_cpow_mem_slitPlane
+      ((ha 𝔭).trans_eq (Real.rpow_zero _).symm) (by rw [ofReal_re]; linarith))).neg
   · filter_upwards [Ici_mem_nhds hσs] with t (ht : σ ≤ t) 𝔭
-    exact norm_neg_log_one_sub_div_absNorm_cpow_le (ha 𝔭) (by rw [ofReal_re]; linarith)
-      (by rwa [ofReal_re])
+    exact norm_neg_log_one_sub_div_absNorm_cpow_le
+      ((ha 𝔭).trans_eq (Real.rpow_zero _).symm) (by rw [ofReal_re]; linarith)
+      (by rw [ofReal_re]; linarith)
 
 /-- **The Euler product is continuous** in real `s > 1`, as the exponential of the continuous sum
 of the logarithms of its factors. -/
@@ -231,7 +252,8 @@ theorem abs_log_norm_primeEulerProduct_le (ha : ∀ 𝔭, ‖a 𝔭‖ ≤ 1) (h
   have hsum2 := summable_absNorm_rpow_primes_of_one_lt (K := K) one_lt_two
   -- each logarithm is bounded by `3/2 N(𝔭) ^ (-2)`
   have hbound := tsum_of_norm_bounded (hsum2.mul_left (3 / 2)).hasSum
-    fun 𝔭 ↦ norm_neg_log_one_sub_div_absNorm_cpow_le (ha 𝔭) hs1.le hs
+    fun 𝔭 ↦ norm_neg_log_one_sub_div_absNorm_cpow_le
+      ((ha 𝔭).trans_eq (Real.rpow_zero _).symm) (by linarith) (by linarith)
   rw [tsum_mul_left] at hbound
   rw [primeEulerProduct_eq_exp ha hs1, norm_exp, Real.log_exp]
   calc |(∑' 𝔭 : HeightOneSpectrum (𝓞 K),
@@ -306,7 +328,7 @@ theorem hasSum_primeEulerProduct (χ : Ideal (𝓞 K) →*₀ ℂ) (hχ : ∀ I,
   have hfac (P : HeightOneSpectrum (𝓞 K)) :
       D.eulerFactor P s = (1 - χ P.asIdeal / (Ideal.absNorm P.asIdeal : ℂ) ^ s)⁻¹ :=
     eulerFactor_eulerProductDataOf χ P ((norm_div_absNorm_cpow_le_half
-      (a := fun 𝔭 ↦ χ 𝔭.asIdeal) (hχ P.asIdeal) hs.le).trans_lt one_half_lt_one)
+      ((hχ P.asIdeal).trans_eq (Real.rpow_zero _).symm) (by linarith)).trans_lt one_half_lt_one)
   have hprod := D.hasProd_eulerFactor hsum
   simp only [hfac] at hprod
   rw [(hasProd_primeEulerProduct (fun 𝔭 ↦ hχ 𝔭.asIdeal) hs).unique hprod,

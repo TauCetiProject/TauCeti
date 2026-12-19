@@ -19,6 +19,7 @@ import Mathlib.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Minkowski's integral inequality
@@ -69,6 +70,8 @@ the average over `s` of its pointwise `ℓʳ` norm (`TauCeti.tsum_setLAverage_rp
   the `Lᵖ` seminorm of a Bochner integral, `1 ≤ p < ∞`.
 * `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm`: the same for `1 ≤ p ≤ ∞`, for integrands
   continuous in the variable of the `Lᵖ` norm.
+* `TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le`: if almost every section `K · y` of a kernel has
+  `Lᵖ` norm at most `C`, then `‖x ↦ ∫⁻ y, f y * K x y ∂ν‖_p ≤ (∫⁻ f) * C`, for `1 ≤ p ≤ ∞`.
 * `TauCeti.tsum_setLAverage_rpow_le`: Minkowski's inequality for the averages of a countable
   family.
 
@@ -431,6 +434,49 @@ theorem eLpNorm_integral_le_lintegral_eLpNorm {E : Type*} [NormedAddCommGroup E]
       hd.closure_eq ▸ Set.mem_univ x
     rwa [hcl.closure_eq, Set.mem_ofPred_eq] at hx
   · exact eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top hF hp hp_top
+
+/-- **Minkowski's integral inequality with a weight.** Let `1 ≤ p ≤ ∞`, let `f` and `K` be a.e.
+measurable, and suppose that for almost every `y` the section `x ↦ K x y` has `Lᵖ(μ)` norm at most
+`C`. Then `‖x ↦ ∫⁻ y, f y * K x y ∂ν‖_p ≤ (∫⁻ f) * C`. For a convolution kernel this is Young's
+inequality `L¹ ⋆ Lᵖ ⊆ Lᵖ`. -/
+theorem eLpNorm_lintegral_mul_le_of_eLpNorm_le [SFinite μ] [SFinite ν] {f : β → ℝ≥0∞}
+    {K : α → β → ℝ≥0∞} {C : ℝ≥0∞} (hf : AEMeasurable f ν)
+    (hK : AEMeasurable (uncurry K) (μ.prod ν)) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hC : ∀ᵐ y ∂ν, eLpNorm (K · y) p μ ≤ C) :
+    eLpNorm (fun x ↦ ∫⁻ y, f y * K x y ∂ν) p μ ≤ (∫⁻ y, f y ∂ν) * C := by
+  have hmeas : AEMeasurable (uncurry fun x y ↦ f y * K x y) (μ.prod ν) := hf.comp_snd.mul hK
+  have hF : AEStronglyMeasurable (fun x ↦ ∫⁻ y, f y * K x y ∂ν) μ :=
+    hmeas.lintegral_prod_right'.aestronglyMeasurable
+  have hsec : ∀ᵐ y ∂ν, AEStronglyMeasurable (K · y) μ :=
+    hK.aestronglyMeasurable.prod_swap.prodMk_left
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · -- The bound holds for a.e. `x` for a.e. `y`; exchange the quantifiers.
+    have hswap : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, K x y ≤ C := by
+      refine (Measure.ae_ae_comm₀ (p := fun x y ↦ K x y ≤ C)
+        (nullMeasurableSet_le hK aemeasurable_const)).2 ?_
+      filter_upwards [hsec, hC] with y hy hCy
+      rw [eLpNorm_exponent_top hy] at hCy
+      filter_upwards [ae_le_eLpNormEssSup (f := (K · y)) (μ := μ)] with x hx
+      rw [eNorm_eq_self] at hx
+      exact hx.trans hCy
+    rw [eLpNorm_exponent_top hF]
+    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+    filter_upwards [hswap] with x hx
+    rw [eNorm_eq_self, ← lintegral_mul_const'' _ hf]
+    exact lintegral_mono_ae <| hx.mono fun y hy ↦ by gcongr
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hr : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hF, ← lintegral_mul_const'' _ hf]
+  simp only [eNorm_eq_self]
+  refine (lintegral_Lp_lintegral_le hmeas hr).trans (lintegral_mono_ae ?_)
+  filter_upwards [hsec, hC] with y hy hCy
+  calc (∫⁻ x, (f y * K x y) ^ p.toReal ∂μ) ^ (1 / p.toReal)
+      = eLpNorm (fun x ↦ f y * K x y) p μ := by
+        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top
+          (hy.aemeasurable.const_mul (f y)).aestronglyMeasurable]
+        simp only [eNorm_eq_self]
+    _ = f y * eLpNorm (K · y) p μ := eLpNorm_const_mul_ennreal hy
+    _ ≤ f y * C := by gcongr
 
 /-- **Minkowski's inequality for averages.** The `ℓʳ` norm of the averages over `s` of a countable
 family of functions is at most the average over `s` of their pointwise `ℓʳ` norm:

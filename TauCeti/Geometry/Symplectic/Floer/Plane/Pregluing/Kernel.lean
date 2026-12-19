@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.Index
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # The index and the kernel of the linearized operator along the pre-glued PSS plane
@@ -60,7 +61,11 @@ of `D_u`, of the rotated `D_v` and of `D_{w_R}`, which satisfy its hypotheses by
 Read in the end lift, `D_v` is followed by the multiplication by the rotation of the end lift
 (`TauCeti.Floer.PSSPlane.endRotation`), which is invertible, with inverse the rotation of `-J`
 (`TauCeti.Floer.PSSPlane.endRotation_neg_comp_endRotation`). So the rotated operator has the
-index and the kernel of `D_v` (`ker_jetOperator_endRotation_comp_floerJetCoeff`).
+index and the kernel of `D_v` (`ker_jetOperator_endRotation_comp_floerJetCoeff`). The gluing of
+the kernels is proved once for a cylinder `v` of any jointly `C²` Hamiltonian `H_{(s, t)}` and any
+family `w_R` whose coefficient field is glued from those of `D_u` and of the rotated `D_v`
+(`eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued`), such as a continuation
+cylinder glued with the datum of a continuation neck.
 
 These are the plane counterparts of the index and kernel of the linearized operator along a pair
 of pants pre-glued at an end, in
@@ -81,6 +86,8 @@ All in the namespace `TauCeti.Floer.PSSPlane`:
   onto pieces, the dimension of the kernel is the sum of the dimensions of their kernels.
 * `eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd`: the kernel along the
   pre-glued plane is glued from the kernels of the pieces.
+* `eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued`: the same for any glued
+  coefficient field.
 * `exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq_span_singleton`: for a
   rigid plane and an index-one cylinder, the kernel is the line of the glued translation.
 
@@ -107,20 +114,22 @@ open StripSobolev (stripMeasure)
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- Read in the end lift, the operator of the cylinder piece is `D_v` followed by the invertible
-multiplication by the rotation of the end lift for `J_e(t, v)`, so it has the kernel of `D_v`. -/
-theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    (hHs : ContDiff ℝ 2 (uncurry H)) {Je : ℝ → V → AlmostComplexStructure V}
+multiplication by the rotation of the end lift for `J_e(t, v)`, so it has the kernel of `D_v`. This
+holds for the operator `D_v` of any jointly `C²` cylinder Hamiltonian `H_{(s, t)}`, such as the end
+datum `H(t) dt` or a continuation homotopy. -/
+theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
+    {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
       (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
+        Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
       (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
-    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
+        (fun _ _ ↦ 0) Hv v).ker := by
+  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
   rw [floerSobolevOperator_def]
   exact ker_jetOperator_comp_comp hRot hFv
     (.of_forall fun ζ ↦ Function.LeftInverse.injective
@@ -129,18 +138,17 @@ theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V) {
 /-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
 end lift. -/
 theorem finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff
-    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hHs : ContDiff ℝ 2 (uncurry H))
+    (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
     {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) [FiniteDimensional ℝ (ω.floerSobolevOperator 2
-      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) v).ker] :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v).ker] :
     FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-  rw [ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB]
+          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
+  rw [ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB]
   infer_instance
 
 /-- **The index along the pre-glued plane is additive.** Let `H` be a jointly `C²` Hamiltonian of
@@ -331,6 +339,106 @@ theorem eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperat
     index_of_surjective _ hsv] at hind
   exact_mod_cast hind
 
+/-- **The kernel is glued from the kernels of the pieces, for a glued coefficient field.** Let `v`
+be a `C¹` map of the cylinder along which the coefficient field of `D_v` on jets of the Floer data
+`(J_e(t), 0, H_{(s, t)})` is bounded, for a jointly `C²` Hamiltonian `H_{(s, t)}`, and let `N` be
+its reading in the end lift, `D_v` followed by the rotation of the end lift
+(`TauCeti.Floer.PSSPlane.endRotation`). Suppose that the coefficient field `M` of `D_u` on the plane
+is essentially bounded, that `M` read in the end lift as `s → ∞` and `N` as `s → -∞` converge to
+the same limit, and that for a family of data `(J, K'_s(R), K'_t(R))` and of maps `w_R` the
+coefficient field of `D_{w_R}` is glued from `M` and `N` along the neck `R`. If `D_u` and `D_v` have
+bounded right inverses and finite-dimensional kernels, then for every bound `C₁`, every large `R`
+and every right inverse `Q` of `D_{w_R}` with `‖Q‖ ≤ C₁`, the map sending
+`(ξ₁, ξ₂) ∈ ker D_u × ker D_v` to `p - Q (D_{w_R} p)`, where
+`p = ξ₁ + transfer (β_R ξ₂(· - 2R, ·))` is their pregluing at the end of the plane
+(`TauCeti.ConformalBandChart.endPreglue` along `TauCeti.Floer.PSSPlane.farEndTransfer`), is a
+bijection onto `ker D_{w_R}`. -/
+theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued
+    (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+        (volume.restrict (univ : Set (ℝ × ℝ))))
+    {G : ℝ → V × V × V →L[ℝ] V}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+        (realChart positive.cylindricalEndLift (s, t))).comp
+          (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t))) G atTop (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
+        (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          Hv v ζ)) G atBot (Icc 0 1))
+    {Ks' Kt' : ℝ → ℝ × ℝ → V → ℝ} {w : ℝ → ℝ × ℝ → V}
+    (hglued : ∃ B, ∀ δ > 0, ∀ᶠ R in atTop,
+      MemLp (ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R)) ∞
+        (volume.restrict (univ : Set (ℝ × ℝ))) ∧
+      (∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))),
+        ‖ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R) z‖ ≤ B) ∧
+      (∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))), (endLiftCoord z).1 < R →
+        ‖ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R) z -
+          ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ δ) ∧
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R)
+            (realChart positive.cylindricalEndLift ζ)).comp
+              (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
+          (endRotation (Je ζ.2 (v (ζ.1 - 2 * R, ζ.2))) ζ.2).comp
+            (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+              (fun _ _ ↦ 0) Hv v (ζ.1 - 2 * R, ζ.2))‖ ≤ δ))
+    {Qu : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+      ConformalSobolev.H1 V univ cylindricalWeight}
+    (hQu : (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).comp Qu =
+        ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V 2 stripMeasure →L[ℝ] CylinderSobolev.W1p V 2}
+    (hQv : (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v).comp Qv = ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator univ cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v).ker]
+    (C₁ : ℝ) :
+    ∀ᶠ R in atTop,
+      ∀ (Q : Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+          ConformalSobolev.H1 V univ cylindricalWeight)
+        (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator univ cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R))),
+        ‖Q‖ ≤ C₁ →
+        Function.Bijective fun k : (ω.floerConformalSobolevOperator univ cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
+            (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+              (fun _ _ ↦ 0) Hv v).ker ↦
+          (ω.floerConformalSobolevOperator univ cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R)
+              (w R)).projKerOfRightInverse Q hQ
+            (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+              (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+  obtain ⟨B, hglued⟩ := hglued
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
+  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
+  -- The kernels of the pieces, read as kernels of first-order operators, are finite-dimensional.
+  have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff univ cylindricalWeight ω
+    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+  have := finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
+  rw [floerConformalSobolevOperator_def] at hQu
+  rw [floerSobolevOperator_def] at hQv
+  -- The gluing isomorphism of the kernels at the end of the plane, for the coefficient fields of
+  -- `D_u`, of the cylinder piece and of `D_{w_R}`.
+  obtain ⟨δ, hδ, R₀, hbij⟩ := exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
+    hM (hRot.clm_comp ∞ hFv) hMG hNG hQu (jetOperator_comp_comp_operatorMultiplication_eq_id hRot
+      hRot' hFv (.of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _) hQv) B C₁
+  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
+  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
+  exact hbij R hR _ hM' hM'B hcore hend
+
 /-- **The kernel along the pre-glued plane is glued from the kernels of the pieces.** Under the
 hypotheses of
 `eventually_finiteDimensional_and_finrank_ker_floerConformalSobolevOperator_preglueEnd`, for every
@@ -340,7 +448,9 @@ bound `C₁`, every large gluing parameter `R` and every right inverse `Q` of th
 `p = ξ₁ + transfer (β_R ξ₂(· - 2R, ·))` is their pregluing at the end of the plane
 (`TauCeti.ConformalBandChart.endPreglue` along `TauCeti.Floer.PSSPlane.farEndTransfer`), is a
 bijection onto `ker D_{w_R}`. Right inverses of norm bounded independently of `R` exist
-(`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`). -/
+(`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`). This is
+`eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued` for the coefficient fields
+of `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued`. -/
 theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
     (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
     {Je : ℝ → V → AlmostComplexStructure V}
@@ -419,37 +529,14 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
             (preglueEnd x u v R)).projKerOfRightInverse Q hQ
             (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
               (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
-  obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
+  obtain ⟨-, hMG, hNG, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH hHs hJe hJ hT₀ hJeq
       hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
-    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
-  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB
-  -- The kernels of the pieces, read as kernels of first-order operators, are finite-dimensional.
-  have : FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ)))
-      (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u)).comp (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).ker := by
-    rw [← floerConformalSobolevOperator_def]
-    infer_instance
-  have : FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦
-      (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
-        (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-    rw [hker]
-    infer_instance
-  rw [floerConformalSobolevOperator_def] at hQu
-  rw [floerSobolevOperator_def] at hQv
-  -- The gluing isomorphism of the kernels at the end of the plane, for the coefficient fields of
-  -- `D_u`, of the cylinder piece and of `D_{w_R}`.
-  obtain ⟨δ, hδ, R₀, hbij⟩ := exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
-    hM hN hMG hNG hQu (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _) hQv) B C₁
-  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
-  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
-  exact hbij R hR _ hM' hM'B hcore hend
+  exact eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued ω
+    (Hv := fun p ↦ H p.2) (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB hM hMG hNG
+    (Ks' := fun _ z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun _ z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    (w := preglueEnd x u v) hglued hQu hQv C₁
 
 /-- **The kernel along a rigid plane glued to an index-one cylinder.** Under the hypotheses of
 `eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd`, with `v` of class `C³`,

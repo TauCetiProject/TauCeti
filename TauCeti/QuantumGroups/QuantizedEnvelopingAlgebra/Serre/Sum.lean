@@ -130,6 +130,14 @@ theorem lift_serreSum_ι {A : Type*} [Semiring A] [Algebra K A]
     FreeAlgebra.lift K x (serreSum D q (FreeAlgebra.ι K) i j) = serreSum D q x i j := by
   simp [map_serreSum]
 
+/-- A subalgebra containing `xᵢ` and `xⱼ` contains the Serre combination `serreSum D q x i j`. -/
+theorem _root_.Subalgebra.serreSum_mem {A : Type*} [Semiring A] [Algebra K A] (S : Subalgebra K A)
+    (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι} (hi : x i ∈ S) (hj : x j ∈ S) :
+    serreSum D q x i j ∈ S := by
+  rw [serreSum_def]
+  exact S.sum_mem fun r _ => S.smul_mem (S.mul_mem (S.mul_mem
+    (S.quantumDividedPower_mem hi _ _) hj) (S.quantumDividedPower_mem hi _ _)) _
+
 /-- Scaling the family `x` by `c` scales `serreSum D q x i j` by `cᵢ^n * cⱼ`, where
 `n = D.serreLength i j` (equal to `1 - aᵢⱼ` when `i ≠ j`). -/
 theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]

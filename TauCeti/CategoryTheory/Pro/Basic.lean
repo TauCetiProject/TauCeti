@@ -200,3 +200,16 @@ theorem exists_nonempty_iso_mk (X : Pro C) :
 
 end Pro
 end TauCeti
+
+namespace CategoryTheory.Limits.IsInitial
+
+open TauCeti
+
+variable {C : Type*} [Category* C]
+
+/-- The constant pro-object on an initial object is initial. -/
+def proConst {A : C} (hA : IsInitial A) : IsInitial (Pro.const.obj A) :=
+  -- `Ind.yoneda` preserves limits, so it sends the terminal object `op A` to a terminal object.
+  (hA.op.isTerminalObj Ind.yoneda).op
+
+end CategoryTheory.Limits.IsInitial
