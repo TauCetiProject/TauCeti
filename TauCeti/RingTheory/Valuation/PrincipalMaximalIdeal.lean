@@ -179,13 +179,8 @@ theorem span_eq_maximalIdeal_of_valuation_le {π : A} (hπ1 : A.valuation (π : 
     Ideal.span {π} = maximalIdeal A := by
   refine le_antisymm ((Ideal.span_singleton_le_iff_mem _).mpr
     ((A.valuation_lt_one_iff π).mpr hπ1)) fun x hx ↦ ?_
-  have hx1 := hle x ((A.valuation_lt_one_iff x).mp hx)
-  rcases eq_or_ne (π : F) 0 with hπ0 | hπ0
-  · rw [hπ0, map_zero, nonpos_iff_eq_zero, Valuation.zero_iff, ZeroMemClass.coe_eq_zero] at hx1
-    exact hx1 ▸ Ideal.zero_mem _
-  refine Ideal.mem_span_singleton'.mpr ⟨⟨x / π, ?_⟩, Subtype.ext (div_mul_cancel₀ _ hπ0)⟩
-  rw [← A.valuation_le_one_iff, map_div₀]
-  exact div_le_one_of_le₀ hx1 zero_le
+  obtain ⟨a, ha⟩ := (A.valuation_le_iff _ _).mp (hle x ((A.valuation_lt_one_iff x).mp hx))
+  exact Ideal.mem_span_singleton'.mpr ⟨a, Subtype.ext ha⟩
 
 section Expansion
 
