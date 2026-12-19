@@ -24,14 +24,12 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
-import TauCeti.RingTheory.Smooth.Section
 
 /-!
 # Blowing up a section of a smooth morphism
@@ -69,54 +67,6 @@ open TauCeti TauCeti.AlgebraicGeometry TopologicalSpace
 open scoped Pointwise TensorProduct
 
 variable {X S : Scheme.{u}} {f : X ⟶ S} (s : S ⟶ X)
-
-section LocalCoordinates
-
-private abbrev HasStandardSmoothChart (f : X ⟶ S) (d : ℕ) (x : X) : Prop :=
-  ∃ (W : S.Opens) (_ : IsAffineOpen W) (V : X.Opens) (_ : IsAffineOpen V) (_ : x ∈ V)
-    (e : V ≤ f ⁻¹ᵁ W), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d
-
-private lemma exists_affineOpen_etale_mvPolynomial_ker_eq {d : ℕ} (hs : s ≫ f = 𝟙 S)
-    [IsClosedImmersion s] {y : S} (hchart : HasStandardSmoothChart f d (s y)) :
-    ∃ (W : S.affineOpens) (V : X.affineOpens) (_ : y ∈ W.val) (_ : s y ∈ V.val)
-      (e : V.val ≤ f ⁻¹ᵁ W.val) (hsV : s ⁻¹ᵁ V.val = W.val),
-      letI : Algebra Γ(S, W) Γ(X, V) := (f.appLE W V e).hom.toAlgebra
-      ∃ φ : MvPolynomial (Fin d) Γ(S, W) →ₐ[Γ(S, W)] Γ(X, V),
-        φ.toRingHom.Etale ∧
-        s.ker.ideal V = (MvPolynomial.idealOfVars (Fin d) Γ(S, W)).map φ.toRingHom ∧
-        s.ker.ideal V = RingHom.ker (s.appLE V W hsV.ge).hom := by
-  obtain ⟨W, V, hyW, e, hsV, h⟩ := s.exists_isStandardSmoothOfRelativeDimension_of_section hs hchart
-  have hσ := appLE_comp_appLE_eq_id_of_comp_eq_id s hs e hsV.ge
-  let := (f.appLE W V e).hom.toAlgebra
-  have : Algebra.IsStandardSmoothOfRelativeDimension d Γ(S, W) Γ(X, V) := h
-  obtain ⟨g, hg, hgX, r, hr, hle⟩ :=
-    Algebra.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial_smul_ker_le d
-      { (s.appLE V W hsV.ge).hom with commutes' a := congr($hσ a) }
-  let V' : X.affineOpens := ⟨X.basicOpen r, V.property.basicOpen r⟩
-  have hleV : V'.val ≤ V.val := X.basicOpen_le r
-  have hsV' : s ⁻¹ᵁ V'.val = W.val := preimage_basicOpen_eq_of_appLE_eq_one s hsV hr
-  have := V.property.isLocalization_basicOpen r
-  let := (f.appLE W.val V'.val (hleV.trans e)).hom.toAlgebra
-  have : IsScalarTower Γ(S, W) Γ(X, V) Γ(X, V') := .of_algebraMap_eq' <| by
-    simp only [RingHom.algebraMap_toAlgebra]
-    exact congrArg CommRingCat.Hom.hom (Scheme.Hom.appLE_map f e (homOfLE hleV).op).symm
-  refine ⟨W, V', hyW, hsV'.ge hyW, hleV.trans e, hsV',
-    (IsScalarTower.toAlgHom Γ(S, W) Γ(X, V) Γ(X, V')).comp g,
-    RingHom.Etale.stableUnderComposition _ _ hg
-      (RingHom.etale_algebraMap.mpr (Algebra.Etale.of_isLocalizationAway r)), ?_,
-    ker_ideal_eq_ker_appLE s V'.property hsV'⟩
-  have hmap_open : s.ker.ideal V' = (s.ker.ideal V).map (algebraMap Γ(X, V) Γ(X, V')) :=
-    (s.ker.map_ideal_basicOpen V r).symm
-  have hker : (MvPolynomial.idealOfVars (Fin d) Γ(S, W)).map g.toRingHom ≤
-      RingHom.ker (s.appLE V.val W.val hsV.ge).hom := by
-    rw [Ideal.map_le_iff_le_comap, MvPolynomial.idealOfVars, Ideal.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact hgX i
-  rw [hmap_open, ker_ideal_eq_ker_appLE s V.property hsV]
-  exact (Ideal.map_eq_map_of_isUnit_of_smul_le (algebraMap Γ(X, V) Γ(X, V'))
-    (IsLocalization.Away.algebraMap_isUnit r) hle (Ideal.map_mono hker)).trans (Ideal.map_map _ _)
-
-end LocalCoordinates
 
 section Smoothness
 
@@ -393,7 +343,8 @@ private lemma baseChangeHom_injective_on_pullback_chart {T : Scheme.{u}} (g : T 
     CommRingCat.isPushout_iff_isPushout.mp (by simpa only
       [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Scheme.Hom.appLE_eq_app]
         using hpush.flip)
-  exact reesAlgebra.baseChangeHom_injective_of_etale_mvPolynomial_pushout hAB φ hφ
+  exact reesAlgebra.baseChangeHom_injective_of_flat_mvPolynomial_pushout hAB φ
+    (RingHom.Etale.iff_flat_and_formallyUnramified.mp hφ).1
 
 /-- **Arbitrary base change for section blowups.** `Bl_s X ⟶ X` commutes with base change along
 every morphism `g : T ⟶ S`, without any flatness assumption on `g`. -/

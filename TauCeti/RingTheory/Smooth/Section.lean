@@ -10,9 +10,8 @@ public import Mathlib.RingTheory.RingHom.StandardSmooth
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.Unramified.Section.Basic
 
-import Mathlib.RingTheory.RingHom.Etale
-import Mathlib.RingTheory.RingHom.Smooth
-import Mathlib.RingTheory.RingHom.Unramified
+import TauCeti.RingTheory.MvPolynomial.OrderAt
+import TauCeti.RingTheory.RingHom.Etale
 
 /-!
 # Sections of smooth algebras
@@ -62,21 +61,11 @@ theorem exists_etale_mvPolynomial_smul_ker_le {A B : Type*} [CommRing A] [CommRi
   have := IsStandardSmoothOfRelativeDimension.isStandardSmooth d (R := A) (S := B)
   obtain ⟨g₀, hg₀⟩ := exists_etale_mvPolynomial d A B
   let a : Fin d → A := fun i ↦ σ (g₀ (MvPolynomial.X i))
-  let τ : MvPolynomial (Fin d) A ≃ₐ[A] MvPolynomial (Fin d) A :=
-    AlgEquiv.ofAlgHom
-      (MvPolynomial.aeval fun i ↦ MvPolynomial.X i - MvPolynomial.C (a i))
-      (MvPolynomial.aeval fun i ↦ MvPolynomial.X i + MvPolynomial.C (a i))
-      (MvPolynomial.algHom_ext fun i ↦ by simp)
-      (MvPolynomial.algHom_ext fun i ↦ by simp)
+  let τ := MvPolynomial.taylorEquiv (-a)
   let g : MvPolynomial (Fin d) A →ₐ[A] B := g₀.comp τ.toAlgHom
-  have hg : g.toRingHom.Etale := by
-    -- The ring-hom composition lemma requires all three rings in a common universe.
-    rw [RingHom.etale_iff_formallyUnramified_and_smooth]
-    have hg₀' := (RingHom.etale_iff_formallyUnramified_and_smooth _).mp hg₀
-    have hτ := (RingHom.etale_iff_formallyUnramified_and_smooth _).mp
-      (RingHom.Etale.of_bijective τ.bijective)
-    exact ⟨hτ.1.comp hg₀'.1, hτ.2.comp hg₀'.2⟩
-  have hgX (i : Fin d) : σ (g (MvPolynomial.X i)) = 0 := by simp [g, τ, a]
+  have hg : g.toRingHom.Etale := hg₀.comp (RingHom.Etale.of_bijective τ.bijective)
+  have hgX (i : Fin d) : σ (g (MvPolynomial.X i)) = 0 := by
+    simp [g, τ, MvPolynomial.coe_taylorEquiv, MvPolynomial.taylor_X, a]
   have hker : RingHom.ker ((σ.comp g : MvPolynomial (Fin d) A →ₐ[A] A) :
       MvPolynomial (Fin d) A →+* A) = MvPolynomial.idealOfVars (Fin d) A := by
     rw [← MvPolynomial.ker_constantCoeff]
