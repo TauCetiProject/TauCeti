@@ -51,7 +51,7 @@ the following results.
 * `isRelativeEffectiveCartier_exceptional_of_comp_eq_id`: the exceptional divisor is relative
   effective Cartier over `S`.
 * `isIso_blowupBaseChangeHom_ker_of_comp_eq_id`: the blowup commutes with arbitrary base change.
-  `SplitEpi.isPullback_blowupMap_ker_pullback_section` and
+  `SplitEpi.isPullback_blowupMapOfEq_ker_pullback_section` and
   `SplitEpi.isPullback_blowupToBase_comp_ker_pullback_section` give the cartesian squares over
   `X` and over `S`.
 -/
@@ -107,10 +107,12 @@ private lemma exists_affineOpen_etale_mvPolynomial_ker_eq {d : ℕ} (hs : s ≫ 
   have hmap_open : s.ker.ideal V' = (s.ker.ideal V).map (algebraMap Γ(X, V) Γ(X, V')) :=
     (s.ker.map_ideal_basicOpen V r).symm
   rw [hmap_open, ker_ideal_eq_ker_appLE s V.property hsV]
-  refine Ideal.map_eq_map_of_isUnit_of_smul_le g.toRingHom (algebraMap Γ(X, V) Γ(X, V'))
-    (s.appLE V'.val W.val hsV'.ge).hom _ _ (IsLocalization.Away.algebraMap_isUnit r) hle
-    (by rw [← ker_ideal_eq_ker_appLE s V.property hsV, ← hmap_open,
-      ker_ideal_eq_ker_appLE s V'.property hsV']) ?_
+  refine (Ideal.map_eq_map_of_isUnit_of_smul_le (algebraMap Γ(X, V) Γ(X, V'))
+    (IsLocalization.Away.algebraMap_isUnit r) hle ?_).trans (Ideal.map_map _ _)
+  rw [← ker_ideal_eq_ker_appLE s V.property hsV, ← hmap_open,
+    ker_ideal_eq_ker_appLE s V'.property hsV', Ideal.map_map, Ideal.map_le_iff_le_comap]
+  change _ ≤ Ideal.comap ((s.appLE V'.val W.val hsV'.ge).hom.comp
+    ((algebraMap Γ(X, V) Γ(X, V')).comp g.toRingHom)) ⊥
   rw [MvPolynomial.idealOfVars, Ideal.span_le]; rintro _ ⟨i, rfl⟩
   exact (congrArg (fun ψ : Γ(X, V) ⟶ Γ(S, W) ↦ ψ.hom (g (MvPolynomial.X i)))
     (Scheme.Hom.map_appLE s hsV'.ge (homOfLE hleV).op)).trans (hgX i)
@@ -453,7 +455,7 @@ open AlgebraicGeometry AlgebraicGeometry.Scheme.Hom
 
 /-- The blowup of `X ×_S T` along `(h.pullback g).section_` is the base change of
 `Bl_{h.section_} X`. -/
-theorem isPullback_blowupMap_ker_pullback_section {X S T : Scheme.{u}} {f : X ⟶ S}
+theorem isPullback_blowupMapOfEq_ker_pullback_section {X S T : Scheme.{u}} {f : X ⟶ S}
     (h : SplitEpi f) [IsClosedImmersion h.section_] [Smooth f] (g : T ⟶ S) :
     IsPullback (h.pullback g).section_.ker.blowupToBase
       (h.section_.ker.blowupMapOfEq (h.ker_pullback_section g))
@@ -468,7 +470,7 @@ theorem isPullback_blowupToBase_comp_ker_pullback_section {X S T : Scheme.{u}} {
     IsPullback ((h.pullback g).section_.ker.blowupToBase ≫ pullback.snd f g)
       (h.section_.ker.blowupMapOfEq (h.ker_pullback_section g))
       g (h.section_.ker.blowupToBase ≫ f) :=
-  (h.isPullback_blowupMap_ker_pullback_section g).paste_horiz
+  (h.isPullback_blowupMapOfEq_ker_pullback_section g).paste_horiz
     (IsPullback.of_hasPullback f g).flip
 
 end CategoryTheory.SplitEpi

@@ -419,30 +419,24 @@ theorem apply_mem_span_algebraMap_pow {R A B F : Type*} [CommSemiring R] [CommSe
   exact h ▸ mem_map_of_mem (φ : A →+* B) hx
 
 open scoped Pointwise in
+/-- If a scalar becomes a unit, containment after scaling gives the missing inclusion
+for equality of extended ideals. -/
+theorem map_eq_map_of_isUnit_of_smul_le {A B : Type*} [CommSemiring A] [Semiring B]
+    (φ : A →+* B) {K J : Ideal A} {r : A} (hr : IsUnit (φ r)) (hle : r • K ≤ J)
+    (hJ : J.map φ ≤ K.map φ) : K.map φ = J.map φ := by
+  refine le_antisymm (map_le_iff_le_comap.mpr fun a ha ↦ ?_) hJ
+  have := mem_map_of_mem φ (hle (Submodule.smul_mem_pointwise_smul a r K ha))
+  rwa [smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hr] at this
+
+open scoped Pointwise in
 /-- If `f r` is a unit, `r • I ≤ (t)`, and `t ∈ I`, then `I` generates the principal ideal
 `(f t)` after applying the ring homomorphism `f`. -/
 theorem map_eq_span_singleton_of_isUnit {B B' : Type*} [CommSemiring B] [Semiring B']
     (f : B →+* B') {I : Ideal B} {r t : B} (ht : t ∈ I)
     (h : r • I ≤ span {t}) (hr : IsUnit (f r)) :
     I.map f = span {f t} := by
-  refine le_antisymm (map_le_iff_le_comap.mpr fun i hi ↦ ?_)
-    ((span_singleton_le_iff_mem _).mpr (mem_map_of_mem f ht))
-  have := mem_map_of_mem f (h (Submodule.smul_mem_pointwise_smul i r I hi))
-  rwa [map_span, Set.image_singleton, smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hr] at this
-
-open scoped Pointwise in
-/-- If `K` maps to the kernel of `σ` under `φ`, and the image of `I` under `g` contains
-`r • K` and is killed by `σ ∘ φ`, then `I` and `K` have equal extensions along `φ ∘ g` and
-`φ`, respectively, provided `φ r` is a unit. -/
-theorem map_eq_map_of_isUnit_of_smul_le {P A B C : Type*} [CommRing P] [CommRing A]
-    [CommRing B] [CommRing C] (g : P →+* A) (φ : A →+* B) (σ : B →+* C)
-    (I : Ideal P) (K : Ideal A) {r : A} (hr : IsUnit (φ r)) (hle : r • K ≤ I.map g)
-    (hK : K.map φ = RingHom.ker σ) (hσ : I ≤ Ideal.comap (σ.comp (φ.comp g)) ⊥) :
-    K.map φ = I.map (φ.comp g) := by
-  refine le_antisymm (map_le_iff_le_comap.mpr fun a ha ↦ ?_)
-    (hK ▸ map_le_iff_le_comap.mpr hσ)
-  have := mem_map_of_mem φ (hle (Submodule.smul_mem_pointwise_smul a r K ha))
-  rwa [map_map, smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hr] at this
+  rw [map_eq_map_of_isUnit_of_smul_le f hr h (map_mono (span_singleton_le_iff_mem _ |>.mpr ht)),
+    map_span, Set.image_singleton]
 
 /-- An ideal extended along a ring homomorphism into a finite product equals the product of its
 component extensions. -/
