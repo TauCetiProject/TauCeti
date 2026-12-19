@@ -30,7 +30,9 @@ disc with the point `1` removed; the missing point `1` is the limit of the trans
 This file records these facts for the transform as a map `ℂ → ℂ`, so that a statement about maps
 continuous on the closed unit disc and holomorphic inside it can be transported to the closed upper
 half-plane. The open-half-plane restriction, centred at an arbitrary point of `ℍ`, is
-`UpperHalfPlane.discCoordinate`.
+`UpperHalfPlane.discCoordinate`. On the real boundary, translation and dilation identify the
+map centred at any nonreal `z` with the usual Cayley transform, and its inverse coordinate is
+`x ↦ z.re + z.im * inverseCayleyCoord x`.
 
 ## Main statements
 
@@ -806,3 +808,51 @@ theorem inverseCayleyCoord_eq_neg_im_div {w : ℂ} (hw : ‖w‖ = 1) :
     linear_combination w.im * hre
 
 end Complex
+
+namespace TauCeti
+
+open scoped ComplexConjugate
+
+/-- The Cayley map centred at `z` on the real axis is the usual Cayley map after translation
+and dilation. -/
+theorem sub_div_sub_conj_eq_cayley {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) :
+    ((x : ℂ) - z) / ((x : ℂ) - conj z) =
+      ((((x - z.re) / z.im : ℝ) : ℂ) - I) /
+        ((((x - z.re) / z.im : ℝ) : ℂ) + I) := by
+  have hz' : (z.im : ℂ) ≠ 0 := ofReal_ne_zero.mpr hz
+  push_cast
+  rw [div_sub' hz', div_add' _ _ _ hz', div_div_div_cancel_right₀ hz']
+  congr 1 <;> apply Complex.ext <;> simp
+
+/-- The affine inverse Cayley coordinate recovers every real boundary point. -/
+@[simp]
+theorem affine_inverseCayleyCoord_sub_div_sub_conj {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) :
+    z.re + z.im * inverseCayleyCoord (((x : ℂ) - z) / ((x : ℂ) - conj z)) = x := by
+  rw [sub_div_sub_conj_eq_cayley hz, inverseCayleyCoord_cayley]
+  simp only [ofReal_re]
+  field_simp
+  ring
+
+/-- On the unit circle away from `1`, the affine inverse Cayley coordinate vanishes exactly
+at the Cayley image of zero for the map centred at `z`. -/
+theorem affine_inverseCayleyCoord_eq_zero_iff {z w : ℂ} (hz : z.im ≠ 0)
+    (hw : ‖w‖ = 1) (hw₁ : w ≠ 1) :
+    z.re + z.im * inverseCayleyCoord w = 0 ↔
+      w = z / conj z := by
+  have hzero := sub_div_sub_conj_eq_cayley hz 0
+  simp only [ofReal_zero, zero_sub, neg_div_neg_eq] at hzero
+  rw [hzero]
+  constructor
+  · intro h
+    have he : inverseCayleyCoord w = -z.re / z.im := by
+      apply (eq_div_iff hz).2
+      nlinarith
+    rw [← he]
+    exact (cayley_inverseCayleyCoord hw hw₁).symm
+  · intro h
+    rw [h, inverseCayleyCoord_cayley]
+    simp only [ofReal_re]
+    field_simp
+    ring
+
+end TauCeti
