@@ -14,8 +14,7 @@ import Mathlib.Topology.Algebra.Monoid
 # Continuity of weight normalization away from zero total
 
 A continuous family of weights stays continuous after normalization wherever its total
-is nonzero. In particular, normalizing nonnegative real weights with positive total
-produces a continuous map into the standard simplex.
+is nonzero.
 -/
 
 public section

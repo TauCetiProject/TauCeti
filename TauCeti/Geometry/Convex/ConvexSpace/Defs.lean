@@ -56,14 +56,9 @@ nowhere-vanishing coordinates (`StdSimplex.exists_strictMono_map_eq`,
 `StdSimplex.equivOfInjectiveMapEq`, `StdSimplex.eq_of_strictMono_map_eq`), and monotone maps out of
 a linear order are determined by the pushforward of any interior point
 (`StdSimplex.eq_of_monotone_map_eq_of_weights_ne_zero`).
-`TauCeti.normalizeWeights` divides each weight by the total, returning zero when the total
-vanishes (`TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero`). Over a semifield, normalization
-is invariant under nonzero scaling (`TauCeti.normalizeWeights_const_mul`) and gives weights
-of sum one when the total is nonzero (`TauCeti.sum_normalizeWeights`). The construction
-`StdSimplex.normalize` packages
-nonnegative weights with nonzero total as a point of
-`StdSimplex R ι` and commutes with zero extension along injections
-(`StdSimplex.map_normalize_extend`).
+`StdSimplex.normalize` packages nonnegative weights of nonzero total as a simplex point.
+`StdSimplex.weights_normalize` computes its coordinates. Normalization commutes with zero
+extension along injections (`StdSimplex.map_normalize_extend`).
 -/
 
 public section
@@ -657,6 +652,12 @@ noncomputable def normalize {ι : Type*} [Fintype ι] (w : ι → R) (hw : ∀ i
     rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
     simpa only [Finsupp.coe_equivFunOnFinite_symm] using TauCeti.sum_normalizeWeights hs
 
+/-- The weight function of a normalized simplex point is the normalized input vector. -/
+@[simp]
+theorem coe_weights_normalize {ι : Type*} [Fintype ι] (w : ι → R) (hw : ∀ i, 0 ≤ w i)
+    (hs : ∑ i, w i ≠ 0) : ⇑(normalize w hw hs).weights = TauCeti.normalizeWeights w :=
+  Finsupp.coe_equivFunOnFinite_symm _
+
 /-- The weights of a normalized vector are its coordinates divided by the total weight. -/
 @[simp]
 theorem weights_normalize {ι : Type*} [Fintype ι] (w : ι → R) (hw : ∀ i, 0 ≤ w i)
@@ -674,7 +675,9 @@ theorem map_normalize_extend {ι κ : Type*} [Fintype ι] [Fintype κ] {f : ι �
   ext j
   rw [weights_map_eq_extend hf, weights_normalize, hsum]
   simp_rw [weights_normalize]
-  exact (congrFun (Function.comp_extend_zero (fun r ↦ r / ∑ i, w i) (zero_div _) f w) j).symm
+  rw [Function.apply_extend (fun r ↦ r / ∑ i, w i)]
+  simp only [Function.comp_def, Pi.zero_apply, zero_div]
+  rfl
 
 end Normalize
 

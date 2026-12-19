@@ -113,8 +113,7 @@ private noncomputable def posPartSimplex (y : ι → ℝ) (hy : 0 < ∑ v, max (
 
 private theorem posPartSimplex_weights (y : ι → ℝ) (hy : 0 < ∑ v, max (y v) 0) :
     ⇑(posPartSimplex y hy).weights = normalizeWeights fun v ↦ max (y v) 0 := by
-  funext v
-  rw [posPartSimplex, StdSimplex.weights_normalize, normalizeWeights_apply]
+  rw [posPartSimplex, StdSimplex.coe_weights_normalize]
 
 omit [Fintype ι] in
 /-- The weights of a point of the standard simplex are their own positive parts. -/
