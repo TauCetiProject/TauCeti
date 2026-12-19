@@ -27,6 +27,8 @@ separately is not stated there.
   `Ioo (-(π / 2)) (π / 2)` and target `univ` of Mathlib's `Real.tanPartialHomeomorph`.
 * `Real.tanOrderIso_apply`, `Real.coe_tanOrderIso_symm`: Mathlib's `Real.tanOrderIso` evaluates
   to `tan`, and its inverse to `arctan`.
+* `Real.abs_tan_lt_one`, `Real.abs_tan_le_one`: `|tan t| < 1` for `|t| < π / 4`, and `|tan t| ≤ 1`
+  for `|t| ≤ π / 4`.
 * `Real.abs_arctan_lt_pi_div_two`: `|arctan x| < π / 2`, the two bounds of `Real.arctan_mem_Ioo`
   in absolute-value form, as used to dominate integrals of `arctan`.
 * `Real.isOpenEmbedding_arctan`: `arctan` is an open embedding.
@@ -66,6 +68,22 @@ namespace Real
 /-- The target of `Real.tanPartialHomeomorph` is `univ`. -/
 @[simp] theorem tanPartialHomeomorph_target : tanPartialHomeomorph.target = Set.univ :=
   rfl
+
+/-- `|tan t| < 1` for `|t| < π / 4`. -/
+theorem abs_tan_lt_one {t : ℝ} (ht : |t| < π / 4) : |tan t| < 1 := by
+  obtain ⟨h₁, h₂⟩ := abs_lt.1 ht
+  have := pi_pos
+  have h₃ := tan_lt_tan_of_lt_of_lt_pi_div_two (by linarith) (by linarith) h₁
+  have h₄ := tan_lt_tan_of_lt_of_lt_pi_div_two (by linarith) (by linarith) h₂
+  rw [tan_neg, tan_pi_div_four] at h₃
+  rw [tan_pi_div_four] at h₄
+  exact abs_lt.2 ⟨h₃, h₄⟩
+
+/-- `|tan t| ≤ 1` for `|t| ≤ π / 4`. -/
+theorem abs_tan_le_one {t : ℝ} (ht : |t| ≤ π / 4) : |tan t| ≤ 1 := by
+  rcases ht.lt_or_eq with h | h
+  · exact (abs_tan_lt_one h).le
+  · rcases eq_or_eq_neg_of_abs_eq h with rfl | rfl <;> simp
 
 /-- Evaluation of Mathlib's `Real.tanOrderIso`, which has no evaluation lemma there: it is `tan`.
 -/
