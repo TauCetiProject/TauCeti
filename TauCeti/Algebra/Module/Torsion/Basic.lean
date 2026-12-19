@@ -487,23 +487,25 @@ variable {R M N P : Type*} [CommRing R] [AddCommMonoid M] [Module R M] [AddCommM
 
 /-- A linear equivalence `M ≃ₗ[R] N × P` with a torsion-free second factor induces an
 isomorphism between the torsion submodules of `M` and `N`. -/
-def torsionEquivOfProdRight [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P) :
-    Submodule.torsion R M ≃ₗ[R] Submodule.torsion R N where
-  toFun x := ⟨(e x).1, Submodule.mem_comap.mp
-    (((LinearMap.fst R N P).comp e.toLinearMap).le_comap_torsion x.property)⟩
-  invFun y :=
-    ⟨e.symm (y, 0), Submodule.mem_comap.mp
-      ((e.symm.toLinearMap.comp (LinearMap.inl R N P)).le_comap_torsion y.property)⟩
-  left_inv x := by
-    apply Subtype.ext
-    dsimp only
-    rw [e.symm_apply_eq]
-    refine Prod.ext rfl ?_
-    simpa using (LinearMap.mem_ker.mp
-      (LinearMap.torsion_le_ker ((LinearMap.snd R N P).comp e.toLinearMap) x.property)).symm
-  right_inv y := Subtype.ext <| by simp
-  map_add' _ _ := Subtype.ext <| by simp
-  map_smul' _ _ := Subtype.ext <| by simp
+noncomputable def torsionEquivOfProdRight [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P) :
+    Submodule.torsion R M ≃ₗ[R] Submodule.torsion R N :=
+  ((e.symm.toLinearMap.comp (LinearMap.inl R N P)).torsionEquivOfInjective
+    (e.symm.injective.comp LinearMap.inl_injective) (by
+      intro x hx
+      have h : (e x).2 = 0 :=
+        LinearMap.mem_ker.mp
+          (LinearMap.torsion_le_ker ((LinearMap.snd R N P).comp e.toLinearMap) hx)
+      refine ⟨(e x).1, ?_⟩
+      change e.symm ((e x).1, 0) = x
+      rw [← h, Prod.mk.eta, e.symm_apply_apply])).symm
+
+/-- The inverse of `LinearEquiv.torsionEquivOfProdRight` embeds a torsion element of `N` via
+`e.symm (y, 0)`. -/
+@[simp]
+theorem coe_torsionEquivOfProdRight_symm_apply [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P)
+    (y : Submodule.torsion R N) :
+    (e.torsionEquivOfProdRight.symm y : M) = e.symm (y, 0) :=
+  (rfl)
 
 /-- `LinearEquiv.torsionEquivOfProdRight` takes a torsion element of `M` to the first
 coordinate of `e`. -/
@@ -511,15 +513,8 @@ coordinate of `e`. -/
 theorem coe_torsionEquivOfProdRight_apply [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P)
     (x : Submodule.torsion R M) :
     (e.torsionEquivOfProdRight x : N) = (e x).1 := by
-  simp [torsionEquivOfProdRight]
-
-/-- The inverse of `LinearEquiv.torsionEquivOfProdRight` embeds a torsion element of `N` via
-`e.symm (y, 0)`. -/
-@[simp]
-theorem coe_torsionEquivOfProdRight_symm_apply [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P)
-    (y : Submodule.torsion R N) :
-    (e.torsionEquivOfProdRight.symm y : M) = e.symm (y, 0) := by
-  simp [torsionEquivOfProdRight]
+  obtain ⟨y, rfl⟩ := e.torsionEquivOfProdRight.symm.surjective x
+  simp
 
 end LinearEquiv
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
+import TauCeti.Algebra.Module.Primitive.Rational
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -115,7 +116,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
       Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
     have hxq : (x : V) = q • (v : V) := sub_eq_zero.mp (L.form_nondegenerate.1 _ fun w ↦ by
       simpa [map_sub, map_smul, sub_eq_zero] using (DFunLike.congr_fun hq w).symm)
-    exact hprim.mem_span_singleton_of_coe_eq_smul (x := (x : L)) hxq
+    exact hprim.mem_span_singleton_of_coe_eq_smul (M := L.carrier) (x := (x : L)) hxq
   · intro hx
     obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
     rw [one_tmul_mem_radical_restrict_iff]

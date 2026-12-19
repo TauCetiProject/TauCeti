@@ -23,11 +23,13 @@ namespace TauCeti.IntegralLattice.SquareZeroCycle
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
   {n : ℕ} [NeZero n] (C : SquareZeroCycle L n)
 
-/-- Transport the simple roots of the zero-sum lattice to the cycle quotient. -/
+/-- The integral basis of `M/ℤδ` formed by the classes of the first `n - 1` cycle components
+`D₀, …, D_{n-2}`. -/
 noncomputable def cycleQuotientBasis : Basis (Fin (n - 1)) ℤ C.cycleQuotientLattice :=
   C.cycleQuotientIsometryNegZeroSum.symm.carrierBasisEquiv (Fin (n - 1))
     (zeroSumSimpleRootBasis (n - 1))
 
+/-- The basis vector indexed by `k` is the class of `C.comp k`. -/
 @[simp]
 theorem cycleQuotientBasis_apply (k : Fin (n - 1)) :
     C.cycleQuotientBasis k = C.toCycleQuotient ⟨C.comp (k : ℕ), C.comp_mem_spanSubmodule _⟩ := by
