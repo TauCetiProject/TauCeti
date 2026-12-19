@@ -16,6 +16,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
 import Mathlib.Analysis.Convex.Measure
 
@@ -374,8 +375,6 @@ theorem liouvilleMeasure_univ_eq_mul_dualMeasure_quotientKerToPermHom
   have : IsClosed ((MulAction.toPermHom G M).ker : Set G) := hK
   have := TauCeti.contMDiffSMul_quotientKerToPermHom (I := I) (I' := 𝓘(ℝ, E')) (M := M) hK
   -- `G ⧸ K` is a torus acting effectively, of dimension `n`.
-  have : ConnectedSpace (G ⧸ (MulAction.toPermHom G M).ker) :=
-    inferInstanceAs (ConnectedSpace (Quotient _))
   refine hν.liouvilleMeasure_univ_eq_mul_dualMeasure hσ ?_
   rw [h.toIsMomentMap.finrank_quotientModelSpace_ker_toPermHom hσ.isNondegenerate, hn]
   exact Fact.out

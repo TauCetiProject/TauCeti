@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face.Action
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Toric
+public import TauCeti.Topology.Algebra.GroupAction.Effective
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Toric.Delzant.Face.Basic
 
@@ -172,9 +173,10 @@ face, with a manifold structure of dimension `2n`, `n = dim G - #s`, a smooth ac
 symplectic form `τ` carrying Hamiltonian torus data with moment map `μ|_{Z_s}`, as the restriction
 of `σ` does when `M` is a symplectic toric manifold
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hamiltonianTorusData_preimage_facetFace`).
-Then for every moment map `ν` of the effective quotient `G ⧸ K` of the action on `Z_s`, the
-symplectic volume of `Z_s` is `(2π)ⁿ` times the volume of `conv ν(Z_s)`, for the Lebesgue measure
-normalized by the period lattice of `G ⧸ K`. -/
+Then for every moment map `ν` of the effective quotient `G ⧸ K` of the action on `Z_s`, built
+from a proof `hK` that the kernel `K` is closed (as it is for a continuous action,
+`TauCeti.isClosed_ker_toPermHom`), the symplectic volume of `Z_s` is `(2π)ⁿ` times the volume of
+`conv ν(Z_s)`, for the Lebesgue measure normalized by the period lattice of `G ⧸ K`. -/
 theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure [ConnectedSpace G]
     [Finite ι]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
@@ -238,13 +240,9 @@ theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure [ConnectedSp
               ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
                 Toric.facetFace i u c s)).ker)))) := by
   -- `Z_s` is compact and connected, and its moment image has dimension `n`.
-  have : ConnectedSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-      Toric.facetFace i u c s) :=
-    isConnected_iff_connectedSpace.1
-      (h.isConnected_preimage_facetFace hσ hG hΔ hs)
-  have : CompactSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-      Toric.facetFace i u c s) :=
-    isCompact_iff_compactSpace.1 h.isCompact_preimage_facetFace
+  have := isConnected_iff_connectedSpace.1 (h.isConnected_preimage_facetFace hσ hG hΔ hs)
+  have := isCompact_iff_compactSpace.1 (h.isCompact_preimage_facetFace (i := i) (u := u) (c := c)
+    (s := s))
   have hdim :=
     h.finrank_vectorSpan_range_comp_val_preimage_facetFace_add_ncard hσ hG hi hD hΔ hs
   intro ν hν
@@ -264,7 +262,8 @@ a smooth manifold, modelled on any subspace `L` of dimension `2n` of the model o
 inclusion is a symplectic submanifold embedding and on which `G` acts smoothly with Hamiltonian
 torus data for the restricted form `σ|_{Z_s}` and moment map `μ|_{Z_s}`. Its effective quotient
 `G ⧸ K`, whose kernel `K` is the subtorus `T_s` of the face
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.coe_ker_toPermHom_preimage_facetFace`), acts with
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.coe_ker_toPermHom_preimage_facetFace`) and is closed
+as the action is continuous (`TauCeti.isClosed_ker_toPermHom`), acts with
 Hamiltonian torus data whose moment map `ν` satisfies `ν x ∘ dπ = μ x - μ x₀` for a base point
 `x₀`, and the symplectic volume of `Z_s` is `(2π)ⁿ` times the volume of `conv ν(Z_s)`, for the
 Lebesgue measure normalized by the period lattice of `G ⧸ K`.
@@ -297,10 +296,12 @@ theorem exists_liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure [Conn
           (SmoothForm.mpullback Subtype.val hZ.isSmoothEmbedding.contMDiff σ) ∧
         HamiltonianTorusData (SmoothForm.mpullback Subtype.val hZ.isSmoothEmbedding.contMDiff σ)
           (μ ∘ Subtype.val) ∧
-        ∀ (hK : IsClosed ((MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
-            StrongDual ℝ E)) ⁻¹' Toric.facetFace i u c s)).ker : Set G))
-          (x₀ : (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-            Toric.facetFace i u c s),
+        have hK : IsClosed ((MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap
+            (μ y) : StrongDual ℝ E)) ⁻¹' Toric.facetFace i u c s)).ker : Set G) :=
+          TauCeti.isClosed_ker_toPermHom G _ fun x ↦
+            (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(ℝ, L)) (n := ∞) x).continuous
+        ∀ x₀ : (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+            Toric.facetFace i u c s,
           letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
           haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
           haveI : IsClosed ((MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap
@@ -353,23 +354,20 @@ theorem exists_liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure [Conn
     h.exists_hamiltonianTorusData_preimage_facetFace hσ hdim hi hD hΔ hs (L := L) (by omega)
   let := C
   let := h.preimageMulAction (Toric.facetFace i u c s)
-  refine ⟨C, hman, hZ, hsmul, hsymp, hT, fun hK x₀ ↦ ?_⟩
-  have : ConnectedSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-      Toric.facetFace i u c s) :=
-    isConnected_iff_connectedSpace.1
-      (h.toIsMomentMap.isConnected_preimage_facetFace hσ h.mpullback_smul hΔ hs)
+  refine ⟨C, hman, hZ, hsmul, hsymp, hT, ?_⟩
+  intro hK x₀
+  have := isConnected_iff_connectedSpace.1
+    (h.toIsMomentMap.isConnected_preimage_facetFace hσ h.mpullback_smul hΔ hs)
   -- The descended moment map of the effective quotient, and the volume formula for it.
   obtain ⟨ν, ⟨hν, hνμ⟩, -⟩ := hT.existsUnique_quotientKerToPermHom hK x₀
-  let _ : MeasurableSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-    Toric.facetFace i u c s) := borel _
-  have : BorelSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-    Toric.facetFace i u c s) := ⟨rfl⟩
-  let _ : MeasurableSpace (StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G
-    ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-      Toric.facetFace i u c s)).ker)) := borel _
-  have : BorelSpace (StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G
-    ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
-      Toric.facetFace i u c s)).ker)) := ⟨rfl⟩
+  let Z : Set M := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+    Toric.facetFace i u c s
+  let _ : MeasurableSpace Z := borel Z
+  have : BorelSpace Z := ⟨rfl⟩
+  let _ : MeasurableSpace
+      (StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G Z).ker)) := borel _
+  have : BorelSpace
+      (StrongDual ℝ (Subgroup.QuotientModelSpace I (MulAction.toPermHom G Z).ker)) := ⟨rfl⟩
   have : Fact (finrank ℝ L = 2 * n) := ⟨hL⟩
   exact ⟨ν, hν, hνμ, h.toIsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure
     hσ h.mpullback_smul hi hD hΔ hs hsymp hT hn hK hν⟩
