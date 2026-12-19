@@ -34,9 +34,9 @@ supplies the limit and differentiability of the complementary modulus.
 
 ## Main results
 
-* `Real.agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mul_sq_two_mul`: the AGM
+* `Real.agm_jacobiThetaThree_zero_I_mul_re_sq_jacobiThetaFour_zero_I_mul_re_sq_two_mul`: the AGM
   is invariant under doubling the imaginary argument;
-  `TauCeti.agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mul_sq`:
+  `TauCeti.agm_jacobiThetaThree_zero_I_mul_re_sq_jacobiThetaFour_zero_I_mul_re_sq`:
   `M(θ₃²(0|it), θ₄²(0|it)) = 1` for `t > 0`.
 * `TauCeti.legendreK_thetaModulus`: `K(k) = (π/2) θ₃²(0|it)` and `K(k′) = t K(k)` for `t > 0`;
   `TauCeti.legendreK_thetaComplModulus_div_legendreK_thetaModulus`: `K(k′)/K(k) = t`.
@@ -71,7 +71,7 @@ open TauCeti.Real
 `θ₃²(0|τ) + θ₄²(0|τ) = 2 θ₃²(0|2τ)` and `θ₃(0|τ) θ₄(0|τ) = θ₄²(0|2τ)`, one step of the
 arithmetic-geometric mean maps `(θ₃²(0|is), θ₄²(0|is))` to `(θ₃²(0|2is), θ₄²(0|2is))`, so both
 pairs have the same AGM, for every real `s`. -/
-theorem _root_.Real.agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mul_sq_two_mul
+theorem _root_.Real.agm_jacobiThetaThree_zero_I_mul_re_sq_jacobiThetaFour_zero_I_mul_re_sq_two_mul
     (s : ℝ) :
     agm ((jacobiThetaThree 0 (I * s)).re ^ 2).toNNReal
         ((jacobiThetaFour 0 (I * s)).re ^ 2).toNNReal =
@@ -91,13 +91,14 @@ theorem _root_.Real.agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mu
 /-- **The AGM of the theta constants**: `M(θ₃²(0|it), θ₄²(0|it)) = 1` for `t > 0`. One AGM
 step maps the pair at `it` to the pair at `2it`, and both theta constants tend to `1` as
 `t → ∞`. -/
-theorem agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mul_sq {t : ℝ} (ht : 0 < t) :
+theorem agm_jacobiThetaThree_zero_I_mul_re_sq_jacobiThetaFour_zero_I_mul_re_sq
+    {t : ℝ} (ht : 0 < t) :
     agm ((jacobiThetaThree 0 (I * t)).re ^ 2).toNNReal
       ((jacobiThetaFour 0 (I * t)).re ^ 2).toNNReal = 1 := by
   let X (s : ℝ) := ((jacobiThetaThree 0 (I * s)).re ^ 2).toNNReal
   let Y (s : ℝ) := ((jacobiThetaFour 0 (I * s)).re ^ 2).toNNReal
   have step (s : ℝ) : agm (X s) (Y s) = agm (X (2 * s)) (Y (2 * s)) :=
-    Real.agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mul_sq_two_mul s
+    Real.agm_jacobiThetaThree_zero_I_mul_re_sq_jacobiThetaFour_zero_I_mul_re_sq_two_mul s
   have hconst (n : ℕ) : agm (X t) (Y t) = agm (X (2 ^ n * t)) (Y (2 ^ n * t)) := by
     have h := congrFun (Function.iterate_invariant (g := fun s ↦ agm (X s) (Y s)) (f := (2 * ·))
       (funext fun s ↦ (step s).symm) n) t
@@ -134,7 +135,8 @@ theorem legendreK_thetaModulus_I_mul_re {t : ℝ} (ht : 0 < t) :
     rw [Real.toNNReal_div (sq_nonneg _), div_eq_inv_mul]
   have hM : agm 1 (√(1 - (thetaModulus (I * t)).re ^ 2)).toNNReal = (a ^ 2).toNNReal⁻¹ := by
     rw [← thetaComplModulus_I_mul_re_eq_sqrt ht, Real.thetaComplModulus_I_mul_re, hy, hx,
-      NNReal.agm_mul_distrib, agm_jacobiThetaThree_zero_I_mul_sq_jacobiThetaFour_zero_I_mul_sq ht,
+      NNReal.agm_mul_distrib,
+      agm_jacobiThetaThree_zero_I_mul_re_sq_jacobiThetaFour_zero_I_mul_re_sq ht,
       mul_one]
   rw [legendreK_eq_pi_div_two_mul_agm (by nlinarith), hM, NNReal.coe_inv,
     _root_.Real.coe_toNNReal _ (sq_nonneg _)]
