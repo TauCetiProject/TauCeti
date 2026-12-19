@@ -84,15 +84,8 @@ theorem stalkOrder_comap_blowupToBase_subschemeι_genericPoint
     le_ker_fromSpecResidueField_pow_of_natCast_le_stalkOrder p hp hm.le
   have htotal' : J.comap P.blowupToBase = E ^ m * P.blowupTransform J m :=
     comap_blowupToBase_eq_pow_mul_blowupTransform hle
-  -- Transport the local regularity theorem from the closure ideal to the residue-field kernel.
-  have hreg (Q : X.IdealSheafData)
-      (hQ : Q = vanishingIdeal ⟨closure {p}, isClosed_closure⟩)
-      (z : Q.blowup) (hz : Q.blowupToBase z = p) :
-      IsRegularLocalRing (Q.blowup.presheaf.stalk z) := by
-    subst Q
-    exact isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton hdim hz
   have : IsRegularLocalRing (P.blowup.presheaf.stalk η) :=
-    hreg P (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p) η hηp
+    isRegularLocalRing_stalk_blowup_ker_fromSpecResidueField hdim hηp
   have hord : E.stalkOrder η = 1 := hE.isEffectiveCartier.stalkOrder_subschemeι_genericPoint
   rw [htotal', stalkOrder_mul_of_stalkIdeal_eq_top _ hunit, stalkOrder_pow, hord,
     nsmul_one, ← hm]
