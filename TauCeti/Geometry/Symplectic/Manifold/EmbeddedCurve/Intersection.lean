@@ -74,6 +74,11 @@ whose fibres along `C` are oriented by `J`, is a hypothesis here.
   44 (1996), 818–893, §1.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.3.
+* G. E. Bredon, *Topology and Geometry*, Graduate Texts in Mathematics 139, Springer (1993),
+  Chapter VI, §11 (intersection numbers as sums of local intersection numbers).
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  AMS Colloquium Publications 52, 2012, Section 2.6 (positivity of intersections: positive local
+  intersection numbers and intersection number zero force disjointness).
 -/
 
 public section
