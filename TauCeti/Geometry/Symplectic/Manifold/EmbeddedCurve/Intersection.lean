@@ -230,6 +230,10 @@ theorem disjoint_range_of_intersectionForm_homologyClass_eq_zero
         D.toContinuousMap z).down)
     (hCD : o.intersectionForm hE h C.homologyClass D.homologyClass = 0) :
     Disjoint (range D.toContinuousMap) (range C.toContinuousMap) :=
+  -- `C.uliftIntHomologyIso_homologyClass` fills `hx` by unfolding: `C_*` is by definition the map
+  -- of the singular homology functor on `C`
+  -- (`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`, proved by `rfl`), and
+  -- the monoidal unit `𝟙_ (ModuleCat ℤ)` is by definition `ModuleCat.of ℤ ℤ`.
   disjoint_range_of_intersectionForm_mapFundamentalClass_eq_zero o hE hΦ hΦf
     (isCompact_range C.toContinuousMap.continuous).isClosed D.toContinuousMap
     (complexHomologicalOrientation C.carrier) Complex.finrank_real_complex
