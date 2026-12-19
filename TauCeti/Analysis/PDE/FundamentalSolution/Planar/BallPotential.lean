@@ -82,6 +82,12 @@ jump across the circle, where the datum does.
 * `TauCeti.setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le`: the Newtonian potential of a
   disc on the closed disc.
 * `TauCeti.laplacian_setIntegral_ball_planarNewtonianKernel_sub`: it solves `-Δv = 1` in the disc.
+* `TauCeti.harmonicAt_setIntegral_ball_planarNewtonianKernel_sub`: it is harmonic outside the
+  closed disc.
+* `TauCeti.lipschitzWith_fderiv_setIntegral_ball_planarNewtonianKernel_sub`: its derivative is
+  `1/2`-Lipschitz.
+* `TauCeti.not_contDiffAt_setIntegral_ball_planarNewtonianKernel_sub`: it is not `C²` at any point
+  of the circle.
 * `TauCeti.setAverage_ball_planarNewtonianKernel_sub_of_le_norm_sub`,
   `TauCeti.setAverage_ball_planarNewtonianKernel_sub_lt`,
   `TauCeti.setAverage_ball_planarNewtonianKernel_sub_le`: the kernel equals its averages over the
@@ -90,12 +96,6 @@ jump across the circle, where the datum does.
 * `TauCeti.setAverage_ball_planarNewtonianKernel_sub_self`,
   `TauCeti.strictAntiOn_setAverage_ball_planarNewtonianKernel_sub`: over the discs centred at the
   pole the average is `G(R) + (4π)⁻¹`, strictly decreasing in the radius.
-* `TauCeti.harmonicAt_setIntegral_ball_planarNewtonianKernel_sub`: it is harmonic outside the
-  closed disc.
-* `TauCeti.lipschitzWith_fderiv_setIntegral_ball_planarNewtonianKernel_sub`: its derivative is
-  `1/2`-Lipschitz.
-* `TauCeti.not_contDiffAt_setIntegral_ball_planarNewtonianKernel_sub`: it is not `C²` at any point
-  of the circle.
 
 ## References
 

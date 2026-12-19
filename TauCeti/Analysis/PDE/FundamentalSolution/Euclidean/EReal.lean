@@ -22,12 +22,15 @@ harmonic minorants, Green functions and Newtonian potentials.
 ## Main definitions
 
 * `TauCeti.fundamentalSolution n`: the fundamental solution of `-Δ`, valued in `EReal`.
+* `TauCeti.fundamentalSolutionKernel n`: the real kernel `Φ` agrees with off the origin.
 
 ## Main statements
 
 * `TauCeti.fundamentalSolution_zero`: `Φ(0) = ⊤`.
 * `TauCeti.fundamentalSolution_of_ne_zero`, `TauCeti.fundamentalSolution_two_of_ne_zero`: the
   values away from the origin.
+* `TauCeti.fundamentalSolution_eq_coe_fundamentalSolutionKernel`: away from the origin `Φ` is
+  its real kernel.
 * `TauCeti.antitoneOn_neg_inv_two_pi_mul_log`: the planar kernel `-(2π)⁻¹ log r` decreases in
   the radius `r > 0`.
 * `TauCeti.exists_coe_le_fundamentalSolution_of_isBounded`: in every dimension, `Φ` has a real
@@ -82,6 +85,31 @@ theorem fundamentalSolution_two_of_ne_zero {x : EuclideanSpace ℝ (Fin 2)} (hx 
     fundamentalSolution 2 x = ((-(2 * Real.pi)⁻¹ * Real.log ‖x‖ : ℝ) : EReal) := by
   simp [fundamentalSolution_def, hx]
 
+/-- The real kernel of the fundamental solution: `-(2π)⁻¹ log ‖x‖` for `n = 2` and
+`newtonianKernel n x` otherwise. It agrees with `TauCeti.fundamentalSolution n` away from the
+origin (`TauCeti.fundamentalSolution_eq_coe_fundamentalSolutionKernel`), where `Φ` takes the value
+`⊤` instead. -/
+def fundamentalSolutionKernel (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
+  if n = 2 then -(2 * Real.pi)⁻¹ * Real.log ‖x‖ else newtonianKernel n x
+
+/-- Unfolding `TauCeti.fundamentalSolutionKernel`. -/
+theorem fundamentalSolutionKernel_def (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
+    fundamentalSolutionKernel n x =
+      if n = 2 then -(2 * Real.pi)⁻¹ * Real.log ‖x‖ else newtonianKernel n x :=
+  (rfl)
+
+/-- Away from the origin, the fundamental solution is its real kernel. -/
+theorem fundamentalSolution_eq_coe_fundamentalSolutionKernel {x : EuclideanSpace ℝ (Fin n)}
+    (hx : x ≠ 0) : fundamentalSolution n x = fundamentalSolutionKernel n x := by
+  rw [fundamentalSolution_def, fundamentalSolutionKernel]
+  split_ifs <;> first | rfl | contradiction
+
+/-- The kernel `y ↦ k(x - y)` is symmetric in `x` and `y`. -/
+theorem fundamentalSolutionKernel_sub_comm (n : ℕ) (x a : EuclideanSpace ℝ (Fin n)) :
+    fundamentalSolutionKernel n (x - a) = fundamentalSolutionKernel n (a - x) := by
+  rw [fundamentalSolutionKernel, fundamentalSolutionKernel, norm_sub_rev,
+    newtonianKernel_sub_comm n x a]
+
 /-- The planar kernel `r ↦ -(2π)⁻¹ log r` is antitone on `(0, ∞)`. -/
 theorem antitoneOn_neg_inv_two_pi_mul_log :
     AntitoneOn (fun r : ℝ ↦ -(2 * Real.pi)⁻¹ * Real.log r) (Set.Ioi 0) :=
@@ -126,19 +154,18 @@ open Filter Topology in
 /-- **The fundamental solution is continuous** as an `EReal`-valued function for `n ≥ 2`: it is a
 continuous real function off the origin and tends to `⊤ = Φ(0)` there. -/
 theorem continuous_fundamentalSolution (hn : 2 ≤ n) : Continuous (fundamentalSolution n) := by
-  -- Off the origin `Φ` is a real kernel `k`, continuous there and tending to `+∞` at the origin.
-  obtain ⟨k, hΦk, hkc, hk0⟩ : ∃ k : EuclideanSpace ℝ (Fin n) → ℝ,
-      (∀ v, v ≠ 0 → fundamentalSolution n v = k v) ∧ (∀ v, v ≠ 0 → ContinuousAt k v) ∧
-        Tendsto k (𝓝[≠] 0) atTop := by
-    rcases eq_or_ne n 2 with rfl | h2
-    · refine ⟨fun v ↦ -(2 * Real.pi)⁻¹ * Real.log ‖v‖,
-        fun v hv ↦ fundamentalSolution_two_of_ne_zero hv,
-        fun v hv ↦ (continuous_norm.continuousAt.log (norm_ne_zero_iff.2 hv)).const_mul _, ?_⟩
-      exact (Real.tendsto_log_nhdsGT_zero.comp tendsto_norm_nhdsNE_zero).const_mul_atBot_of_neg
+  -- Off the origin `Φ` is its real kernel, continuous there and tending to `+∞` at the origin.
+  have hkc : ∀ v, v ≠ 0 → ContinuousAt (fundamentalSolutionKernel n) v := fun v hv ↦ by
+    unfold fundamentalSolutionKernel
+    split_ifs
+    · exact (continuous_norm.continuousAt.log (norm_ne_zero_iff.2 hv)).const_mul _
+    · exact (contDiffAt_newtonianKernel n hv).continuousAt
+  have hk0 : Tendsto (fundamentalSolutionKernel n) (𝓝[≠] 0) atTop := by
+    unfold fundamentalSolutionKernel
+    split_ifs
+    · exact (Real.tendsto_log_nhdsGT_zero.comp tendsto_norm_nhdsNE_zero).const_mul_atBot_of_neg
         (neg_neg_of_pos (by positivity))
-    · exact ⟨newtonianKernel n, fun v hv ↦ fundamentalSolution_of_ne_zero h2 hv,
-        fun v hv ↦ (contDiffAt_newtonianKernel n hv).continuousAt,
-        tendsto_newtonianKernel_nhdsNE_zero_atTop n (by omega)⟩
+    · exact tendsto_newtonianKernel_nhdsNE_zero_atTop n (by omega)
   refine continuous_iff_continuousAt.2 fun v ↦ ?_
   rcases eq_or_ne v 0 with rfl | hv
   · rw [ContinuousAt, fundamentalSolution_zero, EReal.tendsto_nhds_top_iff_real]
@@ -147,10 +174,10 @@ theorem continuous_fundamentalSolution (hn : 2 ≤ n) : Continuous (fundamentalS
     filter_upwards [hev] with w hw
     rcases eq_or_ne w 0 with rfl | hw0
     · simp
-    · rw [hΦk w hw0, EReal.coe_lt_coe_iff]
+    · rw [fundamentalSolution_eq_coe_fundamentalSolutionKernel hw0, EReal.coe_lt_coe_iff]
       exact hw hw0
   · refine (continuous_coe_real_ereal.continuousAt.comp (hkc v hv)).congr ?_
     filter_upwards [isOpen_ne.mem_nhds hv] with w hw
-    exact (hΦk w hw).symm
+    exact (fundamentalSolution_eq_coe_fundamentalSolutionKernel hw).symm
 
 end TauCeti

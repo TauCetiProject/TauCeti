@@ -26,12 +26,13 @@ value `-∞` at `a`, is subharmonic, the basic example of a subharmonic function
 
 ## The argument
 
-Off the pole, `Φ(· - a)` agrees with a real kernel `k`: the Newtonian kernel for `n ≥ 3` and
-`-(2π)⁻¹ log ‖·‖` for `n = 2`. The kernel is locally integrable, and for a ball `B(x, r)` whose
-centre is not the pole its average is at most its value at the centre. Outside the ball this is
-the mean-value property of the harmonic kernel; when the ball contains the pole it is Newton's
-computation of the potential of a uniform ball (`TauCeti.setAverage_ball_newtonianKernel_sub_le`,
-and `TauCeti.setAverage_ball_planarNewtonianKernel_sub_le` transported from `ℂ` along a linear
+Off the pole, `Φ(· - a)` agrees with its real kernel `k = TauCeti.fundamentalSolutionKernel n`:
+the Newtonian kernel for `n ≥ 3` and `-(2π)⁻¹ log ‖·‖` for `n = 2`. The kernel is locally
+integrable, and for a ball `B(x, r)` whose centre is not the pole its average is at most its value
+at the centre. Outside the ball this is the mean-value property of the harmonic kernel; when the
+ball contains the pole it is Newton's computation of the potential of a uniform ball
+(`TauCeti.setAverage_ball_newtonianKernel_sub_le`, and
+`TauCeti.setAverage_ball_planarNewtonianKernel_sub_le` transported from `ℂ` along a linear
 isometry). Every continuous minorant of `Φ(· - a)` on the closed ball lies below `k(· - a)`
 almost everywhere, so the ball mean is at most this average
 (`TauCeti.ballMean_le_coe_setAverage_of_ae_le`). At the pole the inequality is trivial, the
@@ -60,32 +61,16 @@ open MeasureTheory Metric Set Filter Topology
 
 variable {n : ℕ}
 
-/-- The real kernel that `Φ` agrees with off the origin. -/
-private noncomputable def kernel (n : ℕ) (v : EuclideanSpace ℝ (Fin n)) : ℝ :=
-  if n = 2 then -(2 * Real.pi)⁻¹ * Real.log ‖v‖ else newtonianKernel n v
-
-private theorem fundamentalSolution_eq_coe_kernel {v : EuclideanSpace ℝ (Fin n)} (hv : v ≠ 0) :
-    fundamentalSolution n v = kernel n v := by
-  unfold kernel
-  rw [fundamentalSolution_def]
-  split_ifs <;> first | rfl | contradiction
-
-private theorem kernel_sub_comm (y a : EuclideanSpace ℝ (Fin n)) :
-    kernel n (y - a) = kernel n (a - y) := by
-  unfold kernel
-  split_ifs
-  · rw [norm_sub_rev]
-  · exact newtonianKernel_sub_comm n y a
-
 /-- The kernel dominates its averages over the balls whose centre is not the pole. -/
-private theorem setAverage_ball_kernel_sub_le {x a : EuclideanSpace ℝ (Fin n)}
-    (hxa : x ≠ a) {r : ℝ} (hr : 0 < r) :
-    ⨍ y in ball x r, kernel n (y - a) ≤ kernel n (x - a) := by
+private theorem setAverage_ball_fundamentalSolutionKernel_sub_le
+    {x a : EuclideanSpace ℝ (Fin n)} (hxa : x ≠ a) {r : ℝ} (hr : 0 < r) :
+    ⨍ y in ball x r, fundamentalSolutionKernel n (y - a) ≤
+      fundamentalSolutionKernel n (x - a) := by
   rcases eq_or_ne n 2 with rfl | h2
   · -- In the plane, transport Newton's computation for discs from `ℂ`.
     set e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ := Complex.orthonormalBasisOneI.repr.symm
-    have hk : ∀ v, kernel 2 v = planarNewtonianKernel (e v) := fun v ↦ by
-      simp [kernel, planarNewtonianKernel_def, e.norm_map]
+    have hk : ∀ v, fundamentalSolutionKernel 2 v = planarNewtonianKernel (e v) := fun v ↦ by
+      simp [fundamentalSolutionKernel_def, planarNewtonianKernel_def, e.norm_map]
     simp_rw [hk, map_sub, planarNewtonianKernel_sub_comm _ (e a)]
     have hpre : e.toHomeomorph.toMeasurableEquiv ⁻¹' ball (e x) r = ball x r := by
       simp [e.preimage_ball]
@@ -95,21 +80,22 @@ private theorem setAverage_ball_kernel_sub_le {x a : EuclideanSpace ℝ (Fin n)}
     rw [hpre] at h
     refine h.le.trans ?_
     exact setAverage_ball_planarNewtonianKernel_sub_le (e.injective.ne hxa.symm) hr
-  · simp only [kernel, h2, ite_false]
+  · simp only [fundamentalSolutionKernel_def, h2, ite_false]
     simp_rw [newtonianKernel_sub_comm n _ a]
     exact setAverage_ball_newtonianKernel_sub_le hxa.symm hr
 
-private theorem locallyIntegrable_kernel (n : ℕ) : LocallyIntegrable (kernel n) := by
+private theorem locallyIntegrable_fundamentalSolutionKernel (n : ℕ) :
+    LocallyIntegrable (fundamentalSolutionKernel n) := by
   rcases eq_or_ne n 2 with rfl | h2
   · have h := locallyIntegrable_planarNewtonianKernel_comp
       (Complex.orthonormalBasisOneI.repr.symm : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ)
     convert h using 1
     ext v
-    simp only [kernel, ↓reduceIte, Function.comp_apply, planarNewtonianKernel_def,
-      LinearIsometryEquiv.norm_map]
+    simp only [fundamentalSolutionKernel_def, ↓reduceIte, Function.comp_apply,
+      planarNewtonianKernel_def, LinearIsometryEquiv.norm_map]
   · convert locallyIntegrable_newtonianKernel n using 1
     ext v
-    simp only [kernel, h2, ite_false]
+    simp only [fundamentalSolutionKernel_def, h2, ite_false]
 
 /-- **The fundamental solution is superharmonic.** For `n ≥ 2` and any pole `a`, the function
 `x ↦ Φ(x - a)`, equal to `⊤` at `a`, is superharmonic on every open set `Ω ⊆ ℝⁿ`. For `n = 2`
@@ -119,8 +105,9 @@ theorem isSuperharmonicOn_fundamentalSolution_sub (hn : 2 ≤ n) (a : EuclideanS
     IsSuperharmonicOn (fun x ↦ fundamentalSolution n (x - a)) Ω := by
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   -- Off the pole the function is the real kernel `k(· - a)`.
-  have hcoe : ∀ {y}, y ≠ a → fundamentalSolution n (y - a) = kernel n (y - a) :=
-    fun hy ↦ fundamentalSolution_eq_coe_kernel (sub_ne_zero.2 hy)
+  have hcoe : ∀ {y}, y ≠ a →
+      fundamentalSolution n (y - a) = fundamentalSolutionKernel n (y - a) :=
+    fun hy ↦ fundamentalSolution_eq_coe_fundamentalSolutionKernel (sub_ne_zero.2 hy)
   refine
     { lowerSemicontinuousOn := ((continuous_fundamentalSolution hn).comp
         (continuous_sub_right a)).lowerSemicontinuous.lowerSemicontinuousOn Ω
@@ -134,18 +121,20 @@ theorem isSuperharmonicOn_fundamentalSolution_sub (hn : 2 ≤ n) (a : EuclideanS
     · simp
     -- The pole is a null set, so `k(· - a)` lies above every continuous minorant almost everywhere.
     have hae : ∀ᵐ y ∂(volume.restrict (ball x r)),
-        fundamentalSolution n (y - a) ≤ kernel n (y - a) := by
+        fundamentalSolution n (y - a) ≤ fundamentalSolutionKernel n (y - a) := by
       refine ae_restrict_of_ae ?_
       filter_upwards [compl_mem_ae_iff.2 (measure_singleton a)] with y hy
       exact (hcoe hy).le
-    have hint : IntegrableOn (fun y ↦ kernel n (y - a)) (ball x r) :=
-      (by simpa only [kernel_sub_comm _ a] using (locallyIntegrable_kernel n).comp_sub_left a :
-        LocallyIntegrable fun y ↦ kernel n (y - a)).integrableOn_isCompact
+    have hint : IntegrableOn (fun y ↦ fundamentalSolutionKernel n (y - a)) (ball x r) :=
+      (by simpa only [fundamentalSolutionKernel_sub_comm _ _ a] using
+          (locallyIntegrable_fundamentalSolutionKernel n).comp_sub_left a :
+        LocallyIntegrable fun y ↦ fundamentalSolutionKernel n (y - a)).integrableOn_isCompact
         (isCompact_closedBall x r) |>.mono_set ball_subset_closedBall
     calc ballMean (fun y ↦ fundamentalSolution n (y - a)) x r
-        ≤ ((⨍ y in ball x r, kernel n (y - a) : ℝ) : EReal) :=
+        ≤ ((⨍ y in ball x r, fundamentalSolutionKernel n (y - a) : ℝ) : EReal) :=
           ballMean_le_coe_setAverage_of_ae_le hint hae
-      _ ≤ kernel n (x - a) := EReal.coe_le_coe_iff.2 (setAverage_ball_kernel_sub_le hxa hr)
+      _ ≤ fundamentalSolutionKernel n (x - a) :=
+          EReal.coe_le_coe_iff.2 (setAverage_ball_fundamentalSolutionKernel_sub_le hxa hr)
       _ = fundamentalSolution n (x - a) := (hcoe hxa).symm
   · -- The component of `x` is open, so it contains a point other than `a`.
     have hmem : connectedComponentIn Ω x ∈ 𝓝 x :=
