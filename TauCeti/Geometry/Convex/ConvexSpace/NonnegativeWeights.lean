@@ -103,7 +103,10 @@ theorem isQuotientMap_mul_toNNReal_weights {ι : Type*} [Finite ι] [Nonempty ι
       exact funext (sum_mul_toNNReal_normalizeNNReal_weights v hs)
   have hcomp : (fun v : ι → NNReal ↦ ∑ i, v i) ∘ g = Prod.snd := by
     funext ⟨w, r⟩
-    change ∑ i, r * w.toNNReal.weights i = r
+    have hw (i : ι) : Real.toNNReal (w.weights i) = w.toNNReal.weights i := by
+      rw [← w.coe_weights_toNNReal i, Real.toNNReal_coe]
+    change ∑ i, r * Real.toNNReal (w.weights i) = r
+    simp_rw [hw]
     rw [← Finset.mul_sum, w.toNNReal.total_of_fintype, mul_one]
   have hproper : IsProperMap ((fun v : ι → NNReal ↦ ∑ i, v i) ∘ g) := by
     rw [hcomp]
