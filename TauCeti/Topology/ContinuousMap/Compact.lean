@@ -37,7 +37,7 @@ The union of the ranges of two continuous maps out of compact spaces is a compac
 continuous map from a compact space into a metric space (or normed additive group) stays at
 a uniform positive distance from every point outside its range, and attains its supremum norm
 when the domain is nonempty. A real-valued one is bounded in absolute value by its supremum
-norm, and a nonnegative one lies within its supremum norm of that norm as a constant function.
+norm.
 
 ## Main results
 
@@ -52,8 +52,6 @@ norm, and a nonnegative one lies within its supremum norm of that norm as a cons
 * `ContinuousMap.exists_pos_le_norm_sub_of_notMem_range`: the normed-group form `δ ≤ ‖f x - y‖`.
 * `ContinuousMap.abs_apply_le_norm`: a real-valued continuous map on a compact space has
   `|f x| ≤ ‖f‖`.
-* `ContinuousMap.norm_norm_smul_one_sub_le_of_nonneg`: a nonnegative real-valued continuous map
-  `f` on a compact space satisfies `‖‖f‖ • 1 - f‖ ≤ ‖f‖`.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
 * `TauCeti.instIsBoundedSMulContinuousMap`: on a compact domain, pointwise scalar multiplication
@@ -133,17 +131,6 @@ theorem exists_pos_le_norm_sub_of_notMem_range {E : Type*} [CompactSpace X] [Nor
 norm. -/
 theorem abs_apply_le_norm [CompactSpace X] (f : C(X, ℝ)) (x : X) : |f x| ≤ ‖f‖ :=
   Real.norm_eq_abs (f x) ▸ f.norm_coe_le_norm x
-
-/-- A nonnegative real continuous function `f` on a compact space lies within `‖f‖` of the
-constant `‖f‖`. This is the test for positivity of a functional `L` with `|L g| ≤ L 1 * ‖g‖`. -/
-theorem norm_norm_smul_one_sub_le_of_nonneg [CompactSpace X] {f : C(X, ℝ)} (hf : 0 ≤ f) :
-    ‖‖f‖ • (1 : C(X, ℝ)) - f‖ ≤ ‖f‖ := by
-  refine (norm_le _ (norm_nonneg f)).2 fun x ↦ ?_
-  have h₁ := (le_abs_self _).trans (f.abs_apply_le_norm x)
-  have h₀ : 0 ≤ f x := by simpa using le_def.1 hf x
-  simp only [sub_apply, smul_apply, one_apply, smul_eq_mul, mul_one, Real.norm_eq_abs]
-  rw [abs_of_nonneg (by linarith)]
-  linarith
 
 /-- A continuous map on a nonempty compact space attains its supremum norm. -/
 theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]

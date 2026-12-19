@@ -13,6 +13,8 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.Analysis.RCLike.ContinuousMap
+import Mathlib.Topology.ContinuousMap.ContinuousSqrt
+import TauCeti.Analysis.Normed.Order.OrderUnit
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.Topology.ContinuousMap.Compact
@@ -385,7 +387,7 @@ private theorem exists_isProbabilityMeasure_rpow_le [Nonempty K] {T : C(K, 𝕜)
     obtain ⟨ν, hν, hνr, hνL⟩ := LinearMap.exists_isProbabilityMeasure_integral_eq_div
       L.toLinearMap (by simp [hL1]) fun g hg ↦
         LinearMapClass.apply_nonneg_of_abs_apply_le_mul_norm L (by simpa [hL1] using hLabs)
-          (ContinuousMap.norm_norm_smul_one_sub_le_of_nonneg hg)
+          (TauCeti.isOrderUnitNorm_continuousMap_one.nonneg_iff_norm_smul_sub_le.1 hg)
     refine ⟨ν, hν, hνr, fun h hh ↦ ?_⟩
     have hkey := hL h hh
     rw [map_sub, hL1, show L (normCM h) = ∫ t, ‖h t‖ ∂ν by simpa [hL1] using (hνL (normCM h)).symm]
