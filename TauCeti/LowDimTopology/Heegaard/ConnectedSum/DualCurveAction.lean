@@ -43,7 +43,7 @@ new `α`-circles act by exterior multiplication.
   admissible diagram, `γ_v` sends the generator `(x, ε)` to the sum, over the `i` at which `ε`
   chooses `p`, of `v i` times the generator obtained by moving to `q` on the `i`-th new curve
   (`TauCeti.HeegaardRegionSystem.IsNice.hatCurveAction_iterateSumCircleTimesSphere_single`).
-* **`HF̂(#ᵏ (S¹ × S²))` as a module over the exterior algebra.** For the diagram of `#ᵏ (S¹ × S²)`
+* **Exterior multiplication on `HF̂(#ᵏ (S¹ × S²))`.** For the diagram of `#ᵏ (S¹ × S²)`
   obtained from the genus-one diagram of `S³` the hat differential vanishes, so each `A_{γ_v}`
   induces a map on homology. Under the identification
   `HF̂(#ᵏ (S¹ × S²)) ≅ Λ^* 𝔽₂ᵏ` of
@@ -52,11 +52,12 @@ new `α`-circles act by exterior multiplication.
   by `v` (`hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_homologyMap_hatCurveAction`). So
   the maps square to zero and commute with each other
   (`homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_comp_self`,
-  `homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_comm`), and through them the
-  exterior algebra acts on `HF̂(#ᵏ (S¹ × S²))` as on itself, freely on the class `1 = e_∅` of the
-  top generator. For every Maslov grading each dual curve lowers the degree by one, so the degree
-  shift of a class below the top generator is its exterior degree
-  (`IsMaslovGrading.homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_mem_piece`).
+  `homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_comm`). Extending these maps to
+  a module structure over the exterior algebra, free on the class `1 = e_∅` of the top generator,
+  is not formalized here. For every Maslov grading each dual curve lowers the degree by one
+  (`IsMaslovGrading.homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_mem_piece`);
+  that the degree shift of a class below the top generator is its exterior degree is
+  `IsMaslovGrading.mem_hatHomologyGrading_piece_iterateSumCircleTimesSphere_lensSpace_iff`.
 
 Identifying `v` with the class `∑ᵢ v i [γᵢ]` of `H₁(#ᵏ (S¹ × S²); 𝔽₂) ≅ 𝔽₂ᵏ`, and these
 counts with those of holomorphic disks, are not formalized here.
@@ -505,9 +506,9 @@ variable {gr : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).Generator →
 
 /-- **The dual curves lower the degree of `HF̂(#ᵏ (S¹ × S²))` by one.** For every Maslov grading
 `gr`, the map induced by `γ_v` sends a class of degree `gr(∅) - i`, of exterior degree `i`, to one
-of degree `gr(∅) - (i + 1)`. So each dual curve lowers the degree by one; in particular the
-generator `e_s` lies `#s` below the top generator and is reached from it by the `#s` curves dual to
-the circles in `s`. -/
+of degree `gr(∅) - (i + 1)`. So each dual curve lowers the degree by one. That degree
+`gr(∅) - i` means exterior degree `i` is
+`IsMaslovGrading.mem_hatHomologyGrading_piece_iterateSumCircleTimesSphere_lensSpace_iff`. -/
 theorem IsMaslovGrading.homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_mem_piece
     (h : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).IsMaslovGrading
       (iterateSumCircleTimesSphereEuler 1 0 k) gr) (v : Fin k → ZMod 2) (i : ℕ)
