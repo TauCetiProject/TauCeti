@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.LocalExtr.Polynomial
 import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
 import TauCeti.Algebra.Polynomial.LinearFactor.Derivative
 import TauCeti.Algebra.Polynomial.LinearFactor.Roots
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
