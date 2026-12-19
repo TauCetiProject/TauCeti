@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Prod
-import Mathlib.Tactic.Ring
 import TauCeti.Logic.Equiv.Fin.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
 
@@ -88,30 +87,5 @@ theorem divNat_finMulMulMulCommEquiv (x : Fin (m * n * (m' * n'))) :
 theorem modNat_finMulMulMulCommEquiv (x : Fin (m * n * (m' * n'))) :
     (finMulMulMulCommEquiv x).modNat = finProdFinEquiv (x.divNat.modNat, x.modNat.modNat) := by
   simp [finMulMulMulCommEquiv]
-
-end Fin
-
-namespace Fin
-
-/-- The inverse associativity cast takes a right-grouped triple to left-grouped coordinates. -/
-@[simp] theorem cast_mul_assoc_symm_finProdFinEquiv {m n l : ℕ} (a : Fin m) (b : Fin n)
-    (c : Fin l) :
-    Fin.cast (Nat.mul_assoc m n l).symm (finProdFinEquiv (a, finProdFinEquiv (b, c))) =
-      finProdFinEquiv (finProdFinEquiv (a, b), c) := by
-  ext
-  simp only [Fin.val_cast, finProdFinEquiv_apply_val]
-  ring
-
-/-- The inverse left unit cast inserts the unique coordinate of `Fin 1` on the left. -/
-@[simp] theorem cast_one_mul_symm {n : ℕ} (a : Fin n) :
-    Fin.cast (Nat.one_mul n).symm a = finProdFinEquiv ((0 : Fin 1), a) := by
-  ext
-  simp [finProdFinEquiv_apply_val]
-
-/-- The inverse right unit cast inserts the unique coordinate of `Fin 1` on the right. -/
-@[simp] theorem cast_mul_one_symm {n : ℕ} (a : Fin n) :
-    Fin.cast (Nat.mul_one n).symm a = finProdFinEquiv (a, (0 : Fin 1)) := by
-  ext
-  simp [finProdFinEquiv_apply_val]
 
 end Fin
