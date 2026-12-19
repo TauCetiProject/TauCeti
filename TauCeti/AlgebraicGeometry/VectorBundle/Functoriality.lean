@@ -145,7 +145,7 @@ lemma pullbackCompIsoOfCommSq_hom_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶
       eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
-  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr, eqToHom_map, eqToHom_trans]
+  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr]
 
 /-- On underlying modules the inverse comparison around a square is the inverse module
 comparison, with the object transports for the two composite pullbacks. -/
@@ -156,7 +156,7 @@ lemma pullbackCompIsoOfCommSq_inv_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶
       eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
-  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr, eqToHom_map, eqToHom_trans]
+  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr]
 
 /-- The pullback of the structure sheaf, the unit `𝒪_Y` of finite locally free sheaves on `Y`, is
 the structure sheaf `𝒪_X`: the identification `f^* 𝒪_Y ≅ 𝒪_X` of
