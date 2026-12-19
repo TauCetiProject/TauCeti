@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Semilinear
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.CoprimeDescent
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 
@@ -15,7 +17,9 @@ The general restriction–corestriction criterion of `CoprimeDescent` gives bije
 restriction onto the conjugation invariants for an open normal subgroup of finite index when
 index multiplication is invertible. Here the index is assumed to act by a unit of the coefficient
 semiring, including continuous vector-space coefficients over a characteristic-zero field.
-No discreteness or bounded exponent assumption is required.
+No discreteness or bounded exponent assumption is required. For a finite quotient specified by
+a surjective homomorphism, the restriction bijection gives a linear equivalence onto the
+invariant submodule of its conjugation representation.
 
 ## References
 
@@ -52,5 +56,61 @@ theorem explicitResConj1_bijective_of_charZero (R : Type*) [Field R] [CharZero R
     Function.Bijective (explicitResConj1 G M N) :=
   explicitResConj1_bijective_of_isUnit R N hN
     (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Subgroup.FiniteIndex.index_ne_zero))
+
+section QuotientInvariants
+
+variable {k Γ : Type*} [CommRing k] [Group Γ] [Module k M]
+  [SMulCommClass G k M] [ContinuousConstSMul k M]
+  (U : Subgroup G) [U.Normal]
+  (γ : G →* Γ) (hγ : Function.Surjective γ) (hker : U = γ.ker)
+
+/-- The invariant carrier of the transported conjugation representation is exactly the
+conjugation-invariant subgroup of first cohomology. -/
+theorem quotientConjRepresentation_invariants :
+    ((quotientConjRepresentation (k := k) (M := M) U γ hγ hker).invariants : Set (H1 U M)) =
+      H1ConjInvariants G M U := by
+  ext x
+  simp only [SetLike.mem_coe, Representation.mem_invariants, mem_H1ConjInvariants_iff]
+  rw [hγ.forall]
+  simp only [quotientConjRepresentation_apply]
+
+variable [U.FiniteIndex] (hU : IsOpen (U : Set G)) (hindex : IsUnit (U.index : k))
+
+/-- When the index of the open normal subgroup is invertible in the coefficient ring,
+restriction is a linear equivalence onto the invariant submodule of its finite quotient
+conjugation representation. -/
+noncomputable def restrictionInvariantEquiv :
+    H1 G M ≃ₗ[k] (quotientConjRepresentation (k := k) (M := M) U γ hγ hker).invariants := by
+  let ρ := quotientConjRepresentation (k := k) (M := M) U γ hγ hker
+  have hinv := quotientConjRepresentation_invariants (k := k) (M := M) U γ hγ hker
+  have hres (x : H1 G M) : explicitRes1Linear (k := k) U x ∈ ρ.invariants := by
+    rw [← SetLike.mem_coe, hinv, explicitRes1Linear_apply]
+    exact explicitRes1_mem_conjInvariants G M U x
+  let f := (explicitRes1Linear (k := k) (M := M) U).codRestrict ρ.invariants hres
+  let e : H1ConjInvariants G M U ≃ ρ.invariants := Set.equivOfEq hinv.symm
+  have hf : (f : H1 G M → ρ.invariants) = e ∘ explicitResConj1 G M U := by
+    funext x
+    apply Subtype.ext
+    simp only [f, Function.comp_apply, LinearMap.codRestrict_apply, explicitRes1Linear_apply]
+    calc
+      explicitRes1 G M U x = (explicitResConj1 G M U x : H1 U M) :=
+        (coe_explicitResConj1 G M U x).symm
+      _ = (e (explicitResConj1 G M U x) : H1 U M) :=
+        (congrArg Subtype.val (Set.equivOfEq_apply hinv.symm (explicitResConj1 G M U x))).symm
+  have hbij : Function.Bijective f := by
+    rw [hf]
+    exact e.bijective.comp (explicitResConj1_bijective_of_isUnit (M := M) k U hU hindex)
+  exact LinearEquiv.ofBijective f hbij
+
+/-- The linear equivalence sends a class to its usual restriction, viewed in the invariant
+submodule. -/
+@[simp]
+theorem restrictionInvariantEquiv_apply (x : H1 G M) :
+    (restrictionInvariantEquiv (k := k) U γ hγ hker hU hindex x : H1 U M) =
+      explicitRes1 G M U x := by
+  simp only [restrictionInvariantEquiv, LinearEquiv.ofBijective_apply, LinearMap.codRestrict_apply,
+    explicitRes1Linear_apply]
+
+end QuotientInvariants
 
 end TauCeti.ContCohomology

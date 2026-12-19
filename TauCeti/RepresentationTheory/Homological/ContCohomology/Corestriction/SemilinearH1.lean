@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.InvertibleIndex
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Semilinear
 public import TauCeti.RepresentationTheory.GaloisDescent.Finite
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 
@@ -38,73 +37,6 @@ namespace TauCeti.ContCohomology
 variable {G M : Type*} [Group G] [TopologicalSpace G]
   [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DistribMulAction G M] [ContinuousSMul G M]
-
-section QuotientConjugation
-
-variable [IsTopologicalGroup G]
-variable {k Γ : Type*} [CommRing k] [Group Γ] [Module k M]
-  [SMulCommClass G k M] [ContinuousConstSMul k M]
-  (U : Subgroup G) [U.Normal]
-  (γ : G →* Γ) (hγ : Function.Surjective γ) (hker : U = γ.ker)
-
-private noncomputable def quotientConjRepresentation : Representation k Γ (H1 U M) :=
-  (h1ConjRepresentation (k := k) (M := M) (N := U)).comp
-    (QuotientGroup.liftEquiv U hγ hker).symm.toMonoidHom
-
-private theorem quotientConjRepresentation_apply (g : G) (x : H1 U M) :
-    quotientConjRepresentation (k := k) U γ hγ hker (γ g) x = explicitConj1 U g x := by
-  have he : (QuotientGroup.liftEquiv U hγ hker).symm (γ g) = (g : G ⧸ U) := by
-    apply (QuotientGroup.liftEquiv U hγ hker).injective
-    rw [MulEquiv.apply_symm_apply, QuotientGroup.liftEquiv_mk]
-  rw [quotientConjRepresentation, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, he,
-    h1ConjRepresentation_quotient_mk_apply]
-
-private theorem quotientConjRepresentation_invariants :
-    ((quotientConjRepresentation (k := k) (M := M) U γ hγ hker).invariants : Set (H1 U M)) =
-      H1ConjInvariants G M U := by
-  ext x
-  simp only [SetLike.mem_coe, Representation.mem_invariants, mem_H1ConjInvariants_iff]
-  constructor
-  · intro hx g
-    rw [← quotientConjRepresentation_apply (k := k) U γ hγ hker g x]
-    exact hx (γ g)
-  · intro hx σ
-    obtain ⟨g, rfl⟩ := hγ σ
-    rw [quotientConjRepresentation_apply]
-    exact hx g
-
-variable [U.FiniteIndex] (hU : IsOpen (U : Set G)) (hindex : IsUnit (U.index : k))
-
-private noncomputable def restrictionInvariantEquiv :
-    H1 G M ≃ₗ[k] (quotientConjRepresentation (k := k) (M := M) U γ hγ hker).invariants := by
-  let ρ := quotientConjRepresentation (k := k) (M := M) U γ hγ hker
-  have hinv := quotientConjRepresentation_invariants (k := k) (M := M) U γ hγ hker
-  have hres (x : H1 G M) : explicitRes1Linear (k := k) U x ∈ ρ.invariants := by
-    rw [← SetLike.mem_coe, hinv, explicitRes1Linear_apply]
-    exact explicitRes1_mem_conjInvariants G M U x
-  let f := (explicitRes1Linear (k := k) (M := M) U).codRestrict ρ.invariants hres
-  let e : H1ConjInvariants G M U ≃ ρ.invariants := Set.equivOfEq hinv.symm
-  have hf : (f : H1 G M → ρ.invariants) = e ∘ explicitResConj1 G M U := by
-    funext x
-    apply Subtype.ext
-    simp only [f, Function.comp_apply, LinearMap.codRestrict_apply, explicitRes1Linear_apply]
-    calc
-      explicitRes1 G M U x = (explicitResConj1 G M U x : H1 U M) :=
-        (coe_explicitResConj1 G M U x).symm
-      _ = (e (explicitResConj1 G M U x) : H1 U M) :=
-        (congrArg Subtype.val (Set.equivOfEq_apply hinv.symm (explicitResConj1 G M U x))).symm
-  have hbij : Function.Bijective f := by
-    rw [hf]
-    exact e.bijective.comp (explicitResConj1_bijective_of_isUnit (M := M) k U hU hindex)
-  exact LinearEquiv.ofBijective f hbij
-
-private theorem restrictionInvariantEquiv_apply (x : H1 G M) :
-    (restrictionInvariantEquiv (k := k) U γ hγ hker hU hindex x : H1 U M) =
-      explicitRes1 G M U x := by
-  simp only [restrictionInvariantEquiv, LinearEquiv.ofBijective_apply, LinearMap.codRestrict_apply,
-    explicitRes1Linear_apply]
-
-end QuotientConjugation
 
 section FiniteGaloisDescentEquivalence
 

@@ -15,7 +15,8 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.
 The conjugation action on first cohomology inherits a semilinear scalar relation
 from the action on the coefficient module. When the ambient group acts linearly over a
 coefficient semiring, this action is a representation whose kernel contains the normal
-subgroup. It therefore factors through the quotient group.
+subgroup. It therefore factors through the quotient group and transports to any isomorphic
+quotient specified by a surjective homomorphism.
 -/
 
 public section
@@ -28,7 +29,7 @@ variable {G M : Type*} [Group G] [TopologicalSpace G]
 
 section Conjugation
 
-variable [IsTopologicalGroup G]
+variable [SeparatelyContinuousMul G]
 variable {L : Type*} [Semiring L] [Module L M] [ContinuousConstSMul L M]
   (U : Subgroup G) [U.Normal] [SMulCommClass U L M]
 
@@ -49,7 +50,7 @@ end Conjugation
 
 section LinearConjugation
 
-variable [IsTopologicalGroup G]
+variable [SeparatelyContinuousMul G]
 variable {k : Type*} [Semiring k] [Module k M] [SMulCommClass G k M] [ContinuousConstSMul k M]
   (U : Subgroup G) [U.Normal]
 
@@ -87,7 +88,7 @@ namespace TauCeti
 
 open ContCohomology
 
-variable {G M : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G M : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DistribMulAction G M] [ContinuousSMul G M]
   {k : Type*} [Semiring k] [Module k M] [SMulCommClass G k M] [ContinuousConstSMul k M]
@@ -107,3 +108,32 @@ theorem h1ConjRepresentation_quotient_mk_apply (g : G) (x : H1 N M) :
   rw [h1ConjRepresentation, Representation.ofQuotient_coe_apply, conjRepresentation_apply]
 
 end TauCeti
+
+namespace TauCeti.ContCohomology
+
+variable {G M : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M] [ContinuousSMul G M]
+  {k Γ : Type*} [Semiring k] [Group Γ] [Module k M]
+  [SMulCommClass G k M] [ContinuousConstSMul k M]
+  (U : Subgroup G) [U.Normal]
+  (γ : G →* Γ) (hγ : Function.Surjective γ) (hker : U = γ.ker)
+
+/-- The linear conjugation representation on first cohomology transported to the target of a
+surjective homomorphism whose kernel is the subgroup. -/
+noncomputable def quotientConjRepresentation : Representation k Γ (H1 U M) :=
+  (h1ConjRepresentation (k := k) (M := M) (N := U)).comp
+    (QuotientGroup.liftEquiv U hγ hker).symm.toMonoidHom
+
+/-- The transported representation evaluated at the image of an ambient element acts by
+conjugation of cohomology classes. -/
+@[simp]
+theorem quotientConjRepresentation_apply (g : G) (x : H1 U M) :
+    quotientConjRepresentation (k := k) U γ hγ hker (γ g) x = explicitConj1 U g x := by
+  have he : (QuotientGroup.liftEquiv U hγ hker).symm (γ g) = (g : G ⧸ U) := by
+    apply (QuotientGroup.liftEquiv U hγ hker).injective
+    rw [MulEquiv.apply_symm_apply, QuotientGroup.liftEquiv_mk]
+  rw [quotientConjRepresentation, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, he,
+    h1ConjRepresentation_quotient_mk_apply]
+
+end TauCeti.ContCohomology
