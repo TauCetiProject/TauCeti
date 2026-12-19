@@ -1251,8 +1251,8 @@ gaining `K` orders uniformly on all of `R`: for every real `s` there is `C` with
 for every smooth `u` and every `r ∈ R`, in the chart Sobolev norms defined by the `φᵢ`. Unlike
 `TauCeti.exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le`, the
 set `R` need not be bounded, so the spectral parameters `λ = 1 / r` may approach `0`; for instance
-`R` may be the open left half-plane, whose reciprocals are the spectral parameters off the closed
-positive real axis. -/
+`R` may be the open left half-plane, whose reciprocals `λ = 1 / r` again form the open left
+half-plane, which contains the whole negative real axis. -/
 theorem exists_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos
     (hP : P ∈ classicalPseudodifferentialOperators d)
     (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →

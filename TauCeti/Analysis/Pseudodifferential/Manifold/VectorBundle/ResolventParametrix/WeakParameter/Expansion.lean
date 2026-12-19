@@ -506,8 +506,8 @@ data whose cutoffs add up to `1` and every real `s` there is `C` with
 for every smooth section `u` and every `r ∈ R`. Unlike
 `exists_isParameterElliptic_sectionPatchedRightNormalizedResolventParametrix_sub_smul_sub_le`, the
 set `R` need not be bounded, so the spectral parameters `λ = 1 / r` may approach `0`; for instance
-`R` may be the open left half-plane, whose reciprocals are the spectral parameters off the closed
-positive real axis. -/
+`R` may be the open left half-plane, whose reciprocals `λ = 1 / r` again form the open left
+half-plane, which contains the whole negative real axis. -/
 theorem exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos
     [IsContinuousRiemannianBundle V E]
     (hI : ∀ x (u w : E x), ⟪Complex.I • u, Complex.I • w⟫_ℝ = ⟪u, w⟫_ℝ)
