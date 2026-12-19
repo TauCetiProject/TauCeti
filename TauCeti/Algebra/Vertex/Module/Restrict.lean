@@ -6,6 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.Basic
+public import TauCeti.Algebra.Vertex.Module.Pullback
 public import TauCeti.Algebra.Vertex.Restrict
 
 /-!
@@ -88,5 +89,45 @@ theorem coe_ncoeff_restrict_apply (B : A.WeakModule M) (p : Submodule R M)
     (hB : B.IsStable p) (a : V) (n : ℤ) (x : p) :
     ((((B.restrict p hB).field a)[[n]]) x : M) = ((B.field a)[[n]]) x := by
   simp only [restrict_field_apply, VertexOperator.coe_ncoeff_restrict_apply]
+
+
+section Pullback
+
+variable {W : Type*} [AddCommGroup W] [Module R W] {C : FormalVertexAxioms R W}
+
+/-- Stable subspaces remain stable when the state fields are pulled back. -/
+theorem isStable_pullback (B : C.WeakModule M) (f : A.Hom C)
+    (p : Submodule R M) (hB : B.IsStable p) : (B.pullback f).IsStable p := by
+  intro a n x hx
+  simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
+    using hB (f a) n x hx
+
+/-- A surjective state map reflects stability under every state mode. -/
+theorem isStable_pullback_iff (B : C.WeakModule M) (f : A.Hom C)
+    (hf : Function.Surjective f) (p : Submodule R M) :
+    (B.pullback f).IsStable p ↔ B.IsStable p := by
+  constructor
+  · intro h a n x hx
+    obtain ⟨b, rfl⟩ := hf a
+    simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
+      using h b n x hx
+  · exact B.isStable_pullback f p
+
+/-- Stable-subspace restriction commutes with change of vertex algebra. -/
+theorem restrict_pullback (B : C.WeakModule M) (f : A.Hom C)
+    (p : Submodule R M) (hB : B.IsStable p) :
+    (B.restrict p hB).pullback f = (B.pullback f).restrict p (B.isStable_pullback f p hB) := by
+  apply WeakModule.ext
+  apply LinearMap.ext
+  intro a
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro x
+  apply Subtype.val_injective
+  simp only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap,
+    coe_ncoeff_restrict_apply]
+
+end Pullback
 
 end TauCeti.FormalVertexAxioms.WeakModule

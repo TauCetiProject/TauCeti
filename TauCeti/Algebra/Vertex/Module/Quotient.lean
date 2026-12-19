@@ -188,4 +188,26 @@ theorem le_ker_iff_existsUnique_comp_quotientProjection_eq (f : Hom B C)
 
 end Hom
 
+
+section Pullback
+
+variable {W : Type*} [AddCommGroup W] [Module R W] {C : FormalVertexAxioms R W}
+
+/-- Stable quotients commute with pulling back all state fields. -/
+theorem quotient_pullback (B : C.WeakModule M) (f : A.Hom C)
+    (p : Submodule R M) (hB : B.IsStable p) :
+    (B.quotient p hB).pullback f = (B.pullback f).quotient p (B.isStable_pullback f p hB) := by
+  apply WeakModule.ext
+  apply LinearMap.ext
+  intro a
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro x
+  obtain ⟨y, rfl⟩ := p.mkQ_surjective x
+  simp only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap,
+    quotient_field_apply]
+
+end Pullback
+
 end TauCeti.FormalVertexAxioms.WeakModule
