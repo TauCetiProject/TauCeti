@@ -263,12 +263,11 @@ theorem twistTensorInverseTensorInverseEquiv_halfSpinorBundleChargeConjTwistEqui
     ← chargeConj_trans_chargeConjTwistEquivTwistCanonicalBundle_trans_eq_chargeConjChargeConjEquiv
       hJ hJ₂ hJ₀ hF e h₀ h₂ L]
   -- The induced maps of associated bundles compose.
-  obtain ⟨p, w, hpw⟩ := AssociatedBundle.exists_mk
-    (((𝔰).twist L).chargeConj.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ j hj hε' x
-      (((𝔰).twist L).halfSpinorBundleChargeConjEquiv o hQ b hρ hρ j hj hε x ψ))
-  rw [← hpw]
-  simp only [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
-    OrthonormalFrameLift.Equiv.trans_toEquiv_apply]
+  rw [OrthonormalFrameLift.Equiv.trans_toPrincipalBundleEquiv,
+    OrthonormalFrameLift.Equiv.trans_toPrincipalBundleEquiv,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_trans,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_trans, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply]
 
 /-! ### Taubes's decomposition under the map of spinors -/
 

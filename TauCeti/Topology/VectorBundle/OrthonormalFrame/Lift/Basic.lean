@@ -383,6 +383,14 @@ theorem trans_toEquiv (φ : s.Equiv t) (ψ : t.Equiv u) (x : X) :
     (φ.trans ψ).toEquiv x = (φ.toEquiv x).trans (ψ.toEquiv x) :=
   (rfl)
 
+/-- The underlying equivalence of principal bundles of a composite of equivalences of lifts is
+the composite of the underlying equivalences, so the functoriality lemmas of
+`TauCeti.PrincipalBundle.Equiv` apply to it. -/
+theorem trans_toPrincipalBundleEquiv (φ : s.Equiv t) (ψ : t.Equiv u) :
+    (φ.trans ψ).toPrincipalBundleEquiv =
+      φ.toPrincipalBundleEquiv.trans ψ.toPrincipalBundleEquiv :=
+  (rfl)
+
 /-- A composite of equivalences of lifts applies its two pieces in turn. Not `@[simp]`: simp
 already proves it from `trans_toEquiv` and `Equiv.trans_apply`. -/
 theorem trans_toEquiv_apply (φ : s.Equiv t) (ψ : t.Equiv u) (x : X) (a : s.P x) :
