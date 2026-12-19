@@ -38,7 +38,8 @@ For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`). Evaluating `f : R[X]` at a
 polynomial `g` over an `R`-algebra `A` is composing the image of `f` in `A[X]` with `g`
 (`Polynomial.aeval_eq_map_algebraMap_comp`). Evaluating a polynomial `F : R[X]` at the image of an
-integer `m` in an `R`-algebra is the image of its value at `m` (`Polynomial.aeval_intCast`).
+integer `m` in an `R`-algebra is the image of its value at `m`
+(`Polynomial.aeval_intCast_eq_algebraMap_eval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
@@ -107,7 +108,8 @@ theorem aeval_eq_map_algebraMap_comp {R A : Type*} [CommSemiring R] [CommSemirin
 
 /-- Evaluating a polynomial `F : R[X]` at the image of an integer `m` in an `R`-algebra `A` is the
 image of `F(m)`. -/
-theorem aeval_intCast {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (F : R[X]) (m : ℤ) :
+theorem aeval_intCast_eq_algebraMap_eval {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (F : R[X]) (m : ℤ) :
     aeval (m : A) F = algebraMap R A (F.eval (m : R)) := by
   rw [← eval_map_algebraMap, eval_intCast_map]
 

@@ -212,7 +212,8 @@ theorem norm_root_sub_eq {b : ℤ_[p]}
 private theorem norm_aeval_derivative_point :
     ‖aeval (c.point : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ =
       (p : ℝ) ^ (-(padicValInt p ((minpoly ℤ pb.gen).derivative.eval c.point) : ℤ)) := by
-  rw [aeval_intCast, eq_intCast, Int.cast_id, PadicInt.norm_intCast_eq_padic_norm,
+  rw [aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id,
+    PadicInt.norm_intCast_eq_padic_norm,
     Padic.norm_eq_zpow_neg_valuation (Int.cast_ne_zero.mpr c.eval_derivative_ne_zero),
     Padic.valuation_intCast]
 
@@ -227,7 +228,8 @@ theorem norm_root_sub_intCast_le_iff {b N : ℤ}
     (norm_nonneg _).trans_lt c.norm_root_sub_lt
   rw [c.norm_root_sub_eq hb, div_le_iff₀ hpos, c.norm_aeval_derivative_point,
     ← zpow_add₀ (Nat.cast_ne_zero.mpr hp.out.ne_zero), ← neg_add,
-    aeval_intCast, eq_intCast, Int.cast_id, PadicInt.norm_intCast_le_zpow_neg_iff]
+    aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id,
+    PadicInt.norm_intCast_le_zpow_neg_iff]
 
 /-- **Certified integer approximations.** If an integer `b` lies in the open Hensel disc and
 either `f(b) = 0` or `N + v_p(f′(a)) ≤ v_p(f(b))`, then `‖z - b‖ ≤ p ^ (-N)`, that is,
@@ -490,8 +492,8 @@ private theorem norm_datumThree_embedding_gen_sub_le {b : ℤ} {N : ℕ} (h7 : (
   have h := datumThree.norm_root_sub_intCast_le (b := b) (N := N) ?_ ?_
   · exact_mod_cast h
   · have h7' := (padicValInt_dvd_iff (p := 7) 1 (b - 3)).mp (by simpa using h7)
-    rw [datumThree, ofDvd_point, aeval_intCast, eq_intCast, Int.cast_id, ← Int.cast_sub,
-      PadicInt.norm_intCast_lt_norm_intCast_iff, minpoly_int_pbSqrtTwo_gen]
+    rw [datumThree, ofDvd_point, aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id,
+      ← Int.cast_sub, PadicInt.norm_intCast_lt_norm_intCast_iff, minpoly_int_pbSqrtTwo_gen]
     norm_num [padicValInt.eq_zero_of_not_dvd]
     omega
   · have hN' := (padicValInt_dvd_iff (p := 7) N (b ^ 2 - 2)).mp (by simpa using hN)

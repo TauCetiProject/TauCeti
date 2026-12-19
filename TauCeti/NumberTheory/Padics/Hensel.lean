@@ -89,7 +89,7 @@ theorem norm_aeval_intCast_lt_sq_iff (F : ℤ[X]) (a : ℤ) :
     ‖aeval (a : ℤ_[p]) F‖ < ‖aeval (a : ℤ_[p]) F.derivative‖ ^ 2 ↔
       F.derivative.eval a ≠ 0 ∧
         (F.eval a = 0 ∨ 2 * padicValInt p (F.derivative.eval a) < padicValInt p (F.eval a)) := by
-  simp only [aeval_intCast, eq_intCast, Int.cast_id]
+  simp only [aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id]
   generalize F.derivative.eval a = n
   generalize F.eval a = m
   have h := padicValRat.pow (p := p) (n : ℚ) (k := 2)
