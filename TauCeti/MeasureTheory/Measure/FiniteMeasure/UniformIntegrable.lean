@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
@@ -35,6 +36,8 @@ sufficiency of the tail condition; the necessity needs `∫⁻ g ∂μ ≠ ∞`.
   weakly convergent family give convergence of the integrals;
 * `TauCeti.tendsto_lintegral_of_rpow_bound` — an eventual uniform bound on `∫⁻ g ^ p` for some
   `p > 1`, such as a second-moment bound, gives convergence of the integrals;
+* `TauCeti.tendsto_lintegral_ofReal_exp_mul_of_bound` — on `ℝ`, an eventual uniform bound on the
+  exponential moments `∫⁻ e^{2 t x}` gives convergence of the exponential moments `∫⁻ e^{t x}`;
 * `TauCeti.tendsto_integral_of_rpow_bound` — the same for the integrals of a continuous real
   function `f` under an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p`;
 * `TauCeti.exists_setLIntegral_le_of_tendsto_lintegral` — conversely, convergence of the
@@ -211,6 +214,25 @@ theorem tendsto_lintegral_of_rpow_bound (hg : Continuous g)
     _ ≤ (δ : ℝ≥0∞) := by
       simpa only [ENNReal.coe_mul] using (ENNReal.coe_le_coe.mpr hCR)
     _ ≤ ε := hδε.le
+
+/-- **Convergence of exponential moments.** Along weakly convergent finite measures on `ℝ`, an
+eventual uniform bound on the exponential moments `∫⁻ e^{2 t x} dμᵢ` gives convergence of the
+exponential moments `∫⁻ e^{t x} dμᵢ → ∫⁻ e^{t x} dμ`. This is
+`TauCeti.tendsto_lintegral_of_rpow_bound` with exponent `2`. -/
+theorem tendsto_lintegral_ofReal_exp_mul_of_bound {ρs : γ → FiniteMeasure ℝ}
+    {ρ : FiniteMeasure ℝ} (h : Tendsto ρs L (𝓝 ρ)) {t : ℝ} {C : ℝ≥0}
+    (hC : ∀ᶠ i in L, ∫⁻ x, ENNReal.ofReal (Real.exp (2 * t * x)) ∂(ρs i : Measure ℝ) ≤ C) :
+    Tendsto (fun i ↦ ∫⁻ x, ENNReal.ofReal (Real.exp (t * x)) ∂(ρs i : Measure ℝ)) L
+      (𝓝 (∫⁻ x, ENNReal.ofReal (Real.exp (t * x)) ∂(ρ : Measure ℝ))) := by
+  have hsq (x : ℝ) : ((Real.exp (t * x)).toNNReal : ℝ≥0∞) ^ (2 : ℝ) =
+      ENNReal.ofReal (Real.exp (2 * t * x)) := by
+    rw [ENNReal.coe_nnreal_eq, Real.coe_toNNReal _ (Real.exp_pos _).le, ENNReal.rpow_two,
+      ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
+    congr 2
+    push_cast
+    ring
+  exact tendsto_lintegral_of_rpow_bound (g := fun x ↦ (Real.exp (t * x)).toNNReal) (by fun_prop) h
+    one_lt_two (by simpa only [hsq] using hC)
 
 /-- **Integrals of a real function under a uniform moment bound.** If a continuous
 `f : Ω → ℝ` satisfies an eventual uniform bound `∫⁻ ‖f‖ₑ ^ p ∂μᵢ ≤ C` for some `p > 1`, then

@@ -16,15 +16,15 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section

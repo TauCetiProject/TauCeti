@@ -15,7 +15,8 @@ import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 If a measure gives positive mass to every singleton, every null set is empty. It
 therefore dominates any other measure, without a countability or finiteness
 assumption. This is useful when a full-support discrete reference is used for
-relative entropy.
+relative entropy. On a countable space it is enough that the reference charge every point
+that the other measure charges, since a set is then a countable union of its points.
 
 If `f` pushes `μ` forward to a measure absolutely continuous with respect to `ν`, then every
 property holding `ν`-almost everywhere holds at `f x` for `μ`-almost every `x`. Mathlib's
@@ -36,6 +37,8 @@ is a common dominating measure for `μ` and `ν`.
 
 * `TauCeti.absolutelyContinuous_of_forall_singleton_ne_zero`: a measure positive on every
   singleton dominates every measure.
+* `TauCeti.absolutelyContinuous_of_forall_singleton_eq_zero`: on a countable space, `μ ≪ ν` when
+  every point null for `ν` is null for `μ`.
 * `MeasureTheory.ae_comp_of_map_absolutelyContinuous`: a `ν`-almost-everywhere property holds
   along `f` `μ`-almost everywhere.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_pos_measure_lt_of_measure_lt`: the `ε`–`δ`
@@ -71,6 +74,14 @@ theorem absolutelyContinuous_of_forall_singleton_ne_zero
   obtain rfl : s = ∅ := eq_empty_of_forall_notMem fun y hy ↦
     hν y (measure_mono_null (singleton_subset_iff.2 hy) hs)
   exact measure_empty
+
+/-- On a countable space, `μ ≪ ν` as soon as every point null for `ν` is null for `μ`: a set is
+the countable union of its points. Unlike `absolutelyContinuous_of_forall_singleton_ne_zero`,
+`ν` may vanish at points where `μ` does. -/
+theorem absolutelyContinuous_of_forall_singleton_eq_zero [Countable α]
+    (h : ∀ x : α, ν {x} = 0 → μ {x} = 0) : μ ≪ ν := fun s hs ↦ by
+  rw [← biUnion_of_singleton s, measure_biUnion_null_iff s.to_countable]
+  exact fun x hx ↦ h x (measure_mono_null (singleton_subset_iff.2 hx) hs)
 
 end TauCeti
 

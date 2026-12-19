@@ -162,4 +162,11 @@ theorem mem_degreeFiltration_ideal_iff {n : ℕ} {x : A} :
       ∀ i, d i < n → (_root_.DirectSum.decompose 𝒜 x i : A) = 0 := by
   rw [degreeFiltration_ideal, mem_degreeIdeal_iff, TauCeti.DirectSum.mem_degreeTail_iff]
 
+/-- Membership in a term of the degree filtration, regarded as a submodule over a scalar ring `S`,
+is membership in the degree ideal. -/
+theorem mem_degreeFiltration_toSubmodule_iff (S : Type*) [Semiring S] [Module S A]
+    [IsScalarTower S A A] {n : ℕ} {x : A} :
+    x ∈ (degreeFiltration 𝒜 d hneg).toSubmodule S n ↔ x ∈ degreeIdeal 𝒜 d hneg n := by
+  rw [AlgFiltration.toSubmodule_apply, Submodule.restrictScalars_mem, degreeFiltration_ideal]
+
 end TauCeti.GradedAlgebra

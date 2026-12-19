@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal
 public import TauCeti.Geometry.Symplectic.Manifold.Invariants.FixedLocus.Normal
-public import TauCeti.Geometry.Manifold.Algebra.SMul
+public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback

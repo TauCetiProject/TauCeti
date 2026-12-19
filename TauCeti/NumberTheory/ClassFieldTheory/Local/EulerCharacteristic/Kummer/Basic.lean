@@ -220,7 +220,8 @@ def kummerH1ConjRepresentationEquiv (hn : IsUnit (n : F))
     (hV : (absoluteGaloisGroupExtend F L σ).range = V.toSubgroup)
     {M : FDRep (ZMod n) (Field.absoluteGaloisGroup F ⧸ V.toSubgroup)}
     (e : (fdGalRepOfQuotient n F V).obj M ≅ muNRep n F) :
-    (h1ConjRepresentation (p := n) (G := Field.absoluteGaloisGroup F) (N := V.toSubgroup)).Equiv
+    (h1ConjRepresentation (k := ZMod n) (M := ZMod n) (G := Field.absoluteGaloisGroup F)
+      (N := V.toSubgroup)).Equiv
       ((Representation.dual M.ρ).tprod ((powerClassRepresentation (K := F) (L := L) n).comp
         (absoluteGaloisGroupExtendQuotientEquiv F L σ hV).toMonoidHom)) :=
   Representation.rankOneTwistEquiv M.ρ _ _ (coordinate hn e)

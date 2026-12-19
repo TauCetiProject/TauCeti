@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Integral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.ShortPair
 import TauCeti.LinearAlgebra.Matrix.MapLeftInverse
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Basis
@@ -28,7 +29,8 @@ from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite adelic `n′ × n
 datum, for instance the vacuum. If `φ(y)ᵀ` has a left inverse for every `y` with `Ψ(y) ≠ 0`, the
 theta kernel of `v ⊗ Ψ·f₀` decays rapidly in `h`:
 `|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ht(h)^N ≤ C M_M(v) ht(g)^B`. If instead `φ(y)` has a left inverse for
-every such `y`, it decays rapidly in `g`.
+every such `y`, it decays rapidly in `g`. In the first case, for `v` of finite moments, the datum
+`v ⊗ Ψ·f₀` is target-bounded for the theta kernel of the pair.
 
 ## Main results
 
@@ -36,6 +38,8 @@ every such `y`, it decays rapidly in `g`.
   supported on maps `y` with `φ(y)ᵀ` left invertible.
 * `TauCeti.WeilData.exists_norm_pairTheta_mul_height_pow_le_of_injective`: rapid decay in `g` for
   data supported on maps `y` with `φ(y)` left invertible.
+* `TauCeti.WeilData.isTargetBounded_realIntegrated_schrodingerOp_of_onto`: data supported on maps
+  `y` with `φ(y)ᵀ` left invertible, with a Fock vector of finite moments, are target-bounded.
 
 ## References
 
@@ -50,8 +54,10 @@ Ported from `New.pairTheta_decay_of_onto` and `New.pairTheta_decay_of_injective`
 and `New.Space.mul_coordMatrix_ne_zero` of `src/Lib/Weil/DualPair/ShortIsotropicVectors.lean`, of
 the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean). There `θ` is the theta functional of
-`Hom(S, T)`; here it is any bounded form invariant under the rational vectors.
+descends from https://github.com/lsernau/grh-lean), and target-boundedness from
+`New.Exchange.ReadsAt.isTargetBounded` in `src/Lib/Weil/DualPair/ThetaIntegrals.lean` there. There
+`θ` is the theta functional of `Hom(S, T)`; here it is any bounded form invariant under the rational
+vectors.
 -/
 
 public section
@@ -133,6 +139,31 @@ theorem exists_norm_pairTheta_mul_height_pow_le_of_onto
       hd_ne ((MulOpposite.op g • S).isUnit_of_snd_rationalVectors c).unit (h_onto y hy)
     rw [IsUnit.unit_spec] at h_supp
     simpa only [FramedHermitianSpace.rationalVectors_apply, replicateCol] using h_supp
+
+/-- **Data supported on maps with left invertible transpose are target-bounded.** Let `θ`, `φ`,
+`P`, `Ψ` and `f₀` be as in
+`TauCeti.WeilData.exists_norm_pairTheta_mul_height_pow_le_of_onto`. For a Fock vector `v` of finite
+moments, there are `C` and `B` with `|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ≤ C ht_S(g)^B` for all `g` and `h`:
+the datum `v ⊗ Ψ·f₀` is target-bounded for the theta kernel of the pair. -/
+theorem isTargetBounded_realIntegrated_schrodingerOp_of_onto
+    (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
+    (φ : 𝔸ᶠ[E] →+* R) (hc : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
+    {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove P Ψ)
+    (h_onto : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n' n R, L * ((of (Function.curry y)).map φ)ᵀ = 1)
+    {f₀ : W.spaceOfData (pairSigns s' s)} (hf₀ : f₀ ∈ W.finitePart (pairSigns s' s))
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
+    (hv : Fock.HasFiniteMoments v) :
+    (W.pairThetaKernel a b h₄ h₇ hθ).IsTargetBounded (W.realIntegrated (pairSigns s' s) v
+      (W.schrodingerOp (pairSigns s' s) hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f₀)) := by
+  -- Rapid decay with the exponent `N = 0` of the height of `h`.
+  obtain ⟨B, M, C, h_decay⟩ :=
+    W.exists_norm_pairTheta_mul_height_pow_le_of_onto h₄ h₇ a b hθ φ hc hΨ h_onto hf₀ 0
+  rw [FramedHermitianSpace.ThetaKernel.isTargetBounded_iff]
+  refine ⟨fun g ↦ C * (Fock.moment M v).toReal * S.height g ^ B,
+    S.hasModerateGrowth_iff.2 ⟨|C * (Fock.moment M v).toReal|, B, fun g ↦ ?_⟩, fun g h ↦ ?_⟩
+  · rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (S.height_pos g)]
+  · simpa only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply, pow_zero, mul_one]
+      using h_decay v g h (hv.moment_ne_top M)
 
 /-- **Rapid decay in `g` for data on maps `y` with `φ(y)` left invertible.** Let `θ` be a bounded
 form invariant under the rational vectors of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a

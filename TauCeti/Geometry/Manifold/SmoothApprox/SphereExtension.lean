@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 public import TauCeti.Topology.Homotopy.Extension.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Retraction

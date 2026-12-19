@@ -29,18 +29,11 @@ defined from the tangent spaces with their Riemannian inner products, acting on 
   only `d_t δ_t` in the top degree.
 
 So Witten's frame formula of `TauCeti.Analysis.Calculus.WittenLaplacian.DifferentialForm` computes
-the Witten Laplacian of `V`. In particular the Hessian term `K_f(x)` of the Witten Laplacian, the
-coefficient of `t` in `Δ_t = Δ + t K_f + t² |df|²` (`TauCeti.wittenHessianEnd`), is
-
-`K_f(x) a = ∑_{i,j} Hess f(eᵢ, eⱼ) [ε_{eᵢ}, ι_{eⱼ}] a`
-
-in an orthonormal basis `(eᵢ)` of `V`, where `ε_{eᵢ}` is exterior multiplication by `eⁱ`, `ι_{eⱼ}`
-the interior product with `eⱼ` and `[ε_{eᵢ}, ι_{eⱼ}] = ε_{eᵢ} ι_{eⱼ} - ι_{eⱼ} ε_{eᵢ}`
-(`TauCeti.wittenHessianEnd_model_apply`): comparing the two expansions of `Δ_t` at `t = 1` and
-`t = -1` on a constant form isolates it. This is the local model of the Witten Laplacian near a
-critical point where the metric is Euclidean. In degree `0` and in the top degree `K_f(x)` is
-multiplication by `(Δf)(x)` and by `-(Δf)(x)`, for the Hodge Laplacian `Δf` of `f`, on every
-oriented Riemannian manifold (`TauCeti.wittenHessianEnd_zero`, `TauCeti.wittenHessianEnd_top`).
+the Witten Laplacian of `V`. This is the local model of the Witten Laplacian near a critical point
+where the metric is Euclidean. The Hessian term `K_f(x)` of the Witten Laplacian, the coefficient
+of `t` in `Δ_t = Δ + t K_f + t² |df|²` (`TauCeti.wittenHessianEnd`), is given in every orthonormal
+basis by Witten's frame formula on every oriented Riemannian manifold, in particular on `V`
+(`TauCeti.wittenHessianEnd_apply`).
 
 ## Main results
 
@@ -52,7 +45,6 @@ oriented Riemannian manifold (`TauCeti.wittenHessianEnd_zero`, `TauCeti.wittenHe
   `TauCeti.wittenLaplacian_model_zero_add_one_apply`,
   `TauCeti.wittenLaplacian_model_add_one_zero_apply`: so is its Witten Laplacian, in intermediate
   degrees, in degree `0` and in the top degree.
-* `TauCeti.wittenHessianEnd_model_apply`: Witten's frame formula for the Hessian term.
 
 ## References
 
@@ -170,53 +162,5 @@ theorem wittenLaplacian_model_add_one_zero_apply (f : C^∞⟮𝓘(ℝ, V), V; �
         f t (α.val : V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ)) x := by
   rw [wittenLaplacian_def, SmoothForm.laplacian_add_one_zero _ _ hk,
     wittenExtDerivₗ_modelSpace_apply, wittenCodifferential_model_val]
-
-variable {ι : Type*} [Fintype ι]
-
-/-- **Witten's frame formula for the Hessian term of a Euclidean space.** Strictly between degree
-`0` and the top degree, for an orthonormal basis `(eᵢ)` of `V`, the Hessian term `K_f(x)` of the
-Witten Laplacian (`TauCeti.wittenHessianEnd`) of `V`, for the constant orientation `o` and the
-standard Riemannian metric, is
-
-`K_f(x) a = ∑_{i,j} Hess f(eᵢ, eⱼ) [ε_{eᵢ}, ι_{eⱼ}] a`
-
-on alternating forms `a` at `x`, where `[ε_{eᵢ}, ι_{eⱼ}] = ε_{eᵢ} ι_{eⱼ} - ι_{eⱼ} ε_{eᵢ}`. -/
-theorem wittenHessianEnd_model_apply (b : OrthonormalBasis ι ℝ V) (f : C^∞⟮𝓘(ℝ, V), V; ℝ⟯)
-    (hkl : k + 1 + (l + 1) = n) (x : V) (a : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
-    wittenHessianEnd (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o
-        ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)) f hkl x a =
-      ∑ i, ∑ j, fderiv ℝ (fderiv ℝ (f : V → ℝ)) x (b i) (b j) •
-        (wedgeCovector (b i) k (a.curryLeft (b j)) -
-          (wedgeCovector (b i) (k + 1) a).curryLeft (b j)) := by
-  -- Compare the coefficients of `t` in the two expansions of `Δ_t` at `t = 1` and `t = -1`,
-  -- applied to the constant form `a`, all read as alternating forms on `V`.
-  have hV : finrank ℝ V = n := Fact.out
-  set 𝔬 := Manifold.Orientation.model (I := 𝓘(ℝ, V)) o
-    ((Fintype.card_fin n).trans (Fact.out : finrank ℝ V = n).symm)
-  set α : SmoothForm 𝓘(ℝ, V) V ℝ (k + 1) := SmoothForm.const a
-  have hαx : α.val x = a := ContinuousAlternatingMap.ext fun v ↦ SmoothForm.const_apply a x v
-  set L : ℝ → V [⋀^Fin (k + 1)]→L[ℝ] ℝ := fun t ↦ (wittenLaplacian 𝔬 f t hkl α).val x
-  set H : V [⋀^Fin (k + 1)]→L[ℝ] ℝ := (SmoothForm.hodgeLaplacian 𝔬 hkl α).val x
-  set K : V [⋀^Fin (k + 1)]→L[ℝ] ℝ := wittenHessianEnd 𝔬 f hkl x a
-  set X : V [⋀^Fin (k + 1)]→L[ℝ] ℝ :=
-    -Laplacian.laplacian (E := V → V [⋀^Fin (k + 1)]→L[ℝ] ℝ) α.val x
-  set S : V [⋀^Fin (k + 1)]→L[ℝ] ℝ := ∑ i, ∑ j, fderiv ℝ (fderiv ℝ (f : V → ℝ)) x (b i) (b j) •
-    (wedgeCovector (b i) k (a.curryLeft (b j)) - (wedgeCovector (b i) (k + 1) a).curryLeft (b j))
-  have hm (t : ℝ) :
-      L t = H + t • K + (t ^ 2 * ‖Manifold.mgradient 𝓘(ℝ, V) f x‖ ^ 2) • a := by
-    have := wittenLaplacian_apply_eq_wittenHessianEnd 𝔬 f t hkl α x
-    rw [hαx] at this
-    exact this
-  have hw (t : ℝ) : L t = X + (t ^ 2 * ‖gradient (f : V → ℝ) x‖ ^ 2) • a + t • S := by
-    have := (wittenLaplacian_model_add_one_add_one_apply o f t hkl α x).trans
-      (o.wittenCodifferential_wittenExtDeriv_add_wittenExtDeriv_wittenCodifferential b
-        (hkl.trans hV.symm) (by omega) (f.contMDiff.contDiff.contDiffAt.of_le (by simp))
-        ((isSmoothForm_modelSpace_iff.1 α.isSmoothForm).contDiffAt.of_le (by simp)) t)
-    rw [hαx] at this
-    exact this
-  -- The two sides of the goal are `K` and `S`, read as alternating forms on `V` rather than on the
-  -- tangent space at `x`.
-  change K = S
-  linear_combination (norm := module) (1 / 2 : ℝ) • (hw 1 - hm 1 - hw (-1) + hm (-1))
 
 end TauCeti

@@ -46,6 +46,7 @@ rotation-invariant probability carried by the `k`-dimensional subspaces.
   other.
 * `TauCeti.measurable_rotateSubspace_orthogonal_finrank`: the rotation action (jointly),
   orthogonal complementation and the dimension are measurable.
+* `TauCeti.Subspaces.instMeasurableEq`: the diagonal of pairs of subspaces is measurable.
 * `TauCeti.map_rotationMeasure_rotateSubspace`: `ν_k` is the image of the rotation probability
   under `ϑ ↦ ϑ L` for every `k`-dimensional `L`.
 * `TauCeti.grassmannianMeasure_spec`: for `k ≤ d`, `ν_k` is a rotation-invariant probability
@@ -130,6 +131,18 @@ theorem measurable_iff {α : Type*} [MeasurableSpace α] {f : α → Subspaces d
   -- The measurable sets of subspaces are the preimages of Borel sets under `proj`.
   rintro s ⟨t, ht, rfl⟩
   exact h ht
+
+/-- The diagonal of `Subspaces d × Subspaces d` is measurable: two subspaces are equal exactly when
+their orthogonal projections are. In particular singletons of subspaces are measurable. -/
+instance instMeasurableEq : MeasurableEq (Subspaces d) := by
+  refine ⟨?_⟩
+  have h : Set.diagonal (Subspaces d) = {p | p.1.proj = p.2.proj} := by
+    ext p
+    simp only [Set.mem_diagonal_iff, Set.mem_ofPred_eq, proj_def, Submodule.starProjection_inj]
+    exact Subspaces.ext_iff.symm
+  rw [h]
+  exact measurableSet_eq_fun (measurable_proj.comp measurable_fst)
+    (measurable_proj.comp measurable_snd)
 
 end Subspaces
 

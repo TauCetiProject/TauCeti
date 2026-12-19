@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Defs
-import TauCeti.Algebra.MonoidAlgebra.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Counting and normalized convolution on a finite group
@@ -16,6 +16,10 @@ for group-algebra multiplication; point masses multiply as in the group algebra
 (`TauCeti.countingConvolution_single_single`). Normalized convolution scales the counting sum by
 the inverse of the cast group order and is zero if that cast vanishes. Both products are
 associative under the corresponding coefficient hypotheses.
+
+The elements of the monoid algebra `S[M]` of a finite type `M` are the functions on `M`, by the
+linear equivalence `MonoidAlgebra.coeffFunLinearEquiv`. For a finite group it carries the product
+of the group algebra to the counting convolution (`MonoidAlgebra.coeffFunLinearEquiv_mul`).
 -/
 
 public section
@@ -53,6 +57,17 @@ theorem countingConvolution_comm [IsMulCommutative G] [AddCommMonoid A] [CommMag
 theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b : A[G]) (x : G) :
     (a * b).coeff x = countingConvolution a.coeff b.coeff x := by
   rw [countingConvolution_apply_left, MonoidAlgebra.coeff_mul_eq_sum]
+
+/-- The function of the coefficients of a product in the group algebra of a finite group is the
+counting convolution of the functions of the coefficients of its factors. -/
+theorem _root_.MonoidAlgebra.coeffFunLinearEquiv_mul {R : Type*} [Semiring R] [Semiring A]
+    [Module R A] (a b : A[G]) :
+    MonoidAlgebra.coeffFunLinearEquiv R (a * b) =
+      countingConvolution (MonoidAlgebra.coeffFunLinearEquiv R a)
+        (MonoidAlgebra.coeffFunLinearEquiv R b) := by
+  funext x
+  simp only [MonoidAlgebra.coeffFunLinearEquiv_apply,
+    MonoidAlgebra.coeff_mul_eq_countingConvolution, countingConvolution_apply]
 
 /-- The counting convolution of two point masses is the point mass at the product, with the
 product of the values. -/
@@ -108,14 +123,10 @@ theorem countingConvolution_smul_right {R : Type*} [AddCommMonoid A] [Mul A]
 theorem countingConvolution_assoc [Semiring A] (f g h : G → A) :
     countingConvolution (countingConvolution f g) h =
       countingConvolution f (countingConvolution g h) := by
-  let e : A[G] ≃ (G → A) := MonoidAlgebra.coeffEquiv.trans Finsupp.equivFunOnFinite
-  have hmul (a b : A[G]) : countingConvolution (e a) (e b) = e (a * b) := by
-    funext x
-    simp [e, Finsupp.equivFunOnFinite, MonoidAlgebra.coeff_mul_eq_countingConvolution]
-  obtain ⟨a, rfl⟩ := e.surjective f
-  obtain ⟨b, rfl⟩ := e.surjective g
-  obtain ⟨c, rfl⟩ := e.surjective h
-  simp only [hmul, mul_assoc]
+  obtain ⟨a, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective f
+  obtain ⟨b, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective g
+  obtain ⟨c, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective h
+  simp only [← MonoidAlgebra.coeffFunLinearEquiv_mul, mul_assoc]
 
 /-- Counting convolution scaled by the inverse of the cast group order.
 If that cast vanishes, the resulting function is zero. -/

@@ -47,8 +47,9 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
   is `∑_{i ≤ N} (rename Fin.succ qᵢ) X₀ⁱ` for its coefficients `qᵢ` along `finSuccEquiv`.
 * `MvPolynomial.degreeOf_eval_C_finSuccEquiv_le`: specializing `X₀ = a` via `finSuccEquiv` bounds
   the degree in `Xⱼ` by `P.degreeOf j.succ`.
-* `MvPolynomial.uniqueAlgEquiv_pderiv`, `MvPolynomial.eval_uniqueAlgEquiv`: in one variable,
-  `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial derivative and
+* `MvPolynomial.uniqueAlgEquiv_X`, `MvPolynomial.uniqueAlgEquiv_pderiv`,
+  `MvPolynomial.eval_uniqueAlgEquiv`: in one variable, `uniqueAlgEquiv` takes the variable to the
+  univariate variable, the partial derivative to the univariate polynomial derivative and
   evaluation at `x default` to `eval x`.
 * `MvPolynomial.quotientSpanAlgEquivAdjoinRoot`: in one variable, the quotient of
   `MvPolynomial σ R` by `(f)` is `AdjoinRoot (uniqueAlgEquiv R σ f)`.
@@ -205,6 +206,19 @@ theorem finSuccEquiv'_pderiv (f : MvPolynomial (Fin (n + 1)) R) (p : Fin (n + 1)
       simp [Derivation.leibniz, smul_eq_mul, pderiv_X, hf, Polynomial.derivative_mul,
         mul_comm]
 
+/-- Renaming singleton variables before passing to univariate polynomials gives the same
+algebra equivalence as passing to univariate polynomials directly. -/
+@[simp]
+theorem renameEquiv_trans_uniqueAlgEquiv {σ τ : Type*} [Unique σ] [Unique τ] (e : σ ≃ τ) :
+    (renameEquiv R e).trans (uniqueAlgEquiv R τ) = uniqueAlgEquiv R σ := by
+  apply AlgEquiv.ext
+  have h : ((renameEquiv R e).trans (uniqueAlgEquiv R τ)).toAlgHom =
+      (uniqueAlgEquiv R σ).toAlgHom := by
+    apply algHom_ext
+    intro i
+    simp [renameEquiv_apply, uniqueAlgEquiv_apply]
+  exact AlgHom.congr_fun h
+
 /-- In one variable, `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial
 derivative. -/
 theorem uniqueAlgEquiv_pderiv {σ : Type*} [Unique σ] (i : σ) (f : MvPolynomial σ R) :
@@ -244,6 +258,11 @@ theorem quotientSpanAlgEquivAdjoinRoot_mk_X {R σ : Type*} [CommRing R] [Unique 
     (f : MvPolynomial σ R) :
     quotientSpanAlgEquivAdjoinRoot f (Ideal.Quotient.mk _ (X default)) = AdjoinRoot.root _ := by
   simp [AdjoinRoot.mk_X]
+
+/-- In one variable, `uniqueAlgEquiv` sends the variable to the univariate variable. -/
+theorem uniqueAlgEquiv_X {R σ : Type*} [CommSemiring R] [Unique σ] (i : σ) :
+    uniqueAlgEquiv R σ (X i) = Polynomial.X := by
+  rw [uniqueAlgEquiv_apply, eval₂_X]
 
 /-- In one variable, the linear factor `X i - C b` maps to the univariate `X - C b`. -/
 theorem uniqueAlgEquiv_X_sub_C {R σ : Type*} [CommRing R] [Unique σ] (i : σ) (b : R) :

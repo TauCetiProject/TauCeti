@@ -6,7 +6,7 @@ Authors: Simon Halvdansson
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp.Core
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SquareRoot
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SquareRoot.Basic
 import TauCeti.Analysis.Normed.Operator.LinearPMap.Graph.Core
 
 /-!

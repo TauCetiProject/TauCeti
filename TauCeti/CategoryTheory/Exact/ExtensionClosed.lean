@@ -129,6 +129,16 @@ theorem isClosedUnderIsomorphisms (hP : E.IsExtensionClosed P) [P.ContainsZero] 
       (E.conflation_of_splitting (ShortComplex.Splitting.ofIsIsoOfIsZero _ inferInstance hZ))
       hX hPZ
 
+/-- An extension-closed class containing a zero object is closed under finite coproducts. -/
+theorem isClosedUnderFiniteCoproducts (hP : E.IsExtensionClosed P) [P.ContainsZero] :
+    P.IsClosedUnderFiniteCoproducts := by
+  have := hP.isClosedUnderIsomorphisms
+  have := hP.isClosedUnderBinaryProducts
+  have : P.IsClosedUnderBinaryCoproducts :=
+    P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι (Discrete WalkingPair)
+  have := hasFiniteCoproducts_of_has_binary_and_initial (C := C)
+  exact .mk'
+
 /-- Given conflations `K ↪ A ↠ M` and `K ↪ X ↠ Z` with `A` and `Z` in an extension-closed
 class `P`, there is a conflation `X ↪ Y ↠ M` with `Y` in `P`. -/
 theorem exists_conflation_of_common_source (hP : E.IsExtensionClosed P)

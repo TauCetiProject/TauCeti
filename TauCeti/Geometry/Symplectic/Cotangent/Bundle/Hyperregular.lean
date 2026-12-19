@@ -45,6 +45,16 @@ Lagrangian and Hamiltonian flows are conjugate by `FL`, with the same maximal do
 `FL⁻¹ ∘ δ` is a Lagrangian trajectory whenever `δ` is a Hamiltonian one
 (`TauCeti.IsHyperregularLagrangian.isMIntegralCurveOn_legendreDiffeomorph_symm_comp`).
 
+A real Lagrangian whose fibre Hessians are positive definite, `0 < ∂²L/∂v∂v (u, u)` for `u ≠ 0`,
+has an injective Legendre map (`TauCeti.injective_legendreMap_of_fiberHessian_pos`): on each
+tangent space `FL` is the derivative of a function with positive definite second derivative, which
+is strictly monotone. On a finite-dimensional manifold such a Lagrangian is therefore hyperregular
+exactly when its Legendre map is onto `T*M`
+(`TauCeti.isHyperregularLagrangian_iff_surjective_legendreMap`). For a smooth such Lagrangian on a
+finite-dimensional boundaryless manifold with onto Legendre map, a `C²` curve solves the
+Euler–Lagrange equations exactly when its Legendre lift solves Hamilton's equations for
+`H = E_L ∘ FL⁻¹` (Cannas da Silva, Theorem 20.10).
+
 Subtracting a potential `V : M → 𝕜` keeps a Lagrangian hyperregular and adds `V` to its
 Hamiltonian. A mechanical Lagrangian `½ g(v, v) - V(x)` with symmetric kinetic form `g` is
 hyperregular exactly when it is regular, that is when each `g x` is invertible onto the dual
@@ -61,6 +71,8 @@ positive definite `g`. Its Hamiltonian is `H(p) = ½ p(g_x⁻¹ p) + V(x)` for a
   conjugates the Lagrangian and Hamiltonian flows.
 * `TauCeti.IsHyperregularLagrangian.legendreMap_flowOf_hamiltonianVectorField`: the Legendre map
   conjugates the maximal Lagrangian and Hamiltonian flows.
+* `TauCeti.isHyperregularLagrangian_iff_surjective_legendreMap`: a Lagrangian with positive
+  definite fibre Hessians is hyperregular exactly when its Legendre map is onto.
 
 ## References
 
@@ -68,6 +80,9 @@ positive definite `g`. Its Hamiltonian is `H(p) = ½ p(g_x⁻¹ p) + V(x)` for a
   Section 3.6.
 * J. E. Marsden, T. S. Ratiu, *Introduction to Mechanics and Symmetry*, 2nd ed., Texts in Applied
   Mathematics 17, Springer, 1999, Section 7.4.
+* A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
+  Springer, 2001, Section 20 (Theorem 20.10: the Legendre transform of a Lagrangian with positive
+  definite fibre Hessians and onto Legendre map).
 -/
 
 public section
@@ -329,6 +344,31 @@ theorem legendreMap_flowOf_hamiltonianVectorField [T2Space M] (t : ℝ) (v : Tan
 end IsHyperregularLagrangian
 
 end Symplectic
+
+section PositiveDefinite
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {L : TangentBundle I M → ℝ}
+
+/-- **A Lagrangian with positive definite fibre Hessians is hyperregular exactly when its Legendre
+map is onto**, on a finite-dimensional manifold. Such a Lagrangian is always regular
+(`TauCeti.isRegularLagrangian_of_fiberHessian_pos`) with injective Legendre map
+(`TauCeti.injective_legendreMap_of_fiberHessian_pos`), but its Legendre map need not be onto:
+`L(q, v) = e^v` on `ℝ` has fibre Hessian `e^v > 0` and misses the covectors `p ≤ 0`
+(`TauCeti.not_isHyperregularLagrangian_exp_snd`). For a smooth such Lagrangian on a boundaryless
+manifold with onto Legendre map, a `C²` curve solves the Euler–Lagrange equations exactly when its
+Legendre lift is an integral curve of the Hamiltonian vector field of `H = E_L ∘ FL⁻¹`
+(`isMIntegralCurve_legendreMap_comp_curveVelocityLift_iff_eulerLagrange` in the namespace
+`TauCeti.IsHyperregularLagrangian`). -/
+theorem isHyperregularLagrangian_iff_surjective_legendreMap [FiniteDimensional ℝ E]
+    (hpos : ∀ (v : TangentBundle I M) (u : TangentSpace I v.proj), u ≠ 0 →
+      0 < fiberHessian L v u u) :
+    IsHyperregularLagrangian L ↔ Function.Surjective (legendreMap L) :=
+  ⟨fun h ↦ h.bijective_legendreMap.2, fun h ↦ ⟨isRegularLagrangian_of_fiberHessian_pos hpos,
+    injective_legendreMap_of_fiberHessian_pos hpos, h⟩⟩
+
+end PositiveDefinite
 
 section Mechanical
 
