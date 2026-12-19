@@ -148,16 +148,6 @@ theorem harmonicOnNhd_rescaledBallGreenCorrector {c : EuclideanSpace ℝ (Fin n)
   funext y
   simp [rescaledBallGreenCorrector_def]
 
-/-- For `x` in the closed ball `closedBall c R` and `y` in the open ball `B(c, R)`,
-`‖x - c‖ ‖y - c‖ < R ^ 2`: the condition under which the corrector of the Green kernel of
-`B(c, R)` is smooth and continuous. -/
-theorem norm_sub_mul_norm_sub_lt_sq {c x y : EuclideanSpace ℝ (Fin n)} {R : ℝ}
-    (hx : x ∈ closedBall c R) (hy : y ∈ ball c R) : ‖x - c‖ * ‖y - c‖ < R ^ 2 := by
-  rw [mem_closedBall, dist_eq_norm] at hx
-  rw [mem_ball, dist_eq_norm] at hy
-  rw [sq]
-  exact mul_lt_mul' hx hy (norm_nonneg _) ((norm_nonneg _).trans_lt hy)
-
 /-- The corrector of the Green kernel of `B(c, R)` is jointly smooth wherever
 `‖x - c‖ ‖y - c‖ ≠ R ^ 2`; this holds when one point lies in the open ball and the other in the
 closed one (`TauCeti.norm_sub_mul_norm_sub_lt_sq`). -/
