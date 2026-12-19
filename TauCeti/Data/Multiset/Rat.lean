@@ -5,25 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Submonoid.BigOperators
+public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Data.Rat.Defs
 
-import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Ring.Rat
-import Mathlib.Tactic.LinearCombination
+import Mathlib.Data.Int.Cast.Lemmas
 
 /-!
-# Sums of multisets of rationals whose denominators divide their multiplicities
+# Sums of multisets whose multiples by the multiplicities lie in a submonoid
 
-A multiset of rationals in which the denominator of each element divides the multiplicity of that
-element has an integral sum. The condition is sharp: the multiset `{1/2}` has sum `1/2`, whereas
-`{1/2, 1/2}` has sum `1`. Such multisets occur as the slope multisets of isocrystals, where
-the sum of the slopes is the degree.
+If `s.count a • a` lies in an additive submonoid `S` for each `a ∈ s`, then the sum of the
+multiset `s` lies in `S`. For multisets of rationals and the submonoid of integers, this says that
+`s.sum` is an integer when each `s.count q * q` is. The hypothesis cannot be dropped: the multiset
+`{1/2}` has sum `1/2`, whereas `{1/2, 1/2}` has sum `1`. Such multisets occur as the slope
+multisets of isocrystals, where the sum of the slopes is the degree.
 
 ## Main results
 
-* `Multiset.exists_sum_eq_intCast_of_den_dvd_count`: if `q.den ∣ s.count q` for every `q ∈ s`,
-  then the sum of the multiset `s` of rationals is an integer.
+* `AddSubmonoid.multiset_sum_mem_of_count_nsmul_mem`: if `s.count a • a ∈ S` for every `a ∈ s`,
+  then `s.sum ∈ S`.
+* `Multiset.exists_sum_eq_intCast_of_count_mul_eq_intCast`: for a multiset `s` of rationals, if
+  each `s.count q * q` is an integer, then `s.sum` is an integer.
 
 ## References
 
@@ -34,23 +38,30 @@ the sum of the slopes is the degree.
 
 public section
 
+open Multiset
+
+namespace AddSubmonoid
+
+/-- **The sum of a multiset lies in an additive submonoid** if each multiple `s.count a • a`
+of an element of `s` by its multiplicity does. -/
+theorem multiset_sum_mem_of_count_nsmul_mem {M : Type*} [AddCommMonoid M] [DecidableEq M]
+    (S : AddSubmonoid M) (s : Multiset M) (h : ∀ a ∈ s, s.count a • a ∈ S) : s.sum ∈ S := by
+  rw [Finset.sum_multiset_count]
+  exact S.sum_mem fun a ha => h a (Multiset.mem_toFinset.mp ha)
+
+end AddSubmonoid
+
 namespace Multiset
 
-/-- **Integrality of the sum of a multiset of rationals whose denominators divide their
-multiplicities**: if `q.den ∣ s.count q` for each `q ∈ s`, then `s.sum` is an integer. -/
-theorem exists_sum_eq_intCast_of_den_dvd_count (s : Multiset ℚ)
-    (h : ∀ q ∈ s, q.den ∣ s.count q) : ∃ z : ℤ, s.sum = z := by
-  have key : ∀ q ∈ s.toFinset, ∃ z : ℤ, s.count q • q = z := by
-    intro q hq
-    obtain ⟨m, hm⟩ := h q (Multiset.mem_toFinset.mp hq)
-    refine ⟨m * q.num, ?_⟩
-    rw [hm]
-    simp only [nsmul_eq_mul, Nat.cast_mul, Int.cast_mul, Int.cast_natCast]
-    linear_combination (m : ℚ) * Rat.den_mul_eq_num q
-  choose! z hz using key
-  refine ⟨∑ q ∈ s.toFinset, z q, ?_⟩
-  rw [Finset.sum_multiset_count, Int.cast_sum]
-  exact Finset.sum_congr rfl hz
+/-- **Integrality of the sum of a multiset of rationals**: if `s.count q * q` is an integer for
+each `q ∈ s`, then `s.sum` is an integer. -/
+theorem exists_sum_eq_intCast_of_count_mul_eq_intCast (s : Multiset ℚ)
+    (h : ∀ q ∈ s, ∃ z : ℤ, (s.count q : ℚ) * q = z) : ∃ z : ℤ, s.sum = z := by
+  obtain ⟨z, hz⟩ := (AddMonoidHom.mrange (Int.castAddHom ℚ)).multiset_sum_mem_of_count_nsmul_mem s
+    fun q hq => by
+      obtain ⟨z, hz⟩ := h q hq
+      exact ⟨z, by simpa [nsmul_eq_mul] using hz.symm⟩
+  exact ⟨z, hz.symm⟩
 
 end Multiset
 
