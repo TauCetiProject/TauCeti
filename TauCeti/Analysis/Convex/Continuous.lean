@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Intrinsic
 import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
 
 /-!
 # Continuity of convex and strongly convex functions
@@ -93,13 +94,10 @@ theorem continuousWithinAt_affineSpan_of_mem_intrinsicInterior
       ((convexOn_toReal hf hbot).continuousOn_intrinsicInterior x hx)).congr
       (fun y hy ↦ (EReal.coe_toReal (intrinsicInterior_subset hy) (hbot y)).symm)
       (EReal.coe_toReal (intrinsicInterior_subset hx) (hbot x)).symm
-  -- Otherwise `f z = ⊥` for some `z`, and every point of the relative interior lies inside a
-  -- segment of the domain starting at `z`, so `f` is `⊥` on the relative interior.
+  -- Otherwise `f z = ⊥` for some `z`, so `f` is `⊥` on the relative interior.
   obtain ⟨z, hz⟩ := not_forall_not.1 hbot
-  have hri (y : E) (hy : y ∈ intrinsicInterior ℝ D) : f y = ⊥ := by
-    obtain ⟨w, hw, a, b, ha, hb, hab, rfl⟩ :=
-      exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hy (y := z) (by simp [D, hz])
-    exact hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hz hw ha hb.le hab
+  have hri (y : E) (hy : y ∈ intrinsicInterior ℝ D) : f y = ⊥ :=
+    hf.apply_eq_bot_of_mem_intrinsicInterior hz hy
   exact continuousWithinAt_const.congr hri (hri x hx)
 
 end Continuity
