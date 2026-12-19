@@ -208,79 +208,12 @@ section Local
 
 variable (e : Trivialization ℂ (π ℂ E)) [e.IsLinear ℝ]
 
-/-- **The local index of a section at a zero which is holomorphic up to a nonvanishing factor.**
-Let `e` be a linear trivialization of a real plane bundle `E` with fibre `ℂ` and `φ` a chart of `M`
-with values in `ℂ`, both defined at `z`. Suppose that near `z` the trivialization `e` reads the
-orientation of every fibre as the orientation `ω` of `ℂ`, and that `φ`, followed by the translation
-taking `φ z` to the origin, carries the local orientation `oM z` to the local orientation of `ℂ`
-selected by `ω`. If the section, read in these coordinates as `y ↦ (e (s (φ⁻¹ y))).2`, agrees near
-`φ z` with `v * σ`, for a function `v` continuous and nonzero at `φ z` and a function `σ` analytic
-at `φ z`, then the local index of `s` at `z` is the order of vanishing of `σ` at `φ z`. Both sides
-are `0` when `s z ≠ 0` and when `z` is a zero which is not isolated. -/
-theorem sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_mul (φ : OpenPartialHomeomorph M ℂ)
-    {z : M} (hze : z ∈ e.baseSet) (hzφ : z ∈ φ.source) {ω : Orientation ℝ ℂ (Fin (1 + 1))}
-    (ho : ∀ᶠ x in 𝓝 z, ∀ hx : x ∈ e.baseSet, e.mapOrientation (Fin (1 + 1)) hx (o x) = ω)
-    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
-          C(φ.source, ℂ)) (S := {⟨z, hzφ⟩}) (T := {0})
-        (by
-          rintro x hx
-          exact Subtype.ext (φ.injOn x.property hzφ (sub_eq_zero.1 hx))) (1 + 1)
-        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzφ⟩
-          (1 + 1)).symm (oM z)).val =
-      (ω.localOrientation hF).val)
-    {v σ : ℂ → ℂ} (hv : ContinuousAt v (φ z)) (hv₀ : v (φ z) ≠ 0) (hσ : AnalyticAt ℂ σ (φ z))
-    (hfac : ∀ᶠ y in 𝓝 (φ z),
-      (e (TotalSpace.mk' ℂ (φ.symm y) (s (φ.symm y)))).2 = v y * σ y) :
-    o.sectionIndex hF oM hs z = analyticOrderNatAt σ (φ z) := by
-  set f : ℂ → ℂ := fun y ↦ (e (TotalSpace.mk' ℂ (φ.symm y) (s (φ.symm y)))).2 with hf
-  have hfφ : ∀ x ∈ φ.source, f (φ x) = (e (TotalSpace.mk' ℂ x (s x))).2 := fun x hx ↦ by
-    simp only [hf]
-    rw [φ.left_inv hx]
-  have hfσ : f (φ z) = v (φ z) * σ (φ z) := hfac.self_of_nhds
-  by_cases hsz : s z = 0
-  swap
-  · -- Away from the zeros both sides vanish.
-    have hf0 : f (φ z) ≠ 0 := by
-      rw [hfφ z hzφ]
-      exact (e.snd_apply_ne_zero_iff ℝ (v := TotalSpace.mk' ℂ z (s z)) hze).2 hsz
-    rw [o.sectionIndex_of_ne_zero hF oM hs hsz, analyticOrderNatAt,
-      analyticOrderAt_eq_zero.2 (Or.inr (right_ne_zero_of_mul (hfσ ▸ hf0)))]
-    rfl
-  -- The common domain `U` of `e` and `φ`, the orientation `oF` of `ℂ` selected by `ω`, and the
-  -- restriction of `φ` to `U`.
-  let U : TopologicalSpace.Opens M := ⟨φ.source ∩ e.baseSet, φ.open_source.inter e.open_baseSet⟩
-  have hz : z ∈ U := ⟨hzφ, hze⟩
-  have hUe : (U : Set M) ⊆ e.baseSet := fun _ hx ↦ hx.2
-  have hUφ : (U : Set M) ⊆ φ.source := fun _ hx ↦ hx.1
-  have hf0 : f (φ z) = 0 := (hfφ z hzφ).trans
-    ((fiberCoord_apply hs e hUe ⟨z, hz⟩).symm.trans ((fiberCoord_eq_zero_iff hs e hUe _).2 hsz))
-  have hσ₀ : σ (φ z) = 0 := (mul_eq_zero.1 (hfσ ▸ hf0)).resolve_left hv₀
-  let oF : HomologicalOrientation ℂ ℂ (1 + 1) :=
-    .ofSimplyConnectedSpace 0 (ω.localOrientation hF)
-  have hoF : oF 0 = ω.localOrientation hF :=
-    HomologicalOrientation.ofSimplyConnectedSpace_apply_self _ _
-  let W : TopologicalSpace.Opens M := ⟨φ.source, φ.open_source⟩
-  have hj : IsOpenEmbedding (fun x : U ↦ φ x) := φ.isOpenEmbedding_restrict.comp
-    ((IsOpenEmbedding.of_comp_iff (fun x : U ↦ (⟨x.val, hUφ x.property⟩ : W)) W.isOpenEmbedding').1
-      U.isOpenEmbedding')
-  -- The orientation of `U` pulled back from `oF` along `φ` agrees at `z` with the one restricted
-  -- from `oM`.
-  have horient := HomologicalOrientation.comap_apply_eq_of_localHomologyMap_chart_sub oF hF oM φ U
-    hz hUφ (hoF ▸ hφ) hj
-  rw [o.sectionIndex_eq_localIndex_fiberCoord hF oM hs e U hz hsz hUe ho oF hoF,
-    HomologicalOrientation.localIndex_eq_localIndex_of_apply_eq _ oF _ horient.symm
-      (p' := oF.comap IsOpenEmbedding.id) (by rw [HomologicalOrientation.comap_id])]
-  exact HomologicalOrientation.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul oF hj
-    IsOpenEmbedding.id (f := fiberCoord hs e hUe) (φ := f)
-    (.of_forall fun x ↦ (hfφ x.val (hUφ x.property)).trans (fiberCoord_apply hs e hUe x).symm)
-    hv hv₀ hσ hσ₀ hfac
-
 omit [FiberBundle ℂ E] [VectorBundle ℝ ℂ E] in
 /-- **The local index of a section at a zero which is holomorphic up to a nonvanishing factor, for
-any model fibre.** This is `TauCeti.VectorBundleOrientation.`
-`sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_mul` for a real plane bundle `E'` with model
-fibre `F`, read in a linear trivialization `e'` through a linear equivalence `L : ℂ ≃ F`: if `e'`
+any model fibre.** Let `e'` be a linear trivialization of a real plane bundle `E'` with model fibre
+`F`, `L : ℂ ≃ F` a linear equivalence and `φ` a chart of `M` with values in `ℂ`, both defined at
+`z`. Suppose that `φ`, followed by the translation taking `φ z` to the origin, carries the local
+orientation `oM z` to the local orientation of `ℂ` selected by an orientation `ω` of `ℂ`. If `e'`
 reads the orientations of the fibres near `z` as the transport `L ω` of the orientation `ω` of `ℂ`
 selected by the chart `φ`, and the section, read as `y ↦ L⁻¹ (e' (s (φ⁻¹ y)))`, agrees near `φ z`
 with `v * σ`, for `v` continuous and nonzero at `φ z` and `σ` analytic at `φ z`, then the local
@@ -356,6 +289,41 @@ theorem sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_apply_mul {F : Type}
       simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, fiberCoord_apply hs' e' hUe x]
       rfl))
     hv hv₀ hσ hσ₀ hfac'
+
+/-- **The local index of a section at a zero which is holomorphic up to a nonvanishing factor.**
+Let `e` be a linear trivialization of a real plane bundle `E` with fibre `ℂ` and `φ` a chart of `M`
+with values in `ℂ`, both defined at `z`. Suppose that near `z` the trivialization `e` reads the
+orientation of every fibre as the orientation `ω` of `ℂ`, and that `φ`, followed by the translation
+taking `φ z` to the origin, carries the local orientation `oM z` to the local orientation of `ℂ`
+selected by `ω`. If the section, read in these coordinates as `y ↦ (e (s (φ⁻¹ y))).2`, agrees near
+`φ z` with `v * σ`, for a function `v` continuous and nonzero at `φ z` and a function `σ` analytic
+at `φ z`, then the local index of `s` at `z` is the order of vanishing of `σ` at `φ z`. Both sides
+are `0` when `s z ≠ 0` and when `z` is a zero which is not isolated. This is
+`TauCeti.VectorBundleOrientation.sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_apply_mul` for
+the model fibre `ℂ` and the identity of `ℂ`. -/
+theorem sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_mul (φ : OpenPartialHomeomorph M ℂ)
+    {z : M} (hze : z ∈ e.baseSet) (hzφ : z ∈ φ.source) {ω : Orientation ℝ ℂ (Fin (1 + 1))}
+    (ho : ∀ᶠ x in 𝓝 z, ∀ hx : x ∈ e.baseSet, e.mapOrientation (Fin (1 + 1)) hx (o x) = ω)
+    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+          C(φ.source, ℂ)) (S := {⟨z, hzφ⟩}) (T := {0})
+        (by
+          rintro x hx
+          exact Subtype.ext (φ.injOn x.property hzφ (sub_eq_zero.1 hx))) (1 + 1)
+        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzφ⟩
+          (1 + 1)).symm (oM z)).val =
+      (ω.localOrientation hF).val)
+    {v σ : ℂ → ℂ} (hv : ContinuousAt v (φ z)) (hv₀ : v (φ z) ≠ 0) (hσ : AnalyticAt ℂ σ (φ z))
+    (hfac : ∀ᶠ y in 𝓝 (φ z),
+      (e (TotalSpace.mk' ℂ (φ.symm y) (s (φ.symm y)))).2 = v y * σ y) :
+    o.sectionIndex hF oM hs z = analyticOrderNatAt σ (φ z) := by
+  -- The identity of `ℂ`, as a continuous linear equivalence, has the identity as its underlying
+  -- linear equivalence.
+  have hL : (ContinuousLinearEquiv.refl ℝ ℂ).toLinearEquiv = LinearEquiv.refl ℝ ℂ := rfl
+  refine sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_apply_mul hF oM o hF hs e (.refl ℝ ℂ)
+    φ hze hzφ ?_ hφ hv hv₀ hσ ?_
+  · simpa only [hL, Orientation.map_refl, Equiv.refl_apply] using ho
+  · simpa only [ContinuousLinearEquiv.refl_apply] using hfac
 
 /-- **The local index of a section at a holomorphic zero is its order.** Let `e` be a linear
 trivialization of a real plane bundle `E` with fibre `ℂ` and `φ` a chart of `M` with values in

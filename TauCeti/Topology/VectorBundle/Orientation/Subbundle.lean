@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.Subbundle
+import TauCeti.LinearAlgebra.Orientation.Basis
 
 /-!
 # Orientations read in the trivialization of a local frame
@@ -28,18 +29,6 @@ public section
 noncomputable section
 
 open Bundle
-
-/-- A basis, read in its own coordinates, carries its orientation to the orientation of the
-standard basis of the coordinate space. -/
-theorem Module.Basis.orientation_map_equivFun {R M ι : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
-    (b : Basis ι R M) :
-    b.orientation.map ι b.equivFun = (Pi.basisFun R ι).orientation := by
-  rw [← b.orientation_map]
-  congr 1
-  refine Basis.eq_of_apply_eq fun i ↦ ?_
-  ext j
-  simp [Pi.single_apply, eq_comm]
 
 namespace TauCeti
 

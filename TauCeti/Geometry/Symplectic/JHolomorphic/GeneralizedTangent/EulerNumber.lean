@@ -9,15 +9,13 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.Holomorphic
 public import TauCeti.Topology.VectorBundle.Orientation.Subbundle
 public import TauCeti.Geometry.Symplectic.Orientation
-public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
-public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
+public import TauCeti.Geometry.Manifold.Complex.EulerClass
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Pullback
-import TauCeti.Geometry.Manifold.Complex.EulerClass
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.EulerClass
+import TauCeti.LinearAlgebra.Orientation.Basis
 import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.Comparison
 
 /-!
@@ -27,16 +25,20 @@ Let `u : S → N` be a nonconstant smooth pseudoholomorphic curve from a compact
 surface to a manifold with a smooth almost complex structure `J`. Its generalized tangent bundle
 `T_u` (`TauCeti.generalizedTangentSpace`) is the complex line subbundle of `u*TN` which is `im du`
 at the regular points and the range of the leading value of `du` at the critical points. This file
-computes its first Chern number (Wendl, §3.3; Ivashkovich–Shevchishin, §1):
+computes the Euler number of `T_u` for its complex orientation, the orientation given by `J`
+(Wendl, §3.3; Ivashkovich–Shevchishin, §1):
 
-`c₁(T_u)[S] = χ(S) + Z(du)`
+`e(T_u)[S] = χ(S) + Z(du)`
 
 (`TauCeti.evalFundamentalClass_eulerClass_generalizedTangentOrientation`), where `Z(du)` is the
-total order of the critical points of `u` (`TauCeti.totalCriticalPointOrder`). This is the degree
-of `T_u` that enters the index `ind D_u^T = χ(S) + 2 c₁(T_u)[S]` of the tangential Cauchy–Riemann
-operator, and through `c₁(u*TN) = c₁(T_u) + c₁(N_u)` the index `D(u) - 2 Z(du)` of the normal
-Cauchy–Riemann operator of a curve with critical points, the dimension count behind the generic
-regularity of simple curves.
+total order of the critical points of `u` (`TauCeti.totalCriticalPointOrder`). For a complex line
+bundle the first Chern class is the Euler class of the complex orientation
+(`TauCeti.lineFirstChernClass`), so this is the first Chern number `c₁(T_u)[S]`. Here `T_u` is not
+given the structure of a complex vector bundle: it is a real plane bundle with the complex
+orientation, which is all the Euler class depends on. This is the degree of `T_u` that enters the
+index `ind D_u^T = χ(S) + 2 c₁(T_u)[S]` of the tangential Cauchy–Riemann operator, and through
+`c₁(u*TN) = c₁(T_u) + c₁(N_u)` the index `D(u) - 2 Z(du)` of the normal Cauchy–Riemann operator of
+a curve with critical points, the dimension count behind the generic regularity of simple curves.
 
 **The bundle and its orientation.** With the topology of a subbundle of `u*TN` and the atlas of
 its smooth local frames (`TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`),
@@ -65,28 +67,27 @@ local indices of `du (s)` are
   (`TauCeti.sectionIndex_generalizedTangentSection_of_criticalPointOrder_eq_zero`): near it `du` is
   a complex linear isomorphism `TS ≅ T_u`;
 * at a critical point, where `s` does not vanish, the order `k = ord(du; z)`
-  (`TauCeti.sectionIndex_generalizedTangentSection_of_ne_zero`): its coordinate is `(y - a) ^ k`
-  times a nonvanishing function.
+  (`TauCeti.sectionIndex_generalizedTangentSection_eq_criticalPointOrder`): its coordinate is
+  `(y - a) ^ k` times a nonvanishing function.
 
 Summing the local indices (`TauCeti.VectorBundleOrientation.`
 `evalFundamentalClass_eulerClass_eq_sum_sectionIndex`), the indices of `s` add up to
-`e(TS)[S] = χ(S)` and the orders to `Z(du)`.
+`e(TS)[S] = χ(S)` (`TauCeti.evalFundamentalClass_eulerClass_riemannSurfaceTangentOrientation`) and
+the orders to `Z(du)`.
 
 ## Main definitions
 
 * `TauCeti.generalizedTangentAlmostComplexStructure`: the restriction of `J` to a fibre of `T_u`.
 * `TauCeti.generalizedTangentOrientation`: the complex orientation of `T_u`.
 * `TauCeti.generalizedTangentSection`: the section `x ↦ du_x (s x)` of `T_u`.
-* `TauCeti.riemannSurfaceTangentOrientation`: the canonical orientation of the real tangent bundle
-  of a Riemann surface, indexed by `Fin 2`.
 
 ## Main results
 
 * `TauCeti.evalFundamentalClass_eulerClass_generalizedTangentOrientation`:
-  `c₁(T_u)[S] = χ(S) + Z(du)`.
+  `e(T_u)[S] = χ(S) + Z(du)`, the first Chern number of `T_u`.
 * `TauCeti.mfderiv_apply_mem_generalizedTangentSpace`: `du` takes values in `T_u`.
-* `TauCeti.sectionIndex_generalizedTangentSection_of_ne_zero`: at a critical point the local index
-  of `du (s)` is the order of the critical point.
+* `TauCeti.sectionIndex_generalizedTangentSection_eq_criticalPointOrder`: at a critical point the
+  local index of `du (s)` is the order of the critical point.
 
 ## References
 
@@ -110,40 +111,6 @@ variable {S : Type} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(�
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {N : Type*} [TopologicalSpace N]
   [ChartedSpace H N] [IsManifold I ∞ N] {J : SmoothAlmostComplexStructure I N}
 
-
-section RiemannSurface
-
-variable (S) in
-/-- The canonical orientation of the tangent bundle of the Riemann surface `S`, as a real plane
-bundle, indexed by `Fin 2`. -/
-abbrev riemannSurfaceTangentOrientation :
-    VectorBundleOrientation ℂ (TangentSpace 𝓘(ℝ, ℂ) : S → Type) (Fin (1 + 1)) :=
-  ((complexManifoldOrientation ℂ S).reindex
-    (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))
-    ).toVectorBundleOrientation
-
-/-- The tangent trivialization at `z` reads the canonical orientation of `S` at `z` as the
-standard orientation of `ℂ`. -/
-theorem mapOrientation_trivializationAt_riemannSurfaceTangentOrientation_self (z : S) :
-    (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) z).mapOrientation (Fin (1 + 1))
-        (FiberBundle.mem_baseSet_trivializationAt' z) (riemannSurfaceTangentOrientation S z) =
-      Complex.orientation := by
-  set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) z
-  have hz : z ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' z
-  -- At its own base point the tangent trivialization is the identity of `ℂ`.
-  have hL : e.linearEquivAt ℝ z hz = LinearEquiv.refl ℝ ℂ := by
-    ext v
-    rw [e.linearEquivAt_apply, ← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hz,
-      Manifold.continuousLinearMapAt_trivializationAt_self]
-    rfl
-  rw [Trivialization.mapOrientation_apply, hL]
-  erw [Orientation.map_refl]
-  rw [Manifold.Orientation.toVectorBundleOrientation_apply,
-    orientationAt_reindex_complexManifoldOrientation_complex]
-  rfl
-
-end RiemannSurface
-
 section Frame
 
 variable {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} {x₀ : S} {k : ℕ} {r : ℝ} {F : ℂ → ℂ →L[ℝ] E}
@@ -152,7 +119,8 @@ variable {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} {x₀ : S} {k : ℕ} {r : ℝ}
 the derivative of `u` at a point `x` of the chart at `x₀`, with chart image `z` in the ball, sends a
 tangent vector with coordinate `w` in the tangent trivialization at `x₀` to `F z ((z - a) ^ k w)`,
 `a` the chart image of `x₀`. -/
-theorem trivializationAt_mfderiv_snd_eq (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+theorem trivializationAt_mfderiv_snd_eq_leadingFactor_apply
+    (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
       u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
     (hfac : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
       fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u) z =
@@ -164,10 +132,9 @@ theorem trivializationAt_mfderiv_snd_eq (hs : ∀ z ∈ ball (extChartAt 𝓘(�
       F (extChartAt 𝓘(ℝ, ℂ) x₀ x)
         ((extChartAt 𝓘(ℝ, ℂ) x₀ x - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k *
           (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) x₀ ⟨x, w⟩).2) := by
-  have hux : u x ∈ (extChartAt I (u x₀)).source := by
-    have h := hs _ hx.2
-    rwa [(extChartAt 𝓘(ℝ, ℂ) x₀).left_inv hx.1] at h
-  have hux' : u x ∈ (chartAt H (u x₀)).source := by rwa [← extChartAt_source I]
+  have hux' : u x ∈ (chartAt H (u x₀)).source := by
+    rw [← extChartAt_source I]
+    exact apply_mem_extChartAt_source_of_mem_ball hs hx
   have hmd : MDifferentiableAt 𝓘(ℝ, ℂ) I u x := (u.contMDiff x).mdifferentiableAt (by simp)
   -- The coordinate expression of `u` in the charts at `x₀` and `u x₀` is differentiable at the
   -- chart image of `x`.
@@ -191,11 +158,8 @@ theorem apply_generalizedTangentFrame_zero (hs : ∀ z ∈ ball (extChartAt 𝓘
       extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) :
     J (u x) (generalizedTangentFrame u x₀ F 0 x) = generalizedTangentFrame u x₀ F 1 x := by
   set τ := trivializationAt E (TangentSpace I) (u x₀)
-  have hux : u x ∈ (extChartAt I (u x₀)).source := by
-    have h := hs _ hx.2
-    rwa [(extChartAt 𝓘(ℝ, ℂ) x₀).left_inv hx.1] at h
-  have hτ : u x ∈ τ.baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
+  have hux : u x ∈ (extChartAt I (u x₀)).source := apply_mem_extChartAt_source_of_mem_ball hs hx
+  have hτ : u x ∈ τ.baseSet := apply_mem_trivializationAt_baseSet_of_mem_ball hs hx
   have hg : writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u (extChartAt 𝓘(ℝ, ℂ) x₀ x) =
       extChartAt I (u x₀) (u x) := by
     simp only [writtenInExtChartAt, Function.comp_apply]
@@ -224,11 +188,7 @@ theorem mfderiv_apply_eq_sum_generalizedTangentFrame (hs : ∀ z ∈ ball (extCh
           (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) x₀ ⟨x, w⟩).2) i •
         generalizedTangentFrame u x₀ F i x := by
   set τ := trivializationAt E (TangentSpace I) (u x₀)
-  have hux : u x ∈ (extChartAt I (u x₀)).source := by
-    have h := hs _ hx.2
-    rwa [(extChartAt 𝓘(ℝ, ℂ) x₀).left_inv hx.1] at h
-  have hτ : u x ∈ τ.baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
+  have hτ : u x ∈ τ.baseSet := apply_mem_trivializationAt_baseSet_of_mem_ball hs hx
   set c := Complex.basisOneI.equivFun
     ((extChartAt 𝓘(ℝ, ℂ) x₀ x - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k *
       (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ)) x₀ ⟨x, w⟩).2)
@@ -241,7 +201,7 @@ theorem mfderiv_apply_eq_sum_generalizedTangentFrame (hs : ∀ z ∈ ball (extCh
           (∑ i, c i • Complex.basisOneI i)) := by
       simp only [map_sum, map_smul]
     rw [h, Complex.basisOneI.sum_equivFun, τ.symmL_apply (R := ℝ) hτ,
-      ← trivializationAt_mfderiv_snd_eq hs hfac hx, τ.symm_apply_apply_mk hτ]
+      ← trivializationAt_mfderiv_snd_eq_leadingFactor_apply hs hfac hx, τ.symm_apply_apply_mk hτ]
   rw [← key]
   simp only [generalizedTangentFrame_apply, τ.symmL_apply (R := ℝ) hτ]
   -- The two sums are the same sum, formed in `TangentSpace I (u x)` and in the pullback fibre.
@@ -258,17 +218,10 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [PreconnectedSpace S]
 /-- The almost complex structure on the fibre at `x` of the generalized tangent bundle of a
 nonconstant smooth pseudoholomorphic curve: the restriction of `J (u x)`, which preserves it. -/
 def generalizedTangentAlmostComplexStructure (x : S) :
-    AlmostComplexStructure (generalizedTangentSubbundle I u x) where
-  toLinearMap :=
-    { toFun w := ⟨J (u x) (w : (u *ᵖ (TangentSpace I)) x),
-        toEndomorphism_apply_mem_generalizedTangentSpace u.contMDiff hJu hne w.property⟩
-      map_add' v w := Subtype.ext (map_add (J.toEndomorphism (u x))
-        (v.val : TangentSpace I (u x)) (w.val : TangentSpace I (u x)))
-      map_smul' c v := Subtype.ext (map_smul (J.toEndomorphism (u x)) c
-        (v.val : TangentSpace I (u x))) }
-  square_neg := LinearMap.ext fun w ↦ Subtype.ext <| by
-    have h := congr($(J.square_neg (u x)) (w : (u *ᵖ (TangentSpace I)) x))
-    exact h
+    AlmostComplexStructure (generalizedTangentSubbundle I u x) :=
+  (J.almostComplexStructureAt (u x)).restrict (generalizedTangentSpace I u x) fun _ hw ↦ by
+    rw [J.almostComplexStructureAt_apply]
+    exact toEndomorphism_apply_mem_generalizedTangentSpace u.contMDiff hJu hne hw
 
 /-- The almost complex structure of a fibre of the generalized tangent bundle is `J (u x)`. -/
 @[simp]
@@ -276,7 +229,8 @@ theorem coe_generalizedTangentAlmostComplexStructure_apply (x : S)
     (w : generalizedTangentSubbundle I u x) :
     (generalizedTangentAlmostComplexStructure hJu hne x w : (u *ᵖ (TangentSpace I)) x) =
       J (u x) (w : (u *ᵖ (TangentSpace I)) x) :=
-  (rfl)
+  ((J.almostComplexStructureAt (u x)).coe_restrict_apply _ _ w).trans
+    (J.almostComplexStructureAt_apply (u x) _)
 
 /-- The complex orientation of the fibre at `x` of the generalized tangent bundle: the orientation
 in which the bases `(w, J w)` are positive. -/
@@ -285,6 +239,16 @@ def generalizedTangentFiberOrientation (x : S) :
   haveI : FiniteDimensional ℝ ((u *ᵖ (TangentSpace I)) x) := inferInstanceAs (FiniteDimensional ℝ E)
   (generalizedTangentAlmostComplexStructure hJu hne x).orientation
     (finrank_generalizedTangentSpace u.contMDiff hJu hne x)
+
+/-- The complex orientation of a fibre of the generalized tangent bundle is the complex orientation
+of the restriction of `J` to it. -/
+theorem generalizedTangentFiberOrientation_def (x : S) :
+    haveI : FiniteDimensional ℝ ((u *ᵖ (TangentSpace I)) x) :=
+      inferInstanceAs (FiniteDimensional ℝ E)
+    generalizedTangentFiberOrientation hJu hne x =
+      (generalizedTangentAlmostComplexStructure hJu hne x).orientation
+        (finrank_generalizedTangentSpace u.contMDiff hJu hne x) :=
+  (rfl)
 
 variable {x₀ : S} {k : ℕ} {r : ℝ} {F : ℂ → ℂ →L[ℝ] E}
 
@@ -317,6 +281,33 @@ theorem generalizedTangentFiberOrientation_eq_orientation (hr : 0 < r)
   exact (IsSubbundleFrameOn.coe_basis _ hx 1).trans ((apply_generalizedTangentFrame_zero hs hJF
     hx).symm.trans (congrArg (fun v ↦ J (u x) v) (IsSubbundleFrameOn.coe_basis _ hx 0).symm))
 
+include hJu hne in
+/-- The trivialization of the leading factor frame reads the complex orientation of each fibre of
+the generalized tangent bundle over its domain as the standard orientation of `Fin 2 → ℝ`. -/
+theorem mapOrientation_trivialization_generalizedTangentFiberOrientation (hr : 0 < r)
+    (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
+    (hF : ContDiffOn ℝ ∞ F (ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r))
+    (hinj : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r, Injective (F z))
+    (hJF : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      J.inChart (u x₀) (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u z) ∘L F z =
+        F z ∘L lsmul ℝ ℂ Complex.I)
+    (hfac : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u) z =
+        F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k))
+    (hU : IsOpen ((extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+      extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r))
+    {x : S} (hx : x ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+      extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) :
+    letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+    ((isSubbundleFrameOn_generalizedTangentFrame hr hs hF hinj hfac).1.trivialization hU
+        ).mapOrientation (Fin 2) (by rwa [IsSubbundleFrameOn.trivialization_baseSet])
+        (generalizedTangentFiberOrientation hJu hne x) =
+      (Pi.basisFun ℝ (Fin 2)).orientation := by
+  rw [generalizedTangentFiberOrientation_eq_orientation hJu hne hr hs hF hinj hJF hfac hx]
+  exact (isSubbundleFrameOn_generalizedTangentFrame hr hs hF hinj hfac).1
+    |>.mapOrientation_trivialization_basis_orientation hU hx
+
 /-- **The complex orientation of the generalized tangent bundle.** The generalized tangent bundle
 of a nonconstant smooth pseudoholomorphic curve, with the topology of a subbundle of `u*TN` and
 the atlas of its smooth local frames, is oriented by the complex orientations of its fibres, in
@@ -343,14 +334,10 @@ def generalizedTangentOrientation :
           extChartAt 𝓘(ℝ, ℂ) b ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) b b) r :=
         ⟨mem_extChartAt_source b, mem_ball_self hr⟩
       have hY := (isSubbundleFrameOn_generalizedTangentFrame hr hs hF hinj hfac).1
-      have hread : ∀ x (hx : x ∈ (extChartAt 𝓘(ℝ, ℂ) b).source ∩
-          extChartAt 𝓘(ℝ, ℂ) b ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) b b) r),
-          (hY.trivialization hU).mapOrientation (Fin 2)
-            (by rwa [IsSubbundleFrameOn.trivialization_baseSet])
-            (generalizedTangentFiberOrientation hJu hne x) = (Pi.basisFun ℝ (Fin 2)).orientation :=
-        fun x hx ↦ by
-          rw [generalizedTangentFiberOrientation_eq_orientation hJu hne hr hs hF hinj hJF hfac hx]
-          exact hY.mapOrientation_trivialization_basis_orientation hU hx
+      have hread := fun x (hx : x ∈ (extChartAt 𝓘(ℝ, ℂ) b).source ∩
+          extChartAt 𝓘(ℝ, ℂ) b ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) b b) r) ↦
+        mapOrientation_trivialization_generalizedTangentFiberOrientation hJu hne hr hs hF hinj hJF
+          hfac hU hx
       refine (hY.trivialization hU).eventually_mapOrientation_eq_of_eventually (by simp) _
         (by rwa [IsSubbundleFrameOn.trivialization_baseSet])
         (FiberBundle.mem_baseSet_trivializationAt' b) ?_
@@ -442,10 +429,12 @@ theorem generalizedTangentSection_eq_zero_iff (s : ∀ x : S, TangentSpace 𝓘(
   by_cases hc : criticalPointOrder I u x = 0
   · have hinj := (criticalPointOrder_eq_zero_iff u.contMDiff hJu hne x).1 hc
     simp only [hc, ne_eq, not_true_eq_false, or_false]
-    exact ⟨fun h ↦ hinj (h.trans (map_zero _).symm), fun h ↦ by rw [h, map_zero]; rfl⟩
+    -- The zero of the pullback fibre at `x` is the zero of `TangentSpace I (u x)`.
+    exact ⟨fun h ↦ hinj (h.trans (map_zero _).symm), fun h ↦ by rw [h]; exact map_zero _⟩
   · have h0 := (criticalPointOrder_pos_iff u.contMDiff hJu hne x).1 (Nat.pos_of_ne_zero hc)
     simp only [hc, ne_eq, not_false_eq_true, or_true, iff_true, h0]
-    rfl
+    -- The zero of the pullback fibre at `x` is the zero of `TangentSpace I (u x)`.
+    exact zero_apply _
 
 variable [T2Space S]
 
@@ -497,14 +486,14 @@ theorem sectionIndex_generalizedTangentSection_of_criticalPointOrder_eq_zero
   · exact (hW x hx.1.2 hx.2).trans
       (mapOrientation_trivializationAt_riemannSurfaceTangentOrientation_self z)
   · rw [LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, Complex.orientation,
-      Module.Basis.orientation_map_equivFun, generalizedTangentOrientation_apply,
-      generalizedTangentFiberOrientation_eq_orientation hJu hne hr hsu hF hinj hJF hfac hx.1.1]
-    exact hY.mapOrientation_trivialization_basis_orientation hU₀ hx.1.1
+      Module.Basis.orientation_map_equivFun, generalizedTangentOrientation_apply]
+    exact mapOrientation_trivialization_generalizedTangentFiberOrientation hJu hne hr hsu hF hinj
+      hJF hfac hU₀ hx.1.1
   · rw [IsSubbundleFrameOn.trivialization_apply _ _ (p := TotalSpace.mk' (Fin 2 → ℝ) x _) hx.1.1]
-    simp only
+    -- Reduce the projection of the pair and the fibre of the point of the total space.
+    dsimp only
     rw [basis_equivFun_generalizedTangentSection hJu hne hr hsu hF hinj hfac hx.1.1, pow_zero,
-      one_mul]
-    rfl
+      one_mul, LinearEquiv.coe_toContinuousLinearEquiv']
 
 omit [T2Space S] in
 include hJu hne in
@@ -542,17 +531,17 @@ theorem eventually_trivialization_generalizedTangentSection_snd_eq (hr : 0 < r)
       simp only [mem_preimage, hext, φ.right_inv hyφ]; exact hyr⟩
   rw [IsSubbundleFrameOn.trivialization_apply _ _
     (p := TotalSpace.mk' (Fin 2 → ℝ) (φ.symm y) _) hx]
-  simp only
+  -- Reduce the projection of the pair and the fibre of the point of the total space.
+  dsimp only
   rw [basis_equivFun_generalizedTangentSection hJu hne hr hs hF hinj hfac hx, hext, hext,
-    φ.right_inv hyφ, mul_comm]
-  rfl
+    φ.right_inv hyφ, mul_comm, Pi.pow_apply, LinearEquiv.coe_toContinuousLinearEquiv']
 
 include hJu hne in
 /-- **The local index of `du (s)` at a critical point.** At a critical point `z` of `u` where the
 continuous vector field `s` does not vanish, the section `du (s)` of the generalized tangent bundle
 has local index the order `ord(du; z)` of the critical point: in the leading factor frame its
 coordinate is `(w - a) ^ k` times the nonvanishing coordinate of `s`. -/
-theorem sectionIndex_generalizedTangentSection_of_ne_zero
+theorem sectionIndex_generalizedTangentSection_eq_criticalPointOrder
     {s : ∀ x : S, TangentSpace 𝓘(ℝ, ℂ) x}
     (hs : Continuous fun x ↦ (⟨x, s x⟩ : TangentBundle 𝓘(ℝ, ℂ) S)) {z : S} (hsz : s z ≠ 0) :
     letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
@@ -587,7 +576,7 @@ theorem sectionIndex_generalizedTangentSection_of_ne_zero
       hs.continuousAt.comp (φ.continuousAt_symm (φ.map_source hzφ))
     exact h₁.comp_of_eq h₂ (by rw [φ.left_inv hzφ])
   have hv₀ : v (φ z) ≠ 0 := by
-    change (e₁ ⟨φ.symm (φ z), s (φ.symm (φ z))⟩).2 ≠ 0
+    simp only [v]
     rw [φ.left_inv hzφ]
     exact (e₁.snd_apply_ne_zero_iff ℝ (v := TotalSpace.mk' ℂ z (s z))
       (FiberBundle.mem_baseSet_trivializationAt' z)).2 hsz
@@ -600,9 +589,9 @@ theorem sectionIndex_generalizedTangentSection_of_ne_zero
     (by
       filter_upwards [hU₀.mem_nhds hzU₀] with x hx hx'
       rw [LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, Complex.orientation,
-        Module.Basis.orientation_map_equivFun, generalizedTangentOrientation_apply,
-        generalizedTangentFiberOrientation_eq_orientation hJu hne hr hsu hF hinj hJF hfac hx]
-      exact hY.mapOrientation_trivialization_basis_orientation hU₀ hx)
+        Module.Basis.orientation_map_equivFun, generalizedTangentOrientation_apply]
+      exact mapOrientation_trivialization_generalizedTangentFiberOrientation hJu hne hr hsu hF
+        hinj hJF hfac hU₀ hx)
     (localHomologyMap_complexHomologicalOrientation_of_mem_maximalAtlas
       (IsManifold.chart_mem_maximalAtlas (n := 1) z) hzφ)
     hv hv₀ (σ := (fun y ↦ y - φ z) ^ k) ((analyticAt_id.sub analyticAt_const).pow k)
@@ -615,9 +604,11 @@ variable [CompactSpace S]
 include hJu hne in
 /-- **The Euler number of the generalized tangent bundle.** For a nonconstant smooth
 pseudoholomorphic curve `u : S → N` on a compact connected Riemann surface, the Euler class of the
-generalized tangent bundle `T_u`, oriented by `J`, evaluated on the fundamental class of `S`, is
-the Euler characteristic of `S` plus the total order `Z(du)` of the critical points of `u`:
-`c₁(T_u)[S] = χ(S) + Z(du)`. -/
+generalized tangent bundle `T_u`, a real plane bundle with the complex orientation given by `J`,
+evaluated on the fundamental class of `S`, is the Euler characteristic of `S` plus the total order
+`Z(du)` of the critical points of `u`: `e(T_u)[S] = χ(S) + Z(du)`. Since the first Chern class of
+a complex line bundle is the Euler class of its complex orientation (`TauCeti.lineFirstChernClass`),
+this is the first Chern number `c₁(T_u)[S]`. -/
 theorem evalFundamentalClass_eulerClass_generalizedTangentOrientation :
     letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
     letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
@@ -653,13 +644,7 @@ theorem evalFundamentalClass_eulerClass_generalizedTangentOrientation :
   have hdisj : Disjoint hsZ.toFinset hC.toFinset :=
     Finset.disjoint_left.2 fun x hx hx' ↦ hsC x (hC.mem_toFinset.1 hx') (hsZ.mem_toFinset.1 hx)
   -- The Euler number of the tangent bundle is the Euler characteristic.
-  have hχ : ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
-      ((riemannSurfaceTangentOrientation S).eulerClass Complex.finrank_real_complex)).down =
-      eulerChar S := by
-    rw [complexHomologicalOrientation_def]
-    exact Manifold.Orientation.evalFundamentalClass_eulerClass_eq_eulerChar
-      Complex.finrank_real_complex _
+  have hχ := evalFundamentalClass_eulerClass_riemannSurfaceTangentOrientation (M := S)
   rw [(riemannSurfaceTangentOrientation S).evalFundamentalClass_eulerClass_eq_sum_sectionIndex
     Complex.finrank_real_complex (complexHomologicalOrientation S) hscont
     Complex.finrank_real_complex hsZ] at hχ
@@ -670,7 +655,7 @@ theorem evalFundamentalClass_eulerClass_generalizedTangentOrientation :
     exact sectionIndex_generalizedTangentSection_of_criticalPointOrder_eq_zero hJu hne hscont
       (by_contra fun h ↦ hsC z h (hsZ.mem_toFinset.1 hz))
   · exact Finset.sum_congr rfl fun z hz ↦
-      sectionIndex_generalizedTangentSection_of_ne_zero hJu hne hscont
+      sectionIndex_generalizedTangentSection_eq_criticalPointOrder hJu hne hscont
         (hsC z (hC.mem_toFinset.1 hz))
 
 end Bundle
