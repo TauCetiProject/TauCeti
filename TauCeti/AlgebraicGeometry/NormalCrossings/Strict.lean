@@ -110,6 +110,21 @@ def divisor : X.IdealSheafData :=
 theorem stratum_def (J : Finset C.ι) : C.stratum J = ⨆ j ∈ J, C.comp j :=
   (rfl)
 
+/-- Each component indexed by a stratum contributes to its defining ideal. -/
+theorem comp_le_stratum {J : Finset C.ι} {i : C.ι} (hi : i ∈ J) : C.comp i ≤ C.stratum J :=
+  stratum_def C _ ▸ le_biSup C.comp hi
+
+/-- A stratum indexed by an embedding is defined by the supremum of its component ideals. -/
+theorem stratum_univ_map {I : Type*} [Fintype I] (a : I ↪ C.ι) :
+    C.stratum (Finset.univ.map a) = ⨆ k, C.comp (a k) := by
+  rw [stratum_def, ← Finset.sup_eq_iSup, Finset.sup_map, Finset.sup_univ_eq_iSup]
+  rfl
+
+/-- Each component `C.comp (a k)` lies in the stratum indexed by the image of `a`. -/
+lemma comp_le_stratum_map {I : Type*} [Fintype I] (a : I ↪ C.ι) (k : I) :
+    C.comp (a k) ≤ C.stratum (Finset.univ.map a) :=
+  C.comp_le_stratum (Finset.mem_map_of_mem a (Finset.mem_univ k))
+
 theorem divisor_def : C.divisor = ∏ i, C.comp i :=
   (rfl)
 
