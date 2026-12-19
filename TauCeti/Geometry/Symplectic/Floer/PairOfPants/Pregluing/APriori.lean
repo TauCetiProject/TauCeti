@@ -86,47 +86,6 @@ open Filter Set Function MeasureTheory Real TauCeti.ThricePuncturedSphere
 
 namespace TauCeti
 
-/-- **One choice of constants for the neck, beyond it and on the ends.** Bounds
-`f_k(s, t) ≤ C_A e^{-κ_A (R_k - |s - R_k|)}` on the neck `|s - R_k| ≤ R_k - ρ_A` and
-`g_k(s, t) ≤ C_A e^{-κ_A (s - 2 R_k)}` for `s ≥ 2 R_k + ρ_A`, together with bounds
-`h_{r,k}(s, t) ≤ C_B e^{-κ_B s}` for `s ≥ ρ_B` on every end `r ∈ E`, all hold with the constant
-`max (max C_A C_B) 0`, the slower rate `min κ_A κ_B` and the larger height `max ρ_A ρ_B`. This
-merges the neck bounds of an end that breaks with the bounds on the ends that do not. -/
-theorem exists_pos_eventually_le_mul_exp_of_neck_of_ends {ι α : Type*} {l : Filter ι}
-    {E : Set α} {R : ι → ℝ} {f g : ι → ℝ → ℝ → ℝ} {h : α → ι → ℝ → ℝ → ℝ}
-    (hA : ∃ C, ∃ κ > 0, ∃ ρ ≥ 0,
-      (∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1,
-        f k s t ≤ C * exp (-(κ * (R k - |s - R k|)))) ∧
-      (∀ᶠ k in l, ∀ s, 2 * R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
-        g k s t ≤ C * exp (-(κ * (s - 2 * R k)))))
-    (hB : ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ r ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
-      h r k s t ≤ C * exp (-(κ * s))) :
-    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0,
-      (∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1,
-        f k s t ≤ C * exp (-(κ * (R k - |s - R k|)))) ∧
-      (∀ᶠ k in l, ∀ s, 2 * R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
-        g k s t ≤ C * exp (-(κ * (s - 2 * R k)))) ∧
-      (∀ r ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
-        h r k s t ≤ C * exp (-(κ * s))) := by
-  obtain ⟨CA, κA, hκA, ρA, hρA, hneckA, hfarA⟩ := hA
-  obtain ⟨CB, κB, hκB, ρB, hρB, hB⟩ := hB
-  set C := max (max CA CB) 0
-  have hC : 0 ≤ C := le_max_right _ _
-  have hρA' := le_max_left ρA ρB
-  have hρB' := le_max_right ρA ρB
-  refine ⟨C, min κA κB, lt_min hκA hκB, max ρA ρB, hρA.trans hρA', ?_, ?_, fun r hr ↦ ?_⟩
-  · filter_upwards [hneckA] with k hk s hs t ht
-    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-      ((le_max_left _ _).trans (le_max_left _ _)) hC (min_le_left _ _)
-      (by linarith [abs_nonneg (s - R k)]))
-  · filter_upwards [hfarA] with k hk s hs t ht
-    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-      ((le_max_left _ _).trans (le_max_left _ _)) hC (min_le_left _ _) (by linarith))
-  · filter_upwards [hB r hr] with k hk s hs t ht
-    exact (hk s (hρB'.trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-      ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
-      (hρB.trans (hρB'.trans hs)))
-
 namespace SymplecticForm
 
 open Floer
