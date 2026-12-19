@@ -45,6 +45,8 @@ additivity of length and closure of Noetherian objects under extensions.
 
 * `CategoryTheory.ShortComplex.homologyPresentation_mapsTo`: naturality of the presentation in
   morphisms of short complexes.
+* `CategoryTheory.ShortComplex.π_trans_homologyPresentation`: the projection of the presentation
+  of the homology inside an object in which `S.X₂` is itself presented.
 
 ## References
 
@@ -113,6 +115,31 @@ lemma π_homologyPresentation' :
       S.kernelSubobjectIsoCycles.hom ≫ S.homologyπ :=
   TauCeti.SubquotientPresentation.π_ofEpi' _ _ _
 
+/-- A presentation `P` of `S.X₂` inside `A` maps the larger subobject of the presentation of the
+homology of `S` inside `A` into the cycles of `S`. -/
+@[reassoc (attr := simp)]
+lemma ofLE_trans_homologyPresentation_π_g {A : C}
+    (P : TauCeti.SubquotientPresentation A S.X₂) :
+    ofLE _ _ (P.trans_Z_le S.homologyPresentation) ≫ P.π ≫ S.g = 0 := by
+  rw [← Category.assoc, ← kernelSubobject_factors_iff, ← P.factors_preimage_iff, ofLE_arrow]
+  exact factors_self _
+
+/-- The projection of the presentation of the homology of `S` inside an object `A`, obtained from a
+presentation `P` of `S.X₂` inside `A`: restrict the projection of `P` to the preimage of the
+cycles, and take homology classes. -/
+lemma π_trans_homologyPresentation {A : C} (P : TauCeti.SubquotientPresentation A S.X₂) :
+    (P.trans S.homologyPresentation).π =
+      S.liftCycles (ofLE _ _ (P.trans_Z_le S.homologyPresentation) ≫ P.π)
+        (by simp) ≫ S.homologyπ := by
+  have h : P.preimageπ (kernelSubobject S.g) ≫ S.kernelSubobjectIsoCycles.hom =
+      S.liftCycles (ofLE _ _ (P.preimage_le_Z (kernelSubobject S.g)) ≫ P.π)
+        (by rw [← P.preimageπ_arrow, Category.assoc, kernelSubobject_arrow_comp, comp_zero]) := by
+    simp [← cancel_mono S.iCycles]
+  rw [TauCeti.SubquotientPresentation.π_trans, π_homologyPresentation]
+  -- The cycles appear as `kernelSubobject S.g` or as `S.homologyPresentation.Z`, which are equal by
+  -- definition (`homologyPresentation_Z`).
+  exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ S.homologyπ) h)
+
 /-- A morphism of short complexes maps the presentation of the homology of its source to that of
 its target, through its middle component and over the induced morphism in homology. -/
 lemma homologyPresentation_mapsTo {S' : ShortComplex C} (α : S ⟶ S') :
@@ -131,7 +158,7 @@ along `(S.cyclesIsoX₂ hg).symm ≪≫ S.asIsoHomologyπ hf`. -/
 lemma homologyPresentation_eq_refl_mapIso (hf : S.f = 0) (hg : S.g = 0) :
     S.homologyPresentation = (TauCeti.SubquotientPresentation.refl S.X₂).mapIso
       ((S.cyclesIsoX₂ hg).symm ≪≫ S.asIsoHomologyπ hf) := by
-  refine TauCeti.SubquotientPresentation.ext (by simp [hf]) (by simp [hg]) ?_
+  refine TauCeti.SubquotientPresentation.ext (by simp [hg]) ?_
   calc S.homologyPresentation.π
       = S.homologyPresentation.Z.arrow ≫ (S.cyclesIsoX₂ hg).inv ≫ S.homologyπ := by
         rw [π_homologyPresentation', ← Category.assoc, ← Category.assoc]
@@ -142,6 +169,33 @@ lemma homologyPresentation_eq_refl_mapIso (hf : S.f = 0) (hg : S.g = 0) :
         rw [TauCeti.SubquotientPresentation.π_mapIso', TauCeti.SubquotientPresentation.π_refl,
           Subobject.ofLE_comp_ofLE_assoc, Subobject.ofLE_arrow_assoc]
         simp [asIsoHomologyπ_hom]
+
+/-- Two short complexes with the same middle object `A` and the same kernel in it present their
+homologies by the same presentation inside `A`, up to an isomorphism `e` of the homologies that
+sends the class of a cycle to its class. -/
+lemma homologyPresentation_mapIso_eq {A X₁ X₃ X₁' X₃' : C} {f : X₁ ⟶ A} {g : A ⟶ X₃}
+    {f' : X₁' ⟶ A} {g' : A ⟶ X₃'} (w : f ≫ g = 0) (w' : f' ≫ g' = 0)
+    (e : (ShortComplex.mk f g w).homology ≅ (ShortComplex.mk f' g' w').homology)
+    (hZ : kernelSubobject g = kernelSubobject g')
+    (he : ∀ h : (ShortComplex.mk f g w).iCycles ≫ g' = 0,
+      (ShortComplex.mk f g w).homologyπ ≫ e.hom =
+        (ShortComplex.mk f' g' w').liftCycles (ShortComplex.mk f g w).iCycles h ≫
+          (ShortComplex.mk f' g' w').homologyπ) :
+    (ShortComplex.mk f g w).homologyPresentation.mapIso e =
+      (ShortComplex.mk f' g' w').homologyPresentation := by
+  have h : (ShortComplex.mk f g w).iCycles ≫ g' = 0 := by
+    rw [← kernelSubobject_factors_iff, ← hZ, kernelSubobject_factors_iff]
+    exact (ShortComplex.mk f g w).iCycles_g
+  have hk : (ShortComplex.mk f g w).kernelSubobjectIsoCycles.hom ≫
+      (ShortComplex.mk f' g' w').liftCycles (ShortComplex.mk f g w).iCycles h =
+        ofLE _ _ hZ.le ≫ (ShortComplex.mk f' g' w').kernelSubobjectIsoCycles.hom := by
+    simp [← cancel_mono (ShortComplex.mk f' g' w').iCycles]
+  refine TauCeti.SubquotientPresentation.ext hZ ?_
+  rw [TauCeti.SubquotientPresentation.π_mapIso, π_homologyPresentation, π_homologyPresentation]
+  -- The cycles appear as `kernelSubobject _` or as `(homologyPresentation _).Z`, which are equal by
+  -- definition (`homologyPresentation_Z`).
+  exact (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) (he h)).trans ((reassoc_of% hk) (homologyπ _)))
 
 /-- Naturality of `homologyPresentation`: the induced map is `ShortComplex.homologyMap φ`. -/
 lemma mapInduced_homologyPresentation {S S' : ShortComplex C} (φ : S ⟶ S') :

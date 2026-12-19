@@ -91,7 +91,7 @@ theorem withDensity_inv_sincMeasure :
     zero_add]
   have hpos : ∀ᵐ x ∂T.levyMeasure, 0 < 1 - Real.sinc x := by
     filter_upwards [compl_mem_ae_iff.mpr T.measure_zero] with x hx
-    exact sub_pos.mpr (Real.sinc_lt_one hx)
+    exact Real.one_sub_sinc_pos hx
   refine Eq.trans (withDensity_congr_ae ?_) (withDensity_inv_same (by fun_prop)
     (hpos.mono fun _ hx ↦ (ENNReal.ofReal_pos.mpr hx).ne')
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_ne_top))

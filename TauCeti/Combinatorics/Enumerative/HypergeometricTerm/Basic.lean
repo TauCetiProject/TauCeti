@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Frobenius
+public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
+import TauCeti.Algebra.Polynomial.PowChar
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -33,8 +35,10 @@ creative telescoping). This file gives their basic theory:
 * the dichotomy `IsHypergeometricTerm.eventually_eq_zero_or_eventually_ne_zero`: a hypergeometric
   term is eventually zero or eventually nonzero;
 * uniqueness of the shift quotient, `mul_eq_mul_of_shift_relation`;
-* closure under products, reciprocals (with `0⁻¹ = 0`), quotients and dilations
-  `k ↦ t (u k + v)` (Kauers–Paule, *The Concrete Tetrahedron*, p. 92);
+* closure under products, reciprocals (with `0⁻¹ = 0`), quotients, dilations
+  `k ↦ t (u k + v)` (Kauers–Paule, *The Concrete Tetrahedron*, p. 92), rational multiples
+  (`IsHypergeometricTerm.of_eval_mul_eq`) and forward differences
+  (`IsHypergeometricTerm.fwdDiff`);
 * the criterion `IsHypergeometricTerm.isHypergeometricTerm_add_iff`: the sum of two eventually
   nonzero hypergeometric terms is hypergeometric if and only if they are *similar*, that is,
   rational multiples of each other for all sufficiently large indices (Kauers–Paule, p. 93);
@@ -106,14 +110,13 @@ theorem isHypergeometricTerm_of_eventually_eq_zero (ht : ∀ᶠ k : ℕ in atTop
     simp [hk, hk1]⟩
 
 /-- Over a field of prime characteristic `ℓ` every sequence is a hypergeometric term, with
-`p = q = X ^ ℓ - X`, which vanishes at every natural number. This is why the theory of
-hypergeometric terms is developed in characteristic zero. -/
+`p = q = X ^ ℓ - X`, which vanishes at every natural number
+(`Polynomial.eval_natCast_X_pow_sub_X`). This is why the theory of hypergeometric terms is
+developed in characteristic zero. -/
 theorem isHypergeometricTerm_of_charP (ℓ : ℕ) [Fact ℓ.Prime] [CharP K ℓ] (t : ℕ → K) :
-    IsHypergeometricTerm t := by
-  have h (k : ℕ) : (X ^ ℓ - X : K[X]).eval (k : K) = 0 := by
-    rw [eval_sub, eval_pow, eval_X, ← frobenius_def, map_natCast, sub_self]
-  exact ⟨X ^ ℓ - X, X ^ ℓ - X, X_pow_sub_X_ne_zero (Fact.out : ℓ.Prime).one_lt,
-    fun k ↦ by rw [h, zero_mul, zero_mul]⟩
+    IsHypergeometricTerm t :=
+  ⟨X ^ ℓ - X, X ^ ℓ - X, X_pow_sub_X_ne_zero (Fact.out : ℓ.Prime).one_lt,
+    fun k ↦ by rw [eval_natCast_X_pow_sub_X ℓ, zero_mul, zero_mul]⟩
 
 /-- To show that a sequence is a hypergeometric term it suffices to do so in characteristic zero:
 every field has characteristic zero or prime characteristic, and in the latter case every
@@ -268,24 +271,55 @@ theorem _root_.Nat.isHypergeometricTerm_choose (n : ℕ) :
     linear_combination this
   · simp [Nat.choose_eq_zero_of_lt hk, Nat.choose_eq_zero_of_lt (hk.trans (Nat.lt_succ_self k))]
 
+/-! ### Rational multiples and forward differences -/
+
+/-- A rational multiple of a hypergeometric term is a hypergeometric term: if `t` is one and
+`P(k) s(k) = Q(k) t(k)` for large `k` with `P ≠ 0`, then so is `s`. In characteristic zero, `s` is
+eventually `(Q / P) t`; in positive characteristic every sequence is a hypergeometric term
+(`isHypergeometricTerm_of_charP`). -/
+theorem IsHypergeometricTerm.of_eval_mul_eq (ht : IsHypergeometricTerm t) {P Q : K[X]}
+    (hP : P ≠ 0) (h : ∀ᶠ k : ℕ in atTop, P.eval (k : K) * s k = Q.eval (k : K) * t k) :
+    IsHypergeometricTerm s := by
+  refine isHypergeometricTerm_of_charZero_imp fun _ ↦ ?_
+  refine ((Q.isHypergeometricTerm_eval.div P.isHypergeometricTerm_eval).mul
+    ht).congr_eventually ?_
+  filter_upwards [eventually_atTop_not_isRoot_natCast hP, h] with k hk hk'
+  simp only [Pi.mul_apply, Pi.div_apply]
+  rw [IsRoot.def] at hk
+  field_simp
+  linear_combination hk'
+
+/-- The forward difference `k ↦ t (k + h) - t k` of a hypergeometric term `t` is a hypergeometric
+term. If `p(k) t(k + 1) = q(k) t(k)`, it is `((Q - P) / P) t` wherever `P(k) ≠ 0`, for
+`P = ∏_{i<h} p(X + i)` and `Q = ∏_{i<h} q(X + i)`. -/
+theorem IsHypergeometricTerm.fwdDiff (ht : IsHypergeometricTerm t) (h : ℕ) :
+    IsHypergeometricTerm (fwdDiff h t) := by
+  -- iterating the relation `h` times gives `P(k) t(k + h) = Q(k) t(k)`
+  obtain ⟨P, Q, hP, key⟩ : ∃ P Q : K[X], P ≠ 0 ∧
+      ∀ k : ℕ, P.eval (k : K) * t (k + h) = Q.eval (k : K) * t k := by
+    obtain ⟨p, q, hp, hpq⟩ := ht
+    refine ⟨∏ i ∈ Finset.range h, p.comp (X + C (i : K)),
+      ∏ i ∈ Finset.range h, q.comp (X + C (i : K)),
+      Finset.prod_ne_zero_iff.2 fun i _ ↦ comp_X_add_C_ne_zero_iff.2 hp, fun k ↦ ?_⟩
+    simpa only [eval_prod, eval_comp, eval_add, eval_X, eval_C, Nat.cast_add] using
+      prod_range_mul_eq_prod_range_mul hpq k h
+  refine ht.of_eval_mul_eq (Q := Q - P) hP (.of_forall fun k ↦ ?_)
+  simp only [_root_.fwdDiff, eval_sub]
+  linear_combination key k
+
 /-! ### Sums and similarity -/
 
 /-- If `t` is a hypergeometric term and `P(k) s(k) = Q(k) t(k)` for large `k` with `P ≠ 0`, then
-`s + t` is a hypergeometric term. In characteristic zero, `s + t` is eventually
-`((P + Q) / P) t`; in positive characteristic every sequence is a hypergeometric term
-(`isHypergeometricTerm_of_charP`), so no such identity is claimed there. -/
+`s + t` is a hypergeometric term: `P(k) (s + t)(k) = (Q + P)(k) t(k)` for large `k`, so `s + t`
+is a rational multiple of `t` (`IsHypergeometricTerm.of_eval_mul_eq`). -/
 theorem IsHypergeometricTerm.add_of_eval_mul_eq (ht : IsHypergeometricTerm t)
     {P Q : K[X]} (hP : P ≠ 0)
     (h : ∀ᶠ k : ℕ in atTop, P.eval (k : K) * s k = Q.eval (k : K) * t k) :
     IsHypergeometricTerm (s + t) := by
-  refine isHypergeometricTerm_of_charZero_imp fun _ ↦ ?_
-  refine (((P + Q).isHypergeometricTerm_eval.div P.isHypergeometricTerm_eval).mul
-    ht).congr_eventually ?_
-  filter_upwards [eventually_atTop_not_isRoot_natCast hP, h] with k hk hk'
-  simp only [Pi.add_apply, Pi.mul_apply, Pi.div_apply, eval_add]
-  rw [IsRoot.def] at hk
-  field_simp
-  linear_combination hk'
+  refine ht.of_eval_mul_eq (Q := Q + P) hP ?_
+  filter_upwards [h] with k hk
+  simp only [Pi.add_apply, eval_add]
+  linear_combination hk
 
 /-- If two eventually nonzero sequences satisfy the same first-order relation
 `p(k) x(k + 1) = q(k) x(k)` for every `k`, with `p ≠ 0`, then they are similar: there are nonzero

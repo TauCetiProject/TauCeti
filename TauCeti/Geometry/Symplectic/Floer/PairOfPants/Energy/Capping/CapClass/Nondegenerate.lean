@@ -198,8 +198,8 @@ end Ends
 
 section CapClass
 
-variable {M : Type} [TopologicalSpace M] [ChartedSpace G M] [I.Boundaryless] [IsManifold I ⊤ M]
-  [CompactSpace M] [T2Space M]
+variable {M : Type} [TopologicalSpace M] [ChartedSpace G M] [I.Boundaryless] [IsManifold I
+  (⊤ : ℕ∞) M] [CompactSpace M] [T2Space M]
   {V₀ V₁ V : Type*} [NormedAddCommGroup V₀] [InnerProductSpace ℝ V₀] [FiniteDimensional ℝ V₀]
   [NormedAddCommGroup V₁] [InnerProductSpace ℝ V₁] [FiniteDimensional ℝ V₁]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]

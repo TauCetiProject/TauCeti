@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
@@ -98,6 +99,9 @@ and the inner product together.
   — submultiplicativity of the Frobenius norm for rectangular matrices over any non-unital
   seminormed ring, and the bound `‖Cᴴ * diagonal d * C‖ ≤ ‖C‖ ^ 2` when left multiplication by
   each `d i` is norm nonincreasing.
+* `Matrix.frobeniusMulCLM` and `Matrix.frobeniusMulRightCLM`: matrix multiplication as a
+  continuous bilinear map, and right multiplication by a fixed matrix as a continuous linear map,
+  under the Frobenius norm.
 * `Matrix.UnitaryGroup.frobenius_inner_conj` and `Matrix.UnitaryGroup.frobenius_real_inner_conj` —
   conjugation preserves the scalar and real inner products, and
   `Matrix.UnitaryGroup.frobenius_norm_conj` — it preserves the norm.
@@ -989,5 +993,34 @@ theorem PosSemidef.frobenius_norm_sub_one_le_norm_mul_self_sub_one {n 𝕜 : Typ
   rw [mul_self_sub_one z, add_comm z 1]
   simpa only [Matrix.one_mul] using
     (z - 1).frobenius_norm_mul_le_norm_mul_of_posSemidef_conjTranspose_mul_self_sub hAB
+
+section MulCLM
+
+variable (𝕜 : Type*) {R l m n : Type*} [NontriviallyNormedField 𝕜] [SeminormedRing R]
+  [NormedAlgebra 𝕜 R] [Fintype l] [Fintype m] [Fintype n]
+
+/-- Matrix multiplication as a continuous bilinear map under the Frobenius norm. -/
+def frobeniusMulCLM : Matrix l m R →L[𝕜] Matrix m n R →L[𝕜] Matrix l n R :=
+  (mulLinearMap 𝕜).mkContinuous₂ 1 fun A B ↦ by
+    rw [one_mul]
+    exact frobenius_norm_mul_le A B
+
+/-- The value of `Matrix.frobeniusMulCLM`. -/
+@[simp]
+theorem frobeniusMulCLM_apply (A : Matrix l m R) (B : Matrix m n R) :
+    frobeniusMulCLM 𝕜 A B = A * B :=
+  (rfl)
+
+/-- Right multiplication by `X` as a continuous linear map under the Frobenius norm. -/
+def frobeniusMulRightCLM (X : Matrix m n R) : Matrix l m R →L[𝕜] Matrix l n R :=
+  ContinuousLinearMap.flipₗᵢ' _ _ _ _ _ (frobeniusMulCLM 𝕜) X
+
+/-- The value of `Matrix.frobeniusMulRightCLM`. -/
+@[simp]
+theorem frobeniusMulRightCLM_apply (X : Matrix m n R) (A : Matrix l m R) :
+    frobeniusMulRightCLM 𝕜 X A = A * X :=
+  frobeniusMulCLM_apply 𝕜 A X
+
+end MulCLM
 
 end Matrix

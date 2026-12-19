@@ -24,6 +24,10 @@ For a positive `b` and a function `μ` with `μ 0 = 0`, `0 ≤ μ ≤ 1` on the 
 For any nonunital continuous functional calculus, compressions are given by the functional
 calculus: `cfcₙ (fun t ↦ g t * t * g t) a = cfcₙ g a * a * cfcₙ g a`
 (`TauCeti.cfcₙ_mul_id_mul`).
+
+For a positive `x`, `ε ≥ 0` and a cut-off `k` with `|k| ≤ 1` that vanishes on `(-∞, ε]` and equals
+`1` on `[2ε, ∞)`, the element `w = c x c - ε c²` with `c = cfcₙ k x` is positive and lies within
+`2ε` of `x`, and `‖c c‖ ≤ 1` (`TauCeti.cfcₙ_mul_mul_sub_smul_mul_spec`).
 -/
 
 public section
@@ -93,5 +97,64 @@ theorem norm_sub_mul_cfcₙ_le {b : A} (hb : 0 ≤ b) {μ : ℝ → ℝ}
   · rw [hμη t ht htη, sub_self, mul_zero]
     exact hη
   · nlinarith [hμnn t ht]
+
+/-- Pointwise estimates behind `TauCeti.cfcₙ_mul_mul_sub_smul_mul_spec`: for `t ≥ 0`, `ε ≥ 0` and
+`|K| ≤ 1` with `K = 0` if `t ≤ ε` and `K = 1` if `2ε ≤ t`, the value `K² (t - ε)` is nonnegative
+and lies between `t - 2ε` and `t`. -/
+private theorem sq_mul_sub_bounds {t ε K : ℝ} (ht : 0 ≤ t) (hε : 0 ≤ ε) (hK : |K| ≤ 1)
+    (hKε : t ≤ ε → K = 0) (hK2ε : 2 * ε ≤ t → K = 1) :
+    0 ≤ K ^ 2 * (t - ε) ∧ t - 2 * ε ≤ K ^ 2 * (t - ε) ∧ K ^ 2 * (t - ε) ≤ t := by
+  have hK2 : K ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one K).2 hK
+  rcases le_total t ε with htε | htε
+  · rw [hKε htε]
+    refine ⟨by simp, by nlinarith, by simpa using ht⟩
+  · refine ⟨mul_nonneg (sq_nonneg K) (sub_nonneg.2 htε), ?_,
+      by nlinarith [mul_le_of_le_one_left (sub_nonneg.2 htε) hK2]⟩
+    rcases le_total t (2 * ε) with ht2 | ht2
+    · nlinarith [sq_nonneg K]
+    · rw [hK2ε ht2]
+      linarith
+
+/-- Let `x` be positive and `ε ≥ 0`, and let `k` be continuous on the quasispectrum of `x` with
+`|k| ≤ 1` there, vanishing on its part in `(-∞, ε]` and equal to `1` on its part in `[2ε, ∞)`.
+Then for `c = cfcₙ k x`, the element `c x c - ε c²` is positive and lies within `2ε` of `x`,
+and `‖c c‖ ≤ 1`. -/
+theorem cfcₙ_mul_mul_sub_smul_mul_spec {x : A} (hx : 0 ≤ x) {ε : ℝ} (hε : 0 ≤ ε) {k : ℝ → ℝ}
+    (hkc : ContinuousOn k (quasispectrum ℝ x)) (hk1 : ∀ t ∈ quasispectrum ℝ x, |k t| ≤ 1)
+    (hkε : ∀ t ∈ quasispectrum ℝ x, t ≤ ε → k t = 0)
+    (hk2ε : ∀ t ∈ quasispectrum ℝ x, 2 * ε ≤ t → k t = 1) :
+    0 ≤ cfcₙ k x * x * cfcₙ k x - ε • (cfcₙ k x * cfcₙ k x) ∧
+      ‖cfcₙ k x * x * cfcₙ k x - ε • (cfcₙ k x * cfcₙ k x) - x‖ ≤ 2 * ε ∧
+      ‖cfcₙ k x * cfcₙ k x‖ ≤ 1 := by
+  have hk0 : k 0 = 0 := hkε 0 (quasispectrum.zero_mem ℝ x) hε
+  have hσ : ∀ t ∈ quasispectrum ℝ x, 0 ≤ t :=
+    fun t ht ↦ NonnegSpectrumClass.nonneg_of_mem_quasispectrum hx ht
+  have hb : ∀ t ∈ quasispectrum ℝ x, 0 ≤ k t ^ 2 * (t - ε) ∧ t - 2 * ε ≤ k t ^ 2 * (t - ε) ∧
+      k t ^ 2 * (t - ε) ≤ t := fun t ht ↦
+    sq_mul_sub_bounds (hσ t ht) hε (hk1 t ht) (hkε t ht) (hk2ε t ht)
+  have hkk : cfcₙ (fun t ↦ k t * k t) x = cfcₙ k x * cfcₙ k x :=
+    cfcₙ_mul k k x (hf0 := hk0) (hg0 := hk0)
+  have hw : cfcₙ k x * x * cfcₙ k x - ε • (cfcₙ k x * cfcₙ k x) =
+      cfcₙ (fun t ↦ k t ^ 2 * (t - ε)) x := by
+    rw [← cfcₙ_mul_id_mul k x, ← hkk, ← cfcₙ_const_mul ε (fun t ↦ k t * k t) x,
+      ← cfcₙ_sub (fun t ↦ k t * t * k t) (fun t ↦ ε * (k t * k t)) x]
+    congr 1
+    ext t
+    ring
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hw]
+    exact cfcₙ_nonneg fun t ht ↦ (hb t ht).1
+  · have hsub : cfcₙ (fun t ↦ k t ^ 2 * (t - ε)) x - x =
+        cfcₙ (fun t ↦ k t ^ 2 * (t - ε) - t) x := by
+      rw [cfcₙ_sub _ (fun t ↦ t) x, cfcₙ_id' ℝ x]
+    rw [hw, hsub]
+    refine norm_cfcₙ_le fun t ht ↦ ?_
+    obtain ⟨-, h₁, h₂⟩ := hb t ht
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith
+  · rw [← hkk]
+    refine norm_cfcₙ_le fun t ht ↦ ?_
+    rw [Real.norm_eq_abs, abs_mul]
+    nlinarith [abs_nonneg (k t), hk1 t ht]
 
 end TauCeti

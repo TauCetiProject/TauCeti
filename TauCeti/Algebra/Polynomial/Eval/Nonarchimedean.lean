@@ -33,6 +33,9 @@ power-multiplicative ring seminorm or a valuation. If `x : R` is a root of a mon
 Otherwise `f (aᵢ xⁱ) < f (xᵈ)` for every `i < d`. As `f (-a) = f a` (`IsPowMul.map_neg_eq_map`), the
 leading-term criterion then gives `f 0 = f (p.eval x) = f (xᵈ)`, contradicting
 `f 0 ≤ f a₀ < f (xᵈ)`, where the first inequality is the nonarchimedean inequality for `a₀ + -a₀`.
+If moreover `f aᵢ ≤ r` for every `i < d` and some `r ≤ 1`, then `f x ^ d ≤ r`
+(`Polynomial.Monic.apply_pow_natDegree_le_of_eval_eq_zero`): this bounds the roots of a monic
+polynomial congruent to `X ^ d` modulo an ideal of small elements.
 
 Applied to the equation of integrality mapped into an `R`-algebra, the root bound shows that such
 an `f` which is at most `1` on the image of `R` is at most `1` on every element integral over `R`
@@ -136,6 +139,23 @@ theorem exists_apply_pow_le_apply_coeff_of_eval_eq_zero [Nontrivial R] (hp : p.M
   have h0 := hf_na (p.coeff 0 * x ^ 0) (-(p.coeff 0 * x ^ 0))
   rw [add_neg_cancel, hf_neg, max_self] at h0
   exact (h0.trans_lt (hterm 0 hd)).ne heval
+
+/-- If every coefficient of a monic polynomial `p` of degree `d` below the leading one has
+`f (p.coeff i) ≤ r` for some `r ≤ 1`, then every root `x` of `p` satisfies `f x ^ d ≤ r`, for
+`f` as in `Polynomial.Monic.exists_apply_pow_le_apply_coeff_of_eval_eq_zero`. Over an absolutely
+unramified extension of `ℚ_ℓ`, a monic polynomial congruent to `X ^ d` modulo `ℓ` thus has all its
+roots `x` in an algebraic closure satisfying `|x| ^ d ≤ |ℓ|`. -/
+theorem apply_pow_natDegree_le_of_eval_eq_zero [Nontrivial R] [ZeroLEOneClass Γ] [PosMulMono Γ]
+    (hp : p.Monic) (hf_nn : ∀ a, 0 ≤ f a) (hf_mul : ∀ a b, f (a * b) ≤ f a * f b)
+    (hf_pm : IsPowMul f) (hf_na : IsNonarchimedean f) (hx : p.eval x = 0) {r : Γ} (hr : r ≤ 1)
+    (hc : ∀ i < p.natDegree, f (p.coeff i) ≤ r) : f x ^ p.natDegree ≤ r := by
+  obtain ⟨i, hi, hle⟩ := hp.exists_apply_pow_le_apply_coeff_of_eval_eq_zero hf_nn hf_mul hf_pm
+    hf_na hx
+  have hle := hle.trans (hc i hi)
+  -- `f x ≤ 1`, since otherwise `1 < f x ^ (d - i) ≤ r`; so the full power `f x ^ d` is smaller.
+  rcases le_or_gt (f x) 1 with h1 | h1
+  · exact (pow_le_pow_of_le_one (hf_nn x) h1 (Nat.sub_le _ _)).trans hle
+  · exact absurd (hle.trans hr) (one_lt_pow₀ h1 (Nat.sub_pos_of_lt hi).ne').not_ge
 
 end Polynomial.Monic
 

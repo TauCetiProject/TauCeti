@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.Basic
-public import TauCeti.Algebra.Polynomial.BigOperators
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.MvPolynomial.PDeriv
+public import TauCeti.RingTheory.MvPolynomial.Evaluation.Curve
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -24,7 +22,11 @@ variables. This gives constant leading coefficients for generic shears.
 For a polynomial homogeneous of degree `m`, the restriction to the line through `x` in the
 direction `a` has degree at most `m`, with coefficient `p(a)` in degree `m`; so it has degree
 exactly `m` and leading coefficient `p(a)` when `p(a) ≠ 0`. Its derivative is the restriction of
-the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`.
+the directional derivative `D_a p = ∑ᵢ aᵢ ∂p/∂Xᵢ`. Over a ring, substituting `-X` into the
+restriction gives the restriction in the direction `-a`
+(`MvPolynomial.aeval_C_add_C_mul_X_comp_neg_X`). Mapping the coefficients of the restriction along
+a ring homomorphism gives the restriction of the mapped polynomial to the mapped line
+(`MvPolynomial.map_aeval_C_add_C_mul_X`).
 The derivation form `derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation` also allows
 algebra-valued base points and an arbitrary variable type.
 
@@ -111,13 +113,10 @@ theorem natDegree_eval₂_C_add_C_mul_X_le (p : MvPolynomial σ R) (f : R →+* 
     (eval₂Hom (Polynomial.C.comp f)
       (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X) p).natDegree ≤
         p.totalDegree := by
-  simpa only [aeval_def, Polynomial.algebraMap_eq, eval₂_map, coe_eval₂Hom, mul_one] using
-    aeval_natDegree_le (map f p)
-      (by classical exact Finset.sup_mono (support_map_subset f p))
-      (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X)
-      (n := 1) (fun i ↦ by
-        simpa only [add_comm] using
-          (Polynomial.natDegree_linear_le (a := v i) (b := a i)))
+  simpa only [mul_one] using p.natDegree_eval₂Hom_C_comp_le f
+    (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X)
+    (d := 1) (fun i ↦ by simpa only [add_comm] using
+      (Polynomial.natDegree_linear_le (a := v i) (b := a i)))
 
 /-- At any degree bounding the total degree, an affine line restriction has coefficient equal
 to the homogeneous component evaluated at its direction. The starting point does not enter. -/
@@ -126,31 +125,14 @@ theorem coeff_eval₂_C_add_C_mul_X_of_totalDegree_le (p : MvPolynomial σ R)
     (eval₂Hom (Polynomial.C.comp f)
       (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X) p).coeff n =
         eval₂ f v (homogeneousComponent n p) := by
-  classical
-  conv_lhs => rw [p.as_sum, map_sum, Polynomial.finsetSum_coeff]
-  conv_rhs => rw [p.as_sum, map_sum, eval₂_sum]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  have hdn : d.degree ≤ n := (le_totalDegree hd).trans hn
-  by_cases heq : d.degree = n
-  · rw [homogeneousComponent_of_mem (isHomogeneous_monomial _ rfl), ite_eq_left heq.symm,
-      eval₂Hom_monomial, RingHom.comp_apply, Polynomial.coeff_C_mul, eval₂_monomial, ← heq]
-    congr 1
-    rw [Finsupp.degree_apply, Finsupp.prod,
-      Polynomial.coeff_prod_sum_eq_of_natDegree_le]
-    · apply Finset.prod_congr rfl
-      intro i _
-      simpa [add_comm] using (Polynomial.coeff_pow_of_natDegree_le (m := d i)
-        (Polynomial.natDegree_linear_le (a := v i) (b := a i)))
-    · intro i _
-      exact Polynomial.natDegree_pow_le.trans (by
-        simpa only [add_comm, mul_one] using
-          Nat.mul_le_mul_left (d i)
-            (Polynomial.natDegree_linear_le (a := v i) (b := a i)))
-  · rw [homogeneousComponent_of_mem (isHomogeneous_monomial _ rfl), ite_eq_right (Ne.symm heq),
-      eval₂_zero]
-    exact Polynomial.coeff_eq_zero_of_natDegree_lt
-      ((natDegree_eval₂_C_add_C_mul_X_le (monomial d (p.coeff d)) f a v).trans_lt
-        ((totalDegree_monomial_le _ _).trans_lt (lt_of_le_of_ne hdn heq)))
+  have h := p.coeff_eval₂Hom_C_comp_of_totalDegree_le f
+    (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X)
+    (d := 1) (fun i ↦ by simpa only [add_comm] using
+      (Polynomial.natDegree_linear_le (a := v i) (b := a i))) Nat.one_pos hn
+  rw [mul_one] at h
+  refine h.trans (congrArg (fun w ↦ eval₂ f w (homogeneousComponent n p)) ?_)
+  funext i
+  simp
 
 /-- The restriction of a polynomial homogeneous of degree `m` to an affine line has degree at
 most `m`. -/
@@ -212,6 +194,15 @@ theorem eval_map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x 
       smul_eq_mul]
     ring
 
+/-- Mapping the coefficients of the restriction of `p` to the affine line through `x` in the
+direction `a` along `f` gives the restriction of the mapped polynomial to the line through `f ∘ x`
+in the direction `f ∘ a`. -/
+theorem map_aeval_C_add_C_mul_X (f : R →+* S) (p : MvPolynomial σ R) (x a : σ → R) :
+    Polynomial.map f (aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (a i) * Polynomial.X) p) =
+      aeval (fun i ↦ Polynomial.C (f (x i)) + Polynomial.C (f (a i)) * Polynomial.X)
+        (map f p) := by
+  induction p using MvPolynomial.induction_on <;> simp_all
+
 /-- Let `L` be a derivation sending each variable `X i` to the constant `v i`.
 Along an affine line with base point in an `R`-algebra and direction `v`, the derivative of
 the restriction of `p` is the restriction of `L p`. No finiteness of the variable type is needed. -/
@@ -243,6 +234,18 @@ theorem derivative_aeval_C_add_C_mul_X [Fintype σ] (p : MvPolynomial σ R) (x a
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp [Polynomial.smul_eq_C_mul]
   ring
+
+/-- Reversing the parameter of the restriction of `p` to the affine line through `x` in the
+direction `a`, `t ↦ -t`, gives its restriction to the same line in the direction `-a`. -/
+theorem aeval_C_add_C_mul_X_comp_neg_X {A : Type*} [CommRing A] (p : MvPolynomial σ A)
+    (x a : σ → A) :
+    (aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (a i) * Polynomial.X) p).comp
+        (-Polynomial.X) =
+      aeval (fun i ↦ Polynomial.C (x i) + Polynomial.C (-a i) * Polynomial.X) p := by
+  rw [Polynomial.comp_eq_aeval, ← AlgHom.comp_apply, comp_aeval]
+  congr 1
+  ext1 i
+  simp
 
 section IsDomain
 

@@ -40,7 +40,7 @@ product over its primitive periodic orbits: through any perturbation homotopic t
 iterates have nondegenerate fixed points, all of which have the same dynamical zeta function. For a
 compact Euclidean neighbourhood retract the Lefschetz–Hopf theorem identifies `i(fⁿ)` with the
 Lefschetz number `L(fⁿ)`, and so `ζ^ind_f` with the Lefschetz zeta function
-`ContinuousMap.lefschetzZeta`; that theorem is not proved here.
+`ContinuousMap.lefschetzZeta` (`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`).
 
 ## Main definitions
 

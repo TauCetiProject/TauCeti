@@ -26,7 +26,7 @@ open FirstOrder FirstOrder.Language TauCeti RelationalConfiguration MeasureTheor
 namespace TauCeti.AnalyticPCExample
 
 /-- The relational language with one unary predicate `P_r` for each real number `r`. -/
-def realPredicates : Language where
+@[expose] def realPredicates : Language where
   Functions _ := Empty
   Relations
     | 1 => ℝ
