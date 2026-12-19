@@ -121,7 +121,7 @@ theorem restrictAdjunction_homEquiv_symm_comp_pushforward_map
       (restrictFunctorComp i j).hom.app L ≫
         (restrictFunctor i).map (((restrictAdjunction j).homEquiv _ _).symm x) ≫
           ((restrictAdjunction i).homEquiv _ _).symm y := by
-  haveI : IsOpenImmersion k := w ▸ inferInstanceAs (IsOpenImmersion (i ≫ j))
+  have : IsOpenImmersion k := w ▸ inferInstanceAs (IsOpenImmersion (i ≫ j))
   let y' := ((restrictAdjunction i).homEquiv _ _).symm y
   let e := (pushforwardComp i j).hom ≫ (pushforwardCongr w).hom
   have hy : y = (restrictAdjunction i).homEquiv _ _ y' := (Equiv.apply_symm_apply _ _).symm
