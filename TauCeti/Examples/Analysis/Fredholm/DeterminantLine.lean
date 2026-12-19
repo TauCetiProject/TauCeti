@@ -53,8 +53,9 @@ namespace TauCeti.DetLineExample
 
 /-! ### The identity of `ℝ` -/
 
-/-- The identity of `ℝ` is bijective. Stating `Function.bijective_id` for the linear map underlying
-`ContinuousLinearMap.id` fixes that map in the determinant-line identifications below. -/
+-- Stating `Function.bijective_id` for the linear map underlying `ContinuousLinearMap.id` fixes
+-- that map in the determinant-line identifications below.
+/-- The identity of `ℝ`, as a linear map, is bijective. -/
 theorem bijective_id : Function.Bijective (ContinuousLinearMap.id ℝ ℝ : ℝ →ₗ[ℝ] ℝ) :=
   Function.bijective_id
 
@@ -171,10 +172,11 @@ theorem detLineOrientationTransport_one_two_comp_zero_one :
 
 /-- **Transport along the whole path preserves orientations.** The determinants `1` at `0` and
 `1` at `2` have positive product, so transport from `0` to `2` carries the orientation given by
-invertibility to the one given by invertibility. This is computed without passing through `1`. -/
+invertibility to the one given by invertibility. -/
 theorem detLineOrientationTransport_zero_two :
     detLineOrientationTransport 0 2 (continuousOn_cosPath _) (isFredholm_cosPath _)
       (cosPathRay cos_pi_mul_zero_ne_zero) = cosPathRay cos_pi_mul_two_ne_zero :=
+  -- This is computed without passing through `1`.
   detLineOrientationTransport_detLineEquivOfBijective_of_pos _ _ _ _
     (by rw [det_cosPath, det_cosPath, mul_comm Real.pi, mul_comm Real.pi]; norm_num)
 
