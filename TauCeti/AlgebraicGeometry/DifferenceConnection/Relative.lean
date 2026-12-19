@@ -245,8 +245,10 @@ def enlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ I' where
   obj E := mk E.sheaf (enlargeIso σ h E)
   map {E F} f := homMk f.hom.hom
-    ((enlarge_comm_iff σ h (E := E) (F := F) f.hom.hom).mpr
-      (congrArg (FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).map (comm f)))
+    (by
+      rw [iso_hom, iso_hom]
+      exact (enlarge_comm_iff σ h (E := E) (F := F) f.hom.hom).mpr
+        (congrArg (FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).map (comm f)))
   map_id _ := hom_ext rfl
   map_comp _ _ := hom_ext rfl
 
@@ -366,8 +368,10 @@ def pullback {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ' (I.comap h) where
   obj E := mk ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf) (pullbackIso h hcomm I E)
   map {E F} f := homMk ((FiniteLocallyFreeSheaf.pullback h).map f.hom.hom)
-    ((pullback_comm_iff h hcomm I (E := E) (F := F) f.hom.hom).mpr
-      (congrArg (FiniteLocallyFreeSheaf.pullback _).map (comm f)))
+    (by
+      rw [iso_hom, iso_hom]
+      exact (pullback_comm_iff h hcomm I (E := E) (F := F) f.hom.hom).mpr
+        (congrArg (FiniteLocallyFreeSheaf.pullback _).map (comm f)))
   map_id _ := hom_ext (CategoryTheory.Functor.map_id _ _)
   map_comp _ _ := hom_ext (CategoryTheory.Functor.map_comp _ _ _)
 
