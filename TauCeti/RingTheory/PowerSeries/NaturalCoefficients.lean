@@ -152,7 +152,7 @@ end
 
 end PowerSeries
 
-namespace TauCeti.PowerSeries
+namespace PowerSeries
 
 noncomputable section
 
@@ -376,9 +376,9 @@ theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEuler
 
 end
 
-end TauCeti.PowerSeries
+end PowerSeries
 
-namespace TauCeti.PowerSeries
+namespace PowerSeries
 
 noncomputable section
 
@@ -399,7 +399,7 @@ theorem constantCoeff_map_coloredEulerSeries {R : Type*} [CommSemiring R]
 
 end
 
-end TauCeti.PowerSeries
+end PowerSeries
 
 namespace PowerSeries
 
