@@ -82,7 +82,7 @@ diffeomorphisms.
   orthonormal families is invariant under conjugation by a linear isometry equivalence.
 * `LinearIsometryEquiv.inner_map_left_eq_of_involutive`: an involutive linear isometry equivalence
   is self-adjoint.
-* `Submodule.exists_prodLineIsometry_of_finrank_orthogonal_eq_one`: in codimension one, the
+* `Submodule.exists_lineOrthogonalIsometry_of_finrank_orthogonal_eq_one`: in codimension one, the
   product isometry reads the signed normal coordinate and the orthogonal projection.
 * `ContDiff.linearIsometryEquiv_symm_apply`: the inverses along a smooth family of linear
   isometries of a finite-dimensional space form a smooth family.
@@ -491,10 +491,21 @@ theorem lineOrthogonalIsometry_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
   obtain ⟨⟨t, y⟩⟩ := z
   rw [lineOrthogonalIsometry_apply, add_comm, inner_add_smul e he, WithLp.toLp_fst]
 
+/-- The second inverse coordinate is orthogonal projection onto the complement of the unit
+direction. -/
+@[simp]
+theorem lineOrthogonalIsometry_symm_snd (e : E) (he : ‖e‖ = 1) (x : E) :
+    ((lineOrthogonalIsometry e he).symm x).snd = (ℝ ∙ e)ᗮ.orthogonalProjectionOnto x := by
+  conv_rhs => rw [← (lineOrthogonalIsometry e he).apply_symm_apply x]
+  generalize (lineOrthogonalIsometry e he).symm x = z
+  obtain ⟨⟨t, y⟩⟩ := z
+  rw [lineOrthogonalIsometry_apply, add_comm, Submodule.orthogonalProjectionOnto_add_smul,
+    WithLp.toLp_snd]
+
 /-- In codimension one, a unit normal and a subspace give an isometric product decomposition.
 The first inverse coordinate is the inner product with the normal, and the second is orthogonal
 projection onto the subspace. -/
-theorem _root_.Submodule.exists_prodLineIsometry_of_finrank_orthogonal_eq_one
+theorem _root_.Submodule.exists_lineOrthogonalIsometry_of_finrank_orthogonal_eq_one
     (S : Submodule ℝ E) [S.HasOrthogonalProjection]
     (hS : Module.finrank ℝ Sᗮ = 1) (ν : Sᗮ) (hν : ‖ν‖ = 1) :
     ∃ e : WithLp 2 (ℝ × S) ≃ₗᵢ[ℝ] E,
@@ -506,7 +517,7 @@ theorem _root_.Submodule.exists_prodLineIsometry_of_finrank_orthogonal_eq_one
   have h : S = (ℝ ∙ ν)ᗮ := by rw [← hspan, S.orthogonal_orthogonal]
   subst S
   exact ⟨lineOrthogonalIsometry ν hν, fun z ↦
-    ⟨lineOrthogonalIsometry_symm_fst ν hν z, (ℝ ∙ ν).snd_orthogonalDecomposition_apply z⟩⟩
+    ⟨lineOrthogonalIsometry_symm_fst ν hν z, lineOrthogonalIsometry_symm_snd ν hν z⟩⟩
 
 /-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
 transverse factor and with height along the given vector as the last coordinate. -/
