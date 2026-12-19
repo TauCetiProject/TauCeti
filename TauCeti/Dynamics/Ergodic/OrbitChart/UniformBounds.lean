@@ -43,7 +43,7 @@ variable {R E : Type*} [NormedRing R] [NormedAlgebra ℝ R]
 /-- If the local logarithm of the product of exponentials is Lipschitz on a ball,
 bounded linear changes of coordinates give a norm bound and a Lipschitz bound
 for the first coordinate. The common constant is `N * (L * N)`. -/
-theorem logProduct_projection_estimates
+theorem log_exp_mul_exp_projection_bounds
     {B : E →L[ℝ] R} {P : R →L[ℝ] E}
     {N L : ℝ≥0} {r d : ℝ} (hr : 0 ≤ r) (hb : ‖B‖ ≤ N) (hp : ‖P‖ ≤ N)
     (hL : LipschitzOnWith L (fun p : R × R ↦ log (exp p.1 * exp p.2)) (closedBall 0 r))
@@ -114,7 +114,7 @@ theorem exists_uniform_chart_bounds {V : Set G} (hv : V ∈ 𝓝 1) {N : ℝ≥0
   have hm {z w} (hz : ‖z‖ ≤ K * s) (hw : ‖w‖ ≤ K * s) :
       (B z, B w) ∈ closedBall (0 : R × R) r :=
     mem_closedBall_zero_iff.mpr (max_le (hb'' hz) (hb'' hw))
-  obtain ⟨bound, lip⟩ := logProduct_projection_estimates hr.le hb hp hL hm
+  obtain ⟨bound, lip⟩ := log_exp_mul_exp_projection_bounds hr.le hb hp hL hm
   refine ⟨⟨fun z w ↦ P (log (exp (B z) * exp (B w))),
     le_mul_of_one_le_left hs.le kn, fun {v} _ ↦ h.linearExp_neg hρ v, ?_,
     fun {_ _} hv hw ↦ bound (mem_closedBall_zero_iff.mp hv) (mem_closedBall_zero_iff.mp hw),

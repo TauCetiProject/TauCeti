@@ -99,7 +99,7 @@ theorem image_mem_nhds_one {r : ℝ} (hr : 0 < r) :
   refine ⟨_, hn, Subtype.ext ?_⟩
   dsimp only
   rw [h.right_inv hu]
-  apply linearExp_of_eq hρ
+  apply linearExp_eq_of_map_eq_expUnit hρ
   apply Units.ext
   rw [TauCeti.expUnit_coe]
   exact he.symm

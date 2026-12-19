@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.Basic
 public import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
-public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Transverse corrections in exponential coordinates
 
-Let `P` be a left inverse of `B`. Near `(0, 1)` there is a local solution
+Let `B` map a Banach space into a Banach algebra over a real or complex
+scalar field. If `P` is a continuous linear left inverse of `B`, then near
+`(0, 1)` there is a local solution
 `θ(u, a)` of `P (exp (B u) * a * exp (B (-θ(u, a))) - 1) = 0`.
 
 ## References
@@ -29,33 +28,31 @@ public section
 open Set Filter Topology Metric NormedSpace
 open scoped NNReal
 
-attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
 namespace TauCeti
 
-variable {R E : Type*} [NormedRing R] [NormedAlgebra ℝ R]
-  [FiniteDimensional ℝ R] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] {B : E →L[ℝ] R} {P : R →L[ℝ] E}
+variable {𝕂 R E : Type*} [RCLike 𝕂] [NormedRing R] [NormedAlgebra 𝕂 R]
+  [CompleteSpace R] [NormedAddCommGroup E] [NormedSpace 𝕂 E] [CompleteSpace E]
+  {B : E →L[𝕂] R} {P : R →L[𝕂] E}
   (hl : Function.LeftInverse P B)
 
-omit [FiniteDimensional ℝ E] in
+omit [CompleteSpace E] in
 include hl in
 private theorem adjustment_derivative :
-    ∃ D : ((E × R) × E) →L[ℝ] E,
+    ∃ D : ((E × R) × E) →L[𝕂] E,
       HasStrictFDerivAt (fun p : (E × R) × E ↦
         P (1 - exp (B p.1.1) * p.1.2 * exp (B (-p.2)))) D ((0, 1), 0) ∧
-      D ∘L .inr ℝ (E × R) E = ContinuousLinearMap.id ℝ E ∧
+      D ∘L .inr 𝕂 (E × R) E = ContinuousLinearMap.id 𝕂 E ∧
       ∀ u, D ((u, 0), 0) = -u := by
-  let A : ((E × R) × E) →L[ℝ] R := B ∘L .fst ℝ E R ∘L .fst ℝ (E × R) E
-  let C : ((E × R) × E) →L[ℝ] R := .snd ℝ E R ∘L .fst ℝ (E × R) E
-  let Z : ((E × R) × E) →L[ℝ] R := B ∘L (-ContinuousLinearMap.snd ℝ (E × R) E)
+  let A : ((E × R) × E) →L[𝕂] R := B ∘L .fst 𝕂 E R ∘L .fst 𝕂 (E × R) E
+  let C : ((E × R) × E) →L[𝕂] R := .snd 𝕂 E R ∘L .fst 𝕂 (E × R) E
+  let Z : ((E × R) × E) →L[𝕂] R := B ∘L (-ContinuousLinearMap.snd 𝕂 (E × R) E)
   let z : (E × R) × E := ((0, 1), 0)
   have hAz : A z = 0 := by simp [A, z]
   have hZz : Z z = 0 := by simp [Z, z]
-  have hA : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (A z) := by
+  have hA : HasStrictFDerivAt exp (1 : R →L[𝕂] R) (A z) := by
     rw [hAz]
     exact hasStrictFDerivAt_exp_zero
-  have hZ : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (Z z) := by
+  have hZ : HasStrictFDerivAt exp (1 : R →L[𝕂] R) (Z z) := by
     rw [hZz]
     exact hasStrictFDerivAt_exp_zero
   have h := (((hA.comp z A.hasStrictFDerivAt).mul' C.hasStrictFDerivAt).mul'
@@ -70,14 +67,14 @@ include hl in
 /-- The transverse equation has a local solution whose derivative
 in the left parameter is the identity. -/
 theorem exists_differentiable_right_correction :
-    ∃ (θ : E × R → E) (D : (E × R) →L[ℝ] E),
+    ∃ (θ : E × R → E) (D : (E × R) →L[𝕂] E),
       HasStrictFDerivAt θ D (0, 1) ∧ (∀ u, D (u, 0) = u) ∧
       (∀ᶠ u in 𝓝 0, θ (u, 1) = u) ∧
       ∀ᶠ p in 𝓝 (0, 1), P (exp (B p.1) * p.2 * exp (B (-θ p)) - 1) = 0 := by
   obtain ⟨D, hD, hr, hD'⟩ := adjustment_derivative hl
-  have hi : (D ∘L .inr ℝ (E × R) E).IsInvertible := by
+  have hi : (D ∘L .inr 𝕂 (E × R) E).IsInvertible := by
     rw [hr]
-    exact ⟨ContinuousLinearEquiv.refl ℝ E, rfl⟩
+    exact ⟨ContinuousLinearEquiv.refl 𝕂 E, rfl⟩
   refine ⟨_, _, hD.hasStrictFDerivAt_implicitFunctionOfProdDomain hi, ?_, ?_, ?_⟩
   · intro u
     rw [hr, ContinuousLinearMap.inverse_id]
@@ -87,7 +84,9 @@ theorem exists_differentiable_right_correction :
     filter_upwards [ht.eventually (hD.eventually_apply_eq_iff_implicitFunctionOfProdDomain hi)]
       with u hu
     apply hu.mp
-    have he := exp_add_of_commute ((Commute.refl (B u)).neg_right)
+    have he := exp_add_of_commute_of_mem_ball (𝕂 := 𝕂) ((Commute.refl (B u)).neg_right)
+      ((expSeries_radius_eq_top 𝕂 R).symm ▸ edist_lt_top _ _)
+      ((expSeries_radius_eq_top 𝕂 R).symm ▸ edist_lt_top _ _)
     simp [← he]
   filter_upwards [hD.eventually_apply_implicitFunctionOfProdDomain hi] with p hp
   have hzero : P (1 - exp (B 0) * 1 * exp (B (-0))) = 0 := by simp

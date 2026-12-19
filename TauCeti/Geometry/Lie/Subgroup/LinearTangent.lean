@@ -107,7 +107,9 @@ variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R}
   [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
 
 include hρ in
-theorem linearExp_of_eq {g : G} (he : ρ g = TauCeti.expUnit v) : linearExp ρ v = g := by
+/-- A group element with image `expUnit v` is the lift of that exponential. -/
+theorem linearExp_eq_of_map_eq_expUnit {g : G} (he : ρ g = TauCeti.expUnit v) :
+    linearExp ρ v = g := by
   rw [linearExp_def, ← he, Function.leftInverse_invFun hρ.injective g]
 
 include hρ in
@@ -115,7 +117,7 @@ private theorem linearExp_mem_and_map (hH : IsClosed (H : Set G)) (hv : v ∈ li
     linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
   obtain ⟨g, hg, he⟩ := (mem_linearTangent_iff hρ hH).mp hv 1
   rw [one_smul] at he
-  rw [linearExp_of_eq hρ he]
+  rw [linearExp_eq_of_map_eq_expUnit hρ he]
   exact ⟨hg, he⟩
 
 include hρ in
@@ -132,7 +134,7 @@ theorem map_linearExp (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H
 
 include hρ in
 @[simp] theorem linearExp_zero : linearExp ρ 0 = 1 :=
-  linearExp_of_eq hρ (by simp)
+  linearExp_eq_of_map_eq_expUnit hρ (by simp)
 
 include hρ in
 /-- Small exponentials in a linear representation lie in any prescribed

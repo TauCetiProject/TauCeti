@@ -166,8 +166,8 @@ private theorem exists_zero_data (hX : finrank ℝ X = 2)
       rw [LinearIsometryEquiv.norm_map, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
         Real.norm_of_nonneg hr0.le]
     exact ⟨mem_closedBall_zero_iff.2 (hn.trans_le hrb.le), fun h ↦ hr0.ne (by simpa [h] using hn)⟩
-  obtain ⟨d, hd⟩ := exists_frameCoordinate_loop hL hσ contMDiff_id (e := e) he
-    (γ := fun ζ ↦ g (Complex.orthonormalBasisOneI.repr (r * ζ))) (by fun_prop)
+  obtain ⟨d, hd⟩ := exists_continuousMap_frameCoordinate hL hσ contMDiff_id (e := e) he
+    (γ := fun ζ : Circle ↦ g (Complex.orthonormalBasisOneI.repr (r * ζ))) (by fun_prop)
     (fun ζ h ↦ (hcirc ζ).2 (hgZ _ (hcirc ζ).1 ((hZ _).1 h)))
     (fun ζ ↦ he₁ _ (hbW ⟨_, (hcirc ζ).1, rfl⟩))
   exact ⟨g, r, b, ψ, e, W, θ, d, fun _ ↦ ⟨hg, hgo, hg0, hgs, hr0, hgZ, hψ.of_le (by simp),
