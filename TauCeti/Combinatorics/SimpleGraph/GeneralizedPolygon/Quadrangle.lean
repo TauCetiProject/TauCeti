@@ -15,7 +15,6 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.Girth
 import TauCeti.Combinatorics.SimpleGraph.Metric
-import TauCeti.Data.Finset.Card
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Multiplicity
 
 /-!
