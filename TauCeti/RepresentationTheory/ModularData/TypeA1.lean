@@ -39,6 +39,9 @@ diagonal entries `θ a⁻¹`.
 * `TauCeti.QuantumGroupModularData.normalizedS_square`: `S * S = 1`. Equivalently, the discrete
   sine vectors are orthogonal with squared norm `(k + 2) / 2`.
 * `TauCeti.QuantumGroupModularData.normalizedS_im`: the entries of `normalizedS k` are real.
+* `TauCeti.QuantumGroupModularData.conjTranspose_normalizedS`,
+  `TauCeti.QuantumGroupModularData.normalizedS_mul_conjTranspose`: `Sᴴ = S` and `S * Sᴴ = 1 • 1`,
+  the row-orthogonality hypothesis of the `Matrix.verlinde` API.
 * `TauCeti.QuantumGroupModularData.normalizedS_dotProduct_self_star`: every row of
   `normalizedS k` has norm `1`.
 * `TauCeti.QuantumGroupModularData.normalizedS_zero_re_pos`,
@@ -82,6 +85,8 @@ public section
 noncomputable section
 
 open Real
+
+open scoped Matrix
 
 namespace TauCeti.QuantumGroupModularData
 
@@ -171,15 +176,23 @@ theorem star_normalizedS_apply (k : ℕ) (a b : Labels k) :
     star (normalizedS k a b) = normalizedS k a b :=
   Complex.conj_eq_iff_im.2 (normalizedS_im k a b)
 
+/-- The normalized sine matrix is self-adjoint, `(normalizedS k)ᴴ = normalizedS k`. -/
+theorem conjTranspose_normalizedS (k : ℕ) : (normalizedS k)ᴴ = normalizedS k :=
+  Matrix.ext fun a b ↦ by
+    rw [Matrix.conjTranspose_apply, star_normalizedS_apply, (isSymm_normalizedS k).apply a b]
+
+/-- The normalized sine matrix is unitary, `S * Sᴴ = 1`. The right-hand side is written `1 • 1`, the
+form of the row-orthogonality hypothesis `S * Sᴴ = c • 1` of the `Matrix.verlinde` API. -/
+theorem normalizedS_mul_conjTranspose (k : ℕ) :
+    normalizedS k * (normalizedS k)ᴴ = (1 : ℂ) • 1 := by
+  rw [conjTranspose_normalizedS, normalizedS_square, one_smul]
+
 /-- Every row of the normalized sine matrix has norm `1`,
 `normalizedS k a ⬝ᵥ star (normalizedS k a) = 1`. -/
 theorem normalizedS_dotProduct_self_star (k : ℕ) (a : Labels k) :
-    normalizedS k a ⬝ᵥ star (normalizedS k a) = 1 := by
-  have h := congrFun (congrFun (normalizedS_square k) a) a
-  rw [Matrix.mul_apply, Matrix.one_apply_eq] at h
-  rw [dotProduct, ← h]
-  exact Finset.sum_congr rfl fun l _ ↦ by
-    rw [Pi.star_apply, star_normalizedS_apply, (isSymm_normalizedS k).apply l a]
+    normalizedS k a ⬝ᵥ star (normalizedS k a) = 1 :=
+  Matrix.dotProduct_self_star_eq_of_mul_conjTranspose_eq_smul_one
+    (normalizedS_mul_conjTranspose k) a
 
 /-- The entries of the unit row of the normalized sine matrix have positive real part. -/
 theorem normalizedS_zero_re_pos (k : ℕ) (b : Labels k) : 0 < (normalizedS k 0 b).re := by
@@ -326,9 +339,9 @@ theorem sin_mul_sin_eq_sin_mul_sum_fusionCoefficient {k : ℕ} {x : ℝ}
   rcases hcases with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> rw [h₂, h₁]
   · rw [hA, hB]
   · rw [hA, hB, mul_comm]
-  · rw [hrefl _ (by omega), hrefl _ (by omega), hA, hB]
-    linear_combination (-sin (((a.val : ℝ) + 1) * x) * sin (((b.val : ℝ) + 1) * x)) * hcos
-  · rw [hrefl _ (by omega), hrefl _ (by omega), hA, hB]
+  -- In both truncated cases the end points are the reflections of `a + 1` and `b + 1`.
+  all_goals
+    rw [hrefl _ (by omega), hrefl _ (by omega), hA, hB]
     linear_combination (-sin (((a.val : ℝ) + 1) * x) * sin (((b.val : ℝ) + 1) * x)) * hcos
 
 /-- The columns of the normalized sine matrix diagonalize the type-A1 fusion rule:
@@ -366,10 +379,10 @@ theorem sum_normalizedS_mul_div_eq_fusionCoefficient (k : ℕ) (a b c : Labels k
   have h (z : Labels k) : normalizedS k a z * normalizedS k b z * normalizedS k c z /
       normalizedS k 0 z =
         ∑ c', (fusionCoefficient k a b c' : ℂ) * (normalizedS k c' z * normalizedS k z c) := by
-    rw [normalizedS_apply_mul_normalizedS_apply, (isSymm_normalizedS k).apply z c,
-      mul_comm (normalizedS k 0 z), mul_assoc, mul_div_assoc, mul_div_cancel_left₀ _
-        (normalizedS_zero_ne_zero k z), Finset.sum_mul]
-    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+    rw [normalizedS_apply_mul_normalizedS_apply, (isSymm_normalizedS k).apply z c]
+    simp_rw [← mul_assoc, ← Finset.sum_mul]
+    rw [mul_assoc]
+    exact mul_div_cancel_left₀ _ (normalizedS_zero_ne_zero k z)
   simp_rw [h]
   rw [Finset.sum_comm]
   simp_rw [← Finset.mul_sum, ← Matrix.mul_apply, normalizedS_square, Matrix.one_apply]
