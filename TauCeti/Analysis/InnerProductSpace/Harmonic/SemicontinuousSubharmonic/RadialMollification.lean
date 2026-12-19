@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Radial
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
 # Radial mollifications of subharmonic functions
