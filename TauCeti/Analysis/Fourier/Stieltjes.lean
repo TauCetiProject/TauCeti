@@ -31,6 +31,8 @@ function with an approximation.
   the characteristic function of `volume.withDensity (ENNReal.ofReal ∘ g)`.
 * `TauCeti.fourierStieltjes_eq_fourier`: the transform is Mathlib's Fourier transform `𝓕` of `g`,
   with kernel `exp (-2π i x ξ)`, at the frequency `ξ = -t / (2π)`.
+* `TauCeti.fourierStieltjes_apply_neg`: the transform at `-t` is the conjugate of the transform at
+  `t`.
 * `TauCeti.norm_fourierStieltjes_le`: the bound `‖fourierStieltjes g t‖ ≤ ∫ |g|`.
 * `TauCeti.hasDerivAt_fourierStieltjes`: when `x g` is integrable, the transform is differentiable,
   with derivative `i ∫ x exp (i t x) g x dx`.
@@ -50,7 +52,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped FourierTransform Real
+open scoped ComplexConjugate FourierTransform Real
 
 namespace TauCeti
 
@@ -118,6 +120,17 @@ theorem fourierStieltjes_smul (c : ℝ) (g : ℝ → ℝ) (t : ℝ) :
 theorem fourierStieltjes_neg (g : ℝ → ℝ) (t : ℝ) :
     fourierStieltjes (-g) t = -fourierStieltjes g t := by
   simpa using fourierStieltjes_smul (-1) g t
+
+/-- The transform of a real function at `-t` is the conjugate of its value at `t`, as for
+Mathlib's `charFun_neg`. -/
+theorem fourierStieltjes_apply_neg (g : ℝ → ℝ) (t : ℝ) :
+    fourierStieltjes g (-t) = conj (fourierStieltjes g t) := by
+  rw [fourierStieltjes_def, fourierStieltjes_def, ← integral_conj]
+  congr 1 with x
+  rw [map_mul, conj_ofReal, ← Complex.exp_conj]
+  congr 2
+  simp only [map_mul, conj_ofReal, conj_I, ofReal_neg]
+  ring
 
 theorem fourierStieltjes_sub {f g : ℝ → ℝ} (hf : Integrable f) (hg : Integrable g) (t : ℝ) :
     fourierStieltjes (f - g) t = fourierStieltjes f t - fourierStieltjes g t := by
