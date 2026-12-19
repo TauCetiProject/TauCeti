@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.QuasiAffine
+public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
 import TauCeti.AlgebraicGeometry.Restrict
@@ -170,6 +171,18 @@ theorem IsAffineOpen.primeIdealOf_fromSpec {X : Scheme.{u}} {U : X.Opens} (hU : 
     (q : PrimeSpectrum Γ(X, U)) (hq : hU.fromSpec q ∈ U) :
     hU.primeIdealOf ⟨hU.fromSpec q, hq⟩ = q :=
   hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf ⟨_, hq⟩)
+
+open IsLocalRing in
+/-- Pulling the maximal ideal back to an affine open gives the prime of the closed image. -/
+theorem IsAffineOpen.comap_maximalIdeal_germ_stalkClosedPointTo {Y : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (l : Spec R ⟶ Y)
+    {U : Y.Opens} (hU : IsAffineOpen U) (hy : l (closedPoint R) ∈ U) :
+    (maximalIdeal R).comap (Y.presheaf.germ U _ hy ≫ Scheme.stalkClosedPointTo l).hom =
+      (hU.primeIdealOf ⟨_, hy⟩).asIdeal := by
+  let := Y.presheaf.algebra_section_stalk ⟨_, hy⟩
+  have := hU.isLocalization_stalk ⟨_, hy⟩
+  rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
+  exact IsLocalization.AtPrime.under_maximalIdeal (Y.presheaf.stalk (l (closedPoint R))) _
 
 /-- On an affine open, a germ is a fraction with denominator outside the point's prime. -/
 theorem IsAffineOpen.exists_mul_germ_eq_germ

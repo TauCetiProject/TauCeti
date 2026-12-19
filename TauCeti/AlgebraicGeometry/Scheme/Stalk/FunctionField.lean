@@ -248,8 +248,9 @@ theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
         rw [reassoc_of% (f.appLE_germToFunctionField U W hWU)]
         simp
       have h1 : ιW (algebraMap Γ(X, U) Γ(Y, W) r) = X.germToFunctionField U r := by
-        simpa [ιW, sectionToBaseFunctionField, RingHom.algebraMap_toAlgebra] using
-          congrArg (fun h : Γ(X, U) ⟶ X.functionField ↦ h r) hcomp
+        rw [show ιW = f.sectionToBaseFunctionField W from rfl, sectionToBaseFunctionField_apply,
+          RingHom.algebraMap_toAlgebra]
+        exact ConcreteCategory.congr_hom hcomp r
       simp [h1]
     rintro _ ⟨y, rfl⟩
     have hy' : y ∈ Subring.closure
