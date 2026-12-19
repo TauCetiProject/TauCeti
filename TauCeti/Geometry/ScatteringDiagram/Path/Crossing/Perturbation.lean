@@ -288,7 +288,8 @@ private theorem eventually_normalVelocity_pos_iff (e : x ⟶ y)
 /-- Admissible segments with endpoints sufficiently close to those of a given
 admissible segment have the same ordered signed crossing events. Intersections
 with several coplanar walls remain a single event. -/
-theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y) (hclosed : ∀ i, IsClosed (W i))
+private theorem eventually_segmentCrossingEvents_eq_of_isClosed (e : x ⟶ y)
+    (hclosed : ∀ i, IsClosed (W i))
     (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∀ᶠ q in 𝓝 (x.val, y.val), ∀ (x' y' : WallComplement W) (e' : x' ⟶ y'),
       x'.val = q.1 → y'.val = q.2 → segmentCrossingEvents ν e' = segmentCrossingEvents ν e := by
@@ -312,68 +313,29 @@ theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y) (hclosed : ∀ i, IsCl
   exact segmentCrossingEvents_eq_of_crossingParameters ν e e' (fun i => τ i (x'.val, y'.val))
     (fun i t => (mem_crossings x' y' i t).trans (hm i t)) ho hn
 
-omit [Finite ι] in
-/-- Replacing each wall by its closure in finite dimension preserves affine spans, agrees with
-the original walls off singular support, and does not enlarge the singular support. -/
-private theorem closure_singularSupport_properties (W : ι → Set V) :
-    (∀ i, affineSpan ℝ (closure (W i)) = affineSpan ℝ (W i)) ∧
-    ∀ z, z ∉ singularSupport W →
-      (∀ i, z ∈ closure (W i) ↔ z ∈ W i) ∧
-      z ∉ singularSupport (fun i => closure (W i)) := by
-  have hspan (i : ι) : affineSpan ℝ (closure (W i)) = affineSpan ℝ (W i) :=
-    le_antisymm (affineSpan_le.mpr
-      ((AffineSubspace.isClosed_of_finiteDimensional _).closure_subset_iff.mpr
-        (subset_affineSpan ℝ _))) (affineSpan_mono ℝ subset_closure)
-  have hic (i : ι) : intrinsicClosure ℝ (W i) = closure (W i) := by
-    have hcl := AffineSubspace.isClosed_of_finiteDimensional (affineSpan ℝ (W i))
-    refine (hcl.isClosedEmbedding_subtypeVal.closure_image_eq _).symm.trans ?_
-    congr 1
-    ext z
-    exact ⟨fun ⟨_, hz, hzx⟩ => hzx ▸ hz, fun hz => ⟨⟨z, subset_affineSpan ℝ _ hz⟩, hz, rfl⟩⟩
-  have hmem {z : V} (hz : z ∉ singularSupport W) (i : ι) : z ∈ closure (W i) ↔ z ∈ W i := by
-    refine ⟨fun h => ?_, fun h => subset_closure h⟩
-    have hfr : z ∉ intrinsicFrontier ℝ (W i) :=
-      fun hf => hz (mem_singularSupport.mpr (Or.inl ⟨i, hf⟩))
-    rw [← intrinsicClosure_sdiff_intrinsicInterior, hic i] at hfr
-    exact intrinsicInterior_subset (𝕜 := ℝ) (by_contra fun hi => hfr ⟨h, hi⟩)
-  refine ⟨hspan, fun z hz => ⟨hmem hz, fun hs => ?_⟩⟩
-  rcases mem_singularSupport.mp hs with ⟨i, hfr⟩ | ⟨i, j, hdir, hi, hj⟩
-  · rw [← intrinsicClosure_sdiff_intrinsicInterior] at hfr
-    have hcl : z ∈ intrinsicClosure ℝ (W i) := by
-      rw [hic i]
-      have hcl' : IsClosed (((↑) : affineSpan ℝ (closure (W i)) → V) ⁻¹' closure (W i)) :=
-        isClosed_closure.preimage continuous_subtypeVal
-      exact hcl'.intrinsicClosure ▸ hfr.1
-    have hni : z ∉ intrinsicInterior ℝ (W i) := fun hi =>
-      hfr.2 (TauCeti.intrinsicInterior_mono_of_affineSpan_eq subset_closure (hspan i).symm hi)
-    exact hz (mem_singularSupport.mpr (Or.inl ⟨i,
-      (intrinsicClosure_sdiff_intrinsicInterior (𝕜 := ℝ) (W i)).symm ▸ ⟨hcl, hni⟩⟩))
-  · rw [hspan i, hspan j] at hdir
-    exact hz (mem_singularSupport.mpr
-      (Or.inr ⟨i, j, hdir, (hmem hz i).mp hi, (hmem hz j).mp hj⟩))
-
 /-- Lifting an admissible segment to the closure of a wall family in finite dimension preserves
 admissibility and signed crossing events. -/
 private theorem exists_closure_segmentCrossingEvents_eq (e : x ⟶ y) (ν : ι → V →ₗ[ℝ] ℝ) :
     ∃ (x' y' : WallComplement (fun i => closure (W i))) (e' : x' ⟶ y'),
       x'.val = x.val ∧ y'.val = y.val ∧
       segmentCrossingEvents ν e' = segmentCrossingEvents ν e := by
-  obtain ⟨hspan, hprop⟩ := closure_singularSupport_properties W
   have hxreg : x.val ∉ singularSupport W := by
     simpa using e.down.regular 0 (left_mem_Icc.mpr zero_le_one)
   have hyreg : y.val ∉ singularSupport W := by
     simpa using e.down.regular 1 (right_mem_Icc.mpr zero_le_one)
   let x' : WallComplement (fun i => closure (W i)) :=
-    ⟨x.val, fun i hi => x.notMem i (((hprop _ hxreg).1 i).mp hi)⟩
+    ⟨x.val, fun i hi => x.notMem i ((mem_closure_iff_of_notMem_singularSupport hxreg i).mp hi)⟩
   let y' : WallComplement (fun i => closure (W i)) :=
-    ⟨y.val, fun i hi => y.notMem i (((hprop _ hyreg).1 i).mp hi)⟩
+    ⟨y.val, fun i hi => y.notMem i ((mem_closure_iff_of_notMem_singularSupport hyreg i).mp hi)⟩
   let e' : x' ⟶ y' := ⟨⟨fun i ⟨t, ht, hi⟩ => by
-    rw [hspan i]
-    exact e.down.transverse i ⟨t, ht, ((hprop _ (e.down.regular t ht)).1 i).mp hi⟩,
-    fun t ht => (hprop _ (e.down.regular t ht)).2⟩⟩
+    rw [affineSpan_closure]
+    exact e.down.transverse i ⟨t, ht,
+      (mem_closure_iff_of_notMem_singularSupport (e.down.regular t ht) i).mp hi⟩,
+    fun t ht => fun hs => e.down.regular t ht (singularSupport_closure_subset W hs)⟩⟩
   have hcross (i : ι) (t : ℝ) : (i, t) ∈ crossings x' y' ↔ (i, t) ∈ crossings x y := by
     simp only [mem_crossings]
-    exact and_congr_right fun ht => (hprop _ (e.down.regular t ht)).1 i
+    exact and_congr_right fun ht =>
+      mem_closure_iff_of_notMem_singularSupport (e.down.regular t ht) i
   have htimes : orderedCrossingTimes e' = orderedCrossingTimes e :=
     (pairwise_orderedCrossingTimes e').eq_of_mem_iff (pairwise_orderedCrossingTimes e) fun t => by
       simp only [mem_orderedCrossingTimes, hcross]
@@ -385,14 +347,14 @@ private theorem exists_closure_segmentCrossingEvents_eq (e : x ⟶ y) (ν : ι �
 
 /-- In finite dimension, small endpoint perturbations preserve the signed crossing events of an
 admissible segment without requiring the walls to be closed, by lifting to their closures. -/
-private theorem eventually_segmentCrossingEvents_eq_of_ker_le (e : x ⟶ y)
+theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y)
     (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∀ᶠ q in 𝓝 (x.val, y.val), ∀ (x' y' : WallComplement W) (e' : x' ⟶ y'),
       x'.val = q.1 → y'.val = q.2 → segmentCrossingEvents ν e' = segmentCrossingEvents ν e := by
   obtain ⟨xc, yc, ec, hxc, hyc, hec⟩ := exists_closure_segmentCrossingEvents_eq e ν
   have hνc (i : ι) : LinearMap.ker (ν i) ≤ (affineSpan ℝ (closure (W i))).direction :=
     (hν i).trans (AffineSubspace.direction_le (affineSpan_mono ℝ subset_closure))
-  have hev := eventually_segmentCrossingEvents_eq ec (fun _ => isClosed_closure) ν hνc
+  have hev := eventually_segmentCrossingEvents_eq_of_isClosed ec (fun _ => isClosed_closure) ν hνc
   rw [hxc, hyc] at hev
   filter_upwards [hev] with q hq x₁ y₁ e₁ hx₁ hy₁
   obtain ⟨x₁c, y₁c, e₁c, hx₁c, hy₁c, he₁c⟩ := exists_closure_segmentCrossingEvents_eq e₁ ν
@@ -413,7 +375,7 @@ variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 preserves the ordered list of signed events of any resulting admissible path, with
 simultaneous crossings grouped together. Both endpoints may move. -/
 theorem exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y)
-    (hclosed : ∀ i, IsClosed (W i)) (ν : ι → V →ₗ[ℝ] ℝ)
+    (ν : ι → V →ₗ[ℝ] ℝ)
     (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∃ ε > 0, ∀ {x' y' : WallComplement W} (q : AdmissiblePLPath x' y'),
       List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
@@ -433,7 +395,7 @@ theorem exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt (p : AdmissibleP
   | @cons z w p e ih =>
     obtain ⟨r, hr, hp⟩ := ih
     obtain ⟨s, hs, he⟩ := Metric.eventually_nhds_iff.mp
-      (eventually_segmentCrossingEvents_eq e hclosed ν hν)
+      (eventually_segmentCrossingEvents_eq e ν hν)
     refine ⟨min r s, lt_min hr hs, fun {_ y'} q hq => ?_⟩
     cases q with
     | nil => simpa using hq.length_eq
@@ -487,7 +449,7 @@ theorem exists_pos_signedCrossingEvents_eq_of_translate (p : AdmissiblePLPath x 
     | @cons z u p e ih =>
       obtain ⟨r, hr, hp⟩ := ih
       obtain ⟨s, hs, he⟩ := Metric.eventually_nhds_iff.mp
-        (eventually_segmentCrossingEvents_eq_of_ker_le e μ fun i => (hμ i).le)
+        (eventually_segmentCrossingEvents_eq e μ fun i => (hμ i).le)
       refine ⟨min r s, lt_min hr hs, fun w {x' y'} q hw hq => ?_⟩
       cases q with
       | nil =>
@@ -502,7 +464,7 @@ theorem exists_pos_signedCrossingEvents_eq_of_translate (p : AdmissiblePLPath x 
           rw [Prod.dist_eq, max_lt_iff, hz', hy']
           exact ⟨by simpa [dist_eq_norm] using hw.trans_le (min_le_right _ _),
             by simpa [dist_eq_norm] using hw.trans_le (min_le_right _ _)⟩
-        have hseg := segmentCrossingEvents_eq_of_eq_of_sub_eq ν μ (e := e) (e' := e')
+        have hseg := segmentCrossingEvents_eq_of_sub_eq_of_eq ν μ (e := e) (e' := e')
           (by simp only [hy', hz', Function.comp_apply]; abel) (he hdist z' y' e' rfl rfl)
         rw [signedCrossingEvents_cons, signedCrossingEvents_cons,
           hp w q (hw.trans_le (min_le_left _ _)) (by simpa only [List.map_map] using hq), hseg]
@@ -510,7 +472,7 @@ theorem exists_pos_signedCrossingEvents_eq_of_translate (p : AdmissiblePLPath x 
 /-- Wall transport is unchanged by sufficiently small movements of the vertices of
 an admissible polygonal path to those of another admissible path. -/
 theorem exists_pos_wallPathProduct_eq_of_forall₂_dist_lt {G : Type*} [Group G]
-    (p : AdmissiblePLPath x y) (hclosed : ∀ i, IsClosed (W i)) (ν : ι → V →ₗ[ℝ] ℝ)
+    (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ] ℝ)
     (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (label : ι → G) (hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) →
       Commute (label i) (label j)) :
@@ -518,7 +480,7 @@ theorem exists_pos_wallPathProduct_eq_of_forall₂_dist_lt {G : Type*} [Group G]
       List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
         (q.vertices.map WallComplement.val) →
         q.wallPathProduct ν label hcomm = p.wallPathProduct ν label hcomm := by
-  obtain ⟨ε, hε, hq⟩ := p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt hclosed ν hν
+  obtain ⟨ε, hε, hq⟩ := p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt ν hν
   exact ⟨ε, hε, fun q h => q.wallPathProduct_eq_of_signedCrossingEvents_eq ν label hcomm p (hq q h)⟩
 
 end Quiver.Path
@@ -543,7 +505,7 @@ theorem exists_pos_crossingWord_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x 
         q.crossingWord ν = p.crossingWord ν := by
   let := h.finiteDimensional
   obtain ⟨ε, hε, hq⟩ :=
-    p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt C.isClosed_wall ν hν
+    p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt ν hν
   refine ⟨ε, hε, fun q hdist => ?_⟩
   rw [crossingWord_eq_prod_signedCrossingEvents, crossingWord_eq_prod_signedCrossingEvents,
     hq q hdist]

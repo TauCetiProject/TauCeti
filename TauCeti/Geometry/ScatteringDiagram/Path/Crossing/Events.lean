@@ -32,7 +32,7 @@ Mathlib's `Finset.sort`; its order is on crossing times alone.
 Adapted from `Mei/Geometry/Convex/Polyhedron/CrossingEvents.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0), with
-`WallComplement.segmentCrossingEvents_eq_of_eq_of_sub_eq` and
+`WallComplement.segmentCrossingEvents_eq_of_sub_eq_of_eq` and
 `Quiver.Path.signedCrossingEvents_eq_nil_of_isEmpty` adapted from
 `Mei/Geometry/Convex/Polyhedron/CommonPath.lean` at commit
 `89e818a8131530bb5a695081c1a5b01653ff6fea` (original authors: Codex, Claude).
@@ -272,7 +272,7 @@ theorem segmentCrossingEvents_smul (r : ι → ℝ) (hr : ∀ i, 0 < r i) (e : x
 
 /-- Two admissible segments with the same velocity and the same signed crossing events for one
 family of functionals have the same signed crossing events for any family of functionals. -/
-theorem segmentCrossingEvents_eq_of_eq_of_sub_eq (μ : ι → V →ₗ[ℝ] ℝ)
+theorem segmentCrossingEvents_eq_of_sub_eq_of_eq (μ : ι → V →ₗ[ℝ] ℝ)
     {x' y' : WallComplement W} {e : x ⟶ y} {e' : x' ⟶ y'}
     (hsub : y'.val - x'.val = y.val - x.val)
     (hμ : segmentCrossingEvents μ e' = segmentCrossingEvents μ e) :

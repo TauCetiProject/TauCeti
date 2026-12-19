@@ -150,6 +150,14 @@ theorem projection_pathProduct (k : ℕ) (p : Quiver.Path x y) :
   rw [CompletedGroup.projection_apply]
   rfl
 
+private theorem projection_pathProduct_of_mapPath_eq (k : ℕ) (p : Quiver.Path x y)
+    {q : Quiver.Path ((projectPrefunctor k).obj x) ((projectPrefunctor k).obj y)}
+    (he : (projectPrefunctor k).mapPath p = q) :
+    CompletedGroup.projection k (D.pathProduct p) =
+      FreeGroup.lift (D.level k).label (q.crossingWord fun P => s.normal ((D.level k).degree P)) :=
+  (D.projection_pathProduct k p).trans <|
+    (congrArg (D.level k).pathProduct he).trans ((D.level k).pathProduct_def q)
+
 -- After projection, the tower operations reduce to those of the corresponding BCH group.
 
 /-- The constant path has identity product. -/
@@ -307,6 +315,7 @@ theorem exists_translate_projection_pathProduct_eq (E : CompletedDiagram s d ℒ
       q'.vertices.map CommonWallComplement.val = p'.vertices.map CommonWallComplement.val ∧
       CompletedGroup.projection k (D.pathProduct p') = (D.level k).pathProduct p ∧
       CompletedGroup.projection k (E.pathProduct q') = (E.level k).pathProduct q := by
+  -- The two Boolean indices select the left and right order-k paths in the sum family.
   let a : Bool → ℕ ⊕ ℕ := fun b => cond b (.inr k) (.inl k)
   let x₀ : ∀ b,
       WallComplement (fun P : (Sum.elim D.complex E.complex (a b)).walls => (P : Set V)) :=
@@ -332,15 +341,13 @@ theorem exists_translate_projection_pathProduct_eq (E : CompletedDiagram s d ℒ
     (vertices_reindexPrefunctor Sum.inl r).trans hr,
     (vertices_reindexPrefunctor Sum.inr r).trans (vertices_reindexPrefunctor Sum.inl r).symm,
     ?_, ?_⟩
-  · have hproj : (projectPrefunctor k).mapPath p' = (projectPrefunctor (.inl k)).mapPath r :=
-      mapPath_projectPrefunctor_reindexPrefunctor Sum.inl k r
-    refine (D.projection_pathProduct k p').trans ?_
-    rw [KSComplex.pathProduct_def, KSComplex.pathProduct_def, hproj]
+  · refine (D.projection_pathProduct_of_mapPath_eq k p'
+      (mapPath_projectPrefunctor_reindexPrefunctor Sum.inl k r)).trans ?_
+    rw [KSComplex.pathProduct_def]
     exact congrArg (FreeGroup.lift (D.level k).label) (hcw false)
-  · have hproj : (projectPrefunctor k).mapPath q' = (projectPrefunctor (.inr k)).mapPath r :=
-      mapPath_projectPrefunctor_reindexPrefunctor Sum.inr k r
-    refine (E.projection_pathProduct k q').trans ?_
-    rw [KSComplex.pathProduct_def, KSComplex.pathProduct_def, hproj]
+  · refine (E.projection_pathProduct_of_mapPath_eq k q'
+      (mapPath_projectPrefunctor_reindexPrefunctor Sum.inr k r)).trans ?_
+    rw [KSComplex.pathProduct_def]
     exact congrArg (FreeGroup.lift (E.level k).label) (hcw true)
 
 omit hD in

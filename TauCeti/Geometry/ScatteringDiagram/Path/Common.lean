@@ -290,6 +290,7 @@ theorem exists_translate [Countable J] [∀ j, Countable (ι j)]
     refine ⟨w, v 0, v (Fin.last t.length), p, hw, ?_⟩
     rw [Quiver.Path.vertices_ofFn, List.map_ofFn, ← List.ofFn_getElem (xs := u :: t),
       List.map_ofFn]
+    -- By definition, the underlying point of v m is the translated vertex f m + w.
     rfl
 
 /-- A nonempty vertex list can be uniformly translated by an arbitrarily small vector to a common
