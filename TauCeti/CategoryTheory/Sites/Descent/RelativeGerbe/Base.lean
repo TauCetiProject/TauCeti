@@ -16,8 +16,9 @@ transformation `q : X ⟶ ofPresheaf P` to the discrete pseudofunctor of `P` amo
 `StrongTrans.moduliToPresheaf q` from the presheaf of isomorphism classes of `X` to `P`. When `q` is
 a relative gerbe, this map is locally injective and locally surjective.
 
-Hence the base `P` of a relative gerbe is determined by `X` alone. Every transformation from `X` to
-the discrete pseudofunctor of a sheaf factors through `q`, uniquely up to isomorphism
+Hence the sheafification of the base `P` of a relative gerbe is determined by `X` alone, and so is
+`P` itself when it is a sheaf. Every transformation from `X` to the discrete pseudofunctor of a
+sheaf factors through `q`, uniquely up to isomorphism
 (`StrongTrans.existsUnique_nonempty_comp_ofPresheafMap_iso`); two relative gerbes from `X` over
 sheaves are identified by a unique isomorphism of their bases
 (`StrongTrans.existsUnique_iso_nonempty_comp_ofPresheafMap_iso`); and a base which is a sheaf is

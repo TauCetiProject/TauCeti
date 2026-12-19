@@ -66,6 +66,13 @@ def IsGerbeOverSomeSpace : Prop :=
   ∃ (F : Sheaf Scheme.fppfTopology.{u} (Type u)) (p : X.Hom (ofSheaf F)),
     Spaces.IsAlgebraicSpace F.obj ∧ p.IsRelativeGerbe Scheme.fppfTopology
 
+/-- A stack in groupoids is a gerbe exactly when some morphism from it to an algebraic space is a
+relative gerbe for the fppf topology. -/
+theorem isGerbeOverSomeSpace_iff : X.IsGerbeOverSomeSpace ↔
+    ∃ (F : Sheaf Scheme.fppfTopology.{u} (Type u)) (p : X.Hom (ofSheaf F)),
+      Spaces.IsAlgebraicSpace F.obj ∧ p.IsRelativeGerbe Scheme.fppfTopology :=
+  (Iff.rfl)
+
 /-- The stack in setoids of an algebraic space is a gerbe over it, through its identity. -/
 theorem isGerbeOverSomeSpace_ofSheaf {F : Sheaf Scheme.fppfTopology.{u} (Type u)}
     (hF : Spaces.IsAlgebraicSpace F.obj) : (ofSheaf F).IsGerbeOverSomeSpace :=

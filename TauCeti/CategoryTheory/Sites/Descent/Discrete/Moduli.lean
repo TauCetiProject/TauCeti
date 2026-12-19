@@ -81,9 +81,12 @@ def moduliFunctorIso : (ofPresheaf.{w'} P).moduliFunctor ≅ P ⋙ uliftFunctor.
     exact congrArg ULift.up (objEquiv_map_toFunctor_obj f.toLoc M)
 
 /-- The isomorphism `ofPresheaf.moduliFunctorIso` sends the class of an object to its underlying
-section. -/
+section. The codomain is written as `ULift (P.obj U)`, the simp normal form of
+`(P ⋙ uliftFunctor).obj U`. -/
+@[simp]
 lemma moduliFunctorIso_hom_app_moduliClass {U : Cᵒᵖ} (M : (ofPresheaf.{w'} P).obj (.mk U)) :
-    (moduliFunctorIso P).hom.app U ((ofPresheaf.{w'} P).moduliClass M) = ULift.up (objEquiv U M) :=
+    ConcreteCategory.hom (Y := ULift.{w'} (P.obj U)) ((moduliFunctorIso P).hom.app U)
+      ((ofPresheaf.{w'} P).moduliClass M) = ULift.up (objEquiv U M) :=
   moduliFunctorObjEquiv_moduliClass P M
 
 end ofPresheaf
@@ -105,16 +108,19 @@ lemma moduliToPresheaf_def (q : X ⟶ ofPresheaf.{w'} P) :
     q.moduliToPresheaf = q.moduliFunctorMap ≫ (moduliFunctorIso P).hom :=
   (rfl)
 
-/-- The map induced by `q` sends the class of `x` to the section underlying `q x`. -/
+/-- The map induced by `q` sends the class of `x` to the section underlying `q x`. The codomain is
+written as `ULift (P.obj U)`, the simp normal form of `(P ⋙ uliftFunctor).obj U`. -/
+@[simp]
 lemma moduliToPresheaf_app_moduliClass (q : X ⟶ ofPresheaf.{w'} P) {U : Cᵒᵖ}
     (x : X.obj (.mk U)) :
-    q.moduliToPresheaf.app U (X.moduliClass x) =
+    ConcreteCategory.hom (Y := ULift.{w'} (P.obj U)) (q.moduliToPresheaf.app U) (X.moduliClass x) =
       ULift.up (objEquiv U ((q.app (.mk U)).toFunctor.obj x)) := by
   rw [moduliToPresheaf_def, NatTrans.comp_app, types_comp_apply, moduliFunctorMap_app_moduliClass]
   exact moduliFunctorIso_hom_app_moduliClass P _
 
 /-- Composing with the transformation induced by a morphism of presheaves `φ` composes the
 induced map with `φ`. -/
+@[simp]
 lemma moduliToPresheaf_comp_ofPresheafMap (q : X ⟶ ofPresheaf.{w'} P) (φ : P ⟶ Q) :
     (q ≫ ofPresheafMap.{w'} φ).moduliToPresheaf =
       q.moduliToPresheaf ≫ Functor.whiskerRight φ uliftFunctor.{w'} := by
@@ -122,8 +128,8 @@ lemma moduliToPresheaf_comp_ofPresheafMap (q : X ⟶ ofPresheaf.{w'} P) (φ : P 
   apply ConcreteCategory.hom_ext
   intro c
   obtain ⟨x, rfl⟩ := X.moduliClass_surjective U c
-  simp only [moduliToPresheaf_app_moduliClass, NatTrans.comp_app, types_comp_apply,
-    Functor.whiskerRight_app, uliftFunctor_map]
+  simp only [NatTrans.comp_app, types_comp_apply, Functor.whiskerRight_app, uliftFunctor_map,
+    Functor.comp_obj, uliftFunctor_obj, moduliToPresheaf_app_moduliClass]
   exact congrArg ULift.up (objEquiv_ofPresheafMap_app_toFunctor_obj φ _)
 
 /-- Two strong transformations to the discrete pseudofunctor of a presheaf are isomorphic exactly
@@ -136,7 +142,7 @@ theorem nonempty_iso_iff_moduliToPresheaf_eq {q q' : X ⟶ ofPresheaf.{w'} P} :
     apply ConcreteCategory.hom_ext
     intro c
     obtain ⟨x, rfl⟩ := X.moduliClass_surjective U c
-    simp only [moduliToPresheaf_app_moduliClass]
+    simp only [Functor.comp_obj, uliftFunctor_obj, moduliToPresheaf_app_moduliClass]
     -- The components of `e` are morphisms in discrete fibres, hence equalities.
     exact congrArg ULift.up (eq_of_hom ((e.hom.as.app (.mk U)).toNatTrans.app x))
   · -- Objectwise the two transformations agree, and all coherence conditions hold because the
@@ -145,7 +151,7 @@ theorem nonempty_iso_iff_moduliToPresheaf_eq {q q' : X ⟶ ofPresheaf.{w'} P} :
         objEquiv U ((q.app (.mk U)).toFunctor.obj x) =
           objEquiv U ((q'.app (.mk U)).toFunctor.obj x) := by
       have h' := congrArg (fun α ↦ α.app U (X.moduliClass x)) h
-      simp only [moduliToPresheaf_app_moduliClass] at h'
+      simp only [Functor.comp_obj, uliftFunctor_obj, moduliToPresheaf_app_moduliClass] at h'
       exact congrArg ULift.down h'
     exact isoMk
       (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents
