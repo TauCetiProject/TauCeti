@@ -39,25 +39,27 @@ theorem reindex_finProdFinEquiv_kronecker_assoc {α : Type*} [Semigroup α] {m n
 
 /-- Flattening `1 ⊗ₖ B` with `finProdFinEquiv`, where `1` is the `1 × 1` identity matrix, recovers
 `B` up to the `finCongr` reindexing along `Nat.one_mul`. -/
-theorem reindex_finProdFinEquiv_one_kronecker {α : Type*} [MulOneClass α] [Zero α] {n n' : ℕ}
+theorem reindex_finProdFinEquiv_one_kronecker {α : Type*} [Mul α] [One α] [Zero α]
+    (h : ∀ a : α, 1 * a = a) {n n' : ℕ}
     (B : Matrix (Fin n) (Fin n') α) :
     reindex (finCongr (Nat.one_mul n)) (finCongr (Nat.one_mul n'))
       (reindex finProdFinEquiv finProdFinEquiv ((1 : Matrix (Fin 1) (Fin 1) α) ⊗ₖ B)) = B := by
   ext i j
   simp only [reindex_apply, submatrix_apply, Fin.finCongr_one_mul_symm_apply,
     Equiv.symm_apply_apply, kroneckerMap_apply,
-    one_apply_eq, one_mul]
+    one_apply_eq, h]
 
 /-- Flattening `A ⊗ₖ 1` with `finProdFinEquiv`, where `1` is the `1 × 1` identity matrix, recovers
 `A` up to the `finCongr` reindexing along `Nat.mul_one`. -/
-theorem reindex_finProdFinEquiv_kronecker_one {α : Type*} [MulOneClass α] [Zero α] {n n' : ℕ}
+theorem reindex_finProdFinEquiv_kronecker_one {α : Type*} [Mul α] [One α] [Zero α]
+    (h : ∀ a : α, a * 1 = a) {n n' : ℕ}
     (A : Matrix (Fin n) (Fin n') α) :
     reindex (finCongr (Nat.mul_one n)) (finCongr (Nat.mul_one n'))
       (reindex finProdFinEquiv finProdFinEquiv (A ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) α))) = A := by
   ext i j
   simp only [reindex_apply, submatrix_apply, Fin.finCongr_mul_one_symm_apply,
     Equiv.symm_apply_apply, kroneckerMap_apply,
-    one_apply_eq, mul_one]
+    one_apply_eq, h]
 
 /-- After flattening with `finProdFinEquiv`, exchanging the Kronecker factors is reindexing along
 `TauCeti.finMulCommEquiv`. -/
