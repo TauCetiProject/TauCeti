@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.Matrix.Kronecker
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
-import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow
 import TauCeti.Analysis.Matrix.OperatorPerspective
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Rpow
 import TauCeti.Analysis.Matrix.WeightedGeometricMean
+import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -50,10 +50,10 @@ both sides are `1`. Positive semidefinite arguments are the limits of `A + ε �
 as `ε → 0⁺`, and the real powers with nonnegative exponent are continuous on Hermitian matrices.
 
 The trace form follows from the tensor form applied to `(Bᵀ, A)`: with the vectorization `vec K`,
-`Tr (Kᴴ X K Y) = ⟨vec K, (Yᵀ ⊗ₖ X) vec K⟩` (`Matrix.kronecker_mulVec_vec`,
-`Matrix.star_vec_dotProduct_vec`), transposition preserves positive semidefiniteness and commutes
-with the functional calculus (`Matrix.cfc_transpose`), and a Loewner inequality pairs with
-`vec K` to an inequality of real parts.
+`Tr (Kᴴ X K Y) = ⟨vec K, (Yᵀ ⊗ₖ X) vec K⟩` (`Matrix.star_vec_dotProduct_kronecker_mulVec_vec`),
+transposition preserves positive semidefiniteness and commutes with the functional calculus
+(`Matrix.cfc_transpose`), and a Loewner inequality pairs with `vec K` to an inequality of real
+parts.
 
 ## References
 
@@ -231,8 +231,7 @@ theorem re_trace_lieb_jointly_concave {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) 
   -- `Tr (Kᴴ X K Y) = ⟨vec K, (Yᵀ ⊗ₖ X) vec K⟩`
   have hvec (X : Matrix ι ι ℂ) (Y : Matrix κ κ ℂ) :
       (Kᴴ * X * K * Y).trace = star (vec K) ⬝ᵥ ((Yᵀ ⊗ₖ X) *ᵥ vec K) := by
-    rw [kronecker_mulVec_vec, transpose_transpose, star_vec_dotProduct_vec]
-    simp only [Matrix.mul_assoc]
+    rw [star_vec_dotProduct_kronecker_mulVec_vec, transpose_transpose]
   have h := kronecker_rpow_jointly_concave hq hp (by linarith) hB₀.transpose hB₁.transpose hA₀ hA₁
     ht
   simp only [← transpose_smul, ← transpose_add, cfc_transpose] at h
