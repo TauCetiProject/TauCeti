@@ -86,6 +86,14 @@ theorem sectionTuplePair_fst (i j : J) :
 theorem sectionTuplePair_snd (i j : J) :
     sectionTuplePair ν J i j ≫ pullback.snd ν ν = WidePullback.π _ j := pullback.lift_snd _ _ _
 
+/-- The pair of coordinates of a lifted tuple is the corresponding pullback lift. -/
+@[reassoc (attr := simp)]
+theorem lift_sectionTuplePair {T : Scheme.{u}} (b : T ⟶ X) (y : J → (T ⟶ Y))
+    (hb : ∀ j, y j ≫ ν = b) (i j : J) :
+    WidePullback.lift b y hb ≫ sectionTuplePair ν J i j =
+      pullback.lift (y i) (y j) ((hb i).trans (hb j).symm) := by
+  ext1 <;> simp
+
 end Pair
 
 section Maps

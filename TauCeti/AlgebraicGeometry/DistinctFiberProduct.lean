@@ -136,6 +136,14 @@ theorem distinctFiberProduct.π_comp (j : J) :
     distinctFiberProduct.π ν J j ≫ ν = distinctFiberProduct.base ν J := by
   simp only [π, Category.assoc, WidePullback.π_arrow, toTuple_base]
 
+/-- The pair of coordinates of a distinct tuple is given by its two projections. -/
+@[reassoc (attr := simp)]
+theorem distinctFiberProduct.toTuple_sectionTuplePair (i j : J) :
+    distinctFiberProduct.toTuple ν J ≫ sectionTuplePair ν J i j =
+      pullback.lift (distinctFiberProduct.π ν J i) (distinctFiberProduct.π ν J j)
+        ((distinctFiberProduct.π_comp ν J i).trans (distinctFiberProduct.π_comp ν J j).symm) := by
+  ext1 <;> simp
+
 /-- Two morphisms into `distinctFiberProduct ν J` agree if they agree on the base and factors. -/
 @[ext]
 theorem distinctFiberProduct.hom_ext {T : Scheme.{u}} {f g : T ⟶ distinctFiberProduct ν J}
@@ -181,6 +189,7 @@ theorem distinctFiberProduct.isEmpty_of_comp_π_eq {T : Scheme.{u}}
     i j hij ⟨(f ≫ distinctFiberProduct.π ν J i) t, ?_⟩⟩
   have hfac : f ≫ distinctFiberProduct.toTuple ν J ≫ sectionTuplePair ν J i j =
       f ≫ distinctFiberProduct.π ν J i ≫ pullback.diagonal ν := by
+    rw [toTuple_sectionTuplePair]
     ext1
     · simp
     · simpa using heq.symm
@@ -201,12 +210,7 @@ theorem range_lift_subset_distinctLocus_iff {T : Scheme.{u}} (b : T ⟶ X) (y : 
   · rw [SetLike.mem_coe, mem_distinctLocus_iff]
     intro i j hij hmem
     rw [mem_partialDiagonalSet_iff] at hmem
-    have hpair : WidePullback.lift b y hb ≫ sectionTuplePair ν J i j =
-        pullback.lift (y i) (y j) ((hb i).trans (hb j).symm) := by
-      ext1 <;> simp
-    have hpt := congrArg (fun k ↦ k t) hpair
-    rw [Scheme.Hom.comp_apply] at hpt
-    rw [hpt] at hmem
+    rw [← Scheme.Hom.comp_apply, lift_sectionTuplePair] at hmem
     have hmem_fst : t ∈ Set.range
         (pullback.fst (pullback.lift (y i) (y j) ((hb i).trans (hb j).symm))
           (pullback.diagonal ν)) := by
@@ -561,22 +565,16 @@ private theorem branchSummand_injective (z : distinctFiberProduct (desc D f) J) 
   intro i j h_eq; by_contra hij; obtain ⟨y₁, hy₁⟩ := ha i; obtain ⟨y₂, hy₂⟩ := h_eq ▸ ha j
   let m := pullback.map (f (a i)) (f (a i)) (desc D f) (desc D f) (Sigma.ι D (a i))
     (Sigma.ι D (a i)) (𝟙 X) (by simp [desc]) (by simp [desc])
-  have hfst : distinctFiberProduct.toTuple (desc D f) J ≫ sectionTuplePair (desc D f) J i j ≫
-      pullback.fst (desc D f) (desc D f) = distinctFiberProduct.π (desc D f) J i := by
-    rw [sectionTuplePair_fst, distinctFiberProduct.toTuple_π]
-  have hsnd : distinctFiberProduct.toTuple (desc D f) J ≫ sectionTuplePair (desc D f) J i j ≫
-      pullback.snd (desc D f) (desc D f) = distinctFiberProduct.π (desc D f) J j := by
-    rw [sectionTuplePair_snd, distinctFiberProduct.toTuple_π]
   have hm : sectionTuplePair (desc D f) J i j (distinctFiberProduct.toTuple (desc D f) J z) ∈
       Set.range m := by
     rw [Scheme.Pullback.range_map]
     refine ⟨⟨y₁, ?_⟩, ⟨y₂, ?_⟩⟩
-    · have h1 := congrArg (fun k ↦ k z) hfst
-      rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at h1
-      exact hy₁.trans h1.symm
-    · have h2 := congrArg (fun k ↦ k z) hsnd
-      rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at h2
-      exact hy₂.trans h2.symm
+    · rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, toTuple_sectionTuplePair,
+        pullback.lift_fst]
+      exact hy₁
+    · rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, toTuple_sectionTuplePair,
+        pullback.lift_snd]
+      exact hy₂
   obtain ⟨w, hw⟩ := hm
   have := (UniversallyInjective.iff_diagonal (f (a i))).mp inferInstance
   obtain ⟨y, rfl⟩ := (pullback.diagonal (f (a i))).surjective w
