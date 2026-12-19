@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Action.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+public import TauCeti.CategoryTheory.Action.Restriction
 
 /-!
 # Restricting an action along a monoid homomorphism is a monoidal functor
@@ -42,10 +43,9 @@ rings in `TauCeti/RepresentationTheory/RepresentationRing/Restriction.lean`.
   mirror Mathlib's `Action.forget_ε`, `Action.forget_μ`, `Action.forget_η`, `Action.forget_δ`.
 * `Action.resId_isMonoidal`, `Action.resComp_isMonoidal`, `Action.resCongr_isMonoidal`: the
   natural isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` are monoidal.
-* `CategoryTheory.Functor.mapActionResIso`: for a functor `F : V ⥤ W`, restriction along `f`
-  commutes with `F.mapAction`, up to a natural isomorphism.
-* `CategoryTheory.Functor.mapActionResIso_isMonoidal`: this isomorphism is monoidal when `F` is
-  a monoidal functor.
+* `CategoryTheory.Functor.mapActionResIso_isMonoidal`: the natural isomorphism
+  `Functor.mapActionResIso` of `F.mapAction` with `Action.res` is monoidal when `F` is
+  lax monoidal.
 
 ## References
 
@@ -126,12 +126,12 @@ functor is monoidal. -/
 instance resId_isMonoidal {G : Type*} [Monoid G] : NatTrans.IsMonoidal (resId V (G := G)).hom where
   unit := by
     ext
-    -- All maps are identities on the underlying objects of `V`.
+    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
     change 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
     simp
   tensor X Y := by
     ext
-    -- All maps are identities on the underlying objects of `V`.
+    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
     change 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
     simp
 
@@ -141,12 +141,12 @@ instance resComp_isMonoidal {K : Type*} [Monoid K] (f : G →* H) (g : H →* K)
     NatTrans.IsMonoidal (resComp V f g).hom where
   unit := by
     ext
-    -- All maps are identities on the underlying objects of `V`.
+    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
     change (𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V)) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
     simp
   tensor X Y := by
     ext
-    -- All maps are identities on the underlying objects of `V`.
+    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
     change (𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V)) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
     simp
 
@@ -156,12 +156,12 @@ instance resCongr_isMonoidal {f f' : G →* H} (h : f = f') :
     NatTrans.IsMonoidal (resCongr V h).hom where
   unit := by
     ext
-    -- All maps are identities on the underlying objects of `V`.
+    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
     change 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
     simp
   tensor X Y := by
     ext
-    -- All maps are identities on the underlying objects of `V`.
+    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
     change 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
     simp
 
@@ -171,29 +171,22 @@ namespace CategoryTheory.Functor
 
 variable {V W : Type*} [Category V] [Category W] {G H : Type*} [Monoid G] [Monoid H]
 
-/-- For a functor `F : V ⥤ W`, restriction of actions along `f : G →* H` commutes with
-`F.mapAction`, up to a natural isomorphism. -/
-@[expose, simps!]
-def mapActionResIso (F : V ⥤ W) (f : G →* H) :
-    F.mapAction H ⋙ Action.res W f ≅ Action.res V f ⋙ F.mapAction G :=
-  NatIso.ofComponents
-    (fun X => Action.mkIso (Iso.refl (F.obj X.V)) fun _ =>
-      (Category.comp_id _).trans (Category.id_comp _).symm)
-    fun _ => Action.hom_ext _ _ ((Category.comp_id _).trans (Category.id_comp _).symm)
-
 /-- The commuting isomorphism of restriction of actions with `F.mapAction` is monoidal when `F`
-is a monoidal functor. -/
+is a lax monoidal functor, hence also when it is monoidal. -/
 instance mapActionResIso_isMonoidal [MonoidalCategory V] [MonoidalCategory W] (F : V ⥤ W)
-    [F.Monoidal] (f : G →* H) : NatTrans.IsMonoidal (F.mapActionResIso f).hom where
+    [F.LaxMonoidal] (f : G →* H) : NatTrans.IsMonoidal (F.mapActionResIso f).hom where
   unit := by
     ext
-    -- The maps of the isomorphism and of `res` are identities on the underlying objects.
+    rw [Action.comp_hom, mapActionResIso_hom_app_hom]
+    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
     change (𝟙 (𝟙_ W) ≫ LaxMonoidal.ε F) ≫ 𝟙 (F.obj (𝟙_ V)) =
       LaxMonoidal.ε F ≫ F.map (𝟙 (𝟙_ V))
     simp
   tensor X Y := by
     ext
-    -- The maps of the isomorphism and of `res` are identities on the underlying objects.
+    rw [Action.comp_hom, Action.comp_hom, Action.tensorHom_hom]
+    simp only [mapActionResIso_hom_app_hom]
+    -- `simp` cannot close this: `((res V f).obj X).V` and `X.V` are equal only by definition.
     change (𝟙 (F.obj X.V ⊗ F.obj Y.V) ≫ LaxMonoidal.μ F X.V Y.V) ≫ 𝟙 (F.obj (X.V ⊗ Y.V)) =
       (𝟙 (F.obj X.V) ⊗ₘ 𝟙 (F.obj Y.V)) ≫ LaxMonoidal.μ F X.V Y.V ≫ F.map (𝟙 (X.V ⊗ Y.V))
     simp
