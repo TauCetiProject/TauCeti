@@ -426,20 +426,9 @@ theorem exists_pullback_obj_iso_of_invertibleSheaf (hc : IsLimit c) (L : Inverti
   -- The descent data of the pullback of `M` and of `L` are both the twist of that of `𝒪` by `cL`.
   let p' : ∀ a, (W a : Scheme) ⟶ (F.map K.hom ⁻¹ᵁ V a : Scheme) := fun a ↦ opensConeResLE K (V a)
   have w (a : s) : p' a ≫ fK (id a) = fY a ≫ c.π.app K.left := Scheme.Hom.resLE_comp_ι _ _
-  let unitIso : (qcohPseudofunctor.map (c.π.app K.left).op.toLoc).toFunctor.obj
-      (𝟙_ (QuasicoherentSheaf (F.obj K.left))) ≅ 𝟙_ (QuasicoherentSheaf c.pt) :=
-    CategoryTheory.ObjectProperty.isoMk _ (pullbackObjUnitIso (c.π.app K.left))
   let e : (qcohPseudofunctor.toDescentData fY).obj
       ((qcohPseudofunctor.map (c.π.app K.left).op.toLoc).toFunctor.obj M) ≅ E :=
-    ((DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (f := fK) (f' := fY)
-        (α := id) (p' := p') w).app M).symm ≪≫
-      (DescentData.pullFunctor qcohPseudofunctor (f := fK) (f' := fY) (α := id) (p' := p')
-        w).mapIso eM ≪≫
-      UnitCocycle.pullFunctorObjTwistIso (f := fK) (f' := fY) (α := id) (p' := p') w d _ ≪≫
-      (d.pull (f := fK) (f' := fY) (α := id) (p' := p') w).twistIso
-        ((DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (f := fK) (f' := fY)
-          (α := id) (p' := p') w).app _ ≪≫ (qcohPseudofunctor.toDescentData fY).mapIso unitIso) ≪≫
-      eqToIso (congrArg (fun d' ↦ d'.twist E') hd) ≪≫
+    UnitCocycle.pullbackTwistOfTrivial (f := fK) (f' := fY) (α := id) (p' := p') w d cL hd eM ≪≫
       (UnitCocycle.isoTwistOfIso E E' τ _).symm
   let eY := (qcohPseudofunctor.fullyFaithfulToDescentData fY (hcov (c.π.app i₀))).preimageIso e
   exact ⟨K.left, ⟨M.obj, hM⟩, ⟨CategoryTheory.ObjectProperty.isoMk _

@@ -240,6 +240,22 @@ def pullFunctorObjTwistIso (c : UnitCocycle f) (D : qcohPseudofunctor.DescentDat
       CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
     exact e.symm
 
+/-- Pull a twisted trivialization back along a morphism of families. A cocycle equality can
+identify the pulled-back cocycle with the transition functions on the target family. -/
+def pullbackTwistOfTrivial (c : UnitCocycle f) (d : UnitCocycle f') (hd : c.pull w = d)
+    {N : QuasicoherentSheaf S}
+    (eN : (qcohPseudofunctor.toDescentData f).obj N ≅
+      c.twist ((qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S)))) :
+    (qcohPseudofunctor.toDescentData f').obj ((qcohPseudofunctor.map p.op.toLoc).toFunctor.obj N) ≅
+      d.twist ((qcohPseudofunctor.toDescentData f').obj (𝟙_ (QuasicoherentSheaf S'))) := by
+  subst d
+  let e := DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor w
+  let P := DescentData.pullFunctor qcohPseudofunctor w
+  let D := (qcohPseudofunctor.toDescentData f).obj (𝟙_ (QuasicoherentSheaf S))
+  let eUnit := (qcohPseudofunctor.toDescentData f').mapIso (qcohPseudofunctorPullbackUnitIso p)
+  exact (e.app N).symm ≪≫ P.mapIso eN ≪≫ c.pullFunctorObjTwistIso w D ≪≫
+    (c.pull w).twistIso ((e.app _).trans eUnit)
+
 end Pull
 
 /-! ### The difference of two descent data with invertible objects -/
