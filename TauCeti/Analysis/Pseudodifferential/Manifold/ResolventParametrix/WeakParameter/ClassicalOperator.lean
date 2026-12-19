@@ -159,8 +159,8 @@ private theorem eq_chartSobolevToLp_comp_sub_of_chartSobolevInclusion_comp_eq {x
     chartSobolevInclusion he φ (by norm_num : (0 : ℝ) - 1 ≤ 0) ∘L
       ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm :
         Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0)
-  have hinj : Function.Injective ι' := (chartSobolevInclusion_injective he φ _).comp
-    (chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm.injective
+  have hinj : Function.Injective ι' :=
+    chartSobolevInclusion_comp_chartSobolevSpaceZeroEquivLp_symm_injective he φ hμ hφ _
   refine ContinuousLinearMap.ext fun f ↦ hinj ?_
   have hIf := congrArg (fun L ↦ L f) hI
   have hsmul (y : Lp ℂ 2 μ) : ι' (r • y) = r • ι' y := ι'.map_smul_of_tower r y
@@ -246,21 +246,13 @@ private theorem chartSobolevInclusion_comp_rpow_smul_chartSobolevExpansionResolv
   have hG := chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b K
     hφ zero_le_one (by linarith) (inv_neg_ofReal_mem hRneg ht)
   rw [inv_neg] at hG
-  have hι : (chartSobolevInclusion he φ (by norm_num : (0 : ℝ) - 1 ≤ 0) ∘L
-      ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm :
-        Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0)) ∘L
-      chartSobolevToLp μ he φ hμ hφ (hd.trans le_rfl) =
-        chartSobolevInclusion he φ (by linarith : (0 : ℝ) - 1 ≤ d) :=
-    ContinuousLinearMap.ext fun y ↦ by
-      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-        chartSobolevSpaceZeroEquivLp_symm_chartSobolevToLp,
-        chartSobolevInclusion_chartSobolevInclusion_apply]
+  have hι := chartSobolevInclusion_comp_chartSobolevSpaceZeroEquivLp_symm_comp_chartSobolevToLp he
+    φ hμ hφ (by norm_num : (0 : ℝ) - 1 ≤ 0) (hd.trans le_rfl)
   -- The scalars: `t ^ (-σ) t⁻¹ = t ^ (-σ - 1)`.
   have hscalar (L : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (0 - 1)) :
       t ^ (-σ) • ((t : ℂ)⁻¹ • L) = t ^ (-σ - 1) • L := by
-    refine ContinuousLinearMap.ext fun x ↦ ?_
-    rw [smul_apply, smul_apply, smul_apply, Real.rpow_sub_one ht.ne', div_eq_mul_inv, mul_smul,
-      ← Complex.ofReal_inv, Complex.coe_smul]
+    rw [Real.rpow_sub_one ht.ne']
+    module
   simp only [ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp,
     ContinuousLinearMap.comp_smul]
   rw [← ContinuousLinearMap.comp_assoc, hι, ← ContinuousLinearMap.comp_assoc, hG, neg_neg,

@@ -34,6 +34,10 @@ makes the power classical:
   every smooth `u`, then there is a classical pseudodifferential operator `T` of order `-m σ` with
   `A^{-σ} u = T u` for every smooth `u`, and `T - Q` has order `-∞`
   (`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub`).
+  In particular this applies when `A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S` on `L²(M, μ)` for classical symbols
+  `cᵢ` of order `-m σ` in the charts, the chart quantization being read in `L²(M, μ)`
+  (`exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub` in
+  the namespace `TauCeti.IsClassicalElliptic`).
 * **Positive powers.** Likewise, if `A^σ u = Q u - S u` for every smooth `u` with `Q` classical of
   order `m σ`, then `A^σ` is a classical pseudodifferential operator `T` of order `m σ` on smooth
   functions, and `T - Q` has order `-∞`
@@ -44,8 +48,10 @@ Together with `TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_of
 and its positive counterpart, the first item reduces the classicality of every real power of `A`
 to a description of each fractional power `A^{-τ}`, `0 < τ < 1`, as a classical operator of order
 `-m τ` modulo remainders gaining every order from `L²`. Seeley's construction gives such
-descriptions for operators of Laplace type
-(`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub`).
+descriptions, as chart quantizations of classical symbols, for operators of Laplace type
+(`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub`)
+and for positive elliptic operators whose chart symbols have expansions around parameter-elliptic
+leading parts (`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`).
 
 ## The argument
 
@@ -68,6 +74,9 @@ general-order form of the argument used for operators of Laplace type in
 * `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub`:
   a negative power agreeing with a classical operator of order `-m σ` modulo remainders gaining
   every order from `L²` is classical of order `-m σ` on smooth functions.
+* `exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub` in
+  the namespace `TauCeti.IsClassicalElliptic`: the same when the classical operator is a chart
+  quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` read in `L²(M, μ)`.
 * `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_eq_sub`:
   a positive power agreeing with a classical operator of order `m σ` modulo remainders gaining
   every order from `L²` is classical of order `m σ` on smooth functions.

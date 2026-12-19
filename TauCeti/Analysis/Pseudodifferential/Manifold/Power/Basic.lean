@@ -1254,12 +1254,21 @@ theorem IsClassicalElliptic.integrableOn_rpow_neg_smul_of_sub_smul_eq_add {σ : 
     rw [neg_smul, sub_neg_eq_add,
       ← chartSobolevToLp_chartSobolevInclusion hc ψ hμ hψ le_rfl hr'.le] at hBf
     exact hBf
-  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left ?_
-      (norm_nonneg _))
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right ?_
-      (norm_nonneg _))
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_mul_of_nonneg_left (hV _ (hΛ t ht)) (norm_nonneg _))
+  · calc ‖R t‖
+        ≤ ‖chartSobolevToLp μ hc ψ hμ hψ le_rfl‖ *
+            (‖chartSobolevInclusion hc ψ hr'.le ∘L V (-t)‖ *
+              ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖) := by
+          refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+          gcongr
+          exact ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ ‖chartSobolevToLp μ hc ψ hμ hψ le_rfl‖ *
+            (‖chartSobolevInclusion hc ψ hr'.le‖ * ‖V (-t)‖ *
+              ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖) := by
+          gcongr
+          exact ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ _ := by
+          gcongr
+          exact hV _ (hΛ t ht)
 
 end ApproximateResolvent
 

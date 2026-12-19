@@ -364,6 +364,26 @@ theorem chartSobolevToLp_injective {s : ℝ} (hs : 0 ≤ s) :
   (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).injective.comp
     (chartSobolevInclusion_injective he ψ hs)
 
+/-- For `r ≤ 0 ≤ s`, the image in `L²(M, μ)` of `H^s(M)`, read in `H^r(M)` through the isomorphism
+`L²(M, μ) ≃ H⁰(M)` and the inclusion `H⁰(M) ⊆ H^r(M)`, is the inclusion `H^s(M) ⊆ H^r(M)`. -/
+theorem chartSobolevInclusion_comp_chartSobolevSpaceZeroEquivLp_symm_comp_chartSobolevToLp
+    {r s : ℝ} (hr : r ≤ 0) (hs : 0 ≤ s) :
+    (chartSobolevInclusion he ψ hr ∘L
+        ((chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm :
+          Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he ψ 0)) ∘L chartSobolevToLp μ he ψ hμ hψ hs =
+      chartSobolevInclusion he ψ (hr.trans hs) :=
+  ContinuousLinearMap.ext fun x ↦ by simp
+
+/-- For `r ≤ 0`, reading `L²(M, μ)` in `H^r(M)` through the isomorphism `L²(M, μ) ≃ H⁰(M)` and the
+inclusion `H⁰(M) ⊆ H^r(M)` is injective. -/
+theorem chartSobolevInclusion_comp_chartSobolevSpaceZeroEquivLp_symm_injective {r : ℝ}
+    (hr : r ≤ 0) :
+    Function.Injective (chartSobolevInclusion he ψ hr ∘L
+      ((chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm :
+        Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he ψ 0)) :=
+  (chartSobolevInclusion_injective he ψ hr).comp
+    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm.injective
+
 /-- **The Sobolev spaces are nested in `L²`.** For `0 ≤ s ≤ t`, the image of `H^t(M)` in
 `L²(M, μ)` is contained in that of `H^s(M)`. -/
 theorem range_chartSobolevToLp_subset {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :

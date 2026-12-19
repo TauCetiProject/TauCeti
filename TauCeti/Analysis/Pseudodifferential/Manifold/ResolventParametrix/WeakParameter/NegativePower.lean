@@ -102,6 +102,9 @@ modulo an operator `L²(M, μ) → H^{s d}(M)` for `s d < min N K`
   `TauCeti.exists_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix_eq_neg`,
   `TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`: the
   same properties for the resolvent parametrix of the expansions.
+* `TauCeti.chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`: read in
+  `H^{-m'}(M)`, `m' ≥ max 0 (-d)`, it is `-z⁻¹` times the chart quantization of the symbols
+  `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)`.
 * `exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add` in
   the namespace `TauCeti`: it is a right parametrix of `P - z` on the Sobolev scale, with
   remainders bounded uniformly in all `z ≠ 0` whose reciprocals lie in the parameter sets.
