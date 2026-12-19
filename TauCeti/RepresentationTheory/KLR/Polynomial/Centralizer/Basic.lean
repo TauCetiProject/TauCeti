@@ -26,9 +26,9 @@ module is a product of polynomial modules.
 
 The indices may be any type injectively labelled by colour sequences and closed under
 adjacent swaps. The invariant subalgebra is supplied with its adjacent-swap membership
-criterion. For all sequences use the identity labelling, precomposition by each adjacent
-swap, and `TauCeti.KLR.mem_invariantPolynomialFamilies_iff_adjacent`; fixed-content
-indices use their subtype inclusion and `TauCeti.KLR.Seq.swap`.
+criterion. The all-sequence specializations use the identity labelling, precomposition by
+each adjacent swap, and `TauCeti.KLR.mem_invariantPolynomialFamilies_iff_adjacent`;
+fixed-content indices use their subtype inclusion and `TauCeti.KLR.Seq.swap`.
 
 ## References
 
@@ -112,5 +112,51 @@ theorem Parameters.centralizer_mulLeft_single_one_union_const_X_union_polynomial
       (by simpa only [LinearMap.mulLeft_apply, mul_one] using
         And.intro (Eq.refl (LinearMap.mulLeft k f)) hf)
     exact ⟨fun i => (hg.1 i).symm, fun a => (hg.2.1 a).symm, fun r i => (hg.2.2 r i).symm⟩
+
+omit hι hs hB
+
+namespace Parameters
+
+/-- An endomorphism of all colour-sequence polynomial families commutes with projections,
+dots and adjacent crossing components exactly when it is multiplication by an invariant
+family. The multiplying family is uniquely its value at one. -/
+theorem commute_mulLeft_single_one_and_const_X_and_polynomialCrossingComponent_all_iff
+    (T : Module.End k ((Fin n → I) → MvPolynomial (Fin n) k)) :
+    ((∀ i, Commute T (LinearMap.mulLeft k (Pi.single i (1 : MvPolynomial (Fin n) k)))) ∧
+      (∀ a, Commute T (LinearMap.mulLeft k
+        (fun _ : Fin n → I => (X a : MvPolynomial (Fin n) k)))) ∧
+      ∀ r i, Commute T (polynomialCrossingComponent P.crossingFactor
+        (strand_ne_strandSucc r) i (i ∘ Equiv.swap (strand r) (strandSucc r))
+          (i (strand r)) (i (strandSucc r)))) ↔
+    T = LinearMap.mulLeft k (T 1) ∧ T 1 ∈ invariantPolynomialFamilies I (Fin n) k := by
+  apply P.commute_mulLeft_single_one_and_const_X_and_polynomialCrossingComponent_iff
+    id Function.injective_id (fun r i => i ∘ Equiv.swap (strand r) (strandSucc r))
+    (fun _ _ => rfl) (invariantPolynomialFamilies I (Fin n) k)
+  intro f
+  simpa only [transposition_eq_swap] using
+    (mem_invariantPolynomialFamilies_iff_adjacent (f := f))
+
+/-- The centralizer of all colour-sequence projections, uniform dots and adjacent crossing
+components is the algebra of multiplication by invariant polynomial families. -/
+theorem centralizer_mulLeft_single_one_union_const_X_union_polynomialCrossingComponent_all :
+    Subalgebra.centralizer k
+      (Set.range (fun i : Fin n → I =>
+          LinearMap.mulLeft k (Pi.single i (1 : MvPolynomial (Fin n) k))) ∪
+        Set.range (fun a : Fin n => LinearMap.mulLeft k
+          (fun _ : Fin n → I => (X a : MvPolynomial (Fin n) k))) ∪
+        Set.range (fun ri : Fin (n - 1) × (Fin n → I) =>
+          polynomialCrossingComponent P.crossingFactor (strand_ne_strandSucc ri.1)
+            ri.2 (ri.2 ∘ Equiv.swap (strand ri.1) (strandSucc ri.1))
+              (ri.2 (strand ri.1)) (ri.2 (strandSucc ri.1)))) =
+      (invariantPolynomialFamilies I (Fin n) k).map
+        (Algebra.lsmul k k ((Fin n → I) → MvPolynomial (Fin n) k)) := by
+  apply P.centralizer_mulLeft_single_one_union_const_X_union_polynomialCrossingComponent
+    id Function.injective_id (fun r i => i ∘ Equiv.swap (strand r) (strandSucc r))
+    (fun _ _ => rfl) (invariantPolynomialFamilies I (Fin n) k)
+  intro f
+  simpa only [transposition_eq_swap] using
+    (mem_invariantPolynomialFamilies_iff_adjacent (f := f))
+
+end Parameters
 
 end TauCeti.KLR

@@ -11,10 +11,13 @@ public import Mathlib.LinearAlgebra.Pi
 /-!
 # Matrix components of coloured polynomial crossings
 
-A crossing component reads one source sequence and inserts its polynomial crossing in the
-swapped target sequence. Composing a full crossing with a source projection gives this
-component, so commutation with full crossings and projections implies commutation with
-components. The construction allows arbitrary variable types and distinct strand positions.
+A crossing component reads the polynomial at an arbitrary source index `i`, applies
+`polynomialCrossing F c d hab` for arbitrary colours `c d`, and inserts the result at an
+arbitrary target index `j`. The construction allows arbitrary variable types and distinct
+strand positions. For colour sequences, taking `j = i ∘ Equiv.swap a b`, `c = i a` and
+`d = i b` gives the component of a full crossing composed with a source projection, as in
+`comp_mulLeft_single_one_eq_polynomialCrossingComponent`. Thus commutation with full
+crossings and projections implies commutation with these sequence components.
 
 ## References
 
@@ -32,8 +35,9 @@ open _root_.MvPolynomial
 
 variable {I k σ : Type*} [CommRing k] [DecidableEq I] [DecidableEq σ]
 
-/-- A polynomial crossing from source `i` to target `j`, with the specified source colours.
-The index type can describe all colour sequences or a fixed-content set of sequences. -/
+/-- Read the polynomial at `i`, apply `polynomialCrossing F c d hab`, and insert it at `j`.
+The indices `i j` and colours `c d` are arbitrary. For all colour sequences or fixed-content
+sequences, the crossing component uses the swapped target and the source's colours. -/
 def polynomialCrossingComponent {J : Type*} [DecidableEq J]
     (F : I → I → MvPolynomial (Fin 2) k) {a b : σ} (hab : a ≠ b)
     (i j : J) (c d : I) : Module.End k (J → MvPolynomial σ k) :=
