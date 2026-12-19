@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LivesOver.Relative
-public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Restriction
+public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.OpenEmbedding
 
 /-!
 # Classes with local coefficients living over the fundamental class of a base with boundary
@@ -41,6 +41,13 @@ homology. A class `α` of it **lives over the fundamental class at `b ∈ U`, re
   and an isomorphism of local systems preserves and reflects living over the fundamental class
   (`livesOverFundamentalClassRel_twistedHomologyCoefficientMap_iff`, in the namespace
   `TauCeti.LocalCoefficientSystem`).
+* **Maps over the base.** For `σ : E ⟶ E'` with `p' ∘ σ = p`, if the image of
+  `α ∈ Hₖ(E, E ∖ p⁻¹(U); σ*K')` in `Hₖ(E', E' ∖ p'⁻¹(U); K')`
+  (`TauCeti.LocalCoefficientSystem.twistedLocalHomologyMap`) lives over the fundamental class, so
+  does `α`
+  (`TauCeti.LocalCoefficientSystem.LivesOverFundamentalClassRel.of_twistedLocalHomologyMap`);
+  in particular `α` does when its image in the base does
+  (`TauCeti.LocalCoefficientSystem.LivesOverFundamentalClassRel.of_twistedLocalHomologyMap_proj`).
 * **Constant coefficients.** For a constant system with fibre `N`, twisted homology is ordinary
   homology with coefficients in `N`, and under this identification the notion is the untwisted
   `TauCeti.LivesOverFundamentalClassRel`
@@ -167,11 +174,37 @@ theorem livesOverFundamentalClassRel_twistedHomologyCoefficientMap_iff
       K.LivesOverFundamentalClassRel p hb α := by
   rw [livesOverFundamentalClassRel_iff, livesOverFundamentalClassRel_iff, ← ModuleCat.comp_apply,
     ← twistedHomologyComplRestriction_naturality_coefficient, ModuleCat.comp_apply]
-  let P := TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)
-  exact not_congr (Iso.toLinearEquiv
-    ⟨P.twistedHomologyCoefficientMap e.hom k, P.twistedHomologyCoefficientMap e.inv k,
-      P.twistedHomologyCoefficientMap_hom_inv_id e k,
-      P.twistedHomologyCoefficientMap_inv_hom_id e k⟩).map_eq_zero_iff
+  rw [← TopPair.twistedHomologyCoefficientIso_hom]
+  exact not_congr ((TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomologyCoefficientIso e
+    k).toLinearEquiv.map_eq_zero_iff
+
+/-- **Classes living over the fundamental class pull back along maps over the base.** If
+`σ : E ⟶ E'` satisfies `p' ∘ σ = p`, `K'` is a local system on `E'` and the image
+`σ_* α ∈ Hₖ(E', E' ∖ p'⁻¹(U); K')` lives over the fundamental class at `b` for `p'`, then
+`α ∈ Hₖ(E, E ∖ p⁻¹(U); σ*K')` lives over the fundamental class at `b` for `p`. -/
+theorem LivesOverFundamentalClassRel.of_twistedLocalHomologyMap {E' : TopCat.{v}} (σ : E ⟶ E')
+    {p : E → M} {p' : E' → M} (h : p' ∘ σ = p) {U : Set M} {b : M} {hb : b ∈ U}
+    {K' : LocalCoefficientSystem.{u, v, max v w} R E'} {k : ℕ}
+    {α : ((pullback σ.hom).obj K').twistedLocalHomology (p ⁻¹' U) k}
+    (hα : K'.LivesOverFundamentalClassRel p' hb
+      ((K'.twistedLocalHomologyMap σ (by rw [← preimage_comp, h]) k).hom α)) :
+    ((pullback σ.hom).obj K').LivesOverFundamentalClassRel p hb α := by
+  intro h'
+  apply hα
+  have hb' : σ ⁻¹' (p' ⁻¹' {b}) ⊆ p ⁻¹' {b} := by rw [← preimage_comp, h]
+  rw [← ModuleCat.comp_apply, twistedLocalHomologyMap_comp_twistedHomologyComplRestriction,
+    ← twistedHomologyComplRestriction_comp_twistedLocalHomologyMap K' σ
+      (preimage_mono (singleton_subset_iff.2 hb)) hb', ModuleCat.comp_apply, h', map_zero]
+
+/-- **Detection on the base.** For `p : E ⟶ B` and a local system `L` on `B`, a class
+`α ∈ Hₖ(E, E ∖ p⁻¹(U); p*L)` lives over the fundamental class at `b ∈ U` as soon as its image
+`p_* α ∈ Hₖ(B, B ∖ U; L)` lives over the fundamental class at `b` for the identity of `B`. -/
+theorem LivesOverFundamentalClassRel.of_twistedLocalHomologyMap_proj {B : TopCat.{v}} (p : E ⟶ B)
+    {U : Set B} {b : B} {hb : b ∈ U} {L : LocalCoefficientSystem.{u, v, max v w} R B} {k : ℕ}
+    {α : ((pullback p.hom).obj L).twistedLocalHomology (p ⁻¹' U) k}
+    (hα : L.LivesOverFundamentalClassRel id hb ((L.twistedLocalHomologyMap p subset_rfl k).hom α)) :
+    ((pullback p.hom).obj L).LivesOverFundamentalClassRel p hb α :=
+  .of_twistedLocalHomologyMap p (Function.id_comp _) hα
 
 end LivesOverRel
 

@@ -230,8 +230,9 @@ theorem livesOverFundamentalClassRel_iff_twistedHomologyTotalToOuter_ne_zero
     (K : LocalCoefficientSystem.{_, u, u} R E) {U : Set B} (hU : Uᶜ ⊆ (skeletonLT C n : Set B))
     (hb : map n j 0 ∈ U) {k : ℕ} (α : K.twistedLocalHomology (p ⁻¹' U) k) :
     K.LivesOverFundamentalClassRel p hb α ↔
-      ((TopTriple.ofSubset (X := E) (show (p ⁻¹' U)ᶜ ⊆ p ⁻¹' (skeletonLT C n : Set B) from
-        fun _ hx ↦ hU hx)).twistedHomologyTotalToOuter.{_, _, u} K k).hom α ≠ 0 :=
+      ((TopTriple.ofSubset (X := E) (preimage_compl.symm.subset.trans (preimage_mono hU) :
+        (p ⁻¹' U)ᶜ ⊆ p ⁻¹' (skeletonLT C n : Set B))).twistedHomologyTotalToOuter.{_, _, u}
+          K k).hom α ≠ 0 :=
   livesOverFundamentalClassRel_iff_twistedHomologyTotalToOuter_ne_zero_of_isZero
     (map_zero_notMem_skeletonLT j)
     (TopCat.isZero_twistedHomology_complFiber_preimageSkeletonLT hp hB) K hb _ α
