@@ -57,7 +57,6 @@ private theorem comap_eq_of_dominates_integralClosure {W : ValuationSubring L}
     {A : ValuationSubring K} (hW : (integralClosure A L).toSubring ≤ W.toSubring)
     (hlocal : IsLocalHom (Subring.inclusion hW)) : W.comap (algebraMap K L) = A := by
   let C := integralClosure A L
-  have : IsLocalRing W.toSubring := inferInstanceAs (IsLocalRing W)
   have : IsLocalRing C := (Subring.inclusion hW).domain_isLocalRing
   refine comap_eq_of_map_maximalIdeal_le (algebraMap A C) (algebraMap C L)
     (map_maximalIdeal_le _) (fun c ↦ (W.mem_toSubring _).mp (hW c.property)) ?_
