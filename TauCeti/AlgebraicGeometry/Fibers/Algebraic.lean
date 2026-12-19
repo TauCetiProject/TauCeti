@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ResidueField
-import Mathlib.RingTheory.Algebraic.Basic
+import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
 /-!
@@ -29,11 +29,10 @@ condition under which point blowups separate the valuation of such a curve.
 Let `ρ : 𝒪_{Y,y} ⟶ 𝒪_{Y,η}` be the specialization map and `P` the preimage of the maximal ideal of
 `𝒪_{Y,η}`, the prime of `𝒪_{Y,y}` corresponding to `η`. The image `A` of `𝒪_{Y,y}` in `κ(η)`
 contains the image of `κ(f η)`, because `f y = f η` and the stalk maps of `f` commute with
-specialization. So `A` is a `κ(f η)`-subalgebra of the algebraic extension `κ(η)`, hence closed
-under inverses. If `a` lies in the maximal ideal of `𝒪_{Y,y}` but not in `P`, its image in `κ(η)`
-has an inverse coming from some `b` in `𝒪_{Y,y}`. Then `1 - a b` lies in `P`, so it is not a unit,
-while `a b` lies in the maximal ideal: a contradiction. Hence `P` is the maximal ideal of `𝒪_{Y,y}`,
-which says `η = y` (`TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_eq_iff`).
+specialization. So `A` is a `κ(f η)`-subalgebra of the algebraic extension `κ(η)`, hence a field
+(`AlgHom.ker_isMaximal_of_isAlgebraic` for the inclusion of `A`). As `P` is the kernel of the
+surjection `𝒪_{Y,y} → A`, it is maximal, hence the maximal ideal of `𝒪_{Y,y}`, which says `η = y`
+(`TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_eq_iff`).
 
 ## Main results
 
@@ -80,25 +79,21 @@ theorem eq_of_specializes_of_isAlgebraic (f : Y ⟶ X) {η y : Y} (h : η ⤳ y)
     exact (congr($(residue_residueFieldMap f η) c)).symm
   let A : Subalgebra (X.residueField (f η)) (Y.residueField η) :=
     { g.rangeS with algebraMap_mem' := hσ }
-  -- It suffices that the prime of `𝒪_{Y,y}` defined by `η` is the maximal ideal.
-  refine (TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_eq_iff h).mp
-    (le_antisymm (le_maximalIdeal (Ideal.comap_ne_top _ (Ideal.IsMaximal.ne_top inferInstance)))
-      fun a ha ↦ ?_)
-  by_contra haP
-  -- The image of `a` in `κ(η)` is nonzero and has an inverse in `A`.
-  have hv : g a ≠ 0 := fun h0 ↦ haP ((residue_eq_zero_iff _).mp h0)
-  obtain ⟨b, hb⟩ : (g a)⁻¹ ∈ A := A.inv_mem_of_algebraic (x := ⟨g a, a, rfl⟩)
-    (Algebra.IsAlgebraic.isAlgebraic (g a))
-  -- So `1 - a b` maps into the maximal ideal of `𝒪_{Y,η}`, while `a b` lies in that of `𝒪_{Y,y}`.
-  have h1 : 1 - a * b ∈ maximalIdeal (Y.presheaf.stalk y) := by
-    refine (mem_maximalIdeal _).mpr fun hu ↦ ?_
-    have hu' := hu.map g
-    rw [map_sub, map_one, map_mul, hb, mul_inv_cancel₀ hv, sub_self] at hu'
-    exact not_isUnit_zero hu'
-  have h2 := Ideal.add_mem _ h1 (Ideal.mul_mem_right b _ ha)
-  rw [sub_add_cancel] at h2
-  exact (maximalIdeal.isMaximal (Y.presheaf.stalk y)).ne_top
-    ((Ideal.eq_top_iff_one _).mpr h2)
+  -- `A` is a field, so the kernel of `g`, the prime of `𝒪_{Y,y}` defined by `η`, is maximal.
+  have hmax : (RingHom.ker g).IsMaximal := by
+    have hA := A.val.ker_isMaximal_of_isAlgebraic
+    rw [(RingHom.injective_iff_ker_eq_bot _).mp Subtype.val_injective] at hA
+    let g' : Y.presheaf.stalk y →+* A := g.codRestrict A fun a ↦ ⟨a, rfl⟩
+    have hker : RingHom.ker g = (⊥ : Ideal A).comap g' := by
+      ext a
+      rw [RingHom.mem_ker, Ideal.mem_comap, Ideal.mem_bot, Subtype.ext_iff]
+      rfl
+    rw [hker]
+    exact Ideal.comap_isMaximal_of_surjective g' fun ⟨_, a, ha⟩ ↦ ⟨a, Subtype.ext ha⟩
+  refine (TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_eq_iff h).mp ?_
+  rw [← eq_maximalIdeal hmax]
+  ext a
+  exact (residue_eq_zero_iff _).symm
 
 /-- **A point with a proper specialization in its fibre has transcendental residue field.** Let
 `f : Y ⟶ X` be a morphism of schemes and `η ⤳ y` a specialization of distinct points with

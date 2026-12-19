@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Blowup.UniversalProperty
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.PrincipalIdealRing
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField
 import TauCeti.AlgebraicGeometry.Fibers.Algebraic
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 
@@ -325,23 +326,10 @@ theorem Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_transcendenta
     ∃ (n : ℕ) (Z : Scheme.{u}) (T : BlowupTower X n Z) (t : Spec (Y.presheaf.stalk η) ⟶ Z),
       BlowupTower.IsRegularPointTower X T ∧ t ≫ T.toBase = Y.fromSpecStalk η ≫ f ∧
         ¬ IsClosed {t (closedPoint (Y.presheaf.stalk η))} := by
-  -- The function fields agree, so every element of `𝒪_{Y,η}` is a ratio of images of `𝒪_{X,f η}`.
-  have hfrac (u : Y.presheaf.stalk η) : ∃ a b : X.presheaf.stalk (f η),
-      f.stalkMap η a = u * f.stalkMap η b ∧ f.stalkMap η b ≠ 0 := by
-    obtain ⟨e, he⟩ := (ConcreteCategory.bijective_of_isIso f.functionFieldMap).2
-      (algebraMap (Y.presheaf.stalk η) Y.functionField u)
-    obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := X.presheaf.stalk (f η)) e
-    rw [map_div₀, f.functionFieldMap_algebraMap_stalk, f.functionFieldMap_algebraMap_stalk] at he
-    have hb' : f.stalkMap η b ≠ 0 := fun h0 ↦
-      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb (f.functionFieldMap.hom.injective
-        (by rw [f.functionFieldMap_algebraMap_stalk, h0, map_zero, map_zero]))
-    refine ⟨a, b, IsFractionRing.injective (Y.presheaf.stalk η) Y.functionField ?_, hb'⟩
-    rw [map_mul, ← he, div_mul_cancel₀ _
-      ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hb')]
   have hx : (Y.fromSpecStalk η ≫ f) (closedPoint (Y.presheaf.stalk η)) = f η :=
     congrArg f Scheme.fromSpecStalk_closedPoint
   refine exists_isRegularPointTower_lift_not_isClosed_of_stalkClosedPointTo_eq _ hx
-    (f.stalkMap η) ?_ hdim hfrac hw
+    (f.stalkMap η) ?_ hdim (f.exists_stalkMap_eq_mul_of_isIso_functionFieldMap η) hw
   rw [Scheme.stalkClosedPointTo_comp, Scheme.stalkClosedPointTo_fromSpecStalk]
   exact f.stalkMap_congr f rfl _ η Scheme.fromSpecStalk_closedPoint
 
