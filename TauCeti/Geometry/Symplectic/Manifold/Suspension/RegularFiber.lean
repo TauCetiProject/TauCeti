@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Flow
 public import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
 public import TauCeti.Dynamics.Flow.Generator
 import TauCeti.Dynamics.Flow.Conjugacy
+import TauCeti.Dynamics.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -464,14 +465,12 @@ theorem contMDiff_horizontalFiberFlow (a : UnitAddCircle) :
   let := horizontalFiberChartedSpace hH hu a
   obtain ⟨x, hx, e, he⟩ := exists_diffeomorph_regularFiber_closedOrbit hu hH hinj hu₁ a
   have : Fact (0 < (minimalPeriod φ x : ℝ)) := ⟨Nat.cast_pos.2 hx⟩
-  have h : uncurry (horizontalFiberFlow hu hH hinj hu₁ a) =
-      fun p ↦ e.symm (AddCircle.translationFlow _ p.1 (e p.2)) :=
-    funext fun p ↦ by
-      rw [uncurry_apply_pair, AddCircle.translationFlow_apply,
-        ← apply_horizontalFiberFlow_eq_add hu hH hinj hu₁ _ rfl he, e.symm_apply_apply]
-  rw [h]
-  exact e.symm.contMDiff.comp ((AddCircle.contMDiff_translationFlow _).comp
-    (contMDiff_fst.prodMk (e.contMDiff.comp contMDiff_snd)))
+  refine Flow.contMDiff_uncurry_of_semiconj e.symm (fun τ ↦ ?_)
+    (AddCircle.contMDiff_translationFlow _)
+  refine Function.Semiconj.inverse_left (f := e) (fun z ↦ ?_) e.symm_apply_apply
+    e.apply_symm_apply
+  rw [AddCircle.translationFlow_apply]
+  exact apply_horizontalFiberFlow_eq_add hu hH hinj hu₁ _ rfl he τ z
 
 /-- **The time field on a regular fibre**: the generator of the time flow on the fibre, its
 velocity at time zero, for the regular-fibre atlas. The mapping torus component carries it to the
