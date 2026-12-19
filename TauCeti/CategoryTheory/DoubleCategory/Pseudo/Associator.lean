@@ -97,7 +97,7 @@ theorem reassocFiveIso_naturality
   simp only [id_vcomp]
 
 /-- Tight opposition exchanges the forward and inverse five-arrow reassociations. -/
-theorem reassocFiveIso_unop_inv {a₀ a₁ a₂ a₃ a₄ a₅ : D}
+theorem unop_reassocFiveIso_inv {a₀ a₁ a₂ a₃ a₄ a₅ : D}
     (l₀ : Loose a₀ a₁) (l₁ : Loose a₁ a₂) (l₂ : Loose a₂ a₃)
     (l₃ : Loose a₃ a₄) (l₄ : Loose a₄ a₅) :
     TightOp.Cell.unop (reassocFiveIso (TightOp.opLoose l₀) (TightOp.opLoose l₁)
@@ -106,6 +106,8 @@ theorem reassocFiveIso_unop_inv {a₀ a₁ a₂ a₃ a₄ a₅ : D}
   simp only [reassocFiveIso_inv, reassocFiveIso_hom, TightOp.unop_vcomp,
     TightOp.unop_hcomp, TightOp.unop_associator, TightOp.unop_associatorInv,
     TightOp.unop_cellId]
+  -- TightOp.opLoose followed by unop computes to the original loose arrow; the frame
+  -- equality proofs agree by proof irrelevance.
   rfl
 
 /-- Reassociation with outer units followed by the three strip unitors removes both units. -/

@@ -78,6 +78,57 @@ theorem companionConjointSquareComparison_def
         (Extension.ofConjointLeft F H.loose) (Restriction.ofCompanionLeft U P.loose)
         s ⟨by simp⟩ := (rfl)
 
+private theorem companionConjoint_pasting_iff
+    (H : Companion h) (F : Conjoint f) (P : Conjoint p) (U : Companion u)
+    (s : CommSq h f p u)
+    (β : Globular (F.loose ⊙ H.loose) (U.loose ⊙ P.loose)) :
+    (vcomp (Extension.ofConjointLeft F H.loose).cell
+        (vcomp β (Restriction.ofCompanionLeft U P.loose).cell
+          (Category.id_comp u) (Category.id_comp (𝟙 a)))
+        s.w.symm (by simp) =
+      vcomp (Restriction.ofCompanion H).cell (Extension.ofConjoint P).cell rfl rfl) ↔
+    (vcomp
+        (vcomp (leftUnitorInv H.loose) (hcomp F.unit (cellId H.loose))
+          (Category.id_comp f) (Category.id_comp (𝟙 a)))
+        (vcomp β
+          (vcomp (hcomp U.counit (cellId P.loose)) (leftUnitor P.loose)
+            (Category.comp_id u) (Category.comp_id (𝟙 a)))
+          (Category.id_comp u) (Category.id_comp (𝟙 a)))
+        s.w.symm (Category.id_comp (𝟙 a)) =
+      vcomp H.counit P.unit rfl (Category.id_comp (𝟙 a))) := by
+  -- Cast only the concrete equation's final identity boundary to the generic frame.
+  conv_rhs =>
+    rw [← Cell.cast_inj rfl (Category.id_comp (𝟙 a)).symm]
+    simp only [PseudoDoubleCategory.cast_vcomp]
+  -- Bundled one-sided endpoints unfold to the displayed loose composites; frame proofs
+  -- agree by proof irrelevance.
+  rfl
+
+private theorem conjointCompanion_pasting_iff
+    (K : Conjoint k) (G : Companion g) (Q : Companion q) (V : Conjoint v)
+    (t : CommSq k g q v)
+    (β : Globular (K.loose ⊙ G.loose) (Q.loose ⊙ V.loose)) :
+    (vcomp (Extension.ofCompanionRight K.loose G).cell
+        (vcomp β (Restriction.ofConjointRight Q.loose V).cell
+          (Category.id_comp (𝟙 b)) (Category.id_comp v))
+        (by simp) t.w.symm =
+      vcomp (Restriction.ofConjoint K).cell (Extension.ofCompanion Q).cell rfl rfl) ↔
+    (vcomp
+        (vcomp (rightUnitorInv K.loose) (hcomp (cellId K.loose) G.unit)
+          (Category.id_comp (𝟙 b)) (Category.id_comp g))
+        (vcomp β
+          (vcomp (hcomp (cellId Q.loose) V.counit) (rightUnitor Q.loose)
+            (Category.comp_id (𝟙 b)) (Category.comp_id v))
+          (Category.id_comp (𝟙 b)) (Category.id_comp v))
+        (Category.id_comp (𝟙 b)) t.w.symm =
+      vcomp K.counit Q.unit (Category.id_comp (𝟙 b)) rfl) := by
+  -- The dual bridge transports the first coordinate's identity frame.
+  conv_rhs =>
+    rw [← Cell.cast_inj (Category.id_comp (𝟙 b)).symm rfl]
+    simp only [PseudoDoubleCategory.cast_vcomp]
+  -- Bundled one-sided endpoints unfold to the concrete composites, as in the first bridge.
+  rfl
+
 /-- Pasting the single-square comparison with its one-sided universal cells recovers the
 binding-cell pasting. -/
 @[simp]
@@ -93,20 +144,10 @@ theorem cell_vcomp_companionConjointSquareComparison_vcomp_cell
           (Category.id_comp u) (Category.id_comp (𝟙 a)))
         s.w.symm (Category.id_comp (𝟙 a)) =
       vcomp H.counit P.unit rfl (Category.id_comp (𝟙 a)) := by
-  rw [← Extension.ofConjointLeft_cell, ← Restriction.ofCompanionLeft_cell]
-  -- The generic equation has final frame identity composed with identity.
-  apply (Cell.cast_inj rfl (Category.id_comp (𝟙 a)).symm).mp
-  simp only [PseudoDoubleCategory.cast_vcomp, companionConjointSquareComparison]
-  -- Conversion identifies the bundled loose-arrow projections with their concrete endpoints.
-  convert Restriction.cell_vcomp_beckChevalley_vcomp_cell (Restriction.ofCompanion H)
-    (Extension.ofConjoint P) (Extension.ofConjointLeft F H.loose)
-    (Restriction.ofCompanionLeft U P.loose) s ⟨by simp⟩ using 1
-  · simp only [Restriction.ofCompanion_loose, Extension.ofConjoint_loose]
-  · apply heq_of_eq
-    -- The cell projections retain the one-sided bundled loose endpoints.
-    erw [PseudoDoubleCategory.cast_vcomp]
-    rfl
-  · rfl
+  exact (companionConjoint_pasting_iff H F P U s _).mp
+    (Restriction.cell_vcomp_beckChevalley_vcomp_cell (Restriction.ofCompanion H)
+      (Extension.ofConjoint P) (Extension.ofConjointLeft F H.loose)
+      (Restriction.ofCompanionLeft U P.loose) s ⟨by simp⟩)
 
 /-- Pasting the dual single-square comparison with its one-sided universal cells recovers the
 binding-cell pasting. -/
@@ -149,16 +190,7 @@ theorem companionConjointSquareComparison_unique
   apply (Restriction.ofCompanion H).beckChevalley_unique (Extension.ofConjoint P)
     (Extension.ofConjointLeft F H.loose) (Restriction.ofCompanionLeft U P.loose)
     s ⟨by simp⟩
-  -- Cast the concrete identity boundary to the generic comparison's composite identity frame.
-  have hβ' := congrArg (fun α ↦ Cell.cast α rfl (Category.id_comp (𝟙 a)).symm) hβ
-  simp only [PseudoDoubleCategory.cast_vcomp, Extension.ofConjointLeft_cell,
-    Restriction.ofCompanionLeft_cell, Restriction.ofCompanion_cell,
-    Extension.ofConjoint_cell] at hβ' ⊢
-  -- The bundled restriction and extension endpoints reduce at default transparency.
-  convert hβ' using 1
-  · simp only [Restriction.ofCompanion_loose, Extension.ofConjoint_loose]
-  · rfl
-  · rfl
+  exact (companionConjoint_pasting_iff H F P U s β).mpr hβ
 
 /-- The binding-cell pasting equation determines the comparison of the second tight square. -/
 theorem conjointCompanionSquareComparison_unique
@@ -195,32 +227,8 @@ theorem conjointCompanionSquareComparison_eq_beckChevalley
   apply (Restriction.ofConjoint K).beckChevalley_unique (Extension.ofCompanion Q)
     (Extension.ofCompanionRight K.loose G) (Restriction.ofConjointRight Q.loose V)
     ⟨by simp⟩ t
-  have hβ := cell_vcomp_conjointCompanionSquareComparison_vcomp_cell K G Q V t
-  have hβ' := congrArg (fun α ↦ Cell.cast α (Category.id_comp (𝟙 b)).symm rfl) hβ
-  simp only [PseudoDoubleCategory.cast_vcomp, Extension.ofCompanionRight_cell,
-    Restriction.ofConjointRight_cell, Restriction.ofConjoint_cell,
-    Extension.ofCompanion_cell] at hβ' ⊢
-  -- Identify the bundled endpoints with the concrete loose arrows.
-  convert hβ' using 1
-  · simp only [Restriction.ofConjoint_loose, Extension.ofCompanion_loose]
-  · rfl
-  · rfl
-
-private theorem binding_pasting (H : Companion h) (K : Conjoint k)
-    (P : Conjoint p) (Q : Companion q) (m : Loose a b) :
-    vcomp (m := (H.loose ⊙ m) ⊙ K.loose) (p := (P.loose ⊙ m) ⊙ Q.loose)
-        (Restriction.ofCompanionConjoint H m K).cell
-        (Extension.ofConjointCompanion P m Q).cell rfl rfl =
-      vcomp (hcomp (hcomp H.counit (cellId m)) K.counit)
-        (hcomp (hcomp P.unit (cellId m)) Q.unit) rfl rfl := by
-  -- The restriction removes the unit padding and the extension inserts it again.
-  rw [Restriction.ofCompanionConjoint_cell_eq, Extension.ofConjointCompanion_cell_eq]
-  rw [PseudoDoubleCategory.vcomp_globular_vcomp _ _ _ rfl rfl]
-  simp only [PseudoDoubleCategory.globular_vcomp_vcomp,
-    PseudoDoubleCategory.vcomp_globular_vcomp]
-  simp only [← PseudoDoubleCategory.globular_vcomp_vcomp,
-    PseudoDoubleCategory.leftUnitor_vcomp_inv, PseudoDoubleCategory.rightUnitor_vcomp_inv,
-    PseudoDoubleCategory.id_vcomp]
+  exact (conjointCompanion_pasting_iff K G Q V t _).mpr
+    (cell_vcomp_conjointCompanionSquareComparison_vcomp_cell K G Q V t)
 
 private theorem square_comparisons_pasting
     (H : Companion h) (K : Conjoint k) (F : Conjoint f) (G : Companion g)
@@ -283,7 +291,7 @@ theorem Restriction.beckChevalley_ofCompanionConjoint_eq_comp_hcomp
   erw [Extension.cell_vcomp_reassocFiveIso_hom]
   -- The one-sided universal cells retain their bundled loose-arrow projections.
   erw [square_comparisons_pasting]
-  exact (binding_pasting H K P Q m).symm
+  exact (Restriction.ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell H K P Q m).symm
 
 /-- The chosen equipment Beck–Chevalley comparison is the loose composite of the two
 single-square comparisons and the identity of the loose arrow, up to the canonical

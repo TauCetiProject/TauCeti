@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Associator
 
 /-!
 # Tight-composition calculus of restriction and extension
@@ -98,13 +99,8 @@ private def compReassocIso {a' a c b' b d : D}
   let p' : (⟨a'⟩ : LooseBicat D) ⟶ ⟨a⟩ := p
   let q' : (⟨a⟩ : LooseBicat D) ⟶ ⟨c⟩ := q
   let m' : (⟨c⟩ : LooseBicat D) ⟶ ⟨d⟩ := m
-  let r' : (⟨d⟩ : LooseBicat D) ⟶ ⟨b⟩ := r
-  let s' : (⟨b⟩ : LooseBicat D) ⟶ ⟨b'⟩ := s
   ((e₁ ▷ᵢ m') ▷ᵢ y) ≪≫
-    (((p' ≫ q') ≫ m') ◁ᵢ e₂) ≪≫
-    ((α_ p' q' m') ▷ᵢ (r' ≫ s')) ≪≫
-    (α_ (p' ≫ (q' ≫ m')) r' s').symm ≪≫
-    ((α_ p' (q' ≫ m') r') ▷ᵢ s')
+    (((p' ≫ q') ≫ m') ◁ᵢ e₂) ≪≫ (reassocFiveIso p q m r s).toIso.symm
 
 /-- Explicit isomorphism in `LooseBicat D` comparing `(HF.loose ⊙ n) ⊙ KG.loose` with the
 iterated restriction `(H.loose ⊙ ((F.loose ⊙ n) ⊙ G.loose)) ⊙ K.loose`. -/
@@ -408,9 +404,9 @@ private theorem restrictCompExplicitIso_hom_eq {a' a c b' b d : D} {h : a' ⟶ a
           (Category.id_comp _) (Category.id_comp _))
         (Category.id_comp _) (Category.id_comp _) = _ by
     simp only [Restriction.compOfCompanionConjointIso, compReassocIso, Iso.trans_hom,
-      Bicategory.whiskerRightIso_hom, Bicategory.whiskerLeftIso_hom, Iso.symm_hom,
-      LooseHom.comp_def, LooseBicat.associator_hom, LooseBicat.associator_inv,
-      LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+      Bicategory.whiskerRightIso_hom, Bicategory.whiskerLeftIso_hom,
+      GlobularIso.toIso_inv, reassocFiveIso_inv, Iso.symm_hom,
+      LooseHom.comp_def, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
       Globular.whiskerLeft_def, Globular.whiskerRight_def]
     exact hcell
   rw [← PseudoDoubleCategory.vcomp_assoc (hcomp (hcomp (HF.compIso H F).hom (cellId n))
@@ -520,14 +516,25 @@ private theorem tightOp_unop_compReassocIso_inv {a' a c b' b d : D}
     (m : Loose c d) :
     TightOp.Cell.unop (compReassocIso e₁' e₂' (TightOp.opLoose m)).inv =
       (compReassocIso e₁ e₂ m).hom := by
+  have hα := congrArg CellIso.inv (CellIso.ext_hom
+    (α := (TightOp.cellIsoEquiv (reassocFiveIso (TightOp.opLoose p) (TightOp.opLoose q)
+      (TightOp.opLoose m) (TightOp.opLoose r) (TightOp.opLoose s))).symm)
+    (β := reassocFiveIso p q m r s) (by
+      simp only [CellIso.symm_hom, TightOp.cellIsoEquiv_apply_inv]
+      -- The unop of an identity frame and the inverse identity frame compute identically.
+      convert unop_reassocFiveIso_inv p q m r s using 1
+      rfl))
+  simp only [CellIso.symm_inv, TightOp.cellIsoEquiv_apply_hom] at hα
   simp only [compReassocIso, Iso.trans_inv, Iso.trans_hom, Bicategory.whiskerRightIso_inv,
     Bicategory.whiskerRightIso_hom, Bicategory.whiskerLeftIso_inv, Bicategory.whiskerLeftIso_hom,
-    Iso.symm_inv, Iso.symm_hom, LooseHom.comp_def, LooseBicat.associator_hom,
-    LooseBicat.associator_inv, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    GlobularIso.toIso_inv, GlobularIso.toIso_hom, Iso.symm_inv, Iso.symm_hom,
+    LooseHom.comp_def, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
     Globular.whiskerLeft_def, Globular.whiskerRight_def, TightOp.unop_vcomp, TightOp.unop_hcomp,
-    TightOp.unop_cellId, TightOp.unop_associator, TightOp.unop_associatorInv, he₁, he₂]
-  -- `(op _).unop = _` and `(opLoose _).unop = _` hold definitionally in `vcomp` endpoints and
-  -- frame equality proofs.
+    TightOp.unop_cellId, he₁, he₂]
+  rw [show TightOp.Cell.unop (reassocFiveIso (TightOp.opLoose p) (TightOp.opLoose q)
+      (TightOp.opLoose m) (TightOp.opLoose r) (TightOp.opLoose s)).hom =
+    (reassocFiveIso p q m r s).inv from hα]
+  -- TightOp.opLoose/unop and the bicategory composites compute to the same endpoints.
   rfl
 
 /-- Tight duality takes the inverse composite-restriction comparison to the forward

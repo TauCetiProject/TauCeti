@@ -95,7 +95,7 @@ theorem Extension.cell_vcomp_reassocFiveIso_hom {a' a b c d d' : D}
   -- Normalize the bundled loose endpoints before transporting the tight composite.
   erw [TightOp.unop_vcomp] at h
   erw [TightOp.unop_hcomp, TightOp.unop_hcomp, TightOp.unop_cellId] at h
-  erw [reassocFiveIso_unop_inv] at h
+  erw [unop_reassocFiveIso_inv] at h
   -- The one-sided extension cells are defined by this tight-opposite transport.
   convert h using 1 <;> rfl
 
@@ -115,5 +115,25 @@ theorem Extension.cell_vcomp_reassocFiveIso_inv {a' a b c d d' : D}
   rw [← Extension.cell_vcomp_reassocFiveIso_hom F G l m r]
   -- The extension's bundled loose projection reduces to the associator's domain.
   erw [vcomp_vcomp_globular, CellIso.hom_inv_id, vcomp_id]
+
+/-- Pasting the two-sided restriction and extension cells cancels their unit padding,
+leaving the loose composite of the binding counits followed by the binding units. -/
+theorem Restriction.ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell
+    {a' b' a b c d : D} {h : a' ⟶ a} {k : b' ⟶ b} {p : a ⟶ c} {q : b ⟶ d}
+    (H : Companion h) (K : Conjoint k)
+    (P : Conjoint p) (Q : Companion q) (m : Loose a b) :
+    vcomp (m := (H.loose ⊙ m) ⊙ K.loose) (p := (P.loose ⊙ m) ⊙ Q.loose)
+        (Restriction.ofCompanionConjoint H m K).cell
+        (Extension.ofConjointCompanion P m Q).cell rfl rfl =
+      vcomp (hcomp (hcomp H.counit (cellId m)) K.counit)
+        (hcomp (hcomp P.unit (cellId m)) Q.unit) rfl rfl := by
+  -- The restriction removes the unit padding and the extension inserts it again.
+  rw [Restriction.ofCompanionConjoint_cell_eq, Extension.ofConjointCompanion_cell_eq]
+  rw [PseudoDoubleCategory.vcomp_globular_vcomp _ _ _ rfl rfl]
+  simp only [PseudoDoubleCategory.globular_vcomp_vcomp,
+    PseudoDoubleCategory.vcomp_globular_vcomp]
+  simp only [← PseudoDoubleCategory.globular_vcomp_vcomp,
+    PseudoDoubleCategory.leftUnitor_vcomp_inv, PseudoDoubleCategory.rightUnitor_vcomp_inv,
+    PseudoDoubleCategory.id_vcomp]
 
 end TauCeti
