@@ -132,8 +132,8 @@ theorem associativityFlow_add_mul_cylindricalEndLift (τ : ℝ) (i : Fin 3) {z :
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
         associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z := by
   have hnorm : ‖zero.cylindricalEndLift z‖ ≤ 1 / 4 := by
-    have h := norm_add_mul_cylindricalEndLift_sub 0 1 z
-    rw [zero_add, one_mul, sub_zero, norm_one, one_mul] at h
+    have h : ‖zero.cylindricalEndLift z‖ = Real.exp (-(2 * π * z.re)) / 2 := by
+      simpa using norm_add_mul_cylindricalEndLift_sub 0 1 z
     rw [h]
     have hexp : 2 ≤ Real.exp (2 * π * z.re) := by
       have := Real.add_one_le_exp (2 * π * z.re)
