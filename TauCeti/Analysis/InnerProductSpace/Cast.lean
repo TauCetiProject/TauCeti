@@ -27,20 +27,20 @@ noncomputable section
 
 namespace TauCeti
 
-variable {X : Type*} {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℝ (E x)]
+variable {𝕜 : Type*} [RCLike 𝕜] {X : Type*} {E : X → Type*}
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace 𝕜 (E x)]
 
 /-- Transporting two vectors along an equality of base points preserves their inner product. -/
 theorem inner_cast {x y : X} (h : x = y) (u v : E x) :
-    inner ℝ (h ▸ u : E y) (h ▸ v : E y) = inner ℝ u v := by
+    inner 𝕜 (h ▸ u : E y) (h ▸ v : E y) = inner 𝕜 u v := by
   cases h
   rfl
 
 /-- Transporting an orthonormal basis along an equality of base points commutes with applying it
 to a basis vector. -/
 theorem cast_orthonormalBasis_apply {ι : Type*} [Fintype ι] {x y : X} (h : x = y)
-    (b : OrthonormalBasis ι ℝ (E x)) (i : ι) :
-    (h ▸ b : OrthonormalBasis ι ℝ (E y)) i = (h ▸ b i : E y) := by
+    (b : OrthonormalBasis ι 𝕜 (E x)) (i : ι) :
+    (h ▸ b : OrthonormalBasis ι 𝕜 (E y)) i = (h ▸ b i : E y) := by
   cases h
   rfl
 

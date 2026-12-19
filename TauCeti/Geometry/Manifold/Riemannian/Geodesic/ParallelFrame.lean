@@ -346,9 +346,40 @@ theorem IsGeodesicCurve.exists_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve 
   exact (hP (n t) t (Ioo_subset_Icc_self (hcover t))).2
 
 omit [I.Boundaryless] [T2Space M] in
+/-- The inner product of two parallel fields with differentiable lifts on a preconnected parameter
+set is constant. -/
+theorem inner_eq_of_parallel_of_isPreconnected {s : Set ℝ} (hs : IsPreconnected s)
+    {γ : ℝ → M} {P Q : ∀ t, TangentSpace I (γ t)}
+    (hPsmooth : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
+    (hQsmooth : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
+    (hPpar : ∀ t ∈ s, alongCurve (leviCivitaConnection I M) γ P t = 0)
+    (hQpar : ∀ t ∈ s, alongCurve (leviCivitaConnection I M) γ Q t = 0)
+    {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) :
+    inner ℝ (P a) (Q a) = inner ℝ (P b) (Q b) := by
+  have hγd : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I γ t := by
+    intro t ht
+    have hproj := Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := ∞)
+    have h := (hproj.mdifferentiableAt (by simp)).comp t (hPsmooth t ht)
+    have hfun : (TotalSpace.proj ∘ (fun u ↦ TotalSpace.mk' E (γ u) (P u))) = γ := rfl
+    rwa [hfun] at h
+  have hPcoord : ∀ t ∈ s, DifferentiableAt ℝ
+      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ t)) t :=
+    fun t ht ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ P
+      (hPsmooth t ht)
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  have hQcoord : ∀ t ∈ s, DifferentiableAt ℝ
+      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ Q (γ t)) t :=
+    fun t ht ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ Q
+      (hQsmooth t ht)
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
+    hs hγd hPcoord hQcoord hPpar hQpar ha hb
+
+omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two parallel fields with differentiable lifts along `γ` is constant. -/
-theorem inner_eq_of_parallel {γ : ℝ → M} (hγ : ∀ t, MDifferentiableAt 𝓘(ℝ) I γ t)
-    {P Q : ∀ t, TangentSpace I (γ t)}
+theorem inner_eq_of_parallel {γ : ℝ → M} {P Q : ∀ t, TangentSpace I (γ t)}
     (hPsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
       (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
     (hQsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
@@ -356,27 +387,15 @@ theorem inner_eq_of_parallel {γ : ℝ → M} (hγ : ∀ t, MDifferentiableAt �
     (hPpar : ∀ t, alongCurve (leviCivitaConnection I M) γ P t = 0)
     (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
     (s t : ℝ) :
-    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) := by
-  have hPcoord : ∀ s, DifferentiableAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ s)) s :=
-    fun s ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ P
-      (hPsmooth s)
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ s))
-  have hQcoord : ∀ s, DifferentiableAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ Q (γ s)) s :=
-    fun s ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ Q
-      (hQsmooth s)
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ s))
-  exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
-    (s := univ) isPreconnected_univ (fun s _ ↦ hγ s)
-    (fun s _ ↦ hPcoord s) (fun s _ ↦ hQcoord s)
-    (fun s _ ↦ hPpar s) (fun s _ ↦ hQpar s) (mem_univ s) (mem_univ t)
+    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
+  inner_eq_of_parallel_of_isPreconnected isPreconnected_univ
+    (fun u _ ↦ hPsmooth u) (fun u _ ↦ hQsmooth u)
+    (fun u _ ↦ hPpar u) (fun u _ ↦ hQpar u) (mem_univ s) (mem_univ t)
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two smooth parallel fields along `γ` is constant, taking the conjunction
 hypotheses produced by `exists_parallel` and `contMDiffAt_curveVelocity_and_alongCurve_eq_zero`. -/
-theorem inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
-    (hγ : ∀ t, MDifferentiableAt 𝓘(ℝ) I γ t) {P Q : ∀ t, TangentSpace I (γ t)}
+theorem inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M} {P Q : ∀ t, TangentSpace I (γ t)}
     (hP : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
         (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
       alongCurve (leviCivitaConnection I M) γ P t = 0)
@@ -384,24 +403,10 @@ theorem inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
         (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t ∧
       alongCurve (leviCivitaConnection I M) γ Q t = 0) (s t : ℝ) :
     inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
-  inner_eq_of_parallel hγ (P := P) (Q := Q)
+  inner_eq_of_parallel (P := P) (Q := Q)
     (fun u ↦ (hP u).1.mdifferentiableAt (by simp))
     (fun u ↦ (hQ u).1.mdifferentiableAt (by simp))
     (fun u ↦ (hP u).2) (fun u ↦ (hQ u).2) s t
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The inner product of two smooth parallel fields along a geodesic is constant. -/
-theorem IsGeodesicCurve.inner_eq_of_parallel_of_contMDiffAt (hγ : IsGeodesicCurve I γ)
-    {P Q : ∀ t, TangentSpace I (γ t)}
-    (hP : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
-        (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ P t = 0)
-    (hQ : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
-        (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ Q t = 0) (s t : ℝ) :
-    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
-  TauCeti.Manifold.inner_eq_of_parallel_of_contMDiffAt
-    (fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u) hP hQ s t
 
 omit [I.Boundaryless] [T2Space M] in
 /-- A geodesic velocity field is smooth and parallel. -/
@@ -428,7 +433,7 @@ theorem IsGeodesicCurve.exists_parallel_inner_eq {γ : ℝ → M} (hγ : IsGeode
       ∀ t i j, ⟪P i t, P j t⟫_ℝ = ⟪e i, e j⟫_ℝ := by
   choose P hPa hP using fun i ↦ hγ.exists_parallel a (e i)
   refine ⟨P, hPa, hP, fun t i j ↦ ?_⟩
-  have h := hγ.inner_eq_of_parallel_of_contMDiffAt
+  have h := inner_eq_of_parallel_of_contMDiffAt
     (P := fun u ↦ P i u) (Q := fun u ↦ P j u) (hP i) (hP j)
   rw [h t a, hPa, hPa]
 

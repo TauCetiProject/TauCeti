@@ -140,18 +140,24 @@ private theorem IsGeodesicCurve.holonomy_apply_basis (hγ : IsGeodesicCurve I γ
   exact TauCeti.cast_orthonormalBasis_apply hper (hγ.parallelFrameAt 1) i
 
 /-- **Universal property of the holonomy**: it maps `P 0` to the transported endpoint `hper ▸ P 1`
-of every smooth parallel field `P` along `γ`. -/
+of every field `P` with differentiable lift and vanishing covariant derivative on `[0, 1]`. -/
 theorem IsGeodesicCurve.holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
     {P : ∀ t, TangentSpace I (γ t)}
-    (hP : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+    (hP : ∀ t ∈ Icc (0 : ℝ) 1,
+      MDifferentiableAt 𝓘(ℝ) I.tangent
         (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
       alongCurve (leviCivitaConnection I M) γ P t = 0) :
     hγ.holonomy hper (P 0) = (hper ▸ P 1 : TangentSpace I (γ 0)) := by
   have hinner (i : Fin (Module.finrank ℝ E)) :
       inner ℝ (P 0) (hγ.parallelFrameAt 0 i) = inner ℝ (P 1) (hγ.parallelFrameAt 1 i) :=
-    hγ.inner_eq_of_parallel_of_contMDiffAt
-      (P := P) (Q := fun t ↦ hγ.parallelFrameAt t i) hP
-      (fun t ↦ ⟨hγ.parallelFrameAt_smooth i t, hγ.parallelFrameAt_parallel i t⟩) 0 1
+    inner_eq_of_parallel_of_isPreconnected isPreconnected_Icc
+      (P := P) (Q := fun t ↦ hγ.parallelFrameAt t i)
+      (fun t ht ↦ (hP t ht).1)
+      (fun t _ ↦ (hγ.parallelFrameAt_smooth i t).mdifferentiableAt (by simp))
+      (fun t ht ↦ (hP t ht).2)
+      (fun t _ ↦ hγ.parallelFrameAt_parallel i t)
+      (left_mem_Icc.mpr (by norm_num : (0 : ℝ) ≤ 1))
+      (right_mem_Icc.mpr (by norm_num : (0 : ℝ) ≤ 1))
   let b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ (TangentSpace I (γ 0)) :=
     (hper ▸ hγ.parallelFrameAt 1).toBasis
   have hb (i : Fin (Module.finrank ℝ E)) :
@@ -178,7 +184,9 @@ theorem IsGeodesicCurve.holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurv
     (hper : γ 1 = γ 0)
     (hvel : hper ▸ curveVelocity I γ 1 = curveVelocity I γ 0) :
     hγ.holonomy hper (curveVelocity I γ 0) = curveVelocity I γ 0 := by
-  have h := hγ.holonomy_apply_eq_parallel hper hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero
+  have h := hγ.holonomy_apply_eq_parallel hper (P := curveVelocity I γ)
+    (fun t _ ↦ ⟨(hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).1.mdifferentiableAt
+      (by simp), (hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).2⟩)
   rw [h, hvel]
 
 /-! ### The loop path and its lift to the orientation cover -/

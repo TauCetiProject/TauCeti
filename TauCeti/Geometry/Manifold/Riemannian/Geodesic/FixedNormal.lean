@@ -79,14 +79,15 @@ theorem exists_parallel_normal_field_of_holonomy
   obtain ⟨V, hV0, hVpar⟩ := hγ.exists_parallel 0 v
   have hHV : hγ.holonomy hγ1 v = hγ1 ▸ V 1 := by
     rw [← hV0]
-    exact hγ.holonomy_apply_eq_parallel hγ1 hVpar
+    exact hγ.holonomy_apply_eq_parallel hγ1
+      (fun t _ ↦ ⟨(hVpar t).1.mdifferentiableAt (by simp), (hVpar t).2⟩)
   -- `V` is the parallel extension of `v`; its norm and its inner product with the velocity are
   -- constant, and `H v = v` gives the endpoint condition.
   -- The squared norm of `V` is constant and positive, so `V` never vanishes.
   have hself : ∀ t, inner ℝ (V t) (V t) = inner ℝ v v := by
     intro t
     simpa [hV0] using
-      hγ.inner_eq_of_parallel_of_contMDiffAt (P := V) (Q := V) hVpar hVpar t 0
+      inner_eq_of_parallel_of_contMDiffAt (P := V) (Q := V) hVpar hVpar t 0
   have hVne : ∀ t, V t ≠ 0 := by
     intro t ht
     have hpos : 0 < inner ℝ v v := real_inner_self_pos.mpr hv0
@@ -96,7 +97,7 @@ theorem exists_parallel_normal_field_of_holonomy
   -- The inner product of `V` with the velocity is constant and vanishes at `t = 0`.
   have hnormal : ∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0 := by
     intro t
-    rw [hγ.inner_eq_of_parallel_of_contMDiffAt (P := V) (Q := curveVelocity I γ) hVpar
+    rw [inner_eq_of_parallel_of_contMDiffAt (P := V) (Q := curveVelocity I γ) hVpar
       hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t 0, hV0, hvorth]
   exact ⟨V, hVne, fun t ↦ (hVpar t).1, fun t ↦ (hVpar t).2, hnormal,
     by rw [hHV.symm, hHv, hV0]⟩

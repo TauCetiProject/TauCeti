@@ -510,21 +510,22 @@ theorem eventually_forall_unitInterval_smul_mem_expDomain {γ : ℝ → M}
   exact (starConvex_expDomain (I := I) (γ t)).smul_mem (hs t ht) hu.1 hu.2
 
 /-- **Smoothness of a fixed slice of the exponential variation.** If `s • V t` lies in the
-exponential domain for `t ∈ S`, and the lift of `V` is `C^n` at every `t ∈ S`, then
+exponential domain for `t ∈ S`, and the lift of `V` is `C^n` on `S`, then
 `t ↦ exp_{γ t}(s • V t)` is `C^n` on `S`. -/
 theorem contMDiffOn_exponentialVariation_of_mem_expDomain {γ : ℝ → M}
     {V : ∀ t, TangentSpace I (γ t)} {n : ℕ∞} {S : Set ℝ}
-    (hV : ∀ t ∈ S, ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n
-      (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t)
+    (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent n
+      (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S)
     {s : ℝ} (hs : ∀ t ∈ S, s • V t ∈ expDomain I M (γ t)) :
     ContMDiffOn 𝓘(ℝ) I n (fun t ↦ exponentialVariation I γ V s t) S := by
   intro t ht
-  have hAt : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
-      (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2) (s, t) :=
-    contMDiffAt_exponentialVariation (γ := γ) (V := V) (s := s) (t := t)
-      (hV t ht) (hs t ht)
-  have hφ : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) n (fun r : ℝ ↦ (s, r)) t :=
-    (contDiffAt_const.prodMk contDiffAt_id).contMDiffAt
-  exact (hAt.comp t hφ).contMDiffWithinAt
+  have hjoint : ContMDiffWithinAt 𝓘(ℝ, ℝ × ℝ) I n
+      (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2)
+      {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} (s, t) :=
+    contMDiffOn_exponentialVariation (γ := γ) (V := V) (n := n) (S := S) hV
+      (s, t) ⟨ht, hs t ht⟩
+  have hφ : ContMDiffWithinAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) n (fun r : ℝ ↦ (s, r)) S t :=
+    (contDiffWithinAt_const.prodMk contDiffWithinAt_id).contMDiffWithinAt
+  exact hjoint.comp t hφ fun r hr ↦ ⟨hr, hs r hr⟩
 
 end TauCeti.Manifold
