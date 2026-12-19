@@ -323,6 +323,13 @@ theorem coordinatesLinearEquiv_functor_map {X Y : Model P} (f : X ⟶ Y) :
   simpa only [coordinatesLinearEquiv, Functor.homLinearEquiv_apply] using
     ((functor P S).homLinearEquiv R X Y).symm_apply_apply f
 
+/-- The inverse native coordinate equivalence realizes a matrix by the reconstruction functor. -/
+@[simp]
+theorem coordinatesLinearEquiv_symm_apply {X Y : Model P} (f : X ⟶ Y) :
+    (coordinatesLinearEquiv P S hEnd hOrth X Y).symm f = (functor P S).map f := by
+  apply (coordinatesLinearEquiv P S hEnd hOrth X Y).injective
+  simp only [LinearEquiv.apply_symm_apply, coordinatesLinearEquiv_functor_map]
+
 /-- Coordinates equal a model matrix exactly when all scalar components agree. -/
 theorem coordinatesLinearEquiv_eq_iff {X Y : Model P}
     (g : (functor P S).obj X ⟶ (functor P S).obj Y) (f : X ⟶ Y) :
@@ -369,34 +376,15 @@ instance : (equivalence P S hS).functor.Linear R := by
   rw [equivalence_functor]
   infer_instance
 
-/-- Identify the inverse image with the model object of a chosen simple decomposition.
-The decomposition is stated over the equivalence functor so its public type needs no unfolding. -/
-def inverseDecompositionIso {U : C} (X : Model P)
-    (e : (equivalence P S hS).functor.obj X ≅ U) : (equivalence P S hS).inverse.obj U ≅ X :=
-  ((equivalence P S hS).inverse.mapIso e).symm ≪≫
-    ((equivalence P S hS).unitIso.app X).symm
-
-@[simp]
-theorem inverseDecompositionIso_hom {U : C} (X : Model P)
-    (e : (equivalence P S hS).functor.obj X ≅ U) :
-    (inverseDecompositionIso P S hS X e).hom =
-      (equivalence P S hS).inverse.map e.inv ≫
-        (equivalence P S hS).unitIso.inv.app X := (rfl)
-
-@[simp]
-theorem inverseDecompositionIso_inv {U : C} (X : Model P)
-    (e : (equivalence P S hS).functor.obj X ≅ U) :
-    (inverseDecompositionIso P S hS X e).inv =
-      (equivalence P S hS).unitIso.hom.app X ≫
-        (equivalence P S hS).inverse.map e.hom := (rfl)
-
 /-- Inverse mapping in chosen simple decompositions is the native coordinate map.
 The public functor equality transports the decomposition carriers explicitly. -/
 theorem inverse_map_coordinates {U V : C} {X Y : Model P}
     (e : (equivalence P S hS).functor.obj X ≅ U)
     (d : (equivalence P S hS).functor.obj Y ≅ V) (g : U ⟶ V) :
-    (inverseDecompositionIso P S hS X e).inv ≫ (equivalence P S hS).inverse.map g ≫
-      (inverseDecompositionIso P S hS Y d).hom =
+    (((equivalence P S hS).inverse.mapIso e).symm ≪≫
+      ((equivalence P S hS).unitIso.app X).symm).inv ≫ (equivalence P S hS).inverse.map g ≫
+      (((equivalence P S hS).inverse.mapIso d).symm ≪≫
+      ((equivalence P S hS).unitIso.app Y).symm).hom =
         coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal X Y
           (eqToHom (Functor.congr_obj (equivalence_functor P S hS) X).symm ≫
             e.hom ≫ g ≫ d.inv ≫
@@ -410,7 +398,10 @@ theorem inverse_map_coordinates {U V : C} {X Y : Model P}
     rw [Functor.congr_hom (equivalence_functor P S hS),
       functor_map_coordinatesLinearEquiv]
     simp [Category.assoc]
-  rw [inverseDecompositionIso_inv, inverseDecompositionIso_hom]
+  -- Use the components of the standard mapped isomorphisms and equivalence unit.
+  -- No reconstruction-specific wrapper of this pure equivalence construction is retained.
+  simp only [Iso.trans_inv, Iso.trans_hom, Iso.symm_inv, Iso.symm_hom,
+    Functor.mapIso_inv, Functor.mapIso_hom]
   simp only [Category.assoc]
   rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc]
   simp only [Category.assoc]
