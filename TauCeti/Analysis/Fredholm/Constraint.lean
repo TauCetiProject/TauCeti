@@ -414,9 +414,12 @@ theorem eventually_nhds_bijective_prod {D : E →L[𝕜] F} (L : E →L[𝕜] G)
     (Module.finBasis 𝕜 G).equivFun.toContinuousLinearEquiv
   have hiff (D' : E →L[𝕜] F) :
       Function.Bijective (D'.prod (e.toContinuousLinearMap.comp L)) ↔
-        Function.Bijective (D'.prod L) :=
+        Function.Bijective (D'.prod L) := by
     -- The extended operator read in coordinates is `D'.prod L` followed by `id × e`.
-    ((Equiv.refl F).prodCongr e.toEquiv).comp_bijective (D'.prod L)
+    have hcomp : ⇑(D'.prod (e.toContinuousLinearMap.comp L)) =
+        (Equiv.prodCongr (Equiv.refl F) e.toEquiv) ∘ D'.prod L := by
+      ext <;> simp
+    rw [hcomp, Equiv.comp_bijective]
   have hcont : Continuous fun D' : E →L[𝕜] F ↦ D'.prod (e.toContinuousLinearMap.comp L) :=
     (prodₗᵢ 𝕜).continuous.comp (continuous_id.prodMk continuous_const)
   exact ((hcont.tendsto D).eventually
