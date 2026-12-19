@@ -227,10 +227,13 @@ private theorem planeDeltaEquiv_mk (z : Submodule.span ℤ {C.delta, S.e}) :
   rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
   rw [LinearMap.quotKerEquivOfSurjective_apply_mk, planeDeltaMap_apply]
 
+private noncomputable def prodEquiv :
+    (S.perp × ↥(Submodule.span ℤ {C.delta, S.e})) ≃ₗ[ℤ] L :=
+  Submodule.prodEquivOfIsCompl _ _ S.isCompl_span_pair_perp.symm
+
 private theorem span_map_prodEquivOfIsCompl_symm :
     let P := Submodule.span ℤ {C.delta, S.e}
-    let e : (S.perp × P) ≃ₗ[ℤ] L :=
-      Submodule.prodEquivOfIsCompl S.perp P S.isCompl_span_pair_perp.symm
+    let e := S.prodEquiv
     C.span.map e.symm.toLinearMap =
       S.spanPerp.prod (ℤ ∙ (⟨C.delta, subset_span (by simp)⟩ : P)) := by
   intro P e
@@ -259,37 +262,28 @@ private theorem span_map_prodEquivOfIsCompl_symm :
 
 /-- The splitting decomposes `L / M` as `(Eₑ / M₀) × ℤ`. -/
 noncomputable def quotEquivProd : (L ⧸ C.span) ≃ₗ[ℤ] (S.perp ⧸ S.spanPerp) × ℤ :=
-  let P := Submodule.span ℤ {C.delta, S.e}
-  let e : (S.perp × P) ≃ₗ[ℤ] L :=
-    Submodule.prodEquivOfIsCompl S.perp P S.isCompl_span_pair_perp.symm
-  ((Submodule.Quotient.equiv C.span _ e.symm S.span_map_prodEquivOfIsCompl_symm).trans
+  ((Submodule.Quotient.equiv C.span _ S.prodEquiv.symm S.span_map_prodEquivOfIsCompl_symm).trans
     (Submodule.quotientProdEquiv S.spanPerp _)).trans
     (LinearEquiv.prodCongr (LinearEquiv.refl ℤ _) S.planeDeltaEquiv)
+
+private theorem integralForm_delta_prodEquiv_symm_snd (x : L) :
+    L.integralForm C.delta (S.prodEquiv.symm x).2 = L.integralForm C.delta x := by
+  have hx : x = ((S.prodEquiv.symm x).1 : L) + ((S.prodEquiv.symm x).2 : L) := by
+    rw [← Submodule.coe_prodEquivOfIsCompl' _ _ S.isCompl_span_pair_perp.symm (S.prodEquiv.symm x)]
+    exact (S.prodEquiv.apply_symm_apply x).symm
+  have hy : L.integralForm C.delta ((S.prodEquiv.symm x).1 : L) = 0 :=
+    (S.mem_perp_iff.mp (S.prodEquiv.symm x).1.property).1
+  conv_rhs => rw [hx, map_add, hy, zero_add]
 
 @[simp]
 theorem quotEquivProd_mk (x : L) :
     S.quotEquivProd (Submodule.Quotient.mk x) =
       (S.spanPerp.mkQ (S.projPerp x), L.integralForm C.delta x) := by
-  let P := Submodule.span ℤ {C.delta, S.e}
-  let e : (S.perp × P) ≃ₗ[ℤ] L :=
-    Submodule.prodEquivOfIsCompl S.perp P S.isCompl_span_pair_perp.symm
-  have h1 : (e.symm x).1 = S.projPerp x := by
-    simpa only [e, P, projPerp] using
+  have h1 : (S.prodEquiv.symm x).1 = S.projPerp x := by
+    simpa only [prodEquiv, projPerp] using
       congrArg Prod.fst (Submodule.prodEquivOfIsCompl_symm_apply S.isCompl_span_pair_perp.symm x)
-  have h2 : L.integralForm C.delta (e.symm x).2 = L.integralForm C.delta x := by
-    have hx : (x : L) = ((e.symm x).1 : L) + ((e.symm x).2 : L) := by
-      rw [← Submodule.coe_prodEquivOfIsCompl' S.perp P S.isCompl_span_pair_perp.symm (e.symm x)]
-      exact (e.apply_symm_apply x).symm
-    have hy0 : L.integralForm C.delta ((e.symm x).1 : L) = 0 :=
-      (S.mem_perp_iff.mp (e.symm x).1.property).1
-    conv_rhs => rw [hx, map_add, hy0, zero_add]
-  dsimp only [quotEquivProd]
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, Submodule.quotientProdEquiv_apply_mk,
-    LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, h1]
-  refine Prod.ext (Submodule.mkQ_apply _ _).symm ?_
-  rw [planeDeltaEquiv_mk]
-  exact h2
+  simp [quotEquivProd, h1, planeDeltaEquiv_mk, S.integralForm_delta_prodEquiv_symm_snd]
+
 
 @[simp]
 theorem quotEquivProd_symm_apply (y : S.perp) (a : ℤ) :

@@ -439,9 +439,7 @@ to its class in the radical quotient of `L.restrict S`. -/
 theorem restrictRadicalQuotientIsometry_carrierEquiv_symm_apply (y : P) :
     (restrictRadicalQuotientIsometry hle hP).carrierEquiv.symm (L.restrictCarrierEquiv P y) =
       L.restrictRadicalQuotientMap S (Submodule.inclusion hle y) := by
-  rw [restrictRadicalQuotientIsometry, Isometry.carrierEquiv_symm, LinearEquiv.symm_symm,
-    Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.ofBijective_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, LinearMap.comp_apply]
+  simp [restrictRadicalQuotientIsometry, Isometry.carrierEquiv_symm]
 
 /-- A functional normalized at a generator of the radical splits the quotient projection
 when its associated projection takes values in the given submodule. -/

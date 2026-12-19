@@ -181,7 +181,8 @@ end IsotropicPair
 section RadicalQuotient
 
 /-- A lattice vector proportional over ℚ to a primitive vector is an integral multiple. -/
-theorem _root_.IsPrimitive.mem_span_singleton_of_coe_eq_smul {v x : L}
+theorem _root_.TauCeti.IsPrimitive.mem_span_singleton_of_coe_eq_smul
+    {L : IntegralLattice V} {v x : L}
     (hprim : IsPrimitive v) {q : ℚ} (hxq : (x : V) = q • (v : V)) : x ∈ ℤ ∙ v := by
   have hclear : (q.den : ℤ) • (x : L) = q.num • v := Subtype.ext <| by
     rw [Submodule.coe_smul, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
@@ -218,7 +219,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
       Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
     have hxq : (x : V) = q • (v : V) := sub_eq_zero.mp (L.form_nondegenerate.1 _ fun w ↦ by
       simpa [map_sub, map_smul, sub_eq_zero] using (DFunLike.congr_fun hq w).symm)
-    exact IsPrimitive.mem_span_singleton_of_coe_eq_smul L (x := (x : L)) hprim hxq
+    exact hprim.mem_span_singleton_of_coe_eq_smul (x := (x : L)) hxq
   · intro hx
     obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
     rw [coe_restrictCarrierEquiv_mem_radical_iff]

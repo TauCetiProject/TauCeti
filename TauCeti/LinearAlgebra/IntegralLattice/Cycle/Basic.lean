@@ -556,6 +556,20 @@ private theorem ofEq_neg_rootLattice_A_apply (m : ℕ)
       (DynkinType.rootLattice_A m (DynkinType.isSimplyLaced_A m))) x = (x : Fin m → ℚ) :=
   Isometry.ofEq_apply _ x
 
+private theorem spanQuotIsometryNegTypeA_of_two_le (hn : 2 ≤ n) :
+    C.spanQuotIsometryNegTypeA = C.spanQuotIsometryNegTypeAAux hn := by
+  simp [spanQuotIsometryNegTypeA, hn]
+
+private theorem spanQuotIsometryNegTypeA_apply (hn : 2 ≤ n) (x : C.span) :
+    C.spanQuotIsometryNegTypeA (Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x)) =
+      AffineDynkinType.negRadicalQuotientIsometry
+        (AffineDynkinType.valid_A.mpr (by omega) : (AffineDynkinType.A (n - 1)).Valid)
+        (Submodule.Quotient.mk (C.cycleGramIsometry hn (1 ⊗ₜ[ℤ] x))) := by
+  rw [C.spanQuotIsometryNegTypeA_of_two_le hn, spanQuotIsometryNegTypeAAux]
+  refine (Isometry.trans_apply _ _ _).trans ?_
+  refine (ofEq_neg_rootLattice_A_apply (n - 1) _).trans ?_
+  rw [Isometry.trans_apply, Isometry.radicalQuotient_mk]
+
 /-- Evaluation of `spanQuotIsometryNegTypeA` on the quotient class of a cycle component `C k`
 for `k : Fin (n - 1)`. -/
 @[simp]
@@ -586,12 +600,8 @@ theorem spanQuotIsometryNegTypeA_carrierEquiv_toSpanQuot (k : Fin (n - 1)) :
     dsimp only [b', negSimpleRootBasis] at hbas
     rwa [harg, L.coe_restrictCarrierEquiv_apply, Basis.map_apply,
       LinearEquiv.coe_ofEq_apply, AffineDynkinType.coe_simpleRootBasis] at hbas
-  rw [hcoe]
-  simp only [spanQuotIsometryNegTypeA, hn, ↓reduceDIte, spanQuotIsometryNegTypeAAux]
-  refine (Isometry.trans_apply _ _ _).trans ?_
-  refine (ofEq_neg_rootLattice_A_apply (n - 1) _).trans ?_
-  rw [Isometry.trans_apply, Isometry.radicalQuotient_mk,
-    he, AffineDynkinType.negRadicalQuotientIsometry_mk]
+  rw [hcoe, C.spanQuotIsometryNegTypeA_apply hn, he,
+    AffineDynkinType.negRadicalQuotientIsometry_mk]
   refine funext fun (j : Fin (n - 1)) ↦ ?_
   have hvalid : (AffineDynkinType.A (n - 1)).Valid := AffineDynkinType.valid_A.mpr (by omega)
   have hne := (AffineDynkinType.bourbakiNode_ne_affineNode hvalid k).symm
@@ -639,8 +649,9 @@ theorem finrank_spanQuot : Module.finrank ℤ C.spanQuot = n - 1 := by
 @[simp]
 theorem discriminant_spanQuot : C.spanQuot.discriminant = n := by
   rw [C.spanQuotIsometryNegTypeA.discriminant_eq, discriminant_neg, discriminant_def,
-    determinant_typeARootLattice, ← Int.natCast_one, ← Int.natCast_add,
-    Int.natAbs_natCast, Nat.sub_add_cancel (NeZero.pos n)]
+    determinant_typeARootLattice]
+  have := NeZero.pos n
+  omega
 
 end NullCycle
 
