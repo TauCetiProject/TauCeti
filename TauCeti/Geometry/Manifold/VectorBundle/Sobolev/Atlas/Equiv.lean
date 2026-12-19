@@ -56,6 +56,9 @@ product space, the transfer property holds between any two finite bundle atlases
   readings in `A'` of any section of `w`.
 * `TauCeti.SobolevSection.toSection_changeAtlas`: the change of atlas keeps the continuous
   representative.
+* `TauCeti.SobolevSection.HasContinuousRepresentatives.of_transfersTo`: when sections transfer in
+  both directions, continuous representatives exist for one atlas exactly when they do for the
+  other.
 * `TauCeti.SobolevSection.exists_norm_changeAtlas_le`: when sections transfer in both directions the
   norms of the two atlases are equivalent.
 * `TauCeti.SobolevSection.transfersTo`: the transfer property for `Cⁿ` bundles over surfaces at
@@ -233,6 +236,21 @@ theorem toSection_changeAtlas (hc : HasContinuousRepresentatives A μ p k)
     toSection (changeAtlas h w) = toSection w :=
   (eq_toSection (continuous_toSection hc w)
     (chartValueL_changeAtlas_ae h (chartValueL_ae_eq_coord_toSection hc w))).symm
+
+/-- **Continuous representatives do not depend on the atlas.** If sections transfer between `A`
+and `A'` in both directions and the elements of `W^{k,p}(V)` for `A` have continuous
+representatives, so do those for `A'`: the continuous representative of `w'` is that of its image
+for `A`. -/
+theorem HasContinuousRepresentatives.of_transfersTo (hc : HasContinuousRepresentatives A μ p k)
+    (h : TransfersTo A' A μ p k) (h' : TransfersTo A A' μ p k) :
+    HasContinuousRepresentatives A' μ p k :=
+    hasContinuousRepresentatives_iff.2 fun w ↦ by
+  refine ⟨toSection (changeAtlas h w), continuous_toSection hc _, fun i ↦ ?_⟩
+  have hw := chartValueL_changeAtlas_ae h' (chartValueL_ae_eq_coord_toSection hc (changeAtlas h w))
+  -- Changing the atlas there and back is the identity, since `TransfersTo` is a proposition.
+  rw [changeAtlas_changeAtlas, Subsingleton.elim (h.trans h') transfersTo_refl,
+    changeAtlas_refl_apply] at hw
+  exact hw i
 
 /-- **Independence of the atlas.** If sections transfer between `A` and `A'` in both directions,
 the Sobolev spaces of sections for the two atlases are isomorphic Banach spaces, an element
