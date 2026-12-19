@@ -89,8 +89,9 @@ theorem hasFiniteSupport_jacobi_lhs (A : FormalVertexAxioms R V) (F : V →ₗ[R
   obtain ⟨K, hK⟩ := (A.field a).exists_forall_ncoeff_add_apply_eq_zero b n
   exact TauCeti.hasFiniteSupport_of_forall_eq_zero K fun i hi ↦ by simp [hK i hi]
 
+omit [AddCommGroup V] [Module R V] in
 /-- The composition side of the Jacobi sum is finitely supported by lower truncation alone. -/
-theorem hasFiniteSupport_jacobi_rhs (F : V →ₗ[R] VertexOperator R M)
+theorem hasFiniteSupport_jacobi_rhs (F : V → VertexOperator R M)
     (a b : V) (x : M) (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
       ((-1 : ℤ) ^ i * Ring.choose n i) •
         (((F a)[[m + n - i]]) (((F b)[[r + i]]) x) -
