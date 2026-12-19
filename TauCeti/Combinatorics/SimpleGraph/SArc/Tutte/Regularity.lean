@@ -45,7 +45,7 @@ private theorem IsSArc.rev {s : ℕ} {a : Fin (s + 1) → V} (ha : G.IsSArc s a)
   refine ⟨fun i => ?_, fun i j hij => ?_⟩
   · have h := (ha.adj i.rev).symm
     have h1 : i.castSucc.rev = i.rev.succ := by ext; simp [Fin.rev]; omega
-    have h2 : i.succ.rev = i.rev.castSucc := by ext; simp [Fin.rev]; omega
+    have h2 : i.succ.rev = i.rev.castSucc := by ext; simp [Fin.rev]
     rwa [h1, h2]
   · intro heq
     exact ha.ne (i := j.rev) (j := i.rev) (by simp [Fin.rev]; omega) heq.symm
@@ -75,7 +75,7 @@ private theorem ncard_extensions_eq_two {s : ℕ} {a : Fin (s + 1) → V} (hs : 
     have e2 : (⟨s - 1, by omega⟩ : Fin s).castSucc = ⟨s - 1, by omega⟩ := Fin.ext (by simp)
     rwa [e1, e2] at h
   have hset : {v | G.IsSArc (s + 1) (Fin.snoc a v)} =
-      G.neighborSet (a (Fin.last s))  {a ⟨s - 1, by omega⟩} := by
+      G.neighborSet (a (Fin.last s)) \ {a ⟨s - 1, by omega⟩} := by
     ext v
     simp only [Set.mem_ofPred_eq, Set.mem_sdiff, mem_neighborSet, Set.mem_singleton_iff,
       isSArc_snoc_iff]
@@ -213,7 +213,7 @@ theorem exists_sArc_from [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) (v : V) 
     have hnt : (G.neighborSet (a (Fin.last s))).Nontrivial := by
       have : 1 < (G.neighborSet (a (Fin.last s))).ncard := by
         rw [← Set.fintypeCard_eq_ncard, card_neighborSet_eq_degree, h3]; omega
-      exact Set.one_lt_ncard.1 this
+      exact (Set.one_lt_ncard (G.neighborFinset _).finite_toSet).1 this
     obtain ⟨w, hw⟩ := ha.exists_isSArc_snoc hnt
     exact ⟨Fin.snoc a w, hw, by rw [Fin.snoc_apply_zero]; exact h0⟩
 
@@ -236,7 +236,7 @@ theorem exists_maximal_isSArcTransitive [Finite V] [G.LocallyFinite]
       have hpow : t - 1 < 2 ^ (t - 1) := Nat.lt_two_pow_self
       have hle : 2 ^ (t - 1) ≤ Nat.card (G ≃g G) := by
         rw [hcard]
-        calc 2 ^ (t - 1) = 1 * (1 * 2 ^ (t - 1)) * 1 := by ring
+        calc 2 ^ (t - 1) = 1 * (1 * 2 ^ (t - 1)) * 1 := by simp
           _ ≤ Nat.card V * (3 * 2 ^ (t - 1)) *
                 Nat.card (G.sArcStabilizer ⟨a, mem_sArcs.2 ha⟩) := by gcongr <;> omega
       omega
@@ -280,23 +280,25 @@ private theorem fixes_neighbor_last_of_not_succ [G.LocallyFinite] (h3 : G.IsRegu
   obtain ⟨α, hα⟩ := isSArcTransitive_iff.1 hs (Fin.init b) a (IsSArc.init hb) ha
   obtain ⟨β, hβ⟩ := isSArcTransitive_iff.1 hs (Fin.init c) a (IsSArc.init hc) ha
   have hα_ext : α (b (Fin.last (s + 1))) ∈ ({w, φ w} : Set V) := by
-    rw [← htwo]; show G.IsSArc (s + 1) (Fin.snoc a (α (b (Fin.last (s + 1)))))
+    rw [← htwo]; change G.IsSArc (s + 1) (Fin.snoc a (α (b (Fin.last (s + 1)))))
     rw [← hα]; exact IsSArc.map_snoc α (by rwa [Fin.snoc_init_self])
   have hβ_ext : β (c (Fin.last (s + 1))) ∈ ({w, φ w} : Set V) := by
-    rw [← htwo]; show G.IsSArc (s + 1) (Fin.snoc a (β (c (Fin.last (s + 1)))))
+    rw [← htwo]; change G.IsSArc (s + 1) (Fin.snoc a (β (c (Fin.last (s + 1)))))
     rw [← hβ]; exact IsSArc.map_snoc β (by rwa [Fin.snoc_init_self])
   have hex : ∃ ψ : G ≃g G, (∀ i, ψ (a i) = a i) ∧
       ψ (α (b (Fin.last (s + 1)))) = β (c (Fin.last (s + 1))) := by
     rcases hα_ext with h1 | h1 <;> rcases hβ_ext with h2 | h2
     · exact ⟨1, fun _ => rfl, by rw [h1, h2]; rfl⟩
     · exact ⟨φ, hφ, by rw [h1, h2]⟩
-    · exact ⟨φ⁻¹, fun i => by simpa using congrArg φ⁻¹ (hφ i).symm, by rw [h1, h2]; simp⟩
+    · exact ⟨φ⁻¹, fun i => by simpa using congrArg (⇑φ⁻¹) (hφ i).symm, by rw [h1, h2]; simp⟩
     · exact ⟨1, fun _ => rfl, by rw [h1, h2]; rfl⟩
   obtain ⟨ψ, hψa, hψlast⟩ := hex
   refine ⟨β⁻¹ * ψ * α, funext fun i => Fin.lastCases ?_ (fun j => ?_) i⟩
   · change β⁻¹ (ψ (α (b (Fin.last (s + 1))))) = c (Fin.last (s + 1)); rw [hψlast]; simp
   · change β⁻¹ (ψ (α (b j.castSucc))) = c j.castSucc
-    rw [congrFun hα j, hψa j, ← congrFun hβ j]; simp
+    have hαj : α (b j.castSucc) = a j := congrFun hα j
+    have hβj : β (c j.castSucc) = a j := congrFun hβ j
+    rw [hαj, hψa j, ← hβj]; simp
 
 private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s : ℕ}
     (hs1 : 1 ≤ s) (hs : G.IsSArcTransitive s) (hns : ¬ G.IsSArcTransitive (s + 1))
@@ -306,11 +308,11 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
   obtain ⟨b, hb, hbu, hφb⟩ := hu
   by_cases hv : v = b ⟨s - 1, by omega⟩
   · have hrev : G.IsSArc s (fun i => b i.rev) := hb.rev
-    have hφrev : ∀ i, φ (b i.rev) = b i.rev := fun i => hφb i.rev
+    have hφrev : ∀ i : Fin (s + 1), φ (b i.rev) = b i.rev := fun i => hφb i.rev
     have hnt : (G.neighborSet (b 0)).Nontrivial := by
       have : 1 < (G.neighborSet (b 0)).ncard := by
         rw [← Set.fintypeCard_eq_ncard, card_neighborSet_eq_degree, h3]; omega
-      exact Set.one_lt_ncard.1 this
+      exact (Set.one_lt_ncard (G.neighborFinset _).finite_toSet).1 this
     obtain ⟨z, hz⟩ := hrev.exists_isSArc_snoc (by simpa [Fin.rev_last] using hnt)
     have hz_adj : G.Adj (b 0) z := by simpa [Fin.rev_last] using (isSArc_snoc_iff.1 hz).2.1
     have hφz : φ z = z := fixes_neighbor_last_of_not_succ h3 hs1 hs hns hrev hφrev
@@ -334,7 +336,7 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
       have : i = ⟨s - 1, by omega⟩ := Fin.ext (by simp; omega)
       rw [this]; exact fun h => hv h.symm
     have hφv : φ v = v := fixes_neighbor_last_of_not_succ h3 hs1 hs hns hb hφb (hbu.symm ▸ huv)
-    refine ⟨fun i => Fin.snoc b v i.succ, hv_ext.tail, by simp, fun i => ?_⟩
+    refine ⟨fun i => Fin.snoc b v i.succ, hv_ext.tail, by rw [Fin.succ_last, Fin.snoc_last], fun i => ?_⟩
     refine Fin.lastCases ?_ (fun j => ?_) i.succ
     · simp [hφv]
     · simp [hφb]
@@ -351,7 +353,7 @@ theorem sArcStabilizer_eq_bot [G.LocallyFinite] (hG : G.Connected)
       ∃ c : Fin (s + 1) → V, G.IsSArc s c ∧ c (Fin.last s) = v ∧ ∀ i, φ (c i) = c i := by
     intro v
     obtain ⟨p⟩ := hG (a.val (Fin.last s)) v
-    suffices ∀ {u w : V} (q : G.Walk u w),
+    suffices ∀ {u w : V}, G.Walk u w →
         (∃ b : Fin (s + 1) → V, G.IsSArc s b ∧ b (Fin.last s) = u ∧ ∀ i, φ (b i) = b i) →
         (∃ c : Fin (s + 1) → V, G.IsSArc s c ∧ c (Fin.last s) = w ∧ ∀ i, φ (c i) = c i) from
       this p ⟨a.val, mem_sArcs.1 a.property, rfl, hφ⟩
@@ -370,12 +372,13 @@ theorem eq_of_lt_of_card_eq_prime_mul {Γ : Type*} [Group Γ] {H M K : Subgroup 
     [Finite K] {p : ℕ} (hp : p.Prime) (hHM : H < M) (hMK : M ≤ K)
     (hcard : Nat.card K = p * Nat.card H) : M = K := by
   haveI : Finite M := Finite.Set.subset (K : Set Γ) hMK
+  haveI : Finite H := Finite.Set.subset (K : Set Γ) (hHM.le.trans hMK)
   obtain ⟨d, hd⟩ := Subgroup.card_dvd_of_le hHM.le
   obtain ⟨e, he⟩ := Subgroup.card_dvd_of_le hMK
   have hHpos : 0 < Nat.card H := Nat.card_pos
   have hde : d * e = p := by
     have : Nat.card H * (d * e) = Nat.card H * p := by
-      calc Nat.card H * (d * e) = (Nat.card H * d) * e := by ring
+      calc Nat.card H * (d * e) = (Nat.card H * d) * e := (mul_assoc _ _ _).symm
         _ = Nat.card M * e := by rw [hd]
         _ = Nat.card K := he.symm
         _ = p * Nat.card H := hcard
@@ -398,12 +401,13 @@ theorem conj_mem_of_card_eq_two_mul {Γ : Type*} [Group Γ] {H K : Subgroup Γ}
     [Finite K] (hHK : H ≤ K) (hcard : Nat.card K = 2 * Nat.card H)
     {k h : Γ} (hk : k ∈ K) (hh : h ∈ H) : k * h * k⁻¹ ∈ H := by
   let H' : Subgroup K := H.subgroupOf K
+  haveI : Finite H := Finite.Set.subset (K : Set Γ) hHK
   have hH' : Nat.card H' = Nat.card H := Nat.card_congr (Subgroup.subgroupOfEquivOfLe hHK)
   have hidx : H'.index = 2 := by
     have hmul := Subgroup.card_mul_index H'
     rw [hH', hcard] at hmul
     have hpos : 0 < Nat.card H := Nat.card_pos
-    exact Nat.eq_of_mul_eq_mul_left hpos (by linarith)
+    exact Nat.eq_of_mul_eq_mul_left hpos (by rw [hmul, mul_comm])
   haveI : H'.Normal := Subgroup.normal_of_index_eq_two hidx
   exact Subgroup.Normal.conj_mem ‹_› ⟨h, hHK hh⟩ hh ⟨k, hk⟩
 

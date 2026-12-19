@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.GroupTheory.Subgroup.Simple
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.Ring
@@ -166,7 +167,7 @@ private theorem mem_toggle_iff {k y : ℤ} {L : List ℤ} (hL : L.Pairwise (· <
         · exact Or.inr ⟨rfl, by simp [ne_of_lt h1, hk]⟩
         · exact Or.inl ⟨Or.inl rfl, ne_of_gt h1⟩
         · exact Or.inl ⟨Or.inr hy, ne_of_gt (h1.trans (hx y hy))⟩
-      · rintro (⟨rfl | hy, hne⟩ | ⟨rfl, -⟩)
+      · rintro (⟨rfl | hy, -⟩ | ⟨rfl, -⟩)
         · exact Or.inr (Or.inl rfl)
         · exact Or.inr (Or.inr hy)
         · exact Or.inl rfl
