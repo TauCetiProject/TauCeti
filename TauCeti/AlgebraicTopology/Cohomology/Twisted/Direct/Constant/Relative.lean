@@ -27,8 +27,9 @@ subspace terms, hence a quasi-isomorphism on the relative terms by the five lemm
 
 (`TopPair.directCohomologyConstantIso`): relative cohomology with values in a constant system is
 ordinary relative singular cohomology. It is compatible with the maps to absolute cohomology
-(`TopPair.directCohomologyConstantIso_hom_comp_singularCohomologyπ`) and natural in the fibre,
-which acts on singular cochains by postcomposition
+(`TopPair.directCohomologyConstantIso_hom_comp_singularCohomologyπ`) and with the connecting
+morphisms (`TopPair.directCohomologyδ_comp_directCohomologyConstantIso_hom`), and natural in the
+fibre, which acts on singular cochains by postcomposition
 (`TopPair.directCohomologyConstantIso_hom_coefficient_naturality`).
 
 ## Main definitions
@@ -137,6 +138,24 @@ lemma directCohomologyConstantIso_hom_comp_singularCohomologyπ (n : ℕ) :
   rw [directCohomologyConstantIso_hom, cohomologyConstantIso_hom,
     ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
     directCochainComplexConstantMap_comp_singularCochainComplexShortComplex_f]
+
+/-- **Compatibility with the connecting morphisms**: the connecting morphism
+`Hⁿ(A; M) ⟶ Hᵐ(X, A; M)` with values in the constant system, followed by the relative comparison,
+is the absolute comparison on `A`, after identifying the restriction of the constant system with
+the constant system on `A`, followed by the connecting morphism of singular cohomology. -/
+@[reassoc]
+lemma directCohomologyδ_comp_directCohomologyConstantIso_hom (n m : ℕ) (h : n + 1 = m := by lia) :
+    P.directCohomologyδ ((constantFunctor P.fst).obj M) n m h ≫
+        (P.directCohomologyConstantIso M m).hom =
+      cohomologyCoefficientMap (pullbackConstantIso P.map.hom M).hom n ≫
+        (cohomologyConstantIso P.snd M n).hom ≫
+          P.singularCohomologyδ (ModuleCat.of R R) R M n m h := by
+  rw [directCohomologyConstantIso_hom, cohomologyCoefficientMap_eq, cohomologyConstantIso_hom,
+    ← HomologicalComplex.homologyMap_comp_assoc]
+  exact HomologicalComplex.HomologySequence.δ_naturality
+    (P.directCochainComplexConstantShortComplexMap M)
+    (P.shortExact_directCochainComplexShortComplex _)
+    (P.shortExact_singularCochainComplexShortComplex (ModuleCat.of R R) R M) n m (by simpa)
 
 variable {M} in
 /-- **The relative constant-system comparison is natural in the fibre.** A morphism `g : M ⟶ M'`

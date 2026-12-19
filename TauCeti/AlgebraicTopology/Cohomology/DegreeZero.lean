@@ -31,6 +31,12 @@ functions `X → k` that are constant on path components:
   (`TauCeti.exists_singularCohomologyZeroEval_eq`), through Mathlib's identification of `H₀(X; k)`
   with the coproduct of copies of `k` over the path components.
 
+The same Kronecker pairing gives the value `u(x) ∈ M` of a class `u ∈ H⁰(X; k, M)` with values in
+any module `M` (`TauCeti.singularCohomologyZeroEvalHom`), as a morphism `H⁰(X; k, M) ⟶ M`; it is
+natural (`TauCeti.singularCohomologyMap_comp_singularCohomologyZeroEvalHom`) and constant on path
+components (`TauCeti.singularCohomologyZeroEvalHom_eq_of_joined`). For a Serre fibration these are
+the evaluations of the zeroth cohomology of the fibres at the points of the total space.
+
 The unit of the cup product, the class `TopCat.singularCohomologyZeroOne` of the constant
 cocycle `1`, has the value `1` everywhere, and on a path-connected space every degree-zero class
 is its value at any point times the unit
@@ -167,6 +173,49 @@ theorem exists_singularCohomologyZeroEval_eq (f : X → k)
   rw [singularCohomologyZeroEval_apply, hu,
     singularHomology₀Section_singularHomology₀Iso_hom_assoc, Sigma.ι_comp_desc]
   simp [f', ZerothHomotopy.mk]
+
+/-- **The value of a degree-zero class at a point, with values in a module.** The value
+`u(x) ∈ M` of `u ∈ H⁰(X; k, M)` at `x : X` is the Kronecker pairing of `u` with the class
+`[x] ∈ H₀(X; k)` of the point. For `M = k` its underlying linear map is
+`TauCeti.singularCohomologyZeroEval x`
+(`TauCeti.hom_singularCohomologyZeroEvalHom`). -/
+def singularCohomologyZeroEvalHom (M : ModuleCat.{w} k) (x : X) :
+    X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k M 0 ⟶ M :=
+  ModuleCat.ofHom ((ModuleCat.homLinearEquiv ≪≫ₗ LinearMap.ringLmapEquivSelf k k M).toLinearMap ∘ₗ
+    Linear.leftComp k M (singularHomology₀Section (𝟙_ (ModuleCat.{w} k)) x) ∘ₗ
+      X.singularKronecker k 0)
+
+lemma singularCohomologyZeroEvalHom_apply (M : ModuleCat.{w} k) (x : X)
+    (u : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k M 0) :
+    singularCohomologyZeroEvalHom M x u =
+      (singularHomology₀Section (𝟙_ (ModuleCat.{w} k)) x ≫ X.singularKronecker k 0 u).hom (1 : k) :=
+  (rfl)
+
+/-- With values in the ring, the value of a degree-zero class at a point is
+`TauCeti.singularCohomologyZeroEval`. -/
+@[simp]
+lemma hom_singularCohomologyZeroEvalHom (x : X) :
+    (singularCohomologyZeroEvalHom (𝟙_ (ModuleCat.{w} k)) x).hom = singularCohomologyZeroEval x :=
+  (rfl)
+
+/-- **Naturality of the values**: pulling back along `f : X ⟶ Y` and taking the value at `x` is
+taking the value at `f x`. -/
+@[reassoc (attr := simp)]
+lemma singularCohomologyMap_comp_singularCohomologyZeroEvalHom (M : ModuleCat.{w} k) (f : X ⟶ Y)
+    (x : X) :
+    TopCat.singularCohomologyMap f 0 ≫ singularCohomologyZeroEvalHom M x =
+      singularCohomologyZeroEvalHom M (f x) := by
+  ext u
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, singularCohomologyZeroEvalHom_apply,
+    TopCat.singularKronecker_naturality, singularHomology₀Section_naturality_assoc]
+
+/-- **The values of a degree-zero class are constant on path components**, with values in any
+module. -/
+theorem singularCohomologyZeroEvalHom_eq_of_joined (M : ModuleCat.{w} k) {x y : X}
+    (h : Joined x y) : singularCohomologyZeroEvalHom M x = singularCohomologyZeroEvalHom M y := by
+  ext u
+  rw [singularCohomologyZeroEvalHom_apply, singularCohomologyZeroEvalHom_apply,
+    singularHomology₀Section_eq_of_joined _ h]
 
 end Eval
 
