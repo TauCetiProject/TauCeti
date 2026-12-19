@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IntermediateField.Basic
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -20,14 +20,15 @@ This file turns it into the statement that the square matrix with entries `c j *
 invertible, for every family `c` of units of `L`.
 
 The second statement applies this to the powers `φ ^ j`, `j < k`, of an automorphism `φ` of `L`
-that fixes `K`, and then applies a ring homomorphism `ψ` from `L` to a field to every entry.
+that fixes `K`, after one map `M → L`, and then applies a ring homomorphism `ψ` to every entry.
 
 ## Main results
 
 * `Module.Basis.isUnit_det_units_mul_apply`: the matrix `(c j * g j (b i))` has a unit
   determinant when the algebra maps `g j` are pairwise distinct.
-* `IntermediateField.isUnit_det_map_mul_pow_apply`: the matrix `(ψ (c j * (φ ^ j) (b i)))`
-  has a unit determinant when the restrictions of `φ ^ j`, `j < k`, to `M` are pairwise distinct.
+* `Module.Basis.isUnit_det_map_mul_pow_apply`: for a `K`-algebra map `f : M → L`, the matrix
+  `(ψ (c j * (φ ^ j) (f (b i))))` has a unit determinant when the maps `φ ^ j ∘ f`, `j < k`, are
+  pairwise distinct.
 
 ## References
 
@@ -60,29 +61,25 @@ theorem isUnit_det_units_mul_apply (b : Basis ι K M) {g : ι → M →ₐ[K] L}
   have h : v j * (c j : L) = 0 := hli (fun j => v j * (c j : L)) hv' j
   exact (mul_eq_zero.mp h).resolve_right (c j).ne_zero
 
-end Module.Basis
-
-namespace IntermediateField
-
-variable {K L L' : Type*} [Field K] [Field L] [Field L'] [Algebra K L]
-
-/-- Let `M` be an intermediate field of `L / K`, let `b` be a `K`-basis of `M` with `k` elements,
-and let `φ` be a `K`-automorphism of `L` whose powers `φ ^ j`, `j < k`, have pairwise distinct
-restrictions to `M`. For units `c j` of `L` and a ring homomorphism `ψ` from `L` to a field, the
-matrix with entries `ψ (c j * (φ ^ j) (b i))` has a unit determinant. -/
-theorem isUnit_det_map_mul_pow_apply (M : IntermediateField K L) (φ : L ≃ₐ[K] L) {k : ℕ}
-    (hφ : Function.Injective fun j : Fin k => (φ ^ (j : ℕ)).toAlgHom.comp M.val)
-    (b : Module.Basis (Fin k) K M) (c : Fin k → Lˣ) (ψ : L →+* L') :
-    IsUnit (Matrix.of fun (j i : Fin k) => ψ ((c j : L) * (φ ^ (j : ℕ)) (b i : L))).det := by
+/-- Let `b` be a `K`-basis of a `K`-algebra `M` with `k` elements, let `f : M → L` be a
+`K`-algebra map, and let `φ` be a `K`-automorphism of `L` such that the maps `φ ^ j ∘ f`, `j < k`,
+are pairwise distinct. For units `c j` of `L` and a ring homomorphism `ψ` from `L` to a commutative
+ring, the matrix with entries `ψ (c j * (φ ^ j) (f (b i)))` has a unit determinant. For an
+intermediate field `M` of `L / K` take `f = M.val`. -/
+theorem isUnit_det_map_mul_pow_apply {L' : Type*} [CommRing L'] {k : ℕ} (b : Basis (Fin k) K M)
+    (f : M →ₐ[K] L) (φ : L ≃ₐ[K] L)
+    (hφ : Function.Injective fun j : Fin k => (φ ^ (j : ℕ)).toAlgHom.comp f)
+    (c : Fin k → Lˣ) (ψ : L →+* L') :
+    IsUnit (Matrix.of fun (j i : Fin k) => ψ ((c j : L) * (φ ^ (j : ℕ)) (f (b i)))).det := by
   have h := (b.isUnit_det_units_mul_apply hφ c).map ψ
   rw [RingHom.map_det] at h
   -- Applying `ψ` entrywise to the matrix of `h` gives the matrix of the statement.
   have e : ψ.mapMatrix (Matrix.of fun (j i : Fin k) =>
-      (c j : L) * ((φ ^ (j : ℕ)).toAlgHom.comp M.val) (b i)) =
-      Matrix.of fun (j i : Fin k) => ψ ((c j : L) * (φ ^ (j : ℕ)) (b i : L)) := by
+      (c j : L) * ((φ ^ (j : ℕ)).toAlgHom.comp f) (b i)) =
+      Matrix.of fun (j i : Fin k) => ψ ((c j : L) * (φ ^ (j : ℕ)) (f (b i))) := by
     ext j i
     simp
   rw [← e]
   exact h
 
-end IntermediateField
+end Module.Basis
