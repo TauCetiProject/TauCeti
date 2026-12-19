@@ -489,6 +489,8 @@ end BoundedVariationOn
 
 namespace TauCeti
 
+open scoped unitInterval
+
 /-- A finite-length unit-interval path has bounded variation on `[0, 1]`. -/
 private lemma boundedVariationOn_Icc_unitInterval {M : Type*} [PseudoEMetricSpace M]
     {f : I → M} (hfin : eVariationOn f univ < ⊤) :
