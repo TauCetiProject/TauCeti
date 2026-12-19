@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.RicciFlow.Harnack.Matrix.Basic
 public import TauCeti.Geometry.RicciFlow.Scalar.Evolution
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Family
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
 public import TauCeti.Geometry.Manifold.Riemannian.Harnack.Trace
 
@@ -76,13 +77,6 @@ variable {E H M : Type*}
   {cov : ℝ → CovariantDerivative I E (TangentSpace I : M → Type _)} {t T : ℝ}
   [∀ s, ContMDiffCovariantDerivative (cov s) ∞]
 
-private theorem ricciTensor_eq_leviCivita_of_metric_apply_eq_inner
-    (hcov : (g.metric t).IsLeviCivitaConnection (cov t))
-    (hg : ∀ y (u v : TangentSpace I y), g (t, y) u v = inner ℝ u v) (x : M) :
-    (cov t).ricciTensor x = (leviCivitaConnection I M).ricciTensor x :=
-  hcov.ricciTensor_eq_ricciTensor_leviCivitaConnection
-    (g.metric_apply_eq_inner_of_apply_eq_inner hg) x
-
 /-- If the Harnack diagonal expressions are nonnegative in an orthonormal basis,
 the differential trace Harnack inequality holds for the given tangent direction. -/
 theorem trace_harnack_nonneg_of_harnackDiagonal_nonneg
@@ -103,8 +97,8 @@ theorem trace_harnack_nonneg_of_harnackDiagonal_nonneg
     rw [(r t).scalarCurvature_eq_scalarCurvature_leviCivitaConnection_of_apply_eq_inner
       (fun z u w ↦ hr t ▸ hmetric z u w),
       CovariantDerivative.scalarCurvature_apply, CovariantDerivative.scalarCurvature_apply,
-      g.ricciTensor_eq_leviCivita_of_metric_apply_eq_inner (hcov t) hg y]
-  rw [(g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r hr hcov hg hflow x b).deriv]
+      g.ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner (hcov t) hg]
+  rw [(g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r (.of_forall hr) (hcov t) hg hflow x b).deriv]
   simp only [hscalar]
   rw [← IsLeviCivitaConnection.two_mul_sum_harnackDiagonal (cov t) hLC (t - T) x b v]
   exact mul_nonneg (by norm_num) (Finset.sum_nonneg fun i _ ↦ hdiag i)
@@ -156,7 +150,8 @@ theorem scalarCurvature_mul_sub_exp_le_of_harnackDiagonal_nonneg
     intro y
     let : RiemannianBundle (TangentSpace I : M → Type _) :=
       ⟨(r t).toRiemannianMetric⟩
-    exact g.ricciTensor_eq_leviCivita_of_metric_apply_eq_inner (hcov t) (hmetric t) y
+    exact congrFun
+      (g.ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner (hcov t) (hmetric t)) y
   refine scalarCurvature_mul_sub_exp_le_of_trace_harnack r hTa hab γ hγ hR henergy
     henergy_int (fun t ht v ↦ ?_)
   · let instMetric : RiemannianBundle (TangentSpace I : M → Type _) :=

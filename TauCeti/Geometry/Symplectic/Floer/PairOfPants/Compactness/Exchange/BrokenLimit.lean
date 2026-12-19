@@ -85,7 +85,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
@@ -189,7 +189,8 @@ private theorem tendsto_cylindricalEndLift_and_lintegral_le_exchange
   have hE := hω.setIntegral_floerEnergyDensity_exchangePerturbation_le hH hHs hB hc₀ hc₁ hu hx'
     hxinf' hint harea (J := fun z ↦ J z (u z)) (fun z hz ↦ hJt z hz _) hfl htop subset_rfl
   obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
-    (K := fun _ ↦ exchangePerturbation H c) (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJt)
+    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ exchangePerturbation H c)
+    (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJt)
     (fun _ ↦ hfl) (fun _ ↦ hint) fun _ ↦ hE
   exact ⟨hx', hxinf', hE0, hEl 0⟩
 
@@ -388,9 +389,9 @@ private theorem card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le (hω : 
   linarith
 
 /-- **Solutions of the input-exchange family converge to a broken configuration.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for
-`⊤ : ℕ∞ω`), let the Hamiltonians `H_q` be `C⁴`, of period one and bounded by `B_q`, with every
-one-periodic orbit of every `H_q` and of the reversed Hamiltonian `-H_∞(-t)` nondegenerate, and let
+nondegenerate two-form on a closed smooth manifold `M`, let the Hamiltonians `H_q` be `C⁴`, of
+period one and bounded by `B_q`, with every one-periodic orbit of every `H_q` and of the reversed
+Hamiltonian `-H_∞(-t)` nondegenerate, and let
 `K_c = TauCeti.Floer.exchangePerturbation H c` be the input-exchange family. Let `J_c(z, x)` be
 structures on the tangent spaces of `M` for parameters `c` in a compact window `C ⊆ [0, 1]`, `C³`
 in the charts of `M` jointly in `(c, z)` on an open `W ⊇ C × S`, tamed by `ω` on `S`, uniformly with

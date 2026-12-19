@@ -80,9 +80,7 @@ theorem schemePointsMulEquiv_kostantRootSubgroup_mul_of_lie_eq_three_nsmul
     (hik : c • ⁅e i, e k⁆ = (2 * d) • e l)
     (hil : d • ⁅e i, e l⁆ = (3 * a) • e m)
     (hlk : (d * c) • ⁅e l, e k⁆ = (3 * b) • e o)
-    (him : ⁅e i, e m⁆ = 0) (hio : ⁅e i, e o⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
-    (hlm : ⁅e l, e m⁆ = 0) (hko : ⁅e k, e o⁆ = 0) (hlo : ⁅e l, e o⁆ = 0)
-    (hmo : ⁅e m, e o⁆ = 0)
+    (him : ⁅e i, e m⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
     (hi : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
     (hj : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e j))))
     (hk : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e k))))
@@ -121,7 +119,7 @@ theorem schemePointsMulEquiv_kostantRootSubgroup_mul_of_lie_eq_three_nsmul
           (f ≫ (kostantRootSubgroup e h ρ M hM i hi basis).hom.hom) := by
   simp only [schemePointsMulEquiv_kostantRootSubgroup]
   have hpoints := kostantRootSubgroupPoints_mul_of_lie_eq_three_nsmul e h ρ M hM
-    hij hik hil hlk him hio hjk hlm hko hlo hmo hi hj hk hl hm ho
+    hij hik hil hlk him hjk hi hj hk hl hm ho
     ((AdditiveGroup.groupSchemePointMulEquiv A).symm f)
     ((AdditiveGroup.groupSchemePointMulEquiv A).symm g)
     ((AdditiveGroup.groupSchemePointMulEquiv A).symm p)
@@ -144,9 +142,7 @@ theorem schemePointsMulEquiv_kostantRootSubgroup_mul_of_lie_eq_three_nsmul'
     (hik : c • ⁅e i, e k⁆ = (2 * d) • e l)
     (hil : d • ⁅e i, e l⁆ = (3 * a) • e m)
     (hlk : (d * c) • ⁅e l, e k⁆ = (3 * b) • e o)
-    (him : ⁅e i, e m⁆ = 0) (hio : ⁅e i, e o⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
-    (hlm : ⁅e l, e m⁆ = 0) (hko : ⁅e k, e o⁆ = 0) (hlo : ⁅e l, e o⁆ = 0)
-    (hmo : ⁅e m, e o⁆ = 0)
+    (him : ⁅e i, e m⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
     (hi : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
     (hj : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e j))))
     (hk : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e k))))
@@ -188,7 +184,7 @@ theorem schemePointsMulEquiv_kostantRootSubgroup_mul_of_lie_eq_three_nsmul'
         GeneralLinear.schemePointsMulEquiv n A
           (f ≫ (kostantRootSubgroup e h ρ M hM i hi basis).hom.hom) :=
   schemePointsMulEquiv_kostantRootSubgroup_mul_of_lie_eq_three_nsmul
-    e h ρ M hM basis A hij hik hil hlk him hio hjk hlm hko hlo hmo hi hj hk hl hm ho f g
+    e h ρ M hM basis A hij hik hil hlk him hjk hi hj hk hl hm ho f g
       _ _ _ _
       (congrArg Multiplicative.toAdd
         ((AdditiveGroup.schemePointsMulEquiv A).apply_symm_apply _))

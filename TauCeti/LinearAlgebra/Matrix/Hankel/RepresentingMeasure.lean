@@ -72,6 +72,8 @@ The finite-support moment determinacy theorem
   `k ↦ ∑_{x ∈ s} w x * x ^ k`.
 * `TauCeti.represents_map_subtypeVal`: the image in `ℝ` of a finite measure on a bounded set
   represents its moment sequence.
+* `TauCeti.represents_of_isCompact_support`: a finite measure with compact support represents its
+  moment sequence.
 * `TauCeti.eq_of_representsUpTo_of_not_posDef`: uniqueness of the representing measure for a
   singular moment section.
 
@@ -234,6 +236,15 @@ theorem represents_map_subtypeVal {s : Set ℝ} (hs : Bornology.IsBounded s) (ρ
       (ae_of_all _ fun y => (Real.norm_eq_abs _).symm.trans_le (hC y y.property))
   exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, integral_map
     measurable_subtypeVal.aemeasurable (continuous_pow k).aestronglyMeasurable⟩
+
+/-- A finite measure with compact support represents its moment sequence `k ↦ ∫ x ^ k ∂μ`. -/
+theorem represents_of_isCompact_support [IsFiniteMeasure μ] (hμ : IsCompact μ.support) :
+    Represents μ fun k => ∫ x, x ^ k ∂μ := by
+  obtain ⟨C, hC⟩ := hμ.isBounded.exists_norm_le
+  have hae : ∀ᵐ x ∂μ, |x| ≤ C := by
+    filter_upwards [Measure.support_mem_ae] with x hx
+    exact (Real.norm_eq_abs x).symm.trans_le (hC x hx)
+  exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, rfl⟩
 
 end Constructions
 
