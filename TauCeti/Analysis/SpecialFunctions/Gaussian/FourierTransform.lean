@@ -29,6 +29,13 @@ transforming back gives the convolution of `f` with the Gaussian `(π c)^{n/2} e
 As `c → ∞` these convolutions converge to `f` at its points of continuity, by Mathlib's
 `Real.tendsto_integral_gaussian_smul'`.
 
+With different complex rates along the vectors of an orthonormal basis `v`, the Gaussian
+`exp (-∑ βᵢ ⟪vᵢ, x⟫²)`, `re βᵢ > 0`, is a product of one-dimensional Gaussians in the coordinates
+of `v`, and its Fourier transform is the product of their transforms (Mathlib's
+`GaussianFourier.integral_cexp_neg_sum_mul_add` in the coordinates `ℝ^ι`, transported by the
+measure-preserving map `v.repr`). Rates with small positive real part damp the oscillating
+Gaussian `exp (i t ⟪Q x, x⟫ / 2)` of a symmetric operator `Q` diagonal in `v`.
+
 The Gaussian covariance `ρ exp (-(‖x‖ / α)²)` (`TauCeti.gaussianCovariance`) has, for `α > 0`, the
 Fourier transform `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`; when `ρ ≥ 0` this is the spectral density of the
 covariance.
@@ -41,6 +48,9 @@ covariance.
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
 * `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
   with a Gaussian.
+* `TauCeti.integrable_cexp_neg_sum_mul_inner_sq` and `TauCeti.fourier_cexp_neg_sum_mul_inner_sq`:
+  the Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with complex rates `re βᵢ > 0` along an orthonormal basis `v`
+  is integrable, and its Fourier transform is `∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)`.
 * `TauCeti.fourier_gaussianCovariance`: the Fourier transform of the Gaussian covariance
   `ρ exp (-(‖x‖ / α)²)`, `α > 0`, is `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`.
 
@@ -176,5 +186,61 @@ theorem fourier_gaussianCovariance (ρ : ℝ) {α : ℝ} (hα : 0 < α) (ξ : E)
   congr 3
   push_cast [b]
   field_simp
+
+section Anisotropic
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The Gaussian `x ↦ exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with complex rates of positive real part along an
+orthonormal basis `v` is integrable. -/
+theorem integrable_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β : ι → ℂ}
+    (hβ : ∀ i, 0 < (β i).re) :
+    Integrable fun x : E ↦ cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2) := by
+  have h := GaussianFourier.integrable_cexp_neg_sum_mul_add hβ 0
+  simp only [Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero] at h
+  have h2 : Integrable fun w : EuclideanSpace ℝ ι ↦ cexp (-∑ i, β i * (w i : ℂ) ^ 2) := by
+    rw [← (PiLp.volume_preserving_toLp ι).integrable_comp_emb
+      (MeasurableEquiv.toLp 2 _).measurableEmbedding]
+    simpa [Function.comp_def] using h
+  rw [← v.measurePreserving_repr.integrable_comp_emb v.repr.toHomeomorph.measurableEmbedding] at h2
+  simpa [Function.comp_def, v.repr_apply_apply] using h2
+
+/-- **The Fourier transform of an anisotropic complex Gaussian.** For an orthonormal basis `v`
+and complex rates `βᵢ` of positive real part,
+`𝓕 (x ↦ exp (-∑ βᵢ ⟪vᵢ, x⟫²)) ξ = ∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)`,
+with the principal branch of the square root. -/
+theorem fourier_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β : ι → ℂ}
+    (hβ : ∀ i, 0 < (β i).re) (ξ : E) :
+    𝓕 (fun x : E ↦ cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2)) ξ =
+      ∏ i, (π / β i) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (⟪v i, ξ⟫ : ℂ) ^ 2 / β i) := by
+  -- Pass to the coordinates `y = v.repr x ∈ ℝ^ι`, where `⟪vᵢ, x⟫ = yᵢ`.
+  rw [Real.fourier_eq',
+    ← v.measurePreserving_repr_symm.integral_comp v.repr.symm.toHomeomorph.measurableEmbedding,
+    ← (PiLp.volume_preserving_toLp ι).integral_comp (MeasurableEquiv.toLp 2 _).measurableEmbedding]
+  have hc (y : ι → ℝ) (i : ι) : ⟪v i, v.repr.symm (WithLp.toLp 2 y)⟫ = y i := by
+    rw [← v.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+  have hin (y : ι → ℝ) : ⟪v.repr.symm (WithLp.toLp 2 y), ξ⟫ = ∑ i, y i * ⟪v i, ξ⟫ := by
+    rw [← v.sum_inner_mul_inner]
+    congr 1 with i
+    rw [real_inner_comm, hc]
+  convert GaussianFourier.integral_cexp_neg_sum_mul_add hβ
+    (fun i ↦ -2 * π * I * ⟪v i, ξ⟫) using 1
+  · congr 1 with y
+    rw [smul_eq_mul, ← Complex.exp_add, hin]
+    simp only [hc]
+    congr 1
+    push_cast
+    rw [Finset.mul_sum, Finset.sum_mul, add_comm]
+    congr 1
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  · congr 1 with i
+    congr 2
+    have hβ0 : β i ≠ 0 := fun h ↦ by simpa [h] using hβ i
+    field_simp
+    ring_nf
+    rw [I_sq]
+    ring
+
+end Anisotropic
 
 end TauCeti
