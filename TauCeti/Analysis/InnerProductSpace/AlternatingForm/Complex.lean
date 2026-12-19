@@ -434,9 +434,8 @@ theorem compContinuousAlternatingMap_complexFormHodgeStar (hkl : k + l = finrank
   induction u using TensorProduct.inductionOn with
   | add u w hu hw =>
     have hadd {j : ℕ} (f g : V [⋀^Fin j]→L[ℝ] ℂ) : T.compContinuousAlternatingMap (f + g) =
-        T.compContinuousAlternatingMap f + T.compContinuousAlternatingMap g := by
-      ext v
-      simp
+        T.compContinuousAlternatingMap f + T.compContinuousAlternatingMap g :=
+      map_add (ContinuousLinearMap.compContinuousAlternatingMapₗ ℝ V ℂ ℝ T) f g
     simp only [map_add, hadd, hu, hw]
   | tmul z x =>
     rw [complexFormHodgeStar_complexAlternatingFormEquiv, complexHodgeStar_tmul, hT, hT,
