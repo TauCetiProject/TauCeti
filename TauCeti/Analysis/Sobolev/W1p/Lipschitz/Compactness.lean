@@ -13,8 +13,9 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 /-!
 # Strong local compactness of Lipschitz functions
 
-Uniform square-integral bounds for a locally Lipschitz function and its derivative
-on an open domain give a bounded sequence in the native first-order Sobolev space.
+Uniform square-integral bounds with respect to an additive Haar measure for a locally Lipschitz
+function and its derivative on an open domain give a bounded sequence in the first-order Sobolev
+space.
 On an open set whose closure is compact and contained in that domain, a subsequence
 converges strongly in `L²`, with convergence of the actual squared error integrals.
 
@@ -30,26 +31,26 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-/-- On a relatively compact subdomain, uniformly bounded squared value and derivative
-integrals of locally Lipschitz heights give strong convergence in `L²` along one subsequence. -/
+/-- On a relatively compact subdomain, uniform square-integral bounds for locally Lipschitz
+heights and their derivatives give strong convergence in `L²` along one subsequence, for any
+additive Haar measure. -/
 theorem exists_subseq_tendsto_Lp_two_of_locallyLipschitzOn_of_lintegral_norm_sq_le
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
     {Ω U : Opens E} (hUc : IsCompact (closure (U : Set E)))
     (hUΩ : closure (U : Set E) ⊆ Ω)
     (u : ℕ → E → ℝ) (hu : ∀ i, LocallyLipschitzOn (Ω : Set E) (u i))
     {C : ℝ} (hC : 0 ≤ C)
-    (h₀ : ∀ i, (∫⁻ x in (Ω : Set E), ENNReal.ofReal (‖u i x‖ ^ 2)) ≤
+    (h₀ : ∀ i, (∫⁻ x in (Ω : Set E), ENNReal.ofReal (‖u i x‖ ^ 2) ∂μ) ≤
       ENNReal.ofReal (C ^ 2))
-    (h₁ : ∀ i, (∫⁻ x in (Ω : Set E), ENNReal.ofReal (‖fderiv ℝ (u i) x‖ ^ 2)) ≤
+    (h₁ : ∀ i, (∫⁻ x in (Ω : Set E), ENNReal.ofReal (‖fderiv ℝ (u i) x‖ ^ 2) ∂μ) ≤
       ENNReal.ofReal (C ^ 2)) :
-    ∃ (s : ℕ → ℕ) (uLim : Lp ℝ 2 (volume.restrict (U : Set E)))
-      (v : ℕ → Lp ℝ 2 (volume.restrict (U : Set E))),
-        StrictMono s ∧ (∀ i, v i =ᵐ[volume.restrict (U : Set E)] u (s i)) ∧
+    ∃ (s : ℕ → ℕ) (uLim : Lp ℝ 2 (μ.restrict (U : Set E)))
+      (v : ℕ → Lp ℝ 2 (μ.restrict (U : Set E))),
+        StrictMono s ∧ (∀ i, v i =ᵐ[μ.restrict (U : Set E)] u (s i)) ∧
         Tendsto v atTop (𝓝 uLim) ∧
-        Tendsto (fun i ↦ ∫⁻ x in (U : Set E), ENNReal.ofReal (‖u (s i) x - uLim x‖ ^ 2))
+        Tendsto (fun i ↦ ∫⁻ x in (U : Set E), ENNReal.ofReal (‖u (s i) x - uLim x‖ ^ 2) ∂μ)
           atTop (𝓝 0) := by
-  let μ : Measure E := volume
   let : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
   have hu₀ (i : ℕ) := memLp_two_and_eLpNorm_le_of_lintegral_sq_le
     ((hu i).continuousOn.aestronglyMeasurable (μ := μ) Ω.isOpen.measurableSet) hC (h₀ i)

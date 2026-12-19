@@ -117,8 +117,7 @@ theorem memLp_two_and_eLpNorm_le_of_lintegral_sq_le
   exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (he.trans_lt ENNReal.ofReal_lt_top), he⟩
 
 /-- Almost-everywhere representatives of a family converging in `L²` have squared error
-integrals tending to zero. This uses `MeasureTheory.Lp.tendsto_Lp_iff_tendsto_eLpNorm'`
-and applies along any filter, with values in any normed additive commutative group. -/
+integrals tending to zero along any filter, with values in any normed additive commutative group. -/
 theorem tendsto_lintegral_norm_sub_sq_of_tendsto_Lp_two
     {X F ι : Type*} [MeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X}
     {l : Filter ι} {v : ι → Lp F 2 μ} {f : ι → X → F} {w : Lp F 2 μ}
