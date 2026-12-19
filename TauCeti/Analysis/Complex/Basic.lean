@@ -466,7 +466,7 @@ namespace Complex
 /-- The real-to-complex coercion tends to zero as the real argument tends to zero from above. -/
 theorem tendsto_ofReal_nhdsGT_zero : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
     (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) :=
-  Complex.continuous_ofReal.continuousAt.tendsto.mono_left inf_le_left
+  Complex.continuous_ofReal.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
 
 /-- Positive real arguments approach zero through the punctured complex neighbourhood. -/
 theorem tendsto_ofReal_nhdsGT_zero_nhdsNE : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
