@@ -58,6 +58,9 @@ bihomogeneous projections `π i ⊗ π j` act on the total-degree pieces.
   to the identity.
 * `TauCeti.gradedTensorHomOfMemZero_comm`: maps induced by degree-zero homomorphisms
   intertwine the ordinary tensor flip with Mathlib's Koszul symmetry.
+* `TauCeti.gradedTensor_of_mem_gradedTensorGrading_iff` and
+  `TauCeti.gradedTensor_of_symm_mem_gradedTensorGrading_iff` identify
+  the graded pieces with those of the ordinary tensor product.
 * `TauCeti.tmul_mem_gradedTensorGrading`: degrees add on pure tensors.
 * `TauCeti.instGradedAlgebraGradedTensorGrading`: the graded tensor product of two internally
   `ι`-graded algebras is an internally `ι`-graded algebra.
@@ -299,7 +302,9 @@ end UnsignedTensorProduct
 
 variable {R : Type uR} {A : Type uA} {B : Type uB} {ι : Type uι}
   [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]
-  [CommSemiring ι] [DecidableEq ι] [Module ι (Additive ℤˣ)]
+  [CommSemiring ι] [DecidableEq ι]
+
+section Grading
 
 variable (𝒜 : ι → Submodule R A) (ℬ : ι → Submodule R B) [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
 
@@ -308,6 +313,21 @@ sum of the images of `𝒜 p ⊗ ℬ q` over pairs `(p, q)` with `p + q = n`. -/
 noncomputable def gradedTensorGrading (n : ι) : Submodule R (𝒜 ᵍ⊗[R] ℬ) :=
   (((InternalGrading.ofDecomposition 𝒜).tensorProduct
     (InternalGrading.ofDecomposition ℬ)).map (GradedTensorProduct.of R 𝒜 ℬ)).piece n
+
+/-- Passing to the underlying tensor preserves and reflects total degree. -/
+@[simp]
+theorem gradedTensor_of_symm_mem_gradedTensorGrading_iff (x : 𝒜 ᵍ⊗[R] ℬ) (n : ι) :
+    (GradedTensorProduct.of R 𝒜 ℬ).symm x ∈ ((InternalGrading.ofDecomposition 𝒜).tensorProduct
+      (InternalGrading.ofDecomposition ℬ)).piece n ↔ x ∈ gradedTensorGrading 𝒜 ℬ n := by
+  rw [gradedTensorGrading, InternalGrading.mem_map_piece_iff]
+
+/-- Membership in total degree can be tested on the underlying tensor. -/
+@[simp↓]
+theorem gradedTensor_of_mem_gradedTensorGrading_iff (x : A ⊗[R] B) (n : ι) :
+    GradedTensorProduct.of R 𝒜 ℬ x ∈ gradedTensorGrading 𝒜 ℬ n ↔
+      x ∈ ((InternalGrading.ofDecomposition 𝒜).tensorProduct
+        (InternalGrading.ofDecomposition ℬ)).piece n := by
+  rw [gradedTensorGrading, InternalGrading.apply_mem_map_piece_iff]
 
 /-- The homogeneous pieces of the graded tensor product form an internal direct sum. -/
 theorem isInternal_gradedTensorGrading :
@@ -338,14 +358,12 @@ theorem gradedTensorGrading_le_of_add_eq {n : ι} {C : Submodule R (𝒜 ᵍ⊗[
 /-- A submodule containing every homogeneous pure tensor of total degree `n` contains the whole
 degree-`n` piece of the graded tensor product (subtraction form for ring-valued degrees). -/
 theorem gradedTensorGrading_le {ι' : Type*} [CommRing ι'] [DecidableEq ι']
-    [Module ι' (Additive ℤˣ)] (𝒜' : ι' → Submodule R A) (ℬ' : ι' → Submodule R B)
+    (𝒜' : ι' → Submodule R A) (ℬ' : ι' → Submodule R B)
     [GradedAlgebra 𝒜'] [GradedAlgebra ℬ'] {n : ι'} {C : Submodule R (𝒜' ᵍ⊗[R] ℬ')}
     (h : ∀ p : ι', ∀ a ∈ 𝒜' p, ∀ b ∈ ℬ' (n - p), a ᵍ⊗ₜ[R] b ∈ C) :
     gradedTensorGrading 𝒜' ℬ' n ≤ C := by
-  rw [gradedTensorGrading, InternalGrading.map_piece,
-    InternalGrading.tensorProduct_piece_eq_iSup, InternalGrading.ofDecomposition_piece,
-    InternalGrading.ofDecomposition_piece, Submodule.map_le_iff_le_comap]
-  exact iSup_le fun p ↦ Submodule.map₂_le.2 fun a ha b hb ↦ h p a ha b hb
+  refine gradedTensorGrading_le_of_add_eq 𝒜' ℬ' fun p q hpq a ha b hb ↦ h p a ha b ?_
+  simpa only [← hpq, add_sub_cancel_left] using hb
 
 /-- A submodule containing every homogeneous pure tensor is the whole graded tensor product. -/
 theorem gradedTensor_eq_top_of_tmul_mem {C : Submodule R (𝒜 ᵍ⊗[R] ℬ)}
@@ -354,6 +372,11 @@ theorem gradedTensor_eq_top_of_tmul_mem {C : Submodule R (𝒜 ᵍ⊗[R] ℬ)}
   refine top_le_iff.1 ?_
   rw [← (isInternal_gradedTensorGrading 𝒜 ℬ).submodule_iSup_eq_top]
   exact iSup_le fun n ↦ gradedTensorGrading_le_of_add_eq 𝒜 ℬ fun p q _ a ha b hb ↦ h p q a ha b hb
+
+end Grading
+
+variable [Module ι (Additive ℤˣ)]
+  (𝒜 : ι → Submodule R A) (ℬ : ι → Submodule R B) [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
 
 /-- Multiplying a homogeneous pure tensor into a homogeneous element adds degrees. -/
 private theorem tmul_mul_mem_gradedTensorGrading {p q n : ι} {a : A} {b : B} {y : 𝒜 ᵍ⊗[R] ℬ}
