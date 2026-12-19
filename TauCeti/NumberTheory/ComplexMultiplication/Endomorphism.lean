@@ -51,15 +51,19 @@ theorem pullbackDifferential_orderEquivHom_invariantDifferential (E : CMCurve O 
     (E.orderEquivHom x).pullbackDifferential (invariantDifferential E.curve.toAffine) =
       σ x • invariantDifferential E.curve.toAffine := by
   simp only [orderEquivHom, RingEquiv.trans_apply,
-    WeierstrassCurve.pullbackDifferential_periodLatticeEquivHom_invariantDifferential]
-  rfl
+    WeierstrassCurve.pullbackDifferential_periodLatticeEquivHom_invariantDifferential,
+    AlgEquiv.coe_toRingEquiv, Subalgebra.equivOfEq_apply,
+    Subalgebra.coe_equivMapOfInjective_apply O.toSubalgebra σ.toIntAlgHom σ.injective,
+    RingHom.toIntAlgHom_apply]
 
 /-- The degree of the endomorphism of an order element is its squared complex norm. -/
 @[simp]
 theorem degree_orderEquivHom (E : CMCurve O σ) (x : O.toSubalgebra) :
     ((E.orderEquivHom x).degree : ℝ) = Complex.normSq (σ x) := by
-  simp only [orderEquivHom, RingEquiv.trans_apply, WeierstrassCurve.degree_periodLatticeEquivHom]
-  rfl
+  simp only [orderEquivHom, RingEquiv.trans_apply, WeierstrassCurve.degree_periodLatticeEquivHom,
+    AlgEquiv.coe_toRingEquiv, Subalgebra.equivOfEq_apply,
+    Subalgebra.coe_equivMapOfInjective_apply O.toSubalgebra σ.toIntAlgHom σ.injective,
+    RingHom.toIntAlgHom_apply]
 
 /-- The action on invariant differentials determines the full CM endomorphism equivalence. -/
 theorem orderEquivHom_unique (E : CMCurve O σ)

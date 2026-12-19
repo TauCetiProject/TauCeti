@@ -45,12 +45,14 @@ private theorem exists_periodLatticeEquivHom :
   obtain ⟨C, -, hC⟩ := periodLattice_eq_iff.mp hL.symm
   let e₀ := (Subalgebra.equivOfEq _ _
     (congrArg (fun Λ : Submodule ℤ ℂ ↦ Λ.leftOrder) hL.symm)).toRingEquiv
+  have hα (α : E.periodLattice.leftOrder) : (e₀ α : ℂ) = α := by
+    simp only [e₀, AlgEquiv.coe_toRingEquiv, Subalgebra.equivOfEq_apply]
   refine ⟨(e₀.trans L.leftOrderEquivHom).trans (C.endRingEquiv hC), ?_, ?_⟩
   · intro α
-    exact C.pullbackDifferential_endRingEquiv_invariantDifferential hC _
-      (L.pullbackDifferential_leftOrderEquivHom_invariantDifferential (e₀ α))
+    simpa only [RingEquiv.trans_apply, hα] using
+      C.pullbackDifferential_endRingEquiv_invariantDifferential hC _
+        (L.pullbackDifferential_leftOrderEquivHom_invariantDifferential (e₀ α))
   · intro α
-    have hα : (e₀ α : ℂ) = α := (rfl)
     simpa only [RingEquiv.trans_apply, VariableChange.endRingEquiv_apply, Hom.degree_comp,
       Hom.degree_ofIsogeny, degree_variableChangeIsogeny, mul_one, one_mul, hα] using
         L.degree_leftOrderEquivHom (e₀ α)
