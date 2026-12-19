@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -66,6 +67,9 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   frame.
 * `TauCeti.wedgeCovector_zero_apply`, `TauCeti.wedgeCovector_one_apply`: exterior multiplication
   by `⟪u, ·⟫` evaluated on functions and on one-forms.
+* `TauCeti.wedgeCovector_apply_eq_sum`, `TauCeti.wedgeCovector_apply_vecCons`: exterior
+  multiplication by `⟪u, ·⟫` evaluated on vectors in every degree, as an alternating sum and with
+  a distinguished first vector.
 * `TauCeti.alternatingFormEquiv_symm_alternatizeUncurryFin`: the alternation of a linear map to
   `k`-forms is `∑ᵢ eⁱ ∧ f(eᵢ)` in an orthonormal frame.
 * `TauCeti.alternatingFormEquiv_ιMulti_twoVectorContraction`: on two-forms, the interior product
@@ -462,6 +466,28 @@ theorem alternatizeUncurryFin_innerSL_smulRight (u : V) {k : ℕ} (α : V [⋀^F
   rw [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, real_inner_comm,
     smul_apply, map_smul, map_smul, map_smul, wedgeCovector_apply,
     LinearEquiv.symm_apply_apply]
+
+/-- **Exterior multiplication by a covector on vectors**:
+`(⟪u, ·⟫ ∧ β)(w₀, …, wₖ) = ∑ⱼ (-1)ʲ ⟪u, wⱼ⟫ β(w₀, …, ŵⱼ, …, wₖ)`. -/
+theorem wedgeCovector_apply_eq_sum (u : V) {k : ℕ} (β : V [⋀^Fin k]→L[ℝ] ℝ)
+    (w : Fin (k + 1) → V) :
+    wedgeCovector u k β w =
+      ∑ j : Fin (k + 1), (-1 : ℝ) ^ (j : ℕ) * (⟪u, w j⟫ * β (j.removeNth w)) := by
+  rw [← alternatizeUncurryFin_innerSL_smulRight,
+    ContinuousAlternatingMap.alternatizeUncurryFin_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp [zsmul_eq_mul]
+
+/-- Exterior multiplication by a covector on a family with a distinguished first vector:
+`(⟪u, ·⟫ ∧ β)(e, v₀, …, vₖ) = ⟪u, e⟫ β(v) - ∑ᵢ (-1)ⁱ ⟪u, vᵢ⟫ β(e, v₀, …, v̂ᵢ, …, vₖ)`. -/
+theorem wedgeCovector_apply_vecCons (u e : V) {k : ℕ} (β : V [⋀^Fin (k + 1)]→L[ℝ] ℝ)
+    (v : Fin (k + 1) → V) :
+    wedgeCovector u (k + 1) β (Matrix.vecCons e v) = ⟪u, e⟫ * β v -
+      ∑ i : Fin (k + 1),
+        (-1 : ℝ) ^ (i : ℕ) * (⟪u, v i⟫ * β (Matrix.vecCons e (i.removeNth v))) := by
+  rw [← alternatizeUncurryFin_innerSL_smulRight,
+    ContinuousAlternatingMap.alternatizeUncurryFin_apply_vecCons]
+  simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, smul_apply, smul_eq_mul]
 
 /-- **The wedge of a covector with a form** is exterior multiplication by the covector:
 `⟪u, ·⟫ ∧ α = ε_u α`, read in degree `1 + k` rather than `k + 1`. -/
