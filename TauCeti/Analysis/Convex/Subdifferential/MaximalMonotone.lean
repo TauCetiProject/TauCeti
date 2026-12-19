@@ -19,8 +19,8 @@ monotone set for every pairing (`TauCeti.isMonotoneSet_subdifferential`). On a r
 semicontinuous convex function `f : H → EReal` is maximal monotone; this is **Rockafellar's
 maximal monotonicity theorem**. Following Minty, it suffices that every `z : H` splits as
 `z = x + y` with `y ∈ ∂f(x)`, and `x` is the minimizer of the strongly convex function
-`f + ‖· - z‖² / 2`, its proximal point, whose quadratic growth is the subgradient inequality for
-`z - x`.
+`f + ‖· - z‖² / 2`, its proximal point, at which `z - x ∈ ∂f(x)`
+(`TauCeti.sub_mem_subdifferential_of_forall_le`).
 
 **Rockafellar's cyclic monotonicity theorem** identifies the maximal cyclically monotone sets
 `Γ ⊆ H × H` with the graphs of the subdifferentials of proper lower semicontinuous convex
@@ -32,10 +32,6 @@ function is maximal even among monotone sets.
 ## Main results
 
 * `TauCeti.isMonotoneSet_subdifferential`: subdifferential graphs are monotone.
-* `TauCeti.convex_epigraph_add_half_sq_norm_sub_sub`: adding `‖· - z‖² / 2` to a function with
-  convex real epigraph gives a `1`-strongly convex function.
-* `TauCeti.sub_mem_subdifferential_of_forall_le`: a minimizer `x` of `f + ‖· - z‖² / 2` at which
-  `f` is finite has `z - x ∈ ∂f(x)`.
 * `TauCeti.maximal_isMonotoneSet_subdifferential`: **Rockafellar's maximal monotonicity
   theorem**.
 * `TauCeti.maximal_isCyclicallyMonotone_iff`: **Rockafellar's cyclic monotonicity theorem**.
@@ -68,49 +64,6 @@ theorem isMonotoneSet_subdifferential {E F : Type*} [AddCommGroup E] [Module ℝ
     exact apply_le_apply_of_mem_subdifferential B hq hp
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal}
-
-/-- If `f : H → EReal` has a convex real epigraph, then for every `z : H` the function
-`g = f + ‖· - z‖² / 2` is `1`-strongly convex in the sense that `g - ‖·‖² / 2` has a convex real
-epigraph. -/
-theorem convex_epigraph_add_half_sq_norm_sub_sub (hf : Convex ℝ {p : H × ℝ | f p.1 ≤ p.2})
-    (z : H) :
-    Convex ℝ {p : H × ℝ | f p.1 + ((‖p.1 - z‖ ^ 2 / 2 : ℝ) : EReal) -
-      ((1 / 2 * ‖p.1‖ ^ 2 : ℝ) : EReal) ≤ p.2} := by
-  -- The difference `‖w - z‖² / 2 - ‖w‖² / 2 = ⟪w, -z⟫ + ‖z‖² / 2` is affine in `w`.
-  have h (w : H) : f w + ((‖w - z‖ ^ 2 / 2 : ℝ) : EReal) - ((1 / 2 * ‖w‖ ^ 2 : ℝ) : EReal) =
-      f w + ((innerₗ H w (-z) + ‖z‖ ^ 2 / 2 : ℝ) : EReal) := by
-    rw [sub_eq_add_neg, add_assoc, ← EReal.coe_neg, ← EReal.coe_add, innerₗ_apply_apply,
-      inner_neg_right, norm_sub_sq_real]
-    congr 2
-    ring
-  simp only [h]
-  exact (convex_epigraph_add_affine_iff (innerₗ H) (-z) _).2 hf
-
-/-- **The proximal point is a subgradient step.** If `f` has a convex real epigraph and `x`, at
-which `f` is finite, minimizes `f + ‖· - z‖² / 2`, then `z - x` is a subgradient of `f` at `x`. -/
-theorem sub_mem_subdifferential_of_forall_le (hf : Convex ℝ {p : H × ℝ | f p.1 ≤ p.2})
-    {x z : H} (hxb : f x ≠ ⊥) (hxt : f x ≠ ⊤)
-    (hmin : ∀ w, f x + ((‖x - z‖ ^ 2 / 2 : ℝ) : EReal) ≤ f w + ((‖w - z‖ ^ 2 / 2 : ℝ) : EReal)) :
-    z - x ∈ subdifferential (innerₗ H) f x := by
-  refine (mem_subdifferential_iff _).2 ⟨hxb, hxt, fun y ↦ ?_⟩
-  -- Quadratic growth of the `1`-strongly convex function `f + ‖· - z‖² / 2` at its minimizer.
-  have hg := strongConvex_add_le_of_forall_le
-    (f := fun w ↦ f w + ((‖w - z‖ ^ 2 / 2 : ℝ) : EReal))
-    (convex_epigraph_add_half_sq_norm_sub_sub hf z) hmin y
-  have hn : ‖y - z‖ ^ 2 = ‖y - x‖ ^ 2 + 2 * ⟪y - x, x - z⟫ + ‖x - z‖ ^ 2 := by
-    rw [← norm_add_sq_real, sub_add_sub_cancel]
-  have hi : ⟪y - x, z - x⟫ = -⟪y - x, x - z⟫ := by rw [← inner_neg_right, neg_sub]
-  lift f x to ℝ using ⟨hxt, hxb⟩ with r
-  generalize f y = t at hg ⊢
-  induction t with
-  | bot =>
-    rw [EReal.bot_add, le_bot_iff, ← EReal.coe_add, ← EReal.coe_add] at hg
-    exact absurd hg (EReal.coe_ne_bot _)
-  | top => exact le_top
-  | coe s =>
-    rw [← EReal.coe_add, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at hg
-    rw [innerₗ_apply_apply, ← EReal.coe_add, EReal.coe_le_coe_iff]
-    linarith
 
 variable [CompleteSpace H]
 
