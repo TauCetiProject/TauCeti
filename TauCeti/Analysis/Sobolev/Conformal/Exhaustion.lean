@@ -222,11 +222,10 @@ theorem toLp_orthonormalJet_mem_W1p_of_puncturedPlane {ι : Type*} [Finite ι] {
     · simp only [Function.comp_apply, hχ1 n w hw.1 hw.2,
         Real.smoothTransition.one_of_one_le le_rfl]
   · -- The chain rule bounds the gradient by `L` times that of the cutoff.
-    have hd := ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
-      (χ n z)).hasDerivAt.comp_hasFDerivAt z (((hχs n).differentiable (by simp)) z).hasFDerivAt
+    have hd := (((hχs n).differentiable (by simp)) z).hasFDerivAt.smoothTransition
     calc (√(ρ z))⁻¹ * ‖fderiv ℝ (Real.smoothTransition ∘ χ n) z‖ =
           ‖deriv Real.smoothTransition (χ n z)‖ * ((√(ρ z))⁻¹ * ‖fderiv ℝ (χ n) z‖) := by
-          rw [hd.fderiv, norm_smul]
+          rw [Function.comp_def, hd.fderiv, norm_smul]
           ring
       _ ≤ L * max M 0 := mul_le_mul (hL _) ((hχd n z hz).trans
           (indicator_apply_le' (fun _ ↦ le_max_left _ _) fun _ ↦ le_max_right _ _))
