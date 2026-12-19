@@ -9,14 +9,13 @@ public import Mathlib.Order.Northcott
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HermitianDilation
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.Normed.Operator.Compact.Pi
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.GraphSpace
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
 import TauCeti.Topology.Algebra.Module.LinearPMap.CommonDomain
 
 /-!
@@ -69,12 +68,18 @@ operator `[[0, Q], [P, 0]]` of the two elliptic operators, on the domain `H^m(M;
   of classes of smooth sections `u` of `E` and `v` of `F` with `Q v = z u` and `P u = z v`
   (`exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_smul`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`).
-  Its components lie in `H^m`, and elliptic regularity of `P` and `Q` turns `x, y ∈ H^s` into
-  `x, y ∈ H^{s + m}` through `P x = z y` and `Q y = z x`, so both lie in every Sobolev space.
-  Hence `L²(E, μ) ⊕ L²(F, μ)` has a Hilbert basis of eigenvectors of `D_P` that are pairs of smooth
-  sections, with eigenvalues only finitely many of which lie in a bounded set
+  Its components `x ∈ H^m(M; E)` and `y ∈ H^m(M; F)` satisfy `Q y = z x` and `P x = z y`, so
+  they are smooth by the coupled elliptic bootstrap
+  (`exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul_of_eq_smul`, in
+  the same namespace). Hence `L²(E, μ) ⊕ L²(F, μ)` has a Hilbert basis of eigenvectors of `D_P`
+  that are pairs of smooth sections, with eigenvalues only finitely many of which lie in a bounded
+  set
   (`exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toLp_eq`, in the same
   namespace).
+  These are the two-bundle counterparts of, and follow the proofs of, the single-operator results
+  `exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul` and `exists_hilbertBasis_toLp_eq`,
+  both in the namespace `TauCeti.IsSectionClassicalElliptic`, in
+  `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum`.
   Smooth eigenvectors are what the finite spectral truncations of `D_P ⊗ 1 + Γ ⊗ D_Q` need in
   order to have smooth kernels on the product.
 
@@ -426,103 +431,13 @@ theorem hasCompactResolvent_hermitianDilation_sectionChartSobolevRealization
 
 /-! ### Eigenvectors -/
 
-omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
-  [ContinuousFiberNorm W F] in
-include hψ hρψ hφ hχφ in
-/-- One step of the elliptic bootstrap for the eigenvectors of `[[0, P*], [P, 0]]`: if `x₀` and
-`y₀` in `H^m` satisfy `P x₀ = z y₀` in `H⁰(M; F)`, and lie in `H^s` for some `s ≥ m`, then `x₀`
-lies in `H^{s + m}(M; E)`. -/
-private theorem exists_sectionChartSobolevInclusion_eq_of_extension_eq_smul
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
-    {z : ℂ} {x₀ : sectionChartSobolevSpace he ψ t ρ hρ b m}
-    {y₀ : sectionChartSobolevSpace he' φ t' χ hχ b' m}
-    (h₀ : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0 x₀ =
-      z • sectionChartSobolevInclusion he' φ t' χ hχ b' hm y₀)
-    {s : ℝ} (hs : m ≤ s) {x : sectionChartSobolevSpace he ψ t ρ hρ b s}
-    {y : sectionChartSobolevSpace he' φ t' χ hχ b' s}
-    (hx : sectionChartSobolevInclusion he ψ t ρ hρ b hs x = x₀)
-    (hy : sectionChartSobolevInclusion he' φ t' χ hχ b' hs y = y₀) :
-    ∃ x' : sectionChartSobolevSpace he ψ t ρ hρ b (s + m),
-      sectionChartSobolevInclusion he ψ t ρ hρ b (le_add_of_nonneg_right hm) x' = x := by
-  -- By elliptic regularity it suffices that `P x = z y` in `H^{s - m}(M; F)`, and this follows
-  -- from `P x₀ = z y₀` in `H⁰(M; F)`, since `H^{s - m}(M; F) ⊆ H⁰(M; F)` is injective.
-  refine hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ
-    (le_add_of_nonneg_right hm) (y := sectionChartSobolevInclusion he' φ t' χ hχ b'
-      (by linarith : s + m - m ≤ s) (z • y)) ?_
-  refine sectionChartSobolevInclusion_injective he' φ t' χ hχ b' (by linarith : 0 ≤ s - m) ?_
-  have h := DFunLike.congr_fun
-    (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (he' := he')
-      (φ := φ) (t' := t') (hχ := hχ) (b' := b') hP hψ hρψ hs (by linarith : (0 : ℝ) ≤ s - m)
-      (by linarith) le_rfl) x
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hx, h₀, ← hy] at h
-  rw [← h, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply,
-    sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply, map_smul, map_smul,
-    sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
-
-omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
-  [ContinuousFiberNorm W F] in
-include hψ hρψ hφ hχφ in
-/-- The elliptic bootstrap for the eigenvectors of `[[0, P*], [P, 0]]`: if `x ∈ H^m(M; E)` and
-`y ∈ H^m(M; F)` satisfy `Q y = z x` and `P x = z y` in `H⁰`, for elliptic `P` and `Q` of order
-`m > 0`, then `x` and `y` are smooth sections. -/
-private theorem exists_toSectionChartSobolevSpace_eq_of_extension_eq_smul
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
-    (hm : 0 < m) {z : ℂ} {x : sectionChartSobolevSpace he ψ t ρ hρ b m}
-    {y : sectionChartSobolevSpace he' φ t' χ hχ b' m}
-    (hQy : sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q m 0 y =
-      z • sectionChartSobolevInclusion he ψ t ρ hρ b hm.le x)
-    (hPx : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P m 0 x =
-      z • sectionChartSobolevInclusion he' φ t' χ hχ b' hm.le y) :
-    ∃ u v, toSectionChartSobolevSpace he ψ t ρ hρ b m u = x ∧
-      toSectionChartSobolevSpace he' φ t' χ hχ b' m v = y := by
-  -- Bootstrap: `x` and `y` lie in every `H^{m + k m}`.
-  have hk (k : ℕ) : ∃ (x' : sectionChartSobolevSpace he ψ t ρ hρ b (m + k * m))
-      (y' : sectionChartSobolevSpace he' φ t' χ hχ b' (m + k * m)),
-      sectionChartSobolevInclusion he ψ t ρ hρ b
-          (le_add_of_nonneg_right (by positivity)) x' = x ∧
-        sectionChartSobolevInclusion he' φ t' χ hχ b'
-          (le_add_of_nonneg_right (by positivity)) y' = y := by
-    induction k with
-    | zero =>
-      refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b (by simp) x,
-        sectionChartSobolevInclusion he' φ t' χ hχ b' (by simp) y, ?_, ?_⟩ <;> simp
-    | succ k ih =>
-      -- `P x = z y` and `Q y = z x` each gain the order `m`.
-      obtain ⟨x', y', hx', hy'⟩ := ih
-      obtain ⟨x'', hx''⟩ := exists_sectionChartSobolevInclusion_eq_of_extension_eq_smul he ψ t ρ
-        hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm.le hP hPe hPx _ hx' hy'
-      obtain ⟨y'', hy''⟩ := exists_sectionChartSobolevInclusion_eq_of_extension_eq_smul he' φ t' χ
-        hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ hm.le hQ hQe hQy _ hy' hx'
-      have hle : m + (k + 1 : ℕ) * m ≤ m + k * m + m := by push_cast; linarith
-      refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hle x'',
-        sectionChartSobolevInclusion he' φ t' χ hχ b' hle y'', ?_, ?_⟩
-      · rw [sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply, ← hx', ← hx'',
-          sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
-      · rw [sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply, ← hy', ← hy'',
-          sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
-  -- So `x` and `y` lie in every Sobolev space, hence are smooth.
-  have hka {a : ℝ} : ∃ k : ℕ, a ≤ m + k * m := by
-    obtain ⟨k, hk⟩ := exists_nat_ge ((a - m) / m)
-    exact ⟨k, by rw [div_le_iff₀ hm] at hk; linarith⟩
-  obtain ⟨u, hu⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a hma ↦ by
-    obtain ⟨k, hak⟩ := hka (a := a)
-    obtain ⟨x', -, rfl, -⟩ := hk k
-    exact ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hak x',
-      sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply ..⟩
-  obtain ⟨v, hv⟩ := (mem_range_toSectionChartSobolevSpace_iff hφ hχφ y).2 fun a hma ↦ by
-    obtain ⟨k, hak⟩ := hka (a := a)
-    obtain ⟨-, y', -, rfl⟩ := hk k
-    exact ⟨sectionChartSobolevInclusion he' φ t' χ hχ b' hak y',
-      sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply ..⟩
-  exact ⟨u, v, hu, hv⟩
-
 /-- **Eigenvectors of `[[0, P*], [P, 0]]` are pairs of smooth sections.** Let `E` carry a smooth
 Hermitian metric, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
 order `m > 0`, and let `Q : Γ(F) → Γ(E)` be an elliptic classical formal adjoint of `P` of order
 `m`. If a vector `f` of the domain of the Hermitian dilation of the realization of `P` satisfies
 `D_P f = z f`, then `f` is the pair of classes of smooth sections `u` of `E` and `v` of `F` with
-`Q v = z u` and `P u = z v`. -/
+`Q v = z u` and `P u = z v`. This is the two-bundle counterpart of
+`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul`. -/
 theorem exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_smul
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
@@ -536,9 +451,7 @@ theorem exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_sm
     ∃ u v, Q v = z • u ∧ P u = z • v ∧
       WithLp.toLp 2 (ContMDiffSection.toLp 2 μ u, ContMDiffSection.toLp 2 μ v) =
         (f : WithLp 2 (LpSection ℂ V E 2 μ × LpSection ℂ W F 2 μ)) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   rcases f with ⟨f, hfm⟩
-  have hf₀ := hf
   -- The components of `f` are the images of `x ∈ H^m(M; E)` and `y ∈ H^m(M; F)`, with
   -- `Q y = z x` and `P x = z y` in `H⁰`.
   obtain ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ := (hQe.mem_domain_hermitianDilation_sectionChartSobolevRealization_iff
@@ -555,21 +468,15 @@ theorem exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_sm
     (sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ).injective <| by
       rw [map_smul, ← sectionChartSobolevToLpSection_apply, hy, ← WithLp.smul_snd, ← hf,
         WithLp.toLp_snd]
-  -- By elliptic regularity, `x` and `y` are smooth sections `u` and `v`.
-  obtain ⟨u, v, rfl, rfl⟩ := exists_toSectionChartSobolevSpace_eq_of_extension_eq_smul he ψ t ρ hρ b
-    hψ hρψ he' φ t' χ hχ b' hφ hχφ hP hPe hQ hQe hm hQy hPx
+  -- By elliptic regularity, `x` and `y` are smooth sections `u` and `v` with `Q v = z u` and
+  -- `P u = z v`.
+  obtain ⟨u, v, hQv, hPu, rfl, rfl⟩ :=
+    hPe.exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_smul_of_eq_smul he
+      ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hP hQ hQe hm (zero_add m).le hQy hPx
   rw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace] at hx hy
-  -- On smooth sections the dilation is `(u, v) ↦ (Q v, P u)`, which gives the equations.
-  have huv : WithLp.toLp 2 (ContMDiffSection.toLp 2 μ u, ContMDiffSection.toLp 2 μ v) = f := by
-    rw [hx, hy]
-    exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
-  subst huv
-  have h := (hermitianDilation_sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t'
-    χ hχ b' hφ hχφ hm.le hP hQ hPQ u v).symm.trans hf₀
-  refine ⟨u, v, ContMDiffSection.toLp_injective (p := 2) (μ := μ) ?_,
-    ContMDiffSection.toLp_injective (p := 2) (μ := μ) ?_, rfl⟩
-  · simpa using congrArg WithLp.fst h
-  · simpa using congrArg WithLp.snd h
+  refine ⟨u, v, hQv, hPu, ?_⟩
+  rw [hx, hy]
+  exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
 
 /-- **The smooth eigenbasis of `[[0, P*], [P, 0]]`.** Let `E` carry a smooth Hermitian metric, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m > 0`, and let
@@ -577,7 +484,8 @@ theorem exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_sm
 `L²(E, μ) ⊕ L²(F, μ)` has a Hilbert basis of eigenvectors of the Hermitian dilation `D_P` of the
 realization of `P`, with real eigenvalues `λₖ`, each of which is the pair of classes of smooth
 sections `uₖ` of `E` and `vₖ` of `F` with `Q vₖ = λₖ uₖ` and `P uₖ = λₖ vₖ`; only finitely many of
-the `λₖ` lie in any bounded set. -/
+the `λₖ` lie in any bounded set. This is the two-bundle counterpart of
+`TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`. -/
 theorem exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toLp_eq
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
