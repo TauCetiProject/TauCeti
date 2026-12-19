@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
@@ -25,7 +24,7 @@ public section
 open UpperHalfPlane Matrix
 open scoped BigOperators MatrixGroups Manifold ModularForm
 
-namespace TauCetiRoadmap.PrincipalPartsOfVectorValuedModularForms
+namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
 
 /-- A complex `d`-dimensional representation of the full integral modular group. -/
 abbrev Rep (d : ℕ) := SL(2, ℤ) →* GL (Fin d) ℂ
@@ -533,4 +532,4 @@ theorem principalPart_kernel_eq_shift_holomorphic {d : ℕ} {k : ℤ} {ρ : Rep 
     exact (gaugeCoeff_nonpos_iff_shift_neg e hNative j).mpr (hneg j)
       (-(m : ℤ)) (by omega)
 
-end TauCetiRoadmap.PrincipalPartsOfVectorValuedModularForms
+end TauCeti.PrincipalPartsOfVectorValuedModularForms
