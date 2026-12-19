@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.Blowup.Section.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 /-!
 # Base change of the blowup of affine space along its zero section
@@ -34,7 +33,9 @@ theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection {R T : Type u} [CommRi
         (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R (MvPolynomial (Fin d) R))))
           (Spec.map (CommRingCat.ofHom ψ)))) := by
   let hA := (MvPolynomial.aeval (R := R) (0 : Fin d → R)).specSplitEpi
-  have := (SmoothOfRelativeDimension.specMap_mvPolynomial R (Fin d)).smooth
+  have : Smooth (Spec.map (CommRingCat.ofHom (algebraMap R (MvPolynomial (Fin d) R)))) := by
+    rw [HasRingHomProperty.Spec_iff (P := @Smooth)]
+    exact (RingHom.smooth_algebraMap).mpr inferInstance
   have : IsClosedImmersion hA.section_ := by
     rw [AlgHom.specSplitEpi_section]
     exact IsClosedImmersion.spec_of_surjective _ fun r ↦ ⟨MvPolynomial.C r, by simp⟩
