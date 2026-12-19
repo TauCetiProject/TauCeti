@@ -296,7 +296,7 @@ theorem bruhatPartialOrder_lt : cs.bruhatPartialOrder.lt u w ↔ cs.BruhatLE u w
   @lt_iff_le_and_ne W cs.bruhatPartialOrder u w
 
 /-- Length is strictly increasing for the Bruhat partial order. -/
-theorem bruhatPartialOrder_strictMono_length :
+theorem bruhatPartialOrder_length_strictMono :
     letI := cs.bruhatPartialOrder
     StrictMono cs.length := by
   intro u v h

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Finite geometric inversion in a ranked incidence algebra
@@ -34,14 +35,9 @@ section Sum
 
 variable [LE α]
 
-/-- Evaluation of a finite sum of incidence functions is the sum of their evaluations. -/
-@[simp]
-theorem sum_apply [AddCommMonoid R] {ι : Type*} (s : Finset ι)
-    (f : ι → IncidenceAlgebra R α) (a b : α) :
-    (∑ i ∈ s, f i) a b = ∑ i ∈ s, f i a b := by
-  induction s using Finset.cons_induction with
-  | empty => simp [zero_apply]
-  | cons i s hi ih => simp [Finset.sum_cons, add_apply, ih]
+instance [Zero R] : IsZeroApply (IncidenceAlgebra R α) := {}
+
+instance [AddZeroClass R] : IsAddApply (IncidenceAlgebra R α) := {}
 
 end Sum
 
@@ -83,7 +79,7 @@ theorem geometricInverse_apply (a b : α) :
 theorem geometricInverse_apply_eq_sum (hf : ∀ a, f a a = 0) (hρ : StrictMono ρ)
     {a b : α} {N : ℕ} (hN : ρ b - ρ a ≤ N) :
     f.geometricInverse ρ a b = (∑ n ∈ range (N + 1), f ^ n) a b := by
-  rw [geometricInverse_apply, sum_apply]
+  rw [geometricInverse_apply, sum_apply, Finset.sum_apply]
   exact sum_subset (range_mono (by omega)) fun n hn hn' => by
     apply f.pow_apply_eq_zero_of_rank_lt ρ hf hρ
     simp only [mem_range] at hn hn'
