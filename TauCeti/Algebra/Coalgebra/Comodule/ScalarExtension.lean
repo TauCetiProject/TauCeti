@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 
 import Mathlib.CategoryTheory.EqToHom
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Scalar extension of comodules
@@ -31,6 +33,8 @@ No finiteness or bialgebra structure is needed for either construction.
 
 * `TauCeti.ComoduleCat.scalarExtensionFunctor`: scalar extension of underlying semimodules.
 * `TauCeti.ComoduleCat.baseChange`: scalar extension of comodules and their coefficient coalgebra.
+* `TauCeti.ComoduleCat.faithful_baseChange`: scalar extension along a faithfully flat algebra is a
+  faithful functor.
 -/
 
 public section
@@ -149,6 +153,22 @@ theorem baseChange_comp_forget₂ :
     exact baseChange_map_toLinearMap R C A f
 
 end CommSemiring
+
+section FaithfullyFlat
+
+/-- Scalar extension of comodules along a faithfully flat algebra is a faithful functor. -/
+instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
+    (baseChange.{u, v, w, x} R C A).Faithful where
+  map_injective {M N} f g h := by
+    let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
+    have hfg : f.toLinearMap = g.toLinearMap := LinearMap.ext fun m ↦ by
+      have hm := LinearMap.congr_fun (congrArg (·.toLinearMap) h) ((1 : A) ⊗ₜ[R] m)
+      simp only [baseChange_map_toLinearMap] at hm
+      exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := A) N hm
+    exact Comodule.Hom.toLinearMap_injective hfg
+
+end FaithfullyFlat
 
 end ComoduleCat
 
