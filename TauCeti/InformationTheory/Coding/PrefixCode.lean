@@ -9,8 +9,10 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.InformationTheory.Coding.PrefixFree
+public import Mathlib.InformationTheory.Coding.UniquelyDecodable
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.InformationTheory.Coding.Kraft
+import Mathlib.InformationTheory.Coding.KraftMcMillan
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.List.PrefixCount
 import TauCeti.Logic.Function.Update
@@ -44,6 +46,8 @@ lengths `ℓ : ι → ℕ` with `∑ i, (1 / D) ^ ℓ i ≤ 1` are the lengths o
   length `m` has no prefix in the set.
 * `TauCeti.exists_isPrefixCode_length_eq`: the converse of Kraft's inequality over a nonempty
   finite alphabet.
+* `TauCeti.exists_isPrefixCode_length_eq_of_isUniquelyDecodable`: replace a uniquely decodable
+  code by a prefix code preserving every length.
 
 ## Implementation notes
 
@@ -133,6 +137,8 @@ theorem IsPrefixCode.sum_one_div_card_pow_length_le_one [Fintype α] [Fintype ι
     rw [coe_image, coe_univ, Set.image_univ]
     exact hc.isPrefixFree
 
+section Converse
+
 variable [Fintype α] [Nonempty α]
 
 /-- Let `D` be the number of letters of the nonempty finite alphabet `α`. If the words of length
@@ -208,5 +214,33 @@ theorem exists_isPrefixCode_length_eq [Fintype ι] (ℓ : ι → ℕ)
   refine ⟨c, isPrefixCode_iff.2 fun i j hij ↦ ?_, fun i ↦ hlen i (mem_univ i)⟩
   by_contra hne
   exact hpre (mem_coe.2 (mem_univ i)) (mem_coe.2 (mem_univ j)) hne hij
+
+end Converse
+
+/-- Every uniquely decodable code on a finite source admits a prefix code over the same
+alphabet with exactly the same length for each source symbol. -/
+theorem exists_isPrefixCode_length_eq_of_isUniquelyDecodable [Finite ι]
+    {c : ι → List α} (hc : Function.Injective c) (hd : IsUniquelyDecodable (Set.range c)) :
+    ∃ d : ι → List α, IsPrefixCode d ∧ ∀ i, (d i).length = (c i).length := by
+  classical
+  let := Fintype.ofFinite ι
+  have hpos (i : ι) : (c i).length ≠ 0 :=
+    fun h ↦ hd.epsilon_notMem ⟨i, List.length_eq_zero_iff.mp h⟩
+  rcases isEmpty_or_nonempty α with h | h
+  · have : IsEmpty ι := ⟨fun i ↦ isEmptyElim ((c i).head (fun e ↦ hd.epsilon_notMem ⟨i, e⟩))⟩
+    exact ⟨c, isPrefixCode_of_subsingleton c, fun _ ↦ rfl⟩
+  rcases finite_or_infinite α with hα | hα
+  · let := Fintype.ofFinite α
+    apply exists_isPrefixCode_length_eq
+    rw [← sum_image (f := fun w : List α ↦ (1 / (Fintype.card α : ℝ)) ^ w.length) hc.injOn]
+    apply IsUniquelyDecodable.finsetSum_one_div_card_pow_length_le_one
+    rwa [coe_image, coe_univ, Set.image_univ]
+  · -- With infinitely many letters, give every source symbol a distinct first letter.
+    let e := (Fintype.equivFin ι).toEmbedding.trans
+      (Fin.valEmbedding.trans (Infinite.natEmbedding α))
+    refine ⟨fun i ↦ e i :: List.replicate ((c i).length - 1) (e i), isPrefixCode_iff.mpr
+      (fun i j hij ↦ e.injective (List.cons_prefix_cons.mp hij).1), fun i ↦ ?_⟩
+    simp only [List.length_cons, List.length_replicate]
+    exact Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr (hpos i))
 
 end TauCeti
