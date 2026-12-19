@@ -484,16 +484,6 @@ theorem IsFacetConnectionForm.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ {j
     ha.mpullback_smul ha'.mpullback_smul (fun z ξ ↦ ha.apply_fundamentalVectorField z ξ)
     (fun z ξ ↦ ha'.apply_fundamentalVectorField z ξ) hF hF'
 
-omit [FiniteDimensional ℝ V] hΔ hi in
-/-- A linear functional `ℓ` on `V` takes the facet normals to the coefficients of a linear
-relation `Σ_j ℓ(i(u_j)) t_j = 0` on the angle velocities `t ∈ 𝔫`. -/
-private theorem sum_mul_eq_zero_of_mem_ker (ℓ : Module.Dual ℝ V) {t : ι → ℝ}
-    (ht : t ∈ LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
-    ∑ j, ℓ (i (u j)) * t j = 0 := by
-  have h := congrArg ℓ (LinearMap.mem_ker.1 ht)
-  rw [Fintype.linearCombination_apply, map_sum, map_zero] at h
-  simpa [mul_comm] using h
-
 /-- **Linear relations between the facet curvature forms.** For connection forms `a_j` of the
 facets with curvature forms `F_j` and every linear functional `ℓ` on `V`, the form
 `Σ_j ℓ(i(u_j)) F_j` is exact. -/
@@ -536,10 +526,16 @@ theorem exists_sum_smul_eq_mextDerivₗ (ℓ : Module.Dual ℝ V)
     (α' := ∑ j, ℓ (i (u j)) • a j) (c := 0) (fun g ↦ map_zero _)
     (fun g ↦ by simp only [map_sum, map_smul, (ha _).mpullback_smul g]) (fun z ξ ↦ by simp)
     (fun z ξ ↦ by
-      -- The angle velocities of `ξ` satisfy the linear relation `Σ_j ℓ(i(u_j)) t_j = 0`.
+      -- The angle velocities of `ξ` lie in the kernel of `t ↦ Σ_j t_j i(u_j)`; applying `ℓ`
+      -- gives the linear relation `Σ_j ℓ(i(u_j)) t_j = 0`.
+      have hker : ∀ t ∈ LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j)),
+          ∑ j, ℓ (i (u j)) * t j = 0 := fun t ht ↦ by
+        have h := congrArg ℓ (LinearMap.mem_ker.1 ht)
+        rw [Fintype.linearCombination_apply, map_sum, map_zero] at h
+        simpa [mul_comm] using h
       have ht : ∑ j, ℓ (i (u j)) * facetAngleVelocity u hi j ξ = 0 := by
         simpa only [facetAngleVelocity_apply] using
-          sum_mul_eq_zero_of_mem_ker ℓ (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)
+          hker _ (hi.mfderiv_toAdd_coe_kernelTorus_mem ξ)
       simp [(ha _).apply_fundamentalVectorField, ht])
     (β := 0) (β' := ∑ j, ℓ (i (u j)) • F j) (by rw [map_zero, map_zero])
     (by simp only [map_sum, map_smul, hF])
