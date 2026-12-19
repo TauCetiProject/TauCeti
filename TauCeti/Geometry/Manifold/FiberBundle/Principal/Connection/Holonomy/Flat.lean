@@ -32,6 +32,12 @@ covering map for `Gᵐᵒᵖ` in the sense of Mathlib's `IsQuotientCoveringMap`
 horizontal local section is a neighbourhood of each of its points disjoint from its right
 translates, since the action is free and the section meets each fibre once.
 
+The right action of each element of `G` is continuous for the leaf topology
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_const_smul`), and over a base
+without boundary every horizontal local section is continuous for it on its domain
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`), since two horizontal local
+sections which agree at a point agree near it
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.eventuallyEq_of_apply_eq`).
 A differentiable horizontal map from a manifold, such as the horizontal lift of a `C²` path, is
 continuous for the leaf topology
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_mk_of_isHorizontalMap`). Hence the
@@ -48,8 +54,11 @@ one-form, `TauCeti.PrimitiveSpace`.
 
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`, characterized by
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_eq_iff`). It is Mathlib's
-`IsQuotientCoveringMap.fundamentalGroupToMulOpposite` of this covering, read in `G`. Changing the
-point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
+`IsQuotientCoveringMap.fundamentalGroupToMulOpposite` of this covering, read in `G`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.op_holonomy`), so the monodromy
+`IsCoveringMap.monodromyPerm` of `x₀` along `γ` is `x₀ · hol_(x₀)(γ)`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.coe_monodromyPerm_eq_op_holonomy_smul`).
+Changing the point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`), and on a loop given by a
 `C²` path it is the holonomy `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
 (`WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
@@ -69,8 +78,12 @@ depends on their homotopy class relative to the endpoints
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`: for a flat
   connection, the projection from the total space with the leaf topology is a covering map with
   deck group `Gᵐᵒᵖ`.
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`: horizontal local sections
+  are continuous for the leaf topology.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`:
   lifting a `C²` path through the covering is horizontal lift.
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.coe_monodromyPerm_eq_op_holonomy_smul`: the
+  monodromy of `x₀` along a loop `γ` is `x₀ · hol_(x₀)(γ)`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`: the holonomy
   representation changes by conjugation with the point of the fibre.
 * `WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
@@ -217,6 +230,32 @@ theorem continuous_mk_of_isHorizontalMap [LocallyConnectedSpace M] (hA : IsConne
   filter_upwards [hN.mem_nhds hxN] with y hy
   exact ⟨q y, hNU hy, congrArg WithHorizontalLeafTopology.mk (heq hy)⟩
 
+/-- **The right action is continuous for the leaf topology**: the right translate of the image of
+a horizontal local section by an element of `G` is the image of the right translate of the
+section. -/
+theorem continuous_const_smul (hA : IsConnectionForm A) (g : Gᵐᵒᵖ) :
+    Continuous fun x : WithHorizontalLeafTopology A ↦ g • x := by
+  refine continuous_generateFrom_iff.2 ?_
+  rintro _ ⟨s, U, hU, hs, rfl⟩
+  rw [Set.preimage_smul, ← image_smul, image_image]
+  simpa only [smul_mk, op_unop] using isOpen_image_mk (hs.op_smul hA hU g⁻¹.unop) hU
+
+/-- **Horizontal local sections are continuous for the leaf topology.** Over a base without
+boundary, a horizontal local section `s` over an open set `U` is continuous on `U` as a map into
+the total space with the leaf topology: near each point of `U` it agrees with every horizontal
+local section through its value. -/
+theorem continuousOn_mk [IB.Boundaryless] (hA : IsConnectionForm A) {U : Set B} (hU : IsOpen U)
+    {s : B → ManifoldTotalSpace G P} (hs : IsHorizontalSectionOn A s U) :
+    ContinuousOn (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) U := by
+  refine fun b hb ↦ (tendsto_nhds_generateFrom_iff.2 ?_).mono_left nhdsWithin_le_nhds
+  rintro _ ⟨t, V, hV, ht, rfl⟩ ⟨c, hc, hcb⟩
+  have hts : t c = s b := congrArg toTotalSpace hcb
+  have hcb' : c = b := by rw [← ht.proj_apply c hc, ← hs.proj_apply b hb, hts]
+  subst hcb'
+  filter_upwards [hs.eventuallyEq_of_apply_eq hA hU hV ht hb hc hts.symm, hV.mem_nhds hc]
+    with b' hb' hb'V
+  exact ⟨b', hb'V, congrArg WithHorizontalLeafTopology.mk hb'.symm⟩
+
 end Horizontal
 
 /-! ### The covering of a flat connection -/
@@ -300,11 +339,7 @@ theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
       rwa [image_congr (fun b hb ↦ hs.proj_apply b hb), image_id']
     · obtain ⟨x, hx⟩ := ManifoldTotalSpace.proj_surjective G P b
       exact ⟨⟨x⟩, hx⟩
-  continuous_const_smul g := by
-    refine continuous_generateFrom_iff.2 ?_
-    rintro _ ⟨s, U, hU, hs, rfl⟩
-    rw [Set.preimage_smul, ← image_smul, image_image]
-    simpa only [smul_mk, op_unop] using isOpen_image_mk (hs.op_smul hA hU g⁻¹.unop) hU
+  continuous_const_smul := WithHorizontalLeafTopology.continuous_const_smul hA
   apply_eq_iff_mem_orbit {e₁ e₂} := by
     refine ⟨fun h ↦ ?_, ?_⟩
     · obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq h.symm
@@ -383,6 +418,38 @@ theorem holonomy_eq_iff
   rw [IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff,
     hp.isCoveringMap.monodromy_eq_apply_one hΓ (e := ⟨⟨x₀⟩, hx₀⟩) hΓ₀]
   simp [eq_comm]
+
+/-- The holonomy representation is `IsQuotientCoveringMap.fundamentalGroupToMulOpposite` with the
+two opposites of `G` removed, so that Mathlib's results on the latter apply to it. -/
+theorem op_holonomy (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
+    {b : B} (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (γ : FundamentalGroup B b) :
+    op (holonomy hp x₀ hx₀ γ) =
+      (hp.fundamentalGroupToMulOpposite ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩ γ).unop :=
+  (rfl)
+
+/-- **The holonomy representation is the monodromy of the covering**: the monodromy of `x₀` along
+a loop `γ` at `b` is `x₀ · hol_(x₀)(γ)`. -/
+theorem coe_monodromyPerm_eq_op_holonomy_smul
+    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
+    {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (γ : FundamentalGroup B b) :
+    (hp.isCoveringMap.monodromyPerm b γ ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩ :
+        WithHorizontalLeafTopology A) = ⟨op (holonomy hp x₀ hx₀ γ) • x₀⟩ := by
+  rw [← smul_mk, op_holonomy, IsCoveringMap.coe_monodromyPerm,
+    ← hp.unop_fundamentalGroupToMulOpposite_smul]
+
+/-- The holonomy representation is characterized by the monodromy: if the monodromy of `x₀` along
+a loop `γ` is `x₀ · g`, then `hol_(x₀)(γ) = g`. -/
+theorem holonomy_eq_of_coe_monodromyPerm_eq
+    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
+    {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    {γ : FundamentalGroup B b} {g : G}
+    (h : (hp.isCoveringMap.monodromyPerm b γ ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩ :
+      WithHorizontalLeafTopology A) = ⟨op g • x₀⟩) :
+    holonomy hp x₀ hx₀ γ = g :=
+  op_injective <| (op_holonomy hp x₀ hx₀ γ).trans <| congrArg unop <|
+    hp.fundamentalGroupToMulOpposite_apply_eq_iff.2 (h.symm.trans (by simp))
 
 /-- **Change of the point of the fibre**: the holonomy representation based at `x₀ · g` is the
 conjugate `g⁻¹ hol_(x₀) g` of the holonomy representation based at `x₀`. -/
