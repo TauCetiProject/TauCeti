@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.Transversal
-import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.SiftLevelOne
-import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.SiftLevelZeroHigh
-import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.SiftLevelZeroLow
-import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.SiftLevelsTwoToSix
+import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.Sift.LevelOne
+import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.Sift.LevelZero.High
+import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.Sift.LevelZero.Low
+import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.Order.Sift.LevelsTwoToSix
 
 /-!
 # The order of the permutation model of `M₂₄`
@@ -35,8 +35,8 @@ its tables of images and inverse images, checked to be a product of at most thre
 tables: the two ATLAS generators and twelve further elements of the model, each checked to be a
 word in the tables of the previous level of the stabilizer chain. The lists and these checks are in
 `…TwentyFour.Order.Transversal`; the sifts of the products, the bulk of the computation, are spread
-over the modules `…TwentyFour.Order.SiftLevelZeroLow`, `…TwentyFour.Order.SiftLevelZeroHigh`,
-`…TwentyFour.Order.SiftLevelOne` and `…TwentyFour.Order.SiftLevelsTwoToSix`, which Lake builds in
+over the modules `…TwentyFour.Order.Sift.LevelZero.Low`, `…TwentyFour.Order.Sift.LevelZero.High`,
+`…TwentyFour.Order.Sift.LevelOne` and `…TwentyFour.Order.Sift.LevelsTwoToSix`, which Lake builds in
 parallel. Through the surjection `TauCeti.Sporadic.exists_surjective_M24`, the group presented by
 the ATLAS presentation `M24G1-P1` has at least `244823040` elements whenever it is finite.
 
@@ -67,10 +67,6 @@ namespace M24
 private theorem le_closure_generators : M24 ≤ Subgroup.closure {g | g ∈ [a, b]} := by
   rw [M24_def]
   exact Subgroup.closure_mono (by simp [Set.insert_subset_iff])
-
-private theorem transversalCheck_eq_true :
-    TauCeti.transversalCheck (Fin.ofNat 24) transversal 7 = true := by
-  decide +kernel
 
 private theorem sift_generators :
     [a, b].all (TauCeti.sift (Fin.ofNat 24) transversal 0 7 1) = true := by
