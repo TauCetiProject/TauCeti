@@ -60,9 +60,7 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules
   (preservesLeftHomologyOf_sectionsFunctor_of_isQuasicoherent)
 
 /-- On an affine scheme, let `P` be a bounded above complex of free modules of finite rank that is
-exact in every degree except `n`. Then its cohomology sheaf `Hⁿ(P)` has a finite free resolution:
-global sections take `P` to a complex of finite free modules with the same cohomology, whose
-cohomology in degree `n` is pseudo-coherent. -/
+exact in every degree except `n`. Then its cohomology sheaf `Hⁿ(P)` has a finite free resolution. -/
 theorem hasFiniteFreeResolution_homology [IsAffine X] (P : CochainComplex X.Modules ℤ) (N n : ℤ)
     [P.IsStrictlyLE N]
     (hfree : ∀ i, ∃ ι : Type u, Finite ι ∧

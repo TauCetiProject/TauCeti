@@ -58,11 +58,11 @@ private theorem range_d (a : ℤ) (hfin : ∀ i ≤ a, Module.Finite R (K.X i))
     (K.d (a - ((0 : ℕ) : ℤ)) (a + 1)).hom.rangeRestrict (fun j _ ↦ hfin _ (by lia))
     (fun j _ ↦ hproj _ (by lia)) (surjective_rangeRestrict _) (fun _ ↦ ?_) (fun j _ ↦ ?_)
   · rwa [Nat.cast_zero, sub_zero] at h
-  · rw [exact_iff, ker_rangeRestrict]
-    exact ((K.exactAt_iff_range_eq_ker (by simp only [CochainComplex.prev]; lia)
-      (by simp only [CochainComplex.next]; lia)).1 (hK _ (by lia))).symm
-  · exact exact_iff.2 ((K.exactAt_iff_range_eq_ker (by simp only [CochainComplex.prev]; lia)
-      (by simp only [CochainComplex.next]; lia)).1 (hK _ (by lia))).symm
+  · simp only [exact_iff, ker_rangeRestrict]
+    exact exact_iff.1 ((hK _ (by lia)).function_exact
+      (by simp only [CochainComplex.prev]; lia) (by simp only [CochainComplex.next]; lia))
+  · exact (hK _ (by lia)).function_exact (by simp only [CochainComplex.prev]; lia)
+      (by simp only [CochainComplex.next]; lia)
 
 /-- The cycles `Zⁱ`, the kernel of `Kⁱ → Kⁱ⁺¹`, are pseudocoherent in every degree `i ≥ n` when
 `K` is bounded above, its terms `Kⁱ` with `i ≥ n` are pseudocoherent, and `K` is exact in every
@@ -84,7 +84,7 @@ private theorem ker_d (N n : ℤ) [K.IsStrictlyLE N]
     -- `0 → Zⁱ → Kⁱ → Zⁱ⁺¹ → 0` is exact, because `K` is exact in degree `i + 1`
     intro i hni hi
     have hd : Function.Exact (K.d i (i + 1)).hom (K.d (i + 1) (i + 1 + 1)).hom :=
-      exact_iff.2 ((K.exactAt_iff_range_eq_ker (by simp) (by simp)).1 (hex (i + 1) (by lia))).symm
+      (hex (i + 1) (by lia)).function_exact (by simp) (by simp)
     let g : K.X i →ₗ[R] ker (K.d (i + 1) (i + 1 + 1)).hom :=
       (K.d i (i + 1)).hom.codRestrict _ fun x ↦ hd.apply_apply_eq_zero x
     have hg : Function.Surjective g := by
@@ -96,9 +96,9 @@ private theorem ker_d (N n : ℤ) [K.IsStrictlyLE N]
     exact kernel (Submodule.injective_subtype _) hfg hg (hK i hni)
       (by simpa using ih (i + 1) (by lia) (by lia))
 
-/-- **The cohomology of a complex of finite projective modules concentrated in one degree is
-pseudocoherent.** Let `K` be a bounded above cochain complex of finitely generated projective
-`R`-modules that is exact in every degree except `n`. Then `Hⁿ(K)` is pseudocoherent
+/-- **The cohomology of a bounded above complex of finite projective modules, exact outside one
+degree, is pseudocoherent.** Let `K` be a bounded above cochain complex of finitely generated
+projective `R`-modules that is exact in every degree except `n`. Then `Hⁿ(K)` is pseudocoherent
 (compare Stacks, Section 15.66). -/
 theorem homology (N n : ℤ) [K.IsStrictlyLE N] (hfin : ∀ i, Module.Finite R (K.X i))
     (hproj : ∀ i, Module.Projective R (K.X i)) (hK : ∀ i ≠ n, K.ExactAt i) :
@@ -119,6 +119,8 @@ theorem homology (N n : ℤ) [K.IsStrictlyLE N] (hfin : ∀ i, Module.Finite R (
   refine hB.of_equiv (LinearEquiv.ofEq _ _ ?_ ≪≫ₗ
     (Submodule.equivMapOfInjective _ (Submodule.injective_subtype _) _).symm)
   rw [← range_comp, ShortComplex.moduleCatToCycles, subtype_comp_codRestrict]
+  -- Unfold `sc'` and `moduleCatLeftHomologyData`: `S.f` is `K.d (n - 1) n`, and its
+  -- cycles are the kernel of `(K.d n (n + 1)).hom`.
   rfl
 
 end TauCeti.Huber.IsPseudoCoherentOver
