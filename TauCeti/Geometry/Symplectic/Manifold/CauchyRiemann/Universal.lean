@@ -61,6 +61,8 @@ localized near the image point detects `η`.
 
 * `TauCeti.range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_eq_top`:
   for a somewhere injective closed curve, the universal linearized operator is onto.
+* `TauCeti.span_structureVariations_eq_bot`: where `df = 0` everywhere, as for a constant map,
+  the variations of `J` span nothing, so no surjectivity is gained from them.
 
 ## References
 
@@ -169,6 +171,27 @@ theorem mk_mem_structureVariations
       (structureVariationSection f J G Y) ∈ zeroOneSobolevSections A volume p 0) :
     (⟨_, hY⟩ : zeroOneSobolevSections A volume p 0) ∈ structureVariations f J A p :=
   ⟨Y, hYc, hYJ, rfl⟩
+
+/-- **A map with vanishing differential has no nonzero variations of `J`.** If `df = 0` everywhere,
+as for a constant map, every variation form `½ Y(f) ∘ df ∘ j` vanishes
+(`TauCeti.structureVariationForm_eq_zero_of_mfderiv_eq_zero`), so the variations of `J` are at
+most the zero form. -/
+theorem structureVariations_subset_singleton_zero (hf : ∀ z, mfderiv 𝓘(ℝ, ℂ) I f z = 0) :
+    structureVariations f J A p ⊆ {0} := by
+  rintro w ⟨Y, -, -, hw⟩
+  have h0 : structureVariationSection f J G Y = 0 := by
+    ext z : 1
+    rw [structureVariationSection_apply, structureVariationForm_eq_zero_of_mfderiv_eq_zero J (hf z),
+      ContMDiffSection.coe_zero, Pi.zero_apply]
+  rw [Set.mem_singleton_iff, ← Submodule.coe_eq_zero, hw, h0]
+  exact map_zero _
+
+/-- If `df = 0` everywhere, as for a constant map, the variations of `J` span nothing: the
+universal linearized operator has the range of `D_f` alone, and no transversality is gained by
+varying `J`. -/
+theorem span_structureVariations_eq_bot (hf : ∀ z, mfderiv 𝓘(ℝ, ℂ) I f z = 0) :
+    Submodule.span ℝ (structureVariations f J A p) = ⊥ :=
+  Submodule.span_eq_bot.2 fun _ hw ↦ structureVariations_subset_singleton_zero hf hw
 
 /-! ### Surjectivity of the universal operator -/
 
