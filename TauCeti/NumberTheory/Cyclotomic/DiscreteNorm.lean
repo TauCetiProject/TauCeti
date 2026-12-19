@@ -15,16 +15,14 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 /-!
 # Cyclotomic image over a complete discretely normed field
 
-If `‖(p : K)‖ < 1`, a primitive p-power root of unity forces a lower bound on the
-integer-normalized valuation of p, by the cyclotomic polynomial's value at one. Thus a discretely
-normed field with p of norm less than one cannot contain
-primitive p-power roots of every order.
+Over a characteristic-zero complete discretely normed ultrametric field with
+`‖(p : K)‖ < 1`, the full p-power cyclotomic tower is infinite-dimensional. The
+cyclotomic character of this tower and the absolute cyclotomic character have open
+image in `ℤ_[p]ˣ`, for every prime p, including p = 2.
 
-A finite extension of a complete discretely normed ultrametric field has a
-discrete spectral valuation. This proves that its full p-power cyclotomic tower
-is infinite. Its cyclotomic Galois group embeds into the p-adic units with
-closed infinite image, which is open by the principal-unit subgroup classification.
-The argument applies also at p = 2.
+The discrete valuation bound for primitive roots of unity and the exclusion of
+primitive p-power roots of every order are imported from
+`TauCeti.RingTheory.RootsOfUnity.DiscreteNorm`.
 
 ## References
 
