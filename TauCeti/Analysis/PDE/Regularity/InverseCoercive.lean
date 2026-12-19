@@ -27,8 +27,10 @@ of `u`, Meyers' estimate for weak solutions of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢ
 average of `‖∇u‖²` and a datum term in `‖F‖ / λ`, and De Giorgi's estimates for weak solutions
 of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`. The constants depend only on an upper bound for the ellipticity
 ratio `Λ / λ`, the dimension and the normalization of the Haar measure, and in addition on the
-exponent `p` for the `Lᵖ` bounds, on `s` for the weak Harnack inequality, on `ε` for Meyers'
-estimate and on the exponents of the data for the equation with a right-hand side.
+exponent `p` for the `Lᵖ` bounds, on the Sobolev exponent `q` (and, for the `Lᵖ` forms, the
+Sobolev constant `S`) for the variants under a Sobolev inequality, on `s` for the weak Harnack
+inequality, on `ε` for Meyers' estimate and on the exponents of the data for the equation with a
+right-hand side.
 
 * **Local boundedness (De Giorgi).** A weak subsolution satisfies, above every level `k`,
   `u ≤ k + D R^(-n/2) ‖(u - k)⁺‖_{L²(B(x₀, R))}` on `B(x₀, R/2)`
@@ -50,7 +52,8 @@ estimate and on the exponents of the data for the equation with a right-hand sid
   independent of `S`
   (`exists_ae_value_le_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_eLpNorm_le` and
   `exists_ae_inv_value_le_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_eLpNorm_le`); under
-  such an inequality on every ball in `Ω` both hold with an `Lᵖ` norm, `0 < p ≤ 2`
+  such an inequality on every ball in `Ω` both hold with an `Lᵖ` norm, `0 < p ≤ 2`, and a
+  constant that may depend on `S`
   (`exists_ae_value_le_add_mul_rpow_mul_setIntegral_rpow_of_forall_eLpNorm_le` and
   `exists_ae_inv_value_le_mul_rpow_mul_setIntegral_rpow_of_forall_eLpNorm_le`). With the
   ellipticity, measurability and the weak inequality assumed only on `B(x₀, R)`, the `Lᵖ`
@@ -668,9 +671,10 @@ namespace IsUniformlyEllipticAE
 
 The bounds above assume the coefficient hypotheses and the weak inequality on all of `Ω` and
 derive the Sobolev inequality on balls from the dimension. The forms below either take a Sobolev
-inequality `‖v‖_q ≤ S ‖∇v‖₂`, `q > 2`, on balls as a hypothesis, with constants independent of
-`S`, or ask for the coefficient hypotheses and the weak inequality only on the ball
-`B(x₀, R)` itself. -/
+inequality `‖v‖_q ≤ S ‖∇v‖₂`, `q > 2`, on balls as a hypothesis, or ask for the coefficient
+hypotheses and the weak inequality only on the ball `B(x₀, R)` itself. Under the Sobolev
+inequality the constants depend on `q`; the `L²` forms carry the factor `S^(1/α)` explicitly, so
+their constants are independent of `S`, while the constants of the `Lᵖ` forms may depend on `S`. -/
 
 /-- **Local boundedness of weak subsolutions under a Sobolev inequality (De Giorgi).** Fix a
 bound `ratio` for the ellipticity ratio and an exponent `q > 2`, and let `α = 1 - 2/q`. There is
