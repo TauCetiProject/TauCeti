@@ -156,6 +156,16 @@ private theorem exists_ideal_ne_bot_of_lift (hV : V ≠ ⊤) {n : ℕ}
     (stalkToBaseFunctionField_injective S.tower.toBase S.center)
       (by rw [← hcoe, ← hcoe, h, map_zero])
 
+private theorem comap_maximalIdeal_germ_stalkClosedPointTo {Y : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (l : Spec R ⟶ Y)
+    {U : Y.Opens} (hU : IsAffineOpen U) (hy : l (closedPoint R) ∈ U) :
+    (maximalIdeal R).comap (Y.presheaf.germ U _ hy ≫ Scheme.stalkClosedPointTo l).hom =
+      (hU.primeIdealOf ⟨_, hy⟩).asIdeal := by
+  let := Y.presheaf.algebra_section_stalk ⟨_, hy⟩
+  have := hU.isLocalization_stalk ⟨_, hy⟩
+  rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
+  exact IsLocalization.AtPrime.under_maximalIdeal (Y.presheaf.stalk (l (closedPoint R))) _
+
 private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
     (S : ZariskiStage X V n) :
     ∃ (U : S.scheme.Opens) (hU : IsAffineOpen U) (hyU : S.center ∈ U) (φ : Γ(S.scheme, U) →+* V),
@@ -181,16 +191,8 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
       ValuationSubring.algebraMap_apply]
     simp [φ]
   have hcomap : (maximalIdeal V).comap φ = S.centerIdeal.ideal ⟨U, hU⟩ := by
-    let _ := (S.scheme.presheaf.germ U _ hyU).hom.toAlgebra
-    have := hU.isLocalization_stalk ⟨_, hyU⟩
-    have hci : S.centerIdeal.ideal ⟨U, hU⟩ = (hU.primeIdealOf ⟨_, hyU⟩).asIdeal :=
-      S.centerIdeal_ideal ⟨U, hU⟩ hyU
-    rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal
-      (S.scheme.presheaf.stalk (S.lift (closedPoint (CommRingCat.of V))))
-        (hU.primeIdealOf ⟨_, hyU⟩).asIdeal]
-    dsimp only [φ]
-    rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap,
-      Ideal.under_def, RingHom.algebraMap_toAlgebra]
+    exact (comap_maximalIdeal_germ_stalkClosedPointTo S.lift hU hyU).trans
+      (S.centerIdeal_ideal ⟨U, hU⟩ hyU).symm
   refine ⟨U, hU, hyU, φ, hspec, hcoe, S.centerIdeal.fg_ideal ⟨U, hU⟩,
     exists_ideal_ne_bot_of_lift hV S hU hyU φ hcoe, fun r ↦ ?_⟩
   rw [← hcomap, Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff]
@@ -286,8 +288,18 @@ namespace ZariskiStage
 
 variable {X : Scheme.{u}} [IsIntegral X] {V : ValuationSubring X.functionField} {n : ℕ}
 
-private theorem exists_next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
-    [IsIntegral S.centerIdeal.blowup] [IsModification S.centerIdeal.blowupToBase] :
+theorem isIntegral_blowup (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    IsIntegral S.centerIdeal.blowup :=
+  S.centerIdeal.isIntegral_blowup (S.centerIdeal_support_ne_top hV)
+
+theorem isModification_blowupToBase (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    IsModification S.centerIdeal.blowupToBase :=
+  Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace
+    (I := S.centerIdeal) (S.centerIdeal_support_ne_top hV)
+
+private theorem exists_next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    letI := S.isIntegral_blowup hV
+    letI := S.isModification_blowupToBase hV
     ∃ m : Spec (.of V) ⟶ S.centerIdeal.blowup,
       m ≫ S.centerIdeal.blowupToBase = S.lift ∧
       Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ m =
@@ -332,33 +344,21 @@ private theorem exists_next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
   exact exists_div_mem_stalkSubringOver_aux S hU hyU φ hcoe hiff S.centerIdeal.blowupToBase m
     hm_base ha₀_ne hdiv_img
 
-theorem isIntegral_blowup (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
-    IsIntegral S.centerIdeal.blowup :=
-  S.centerIdeal.isIntegral_blowup (S.centerIdeal_support_ne_top hV)
-
-theorem isModification_blowupToBase (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
-    IsModification S.centerIdeal.blowupToBase :=
-  Scheme.IdealSheafData.isModification_blowupToBase_of_irreducibleSpace
-    (I := S.centerIdeal) (S.centerIdeal_support_ne_top hV)
-
 /-- The valuative lift to the blowup chart determined by the center ideal. -/
 noncomputable def nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     Spec (.of V) ⟶ S.centerIdeal.blowup := by
-  have := S.isIntegral_blowup hV
-  have := S.isModification_blowupToBase hV
   exact (exists_next_lift hV S).choose
 
 /-- The selected lift lies over the preceding valuative lift. -/
 @[simp]
 theorem nextLift_comp_blowupToBase (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     S.nextLift hV ≫ S.centerIdeal.blowupToBase = S.lift := by
-  have := S.isIntegral_blowup hV
-  have := S.isModification_blowupToBase hV
   exact (exists_next_lift hV S).choose_spec.1
 
 /-- The selected lift extends the generic point of the base. -/
-theorem specMap_comp_nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n)
-    [IsIntegral S.centerIdeal.blowup] [IsModification S.centerIdeal.blowupToBase] :
+theorem specMap_comp_nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    letI := S.isIntegral_blowup hV
+    letI := S.isModification_blowupToBase hV
     Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ S.nextLift hV =
       fromBaseFunctionField (S.centerIdeal.blowupToBase ≫ S.tower.toBase) :=
   (exists_next_lift hV S).choose_spec.2.1
@@ -412,8 +412,9 @@ theorem next_center (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
   exact congrArg (fun f ↦ f (closedPoint (CommRingCat.of V))) (S.nextLift_comp_blowupToBase hV)
 
 
-theorem stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n)
-    [IsIntegral S.centerIdeal.blowup] [IsModification S.centerIdeal.blowupToBase] :
+theorem stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    letI := S.isIntegral_blowup hV
+    letI := S.isModification_blowupToBase hV
     stalkSubringOver (S.next hV).tower.toBase (S.next hV).center =
       stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase) (S.next hV).center := by
   exact stalkSubringOver_congr (S.next_toBase hV) _
@@ -435,8 +436,6 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
       ∀ b (hb : b ∈ stalkSubringOver S.tower.toBase S.center),
         ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ : V) →
           b / t ∈ stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
-  have := S.isIntegral_blowup hV
-  have := S.isModification_blowupToBase hV
   rw [S.stalkSubringOver_next hV]
   exact (exists_next_lift hV S).choose_spec.2.2
 

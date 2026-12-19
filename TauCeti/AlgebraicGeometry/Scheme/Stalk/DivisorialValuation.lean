@@ -111,19 +111,26 @@ theorem divisorialCenterLift_def (η : Y) [IsDiscreteValuationRing (Y.presheaf.s
         Y.fromSpecStalk η ≫ f :=
   (rfl)
 
-theorem divisorialCenterLift_fromBase (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
-    Spec.map (CommRingCat.ofHom (algebraMap (divisorialValuationSubring f η) X.functionField)) ≫
-        divisorialCenterLift f η = fromBaseFunctionField (𝟙 X) := by
-  have hcomp : CommRingCat.ofHom (stalkEquivDivisorialValuationSubring f η).toRingHom ≫
+private theorem stalkEquivDivisorialValuationSubring_comp (η : Y)
+    [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
+    CommRingCat.ofHom (stalkEquivDivisorialValuationSubring f η).toRingHom ≫
       CommRingCat.ofHom (algebraMap (divisorialValuationSubring f η) X.functionField) =
       CommRingCat.ofHom (algebraMap (Y.presheaf.stalk η) Y.functionField) ≫
         inv f.functionFieldMap :=
     CommRingCat.hom_ext (RingHom.ext fun a ↦ coe_stalkEquivDivisorialValuationSubring f η a)
-  have hspec : Spec.map (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk η) Y.functionField)) ≫
+
+private theorem specMap_stalkAlgebraMap_fromSpecStalk (η : Y) :
+    Spec.map (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk η) Y.functionField)) ≫
       Y.fromSpecStalk η = Y.fromSpecStalk (genericPoint Y) :=
     Y.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes η)
-  rw [divisorialCenterLift, ← Category.assoc, ← Spec.map_comp, hcomp, Spec.map_comp_assoc,
-    reassoc_of% hspec, ← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc]
+
+theorem divisorialCenterLift_fromBase (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
+    Spec.map (CommRingCat.ofHom (algebraMap (divisorialValuationSubring f η) X.functionField)) ≫
+        divisorialCenterLift f η = fromBaseFunctionField (𝟙 X) := by
+  rw [divisorialCenterLift, ← Category.assoc, ← Spec.map_comp,
+    stalkEquivDivisorialValuationSubring_comp, Spec.map_comp_assoc,
+    reassoc_of% specMap_stalkAlgebraMap_fromSpecStalk,
+    ← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc]
   simp only [IsIso.hom_inv_id, Spec.map_id, fromBaseFunctionField_id]
   exact Category.id_comp _
 
