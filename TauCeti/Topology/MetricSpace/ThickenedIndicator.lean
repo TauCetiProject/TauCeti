@@ -9,11 +9,13 @@ public import Mathlib.Topology.MetricSpace.ThickenedIndicator
 public import Mathlib.Analysis.Normed.MulAction
 
 /-!
-# Rescaled thickened indicators
+# Real thickened indicators
 
-Multiplying a thickened indicator by its radius gives a `1`-Lipschitz real function whose norm
-is bounded by that radius. These functions let bounded Lipschitz test functions determine finite
-Borel measures by approximation of closed-set indicators.
+A thickened indicator, read as a real function, is `δ⁻¹`-Lipschitz with values in `[0, 1]`, so it
+serves as a Lipschitz cutoff equal to one on a set and vanishing off its `δ`-neighbourhood.
+Multiplying it by its radius gives a `1`-Lipschitz real function whose norm is bounded by that
+radius. These functions let bounded Lipschitz test functions determine finite Borel measures by
+approximation of closed-set indicators.
 -/
 
 public section
@@ -21,6 +23,19 @@ public section
 namespace TauCeti
 
 variable {X : Type*} [PseudoEMetricSpace X] {δ : ℝ}
+
+/-- A thickened indicator of radius `δ` is `δ⁻¹`-Lipschitz as a real function. -/
+theorem lipschitzWith_coe_thickenedIndicator (hδ : 0 < δ) (F : Set X) :
+    LipschitzWith δ.toNNReal⁻¹ fun x ↦ (thickenedIndicator hδ F x : ℝ) := by
+  have h := NNReal.isometry_coe.lipschitzWith.comp (lipschitzWith_thickenedIndicator hδ F)
+  rw [one_mul] at h
+  exact h
+
+/-- A thickened indicator has norm at most one as a real function. -/
+theorem norm_coe_thickenedIndicator_le (hδ : 0 < δ) (F : Set X) (x : X) :
+    ‖(thickenedIndicator hδ F x : ℝ)‖ ≤ 1 := by
+  rw [Real.norm_of_nonneg (NNReal.coe_nonneg _)]
+  exact_mod_cast thickenedIndicator_le_one hδ F x
 
 /-- A thickened indicator multiplied by its radius is `1`-Lipschitz as a real function. -/
 theorem lipschitzWith_one_mul_thickenedIndicator (hδ : 0 < δ) (F : Set X) :
