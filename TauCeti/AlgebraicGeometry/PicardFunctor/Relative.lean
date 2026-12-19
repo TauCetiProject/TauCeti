@@ -102,6 +102,23 @@ lemma relativePicardPresheaf_obj (T : (Over S)ᵒᵖ) :
       (LineBundleClass.pullbackHom (pullback.fst T.unop.hom f)).range) :=
   rfl
 
+/-- A line-bundle class pulled back from `T` is trivial in `Pic(X_T) / Pic(T)`. -/
+@[simp]
+lemma relativePicardPresheaf_mk_pullback_eq_one (T : (Over S)ᵒᵖ)
+    (a : LineBundleClass T.unop.left) :
+    (QuotientGroup.mk (LineBundleClass.pullback (pullback.fst T.unop.hom f) a) :
+      (relativePicardPresheaf f).obj T) = 1 :=
+  (QuotientGroup.eq_one_iff _).mpr ⟨a, LineBundleClass.pullbackHom_apply _ _⟩
+
+/-- The class of a line bundle pulled back from `T` is trivial in the relative Picard presheaf. -/
+@[simp]
+lemma relativePicardPresheaf_mk_pullback_obj_eq_one (T : (Over S)ᵒᵖ)
+    (N : InvertibleSheaf T.unop.left) :
+    (QuotientGroup.mk (LineBundleClass.mk
+      ((InvertibleSheaf.pullback (pullback.fst T.unop.hom f)).obj N)) :
+        (relativePicardPresheaf f).obj T) = 1 := by
+  rw [← LineBundleClass.pullback_mk, relativePicardPresheaf_mk_pullback_eq_one]
+
 /-- The relative Picard presheaf acts on the image of a line-bundle class on `X_T` by pulling it
 back along the induced morphism of base changes. -/
 @[simp]
