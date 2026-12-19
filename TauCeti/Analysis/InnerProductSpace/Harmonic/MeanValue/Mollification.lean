@@ -67,6 +67,8 @@ so their ball averages converge to those of `u`, and the inequality passes to th
   sub-mean-value property has nonnegative Laplacian.
 * `TauCeti.setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball`: **monotonicity of the
   ball means** of a function with the sub-mean-value property.
+* `TauCeti.setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le`: the ball means of a
+  function with the super-mean-value property decrease with the radius.
 
 ## References
 
@@ -225,5 +227,23 @@ theorem setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball (hU : IsOpen
     refine (hL1.const_mul (μ.real (ball y t))⁻¹).congr fun n ↦ ?_
     rw [setIntegral_congr_fun measurableSet_ball fun z hz ↦ hfu (hyt hz)]
   exact le_of_tendsto_of_tendsto' (hlim hrR) (hlim le_rfl) hmono
+
+/-- **The ball means of a function with the super-mean-value property decrease with the radius.**
+Let `u` be locally integrable on the open set `U`, with `⨍ z in ball x r, u z ∂μ ≤ u x` at almost
+every `x ∈ U` for every ball with `closedBall x r ⊆ U`. Then for every centre `y` and radii
+`0 < r ≤ R` with `closedBall y R ⊆ U`, the average of `u` over `ball y R` is at most its average
+over `ball y r`. This is `TauCeti.setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball`
+for `-u`. -/
+theorem setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le (hU : IsOpen U)
+    (hu : LocallyIntegrableOn u U μ)
+    (hsup : ∀ᵐ x ∂μ, x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U → ⨍ z in ball x r, u z ∂μ ≤ u x)
+    {y : E} {r R : ℝ} (hr : 0 < r) (hrR : r ≤ R) (hR : closedBall y R ⊆ U) :
+    ⨍ z in ball y R, u z ∂μ ≤ ⨍ z in ball y r, u z ∂μ := by
+  have hneg (s : Set E) : ⨍ z in s, -u z ∂μ = -⨍ z in s, u z ∂μ := by
+    simp only [setAverage_eq, integral_neg, smul_neg]
+  have h := setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball (u := fun z ↦ -u z) hU
+    hu.neg (hsup.mono fun x hx hxU r hr hsub ↦ by
+      simpa only [hneg, neg_le_neg_iff] using hx hxU r hr hsub) hr hrR hR
+  simpa only [hneg, neg_le_neg_iff] using h
 
 end TauCeti

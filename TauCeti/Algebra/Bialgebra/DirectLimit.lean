@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Colimit.DirectLimit
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Bialgebra.Hom.Basic
 public import TauCeti.Algebra.Coalgebra.DirectLimit
+import TauCeti.Algebra.Colimit.DirectLimit
 
 /-!
 # Directed colimits of bialgebras
@@ -129,6 +130,17 @@ theorem counit_mk (i : ι) (x : A i) :
   change counit (moduleDirectLimitLinearEquiv f ⟦⟨i, x⟩⟧) = _
   rw [moduleDirectLimitLinearEquiv_mk, Module.DirectLimit.counit_of]
 
+/-- The canonical map from a stage commutes with the comultiplications, as an equality of linear
+maps. -/
+theorem comul_comp_of (i : ι) :
+    comul ∘ₗ Module.of R ι A f i =
+      TensorProduct.map (Module.of R ι A f i) (Module.of R ι A f i) ∘ₗ comul :=
+  LinearMap.ext (comul_mk f i)
+
+/-- The canonical map from a stage commutes with the counits, as an equality of linear maps. -/
+theorem counit_comp_of (i : ι) : counit ∘ₗ Module.of R ι A f i = counit :=
+  LinearMap.ext (counit_mk f i)
+
 end Coalgebra
 
 /-- A directed colimit of bialgebras along bialgebra morphisms is a bialgebra. -/
@@ -146,7 +158,8 @@ noncomputable instance instBialgebra : Bialgebra R (DirectLimit A f) :=
         comul a * comul b) f (fun i x y ↦ by
       have h := map_mul (Algebra.TensorProduct.map (Algebra.of A f i) (Algebra.of A f i))
         (comul (R := R) x) (comul y)
-      rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map] at h
+      rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+        TauCeti.DirectLimit.Algebra.toLinearMap_of, TensorProduct.AlgebraTensorModule.map_eq] at h
       rw [mul_def, comul_mk, comul_mk, comul_mk, Bialgebra.comul_mul]
       exact h) a b)
 
@@ -160,9 +173,8 @@ noncomputable def of (i : ι) : A i →ₐc[R] DirectLimit A f :=
     (AlgHom.ext fun x ↦ by simp)
     (AlgHom.ext fun x ↦ by
       simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, Algebra.of_apply, comul_mk]
-      rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map]
-      -- `Module.of` and `(Algebra.of A f i).toLinearMap` are both `x ↦ ⟦⟨i, x⟩⟧`
-      rfl)
+      rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+        TauCeti.DirectLimit.Algebra.toLinearMap_of, TensorProduct.AlgebraTensorModule.map_eq])
 
 @[simp]
 theorem of_apply (i : ι) (x : A i) : of A f i x = ⟦⟨i, x⟩⟧ := (rfl)

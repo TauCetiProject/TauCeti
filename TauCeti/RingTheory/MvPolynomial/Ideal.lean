@@ -621,6 +621,38 @@ theorem C_mem_sup_ker_eval_iff (a : σ → R) (H : Ideal (MvPolynomial σ R)) (r
 
 end PointEvaluation
 
+/-- The linear projection retaining the monomials of total degree at least `n`. -/
+noncomputable def projectIdealOfVarsPow (A σ : Type*) [CommSemiring A] (n : ℕ) :
+    MvPolynomial σ A →ₗ[A] MvPolynomial σ A :=
+  (AddMonoidAlgebra.coeffLinearEquiv A).symm.toLinearMap ∘ₗ Submodule.subtype _ ∘ₗ
+    Finsupp.restrictDom A A {d : σ →₀ ℕ | n ≤ d.degree} ∘ₗ
+    (AddMonoidAlgebra.coeffLinearEquiv A).toLinearMap
+
+@[simp] theorem coeff_projectIdealOfVarsPow {A σ : Type*} [CommSemiring A] (n : ℕ)
+    (p : MvPolynomial σ A) (d : σ →₀ ℕ) :
+    (projectIdealOfVarsPow A σ n p).coeff d = if n ≤ d.degree then p.coeff d else 0 := by
+  have hcoeff (q : MvPolynomial σ A) : q.coeff d = AddMonoidAlgebra.coeffLinearEquiv A q d := by
+    rw [AddMonoidAlgebra.coeffLinearEquiv_apply]
+  rw [hcoeff, hcoeff p]
+  simp only [projectIdealOfVarsPow, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
+    Finsupp.filter_apply, Set.mem_ofPred_eq]
+
+theorem projectIdealOfVarsPow_mem {A σ : Type*} [CommSemiring A] (n : ℕ)
+    (p : MvPolynomial σ A) : projectIdealOfVarsPow A σ n p ∈ idealOfVars σ A ^ n := by
+  rw [mem_pow_idealOfVars_iff']
+  intro d hd
+  simp [coeff_projectIdealOfVarsPow, Nat.not_le.mpr hd]
+
+@[simp] theorem projectIdealOfVarsPow_eq_self {A σ : Type*} [CommSemiring A] {n : ℕ}
+    {p : MvPolynomial σ A} (hp : p ∈ idealOfVars σ A ^ n) :
+    projectIdealOfVarsPow A σ n p = p := by
+  ext d
+  rw [coeff_projectIdealOfVarsPow]
+  split_ifs with hd
+  · rfl
+  · exact ((mem_pow_idealOfVars_iff' n p).mp hp d (Nat.lt_of_not_ge hd)).symm
+
 end MvPolynomial
 
 namespace Ideal
