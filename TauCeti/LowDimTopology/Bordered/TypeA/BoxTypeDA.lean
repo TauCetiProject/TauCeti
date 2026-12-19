@@ -71,6 +71,10 @@ at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
 * `TauCeti.TypeDAStructure.typeABoxAct_apply`: the operations of `M ⊠ P` as sums over cuts.
 * `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`: the operations of `M ⊠ P` as
   a twisted differential along the block matrix.
+* `TauCeti.TypeDAStructure.twistedDifferential_blockMatrix_single_zero_apply` and
+  `TauCeti.TypeDAStructure.twistedDifferential_blockMatrix_single_apply_last`: its components at
+  the intermediate points `j` are the operations on the first `j` inputs, and those starting at `j`
+  are the operations on the last `n - j` inputs.
 * `TauCeti.TypeDAStructure.apply_blockMatrix_eq_zero_of_not_monotone`: a path along the block
   matrix with a decreasing step contributes nothing.
 * `TauCeti.TypeDAStructure.blockMatrix_mul_blockMatrix_apply_of_le`: products of block matrices
@@ -492,6 +496,42 @@ private theorem matrixAct_blockMatrix_single_apply_last {n k : ℕ} (a : Fin n �
     rw [h]
     exact Fin.ext (by simp [he_def])
 
+/-- The twisted differential along the block matrix is the sum of the operations of the matrix
+module over `0, …, n` along it, up to the arity from which the operations of `M` vanish. -/
+private theorem twistedDifferential_blockMatrix_eq_sum {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
+    {n : ℕ} (a : Fin n → A) :
+    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) =
+      ∑ k ∈ range K, ((Mm.matrix Y).matrix (Fin (n + 1))).act k fun _ => P.blockMatrix a :=
+  ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_eq_sum
+    fun k hk => by rw [matrix_matrix_act_eq_zero (Y := Y) Mm hK n hk, zero_apply]
+
+/-- **The operations of `M ⊠ P` on the first inputs.** Along the block matrix of `a₁, …, aₙ`, the
+component at `j` of the twisted differential, on a row vector `ψ` at `0`, is the operation
+`m_{j+1}(ψ, a₁, …, aⱼ)` of `M ⊠ P`: the paths from `0` to `j` only cut the first `j` inputs.
+For `j = n` this is `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`. -/
+theorem twistedDifferential_blockMatrix_single_zero_apply {K : ℕ}
+    (hK : ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ} (a : Fin n → A) (ψ : Y → M) (j : Fin (n + 1)) :
+    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) (Pi.single 0 ψ) j =
+      P.typeABoxAct Mm j (fun l => a ⟨l, by have := j.isLt; omega⟩) ψ := by
+  rw [P.typeABoxAct_eq_sum Mm hK, P.twistedDifferential_blockMatrix_eq_sum Mm hK]
+  simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
+    blockAct_apply, UngradedAInfinityRightModule.matrix_act,
+    P.matrixAct_blockMatrix_single_apply_castLE Mm a j]
+
+/-- **The operations of `M ⊠ P` on the last inputs.** Along the block matrix of `a₁, …, aₙ`, the
+component at `n` of the twisted differential, on a row vector `ψ` at `j`, is the operation
+`m_{n-j+1}(ψ, aⱼ₊₁, …, aₙ)` of `M ⊠ P`: the paths from `j` to `n` only cut the last `n - j`
+inputs. -/
+theorem twistedDifferential_blockMatrix_single_apply_last {K : ℕ}
+    (hK : ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ} (a : Fin n → A) (j : Fin (n + 1)) (ψ : Y → M) :
+    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) (Pi.single j ψ)
+        (Fin.last n) =
+      P.typeABoxAct Mm (n - j) (fun l => a ⟨j + l, by omega⟩) ψ := by
+  rw [P.typeABoxAct_eq_sum Mm hK, P.twistedDifferential_blockMatrix_eq_sum Mm hK]
+  simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
+    blockAct_apply, UngradedAInfinityRightModule.matrix_act,
+    P.matrixAct_blockMatrix_single_apply_last Mm a j]
+
 /-- **The composite terms of the `A∞` relations of `M ⊠ P`** are the component at `n` of the
 square of the twisted differential along the block matrix: composing `m_{i+1}` on `a₁, …, aᵢ`
 with `m_{n-i+1}` on `aᵢ₊₁, …, aₙ` is passing through `i` along the paths from `0` to `n`. -/
@@ -502,24 +542,14 @@ private theorem ungradedStasheffComp_typeABoxAct {K : ℕ} (hK : ∀ k, K ≤ k 
         (((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a)
           (Pi.single 0 ψ)) (Fin.last n) := by
   set D := ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a)
-  have hDsum : D = ∑ k ∈ range K, ((Mm.matrix Y).matrix (Fin (n + 1))).act k
-      fun _ => P.blockMatrix a :=
-    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_eq_sum
-      fun k hk => by rw [matrix_matrix_act_eq_zero (Y := Y) Mm hK n hk, zero_apply]
   -- The first operation ends at `j`, the second starts there.
   have hfirst (j : Fin (n + 1)) :
-      P.typeABoxAct Mm j (fun l => a ⟨l, by have := j.isLt; omega⟩) ψ = D (Pi.single 0 ψ) j := by
-    rw [P.typeABoxAct_eq_sum Mm hK, hDsum]
-    simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-      blockAct_apply, UngradedAInfinityRightModule.matrix_act,
-      P.matrixAct_blockMatrix_single_apply_castLE Mm a j]
+      P.typeABoxAct Mm j (fun l => a ⟨l, by have := j.isLt; omega⟩) ψ = D (Pi.single 0 ψ) j :=
+    (P.twistedDifferential_blockMatrix_single_zero_apply Mm hK a ψ j).symm
   have hsecond (j : Fin (n + 1)) (ψ' : Y → M) :
       P.typeABoxAct Mm (n - j) (fun l => a ⟨j + l, by omega⟩) ψ' =
-        D (Pi.single j ψ') (Fin.last n) := by
-    rw [P.typeABoxAct_eq_sum Mm hK, hDsum]
-    simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-      blockAct_apply, UngradedAInfinityRightModule.matrix_act,
-      P.matrixAct_blockMatrix_single_apply_last Mm a j]
+        D (Pi.single j ψ') (Fin.last n) :=
+    (P.twistedDifferential_blockMatrix_single_apply_last Mm hK a j ψ').symm
   rw [ungradedStasheffComp_def]
   simp only [hfirst, hsecond]
   rw [← Finset.sum_apply, ← map_sum, Finset.univ_sum_single]
