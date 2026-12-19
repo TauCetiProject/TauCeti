@@ -468,14 +468,13 @@ theorem tendsto_ofReal_nhdsGT_zero : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
     (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) :=
   Complex.continuous_ofReal.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
 
-/-- Positive real arguments approach zero through the punctured complex neighbourhood. -/
-theorem tendsto_ofReal_nhdsGT_zero_nhdsNE : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
-    (nhdsWithin 0 (Set.Ioi 0)) (nhdsWithin (0 : ℂ) {0}ᶜ) := by
-  apply tendsto_nhdsWithin_iff.mpr
-  refine ⟨tendsto_ofReal_nhdsGT_zero, ?_⟩
-  filter_upwards [self_mem_nhdsWithin] with x hx
-  simpa using (ne_of_gt hx : x ≠ 0)
-
+/-- Real arguments approaching `a` from above approach its complex image through a punctured
+neighborhood. -/
+theorem tendsto_ofReal_nhdsGT_nhdsNE (a : ℝ) :
+    Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
+      (nhdsWithin a (Set.Ioi a)) (nhdsWithin (a : ℂ) {(a : ℂ)}ᶜ) :=
+  continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
+    fun x hx ↦ by simpa using hx.ne'
 
 /-- The square of `1 + i`. -/
 theorem one_add_I_sq : (1 + I) ^ 2 = 2 * I := by

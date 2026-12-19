@@ -40,8 +40,8 @@ removable singularity theorem.
   valued in the upper half-plane.
 * `TauCeti.UpperHalfPlane.hasStrictDerivAt_invQParam`: strict derivative of the logarithmic
   coordinate on the slit plane.
-* `TauCeti.UpperHalfPlane.map_nhds_invQParam`: nonzero-width logarithmic coordinates map
-  neighborhoods onto neighborhoods.
+* `TauCeti.UpperHalfPlane.map_invQParam_nhds`: nonzero-width logarithmic coordinates map
+  slit-plane neighborhoods onto neighborhoods.
 * `TauCeti.UpperHalfPlane.exists_qParam_eq_iff`: the q-parameter takes exactly the values in the
   punctured unit disc on the upper half-plane.
 * `TauCeti.UpperHalfPlane.qParamPuncturedUnitDisc_eq_iff`: two lifts have the same q-parameter
@@ -275,7 +275,7 @@ theorem hasDerivAt_invQParam (w : ℝ) {q : ℂ} (hq : q ∈ Complex.slitPlane) 
   (hasStrictDerivAt_invQParam w hq).hasDerivAt
 
 /-- A nonzero-width logarithmic coordinate maps a slit-plane neighborhood onto a neighborhood. -/
-theorem map_nhds_invQParam (w : ℝ) (hw : w ≠ 0) {q : ℂ}
+theorem map_invQParam_nhds (w : ℝ) (hw : w ≠ 0) {q : ℂ}
     (hq : q ∈ Complex.slitPlane) :
     Filter.map (Function.Periodic.invQParam w) (𝓝 q) =
       𝓝 (Function.Periodic.invQParam w q) := by

@@ -54,27 +54,18 @@ theorem eventually_differentiableAt_normalizedDerivOfComplex_comp_ofComplex
     (F : ℍ → ℂ) {z : ℂ} (hz : 0 < z.im)
     (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (F ∘ ofComplex) w) :
     ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (normalizedDerivOfComplex F ∘ ofComplex) w := by
-  have hA : AnalyticAt ℂ (F ∘ ofComplex) z :=
-    (show DifferentiableOn ℂ (F ∘ ofComplex)
-      {w | DifferentiableAt ℂ (F ∘ ofComplex) w} from
-      fun w hw => hw.differentiableWithinAt).analyticAt hF
-  exact (analyticAt_normalizedDerivOfComplex_comp_ofComplex hz hA).eventually_analyticAt.mono
-    fun _ hw ↦ hw.differentiableAt
+  exact Complex.analyticAt_iff_eventually_differentiableAt.mp
+    (analyticAt_normalizedDerivOfComplex_comp_ofComplex hz
+      (Complex.analyticAt_iff_eventually_differentiableAt.mpr hF))
 
 /-- A Serre step preserves holomorphy on the same neighborhood, with no global hypothesis. -/
 theorem eventually_differentiableAt_serreDerivative_comp_ofComplex (k : ℂ) (F : ℍ → ℂ)
     {z : ℂ} (hz : 0 < z.im)
     (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (F ∘ ofComplex) w) :
     ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (serreDerivative k F ∘ ofComplex) w := by
-  have hD := eventually_differentiableAt_normalizedDerivOfComplex_comp_ofComplex F hz hF
-  filter_upwards [hD, hF, isOpen_upperHalfPlaneSet.mem_nhds hz] with w hwD hwF hwim
-  have hE := UpperHalfPlane.mdifferentiableAt_iff.mp
-    (_root_.E2_mdifferentiable (ofComplex w))
-  rw [ofComplex_apply_of_im_pos hwim] at hE
-  have h := hwD.sub ((hE.const_mul (k * 12⁻¹)).mul hwF)
-  convert h using 1
-  ext u
-  simp only [Function.comp_apply, serreDerivative_apply, Pi.sub_apply, Pi.mul_apply]
+  exact Complex.analyticAt_iff_eventually_differentiableAt.mp
+    (analyticAt_serreDerivative_comp_ofComplex k hz
+      (Complex.analyticAt_iff_eventually_differentiableAt.mpr hF))
 
 end TauCeti.SerreDerivative
 
