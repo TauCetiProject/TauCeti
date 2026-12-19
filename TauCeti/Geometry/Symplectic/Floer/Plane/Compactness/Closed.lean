@@ -98,6 +98,18 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
+omit [I.Boundaryless] [CompactSpace M] in
+/-- Each component `z ↦ K_z(w)` of the perturbation of a PSS plane given by a period-one `C³`
+Hamiltonian is `C³` jointly in the point of the plane and the target point, so its Hamiltonian
+vector field read in the chart at any point of `M` is `C²`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation (hω : ω.IsNondegenerate)
+    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w) (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
+    (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
+
 omit [I.Boundaryless] in
 /-- **The constants of a compact window of the plane.** Let `ω` be a nondegenerate two-form on a
 closed manifold `M`, let `K` be the perturbation of a PSS plane `p` given by a period-one `C¹`
@@ -186,13 +198,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have hHs₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
-  -- Each component `z ↦ K_z(w)` of the perturbation is `C³` jointly in `z` and the target point,
-  -- so its Hamiltonian vector field is `C²` in every chart.
-  have hK (w : ℂ) := contMDiff_uncurry_perturbation (p := p) hH hHs w
+  -- The Hamiltonian vector field of each component `z ↦ K_z(w)` is `C²` in every chart.
+  have hX (w : ℂ) (α : M) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation p hH hHs w α).mono
+      (prod_mono (subset_univ U) subset_rfl)
   obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
-    he he_inj hU hD hDU hJ
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ (hK 1).contMDiffAt)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ (hK Complex.I).contMDiffAt)
+    he he_inj hU hD hDU hJ (hX 1) (hX Complex.I)
     (fun z _ ↦ hJt z) hc hJc hLs hLt
   refine ⟨δ, hδ, fun Ω u a A hΩ hΩD hu hfl ha hA ↦ ?_⟩
   -- By the energy identity of a PSS plane, the energy density of each solution is integrable over

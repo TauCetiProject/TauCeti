@@ -95,18 +95,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Each component `z ↦ K_z(w)` of the perturbation of a PSS plane given by a period-one `C³`
-Hamiltonian is `C³` jointly in the point of the plane and the target point, so its Hamiltonian
-vector field read in the chart at any point of `M` is `C²`. -/
-theorem contDiffOn_hamiltonianVectorFieldInChartAt_perturbation (hω : ω.IsNondegenerate)
-    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
-    (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
-      fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x w) (univ ×ˢ (extChartAt I α).target) :=
-  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
-    (fun _ _ _ ↦ (contMDiff_uncurry_perturbation (p := p) hH hHs w).contMDiffAt) α
-
 /-- **PSS planes in a closed manifold converge in `C¹` off finitely many bubbling points, to a PSS
 plane.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed symplectic
 manifold, let `K` be the perturbation of a PSS plane `p` with end sign `ε` given by a period-one
@@ -168,7 +156,8 @@ theorem
             (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
               (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v
               y).toLinearMap := by
-  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_perturbation hω p hH hHs w α
+  have hX (w : ℂ) (α : M) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation p hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPlanePerturbation_univ
       hω p hH hHs hB hJ hJt hJe he he_inj
@@ -266,7 +255,8 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v y) +
             ∑ z ∈ Z, m z ≤ A + B := by
-  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_perturbation hω p hH hHs w α
+  have hX (w : ℂ) (α : M) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation p hH hHs w α
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_pssPlanePerturbation_univ
       hω p hH hHs hB hJ hJt hJe he he_inj
