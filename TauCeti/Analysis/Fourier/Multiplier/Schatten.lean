@@ -31,8 +31,8 @@ the *completely bounded norm* `‖T_m‖_{cb,p}` is the supremum of the level no
 of Fourier–Schur transference.
 
 At level one the Schatten norm of a `1 × 1` matrix is the modulus of its entry
-(`TauCeti.lpSchattenNorm_eq_eLpNorm`), and for `1 ≤ p < ∞` the level-one norm is the scalar
-Fourier multiplier norm of `m` on Bochner `Lᵖ(V; ℂ)`
+(`TauCeti.lpSchattenNorm_fin_one_eq_eLpNorm`), and for `1 ≤ p < ∞` the level-one norm is the
+scalar Fourier multiplier norm of `m` on Bochner `Lᵖ(V; ℂ)`
 (`TauCeti.fourierMultiplierLevelNorm_one_eq_fourierMultiplierNorm`). The proof passes through the
 comparison of `L²` multipliers with Bochner multiplier bounds on Hilbert-space fibres
 (`TauCeti.fourierMultiplierNorm_smul_id_eq_iSup`), applied to the fibre of `1 × 1` matrices.
@@ -103,7 +103,8 @@ theorem fourierMultiplierCbNorm_def (m : Lp ℂ ∞ (volume : Measure V)) :
   (rfl)
 
 /-- Each level norm is at most the completely bounded norm. -/
-theorem fourierMultiplierLevelNorm_le_cbNorm (k : ℕ) (m : Lp ℂ ∞ (volume : Measure V)) :
+theorem fourierMultiplierLevelNorm_le_fourierMultiplierCbNorm (k : ℕ)
+    (m : Lp ℂ ∞ (volume : Measure V)) :
     fourierMultiplierLevelNorm p k m ≤ fourierMultiplierCbNorm p m :=
   le_iSup (fun k ↦ fourierMultiplierLevelNorm p k m) k
 
@@ -114,7 +115,9 @@ theorem fourierMultiplierCbNorm_le_iff {m : Lp ℂ ∞ (volume : Measure V)} {C 
 
 /-- At level one the `Lᵖ(S_p^1)` norm is the `Lᵖ` norm for the Frobenius norm, which is the
 modulus of the single entry. -/
-theorem lpSchattenNorm_eq_eLpNorm (f : Lp (Matrix (Fin 1) (Fin 1) ℂ) 2 (volume : Measure V)) :
+@[simp]
+theorem lpSchattenNorm_fin_one_eq_eLpNorm
+    (f : Lp (Matrix (Fin 1) (Fin 1) ℂ) 2 (volume : Measure V)) :
     lpSchattenNorm p f = eLpNorm f p volume := by
   have hE : Module.finrank ℂ (EuclideanSpace ℂ (Fin 1)) = 1 := by simp
   have h (a : Matrix (Fin 1) (Fin 1) ℂ) : UnitarilyInvariantSeminorm.schatten ℂ
@@ -137,7 +140,7 @@ theorem fourierMultiplierLevelNorm_one_eq_fourierMultiplierNorm (hp : p ≠ ∞)
     { Matrix.uniqueLinearEquiv with norm_map' := fun a ↦ by simp }
   rw [fourierMultiplierLevelNorm_def, fourierMultiplierNorm_smul_id_congr e,
     fourierMultiplierNorm_smul_id_eq_iSup hp]
-  simp only [lpSchattenNorm_eq_eLpNorm]
+  simp only [lpSchattenNorm_fin_one_eq_eLpNorm]
   -- The two sides differ only in the instance path of the topology on matrices: the product
   -- topology and the Frobenius one, which `Matrix.frobeniusNormedAddCommGroup` keeps
   -- definitionally equal by construction.
