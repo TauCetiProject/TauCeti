@@ -14,9 +14,8 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 # Exceptional pairs under change of width or modulus
 
 At a fixed modulus `q`, `IsExceptionalPair.mono_width` widens the window because
-`Real.log q` is nonnegative, `IsExceptionalPair.one_sub_mul_log_lt` rewrites the cutoff as
-`(1 - β) * log q < c`, and `IsExceptionalPair.cutoff_lt_of_le_cube` transfers a width-`c` pair
-to any scale `1 < X ≤ q ^ 3` at tripled width `c₁ ≥ 3 * c`.
+`Real.log q` is nonnegative, and `IsExceptionalPair.cutoff_lt_of_le_cube` transfers a width-`c`
+pair to any scale `1 < X ≤ q ^ 3` at tripled width `c₁ ≥ 3 * c`.
 
 When a progression is refined from modulus `m` to a multiple `M`, a real zero at level `m`
 lying in the narrower exceptional window at level `M` must give an exceptional pair at `M`
@@ -74,13 +73,6 @@ theorem IsExceptionalPair.pos {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ 
   have hdiv : c / log (q : ℝ) ≤ 1 := (div_le_iff₀ (h.width_pos.trans_le hc)).mpr (by simpa)
   linarith [h.cutoff_lt]
 
-/-- Every `c`-exceptional pair `(χ, β)` at level `q` satisfies `(1 - β) * log q < c`. -/
-theorem IsExceptionalPair.one_sub_mul_log_lt {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
-    {c β : ℝ} (h : χ.IsExceptionalPair c β) : (1 - β) * log (q : ℝ) < c := by
-  have hq : (3 : ℝ) ≤ q := by exact_mod_cast three_le_level_of_ne_one h.ne_one
-  have hlog : 0 < log (q : ℝ) := log_pos (by linarith)
-  exact (lt_div_iff₀ hlog).mp (by linarith [h.cutoff_lt])
-
 /-- At width `c ≤ c₁ / 3`, a `c`-exceptional pair at level `q` lies strictly above `1 - c₁ / log X`
 for every `X` with `1 < X ≤ q ^ 3`. -/
 theorem IsExceptionalPair.cutoff_lt_of_le_cube {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
@@ -92,7 +84,7 @@ theorem IsExceptionalPair.cutoff_lt_of_le_cube {q : ℕ} [NeZero q] {χ : Dirich
   have hc₁ : 0 < c₁ := by linarith [h.width_pos]
   have hlog_le : log X ≤ 3 * log (q : ℝ) := by
     calc log X ≤ log ((q : ℝ) ^ 3) := log_le_log (by linarith) hX
-      _ = 3 * log (q : ℝ) := by rw [log_pow]; norm_num
+      _ = 3 * log (q : ℝ) := by rw [log_pow, Nat.cast_ofNat]
   have hdiv : c / log (q : ℝ) ≤ c₁ / log X :=
     calc c / log (q : ℝ)
         ≤ (c₁ / 3) / log (q : ℝ) := div_le_div_of_nonneg_right hc hlogq.le

@@ -5,115 +5,51 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
-public import TauCeti.NumberTheory.LFunctions.Dirichlet.Basic
-public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Modulus.Refinement
-public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Realization
-import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.DerivBound
-import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionFree
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.LandauPage
-import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Modulus.Split
-import TauCeti.NumberTheory.LSeries.Quadratic.LandauSiegel
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
-# Exceptional real zeros, conductor repulsion, and uniform quadratic zero gaps
+# Exceptional conductors and their repulsion
 
 For a width parameter `c`, `DirichletCharacter.IsExceptionalPair χ c β` records a real zero `β` of
 a nonprincipal quadratic character `χ` of level `N` lying in `(1 - c / log N, 1)`. A natural
-number `N` is a `c`-exceptional conductor (`TauCeti.IsExceptionalConductor c N`) when some
-primitive character of conductor `N` forms a `c`-exceptional pair `(χ, β)`.
+number `N` is a `c`-exceptional conductor (`TauCeti.IsExceptionalConductor c N`) when `N` is
+nonzero and some primitive character of conductor `N` forms a `c`-exceptional pair `(χ, β)`.
 
-This file develops four families of results on top of `DirichletCharacter.IsExceptionalPair`:
+Exceptional conductors are characterized by `TauCeti.isExceptionalConductor_iff`, are monotone in
+`c`, require `3 ≤ N` and `0 < c`, and are unconditionally empty for `c ≤ c_LS`, because
+`DirichletCharacter.IsExceptionalPair` is empty at every nonzero level there
+(`TauCeti.LFunctions.exists_pos_forall_not_isExceptionalPair`).
 
-* **Analytic-conductor comparison and completion simplicity**: at width `c ≤ c₁ / 3`, any
-  `c`-exceptional pair at level `N` clears the cutoff `1 - c₁ / log X` for every `1 < X ≤ N ^ 3`
-  (`DirichletCharacter.IsExceptionalPair.cutoff_lt_of_le_cube`), and in particular the
-  analytic-conductor cutoff `1 - c₁ / log Q_an(χ, 0)` for primitive `χ`
-  (`DirichletCharacter.IsExceptionalPair.analyticConductorAt_zero_cutoff_lt`). Below the absolute
-  width `c₀ ≤ log 3 / 2` supplied by `TauCeti.LFunctions.exists_exceptionalPair_split`, every
-  primitive `c`-exceptional pair is a simple zero of the entire completion
-  `(dirichletData χ hprim).entireCompletion`.
-* **Exceptional conductors and unconditional emptiness**: `TauCeti.IsExceptionalConductor` is
-  characterized by `TauCeti.isExceptionalConductor_iff`, is monotone in `c`, requires `3 ≤ N` and
-  `0 < c`, and is unconditionally empty for `c ≤ c_LS` by
-  `TauCeti.exists_pos_le_one_sub_mul_log_of_LFunction_eq_zero` (together with emptiness of
-  `DirichletCharacter.IsExceptionalPair` at every nonzero level).
-* **Repulsion of exceptional conductors**: from the Landau–Page two-real-zero inequality
-  (`TauCeti.LFunctions.exists_min_lt_one_sub_div_log_of_real_zeros`), any two distinct
-  `c`-exceptional conductors `N₁ < N₂` at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂`
-  (`TauCeti.sq_lt_of_isExceptionalConductor_of_two_real_zero` and
-  `TauCeti.exists_pos_sq_lt_of_isExceptionalConductor`).
-* **Uniform fundamental-discriminant real-zero gaps**: specializing
-  `TauCeti.exists_pos_le_one_sub_mul_log_of_LFunction_eq_zero` and
-  `TauCeti.LFunctions.exists_pos_mul_rpow_neg_le_one_sub_of_LFunction_eq_zero` to
-  `fundamentalDiscriminantCharCast` (together with `TauCeti.riemannZeta_lt_zero` and
-  `riemannZeta_ne_zero_of_one_le_re` at `D = 1`) yields uniform `c / log |D| ≤ 1 - β` and
-  `c_ε |D| ^ (-ε) ≤ 1 - β` separation for every fundamental discriminant `D`.
+From the Landau–Page two-real-zero inequality
+(`TauCeti.LFunctions.exists_min_lt_one_sub_div_log_of_real_zeros`), any two `c`-exceptional
+conductors `N₁ < N₂` at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂`.
 
 ## Main results
 
-* `DirichletCharacter.IsExceptionalPair.analyticConductorAt_zero_cutoff_lt`: analytic-conductor
-  cutoff comparison for primitive `c`-exceptional pairs.
 * `TauCeti.IsExceptionalConductor`, `TauCeti.isExceptionalConductor_iff`, and
   `DirichletCharacter.IsExceptionalPair.isExceptionalConductor`: the `c`-exceptional conductor
   predicate and its introduction/characterization API.
-* `TauCeti.exists_pos_analyticOrderAt_dirichletData_entireCompletion_eq_one`: simplicity of
-  primitive `c`-exceptional zeros for the entire completion below an absolute width
-  `c₀ ≤ log 3 / 2`.
-* `TauCeti.exists_pos_not_isExceptionalPair` and
-  `TauCeti.exists_pos_not_isExceptionalConductor`: unconditional emptiness below the Landau–Siegel
-  exclusion constant.
+* `TauCeti.exists_pos_not_isExceptionalConductor`: unconditional emptiness of exceptional
+  conductors below the Landau–Siegel exclusion constant.
 * `TauCeti.sq_lt_of_isExceptionalConductor_of_two_real_zero` and
   `TauCeti.exists_pos_sq_lt_of_isExceptionalConductor`: Landau–Page repulsion `N₁ ^ 2 < N₂` of
-  distinct exceptional conductors.
-* `TauCeti.exists_pos_div_log_le_one_sub_of_fundamentalDiscriminantCharCast_LFunction_eq_zero` and
-  `TauCeti.exists_pos_mul_rpow_neg_le_one_sub_of_fundamentalDiscriminantCharCast_LFunction_eq_zero`:
-  uniform logarithmic and `|D| ^ (-ε)` separation of real zeros of fundamental-discriminant
-  `L`-functions.
+  exceptional conductors.
 
 ## References
 
 * M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
-  sums*, Proposition 7.1(i), especially (23).
+  sums*, Ann. of Math. (2) 191 (2020), 355–392, §7, Proposition 7.1, (23)–(24), and the repulsion
+  (25), pp. 373–374.
 * OpenAI, *Uniform exclusion of Landau–Siegel zeros*, OpenAI mathematics release of
   1 October 2026, Theorem 1.
 -/
 
 public section
-
-open Complex Real
-
-namespace DirichletCharacter.IsExceptionalPair
-
-open TauCeti.LFunctions
-
-/-! ### Analytic-conductor comparison for exceptional pairs -/
-
-/-- At width `c ≤ c₁ / 3`, a primitive `c`-exceptional pair lies strictly above the
-analytic-conductor cutoff `1 - c₁ / log Q_an(χ, 0)`. -/
-theorem analyticConductorAt_zero_cutoff_lt {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
-    {c c₁ β : ℝ} (h : χ.IsExceptionalPair c β) (hprim : χ.IsPrimitive) (hc : c ≤ c₁ / 3) :
-    1 - c₁ / Real.log ((dirichletData χ hprim).analyticConductorAt 0) < β := by
-  have hN3 : (3 : ℝ) ≤ N := by exact_mod_cast three_le_level_of_ne_one h.ne_one
-  have hQ_gt : 1 < (dirichletData χ hprim).analyticConductorAt 0 := by
-    have hdeg := (dirichletData χ hprim).conductor_mul_three_pow_degree_le 0
-    simp only [dirichletData_conductor, dirichletData_degree, PNat.mk_coe, pow_one] at hdeg
-    linarith
-  have hQ_le : (dirichletData χ hprim).analyticConductorAt 0 ≤ (N : ℝ) ^ 3 :=
-    calc (dirichletData χ hprim).analyticConductorAt 0
-        ≤ 4 * (N : ℝ) := dirichletData_analyticConductorAt_zero_le χ hprim
-      _ ≤ (N : ℝ) ^ 2 * N := by nlinarith
-      _ = (N : ℝ) ^ 3 := by ring
-  exact h.cutoff_lt_of_le_cube hc hQ_gt hQ_le
-
-end DirichletCharacter.IsExceptionalPair
 
 namespace TauCeti
 
@@ -121,21 +57,22 @@ open _root_.DirichletCharacter LFunctions
 
 /-! ### Exceptional conductors -/
 
-/-- A natural number `N` is a `c`-exceptional conductor if some primitive nonprincipal quadratic
-Dirichlet character of conductor `N` forms a `c`-exceptional pair `(χ, β)`. -/
+/-- A natural number `N` is a `c`-exceptional conductor if `N` is nonzero and some primitive
+nonprincipal quadratic Dirichlet character of conductor `N` forms a `c`-exceptional pair
+`(χ, β)`. -/
 def IsExceptionalConductor (c : ℝ) (N : ℕ) : Prop :=
   ∃ (_ : NeZero N) (χ : DirichletCharacter ℂ N) (β : ℝ),
     χ.IsPrimitive ∧ χ.IsExceptionalPair c β
 
-/-- Characterization of `IsExceptionalConductor` as existence of a primitive `c`-exceptional pair
-at conductor `N`. -/
+/-- A natural number `N` is a `c`-exceptional conductor if and only if `N` is nonzero and some
+primitive Dirichlet character modulo `N` forms a `c`-exceptional pair. -/
 theorem isExceptionalConductor_iff {c : ℝ} {N : ℕ} :
     IsExceptionalConductor c N ↔
       ∃ (_ : NeZero N) (χ : DirichletCharacter ℂ N) (β : ℝ),
         χ.IsPrimitive ∧ χ.IsExceptionalPair c β :=
   (Iff.rfl)
 
-/-- A primitive `c`-exceptional pair at level `N` witnesses that `N` is a `c`-exceptional
+/-- A primitive `c`-exceptional pair at nonzero level `N` witnesses that `N` is a `c`-exceptional
 conductor. -/
 theorem _root_.DirichletCharacter.IsExceptionalPair.isExceptionalConductor {N : ℕ} [NeZero N]
     {χ : DirichletCharacter ℂ N} {c β : ℝ} (h : χ.IsExceptionalPair c β)
@@ -145,7 +82,8 @@ theorem _root_.DirichletCharacter.IsExceptionalPair.isExceptionalConductor {N : 
 
 namespace IsExceptionalConductor
 
-/-- Monotonicity of exceptional conductors in the width parameter `c`. -/
+/-- If `N` is a `c`-exceptional conductor and `c ≤ c'`, then `N` is a `c'`-exceptional
+conductor. -/
 theorem mono_width {c c' : ℝ} {N : ℕ} (h : IsExceptionalConductor c N) (hc : c ≤ c') :
     IsExceptionalConductor c' N := by
   obtain ⟨hN, χ, β, hprim, hβ⟩ := h
@@ -156,57 +94,26 @@ theorem three_le {c : ℝ} {N : ℕ} (h : IsExceptionalConductor c N) : 3 ≤ N 
   obtain ⟨_, _, _, _, hβ⟩ := h
   exact three_le_level_of_ne_one hβ.ne_one
 
-/-- A `c`-exceptional conductor can exist only at positive width `c > 0`. -/
+/-- Every `c`-exceptional conductor has positive width `0 < c`. -/
 theorem width_pos {c : ℝ} {N : ℕ} (h : IsExceptionalConductor c N) : 0 < c := by
   obtain ⟨_, _, _, _, hβ⟩ := h
   exact hβ.width_pos
 
 end IsExceptionalConductor
 
-/-- Integers at most `2` are never `c`-exceptional conductors. -/
+/-- No natural number `N ≤ 2` is a `c`-exceptional conductor. -/
 theorem not_isExceptionalConductor_of_le_two {c : ℝ} {N : ℕ} (hN : N ≤ 2) :
     ¬ IsExceptionalConductor c N :=
   fun h ↦ by have := h.three_le; omega
 
-/-! ### Simplicity of the entire completion -/
-
-/-- There is an absolute constant `c₀` with `0 < c₀ ≤ log 3 / 2` such that for every `c ≤ c₀`,
-every primitive `c`-exceptional pair `(χ, β)` is a simple zero of the entire completion
-`(dirichletData χ hprim).entireCompletion`. -/
-theorem exists_pos_analyticOrderAt_dirichletData_entireCompletion_eq_one :
-    ∃ c₀ : ℝ, 0 < c₀ ∧ c₀ ≤ Real.log 3 / 2 ∧
-      ∀ {c : ℝ}, c ≤ c₀ → ∀ {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
-        (hprim : χ.IsPrimitive) {β : ℝ}, χ.IsExceptionalPair c β →
-        analyticOrderAt (dirichletData χ hprim).entireCompletion (β : ℂ) = 1 := by
-  obtain ⟨c₀, hc₀, hc₀_log3, hsplit⟩ := exists_exceptionalPair_split
-  refine ⟨c₀, hc₀, hc₀_log3, fun {c} hc {N} _ {χ} hprim {β} h ↦ ?_⟩
-  obtain ⟨e, he, hprop, -⟩ := hsplit N
-  obtain ⟨⟨hhalf, -⟩, hnat⟩ := hprop χ β ((he χ β).mpr (h.mono_width hc))
-  rw [analyticOrderAt_dirichletData_entireCompletion_eq_LFunction χ hprim
-    (by simp only [ofReal_re]; linarith),
-    ← Nat.cast_analyticOrderNatAt (χ.analyticOrderAt_LFunction_ne_top (β : ℂ)), hnat, Nat.cast_one]
-
 /-! ### Unconditional emptiness from uniform Landau–Siegel exclusion -/
 
-/-- **Unconditional emptiness of the `c`-exceptional pair predicate.** There is an absolute
-constant `c_LS > 0` such that no Dirichlet character of any nonzero level has a `c`-exceptional
-pair for any `c ≤ c_LS`. -/
-theorem exists_pos_not_isExceptionalPair :
-    ∃ c_LS : ℝ, 0 < c_LS ∧ ∀ {c : ℝ}, c ≤ c_LS →
-      ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (β : ℝ),
-        ¬ χ.IsExceptionalPair c β := by
-  obtain ⟨c_LS, hc_LS, hexcl⟩ := exists_pos_le_one_sub_mul_log_of_LFunction_eq_zero
-  exact ⟨c_LS, hc_LS, fun hc N _ χ β h ↦ not_lt_of_ge
-    (hc.trans (hexcl N χ (MulChar.isQuadratic_iff_sq_eq_one.mpr h.sq_eq_one)
-      h.ne_one β h.LFunction_eq_zero))
-    h.one_sub_mul_log_lt⟩
-
 /-- **Unconditional emptiness of exceptional conductors.** There is an absolute constant
-`c_LS > 0` such that no natural number is a `c`-exceptional conductor for any `c ≤ c_LS`. -/
+`c_LS > 0` such that for every `c ≤ c_LS`, no natural number is a `c`-exceptional conductor. -/
 theorem exists_pos_not_isExceptionalConductor :
     ∃ c_LS : ℝ, 0 < c_LS ∧ ∀ {c : ℝ}, c ≤ c_LS → ∀ N : ℕ, ¬ IsExceptionalConductor c N := by
-  obtain ⟨c_LS, hc_LS, hno⟩ := exists_pos_not_isExceptionalPair
-  exact ⟨c_LS, hc_LS, fun hc N ⟨_, χ, β, _, hβ⟩ ↦ hno hc N χ β hβ⟩
+  obtain ⟨c_LS, hc_LS, hno⟩ := exists_pos_forall_not_isExceptionalPair
+  exact ⟨c_LS, hc_LS, fun hc N ⟨_, χ, β, _, hβ⟩ ↦ hno _ hc N χ β hβ⟩
 
 /-! ### Repulsion of exceptional conductors -/
 
@@ -252,7 +159,7 @@ theorem sq_lt_of_isExceptionalConductor_of_two_real_zero {c₀ c : ℝ} {N₁ N�
   exact not_lt_of_ge (lt_min hcut₁ hcut₂).le hmin
 
 /-- **Repulsion of exceptional conductors.** There is an absolute constant `c_star > 0` such that
-at every width `c ≤ c_star`, any two distinct `c`-exceptional conductors `N₁ < N₂` satisfy
+at every width `c ≤ c_star`, any two `c`-exceptional conductors `N₁ < N₂` satisfy
 `N₁ ^ 2 < N₂`. -/
 theorem exists_pos_sq_lt_of_isExceptionalConductor :
     ∃ c_star : ℝ, 0 < c_star ∧ ∀ {c : ℝ}, c ≤ c_star →
@@ -261,54 +168,5 @@ theorem exists_pos_sq_lt_of_isExceptionalConductor :
   obtain ⟨c₀, hc₀, htwo⟩ := exists_min_lt_one_sub_div_log_of_real_zeros
   exact ⟨c₀ / 3, by positivity, fun {_} hc {_ _} h₁ h₂ hN ↦
     sq_lt_of_isExceptionalConductor_of_two_real_zero htwo hc h₁ h₂ hN⟩
-
-/-! ### Uniform fundamental-discriminant real-zero separation -/
-
-/-- **Uniform logarithmic zero gap for fundamental-discriminant characters.** There is an absolute
-constant `c > 0` such that for every fundamental discriminant `D`, every real zero `β` of
-`L(s, χ_D)` satisfies `c / log |D| ≤ 1 - β` (holding at `D = 1` via `log 1 = 0`). -/
-theorem exists_pos_div_log_le_one_sub_of_fundamentalDiscriminantCharCast_LFunction_eq_zero :
-    ∃ c : ℝ, 0 < c ∧ ∀ (D : ℤ) [NeZero D.natAbs] (hD : Int.IsFundamentalDiscr D) (β : ℝ),
-      (Multiquadratic.fundamentalDiscriminantCharCast ℂ D hD).LFunction β = 0 →
-        c / Real.log |(D : ℝ)| ≤ 1 - β := by
-  obtain ⟨c, hc, hexcl⟩ := exists_pos_le_one_sub_mul_log_of_LFunction_eq_zero
-  refine ⟨c, hc, fun D _ hD β hzero ↦ ?_⟩
-  rcases eq_or_ne D 1 with rfl | hD1
-  · simp only [Int.cast_one, abs_one, Real.log_one, div_zero]
-    by_contra! hβ
-    have hζ : riemannZeta (β : ℂ) = 0 := by
-      simpa only [DirichletCharacter.LFunction_modOne_eq] using hzero
-    exact riemannZeta_ne_zero_of_one_le_re (by simp only [ofReal_re]; linarith) hζ
-  · have hne : Multiquadratic.fundamentalDiscriminantCharCast ℂ D hD ≠ 1 := by simp [hD1]
-    have hlog : 0 < Real.log (D.natAbs : ℝ) := zero_lt_one.trans (one_lt_log_level_of_ne_one hne)
-    have h := (div_le_iff₀ hlog).mpr
-      (hexcl D.natAbs (Multiquadratic.fundamentalDiscriminantCharCast ℂ D hD)
-        (Multiquadratic.fundamentalDiscriminantCharCast_isQuadratic hD) hne β hzero)
-    rwa [Nat.cast_natAbs, Int.cast_abs] at h
-
-/-- **Uniform `|D| ^ (-ε)` real-zero gap for fundamental-discriminant characters.** For every
-`ε > 0`, there is a constant `c_ε > 0` such that for every fundamental discriminant `D`, every real
-zero `β` of `L(s, χ_D)` satisfies `c_ε |D| ^ (-ε) ≤ 1 - β`. -/
-theorem exists_pos_mul_rpow_neg_le_one_sub_of_fundamentalDiscriminantCharCast_LFunction_eq_zero
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ c : ℝ, 0 < c ∧ ∀ (D : ℤ) [NeZero D.natAbs] (hD : Int.IsFundamentalDiscr D) (β : ℝ),
-      (Multiquadratic.fundamentalDiscriminantCharCast ℂ D hD).LFunction β = 0 →
-        c * |(D : ℝ)| ^ (-ε) ≤ 1 - β := by
-  obtain ⟨c, hc, hgap⟩ := exists_pos_mul_rpow_neg_le_one_sub_of_LFunction_eq_zero hε
-  refine ⟨min c 1, lt_min hc one_pos, fun D _ hD β hzero ↦ ?_⟩
-  rcases eq_or_ne D 1 with rfl | hD1
-  · simp only [Int.cast_one, abs_one, Real.one_rpow, mul_one]
-    have hζ : riemannZeta (β : ℂ) = 0 := by
-      simpa only [DirichletCharacter.LFunction_modOne_eq] using hzero
-    have hβ : β ≤ 0 := by
-      by_contra! hβ0
-      rcases lt_or_ge β 1 with hβ1 | hβ1
-      · open scoped ComplexOrder in exact (riemannZeta_lt_zero hβ0 hβ1).ne hζ
-      · exact riemannZeta_ne_zero_of_one_le_re (by simp only [ofReal_re]; exact hβ1) hζ
-    exact (min_le_right _ _).trans (by linarith)
-  · have h := hgap D.natAbs (Multiquadratic.fundamentalDiscriminantCharCast ℂ D hD)
-      (by simp [hD1]) β hzero
-    rw [Nat.cast_natAbs, Int.cast_abs] at h
-    exact (mul_le_mul_of_nonneg_right (min_le_left _ _) (by positivity)).trans h
 
 end TauCeti

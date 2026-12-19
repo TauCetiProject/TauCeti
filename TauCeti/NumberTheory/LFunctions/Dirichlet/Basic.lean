@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.Nonvanishing
-public import TauCeti.NumberTheory.LFunctions.Data.AnalyticConductor.Basic
 public import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
@@ -20,8 +19,7 @@ gamma factor but not the conductor factor. The gamma shift is zero for an even c
 one for an odd character. Only conductor one has poles, at zero and one; its card is exactly
 `riemannZetaData`, including the coefficient at zero.
 
-Dirichlet agreement, meromorphic continuation, the functional equation, analytic-conductor bounds
-at `s = 0` (`Q_an(χ, 0) ≤ 4 N` and `log Q_an(χ, 0) ≤ 3 log N` for `N ≥ 2`), and average absolute
+Dirichlet agreement, meromorphic continuation, the functional equation and average absolute
 coefficient growth hold. The functional equation uses the conjugate card,
 so non-real characters are not implicitly identified with their inverses. The analytic functions
 and Gauss-sum root number come from Mathlib's Dirichlet continuation, by David Loeffler and
@@ -107,31 +105,6 @@ theorem dirichletData_polarOrder_eq_zero (hne : χ ≠ 1) :
 @[simp]
 theorem dirichletData_degree : (dirichletData χ hχ).degree = 1 := by
   simp [AnalyticLFunctionData.degree_def]
-
-/-- At `s = 0`, the analytic conductor of a primitive Dirichlet character of conductor `N` is at
-most `4 N` (its archimedean factor at `0` is `3` for even characters and `4` for odd ones). -/
-theorem dirichletData_analyticConductorAt_zero_le :
-    (dirichletData χ hχ).analyticConductorAt 0 ≤ 4 * (N : ℝ) := by
-  classical
-  simp only [AnalyticLFunctionData.analyticConductorAt_def, dirichletData_conductor,
-    dirichletData_gammaR, dirichletData_gammaC, Multiset.map_singleton, Multiset.prod_singleton,
-    Multiset.map_zero, Multiset.prod_zero, mul_one, PNat.mk_coe, zero_add]
-  split_ifs <;> simp only [norm_zero, norm_one] <;> linarith [Nat.cast_nonneg (α := ℝ) N]
-
-/-- For a primitive Dirichlet character of conductor `N ≥ 2`, the logarithm of its analytic
-conductor at `0` satisfies `log Q_an(χ, 0) ≤ 3 log N`. -/
-theorem log_dirichletData_analyticConductorAt_zero_le_three_mul_log (hN : 2 ≤ N) :
-    Real.log ((dirichletData χ hχ).analyticConductorAt 0) ≤ 3 * Real.log (N : ℝ) := by
-  have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
-  have h4N : (4 : ℝ) * N ≤ (N : ℝ) ^ 3 :=
-    calc (4 : ℝ) * N ≤ (N : ℝ) ^ 2 * N := by nlinarith
-      _ = (N : ℝ) ^ 3 := by ring
-  have hpos : 0 < (dirichletData χ hχ).analyticConductorAt 0 :=
-    (dirichletData χ hχ).analyticConductorAt_pos 0
-  calc Real.log ((dirichletData χ hχ).analyticConductorAt 0)
-      ≤ Real.log ((N : ℝ) ^ 3) :=
-        Real.log_le_log hpos ((dirichletData_analyticConductorAt_zero_le χ hχ).trans h4N)
-    _ = 3 * Real.log (N : ℝ) := by rw [Real.log_pow]; norm_num
 
 @[simp]
 theorem dirichletData_gammaFactor (s : ℂ) :
