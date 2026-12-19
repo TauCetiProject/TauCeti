@@ -29,8 +29,6 @@ A finite connected cubic `s`-arc-transitive simple graph has `s ≤ 5`.
   2001, Theorem 4.3.3, p. 64.
 -/
 
-public section
-
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
@@ -56,11 +54,11 @@ private def segStab (k : ℤ) (d : ℕ) : Subgroup (G ≃g G) where
   one_mem' _ := rfl
   inv_mem' {φ} hφ i := by
     change φ⁻¹ (D.x (k + i)) = D.x (k + i)
-    exact (φ.apply_eq_iff_eq_symm_apply.1 (hφ i)).symm
+    exact (φ.eq_symm_apply.2 (hφ i)).symm
 
 private theorem segStab_eq_sArcStabilizer (k : ℤ) (d : ℕ) (hd : d ≤ s) :
     D.segStab k d = G.sArcStabilizer (D.arc k d hd) := by
-  ext φ; simp [segStab, arc, mem_sArcStabilizer]
+  exact Subgroup.ext fun φ => by simp [segStab, arc, mem_sArcStabilizer]
 
 private theorem mem_segStab_iff {k : ℤ} {d : ℕ} {φ : G ≃g G} :
     φ ∈ D.segStab k d ↔ ∀ j : ℤ, k ≤ j → j ≤ k + d → φ (D.x j) = D.x j := by
@@ -90,7 +88,7 @@ private theorem zpow_h_apply (n k : ℤ) : (D.h ^ n) (D.x k) = D.x (k + n) := by
     have hinv : D.h⁻¹ (D.x k) = D.x (k - 1) := by
       have := D.hx_shift (k - 1)
       rw [show k - 1 + 1 = k by ring] at this
-      exact (D.h.apply_eq_iff_eq_symm_apply.1 this).symm
+      exact (D.h.eq_symm_apply.2 this).symm
     rw [zpow_sub, zpow_one]
     show (D.h ^ (-(n : ℤ))) (D.h⁻¹ (D.x k)) = D.x (k + (-n - 1))
     rw [hinv, ih]; congr 1; ring
@@ -103,13 +101,13 @@ private theorem conj_mem_segStab {m k : ℤ} {d : ℕ} {φ : G ≃g G} :
     have h := hφ (j + m) (by omega) (by omega)
     have h1 : (D.h ^ m * φ * (D.h ^ m)⁻¹) (D.x (j + m)) = (D.h ^ m) (φ (D.x j)) := by
       show (D.h ^ m) (φ ((D.h ^ (-m)) (D.x (j + m)))) = _
-      rw [D.zpow_h_apply, change j + m + -m = j by ring]
+      rw [D.zpow_h_apply, show j + m + -m = j by ring]
     rw [h1, ← D.zpow_h_apply m j] at h
     exact (D.h ^ m).injective h
   · intro hφ j hj1 hj2
     show (D.h ^ m) (φ ((D.h ^ (-m)) (D.x j))) = D.x j
     rw [D.zpow_h_apply, hφ (j + -m) (by omega) (by omega), D.zpow_h_apply,
-      change j + -m + m = j by ring]
+      show j + -m + m = j by ring]
 
 private theorem exists_shunt [G.LocallyFinite] (hG : G.Connected) (h3 : G.IsRegularOfDegree 3)
     (hs : G.IsSArcTransitive s) : Nonempty (ShuntData G s) := by
@@ -120,7 +118,7 @@ private theorem exists_shunt [G.LocallyFinite] (hG : G.Connected) (h3 : G.IsRegu
       rw [← Set.fintypeCard_eq_ncard, card_neighborSet_eq_degree, h3]; omega
     exact (Set.one_lt_ncard (Set.toFinite _)).1 this
   obtain ⟨w, hw⟩ := hα.exists_isSArc_snoc hnt
-  let β : Fin (s + 1) → V := fun i => Fin.snoc α w i.succ
+  let β : Fin (s + 1) → V := fun i => Fin.snoc (α := fun _ => V) α w i.succ
   have hβ : G.IsSArc s β := hw.tail
   obtain ⟨h, hh⟩ := isSArcTransitive_iff.1 hs α β hα hβ
   have hx_eq : ∀ i : Fin (s + 1), (h ^ (i : ℤ)) (α 0) = α i := by
@@ -166,7 +164,7 @@ private theorem card_segStab [Finite V] [G.LocallyFinite] (hG : G.Connected)
   have hd_tr : G.IsSArcTransitive d := hs.of_le hdeg2 hds
   have hbot := sArcStabilizer_eq_bot hG h3 hs1 hs hns (D.arc k s le_rfl)
   have haut := card_aut_eq_card_sArcs_mul_card_sArcStabilizer hs (D.arc k s le_rfl)
-  rw [hbot, card_sArcs h3 hs1, Nat.card_eq_fintype_card, Subgroup.card_bot, mul_one] at haut
+  rw [hbot, card_sArcs h3 hs1, Nat.card_unique, mul_one] at haut
   have hd_aut := card_aut_eq_card_sArcs_mul_card_sArcStabilizer hd_tr (D.arc k d hds)
   rw [← D.segStab_eq_sArcStabilizer k d hds, card_sArcs h3 hd1, haut] at hd_aut
   have hpos : 0 < Nat.card V * (3 * 2 ^ (d - 1)) := by
@@ -186,7 +184,7 @@ private theorem card_segStab_zero [Finite V] [G.LocallyFinite] (hG : G.Connected
   have h0_tr : G.IsSArcTransitive 0 := hs.of_le hdeg2 (Nat.zero_le s)
   have hbot := sArcStabilizer_eq_bot hG h3 hs1 hs hns (D.arc k s le_rfl)
   have haut := card_aut_eq_card_sArcs_mul_card_sArcStabilizer hs (D.arc k s le_rfl)
-  rw [hbot, card_sArcs h3 hs1, Nat.card_eq_fintype_card, Subgroup.card_bot, mul_one] at haut
+  rw [hbot, card_sArcs h3 hs1, Nat.card_unique, mul_one] at haut
   have h0_aut := card_aut_eq_card_sArcs_mul_card_sArcStabilizer h0_tr (D.arc k 0 (Nat.zero_le s))
   rw [← D.segStab_eq_sArcStabilizer k 0 (Nat.zero_le s), card_sArcs_zero, haut] at h0_aut
   have hpos : 0 < Nat.card V := Nat.card_pos
@@ -305,7 +303,7 @@ private theorem segStab_two_normal_in_vertex [G.LocallyFinite] (h3 : G.IsRegular
     have hadj_l : G.Adj (D.x k) (D.x (k - 1)) := by
       simpa using ((D.hx_arc (k - 1) 2 hs2).adj 0).symm
     have hadj_r : G.Adj (D.x k) (D.x (k + 1)) := by
-      simpa [show k - 1 + 1 = k by ring, change k - 1 + 2 = k + 1 by ring] using
+      simpa [show k - 1 + 1 = k by ring, show k - 1 + 2 = k + 1 by ring] using
         (D.hx_arc (k - 1) 2 hs2).adj 1
     have hne_lr : D.x (k - 1) ≠ D.x (k + 1) := by
       simpa [show k - 1 + 2 = k + 1 by ring] using
@@ -332,7 +330,7 @@ private theorem segStab_two_normal_in_vertex [G.LocallyFinite] (h3 : G.IsRegular
     · exact absurd (φ.injective (h.trans hφr.symm)) h2
     · exact h
   have hgk : g (D.x k) = D.x k := D.mem_segStab_iff.1 hg k le_rfl (by omega)
-  have hginv_k : g⁻¹ (D.x k) = D.x k := (g.apply_eq_iff_eq_symm_apply.1 hgk).symm
+  have hginv_k : g⁻¹ (D.x k) = D.x k := (g.eq_symm_apply.2 hgk).symm
   rw [D.mem_segStab_iff]
   intro j hj1 hj2
   have hcases : j = k - 1 ∨ j = k ∨ j = k + 1 := by omega
@@ -346,7 +344,7 @@ private theorem segStab_two_normal_in_vertex [G.LocallyFinite] (h3 : G.IsRegular
   · change g (φ (g⁻¹ (D.x k))) = D.x k
     rw [hginv_k, D.mem_segStab_iff.1 hφ k (by omega) (by omega), hgk]
   · have hadj : G.Adj (D.x k) (D.x (k + 1)) := by
-      simpa [show k - 1 + 1 = k by ring, change k - 1 + 2 = k + 1 by ring] using
+      simpa [show k - 1 + 1 = k by ring, show k - 1 + 2 = k + 1 by ring] using
         (D.hx_arc (k - 1) 2 hs2).adj 1
     have hadj' : G.Adj (D.x k) (g⁻¹ (D.x (k + 1))) := by
       rw [← hginv_k]; exact g⁻¹.map_rel_iff.2 hadj
@@ -441,7 +439,7 @@ private theorem exists_involution_family [Finite V] [G.LocallyFinite] (hG : G.Co
       have hc := D.card_segStab hG h3 (by omega) hs hns k (d := s - 1) (by omega) (by omega)
       rw [Nat.sub_sub_self (by omega)] at hc
       exact (eq_of_lt_of_card_eq_prime_mul Nat.prime_two hlt hle
-        (by rw [hc, Nat.card_eq_fintype_card, Subgroup.card_bot, mul_one])).symm
+        (by rw [hc, Nat.card_unique, mul_one])).symm
     | succ r ih =>
       have ih' := ih (by omega) (by omega)
       have hle_next : D.segStab k (s - 1 - r) ≤
@@ -556,7 +554,7 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
     intro z hz
     rw [hZ_eq] at hz
     refine Subgroup.closure_induction (p := fun z _ => z * z = 1)
-      (fun _ ⟨i, -, rfl⟩ => hsq i) (by simp) ?_ ?_ hz
+      (fun _ ⟨i, _, rfl⟩ => hsq i) (by simp) ?_ ?_ hz
     · intro u v hu hv hsu hsv
       have huv : u * v = v * u := hZ_comm u (hZ_eq ▸ hu) v (hZ_le_K1 (hZ_eq ▸ hv))
       calc u * v * (u * v) = u * (v * u) * v := by group
@@ -761,7 +759,7 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
       have hr2_mem : r₁ (D.x 2) ∈ ({D.x 0, D.x 2, r₁ (D.x 0)} : Set V) := by
         rw [heq]; change G.Adj (D.x 1) (r₁ (D.x 2)); rw [← hr₁_1]; exact r₁.map_rel_iff.2 hadj2
       rcases hr2_mem with h | h | h
-      · exact (r₁.apply_eq_iff_eq_symm_apply.1 h).symm
+      · exact (r₁.eq_symm_apply.2 h).symm
       · exfalso
         have hfix2 : r₁ (D.x 2) = D.x 2 := h
         have hrr0_mem : r₁ (r₁ (D.x 0)) ∈ ({D.x 0, D.x 2, r₁ (D.x 0)} : Set V) := by
@@ -971,8 +969,8 @@ private theorem seven_case_contradiction [Finite V] [G.LocallyFinite] (hG : G.Co
       _ = r (r⁻¹ (D.x 3)) := by simp
   -- Contradiction: u = r⁻¹ (D.x 3) is a neighbor of D.x 0 other than D.x 1, and a 0 fixes neither!
   have hr1 : r (D.x 1) = D.x 1 := D.mem_segStab_iff.1 hr_mem 1 le_rfl (by omega)
-  have hrinv_2 : r⁻¹ (D.x 2) = D.x 0 := (r.apply_eq_iff_eq_symm_apply.1 hr02).symm
-  have hrinv_1 : r⁻¹ (D.x 1) = D.x 1 := (r.apply_eq_iff_eq_symm_apply.1 hr1).symm
+  have hrinv_2 : r⁻¹ (D.x 2) = D.x 0 := (r.eq_symm_apply.2 hr02).symm
+  have hrinv_1 : r⁻¹ (D.x 1) = D.x 1 := (r.eq_symm_apply.2 hr1).symm
   have hadj23 : G.Adj (D.x 2) (D.x 3) := by
     simpa [show (1 : ℤ) + 1 = 2 by ring, show (1 : ℤ) + 2 = 3 by ring] using
       (D.hx_arc 1 2 (by omega)).adj 1
@@ -1011,6 +1009,8 @@ end ShuntData
 
 /-! ### Section 6: Tutte's 5-arc theorem -/
 
+public section
+
 /-- **Tutte's 5-arc theorem** (Biggs, Theorem 18.6; Godsil–Royle, Theorem 4.3.3; Praeger,
 Theorem 2.3). A finite connected cubic `s`-arc-transitive simple graph has `s ≤ 5`. -/
 theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connected)
@@ -1018,13 +1018,13 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
   obtain ⟨t, hst, ht, hnt⟩ := exists_maximal_isSArcTransitive hG h3 hs
   suffices t ≤ 5 by omega
   by_contra ht6
-  push_neg at ht6
+  push Not at ht6
   obtain ⟨D⟩ := ShuntData.exists_shunt hG h3 ht
   obtain ⟨a, ha_shift, ha_inv, ha_mem, ha_moves, ha_gen, ha_comm⟩ :=
     D.exists_involution_family hG h3 ht6 ht hnt
   have ha_zpow : ∀ n k : ℤ, D.h ^ n * a k * (D.h ^ n)⁻¹ = a (k + n) := by
     intro n k
-    induction n using Int.induction_on with
+    induction n using Int.induction_on generalizing k with
     | zero => simp
     | succ n ih =>
       rw [zpow_add, zpow_one, mul_inv_rev]
@@ -1047,7 +1047,7 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
   -- Show there exists j ∈ [1, t - 2] with a 0 * a j ≠ a j * a 0
   have hex_nc : ∃ j : ℕ, 1 ≤ j ∧ j ≤ t - 2 ∧ a 0 * a j ≠ a j * a 0 := by
     by_contra hall
-    push_neg at hall
+    push Not at hall
     have hcomm_all : ∀ i j : ℤ, |i - j| ≤ t - 2 → a i * a j = a j * a i := by
       intro i j hij
       rcases le_total i j with hle | hle
@@ -1055,10 +1055,11 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
         · subst heq; rfl
         · set d : ℕ := (j - i).toNat
           have hd : (d : ℤ) = j - i := by omega
+          rw [show i - j = -(j - i) by ring, abs_neg, abs_of_nonneg (by omega)] at hij
           have hc0 := hall d (by omega) (by omega)
           have hconj := congrArg (fun g => D.h ^ i * g * (D.h ^ i)⁻¹) hc0
           have h1 := ha_zpow i 0; rw [zero_add] at h1
-          have h2 := ha_zpow i d; rw [hd, change j - i + i = j by ring] at h2
+          have h2 := ha_zpow i d; rw [hd, show j - i + i = j by ring] at h2
           calc a i * a j = D.h ^ i * (a 0 * a d) * (D.h ^ i)⁻¹ := by rw [← h1, ← h2]; group
             _ = D.h ^ i * (a d * a 0) * (D.h ^ i)⁻¹ := hconj
             _ = a j * a i := by rw [← h1, ← h2]; group
@@ -1066,10 +1067,11 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
         · subst heq; rfl
         · set d : ℕ := (i - j).toNat
           have hd : (d : ℤ) = i - j := by omega
+          rw [abs_of_nonneg (by omega)] at hij
           have hc0 := hall d (by omega) (by omega)
           have hconj := congrArg (fun g => D.h ^ j * g * (D.h ^ j)⁻¹) hc0
           have h1 := ha_zpow j 0; rw [zero_add] at h1
-          have h2 := ha_zpow j d; rw [hd, change i - j + j = i by ring] at h2
+          have h2 := ha_zpow j d; rw [hd, show i - j + j = i by ring] at h2
           calc a i * a j = D.h ^ j * (a d * a 0) * (D.h ^ j)⁻¹ := by rw [← h1, ← h2]; group
             _ = D.h ^ j * (a 0 * a d) * (D.h ^ j)⁻¹ := hconj.symm
             _ = a j * a i := by rw [← h1, ← h2]; group
@@ -1116,8 +1118,7 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
     rw [hm_eq1]
     have hmul := congrArg (fun g => g * a 1 * a 0) h1
     simp only [Nat.cast_one, zero_add, one_mul, mul_assoc] at hmul
-    rw [← mul_assoc (a 1) (a 1), (ha_inv 1).2, one_mul,
-        ← mul_assoc (a 0) (a 0), (ha_inv 0).2, mul_one] at hmul
+    rw [← mul_assoc (a 1) (a 1), (ha_inv 1).2, one_mul, (ha_inv 0).2, mul_one] at hmul
     exact hmul
   have hcomm_lt : ∀ i j : ℤ, |i - j| < m → a i * a j = a j * a i := by
     intro i j hij
@@ -1126,10 +1127,11 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
       · subst heq; rfl
       · set d : ℕ := (j - i).toNat
         have hd : (d : ℤ) = j - i := by omega
+        rw [abs_lt] at hij
         have hc0 := hm_min d (by omega) (by omega)
         have hconj := congrArg (fun g => D.h ^ i * g * (D.h ^ i)⁻¹) hc0
         have h1 := ha_zpow i 0; rw [zero_add] at h1
-        have h2 := ha_zpow i d; rw [hd, change j - i + i = j by ring] at h2
+        have h2 := ha_zpow i d; rw [hd, show j - i + i = j by ring] at h2
         calc a i * a j = D.h ^ i * (a 0 * a d) * (D.h ^ i)⁻¹ := by rw [← h1, ← h2]; group
           _ = D.h ^ i * (a d * a 0) * (D.h ^ i)⁻¹ := hconj
           _ = a j * a i := by rw [← h1, ← h2]; group
@@ -1137,17 +1139,18 @@ theorem le_five_of_isSArcTransitive [Finite V] [G.LocallyFinite] (hG : G.Connect
       · subst heq; rfl
       · set d : ℕ := (i - j).toNat
         have hd : (d : ℤ) = i - j := by omega
+        rw [abs_lt] at hij
         have hc0 := hm_min d (by omega) (by omega)
         have hconj := congrArg (fun g => D.h ^ j * g * (D.h ^ j)⁻¹) hc0
         have h1 := ha_zpow j 0; rw [zero_add] at h1
-        have h2 := ha_zpow j d; rw [hd, change i - j + j = i by ring] at h2
+        have h2 := ha_zpow j d; rw [hd, show i - j + j = i by ring] at h2
         calc a i * a j = D.h ^ j * (a d * a 0) * (D.h ^ j)⁻¹ := by rw [← h1, ← h2]; group
           _ = D.h ^ j * (a 0 * a d) * (D.h ^ j)⁻¹ := hconj.symm
           _ = a j * a i := by rw [← h1, ← h2]; group
   -- Prove 2 * m ≤ t + 1 using a (2 - m)
   have h2m : 2 * m ≤ t + 1 := by
     by_contra hbig
-    push_neg at hbig
+    push Not at hbig
     set j : ℤ := 2 - m
     have hj_mem : a j ∈ D.segStab 0 1 := D.segStab_mono (by omega) (by omega) (ha_mem j)
     have hcomm_seg : ∀ k : ℤ, -1 ≤ k → k ≤ 1 → ∀ g ∈ D.segStab k 1, a j * g = g * a j := by
