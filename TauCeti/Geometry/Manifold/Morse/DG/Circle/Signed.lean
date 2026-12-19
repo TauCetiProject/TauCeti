@@ -59,6 +59,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   its sign exists.
 * `exists_zeroEquiv_chain_circleCos_eq`: its `0`-chain from the maximum to the minimum takes the
   values `r` and `-r` at the two trajectories, with `r = ±1`.
+* `augment_chain_circleCos_eq_zero`: a `0`-chain with opposite values at the two trajectories has
+  augmentation zero.
 * `exists_twistedDifferential_eq_circleCos_of_trajectorySign`: its DG Morse complex with
   coefficients in `C_*(Ω₀ S¹; R)` has the homology of a point.
 
@@ -182,11 +184,10 @@ theorem exists_twistingChainSystem_circleCos (𝔬 : MorseOrientation circleCos 
   have hA := hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense
   -- The Morse indices are `0` and `1`, so no two differ by two.
   have hb (x y : criticalPoints 𝓘(ℝ) circleCos)
-      (hxy : (manifoldMorseIndex 𝓘(ℝ) circleCos y : ℤ) + 1 <
+      (_ : (manifoldMorseIndex 𝓘(ℝ) circleCos y : ℤ) + 1 <
         manifoldMorseIndex 𝓘(ℝ) circleCos x) :
-      hX.morseBrokenTrajectorySpaceBoundary c x y = ∅ := by
-    rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit x with rfl | rfl <;>
-      rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit y with rfl | rfl <;> simp at hxy
+      hX.morseBrokenTrajectorySpaceBoundary c x y = ∅ :=
+    hX.morseBrokenTrajectorySpaceBoundary_circleCos_eq_empty x y
   obtain ⟨S, -, hS⟩ := (hX.isMorseSmale_of_finrank_eq_one isMorse_circleCos
     (Module.finrank_self ℝ)).exists_twistingChainSystem_zeroEquiv_eq_trajectorySign
       isMorse_circleCos hdense hc hb 𝔬
@@ -250,6 +251,27 @@ theorem exists_zeroEquiv_chain_circleCos_eq (𝔬 : MorseOrientation circleCos X
     hS circleCosMaxCrit circleCosMinCrit manifoldMorseIndex_circleCosMaxCrit_eq_add_one _
   refine ⟨hunit.unit, (hv 1).trans (by simp), (hv (-1)).trans ?_⟩
   rw [hopp, IsUnit.unit_spec, Int.cast_neg]
+
+include hdense in
+/-- **With opposite coefficients on the two trajectories from the maximum to the minimum, their
+`0`-chain has augmentation zero.** The trajectory space from the maximum to the minimum consists of
+the two trajectories `γ₊` and `γ₋` through the upper and the lower half-circle, so the augmentation
+is the sum `r + (-r)` of their coefficients. -/
+theorem augment_chain_circleCos_eq_zero {ind : criticalPoints 𝓘(ℝ) circleCos → ℤ}
+    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R) {r : R}
+    (hS₁ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c 1) = r)
+    (hS₂ : NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
+      (hX.circleCosTrajectory c (-1)) = -r) :
+    NormalizedCubicalChain.augment _ R (S.chain circleCosMaxCrit circleCosMinCrit 0) = 0 := by
+  have hbij := hX.bijective_circleCosTrajectory (hdense circleCosMaxCrit circleCosMinCrit)
+  rw [NormalizedCubicalChain.augment_eq_sum_zeroEquiv]
+  refine (Finsupp.sum_of_support_subset _ (s := Finset.univ.map ⟨_, hbij.1⟩)
+      (fun w _ ↦ Finset.mem_map.2 ⟨_, Finset.mem_univ _, (hbij.2 w).choose_spec⟩) _
+      (fun _ _ ↦ rfl)).trans ?_
+  rw [Finset.sum_map, Fintype.sum_eq_add 1 (-1) (by decide) fun ε hε ↦
+      ((Int.units_eq_one_or ε).elim hε.1 hε.2).elim]
+  linear_combination hS₁ + hS₂
 
 /-- **The DG Morse homology of the circle with coefficients in its loop chains, for an integral
 representing chain system.** Let `θ` be a self-map of the circle homotopic to the identity

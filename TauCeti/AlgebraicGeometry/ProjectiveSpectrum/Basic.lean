@@ -71,6 +71,8 @@ of the structure sheaf of `Spec` over basic opens
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
   `AlgebraicGeometry.Proj.val_awayToSection_mk_apply`.
+* `AlgebraicGeometry.Proj.map_awayToSection_mk_eq_map_awayToSection_mk`: the functions `g / fⁿ`
+  and `g' / f'ⁿ'` agree on `D₊(f) ⊓ D₊(f')` when `fⁿ g' = f'ⁿ' g`.
 * `AlgebraicGeometry.Proj.toSpecZero_preimage_basicOpen`: the inverse image of the basic open
   `D(r)` of a degree-zero element under `Proj A ⟶ Spec A₀` is the standard open `D₊(r)`.
 * `AlgebraicGeometry.Proj.toSpecZero_appLE_basicOpen`: on `D₊(f)`, the functions pulled back
@@ -406,6 +408,21 @@ theorem val_awayToSection_mk_apply {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : �
     ((awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)).val x).val =
       Localization.mk g ⟨f ^ n, fun h ↦ x.property (x.val.isPrime.mem_of_pow_mem n h)⟩ :=
   (rfl)
+
+/-- On `D₊(f) ⊓ D₊(f')`, the functions `g / fⁿ` and `g' / f'ⁿ'` agree when
+`fⁿ g' = f'ⁿ' g`. -/
+theorem map_awayToSection_mk_eq_map_awayToSection_mk {f f' : A} {d d' : ℕ} (hf : f ∈ 𝒜 d)
+    (hf' : f' ∈ 𝒜 d') (n n' : ℕ) (g g' : A) (hg : g ∈ 𝒜 (n • d)) (hg' : g' ∈ 𝒜 (n' • d'))
+    (h : f ^ n * g' = f' ^ n' * g) :
+    (Proj 𝒜).presheaf.map (homOfLE (inf_le_left : basicOpen 𝒜 f ⊓ basicOpen 𝒜 f' ≤ _)).op
+        (awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)) =
+      (Proj 𝒜).presheaf.map (homOfLE (inf_le_right : basicOpen 𝒜 f ⊓ basicOpen 𝒜 f' ≤ _)).op
+        (awayToSection 𝒜 f' (Away.mk 𝒜 hf' n' g' hg')) := by
+  refine Proj.ext _ _ _ (funext fun x ↦ val_injective _ ?_)
+  refine (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.1⟩).trans
+    ((Localization.mk_eq_mk_iff.mpr ?_).trans
+      (val_awayToSection_mk_apply _ _ _ _ ⟨x.val, x.property.2⟩).symm)
+  exact Localization.r_iff_exists.mpr ⟨1, by simp [h, mul_comm]⟩
 
 /-- On the standard chart `D₊(f)`, the function `g / fⁿ` is invertible exactly on `D₊(fg)`. -/
 theorem basicOpen_awayToSection_mk {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : ℕ) (g : A)

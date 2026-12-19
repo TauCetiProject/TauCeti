@@ -268,8 +268,8 @@ private theorem cutoff_mul_data_of_halfSpace {ζ u : E → ℝ} {x₀ ν : E} {c
     (fun x hx => hHW hx) (fun x hx hxs h => hxs (mem_inter (hζs h) hx)) hu hN0 hdu' hd2u hHu
     hdu hVe i j
   have hJ : HolderOnWith _ α (iteratedFDeriv ℝ 2 (ζ * u)) Hc :=
-    .of_apply_orthonormalBasis (EuclideanSpace.basisFun _ ℝ) fun i j => by
-      simpa [iteratedFDeriv_two_apply] using (hWH i j).1
+    .of_apply_orthonormalBasis (fun _ => EuclideanSpace.basisFun _ ℝ) fun w => by
+      simpa [iteratedFDeriv_two_apply] using (hWH (w 0) (w 1)).1
   -- The `L²(H)` norm of the Hessian of `w`.
   have hsupp : Function.support (iteratedFDeriv ℝ 2 (ζ * u)) ⊆ closedBall x₀ R :=
     (support_iteratedFDeriv_subset 2).trans

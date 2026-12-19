@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Additional lemmas for interval integrals
@@ -734,6 +735,15 @@ integral over the open interval `Ioo a b`. -/
 theorem integral_eq_integral_Ioo_of_le (hab : a ≤ b) :
     ∫ x in a..b, f x ∂μ = ∫ x in Ioo a b, f x ∂μ := by
   rw [_root_.intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
+
+/-- An interval integral is positive when its integrand is integrable and almost everywhere
+positive on the open interval, whose measure is nonzero. -/
+theorem integral_pos_of_ae_pos {f : ℝ → ℝ} (hμ : μ (Ioo a b) ≠ 0)
+    (hf : IntervalIntegrable f μ a b) (hpos : ∀ᵐ x ∂μ.restrict (Ioo a b), 0 < f x) :
+    0 < ∫ x in a..b, f x ∂μ := by
+  have hab := (nonempty_Ioo.mp (nonempty_of_measure_ne_zero hμ)).le
+  rw [integral_eq_integral_Ioo_of_le hab]
+  exact TauCeti.setIntegral_pos_of_ae_pos hμ (hf.1.mono_set Ioo_subset_Ioc_self) hpos
 
 /-- For a measure without mass at points, the integral of `f` between two points of `[a, b]` is
 bounded by the `L¹(a, b)` norm of `f`. -/
