@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+import TauCeti.CategoryTheory.Functor.Basic
+import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
 /-!
 # Descent data along a strong transformation
@@ -41,6 +43,9 @@ laws (`Pseudofunctor.StrongTrans.targetOverlapIso_self`,
 `Pseudofunctor.StrongTrans.targetOverlapIso_trans`). Hence if `F` has effective descent and `G`
 descent of morphisms along a family, an object of `G` whose pullbacks along the family are in the
 essential image of `η` is itself in it (`Pseudofunctor.StrongTrans.mem_essImage_of_toDescentData`).
+Conversely, if `G` has effective descent and membership in the essential image of `η` can be
+checked on the cover, then `F` has effective descent
+(`Pseudofunctor.StrongTrans.isEquivalence_toDescentData_of_essImage`).
 When the components of `η` are equivalences of categories, `η.mapDescentData f` is an equivalence.
 Comparing the descent functors of `F` and `G` through it shows that the descent of morphisms and
 effective descent along a presieve transfer along `η`, so that `F` is a prestack, respectively a
@@ -62,6 +67,9 @@ The descent data, prestacks and stacks are Mathlib's `Pseudofunctor.DescentData`
   when the components are.
 * `CategoryTheory.Pseudofunctor.StrongTrans.mem_essImage_of_toDescentData`: descent of the
   essential image along a transformation with fully faithful components.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_toDescentData_of_essImage`: effective
+  descent restricts to a fibrewise full subcategory when essential image membership can be
+  checked on the cover.
 * `CategoryTheory.Pseudofunctor.isPrestack_iff_of_isEquivalence`,
   `CategoryTheory.Pseudofunctor.isStack_iff_of_isEquivalence`: being a prestack, respectively a
   stack, is invariant under strong transformations whose components are equivalences.
@@ -503,14 +511,6 @@ def toDescentDataCompMapDescentDataIso :
       ext i
       exact (η.naturality (f i).op.toLoc).hom.toNatTrans.naturality φ)
 
-/-- Composing an equation of morphisms `K₁.obj P ⟶ K₂.obj Q` with images of identities on both
-sides. It is applied by unification to cancel identities over objects that agree with `P` and `Q`
-only up to unfolding. -/
-private lemma map_id_comp_eq_comp_map_id {D₁ D₂ D' : Type*} [Category D₁] [Category D₂]
-    [Category D'] (K₁ : D₁ ⥤ D') (K₂ : D₂ ⥤ D') {P : D₁} {Q : D₂} {x y : K₁.obj P ⟶ K₂.obj Q}
-    (h : x = y) : K₁.map (𝟙 P) ≫ x = y ≫ K₂.map (𝟙 Q) := by
-  simp [h]
-
 variable (F) in
 /-- Descent data mapped along the identity strong transformation are isomorphic to the original
 ones, through identities. -/
@@ -519,7 +519,7 @@ def mapDescentDataId : (𝟙 F : F ⟶ F).mapDescentData f ≅ 𝟭 _ :=
     (fun D ↦ DescentData.isoMk (fun i ↦ Iso.refl _) (fun Y q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ by
       -- The objects of the mapped descent datum are those of `D` only up to unfolding the
       -- identity strong transformation, so the identities are cancelled by unification.
-      exact map_id_comp_eq_comp_map_id (F.map f₁.op.toLoc).toFunctor
+      exact Functor.map_id_comp_eq_comp_map_id (F.map f₁.op.toLoc).toFunctor
         (F.map f₂.op.toLoc).toFunctor (id_mapPullHom (D.hom q f₁ f₂ hf₁ hf₂)).symm))
     (fun ψ ↦ by
       ext i
@@ -546,7 +546,7 @@ def mapDescentDataComp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (ψ : G
     (fun D ↦ DescentData.isoMk
       (fun i ↦ Iso.refl _) (fun Y q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ by
         -- As in `mapDescentDataId`, the identities are cancelled by unification.
-        exact map_id_comp_eq_comp_map_id (H.map f₁.op.toLoc).toFunctor
+        exact Functor.map_id_comp_eq_comp_map_id (H.map f₁.op.toLoc).toFunctor
           (H.map f₂.op.toLoc).toFunctor (comp_mapPullHom η ψ (D.hom q f₁ f₂ hf₁ hf₂)).symm))
     (fun χ ↦ by
       ext i
@@ -876,6 +876,31 @@ noncomputable def StrongTrans.fullyFaithfulToDescentData
   have := (η.fullyFaithfulMapDescentData f hη).faithful
   .ofCompFaithful (G := η.mapDescentData f)
     (((hη S).comp hG).ofIso (η.toDescentDataCompMapDescentDataIso f).symm)
+
+/-- Effective descent restricts to a fibrewise full subcategory when membership in its
+essential image can be checked on the cover. -/
+theorem StrongTrans.isEquivalence_toDescentData_of_essImage
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful)
+    [(G.toDescentData f).IsEquivalence]
+    (hImage : ∀ z : G.obj (.mk (op S)),
+      (∀ i, (η.app (.mk (op (X i)))).toFunctor.essImage
+        ((G.map (f i).op.toLoc).toFunctor.obj z)) →
+      (η.app (.mk (op S))).toFunctor.essImage z) :
+    (F.toDescentData f).IsEquivalence := by
+  let hF := η.fullyFaithfulToDescentData f hη (.ofFullyFaithful _)
+  let hD := η.fullyFaithfulMapDescentData f hη
+  have := hF.full
+  have := hF.faithful
+  refine { essSurj := ?_ }
+  constructor
+  intro D
+  let D' := (η.mapDescentData f).obj D
+  let z := (G.toDescentData f).objPreimage D'
+  let e := (G.toDescentData f).objObjPreimageIso D'
+  obtain ⟨M, ⟨i⟩⟩ := hImage z (fun j ↦ ⟨D.obj j, ⟨(DescentData.isoApp e j).symm⟩⟩)
+  exact ⟨M, ⟨hD.preimageIso
+    ((η.toDescentDataCompMapDescentDataIso f).app M ≪≫
+      (G.toDescentData f).mapIso i ≪≫ e)⟩⟩
 
 section
 
