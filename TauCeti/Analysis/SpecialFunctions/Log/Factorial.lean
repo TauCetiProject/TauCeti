@@ -208,7 +208,8 @@ theorem log_stirlingSeq_sub_le {m n : ℕ} (hmn : m ≤ n) :
   rw [reverse_sub]
   -- At zero the reciprocal difference is negative, so the step bound alone does not suffice.
   rcases eq_or_ne j 0 with rfl | hj
-  · simp [log_div, log_sqrt]
+  · simp (disch := positivity) only [stirlingSeq_zero, log_zero, zero_add, stirlingSeq_one,
+      log_div, log_exp, log_sqrt, cast_zero, mul_zero, div_zero, cast_one, mul_one]
     linarith [log_le_sub_one_of_pos zero_lt_two]
   refine (log_stirlingSeq_sdiff_le j).trans_eq ?_
   push_cast
