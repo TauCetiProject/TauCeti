@@ -192,13 +192,10 @@ private theorem complementLinearEquiv_mul (x y : QuasisymmetricFunction R) :
     Algebra.to_smulCommClass (A := QuasisymmetricFunction R)
   have : IsScalarTower R (QuasisymmetricFunction R) (QuasisymmetricFunction R) :=
     IsScalarTower.right (A := QuasisymmetricFunction R)
-  refine LinearMap.congr_fun₂
-    (f := (LinearMap.mul R (QuasisymmetricFunction R)).compr₂ complementLinearEquiv.toLinearMap)
-    (g := (LinearMap.mul R (QuasisymmetricFunction R)).compl₁₂ complementLinearEquiv.toLinearMap
-      complementLinearEquiv.toLinearMap)
+  refine (LinearMap.map_mul_iff complementLinearEquiv.toLinearMap).mpr
     (LinearMap.ext_basis (fundamentalBasis R) (fundamentalBasis R) fun α β => ?_) x y
-  simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply, LinearMap.mul_apply',
-    LinearEquiv.coe_toLinearMap, fundamentalBasis_apply,
+  simp only [LinearMap.comp_apply, LinearMap.compl₂_apply, LinearMap.compr₂_apply,
+    LinearMap.mul_apply', LinearEquiv.coe_toLinearMap, fundamentalBasis_apply,
     complementLinearEquiv_of_stableFundamentalQuasisymmetric_mul, complementLinearEquiv_of,
     stableQuasisymmetricComplement_stableFundamentalQuasisymmetric]
 
