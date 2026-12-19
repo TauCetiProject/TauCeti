@@ -39,6 +39,9 @@ For pre-F-symbols `P` over a commutative semiring `R`, this file equips the mode
   and `TauCeti.FSymbols.Model.rightUnitor_naturality`: the associator and unitors are natural.
 * `TauCeti.FSymbols.Model.triangle`: the triangle axiom, from the triangle equation of the
   F-matrices.
+* `TauCeti.FSymbols.Model.simpleTensorIndexEquiv` and `simpleTensorBasis`: the native
+  simple-pair multiplicity basis, its coordinate formula, and its two unit specializations.
+  These retain the model's chosen finite basis carriers and require no pentagon assumption.
 
 These are the hypotheses of `CategoryTheory.MonoidalCategory.ofTensorHom` other than the pentagon.
 None of them uses the pentagon equation, only the inverse laws and the triangle equation of the
@@ -600,3 +603,88 @@ end Model
 end FSymbols
 
 end TauCeti
+
+open CategoryTheory CategoryTheory.MonoidalCategory
+open scoped MonoidalCategory
+namespace TauCeti.FSymbols.Model
+universe u v
+variable {ι : Type u} [Fintype ι] [DecidableEq ι]
+  {R : Type v}
+
+section Index
+variable [CommSemiring R] {N : FusionRules ι} {P : PreFSymbols R N}
+
+/-- Fusion channels are the native tensor basis vectors of two simple objects. -/
+def simpleTensorIndexEquiv (a b c : ι) :
+    Fin (N.N a b c) ≃ (tensorObj (simple P a) (simple P b)).basis c where
+  toFun i := ⟨a, b, default, default, i⟩
+  invFun x := by
+    rcases x with ⟨a', b', x, y, i⟩
+    obtain rfl := eq_of_simple_basis x
+    obtain rfl := eq_of_simple_basis y
+    exact i
+  left_inv i := by rfl
+  right_inv x := by
+    rcases x with ⟨a', b', x, y, i⟩
+    obtain rfl := eq_of_simple_basis x
+    obtain rfl := eq_of_simple_basis y
+    simp only [Subsingleton.elim x default, Subsingleton.elim y default]
+
+/-- A fusion channel is the native tensor vector with the two chosen simple basis vectors. -/
+@[simp]
+theorem simpleTensorIndexEquiv_apply (a b c : ι) (i : Fin (N.N a b c)) :
+    simpleTensorIndexEquiv (P := P) a b c i = ⟨a, b, default, default, i⟩ := by
+  simp only [simpleTensorIndexEquiv]
+  rfl
+
+end Index
+
+variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
+
+/-- The canonical fusion-channel basis of morphisms from a simple tensor to a simple object. -/
+def simpleTensorBasis (a b c : ι) :
+    Module.Basis (Fin (N.N a b c)) R (tensorObj (simple P a) (simple P b) ⟶ simple P c) :=
+  ((Pi.basisFun R ((tensorObj (simple P a) (simple P b)).basis c)).reindex
+    (simpleTensorIndexEquiv a b c).symm).map
+      (homSimpleEquiv (tensorObj (simple P a) (simple P b)) c).symm
+
+/-- A canonical simple tensor basis vector is a native coordinate vector. -/
+theorem simpleTensorBasis_coordinates (a b c : ι) (i : Fin (N.N a b c)) :
+    homSimpleEquiv (tensorObj (simple P a) (simple P b)) c (simpleTensorBasis a b c i) =
+      Pi.single (simpleTensorIndexEquiv a b c i) (1 : R) := by
+  simp only [simpleTensorBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
+    Equiv.symm_symm, LinearEquiv.apply_symm_apply, Pi.basisFun_apply]
+
+/-- The left unit fusion channel is precisely the canonical model left unitor. -/
+theorem simpleTensorBasis_unitLeft (a : ι) :
+    simpleTensorBasis N.unit a a (N.unitLeft a) = (λ_ (simple P a)).hom := by
+  apply (homSimpleEquiv (tensorObj (simple P N.unit) (simple P a)) a).injective
+  rw [simpleTensorBasis_coordinates]
+  ext x
+  rw [homSimpleEquiv_apply]
+  rcases x with ⟨b, c, x, y, i⟩
+  obtain rfl := eq_of_simple_basis x
+  obtain rfl := eq_of_simple_basis y
+  simp only [Subsingleton.elim x default, Subsingleton.elim y default,
+    Subsingleton.elim i (N.unitLeft c)]
+  have h : leftUnitorEquiv (simple P c) c
+      ⟨N.unit, c, default, default, N.unitLeft c⟩ = default := Subsingleton.elim _ _
+  simp [simpleTensorIndexEquiv, leftUnitor_hom_apply, h]
+
+/-- The right unit fusion channel is precisely the canonical model right unitor. -/
+theorem simpleTensorBasis_unitRight (a : ι) :
+    simpleTensorBasis a N.unit a (N.unitRight a) = (ρ_ (simple P a)).hom := by
+  apply (homSimpleEquiv (tensorObj (simple P a) (simple P N.unit)) a).injective
+  rw [simpleTensorBasis_coordinates]
+  ext x
+  rw [homSimpleEquiv_apply]
+  rcases x with ⟨b, c, x, y, i⟩
+  obtain rfl := eq_of_simple_basis x
+  obtain rfl := eq_of_simple_basis y
+  simp only [Subsingleton.elim x default, Subsingleton.elim y default,
+    Subsingleton.elim i (N.unitRight b)]
+  have h : rightUnitorEquiv (simple P b) b
+      ⟨b, N.unit, default, default, N.unitRight b⟩ = default := Subsingleton.elim _ _
+  simp [simpleTensorIndexEquiv, rightUnitor_hom_apply, h]
+
+end TauCeti.FSymbols.Model
