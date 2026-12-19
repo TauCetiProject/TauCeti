@@ -187,8 +187,8 @@ theorem quotientOrthogonal_eq_orthogonal :
       ⟨C.comp i, C.comp_mem_perp i⟩ ⟨x, hx⟩]
     exact hw (C.quotientComp i) (C.quotientComp_mem_quotientCycle i)
 
-private theorem mem_orthogonal_range {W : Type u} [AddCommGroup W] [Module ℚ W]
-    (M : IntegralLattice W) (f : ZMod n → M) (x : M) :
+private theorem mem_orthogonal_range {ι : Type*} {W : Type u} [AddCommGroup W] [Module ℚ W]
+    (M : IntegralLattice W) (f : ι → M) (x : M) :
     x ∈ M.integralForm.orthogonal (Submodule.span ℤ (Set.range f)) ↔
       ∀ i, M.integralForm (f i) x = 0 := by
   rw [LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range]
