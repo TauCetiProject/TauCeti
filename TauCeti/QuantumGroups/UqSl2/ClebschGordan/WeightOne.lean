@@ -12,17 +12,61 @@ import Mathlib.Tactic
 
 /-! # Tensor products of the signed weight-one ladders
 
-The four explicit channel coordinates give an actual Uq module equivalence
-L₂^(εδ) × L₀^(εδ) ≃ L₁^ε ⊗ L₁^δ exactly when q² ≠ −1. The construction also
-works at q = ±1 for the totalized ladder actions. Its raw cup matches the
-main Clebsch–Gordan highest vector when q² ≠ 1; at the two endpoints that
-normalization is different. Both directions use the native tensor-product basis.
+For nonzero q, the explicit channel map gives the Uq-module equivalence
+L₂^(εδ) × L₀^(εδ) ≃ L₁^ε ⊗ L₁^δ exactly when q² ≠ −1. It sends the degree-two
+highest vector to v₀⊗v₀ and the degree-zero vector to the cup v₀⊗v₁ − δq v₁⊗v₀.
+Both directions have separate formulas in the native tensor-product basis.
+The first image agrees with `clebschGordanVector q 1 ε 1 δ 0`; the cup agrees with
+`clebschGordanVector q 1 ε 1 δ 1` when q² ≠ 1. At q = ±1, the latter normalization
+is different for the totalized ladder actions.
+
+## References
+
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Chapter VII.
+* A. Virelizier, *Quantum groups*, §4.1 (the Clebsch–Gordan formula).
 -/
 
 public noncomputable section
 namespace TauCeti.UqSl2
 open BialgebraModule LadderModule
 variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
+
+omit [Fact (q ≠ 0)] in
+/-- Numeral ladder vectors are the corresponding basis elements within the ladder range. -/
+private theorem vec_natCast_eq_basis (m : ℕ) (γ : ℤˣ) (i : ℕ) (hi : i ≤ m) :
+    vec q m γ (i : ℤ) = basis q m γ ⟨i, Nat.lt_succ_of_le hi⟩ :=
+  vec_coe (⟨i, Nat.lt_succ_of_le hi⟩ : Fin (m + 1))
+
+omit [Fact (q ≠ 0)] in
+private theorem vec_zero_basis (m : ℕ) (γ : ℤˣ) :
+    vec q m γ 0 = basis q m γ 0 :=
+  vec_natCast_eq_basis q m γ 0 (Nat.zero_le m)
+
+omit [Fact (q ≠ 0)] in
+private theorem vec_one_one_basis (γ : ℤˣ) : vec q 1 γ 1 = basis q 1 γ 1 :=
+  vec_natCast_eq_basis q 1 γ 1 (by decide)
+
+omit [Fact (q ≠ 0)] in
+private theorem vec_two_one_basis (γ : ℤˣ) : vec q 2 γ 1 = basis q 2 γ 1 :=
+  vec_natCast_eq_basis q 2 γ 1 (by decide)
+
+omit [Fact (q ≠ 0)] in
+private theorem vec_two_two_basis (γ : ℤˣ) : vec q 2 γ 2 = basis q 2 γ 2 :=
+  vec_natCast_eq_basis q 2 γ 2 (by decide)
+
+attribute [local simp] vec_zero_basis vec_one_one_basis vec_two_one_basis vec_two_two_basis
+
+private theorem unit_coe_ne_zero (γ : ℤˣ) : (γ : ℂ) ≠ 0 := by
+  exact_mod_cast γ.ne_zero
+
+private theorem unit_coe_sq (γ : ℤˣ) : (γ : ℂ) ^ 2 = 1 := by
+  rcases Int.units_eq_one_or γ with rfl | rfl <;> norm_num
+
+private theorem sub_inv_ne_zero_of_sq_ne_one (hq : q ^ 2 ≠ 1) : q - q⁻¹ ≠ 0 := by
+  intro h
+  have hh := congrArg (fun t : ℂ => q * t) (sub_eq_zero.mp h)
+  rw [mul_inv_cancel₀ (Fact.out : q ≠ 0)] at hh
+  exact hq (by simpa only [pow_two] using hh)
 
 private abbrev SignedBinaryTensor := Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)
 
@@ -39,27 +83,22 @@ private def signedBinaryCup : SignedBinaryTensor q ε δ :=
   signedBinaryTensorBasis q ε δ 0 1 - ((δ : ℂ) * q) • signedBinaryTensorBasis q ε δ 1 0
 
 private theorem signedBinaryCup_e (hd : q - q⁻¹ ≠ 0) : e q • signedBinaryCup q ε δ = 0 := by
-  have hvL0 : vec q 1 ε 0 = basis q 1 ε 0 := vec_coe (0 : Fin 2)
-  have hvR0 : vec q 1 δ 0 = basis q 1 δ 0 := vec_coe (0 : Fin 2)
   rcases Int.units_eq_one_or ε with rfl | rfl <;>
     rcases Int.units_eq_one_or δ with rfl | rfl
   all_goals
     simp [signedBinaryCup, signedBinaryTensorBasis, smul_sub, smul_comm (e q),
-      quantumInteger_one hd, hvL0, hvR0, smul_tmul']
+      quantumInteger_one hd, smul_tmul']
 
-/-- The raw cup is killed by F for a finite nondegenerate parameter. -/
+/-- The raw cup is killed by F when q − q⁻¹ ≠ 0. -/
 private theorem signedBinaryCup_f (hd : q - q⁻¹ ≠ 0) : f q • signedBinaryCup q ε δ = 0 := by
-  have hvL1 : vec q 1 ε 1 = basis q 1 ε 1 := vec_coe (1 : Fin 2)
-  have hvR1 : vec q 1 δ 1 = basis q 1 δ 1 := vec_coe (1 : Fin 2)
   rcases Int.units_eq_one_or ε with rfl | rfl <;>
     rcases Int.units_eq_one_or δ with rfl | rfl
   all_goals
     simp [signedBinaryCup, signedBinaryTensorBasis, smul_sub, smul_comm (f q),
       quantumInteger_one hd,
-      hvL1, hvR1,
       smul_tmul', tmul_smul]
 
-/-- The raw cup has K weight one. -/
+/-- The raw cup is a K-eigenvector with eigenvalue εδ (weight zero). -/
 private theorem signedBinaryCup_k :
     k q • signedBinaryCup q ε δ = ((ε * δ : ℤˣ) : ℂ) • signedBinaryCup q ε δ := by
   rcases Int.units_eq_one_or ε with rfl | rfl <;>
@@ -68,7 +107,7 @@ private theorem signedBinaryCup_k :
     simp [signedBinaryCup, signedBinaryTensorBasis, smul_sub, smul_comm (k q), zpow_neg,
       smul_tmul', tmul_smul, smul_smul, Fact.out (p := q ≠ 0)]
 
-/-- A genuine Uq-linear zero-weight channel, built with the upstream homOfVec criterion. -/
+/-- The Uq-linear zero-weight channel when q − q⁻¹ ≠ 0. -/
 private def signedBinaryCupHom (hd : q - q⁻¹ ≠ 0) :
     LadderModule q 0 (ε * δ) →ₗ[UqSl2 q] SignedBinaryTensor q ε δ :=
   let φ : LadderModule q 0 (ε * δ) →ₗ[ℂ] SignedBinaryTensor q ε δ :=
@@ -79,21 +118,18 @@ private def signedBinaryCupHom (hd : q - q⁻¹ ≠ 0) :
       have hj0 : j = 0 := Nat.eq_zero_of_le_zero hj
       subst j
       rw [Nat.cast_zero, e_smul_vec, vec_eq_zero_of_neg (by norm_num)]
-      simp [φ, signedBinaryCup_e q ε δ hd,
-        (show vec q 0 (ε * δ) 0 = basis q 0 (ε * δ) 0 from vec_coe (0 : Fin 1))])
+      simp [φ, signedBinaryCup_e q ε δ hd])
     (by
       intro j hj
       have hj0 : j = 0 := Nat.eq_zero_of_le_zero hj
       subst j
       rw [Nat.cast_zero, f_smul_vec, vec_eq_zero_of_lt (by norm_num)]
-      simp [φ, signedBinaryCup_f q ε δ hd,
-        (show vec q 0 (ε * δ) 0 = basis q 0 (ε * δ) 0 from vec_coe (0 : Fin 1))])
+      simp [φ, signedBinaryCup_f q ε δ hd])
     (by
       intro j hj
       have hj0 : j = 0 := Nat.eq_zero_of_le_zero hj
       subst j
-      simp [φ, signedBinaryCup_k q ε δ,
-        (show vec q 0 (ε * δ) 0 = basis q 0 (ε * δ) 0 from vec_coe (0 : Fin 1))])
+      simp [φ, signedBinaryCup_k q ε δ])
 
 /-- The three prescribed images of the highest-weight-two channel. -/
 private def signedBinaryTwoLinear : LadderModule q 2 (ε * δ) →ₗ[ℂ] SignedBinaryTensor q ε δ :=
@@ -107,18 +143,13 @@ private theorem signedBinaryTwoLinear_e (hd : q - q⁻¹ ≠ 0) :
   have h1 := quantumInteger_one hd
   have h2 : quantumInteger q 2 = q⁻¹ + q := by
     simpa [h1] using quantumInteger_natCast_succ hd 1
-  have hv0 : vec q 2 (ε * δ) 0 = basis q 2 (ε * δ) 0 := vec_coe (0 : Fin 3)
-  have hv1 : vec q 2 (ε * δ) 1 = basis q 2 (ε * δ) 1 := vec_coe (1 : Fin 3)
-  have hv2 : vec q 2 (ε * δ) 2 = basis q 2 (ε * δ) 2 := vec_coe (2 : Fin 3)
-  have hbL0 : vec q 1 ε 0 = basis q 1 ε 0 := vec_coe (0 : Fin 2)
-  have hbR0 : vec q 1 δ 0 = basis q 1 δ 0 := vec_coe (0 : Fin 2)
   rcases Int.units_eq_one_or ε with rfl | rfl <;>
     rcases Int.units_eq_one_or δ with rfl | rfl
   all_goals
     intro j hj
     interval_cases j <;> simp only [e_smul_vec, map_smul] <;>
       simp [signedBinaryTwoLinear, signedBinaryMiddle, signedBinaryTensorBasis, smul_add,
-        smul_comm (e q), h1, h2, hv0, hv1, hv2, hbL0, hbR0,
+        smul_comm (e q), h1, h2,
         smul_tmul', add_smul, zpow_neg] <;> abel
 
 /-- The signed channel map commutes with the actual F generator on every ladder vector. -/
@@ -128,34 +159,26 @@ private theorem signedBinaryTwoLinear_f (hd : q - q⁻¹ ≠ 0) :
   have h1 := quantumInteger_one hd
   have h2 : quantumInteger q 2 = q⁻¹ + q := by
     simpa [h1] using quantumInteger_natCast_succ hd 1
-  have hv0 : vec q 2 (ε * δ) 0 = basis q 2 (ε * δ) 0 := vec_coe (0 : Fin 3)
-  have hv1 : vec q 2 (ε * δ) 1 = basis q 2 (ε * δ) 1 := vec_coe (1 : Fin 3)
-  have hv2 : vec q 2 (ε * δ) 2 = basis q 2 (ε * δ) 2 := vec_coe (2 : Fin 3)
-  have hbL1 : vec q 1 ε 1 = basis q 1 ε 1 := vec_coe (1 : Fin 2)
-  have hbR1 : vec q 1 δ 1 = basis q 1 δ 1 := vec_coe (1 : Fin 2)
   rcases Int.units_eq_one_or ε with rfl | rfl <;>
     rcases Int.units_eq_one_or δ with rfl | rfl
   all_goals
     intro j hj
     interval_cases j <;> simp only [f_smul_vec, map_smul] <;>
       simp [signedBinaryTwoLinear, signedBinaryMiddle, signedBinaryTensorBasis, smul_add,
-        smul_comm (f q), h1, h2, hv0, hv1, hv2, hbL1, hbR1,
+        smul_comm (f q), h1, h2,
         smul_tmul', tmul_smul, add_smul, zpow_neg] <;> abel
 
 /-- The signed channel map commutes with the actual K generator on every ladder vector. -/
 private theorem signedBinaryTwoLinear_k :
     ∀ j : ℕ, j ≤ 2 → signedBinaryTwoLinear q ε δ (k q • vec q 2 (ε * δ) j) =
       k q • signedBinaryTwoLinear q ε δ (vec q 2 (ε * δ) j) := by
-  have hv0 : vec q 2 (ε * δ) 0 = basis q 2 (ε * δ) 0 := vec_coe (0 : Fin 3)
-  have hv1 : vec q 2 (ε * δ) 1 = basis q 2 (ε * δ) 1 := vec_coe (1 : Fin 3)
-  have hv2 : vec q 2 (ε * δ) 2 = basis q 2 (ε * δ) 2 := vec_coe (2 : Fin 3)
   rcases Int.units_eq_one_or ε with rfl | rfl <;>
     rcases Int.units_eq_one_or δ with rfl | rfl
   all_goals
     intro j hj
     interval_cases j <;> simp only [k_smul_vec, map_smul] <;>
       simp [signedBinaryTwoLinear, signedBinaryMiddle, signedBinaryTensorBasis, smul_add,
-        smul_comm (k q), hv0, hv1, hv2,
+        smul_comm (k q),
         smul_tmul', tmul_smul, smul_smul, zpow_neg, pow_two,
         Fact.out (p := q ≠ 0)]
   
@@ -210,7 +233,7 @@ private theorem endpoint_tensor_actions (q : ℂ) [Fact (q ≠ 0)] (hq : q ^ 2 =
     simp [smul_add, he, he', hf, hf', hk, hk']
 
 
-/-- The four-coordinate raw complex-linear map, without a parameter exclusion. -/
+/-- The four-coordinate raw complex-linear map, for every nonzero q. -/
 private def rawBinaryChannelLinear :
     (LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) →ₗ[ℂ]
       Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ) :=
@@ -238,11 +261,7 @@ private theorem rawBinaryChannelLinear_map_smul (a : UqSl2 q)
       (fun y => by
         rw [(ha y).2.2, map_smul]
         exact (endpoint_tensor_actions q hq ε δ _).2.2.symm) a x
-  · have hd : q - q⁻¹ ≠ 0 := by
-      intro h
-      have hh := congrArg (fun t : ℂ => q * t) (sub_eq_zero.mp h)
-      rw [mul_inv_cancel₀ (Fact.out : q ≠ 0)] at hh
-      exact hq (by simpa only [pow_two] using hh)
+  · have hd := sub_inv_ne_zero_of_sq_ne_one q hq
     let φ := (signedBinaryTwoHom q ε δ hd).coprod (signedBinaryCupHom q ε δ hd)
     have hφ (y : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
         φ y = rawBinaryChannelLinear q ε δ y := by
@@ -262,7 +281,7 @@ private theorem rawBinaryChannelMap_apply
     (x : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
     rawBinaryChannelMap q ε δ x = rawBinaryChannelLinear q ε δ x := (rfl)
 
-/-- The four raw channel images, valid without a fourth-power exclusion. -/
+/-- The four raw channel images for every nonzero q. -/
 private theorem rawBinaryChannelMap_images :
     rawBinaryChannelMap q ε δ (basis q 2 (ε * δ) 0, 0) =
         tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 0) ∧
@@ -309,8 +328,7 @@ private theorem fourth_ladder_two_kfixed_ezero (γ : ℤˣ) (x : LadderModule q 
   have h0 := congrArg (fun y => (basis q 2 γ).repr y 0) hk
   have h2 := congrArg (fun y => (basis q 2 γ).repr y 2) hk
   norm_num [zpow_neg, fourth_inv q hq, hq] at h0 h2
-  have hγ : (γ : ℂ) ≠ 0 := by
-    rcases Int.units_eq_one_or γ with rfl | rfl <;> norm_num
+  have hγ := unit_coe_ne_zero γ
   have hc0 : (basis q 2 γ).repr x 0 = 0 := by
     apply (mul_eq_zero.mp ?_).resolve_left hγ
     linear_combination -h0 / 2
@@ -362,8 +380,7 @@ private theorem fourth_tensor_weight_witness :
       exact (Fact.out : q ≠ 0) hz
     norm_num [fourthB01, fourthB00, e_smul_tmul, e_smul_basis, k_smul_basis,
       quantumInteger_one hd, zpow_neg, fourth_inv q hq, ← smul_tmul',
-      smul_smul, mul_comm, mul_left_comm, mul_assoc,
-      (show vec q 1 δ 0 = basis q 1 δ 0 from vec_coe (0 : Fin 2))]
+      smul_smul, mul_comm, mul_left_comm, mul_assoc]
 
 private theorem fourthB00_ne_zero : (fourthB00 q ε δ) ≠ 0 := by
   intro h
@@ -379,8 +396,7 @@ include hq in
 /-- The E image in the K-weight-εδ tensor space is actually nonzero. -/
 private theorem fourth_tensor_e_ne_zero : e q • (fourthB01 q ε δ) ≠ 0 := by
   rw [(fourth_tensor_weight_witness q hq ε δ).2]
-  have hγ : ((ε * δ : ℤˣ) : ℂ) ≠ 0 := by
-    rcases Int.units_eq_one_or (ε * δ) with h | h <;> rw [h] <;> norm_num
+  have hγ := unit_coe_ne_zero (ε * δ)
   exact smul_ne_zero (mul_ne_zero hγ (Fact.out : q ≠ 0))
     (fourthB00_ne_zero q ε δ)
 
@@ -392,8 +408,7 @@ private theorem binarySignedFourthRoot_no_equiv :
   refine ⟨fun f => ?_⟩
   let x := f.symm (fourthB01 q ε δ)
   have hk : k q • x = ((ε * δ : ℤˣ) : ℂ) • x := by
-    change k q • f.symm (fourthB01 q ε δ) =
-      ((ε * δ : ℤˣ) : ℂ) • f.symm (fourthB01 q ε δ)
+    dsimp only [x]
     rw [← f.symm.map_smul, (fourth_tensor_weight_witness q hq ε δ).1,
       LinearMapClass.map_smul_of_tower]
   have he : e q • x = 0 := by
@@ -441,11 +456,11 @@ private theorem channel_expansion
     · simp
     · simpa using ((basis q 0 (ε * δ)).sum_repr x.2).symm
   have hs : x = (x.1, 0) + (0, x.2) := by ext <;> simp
+  -- Restricting scalars preserves the underlying function; use complex linearity to expand x.
   change f x = _
   conv_lhs =>
     rw [hs, map_add, hl, hr, map_add, map_add, map_smul, map_smul, map_smul, map_smul]
   have h := rawBinaryChannelMap_images q ε δ
-  change _ = _
   simp only [f, LinearMap.restrictScalars_apply, h.1, h.2.1, h.2.2.1, h.2.2.2]
 
 private theorem sum_inv_ne_zero (hq : q ^ 2 ≠ -1) : q + q⁻¹ ≠ 0 := by
@@ -472,7 +487,7 @@ private theorem channel_coordinates
 private theorem channel_kernel (hq : q ^ 2 ≠ -1)
     (x : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ))
     (hx : rawBinaryChannelMap q ε δ x = 0) : x = 0 := by
-  have hδ : (δ : ℂ) ≠ 0 := by exact_mod_cast δ.ne_zero
+  have hδ := unit_coe_ne_zero δ
   obtain ⟨h00, h01, h10, h11⟩ := channel_coordinates q ε δ x
   rw [hx, map_zero] at h00 h01 h10 h11
   let b := (basis q 2 (ε * δ)).repr x.1 1
@@ -498,27 +513,38 @@ private theorem channel_kernel (hq : q ^ 2 ≠ -1)
     subst i
     simpa [d] using hd
 
-/-- The four raw channel coordinates give an actual Uq equivalence on the exact domain. -/
-def ladderOneTensorEquiv (hq : q ^ 2 ≠ -1) :
-    (LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) ≃ₗ[UqSl2 q]
-      Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ) := by
-  let f := rawBinaryChannelMap q ε δ
-  have hi : Function.Injective f := by
-    intro x y hxy
-    apply sub_eq_zero.mp
-    apply channel_kernel q ε δ hq (x - y)
-    change f (x - y) = 0
-    rw [map_sub, hxy, sub_self]
+private theorem rawBinaryChannelMap_injective (hq : q ^ 2 ≠ -1) :
+    Function.Injective (rawBinaryChannelMap q ε δ) := by
+  intro x y hxy
+  apply sub_eq_zero.mp
+  apply channel_kernel q ε δ hq (x - y)
+  rw [map_sub, hxy, sub_self]
+
+private theorem rawBinaryChannelMap_surjective (hq : q ^ 2 ≠ -1) :
+    Function.Surjective (rawBinaryChannelMap q ε δ) := by
   have hd : Module.finrank ℂ (LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) =
       Module.finrank ℂ (Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) := by
     rw [Module.finrank_prod, finrank_eq, finrank_eq,
       (tensorEquiv ℂ (UqSl2 q) _ _).finrank_eq, Module.finrank_tensorProduct,
       finrank_eq, finrank_eq]
-  have hs : Function.Surjective (f.restrictScalars ℂ) :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hd).mp hi
-  exact LinearEquiv.ofBijective f ⟨hi, hs⟩
+  -- Scalar restriction preserves the underlying function of this Uq-linear map.
+  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hd).mp
+    (rawBinaryChannelMap_injective q ε δ hq)
 
-/-- The actual four-coordinate formula for the constructive ladder equivalence. -/
+/-- The Uq-module equivalence L₂^(εδ) × L₀^(εδ) ≃ L₁^ε ⊗ L₁^δ, for q² ≠ −1.
+The highest vectors map to v₀⊗v₀ and the cup v₀⊗v₁ − δq v₁⊗v₀. -/
+def ladderOneTensorEquiv (hq : q ^ 2 ≠ -1) :
+    (LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) ≃ₗ[UqSl2 q]
+      Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ) :=
+  LinearEquiv.ofBijective (rawBinaryChannelMap q ε δ)
+    ⟨rawBinaryChannelMap_injective q ε δ hq, rawBinaryChannelMap_surjective q ε δ hq⟩
+
+private theorem ladderOneTensorEquiv_eq_raw (hq : q ^ 2 ≠ -1)
+    (x : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
+    ladderOneTensorEquiv q ε δ hq x = rawBinaryChannelMap q ε δ x := by
+  exact LinearEquiv.ofBijective_apply _ _
+
+/-- The channel equivalence expands in the four ladder basis vectors. -/
 theorem ladderOneTensorEquiv_apply (hq : q ^ 2 ≠ -1)
     (x : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
     ladderOneTensorEquiv q ε δ hq x =
@@ -532,11 +558,11 @@ theorem ladderOneTensorEquiv_apply (hq : q ^ 2 ≠ -1)
       (basis q 0 (ε * δ)).repr x.2 0 •
         (tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) -
           ((δ : ℂ) * q) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0)) := by
-  change rawBinaryChannelMap q ε δ x = _
+  rw [ladderOneTensorEquiv_eq_raw]
   exact channel_expansion q ε δ x
 
 /-- An actual signed weight-one ladder tensor decomposition exists exactly when q² ≠ −1. -/
-theorem nonempty_ladderOneTensorEquiv_iff :
+theorem nonempty_linearEquiv_prod_ladderModule_tensor_iff :
     Nonempty ((LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) ≃ₗ[UqSl2 q]
       Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) ↔ q ^ 2 ≠ -1 := by
   constructor
@@ -559,23 +585,91 @@ private theorem tensorCoordinate_eq_repr (i j : Fin 2)
     | add a b ha hb => simpa [tensorCoordinate] using congrArg₂ (· + ·) ha hb
   simpa using h (tensorEquiv ℂ (UqSl2 q) _ _ x)
 
-/-- The constructive map in the native tensor-product basis, without a genericity hypothesis. -/
-theorem ladderOneTensorEquiv_repr (hq : q ^ 2 ≠ -1)
-    (y : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
-    let x := ladderOneTensorEquiv q ε δ hq y
-    let c := ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
-      (tensorEquiv ℂ (UqSl2 q) _ _ x)
-    let a := (basis q 2 (ε * δ)).repr y.1
-    let b := (basis q 0 (ε * δ)).repr y.2 0
-    c (0, 0) = a 0 ∧ c (0, 1) = a 1 + b ∧
-    c (1, 0) = (δ : ℂ) * (q⁻¹ * a 1 - q * b) ∧ c (1, 1) = (δ : ℂ) * a 2 := by
-  dsimp only
-  have he : ladderOneTensorEquiv q ε δ hq y = rawBinaryChannelMap q ε δ y := rfl
-  rw [he]
-  simpa only [← tensorCoordinate_eq_repr] using channel_coordinates q ε δ y
+/-- The image of the degree-two basis vector v₀ in the first summand. -/
+@[simp] theorem ladderOneTensorEquiv_apply_basis_two_zero (hq : q ^ 2 ≠ -1) :
+    ladderOneTensorEquiv q ε δ hq (basis q 2 (ε * δ) 0, 0) =
+      tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 0) := by
+  rw [ladderOneTensorEquiv_eq_raw]
+  exact (rawBinaryChannelMap_images q ε δ).1
 
-/-- The inverse map resolves all four ladder coordinates on the exact parameter domain. -/
-theorem ladderOneTensorEquiv_symm_repr (hq : q ^ 2 ≠ -1)
+/-- The image of the degree-two basis vector v₁ in the first summand. -/
+@[simp] theorem ladderOneTensorEquiv_apply_basis_two_one (hq : q ^ 2 ≠ -1) :
+    ladderOneTensorEquiv q ε δ hq (basis q 2 (ε * δ) 1, 0) =
+      tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
+        ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
+  rw [ladderOneTensorEquiv_eq_raw]
+  exact (rawBinaryChannelMap_images q ε δ).2.1
+
+/-- The image of the degree-two basis vector v₂ in the first summand. -/
+@[simp] theorem ladderOneTensorEquiv_apply_basis_two_two (hq : q ^ 2 ≠ -1) :
+    ladderOneTensorEquiv q ε δ hq (basis q 2 (ε * δ) 2, 0) =
+      (δ : ℂ) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 1) := by
+  rw [ladderOneTensorEquiv_eq_raw]
+  exact (rawBinaryChannelMap_images q ε δ).2.2.1
+
+/-- The image of the degree-zero basis vector in the second summand. -/
+@[simp] theorem ladderOneTensorEquiv_apply_basis_zero (hq : q ^ 2 ≠ -1) :
+    ladderOneTensorEquiv q ε δ hq (0, basis q 0 (ε * δ) 0) =
+      tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) -
+        ((δ : ℂ) * q) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
+  rw [ladderOneTensorEquiv_eq_raw]
+  exact (rawBinaryChannelMap_images q ε δ).2.2.2
+
+/-- The (0, 0) tensor-basis coordinate of the channel equivalence. -/
+@[simp] theorem ladderOneTensorEquiv_repr_zero_zero (hq : q ^ 2 ≠ -1)
+    (y : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
+    ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+      (tensorEquiv ℂ (UqSl2 q) _ _ (ladderOneTensorEquiv q ε δ hq y)) (0, 0) =
+      (basis q 2 (ε * δ)).repr y.1 0 := by
+  rw [ladderOneTensorEquiv_eq_raw, ← tensorCoordinate_eq_repr]
+  exact (channel_coordinates q ε δ y).1
+
+/-- The (0, 1) tensor-basis coordinate of the channel equivalence. -/
+@[simp] theorem ladderOneTensorEquiv_repr_zero_one (hq : q ^ 2 ≠ -1)
+    (y : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
+    ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+      (tensorEquiv ℂ (UqSl2 q) _ _ (ladderOneTensorEquiv q ε δ hq y)) (0, 1) =
+      (basis q 2 (ε * δ)).repr y.1 1 + (basis q 0 (ε * δ)).repr y.2 0 := by
+  rw [ladderOneTensorEquiv_eq_raw, ← tensorCoordinate_eq_repr]
+  exact (channel_coordinates q ε δ y).2.1
+
+/-- The (1, 0) tensor-basis coordinate of the channel equivalence. -/
+@[simp] theorem ladderOneTensorEquiv_repr_one_zero (hq : q ^ 2 ≠ -1)
+    (y : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
+    ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+      (tensorEquiv ℂ (UqSl2 q) _ _ (ladderOneTensorEquiv q ε δ hq y)) (1, 0) =
+      (δ : ℂ) * (q⁻¹ * (basis q 2 (ε * δ)).repr y.1 1 -
+        q * (basis q 0 (ε * δ)).repr y.2 0) := by
+  rw [ladderOneTensorEquiv_eq_raw, ← tensorCoordinate_eq_repr]
+  exact (channel_coordinates q ε δ y).2.2.1
+
+/-- The (1, 1) tensor-basis coordinate of the channel equivalence. -/
+@[simp] theorem ladderOneTensorEquiv_repr_one_one (hq : q ^ 2 ≠ -1)
+    (y : LadderModule q 2 (ε * δ) × LadderModule q 0 (ε * δ)) :
+    ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+      (tensorEquiv ℂ (UqSl2 q) _ _ (ladderOneTensorEquiv q ε δ hq y)) (1, 1) =
+      (δ : ℂ) * (basis q 2 (ε * δ)).repr y.1 2 := by
+  rw [ladderOneTensorEquiv_eq_raw, ← tensorCoordinate_eq_repr]
+  exact (channel_coordinates q ε δ y).2.2.2
+
+/-- The highest basis vector of the degree-two channel maps to `clebschGordanVector` at zero. -/
+theorem ladderOneTensorEquiv_inl_basis_zero_eq_clebschGordanVector (hq : q ^ 2 ≠ -1) :
+    ladderOneTensorEquiv q ε δ hq (basis q 2 (ε * δ) 0, 0) =
+      clebschGordanVector q 1 ε 1 δ 0 := by
+  rw [ladderOneTensorEquiv_apply_basis_two_zero, clebschGordanVector_zero]
+  simp
+
+/-- For q² ≠ 1, the degree-zero channel maps to `clebschGordanVector` at one. -/
+theorem ladderOneTensorEquiv_inr_basis_zero_eq_clebschGordanVector
+    (hq : q ^ 2 ≠ -1) (h1 : q ^ 2 ≠ 1) :
+    ladderOneTensorEquiv q ε δ hq (0, basis q 0 (ε * δ) 0) =
+      clebschGordanVector q 1 ε 1 δ 1 := by
+  have hd := sub_inv_ne_zero_of_sq_ne_one q h1
+  rw [ladderOneTensorEquiv_apply_basis_zero, clebschGordanVector_one]
+  simp [quantumInteger_one hd, sub_eq_add_neg]
+
+/-- The four inverse ladder coordinates follow from the raw channel equations. -/
+private theorem ladderOneTensorEquiv_inverse_coordinates (hq : q ^ 2 ≠ -1)
     (x : Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) :
     let y := (ladderOneTensorEquiv q ε δ hq).symm x
     let c := ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
@@ -588,12 +682,13 @@ theorem ladderOneTensorEquiv_symm_repr (hq : q ^ 2 ≠ -1)
       (q⁻¹ * c (0, 1) - (δ : ℂ) * c (1, 0)) / (q + q⁻¹) := by
   dsimp only
   let y := (ladderOneTensorEquiv q ε δ hq).symm x
-  have hm := ladderOneTensorEquiv_repr q ε δ hq y
+  have hm := channel_coordinates q ε δ y
   dsimp only at hm
-  rw [LinearEquiv.apply_symm_apply] at hm
+  rw [← ladderOneTensorEquiv_eq_raw q ε δ hq y] at hm
+  simp only [tensorCoordinate_eq_repr, y, LinearEquiv.apply_symm_apply] at hm
   rcases hm with ⟨h00, h01, h10, h11⟩
   have hδ : (δ : ℂ) * (δ : ℂ) = 1 := by
-    rcases Int.units_eq_one_or δ with rfl | rfl <;> norm_num
+    simpa only [pow_two] using unit_coe_sq δ
   refine ⟨h00.symm, ?_, ?_, ?_⟩
   · apply (eq_div_iff (sum_inv_ne_zero q hq)).mpr
     linear_combination -q * h01 - (δ : ℂ) * h10 -
@@ -605,26 +700,41 @@ theorem ladderOneTensorEquiv_symm_repr (hq : q ^ 2 ≠ -1)
       (q⁻¹ * (basis q 2 (ε * δ)).repr y.1 1 -
         q * (basis q 0 (ε * δ)).repr y.2 0) * hδ
 
-/-- Away from q² = 1 the two highest vectors agree with the main CG normalization. -/
-theorem ladderOneTensorEquiv_highest (hq : q ^ 2 ≠ -1) (h1 : q ^ 2 ≠ 1) :
-    ladderOneTensorEquiv q ε δ hq (basis q 2 (ε * δ) 0, 0) =
-        clebschGordanVector q 1 ε 1 δ 0 ∧
-    ladderOneTensorEquiv q ε δ hq (0, basis q 0 (ε * δ) 0) =
-        clebschGordanVector q 1 ε 1 δ 1 := by
-  have hd : q - q⁻¹ ≠ 0 := by
-    intro h
-    have hh := congrArg (q * ·) (sub_eq_zero.mp h)
-    rw [mul_inv_cancel₀ (Fact.out : q ≠ 0)] at hh
-    exact h1 (by simpa only [pow_two] using hh)
-  have ha : ∀ x, ladderOneTensorEquiv q ε δ hq x = rawBinaryChannelMap q ε δ x :=
-    fun _ => rfl
-  rw [ha, ha]
-  obtain ⟨h0, _, _, h3⟩ := rawBinaryChannelMap_images q ε δ
-  rw [h0, h3, clebschGordanVector_zero, clebschGordanVector_one]
-  simp [quantumInteger_one hd, sub_eq_add_neg,
-    (show vec q 1 ε 0 = basis q 1 ε 0 from vec_coe (0 : Fin 2)),
-    (show vec q 1 δ 0 = basis q 1 δ 0 from vec_coe (0 : Fin 2)),
-    (show vec q 1 ε 1 = basis q 1 ε 1 from vec_coe (1 : Fin 2)),
-    (show vec q 1 δ 1 = basis q 1 δ 1 from vec_coe (1 : Fin 2))]
+/-- The inverse highest-weight-two coordinate at zero is the zero-zero tensor coordinate. -/
+@[simp] theorem ladderOneTensorEquiv_symm_repr_basis_two_zero (hq : q ^ 2 ≠ -1)
+    (x : Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) :
+    (basis q 2 (ε * δ)).repr ((ladderOneTensorEquiv q ε δ hq).symm x).1 0 =
+      ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+        (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, 0) :=
+  (ladderOneTensorEquiv_inverse_coordinates q ε δ hq x).1
+
+/-- The middle inverse highest-weight-two coordinate resolves the two middle tensor coordinates. -/
+@[simp] theorem ladderOneTensorEquiv_symm_repr_basis_two_one (hq : q ^ 2 ≠ -1)
+    (x : Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) :
+    (basis q 2 (ε * δ)).repr ((ladderOneTensorEquiv q ε δ hq).symm x).1 1 =
+      (q * ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+        (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, 1) +
+      (δ : ℂ) * ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+        (tensorEquiv ℂ (UqSl2 q) _ _ x) (1, 0)) / (q + q⁻¹) :=
+  (ladderOneTensorEquiv_inverse_coordinates q ε δ hq x).2.1
+
+/-- The last inverse highest-weight-two coordinate is the signed one-one tensor coordinate. -/
+@[simp] theorem ladderOneTensorEquiv_symm_repr_basis_two_two (hq : q ^ 2 ≠ -1)
+    (x : Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) :
+    (basis q 2 (ε * δ)).repr ((ladderOneTensorEquiv q ε δ hq).symm x).1 2 =
+      (δ : ℂ) * ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+        (tensorEquiv ℂ (UqSl2 q) _ _ x) (1, 1) :=
+  (ladderOneTensorEquiv_inverse_coordinates q ε δ hq x).2.2.1
+
+/-- The inverse highest-weight-zero coordinate resolves the two middle tensor coordinates. -/
+@[simp] theorem ladderOneTensorEquiv_symm_repr_basis_zero (hq : q ^ 2 ≠ -1)
+    (x : Tensor ℂ (UqSl2 q) (LadderModule q 1 ε) (LadderModule q 1 δ)) :
+    (basis q 0 (ε * δ)).repr ((ladderOneTensorEquiv q ε δ hq).symm x).2 0 =
+      (q⁻¹ * ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+        (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, 1) -
+      (δ : ℂ) * ((basis q 1 ε).tensorProduct (basis q 1 δ)).repr
+        (tensorEquiv ℂ (UqSl2 q) _ _ x) (1, 0)) / (q + q⁻¹) :=
+  (ladderOneTensorEquiv_inverse_coordinates q ε δ hq x).2.2.2
+
 
 end TauCeti.UqSl2
