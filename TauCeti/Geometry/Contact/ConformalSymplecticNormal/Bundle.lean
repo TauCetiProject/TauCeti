@@ -136,7 +136,7 @@ private theorem leviOrthogonalMap_apply {k : ℕ} {f : K} (α : SmoothForm I M �
   · exact (ContinuousMultilinearMap.toContinuousLinearMap_apply _ _ _ _).trans (congrArg _ <|
       funext <| Fin.forall_fin_two.2 ⟨update_of_ne (by decide) _ _, update_self _ _ _⟩)
 
-variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+variable [FiniteDimensional ℝ E]
 
 omit [CompleteSpace E] in
 /-- The bundle map `TauCeti.leviOrthogonalMap` is smooth at every point where the sections `Y i`
@@ -146,8 +146,6 @@ private theorem contMDiffAt_leviOrthogonalMap {k : ℕ} {f : K} (hf : ContMDiff 
     (α : SmoothForm I M ℝ 1) {Y : Fin k → Π y, TangentSpace I (f y)} {y : N}
     (hY : ∀ i, ContMDiffAt J I.tangent ∞
       (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (f y) (Y i y)) y) :
-    letI := Bundle.Pullback.contMDiffVectorBundle (n := ∞) (F := E) (E := TangentSpace I)
-      (IB := I) (IB' := J) hf
     ContMDiffAt J (J.prod 𝓘(ℝ, E →L[ℝ] (Fin (k + 1) → ℝ))) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] (Fin (k + 1) → ℝ))
         (E := fun y ↦ ((f : N → M) *ᵖ (TangentSpace I)) y →L[ℝ]
@@ -189,7 +187,7 @@ private theorem contMDiffAt_leviOrthogonalMap {k : ℕ} {f : K} (hf : ContMDiff 
         (Eventually.of_forall fun p ↦
           (SmoothBundleForm.eval₂_apply (mextDerivₗ I 1 α) (f p.proj) (Y i p.proj) p.snd).symm)
 
-variable [FiniteDimensional ℝ E'] [IsManifold J ∞ N] [T2Space M]
+variable [FiniteDimensional ℝ E'] [IsManifold I ∞ M] [IsManifold J ∞ N] [T2Space M]
 
 /-- **Local frames of the Levi orthogonal.** Near every point of `N`, the Levi orthogonals of the
 tangent images of a smooth isotropic immersion `f` are the kernels of the smooth fibrewise
