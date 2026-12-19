@@ -93,6 +93,7 @@ theorem charpoly_standardRepresentation_wordProd_permCoxeterSystem (R : Type*) [
       ∑ i ∈ Finset.range n, X ^ i := by
   have : NeZero n := ⟨hn⟩
   apply (monic_X_sub_C (1 : R)).isRegular.right
+  dsimp only
   rw [C_1, ← toRepresentation_augmentationSubrepresentation,
     charpoly_augmentationSubrepresentation_mul_X_sub_one,
     charpoly_ofMulAction_wordProd_permCoxeterSystem R hω hn, geom_sum_mul]
