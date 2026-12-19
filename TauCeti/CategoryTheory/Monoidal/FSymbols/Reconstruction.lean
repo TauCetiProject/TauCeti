@@ -21,9 +21,9 @@ We use Mathlib's `biproduct.map`, `biproduct.lift`, `biproduct.desc`, `biproduct
 `CategoryTheory.HomOrthogonal.matrixDecompositionLinearEquiv`, while retaining the model's native
 basis types in arbitrary universes.
 
-The public coordinate equivalence is opaque. Its forward and inverse characteristic equations
-identify the realization of native matrices, while its component criterion determines equality
-by scalar entries.
+The public coordinate equivalence is a `def`, characterized by its forward and inverse equations.
+These identify the realization of native matrices, while its component criterion determines
+equality by scalar entries.
 
 ## References
 
@@ -274,8 +274,9 @@ def fullyFaithful : (functor P S).FullyFaithful :=
     preimage_map := fun {_ _} f ↦ coordinates_map P S hEnd f }
 
 /-- The native matrix coordinates of a morphism between realized objects, given by the inverse of
-`Functor.homLinearEquiv` on the caller's chosen basis carriers. Use `fullyFaithful` to supply
-local `Full` and `Faithful` instances for the generic functor laws. -/
+`Functor.homLinearEquiv` on the caller's chosen basis carriers. Use the characteristic lemmas
+`functor_map_coordinatesLinearEquiv`, `coordinatesLinearEquiv_functor_map`,
+`coordinatesLinearEquiv_symm_apply`, and `coordinatesLinearEquiv_eq_iff` as its public API. -/
 def coordinatesLinearEquiv (X Y : Model P) :
     ((functor P S).obj X ⟶ (functor P S).obj Y) ≃ₗ[R] (X ⟶ Y) :=
   letI := (fullyFaithful P S hEnd hOrth).full
