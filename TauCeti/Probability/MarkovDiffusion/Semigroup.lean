@@ -244,6 +244,11 @@ theorem semigroup_eq_expShift_formSemigroup :
   set hB := TauCeti.isCoercive_innerSL (V := T.closedDirichletForm.FormSpace 1 hα)
   set hJ := T.closedDirichletForm.denseRange_inclusion hα dense_domain_closedDirichletForm
   set e := T.closedDirichletForm.toFormSpace hα
+  -- `ℰ`, read as a real bilinear form on the form space. `formCLM` is sesquilinear (`→L⋆[ℝ]`),
+  -- so the simp lemma `formCLM_toFormSpace` does not match it at the type `→L[ℝ]` used here.
+  have hQ : ∀ u v, (T.closedDirichletForm.formCLM hα : _ →L[ℝ] _ →L[ℝ] ℝ) (e u) (e v) =
+      T.closedDirichletForm.form u v :=
+    SemiboundedForm.formCLM_toFormSpace _ hα
   -- The inner product of the form space is `ℰ` shifted by `⟪·, ·⟫`, so the operator `𝐄`
   -- represented by `ℰ` is the form operator `-𝒜 - 1` of this coercive form.
   have hBQ : ∀ u v, innerSL ℝ u v = (T.closedDirichletForm.formCLM hα : _ →L[ℝ] _ →L[ℝ] ℝ) u v +
@@ -251,25 +256,20 @@ theorem semigroup_eq_expShift_formSemigroup :
     intro u v
     obtain ⟨u, rfl⟩ := e.surjective u
     obtain ⟨v, rfl⟩ := e.surjective v
-    rw [innerSL_apply_apply, SemiboundedForm.inner_toFormSpace, SemiboundedForm.shiftedInner_def,
-      SemiboundedForm.formCLM_toFormSpace, SemiboundedForm.inclusion_toFormSpace,
-      SemiboundedForm.inclusion_toFormSpace, RCLike.ofReal_real_eq_id, id_eq]
+    simp [hQ, e, SemiboundedForm.shiftedInner_def]
   have hop : T.closedDirichletForm.operator dense_domain_closedDirichletForm =
       hB.formOperator (T.closedDirichletForm.inclusion hα) 1 :=
     hB.eq_formOperator_of_mem_graph_iff hJ hBQ fun ⟨x, h⟩ ↦ by
       rw [SemiboundedForm.mem_graph_operator_iff]
-      refine e.toEquiv.exists_congr fun u ↦ and_congr ?_ (e.toEquiv.forall_congr fun v ↦ ?_)
-      · simp only [e, LinearEquiv.coe_toEquiv, SemiboundedForm.inclusion_toFormSpace]
-      · simp only [e, LinearEquiv.coe_toEquiv, SemiboundedForm.inclusion_toFormSpace]
-        exact iff_of_eq (congrArg (· = _) (SemiboundedForm.formCLM_toFormSpace _ hα u v).symm)
+      refine e.toEquiv.exists_congr fun u ↦ and_congr ?_ (e.toEquiv.forall_congr fun v ↦ ?_) <;>
+        simp only [hQ, e, LinearEquiv.coe_toEquiv, SemiboundedForm.inclusion_toFormSpace]
   -- So `L = -(-𝒜 - 1) = 𝒜 + 1`, the generator of the shifted semigroup `e^{t} S_t`.
   refine (eq_semigroup_iff_generator_eq.2 ?_).symm
   rw [StronglyContinuousSemigroup.generator_expShift,
     hB.formSemigroup_generator hJ, generator_def, hop, IsCoercive.formOperator_def]
   refine LinearPMap.ext (by simp only [LinearPMap.subScalar_domain, LinearPMap.neg_domain])
     fun x hx hx' ↦ ?_
-  rw [LinearPMap.neg_apply, LinearPMap.subScalar_apply, LinearPMap.subScalar_apply,
-    LinearPMap.neg_apply]
+  simp only [LinearPMap.neg_apply, LinearPMap.subScalar_apply]
   module
 
 variable (T) in
