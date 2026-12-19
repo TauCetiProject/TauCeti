@@ -45,6 +45,9 @@ distributions are compared to prove weak convergence to it.
   outside the open disc.
 * `TauCeti.Probability.logarithmicPotential_uniformBallMeasure_of_norm_sub_lt`: the potential
   inside the disc.
+* `TauCeti.Probability.log_norm_sub_le_logarithmicPotential_uniformBallMeasure`: the potential is
+  at least that of the point mass at the center, the sub-mean-value inequality for the logarithmic
+  kernel.
 * `TauCeti.Probability.laplacian_logarithmicPotential_uniformBallMeasure_of_norm_sub_lt` and
   `TauCeti.Probability.harmonicAt_logarithmicPotential_uniformBallMeasure_of_lt_norm_sub`: inside
   the disc the Laplacian of the potential is `2 / r ^ 2`, which is `2π` times the density
@@ -175,6 +178,29 @@ theorem logarithmicPotential_uniformBallMeasure_of_norm_sub_lt (c : ℂ) {r : �
     intervalIntegral.integral_mul_const, integral_id, TauCeti.integral_mul_log]
   field_simp
   ring
+
+/-- **The sub-mean-value inequality for the logarithmic kernel on discs.** For a radius `r ≥ 0`
+and a point `z ≠ c`, the potential of the uniform law on the disc of center `c` and radius `r` at
+`z` is at least `log ‖z - c‖`, the potential of the point mass at the center. Equivalently, the
+average of the subharmonic function `w ↦ log ‖z - w‖` over the disc is at least its value at the
+center. The hypothesis `z ≠ c` excludes the pole, where `log ‖z - c‖` is `-∞` and Lean's
+`log 0 = 0` would make the inequality false for small `r`. -/
+theorem log_norm_sub_le_logarithmicPotential_uniformBallMeasure (c : ℂ) {r : ℝ} {z : ℂ}
+    (hr : 0 ≤ r) (hz : z ≠ c) :
+    log ‖z - c‖ ≤ (uniformBallMeasure c r).logarithmicPotential z := by
+  rcases le_or_gt r ‖z - c‖ with h | h
+  · rw [logarithmicPotential_uniformBallMeasure_of_le_norm_sub c hr h]
+  rw [logarithmicPotential_uniformBallMeasure_of_norm_sub_lt c h]
+  have hd : 0 < ‖z - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hz)
+  have hr' : 0 < r := hd.trans h
+  -- With `t = ‖z - c‖ ^ 2 / r ^ 2`, the inequality is `log t ≤ t - 1`.
+  have ht : 0 < ‖z - c‖ ^ 2 / r ^ 2 := by positivity
+  have hlog : log ‖z - c‖ = log r + log (‖z - c‖ ^ 2 / r ^ 2) / 2 := by
+    rw [log_div (by positivity) (by positivity), log_pow, log_pow]
+    push_cast
+    ring
+  rw [hlog]
+  linarith [log_le_sub_one_of_pos ht]
 
 open Filter InnerProductSpace Topology Laplacian in
 /-- **The Laplacian of the potential of the uniform law on a disc, inside the disc.** For a point
