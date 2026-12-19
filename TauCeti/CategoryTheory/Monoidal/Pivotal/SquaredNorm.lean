@@ -85,6 +85,9 @@ is derived from this scalar-endomorphism condition by `TauCeti.normGlobalDim_con
   algebraically closed field case;
 * `TauCeti.sum_coevaluation_comp_normalizedExactPairing_evaluation`: the coevaluations followed
   by the normalized evaluations, summed over the simple classes, give `globalDim C`.
+* `TauCeti.eq_zero_of_forall_doubleDualTrace_comp_eq_zero` and its left-argument analogue:
+  the double-dual trace pairing is nondegenerate on arbitrary objects in the finite semisimple
+  setting with simple unit and finite-dimensional simple endomorphisms.
 
 ## References
 
@@ -96,6 +99,7 @@ is derived from this scalar-endomorphism condition by `TauCeti.normGlobalDim_con
 public section
 
 open CategoryTheory CategoryTheory.Limits MonoidalCategory
+open Functor.LaxMonoidal Functor.OplaxMonoidal
 
 universe w v u
 
@@ -140,6 +144,34 @@ theorem doubleDualTrace_rightAdjointMate {X : C} (b : (Xᘁ : C)ᘁ ⟶ X) :
 theorem doubleDualTrace_zero [HasZeroMorphisms C] (X : C) :
     doubleDualTrace (0 : X ⟶ (Xᘁ : C)ᘁ) = 0 := by
   simp [doubleDualTrace_def]
+
+/-- A unit endomorphism acting from the left factors out of the double-dual trace. -/
+theorem doubleDualTrace_scalar_whiskerRight_comp {X : C}
+    (a : 𝟙_ C ⟶ 𝟙_ C) (f : X ⟶ (Xᘁ : C)ᘁ) :
+    doubleDualTrace ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom ≫ f) =
+      a ≫ doubleDualTrace f := by
+  have h : η_ X Xᘁ ≫ ((λ_ X).inv ≫ a ▷ X ≫ (λ_ X).hom ≫ f) ▷ (Xᘁ : C) =
+      a ≫ η_ X Xᘁ ≫ f ▷ (Xᘁ : C) := by
+    calc
+      _ = (η_ X Xᘁ ≫ (λ_ (X ⊗ (Xᘁ : C))).inv) ≫ a ▷ (X ⊗ (Xᘁ : C)) ≫
+          (λ_ (X ⊗ (Xᘁ : C))).hom ≫ f ▷ (Xᘁ : C) := by monoidal
+      _ = _ := by rw [comp_scalar_whiskerRight_assoc]; simp
+  rw [doubleDualTrace_def, doubleDualTrace_def, reassoc_of% h]
+
+/-- A unit endomorphism acting from the right factors out of the inverse double-dual trace. -/
+theorem doubleDualTrace_rightAdjointMate_comp_whiskerLeft_scalar {X : C}
+    (g : (Xᘁ : C)ᘁ ⟶ X) (a : 𝟙_ C ⟶ 𝟙_ C) :
+    doubleDualTrace ((g ≫ (ρ_ X).inv ≫ X ◁ a ≫ (ρ_ X).hom)ᘁ) =
+      doubleDualTrace (gᘁ) ≫ a := by
+  have h : (Xᘁ : C) ◁ ((ρ_ X).inv ≫ X ◁ a ≫ (ρ_ X).hom) ≫ ε_ X Xᘁ =
+      ε_ X Xᘁ ≫ a := by
+    calc
+      _ = (ρ_ ((Xᘁ : C) ⊗ X)).inv ≫ ((Xᘁ : C) ⊗ X) ◁ a ≫
+          ((ρ_ ((Xᘁ : C) ⊗ X)).hom ≫ ε_ X Xᘁ) := by monoidal
+      _ = _ := by rw [whiskerLeft_scalar_comp]; simp
+  rw [doubleDualTrace_rightAdjointMate, doubleDualTrace_rightAdjointMate,
+    whiskerLeft_comp, Category.assoc, h]
+  simp only [Category.assoc]
 
 section Linear
 
@@ -485,6 +517,142 @@ theorem normGlobalDim_eq_globalDim [RigidCategory C] [PivotalCategory C]
     (fun S ↦ (bijective_algebraMap_end_of_simple k S.repr).2) a
 
 end GlobalDim
+
+/-- Scalar coordinates of an endomorphism of the simple unit are unique. -/
+theorem smul_id_unit_injective
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C]
+    [Simple (𝟙_ C)] (k : Type w) [Field k] [Linear k C] {γ δ : k}
+    (h : γ • 𝟙 (𝟙_ C) = δ • 𝟙 (𝟙_ C)) : γ = δ :=
+  smul_left_injective k (id_ne_zero (𝟙_ C)) h
+
+/-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
+theorem doubleDualTrace_rightAdjointMate_iso
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X Y : C} (e : X ≅ Y) (b : (Xᘁ : C)ᘁ ⟶ X) (c : (Yᘁ : C)ᘁ ⟶ Y)
+    (h : e.homᘁᘁ ≫ c = b ≫ e.hom) :
+    doubleDualTrace (bᘁ) = doubleDualTrace (cᘁ) := by
+  have hb : b = e.homᘁᘁ ≫ c ≫ e.inv := by
+    rw [← Category.assoc, h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [hb]
+  simp only [comp_rightAdjointMate, Category.assoc]
+  rw [doubleDualTrace_comm]
+  simp only [← Category.assoc, ← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id,
+    Category.id_comp]
+
+/-- Taking the right adjoint mate twice preserves the double-dual trace. -/
+theorem doubleDualTrace_rightAdjointMate_rightAdjointMate
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (b : X ⟶ (Xᘁ : C)ᘁ) :
+    doubleDualTrace (bᘁᘁ) = doubleDualTrace b := by
+  simpa using (doubleDualTrace_comm b (𝟙 ((Xᘁ : C)ᘁ))).symm
+
+/-- The comparison induced on the right dual has the same squared norm. -/
+theorem squaredNorm_rightAdjointMate_symm
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm a.symm.rightAdjointMate = squaredNorm a := by
+  rw [squaredNorm_def, Iso.rightAdjointMate_hom, Iso.rightAdjointMate_inv,
+    doubleDualTrace_rightAdjointMate_rightAdjointMate, squaredNorm_def, scalar_comm]
+  simp only [Iso.symm_hom, Iso.symm_inv]
+
+/-- The unit comparison of the double-dual functor has unit trace. -/
+@[simp] theorem doubleDualTrace_doubleRightDualFunctor_ε
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C] :
+    doubleDualTrace (ε (doubleRightDualFunctor C)) = 𝟙 (𝟙_ C) := by
+  -- The double-dual functor unit has an opaque functor-object codomain. Unfold
+  -- the trace and unit map at their concrete iterated-dual carrier before pairing.
+  erw [doubleDualTrace_def, doubleRightDualFunctor_ε]
+  -- Move the right mate across evaluation and cancel the chosen right-dual transport.
+  erw [comp_whiskerRight, Category.assoc, ExactPairing.rightMate_comp_evaluation,
+    ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
+    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom]
+  -- The remaining coevaluation/evaluation are the canonical unit pairing.
+  erw [ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
+
+/-- The mate of the inverse unit comparison also has unit trace. -/
+@[simp] theorem doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_η
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C] :
+    doubleDualTrace (@rightAdjointMate C _ _ _ _
+      (RightRigidCategory.rightDual _) (RightRigidCategory.rightDual _)
+      (η (doubleRightDualFunctor C))) = 𝟙 (𝟙_ C) := by
+  -- The mate uses the explicitly selected RightRigidCategory dual instances.
+  -- Expand its trace and the inverse unit comparison at the concrete carrier.
+  erw [doubleDualTrace_rightAdjointMate, doubleRightDualFunctor_η]
+  -- Move coevaluation through the right mate, then cancel the chosen dual transport.
+  erw [MonoidalCategory.whiskerLeft_comp, ← Category.assoc, ← Category.assoc,
+    ExactPairing.coevaluation_comp_rightMate, Category.assoc, Category.assoc,
+    ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
+    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom,
+    ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
+
+section TracePairing
+
+variable (k : Type w) [Field k] [IsAlgClosed k]
+variable [Abelian C] [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C]
+  [RigidCategory C] [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
+  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+
+include k
+
+/-- The double-dual trace pairing is nondegenerate in its second argument, on arbitrary
+objects of a finite semisimple rigid category with simple unit. -/
+theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
+    (b : Y ⟶ (Xᘁ : C)ᘁ) (hb : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = 0) : b = 0 := by
+  classical
+  by_contra h
+  obtain ⟨S, _, s, _, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero h
+  have := hsm
+  let r : (Xᘁ : C)ᘁ ⟶ S := retraction (s ≫ b)
+  obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
+  let t : X ⟶ S := (doubleRightDualFunctor C).preimage (X := X) (Y := S) (r ≫ a.hom)
+  have ht : tᘁᘁ = r ≫ a.hom := by
+    have hh :=
+      (doubleRightDualFunctor C).map_preimage (X := X) (Y := S) (r ≫ a.hom)
+    rw [doubleRightDualFunctor_map] at hh
+    -- The full functor uses opaque object aliases; the trace uses iterated right duals.
+    change tᘁᘁ = r ≫ a.hom at hh
+    exact hh
+  have hz : doubleDualTrace a.hom = 0 := by
+    have hh := hb (t ≫ s)
+    rw [Category.assoc, doubleDualTrace_comm, ht, ← Category.assoc,
+      IsSplitMono.id, Category.id_comp] at hh
+    exact hh
+  exact (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k a.hom) hz
+
+/-- The double-dual trace pairing is nondegenerate in its first argument, on arbitrary
+objects of a finite semisimple rigid category with simple unit. -/
+theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left {X Y : C}
+    (f : X ⟶ Y) (hf : ∀ b : Y ⟶ (Xᘁ : C)ᘁ, doubleDualTrace (f ≫ b) = 0) : f = 0 := by
+  classical
+  by_contra h
+  obtain ⟨S, _, s, _, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero h
+  have := hsm
+  let r : Y ⟶ S := retraction (s ≫ f)
+  obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
+  have hz : doubleDualTrace a.hom = 0 := by
+    calc
+      _ = doubleDualTrace (s ≫ f ≫ r ≫ a.hom) := by
+        rw [← Category.assoc, ← Category.assoc, IsSplitMono.id, Category.id_comp]
+      _ = doubleDualTrace ((f ≫ r ≫ a.hom) ≫ sᘁᘁ) := doubleDualTrace_comm s _
+      _ = 0 := by simpa only [Category.assoc] using hf (r ≫ a.hom ≫ sᘁᘁ)
+  exact (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k a.hom) hz
+
+/-- All double-dual trace pairings determine a morphism into a double right dual. -/
+theorem eq_of_forall_doubleDualTrace_comp_eq {X Y : C} (b c : Y ⟶ (Xᘁ : C)ᘁ)
+    (h : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = doubleDualTrace (f ≫ c)) : b = c := by
+  apply sub_eq_zero.mp
+  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero k
+  intro f
+  rw [Preadditive.comp_sub, doubleDualTrace_sub, h, sub_self]
+
+/-- All double-dual trace pairings determine a morphism between arbitrary objects. -/
+theorem eq_of_forall_doubleDualTrace_comp_eq_left {X Y : C} (f g : X ⟶ Y)
+    (h : ∀ b : Y ⟶ (Xᘁ : C)ᘁ, doubleDualTrace (f ≫ b) = doubleDualTrace (g ≫ b)) : f = g := by
+  apply sub_eq_zero.mp
+  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left k
+  intro b
+  rw [Preadditive.sub_comp, doubleDualTrace_sub, h, sub_self]
+
+end TracePairing
 
 end TauCeti
 
