@@ -173,7 +173,7 @@ theorem isTreeTransverseAt_iff :
 /-- **The derivative of a tree map on `(0, w)`.** If the derivative of `Ψ` at `x` is the identity
 on `0 × E`, then the derivative `(τ, w) ↦ (w, w, dΨ (τ, w), dΨ (τ, w))` of the tree map of `Ψ` at
 `x` sends `(0, w)` to `(w, w, w, w)`. -/
-theorem treeMap_apply_mk_zero {Ψ : ℝ × M → M}
+theorem snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk {Ψ : ℝ × M → M}
     (hΨ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w) = w) (w : E) :
     ((LinearMap.snd ℝ ℝ E).prod ((LinearMap.snd ℝ ℝ E).prod
       ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
@@ -204,14 +204,15 @@ theorem IsTreeTransverseAt.of_snd_bot (h : IsTreeTransverseAt E Prod.snd ⊥ A B
   obtain ⟨t, w⟩ := v
   obtain rfl : t = 0 := by simpa using hv.1
   refine ⟨((0 : ℝ), w), ⟨trivial, trivial⟩, ?_⟩
-  exact (treeMap_apply_mk_zero hdΦ w).trans
-    (treeMap_apply_mk_zero (Ψ := Prod.snd) (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w)) w).symm
+  exact (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk hdΦ w).trans
+    (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk (Ψ := Prod.snd)
+      (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w)) w).symm
 
 /-- **Rotating the last three sets preserves general position.** Transversality of the tree map of
 `Prod.snd` with a fixed length to `A × B × C × C'` gives it to `A × C' × B × C`. -/
 theorem IsTreeTransverseAt.snd_bot_rotate (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x) :
     IsTreeTransverseAt E Prod.snd ⊥ A C' B C x := by
-  have hsnd := treeMap_apply_mk_zero (E := E) (Ψ := Prod.snd)
+  have hsnd := snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk (E := E) (Ψ := Prod.snd)
     (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w))
   rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
   rintro ⟨a, b, c, d⟩ -

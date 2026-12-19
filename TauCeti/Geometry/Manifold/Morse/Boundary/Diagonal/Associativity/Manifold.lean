@@ -53,7 +53,7 @@ If instead the tree map of `Prod.snd` is transverse at `x` with a fixed length a
 of the four tangent spaces at `v` add up to `n`, then these tangent spaces meet in `0`, so for a map
 `Φ` with `Φ x = v` whose derivative is the identity on `0 × E`, no nonzero vector of the tree
 tangent space at `x` has length component `0`
-(`TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`).
+(`TauCeti.IsTreeTransverseAt.eq_zero_of_zero_mk_mem_treeTangent`).
 
 **Morse trees.** For trees of negative length the tree map is that of `(t, v) ↦ Φ_Y^{-t}(v)` with
 `A = W^u_{X₀}(p)`, `B = W^s_{X₃}(s)`, `C = W^s_{X₁}(q)` and `C' = W^s_{X₂}(r)`; for trees of
@@ -84,7 +84,7 @@ instances of `TauCeti.exists_isSliceChart_inter_preimage_and_span_mtangentConeAt
 
 * `TauCeti.treeTangent`: the tangent space of a set of trees.
 * `TauCeti.IsTreeTransverseAt.finrank_treeTangent_add`: its dimension at a transverse tree.
-* `TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`: at a four-valent vertex in
+* `TauCeti.IsTreeTransverseAt.eq_zero_of_zero_mk_mem_treeTangent`: at a four-valent vertex in
   general position, tree tangent vectors change the length.
 * `TauCeti.IsTreeTransverseAt.exists_isSliceChart`,
   `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_eq_treeTangent`: slice charts and the tangent
@@ -271,7 +271,7 @@ the tree map of `Prod.snd` be transverse at `x` to `A × B × C × C'` with a fi
 codimensions of the tangent spaces of the four sets at `x.2` add up to `dim E`. If `Φ x = x.2` and
 the derivative of `Φ` at `x` is the identity on `0 × E`, then a vector `(0, w)` of the tree tangent
 space of `Φ` at `x` is `0`: the four tangent spaces meet in `0`. -/
-theorem IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent
+theorem IsTreeTransverseAt.eq_zero_of_zero_mk_mem_treeTangent
     (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x)
     (hdim : Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2)) +
         Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2)) +
@@ -292,7 +292,7 @@ theorem IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent
   · -- The tree map of `Prod.snd` sends `(0, w)` to `(w, w, w, w)`. Its last two components lie in
     -- the tangent space at `x.2`, which is `E` only by definition, so the membership is
     -- transported along this equation rather than rewritten.
-    refine (congrArg (· ∈ _) (treeMap_apply_mk_zero (Ψ := Prod.snd)
+    refine (congrArg (· ∈ _) (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk (Ψ := Prod.snd)
       (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w)) w)).mpr ?_
     exact ⟨hA, hB, hdΦ w ▸ hC, hdΦ w ▸ hC'⟩
 

@@ -34,13 +34,14 @@ one-dimensional tree slice.
 **Transversality at a four-valent vertex.** The Morse–Smale condition at a tree `x = (0, v)` of
 length zero is the transversality of the tree map of `Prod.snd` with a fixed length, which says
 that the four tangent spaces at `v` are in general position. It is preserved by rotating the last
-three sets (`TauCeti.IsTreeTransverseAt.snd_bot_rotate`), which carries the first shape's order to
-the second's. For a map `Φ : ℝ × M → M` with `Φ (0, w) = w`, such as `(t, w) ↦ Φ_{Y'}^t(w)` and
-`(t, w) ↦ Φ_Y^{-t}(w)`, the derivative of `Φ` at `x` is the identity on `0 × T_v M`, so the tree
-map of `Φ` is transverse at `x` with a moving length (`TauCeti.IsTreeTransverseAt.of_snd_bot`).
+three sets (`TauCeti.IsTreeTransverseAt.snd_bot_rotate`), which carries the second shape's order,
+the one the Morse–Smale condition gives, to the first's. For a map `Φ : ℝ × M → M` with
+`Φ (0, w) = w`, such as `(t, w) ↦ Φ_{Y'}^t(w)` and `(t, w) ↦ Φ_Y^{-t}(w)`, the derivative of `Φ`
+at `x` is the identity on `0 × T_v M`, so the tree map of `Φ` is transverse at `x` with a moving
+length (`TauCeti.IsTreeTransverseAt.of_snd_bot`).
 When the codimensions of the four tangent spaces add up to `n`, the tangent spaces meet in `0`, so
 no nonzero vector of the tree tangent space of `Φ` at `x` has length component `0`
-(`TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`).
+(`TauCeti.IsTreeTransverseAt.eq_zero_of_zero_mk_mem_treeTangent`).
 
 **The arc through a four-valent vertex.** Extend the trees of each shape to all lengths: the
 points `(t, w)` with `w ∈ W^u_{X₀}(p) ∩ W^s_{X₃}(s)` and `Φ_Y^{-t}(w) ∈ W^s_{X₁}(q) ∩ W^s_{X₂}(r)`,
@@ -205,7 +206,7 @@ private theorem exists_inter_eq_image_of_fst_eq_zero {φ₀ φ₁ φ₂ φ₃ : 
   obtain ⟨τ, hτ, hτ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (Submodule.one_le_finrank_iff.1 h1.ge)
   have hτ1 : τ.1 ≠ 0 := fun hτ1 ↦ hτ0 <| Prod.ext hτ1 <|
-    h.eq_zero_of_mk_zero_mem_treeTangent (by dsimp only at hcodim ⊢; omega) (hΦ0 v) hdΦ
+    h.eq_zero_of_zero_mk_mem_treeTangent (by dsimp only at hcodim ⊢; omega) (hΦ0 v) hdΦ
       (by rw [show ((0 : ℝ), τ.2) = τ from Prod.ext hτ1.symm rfl]; exact hτ)
   have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   have hq' : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
