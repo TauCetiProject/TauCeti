@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.Algebra.Homology.SquareZero.HomotopyEquiv
+public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Iterate
 
 /-!
@@ -321,7 +321,7 @@ variable (d b) in
 `W = R × R`. -/
 noncomputable def rTensorProd : StableHomotopyEquiv R (d.rTensor (R × R)) (b + 1) d b :=
   ofLinearEquiv
-    ((PiTensorProduct.subsingletonEquiv (R := R) (s := fun _ : Fin 1 => R × R) 0).symm.lTensor M)
+    ((TauCeti.TensorPower.oneEquiv R (R × R)).symm.lTensor M)
     ((LinearMap.lTensor_comp_rTensor _ d _).trans (LinearMap.rTensor_comp_lTensor _ d _).symm) rfl
 
 @[simp]
@@ -589,8 +589,7 @@ noncomputable def hatStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Set.range
     StableHomotopyEquiv (ZMod 2) ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀))
       (b + 1) (H.hatDifferential χ) b :=
   .ofLinearEquiv ((H.addBasepointProdEquiv r₀).trans
-      ((PiTensorProduct.subsingletonEquiv (R := ZMod 2) (s := fun _ : Fin 1 => ZMod 2 × ZMod 2)
-        0).symm.lTensor _))
+      ((TauCeti.TensorPower.oneEquiv (ZMod 2) (ZMod 2 × ZMod 2)).symm.lTensor _))
     (by
       rw [LinearEquiv.coe_trans, LinearMap.comp_assoc,
         addBasepointProdEquiv_comp_hatDifferential hr₀, ← LinearMap.comp_assoc,
