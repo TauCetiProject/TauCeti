@@ -208,6 +208,21 @@ theorem likelihood_ne_top [Finite S] (y : ℕ → Y) (n : ℕ) : M.likelihood y 
 theorem forward_ne_top [Finite S] (y : ℕ → Y) (t : ℕ) (s : S) : M.forward y t s ≠ ∞ :=
   ne_top_of_le_ne_top (M.likelihood_ne_top y t) (M.forward_le_likelihood y t s)
 
+/-- Forward mass vanishes outside the reachable hidden states for every observation sequence. -/
+theorem forward_eq_zero_of_notMem_reachableStates (y : ℕ → Y) {n : ℕ} {s : S}
+    (hs : s ∉ M.reachableStates n) : M.forward y n s = 0 := by
+  induction n generalizing s with
+  | zero =>
+    rw [M.reachableStates_zero] at hs
+    rw [forward_zero, (M.init.apply_eq_zero_iff s).2 hs, zero_mul]
+  | succ n ih =>
+    have hzero (r : S) : M.forward y n r * M.trans r s = 0 := by
+      by_cases hr : r ∈ M.reachableStates n
+      · have ht : s ∉ (M.trans r).support := fun h ↦ hs (M.mem_reachableStates_succ.mpr ⟨r, hr, h⟩)
+        rw [((M.trans r).apply_eq_zero_iff s).2 ht, mul_zero]
+      · rw [ih hr, zero_mul]
+    simp [forward_succ, hzero]
+
 /-! ### Measurability -/
 
 /-- On a countable state space, the forward variable is a measurable function of the observation
