@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.Constancy.Current
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
-import TauCeti.Analysis.Distribution.Rectifiable.TopDegree
+import TauCeti.Analysis.Distribution.Rectifiable.TopDegree.Basic
 
 /-!
 # Integral constancy in top degree
@@ -20,8 +20,8 @@ integer-rectifiable, in particular if it is locally integral, then `c` is an int
 
 Represent `T` by a signed integer weight `m` in the fixed orientation using
 `Orientation.exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable`.
-The injectivity of `Orientation.weightedIntegrationCurrent` gives `m = c` almost everywhere on
-`Ω`; as `Ω` has positive measure, `c` is an integer.
+The theorem `Orientation.weightedIntegrationCurrent_inj` gives `m = c` almost everywhere on
+`Ω` for the two locally integrable weights. Since `Ω` has positive measure, `c` is an integer.
 
 ## Main results
 
@@ -62,10 +62,8 @@ private theorem exists_int_eq_of_isIntegerRectifiable_eq_smul
   have hmc := (o.weightedIntegrationCurrent_inj hm
     ((locallyIntegrable_const c).locallyIntegrableOn _)).1
       (hTm.symm.trans (h.trans (o.weightedIntegrationCurrent_const c).symm))
-  have hpos : volume.restrict (Ω : Set V) ≠ 0 := by
-    rw [Ne, Measure.restrict_eq_zero]
-    exact (Ω.isOpen.measure_pos volume hΩ).ne'
-  have : (ae (volume.restrict (Ω : Set V))).NeBot := ae_neBot.2 hpos
+  have : (ae (volume.restrict (Ω : Set V))).NeBot :=
+    ae_restrict_neBot.2 (Ω.isOpen.measure_pos volume hΩ).ne'
   obtain ⟨x, hx⟩ := hmc.exists
   exact ⟨m x, hx.symm⟩
 
