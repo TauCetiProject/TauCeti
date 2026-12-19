@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Kernel
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.Submersion
 import TauCeti.Geometry.Manifold.RegularValue.Open
@@ -295,10 +296,8 @@ private theorem of_comp_aux {m k : ℕ} {σ : M → N} {Ψ : N → EuclideanSpac
   have hπ2 : ContMDiffAt J I 2 π (σ x) := hs.contMDiffAt.of_le (by simp)
   have hfπ : ContMDiffAt I 𝓘(ℝ) 2 f (π (σ x)) := by rw [hσx]; exact hfx
   -- `π ∘ σ = id` near `x`, so `dπ ∘ dσ = id` and `f = (f ∘ π) ∘ σ` near `x`.
-  have hdσ (v : TangentSpace I x) : mfderiv J I π (σ x) (mfderiv I J σ x v) = v := by
-    have h1 : mfderiv I I (π ∘ σ) x = mfderiv I I id x := Filter.EventuallyEq.mfderiv_eq hπσ
-    rw [mfderiv_comp x (hs.contMDiffAt.mdifferentiableAt (by simp)) hσd, mfderiv_id] at h1
-    exact congr($h1 v)
+  have hdσ := MDifferentiableAt.mfderiv_apply_mfderiv_of_eventuallyEq_id
+    (hs.contMDiffAt.mdifferentiableAt (by simp)) hσd hπσ
   have hcπ : π (σ x) ∈ criticalPoints I f := by rw [hσx]; exact mem_criticalPoints.2 hcx
   have hcF : σ x ∈ criticalPoints J (f ∘ π) :=
     (hs.mem_criticalPoints_comp_iff (by simp) (hfπ.mdifferentiableAt two_ne_zero)).2 hcπ
@@ -341,19 +340,14 @@ theorem IsMinimallyDegenerateAt.of_comp (h : IsMinimallyDegenerateAt J (f ∘ π
   have hf2 := (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf
   have hΨ1 := hσc.eventually ((contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1
     (hΨ.of_le (by simp)))
-  have hcritpt : ∀ᶠ x in 𝓝 (π n₀), mvfderiv I f x = 0 →
-      Surjective (mvfderiv I (L ∘ Ψ ∘ σ) x) ∧
-      (∀ v, mvfderiv I (L ∘ Ψ ∘ σ) x v ∈ (⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin k))) →
-        0 ≤ criticalHessian I f x v v) ∧
-      finrank ℝ ((⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin k))).comap
-          (mvfderiv I (L ∘ Ψ ∘ σ) x : TangentSpace I x →ₗ[ℝ] EuclideanSpace ℝ (Fin k))) +
-        manifoldMorseIndex I f x = finrank ℝ E := by
-    filter_upwards [hUx, hsub, hf2, hΨ1, hσc.eventually hsurj, hσc.eventually hhess] with
-      x hx hs hfx hΨx hsx hhx hcx
+  -- At each critical point near `π n₀`, the conclusion of `of_comp_aux`; its type is inferred.
+  have hcritpt := ((hU.eventually_mem hn₀U).and <| hsub.and <| hf2.and <| hΨ1.and <|
+      (hσc.eventually hsurj).and (hσc.eventually hhess)).mono
+    fun x ⟨hx, hs, hfx, hΨx, hsx, hhx⟩ (hcx : mvfderiv I f x = 0) ↦
     have hcF := mem_criticalPoints.1 <| (hs.mem_criticalPoints_comp_iff (by simp)
       (by rw [hπσ x hx]; exact hfx.mdifferentiableAt two_ne_zero)).2
         (by rwa [hπσ x hx, mem_criticalPoints])
-    exact of_comp_aux hLs hLker (eventually_of_mem (hU.mem_nhds hx) hπσ) hs
+    of_comp_aux hLs hLker (eventually_of_mem (hU.mem_nhds hx) hπσ) hs
       (hσ.contMDiffAt (hU.mem_nhds hx)) hfx (hΨx.mdifferentiableAt one_ne_zero) hsx hcx
       (hhx hcF).1 (hhx hcF).2
   have hcrit₀ : mvfderiv I f (π n₀) = 0 :=
