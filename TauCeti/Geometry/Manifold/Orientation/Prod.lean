@@ -371,8 +371,8 @@ tangent spaces. -/
 private def mfderivAssocEquiv (x : (M × M') × M'') :
     TangentSpace ((I.prod I').prod I'') x ≃L[ℝ]
       TangentSpace (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'' x) :=
-  ContinuousLinearEquiv.prodAssoc ℝ (TangentSpace I x.1.1) (TangentSpace I' x.1.2)
-    (TangentSpace I'' x.2)
+  -- The tangent spaces of the products are the products of the model spaces `E`, `E'`, `E''`.
+  ContinuousLinearEquiv.prodAssoc ℝ E E' E''
 
 omit [IsManifold I 1 M] [IsManifold I' 1 M'] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
   [FiniteDimensional ℝ E''] [IsManifold I'' 1 M''] in
@@ -380,31 +380,8 @@ private theorem coe_mfderivAssocEquiv (x : (M × M') × M'') :
     (mfderivAssocEquiv (I := I) (I' := I') (I'' := I'') x :
       TangentSpace ((I.prod I').prod I'') x →L[ℝ]
         TangentSpace (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'' x)) =
-      mfderiv ((I.prod I').prod I'') (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'') x := by
-  have h1 : MDifferentiableAt ((I.prod I').prod I'') I (fun q : (M × M') × M'' ↦ q.1.1) x :=
-    mdifferentiableAt_fst.comp x mdifferentiableAt_fst
-  have h2 : MDifferentiableAt ((I.prod I').prod I'') I'
-      (fun q : (M × M') × M'' ↦ q.1.2) x :=
-    mdifferentiableAt_snd.comp x mdifferentiableAt_fst
-  have h3 : MDifferentiableAt ((I.prod I').prod I'') I'' (fun q : (M × M') × M'' ↦ q.2) x :=
-    mdifferentiableAt_snd
-  rw [show (Equiv.prodAssoc M M' M'' : (M × M') × M'' → M × (M' × M'')) =
-      fun q ↦ (q.1.1, (q.1.2, q.2)) from funext fun _ ↦ by simp,
-    mfderiv_prodMk h1 (h2.prodMk h3), mfderiv_prodMk h2 h3]
-  ext v
-  have d1 : mfderiv ((I.prod I').prod I'') I (fun q : (M × M') × M'' ↦ q.1.1) x =
-      (mfderiv (I.prod I') I Prod.fst x.1).comp (mfderiv ((I.prod I').prod I'') (I.prod I')
-        Prod.fst x) := mfderiv_comp x mdifferentiableAt_fst mdifferentiableAt_fst
-  have d2 : mfderiv ((I.prod I').prod I'') I' (fun q : (M × M') × M'' ↦ q.1.2) x =
-      (mfderiv (I.prod I') I' Prod.snd x.1).comp (mfderiv ((I.prod I').prod I'') (I.prod I')
-        Prod.fst x) := mfderiv_comp x mdifferentiableAt_snd mdifferentiableAt_fst
-  have a1 : mfderiv ((I.prod I').prod I'') I (fun q : (M × M') × M'' ↦ q.1.1) x v = v.1.1 :=
-    (congrArg (fun L ↦ L v) d1).trans (by
-      rw [ContinuousLinearMap.comp_apply, mfderiv_fst_apply, mfderiv_fst_apply])
-  have a2 : mfderiv ((I.prod I').prod I'') I' (fun q : (M × M') × M'' ↦ q.1.2) x v = v.1.2 :=
-    (congrArg (fun L ↦ L v) d2).trans (by
-      rw [ContinuousLinearMap.comp_apply, mfderiv_snd_apply, mfderiv_fst_apply])
-  exact Prod.ext a1.symm (Prod.ext a2.symm (mfderiv_snd_apply x v).symm)
+      mfderiv ((I.prod I').prod I'') (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'') x :=
+  (mfderiv_prodAssoc x).symm
 
 /-- Reassociating carries the tangent orientation of `(o × o') × o''` at `x` to that of
 `o × (o' × o'')`, up to the identification of the index types. -/

@@ -64,14 +64,6 @@ attribute [local instance] prodEuclideanChartedSpace
 local instance : IsManifold (𝓡 (m + n)) 1 (M × N) :=
   isManifold_prodEuclideanChartedSpace 1
 
-omit [IsManifold (𝓡 m) 1 M] [IsManifold (𝓡 n) 1 N] in
-/-- The derivative of the identity diffeomorphism between the Euclidean and the native product
-charts is invertible. -/
-private theorem isInvertible_mfderiv_prodEuclideanDiffeomorph (x : M × N) :
-    (mfderiv (𝓡 (m + n)) ((𝓡 m).prod (𝓡 n))
-      (prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) x).IsInvertible :=
-  Diffeomorph.isInvertible_mfderiv _ one_ne_zero
-
 /-- **The product orientation in the Euclidean product charts.** The orientation of `M × N`, charted
 on `ℝᵐ⁺ⁿ` by `TauCeti.prodEuclideanChartedSpace`, pulled back from the product orientation
 `o.prod o'` along the identity diffeomorphism `TauCeti.prodEuclideanDiffeomorph`. -/
@@ -79,7 +71,7 @@ def prodEuclidean (o : Orientation (𝓡 m) M (Fin m)) (o' : Orientation (𝓡 n
     Orientation (𝓡 (m + n)) (M × N) (Fin (m + n)) :=
   (o.prod o').pullback
     (prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1).contMDiff
-    isInvertible_mfderiv_prodEuclideanDiffeomorph (by simp)
+    (fun _ ↦ Diffeomorph.isInvertible_mfderiv _ one_ne_zero) (by simp)
 
 /-- The identity from the Euclidean product charts to the native product charts preserves the
 orientations `prodEuclidean o o'` and `o.prod o'`. -/
