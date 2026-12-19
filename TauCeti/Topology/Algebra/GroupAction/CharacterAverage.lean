@@ -203,7 +203,7 @@ variable {T X : Type*} [Group T] [TopologicalSpace T] [IsTopologicalGroup T] [Co
 
 /-- Let `χ` be a continuous character of a compact group which is trivial on the stabilizer of
 `x₀`. Then some continuous function `f` on the whole normal Hausdorff space has character average
-`1` at `x₀`. It is built by extending `χ`, read along the orbit of `x₀`, from that orbit. -/
+`1` at `x₀`. -/
 theorem exists_continuousMap_characterAverage_eq_one [MeasurableSpace T] [BorelSpace T]
     {χ : T →* Circle} (hχ : Continuous χ) {x₀ : X} (hx₀ : ∀ s ∈ stabilizer T x₀, χ s = 1) :
     ∃ f : C(X, ℂ), characterAverage χ f x₀ = 1 := by
