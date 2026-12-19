@@ -40,9 +40,14 @@ If a perturbed unit `u + D` is a unit and `θ = ‖u⁻¹ * D‖ < 1`, then the 
 satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the same bound on the
 displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
 `NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
-near `1`). For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles the norm
-(`Units.norm_mul_inv_le_two_mul`). Summability of geometric series
-ensures that `u + D` is a unit under this relative smallness condition.
+near `1`). If geometric series are summable, the bound `θ < 1` ensures that `u + D` is a unit.
+
+For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles the norm
+(`Units.norm_mul_inv_le_two_mul`). If `g` and `h` are both within distance `1 / 2` of one,
+`Units.norm_commutator_sub_one_le` gives `‖⁅g, h⁆ - 1‖ ≤ 8 * ‖g - 1‖ * ‖h - 1‖`.
+If also `‖g - 1‖ < 1 / 16`, then `Units.norm_commutator_sub_one_le_half` bounds the left
+side by `‖h - 1‖ / 2`. This contraction gives small centralizing elements in discrete
+linear groups.
 
 The perturbation factorization is adapted from [Axiom Math's `AreaLaw2D`](https://github.com/AxiomMath/AreaLaw2D/blob/7768136b2e90d736e5de25a6d857b2ea4fdea7b2/AreaLawForMathlib/Analysis/Normed/Ring/NeumannInverse.lean#L45-L86), credited there to the TNLean contributors and LionSR/QICLean.
 

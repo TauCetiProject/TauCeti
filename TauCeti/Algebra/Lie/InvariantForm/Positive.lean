@@ -11,9 +11,8 @@ public import TauCeti.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.SkewAdjoint
 public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
-import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.Reductive.Basic
+import TauCeti.Algebra.Lie.Reductive.AdjointClosed
 import TauCeti.Algebra.Lie.SkewAdjoint
 
 /-!
@@ -22,9 +21,11 @@ import TauCeti.Algebra.Lie.SkewAdjoint
 A reflexive invariant bilinear form with anisotropic diagonal on a finite-dimensional
 Lie algebra makes its centre and derived ideal orthogonal complementary ideals. The derived
 algebra is semisimple, hence centreless, and the radical of the ambient algebra is its centre.
-For a positive-definite symmetric invariant form over an ordered field, the Killing form is
-nonpositive, has diagonal zero exactly on the centre (so it is negative definite exactly when the
-centre is trivial), and is negative definite on the derived algebra.
+The splitting and the description of the radical are the case `x' = -x` of the reductivity
+criterion of `TauCeti.Algebra.Lie.Reductive.AdjointClosed`, where the adjoint of every `ad x` is
+some `ad x'`. For a positive-definite symmetric invariant form over an ordered field, the Killing
+form is nonpositive, has diagonal zero exactly on the centre (so it is negative definite exactly
+when the centre is trivial), and is negative definite on the derived algebra.
 
 ## Main results
 
@@ -82,24 +83,14 @@ variable {F : Type*} [Field F]
   [LieAlgebra F L] [FiniteDimensional F L]
 
 /-- The centre and derived ideal complement one another when a finite-dimensional Lie algebra
-has a reflexive invariant form with anisotropic diagonal. -/
+has a reflexive invariant form with anisotropic diagonal. This is the case `x' = -x` of
+`LinearMap.BilinForm.isCompl_center_derivedSeries_one_of_adjointClosed`. -/
 theorem isCompl_center_derivedSeries_one_of_anisotropic (B : LinearMap.BilinForm F L)
     (hrefl : B.IsRefl) (hani : B.toQuadraticMap.Anisotropic)
     (hinv : B.lieInvariant L) :
-    IsCompl (center F L) (derivedSeries F L 1) := by
-  have hnd := nondegenerate_of_anisotropic B hani
-  have hrestrict : (B.restrict (derivedSeries F L 1).toSubmodule).Nondegenerate := by
-    rw [restrict_eq_compl₁₂]
-    exact nondegenerate_of_anisotropic _
-      (B.anisotropic_toQuadraticMap_compl₁₂ hani
-        (derivedSeries F L 1).toSubmodule.subtype
-        (derivedSeries F L 1).toSubmodule.injective_subtype)
-  have hcompl : IsCompl (derivedSeries F L 1)
-      (LieAlgebra.InvariantForm.orthogonal B hinv (derivedSeries F L 1)) := by
-    rw [← LieSubmodule.isCompl_toSubmodule, LieAlgebra.InvariantForm.orthogonal_toSubmodule]
-    exact B.isCompl_orthogonal_of_restrict_nondegenerate hrefl hrestrict
-  rw [orthogonal_derivedSeries_one_eq_center B hnd.2 hinv] at hcompl
-  exact hcompl.symm
+    IsCompl (center F L) (derivedSeries F L 1) :=
+  B.isCompl_center_derivedSeries_one_of_adjointClosed hrefl hani
+    fun x ↦ ⟨-x, hinv.isAdjointPair_toEnd_neg x⟩
 
 /-- A central element of the derived algebra vanishes when a finite-dimensional Lie algebra has a
 reflexive invariant form with anisotropic diagonal. -/
@@ -117,28 +108,23 @@ theorem isSemisimple_derivedSeries_one_of_anisotropic (B : LinearMap.BilinForm F
     LieAlgebra.IsSemisimple F (derivedSeries F L 1) := by
   let D := derivedSeries F L 1
   let BD : LinearMap.BilinForm F D := B.compl₁₂ D.incl.toLinearMap D.incl.toLinearMap
-  have hreflD : BD.IsRefl := hrefl.compl₁₂ D.incl.toLinearMap
   have haniD : BD.toQuadraticMap.Anisotropic :=
     B.anisotropic_toQuadraticMap_compl₁₂ hani D.incl.toLinearMap D.incl_injective
-  have hinvD := hinv.compl₁₂ D.incl
-  apply LieAlgebra.InvariantForm.isSemisimple_of_nondegenerate BD
-    (nondegenerate_of_anisotropic BD haniD) hinvD hreflD
-  intro I hI habel
-  -- Install the abelian-ideal hypothesis for the centrality criterion.
-  let _ := habel
-  have hle := le_center_of_isLieAbelian_of_anisotropic BD haniD hinvD I
-  rw [D.center_eq_bot_of_isCompl_center
-    (B.isCompl_center_derivedSeries_one_of_anisotropic hrefl hani hinv)] at hle
-  exact hI.1 (le_antisymm hle bot_le)
+  have htriv := B.hasTrivialRadical_derivedSeries_one_of_adjointClosed hrefl hani
+    fun x ↦ ⟨-x, hinv.isAdjointPair_toEnd_neg x⟩
+  exact LieAlgebra.InvariantForm.isSemisimple_of_nondegenerate BD
+    (nondegenerate_of_anisotropic BD haniD) (hinv.compl₁₂ D.incl)
+    (hrefl.compl₁₂ D.incl.toLinearMap) fun I hI habel ↦
+      hI.1 ((hasTrivialRadical_iff_no_abelian_ideals F D).mp htriv I habel)
 
 /-- A finite-dimensional Lie algebra with a reflexive invariant form with anisotropic diagonal has
-radical equal to its centre. -/
+radical equal to its centre. This is the case `x' = -x` of
+`LinearMap.BilinForm.hasCentralRadical_of_adjointClosed`. -/
 theorem hasCentralRadical_of_anisotropic (B : LinearMap.BilinForm F L)
     (hrefl : B.IsRefl) (hani : B.toQuadraticMap.Anisotropic)
     (hinv : B.lieInvariant L) :
-    LieAlgebra.HasCentralRadical F L := by
-  let _ := isSemisimple_derivedSeries_one_of_anisotropic B hrefl hani hinv
-  exact TauCeti.hasCentralRadical_of_hasTrivialRadical_derivedSeries F L
+    LieAlgebra.HasCentralRadical F L :=
+  B.hasCentralRadical_of_adjointClosed hrefl hani fun x ↦ ⟨-x, hinv.isAdjointPair_toEnd_neg x⟩
 
 end Field
 

@@ -61,6 +61,23 @@ instance CategoryTheory.Over.universallyClosed_whiskerLeft_left {S : Scheme.{u}}
   MorphismProperty.of_isPullback (P := @UniversallyClosed) (Over.isPullback_whiskerLeft G p)
     inferInstance
 
+/-- Left whiskering in the slice preserves finiteness on underlying morphisms. -/
+instance CategoryTheory.Over.isFinite_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [IsFinite p.left] : IsFinite (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @IsFinite) (Over.isPullback_whiskerLeft G p) inferInstance
+
+/-- Left whiskering in the slice preserves flatness on underlying morphisms. -/
+instance CategoryTheory.Over.flat_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [Flat p.left] : Flat (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @Flat) (Over.isPullback_whiskerLeft G p) inferInstance
+
+/-- Left whiskering in the slice preserves local finite presentation on underlying morphisms. -/
+instance CategoryTheory.Over.locallyOfFinitePresentation_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [LocallyOfFinitePresentation p.left] :
+    LocallyOfFinitePresentation (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation)
+    (Over.isPullback_whiskerLeft G p) inferInstance
+
 namespace CategoryTheory.Over.Hom
 
 variable {T S : Scheme.{u}} {X Y : Over S} (m : X ⟶ Y) (j : T ⟶ S) [IsOpenImmersion j]
