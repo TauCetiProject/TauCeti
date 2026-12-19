@@ -88,8 +88,8 @@ theorem unitsMap_mapMatrix_eq_mapEquiv {A B : Type*} [Semiring A] [Semiring B]
 /-- Entrywise transport of an invertible matrix cancels with the inverse transport. -/
 theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring B]
     (σ : A ≃+* B) (G : GL n A) :
-    Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix _ _ B →* Matrix _ _ A)
-      (Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix _ _ A →* Matrix _ _ B) G) =
+    Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A)
+      (Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B) G) =
         G :=
   (Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv).symm_apply_apply G
 
