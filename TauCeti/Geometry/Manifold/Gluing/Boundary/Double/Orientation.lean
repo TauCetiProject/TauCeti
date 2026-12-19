@@ -145,10 +145,8 @@ theorem doubleOrientation_ext {O O' : letI := c.doubleChartedSpace
   ext y
   obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ :=
     (BoundaryDouble.range_inl_union_range_inr (n := n) (M := M)).symm ▸ mem_univ y
-  · exact (isOrientationPreservingAt_doubleOrientationInl c hk O x).orientationAt_eq
-      (hl ▸ isOrientationPreservingAt_doubleOrientationInl c hk O' x)
-  · exact (isOrientationPreservingAt_doubleOrientationInr c hk O x).orientationAt_eq
-      (hr ▸ isOrientationPreservingAt_doubleOrientationInr c hk O' x)
+  · exact Manifold.Orientation.orientationAt_eq_of_pullback_eq _ _ _ _ hl x
+  · exact Manifold.Orientation.orientationAt_eq_of_pullback_eq _ _ _ _ hr x
 
 end SmoothCollar
 
