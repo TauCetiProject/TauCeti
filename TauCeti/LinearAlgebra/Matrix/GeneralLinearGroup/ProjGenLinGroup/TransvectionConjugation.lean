@@ -8,11 +8,11 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
 
-/-! # Conjugation of native projective root images
+/-! # Conjugation of opposite projective root subgroups
 
-Reuse the landed general-linear transvection conjugation laws. Weyl conjugation exchanges the
-opposite projective root images and negates their parameters; permutation swap conjugation
-exchanges the same images without negating the parameter. No projective carrier is introduced.
+Weyl conjugation transports a projective root subgroup to the opposite subgroup and negates
+its parameter. Permutation-swap conjugation transports the same projective root subgroup to
+the opposite subgroup without changing the parameter.
 -/
 
 public section

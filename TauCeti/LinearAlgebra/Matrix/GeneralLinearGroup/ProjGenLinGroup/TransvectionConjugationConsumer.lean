@@ -8,10 +8,11 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.TransvectionConjugation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Transvection
 
-/-! # Ordinary consumers of projective root-image conjugation
+/-! # Two-coordinate projective transvection conjugation
 
-These public-import consumers use only landed GL/PGL APIs. They record the parameter sign,
-nonzero transport and native infinite-order transport without using PR62426.
+Weyl and permutation-swap conjugation transport lower two-coordinate projective transvections
+to upper ones. These specializations record the parameter sign, nonidentity for nonzero
+parameters, preservation of infinite order, and transport of the rank-two projective root subgroup.
 -/
 
 public section
