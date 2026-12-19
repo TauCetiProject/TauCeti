@@ -140,8 +140,11 @@ theorem _root_.OrthogonalFamily.sum_norm_sq_starProjection_le {V : ι → Submod
     (hV : OrthogonalFamily 𝕜 (fun i ↦ V i) fun i ↦ (V i).subtypeₗᵢ) (x : E) (s : Finset ι) :
     ∑ i ∈ s, ‖(V i).starProjection x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
   set y := ∑ i ∈ s, (V i).starProjection x
-  have hy : ‖y‖ ^ 2 = ∑ i ∈ s, ‖(V i).starProjection x‖ ^ 2 :=
-    hV.norm_sum (fun i ↦ (V i).orthogonalProjectionOnto x) s
+  -- `(V i).subtypeₗᵢ` sends `orthogonalProjectionOnto x` to `starProjection x`, of the same norm
+  have hy : ‖y‖ ^ 2 = ∑ i ∈ s, ‖(V i).starProjection x‖ ^ 2 := by
+    simpa only [Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype, ← Submodule.norm_coe,
+      Submodule.coe_orthogonalProjectionOnto_apply] using
+      hV.norm_sum (fun i ↦ (V i).orthogonalProjectionOnto x) s
   have hyx : ‖y‖ ^ 2 = RCLike.re ⟪y, x⟫_𝕜 := by
     rw [hy, _root_.sum_inner, map_sum]
     exact Finset.sum_congr rfl fun i _ ↦ ((V i).re_inner_starProjection_eq_normSq x).symm
