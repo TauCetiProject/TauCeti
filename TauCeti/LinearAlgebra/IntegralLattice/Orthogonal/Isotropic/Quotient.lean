@@ -347,17 +347,12 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
   let P := L.integralForm.orthogonal (ℤ ∙ δ)
   let M_in_P := M.submoduleOf P
   let Mbar := M_in_P.map (L.isotropicQuotientMap δ)
-  have hle : M_in_P ≤ comap (L.isotropicQuotientMap δ) Mbar :=
-    Submodule.le_comap_map (L.isotropicQuotientMap δ) M_in_P
   have hker_le : LinearMap.ker (L.isotropicQuotientMap δ) ≤ M_in_P := by
     rw [L.ker_isotropicQuotientMap hδ]
     exact Submodule.comap_mono (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hδM))
-  have hinj : Function.Injective (Submodule.mapQ M_in_P Mbar (L.isotropicQuotientMap δ) hle) :=
-    (Submodule.mapQ_injective_iff M_in_P Mbar (L.isotropicQuotientMap δ) hle).mpr <| by
-      rw [Submodule.comap_map_eq_self hker_le]
-  LinearEquiv.ofBijective (Submodule.mapQ M_in_P Mbar (L.isotropicQuotientMap δ) hle)
-    ⟨hinj, Submodule.mapQ_surjective M_in_P Mbar (L.isotropicQuotientMap δ) hle
-      (L.restrictRadicalQuotientMap_surjective _)⟩
+  (Submodule.quotEquivOfEq _ _ (Submodule.comap_map_eq_self hker_le).symm).trans
+    (LinearMap.quotientComapEquivOfSupEqTop (L.isotropicQuotientMap δ) Mbar (by
+      rw [LinearMap.range_eq_top.mpr (L.restrictRadicalQuotientMap_surjective _), top_sup_eq]))
 
 /-- The equivalence on the further quotient sends a class to the class of its image under
 `isotropicQuotientMap`. -/
@@ -366,9 +361,8 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientQuotEquiv hδ M hδM (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (L.isotropicQuotientMap δ x) := by
-  dsimp only [isotropicQuotientQuotEquiv]
-  refine (LinearEquiv.ofBijective_apply _ _).trans ?_
-  exact Submodule.mapQ_apply _ _ _ x
+  simp only [isotropicQuotientQuotEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotientComapEquivOfSupEqTop_mk]
 
 /-- For a primitive `δ` in a nondegenerate lattice and any submodule `M` with `δ ∈ M ≤ δ^⊥`,
 `#Tor((L.isotropicQuotient δ) / Mbar) = #Tor(L / M)`. -/

@@ -101,17 +101,16 @@ theorem isNondegenerate_restrict_orthogonal_iff (L : IntegralLattice V) [L.IsNon
 theorem disjoint_orthogonal_of_restrict_isNondegenerate (L : IntegralLattice V)
     (S : Submodule ℤ L) [(L.restrict S).IsNondegenerate] :
     Disjoint S (L.integralForm.orthogonal S) := by
-  apply LinearMap.BilinForm.disjoint_orthogonal_of_ker_restrict_eq_bot
-    L.isSymm_integralForm.isRefl
-  refine eq_bot_iff.mpr fun x hx ↦ ?_
+  apply LinearMap.BilinForm.restrict_separatingRight_iff_disjoint_orthogonal.mp
+  intro x hx
   have hnd := (nondegenerate_integralForm_iff (L.restrict S)).mpr
     (L.restrict S).form_nondegenerate
   apply (L.restrictCarrierEquiv S).map_eq_zero_iff.mp
-  apply hnd.1
+  apply hnd.2
   intro y
   obtain ⟨z, rfl⟩ := (L.restrictCarrierEquiv S).surjective y
   rw [integralForm_restrictCarrierEquiv]
-  exact DFunLike.congr_fun (LinearMap.mem_ker.mp hx) z
+  exact hx z
 
 /-- In a nondegenerate lattice, the double orthogonal `S^⊥⊥` is the saturation of `S`: a vector
 `w ∈ L` lies in `S^⊥⊥` if and only if some nonzero integer multiple of `w` lies in `S`. -/
