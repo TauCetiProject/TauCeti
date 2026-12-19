@@ -273,9 +273,11 @@ lemma intertwines_of_mem_closure (s : Set H) (P : A →ₗ[R] B)
       apply (sigma.apply_bijective g).injective
       rw [sigma.self_inv_apply, ← ih (rho g⁻¹ v), rho.self_inv_apply]
 
-/-- For `SL(2, ℤ)`, checking the `S` and `T` equations suffices for every group element. -/
+/-- For `SL(2, ℤ)`, checking the `S` and `T` equations suffices for every group element. The
+two representations may act on different coefficient spaces, so this covers rectangular
+projections and maps between distinct observable spans. -/
 lemma intertwines_SL2Z_of_S_T
-    {rho sigma : Representation R SL(2, ℤ) A} (P : A →ₗ[R] A)
+    {rho : Representation R SL(2, ℤ) A} {sigma : Representation R SL(2, ℤ) B} (P : A →ₗ[R] B)
     (hS : ∀ v, P (rho ModularGroup.S v) = sigma ModularGroup.S (P v))
     (hT : ∀ v, P (rho ModularGroup.T v) = sigma ModularGroup.T (P v))
     (g : SL(2, ℤ)) (v : A) : P (rho g v) = sigma g (P v) := by
