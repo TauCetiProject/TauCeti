@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.HopfAlgebra.Convolution
-public import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 
 /-!
 # The differentiated action is equivariant for the adjoint representation
@@ -145,16 +143,12 @@ private theorem differentialBilinear_apply (y : Module.Dual R (Bialgebra.Cotange
   simp
 
 /-- The pairing `y ⊗ h ↦ (f ↦ y(f) h)` of the cotangent dual and `H`, through which the adjoint
-coaction is read off in coordinates. -/
+coaction is read off in coordinates: the dual tensor contraction precomposed with the cotangent
+map. -/
 private noncomputable def coactEval :
     Module.Dual R (Bialgebra.CotangentSpace R H) ⊗[R] H →ₗ[R] H →ₗ[R] H :=
-  TensorProduct.lift (LinearMap.smulRightₗ ∘ₗ (Bialgebra.cotangentMap R H).dualMap)
-
-omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
-private theorem coactEval_tmul (y : Module.Dual R (Bialgebra.CotangentSpace R H)) (h f : H) :
-    coactEval (y ⊗ₜ[R] h) f = y (Bialgebra.cotangentMap R H f) • h := by
-  simp [coactEval]
+  LinearMap.lcomp R H (Bialgebra.cotangentMap R H) ∘ₗ
+    dualTensorHom R (Bialgebra.CotangentSpace R H) H
 
 /-- The adjoint coaction, paired with `H`, is convolution conjugation by the universal point. -/
 private theorem coactEval_coact (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
@@ -167,7 +161,7 @@ private theorem coactEval_coact (x : Module.Dual R (Bialgebra.CotangentSpace R H
   induction coact (R := R) (C := H) (M := Module.Dual R (Bialgebra.CotangentSpace R H)) x
     using TensorProduct.inductionOn with
   | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
-  | tmul y h => simp [coactEval_tmul]
+  | tmul y h => simp [coactEval, dualTensorHom_apply]
 
 omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] in
@@ -194,7 +188,7 @@ private theorem map_differentialBilinear_tensorCombine
         LinearEquiv.coe_toLinearMap, LinearMap.mulLeft_apply]
       induction (Coalgebra.comul (R := R) f : H ⊗[R] H) using TensorProduct.inductionOn with
       | add a b ha hb => simp only [map_add, mul_add, ha, hb]
-      | tmul a b => simp [coactEval_tmul, ξ]
+      | tmul a b => simp [coactEval, dualTensorHom_apply, ξ]
     rw [hconv, LinearMap.lTensor_comp_apply, ← rTensor_coactComponent_coact]
     induction coact (R := R) (C := H) v using TensorProduct.inductionOn with
     | add a b ha hb => simp only [tmul_add, map_add, ha, hb]

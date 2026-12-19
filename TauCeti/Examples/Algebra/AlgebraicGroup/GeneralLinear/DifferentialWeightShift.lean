@@ -52,22 +52,20 @@ theorem differential_matrixUnitTangent_zero_one_mem_weightSpace {v : Fin 2 → k
   have hw : Multiplicative.ofAdd (Finsupp.single (ULift.up (1 : Fin 2)) (1 : ℤ)) *
       matrixUnitWeight 0 1 = Multiplicative.ofAdd (Finsupp.single (ULift.up 0) 1) := by
     apply Multiplicative.toAdd.injective
-    ext ⟨a⟩
-    fin_cases a <;> simp
+    ext a
+    simp [Finsupp.single_apply]
   rwa [hw] at h
 
 /-- `E₁₂` sends the basis vector `e₂` of weight `(0, 1)` to the basis vector `e₁`. -/
 example : Comodule.differential (R := k) (H := coordinateHopfAlgebra k 2) (M := Fin 2 → k)
     (Derivation.cotangentLinearEquiv (R := k) (A := coordinateHopfAlgebra k 2) (B := k)
       (matrixUnitTangent 0 1)) (Pi.single 1 1) = Pi.single 0 1 := by
-  rw [differential_matrixUnitTangent_single]
   simp
 
 /-- `E₁₂` kills the basis vector `e₁` of weight `(1, 0)`. -/
 example : Comodule.differential (R := k) (H := coordinateHopfAlgebra k 2) (M := Fin 2 → k)
     (Derivation.cotangentLinearEquiv (R := k) (A := coordinateHopfAlgebra k 2) (B := k)
       (matrixUnitTangent 0 1)) (Pi.single 0 1) = 0 := by
-  rw [differential_matrixUnitTangent_single]
   simp
 
 /-- The diagonal matrix unit `E₁₁`, of trivial adjoint weight, preserves every weight space of the

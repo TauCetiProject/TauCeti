@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 
 /-!
 # The differentiated standard representation of `GL_n`
@@ -32,6 +31,7 @@ variable {k : Type u} [CommRing k] {n : ℕ}
 attribute [local instance] standardComodule
 
 /-- The matrix unit `E_ij` acts on the standard basis by `E_ij e_l = δ_jl e_i`. -/
+@[simp↓]
 theorem differential_matrixUnitTangent_single (i j l : Fin n) :
     Comodule.differential (R := k) (H := coordinateHopfAlgebra k n) (M := Fin n → k)
         (Derivation.cotangentLinearEquiv (R := k) (A := coordinateHopfAlgebra k n) (B := k)
