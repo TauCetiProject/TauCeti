@@ -24,8 +24,8 @@ bundle over a closed surface of nonzero degree has no nowhere-vanishing section.
 This file shows that a compact set `K ⊆ N` which is contractible, such as the closed disc
 parametrizing a disc mapped into `M`, behaves like a point: some smooth section of `V` along `f`
 has unit length on an open set containing `K`
-(`TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact`). Over the contractible
-compact space `K` the bundle has a continuous frame along `f`
+(`TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact_of_contractibleSpace`).
+Over the contractible compact space `K` the bundle has a continuous frame along `f`
 (`TauCeti.exists_continuous_frame`), and applying it to a nonzero vector of the model fibre gives a
 section along `f` which is continuous and nowhere zero on `K`. Read as a section of `f *ᵖ V` it is
 replaced by a smooth section, still nowhere zero on `K`
@@ -38,8 +38,9 @@ whose degree is the charge.
 
 ## Main results
 
-* `TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact`: a smooth section of `V`
-  along `f` of unit length on an open set containing a contractible compact `K`.
+* `TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact_of_contractibleSpace`:
+  a smooth section of `V` along `f` of unit length on an open set containing a contractible
+  compact `K`.
 -/
 
 public section
@@ -67,8 +68,9 @@ vector bundle of positive rank and `f : N → M` a smooth map from a finite-dime
 Hausdorff manifold. For every compact `K ⊆ N` which is contractible, such as the closed disc
 parametrizing a disc mapped into `M`, some smooth section `e` of `V` along `f` has unit length on
 an open set containing `K`. -/
-theorem exists_contMDiff_along_norm_eq_one_of_isCompact (hF : 0 < Module.finrank ℝ F)
-    {f : N → M} (hf : ContMDiff IN I ∞ f) {K : Set N} (hK : IsCompact K) [ContractibleSpace K] :
+theorem exists_contMDiff_along_norm_eq_one_of_isCompact_of_contractibleSpace
+    (hF : 0 < Module.finrank ℝ F) {f : N → M} (hf : ContMDiff IN I ∞ f) {K : Set N}
+    (hK : IsCompact K) [ContractibleSpace K] :
     ∃ e : Π y, V (f y),
       ContMDiff IN (I.prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F (E := V) (f y) (e y)) ∧
         ∃ W : Set N, IsOpen W ∧ K ⊆ W ∧ ∀ y ∈ W, ‖e y‖ = 1 := by

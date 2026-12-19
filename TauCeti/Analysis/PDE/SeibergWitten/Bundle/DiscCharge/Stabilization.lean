@@ -36,8 +36,10 @@ constant when the cutoff currents converge as currents.
   `integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree`). The coordinates of
   `α / |α|` in an orthonormal frame `(e, J e)` lie on the unit circle, so every disc with a unit
   frame along it has a charge in `2π ℤ`. Every disc has such a frame near its closed disc, which
-  is contractible (`TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact`), so the
-  charge of every disc with its annulus in the vacuum region lies in `2π ℤ`, with no frame given
+  is contractible
+  (`TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact_of_contractibleSpace`),
+  so the charge of every disc with its annulus in the vacuum region lies in `2π ℤ`, with no frame
+  given
   (`CovariantDerivative.IsHermitianLine.exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq`).
 * **Stabilization.** Suppose that a fixed open neighbourhood `O` of the image of the annulus lies
   eventually in every vacuum region, and that the readings of `Θₖ` in the preferred charts converge
@@ -167,7 +169,7 @@ theorem integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree
 on `u`, `ψ`, `α` and `χ`, the plane pairing `∫ ψ(z) Θ(u z)(∂ₛu, ∂ₜu) dz` of the cutoff current
 with the disc is `2π n` for an integer `n`. No frame along `u` needs to be given: the closed disc
 is contractible, so `V` has a unit section along `u` near it
-(`TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact`). -/
+(`TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact_of_contractibleSpace`). -/
 theorem exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq
     (hL : cov.IsHermitianLine J) {u : ℂ → M} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) {r b : ℝ}
     (hr : 0 < r) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ 1 ψ) (hψr : ∀ z ∈ closedBall (0 : ℂ) r, ψ z = 1)
@@ -184,20 +186,14 @@ theorem exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq
     simpa [abs_of_pos hr] using hψb hr'
   have hmem (ζ : Circle) : (r : ℂ) * ζ ∈ closedBall (0 : ℂ) b ∧ r ≤ ‖(r : ℂ) * ζ‖ := by
     simpa [abs_of_pos hr] using hrb.le
-  -- The fibres of `V` are nonzero, since `α` does not vanish on the circle of radius `r`.
-  have hF : 0 < Module.finrank ℝ F := by
-    obtain ⟨x, v, hv⟩ : ∃ (x : M) (v : V x), v ≠ 0 :=
-      ⟨_, _, (hαr _ (hmem 1).1 (hmem 1).2).1⟩
-    have : Nontrivial (V x) := ⟨⟨v, 0, hv⟩⟩
-    have := ((trivializationAt F V x).continuousLinearEquivAt ℝ x
-      (FiberBundle.mem_baseSet_trivializationAt' x)).toLinearEquiv.symm.nontrivial
-    exact Module.finrank_pos
+  -- The fibres of a Hermitian line have rank two.
+  have hF : 0 < Module.finrank ℝ F := by rw [hL.finrank_eq_two]; norm_num
   -- A unit section along `u` near the closed disc, which is contractible.
   have : ContractibleSpace (closedBall (0 : ℂ) b) :=
     (convex_closedBall 0 b).contractibleSpace (nonempty_closedBall.2 (hr.trans hrb).le)
   obtain ⟨e, he, W, hW, hbW, he₁⟩ :=
-    TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact (V := V) hF hu
-      (isCompact_closedBall 0 b)
+    TauCeti.VectorBundle.exists_contMDiff_along_norm_eq_one_of_isCompact_of_contractibleSpace
+      (V := V) hF hu (isCompact_closedBall 0 b)
   -- The loop of coordinates of `α / |α|` in the frame `(e, J e)` along the circle of radius `r`.
   obtain ⟨d, hd⟩ := exists_frameCoordinate_loop hL hα hu he (γ := fun ζ ↦ (r : ℂ) * ζ)
     (continuous_const.mul continuous_subtypeVal) (fun ζ ↦ (hαr _ (hmem ζ).1 (hmem ζ).2).1)
