@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Stationary
+public import TauCeti.Probability.PointProcess.Stationary.Basic
 public import TauCeti.Probability.PointProcess.Window.Cube
 public import TauCeti.Probability.RandomMeasure.Intensity
 import Mathlib.MeasureTheory.Measure.Haar.Unique
