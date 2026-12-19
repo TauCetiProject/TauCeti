@@ -92,6 +92,23 @@ theorem modeQuotientMap_comp (g : B.Hom C) (f : A.Hom B) :
       (Finsupp.mapRange.linearMap f.toLinearMap) (Finsupp.mapRange.linearMap g.toLinearMap)
       (range_modeDerivation_le_comap f) (range_modeDerivation_le_comap g))
 
+/-- Surjectivity on states gives surjectivity on all translation quotient classes. -/
+theorem modeQuotientMap_surjective (f : A.Hom B) (hf : Function.Surjective f) :
+    Function.Surjective f.modeQuotientMap := by
+  have hmap : Function.Surjective (Finsupp.mapRange.linearMap (α := ℤ) f.toLinearMap) :=
+    Finsupp.mapRange_surjective f.toLinearMap (map_zero _) hf
+  apply LinearMap.range_eq_top.1
+  rw [modeQuotientMap, Submodule.range_mapQ, LinearMap.range_eq_top.2 hmap,
+    Submodule.map_top, LinearMap.range_eq_top.2
+      (LinearMap.range B.modeDerivation).mkQ_surjective]
+
+/-- A representative is killed exactly when its image is a target derivative relation. -/
+@[simp]
+theorem modeQuotientMap_mk_mem_ker_iff (f : A.Hom B) (x : ℤ →₀ V) :
+    (Submodule.Quotient.mk x : ModeQuotient A) ∈ LinearMap.ker f.modeQuotientMap ↔
+      Finsupp.mapRange.linearMap f.toLinearMap x ∈ LinearMap.range B.modeDerivation := by
+  rw [LinearMap.mem_ker, modeQuotientMap_mk, Submodule.Quotient.mk_eq_zero]
+
 section WeakModuleAction
 
 variable {M : Type*} [AddCommGroup M] [Module R M]
