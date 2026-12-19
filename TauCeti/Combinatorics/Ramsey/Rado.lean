@@ -207,15 +207,15 @@ theorem columnsCondition_submatrix_left_iff (A : Matrix ι κ ℚ) {f : ι' → 
   -- The columns vanish off the range of `f`, and restriction to the rows `f` is injective there.
   let W : Submodule ℚ (ι → ℚ) := Submodule.pi (Set.range f)ᶜ fun _ ↦ ⊥
   have hspan : Submodule.span ℚ (Set.range A.col) ≤ W := Submodule.span_le.2 <| by
-    rintro _ ⟨i, rfl⟩ j hj
-    simp [hf j hj]
+    rintro _ ⟨i, rfl⟩
+    exact Submodule.mem_pi.2 fun j hj ↦ by simp [hf j hj]
   refine columnsCondition_congr_linearMap (LinearMap.funLeft ℚ ℚ f)
     (fun v hv w hw h ↦ funext fun i ↦ ?_) fun i ↦ by ext j; simp [LinearMap.funLeft_apply]
   by_cases hi : i ∈ Set.range f
   · obtain ⟨j, rfl⟩ := hi
     simpa [LinearMap.funLeft_apply] using congrFun h j
-  · have hv' := Submodule.mem_bot ℚ |>.1 (hspan hv i hi)
-    have hw' := Submodule.mem_bot ℚ |>.1 (hspan hw i hi)
+  · have hv' := Submodule.mem_bot ℚ |>.1 (Submodule.mem_pi.1 (hspan hv) i hi)
+    have hw' := Submodule.mem_bot ℚ |>.1 (Submodule.mem_pi.1 (hspan hw) i hi)
     rw [hv', hw']
 
 /-! ### Bounding the number of blocks -/
@@ -265,7 +265,8 @@ theorem columnsCondition_schur : (!![1, 1, -1] : Matrix (Fin 1) (Fin 3) ℚ).Col
     fin_cases j
     simp
 
-/-- If no column lies in a block before `s`, the columns of block `s` sum to `0`. -/
+/-- If block `s` satisfies the membership of the columns condition and no column lies in a block
+before `s`, then the columns of block `s` sum to `0`. -/
 theorem sum_col_eq_zero_of_forall_le {A : Matrix ι κ ℚ} {t : ℕ} {b : κ → Fin t} {s : Fin t}
     (hb : ∑ i with b i = s, A.col i ∈ Submodule.span ℚ (A.col '' {i | b i < s}))
     (hs : ∀ i, s ≤ b i) : ∑ i with b i = s, A.col i = 0 := by
@@ -273,6 +274,7 @@ theorem sum_col_eq_zero_of_forall_le {A : Matrix ι κ ℚ} {t : ℕ} {b : κ �
   rwa [h, Set.image_empty, Submodule.span_empty, Submodule.mem_bot] at hb
 
 /-- The equation `λ x - y = 0` satisfies the columns condition exactly when `λ = 1`. -/
+@[simp]
 theorem columnsCondition_dilation_iff (l : ℚ) :
     (!![l, -1] : Matrix (Fin 1) (Fin 2) ℚ).ColumnsCondition ↔ l = 1 := by
   refine ⟨fun hA ↦ ?_, ?_⟩
@@ -346,8 +348,11 @@ theorem columnsCondition_brauer (k : ℕ) :
         Submodule.span ℚ (B.col '' {i | (Sum.elim ![(0 : Fin 2), 1] fun _ ↦ 0) i < 1}) :=
       Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _
         (Submodule.subset_span ⟨Sum.inr l, by simp, rfl⟩)
+    -- `convert` leaves the block index `(fun i ↦ i) 1`, which is `1` by definition, and the
+    -- block sum, which is the column of `d` alone.
     convert hmem using 1
-    all_goals simp [hd']
+    · rfl
+    · simp [hd']
 
 /-- The equation `2 x - y = 0` is not partition regular. -/
 theorem not_isPartitionRegular_two_neg_one :
@@ -357,9 +362,8 @@ theorem not_isPartitionRegular_two_neg_one :
   obtain ⟨x, hx0, hx, hχ⟩ :=
     isPartitionRegular_iff.1 h 2 fun n ↦ ⟨multiplicity 2 n % 2, Nat.mod_lt _ two_pos⟩
   have h2 : x 1 = 2 * x 0 := by
-    have := congrFun hx 0
-    simp only [mulVec, dotProduct, of_apply, cons_val', cons_val_fin_one, Fin.sum_univ_two,
-      cons_val_zero, cons_val_one, neg_mul, one_mul, Pi.zero_apply] at this
+    have h : 2 * (x 0 : ℚ) - x 1 = 0 := by
+      simpa [mulVec, dotProduct, Fin.sum_univ_two, sub_eq_add_neg] using congrFun hx 0
     exact_mod_cast (by linarith : (x 1 : ℚ) = 2 * x 0)
   have hv := congrArg Fin.val (hχ 0 1)
   simp only [h2] at hv
