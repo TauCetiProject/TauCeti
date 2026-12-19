@@ -35,11 +35,14 @@ second term.
 
 This renewal equation in the time variable is the starting point of Kac's derivation of the
 telegraph equation: differentiating it in `t` gives the first-order system satisfied by
-`u_(±c)(t, x) = E f(x + X^(±c)_t)`.
+`u_(±c)(t, x) = E f(x + X^(±c)_t)` (`TauCeti.Probability.Process.Telegraph.KacSystem`).
 
 ## Main statements
 
 * `TauCeti.Probability.integral_comp_telegraphPosition_eq`: the first-switch equation.
+* `TauCeti.Probability.integral_comp_telegraphPosition_eq_of_continuous`: the same equation for a
+  continuous `f`, which need not be bounded, since only its values on the bounded interval
+  `[x - |c| t, x + |c| t]` enter.
 
 ## References
 
@@ -169,5 +172,56 @@ theorem integral_comp_telegraphPosition_eq (hT : ∀ n, Measurable (T n)) (hinde
       ← intervalIntegral.integral_of_le ht]
   rw [integral_comp_telegraphPosition_eq_integral_integral hT hindep hlaw hf hM c x ht,
     ← integral_add_compl (measurableSet_Ioi (a := t)) hK, compl_Ioi, hIoi, hIic]
+
+/-- **The first-switch equation for a continuous function.** For independent exponential holding
+times of rate `a`, the initial sign `1`, a continuous `f`, real `c`, `x` and a time `t ≥ 0`,
+`E f(x + X^c_t) = e^(-at) f(x + ct) + ∫₀ᵗ a e^(-as) E f(x + cs + X^(-c)_(t-s)) ds`. Every value of
+`f` in this equation is taken in `[x - |c| t, x + |c| t]`, on which `f` is bounded. -/
+theorem integral_comp_telegraphPosition_eq_of_continuous (hT : ∀ n, Measurable (T n))
+    (hindep : iIndepFun T P) (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P)
+    {f : ℝ → ℝ} (hf : Continuous f) (c x t : ℝ) (ht : 0 ≤ t) :
+    ∫ ω, f (x + telegraphPosition c (fun _ ↦ 1) T t ω) ∂P =
+      Real.exp (-(a * t)) * f (x + c * t) +
+        ∫ s in (0 : ℝ)..t, a * Real.exp (-(a * s)) *
+          ∫ ω, f (x + c * s + telegraphPosition (-c) (fun _ ↦ 1) T (t - s) ω) ∂P := by
+  -- Replace `f` by the bounded function `f ∘ clamp`, equal to `f` on `[-R, R]`.
+  set R := |x| + |c| * t
+  have hR : 0 ≤ R := by positivity
+  let clamp : ℝ → ℝ := fun y ↦ max (-R) (min R y)
+  have hclamp (y : ℝ) (hy : |y| ≤ R) : f (clamp y) = f y := by
+    rw [abs_le] at hy
+    simp only [clamp, min_eq_right hy.2, max_eq_right hy.1]
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℝ) R).exists_bound_of_continuousOn hf.continuousOn
+  have hbound (y : ℝ) : |f (clamp y)| ≤ M :=
+    hM _ (mem_closedBall_zero_iff.2 (abs_le.2 ⟨le_max_left _ _, max_le (by linarith)
+      (min_le_left _ _)⟩))
+  have hfc : Continuous (f ∘ clamp) := hf.comp (by fun_prop)
+  -- The positions stay in `[-R, R]`.
+  have hX (c' s : ℝ) (ω : Ω) : |telegraphPosition c' (fun _ ↦ 1) T s ω| ≤ |c'| * |s| := by
+    simpa using abs_telegraphPosition_le c' (fun _ ↦ 1) T s ω
+  have h₁ (ω : Ω) : |x + telegraphPosition c (fun _ ↦ 1) T t ω| ≤ R := by
+    have := hX c t ω
+    rw [abs_of_nonneg ht] at this
+    exact (abs_add_le _ _).trans (by linarith)
+  have h₂ : |x + c * t| ≤ R := by
+    have := abs_mul c t
+    rw [abs_of_nonneg ht] at this
+    exact (abs_add_le _ _).trans (by linarith)
+  have h₃ (s : ℝ) (hs : s ∈ Set.uIcc 0 t) (ω : Ω) :
+      |x + c * s + telegraphPosition (-c) (fun _ ↦ 1) T (t - s) ω| ≤ R := by
+    rw [Set.uIcc_of_le ht] at hs
+    have h := hX (-c) (t - s) ω
+    rw [abs_neg, abs_of_nonneg (sub_nonneg.2 hs.2)] at h
+    have hcs : |c * s| = |c| * s := by rw [abs_mul, abs_of_nonneg hs.1]
+    calc _ ≤ |x| + |c * s| + |telegraphPosition (-c) (fun _ ↦ 1) T (t - s) ω| :=
+          (abs_add_le _ _).trans (by linarith [abs_add_le x (c * s)])
+      _ ≤ R := by rw [hcs]; nlinarith
+  have key := integral_comp_telegraphPosition_eq hT hindep hlaw hfc.measurable
+    ⟨M, hbound⟩ c x t ht
+  simp only [Function.comp_apply] at key
+  rw [integral_congr_ae (ae_of_all _ fun ω ↦ (hclamp _ (h₁ ω)).symm), key, hclamp _ h₂]
+  congr 1
+  refine intervalIntegral.integral_congr fun s hs ↦ ?_
+  rw [integral_congr_ae (ae_of_all _ fun ω ↦ hclamp _ (h₃ s hs ω))]
 
 end TauCeti.Probability

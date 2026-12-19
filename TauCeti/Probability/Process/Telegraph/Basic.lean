@@ -20,8 +20,9 @@ its position is `X_t = ∫₀ᵗ V_s ds` (`TauCeti.Probability.telegraphPosition
 to the count through `Real.toNNReal`, so the velocity at a negative time is the velocity at `0`.
 For holding times that are independent and exponential of a common rate, and a sign `±1`, this is
 the random telegraph process of Goldstein and Kac; its moments are computed in
-`TauCeti.Probability.Process.Telegraph.Moments`, and its first-switch equation is proved in
-`TauCeti.Probability.Process.Telegraph.FirstSwitch`.
+`TauCeti.Probability.Process.Telegraph.Moments`, its first-switch equation is proved in
+`TauCeti.Probability.Process.Telegraph.FirstSwitch`, and Kac's first-order system in
+`TauCeti.Probability.Process.Telegraph.KacSystem`.
 
 This file records the pathwise facts. The velocity and the position are the speed times the
 sign times those of the unit-speed process with sign `1`; the position vanishes at time `0` and
