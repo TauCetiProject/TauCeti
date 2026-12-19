@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Giada Franz, Otis Chodosh
 -/
 module
 
@@ -36,9 +36,20 @@ For a smooth homomorphism `A` from a finite-rank bundle `V'` to `V` and a smooth
 
 where `∇²A` is the second covariant derivative for the induced connection on `Hom(V', V)`.
 
+The evaluated endomorphism formula is
+`CovariantDerivative.secondCovariantDerivative_endomorphism_apply`. For a Codazzi tangent
+endomorphism, the second covariant derivative is symmetric in its last two inputs
+(`CovariantDerivative.secondCovariantDerivative_apply_comm_of_codazzi`).
+
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, second edition, Chapter 4.
+* The evaluated endomorphism formula follows Giada Franz's formalization in
+  ColdingMinicozziTheory at commit `2452523ae507`.
+  https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/2452523ae507
+* The Codazzi slot symmetry follows Otis Chodosh's Simons formalization in
+  ColdingMinicozziTheory at commit `201b2155b739`.
+  https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/201b2155b739
 -/
 
 public noncomputable section
@@ -195,5 +206,50 @@ theorem secondCovariantDerivative_clm_apply
   abel
 
 end Leibniz
+
+section Endomorphism
+
+variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I]
+  {A : Π y : M, V y →L[ℝ] V y}
+
+/-- The second covariant derivative of an endomorphism field evaluated on a smooth tangent
+field and bundle section, for any bundle connection and tangent connection. -/
+theorem secondCovariantDerivative_endomorphism_apply
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (A y)))
+    {Y : Π y : M, TangentSpace I y} {W : Π y : M, V y}
+    (hY : CMDiff ∞ (T% Y)) (hW : CMDiff ∞ (T% W))
+    (x : M) (u : TangentSpace I x) :
+    ((cov.hom cov).secondCovariantDerivative covT A x u (Y x)) (W x) =
+      cov (fun y ↦ cov.hom cov A y (Y y) (W y)) x u -
+        cov.hom cov A x (Y x) (cov W x u) - cov.hom cov A x (covT Y x u) (W x) := by
+  have hB := ((cov.hom cov).contMDiff_apply hY hA).mdifferentiable (by simp) x
+  rw [secondCovariantDerivative_apply (cov.hom cov) covT hA x hY, _root_.sub_apply,
+    hom_apply cov cov hB (hW.mdifferentiable (by simp) x)]
+
+end Endomorphism
+
+/-- Differentiating the Codazzi identity for a tangent endomorphism field interchanges the last
+two inputs of its second covariant derivative, without interchanging the two derivative slots.
+The connection on the tangent bundle is arbitrary, but the same one must differentiate both the
+derivative slot and the endomorphism. -/
+theorem secondCovariantDerivative_apply_comm_of_codazzi
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative cov ∞]
+    {A : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) y (A y)))
+    (hc : ∀ y u v, cov.hom cov A y u v = cov.hom cov A y v u)
+    {x : M} (u v w : TangentSpace I x) :
+    ((cov.hom cov).secondCovariantDerivative cov A x u v) w =
+      ((cov.hom cov).secondCovariantDerivative cov A x u w) v := by
+  obtain ⟨V, hV, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
+  obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
+  have heq : (fun y ↦ cov.hom cov A y (V y) (W y)) =
+      fun y ↦ cov.hom cov A y (W y) (V y) := funext fun y ↦ hc y _ _
+  rw [cov.secondCovariantDerivative_endomorphism_apply cov hA hV hW x,
+    cov.secondCovariantDerivative_endomorphism_apply cov hA hW hV x, heq,
+    hc x (V x) (cov W x u), hc x (cov V x u) (W x)]
+  abel
 
 end CovariantDerivative
