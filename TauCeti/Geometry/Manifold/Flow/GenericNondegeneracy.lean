@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.VectorFieldSpace
 import TauCeti.Geometry.Manifold.Flow.IteratePerturbation
 import TauCeti.Geometry.Manifold.Flow.KupkaSmale
+import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Smoothing
 import Mathlib.Topology.Algebra.Module.Cardinality
@@ -17,7 +18,8 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 
 Let `M` be a σ-compact Hausdorff boundaryless smooth manifold modelled on a finite-dimensional real
 space, which need not be compact, and give the `C^k` vector fields on `M` the frame topology of any
-system of smooth frames, the topology of compact convergence of all derivatives up to order `k`.
+system of smooth frames, the topology of compact convergence of all coordinate derivatives up to
+order `k` in the frame domains (when the frames cover `M`, this is the `C^k` compact-open topology).
 A closed orbit through `x` with return time `t` is nondegenerate when `1` is not an eigenvalue of
 the linearized return map of a section through `x` transverse to the field; this does not depend on
 the section or on the point of the orbit.
@@ -140,83 +142,8 @@ private theorem contMDiff_totalSpace_comp_snd {X : (x : M) → TangentSpace I x}
     ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun z : ℝ × M ↦ (⟨z.2, X z.2⟩ : TangentBundle I M)) :=
   hX.comp contMDiff_snd
 
-omit [T2Space M] in
-/-- The fields `X + a • W`, `a ∈ ℝ`, form a jointly smooth family. -/
-private theorem contMDiff_add_smul_param {X W : (x : M) → TangentSpace I x}
-    (hX : ContMDiff I I.tangent ∞ fun x ↦ (⟨x, X x⟩ : TangentBundle I M))
-    (hW : ContMDiff I I.tangent ∞ fun x ↦ (⟨x, W x⟩ : TangentBundle I M)) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
-      (fun z : ℝ × M ↦ (⟨z.2, X z.2 + z.1 • W z.2⟩ : TangentBundle I M)) := by
-  simpa only [ContinuousLinearMap.toSpanSingleton_apply] using
-    hX.add_clm_apply_param (W := fun x ↦ ContinuousLinearMap.toSpanSingleton ℝ (W x)) fun a ↦ by
-      simp only [ContinuousLinearMap.toSpanSingleton_apply]
-      exact hW.const_smul_section
-
 variable [BoundarylessManifold I M] [CompleteSpace E] {X : (x : M) → TangentSpace I x}
   {K : Set M} {L : Set (TangentBundle I M)}
-
-omit [CompleteSpace E] in
-/-- A closed orbit that stays in `K` up to a positive return time stays in `K` at all times. -/
-private theorem mapsTo_flowOf_univ
-    (hX : CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
-    (ht : 0 < t) (hD : (t, x) ∈ flowDomain X) (hper : flowOf X t x = x)
-    (hmaps : MapsTo (fun s ↦ flowOf X s x) (Icc 0 t) K) :
-    MapsTo (fun s ↦ flowOf X s x) univ K := fun s _ ↦ by
-  obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hX hD hper).exists_mem_Ico₀ ht s
-  simpa only [hsr] using hmaps (Ico_subset_Icc_self hr)
-
-/-- A trajectory that stays in the compact set `K` up to time `t ≥ 0` is defined up to time `t`. -/
-private theorem mem_flowDomain_of_mapsTo
-    (hX : CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) (hK : IsCompact K) {t : ℝ} {x : M}
-    (ht : 0 ≤ t) (hmaps : MapsTo (fun s ↦ flowOf X s x) (Icc 0 t) K) :
-    (t, x) ∈ flowDomain X :=
-  mem_flowDomain_of_isCompact_of_mapsTo hX hK ht fun _ hs ↦ hmaps (Ico_subset_Icc_self hs.2)
-
-/-- The pairs `(t, x)`, `t ≥ 0`, whose trajectory stays in the compact set `K` up to time `t` form
-a closed set. -/
-private theorem isClosed_setOf_mapsTo
-    (hX : CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) (hK : IsCompact K) :
-    IsClosed {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf X s y.2) (Icc 0 y.1) K} := by
-  set R := {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf X s y.2) (Icc 0 y.1) K}
-  refine isClosed_of_closure_subset fun y hy ↦ ?_
-  have : (𝓝[R] y).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hy
-  have hy0 : 0 ≤ y.1 := (isClosed_le continuous_const continuous_fst).closure_subset
-    (closure_mono (s := R) (t := {z : ℝ × M | 0 ≤ z.1}) (fun _ hz ↦ hz.1) hy)
-  -- A defined time `s ∈ [0, y.1]` is the limit of the times `min s z.1 ∈ [0, z.1]`, `z ∈ R`.
-  have hmem : ∀ s ∈ Icc 0 y.1, (s, y.2) ∈ flowDomain X → flowOf X s y.2 ∈ K := by
-    intro s hs hsD
-    have hcont : ContinuousAt (fun z : ℝ × M ↦ flowOf X z.1 z.2) (s, y.2) :=
-      (contMDiffOn_flowOf le_rfl hX).continuousOn.continuousAt
-        ((isOpen_flowDomain hX).mem_nhds hsD)
-    have hmin : Tendsto (fun z : ℝ × M ↦ (min s z.1, z.2)) (𝓝[R] y) (𝓝 (s, y.2)) := by
-      have h := (((continuous_const (y := s)).min continuous_fst).prodMk continuous_snd).tendsto y
-      rw [min_eq_left hs.2] at h
-      exact h.mono_left nhdsWithin_le_nhds
-    exact hK.isClosed.mem_of_tendsto (hcont.tendsto.comp hmin)
-      (eventually_nhdsWithin_of_forall (s := R) fun z hz ↦
-        hz.2 ⟨le_min hs.1 hz.1, min_le_right _ _⟩)
-  have hD : y ∈ flowDomain X :=
-    mem_flowDomain_of_isCompact_of_mapsTo hX hK hy0 fun s hs ↦
-      hmem s (Ico_subset_Icc_self hs.2) hs.1
-  exact ⟨hy0, fun s hs ↦ hmem s hs (uIcc_subset_setOf_mem_flowDomain hD (Icc_subset_uIcc hs))⟩
-
-/-- The closed orbits contained in the compact set `K` and through points with velocity in the
-closed set `L` form a closed set of pairs `(t, x)`. -/
-private theorem isClosed_setOf_mapsTo_flowOf_eq
-    (hX : CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) (hK : IsCompact K)
-    (hL : IsClosed L) :
-    IsClosed {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf X s y.2) (Icc 0 y.1) K ∧
-      flowOf X y.1 y.2 = y.2 ∧ (⟨y.2, X y.2⟩ : TangentBundle I M) ∈ L} := by
-  set R := {y : ℝ × M | 0 ≤ y.1 ∧ MapsTo (fun s ↦ flowOf X s y.2) (Icc 0 y.1) K}
-  have hcont : ContinuousOn (fun y : ℝ × M ↦ (flowOf X y.1 y.2, y.2)) R :=
-    ((contMDiffOn_flowOf le_rfl hX).continuousOn.mono (t := R)
-      fun y hy ↦ mem_flowDomain_of_mapsTo hX hK hy.1 hy.2).prodMk continuous_snd.continuousOn
-  have h := (hcont.preimage_isClosed_of_isClosed (isClosed_setOf_mapsTo hX hK)
-    isClosed_diagonal).inter (hL.preimage (hX.continuous.comp continuous_snd))
-  convert h using 1
-  ext y
-  simp only [R, mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_diagonal_iff, Function.comp_apply,
-    and_assoc]
 
 /-- The degenerate closed orbits contained in the compact set `K` and through points with velocity
 in the closed set `L` form a closed set of pairs `(t, x)`. -/
@@ -398,12 +325,12 @@ private theorem isNondegenerateReturn_flowOf_of_eq {Y : (x : M) → TangentSpace
     (hper : flowOf Y t (flowOf Y r x) = flowOf Y r x) :
     IsNondegenerateReturn Y t (flowOf Y r x) := by
   -- The trajectory of `x` under `Y` is its closed trajectory under `X`, defined at all times.
+  have hτD := mem_flowDomain_of_mapsTo hX hK hτ.le hτmaps
   have hYx (u : ℝ) : (u, x) ∈ flowDomain Y :=
-    (flowOf_eq_of_forall_mem_Icc_eq hX hY hτ (mem_flowDomain_of_mapsTo hX hK hτ.le hτmaps) hτper
-      (fun s _ ↦ hagree s) u).1
-  have hzD : (t, flowOf Y r x) ∈ flowDomain Y := (mem_flowDomain_flowOf_iff hY (hYx r)).2 (hYx _)
-  have hyper := (flowOf_flowOf_of_flowOf_eq (t := -r) hY hzD hper).2
-  rw [flowOf_neg_flowOf hY (hYx r)] at hyper
+    (flowOf_eq_of_forall_mem_Icc_eq hX hY hτ hτD hτper (fun s _ ↦ hagree s) u).1
+  have hYτ : flowOf Y τ x = x :=
+    (flowOf_eq_of_forall_mem_Icc_eq hX hY hτ hτD hτper (fun s _ ↦ hagree s) τ).2.trans hτper
+  have hyper := flowOf_eq_self_of_flowOf_flowOf_eq hY (hYx τ) hYτ hτ.ne' hper
   obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
   exact exists_not_hasEigenvalue_returnDerivative_flowOf hY (hYx t) hyper
     ⟨g, hg, hgv, hnd hyper g hg hgv⟩
@@ -479,7 +406,7 @@ private theorem exists_smooth_forall_isNondegenerateReturn_cover (hK : IsCompact
   obtain ⟨v, hv⟩ : ∃ v : ℝ → (x : M) → TangentSpace I x, v = fun a x ↦ X x + a • W x := ⟨_, rfl⟩
   have hline : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
       (fun z : ℝ × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)) :=
-    hv ▸ contMDiff_add_smul_param hX hW
+    hv ▸ hX.add_smul_param hW
   have hline1 := hline.of_le (m := 1) (by simp)
   have hv0 : v 0 = ⇑X := by ext x; simp [hv]
   have hvX : ∀ x ∈ KL, ∀ a s, v a (flowOf X s x) = X (flowOf X s x) := by
