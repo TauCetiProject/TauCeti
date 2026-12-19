@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
 public import TauCeti.FieldTheory.RatFunc.Polynomial.Relation
-import Mathlib.RingTheory.Polynomial.ContentIdeal
 
 /-!
 # Algebraic values of meromorphic functions
@@ -50,20 +49,7 @@ theorem isAlgebraic_of_isPrimitive_aevalAeval_eq_zero {k : Subfield ℂ}
     rw [map_zero, ← aevalAeval_algHom_apply e] at h
     simpa only [e, AlgHom.restrictScalars_apply, evalFiniteOn_apply, F, G,
       finitePart_of_eq_coe hfx, finitePart_of_eq_coe hgx] using h
-  let Q : Polynomial k⟮w⟯ := P.map (aeval (IntermediateField.AdjoinSimple.gen k w)).toRingHom
-  have hQ : Q ≠ 0 := by
-    intro h0
-    have h := P.contentIdeal_map_eq_map_contentIdeal
-      (aeval (IntermediateField.AdjoinSimple.gen k w)).toRingHom
-    dsimp only [Q] at h0
-    rw [h0, contentIdeal_zero, (isPrimitive_iff_contentIdeal_eq_top P).mp hP,
-      Ideal.map_top] at h
-    exact bot_ne_top h
-  have hroot : aeval z Q = 0 := by
-    simpa only [Q, aeval_map_aeval, IntermediateField.algebraMap_apply,
-      IntermediateField.AdjoinSimple.coe_gen] using hval
-  have : Algebra.IsAlgebraic k k⟮w⟯ := IntermediateField.isAlgebraic_adjoin_simple hw.isIntegral
-  exact (show IsAlgebraic k⟮w⟯ z from ⟨Q, hQ, hroot⟩).restrictScalars k
+  exact hP.isAlgebraic_of_aevalAeval_eq_zero hval hw
 
 /-- A finite value of a function algebraic over `k(g)` is algebraic over `k` whenever the
 finite value of `g` is algebraic over `k`. -/
