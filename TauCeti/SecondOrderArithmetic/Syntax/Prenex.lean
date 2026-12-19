@@ -167,26 +167,11 @@ private theorem peelMatch_of_ne_wrapQ {β₀ : Type*} (isEx : Bool) {n s : ℕ}
     (f : (θ : BoundedFormula L2 α β (n + 1) s) → sizeOf θ < sizeOf χ → β₀) (base : β₀)
     (hne : ∀ θ, χ ≠ wrapQ isEx θ) :
     peelMatch isEx χ f base = base := by
-  cases isEx <;>
-    simp only [peelMatch, wrapQ, Bool.false_eq_true, ↓reduceIte, exN_eq_imp_allN] at hne ⊢
-  · cases χ with
-    | allN θ => exact absurd rfl (hne θ)
-    | _ => rfl
-  · cases χ with
-    | imp χ₁ χ₂ =>
-      cases χ₁ with
-      | allN χ₃ =>
-        cases χ₃ with
-        | imp θ χ₄ =>
-          cases χ₄ with
-          | falsum =>
-            cases χ₂ with
-            | falsum => exact absurd rfl (hne θ)
-            | _ => rfl
-          | _ => rfl
-        | _ => rfl
-      | _ => rfl
-    | _ => rfl
+  cases isEx <;> simp [peelMatch] <;> split
+  · simp [wrapQ] at hne
+  · rfl
+  · simp [wrapQ, exN_eq_imp_allN] at hne
+  · rfl
 
 private theorem peelRight_wrapQ (isEx : Bool) {s : ℕ}
     (cont : ∀ {n : ℕ}, BoundedFormula L2 α β n s → BoundedFormula L2 α β n s →

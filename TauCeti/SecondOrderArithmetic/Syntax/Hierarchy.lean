@@ -235,10 +235,8 @@ private theorem exists_liftAt_var_inr_iff {n : ℕ} (i : Fin (n + 1)) :
     | var x =>
       rcases x with a | j
       · simp [Term.liftAt_one_self] at ht
-      · have := j.isLt
-        simp only [Term.liftAt_one_self, Term.relabel, Sum.map_inr,
-          Term.var.injEq, Sum.inr.injEq, Fin.ext_iff, Fin.val_castSucc] at ht
-        omega
+      · have h : j.castSucc = i := by simpa [Term.liftAt_one_self] using ht
+        exact h ▸ j.isLt
     | func _ _ => simp [Term.liftAt_one_self] at ht
   · intro hlt
     exact ⟨&⟨i.val, hlt⟩, by simp [Term.liftAt_one_self]⟩
@@ -323,8 +321,9 @@ open TauCeti.SecondOrderArithmetic
 
 variable {α : Type u'} {β : Type v'} {α' : Type u''} {β' : Type v''}
 
-/-- Alternating quantifier levels `Σ⁰ₖ` (`isSigma = true`) and `Π⁰ₖ` (`isSigma = false`) over a
-`Σ⁰₀` matrix, closed under weakening from `k` to `k + 1` and matching quantifier blocks. -/
+/-- Alternating quantifier levels `Σ⁰ₖ` (`true`) and `Π⁰ₖ` (`false`) over a `Σ⁰₀` matrix,
+closed under inclusion of the dual class at the previous level (`Π⁰ₖ ⊆ Σ⁰ₖ₊₁`, `Σ⁰ₖ ⊆ Π⁰ₖ₊₁`)
+and under matching unbounded number quantifiers (`∃ⁿ` for `Σ`, `∀ⁿ` for `Π`). -/
 inductive IsArithLevel :
     Bool → ℕ → {n s : ℕ} → BoundedFormula L2 α β n s → Prop
   | sigma00 {b : Bool} {n s : ℕ} {φ : BoundedFormula L2 α β n s} :
@@ -349,6 +348,7 @@ abbrev IsPi0 (k : ℕ) {n s : ℕ} (φ : BoundedFormula L2 α β n s) : Prop :=
     φ.IsArithLevel b 0 ↔ φ.IsSigma00 :=
   ⟨fun h => by cases h with | sigma00 h => exact h, IsArithLevel.sigma00⟩
 
+/-- Same-polarity weakening: `IsArithLevel b k → IsArithLevel b (k + 1)`. -/
 theorem IsArithLevel.lift_same {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
     (h : φ.IsArithLevel b k) : φ.IsArithLevel b (k + 1) := by
   induction h with
@@ -621,6 +621,7 @@ termination_by sizeOf φ
   | allN hsig ih => simp [hsig, ih]
   | other _ hex hall => simp [pushNot_of_ne_quant hex hall]
 
+/-- `pushNot` preserves `IsSigma00`. -/
 theorem IsSigma00.pushNot {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSigma00) :
     φ.pushNot.IsSigma00 := by
   rw [pushNot_of_isSigma00 h]
@@ -645,6 +646,7 @@ theorem IsArithLevel.pushNot {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α
     · rw [pushNot_allN_of_not_isSigma00 h0]
       exact .exN ih
 
+/-- `pushNot` preserves `IsSetQF`. -/
 theorem IsSetQF.pushNot {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSetQF) :
     φ.pushNot.IsSetQF := by
   induction φ using pushNotInduction with
