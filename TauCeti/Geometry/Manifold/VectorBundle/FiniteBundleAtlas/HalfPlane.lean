@@ -574,7 +574,7 @@ theorem ae_restrict_halfImage_chart_symm (A' : FiniteBundleAtlas ClosedUpperHalf
   have hs := A'.isOpen_halfImage_inter_preimage i' (A.isOpen_dom i)
   have hpull := ae_restrict_comp_of_leftInvOn volume
     (f := fun y ↦ (A.chart i ((A'.chart i').symm (closedUpperHalfPlaneModel.symm y)) : ℂ))
-    hs.measurableSet (A.isOpen_halfImage_inter_preimage i (A'.isOpen_dom i')).measurableSet
+    hs.measurableSet.nullMeasurableSet
     (A.differentiableOn_coe_chart_chart_symm A' i i')
     (fun y hy ↦ ⟨A.coe_chart_mem_halfImage A' hy.1 hy.2, by
       rw [mem_ofPred_eq, hleft hy.2]; exact A'.symm_mem_dom (A'.mem_halfImage.1 hy.1).1⟩)

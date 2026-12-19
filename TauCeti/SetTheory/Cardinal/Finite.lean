@@ -60,6 +60,8 @@ ring.
 
 * `TauCeti.natCard_fun_le`: `Nat.card (α → β) ≤ Nat.card β ^ Nat.card α` for arbitrary types,
   extending Mathlib's `Nat.card_fun` beyond a finite domain.
+* `TauCeti.natCard_apply_eq`: for a finite type `ι` and `i : ι`, the functions `w : ι → k` with a
+  prescribed value `w i = x` number `Nat.card k ^ (Fintype.card ι - 1)`, for arbitrary `k`.
 * `Nat.card_pi_eq_prod_of_card_eq_one`: `Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i)` when every
   factor outside `s` has cardinality one.
 * `Nat.card_sigma_eq_finsum`: `Nat.card (Σ i, β i) = ∑ᶠ i, Nat.card (β i)` for finite fibres, where
@@ -204,6 +206,18 @@ theorem natCard_fun_le {α β : Type*} : Nat.card (α → β) ≤ Nat.card β ^ 
     · exact Finite.card_le_one_iff_subsingleton.mpr inferInstance
     · rw [Nat.card_eq_zero_of_infinite]
       exact Nat.zero_le _
+
+/-- **The affine slice `w i = x`** of `ι → k` has `|k|^{|ι| - 1}` elements: a vector in it is
+determined by its coordinates off `i`. As an identity of `Nat.card`s it holds for every `k`. -/
+theorem natCard_apply_eq {ι k : Type*} [Fintype ι] (i : ι) (x : k) :
+    Nat.card {w : ι → k // w i = x} = Nat.card k ^ (Fintype.card ι - 1) := by
+  classical
+  rw [Nat.card_congr ((Equiv.funSplitAt i k).subtypeEquiv (p := fun w ↦ w i = x)
+      (q := fun p ↦ p.fst = x) fun _ ↦ Iff.rfl),
+    Nat.card_congr (Equiv.prodSubtypeFstEquivSubtypeProd (p := fun y : k ↦ y = x)),
+    Nat.card_prod, Nat.card_unique, one_mul, Nat.card_fun,
+    Nat.card_eq_fintype_card (α := {j // j ≠ i}), Fintype.card_subtype_compl,
+    Fintype.card_subtype_eq]
 
 /-- The extended cardinality of the natural numbers strictly below `k` is `k`. -/
 theorem _root_.ENat.card_subtype_natCast_lt (k : ℕ∞) :

@@ -311,6 +311,18 @@ theorem engel_negativeGenerator_eq_top (i : I) :
     LieSubalgebra.engel_neg] at h
   exact eq_top_iff.2 fun y _ => h ▸ ⟨chevalleyInvolution R y, trivial, by simp⟩
 
+/-- Every vector is killed by a power of the adjoint action of a positive Chevalley generator. -/
+theorem locallyNilpotent_positiveGenerator (i : I) (y : PresentedLieAlgebra R) :
+    ∃ n, (ad K _ (positiveGenerator R i) ^ n) y = 0 :=
+  (LieSubalgebra.mem_engel_iff K _ _).1
+    (engel_positiveGenerator_eq_top R i ▸ LieSubalgebra.mem_top y)
+
+/-- Every vector is killed by a power of the adjoint action of a negative Chevalley generator. -/
+theorem locallyNilpotent_negativeGenerator (i : I) (y : PresentedLieAlgebra R) :
+    ∃ n, (ad K _ (negativeGenerator R i) ^ n) y = 0 :=
+  (LieSubalgebra.mem_engel_iff K _ _).1
+    (engel_negativeGenerator_eq_top R i ▸ LieSubalgebra.mem_top y)
+
 /-- The derived subalgebra `𝔤'` (the image of `TauCeti.KacMoody.serreHom`) is the sum of `n⁻`, the
 image of `R.corootSpan`, and `n⁺`. -/
 theorem range_serreHom_toSubmodule_eq [DecidableEq I] :

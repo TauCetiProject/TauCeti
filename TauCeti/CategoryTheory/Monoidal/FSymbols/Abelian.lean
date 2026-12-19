@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.SimpleModule.WedderburnArtin
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
 public import TauCeti.CategoryTheory.Semisimple.EndRing
 public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid

@@ -25,6 +25,8 @@ of Kronecker's approximation theorem (`TauCeti.kronecker_approximation`).
 * `TauCeti.linearIndependent_rat_option_one_iff`: the family `1, α` indexed by `Option ι`.
 * `TauCeti.linearIndependent_rat_finCons_one_iff`: the family `Fin.cons 1 α` indexed by
   `Fin (n + 1)`.
+* `LinearIndependent.sum_nsmul_injective`: the natural coefficients `t` of a `ℚ`-linearly
+  independent finite family `x` are recoverable from `∑ i, t i • x i`.
 -/
 
 public section
@@ -70,3 +72,10 @@ theorem linearIndependent_rat_finCons_one_iff {n : ℕ} (α : Fin n → A) :
   cases i <;> simp
 
 end TauCeti
+
+/-- The natural coefficients `t` of a `ℚ`-linearly independent finite family `x` are
+recoverable from the combination `∑ i, t i • x i`. -/
+theorem LinearIndependent.sum_nsmul_injective {M κ : Type*} [AddCommGroup M] [Module ℚ M]
+    [Fintype κ] {x : κ → M} (hx : LinearIndependent ℚ x) :
+    Function.Injective fun t : κ → ℕ ↦ ∑ i, t i • x i := fun t u htu ↦
+  funext <| Fintype.linearIndependent_iffₛ.1 (hx.restrict_scalars' ℕ) t u htu

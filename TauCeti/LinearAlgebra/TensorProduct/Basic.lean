@@ -36,6 +36,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   on either pair of factors.
 * `LinearMap.lTensor_lTensor_of_comp_eq_smul`: composing `lTensor` with maps whose composite is
   scalar multiplication yields scalar multiplication by the extended scalar.
+* `LinearMap.baseChange_bijective_of_comp_eq_smul`: a linear map with scalar inverse composites
+  becomes bijective after base change to an algebra in which both scalars are units.
 * `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self`: the twisted co-Leibniz operator
   `b ⊗ 𝟙 + (𝟙 ⊗ d) ∘ (τ ⊗ 𝟙)` on `N ⊗ P` composed with itself, for `τ` anticommuting with `b`;
   `LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id` simplifies it for an
@@ -46,6 +48,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   an element of the kernel of `f ⊗ 𝟙`.
 * `TauCeti.tensorProductMulLeft`: multiply the first two algebra factors in `S ⊗ (S ⊗ M)`.
 * `LinearMap.tensorComponent`: contraction against the right factor of a tensor product.
+* `LinearMap.lTensor_smulRight_apply`: the rank-one endomorphism `u ↦ φ u • n` acting on the
+  right factor is contraction against `φ` followed by `· ⊗ n`.
 * `LinearMap.tensorComponentEquiv`: tensors as linear maps from the dual of a finite projective
   right factor.
 * `LinearMap.sum_tensorComponent_tmul`: reconstruct a tensor from a dual family.
@@ -163,6 +167,21 @@ theorem lTensor_lTensor_of_comp_eq_smul {W A B : Type*} [Semiring W] [Algebra R 
   rw [← LinearMap.lTensor_comp_apply, hg, LinearMap.lTensor_smul, LinearMap.lTensor_id,
     LinearMap.smul_apply, LinearMap.id_apply, IsScalarTower.algebraMap_smul]
 
+/-- A linear map `f` with two scalar inverse composites, `g ∘ₗ f = r • id` and `f ∘ₗ g = s • id`,
+becomes bijective after base change to any algebra `A` in which both scalars become units. -/
+theorem baseChange_bijective_of_comp_eq_smul {f : M →ₗ[R] N} {g : N →ₗ[R] M} {r s : R}
+    (hgf : g ∘ₗ f = r • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id)
+    (A : Type*) [Semiring A] [Algebra R A] (hr : IsUnit (algebraMap R A r))
+    (hs : IsUnit (algebraMap R A s)) :
+    Function.Bijective (f.baseChange A) := by
+  have hgfA (x) := lTensor_lTensor_of_comp_eq_smul (W := A) f g hgf x
+  have hfgA (y) := lTensor_lTensor_of_comp_eq_smul (W := A) g f hfg y
+  simp only [← baseChange_eq_lTensor] at hgfA hfgA
+  refine ⟨fun x y hxy ↦ hr.smul_left_cancel.1 ?_, fun y ↦ ?_⟩
+  · rw [← hgfA, ← hgfA, hxy]
+  · obtain ⟨z, rfl⟩ := hs.smul_bijective.surjective y
+    exact ⟨g.baseChange A z, hfgA z⟩
+
 /-- Injectivity of `f ⊗ 𝟙 M` only depends on `M` up to isomorphism. -/
 theorem injective_rTensor_congr (f : N →ₗ[R] P) (e : M ≃ₗ[R] Q) :
     Function.Injective (f.rTensor M) ↔ Function.Injective (f.rTensor Q) := by
@@ -232,6 +251,14 @@ theorem tensorComponent_def (phi : N →ₗ[R] R) :
 theorem tensorComponent_tmul (phi : N →ₗ[R] R) (m : M) (n : N) :
     tensorComponent (R := R) (M := M) phi (m ⊗ₜ[R] n) = phi n • m := by
   simp [tensorComponent]
+
+/-- The endomorphism `u ↦ φ u • n` acting on the right factor of `M ⊗ N` contracts that factor
+against `φ` and puts `n` in its place. -/
+theorem lTensor_smulRight_apply (phi : N →ₗ[R] R) (n : N) (z : M ⊗[R] N) :
+    (phi.smulRight n).lTensor M z = tensorComponent phi z ⊗ₜ[R] n := by
+  induction z using TensorProduct.inductionOn with
+  | tmul m u => simp [TensorProduct.smul_tmul]
+  | add z z' hz hz' => simp [hz, hz', TensorProduct.add_tmul]
 
 /-- For a finite projective right factor, contraction identifies tensors with linear maps
 from its dual. This is `dualTensorHomEquiv` transported through `Module.evalEquiv` and

@@ -80,7 +80,7 @@ two charts and frames. -/
 structure IsInvariantLocalRegularity (P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop) : Prop
     extends IsLocalRegularity P where
   smulLeftCLM {Ω : Opens E} {T : 𝓓'(Ω, ℂ)} {x : E} {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hT : P Ω T x) : P Ω (smulLeftCLM hg T) x
+    (hT : P Ω T x) : P Ω (smulLeftCLM Ω ℂ ⊤ g T) x
   restrictCLM_iff {Ω Ω' : Opens E} (h : Ω' ≤ Ω) {T : 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω') :
     P Ω' (restrictCLM T) x ↔ P Ω T x
   compCLMOfOpenPartialHomeomorph {e : OpenPartialHomeomorph E E} {U Ω : Opens E}

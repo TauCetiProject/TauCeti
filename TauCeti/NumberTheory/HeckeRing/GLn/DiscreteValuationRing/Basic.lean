@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
+
+/-!
+# Diagonal conjugates of integral points over a discrete valuation ring
+
+Let `R` be a discrete valuation ring with uniformizer `ϖ`, `K` an `R`-algebra in which `ϖ` maps to
+the unit `π`, and `ι` a finite index type. For a predicate `p` on `ι` let `d` be `π` at the indices
+satisfying `p` and `1` at the others. Conjugation `γ ↦ diag(d)⁻¹ γ diag(d)` divides the entries
+`γ_{ab}` with `p a` and `¬ p b` by `π`, multiplies those with `¬ p a` and `p b` by `π` and fixes the
+others. So it sends an element `γ` of `GL_ι(R)` back into `GL_ι(R)` when the entries of the first
+kind lie in the maximal ideal (`HeckeRing.GLn.diagGL_inv_mul_map_mul_mem_integralGL`). The
+minuscule double cosets (`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule`) and
+the stabiliser of a line
+(`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Basic`) use this
+integrality step.
+
+## Main results
+
+* `HeckeRing.GLn.diagGL_inv_mul_map_mul_mem_integralGL`: for `d` equal to `π` on a set of indices
+  and to `1` off it, `diag(d)⁻¹ γ diag(d)` is integral when the entries `γ_{ab}` with `a` in the
+  set and `b` outside it lie in the maximal ideal.
+-/
+
+public section
+
+open Matrix IsLocalRing TauCeti
+
+namespace HeckeRing.GLn
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ}
+
+/-- **Integral conjugates by a diagonal matrix.** Let `d` be `π` at the indices satisfying `p` and
+`1` at the others. Conjugation `γ ↦ diag(d)⁻¹ γ diag(d)` divides the entries `γ_{ab}` with `p a`
+and `¬ p b` by `π`, multiplies those with `¬ p a` and `p b` by `π` and fixes the others, so for
+`γ ∈ GL_ι(R)` whose entries of the first kind lie in the maximal ideal it lands in `GL_ι(R)`. -/
+theorem diagGL_inv_mul_map_mul_mem_integralGL {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (p : ι → Prop) [DecidablePred p]
+    {γ : GL ι R} (h : ∀ a b, p a → ¬ p b → (γ : Matrix ι ι R) a b ∈ maximalIdeal R) :
+    (GeneralLinearGroup.diagonal fun a ↦ if p a then π else 1)⁻¹ *
+        GeneralLinearGroup.map (algebraMap R K) γ *
+          GeneralLinearGroup.diagonal (fun a ↦ if p a then π else 1) ∈ integralGL R K ι := by
+  set d : ι → Kˣ := fun a ↦ if p a then π else 1
+  -- every entry `(d a)⁻¹ γ_{ab} (d b)` of the conjugate lies in `R`
+  have hent (a b : ι) : ∃ r : R, algebraMap R K r =
+      (((GeneralLinearGroup.diagonal d)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
+        GeneralLinearGroup.diagonal d : GL ι K) : Matrix ι ι K) a b := by
+    rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.val_map_apply, map_apply]
+    by_cases ha : p a <;> by_cases hb : p b <;>
+      simp only [d, ha, hb, ite_true, ite_false, Units.val_inv_eq_inv_val, Units.val_one, inv_one,
+        one_mul, mul_one]
+    · exact ⟨(γ : Matrix ι ι R) a b, by field_simp [π.ne_zero]⟩
+    · obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp (hϖ.maximalIdeal_eq ▸ h a b ha hb)
+      refine ⟨x, ?_⟩
+      rw [← hx, map_mul, hπ]
+      field_simp [π.ne_zero]
+    · exact ⟨(γ : Matrix ι ι R) a b * ϖ, by rw [map_mul, hπ]⟩
+    · exact ⟨(γ : Matrix ι ι R) a b, rfl⟩
+  choose A hA using hent
+  exact inv_mul_map_mul_mem_integralGL_of_map_eq
+    (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
+    (A := Matrix.of A) (by ext a b; exact hA a b)
+
+end HeckeRing.GLn
+
+end

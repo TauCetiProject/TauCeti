@@ -26,6 +26,8 @@ concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists.
   `j ∈ [s, s + n)` with `f j = c`.
 * `List.count_map_range`: the list `[f 0, …, f (n - 1)]` contains `c` once for each `j < n`
   with `f j = c`.
+* `List.Nodup.perm_range`: a duplicate-free list of `n` or more natural numbers below `n` is a
+  permutation of `[0, …, n - 1]`.
 * `List.exists_eq_flatMap_range_append`: a prefix of `f 0 ++ ⋯ ++ f (n - 1)` is
   `f 0 ++ ⋯ ++ f (x - 1)` followed by a prefix of `f x`, for some `x ≤ n`.
 -/
@@ -76,5 +78,11 @@ theorem exists_eq_flatMap_range_append {α : Type*} {f : ℕ → List α} {n : �
     · obtain ⟨x, hx, h⟩ := ih ⟨a, ha.symm⟩
       exact ⟨x, by omega, h⟩
     · exact ⟨n, by omega, c, ⟨t, hn.symm⟩, hc⟩
+
+/-- A duplicate-free list of natural numbers below `n` with at least `n` entries is a permutation
+of `[0, …, n - 1]`. -/
+theorem Nodup.perm_range {l : List ℕ} {n : ℕ} (hnd : l.Nodup) (hlt : ∀ x ∈ l, x < n)
+    (hlen : n ≤ l.length) : l ~ range n :=
+  (hnd.subperm fun x hx => mem_range.mpr (hlt x hx)).perm_of_length_le (by simpa using hlen)
 
 end List

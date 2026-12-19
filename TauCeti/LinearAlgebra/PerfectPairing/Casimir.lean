@@ -113,7 +113,7 @@ theorem equivFinsuppOfBasisLeft_apply_eq_lid_rTensor [DecidableEq ι] [Finite ι
     (u : N ⊗[R] M) (i : ι) :
     equivFinsuppOfBasisLeft e u i =
       TensorProduct.lid R M ((p (p.leftDualBasis e i)).rTensor M u) := by
-  have : Finsupp.lapply i ∘ₗ (equivFinsuppOfBasisLeft e).toLinearMap =
+  have : FunLike.evalLinearMap _ _ i ∘ₗ (equivFinsuppOfBasisLeft e).toLinearMap =
       (TensorProduct.lid R M).toLinearMap ∘ₗ (p (p.leftDualBasis e i)).rTensor M :=
     TensorProduct.ext' fun y m ↦ by simp [apply_leftDualBasis_eq_repr]
   exact LinearMap.congr_fun this u
@@ -191,7 +191,7 @@ theorem casimir_id_eq_coevaluation (K V : Type*) [Field K] [AddCommGroup V] [Mod
   set b := Basis.ofVectorSpace K V
   have hb : ⇑(LinearMap.id.leftDualBasis b) = fun i ↦ b.coord i :=
     ((LinearMap.id.eq_leftDualBasis_iff b).2 fun i j ↦ by
-      simp [Finsupp.single_apply]).symm
+      simp [Finsupp.single_apply, eq_comm]).symm
   rw [casimir_eq_sum_tmul_leftDualBasis _ b, coevaluation_apply_one, hb]
 
 section CommRing

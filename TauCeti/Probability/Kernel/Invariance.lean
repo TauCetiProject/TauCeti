@@ -372,6 +372,20 @@ theorem IsReversible.integral_mul_integral_comm {κ : Kernel α α} [IsMarkovKer
     ← h.measurePreserving_swap.integral_comp MeasurableEquiv.prodComm.measurableEmbedding]
   simp only [Prod.fst_swap, Prod.snd_swap, mul_comm]
 
+/-- Pushing a reversible measure forward along a measurable map `f` intertwining the rows
+`(κ x).map f = η (f x)` produces a measure with respect to which `η` is reversible. -/
+theorem IsReversible.map_of_map_apply {β : Type*} [MeasurableSpace β] {κ : Kernel α α}
+    {η : Kernel β β} {π : Measure α} (hrev : κ.IsReversible π) {f : α → β} (hf : Measurable f)
+    (h : ∀ x, (κ x).map f = η (f x)) :
+    η.IsReversible (π.map f) := by
+  intro A B hA hB
+  rw [setLIntegral_map hA (η.measurable_coe hB) hf,
+    setLIntegral_map hB (η.measurable_coe hA) hf]
+  have hrow (C : Set β) (hC : MeasurableSet C) (x : α) : η (f x) C = κ x (f ⁻¹' C) := by
+    rw [← h x, Measure.map_apply hf hC]
+  simp_rw [hrow B hB, hrow A hA]
+  exact hrev (hf hA) (hf hB)
+
 end Basic
 
 variable {α : Type*} [MeasurableSpace α] [Countable α] [MeasurableSingletonClass α]

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.BlochGroup.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Data.Set.Card
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Ring.Card
 
 /-!
@@ -343,7 +344,7 @@ theorem three_nsmul_blochC (hF : 4 ≤ ENat.card F) :
   have hprod : x * (1 - x) * (1 - x⁻¹) = -1 * (1 - x) ^ 2 := by
     field_simp
     ring
-  have hne : 1 - x⁻¹ ≠ 0 := sub_ne_zero.2 (Ne.symm (inv_ne_one.2 hx1))
+  have hne : 1 - x⁻¹ ≠ 0 := one_sub_inv_ne_zero hx1
   have hsum : preBlochInvSymbol (x * (1 - x) * (1 - x⁻¹)) =
       preBlochInvSymbol x + preBlochInvSymbol (1 - x) + preBlochInvSymbol (1 - x⁻¹) := by
     rw [preBlochInvSymbol_mul hF (mul_ne_zero hx0 hx1') hne, preBlochInvSymbol_mul hF hx0 hx1']

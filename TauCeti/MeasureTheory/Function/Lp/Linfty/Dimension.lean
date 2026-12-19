@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -51,12 +52,7 @@ theorem not_finiteDimensional_linftySigma_iff_exists_sigmaFinite_restrict :
   classical
   constructor
   · intro h
-    let b := Module.Basis.ofVectorSpace 𝕜 (linftySigma 𝕜 E μ)
-    have : Infinite (Module.Basis.ofVectorSpaceIndex 𝕜 (linftySigma 𝕜 E μ)) :=
-      not_finite_iff_infinite.1 fun _ ↦ h (.of_basis b)
-    let v : ℕ → linftySigma 𝕜 E μ := b ∘ Infinite.natEmbedding _
-    have hv : LinearIndependent 𝕜 v :=
-      b.linearIndependent.comp _ (Infinite.natEmbedding _).injective
+    obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite h
     choose s hs hσ hvs using fun n ↦
       mem_linftySigma_iff_exists_sigmaFinite.1 (v n).property
     let S := ⋃ n : ℕ, s n

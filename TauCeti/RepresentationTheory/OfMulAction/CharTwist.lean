@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.OfMulAction
 
@@ -66,6 +67,7 @@ non-zero-divisor in `k`.
 * `TauCeti.mem_charTrivialOrbits_iff`: an orbit is in `charTrivialOrbits` exactly when `χ` is
   trivial on the stabilizer of its chosen representative; this depends only on the orbit
   (`TauCeti.MulAction.stabilizer_smul_le_iff_of_normal`).
+* `TauCeti.charTrivialOrbits_inv`: a character and its inverse are trivial on the same orbits.
 * `TauCeti.twistedOrbitSum_smul`: moving the base point from `x` to `g • x` multiplies the
   twisted orbit sum by `(χ g)⁻¹`.
 * `TauCeti.twistedOrbitSum_mem_invariants`: twisted orbit sums are invariant.
@@ -161,6 +163,14 @@ theorem mem_charTrivialOrbits_iff {ω : orbitRel.Quotient Γ X} :
     ω ∈ charTrivialOrbits X χ ↔ stabilizer Γ ω.out ≤ χ.ker := by
   rw [← mk_mem_charTrivialOrbits_iff, Quotient.mk''_eq_mk, Quotient.out_eq]
 
+variable (X) in
+/-- A character and its inverse are trivial on the same stabilizers, since they have the same
+kernel. -/
+@[simp]
+theorem charTrivialOrbits_inv : charTrivialOrbits X χ⁻¹ = charTrivialOrbits X χ := by
+  ext ω
+  rw [mem_charTrivialOrbits_iff, mem_charTrivialOrbits_iff, MonoidHom.ker_inv]
+
 /-! ### Twisted orbit sums -/
 
 variable [Finite Γ]
@@ -213,7 +223,7 @@ theorem twistedOrbitSum_of_not_le {x : X} (hx : ¬stabilizer Γ x ≤ χ.ker) :
     twistedOrbitSum χ x = 0 := by
   ext y
   have h : ¬(stabilizer Γ x ≤ χ.ker ∧ ∃ g : Γ, g • x = y) := fun h ↦ hx h.1
-  rw [coeff_twistedOrbitSum, dite_eq_right h, coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [coeff_twistedOrbitSum, dite_eq_right h, coeff_zero, FunLike.coe_zero, Pi.zero_apply]
 
 @[simp]
 theorem coeff_twistedOrbitSum_self {x : X} (hx : stabilizer Γ x ≤ χ.ker) :
@@ -281,7 +291,7 @@ private theorem coeff_linearCombination_charTwistOrbitVector
       ∑ ω ∈ c.support, c ω * (twistedOrbitSum χ ω.val.out).coeff y := by
   classical
   rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum, coeff_sum,
-    Finset.sum_apply']
+    sum_apply]
   simp only [SetLike.val_smul, coeff_smul_apply, coe_charTwistOrbitVector, smul_eq_mul]
 
 /-- The coefficient of a combination of the vectors `charTwistOrbitVector χ ω` at a translate
