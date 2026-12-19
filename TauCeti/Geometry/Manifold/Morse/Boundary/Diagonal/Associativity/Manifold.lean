@@ -54,11 +54,13 @@ positive length that of `(t, v) ↦ Φ_{Y'}^t(v)` with `A = W^u_{X₀}(p)`, `B =
 `C = W^s_{X₂}(r)` and `C' = W^s_{X₃}(s)`. Unstable and stable manifolds are flattened by slice
 charts, so near each tree of nonzero length the tree slice, cut by the open half-space of lengths
 of that sign, is flattened by a chart onto its tree tangent space, of dimension
-`ind p - ind q - ind r - ind s + 1`. Hence the trees of nonzero length form a `C¹` manifold of that
-dimension with a `C¹` inclusion into `ℝ × M`
+`ind p - ind q - ind r - ind s + 1`
+(`TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_morseTree`). Hence the trees of nonzero length
+form a `C¹` manifold of that dimension with a `C¹` inclusion into `ℝ × M`
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.exists_morseTreeSlice_fst_ne_zero_isManifold`).
 
-The trees of length zero, where the two shapes meet at a four-valent vertex, and the broken trees
+The trees of length zero, where the two shapes meet at a four-valent vertex, are treated in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.ZeroLength`; the broken trees
 compactifying the tree slice are not treated here.
 
 The cut of `ℝ × (A ∩ B)` by a transverse preimage follows the parametrized intersections of
@@ -78,6 +80,8 @@ instances of `TauCeti.exists_isSliceChart_inter_preimage_and_span_mtangentConeAt
 * `TauCeti.IsTreeTransverseAt.exists_isSliceChart`,
   `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_eq_treeTangent`: slice charts and the tangent
   space of a set of trees at a transverse tree.
+* `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_morseTree`: slice charts of a set of Morse
+  trees, flattening it onto its tangent space, of dimension `ind a - ind b - ind c - ind d + 1`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.exists_morseTreeSlice_fst_ne_zero_isManifold`:
   the trees of nonzero length of a tree slice form a manifold of the expected dimension.
 
@@ -382,9 +386,9 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace
 with `v ∈ W^u_{Z₀}(a) ∩ W^s_{Z₁}(b)` and `Φ x ∈ W^s_{Z₂}(c) ∩ W^s_{Z₃}(d)`, for pseudo-gradients
 adapted to functions `φ₀`, `φ₁`, `φ₂` and `φ₃`, with `φ₀` Morse. If the tree map is transverse at
 `x` with a moving length, then near `x` a chart of the maximal atlas of `ℝ × M` flattens the set of
-these trees onto a subspace of dimension `ind a - ind b - ind c - ind d + 1`, the tree tangent
-space. -/
-private theorem exists_isSliceChart_morseTree {φ₀ φ₁ φ₂ φ₃ : M → ℝ}
+these trees onto the tree tangent space, which is the span of the tangent cone of the set at `x` and
+has dimension `ind a - ind b - ind c - ind d + 1`. -/
+theorem exists_isSliceChart_morseTree {φ₀ φ₁ φ₂ φ₃ : M → ℝ}
     {Z₀ Z₁ Z₂ Z₃ : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hZ₀ : IsAdaptedPseudoGradient φ₀ Z₀)
     (hZ₁ : IsAdaptedPseudoGradient φ₁ Z₁) (hZ₂ : IsAdaptedPseudoGradient φ₂ Z₂)
     (hZ₃ : IsAdaptedPseudoGradient φ₃ Z₃) (hφ₀ : IsMorse 𝓘(ℝ, E) φ₀) {Φ : ℝ × M → M}
@@ -393,12 +397,20 @@ private theorem exists_isSliceChart_morseTree {φ₀ φ₁ φ₂ φ₃ : M → �
       Φ x ∈ hZ₂.flow.stableSet c ∧ Φ x ∈ hZ₃.flow.stableSet d)
     (h : IsTreeTransverseAt E Φ ⊤ (hZ₀.flow.unstableSet a) (hZ₁.flow.stableSet b)
       (hZ₂.flow.stableSet c) (hZ₃.flow.stableSet d) x) :
-    ∃ (q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)) (V : Submodule ℝ (ℝ × E)), x ∈ q.source ∧
+    ∃ q : OpenPartialHomeomorph (ℝ × M) (ℝ × E), x ∈ q.source ∧
       q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
-      IsSliceChart q (V : Set (ℝ × E))
+      IsSliceChart q (treeTangent E Φ (hZ₀.flow.unstableSet a) (hZ₁.flow.stableSet b)
+          (hZ₂.flow.stableSet c) (hZ₃.flow.stableSet d) x : Set (ℝ × E))
         {y | y.2 ∈ hZ₀.flow.unstableSet a ∧ y.2 ∈ hZ₁.flow.stableSet b ∧
           Φ y ∈ hZ₂.flow.stableSet c ∧ Φ y ∈ hZ₃.flow.stableSet d} ∧
-      Module.finrank ℝ V + manifoldMorseIndex 𝓘(ℝ, E) φ₁ b + manifoldMorseIndex 𝓘(ℝ, E) φ₂ c +
+      Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E))
+          {y | y.2 ∈ hZ₀.flow.unstableSet a ∧ y.2 ∈ hZ₁.flow.stableSet b ∧
+            Φ y ∈ hZ₂.flow.stableSet c ∧ Φ y ∈ hZ₃.flow.stableSet d} x) =
+        treeTangent E Φ (hZ₀.flow.unstableSet a) (hZ₁.flow.stableSet b)
+          (hZ₂.flow.stableSet c) (hZ₃.flow.stableSet d) x ∧
+      Module.finrank ℝ (treeTangent E Φ (hZ₀.flow.unstableSet a) (hZ₁.flow.stableSet b)
+          (hZ₂.flow.stableSet c) (hZ₃.flow.stableSet d) x) +
+          manifoldMorseIndex 𝓘(ℝ, E) φ₁ b + manifoldMorseIndex 𝓘(ℝ, E) φ₂ c +
           manifoldMorseIndex 𝓘(ℝ, E) φ₃ d =
         manifoldMorseIndex 𝓘(ℝ, E) φ₀ a + 1 := by
   obtain ⟨ha, hb, hc, hd⟩ := hx
@@ -417,9 +429,9 @@ private theorem exists_isSliceChart_morseTree {φ₀ φ₁ φ₂ φ₃ : M → �
     obtain ⟨L, φ, -, hyφ, hφ, hs⟩ :=
       hZ₀.exists_isSliceChart_unstableSet hφ₀ (hZ₀.mfderiv_eq_zero_of_mem_unstableSet ha) ha
     exact ⟨L, φ, hyφ, IsManifold.maximalAtlas_subset_of_le (by simp) hφ, hs⟩
-  obtain ⟨q, hxq, hq, hs⟩ := h.exists_isSliceChart hΦ ⟨ha, hb, hc, hd⟩ hunstable (hstable hZ₁ hb)
-    (hstable hZ₂ hc) (hstable hZ₃ hd)
-  refine ⟨q, _, hxq, hq, hs, ?_⟩
+  obtain ⟨⟨q, hxq, hq, hs⟩, hT⟩ := h.exists_isSliceChart_and_span_mtangentConeAt_eq hΦ
+    ⟨ha, hb, hc, hd⟩ hunstable (hstable hZ₁ hb) (hstable hZ₂ hc) (hstable hZ₃ hd)
+  refine ⟨q, hxq, hq, hs, hT, ?_⟩
   have hdim := h.finrank_treeTangent_add
   have hcodim := finrank_quotient_add_finrank_quotient_add_finrank_quotient_add hZ₀ hZ₁ hZ₂ hZ₃
     hφ₀ ha hb hc hd
@@ -472,7 +484,7 @@ private theorem exists_chart_of_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX
   rcases hx₀.lt_or_gt with ht | ht
   · -- A tree of negative length: restrict a slice chart of the trees of the first shape to the
     -- open half-space of negative lengths, where the tree slice consists of these trees.
-    obtain ⟨Q, V, hxQ, hQ, hs, hdim⟩ := exists_isSliceChart_morseTree hX₀ hX₃ hX₁ hX₂ hf₀
+    obtain ⟨Q, hxQ, hQ, hs, -, hdim⟩ := exists_isSliceChart_morseTree hX₀ hX₃ hX₁ hX₂ hf₀
       ((hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd)).of_le
         (by simp))
       ((hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht.le).1 hx)
@@ -484,7 +496,7 @@ private theorem exists_chart_of_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX
     exact and_iff_left ht'.ne
   · -- A tree of positive length: restrict a slice chart of the trees of the second shape to the
     -- open half-space of positive lengths.
-    obtain ⟨Q, V, hxQ, hQ, hs, hdim⟩ := exists_isSliceChart_morseTree hX₀ hX₁ hX₂ hX₃ hf₀
+    obtain ⟨Q, hxQ, hQ, hs, -, hdim⟩ := exists_isSliceChart_morseTree hX₀ hX₁ hX₂ hX₃ hf₀
       (hY'.contMDiff_flow_uncurry.of_le (by simp))
       ((hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' ht.le).1 hx)
       (h.isTreeTransverseAt_of_fst_pos hx ht)
