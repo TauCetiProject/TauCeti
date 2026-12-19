@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Choose.Central
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating.Basic
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
