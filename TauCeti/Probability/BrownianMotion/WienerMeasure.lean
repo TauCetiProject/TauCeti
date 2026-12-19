@@ -18,8 +18,8 @@ import Mathlib.Probability.Process.Kolmogorov
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import TauCeti.MeasureTheory.Measure.ContinuousMap
 import TauCeti.Probability.BrownianMotion.Basic
-import TauCeti.Probability.BrownianMotion.Countable
 import TauCeti.Probability.BrownianMotion.Regularity
+import TauCeti.Probability.BrownianMotion.Skeleton
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Continuity
 import TauCeti.Probability.Process.Kolmogorov.Chentsov
