@@ -202,7 +202,7 @@ private theorem entropyFactor_deriv_terms
     (hf.of_le (by simp)) b
   have hNt := g.hasDerivAt_gradientNormSq_of_ricciFlow r x (.of_forall hr) (hflow x)
     (hf.of_le (by simp))
-  have hRt := g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r hr hcov hg hflow x b
+  have hRt := g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r (.of_forall hr) (hcov t) hg hflow x b
   have h : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) ∞ (fun s ↦ f s x) t :=
     hf.comp t (contMDiffAt_id.prodMk contMDiffAt_const)
   simpa only [ContMDiffRiemannianMetric.gradientNormSq_def] using
