@@ -143,14 +143,20 @@ private theorem integral_prod_mul_prod_sub_eq_zero_of_not_connected {k₁ k₂ n
       hξm hηm hindep c₁ w₁ (fun i ↦ w₁ (finRotate k₁ i)) c₂ w₂ (fun j ↦ w₂ (finRotate k₂ j))
       fun i j _ hij ↦ hshare ⟨i, j, hij⟩)
 
-/-- The product of the traces of two products of matrices, expanded over pairs of closed walks. -/
-private theorem trace_list_ofFn_prod_mul_trace_list_ofFn_prod {m R : Type*} [Fintype m]
-    [DecidableEq m] [CommSemiring R] {k₁ k₂ : ℕ} [NeZero k₁] [NeZero k₂]
-    (A : Fin k₁ → Matrix m m R) (B : Fin k₂ → Matrix m m R) :
-    (List.ofFn A).prod.trace * (List.ofFn B).prod.trace =
-      ∑ p : (Fin k₁ → m) × (Fin k₂ → m),
-        (∏ i, A i (p.1 i) (p.1 (finRotate k₁ i))) * ∏ j, B j (p.2 j) (p.2 (finRotate k₂ j)) := by
-  rw [trace_list_ofFn_prod, trace_list_ofFn_prod, Fintype.sum_prod_type, Fintype.sum_mul_sum]
+/-- The product of the entry products of a family of Wigner matrices along two closed walks is
+integrable when the corner entries are in `L^(k₁ + k₂)`. -/
+private theorem integrable_prod_mul_prod_wignerMatrix_family_apply [IsFiniteMeasure P]
+    {k₁ k₂ n : ℕ}
+    (hξp : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) (k₁ + k₂ : ℕ) P)
+    (hηp : ∀ a, ∀ i < n, MemLp (η a i) (k₁ + k₂ : ℕ) P) (c₁ : Fin k₁ → κ) (c₂ : Fin k₂ → κ)
+    (w₁ : Fin k₁ → Fin n) (w₂ : Fin k₂ → Fin n) :
+    Integrable (fun ω ↦ (∏ i, wignerMatrix (ξ (c₁ i)) (η (c₁ i)) n ω (w₁ i) (w₁ (finRotate k₁ i))) *
+      ∏ j, wignerMatrix (ξ (c₂ j)) (η (c₂ j)) n ω (w₂ j) (w₂ (finRotate k₂ j))) P := by
+  simpa only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Function.comp_apply] using
+    integrable_prod_wignerMatrix_family_apply (ι := Fin k₁ ⊕ Fin k₂)
+      (by simpa only [Fintype.card_sum, Fintype.card_fin] using hξp)
+      (by simpa only [Fintype.card_sum, Fintype.card_fin] using hηp) (Sum.elim c₁ c₂)
+      (Sum.elim w₁ w₂) (Sum.elim (w₁ ∘ finRotate k₁) (w₂ ∘ finRotate k₂))
 
 /-- **Connected two-trace expansion of Wigner words.** For a family of Wigner matrices whose
 corner entries of size `n` are jointly independent and in `L^(k₁ + k₂)`, with centered strictly
@@ -192,12 +198,8 @@ theorem integral_trace_list_ofFn_mul_trace_list_ofFn_sub_wignerMatrix {k₁ k₂
   have : NeZero k₁ := ⟨hk₁⟩
   have : NeZero k₂ := ⟨hk₂⟩
   simp_rw [trace_list_ofFn_prod_mul_trace_list_ofFn_prod, trace_list_ofFn_prod]
-  rw [integral_finsetSum _ fun p _ ↦ by
-      simpa only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Function.comp_apply] using
-        integrable_prod_wignerMatrix_family_apply (ι := Fin k₁ ⊕ Fin k₂)
-          (by simpa only [Fintype.card_sum, Fintype.card_fin] using hξp)
-          (by simpa only [Fintype.card_sum, Fintype.card_fin] using hηp) (Sum.elim c₁ c₂)
-          (Sum.elim p.1 p.2) (Sum.elim (p.1 ∘ finRotate k₁) (p.2 ∘ finRotate k₂)),
+  rw [integral_finsetSum _ fun p _ ↦
+      integrable_prod_mul_prod_wignerMatrix_family_apply hξp hηp c₁ c₂ p.1 p.2,
     integral_finsetSum _ fun w₁ _ ↦ integrable_prod_wignerMatrix_family_apply
       (fun a ij hij ↦ (hξp a ij hij).mono_exponent (by simp))
       (fun a i hi ↦ (hηp a i hi).mono_exponent (by simp)) c₁ w₁ fun i ↦ w₁ (finRotate k₁ i),
@@ -381,12 +383,8 @@ private theorem integrable_trace_list_ofFn_mul_trace_list_ofFn_wignerMatrix [IsF
   have : NeZero k₁ := ⟨hk₁⟩
   have : NeZero k₂ := ⟨hk₂⟩
   simp_rw [trace_list_ofFn_prod_mul_trace_list_ofFn_prod]
-  refine integrable_finsetSum _ fun p _ ↦ ?_
-  simpa only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Function.comp_apply] using
-    integrable_prod_wignerMatrix_family_apply (ι := Fin k₁ ⊕ Fin k₂)
-      (by simpa only [Fintype.card_sum, Fintype.card_fin] using hξp)
-      (by simpa only [Fintype.card_sum, Fintype.card_fin] using hηp) (Sum.elim c₁ c₂)
-      (Sum.elim p.1 p.2) (Sum.elim (p.1 ∘ finRotate k₁) (p.2 ∘ finRotate k₂))
+  exact integrable_finsetSum _ fun p _ ↦
+    integrable_prod_mul_prod_wignerMatrix_family_apply hξp hηp c₁ c₂ p.1 p.2
 
 /-- **Centered normalized two-trace covariance bound for Wigner words.** For a nonempty index type
 `κ`, under jointly independent entries in the `n × n` corners in `L^(k₁ + k₂)` with centered
