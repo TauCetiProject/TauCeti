@@ -369,4 +369,45 @@ theorem eq_traceBalancedFourthDualNatIso_inv_of_forall_trace
   ext X
   exact eq_traceBalancedFourthDualNatIso_inv_app_of_forall_trace k X (b.app X) (hb X)
 
+/-- The trace-balanced fourth-dual comparison at the right dual is the mate of the
+inverse comparison on the original object. -/
+theorem traceBalancedFourthDualNatIso_app_rightDual (X : C) :
+    (traceBalancedFourthDualNatIso k (C := C)).app (Xᘁ : C) =
+      ((traceBalancedFourthDualNatIso k (C := C)).app X).symm.rightAdjointMate := by
+  apply Iso.ext
+  -- The mate isomorphism exposes its component through the dual-functor aliases.
+  erw [Iso.rightAdjointMate_hom, Iso.symm_hom]
+  change (traceBalancedFourthDualNatIso k (C := C)).hom.app (Xᘁ : C) =
+    ((traceBalancedFourthDualNatIso k (C := C)).inv.app X)ᘁ
+  exact fourthDualNatIsoOfDoubleDual_hom_app_rightDual (normalizedDoubleDualNatIso k) X
+
+/-- The forward fourth-dual comparison balances the inverse trace on every object,
+including arbitrary finite sums of simple objects. -/
+theorem doubleDualTrace_traceBalancedFourthDualNatIso_hom_app_comp_rightAdjointMate_rightAdjointMate
+    (X : C) (g : (Xᘁ : C)ᘁ ⟶ X) :
+    doubleDualTrace ((traceBalancedFourthDualNatIso k (C := C)).hom.app X ≫ gᘁᘁ) =
+      doubleDualTrace (gᘁ) := by
+  -- Concrete iterated duals let us rewrite the natural-comparison functor aliases.
+  let r : X ⟶ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
+    (traceBalancedFourthDualNatIso k (C := C)).hom.app X
+  let s : (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ X :=
+    (traceBalancedFourthDualNatIso k (C := C)).inv.app X
+  let t : (Xᘁ : C)ᘁ ⟶ (((((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
+    (traceBalancedFourthDualNatIso k (C := C)).hom.app ((Xᘁ : C)ᘁ)
+  have ht : t = rᘁᘁ :=
+    fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual (normalizedDoubleDualNatIso k) X
+  have hn := (traceBalancedFourthDualNatIso k (C := C)).hom.naturality g
+  change g ≫ r = t ≫ gᘁᘁᘁᘁ at hn
+  have hrs : r ≫ s = 𝟙 X :=
+    (traceBalancedFourthDualNatIso k (C := C)).hom_inv_id_app X
+  have h : (r ≫ gᘁᘁ)ᘁᘁ ≫ s = g := by
+    simp only [comp_rightAdjointMate, Category.assoc]
+    rw [← ht, ← reassoc_of% hn, hrs, Category.comp_id]
+  have he :=
+    doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app
+      k X (r ≫ gᘁᘁ)
+  change doubleDualTrace (((r ≫ gᘁᘁ)ᘁᘁ ≫ s)ᘁ) = doubleDualTrace (r ≫ gᘁᘁ) at he
+  rw [h] at he
+  exact he.symm
+
 end TauCeti
