@@ -20,7 +20,9 @@ The derivative of a Bernstein sum `∑_{ν ≤ n+1} c ν • bernsteinPolynomial
 `(n + 1) • ∑_{ν ≤ n} (c (ν + 1) - c ν) • bernsteinPolynomial R n ν`: differentiating lowers the
 degree by one and replaces the coefficients by their forward differences. Over `ℝ` the Bernstein
 basis is a partition of unity on `[0, 1]`, so this bounds the derivative of a Bernstein
-approximation by the largest difference quotient of the sampled function.
+approximation by the largest difference quotient of the sampled function. Each basis polynomial
+satisfies `X (1 - X) b'ₙ,ᵥ = (ν - n X) bₙ,ᵥ`, the identity behind the recurrence of the central
+moments of the Bernstein basis.
 
 ## Main statements
 
@@ -66,7 +68,7 @@ theorem X_mul_one_sub_X_mul_derivative (n ν : ℕ) :
     X * (1 - X) * derivative (bernsteinPolynomial R n ν) =
       (C (ν : R) - C (n : R) * X) * bernsteinPolynomial R n ν := by
   rcases lt_or_ge n ν with hnν | hνn
-  · rw [eq_zero_of_lt R hnν, Polynomial.derivative_zero, mul_zero, mul_zero]
+  · simp [eq_zero_of_lt R hnν]
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hνn
   rw [bernsteinPolynomial, Nat.add_sub_cancel_left]
   rcases ν with _ | ν <;> rcases l with _ | l <;>
