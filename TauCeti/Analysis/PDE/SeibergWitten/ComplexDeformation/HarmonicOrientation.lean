@@ -18,7 +18,8 @@ structure `J`. Taubes's canonical orientation of the Atiyah–Hitchin–Singer o
 transported along the segment from `δ_ω` to `δ₀`. It is constructed on the real Sobolev realization
 `H^s → H^(s - 1)` of `δ₀` (`TauCeti.SeibergWitten.asdDeformationCanonicalOrientation`). This file
 carries it to the smooth forms and to the harmonic model, where it is an orientation of
-`det H¹ ⊗ (det (H⁰ ⊕ H⁺))^*`, the line that a homology orientation orients.
+`det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*`; as `ker δ₀ = H¹`, this is the line that a homology orientation
+orients.
 
 * **On smooth forms.** The determinant line of the realization is that of `δ₀` on smooth sections
   (`TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv`), which is that of `δ₀` on smooth
@@ -30,24 +31,26 @@ carries it to the smooth forms and to the harmonic model, where it is an orienta
   `TauCeti.SeibergWitten.asdDeformationOperatorCanonicalOrientation`). The realization is a
   closed subspace of a Sobolev space, and its determinant line appears with the additive group
   structure of its norm on one side and that of a submodule on the other; the two are compared
-  structure by structure (`LinearMap.detLineCongrOfHEq`), since comparing the determinant lines
-  directly exceeds the heartbeat limit.
+  structure by structure (`LinearMap.detLineCongrOfHEq`).
 * **The harmonic model.** The harmonic functions and harmonic self-dual two-forms `H⁰ ⊕ H⁺`
   complement the range of `δ₀`
   (`TauCeti.SeibergWitten.isCompl_range_asdDeformationOperator_prod_harmonicForms`) and its kernel
   is the space `H¹` of harmonic one-forms
-  (`TauCeti.SeibergWitten.ker_asdDeformationOperator_eq_harmonicForms`). Through them the
-  determinant line of `δ₀` is `det H¹ ⊗ (det (H⁰ ⊕ H⁺))^*` (`LinearMap.detLineEquivOfIsCompl`),
-  and the canonical orientation becomes an orientation of this line
-  (`TauCeti.SeibergWitten.canonicalHarmonicOrientation`), in the order `H¹`, then `H⁰ ⊕ H⁺`.
+  (`TauCeti.SeibergWitten.ker_asdDeformationOperator_eq_harmonicForms`). Through the complement
+  the determinant line of `δ₀` is `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*`
+  (`LinearMap.detLineEquivOfIsCompl`), and the canonical orientation becomes an orientation of this
+  line (`TauCeti.SeibergWitten.canonicalHarmonicOrientation`), in the order `ker δ₀ = H¹`, then
+  `H⁰ ⊕ H⁺`. The orientation is not transported along the equality `ker δ₀ = H¹` here.
 * **The Seiberg–Witten operator.** The abelian deformation operator `T = (-2 d*, d⁺)` of the
   Seiberg–Witten equations is `δ₀` followed by the positive rescaling `(f, η) ↦ (2 f, η / √2)` of
   the target. Transport along it orients the determinant line of `T`
   (`TauCeti.SeibergWitten.abelianDeformationOperatorCanonicalOrientation`). Read through the
-  same harmonic model, which also complements the range of `T`, it is again the canonical harmonic
-  orientation, since the rescaling acts on `H⁰ ⊕ H⁺` with positive determinant: transport along it
-  preserves every orientation read through such a complement
-  (`TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_map_asdDeformationDetLineEquiv`).
+  same harmonic model, which also complements the range of `T`, it is the canonical harmonic
+  orientation, up to the identification `ker δ₀ = ker T`
+  (`TauCeti.SeibergWitten.asdDeformationKerDetLineEquiv`), since the rescaling acts on `H⁰ ⊕ H⁺`
+  with positive determinant
+  (`TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_abelianDeformationOperatorCanonicalOrientation`,
+  from `TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_map_asdDeformationDetLineEquiv`).
 
 The orientations here depend on the Sobolev index `s` and the chart data of the realization only
 through `TauCeti.SeibergWitten.asdDeformationCanonicalOrientation`; the comparison of the
@@ -61,9 +64,15 @@ harmonic model with de Rham cohomology is not made here.
   `TauCeti.SeibergWitten.asdDeformationOperatorCanonicalOrientation`: the canonical orientation of
   `δ₀` on smooth sections and on smooth forms.
 * `TauCeti.SeibergWitten.canonicalHarmonicOrientation`: the canonical orientation of
-  `det H¹ ⊗ (det (H⁰ ⊕ H⁺))^*`.
+  `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*`.
 * `TauCeti.SeibergWitten.abelianDeformationOperatorCanonicalOrientation`: the canonical orientation
   of `T = (-2 d*, d⁺)`.
+
+## Main results
+
+* `TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_abelianDeformationOperatorCanonicalOrientation`:
+  read through the harmonic complement, the canonical orientation of `T` is the canonical harmonic
+  orientation, up to the identification of the kernels of `δ₀` and `T`.
 
 ## References
 
@@ -78,7 +87,7 @@ public section
 noncomputable section
 
 open Bundle LinearMap
-open scoped Manifold ContDiff Distributions TauCeti.Complexification
+open scoped Manifold ContDiff Distributions TensorProduct TauCeti.Complexification
 
 namespace TauCeti
 
@@ -115,6 +124,13 @@ the commuting square `TauCeti.SeibergWitten.deformationHomotopyCoordSection_zero
 def asdDeformationSectionDetLineEquiv :
     (asdDeformationOperator o).detLine ≃ₗ[ℝ] (deformationHomotopyCoordSection o J hJo 0).detLine :=
   LinearMap.detLineCongr _ _ _ (deformationHomotopyCoordSection_zero_comp o J hJo)
+
+/-- Unfolding `asdDeformationSectionDetLineEquiv` as determinant-line transport along the commuting
+square `TauCeti.SeibergWitten.deformationHomotopyCoordSection_zero_comp`. -/
+theorem asdDeformationSectionDetLineEquiv_def :
+    asdDeformationSectionDetLineEquiv o J hJo =
+      LinearMap.detLineCongr _ _ _ (deformationHomotopyCoordSection_zero_comp o J hJo) :=
+  (rfl)
 
 /-! ### The canonical orientation on smooth forms -/
 
@@ -176,12 +192,18 @@ def asdDeformationOperatorCanonicalOrientation (s : ℝ) :
 
 /-- **Taubes's canonical orientation in the harmonic model**: the canonical orientation of `δ₀` on
 smooth forms (`TauCeti.SeibergWitten.asdDeformationOperatorCanonicalOrientation`), read as an
-orientation of `det H¹ ⊗ (det (H⁰ ⊕ H⁺))^*` through the complement `H⁰ ⊕ H⁺` of the range of
+orientation of `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*` through the complement `H⁰ ⊕ H⁺` of the range of
 `δ₀` formed by the harmonic functions and harmonic self-dual two-forms
 (`TauCeti.SeibergWitten.isCompl_range_asdDeformationOperator_prod_harmonicForms`,
-`LinearMap.detLineEquivOfIsCompl`). Here `H¹` is the kernel of `δ₀`, the space of harmonic
-one-forms (`TauCeti.SeibergWitten.ker_asdDeformationOperator_eq_harmonicForms`). -/
-def canonicalHarmonicOrientation (s : ℝ) :=
+`LinearMap.detLineEquivOfIsCompl`). The kernel `ker δ₀` is the space `H¹` of harmonic one-forms
+(`TauCeti.SeibergWitten.ker_asdDeformationOperator_eq_harmonicForms`); the orientation is not
+transported along that equality here. -/
+def canonicalHarmonicOrientation (s : ℝ) :
+    Module.Ray ℝ (TauCeti.detLine ℝ (ker (asdDeformationOperator o)) ⊗[ℝ]
+      Module.Dual ℝ (TauCeti.detLine ℝ
+        ((harmonicForms o (show 0 + (2 + 2) = 2 + 2 from rfl)).prod
+          ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
+            (SmoothForm.selfDualForms o).subtype)))) :=
   Module.Ray.map (detLineEquivOfIsCompl (isCompl_range_asdDeformationOperator_prod_harmonicForms o))
     (asdDeformationOperatorCanonicalOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ
       hφ hχφ s)
@@ -192,16 +214,34 @@ def canonicalHarmonicOrientation (s : ℝ) :=
 forms (`TauCeti.SeibergWitten.asdDeformationOperatorCanonicalOrientation`), transported along the
 positive rescaling `(f, η) ↦ (2 f, η / √2)` of the target that carries `δ₀` to `T`
 (`TauCeti.SeibergWitten.asdDeformationDetLineEquiv`). Read through the harmonic functions and
-harmonic self-dual two-forms, which also complement the range of `T`
-(`TauCeti.SeibergWitten.isCompl_range_abelianDeformationOperator_iff`), it is the canonical
-harmonic orientation (`TauCeti.SeibergWitten.canonicalHarmonicOrientation`), because the rescaling
-acts on `H⁰ ⊕ H⁺` with positive determinant
-(`TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_map_asdDeformationDetLineEquiv`). -/
+harmonic self-dual two-forms, which also complement the range of `T`, it is the canonical harmonic
+orientation up to the identification of the kernels of `δ₀` and `T`
+(`TauCeti.SeibergWitten.map_detLineEquivOfIsCompl_abelianDeformationOperatorCanonicalOrientation`).
+-/
 def abelianDeformationOperatorCanonicalOrientation (s : ℝ) :
     Module.Ray ℝ (abelianDeformationOperator o).detLine :=
   Module.Ray.map (asdDeformationDetLineEquiv o)
     (asdDeformationOperatorCanonicalOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ
       hφ hχφ s)
+
+/-- **The canonical orientation of `T` is the canonical harmonic orientation.** Read through the
+harmonic functions and harmonic self-dual two-forms, which also complement the range of
+`T = (-2 d*, d⁺)` (`TauCeti.SeibergWitten.isCompl_range_abelianDeformationOperator_iff`), the
+canonical orientation of `T` is the canonical harmonic orientation of `δ₀`, carried along the
+identification of the kernels of `δ₀` and `T`
+(`TauCeti.SeibergWitten.asdDeformationKerDetLineEquiv`): the rescaling from `δ₀` to `T` acts on
+`H⁰ ⊕ H⁺` with positive determinant. -/
+theorem map_detLineEquivOfIsCompl_abelianDeformationOperatorCanonicalOrientation (s : ℝ) :
+    Module.Ray.map (detLineEquivOfIsCompl ((isCompl_range_abelianDeformationOperator_iff o).2
+        (isCompl_range_asdDeformationOperator_prod_harmonicForms o)))
+        (abelianDeformationOperatorCanonicalOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b'
+          hb' hψ hρψ hφ hχφ s) =
+      Module.Ray.map ((asdDeformationKerDetLineEquiv o).rTensor _)
+        (canonicalHarmonicOrientation o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ
+          hχφ s) :=
+  have := finiteDimensional_harmonicForms o (show 0 + (2 + 2) = 2 + 2 from rfl)
+  have := finiteDimensional_comap_subtype_selfDualForms_harmonicForms (k := 1) o
+  map_detLineEquivOfIsCompl_map_asdDeformationDetLineEquiv o _ _
 
 end SeibergWitten
 

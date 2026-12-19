@@ -131,6 +131,16 @@ def asdDeformationKerDetLineEquiv :
   LinearEquiv.detLineCongr
     (LinearEquiv.ofEq _ _ (ker_abelianDeformationOperator_eq_ker_asdDeformationOperator o).symm)
 
+/-- Unfolding `asdDeformationKerDetLineEquiv` as determinant-line transport along the equality of
+the kernels of `δ₀` and `T`. -/
+theorem asdDeformationKerDetLineEquiv_def :
+    asdDeformationKerDetLineEquiv o =
+      (LinearEquiv.detLineCongr (LinearEquiv.ofEq _ _
+          (ker_abelianDeformationOperator_eq_ker_asdDeformationOperator o).symm) :
+        TauCeti.detLine ℝ (ker (asdDeformationOperator o)) ≃ₗ[ℝ]
+          TauCeti.detLine ℝ (ker (abelianDeformationOperator o))) :=
+  (rfl)
+
 /-- The inverse of the target rescaling acts on `H₀ ⊕ Hplus` with determinant
 `2⁻¹ ^ dim H₀ * √2 ^ dim Hplus`. -/
 private theorem det_ofSubmodules_deformationTargetRescale_symm [FiniteDimensional ℝ H₀]
