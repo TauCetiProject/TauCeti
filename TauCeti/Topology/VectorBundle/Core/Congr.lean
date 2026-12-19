@@ -183,7 +183,7 @@ variable (Z : VectorBundleCore R B F ι) (r : ι' → ι) (i : B → ι')
 
 @[simp] theorem reindexWith_indexAt (x : B) : (Z.reindexWith r i h).indexAt x = i x := (rfl)
 
-@[simp] theorem reindexWith_baseSet (j : ι') :
+theorem reindexWith_baseSet (j : ι') :
     (Z.reindexWith r i h).baseSet j = Z.baseSet (r j) := (rfl)
 
 @[simp] theorem reindexWith_coordChange (j k : ι') (x : B) :
