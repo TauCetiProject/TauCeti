@@ -1212,6 +1212,55 @@ theorem IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add
   exact add_eq_left.2 (LinearPMap.sum_range_zero_rpow_smul_negPow_eq_zero ⌈s⌉₊
     (NNReal.coe_lt_one.2 hσ1))
 
+include hA h in
+/-- **Balakrishnan's integrand of parametrices on the Sobolev scale is integrable.** In the setting
+of `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`, with remainders
+`V z : H⁰(M) → H^{r'}(M)` of any order `r' > 0`, the integrand `t ↦ t ^ (-σ) G(-t)`, read in
+`L²(M, μ)`, is integrable on `(0, ∞)` in operator norm for `0 < σ < 1`, like
+`t ↦ t ^ (-σ) (A + t)⁻¹`. -/
+theorem IsClassicalElliptic.integrableOn_rpow_neg_smul_of_sub_smul_eq_add {σ : ℝ} (hσ : 0 < σ)
+    (hσ1 : σ < 1) {s' r' ρ : ℝ} (hms' : m ≤ s') (hρs' : ρ ≤ s') (hr' : 0 < r') {Λ : Set ℂ}
+    (hΛ : ∀ t : ℝ, 0 < t → -(t : ℂ) ∈ Λ)
+    {G : ℂ → chartSobolevSpace hc ψ 0 →L[ℂ] chartSobolevSpace hc ψ s'}
+    {V : ℂ → chartSobolevSpace hc ψ 0 →L[ℂ] chartSobolevSpace hc ψ r'}
+    (hGV : ∀ z ∈ Λ, chartSobolevExtension hc ψ hc ψ P s' 0 ∘L G z -
+        z • (chartSobolevInclusion hc ψ (hm.trans hms') ∘L G z) =
+      1 + chartSobolevInclusion hc ψ hr'.le ∘L V z)
+    {C : ℝ} (hV : ∀ z ∈ Λ, ‖V z‖ ≤ C)
+    (hG : ContinuousOn (fun z ↦ chartSobolevInclusion hc ψ hρs' ∘L G z) Λ) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) •
+      (chartSobolevToLp μ hc ψ hμ hψ (hm.trans hms') ∘L G (-t) ∘L
+        ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).symm : Lp ℂ 2 μ →L[ℂ] _))) (Ioi 0) := by
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  set e₀ := chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ
+  -- The remainders `R t`, read in `L²(M, μ)`.
+  set R : ℝ → Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ := fun t ↦
+    chartSobolevToLp μ hc ψ hμ hψ le_rfl ∘L (chartSobolevInclusion hc ψ hr'.le ∘L V (-t)) ∘L
+      (e₀.symm : Lp ℂ 2 μ →L[ℂ] _)
+  have hRc : ContinuousOn R (Ioi 0) :=
+    (continuousOn_const.clm_comp (((continuousOn_chartSobolevInclusion_comp_of_sub_smul_eq_add
+      hψ hm hP hms' hr'.le hρs' hr' hGV hV hG).comp
+        (by fun_prop : Continuous fun t : ℝ ↦ -(t : ℂ)).continuousOn
+          fun t ht ↦ hΛ t ht).clm_comp continuousOn_const))
+  refine LinearPMap.integrableOn_rpow_neg_smul_of_apply_add_smul_eq hA h hpos hker hσ hσ1
+    (R := R) (fun t ht f ↦ ?_) (hRc.aestronglyMeasurable measurableSet_Ioi)
+    (C := ‖chartSobolevToLp μ hc ψ hμ hψ (le_refl (0 : ℝ))‖ *
+      (‖chartSobolevInclusion hc ψ hr'.le‖ * C *
+        ‖(e₀.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ 0)‖))
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_)
+  · obtain ⟨hf, hBf⟩ := exists_mem_domain_chartSobolevRealization_sub_smul_eq_add hμ hψ hm hP hms'
+      hr'.le (hGV (-t) (hΛ t ht)) f
+    refine ⟨hf, ?_⟩
+    rw [neg_smul, sub_neg_eq_add,
+      ← chartSobolevToLp_chartSobolevInclusion hc ψ hμ hψ le_rfl hr'.le] at hBf
+    exact hBf
+  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left ?_
+      (norm_nonneg _))
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right ?_
+      (norm_nonneg _))
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_left (hV _ (hΛ t ht)) (norm_nonneg _))
+
 end ApproximateResolvent
 
 end TauCeti
