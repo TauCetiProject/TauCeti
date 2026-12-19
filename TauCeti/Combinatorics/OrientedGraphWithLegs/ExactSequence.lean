@@ -15,7 +15,8 @@ import Mathlib.LinearAlgebra.Finsupp.Pi
 
 For an `OrientedGraphWithLegs` with finitely many vertices and coefficients in a module `M`, the
 compactly supported and the ordinary cohomology are related by the exact sequence
-`0 → H0c → H0 → M^{legs} → H1c → H1 → 0`, where `M^{legs}` is the module of functions on the legs.
+`0 → H0c → H0 → M^{legs} → H1c → H1`, where `M^{legs}` is the module of functions on the legs. When
+there are also finitely many relatively compact edges, the sequence continues exactly to `→ 0`.
 The four maps are:
 
 * `OrientedGraphWithLegs.H0cToH0`, the inclusion of finitely supported vertex cochains;
@@ -57,8 +58,11 @@ public section
 
 namespace TauCeti.OrientedGraphWithLegs
 
-variable (G : OrientedGraphWithLegs) (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
-  (h : G.LocallyFiniteNonLoop)
+variable (G : OrientedGraphWithLegs)
+
+section Semiring
+
+variable (R M : Type*) [Semiring R] [AddCommGroup M] [Module R M] (h : G.LocallyFiniteNonLoop)
 
 /-- On a relatively compact edge the compactly supported coboundary agrees with the ordinary
 coboundary. -/
@@ -73,6 +77,12 @@ private theorem elim_tgt?_sub_elim_src?_of_mem {e : G.Edge} (he : e ∈ G.compac
     (G.tgt? e).elim 0 φ - (G.src? e).elim 0 φ = φ (G.tgt ⟨e, he⟩) - φ (G.src ⟨e, he⟩) := by
   rw [G.tgt?_of_mem he, G.src?_of_mem he, Option.elim_some, Option.elim_some]
 
+/-- A vertex cochain lies in `H0` exactly when its endpoint difference, with missing endpoints
+contributing zero, vanishes on every relatively compact edge. -/
+private theorem mem_H0_iff_elim_tgt?_sub_elim_src? {φ : G.Vertex → M} :
+    φ ∈ G.H0 R M ↔ ∀ e : G.compactEdges, (G.tgt? e).elim 0 φ - (G.src? e).elim 0 φ = 0 := by
+  simp only [mem_H0_iff, G.elim_tgt?_sub_elim_src?_of_mem M (Subtype.property _), sub_eq_zero]
+
 /-- The extension by zero of a function on a finite set of edges agrees with it on the set. -/
 private theorem mapDomain_val_apply_of_mem {s : Set G.Edge} [Finite s] (x : s → M) {e : G.Edge}
     (he : e ∈ s) : Finsupp.mapDomain Subtype.val (Finsupp.equivFunOnFinite.symm x) e = x ⟨e, he⟩ :=
@@ -85,7 +95,7 @@ private theorem mapDomain_val_apply_of_notMem {s : Set G.Edge} [Finite s] (x : s
     Finsupp.mapDomain Subtype.val (Finsupp.equivFunOnFinite.symm x) e = 0 :=
   Finsupp.mapDomain_of_notMem_range _ _ (by simpa using he)
 
-/-! ### The maps of the exact sequence -/
+/-! ### Degree zero -/
 
 /-- The inclusion of degree-zero compactly supported cohomology into degree-zero cohomology: a
 finitely supported vertex cochain in `H0c` is in particular a vertex cochain in `H0`. -/
@@ -120,6 +130,32 @@ theorem H0ToLegs_apply (φ : G.H0 R M) (e : (↑G.compactEdgesᶜ : Type _)) :
   simp only [H0ToLegs, LinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtype,
     LinearMap.pi_apply, LinearMap.sub_apply]
   cases G.tgt? e <;> cases G.src? e <;> rfl
+
+/-- Exactness at `H0`: for finitely many vertices, a cochain in `H0` vanishes under `H0ToLegs`
+exactly when it lies in `H0c`. -/
+theorem exact_H0cToH0_H0ToLegs [Finite G.Vertex] :
+    Function.Exact (G.H0cToH0 R M h) (G.H0ToLegs R M) := by
+  intro φ
+  constructor
+  · intro hφ
+    refine ⟨⟨Finsupp.equivFunOnFinite.symm φ, LinearMap.mem_ker.mpr (Finsupp.ext fun e ↦ ?_)⟩,
+      Subtype.ext ((G.coe_H0cToH0_apply R M h _).trans (Finsupp.coe_equivFunOnFinite_symm _))⟩
+    by_cases he : e ∈ G.compactEdges
+    · rw [compactlySupportedCoboundary_apply, Finsupp.coe_equivFunOnFinite_symm, zero_apply]
+      exact (G.mem_H0_iff_elim_tgt?_sub_elim_src? R M).mp φ.property ⟨e, he⟩
+    · simpa using congrFun hφ ⟨e, he⟩
+  · rintro ⟨c, rfl⟩
+    funext e
+    rw [H0ToLegs_apply, coe_H0cToH0_apply, ← compactlySupportedCoboundary_apply G R M h]
+    exact DFunLike.congr_fun (LinearMap.mem_ker.mp c.property) (e : G.Edge)
+
+end Semiring
+
+section Ring
+
+variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M] (h : G.LocallyFiniteNonLoop)
+
+/-! ### Degree one -/
 
 /-- The map from the cochains on the legs to degree-one compactly supported cohomology: a cochain
 on the legs is sent to the class of its extension by zero to all edges. The legs are finite in
@@ -170,30 +206,10 @@ edges. -/
 @[simp]
 theorem H1cToH1_mk (y : G.Edge →₀ M) :
     G.H1cToH1 R M h (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk fun e : G.compactEdges ↦ y e := by
-  rw [H1cToH1, Submodule.mapQ_apply, LinearMap.comp_apply, Finsupp.lcoeFun_apply]
-  exact congrArg _ (funext fun e ↦ LinearMap.funLeft_apply (R := R) (M := M) Subtype.val (⇑y) e)
+      Submodule.Quotient.mk fun e : G.compactEdges ↦ y e :=
+  (rfl)
 
-/-! ### Exactness -/
-
-/-- Exactness at `H0`: for finitely many vertices, a cochain in `H0` vanishes under `H0ToLegs`
-exactly when it lies in `H0c`. -/
-theorem exact_H0cToH0_H0ToLegs [Finite G.Vertex] :
-    Function.Exact (G.H0cToH0 R M h) (G.H0ToLegs R M) := by
-  intro φ
-  constructor
-  · intro hφ
-    refine ⟨⟨Finsupp.equivFunOnFinite.symm φ, LinearMap.mem_ker.mpr (Finsupp.ext fun e ↦ ?_)⟩,
-      Subtype.ext ((G.coe_H0cToH0_apply R M h _).trans (Finsupp.coe_equivFunOnFinite_symm _))⟩
-    by_cases he : e ∈ G.compactEdges
-    · rw [compactlySupportedCoboundary_apply, G.elim_tgt?_sub_elim_src?_of_mem M he,
-        Finsupp.coe_equivFunOnFinite_symm, zero_apply, sub_eq_zero]
-      exact (G.mem_H0_iff R M).mp φ.property ⟨e, he⟩
-    · simpa using congrFun hφ ⟨e, he⟩
-  · rintro ⟨c, rfl⟩
-    funext e
-    rw [H0ToLegs_apply, coe_H0cToH0_apply, ← compactlySupportedCoboundary_apply G R M h]
-    exact DFunLike.congr_fun (LinearMap.mem_ker.mp c.property) (e : G.Edge)
+/-! ### Exactness at the legs, at `H1c` and at `H1` -/
 
 /-- Exactness at the cochains on the legs: for finitely many vertices, a cochain on the legs
 extends by zero to a compactly supported coboundary exactly when it comes from `H0`. -/
@@ -204,16 +220,15 @@ theorem exact_H0ToLegs_legsToH1c [Finite G.Vertex] :
   rw [legsToH1c_eq_mk G R M h hc hl, H1c_mk_eq_zero_iff]
   constructor
   · rintro ⟨ψ, hψ⟩
-    refine ⟨⟨ψ, (G.mem_H0_iff R M).mpr fun e ↦ ?_⟩, funext fun e ↦ ?_⟩
-    · simpa [G.elim_tgt?_sub_elim_src?_of_mem M e.property, hc, sub_eq_zero] using hψ e
-    · rw [H0ToLegs_apply, ← hl]
-      exact hψ e
+    refine ⟨⟨ψ, (G.mem_H0_iff_elim_tgt?_sub_elim_src? R M).mpr fun e ↦ (hψ e).trans (hc e)⟩,
+      funext fun e ↦ ?_⟩
+    rw [H0ToLegs_apply, ← hl]
+    exact hψ e
   · rintro ⟨φ, rfl⟩
     refine ⟨Finsupp.equivFunOnFinite.symm φ, fun e ↦ ?_⟩
     by_cases he : e ∈ G.compactEdges
-    · rw [hc ⟨e, he⟩, G.elim_tgt?_sub_elim_src?_of_mem M he, Finsupp.coe_equivFunOnFinite_symm,
-        sub_eq_zero]
-      exact (G.mem_H0_iff R M).mp φ.property ⟨e, he⟩
+    · rw [hc ⟨e, he⟩, Finsupp.coe_equivFunOnFinite_symm]
+      exact (G.mem_H0_iff_elim_tgt?_sub_elim_src? R M).mp φ.property ⟨e, he⟩
     · rw [hl ⟨e, he⟩, H0ToLegs_apply, Finsupp.coe_equivFunOnFinite_symm]
 
 /-- Exactness at `H1c`: for finitely many vertices, a class in `H1c` restricts to zero in `H1`
@@ -231,16 +246,15 @@ theorem exact_legsToH1c_H1cToH1 [Finite G.Vertex] :
     rw [legsToH1c_eq_mk G R M h (y := y - G.compactlySupportedCoboundary R M h ψ) (fun e ↦ ?_)
       fun _ ↦ rfl, Submodule.Quotient.eq, sub_sub_cancel_left, neg_mem_iff]
     · exact LinearMap.mem_range_self _ ψ
-    · rw [sub_apply, compactlySupportedCoboundary_apply_coe, Finsupp.coe_equivFunOnFinite_symm,
-        coboundary_apply, sub_eq_zero, hφ e]
+    · simp [ψ, hφ e]
   · rintro ⟨x, hx⟩
     obtain ⟨y', hc, hl⟩ := exists_extension G M h x
     rw [legsToH1c_eq_mk G R M h hc hl, Submodule.Quotient.eq] at hx
     obtain ⟨ψ, hψ⟩ := hx
     refine ⟨fun v ↦ -ψ v, fun e ↦ ?_⟩
     have := DFunLike.congr_fun hψ (e : G.Edge)
-    rw [compactlySupportedCoboundary_apply_coe, coboundary_apply, sub_apply, hc] at this
-    rw [neg_sub_neg, ← neg_sub, this, zero_sub, neg_neg]
+    simp only [compactlySupportedCoboundary_apply_coe, coboundary_apply, sub_apply, hc] at this
+    grind
 
 /-- Exactness at `H1`: when there are finitely many relatively compact edges, every class in `H1`
 is the restriction of a class in `H1c`. -/
@@ -266,9 +280,7 @@ theorem H1cToH1_bijective [Finite G.Edge] (hleg : ∀ e, e ∈ G.compactEdges) :
     (Set.finite_range _).union (Set.finite_range _)
   refine (G.H1c_mk_eq_zero_iff R M h).mpr
     ⟨Finsupp.ofSupportFinite _ (hS.subset (Set.support_indicator_subset (f := φ))), fun e ↦ ?_⟩
-  rw [G.elim_tgt?_sub_elim_src?_of_mem M (hleg e), Finsupp.ofSupportFinite_coe,
-    Set.indicator_of_mem (Or.inr ⟨_, rfl⟩), Set.indicator_of_mem (Or.inl ⟨_, rfl⟩)]
-  exact hφ ⟨e, hleg e⟩
+  simpa [G.elim_tgt?_sub_elim_src?_of_mem M (hleg e)] using hφ ⟨e, hleg e⟩
 
 /-- For a graph with finitely many edges and no legs, compactly supported and ordinary first
 cohomology coincide. -/
@@ -281,5 +293,7 @@ noncomputable def H1cEquivH1 [Finite G.Edge] (hleg : ∀ e, e ∈ G.compactEdges
 theorem H1cEquivH1_apply [Finite G.Edge] (hleg : ∀ e, e ∈ G.compactEdges)
     (z : G.H1c R M h) : G.H1cEquivH1 R M h hleg z = G.H1cToH1 R M h z :=
   (rfl)
+
+end Ring
 
 end TauCeti.OrientedGraphWithLegs
