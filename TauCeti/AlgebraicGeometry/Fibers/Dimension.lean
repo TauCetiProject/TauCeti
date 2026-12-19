@@ -266,8 +266,10 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
 
-variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y] (k : Type u) [Field k]
+variable {X Y : Scheme.{u}} (k : Type u) [Field k]
   [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+
+variable [IsIntegral X] [IsIntegral Y]
 
 include k in
 /-- **Dimension of the generic fibre.** For a dominant morphism `f : X ⟶ Y` locally of finite type
@@ -277,10 +279,7 @@ theorem topologicalKrullDim_eq_add_topologicalKrullDim_fiber_genericPoint (f : X
     [LocallyOfFiniteType f] [IsDominant f] :
     topologicalKrullDim X =
       topologicalKrullDim Y + topologicalKrullDim (f.fiber (genericPoint Y)) := by
-  let _ : X.Over (Spec (.of k)) := ⟨f ≫ Y ↘ Spec (.of k)⟩
-  have : f.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (f ≫ Y ↘ Spec (.of k)))
+  refine induced_over (Spec (.of k)) f fun {_ _ _} ↦ ?_
   -- The generic point of the fibre lies over the generic point of `X`.
   have h := height_fiberι_eq_height_add_height k f (genericPoint (f.fiber (genericPoint Y)))
   rw [genericPoint_eq_of_isDominant] at h

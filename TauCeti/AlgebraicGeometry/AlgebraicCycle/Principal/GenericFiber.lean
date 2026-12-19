@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
@@ -56,30 +57,7 @@ open TauCeti.AlgebraicGeometry.AlgebraicCycle (div)
 
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
 
-/-- The order of a rational function on `X` at a point of the fibre over the generic point of
-`Y` is its order at the image of that point in `X`: the fibre has the local rings of `X`. -/
-lemma ord_functionFieldMap_fiberι_genericPoint (f : X ⟶ Y) [IsDominant f]
-    [IsLocallyNoetherian X] [IsLocallyNoetherian (f.fiber (genericPoint Y))]
-    (r : X.functionField) (x : f.fiber (genericPoint Y)) :
-    (f.fiber (genericPoint Y)).ord ((f.fiberι (genericPoint Y)).functionFieldMap r) x =
-      X.ord r (f.fiberι (genericPoint Y) x) :=
-  have := f.isIso_stalkMap_fiberι (Field.toIsField Y.functionField) x
-  TauCeti.AlgebraicGeometry.Scheme.ord_functionFieldMap_of_isIso_stalkMap _ r
-
 variable (k : Type u) [Field k] [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
-
-omit [IsIntegral X] [IsIntegral Y] in
-/-- To prove a statement not involving a structure of `X` over `k`, one may give `X` the structure
-over `k` induced by `f`, for which `f` lies over `k` and `X` is locally of finite type over `k`
-when `f` is. -/
-private lemma induced_over (f : X ⟶ Y) [LocallyOfFiniteType f] {P : Prop}
-    (h : ∀ [X.Over (Spec (.of k))] [f.IsOver (Spec (.of k))]
-      [LocallyOfFiniteType (X ↘ Spec (.of k))], P) : P :=
-  letI : X.Over (Spec (.of k)) := ⟨f ≫ Y ↘ Spec (.of k)⟩
-  haveI : f.IsOver (Spec (.of k)) := ⟨rfl⟩
-  haveI : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (f ≫ Y ↘ Spec (.of k)))
-  h
 
 /-- **The pushforward of a principal cycle at the generic point.** Let `f : X ⟶ Y` be a
 quasi-compact dominant morphism locally of finite type of integral schemes, with `Y` locally of
@@ -95,7 +73,7 @@ theorem map_height_div_apply_genericPoint (f : X ⟶ Y) [QuasiCompact f] [Locall
         (div (Units.map (f.fiberι (genericPoint Y)).functionFieldMap.hom.toMonoidHom r)) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (f.fiberToSpecResidueField (genericPoint Y))
-  refine induced_over k f fun {_ _ _} ↦ ?_
+  refine induced_over (Spec (.of k)) f fun {_ _ _} ↦ ?_
   rw [_root_.AlgebraicGeometry.AlgebraicCycle.map_height_apply k,
     _root_.AlgebraicGeometry.AlgebraicCycle.degree_apply,
     ← finsum_set_coe_eq_finsum_mem, ← finsum_comp_equiv (f.fiberHomeo (genericPoint Y)).toEquiv]
@@ -106,7 +84,7 @@ theorem map_height_div_apply_genericPoint (f : X ⟶ Y) [QuasiCompact f] [Locall
     residueDegree_eq_of_comp_eq (f.fiber_fac (genericPoint Y)).symm x
   simp only [Homeomorph.coe_toEquiv, fiberHomeo_apply, AlgebraicCycle.div_apply, Units.coe_map,
     RingHom.coe_toMonoidHom, nsmul_eq_mul]
-  rw [ord_functionFieldMap_fiberι_genericPoint, hdeg, mul_comm]
+  rw [ord_functionFieldMap_of_isIso_stalkMap, hdeg, mul_comm]
 
 /-- Away from the case of a relative curve, the coefficient at a point `y` of the pushforward of a
 principal cycle along a morphism to a scheme of smaller dimension vanishes: a point `x` over `y`
@@ -118,16 +96,10 @@ private lemma map_height_div_apply_eq_zero (f : X ⟶ Y) [QuasiCompact f] [Local
     haveI := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
     _root_.AlgebraicGeometry.AlgebraicCycle.map f height height (div r) y = 0 := by
   have := LocallyOfFiniteType.isLocallyNoetherian (f ≫ Y ↘ Spec (.of k))
-  refine induced_over k f fun {_ _ _} ↦ ?_
+  refine induced_over (Spec (.of k)) f fun {_ _ _} ↦ ?_
   -- `X` and `Y` have finite dimensions `m` and `n`, the heights of their generic points.
-  have hY : topologicalKrullDim Y = (height (genericPoint Y)).toNat := by
-    rw [← (genericPoint_spec Y).height_eq_topologicalKrullDim,
-      height_eq_toNat_trdeg_residueField k, ENat.toNat_natCast]
-    norm_cast
-  have hX : topologicalKrullDim X = (height (genericPoint X)).toNat := by
-    rw [← (genericPoint_spec X).height_eq_topologicalKrullDim,
-      height_eq_toNat_trdeg_residueField k, ENat.toNat_natCast]
-    norm_cast
+  have hY := topologicalKrullDim_eq_toNat_height_genericPoint k (X := Y)
+  have hX := topologicalKrullDim_eq_toNat_height_genericPoint k (X := X)
   rw [hY, hX] at hdim hy
   have hnm := (WithBot.coe_lt_coe.mp hdim)
   norm_cast at hnm hy
@@ -173,11 +145,9 @@ theorem map_height_div_eq_zero (f : X ⟶ Y) [IsProper f] [IsDominant f]
     -- Both `Y` and the fibre have finite dimension, so `dim X = dim Y + 1` gives `dim F = 1`.
     have hF1 : topologicalKrullDim F = 1 := by
       have h := topologicalKrullDim_eq_add_topologicalKrullDim_fiber_genericPoint k f
-      rw [hm, ← (genericPoint_spec Y).height_eq_topologicalKrullDim,
-        ← (genericPoint_spec F).height_eq_topologicalKrullDim,
-        height_eq_toNat_trdeg_residueField k, height_eq_toNat_trdeg_residueField K] at h
-      rw [← (genericPoint_spec F).height_eq_topologicalKrullDim,
-        height_eq_toNat_trdeg_residueField K]
+      rw [hm, topologicalKrullDim_eq_toNat_height_genericPoint k (X := Y),
+        topologicalKrullDim_eq_toNat_height_genericPoint K (X := F)] at h
+      rw [topologicalKrullDim_eq_toNat_height_genericPoint K (X := F)]
       norm_cast at h ⊢
       omega
     have : F.IsCurveOver K := ⟨hF1⟩

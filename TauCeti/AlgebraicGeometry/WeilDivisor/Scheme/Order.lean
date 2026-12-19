@@ -28,8 +28,9 @@ order at only finitely many codimension-one points; no finiteness assumption is 
 
 Elementary facts about `Scheme.ord` itself are recorded first, alongside Mathlib's
 `Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under dominant morphisms inducing an
-isomorphism of local rings at the point (`Scheme.ord_functionFieldMap_of_isIso_stalkMap`), in
-particular under dominant open immersions and isomorphisms (`Scheme.ord_functionFieldMap`).
+isomorphism of local rings at the point
+(`AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap`), in particular under
+dominant open immersions and isomorphisms.
 A rational function that restricts to a unit on an affine open has order zero there
 (`AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_algebraMap`).
 A function regular on `U` has nonnegative order at every point of `U`
@@ -73,8 +74,10 @@ Noetherian integral schemes inducing an isomorphism of local rings `𝒪_{X,f w}
 point `w`. Then the order at `w` of the pullback `f^* g` of a rational function `g` is the order of
 `g` at `f w`: the isomorphism of local rings is compatible with `f^*`, and lengths are invariant
 under ring isomorphisms (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
-lemma ord_functionFieldMap_of_isIso_stalkMap {W : Scheme.{u}} [IsIntegral W]
-    [IsLocallyNoetherian W] (f : W ⟶ X) [IsDominant f] {w : W} [IsIso (f.stalkMap w)]
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap
+    {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (f : W ⟶ X) [IsDominant f]
+    {w : W} [IsIso (f.stalkMap w)]
     (g : X.functionField) :
     W.ord (f.functionFieldMap g) w = X.ord g (f w) := by
   let e := (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
@@ -95,15 +98,6 @@ lemma ord_functionFieldMap_of_isIso_stalkMap {W : Scheme.{u}} [IsIntegral W]
   · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hw,
       AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one (by rwa [← hco])]
 
-/-- Orders of vanishing are invariant under dominant open immersions, in particular
-isomorphisms, of locally Noetherian integral schemes: the order of the pullback `f^* g` at `w` is
-the order of `g` at `f w`. -/
-@[simp]
-lemma ord_functionFieldMap {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (f : W ⟶ X)
-    [IsOpenImmersion f] [IsDominant f] (g : X.functionField) (w : W) :
-    W.ord (f.functionFieldMap g) w = X.ord g (f w) :=
-  ord_functionFieldMap_of_isIso_stalkMap f g
-
 open CategoryTheory in
 /-- A rational function whose pullback to an affine open is a unit of its coordinate ring has
 order zero at every point of the open. -/
@@ -114,7 +108,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_a
     {x : X} (hx : x ∈ Set.range j) : X.ord f x = 0 := by
   have := isLocallyNoetherian_of_isOpenImmersion j
   obtain ⟨y, rfl⟩ := hx
-  rw [← ord_functionFieldMap j, hf, ← germToFunctionField_ΓSpecIso_inv]
+  rw [← j.ord_functionFieldMap_of_isIso_stalkMap, hf, ← germToFunctionField_ΓSpecIso_inv]
   exact _root_.AlgebraicGeometry.Scheme.ord_of_isUnit
     (ha.map (_root_.AlgebraicGeometry.Scheme.ΓSpecIso (.of A)).inv.hom) (x := y) trivial
 

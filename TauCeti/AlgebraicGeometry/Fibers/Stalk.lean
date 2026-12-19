@@ -81,6 +81,12 @@ theorem isIso_stalkMap_fiberι (f : X ⟶ Y) {y : Y} (hy : IsField (Y.presheaf.s
   rw [← hgx]
   exact isIso_stalkMap_of_mono (f.fiberι y) g hg
 
+/-- The embedding of the fibre over the generic point of an integral scheme induces
+isomorphisms on local rings. -/
+instance isIso_stalkMap_fiberι_genericPoint [IsIntegral Y] (f : X ⟶ Y)
+    (x : f.fiber (genericPoint Y)) : IsIso ((f.fiberι (genericPoint Y)).stalkMap x) :=
+  f.isIso_stalkMap_fiberι (Field.toIsField Y.functionField) x
+
 section Generic
 
 variable [IrreducibleSpace X] [IrreducibleSpace Y] (f : X ⟶ Y) [IsDominant f]
@@ -106,8 +112,6 @@ instance isIntegral_fiber_genericPoint [IsIntegral X] [IsIntegral Y] :
     IsIntegral (f.fiber (genericPoint Y)) := by
   set F := f.fiber (genericPoint Y)
   obtain ⟨ξ, hξ⟩ := genericPoint_mem_range_fiberι f
-  have hy : IsField (Y.presheaf.stalk (genericPoint Y)) :=
-    Field.toIsField Y.functionField
   have : Nonempty F := ⟨ξ⟩
   -- Every point of the fibre specializes from `ξ`, since the embedding is an embedding and every
   -- point of `X` specializes from the generic point.
@@ -120,7 +124,6 @@ instance isIntegral_fiber_genericPoint [IsIntegral X] [IsIntegral Y] :
       exact isIrreducible_singleton.closure)
   have hred : IsReduced F := by
     have (x : F) : _root_.IsReduced (F.presheaf.stalk x) := by
-      have := isIso_stalkMap_fiberι f hy x
       exact isReduced_of_injective _
         (asIso ((f.fiberι (genericPoint Y)).stalkMap x)).commRingCatIsoToRingEquiv.symm.injective
     exact isReduced_of_isReduced_stalk F
