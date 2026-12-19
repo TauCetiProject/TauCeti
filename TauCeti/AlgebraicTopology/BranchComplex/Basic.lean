@@ -115,7 +115,7 @@ def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) : Subgroup (Equi
 /-- Membership in the stabilizer of a cell means fixing that cell under restriction. -/
 @[simp] theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
     σ ∈ B.stabilizer c ↔ B.restrict σ.toEmbedding c = c := by
-  letI := B.permAction n
+  let _ := B.permAction n
   rw [← inv_mem_iff, stabilizer, MulAction.mem_stabilizer_iff]
   rw [permAction_smul, inv_inv]
 
