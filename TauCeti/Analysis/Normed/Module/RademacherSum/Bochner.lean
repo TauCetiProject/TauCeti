@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.PiLp
 public import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.Data.ENNReal.Mul
 
 /-!
 # Type and cotype estimates in Bochner spaces
@@ -122,7 +123,6 @@ theorem eLpNorm_sum_smul_lp_le_of_type_bound [SFinite P] [Fact (1 ≤ p)] [Fact 
       C * eLpNorm f (min p r) Measure.count := by
   have : Fact (1 ≤ min p r) := ⟨le_min Fact.out Fact.out⟩
   obtain ⟨A, -, hσ, hsum, hcoord⟩ := exists_sigmaFinite_restrict_mixedNorm_eq hξ f hr
-  have := hσ
   rw [← hsum, ← hcoord]
   exact eLpNorm_eLpNorm_sum_smul_le_of_type_bound hξ
     (fun x ↦ (h x).trans (mul_le_mul_right (eLpNorm_count_le_of_exponent_le
@@ -141,7 +141,6 @@ theorem eLpNorm_lp_le_of_cotype_bound [SFinite P] [Fact (1 ≤ q)] [Fact (1 ≤ 
     eLpNorm f (max q r) Measure.count ≤
       C * eLpNorm (fun ω ↦ ∑ i, ξ i ω • f i) s P := by
   obtain ⟨A, -, hσ, hsum, hcoord⟩ := exists_sigmaFinite_restrict_mixedNorm_eq hξ f hr
-  have := hσ
   rw [← hsum, ← hcoord]
   exact eLpNorm_count_eLpNorm_le_of_cotype_bound hξ
     (fun x ↦ (eLpNorm_count_le_of_exponent_le (le_max_left q r) x).trans (h x))
@@ -152,15 +151,6 @@ section Rademacher
 
 variable [NormedSpace ℝ E] {K : ℝ≥0}
 
-omit [MeasurableSpace ι] [MeasurableSingletonClass ι] in
-/-- The second moment of a sum with independent real Rademacher coefficients is the
-finite-average Rademacher second moment. -/
-theorem eLpNorm_two_sum_smul_pi_rademacherMeasure_eq [DecidableEq ι] (x : ι → E) :
-    eLpNorm (fun z : ι → ℝ ↦ ∑ i, z i • x i) 2
-      (Measure.pi fun _ : ι ↦ TauCeti.Probability.rademacherMeasure) =
-        ENNReal.ofReal (rademacherSecondMoment x) := by
-  simpa [rademacherMoment_two] using eLpNorm_sum_smul_pi_rademacherMeasure_eq two_pos x
-
 /-- Real-sign second-moment type, written as an estimate between extended seminorms of
 real Rademacher sums and of counting-measure sequences. -/
 theorem hasType_iff_eLpNorm [Fact (1 ≤ p)] :
@@ -170,8 +160,7 @@ theorem hasType_iff_eLpNorm [Fact (1 ≤ p)] :
           K * eLpNorm x p Measure.count := by
   refine hasType_iff.trans <| forall₂_congr fun n x ↦ ?_
   rw [eLpNorm_two_sum_smul_pi_rademacherMeasure_eq, eLpNorm_count_eq_enorm_toLp,
-    ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg,
-    ENNReal.ofReal_le_ofReal_iff (by positivity)]
+    ← ofReal_norm, ENNReal.ofReal_le_coe_mul_ofReal_iff (norm_nonneg _)]
 
 /-- Real-sign second-moment cotype, written as an estimate between extended seminorms of
 counting-measure sequences and of real Rademacher sums. -/
@@ -181,8 +170,7 @@ theorem hasCotype_iff_eLpNorm [Fact (1 ≤ q)] :
         (Measure.pi fun _ ↦ TauCeti.Probability.rademacherMeasure) := by
   refine hasCotype_iff.trans <| forall₂_congr fun n x ↦ ?_
   rw [eLpNorm_two_sum_smul_pi_rademacherMeasure_eq, eLpNorm_count_eq_enorm_toLp,
-    ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg,
-    ENNReal.ofReal_le_ofReal_iff (mul_nonneg K.coe_nonneg (rademacherSecondMoment_nonneg x))]
+    ← ofReal_norm, ENNReal.ofReal_le_coe_mul_ofReal_iff (rademacherSecondMoment_nonneg x)]
 
 variable [Fact (1 ≤ r)]
 
