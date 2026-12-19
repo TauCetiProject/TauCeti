@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Dynamics.Flow.Variational
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Dynamics.Flow.TimeDependent.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.EqLine
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Basic
 
@@ -42,7 +44,8 @@ so each arc continues the vertical line, and is a smooth embedding of `ℝ` into
   (`TauCeti.periodizeSnd`) is a `C^n` field, periodic in `x` and vanishing near both boundary
   lines; on the arcs only the term `k = 0` is nonzero, so the arcs still move along `Y`. One
   period of its support is compact, so it is globally Lipschitz.
-* **Flow.** The time-dependent flow of `Y` from time `0` (`TauCeti.timeDependentFlow`) commutes
+* **Flow.** The time-dependent flow of `Y` from time `0`
+  (`TauCeti.timeDependentFlowDiffeomorphOfLipschitz`) commutes
   with `T`, fixes the collars, where `Y` vanishes, and by uniqueness of solutions moves the point
   `(0, r)` of the segment along the arcs, `k t (0, r) = γ (σ t, r)`.
 
@@ -92,8 +95,6 @@ private theorem exists_velocity_arc (hγ : ContDiff ℝ (n + 1) γ)
     ∃ X : ℝ → ℝ × ℝ → ℝ × ℝ, (ContDiff ℝ n fun q : ℝ × (ℝ × ℝ) ↦ X q.1 q.2) ∧
       ∀ t, ∀ r ∈ Icc (0 : ℝ) 1, HasDerivAt (fun s ↦ γ (Real.smoothTransition s, r))
         (X t (γ (Real.smoothTransition t, r))) t := by
-  have hσ (t : ℝ) : Real.smoothTransition t ∈ Icc (0 : ℝ) 1 :=
-    ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
   set G : ℝ × ℝ → ℝ × ℝ := fun q ↦ γ (Real.smoothTransition q.1, q.2) with hGdef
   have hGc : ContDiff ℝ (n + 1) G :=
     hγ.comp ((Real.smoothTransition.contDiff.comp contDiff_fst).prodMk contDiff_snd)
@@ -104,15 +105,15 @@ private theorem exists_velocity_arc (hγ : ContDiff ℝ (n + 1) γ)
       ((n + 1 : ℕ∞) : WithTop ℕ∞) fun r ↦ G (t, r) := by
     have hc : ContDiff ℝ (n + 1) fun r ↦ G (t, r) := hGc.comp (contDiff_const.prodMk contDiff_id)
     refine isSmoothEmbedding_of_eq_line (by exact_mod_cast le_add_self) (by exact_mod_cast hc)
-      (fun r r' h ↦ hinj _ (hσ t) r r' h)
+      (fun r r' h ↦ hinj _ (Real.smoothTransition.mem_Icc t) r r' h)
       (fun r ↦ ((hc.differentiable (by simp)) r).hasDerivAt)
-      (himm _ (hσ t)) (p := 0) (e := ((0 : ℝ), (1 : ℝ))) (by simp)
+      (himm _ (Real.smoothTransition.mem_Icc t)) (p := 0) (e := ((0 : ℝ), (1 : ℝ))) (by simp)
       (R := |δ| + 1) fun r hr ↦ ?_
     have : r ≤ δ ∨ 1 - δ ≤ r := by
       rcases le_abs'.1 hr with h | h
       · left; linarith [neg_abs_le δ]
       · right; linarith [neg_abs_le δ]
-    simp [hGdef, hends _ (hσ t) _ this]
+    simp [hGdef, hends _ (Real.smoothTransition.mem_Icc t) _ this]
   obtain ⟨X, K, -, -, hX, hXv⟩ := exists_ambientVelocityField (n := n + 1) (m := n) hG hslice
     (isCompact_Icc (a := (0 : ℝ)) (b := 1)) (a := 0) (b := 1)
     (fun t ht x _ ↦ by simp [hGdef, Real.smoothTransition.zero_of_nonpos ht])
@@ -121,6 +122,14 @@ private theorem exists_velocity_arc (hγ : ContDiff ℝ (n + 1) γ)
   have h := (contMDiff_snd_tangentBundle_modelSpace (ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ)).comp hX
   rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod, contMDiff_iff_contDiff] at h
   exact h
+
+/-- At a parameter `r ≤ δ` or `r ≥ 1 - δ` the reparametrized arcs stay at the point `(0, r)` of
+the vertical line. -/
+private theorem arc_eq_line
+    (hends : ∀ s ∈ Icc (0 : ℝ) 1, ∀ r, r ≤ δ ∨ 1 - δ ≤ r → γ (s, r) = (0, r))
+    {r : ℝ} (hr : r ≤ δ ∨ 1 - δ ≤ r) :
+    (fun s ↦ γ (Real.smoothTransition s, r)) = fun _ ↦ ((0 : ℝ), r) :=
+  funext fun s ↦ hends _ (Real.smoothTransition.mem_Icc s) _ hr
 
 /-- Where the arcs do not move, near a time `t ∉ [0, 1]` or at a parameter `r ∉ [δ, 1 - δ]`,
 their velocity vanishes. -/
@@ -144,10 +153,7 @@ private theorem hasDerivAt_arc_zero
       rcases hr with hr | hr
       · exact Or.inl hr.le
       · exact Or.inr hr.le
-    have hconst : (fun s ↦ γ (Real.smoothTransition s, r)) = fun _ ↦ ((0 : ℝ), r) :=
-      funext fun s ↦
-        hends _ ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩ _ hr'
-    rw [hconst]
+    rw [arc_eq_line hends hr']
     exact hasDerivAt_const t ((0 : ℝ), r)
 
 /-! ### A cutoff separating the arcs from their translates -/
@@ -187,7 +193,7 @@ private theorem arc_ne_translate
     (t r r' : ℝ) {k : ℤ} (hk : k ≠ 0) :
     γ (Real.smoothTransition t, r) ≠ γ (Real.smoothTransition t, r') + ((k : ℝ), 0) := by
   intro he
-  have hrr := htrans _ ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩ r r' k he
+  have hrr := htrans _ (Real.smoothTransition.mem_Icc t) r r' k he
   subst hrr
   have hk0 : (k : ℝ) = 0 := by simpa using congrArg Prod.fst he
   exact hk (by exact_mod_cast hk0)
@@ -206,8 +212,6 @@ private theorem exists_cutoff_arc (hγ : Continuous γ) (hδ : 0 < δ)
         χ (t, γ (Real.smoothTransition t, r) + ((k : ℝ), 0)) = 0 := by
   obtain ⟨B, hB⟩ := exists_bound_arc hγ
   obtain ⟨ε, hε, hεγ⟩ := exists_pos_arc_mem_Icc hγ hδ hstrip
-  have hσ (t : ℝ) : Real.smoothTransition t ∈ Icc (0 : ℝ) 1 :=
-    ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
   have hσc : Continuous fun q : ℝ × ℝ ↦ γ (Real.smoothTransition q.1, q.2) :=
     hγ.comp ((Real.smoothTransition.continuous.comp continuous_fst).prodMk continuous_snd)
   -- The arcs at the times `t ∈ [0, 1]` and parameters `r ∈ [δ, 1 - δ]`, in space-time.
@@ -223,8 +227,9 @@ private theorem exists_cutoff_arc (hγ : Continuous γ) (hδ : 0 < δ)
   set U := (Ioo (-1 : ℝ) 2 ×ˢ (Ioo (-(B + 1)) (B + 1) ×ˢ Ioo ε (1 - ε))) \ D
   have hΓU : Γ ⊆ U := by
     rintro _ ⟨⟨t, r⟩, ⟨ht, hr⟩, rfl⟩
-    have hy := hεγ _ (hσ t) r hr
-    have hx := abs_le.1 (hB _ (hσ t) r ⟨hδ.le.trans hr.1, hr.2.trans (by linarith)⟩)
+    have hy := hεγ _ (Real.smoothTransition.mem_Icc t) r hr
+    have hx := abs_le.1 (hB _ (Real.smoothTransition.mem_Icc t) r
+      ⟨hδ.le.trans hr.1, hr.2.trans (by linarith)⟩)
     refine ⟨⟨⟨by linarith [ht.1], by linarith [ht.2]⟩, ⟨by linarith [hx.1], by linarith [hx.2]⟩,
       by linarith [hy.1], by linarith [hy.2]⟩, ?_⟩
     simp only [D, mem_iUnion, mem_image]
@@ -240,12 +245,12 @@ private theorem exists_cutoff_arc (hγ : Continuous γ) (hδ : 0 < δ)
   · have hq' : q ∈ U := hsupp ▸ hq
     exact ⟨hq'.1.1, hq'.1.2.1, hq'.1.2.2⟩
   · by_contra hne
-    obtain ⟨⟨ht, hx, -⟩, hD'⟩ : _ ∈ U := hsupp ▸ (show _ ∈ support χ from hne)
+    obtain ⟨⟨ht, hx, -⟩, hD'⟩ : _ ∈ U := hsupp ▸ (Function.mem_support.2 hne)
     refine hD' (mem_biUnion (Finset.mem_coe.2 (Finset.mem_erase.2 ⟨hk, ?_⟩))
       ⟨(t, r), ⟨⟨ht.1.le, ht.2.le⟩, hr⟩, rfl⟩)
     -- Only boundedly many translates of the arcs meet the box.
     simp only [Prod.fst_add, mem_Ioo] at hx
-    have hb := abs_le.1 (hB _ (hσ t) r hr)
+    have hb := abs_le.1 (hB _ (Real.smoothTransition.mem_Icc t) r hr)
     have hc := Int.le_ceil (2 * B)
     have h₁ : k < ⌈2 * B⌉ + 1 := by exact_mod_cast (show (k : ℝ) < ⌈2 * B⌉ + 1 by linarith)
     have h₂ : -(⌈2 * B⌉ + 1) < k := by
@@ -307,14 +312,8 @@ private theorem exists_int_add_mem_of_mem_tsupport {Y : ℝ → ℝ × ℝ → �
       exact ⟨Ioo_subset_Icc_self h₁, mem_univ _, Ioo_subset_Icc_self h₂⟩)
       (isClosed_Icc.prod (isClosed_univ.prod isClosed_Icc))
   obtain ⟨h₁, -, h₂⟩ := hsub hq
-  obtain ⟨t, x, y⟩ := q
-  refine ⟨-⌊x⌋, ?_⟩
-  have hfl := Int.floor_le x
-  have hfl' := Int.lt_floor_add_one x
-  simp only [mem_prod, mem_Icc] at h₁ h₂ ⊢
-  simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd]
-  simp only [smul_zero, add_zero, zsmul_eq_mul, mul_one, Int.cast_neg]
-  exact ⟨h₁, ⟨by linarith, by linarith⟩, h₂⟩
+  refine ⟨-⌊q.2.1⌋, by simpa using h₁, ?_, by simpa using h₂⟩
+  simpa using fst_add_neg_floor_mem q.2
 
 /-- **The periodic velocity field.** A globally Lipschitz `C^n` field `Y` on the plane, depending
 on the time, periodic in `x`, vanishing near both boundary lines of the strip, along which every
@@ -364,12 +363,8 @@ private theorem exists_periodic_velocity_arc (hn : 1 ≤ n) (hγ : ContDiff ℝ 
       simp only [mem_Icc, not_and_or, not_le] at hr
       exact hr
     have hr' : r ≤ δ ∨ 1 - δ ≤ r := hr0.imp (fun h ↦ by linarith) fun h ↦ by linarith
-    have hσ (s : ℝ) : Real.smoothTransition s ∈ Icc (0 : ℝ) 1 :=
-      ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩
-    have hconst : (fun s ↦ γ (Real.smoothTransition s, r)) = fun _ ↦ ((0 : ℝ), r) :=
-      funext fun s ↦ hends _ (hσ s) _ hr'
-    rw [hconst, hends _ (hσ t) _ hr', hYzero t _ (hr0.imp (fun h ↦ by dsimp only; linarith)
-      fun h ↦ by dsimp only; linarith)]
+    rw [arc_eq_line hends hr', hends _ (Real.smoothTransition.mem_Icc t) _ hr',
+      hYzero t _ (hr0.imp (fun h ↦ by dsimp only; linarith) fun h ↦ by dsimp only; linarith)]
     exact hasDerivAt_const _ _
 
 /-! ### The ambient isotopy -/
@@ -408,28 +403,19 @@ theorem exists_diffeomorph_apply_eq_of_arc_isotopy (hn : 1 ≤ n) (hγ : ContDif
     exists_periodic_velocity_arc hn hγ hδ hends hstrip htrans himm
   have hS := lipschitzWith_timeDependentSuspension hYK
   -- The time-dependent flow of the periodic velocity field, from time `0`.
-  let k (t : ℝ) : (ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ) :=
-    ⟨⟨timeDependentFlow Y hS 0 t, timeDependentFlow Y hS t 0,
-      leftInverse_timeDependentFlow Y hS 0 t, rightInverse_timeDependentFlow Y hS 0 t⟩,
-      (contDiff_timeDependentFlow_apply hS hY 0 t).contMDiff,
-      (contDiff_timeDependentFlow_apply hS hY t 0).contMDiff⟩
-  have hk (t : ℝ) : ⇑(k t) = timeDependentFlow Y hS 0 t := rfl
-  have hks (t : ℝ) : ⇑(k t).symm = timeDependentFlow Y hS t 0 := rfl
-  have hjoint := contDiff_timeDependentFlow hS hY
-  refine ⟨ε, hε, k, ?_, ?_, fun p ↦ timeDependentFlow_self Y hS 0 p,
-    fun t p ↦ timeDependentFlow_add_const Y hS hYper 0 t p, fun t p hp ↦ ?_, fun t r ↦ ?_⟩
-  · simpa only [hk, Function.comp_def] using hjoint.comp
-      (by fun_prop : ContDiff ℝ n fun q : ℝ × (ℝ × ℝ) ↦ (((0 : ℝ), q.1), q.2))
-  · simpa only [hks, Function.comp_def] using hjoint.comp
-      (by fun_prop : ContDiff ℝ n fun q : ℝ × (ℝ × ℝ) ↦ ((q.1, (0 : ℝ)), q.2))
+  refine ⟨ε, hε, timeDependentFlowDiffeomorphOfLipschitz hS hY 0,
+    contDiff_timeDependentFlowDiffeomorphOfLipschitz hS hY 0,
+    contDiff_timeDependentFlowDiffeomorphOfLipschitz_symm hS hY 0,
+    fun p ↦ by simp [timeDependentFlow_self],
+    fun t p ↦ by simp [timeDependentFlow_add_const Y hS hYper], fun t p hp ↦ ?_, fun t r ↦ ?_⟩
   · -- The field vanishes on the collars, so their points are stationary.
-    rw [hk]
+    rw [coe_timeDependentFlowDiffeomorphOfLipschitz]
     exact (eq_timeDependentFlow Y hS (y := fun _ ↦ p)
       (fun s ↦ by simpa only [hYzero s p hp] using hasDerivAt_const s p) 0 t).symm
   · -- The arcs move along the field, starting from the segment.
     have h := eq_timeDependentFlow Y hS (y := fun s ↦ γ (Real.smoothTransition s, r))
       (fun s ↦ hYv s r) 0 t
     rw [Real.smoothTransition.zero, hzero] at h
-    rw [hk, ← h]
+    rw [coe_timeDependentFlowDiffeomorphOfLipschitz, ← h]
 
 end TauCeti
