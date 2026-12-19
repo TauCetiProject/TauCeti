@@ -67,9 +67,9 @@ concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable
 
 The pointwise supremum of finitely many integrable lattice-valued functions is integrable
 (`MeasureTheory.integrable_finset_sup'`), and so is the maximum of the coordinates of an
-integrable function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); on a
-real inner product space, the integral of the maximum of finitely many inner products `⟪w i, x⟫`
-with `‖w i‖ ≤ 1` is at most the integral of `‖x‖`
+integrable function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
+integrable `f` with values in a real inner product space, the integral of the maximum of finitely
+many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integral of `‖f x‖`
 (`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
 atom of infinite mass is not integrable
 (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
@@ -237,16 +237,17 @@ theorem Integrable.sup'_eval_piLp {X ι β : Type*} [MeasurableSpace X] [Fintype
   integrable_finset_sup' _ fun i _ ↦ hf.eval_piLp i
 
 open scoped RealInnerProductSpace in
-/-- For a measure on a real inner product space with integrable identity, the integral of the
-maximum of `⟪w i, x⟫` over a nonempty finset of vectors `w i` of norm at most one is at most the
-integral of `‖x‖`. -/
-theorem integral_finset_sup'_inner_le_integral_norm {E κ : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [MeasurableSpace E] {μ : Measure E} (hμ : Integrable id μ)
-    {s : Finset κ} (hs : s.Nonempty) {w : κ → E} (hw : ∀ i ∈ s, ‖w i‖ ≤ 1) :
-    ∫ x, s.sup' hs (fun i ↦ ⟪w i, x⟫) ∂μ ≤ ∫ x, ‖x‖ ∂μ :=
-  integral_mono (integrable_finset_sup' hs fun i _ ↦ hμ.const_inner (w i)) hμ.norm fun x ↦
-    Finset.sup'_le _ _ fun i hi ↦ (real_inner_le_norm (w i) x).trans
-      (mul_le_of_le_one_left (norm_nonneg x) (hw i hi))
+/-- For an integrable function `f` with values in a real inner product space, the integral of the
+maximum of `⟪w i, f x⟫` over a nonempty finset of vectors `w i` of norm at most one is at most the
+integral of `‖f x‖`. -/
+theorem integral_finset_sup'_inner_le_integral_norm {X E κ : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {μ : Measure X} {f : X → E}
+    (hf : Integrable f μ) {s : Finset κ} (hs : s.Nonempty) {w : κ → E}
+    (hw : ∀ i ∈ s, ‖w i‖ ≤ 1) :
+    ∫ x, s.sup' hs (fun i ↦ ⟪w i, f x⟫) ∂μ ≤ ∫ x, ‖f x‖ ∂μ :=
+  integral_mono (integrable_finset_sup' hs fun i _ ↦ hf.const_inner (w i)) hf.norm fun x ↦
+    Finset.sup'_le _ _ fun i hi ↦ (real_inner_le_norm (w i) (f x)).trans
+      (mul_le_of_le_one_left (norm_nonneg (f x)) (hw i hi))
 
 /-- A function that is nonzero at an atom of infinite mass is not integrable. -/
 theorem not_integrable_of_measure_singleton_eq_top {α E : Type*} [MeasurableSpace α]

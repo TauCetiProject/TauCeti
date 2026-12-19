@@ -165,10 +165,10 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
       ≤ ∫ x, Φ x ∂stdGaussian (EuclideanSpace ℝ (m × n)) := integral_mono hint hΦ hpt
     _ ≤ _ := integral_sup'_inner_toEuclideanLin_toMatrix_le u v hu hv
     _ ≤ _ := add_le_add
-        (integral_finset_sup'_inner_le_integral_norm IsGaussian.integrable_id univ_nonempty
-          fun p _ ↦ (hu p).le)
-        (integral_finset_sup'_inner_le_integral_norm IsGaussian.integrable_id univ_nonempty
-          fun p _ ↦ (hv p).le)
+        (integral_finset_sup'_inner_le_integral_norm (f := id) IsGaussian.integrable_id
+          univ_nonempty fun p _ ↦ (hu p).le)
+        (integral_finset_sup'_inner_le_integral_norm (f := id) IsGaussian.integrable_id
+          univ_nonempty fun p _ ↦ (hv p).le)
 
 /-- **Operator norm of a Gaussian matrix**, sharper form (Vershynin, Theorem 7.3.1). For `G` with
 independent standard Gaussian entries, `E ‖G‖ ≤ E ‖h‖ + E ‖g‖`, where `h` and `g` are standard
