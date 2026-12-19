@@ -30,9 +30,9 @@ The limiting constant may be zero. This is the power-log specialization of
 `TauCeti.tendsto_summatory_div_of_eventuallyEq`. -/
 theorem tendsto_summatory_div_rpow_mul_log_pow_of_eventuallyEq {c d : ℕ → ℝ} {a C : ℝ} {k : ℕ}
     (ha : 0 < a ∨ (a = 0 ∧ 0 < k)) (hcd : c =ᶠ[cofinite] d)
-    (hc : Tendsto (fun X : ℝ ↦ summatory id (fun n ↦ if n = 0 then 0 else c n) X /
+    (hc : Tendsto (fun X : ℝ ↦ summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else c n) X /
       (X ^ a * Real.log X ^ k)) atTop (𝓝 C)) :
-    Tendsto (fun X : ℝ ↦ summatory id (fun n ↦ if n = 0 then 0 else d n) X /
+    Tendsto (fun X : ℝ ↦ summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else d n) X /
       (X ^ a * Real.log X ^ k)) atTop (𝓝 C) := by
   have hD : Tendsto (fun X : ℝ ↦ X ^ a * Real.log X ^ k) atTop atTop := by
     rcases ha with ha | ⟨rfl, hk⟩
@@ -45,7 +45,25 @@ theorem tendsto_summatory_div_rpow_mul_log_pow_of_eventuallyEq {c d : ℕ → �
     · have hlogPow : Tendsto (fun X : ℝ ↦ Real.log X ^ k) atTop atTop :=
         (tendsto_pow_atTop (α := ℝ) hk.ne').comp Real.tendsto_log_atTop
       simpa only [Real.rpow_zero, one_mul] using hlogPow
-  exact tendsto_summatory_div_of_eventuallyEq id hD
+  exact tendsto_summatory_div_of_eventuallyEq (fun n : ℕ ↦ n) hD
     (hcd.mono fun n h ↦ by rw [h]) hc
+
+/-- For any cutoff `N : ℕ`, replacing the coefficients `g n` with `n < N` by arbitrary values
+`f n` does not change whether the positive-index summatory function divided by
+`X ^ a * Real.log X ^ k` tends to `C`, where either `0 < a` or `a = 0` and `0 < k`. -/
+theorem tendsto_summatory_div_rpow_mul_log_pow_ite_lt_iff {f g : ℕ → ℝ} {a C : ℝ} {k : ℕ}
+    (ha : 0 < a ∨ (a = 0 ∧ 0 < k)) (N : ℕ) :
+    Tendsto (fun X : ℝ ↦ summatory (fun n : ℕ ↦ n)
+      (fun n ↦ if n = 0 then 0 else if n < N then f n else g n) X /
+      (X ^ a * Real.log X ^ k)) atTop (𝓝 C) ↔
+    Tendsto (fun X : ℝ ↦ summatory (fun n : ℕ ↦ n)
+      (fun n ↦ if n = 0 then 0 else g n) X /
+      (X ^ a * Real.log X ^ k)) atTop (𝓝 C) := by
+  have heq : (fun n ↦ if n < N then f n else g n) =ᶠ[cofinite] g := by
+    rw [Nat.cofinite_eq_atTop]
+    filter_upwards [eventually_ge_atTop N] with n hn
+    simp [not_lt.mpr hn]
+  exact ⟨tendsto_summatory_div_rpow_mul_log_pow_of_eventuallyEq ha heq,
+    tendsto_summatory_div_rpow_mul_log_pow_of_eventuallyEq ha heq.symm⟩
 
 end TauCeti.LSeries
