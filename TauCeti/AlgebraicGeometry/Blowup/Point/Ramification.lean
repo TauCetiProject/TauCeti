@@ -91,6 +91,7 @@ theorem mk_canonicalBundle_blowup_of_smooth (k : Type u) [Field k]
   have := SmoothOfRelativeDimension.smooth 2 (Z ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (Z ↘ Spec (.of k))
   have hram := ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension (d := 2) k hp
+  rw [show 2 - 1 = (1 : ℕ) from rfl, pow_one] at hram
   let hE := (vanishingIdeal
     ⟨closure (Set.singleton p), isClosed_closure⟩).isEffectiveCartier_comap_blowupToBase
   have hCart : (ramificationIdealSheaf k (vanishingIdeal

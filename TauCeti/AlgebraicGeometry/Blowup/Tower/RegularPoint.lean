@@ -117,6 +117,7 @@ theorem snoc_iff {T : BlowupTower X n Y} {I : Y.IdealSheafData} :
     exact fun h ↦ step h
   · rintro ⟨hT, p, hp, hreg, hdim, rfl⟩
     exact hT.snoc p hp hreg hdim
+
 /-- Induct over a regular point tower over a fixed base, retaining the regularity
 and dimension of the last centre and the structure morphisms at each stage. -/
 @[elab_as_elim]

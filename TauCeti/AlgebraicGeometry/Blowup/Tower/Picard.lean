@@ -214,12 +214,12 @@ When `X` and `Y` have dimension at most two, this gives the orthogonal sum formu
 intersection forms. -/
 theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
-    [hY : Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
+    [hY : Y.Over (Spec (.of k))] [hOver : T.toBase.IsOver (Spec (.of k))]
     (a b : Additive (LineBundleClass X) × (Fin n → ℤ)) :
     Chow.classIntersectionNumber k Y (T.picardHom a).toMul (T.picardHom b).toMul =
       Chow.classIntersectionNumber k X a.1.toMul b.1.toMul -
         ∑ i, a.2 i * b.2 i * (hT.centreResidueDegree k i : ℤ) := by
-  induction hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+  induction n, Y, T, hY, hOver, hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
   | nil => simp
   | @snoc n Y T hT p hp hreg hdim _ _ _ _ _ hcomp ih =>
     have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
@@ -239,7 +239,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
 base. -/
 theorem classIntersectionNumber_exceptionalClass_pullback [X.IsProjectiveOver k]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
-    [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))] (i : Fin n) (a : LineBundleClass X) :
+    [Y.Over (Spec (.of k))] [hOver : T.toBase.IsOver (Spec (.of k))] (i : Fin n) (a : LineBundleClass X) :
     Chow.classIntersectionNumber k Y (T.exceptionalClass i) (LineBundleClass.pullback T.toBase a) =
       0 := by
   simpa only [picardHom_apply_single, picardHom_apply_zero_right, toMul_ofMul, toMul_zero,
@@ -250,7 +250,7 @@ theorem classIntersectionNumber_exceptionalClass_pullback [X.IsProjectiveOver k]
 /-- The `i`-th total exceptional class has square minus the residue degree of its centre. -/
 theorem classIntersectionNumber_exceptionalClass_self [X.IsProjectiveOver k]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
-    [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))] (i : Fin n) :
+    [Y.Over (Spec (.of k))] [hOver : T.toBase.IsOver (Spec (.of k))] (i : Fin n) :
     Chow.classIntersectionNumber k Y (T.exceptionalClass i) (T.exceptionalClass i) =
       -(hT.centreResidueDegree k i : ℤ) := by
   simpa [Pi.single_apply]
@@ -260,7 +260,7 @@ theorem classIntersectionNumber_exceptionalClass_self [X.IsProjectiveOver k]
 later centres are infinitely near. -/
 theorem classIntersectionNumber_exceptionalClass_of_ne [X.IsProjectiveOver k]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
-    [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))] {i j : Fin n} (hne : i ≠ j) :
+    [Y.Over (Spec (.of k))] [hOver : T.toBase.IsOver (Spec (.of k))] {i j : Fin n} (hne : i ≠ j) :
     Chow.classIntersectionNumber k Y (T.exceptionalClass i) (T.exceptionalClass j) = 0 := by
   simpa [Pi.single_apply, hne, hne.symm]
     using hT.classIntersectionNumber_picardHom k (0, Pi.single i 1) (0, Pi.single j 1)
@@ -275,13 +275,13 @@ variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
 `K_Y = T.toBase^* K_X + ∑ᵢ Eᵢ`. -/
 theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] {T : BlowupTower X n Y}
-    (hT : IsRegularPointTower X T) [hY : Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
+    (hT : IsRegularPointTower X T) [hY : Y.Over (Spec (.of k))] [hOver : T.toBase.IsOver (Spec (.of k))]
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
     LineBundleClass.mk (Y.canonicalBundle k 2) =
       LineBundleClass.pullback T.toBase (LineBundleClass.mk (X.canonicalBundle k 2)) *
         ∏ i, T.exceptionalClass i := by
-  induction hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+  induction n, Y, T, hY, hOver, hT using IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
   | nil =>
     simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
       mul_one]
@@ -300,7 +300,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
 theorem classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one
     [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
-    [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
+    [Y.Over (Spec (.of k))] [hOver : T.toBase.IsOver (Spec (.of k))]
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
     Chow.classIntersectionNumber k Y
@@ -318,7 +318,7 @@ theorem classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_o
 theorem finrank_picard_add_canonical_self_of_centreResidueDegree_eq_one
     [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X]
     [Module.Finite ℤ (Additive (LineBundleClass X))] {T : BlowupTower X n Y}
-    (hT : IsRegularPointTower X T) [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
+    (hT : IsRegularPointTower X T) [Y.Over (Spec (.of k))] [hOver : T.toBase.IsOver (Spec (.of k))]
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
     (Module.finrank ℤ (Additive (LineBundleClass Y)) : ℤ) +
