@@ -577,12 +577,10 @@ theorem mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent
       InfinitesimalAction.eval_apply, ← h.differential_apply_eq_eval₂]
     exact LinearMap.congr_fun
       ((h.range_mfderiv_coe_levelSubMulAction hreg hn z).le ⟨w, rfl⟩) ξ
-  intro v j hj
-  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ← SmoothBundleForm.eval₂_apply]
-  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
-  · exact key _ _ hj
-  · rw [SmoothBundleForm.eval₂_swap, key _ _ hj, neg_zero]
+  -- So the orbit tangent space of `G_c` lies in the null space of `i^* σ` at `z`.
+  exact fun v j hj ↦ SmoothTwoForm.apply_eq_zero_of_le_ker_bilinFormAt
+    (fun u hu ↦ SmoothForm.mem_ker_bilinFormAt_iff.2 fun w ↦ by
+      rw [← SmoothBundleForm.eval₂_apply, key u w hu]) v hj
 
 omit [ProperSMul G M] [FiniteDimensional ℝ F]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in

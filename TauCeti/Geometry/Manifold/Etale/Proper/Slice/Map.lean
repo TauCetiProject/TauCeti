@@ -91,6 +91,10 @@ variable (h : ∀ (g : G) (x y : X), g • σ x = σ y → g • τ x = τ y)
 theorem actionCategoryPrefunctor_obj (x : X) : (actionCategoryPrefunctor h).obj x = x :=
   (rfl)
 
+/-- The object map of the prefunctor is the identity of `X`. -/
+theorem actionCategoryPrefunctor_obj_eq_id : (actionCategoryPrefunctor h).obj = id :=
+  funext (actionCategoryPrefunctor_obj h)
+
 /-- The prefunctor keeps the label of every arrow. -/
 @[simp]
 theorem actionCategoryPrefunctor_map_hom_hom {x y : InducedCategory (ActionCategory G M)
@@ -208,8 +212,9 @@ theorem invariantForms_le_of_smul_eq_imp
     (contMDiff_mapTotal_actionCategoryPrefunctor hΦσ hΦτ h) hφ
   -- The prefunctor keeping the labels is the identity on objects, so it pulls every invariant
   -- form back to itself.
-  change TauCeti.SmoothForm.mpullback id contMDiff_id φ ∈ _ at this
-  simpa only [TauCeti.SmoothForm.mpullback_id, LinearMap.id_apply] using this
+  rwa [TauCeti.SmoothForm.mpullback_congr (f := (actionCategoryPrefunctor h).obj) contMDiff_id
+    contMDiff_id (actionCategoryPrefunctor_obj_eq_id h), TauCeti.SmoothForm.mpullback_id,
+    LinearMap.id_apply] at this
 
 /-- **Slice presentations with the same labels have the same invariant forms.** Let both slice
 maps `(h, y) ↦ h • σ y` and `(h, y) ↦ h • τ y` be smooth local diffeomorphisms `G × X → M` and

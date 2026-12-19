@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.Map
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SlicePresentation
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.LocallyFree
 
@@ -128,9 +127,9 @@ Then there is a `G`-equivariant diffeomorphism `e : L₀ ≃ L₁`, joined to th
 smooth equivariant homotopy `Φ : L₀ × [0, 1] → M` through the levels,
 `μ (Φ (z, t)) = c₀ + t (c₁ - c₀)`, with the following property. Let `A`
 be a `𝔤`-valued one-form on `L₀` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_{L₀}) = -ξ`, and let
-`s : X → L₀` be a family of slices: its slice map `(g, x) ↦ g • s x` is a smooth local
-diffeomorphism `G × X → L₀`. Then the curvature term `⟨c₁ - c₀, d (s^* A)⟩` is an invariant form
-of the slice presentation along `s`, and
+`s : X → L₀`, on any manifold `X`, be a family of slices: its slice map `(g, x) ↦ g • s x` is a
+smooth local diffeomorphism `G × X → L₀`. Then the curvature term `⟨c₁ - c₀, d (s^* A)⟩` is an
+invariant form of the slice presentation along `s`, and
 
 `(ι₁ ∘ e ∘ s)^* σ = (ι₀ ∘ s)^* σ + ⟨c₁ - c₀, d (s^* A)⟩ + d β`
 
@@ -157,10 +156,7 @@ theorem exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mex
       ((g • z : {x : M // μ x = c₀}) : M) = g • (z : M))
     (hG₁ : ∀ (g : G) (z : {x : M // μ x = c₁}),
       ((g • z : {x : M // μ x = c₁}) : M) = g • (z : M))
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀)
-    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-    {K' : Type*} [TopologicalSpace K'] {J' : ModelWithCorners ℝ F' K'}
-    {X : Type*} [TopologicalSpace X] [ChartedSpace K' X] [IsManifold J' ∞ X] :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀) :
     ∃ (e : {x : M // μ x = c₀} ≃ₘ⟮I', I'⟯ {x : M // μ x = c₁})
       (_ : ∀ (g : G) z, e (g • z) = g • e z),
       (∃ Φ : {x : M // μ x = c₀} × Icc (0 : ℝ) 1 → M, ContMDiff (I'.prod (𝓡∂ 1)) J ∞ Φ ∧
@@ -173,7 +169,10 @@ theorem exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mex
           SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A) →
         (∀ (z : {x : M // μ x = c₀}) (ξ : GroupLieAlgebra I G),
           A.val z ![fundamentalVectorField I' ξ z] = -ξ) →
-        ∀ (s : X → {x : M // μ x = c₀})
+        ∀ {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+          {K' : Type*} [TopologicalSpace K'] {J' : ModelWithCorners ℝ F' K'}
+          {X : Type*} [TopologicalSpace X] [ChartedSpace K' X] [IsManifold J' ∞ X]
+          (s : X → {x : M // μ x = c₀})
           (hs : IsLocalDiffeomorph (I.prod J') I' ∞ fun p : G × X ↦ p.1 • s p.2),
           haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
           letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
@@ -206,7 +205,8 @@ theorem exists_mem_invariantForms_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mex
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   obtain ⟨e, he, hΦ, hvar⟩ := h.exists_mpullback_eq_add_mapCoeff_mextDerivₗ_add_mextDerivₗ hσ
     hσinv hμG hμp hU hreg hseg h₀ h₁ hG₀ hG₁ hc
-  refine ⟨e, he, hΦ, fun A hAinv hA s hs ↦ ?_⟩
+  refine ⟨e, he, hΦ, fun A hAinv hA ↦ ?_⟩
+  intro F' _ _ K' _ J' X _ _ _ s hs
   obtain ⟨β, hβinv, hβ, hβeq⟩ := hvar A hAinv hA
   set hs' := contMDiff_of_contMDiff_smul_slice hs.contMDiff
   set hsrc := InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul

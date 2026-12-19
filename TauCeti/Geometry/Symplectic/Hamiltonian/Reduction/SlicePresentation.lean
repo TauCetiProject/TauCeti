@@ -452,23 +452,26 @@ theorem mpullback_apply_eq_zero_of_mem_orbitTangent
       (hu : u ∈ (InfinitesimalAction.fundamental I G I' P).orbitTangent z) :
       SmoothBundleForm.eval₂ (SmoothForm.mpullback f hf σ) z u w = 0 := by
     obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ z).1 hu
-    have hconst : (fun y ↦ μ y ξ) ∘ f = fun _ ↦ c ξ := funext fun y ↦ by
-      simp only [Function.comp_apply, hμf]
-    rw [SmoothForm.eval₂_mpullback, InfinitesimalAction.fundamental_apply,
-      mfderiv_fundamentalVectorField_of_map_smul (hf.mdifferentiableAt (by simp))
-        ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) z).mdifferentiableAt
-          (by simp))
-        (hfG · z) ξ,
-      ← InfinitesimalAction.fundamental_apply (I := I) (G := G) (M := M), h.eval₂_apply,
-      ← mvfderiv_comp_apply z (h.mdifferentiableAt ξ (f z)) (hf.mdifferentiableAt (by simp)),
-      hconst, mvfderiv_const]
-    -- The zero continuous linear map vanishes on the tangent vector `w`.
-    rfl
-  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ← SmoothBundleForm.eval₂_apply]
-  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
-  · exact key _ _ hj
-  · rw [SmoothBundleForm.eval₂_swap, key _ _ hj, neg_zero]
+    have hfz : MDifferentiableAt I' J f z := hf.mdifferentiableAt (by simp)
+    -- `df` carries the fundamental vector field of `P` to that of `M`.
+    have hdf : mfderiv I' J f z (InfinitesimalAction.fundamental I G I' P ξ z) =
+        InfinitesimalAction.fundamental I G J M ξ (f z) := by
+      simpa only [InfinitesimalAction.fundamental_apply] using
+        mfderiv_fundamentalVectorField_of_map_smul hfz
+          ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) z).mdifferentiableAt
+            (by simp)) (hfG · z) ξ
+    -- `μ_ξ ∘ f` is constant on `P`, so its derivative vanishes.
+    have hconst : mvfderiv I' ((fun y ↦ μ y ξ) ∘ f) z = 0 := by
+      have : (fun y ↦ μ y ξ) ∘ f = fun _ ↦ c ξ := funext fun y ↦ by
+        simp only [Function.comp_apply, hμf]
+      rw [this, mvfderiv_const]
+    rw [SmoothForm.eval₂_mpullback, hdf, h.eval₂_apply,
+      ← mvfderiv_comp_apply z (h.mdifferentiableAt ξ (f z)) hfz, hconst]
+    simp
+  -- So the orbit tangent space lies in the null space of `f^* σ` at `z`.
+  exact SmoothTwoForm.apply_eq_zero_of_le_ker_bilinFormAt
+    (fun u hu ↦ SmoothForm.mem_ker_bilinFormAt_iff.2 fun w ↦ by
+      rw [← SmoothBundleForm.eval₂_apply, key u w hu]) v hj
 
 /-! ### The level form on the slice presentation of an equivariant map -/
 
