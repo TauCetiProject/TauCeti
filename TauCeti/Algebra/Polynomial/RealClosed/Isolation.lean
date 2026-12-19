@@ -37,6 +37,8 @@ with Propositions 2.39, 2.40 and 2.44 of Basu–Pollack–Roy
   `Polynomial.intervalSignVariations_eq_countP_of_separated`: **short intervals**: if `f` is
   squarefree and `2 |b - a|` is less than the distance between any two distinct roots of `f` in
   `R[i]`, then `V_{a,b}(f) ≤ 1`, and for `a ≤ b` it is the number of roots of `f` in `(a, b)`.
+* `TauCeti.exists_pos_forall_ne_le_sub_sq_add_sub_sq`: **uniform separation**: the distinct
+  points of a finite multiset in `R[i]` have squared distances bounded below by some `ε > 0`.
 * `Polynomial.exists_forall_intervalSignVariations_le_one`: **termination of Descartes'
   method**: for a squarefree `f` over an archimedean ordered field, every interval of some
   uniform subdivision of the segment between `a` and `b` into `2ᴺ` intervals has `V ≤ 1`.
@@ -48,7 +50,7 @@ and `V_{a,b}` are symmetric in `a, b`.
 ## Proofs
 
 For short intervals, the roots of `f` at `b` are removed by
-`Polynomial.intervalSignVariations_X_sub_C_mul_right`. Then the roots of `T` are the images
+`Polynomial.intervalSignVariations_X_sub_C_pow_mul_right`. Then the roots of `T` are the images
 of the roots of `f` under the Möbius map `z ↦ (z - a)/(b - z)`, and the roots outside the
 circumscribed discs go to the interior of the sector `B`
 (`TauCeti.notMem_circumscribedDiscs_iff`). Two points of the circumscribed discs are at distance
@@ -76,14 +78,13 @@ public section
 open TauCeti
 open scoped TauCeti.RealClosure
 
-namespace Polynomial
-
-section OrderedRing
+namespace TauCeti
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
-/-- The distinct points of a finite multiset in `R[i]` are uniformly separated. -/
-private theorem exists_pos_forall_ne_le (s : Multiset (QuadraticAlgebra R (-1) 0)) :
+/-- **Uniform separation.** The distinct points of a finite multiset in `R[i]` are uniformly
+separated: some `ε > 0` is at most the squared distance of any two distinct points. -/
+theorem exists_pos_forall_ne_le_sub_sq_add_sub_sq (s : Multiset (QuadraticAlgebra R (-1) 0)) :
     ∃ ε > 0, ∀ z ∈ s, ∀ w ∈ s, z ≠ w → ε ≤ (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 := by
   classical
   set d : QuadraticAlgebra R (-1) 0 × QuadraticAlgebra R (-1) 0 → R :=
@@ -101,7 +102,9 @@ private theorem exists_pos_forall_ne_le (s : Multiset (QuadraticAlgebra R (-1) 0
   · nlinarith [sq_nonneg (p.1.re - p.2.re), sq_nonneg (p.1.im - p.2.im)]
   · nlinarith [sq_nonneg (p.1.re - p.2.re), sq_nonneg (p.1.im - p.2.im)]
 
-end OrderedRing
+end TauCeti
+
+namespace Polynomial
 
 section OrderedField
 
@@ -168,22 +171,12 @@ private theorem intervalSignVariations_le_one_of_card_filter_le_one {f : R[X]} {
   · simp [intervalSignVariations_def]
   -- The roots at `b` are not seen by `V_{a,b}`: remove them.
   obtain ⟨g, hfg, hgb⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd f hf0 b
-  have hV (m : ℕ) :
-      intervalSignVariations ((X - C b) ^ m * g) a b = intervalSignVariations g a b := by
-    induction m with
-    | zero => simp
-    | succ m ih => rw [pow_succ', mul_assoc, intervalSignVariations_X_sub_C_mul_right, ih]
-  have hg0 : g ≠ 0 := by
-    rintro rfl
-    exact hf0 (by rw [hfg, mul_zero])
-  have hle : (g.map ι).roots ≤ (f.map ι).roots := by
-    rw [hfg, Polynomial.map_mul, roots_mul (by
-      rw [← Polynomial.map_mul, ← hfg]; exact Polynomial.map_ne_zero hf0)]
-    exact Multiset.le_add_left _ _
-  rw [hfg, hV]
+  have hle : (g.map ι).roots ≤ (f.map ι).roots :=
+    roots.le_of_dvd (Polynomial.map_ne_zero hf0) (Polynomial.map_dvd ι (Dvd.intro_left _ hfg.symm))
+  rw [hfg, intervalSignVariations_X_sub_C_pow_mul_right]
   have hroots := roots_map_homogSubst_natDegree_eq_map_div ι
     (IsAlgClosed.card_roots_map_eq_natDegree_of_injective g ι.injective) (a := a)
-    fun h ↦ hgb (dvd_iff_isRoot.2 (by rwa [mem_roots_map hg0, eval₂_at_apply, map_eq_zero] at h))
+    fun h ↦ hgb (dvd_iff_isRoot.2 ((isRoot_map_iff ι.injective).1 (isRoot_of_mem_roots h)))
   -- The other roots outside the discs go to the interior of the sector.
   have key : ((g.homogSubst g.natDegree !![b, a; 1, 1]).map ι).roots.countP (· ∉ sector) ≤ 1 := by
     rw [hroots, Multiset.countP_map]
@@ -242,8 +235,8 @@ theorem exists_forall_intervalSignVariations_le_one {K : Type*} [Field K] [Linea
   have hφ : StrictMono φ := ψ.monotone'.strictMono_of_injective φ.injective
   have hfφ : Squarefree (f.map φ) :=
     (PerfectField.separable_iff_squarefree.2 hf).map.squarefree
-  obtain ⟨ε, hε, hsep⟩ :=
-    exists_pos_forall_ne_le ((f.map φ).map (algebraMap ℝ (QuadraticAlgebra ℝ (-1) 0))).roots
+  obtain ⟨ε, hε, hsep⟩ := exists_pos_forall_ne_le_sub_sq_add_sub_sq
+    ((f.map φ).map (algebraMap ℝ (QuadraticAlgebra ℝ (-1) 0))).roots
   have hba : 0 < 4 * (φ b - φ a) ^ 2 :=
     mul_pos four_pos (sq_pos_of_ne_zero (sub_ne_zero.2 (hφ.injective.ne hab.symm)))
   obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one (div_pos hε hba) (show (1 / 4 : ℝ) < 1 by norm_num)
