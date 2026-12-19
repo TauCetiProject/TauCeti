@@ -85,7 +85,7 @@ private theorem continuous_variationOnFromTo_unitInterval {p : C(I, M)}
     rw [← unitInterval.univ_eq_Icc]
     exact ne_of_lt hfin
   have hcont : ContinuousOn (variationOnFromTo p (Icc (0 : I) 1) 0) (Icc (0 : I) 1) :=
-    BoundedVariationOn.continuousOn_variationOnFromTo_Icc hbv p.continuous.continuousOn (by simp)
+    BoundedVariationOn.continuousOn_variationOnFromTo_Icc hbv p.continuous.continuousOn
   have hcont' : ContinuousOn (variationOnFromTo p univ 0) univ := by
     simpa only [← unitInterval.univ_eq_Icc] using hcont
   simpa only [continuousOn_univ] using hcont'

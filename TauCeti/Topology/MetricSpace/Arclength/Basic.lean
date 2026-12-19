@@ -125,10 +125,11 @@ theorem continuousOn_variationOnFromTo_Icc {X : Type*} [PseudoEMetricSpace X]
     {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
     {γ : α → X} {a b : α}
     (hγ : BoundedVariationOn γ (Icc a b))
-    (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b) :
+    (hcont : ContinuousOn γ (Icc a b)) :
     ContinuousOn (variationOnFromTo γ (Icc a b) a) (Icc a b) :=
   fun t ht ↦
-    (hγ.continuousWithinAt_variationOnFromTo_iff (left_mem_Icc.mpr hab) ht).mpr (hcont t ht)
+    (hγ.continuousWithinAt_variationOnFromTo_iff (left_mem_Icc.mpr (ht.1.trans ht.2)) ht).mpr
+      (hcont t ht)
 
 /-- Cumulative variation maps the parameter interval of a continuous rectifiable curve onto its
 length interval. -/
@@ -140,7 +141,7 @@ theorem image_variationOnFromTo_Icc {X : Type*} [PseudoEMetricSpace X]
     variationOnFromTo γ (Icc a b) a '' Icc a b = Icc 0 (eVariationOn γ (Icc a b)).toReal := by
   have ha : a ∈ Icc a b := left_mem_Icc.mpr hab
   rw [ContinuousOn.image_Icc_of_monotoneOn hab
-      (continuousOn_variationOnFromTo_Icc hγ hcont hab)
+      (continuousOn_variationOnFromTo_Icc hγ hcont)
       (variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn ha),
     variationOnFromTo.self, variationOnFromTo.eq_of_le _ _ hab, inter_self]
 
@@ -183,7 +184,7 @@ theorem exists_arclength_factorization {α : Type*} [ConditionallyCompleteLinear
   let s := variationOnFromTo γ (Icc a b) a
   let L := (eVariationOn γ (Icc a b)).toReal
   have ha : a ∈ Icc a b := left_mem_Icc.mpr hab
-  have hs : ContinuousOn s (Icc a b) := hγ.continuousOn_variationOnFromTo_Icc hcont hab
+  have hs : ContinuousOn s (Icc a b) := hγ.continuousOn_variationOnFromTo_Icc hcont
   have hm : MonotoneOn s (Icc a b) :=
     variationOnFromTo.monotoneOn hγ.locallyBoundedVariationOn ha
   have himage : s '' Icc a b = Icc 0 L := hγ.image_variationOnFromTo_Icc hcont hab
