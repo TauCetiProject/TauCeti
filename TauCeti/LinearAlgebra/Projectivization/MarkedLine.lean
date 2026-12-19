@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Pi
@@ -126,8 +125,6 @@ a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
   marked points of a marked line.
 * `TauCeti.injective_markedPoints`: the marked points `[0 : 1]`, `[1 : 1]` and `[1 : 0]` of `ℙ¹`
   are pairwise distinct.
-* `TauCeti.mk_eq_mk_of_not_injective`: a linear map on `K²` which is not injective sends all
-  vectors at which it does not vanish to the same point.
 * `TauCeti.apply_ne_zero_pair_of_ne_zero`: a nonzero linear map on `K²` vanishes at no more than
   one of the three marked points.
 
@@ -542,21 +539,6 @@ theorem injective_markedPoints :
        have h₀ := congrFun ha 0
        have h₁ := congrFun ha 1
        simp_all)
-
-/-- **A non-injective linear map on `K²` has a single projective value.** If `A : K² → V` is not
-injective, its range has dimension at most one, so any two vectors at which `A` does not vanish
-are sent to the same point of `ℙ(V)`. -/
-theorem mk_eq_mk_of_not_injective {A : (Fin 2 → K) →ₗ[K] V} (hA : ¬Injective A)
-    {t t' : Fin 2 → K} (ht : A t ≠ 0) (ht' : A t' ≠ 0) : mk K (A t) ht = mk K (A t') ht' := by
-  -- By rank-nullity, the nonzero kernel leaves the range of dimension at most one.
-  have h := LinearMap.finrank_range_add_finrank_ker A
-  have hker : 0 < finrank K (LinearMap.ker A) :=
-    Nat.pos_of_ne_zero fun h ↦ hA (LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 h))
-  rw [finrank_fin_fun] at h
-  refine mk_eq_mk_of_mem_of_rank_le_one (S := LinearMap.range A) ?_
-    (LinearMap.mem_range_self A t) (LinearMap.mem_range_self A t') ht ht'
-  rw [← finrank_eq_rank]
-  exact_mod_cast (by omega : finrank K (LinearMap.range A) ≤ 1)
 
 /-- A nonzero linear map on `K²` vanishes at no more than one of the three marked points
 `[0 : 1]`, `[1 : 1]` and `[1 : 0]`, since any two of them span `K²`. -/

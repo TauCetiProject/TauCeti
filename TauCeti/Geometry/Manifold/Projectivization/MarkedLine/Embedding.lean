@@ -30,7 +30,7 @@ is the limit `[A t]` of the points `[A_i t]`.
 * If `B` is injective, this holds at all three marked points, and `[B] = [A]` because a marked line
   is determined by its marked points.
 * Otherwise the range of `B` is a line, so all nonzero values of `B` give the same point
-  (`TauCeti.mk_eq_mk_of_not_injective`), and `B ≠ 0` vanishes at most at one of the three
+  (`Projectivization.mk_eq_mk_of_not_injective`), and `B ≠ 0` vanishes at most at one of the three
   marked points, since any two of them span `𝕜²` (`TauCeti.apply_ne_zero_pair_of_ne_zero`). So two
   distinct marked points of `[A]` would agree, which they do not.
 
