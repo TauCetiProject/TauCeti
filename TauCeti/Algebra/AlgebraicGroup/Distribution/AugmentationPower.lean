@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.TensorProduct.Ideal
+public import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.RingTheory.HopfAlgebra.Convolution
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 
@@ -31,6 +33,10 @@ This is the estimate behind the order filtration of the algebra of distributions
 convolution of a distribution of order `n` with one of order `m` a distribution of order
 `n + m`.
 
+For a commutative Hopf algebra the antipode, the inversion of the group scheme, fixes the
+identity, so it maps each power of `I` into itself; this makes the antipode of the algebra of
+distributions preserve the order.
+
 ## Main results
 
 * `TauCeti.Bialgebra.map_comulAlgHom_augmentationIdeal_le`: the augmentation ideal is a coideal.
@@ -39,6 +45,8 @@ convolution of a distribution of order `n` with one of order `m` a distribution 
 * `TauCeti.Bialgebra.map_mkₐ_comul_eq_zero_of_mem_augmentationIdeal_pow`: the same estimate in
   quotient form: the comultiplication of an element of `I ^ (n + m + 1)` vanishes in
   `A ⧸ I ^ (n + 1) ⊗ A ⧸ I ^ (m + 1)`.
+* `TauCeti.HopfAlgebra.antipode_mem_augmentationIdeal_pow`: the antipode maps each power of the
+  augmentation ideal into itself.
 
 ## References
 
@@ -102,5 +110,24 @@ theorem map_mkₐ_comul_eq_zero_of_mem_augmentationIdeal_pow {n m : ℕ} {x : A}
   exact RingHom.mem_ker.1 h
 
 end Bialgebra
+
+namespace HopfAlgebra
+
+open TauCeti.Bialgebra
+
+variable {R A : Type*} [CommRing R] [CommRing A] [_root_.HopfAlgebra R A]
+
+/-- The antipode of a commutative Hopf algebra maps each power of the augmentation ideal into
+itself: inversion fixes the identity of the group scheme, hence each of its infinitesimal
+neighbourhoods. -/
+theorem antipode_mem_augmentationIdeal_pow {n : ℕ} {x : A}
+    (hx : x ∈ AugmentationIdeal R A ^ n) :
+    HopfAlgebraStruct.antipode R x ∈ AugmentationIdeal R A ^ n := by
+  have h : AugmentationIdeal R A ≤
+      (AugmentationIdeal R A).comap (_root_.HopfAlgebra.antipodeAlgHom R A) := fun y hy ↦ by
+    simpa [RingHom.mem_ker] using hy
+  exact Ideal.le_comap_pow _ n (Ideal.pow_right_mono h n hx)
+
+end HopfAlgebra
 
 end TauCeti
