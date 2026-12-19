@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Field.Rat
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
@@ -29,77 +28,39 @@ open scoped BigOperators
 theorem le_pow_two_pow_of_le_mul_prod_range (k : ℕ) (d : ℕ → ℕ)
     (n : ℕ) (hstep : ∀ m ≤ n, d m ≤ k * ∏ i ∈ Finset.range m, d i) :
     d n ≤ k ^ (2 ^ n) := by
-  have hprod : ∀ m ≤ n + 1, ∏ i ∈ Finset.range m, d i ≤ k ^ (2 ^ m - 1) := by
+  have hprod : ∀ m ≤ n, k * ∏ i ∈ Finset.range m, d i ≤ k ^ (2 ^ m) := by
     intro m hm
     induction m with
     | zero => simp
     | succ m ih =>
-      rw [Finset.prod_range_succ]
+      have ih := ih (by omega)
       calc
-        (∏ i ∈ Finset.range m, d i) * d m ≤
-            k ^ (2 ^ m - 1) * (k * k ^ (2 ^ m - 1)) := by
-          gcongr
-          · exact ih (by omega)
-          · exact (hstep m (by omega)).trans (Nat.mul_le_mul_left k (ih (by omega)))
-        _ = k ^ (2 ^ (m + 1) - 1) := by
-          rw [← pow_succ', ← pow_add, pow_succ]
-          congr 1
-          have hm : 1 ≤ 2 ^ m := one_le_pow₀ one_le_two
-          rw [Nat.sub_add_cancel hm, Nat.mul_two]
-          omega
-  calc
-    d n ≤ k * ∏ i ∈ Finset.range n, d i := hstep n le_rfl
-    _ ≤ k * k ^ (2 ^ n - 1) := Nat.mul_le_mul_left k (hprod n (by omega))
-    _ = k ^ (2 ^ n) := by
-      rw [← pow_succ']
-      congr 1
-      exact Nat.sub_add_cancel (one_le_pow₀ one_le_two)
+        k * ∏ i ∈ Finset.range (m + 1), d i = (k * ∏ i ∈ Finset.range m, d i) * d m := by
+          rw [Finset.prod_range_succ, mul_assoc]
+        _ ≤ k ^ (2 ^ m) * k ^ (2 ^ m) := Nat.mul_le_mul ih ((hstep m (by omega)).trans ih)
+        _ = k ^ (2 ^ (m + 1)) := by ring
+  exact (hstep n le_rfl).trans (hprod n le_rfl)
 
-/-- If, for every `m ≤ n`, the residual unit-fraction sum is at most `k / d m` and multiplying it
-by the product of the preceding denominators yields a positive integer, then
-`d n ≤ k ^ (2 ^ n)`. -/
+/-- If, for every `m ≤ n`, the residual unit-fraction sum `1 - ∑ i ∈ range m, 1 / d i` is at most
+`k / d m`, and multiplying it by the product `∏ i ∈ range m, d i` of the preceding denominators
+gives at least `1`, then `d n ≤ k ^ (2 ^ n)`. In the ordered unit-fraction setting, this product
+is a positive integer. -/
 theorem denominator_le_pow_two_pow_of_residual (k : ℕ) (d : ℕ → ℕ) (n : ℕ)
-    (hintegral : ∀ m ≤ n, ∃ t : ℕ, 0 < t ∧
-      ((∏ i ∈ Finset.range m, d i : ℕ) : ℚ) *
-          (1 - ∑ i ∈ Finset.range m, (1 : ℚ) / d i) = t)
+    (hlower : ∀ m ≤ n, (1 : ℚ) ≤
+      ((∏ i ∈ Finset.range m, d i : ℕ) : ℚ) * (1 - ∑ i ∈ Finset.range m, (1 : ℚ) / d i))
     (hupper : ∀ m ≤ n,
       1 - ∑ i ∈ Finset.range m, (1 : ℚ) / d i ≤ (k : ℚ) / d m) :
     d n ≤ k ^ (2 ^ n) := by
-  have hd : ∀ m ≤ n, 0 < d m := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | ind m ih =>
-      intro hm
-      obtain ⟨t, ht, htres⟩ := hintegral m hm
-      have hprodNat : 0 < ∏ i ∈ Finset.range m, d i := Nat.pos_of_ne_zero <|
-        Finset.prod_ne_zero_iff.2 fun i hi ↦ by
-          have hi_lt : i < m := Finset.mem_range.1 hi
-          exact (ih i hi_lt (hi_lt.le.trans hm)).ne'
-      have hprod : (0 : ℚ) < (∏ i ∈ Finset.range m, d i : ℕ) := by
-        exact_mod_cast hprodNat
-      have hres : (0 : ℚ) < 1 - ∑ i ∈ Finset.range m, (1 : ℚ) / d i := by
-        apply (mul_pos_iff_of_pos_left hprod).1
-        rw [htres]
-        exact_mod_cast ht
-      have hdiv : (0 : ℚ) < (k : ℚ) / d m := hres.trans_le (hupper m hm)
-      exact Nat.pos_of_ne_zero fun hzero ↦ by simp [hzero] at hdiv
-  apply le_pow_two_pow_of_le_mul_prod_range k d n
-  intro m hm
-  obtain ⟨t, ht, htres⟩ := hintegral m hm
-  have hprod : (0 : ℚ) ≤ (∏ i ∈ Finset.range m, d i : ℕ) := by
-    exact_mod_cast Nat.zero_le (∏ i ∈ Finset.range m, d i)
-  have hlower : (1 : ℚ) ≤
-      ((∏ i ∈ Finset.range m, d i : ℕ) : ℚ) *
-        (1 - ∑ i ∈ Finset.range m, (1 : ℚ) / d i) := by
-    rw [htres]
-    exact_mod_cast ht
-  have hbound : (1 : ℚ) ≤
-      ((∏ i ∈ Finset.range m, d i : ℕ) : ℚ) * ((k : ℚ) / d m) :=
-    hlower.trans (mul_le_mul_of_nonneg_left (hupper m hm) hprod)
-  have hdm : (0 : ℚ) < d m := by exact_mod_cast hd m hm
-  have hcast : (d m : ℚ) ≤ (k * ∏ i ∈ Finset.range m, d i : ℕ) := by
-    rw [← mul_div_assoc] at hbound
-    simpa [mul_comm] using (le_div_iff₀ hdm).mp hbound
-  exact_mod_cast hcast
+  refine le_pow_two_pow_of_le_mul_prod_range k d n fun m hm ↦ ?_
+  have hbound : (1 : ℚ) ≤ ((∏ i ∈ Finset.range m, d i : ℕ) : ℚ) * ((k : ℚ) / d m) :=
+    (hlower m hm).trans (mul_le_mul_of_nonneg_left (hupper m hm) (Nat.cast_nonneg _))
+  rcases (d m).eq_zero_or_pos with h0 | hdm
+  · simp only [h0, Nat.cast_zero, div_zero, mul_zero] at hbound
+    exact absurd hbound (not_le.2 zero_lt_one)
+  · have hdm' : (0 : ℚ) < d m := Nat.cast_pos.2 hdm
+    have hcast : (d m : ℚ) ≤ ((k * ∏ i ∈ Finset.range m, d i : ℕ) : ℚ) := by
+      rw [Nat.cast_mul, mul_comm]
+      rwa [mul_div_assoc', le_div_iff₀ hdm', one_mul] at hbound
+    exact_mod_cast hcast
 
 end TauCeti
