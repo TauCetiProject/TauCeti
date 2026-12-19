@@ -839,11 +839,9 @@ lemma map_tri_two_idx (p : TriPos) (g : Γ) :
   have hj2 : j = ⟨2, by omega⟩ := Fin.ext ((all_extNbr_isTri_iff s j h).1 hall)
   subst hj2; rw [hgrp]; exact ⟨q, hφ⟩
 
-/-- If `φ` sends `T₂(g).b` to `T₂(h).a` or `T₂(h).c`, then `φ(T₃(g).a)` lands in `T₁(h)` or
-`T₀(h)`, which connects to `T₂(h)` in two external steps via the other triangle in `{T₀, T₁}(h)`.
-Pulling that path back along `φ⁻¹` forces `T₃(g)` to exit via `.b` to `T₄(g)` (since `.a` is
-already used and `extNbr T₃.c = z₁` is not in a triangle), and then forces `T₄(g)` to have an
-external neighbour in `T₂`, contradicting that `T₄` only connects to `T₃`, `T₅`, and `z₂`. -/
+/-- No automorphism `φ` sends `T₃(g).a` to a vertex `tri i₁ p₁ (grpMap φ g)` such that a
+different position `p₁'` of `T_{i₁}(grpMap φ g)` has an external step to some
+`T_{i₀}(grpMap φ g)`, which in turn has an external step into `T₂(grpMap φ g)`. -/
 lemma false_of_map_tri_three_a_eq_of_extNbr_eq {g : Γ}
     {i₁ i₀ : Fin (6 + 3 * m)} {p₁ p₁' p₀ p₀' q₂ : TriPos}
     (hp₁ : p₁' ≠ p₁)
@@ -851,6 +849,9 @@ lemma false_of_map_tri_three_a_eq_of_extNbr_eq {g : Γ}
     (hext1 : extNbr s i₁ p₁' (grpMap φ g) = .tri i₀ p₀ (grpMap φ g))
     (hext0 : extNbr s i₀ p₀' (grpMap φ g) = .tri ⟨2, by omega⟩ q₂ (grpMap φ g)) :
     False := by
+  -- Pull the two-step path back along `φ⁻¹`: `T₃(g)` must exit via `.b` to `T₄(g)` (`.a` is
+  -- already used and `extNbr T₃.c = z₁` is not a triangle vertex), and then `T₄(g)` would need
+  -- an external neighbour in `T₂`, but `T₄` only connects to `T₃`, `T₅`, and `z₂`.
   obtain ⟨j, r, h, hφ'⟩ := map_tri_exists φ.symm i₁ p₁' (grpMap φ g)
   have ⟨hj, hh⟩ := map_tri_same_block φ.symm hφ'
     (show φ.symm (.tri i₁ p₁ (grpMap φ g)) = .tri ⟨3, by omega⟩ .a g by simp [← he1])
