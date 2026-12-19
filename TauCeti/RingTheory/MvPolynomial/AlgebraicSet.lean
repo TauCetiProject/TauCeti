@@ -16,6 +16,10 @@ An algebraic set is the common zero set of polynomials in the given
 coordinates. The coordinate map need not be injective. The ideal
 `coordVanishingIdeal` consists of the polynomials that vanish on the set.
 Algebraic sets are closed under intersections and polynomial preimages.
+The predicate `HasAlgebraicTranslates c` says that each two-sided translation
+pulls back algebraic sets to algebraic sets in the coordinates `c`. This property
+allows the minimal algebraic support argument to translate a minimal set.
+
 Over a domain, a polynomial path that meets an algebraic set at infinitely
 many times lies in that set.
 
@@ -129,6 +133,20 @@ theorem preimage (h : IsAlgebraicSet c S) {H κ : Type*} {d : H → κ → R} {f
   intro y hy
   rw [hei]
   exact hp _ hy
+
+end IsAlgebraicSet
+
+/-- Every two-sided translation has algebraic preimages of algebraic sets. -/
+def HasAlgebraicTranslates [Mul G] (c : G → ι → R) : Prop :=
+  ∀ (S : Set G), IsAlgebraicSet c S → ∀ (a b : G),
+    IsAlgebraicSet c ((fun x ↦ a * x * b) ⁻¹' S)
+
+/-- Test algebraicity of the preimage for each pair of translating elements. -/
+theorem hasAlgebraicTranslates_iff [Mul G] :
+    HasAlgebraicTranslates c ↔ ∀ (S : Set G), IsAlgebraicSet c S → ∀ (a b : G),
+      IsAlgebraicSet c ((fun x ↦ a * x * b) ⁻¹' S) := Iff.rfl
+
+namespace IsAlgebraicSet
 
 /-- The times at which a polynomial path belongs to an algebraic set are
 either finite or all times. No uniform bound on the degrees is necessary. -/
