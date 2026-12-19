@@ -117,9 +117,9 @@ variable {n : ℕ}
 
 /-- **The Green operator on `L¹` of the unit ball.** For `g` integrable on the unit ball, the
 function `(x, y) ↦ G(x, y) g(y)` is integrable on the square of the ball. -/
-theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+theorem integrable_ballGreenKernel_mul [Nonempty (Fin n)] {g : EuclideanSpace ℝ (Fin n) → ℝ}
     (hg : IntegrableOn g (ball 0 1)) :
-    Integrable (Function.uncurry fun x y => ballGreenKernel (n + 1) x y * g y)
+    Integrable (Function.uncurry fun x y => ballGreenKernel n x y * g y)
       ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) := by
   simpa only [rescaledBallGreenKernel_zero_one] using
     integrable_rescaledBallGreenKernel_mul (c := 0) (R := 1) hg
