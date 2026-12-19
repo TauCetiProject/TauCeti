@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Zeros
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Kac's counting formula
@@ -72,8 +73,7 @@ private theorem finite_and_exists_pos_forall_mem_ball (hT : IsCompact T) (hFc : 
   have hinv (t : E) (htT : t ∈ T) (ht : F t = u) : (fderiv ℝ F t).IsInvertible := by
     obtain ⟨hint, -, hdet⟩ := hreg t htT ht
     -- A solution is an interior point of the compact set `T`, so the space is finite-dimensional.
-    have := hT.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hint)
-    have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+    have := FiniteDimensional.of_isCompact_of_nonempty_interior ℝ hT ⟨t, hint⟩
     exact ⟨_, (fderiv ℝ F t).coe_toContinuousLinearEquivOfDetNeZero hdet⟩
   have hfin : (T ∩ F ⁻¹' {u}).Finite :=
     hT.finite_inter_preimage_of_isInvertible_fderiv hFc fun t ht ↦ hinv t ht.1 ht.2
