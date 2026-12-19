@@ -10,6 +10,7 @@ public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.IdentDistrib.Dual
 public import TauCeti.Probability.IndependentSeries.PartialSum
+import TauCeti.Probability.Independence.Sign
 
 /-!
 # Reflected limits of independent symmetric series
@@ -41,21 +42,15 @@ namespace TauCeti.Probability
 
 private theorem scalar_reflected_limit_law {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {Z : ℕ → Ω → ℝ}
-    (hZ : ∀ i, AEMeasurable (Z i) μ) (hi : iIndepFun Z μ)
+    (hi : iIndepFun Z μ)
     (hs : ∀ i, IdentDistrib (fun ω ↦ -Z i ω) (Z i) μ μ)
     {S : Ω → ℝ} (hS : AEMeasurable S μ)
     (hc : TendstoInMeasure μ (partialSum Z) atTop S) (n : ℕ) :
     IdentDistrib (fun ω ↦ S ω - 2 * partialSum Z n ω) S μ μ := by
   have := hi.isProbabilityMeasure
   let Y (i : ℕ) (ω : Ω) := if i < n then -Z i ω else Z i ω
-  have hYi (i : ℕ) : IdentDistrib (Y i) (Z i) μ μ := by
-    dsimp only [Y]
-    split_ifs
-    · exact hs i
-    · exact .refl (hZ i)
-  have hY : iIndepFun Y μ := hi.comp (fun i x ↦ if i < n then -x else x) fun i ↦ by
-    split_ifs <;> fun_prop
-  have hid := IdentDistrib.pi hYi hY hi
+  have hid : IdentDistrib (fun ω i ↦ Y i ω) (fun ω i ↦ Z i ω) μ μ :=
+    hi.identDistrib_pi_neg_ite hs (fun i ↦ i < n)
   have hsum (k : ℕ) : IdentDistrib
       (fun ω ↦ partialSum Z (n + k) ω - 2 * partialSum Z n ω)
       (partialSum Z (n + k)) μ μ := by
@@ -105,7 +100,6 @@ theorem ProbabilityTheory.iIndepFun.reflected_limit_law {Ω E : Type*} [Measurab
     |>.identDistrib_of_dual hS ?_
   intro L
   have hid := TauCeti.Probability.scalar_reflected_limit_law
-    (fun i ↦ L.measurable.comp_aemeasurable (hZ i).aemeasurable)
     (hi.comp (fun _ ↦ L) (fun _ ↦ L.measurable))
     (fun i ↦ by simpa only [Function.comp_def, map_neg] using (hs i).comp L.measurable)
     (L.measurable.comp_aemeasurable hS.aemeasurable)
