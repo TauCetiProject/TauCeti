@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.Gibbs
+public import TauCeti.Probability.PointProcess.Finite.Gibbs.Basic
 
 /-!
 # The Widom–Rowlinson energy
