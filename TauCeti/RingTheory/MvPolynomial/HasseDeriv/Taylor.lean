@@ -25,12 +25,15 @@ Taylor forms of `P`: the Taylor form of order `s`, `MvPolynomial.taylorForm P s`
 degree `s` in the direction `v` whose coefficients `∂^d P` are polynomials in the point `x` of
 degree at most `deg P - s`. At a point `p` and a direction `v` it is the coefficient of `t ^ s` in
 the restriction `P(p + t v)` of `P` to the line through `p` in the direction `v`, so this
-restriction vanishes exactly when all Taylor forms vanish at `(p, v)`. The forms of order `0`, `1`
-and `2` are `P`, the differential `∑ᵢ ∂ᵢP vᵢ` and half the Hessian form `∑ₐ,ᵦ vₐ ∂ₐ∂ᵦP vᵦ`; in
-general `(s + 1)` times the form of order `s + 1` is `∑ᵢ vᵢ` times the form of order `s` of
-`∂ᵢP`, by Euler's identity. These forms describe the lines contained in a hypersurface: in Guth's
-and Katz's work on lines in zero sets of polynomials in three variables, a line through `p` in the
-direction `v` lies in `Z(P)` exactly when all Taylor forms vanish at `(p, v)`.
+restriction vanishes exactly when all Taylor forms vanish at `(p, v)`. The form of order `0` is
+`P`, the form of order `1` is the differential `∑ᵢ ∂ᵢP vᵢ`, and twice the form of order `2` is
+the Hessian form `∑ₐ,ᵦ vₐ ∂ₐ∂ᵦP vᵦ`; in general `(s + 1)` times the form of order `s + 1` is
+`∑ᵢ vᵢ` times the form of order `s` of `∂ᵢP`, by Euler's identity. These forms describe the lines
+contained in a hypersurface: in Guth's and Katz's work on lines in zero sets of polynomials in
+three variables, over an infinite field a line through `p` in the direction `v` lies in `Z(P)`
+exactly when all Taylor forms vanish at `(p, v)`; this follows from
+`MvPolynomial.line_subset_zeroLocus_iff` together with
+`MvPolynomial.aeval_C_add_C_mul_X_eq_zero_iff_forall_taylorForm`.
 
 ## Main results
 
@@ -46,6 +49,8 @@ direction `v` lies in `Z(P)` exactly when all Taylor forms vanish at `(p, v)`.
 * `MvPolynomial.coeff_taylorForm`, `MvPolynomial.totalDegree_coeff_taylorForm_le`: the
   coefficients of the Taylor form of order `s` are the Hasse derivatives `∂^d P` with `|d| = s`,
   of total degree at most `deg P - s`; and `MvPolynomial.taylorForm_eq_zero_of_totalDegree_lt`.
+* `MvPolynomial.taylorForm_zero_left`, `MvPolynomial.taylorForm_add`,
+  `MvPolynomial.taylorForm_smul`: the Taylor form of a fixed order is linear in `P`.
 * `MvPolynomial.taylorForm_zero`, `MvPolynomial.taylorForm_one`,
   `MvPolynomial.two_smul_taylorForm_two`, `MvPolynomial.succ_smul_taylorForm_succ`: the forms of
   order `0`, `1` and `2`, and the recursion through partial derivatives.
@@ -154,9 +159,30 @@ theorem taylorForm_def (P : MvPolynomial σ R) (s : ℕ) :
 
 /-- The coefficient of `v ^ d` in the Taylor form of order `s` is the Hasse derivative `∂^d P`
 when `|d| = s`, and `0` otherwise. -/
+@[simp]
 theorem coeff_taylorForm (P : MvPolynomial σ R) (s : ℕ) (d : σ →₀ ℕ) :
     (taylorForm P s).coeff d = if d.degree = s then hasseDeriv d P else 0 := by
   rw [taylorForm_def, coeff_homogeneousComponent, coeff_taylor_X_map_C]
+
+/-- The Taylor forms of the zero polynomial vanish. -/
+@[simp]
+theorem taylorForm_zero_left (s : ℕ) : taylorForm (0 : MvPolynomial σ R) s = 0 := by
+  ext1 d
+  simp
+
+/-- The Taylor form of a fixed order is additive in the polynomial. -/
+@[simp]
+theorem taylorForm_add (P Q : MvPolynomial σ R) (s : ℕ) :
+    taylorForm (P + Q) s = taylorForm P s + taylorForm Q s := by
+  ext1 d
+  by_cases h : d.degree = s <;> simp [h]
+
+/-- The Taylor form of a fixed order commutes with scalar multiplication of the polynomial. -/
+@[simp]
+theorem taylorForm_smul (r : R) (P : MvPolynomial σ R) (s : ℕ) :
+    taylorForm (r • P) s = r • taylorForm P s := by
+  ext1 d
+  by_cases h : d.degree = s <;> simp [h]
 
 /-- The Taylor form of order `s` is homogeneous of degree `s` in the direction. -/
 theorem isHomogeneous_taylorForm (P : MvPolynomial σ R) (s : ℕ) :
@@ -212,10 +238,11 @@ homogeneous component of degree `s` of the Taylor shift of `P` at `p`. -/
 @[simp]
 theorem map_eval_taylorForm (P : MvPolynomial σ R) (s : ℕ) (p : σ → R) :
     map (eval p) (taylorForm P s) = homogeneousComponent s (taylor p P) := by
-  have h : (eval p).comp (C : R →+* MvPolynomial σ R) = RingHom.id R := by
-    ext r
-    simp
-  simp [taylorForm_def, map_homogeneousComponent, map_map, h, map_id]
+  ext1 d
+  rw [coeff_map, taylorForm_def, coeff_homogeneousComponent, coeff_homogeneousComponent]
+  split_ifs
+  · exact eval_coeff_taylor_map_C P p d
+  · exact map_zero _
 
 /-- The Taylor form of order `s` at a point `p` and a direction `v` is the coefficient of `t ^ s`
 in the restriction `P(p + t v)` of `P` to the line through `p` in the direction `v`. -/
