@@ -38,7 +38,8 @@ If a perturbed unit `u + D` is a unit and `θ = ‖u⁻¹ * D‖ < 1`, then the 
 satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the same bound on the
 displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
 `NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
-near `1`). Summability of geometric series
+near `1`). For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles the norm
+(`Units.norm_mul_inv_le_two_mul`). Summability of geometric series
 ensures that `u + D` is a unit under this relative smallness condition.
 
 The perturbation factorization is adapted from [Axiom Math's `AreaLaw2D`](https://github.com/AxiomMath/AreaLaw2D/blob/7768136b2e90d736e5de25a6d857b2ea4fdea7b2/AreaLawForMathlib/Analysis/Normed/Ring/NeumannInverse.lean#L45-L86), credited there to the TNLean contributors and LionSR/QICLean.
@@ -144,6 +145,17 @@ theorem norm_units_inv_sub_one_lt_one (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹
   refine (norm_units_inv_sub_one_le u (hu.trans (by norm_num))).trans_lt ?_
   rw [div_lt_one (by linarith)]
   linarith
+
+/-- Multiplication on the right by the inverse of a unit within distance
+`1 / 2` of `1` at most doubles the norm, even when `‖1‖ ≠ 1`. -/
+theorem _root_.Units.norm_mul_inv_le_two_mul (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹) (x : R) :
+    ‖x * (↑u⁻¹ : R)‖ ≤ 2 * ‖x‖ := by
+  have h := norm_units_inv_sub_one_lt_one u hu
+  rw [two_mul]
+  refine (norm_le_norm_sub_add _ x).trans (add_le_add ?_ le_rfl)
+  rw [← mul_sub_one]
+  exact (_root_.norm_mul_le x ((↑u⁻¹ : R) - 1)).trans
+    (mul_le_of_le_one_right (norm_nonneg x) h.le)
 
 end
 
