@@ -27,6 +27,8 @@ of a unique section.
   immersion is determined by its ideal sheaf;
 * `AlgebraicGeometry.Scheme.Hom.ker_eq_ker_iff_of_comp_eq_id`: two sections of a separated
   morphism are equal exactly when their ideal sheaves are;
+* `AlgebraicGeometry.Scheme.Hom.isIso_ker_subschemeι_comp_of_isIso`: if a closed immersion
+  `i : Y ⟶ X` followed by `f : X ⟶ S` is an isomorphism, so is `V(ker i) ⟶ X ⟶ S`;
 * `AlgebraicGeometry.Scheme.IdealSheafData.sectionOfIsIso`: the section cut out by an ideal sheaf
   whose closed subscheme maps isomorphically to `S`, characterised by
   `AlgebraicGeometry.Scheme.IdealSheafData.eq_sectionOfIsIso_iff`;
@@ -69,13 +71,19 @@ theorem ker_eq_ker_iff_of_comp_eq_id (s t : S ⟶ X) {f : X ⟶ S} [IsSeparated 
   have := s.isClosedImmersion_of_comp_eq_id hs
   exact ⟨fun h ↦ (s.ker_le_ker_iff_of_comp_eq_id t hs ht).mp h.le, congrArg _⟩
 
+/-- If a closed immersion `i : Y ⟶ X` followed by `f : X ⟶ S` is an isomorphism, then so is the
+closed subscheme cut out by `i` followed by `f`. -/
+theorem isIso_ker_subschemeι_comp_of_isIso {Y : Scheme.{u}} (i : Y ⟶ X) {f : X ⟶ S}
+    [IsClosedImmersion i] (h : IsIso (i ≫ f)) : IsIso (i.ker.subschemeι ≫ f) := by
+  have : IsIso (i.toImage ≫ i.ker.subschemeι ≫ f) := by
+    rwa [← Category.assoc, ← imageι, i.toImage_imageι]
+  exact IsIso.of_isIso_comp_left i.toImage _
+
 /-- The closed subscheme cut out by a closed-immersion section `s` of `f : X ⟶ S` maps
 isomorphically to `S`. -/
 theorem isIso_ker_subschemeι_comp (s : S ⟶ X) {f : X ⟶ S} [IsClosedImmersion s] (hs : s ≫ f = 𝟙 S) :
-    IsIso (s.ker.subschemeι ≫ f) := by
-  rw [IsIso.eq_inv_of_hom_inv_id (f := s.toImage) (g := s.ker.subschemeι ≫ f)
-    (by rw [← Category.assoc, Scheme.Hom.toImage_imageι, hs])]
-  infer_instance
+    IsIso (s.ker.subschemeι ≫ f) :=
+  s.isIso_ker_subschemeι_comp_of_isIso (by rw [hs]; infer_instance)
 
 end Scheme.Hom
 
