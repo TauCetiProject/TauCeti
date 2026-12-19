@@ -75,13 +75,11 @@ theorem exists_le_influence_of_totalInfluence {f : (ι → ZMod 2) → ℝ}
   have hs : 3 / r * (1 / 3 : ℝ) ^ r ≤ Real.sqrt (influence i f) := by
     have hc := h.trans (mul_le_mul_of_nonneg_left hb (by positivity))
     rw [← mul_assoc _ _ (influence i f), mul_le_mul_iff_left₀ hi] at hc
-    dsimp [r] at *
+    dsimp only [r] at hc ⊢
     field_simp at hc ⊢
-    linarith
+    linarith only [hc]
   have hp : ((1 / 3 : ℝ) ^ r) ^ 2 = (9 : ℝ) ^ (-r) := by
-    rw [← Real.rpow_mul_natCast (by norm_num), mul_comm r,
-      Real.rpow_natCast_mul (by norm_num), Real.rpow_neg (by norm_num),
-      ← Real.inv_rpow (by norm_num)]
+    rw [Real.rpow_pow_comm (by norm_num), Real.rpow_neg_eq_inv_rpow]
     norm_num
   have hs' := pow_le_pow_left₀ (by positivity) hs 2
   rw [mul_pow, div_pow, hp, Real.sq_sqrt hi.le] at hs'
