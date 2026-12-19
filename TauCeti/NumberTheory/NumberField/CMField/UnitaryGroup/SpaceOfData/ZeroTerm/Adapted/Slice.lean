@@ -92,7 +92,7 @@ theorem eq_comp_tsumCLM_rationalSlices :
   apply ContinuousLinearMap.ext
   intro f
   let u := (D.isMixedLaw_slice W μ hθ hθ₀).rationalSlices W h₄ h₇ f
-  change θ f = θ₀ (∑' ξ, u ξ)
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, lp.tsumCLM_apply]
   rw [θ₀.map_tsum u.property.summable_of_one]
   simpa only [u, IsMixedLaw.rationalSlices_apply] using
     (D.hasSum_apply_slice_rationalVectors W μ hθ h₄ h₇ hθ₀ f).tsum_eq.symm
