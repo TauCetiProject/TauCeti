@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.ModularForms.Discriminant
@@ -78,8 +77,7 @@ theorem isVectorValuedForm_zero {n : ℕ}
   semisimple_T := hsemi
   holo _ := mdifferentiable_const
   slash_eq gamma _ := by
-    rw [show (fun _ : ℍ ↦ (0 : ℂ)) = 0 by rfl]
-    rw [SlashAction.zero_slash]
+    rw [← Pi.zero_def, SlashAction.zero_slash]
     funext tau
     simp [Matrix.mulVec]
   growth gamma _ := ⟨0, by
@@ -120,12 +118,9 @@ theorem IsVectorValuedForm.smul {n : ℕ}
     IsVectorValuedForm rho k (fun tau j ↦ c • F tau j) where
   neg_one := hF.neg_one
   semisimple_T := hF.semisimple_T
-  holo j := by
-    change MDiff (c • fun tau ↦ F tau j)
-    exact (hF.holo j).const_smul c
+  holo j := (hF.holo j).const_smul c
   slash_eq gamma j := by
-    rw [show (fun tau ↦ c • F tau j) = c • (fun tau ↦ F tau j) by rfl,
-      ModularForm.SL_smul_slash, hF.slash_eq]
+    rw [← Pi.smul_def, ModularForm.SL_smul_slash, hF.slash_eq]
     funext tau
     exact congrFun (Matrix.mulVec_smul (rho gamma) c (F tau)).symm j
   growth gamma j := by
@@ -139,6 +134,24 @@ theorem IsVectorValuedForm.smul {n : ℕ}
 abbrev vectorComponent {n : ℕ} (F : ℍ → Fin n → ℂ) (j : Fin n) : ℍ → ℂ :=
   fun tau ↦ F tau j
 
+/-- Every component of the zero vector-valued function is the zero function. -/
+theorem vectorComponent_zero {n : ℕ} (j : Fin n) :
+    vectorComponent (0 : ℍ → Fin n → ℂ) j = 0 := rfl
+
+/-- Components of a pointwise sum are the sums of the components. -/
+theorem vectorComponent_add {n : ℕ} (F G : ℍ → Fin n → ℂ) (j : Fin n) :
+    vectorComponent (fun tau i ↦ F tau i + G tau i) j =
+      vectorComponent F j + vectorComponent G j := rfl
+
+/-- Components of a pointwise scalar multiple are the scalar multiples of the components. -/
+theorem vectorComponent_smul {n : ℕ} (c : ℂ) (F : ℍ → Fin n → ℂ) (j : Fin n) :
+    vectorComponent (fun tau i ↦ c • F tau i) j = c • vectorComponent F j := rfl
+
+/-- The single component of a one-dimensional carrier built from a scalar function is that
+scalar function. -/
+theorem vectorComponent_fin_one_const (f : ℍ → ℂ) (j : Fin 1) :
+    vectorComponent (fun tau (_ : Fin 1) ↦ f tau) j = f := rfl
+
 /-! ## Native rational cuspidal expansions -/
 
 /-- Coefficients after replacing the parameter `t` by `t ^ r`: old coefficients occur at
@@ -146,9 +159,16 @@ indices divisible by `r`, and zeroes are inserted elsewhere. -/
 def zeroInsert {K : Type*} [Zero K] (r : ℕ) (a : ℕ → K) (m : ℕ) : K :=
   if r ∣ m then a (m / r) else 0
 
+theorem zeroInsert_of_dvd {K : Type*} [Zero K] {r m : ℕ} (a : ℕ → K) (h : r ∣ m) :
+    zeroInsert r a m = a (m / r) := by simp [zeroInsert, h]
+
+@[simp]
+theorem zeroInsert_of_not_dvd {K : Type*} [Zero K] {r m : ℕ} (a : ℕ → K) (h : ¬ r ∣ m) :
+    zeroInsert r a m = 0 := by simp [zeroInsert, h]
+
 @[simp]
 theorem zeroInsert_zero {K : Type*} [Zero K] (r : ℕ) (a : ℕ → K) :
-    zeroInsert r a 0 = a (0 / r) := by
+    zeroInsert r a 0 = a 0 := by
   simp [zeroInsert]
 
 @[simp]
@@ -179,16 +199,16 @@ theorem hasCuspidalExpansionOver_zero {K : Type*} [Field K] {n : ℕ} (iota : K 
     HasCuspidalExpansionOver iota (0 : ℍ → Fin n → ℂ) 1 0 where
   period_pos := one_pos
   periodic _ := fun _ ↦ rfl
-  bounded _ := by
-    change IsBoundedAtImInfty (0 : ℍ → ℂ)
+  bounded j := by
+    rw [vectorComponent_zero j]
     exact zero_form_isBoundedAtImInfty
-  analytic _ := by
-    change AnalyticAt ℂ (cuspFunction 1 (0 : ℍ → ℂ)) 0
+  analytic j := by
+    rw [vectorComponent_zero j, Nat.cast_one]
     exact analyticAt_cuspFunction_zero one_pos (fun _ ↦ rfl) mdifferentiable_const
       zero_form_isBoundedAtImInfty
   coeff_zero _ := rfl
-  coeff_eq _ m := by
-    change (qExpansion 1 (0 : ℍ → ℂ)).coeff m = iota 0
+  coeff_eq j m := by
+    rw [vectorComponent_zero j, Nat.cast_one]
     simp [qExpansion_zero]
 
 /-- For fixed `F` and period, rational cuspidal coefficients are unique. -/
@@ -227,7 +247,9 @@ theorem HasCuspidalExpansionOver.nat_mul {K : Type*} [Field K] {n : ℕ}
       (show (h : ℝ) ≠ 0 by exact_mod_cast ha.period_pos.ne') hr
       (ha.periodic j) (ha.analytic j)]
     rw [PowerSeries.coeff_expand]
-    by_cases hm : r ∣ m <;> simp [zeroInsert, hm, ha.coeff_eq]
+    by_cases hm : r ∣ m
+    · simp [zeroInsert_of_dvd _ hm, hm, ha.coeff_eq]
+    · simp [hm]
 
 /-- Two expansions at the same period add coefficientwise over `K`. -/
 theorem HasCuspidalExpansionOver.add {K : Type*} [Field K] {n : ℕ}
@@ -240,14 +262,12 @@ theorem HasCuspidalExpansionOver.add {K : Type*} [Field K] {n : ℕ}
   periodic j := (ha.periodic j).add (hb.periodic j)
   bounded j := (ha.bounded j).add (hb.bounded j)
   analytic j := by
-    rw [show vectorComponent (fun tau j ↦ F tau j + G tau j) j =
-      vectorComponent F j + vectorComponent G j by rfl,
+    rw [vectorComponent_add F G j,
       cuspFunction_add (ha.analytic j).continuousAt (hb.analytic j).continuousAt]
     exact (ha.analytic j).add (hb.analytic j)
   coeff_zero j := by simp [ha.coeff_zero, hb.coeff_zero]
   coeff_eq j m := by
-    rw [show vectorComponent (fun tau j ↦ F tau j + G tau j) j =
-      vectorComponent F j + vectorComponent G j by rfl,
+    rw [vectorComponent_add F G j,
       qExpansion_add (ha.analytic j) (hb.analytic j)]
     simp [ha.coeff_eq, hb.coeff_eq]
 
@@ -261,14 +281,12 @@ theorem HasCuspidalExpansionOver.smul {K : Type*} [Field K] {n : ℕ}
   periodic j := (ha.periodic j).smul (iota c)
   bounded j := (ha.bounded j).const_smul_left (iota c)
   analytic j := by
-    rw [show vectorComponent (fun tau j ↦ iota c • F tau j) j =
-      (iota c) • vectorComponent F j by rfl,
+    rw [vectorComponent_smul (iota c) F j,
       cuspFunction_smul (ha.analytic j).continuousAt]
     exact (ha.analytic j).const_smul
   coeff_zero j := by simp [ha.coeff_zero]
   coeff_eq j m := by
-    rw [show vectorComponent (fun tau j ↦ iota c • F tau j) j =
-      (iota c) • vectorComponent F j by rfl, qExpansion_smul (ha.analytic j)]
+    rw [vectorComponent_smul (iota c) F j, qExpansion_smul (ha.analytic j)]
     simp [ha.coeff_eq]
 
 /-- Coefficients may be transported along a field embedding when the complex embeddings are
@@ -284,8 +302,7 @@ theorem HasCuspidalExpansionOver.map {K L : Type*} [Field K] [Field L] {n : ℕ}
   analytic := ha.analytic
   coeff_zero j := by simp [ha.coeff_zero]
   coeff_eq j m := by
-    rw [ha.coeff_eq, ← hcompat]
-    rfl
+    rw [ha.coeff_eq, ← hcompat, RingHom.comp_apply]
 
 /-- Expansions with different positive integral periods add after both are moved to their least
 common multiple. -/
@@ -364,6 +381,7 @@ def rationalCuspidalFormSubmodule {K : Type*} [Field K] {n : ℕ}
         rw [hsmul]
         exact ⟨hF.smul (iota c), h, fun j m ↦ c * a j m, ha.smul c⟩ }
 
+@[simp]
 theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] {n : ℕ}
     (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ)
     (hneg : rho (-1) = 1)
@@ -372,10 +390,7 @@ theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] {n : ℕ}
     (F : ℍ → Fin n → ℂ) :
     letI : Algebra K ℂ := iota.toAlgebra
     F ∈ rationalCuspidalFormSubmodule rho iota k hneg hsemi ↔
-      IsRationalCuspidalVectorForm rho iota k F := by
-  dsimp [rationalCuspidalFormSubmodule]
-  change IsRationalCuspidalVectorForm rho iota k F ↔ _
-  rfl
+      IsRationalCuspidalVectorForm rho iota k F := Iff.rfl
 
 /-! ## Vanishing at every cusp and native cusp forms -/
 
@@ -401,23 +416,13 @@ theorem HasCuspidalExpansionOver.slash_isZeroAtImInfty {K : Type*} [Field K] {n 
     (hF : IsVectorValuedForm rho k F) (gamma : SL(2, ℤ)) (j : Fin n) :
     IsZeroAtImInfty ((vectorComponent F j) ∣[k] gamma) := by
   rw [hF.slash_eq gamma j]
-  change Tendsto (fun tau ↦ ∑ x, rho gamma j x * F tau x) atImInfty (𝓝 0)
-  have hsum : ∀ s : Finset (Fin n),
-      Tendsto (fun tau ↦ ∑ x ∈ s, rho gamma j x * F tau x) atImInfty (𝓝 0) := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | @insert x s hx ih =>
-      simp only [Finset.sum_insert hx]
-      have hx' : Tendsto (fun tau : ℍ ↦ rho gamma j x * F tau x) atImInfty
-          (𝓝 (rho gamma j x * 0)) :=
-        tendsto_const_nhds.mul (ha.isZeroAtImInfty hF.holo x)
-      simpa using hx'.add ih
-  simpa using hsum Finset.univ
+  simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Matrix.mulVec, dotProduct, vectorComponent] using
+    tendsto_finsetSum Finset.univ fun x _ ↦
+      (ha.isZeroAtImInfty hF.holo x).const_mul (rho gamma j x)
 
 /-- If a principal congruence subgroup is independently supplied inside the kernel of `rho`,
 then each coordinate is a genuine native cusp form for that subgroup. -/
-@[expose] def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
+def coordinateCuspForm {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
     {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → ℕ → K}
     (ha : HasCuspidalExpansionOver iota F h a)
@@ -427,7 +432,8 @@ then each coordinate is a genuine native cusp form for that subgroup. -/
   toFun := vectorComponent F j
   slash_action_eq' gamma hgamma := by
     obtain ⟨gamma, hgamma, rfl⟩ := hgamma
-    change (fun tau ↦ F tau j) ∣[k] gamma = fun tau ↦ F tau j
+    -- `vectorComponent F j` is the scalar component; the subgroup coercion is definitional.
+    change (vectorComponent F j) ∣[k] gamma = vectorComponent F j
     rw [hF.slash_eq gamma j, hkernel gamma hgamma]
     simp
   holo' := hF.holo j
@@ -445,7 +451,7 @@ theorem coordinateCuspForm_apply {K : Type*} [Field K] {n : ℕ}
     (hF : IsVectorValuedForm rho k F) (N : ℕ) [NeZero N]
     (hkernel : ∀ gamma ∈ CongruenceSubgroup.Gamma N, rho gamma = 1)
     (j : Fin n) (tau : ℍ) :
-    coordinateCuspForm ha hF N hkernel j tau = F tau j := rfl
+    coordinateCuspForm ha hF N hkernel j tau = F tau j := (rfl)
 
 /-- The bundled coordinate cusp form retains the supplied `K`-coefficient sequence. -/
 theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
@@ -494,8 +500,7 @@ theorem not_exists_hasCuspidalExpansionOver_E4 {K : Type*} [Field K]
     ¬ ∃ a, HasCuspidalExpansionOver iota
       (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) 1 a := by
   apply not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne iota _ 1 0
-  rw [show vectorComponent (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) 0 =
-    (ModularForm.E₄ : ℍ → ℂ) by rfl]
+  rw [vectorComponent_fin_one_const (ModularForm.E₄ : ℍ → ℂ) 0]
   norm_num only [Nat.cast_one]
   have h0 : (qExpansion (1 : ℝ) (ModularForm.E₄ : ℍ → ℂ)).coeff 0 = 1 := by
     simpa using EisensteinSeries.E_qExpansion_coeff_zero (by norm_num) ⟨2, rfl⟩
@@ -509,9 +514,8 @@ theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field 
     ¬ ∃ a, HasCuspidalExpansionOver iota
       (fun tau (_ : Fin 1) ↦ (ModularForm.discriminant tau)⁻¹) h a := by
   apply not_exists_hasCuspidalExpansionOver_of_not_bounded iota _ h 0
-  rw [show vectorComponent
-    (fun tau (_ : Fin 1) ↦ (ModularForm.discriminant tau)⁻¹) 0 =
-      (ModularForm.discriminant⁻¹ : ℍ → ℂ) by rfl]
+  rw [vectorComponent_fin_one_const (fun tau ↦ (ModularForm.discriminant tau)⁻¹) 0,
+    ← Pi.inv_def]
   intro hbdd
   have hzero : Tendsto (ModularForm.discriminant * ModularForm.discriminant⁻¹)
       atImInfty (𝓝 0) := ModularForm.discriminant_isZeroAtImInfty.mul_boundedAtFilter hbdd
@@ -532,9 +536,8 @@ theorem not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant :
     simpa only [CuspForm.coe_discriminant] using
       ModularFormClass.analyticAt_cuspFunction_zero
         CuspForm.discriminant one_pos one_mem_strictPeriods_SL
-  rw [show vectorComponent
-    (fun tau (_ : Fin 1) ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 0 =
-      (Real.sqrt 2 : ℂ) • (ModularForm.discriminant : ℍ → ℂ) by rfl]
+  rw [vectorComponent_fin_one_const
+    (fun tau ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 0, ← Pi.smul_def]
   norm_num only [Nat.cast_one]
   rw [qExpansion_smul hDelta]
   simp only [PowerSeries.coeff_smul, smul_eq_mul,
@@ -564,15 +567,13 @@ theorem hasCuspidalExpansionOver_discriminant :
       discriminantRationalCoefficients where
   period_pos := one_pos
   periodic j := by
-    rw [show vectorComponent (fun tau (_ : Fin 1) ↦ ModularForm.discriminant tau) j =
-      (ModularForm.discriminant : ℍ → ℂ) by rfl]
+    rw [vectorComponent_fin_one_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
     exact SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
       one_mem_strictPeriods_SL
   bounded _ := ModularForm.discriminant_isZeroAtImInfty.isBoundedAtImInfty
   analytic j := by
-    rw [show vectorComponent (fun tau (_ : Fin 1) ↦ ModularForm.discriminant tau) j =
-      (ModularForm.discriminant : ℍ → ℂ) by rfl]
+    rw [vectorComponent_fin_one_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
     simpa only [CuspForm.coe_discriminant] using
       ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
@@ -582,8 +583,7 @@ theorem hasCuspidalExpansionOver_discriminant :
     rw [← discriminant_qExpansion_coeff_eq_ratCast _ 0,
       ModularForm.discriminant_qExpansion_coeff_zero, map_zero]
   coeff_eq j m := by
-    rw [show vectorComponent (fun tau (_ : Fin 1) ↦ ModularForm.discriminant tau) j =
-      (ModularForm.discriminant : ℍ → ℂ) by rfl]
+    rw [vectorComponent_fin_one_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
     exact discriminant_qExpansion_coeff_eq_ratCast j m
 
@@ -768,7 +768,7 @@ structure FiniteDeficiencyWitness {K : Type*} [Field K] [NumberField K] {n : ℕ
 
 /-- An infinite-place deficiency witness uses the usual infinite-place modulus and the exact
 weight threshold `(k - 1) / 2 + epsilon`. -/
-structure InfiniteDeficiencyWitness {K : Type*} [Field K] [NumberField K] {n : ℕ}
+structure InfiniteDeficiencyWitness {K : Type*} [Field K] {n : ℕ}
     (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ)
     (v : InfinitePlace K) where
   /-- The integral weight of the witness. -/
@@ -803,7 +803,7 @@ def FiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] [NumberField K] {
 
 /-- Changing to a positive multiple of the period preserves an infinite deficiency witness,
 with the same usual infinite-place modulus and the same epsilon. -/
-def InfiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] [NumberField K] {n : ℕ}
+def InfiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
     {v : InfinitePlace K} (w : InfiniteDeficiencyWitness rho iota v)
     (r : ℕ) (hr : 0 < r) : InfiniteDeficiencyWitness rho iota v where
@@ -833,7 +833,7 @@ def FiniteDeficiencyWitness.smul {K : Type*} [Field K] [NumberField K] {n : ℕ}
 
 /-- A nonzero `K`-scalar multiple of an infinite deficiency witness is again a witness, with
 the same epsilon and the usual (unsquared) infinite-place modulus. -/
-def InfiniteDeficiencyWitness.smul {K : Type*} [Field K] [NumberField K] {n : ℕ}
+def InfiniteDeficiencyWitness.smul {K : Type*} [Field K] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
     {v : InfinitePlace K} (w : InfiniteDeficiencyWitness rho iota v)
     (c : K) (hc : c ≠ 0) : InfiniteDeficiencyWitness rho iota v where
@@ -873,7 +873,7 @@ def IsFiniteDeficient {K : Type*} [Field K] [NumberField K] {n : ℕ}
     (v : FinitePlace K) : Prop := Nonempty (FiniteDeficiencyWitness rho iota v)
 
 /-- Infinite deficiency is exactly the existence of an actual infinite witness. -/
-def IsInfiniteDeficient {K : Type*} [Field K] [NumberField K] {n : ℕ}
+def IsInfiniteDeficient {K : Type*} [Field K] {n : ℕ}
     (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ)
     (v : InfinitePlace K) : Prop := Nonempty (InfiniteDeficiencyWitness rho iota v)
 
@@ -882,7 +882,7 @@ theorem isFiniteDeficient_iff {K : Type*} [Field K] [NumberField K] {n : ℕ}
     {v : FinitePlace K} :
     IsFiniteDeficient rho iota v ↔ Nonempty (FiniteDeficiencyWitness rho iota v) := Iff.rfl
 
-theorem isInfiniteDeficient_iff {K : Type*} [Field K] [NumberField K] {n : ℕ}
+theorem isInfiniteDeficient_iff {K : Type*} [Field K] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
     {v : InfinitePlace K} :
     IsInfiniteDeficient rho iota v ↔ Nonempty (InfiniteDeficiencyWitness rho iota v) := Iff.rfl
