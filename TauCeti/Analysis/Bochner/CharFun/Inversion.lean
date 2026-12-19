@@ -8,11 +8,14 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import TauCeti.Analysis.PositiveDefinite.FourierAtom
+import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Bochner.BochnerTheorem
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Fourier inversion for measures with integrable characteristic function
@@ -26,6 +29,12 @@ Fourier inversion of `φ`. On the real line the density is
 recorded here as `MeasureTheory.Measure.charFunDensity μ`. This is the classical inversion
 theorem used to produce densities of laws that are specified through their characteristic
 function, such as the stable laws.
+
+Read backwards, inversion produces probability measures with prescribed characteristic functions:
+a smooth, compactly supported, even real function `ψ` with `ψ 0 = 0` is the Fourier transform of a
+real integrable function `g` of integral `0`, and the probability measures with densities
+proportional to `|g| + g` and `|g|` have characteristic functions differing by a positive multiple
+of `ψ`.
 
 On a finite-dimensional real inner-product space `V` the density is stated in Mathlib's
 `2π` Fourier convention: it is the real part of the inverse Fourier transform of
@@ -42,6 +51,11 @@ it is also zero for a measure that is not finite, whose characteristic function 
 
 * `MeasureTheory.Measure.eq_withDensity_re_fourierInv_charFun`: a finite measure with integrable
   characteristic function has density `(𝓕⁻ (φ ∘ ((-2π) • ·))).re`.
+* `TauCeti.exists_integral_smul_fourierAtom_eq_of_even`: a smooth, compactly supported, even real
+  function is the Fourier transform of a continuous integrable real function.
+* `TauCeti.exists_isProbabilityMeasure_charFun_sub_eq`: such a function vanishing at `0` is, up to
+  a positive factor, the difference `φ_P(2π ·) - φ_Q(2π ·)` of the characteristic functions of two
+  probability measures.
 * `MeasureTheory.Measure.charFunDensity`: the inversion density of a measure on `ℝ`.
 * `MeasureTheory.Measure.eq_withDensity_charFunDensity`: **the inversion theorem** on `ℝ`.
 * `MeasureTheory.Measure.charFunDensity_nonneg`, `MeasureTheory.Measure.continuous_charFunDensity`
@@ -58,7 +72,7 @@ public section
 noncomputable section
 
 open Complex
-open scoped ComplexOrder FourierTransform Real
+open scoped ComplexOrder ContDiff FourierTransform Real
 
 namespace MeasureTheory.Measure
 
@@ -87,7 +101,100 @@ theorem eq_withDensity_re_fourierInv_charFun {μ : Measure V} [IsFiniteMeasure �
   refine TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq fun v ↦ ?_
   rw [TauCeti.integral_fourierAtom_withDensity_re_fourierInv F hpd hint hcont v, hF]
 
+/-- **Even smooth bumps are Fourier transforms of real functions.** A smooth, compactly supported,
+even real function `ψ` on a finite-dimensional real inner-product space is the Fourier transform
+`ξ ↦ ∫ x, g x • exp (-2πi⟪x, ξ⟫)` of a continuous integrable real function `g`, namely the real
+inverse Fourier transform of `ψ`. -/
+theorem _root_.TauCeti.exists_integral_smul_fourierAtom_eq_of_even {ψ : V → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (heven : ∀ v, ψ (-v) = ψ v) :
+    ∃ g : V → ℝ, Integrable g ∧ Continuous g ∧
+      ∀ ξ, ∫ x, g x • TauCeti.fourierAtom ξ x = ψ ξ := by
+  set Φ : V → ℂ := fun v ↦ (ψ v : ℂ)
+  set F : SchwartzMap V ℂ := (hψc.comp_left Complex.ofReal_zero).toSchwartzMap
+    (Complex.ofRealCLM.contDiff.comp hψ)
+  have hFinv : ⇑(𝓕⁻ F : SchwartzMap V ℂ) = 𝓕⁻ Φ := SchwartzMap.fourierInv_coe F
+  have hreal (x : V) : 𝓕⁻ Φ x = ((𝓕⁻ Φ x).re : ℂ) :=
+    TauCeti.fourierInv_eq_re_of_map_neg_eq_conj Φ (fun v ↦ by simp [Φ, heven]) x
+  have hinv : 𝓕 (𝓕⁻ Φ) = Φ := by
+    have h := congrArg (⇑) (FourierInvPair.fourier_fourierInv_eq (F := SchwartzMap V ℂ) F)
+    rwa [SchwartzMap.fourier_coe, hFinv] at h
+  refine ⟨fun x ↦ (𝓕⁻ Φ x).re, ?_, ?_, fun ξ ↦ ?_⟩
+  · have h := ((𝓕⁻ F : SchwartzMap V ℂ).integrable (μ := volume)).re
+    rwa [hFinv] at h
+  · exact Complex.continuous_re.comp (hFinv ▸ (𝓕⁻ F : SchwartzMap V ℂ).continuous)
+  refine Eq.trans ?_ (congrFun hinv ξ)
+  rw [TauCeti.fourier_eq_integral_fourierAtom_mul]
+  exact integral_congr_ae (.of_forall fun x ↦ by simp only [← hreal, Complex.real_smul, mul_comm])
+
 end InnerProductSpace
+
+section Difference
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
+  [BorelSpace V]
+
+/-- **Even smooth bumps vanishing at `0` are differences of characteristic functions.** For a
+smooth, compactly supported, even real function `ψ` on a real inner-product space with `ψ 0 = 0`,
+there are probability measures `P`, `Q` and a constant `Z > 0` such that
+`charFun P ((2π) • q) - charFun Q ((2π) • q) = ψ q / Z` for every `q`. On a finite-dimensional
+space, with `g` the real inverse Fourier transform of `ψ`, which is integrable with integral
+`ψ 0 = 0`, the measures have densities `(|g| + g) / Z` and `|g| / Z` for `Z = ∫ |g|`. If `ψ = 0`,
+which is the case on an infinite-dimensional space, then `P = Q`. -/
+theorem _root_.TauCeti.exists_isProbabilityMeasure_charFun_sub_eq {ψ : V → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (heven : ∀ v, ψ (-v) = ψ v)
+    (h0 : ψ 0 = 0) :
+    ∃ (P Q : Measure V) (Z : ℝ), IsProbabilityMeasure P ∧ IsProbabilityMeasure Q ∧ 0 < Z ∧
+      ∀ q, charFun P ((2 * π) • q) - charFun Q ((2 * π) • q) = ψ q / Z := by
+  have htriv (hψ0 : ∀ q, ψ q = 0) : ∃ (P Q : Measure V) (Z : ℝ), IsProbabilityMeasure P ∧
+      IsProbabilityMeasure Q ∧ 0 < Z ∧
+        ∀ q, charFun P ((2 * π) • q) - charFun Q ((2 * π) • q) = ψ q / Z :=
+    ⟨dirac 0, dirac 0, 1, inferInstance, inferInstance, one_pos, fun q ↦ by simp [hψ0]⟩
+  rcases hψc.eq_zero_or_finiteDimensional (𝕜 := ℝ) hψ.continuous with hψ0 | _
+  · exact htriv (congrFun hψ0)
+  obtain ⟨g, hg, hgc, htrans⟩ := TauCeti.exists_integral_smul_fourierAtom_eq_of_even hψ hψc heven
+  by_cases hg0 : ∀ x, g x = 0
+  · exact htriv fun q ↦ by simpa [hg0, eq_comm] using htrans q
+  push Not at hg0
+  obtain ⟨x₀, hx₀⟩ := hg0
+  set Z := ∫ x, |g x|
+  have hZ : 0 < Z := integral_pos_of_integrable_nonneg_ne_zero hgc.abs hg.abs
+    (fun _ ↦ abs_nonneg _) (abs_ne_zero.2 hx₀)
+  have hg1 : ∫ x, g x = 0 := by
+    have h := htrans 0
+    simp only [TauCeti.fourierAtom_zero_left, Complex.real_smul, mul_one, h0,
+      integral_complex_ofReal] at h
+    exact_mod_cast h
+  -- Characteristic functions of measures with densities, at `2π • q`.
+  have hchar {ρ : V → ℝ} (hρ : Continuous ρ) (hρ0 : 0 ≤ ρ) (q : V) :
+      charFun (volume.withDensity fun x ↦ ENNReal.ofReal (ρ x)) ((2 * π) • q) =
+        ∫ x, ρ x • TauCeti.fourierAtom (-q) x := by
+    rw [← TauCeti.MeasureTheory.integral_withDensity_ofReal hρ.aemeasurable (.of_forall hρ0),
+      TauCeti.integral_fourierAtom_eq_charFun_neg_two_pi_smul, smul_neg, ← neg_smul, neg_mul,
+      neg_neg]
+  have hbdd {ρ : V → ℝ} (hρ : Integrable ρ) (q : V) :
+      Integrable fun x ↦ ρ x • TauCeti.fourierAtom (-q) x :=
+    hρ.smul_bdd 1 (TauCeti.continuous_fourierAtom _).aestronglyMeasurable
+      (.of_forall fun x ↦ (TauCeti.norm_fourierAtom _ _).le)
+  have hp0 : 0 ≤ fun x ↦ (|g x| + g x) / Z :=
+    fun x ↦ div_nonneg (neg_le_iff_add_nonneg'.1 (neg_abs_le (g x))) hZ.le
+  have hr0 : 0 ≤ fun x ↦ |g x| / Z := fun x ↦ div_nonneg (abs_nonneg _) hZ.le
+  refine ⟨_, _, Z, TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (μ := volume)
+    (.of_forall hp0) ?_, TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (μ := volume) (.of_forall hr0) ?_, hZ, fun q ↦ ?_⟩
+  · rw [integral_div, integral_add hg.abs hg, hg1, add_zero, div_self hZ.ne']
+  · rw [integral_div, div_self hZ.ne']
+  rw [hchar (ρ := fun x ↦ (|g x| + g x) / Z) (by fun_prop) hp0,
+    hchar (ρ := fun x ↦ |g x| / Z) (by fun_prop) hr0,
+    ← integral_sub (hbdd (ρ := fun x ↦ (|g x| + g x) / Z) ((hg.abs.add hg).div_const Z) q)
+      (hbdd (ρ := fun x ↦ |g x| / Z) (hg.abs.div_const Z) q)]
+  have hpr (x : V) : ((|g x| + g x) / Z : ℝ) • TauCeti.fourierAtom (-q) x -
+      (|g x| / Z : ℝ) • TauCeti.fourierAtom (-q) x =
+        Z⁻¹ • (g x • TauCeti.fourierAtom (-q) x) := by
+    rw [← sub_smul, smul_smul, div_sub_div_same, add_sub_cancel_left, div_eq_inv_mul]
+  simp_rw [hpr]
+  rw [integral_smul, htrans, heven, Complex.real_smul, Complex.ofReal_inv, inv_mul_eq_div]
+
+end Difference
 
 /-! ### The real line -/
 
