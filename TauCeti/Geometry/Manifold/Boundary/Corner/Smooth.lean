@@ -254,7 +254,7 @@ theorem contDiff_prodHalfSpaceAmbient {n : WithTop ℕ∞} :
 
 /-- `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is `TauCeti.prodHalfSpaceAmbient`
 in ambient coordinates. -/
-theorem coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph
+theorem coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply
     (z : EuclideanHalfSpace (p + 1) × EuclideanHalfSpace (q + 1)) :
     (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q z).val =
       prodHalfSpaceAmbient p q (z.1.val, z.2.val) := by
@@ -321,7 +321,7 @@ theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTo
   change _ = ((𝓡∂ (p + q + 1 + 1)).symm (prodHalfSpaceAmbient p q (z.1.val, z.2.val))).val
   rw [modelWithCornersEuclideanHalfSpace_symm_apply_of_le
       (show 0 ≤ prodHalfSpaceAmbient p q (z.1.val, z.2.val) 0 from hpos z),
-    coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph]
+    coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
 
 /-- The inverse of `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is
 `TauCeti.prodHalfSpaceAmbientInv` in ambient coordinates: its two components are the two
@@ -337,7 +337,7 @@ theorem euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply
           exact Real.sqrt_nonneg _⟩) := by
   rw [Homeomorph.symm_apply_eq]
   apply Subtype.ext
-  rw [coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph]
+  rw [coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
   exact (prodHalfSpaceAmbient_prodHalfSpaceAmbientInv y.property).symm
 
 /-- **The ambient inverse of rounding the corner is smooth away from the corner**: within the
