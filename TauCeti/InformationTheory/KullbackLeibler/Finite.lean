@@ -67,7 +67,7 @@ theorem klDiv_eq_ofReal_sum_log_singleton [IsFiniteMeasure μ] [IsFiniteMeasure 
   by_cases hx : μ.real {x} = 0
   · simp [hx]
   · rw [smul_eq_mul, Measure.llr_eq_log_real_div_real_singleton _ _ x
-      (fun h0 ↦ hx (by rw [measureReal_def, hac h0, ENNReal.toReal_zero]))
+      (fun h0 ↦ hx ((measureReal_eq_zero_iff (measure_ne_top _ _)).2 (hac h0)))
       (measure_ne_top _ _)]
 
 omit [Fintype α] in
@@ -85,7 +85,7 @@ theorem tendsto_klDiv_zero_of_tendsto_measureReal_singleton [Finite α] {β : Ty
     by_cases hx : μ.real {x} = 0
     · exact Eventually.of_forall fun _ _ ↦ (measureReal_eq_zero_iff (measure_ne_top _ _)).1 hx
     · exact ((h x).eventually_ne hx).mono fun _ hb h0 ↦
-        (hb (by rw [measureReal_def, h0, ENNReal.toReal_zero])).elim
+        (hb ((measureReal_eq_zero_iff (measure_ne_top _ _)).2 h0)).elim
   have hform : ∀ᶠ b in l, klDiv μ (ν b) = ENNReal.ofReal
       ((∑ x : α, μ.real {x} * Real.log (μ.real {x} / (ν b).real {x})) +
         (ν b).real Set.univ - μ.real Set.univ) :=

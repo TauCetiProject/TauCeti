@@ -178,7 +178,7 @@ theorem eq_pi_bernoulliMeasure_of_ae_forall_ne_eq {α : Type*} [Fintype α]
   classical
   set E : Set (α → Bool) := {x | ∀ a, a ≠ b → x a = y a}
   have hnull (s : Set (α → Bool)) (hs : ∀ x ∈ s, x ∉ E) : μ s = 0 :=
-    measure_mono_null (fun x hx ↦ hs x hx) (hμ : μ Eᶜ = 0)
+    measure_mono_null (fun x hx ↦ hs x hx) (ae_iff.1 hμ)
   -- Each factor of the product is a one-dimensional marginal mass.
   have hmarg (a : α) (z : Bool) :
       (if z then μ.real {x | x a = true} else 1 - μ.real {x | x a = true}) =
