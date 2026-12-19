@@ -30,7 +30,7 @@ namespace TauCeti.ModularCovariantDifferentialEquations
   ∑ i ∈ Finset.range (n + 1), (n.choose i : ℂ) • (F i * G (n - i))
 
 /-- A supplied Serre jet sequence is holomorphic at every order when its zeroth jet is. -/
-theorem serreJet_mdifferentiable (a : ℂ) (F : ℕ → ℍ → ℂ)
+theorem mdifferentiable_of_eq_serreDerivative (a : ℂ) (F : ℕ → ℍ → ℂ)
     (hF0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F 0))
     (hF : ∀ n, F (n + 1) = serreDerivative (a + 2 * (n : ℂ)) (F n)) :
     ∀ n, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F n) := by
@@ -60,8 +60,8 @@ theorem serreBinomialProduct_succ (a b : ℂ) (F G : ℕ → ℍ → ℂ)
     serreDerivative (a + b + 2 * (n : ℂ)) (serreBinomialProduct F G n) =
       serreBinomialProduct F G (n + 1) := by
   classical
-  have hF' := serreJet_mdifferentiable a F hF0 hF
-  have hG' := serreJet_mdifferentiable b G hG0 hG
+  have hF' := mdifferentiable_of_eq_serreDerivative a F hF0 hF
+  have hG' := mdifferentiable_of_eq_serreDerivative b G hG0 hG
   let T : ℕ → ℍ → ℂ := fun i => (n.choose i : ℂ) • (F i * G (n - i))
   have hT (i : ℕ) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (T i) :=
     ((hF' i).mul (hG' (n - i))).const_smul _
@@ -123,7 +123,7 @@ theorem serreBinomialProduct_unique (a b : ℂ) (F G H : ℕ → ℍ → ℂ)
       rw [hH, ih, serreBinomialProduct_succ a b F G hF0 hG0 hF hG]
 
 /-- Arbitrary finite coordinate combinations commute with scalar binomial product jets. -/
-theorem serreBinomialProduct_fin_sum {s : ℕ} (c : Fin s → ℂ)
+theorem serreBinomialProduct_sum_right {s : ℕ} (c : Fin s → ℂ)
     (F : ℕ → ℍ → ℂ) (G : Fin s → ℕ → ℍ → ℂ) (n : ℕ) :
     serreBinomialProduct F (fun j z => ∑ r, c r * G r j z) n =
       fun z => ∑ r, c r * serreBinomialProduct F (G r) n z := by
