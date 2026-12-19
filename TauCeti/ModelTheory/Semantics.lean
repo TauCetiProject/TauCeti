@@ -21,6 +21,10 @@ the same realization under two valuations that agree on its free variables
 is not free does not change the realization
 (`FirstOrder.Language.BoundedFormula.realize_update_of_notMem_freeVarFinset`).
 
+`FirstOrder.Language.BoundedFormula.realize_mapTermRel_relabel` says that relabelling the free
+variables of a bounded formula via `mapTermRel` realizes at `v` exactly when the original formula
+realizes at `v ∘ π`.
+
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.
 
@@ -83,6 +87,17 @@ theorem realize_update_of_notMem_freeVarFinset [DecidableEq α] {n : ℕ}
     (xs : Fin n → M) : φ.Realize (Function.update v a m) xs ↔ φ.Realize v xs :=
   realize_congr_freeVarFinset (fun x hx => Function.update_of_ne
     (fun hxa : x = a => ha (hxa ▸ hx)) m v) xs
+
+/-- Relabelling the free variables of a bounded formula by `π : α → β` via `mapTermRel`
+realizes at `v : β → M` iff the original formula realizes at `v ∘ π`. -/
+@[simp]
+theorem realize_mapTermRel_relabel {β : Type*} {n : ℕ} {φ : L.BoundedFormula α n}
+    (π : α → β) {v : β → M} {xs : Fin n → M} :
+    (φ.mapTermRel (fun _ t => t.relabel (Sum.map π id)) (fun _ => id) fun _ => id).Realize v xs ↔
+      φ.Realize (v ∘ π) xs :=
+  realize_mapTermRel_id
+    (fun _ t _ => by simp [Term.realize_relabel, Sum.elim_comp_map])
+    fun _ _ _ => rfl
 
 end BoundedFormula
 

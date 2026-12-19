@@ -527,21 +527,9 @@ theorem realize_monadicExtensionalitySentence {A : Type w} [L.withMonadicSets.St
   rw [monadicExtensionalitySentence, Sentence.Realize, Formula.Realize,
     Subsingleton.elim (default : Fin 0 → A) ![] ]
   simp only [realize_allSet, realize_imp, realize_allElem, realize_iff, realize_memFormula,
-    realize_bdEqual, Function.comp_apply, Term.realize_var, Sum.elim_inr]
-  have h01 (X Y : A) : Fin.snoc (α := fun _ => A) (Fin.snoc ![] X) Y 0 = X := by
-    rw [Fin.snoc_apply_zero, Fin.snoc_zero]
-  have h11 (X Y : A) : Fin.snoc (α := fun _ => A) (Fin.snoc ![] X) Y 1 = Y := by
-    rw [show (1 : Fin 2) = Fin.last 1 from rfl]; exact Fin.snoc_last (α := fun _ => A) Y _
-  have h02 (X Y x : A) :
-      Fin.snoc (α := fun _ => A) (Fin.snoc (Fin.snoc ![] X) Y) x 0 = X := by
-    rw [Fin.snoc_apply_zero]; exact h01 X Y
-  have h12 (X Y x : A) :
-      Fin.snoc (α := fun _ => A) (Fin.snoc (Fin.snoc ![] X) Y) x 1 = Y := by
-    rw [show (1 : Fin 3) = Fin.castSucc 1 from rfl, Fin.snoc_castSucc]; exact h11 X Y
-  have h22 (X Y x : A) :
-      Fin.snoc (α := fun _ => A) (Fin.snoc (Fin.snoc ![] X) Y) x 2 = x := by
-    rw [show (2 : Fin 3) = Fin.last 2 from rfl]; exact Fin.snoc_last (α := fun _ => A) x _
-  simp only [h01, h11, h02, h12, h22]
+    realize_bdEqual, Function.comp_apply, Term.realize_var, Sum.elim_inr,
+    Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
   exact forall_congr' fun _ => imp_forall_iff
 
 theorem mem_monadicSortTheory_iff (φ : L.withMonadicSets.Sentence) :
@@ -685,6 +673,19 @@ theorem map_eq_set_iff {N : Type w} {N' : Type w'} {S : Set (Set N)} {S' : Set (
   | elem x => simp
   | set X => simp [eq_comm]
 
+/-- Tuple inversion lemma characterizing when `map f g ∘ xs = elem ∘ ys`. -/
+theorem map_comp_eq_elem_iff {N : Type w} {N' : Type w'} {S : Set (Set N)} {S' : Set (Set N')}
+    {ι : Type*} {f : N → N'} {g : S → S'} {xs : ι → MonadicSum N S} {ys : ι → N'} :
+    map f g ∘ xs = elem ∘ ys ↔ ∃ zs : ι → N, xs = elem ∘ zs ∧ f ∘ zs = ys := by
+  constructor
+  · intro h
+    have h' : ∀ i, ∃ x : N, xs i = .elem x ∧ f x = ys i :=
+      fun i => map_eq_elem_iff.1 (congrFun h i)
+    choose zs hzs hfzs using h'
+    exact ⟨zs, funext hzs, funext hfzs⟩
+  · rintro ⟨zs, rfl, rfl⟩
+    rfl
+
 theorem elem_injective {N : Type w} {S : Set (Set N)} :
     Function.Injective (elem : N → MonadicSum N S) := fun _ _ h => by
   cases h; rfl
@@ -776,9 +777,7 @@ theorem funMap_elem {L : Language.{u, v}} {N : Type w} [L.Structure N] {S : Set 
   have hzs : h.choose = ys := funext fun i => elem_injective (congrFun h.choose_spec i).symm
   rw [hzs]
 
-/-- On a tuple of positive arity that does not lie entirely in the element sort, `Sum.inl f`
-evaluates to the first argument `xs 0`. -/
-theorem funMap_inl_of_not_exists {L : Language.{u, v}} {N : Type w} [L.Structure N]
+private theorem funMap_inl_of_not_exists {L : Language.{u, v}} {N : Type w} [L.Structure N]
     {S : Set (Set N)} {n : ℕ} (f : L.Functions (n + 1)) {xs : Fin (n + 1) → MonadicSum N S}
     (h : ¬∃ ys : Fin (n + 1) → N, xs = elem ∘ ys) :
     funMap (L := L.withMonadicSets) (Sum.inl f) xs = xs 0 := by
@@ -859,9 +858,8 @@ private theorem equivCongr_map_fun {L : Language.{u, v}} {N : Type w} {N' : Type
       | succ n =>
         have h' : ¬∃ ys : Fin (n + 1) → N, map (⇑f) (⇑g) ∘ xs = elem ∘ ys := by
           rintro ⟨ys, hys⟩
-          refine h ⟨f.symm ∘ ys, funext fun i => ?_⟩
-          obtain ⟨x, hx, hfx⟩ := map_eq_elem_iff.1 (congrFun hys i)
-          simp [hx, ← hfx]
+          obtain ⟨zs, hzs, _⟩ := map_comp_eq_elem_iff.1 hys
+          exact h ⟨zs, hzs⟩
         rw [funMap_inl_of_not_exists fn h, funMap_inl_of_not_exists fn h', Function.comp_apply]
   · exact Empty.elim fn
 
@@ -873,13 +871,10 @@ private theorem equivCongr_map_rel {L : Language.{u, v}} {N : Type w} {N' : Type
       RelMap (L := L.withMonadicSets) R xs := by
   rcases R with R | R
   · simp only [relMap_inl_iff]
-    refine ⟨fun ⟨ys, hys, hR⟩ => ⟨f.symm ∘ ys, funext fun i => ?_, ?_⟩,
-      fun ⟨ys, hys, hR⟩ => ⟨f ∘ ys, funext fun i => congrArg (map f g) (congrFun hys i),
-        (f.map_rel R ys).2 hR⟩⟩
-    · obtain ⟨x, hx, hfx⟩ := map_eq_elem_iff.1 (congrFun hys i)
-      simp [hx, ← hfx]
-    · have hcomp : (f ∘ (f.symm ∘ ys)) = ys := funext fun i => f.apply_symm_apply _
-      exact (f.map_rel R _).1 (by simpa [hcomp] using hR)
+    refine ⟨fun ⟨ys, hys, hR⟩ => ?_, fun ⟨zs, hzs, hR⟩ =>
+      ⟨f ∘ zs, map_comp_eq_elem_iff.2 ⟨zs, hzs, rfl⟩, (f.map_rel R zs).2 hR⟩⟩
+    obtain ⟨zs, hzs, rfl⟩ := map_comp_eq_elem_iff.1 hys
+    exact ⟨zs, hzs, (f.map_rel R zs).1 hR⟩
   · cases R with
     | elem =>
       simp only [L.relMap_inr_elem_iff, Function.comp_apply, isElem_iff]
