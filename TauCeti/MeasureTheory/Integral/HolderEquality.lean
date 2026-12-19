@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Equality in the integral Hölder and Minkowski inequalities
@@ -35,8 +36,6 @@ values in a strictly convex space see `MeasureTheory.eLpNorm_add_eq_add_iff`.
 
 * `TauCeti.lintegral_mul_eq_iff`: the equality case of Hölder's inequality in `ℝ≥0∞`.
 * `TauCeti.lintegral_Lp_add_eq_iff`: the equality case of Minkowski's inequality in `ℝ≥0∞`.
-* `TauCeti.abs_integral_eq_integral_abs_iff`: `|∫ f| = ∫ |f|` exactly when `f` has constant sign
-  almost everywhere.
 * `TauCeti.eNorm_integral_mul_eq_iff`: the equality case of Hölder's inequality for real functions.
 
 ## References
@@ -113,9 +112,10 @@ private theorem exists_rpow_eq_mul_add_rpow {f g : α → ℝ≥0∞} (hf : AEMe
     nth_rw 1 [← ENNReal.rpow_one (f a + g a)]
     rw [← ENNReal.rpow_add_of_nonneg 1 _ zero_le_one (sub_nonneg.2 hp.le), add_sub_cancel]
   have hNq : N ^ (1 / q) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hpq.symm.one_div_nonneg hNtop
-  have hfw := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hpq hf hw
-  have hgw := ENNReal.lintegral_mul_le_Lp_mul_Lq μ hpq hg hw
-  simp only [Pi.mul_apply, hwN] at hfw hgw
+  have hfw : ∫⁻ a, f a * w a ∂μ ≤ (∫⁻ a, f a ^ p ∂μ) ^ (1 / p) * N ^ (1 / q) :=
+    ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow hpq hf (hf.add hg)
+  have hgw : ∫⁻ a, g a * w a ∂μ ≤ (∫⁻ a, g a ^ p ∂μ) ^ (1 / p) * N ^ (1 / q) :=
+    ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow hpq hg (hf.add hg)
   -- The two Hölder bounds add up to `N ^ (1 / p) * N ^ (1 / q) = N`, so both are equalities.
   have htot : (∫⁻ a, f a ^ p ∂μ) ^ (1 / p) * N ^ (1 / q) +
       (∫⁻ a, g a ^ p ∂μ) ^ (1 / p) * N ^ (1 / q) = N := by
@@ -165,25 +165,6 @@ theorem lintegral_Lp_add_eq_iff {f g : α → ℝ≥0∞} (hf : AEMeasurable f �
     have hfc : ∫⁻ a, f a ^ p ∂μ = ∫⁻ a, ((c : ℝ≥0∞) * g a) ^ p ∂μ :=
       lintegral_congr_ae (h.mono fun a ha ↦ by simp only [ha])
     rw [hadd, hfc, hmul _ (by finiteness), hmul _ ENNReal.coe_ne_top, add_mul, one_mul]
-
-/-- For an integrable real function, `|∫ f| = ∫ |f|` exactly when `f` has constant sign almost
-everywhere. -/
-theorem abs_integral_eq_integral_abs_iff {f : α → ℝ} (hf : Integrable f μ) :
-    |∫ a, f a ∂μ| = ∫ a, |f a| ∂μ ↔ 0 ≤ᵐ[μ] f ∨ f ≤ᵐ[μ] 0 := by
-  -- If `∫ g = ∫ |g|`, then `|g| - g ≥ 0` has integral zero.
-  have key {g : α → ℝ} (hg : Integrable g μ) (h : ∫ a, g a ∂μ = ∫ a, |g a| ∂μ) : 0 ≤ᵐ[μ] g := by
-    have hz := (integral_eq_iff_of_ae_le hg hg.abs (.of_forall fun a ↦ le_abs_self (g a))).1 h
-    exact hz.mono fun a ha ↦ (abs_nonneg (g a)).trans_eq ha.symm
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · rcases abs_choice (∫ a, f a ∂μ) with h' | h'
-    · exact .inl (key hf (h'.symm.trans h))
-    · refine .inr ((key hf.neg ?_).mono fun a ha ↦ by simpa using ha)
-      simpa [integral_neg] using h'.symm.trans h
-  · rintro (h | h)
-    · rw [abs_of_nonneg (integral_nonneg_of_ae h)]
-      exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonneg ha).symm)
-    · rw [abs_of_nonpos (integral_nonpos_of_ae h), ← integral_neg]
-      exact integral_congr_ae (h.mono fun a ha ↦ (abs_of_nonpos ha).symm)
 
 /-- For `0 < p` and a function `f ∈ L^p` which does not vanish almost everywhere, `‖f‖_p` is the
 `p`-th root of the integral of `|f| ^ p`, which is finite and nonzero. -/
@@ -275,7 +256,7 @@ private theorem eNorm_integral_mul_eq_iff_of_memLp {f g : α → ℝ} {p q : ℝ
     · rintro ⟨c, hc, h⟩
       exact ⟨c.toNNReal, Real.toNNReal_pos.2 hc, h.mono fun a ha ↦ (hiff c hc a).2 ha⟩
   · rw [habs, hnorm, ENNReal.ofReal_eq_ofReal_iff (abs_nonneg _)
-      (integral_nonneg fun a ↦ abs_nonneg _), abs_integral_eq_integral_abs_iff hint]
+      (integral_nonneg fun a ↦ abs_nonneg _), MeasureTheory.abs_integral_eq_integral_abs_iff hint]
 
 /-- **Equality in Hölder's inequality for real functions**: for conjugate exponents `p` and `q`,
 `g ∈ L^q` and `f`, neither of them zero almost everywhere, `|∫ f g| = ‖f‖_p ‖g‖_q` exactly when
