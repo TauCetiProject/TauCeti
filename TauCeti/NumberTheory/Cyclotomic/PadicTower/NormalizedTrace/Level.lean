@@ -37,7 +37,7 @@ used for `R_0` in `PadicAlgCl.norm_normalizedTrace_le`. Composing these steps,
 *The inverse of `γ - 1`.* Let `σ` be a `ℚ_p`-automorphism of `Ω` such that each `σ ^ p ^ k` fixes
 `ρ (n + k)` but not `ρ (n + k + 1)`, a topological generator of `Gal(K_∞ / K n)`. A generator `τ`
 of `Gal(K (m + 1) / K m)` satisfies `∑_{i < p} τ ^ i = p R_m` on `K (m + 1)`, so
-`‖x‖ ≤ p ‖τ x - x‖` when `R_m x = 0`. An induction on the level then gives
+`‖x‖ ≤ p ‖τ x - x‖` when `R_m x = 0`. The general normalized-trace summable-loss estimate then gives
 `‖x‖ ≤ p ^ (1 + 1 / (p ^ (n + 1) (p - 1))) ‖σ x - x‖` for every `x ∈ K_∞` with `R_n x = 0`, so
 `σ - 1` is injective on `ker R_n` with inverse bounded independently of `n`.
 
@@ -308,35 +308,6 @@ theorem norm_sub_normalizedTrace_le_of_mem_succ (m : ℕ) {x : Ω} (hx : x ∈ K
       (by exact_mod_cast (Fact.out : p.Prime).one_lt.le) (by positivity)))
     (norm_normalizedTrace_le_of_mem_succ p m hx))
 
-/-- The inductive step of Tate's estimate: a bound `‖w‖ ≤ c ‖σ w - w‖` on the trace-zero part
-of `ℚ_p(ρ m)` propagates, with the extra factor `p ^ (1 / p ^ (m + 1))`, to `ℚ_p(ρ (m + 1))`,
-provided some power of `σ` fixes `ρ m` but not `ρ (m + 1)`. -/
-private theorem norm_le_of_mem_succ_of_forall_mem {n m : ℕ} (hnm : n ≤ m)
-    {σ : Ω ≃ₐ[ℚ_[p]] Ω} (N : ℕ)
-    (hfix : (σ ^ N) (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m)
-    (hmove : (σ ^ N) (compatibleCyclotomicRoot p Ω (m + 1)) ≠
-      compatibleCyclotomicRoot p Ω (m + 1))
-    {c : ℝ} (hc : p ≤ c)
-    (ih : ∀ w ∈ K m, normalizedTrace (K n) Ω w = 0 → ‖w‖ ≤ c * ‖σ w - w‖)
-    {x : Ω} (hx : x ∈ K (m + 1)) (h0 : normalizedTrace (K n) Ω x = 0) :
-    ‖x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹ * c * ‖σ x - x‖ := by
-  have hK (k : ℕ) : (K k).map σ.toAlgHom = K k := by
-    apply le_antisymm
-    · intro y hy
-      obtain ⟨z, hz, rfl⟩ := (IntermediateField.mem_map (S := K k)).mp hy
-      exact apply_mem p Ω k σ hz
-    · intro y hy
-      exact (IntermediateField.mem_map (S := K k)).mpr
-        ⟨σ.symm y, apply_mem p Ω k σ.symm hy, σ.apply_symm_apply y⟩
-  refine (K n).norm_le_mul_norm_apply_sub_of_trace_kernel_step (K m) (K (m + 1))
-    (monotone p Ω hnm) (le_succ p Ω m) σ (hK m) (hK (m + 1))
-    (Real.one_le_rpow (by exact_mod_cast (Fact.out : p.Prime).one_lt.le) (by positivity))
-    ((Nat.cast_nonneg p).trans hc) (fun _ hw ↦ norm_normalizedTrace_le_of_mem_succ p m hw)
-    ih (fun w hw hw0 ↦ ?_) hx h0
-  exact (norm_le_mul_norm_apply_sub_of_mem_succ p m hfix hmove hw hw0).trans
-    ((mul_le_mul_of_nonneg_left (norm_pow_apply_sub_le p σ N w) (Nat.cast_nonneg p)).trans
-      (mul_le_mul_of_nonneg_right hc (norm_nonneg _)))
-
 /-- **Tate's bounded inverse of `γ - 1` on the trace kernel.** Let `σ` be a `ℚ_p`-automorphism of
 `Ω` such that, for every `k`, the power `σ ^ p ^ k` fixes `ρ (n + k)` but not `ρ (n + k + 1)`, so
 that it generates `Gal(ℚ_p(ρ (n + k + 1)) / ℚ_p(ρ (n + k)))`. Then every `x ∈ ℚ_p(μ_{p^∞})` with
@@ -350,49 +321,41 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
         compatibleCyclotomicRoot p Ω (n + k + 1))
     {x : Ω} (hx : x ∈ cyclotomicTower p ℚ_[p] Ω) (h0 : normalizedTrace (K n) Ω x = 0) :
     ‖x‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖σ x - x‖ := by
+  let E (k : ℕ) := K (n + k)
+  let δ (k : ℕ) : ℝ := ((p : ℝ) ^ (n + k + 2))⁻¹
   have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  obtain ⟨D, hD⟩ : ∃ D : ℕ → ℝ, ∀ j, D j = ((p : ℝ) ^ j * ((p : ℝ) - 1))⁻¹ := ⟨_, fun _ ↦ rfl⟩
-  have hD0 (j : ℕ) : 0 ≤ D j := by
-    rw [hD]
-    exact inv_nonneg.mpr (mul_nonneg (by positivity) (by linarith))
-  -- On `ℚ_p(ρ (n + 1 + k))` the constant is `p ^ (1 + D (n + 1) - D (n + 1 + k))`.
-  have key (k : ℕ) : ∀ y ∈ K (n + 1 + k), normalizedTrace (K n) Ω y = 0 →
-      ‖y‖ ≤ (p : ℝ) ^ (1 + D (n + 1) - D (n + 1 + k)) * ‖σ y - y‖ := by
-    induction k with
-    | zero =>
-      intro y hy hy0
-      have := norm_le_mul_norm_apply_sub_of_mem_succ p n (by simpa using (hσ 0).1)
-        (by simpa using (hσ 0).2) hy hy0
-      simpa using this
-    | succ k ih =>
-      intro y hy hy0
-      have hfix := (hσ (k + 1)).1
-      have hmove := (hσ (k + 1)).2
-      rw [show n + (k + 1) = n + 1 + k by ring] at hfix hmove
-      have hc : (p : ℝ) ≤ (p : ℝ) ^ (1 + D (n + 1) - D (n + 1 + k)) := by
-        refine le_of_eq_of_le (Real.rpow_one _).symm (Real.rpow_le_rpow_of_exponent_le hp.le ?_)
-        have : D (n + 1 + k) ≤ D (n + 1) := by
-          rw [hD, hD]
-          exact inv_anti₀ (mul_pos (by positivity) (by linarith)) (mul_le_mul_of_nonneg_right
-            (pow_le_pow_right₀ hp.le (by omega)) (by linarith))
-        linarith
-      refine (norm_le_of_mem_succ_of_forall_mem p (by omega : n ≤ n + 1 + k) (p ^ (k + 1))
-        hfix hmove hc ih hy hy0).trans_eq ?_
-      rw [← Real.rpow_add (zero_lt_one.trans hp), show n + 1 + (k + 1) = n + 1 + k + 1 by ring,
-        hD (n + 1 + k), hD (n + 1 + k + 1), inv_pow_mul_sub_one_eq p (n + 1 + k)]
-      congr 2
-      ring
+  have hp0 : 0 < (p : ℝ) := zero_lt_one.trans hp
+  have hmono : Monotone E := fun _ _ h ↦ monotone p Ω (Nat.add_le_add_left h n)
+  have hE (k : ℕ) : (E k).map σ.toAlgHom = E k := map_eq p Ω (n + k) σ
+  have hδ (k : ℕ) : δ k = ((p : ℝ) ^ (n + 2))⁻¹ * ((p : ℝ)⁻¹) ^ k := by
+    dsimp [δ]
+    rw [show n + k + 2 = n + 2 + k by omega, pow_add, mul_inv, inv_pow]
+  have hsum : Summable δ := by
+    refine ((summable_geometric_of_lt_one (inv_nonneg.mpr hp0.le)
+      ((inv_lt_one₀ hp0).mpr hp)).mul_left (((p : ℝ) ^ (n + 2))⁻¹)).congr ?_
+    intro k
+    exact (hδ k).symm
+  have htotal : (∑' k, δ k) = ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹ := by
+    simp_rw [hδ, tsum_mul_left, tsum_geometric_of_lt_one (inv_nonneg.mpr hp0.le)
+      ((inv_lt_one₀ hp0).mpr hp)]
+    field_simp [pow_succ, hp0.ne', sub_ne_zero.mpr hp.ne']
+    ring
+  have htrace (k : ℕ) (y : Ω) (hy : y ∈ E (k + 2)) :
+      ‖normalizedTrace (E (k + 1)) Ω y‖ ≤ (p : ℝ) ^ δ k * ‖y‖ :=
+    norm_normalizedTrace_le_of_mem_succ p (n + k + 1) hy
+  have hinv (k : ℕ) (y : Ω) (hy : y ∈ E (k + 1))
+      (hy0 : normalizedTrace (E k) Ω y = 0) : ‖y‖ ≤ (p : ℝ) * ‖σ y - y‖ :=
+    (norm_le_mul_norm_apply_sub_of_mem_succ p (n + k) (hσ k).1 (hσ k).2 hy hy0).trans
+      (mul_le_mul_of_nonneg_left (norm_pow_apply_sub_le p σ (p ^ k) y) hp0.le)
   obtain ⟨m, hm⟩ := (mem_cyclotomicTower_iff_exists_mem p Ω).mp hx
-  rcases le_or_gt m n with hmn | hmn
-  · -- On `ℚ_p(ρ n)` itself `R_n` is the identity, so `x = 0`.
-    obtain rfl : x = 0 := by
-      rw [← Algebra.normalizedTrace_eq_self_of_mem (monotone p Ω hmn hm), h0,
-        ZeroMemClass.coe_zero]
-    simp
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hmn
-    refine (key k x (by rwa [add_right_comm]) h0).trans (mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow_of_exponent_le hp.le ?_) (norm_nonneg _))
-    linarith [hD0 (n + 1 + k), hD (n + 1)]
+  have hm' : x ∈ E m := monotone p Ω (Nat.le_add_left _ _) hm
+  have h := norm_le_mul_rpow_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_summable
+    E hmono σ hE hp.le hp0.le δ hsum (fun _ ↦ by positivity) htrace hinv ⟨m, hm'⟩ h0
+  rw [htotal] at h
+  have hr : (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) =
+      (p : ℝ) * (p : ℝ) ^ ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹ := by
+    rw [Real.rpow_add hp0, Real.rpow_one]
+  rwa [hr]
 
 end padicCyclotomicField
 

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Adjoin.PowerBasis
 public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Padic
 public import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 public import TauCeti.NumberTheory.Cyclotomic.Tower
+import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
@@ -68,7 +69,8 @@ is `Φ_{p ^ (n + 1)}(X + 1)`. Here `ℤ_p` acts on `K n` through `Ω`, compatibl
 * `TauCeti.padicCyclotomicField.norm_root_succ` and
   `TauCeti.padicCyclotomicField.norm_root_succ_sub_one`: the relative norms of `ζ (n + 1)` and
   `ζ (n + 1) - 1`.
-* `TauCeti.padicCyclotomicField.apply_mem` and `TauCeti.padicCyclotomicField.apply_eq_self_of_mem`:
+* `TauCeti.padicCyclotomicField.map_eq`, `TauCeti.padicCyclotomicField.apply_mem` and
+  `TauCeti.padicCyclotomicField.apply_eq_self_of_mem`:
   every `ℚ_p`-automorphism of `Ω` preserves `K n`, and fixes it pointwise if it fixes `ρ n`.
 * `TauCeti.padicCyclotomicField.mem_of_pow_eq_one`: every `p ^ (n + 1)`-th root of unity of `Ω`
   lies in `K n`.
@@ -173,13 +175,18 @@ theorem apply_eq_self_of_mem {n : ℕ} {τ : Ω ≃ₐ[ℚ_[p]] Ω}
   exact (AlgHom.eqOn_adjoin_iff (φ := (τ : Ω →ₐ[ℚ_[p]] Ω)) (ψ := AlgHom.id ℚ_[p] Ω)).mpr
     (by simpa using hτ) hx
 
-/-- Every `ℚ_p`-automorphism of `Ω` maps the level `ℚ_p(ρ n)` into itself, since the level is
+/-- The level `ℚ_p(ρ n)` is invariant under every `ℚ_p`-automorphism of `Ω`, because it is
 normal over `ℚ_p`. -/
+theorem map_eq (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) :
+    (padicCyclotomicField p Ω n).map σ.toAlgHom = padicCyclotomicField p Ω n :=
+  IntermediateField.normal_iff_forall_map_eq'.mp
+    (IsCyclotomicExtension.isGalois {p ^ (n + 1)} ℚ_[p] (padicCyclotomicField p Ω n)).to_normal σ
+
+/-- Every `ℚ_p`-automorphism of `Ω` maps the level `ℚ_p(ρ n)` into itself. -/
 theorem apply_mem (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) {x : Ω} (hx : x ∈ padicCyclotomicField p Ω n) :
     σ x ∈ padicCyclotomicField p Ω n := by
-  have := IsCyclotomicExtension.isGalois {p ^ (n + 1)} ℚ_[p] (padicCyclotomicField p Ω n)
-  rw [← AlgHom.fieldRange_of_normal ((σ : Ω →ₐ[ℚ_[p]] Ω).comp (padicCyclotomicField p Ω n).val)]
-  exact ⟨⟨x, hx⟩, rfl⟩
+  rw [← map_eq p Ω n σ]
+  exact (IntermediateField.mem_map (S := padicCyclotomicField p Ω n)).mpr ⟨x, hx, rfl⟩
 
 /-- Every `p ^ (n + 1)`-th root of unity of `Ω` lies in the level `ℚ_p(ρ n)`, a
 `p ^ (n + 1)`-th cyclotomic extension of `ℚ_p`. -/

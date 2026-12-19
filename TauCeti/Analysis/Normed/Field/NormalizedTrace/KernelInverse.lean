@@ -12,7 +12,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 
 import TauCeti.Analysis.Normed.Field.Ultra
-import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.Trace
 
@@ -35,12 +34,12 @@ summing the powers of a nonexpanding generator.
 
 ## Main results
 
-* `RingEquiv.normalizedTrace_map_ringEquiv` and `IntermediateField.normalizedTrace_apply_of_map_eq`:
-  the equivariance of normalized trace.
+* `Algebra.normalizedTrace_eq_of_equiv_equiv` and
+  `IntermediateField.normalizedTrace_apply_of_map_eq`: the equivariance of normalized trace.
 * `AlgEquiv.norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero`:
   the inverse bound in a cyclic finite Galois extension.
-* `TauCeti.norm_le_mul_norm_apply_sub_of_trace_kernel_tower` and
-  `TauCeti.norm_le_mul_norm_apply_sub_of_trace_kernel_summable_losses`:
+* `TauCeti.norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero` and
+  `TauCeti.norm_le_mul_rpow_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_summable`:
   propagation of the inverse bound along a tower.
 
 The tower argument generalizes the kernel estimate in the cyclotomic tower over `ℚ_p` in
@@ -79,11 +78,12 @@ variable {K L : Type*} [Field K] [NormedField L] [Algebra K L] [CharZero K]
 
 namespace IntermediateField
 
-/-- A trace-kernel inverse estimate propagates across one step of an invariant tower. The
-step loss multiplies a common bound on the kernels below and above the step. -/
-theorem norm_le_mul_norm_apply_sub_of_trace_kernel_step
+/-- A normalized-trace kernel inverse estimate propagates across an invariant tower step.
+The step loss multiplies a common bound on the kernels below and above the step. The preceding
+field must be invariant; the next field only needs to be mapped into itself. -/
+theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     (F E M : IntermediateField K L) (hFE : F ≤ E) (hEM : E ≤ M)
-    (σ : L ≃ₐ[K] L) (hE : E.map σ.toAlgHom = E) (hM : M.map σ.toAlgHom = M)
+    (σ : L ≃ₐ[K] L) (hE : E.map σ.toAlgHom = E) (hM : M.map σ.toAlgHom ≤ M)
     {C c : ℝ} (hC : 1 ≤ C) (hc : 0 ≤ c)
     (htrace : ∀ x ∈ M, ‖normalizedTrace E L x‖ ≤ C * ‖x‖)
     (hbelow : ∀ w ∈ E, normalizedTrace F L w = 0 → ‖w‖ ≤ c * ‖σ w - w‖)
@@ -93,9 +93,7 @@ theorem norm_le_mul_norm_apply_sub_of_trace_kernel_step
   let w : L := normalizedTrace E L x
   let y := x - w
   let z := σ x - x
-  have hσx : σ x ∈ M := by
-    rw [← hM]
-    exact (IntermediateField.mem_map (S := M)).mpr ⟨x, hx, rfl⟩
+  have hσx : σ x ∈ M := hM ((IntermediateField.mem_map (S := M)).mpr ⟨x, hx, rfl⟩)
   have hz : z ∈ M := sub_mem hσx hx
   have hRw : normalizedTrace E L w = normalizedTrace E L x :=
     Subtype.ext (TauCeti.Algebra.normalizedTrace_eq_self_of_mem (SetLike.coe_mem _))
@@ -109,9 +107,10 @@ theorem norm_le_mul_norm_apply_sub_of_trace_kernel_step
     ring
   have hy' : ‖y‖ ≤ c * (C * ‖z‖) := by
     refine (habove y hy hRy).trans (mul_le_mul_of_nonneg_left ?_ hc)
-    rw [hσy]
-    exact (IsUltrametricDist.norm_sub_le_max _ _).trans
-      (max_le (le_mul_of_one_le_left (norm_nonneg _) hC) (htrace z hz))
+    rw [hσy, sub_eq_add_neg]
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans ?_
+    rw [norm_neg]
+    exact max_le (le_mul_of_one_le_left (norm_nonneg _) hC) (htrace z hz)
   have hw' : ‖w‖ ≤ c * (C * ‖z‖) := by
     have hRnw : normalizedTrace F L w = 0 := by
       simp only [w, TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le hFE, h0]
@@ -130,7 +129,7 @@ namespace TauCeti
 /-- A common step inverse bound, multiplied by the partial product of the trace bounds,
 controls the inverse on the kernel of the normalized trace to the initial level. The first
 step needs no trace norm bound: its kernel already has the assumed inverse bound. -/
-theorem norm_le_mul_norm_apply_sub_of_trace_kernel_tower
+theorem norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     (E : ℕ → IntermediateField K L) (hmono : Monotone E)
     (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom = E n)
     (C : ℕ → ℝ) (hC : ∀ n, 1 ≤ C n) {c : ℝ} (hc : 0 ≤ c)
@@ -149,8 +148,9 @@ theorem norm_le_mul_norm_apply_sub_of_trace_kernel_tower
     let P := ∏ j ∈ Finset.range n, C j
     have hP : 1 ≤ P := Finset.one_le_prod₀ (fun j _ ↦ hC j)
     have hcP : c ≤ c * P := le_mul_of_one_le_right hc hP
-    have hstep := (E 0).norm_le_mul_norm_apply_sub_of_trace_kernel_step (E (n + 1)) (E (n + 2))
-      (hmono (n + 1).zero_le) (hmono (n + 1).le_succ) σ (hE (n + 1)) (hE (n + 2))
+    have hstep := (E 0).norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
+      (E (n + 1)) (E (n + 2)) (hmono (n + 1).zero_le) (hmono (n + 1).le_succ)
+      σ (hE (n + 1)) (hE (n + 2)).le
       (hC n) (hc.trans hcP) (htrace n) ih (fun y hy hy0 ↦ (hinv (n + 1) y hy hy0).trans
         (mul_le_mul_of_nonneg_right hcP (norm_nonneg _))) hx h0
     refine hstep.trans_eq ?_
@@ -160,7 +160,7 @@ theorem norm_le_mul_norm_apply_sub_of_trace_kernel_tower
 
 /-- Bounded partial products of the trace bounds after the first level give a uniform inverse
 estimate on the trace kernel of the union of an invariant tower. -/
-theorem norm_le_mul_norm_apply_sub_of_trace_kernel_bounded_products
+theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_prod_le
     (E : ℕ → IntermediateField K L) (hmono : Monotone E)
     (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom = E n)
     (C : ℕ → ℝ) (hC : ∀ n, 1 ≤ C n) {c : ℝ} (hc : 0 ≤ c) {B : ℝ}
@@ -171,13 +171,13 @@ theorem norm_le_mul_norm_apply_sub_of_trace_kernel_bounded_products
     (h0 : normalizedTrace (E 0) L x = 0) :
     ‖x‖ ≤ (c * B) * ‖σ x - x‖ := by
   obtain ⟨n, hn⟩ := hx
-  exact (norm_le_mul_norm_apply_sub_of_trace_kernel_tower E hmono σ hE C hC hc htrace hinv
-    n x (hmono n.le_succ hn) h0).trans
+  exact (norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero E hmono σ hE C hC hc
+    htrace hinv n x (hmono n.le_succ hn) h0).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hB n) hc) (norm_nonneg _))
 
 /-- Nonnegative summable losses in the trace norms after the first level give a uniformly
 bounded inverse on the trace kernel, provided the step inverse bounds are uniformly bounded. -/
-theorem norm_le_mul_norm_apply_sub_of_trace_kernel_summable_losses
+theorem norm_le_mul_rpow_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_summable
     (E : ℕ → IntermediateField K L) (hmono : Monotone E)
     (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom = E n)
     {q : ℝ} (hq : 1 ≤ q) {c : ℝ} (hc : 0 ≤ c)
@@ -187,7 +187,7 @@ theorem norm_le_mul_norm_apply_sub_of_trace_kernel_summable_losses
       ‖x‖ ≤ c * ‖σ x - x‖) {x : L} (hx : ∃ n, x ∈ E n)
     (h0 : normalizedTrace (E 0) L x = 0) :
     ‖x‖ ≤ (c * q ^ (∑' n, δ n)) * ‖σ x - x‖ := by
-  refine norm_le_mul_norm_apply_sub_of_trace_kernel_bounded_products E hmono σ hE
+  refine norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_prod_le E hmono σ hE
     (fun n ↦ q ^ δ n) (fun n ↦ Real.one_le_rpow hq (hδ0 n)) hc (fun n ↦ ?_) htrace hinv hx h0
   rw [← Real.rpow_sum_of_pos (zero_lt_one.trans_le hq)]
   exact Real.rpow_le_rpow_of_exponent_le hq (hδ.sum_le_tsum _ (fun j _ ↦ hδ0 j))
