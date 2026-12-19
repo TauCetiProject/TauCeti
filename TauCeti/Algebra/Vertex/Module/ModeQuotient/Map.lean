@@ -103,7 +103,6 @@ theorem modeQuotientMap_surjective (f : A.Hom B) (hf : Function.Surjective f) :
       (LinearMap.range B.modeDerivation).mkQ_surjective]
 
 /-- A representative is killed exactly when its image is a target derivative relation. -/
-@[simp]
 theorem modeQuotientMap_mk_mem_ker_iff (f : A.Hom B) (x : ℤ →₀ V) :
     (Submodule.Quotient.mk x : ModeQuotient A) ∈ LinearMap.ker f.modeQuotientMap ↔
       Finsupp.mapRange.linearMap f.toLinearMap x ∈ LinearMap.range B.modeDerivation := by
