@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.OpenSubgroupExistence
+import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 import TauCeti.NumberTheory.Chebotarev.Density.LocalPowers
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalPowers
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
@@ -71,19 +72,6 @@ section Grunwald
 
 variable {K : Type} [Field K] [NumberField K] {C : Type*} [CommGroup C] [IsRootableBy C ℕ]
 
-/-- For `N = U_T ∩ (Kˣ)^p`, a representative `(QuotientGroup.mk xT).out` of a `T`-unit `x` differs
-from `x` by a `p`-th power `z ^ p` in `Kˣ`. -/
-private theorem out_mk_sUnit_eq_mul_pow {T : Set (HeightOneSpectrum (𝓞 K))} {p : ℕ}
-    (xT : T.unit K) :
-    ∃ z : Kˣ,
-      ((QuotientGroup.mk (s := (powMonoidHom p : Kˣ →* Kˣ).range.subgroupOf (T.unit K)) xT).out :
-        Kˣ) = (xT : Kˣ) * z ^ p := by
-  let N := (powMonoidHom p : Kˣ →* Kˣ).range.subgroupOf (T.unit K)
-  obtain ⟨⟨y, hyN⟩, hout⟩ := QuotientGroup.mk_out_eq_mul N xT
-  obtain ⟨z, hz⟩ := hyN
-  have hyz : (y : Kˣ) = z ^ p := hz.symm
-  exact ⟨z, (congrArg (fun u : T.unit K ↦ (u : Kˣ)) hout).trans (by rw [Subgroup.coe_mul, hyz])⟩
-
 omit [IsRootableBy C ℕ] in
 /-- If `ψ : 𝔸_{K,f}^× →* C` satisfies `ψ ^ p = 1` and each nontrivial class `q ∈ U_T ⧸ N` has a
 witness place `w q` where `q.out` is not a local `p`-th power, then `ψ` vanishes on every principal
@@ -103,7 +91,8 @@ private theorem apply_unitEmbedding_eq_one_of_mem_sIntegralUnits_inf_localPowerS
   by_contra hx_ne
   let N := (powMonoidHom p : Kˣ →* Kˣ).range.subgroupOf (T.unit K)
   let xT : T.unit K := ⟨x, (comap_unitEmbedding_sIntegralUnits (𝓞 K) K T).symm ▸ hxT⟩
-  obtain ⟨z, hout_val⟩ := out_mk_sUnit_eq_mul_pow (p := p) xT
+  obtain ⟨z, hout_val⟩ :=
+    QuotientGroup.exists_out_mk_subgroupOf_range_powMonoidHom_eq_mul_pow (T.unit K) p xT
   have hq_ne : ψ (unitEmbedding (𝓞 K) K ((QuotientGroup.mk (s := N) xT).out : Kˣ)) ≠ 1 := by
     rw [hout_val]
     simpa only [map_mul, map_pow, hψ_pow, mul_one] using hx_ne
@@ -140,8 +129,7 @@ theorem exists_eq_comp_finiteIdeleArtinMap_unitsOfAdicCompletion {p : ℕ} (hp :
     exists_finite_sIntegralUnits_sup_range_unitEmbedding_eq_top (R := 𝓞 K) K hS Set.finite_empty
   have : Finite T := hT_fin.to_subtype
   let N : Subgroup (T.unit K) := (powMonoidHom p : Kˣ →* Kˣ).range.subgroupOf (T.unit K)
-  have : N.FiniteIndex :=
-    ⟨(TauCeti.isFiniteRelIndex_range_powMonoidHom_sUnits (𝓞 K) K T p).relIndex_ne_zero⟩
+  have : N.FiniteIndex := by unfold N; infer_instance
   have : Finite (T.unit K ⧸ N) := Subgroup.finite_quotient_of_finiteIndex
   let Q := {q : T.unit K ⧸ N // ψ (unitEmbedding (𝓞 K) K (q.out : Kˣ)) ≠ 1}
   have hchoose (q : Q) : ∃ w : HeightOneSpectrum (𝓞 K), w ∉ T ∧ (Ideal.absNorm w.asIdeal).Prime ∧

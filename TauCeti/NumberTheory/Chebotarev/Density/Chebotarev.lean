@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.DirichletDensity
-public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Density.Abelian
 import TauCeti.Algebra.Group.ConjFinite
 import TauCeti.NumberTheory.Chebotarev.Density.FixedField
@@ -34,9 +32,6 @@ density `#C / #G`.
 * `NumberField.Chebotarev.hasDirichletDensity_iff_of_finite_symmDiff_frobeniusPrimeSet`: a set of
   primes differing from a Frobenius fibre in finitely many primes has Dirichlet density `δ` exactly
   when `δ = #C / #G`.
-* `NumberField.Chebotarev.exists_notMem_prime_absNorm_mem_frobeniusPrimeSet`: for any conjugacy
-  class `C` of `Gal(L/K)` and any finite set `T` of finite places of `K`, there exists a prime
-  `w ∉ T` of prime absolute norm whose Frobenius class is `C`.
 
 ## References
 
@@ -134,26 +129,5 @@ theorem eventually_cofinite_iff_forall_frobeniusClass
     filter_upwards [(ramifiedPrimes K L).eventually_cofinite_notMem] with v hv
     obtain ⟨C, hvC, -⟩ := existsUnique_mem_frobeniusPrimeSet hv
     exact (h hvC).mpr (hC C)
-
-variable {K L} in
-/-- **Degree-one primes outside a finite set realize every Frobenius class.** For a finite Galois
-extension `L / K` of number fields, a conjugacy class `C` of `Gal(L/K)`, and a finite set `T` of
-finite places of `K`, there exists a prime `w ∉ T` of prime absolute norm whose Frobenius class in
-`L` is `C`. -/
-theorem exists_notMem_prime_absNorm_mem_frobeniusPrimeSet
-    {T : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 K))} (hT : T.Finite)
-    (C : ConjClasses (L ≃ₐ[K] L)) :
-    ∃ w : IsDedekindDomain.HeightOneSpectrum (𝓞 K), w ∉ T ∧ (Ideal.absNorm w.asIdeal).Prime ∧
-      w ∈ frobeniusPrimeSet K L C := by
-  have hT_dens : NumberField.Set.HasDirichletDensity Tᶜ 1 :=
-    NumberField.Set.hasDirichletDensity_one_of_finite_compl (by simpa using hT)
-  have hCheb := (hasDirichletDensity_frobeniusPrimeSet K L C)
-    |>.inter_of_hasDirichletDensity_one
-      (TauCeti.hasDirichletDensity_compl_higherDegreePrimes.inter_of_hasDirichletDensity_one
-        hT_dens)
-  have hdens_ne : ((Nat.card C.carrier : ℝ) / (Nat.card (L ≃ₐ[K] L) : ℝ)) ≠ 0 :=
-    C.card_carrier_div_card_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  obtain ⟨w, hw_frob, hw_deg, hwT⟩ := (hCheb.infinite hdens_ne).nonempty
-  exact ⟨w, hwT, TauCeti.notMem_higherDegreePrimes_iff_prime_absNorm.mp hw_deg, hw_frob⟩
 
 end NumberField.Chebotarev
