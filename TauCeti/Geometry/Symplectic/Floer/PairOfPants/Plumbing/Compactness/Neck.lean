@@ -389,6 +389,26 @@ private theorem floer_and_integrableOn_and_setIntegral_le_comp_neckClamp
   exact ⟨hws, hwper, fun z h₁ h₂ ↦ (hw z h₁ h₂).1.eq_of_nhds, fun z hz ↦ hwfl z (by linarith [hz.1])
     (by linarith [hz.2]), hint.mono_set_ae hsub, (setIntegral_mono_set hint hnn hsub).trans hle⟩
 
+omit [TopologicalSpace M] [CompactSpace M] [NormedSpace ℝ F] in
+/-- Along heights `σₙ` in the neck, with `σₙ → ∞` and `Lₙ - σₙ → ∞`, the translates of the clamped
+readings `uₙ ∘ C ∘ φ'_q` and of the readings `uₙ ∘ φ'_q` have the same locally uniform limits: near
+every point they eventually agree. -/
+private theorem tendstoLocallyUniformlyOn_positiveEndChart_of_comp_neckClamp (hq : q ≠ inf)
+    {L σ : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {G : Set (ℝ × ℝ)}
+    (hσ : Tendsto σ atTop atTop) (hLσ : Tendsto (fun n ↦ L n - σ n) atTop atTop)
+    (h : TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦
+      (u n ∘ plumbedNeckClamp q (L n)) (positiveEndChart q (z + (σ n, 0)))) (e ∘ v) atTop G) :
+    TendstoLocallyUniformlyOn (fun n z ↦ e (u n (positiveEndChart q (z + (σ n, 0))))) (e ∘ v)
+      atTop G := by
+  refine h.congr_eventually fun x _ ↦ (((hσ.eventually_gt_atTop (3 - x.1)).and
+    (hLσ.eventually_gt_atTop (x.1 + 3))).prod_mk (mem_nhdsWithin_of_mem_nhds
+      (continuous_fst.continuousAt.preimage_mem_nhds
+        (Ioo_mem_nhds (sub_one_lt x.1) (lt_add_one x.1))))).mono ?_
+  rintro ⟨n, y⟩ ⟨⟨hn₁, hn₂⟩, hy⟩
+  simp only [comp_apply] at hn₁ hn₂ ⊢
+  exact congrArg e (comp_neckClamp_positiveEndChart_add_eventuallyEq hq (u n) (z := y)
+    (by linarith [hy.1]) (by linarith [hy.2])).eq_of_nhds
+
 /-! ### Breaking along the neck -/
 
 /-- **Floer solutions on plumbed four-punctured spheres break off a Floer cylinder along the
@@ -479,15 +499,8 @@ theorem
       (fun k ↦ (hk k).2.2.2.2.1) (fun k ↦ (hk k).2.2.2.2.2)
   refine ⟨φ, Z, v, hφ, hZ, hcard, hvC1, hvper, ?_, hvfl, hvint, hvE, hxm, hxp⟩
   -- Near every point, the clamped necks eventually agree with the necks.
-  rw [tendstoLocallyUniformlyOn_iff_filter] at hconv ⊢
-  intro x hx
-  refine (hconv x hx).congr ((((hρ.comp hφ.tendsto_atTop).eventually_gt_atTop (3 - x.1)).and
-    ((hLρ.comp hφ.tendsto_atTop).eventually_gt_atTop (x.1 + 3))).prod_mk
-      (mem_nhdsWithin_of_mem_nhds (continuous_fst.continuousAt.preimage_mem_nhds
-        (Ioo_mem_nhds (sub_one_lt x.1) (lt_add_one x.1)))) |>.mono ?_)
-  rintro ⟨n, y⟩ ⟨⟨hn₁, hn₂⟩, hy⟩
-  simp only [comp_apply] at hn₁ hn₂
-  exact congrArg e ((hk (φ n)).2.2.1 y (by linarith [hy.1]) (by linarith [hy.2]))
+  exact tendstoLocallyUniformlyOn_positiveEndChart_of_comp_neckClamp hq
+    (hρ.comp hφ.tendsto_atTop) (hLρ.comp hφ.tendsto_atTop) hconv
 
 /-! ### Matching the levels along the neck
 
@@ -873,27 +886,6 @@ limit between the two pieces. The clamped readings `uₖ ∘ C ∘ φ'_q` solve 
 they agree with the readings `uₖ ∘ φ'_q`. -/
 
 omit [TopologicalSpace M] [CompactSpace M] [NormedSpace ℝ F] in
-/-- Along heights `σₙ` in the neck, with `σₙ → ∞` and `Lₙ - σₙ → ∞`, the translates of the clamped
-readings `uₙ ∘ C ∘ φ'_q` and of the readings `uₙ ∘ φ'_q` have the same locally uniform limits: near
-every point they eventually agree. -/
-private theorem tendstoLocallyUniformlyOn_positiveEndChart_of_comp_neckClamp (hq : q ≠ inf)
-    {L σ : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {G : Set (ℝ × ℝ)}
-    (hσ : Tendsto σ atTop atTop) (hLσ : Tendsto (fun n ↦ L n - σ n) atTop atTop)
-    (h : TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦
-      (u n ∘ plumbedNeckClamp q (L n)) (positiveEndChart q ((z + (σ n, 0)) + (0, 0))))
-        (e ∘ v) atTop G) :
-    TendstoLocallyUniformlyOn (fun n z ↦ e (u n (positiveEndChart q (z + (σ n, 0))))) (e ∘ v)
-      atTop G := by
-  refine h.congr_eventually fun x _ ↦ (((hσ.eventually_gt_atTop (3 - x.1)).and
-    (hLσ.eventually_gt_atTop (x.1 + 3))).prod_mk (mem_nhdsWithin_of_mem_nhds
-      (continuous_fst.continuousAt.preimage_mem_nhds
-        (Ioo_mem_nhds (sub_one_lt x.1) (lt_add_one x.1))))).mono ?_
-  rintro ⟨n, y⟩ ⟨⟨hn₁, hn₂⟩, hy⟩
-  simp only [comp_apply] at hn₁ hn₂ ⊢
-  exact congrArg e (comp_neckClamp_positiveEndChart_eq hq (u n) (z := y + (σ n, 0))
-    (by simp only [Prod.fst_add]; linarith [hy.1]) (by simp only [Prod.fst_add]; linarith [hy.2]))
-
-omit [TopologicalSpace M] [CompactSpace M] [NormedSpace ℝ F] in
 /-- A limit `v` of solutions on the receiving pair of pants along its end `q`, read at `t = 0`, is
 also the limit of the clamped readings `uₙ ∘ C ∘ φ'_q` at the bottom of the necks, once `Lₙ → ∞`. -/
 private theorem eventually_tendsto_comp_neckClamp_of_positiveEndChart (hq : q ≠ inf)
@@ -1072,6 +1064,7 @@ theorem exists_pos_forall_exists_strictMono_levels_plumbedPerturbation_neck
     exact hlight n s (by linarith [le_max_left D ℓ]) (by linarith [le_max_left D ℓ])
       fun i ↦ (le_max_left D ℓ).trans_lt (hs'' i)
   · obtain ⟨hZ, hcard, hvC1, hvper, hconv, hrest⟩ := hv i
+    simp only [w, Prod.mk_zero_zero, add_zero] at hconv
     exact ⟨hZ, hcard, hvC1, hvper,
       tendstoLocallyUniformlyOn_positiveEndChart_of_comp_neckClamp hq (htop i) (hbot' i) hconv,
       hrest⟩
