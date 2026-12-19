@@ -113,15 +113,12 @@ theorem isHermitian_moorePenroseInverse_mul (A : Matrix m n 𝕜) :
   rw [← isSymmetric_toEuclideanLin_iff, toLpLin_mul_same]
   exact (isMoorePenroseInverse_toEuclideanLin_moorePenroseInverse A).isSymmetric_comp'
 
-/-- For a Hermitian matrix `A` over a scalar field with trivial star (such as ℝ), the
-quadratic form of `A⁺` at `A *ᵥ v` is `v ⬝ᵥ (A *ᵥ v)`. -/
-theorem IsHermitian.dotProduct_mulVec_moorePenroseInverse_mulVec {𝕜 : Type*} [RCLike 𝕜]
-    [TrivialStar 𝕜] {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜}
-    (hA : A.IsHermitian) (v : n → 𝕜) :
-    (A *ᵥ v) ⬝ᵥ (A.moorePenroseInverse *ᵥ (A *ᵥ v)) = (A *ᵥ v) ⬝ᵥ v := by
-  have hsym : Aᵀ = A := by rw [← conjTranspose_eq_transpose_of_trivial, hA.eq]
-  rw [dotProduct_comm (_ *ᵥ v), dotProduct_mulVec, ← mulVec_transpose, hsym, mulVec_mulVec,
-    mulVec_mulVec, mul_moorePenroseInverse_mul_self, dotProduct_comm]
+/-- The bilinear form of `A⁺` at `v ᵥ* A` and `A *ᵥ w` reduces to `v ⬝ᵥ (A *ᵥ w)` by the
+first Penrose equation `A A⁺ A = A`. -/
+theorem dotProduct_mulVec_moorePenroseInverse_mulVec (A : Matrix m n 𝕜) (v : m → 𝕜) (w : n → 𝕜) :
+    (v ᵥ* A) ⬝ᵥ (A.moorePenroseInverse *ᵥ (A *ᵥ w)) = v ⬝ᵥ (A *ᵥ w) := by
+  rw [dotProduct_mulVec, vecMul_vecMul, mul_assoc, mul_moorePenroseInverse_mul_self,
+    ← dotProduct_mulVec]
 
 /-- The kernel of `A⁺` is the kernel of the conjugate transpose: `A⁺ v = 0` iff `Aᴴ v = 0`.
 This is `LinearMap.moorePenroseInverse_apply_eq_zero_iff` read through `Matrix.toEuclideanLin`. -/
