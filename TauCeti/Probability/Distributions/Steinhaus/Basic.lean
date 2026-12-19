@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.MidpointConvex
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -46,6 +47,8 @@ independent phases (`TauCeti.IndependentPhases.map_mul_eq`).
 * `TauCeti.IndependentPhases.map_mul_eq`: rotating independent phases coordinatewise preserves
   their joint law.
 * `TauCeti.IndependentPhases.map_units_smul_eq`: so does changing their signs coordinatewise.
+* `TauCeti.IndependentPhases.map_eq_pi`: the joint law of finitely many independent phases is the
+  product of any rotation-invariant probability measure on the circle.
 * `TauCeti.eLpNorm_sum_mul_smul_eq_of_map_mul_eq`,
   `TauCeti.IndependentPhases.eLpNorm_sum_mul_smul_eq`: unimodular coefficients preserve the `Lᵖ`
   norm of a phase sum.
@@ -141,6 +144,24 @@ theorem IndependentPhases.map_mul_eq [Finite ι] {μ : Measure Ω} {r : ι → �
       fun i => ((hmul i).comp (hr.measurable i)).aemeasurable).1 hind,
     (iIndepFun_iff_map_fun_eq_pi_map fun i => (hr.measurable i).aemeasurable).1 hr.independent]
   exact congrArg Measure.pi (funext fun i => hr.map_mul i (a i))
+
+/-- The joint law of finitely many independent phases is the product of any rotation-invariant
+probability measure on the circle: such a measure is unique. -/
+theorem IndependentPhases.map_eq_pi [Fintype ι] {μ : Measure Ω} {r : ι → Ω → Circle}
+    (hr : IndependentPhases μ r) (ν : Measure Circle) [IsProbabilityMeasure ν]
+    [ν.IsMulLeftInvariant] :
+    μ.map (fun ω i => r i ω) = Measure.pi fun _ => ν := by
+  have := hr.independent.isProbabilityMeasure
+  rw [(iIndepFun_iff_map_fun_eq_pi_map fun i => (hr.measurable i).aemeasurable).1 hr.independent]
+  congr 1
+  funext i
+  have : IsProbabilityMeasure (μ.map (r i)) :=
+    (Measure.isProbabilityMeasure_map_iff (hr.measurable i).aemeasurable).2 inferInstance
+  have : (μ.map (r i)).IsMulLeftInvariant :=
+    ⟨fun a => by
+      rw [Measure.map_map (measurable_const_mul a) (hr.measurable i)]
+      exact hr.map_mul i a⟩
+  exact Measure.isMulLeftInvariant_eq_of_isProbabilityMeasure _ _
 
 /-- Changing the signs of independent phases coordinatewise does not change their joint law. -/
 theorem IndependentPhases.map_units_smul_eq [Finite ι] {μ : Measure Ω} {r : ι → Ω → Circle}
