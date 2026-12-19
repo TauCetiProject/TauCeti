@@ -117,8 +117,7 @@ theorem isHermitian_moorePenroseInverse_mul (A : Matrix m n 𝕜) :
 first Penrose equation `A A⁺ A = A`. -/
 theorem dotProduct_mulVec_moorePenroseInverse_mulVec (A : Matrix m n 𝕜) (v : m → 𝕜) (w : n → 𝕜) :
     (v ᵥ* A) ⬝ᵥ (A.moorePenroseInverse *ᵥ (A *ᵥ w)) = v ⬝ᵥ (A *ᵥ w) := by
-  rw [dotProduct_mulVec, vecMul_vecMul, mul_assoc, mul_moorePenroseInverse_mul_self,
-    ← dotProduct_mulVec]
+  rw [← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, mul_moorePenroseInverse_mul_self]
 
 /-- The kernel of `A⁺` is the kernel of the conjugate transpose: `A⁺ v = 0` iff `Aᴴ v = 0`.
 This is `LinearMap.moorePenroseInverse_apply_eq_zero_iff` read through `Matrix.toEuclideanLin`. -/
