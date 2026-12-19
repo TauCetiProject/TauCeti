@@ -431,18 +431,17 @@ theorem hilbert_tsum_lt {p q : ℝ} (hpq : p.HolderConjugate q) {a b : ℕ → �
       ENNReal.ofReal (π / Real.sin (π / p)) * (∑' m, a m ^ p) ^ p⁻¹ * (∑' n, b n ^ q) ^ q⁻¹ := by
   obtain ⟨m₀, hm₀⟩ := Function.ne_iff.1 ha0
   obtain ⟨n₀, hn₀⟩ := Function.ne_iff.1 hb0
-  have ham : a m₀ ≠ ⊤ := fun h ↦ ne_top_of_le_ne_top ha (le_tsum (fun m ↦ a m ^ p) m₀)
-    ((ENNReal.rpow_eq_top_iff_of_pos hpq.pos).2 h)
-  have hbn : b n₀ ≠ ⊤ := fun h ↦ ne_top_of_le_ne_top hb (le_tsum (fun n ↦ b n ^ q) n₀)
-    ((ENNReal.rpow_eq_top_iff_of_pos hpq.symm.pos).2 h)
+  have ham : a m₀ ≠ ⊤ :=
+    (ENNReal.rpow_eq_top_iff_of_pos hpq.pos).not.1 (ne_top_of_tsum_ne_top ha m₀)
+  have hbn : b n₀ ≠ ⊤ :=
+    (ENNReal.rpow_eq_top_iff_of_pos hpq.symm.pos).not.1 (ne_top_of_tsum_ne_top hb n₀)
   have hS := ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
     (ENNReal.rpow_ne_top_of_nonneg hpq.inv_nonneg ha))
     (ENNReal.rpow_ne_top_of_nonneg hpq.symm.inv_nonneg hb)) (hilbert_tsum_le hpq a b)
   refine lt_of_lt_of_le ?_ (tsum_tsum_mul_setLIntegral_Ioc_le hpq a b)
   refine ENNReal.tsum_lt_tsum (i := m₀) hS
     (fun m ↦ tsum_le_tsum fun n ↦ mul_div_natCast_add_add_one_le a b m n) ?_
-  refine ENNReal.tsum_lt_tsum (i := n₀) (ne_top_of_le_ne_top hS
-    (le_tsum (fun m ↦ ∑' n : ℕ, a m * b n / ((m : ℝ≥0∞) + n + 1)) m₀))
+  refine ENNReal.tsum_lt_tsum (i := n₀) (ne_top_of_tsum_ne_top hS m₀)
     (fun n ↦ mul_div_natCast_add_add_one_le a b m₀ n) ?_
   rw [div_eq_mul_inv]
   exact ENNReal.mul_lt_mul_right (mul_ne_zero hm₀ hn₀) (ENNReal.mul_ne_top ham hbn)

@@ -43,9 +43,7 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The reciprocal `(d + y)⁻¹` in `ℝ≥0∞` has integral `∞` over `(s, s + 1]` when `d + s ≤ 0`:
-it is at least `(y - s)⁻¹`, which is not integrable at `s`. For `0 < d + s` the integral is
-finite. -/
+/-- The reciprocal `(d + y)⁻¹` in `ℝ≥0∞` has integral `∞` over `(s, s + 1]` when `d + s ≤ 0`. -/
 theorem setLIntegral_Ioc_inv_ofReal_eq_top {d s : ℝ} (h : d + s ≤ 0) :
     ∫⁻ y in Ioc s (s + 1), (ENNReal.ofReal (d + y))⁻¹ = ⊤ := by
   have hni : ¬ IntervalIntegrable (fun y ↦ (y - s)⁻¹) volume s (s + 1) := by
@@ -62,9 +60,7 @@ theorem setLIntegral_Ioc_inv_ofReal_eq_top {d s : ℝ} (h : d + s ≤ 0) :
   exact ENNReal.inv_le_inv.2 (ENNReal.ofReal_le_ofReal (by linarith))
 
 /-- **The strict midpoint bound for the reciprocal**: for real `d` and `s` with
-`-2⁻¹ < d + s`, `(d + s + 2⁻¹)⁻¹ < ∫⁻ y in (s, s + 1], (d + y)⁻¹` in `ℝ≥0∞`. For `0 ≤ d + s`
-the integral exceeds the left side by at least `(12 c² (c + 2⁻¹))⁻¹` with `c = d + s + 2⁻¹`; for
-`d + s < 0` the right side is `∞`. -/
+`-2⁻¹ < d + s`, `(d + s + 2⁻¹)⁻¹ < ∫⁻ y in (s, s + 1], (d + y)⁻¹` in `ℝ≥0∞`. -/
 theorem inv_ofReal_lt_setLIntegral_Ioc {d s : ℝ} (h : -2⁻¹ < d + s) :
     (ENNReal.ofReal (d + s + 2⁻¹))⁻¹ < ∫⁻ y in Ioc s (s + 1), (ENNReal.ofReal (d + y))⁻¹ := by
   rcases lt_or_ge (d + s) 0 with h' | h'
@@ -83,13 +79,9 @@ theorem inv_ofReal_lt_setLIntegral_Ioc {d s : ℝ} (h : -2⁻¹ < d + s) :
     simp only [hg]
     rw [intervalIntegral.integral_comp_sub_left
       (fun v ↦ c⁻¹ + v / c ^ 2 + v ^ 2 / (c ^ 2 * (c + 2⁻¹))) (c - d),
-      show c - d - (s + 1) = -2⁻¹ by linarith, show c - d - s = 2⁻¹ by linarith,
-      intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _),
-      intervalIntegral.integral_add intervalIntegrable_const
-        (Continuous.intervalIntegrable (by fun_prop) _ _),
-      intervalIntegral.integral_div, intervalIntegral.integral_div, integral_id, integral_pow,
-      intervalIntegral.integral_const, smul_eq_mul, he]
+      show c - d - (s + 1) = -2⁻¹ by linarith, show c - d - s = 2⁻¹ by linarith]
+    simp (disch := apply Continuous.intervalIntegrable; fun_prop)
+      [intervalIntegral.integral_add, intervalIntegral.integral_div, integral_id, integral_pow, he]
     field_simp
     ring
   have hnonneg : ∀ y ∈ Ioc s (s + 1),
