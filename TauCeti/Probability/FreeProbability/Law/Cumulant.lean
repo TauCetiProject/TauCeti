@@ -191,6 +191,11 @@ theorem freeCumulant_map_const_mul (r : ℝ) (n : ℕ) :
     coeff_freeCumulantSeries, freeCumulant_smul ψ (fun _ => r) (fun _ => X)]
   simp
 
+/-- The free cumulants `κ_n` of the zero measure vanish for `n ≥ 1`. -/
+@[simp]
+theorem freeCumulant_zero_measure {n : ℕ} (hn : n ≠ 0) : (0 : Measure ℝ).freeCumulant n = 0 := by
+  simpa [zero_pow hn] using freeCumulant_map_const_mul (0 : Measure ℝ) 0 n
+
 end MeasureTheory.Measure
 
 namespace PositiveLinearMap
