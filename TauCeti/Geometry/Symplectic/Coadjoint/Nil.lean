@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Heisenberg.Orbit
 public import TauCeti.Geometry.Manifold.Riemannian.Nil.Basic
 public import TauCeti.Geometry.Symplectic.Coadjoint.Orbit
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 /-!
 # Adjoint and coadjoint orbits of the Lie group Nil
@@ -185,7 +185,8 @@ theorem tangentSpaceCastModel_lie (v w : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
     simp [L, u]
     ring
   rw [hfun, mvfderiv_comp_apply_of_differentiableAt (by fun_prop)
-      (contMDiff_toProd.mdifferentiableAt one_ne_zero), mvfderiv_apply_eq_mfderiv_apply,
+      (contMDiff_toProd.mdifferentiableAt one_ne_zero),
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     mfderiv_toProd_apply, fderiv_const_add, L.fderiv]
   simp [L, u']
   ring

@@ -36,6 +36,8 @@ The norm of the unit is normalized by passing to the left regular renorming
 * `TauCeti.norm_exp_add_algebraMap`: `‖exp (x + z)‖ = exp (re z) * ‖exp x‖` for a scalar `z`.
 * `TauCeti.exists_norm_exp_smul_le_of_re_neg`: if `re μ < 0` on the spectrum of `a`, then
   `‖exp (t a)‖ ≤ K * exp (-α t)` for `t ≥ 0`, with `K, α > 0`.
+* `TauCeti.tendsto_exp_smul_iff_forall_re_neg`: `exp (t a) → 0` as `t → +∞` if and only if
+  every spectral value of `a` has negative real part.
 * `TauCeti.exists_norm_exp_smul_le_of_re_lt`: if `re μ < c` on the spectrum of `a`, then
   `‖exp (t a)‖ ≤ K * exp ((c - α) t)` for `t ≥ 0`, with `K, α > 0`.
 
@@ -142,6 +144,35 @@ theorem exists_norm_exp_smul_le_of_re_neg (a : 𝔸) (ha : ∀ μ ∈ spectrum �
         gcongr
         exact h t ht
     _ = K * ‖(1 : 𝔸)‖ * Real.exp (-α * t) := by ring
+
+open Filter Topology in
+/-- In a complex Banach algebra, `exp (t a)` tends to zero as `t → +∞` if and only if the
+spectrum of `a` lies in the open left half-plane. -/
+theorem tendsto_exp_smul_iff_forall_re_neg (a : 𝔸) :
+    Tendsto (fun t : ℝ ↦ exp ((t : ℂ) • a)) atTop (𝓝 0) ↔ ∀ μ ∈ spectrum ℂ a, μ.re < 0 := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  constructor
+  · intro h μ hμ
+    -- At just one positive time with norm below one, every spectral value has shrunk.
+    obtain ⟨t, ht, hlt⟩ := ((eventually_gt_atTop (0 : ℝ)).and
+      (h.eventually (gt_mem_nhds one_pos))).exists
+    have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+    have hs : (t : ℂ) * μ ∈ spectrum ℂ ((t : ℂ) • a) := by
+      simpa [Units.smul_mk0] using (spectrum.smul_mem_smul_iff (r := Units.mk0 _ ht')).2 hμ
+    have he : exp ((t : ℂ) * μ) ∈ spectrum ℂ (exp ((t : ℂ) • a)) := by
+      rw [spectrum.map_exp]
+      exact ⟨_, hs, rfl⟩
+    have hneg : t * μ.re < 0 := by
+      simpa [← Complex.exp_eq_exp_ℂ, Complex.norm_exp] using
+        (spectrum.norm_le_norm_of_mem he).trans_lt hlt
+    exact neg_of_mul_neg_right hneg ht.le
+  · intro ha
+    obtain ⟨K, α, _, hα, hb⟩ := exists_norm_exp_smul_le_of_re_neg a ha
+    refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
+      ((eventually_ge_atTop 0).mono hb) ?_
+    simpa only [Function.comp_def, id_eq, mul_zero] using
+      (Real.tendsto_exp_atBot.comp
+        (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr hα))).const_mul K
 
 /-- **Exponential bound from a spectral half-plane.** If every point of the spectrum of an
 element `a` of a complex Banach algebra has real part less than `c`, then

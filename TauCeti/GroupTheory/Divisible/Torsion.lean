@@ -32,11 +32,11 @@ namespace TauCeti.AddCommGroup
 open AddSubgroup _root_.AddCommGroup
 
 /-- The torsion subgroup of a divisible abelian group is divisible. -/
-theorem isDivisible_torsion {A : Type*} [AddCommGroup A] [DivisibleBy A ℕ] :
+theorem isDivisible_torsion {A : Type*} [AddCommGroup A] [IsDivisibleBy A ℕ] :
     (torsion A).IsDivisible := by
   rw [isDivisible_def]
   intro n hn x hx
-  obtain ⟨y, hy⟩ : ∃ y : A, n • y = x := DivisibleBy.surjective_smul A ℕ hn x
+  obtain ⟨y, hy⟩ : ∃ y : A, n • y = x := IsDivisibleBy.surjective_smul A ℕ hn x
   refine ⟨y, (mem_torsion y).mpr ?_, hy⟩
   have hyfin : IsOfFinAddOrder (n • y) := by
     rw [hy]
@@ -79,9 +79,9 @@ theorem isDivisible_primaryComponent_of_surjective_prime_nsmul {A : Type*} [AddC
     exact ⟨z, hz, by rw [mul_smul, hzy, hyx]⟩
 
 /-- Every primary component of a divisible abelian group is divisible. -/
-theorem isDivisible_primaryComponent {A : Type*} [AddCommGroup A] [DivisibleBy A ℕ]
+theorem isDivisible_primaryComponent {A : Type*} [AddCommGroup A] [IsDivisibleBy A ℕ]
     (p : ℕ) : (primaryComponent A p).IsDivisible :=
   isDivisible_primaryComponent_of_surjective_prime_nsmul p fun _ hq _ ↦
-    DivisibleBy.surjective_smul A ℕ hq.ne_zero
+    IsDivisibleBy.surjective_smul A ℕ hq.ne_zero
 
 end TauCeti.AddCommGroup

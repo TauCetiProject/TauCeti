@@ -53,7 +53,8 @@ integrable kernel preserves weak solutions.
 
 The file also records the elementary facts about the energies: `‖f‖²_{H⁰} = ‖f‖₂²`, monotonicity
 in `s`, the interpolation inequality `‖f‖⁴_{H^{(s+t)/2}} ≤ ‖f‖²_{Hˢ} ‖f‖²_{Hᵗ}`, and
-`‖f‖²_{H^{s+1}} = ‖f‖²_{Hˢ} + (2π)⁻² ∑ᵢ ‖∂ᵢ f‖²_{Hˢ}` for a field with an `L²` gradient.
+`‖f‖²_{H^{s+1}} = ‖f‖²_{Hˢ} + (2π)⁻² ∑ᵢ ‖∂ᵢ f‖²_{Hˢ}` for a field with an `L²` gradient, which
+therefore lies in `H¹` (`TauCeti.besselEnergy_one_ne_top`).
 -/
 
 public section
@@ -371,6 +372,17 @@ theorem besselEnergy_add_one {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 
     ← ENNReal.ofReal_add (by positivity) (by positivity), rpow_add (by positivity), rpow_one]
   congr 2
   field_simp
+
+/-- A real field with an `L²` gradient lies in `H¹`: its `H¹` energy
+`‖f‖₂² + (2π)⁻² ∑ᵢ ‖∂ᵢ f‖₂²` is finite. -/
+theorem besselEnergy_one_ne_top {f : Lp X 2 (volume : Measure E)}
+    {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)} (hD : HasWeakFDerivOn volume ⊤ f D) :
+    besselEnergy 1 f ≠ ∞ := by
+  have h := besselEnergy_add_one (stdOrthonormalBasis ℝ E) 0 hD
+  rw [zero_add] at h
+  simp only [h, Lp.besselEnergy_zero_left]
+  exact ENNReal.add_ne_top.2 ⟨ENNReal.pow_ne_top eNorm_ne_top, ENNReal.mul_ne_top
+    ENNReal.ofReal_ne_top (ENNReal.sum_ne_top.2 fun _ _ ↦ ENNReal.pow_ne_top eNorm_ne_top)⟩
 
 /-- **Interpolation.** `‖f‖⁴_{H^{(s+t)/2}} ≤ ‖f‖²_{Hˢ} ‖f‖²_{Hᵗ}`, by the Cauchy–Schwarz
 inequality on the Fourier side. -/

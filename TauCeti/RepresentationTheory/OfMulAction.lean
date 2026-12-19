@@ -255,8 +255,8 @@ theorem mapDomain_orbitRel_mk_coeff_ofMulAction_smul (g : G) (v : k[X]) (x : X) 
       v.coeff.mapDomain (Quotient.mk (orbitRel H X)) ⟦x⟧ := by
   classical
   -- `g` maps distinct `H`-orbits to distinct `H`-orbits
-  have hmk (y : X) : Quotient.mk (orbitRel H X) (g • y) = Quotient.mk _ (g • x) ↔
-      Quotient.mk (orbitRel H X) y = Quotient.mk _ x := by
+  have hmk (y : X) : Quotient.mk (orbitRel H X) (g • x) = Quotient.mk _ (g • y) ↔
+      Quotient.mk (orbitRel H X) x = Quotient.mk _ y := by
     simp [Quotient.eq, orbitRel_apply, mem_orbit_iff, ← smul_comm g]
   induction v using induction_linear with
   | zero => simp
@@ -309,7 +309,7 @@ variable [Fintype G]
 @[simp]
 theorem coeff_norm_ofMulAction (v : k[X]) (x : X) :
     ((ofMulAction k G X).norm v).coeff x = ∑ g : G, v.coeff (g • x) := by
-  simp only [Representation.norm, LinearMap.sum_apply, coeff_sum, Finsupp.finsetSum_apply,
+  simp only [Representation.norm, LinearMap.sum_apply, coeff_sum, sum_apply,
     coeff_ofMulAction]
   exact Fintype.sum_equiv (Equiv.inv G) _ _ fun _ ↦ rfl
 
@@ -446,7 +446,7 @@ theorem invariantFiniteOrbitSumBasis_mk_eq_sum (x : X) (hx : (orbit I x).Finite)
   classical
   ext y
   simp [coeff_invariantFiniteOrbitSumBasis, Set.indicator_apply, coeff_sum,
-    Finsupp.finsetSum_apply, coeff_single, Finsupp.single_apply]
+    sum_apply, coeff_single, Finsupp.single_apply]
 
 variable (k I X) [Finite X]
 

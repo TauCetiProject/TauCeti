@@ -135,7 +135,7 @@ or usual-filtration hypotheses are imposed, and the stopping time may be unbound
 theorem Martingale.stoppedProcess_of_countable_range (hX : Martingale X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
     Martingale (stoppedProcess X τ) ℱ μ := by
-  refine ⟨hX.stronglyAdapted.stoppedProcess_of_countable_range hτ hc, fun s t hst ↦ ?_⟩
+  refine ⟨hX.stronglyAdapted.stoppedProcess_of_countable_range hτ hc, fun {s t} hst ↦ ?_⟩
   have hct := ((countable_singleton (t : WithTop ι)).mono range_const_subset).range_comp₂ hc min
   have hcs : (range (fun _ : Ω ↦ (s : WithTop ι))).Countable :=
     (countable_singleton _).mono range_const_subset

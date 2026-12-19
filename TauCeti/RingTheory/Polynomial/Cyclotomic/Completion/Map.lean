@@ -40,6 +40,15 @@ surjectivity:
   cofinal chain `cycloChain R S` constructs a preimage in `CycloCompletion R S`
   (`CycloCompletion.map_surjective`).
 
+When the kernel of `φ` is finitely generated, it generates the kernel of `map φ S`
+(`CycloCompletion.ker_map`). The polynomial approximants along `cycloChain R S` of an element of
+the kernel have coefficients in the kernel of `φ` (`CycloCompletion.map_approxPoly`), and so do the
+quotients of their successive differences by the chain. Their coefficients with respect to a finite
+generating family of the kernel of `φ` assemble into elements of `CycloCompletion R S`. So for a
+surjective `φ` with finitely generated kernel, `map φ S` identifies the quotient of
+`CycloCompletion R S` by the kernel of `φ` with `CycloCompletion R' S`
+(`CycloCompletion.quotientEquivOfSurjective`), for instance `ℤ[q]^S ⧸ (2)` with `𝔽_2[q]^S`.
+
 ## Main definitions
 
 * `TauCeti.CycloCompletion.restrict`: root-order restriction
@@ -48,6 +57,9 @@ surjectivity:
   along `φ : R →+* R'` (respectively `φ : R →ₐ[A] R'`).
 * `TauCeti.CycloCompletion.tensorQuotientSpanAlgEquiv`: finite-level base-change isomorphism
   `R' ⊗[R] (CycloCompletion R S ⧸ (f)) ≃ₐ[R'] CycloCompletion R' S ⧸ (f.map (algebraMap R R'))`.
+* `TauCeti.CycloCompletion.quotientEquivOfSurjective`: for a surjective `φ : R →+* R'` with finitely
+  generated kernel, the identification of the quotient of `CycloCompletion R S` by the kernel of
+  `φ` with `CycloCompletion R' S`.
 
 ## Main results
 
@@ -55,14 +67,23 @@ surjectivity:
   continuity of `restrict` and `map`.
 * `TauCeti.CycloCompletion.proj_mk_restrict`: the residue modulo an index `f` of `T` of the
   restriction of `x` is the residue of `x` modulo `f`.
+* `TauCeti.CycloCompletion.universalValues_apply_eq_proj_restrict`,
+  `TauCeti.CycloCompletion.universalValues_restrict`: the universal value at an order `n` is the
+  residue modulo `Φ_n` of the restriction to `{n}`, and taking universal values commutes with
+  restriction.
 * `TauCeti.CycloCompletion.restrict_map`: commuting square between `restrict` and `map`.
 * `TauCeti.CycloCompletion.map_injective`: `map φ S` is injective when `φ` is injective.
 * `TauCeti.CycloCompletion.map_surjective`: `map φ S` is surjective when `φ` is surjective.
+* `TauCeti.CycloCompletion.map_approxPoly`: coefficient change commutes with the polynomial
+  approximants along `cycloChain R S`.
+* `TauCeti.CycloCompletion.map_ker_le_ker_map`, `TauCeti.CycloCompletion.ker_map`: the kernel of
+  `φ` generates an ideal contained in the kernel of `map φ S`, and when it is finitely generated it
+  generates that kernel.
 
 ## References
 
 * K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
-  (2004), 1127–1146, §3.1 (Lemma 3.1) and §5 (proof of Theorem 5.2).
+  (2004), 1127–1146, §3.1 (Lemma 3.1), §5 (proof of Theorem 5.2) and §7.3, p. 1144.
 -/
 
 public section
@@ -141,6 +162,23 @@ theorem restrict_restrict {S T U : Set ℕ} (hUT : U ⊆ T) (hTS : T ⊆ S)
     (x : CycloCompletion R S) :
     restrict R hUT (restrict R hTS x) = restrict R (hUT.trans hTS) x :=
   AlgHom.congr_fun (restrict_comp hUT hTS) x
+
+/-- The universal value of `x` at an order `n ∈ T` is the residue modulo `Φ_n` of the restriction
+of `x` to `{n}`. -/
+theorem universalValues_apply_eq_proj_restrict {S T : Set ℕ} (hTS : T ⊆ S)
+    (x : CycloCompletion R S) (n : T) :
+    universalValues R hTS x n =
+      proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex rfl⟩ : cycloIndex R {(n : ℕ)})
+        (restrict R (Set.singleton_subset_iff.2 (hTS n.property)) x) := by
+  rw [universalValues_apply, proj_mk_restrict]
+
+/-- The universal values at `U ⊆ T` of the restriction to `T` are the universal values at `U`. -/
+@[simp]
+theorem universalValues_restrict {S T U : Set ℕ} (hUT : U ⊆ T) (hTS : T ⊆ S)
+    (x : CycloCompletion R S) :
+    universalValues R hUT (restrict R hTS x) = universalValues R (hUT.trans hTS) x := by
+  funext n
+  rw [universalValues_apply, universalValues_apply, proj_mk_restrict]
 
 /-- Root-order restriction `restrict R hTS` is continuous. -/
 @[fun_prop, continuity]
@@ -222,6 +260,25 @@ theorem proj_map (φ : R →+* R') {S : Set ℕ} {f : cycloIndex R S} {f' : cycl
     refine ringHom_ext_of_continuous hlhs hrhs (RingHom.ext fun p ↦ ?_)
     simp [lhs, rhs]
   exact RingHom.congr_fun heq x
+
+/-- Coefficient change commutes with the polynomial approximants along the cofinal chain: the
+approximant of `map φ S x` modulo `cycloChain R' S N` is the image under `Polynomial.map φ` of the
+approximant of `x` modulo `cycloChain R S N`. -/
+@[simp]
+theorem map_approxPoly (φ : R →+* R') {S : Set ℕ} (x : CycloCompletion R S) (N : ℕ) :
+    (approxPoly x N).map φ = approxPoly (map φ S x) N := by
+  have hc : ((cycloChainIndex R' S N : cycloIndex R' S) : R'[X]) ∣
+      ((cycloChainIndex R S N : cycloIndex R S) : R[X]).map φ := by
+    rw [coe_cycloChainIndex, coe_cycloChainIndex, map_cycloChain]
+  have hm := cycloIndex.monic (cycloChainIndex R S N)
+  have hm' := cycloIndex.monic (cycloChainIndex R' S N)
+  rw [coe_cycloChainIndex] at hm hm'
+  -- Both sides are reduced modulo `cycloChain R' S N` and have the same residue.
+  rw [← approxPoly_modByMonic (map φ S x), ← approxPoly_modByMonic x, map_modByMonic φ hm,
+    map_cycloChain]
+  refine modByMonic_eq_of_dvd_sub hm' ?_
+  rw [← coe_cycloChainIndex, ← AdjoinRoot.mk_eq_zero, map_sub, mk_approxPoly, proj_map φ hc,
+    ← mk_approxPoly x N, AdjoinRoot.map_mk, sub_self]
 
 @[simp]
 theorem map_id (R : Type*) [CommRing R] (S : Set ℕ) :
@@ -431,6 +488,93 @@ theorem map_surjective {φ : R →+* R'} (hφ : Function.Surjective φ) (S : Set
   rw [proj_map φ hchain x, hx N, AdjoinRoot.map_mk, hp_map N, mk_approxPoly]
 
 end InjectiveAndSurjective
+
+section Kernel
+
+variable {R R' : Type*} [CommRing R] [CommRing R']
+
+/-- The ideal of `CycloCompletion R S` generated by the kernel of `φ : R →+* R'` lies in the kernel
+of `map φ S`. -/
+theorem map_ker_le_ker_map (φ : R →+* R') (S : Set ℕ) :
+    (RingHom.ker φ).map (algebraMap R (CycloCompletion R S)) ≤ RingHom.ker (map φ S) :=
+  Ideal.map_le_iff_le_comap.2 fun r hr ↦ by
+    rw [Ideal.mem_comap, RingHom.mem_ker, map_algebraMap, RingHom.mem_ker.1 hr, map_zero]
+
+/-- **Kernel of coefficient change.** If the kernel of `φ : R →+* R'` is finitely generated, the
+kernel of `map φ S : CycloCompletion R S →+* CycloCompletion R' S` is the ideal generated by the
+kernel of `φ`. -/
+theorem ker_map {φ : R →+* R'} (hφ : (RingHom.ker φ).FG) (S : Set ℕ) :
+    RingHom.ker (map φ S) = (RingHom.ker φ).map (algebraMap R (CycloCompletion R S)) := by
+  refine le_antisymm (fun x hx ↦ ?_) (map_ker_le_ker_map φ S)
+  obtain ⟨k, g, hg⟩ := Submodule.fg_iff_exists_fin_generating_family.1 hφ
+  rw [Ideal.submodule_span_eq] at hg
+  -- The approximants of `x` have coefficients in the kernel of `φ`, and so do the quotients `d N`
+  -- of their successive differences by the chain.
+  have ha (N : ℕ) : (approxPoly x N).map φ = 0 := by
+    rw [map_approxPoly, RingHom.mem_ker.1 hx, approxPoly_zero_left]
+  have hd (N : ℕ) : ∃ d : R[X], d.map φ = 0 ∧
+      approxPoly x (N + 1) - approxPoly x N = cycloChain R S N * d := by
+    obtain ⟨d, hd⟩ := dvd_approxPoly_sub_of_le N.le_succ x
+    refine ⟨d, ?_, hd⟩
+    have hm := cycloIndex.monic (cycloChainIndex R' S N)
+    rw [coe_cycloChainIndex] at hm
+    have h := congrArg (Polynomial.map φ) hd
+    rw [Polynomial.map_sub, ha, ha, sub_zero, Polynomial.map_mul, map_cycloChain] at h
+    exact hm.mul_right_eq_zero_iff.1 h.symm
+  choose d hd0 hd using hd
+  have hmem (N : ℕ) : d N ∈ Ideal.span (Set.range fun i ↦ C (g i)) := by
+    rw [Set.range_comp' C g, ← Ideal.map_span, hg, ← Polynomial.ker_mapRingHom, RingHom.mem_ker]
+    exact hd0 N
+  choose b hb using fun N ↦ Ideal.mem_span_range_iff_exists_fun.1 (hmem N)
+  -- So `x = ∑ i, g i * y i`, where `y i` sums the coefficients `b N i` of `g i` in the `d N`.
+  have hy (i : Fin k) : ∃ y : CycloCompletion R S, ∀ N, proj (cycloChainIndex R S N) y =
+      AdjoinRoot.mk _ (∑ M ∈ Finset.range N, cycloChain R S M * b M i) :=
+    exists_proj_cycloChainIndex_eq_mk fun N ↦
+      ⟨b N i, by rw [Finset.sum_range_succ, add_sub_cancel_left]⟩
+  choose y hy using hy
+  have hx' : x = ∑ i, algebraMap R _ (g i) * y i := by
+    refine ext_of_cycloChain fun N ↦ ?_
+    have key : approxPoly x N =
+        ∑ i, C (g i) * ∑ M ∈ Finset.range N, cycloChain R S M * b M i := by
+      simp_rw [Finset.mul_sum]
+      rw [Finset.sum_comm, ← sub_zero (approxPoly x N), ← approxPoly_zero x,
+        ← Finset.sum_range_sub]
+      refine Finset.sum_congr rfl fun M _ ↦ ?_
+      rw [hd M, ← hb M, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+    rw [← mk_approxPoly x N, key, map_sum, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [map_mul, map_mul, hy, ← fromPoly_C, proj_fromPoly]
+  rw [hx']
+  exact Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_right _ _
+    (Ideal.mem_map_of_mem _ (hg ▸ Ideal.subset_span ⟨i, rfl⟩))
+
+/-- **Reduction of coefficients.** For a surjective `φ : R →+* R'` with finitely generated kernel,
+coefficient change identifies the quotient of `CycloCompletion R S` by the ideal generated by the
+kernel of `φ` with `CycloCompletion R' S`. -/
+noncomputable def quotientEquivOfSurjective {φ : R →+* R'} (hφ : Function.Surjective φ)
+    (hker : (RingHom.ker φ).FG) (S : Set ℕ) :
+    CycloCompletion R S ⧸ (RingHom.ker φ).map (algebraMap R (CycloCompletion R S)) ≃+*
+      CycloCompletion R' S :=
+  (Ideal.quotEquivOfEq (ker_map hker S).symm).trans
+    (RingHom.quotientKerEquivOfSurjective (map_surjective hφ S))
+
+/-- The identification of `CycloCompletion R S ⧸ (ker φ)` with `CycloCompletion R' S` is induced
+by coefficient change. -/
+@[simp]
+theorem quotientEquivOfSurjective_mk {φ : R →+* R'} (hφ : Function.Surjective φ)
+    (hker : (RingHom.ker φ).FG) (S : Set ℕ) (x : CycloCompletion R S) :
+    quotientEquivOfSurjective hφ hker S (Ideal.Quotient.mk _ x) = map φ S x := by
+  simp [quotientEquivOfSurjective]
+
+/-- The inverse identification sends the coefficient change of `x` to the class of `x`. -/
+@[simp]
+theorem quotientEquivOfSurjective_symm_map {φ : R →+* R'} (hφ : Function.Surjective φ)
+    (hker : (RingHom.ker φ).FG) (S : Set ℕ) (x : CycloCompletion R S) :
+    (quotientEquivOfSurjective hφ hker S).symm (map φ S x) = Ideal.Quotient.mk _ x := by
+  rw [RingEquiv.symm_apply_eq, quotientEquivOfSurjective_mk]
+
+end Kernel
 
 end CycloCompletion
 

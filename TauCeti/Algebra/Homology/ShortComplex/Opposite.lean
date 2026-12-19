@@ -18,11 +18,16 @@ onto its homology is the opposite of the inclusion `S.homologyι` of the homolog
 opcycles (`CategoryTheory.ShortComplex.op_homologyπ_homologyOpIso_hom`). It also records the
 `hom` form `CategoryTheory.ShortComplex.cyclesOpIso_hom_pOpcycles_op` of Mathlib's
 `CategoryTheory.ShortComplex.cyclesOpIso_inv_op_iCycles`.
+
+Finally, it records that mapping a short complex in an opposite category along an opposite
+functor commutes with unopposing (`CategoryTheory.ShortComplex.unop_map_op`).
 -/
 
 public section
 
 namespace CategoryTheory.ShortComplex
+
+section
 
 variable {C : Type*} [Category* C] [Limits.HasZeroMorphisms C] (S : ShortComplex C)
 
@@ -45,5 +50,23 @@ lemma op_homologyπ_homologyOpIso_hom :
       S.cyclesOpIso.hom ≫ S.rightHomologyι.op :=
     S.rightHomologyData.op.leftHomologyπ_comp_leftHomologyIso_hom
   simp [homologyOpIso, homologyπ, homologyι, reassoc_of% h]
+
+end
+
+section
+
+variable {C D : Type*} [Category* C] [Category* D] [Limits.HasZeroMorphisms C]
+  [Limits.HasZeroMorphisms D]
+
+/-- Mapping a short complex in `Cᵒᵖ` along `F.op` and then unopposing agrees with unopposing and
+then mapping along `F`. Both `F` and `F.op` are assumed to preserve zero morphisms, as the two
+maps require; for an additive functor both instances are found automatically. -/
+@[simp]
+lemma unop_map_op {F : C ⥤ D} [F.PreservesZeroMorphisms] [F.op.PreservesZeroMorphisms]
+    (S : ShortComplex Cᵒᵖ) :
+    (S.map F.op).unop = S.unop.map F :=
+  rfl
+
+end
 
 end CategoryTheory.ShortComplex

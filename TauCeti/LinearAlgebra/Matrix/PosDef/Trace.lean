@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Analysis.Matrix.Order
 
 /-!
 # Trace normalization of positive definite matrices
@@ -20,6 +21,10 @@ Over `ℝ`, shifting a positive definite matrix `X` by `δ I` with `δ > 0` stri
 of its inverse (`Matrix.PosDef.trace_inv_add_smul_one_lt`): `X⁻¹ - (X + δ I)⁻¹` is
 `δ ((X + δ I) X)⁻¹`, and `(X + δ I) X = X² + δ X` is positive definite. In eigenvalues this is
 `∑ᵢ 1 / (λᵢ + δ) < ∑ᵢ 1 / λᵢ`.
+
+A real positive semidefinite `P` defines the semi-inner product `(X, Y) ↦ tr (Xᴴ P Y)` on square
+matrices, and its Cauchy–Schwarz inequality at `X = 1` reads `tr (P N)² ≤ tr P · tr (Nᴴ P N)`
+(`Matrix.PosSemidef.sq_trace_mul_le`).
 
 ## References
 
@@ -81,3 +86,26 @@ theorem trace_inv_add_smul_one_lt {n : Type*} [Fintype n] [DecidableEq n] [Nonem
   linarith
 
 end Matrix.PosDef
+
+namespace Matrix.PosSemidef
+
+/-- **Cauchy–Schwarz for the trace weighted by a positive semidefinite matrix.** For a real
+positive semidefinite `P` and every real square matrix `N`, `tr (P N)² ≤ tr P · tr (Nᴴ P N)`. -/
+theorem sq_trace_mul_le {n : Type*} [Fintype n] {P : Matrix n n ℝ} (hP : P.PosSemidef)
+    (N : Matrix n n ℝ) : (P * N).trace ^ 2 ≤ P.trace * (Nᴴ * P * N).trace := by
+  classical
+  let := P.toMatrixSeminormedAddCommGroup n hP
+  let := P.toMatrixInnerProductSpace n hP
+  -- Mathlib states no lemma for this inner product, only its docstring formula
+  -- `⟪X, Y⟫ = tr (Y P Xᴴ)`, which holds by definition.
+  have hinner (X Y : Matrix n n ℝ) : inner ℝ X Y = (Y * P * Xᴴ).trace := rfl
+  -- Cauchy–Schwarz for this inner product at `X = 1` and `Y = Nᴴ`.
+  have h := real_inner_mul_inner_self_le (1 : Matrix n n ℝ) Nᴴ
+  rw [hinner, hinner, hinner] at h
+  have hcomm : (Nᴴ * P).trace = (P * N).trace := by
+    rw [← star_trivial (Nᴴ * P).trace, ← trace_conjTranspose, conjTranspose_mul,
+      hP.isHermitian.eq, conjTranspose_conjTranspose]
+  rwa [conjTranspose_one, Matrix.mul_one, Matrix.mul_one, Matrix.one_mul,
+    conjTranspose_conjTranspose, hcomm, ← sq] at h
+
+end Matrix.PosSemidef

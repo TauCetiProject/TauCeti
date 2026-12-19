@@ -89,8 +89,8 @@ theorem span_sum_smul_X_pow_eq_homogeneousSubmodule (S : Set (σ → K))
       (hφS ▸ Submodule.mem_map_of_mem (Submodule.subset_span ⟨x, hx, rfl⟩))
   have hmono (d) (hd : d ∈ D) : φ (monomial d 1) = 0 := by
     have hcoeff := congr_arg (fun q : MvPolynomial σ K ↦ q.coeff d) hQ0
-    simp only [Q, coeff_sum, coeff_monomial, Finset.sum_ite_eq', hd, ↓reduceIte,
-      AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcoeff
+    simp only [Q, coeff_sum, coeff_monomial, Finset.sum_ite_eq, hd, ↓reduceIte,
+      AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcoeff
     exact (mul_eq_zero.mp hcoeff).resolve_left (Nat.cast_ne_zero.mpr
       (Finsupp.multinomial_eq d ▸ Nat.multinomial_pos _ _).ne')
   exact hφu <| (hφ hu).trans <|

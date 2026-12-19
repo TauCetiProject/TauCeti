@@ -31,6 +31,10 @@ jet conditions on an integer interval of radius `B`.
 Rounding a dyadic rescaling down, `⌊a * 2 ^ k⌋₊ + 1 ≤ (⌊a⌋₊ + 1) * 2 ^ max k 0` for every
 integer `k`, which bounds counts of points in dyadic dilates of a box.
 
+A sequence in an ordered field, bounded by an endpoint and advancing by at least a fixed
+positive amount unless its next value reaches the endpoint, attains that endpoint within
+an explicit ceiling bound.
+
 For closed intervals `[0, W]` subdivided into `n > 0` equal cells of step `W / n`, clamping the
 floor index `⌊x / (W / n)⌋₊` at `n - 1` keeps the right endpoint `W` inside the last cell while
 preserving `[k * (W / n), (k + 1) * (W / n)]` for all `x ∈ [0, W]`. Similarly, `max 1 ⌈t⌉₊` gives
@@ -46,6 +50,9 @@ lying under a line above a block lower polygon.
 ## Main results
 
 * `TauCeti.natFloor_natCast_add_inv_two`: `⌊N + 1/2⌋₊ = N`.
+* `TauCeti.exists_le_eq_of_forall_lt_imp_eq_or_add_le`: a sequence bounded by `T` that advances
+  by at least a fixed `m > 0` unless its next value equals `T` reaches `T` within
+  `⌈(T - t 0) / m⌉₊` steps.
 * `TauCeti.le_ceil_div_mul`: `t ≤ ⌈t / τ⌉₊ * τ` for `τ > 0`.
 * `TauCeti.ceil_div_mul_lt_add`: `⌈t / τ⌉₊ * τ < t + τ` for `t ≥ 0` and `τ > 0`.
 * `TauCeti.natCast_ceil_div_lt_mul_ceil_div`: `⌈t / b⌉₊ < (a / b + a / t) * ⌈t / a⌉₊` for positive
@@ -53,6 +60,8 @@ lying under a line above a block lower polygon.
 * `TauCeti.natCast_ceil_div_sub_ceil_div_lt`: `⌈t / τ⌉₊ - ⌈s / τ⌉₊ < (t - s) / τ + 1`.
 * `TauCeti.mem_Ico_ceil_div_iff`: `n ∈ [⌈s / τ⌉₊, ⌈t / τ⌉₊)` if and only if `n τ ∈ [s, t)`.
 * `TauCeti.exists_pos_nat_mul_bounds`: a positive multiple `N a` lies in `(t, t + a]`.
+* `TauCeti.exists_eq_natCast_mul_of_pos`: a positive `t` is `N τ` for some `N : ℕ` and
+  `0 < τ < 1`.
 * `TauCeti.pairwiseDisjoint_Ico_ceil_div`: the index sets `[⌈sᵢ / τ⌉₊, ⌈tᵢ / τ⌉₊)` are pairwise
   disjoint whenever the intervals `(sᵢ, tᵢ]` are.
 * `TauCeti.card_biUnion_Ico_ceil_div_le`: the union of these index sets over `k` intervals has at
@@ -217,6 +226,17 @@ theorem exists_pos_nat_mul_bounds {t a : K} (ht : 0 ≤ t) (ha : 0 < a) :
     rw [add_mul, one_mul]
     exact add_le_add_left ((le_div_iff₀ ha).mp (Nat.floor_le htdiv)) a
 
+/-- A positive `t` is a natural multiple `N τ` of some `0 < τ < 1`, for instance with
+`N = ⌊t⌋₊ + 1`. -/
+theorem exists_eq_natCast_mul_of_pos (ht : 0 < t) :
+    ∃ (N : ℕ) (τ : K), 0 < τ ∧ τ < 1 ∧ t = N * τ := by
+  have hN : (0 : K) < (⌊t⌋₊ + 1 : ℕ) := by positivity
+  refine ⟨⌊t⌋₊ + 1, t / (⌊t⌋₊ + 1 : ℕ), div_pos ht hN, (div_lt_iff₀ hN).2 ?_, ?_⟩
+  · push_cast
+    rw [one_mul]
+    exact Nat.lt_floor_add_one t
+  · rw [Nat.cast_comm, div_mul_cancel₀ t hN.ne']
+
 /-- For `0 < δ ≤ 1`, the integer floor `⌊1 / δ⌋₊` is positive. -/
 theorem natFloor_one_div_pos {δ : K} (hδ : 0 < δ) (hδ' : δ ≤ 1) : 0 < ⌊1 / δ⌋₊ :=
   Nat.floor_pos.mpr ((le_div_iff₀ hδ).mpr (by simpa using hδ'))
@@ -374,5 +394,29 @@ theorem natFloor_one_div_add_div_le {δ c : K} (hδ : 0 < δ) (hδ' : δ ≤ 1 /
   exact le_of_mul_le_mul_right hmul (by positivity)
 
 end Field
+
+/-- A sequence bounded above by `T`, whose preterminal steps reach `T` or advance by
+at least `m > 0`, attains `T` within `⌈(T - t 0) / m⌉₊` steps. -/
+theorem exists_le_eq_of_forall_lt_imp_eq_or_add_le {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] {t : ℕ → R} {T m : R} (hm : 0 < m)
+    (hbound : ∀ k, t k ≤ T)
+    (hprogress : ∀ k, t k < T → t (k + 1) = T ∨ t k + m ≤ t (k + 1)) :
+    ∃ k ≤ ⌈(T - t 0) / m⌉₊, t k = T := by
+  let N := ⌈(T - t 0) / m⌉₊
+  by_contra! hne
+  have hstep (k : ℕ) (hk : k < N) : t k + m ≤ t (k + 1) :=
+    (hprogress k (lt_of_le_of_ne (hbound k) (hne k hk.le))).resolve_left
+      (hne (k + 1) (Nat.succ_le_iff.mpr hk))
+  have hlower (k : ℕ) (hk : k ≤ N) : t 0 + (k : R) * m ≤ t k := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have hl := ih (Nat.le_of_succ_le hk)
+      have hs := hstep k (Nat.lt_of_succ_le hk)
+      push_cast
+      linarith
+  have hN : T - t 0 ≤ (N : R) * m := by
+    simpa only [N] using le_ceil_div_mul (t := T - t 0) hm
+  exact (hne N le_rfl) (le_antisymm (hbound N) (by linarith [hlower N le_rfl]))
 
 end TauCeti

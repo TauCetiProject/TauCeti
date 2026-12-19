@@ -936,7 +936,7 @@ theorem integralMapToComplex_injective (h₁ : IsBaseChange ℂ ι₁) (h₂ : I
     Function.Injective (integralMapToComplex h₁ ι₂ f) := by
   have hmodel : integralMapToComplex h₁ ι₂ f =
       h₂.equiv.toLinearMap ∘ₗ f.baseChange ℂ ∘ₗ h₁.equiv.symm.toLinearMap :=
-    h₁.algHom_ext _ _ fun x ↦ by simp [h₁.equiv_symm_apply, h₂.equiv_tmul]
+    h₁.algHom_ext _ _ fun x ↦ by simp [h₁.equiv_symm_apply]
   rw [hmodel, LinearMap.coe_comp, LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
   exact h₂.equiv.injective.comp
     ((Module.Flat.lTensor_preserves_injective_linearMap f hf).comp h₁.equiv.symm.injective)
@@ -1040,7 +1040,8 @@ theorem isBaseChange_tensorLatticeMap (hℂ : IsBaseChange ℂ ιℂ) (h'ℂ : I
 theorem tensorLatticeMap_injective [Module.Flat ℤ (V ⊗[ℤ] V')]
     (hℂ : IsBaseChange ℂ ιℂ)
     (h'ℂ : IsBaseChange ℂ ι'ℂ) : Function.Injective (tensorLatticeMap ιℂ ι'ℂ) :=
-  (isBaseChange_tensorLatticeMap hℂ h'ℂ).injective_of_tensorProduct_mk_injective
+  (LinearMap.injective_iff_tensorProduct_mk_injective
+    (isBaseChange_tensorLatticeMap hℂ h'ℂ).liftBaseChange_injective).mpr
     (Module.Flat.tensorProduct_mk_injective ℤ (V ⊗[ℤ] V') ℂ)
 
 /-- Lattice conjugation of a tensor product of complexifications conjugates both factors of a

@@ -224,9 +224,9 @@ theorem eq_zero_of_diagonalUnit_smul_eq_self_of_upperUnit_smul_eq_zero {Q : Type
   rw [map_zero]
   refine Finsupp.ext fun i ↦ ?_
   have e₁ : diagonalUnit k 1 * s w i = s w i := by
-    rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, h₁]
+    rw [← smul_eq_mul, ← smul_apply, ← map_smul, h₁]
   have e₀₁ : upperUnit k * s w i = 0 := by
-    rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, h₀₁, map_zero, Finsupp.zero_apply]
+    rw [← smul_eq_mul, ← smul_apply, ← map_smul, h₀₁, map_zero, zero_apply]
   refine ext_entry k ?_ ?_ ?_
   · simpa [entry] using (congrArg (entry k · 0 0) e₁).symm
   · simpa [entry] using (congrArg (entry k · 0 1) e₁).symm

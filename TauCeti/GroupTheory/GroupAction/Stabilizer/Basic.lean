@@ -24,7 +24,9 @@ import TauCeti.GroupTheory.QuotientGroup.Basic
 A homomorphism of acting groups compatible at a point restricts to a homomorphism of its
 stabilizers. This restriction has the original kernel inside the source stabilizer, and is
 surjective when the original homomorphism is. A subgroup inclusion restricts to an injective
-map on point stabilizers, so the smaller stabilizer order divides the larger one.
+map on point stabilizers, so the smaller stabilizer order divides the larger one. When a point
+has a finite stabilizer, orbit–stabilizer makes the group, and each of its subgroups, finite
+exactly when the orbit of that point is finite.
 
 A count defined through a point stabiliser is useful only alongside the rules for moving it.
 Three such rules are recorded here, all consequences of Mathlib machinery rather than new
@@ -69,6 +71,9 @@ normality of it is equivalent to freeness of the action of the image.
 
 ## Main results
 
+* `TauCeti.finite_iff_finite_orbit_of_finite_stabilizer` and
+  `Subgroup.finite_iff_finite_orbit_of_finite_stabilizer`: when a point has a finite stabilizer,
+  the group, or any subgroup of it, is finite exactly when the orbit of that point is finite.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
@@ -87,6 +92,9 @@ normality of it is equivalent to freeness of the action of the image.
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
   inverse map the set into itself.
+* `TauCeti.mem_stabilizer_set_units_iff`, `TauCeti.mem_iff_zpow_mul_mem`: a unit of a monoid
+  stabilizes a set exactly when left multiplication by it preserves membership, and then so does
+  left multiplication by each of its integer powers.
 * `TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer`: two group elements carry `x₀` to the same
   point exactly when they differ on the right by an element of the stabilizer of `x₀`.
 * `TauCeti.smul_left_inj_of_smul_eq_self_imp`,
@@ -139,6 +147,18 @@ normality of it is equivalent to freeness of the action of the image.
 
 public section
 
+namespace TauCeti
+
+/-- **Orbit–stabilizer for finiteness**: a group acting with a finite point stabilizer is finite
+exactly when the orbit of that point is finite. -/
+theorem finite_iff_finite_orbit_of_finite_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    (x : X) [Finite (MulAction.stabilizer G x)] : Finite G ↔ (MulAction.orbit G x).Finite := by
+  refine ⟨fun _ ↦ Finite.finite_mulAction_orbit x, fun h ↦ ?_⟩
+  have := h.to_subtype
+  exact Finite.of_equiv _ (MulAction.orbitProdStabilizerEquivGroup G x)
+
+end TauCeti
+
 namespace Subgroup
 
 variable {G X : Type*} [Group G] [MulAction G X]
@@ -175,6 +195,15 @@ theorem finite_stabilizer_of_le {G X : Type*} [Group G] [MulAction G X]
     apply Subtype.ext
     apply Subtype.ext
     exact congrArg (fun y : stabilizer Γ x => (y.val : Γ).val) hab)
+
+/-- If a point has a finite stabilizer in `G`, then a subgroup of `G` is finite exactly when the
+orbit of that point under the subgroup is finite. -/
+theorem finite_iff_finite_orbit_of_finite_stabilizer {G X : Type*} [Group G] [MulAction G X]
+    (H : Subgroup G) {x : X} [Finite (stabilizer G x)] : Finite H ↔ (orbit H x).Finite := by
+  have : Finite (stabilizer H x) := by
+    rw [← stabilizer_subgroupOf, ← comap_subtype]
+    exact Finite.of_injective _ (H.subtype.subgroupComap_injective _ H.subtype_injective)
+  exact TauCeti.finite_iff_finite_orbit_of_finite_stabilizer x
 
 /-- A subgroup that contains the stabilizer of a point and moves that point to every point of its
 orbit is the whole group. -/
@@ -257,6 +286,21 @@ theorem mem_stabilizer_set_iff_mapsTo {a : G} {s : Set α} :
   rw [MulAction.mem_stabilizer_set]
   refine ⟨fun h => ⟨fun x hx => (h x).2 hx, fun x hx => (h _).1 (by simpa using hx)⟩,
     fun h x => ⟨fun hx => by simpa using h.2 hx, fun hx => h.1 hx⟩⟩
+
+open scoped Pointwise in
+/-- A unit `u` of a monoid stabilizes a set `s` exactly when left multiplication by `u` preserves
+membership in `s`. -/
+theorem mem_stabilizer_set_units_iff {M : Type*} [Monoid M] {u : Mˣ} {s : Set M} :
+    u ∈ MulAction.stabilizer Mˣ s ↔ ∀ x, x ∈ s ↔ (u : M) * x ∈ s := by
+  simp only [MulAction.mem_stabilizer_set, Units.smul_def, smul_eq_mul, iff_comm]
+
+open scoped Pointwise in
+/-- If left multiplication by a nonzero `c` preserves membership in a set `s`, so does left
+multiplication by every integer power of `c`: the unit `c` lies in the stabilizer of `s`. -/
+theorem mem_iff_zpow_mul_mem {G₀ : Type*} [GroupWithZero G₀] {s : Set G₀} {c : G₀} (hc : c ≠ 0)
+    (h : ∀ x, x ∈ s ↔ c * x ∈ s) (n : ℤ) (x : G₀) : x ∈ s ↔ c ^ n * x ∈ s := by
+  have hU : Units.mk0 c hc ∈ MulAction.stabilizer G₀ˣ s := mem_stabilizer_set_units_iff.2 h
+  simpa using mem_stabilizer_set_units_iff.1 (zpow_mem hU n) x
 
 /-- Two group elements carrying the same point to `y` differ by an element stabilizing `y`. -/
 theorem mul_inv_mem_stabilizer_of_smul_eq (g h : G) {x y : α}

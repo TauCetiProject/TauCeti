@@ -13,7 +13,7 @@ import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.Algebra.Group.Action.MulDistribMulAction
-public import TauCeti.RepresentationTheory.Coinduced.Semilinear
+public import TauCeti.RepresentationTheory.Coinduced.Semilinear.Basic
 
 /-!
 # `(φ, N, G)`-modules and their endomorphism algebras
@@ -484,6 +484,12 @@ theorem tensorUnit_frobenius_apply (a : L) : (tensorUnit c hσ).frobenius a = σ
 
 @[simp]
 theorem tensorUnit_monodromy : (tensorUnit c hσ).monodromy = 0 := (rfl)
+
+/-- The unit module restricted to a submonoid `H` of `G` is the unit module of `H`. -/
+@[simp]
+theorem restrictSubmonoid_tensorUnit {S : Type*} [SetLike S G] [SubmonoidClass S G] (H : S) :
+    (tensorUnit c hσ).restrictSubmonoid H = tensorUnit c fun (h : H) a ↦ hσ h a := by
+  ext <;> simp
 
 variable [SMulCommClass G F L]
 

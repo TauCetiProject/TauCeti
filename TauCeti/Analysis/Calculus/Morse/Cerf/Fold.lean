@@ -26,7 +26,8 @@ onto) and whose Hessian has a nonzero kernel vector `v` with
 The sign of this product does not depend on `v`, which is determined up to a scalar factor `c`,
 by which the product is multiplied by `c⁴`. This file proves that near a birth–death point a
 pair of critical points is born or dies, as in Cerf's local model `x³ / 3 - s x` of
-`TauCeti.Analysis.Calculus.Morse.BirthDeath`: there is a neighbourhood `U` of `x₀` such that
+`TauCeti.Analysis.Calculus.Morse.BirthDeath`: inside any neighbourhood of `x₀` there is a
+neighbourhood `U` of `x₀` such that
 
 * `x₀` is the only critical point of `f t₀` in `U`;
 * if the product is negative, `f t` has no critical point in `U` for `t < t₀` close to `t₀`, and
@@ -136,22 +137,27 @@ private theorem eventually_fold_curve_fst_of_mul_neg (hf : ContDiffAt ℝ 3 (unc
 
 /-- **Critical points near `(t, x)` lie on the critical curve.** If every critical point `z` of
 the family in a neighbourhood `N` of `(t, x)` is the point `c (ℓ z.2 - ℓ x)` of a curve `c`, and
-the critical points near `(t, x)` other than `(t, x)` are nondegenerate, then for some `r > 0`
-every critical point `y` of `f s` with `|s - t| < r` and `y ∈ ball x r` is `c σ` for
-`σ = ℓ y - ℓ x ∈ (-δ, δ)`, and is nondegenerate unless `(s, y) = (t, x)`. -/
+the critical points near `(t, x)` other than `(t, x)` are nondegenerate, then for some `r > 0`,
+with `ball x r` inside a prescribed neighbourhood `V` of `x`, every critical point `y` of `f s`
+with `|s - t| < r` and `y ∈ ball x r` is `c σ` for `σ = ℓ y - ℓ x ∈ (-δ, δ)`, and is
+nondegenerate unless `(s, y) = (t, x)`. -/
 private theorem exists_pos_forall_mem_ball_fderiv_eq_zero {c : ℝ → ℝ × E} {ℓ : StrongDual ℝ E}
     {N : Set (ℝ × E)} (hN : N ∈ 𝓝 (t, x))
     (hcN : ∀ z ∈ N, fderiv ℝ (f z.1) z.2 = 0 → c (ℓ z.2 - ℓ x) = z)
     (hnd : ∀ᶠ z in 𝓝[≠] (t, x), fderiv ℝ (f z.1) z.2 = 0 →
-      IsNondegenerateCriticalPoint (f z.1) z.2) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ r > 0, ∀ s y, dist s t < r → y ∈ ball x r → fderiv ℝ (f s) y = 0 →
+      IsNondegenerateCriticalPoint (f z.1) z.2) {δ : ℝ} (hδ : 0 < δ) {V : Set E}
+    (hV : V ∈ 𝓝 x) :
+    ∃ r > 0, ball x r ⊆ V ∧ ∀ s y, dist s t < r → y ∈ ball x r → fderiv ℝ (f s) y = 0 →
       ℓ y - ℓ x ∈ Ioo (-δ) δ ∧ c (ℓ y - ℓ x) = (s, y) ∧
         ((s, y) ≠ (t, x) → IsNondegenerateCriticalPoint (f s) y) := by
   obtain ⟨r, hr, hrN⟩ := exists_pos_forall_mem_of_mem_nhds
     (Filter.eventually_iff.1 ((eventually_mem_set.2 hN).and (eventually_nhdsWithin_iff.1 hnd)))
     ℓ.continuous.continuousAt hδ
-  refine ⟨r, hr, fun s y hs hy hy0 ↦ ?_⟩
-  obtain ⟨⟨hsN, hsnd⟩, hℓ⟩ := hrN s y hs hy
+  obtain ⟨r', hr', hr'V⟩ := Metric.mem_nhds_iff.1 hV
+  refine ⟨min r r', lt_min hr hr', (ball_subset_ball (min_le_right _ _)).trans hr'V,
+    fun s y hs hy hy0 ↦ ?_⟩
+  obtain ⟨⟨hsN, hsnd⟩, hℓ⟩ := hrN s y (hs.trans_le (min_le_left _ _))
+    (ball_subset_ball (min_le_left _ _) hy)
   exact ⟨hℓ, hcN _ hsN hy0, fun hne ↦ hsnd hne hy0⟩
 
 /-- **Two critical points after the fold.** Let `c` be a curve of critical points on `(-δ₀, δ₀)`.
@@ -284,16 +290,17 @@ a family of functions on a finite-dimensional real normed space, jointly `C³` a
 `x` is a critical point of `f t` at which the family is transverse: the derivative of the
 parametrized differential `(t, x) ↦ d(f t)_x` is onto. Let `v` be a kernel vector of the Hessian of
 `f t` at `x` with `D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v < 0`, and let `k` be the Morse index of
-`f t` at `x`. Then `x` has a neighbourhood `U` in which `x` is the only critical point of `f t`,
-`f s` has no critical point for `s < t` close to `t`, and for `s > t` close to `t` the critical
-points of `f s` in `U` are two nondegenerate critical points, of Morse indices `k + 1` and `k`. -/
+`f t` at `x`. Then `x` has a neighbourhood `U`, inside any prescribed neighbourhood `V` of `x`, in
+which `x` is the only critical point of `f t`, `f s` has no critical point for `s < t` close to
+`t`, and for `s > t` close to `t` the critical points of `f s` in `U` are two nondegenerate
+critical points, of Morse indices `k + 1` and `k`. -/
 theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg
     (hf : ContDiffAt ℝ 3 (uncurry f) (t, x))
     (hs : Surjective (fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) (t, x)))
     (hc : fderiv ℝ (f t) x = 0) {v : E} (hv : fderiv ℝ (fderiv ℝ (f t)) x v = 0)
     (hsign : fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v *
-      deriv (fun s ↦ fderiv ℝ (f s) x) t v < 0) :
-    ∃ U ∈ 𝓝 x, {y ∈ U | fderiv ℝ (f t) y = 0} = {x} ∧
+      deriv (fun s ↦ fderiv ℝ (f s) x) t v < 0) {V : Set E} (hV : V ∈ 𝓝 x) :
+    ∃ U ∈ 𝓝 x, U ⊆ V ∧ {y ∈ U | fderiv ℝ (f t) y = 0} = {x} ∧
       (∀ᶠ s in 𝓝[<] t, ∀ y ∈ U, fderiv ℝ (f s) y ≠ 0) ∧
       ∀ᶠ s in 𝓝[>] t, ∃ y₁ y₂, {y ∈ U | fderiv ℝ (f s) y = 0} = {y₁, y₂} ∧
         IsNondegenerateCriticalPoint (f s) y₁ ∧ IsNondegenerateCriticalPoint (f s) y₂ ∧
@@ -311,10 +318,10 @@ theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg
   have hcritI : ∀ σ ∈ Ioo (-δ₀) δ₀, fderiv ℝ (f (c σ).1) (c σ).2 = 0 := fun σ hσ ↦
     (hεc ((Real.dist_0_eq_abs σ).trans_lt ((abs_lt.2 hσ).trans hδ₀.2))).1
   -- The critical points in a small ball lie on the curve.
-  obtain ⟨r, hr, hcurve⟩ := exists_pos_forall_mem_ball_fderiv_eq_zero hN hcN
+  obtain ⟨r, hr, hrV, hcurve⟩ := exists_pos_forall_mem_ball_fderiv_eq_zero hN hcN
     (eventually_isNondegenerateCriticalPoint_of_fderiv_eq_zero hf hs
       fun u hu hu3 ↦ eq_zero_of_fderiv_fderiv_fderiv_apply_eq_zero (hf.of_le (by norm_num)) hs
-        hv hκ hu hu3) hδ₀.1
+        hv hκ hu hu3) hδ₀.1 hV
   -- On `(-δ₁, δ₁)` the curve stays over the ball, and its Morse index is constant on each side.
   have hξ : Tendsto (fun σ ↦ (c σ).2) (𝓝 0) (𝓝 x) := by
     simpa [hc0] using hcd.continuousAt.snd.tendsto
@@ -322,12 +329,11 @@ theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg
   obtain ⟨ε₂, hε₂, hR, hL⟩ := exists_pos_morseIndex_curve hf hs hv hκ hc0 hc'
   obtain ⟨δ₁, hfold₁, hδ₁⟩ :=
     (hfold.and (Ioo_mem_nhdsGT (lt_min (lt_min hδ₀.1 hε₁) hε₂))).exists
-  refine ⟨ball x r, ball_mem_nhds x hr, Set.ext fun y ↦ ⟨fun ⟨hy, hy0⟩ ↦ ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨ball x r, ball_mem_nhds x hr, hrV, Set.ext fun y ↦ ⟨fun ⟨hy, hy0⟩ ↦ ?_, ?_⟩, ?_, ?_⟩
   · -- At `t`, the only critical point in the ball is `x`, the point of the curve at `σ = 0`.
     obtain ⟨hσ, hcσ, -⟩ := hcurve t y (by simpa using hr) hy hy0
     have h0 : ℓ y - ℓ x ∈ ({0} : Set ℝ) := hfold₀.self_of_nhds.2.1 rfl ▸ ⟨hσ, by simp [hcσ]⟩
-    rw [mem_singleton_iff] at h0
-    rw [h0, hc0] at hcσ
+    rw [mem_singleton_iff.1 h0, hc0] at hcσ
     exact (congrArg Prod.snd hcσ).symm
   · rintro rfl
     exact ⟨mem_ball_self hr, hc⟩
@@ -337,8 +343,7 @@ theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg
     obtain ⟨hσ, hcσ, -⟩ := hcurve s y (by
       rw [← mem_ball, Real.ball_eq_Ioo]
       exact Ioo_subset_Ioo_right (by linarith) hs) hy hy0
-    have := h₀.1 hs.2 _ hσ
-    simp [hcσ] at this
+    simpa [hcσ] using h₀.1 hs.2 _ hσ
   · -- After `t`, there are exactly two, both nondegenerate, one on each side of `0` on the curve.
     filter_upwards [eventually_setOf_fderiv_eq_zero_eq_pair
       (hδ₁.2.le.trans ((min_le_left _ _).trans (min_le_left _ _))) hr hcritI hcurve
@@ -347,10 +352,8 @@ theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg
       (hfold₀.mono fun _ h ↦ h.2.2) (hfold₁.mono fun _ h ↦ h.2.2)]
       with s ⟨σ₁, hσ₁, σ₂, hσ₂, hs₁, hs₂, hset, hnd⟩
     have hδε₂ : δ₁ ≤ ε₂ := hδ₁.2.le.trans (min_le_right _ _)
-    have hi₁ := hL σ₁ ⟨by linarith [hσ₁.1], hσ₁.2⟩
-    have hi₂ := hR σ₂ ⟨hσ₂.1, by linarith [hσ₂.2]⟩
-    rw [hs₁] at hi₁
-    rw [hs₂] at hi₂
+    have hi₁ := hs₁ ▸ hL σ₁ ⟨by linarith [hσ₁.1], hσ₁.2⟩
+    have hi₂ := hs₂ ▸ hR σ₂ ⟨hσ₂.1, by linarith [hσ₂.2]⟩
     exact exists_eq_pair_morseIndex hset hnd hi₁ hi₂
 
 /-- **A pair of critical points of adjacent indices dies at a birth–death point.** Let `f t` be a
@@ -358,16 +361,17 @@ family of functions on a finite-dimensional real normed space, jointly `C³` at 
 is a critical point of `f t` at which the family is transverse: the derivative of the parametrized
 differential `(t, x) ↦ d(f t)_x` is onto. Let `v` be a kernel vector of the Hessian of `f t` at `x`
 with `0 < D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v`, and let `k` be the Morse index of `f t` at `x`.
-Then `x` has a neighbourhood `U` in which `x` is the only critical point of `f t`, `f s` has no
-critical point for `s > t` close to `t`, and for `s < t` close to `t` the critical points of `f s`
-in `U` are two nondegenerate critical points, of Morse indices `k + 1` and `k`. -/
+Then `x` has a neighbourhood `U`, inside any prescribed neighbourhood `V` of `x`, in which `x` is
+the only critical point of `f t`, `f s` has no critical point for `s > t` close to `t`, and for
+`s < t` close to `t` the critical points of `f s` in `U` are two nondegenerate critical points, of
+Morse indices `k + 1` and `k`. -/
 theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_pos
     (hf : ContDiffAt ℝ 3 (uncurry f) (t, x))
     (hs : Surjective (fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) (t, x)))
     (hc : fderiv ℝ (f t) x = 0) {v : E} (hv : fderiv ℝ (fderiv ℝ (f t)) x v = 0)
     (hsign : 0 < fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v *
-      deriv (fun s ↦ fderiv ℝ (f s) x) t v) :
-    ∃ U ∈ 𝓝 x, {y ∈ U | fderiv ℝ (f t) y = 0} = {x} ∧
+      deriv (fun s ↦ fderiv ℝ (f s) x) t v) {V : Set E} (hV : V ∈ 𝓝 x) :
+    ∃ U ∈ 𝓝 x, U ⊆ V ∧ {y ∈ U | fderiv ℝ (f t) y = 0} = {x} ∧
       (∀ᶠ s in 𝓝[>] t, ∀ y ∈ U, fderiv ℝ (f s) y ≠ 0) ∧
       ∀ᶠ s in 𝓝[<] t, ∃ y₁ y₂, {y ∈ U | fderiv ℝ (f s) y = 0} = {y₁, y₂} ∧
         IsNondegenerateCriticalPoint (f s) y₁ ∧ IsNondegenerateCriticalPoint (f s) y₂ ∧
@@ -386,9 +390,9 @@ theorem exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_pos
     rw [surjective_fderiv_fderiv_iff (hg.of_le (by norm_num)), hgt, hderiv]
     have := (surjective_fderiv_fderiv_iff (hf.of_le (by norm_num))).1 hs
     simpa using this
-  obtain ⟨U, hU, h₀, h₁, h₂⟩ := exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg hg hgs
-    (by rwa [hgt]) (by rwa [hgt]) (by rw [hgt, hderiv]; simpa using hsign)
-  refine ⟨U, hU, by rwa [hgt] at h₀, ?_, ?_⟩
+  obtain ⟨U, hU, hUV, h₀, h₁, h₂⟩ := exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg hg
+    hgs (by rwa [hgt]) (by rwa [hgt]) (by rw [hgt, hderiv]; simpa using hsign) hV
+  refine ⟨U, hU, hUV, by rwa [hgt] at h₀, ?_, ?_⟩
   · filter_upwards [tendsto_neg_nhdsGT.eventually h₁] with s hs
     simpa [g] using hs
   · filter_upwards [tendsto_neg_nhdsLT.eventually h₂] with s hs
@@ -411,46 +415,48 @@ private theorem ncard_setOf_fderiv_eq_zero_eq_two {g : E → ℝ} {U : Set E} {y
 functions on a finite-dimensional real normed space, jointly `C³` at `(t, x)`, where `x` is a
 critical point of `f t` at which the family is transverse: the derivative of the parametrized
 differential `(t, x) ↦ d(f t)_x` is onto. Let `v` be a kernel vector of the Hessian of `f t` at
-`x` with `D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v < 0`. Then `x` has a neighbourhood `U` in which
-`x` is the only critical point of `f t`, `f s` has no critical point for `s < t` close to `t`,
-and `f s` has exactly two critical points, both nondegenerate, for `s > t` close to `t`. Their
+`x` with `D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v < 0`. Then `x` has a neighbourhood `U`, inside any
+prescribed neighbourhood `V` of `x`, in which `x` is the only critical point of `f t`, `f s` has no
+critical point for `s < t` close to `t`, and `f s` has exactly two critical points, both
+nondegenerate, for `s > t` close to `t`. Their
 Morse indices are computed in `exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg`. -/
 theorem exists_mem_nhds_ncard_setOf_fderiv_eq_zero_eq_two_of_mul_neg
     (hf : ContDiffAt ℝ 3 (uncurry f) (t, x))
     (hs : Surjective (fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) (t, x)))
     (hc : fderiv ℝ (f t) x = 0) {v : E} (hv : fderiv ℝ (fderiv ℝ (f t)) x v = 0)
     (hsign : fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v *
-      deriv (fun s ↦ fderiv ℝ (f s) x) t v < 0) :
-    ∃ U ∈ 𝓝 x, {y ∈ U | fderiv ℝ (f t) y = 0} = {x} ∧
+      deriv (fun s ↦ fderiv ℝ (f s) x) t v < 0) {V : Set E} (hV : V ∈ 𝓝 x) :
+    ∃ U ∈ 𝓝 x, U ⊆ V ∧ {y ∈ U | fderiv ℝ (f t) y = 0} = {x} ∧
       (∀ᶠ s in 𝓝[<] t, ∀ y ∈ U, fderiv ℝ (f s) y ≠ 0) ∧
       ∀ᶠ s in 𝓝[>] t, {y ∈ U | fderiv ℝ (f s) y = 0}.ncard = 2 ∧
         ∀ y ∈ U, fderiv ℝ (f s) y = 0 → IsNondegenerateCriticalPoint (f s) y := by
-  obtain ⟨U, hU, h₀, h₁, h₂⟩ :=
-    exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg hf hs hc hv hsign
-  exact ⟨U, hU, h₀, h₁, h₂.mono fun _ ⟨_, _, hset, hnd₁, hnd₂, hi₁, hi₂⟩ ↦
+  obtain ⟨U, hU, hUV, h₀, h₁, h₂⟩ :=
+    exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_neg hf hs hc hv hsign hV
+  exact ⟨U, hU, hUV, h₀, h₁, h₂.mono fun _ ⟨_, _, hset, hnd₁, hnd₂, hi₁, hi₂⟩ ↦
     ncard_setOf_fderiv_eq_zero_eq_two hset hnd₁ hnd₂ hi₁ hi₂⟩
 
 /-- **A pair of critical points dies at a birth–death point.** Let `f t` be a family of
 functions on a finite-dimensional real normed space, jointly `C³` at `(t, x)`, where `x` is a
 critical point of `f t` at which the family is transverse: the derivative of the parametrized
 differential `(t, x) ↦ d(f t)_x` is onto. Let `v` be a kernel vector of the Hessian of `f t` at `x`
-with `0 < D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v`. Then `x` has a neighbourhood `U` in which `x` is
-the only critical point of `f t`, `f s` has no critical point for `s > t` close to `t`, and `f s`
-has exactly two critical points, both nondegenerate, for `s < t` close to `t`. Their Morse indices
+with `0 < D³(f t)_x (v, v, v) · ∂ₜ (d(f t)_x) v`. Then `x` has a neighbourhood `U`, inside any
+prescribed neighbourhood `V` of `x`, in which `x` is the only critical point of `f t`, `f s` has no
+critical point for `s > t` close to `t`, and `f s` has exactly two critical points, both
+nondegenerate, for `s < t` close to `t`. Their Morse indices
 are computed in `exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_pos`. -/
 theorem exists_mem_nhds_ncard_setOf_fderiv_eq_zero_eq_two_of_mul_pos
     (hf : ContDiffAt ℝ 3 (uncurry f) (t, x))
     (hs : Surjective (fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) (t, x)))
     (hc : fderiv ℝ (f t) x = 0) {v : E} (hv : fderiv ℝ (fderiv ℝ (f t)) x v = 0)
     (hsign : 0 < fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) x v v v *
-      deriv (fun s ↦ fderiv ℝ (f s) x) t v) :
-    ∃ U ∈ 𝓝 x, {y ∈ U | fderiv ℝ (f t) y = 0} = {x} ∧
+      deriv (fun s ↦ fderiv ℝ (f s) x) t v) {V : Set E} (hV : V ∈ 𝓝 x) :
+    ∃ U ∈ 𝓝 x, U ⊆ V ∧ {y ∈ U | fderiv ℝ (f t) y = 0} = {x} ∧
       (∀ᶠ s in 𝓝[>] t, ∀ y ∈ U, fderiv ℝ (f s) y ≠ 0) ∧
       ∀ᶠ s in 𝓝[<] t, {y ∈ U | fderiv ℝ (f s) y = 0}.ncard = 2 ∧
         ∀ y ∈ U, fderiv ℝ (f s) y = 0 → IsNondegenerateCriticalPoint (f s) y := by
-  obtain ⟨U, hU, h₀, h₁, h₂⟩ :=
-    exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_pos hf hs hc hv hsign
-  exact ⟨U, hU, h₀, h₁, h₂.mono fun _ ⟨_, _, hset, hnd₁, hnd₂, hi₁, hi₂⟩ ↦
+  obtain ⟨U, hU, hUV, h₀, h₁, h₂⟩ :=
+    exists_mem_nhds_setOf_fderiv_eq_zero_eq_pair_of_mul_pos hf hs hc hv hsign hV
+  exact ⟨U, hU, hUV, h₀, h₁, h₂.mono fun _ ⟨_, _, hset, hnd₁, hnd₂, hi₁, hi₂⟩ ↦
     ncard_setOf_fderiv_eq_zero_eq_two hset hnd₁ hnd₂ hi₁ hi₂⟩
 
 end FiniteDimensional

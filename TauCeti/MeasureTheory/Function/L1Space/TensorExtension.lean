@@ -146,6 +146,18 @@ theorem lpOneTensorExtension_id :
       ContinuousLinearMap.id 𝕜 (Lp X 1 μ) :=
   ((eq_lpOneTensorExtension_iff _ _).2 fun _ _ ↦ rfl).symm
 
+/-- Extending an operator to its scalar fibre leaves it unchanged. -/
+@[simp]
+theorem lpOneTensorExtension_self (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) :
+    T.lpOneTensorExtension 𝕜 = T := by
+  symm
+  apply (T.eq_lpOneTensorExtension_iff T).2
+  intro f z
+  have hspan : toSpanSingleton 𝕜 z = z • ContinuousLinearMap.id 𝕜 𝕜 := by
+    ext
+    simp [mul_comm]
+  simp [hspan, smul_compLp]
+
 /-- **Functoriality.** The extension of a composite `T ∘ T₁`, with `T₁ : L¹(μ') → L¹(μ)`, is the
 composite of the extensions. -/
 theorem lpOneTensorExtension_comp {S' : Type*} [MeasurableSpace S'] {μ' : Measure S'}

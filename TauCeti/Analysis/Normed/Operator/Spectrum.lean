@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -16,7 +18,9 @@ A bounded operator `A` on a normed space whose endomorphism algebra has summable
 for instance a Banach space, has its spectrum in the closed ball of radius `‖A‖`. So every shift
 `c • 1 - A` by a scalar with `‖A‖ < ‖c‖` is invertible
 (`ContinuousLinearMap.isInvertible_smul_one_sub_of_norm_lt`), a restatement of Mathlib's
-`mem_resolventSet_of_norm_lt` for operators.
+`mem_resolventSet_of_norm_lt` for operators. At the shift `1`, the inverse has norm at most
+`1 / (1 - q)` for any upper bound `q < 1` on `‖A‖`
+(`ContinuousLinearMap.norm_inverse_one_sub_le`).
 -/
 
 public section
@@ -32,5 +36,19 @@ theorem isInvertible_smul_one_sub_of_norm_lt {A : E →L[𝕜] E} {c : 𝕜} (h 
   isInvertible_iff_isUnit.2 <| by
     simpa [Algebra.algebraMap_eq_smul_one] using
       spectrum.mem_resolventSet_iff.1 (mem_resolventSet_of_norm_lt h)
+
+omit [HasSummableGeomSeries (E →L[𝕜] E)] in
+/-- The inverse of the identity minus a linear contraction of norm at most `q` has norm at
+most `1 / (1 - q)`. The estimate also holds on incomplete spaces, where the inverse may
+take its default value zero. -/
+theorem norm_inverse_one_sub_le {A : E →L[𝕜] E} {q : ℝ} (hA : ‖A‖ ≤ q) (hq : q < 1) :
+    ‖(1 - A).inverse‖ ≤ (1 - q)⁻¹ := by
+  have h₁ : ‖(1 : E →L[𝕜] E)‖ ≤ 1 := ContinuousLinearMap.norm_one_le
+  have hprod := (mul_le_of_le_one_left (norm_nonneg A) h₁).trans hA
+  have h := NormedRing.norm_inverse_add_le (1 : (E →L[𝕜] E)ˣ) (t := -A)
+    (by simpa using hprod.trans_lt hq)
+  simp only [inv_one, Units.val_one, norm_neg, ← sub_eq_add_neg, ringInverse_eq_inverse] at h
+  rw [← one_div]
+  exact h.trans (div_le_div₀ zero_le_one h₁ (sub_pos.mpr hq) (sub_le_sub_left hprod 1))
 
 end ContinuousLinearMap

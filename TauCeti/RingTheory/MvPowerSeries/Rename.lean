@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
-import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.Sigma
 
 /-!
@@ -61,6 +60,8 @@ reindexing the three-variable ambient ring as well, along
   the coefficient topology.
 * `MvPowerSeries.subst_rename`: substituting into `rename e p` reindexes the family, i.e. it is
   substituting `g ∘ e` into `p`.
+* `PowerSeries.toMvPowerSeries_subst`: viewing a substitution of one-variable series in a single
+  variable `i` substitutes the series viewed in `i`.
 * `MvPowerSeries.coeff_single_rename`: the coefficient of `rename e p` at the single-variable
   monomial `single (e i) n` is the coefficient of `p` at `single i n`, for any exponent `n`.
 * `PowerSeries.coeff_rename`: renaming the variables of `p` along `e : σ ≃ Unit` gives a
@@ -75,8 +76,8 @@ reindexing the three-variable ambient ring as well, along
   coefficient at `t` to the exponent `t` transported along the equivalence.
 * `MvPowerSeries.weightedCoeff_renameEquiv`: renaming along an equivalence reindexes the
   weighted coefficient norms `‖coeff t f‖ * ∏ cᵢ ^ tᵢ` along the induced equivalence of exponents.
-* `MvPowerSeries.ext_killCompl_finValEmbedding`: a series in the variables `ℕ` is determined by
-  its restrictions to the initial segments `Fin d`.
+* `MvPowerSeries.killCompl_coe`: on polynomials, restricting to an embedded set of variables is
+  `MvPolynomial.killCompl`.
 * `MvPowerSeries.killCompl_rename_of_disjoint`: restricting a renamed series to a disjoint
   block of variables gives its constant term.
 * `MvPowerSeries.eq_C_of_rename_eq_rename` and
@@ -185,15 +186,14 @@ theorem constantCoeff_killCompl (e : σ ↪ τ) (p : MvPowerSeries τ R) :
     constantCoeff (killCompl e p) = constantCoeff p := by
   simp only [← coeff_zero_eq_constantCoeff_apply, coeff_killCompl, embDomain_zero]
 
-/-- **A power series in the variables `ℕ` is determined by its restrictions to finitely many
-variables**: two series that agree once all but the first `d` variables are set to zero, for
-every `d`, are equal, since every monomial involves only finitely many variables. -/
-theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
-    (h : ∀ d, killCompl (Fin.valEmbedding (n := d)) p = killCompl Fin.valEmbedding q) :
-    p = q := by
+/-- Restricting a polynomial, as a power series, to an embedded set of variables is
+`MvPolynomial.killCompl`. -/
+@[simp]
+theorem killCompl_coe (e : σ ↪ τ) (p : MvPolynomial τ R) :
+    killCompl e (p : MvPowerSeries τ R) = (p.killCompl e.injective : MvPowerSeries σ R) := by
   ext s
-  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
-  rw [← coeff_killCompl, ← coeff_killCompl, h]
+  rw [coeff_killCompl, MvPolynomial.coeff_coe, MvPolynomial.coeff_coe, MvPolynomial.coeff_killCompl,
+    embDomain_eq_mapDomain]
 
 section Disjoint
 
@@ -212,7 +212,7 @@ theorem killCompl_rename_of_disjoint (hdisj : ∀ i j, e₁ i ≠ e₂ j) :
   · obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp hd
     apply coeff_rename_eq_zero_of_apply_ne_zero e₁ a (j := e₂ j)
     · exact fun ⟨k, hk⟩ ↦ hdisj k j hk
-    · simpa only [embDomain_apply_self, Finsupp.zero_apply] using hj
+    · simpa only [embDomain_apply_self, zero_apply] using hj
 
 /-- **Renamings along embeddings with disjoint images agree only on constants**: if
 `rename e₁ a = rename e₂ b` and no `e₁ i` is an `e₂ j`, then `a` is the constant series at its own
@@ -421,6 +421,15 @@ theorem rename_subst (e : τ → υ) [TendstoCofinite e] (p : MvPowerSeries σ R
     rename e (p.subst g) = p.subst (fun i ↦ rename e (g i)) := by
   simpa only [rename_eq_subst, Function.comp_def] using
     (subst_comp_subst_apply hg (HasSubst.X_comp e) p)
+
+/-- Viewing a substitution of one-variable series in the single variable `i` is substituting the
+one-variable series viewed in that variable: `toMvPowerSeries` is a renaming, so this is
+`MvPowerSeries.rename_subst`. -/
+theorem _root_.PowerSeries.toMvPowerSeries_subst (i : τ) (p : MvPowerSeries σ R)
+    {a : σ → PowerSeries R} (ha : HasSubst a) :
+    PowerSeries.toMvPowerSeries i (p.subst a : PowerSeries R) =
+      p.subst fun j ↦ PowerSeries.toMvPowerSeries i (a j) :=
+  rename_subst _ p ha
 
 /-- Reindexing an associative two-variable series from `Unit ⊕ Unit` to `Fin 2` preserves
 associativity in Mathlib's three-variable convention.

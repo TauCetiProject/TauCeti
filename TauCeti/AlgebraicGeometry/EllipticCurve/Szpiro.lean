@@ -231,10 +231,10 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ} (h₄ : x₄ ≠ 0) (h
     Nat.factorization_mul (by positivity : 2 ^ 4 ≠ 0) (by positivity),
     Nat.prime_two.factorization_pow, Nat.prime_three.factorization_pow,
     Nat.factorization_mul (Nat.gcd_pos_of_pos_left _ (by positivity)).ne' (Nat.radical_pos _).ne',
-    Finsupp.add_apply, Nat.factorization_gcd (by positivity) (by positivity), Finsupp.inf_apply,
+    add_apply, Nat.factorization_gcd (by positivity) (by positivity), Finsupp.inf_apply,
     Nat.factorization_pow, Nat.factorization_pow, Nat.factorization_mul (by positivity) hN,
     Nat.factorization_mul h₄ h₆]
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
+  simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_apply]
   -- everything is now a statement about the exponents of `p`
   have hv {x : ℕ} (hx : x ≠ 0) (k : ℕ) : p ^ k ∣ x ↔ k ≤ x.factorization p :=
     hp.pow_dvd_iff_le_factorization hx
@@ -266,7 +266,7 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ} (h₄ : x₄ ≠ 0) (h
             (hp.not_dvd_six_of_five_le h5))
         · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr h)
-    simp only [h2.symm, h3.symm, ite_false]
+    simp only [h2, h3, ite_false]
     omega
   · -- a prime not dividing `6 x₄ x₆ D` does not divide `x₄`
     have : ¬ 1 ≤ x₄.factorization p := fun h =>
@@ -287,7 +287,7 @@ private theorem dvd_two_pow_mul_three_pow_mul_pow {x N a b k m : ℕ} (hx : x �
   rw [Nat.factorization_mul (by positivity) (by positivity), Nat.factorization_mul (by positivity)
     (by positivity), Nat.prime_two.factorization_pow, Nat.prime_three.factorization_pow,
     Nat.factorization_pow]
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply]
+  simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_apply]
   have hv {y : ℕ} (hy : y ≠ 0) (j : ℕ) : p ^ j ∣ y ↔ j ≤ y.factorization p :=
     hp.pow_dvd_iff_le_factorization hy
   rcases eq_or_ne p 2 with rfl | h2
@@ -303,7 +303,7 @@ private theorem dvd_two_pow_mul_three_pow_mul_pow {x N a b k m : ℕ} (hx : x �
   have hf : 1 ≤ x.factorization p → 2 * k ≤ k * N.factorization p := fun h =>
     (Nat.mul_comm 2 k).le.trans (Nat.mul_le_mul_left k ((hv hN 2).1
       (hN₂ p hp h5 (by simpa using (hv hx 1).2 h))))
-  simp only [h2.symm, h3.symm, ite_false]
+  simp only [h2, h3, ite_false]
   omega
 
 /-- The exponent bookkeeping: if `m ≤ C₀ y ^ (1 + ε₀)` and `y⁶ ≤ 432⁶ m⁵ n⁶`, then

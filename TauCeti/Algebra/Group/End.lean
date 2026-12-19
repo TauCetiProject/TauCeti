@@ -39,6 +39,14 @@ Over `ℤ`, a family `f : ℤ → M →* M` with `f 0 = id` and `f k ∘ f l = f
 automorphisms, `TauCeti.MulAut.ofHomFamily`, whose products, inverses and powers are again members
 of the family.
 
+Mathlib states multiplication and the identity of the monoid `Function.End α` of self-maps of
+`α` only as equalities of functions (`Function.End.mul_def`, `Function.End.one_def`), and states
+nothing about its powers, which are iterates by definition. This file adds the pointwise forms as
+simp lemmas, mirroring `Equiv.Perm.mul_apply`, `Equiv.Perm.one_apply` and `Equiv.Perm.coe_pow`,
+so that `simp` evaluates `(f * g) a`, `(1 : Function.End α) a` and `(f ^ n) a`, for instance
+after `map_mul`, `map_one` or `map_pow` has rewritten the image under a monoid homomorphism to
+`Function.End α`.
+
 ## Main definitions
 
 * `MonoidHom.subtypePerm`: the restriction of a permutation representation to an invariant
@@ -57,6 +65,12 @@ of the family.
 * `MulAut.congr_refl`, `MulAut.congr_symm`, `MulAut.congr_trans`: functoriality of `MulAut.congr`.
 * `Monoid.End.one_eq_id`, `Monoid.End.mul_eq_comp`: identification of the monoid unit and
   multiplication on `Monoid.End M` with `MonoidHom.id` and `MonoidHom.comp`.
+* `Function.End.mul_apply`, `Function.End.one_apply`, `Function.End.pow_apply`:
+  `(f * g) a = f (g a)`, `(1 : Function.End α) a = a` and `(f ^ n) a = f^[n] a`.
+* `TauCeti.iterate_map_pow_eq_pow_pow_mul`: if `f z = z ^ a`, then
+  `f^[k] (z ^ n) = z ^ (a ^ k * n)`.
+* `IsOfFinOrder.iterate_map_eq_self_iff_modEq`: if `f z = z ^ a` and `z` has finite order, then
+  `f^[k]` fixes `z` exactly when `a ^ k ≡ 1 [MOD orderOf z]`.
 * `TauCeti.Monoid.End.pow_eq_of_add_eq_comp`: `f k ^ m = f (k * m)` in `Monoid.End M`.
 * `TauCeti.MulAut.ofHomFamily_mul`, `TauCeti.MulAut.ofHomFamily_inv`,
   `TauCeti.MulAut.ofHomFamily_pow`: products, inverses and powers within such a family.
@@ -213,6 +227,24 @@ theorem mul_eq_comp (f g : Monoid.End M) : f * g = f.comp g := rfl
 
 end Monoid.End
 
+namespace Function.End
+
+variable {α : Type*}
+
+/-- Multiplication in `Function.End α` is composition: `(f * g) a = f (g a)`. -/
+@[simp]
+theorem mul_apply (f g : Function.End α) (a : α) : (f * g) a = f (g a) := rfl
+
+/-- The identity of `Function.End α` is the identity map: `(1 : Function.End α) a = a`. -/
+@[simp]
+theorem one_apply (a : α) : (1 : Function.End α) a = a := rfl
+
+/-- Powers in `Function.End α` are iterates: `(f ^ n) a = f^[n] a`. -/
+@[simp]
+theorem pow_apply (f : Function.End α) (n : ℕ) (a : α) : (f ^ n) a = f^[n] a := rfl
+
+end Function.End
+
 namespace TauCeti
 
 variable {M : Type*} [MulOne M]
@@ -277,5 +309,23 @@ theorem MulAut.ofHomFamily_pow (k : ℤ) (n : ℕ) :
   | succ n ih => rw [pow_succ, ih, ofHomFamily_mul, Nat.cast_succ, add_one_mul]
 
 end HomFamily
+
+/-- If a monoid endomorphism `f` sends `z` to `z ^ a`, then its `k`-th iterate sends `z ^ n` to
+`z ^ (a ^ k * n)`. -/
+theorem iterate_map_pow_eq_pow_pow_mul {M F : Type*} [Monoid M] [FunLike F M M]
+    [MonoidHomClass F M M] (f : F) {z : M} {a : ℕ} (hz : f z = z ^ a) (k n : ℕ) :
+    f^[k] (z ^ n) = z ^ (a ^ k * n) := by
+  induction k with
+  | zero => simp
+  | succ k ih => simp [Function.iterate_succ_apply', ih, hz, ← pow_mul, pow_succ', mul_assoc]
+
+/-- Let `f` be a monoid endomorphism that sends an element `z` of finite order to `z ^ a`. Then the
+`k`-th iterate of `f` fixes `z` exactly when `a ^ k ≡ 1` modulo the order of `z`. -/
+theorem _root_.IsOfFinOrder.iterate_map_eq_self_iff_modEq {M F : Type*} [Monoid M] [FunLike F M M]
+    [MonoidHomClass F M M] (f : F) {z : M} {a : ℕ} (hz : IsOfFinOrder z) (hfz : f z = z ^ a)
+    (k : ℕ) : f^[k] z = z ↔ a ^ k ≡ 1 [MOD orderOf z] := by
+  have h := iterate_map_pow_eq_pow_pow_mul f hfz k 1
+  rw [pow_one, mul_one] at h
+  rw [h, ← hz.pow_eq_pow_iff_modEq, pow_one]
 
 end TauCeti

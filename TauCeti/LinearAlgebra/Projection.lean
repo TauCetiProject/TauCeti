@@ -47,6 +47,8 @@ remains injective.
   sum to the identity.
 * `DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection`: the
   component supplied by the inverse direct-sum equivalence is the internal projection.
+* `Submodule.projection_projection`, `Submodule.projection_projection_eq_zero`: the projections
+  onto `p` along `q` and onto `q` along `p` are complementary idempotents.
 * `Submodule.projection_apply_eq_of_mem_of_sub_mem`: if `s ∈ p` and `v - s ∈ q`, the projection
   of `v` onto `p` along `q` is `s`.
 * `Submodule.projection_map_apply_of_mem`: an additive homomorphism preserving the two
@@ -194,6 +196,19 @@ namespace Submodule
 variable {R : Type u} {V : Type v} {M : Type w} [Ring R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M]
 
+/-- The projection onto `p` along `q` is idempotent: it fixes each of its values. -/
+@[simp]
+theorem projection_projection {p q : Submodule R V} (h : IsCompl p q) (x : V) :
+    p.projection q h (p.projection q h x) = p.projection q h x :=
+  projection_apply_of_mem_left h (projection_apply_mem h x)
+
+/-- The projection onto `p` along `q` vanishes on the values of the complementary projection onto
+`q` along `p`. -/
+@[simp]
+theorem projection_projection_eq_zero {p q : Submodule R V} (h : IsCompl p q) (x : V) :
+    p.projection q h (q.projection p h.symm x) = 0 :=
+  projection_apply_of_mem_right h (projection_apply_mem h.symm x)
+
 /-- A decomposition into the two complementary summands determines the first projection. -/
 theorem projection_apply_eq_of_mem_of_sub_mem {p q : Submodule R V} (h : IsCompl p q)
     {v s : V} (hs : s ∈ p) (hu : v - s ∈ q) : p.projection q h v = s := by
@@ -261,3 +276,22 @@ theorem comap_subtype_le_map_projectionOnto {S : Type*} [Semiring S] [Module S R
   fun z hz ↦ ⟨z, hz, by simp⟩
 
 end Submodule
+
+/-- A functional normalized at a generator of a kernel splits off the kernel whenever
+subtracting the corresponding multiple sends each vector of `S` into `P`. -/
+theorem Submodule.isCompl_comap_ker_of_sub_smul_mem
+    {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
+    {S : Submodule R M} (f : S →ₗ[R] N) {v : M} (hv : v ∈ S)
+    (hz : ∀ x : S, f x = 0 ↔ (x : M) ∈ R ∙ v)
+    (P : Submodule R M) (φ : M →ₗ[R] R) (hφ : φ v = 1)
+    (hker : P ≤ LinearMap.ker φ) (hproj : ∀ u : S, (u : M) - φ u • v ∈ P) :
+    IsCompl (P.comap S.subtype) (LinearMap.ker f) := by
+  refine ⟨Submodule.disjoint_def.mpr fun x hx hx0 ↦ ?_, codisjoint_iff.mpr ?_⟩
+  · obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp ((hz x).mp (LinearMap.mem_ker.mp hx0))
+    have h0 : φ (x : M) = 0 := LinearMap.mem_ker.mp (hker (by simpa using hx))
+    rw [← hk, map_smul, smul_eq_mul, hφ, mul_one] at h0
+    rw [h0, zero_smul] at hk
+    exact Subtype.ext hk.symm
+  · refine eq_top_iff.mpr fun u _ ↦ Submodule.mem_sup.mpr
+      ⟨u - φ u • ⟨v, hv⟩, by simpa using hproj u, φ u • ⟨v, hv⟩, ?_, sub_add_cancel _ _⟩
+    exact LinearMap.mem_ker.mpr ((hz _).mpr (Submodule.mem_span_singleton.mpr ⟨φ u, by simp⟩))

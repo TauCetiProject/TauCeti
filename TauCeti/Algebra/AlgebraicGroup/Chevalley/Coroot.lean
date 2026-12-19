@@ -119,7 +119,8 @@ pairing of `D.weight j` with the coroot. -/
 @[simp]
 theorem coe_corootPoints (s : Aˣ) :
     (D.corootPoints α A s : Matrix.GeneralLinearGroup (Fin D.dim) A) =
-      diagGL (fun j => s ^ (t.simplyConnectedRootDatum ht).coroot' α (D.weight j)) := by
+      Matrix.GeneralLinearGroup.diagonal (fun j => s ^ (t.simplyConnectedRootDatum ht).coroot'
+          α (D.weight j)) := by
   rw [corootPoints_eq_torusPoints, coe_torusPoints, kostantTorusMatrix_apply]
   simp only [torusCharacter_corootParameter_coordinateWeight]
 
@@ -213,7 +214,7 @@ theorem torusPoints_fullWeightTorusRestriction_eq_prod_simpleCorootPoints
 @[simp]
 theorem coe_simpleCorootPoints (i : Fin t.rank) (A : Type v) [CommRing A] (s : Aˣ) :
     (D.simpleCorootPoints i A s : Matrix.GeneralLinearGroup (Fin D.dim) A) =
-      diagGL (fun j => s ^ D.weight j i) := by
+      Matrix.GeneralLinearGroup.diagonal (fun j => s ^ D.weight j i) := by
   simp only [simpleCorootPoints_eq_corootPoints, coe_corootPoints, t.coroot'_simpleIndex_apply ht]
 
 /-- The coordinate cocharacter on lattice automorphisms is the simple coroot in the weight

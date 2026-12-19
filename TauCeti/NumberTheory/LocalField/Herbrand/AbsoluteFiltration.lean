@@ -342,11 +342,7 @@ theorem localAbsoluteUpperRamificationGroup_le_wildInertiaSubgroup
   have hσM := mem_localAbsoluteUpperRamificationGroup_iff_forall_finiteGalois.1 hσ M
   rw [finiteGaloisUpperRamificationGroup_def, upperRamificationGroup_def,
     lowerRamificationGroupReal_def] at hσM
-  have hpos : 0 < (inverseHerbrand K M v : ℝ) := by
-    have h0 : inverseHerbrand K M ⟨0, by norm_num⟩ = ⟨0, by norm_num⟩ :=
-      inverseHerbrand_of_coe_le_zero K M le_rfl
-    have hlt := inverseHerbrand_strictMono K M (a := ⟨0, by norm_num⟩) (b := v) hv
-    rwa [h0] at hlt
+  have hpos := (coe_inverseHerbrand_pos_iff K M).2 hv
   have h0lt : (0 : ℤ) < ⌈(inverseHerbrand K M v : ℝ)⌉ :=
     Int.lt_ceil.2 (by rwa [Int.cast_zero])
   exact lowerRamificationGroup_antitone K M (by omega : (1 : ℤ) ≤ ⌈(inverseHerbrand K M v : ℝ)⌉) hσM
@@ -391,12 +387,7 @@ theorem topologicalClosure_biSup_pos_localAbsoluteUpperRamificationGroup :
     have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) M.toIntermediateField
     -- In `M/K`, `G_1(M/K) = Gal(M/K)^{φ_{M/K}(1)}` with `φ_{M/K}(1) > 0`.
     set vM : RamificationIndexDomain := herbrand K M ⟨1, by norm_num⟩
-    have hvM : 0 < (vM : ℝ) := by
-      have h0 : herbrand K M ⟨0, by norm_num⟩ = ⟨0, by norm_num⟩ :=
-        herbrand_of_coe_le_zero K M le_rfl
-      have hlt := herbrand_strictMono K M (a := ⟨0, by norm_num⟩) (b := ⟨1, by norm_num⟩)
-        (by norm_num : (0 : ℝ) < 1)
-      rwa [h0] at hlt
+    have hvM : 0 < (vM : ℝ) := (coe_herbrand_pos_iff K M).2 one_pos
     have h1 : (⟨1, by norm_num⟩ : RamificationIndexDomain) = ⟨((1 : ℤ) : ℝ), by norm_num⟩ :=
       Subtype.ext Int.cast_one.symm
     have hσM : AlgEquiv.restrictNormal σ M ∈ upperRamificationGroup K M vM := by

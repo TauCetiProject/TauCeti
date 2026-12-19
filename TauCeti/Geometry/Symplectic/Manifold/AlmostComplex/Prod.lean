@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -372,6 +373,13 @@ theorem prodFamily_apply (p : P × M) (v : TangentSpace (I.prod I') p) :
     toContMDiff_toEndomorphism_apply] using
     ContMDiffAlmostComplexStructure.prodFamily_apply (J.toContMDiff ⊤) K hK p v
 
+/-- The vertical component of a smooth block structure applied to `a` is the vertical block applied
+to the vertical component of `a`. -/
+theorem snd_prodFamily_apply (p : P × M) (a : E × F) :
+    (prodFamily J K hK p a : E × F).2 = K p a.2 := by
+  rw [prodFamily_apply J K hK p a, Manifold.tangentSpaceProdEquiv_symm_apply]
+  exact congrArg (K p) (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply p a))
+
 /-- Viewing the smooth block construction at finite regularity gives the native finite block
 construction. This includes the infinite-order equivalence with the smooth carrier. -/
 @[simp]
@@ -676,5 +684,14 @@ theorem isPseudoholomorphic_prod_iff :
     IsPseudoholomorphic j (prod J L) u ↔
       IsPseudoholomorphic j J (Prod.fst ∘ u) ∧ IsPseudoholomorphic j L (Prod.snd ∘ u) := by
   simp only [isPseudoholomorphic_iff, isPseudoholomorphicAt_prod_iff, forall_and]
+
+/-- **The factor swap exchanges the factors of a product structure.** Pulling `L × J` back along
+the swap `P × M → M × P` gives `J × L`. -/
+@[simp]
+theorem pullback_prodComm_prod :
+    (prod L J).pullback (Diffeomorph.prodComm I I' P M ∞) = prod J L := by
+  refine ((eq_pullback_iff_isPseudoholomorphic _ _).2 ?_).symm
+  rw [isPseudoholomorphic_prod_iff, Diffeomorph.coe_prodComm]
+  exact ⟨isPseudoholomorphic_snd_prod, isPseudoholomorphic_fst_prod⟩
 
 end TauCeti.SmoothAlmostComplexStructure

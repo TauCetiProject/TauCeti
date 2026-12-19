@@ -336,13 +336,9 @@ theorem exists_isSymplecticSubmanifoldEmbedding_preimage_facetFace
               v := by
   have : ContMDiffConstSMul 𝓘(ℝ, E') ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
   -- The subtorus `T_s` is the stabilizer of a point `y₀` over the relative interior of `F_s`.
-  obtain ⟨y₀, hy₀⟩ := h.exists_activeSet_eq hσ hG hi hD hΔ hs
+  obtain ⟨y₀, -, hK⟩ :=
+    h.exists_coe_stabilizer_eq_image_mulInvariantExp_span_image hσ hG hdim.le hi hD hΔ hs
   set K := MulAction.stabilizer G y₀
-  have hK : (K : Set G) = mulInvariantExp (I := I) (G := G) ''
-      (Submodule.span ℝ ((fun j ↦ i (u j)) '' s) : Set E) :=
-    h.coe_stabilizer_eq_image_mulInvariantExp_span_image_of_mem_intrinsicInterior_facetFace hσ hG
-      hdim.le hi hD hΔ ((hD.mem_intrinsicInterior_facetFace_iff hi hs).2
-        ⟨hΔ ▸ subset_convexHull ℝ _ (mem_range_self y₀), hy₀⟩)
   obtain ⟨p, hpG, hps⟩ := h.exists_forall_smul_eq_and_mem_facetFace hσ.isNondegenerate
     hD.isCompact hΔ hs
   have hpK : p ∈ MulAction.fixedPoints K M := fun g ↦ hpG g

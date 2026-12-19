@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Support
 
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.LocalRing.Quotient
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.RingTheory.Ideal.Height
 

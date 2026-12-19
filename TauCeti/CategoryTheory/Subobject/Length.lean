@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Images
 public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.Order.KrullDimension
+import Mathlib.Order.OrderIsoNat
 
 /-!
 # The length of an object
@@ -32,6 +33,10 @@ category, is in `TauCeti.CategoryTheory.Abelian.Length`.
   length, and `CategoryTheory.Iso.length_eq`: length is invariant under isomorphism.
 * `CategoryTheory.length_le_of_mono`: length is monotone along monomorphisms.
 * `CategoryTheory.length_image_le_right`: the image of a morphism is at most as long as its target.
+* `Quiver.Hom.length_image_comp_le`: the image of `f ≫ g` is at most as long as the image of `g`.
+* `CategoryTheory.End.length_image_pow_asHom_antitone` and
+  `CategoryTheory.End.exists_length_image_pow_eq`: the lengths of the images of the powers of an
+  endomorphism decrease, and stabilise.
 * `CategoryTheory.length_image_eq_of_fac`: if `f` factors as a strong epimorphism `e : X ⟶ I`
   followed by a monomorphism, the image of `f` is as long as `I`.
 * `CategoryTheory.length_eq_zero_iff`: an object has length zero exactly when it is a zero object,
@@ -103,6 +108,27 @@ theorem length_image_eq_of_fac {X Y I : C} {e : X ⟶ I} [StrongEpi e] {m : I �
     {f : X ⟶ Y} [HasImage f] (fac : e ≫ m = f) : length (image f) = length I :=
   let F : StrongEpiMonoFactorisation f := { I := I, m := m, e := e, fac := fac }
   (IsImage.isoExt F.toMonoIsImage (Image.isImage f)).length_eq.symm
+
+/-- **The image of a composite is at most as long as the image of its second factor**: the image
+of `f ≫ g` embeds into the image of `g`. -/
+theorem _root_.Quiver.Hom.length_image_comp_le {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) [HasImage g]
+    [HasImage (f ≫ g)] : length (image (f ≫ g)) ≤ length (image g) :=
+  length_le_of_mono (image.preComp f g)
+
+/-- **The lengths of the images of the powers of an endomorphism decrease.** -/
+theorem End.length_image_pow_asHom_antitone {X : C} (f : End X)
+    [∀ n : ℕ, HasImage (f ^ n).asHom] : Antitone fun n : ℕ ↦ length (image (f ^ n).asHom) :=
+  antitone_nat_of_succ_le fun n ↦ by
+    have h : (f ^ (n + 1)).asHom = f.asHom ≫ (f ^ n).asHom := by rw [pow_succ, End.mul_asHom]
+    have : HasImage (f.asHom ≫ (f ^ n).asHom) := h ▸ inferInstance
+    exact (image.eqToIso h).length_eq.trans_le (f.asHom.length_image_comp_le _)
+
+/-- **The lengths of the images of the powers of an endomorphism stabilise**: from some power
+`n` on, the image of `f ^ m` is as long as the image of `f ^ n`. -/
+theorem End.exists_length_image_pow_eq {X : C} (f : End X) [∀ n : ℕ, HasImage (f ^ n).asHom] :
+    ∃ n : ℕ, ∀ m, n ≤ m → length (image (f ^ m).asHom) = length (image (f ^ n).asHom) :=
+  have ⟨n, hn⟩ := WellFoundedLT.antitone_chain_condition f.length_image_pow_asHom_antitone
+  ⟨n, fun m hm ↦ (hn m hm).symm⟩
 
 section ZeroObject
 

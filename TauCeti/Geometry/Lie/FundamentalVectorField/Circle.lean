@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
@@ -39,6 +39,8 @@ rotations of the phase space of a planar mechanical system.
   space, it is again `z ↦ (ι_* ξ) • z`.
 * `TauCeti.mvfderiv_coe_mfderiv_circleExp_apply`: read in `ℂ`, the velocity of `Circle.exp` at `0`
   sends `t` to `t i`.
+* `TauCeti.realToCircleLieAlgebra`, `TauCeti.mvfderiv_coe_realToCircleLieAlgebra`: the real line
+  `t ↦ t ξ` in the Lie algebra of the circle, read in `ℂ` as `t ↦ t i`.
 * `TauCeti.imCircleLieAlgebra`, `TauCeti.imCircleLieAlgebra_mfderiv_circleExp`,
   `TauCeti.imCircleLieAlgebra_ne_zero`: the functional `ξ ↦ Im (ι_* ξ)`, which is `1` on the
   generator of `t ↦ exp (t i)`.
@@ -109,8 +111,8 @@ theorem mvfderiv_coe_fundamentalVectorField_sphere {W : Type*} [NormedAddCommGro
   rw [← fundamentalLinearMap_circle_apply, fundamentalLinearMap_apply_eq_fundamentalVectorField,
     ← mfderiv_fundamentalVectorField_of_map_smul (hι z) (horbit 1)
       (fun u ↦ by simp [Circle.smul_def]) ξ]
-  rw [mvfderiv_apply_eq_mfderiv_apply]
-  exact (NormedSpace.fromTangentSpace_apply _ _).symm
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 /-- Read in `ℂ`, the velocity of `Circle.exp` at `0` sends `t` to `t i`: the scaled form of the
 generator lemma `TauCeti.mvfderiv_coe_mfderiv_circleExp`. -/
@@ -124,6 +126,24 @@ theorem mvfderiv_coe_mfderiv_circleExp_apply (t : ℝ) :
   refine (congrArg (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1) ?_).trans h
   exact (congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (mul_one t).symm).trans
     ((mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0).map_smul t (1 : ℝ))
+
+/-- The real line read in the Lie algebra `u(1)` of the circle, modelled on `ℝ¹`: `t ↦ t ξ` for
+the generator `ξ` of `t ↦ exp (t i)`. It is the velocity of `Circle.exp` at `0`, typed as a map
+`ℝ →L[ℝ] ℝ¹` rather than between tangent spaces. -/
+def realToCircleLieAlgebra : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
+  mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0
+
+/-- `TauCeti.realToCircleLieAlgebra` sends `t` to the velocity of `Circle.exp` at `0` applied to
+`t`. -/
+theorem realToCircleLieAlgebra_apply (t : ℝ) :
+    realToCircleLieAlgebra t = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 t :=
+  (rfl)
+
+/-- Read in `ℂ`, the element `t ξ` of the Lie algebra of the circle is `t i`. -/
+theorem mvfderiv_coe_realToCircleLieAlgebra (t : ℝ) :
+    mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 (realToCircleLieAlgebra t) =
+      (t : ℂ) * Complex.I :=
+  mvfderiv_coe_mfderiv_circleExp_apply t
 
 /-- The functional `ξ ↦ Im (ι_* ξ)` on the Lie algebra of the circle, where `ι_* ξ ∈ ℂ` is the
 image of `ξ` under the derivative at `1` of the inclusion `ι : Circle → ℂ`. It is the dual of the

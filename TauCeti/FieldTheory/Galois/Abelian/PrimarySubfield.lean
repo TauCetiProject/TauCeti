@@ -108,7 +108,7 @@ theorem finrank_primarySubfield (p : ℕ) :
   have : FiniteDimensional K L := by
     by_contra hn
     exact hdeg (by simp only [Module.finrank_of_infinite_dimensional hn, Nat.factorization_zero,
-      Finsupp.zero_apply, pow_zero])
+      zero_apply, pow_zero])
   obtain ⟨n, hn⟩ := (le_primarySubfield_iff hp).mp (le_refl (primarySubfield K L p))
   rw [← Module.finrank_mul_finrank K (primarySubfield K L p) L,
     Nat.ordProj_mul p Module.finrank_pos.ne' Module.finrank_pos.ne']

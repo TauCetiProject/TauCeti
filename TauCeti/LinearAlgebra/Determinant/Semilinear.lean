@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Determinant
-public import Mathlib.Algebra.Star.Module
-public import Mathlib.Algebra.Star.Pi
+public import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Determinants under conjugation by conjugate-linear isomorphisms
@@ -23,6 +21,15 @@ The proof writes `K` as the linear isomorphism `K ∘ K₀⁻¹`, whose conjugat
 `LinearMap.det_conj`, composed with the coordinatewise conjugation `K₀` of a basis of `M`.
 Conjugating by `K₀` conjugates every matrix entry, and the determinant of the conjugated matrix
 is the conjugate of the determinant (`RingHom.map_det`).
+
+## Main results
+
+* `LinearMap.det_conjₛₗ`: conjugation by a conjugate-linear isomorphism conjugates
+  the determinant.
+* `LinearMap.even_finrank_of_conjLinear_sq_eq_neg`: a conjugate-linear endomorphism squaring to
+  minus the identity forces even finrank on a free module when no scalar times its conjugate
+  equals minus one. For finite-dimensional complex cohomology, this gives the parity
+  obstruction to a quaternionic structure.
 -/
 
 public section
@@ -60,7 +67,8 @@ theorem det_conjₛₗ {N : Type*} [AddCommGroup N] [Module R N] (A : M →ₗ[R
     rw [hrepr]
     by_cases h : j = i <;> simp [h]
   have hsplit : (K : M →ₗ⋆[R] N) ∘ₛₗ A ∘ₛₗ (K.symm : N →ₗ⋆[R] M) =
-      (L : M →ₗ[R] N) ∘ₗ ((K₀ : M →ₗ⋆[R] M) ∘ₛₗ A ∘ₛₗ (K₀.symm : M →ₗ⋆[R] M)) ∘ₗ
+      (L : M →ₗ[R] N) ∘ₗ ((K₀ : M →ₗ⋆[R] M) ∘ₛₗ
+        A ∘ₛₗ (K₀.symm : M →ₗ⋆[R] M)) ∘ₗ
         (L.symm : N →ₗ[R] M) := by
     ext v
     simp [L]
@@ -75,5 +83,40 @@ theorem det_conjₛₗ {N : Type*} [AddCommGroup N] [Module R N] (A : M →ₗ[R
   rw [hsplit, LinearMap.det_conj, ← LinearMap.det_toMatrix b, hmat, ← LinearMap.det_toMatrix b A,
     ← starRingEnd_apply]
   exact ((starRingEnd R).map_det _).symm
+
+/-- A conjugate-linear endomorphism squaring to minus the identity forces even finrank on a free
+module when no scalar times its conjugate equals minus one. The finrank is zero for a free module
+with no finite basis.
+
+This generalizes the determinant argument in `Module.End.even_finrank_of_mul_self_eq_neg_one`
+from linear maps to conjugate-linear maps. -/
+theorem even_finrank_of_conjLinear_sq_eq_neg {K V : Type*} [CommRing K] [StarRing K]
+    [AddCommGroup V] [Module K V] [Module.Free K V] (J : V →ₛₗ[starRingEnd K] V)
+    (hJ : ∀ x, J (J x) = -x) (hK : ∀ z : K, z * star z ≠ -1) :
+    Even (Module.finrank K V) := by
+  classical
+  let : Nontrivial K := ⟨⟨0, -1, by simpa only [zero_mul] using hK 0⟩⟩
+  by_cases hfinite : Module.Finite K V
+  · let : Module.Finite K V := hfinite
+    rcases Nat.even_or_odd (Module.finrank K V) with he | ho
+    · exact he
+    let b := Module.finBasis K V
+    let κ := b.coordConj.toLinearMap
+    let f : V →ₗ[K] V := J.comp κ
+    let g : V →ₗ[K] V := κ ∘ₛₗ f ∘ₛₗ κ
+    have hfg : f * g = -1 := by
+      apply LinearMap.ext
+      intro x
+      simp only [mul_apply_eq_comp, f, g, κ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        b.coordConj_coordConj, hJ, LinearMap.neg_apply, one_apply_eq_self]
+    have hg : g.det = star f.det := b.det_coordConj_comp_comp_coordConj f
+    have hdet : LinearMap.det (-1 : V →ₗ[K] V) = (-1 : K) ^ Module.finrank K V := by
+      simpa using LinearMap.det_smul (-1 : K) (1 : V →ₗ[K] V)
+    have hd : f.det * star f.det = -1 := by
+      rw [← hg, ← map_mul (LinearMap.det : (V →ₗ[K] V) →* K) f g, hfg, hdet,
+        ho.neg_one_pow]
+    exact (hK f.det hd).elim
+  · rw [Module.finrank_of_not_finite hfinite]
+    exact Even.zero
 
 end LinearMap

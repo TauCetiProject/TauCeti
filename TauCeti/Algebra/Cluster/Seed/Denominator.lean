@@ -168,7 +168,7 @@ theorem denominatorVector_exchangeElement (s : Seed c row 1 B) {k : K}
   by_cases he : e0 = e1
   · have hp' : p = single e0 (h0 + h1) := by simp only [p, he, ← single_add]
     have hsum : h0 + h1 ≠ 0 := fun hz ↦ hp0 (by simp [hp', hz])
-    rw [hp', LaurentRing.denominatorVector_single hsum, Finsupp.neg_apply]
+    rw [hp', LaurentRing.denominatorVector_single hsum, neg_apply]
     by_cases hi : i = row k
     · subst hi; simp [e0]
     · have h10 : e1 = e0 + (1 : ℤ) • s.state.dividedColumnVector k :=

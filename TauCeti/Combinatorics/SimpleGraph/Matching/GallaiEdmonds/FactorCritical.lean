@@ -17,7 +17,9 @@ import TauCeti.Combinatorics.SimpleGraph.Maps
 For a finite graph, every component of the graph induced on `D(G)` is factor-critical
 (`SimpleGraph.ConnectedComponent.isFactorCriticalOn_image_val_supp_gallaiEdmondsD`). Apply
 `SimpleGraph.IsFactorCriticalOn.exists_isMatching` to a chosen vertex of the component to obtain
-a matching covering exactly its other vertices.
+a matching covering exactly its other vertices. More generally, every set `S ⊆ D(G)` that induces
+a connected subgraph and is joined by no edge to the rest of `D(G)` is factor-critical
+(`SimpleGraph.isFactorCriticalOn_of_subset_gallaiEdmondsD`).
 
 ## References
 
@@ -39,7 +41,9 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {S : Set V}
 
-private theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
+/-- In a finite graph, a set `S ⊆ D(G)` inducing a connected subgraph is factor-critical if no
+edge joins it to the rest of `D(G)`. -/
+theorem isFactorCriticalOn_of_subset_gallaiEdmondsD [Finite V]
     (hS : S ⊆ G.gallaiEdmondsD) (hconn : (G.induce S).Connected)
     (hclosed : ∀ ⦃u v⦄, u ∈ S → v ∈ G.gallaiEdmondsD → G.Adj u v → v ∈ S) :
     G.IsFactorCriticalOn S := by

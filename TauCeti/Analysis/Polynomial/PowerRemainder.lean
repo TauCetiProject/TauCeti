@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.Splits
+public import TauCeti.Algebra.Polynomial.FieldDivision
+public import TauCeti.Analysis.Polynomial.L1Norm
+import Mathlib.Tactic.Linarith
+
+/-!
+# Bounded remainders of powers of the indeterminate
+
+If a polynomial splits, its roots lie in the closed unit disc and its roots on the
+unit circle are simple, the remainders of all powers of `X` have uniformly bounded
+coefficient ℓ¹-norm. These remainders give the weights expressing any term of a
+homogeneous linear recurrence in terms of its initial values.
+
+Adjoining a factor `X - C z` to the divisor gives a contractive recurrence for the new
+remainders when `‖z‖ < 1`. On the boundary, simplicity lets us recover the correction
+to the old remainder by evaluating at `z`.
+-/
+
+public section
+
+namespace Polynomial
+
+variable {K : Type*} [NormedField K] {q : K[X]} {z : K} {B : ℝ}
+
+private theorem exists_l1Norm_X_pow_mod_le_of_norm_lt_one (hz : ‖z‖ < 1)
+    (hb : ∀ n : ℕ, (X ^ n % q).l1Norm ≤ B) :
+    ∃ M : ℝ, ∀ n : ℕ, (X ^ n % ((X - C z) * q)).l1Norm ≤ M := by
+  let p := (X - C z) * q
+  let M := max (1 % p).l1Norm ((1 + ‖z‖) * B / (1 - ‖z‖))
+  have hM : (1 + ‖z‖) * B ≤ M * (1 - ‖z‖) :=
+    (div_le_iff₀ (sub_pos.mpr hz)).mp (le_max_right _ _)
+  refine ⟨M, fun n ↦ ?_⟩
+  induction n with
+  | zero => rw [pow_zero]; exact le_max_left _ _
+  | succ n ih =>
+    have hstep : X ^ (n + 1) % p =
+        (X - C z) * (X ^ n % q) + C z * (X ^ n % p) := by
+      have hx : (X : K[X]) ^ (n + 1) = (X - C z) * X ^ n + C z * X ^ n := by ring
+      rw [hx, add_mod, C_mul_mod, mul_mod_mul_left]
+    rw [hstep]
+    calc
+      _ ≤ ((X - C z) * (X ^ n % q)).l1Norm + (C z * (X ^ n % p)).l1Norm :=
+        l1Norm_add_le _ _
+      _ ≤ (X - C z).l1Norm * B + (C z).l1Norm * M := by
+        apply add_le_add
+        · exact (l1Norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (hb n) (l1Norm_nonneg _))
+        · exact (l1Norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (l1Norm_nonneg _))
+      _ ≤ M := by rw [l1Norm_C, l1Norm_X_sub_C]; linarith
+
+private theorem exists_l1Norm_X_pow_mod_le_of_eval_ne_zero
+    (hz : ‖z‖ ≤ 1) (hne : q.eval z ≠ 0)
+    (hb : ∀ n : ℕ, (X ^ n % q).l1Norm ≤ B) :
+    ∃ M : ℝ, ∀ n : ℕ, (X ^ n % ((X - C z) * q)).l1Norm ≤ M := by
+  have hq : q ≠ 0 := by rintro rfl; simp at hne
+  refine ⟨q.l1Norm * ((1 + B) / ‖q.eval z‖) + B, fun n ↦ ?_⟩
+  have heval : ‖(X ^ n % q).eval z‖ ≤ B := by
+    refine le_trans ?_ (hb n)
+    have hv := (X ^ n % q).norm_eval_le_l1Norm_mul z
+    rwa [max_eq_left hz, one_pow, mul_one] at hv
+  have hdiv : ‖(X ^ n / q).eval z‖ ≤ (1 + B) / ‖q.eval z‖ := by
+    rw [le_div_iff₀ (norm_pos_iff.mpr hne), mul_comm, ← norm_mul, ← eval_mul,
+      eq_sub_of_add_eq (EuclideanDomain.div_add_mod (X ^ n) q), eval_sub, eval_pow, eval_X]
+    exact (norm_sub_le _ _).trans (add_le_add
+      (by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hz) heval)
+  have hdeg : q.degree < (q * (X - C z)).degree := by
+    rw [degree_mul, degree_X_sub_C, degree_eq_natDegree hq]
+    exact WithBot.coe_lt_coe.mpr (Nat.lt_succ_self _)
+  have hrem : X ^ n % ((X - C z) * q) = q * C ((X ^ n / q).eval z) + X ^ n % q := by
+    rw [mul_comm (X - C z)]
+    conv_lhs => lhs; rw [← EuclideanDomain.div_add_mod (X ^ n) q]
+    rw [add_mod, mul_mod_mul_left, mod_X_sub_C_eq_C_eval,
+      (mod_eq_self_iff (ne_zero_of_degree_gt hdeg)).mpr ((degree_mod_lt _ hq).trans hdeg)]
+  rw [hrem]
+  refine (l1Norm_add_le _ _).trans (add_le_add ((l1Norm_mul_le _ _).trans ?_) (hb n))
+  rw [l1Norm_C]
+  exact mul_le_mul_of_nonneg_left hdiv q.l1Norm_nonneg
+
+/-- If the roots of a split polynomial lie in the closed unit disc and those on the
+unit circle are simple, the remainders of `X ^ n` modulo the polynomial have uniformly
+bounded coefficient ℓ¹-norm. The divisor need not be monic. -/
+theorem Splits.exists_l1Norm_X_pow_mod_le {p : K[X]} (hs : p.Splits)
+    (hr : ∀ z : K, p.IsRoot z → ‖z‖ ≤ 1 ∧ (‖z‖ = 1 → p.rootMultiplicity z = 1)) :
+    ∃ M : ℝ, ∀ n : ℕ, (X ^ n % p).l1Norm ≤ M := by
+  induction hd : p.natDegree using Nat.strong_induction_on generalizing p with | _ d ih
+  have hp : p ≠ 0 := by
+    rintro rfl
+    simpa using (hr 1 (by simp)).2 norm_one
+  by_cases hd0 : p.natDegree = 0
+  · obtain ⟨c, rfl⟩ := natDegree_eq_zero.mp hd0
+    have hu : IsUnit (C c) := (isUnit_iff_ne_zero.mpr (C_ne_zero.mp hp)).map C
+    refine ⟨0, fun n ↦ ?_⟩
+    rw [EuclideanDomain.mod_eq_zero.mpr hu.dvd, l1Norm_zero]
+  obtain ⟨z, hz⟩ := exists_isRoot_of_roots_ne_zero (hs.roots_ne_zero hd0)
+  obtain ⟨q, rfl⟩ := dvd_iff_isRoot.mpr hz
+  have hq := right_ne_zero_of_mul hp
+  have hlt : q.natDegree < d := by
+    rw [← hd, natDegree_mul (X_sub_C_ne_zero _) hq, natDegree_X_sub_C]
+    omega
+  have hdvd := dvd_mul_left q (X - C z)
+  have hroots (w : K) (hw : q.IsRoot w) :
+      ‖w‖ ≤ 1 ∧ (‖w‖ = 1 → q.rootMultiplicity w = 1) := by
+    obtain ⟨hw₁, hmult⟩ := hr w (by simp [IsRoot.def, hw.eq_zero])
+    refine ⟨hw₁, fun heq ↦ ?_⟩
+    exact le_antisymm ((rootMultiplicity_le_rootMultiplicity_of_dvd hp hdvd w).trans_eq
+      (hmult heq)) ((rootMultiplicity_pos hq).mpr hw)
+  obtain ⟨B, hb⟩ := ih _ hlt (hs.of_dvd hp hdvd) hroots rfl
+  obtain ⟨hz₁, hmult⟩ := hr z hz
+  rcases hz₁.lt_or_eq with h | h
+  · exact exists_l1Norm_X_pow_mod_le_of_norm_lt_one h hb
+  · refine exists_l1Norm_X_pow_mod_le_of_eval_ne_zero hz₁ (fun he ↦ ?_) hb
+    have hm := hmult h
+    rw [rootMultiplicity_mul hp, rootMultiplicity_X_sub_C_self] at hm
+    have := (rootMultiplicity_pos hq).mpr he
+    omega
+
+end Polynomial

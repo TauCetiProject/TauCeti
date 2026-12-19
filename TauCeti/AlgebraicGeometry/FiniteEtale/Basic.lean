@@ -20,13 +20,17 @@ Finite étale schemes over an affine base are anti-equivalent to finite étale a
 its coordinate ring. In particular, over a separably closed field they are equivalent to
 finite sets. These comparisons allow finite étale geometry to be expressed in terms of
 coordinate algebras without replacing a scheme by a chosen affine presentation.
+`FiniteEtaleScheme.ofOver` bundles a finite étale object of `Over S` while retaining
+its underlying object and any monoid structure on it.
 
 The construction restricts Mathlib's fully faithful `AlgebraicGeometry.algSpec`; essential
 surjectivity uses affineness of finite morphisms. The inverse is naturally identified with
 `AlgebraicGeometry.algΓ` using `AlgebraicGeometry.algΓAlgSpecAdjunction`. The classification
 over a separably closed field uses `CommAlgCat.FiniteEtale.equivOfIsSepClosed`, and
 `equivOfIsSepClosedFunctorCompInclIso` identifies the finite set it attaches to a finite étale
-scheme with the set of sections of that scheme.
+scheme with the set of sections of that scheme. Thus the sections functor is fully faithful
+(`fullyFaithfulSections`), and every function on sections comes from a unique morphism
+(`postcomp_bijective`).
 
 ## References
 
@@ -88,6 +92,18 @@ instance etale_hom_left {S : Scheme.{u}} {X Y : FiniteEtaleScheme S} (f : X ⟶ 
     rw [Over.w]
     infer_instance
   exact Etale.of_comp f.hom.left Y.obj.hom
+
+/-- Bundle a finite étale object over `S`. Keeping `X` itself as the underlying object lets
+instance synthesis recover structures such as `MonObj X`. -/
+abbrev ofOver {S : Scheme.{u}} (X : Over S) [IsFinite X.hom] [Etale X.hom] :
+    FiniteEtaleScheme S :=
+  ⟨X, (finiteEtaleSchemeProperty_iff X).mpr ⟨inferInstance, inferInstance⟩⟩
+
+/-- Bundling an object over `S` leaves the object unchanged. -/
+@[simp]
+theorem ofOver_obj {S : Scheme.{u}} (X : Over S) [IsFinite X.hom] [Etale X.hom] :
+    (ofOver X).obj = X :=
+  (rfl)
 
 /-- Bundle a scheme with a finite étale structure morphism. -/
 @[expose] def ofHom {S X : Scheme.{u}} (f : X ⟶ S) [IsFinite f] [Etale f] : FiniteEtaleScheme S :=
@@ -339,6 +355,29 @@ theorem equivOfIsSepClosedFunctorCompInclIso_hom_app_apply (K : Type u) [Field K
       eqToHom (ofHom_obj _).symm ≫ ((equivOfIsSepClosed K).functor.preimage
         (FintypeCat.homMk fun _ ↦ y)).hom :=
   (rfl)
+
+open MonoidalCategory
+
+/-- The functor taking a finite étale scheme over a separably closed field to its
+set of sections is fully faithful. -/
+noncomputable def fullyFaithfulSections (K : Type u) [Field K] [IsSepClosed K] :
+    ((finiteEtaleSchemeProperty (Spec (.of K))).ι ⋙
+      coyoneda.obj (op (𝟙_ (Over (Spec (.of K)))))).FullyFaithful :=
+  (Functor.FullyFaithful.ofFullyFaithful _).ofIso
+    (equivOfIsSepClosedFunctorCompInclIso K ≪≫
+      Functor.isoWhiskerLeft _ (coyoneda.mapIso
+        (eqToIso (congrArg Over.mk (Over.tensorUnit_hom (X := Spec (.of K))))).op))
+
+/-- Morphisms between finite étale schemes over a separably closed field correspond
+bijectively to functions on their rational points. -/
+theorem postcomp_bijective {K : Type u} [Field K] [IsSepClosed K]
+    (X Y : FiniteEtaleScheme (Spec (.of K))) :
+    Function.Bijective
+      (fun f : X.obj ⟶ Y.obj ↦ fun x : 𝟙_ (Over (Spec (.of K))) ⟶ X.obj ↦ x ≫ f) := by
+  -- The full subcategory forgets to Over, where coyoneda acts by postcomposition.
+  exact TypeCat.homEquiv.bijective.comp
+    (((fullyFaithfulSections K).map_bijective X Y).comp
+      (((finiteEtaleSchemeProperty _).fullyFaithfulι.homEquiv (X := X) (Y := Y)).symm.bijective))
 
 end FiniteEtaleScheme
 

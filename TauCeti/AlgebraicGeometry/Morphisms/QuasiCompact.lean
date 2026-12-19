@@ -29,7 +29,9 @@ Quasi-compactness descends along surjections, and quasi-separatedness along quas
 surjections: if `f ≫ g` has the property and `f` is surjective (and quasi-compact), then so does
 `g` (`AlgebraicGeometry.QuasiCompact.of_comp_surjective`,
 `AlgebraicGeometry.QuasiSeparated.of_comp_surjective`), recorded as instances of Mathlib's
-`MorphismProperty.HasOfPrecompProperty`. Mathlib's `QuasiCompact.of_comp` and
+`MorphismProperty.HasOfPrecompProperty`. In particular a scheme admitting a quasi-compact
+surjection from a quasi-separated scheme is quasi-separated
+(`AlgebraicGeometry.quasiSeparatedSpace_of_surjective`). Mathlib's `QuasiCompact.of_comp` and
 `QuasiSeparated.of_comp` are the cancellations on the other side.
 
 Quasi-compactness and quasi-separatedness are local on the target, as instances that instance
@@ -124,6 +126,14 @@ theorem QuasiSeparated.of_comp_surjective [QuasiSeparated (f ≫ g)] [QuasiCompa
   have : QuasiCompact (f ≫ pullback.diagonal g) :=
     MorphismProperty.comp_diagonal f g ‹_› inferInstance
   ⟨.of_comp_surjective f (pullback.diagonal g)⟩
+
+/-- **Quasi-separatedness of schemes descends along quasi-compact surjections**: if `f : X ⟶ Y`
+is quasi-compact and surjective and `X` is quasi-separated, then so is `Y`
+(`QuasiSeparated.of_comp_surjective` applied to `Y ⟶ Spec Γ(Y, ⊤)`). -/
+theorem quasiSeparatedSpace_of_surjective [QuasiCompact f] [Surjective f]
+    [QuasiSeparatedSpace X] : QuasiSeparatedSpace Y :=
+  have := QuasiSeparated.of_comp_surjective f Y.toSpecΓ
+  quasiSeparatedSpace_of_quasiSeparated Y.toSpecΓ
 
 end OfCompSurjective
 

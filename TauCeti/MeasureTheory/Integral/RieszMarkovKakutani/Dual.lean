@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.ContinuousApproximation
+public import TauCeti.MeasureTheory.Integral.ContinuousMap
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Signed
 public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.RadonNikodym
 public import TauCeti.MeasureTheory.VectorMeasure.RegularSubmodule

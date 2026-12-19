@@ -22,7 +22,9 @@ idempotent (`TauCeti.isIdempotentElem_of_splitting_left`,
 `TauCeti.isIdempotentElem_of_splitting_middle` and `TauCeti.isIdempotentElem_of_splitting_right`),
 and `TauCeti.prodSpanSingletonLinearEquiv` identifies `Ae₀ × Ae₂` with `Ae₁`, by
 `(x, z) ↦ x a₀ + z b₁`, with inverse `w ↦ (w b₀, w a₁)`. Equivalently, `e₁` is the sum of the
-orthogonal idempotents `b₀ a₀` and `a₁ b₁`, which are equivalent to `e₀` and `e₂`.
+orthogonal idempotents `b₀ a₀` and `a₁ b₁`, which are equivalent to `e₀` and `e₂`. The four
+elements are then also absorbed on the left, so `a₀ ∈ e₀Ae₁`, `b₀ ∈ e₁Ae₀`, `a₁ ∈ e₁Ae₂` and
+`b₁ ∈ e₂Ae₁` (`TauCeti.mul_left_differential_of_splitting` and its three companions).
 
 This is the shape of the Serre decomposition of projective modules over quiver Hecke algebras
 (Khovanov–Lauda, Rouquier), where the elements are words in crossings and dots.
@@ -37,9 +39,11 @@ public section
 
 namespace TauCeti
 
-variable {A : Type*} [Semiring A] {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : A}
+variable {A : Type*} {e₀ e₁ e₂ a₀ b₀ a₁ b₁ : A}
 
 section
+
+variable [NonUnitalSemiring A]
 
 variable (ha₀ : a₀ * e₁ = a₀) (hb₀ : b₀ * e₀ = b₀) (ha₁ : a₁ * e₂ = a₁) (hb₁ : b₁ * e₁ = b₁)
   (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
@@ -63,20 +67,48 @@ theorem isIdempotentElem_of_splitting_right : IsIdempotentElem e₂ := by
         simp only [mul_assoc]
     _ = e₂ := by rw [h₁, hb₁, h₂]
 
-include hb₀ ha₁ h₀ h₂ h₁ ha hb in
-/-- The middle idempotent of a split complex of principal left ideals: if `b₀ e₀ = b₀`,
-`a₁ e₂ = a₁`, `a₀ b₀ = e₀`, `b₁ a₁ = e₂`, `b₀ a₀ + a₁ b₁ = e₁`, `a₀ a₁ = 0` and `b₁ b₀ = 0`, then
-`e₁` is idempotent. -/
+include ha₀ hb₁ h₁ in
+/-- The middle idempotent of a split complex of principal left ideals: if `a₀ e₁ = a₀`,
+`b₁ e₁ = b₁` and `b₀ a₀ + a₁ b₁ = e₁`, then `e₁` is idempotent. -/
 theorem isIdempotentElem_of_splitting_middle : IsIdempotentElem e₁ := by
-  rw [IsIdempotentElem, ← h₁]
-  calc (b₀ * a₀ + a₁ * b₁) * (b₀ * a₀ + a₁ * b₁)
-      = b₀ * (a₀ * b₀) * a₀ + b₀ * (a₀ * a₁) * b₁ + a₁ * (b₁ * b₀) * a₀ +
-          a₁ * (b₁ * a₁) * b₁ := by
-        simp only [mul_add, add_mul, mul_assoc]
-        abel
-    _ = b₀ * a₀ + a₁ * b₁ := by
-        rw [h₀, h₂, ha, hb, hb₀, ha₁]
-        simp
+  calc e₁ * e₁ = (b₀ * a₀ + a₁ * b₁) * e₁ := by rw [h₁]
+    _ = e₁ := by rw [add_mul, mul_assoc, mul_assoc, ha₀, hb₁, h₁]
+
+include ha₀ h₀ h₁ ha in
+/-- In a split complex of principal left ideals the first differential satisfies
+`e₀ a₀ = a₀`, so `a₀ ∈ e₀Ae₁`. -/
+theorem mul_left_differential_of_splitting : e₀ * a₀ = a₀ := by
+  calc e₀ * a₀ = a₀ * (b₀ * a₀ + a₁ * b₁) := by
+        rw [mul_add, ← mul_assoc, ← mul_assoc, h₀, ha, zero_mul, add_zero]
+    _ = a₀ := by rw [h₁, ha₀]
+
+include hb₀ h₀ h₁ hb in
+/-- In a split complex of principal left ideals the first homotopy satisfies `e₁ b₀ = b₀`,
+so `b₀ ∈ e₁Ae₀`. -/
+theorem mul_left_homotopy_of_splitting : e₁ * b₀ = b₀ := by
+  rw [← h₁, add_mul, mul_assoc, mul_assoc, h₀, hb, mul_zero, add_zero, hb₀]
+
+include ha₁ h₂ h₁ ha in
+/-- In a split complex of principal left ideals the second differential satisfies
+`e₁ a₁ = a₁`, so `a₁ ∈ e₁Ae₂`. -/
+theorem mul_right_differential_of_splitting : e₁ * a₁ = a₁ :=
+  mul_left_homotopy_of_splitting ha₁ h₂ ((add_comm _ _).trans h₁) ha
+
+include hb₁ h₂ h₁ hb in
+/-- In a split complex of principal left ideals the second homotopy satisfies `e₂ b₁ = b₁`,
+so `b₁ ∈ e₂Ae₁`. -/
+theorem mul_right_homotopy_of_splitting : e₂ * b₁ = b₁ :=
+  mul_left_differential_of_splitting hb₁ h₂ ((add_comm _ _).trans h₁) hb
+
+end
+
+section
+
+variable [Semiring A]
+
+variable (ha₀ : a₀ * e₁ = a₀) (hb₀ : b₀ * e₀ = b₀) (ha₁ : a₁ * e₂ = a₁) (hb₁ : b₁ * e₁ = b₁)
+  (h₀ : a₀ * b₀ = e₀) (h₂ : b₁ * a₁ = e₂) (h₁ : b₀ * a₀ + a₁ * b₁ = e₁)
+  (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
 
 /-- **Splitting `Ae₁` as `Ae₀ ⊕ Ae₂`.** Given `a₀ ∈ Ae₁`, `b₀ ∈ Ae₀`, `a₁ ∈ Ae₂` and `b₁ ∈ Ae₁`
 with `a₀ b₀ = e₀`, `b₁ a₁ = e₂`, `b₀ a₀ + a₁ b₁ = e₁`, `a₀ a₁ = 0` and `b₁ b₀ = 0`, the map
@@ -102,7 +134,7 @@ def prodSpanSingletonLinearEquiv :
     · simp [add_mul, mul_assoc, ha, h₂, hx₂]
   right_inv w := by
     have hw := (mem_span_singleton_iff_mul_eq_self
-      (isIdempotentElem_of_splitting_middle hb₀ ha₁ h₀ h₂ h₁ ha hb)).1 w.property
+      (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁)).1 w.property
     ext
     simp [mul_assoc, ← mul_add, h₁, hw]
 

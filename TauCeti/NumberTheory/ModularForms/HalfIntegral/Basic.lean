@@ -33,15 +33,17 @@ no choice of square root, and neither does the second condition, which is holomo
 cusp stated through the absolute value of the automorphy factor `(c z + d)^{1/2}`.
 
 This file defines the carrier `TauCeti.HalfIntegralForm k Γ` of such forms, its complex vector
-space structure, restriction to a subgroup, and the forms `θ^{2k+1}`. The bound for `θ` at every
-cusp comes from the even lattice `√2 ℤ²`, whose theta series is `θ²` and is bounded at every cusp
-in weight `1` (`ZLattice.IsEven.isBoundedAtImInfty_thetaSeries_slash`).
+space structure, restriction to a subgroup, transport along an equality of weights, and the
+forms `θ^{2k+1}`. The bound for `θ` at every cusp comes from the even lattice `√2 ℤ²`, whose
+theta series is `θ²` and is bounded at every cusp in weight `1`
+(`ZLattice.IsEven.isBoundedAtImInfty_thetaSeries_slash`).
 
 ## Main definitions
 
 * `TauCeti.HalfIntegralForm.BoundedAtCusps k f`: the cusp condition in weight `k + 1/2`.
 * `TauCeti.HalfIntegralForm k Γ`: modular forms of weight `k + 1/2` on `Γ`, a complex vector space.
 * `TauCeti.HalfIntegralForm.restrict`: restriction to a subgroup, as a linear map.
+* `TauCeti.HalfIntegralForm.mcast`: transport along an equality of weights.
 * `TauCeti.HalfIntegralForm.thetaPow k`: the form `θ^{2k+1}` of weight `k + 1/2`.
 
 ## Main results
@@ -295,6 +297,27 @@ theorem coe_restrict (h : Γ' ≤ Γ) (f : HalfIntegralForm k Γ) : ⇑(restrict
 theorem restrict_injective (h : Γ' ≤ Γ) :
     Function.Injective (restrict (k := k) h) :=
   fun _ _ hfg ↦ ext fun z ↦ congr($hfg z)
+
+/-! ### Transport along an equality of weights -/
+
+/-- **Cast along an equality of weights**: a form of weight `k + 1/2` on `Γ` as a form of weight
+`k' + 1/2` when `k = k'`, with the same underlying function. Useful for avoiding `HEq`s, as
+`ModularForm.mcast` is for integral weight. -/
+def mcast {k' : ℕ} (h : k = k') (f : HalfIntegralForm k Γ) : HalfIntegralForm k' Γ where
+  toFun := f
+  holo' := f.holo
+  law' := h ▸ f.law'
+  bdd' := h ▸ f.bdd
+
+/-- Casting along an equality of weights does not change the underlying function. -/
+@[simp]
+theorem coe_mcast {k' : ℕ} (h : k = k') (f : HalfIntegralForm k Γ) : ⇑(mcast h f) = f :=
+  (rfl)
+
+/-- Casting along an equality of weights does not change the values. -/
+theorem mcast_apply {k' : ℕ} (h : k = k') (f : HalfIntegralForm k Γ) (z : ℍ) :
+    mcast h f z = f z :=
+  (rfl)
 
 /-! ### Odd powers of the theta function -/
 

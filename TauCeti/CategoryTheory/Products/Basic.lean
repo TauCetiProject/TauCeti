@@ -162,6 +162,18 @@ namespace Prod
 
 universe w w'
 
+/-- Precomposing `ψ × 𝟭` with `Prod.sectR l D` agrees with `Prod.sectR (ψ.obj l) D` on arrows. -/
+lemma sectR_comp_prod_id_map {Λ : Type*} [Category* Λ] (ψ : Λ ⥤ C)
+    (l : Λ) {a b : D} (f : a ⟶ b) :
+    (Prod.sectR l D ⋙ ψ.prod (𝟭 D)).map f = (Prod.sectR (ψ.obj l) D).map f :=
+  Prod.hom_ext (ψ.map_id l) rfl
+
+/-- Precomposing `ψ × 𝟭` with `Prod.sectR l D` equals `Prod.sectR (ψ.obj l) D`. -/
+lemma sectR_comp_prod_id_eq {Λ : Type*} [Category* Λ] (ψ : Λ ⥤ C)
+    (l : Λ) :
+    Prod.sectR l D ⋙ ψ.prod (𝟭 D) = Prod.sectR (ψ.obj l) D :=
+  Functor.hext (fun _ ↦ rfl) (fun _ _ f ↦ heq_of_eq (Prod.sectR_comp_prod_id_map ψ l f))
+
 /-- A morphism in a Cartesian product of categories is an epimorphism if and only if both of its
 components are epimorphisms. -/
 theorem epi_iff {X Y : C × D} (f : X ⟶ Y) : Epi f ↔ Epi f.1 ∧ Epi f.2 := by

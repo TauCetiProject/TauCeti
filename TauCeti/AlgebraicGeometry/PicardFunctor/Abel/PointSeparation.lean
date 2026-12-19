@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.PointSeparation
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
+import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 
 /-!
 # The Abel–Jacobi map separates field-valued points in positive genus
@@ -67,6 +68,7 @@ open _root_.AlgebraicGeometry
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
   [GeometricallyConnected f] {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
 
+open scoped FieldValuedPullback in
 /-- **The Abel–Jacobi map separates the points of a field-valued fibre of positive genus.** Let
 `f : X ⟶ S` be a smooth proper geometrically connected morphism of relative dimension one with a
 section `x₀`, and let `ξ : Spec K ⟶ S` be a point with values in a field. If the first cohomology
@@ -85,15 +87,9 @@ theorem abelJacobiMap_app_injective_of_nontrivial_cohomology {K : Type u} [Field
   rw [Subsingleton.elim (α := LineBundleClass (Spec (.of K))) c 1, map_one, eq_comm,
     inv_mul_eq_one, inv_inj] at hc
   -- The fibre `X_ξ` is a smooth proper integral curve over `K` with exact constants.
-  let _ : (pullback ξ f).Over (Spec (.of K)) := ⟨pullback.fst ξ f⟩
   have := SmoothOfRelativeDimension.smooth 1 f
-  have : IsProper (pullback ξ f ↘ Spec (.of K)) := inferInstanceAs (IsProper (pullback.fst ξ f))
-  have : SmoothOfRelativeDimension 1 (pullback ξ f ↘ Spec (.of K)) :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst ξ f))
   have : GeometricallyIntegral (pullback ξ f ↘ Spec (.of K)) :=
     inferInstanceAs (GeometricallyIntegral (pullback.fst ξ f))
-  have : IsIntegral (pullback ξ f) :=
-    GeometricallyIntegral.geometrically_isIntegral ξ _ _ (IsPullback.of_hasPullback ξ f).flip
   have := finiteDimensional_cohomology_one_trivial_of_smooth K (pullback ξ f)
   have hpos : 0 < (pullback ξ f).genus K := by
     rw [Scheme.genus_def]

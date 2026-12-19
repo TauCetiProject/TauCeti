@@ -51,6 +51,11 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
 * `TauCeti.inv_mul_mem_range_uncurry_rightCornerGL_iff`: `M⁻¹ g` is a right corner matrix exactly
   when `M` and `g` have the same first column.
 * `TauCeti.leftCornerGL_zero`: `L(a, 0)` is the stabilization `a ⊕ 1`.
+* `TauCeti.transvectionUnit_succ_eq_rightCornerGL`,
+  `TauCeti.transvectionUnit_castSucc_last_eq_leftCornerGL`,
+  `TauCeti.transvectionUnit_zero_succ_eq_rightCornerGL`: an elementary matrix whose two indices
+  avoid `0` is `R(e, 0)` for an elementary matrix `e` of size `n`, one of the last column is
+  `L(1, y)`, and one of the first row is `R(1, p)`.
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
   corner matrices with an elementary block are elementary.
 * `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`: compatibility with ring
@@ -327,6 +332,34 @@ theorem inv_mul_mem_range_uncurry_rightCornerGL_iff {M g : GL (Fin (n + 1)) A} :
   · rw [Set.mem_singleton_iff.1 hj, Units.val_mul, Matrix.mul_apply]
     simp_rw [← h]
     rw [← Matrix.mul_apply, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+
+/-! ## Elementary matrices as corner matrices -/
+
+/-- An elementary matrix at two of the last `n` indices is the right corner matrix of the
+elementary matrix of size `n` at those indices. -/
+theorem transvectionUnit_succ_eq_rightCornerGL {i j : Fin n} (hij : i ≠ j) (t : A) :
+    transvectionUnit (Fin.succ_injective n |>.ne hij) t =
+      rightCornerGL (transvectionUnit hij t) 0 := by
+  ext k l
+  induction k using Fin.cases <;> induction l using Fin.cases <;>
+    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
+      Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
+
+/-- An elementary matrix in the last column is a left corner matrix with identity block. -/
+theorem transvectionUnit_castSucc_last_eq_leftCornerGL (i : Fin n) (t : A) :
+    transvectionUnit (Fin.castSucc_ne_last i) t = leftCornerGL 1 (Pi.single i t) := by
+  ext k l
+  induction k using Fin.lastCases <;> induction l using Fin.lastCases <;>
+    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
+      Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm, Pi.single_apply, eq_comm]
+
+/-- An elementary matrix in the first row is a right corner matrix with identity block. -/
+theorem transvectionUnit_zero_succ_eq_rightCornerGL (j : Fin n) (t : A) :
+    transvectionUnit (Fin.succ_ne_zero j).symm t = rightCornerGL 1 (Pi.single j t) := by
+  ext k l
+  induction k using Fin.cases <;> induction l using Fin.cases <;>
+    simp [coe_transvectionUnit_eq_one_add_single, Matrix.one_apply, Matrix.single_apply,
+      Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm, Pi.single_apply, eq_comm]
 
 /-! ## Products with corner matrices and standard forms -/
 

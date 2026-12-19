@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
-public import TauCeti.NumberTheory.Height.GeneralizedGlobalField
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
 
 /-!
 # Tests of generalized global fields
@@ -16,6 +16,8 @@ public import TauCeti.NumberTheory.Height.GeneralizedGlobalField
   nonarchimedean factor is `1 / 2`, with product `2 · 1/2 = 1`.
 * `ℚ(i)`, here any `4`-th cyclotomic extension of `ℚ`, has a single archimedean absolute
   value, whose completion is `ℂ`, counted twice.
+* Extending the family of `ℚ` to a number field `K` gives total weight `[K : ℚ]`, as for the
+  number-field family of `K`.
 * Omitting the archimedean place of `ℚ` breaks the product formula at `2`: an admissible family
   on `ℚ` whose nonarchimedean members are the finite places of `ℚ` has an archimedean member.
 -/
@@ -70,6 +72,14 @@ theorem exists_archAbsVal_eq_replicate_two_of_isCyclotomicExtension_four :
     rw [hw w']
 
 end Gaussian
+
+/-- **Check.** Extending the family of `ℚ` to a number field `K` gives the same total weight
+`[K : ℚ]` as the number-field family of `K`: the local degrees above the real place of `ℚ` add up
+to `[K : ℚ]`. -/
+example (K : Type*) [Field K] [NumberField K] :
+    @totalWeight K _ (GeneralizedGlobalField.extendAbsValues ℚ K) = totalWeight K := by
+  rw [GeneralizedGlobalField.totalWeight_extendAbsValues, totalWeight_eq_finrank,
+    totalWeight_eq_finrank, Module.finrank_self, mul_one]
 
 /-- **Check.** The archimedean place of `ℚ` cannot be omitted: an admissible family of absolute
 values on `ℚ` whose nonarchimedean members are the finite places of `ℚ` has an archimedean member,

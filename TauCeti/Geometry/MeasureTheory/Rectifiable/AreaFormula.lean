@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Rademacher
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
+import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 import TauCeti.MeasureTheory.Integral.FiberCardinality
 import TauCeti.Topology.Algebra.InfiniteSum.Extend
 
@@ -103,14 +104,16 @@ private lemma aemeasurable_and_lintegral_tsum_fiber {w : V → ℝ≥0∞}
     (hw : AEMeasurable w (μHE[k].restrict E)) :
     AEMeasurable (fun y => ∑' x : ↥(E ∩ g ⁻¹' {y}), w x) μHE[k] ∧
       (∫⁻ x in E, ofReal (J x) * w x ∂μHE[k]) = ∫⁻ y, ∑' x : ↥(E ∩ g ⁻¹' {y}), w x ∂μHE[k] := by
-  let w' := hw.mk w; have hw_ae := hg.tsum_fiber_congr_ae_fun hw.ae_eq_mk
+  let w' := hw.mk w
+  have hgN := hg.hasLusinN_euclideanHausdorffMeasure k
+  have hw_ae := hgN.tsum_fiber_congr_ae_fun hw.ae_eq_mk
   obtain ⟨B, f, gExt, _, _, _, hBm, hTm, hbi, hgExt, hdisj, hsubE, hcover_ae⟩ :=
     hg.exists_disjoint_measurable_bilipschitz_extension_cover hE hEm
   have hp (n : ℕ) := patch_area_formula hEm (hgExt n).1 (hgExt n).2 (hBm n) (hbi n).1 (hbi n).2
     (hsubE n) hw.measurable_mk
   have hunion (y : W) : (∑' x : ↥((⋃ n, f n '' B n) ∩ g ⁻¹' {y}), w' x) = ∑' n, ∑' x : ↥((f n '' B
     n) ∩ g ⁻¹' {y}), w' x := tsum_fiber_iUnion g w' (fun n ↦ f n '' B n) hdisj y
-  have hcov_w := hg.tsum_fiber_congr_ae_set (iUnion_subset hsubE) Subset.rfl hcover_ae w'
+  have hcov_w := hgN.tsum_fiber_congr_ae_set (iUnion_subset hsubE) Subset.rfl hcover_ae w'
   refine ⟨((AEMeasurable.tsum fun n => (hp n).1).congr (hcov_w.mono fun y hy => (hunion
     y).symm.trans hy)).congr hw_ae.symm, ?_⟩
   rw [lintegral_congr_ae (hw.ae_eq_mk.mono fun x hx => congrArg (ofReal (J x) * ·) hx),
@@ -140,11 +143,8 @@ theorem lintegral_image_eq_lintegral_tangentialJacobian_mul (hinj : InjOn g E) (
     y in g '' E, w y ∂μHE[k]) = ∫⁻ x in E, ofReal (J x) * w (g x) ∂μHE[k] := by
   obtain ⟨B, f, gExt, _, _, _, hBm, hTm, hbi, hgExt, hdisj, hsubE, hcover_ae⟩ :=
     hg.exists_disjoint_measurable_bilipschitz_extension_cover hE hEm
-  have himg_ae : g '' E =ᵐ[μHE[k]] g '' (⋃ n, f n '' B n) := by
-    nth_rw 1 [(union_sdiff_cancel (iUnion_subset hsubE)).symm]; rw [image_union]
-    exact union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.mpr
-      (hg.euclideanHausdorffMeasure_image_eq_zero_of_subset sdiff_subset k
-        (ae_eq_set.mp hcover_ae).2))
+  have himg_ae := ((hg.hasLusinN_euclideanHausdorffMeasure k).image_ae_eq_image_of_subset
+    (iUnion_subset hsubE) hcover_ae).symm
   have hinj_gf (n : ℕ) : InjOn (gExt n ∘ f n) (B n) := fun u₁ hu₁ u₂ hu₂ h =>
     injOn_iff_injective.mpr (hbi n).2.injective hu₁ hu₂ (hinj (hsubE n (mem_image_of_mem _ hu₁))
       (hsubE n (mem_image_of_mem _ hu₂)) (((hgExt n).2 (mem_image_of_mem _ hu₁)).trans

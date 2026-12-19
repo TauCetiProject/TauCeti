@@ -77,7 +77,9 @@ changes and trivializations. For disjoint unions see
   is the vector field with constant coordinates `w` in the canonical trivialization at `x`.
 * `TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq`: a field of linear maps read in the tangent
   coordinates of a point with the same base points is unchanged, and
-  `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map.
+  `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map;
+  `TauCeti.Manifold.inCoordinates_tangentSpace_congr` replaces the target base points by equal
+  points.
 * `TauCeti.Manifold.localFrame_trivializationAt_self`: consequently its local frame at `x` is the
   chosen basis of the model space.
 * `TauCeti.Manifold.inverse_mfderiv_extChartAt`: the inverse of the differential of an extended
@@ -107,9 +109,10 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.tangentSpaceOpenEquiv`: the canonical continuous linear equivalence between
   the tangent space of an open submanifold and the ambient tangent space.
 * `TauCeti.Manifold.mfderiv_subtype_val`: the differential of the inclusion is the canonical
-  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`),
-  and the inclusion of nested open submanifolds has the identity of the model space as its
-  differential (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
+  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`)
+  and invertible (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of
+  nested open submanifolds has the identity of the model space as its differential
+  (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
   `TauCeti.Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply` under `tangentSpaceOpenEquiv`).
 * `TauCeti.Manifold.tangentMap_subtype_val`: the tangent map of the inclusion under this
   equivalence.
@@ -144,6 +147,8 @@ changes and trivializations. For disjoint unions see
   `TauCeti.Manifold.hasMFDerivAt_prod_right_comm` and
   `TauCeti.Manifold.mfderiv_prod_right_comm_apply` compute that differential as the same exchange
   of the components of a tangent vector.
+* `TauCeti.Manifold.hasMFDerivAt_prodAssoc`, `TauCeti.Manifold.mfderiv_prodAssoc`: the differential
+  of `Equiv.prodAssoc` is the reassociation of the model space.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_id` and
   `TauCeti.Manifold.isInvertible_mfderiv_prodMap_id_left`: the differential of `(x, t) ↦ (x, φ t)`
   on `M × 𝕜` multiplies the `𝕜`-component by `φ' t`, so it is invertible where `φ' t ≠ 0`.
@@ -367,6 +372,19 @@ theorem inCoordinates_tangentSpace_self {E' H' M' : Type*} [NormedAddCommGroup E
     symmL_trivializationAt_self]
   exact continuousLinearMapAt_trivializationAt_self y (ϕ v)
 
+/-- Reading a linear map between tangent spaces in the canonical trivializations is unchanged when
+the target base points are replaced by equal points. Every tangent space is the model space, so the
+same map can be read with either choice. -/
+theorem inCoordinates_tangentSpace_congr {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M'] {x₀ x : M}
+    {y₀ y y₀' y' : M'} (hy : y = y') (hy₀ : y₀ = y₀')
+    (ϕ : TangentSpace I x →L[𝕜] TangentSpace I' y) :
+    ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace I') x₀ x y₀ y ϕ =
+      ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace I') x₀ x y₀' y' ϕ := by
+  subst hy hy₀
+  rfl
+
 /-- At a point `x` whose base points `f x` and `g x` agree with those of `x₀`, reading `ϕ x` in the
 tangent coordinates of `x₀` changes nothing: both coordinate changes are from a chart to itself. -/
 theorem inTangentCoordinates_eq_self_of_eq {E' H' M' N : Type*} [NormedAddCommGroup E']
@@ -418,15 +436,17 @@ theorem mvfderiv_extend_eventuallyEq (f : M → F) (hx : I.IsInteriorPoint x)
     (continuousAt_extChartAt x).preimage_mem_nhds (isOpen_interior.mem_nhds hx)
   filter_upwards [chart_source_mem_nhds H x, hint] with y hy hyi
   have hy' : y ∈ (extChartAt I x).source := by simpa using hy
-  rw [Function.comp_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [Function.comp_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   by_cases hdy : DifferentiableAt 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x y)
   · rw [TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy' hdy]
-    exact congrArg _ (mfderiv_extChartAt_extend w hy)
+    exact (NormedSpace.fromTangentSpace_apply _ _).trans
+      (congrArg _ (mfderiv_extChartAt_extend w hy))
   · have hmd : ¬ MDifferentiableAt I 𝓘(𝕜, F) f y := fun hm ↦ hdy <| by
       have h := (mdifferentiableAt_iff_source_of_mem_source hy).1 hm
       rw [mdifferentiableWithinAt_iff_differentiableWithinAt] at h
       exact h.differentiableAt (mem_interior_iff_mem_nhds.mp hyi)
     rw [mfderiv_zero_of_not_mdifferentiableAt hmd, fderiv_zero_of_not_differentiableAt hdy]
+    -- Both sides are zero, read through the tangent-space identification, which is the identity.
     rfl
 
 end Extend
@@ -802,9 +822,7 @@ the given basis of the model space. -/
 @[simp]
 theorem localFrame_trivializationAt_self {ι : Type*} (b : Basis ι 𝕜 E) (x : M) (i : ι) :
     (trivializationAt E (TangentSpace I) x).localFrame b i x = b i := by
-  have hx : x ∈ (trivializationAt E (TangentSpace I) x).baseSet :=
-    mem_baseSet_trivializationAt E (TangentSpace I) x
-  rw [← TauCeti.Manifold.symmL_basis_eq_localFrame b hx (i := i)]
+  rw [← TauCeti.Manifold.symmL_basis_eq_localFrame b (i := i)]
   exact symmL_trivializationAt_self (I := I) x (b i)
 
 end BasePoint
@@ -938,6 +956,11 @@ theorem mfderiv_subtype_val_injective {U : Opens M} (x : U) :
   rw [mfderiv_subtype_val]
   exact (tangentSpaceOpenEquiv (I := I) x).injective
 
+/-- The differential of an open-submanifold inclusion is invertible. -/
+theorem isInvertible_mfderiv_subtype_val {U : Opens M} (x : U) :
+    (mfderiv I I (Subtype.val : U → M) x).IsInvertible :=
+  ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩
+
 /-- The tangent map of an open submanifold's inclusion identifies its tangent vectors with
 ambient tangent vectors through `tangentSpaceOpenEquiv`. -/
 @[simp]
@@ -1040,7 +1063,8 @@ theorem tangentSpaceOpenEquiv_mfderiv_inclusion_apply {U V : Opens M} (h : U ≤
 maps each tangent vector to itself. -/
 theorem mvfderiv_subtype_val_apply {U : Opens E} (x : U) (v : TangentSpace 𝓘(𝕜, E) x) :
     mvfderiv 𝓘(𝕜, E) (Subtype.val : U → E) x v = v := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_subtype_val]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_subtype_val]
   exact tangentSpaceOpenEquiv_apply x v
 
 /-- The derivative of the inclusion of an open subset of a normed space, read in the normed space,
@@ -1297,6 +1321,20 @@ theorem mfderiv_prod_right_comm_apply (q : (M × N) × M')
   -- Both sides live in the model space `(E × E') × F`, where the product equivalences of
   -- `hasMFDerivAt_prod_right_comm` act by definition as `((a, b), c) ↦ ((a, c), b)`.
   rfl
+
+/-- The differential of the reassociation `Equiv.prodAssoc : (M × N) × M' → M × (N × M')` is the
+reassociation `ContinuousLinearEquiv.prodAssoc` of the model space. -/
+theorem hasMFDerivAt_prodAssoc (q : (M × N) × M') :
+    HasMFDerivAt ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
+  ((hasMFDerivAt_fst q.1).comp q (hasMFDerivAt_fst q)).prodMk
+    (((hasMFDerivAt_snd q.1).comp q (hasMFDerivAt_fst q)).prodMk (hasMFDerivAt_snd q))
+
+/-- The differential of `Equiv.prodAssoc` is `ContinuousLinearEquiv.prodAssoc`. -/
+theorem mfderiv_prodAssoc (q : (M × N) × M') :
+    mfderiv ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q =
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
+  (hasMFDerivAt_prodAssoc q).mfderiv
 
 end RightComm
 

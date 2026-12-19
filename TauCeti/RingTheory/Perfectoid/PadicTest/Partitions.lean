@@ -62,11 +62,7 @@ theorem bijective_prod_tilt {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
     (hπ : Function.Bijective fun x : c.ProdRing ↦ (π₁ x, π₂ x)) :
     Function.Bijective fun x : c.TiltRing ↦
       (tiltAlgHom (c := c) π₁ x, tiltAlgHom (c := c) π₂ x) := by
-  have h1 : ∀ x, tiltAlgHom (c := c) π₁ x = PreTilt.map p π₁.toRingHom x :=
-    RingHom.congr_fun (coe_tiltAlgHom (c := c) π₁)
-  have h2 : ∀ x, tiltAlgHom (c := c) π₂ x = PreTilt.map p π₂.toRingHom x :=
-    RingHom.congr_fun (coe_tiltAlgHom (c := c) π₂)
-  simpa only [h1, h2] using PreTilt.bijective_prod_map π₁.toRingHom π₂.toRingHom hπ
+  simpa only [tiltAlgHom_apply] using PreTilt.bijective_prod_map π₁.toRingHom π₂.toRingHom hπ
 
 /-- If maps of `p`-adic tests `π₁ : c.ProdRing →ₐ[R] d₁.ProdRing` and
 `π₂ : c.ProdRing →ₐ[R] d₂.ProdRing` identify `c.ProdRing` with `d₁.ProdRing × d₂.ProdRing`, then

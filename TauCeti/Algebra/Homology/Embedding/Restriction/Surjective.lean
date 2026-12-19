@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.Boundary
+public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 
 /-!
@@ -24,9 +25,17 @@ is Mathlib's `HomologicalComplex.restrictionHomologyIso`, whose compatibility hy
 previous and next indices then hold at every index. It is the map in homology of the
 identification of the short complexes of the restriction at `j` and of the complex at `e.f j`
 (`HomologicalComplex.restrictionScIsoOfSurjective`,
-`HomologicalComplex.homologyMap_restrictionScIsoOfSurjective_hom`). Such embeddings are given by
+`HomologicalComplex.homologyMap_restrictionScIsoOfSurjective_hom`). In particular, restriction
+along such an embedding preserves and reflects quasi-isomorphisms
+(`HomologicalComplex.quasiIso_restrictionMap_iff_of_surjective`). Such embeddings are given by
 bijections of indices compatible with the relations (`ComplexShape.Embedding.mk'`); they are used
 to read a complex, or the pages of a spectral sequence, in other coordinates.
+
+The renumbering `n ↦ n + k` of chain complexes indexed by `ℤ` is such an embedding
+(`ComplexShape.embeddingDown'Add_f_surjective`). For it, the comparison is stated with the
+transports `HomologicalComplex.XIsoOfEq` between degrees `n + k` and `n'` with `n + k = n'`
+(`ChainComplex.restrictionAddHomologyIso`), so that it applies to the shifted complexes that
+appear in long exact sequences, such as `n ↦ n + 2` and `n ↦ n - 2`.
 
 ## Main definitions
 
@@ -34,6 +43,8 @@ to read a complex, or the pages of a spectral sequence, in other coordinates.
   surjective embedding of complex shapes.
 * `HomologicalComplex.restrictionHomologyIsoOfSurjective`: the homology of a restriction along a
   surjective embedding of complex shapes.
+* `ChainComplex.restrictionAddHomologyIso`: the homology of the restriction of a chain complex
+  indexed by `ℤ` along `n ↦ n + k`, in degree `n`, is its homology in degree `n + k`.
 -/
 
 public section
@@ -84,6 +95,24 @@ lemma homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom
     homologyMap (restrictionMap φ e) j ≫ (L.restrictionHomologyIsoOfSurjective e he j j' hj).hom =
       (K.restrictionHomologyIsoOfSurjective e he j j' hj).hom ≫ homologyMap φ j' :=
   restrictionHomologyIso_hom_naturality φ e ..
+
+include he in
+/-- Restriction along a surjective embedding of complex shapes which reflects the relations
+preserves and reflects quasi-isomorphisms. -/
+lemma quasiIso_restrictionMap_iff_of_surjective [CategoryWithHomology C]
+    {K L : HomologicalComplex C c'} (φ : K ⟶ L) :
+    QuasiIso (restrictionMap φ e) ↔ QuasiIso φ := by
+  simp only [quasiIso_iff, quasiIsoAt_iff_isIso_homologyMap]
+  refine ⟨fun h j' ↦ ?_, fun h j ↦ ?_⟩
+  · obtain ⟨j, rfl⟩ := he j'
+    have hφ := homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom e he φ j _ rfl
+    rw [← Iso.inv_comp_eq] at hφ
+    rw [← hφ]
+    infer_instance
+  · have hφ := homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom e he φ j _ rfl
+    rw [← Iso.eq_comp_inv] at hφ
+    rw [hφ]
+    infer_instance
 
 /-- The comparison `restrictionHomologyIsoOfSurjective` on cycles: the class of a cycle `x` of the
 restriction at `j` is sent to the class of the same cycle of the complex at `j' = e.f j`. -/
@@ -184,3 +213,101 @@ lemma homologyMap_restrictionScIsoOfSurjective_hom (K : HomologicalComplex C c')
     Iso.cancel_iso_hom_right, HomologicalComplex.iCycles]
 
 end HomologicalComplex
+
+namespace ComplexShape
+
+/-- The renumbering `n ↦ n + k` of the shape `ComplexShape.down' a` is surjective. -/
+lemma embeddingDown'Add_f_surjective {A : Type*} [AddCommGroup A] (a k : A) :
+    Function.Surjective (embeddingDown'Add a k).f :=
+  fun n ↦ ⟨n - k, by simp⟩
+
+end ComplexShape
+
+namespace ChainComplex
+
+open HomologicalComplex
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] (K : ChainComplex C ℤ) (k : ℤ)
+
+/-- The differential of the restriction of `K` along the renumbering `n ↦ n + k`, from degree `n`
+to degree `m`, is that of `K` from degree `n + k` to degree `m + k`. -/
+lemma restriction_embeddingDown'Add_d (n m : ℤ) :
+    (K.restriction (ComplexShape.embeddingDown'Add 1 k)).d n m = K.d (n + k) (m + k) :=
+  (rfl)
+
+/-- A morphism to `K_{n + k}` is a cycle of the restriction of `K` along `n ↦ n + k` in degree
+`n` exactly when its transport to `K_{n'}`, for `n' = n + k`, is a cycle of `K` in degree `n'`. -/
+lemma comp_restriction_embeddingDown'Add_d_eq_zero_iff {n n' m m' : ℤ} (hn : n + k = n')
+    (hm : m + k = m') {A : C} (z : A ⟶ K.X (n + k)) :
+    z ≫ (K.restriction (ComplexShape.embeddingDown'Add 1 k)).d n m = 0 ↔
+      (z ≫ (K.XIsoOfEq hn).hom) ≫ K.d n' m' = 0 := by
+  rw [restriction_embeddingDown'Add_d, Category.assoc, XIsoOfEq_hom_comp_d,
+    ← K.d_comp_XIsoOfEq_hom hm, ← Category.assoc, ← cancel_mono (K.XIsoOfEq hm).hom, zero_comp]
+
+variable [CategoryWithHomology C]
+
+/-- The homology of the restriction of `K` along the renumbering `n ↦ n + k` in degree `n` is the
+homology of `K` in degree `n' = n + k`. -/
+noncomputable def restrictionAddHomologyIso (n n' : ℤ) (hn : n + k = n') :
+    (K.restriction (ComplexShape.embeddingDown'Add 1 k)).homology n ≅ K.homology n' :=
+  K.restrictionHomologyIsoOfSurjective (ComplexShape.embeddingDown'Add 1 k)
+    (ComplexShape.embeddingDown'Add_f_surjective 1 k) n n' hn
+
+/-- The identification `restrictionAddHomologyIso` sends the class of a cycle `z` of the
+restriction in degree `n` to the class of its transport to `K_{n'}`. -/
+@[reassoc]
+lemma liftCycles_homologyπ_restrictionAddHomologyIso_hom {n n' : ℤ} (hn : n + k = n')
+    {A : C} (z : A ⟶ K.X (n + k)) (m m' : ℤ) (hm : (ComplexShape.down ℤ).next n = m)
+    (hm' : (ComplexShape.down ℤ).next n' = m')
+    (hz : z ≫ (K.restriction (ComplexShape.embeddingDown'Add 1 k)).d n m = 0) :
+    (K.restriction (ComplexShape.embeddingDown'Add 1 k)).liftCycles z m hm hz ≫
+        (K.restriction (ComplexShape.embeddingDown'Add 1 k)).homologyπ n ≫
+        (K.restrictionAddHomologyIso k n n' hn).hom =
+      K.liftCycles (z ≫ (K.XIsoOfEq hn).hom) m' hm'
+          ((K.comp_restriction_embeddingDown'Add_d_eq_zero_iff k hn (m' := m')
+            (by simp at hm hm'; omega) z).1 hz) ≫ K.homologyπ n' :=
+  -- `restrictionXIso` is an `eqToIso`, which agrees with `XIsoOfEq` by definition
+  liftCycles_homologyπ_restrictionHomologyIsoOfSurjective_hom
+    (ComplexShape.embeddingDown'Add 1 k) (ComplexShape.embeddingDown'Add_f_surjective 1 k) K n n' hn
+    z m hm hz
+
+/-- The identification `restrictionAddHomologyIso` sends the class of a cycle `z` of `K` in
+degree `n'` to the class of its transport to `K_{n + k}`, a cycle of the restriction in degree
+`n`. -/
+@[reassoc]
+lemma liftCycles_homologyπ_restrictionAddHomologyIso_inv {n n' : ℤ} (hn : n + k = n')
+    {A : C} (z : A ⟶ K.X n') (m m' : ℤ) (hm : (ComplexShape.down ℤ).next n = m)
+    (hm' : (ComplexShape.down ℤ).next n' = m') (hz : z ≫ K.d n' m' = 0) :
+    K.liftCycles z m' hm' hz ≫ K.homologyπ n' ≫ (K.restrictionAddHomologyIso k n n' hn).inv =
+      (K.restriction (ComplexShape.embeddingDown'Add 1 k)).liftCycles
+          (z ≫ (K.XIsoOfEq hn.symm).hom) m hm
+          ((K.comp_restriction_embeddingDown'Add_d_eq_zero_iff k hn (m' := m')
+            (by simp at hm hm'; omega) _).2 (by simpa using hz)) ≫
+        (K.restriction (ComplexShape.embeddingDown'Add 1 k)).homologyπ n := by
+  rw [← Category.assoc, Iso.comp_inv_eq, Category.assoc,
+    liftCycles_homologyπ_restrictionAddHomologyIso_hom (m' := m') (hm' := hm')]
+  congr 1
+  simp
+
+variable {K} {L : ChainComplex C ℤ}
+
+/-- The identification `restrictionAddHomologyIso` is natural in the complex. -/
+@[reassoc (attr := simp)]
+lemma homologyMap_restrictionMap_restrictionAddHomologyIso_hom (φ : K ⟶ L) (n n' : ℤ)
+    (hn : n + k = n') :
+    homologyMap (restrictionMap φ (ComplexShape.embeddingDown'Add 1 k)) n ≫
+        (L.restrictionAddHomologyIso k n n' hn).hom =
+      (K.restrictionAddHomologyIso k n n' hn).hom ≫ homologyMap φ n' :=
+  homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom
+    (ComplexShape.embeddingDown'Add 1 k) (ComplexShape.embeddingDown'Add_f_surjective 1 k) φ n n' hn
+
+/-- The inverse of the identification `restrictionAddHomologyIso` is natural in the complex. -/
+@[reassoc (attr := simp)]
+lemma homologyMap_restrictionAddHomologyIso_inv (φ : K ⟶ L) (n n' : ℤ) (hn : n + k = n') :
+    homologyMap φ n' ≫ (L.restrictionAddHomologyIso k n n' hn).inv =
+      (K.restrictionAddHomologyIso k n n' hn).inv ≫
+        homologyMap (restrictionMap φ (ComplexShape.embeddingDown'Add 1 k)) n := by
+  rw [Iso.comp_inv_eq, Category.assoc, homologyMap_restrictionMap_restrictionAddHomologyIso_hom,
+    Iso.inv_hom_id_assoc]
+
+end ChainComplex

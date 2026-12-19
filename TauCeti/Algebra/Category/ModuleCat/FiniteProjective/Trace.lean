@@ -68,19 +68,9 @@ at `1`, is the projective trace of `f`. -/
 theorem projectiveTrace_eq_categoricalTrace {M Y : ModuleCat.{u} R} [ExactPairing M Y]
     [Module.Finite R M] [Module.Projective R M] (f : M ⟶ M) :
     (η_ M Y ≫ f ▷ Y ≫ (β_ M Y).hom ≫ ε_ M Y).hom 1 = projectiveTrace R M f.hom := by
-  -- `θ y` is the functional `m ↦ ε(y ⊗ m)`; with it the coevaluation is a finite dual basis.
-  let θ : Y →ₗ[R] Dual R M := (TensorProduct.mk R Y M).compr₂ (ε_ M Y).hom
-  have key (c : (M ⊗ Y : ModuleCat.{u} R)) :
-      (ε_ M Y).hom ((β_ M Y).hom.hom ((f ▷ Y).hom c)) = projectiveTrace R M
-        (f.hom ∘ₗ dualTensorHom R M M (TensorProduct.comm R M (Dual R M) (θ.lTensor M c))) := by
-    induction c using TensorProduct.inductionOn with
-    | tmul m y =>
-      have : f.hom ∘ₗ dualTensorHom R M M (θ y ⊗ₜ m) = dualTensorHom R M M (θ y ⊗ₜ f.hom m) := by
-        ext; simp
-      simp [this, θ]
-    | add c c' hc hc' => simp_all [comp_add]
+  -- With the functionals `m ↦ ε(y ⊗ m)`, the coevaluation is a finite dual basis.
   rw [← comp_id f.hom, ← ModuleCat.dualTensorHom_comm_lTensor_coevaluation M (Y := Y)]
-  exact key _
+  exact (projectiveTrace_comp_dualTensorHom_comm_lTensor f.hom _ (ε_ M Y).hom).symm
 
 end LinearMap
 

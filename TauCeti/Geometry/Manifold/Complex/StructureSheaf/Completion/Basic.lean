@@ -94,7 +94,7 @@ def taylorSeries :
     classical
     ext α
     rw [map_one, ← Germ.coe_one, coeff_germTaylorSeries, mvTaylorCoeff_one, coeff_one]
-    simp only [Finsupp.coe_eq_zero]
+    simp only [FunLike.coe_zero_iff]
   map_mul' s t := by
     classical
     obtain ⟨φ, hφ, hs⟩ := exists_analyticAt_toFilterGerm_eq x s
@@ -164,7 +164,7 @@ private theorem taylorSeries_comp_algebraMap : (taylorSeries x).comp (algebraMap
   ext r α
   rw [RingHom.comp_apply, coeff_taylorSeries (toFilterGerm_algebraMap_stalk le_rfl r),
     mvTaylorCoeff_const, coeff_C]
-  simp only [Finsupp.coe_eq_zero]
+  simp only [FunLike.coe_zero_iff]
 
 /-- The Taylor series of a constant germ is the constant power series. -/
 @[simp]

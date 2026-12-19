@@ -184,7 +184,7 @@ theorem chartIteratedFDeriv_eq_zero_of_eventuallyEq_zero (x : M) (m : ℕ) (hm :
     hf.comp_tendsto (continuousOn_extChartAt_symm x (z : E) z.property)
   rw [chartIteratedFDeriv_self_target_apply, hz.iteratedFDerivWithin_eq
       (hz.eq_of_nhdsWithin z.property),
-    iteratedFDerivWithin_fun_zero, Pi.zero_apply]
+    iteratedFDerivWithin_fun_zero]
 
 /-- The compact chart `C^k` seminorm only sees a map near the points represented by its compact
 coordinate set: it vanishes on a map which is zero near each of them. -/

@@ -7,11 +7,13 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Conj
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Crossing.CompositumFrobenius
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Frobenius fibres with a prescribed norm residue
@@ -60,6 +62,9 @@ modulo `p`, as in the choice of auxiliary level in Calegari–Geraghty, §3.
 * `hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq`: for any `M = L(μ_m)`,
   the primes with Artin class `[σ]` in `L` and norm `≡ τ (mod m)` have Dirichlet density the
   proportion of `ρ ∈ Gal(M/K)` with `ρ|_L` conjugate to `σ` and cyclotomic character `τ`.
+* `infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one`: if `ζ + ζ⁻¹ ∈ K` and `ζ ∉ L`
+  for a primitive `m`-th root of unity `ζ ∈ M`, infinitely many primes have Artin class `[σ]` in
+  `L` and norm `≡ 1 (mod m)`, for every `σ`.
 * `exists_pos_hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_pow`: when
   `Φ_m` is irreducible over `K`, `σ` lies in the commutator subgroup and the residue is an `n`-th
   power as above, that density is positive.
@@ -162,6 +167,41 @@ theorem hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq
   exact (hasDirichletDensity_biUnion_frobeniusPrimeSet_mk hXc).of_finite_symmDiff
     (finite_symmDiff_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_biUnion hζ σ τ
       (fun _ ↦ .rfl) hXc)
+
+/-- **Norm one modulo `m` is compatible with every Frobenius class over a real cyclotomic base.**
+Let `M = L(μ_m)` and let `ζ ∈ M` be a primitive `m`-th root of unity with `ζ + ζ⁻¹` in `K` and
+`ζ ∉ L`. Then for every `σ ∈ Gal(L/K)` there are infinitely many primes of `𝓞 K` with Artin class
+`[σ]` in `L` and absolute norm `≡ 1 (mod m)`. -/
+theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one {ζ : M}
+    (hζ : IsPrimitiveRoot ζ m) {a : K} (ha : algebraMap K M a = ζ + ζ⁻¹)
+    (hζL : ζ ∉ Set.range (algebraMap L M)) (σ : Gal(L/K)) :
+    (frobeniusPrimeSet K L (ConjClasses.mk σ) ∩
+      {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = 1}).Infinite := by
+  have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne m)
+  have : IsGalois L M := IsCyclotomicExtension.isGalois {m} L M
+  have := IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension K L M {m}
+  -- Every automorphism of `M / K` fixes `ζ + ζ⁻¹`, so it sends `ζ` to `ζ` or `ζ⁻¹`.
+  have hfix (ρ : Gal(M/K)) : ρ ζ = ζ ∨ ρ ζ = ζ⁻¹ := by
+    refine (TauCeti.add_inv_eq_add_inv_iff hζ0 ((map_ne_zero ρ).mpr hζ0)).mp ?_
+    rw [← map_inv₀, ← map_add, ← ha, AlgEquiv.commutes]
+  -- As `ζ ∉ L`, some automorphism of `M / L` moves `ζ`, hence inverts it.
+  obtain ⟨τ, hτ⟩ : ∃ τ : Gal(M/L), τ ζ ≠ ζ := by
+    by_contra! h
+    exact hζL (IntermediateField.mem_bot.mp ((IsGalois.mem_bot_iff_fixed (F := L) ζ).mpr h))
+  -- Correcting a lift of `σ` by `τ` gives an automorphism restricting to `σ` and fixing `ζ`.
+  obtain ⟨ρ, hρL, hρζ⟩ : ∃ ρ : Gal(M/K), ρ.restrictNormal L = σ ∧ ρ ζ = ζ := by
+    obtain ⟨ρ₀, hρ₀⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) M σ
+    rw [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] at hρ₀
+    rcases hfix ρ₀ with h | h
+    · exact ⟨ρ₀, hρ₀, h⟩
+    · refine ⟨ρ₀ * τ.restrictScalars K, ?_, ?_⟩
+      · simpa only [AlgEquiv.restrictNormal_mul_restrictScalars] using hρ₀
+      · rw [AlgEquiv.mul_apply, (hfix _).resolve_left hτ, map_inv₀, h, inv_inv]
+  -- `ρ` fixes `ζ`, so its cyclotomic character is trivial.
+  have : Nonempty {ρ : Gal(M/K) | IsConj (ρ.restrictNormal L) σ ∧ hζ.autToPow K ρ = 1} :=
+    ⟨⟨ρ, hρL ▸ IsConj.refl _, (hζ.autToPow_eq_one_iff ρ).mpr hρζ⟩⟩
+  simpa using (hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq hζ σ 1).infinite
+    (div_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne') (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
 
 end Compositum
 

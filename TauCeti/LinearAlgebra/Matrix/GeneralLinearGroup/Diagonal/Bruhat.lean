@@ -7,8 +7,8 @@ module
 
 -- The Bruhat Weyl element and the Borel subgroup are compared with the diagonal normalizer below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
--- The monomial description of the diagonal normalizer supplies its permutation quotient.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+-- The monomial subgroup, which is the diagonal normalizer when there are enough units.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
@@ -17,10 +17,14 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 /-!
 # The diagonal normalizer and the Bruhat data of `GL₂`
 
-This file aligns upper-triangular Bruhat data with the diagonal normalizer. For `GLₙ`, an
-upper-triangular monomial matrix is diagonal, and hence
+This file aligns upper-triangular Bruhat data with the monomial subgroup `Nₙ` of `GLₙ` and with
+the diagonal normalizer. An upper-triangular monomial matrix is diagonal, so over every
+commutative ring
 
-`Bₙ ⊓ N(Tₙ) = Tₙ`.
+`Bₙ ⊓ Nₙ = Tₙ`,
+
+and hence `Bₙ ⊓ N(Tₙ) = Tₙ` over a domain with at least two units, where the monomial subgroup
+is the normalizer `N(Tₙ)` of the diagonal torus.
 
 Specializing to `GL₂`, the Weyl element used in the Bruhat decomposition is the permutation
 matrix of the transposition, so it lies in `N(T)` and induces the nontrivial element of its
@@ -32,9 +36,10 @@ where `B` is the standard Borel subgroup. This is the kernel identification in t
 rank-one `(B, N)`-pair: the already-established quotient `N(T) / T ≃ S₂` can equivalently be
 written with `B ⊓ N(T)` as its denominator.
 
-The assumption `Nontrivial kˣ` in the intersection theorems is necessary for the full
-group-theoretic normalizer. For example, over `𝔽₂` the diagonal torus of `GL₂` is trivial, so
-its normalizer is all of `GL₂` and the displayed rank-one intersection would instead be `B`.
+The assumption that there are at least two units is necessary in the intersection theorem for
+the full group-theoretic normalizer. For example, over `𝔽₂` the diagonal torus of `GL₂` is
+trivial, so its normalizer is all of `GL₂` and the displayed rank-one intersection would instead
+be `B`. The intersection with the monomial subgroup needs no such assumption.
 
 ## Main results
 
@@ -44,6 +49,8 @@ its normalizer is all of `GL₂` and the displayed rank-one intersection would i
   torus.
 * `TauCeti.diagonalNormalizerPerm_gl2WeylElement`: the Weyl element induces the transposition on
   the coordinate lines.
+* `TauCeti.UpperTriangularGroup.inf_monomialGL_eq`: in every dimension, the intersection of the
+  upper-triangular subgroup with the monomial subgroup is the diagonal torus.
 * `TauCeti.UpperTriangularGroup.inf_normalizer_diagonalTorus_eq`: in every dimension, the
   intersection of the upper-triangular subgroup with the diagonal normalizer is the diagonal
   torus.
@@ -160,28 +167,32 @@ theorem isLowerTriangular_permutationGL_inv_mul_mul_iff {ι : Type*} [Fintype ι
 
 end CommRing
 
-section Field
+section Monomial
 
-variable {k : Type u} [Field k] [Nontrivial kˣ] {n : ℕ}
+variable {R : Type u} [CommRing R] {n : ℕ}
 
 namespace UpperTriangularGroup
 
-/-- A diagonal-normalizer element that is upper triangular is diagonal. Equivalently, an
-upper-triangular monomial matrix cannot carry a nontrivial coordinate permutation. -/
-theorem mem_diagonalTorus_of_mem
-    (g : Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k)))
-    (hg : (g : GL (Fin n) k) ∈ upperTriangularGroup (Fin n) k) :
-    (g : GL (Fin n) k) ∈ diagonalTorus k n := by
-  obtain ⟨d, σ, hfactor⟩ := mem_normalizer_diagonalTorus_iff_exists.mp g.property
+/-- An upper-triangular monomial matrix is diagonal: an upper-triangular matrix cannot carry a
+nontrivial coordinate permutation. -/
+theorem mem_diagonalTorus_of_mem_monomialGL {g : GL (Fin n) R}
+    (hg : g ∈ upperTriangularGroup (Fin n) R) (hm : g ∈ monomialGL R n) :
+    g ∈ diagonalTorus R n := by
+  -- Over the zero ring every invertible matrix is the identity.
+  cases subsingleton_or_nontrivial R
+  · rw [Subsingleton.elim g 1]
+    exact one_mem _
+  obtain ⟨d, σ, hfactor⟩ := mem_monomialGL_iff.mp hm
   have hupper := mem_iff.mp hg
   have hle (ι : Fin n) : σ ι ≤ ι := by
     by_contra h
     have hzero := hupper (lt_of_not_ge h)
     have hentry := congrArg
-      (fun x : GL (Fin n) k ↦ (x : Matrix (Fin n) (Fin n) k) (σ ι) ι) hfactor
+      (fun x : GL (Fin n) R ↦ (x : Matrix (Fin n) (Fin n) R) (σ ι) ι) hfactor
     rw [hzero] at hentry
-    simp only [Units.val_mul, diagGL_coe, permutationGL_coe, Matrix.diagonal_mul] at hentry
-    have hperm : (σ⁻¹.permMatrix k) (σ ι) ι = 1 := by
+    simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, permutationGL_coe,
+        Matrix.diagonal_mul] at hentry
+    have hperm : (σ⁻¹.permMatrix R) (σ ι) ι = 1 := by
       simp [Equiv.Perm.permMatrix]
     rw [hperm, mul_one] at hentry
     exact Units.ne_zero (d (σ ι)) hentry.symm
@@ -205,21 +216,24 @@ theorem mem_diagonalTorus_of_mem
   rw [hσ, map_one, mul_one] at hfactor
   exact mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, hfactor.symm⟩
 
-/-- Over a field with at least two units, the intersection of the upper-triangular subgroup of
+/-- The intersection of the upper-triangular subgroup of `GLₙ` with the monomial subgroup is
+exactly the diagonal torus, over every commutative ring. -/
+theorem inf_monomialGL_eq :
+    upperTriangularGroup (Fin n) R ⊓ monomialGL R n = diagonalTorus R n :=
+  le_antisymm (fun _ hg ↦ mem_diagonalTorus_of_mem_monomialGL hg.1 hg.2)
+    (le_inf diagonalTorus_le diagonalTorus_le_monomialGL)
+
+/-- Over a domain with at least two units, the intersection of the upper-triangular subgroup of
 `GLₙ` with the normalizer of the diagonal torus is exactly the diagonal torus. -/
-theorem inf_normalizer_diagonalTorus_eq :
-    upperTriangularGroup (Fin n) k ⊓
-        Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k)) =
-      diagonalTorus k n := by
-  apply le_antisymm
-  · intro g hg
-    exact mem_diagonalTorus_of_mem ⟨g, hg.2⟩ hg.1
-  · intro g hg
-    exact ⟨diagonalTorus_le hg, Subgroup.le_normalizer hg⟩
+theorem inf_normalizer_diagonalTorus_eq [IsDomain R] [Nontrivial Rˣ] :
+    upperTriangularGroup (Fin n) R ⊓
+        Subgroup.normalizer (diagonalTorus R n : Set (GL (Fin n) R)) =
+      diagonalTorus R n := by
+  rw [normalizer_diagonalTorus_eq_monomialGL, inf_monomialGL_eq]
 
 end UpperTriangularGroup
 
-end Field
+end Monomial
 
 end UpperTriangular
 
@@ -268,7 +282,7 @@ private theorem transvectionUnit_mul_transvectionUnit_mul_permutationGL_mem {ι 
     rw [hfac, mul_assoc, ← transvectionUnit_add, add_neg_cancel, transvectionUnit_zero, mul_one]
     exact mul_mem (transvectionUnit_mem_upperTriangularGroup hab _)
       (UpperTriangularGroup.mem_iff.mpr
-        (by rw [diagGL_coe]; exact Matrix.blockTriangular_diagonal _))
+        (by rw [GeneralLinearGroup.coe_diagonal_apply]; exact Matrix.blockTriangular_diagonal _))
   have hinv := (upperTriangularGroup ι k).inv_mem hmem
   simpa only [_root_.mul_inv_rev, transvectionUnit_inv, neg_neg, permutationGL_swap_inv,
     mul_assoc, u, inv_inv, Units.val_inv_eq_inv_val, Units.val_mk0] using hinv
@@ -338,9 +352,10 @@ theorem closure_upperTriangularGroup_union_range_permutationGL (k : Type u) [Fie
       have hD' (i : Fin m) : D i ≠ 0 := by
         rw [Matrix.det_diagonal] at hD
         exact Finset.prod_ne_zero_iff.mp hD i (Finset.mem_univ i)
-      refine ⟨diagGL fun i ↦ Units.mk0 (D i) (hD' i), hB (UpperTriangularGroup.diagonalTorus_le
+      refine ⟨GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (D i) (hD' i),
+          hB (UpperTriangularGroup.diagonalTorus_le
         (mem_diagonalTorus_iff_exists_diagGL.mpr ⟨_, rfl⟩)), ?_⟩
-      simp [diagGL_coe]
+      simp [GeneralLinearGroup.coe_diagonal_apply]
     · intro t
       refine ⟨transvectionUnit t.hij t.c, ?_, by
         rw [coe_transvectionUnit, Matrix.TransvectionStruct.toMatrix]⟩

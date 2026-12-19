@@ -55,6 +55,9 @@ for a nonempty weight (`TauCeti.DominantWeight.detShift_shift`).
   of `ν` is at most that of `μ`).
 * `TauCeti.DominantWeight.detShift`: the last entry `λₙ`, the determinant-twist exponent.
 * `TauCeti.DominantWeight.IsPolynomial`: having nonnegative entries.
+* `TauCeti.IsEvenOrthogonalDominant`: the dominance condition `λ₁ ≥ ⋯ ≥ λ_{n-1} ≥ |λₙ|` for
+  weights of `SO_{2n}`, satisfied by every polynomial dominant weight
+  (`TauCeti.DominantWeight.isEvenOrthogonalDominant_of_isPolynomial`).
 * `TauCeti.DominantWeight.shape` and `TauCeti.weightOfShape`: the two directions of the
   dictionary between weights and Young diagrams.
 * `TauCeti.DominantWeight.detShiftShape`: the Young diagram of the polynomial part `λ - λₙ`.
@@ -407,6 +410,33 @@ theorem natCast_card_shape {l : DominantWeight n} (hl : l.IsPolynomial) :
   exact Finset.sum_congr rfl fun i _ => Int.toNat_of_nonneg (hl i)
 
 end DominantWeight
+
+/-! ### Dominant weights of the even special orthogonal groups -/
+
+/-- `λ : Fin n → ℤ` is a dominant weight of `SO_{2n}` when `|λⱼ| ≤ λᵢ` for `i < j`, that is (for
+`n ≥ 2`) `λ₁ ≥ ⋯ ≥ λ_{n-1} ≥ |λₙ|`. -/
+def IsEvenOrthogonalDominant {n : ℕ} (l : Fin n → ℤ) : Prop :=
+  ∀ ⦃i j⦄, i < j → |l j| ≤ l i
+
+/-- Unfold `IsEvenOrthogonalDominant` to its defining inequalities. -/
+theorem isEvenOrthogonalDominant_def {n : ℕ} (l : Fin n → ℤ) :
+    IsEvenOrthogonalDominant l ↔ ∀ ⦃i j⦄, i < j → |l j| ≤ l i :=
+  Iff.rfl
+
+/-- For a dominant weight `λ` of `SO_{2n}`, the absolute values `|λᵢ|` decrease. -/
+theorem IsEvenOrthogonalDominant.antitone_abs {n : ℕ} {l : Fin n → ℤ}
+    (hl : IsEvenOrthogonalDominant l) : Antitone fun i => |l i| := fun i j hij => by
+  rcases eq_or_lt_of_le hij with rfl | hij
+  · exact le_rfl
+  · exact ((isEvenOrthogonalDominant_def l).1 hl hij).trans (le_abs_self _)
+
+/-- The entries of a polynomial dominant weight of `GL_n` decrease in absolute value, so it is a
+dominant weight of `SO_{2n}`. -/
+theorem DominantWeight.isEvenOrthogonalDominant_of_isPolynomial {n : ℕ} (l : DominantWeight n)
+    (hl : l.IsPolynomial) : IsEvenOrthogonalDominant l.val :=
+  (isEvenOrthogonalDominant_def _).2 fun i j hij => by
+    rw [abs_of_nonneg (l.isPolynomial_def.1 hl j)]
+    exact l.antitone hij.le
 
 /-- The dominant weight read off the first `n` row lengths of a Young diagram.  It is the weight
 intended by `μ` exactly when `μ` has at most `n` rows; a taller diagram is silently truncated. -/

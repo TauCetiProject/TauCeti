@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.IntegralOrder.Toral
@@ -36,18 +37,6 @@ namespace TauCeti.ToralOrderExample
 
 variable {R K : Type*} [CommRing R] [Field K] [Algebra R K]
 
-/-- The unipotent unit `[[1, c], [0, 1]]` of `M₂(K)`, with inverse `[[1, -c], [0, 1]]`. -/
-def unipotent (c : K) : (Matrix (Fin 2) (Fin 2) K)ˣ where
-  val := !![1, c; 0, 1]
-  inv := !![1, -c; 0, 1]
-  val_inv := by simp [one_fin_two]
-  inv_val := by simp [one_fin_two]
-
-theorem val_unipotent (c : K) : (unipotent c : Matrix (Fin 2) (Fin 2) K) = !![1, c; 0, 1] := (rfl)
-
-theorem val_inv_unipotent (c : K) :
-    (↑(unipotent c)⁻¹ : Matrix (Fin 2) (Fin 2) K) = !![1, -c; 0, 1] := (rfl)
-
 /-- With `g = 1`, the toral order of the diagonal embedding of `K × K` into `M₂(K)` and the order
 `M₂(R)` is `R × R`. -/
 theorem mem_toralOrder_one_iff {x : Fin 2 → K} :
@@ -64,20 +53,22 @@ by `[[1, π⁻¹], [0, 1]]`, for a nonzero `π ∈ R`, turns the toral order of 
 congruence order `{(a, b) ∈ R × R | a ≡ b mod π}`. -/
 theorem mem_toralOrder_unipotent_iff {π : R} (hπ : π ≠ 0) {x : Fin 2 → K} :
     x ∈ (⊥ : Subalgebra R K).matrix.toralOrder (diagonalAlgHom R)
-        (unipotent (algebraMap R K π)⁻¹) ↔
+        (GeneralLinearGroup.upperRightHom (algebraMap R K π)⁻¹) ↔
       ∃ s t : R, x 0 = algebraMap R K s ∧ x 1 = algebraMap R K t ∧ π ∣ s - t := by
   have hπ' : algebraMap R K π ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hπ
   -- the translated element is `[[x 0, c (x 0 - x 1)], [0, x 1]]`, with `c = π⁻¹`
-  have hconj (c : K) : (↑(unipotent c)⁻¹ : Matrix (Fin 2) (Fin 2) K) * diagonal x *
-      (unipotent c : Matrix (Fin 2) (Fin 2) K) =
+  have hconj (c : K) :
+      (↑(GeneralLinearGroup.upperRightHom c)⁻¹ : Matrix (Fin 2) (Fin 2) K) * diagonal x *
+        (GeneralLinearGroup.upperRightHom c : Matrix (Fin 2) (Fin 2) K) =
       !![x 0, c * (x 0 - x 1); 0, x 1] := by
-    rw [val_inv_unipotent, val_unipotent]
+    rw [GeneralLinearGroup.upperRightHom_apply, Units.inv_mk, Units.val_mk, Units.val_mk]
     ext i j
     fin_cases i <;> fin_cases j <;> simp [diagonal_fin_two]
     ring
   have key (c : K) :
-      x ∈ (⊥ : Subalgebra R K).matrix.toralOrder (diagonalAlgHom R) (unipotent c) ↔
+      x ∈ (⊥ : Subalgebra R K).matrix.toralOrder (diagonalAlgHom R)
+          (GeneralLinearGroup.upperRightHom c) ↔
         x 0 ∈ Set.range (algebraMap R K) ∧ c * (x 0 - x 1) ∈ Set.range (algebraMap R K) ∧
           x 1 ∈ Set.range (algebraMap R K) := by
     rw [Subalgebra.mem_toralOrder, diagonalAlgHom_apply, hconj, Subalgebra.mem_matrix]

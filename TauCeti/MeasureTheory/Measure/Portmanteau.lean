@@ -43,6 +43,8 @@ portmanteau API and is useful when localizing locally finite measures.
 * `MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto` — along a weakly
   convergent family of probability measures, the mass outside some ball about a basepoint is
   eventually at most any prescribed `ε > 0`.
+* `MeasureTheory.ProbabilityMeasure.lowerSemicontinuous_apply_of_isOpen` — the mass of an open set
+  is a lower semicontinuous function of a probability measure in the weak topology.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
@@ -313,6 +315,13 @@ section Support
 variable {Ω ι : Type*} [MeasurableSpace Ω] [TopologicalSpace Ω] [OpensMeasurableSpace Ω]
   [HasOuterApproxClosed Ω] {L : Filter ι} {μs : ι → ProbabilityMeasure Ω}
   {μ : ProbabilityMeasure Ω}
+
+/-- The mass of an open set is a lower semicontinuous function of a probability measure in the
+topology of weak convergence: this is the open-set half of the portmanteau theorem. In particular
+the probability measures giving positive mass to an open set form an open set. -/
+theorem lowerSemicontinuous_apply_of_isOpen {G : Set Ω} (hG : IsOpen G) :
+    LowerSemicontinuous fun ν : ProbabilityMeasure Ω ↦ (ν : Measure Ω) G :=
+  lowerSemicontinuous_iff_le_liminf.2 fun _ ↦ le_liminf_measure_open_of_tendsto tendsto_id hG
 
 /-- Along a weakly convergent family of probability measures, every neighbourhood of a point of
 the support of the limit eventually has positive mass. -/

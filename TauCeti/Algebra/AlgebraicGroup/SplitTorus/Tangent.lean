@@ -93,7 +93,7 @@ private theorem tangentCoordinates_apply (d : Derivation R A C) (i : I) :
 
 private def coordinateDerivation (i : I) : Derivation R A C :=
   derivationCompLieHom
-    ((BialgHom.id R A).cocharacter (Finsupp.applyAddHom i).toMultiplicative)
+    ((BialgHom.id R A).cocharacter (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative)
     ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)
 
 private theorem tangentCoordinates_coordinateDerivation [DecidableEq I] (i j : I) :
@@ -103,7 +103,7 @@ private theorem tangentCoordinates_coordinateDerivation [DecidableEq I] (i j : I
   simp only [coordinateDerivation, derivationCompLieHom_apply,
     algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgHom.cocharacter_id_single,
     AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
-    Finsupp.applyAddHom_apply]
+    FunLike.evalAddMonoidHom_apply]
   rw [← LaurentPolynomial.T]
   by_cases h : i = j
   · subst j
@@ -167,7 +167,7 @@ coordinate cocharacter, evaluated on the Laurent tangent vector with value one o
 theorem tangentBasis_apply [Finite I] (i : I) :
     tangentBasis (R := R) (B := B) i =
       derivationCompLieHom
-        ((BialgHom.id R A).cocharacter (Finsupp.applyAddHom i).toMultiplicative)
+        ((BialgHom.id R A).cocharacter (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative)
         ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1) := by
   classical
   apply (tangentLinearEquiv (R := R) (B := B) (I := I)).injective
@@ -191,7 +191,7 @@ variable {H : Type*} [CommRing H] [Bialgebra R H]
 corresponding cocharacter of its target. -/
 private theorem derivationCompLieHom_coordinateDerivation (π : H →ₐc[R] A) (i : I) :
     derivationCompLieHom (B := B) π (coordinateDerivation (R := R) (B := B) i) =
-      derivationCompLieHom (π.cocharacter (Finsupp.applyAddHom i).toMultiplicative)
+      derivationCompLieHom (π.cocharacter (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative)
         ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1) := by
   rw [coordinateDerivation, ← LieHom.comp_apply, ← derivationCompLieHom_comp,
     BialgHom.cocharacter_id_comp]
@@ -201,7 +201,7 @@ the corresponding cocharacter of its target. -/
 theorem derivationCompLieHom_tangentBasis [Finite I] (π : H →ₐc[R] A) (i : I) :
     derivationCompLieHom (B := B) π
         (tangentBasis (R := R) (B := B) i) =
-      derivationCompLieHom (π.cocharacter (Finsupp.applyAddHom i).toMultiplicative)
+      derivationCompLieHom (π.cocharacter (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative)
         ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1) := by
   rw [tangentBasis_apply]
   exact derivationCompLieHom_coordinateDerivation π i
@@ -211,7 +211,7 @@ coordinate cocharacters. The map from the torus need not be an immersion. -/
 theorem range_derivationCompLieHom [Finite I] (π : H →ₐc[R] A) :
     LinearMap.range (derivationCompLieHom (B := B) π).toLinearMap =
       Submodule.span B (Set.range fun i : I ↦
-        derivationCompLieHom (π.cocharacter (Finsupp.applyAddHom i).toMultiplicative)
+        derivationCompLieHom (π.cocharacter (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative)
           ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)) := by
   have h := congrArg (Submodule.map (derivationCompLieHom (B := B) π).toLinearMap)
     (tangentBasis (R := R) (B := B) (I := I)).span_eq
@@ -224,7 +224,7 @@ is injective. The index type need not be finite. -/
 theorem linearIndependent_derivationCompLieHom_cocharacter (π : H →ₐc[R] A)
     (hπ : Function.Injective (derivationCompLieHom (B := B) π)) :
     LinearIndependent B (fun i : I ↦
-      derivationCompLieHom (π.cocharacter (Finsupp.applyAddHom i).toMultiplicative)
+      derivationCompLieHom (π.cocharacter (FunLike.evalAddMonoidHom (I →₀ ℤ) i).toMultiplicative)
         ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm 1)) := by
   classical
   have hw : LinearIndependent B (fun i : I ↦ coordinateDerivation (R := R) (B := B) i) := by

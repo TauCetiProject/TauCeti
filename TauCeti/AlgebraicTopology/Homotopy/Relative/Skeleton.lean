@@ -173,14 +173,7 @@ theorem isNConnected_of_range_eq_skeletonLT {Z : Type u} [TopologicalSpace Z] {f
     (hf : IsEmbedding f) (hC : C = univ) (hA : range f = skeletonLT C (n + 1)) :
     f.IsNConnected n := by
   subst hC
-  let e : Z ≃ₜ (skeletonLT (univ : Set X) (n + 1) : Set X) :=
-    hf.toHomeomorph.trans (Homeomorph.setCongr hA)
-  have hfe : f = (Homeomorph.Set.univ X).toContinuousMap.comp
-      ((ContinuousMap.inclusion (subset_univ _)).comp e.toContinuousMap) := by
-    ext z
-    rfl
-  rw [hfe, (Homeomorph.Set.univ X).isWeakHomotopyEquivalence.isNConnected_comp_iff,
-    e.isWeakHomotopyEquivalence.isNConnected_comp_iff']
-  exact isNConnected_inclusion_skeletonLT rfl (subset_univ _)
+  exact (ContinuousMap.isNConnected_iff_isNConnected_inclusion hf hA (subset_univ _) rfl).2
+    (isNConnected_inclusion_skeletonLT rfl (subset_univ _))
 
 end TauCeti

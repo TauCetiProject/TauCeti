@@ -14,7 +14,9 @@ import Mathlib.Tactic.Module
 On the phase space `E × E` of positions and momenta of a real vector space `E`, one
 **leapfrog step** with identity mass matrix, gradient `g` of the potential (the negative of
 the force) and step size `h` is the composition of a half kick `p ↦ p - (h/2) g(x)`, a drift
-`x ↦ x + h p` and a second half kick. The **momentum flip** is `(x, p) ↦ (x, -p)`.
+`x ↦ x + h p` and a second half kick. The **momentum flip** is `(x, p) ↦ (x, -p)`. For a
+potential `U` on a normed group, the separable **Hamiltonian** `U x + ‖p‖² / 2` is unchanged by
+the flip.
 
 The step is reversible: the flip, the step, the flip and the step compose to the identity, so
 `momentumFlip ∘ leapfrogStep g h` is an involution and the step is injective. Each kick and the
@@ -32,10 +34,13 @@ continuous `g` the step is a homeomorphism.
 
 * `TauCeti.leapfrogStep g h`: one leapfrog step.
 * `TauCeti.momentumFlip`: the momentum flip `(x, p) ↦ (x, -p)`.
+* `TauCeti.hamiltonian U`: the separable Hamiltonian `U x + ‖p‖² / 2`.
 * `TauCeti.leapfrogStepHomeomorph`: for continuous `g`, the step as a homeomorphism.
 
 ## Main results
 
+* `TauCeti.hamiltonian_momentumFlip`: the momentum flip preserves the Hamiltonian.
+* `TauCeti.leapfrogStep_zero`: the step with step size `0` is the identity.
 * `TauCeti.leapfrogStep_momentumFlip_leapfrogStep`: stepping from the flipped end point returns
   to the flipped starting point.
 * `TauCeti.involutive_momentumFlip_comp_leapfrogStep`, `TauCeti.leapfrogStep_injective`.
@@ -102,6 +107,36 @@ theorem measurePreserving_momentumFlip [Neg E] [MeasurableSpace E] [MeasurableNe
   rw [hS]
   exact (MeasurePreserving.id μ).prod (Measure.measurePreserving_neg μ)
 
+section Hamiltonian
+
+variable [SeminormedAddCommGroup E]
+
+/-- The separable **Hamiltonian** `H (q, p) = U q + ‖p‖² / 2` on phase space, the potential
+energy of the position plus the kinetic energy of the momentum. -/
+def hamiltonian (U : E → ℝ) (z : E × E) : ℝ := U z.1 + ‖z.2‖ ^ 2 / 2
+
+theorem hamiltonian_apply (U : E → ℝ) (z : E × E) :
+    hamiltonian U z = U z.1 + ‖z.2‖ ^ 2 / 2 := (rfl)
+
+/-- Negating the momentum does not change the Hamiltonian. -/
+@[simp]
+theorem hamiltonian_neg_snd (U : E → ℝ) (q p : E) :
+    hamiltonian U (q, -p) = hamiltonian U (q, p) := by
+  simp [hamiltonian_apply]
+
+/-- Flipping the momentum does not change the Hamiltonian. -/
+theorem hamiltonian_momentumFlip (U : E → ℝ) (z : E × E) :
+    hamiltonian U (momentumFlip z) = hamiltonian U z := by
+  simp [hamiltonian_apply]
+
+/-- The Hamiltonian of a measurable potential is measurable. -/
+theorem measurable_hamiltonian [MeasurableSpace E] [OpensMeasurableSpace E] {U : E → ℝ}
+    (hU : Measurable U) : Measurable (hamiltonian U) := by
+  rw [funext (hamiltonian_apply U)]
+  fun_prop
+
+end Hamiltonian
+
 variable [AddCommGroup E] [Module ℝ E]
 
 /-- One **leapfrog step** with identity mass matrix, gradient `g` of the potential (the
@@ -114,6 +149,11 @@ def leapfrogStep (g : E → E) (h : ℝ) (z : E × E) : E × E :=
 theorem leapfrogStep_apply (g : E → E) (h : ℝ) (z : E × E) :
     leapfrogStep g h z = (z.1 + h • (z.2 - (h / 2) • g z.1),
       z.2 - (h / 2) • g z.1 - (h / 2) • g (z.1 + h • (z.2 - (h / 2) • g z.1))) := (rfl)
+
+/-- A leapfrog step with step size `0` is the identity. -/
+@[simp]
+theorem leapfrogStep_zero (g : E → E) : leapfrogStep g 0 = id := by
+  ext z <;> simp [leapfrogStep_apply]
 
 /-- **Reversibility** of the leapfrog step: stepping from the flipped end point returns to the
 flipped starting point. -/

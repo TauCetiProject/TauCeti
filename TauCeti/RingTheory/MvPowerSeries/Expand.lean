@@ -231,7 +231,7 @@ theorem coeff_sum_monomial_mul_expandPi [Fintype σ] [DecidableEq σ]
       rw [one_mul]
       refine coeff_expandPi_of_not_dvd s hs (g ν') (i := i) ?_
       have hle' := hle i
-      simp only [Finsupp.coe_tsub, Finsupp.coe_add, Finsupp.coe_pointwise_smul,
+      simp only [Finsupp.coe_tsub, FunLike.coe_add, Finsupp.coe_pointwise_smul,
         Finsupp.coe_equivFunOnFinite_symm, Pi.sub_apply, Pi.add_apply, smul_eq_mul] at hle' ⊢
       exact mt (Nat.dvd_mul_add_sub_iff_eq (ν i).isLt (ν' i).isLt hle').1
         fun h ↦ hi (Fin.ext h.symm)

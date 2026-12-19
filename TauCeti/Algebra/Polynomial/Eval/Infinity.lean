@@ -19,9 +19,10 @@ import Mathlib.Tactic.Linarith
 Over a linearly ordered field, a polynomial eventually has the sign of its leading coefficient
 to the right, and the sign of `leadingCoeff * (-1) ^ natDegree` to the left. The bounds are
 elements of the field itself, so no Archimedean or topological assumption is needed. In
-particular a polynomial of odd degree takes values of opposite signs at two points. The `List`
-versions give a single bound working for every polynomial in a list, as needed for sign
-variations of Sturm chains at infinity.
+particular a polynomial that is nonnegative everywhere has nonnegative leading coefficient, and a
+polynomial of odd degree takes values of opposite signs at two points. The `List` versions
+give a single bound working for every polynomial in a list, as needed for sign variations of Sturm
+chains at infinity.
 -/
 
 public section
@@ -63,6 +64,13 @@ theorem exists_sign_atTop (p : R[X]) : ∃ B : R, ∀ x, B < x →
     rw [sign_neg hneg, sign_neg (by linarith)]
   · rw [abs_of_pos hpos] at this
     rw [sign_pos hpos, sign_pos (by linarith)]
+
+/-- A polynomial that is nonnegative on an ordered field has nonnegative leading coefficient. -/
+theorem leadingCoeff_nonneg_of_forall_eval_nonneg {p : R[X]} (hp : ∀ x, 0 ≤ p.eval x) :
+    0 ≤ p.leadingCoeff := by
+  obtain ⟨B, hB⟩ := p.exists_sign_atTop
+  rw [← sign_nonneg_iff, ← hB (B + 1) (lt_add_one B), sign_nonneg_iff]
+  exact hp _
 
 /-- Below some bound in the field, a polynomial has the sign of
 `leadingCoeff * (-1) ^ natDegree`. -/

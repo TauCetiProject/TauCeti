@@ -46,11 +46,7 @@ theorem isTotallyRealEmbedding_realLocus {ι : Type*} [Fintype ι] (n : ℕ∞ω
   have hinj : Function.Injective L := Function.Injective.piMap fun _ ↦ Complex.ofReal_injective
   rw [ContinuousLinearMap.isTotallyRealEmbedding_iff]
   refine ⟨by simp [Module.finrank_pi_fintype, Nat.mul_comm], ?_⟩
-  have hJ : (AlmostComplexStructure.ofComplexModule (ι → ℂ)).toLinearMap =
-      (LinearMap.lsmul ℂ (ι → ℂ) I).restrictScalars ℝ := by
-    ext v i
-    simp [AlmostComplexStructure.ofComplexModule_apply]
-  rw [hJ]
+  rw [AlmostComplexStructure.ofComplexModule_toLinearMap (ι → ℂ)]
   have hr : LinearMap.range L.toLinearMap =
       LinearMap.range (LinearMap.pi fun i ↦
         (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).smulRight (1 : ℂ)) := by
@@ -62,7 +58,7 @@ theorem isTotallyRealEmbedding_realLocus {ι : Type*} [Fintype ι] (n : ℕ∞ω
     rw [hr]
     exact isTotallyReal_range_pi_smulRight
   have hJi := (AlmostComplexStructure.ofComplexModule (ι → ℂ)).injective
-  rw [hJ] at hJi
+  rw [AlmostComplexStructure.ofComplexModule_toLinearMap (ι → ℂ)] at hJi
   apply ht.isMaximalTotallyReal (hJi.comp (LinearMap.range L.toLinearMap).subtype_injective)
   rw [LinearMap.finrank_range_of_inj hinj]
   simp [Module.finrank_pi_fintype, Nat.mul_comm]
@@ -76,14 +72,10 @@ theorem isTotallyRealEmbedding_ofRealCLM (n : ℕ∞ω) :
       Complex.ofRealCLM := by
   rw [ContinuousLinearMap.isTotallyRealEmbedding_iff]
   refine ⟨by simp, ?_⟩
-  have hJ : (AlmostComplexStructure.ofComplexModule ℂ).toLinearMap =
-      (LinearMap.lsmul ℂ ℂ I).restrictScalars ℝ := by
-    ext v
-    simp [AlmostComplexStructure.ofComplexModule_apply]
   have hr : LinearMap.range Complex.ofRealCLM.toLinearMap = Submodule.span ℝ {(1 : ℂ)} := by
     ext v
     simp [Submodule.mem_span_singleton, Complex.real_smul]
-  rw [hJ, hr]
+  rw [AlmostComplexStructure.ofComplexModule_toLinearMap ℂ, hr]
   exact isMaximalTotallyReal_span_one
 
 attribute [local instance] finrank_real_complex_fact'
@@ -107,8 +99,8 @@ theorem isTotallyRealEmbedding_circle (n : ℕ∞ω) :
         (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Metric.sphere (0 : ℂ) 1 ↦ (z : ℂ)) x) := by
       intro v w h
       apply injective_mvfderiv_subtypeVal_sphere x
-      rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
-      exact h
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, h]
     have hd : finrank ℝ
         (LinearMap.range (mfderiv (𝓡 1) 𝓘(ℝ, ℂ)
           (fun z : Metric.sphere (0 : ℂ) 1 ↦ (z : ℂ)) x).toLinearMap) = 1 := by

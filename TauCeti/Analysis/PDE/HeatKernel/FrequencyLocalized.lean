@@ -509,7 +509,7 @@ theorem exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le
   have h4 : ((2 : ℝ) ^ j) ^ 2 = 4 ^ j := by
     rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul]
     norm_num
-  refine (hσ ▸ hC _ hν t t.property).trans_eq ?_
+  refine (hσ ▸ hC _ hν t t.val_nonneg).trans_eq ?_
   rw [h4]
   ring_nf
 

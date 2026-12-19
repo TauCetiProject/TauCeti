@@ -13,34 +13,29 @@ public import TauCeti.RepresentationTheory.Quiver.Reflection.Forest
 /-!
 # Finite representation type of a forest does not depend on the orientation
 
-Whether a quiver has finite representation type is unchanged by reflecting it at a sink
-(`TauCeti.isFiniteRepType_reflectList_iff`), and any two orientations of a finite forest are
-related by such reflections (`Quiver.exists_isSinkAdmissible_reflectList_equiv`). So for a
-quiver whose underlying graph is a forest, with at most one arrow between any two vertices, finite
-representation type is a property of the underlying graph alone: every quiver with the same
-underlying multigraph has finite representation type exactly when the original one does
-(`TauCeti.isFiniteRepType_iff_of_isAcyclic_underlyingGraph`), and in particular so does every
-reorientation `TauCeti.Reorient Q σ` (`TauCeti.isFiniteRepType_reorient_iff`).
+A sink reflection preserves finite representation type
+(`TauCeti.isFiniteRepType_reflectList_iff`). When the underlying simple graph is a forest,
+sink reflections connect any two orientations of the same finite multigraph
+(`Quiver.exists_isSinkAdmissible_reflectList_equiv`). Thus the orientation does not affect
+finite representation type (`Quiver.isFiniteRepType_iff_of_isAcyclic_underlyingGraph`).
+Parallel arrows are allowed, provided they all point the same way over each edge.
+For a simple forest, every reorientation `TauCeti.Reorient Q σ` satisfies this condition
+(`TauCeti.isFiniteRepType_reorient_iff`).
 
-Combined with the passage of finite representation type to subquivers, this frees the forest from
-the arrows of the ambient quiver as well: if the underlying graph of a forest quiver `P` has a copy
-in the underlying graph of a quiver `Q` of finite representation type, then `P` has finite
-representation type (`TauCeti.IsFiniteRepType.of_copy_underlyingGraph`). The arrows of `Q` over the
-edges of the copy orient the forest in some way, giving a subquiver of `Q`, and that orientation has
-finite representation type together with `P`.
-
-This is how Gabriel's dichotomy is reduced to the underlying graph: for a tree, such as a Dynkin
-or an extended Dynkin diagram other than a cycle, it suffices to treat a single orientation.
+A copy of a finite simple forest in the underlying graph of a quiver `Q` picks out a
+subquiver by choosing one arrow over each edge. If `Q` has finite representation type,
+so does this subquiver, and hence every orientation of the forest does
+(`TauCeti.IsFiniteRepType.of_copy_underlyingGraph`). In particular, one orientation suffices
+to test a Dynkin or extended Dynkin diagram that is a tree.
 
 ## Main results
 
-* `TauCeti.isFiniteRepType_iff_of_isAcyclic_underlyingGraph`: two orientations of the same finite
-  forest have finite representation type together.
-* `TauCeti.isFiniteRepType_reorient_iff`: reorienting the arrows of a finite forest does not change
-  whether it has finite representation type.
-* `TauCeti.IsFiniteRepType.of_copy_underlyingGraph`: a finite forest quiver whose underlying graph
-  has a copy in the underlying graph of a quiver of finite representation type has finite
-  representation type.
+* `Quiver.isFiniteRepType_iff_of_isAcyclic_underlyingGraph`: two orientations of the same finite
+  multigraph have finite representation type together when its underlying graph is a forest.
+* `TauCeti.isFiniteRepType_reorient_iff`: any reorientation of a finite simple forest preserves
+  finite representation type.
+* `TauCeti.IsFiniteRepType.of_copy_underlyingGraph`: finite representation type passes to
+  orientations of finite simple forests in the underlying graph.
 
 ## References
 
@@ -52,50 +47,72 @@ or an extended Dynkin diagram other than a cycle, it suffices to treat a single 
 
 public section
 
-namespace TauCeti
-
-open _root_.TauCeti.Quiver
+open TauCeti.Quiver
 
 universe u v w x v' w'
 
 variable {k : Type u} [Field k]
 
-/-- **Finite representation type of a forest does not depend on the orientation.** Let `q` be a
-quiver on a finite vertex type with at most one arrow between any two vertices, counted in both
-directions, whose underlying graph is acyclic. A quiver `q'` with the same arrows joining any two
-vertices, in either direction, has finite representation type exactly when `q` does. -/
-theorem isFiniteRepType_iff_of_isAcyclic_underlyingGraph {V : Type v} [Finite V]
-    (q q' : _root_.Quiver.{w} V)
-    (hsub : ∀ a b : V,
-      Subsingleton (@_root_.Quiver.Hom V q a b ⊕ @_root_.Quiver.Hom V q b a))
-    (hG : (@underlyingGraph V q).IsAcyclic)
-    (h : ∀ a b : V, Nonempty ((@_root_.Quiver.Hom V q a b ⊕ @_root_.Quiver.Hom V q b a) ≃
-      (@_root_.Quiver.Hom V q' a b ⊕ @_root_.Quiver.Hom V q' b a))) :
+namespace Quiver
+
+open TauCeti (IsFiniteRepType isFiniteRepType_reflectList_iff isFiniteRepType_iff_of_homEquiv)
+
+variable {V : Type v} [Finite V] (q q' : Quiver.{w} V)
+  (hG : (@underlyingGraph V q).IsAcyclic)
+  (h : ∀ a b : V, Nonempty ((q.Hom a b ⊕ q.Hom b a) ≃ (q'.Hom a b ⊕ q'.Hom b a)))
+
+include hG h
+
+/-- Two orientations of the same finite multigraph have finite representation type together
+when the underlying simple graph is a forest. Neither orientation may contain a loop or arrows
+in opposite directions. Each edge may carry any finite number of parallel arrows. -/
+theorem isFiniteRepType_iff_of_isAcyclic_underlyingGraph
+    (hfin : ∀ a b : V, Finite (q.Hom a b))
+    (hrev : ∀ a b : V, q.Hom a b → IsEmpty (q.Hom b a))
+    (hrev' : ∀ a b : V, q'.Hom a b → IsEmpty (q'.Hom b a)) :
     @IsFiniteRepType.{u, v, w, max v w x} k V _ q' ↔
       @IsFiniteRepType.{u, v, w, max v w x} k V _ q := by
-  obtain ⟨l, hl, he⟩ := q.exists_isSinkAdmissible_reflectList_equiv q' hsub hG h
-  have hfin (a b : V) : Finite (@_root_.Quiver.Hom V q a b) :=
-    have : Subsingleton (@_root_.Quiver.Hom V q a b) :=
-      ⟨fun y z ↦ Sum.inl_injective ((hsub a b).elim (Sum.inl y) (Sum.inl z))⟩
-    inferInstance
+  obtain ⟨l, hl, he⟩ := q.exists_isSinkAdmissible_reflectList_equiv q' hrev hrev' hG h
   rw [← isFiniteRepType_reflectList_iff l q hfin hl]
   exact (isFiniteRepType_iff_of_homEquiv.{u, v, w, max w x} fun a b ↦ (he a b).some).symm
+
+/-- For the simple forests used in the reorientation and copy arguments, simplicity on one
+side ensures finite arrow types and excludes opposing arrows on both sides. -/
+private theorem isFiniteRepType_iff_of_subsingleton_hom_sum
+    (hsub : ∀ a b : V, Subsingleton (q.Hom a b ⊕ q.Hom b a)) :
+    @IsFiniteRepType.{u, v, w, max v w x} k V _ q' ↔
+      @IsFiniteRepType.{u, v, w, max v w x} k V _ q := by
+  have hrev (r : Quiver.{w} V) (hr : ∀ a b : V, Subsingleton (r.Hom a b ⊕ r.Hom b a))
+      (a b : V) (e : r.Hom a b) : IsEmpty (r.Hom b a) :=
+    ⟨fun f ↦ Sum.inl_ne_inr ((hr a b).elim (.inl e) (.inr f))⟩
+  have hsub' (a b : V) : Subsingleton (q'.Hom a b ⊕ q'.Hom b a) :=
+    have := hsub a b
+    (h a b).some.symm.subsingleton
+  have hfin (a b : V) : Finite (q.Hom a b) :=
+    have := hsub a b
+    Finite.of_injective (Sum.inl : q.Hom a b → q.Hom a b ⊕ q.Hom b a) Sum.inl_injective
+  exact q.isFiniteRepType_iff_of_isAcyclic_underlyingGraph q' hG h hfin
+    (hrev q hsub) (hrev q' hsub')
+
+end Quiver
+
+namespace TauCeti
 
 /-- **Reorienting a forest does not change whether it has finite representation type.** If a
 finite quiver `Q` has at most one arrow between any two vertices, counted in both directions, and
 its underlying graph is acyclic, then turning around any of its arrows gives a quiver
 `TauCeti.Reorient Q σ` with finite representation type exactly when `Q` has it. -/
-theorem isFiniteRepType_reorient_iff {Q : Type v} [q : _root_.Quiver.{w} Q] [Finite Q]
+theorem isFiniteRepType_reorient_iff {Q : Type v} [q : Quiver.{w} Q] [Finite Q]
     (hsub : ∀ a b : Q, Subsingleton ((a ⟶ b) ⊕ (b ⟶ a)))
     (hG : (underlyingGraph Q).IsAcyclic) (σ : ∀ ⦃i j : Q⦄, (i ⟶ j) → Bool) :
     IsFiniteRepType.{u, v, w, max v w x} k (Reorient Q σ) ↔
       IsFiniteRepType.{u, v, w, max v w x} k Q := by
   classical
-  refine isFiniteRepType_iff_of_isAcyclic_underlyingGraph _ (reorientQuiver σ) hsub hG
-    fun a b ↦ ⟨?_⟩
+  refine q.isFiniteRepType_iff_of_subsingleton_hom_sum (reorientQuiver σ) hG
+    (fun a b ↦ ⟨?_⟩) hsub
   -- split the arrows `a ⟶ b` and `b ⟶ a` according to whether `σ` turns them around
-  refine (Equiv.sumCongr (Equiv.sumCompl fun f : @_root_.Quiver.Hom Q q a b ↦ σ f = true).symm
-    (Equiv.sumCompl fun f : @_root_.Quiver.Hom Q q b a ↦ σ f = true).symm).trans ?_
+  refine (Equiv.sumCongr (Equiv.sumCompl fun f : q.Hom a b ↦ σ f = true).symm
+    (Equiv.sumCompl fun f : q.Hom b a ↦ σ f = true).symm).trans ?_
   refine ((Equiv.sumCongr (Equiv.sumComm _ _) (Equiv.refl _)).trans
     (Equiv.sumSumSumComm _ _ _ _)).trans ?_
   exact (Equiv.sumCongr (reorientHomEquiv σ a b).symm
@@ -191,15 +208,17 @@ theorem IsFiniteRepType.of_copy_underlyingGraph {Q : Type v} [Quiver.{w} Q] {W :
   obtain ⟨n, ⟨σ⟩⟩ := Finite.exists_equiv_fin W
   -- Both quivers join `a` and `b` by an arrow exactly when they are adjacent in the forest.
   have hiff (a b : W) : Nonempty ((a ⟶ b) ⊕ (b ⟶ a)) ↔
-      Nonempty (@Quiver.Hom W (copyQuiver f σ) a b ⊕ @Quiver.Hom W (copyQuiver f σ) b a) := by
+      Nonempty ((copyQuiver f σ).Hom a b ⊕ (copyQuiver f σ).Hom b a) := by
     refine Iff.trans ?_ (nonempty_copyQuiver_hom_sum_iff f σ a b).symm
     rw [nonempty_sum, underlyingGraph_adj, iff_and_self]
     rintro (he | he) rfl <;> obtain ⟨e⟩ := he <;>
       exact Sum.inl_ne_inr (Subsingleton.elim (h := hsub a a) (Sum.inl e) (Sum.inr e))
   -- Both have at most one arrow between `a` and `b`, so their arrows correspond.
-  refine (isFiniteRepType_iff_of_isAcyclic_underlyingGraph p (copyQuiver f σ) hsub hG fun a b ↦
+  have he (a b : W) : Nonempty (((a ⟶ b) ⊕ (b ⟶ a)) ≃
+      ((copyQuiver f σ).Hom a b ⊕ (copyQuiver f σ).Hom b a)) :=
     ⟨@equivOfSubsingletonOfSubsingleton _ _ (hsub a b) (subsingleton_copyQuiver_hom_sum f σ a b)
-      (fun x ↦ ((hiff a b).mp ⟨x⟩).some) fun y ↦ ((hiff a b).mpr ⟨y⟩).some⟩).mp
+      (fun x ↦ ((hiff a b).mp ⟨x⟩).some) fun y ↦ ((hiff a b).mpr ⟨y⟩).some⟩
+  exact (p.isFiniteRepType_iff_of_subsingleton_hom_sum (copyQuiver f σ) hG he hsub).mp
     (@IsFiniteRepType.of_quiverEmbedding _ _ _ (copyQuiver f σ) _ _ h (copyQuiverEmbedding f σ))
 
 end TauCeti

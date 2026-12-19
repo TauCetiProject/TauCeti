@@ -62,6 +62,11 @@ noncomputable def faceIdeal (F : AddSubmonoid M) (R : Type*) [CommSemiring R] :
 theorem faceIdeal_def (F : AddSubmonoid M) (R : Type*) [CommSemiring R] :
     F.faceIdeal R = Ideal.span (of' R M '' (F : Set M)ᶜ) := (rfl)
 
+/-- The ideal of an intersection of additive submonoids is the supremum of their face ideals. -/
+theorem faceIdeal_iInf {ι : Sort*} (F : ι → AddSubmonoid M) :
+    (⨅ j, F j).faceIdeal R = ⨆ j, (F j).faceIdeal R := by
+  simp only [faceIdeal_def, coe_iInf, Set.compl_iInter, Set.image_iUnion, Ideal.span_iUnion]
+
 /-- An ideal contains the face ideal exactly when it contains every coefficient-one monomial
 whose exponent lies outside the submonoid. -/
 theorem faceIdeal_le_iff (F : AddSubmonoid M) (I : Ideal (AddMonoidAlgebra R M)) :

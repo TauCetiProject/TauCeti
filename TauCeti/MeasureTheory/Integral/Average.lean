@@ -68,6 +68,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   average over it is at most the integral of the extended norm over it.
 * `TauCeti.average_mono_ae`: the average of integrable real functions is monotone under an almost
   everywhere inequality.
+* `TauCeti.setAverage_const_add`: on a set of positive finite measure, adding a constant `c` to an
+  integrable function adds `c` to its average.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
 * `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
@@ -225,6 +227,18 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
 
 end Mono
 
+section ConstAdd
+
+/-- On a set of positive finite measure, adding a constant to an integrable function adds it to
+the average. -/
+theorem setAverage_const_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {s : Set X} {g : X → E} (c : E)
+    (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
+    ⨍ x in s, (c + g x) ∂μ = c + ⨍ x in s, g x ∂μ := by
+  rw [setAverage_fun_add (integrableOn_const hfin) hg, setAverage_const h₀ hfin]
+
+end ConstAdd
+
 section Holder
 
 variable {α F : Type*} [MeasurableSpace α] {mu : Measure α} [NormedAddCommGroup F]
@@ -319,6 +333,18 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 theorem laverage_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0∞) :
     ⨍⁻ x, c * f x ∂μ = c * ⨍⁻ x, f x ∂μ := by
   rw [laverage_eq, laverage_eq, lintegral_const_mul' _ _ hc, mul_div_assoc]
+
+/-- A set over which the lower average of `f` exceeds some `t` has positive measure. -/
+theorem measure_pos_of_lt_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t < ⨍⁻ x in s, f x ∂μ) : 0 < μ s := by
+  refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+  rw [setLAverage_eq, setLIntegral_measure_zero _ _ h0, ENNReal.zero_div] at h
+  exact ENNReal.not_lt_zero h
+
+/-- A lower bound `t` on the lower average of `f` over `s` gives `t μ(s) ≤ ∫⁻_s f`. -/
+theorem mul_measure_le_setLIntegral_of_le_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t ≤ ⨍⁻ x in s, f x ∂μ) : t * μ s ≤ ∫⁻ x in s, f x ∂μ :=
+  ENNReal.mul_le_of_le_div (by rwa [setLAverage_eq] at h)
 
 /-- A constant term comes out of the lower average over a set of finite nonzero measure. -/
 theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (f : X → ℝ≥0∞)

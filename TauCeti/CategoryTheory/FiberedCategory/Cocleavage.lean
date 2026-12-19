@@ -420,10 +420,10 @@ noncomputable def pseudofunctor : LocallyDiscrete 𝒮 ⥤ᵖ Cat.{v₂, u₂} :
   LocallyDiscrete.mkCatPseudofunctor (obj := fun S ↦ Cat.of (Fiber p S))
     (fun f ↦ K.pushforward f) (fun S ↦ K.pushforwardId S)
     (fun f g fg h ↦ K.pushforwardComp' f g fg h)
-    (fun _ _ _ _ _ _ _ _ _ _ a ↦ K.pushforwardComp'_hom_app_map_pushforwardComp'_hom_app _ _ _ _ _
+    (fun _ _ _ _ _ _ _ _ _ a ↦ K.pushforwardComp'_hom_app_map_pushforwardComp'_hom_app _ _ _ _ _
       _ _ _ _ _ a)
-    (fun _ _ a ↦ K.pushforwardComp'_hom_app_map_pushforwardId_hom_app _ _ a)
-    (fun _ _ a ↦ K.pushforwardComp'_hom_app_pushforwardId_hom_app _ _ a)
+    (fun _ a ↦ K.pushforwardComp'_hom_app_map_pushforwardId_hom_app _ _ a)
+    (fun _ a ↦ K.pushforwardComp'_hom_app_pushforwardId_hom_app _ _ a)
 
 /-- The flexible composition comparison of the pseudofunctor is the chosen pushforward
 composition isomorphism, on components. -/

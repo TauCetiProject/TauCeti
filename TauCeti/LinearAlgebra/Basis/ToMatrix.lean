@@ -26,6 +26,8 @@ can be computed in the localized basis.
 
 ## Main results
 
+* `Module.Basis.isUnit_toMatrix_map`: a change of basis matrix stays invertible after a ring
+  homomorphism.
 * `Module.Basis.mulVecLin_toMatrix`: multiplication by `b.toMatrix y` is the linear combination
   map of `y` followed by the coordinates in `b`.
 * `Module.Basis.ker_mulVecLin_toMatrix`: its kernel is the space of linear relations among `y`.
@@ -43,6 +45,18 @@ open Matrix Submodule
 namespace Module.Basis
 
 variable {R M ι κ : Type*}
+
+section CommSemiring
+
+variable [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- A change of basis matrix stays invertible after any ring homomorphism `f`. -/
+theorem isUnit_toMatrix_map {A : Type*} [Semiring A] [Fintype ι] [DecidableEq ι]
+    (b b' : Basis ι R M) (f : R →+* A) : IsUnit ((b.toMatrix b').map f) :=
+  (Units.isUnit ⟨b.toMatrix b', b'.toMatrix b, b.toMatrix_mul_toMatrix_flip b',
+    b'.toMatrix_mul_toMatrix_flip b⟩).map f.mapMatrix
+
+end CommSemiring
 
 section CommRing
 

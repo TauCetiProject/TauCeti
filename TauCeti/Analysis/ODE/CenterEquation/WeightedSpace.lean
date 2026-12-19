@@ -53,9 +53,9 @@ continuous operator `∂_s : W_u → L_u` (`TauCeti.DegenerateEndWeight.derivCLM
 
 For a trajectory whose velocity `v = u_s` is smooth and never vanishes, the tail weight
 `TauCeti.tailWeight v c a` and the longitudinal projections `(ℝ ∙ v s).starProjection` form such
-weight data (`TauCeti.DegenerateEndWeight.ofVelocity`). Under the fold estimates `‖v s‖ ≍ s⁻²` and
-`v' = O(s⁻³)` at `+∞`, and `v' = O(v)` at the nondegenerate end `-∞`, they vary slowly on the whole
-line (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`,
+weight data (`TauCeti.DegenerateEndWeight.ofVelocity`). Under the fold estimates `s⁻² = O(‖v s‖)`
+and `v' = O(s⁻³)` at `+∞`, and `v' = O(v)` at the nondegenerate end `-∞`, they vary slowly on the
+whole line (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`,
 `TauCeti.exists_forall_tailWeight_mul_norm_deriv_starProjection_le`), so the derivative of test
 functions is bounded from `W_u` to `L_u`
 (`TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`) and
@@ -538,8 +538,8 @@ theorem ofVelocity_proj (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hc :
 
 /-- Under the fold estimates, the weight data of a degenerate tail varies slowly, uniformly on the
 line: `|(σ^{1/2})'| ≤ K σ^{1/2}` and `σ ‖Π_L'‖ ≤ K σ^{1/2}`. -/
-private theorem exists_bound_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hc : 0 < c)
-    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+theorem exists_bound_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0) (hc : 0 < c)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv v =O[atBot] v) :
     ∃ K, (∀ s, |deriv (fun s ↦ √((ofVelocity v c a hv hne hc).weight s)) s| ≤
         K * √((ofVelocity v c a hv hne hc).weight s)) ∧
@@ -557,11 +557,12 @@ private theorem exists_bound_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, 
 variable (q : ℝ≥0∞) [Fact (1 ≤ q)]
 
 /-- **The derivative is bounded from `W_u` to `L_u` along a degenerate tail.** Let the velocity
-`v = u_s` of a trajectory be smooth and never vanish, satisfy the fold estimates `‖v s‖ ≍ s⁻²` and
-`v' = O(s⁻³)` at `+∞`, and `v' = O(v)` at `-∞`, as at a nondegenerate end. Then for the tail weight
-and the longitudinal projection, `‖ξ'‖_{L_u} ≤ C ‖ξ‖_{W_u}` for every test function `ξ`. -/
+`v = u_s` of a trajectory be smooth and never vanish, satisfy the fold estimates `s⁻² = O(‖v s‖)`
+and `v' = O(s⁻³)` at `+∞`, and `v' = O(v)` at `-∞`, as at a nondegenerate end. Then for the tail
+weight and the longitudinal projection, `‖ξ'‖_{L_u} ≤ C ‖ξ‖_{W_u}` for every test function `ξ`. -/
 theorem exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity (hv : ContDiff ℝ ∞ v)
-    (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hne : ∀ s, v s ≠ 0) (hc : 0 < c)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv v =O[atBot] v) :
     ∃ C, ∀ ξ, ‖(ofVelocity v c a hv hne hc).weightedLpEmbedding q (∂_{(1 : ℝ)} ξ)‖ ≤
       C * ‖(ofVelocity v c a hv hne hc).weightedSobolevEmbedding q ξ‖ := by
@@ -573,7 +574,8 @@ hypotheses of
 `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocity`, the
 continuous extension `TauCeti.DegenerateEndWeight.derivCLM` is the derivative on test functions. -/
 theorem derivCLM_toWeightedSobolev_ofVelocity [CompleteSpace E] (hv : ContDiff ℝ ∞ v)
-    (hne : ∀ s, v s ≠ 0) (hc : 0 < c) (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hne : ∀ s, v s ≠ 0) (hc : 0 < c)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv v =O[atBot] v)
     (ξ : 𝓓((⊤ : Opens ℝ), E)) :
     (ofVelocity v c a hv hne hc).derivCLM q ((ofVelocity v c a hv hne hc).toWeightedSobolev q ξ) =

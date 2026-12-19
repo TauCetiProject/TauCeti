@@ -89,6 +89,17 @@ theorem lineDerivOp_postcompCLM (φ : 𝓢(V, F)) (L : F →L[𝕜] G) (v : V) :
   simpa only [lineDerivOp_apply_eq_fderiv, coe_postcompCLM, postcompCLM_apply,
     ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_apply] using congr($h v)
 
+/-- Iterated directional differentiation commutes with a continuous linear map on the values of
+a Schwartz function. -/
+@[simp]
+theorem iteratedLineDerivOp_postcompCLM (φ : 𝓢(V, F)) (L : F →L[𝕜] G) {n : ℕ} (m : Fin n → V) :
+    ∂^{m} (φ.postcompCLM L) = (∂^{m} φ).postcompCLM L := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [LineDeriv.iteratedLineDerivOp_succ_left, ih, lineDerivOp_postcompCLM,
+      ← LineDeriv.iteratedLineDerivOp_succ_left]
+
 open Laplacian in
 /-- The Laplacian commutes with a continuous linear map on the values of a Schwartz
 function. -/

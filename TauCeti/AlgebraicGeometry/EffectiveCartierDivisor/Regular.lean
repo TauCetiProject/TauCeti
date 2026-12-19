@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.RegularImmersion
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 
 /-!
@@ -71,8 +72,6 @@ theorem IsEffectiveCartier.isRegularLocalRing_stalk_of_mem_support
   obtain ⟨U, hxU, a, ha, hUa⟩ := (isEffectiveCartier_iff I).mp hI x
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
   have hV : IsAffineOpen (I.subschemeι ⁻¹ᵁ U.val) := U.property.preimage I.subschemeι
-  have : IsLocallyNoetherian I.subscheme :=
-    LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
   have : IsNoetherianRing Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U.val) :=
     IsLocallyNoetherian.component_noetherian ⟨_, hV⟩
   have : IsRegularRing Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U.val) :=

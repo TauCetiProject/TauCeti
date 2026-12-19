@@ -40,6 +40,8 @@ domain* hold for every such model `R`, not only for `𝓞 K` itself.
 * `TauCeti.classGroupAction G K`: for a group `G` acting on `K` by ring automorphisms, such as a
   Galois group `K ≃ₐ[F] K`, the induced action `G →* MulAut (ClassGroup (𝓞 K))`, with
   `TauCeti.classGroupAction_mk0`: `g` sends the class of `I` to the class of its image under `g`.
+  By `TauCeti.classGroupAction_eq_mulEquiv` it acts through the ring automorphism of `𝓞 K` it
+  induces, and by `TauCeti.classGroupAction_congr` it depends only on how `g` acts on `K`.
 * `RingEquiv.classNumber_eq`: isomorphic number fields have equal class numbers.
 * `RingEquiv.natCard_classGroup_eq_classNumber`: a ring isomorphic to `𝓞 K` has `classNumber K`
   ideal classes.
@@ -134,6 +136,22 @@ theorem classGroupAction_apply (g : G) :
   rw [RingEquiv.classGroupEquiv_def, classGroupAction, MonoidHom.comp_apply,
     ClassGroup.mulEquivHom_apply]
   exact congrArg _ <| RingEquiv.ext fun _ ↦ RingOfIntegers.ext rfl
+
+variable {G K} in
+/-- The element `g` acts on ideal classes through the class-group isomorphism of the ring
+automorphism of `𝓞 K` by which it acts. -/
+theorem classGroupAction_eq_mulEquiv (g : G) :
+    classGroupAction G K g = ClassGroup.mulEquiv (MulSemiringAction.toRingEquiv G (𝓞 K) g) := by
+  rw [classGroupAction, MonoidHom.comp_apply, ClassGroup.mulEquivHom_apply,
+    MulSemiringAction.toRingAut_apply]
+
+variable {G K} in
+/-- Elements of two groups acting on `K` by the same ring automorphism act on ideal classes in the
+same way. -/
+theorem classGroupAction_congr {G' : Type*} [Group G'] [MulSemiringAction G' K] {g : G} {g' : G'}
+    (h : ∀ x : K, g • x = g' • x) : classGroupAction G K g = classGroupAction G' K g' := by
+  rw [classGroupAction_apply, classGroupAction_apply]
+  exact congrArg _ <| RingEquiv.ext h
 
 variable {G K} in
 /-- The element `g` sends the class of a nonzero ideal `I` of `𝓞 K` to the class of its image

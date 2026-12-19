@@ -36,6 +36,13 @@ is injective on the completion. No domain hypothesis on `R` is needed, so these 
 over torsion coefficient rings such as `ZMod 2`. They are what makes it possible to divide a
 completed element by `f` once its image modulo `f` vanishes.
 
+Over a domain, an element divisible by every power of the cyclotomic polynomial of every nonzero
+order of `S` is zero (`TauCeti.CycloCompletion.eq_zero_of_forall_cyclotomic_pow_dvd`). Let `F` be
+the product of the `Φ_n ^ N` over the orders `n ∈ S` with `1 ≤ n ≤ N`, at most `N` factors. A
+representative `g` of the element modulo `F ^ (N + 1)` is divisible by the `(N + 1)`-st power of
+each factor, so `F ^ (N + 1)` divides `g ^ (N + 1)`. Over the fraction field, where polynomials
+factor uniquely, `F` divides `g`, and as `F` is monic it divides `g` over `R`.
+
 ## Main definitions
 
 * `TauCeti.CycloCompletion R S`: the cyclotomic completion `R[q]^S`.
@@ -44,6 +51,8 @@ completed element by `f` once its image modulo `f` vanishes.
   `R[q]^S / (f) ≃ₐ[R] R[q]/(f)`.
 * `TauCeti.CycloCompletion.quotientSpanXSubOneAlgEquiv`: when `1 ∈ S`, the evaluation isomorphism
   `R[q]^S / (q - 1) ≃ₐ[R] R`.
+* `TauCeti.CycloCompletion.universalValues`: for `T ⊆ S`, the residues
+  `R[q]^S → ∏_{n ∈ T} R[q]/(Φ_n)` modulo the cyclotomic polynomials of the orders in `T`.
 
 ## Main results
 
@@ -51,7 +60,8 @@ completed element by `f` once its image modulo `f` vanishes.
   `TauCeti.CycloCompletion.exists_proj_cycloChainIndex_eq_mk`: elements are determined by, and can
   be built from, their projections along the cofinal chain `cycloChainIndex R S`.
 * `TauCeti.CycloCompletion.fromPoly_injective_iff`: the polynomial map is injective exactly when
-  `S` contains a positive order or `R` is the zero ring.
+  `S` contains a positive order or `R` is the zero ring. It is injective whenever the completion is
+  nontrivial (`TauCeti.CycloCompletion.fromPoly_injective_of_nontrivial`).
 * `TauCeti.CycloCompletion.subsingleton_iff`: the completion is the zero ring exactly when `R` is
   or `S` contains no positive order.
 * `TauCeti.CycloCompletion.isUnit_fromPoly_iff`,
@@ -63,9 +73,13 @@ completed element by `f` once its image modulo `f` vanishes.
 * `TauCeti.CycloCompletion.isRegular_fromPoly`: the image of an index is a regular element.
 * `TauCeti.CycloCompletion.ker_proj`, `TauCeti.CycloCompletion.proj_eq_zero_iff_dvd`: the finite
   quotient theorem.
+* `TauCeti.CycloCompletion.proj_eq_proj_of_isCoprime`: elements with the same coordinates at
+  coprime indices `f` and `g` have the same coordinate at every index dividing `f g`.
 * `TauCeti.CycloCompletion.existsUnique_modByMonic_eq_fromPoly_add_mul`,
   `TauCeti.CycloCompletion.exists_eq_fromPoly_add_mul`: every element is `fromPoly b + f c`,
   uniquely so with `b` reduced modulo `f`.
+* `TauCeti.CycloCompletion.eq_zero_of_forall_cyclotomic_pow_dvd`: over a domain, an element
+  divisible by every power of every `Φ_n`, `n ∈ S` nonzero, is zero.
 
 ## References
 
@@ -260,6 +274,15 @@ theorem fromPoly_injective_iff :
     · exact fromPoly_injective hn hpos
     · exact Function.injective_of_subsingleton _
 
+/-- If `R[q]^S` is nontrivial, for instance a domain, then the polynomial map `R[q] → R[q]^S` is
+injective: `S` then contains a positive order. -/
+theorem fromPoly_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
+    Function.Injective (fromPoly R S) := by
+  refine fromPoly_injective_iff.2 (.inl ?_)
+  by_contra! hS
+  exact not_subsingleton (CycloCompletion R S)
+    (subsingleton_of_subset_zero fun n hn ↦ Nat.le_zero.mp (hS n hn))
+
 /-! ### The finite quotient theorem -/
 
 /-- For `f ∣ g` in the index monoid, a polynomial representing the coordinate at `g` also represents
@@ -328,6 +351,17 @@ theorem proj_eq_zero_iff_dvd (f : cycloIndex R S) (x : CycloCompletion R S) :
     proj f x = 0 ↔ fromPoly R S (f : R[X]) ∣ x := by
   rw [← Ideal.mem_span_singleton, ← ker_proj, RingHom.mem_ker, RingHom.coe_coe]
 
+/-- **Coordinates at coprime products.** Elements with the same coordinates at coprime indices `f`
+and `g` have the same coordinate at every index `h` dividing `f g`: by the finite quotient theorem
+the images of `f` and `g` divide the difference of the elements, so the image of `f g` does. -/
+theorem proj_eq_proj_of_isCoprime {f g h : cycloIndex R S} (hfg : (h : R[X]) ∣ f * g)
+    (hcop : IsCoprime (f : R[X]) g) {x y : CycloCompletion R S} (hf : proj f x = proj f y)
+    (hg : proj g x = proj g y) : proj h x = proj h y := by
+  rw [← sub_eq_zero, ← map_sub, proj_eq_zero_iff_dvd] at hf hg ⊢
+  refine (map_dvd (fromPoly R S) hfg).trans ?_
+  rw [map_mul]
+  exact (hcop.map (fromPoly R S : R[X] →+* CycloCompletion R S)).mul_dvd hf hg
+
 @[simp]
 theorem ker_proj_one :
     RingHom.ker (proj (g := fun f : cycloIndex R S ↦ (f : R[X])) 1 :
@@ -335,6 +369,39 @@ theorem ker_proj_one :
       ⊤ := by
   rw [ker_proj]
   simp
+
+/-- Over a domain, an element of `R[q]^S` divisible by every power of every `Φ_n`, `n ∈ S` nonzero,
+vanishes. -/
+theorem eq_zero_of_forall_cyclotomic_pow_dvd [IsDomain R] {x : CycloCompletion R S}
+    (hx : ∀ n ∈ S, n ≠ 0 → ∀ k, fromPoly R S (cyclotomic n R ^ k) ∣ x) : x = 0 := by
+  classical
+  refine ext_of_cycloChain fun N ↦ ?_
+  -- `F = cycloChain R S N` is the product of the `Φ_n ^ N` over the orders `n ∈ S` with
+  -- `1 ≤ n ≤ N`. A representative `g` of `x` modulo `F ^ (N + 1)` is divisible by each
+  -- `(Φ_n ^ N) ^ (N + 1)`, so `F ^ (N + 1) ∣ g ^ (N + 1)`, and `F ∣ g` over the fraction field.
+  set F := cycloChainIndex R S N with hF
+  obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj (F ^ (N + 1)) x)
+  have hrep {f : cycloIndex R S} (h : (f : R[X]) ∣ (F : R[X]) ^ (N + 1)) :=
+    proj_eq_mk_of_dvd (f := f) (g := F ^ (N + 1)) (by simpa using h) hg.symm
+  rw [map_zero, hrep (dvd_pow_self _ N.succ_ne_zero), AdjoinRoot.mk_eq_zero]
+  have hdvd : (F : R[X]) ^ (N + 1) ∣ g ^ (N + 1) := by
+    rw [coe_cycloChainIndex, cycloChain_def, ← Finset.prod_pow]
+    refine (Finset.prod_dvd_prod_of_dvd _ (fun _ ↦ g) fun n hn ↦ ?_).trans ?_
+    · obtain ⟨hnN, hnS⟩ := Finset.mem_filter.1 hn
+      have h : cyclotomic n R ^ (N * (N + 1)) ∣ (F : R[X]) ^ (N + 1) := by
+        rw [pow_mul, hF, coe_cycloChainIndex]
+        exact pow_dvd_pow_of_dvd (cyclotomic_pow_dvd_cycloChain hnS (Finset.mem_Icc.1 hnN).1
+          (Finset.mem_Icc.1 hnN).2 le_rfl) _
+      rw [← pow_mul, ← AdjoinRoot.mk_eq_zero,
+        ← hrep (f := ⟨_, cyclotomic_pow_mem_cycloIndex hnS _⟩) h]
+      exact (proj_eq_zero_iff_dvd _ x).2
+        (hx n hnS (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hnN).1) _)
+    · rw [Finset.prod_const]
+      exact pow_dvd_pow g ((Finset.card_filter_le _ _).trans (by simp))
+  let φ := algebraMap R (FractionRing R)
+  rw [← map_dvd_map φ (IsFractionRing.injective R _) (cycloIndex.monic F)]
+  refine (IsIntegrallyClosed.pow_dvd_pow_iff N.succ_ne_zero).1 ?_
+  simpa only [Polynomial.map_pow] using Polynomial.map_dvd φ hdvd
 
 /-- Every `x : CycloCompletion R S` decomposes uniquely as `fromPoly R S b + fromPoly R S f * c`
 where `b : R[X]` is reduced modulo the monic polynomial `f` (`b %ₘ f = b`). -/
@@ -450,6 +517,21 @@ theorem quotientSpanXSubOneAlgEquiv_symm_apply (h1 : 1 ∈ S) (r : R) :
       algebraMap R (CycloCompletion R S ⧸ Ideal.span {fromPoly R S (X - 1)}) r :=
   (quotientSpanXSubOneAlgEquiv (R := R) h1).symm.commutes r
 
+variable (R) in
+/-- The **universal values** of `R[q]^S` at a set of orders `T ⊆ S`: the residues modulo the
+cyclotomic polynomials `Φ_n`, `n ∈ T`, in the universal root algebras `R[q]/(Φ_n)`. -/
+noncomputable def universalValues {T : Set ℕ} (hTS : T ⊆ S) :
+    CycloCompletion R S →ₐ[R] ∀ n : T, AdjoinRoot (cyclotomic (n : ℕ) R) :=
+  AlgHom.pi fun n ↦
+    proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex (hTS n.property)⟩ : cycloIndex R S)
+
+/-- The universal value at an order `n ∈ T` is the residue modulo `Φ_n`. -/
+@[simp]
+theorem universalValues_apply {T : Set ℕ} (hTS : T ⊆ S) (x : CycloCompletion R S) (n : T) :
+    universalValues R hTS x n =
+      proj (⟨cyclotomic n R, cyclotomic_mem_cycloIndex (hTS n.property)⟩ : cycloIndex R S) x := by
+  rw [universalValues, AlgHom.pi_apply]
+
 end CycloCompletion
 
 /-! ### Examples -/
@@ -480,6 +562,12 @@ example : PolyFamilyLimit.proj
     (CycloCompletion.fromPoly ℤ {1} X) = 1 := by
   rw [PolyFamilyLimit.proj_fromPoly, ← map_one (AdjoinRoot.mk _)]
   exact AdjoinRoot.mk_eq_mk.mpr dvd_rfl
+
+/-- The universal value of `q` at an order `n` is the universal root of `Φ_n`. -/
+example (S : Set ℕ) (n : S) :
+    CycloCompletion.universalValues ℤ (Set.Subset.refl S) (CycloCompletion.fromPoly ℤ S X) n =
+      AdjoinRoot.root (cyclotomic (n : ℕ) ℤ) := by
+  rw [CycloCompletion.universalValues_apply, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_X]
 
 /-- A positive-order system over a nonzero ring has no nonzero constant in the kernel of the
 polynomial map. -/

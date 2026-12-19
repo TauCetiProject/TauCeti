@@ -26,13 +26,19 @@ open FirstOrder FirstOrder.Language TauCeti RelationalConfiguration MeasureTheor
 namespace TauCeti.AnalyticPCExample
 
 /-- The relational language with one unary predicate `P_r` for each real number `r`. -/
-def realPredicates : Language where
+@[expose] def realPredicates : Language where
   Functions _ := Empty
   Relations
     | 1 => ℝ
     | _ => Empty
 
 instance : realPredicates.IsRelational := fun _ => inferInstanceAs (IsEmpty Empty)
+
+/-- `realPredicates` has no nullary relation symbols. -/
+instance : IsEmpty (realPredicates.Relations 0) := inferInstanceAs (IsEmpty Empty)
+
+/-- `realPredicates` has no relation symbols of arity two or more. -/
+instance (n : ℕ) : IsEmpty (realPredicates.Relations (n + 2)) := inferInstanceAs (IsEmpty Empty)
 
 /-- The predicates `P_r` are uncountably many. -/
 theorem not_countable_relations : ¬ Countable (Σ n, realPredicates.Relations n) := fun _ =>
@@ -43,6 +49,11 @@ theorem not_countable_relations : ¬ Countable (Σ n, realPredicates.Relations n
 /-- The code on `ℕ` in which every predicate `P_r` is empty. -/
 def emptyCode : RelationalConfiguration realPredicates ℕ :=
   RelationalConfiguration.mk fun _ => false
+
+/-- Every atom is false in the empty code. -/
+@[simp]
+theorem eval_emptyCode (a : Atom realPredicates ℕ) : emptyCode.eval a = false :=
+  eval_mk _ a
 
 -- Every permutation of `ℕ` fixes the empty code, so its singleton is isomorphism invariant.
 example (σ : Equiv.Perm ℕ) : σ • emptyCode = emptyCode :=

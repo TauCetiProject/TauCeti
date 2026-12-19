@@ -93,6 +93,14 @@ theorem diagramGraph_adj {i j : B} :
   rw [diagramGraph, SimpleGraph.fromRel_adj]
   tauto
 
+/-- Transposing a matrix does not change its diagram. -/
+@[simp]
+theorem diagramGraph_transpose (A : Matrix B B ℤ) :
+    diagramGraph A.transpose = diagramGraph A := by
+  ext i j
+  simp only [diagramGraph_adj, Matrix.transpose_apply]
+  exact and_congr Iff.rfl and_comm
+
 namespace SymmetrizableDatum
 
 variable {I : Type*} (A : SymmetrizableDatum I) {α : Type*}
@@ -102,7 +110,7 @@ variable {I : Type*} (A : SymmetrizableDatum I) {α : Type*}
 theorem cartan_apply_eq_zero_of_color_eq {i j : I} (hij : i ≠ j) (hc : c i = c j) :
     A.cartan i j = 0 := by
   by_contra h
-  have hji : A.cartan j i ≠ 0 := fun hji ↦ h ((A.zero_comm i j).mpr hji)
+  have hji : A.cartan j i ≠ 0 := fun hji ↦ h ((A.isGeneralizedCartan.zero_comm i j).mpr hji)
   exact c.valid (diagramGraph_adj.mpr ⟨hij, h, hji⟩) hc
 
 end SymmetrizableDatum
@@ -162,10 +170,10 @@ theorem diagramGraph_cartanMatrix_F4 :
   ext i j
   fin_cases i <;> fin_cases j <;> decide
 
-/-- **The diagram of `G₂ᵀ` (the standard `G₂` Cartan matrix) is the path graph on `2` nodes.** -/
+/-- **The diagram of `G₂` is the path graph on `2` nodes.** -/
 @[simp]
 theorem diagramGraph_cartanMatrix_G2 :
-    (diagramGraph CartanMatrix.G₂.transpose : _root_.SimpleGraph (Fin 2)) =
+    (diagramGraph CartanMatrix.G₂ : _root_.SimpleGraph (Fin 2)) =
       _root_.SimpleGraph.pathGraph 2 := by
   ext i j
   fin_cases i <;> fin_cases j <;> decide
@@ -179,7 +187,7 @@ theorem diagramGraph_cartanMatrix_of_not_isSimplyLaced {t : DynkinType} (ht : ¬
   | B n => rw [cartanMatrix_B]; exact diagramGraph_cartanMatrix_B n
   | C n => rw [cartanMatrix_C]; exact diagramGraph_cartanMatrix_C n
   | F4 => rw [cartanMatrix_F4]; exact diagramGraph_cartanMatrix_F4
-  | G2 => rw [cartanMatrix_G2]; exact diagramGraph_cartanMatrix_G2
+  | G2 => rw [cartanMatrix_G2]; exact (diagramGraph_transpose _).trans diagramGraph_cartanMatrix_G2
 
 /-- Every standard Dynkin diagram is isomorphic to the diagram of a simply-laced Dynkin type of the
 same rank (preserving validity), since the underlying simple graphs of `Bₙ`, `Cₙ`, `F₄`, and `G₂`
@@ -234,7 +242,7 @@ theorem diagramGraph_adj_iff (h : IsFiniteType A) {i j : B} :
     (diagramGraph A).Adj i j ↔ i ≠ j ∧ A i j ≠ 0 := by
   rw [diagramGraph_adj]
   exact ⟨fun hadj ↦ ⟨hadj.1, hadj.2.1⟩,
-    fun hadj ↦ ⟨hadj.1, hadj.2, fun hc ↦ hadj.2 (h.apply_eq_zero_symm hc)⟩⟩
+    fun hadj ↦ ⟨hadj.1, hadj.2, fun hc ↦ hadj.2 ((h.isGeneralizedCartan.zero_comm _ _).mp hc)⟩⟩
 
 /-- **The diagram of a finite-type matrix is a forest.** No walk of the diagram that returns to its
 start is a cycle.
@@ -303,8 +311,8 @@ theorem apply_mul_apply_eq_one_iff_of_symmetrizer (h : IsFiniteType A) {d : B �
     (hadj : (diagramGraph A).Adj i j) : A i j * A j i = 1 ↔ d i = d j := by
   obtain ⟨hij, hi, hj⟩ := diagramGraph_adj.mp hadj
   have hmem := h.apply_mul_apply_mem_of_ne hij
-  have hi' : A i j ≤ -1 := by have := h.apply_le_zero_of_ne hij; omega
-  have hj' : A j i ≤ -1 := by have := h.apply_le_zero_of_ne hij.symm; omega
+  have hi' : A i j ≤ -1 := by have := h.isGeneralizedCartan.offDiag_nonpos _ _ hij; omega
+  have hj' : A j i ≤ -1 := by have := h.isGeneralizedCartan.offDiag_nonpos _ _ hij.symm; omega
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
   have hs := hsym i j
   constructor

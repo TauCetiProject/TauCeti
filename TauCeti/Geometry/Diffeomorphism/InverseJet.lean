@@ -18,6 +18,12 @@ inverse of the forward differential at the inverse image point. This formula and
 `ContinuousLinearMap.IsInvertible.contDiffAt_map_inverse` give joint continuity of the inverse
 differential and openness of compact coordinate-differential tests on inverse maps.
 
+The continuity statements are made for a family of diffeomorphisms `e p` over an arbitrary
+parameter space, depending continuously on `p` in the weak Whitney topology and with jointly
+continuous inverse evaluation, without compactness of the source. The weak Whitney space of
+diffeomorphisms of a compact manifold is one such family; the diffeomorphisms of a noncompact
+manifold equal to the identity outside a fixed compact set are another.
+
 The chart differentials are taken within extended chart targets, so the statements also apply
 to manifolds with boundary and corners.
 
@@ -140,35 +146,58 @@ end Differential
 
 section Continuity
 
-variable [CompactSpace M] [T2Space N] [LocallyCompactSpace E]
-  [IsManifold I n M] [IsManifold J n N]
+/-! ### Continuity along families
+
+The statements below concern a family `e : P → (M ≃ₘ^n⟮I, J⟯ N)` over an arbitrary topological
+space `P` whose inverse evaluation `(p, y) ↦ (e p)⁻¹ y` is jointly continuous, and, for the
+differentials, whose forward maps depend continuously on `p` in the weak Whitney topology. No
+compactness of `M` is assumed. For compact `M`, the identity family of the weak Whitney space of
+diffeomorphisms is such a family (`TauCeti.continuous_diffeomorph_symm_eval`), and so is the
+family of diffeomorphisms equal to the identity outside a fixed compact set of a noncompact `M`.
+-/
+
+variable {P : Type*} [TopologicalSpace P] {e : P → M ≃ₘ^n⟮I, J⟯ N}
 
 /-- Along the inverse image of a moving point of the target chart, the source chart is eventually
 defined and sends the inverse image to a point of the source chart target, tending to the
 chart image of the limit inverse image. -/
 theorem tendsto_extChartAt_diffeomorph_symm_eval
-    {f₀ : M ≃ₘ^n⟮I, J⟯ N} {x : M} {y : N} {w₀ : F}
+    (he : Continuous fun q : P × N ↦ (e q.1).symm q.2) {p₀ : P} {x : M} {y : N} {w₀ : F}
     (hw₀ : w₀ ∈ (extChartAt J y).target)
-    (hf₀ : f₀.symm ((extChartAt J y).symm w₀) ∈ (extChartAt I x).source) :
-    (∀ᶠ p in 𝓝 f₀ ×ˢ 𝓝[(extChartAt J y).target] w₀,
-      p.1.symm ((extChartAt J y).symm p.2) ∈ (extChartAt I x).source) ∧
-    Tendsto (fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      extChartAt I x (p.1.symm ((extChartAt J y).symm p.2)))
-      (𝓝 f₀ ×ˢ 𝓝[(extChartAt J y).target] w₀)
+    (hf₀ : (e p₀).symm ((extChartAt J y).symm w₀) ∈ (extChartAt I x).source) :
+    (∀ᶠ q in 𝓝 p₀ ×ˢ 𝓝[(extChartAt J y).target] w₀,
+      (e q.1).symm ((extChartAt J y).symm q.2) ∈ (extChartAt I x).source) ∧
+    Tendsto (fun q : P × F ↦
+      extChartAt I x ((e q.1).symm ((extChartAt J y).symm q.2)))
+      (𝓝 p₀ ×ˢ 𝓝[(extChartAt J y).target] w₀)
       (𝓝[(extChartAt I x).target]
-        (extChartAt I x (f₀.symm ((extChartAt J y).symm w₀)))) := by
-  set l := 𝓝 f₀ ×ˢ 𝓝[(extChartAt J y).target] w₀
-  have hpt : Tendsto (fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      (p.1, (extChartAt J y).symm p.2)) l (𝓝 (f₀, (extChartAt J y).symm w₀)) := by
+        (extChartAt I x ((e p₀).symm ((extChartAt J y).symm w₀)))) := by
+  set l := 𝓝 p₀ ×ˢ 𝓝[(extChartAt J y).target] w₀
+  have hpt : Tendsto (fun q : P × F ↦ (q.1, (extChartAt J y).symm q.2)) l
+      (𝓝 (p₀, (extChartAt J y).symm w₀)) := by
     rw [nhds_prod_eq]
-    exact (tendsto_fst : Tendsto Prod.fst l (𝓝 f₀)).prodMk
+    exact (tendsto_fst : Tendsto Prod.fst l (𝓝 p₀)).prodMk
       ((continuousOn_extChartAt_symm y w₀ hw₀).tendsto.comp tendsto_snd)
-  have hv := (continuous_diffeomorph_symm_eval.tendsto (f₀, (extChartAt J y).symm w₀)).comp hpt
+  have hv := (he.tendsto (p₀, (extChartAt J y).symm w₀)).comp hpt
   have hsrc := hv.eventually ((isOpen_extChartAt_source x).mem_nhds hf₀)
   exact ⟨hsrc, tendsto_nhdsWithin_iff.mpr ⟨(continuousOn_extChartAt x _ hf₀).tendsto.comp
     (tendsto_nhdsWithin_iff.mpr ⟨hv, hsrc⟩), hsrc.mono fun _ hp ↦ (extChartAt I x).map_source hp⟩⟩
 
-omit [CompactSpace M] [T2Space N] [LocallyCompactSpace E] [IsManifold I n M] [IsManifold J n N] in
+/-- A condition on the parameter and the point of the target chart that holds eventually within
+the target chart near `(p₀, w)` holds eventually near `(p₀, w)` on the target chart, together
+with the condition that the inverse image lies in the source chart. This is the pointwise step
+in proving that compact chart tests on inverse maps define open sets of parameters. -/
+theorem eventually_diffeomorph_symm_extChartAt_source_and
+    (he : Continuous fun q : P × N ↦ (e q.1).symm q.2) {p₀ : P} {x : M} {y : N}
+    {w : (extChartAt J y).target}
+    (hw : (e p₀).symm ((extChartAt J y).symm w) ∈ (extChartAt I x).source)
+    {T : P × F → Prop} (hT : ∀ᶠ q in 𝓝 p₀ ×ˢ 𝓝[(extChartAt J y).target] (w : F), T q) :
+    ∀ᶠ q : P × (extChartAt J y).target in 𝓝 (p₀, w),
+      (e q.1).symm ((extChartAt J y).symm q.2) ∈ (extChartAt I x).source ∧ T (q.1, q.2) := by
+  rw [nhds_prod_eq]
+  exact (tendsto_id.prodMap (map_nhds_subtypeVal w).le).eventually
+    ((tendsto_extChartAt_diffeomorph_symm_eval he w.property hw).1.and hT)
+
 /-- The forward map sends the chart-source inverse image of a point of the target chart back into
 the target chart's source. -/
 theorem diffeomorph_toContMDiffMap_symm_extChartAt_mem_source
@@ -180,79 +209,73 @@ theorem diffeomorph_toContMDiffMap_symm_extChartAt_mem_source
   simpa only [Diffeomorph.toContMDiffMap, ContMDiffMap.coeFn_mk, Diffeomorph.apply_symm_apply,
     (extChartAt I x).left_inv hf₀] using (extChartAt J y).map_target hw₀
 
-/-- The first coordinate differential of the inverse varies continuously with the
-diffeomorphism and the point of the target chart. -/
+variable [IsManifold I n M] [IsManifold J n N] [LocallyCompactSpace E]
+
+/-- The first coordinate differential of the inverse varies continuously with the parameter of
+the family and the point of the target chart. -/
 theorem tendsto_fderivWithin_diffeomorph_symm_extChartAt
-    {f₀ : M ≃ₘ^n⟮I, J⟯ N} {x : M} {y : N} {w₀ : F} (hn : 1 ≤ n)
-    (hw₀ : w₀ ∈ (extChartAt J y).target)
-    (hf₀ : f₀.symm ((extChartAt J y).symm w₀) ∈ (extChartAt I x).source) :
-    Tendsto (fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      fderivWithin 𝕜 (extChartAt I x ∘ p.1.symm ∘ (extChartAt J y).symm)
-        (extChartAt J y).target p.2)
-      (𝓝 f₀ ×ˢ 𝓝[(extChartAt J y).target] w₀)
-      (𝓝 (fderivWithin 𝕜 (extChartAt I x ∘ f₀.symm ∘ (extChartAt J y).symm)
+    (hc : Continuous fun p ↦ (e p).toContMDiffMap)
+    (he : Continuous fun q : P × N ↦ (e q.1).symm q.2) {p₀ : P} {x : M} {y : N} {w₀ : F}
+    (hn : 1 ≤ n) (hw₀ : w₀ ∈ (extChartAt J y).target)
+    (hf₀ : (e p₀).symm ((extChartAt J y).symm w₀) ∈ (extChartAt I x).source) :
+    Tendsto (fun q : P × F ↦
+      fderivWithin 𝕜 (extChartAt I x ∘ (e q.1).symm ∘ (extChartAt J y).symm)
+        (extChartAt J y).target q.2)
+      (𝓝 p₀ ×ˢ 𝓝[(extChartAt J y).target] w₀)
+      (𝓝 (fderivWithin 𝕜 (extChartAt I x ∘ (e p₀).symm ∘ (extChartAt J y).symm)
         (extChartAt J y).target w₀)) := by
   let : CompleteSpace E := IsLeftUniformAddGroup.completeSpace_of_weaklyLocallyCompactSpace E
   let φ := extChartAt I x
   let ψ := extChartAt J y
+  let f₀ := e p₀
   let z₀ := f₀.symm (ψ.symm w₀)
-  let l := 𝓝 f₀ ×ˢ 𝓝[ψ.target] w₀
-  let v := fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦ p.1.symm (ψ.symm p.2)
+  let l := 𝓝 p₀ ×ˢ 𝓝[ψ.target] w₀
+  let v := fun q : P × F ↦ (e q.1).symm (ψ.symm q.2)
   have hn' : n ≠ 0 := by
     rintro rfl
     simp at hn
   have hz₀ : f₀ z₀ ∈ ψ.source := by
     simpa only [z₀, Diffeomorph.apply_symm_apply] using ψ.map_target hw₀
   -- Track the inverse image point and keep it inside the chosen source chart.
-  obtain ⟨hsrc, hφ⟩ := tendsto_extChartAt_diffeomorph_symm_eval hw₀ hf₀
-  have hq : Tendsto (fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦ (p.1.toContMDiffMap, φ (v p))) l
+  obtain ⟨hsrc, hφ⟩ := tendsto_extChartAt_diffeomorph_symm_eval he hw₀ hf₀
+  have hq : Tendsto (fun q : P × F ↦ ((e q.1).toContMDiffMap, φ (v q))) l
       (𝓝 f₀.toContMDiffMap ×ˢ 𝓝[φ.target] (φ z₀)) :=
-    (Diffeomorph.continuous_toContMDiffMap.continuousAt.tendsto.comp
-      (tendsto_fst : Tendsto Prod.fst l (𝓝 f₀))).prodMk hφ
+    (hc.continuousAt.tendsto.comp (tendsto_fst : Tendsto Prod.fst l (𝓝 p₀))).prodMk hφ
   have hvis := diffeomorph_toContMDiffMap_symm_extChartAt_mem_source hw₀ hf₀
-  have hD : Tendsto (fun p : (M ≃ₘ^n⟮I, J⟯ N) × F ↦
-      fderivWithin 𝕜 (ψ ∘ p.1 ∘ φ.symm) φ.target (φ (v p))) l
+  have hD : Tendsto (fun q : P × F ↦
+      fderivWithin 𝕜 (ψ ∘ e q.1 ∘ φ.symm) φ.target (φ (v q))) l
       (𝓝 (fderivWithin 𝕜 (ψ ∘ f₀ ∘ φ.symm) φ.target (φ z₀))) := by
     simpa only [Function.comp_def, Diffeomorph.toContMDiffMap, ContMDiffMap.coeFn_mk] using
       (tendsto_fderivWithin_extChartAt hn (φ.map_source hf₀) hvis).comp hq
   have hinv := isInvertible_fderivWithin_diffeomorph_chart f₀ hn' hf₀ hz₀
   have hlim := (hinv.contDiffAt_map_inverse (n := 1)).continuousAt.tendsto.comp hD
   rw [inverse_fderivWithin_diffeomorph_chart f₀ hn' hf₀ hz₀] at hlim
-  simp only [Diffeomorph.apply_symm_apply, (extChartAt J y).right_inv hw₀] at hlim
+  simp only [f₀, Diffeomorph.apply_symm_apply, (extChartAt J y).right_inv hw₀] at hlim
   -- The inverse formula identifies these operators with the desired chart differentials.
   apply hlim.congr'
-  filter_upwards [hsrc, tendsto_snd.eventually self_mem_nhdsWithin] with p hp hw
-  have hz : p.1 (v p) ∈ ψ.source := by
+  filter_upwards [hsrc, tendsto_snd.eventually self_mem_nhdsWithin] with q hq hw
+  have hz : e q.1 (v q) ∈ ψ.source := by
     simpa only [v, Diffeomorph.apply_symm_apply] using ψ.map_target hw
   simpa only [Function.comp_apply, v, φ, ψ, Diffeomorph.apply_symm_apply,
     (extChartAt J y).right_inv hw] using
-    inverse_fderivWithin_diffeomorph_chart p.1 hn' hp hz
+    inverse_fderivWithin_diffeomorph_chart (e q.1) hn' hq hz
 
-/-- A compact coordinate-differential test on inverse maps is open in the weak Whitney
-topology. The test also requires all inverse images to lie in the chosen source chart. -/
-theorem isOpen_diffeomorph_symm_fderivWithin_test (hn : 1 ≤ n) (x : M) (y : N)
+/-- A compact coordinate-differential test on inverse maps defines an open set of parameters of
+the family. The test also requires all inverse images to lie in the chosen source chart. -/
+theorem isOpen_diffeomorph_symm_fderivWithin_test
+    (hc : Continuous fun p ↦ (e p).toContMDiffMap)
+    (he : Continuous fun q : P × N ↦ (e q.1).symm q.2) (hn : 1 ≤ n) (x : M) (y : N)
     {K : Set (extChartAt J y).target} (hK : IsCompact K) {V : Set (F →L[𝕜] E)}
     (hV : IsOpen V) :
-    IsOpen {f : M ≃ₘ^n⟮I, J⟯ N | ∀ w ∈ K,
-      f.symm ((extChartAt J y).symm w) ∈ (extChartAt I x).source ∧
-        fderivWithin 𝕜 (extChartAt I x ∘ f.symm ∘ (extChartAt J y).symm)
+    IsOpen {p : P | ∀ w ∈ K,
+      (e p).symm ((extChartAt J y).symm w) ∈ (extChartAt I x).source ∧
+        fderivWithin 𝕜 (extChartAt I x ∘ (e p).symm ∘ (extChartAt J y).symm)
           (extChartAt J y).target w ∈ V} := by
-  refine isOpen_iff_mem_nhds.mpr fun f₀ hf₀ ↦ ?_
+  refine isOpen_iff_mem_nhds.mpr fun p₀ hp₀ ↦ ?_
   refine hK.eventually_forall_of_forall_eventually fun w hw ↦ ?_
-  have he : Continuous (fun p : (M ≃ₘ^n⟮I, J⟯ N) × (extChartAt J y).target ↦
-      p.1.symm ((extChartAt J y).symm p.2)) :=
-    continuous_diffeomorph_symm_eval.comp (continuous_fst.prodMk
-      ((continuousOn_iff_continuous_domRestrict.mp
-        (continuousOn_extChartAt_symm (I := J) y)).comp continuous_snd))
-  have hsrc : ∀ᶠ p : (M ≃ₘ^n⟮I, J⟯ N) × (extChartAt J y).target in 𝓝 (f₀, w),
-      p.1.symm ((extChartAt J y).symm p.2) ∈ (extChartAt I x).source :=
-    he.continuousAt.preimage_mem_nhds
-      ((isOpen_extChartAt_source x).mem_nhds (hf₀ w hw).1)
-  have hD := (tendsto_fderivWithin_diffeomorph_symm_extChartAt hn w.property
-      (hf₀ w hw).1).eventually
-    (hV.mem_nhds (hf₀ w hw).2)
-  rw [nhds_prod_eq] at hsrc ⊢
-  exact hsrc.and ((tendsto_id.prodMap (map_nhds_subtypeVal w).le).eventually hD)
+  exact eventually_diffeomorph_symm_extChartAt_source_and he (hp₀ w hw).1
+    ((tendsto_fderivWithin_diffeomorph_symm_extChartAt hc he hn w.property
+      (hp₀ w hw).1).eventually (hV.mem_nhds (hp₀ w hw).2))
 
 end Continuity
 

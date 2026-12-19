@@ -212,19 +212,17 @@ theorem HasLogDeriv.mul (h : δ.HasLogDeriv L) (h' : δ'.HasLogDeriv L') :
     (δ * δ').HasLogDeriv (L + L') := by
   refine ⟨h.continuous.mul h'.continuous, ?_⟩
   filter_upwards [h.eventually_log_eq, h'.eventually_log_eq,
-    eventually_mem_unitFiltration h.continuous (absoluteRamificationIndex E p + 1),
-    eventually_mem_unitFiltration h'.continuous (absoluteRamificationIndex E p + 1)]
+    eventually_mem_unitFiltration h.continuous 1, eventually_mem_unitFiltration h'.continuous 1]
     with u hu hu' hδu hδu'
-  rw [mul_apply, Units.val_mul, log_mul_of_mem_unitFiltration
-    (absoluteRamificationIndex_lt_sub_one_mul_succ E p) hδu hδu', hu, hu', LinearMap.add_apply]
+  rw [mul_apply, Units.val_mul, log_mul_of_mem_unitFiltration_one p hδu hδu', hu, hu',
+    LinearMap.add_apply]
 
 /-- **Logarithmic derivatives negate under inverses.** -/
 theorem HasLogDeriv.inv (h : δ.HasLogDeriv L) : δ⁻¹.HasLogDeriv (-L) := by
   refine ⟨continuous_inv_iff.2 h.continuous, ?_⟩
-  filter_upwards [h.eventually_log_eq,
-    eventually_mem_unitFiltration h.continuous (absoluteRamificationIndex E p + 1)] with u hu hδu
-  rw [inv_apply, LinearMap.neg_apply, log_inv_of_mem_unitFiltration
-    (absoluteRamificationIndex_lt_sub_one_mul_succ E p) hδu, hu]
+  filter_upwards [h.eventually_log_eq, eventually_mem_unitFiltration h.continuous 1]
+    with u hu hδu
+  rw [inv_apply, LinearMap.neg_apply, log_inv_of_mem_unitFiltration_one p hδu, hu]
 
 /-- Logarithmic derivatives of integer powers are integer multiples. -/
 theorem HasLogDeriv.zpow (h : δ.HasLogDeriv L) (n : ℤ) : (δ ^ n).HasLogDeriv (n • L) := by

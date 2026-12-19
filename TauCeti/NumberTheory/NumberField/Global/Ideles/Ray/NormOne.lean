@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
-import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent
+import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
 
 /-!
 # Ray class groups as finite quotients of the norm-one idele class group

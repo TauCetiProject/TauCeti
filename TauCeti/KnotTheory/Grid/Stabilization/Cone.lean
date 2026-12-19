@@ -201,7 +201,7 @@ private theorem stabilizeXOffCenterInclusion_projection_apply (f : GridChainMinu
     G.stabilizeXCenterInclusion s R (G.stabilizeXCenterProjection s R f) +
       G.stabilizeXOffCenterInclusion s R (G.stabilizeXOffCenterProjection s R f) = f := by
   ext y
-  rw [Finsupp.add_apply, stabilizeXCenterInclusion_projection_apply,
+  rw [add_apply, stabilizeXCenterInclusion_projection_apply,
     stabilizeXOffCenterInclusion_projection_apply]
   split_ifs <;> simp
 

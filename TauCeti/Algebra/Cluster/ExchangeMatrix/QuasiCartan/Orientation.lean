@@ -545,7 +545,7 @@ private theorem oriented_of_k_notMem_range_subcaseA_ge_two (h : B.IsSkewSymmetri
             (-Int.sign (A (v (f (r + 1))) (v (f r))))) := by
         rw [neg_mul_neg, Int.sign_mul_sign_of_ne_zero hAne, mul_one]
     _ = Int.sign (A (v (f r)) (v (f (r + 1)))) := by
-        rw [← mul_assoc, hprod_w, hA.sign_symm h]; ring
+        rw [← mul_assoc, hprod_w, hA.sign_symm h.pos]; ring
     _ = Int.sign (A (v (f r)) k) * Int.sign (A k (v (f (r + 1)))) := htri
 
 private theorem oriented_of_k_notMem_range_subcaseA_false [Finite K] (h : B.IsSkewSymmetrizer s)
@@ -576,11 +576,11 @@ private theorem oriented_of_k_notMem_range_subcaseA_false [Finite K] (h : B.IsSk
         (hBcase r h2)
   have hprod_eq : ∏ a : Fin m, (-Int.sign (quasiCartanMutation B A k (v a) (v (a + 1)))) = 1 := by
     rw [f.prod_univ_eq_prod_cyclicArc hf0]
-    simp_rw [harc, hA.sign_symm h k]
+    simp_rw [harc, hA.sign_symm h.pos k]
     refine Equiv.Perm.prod_mul_eq_one_of_mul_self_eq_one (Equiv.addRight (1 : Fin t))
       (fun r ↦ Int.sign (A k (v (f r)))) fun r ↦ ?_
     have hAne : A k (v (f r)) ≠ 0 :=
-      (hA.apply_eq_zero_iff_symm h).not.mpr
+      (hA.apply_eq_zero_iff_symm h.pos).not.mpr
         (((hA.apply_eq_zero_iff (fun heq ↦ hk ⟨_, heq⟩)).not).mpr ((hfS _).mpr ⟨r, rfl⟩))
     exact Int.sign_mul_sign_of_ne_zero hAne
   linarith

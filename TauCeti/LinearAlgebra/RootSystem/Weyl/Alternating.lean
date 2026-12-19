@@ -103,7 +103,8 @@ properties are those of a submodule (`zero_mem`, `add_mem`, `sub_mem`, `sum_mem`
 `TauCeti.weylNumeratorBasis` is its basis of Weyl numerators. -/
 noncomputable def dotAlternatingSubmodule : Submodule ℤ (AddMonoidAlgebra ℤ M) :=
   ⨅ (w : P.weylGroup) (x : M), LinearMap.ker
-    ((Finsupp.lapply (dotAction P b w x) - (weylSign P b w : ℤ) • Finsupp.lapply x) ∘ₗ
+    ((FunLike.evalLinearMap ℤ (M →₀ ℤ) (dotAction P b w x) -
+        (weylSign P b w : ℤ) • FunLike.evalLinearMap ℤ (M →₀ ℤ) x) ∘ₗ
       (AddMonoidAlgebra.coeffLinearEquiv ℤ).toLinearMap)
 
 /-- An element of the integral group algebra of the weight space is **alternating** for the dot
@@ -263,7 +264,7 @@ theorem IsDotAlternating.eq_sum_weylNumerator (hf : IsDotAlternating P b f) :
   refine hf.eq_of_coeff_openDotDominantChamber_eq
     (sum_mem fun mu _ ↦ zsmul_mem (isDotAlternating_weylNumerator P b mu) _)
     fun nu hnu ↦ ?_
-  rw [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [AddMonoidAlgebra.coeff_sum, sum_apply]
   simp only [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
   by_cases hmem : nu ∈ f.coeff.support.filter (· ∈ openDotDominantChamber P b)
   · rw [Finset.sum_eq_single_of_mem nu hmem fun mu hmu hne ↦ by
@@ -286,9 +287,9 @@ theorem eq_zero_of_sum_smul_weylNumerator_eq_zero {s : Finset M} {c : M → ℤ}
     (hs : ∀ mu ∈ s, mu ∈ openDotDominantChamber P b)
     (h : ∑ mu ∈ s, c mu • weylNumerator P b mu = 0) {nu : M} (hnu : nu ∈ s) : c nu = 0 := by
   have h' := congrArg (fun u : AddMonoidAlgebra ℤ M ↦ u.coeff nu) h
-  simp only [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply,
     AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, AddMonoidAlgebra.coeff_zero,
-    Finsupp.coe_zero, Pi.zero_apply] at h'
+    FunLike.coe_zero, Pi.zero_apply] at h'
   rwa [Finset.sum_eq_single_of_mem nu hnu fun mu hmu hne ↦ by
       rw [coeff_weylNumerator_eq_zero_of_mem_openDotDominantChamber P b (hs mu hmu) (hs nu hnu)
         hne, mul_zero],

@@ -39,6 +39,10 @@ random mapping representation of a kernel `κ`, that is, a jointly measurable up
 
 * `TauCeti.Probability.backwardMap_add`, `TauCeti.Probability.forwardMap_add`: the compositions
   of `s + t` maps split into the compositions of the first `s` maps and of the next `t` maps.
+* `TauCeti.Probability.backwardMap_apply_eq_of_le`: a constant backward composition stays
+  constant, with the same value, when more maps act first.
+* `TauCeti.Probability.forwardMap_apply_eq_of_le`: a constant forward composition stays
+  constant when more maps act after it.
 * `TauCeti.Probability.backwardMap_eq_forwardMap`: `F_t` is the forward composition of the
   reversed noise.
 * `TauCeti.Probability.randomizedChain_const_eq_forwardMap`: the chain started at `x` and driven
@@ -134,6 +138,25 @@ theorem forwardMap_add (s t : ℕ) :
     funext x
     rw [← add_assoc, forwardMap_succ, ih]
     simp only [comp_apply, forwardMap_succ]
+
+variable {f u} in
+/-- Once the backward composition `F_t` is constant, every `F_s` with `t ≤ s` is constant with
+the same value: the maps of the times after `t` act first. -/
+theorem backwardMap_apply_eq_of_le {s t : ℕ}
+    (h : ∀ x y, backwardMap f u t x = backwardMap f u t y) (hts : t ≤ s) (x y : S) :
+    backwardMap f u s x = backwardMap f u t y := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
+  rw [backwardMap_add, comp_apply]
+  exact h _ _
+
+variable {f u} in
+/-- Once the forward composition `G_t` is constant, every `G_s` with `t ≤ s` is constant. Its
+value can change, since the maps of the times after `t` act last. -/
+theorem forwardMap_apply_eq_of_le {s t : ℕ}
+    (h : ∀ x y, forwardMap f u t x = forwardMap f u t y) (hts : t ≤ s) (x y : S) :
+    forwardMap f u s x = forwardMap f u s y := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
+  rw [forwardMap_add, comp_apply, comp_apply, h x y]
 
 /-- The backward composition of `t + 1` maps applies `f (·) (u 0)` last, after the backward
 composition of the noise shifted by one place. -/

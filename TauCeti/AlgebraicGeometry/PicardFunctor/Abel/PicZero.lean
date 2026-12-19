@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Degree
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Basic
+import TauCeti.AlgebraicGeometry.Pullback.FieldValued
 
 /-!
 # The Abel–Jacobi maps land in `Pic⁰`
@@ -63,6 +64,7 @@ noncomputable section
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
   [GeometricallyConnected f]
 
+open scoped FieldValuedPullback in
 /-- **The fibre degree of the Abel map is the degree of the divisor.** For a relative effective
 Cartier divisor `D` on `X_T` and a point `ξ : Spec Ω ⟶ T` with values in a field, the line bundle
 `𝒪(D)` has degree on the fibre over `ξ` equal to the rank of `D` over `T` at the image of `ξ`. -/
@@ -89,15 +91,7 @@ theorem relativePicardFiberDegree_abelMap_app {T : (Over S)ᵒᵖ} {Ω : Type u}
     exact congrArg (·⁻¹) (Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf
       hD.isEffectiveCartier hD'.isEffectiveCartier)
   -- The fibre is a connected smooth proper curve over `Ω`.
-  let _ : (pullback (ξ ≫ T.unop.hom) f).Over (Spec (.of Ω)) := ⟨pullback.fst _ _⟩
   have := SmoothOfRelativeDimension.smooth 1 f
-  have : IsProper (pullback (ξ ≫ T.unop.hom) f ↘ Spec (.of Ω)) :=
-    inferInstanceAs (IsProper (pullback.fst (ξ ≫ T.unop.hom) f))
-  have : SmoothOfRelativeDimension 1 (pullback (ξ ≫ T.unop.hom) f ↘ Spec (.of Ω)) :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst (ξ ≫ T.unop.hom) f))
-  have : IsIntegral (pullback (ξ ≫ T.unop.hom) f) :=
-    GeometricallyIntegral.geometrically_isIntegral (ξ ≫ T.unop.hom) _ _
-      (IsPullback.of_hasPullback (ξ ≫ T.unop.hom) f).flip
   rw [abelMap_app_apply, relativePicardFiberDegree_mk]
   refine (congrArg (LineBundleClass.eulerDegree Ω) hres).trans ?_
   rw [Scheme.IdealSheafData.IsEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf_of_smooth Ω
@@ -183,6 +177,19 @@ lemma abelJacobiMapOfDegreeToPicZero_app_apply_val (d : ℕ) {T : (Over S)ᵒᵖ
   -- `Subfunctor.ι` sends a section to its underlying value, so its application in `h` is
   -- definitionally the subtype projection `.1` of the claim.
   exact h
+
+/-- The group-valued normalized class has the same underlying Picard class as the
+degree-`d` Abel–Jacobi map. -/
+lemma relativePicardDegreeZeroFunctorι_app_abelJacobiMapOfDegreeToPicZero
+    (d : ℕ) {T : (Over S)ᵒᵖ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T) :
+    (relativePicardDegreeZeroFunctorι f).app T
+      ((relativePicardDegreeZeroSubfunctorIsoFunctor f).hom.app T
+        ((abelJacobiMapOfDegreeToPicZero f hx₀ d).app T (ULift.up D))) =
+      (abelJacobiMapOfDegree f hx₀ d).app T (ULift.up D) := by
+  rw [relativePicardDegreeZeroSubfunctorIsoFunctor_hom_app,
+    relativePicardDegreeZeroFunctorι_app_mk]
+  exact abelJacobiMapOfDegreeToPicZero_app_apply_val f hx₀ d (ULift.up D)
 
 /-- **The Abel–Jacobi map into `Pic⁰_{X/S}`**: the natural transformation from the functor of
 points `T ↦ Hom_S(T, X)` to the subfunctor `Pic⁰_{X/S}` of classes of degree zero on every

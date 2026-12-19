@@ -38,6 +38,8 @@ itself.
   with values in a local system, up to the identification of the two pullback systems.
 * `ContinuousMap.HomotopyEquiv.isIso_cohomologyPullback`: a homotopy equivalence induces
   isomorphisms on cohomology with values in a local system.
+* `ContinuousMap.HomotopyEquiv.quasiIso_cochainComplexPullback`: the same on cochains, as a
+  quasi-isomorphism.
 
 ## Implementation notes
 
@@ -355,5 +357,13 @@ theorem isIso_cohomologyPullback (e : X ≃ₕ Y)
     ((pullback f.hom).obj L) n
   have := IsIso.of_isIso_comp_of_isIso_comp h₁ h₂
   exact IsIso.of_isIso_comp_right _ (cohomologyPullback g ((pullback f.hom).obj L) n)
+
+/-- **A homotopy equivalence induces a quasi-isomorphism of cochains with values in a local
+system**: for a homotopy equivalence `e : X ≃ₕ Y` and a local coefficient system `L` on `Y`, the
+pullback of cochains with values in `L` along `e` is a quasi-isomorphism. -/
+theorem quasiIso_cochainComplexPullback (e : X ≃ₕ Y)
+    (L : TauCeti.LocalCoefficientSystem.{u, v, w} R (TopCat.of Y)) :
+    QuasiIso (cochainComplexPullback (TopCat.ofHom e.toFun) L) :=
+  quasiIso_cochainComplexPullback_of_isIso _ _ (e.isIso_cohomologyPullback L)
 
 end ContinuousMap.HomotopyEquiv

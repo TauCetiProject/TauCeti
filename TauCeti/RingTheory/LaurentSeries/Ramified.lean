@@ -37,6 +37,8 @@ definitionally equal to it, so the algebra maps here are assembled from the ring
 
 ## Main definitions
 
+* `LaurentSeries.kernelWidthSeries t z`: reindexing by `X ↦ X ^ t` and an integer shift,
+  with public defining, linearity, coefficient, lower-bound and injectivity lemmas.
 * `LaurentSeries.expand R d`: the `R`-algebra map `R⸨X⸩ → R⸨X⸩` substituting `X ↦ X ^ d`, the
   exponent embedding along `Int.mulOrderEmbedding d` (`LaurentSeries.expand_apply`).
 * `LaurentSeries.contract`: the exponent-congruence component of a Laurent series.
@@ -62,6 +64,9 @@ definitionally equal to it, so the algebra maps here are assembled from the ring
 * `LaurentSeries.mapRingHom_frobenius_expand`: over a commutative semiring of exponential
   characteristic `d`, applying `frobenius R d` to the coefficients of `expand R d f` gives
   `f ^ (d : ℕ)`.
+* `LaurentSeries.coeff_pow_expChar_mul` computes the coefficient of `f ^ p` at each multiple
+  of the exponential characteristic `p`, including negative exponents.
+  `LaurentSeries.coeff_zero_pow_expChar` specializes this to the constant term.
 * `LaurentSeries.sum_single_mul_expand_contract`: reconstruction from congruence components.
 * `LaurentSeries.contract_eq_of_sum_eq`: uniqueness of the congruence components.
 * `LaurentSeries.contract_expand_mul`: `contract d (expand d g * h) r = g * contract d h r`.
@@ -286,6 +291,23 @@ theorem mapRingHom_frobenius_expand (d : ℕ+) [ExpChar R d] (f : R⸨X⸩) :
     rw [map_mul, map_mul, expand_single, hsingle, expand_coe, mapRingHom_apply, map_ofPowerSeries,
       PowerSeries.map_frobenius_expand, map_pow, mul_pow, single_pow, one_pow, nsmul_eq_mul]
 
+/-- In exponential characteristic `p`, the coefficient of `X ^ (p * j)` in `f ^ p` is the
+`p`-th power of the coefficient of `X ^ j` in `f`. -/
+@[simp↓] -- Match the product before multiplication by 1 or -1 simplifies.
+theorem coeff_pow_expChar_mul (p : ℕ) [ExpChar R p] (f : R⸨X⸩) (j : ℤ) :
+    (f ^ p).coeff ((p : ℤ) * j) = f.coeff j ^ p := by
+  let d : ℕ+ := ⟨p, expChar_pos R p⟩
+  have hd : (d : ℕ) = p := by simp [d]
+  have : ExpChar R d := ExpChar.congr R p hd.symm
+  rw [← hd, ← mapRingHom_frobenius_expand d, coeff_mapRingHom, coeff_expand_mul, frobenius_def]
+
+/-- In exponential characteristic `p`, taking the constant coefficient of a Laurent series
+commutes with raising it to the `p`-th power. -/
+@[simp]
+theorem coeff_zero_pow_expChar (p : ℕ) [ExpChar R p] (f : R⸨X⸩) :
+    (f ^ p).coeff 0 = f.coeff 0 ^ p := by
+  simpa only [mul_zero] using coeff_pow_expChar_mul p f 0
+
 /-! ### Contraction by exponent congruence classes -/
 
 /-- The `r`-th exponent-congruence component of a Laurent series. Its coefficient at `k` is the
@@ -452,6 +474,85 @@ theorem contract_single_mul_self {A : Type*} [Semiring A] (d : ℕ+) (f : A⸨X�
     contract d (single (r : ℤ) 1 * f) r = contract d f 0 := by
   ext k
   simp [coeff_single_mul]
+
+
+
+/-! ### Reindexing by a supplied width and integer shift -/
+
+section KernelWidthSeries
+
+variable {R : Type*} [CommSemiring R]
+
+/-- Reindex a Laurent series by the substitution `X ↦ X ^ t` and the integer shift `z`. -/
+noncomputable def kernelWidthSeries (t : ℕ+) (z : ℤ) (a : LaurentSeries R) : LaurentSeries R :=
+  HahnSeries.single z 1 * LaurentSeries.expand R t a
+
+/-- The defining equation for reindexing by a supplied positive width and integer shift. -/
+theorem kernelWidthSeries_def (t : ℕ+) (z : ℤ) (a : LaurentSeries R) :
+    kernelWidthSeries t z a = HahnSeries.single z 1 * LaurentSeries.expand R t a := by
+  rfl
+
+/-- Reindexing sends the zero Laurent series to zero. -/
+@[simp]
+theorem kernelWidthSeries_zero (t : ℕ+) (z : ℤ) :
+    kernelWidthSeries t z (0 : LaurentSeries R) = 0 := by
+  simp only [kernelWidthSeries_def, map_zero, mul_zero]
+
+/-- Reindexing commutes with coefficient scalar multiplication. -/
+@[simp]
+theorem kernelWidthSeries_smul (t : ℕ+) (z : ℤ) (c : R) (a : LaurentSeries R) :
+    kernelWidthSeries t z (c • a) = c • kernelWidthSeries t z a := by
+  rw [kernelWidthSeries_def, kernelWidthSeries_def, expand_apply, expand_apply,
+    HahnSeries.embDomain_smul, mul_smul_comm]
+
+/-- Reindexing commutes with finite sums of Laurent series. -/
+@[simp]
+theorem kernelWidthSeries_sum {ι : Type*} (t : ℕ+) (z : ℤ) (s : Finset ι)
+    (a : ι → LaurentSeries R) :
+    kernelWidthSeries t z (∑ i ∈ s, a i) = ∑ i ∈ s, kernelWidthSeries t z (a i) := by
+  simp only [kernelWidthSeries_def, map_sum, Finset.mul_sum]
+
+/-- Reindexing is additive. -/
+theorem kernelWidthSeries_add (t : ℕ+) (z : ℤ) (a b : LaurentSeries R) :
+    kernelWidthSeries t z (a + b) = kernelWidthSeries t z a + kernelWidthSeries t z b := by
+  simp only [kernelWidthSeries, map_add, mul_add]
+
+/-- Exact coefficient conversion.  Unsupported residue classes are zero, while supported
+indices retain the coefficient at `(ell - z) / t`, including negative and zero indices. -/
+theorem coeff_kernelWidthSeries (t : ℕ+) (z ell : ℤ) (a : LaurentSeries R) :
+    (kernelWidthSeries t z a).coeff ell =
+      if (t : ℤ) ∣ ell - z then a.coeff ((ell - z) / t) else 0 := by
+  rw [kernelWidthSeries, HahnSeries.coeff_single_mul, one_mul]
+  split_ifs with h
+  · obtain ⟨n, hn⟩ := h
+    rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero),
+      LaurentSeries.coeff_expand_mul]
+  · exact LaurentSeries.coeff_expand_of_not_dvd t a h
+
+/-- A supported scalar coefficient is exactly the original coefficient. -/
+@[simp]
+theorem coeff_kernelWidthSeries_mul_add (t : ℕ+) (z n : ℤ) (a : LaurentSeries R) :
+    (kernelWidthSeries t z a).coeff ((t : ℤ) * n + z) = a.coeff n := by
+  rw [kernelWidthSeries, HahnSeries.coeff_single_mul, add_sub_cancel_right, one_mul,
+    LaurentSeries.coeff_expand_mul]
+
+/-- Reindexing transports the Laurent lower bound from `a.order` to `t * a.order + z`. -/
+theorem coeff_kernelWidthSeries_eq_zero_of_lt (t : ℕ+) (z ell : ℤ) (a : LaurentSeries R)
+    (hell : ell < (t : ℤ) * a.order + z) :
+    (kernelWidthSeries t z a).coeff ell = 0 := by
+  rw [kernelWidthSeries, HahnSeries.coeff_single_mul, one_mul]
+  exact LaurentSeries.coeff_expand_of_lt_mul_order t (by omega)
+
+/-- The reindexing loses no coefficient information: coefficients in the supported residue class
+recover every coefficient of the original Laurent series. -/
+theorem kernelWidthSeries_injective (t : ℕ+) (z : ℤ) :
+    Function.Injective (kernelWidthSeries (R := R) t z) := by
+  intro a b hab
+  ext n
+  have h := congrArg (fun s : LaurentSeries R ↦ s.coeff ((t : ℤ) * n + z)) hab
+  simpa only [coeff_kernelWidthSeries_mul_add] using h
+
+end KernelWidthSeries
 
 /-! ### Ramified levels in rational exponents -/
 

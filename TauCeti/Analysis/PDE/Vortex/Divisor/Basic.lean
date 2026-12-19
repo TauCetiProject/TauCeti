@@ -31,7 +31,8 @@ near infinity (in particular when `|α|² → 1`), the zeros are isolated and bo
 effective divisor `D : Multiset ℂ`
 (`TauCeti.Vortex.exists_multiset_sectionValue_eq_pow_count_mul`,
 `TauCeti.Vortex.exists_multiset_isZeroMultiplicity_sectionValue`,
-`TauCeti.Vortex.exists_multiset_isZeroMultiplicity_sectionValue_of_tendsto`). Under the degree-`m`
+`TauCeti.Vortex.exists_multiset_isZeroMultiplicity_sectionValue_of_tendsto`,
+`TauCeti.Vortex.exists_multiset_isZeroMultiplicity_sectionValue_of_contDiff`). Under the degree-`m`
 end framing, the topological argument principle `TauCeti.finsum_eq_of_tendsto_mul_inv_pow` shows
 that the multiplicities add up to `m`. Hence the zeros of a framed degree-`m` vortex section,
 counted with multiplicity, form an effective divisor of degree `m`, a point of `Sym ℂ m`
@@ -149,6 +150,19 @@ theorem exists_multiset_isZeroMultiplicity_sectionValue_of_tendsto
   filter_upwards [hlim.eventually (lt_mem_nhds zero_lt_one)] with w hw hz
   rw [sectionValue_eq_zero_iff] at hz
   simp [hz] at hw
+
+omit hn hb₁ hb₂ hp hq hhol in
+/-- The zero multiplicities of a `C¹` field satisfying the holomorphicity rows with `|α|² → 1` at
+infinity are the counts of an effective divisor `D : Multiset ℂ`: the form of
+`exists_multiset_isZeroMultiplicity_sectionValue_of_tendsto` with one regularity hypothesis on
+the whole field. -/
+theorem exists_multiset_isZeroMultiplicity_sectionValue_of_contDiff (hx : ContDiff ℝ 1 x)
+    (hhol : ∀ w, equation x w 1 = 0 ∧ equation x w 2 = 0)
+    (hlim : Tendsto (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
+    ∃ D : Multiset ℂ, IsZeroMultiplicity (sectionValue x) fun z ↦ D.count z := by
+  have hi (i : Fin 4) : ContDiff ℝ 1 fun w ↦ x w i := contDiff_euclidean.1 hx i
+  exact exists_multiset_isZeroMultiplicity_sectionValue_of_tendsto (hi 0) (hi 1)
+    ((hi 2).differentiable one_ne_zero) ((hi 3).differentiable one_ne_zero) hhol hlim
 
 /-- **The zero divisor of a framed degree-`m` vortex lies in `Sym ℂ m`.** If the section of a
 field with `Cᵏ` connection coefficients, `k ≥ 1`, satisfying the holomorphicity rows has the

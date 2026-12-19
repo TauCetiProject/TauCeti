@@ -6,19 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Darboux
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Order.Monotone.InvFunOn
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
-# Derivative of the inverse of a strictly monotone real function
+# Derivatives of inverses of real functions
 
 Let `f : ℝ → ℝ` be continuous and strictly monotone on a neighbourhood `s` of `x`, with nonzero
 derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
 (`StrictMonoOn.image_mem_nhds`), so the inverse
 `invFunOn f s` is continuous at `f x` and has derivative `f'⁻¹` there
 (`StrictMonoOn.hasDerivAt_invFunOn`).
+
+A surjective real function whose derivative never vanishes has a differentiable two-sided
+inverse (`Function.Surjective.exists_inverse_hasDerivAt`). This applies in either orientation.
+
+A differentiable function `f : ℝ → ℝ` with a differentiable left inverse has a derivative that
+never vanishes, by the chain rule. By Darboux's theorem it keeps one sign, so it is positive
+everywhere as soon as it is positive at one point (`Function.LeftInverse.deriv_pos`). For a map
+`x ↦ x + d x` inverted by `x ↦ x + d' x` this says `0 < 1 + deriv d x` everywhere as soon as it
+holds at one point (`Function.LeftInverse.one_add_deriv_pos`).
 -/
 
 public section
@@ -40,3 +52,51 @@ theorem StrictMonoOn.hasDerivAt_invFunOn {f : ℝ → ℝ} {s : Set ℝ} {f' x :
   · filter_upwards [hnhds]
     rintro _ ⟨y, hy, rfl⟩
     rw [hinv hy]
+
+/-- A surjective real function with nowhere vanishing derivative has a two-sided inverse with
+derivative `1 / f' (g y)` at each `y`. Rolle's theorem gives injectivity in either orientation. -/
+theorem Function.Surjective.exists_inverse_hasDerivAt {f f' : ℝ → ℝ} (hs : Surjective f)
+    (hf : ∀ x, HasDerivAt f (f' x) x) (hne : ∀ x, f' x ≠ 0) :
+    ∃ g : ℝ → ℝ, LeftInverse g f ∧ RightInverse g f ∧ ∀ y, HasDerivAt g (f' (g y))⁻¹ y := by
+  have hc : Continuous f := continuous_iff_continuousAt.2 fun x ↦ (hf x).continuousAt
+  have hsep {x y : ℝ} (hlt : x < y) (hxy : f x = f y) : False := by
+    obtain ⟨z, -, hz⟩ := exists_hasDerivAt_eq_zero hlt hc.continuousOn hxy (fun z _ ↦ hf z)
+    exact hne z hz
+  have hinj : Injective f := fun _ _ hxy ↦
+    le_antisymm (le_of_not_gt fun h ↦ hsep h hxy.symm) (le_of_not_gt fun h ↦ hsep h hxy)
+  let e := Equiv.ofBijective f ⟨hinj, hs⟩
+  refine ⟨e.symm, e.leftInverse_symm, e.rightInverse_symm, fun y ↦ ?_⟩
+  exact HasDerivAt.of_local_left_inverse
+    (Continuous.continuous_symm_of_orderTopology (e := e) hc).continuousAt
+    (hf _) (hne _) (Eventually.of_forall e.rightInverse_symm)
+
+/-- A differentiable real function `f` with a differentiable left inverse `g` has positive
+derivative everywhere as soon as its derivative is positive at one point: the chain rule for
+`g ∘ f = id` shows that the derivative of `f` never vanishes, and by Darboux's theorem it keeps its
+sign. -/
+theorem Function.LeftInverse.deriv_pos {f g : ℝ → ℝ} (hgf : LeftInverse g f)
+    (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) {x₀ : ℝ} (h₀ : 0 < deriv f x₀) (x : ℝ) :
+    0 < deriv f x := by
+  have hne (u : ℝ) : deriv f u ≠ 0 := by
+    have hcomp := (hg (f u)).hasDerivAt.comp u (hf u).hasDerivAt
+    have hid : HasDerivAt (g ∘ f) 1 u := by
+      rw [hgf.comp_eq_id]
+      exact hasDerivAt_id u
+    intro h0
+    rw [h0, mul_zero] at hcomp
+    exact zero_ne_one (hcomp.unique hid)
+  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne convex_univ
+    (fun u _ ↦ (hf u).hasDerivAt.hasDerivWithinAt) (fun u _ ↦ hne u) with h | h
+  · exact absurd h₀ (h x₀ (mem_univ _)).not_gt
+  · exact h x (mem_univ _)
+
+/-- If `x ↦ x + d x` is inverted on the left by `x ↦ x + d' x`, for differentiable real functions
+`d` and `d'`, then `0 < 1 + deriv d x` everywhere as soon as this holds at one point. -/
+theorem Function.LeftInverse.one_add_deriv_pos {d d' : ℝ → ℝ}
+    (hinv : LeftInverse (fun x ↦ x + d' x) fun x ↦ x + d x) (hd : Differentiable ℝ d)
+    (hd' : Differentiable ℝ d') {x₀ : ℝ} (h₀ : 0 < 1 + deriv d x₀) (x : ℝ) :
+    0 < 1 + deriv d x := by
+  have hderiv (u : ℝ) : deriv (fun x ↦ x + d x) u = 1 + deriv d u :=
+    ((hasDerivAt_id u).add (hd u).hasDerivAt).deriv
+  simpa only [hderiv] using hinv.deriv_pos (differentiable_id.add hd)
+    (differentiable_id.add hd') (x₀ := x₀) (by rwa [hderiv]) x

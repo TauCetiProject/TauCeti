@@ -106,7 +106,7 @@ theorem weightedEval_X (φ : A →+* B) (b : Fin k → B) (i : Fin k) :
     weightedEval φ b (MvPowerSeries.X i) = b i := by
   classical
   rw [MvPowerSeries.X_def, weightedEval_monomial]
-  simp [Finsupp.single_apply, Finset.prod_ite_eq]
+  simp [Finsupp.single_apply]
 
 end Values
 

@@ -22,9 +22,9 @@ then a subduction, and a diffeology on `Q` makes `q` a subduction exactly when i
 diffeology.
 
 The D-topology of the coinduced diffeology is the topology coinduced by `q` from the D-topology of
-`X`. In particular, every subduction is a quotient map for the D-topologies, so a subduction that
-is also a quotient map for given topologies carries compatibility of the topology with the
-D-topology from its source to its target.
+`X`. Every subduction is a quotient map for the D-topologies. When the source carries its
+D-topology, the target carries its D-topology exactly when the subduction is a quotient map
+for the given topologies (`IsSubduction.isDTopologyCompatible_iff`).
 
 ## References
 
@@ -35,6 +35,7 @@ D-topology from its source to its target.
 public noncomputable section
 
 open Function Set
+open Diffeology (IsDTopologyCompatible)
 open scoped ContDiff Topology
 
 namespace TauCeti.Diffeology
@@ -245,15 +246,23 @@ theorem IsSubduction.isQuotientMap_dTopology [DiffeologicalSpace Q] {q : X → Q
   let : TopologicalSpace Q := _root_.Diffeology.dTopology
   exact ⟨⟨hd ▸ dTopology_coinducedDiffeology q⟩, hs⟩
 
+variable [TopologicalSpace X] [IsDTopologyCompatible X] [TopologicalSpace Q]
+  [DiffeologicalSpace Q] {q : X → Q}
+
 /-- If the topology of the source of a subduction is its D-topology and the subduction is a
 quotient map for given topologies, then the topology of the target is its D-topology. -/
-theorem IsSubduction.isDTopologyCompatible [TopologicalSpace X]
-    [_root_.Diffeology.IsDTopologyCompatible X] [TopologicalSpace Q] [DiffeologicalSpace Q]
-    {q : X → Q} (hq : IsSubduction q) (h : Topology.IsQuotientMap q) :
-    _root_.Diffeology.IsDTopologyCompatible Q where
+theorem IsSubduction.isDTopologyCompatible (hq : IsSubduction q) (h : Topology.IsQuotientMap q) :
+    IsDTopologyCompatible Q where
   dTop_eq := by
     obtain ⟨-, rfl⟩ := isSubduction_iff_eq_coinducedDiffeology.mp hq
-    rw [dTopology_coinducedDiffeology, _root_.Diffeology.IsDTopologyCompatible.dTop_eq X,
-      h.eq_coinduced]
+    rw [dTopology_coinducedDiffeology, IsDTopologyCompatible.dTop_eq X, h.eq_coinduced]
+
+/-- For a subduction whose source carries its D-topology, the target carries its D-topology
+exactly when the subduction is a quotient map for the given topologies. -/
+theorem IsSubduction.isDTopologyCompatible_iff (hq : IsSubduction q) :
+    IsDTopologyCompatible Q ↔ Topology.IsQuotientMap q := by
+  refine ⟨fun hQ ↦ ?_, hq.isDTopologyCompatible⟩
+  have h := hq.isQuotientMap_dTopology
+  rwa [IsDTopologyCompatible.dTop_eq X, IsDTopologyCompatible.dTop_eq Q] at h
 
 end TauCeti.Diffeology

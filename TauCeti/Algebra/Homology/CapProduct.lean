@@ -28,9 +28,15 @@ The cochains need not be homomorphisms into a fixed coefficient object: singular
 values in a local coefficient system are a cochain complex of modules whose cap product with chains
 twisted by a second local system is of this form.
 
+A cap product descends along chain maps that are epimorphisms in every degree, such as the
+quotients of absolute onto relative chains, as soon as each cap product with a cochain factors
+through them (`TauCeti.CapProduct.descend`); the descended cap product on homology is then
+compatible with the induced maps (`TauCeti.CapProduct.homologyMap_comp_descend_cap`).
+
 ## Main definitions and results
 
 * `TauCeti.CapProduct`: a family of cap products satisfying the boundary formula.
+* `TauCeti.CapProduct.descend`: the descent of a cap product along degreewise epimorphisms.
 * `TauCeti.CapProduct.capCycles`: the cap product of a cycle and a cocycle.
 * `TauCeti.CapProduct.cap`: the cap product on (co)homology, with
   `TauCeti.CapProduct.cap_homologyπ` computing it on classes.
@@ -99,6 +105,49 @@ lemma comp_capChain (P : CapProduct k K E B) (fK : K' ⟶ K) (fE : E' ⟶ E) (fB
     (p q n : ℕ) (h : p + q = n) (φ : K'.X p) :
     (P.comp fK fE fB).capChain p q n h φ = fE.f n ≫ P.capChain p q n h (fK.f p φ) ≫ fB.f q :=
   (rfl)
+
+section Descend
+
+variable {E' B' : ChainComplex C ℕ}
+
+/-- **Descent of a cap product along epimorphisms.** Let `πE : E ⟶ E'` be a chain map which is an
+epimorphism in every degree, such as the quotient of absolute chains onto relative chains, and
+`πB : B ⟶ B'` a chain map. If for every cochain `φ` the cap product with `φ`, followed by `πB`,
+factors through `πE` as some `f φ`, then the maps `f φ` form a cap product of `K` on `E'` and
+`B'`: they are linear in `φ` and satisfy the boundary formula, since both may be checked after
+`πE`. -/
+def descend (P : CapProduct k K E B) (πE : E ⟶ E') [∀ n, Epi (πE.f n)] (πB : B ⟶ B')
+    (f : ∀ (p q n : ℕ) (_ : p + q = n), K.X p → (E'.X n ⟶ B'.X q))
+    (hf : ∀ (p q n : ℕ) (h : p + q = n) (φ : K.X p),
+      πE.f n ≫ f p q n h φ = P.capChain p q n h φ ≫ πB.f q) :
+    CapProduct k K E' B' where
+  capChain p q n h :=
+    { toFun := f p q n h
+      map_add' φ φ' := by
+        rw [← cancel_epi (πE.f n), Preadditive.comp_add, hf, hf, hf, map_add,
+          Preadditive.add_comp]
+      map_smul' r φ := by
+        rw [← cancel_epi (πE.f n), Linear.comp_smul, hf, hf, map_smul, Linear.smul_comp,
+          RingHom.id_apply] }
+  capChain_comp_d p q n h φ := by
+    dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+    rw [← cancel_epi (πE.f (n + 1)), reassoc_of% (hf p (q + 1) (n + 1) (by omega) φ), πB.comm,
+      ← Category.assoc, P.capChain_comp_d p q n h φ]
+    simp only [Preadditive.comp_zsmul, Preadditive.zsmul_comp, Preadditive.comp_sub,
+      Preadditive.sub_comp, Category.assoc, πE.comm_assoc, hf]
+
+/-- The descended cap product of `φ` is the map `f φ` through which the cap product with `φ`
+factors. -/
+@[simp]
+lemma descend_capChain (P : CapProduct k K E B) (πE : E ⟶ E') [∀ n, Epi (πE.f n)] (πB : B ⟶ B')
+    (f : ∀ (p q n : ℕ) (_ : p + q = n), K.X p → (E'.X n ⟶ B'.X q))
+    (hf : ∀ (p q n : ℕ) (h : p + q = n) (φ : K.X p),
+      πE.f n ≫ f p q n h φ = P.capChain p q n h φ ≫ πB.f q)
+    (p q n : ℕ) (h : p + q = n) (φ : K.X p) :
+    (P.descend πE πB f hf).capChain p q n h φ = f p q n h φ :=
+  (rfl)
+
+end Descend
 
 end CapProduct
 
@@ -303,6 +352,23 @@ lemma cap_homologyMap_comp_homologyMap (p q n : ℕ) (h : p + q = n) (α : K.hom
     Category.assoc, P.capCycles_i, cyclesMap_i_assoc, hφ, hf]
 
 end Projection
+
+section Descend
+
+variable {E' B' : ChainComplex C ℕ} (πE : E ⟶ E') [∀ n, Epi (πE.f n)] (πB : B ⟶ B')
+  (f : ∀ (p q n : ℕ) (_ : p + q = n), K.X p → (E'.X n ⟶ B'.X q))
+  (hf : ∀ (p q n : ℕ) (h : p + q = n) (φ : K.X p),
+    πE.f n ≫ f p q n h φ = P.capChain p q n h φ ≫ πB.f q)
+
+/-- **The descended cap product on (co)homology**: `πE_* x ⌢ α = πB_* (x ⌢ α)`, where the left
+cap product is the one descended along `πE` (`TauCeti.CapProduct.descend`). -/
+lemma homologyMap_comp_descend_cap (p q n : ℕ) (h : p + q = n) (α : K.homology p) :
+    homologyMap πE n ≫ (P.descend πE πB f hf).cap p q n h α =
+      P.cap p q n h α ≫ homologyMap πB q := by
+  simpa using P.cap_naturality (P.descend πE πB f hf) (𝟙 K) πE πB
+    (fun p q n h φ ↦ by simpa using hf p q n h φ) p q n h α
+
+end Descend
 
 end CapProduct
 

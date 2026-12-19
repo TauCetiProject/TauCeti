@@ -80,7 +80,7 @@ variable {D} {K : Type v} [Field K] [Infinite K]
   (D.isStandard_conj_weylElement i K).rootParamHom_eq_of_map_rootSubgroupPoints fun u => by
     simp [D.weylElement_conj_rootSubgroupPoints]
 
-private theorem IsStandard.conj_weylElement_invariants [RootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
+private theorem IsStandard.conj_weylElement_invariants [IsRootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
     Units.map (Int.castRingHom K).toMonoidHom
         (t.chevalleyWeylSign ht (t.simpleIndex ht i) γ) =
       (D.isStandard_conj_weylElement i K).rootUnit γ ∧
@@ -92,14 +92,14 @@ private theorem IsStandard.conj_weylElement_invariants [RootableBy Kˣ ℕ] (γ 
     (g := RingHom.id K) fun u => by simp [D.weylElement_conj_rootSubgroupPoints]).2
 
 /-- The scaling unit of simple Weyl conjugation on the `γ`-root subgroup is the Weyl sign. -/
-@[simp] theorem IsStandard.rootUnit_conj_weylElement [RootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
+@[simp] theorem IsStandard.rootUnit_conj_weylElement [IsRootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
     (D.isStandard_conj_weylElement i K).rootUnit γ =
       Units.map (Int.castRingHom K).toMonoidHom
         (t.chevalleyWeylSign ht (t.simpleIndex ht i) γ) :=
   (IsStandard.conj_weylElement_invariants i γ).1.symm
 
 /-- The field endomorphism of simple Weyl conjugation is `RingHom.id K`. -/
-@[simp] theorem IsStandard.fieldEnd_conj_weylElement [RootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
+@[simp] theorem IsStandard.fieldEnd_conj_weylElement [IsRootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
     (D.isStandard_conj_weylElement i K).fieldEnd γ = RingHom.id K :=
   (IsStandard.conj_weylElement_invariants i γ).2.symm
 
@@ -223,7 +223,7 @@ variable {D} {K : Type v} [Field K] [Infinite K] [ExpChar K p] [PerfectRing K p]
     IsStandard.rootParamHom_conj_weylElement, IsStandard.rootParamHom_frobenius]
 
 /-- The scaling unit of `D.weylFrobenius i p k K` on the `γ`-root subgroup is the Weyl sign. -/
-@[simp] theorem IsStandard.rootUnit_weylFrobenius [RootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
+@[simp] theorem IsStandard.rootUnit_weylFrobenius [IsRootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
     (D.isStandard_weylFrobenius i p k K).rootUnit γ =
       Units.map (Int.castRingHom K).toMonoidHom
         (t.chevalleyWeylSign ht (t.simpleIndex ht i) γ) := by
@@ -234,7 +234,7 @@ variable {D} {K : Type v} [Field K] [Infinite K] [ExpChar K p] [PerfectRing K p]
     IsStandard.rootUnit_conj_weylElement, IsStandard.rootUnit_frobenius, map_one, mul_one]
 
 /-- The field endomorphism of `D.weylFrobenius i p k K` is `iterateFrobenius K p k`. -/
-@[simp] theorem IsStandard.fieldEnd_weylFrobenius [RootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
+@[simp] theorem IsStandard.fieldEnd_weylFrobenius [IsRootableBy Kˣ ℕ] (γ : Fin t.numRoots) :
     (D.isStandard_weylFrobenius i p k K).fieldEnd γ = iterateFrobenius K p k := by
   rw [IsStandard.fieldEnd_congr (D.weylFrobenius_def i p k K) _
       ((D.isStandard_conj_weylElement i K).comp (D.isStandard_frobenius p k)),

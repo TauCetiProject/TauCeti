@@ -69,6 +69,10 @@ For timelike `v`, `w` in one cone this defines their hyperbolic angle `φ ≥ 0`
 * `LinearMap.BilinForm.IsLorentzian.apply_mul_apply_le_sq`: the reverse Cauchy–Schwarz
   inequality `b v v * b w w ≤ (b v w) ^ 2` for `b v v ≤ 0`, with its equality case
   `LinearMap.BilinForm.IsLorentzian.apply_mul_apply_eq_sq_iff`.
+* `LinearMap.BilinForm.IsLorentzian.apply_mul_apply_lt_two_mul_sq` and
+  `LinearMap.BilinForm.IsLorentzian.posDef_add_two_smul_linMulLin`: for timelike `v` and `w ≠ 0`,
+  `b v v * b w w < 2 * (b v w) ^ 2`, so `b + 2 • v^♭ ⊗ v^♭` is positive definite when
+  `b v v = -1`.
 * `LinearMap.BilinForm.IsLorentzian.sqrt_mul_sqrt_le_neg_apply` and
   `LinearMap.BilinForm.IsLorentzian.exists_unique_neg_apply_eq_mul_cosh`: the reverse
   Cauchy–Schwarz inequality for Lorentzian lengths, and the hyperbolic angle.
@@ -304,6 +308,27 @@ theorem apply_mul_apply_lt_sq_iff_linearIndependent (hb : b.IsLorentzian)
   rw [LinearIndependent.pair_iff' hv.ne_zero,
     (hb.apply_mul_apply_le_sq (isTimelike_iff.mp hv).le w).lt_iff_ne, ne_eq,
     hb.apply_mul_apply_eq_sq_iff hv, Submodule.mem_span_singleton, not_exists]
+
+/-- For a Lorentzian form, a timelike `v` and `w ≠ 0`, `b v v * b w w < 2 * (b v w) ^ 2`: the
+form `b - (2 / b v v) • v^♭ ⊗ v^♭` is positive definite. -/
+theorem apply_mul_apply_lt_two_mul_sq (hb : b.IsLorentzian) (hv : b.IsTimelike v) (hw : w ≠ 0) :
+    b v v * b w w < 2 * b v w ^ 2 := by
+  rw [isTimelike_iff] at hv
+  rcases eq_or_ne (b v w) 0 with h | h
+  · rw [h]
+    nlinarith [hb.apply_self_pos_of_apply_eq_zero hv h hw]
+  · nlinarith [hb.apply_mul_apply_le_sq hv.le w, sq_pos_of_ne_zero h]
+
+/-- For a Lorentzian form and `b v v = -1`, the form `b + 2 • v^♭ ⊗ v^♭` is positive definite: it
+is the Riemannian metric `h_v` that the unit timelike vector `v` induces. -/
+theorem posDef_add_two_smul_linMulLin (hb : b.IsLorentzian) (hv : b v v = -1) :
+    (b + (2 : ℝ) • linMulLin (b v) (b v)).toQuadraticMap.PosDef := by
+  intro w hw
+  have h := hb.apply_mul_apply_lt_two_mul_sq (isTimelike_iff.mpr (by linarith)) hw
+  simp only [BilinMap.toQuadraticMap_apply, LinearMap.add_apply, LinearMap.smul_apply,
+    linMulLin_apply, smul_eq_mul]
+  rw [hv] at h
+  nlinarith
 
 /-- **Reverse Cauchy–Schwarz inequality for Lorentzian lengths.** For a Lorentzian form, vectors
 `v`, `w` with `b v w ≤ 0` satisfy `√(-b v v) * √(-b w w) ≤ -b v w`. In particular this applies

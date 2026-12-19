@@ -46,6 +46,8 @@ restrict to open subsets and are compared along homeomorphisms.
   open embedding.
 * `TauCeti.isZero_localHomology_iff_of_isOpenEmbedding`: excision along an open embedding
   preserves and reflects vanishing of local homology.
+* `TauCeti.isZero_localHomology_of_isOpenEmbedding_of_isCompact`: vanishing of local homology
+  along compact sets above a degree passes along open embeddings.
 * `TauCeti.isIso_localHomologyMap_singleton_of_isOpenEmbedding_comp`: a map whose composite with
   an open embedding is an open embedding, and which separates the image of a point from the
   other points, induces an isomorphism of local homology at that point.
@@ -145,6 +147,17 @@ theorem isZero_localHomology_iff_of_isOpenEmbedding (hj : IsOpenEmbedding j) {S 
     IsZero (localHomology R S k) ↔ IsZero (localHomology R T k) :=
   have := isIso_localHomologyMap R j hj h hT hTj k
   (asIso (localHomologyMap R j h.subset k)).isZero_iff
+
+/-- **Vanishing of local homology along compact sets passes along open embeddings.** If local
+homology along compact subsets of a Hausdorff space `N` vanishes above degree `n`, and `j : M → N`
+is an open embedding, then local homology along compact subsets of `M` vanishes above degree `n`:
+by excision it is the local homology of `N` along the compact image. -/
+theorem isZero_localHomology_of_isOpenEmbedding_of_isCompact [T2Space N] (hj : IsOpenEmbedding j)
+    {n : ℕ} (h : ∀ K : Set N, IsCompact K → ∀ k, n < k → IsZero (localHomology R K k))
+    {K : Set M} (hK : IsCompact K) {k : ℕ} (hk : n < k) : IsZero (localHomology R K k) :=
+  (isZero_localHomology_iff_of_isOpenEmbedding R j hj (hj.injective.preimage_image K)
+    (hK.image j.continuous).isClosed (image_subset_range j K) k).2
+    (h _ (hK.image j.continuous) k hk)
 
 /-- **Excision at a point along an open embedding.** An open embedding `j` into a `T₁` space
 with `j a = b` induces an isomorphism `Hₖ(M, M ∖ {a}) ≅ Hₖ(N, N ∖ {b})`. -/

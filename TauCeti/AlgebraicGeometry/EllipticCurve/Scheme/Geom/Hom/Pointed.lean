@@ -82,12 +82,6 @@ namespace EllipticCurveGeom
 
 variable {S : Scheme.{u}} {E E' E'' : EllipticCurveGeom S}
 
-private instance (E : EllipticCurveGeom S) : Smooth (Over.mk E.structureMap).hom :=
-  SmoothOfRelativeDimension.smooth 1 E.structureMap
-
-private instance (E : EllipticCurveGeom S) : IsProper (Over.mk E.structureMap).hom :=
-  inferInstanceAs (IsProper E.structureMap)
-
 private instance (E : EllipticCurveGeom S) :
     GeometricallyIntegral (Over.mk E.structureMap).hom :=
   inferInstanceAs (GeometricallyIntegral E.structureMap)

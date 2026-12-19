@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
 import Mathlib.Algebra.CharP.Algebra
@@ -18,7 +19,13 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 through the coercion to multivariate power series. It lets coefficient computations for such
 products use the polynomial API, for example when substituting polynomials into power series.
 `MvPolynomial.constantCoeff_coe` identifies the constant coefficient before and after coercion
-using Mathlib's `MvPolynomial.coeff_coe`.
+using Mathlib's `MvPolynomial.coeff_coe`, and `MvPolynomial.isUnit_coe_prod_X_pow_iff` shows that
+a monomial `∏ X_i ^ e_i` is a unit in `R⟦X_σ⟧` only when all its exponents vanish.
+`MvPolynomial.coe_map` moves a change of coefficients along a ring homomorphism through the
+coercion. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+combination of polynomial variables as a sum of constant multiples of power-series variables, and
+`MvPolynomial.coe_finsupp_single` reads a basis vector `single x p` of polynomial chains
+coordinatewise as the basis vector `Pi.single x p` of functions to power series.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
@@ -30,7 +37,9 @@ records that every coordinate variable `X s` is nonzero over a nontrivial semiri
 `support_zero`, `support_add`, `support_smul_subset`, `support_neg`, and `support_sub` relate the
 support to the additive operations and scalar multiplication, for any additive coefficients and
 any scalar semiring;
-`MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
+`MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient,
+and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
+homomorphism.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
@@ -50,6 +59,26 @@ theorem constantCoeff_coe (p : MvPolynomial σ R) :
     MvPowerSeries.constantCoeff (p : MvPowerSeries σ R) = constantCoeff p := by
   rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe, constantCoeff_eq]
 
+/-- A product of powers of the variables is a unit as a power series exactly when all the exponents
+vanish, that is, when it is `1`. -/
+theorem isUnit_coe_prod_X_pow_iff [Nontrivial R] [Fintype σ] {e : σ → ℕ} :
+    IsUnit ((∏ i, X i ^ e i : MvPolynomial σ R) : MvPowerSeries σ R) ↔ ∀ i, e i = 0 := by
+  refine ⟨fun h i => ?_, fun h => by simp [h]⟩
+  have hc := MvPowerSeries.isUnit_constantCoeff _ h
+  rw [constantCoeff_coe, map_prod] at hc
+  by_contra hi
+  rw [Finset.prod_eq_zero (Finset.mem_univ i) (by rw [map_pow, constantCoeff_X, zero_pow hi])]
+    at hc
+  exact not_isUnit_zero hc
+
+/-- The coercion of polynomials to power series commutes with changing the coefficients along a ring
+homomorphism. -/
+@[simp, norm_cast]
+theorem coe_map {S : Type*} [CommSemiring S] (f : R →+* S) (p : MvPolynomial σ R) :
+    (map f p : MvPowerSeries σ S) = MvPowerSeries.map f (p : MvPowerSeries σ R) := by
+  ext s
+  rw [coeff_coe, coeff_map, MvPowerSeries.coeff_map, coeff_coe]
+
 /-- The coercion of polynomials to power series commutes with products of powers. -/
 @[simp, norm_cast]
 theorem coe_finsuppProd_pow (a : σ → MvPolynomial τ R) (d : σ →₀ ℕ) :
@@ -57,6 +86,21 @@ theorem coe_finsuppProd_pow (a : σ → MvPolynomial τ R) (d : σ →₀ ℕ) :
       d.prod fun s n ↦ (a s : MvPowerSeries τ R) ^ n := by
   simpa only [map_pow, coeToMvPowerSeries.ringHom_apply] using
     map_finsuppProd (coeToMvPowerSeries.ringHom (σ := τ) (R := R)) d (fun s n ↦ a s ^ n)
+
+/-- A finite linear combination of polynomial variables, viewed as a power series. -/
+theorem coe_sum_smul_X {ι : Type*} (s : Finset ι) (c : ι → R) (v : ι → σ) :
+    ((∑ i ∈ s, c i • X (v i) : MvPolynomial σ R) : MvPowerSeries σ R) =
+      ∑ i ∈ s, MvPowerSeries.C (c i) * MvPowerSeries.X (v i) := by
+  rw [← coeToMvPowerSeries.ringHom_apply, map_sum]
+  simp only [coeToMvPowerSeries.ringHom_apply, coe_smul, coe_X, MvPowerSeries.smul_eq_C_mul]
+
+/-- The finitely supported function `single x p`, read coordinatewise as power series, is the
+function `Pi.single x p` with its value read as a power series. -/
+theorem coe_finsupp_single {ι : Type*} [DecidableEq ι] (x : ι) (p : MvPolynomial σ R) :
+    (fun y => ((Finsupp.single x p y : MvPolynomial σ R) : MvPowerSeries σ R)) =
+      Pi.single x (p : MvPowerSeries σ R) := by
+  funext y
+  rw [Finsupp.apply_single' _ coe_zero, Finsupp.coe_single]
 
 end MvPolynomial
 
@@ -152,5 +196,25 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+section ConstantCoeff
+
+variable (A : Type*) {σ S : Type*} [CommSemiring A] [Semiring S] [Algebra A S]
+
+/-- The constant coefficient `MvPowerSeries σ S → S`, that is, evaluation at `0`, as a
+homomorphism of `A`-algebras. -/
+noncomputable def constantCoeffAlgHom : MvPowerSeries σ S →ₐ[A] S where
+  toRingHom := constantCoeff
+  commutes' r := by rw [RingHom.toFun_eq_coe, algebraMap_apply, constantCoeff_C]
+
+variable {A}
+
+/-- `MvPowerSeries.constantCoeffAlgHom A` evaluates to the constant coefficient. -/
+@[simp]
+theorem constantCoeffAlgHom_apply (f : MvPowerSeries σ S) :
+    constantCoeffAlgHom A f = constantCoeff f :=
+  (rfl)
+
+end ConstantCoeff
 
 end MvPowerSeries

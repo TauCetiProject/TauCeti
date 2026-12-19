@@ -407,6 +407,16 @@ theorem eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace (χ : ZMod p
         (lensSpace p q r).maslovIndex χ x y E = 0 → E = 0 :=
   fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz
 
+/-- In the genus-one diagram of `L(p, q)`, for any region Euler characteristics `χ`, every
+nonnegative domain of nonpositive Maslov index between two generators avoiding the basepoint is
+zero. This is `TauCeti.HeegaardRegionSystem.eq_zero_of_isDomainBetween_lensSpace` in the form taken
+by the twisted hat complex after adding several basepoints. -/
+theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_lensSpace (χ : ZMod p → ℤ) :
+    ∀ x y E, (lensSpace p q r).IsDomainBetween x y E →
+      (∀ z, E ((lensSpace p q r).basepoint z) = 0) → 0 ≤ E →
+        (lensSpace p q r).maslovIndex χ x y E ≤ 0 → E = 0 :=
+  fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz
+
 /-- The lens space diagram is weakly admissible. -/
 theorem weaklyAdmissible_lensSpace : (lensSpace p q r).WeaklyAdmissible :=
   weaklyAdmissible_iff.mpr fun P hP _ => by simpa using hP
