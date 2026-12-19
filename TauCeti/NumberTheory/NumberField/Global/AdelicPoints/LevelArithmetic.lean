@@ -64,6 +64,8 @@ public section
 
 open IsDedekindDomain
 
+open scoped Pointwise
+
 namespace TauCeti.AdelicPoints
 
 variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
@@ -74,14 +76,15 @@ finite adelic point `x`: the rational points whose diagonal image in `G(𝔸_{K,
 conjugate `x U x⁻¹`. -/
 noncomputable def levelArithmetic (x : FiniteAdelicPoints R K H)
     (U : Subgroup (FiniteAdelicPoints R K H)) : Subgroup (WithConv (H →ₐ[K] K)) :=
-  (U.map (MulAut.conj x).toMonoidHom).comap (finiteDiagonal R K H)
+  (U.map (MulAut.conj x : FiniteAdelicPoints R K H →* FiniteAdelicPoints R K H)).comap
+    (finiteDiagonal R K H)
 
 /-- A rational point `γ` lies in `Γ_{x,U}` exactly when `x⁻¹ γ x ∈ U`. -/
 @[simp]
 theorem mem_levelArithmetic_iff {x : FiniteAdelicPoints R K H}
     {U : Subgroup (FiniteAdelicPoints R K H)} {γ : WithConv (H →ₐ[K] K)} :
     γ ∈ levelArithmetic x U ↔ x⁻¹ * finiteDiagonal R K H γ * x ∈ U := by
-  rw [levelArithmetic, Subgroup.mem_comap, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
+  simp [levelArithmetic, Subgroup.map_equiv_eq_comap_symm]
 
 /-- At `x = 1`, `Γ_{1,U}` is the preimage of `U` under the rational diagonal. -/
 theorem levelArithmetic_one (U : Subgroup (FiniteAdelicPoints R K H)) :
@@ -128,9 +131,7 @@ theorem levelArithmetic_finiteDiagonal_mul (γ : WithConv (H →ₐ[K] K))
       (levelArithmetic x U).map
         (MulAut.conj γ : WithConv (H →ₐ[K] K) →* WithConv (H →ₐ[K] K)) := by
   ext δ
-  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
-    mem_levelArithmetic_iff, mem_levelArithmetic_iff, map_mul, map_mul, map_inv]
-  group
+  simp [Subgroup.map_equiv_eq_comap_symm, mul_assoc]
 
 /-- **Conjugating the level.** `Γ_{x, yUy⁻¹} = Γ_{xy,U}`. -/
 @[simp]
@@ -140,9 +141,7 @@ theorem levelArithmetic_map_conj (x y : FiniteAdelicPoints R K H)
         (U.map (MulAut.conj y : FiniteAdelicPoints R K H →* FiniteAdelicPoints R K H)) =
       levelArithmetic (x * y) U := by
   ext γ
-  rw [← MulEquiv.toMonoidHom_eq_coe, mem_levelArithmetic_iff, mem_levelArithmetic_iff,
-    Subgroup.mem_map_equiv, MulAut.conj_symm_apply, mul_inv_rev]
-  group
+  simp [Subgroup.map_equiv_eq_comap_symm, mul_assoc]
 
 /-- **Finite index between levels.** If `U'` is open and `U` is compact, then `Γ_{x,U'}` meets
 `Γ_{x,U}` in a subgroup of finite index in `Γ_{x,U}`. No containment `U' ≤ U` is assumed. -/
@@ -150,9 +149,12 @@ theorem relIndex_levelArithmetic_ne_zero (x : FiniteAdelicPoints R K H)
     {U U' : Subgroup (FiniteAdelicPoints R K H)}
     (hU' : IsOpen (U' : Set (FiniteAdelicPoints R K H)))
     (hU : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
-    (levelArithmetic x U').relIndex (levelArithmetic x U) ≠ 0 :=
-  Subgroup.relIndex_comap_ne_zero _ <| Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact
-    ((Subgroup.isOpen_map_conj_iff x).mpr hU') (Subgroup.isCompact_conj_smul x hU)
+    (levelArithmetic x U').relIndex (levelArithmetic x U) ≠ 0 := by
+  -- The conjugate `x U x⁻¹` is compact, as the pointwise conjugate `MulAut.conj x • U`.
+  have hconj : MulAut.conj x • U = U.map (MulAut.conj x : _ →* _) := by
+    ext; simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Subgroup.map_equiv_eq_comap_symm]
+  exact Subgroup.relIndex_comap_ne_zero _ <| Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact
+    ((Subgroup.isOpen_map_conj_iff x).mpr hU') (hconj ▸ Subgroup.isCompact_conj_smul x hU)
 
 /-- **Commensurability of arithmetic groups of levels.** For compact open levels `U, U'` and any
 finite adelic points `x, x'`, the groups `Γ_{x,U}` and `Γ_{x',U'}` are commensurable. -/
@@ -162,10 +164,15 @@ theorem commensurable_levelArithmetic (x x' : FiniteAdelicPoints R K H)
     (hUo : IsOpen (U : Set (FiniteAdelicPoints R K H)))
     (hU'c : IsCompact (U' : Set (FiniteAdelicPoints R K H)))
     (hU'o : IsOpen (U' : Set (FiniteAdelicPoints R K H))) :
-    (levelArithmetic x U).Commensurable (levelArithmetic x' U') :=
-  -- The conjugates `x U x⁻¹` and `x' U' x'⁻¹` are compact open, hence commensurable.
-  (Subgroup.Commensurable.of_isCompact_of_isOpen (Subgroup.isCompact_conj_smul x hUc)
-    ((Subgroup.isOpen_map_conj_iff x).mpr hUo) (Subgroup.isCompact_conj_smul x' hU'c)
+    (levelArithmetic x U).Commensurable (levelArithmetic x' U') := by
+  -- The conjugates `x U x⁻¹` and `x' U' x'⁻¹` are compact open, hence commensurable. They are
+  -- compact as the pointwise conjugates `MulAut.conj y • V`.
+  have hconj (y : FiniteAdelicPoints R K H) (V : Subgroup (FiniteAdelicPoints R K H)) :
+      MulAut.conj y • V = V.map (MulAut.conj y : _ →* _) := by
+    ext; simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Subgroup.map_equiv_eq_comap_symm]
+  exact (Subgroup.Commensurable.of_isCompact_of_isOpen
+    (hconj x U ▸ Subgroup.isCompact_conj_smul x hUc) ((Subgroup.isOpen_map_conj_iff x).mpr hUo)
+    (hconj x' U' ▸ Subgroup.isCompact_conj_smul x' hU'c)
     ((Subgroup.isOpen_map_conj_iff x').mpr hU'o)).comap _
 
 end TauCeti.AdelicPoints
