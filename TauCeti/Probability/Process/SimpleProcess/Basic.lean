@@ -347,13 +347,6 @@ abbrev integralEval (V : SimpleProcess (E →L[ℝ] F) 𝓕) (X : ι → Ω → 
 @[inherit_doc]
 scoped notation:25 V " ●L " X => integralEval V X
 
-/-- The elementary integral of an operator-valued simple process is the finite sum, over the
-intervals `(s, t']` of `V`, of the heights applied to the increments of `X` over `(s ∧ t, t' ∧ t]`.
--/
-theorem integralEval_apply (V : SimpleProcess (E →L[ℝ] F) 𝓕) (X : ι → Ω → E) (t : ι) (ω : Ω) :
-    (V ●L X) t ω = ∑ p ∈ V.value.support, V.value p ω (X (min p.2 t) ω - X (min p.1 t) ω) :=
-  (rfl)
-
 variable {B : E →L[ℝ] F →L[ℝ] G}
 
 /-- The elementary integral is the finite sum, over the intervals `(s, t']` of `V`, of the
@@ -362,6 +355,13 @@ theorem integral_apply (V : SimpleProcess E 𝓕) (X : ι → Ω → F) (t : ι)
     (V ●[B] X) t ω =
       ∑ p ∈ V.value.support, B (V.value p ω) (X (min p.2 t) ω - X (min p.1 t) ω) :=
   (rfl)
+
+/-- The elementary integral of an operator-valued simple process is the finite sum, over the
+intervals `(s, t']` of `V`, of the heights applied to the increments of `X` over `(s ∧ t, t' ∧ t]`.
+-/
+theorem integralEval_apply (V : SimpleProcess (E →L[ℝ] F) 𝓕) (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    (V ●L X) t ω = ∑ p ∈ V.value.support, V.value p ω (X (min p.2 t) ω - X (min p.1 t) ω) := by
+  simp only [integralEval, integral_apply, ContinuousLinearMap.id_apply]
 
 /-- The elementary integral vanishes at `⊥`. -/
 @[simp]
@@ -546,6 +546,23 @@ section Nat
 
 variable {𝓕 : Filtration ℕ mΩ}
 
+omit [NormedSpace ℝ E] in
+/-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
+elsewhere. This specialises `Finsupp.finsetSum_single_apply_of_injOn` and
+`Finsupp.finsetSum_single_apply_of_forall_ne` to the intervals `(k, k + 1]`. -/
+private theorem sum_range_single_succ_apply (W : ℕ → Ω → E) (n : ℕ) (p : ℕ × ℕ) :
+    (∑ k ∈ Finset.range n, Finsupp.single (k, k + 1) (W (k + 1))) p =
+      if p.1 < n ∧ p.2 = p.1 + 1 then W (p.1 + 1) else 0 := by
+  obtain ⟨i, j⟩ := p
+  dsimp only
+  split_ifs with h
+  · obtain ⟨hi, rfl⟩ := h
+    exact Finsupp.finsetSum_single_apply_of_injOn (fun _ _ _ _ e ↦ (Prod.mk.inj e).1) _
+      (Finset.mem_range.2 hi)
+  · refine Finsupp.finsetSum_single_apply_of_forall_ne _ fun k hk e ↦ h ?_
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
+    exact ⟨Finset.mem_range.1 hk, rfl⟩
+
 /-- On `ℕ`, the simple process with value `W 0` at `0` and height `W (k + 1)` on `(k, k + 1]`
 for `k < n`, for heights `W (k + 1)` known at time `k` and bounded uniformly. -/
 def ofNat (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
@@ -560,24 +577,16 @@ def ofNat (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 
     exact k.le_succ
   stronglyMeasurable_valueBot := hW0
   stronglyMeasurable_value' p _ := by
-    by_cases hp : ∃ k < n, (k, k + 1) = p
-    · obtain ⟨k, hk, rfl⟩ := hp
-      rw [Finsupp.finsetSum_single_apply_of_injOn (fun _ _ _ _ e ↦ (Prod.mk.inj e).1) _
-        (Finset.mem_range.2 hk)]
-      exact hW k hk
-    · rw [Finsupp.finsetSum_single_apply_of_forall_ne _ fun k hk e ↦
-        hp ⟨k, Finset.mem_range.1 hk, e⟩]
-      exact stronglyMeasurable_zero
+    rw [sum_range_single_succ_apply]
+    split_ifs with hp
+    · exact hW p.1 hp.1
+    · exact stronglyMeasurable_zero
   bounded_valueBot := ⟨C, hC 0 n.zero_le⟩
   bounded_value := ⟨max 0 C, fun p _ ω ↦ by
-    by_cases hp : ∃ k < n, (k, k + 1) = p
-    · obtain ⟨k, hk, rfl⟩ := hp
-      rw [Finsupp.finsetSum_single_apply_of_injOn (fun _ _ _ _ e ↦ (Prod.mk.inj e).1) _
-        (Finset.mem_range.2 hk)]
-      exact (hC (k + 1) hk ω).trans (le_max_right _ _)
-    · rw [Finsupp.finsetSum_single_apply_of_forall_ne _ fun k hk e ↦
-        hp ⟨k, Finset.mem_range.1 hk, e⟩]
-      simp⟩
+    rw [sum_range_single_succ_apply]
+    split_ifs with hp
+    · exact (hC (p.1 + 1) hp.1 ω).trans (le_max_right _ _)
+    · simp⟩
 
 variable (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
   (hW : ∀ k < n, StronglyMeasurable[𝓕 k] (W (k + 1))) {C : ℝ}
