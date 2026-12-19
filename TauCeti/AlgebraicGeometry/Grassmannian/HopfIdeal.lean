@@ -168,14 +168,6 @@ instance locallyOfFinitePresentation_schemeHopfIdealLocus_subschemeι [Module.Fi
   exact locallyOfFinitePresentation_schemeIdealLocus_subschemeι (R := R) (M := H) (k := k)
     (fun N ↦ N.hopfIdealLocus) hopfIdealLocus_map fun N ↦ hopfIdealLocus_fg N
 
-/-- The scheme parametrising Hopf ideals with locally free rank-`k` quotient is of finite
-presentation over `Spec R` when the Hopf algebra is finitely presented as an `R`-module.
-Quasi-compactness and quasi-separatedness follow from its properness. -/
-instance locallyOfFinitePresentation_subschemeι_schemeHopfIdealLocus_toSpec
-    [Module.FinitePresentation R H] :
-    LocallyOfFinitePresentation ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) :=
-  inferInstance
-
 /-- **Transport of the closed subscheme of Hopf ideals along a linear equivalence.** For an
 `R`-module `M` and a linear equivalence `e : M ≃ₗ[R] H`, the inverse image of the closed subscheme
 of Hopf ideals of `G(k, H)` along the isomorphism `G(k, M) ≅ G(k, H)` induced by `e` is the closed

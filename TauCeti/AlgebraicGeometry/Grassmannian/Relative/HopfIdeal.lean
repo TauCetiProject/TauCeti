@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.PullbackSections
 public import TauCeti.Algebra.Bialgebra.BaseChange
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.Cover.Open
 
 /-!
 # The closed subscheme of Hopf ideals in the relative Grassmannian
@@ -44,7 +43,7 @@ For `E` of finite type the closed subscheme is proper over `X`, as a closed subs
 relative Grassmannian, which is proper
 (`AlgebraicGeometry.Scheme.Modules.isProper_grassmannianToBase`); instance inference finds this.
 If `E` is of finite presentation, the Hopf-ideal locus is of finite presentation over `X`
-(`AlgebraicGeometry.Scheme.Modules.locallyOfFinitePresentation_grassmannianHopfIdealLocus_toBase`).
+(`AlgebraicGeometry.Scheme.Modules.locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase`).
 
 ## Main definitions
 
@@ -229,33 +228,19 @@ omit [E.IsQuasicoherent] in
 /-- The relative Hopf-ideal locus of a finitely presented sheaf is of finite
 presentation over the base. Together with its properness, this gives the finiteness properties
 of the scheme parametrising finite locally free Hopf quotients. -/
-instance locallyOfFinitePresentation_grassmannianHopfIdealLocus_toBase
+instance locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBase
     [E.IsFinitePresentation] :
-    letI := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation E
+    let := isQuasicoherent_of_isFinitePresentation E
     LocallyOfFinitePresentation
       ((grassmannianHopfIdealLocus E k H e φ hφ).subschemeι ≫ grassmannianToBase E k) := by
-  let := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation E
-  have := HasRingHomProperty.instIsZariskiLocalAtTarget (P := @LocallyOfFinitePresentation)
-  refine X.directedAffineCover.of_forall_isPullback @LocallyOfFinitePresentation
-    fun (U : X.affineOpens) ↦ ?_
+  -- Choose the derived instance so this result does not retain the ambient quasicoherence.
+  let := isQuasicoherent_of_isFinitePresentation E
+  refine locallyOfFinitePresentation_subschemeι_grassmannianIdealLocus_toBase E _
+    (fun U ↦ hopfPointIdeal_map E k H e U) (hopfPointIdeal_restrict E k H e φ hφ) ?_
+  intro U A _ _ N
   have := E.finitePresentation_sections_of_isAffineOpen U.val U.property
-  have : Module.FinitePresentation Γ(X, U.val) (H U) :=
-    @Module.FinitePresentation.of_equiv _ _ _ _ _ _ _ _ (e U) inferInstance
-  let p := (schemeHopfIdealLocus Γ(X, U.val) (H U) k).subschemeι ≫ toSpec Γ(X, U.val) (H U) k
-  have : LocallyOfFinitePresentation p :=
-    Module.Grassmannian.locallyOfFinitePresentation_subschemeι_schemeHopfIdealLocus_toSpec
-  have h := isPullback_grassmannianHopfIdealLocus_fromSpec E k H e φ hφ U
-  let a := subschemeMap (schemeHopfIdealLocus Γ(X, U.val) (H U) k)
-    (grassmannianHopfIdealLocus E k H e φ hφ)
-    ((schemeIsoOfLinearEquiv k (e U)).inv ≫ grassmannianι E k U)
-    (le_map_iff_comap_le.2
-      (comap_schemeIsoOfLinearEquiv_inv_grassmannianι_grassmannianHopfIdealLocus
-        E k H e φ hφ U).le)
-  refine ⟨_, a, p ≫ U.property.isoSpec.inv, ?_, ?_⟩
-  · refine h.of_iso (Iso.refl _) (Iso.refl _) U.property.isoSpec.symm (Iso.refl _)
-      (by simp [a]) (by simp [p]) (by simp) ?_
-    exact U.property.isoSpec_inv_ι.symm
-  · exact locallyOfFinitePresentation_comp p U.property.isoSpec.inv
+  have : Module.Finite Γ(X, U.val) (H U) := Module.Finite.equiv (e U)
+  exact hopfIdealLocus_fg (((e U).baseChange Γ(X, U.val) A _ _).grassmannianCongr N)
 
 end AlgebraicGeometry.Scheme.Modules
 

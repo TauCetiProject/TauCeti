@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
 public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 
+import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
@@ -30,7 +31,9 @@ Whenever the formation of `I N` commutes with base change, `I (map f N) = (I N).
 glues these ideals into the ideal sheaf of a closed subscheme of `G(k, M)`
 (`Module.Grassmannian.schemeIdealLocus`) and proves that it represents the points `N` with
 `I N = ⊥`. If each `I N` is finitely generated, its closed inclusion is of finite presentation
-(`Module.Grassmannian.locallyOfFinitePresentation_schemeIdealLocus_subschemeι`).
+(`Module.Grassmannian.locallyOfFinitePresentation_schemeIdealLocus_subschemeι`). If `M` is
+finitely presented, the locus is locally of finite presentation over `Spec R`
+(`Module.Grassmannian.locallyOfFinitePresentation_subschemeι_schemeIdealLocus_toSpec`).
 
 Over an affine open `U` of `G(k, M)`, the inclusion `Spec Γ(G(k, M), U) ⟶ G(k, M)` classifies a
 point of the Grassmannian over `Γ(G(k, M), U)`, and the ideal of the closed subscheme over `U` is
@@ -153,6 +156,16 @@ theorem locallyOfFinitePresentation_schemeIdealLocus_subschemeι
     LocallyOfFinitePresentation (schemeIdealLocus I hI).subschemeι :=
   (toSpec R M k).locallyOfFinitePresentation_idealSheafOfAffinePoints_subschemeι
     (schemePointIdeal I) (schemePointIdeal_map I hI) (fun _ ↦ hfg _)
+
+/-- Finitely generated point ideals in the Grassmannian of a finitely presented module
+cut out a scheme locally of finite presentation over the coefficient ring. -/
+theorem locallyOfFinitePresentation_subschemeι_schemeIdealLocus_toSpec
+    [Module.FinitePresentation R M]
+    (hfg : ∀ {A : Type u} [CommRing A] [Algebra R A]
+      (N : G(k, A ⊗[R] M; A)), (I N).FG) :
+    LocallyOfFinitePresentation ((schemeIdealLocus I hI).subschemeι ≫ toSpec R M k) := by
+  have := locallyOfFinitePresentation_schemeIdealLocus_subschemeι I hI hfg
+  infer_instance
 
 /-- **The inverse image of the closed subscheme along a point.** For an `R`-algebra `A` and a point
 `N` of `G(k, A ⊗[R] M; A)`, the inverse image of `schemeIdealLocus I hI` along the morphism
