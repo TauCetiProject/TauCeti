@@ -5,26 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Comap
+public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 
 /-!
-# Holomorphic maps through a local homeomorphism
+# Differentiable maps through a local homeomorphism
 
-Charts pulled back along a local homeomorphism `p : M → B` identify the complex structure of `M`
-with that of `B`. A map into `M` is holomorphic exactly when it is continuous and its composite
-with `p` is holomorphic; the same cancellation property holds for covering maps at the level of
-holomorphic lifts. The results are stated for arbitrary models over a normed field, so they apply
-to real, complex and other analytic structures.
+Charts pulled back along a local homeomorphism `p : M → B` identify the differentiable structure
+of `M` with that of `B`. A map into `M` is differentiable for the pulled-back charts exactly when
+it is continuous and its composite with `p` is differentiable; the same cancellation property
+holds for covering maps at the level of differentiable lifts. The results are stated for arbitrary
+models over a normed field; in the complex case `MDifferentiable` is holomorphy. They therefore
+apply to real, complex and other analytic structures.
 
 ## Main results
 
 * `IsLocalHomeomorph.mdifferentiableAt_chartedSpaceComap_iff`: pointwise differentiability
   cancellation for maps into the source of a local homeomorphism.
 * `IsLocalHomeomorph.mdifferentiable_chartedSpaceComap_iff`: global form.
-* `IsCoveringMap.existsUnique_mdifferentiable_lifts`: a holomorphic map from a simply connected
-  complex manifold lifts holomorphically through any covering map.
+* `IsCoveringMap.existsUnique_mdifferentiable_lifts`: a differentiable map from a simply
+  connected, locally path-connected charted space lifts differentiably through any covering map.
 -/
 
 public section
@@ -42,8 +43,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {M B : Type*} [TopologicalSpace M] [TopologicalSpace B] [ChartedSpace H B]
   {p : M → B} (hp : IsLocalHomeomorph p)
 
-/-- A map into the source of a local homeomorphism is holomorphic at a point for the pulled-back
-charts exactly when it is continuous there and its composite with the projection is holomorphic. -/
+/-- A map into the source of a local homeomorphism is differentiable at a point for the
+pulled-back charts (holomorphic for complex models) exactly when it is continuous there and its
+composite with the projection is differentiable. -/
 theorem mdifferentiableAt_chartedSpaceComap_iff
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
     {f : N → M} {a : N} :
@@ -54,8 +56,9 @@ theorem mdifferentiableAt_chartedSpaceComap_iff
     hp.isLocalDiffeomorph_chartedSpaceComap (n := ∞)
   exact (hloc (f a)).isDiffImmersionAt (by simp) |>.mdifferentiableAt_iff_comp
 
-/-- A map into the source of a local homeomorphism is holomorphic for the pulled-back charts
-exactly when it is continuous and its composite with the projection is holomorphic. -/
+/-- A map into the source of a local homeomorphism is differentiable for the pulled-back charts
+(holomorphic for complex models) exactly when it is continuous and its composite with the
+projection is differentiable. -/
 theorem mdifferentiable_chartedSpaceComap_iff
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {f : N → M} :
     letI := hp.chartedSpaceComap (H := H)
@@ -82,8 +85,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [TopologicalSpace N] [ChartedSpace H' N]
   {p : M → B}
 
-/-- A holomorphic map from a simply connected space into the base of a covering map lifts uniquely
-to a holomorphic map into the total space with the pulled-back charts. -/
+/-- A differentiable map from a simply connected, locally path-connected charted space into the
+base of a covering map lifts uniquely to a differentiable map into the total space with the
+pulled-back charts (holomorphically when the models are complex). -/
 theorem existsUnique_mdifferentiable_lifts
     (hp : IsCoveringMap p) [SimplyConnectedSpace N] [LocallyPathConnectedSpace N]
     {f : N → B} (hf : MDifferentiable I' I f) (a₀ : N) (e₀ : M) (he : p e₀ = f a₀) :

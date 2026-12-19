@@ -9,8 +9,8 @@ public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Existence
-public import TauCeti.Geometry.Manifold.Instances.Comap
-public import TauCeti.Geometry.Manifold.Instances.ComapMDifferentiable
+public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
+public import TauCeti.Geometry.Manifold.Instances.Comap.MDifferentiable
 public import TauCeti.AlgebraicTopology.UniversalCover.Countable
 public import TauCeti.Geometry.Manifold.Topology
 import Mathlib.Geometry.Manifold.PartitionOfUnity
@@ -49,11 +49,15 @@ Lie group.
   cover of a space charted over a real normed space carries the pulled-back charts, and the cover
   of a `C^n` manifold modelled on `𝓘(𝕜, E)` is a `C^n` manifold over the same model, for any
   normed field `𝕜` and real normed space `E`. Complex normed spaces are included by restriction of
-  scalars; no complex-specific instance is needed. The holomorphic projection and lifting API below
-  is the complex-specialized part.
+  scalars.
 * `TauCeti.UniversalCover.instChartedSpaceOfLocallyPathConnected`,
   `TauCeti.UniversalCover.instIsManifoldOfLocallyPathConnected`: the topology-hypothesis versions
   for arbitrary models `H`, used when the base topology is supplied directly.
+* `TauCeti.UniversalCover.mdifferentiable_proj`, `mdifferentiableAt_iff`, `mdifferentiable_iff`,
+  `existsUnique_mdifferentiable_lifts`: the projection is differentiable for the pulled-back charts
+  and maps into the cover are differentiable iff continuous with differentiable composite;
+  differentiable maps lift uniquely. These are generic statements for `MDifferentiable` over
+  arbitrary models (holomorphic when the models are complex).
 * `TauCeti.UniversalCover.isLocalDiffeomorph_proj`: the projection is a `C^n` local
   diffeomorphism.
 * `TauCeti.UniversalCover.isInvertible_mfderiv_proj`: the differential of the projection is
@@ -122,7 +126,8 @@ instance instBoundarylessManifold [BoundarylessManifold I X] :
 theorem contMDiff_proj : ContMDiff I I n (proj : UniversalCover x₀ → X) :=
   (isCoveringMap x₀).isLocalHomeomorph.contMDiff_chartedSpaceComap
 
-/-- The covering projection of the universal cover is holomorphic for the pulled-back charts. -/
+/-- The covering projection of the universal cover is differentiable for the pulled-back charts
+(holomorphic for complex models). -/
 theorem mdifferentiable_proj : MDifferentiable I I (proj : UniversalCover x₀ → X) :=
   (isLocalDiffeomorph_proj (I := I) (n := ∞) x₀).mdifferentiable (by simp)
 
@@ -158,20 +163,23 @@ theorem contMDiff_iff :
     ContMDiff I' I n f ↔ Continuous f ∧ ContMDiff I' I n (proj ∘ f) :=
   (isCoveringMap x₀).isLocalHomeomorph.contMDiff_chartedSpaceComap_iff
 
-/-- A map into the universal cover is holomorphic at a point for the pulled-back charts exactly when
-it is continuous there and its composite with the projection is holomorphic. -/
+/-- A map into the universal cover is differentiable at a point for the pulled-back charts
+(holomorphic for complex models) exactly when it is continuous there and its composite with the
+projection is differentiable. -/
 theorem mdifferentiableAt_iff :
     MDifferentiableAt I' I f z ↔ ContinuousAt f z ∧ MDifferentiableAt I' I (proj ∘ f) z :=
   (isCoveringMap x₀).isLocalHomeomorph.mdifferentiableAt_chartedSpaceComap_iff
 
-/-- A map into the universal cover is holomorphic for the pulled-back charts exactly when it is
-continuous and its composite with the projection is holomorphic. -/
+/-- A map into the universal cover is differentiable for the pulled-back charts (holomorphic for
+complex models) exactly when it is continuous and its composite with the projection is
+differentiable. -/
 theorem mdifferentiable_iff :
     MDifferentiable I' I f ↔ Continuous f ∧ MDifferentiable I' I (proj ∘ f) :=
   (isCoveringMap x₀).isLocalHomeomorph.mdifferentiable_chartedSpaceComap_iff
 
-/-- A holomorphic map from a simply connected space lifts uniquely through the universal cover
-after prescribing the lift of one point. -/
+/-- A differentiable map from a simply connected, locally path-connected charted space lifts uniquely
+through the universal cover after prescribing the lift of one point (holomorphically for complex
+models). -/
 theorem existsUnique_mdifferentiable_lifts [SimplyConnectedSpace N]
     [LocallyPathConnectedSpace N] {f : N → X} (hf : MDifferentiable I' I f) (a₀ : N)
     (e₀ : UniversalCover x₀) (he : proj e₀ = f a₀) :
