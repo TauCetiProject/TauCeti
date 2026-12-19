@@ -51,7 +51,7 @@ noncomputable def cartierTransitionUnit (R : Type*) [CommSemiring R] {σ τ : Φ
 
 /-- The underlying monomial of `cartierTransitionUnit`. -/
 @[simp]
-theorem cartierTransitionUnit_val {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
+theorem val_cartierTransitionUnit {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
     ((cartierTransitionUnit R hm hn : affineChartRing R Φ.lattice (σ ⊓ τ).val)) =
@@ -59,7 +59,7 @@ theorem cartierTransitionUnit_val {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m n :
 
 /-- The underlying monomial of the inverse of `cartierTransitionUnit`. -/
 @[simp]
-theorem cartierTransitionUnit_inv_val {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
+theorem val_inv_cartierTransitionUnit {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
     (((cartierTransitionUnit R hm hn)⁻¹ : (affineChartRing R Φ.lattice (σ ⊓ τ).val)ˣ) :
@@ -68,18 +68,19 @@ theorem cartierTransitionUnit_inv_val {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m
 
 /-- Comparing a Cartier frame with itself yields the identity transition unit. -/
 @[simp]
-theorem cartierTransitionUnit_self {σ : Φ.cones} {a : Φ.Ray → ℤ} {m : N →+ ℤ}
-    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) :
-    cartierTransitionUnit R hm hm = 1 := by
+theorem cartierTransitionUnit_self {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m : N →+ ℤ}
+    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
+    (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → m ρ.primitiveGenerator = -a ρ) :
+    cartierTransitionUnit R hm hn = 1 := by
   ext1
-  have h0 : (⟨m - m, sub_mem_dualSemigroup_inf hm hm⟩ :
-      dualSemigroup Φ.lattice (σ ⊓ σ).val) = 0 := by ext x; simp
-  simp only [Units.val_one, cartierTransitionUnit_val]
+  have h0 : (⟨m - m, sub_mem_dualSemigroup_inf hm hn⟩ :
+      dualSemigroup Φ.lattice (σ ⊓ τ).val) = 0 := by ext x; simp
+  simp only [Units.val_one, val_cartierTransitionUnit]
   rw [h0, ← AddMonoidAlgebra.one_def]
 
 /-- Change of coefficient rings carries `cartierTransitionUnit R` to `cartierTransitionUnit S`. -/
 @[simp]
-theorem mapRingHom_cartierTransitionUnit (φ : R →+* S) {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
+theorem unitsMap_mapRingHom_cartierTransitionUnit (φ : R →+* S) {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
     {m n : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
     Units.map (AddMonoidAlgebra.mapRingHom (dualSemigroup Φ.lattice (σ.val ⊓ τ.val)) φ :
@@ -115,14 +116,8 @@ theorem cartierTransitionUnit_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray → �
             (le_inf (hστ.trans inf_le_left) (hτυ.trans inf_le_right)))).toMonoidHom'
         (cartierTransitionUnit R hm hk) := by
   ext1
-  apply AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
-  simp only [Units.val_mul, Units.coe_map, AlgHom.toMonoidHom', MonoidHom.coe_ofClass,
-    AlgHom.coe_toRingHom]
-  rw [mapDomain_val_eq_mapDomainRingHom_subtype, mapDomain_val_eq_mapDomainRingHom_subtype]
-  simp only [map_mul, mapDomain_faceAffineChartRingMap]
-  simp only [AddMonoidAlgebra.mapDomainRingHom_apply, cartierTransitionUnit_val,
-    AddMonoidAlgebra.mapDomain_single, AddSubmonoid.subtype_apply,
-    AddMonoidAlgebra.single_mul_single, mul_one, sub_add_sub_cancel]
+  simp [AlgHom.toMonoidHom']
+  exact congrArg (single · (1 : R)) (Subtype.ext (by simp))
 
 /-- On an overlap cone `δ ≤ σ ⊓ τ`, passing between restricted Cartier frames multiplies by the
 transition unit `χ^{m - n}`. -/
@@ -142,13 +137,8 @@ theorem
         faceAffineChartRingMap R Φ.lattice (Φ.isFaceOf_of_le (σ ⊓ τ).property δ.property hδ)
           (cartierTransitionUnit R hm hn : affineChartRing R Φ.lattice (σ ⊓ τ).val) := by
   apply AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
-  conv_rhs => rw [mapDomain_val_eq_mapDomainRingHom_subtype]
-  simp only [map_mul, mapDomain_faceAffineChartRingMap]
-  simp only [mapDomain_coneDivisorSectionsCartierEquiv_symm, coe_coneDivisorSectionsRestrict,
-    coe_coneDivisorSectionsCartierEquiv, AddMonoidAlgebra.mapDomainRingHom_apply,
-    cartierTransitionUnit_val, AddMonoidAlgebra.mapDomain_single, AddSubmonoid.subtype_apply,
-    mul_assoc,
-    AddMonoidAlgebra.single_mul_single, mul_one, sub_eq_add_neg]
+  conv_rhs => rw [AddMonoidAlgebra.mapDomain_mul (dualSemigroup Φ.lattice δ.val).subtype]
+  simp [mul_assoc, sub_eq_add_neg]
 
 end OverlapAlgebra
 
