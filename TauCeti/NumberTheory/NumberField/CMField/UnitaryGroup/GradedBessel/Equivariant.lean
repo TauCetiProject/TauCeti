@@ -204,14 +204,6 @@ theorem continuous_besselUnipotentChar [TopologicalSpace M] [ContinuousMul M]
 
 /-! ### Equivariant functions -/
 
-/-- For `N ≠ 0` and `r ∈ R(𝔸)`, `r σ(p(r))⁻¹` lies in the unipotent subgroup `U`. -/
-theorem mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent (hN : N ≠ 0)
-    (r : V.besselGroup Y) :
-    (r : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹ ∈
-      V.besselUnipotent Y :=
-  (V.mem_besselUnipotent_iff Y).2 <|
-    V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r
-
 /-- A function `W` on the adelic Bessel group `R(𝔸)` is **equivariant** for the character `ψ` if it
 is continuous, left invariant under the rational points `R(E)`, and transforms by the unipotent
 character: `W(u r) = ψ_U(u) W(r)` for `u ∈ U^{≥2}`. -/
@@ -263,7 +255,8 @@ theorem IsBesselEquivariant.eq_besselSourceFn [TopologicalSpace M] (hm : Odd m) 
     (hWF : ∀ a, W ⟨V.besselLeviSection Y a, V.besselLeviSection_mem_besselGroup Y a⟩ = F a) :
     W = V.besselSourceFn Y ψ F := by
   funext r
-  have hn := V.mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent Y hN r
+  have hn := (V.mem_besselUnipotent_iff Y).2
+    (V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r)
   have hr : r = ⟨_, V.besselUnipotent_le_besselGroup Y hn⟩ *
       ⟨V.besselLeviSection Y (V.besselLevi Y r),
         V.besselLeviSection_mem_besselGroup Y (V.besselLevi Y r)⟩ :=
@@ -280,7 +273,11 @@ theorem isBesselEquivariant_besselSourceFn [TopologicalSpace M] [ContinuousMul M
     V.IsBesselEquivariant Y ψ (V.besselSourceFn Y ψ F) := by
   have hU : V.besselUnipotent Y ≤ V.besselUnipotentFiltration Y 2 :=
     (V.besselUnipotentFiltration_two Y hm).ge
-  have hn := V.mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent Y hN
+  have hn (r : V.besselGroup Y) :
+      (r : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹ ∈
+        V.besselUnipotent Y :=
+    (V.mem_besselUnipotent_iff Y).2
+      (V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r)
   refine ⟨?_, fun γ r hγ ↦ ?_, fun u r hu ↦ ?_⟩
   · exact ((V.continuous_besselUnipotentChar Y ψ hψc).comp (continuous_subtypeVal.mul
       ((V.continuous_besselLeviSection Y).comp (V.continuous_besselLevi Y)).inv)).mul
