@@ -160,6 +160,14 @@ private theorem sq_dvd_indexForm_a_and_dvd_b [Fact p.Prime] {J : Ideal A}
   obtain ⟨k, hk⟩ := h2 hw
   exact ⟨⟨k, by rw [hk]; ring⟩, dvd_neg.2 ((dvd_mul_right _ _).sub (h12.mul_left 2))⟩
 
+omit hc in
+/-- An ideal `J` with `[J : p A] = p` contains an element outside `p A`. -/
+private theorem exists_mem_notMem_span [Fact p.Prime] {J : Ideal A}
+    (hrel : (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p) :
+    ∃ u ∈ J, u ∉ Ideal.span {(p : A)} :=
+  not_le_iff_exists_mem_notMem.1 fun h ↦
+    (Fact.out : p.Prime).one_lt.ne' (hrel ▸ AddSubgroup.relIndex_eq_one.2 h)
+
 variable (p) in
 /-- The point of `ℙ¹(𝔽_p)` attached to an ideal `J` with `p A ⊆ J`, `J * J ⊆ p J` and
 `[J : p A] = p`: the class of `(u₁, u₂)` for some `u ∈ J` outside `p A`. -/
@@ -167,21 +175,20 @@ private noncomputable def point [Fact p.Prime]
     (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
       (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p}) :
     ℙ (ZMod p) (Fin 2 → ZMod p) :=
-  have hu : ∃ u ∈ J.val, u ∉ Ideal.span {(p : A)} := not_le_iff_exists_mem_notMem.1 fun h ↦
-    (Fact.out : p.Prime).one_lt.ne' (J.property.2.2 ▸ AddSubgroup.relIndex_eq_one.2 h)
-  Projectivization.mk (ZMod p) _
-    (intCast_comp_ne_zero hc Fact.out J.property.2.1 hu.choose_spec.1 hu.choose_spec.2)
+  Projectivization.mk (ZMod p) _ (intCast_comp_ne_zero hc Fact.out J.property.2.1
+    (exists_mem_notMem_span J.property.2.2).choose_spec.1
+    (exists_mem_notMem_span J.property.2.2).choose_spec.2)
 
 private theorem point_eq_mk_iff [Fact p.Prime]
     (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
       (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p})
     (v : Fin 2 → ℤ) (hv : (Int.cast ∘ v : Fin 2 → ZMod p) ≠ 0) :
     point hc p J = Projectivization.mk (ZMod p) _ hv ↔
-      ∃ r : ℤ, algebraMap ℤ A r + v 0 • c 1 + v 1 • c 2 ∈ J.val :=
-  have hu : ∃ u ∈ J.val, u ∉ Ideal.span {(p : A)} := not_le_iff_exists_mem_notMem.1 fun h ↦
-    (Fact.out : p.Prime).one_lt.ne' (J.property.2.2 ▸ AddSubgroup.relIndex_eq_one.2 h)
-  mk_eq_mk_iff_exists hc J.property.1 J.property.2.1 J.property.2.2 hu.choose_spec.1
-    hu.choose_spec.2 v hv
+      ∃ r : ℤ, algebraMap ℤ A r + v 0 • c 1 + v 1 • c 2 ∈ J.val := by
+  unfold point
+  exact mk_eq_mk_iff_exists hc J.property.1 J.property.2.1 J.property.2.2
+    (exists_mem_notMem_span J.property.2.2).choose_spec.1
+    (exists_mem_notMem_span J.property.2.2).choose_spec.2 v hv
 
 /-- The point attached to `J` is the class of `(u₁, u₂)` for every `u ∈ J` outside `p A`. -/
 private theorem point_eq_mk [Fact p.Prime]
@@ -200,8 +207,7 @@ private theorem point_mem [Fact p.Prime]
     point hc p J ∈ c.indexForm.projectiveZerosModSq p := by
   obtain ⟨J, hJ, hmul, hrel⟩ := J
   have hp : p.Prime := Fact.out
-  obtain ⟨u, hu, hu'⟩ := not_le_iff_exists_mem_notMem.1 fun h ↦
-    hp.one_lt.ne' (hrel ▸ AddSubgroup.relIndex_eq_one.2 h)
+  obtain ⟨u, hu, hu'⟩ := exists_mem_notMem_span hrel
   rw [point_eq_mk hc _ hu hu']
   -- move `u` to the second vector `c' 1` of a basis, through the first row of some `g ∈ GL₂(ℤ)`
   obtain ⟨g, c', r, hc'0, hc'1, h1, hI⟩ :=

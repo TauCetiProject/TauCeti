@@ -92,6 +92,10 @@ private noncomputable def invMul : R →+ E :=
 
 private theorem invMul_apply (x : R) : invMul ι hn x = ↑hn.unit⁻¹ * ι x := rfl
 
+/-- `n⁻¹ ι(y n) = ι(y)`. -/
+private theorem inv_mul_map_mul_natCast (y : R) : ↑hn.unit⁻¹ * ι (y * n) = ι y := by
+  rw [map_mul, map_natCast, mul_left_comm, hn.val_inv_mul, mul_one]
+
 private theorem invMul_injective (hι : Function.Injective ι) : Function.Injective (invMul ι hn) :=
   fun x y h ↦ hι <| by simpa [invMul_apply] using h
 
@@ -103,11 +107,9 @@ private theorem map_invMul_span :
     Subring.mem_toAddSubgroup, mem_range, invMul_apply]
   constructor
   · rintro ⟨_, ⟨y, rfl⟩, rfl⟩
-    exact ⟨y, by rw [map_mul, map_natCast, ← mul_assoc, mul_comm _ (ι y), mul_assoc,
-      hn.val_inv_mul, mul_one]⟩
+    exact ⟨y, (inv_mul_map_mul_natCast ι hn y).symm⟩
   · rintro ⟨y, rfl⟩
-    exact ⟨y * n, ⟨y, rfl⟩, by rw [map_mul, map_natCast, ← mul_assoc, mul_comm _ (ι y),
-      mul_assoc, hn.val_inv_mul, mul_one]⟩
+    exact ⟨y * n, ⟨y, rfl⟩, inv_mul_map_mul_natCast ι hn y⟩
 
 /-- An overring of index `n` is `n⁻¹ ι` of the ideal attached to it. -/
 private theorem mem_iff_exists_of_relIndex_eq {S : Subring E}
@@ -164,8 +166,8 @@ private theorem overringOfIdeal_prop (hι : Function.Injective ι) {J : Ideal R}
       ι.range.toAddSubgroup.relIndex (overringOfIdeal ι hn J hJ hmul).toAddSubgroup = n := by
   refine ⟨?_, ?_⟩
   · rintro _ ⟨y, rfl⟩
-    refine ⟨y * n, J.mul_mem_left _ (hJ (Ideal.mem_span_singleton_self _)), ?_⟩
-    rw [map_mul, map_natCast, ← mul_assoc, mul_comm _ (ι y), mul_assoc, hn.val_inv_mul, mul_one]
+    exact ⟨y * n, J.mul_mem_left _ (hJ (Ideal.mem_span_singleton_self _)),
+      inv_mul_map_mul_natCast ι hn y⟩
   · have hmap : J.toAddSubgroup.map (invMul ι hn) =
         (overringOfIdeal ι hn J hJ hmul).toAddSubgroup := by
       ext z
