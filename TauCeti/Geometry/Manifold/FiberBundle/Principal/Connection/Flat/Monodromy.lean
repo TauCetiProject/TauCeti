@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
-import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # The monodromy of a flat connection
@@ -40,8 +39,8 @@ plaques of the horizontal foliation, and for the leaf topology
 The homotopy lifting property of this covering is the parallel transport of `A` along
 **continuous** paths, and it only depends on the homotopy class of the path relative to its
 endpoints: it is the monodromy `IsCoveringMap.monodromy` of the covering. It commutes with the
-right action of `G` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.coe_monodromy_smul`), so
-on the fibre of a point `x₀` it is right multiplication by an element of `G`. This defines the
+right action of `G` (`IsQuotientCoveringMap.monodromy_toPermFiber`), so on the fibre of a point
+`x₀` it is right multiplication by an element of `G`. This defines the
 **holonomy representation**
 
 `ρ : π₁(B, π x₀) →* G`, `monodromy(γ)(x₀) = x₀ · ρ(γ)`
@@ -72,8 +71,6 @@ flat connection along `C²` loops only depends on their homotopy class relative 
   the projection is a covering map.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`: for a flat
   connection the projection is the quotient covering map of the right action.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.coe_monodromy_smul`: its monodromy commutes
-  with the right action.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.coe_monodromyPerm_eq_op_holonomyHom_smul`:
   the monodromy of `x₀` along a loop `γ` is `x₀ · ρ(γ)`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomyHom_op_smul`: the holonomy
@@ -145,6 +142,14 @@ abbrev proj (x : WithHorizontalLeafTopology A) : B := ManifoldTotalSpace.proj G 
 theorem proj_mk (x : ManifoldTotalSpace G P) :
     proj (⟨x⟩ : WithHorizontalLeafTopology A) = ManifoldTotalSpace.proj G P x := rfl
 
+/-- A point of the fibre over `b` lies over `b`. -/
+private theorem proj_coe_fiber {b : B} (z : (proj ⁻¹' {b} : Set (WithHorizontalLeafTopology A))) :
+    proj (z : WithHorizontalLeafTopology A) = b :=
+  mem_singleton_iff.1 (mem_preimage.1 z.property)
+
+private theorem proj_surjective : Surjective (proj : WithHorizontalLeafTopology A → B) :=
+  fun b ↦ have ⟨x, hx⟩ := ManifoldTotalSpace.proj_surjective G P b; ⟨⟨x⟩, hx⟩
+
 /-- **The horizontal plaques are open.** The image of a horizontal local section over an open set
 is open for the leaf topology. -/
 theorem isOpen_image_mk {U : Set B} (hU : IsOpen U) {s : B → ManifoldTotalSpace G P}
@@ -172,6 +177,18 @@ end SMul
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IB.Boundaryless]
 
+/-- Two horizontal plaques through a common point: if `t c = s b`, then `c = b` and the two sections
+agree near `b`. -/
+private theorem eq_and_eventuallyEq_of_mk_eq (hA : IsConnectionForm A) {U V : Set B} (hU : IsOpen U)
+    (hV : IsOpen V) {s t : B → ManifoldTotalSpace G P} (hs : IsHorizontalSectionOn A s U)
+    (ht : IsHorizontalSectionOn A t V) {b c : B} (hb : b ∈ U) (hc : c ∈ V)
+    (h : (⟨t c⟩ : WithHorizontalLeafTopology A) = ⟨s b⟩) : c = b ∧ s =ᶠ[𝓝 b] t := by
+  have hcb : c = b := by
+    rw [← ht.proj_apply c hc, ← hs.proj_apply b hb]
+    exact congrArg (fun x : WithHorizontalLeafTopology A ↦ proj x) h
+  subst hcb
+  exact ⟨rfl, hs.eventuallyEq_of_apply_eq hA hU hV ht hb hc (congrArg val h).symm⟩
+
 /-- **Horizontal local sections are continuous for the leaf topology.** A horizontal local section
 `s` over an open set `U` is continuous on `U` as a map into the total space with the leaf
 topology. -/
@@ -181,12 +198,8 @@ theorem continuousOn_mk (hA : IsConnectionForm A) {U : Set B} (hU : IsOpen U)
   refine fun b hb ↦ (TopologicalSpace.tendsto_nhds_generateFrom_iff.2 ?_).mono_left
     nhdsWithin_le_nhds
   rintro _ ⟨V, hV, t, ht, rfl⟩ ⟨c, hc, hcb⟩
-  have hcb' : c = b := by
-    rw [← ht.proj_apply c hc, ← hs.proj_apply b hb]
-    exact congrArg (fun x : WithHorizontalLeafTopology A ↦ proj x) hcb
-  subst hcb'
-  filter_upwards [hs.eventuallyEq_of_apply_eq hA hU hV ht hb hc
-    (congrArg WithHorizontalLeafTopology.val hcb).symm, hV.mem_nhds hc] with b' hb' hb'V
+  obtain ⟨rfl, hst⟩ := eq_and_eventuallyEq_of_mk_eq hA hU hV hs ht hb hc hcb
+  filter_upwards [hst, hV.mem_nhds hc] with b' hb' hb'V
   exact ⟨b', hb'V, (congrArg WithHorizontalLeafTopology.mk hb').symm⟩
 
 omit [IB.Boundaryless] in
@@ -223,9 +236,8 @@ omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IB.Boundaryless]
 /-- A point of the fibre over a point `b₀` of `U` lies over `U`. -/
 private theorem proj_coe_mem {b₀ : B} (hb₀ : b₀ ∈ U)
     (z : (proj ⁻¹' {b₀} : Set (WithHorizontalLeafTopology A))) :
-    proj (z : WithHorizontalLeafTopology A) ∈ U := by
-  rw [show proj (z : WithHorizontalLeafTopology A) = b₀ from z.property]
-  exact hb₀
+    proj (z : WithHorizontalLeafTopology A) ∈ U :=
+  (proj_coe_fiber z).symm ▸ hb₀
 
 omit [IB.Boundaryless] in
 private theorem op_sectionCoord_smul (hs : IsHorizontalSectionOn A s U)
@@ -272,10 +284,10 @@ private theorem discreteTopology_fiber (hA : IsConnectionForm A) (hU : IsOpen U)
     (hs : IsHorizontalSectionOn A s U) {b₀ : B} (hb₀ : b₀ ∈ U) :
     DiscreteTopology (proj ⁻¹' {b₀} : Set (WithHorizontalLeafTopology A)) := by
   refine discreteTopology_iff_isOpen_singleton.2 fun z ↦ ?_
-  have hz : proj (z : WithHorizontalLeafTopology A) = b₀ := z.property
+  have hz := proj_coe_fiber z
   refine ⟨_, isOpen_image_mk hU
     (hs.op_smul hA hU (sectionCoord s (z : WithHorizontalLeafTopology A))), Set.ext fun w ↦ ?_⟩
-  have hw : proj (w : WithHorizontalLeafTopology A) = b₀ := w.property
+  have hw := proj_coe_fiber w
   simp only [mem_preimage, mem_singleton_iff]
   refine ⟨fun h ↦ Subtype.ext ?_, fun h ↦ ?_⟩
   swap
@@ -294,13 +306,6 @@ section Flat
 variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IG.Boundaryless]
   {β : EG →L[ℝ] EG →L[ℝ] EG}
 
-/-- Through every point of the total space of a flat connection passes a horizontal plaque. -/
-private theorem exists_isHorizontalSectionOn (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) (x : WithHorizontalLeafTopology A) :
-    ∃ U : Set B, IsOpen U ∧ proj x ∈ U ∧
-      ∃ s : B → ManifoldTotalSpace G P, IsHorizontalSectionOn A s U ∧ s (proj x) = x.val :=
-  hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x.val
-
 /-- **The horizontal plaques form a basis of the leaf topology** of a flat connection: through
 every point passes a plaque, and two plaques through a point contain a common smaller one, since
 the two horizontal local sections agree near it. -/
@@ -311,19 +316,14 @@ theorem isTopologicalBasis_image_mk (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
         S = (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) '' U} where
   exists_subset_inter := by
     rintro _ ⟨U, hU, s, hs, rfl⟩ _ ⟨V, hV, t, ht, rfl⟩ _ ⟨⟨b, hb, rfl⟩, ⟨c, hc, hcb⟩⟩
-    have hcb' : c = b := by
-      rw [← ht.proj_apply c hc, ← hs.proj_apply b hb]
-      exact congrArg (fun x : WithHorizontalLeafTopology A ↦ proj x) hcb
-    subst hcb'
-    obtain ⟨W, hW, hWo, hcW⟩ := eventually_nhds_iff.1
-      ((hs.eventuallyEq_of_apply_eq hA hU hV ht hb hc
-        (congrArg WithHorizontalLeafTopology.val hcb).symm).and
-        ((hU.inter hV).mem_nhds ⟨hb, hc⟩))
+    obtain ⟨rfl, hst⟩ := eq_and_eventuallyEq_of_mk_eq hA hU hV hs ht hb hc hcb
+    obtain ⟨W, hW, hWo, hcW⟩ := eventually_nhds_iff.1 (hst.and ((hU.inter hV).mem_nhds ⟨hb, hc⟩))
     refine ⟨_, ⟨W, hWo, s, hs.mono fun y hy ↦ (hW y hy).2.1, rfl⟩, ⟨c, hcW, rfl⟩, ?_⟩
     rintro _ ⟨y, hy, rfl⟩
     exact ⟨⟨y, (hW y hy).2.1, rfl⟩, ⟨y, (hW y hy).2.2, congrArg mk (hW y hy).1.symm⟩⟩
   sUnion_eq := eq_univ_of_forall fun x ↦
-    have ⟨U, hU, hxU, s, hs, hsx⟩ := exists_isHorizontalSectionOn hβ hA hF x
+    have ⟨U, hU, hxU, s, hs, hsx⟩ :=
+      hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x.val
     ⟨_, ⟨U, hU, s, hs, rfl⟩, proj x, hxU, ext hsx⟩
   eq_generateFrom := rfl
 
@@ -333,7 +333,8 @@ private theorem continuous_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     Continuous (proj : WithHorizontalLeafTopology A → B) := by
   refine continuous_def.2 fun O hO ↦ isOpen_iff_forall_mem_open.2 fun x hx ↦ ?_
-  obtain ⟨U, hU, hxU, s, hs, hsx⟩ := exists_isHorizontalSectionOn hβ hA hF x
+  obtain ⟨U, hU, hxU, s, hs, hsx⟩ :=
+    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x.val
   refine ⟨_, ?_, isOpen_image_mk (hU.inter hO) (hs.mono inter_subset_left),
     ⟨proj x, ⟨hxU, hx⟩, ext hsx⟩⟩
   rintro _ ⟨b, hb, rfl⟩
@@ -352,8 +353,7 @@ private theorem isEvenlyCovered_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a
   have hz (z : (proj ⁻¹' {b₀} : Set (WithHorizontalLeafTopology A))) :
       op (sectionCoord s (z : WithHorizontalLeafTopology A)) • s b₀ =
         (z : WithHorizontalLeafTopology A).val := by
-    have hz : proj (z : WithHorizontalLeafTopology A) = b₀ := z.property
-    simpa [hz] using op_sectionCoord_smul hs (proj_coe_mem hb₀ z)
+    simpa [proj_coe_fiber z] using op_sectionCoord_smul hs (proj_coe_mem hb₀ z)
   have := discreteTopology_fiber hA hU hs hb₀
   refine ⟨this, U, hb₀, hU, hU.preimage hcont, ⟨{
     toFun x := (⟨proj x.val, x.property⟩,
@@ -392,11 +392,10 @@ onto `U`, and the fibre over `b₀` is discrete. -/
 theorem isCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsCoveringMap (proj : WithHorizontalLeafTopology A → B) := fun b₀ ↦ by
-  have := nonempty_fiber_of_nonempty G P b₀
-  obtain ⟨U, hU, hb₀U, s, hs, -⟩ := exists_isHorizontalSectionOn hβ hA hF
-    ⟨ManifoldTotalSpace.homeomorph G P ⟨b₀, Classical.arbitrary _⟩⟩
-  rw [proj_mk, ManifoldTotalSpace.proj_homeomorph] at hb₀U
-  exact isEvenlyCovered_proj hβ hA hF hU hs hb₀U
+  obtain ⟨x, rfl⟩ := proj_surjective (A := A) b₀
+  obtain ⟨U, hU, hxU, s, hs, -⟩ :=
+    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x.val
+  exact isEvenlyCovered_proj hβ hA hF hU hs hxU
 
 /-- **The projection of a flat connection is the quotient covering map of the right action.** It
 is a covering map for the leaf topology (`isCoveringMap_proj`), the right action of `G` is
@@ -410,11 +409,8 @@ theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
         rw [val_smul, val_smul, ← op_unop g, ← op_unop h] at this
         rw [← op_unop g, ← op_unop h, op_smul_eq_op_smul_iff.1 this] }
   refine (isQuotientCoveringMap_iff_isCoveringMap_and _ _).2
-    ⟨isCoveringMap_proj hβ hA hF, fun b ↦ ?_, ⟨continuous_const_smul hA⟩, hcancel,
+    ⟨isCoveringMap_proj hβ hA hF, proj_surjective, ⟨continuous_const_smul hA⟩, hcancel,
       fun {x y} ↦ ⟨fun h ↦ ?_, ?_⟩⟩
-  · have := nonempty_fiber_of_nonempty G P b
-    exact ⟨⟨ManifoldTotalSpace.homeomorph G P ⟨b, Classical.arbitrary _⟩⟩,
-      ManifoldTotalSpace.proj_homeomorph ..⟩
   · obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (G := G) (P := P) h.symm
     exact ⟨op g, ext hg⟩
   · rintro ⟨g, rfl⟩
@@ -437,8 +433,8 @@ theorem continuous_mk_of_isHorizontalMap (hβ : ∀ a b : GroupLieAlgebra IG G, 
   set f : M → B := fun y ↦ ManifoldTotalSpace.proj G P (q y)
   have hf : MDifferentiable IM IB f := fun y ↦
     (ManifoldTotalSpace.mdifferentiableAt_proj (IB := IB) (IF := IG) (q y)).comp y (hq y)
-  obtain ⟨U, hU, hy₀U, s, hs, hsq⟩ := exists_isHorizontalSectionOn hβ hA hF ⟨q y₀⟩
-  simp only [proj_mk] at hy₀U hsq
+  obtain ⟨U, hU, hy₀U, s, hs, hsq⟩ :=
+    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF (q y₀)
   -- On a preconnected neighbourhood `N` of `y₀` mapped into `U`, `q = s ∘ f`.
   have hfU : IsOpen (f ⁻¹' U) := hU.preimage hf.continuous
   obtain ⟨N, ⟨hN, hy₀N, hN'⟩, hNU⟩ :=
@@ -464,17 +460,6 @@ end Flat
 section Monodromy
 
 variable (hq : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
-
-omit [PrincipalBundle G P] [IB.Boundaryless] in
-/-- **Monodromy commutes with the right action.** Transporting `x · g` along a path of the base
-gives the transport of `x`, translated by `g`. This is `IsQuotientCoveringMap.monodromy_toPermFiber`
-for the right action of `G`. -/
-theorem coe_monodromy_smul {b b' : B} (γ : Path.Homotopic.Quotient b b')
-    (x : (proj ⁻¹' {b} : Set (WithHorizontalLeafTopology A))) (g : Gᵐᵒᵖ) :
-    (hq.isCoveringMap.monodromy γ ⟨g • (x : WithHorizontalLeafTopology A), by
-        rw [mem_preimage, proj_smul]; exact x.property⟩ : WithHorizontalLeafTopology A) =
-      g • (hq.isCoveringMap.monodromy γ x : WithHorizontalLeafTopology A) :=
-  congrArg Subtype.val (hq.monodromy_toPermFiber (g := g) (γ := γ) (e := x))
 
 /-- The **holonomy representation** of a connection form `A` whose projection is the quotient
 covering map of the right action for the leaf topology, such as a flat connection
@@ -551,9 +536,8 @@ theorem holonomyHom_fromPath_mk (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = 
       holonomy A γ 0 1 (x₀ : WithHorizontalLeafTopology A).val := by
   set hq := isQuotientCoveringMap_proj hβ hA hF
   set p₀ := (x₀ : WithHorizontalLeafTopology A).val
-  have hx₀ : proj (x₀ : WithHorizontalLeafTopology A) = b := x₀.property
   have h₀ : ManifoldTotalSpace.proj G P p₀ = γ 0 :=
-    hx₀.trans (γ'.source.symm.trans (hγ' 0))
+    (proj_coe_fiber x₀).trans (γ'.source.symm.trans (hγ' 0))
   have h₁ : γ 1 = γ 0 := (hγ' 1).symm.trans (γ'.target.trans (γ'.source.symm.trans (hγ' 0)))
   -- The horizontal lift of `γ` through `x₀`, as a continuous lift of `γ'` for the leaf topology.
   have hlift := continuous_mk_of_isHorizontalMap (A := A) hβ hA hF
@@ -590,7 +574,7 @@ theorem holonomy_eq_of_homotopic (hβ : ∀ a b : GroupLieAlgebra IG G, β a b =
     (hγ₀' : ∀ t : I, γ₀' t = γ₀ t) (hγ₁' : ∀ t : I, γ₁' t = γ₁ t) (h : γ₀'.Homotopic γ₁') :
     holonomy A γ₀ 0 1 p = holonomy A γ₁ 0 1 p := by
   have hp : (⟨p⟩ : WithHorizontalLeafTopology A) ∈
-      WithHorizontalLeafTopology.proj ⁻¹' {ManifoldTotalSpace.proj G P p} := rfl
+      WithHorizontalLeafTopology.proj ⁻¹' {ManifoldTotalSpace.proj G P p} := by simp
   rw [← WithHorizontalLeafTopology.holonomyHom_fromPath_mk (x₀ := ⟨_, hp⟩) hβ hA hF hγ₀ γ₀' hγ₀',
     ← WithHorizontalLeafTopology.holonomyHom_fromPath_mk (x₀ := ⟨_, hp⟩) hβ hA hF hγ₁ γ₁' hγ₁',
     Path.Homotopic.Quotient.eq.2 h]

@@ -83,8 +83,6 @@ Homotopy invariance of holonomy is proved in
   a connection is flat exactly when its horizontal distribution is involutive.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero`:
   a flat connection has a horizontal local section through every point.
-* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.eventuallyEq_of_apply_eq`: two horizontal local
-  sections which agree at a point agree near it.
 * `gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: a connection is flat exactly when it has horizontal
   local sections through every point.
@@ -177,25 +175,6 @@ theorem gaugeCurvature_val_eq_zero (hs : IsHorizontalSectionOn A s U)
     h₀, h₁, gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero β A
       (mem_horizontalDistribution.1 (hs.mfderiv_mem b hb a₀)), hd]
   simp
-
-omit [FiniteDimensional ℝ EG] [IG.Boundaryless] in
-/-- **Horizontal local sections agree near a common value.** Two horizontal local sections over
-open sets of a base without boundary which agree at a point `b` agree on a neighbourhood of `b`. -/
-theorem eventuallyEq_of_apply_eq {V : Set B} {t : B → ManifoldTotalSpace G P}
-    (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A) (hU : IsOpen U) (hV : IsOpen V)
-    (ht : IsHorizontalSectionOn A t V) {b : B} (hbU : b ∈ U) (hbV : b ∈ V) (h : s b = t b) :
-    s =ᶠ[𝓝 b] t := by
-  have : LocallyConnectedSpace HB := IB.toHomeomorph.locallyConnectedSpace
-  have : LocallyConnectedSpace B := ChartedSpace.locallyConnectedSpace HB B
-  obtain ⟨N, ⟨hN, hbN, hN'⟩, hNUV⟩ :=
-    (LocallyConnectedSpace.open_connected_basis b).mem_iff.1 ((hU.inter hV).mem_nhds ⟨hbU, hbV⟩)
-  have hs' := hs.mono fun _ hx ↦ (hNUV hx).1
-  have ht' := ht.mono fun _ hx ↦ (hNUV hx).2
-  refine Filter.eventuallyEq_of_mem (hN.mem_nhds hbN) <|
-    hA.eqOn_of_mfderiv_mem_horizontalDistribution hN hN'.isPreconnected
-      (hs'.contMDiffOn.mdifferentiableOn (by simp)) (ht'.contMDiffOn.mdifferentiableOn (by simp))
-      (fun x hx ↦ (hs'.proj_apply x hx).trans (ht'.proj_apply x hx).symm) hs'.mfderiv_mem
-      ht'.mfderiv_mem hbN h
 
 end IsHorizontalSectionOn
 
