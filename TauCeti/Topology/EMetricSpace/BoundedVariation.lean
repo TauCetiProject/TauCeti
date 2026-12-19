@@ -214,7 +214,8 @@ theorem eVariationOn_Icc_unitInterval_eq_of_lipschitzOnWith {X : Type*} [PseudoE
     (a := t) (b := (1 : I))
   have hsplit : ENNReal.ofReal ((s : ℝ) - 0) + ENNReal.ofReal ((t : ℝ) - (s : ℝ)) +
       ENNReal.ofReal ((1 : ℝ) - (t : ℝ)) = 1 := by
-    simpa only [eVariationOn_id_Icc_unitInterval, eVariationOn_id_unitInterval] using
+    simpa only [eVariationOn_id_Icc_unitInterval, eVariationOn_id_unitInterval,
+      Nat.cast_zero, Nat.cast_one] using
       eVariationOn_unitInterval_Icc_add_Icc_add_Icc (f := id) hst
   have hring : (C : ℝ≥0∞) * ENNReal.ofReal ((s : ℝ) - 0) +
       (C : ℝ≥0∞) * ENNReal.ofReal ((t : ℝ) - (s : ℝ)) +
