@@ -87,6 +87,13 @@ theorem _root_.LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (e : 
     exact ((semilinearCentralizer F σ hσ φ).toSubmonoid.smul_unitsEquivUnitsType
       ⟨_, hg⟩ x).trans (LinearMap.GeneralLinearGroup.ofLinearEquiv_smul e x)
 
+/-- The centralizer-unit action on a family applies the unit at each level. -/
+@[simp]
+theorem units_smul_apply {ι : Type*} (u : (semilinearCentralizer F σ hσ φ)ˣ)
+    (P : ι → Submodule E V) (i : ι) : (u • P) i = u • P i := by
+  -- Both the restricted unit action and the family action are pointwise.
+  rfl
+
 /-- Two families of submodules lie in one orbit of the unit group precisely when
 one commuting automorphism identifies them level by level. -/
 theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
@@ -97,10 +104,7 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     refine ⟨DistribMulAction.toModuleAut E V u, ?_, fun i ↦ ?_⟩
     · exact (LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff
         (hσ := hσ) _).mp ⟨u, rfl⟩
-    · -- The orbit witness and linear map use definitionally equal unit actions.
-      -- Expose the family action before rewriting it at each index.
-      change (P i).map (DistribMulAction.toModuleAut E V u).toLinearMap = (u • P) i
-      rw [Pi.smul_apply]
+    · simp only [units_smul_apply]
       calc
         (P i).map (DistribMulAction.toModuleAut E V u).toLinearMap =
             (P i).map (DistribSMul.toLinearMap E V u) := by
@@ -110,7 +114,7 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     obtain ⟨u, rfl⟩ := (e.mem_range_toModuleAut_semilinearCentralizer_iff
       (hσ := hσ)).mpr he
     refine ⟨u, funext fun i ↦ ?_⟩
-    simp only [Pi.smul_apply]
+    simp only [units_smul_apply]
     have hi : (P i).map (DistribSMul.toLinearMap E V u) = Q i := by
       simpa [DistribMulAction.toModuleAut_apply] using h i
     exact Submodule.pointwise_smul_def.trans hi
@@ -120,8 +124,17 @@ automorphism commuting with `φ` maps one onto the other. -/
 theorem _root_.Submodule.mem_orbit_semilinearCentralizer_units_iff (P Q : Submodule E V) :
     Q ∈ MulAction.orbit (semilinearCentralizer F σ hσ φ)ˣ P ↔
       ∃ e : V ≃ₗ[E] V, Function.Commute e φ ∧ P.map e.toLinearMap = Q := by
-  simpa [MulAction.mem_orbit_iff, Pi.smul_apply, funext_iff] using
-    (mem_orbit_iff (hσ := hσ) (φ := φ) (fun _ : Unit ↦ P) (fun _ ↦ Q))
+  constructor
+  · rintro ⟨u, rfl⟩
+    have h : (fun _ : Unit ↦ u • P) ∈
+        MulAction.orbit (semilinearCentralizer F σ hσ φ)ˣ (fun _ : Unit ↦ P) :=
+      ⟨u, funext fun i ↦ units_smul_apply u (fun _ : Unit ↦ P) i⟩
+    obtain ⟨e, he, hmap⟩ := (mem_orbit_iff (hσ := hσ) (φ := φ) _ _).mp h
+    exact ⟨e, he, hmap ()⟩
+  · rintro ⟨e, he, hmap⟩
+    obtain ⟨u, hu⟩ := (mem_orbit_iff (hσ := hσ) (φ := φ)
+      (fun _ : Unit ↦ P) (fun _ : Unit ↦ Q)).mpr ⟨e, he, fun _ ↦ hmap⟩
+    exact ⟨u, by simpa only [units_smul_apply] using congrFun hu ()⟩
 
 section Iterate
 
@@ -168,25 +181,22 @@ section Restrict
 
 variable (u : (semilinearCentralizer F σ hσ φ)ˣ) (W : Submodule E V)
 
+/-- A unit of the centralizer sends a stable submodule to a stable submodule. -/
+theorem _root_.Units.smul_stable_semilinearCentralizer (hW : ∀ x ∈ W, φ x ∈ W) :
+    ∀ x ∈ (u • W : Submodule E V), φ x ∈ u • W := by
+  intro x hx
+  exact (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun y ↦ hW y) hx
+
 /-- On a stable submodule the specified unit intertwines the restricted operators. -/
 theorem _root_.Units.semiconj_equivSMul_restrict (hW : ∀ x ∈ W, φ x ∈ W) :
     Function.Semiconj (Submodule.equivSMul u W) (φ.restrict hW)
-      (φ.restrict (p := u • W) (fun _ hx ↦
-        (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun x ↦ hW x) hx)) := by
+      (φ.restrict (u.smul_stable_semilinearCentralizer W hW)) := by
   intro x
   apply Subtype.ext
-  have hW' : ∀ y ∈ (u • W : Submodule E V), φ y ∈ (u • W : Submodule E V) :=
-    fun _ hy ↦ (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun y ↦ hW y) hy
-  calc
-    (Submodule.equivSMul u W (φ.restrict hW x) : V) = u • (φ.restrict hW x : V) :=
-      Submodule.equivSMul_apply_coe u W _
-    _ = u • φ x := congrArg (u • ·) (LinearMap.coe_restrict_apply hW x)
-    _ = φ (u • (x : V)) := by
-      simpa only [Units.smul_def] using commute_smul u.val (x : V)
-    _ = φ (Submodule.equivSMul u W x : V) :=
-      congrArg φ (Submodule.equivSMul_apply_coe u W x).symm
-    _ = (φ.restrict hW' (Submodule.equivSMul u W x) : V) :=
-      (LinearMap.coe_restrict_apply hW' _).symm
+  have hre := LinearMap.coe_restrict_apply (u.smul_stable_semilinearCentralizer W hW)
+    (Submodule.equivSMul u W x)
+  simp only [hre, Submodule.equivSMul_apply_coe, LinearMap.coe_restrict_apply, Units.smul_def]
+  exact commute_smul u.val (x : V)
 
 end Restrict
 
@@ -201,17 +211,15 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
       (∀ i (x : W), (e x : V) ∈ Q i ↔ (x : V) ∈ P i) ∧
       ∀ i, Module.rank E ↥(W' ⊓ Q i) = Module.rank E ↥(W ⊓ P i) := by
   obtain ⟨u, rfl⟩ := h
-  have hw' := (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun x ↦ hW x)
-  refine ⟨u • W, fun _ hx ↦ hw' hx, Submodule.equivSMul u W,
+  refine ⟨u • W, u.smul_stable_semilinearCentralizer W hW, Submodule.equivSMul u W,
     u.semiconj_equivSMul_restrict W hW, ?_,
     fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
   intro i x
-  -- The orbit witness and restricted equivalence use definitionally equal unit actions.
-  -- State the family membership using the latter action before applying `Pi.smul_apply`.
-  change (Submodule.equivSMul u W x : V) ∈ (u • P) i ↔ (x : V) ∈ P i
-  rw [Pi.smul_apply, Submodule.equivSMul_apply_coe]
-  exact (Submodule.mem_pointwise_smul_iff_inv_smul_mem (N := P i) (g := u)
-    (x := u • (x : V))).trans (by rw [inv_smul_smul])
+  simp only [units_smul_apply]
+  have he := Submodule.equivSMul_apply_coe u W x
+  exact (Eq.to_iff (congrArg (fun y : V ↦ y ∈ u • P i) he)).trans
+    ((Submodule.mem_pointwise_smul_iff_inv_smul_mem (N := P i) (g := u)
+      (x := u • (x : V))).trans (by rw [inv_smul_smul]))
 
 variable (F σ hσ φ)
 
