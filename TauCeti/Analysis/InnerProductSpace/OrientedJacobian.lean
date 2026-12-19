@@ -54,8 +54,9 @@ sign needed for degree formulas and pullback of top-degree differential forms.
 * `Orientation.orientedJacobian_fin_zero_eq_ite`, `Orientation.orientedJacobian_fin_zero_self`,
   `Orientation.abs_orientedJacobian_fin_zero`, `Orientation.orientedJacobian_fin_one_eq_inner`,
   `Orientation.areaForm_comp_eq`: explicit formulas in dimensions `0`, `1`, and `2`;
-  `Orientation.areaForm_apply_apply`: an endomorphism of an oriented plane multiplies the area
-  form by its determinant.
+  `Orientation.areaForm_comp_eq_det_mul`: an endomorphism of an oriented plane multiplies the area
+  form by its determinant, so one of determinant one preserves it
+  (`Orientation.areaForm_comp_eq_of_det_eq_one`).
 * `Orientation.orientedJacobian_comp`, `Orientation.orientedJacobian_id`,
   `Orientation.orientedJacobian_neg_left`, `Orientation.orientedJacobian_neg_right`,
   `Orientation.orientedJacobian_smul`: multiplicativity under composition, reversal of either
@@ -647,9 +648,14 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 
 /-- On an oriented Euclidean plane, an endomorphism `A` multiplies the area form by its
 determinant: `ω (A x) (A y) = det A * ω x y`. -/
-theorem areaForm_apply_apply (o : Orientation ℝ V (Fin 2)) (A : V →ₗ[ℝ] V) (x y : V) :
+theorem areaForm_comp_eq_det_mul (o : Orientation ℝ V (Fin 2)) (A : V →ₗ[ℝ] V) (x y : V) :
     o.areaForm (A x) (A y) = A.det * o.areaForm x y := by
   rw [o.areaForm_comp_eq o A x y, orientedJacobian_self]
+
+/-- On an oriented Euclidean plane, an endomorphism of determinant one preserves the area form. -/
+theorem areaForm_comp_eq_of_det_eq_one (o : Orientation ℝ V (Fin 2)) {A : V →ₗ[ℝ] V}
+    (hA : A.det = 1) (x y : V) : o.areaForm (A x) (A y) = o.areaForm x y := by
+  rw [o.areaForm_comp_eq_det_mul, hA, one_mul]
 
 end PlaneEndomorphism
 

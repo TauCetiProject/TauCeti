@@ -94,6 +94,7 @@ one-parameter automorphism groups of C⋆-algebras.
   differ at time `t` by at most `|∫₀ᵗ ‖p - q‖|`.
 * `TauCeti.dysonSeries_neg_mul_dysonSeriesLeft`, `TauCeti.dysonSeriesLeft_mul_dysonSeries_neg`:
   the Dyson series of `-p` is the inverse of the left Dyson series of `p`.
+* `TauCeti.dysonSeriesLeft_inj`: a continuous path is determined by its left Dyson series.
 * `TauCeti.commute_dysonSeries`, `TauCeti.commute_dysonSeriesLeft`: an element commuting with
   every value of `p` commutes with both Dyson series of `p`.
 * `TauCeti.dysonSeriesLeft_apply_I_smul`, `TauCeti.dysonSeries_neg_apply_I_smul`: the propagator
@@ -504,6 +505,15 @@ series of `-p`. -/
 theorem isUnit_dysonSeriesLeft (hp : Continuous p) (t : ℝ) : IsUnit (dysonSeriesLeft p t) :=
   ⟨⟨_, _, dysonSeriesLeft_mul_dysonSeries_neg hp t, dysonSeries_neg_mul_dysonSeriesLeft hp t⟩,
     rfl⟩
+
+/-- **A continuous path is determined by its left Dyson series**, since `Γ' t = p t * Γ t` and
+`Γ t` is invertible. -/
+theorem dysonSeriesLeft_inj {q : ℝ → B} (hp : Continuous p) (hq : Continuous q) :
+    dysonSeriesLeft p = dysonSeriesLeft q ↔ p = q := by
+  refine ⟨fun h ↦ funext fun t ↦ ?_, fun h ↦ h ▸ rfl⟩
+  have hd := hasDerivAt_dysonSeriesLeft hp t
+  rw [h] at hd
+  exact (isUnit_dysonSeriesLeft hq t).mul_left_inj.1 (hd.unique (hasDerivAt_dysonSeriesLeft hq t))
 
 /-- The left Dyson series of the translated path `s ↦ p (a + s)` is `Γ (a + t) * Γ(a)⁻¹`, where
 the inverse `Γ(a)⁻¹` is the Dyson series of `-p` at time `a`. -/

@@ -20,7 +20,7 @@ which the normal operators of orbit tori and the asymptotic operators of Floer t
 in a unitary trivialization. Multiplication by `i` is the quarter turn of `ℂ`, so `i S(t)` is skew
 for `ω` (`Orientation.areaForm_rightAngleRotation_add_areaForm_rightAngleRotation_eq_zero_iff`).
 Hence the propagator `Ψ = dysonSeriesLeft (i S)` of this equation preserves `ω`, and since
-`ω (A v) (A w) = det A * ω v w` (`Orientation.areaForm_apply_apply`), it has determinant one at
+`ω (A v) (A w) = det A * ω v w` (`Orientation.areaForm_comp_eq_det_mul`), it has determinant one at
 all times (`TauCeti.det_dysonSeriesLeft_eq_one`). In particular the return map of a periodic loop
 of symmetric maps has determinant one.
 
@@ -49,7 +49,7 @@ theorem det_dysonSeriesLeft_eq_one {S : ℝ → ℂ →L[ℝ] ℂ} (hS : Continu
     (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (t : ℝ) :
     (dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) t).det = 1 := by
   have hM : Continuous fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s :=
-    (ContinuousLinearMap.compL ℝ ℂ ℂ ℂ (I • ContinuousLinearMap.id ℝ ℂ)).continuous.comp hS
+    continuous_const.clm_comp hS
   -- Multiplication by `i` is the quarter turn of `ℂ`, so `i S(r)` is skew for the area form.
   have hskew (r : ℝ) (v w : ℂ) : Complex.orientation.areaForm (I • S r v) w +
       Complex.orientation.areaForm v (I • S r w) = 0 := by
@@ -58,7 +58,7 @@ theorem det_dysonSeriesLeft_eq_one {S : ℝ → ℂ →L[ℝ] ℂ} (hS : Continu
         (S r : ℂ →ₗ[ℝ] ℂ)).2 (hsym r) v w
   have hpres := apply_dysonSeriesLeft_apply_dysonSeriesLeft hM Complex.orientation.areaForm'
     (fun r v w ↦ by simpa using hskew r v w) t 1 I
-  have hdet := Complex.orientation.areaForm_apply_apply
+  have hdet := Complex.orientation.areaForm_comp_eq_det_mul
     ((dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) t : ℂ →L[ℝ] ℂ) :
       ℂ →ₗ[ℝ] ℂ) 1 I
   simp only [Orientation.areaForm'_apply, LinearMap.coe_toContinuousLinearMap'] at hpres

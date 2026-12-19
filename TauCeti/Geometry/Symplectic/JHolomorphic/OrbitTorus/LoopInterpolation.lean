@@ -96,23 +96,11 @@ connection is the interpolating loop. -/
 private def segmentFrame (S₀ S₁ : ℝ → ℂ →L[ℝ] ℂ) (p : ℝ × ℝ) : ℂ →L[ℝ] ℂ :=
   (normalizedSegment S₀ S₁ p).inverse
 
-variable {n : ℕ∞} {S S' S₀ S₁ : ℝ → ℂ →L[ℝ] ℂ} {d : ℝ}
-
-private theorem continuous_I_smul_comp (hS : Continuous S) :
-    Continuous fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t :=
-  (ContinuousLinearMap.compL ℝ ℂ ℂ ℂ (I • ContinuousLinearMap.id ℝ ℂ)).continuous.comp hS
-
-/-- A real-linear map of `ℂ` of determinant one is invertible. -/
-private theorem isInvertible_of_det_eq_one {A : ℂ →L[ℝ] ℂ} (h : A.det = 1) : A.IsInvertible :=
-  ContinuousLinearMap.isInvertible_iff_isUnit.2 (A.isUnit_iff_isUnit_det.2 (h ▸ isUnit_one))
-
-private theorem isInvertible_loopPropagator (hS : Continuous S)
-    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (t : ℝ) : (loopPropagator S t).IsInvertible :=
-  isInvertible_of_det_eq_one (det_dysonSeriesLeft_eq_one hS hsym t)
+variable {n : ℕ∞} {S S₀ S₁ : ℝ → ℂ →L[ℝ] ℂ} {d : ℝ}
 
 private theorem loopPropagator_add_of_periodic (hS : Continuous S) (hper : Periodic S d) (t : ℝ) :
     loopPropagator S (t + d) = loopPropagator S t * loopPropagator S d :=
-  dysonSeriesLeft_add_of_periodic (continuous_I_smul_comp hS) (fun t ↦ by simp only [hper t]) t
+  dysonSeriesLeft_add_of_periodic (continuous_const.clm_comp hS) (fun t ↦ by simp only [hper t]) t
 
 /-- The segment is carried along a period by the common return map. -/
 private theorem segmentPropagator_add_of_periodic (hS₀ : Continuous S₀) (hS₁ : Continuous S₁)
@@ -138,8 +126,10 @@ private theorem segmentPropagator_time_zero (τ : ℝ) : segmentPropagator S₀ 
 private theorem continuous_segmentPropagator (hS₀ : Continuous S₀) (hS₁ : Continuous S₁) :
     Continuous (segmentPropagator S₀ S₁) := by
   have hsnd : Continuous fun p : ℝ × ℝ ↦ p.2 := continuous_snd
-  have h₀ := (continuous_dysonSeriesLeft (continuous_I_smul_comp hS₀)).comp hsnd
-  have h₁ := (continuous_dysonSeriesLeft (continuous_I_smul_comp hS₁)).comp hsnd
+  have h₀ := (continuous_dysonSeriesLeft
+    ((continuous_const (y := I • ContinuousLinearMap.id ℝ ℂ)).clm_comp hS₀)).comp hsnd
+  have h₁ := (continuous_dysonSeriesLeft
+    ((continuous_const (y := I • ContinuousLinearMap.id ℝ ℂ)).clm_comp hS₁)).comp hsnd
   exact h₀.add ((continuous_fst : Continuous fun p : ℝ × ℝ ↦ p.1).smul (h₁.sub h₀))
 
 private theorem contDiff_segmentPropagator (hS₀ : ContDiff ℝ n S₀) (hS₁ : ContDiff ℝ n S₁) :
@@ -192,7 +182,7 @@ private theorem det_normalizedSegment {p : ℝ × ℝ}
 
 private theorem isInvertible_normalizedSegment {p : ℝ × ℝ}
     (hp : 0 < (segmentPropagator S₀ S₁ p).det) : (normalizedSegment S₀ S₁ p).IsInvertible :=
-  isInvertible_of_det_eq_one (det_normalizedSegment hp)
+  (ContinuousLinearMap.isInvertible_iff_isUnit_det _).2 (det_normalizedSegment hp ▸ isUnit_one)
 
 private theorem normalizedSegment_zero (hS₀ : Continuous S₀)
     (hsym₀ : ∀ t v w, ⟪S₀ t v, w⟫ = ⟪v, S₀ t w⟫) (t : ℝ) :
@@ -257,7 +247,8 @@ private theorem comp_segmentFrame_add_of_periodic (hS₀ : Continuous S₀) (hS�
     loopPropagator S₀ d ∘L segmentFrame S₀ S₁ (τ, t + d) = segmentFrame S₀ S₁ (τ, t) := by
   rw [segmentFrame, segmentFrame, normalizedSegment_add_of_periodic hS₀ hS₁ hper₀ hper₁ hsym₀ hret,
     ContinuousLinearMap.mul_def, (isInvertible_normalizedSegment hp).inverse_comp_of_left,
-    ← ContinuousLinearMap.comp_assoc, (isInvertible_loopPropagator hS₀ hsym₀ d).self_comp_inverse,
+    ← ContinuousLinearMap.comp_assoc, (ContinuousLinearMap.isInvertible_iff_isUnit.2
+      (isUnit_dysonSeriesLeft (continuous_const.clm_comp hS₀) d)).self_comp_inverse,
     ContinuousLinearMap.id_comp]
 
 private theorem contDiffOn_segmentFrame (hS₀ : ContDiff ℝ n S₀) (hS₁ : ContDiff ℝ n S₁) :
@@ -353,10 +344,8 @@ private theorem isSymmetric_frameConnection_segmentFrame (hS₀ : ContDiff ℝ n
     simp [Complex.rightAngleRotation]
   have hω (s : ℝ) (x y : ℂ) : Complex.orientation.areaForm' (segmentFrame S₀ S₁ (τ, s) x)
       (segmentFrame S₀ S₁ (τ, s) y) = ⟪(I • ContinuousLinearMap.id ℝ ℂ) x, y⟫ := by
-    have h := Complex.orientation.areaForm_apply_apply
-      (segmentFrame S₀ S₁ (τ, s) : ℂ →ₗ[ℝ] ℂ) x y
-    rw [show LinearMap.det (segmentFrame S₀ S₁ (τ, s) : ℂ →ₗ[ℝ] ℂ) = 1 from
-      det_segmentFrame (hpos s), one_mul, ContinuousLinearMap.coe_coe] at h
+    have h := Complex.orientation.areaForm_comp_eq_of_det_eq_one (det_segmentFrame (hpos s)) x y
+    rw [ContinuousLinearMap.coe_coe] at h
     rw [Orientation.areaForm'_apply, LinearMap.coe_toContinuousLinearMap', h, hJ,
       Orientation.inner_rightAngleRotation_left]
   refine isSymmetric_frameConnection (fun x y ↦ ?_)
@@ -365,31 +354,20 @@ private theorem isSymmetric_frameConnection_segmentFrame (hS₀ : ContDiff ℝ n
   rw [hJ, hJ, Orientation.inner_rightAngleRotation_left,
     Orientation.inner_rightAngleRotation_right, neg_neg]
 
-/-- A loop whose propagator is that of a symmetric loop `S'` is `S'`: the propagator determines
-its generator, since its values are invertible. -/
-private theorem eq_of_dysonSeriesLeft_eq (hS : Continuous S) (hS' : Continuous S')
-    (hsym' : ∀ t v w, ⟪S' t v, w⟫ = ⟪v, S' t w⟫)
-    (h : dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) =
-      dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S' t)) :
-    S = S' := by
-  funext t
-  have h₁ := hasDerivAt_dysonSeriesLeft (continuous_I_smul_comp hS) t
-  have h₂ := hasDerivAt_dysonSeriesLeft (continuous_I_smul_comp hS') t
-  rw [h] at h₁
-  have hJ := (ContinuousLinearMap.isInvertible_iff_isUnit.1
-    (isInvertible_loopPropagator hS' hsym' t)).mul_left_inj.1 (h₁.unique h₂)
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  simpa [I_ne_zero] using congr($hJ v)
-
-/-- Where the normalized segment is the propagator of a symmetric loop `S`, the connection of the
-frame is `S`. -/
+/-- Where the normalized segment is the propagator of a loop `S`, the connection of the frame is
+`S`: a continuous path is determined by its propagator (`TauCeti.dysonSeriesLeft_inj`). -/
 private theorem frameConnection_segmentFrame_eq (hS₀ : ContDiff ℝ n S₀) (hS₁ : ContDiff ℝ n S₁)
     {τ : ℝ} (hpos : ∀ t, 0 < (segmentPropagator S₀ S₁ (τ, t)).det) (hS : Continuous S)
-    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫)
     (h : ∀ t, normalizedSegment S₀ S₁ (τ, t) = loopPropagator S t) :
-    frameConnection (I • ContinuousLinearMap.id ℝ ℂ) (fun t ↦ segmentFrame S₀ S₁ (τ, t)) = S :=
-  eq_of_dysonSeriesLeft_eq (contDiff_frameConnection_segmentFrame hS₀ hS₁ hpos).continuous hS hsym
+    frameConnection (I • ContinuousLinearMap.id ℝ ℂ) (fun t ↦ segmentFrame S₀ S₁ (τ, t)) = S := by
+  have hJ := (dysonSeriesLeft_inj
+    ((continuous_const (y := I • ContinuousLinearMap.id ℝ ℂ)).clm_comp
+      (contDiff_frameConnection_segmentFrame hS₀ hS₁ hpos).continuous)
+    ((continuous_const (y := I • ContinuousLinearMap.id ℝ ℂ)).clm_comp hS)).1
     (funext fun t ↦ by rw [dysonSeriesLeft_frameConnection_segmentFrame hS₀ hS₁ hpos, h])
+  funext t
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simpa [I_ne_zero] using congr($(congrFun hJ t) v)
 
 /-- For the period `0` every family of loops is periodic and has return map `1`, so the linear
 interpolation `S₀ + τ (S₁ - S₀)` joins `S₀` and `S₁`. -/
@@ -452,9 +430,9 @@ theorem exists_loops_dysonSeriesLeft_eq_of_forall_isUnit {n : ℕ∞} {S₀ S₁
       ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
       fun q ↦ hpos q.1 q.2).congr fun q ↦ ?_
     exact (frameConnection_segmentFrame hS₀ hS₁ (hpos q.1 q.2)).symm
-  · exact frameConnection_segmentFrame_eq hS₀ hS₁ (hpos 0) hS₀.continuous hsym₀
+  · exact frameConnection_segmentFrame_eq hS₀ hS₁ (hpos 0) hS₀.continuous
       fun t ↦ by rw [Set.Icc.coe_zero, normalizedSegment_zero hS₀.continuous hsym₀]
-  · exact frameConnection_segmentFrame_eq hS₀ hS₁ (hpos 1) hS₁.continuous hsym₁
+  · exact frameConnection_segmentFrame_eq hS₀ hS₁ (hpos 1) hS₁.continuous
       fun t ↦ by rw [Set.Icc.coe_one, normalizedSegment_one hS₁.continuous hsym₁]
   · exact frameConnection_periodic (P := loopPropagator S₀ d)
       ((contDiff_segmentFrame_time hS₀ hS₁ (hpos τ)).differentiable (by simp))

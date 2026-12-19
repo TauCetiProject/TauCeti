@@ -221,8 +221,7 @@ theorem areaForm_rightAngleRotation_add_areaForm_rightAngleRotation_eq_zero_iff
   have key (v w : E) : o.areaForm (o.rightAngleRotation (S v)) w +
       o.areaForm v (o.rightAngleRotation (S w)) = inner ℝ v (S w) - inner ℝ (S v) w := by
     rw [areaForm_rightAngleRotation_left, areaForm_rightAngleRotation_right, neg_add_eq_sub]
-  simp only [key, sub_eq_zero, eq_comm (a := inner ℝ _ (S _))]
-  rfl
+  simp only [LinearMap.IsSymmetric, key, sub_eq_zero, eq_comm (a := inner ℝ _ (S _))]
 
 section Frame
 

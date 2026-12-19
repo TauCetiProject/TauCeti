@@ -11,6 +11,7 @@ public import Mathlib.Basic.Sign.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -68,8 +69,9 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   bound `1 - δ re (trace H) - P δ² ≤ ‖det (1 - δ H)‖` for `0 ≤ δ ≤ 1`.
 * `ContinuousLinearMap.det_one_add_ne_zero`: `det (1 + T) ≠ 0` when `‖T‖ < 1`, over a
   nontrivially normed field.
-* `ContinuousLinearMap.isUnit_iff_isUnit_det`: over a complete field, a continuous linear
-  endomorphism of a finite-dimensional space is a unit exactly when its determinant is.
+* `ContinuousLinearMap.isUnit_iff_isUnit_det`, `ContinuousLinearMap.isInvertible_iff_isUnit_det`:
+  over a complete field, a continuous linear endomorphism of a finite-dimensional space is a unit,
+  or equivalently invertible, exactly when its determinant is a unit.
 * `TauCeti.det_pos_of_continuous_of_forall_det_ne_zero`: a continuous family of endomorphisms of a
   real normed space over a preconnected space with nonvanishing determinants has positive
   determinants if one of them is positive; for instance the Jacobian determinants of a continuous
@@ -257,6 +259,12 @@ unit exactly when its determinant is. -/
 theorem isUnit_iff_isUnit_det [CompleteSpace 𝕜] (f : E →L[𝕜] E) : IsUnit f ↔ IsUnit f.det :=
   haveI := FiniteDimensional.completeSpace 𝕜 E
   isUnit_iff_isUnit_toLinearMap.trans (LinearMap.isUnit_iff_isUnit_det _)
+
+/-- A continuous linear endomorphism of a finite-dimensional space over a complete field is
+invertible exactly when its determinant is a unit. -/
+theorem isInvertible_iff_isUnit_det [CompleteSpace 𝕜] (f : E →L[𝕜] E) :
+    f.IsInvertible ↔ IsUnit f.det :=
+  isInvertible_iff_isUnit.trans f.isUnit_iff_isUnit_det
 
 end NormLtOne
 
