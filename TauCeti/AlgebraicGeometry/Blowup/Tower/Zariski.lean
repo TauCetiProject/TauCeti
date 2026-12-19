@@ -266,7 +266,8 @@ private theorem exists_div_mem_stalkSubringOver_aux {n : ℕ} (S : ZariskiStage 
         (S.tower.toBase.stalkToBaseFunctionField_mem_stalkSubringOver S.center g)⟩ : V) *
       φ s = φ x) ▸ hxu)
   have hqz : q (l' (closedPoint (CommRingCat.of V))) = S.center := by
-    rw [S.center_eq, ← hl'_base, Scheme.Hom.comp_apply]
+    rw [S.center_eq, ← hl'_base]
+    exact (Scheme.Hom.comp_apply l' q _).symm
   have hs_inv := stalkSubringOver_le_comp S.tower.toBase q hqz
     (S.inv_mem_stalkSubringOver_of_isUnit
       (S.tower.toBase.mem_stalkSubringOver_iff.mpr ⟨_, (hcoe s).symm⟩) hs_unit)
