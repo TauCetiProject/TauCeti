@@ -40,6 +40,8 @@ about these partial sums.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
+* `TauCeti.Probability.aemeasurable_of_aemeasurable_partialSum`: a term is a random variable when
+  the partial sums on either side of it are.
 * `TauCeti.Probability.ae_forall_le_partialSum_eq`: sequences that agree almost everywhere at
   each index `i < n` have partial sums that agree almost everywhere at every time `k ≤ n`.
 -/
@@ -198,6 +200,15 @@ theorem aestronglyMeasurable_partialSum [AddCommMonoid β] [TopologicalSpace β]
     {μ : Measure Ω} (hX : ∀ i < n, AEStronglyMeasurable (X i) μ) :
     AEStronglyMeasurable (partialSum X n) μ :=
   (range n).aestronglyMeasurable_fun_sum fun i hi ↦ hX i (mem_range.1 hi)
+
+/-- A term of a sequence of random variables is almost everywhere measurable when the partial sums
+just before and just after it are. -/
+theorem aemeasurable_of_aemeasurable_partialSum [AddCommGroup β] [MeasurableSpace β]
+    [MeasurableSub₂ β] {μ : Measure Ω} {i : ℕ} (h₀ : AEMeasurable (partialSum X i) μ)
+    (h₁ : AEMeasurable (partialSum X (i + 1)) μ) : AEMeasurable (X i) μ := by
+  convert h₁.sub h₀ using 1
+  ext ω
+  simp [partialSum_succ]
 
 /-- A partial sum of random variables in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp_partialSum [TopologicalSpace β] [ESeminormedAddCommMonoid β] [ContinuousAdd β]
