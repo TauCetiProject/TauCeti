@@ -166,11 +166,11 @@ theorem dualDim_le_iff {d : WithBot ℕ∞} :
   simp only [dualDim, iSup_le_iff]
 
 /-- A map of branch complexes can only increase the cone dimension. -/
-theorem coneDim_le {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) : B₁.coneDim ≤ B₂.coneDim :=
+theorem coneDim_le_of_hom {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) : B₁.coneDim ≤ B₂.coneDim :=
   coneDim_le_iff.mpr fun n hn ↦ le_coneDim (hn.map (φ.app (op ⟨n⟩)))
 
 /-- A map of branch complexes can only increase the dual dimension. -/
-theorem dualDim_le {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) : B₁.dualDim ≤ B₂.dualDim :=
+theorem dualDim_le_of_hom {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) : B₁.dualDim ≤ B₂.dualDim :=
   dualDim_le_iff.mpr fun n hn ↦ le_dualDim (hn.map (φ.app (op ⟨n + 1⟩)))
 
 /-- `dualDim` is `⊥` iff every positive-rank cell type is empty. -/
