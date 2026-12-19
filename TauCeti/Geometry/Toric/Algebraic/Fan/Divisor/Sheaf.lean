@@ -89,17 +89,21 @@ theorem coe_coneDivisorSectionsRestrictHom_apply {σ τ : Φ.cones} (h : τ ≤ 
       (coneDivisorSectionsRestrictHom R h a f) = f :=
   coe_coneDivisorSectionsRestrictOverChart h f
 
-/-- Face restriction carries a Cartier generator to the generator for the same character. -/
+/-- The Cartier frame commutes with face restriction for every chart function. -/
 -- Match the restriction morphism before simp simplifies its chart ring map.
 @[simp↓]
-theorem coneDivisorSectionsRestrictHom_cartierEquiv_one {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
+theorem coneDivisorSectionsRestrictHom_cartierEquiv {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
     {m : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
-    (h : τ ≤ σ) :
-    coneDivisorSectionsRestrictHom R h a (coneDivisorSectionsCartierEquiv (R := R) hm 1) =
-      coneDivisorSectionsCartierEquiv (R := R) (fun ρ hρ ↦ hm ρ (hρ.trans h)) 1 := by
+    (h : τ ≤ σ) (g : affineChartRing R Φ.lattice σ.val) :
+    coneDivisorSectionsRestrictHom R h a (coneDivisorSectionsCartierEquiv (R := R) hm g) =
+      coneDivisorSectionsCartierEquiv (R := R) (fun ρ hρ ↦ hm ρ (hρ.trans h))
+        (chartRestrictRingHom R h g) := by
   apply Subtype.ext
-  exact (coe_coneDivisorSectionsRestrictHom_apply R h _).trans (by
-    simp only [coe_coneDivisorSectionsCartierEquiv, map_one, one_mul])
+  refine (coe_coneDivisorSectionsRestrictHom_apply R h _).trans ?_
+  simp only [coe_coneDivisorSectionsCartierEquiv]
+  change _ = mapDomainRingHom R (dualSemigroup Φ.lattice τ.val).subtype
+    (mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)) g) * _
+  rw [← RingHom.comp_apply, ← mapDomainRingHom_comp, AddSubmonoid.subtype_comp_inclusion]
 
 variable (Φ) in
 /-- The gluing datum of the sheaves `S_σ(D)~` on the affine charts of a fan, along the morphisms
@@ -221,7 +225,7 @@ theorem restrictDivisorSheafIso_hom_app_apply (a : Φ.Ray → ℤ) (σ : Φ.cone
   exact (Φ.divisorSheafGlueData R a).restrictGluedHom_app_apply σ W s
 
 /-- The projections defining the chart isomorphisms of `O(D)` commute with face restriction. -/
-theorem restrictDivisorSheafIso_comp_face {σ τ : Φ.cones} (a : Φ.Ray → ℤ) (f : τ ⟶ σ) :
+theorem restrictDivisorSheafIso_hom_naturality {σ τ : Φ.cones} (a : Φ.Ray → ℤ) (f : τ ⟶ σ) :
     ((Scheme.Modules.restrictFunctorCongr
         (Φ.specMap_chartRestrictRingHom_comp_affineChartι R (leOfHom f))).app
         (Φ.divisorSheaf R a)).hom ≫
