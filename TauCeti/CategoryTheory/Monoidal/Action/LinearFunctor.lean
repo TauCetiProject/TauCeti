@@ -30,6 +30,13 @@ diagrams. This file develops the structure these functors form:
   equivalent to commute with the oplax lineators (`app_comp_δₗ`, `of_app_comp_δₗ`);
 * `Adjunction.rightAdjointLaxLeftLinear`: the right adjoint of an oplax left-linear functor is lax
   left-linear; when the left adjoint is left-linear, the unit and counit are left-linear;
+* `Functor.LeftLinear.ofOplaxLeftLinear`: an oplax left-linear functor with invertible lineators
+  is left-linear;
+* `Adjunction.linearityMate`, `Adjunction.leftAdjointOplaxLeftLinear`: the left adjoint of a lax
+  left-linear functor is oplax left-linear, with lineator the mate `linearityMate`;
+* `Adjunction.leftAdjointLeftLinear`: if the mates `linearityMate` are invertible, the left
+  adjoint is left-linear, and the unit and counit are left-linear
+  (`Adjunction.isLeftLinear_unit_leftAdjoint`, `Adjunction.isLeftLinear_counit_leftAdjoint`);
 * `Equivalence.inverseLeftLinear`: the inverse of a left-linear equivalence is left-linear, and
   the unit and counit of the equivalence are then left-linear, so that an equivalence whose
   functor is equivariant is an equivalence of categories with an action.
@@ -127,6 +134,34 @@ lemma ofLaxLeftLinear_δₗ (F : D ⥤ D') [F.LaxLeftLinear C] [∀ (c : C) (d :
     (c : C) (d : D) :
     letI := ofLaxLeftLinear (C := C) F
     δₗ F c d = CategoryTheory.inv (μₗ F c d) := by
+  rfl
+
+/-- An oplax left-linear functor whose lineators `δₗ F c d` are isomorphisms is left-linear, with
+lax lineators their inverses. -/
+@[instance_reducible]
+noncomputable def ofOplaxLeftLinear (F : D ⥤ D') [inst : F.OplaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (δₗ F c d)] : F.LeftLinear C :=
+  { inst with
+    μₗ c d := CategoryTheory.inv (δₗ F c d)
+    μₗ_naturality_left f d := by
+      rw [IsIso.eq_inv_comp, ← Category.assoc, ← δₗ_naturality_left, Category.assoc,
+        IsIso.hom_inv_id, Category.comp_id]
+    μₗ_naturality_right c _ _ f := by
+      rw [IsIso.eq_inv_comp, ← Category.assoc, ← δₗ_naturality_right, Category.assoc,
+        IsIso.hom_inv_id, Category.comp_id]
+    μₗ_associativity c c' d := by
+      rw [IsIso.inv_comp_eq, δₗ_associativity_assoc]
+      simp
+    μₗ_unitality d := by
+      rw [IsIso.eq_inv_comp, δₗ_unitality_hom]
+    μₗ_comp_δₗ _ _ := IsIso.inv_hom_id _
+    δₗ_comp_μₗ _ _ := IsIso.hom_inv_id _ }
+
+/-- The lax lineators of `LeftLinear.ofOplaxLeftLinear F` are the inverses of the oplax ones. -/
+lemma ofOplaxLeftLinear_μₗ (F : D ⥤ D') [F.OplaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (δₗ F c d)] (c : C) (d : D) :
+    letI := ofOplaxLeftLinear (C := C) F
+    μₗ F c d = CategoryTheory.inv (δₗ F c d) := by
   rfl
 
 section comp
@@ -292,6 +327,137 @@ theorem isLeftLinear_counit [F.LeftLinear C] :
     NatTrans.IsLeftLinear adj.counit C := by
   let := adj.rightAdjointLaxLeftLinear C
   exact ⟨fun c d ↦ by simp [rightAdjointLaxLeftLinear_μₗ, homEquiv_unit]⟩
+
+end CategoryTheory.Adjunction
+
+namespace CategoryTheory.Adjunction
+
+open MonoidalCategory MonoidalLeftAction Functor.LaxLeftLinear Functor.OplaxLeftLinear
+
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+  {D : Type*} [Category* D] [MonoidalLeftAction C D]
+  {D' : Type*} [Category* D'] [MonoidalLeftAction C D']
+  {F : D ⥤ D'} {G : D' ⥤ D} (adj : F ⊣ G)
+
+/-- The mate `F.obj (c ⊙ₗ d) ⟶ c ⊙ₗ F.obj d` of the lax lineator of the right adjoint `G`: the
+adjoint of `c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d) : c ⊙ₗ d ⟶ G.obj (c ⊙ₗ F.obj d)`. -/
+def linearityMate [G.LaxLeftLinear C] (c : C) (d : D) : F.obj (c ⊙ₗ d) ⟶ c ⊙ₗ F.obj d :=
+  (adj.homEquiv _ _).symm (c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d))
+
+/-- The adjoint of `adj.linearityMate c d` is `c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d)`. -/
+lemma homEquiv_linearityMate [G.LaxLeftLinear C] (c : C) (d : D) :
+    adj.homEquiv _ _ (adj.linearityMate c d) = c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d) := by
+  rw [linearityMate, Equiv.apply_symm_apply]
+
+/-- The mate `adj.linearityMate c d` is `F.map (c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d))`
+followed by the counit. -/
+lemma linearityMate_eq [G.LaxLeftLinear C] (c : C) (d : D) :
+    adj.linearityMate c d =
+      F.map (c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d)) ≫ adj.counit.app _ := by
+  rw [linearityMate, homEquiv_counit]
+
+/-- The unit followed by the image of the mate is the map that defines the mate. -/
+@[reassoc]
+lemma unit_app_comp_map_linearityMate [G.LaxLeftLinear C] (c : C) (d : D) :
+    adj.unit.app (c ⊙ₗ d) ≫ G.map (adj.linearityMate c d) =
+      c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d) := by
+  have h := adj.homEquiv_linearityMate c d
+  rw [homEquiv_unit] at h
+  exact h
+
+/-- The mate at `G.obj d` followed by the counit is the image of the lineator of `G` followed by
+the counit. -/
+@[reassoc]
+lemma linearityMate_comp_counit [G.LaxLeftLinear C] (c : C) (d : D') :
+    adj.linearityMate c (G.obj d) ≫ c ⊴ₗ adj.counit.app d =
+      F.map (μₗ G c d) ≫ adj.counit.app (c ⊙ₗ d) := by
+  apply (adj.homEquiv _ _).injective
+  rw [homEquiv_naturality_right, homEquiv_linearityMate, homEquiv_naturality_left, homEquiv_unit]
+  dsimp only [Functor.id_obj, Functor.comp_obj]
+  rw [Category.assoc, ← μₗ_naturality_right, ← actionHomRight_comp_assoc,
+    adj.right_triangle_components, adj.right_triangle_components]
+  simp
+
+variable (C) in
+/-- The left adjoint of a lax left-linear functor is oplax left-linear: the lineator
+`δₗ F c d : F.obj (c ⊙ₗ d) ⟶ c ⊙ₗ F.obj d` is the mate `adj.linearityMate c d`. -/
+@[instance_reducible]
+def leftAdjointOplaxLeftLinear [G.LaxLeftLinear C] : F.OplaxLeftLinear C where
+  δₗ c d := adj.linearityMate c d
+  δₗ_naturality_left f d := (adj.homEquiv _ _).injective (by
+    rw [homEquiv_naturality_left, homEquiv_naturality_right, homEquiv_linearityMate,
+      homEquiv_linearityMate]
+    dsimp only [Functor.id_obj, Functor.comp_obj]
+    rw [← action_exchange_assoc, μₗ_naturality_left, Category.assoc])
+  δₗ_naturality_right c _ _ f := (adj.homEquiv _ _).injective (by
+    rw [homEquiv_naturality_left, homEquiv_naturality_right, homEquiv_linearityMate,
+      homEquiv_linearityMate, Category.assoc]
+    dsimp only [Functor.id_obj, Functor.comp_obj]
+    rw [← μₗ_naturality_right, ← actionHomRight_comp_assoc, ← actionHomRight_comp_assoc,
+      adj.unit_naturality])
+  δₗ_associativity c c' d := (adj.homEquiv _ _).injective (by
+    rw [homEquiv_naturality_left, homEquiv_naturality_right, homEquiv_naturality_right,
+      homEquiv_linearityMate, homEquiv_linearityMate]
+    simp only [Category.assoc, Functor.id_obj, Functor.comp_obj]
+    rw [← μₗ_naturality_right, ← actionHomRight_comp_assoc, unit_app_comp_map_linearityMate]
+    simp)
+  δₗ_unitality_inv d := (adj.homEquiv _ _).injective (by
+    simp only [homEquiv_naturality_left, homEquiv_linearityMate]
+    rw [homEquiv_unit, actionUnitIso_inv_naturality_assoc]
+    dsimp only [Functor.id_obj, Functor.comp_obj]
+    rw [μₗ_unitality_inv])
+
+/-- The oplax lineators of `adj.leftAdjointOplaxLeftLinear C` are the mates
+`adj.linearityMate c d`. -/
+lemma leftAdjointOplaxLeftLinear_δₗ [G.LaxLeftLinear C] (c : C) (d : D) :
+    letI := adj.leftAdjointOplaxLeftLinear C
+    δₗ F c d = adj.linearityMate c d := by
+  rfl
+
+variable (C) in
+/-- If `G` is lax left-linear and the mates `adj.linearityMate c d` are isomorphisms, then the left
+adjoint `F` of `G` is left-linear, with oplax lineators the mates. -/
+@[instance_reducible]
+noncomputable def leftAdjointLeftLinear [G.LaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (adj.linearityMate c d)] : F.LeftLinear C :=
+  letI := adj.leftAdjointOplaxLeftLinear C
+  haveI (c : C) (d : D) : IsIso (δₗ F c d) := inferInstanceAs (IsIso (adj.linearityMate c d))
+  Functor.LeftLinear.ofOplaxLeftLinear F
+
+/-- The lax lineators of `adj.leftAdjointLeftLinear C` are the inverses of the mates. -/
+lemma leftAdjointLeftLinear_μₗ [G.LaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (adj.linearityMate c d)] (c : C) (d : D) :
+    letI := adj.leftAdjointLeftLinear C
+    μₗ F c d = CategoryTheory.inv (adj.linearityMate c d) := by
+  rfl
+
+variable (C)
+
+/-- If `G` is lax left-linear and the mates are isomorphisms, the unit `𝟭 D ⟶ F ⋙ G` of the
+adjunction is left-linear for the structure of `adj.leftAdjointLeftLinear C`. -/
+theorem isLeftLinear_unit_leftAdjoint [G.LaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (adj.linearityMate c d)] :
+    letI := adj.leftAdjointLeftLinear C
+    NatTrans.IsLeftLinear adj.unit C := by
+  let := adj.leftAdjointLeftLinear C
+  refine ⟨fun c d ↦ ?_⟩
+  simp only [Functor.LaxLeftLinear.id_μₗ, Functor.LaxLeftLinear.comp_μₗ, Functor.id_obj,
+    Functor.comp_obj, Category.id_comp, leftAdjointLeftLinear_μₗ]
+  rw [Functor.map_inv, ← Category.assoc, IsIso.eq_comp_inv]
+  exact adj.unit_app_comp_map_linearityMate c d
+
+/-- If `G` is lax left-linear and the mates are isomorphisms, the counit `G ⋙ F ⟶ 𝟭 D'` of the
+adjunction is left-linear for the structure of `adj.leftAdjointLeftLinear C`. -/
+theorem isLeftLinear_counit_leftAdjoint [G.LaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (adj.linearityMate c d)] :
+    letI := adj.leftAdjointLeftLinear C
+    NatTrans.IsLeftLinear adj.counit C := by
+  let := adj.leftAdjointLeftLinear C
+  refine ⟨fun c d ↦ ?_⟩
+  simp only [Functor.LaxLeftLinear.id_μₗ, Functor.LaxLeftLinear.comp_μₗ, Functor.id_obj,
+    Functor.comp_obj, Category.comp_id, leftAdjointLeftLinear_μₗ]
+  rw [Category.assoc, IsIso.inv_comp_eq]
+  exact (adj.linearityMate_comp_counit c d).symm
 
 end CategoryTheory.Adjunction
 
