@@ -960,6 +960,7 @@ theorem eulerianPolynomial_eq_sum (n : ℕ) :
     (eulerianPolynomial n).as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le hdeg)
 
 /-- The Eulerian polynomial `TauCeti.eulerianPolynomial n` has degree `n - 1`. -/
+@[simp]
 theorem natDegree_eulerianPolynomial (n : ℕ) : (eulerianPolynomial n).natDegree = n - 1 := by
   refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero ?_ ?_
   · exact Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun q hq => by

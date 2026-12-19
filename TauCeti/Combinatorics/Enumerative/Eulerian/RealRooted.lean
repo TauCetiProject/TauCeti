@@ -10,6 +10,9 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.Polynomial.NormalPolynomial
 public import TauCeti.Combinatorics.Enumerative.Eulerian
 import Mathlib.Analysis.Calculus.LocalExtr.Polynomial
+import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
+import TauCeti.Algebra.Polynomial.LinearFactor.Derivative
+import TauCeti.Algebra.Polynomial.LinearFactor.Roots
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
@@ -43,10 +46,12 @@ Eulerian rows, among them the law of the difference of two independent descent n
 The classical proof (Frobenius) applies Rolle's theorem to `x Gₙ(x) / (1 - x)^(n + 1)`, whose
 derivative is `Gₙ₊₁(x) / (1 - x)^(n + 2)`. We run it on polynomials: under `x = 1 - y⁻¹` the
 function `x Gₙ(x) / (1 - x)^(n + 1)` becomes `(y - 1) Pₙ(y)` for the polynomial
-`Pₙ = ∑_q A(n, q) (X - 1)^q X^(n - q)`, which satisfies `Pₙ(y) = yⁿ Gₙ(1 - y⁻¹)` and, by the
-Eulerian recurrence, `Pₙ₊₁ = X ((X - 1) Pₙ)'`. Since `Pₙ(1) = 1` and `((X - 1) Pₙ)'(0) = (-1)ⁿ`,
-the root count of Rolle's theorem for real polynomials
-(`Polynomial.card_roots_toFinset_le_derivative`) shows by induction that `Pₙ` has `n` distinct
+`Pₙ = ∑_q A(n, q) (X - 1)^q X^(n - q)`. This is the degree-`n` homogenization of `Gₙ` evaluated
+at `(X - 1, X)`, so `Pₙ(y) = yⁿ Gₙ(1 - y⁻¹)` by `Polynomial.eval_homogenize`. By the Eulerian
+recurrence and `Polynomial.X_mul_derivative_X_sub_C_pow_succ_mul_X_pow`,
+`Pₙ₊₁ = X ((X - 1) Pₙ)'`. Since `Pₙ(1) = 1` and `((X - 1) Pₙ)'(0) = (-1)ⁿ`, the root count of
+Rolle's theorem for real polynomials (`Polynomial.card_roots_toFinset_le_derivative`) and
+`Polynomial.card_roots_toFinset_X_sub_C_mul` show by induction that `Pₙ` has `n` distinct
 real roots. The injective map `y ↦ 1 - y⁻¹` sends the nonzero ones, at least `n - 1` of them, to
 distinct roots of `Gₙ`, which has degree `n - 1`. Log-concavity then follows from the
 factorization of `Gₙ` and the normality of products of normal polynomials (Basu–Pollack–Roy,
@@ -68,25 +73,19 @@ namespace TauCeti
 
 /-! ### The auxiliary polynomials `Pₙ` -/
 
-/-- The polynomial `Pₙ = ∑_q A(n, q) (X - 1)^q X^(n - q)`, whose value at `y ≠ 0` is
-`yⁿ Gₙ(1 - y⁻¹)`. -/
+/-- The polynomial `Pₙ = ∑_q A(n, q) (X - 1)^q X^(n - q)`: the degree-`n` homogenization of `Gₙ`
+evaluated at `(X - 1, X)`, whose value at `y ≠ 0` is `yⁿ Gₙ(1 - y⁻¹)`. -/
 private noncomputable def eulerianAux (n : ℕ) : ℝ[X] :=
-  ∑ q ∈ range (n + 1), C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q)
+  MvPolynomial.aeval ![X - 1, X] (((eulerianPolynomial n).map (Int.castRingHom ℝ)).homogenize n)
 
-private theorem X_mul_derivative_X_sub_one_pow_mul_X_pow {n q : ℕ} (hq : q ≤ n) :
-    X * derivative ((X - 1 : ℝ[X]) ^ (q + 1) * X ^ (n - q)) =
-      C ((q : ℝ) + 1) * (X - 1) ^ q * X ^ (n + 1 - q) +
-        C ((n : ℝ) - q) * (X - 1) ^ (q + 1) * X ^ (n - q) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hq
-  rw [show q + k + 1 - q = k + 1 by omega, Nat.add_sub_cancel_left, Nat.cast_add,
-    add_sub_cancel_left]
-  rcases k with _ | k
-  · simp [derivative_pow]
-    ring
-  · simp only [derivative_mul, derivative_pow, derivative_sub, derivative_X, derivative_one,
-      sub_zero, mul_one, Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, map_add, map_one,
-      map_natCast]
-    ring
+/-- The expansion `Pₙ = ∑_q A(n, q) (X - 1)^q X^(n - q)`. -/
+private theorem eulerianAux_eq_sum (n : ℕ) :
+    eulerianAux n =
+      ∑ q ∈ range (n + 1), C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q) := by
+  rw [eulerianAux, aeval_homogenize_eq_sum]
+  simpa only [mul_assoc, C_eq_algebraMap, coeff_map, coeff_eulerianPolynomial, eq_intCast,
+    Int.cast_natCast] using Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun k l => C (eulerianNumber n k : ℝ) * ((X - 1) ^ k * X ^ l)) n
 
 /-- Under `x = 1 - y⁻¹` the Eulerian recurrence reads `Pₙ₊₁ = X ((X - 1) Pₙ)'`. -/
 private theorem eulerianAux_succ (n : ℕ) :
@@ -95,29 +94,33 @@ private theorem eulerianAux_succ (n : ℕ) :
       X * derivative ((X - 1) * (C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q))) =
         C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q * X ^ (n + 1 - q) +
           C ((eulerianNumber n q : ℝ) * ((n : ℝ) - q)) * (X - 1) ^ (q + 1) * X ^ (n - q) := by
-    rw [show (X - 1) * (C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q)) =
-        C (eulerianNumber n q : ℝ) * ((X - 1) ^ (q + 1) * X ^ (n - q)) by ring,
-      derivative_C_mul, mul_left_comm,
-      X_mul_derivative_X_sub_one_pow_mul_X_pow (Nat.lt_succ_iff.1 (mem_range.1 hq)), C_mul, C_mul]
+    have hqn : q ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hq)
+    -- The derivative of the basis polynomial `(X - 1)^(q + 1) X^(n - q)`, multiplied by `X`.
+    have hbasis := X_mul_derivative_X_sub_C_pow_succ_mul_X_pow (1 : ℝ) q (n - q)
+    rw [C_1, ← Nat.sub_add_comm hqn, Nat.cast_sub hqn] at hbasis
+    have hregroup : (X - 1) * (C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q)) =
+        C (eulerianNumber n q : ℝ) * ((X - 1) ^ (q + 1) * X ^ (n - q)) := by
+      ring
+    rw [hregroup, derivative_C_mul, mul_left_comm, hbasis, C_mul, C_mul]
     ring
   -- The first family of terms, shifted by one: its last term vanishes since `A(n, n + 1) = 0`.
   have hfirst : ∑ q ∈ range (n + 1),
       C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q * X ^ (n + 1 - q) =
         X ^ (n + 1) + ∑ q ∈ range (n + 1),
           C ((eulerianNumber n (q + 1) : ℝ) * (q + 2)) * (X - 1) ^ (q + 1) * X ^ (n - q) := by
-    rw [← add_zero (∑ q ∈ range (n + 1), _),
-      ← show C ((eulerianNumber n (n + 1) : ℝ) * ((n + 1 : ℕ) + 1)) * (X - 1) ^ (n + 1) *
-          X ^ (n + 1 - (n + 1)) = 0 by
-        simp [eulerianNumber_eq_zero_of_sub_one_lt (show n - 1 < n + 1 by omega)],
+    have hlast : C ((eulerianNumber n (n + 1) : ℝ) * ((n + 1 : ℕ) + 1)) * (X - 1) ^ (n + 1) *
+        X ^ (n + 1 - (n + 1)) = 0 := by
+      simp [eulerianNumber_eq_zero_of_sub_one_lt (n := n) (q := n + 1) (by omega)]
+    rw [← add_zero (∑ q ∈ range (n + 1), _), ← hlast,
       ← sum_range_succ (fun q => C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q *
         X ^ (n + 1 - q)), sum_range_succ', add_comm]
     congr 1
     · simp [eulerianNumber_zero_right]
     · refine sum_congr rfl fun q _ => ?_
       rw [Nat.add_sub_add_right, Nat.cast_add_one, add_assoc, one_add_one_eq_two]
-  unfold eulerianAux
-  rw [mul_sum, derivative_sum, mul_sum, sum_congr rfl hterm, sum_add_distrib, hfirst,
-    sum_range_succ', add_comm, add_assoc, ← sum_add_distrib]
+  rw [eulerianAux_eq_sum, eulerianAux_eq_sum, mul_sum, derivative_sum, mul_sum,
+    sum_congr rfl hterm, sum_add_distrib, hfirst, sum_range_succ', add_comm, add_assoc,
+    ← sum_add_distrib]
   congr 1
   · simp [eulerianNumber_zero_right]
   · refine sum_congr rfl fun q hq => ?_
@@ -131,29 +134,27 @@ private theorem eulerianAux_succ (n : ℕ) :
 private theorem eval_eulerianAux {y : ℝ} (hy : y ≠ 0) (n : ℕ) :
     (eulerianAux n).eval y =
       y ^ n * ((eulerianPolynomial n).map (Int.castRingHom ℝ)).eval (1 - y⁻¹) := by
-  rw [eulerianPolynomial_eq_sum, Polynomial.map_sum, eval_finsetSum, mul_sum, eulerianAux,
-    eval_finsetSum]
-  refine sum_congr rfl fun q hq => ?_
-  have hqn : q ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hq)
-  have hpow : (y - 1) ^ q = y ^ q * (1 - y⁻¹) ^ q := by
-    rw [← mul_pow]
-    congr 1
-    field_simp
-  simp only [eval_mul, eval_C, eval_pow, eval_sub, eval_X, eval_one, Polynomial.map_mul,
-    Polynomial.map_pow, map_X, eq_intCast, Int.cast_natCast, Polynomial.map_natCast, eval_natCast]
-  rw [hpow, ← pow_sub_mul_pow y hqn]
-  ring
+  have hdeg : ((eulerianPolynomial n).map (Int.castRingHom ℝ)).natDegree ≤ n := by
+    rw [(monic_eulerianPolynomial n).natDegree_map, natDegree_eulerianPolynomial]
+    exact Nat.sub_le n 1
+  -- Evaluating `X - 1` and `X` at `y` gives the point `(y - 1, y)`.
+  have hpt : (fun i => aeval y ((![X - 1, X] : Fin 2 → ℝ[X]) i)) = ![y - 1, y] := by
+    ext i
+    fin_cases i <;> simp
+  rw [eulerianAux, ← coe_aeval_eq_eval, ← AlgHom.comp_apply, MvPolynomial.comp_aeval, hpt,
+    MvPolynomial.aeval_eq_eval, eval_homogenize hdeg _ (by simpa using hy)]
+  simp [sub_div, div_self hy, mul_comm]
 
 private theorem eval_one_eulerianAux (n : ℕ) : (eulerianAux n).eval 1 = 1 := by
   induction n with
-  | zero => simp [eulerianAux]
+  | zero => simp [eulerianAux_eq_sum]
   | succ n ih => simp [eulerianAux_succ, derivative_mul, ih]
 
 /-- `((X - 1) Pₙ)'(0) = (-1)ⁿ`. -/
 private theorem eval_zero_derivative_X_sub_one_mul_eulerianAux (n : ℕ) :
     (derivative ((X - 1) * eulerianAux n)).eval 0 = (-1) ^ n := by
   induction n with
-  | zero => simp [eulerianAux]
+  | zero => simp [eulerianAux_eq_sum]
   | succ n ih =>
     rw [pow_succ, ← ih]
     simp [eulerianAux_succ, derivative_mul]
@@ -161,13 +162,6 @@ private theorem eval_zero_derivative_X_sub_one_mul_eulerianAux (n : ℕ) :
 /-- `Pₙ` has at least `n` distinct real roots. -/
 private theorem le_card_roots_toFinset_eulerianAux (n : ℕ) :
     n ≤ (eulerianAux n).roots.toFinset.card := by
-  -- Multiplying by `X - a` at a point `a` where `p` does not vanish adds one distinct root.
-  have card_roots_toFinset_X_sub_C_mul {p : ℝ[X]} {a : ℝ} (ha : p.eval a ≠ 0) :
-      ((X - C a) * p).roots.toFinset.card = p.roots.toFinset.card + 1 := by
-    have hp : p ≠ 0 := fun h => ha (by simp [h])
-    rw [roots_mul (mul_ne_zero (X_sub_C_ne_zero a) hp), roots_X_sub_C, Multiset.toFinset_add,
-      Multiset.toFinset_singleton, ← insert_eq, card_insert_of_notMem]
-    rwa [Multiset.mem_toFinset, mem_roots hp, IsRoot.def]
   induction n with
   | zero => exact Nat.zero_le _
   | succ n ih =>
