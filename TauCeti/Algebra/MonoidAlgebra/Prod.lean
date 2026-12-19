@@ -81,6 +81,7 @@ theorem curryRingEquiv_mapDomainRingHom_inr (b : MonoidAlgebra R N) :
 
 /-- The augmentation of the coefficient of `m` under `R[M × N] ≅ R[N][M]` is the coefficient of
 `m` of the projection to `R[M]`. -/
+@[simp]
 theorem augmentation_coeff_curryRingEquiv (a : MonoidAlgebra R (M × N)) (m : M) :
     augmentation R N ((curryRingEquiv a).coeff m) =
       (mapDomainRingHom R (MonoidHom.fst M N) a).coeff m := by

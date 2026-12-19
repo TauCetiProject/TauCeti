@@ -60,9 +60,6 @@ so is the row. Subtracting the boundary of these primitives lowers the largest i
 
 ## Main results
 
-* `TauCeti.twistedDifferential_trivialGrading_zero_apply`: with coefficients in the algebra
-  itself, in degree `0` and with zero differential, the twisted differential is right
-  multiplication by the matrix.
 * `TauCeti.sum_mul_tensorGroupAlgebraMatrix`: the differential of the tensor product is
   `D₁ ⊗ 1 + (-1) ^ ind₁ ⊗ D₂`.
 * `TauCeti.sum_tensorGroupAlgebraMatrix_mul_tensorGroupAlgebraMatrix`: the tensor product of
@@ -90,27 +87,6 @@ open MonoidAlgebra
 namespace TauCeti
 
 variable {R : Type*} [CommRing R]
-
-/-- With coefficients in the algebra `A` itself, concentrated in degree `0` and with zero
-differential, the twisted differential of a matrix `m` is right multiplication by it,
-`(D v) y = Σ_x v x * m x y`. -/
-theorem twistedDifferential_trivialGrading_zero_apply {A P : Type*} [Ring A] [Algebra R A]
-    [Fintype P] (m : P → P → A) (v : P → A) (y : P) :
-    twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A) v y = ∑ x, v x * m x y := by
-  simp
-
-/-- With coefficients in the algebra itself, in degree `0` and with zero differential, the
-twisted differential of a matrix which squares to zero squares to zero. -/
-theorem twistedDifferential_twistedDifferential_trivialGrading_zero {A P : Type*} [Ring A]
-    [Algebra R A] [Fintype P] {m : P → P → A} (hsq : ∀ x y, ∑ z, m x z * m z y = 0)
-    (v : P → A) :
-    twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A)
-      (twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A) v) = 0 := by
-  funext y
-  simp only [twistedDifferential_trivialGrading_zero_apply, Finset.sum_mul, mul_assoc,
-    Pi.zero_apply]
-  rw [Finset.sum_comm]
-  simp [← Finset.mul_sum, hsq]
 
 variable {G₁ G₂ : Type*} [Monoid G₁] [Monoid G₂] {P₁ P₂ : Type*} [DecidableEq P₁]
   [DecidableEq P₂]
@@ -234,9 +210,9 @@ private theorem exists_sum_mul_mapDomain_inr_eq {q₂ : P₂}
       ∀ y, ∑ x, W x * m₂ x y = (curryRingEquiv (v y)).coeff g := by
     obtain ⟨W, hW⟩ := hres₂ (fun x ↦ (curryRingEquiv (v x)).coeff g)
       (funext fun y ↦ by
-        rw [twistedDifferential_trivialGrading_zero_apply, ← hcoeff, hv y, map_zero]
-        rfl)
-      (by rw [augmentation_coeff_curryRingEquiv, hvq]; rfl)
+        rw [twistedDifferential_trivialGrading_zero_apply, ← hcoeff, hv y, map_zero, coeff_zero,
+          zero_apply, Pi.zero_apply])
+      (by rw [augmentation_coeff_curryRingEquiv, hvq, coeff_zero, zero_apply])
     exact ⟨W, fun y ↦ by rw [← twistedDifferential_trivialGrading_zero_apply (R := R), hW]⟩
   choose W hW using hslice
   -- Reassemble the primitives over the finitely many elements of `G₁` that occur.
@@ -439,19 +415,13 @@ theorem exists_twistedDifferential_tensorGroupAlgebraMatrix_eq
     (by rw [← tensorProj_twistedDifferential ind₁ m₁ m₂ hε₂, hv]; funext p; simp [tensorProj])
     (by rw [tensorProj, ← RingHom.comp_apply, augmentation_comp_mapDomainRingHom, hvq])
   -- Bounds below and above for the first index.
+  have hbound (p : P₁) : |ind₁ p| ≤ ∑ p, |ind₁ p| :=
+    Finset.single_le_sum (f := fun p ↦ |ind₁ p|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ p)
   obtain ⟨k₀, hk₀⟩ : ∃ k₀ : ℤ, ∀ p, k₀ < ind₁ p :=
-    ⟨-(∑ p, |ind₁ p|) - 1, fun p ↦ by
-      have := Finset.single_le_sum (f := fun p ↦ |ind₁ p|) (fun _ _ ↦ abs_nonneg _)
-        (Finset.mem_univ p)
-      have := neg_abs_le (ind₁ p)
-      linarith⟩
+    ⟨-(∑ p, |ind₁ p|) - 1, fun p ↦ by linarith [hbound p, neg_abs_le (ind₁ p)]⟩
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ∀ p, ind₁ p ≤ k₀ + n :=
     ⟨(∑ p, |ind₁ p| - k₀).toNat, fun p ↦ by
-      have := Finset.single_le_sum (f := fun p ↦ |ind₁ p|) (fun _ _ ↦ abs_nonneg _)
-        (Finset.mem_univ p)
-      have := le_abs_self (ind₁ p)
-      have := Int.self_le_toNat (∑ p, |ind₁ p| - k₀)
-      linarith⟩
+      linarith [hbound p, le_abs_self (ind₁ p), Int.self_le_toNat (∑ p, |ind₁ p| - k₀)]⟩
   -- `v` minus the section of its projection is a cycle with zero projection, hence a boundary.
   obtain ⟨w, hw⟩ := exists_twistedDifferential_eq_of_tensorProj_eq_zero ind₁ m₁ m₂ hdeg₁ hsq₁
     hsq₂ hq₂ hε₂ hres₂ k₀ hk₀ n (v - tensorSect q₂ (tensorProj q₂ v))
