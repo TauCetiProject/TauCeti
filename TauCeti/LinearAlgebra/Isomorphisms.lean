@@ -30,12 +30,12 @@ along a restriction map of cohomology with bounded kernel and cokernel (Castella
 then compared with a class in an intermediate cohomology group, with no injectivity assumed of the
 restriction from that intermediate group.
 
-A linear map with a linear map `g` such that both composites are multiplication by the same unit
-is bijective (`LinearMap.bijective_of_comp_eq_smul`).
-
 Such bounds compose: if `a` kills the kernel (or the cokernel) of `f : M → N` and `b` kills that of
 `g : N → P`, then `a * b` kills the kernel (or the cokernel) of `g ∘ f`
 (`LinearMap.mul_mem_annihilator_ker_comp`, `LinearMap.mul_mem_annihilator_range_comp`).
+
+A linear map with a linear map `g` such that both composites are multiplication by the same unit
+is bijective (`LinearMap.bijective_of_comp_eq_smul`).
 
 The endomorphism of the range of `ι` induced through `LinearMap.quotKerEquivRange` by an
 endomorphism `f` preserving `ker ι` sends `ι x` to `ι (f x)`
