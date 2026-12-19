@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Instances.RealVectorSpace
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
@@ -40,6 +41,22 @@ namespace MeasureTheory
 variable {α ι 𝕜 E F : Type*} [MeasurableSpace α] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [NormedSpace ℝ F] {μ : Measure α} {l : Filter ι} [l.IsCountablyGenerated]
+
+omit [l.IsCountablyGenerated] in
+/-- On a finite-measure set, independent almost-everywhere bounds on a scalar weight, an
+operator field and a vector field bound the norm of their weighted integral. No measurability
+is needed: the Bochner integral is zero when the integrand is not integrable. -/
+theorem norm_setIntegral_smul_clm_apply_le {s : Set α} (hs : μ s < ⊤)
+    {φ : α → ℝ} {A : α → E →L[𝕜] F} {V : α → E} {B K C : ℝ}
+    (hφ : ∀ᵐ x ∂μ.restrict s, ‖φ x‖ ≤ B)
+    (hA : ∀ᵐ x ∂μ.restrict s, ‖A x‖ ≤ K)
+    (hV : ∀ᵐ x ∂μ.restrict s, ‖V x‖ ≤ C) :
+    ‖∫ x in s, φ x • A x (V x) ∂μ‖ ≤ B * (K * C) * μ.real s := by
+  apply norm_setIntegral_le_of_norm_le_const_ae hs
+  filter_upwards [hφ, hA, hV] with x hxφ hxA hxV
+  exact (norm_smul_le _ _).trans (mul_le_mul hxφ
+    (((A x).le_opNorm _).trans (mul_le_mul hxA hxV (norm_nonneg _)
+      ((norm_nonneg _).trans hxA))) (norm_nonneg _) ((norm_nonneg _).trans hxφ))
 
 omit [NormedSpace ℝ F] [l.IsCountablyGenerated] in
 /-- An operator field bounded almost everywhere, whose orbits `x ↦ ω x y` are almost everywhere

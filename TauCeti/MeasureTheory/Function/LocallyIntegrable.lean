@@ -134,6 +134,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   relatively compact open subdomains.
 * `MeasureTheory.locallyIntegrableOn_of_forall_exists_mem_nhdsWithin`: local integrability on a
   set follows from local integrability on a neighbourhood within it of each of its points.
+* `MeasureTheory.LocallyIntegrableOn.of_diff_singleton_of_ae_norm_le`: local integrability extends
+  across a null point when the function is bounded almost everywhere near that point.
 * `MeasureTheory.locallyIntegrableOn_indicator_const`: the indicator of a constant on a
   null-measurable set is locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.indicator_of_isClosed`: local integrability of relative
@@ -438,6 +440,28 @@ theorem locallyIntegrableOn_of_forall_exists_mem_nhdsWithin {ε : Type*} [Topolo
   intro x hx
   obtain ⟨t, ht, hf⟩ := h x hx
   exact (hf x (mem_of_mem_nhdsWithin hx ht)).filter_mono (nhdsWithin_le_of_mem ht)
+
+open Topology in
+/-- Local integrability on `s \ {p}` extends to `s` if singletons are null and the function is
+bounded almost everywhere on the intersection of `s` with a finite-measure neighbourhood of
+`p`. -/
+theorem LocallyIntegrableOn.of_diff_singleton_of_ae_norm_le {F : Type*} [NormedAddCommGroup F]
+    [T1Space X] [SecondCountableTopology X] [NullSingletonClass μ]
+    {f : X → F} {s t : Set X} {p : X} {C : ℝ}
+    (hf : LocallyIntegrableOn f (s \ {p}) μ) (ht : t ∈ 𝓝 p) (hμt : μ t < ⊤)
+    (hC : ∀ᵐ x ∂μ.restrict (s ∩ t), ‖f x‖ ≤ C) : LocallyIntegrableOn f s μ := by
+  intro x hx
+  by_cases hxp : x = p
+  · subst x
+    have hμ : μ.restrict (s \ {p}) = μ.restrict s :=
+      Measure.restrict_congr_set (sdiff_null_ae_eq_self (measure_singleton p))
+    have hm : AEStronglyMeasurable f (μ.restrict s) := hμ ▸ hf.aestronglyMeasurable
+    have hi : IntegrableOn f (s ∩ t) μ :=
+      IntegrableOn.of_bound ((measure_mono inter_subset_right).trans_lt hμt)
+        (hm.mono_measure (Measure.restrict_mono inter_subset_left le_rfl)) C hC
+    exact ⟨_, Filter.inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds ht), hi⟩
+  · rw [← Ne.nhdsWithin_sdiff_singleton hxp s]
+    exact hf x ⟨hx, fun h ↦ hxp (mem_singleton_iff.mp h)⟩
 
 section RelativelyCompactSubdomains
 

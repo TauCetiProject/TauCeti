@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
 # Dominated convergence away from one point
@@ -17,7 +18,9 @@ family is controlled and converges pointwise away from one exceptional point. Wh
 measure zero, the pointwise hypotheses supply the almost-everywhere hypotheses of the dominated
 convergence theorem. It also records the convergence of integrals against cutoffs
 which equal one on a closed ball and are supported in shrinking larger balls, and against cutoffs
-which equal one on balls exhausting a normed space, the vanishing of the integral of an
+which equal one on balls exhausting a normed space. Subtracting cutoffs supported in shrinking
+balls around a null point preserves the integral in the limit. Other results give the vanishing
+of the integral of an
 integrable function outside growing balls or over growing superlevel sets, as well as
 convergence after removing a shrinking neighbourhood of zero from an integrable function
 vanishing at zero, and the convergence
@@ -37,6 +40,8 @@ the paired sum.
 
 * `TauCeti.tendsto_integral_mul_of_dominated_away`: dominated convergence for a family multiplied
   by a fixed weight, with domination and convergence away from a null point.
+* `TauCeti.tendsto_integral_one_sub_smul`: subtracting `[0, 1]`-valued cutoffs vanishing off
+  balls shrinking to a null point preserves the integral in the limit.
 * `TauCeti.tendsto_integral_mul_of_bounded_cutoff`: multiplying an integrable function by bounded
   cutoffs tending pointwise to one preserves the integral in the limit.
 * `TauCeti.tendsto_integral_smul_of_tendsto_ae`: integrals of an integrable function against
@@ -269,6 +274,31 @@ theorem tendsto_integral_smul_of_tendsto_ae {𝕜 F ι : Type*} [NormedRing 𝕜
     exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
   · filter_upwards [hlim] with x hx
     exact hx.smul_const (g x)
+
+/-- Cutoffs `ρ n` with values in `[0, 1]` that vanish off balls `B(p, 2 r n)` with `r n → 0` do
+not change integrals in the limit: `∫ (1 - ρ n) • g → ∫ g` for every integrable `g`. -/
+theorem tendsto_integral_one_sub_smul {E F : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure E} [NullSingletonClass μ] {p : E} {r : ℕ → ℝ}
+    (hr0 : Tendsto r atTop (𝓝 0)) {ρ : ℕ → E → ℝ} (hρm : ∀ n, Continuous (ρ n))
+    (hρ01 : ∀ n x, 0 ≤ ρ n x ∧ ρ n x ≤ 1) (hρ0 : ∀ n x, 2 * r n < dist x p → ρ n x = 0)
+    {g : E → F} (hg : Integrable g μ) :
+    Tendsto (fun n ↦ ∫ x, (1 - ρ n x) • g x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
+  -- Away from `p`, the cutoffs eventually vanish.
+  have hρlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ρ n x) atTop (𝓝 0) := by
+    filter_upwards [μ.ae_ne p] with x hx
+    have hev : ∀ᶠ n in atTop, 2 * r n < dist x p :=
+      (hr0.const_mul 2).eventually (gt_mem_nhds (by simpa using dist_pos.2 hx))
+    exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ (hρ0 n x hn).symm)
+  -- Dominated convergence for the multipliers `1 - ρ n → 1`, bounded by `1`.
+  have hcK (n : ℕ) : ∀ᵐ x ∂μ, ‖1 - ρ n x‖ ≤ 1 := .of_forall fun x ↦ by
+    simpa only [Real.norm_eq_abs] using abs_one_sub_le_one_of_mem_Icc (hρ01 n x)
+  have hclim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ 1 - ρ n x) atTop (𝓝 (1 : ℝ)) := by
+    filter_upwards [hρlim] with x hx
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hx
+  simpa only [one_smul] using tendsto_integral_smul_of_tendsto_ae (c := fun n x ↦ 1 - ρ n x) hg
+    (.of_forall fun n ↦ (continuous_const.sub (hρm n)).aestronglyMeasurable) (.of_forall hcK)
+    hclim
 
 /-- Cutoffs bounded in absolute value by one and tending pointwise to one recover the integral
 of an integrable real-valued function. -/
