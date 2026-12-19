@@ -78,6 +78,10 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * R. Abraham, J.-F. Delmas and P. Hoscheit, A note on the Gromov-Hausdorff-Prokhorov distance
   between (locally) compact metric measure spaces, *Electronic Journal of Probability* 18 (2013),
   no. 14, arXiv:1202.5464v1, p. 6.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  module `BGW.ContinuumTrees.CodingRealTree`, theorem `Coding.hasMidpoints`: an earlier
+  formalization of midpoints for `d_g`, which finds them from a running interval minimum of `g`
+  rather than from a first or last crossing of `g`.
 -/
 
 public noncomputable section
@@ -172,10 +176,8 @@ theorem exists_mem_uIcc_apply_eq_and_codingMin_eq (g : C(I, ℝ)) {s r : I} {a :
   · -- walking from `s` up to `r`, take the first time at which `g` reaches `a`
     obtain ⟨u, hu, hgu, hle⟩ := g.continuous.continuousOn.exists_first_eq_of_le_of_le hsr hs hr
     exact ⟨u, Icc_subset_uIcc hu, hgu, by rwa [uIcc_of_le hu.1]⟩
-  · rcases hs.eq_or_lt with rfl | hs
-    · exact ⟨s, left_mem_uIcc, rfl, fun v hv ↦ by rw [uIcc_self, mem_singleton_iff] at hv; rw [hv]⟩
-    -- walking from `s` down to `r`, take the last time before `s` at which `g` equals `a`
-    obtain ⟨u, hu, hgu, hle⟩ := g.continuous.continuousOn.exists_last_eq_of_le_of_lt hrs hr hs
+  · -- walking from `s` down to `r`, take the last time before `s` at which `g` equals `a`
+    obtain ⟨u, hu, hgu, hle⟩ := g.continuous.continuousOn.exists_last_eq_of_le_of_le hrs hr hs
     exact ⟨u, Icc_subset_uIcc' hu, hgu, by rwa [uIcc_of_ge hu.2]⟩
 
 /-- The four-point inequality for the minima of `g`, for four ordered times: of the three sums

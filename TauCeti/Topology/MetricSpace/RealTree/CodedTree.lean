@@ -37,6 +37,13 @@ go below `g s` between `s` and `t`, and the most recent common ancestor of `p_g(
 
 ## References
 
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  module `BGW.ContinuumTrees.CodingRealTree`, theorems `Coding.isRealTree`, `Coding.fourPoint`
+  and `Coding.hasMidpoints`: an earlier formalization that coded trees are real trees for every
+  continuous `g`, by the same split into a four-point inequality and midpoints. Here the
+  four-point inequality is reduced to sorted times, midpoints are first or last crossings of `g`
+  rather than points found from a running interval minimum, and the conclusion goes through the
+  geodesic four-point characterization of real trees.
 * J.-F. Le Gall, *Random trees and applications*, Probability Surveys 2 (2005), 245–311,
   Theorem 2.2, p. 272, and its proof, pp. 274–275.
 * J.-F. Le Gall and G. Miermont, *Scaling limits of random trees and planar maps*, Clay
