@@ -62,8 +62,8 @@ theorem exists_mem_ker_sub_incl_mem_range (c : LinearContraction dM dN) {x : M}
 theorem exists_dM_eq_of_proj_eq_dN (c : LinearContraction dM dN) {x : M} (hx : dM x = 0) {y : N}
     (hy : c.proj x = dN y) : ∃ x', dM x' = x :=
   ⟨c.homotopy x + c.incl y, by
-    rw [map_add, c.dM_incl_apply, ← hy, c.incl_proj_apply, hx, map_zero, sub_zero,
-      add_sub_cancel]⟩
+    rw [map_add, c.dM_incl_apply, ← hy, c.incl_proj_apply, hx]
+    simp⟩
 
 end Semiring
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.MonoidAlgebra.Ideal
@@ -25,6 +26,9 @@ commutes with base change. For a commutative ring `R`, a commutative additive mo
 
 * `TauCeti.MonoidAlgebra.tensorEquivFinsupp`: the equivalence
   `k[G] ⊗ W ≃ₗ G →₀ W`.
+* `MonoidAlgebra.piTensorEquiv`: the equivalence
+  `(P → R[M]) ⊗[R] (Q → R[N]) ≃ₗ[R] (P × Q → R[M × N])` built from `MonoidAlgebra.tensorEquiv`,
+  sending `v ⊗ w` to `(x, y) ↦ v x ⊗ w y` (`MonoidAlgebra.piTensorEquiv_tmul`).
 * `AddMonoidAlgebra.quotientSpanOf'ImageTensorEquiv`: the base change of the quotient by a monomial
   ideal is the quotient by the same monomial ideal over the new coefficients.
 
@@ -131,6 +135,32 @@ theorem tensorEquiv_tmul (x : MonoidAlgebra R M) (y : MonoidAlgebra R N) :
     | single n s => simp
 
 end Mul
+
+section Pi
+
+variable (R M N P Q : Type*) [CommSemiring R] [Fintype P] [DecidableEq P] [Fintype Q]
+  [DecidableEq Q]
+
+/-- Families of elements of `R[M]` on `P` tensored with families of elements of `R[N]` on `Q` are
+the families of elements of `R[M × N]` on `P × Q`: `v ⊗ w ↦ ((x, y) ↦ v x ⊗ w y)`, through
+Mathlib's `MonoidAlgebra.tensorEquiv`. -/
+def piTensorEquiv :
+    (P → MonoidAlgebra R M) ⊗[R] (Q → MonoidAlgebra R N) ≃ₗ[R] (P × Q → MonoidAlgebra R (M × N)) :=
+  TensorProduct.piLeft R _ (fun _ : P ↦ MonoidAlgebra R M) ≪≫ₗ
+    LinearEquiv.piCongrRight (fun _ ↦ TensorProduct.piRight R R _ _ ≪≫ₗ
+      LinearEquiv.piCongrRight fun _ ↦ tensorEquiv R) ≪≫ₗ
+    (LinearEquiv.curry R _ P Q).symm
+
+variable {R M N P Q}
+
+/-- `piTensorEquiv` sends `v ⊗ w` to `(x, y) ↦ v x ⊗ w y`, read through `tensorEquiv`. -/
+@[simp]
+theorem piTensorEquiv_tmul (v : P → MonoidAlgebra R M) (w : Q → MonoidAlgebra R N) (x : P × Q) :
+    piTensorEquiv R M N P Q (v ⊗ₜ w) x = tensorEquiv R (v x.1 ⊗ₜ w x.2) := by
+  obtain ⟨x, y⟩ := x
+  simp [piTensorEquiv, Function.uncurry, TensorProduct.piRightHom_tmul]
+
+end Pi
 
 variable {R M : Type*} [CommSemiring R] [CommMonoid M] (S : Type*) [CommSemiring S] [Algebra R S]
 
