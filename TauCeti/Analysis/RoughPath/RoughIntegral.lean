@@ -26,7 +26,8 @@ the sewing of the compensated increments `Y u (X v - X u) + Y' u (XX u v)`, wher
 relation the defect of these increments is a remainder of `Y` times an increment of `X` plus an
 increment of `Y'` times the second level, of order `3α > 1`, so the sewing lemma applies. The
 integral is additive, lies within `O((t - s) ^ (3α))` of the compensated increment, and is again
-controlled by `X`, with Gubinelli derivative `Y`.
+controlled by `X`, with Gubinelli derivative `Y`. The compensated Riemann sums converge to the
+integral along arbitrary partitions as their mesh tends to zero.
 
 ## Main declarations
 
@@ -40,6 +41,10 @@ controlled by `X`, with Gubinelli derivative `Y`.
 * `TauCeti.roughIntegral X XX Y Y'`: the rough integral, the sewing of `roughIncrement X XX Y Y'`.
 * `TauCeti.roughIncrement_defect_eq` and `TauCeti.norm_roughIncrement_defect_le`: the defect of the
   compensated increments, and its bound by `(Kx Kr + d Kxx Kd) (t - s) ^ (3α)`.
+* `TauCeti.norm_roughIntegral_sub_le` gives the local error bound with explicit constant
+  `max 1 d / (1 - 2 ^ (1 - 3α))`.
+* `TauCeti.hasPartitionLimit_roughIntegral` proves convergence of the compensated Riemann sums.
+* `TauCeti.roughIntegral_add_adjacent` gives additivity over adjacent intervals.
 * `TauCeti.roughIntegral_spec`: **Gubinelli's theorem**: additivity, the local bound
   `‖∫_s^t Y dX - Y s (X t - X s) - Y' s (XX s t)‖ ≤ C (Kx Kr + Kxx Kd) (t - s) ^ (3α)` with `C`
   depending only on `α` and `d`, and controlledness of `t ↦ ∫_0^t Y dX`.
@@ -49,7 +54,8 @@ controlled by `X`, with Gubinelli derivative `Y`.
 
 * M. Gubinelli, *Controlling rough paths*, J. Funct. Anal. 216 (2004), 86–140.
 * P. K. Friz and M. Hairer, *A Course on Rough Paths*, 2nd ed., Springer, 2020, Definition 4.6,
-  p. 70 (controlled paths), Theorem 4.10 and (4.22), p. 71 (the rough integral).
+  p. 70 (controlled paths), Theorem 4.10 and (4.22), p. 71 (the rough integral), and
+  (4.28), p. 74 (the controlled-path distance before Theorem 4.17).
 -/
 
 public section
@@ -131,7 +137,7 @@ theorem IsControlled.exists_norm_sub_le {α T : ℝ} {X : ℝ → Vec d} {Y : �
   obtain ⟨Cd, hCd⟩ := hY.deriv_holder
   obtain ⟨Cr, hCr⟩ := hY.remainder
   set M := ‖Y' 0‖ + |Cd| * T ^ α
-  refine ⟨M * |Cx| + |Cr| * |T| ^ α, fun s hs t ht ↦ ?_⟩
+  refine ⟨M * |Cx| + |Cr| * T ^ α, fun s hs t ht ↦ ?_⟩
   have hM : ‖Y' s‖ ≤ M := norm_le_norm_zero_add_mul_rpow_of_holder hα hCd hs
   have hsplit : Y t - Y s = Y' s (X t - X s) + (Y t - Y s - Y' s (X t - X s)) := by abel
   rw [hsplit, add_mul]
@@ -143,10 +149,12 @@ theorem IsControlled.exists_norm_sub_le {α T : ℝ} {X : ℝ → Vec d} {Y : �
       _ = M * |Cx| * |t - s| ^ α := by ring
   · calc ‖Y t - Y s - Y' s (X t - X s)‖ ≤ |Cr| * |t - s| ^ (2 * α) :=
           (hCr s hs t ht).trans (by gcongr; exact le_abs_self Cr)
-      _ ≤ |Cr| * (|T| ^ α * |t - s| ^ α) := by
+      _ ≤ |Cr| * (T ^ α * |t - s| ^ α) := by
           rw [two_mul]
-          exact mul_le_mul_of_nonneg_left (Real.abs_sub_rpow_add_le hα hα hs ht) (abs_nonneg _)
-      _ = |Cr| * |T| ^ α * |t - s| ^ α := by ring
+          have h : |t - s| ≤ T := by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2
+          exact mul_le_mul_of_nonneg_left
+            (Real.rpow_add_le_rpow_mul_rpow hα hα (abs_nonneg _) h) (abs_nonneg _)
+      _ = |Cr| * T ^ α * |t - s| ^ α := by ring
 
 end Controlled
 
@@ -157,7 +165,7 @@ section Dist
 /-- The distance `‖Y' - Yt'‖_α + ‖R - Rt‖_{2α}` on `[0, T]` between the controlled paths `(Y, Y')`
 over `X` and `(Yt, Yt')` over `Xt`, in `ℝ≥0∞`, where `R` and `Rt` are the remainders with respect
 to the respective drivers. Against the zero path over the same driver it is the seminorm of
-`(Y, Y')`. -/
+`(Y, Y')`. See Friz–Hairer, §4.4, (4.28), p. 74, before Theorem 4.17. -/
 def controlledDist (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y' : ℝ → Vec d →L[ℝ] W)
     (Xt : ℝ → Vec d) (Yt : ℝ → W) (Yt' : ℝ → Vec d →L[ℝ] W) : ℝ≥0∞ :=
   (⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
@@ -180,9 +188,7 @@ theorem controlledDist_def :
 
 @[simp]
 theorem controlledDist_self : controlledDist α T X Y Y' X Y Y' = 0 := by
-  have h : ‖(0 : Vec d →L[ℝ] W)‖ₑ = 0 := by
-    rw [← ofReal_norm, norm_zero, ENNReal.ofReal_zero]
-  simp [controlledDist_def, h]
+  simp [controlledDist_def, eNorm_zero (E := Vec d →L[ℝ] W)]
 
 theorem controlledDist_comm :
     controlledDist α T X Y Y' Xt Yt Yt' = controlledDist α T Xt Yt Yt' X Y Y' := by

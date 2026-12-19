@@ -144,7 +144,7 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.rpow_add_one_le_rpow_mul`: `x ^ (s + 1) ≤ X ^ s * x` for `0 < X ≤ x` and `s ≤ 0`.
 * `Real.rpow_le_rpow_sub_mul_rpow_of_le`: `x ^ γ ≤ T ^ (γ - β) * x ^ β` for `0 ≤ x ≤ T`,
   `β ≤ γ` and `0 < γ`.
-* `Real.abs_sub_rpow_add_le`: `|t - s| ^ (β + γ) ≤ |T| ^ β |t - s| ^ γ` for `s, t ∈ [0, T]` and
+* `Real.rpow_add_le_rpow_mul_rpow`: `x ^ (β + γ) ≤ T ^ β * x ^ γ` for `0 ≤ x ≤ T` and
   `β, γ ≥ 0`.
 * `Real.rpow_neg_div_pow`: `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p` for `b ≥ 0` and `q ≠ 0`.
 * `Real.rpow_neg_div_lt_iff` and `Real.lt_rpow_neg_div_iff`: `b ^ (-p / q) < u ↔ 1 < u ^ q * b ^ p`
@@ -250,13 +250,10 @@ theorem rpow_le_rpow_sub_mul_rpow_of_le {x T β γ : ℝ} (hx : 0 ≤ x) (hxT : 
     exact mul_nonneg (rpow_nonneg hxT _) (rpow_nonneg le_rfl _)
   · exact rpow_le_rpow_sub_mul_rpow hx (rpow_le_rpow hx.le hxT (sub_nonneg.2 hβγ))
 
-/-- For times `s, t ∈ [0, T]` and `β, γ ≥ 0`, `|t - s| ^ (β + γ) ≤ |T| ^ β |t - s| ^ γ`: a higher
-power of the distance is at most a constant times a lower one. -/
-theorem abs_sub_rpow_add_le {T β γ s t : ℝ} (hβ : 0 ≤ β) (hγ : 0 ≤ γ) (hs : s ∈ Set.Icc 0 T)
-    (ht : t ∈ Set.Icc 0 T) : |t - s| ^ (β + γ) ≤ |T| ^ β * |t - s| ^ γ := by
-  have h : |t - s| ≤ |T| := (by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2 :
-    |t - s| ≤ T).trans (le_abs_self T)
-  rw [rpow_add_of_nonneg (abs_nonneg _) hβ hγ]
+/-- On `[0, T]`, a higher nonnegative power is bounded by a constant times a lower one. -/
+theorem rpow_add_le_rpow_mul_rpow {x T β γ : ℝ} (hβ : 0 ≤ β) (hγ : 0 ≤ γ) (hx : 0 ≤ x)
+    (hxT : x ≤ T) : x ^ (β + γ) ≤ T ^ β * x ^ γ := by
+  rw [rpow_add_of_nonneg hx hβ hγ]
   gcongr
 
 /-- For `b ≥ 0` and `q ≠ 0`, `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p`. -/
