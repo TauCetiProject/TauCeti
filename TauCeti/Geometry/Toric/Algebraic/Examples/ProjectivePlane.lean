@@ -103,7 +103,7 @@ theorem projectivePlane_counterclockwiseAreaSum_single_add_single :
 /-- Blowing up one smooth point on each side of the triangle of `ℙ²`, ordered clockwise as
 `(2, 1, 0)`, sends `x = (1, 1, 1) ∈ ker V` to `κ = h - E₁ - E₂ - E₃` of square `-2`, and its
 ordered form value is `2`. -/
-theorem projectivePlane_three_centres_check :
+theorem projectivePlane_three_centers_check :
     let j : Fin 3 → ZMod 3 := ![2, 1, 0]
     let x : Fin 3 → ℤ := ![1, 1, 1]
     Monotone ((TauCeti.zmodTorsorClockwiseEquiv (2 : ZMod 3)).symm ∘ j) ∧
