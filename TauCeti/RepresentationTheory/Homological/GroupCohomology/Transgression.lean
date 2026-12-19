@@ -31,7 +31,9 @@ appear in the multiplication of the twisted double of a finite group.
   `2`-cocycle identity.
 * `TauCeti.groupCohomology.IsMulCocycle₃.conjTransgression_one_left` and `_one_right`: if `f` is
   normalized, then `b_a(1, g) = 1` and `b_a(h, 1) = 1`.
-* `TauCeti.groupCohomology.IsMulCocycle₃.conjTransgression_one`: if `f` is normalized, then
+* `TauCeti.groupCohomology.conjTransgression_one`, `_mul`, `_inv`, `_div`: the transgression is
+  compatible with the pointwise operations on `f`.
+* `TauCeti.groupCohomology.IsMulCocycle₃.conjTransgression_one_conj`: if `f` is normalized, then
   `b_1(h, g) = 1`.
 
 ## References
@@ -57,9 +59,37 @@ theorem conjTransgression_apply (f : G × G × G → M) (a h g : G) :
       f (a, h, g) / f (h, h⁻¹ * a * h, g) * f (h, g, (h * g)⁻¹ * a * (h * g)) := by
   rw [conjTransgression]
 
+/-- The transgression of the constant function `1` is `1`. -/
+@[simp]
+theorem conjTransgression_one (a h g : G) : conjTransgression (1 : G × G × G → M) a h g = 1 := by
+  simp [conjTransgression_apply]
+
+/-- The transgression of a product is the product of the transgressions. -/
+@[simp]
+theorem conjTransgression_mul (f f' : G × G × G → M) (a h g : G) :
+    conjTransgression (f * f') a h g = conjTransgression f a h g * conjTransgression f' a h g := by
+  simp only [conjTransgression_apply, Pi.mul_apply]
+  rw [mul_div_mul_comm, mul_mul_mul_comm]
+
+/-- The transgression of an inverse is the inverse of the transgression. -/
+@[simp]
+theorem conjTransgression_inv (f : G × G × G → M) (a h g : G) :
+    conjTransgression f⁻¹ a h g = (conjTransgression f a h g)⁻¹ := by
+  simp only [conjTransgression_apply, Pi.inv_apply, mul_inv, inv_div, inv_div_inv]
+
+/-- The transgression of a quotient is the quotient of the transgressions. -/
+@[simp]
+theorem conjTransgression_div (f f' : G × G × G → M) (a h g : G) :
+    conjTransgression (f / f') a h g = conjTransgression f a h g / conjTransgression f' a h g := by
+  rw [div_eq_mul_inv, conjTransgression_mul, conjTransgression_inv, ← div_eq_mul_inv]
+
 namespace IsMulCocycle₃
 
-variable [MulDistribMulAction G M] {f : G × G × G → M}
+variable {f : G × G × G → M}
+
+section MulAction
+
+variable [MulAction G M]
 
 /-- **The transgression is a twisted `2`-cocycle**: for a `3`-cocycle with trivial action on the
 coefficients, `b_a(g, h) * b_a(gh, l) = b_a(g, hl) * b_{g⁻¹ag}(h, l)`. -/
@@ -93,16 +123,24 @@ theorem conjTransgression_one_left (hf : IsMulCocycle₃ f) (h1 : ∀ g j : G, f
     (a g : G) : conjTransgression f a 1 g = 1 := by
   simp [conjTransgression_apply, h1, map_one_fst_of_isMulCocycle₃ hf]
 
+end MulAction
+
+section MulDistribMulAction
+
+variable [MulDistribMulAction G M]
+
 /-- The transgression of a normalized `3`-cocycle is `1` when its second group variable is `1`. -/
 theorem conjTransgression_one_right (hf : IsMulCocycle₃ f) (h1 : ∀ g j : G, f (g, 1, j) = 1)
     (a h : G) : conjTransgression f a h 1 = 1 := by
   simp [conjTransgression_apply, h1, map_one_thd_of_isMulCocycle₃ hf]
 
 /-- The transgression of a normalized `3`-cocycle is `1` at the identity element. -/
-theorem conjTransgression_one (hf : IsMulCocycle₃ f) (h1 : ∀ g j : G, f (g, 1, j) = 1)
+theorem conjTransgression_one_conj (hf : IsMulCocycle₃ f) (h1 : ∀ g j : G, f (g, 1, j) = 1)
     (h g : G) : conjTransgression f 1 h g = 1 := by
   simp [conjTransgression_apply, h1, map_one_fst_of_isMulCocycle₃ hf,
     map_one_thd_of_isMulCocycle₃ hf]
+
+end MulDistribMulAction
 
 end IsMulCocycle₃
 
