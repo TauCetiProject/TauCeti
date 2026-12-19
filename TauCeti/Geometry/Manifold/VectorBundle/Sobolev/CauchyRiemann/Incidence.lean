@@ -115,7 +115,19 @@ theory of operators extended by finitely many constraints
   Once the normal operators of a curve along a path of almost complex structures are realized as
   such a differentiable family on a fixed bundle, the sign of the curve through the points can
   only change where its incidence operator degenerates, and changes at a regular crossing with a
-  one-dimensional kernel.
+  one-dimensional kernel. Continuity of the realizations follows when the zeroth-order terms in
+  the charts depend continuously on the parameter, uniformly over the chart images
+  (`TauCeti.IsRealCauchyRiemannOperator.continuousOn_sobolevL`).
+* **Local constancy.** A nonzero incidence sign does not change under small perturbations of the
+  operator: if the incidence operator of `D` is bijective, every smooth real Cauchy–Riemann
+  operator whose zeroth-order terms in the charts are close enough to those of `D` has the same
+  incidence sign (`TauCeti.IsRealCauchyRiemannOperator.exists_pos_forall_incidenceSign_eq`). The
+  incidence operator is `D_p` extended by the fixed evaluation at the points, and bijectivity of
+  such an extension is an open condition on `D_p`
+  (`ContinuousLinearMap.eventually_nhds_bijective_prod`); `D_p` depends Lipschitz continuously on
+  the zeroth-order terms (`TauCeti.IsRealCauchyRiemannOperator.exists_forall_norm_sobolevL_sub_le`),
+  so the whole segment from `D` to the perturbed operator has bijective incidence operators, and
+  the sign is constant along it.
 * **Configurations of two components.** For operators `D` on `V → M` and `D₂` on `V₂ → M₂` with
   points `x` and `x₂`, the direct sum of the realizations, augmented by the evaluation at all the
   points, has as complex sign of its canonical orientation the product of the incidence signs of
@@ -161,6 +173,8 @@ theory of operators extended by finitely many constraints
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_neg_one_pow_mul_of_crossing`: across a
   regular crossing of the incidence operators with a kernel of dimension `k`, the incidence sign
   changes by `(-1) ^ k`.
+* `TauCeti.IsRealCauchyRiemannOperator.exists_pos_forall_incidenceSign_eq`: a nonzero incidence
+  sign is locally constant in the zeroth-order terms of the operator.
 
 ## References
 
@@ -807,6 +821,88 @@ theorem incidenceSign_eq_neg_one_pow_mul_of_crossing {t₀ : ℝ} (hat : a < t�
     (fun t ht hne ↦ (prod_evalL_bijective_iff A (hL t) (hLs t) hc x).2 (hb t ht hne)) hd hΓ _
 
 end Family
+
+/-- **The incidence sign along a segment of operators.** If the incidence operators of every
+operator `D_p + t (D'_p - D_p)`, `0 ≤ t ≤ 1`, of the segment between the realizations of two smooth
+real Cauchy–Riemann operators `D` and `D'` are bijective, then `D` and `D'` have the same incidence
+sign at `x`, `1 < p < ∞`. The segment is the realization of the operators `(1 - t) D + t D'`
+(`TauCeti.IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub`), to which
+`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_forall_bijective` applies. -/
+theorem incidenceSign_eq_of_forall_bijective_add_smul_sub
+    {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+    (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    (x : ι → M)
+    (hb : ∀ t ∈ Icc (0 : ℝ) 1, Bijective ((hD.sobolevL A hDs volume p +
+      t • (hD'.sobolevL A hD's volume p - hD.sobolevL A hDs volume p)).prod
+        (ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL hc (x i)))) :
+    hD'.incidenceSign A hD's hp hp_top hc x = hD.incidenceSign A hDs hp hp_top hc x := by
+  -- The operators `(1 - t) D + t D'`, as affine combinations with constant weight `1 - t`.
+  let L : ℝ → (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x :=
+    fun t σ ↦ (fun _ : M ↦ (1 - t : ℝ)) • D σ + (1 - fun _ : M ↦ (1 - t : ℝ)) • D' σ
+  have hL (t : ℝ) : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) (L t) :=
+    hD.affineCombination hD' fun _ ↦ 1 - t
+  have hLs (t : ℝ) : ContMDiffCovariantDerivativeOn F ∞ (L t) univ :=
+    hDs.affine_combination (f := fun _ ↦ 1 - t) contMDiffOn_const hD's
+  have hLeq (t : ℝ) : (hL t).sobolevL A (hLs t) volume p =
+      hD.sobolevL A hDs volume p +
+        t • (hD'.sobolevL A hD's volume p - hD.sobolevL A hDs volume p) :=
+    hD.sobolevL_eq_add_smul_sub A hDs volume p hD' hD's (hL t) (hLs t) t fun σ ↦ funext fun y ↦ by
+      simp only [L, Pi.add_apply, Pi.smul_apply, Pi.smul_apply', Pi.sub_apply, Pi.one_apply]
+      module
+  have hcont : ContinuousOn (fun t ↦ (hL t).sobolevL A (hLs t) volume p) (uIcc 0 1) := by
+    have hl : Continuous (AffineMap.lineMap (k := ℝ) (hD.sobolevL A hDs volume p)
+        (hD'.sobolevL A hD's volume p)) := AffineMap.lineMap_continuous
+    refine hl.continuousOn.congr fun t _ ↦ ?_
+    rw [hLeq, AffineMap.lineMap_apply_module', add_comm]
+  have hbt (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 1) :
+      Bijective (sobolevLIncidence A (hL t) (hLs t) hc x) := by
+    rw [sobolevLIncidence_def, hLeq]
+    exact hb t (uIcc_of_le (zero_le_one (α := ℝ)) ▸ ht)
+  -- The ends of the segment are `D` and `D'`.
+  have h₀ := (hL 0).incidenceSign_congr A (hLs 0) hD hDs (fun s ↦ funext fun y ↦ by simp [L])
+    hp hp_top hc x
+  have h₁ := (hL 1).incidenceSign_congr A (hLs 1) hD' hD's (fun s ↦ funext fun y ↦ by simp [L])
+    hp hp_top hc x
+  exact h₁.trans
+    ((incidenceSign_eq_of_forall_bijective A hL hLs hcont hp hp_top hc x hbt).symm.trans h₀.symm)
+
+/-- **A nonzero incidence sign is locally constant in the operator.** If the incidence operator of
+`D` at the points `x` is bijective, there is `ε > 0` such that every smooth real Cauchy–Riemann
+operator `D'` on `V` whose zeroth-order terms in the charts of the atlas
+(`TauCeti.FiniteBundleAtlas.chartZeroOrder`) are within `ε` of those of `D` has the same incidence
+sign at `x`, `1 < p < ∞`. So the operators along which a curve through the points is counted with a
+nonzero sign form an open set, on which the sign is locally constant. -/
+theorem exists_pos_forall_incidenceSign_eq (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    (x : ι → M) (h : hD.incidenceSign A hDs hp hp_top hc x ≠ 0) :
+    ∃ ε > 0, ∀ {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+      (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+      (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ),
+      (∀ i, ∀ y ∈ A.image i, ‖A.chartZeroOrder D' i y - A.chartZeroOrder D i y‖ < ε) →
+        hD'.incidenceSign A hD's hp hp_top hc x = hD.incidenceSign A hDs hp hp_top hc x := by
+  -- Bijectivity of the incidence operator, `D_p` extended by the fixed evaluation at the points,
+  -- is an open condition on `D_p`.
+  have := VectorBundle.finiteDimensional_pi ℝ F V x
+  have (i : ι) : T2Space (V (x i)) := FiberBundle.t2Space F V (x i)
+  have hb : Bijective ((hD.sobolevL A hDs volume p).prod
+      (ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL hc (x i))) := by
+    by_contra hb
+    exact h ((hD.incidenceSign_eq_zero_iff A hDs hp hp_top hc).2 hb)
+  obtain ⟨η, hη, hηD⟩ := Metric.eventually_nhds_iff.1
+    (ContinuousLinearMap.eventually_nhds_bijective_prod _ hb)
+  obtain ⟨C, hC, hCD⟩ := exists_forall_norm_sobolevL_sub_le A volume hp_top
+  refine ⟨η / (C + 1), by positivity, fun {D'} hD' hD's hDD' ↦ ?_⟩
+  have hδ : ‖hD'.sobolevL A hD's volume p - hD.sobolevL A hDs volume p‖ < η :=
+    (hCD hD hDs hD' hD's (by positivity) fun i y hy ↦ (hDD' i y hy).le).trans_lt (by
+      rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+      nlinarith)
+  -- Every operator of the segment from `D_p` to `D'_p` is within `η` of `D_p`.
+  refine hD.incidenceSign_eq_of_forall_bijective_add_smul_sub A hDs hD' hD's hp hp_top hc x
+    fun t ht ↦ hηD ?_
+  rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1]
+  exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans_lt hδ
 
 /-! ### Configurations of two components -/
 
