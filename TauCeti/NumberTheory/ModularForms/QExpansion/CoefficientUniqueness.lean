@@ -46,10 +46,14 @@ theorem UpperHalfPlane.coeff_eq_of_hasSum_qParam_atImInfty {w : ℝ} (hw : 0 < w
   let p := FormalMultilinearSeries.ofScalars ℂ a
   let q := FormalMultilinearSeries.ofScalars ℂ b
   obtain ⟨τ, hτa, hτb⟩ := (ha.and hb).exists
-  have hp : 0 < p.radius := FormalMultilinearSeries.ofScalars_radius_pos_of_summable
-    (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)) hτa.summable
-  have hq : 0 < q.radius := FormalMultilinearSeries.ofScalars_radius_pos_of_summable
-    (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)) hτb.summable
+  have hp : 0 < p.radius :=
+    (ENNReal.coe_pos.mpr (nnNorm_pos.mpr
+      (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)))).trans_le
+      (FormalMultilinearSeries.le_radius_ofScalars_of_summable_at hτa.summable)
+  have hq : 0 < q.radius :=
+    (ENNReal.coe_pos.mpr (nnNorm_pos.mpr
+      (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)))).trans_le
+      (FormalMultilinearSeries.le_radius_ofScalars_of_summable_at hτb.summable)
   have heq_comp :
       (FormalMultilinearSeries.ofScalarsSum (E := ℂ) a ∘
           fun τ : ℍ ↦ Function.Periodic.qParam w τ) =ᶠ[atImInfty]

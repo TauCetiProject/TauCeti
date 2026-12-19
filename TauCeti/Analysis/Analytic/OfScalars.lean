@@ -401,14 +401,13 @@ theorem le_radius_ofScalars_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜]
   refine (ENNReal.coe_le_coe.mpr htz.le).trans (le_radius_of_tendsto _ (l := 0) ?_)
   simpa [ofScalars_norm] using hsum.tendsto_atTop_zero.norm
 
-/-- **Convergence at a nonzero point gives positive radius.** -/
-theorem ofScalars_radius_pos_of_summable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {c : ℕ → 𝕜} {z : 𝕜} (hz : z ≠ 0) (h : Summable fun n ↦ c n * z ^ n) :
-    0 < (ofScalars 𝕜 c).radius := by
-  refine lt_of_lt_of_le ?_ ((ofScalars 𝕜 c).le_radius_of_tendsto
-    (r := ‖z‖₊) (l := 0) ?_)
-  · simpa using eNorm_pos.mpr hz
-  · simpa [ofScalars_norm] using h.tendsto_atTop_zero.norm
+/-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
+then `‖z‖₊` is at most the radius of convergence. -/
+theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} {z : 𝕜} (h : Summable fun n ↦ c n * z ^ n) :
+    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius :=
+  (ofScalars 𝕜 c).le_radius_of_tendsto (r := ‖z‖₊) (l := 0)
+    (by simpa [ofScalars_norm] using h.tendsto_atTop_zero.norm)
 
 /-- **Zero-freeness of the analytic sum forces the disk into the disk of convergence.** Over a
 densely normed field, if the sum of a scalar series, which is `0` where the series does not
