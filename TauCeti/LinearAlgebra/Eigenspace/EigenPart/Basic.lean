@@ -161,11 +161,6 @@ variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 include hf
 
-/-- The eigenspaces of `F` span `V`. -/
-theorem iSup_eigenspace_eq_top : (⨆ r : K, F.eigenspace r) = ⊤ :=
-  (Submodule.eq_top_iff_forall_basis_mem b).mpr fun i ↦
-    Submodule.mem_iSup_of_mem (a i) (Module.End.mem_eigenspace_iff.mpr (hf i))
-
 /-- A vector lies in a part if it lies in `D` and its other coordinates vanish. -/
 theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
     x ∈ F.eigenPart D p ↔ x ∈ D ∧ ∀ i, ¬p (a i) → b.repr x i = 0 := by
@@ -178,29 +173,11 @@ theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
   rw [hu, b.mem_span_image]
   exact and_congr_right fun _ ↦ by simp [Set.subset_def, not_imp_comm]
 
-/-- A vector belongs to a single eigenspace if all other coordinates vanish. -/
-theorem mem_eigenspace_iff_of_apply_eq_smul {r : K} {x : V} :
-    x ∈ F.eigenspace r ↔ ∀ i, a i ≠ r → b.repr x i = 0 := by
-  simpa only [Module.End.eigenPart_eq_inf_eigenspace, top_inf_eq, Submodule.mem_top, true_and] using
-    b.mem_eigenPart_iff hf (D := ⊤) (p := (· = r)) (x := x)
-
 /-- The coordinate test for containment of an invariant subspace. -/
 theorem le_of_forall_repr_eq_zero [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
     (he : ∀ r : K, ∀ x ∈ D, (∀ i, a i ≠ r → b.repr x i = 0) → x ∈ U) : D ≤ U := by
   have := Module.Finite.of_basis b
   exact Module.End.le_of_forall_mem_eigenspace (b.iSup_eigenspace_eq_top hf) hd fun r x hx hy ↦
     he r x hx ((b.mem_eigenspace_iff_of_apply_eq_smul hf).mp hy)
-
-/-- If each basis vector has positive weight, every eigenvalue is positive. -/
-theorem pos_of_hasEigenvalue [LT K] (hpos : ∀ i, 0 < a i)
-    (r : K) (hr : F.HasEigenvalue r) : 0 < r := by
-  obtain ⟨x, hx⟩ := hr.exists_hasEigenvector
-  obtain ⟨he, hne⟩ := Module.End.hasEigenvector_iff.mp hx
-  by_contra h
-  apply hne
-  refine b.forall_coord_eq_zero_iff.mp fun i ↦ ?_
-  apply (b.mem_eigenspace_iff_of_apply_eq_smul hf).mp he i
-  intro hi
-  exact h (hi ▸ hpos i)
 
 end Module.Basis
