@@ -82,13 +82,15 @@ mapping that field into itself, since its induced endomorphism is bijective. -/
 theorem normalizedTrace_algEquiv_apply_of_map_le (E : IntermediateField K L) (σ : L ≃ₐ[K] L)
     (hE : E.map σ.toAlgHom ≤ E) (x : L) :
     (normalizedTrace E L (σ x) : L) = σ (normalizedTrace E L x : L) := by
-  let g : E →ₐ[K] E := (σ.toAlgHom.comp E.val).codRestrict E.toSubalgebra fun y ↦
+  have hmem (y : E) : (σ.toAlgHom.comp E.val) y ∈ E.toSubalgebra :=
     hE ((IntermediateField.mem_map (S := E)).mpr ⟨y, y.property, rfl⟩)
+  let g : E →ₐ[K] E := (σ.toAlgHom.comp E.val).codRestrict E.toSubalgebra hmem
   let f : E ≃ₐ[K] E := AlgEquiv.ofBijective g (Algebra.IsAlgebraic.algHom_bijective g)
   have hf (y : E) : (f y : L) = σ (y : L) := by
     rw [AlgEquiv.ofBijective_apply]
-    simp only [g, Subalgebra.coe_codRestrict, AlgHom.comp_apply,
-      AlgEquiv.toAlgHom_apply, IntermediateField.coe_val]
+    have hg : (g y : L) = (σ.toAlgHom.comp E.val) y :=
+      AlgHom.coe_codRestrict _ _ hmem y
+    rw [hg, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, IntermediateField.coe_val]
   have hcomp : (algebraMap E L).comp f.toRingEquiv =
       (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
     ext y
