@@ -14,6 +14,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
+import TauCeti.Algebra.Order.BigOperators.Sum.TotalVariation
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 
@@ -62,6 +64,13 @@ minimum of this function minus a linear form. By compactness and density the ext
 matrices then map onto the whole polytope
 (`TauCeti.image_separationPolytopeMap_setOf_isSeparationMatrix`), for any finite `S`.
 
+Since `log ∑ exp (τ i) + log ∑ exp (-τ j) = log ∑ exp (τ i - τ j)`, the sum over all pairs `i, j`,
+the map on the separation matrices is the algebraic moment map of the configuration of the roots
+`e i - e j` of type `A`, whose convex hull is the separation polytope. That such a moment map is a
+bijection onto the relative interior of the convex hull, by strict convexity and by minimising
+the potential minus a linear form, is the classical moment map theorem (Birch's theorem); the
+proofs here follow that argument. See Fulton, §4.2, and Sottile.
+
 **At most three indices.** On the boundary the map determines the two weights, as the positive and
 the negative part of its value. The weights determine the separations within the leading block and
 within the last block, and every other entry is `⊤` or `⊥`, unless two distinct indices lie in
@@ -89,6 +98,12 @@ the middle pair does not enter.
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
   pseudoholomorphic curves)*, 2002, §3 (the compactified moduli spaces of broken trajectories,
   whose codimension-`k` strata have `k` breaks).
+* W. Fulton, *Introduction to toric varieties*, Ann. of Math. Stud. 131, Princeton Univ. Press,
+  1993, §4.2 (the moment map, a homeomorphism from the nonnegative part of a toric variety onto
+  its polytope).
+* F. Sottile, *Toric ideals, real toric varieties, and the moment map*, in Topics in algebraic
+  geometry and geometric modeling, Contemp. Math. 334, Amer. Math. Soc., 2003, 225–240 (the
+  algebraic moment map and Birch's theorem).
 -/
 
 public section
@@ -117,11 +132,12 @@ theorem mem_separationPolytope_iff {x : S → ℝ} :
   Iff.rfl
 
 /-- **For at most three indices the separation polytope is the hexagon** `|x i| ≤ 1` in the plane
-`∑ i, x i = 0`. Three numbers with sum zero have at most one positive or at most one negative
-term, and the positive and the negative terms each add up to half of `∑ i, |x i|`. -/
+`∑ i, x i = 0`. -/
 theorem mem_separationPolytope_iff_forall_abs_le_one (hS : Fintype.card S ≤ 3) {x : S → ℝ} :
     x ∈ separationPolytope S ↔ ∑ i, x i = 0 ∧ ∀ i, |x i| ≤ 1 := by
   classical
+  -- Three numbers with sum zero have at most one positive or at most one negative term, and the
+  -- positive and the negative terms each add up to half of `∑ i, |x i|`.
   refine ⟨fun ⟨h₀, h₂⟩ ↦ ⟨h₀, fun i ↦ ?_⟩, fun ⟨h₀, h₁⟩ ↦ ⟨h₀, ?_⟩⟩
   · -- `x i` is minus the sum of the other terms, so `2 |x i| ≤ ∑ j, |x j|`.
     have hi : x i = -∑ j ∈ univ.erase i, x j := by
@@ -191,8 +207,7 @@ private theorem continuous_tailWeight (i : S) :
 
 private theorem headWeight_separationMatrix (τ : S → ℝ) (i : S) :
     headWeight (separationMatrix τ) i = ENNReal.ofReal (softmax τ i) := by
-  have hpos : 0 < ∑ j, Real.exp (τ j - τ i) :=
-    Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) ⟨i, mem_univ i⟩
+  have hpos : 0 < ∑ j, Real.exp (τ j - τ i) := univ.sum_exp_pos ⟨i, mem_univ i⟩ _
   have hsm : softmax τ i = (∑ j, Real.exp (τ j - τ i))⁻¹ := by
     rw [softmax_apply]
     simp_rw [Real.exp_sub, ← Finset.sum_div]
@@ -257,6 +272,11 @@ private theorem sum_toReal_headWeight [Nonempty S] : ∑ i, (headWeight D i).toR
 private theorem sum_toReal_tailWeight [Nonempty S] : ∑ i, (tailWeight D i).toReal = 1 :=
   hD.transpose.sum_toReal_headWeight
 
+private theorem sum_toReal_headWeight_add_tailWeight [Nonempty S] :
+    ∑ i, ((headWeight D i).toReal + (tailWeight D i).toReal) = 2 := by
+  rw [Finset.sum_add_distrib, hD.sum_toReal_headWeight, hD.sum_toReal_tailWeight]
+  norm_num
+
 /-- If some entry is infinite, no index lies both in the leading and in the last block: an index
 at a finite separation from all others would put all indices at finite separations. -/
 private theorem headWeight_eq_zero_or_tailWeight_eq_zero (h : ∃ k l, D k l = ⊤) (i : S) :
@@ -276,13 +296,13 @@ private theorem headWeight_eq_zero_or_tailWeight_eq_zero (h : ∃ k l, D k l = �
 /-- Two indices of the leading block are at the finite separation given by their weights. -/
 private theorem exp_apply_eq_headWeight_mul_inv {i j : S} (hi : headWeight D i ≠ 0)
     (hj : headWeight D j ≠ 0) : EReal.exp (D i j) = headWeight D i * (headWeight D j)⁻¹ := by
-  rw [Ne, headWeight_eq_zero_iff, not_exists] at hi hj
+  have hi' : ∀ k, D k i ≠ ⊤ := fun k hk ↦ hi (headWeight_eq_zero_iff.2 ⟨k, hk⟩)
+  have hj' : ∀ k, D k j ≠ ⊤ := fun k hk ↦ hj (headWeight_eq_zero_iff.2 ⟨k, hk⟩)
   have hsum : (headWeight D j)⁻¹ = (headWeight D i)⁻¹ * EReal.exp (D i j) := by
     simp only [headWeight, inv_inv, Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hD.apply_add k i j (.inl (hi k)) (.inr (hj i)), EReal.exp_add]
-  have h0 : headWeight D i ≠ 0 := by rwa [Ne, headWeight_eq_zero_iff, not_exists]
-  rw [hsum, ← mul_assoc, ENNReal.mul_inv_cancel h0 (hD.headWeight_ne_top i), one_mul]
+    rw [hD.apply_add k i j (.inl (hi' k)) (.inr (hj' i)), EReal.exp_add]
+  rw [hsum, ← mul_assoc, ENNReal.mul_inv_cancel hi (hD.headWeight_ne_top i), one_mul]
 
 private theorem apply_eq_top_of_headWeight {i j : S} (hi : headWeight D i ≠ 0)
     (hj : headWeight D j = 0) : D i j = ⊤ := by
@@ -363,9 +383,7 @@ theorem separationPolytopeMap_mem : separationPolytopeMap D ∈ separationPolyto
             have := (headWeight D i).toReal_nonneg
             have := (tailWeight D i).toReal_nonneg
             exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
-      _ = 2 := by
-          rw [Finset.sum_add_distrib, hD.sum_toReal_headWeight, hD.sum_toReal_tailWeight]
-          norm_num
+      _ = 2 := hD.sum_toReal_headWeight_add_tailWeight
 
 /-- **The interior part of the polytope** is the image of the separation matrices: the value of
 the map satisfies `∑ i, |x i| < 2` exactly when every entry of `D` is finite. -/
@@ -376,10 +394,7 @@ theorem sum_abs_separationPolytopeMap_lt_two_iff :
     by_contra! hinf
     have : Nonempty S := ⟨hinf.choose⟩
     refine h.ne ?_
-    have h2 : (2 : ℝ) = ∑ i, ((headWeight D i).toReal + (tailWeight D i).toReal) := by
-      rw [Finset.sum_add_distrib, hD.sum_toReal_headWeight, hD.sum_toReal_tailWeight]
-      norm_num
-    rw [h2]
+    rw [← hD.sum_toReal_headWeight_add_tailWeight]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [separationPolytopeMap_eq]
     rcases hD.headWeight_eq_zero_or_tailWeight_eq_zero hinf i with h0 | h0 <;> simp [h0]
@@ -396,9 +411,7 @@ theorem sum_abs_separationPolytopeMap_lt_two_iff :
           Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ ↦ by
             rw [separationPolytopeMap_eq]
             exact abs_sub_lt_iff.2 ⟨by linarith [ht i], by linarith [hh i]⟩
-      _ = 2 := by
-          rw [Finset.sum_add_distrib, hD.sum_toReal_headWeight, hD.sum_toReal_tailWeight]
-          norm_num
+      _ = 2 := hD.sum_toReal_headWeight_add_tailWeight
 
 /-- **The faces `x i = 1` of the polytope**: when `S` has an index other than `i`, the value of
 the map at `i` is `1` exactly when `i` is infinitely far ahead of every other index. -/
@@ -454,20 +467,14 @@ end IsSeparationMatrix
 
 /-! ### The separation matrices -/
 
-/-- For positive `a` and `b`, the product `(a - b) (log a - log b)` vanishes only for `a = b`. -/
-private theorem eq_of_sub_mul_log_sub_log_eq_zero {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (h : (a - b) * (Real.log a - Real.log b) = 0) : a = b := by
-  rcases mul_eq_zero.1 h with h | h
-  · linarith
-  · exact Real.log_injOn_pos ha hb (by linarith)
-
-/-- **The map is injective on the separation matrices.** If `softmax τ - softmax (-τ)` and
-`softmax τ' - softmax (-τ')` agree, then pairing their difference with `τ - τ'` writes `0` as a
-sum of the nonnegative terms `(a - b) (log a - log b)` over the coordinates of the two softmax
-pairs. So `softmax τ = softmax τ'`, and `τ - τ'` is constant. -/
+/-- **The map is injective on the separation matrices**: two separation matrices with the same
+value of `TauCeti.separationPolytopeMap` are equal. -/
 theorem separationMatrix_eq_of_separationPolytopeMap_eq {τ τ' : S → ℝ}
     (h : separationPolytopeMap (separationMatrix τ) = separationPolytopeMap (separationMatrix τ')) :
     separationMatrix τ = separationMatrix τ' := by
+  -- Pairing the difference of `softmax τ - softmax (-τ)` and `softmax τ' - softmax (-τ')` with
+  -- `τ - τ'` writes `0` as a sum of the nonnegative terms `(a - b) (log a - log b)` over the
+  -- coordinates of the two softmax pairs. So `softmax τ = softmax τ'`, and `τ - τ'` is constant.
   rcases isEmpty_or_nonempty S with hS | hS
   · exact funext fun i ↦ isEmptyElim i
   simp only [separationPolytopeMap_separationMatrix] at h
@@ -505,7 +512,7 @@ theorem separationMatrix_eq_of_separationPolytopeMap_eq {τ τ' : S → ℝ}
   have hp (i : S) : softmax τ i = softmax τ' i := by
     have := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
       add_nonneg (hnonneg i) (hnonneg' i)).1 hzero i (mem_univ i)
-    exact eq_of_sub_mul_log_sub_log_eq_zero (softmax_pos _ _) (softmax_pos _ _)
+    exact Real.eq_of_sub_mul_log_sub_log_eq_zero (softmax_pos _ _) (softmax_pos _ _)
       (le_antisymm (by linarith [hnonneg' i]) (hnonneg i))
   have hτ (i : S) :
       τ i - Real.log (∑ j, Real.exp (τ j)) = τ' i - Real.log (∑ j, Real.exp (τ' j)) := by
@@ -513,25 +520,6 @@ theorem separationMatrix_eq_of_separationPolytopeMap_eq {τ τ' : S → ℝ}
   funext i j
   simp only [separationMatrix_apply, EReal.coe_eq_coe_iff]
   linarith [hτ i, hτ j]
-
-/-- For `∑ j, x j = 0`, every `x` with values pairing with a family `τ` stays below `m` times the
-spread of `τ`, where `m = ∑ j, |x j| / 2` is the sum of the positive parts of `x`. -/
-private theorem sum_mul_le_of_sum_eq_zero {x τ : S → ℝ} (hx : ∑ j, x j = 0) {a b : S}
-    (ha : ∀ j, τ j ≤ τ a) (hb : ∀ j, τ b ≤ τ j) :
-    ∑ j, x j * τ j ≤ (∑ j, |x j|) / 2 * (τ a - τ b) := by
-  have hshift : ∑ j, x j * τ j = ∑ j, x j * (τ j - τ b) := by
-    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hx, zero_mul, sub_zero]
-  have hhalf : (∑ j, |x j|) / 2 = ∑ j, (x j + |x j|) / 2 := by
-    rw [← Finset.sum_div, Finset.sum_add_distrib, hx, zero_add]
-  rw [hshift, hhalf, Finset.sum_mul]
-  refine Finset.sum_le_sum fun j _ ↦ ?_
-  have h₁ : 0 ≤ τ j - τ b := by linarith [hb j]
-  have h₂ : τ j - τ b ≤ τ a - τ b := by linarith [ha j]
-  rcases le_or_gt 0 (x j) with h | h
-  · rw [abs_of_nonneg h]
-    nlinarith
-  · rw [abs_of_neg h]
-    nlinarith
 
 /-- The function `τ ↦ log ∑ exp (τ j) + log ∑ exp (-τ j) - ∑ j, x j * τ j`, whose critical points
 are the `τ` with `softmax τ - softmax (-τ) = x`, plus `(τ i₀)²`, which makes it grow at infinity
@@ -541,10 +529,9 @@ private def polytopePotential (x : S → ℝ) (i₀ : S) (τ : S → ℝ) : ℝ 
 
 private theorem continuous_polytopePotential [Nonempty S] (x : S → ℝ) (i₀ : S) :
     Continuous (polytopePotential x i₀) := by
-  have hpos (τ : S → ℝ) : 0 < ∑ j, Real.exp (τ j) :=
-    Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty
-  refine (((Continuous.log ?_ fun τ ↦ (hpos τ).ne').add (Continuous.log ?_ fun τ ↦
-    (hpos (-τ)).ne')).sub ?_).add ((continuous_apply i₀).pow 2)
+  refine (((Continuous.log ?_ fun τ ↦ (univ.sum_exp_pos univ_nonempty τ).ne').add
+    (Continuous.log ?_ fun τ ↦ (univ.sum_exp_pos univ_nonempty (-τ)).ne')).sub ?_).add
+    ((continuous_apply i₀).pow 2)
   · exact continuous_finsetSum _ fun j _ ↦ Real.continuous_exp.comp (continuous_apply j)
   · exact continuous_finsetSum _ fun j _ ↦ Real.continuous_exp.comp (continuous_apply j).neg
   · exact continuous_finsetSum _ fun j _ ↦ continuous_const.mul (continuous_apply j)
@@ -557,27 +544,35 @@ private theorem le_polytopePotential [Nonempty S] {x : S → ℝ} (hx : ∑ i, x
   obtain ⟨a, -, ha⟩ := Finset.exists_max_image univ τ Finset.univ_nonempty
   obtain ⟨b, -, hb⟩ := Finset.exists_min_image univ τ Finset.univ_nonempty
   refine ⟨a, b, ?_, fun j ↦ ⟨hb j (mem_univ j), ha j (mem_univ j)⟩⟩
-  have hpos (τ : S → ℝ) : 0 < ∑ j, Real.exp (τ j) :=
-    Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty
   have h₁ : τ a ≤ Real.log (∑ j, Real.exp (τ j)) :=
-    (Real.le_log_iff_exp_le (hpos τ)).2 (Finset.single_le_sum
+    (Real.le_log_iff_exp_le (univ.sum_exp_pos univ_nonempty τ)).2 (Finset.single_le_sum
       (f := fun j ↦ Real.exp (τ j)) (fun _ _ ↦ (Real.exp_pos _).le) (mem_univ a))
   have h₂ : -τ b ≤ Real.log (∑ j, Real.exp (-τ j)) :=
-    (Real.le_log_iff_exp_le (hpos (-τ))).2 (Finset.single_le_sum
+    (Real.le_log_iff_exp_le (univ.sum_exp_pos univ_nonempty (-τ))).2 (Finset.single_le_sum
       (f := fun j ↦ Real.exp (-τ j)) (fun _ _ ↦ (Real.exp_pos _).le) (mem_univ b))
-  have h₃ := sum_mul_le_of_sum_eq_zero hx (fun j ↦ ha j (mem_univ j)) fun j ↦ hb j (mem_univ j)
+  -- The pairing with `x` is at most the mass `∑ j, |x j| / 2` of its positive part times the
+  -- spread of `τ`.
+  have hhalf : 2 * ∑ j, max (x j) 0 = ∑ j, |x j| := by
+    simpa [two_nsmul, two_mul] using Finset.two_nsmul_sum_max_eq_sum_abs univ x hx
+  have hc (s : Finset S) : ∑ j ∈ s, x j - ∑ j ∈ s, (0 : S → ℝ) j ≤ (∑ j, |x j|) / 2 := by
+    simp only [Pi.zero_apply, Finset.sum_const_zero, sub_zero]
+    calc ∑ j ∈ s, x j ≤ ∑ j ∈ s, max (x j) 0 := Finset.sum_le_sum fun j _ ↦ le_max_left _ _
+      _ ≤ ∑ j, max (x j) 0 := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ s)
+          fun j _ _ ↦ le_max_right _ _
+      _ = (∑ j, |x j|) / 2 := by linarith
+  have h₃ : ∑ j, x j * τ j ≤ (∑ j, |x j|) / 2 * (τ a - τ b) := by
+    simpa using sum_sub_mul_le_mul (q := 0) (f := τ) (by simp [hx]) hc
+      fun i j ↦ by linarith [ha i (mem_univ i), hb j (mem_univ j)]
   simp only [polytopePotential]
   nlinarith
 
 /-- For `∑ i, |x i| < 2` the potential has a global minimum: its sublevel set at `τ = 0` is
-compact, since there both the spread of `τ` and `τ i₀` are bounded. -/
+bounded, since there both the spread of `τ` and `τ i₀` are bounded. -/
 private theorem exists_isMinOn_polytopePotential [Nonempty S] {x : S → ℝ} (hx : ∑ i, x i = 0)
     (hx₂ : ∑ i, |x i| < 2) (i₀ : S) : ∃ τ, IsMinOn (polytopePotential x i₀) univ τ := by
   set G := polytopePotential x i₀
   have hm1 : (∑ i, |x i|) / 2 < 1 := by linarith
-  have hK : IsCompact {τ : S → ℝ | G τ ≤ G 0} := by
-    refine Metric.isCompact_of_isClosed_isBounded
-      (isClosed_le (continuous_polytopePotential x i₀) continuous_const) ?_
+  have hK : Bornology.IsBounded {τ : S → ℝ | G τ ≤ G 0} := by
     refine (Metric.isBounded_iff_subset_closedBall 0).2
       ⟨(G 0 + 1) + G 0 / (1 - (∑ i, |x i|) / 2), fun τ hτ ↦ ?_⟩
     have hτ : G τ ≤ G 0 := hτ
@@ -599,12 +594,8 @@ private theorem exists_isMinOn_polytopePotential [Nonempty S] {x : S → ℝ} (h
     have := hτab j
     have := hτab i₀
     constructor <;> cases abs_le.1 hi₀ <;> linarith
-  obtain ⟨τ, -, hmin⟩ :=
-    hK.exists_isMinOn ⟨0, le_refl (G 0)⟩ (continuous_polytopePotential x i₀).continuousOn
-  refine ⟨τ, fun τ' _ ↦ ?_⟩
-  by_cases h : G τ' ≤ G 0
-  · exact hmin h
-  · exact (hmin (le_refl (G 0))).trans (not_le.1 h).le
+  obtain ⟨τ, hτ⟩ := (continuous_polytopePotential x i₀).exists_forall_le_of_isBounded 0 hK
+  exact ⟨τ, fun τ' _ ↦ hτ τ'⟩
 
 /-- At a minimum of the potential, `softmax τ - softmax (-τ) = x`. The partial derivatives of the
 potential are `softmax τ j - softmax (-τ) j - x j`, plus `2 τ i₀` at `i₀`; the first three sum to
@@ -626,10 +617,16 @@ private theorem separationPolytopeMap_eq_of_isMinOn [Nonempty S] {x : S → ℝ}
     (f := polytopePotential x i₀) (((h₁.add h₂).sub hℓ).add h₃)
   have hcoord (j : S) : softmax τ j - softmax (-τ) j - x j + 2 * τ i₀ * (if i₀ = j then 1 else 0)
       = 0 := by
-    have := congrArg (fun L : (S → ℝ) →L[ℝ] ℝ ↦ L (Pi.single j 1)) hzero
-    simp [ℓ, P, Pi.single_apply] at this
-    rw [softmax_apply, softmax_apply]
-    split_ifs at this ⊢ with hj <;> simp only [Pi.neg_apply] at this ⊢ <;> linarith
+    -- The derivative of the potential evaluated on the `j`-th basis vector.
+    have heval : Real.exp (τ j) / ∑ k, Real.exp (τ k) - Real.exp (-τ j) / ∑ k, Real.exp (-τ k) -
+        x j + ((if i₀ = j then τ i₀ else 0) + if i₀ = j then τ i₀ else 0) = 0 := by
+      simpa [ℓ, P, Pi.single_apply, ← sub_eq_add_neg] using
+        congrArg (fun L : (S → ℝ) →L[ℝ] ℝ ↦ L (Pi.single j 1)) hzero
+    have hite : ((if i₀ = j then τ i₀ else 0) + if i₀ = j then τ i₀ else 0) =
+        2 * τ i₀ * (if i₀ = j then 1 else 0) := by
+      split_ifs <;> ring
+    rw [softmax_apply, softmax_apply, ← hite]
+    simpa only [Pi.neg_apply] using heval
   have hτ₀ : τ i₀ = 0 := by
     have := Finset.sum_eq_zero (s := univ) fun j _ ↦ hcoord j
     simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, sum_softmax, hx,
@@ -642,13 +639,13 @@ private theorem separationPolytopeMap_eq_of_isMinOn [Nonempty S] {x : S → ℝ}
   linarith
 
 /-- **The separation matrices reach the interior part of the polytope**: every `x` with
-`∑ i, x i = 0` and `∑ i, |x i| < 2` is `softmax τ - softmax (-τ)` for some `τ`. Such a `τ` is a
-critical point of `τ ↦ log ∑ exp (τ j) + log ∑ exp (-τ j) - ∑ j, x j * τ j`, which bounds
-`(1 - ∑ i, |x i| / 2)` times the spread of `τ` from below. Adding `(τ i₀)²` for an index `i₀`
-makes it grow at infinity, so it has a minimum, where the added term has zero derivative because
-the derivatives of the others sum to zero. -/
+`∑ i, x i = 0` and `∑ i, |x i| < 2` is `softmax τ - softmax (-τ)` for some `τ`. -/
 theorem exists_separationPolytopeMap_separationMatrix_eq {x : S → ℝ} (hx : ∑ i, x i = 0)
     (hx₂ : ∑ i, |x i| < 2) : ∃ τ : S → ℝ, separationPolytopeMap (separationMatrix τ) = x := by
+  -- Such a `τ` is a critical point of `τ ↦ log ∑ exp (τ j) + log ∑ exp (-τ j) - ∑ j, x j * τ j`,
+  -- which bounds `(1 - ∑ i, |x i| / 2)` times the spread of `τ` from below. Adding `(τ i₀)²` for
+  -- an index `i₀` makes it grow at infinity, so it has a minimum, where the added term has zero
+  -- derivative because the derivatives of the others sum to zero.
   rcases isEmpty_or_nonempty S with hS | ⟨⟨i₀⟩⟩
   · exact ⟨0, funext fun i ↦ isEmptyElim i⟩
   have : Nonempty S := ⟨i₀⟩
@@ -656,9 +653,10 @@ theorem exists_separationPolytopeMap_separationMatrix_eq {x : S → ℝ} (hx : �
   exact ⟨τ, separationPolytopeMap_eq_of_isMinOn hx hτ⟩
 
 /-- **The extended separation matrices map onto the separation polytope**, for any finite set of
-indices: the image is compact and contains the interior part, whose closure is the polytope. -/
+indices. -/
 theorem image_separationPolytopeMap_setOf_isSeparationMatrix :
     separationPolytopeMap '' {D : S → S → EReal | IsSeparationMatrix D} = separationPolytope S := by
+  -- The image is compact and contains the interior part, whose closure is the polytope.
   refine Subset.antisymm (image_subset_iff.2 fun D hD ↦ IsSeparationMatrix.separationPolytopeMap_mem
     hD) fun x hx ↦ ?_
   have hclosed : IsClosed (separationPolytopeMap '' {D : S → S → EReal | IsSeparationMatrix D}) :=
