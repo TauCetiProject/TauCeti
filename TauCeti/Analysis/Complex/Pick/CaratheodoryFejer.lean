@@ -33,6 +33,19 @@ together. For `X` the matrix of `z g`, the latter reduces to the criterion for `
 diagonal entry `1 - ‖c₀‖² - ⋯ - ‖cₙ‖²` of `1 - Tᴴ * T` forces `c₁ = ⋯ = cₙ = 0`, the data of the
 constant `c₀`, and a Schur function of modulus one at the origin is constant.
 
+The same induction decides when the problem has at most one solution
+(`TauCeti.taylorCoeff_interpolant_unique_iff_not_posDef`): exactly when `1 - Tᴴ * T` is not
+positive definite. This includes data with no solution at all, where `1 - Tᴴ * T` is not even
+positive semidefinite (`TauCeti.exists_isSchurFunction_taylorCoeff_iff`). When `‖c₀‖ < 1`, the
+identity `F * (1 + conj γ X G) = γ + X G` determines the coefficients of `G` up to order `n - 1`
+from those of `F` up to order `n`
+(`TauCeti.coeffToeplitzRingHom_X_mul_eq_of_mul_eq`), so the Schur step and the inverse Schur step,
+which is injective on the disc, match the solutions for `c` with those for the coefficients of
+`G`. At `n = 0` every Schur function may serve as the Schur step, giving two different solutions.
+When `‖c₀‖ ≥ 1`, any solution is the constant `c₀`, so there is at most one; the top left entry
+`1 - ‖c₀‖² - ⋯ - ‖cₙ‖²` of `1 - Tᴴ * T` is then not positive, and if `1 - Tᴴ * T` is positive
+semidefinite it is `0`.
+
 ## Main results
 
 * `TauCeti.taylorSeries_schurUnstep_mul`: the Taylor series identity of the inverse Schur step.
@@ -51,12 +64,16 @@ constant `c₀`, and a Schur function of modulus one at the origin is constant.
   a power series.
 * `TauCeti.exists_isSchurFunction_taylorCoeff_iff`: the criterion for prescribed Taylor
   coefficients `iteratedDeriv k f 0 / k! = c k`, `k ≤ n`.
+* `TauCeti.coeff_taylorSeries_interpolant_unique_iff_not_posDef`,
+  `TauCeti.taylorCoeff_interpolant_unique_iff_not_posDef`: any two solutions agree on the open
+  unit disc if and only if `1 - Tᴴ * T` is not positive definite.
 
 ## References
 
 * D. Sarason, *Generalized interpolation in H∞*, Trans. Amer. Math. Soc. 127 (1967), 179–203,
   §3, p. 186: the problem, due to Carathéodory and Fejér (1911) and to Schur (1917–1918), and
-  its solution for bounded functions in operator form.
+  its solution for bounded functions in operator form; §5, Corollary, p. 189: uniqueness of the
+  solution when the matrix is singular.
 * B. Simon, *OPUC on one foot*, Bull. Amer. Math. Soc. 42 (2005), the Schur algorithm (3.1), p. 7.
 -/
 
@@ -287,5 +304,152 @@ theorem exists_isSchurFunction_taylorCoeff_iff (c : ℕ → ℂ) (n : ℕ) :
   rw [← coeffToeplitzRingHom_mk, ← exists_isSchurFunction_coeff_taylorSeries_iff]
   refine exists_congr fun f ↦ and_congr_right fun hf ↦ forall₂_congr fun k _ ↦ ?_
   rw [(hf.analyticAt (mem_ball_self one_pos)).coeff_taylorSeries_eq_iteratedDeriv_div, coeff_mk]
+
+/-! ### Uniqueness of the solution -/
+
+/-- Any two Schur functions whose Taylor coefficients at `0` agree with those of `F` up to order
+`n` agree on the open unit disc. -/
+private def CoeffUnique (F : ℂ⟦X⟧) (n : ℕ) : Prop :=
+  ∀ f g, IsSchurFunction f → IsSchurFunction g →
+    coeffToeplitzRingHom ℂ n (taylorSeries f 0) = coeffToeplitzRingHom ℂ n F →
+    coeffToeplitzRingHom ℂ n (taylorSeries g 0) = coeffToeplitzRingHom ℂ n F →
+    EqOn f g (ball 0 1)
+
+/-- If `‖F₀‖ ≥ 1`, there is at most one solution, and `1 - Tᴴ * T` is not positive definite. -/
+private theorem coeffUnique_and_not_posDef_of_one_le_norm {F : ℂ⟦X⟧} {n : ℕ}
+    (hγ : ¬‖constantCoeff F‖ < 1) :
+    CoeffUnique F n ∧
+      ¬(1 - (coeffToeplitzRingHom ℂ n F)ᴴ * coeffToeplitzRingHom ℂ n F).PosDef := by
+  refine ⟨fun f g hf hg hfF hgF ξ hξ ↦ ?_, fun hP ↦ ?_⟩
+  · -- Every solution has modulus one at the origin, so it is the constant `F₀` on the disc.
+    have hconst {f : ℂ → ℂ} (hf : IsSchurFunction f)
+        (hfF : coeffToeplitzRingHom ℂ n (taylorSeries f 0) = coeffToeplitzRingHom ℂ n F) :
+        f ξ = constantCoeff F := by
+      have h₀ : f 0 = constantCoeff F := by
+        simpa [constantCoeff_taylorSeries] using
+          coeffToeplitzRingHom_eq_iff.mp hfF 0 (Nat.zero_le _)
+      have hn : ‖f 0‖ = 1 :=
+        (hf.norm_apply_le_one (mem_ball_self one_pos)).antisymm (by rw [h₀]; exact not_lt.mp hγ)
+      rw [hf.eqOn_const_of_norm_apply_zero_eq_one hn hξ, Function.const_apply, h₀]
+    rw [hconst hf hfF, hconst hg hgF]
+  · -- A positive semidefinite `1 - Tᴴ * T` with `‖F₀‖ ≥ 1` vanishes.
+    obtain ⟨hn, hk⟩ := (norm_constantCoeff_lt_one_or_of_posSemidef hP.posSemidef).resolve_left hγ
+    have h₁ : star (constantCoeff F) * constantCoeff F = 1 := by
+      rw [Complex.star_def, Complex.conj_mul', hn]
+      simp
+    rw [coeffToeplitzRingHom_eq_iff.mpr hk,
+      one_sub_conjTranspose_mul_self_coeffToeplitzRingHom_C_eq_zero h₁] at hP
+    simpa using hP.diag_pos (i := 0)
+
+/-- At order `0` with `‖F₀‖ < 1` the solution is not unique: `schurUnstep F₀ 0` and
+`schurUnstep F₀ (1 / 2)` are two solutions that differ on the open unit disc. -/
+private theorem not_coeffUnique_zero {F : ℂ⟦X⟧} (hγ : ‖constantCoeff F‖ < 1) :
+    ¬CoeffUnique F 0 := by
+  intro hU
+  have hsol (c : ℂ) :
+      coeffToeplitzRingHom ℂ 0 (taylorSeries (schurUnstep (constantCoeff F) fun _ ↦ c) 0) =
+        coeffToeplitzRingHom ℂ 0 F := by
+    refine coeffToeplitzRingHom_eq_iff.mpr fun k hk ↦ ?_
+    rw [Nat.le_zero.mp hk, coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
+      constantCoeff_taylorSeries, schurUnstep_apply_zero]
+  have h₀ : IsSchurFunction fun _ ↦ (0 : ℂ) := .const (by simp)
+  have h₁ : IsSchurFunction fun _ ↦ (1 / 2 : ℂ) := .const (by norm_num)
+  have h := (eqOn_schurUnstep_iff hγ h₀.mapsTo continuousAt_const h₁.mapsTo continuousAt_const).mp
+    (hU _ _ (h₀.schurUnstep hγ) (h₁.schurUnstep hγ) (hsol 0) (hsol (1 / 2)))
+    (mem_ball_self one_pos)
+  norm_num at h
+
+/-- The inductive step of the uniqueness criterion: if `F * (1 + conj γ X G) = γ + X G` with
+`‖γ‖ < 1`, the solution for `F` at order `m + 1` is unique exactly when the solution for `G` at
+order `m` is. -/
+private theorem coeffUnique_succ_iff_of_mul_eq {F G : ℂ⟦X⟧} {γ : ℂ} (hγ : ‖γ‖ < 1)
+    (hG : F * (1 + C (starRingEnd ℂ γ) * X * G) = C γ + X * G) (m : ℕ) :
+    CoeffUnique F (m + 1) ↔ CoeffUnique G m := by
+  have hFγ : constantCoeff F = γ := by simpa using congrArg constantCoeff hG
+  refine ⟨fun hU f g hf hg hfG hgG ↦ ?_, fun hU f g hf hg hfF hgF ↦ ?_⟩
+  · -- Lift both solutions by the inverse Schur step, which is injective on the disc.
+    have hmem : ball (0 : ℂ) 1 ∈ 𝓝 0 := ball_mem_nhds 0 one_pos
+    refine (eqOn_schurUnstep_iff hγ hf.mapsTo (hf.differentiableOn.continuousOn.continuousAt hmem)
+      hg.mapsTo (hg.differentiableOn.continuousOn.continuousAt hmem)).mp
+      (hU _ _ (hf.schurUnstep hγ) (hg.schurUnstep hγ)
+      (coeffToeplitzRingHom_taylorSeries_schurUnstep hG (hf.analyticAt (mem_ball_self one_pos))
+        hfG)
+      (coeffToeplitzRingHom_taylorSeries_schurUnstep hG (hg.analyticAt (mem_ball_self one_pos))
+        hgG))
+  · -- The Schur steps of both solutions solve the problem for `G`, and determine them.
+    have hab : IsUnit (1 - starRingEnd ℂ γ * γ) :=
+      (RCLike.one_sub_conj_mul_self_ne_zero_of_norm_lt_one hγ).isUnit
+    have hstep {f : ℂ → ℂ} (hf : IsSchurFunction f)
+        (hfF : coeffToeplitzRingHom ℂ (m + 1) (taylorSeries f 0) =
+          coeffToeplitzRingHom ℂ (m + 1) F) :
+        f 0 = γ ∧ coeffToeplitzRingHom ℂ m (taylorSeries (schurStep f) 0) =
+          coeffToeplitzRingHom ℂ m G := by
+      have h₀ : f 0 = γ := by
+        simpa [constantCoeff_taylorSeries, hFγ] using
+          coeffToeplitzRingHom_eq_iff.mp hfF 0 (Nat.zero_le _)
+      have hf₀ : ‖f 0‖ < 1 := h₀ ▸ hγ
+      have hfs := hf.taylorSeries_mul_eq_of_norm_apply_zero_lt_one hf₀
+      rw [h₀] at hfs
+      exact ⟨h₀, coeffToeplitzRingHom_X_mul_inj.mp
+        (coeffToeplitzRingHom_X_mul_eq_of_mul_eq hab hfs hG hfF)⟩
+    obtain ⟨hf₀, hfG⟩ := hstep hf hfF
+    obtain ⟨hg₀, hgG⟩ := hstep hg hgF
+    have hfg := hU _ _ hf.schurStep hg.schurStep hfG hgG
+    intro ξ hξ
+    rw [← eqOn_schurUnstep_schurStep hf.mapsTo (hf₀ ▸ hγ) hξ,
+      ← eqOn_schurUnstep_schurStep hg.mapsTo (hg₀ ▸ hγ) hξ, hf₀, hg₀, schurUnstep_apply,
+      schurUnstep_apply, hfg hξ]
+
+/-- The uniqueness criterion in terms of Toeplitz matrices. -/
+private theorem coeffUnique_iff_not_posDef (F : ℂ⟦X⟧) (n : ℕ) :
+    CoeffUnique F n ↔
+      ¬(1 - (coeffToeplitzRingHom ℂ n F)ᴴ * coeffToeplitzRingHom ℂ n F).PosDef := by
+  induction n generalizing F with
+  | zero => ?_
+  | succ m ih => ?_
+  all_goals
+    by_cases hγ : ‖constantCoeff F‖ < 1
+    swap
+    · obtain ⟨hU, hP⟩ := coeffUnique_and_not_posDef_of_one_le_norm (n := _) hγ
+      exact iff_of_true hU hP
+    obtain ⟨G, hG⟩ := exists_mul_eq_of_norm_constantCoeff_lt_one hγ
+    rw [posDef_one_sub_coeffToeplitzRingHom_iff_of_mul_eq hγ hG]
+  · rw [coeffToeplitzRingHom_zero_X_mul, conjTranspose_zero, zero_mul, sub_zero]
+    exact iff_of_false (not_coeffUnique_zero hγ) (not_not_intro PosDef.one)
+  · rw [coeffUnique_succ_iff_of_mul_eq hγ hG, posDef_one_sub_coeffToeplitzRingHom_X_mul_iff]
+    exact ih G
+
+/-- **Uniqueness in the Carathéodory–Fejér problem, power series form.** Any two Schur functions
+whose Taylor coefficients at `0` agree with those of `F` up to order `n` agree on the open unit
+disc if and only if `1 - Tᴴ * T` is not positive definite, where `T` is the lower triangular
+Toeplitz matrix of the coefficients of `F` of order at most `n`. -/
+theorem coeff_taylorSeries_interpolant_unique_iff_not_posDef (F : ℂ⟦X⟧) (n : ℕ) :
+    (∀ f g, IsSchurFunction f → IsSchurFunction g →
+        (∀ k ≤ n, coeff k (taylorSeries f 0) = coeff k F) →
+        (∀ k ≤ n, coeff k (taylorSeries g 0) = coeff k F) → EqOn f g (ball 0 1)) ↔
+      ¬(1 - (coeffToeplitzRingHom ℂ n F)ᴴ * coeffToeplitzRingHom ℂ n F).PosDef := by
+  simp only [← coeffToeplitzRingHom_eq_iff]
+  exact coeffUnique_iff_not_posDef F n
+
+/-- **Uniqueness in the Carathéodory–Fejér problem for Schur functions.** Any two Schur functions
+with Taylor coefficients `iteratedDeriv k f 0 / k! = c k` at `0` for every `k ≤ n` agree on the
+open unit disc if and only if `1 - Tᴴ * T` is not positive definite for the lower triangular
+Toeplitz matrix `T = coeffToeplitz c n`. When it is positive definite there are two solutions that
+differ on the disc; when it is not positive semidefinite there is no solution at all, by
+`exists_isSchurFunction_taylorCoeff_iff`. -/
+theorem taylorCoeff_interpolant_unique_iff_not_posDef (c : ℕ → ℂ) (n : ℕ) :
+    (∀ f g, IsSchurFunction f → IsSchurFunction g →
+        (∀ k ≤ n, iteratedDeriv k f 0 / k ! = c k) →
+        (∀ k ≤ n, iteratedDeriv k g 0 / k ! = c k) → EqOn f g (ball 0 1)) ↔
+      ¬(1 - (coeffToeplitz c n)ᴴ * coeffToeplitz c n).PosDef := by
+  rw [← coeffToeplitzRingHom_mk, ← coeff_taylorSeries_interpolant_unique_iff_not_posDef]
+  have hcoeff {f : ℂ → ℂ} (hf : IsSchurFunction f) :
+      (∀ k ≤ n, iteratedDeriv k f 0 / k ! = c k) ↔
+        ∀ k ≤ n, coeff k (taylorSeries f 0) = coeff k (mk c) :=
+    forall₂_congr fun k _ ↦ by
+      rw [(hf.analyticAt (mem_ball_self one_pos)).coeff_taylorSeries_eq_iteratedDeriv_div,
+        coeff_mk]
+  exact forall₂_congr fun f g ↦ forall_congr' fun hf ↦ forall_congr' fun hg ↦
+    imp_congr (hcoeff hf) (imp_congr (hcoeff hg) Iff.rfl)
 
 end TauCeti
