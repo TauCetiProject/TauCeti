@@ -275,24 +275,19 @@ theorem homologyMap_dgMorseComplexDirectMap_id [Subsingleton Rˣ]
     (hX.morseBrownModel h hf hc hdense hθ K Γ hε) (morseBrownModel_cocycle ..)
     (hX.rowFiniteMorseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ
       (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
-    (fun x hx ↦ by
-      have e := hφ.augmentation_morseBrownModel_comparison_eq h h hf hf hc hc hdense hdense hθ hθ
-        hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T K Γ Γ hε hε hT hμT hμ hΓ hμ hΓ
-        x hx
-      rwa [morseBrownModelDirectCocycle_ν (hθφ := hθ)] at e) 𝓕 n
+    (hφ.augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle h h hf hf hc hc
+      hdense hdense hθ hθ hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T K Γ Γ hε hε hT
+      hμT hμ hΓ hμ hΓ) 𝓕 n
   -- The direct map is a direct map of Brown models after the identification with the row-finite
-  -- twisted complex, read here in homology. Its objects are stated partly through
-  -- `dgMorseComplex` and partly through the twisted complexes it unfolds to, so `rw` cannot
-  -- rewrite across them, and the equations are pasted as terms.
-  have hD := hX.dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom
-    (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ (ContinuousMap.id Y)
-    (ContinuousMap.id_apply y₀) H Tm T ((DGLocalSystem.pullbackId R).inv.app 𝓕)
+  -- twisted complex, read here in homology. The objects of the direct map are stated through
+  -- `dgMorseComplex`, those of the identification through the twisted complex it unfolds to, so
+  -- `rw` cannot rewrite across them, and the equations are pasted as terms.
   refine (cancel_mono (homologyMap ((hX.barraudCorneaCocycle hf hdense hθ hc
     S).twistedCochainComplexIsoToRowFinite 𝓕.isDGRightModule).hom n)).1 ?_
-  refine (homologyMap_comp _ _ n).symm.trans ((congrArg (homologyMap · n) hD).trans ?_)
-  exact ((homologyMap_comp _ _ n).trans (whisker_eq _
-    ((homologyMap_comp _ _ n).trans hB))).trans
-      ((Category.comp_id _).trans (Category.id_comp _).symm)
+  exact ((hX.homologyMap_dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom
+    (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ (ContinuousMap.id Y)
+    (ContinuousMap.id_apply y₀) H Tm T ((DGLocalSystem.pullbackId R).inv.app 𝓕) n).trans
+      (whisker_eq _ hB)).trans ((Category.comp_id _).trans (Category.id_comp _).symm)
 
 end Identity
 
@@ -506,26 +501,20 @@ theorem homologyMap_dgMorseComplexDirectHom_eq_of_subsingleton_units [Subsinglet
       Tm₀ T)
     (hX₀.rowFiniteMorseDirectCocycle φ' hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ' hθ g hg
       Hφ' Tm₀' Tφ')
-    (fun x hx ↦ by
-      have e := hφ.augmentation_morseBrownModel_comparison_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-        hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁ hT hμT hμ₀ hΓ₀ hμ₁ hΓ₁ x hx
-      rwa [morseBrownModelDirectCocycle_ν] at e)
-    (fun x hx ↦ by
-      have e := hφ'.augmentation_morseBrownModel_comparison_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-        hdense₁ hθ₀ hθφ' hθ g hg Hφ' Tm₀' Tφ' K Γ₀ Γ₁ hε₀ hε₁ hTφ' hμTφ' hμ₀ hΓ₀ hμ₁ hΓ₁ x hx
-      rwa [morseBrownModelDirectCocycle_ν] at e) 𝓕 n
+    (hφ.augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle h₀ h₁ hf₀ hf₁ hc₀
+      hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁ hT hμT hμ₀ hΓ₀ hμ₁ hΓ₁)
+    (hφ'.augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle h₀ h₁ hf₀ hf₁ hc₀
+      hc₁ hdense₀ hdense₁ hθ₀ hθφ' hθ g hg Hφ' Tm₀' Tφ' K Γ₀ Γ₁ hε₀ hε₁ hTφ' hμTφ' hμ₀ hΓ₀ hμ₁
+      hΓ₁) 𝓕 n
   -- Both direct maps are direct maps of Brown models after the identifications with the
   -- row-finite twisted complexes, read here in homology; as in the identity law, the equations are
   -- pasted as terms.
-  have e := (homologyMap_comp _ _ n).symm.trans ((congrArg (homologyMap · n)
-    (hX₀.dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
-      hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T 𝓕)).trans (homologyMap_comp _ _ n))
-  have e' := (homologyMap_comp _ _ n).symm.trans ((congrArg (homologyMap · n)
-    (hX₀.dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ' hX₁ h₀ h₁ hf₀ hf₁ hc₀
-      hc₁ hdense₀ hdense₁ hθ₀ hθφ' hθ g hg Hφ' Tm₀' Tφ' 𝓕)).trans (homologyMap_comp _ _ n))
   refine (cancel_mono (homologyMap ((hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ hc₁
     S₁).twistedCochainComplexIsoToRowFinite 𝓕.isDGRightModule).hom n)).1 ?_
-  exact (e.trans (whisker_eq _ hB)).trans e'.symm
+  exact ((hX₀.homologyMap_dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ hX₁ h₀
+    h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T 𝓕 n).trans (whisker_eq _ hB)).trans
+      (hX₀.homologyMap_dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ' hX₁ h₀ h₁
+        hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ' hθ g hg Hφ' Tm₀' Tφ' 𝓕 n).symm
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 /-- **The DG Morse direct map of a composite is the composite of the direct maps in homology.**
@@ -596,39 +585,30 @@ theorem homologyMap_dgMorseComplexDirectMap_comp [Subsingleton Rˣ]
       H' Tm₁ T')
     (hX₀.rowFiniteMorseDirectCocycle (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ
       hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'')
-    (fun x hx ↦ by
-      have e := hφ.augmentation_morseBrownModel_comparison_eq h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-        hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁ hT hμT hμ₀ hΓ₀ hμ₁ hΓ₁ x hx
-      rwa [morseBrownModelDirectCocycle_ν] at e)
-    (fun x hx ↦ by
-      have e := hψ.augmentation_morseBrownModel_comparison_eq h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁
-        hdense₂ hθ hθψ hθ₂ g' hg' H' Tm₁ T' K Γ₁ Γ₂ hε₁ hε₂ hT' hμT' hμ₁ hΓ₁ hμ₂ hΓ₂ x hx
-      rwa [morseBrownModelDirectCocycle_ν] at e)
-    (fun x hx ↦ by
-      have e := hψφ.augmentation_morseBrownModel_comparison_eq h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀
-        hdense₂ hθ₀ hθψφ hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' K
-        Γ₀ Γ₂ hε₀ hε₂ hT'' hμT'' hμ₀ hΓ₀ hμ₂ hΓ₂ x hx
-      rwa [morseBrownModelDirectCocycle_ν] at e) 𝓕 n
+    (hφ.augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle h₀ h₁ hf₀ hf₁ hc₀
+      hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁ hT hμT hμ₀ hΓ₀ hμ₁ hΓ₁)
+    (hψ.augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle h₁ h₂ hf₁ hf₂ hc₁
+      hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg' H' Tm₁ T' K Γ₁ Γ₂ hε₁ hε₂ hT' hμT' hμ₁ hΓ₁ hμ₂ hΓ₂)
+    (hψφ.augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle h₀ h₂ hf₀ hf₂ hc₀
+      hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H''
+      Tm₀ T'' K Γ₀ Γ₂ hε₀ hε₂ hT'' hμT'' hμ₀ hΓ₀ hμ₂ hΓ₂) 𝓕 n
   -- Each direct map is a direct map of Brown models after the identifications with the row-finite
   -- twisted complexes, read here in homology; as in the identity law, the equations are pasted as
-  -- terms.
-  have e'' := (homologyMap_comp _ _ n).symm.trans ((congrArg (homologyMap · n)
-    (hX₀.dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom (ψ.comp φ) hX₂ h₀ h₂ hf₀
-      hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂ (g'.comp g)
-      (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T''
-      ((DGLocalSystem.pullbackComp R g' g hg' hg).inv.app 𝓕))).trans
-    ((homologyMap_comp _ _ n).trans (whisker_eq _ (homologyMap_comp _ _ n))))
-  have eφ := (homologyMap_comp _ _ n).symm.trans ((congrArg (homologyMap · n)
-    (hX₀.dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
-      hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕))).trans
-    (homologyMap_comp _ _ n))
-  have eψ := (homologyMap_comp _ _ n).symm.trans ((congrArg (homologyMap · n)
-    (hX₁.dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁
-      hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg' H' Tm₁ T' 𝓕)).trans (homologyMap_comp _ _ n))
+  -- terms. The left side is `ν''_*` after `ι₀`, which `hB` splits as `ν'_* ∘ ν_*`, and the right
+  -- side becomes the same once `ψ_*` and then `φ_*` are moved past the identifications.
+  have e'' := hX₀.homologyMap_dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom
+    (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂ (g'.comp g)
+    (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T''
+    ((DGLocalSystem.pullbackComp R g' g hg' hg).inv.app 𝓕) n
+  have eψ := hX₁.homologyMap_dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom ψ hX₂
+    h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg' H' Tm₁ T' 𝓕 n
   refine (cancel_mono (homologyMap ((hX₂.barraudCorneaCocycle hf₂ hdense₂ hθ₂ hc₂
     S₂).twistedCochainComplexIsoToRowFinite 𝓕.isDGRightModule).hom n)).1 ?_
-  exact (e''.trans (whisker_eq _ hB)).trans ((Category.assoc _ _ _).trans ((whisker_eq _ eψ).trans
-    ((Category.assoc _ _ _).symm.trans ((eq_whisker eφ _).trans (Category.assoc _ _ _))))).symm
+  exact (e''.trans (whisker_eq _ hB)).trans
+    ((Category.assoc _ _ _).trans ((whisker_eq _ eψ).trans
+      (hX₀.homologyMap_dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom_assoc φ hX₁
+        h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T
+        ((DGLocalSystem.pullback R g' hg').obj 𝓕) n _))).symm
 
 end Maps
 
