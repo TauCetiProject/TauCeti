@@ -413,10 +413,7 @@ private theorem hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_linearCombi
           (hatHomologyIterateSumCircleTimesSphereLensSpaceCurveAction k hd) v y) =
       ExteriorAlgebra.ι (ZMod 2) v *
         hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv k hd y := by
-  have hv : ∑ j, v j • (Pi.single j 1 : Fin k → ZMod 2) = v := by
-    ext i
-    simp [Finset.sum_apply, Pi.single_apply]
-  conv_rhs => rw [← hv]
+  conv_rhs => rw [pi_eq_sum_univ' v]
   simp only [Fintype.linearCombination_apply, LinearMap.sum_apply,
     LinearMap.smul_apply, map_sum, map_smul,
     hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_curveAction, Finset.sum_mul,

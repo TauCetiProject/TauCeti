@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Homology
-public import TauCeti.LowDimTopology.Heegaard.HomologyAction
+public import TauCeti.LowDimTopology.Heegaard.CurveAction
 
 /-!
 # The action of curves on the hat complex of `Y # #ᵏ (S¹ × S²)`
@@ -172,6 +172,27 @@ private theorem sum_elim_zero_single_zero_ne_one :
       (Sum.elim 0 (Pi.single 1 1) : Region ⊕ Fin 2 → ℤ) :=
   fun h => by simpa using congrFun h (Sum.inr 0)
 
+/-- Every curve of the connected sum with `S¹ × S²` has coefficient zero from `(x, q)` to
+`(y, p)`: no domain of the hat differential goes from `q` to `p`. -/
+theorem hatCurveCoefficient_sumCircleTimesSphere_one_zero (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (γ : (H.sumCircleTimesSphere r₀).dualCycles) (x y : H.Generator) :
+    (H.sumCircleTimesSphere r₀).hatCurveCoefficient (sumCircleTimesSphereEuler χ r₀) γ
+        (H.addBasepointGenerator r₀ x 1) (H.addBasepointGenerator r₀ y 0) = 0 :=
+  hatCurveCoefficient_eq_zero_of_hatDomains_eq_empty _
+    (H.hatDomains_sumCircleTimesSphere_one_zero r₀ hr₀ x y)
+
+variable {H} in
+/-- When the original diagram is nice, every curve of the connected sum with `S¹ × S²` has
+coefficient zero from `(x, p)` to `(y, q)` for `x ≠ y`: no domain of the hat differential goes
+from one to the other. -/
+theorem IsNice.hatCurveCoefficient_sumCircleTimesSphere_zero_one_of_ne
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (hN : H.IsNice χ)
+    (γ : (H.sumCircleTimesSphere r₀).dualCycles) {x y : H.Generator} (hxy : x ≠ y) :
+    (H.sumCircleTimesSphere r₀).hatCurveCoefficient (sumCircleTimesSphereEuler χ r₀) γ
+        (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ y 1) = 0 :=
+  hatCurveCoefficient_eq_zero_of_hatDomains_eq_empty _
+    (hN.hatDomains_sumCircleTimesSphere_zero_one_of_ne r₀ hr₀ hxy)
+
 /-- **The dual curve of `S¹ × S²` acts by `p ↦ q`.** When `r₀` contains a basepoint and the
 original diagram is nice and weakly admissible, the coefficient of the action of the curve dual to
 the new `α`-curve on the hat complex of the connected sum with `S¹ × S²`, from `(x, i)` to
@@ -205,12 +226,8 @@ theorem hatCurveCoefficient_sumCircleTimesSphereDualCycle [DecidableEq Point]
         coe_sumCircleTimesSphereDualCycle, alphaBoundaryPairing_sumCircleTimesSphere_single,
         alphaBoundaryPairing_sumCircleTimesSphere_single]
       simp
-    · rw [hatCurveCoefficient_eq_zero_of_hatDomains_eq_empty _
-        (hN.hatDomains_sumCircleTimesSphere_zero_one_of_ne r₀ ⟨z₀, hz₀⟩ hxy)]
-      simp [hxy]
-  · rw [hatCurveCoefficient_eq_zero_of_hatDomains_eq_empty _
-      (H.hatDomains_sumCircleTimesSphere_one_zero r₀ ⟨z₀, hz₀⟩ x y)]
-    simp
+    · simp [hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_of_ne ⟨z₀, hz₀⟩ _ hxy, hxy]
+  · simp [H.hatCurveCoefficient_sumCircleTimesSphere_one_zero ⟨z₀, hz₀⟩]
   · simpa using hself 1
 
 /-- **An old curve acts on the old factor.** When `r₀` contains a basepoint and the original
@@ -243,12 +260,8 @@ theorem hatCurveCoefficient_sumCircleTimesSphereDualCyclesInl (hr₀ : r₀ ∈ 
         coe_sumCircleTimesSphereDualCyclesInl, alphaBoundaryPairing_sumCircleTimesSphere_elim_zero,
         alphaBoundaryPairing_sumCircleTimesSphere_elim_zero, Sum.elim_comp_inl, Sum.elim_comp_inl]
       simp
-    · rw [hatCurveCoefficient_eq_zero_of_hatDomains_eq_empty _
-        (hN.hatDomains_sumCircleTimesSphere_zero_one_of_ne r₀ hr₀ hxy)]
-      simp
-  · rw [hatCurveCoefficient_eq_zero_of_hatDomains_eq_empty _
-      (H.hatDomains_sumCircleTimesSphere_one_zero r₀ hr₀ x y)]
-    simp
+    · simp [hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_of_ne hr₀ _ hxy]
+  · simp [H.hatCurveCoefficient_sumCircleTimesSphere_one_zero hr₀]
   · simpa using hself 1
 
 end Action
@@ -289,28 +302,6 @@ theorem iterateSumCircleTimesSphereDualCycle_castSucc (k : ℕ) (j : Fin k) :
   simp only [iterateSumCircleTimesSphereDualCycle]
   exact Fin.lastCases_castSucc j
 
-/-- Changing the last entry of a tuple is changing its last entry and keeping its initial part. -/
-private theorem eq_update_last_iff {k : ℕ} {ε δ : Fin (k + 1) → Fin 2} {a : Fin 2} :
-    δ = update ε (Fin.last k) a ↔ Fin.init δ = Fin.init ε ∧ δ (Fin.last k) = a := by
-  refine ⟨by rintro rfl; simp [Fin.init_update_last], fun ⟨h₁, h₂⟩ => funext fun i => ?_⟩
-  induction i using Fin.lastCases with
-  | last => simp [h₂]
-  | cast i => simpa [Fin.init, (Fin.castSucc_lt_last i).ne] using congrFun h₁ i
-
-/-- Changing an entry other than the last one of a tuple is changing it in its initial part and
-keeping the last entry. -/
-private theorem eq_update_castSucc_iff {k : ℕ} {ε δ : Fin (k + 1) → Fin 2} {j : Fin k}
-    {a : Fin 2} :
-    δ = update ε j.castSucc a ↔
-      Fin.init δ = update (Fin.init ε) j a ∧ δ (Fin.last k) = ε (Fin.last k) := by
-  refine ⟨by rintro rfl; simp [Fin.init_update_castSucc, (Fin.castSucc_lt_last j).ne'],
-    fun ⟨h₁, h₂⟩ => funext fun i => ?_⟩
-  induction i using Fin.lastCases with
-  | last => simp [h₂, (Fin.castSucc_lt_last j).ne']
-  | cast i =>
-    rw [← Fin.init_update_castSucc] at h₁
-    exact congrFun h₁ i
-
 variable [DecidableEq Region] [Fintype Region] {r₀} {χ : Region → ℤ}
 
 /-- **The action of the dual curves of `Y # #ᵏ (S¹ × S²)`.** When `r₀` contains a basepoint and
@@ -349,7 +340,10 @@ theorem hatCurveCoefficient_iterateSumCircleTimesSphereDualCycle
       refine ((H.iterateSumCircleTimesSphere r₀ k).hatCurveCoefficient_sumCircleTimesSphereDualCycle
         hr₀' hN' hW' _ _ _ _).trans ?_
       refine if_congr ?_ rfl rfl
-      rw [hgen, eq_update_last_iff]
+      have hδ : δ = update ε (Fin.last k) 1 ↔ Fin.init δ = Fin.init ε ∧ δ (Fin.last k) = 1 := by
+        conv_lhs => rw [← Fin.snoc_init_self δ, ← Fin.snoc_init_self ε, Fin.update_snoc_last,
+          Fin.snoc_inj]
+      rw [hgen, hδ]
       tauto
     | cast j =>
       rw [iterateSumCircleTimesSphereDualCycle_castSucc]
@@ -357,7 +351,11 @@ theorem hatCurveCoefficient_iterateSumCircleTimesSphereDualCycle
         (H.iterateSumCircleTimesSphere r₀ k) hr₀' hN' hW' _ _ _ _ _).trans ?_
       rw [hatCurveCoefficient_iterateSumCircleTimesSphereDualCycle hr₀ hN hW k j, ← ite_and]
       refine if_congr ?_ rfl rfl
-      rw [eq_update_castSucc_iff]
+      have hδ : δ = update ε j.castSucc 1 ↔
+          Fin.init δ = update (Fin.init ε) j 1 ∧ δ (Fin.last k) = ε (Fin.last k) := by
+        conv_lhs => rw [← Fin.snoc_init_self δ, ← Fin.snoc_init_self ε, ← Fin.snoc_update,
+          Fin.snoc_inj]
+      rw [hδ]
       simp only [Fin.init]
       tauto
 
