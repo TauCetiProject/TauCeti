@@ -26,8 +26,8 @@ time-transport cocycle is equivalent to the generator `q`-Lax equations together
 `q`-zero-curvature square condition, stated with the generic
 `TransportSquare` (`B j (Tᵢ t) * B i t = B i (Tⱼ t) * B j t`).
 Pairwise commuting bijections `Tᵢ : Equiv.Perm τ` give such an action through `MulAction.compHom`
-of `FreeGroup.liftOfIsAbelianization wordDisp isAbelianization_wordDisp T hT`, with
-`single i 1` acting by `Tᵢ` (`FreeGroup.liftOfIsAbelianization_wordDisp_single`). For finite
+of `FreeGroup.liftOfIsAbelianization expSumFinsupp isAbelianization_expSumFinsupp T hT`, with
+`single i 1` acting by `Tᵢ` (`FreeGroup.liftOfIsAbelianization_expSumFinsupp_single`). For finite
 `ι`, use `FreeGroup.liftOfIsAbelianization expSum isAbelianization_expSum T hT` and
 `FreeGroup.liftOfIsAbelianization_expSum_single`.
 This yields descent along `PresentedGroup` relators, word independence, finite-path common-domain
@@ -45,7 +45,7 @@ public section
 noncomputable section
 
 open CategoryTheory Matrix TauCeti.AutomorphicBundles
-open FreeGroup (wordDisp wordDisp_of isAbelianization_wordDisp)
+open FreeGroup (expSumFinsupp expSumFinsupp_of isAbelianization_expSumFinsupp)
 
 universe u
 
@@ -168,7 +168,7 @@ theorem existsUnique_timeTransport_iff_of_isAbelianization {ι G τ : Type*} [Gr
         ∀ i j t, TransportSquare (B i t) (B j t)
           (B j (q (FreeGroup.of i) • t)) (B i (q (FreeGroup.of j) • t)) := by
   rw [existsUnique_timeTransport_iff_of_surjective σ q hq.surjective A B,
-    ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator (X := τ) q hq.ker_eq B]
+    ker_le_ker_generatorSemidirectHom_iff_of_ker_eq_commutator (X := τ) q hq.ker_eq B]
 
 /-- **Main criterion for commuting time directions**: a time-transport cocycle for
 `Multiplicative (ι →₀ ℤ)` extending `B` exists uniquely iff generators satisfy the `q`-Lax
@@ -182,8 +182,8 @@ theorem existsUnique_timeTransport_finsupp_iff {ι τ : Type*} [MulAction (Multi
         ∀ i j t, TransportSquare (B i t) (B j t)
           (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
           (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)) := by
-  simpa only [wordDisp_of] using
-    existsUnique_timeTransport_iff_of_isAbelianization σ wordDisp isAbelianization_wordDisp A B
+  simpa only [expSumFinsupp_of] using
+    existsUnique_timeTransport_iff_of_isAbelianization σ expSumFinsupp isAbelianization_expSumFinsupp A B
 
 /-- The commuting time-transport criterion for finite-rank displacements `ι → ℤ`. -/
 theorem existsUnique_timeTransport_pi_iff {ι τ : Type*} [Finite ι] [DecidableEq ι]
@@ -267,11 +267,11 @@ theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace 
         (partialWordTransport T B w t).val.map σ * (A t).val =
           (A (pathOpenPartialHomeomorph T w t)).val * (partialWordTransport T B w t).val) ∧
       (∀ w₁ ∈ S, ∀ w₂ ∈ S,
-        wordDisp (FreeGroup.mk w₁) = wordDisp (FreeGroup.mk w₂) →
+        expSumFinsupp (FreeGroup.mk w₁) = expSumFinsupp (FreeGroup.mk w₂) →
         ∀ t ∈ U, pathOpenPartialHomeomorph T w₁ t = pathOpenPartialHomeomorph T w₂ t ∧
           partialWordTransport T B w₁ t = partialWordTransport T B w₂ t) := by
   obtain ⟨U, hUo, hUne, hUsub, hUeq⟩ :=
-    exists_commonPathDomain_wordDisp_eq T hTne B hloc S
+    exists_commonPathDomain_expSumFinsupp_eq T hTne B hloc S
   exact ⟨U, hUo, hUne, hUsub, fun w hw _ ht ↦
     partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp (hUsub ht) w hw),
     hUeq⟩
@@ -321,11 +321,11 @@ theorem isTimeTransport_reverse_iff {G τ : Type*} [Monoid G] [MulAction G τ] {
     (σ : R ≃+* R) (A : τ → GL (Fin n) R) (B : AutomorphyFactor G τ (GL (Fin n) R)) :
     IsTimeTransport (σ.symm : R →+* R) (reverseFamily σ A) B ↔
       IsTimeTransport (σ : R →+* R) A B :=
-  ⟨fun h ↦ ⟨fun g t ↦ (isHorizontal_reverse_iff σ (A t) (A (g • t)) (B g t).val).mp
+  ⟨fun h ↦ ⟨fun g t ↦ (map_symm_mul_reverseMatrix_eq_mul_iff σ (A t) (A (g • t)) (B g t).val).mp
       (by simpa only [reverseFamily_apply] using h.horizontal g t)⟩,
    fun h ↦ ⟨fun g t ↦ by
       simpa only [reverseFamily_apply] using
-        (isHorizontal_reverse_iff σ (A t) (A (g • t)) (B g t).val).mpr (h.horizontal g t)⟩⟩
+        (map_symm_mul_reverseMatrix_eq_mul_iff σ (A t) (A (g • t)) (B g t).val).mpr (h.horizontal g t)⟩⟩
 
 /-- Post-composing the functor of a time-transport cocycle with spatial reversal recovers the
 functor of the reversed family. -/
@@ -348,7 +348,7 @@ theorem reverseFamily_gaugeFamily {τ : Type*} {n : ℕ} (σ : R ≃+* R)
       gaugeFamily (σ.symm : R →+* R) γ (reverseFamily σ A) := by
   funext t
   rw [reverseFamily_apply, gaugeFamily_apply, gaugeFamily_apply, reverseFamily_apply]
-  exact reverse_gauge_matrix σ (γ t) (A t)
+  exact reverseMatrix_gauge σ (γ t) (A t)
 
 end GaugeAndReversal
 

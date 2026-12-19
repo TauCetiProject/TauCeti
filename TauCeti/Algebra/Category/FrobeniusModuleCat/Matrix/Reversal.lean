@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 Let `σ` be an automorphism of a semiring `R`. Reversal (`reverse σ`) sends a matrix
 difference system `σ(Y) = A Y` to `σ⁻¹(Y) = σ⁻¹(A)⁻¹ Y` over `(R, σ⁻¹)` and acts identically on
 horizontal matrices. Double reversal returns the original system (`reverse_reverse_obj`), reversal
-commutes with gauge transformations (`reverse_gauge_matrix`, `reverse_gauge`), and for the rational
+commutes with gauge transformations (`reverseMatrix_gauge`, `reverse_gauge`), and for the rational
 `q`-shift `RatFunc.rescale q`, reversal replaces `A(z)` by `A(q⁻¹ z)⁻¹` (`reverse_obj_rescale`).
 -/
 
@@ -68,7 +68,7 @@ theorem reverseMatrix_symm_reverseMatrix {ι : Type*} [Fintype ι] [DecidableEq 
   reverseMatrix_reverseMatrix σ.symm A
 
 
-private theorem isHorizontal_reverse_mp {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+private theorem map_symm_mul_reverseMatrix_eq_mul_mp {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] (A : GL ι R) (B : GL κ R) (H : Matrix κ ι R)
     (h : H.map (σ : R →+* R) * A.val = B.val * H) :
     H.map (σ.symm : R →+* R) * (reverseMatrix σ A).val = (reverseMatrix σ B).val * H := by
@@ -89,12 +89,12 @@ private theorem isHorizontal_reverse_mp {ι κ : Type*} [Fintype ι] [DecidableE
       rw [← hmapped, Matrix.mul_assoc, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
 
 /-- Reversing the shift replaces a horizontal matrix condition by the reversed condition. -/
-theorem isHorizontal_reverse_iff {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+theorem map_symm_mul_reverseMatrix_eq_mul_iff {ι κ : Type*} [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] (A : GL ι R) (B : GL κ R) (H : Matrix κ ι R) :
     H.map (σ.symm : R →+* R) * (reverseMatrix σ A).val = (reverseMatrix σ B).val * H ↔
       H.map (σ : R →+* R) * A.val = B.val * H := by
-  refine ⟨fun h ↦ ?_, isHorizontal_reverse_mp σ A B H⟩
-  have h' := isHorizontal_reverse_mp σ.symm (reverseMatrix σ A) (reverseMatrix σ B) H h
+  refine ⟨fun h ↦ ?_, map_symm_mul_reverseMatrix_eq_mul_mp σ A B H⟩
+  have h' := map_symm_mul_reverseMatrix_eq_mul_mp σ.symm (reverseMatrix σ A) (reverseMatrix σ B) H h
   simpa [σ.symm_symm] using h'
 
 /-- **Spatial reversal** of matrix difference systems: sends `A` to `σ⁻¹(A)⁻¹` and preserves
@@ -103,7 +103,7 @@ matching `gauge`. -/
 @[expose] def reverse :
     MatrixDifferenceSystem (σ : R →+* R) ⥤ MatrixDifferenceSystem (σ.symm : R →+* R) where
   obj A := ⟨A.size, reverseMatrix σ A.matrix⟩
-  map f := homMk f.val ((isHorizontal_reverse_iff σ _ _ f.val).mpr f.property)
+  map f := homMk f.val ((map_symm_mul_reverseMatrix_eq_mul_iff σ _ _ f.val).mpr f.property)
   map_id _ := hom_ext (by simp)
   map_comp _ _ := hom_ext (by simp)
 
@@ -204,7 +204,7 @@ instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_f
 
 /-- Matrix-level commutation of spatial reversal with a gauge transformation:
 `σ⁻¹(σ(G) A G⁻¹)⁻¹ = σ⁻¹(G) σ⁻¹(A)⁻¹ G⁻¹`. -/
-theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : GL ι R) :
+theorem reverseMatrix_gauge {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : GL ι R) :
     reverseMatrix σ (Units.map (RingHom.mapMatrix (m := ι) (σ : R →+* R) :
       Matrix _ _ R →* Matrix _ _ R) G * A * G⁻¹) =
       Units.map (RingHom.mapMatrix (m := ι) (σ.symm : R →+* R) : Matrix _ _ R →* Matrix _ _ R) G *
@@ -222,7 +222,7 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/
 theorem reverse_gauge (A : MatrixDifferenceSystem (σ : R →+* R)) (G : GL (Fin A.size) R) :
     (reverse σ).obj (A.gauge G) = ((reverse σ).obj A).gauge G :=
-  MatrixDifferenceSystem.ext rfl (heq_of_eq (reverse_gauge_matrix σ G A.matrix))
+  MatrixDifferenceSystem.ext rfl (heq_of_eq (reverseMatrix_gauge σ G A.matrix))
 
 end Semiring
 

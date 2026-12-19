@@ -20,7 +20,7 @@ relator transport for presented groups and to transport squares for free abelian
 public section
 
 open TauCeti.AutomorphicBundles
-open FreeGroup (wordDisp wordDisp_of isAbelianization_wordDisp)
+open FreeGroup (expSumFinsupp expSumFinsupp_of isAbelianization_expSumFinsupp)
 
 namespace TauCeti
 
@@ -111,7 +111,7 @@ theorem existsUnique_automorphyFactor_iff_of_isAbelianization (q : FreeGroup ι 
       ∀ i j x, TransportSquare (B i x) (B j x)
         (B j (q (FreeGroup.of i) • x)) (B i (q (FreeGroup.of j) • x)) :=
   (existsUnique_automorphyFactor_iff_of_surjective q hq.surjective B).trans
-    (ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator (X := X) q hq.ker_eq B)
+    (ker_le_ker_generatorSemidirectHom_iff_of_ker_eq_commutator (X := X) q hq.ker_eq B)
 
 /-- An action 1-cocycle for `Multiplicative (ι →₀ ℤ)` extending generator values `B` exists uniquely
 iff `B` satisfies the commuting square relations. -/
@@ -122,8 +122,8 @@ theorem existsUnique_automorphyFactor_finsupp_iff [MulAction (Multiplicative (ι
       ∀ i j x, TransportSquare (B i x) (B j x)
         (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • x))
         (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • x)) := by
-  simpa only [wordDisp_of] using
-    existsUnique_automorphyFactor_iff_of_isAbelianization wordDisp isAbelianization_wordDisp B
+  simpa only [expSumFinsupp_of] using
+    existsUnique_automorphyFactor_iff_of_isAbelianization expSumFinsupp isAbelianization_expSumFinsupp B
 
 /-- In finite rank, the commuting squares characterize cocycles on integer tuples. -/
 theorem existsUnique_automorphyFactor_pi_iff [Finite ι] [DecidableEq ι]
