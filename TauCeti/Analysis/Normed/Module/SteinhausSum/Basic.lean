@@ -63,6 +63,8 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
 * `TauCeti.RadBound.add` and `TauCeti.RadBound.comp`: sum and composition rules for `RadBound`.
 * `TauCeti.radBound_of_closedAbsConvexHull_image`: pointwise closed absolutely convex hulls
   preserve a uniform Rademacher `p`-bound for `1 ≤ p`.
+* `TauCeti.RadBound.closedBall_smul`, `TauCeti.RadBound.finsetSum`: the contraction principle
+  and the sum rule for finitely many families, for `1 ≤ p`.
 
 ## References
 
@@ -75,7 +77,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Set
-open scoped ENNReal NNReal Topology BigOperators ComplexOrder
+open scoped ENNReal NNReal Topology BigOperators ComplexOrder Pointwise
 
 namespace TauCeti
 
@@ -531,6 +533,35 @@ theorem radBound_of_closedAbsConvexHull_image {p : ℝ} (hp : 1 ≤ p)
       (isClosed_sublevel_update hp y j (C * steinhausMoment p x))
       (hhead j (Nat.lt_succ_self k))
     simpa [Function.update_eq_self] using hmem
+
+/-- Contraction principle: multiplying the operators of a family by complex scalars of modulus
+at most one preserves its Rademacher `p`-bound for `1 ≤ p`. -/
+theorem RadBound.closedBall_smul {p : ℝ} (hp : 1 ≤ p) {S : Set (X →L[ℂ] Y)} {C : ℝ≥0}
+    (h : RadBound p S C) : RadBound p (Metric.closedBall (0 : ℂ) 1 • S) C := by
+  refine radBound_of_closedAbsConvexHull_image hp h ?_
+  rintro _ ⟨c, hc, T, hT, rfl⟩ x
+  exact (absConvex_convexClosedHull (𝕜 := ℂ)).1.smul_mem (mem_closedBall_zero_iff.mp hc)
+    (subset_closedAbsConvexHull ⟨T, hT, rfl⟩)
+
+/-- Sum rule for finitely many families: the pointwise sum of finitely many families has
+Rademacher `p`-bound the sum of their bounds, for `1 ≤ p`. -/
+theorem RadBound.finsetSum {ι : Type*} {p : ℝ} (hp : 1 ≤ p) (s : Finset ι)
+    {S : ι → Set (X →L[ℂ] Y)} {C : ι → ℝ≥0} (h : ∀ i ∈ s, RadBound p (S i) (C i)) :
+    RadBound p (∑ i ∈ s, S i) (∑ i ∈ s, C i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    intro n T x hT
+    have hT0 : (fun j ↦ T j (x j)) = 0 := by
+      funext j
+      simp [Set.mem_zero.mp (by simpa using hT j)]
+    simp [hT0, steinhausMoment_zero]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    refine (RadBound.add hp (h a (Finset.mem_insert_self a s))
+      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))).mono ?_ le_rfl
+    rintro _ ⟨T₁, hT₁, T₂, hT₂, rfl⟩
+    exact ⟨T₁, hT₁, T₂, hT₂, rfl⟩
 
 end RadBound
 
