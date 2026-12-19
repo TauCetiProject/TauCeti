@@ -24,8 +24,7 @@ over any commutative ring `R`:
   expansion uniquely characterizes `prodSchurMatrix μ z` (`prodSchurMatrix_eq_iff`); its entries
   are the coordinates in `multiStandardBasis` (`prodSchurMatrix_apply_eq_repr`).
 * Splitting off `d τ` full columns of height `N τ` at each place gives the determinant-normalized
-  expansion and uniqueness (`prod_rename_bideterminant_eq_prod_pow_mul`,
-  `submatrix_prodSchurMatrix_eq_iff`,
+  expansion and uniqueness (`submatrix_prodSchurMatrix_eq_iff`,
   `prodMvPolynomialMulLeft_prod_rename_bideterminant_eq_prod_pow_mul`).
 
 ## Main results
@@ -40,9 +39,6 @@ over any commutative ring `R`:
   are coordinates in `multiStandardBasis`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_eq_iff`: uniqueness characterization of
   `prodSchurMatrix μ z`.
-* `TauCeti.DualWeylModule.prod_rename_bideterminant_eq_prod_pow_mul`: factoring `d τ` full columns
-  of height `N τ` out of the multi-place standard bideterminant as a product of powers of full-row
-  minors.
 * `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_eq_iff`,
   `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_prod_rename_bideterminant_eq_prod_pow_mul`:
   determinant-normalized multi-place expansion and uniqueness with full columns split off.

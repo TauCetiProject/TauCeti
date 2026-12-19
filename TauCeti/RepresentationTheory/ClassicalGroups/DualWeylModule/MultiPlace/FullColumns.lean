@@ -22,6 +22,8 @@ clearing denominators of regular functions on a product of general linear groups
 The basis is obtained by deleting the forced entries in the full columns of each
 semistandard tableau. The construction uses the one-place full-column factorization
 and the multi-place standard basis; it does not require the coefficient ring to be a domain.
+The theorem `TauCeti.DualWeylModule.prod_rename_bideterminant_eq_prod_pow_mul` factors the
+full-row minor powers out of each multi-place standard bideterminant.
 
 ## References
 
