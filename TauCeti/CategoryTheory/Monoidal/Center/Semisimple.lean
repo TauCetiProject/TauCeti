@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.CategoryTheory.Monoidal.Center.Abelian
 public import TauCeti.CategoryTheory.Monoidal.Center.Induction.LeftAdjunction
 public import TauCeti.CategoryTheory.Monoidal.Center.Pivotal
@@ -53,6 +54,10 @@ reciprocity yields `dim(Center C) = (dim C)²`.
   simple multiplicities of induced objects;
 * `forgetInductionAdjunction_unit_app_comp_inductionForgetAdjunction_counit_app`:
   the pivot-free averaging identity in `Center C`;
+* `CategoryTheory.Center.normalizedInductionCounit` and
+  `CategoryTheory.Center.normalizedInductionProjector`: dividing the induction counit by the
+  pivot-free global dimension gives a natural retraction of the induction unit, hence an
+  idempotent natural endomorphism of the induced-object endofunctor;
 * `CategoryTheory.Center.isSplitMono_forgetInductionAdjunction_unit_app` and
   `CategoryTheory.Center.isSplitEpi_inductionForgetAdjunction_counit_app`: the unit of the right
   adjunction is a split monomorphism and the counit of the left adjunction is a split epimorphism
@@ -153,6 +158,63 @@ theorem forgetInductionAdjunction_unit_app_comp_inductionForgetAdjunction_counit
     forgetInductionAdjunction_unit_app_comp_inductionForgetAdjunction_counit_app_f k Z a, hg]
   simp [MonoidalLinear.smul_whiskerRight]
 
+/-- The induction counit divided by the scalar of the pivot-free global dimension. -/
+def normalizedInductionCounit
+    (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) :
+    (forget C ⋙ induction k C) ⟶ 𝟭 (Center C) :=
+  (endAlgEquivOfSimple k (𝟙_ C) (End.of (normGlobalDim C a)))⁻¹ •
+    (inductionForgetAdjunction k C).counit
+
+/-- The normalized counit splits the induction unit as a natural transformation when the
+pivot-free global dimension is nonzero. -/
+@[reassoc]
+theorem forgetInductionAdjunction_unit_comp_normalizedInductionCounit
+    (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) (ha : normGlobalDim C a ≠ 0) :
+    (forgetInductionAdjunction k C).unit ≫ normalizedInductionCounit k a = 𝟙 _ := by
+  have hd : endAlgEquivOfSimple k (𝟙_ C) (End.of (normGlobalDim C a)) ≠ 0 := by
+    intro h
+    apply ha
+    have he : End.of (normGlobalDim C a) = (0 : End (𝟙_ C)) :=
+      (endAlgEquivOfSimple k (𝟙_ C)).injective (by simpa only [map_zero] using h)
+    exact congrArg End.asHom he
+  apply NatTrans.ext
+  funext Z
+  change (forgetInductionAdjunction k C).unit.app Z ≫
+    ((endAlgEquivOfSimple k (𝟙_ C) (End.of (normGlobalDim C a)))⁻¹ •
+      (inductionForgetAdjunction k C).counit.app Z) = 𝟙 Z
+  rw [Linear.comp_smul,
+    forgetInductionAdjunction_unit_app_comp_inductionForgetAdjunction_counit_app k a Z]
+  simp only [smul_smul, inv_mul_cancel₀ hd, one_smul]
+
+/-- The projection onto the central object inside its induced object, as a natural
+endomorphism of the induction-after-forgetting endofunctor. -/
+def normalizedInductionProjector
+    (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) :
+    (forget C ⋙ induction k C) ⟶ (forget C ⋙ induction k C) :=
+  normalizedInductionCounit k a ≫ (forgetInductionAdjunction k C).unit
+
+/-- The component of the normalized induction projector is its counit followed by its unit. -/
+@[simp]
+theorem normalizedInductionProjector_app
+    (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) (Z : Center C) :
+    (normalizedInductionProjector k a).app Z =
+      (normalizedInductionCounit k a).app Z ≫ (forgetInductionAdjunction k C).unit.app Z := by
+  simp only [normalizedInductionProjector, NatTrans.comp_app]
+
+/-- The induced-object natural projection is idempotent, including when the global dimension
+is zero and the normalized projection is zero. -/
+theorem normalizedInductionProjector_idempotent
+    (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) :
+    normalizedInductionProjector k a ≫ normalizedInductionProjector k a =
+      normalizedInductionProjector k a := by
+  by_cases ha : normGlobalDim C a = 0
+  · simp [normalizedInductionProjector, normalizedInductionCounit, ha]
+  let i := (forgetInductionAdjunction k C).unit
+  let r := normalizedInductionCounit k a
+  change (r ≫ i) ≫ (r ≫ i) = r ≫ i
+  rw [Category.assoc, ← Category.assoc i r i,
+    forgetInductionAdjunction_unit_comp_normalizedInductionCounit k a ha, Category.id_comp]
+
 /-- When the global dimension `TauCeti.normGlobalDim C a` of a fusion category is nonzero, the unit
 `Z ⟶ I (forget Z)` of the right adjunction `Center.forget C ⊣ Center.induction k C` is a split
 monomorphism: the counit of the left adjunction `Center.induction k C ⊣ Center.forget C`, divided
@@ -160,15 +222,9 @@ by the global dimension, is a retraction. -/
 theorem isSplitMono_forgetInductionAdjunction_unit_app
     (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) (ha : normGlobalDim C a ≠ 0)
     (Z : Center C) : IsSplitMono ((forgetInductionAdjunction k C).unit.app Z) := by
-  obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k (normGlobalDim C a)
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    exact ha (by rw [← hc, zero_smul])
-  refine IsSplitMono.mk' ⟨c⁻¹ • (inductionForgetAdjunction k C).counit.app Z, ?_⟩
-  ext
-  rw [Linear.comp_smul, smul_f,
-    forgetInductionAdjunction_unit_app_comp_inductionForgetAdjunction_counit_app_f k Z a, ← hc]
-  simp [smul_smul, inv_mul_cancel₀ hc0]
+  refine IsSplitMono.mk' ⟨(normalizedInductionCounit k a).app Z, ?_⟩
+  exact congrArg (fun α ↦ α.app Z)
+    (forgetInductionAdjunction_unit_comp_normalizedInductionCounit k a ha)
 
 /-- When the global dimension `TauCeti.normGlobalDim C a` of a fusion category is nonzero, the
 counit `I (forget Z) ⟶ Z` of the left adjunction `Center.induction k C ⊣ Center.forget C` is a
