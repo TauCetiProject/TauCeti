@@ -16,11 +16,13 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Paral
 
 Let `P → Σ` be a smooth principal `G`-bundle over a closed oriented surface, `κ` a symmetric
 bilinear form on the Lie algebra `𝔤` invariant under the adjoint action, and `A` a connection
-form. The second cohomology `H²_A(Σ; ad P) = Ω²(Σ; ad P) / im d_A`
+form. The space `H²_A(Σ; ad P) = Ω²(Σ; ad P) / im d_A`
 (`TauCeti.PrincipalBundle.adCohomologyTwo`) is the cokernel of the differential `b ↦ d_A b` at `A`
-of the Atiyah–Bott momentum map `A ↦ F_A`, and the parallel sections `H⁰_A(Σ; ad P) = ker d_A`
-of `ad P` are the Lie algebra of the stabilizer of `A` in the gauge group. This file pairs them
-by wedge, `κ` and integration:
+of the Atiyah–Bott momentum map `A ↦ F_A`, defined for every connection form; it is the second
+cohomology of the deformation complex when the connection that `A` induces on `ad P` is flat. The
+parallel sections `H⁰_A(Σ; ad P) = ker d_A` of `ad P` are the Lie algebra of the stabilizer of
+`A` in the gauge group. This file pairs the two by wedge, `κ` and integration, for every
+connection form:
 
 `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`
 
@@ -46,8 +48,8 @@ invariant under gauge transformations
   the duality `H²_A ≃ (H⁰_A)*` of the deformation complex. For `U(1)` both sides are lines
   (`TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`).
 
-Injectivity for a nonabelian structure group, which is twisted Poincaré duality for the flat local
-system `ad P`, is not proved here.
+Injectivity for a nonabelian structure group is not proved here. When the connection that `A`
+induces on `ad P` is flat, it is twisted Poincaré duality for the local system `ad P`.
 
 ## Main definitions
 
@@ -107,19 +109,6 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-omit [FiniteDimensional ℝ EB] [CompactSpace B] [T2Space B] [FiniteDimensional ℝ EG] in
-/-- For a symmetric `κ`, the pairing of a section `ξ` of the adjoint bundle with a tensorial
-two-form `c` does not depend on the order: `κ(ξ ∧ c)_B = κ(c ∧ ξ)_B`. -/
-private theorem adPairing_zero_two_eq (hκs : ∀ u v, κ u v = κ v u)
-    (ξ : adTensorialForms G P IB IG 0) (c : adTensorialForms G P IB IG 2) :
-    adPairing κ hκ ξ c = adPairing κ hκ c ξ := by
-  refine (eq_adPairing_iff (η := c) (η' := ξ)).2
-    ((mpullback_proj_adPairing (κ := κ) (hκ := hκ) (η := ξ) (η' := c)).trans ?_)
-  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-  rw [SmoothForm.wedgeWith_comm κ hκs]
-  simp only [zero_mul, pow_zero, Nat.add_zero, Nat.reduceAdd, Fin.cast_refl, CompTriple.comp_eq,
-    SmoothForm.wedgeWith_apply_zero_right, Matrix.zero_empty, smul_eq_mul, one_mul]
-
 namespace adCohomologyTwo
 
 /-- The **pairing of `H²_A` with the parallel sections**: the linear map
@@ -170,11 +159,12 @@ theorem poincarePairing_separatingRight (hκs : ∀ u v, κ u v = κ v u)
     (poincarePairing hκ o hβ hκs hA).SeparatingRight := by
   intro ξ hξ
   by_contra hne
-  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_ne_zero o (show 0 + 2 = 2 from rfl) hκ'
+  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_ne_zero (hκ := hκ) (l := 2) o rfl hκ'
     (η := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
   have h := hξ (mk hβ hA c)
-  rw [poincarePairing_mk_apply, ← adPairing_zero_two_eq hκ hκs] at h
-  exact hc (by rwa [LinearEquiv.cast_refl_apply])
+  rw [poincarePairing_mk_apply] at h
+  rw [LinearEquiv.cast_refl_apply, adPairing_swap_zero hκs, LinearEquiv.cast_refl_apply] at hc
+  exact hc h
 
 /-- **The pairing `H²_A → (H⁰_A)*` is surjective** for a symmetric nondegenerate `κ`, whenever the
 space `H⁰_A(Σ; ad P)` of parallel sections is finite-dimensional, as it is on a connected surface

@@ -12,27 +12,34 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`. Its covariant derivatives
 form the deformation sequence `Ω⁰(B; ad P) → Ω¹(B; ad P) → Ω²(B; ad P)`, `ξ ↦ d_A ξ`,
-`b ↦ d_A b`, which is a complex when `A` is flat
-(`TauCeti.PrincipalBundle.adCovariantExtDeriv_comp_adCovariantDeriv`). This file defines its
-second cohomology
+`b ↦ d_A b`. This file defines, for every connection form, the cokernel of its second map
 
 `H²_A(B; ad P) = Ω²(B; ad P) / im (d_A : Ω¹ → Ω²)`
 
-(`TauCeti.PrincipalBundle.adCohomologyTwo`), the cokernel of `d_A` on tensorial one-forms. Since
-`d/dt F_(A + t b) = d_A b` at `t = 0` (`TauCeti.PrincipalBundle.adCurvature_add_smul`), it is
-the cokernel of the differential at `A` of the curvature `A ↦ F_A`, the Atiyah–Bott momentum
-map. A gauge transformation `u` induces an isomorphism `H²_A ≃ H²_(Φ_u^* A)`
-(`TauCeti.PrincipalBundle.adCohomologyTwo.gaugeEquiv`), because pulling back along its
-automorphism `Φ_u` intertwines `d_A` and `d_(Φ_u^* A)`
+(`TauCeti.PrincipalBundle.adCohomologyTwo`). Since `d/dt F_(A + t b) = d_A b` at `t = 0`
+(`TauCeti.PrincipalBundle.adCurvature_add_smul`), it is the cokernel of the differential at `A`
+of the curvature `A ↦ F_A`, the Atiyah–Bott momentum map. A gauge transformation `u` induces an
+isomorphism `H²_A ≃ H²_(Φ_u^* A)` (`TauCeti.PrincipalBundle.adCohomologyTwo.gaugeEquiv`), because
+pulling back along its automorphism `Φ_u` intertwines `d_A` and `d_(Φ_u^* A)`
 (`TauCeti.PrincipalBundle.gaugePullback_adCovariantExtDeriv`).
 
+**When `H²_A` is a cohomology group.** The square of the covariant derivative is the bracket
+with the curvature, `d_A (d_A ξ) = [F_A, ξ]`
+(`TauCeti.PrincipalBundle.adCovariantExtDeriv_adCovariantDeriv`), so the deformation sequence is a
+complex exactly when `F_A` acts trivially on `ad P`, that is, when the connection that `A` induces
+on `ad P` is flat: for instance when `A` is flat
+(`TauCeti.PrincipalBundle.adCovariantExtDeriv_comp_adCovariantDeriv`), or when `G` is
+commutative. In that case, over a surface, where `Ω³(B; ad P) = 0`, `H²_A` is the second
+cohomology of the twisted de Rham complex of the flat bundle `ad P`, the space `H²_A` of
+Atiyah–Bott and Huebschmann. No flatness is assumed in the definition: for a general connection
+form `H²_A` is the cokernel of `d_A`, which is a cohomology group only when the induced
+connection on `ad P` is flat.
+
 **Convention over bases that are not surfaces.** The covariant derivatives are set up only in
-degrees zero and one, and `H²_A` is the top cohomology of the three-term complex
-`Ω⁰ → Ω¹ → Ω²`: every tensorial two-form is a cocycle. Over a surface, where `Ω³(B; ad P) = 0`,
-this is the second cohomology of the full twisted de Rham complex of `ad P`, the space `H²_A` of
-Atiyah–Bott and Huebschmann. Over a base of higher dimension it is the cokernel of the linearised
-curvature, which contains the second cohomology of the full complex, for a flat `A`, as the
-classes of the two-forms `c` with `d_A c = 0`. No flatness is assumed in the definition.
+degrees zero and one, so over a base of higher dimension `H²_A` is the cokernel of the
+linearised curvature, in which the two-forms need not be closed. When the connection induced on
+`ad P` is flat, it contains the second cohomology of the full twisted de Rham complex, as the
+classes of the two-forms `c` with `d_A c = 0`.
 
 ## Main definitions
 
@@ -93,9 +100,10 @@ theorem map_gaugePullbackEquiv_range_adCovariantExtDeriv (hA : IsConnectionForm 
   LinearEquiv.map_range_of_intertwine (gaugePullbackEquiv u) _ _ _ fun b ↦ by
     rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantExtDeriv]
 
-/-- The **second cohomology** `H²_A(B; ad P)` of the deformation complex of a connection form `A`:
-the tensorial two-forms modulo the covariant derivatives `d_A b` of tensorial one-forms, the
-cokernel of the differential `b ↦ d_A b` of the curvature at `A`. Over a surface it is the second
+/-- The **second cohomology** `H²_A(B; ad P)` of a connection form `A`, defined for every
+connection form as the cokernel of the differential `b ↦ d_A b` of the curvature at `A`: the
+tensorial two-forms modulo the covariant derivatives `d_A b` of tensorial one-forms. When the
+connection that `A` induces on `ad P` is flat and the base is a surface, it is the second
 cohomology of the twisted de Rham complex of `ad P`; over a base of higher dimension it is the
 cokernel of the linearised curvature, in which the two-forms need not be closed. -/
 abbrev adCohomologyTwo (hA : IsConnectionForm A) : Type _ :=

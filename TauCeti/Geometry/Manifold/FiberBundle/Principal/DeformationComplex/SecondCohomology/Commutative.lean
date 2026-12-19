@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Commutative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Basic
@@ -17,10 +16,12 @@ Let `P → B` be a smooth principal `G`-bundle whose structure group `G` is comm
 algebra `𝔤`, and let `A` be a connection form on `P`. The tensorial forms are the `𝔤`-valued
 forms on the base (`TauCeti.PrincipalBundle.adTensorialFormsEquiv`), and the covariant exterior
 derivative `d_A` is the exterior derivative of `𝔤`-valued forms
-(`TauCeti.PrincipalBundle.adTensorialFormsEquiv_adCovariantExtDeriv`). So the second cohomology
-`H²_A(B; ad P) = Ω²(B; ad P) / im d_A` (`TauCeti.PrincipalBundle.adCohomologyTwo`) is the space
-of `𝔤`-valued two-forms on `B` modulo the exact ones. Over a base of dimension at most two every
-two-form is closed, and in a basis of `𝔤` indexed by `ι` this is
+(`TauCeti.PrincipalBundle.adTensorialFormsEquiv_adCovariantExtDeriv`), so a tensorial two-form is
+`d_A b` exactly when its `𝔤`-valued form is exact
+(`TauCeti.PrincipalBundle.mem_range_adCovariantExtDeriv_iff_of_isMulCommutative`). So the second
+cohomology `H²_A(B; ad P) = Ω²(B; ad P) / im d_A` (`TauCeti.PrincipalBundle.adCohomologyTwo`) is
+the space of `𝔤`-valued two-forms on `B` modulo the exact ones. Over a base of dimension at most
+two every two-form is closed, and in a basis of `𝔤` indexed by `ι` this is
 
 `H²_A(B; ad P) ≃ H²_dR(B)^ι`
 
@@ -31,8 +32,8 @@ On a closed connected oriented surface `H²_dR(B)` is a line
 (`TauCeti.PrincipalBundle.finrank_adCohomologyTwo_eq_finrank_of_isMulCommutative`), which is also
 the dimension of the space `H⁰_A` of parallel sections of `ad P`
 (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_of_isMulCommutative`): `dim H² = dim H⁰`,
-as twisted Poincaré duality predicts. For `G = U(1)` both are lines
-(`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_circle`,
+as Poincaré duality for the trivial flat bundle `ad P = B × 𝔤` predicts. For `G = U(1)` both are
+lines (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_circle`,
 `TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`), for every principal `U(1)`-bundle over
 a closed connected oriented surface, of any degree. So the full second cohomology of the
 deformation complex does not vanish, even at the flat connections of the degree-zero bundles; it
@@ -47,17 +48,15 @@ in `TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology`).
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.mem_range_adCovariantExtDeriv_iff_of_isMulCommutative`: a tensorial
-  two-form is `d_A b` exactly when the corresponding `𝔤`-valued two-form is exact.
 * `TauCeti.PrincipalBundle.finrank_adCohomologyTwo_of_isMulCommutative`:
   `dim H²_A = dim 𝔤 · dim H²_dR(B)` over a base of dimension at most two.
 * `TauCeti.PrincipalBundle.finrank_adCohomologyTwo_eq_finrank_of_isMulCommutative`:
   `dim H²_A = dim 𝔤` over a closed connected oriented surface.
 * `finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative`, in the namespace
   `TauCeti.PrincipalBundle`: `dim H²_A = dim H⁰_A` over a closed connected oriented surface.
-* `TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_circle`,
-  `TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`: `H⁰_A = H²_A = ℝ` for every connection
-  on a principal `U(1)`-bundle over a closed connected oriented surface.
+* `TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`: `H²_A = ℝ`, like `H⁰_A`
+  (`TauCeti.PrincipalBundle.finrank_ker_adCovariantDeriv_circle`), for every connection on a
+  principal `U(1)`-bundle over a closed connected oriented surface.
 
 ## References
 
@@ -95,26 +94,7 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- A tensorial two-form is a covariant derivative `d_A b` exactly when the corresponding
-`𝔤`-valued two-form on the base is exact. -/
-theorem mem_range_adCovariantExtDeriv_iff_of_isMulCommutative (hA : IsConnectionForm A)
-    {c : adTensorialForms G P IB IG 2} :
-    c ∈ LinearMap.range (adCovariantExtDeriv hβ hA) ↔
-      adTensorialFormsEquiv G P IB IG 2 c ∈ LinearMap.range (mextDerivₗ IB 1) := by
-  have := IG.t2Space_of_lieGroup (G := G) ∞
-  refine ⟨fun ⟨b, hb⟩ ↦ ⟨_, by rw [← hb, adTensorialFormsEquiv_adCovariantExtDeriv hβ hA]⟩,
-    fun ⟨ψ, hψ⟩ ↦ ⟨(adTensorialFormsEquiv G P IB IG 1).symm ψ, ?_⟩⟩
-  apply (adTensorialFormsEquiv G P IB IG 2).injective
-  rw [adTensorialFormsEquiv_adCovariantExtDeriv hβ hA, LinearEquiv.apply_symm_apply, hψ]
-
 variable [FiniteDimensional ℝ EB] {ι : Type*} [Fintype ι] (b : Basis ι ℝ EG)
-
-omit [IB.Boundaryless] [FiniteDimensional ℝ EG] in
-/-- Over a base of dimension at most two every `𝔤`-valued two-form is closed. -/
-private theorem mem_ker_mextDerivₗ_two (hB : finrank ℝ EB ≤ 2) (φ : SmoothForm IB B EG 2) :
-    φ ∈ LinearMap.ker (mextDerivₗ IB 2) :=
-  LinearMap.mem_ker.2 (Subtype.ext ((mextDerivₗ_apply IB 2 φ).trans
-    (mextDeriv_eq_zero_of_finrank_le hB φ.val)))
 
 /-- The de Rham classes of the components of the `𝔤`-valued two-form on the base corresponding to
 a tensorial two-form, over a base of dimension at most two. -/
@@ -122,7 +102,7 @@ private def adComponentsTwo (hB : finrank ℝ EB ≤ 2) :
     adTensorialForms G P IB IG 2 →ₗ[ℝ] (ι → deRhamCohomology IB B 2) :=
   (deRhamCohomology.mkComponents IB b 2).comp
     (LinearMap.codRestrict _ (adTensorialFormsEquiv G P IB IG 2).toLinearMap fun _ ↦
-      mem_ker_mextDerivₗ_two hB _)
+      mem_ker_mextDerivₗ_of_finrank_le hB _)
 
 private theorem adComponentsTwo_surjective (hB : finrank ℝ EB ≤ 2) :
     Surjective (adComponentsTwo (G := G) (P := P) (IB := IB) (IG := IG) b hB) := by
@@ -136,7 +116,7 @@ private theorem ker_adComponentsTwo (hB : finrank ℝ EB ≤ 2) (hA : IsConnecti
   ext c
   rw [LinearMap.mem_ker, mem_range_adCovariantExtDeriv_iff_of_isMulCommutative hβ hA]
   exact deRhamCohomology.mkComponents_eq_zero_iff (k := 1) b
-    ⟨_, mem_ker_mextDerivₗ_two hB (adTensorialFormsEquiv G P IB IG 2 c)⟩
+    ⟨_, mem_ker_mextDerivₗ_of_finrank_le hB (adTensorialFormsEquiv G P IB IG 2 c)⟩
 
 /-- **The second cohomology of a connection with commutative structure group is
 `H²_dR(B)^(dim 𝔤)`.** Over a base of dimension at most two, for a basis `b` of `𝔤` indexed by
@@ -167,19 +147,9 @@ connection form `A` with commutative structure group, over a base of dimension a
 theorem finrank_adCohomologyTwo_of_isMulCommutative (hB : finrank ℝ EB ≤ 2)
     (hA : IsConnectionForm A) :
     finrank ℝ (adCohomologyTwo hβ hA) = finrank ℝ EG * finrank ℝ (deRhamCohomology IB B 2) := by
-  rw [(adCohomologyTwoEquivPi hβ (Module.finBasis ℝ EG) hB hA).finrank_eq]
-  by_cases h : FiniteDimensional ℝ (deRhamCohomology IB B 2)
-  · rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      smul_eq_mul]
-  -- Both sides are zero: an infinite-dimensional `H²_dR(B)` has `finrank` zero, and so has a
-  -- nonempty power of it.
-  rw [Module.finrank_of_not_finite h, mul_zero]
-  rcases isEmpty_or_nonempty (Fin (finrank ℝ EG)) with hι | hι
-  · exact Module.finrank_zero_of_subsingleton
-  · obtain ⟨i⟩ := hι
-    exact Module.finrank_of_not_finite fun hfin ↦ h <|
-      Module.Finite.of_surjective (LinearMap.proj (R := ℝ) (φ := fun _ ↦ _) i)
-        fun x ↦ ⟨fun _ ↦ x, rfl⟩
+  rw [(adCohomologyTwoEquivPi hβ (Module.finBasis ℝ EG) hB hA).finrank_eq, Module.finrank,
+    rank_fun_eq_lift_mul, Cardinal.toNat_mul, Cardinal.toNat_natCast, Cardinal.toNat_lift,
+    Fintype.card_fin, ← Module.finrank]
 
 end General
 
@@ -223,7 +193,8 @@ theorem finrank_adCohomologyTwo_eq_finrank_of_isMulCommutative
 
 /-- **`dim H²_A = dim H⁰_A` for a commutative structure group**: over a closed connected oriented
 surface, the second cohomology of the deformation complex of a connection form `A` has the
-dimension of the space of parallel sections of `ad P`, as twisted Poincaré duality predicts. -/
+dimension of the space of parallel sections of `ad P`, as Poincaré duality for the trivial flat
+bundle `ad P = B × 𝔤` predicts. -/
 theorem finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative
     (o : Manifold.Orientation IB B (Fin 2)) (hA : IsConnectionForm A) :
     finrank ℝ (adCohomologyTwo hβ hA) = finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
@@ -247,14 +218,6 @@ variable {B : Type*}
   {β : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1)}
   (hβ : ∀ a b : GroupLieAlgebra (𝓡 1) Circle, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
-
-/-- **`H⁰_A = ℝ` for a `U(1)`-bundle**: for every connection form `A` on a principal
-`U(1)`-bundle over a connected base, the parallel sections of `ad P` form a line, the Lie algebra
-of the constant gauge transformations. -/
-theorem finrank_ker_adCovariantDeriv_circle (hA : IsConnectionForm A) :
-    finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) = 1 := by
-  have := (𝓡 1).t2Space_of_lieGroup (G := Circle) ∞
-  rw [finrank_ker_adCovariantDeriv_of_isMulCommutative hβ hA, finrank_euclideanSpace_fin]
 
 /-- **`H²_A = ℝ` for a `U(1)`-bundle**: for every connection form `A` on a principal
 `U(1)`-bundle over a closed connected oriented surface, of any degree, the second cohomology of
