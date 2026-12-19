@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Module
 
 import TauCeti.Topology.Discrete
 
@@ -23,6 +24,9 @@ This identifies the topology on basic open sections of the formal spectrum with 
 of completed localisations.
 
 ## Main results
+
+* `AdicCompletion.adicModuleTopology_eq_iInf_induced_eval`: the module version for any
+  module over the base ring, with no finiteness assumption on the module.
 
 * `AdicCompletion.adicTopology_map_eq_iInf_induced`,
   `AdicCompletion.adicTopology_map_eq_iInf_induced_pow`: for finitely generated `I`, the adic
@@ -71,5 +75,19 @@ theorem adicTopology_map_eq_iInf_induced_pow (fg : I.FG) :
       ⨅ n : ℕ, TopologicalSpace.induced (evalₐ I n) ⊥ := by
   rw [Ideal.adicTopology_eq_iInf_induced_pow]
   exact iInf_congr fun n ↦ induced_mk_map_pow_eq_induced_evalₐ fg n
+
+/-- For a finitely generated ideal, the adic module topology on the completion is the
+inverse-limit topology from the discrete quotients of the original module. -/
+theorem adicModuleTopology_eq_iInf_induced_eval (M : Type*) [AddCommGroup M] [Module R M]
+    (fg : I.FG) :
+    I.adicModuleTopology (AdicCompletion I M) =
+      ⨅ n : ℕ, TopologicalSpace.induced (eval I M n) ⊥ := by
+  rw [Ideal.adicModuleTopology_eq_iInf_induced]
+  refine iInf_congr fun n ↦ TopologicalSpace.ext_nhds fun x ↦ ?_
+  rw [TauCeti.nhds_induced_bot, TauCeti.nhds_induced_bot]
+  congr 1
+  ext y
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, Submodule.mkQ_apply,
+    Submodule.Quotient.eq, pow_smul_top_eq_ker_eval fg, LinearMap.mem_ker, map_sub, sub_eq_zero]
 
 end AdicCompletion
