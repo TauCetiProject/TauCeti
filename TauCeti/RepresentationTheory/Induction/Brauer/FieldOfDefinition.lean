@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Brauer.Induction
 public import TauCeti.RepresentationTheory.Induction.Cyclotomic.SplittingField
+public import TauCeti.RepresentationTheory.RepresentationRing.Induction
+public import TauCeti.RepresentationTheory.RepresentationRing.Injective
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.RepresentationTheory.CharacterTable.CoefficientAction
 
@@ -28,6 +30,9 @@ along `K → L` with `TauCeti.ClassFunction.indVirtualCharacters_eq_map_of_isPri
   **Brauer's induction theorem over a field of definition**, in virtual-character lattice form.
 * `TauCeti.ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot`: the
   constant function `1` is induced from the elementary subgroups.
+* `TauCeti.one_mem_iSup_repRingInd_range_of_isPrimitiveRoot`: **Brauer's induction
+  theorem in the representation ring**: the unit of `repRing K G` is induced from the
+  elementary subgroups.
 * `ClassFunction.indVirtualCharacterDirectSumAddHom_isElementary_surjective_of_isPrimitiveRoot`:
   the direct sum of induction maps from elementary subgroups is surjective.
 
@@ -92,5 +97,47 @@ theorem indVirtualCharacterDirectSumAddHom_isElementary_surjective_of_isPrimitiv
     (indVirtualCharacters_eq_virtualCharacters_isElementary_of_isPrimitiveRoot hζ hG)
 
 end ClassFunction
+
+/-! ### The representation-ring form -/
+
+section RepresentationRingForm
+
+variable {K : Type u} {G : Type v} [Field K] [Group G] [Finite G]
+
+/-- The unit of the representation ring of `G` is induced from the elementary subgroups:
+let `K` be a field of characteristic zero containing a primitive `n`-th root of unity, where
+the exponent of the finite group `G` divides `n`. Then
+`1 ∈ ⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range`. This is the
+character-level Brauer induction theorem
+`ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot` transported
+along the character homomorphism `TauCeti.repRingCharacter`. -/
+theorem one_mem_iSup_repRingInd_range_of_isPrimitiveRoot [CharZero K] {n : ℕ} [NeZero n]
+    {ζ : K} (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
+    (1 : repRing K G) ∈
+      ⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range := by
+  have hBrauer := ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot
+    (K := K) (G := G) hζ hG
+  rw [ClassFunction.indVirtualCharacters_eq_closure_indFDRepCharacter] at hBrauer
+  -- The closure is contained in the image of the induced subgroup under the character
+  -- homomorphism: the generators are characters of induced representations.
+  have hle : AddSubgroup.closure
+        {f | ∃ S : Subgroup G, IsElementary S ∧ ∃ V : FDRep K S,
+          Subgroup.indClassFun S V.character = f} ≤
+      (⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range).map
+        (repRingCharacter K G).toAddMonoidHom := by
+    rw [AddSubgroup.closure_le]
+    rintro f ⟨E, hE, V, rfl⟩
+    refine AddSubgroup.mem_map.2 ⟨repRingInd K E (SplitK0.of V),
+      le_iSup₂ (f := fun (E : Subgroup G) (_ : IsElementary E) ↦ (repRingInd K E).range)
+        E hE ⟨SplitK0.of V, rfl⟩, ?_⟩
+    rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+      repRingCharacter_repRingInd, repRingCharacter_of]
+  obtain ⟨x, hx, hχx⟩ := AddSubgroup.mem_map.1 (hle hBrauer)
+  have hχx' : repRingCharacter K G x = 1 := by
+    rwa [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass] at hχx
+  have hx1 : x = 1 := repRingCharacter_injective (k := K) (G := G) (by rw [hχx', map_one])
+  exact hx1 ▸ hx
+
+end RepresentationRingForm
 
 end TauCeti

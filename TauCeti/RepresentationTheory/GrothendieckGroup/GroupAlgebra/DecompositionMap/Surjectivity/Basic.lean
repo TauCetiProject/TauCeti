@@ -34,8 +34,11 @@ group is the internal direct product of a cyclic group of order prime to `p` and
 * `TauCeti.decompositionMap_of_baseChange`: the decomposition map sends the class of the
   scalar extension of an `O`-representation on a free module of finite rank to its
   reduction class.
+* `TauCeti.decompositionMap_one`: the decomposition map sends `1` to `1`.
 * `TauCeti.decompositionMap_surjective_of_isPGroup`: surjectivity of the decomposition map
   for a group with a finite normal `p`-subgroup of index prime to `p`.
+* `TauCeti.decompositionMap_surjective_of_isNilpotent`: surjectivity of the decomposition
+  map for a nilpotent group.
 * `TauCeti.decompositionMap_surjective_of_isPElementary`: surjectivity of the decomposition
   map for a `p`-elementary group.
 
@@ -79,6 +82,26 @@ theorem decompositionMap_of_baseChange [Module.Free O W] [Module.Finite O W]
   have : Module.Free O L.toSubmodule := Submodule.IsLattice.free K _
   rw [decompositionMap_of _ L]
   exact reductionK0_residueField_eq_of_nonempty_equiv_baseChange K ⟨L.rationalizationEquiv⟩
+
+/-- **The decomposition map sends `1` to `1`.** The unit of `G₀(K[E])` is the class of the
+trivial line, which is the scalar extension of the trivial `O`-representation on `O`; its
+decomposition image is the reduction class of that representation, the class of the trivial
+line over the residue field. -/
+@[simp]
+theorem decompositionMap_one :
+    decompositionMap (O := O) (K := K) (G := E) 1 = 1 := by
+  have hK : (1 : ExactK0 (finiteModulesExactStructure K[E])) =
+      ExactK0.of (FGModuleCat.of K[E]
+        (Representation.baseChange K (Representation.trivial O E O)).asModule) := by
+    rw [exactK0_one_eq_of_trivial]
+    exact ExactK0.of_congr
+      (Representation.asModuleLinearEquivOfEquiv
+        (baseChangeTrivialEquiv (O := O)).symm).toFGModuleCatIso
+  rw [hK, decompositionMap_of_baseChange, reductionK0_def]
+  refine (ExactK0.of_congr
+    (Representation.asModuleLinearEquivOfEquiv
+      (baseChangeTrivialEquiv (O := O))).toFGModuleCatIso).trans ?_
+  exact exactK0_one_eq_of_trivial.symm
 
 end BaseChange
 
@@ -135,22 +158,31 @@ theorem decompositionMap_surjective_of_isPGroup
           (IsLocalRing.ResidueField O)[E] S))
   exact AddMonoidHom.range_eq_top.mp htop
 
+include p in
+/-- **Surjectivity of the decomposition map for a nilpotent group.** Let `O` be a complete
+discrete valuation ring with fraction field `K` of characteristic zero and residue field of
+characteristic `p`, and let `E` be a finite nilpotent group. Then the decomposition map
+`d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: a nilpotent group has a normal Sylow
+`p`-subgroup, with index prime to `p`, and
+`TauCeti.decompositionMap_surjective_of_isPGroup` applies. -/
+theorem decompositionMap_surjective_of_isNilpotent [Group.IsNilpotent E] :
+    Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
+  let P : Sylow p E := Classical.arbitrary _
+  have hquot : ¬ p ∣ Nat.card (E ⧸ (P : Subgroup E)) := by
+    rw [← Subgroup.index_eq_card]
+    exact P.not_dvd_index
+  exact decompositionMap_surjective_of_isPGroup (K := K) P.isPGroup hquot
+
 /-- **Surjectivity of the decomposition map for a `p`-elementary group.** Let `O` be a
 complete discrete valuation ring with fraction field `K` of characteristic zero and
 residue field `k` of characteristic `p`, and let `E` be a finite `p`-elementary group.
-Then the decomposition map `d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: writing `E` as the
-internal direct product of a cyclic group `C` of order prime to `p` and a `p`-group `P`
-centralising `C`, the factor `P` is normal in `E`, and `E ⧸ P` has the order of `C`,
-prime to `p`. -/
+Then the decomposition map `d_E : G₀(K[E]) →+ G₀(k[E])` is surjective: a `p`-elementary
+group is nilpotent (`TauCeti.IsPElementary.isNilpotent`), so
+`TauCeti.decompositionMap_surjective_of_isNilpotent` applies. -/
 theorem decompositionMap_surjective_of_isPElementary (hE : IsPElementary p E) :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := E)) := by
-  obtain ⟨C, P, -, hCp, hP, hcomm, hcompl⟩ := isPElementary_def.mp hE
-  have : P.Normal :=
-    normal_of_commute_of_isComplement' (fun x hx c hc ↦ (hcomm c hc x hx).symm) hcompl.symm
-  have hquot : ¬ p ∣ Nat.card (E ⧸ P) := by
-    rw [← Subgroup.index_eq_card, hcompl.index_eq_card]
-    exact hCp
-  exact decompositionMap_surjective_of_isPGroup hP hquot
+  have := hE.isNilpotent
+  exact decompositionMap_surjective_of_isNilpotent
 
 end Surjective
 
