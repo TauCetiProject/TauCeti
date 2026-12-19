@@ -194,6 +194,28 @@ private theorem hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply
     SymplecticForm.hamiltonianVectorField_constSmooth,
     SymplecticForm.hamiltonianVectorField_apply_left, NormedSpace.fromTangentSpace_symm_apply]
 
+/-- The component `(p, q) ↦ p s + q t + r u` of the momentum map has the constant Hamiltonian
+vector field `(r t, -r s)` for the form `dp ∧ dq / r`. -/
+private theorem hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_apply
+    (ξ : GroupLieAlgebra 𝓘(ℝ, R3) Nil) :
+    (r⁻¹ • (stdSymplecticForm (V := ℝ)).constSmooth).hamiltonianVectorField
+        (fun c ↦ coadjointOrbitPlaneMomentMap r c ξ) =
+      fun c ↦ (NormedSpace.fromTangentSpace c).symm
+        (r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1,
+          -(r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1)) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · -- For `r = 0` the form is zero, its flat map is not invertible, and both sides vanish.
+    funext c
+    have h : (0 : SmoothTwoForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)).flat c = 0 := by ext v w; simp
+    rw [inv_zero, zero_smul, SmoothTwoForm.hamiltonianVectorField_def, h,
+      ContinuousLinearMap.inverse_zero]
+    simp only [zero_apply, zero_mul, neg_zero, Prod.mk_zero_zero, map_zero]
+  rw [(SymplecticForm.isNondegenerate_constSmooth _).hamiltonianVectorField_smul (inv_ne_zero hr),
+    hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply, inv_inv]
+  funext c
+  apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) c).injective
+  simp
+
 /-- The components of the momentum map close under the Poisson bracket of `dp ∧ dq / r`:
 `{μ_ξ, μ_η} = μ_⁅ξ, η⁆`, both sides being the constant `r (s t' - t s')`. -/
 private theorem poissonBracket_coadjointOrbitPlaneMomentMap_apply
@@ -207,14 +229,10 @@ private theorem poissonBracket_coadjointOrbitPlaneMomentMap_apply
   · -- For `r = 0` the form vanishes, and so do both sides.
     simp [SmoothTwoForm.poissonBracket_def]
   rw [SmoothTwoForm.poissonBracket_def,
-    (SymplecticForm.isNondegenerate_constSmooth _).hamiltonianVectorField_smul (inv_ne_zero hr),
-    (SymplecticForm.isNondegenerate_constSmooth _).hamiltonianVectorField_smul (inv_ne_zero hr),
-    hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply,
-    hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply, Pi.smul_apply, Pi.smul_apply,
-    SmoothForm.eval₂_smul, SmoothBundleForm.eval₂_smul_left, SmoothBundleForm.eval₂_smul_right,
+    hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_apply,
+    hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_apply, SmoothForm.eval₂_smul,
     eval₂_constSmooth_stdSymplecticForm]
-  simp only [coadjointOrbitPlaneMomentMap_apply, tangentSpaceCastModel_lie,
-    NormedSpace.fromTangentSpace_symm_apply, inv_inv, smul_eq_mul]
+  simp [tangentSpaceCastModel_lie, NormedSpace.fromTangentSpace_symm_apply]
   field_simp
   ring
 
@@ -240,9 +258,8 @@ theorem fromTangentSpace_coadjointOrbitPlaneAction_apply (hr : r ≠ 0)
       (r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).2.1,
         -(r * (tangentSpaceCastModel 𝓘(ℝ, R3) (1 : Nil) ξ).1)) := by
   rw [coadjointOrbitPlaneAction, SmoothTwoForm.IsSymplectic.comomentAction_apply,
-    (SymplecticForm.isNondegenerate_constSmooth _).hamiltonianVectorField_smul (inv_ne_zero hr),
-    hamiltonianVectorField_coadjointOrbitPlaneMomentMap_apply, inv_inv]
-  simp
+    hamiltonianVectorField_inv_smul_coadjointOrbitPlaneMomentMap_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
 
 /-- **`(p, q) ↦ (p, q, r)` is a momentum map of the plane action.** For `r ≠ 0`, the inclusion of
 the plane `μ Z = r` into the dual of the Lie algebra of Nil is a momentum map of the action
