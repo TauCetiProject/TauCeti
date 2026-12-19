@@ -191,8 +191,9 @@ theorem free_hom_ext_of_pullback_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     (h : (pullback j).map φ₁ = (pullback j).map φ₂) : φ₁ = φ₂ := by
   classical
   let _ : Fintype I := Fintype.ofFinite I
-  let e : _root_.SheafOfModules.free (R := X.ringCatSheaf) I ≅
-      ⨁ fun _ : I ↦ unit X :=
+  let F : X.Modules := _root_.SheafOfModules.free (R := X.ringCatSheaf) I
+  let e : F ≅
+      ⨁ (fun _ : I ↦ unit X : I → X.Modules) :=
     (TauCeti.SheafOfModules.biproductIsoFree I).symm
   apply (cancel_mono e.hom).mp
   apply biproduct.hom_ext
