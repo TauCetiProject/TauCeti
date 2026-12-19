@@ -15,7 +15,7 @@ import TauCeti.Topology.Algebra.Group.Connected
 /-!
 # Matrix coefficients on subgroups of finite index
 
-Let `G` be connected. Suppose every polynomial in matrix coefficients of `ρ` that
+Let `G` be preconnected. Suppose every polynomial in matrix coefficients of `ρ` that
 vanishes on `W` vanishes on `G`. Let `J` be a subgroup of finite index in `W`.
 Then each continuous matrix coefficient that is constant on `J` is constant on `G`,
 provided all the matrix coefficients are continuous.
@@ -115,13 +115,13 @@ private theorem isClosed_matrixCoefficientHull [TopologicalSpace k] [T1Space k]
 
 variable [ContinuousMul G]
 
-/-- Let `G` be connected and suppose all matrix coefficients of `ρ` are continuous.
+/-- Let `G` be preconnected and suppose all matrix coefficients of `ρ` are continuous.
 If polynomial identities in these coefficients extend from `W` to `G`, a coefficient
 that is constant on a subgroup of finite index in `W` is constant on `G`.
-This applies, for example, to the adjoint action of a connected group when the image
+This applies, for example, to the adjoint action of a preconnected group when the image
 of `W` is Zariski dense in the adjoint image of the group. -/
 theorem matrixCoefficient_eq_of_finiteIndex [IsDomain k] [TopologicalSpace k] [T1Space k]
-    [ConnectedSpace G] [J.FiniteIndex]
+    [PreconnectedSpace G] [J.FiniteIndex]
     (hc : ∀ (v : V) (L : V →ₗ[k] k), Continuous (fun g ↦ L (ρ g v)))
     (hd : ∀ (n : ℕ) (z : Fin n → V) (L : Fin n → V →ₗ[k] k) (P : MvPolynomial (Fin n) k),
       (∀ a ∈ W, MvPolynomial.eval (fun i ↦ L i (ρ a (z i))) P = 0) →

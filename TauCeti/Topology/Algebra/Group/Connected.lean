@@ -430,11 +430,11 @@ theorem _root_.Submonoid.eq_top_of_mem_nhds_one [PreconnectedSpace G] {S : Submo
   · simpa using hx.2
 
 open Filter in
-/-- Let `M` be a closed submonoid of a connected group. Suppose `M` contains
+/-- Let `M` be a closed submonoid of a preconnected group. Suppose `M` contains
 a subgroup of finite index in `W`. If finitely many left translates of `M`
 by elements of `W` cover the group, then `M` is the whole group. -/
 theorem _root_.Submonoid.eq_top_of_isClosed_of_finiteIndex_cover {K : Type*} [Group K]
-    [TopologicalSpace K] [ContinuousMul K] [ConnectedSpace K]
+    [TopologicalSpace K] [ContinuousMul K] [PreconnectedSpace K]
     {W : Subgroup K} {J : Subgroup W} [J.FiniteIndex]
     {M : Submonoid K} (hc : IsClosed (M : Set K)) (hJ : ∀ a ∈ J, a.val ∈ M)
     {n : ℕ} {r : Fin n → W} (hcov : ∀ b : K, ∃ i, (r i).val⁻¹ * b ∈ M) :
