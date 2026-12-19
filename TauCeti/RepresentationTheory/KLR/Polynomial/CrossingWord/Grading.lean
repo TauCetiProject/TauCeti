@@ -56,13 +56,18 @@ theorem IsHomogeneous.polynomialCrossingWord_mem_polynomialGrade (hP : P.IsHomog
     have hlocal := hP.polynomialCrossing_mem_polynomialGrade
       (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹)
       (Fin.covBy_of_val_add_one_eq (by simp) : strand r ⋖ strandSucc r) ih
-    simpa only [polynomialCrossingWord_cons, mul_apply_eq_comp,
-      SymmetrizableDatum.wordDegree_cons,
-      SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan,
-      CoxeterSystem.wordProd_cons, permCoxeterSystem_simple, mul_inv_rev,
-      Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv, Function.comp_assoc,
-      Function.comp_apply, sub_eq_add_neg, neg_mul, add_assoc, add_comm, add_left_comm]
-      using hlocal
+    have hcolours :
+        c ∘ ⇑((permCoxeterSystem n).wordProd (r :: ω))⁻¹ =
+          (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) ∘
+            Equiv.swap (strand r) (strandSucc r) := by
+      simp only [CoxeterSystem.wordProd_cons, mul_inv_rev, permCoxeterSystem_simple,
+        Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv, Function.comp_assoc]
+    rw [polynomialCrossingWord_cons, mul_apply_eq_comp, hcolours]
+    simp only [Function.comp_apply] at hlocal
+    convert hlocal using 2
+    rw [SymmetrizableDatum.wordDegree_cons,
+      SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+    ring
 
 /-- Taking a homogeneous component of a crossing-word output is the word applied to the
 corresponding source component. The degree shift includes all crossings, including
