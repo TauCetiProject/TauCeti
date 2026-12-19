@@ -237,7 +237,7 @@ commutation and `TransportSquare` on a nonempty open subset of each overlap
 nonempty open common domain supporting both horizontality and word independence. -/
 theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace τ]
     [IrreducibleSpace τ] {n : ℕ} (σ : R →+* R) (T : ι → OpenPartialHomeomorph τ τ)
-    (hTne : ∀ i, (T i).source.Nonempty) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
+    (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
     (hhor : ∀ i, ∀ t ∈ (T i).source,
       (B i t).val.map σ * (A t).val = (A (T i t)).val * (B i t).val)
     (hloc : ∀ i j, ∃ U : Set τ, IsOpen U ∧ U.Nonempty ∧
@@ -254,7 +254,7 @@ theorem exists_commonPathDomain_timeTransport {ι τ : Type*} [TopologicalSpace 
         ∀ t ∈ U, pathOpenPartialHomeomorph T w₁ t = pathOpenPartialHomeomorph T w₂ t ∧
           partialWordTransport T B w₁ t = partialWordTransport T B w₂ t) := by
   obtain ⟨U, hUo, hUne, hUsub, hUeq⟩ :=
-    exists_commonPathDomain_expSumFinsupp_eq T hTne B hloc S
+    exists_commonPathDomain_expSumFinsupp_eq T B hloc S
   exact ⟨U, hUo, hUne, hUsub, fun w hw _ ht ↦
     partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp (hUsub ht) w hw),
     hUeq⟩

@@ -365,11 +365,21 @@ theorem exists_isOpen_subset_overlap_transportSquare (T : ι → OpenPartialHome
       ((T j).trans (T i)).open_source hne1 hne2,
     Set.Subset.rfl, fun x hx ↦ ⟨hcomm i j x hx, hsq i j x hx⟩⟩
 
+private theorem source_nonempty_of_local_square (T : ι → OpenPartialHomeomorph X X)
+    (B : ι → X → H)
+    (hloc : ∀ i j, ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
+      U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
+      ∀ x ∈ U, T j (T i x) = T i (T j x) ∧
+        TransportSquare (B i x) (B j x) (B j (T i x)) (B i (T j x)))
+    (i : ι) : (T i).source.Nonempty := by
+  obtain ⟨_, _, ⟨x, hx⟩, hsub, _⟩ := hloc i i
+  exact ⟨x, (hsub hx).1.1⟩
+
 /-- Under local pairwise commutation and the cocycle square on a nonempty open subset of each
 overlap `((T i).trans (T j)).source ∩ ((T j).trans (T i)).source`, words with the same
 displacement agree on a nonempty open domain. -/
 theorem exists_partialWordTransport_eq_of_expSumFinsupp (T : ι → OpenPartialHomeomorph X X)
-    (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H)
+    (B : ι → X → H)
     (hloc : ∀ i j, ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
       U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
       ∀ x ∈ U, T j (T i x) = T i (T j x) ∧
@@ -380,6 +390,7 @@ theorem exists_partialWordTransport_eq_of_expSumFinsupp (T : ι → OpenPartialH
       U ⊆ (pathOpenPartialHomeomorph T w₁).source ∩ (pathOpenPartialHomeomorph T w₂).source ∧
       ∀ x ∈ U, pathOpenPartialHomeomorph T w₁ x = pathOpenPartialHomeomorph T w₂ x ∧
         partialWordTransport T B w₁ x = partialWordTransport T B w₂ x :=
+  have hT := source_nonempty_of_local_square T B hloc
   partialWordRel_of_ker_le T hT B
     (ker_expSumFinsupp.symm ▸
       (FreeGroup.commutator_le_ker_iff_commute (partialWordGermHom T hT B)).mpr
@@ -389,7 +400,7 @@ theorem exists_partialWordTransport_eq_of_expSumFinsupp (T : ι → OpenPartialH
 /-- A finite family of path words admits a nonempty open common domain on which every pair with
 equal displacement induces the same partial map and transport. -/
 theorem exists_commonPathDomain_expSumFinsupp_eq (T : ι → OpenPartialHomeomorph X X)
-    (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H)
+    (B : ι → X → H)
     (hloc : ∀ i j, ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
       U ⊆ ((T i).trans (T j)).source ∩ ((T j).trans (T i)).source ∧
       ∀ x ∈ U, T j (T i x) = T i (T j x) ∧
@@ -400,9 +411,9 @@ theorem exists_commonPathDomain_expSumFinsupp_eq (T : ι → OpenPartialHomeomor
         ∀ x ∈ U,
         pathOpenPartialHomeomorph T w₁ x = pathOpenPartialHomeomorph T w₂ x ∧
           partialWordTransport T B w₁ x = partialWordTransport T B w₂ x :=
-  exists_commonPathDomain_rel_inter T hT B S
+  exists_commonPathDomain_rel_inter T (source_nonempty_of_local_square T B hloc) B S
     (fun w₁ w₂ ↦ expSumFinsupp (FreeGroup.mk w₁) = expSumFinsupp (FreeGroup.mk w₂))
-    fun _ _ _ _ hw ↦ exists_partialWordTransport_eq_of_expSumFinsupp T hT B hloc hw
+    fun _ _ _ _ hw ↦ exists_partialWordTransport_eq_of_expSumFinsupp T B hloc hw
 
 end GermGroup
 

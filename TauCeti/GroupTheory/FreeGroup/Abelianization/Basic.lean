@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.FreeAbelianGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.GeneratorEquiv
 
+import TauCeti.GroupTheory.Commutator.Basic
+
 /-!
 # The abelianization of a free group
 
@@ -113,18 +115,17 @@ theorem commutator_le_ker_iff_commute {ι K : Type*} [Group K] (φ : FreeGroup �
     commutator (FreeGroup ι) ≤ φ.ker ↔ ∀ i j, Commute (φ (of i)) (φ (of j)) := by
   constructor
   · intro h i j
-    rw [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement, ← MonoidHom.mem_ker]
+    apply φ.commutatorElement_mem_ker_iff.mp
     exact h (commutator_eq_closure (FreeGroup ι) ▸
       Subgroup.subset_closure (commutator_mem_commutatorSet _ _))
   · intro hφ
-    have hrange : φ.range = Subgroup.closure (φ '' Set.range FreeGroup.of) := by
-      rw [← MonoidHom.map_closure, FreeGroup.closure_range_of, MonoidHom.range_eq_map]
-    have : IsMulCommutative φ.range :=
-      hrange ▸ Subgroup.isMulCommutative_closure (by
-        rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩ _ ⟨_, ⟨j, rfl⟩, rfl⟩ _
-        exact hφ i j)
-    exact (MonoidHom.ker_rangeRestrict φ).symm ▸
-      Group.Abelianization.commutator_le_ker φ.rangeRestrict
+    have h := TauCeti.commutator_closure_closure_le
+      (X := Set.range (@FreeGroup.of ι)) (Y := Set.range (@FreeGroup.of ι)) (N := φ.ker)
+      Subgroup.le_normalizer_of_normal Subgroup.le_normalizer_of_normal (by
+        rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+        exact φ.commutatorElement_mem_ker_iff.mpr (hφ i j))
+    rw [FreeGroup.closure_range_of] at h
+    exact h
 
 /-- Pairwise commuting elements `f i` of a group `K` define a homomorphism out of any quotient
 `q : FreeGroup ι →* G` by the commutator subgroup, sending `q (of i)` to `f i`. For pairwise
