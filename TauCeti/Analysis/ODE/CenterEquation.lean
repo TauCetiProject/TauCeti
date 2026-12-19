@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Calculus.Deriv.Growth
+import TauCeti.Analysis.Calculus.SecondOrderExpansion
 
 /-!
 # The scalar center equation at a degenerate end
@@ -236,21 +237,17 @@ variable {κ : ℝ} {β f f' : ℝ → ℝ}
 theorem isLittleO_add_mul_sq_nhds_zero (hf : ∀ᶠ x in 𝓝 0, HasDerivAt f (f' x) x) (hf₀ : f 0 = 0)
     (hf'₀ : f' 0 = 0) (hf' : HasDerivAt f' (-(2 * κ)) 0) :
     (fun x ↦ f x + κ * x ^ 2) =o[𝓝 0] fun x ↦ x ^ 2 := by
-  -- `f x + κ x²` has derivative `f' x + 2 κ x = o(x)`, so it is `o(x²)`.
-  have hg : ∀ᶠ x in 𝓝 0, HasDerivAt (fun x ↦ f x + κ * x ^ 2) (f' x + 2 * κ * x) x :=
-    hf.mono fun x hx ↦ by
-      convert hx.add ((hasDerivAt_pow 2 x).const_mul κ) using 1
-      ring
-  have hg' : (fun x ↦ f' x + 2 * κ * x) =o[𝓝 0] fun x ↦ (x - 0) ^ 1 := by
-    simpa [hf'₀, sub_eq_add_neg, mul_comm] using (hasDerivAt_iff_isLittleO.1 hf')
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hg
-  have h₀ : (0 : ℝ) ∈ Metric.ball 0 δ := Metric.mem_ball_self hδ
-  have hnhds := Metric.isOpen_ball.nhdsWithin_eq h₀
-  have := (convex_ball (0 : ℝ) δ).isLittleO_pow_succ_real h₀
-    (fun x hx ↦ (hball x hx).hasDerivWithinAt) (by rwa [hnhds])
-  rw [hnhds] at this
-  simpa only [hf₀, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    zero_pow, mul_zero, add_zero] using this
+  -- The second-order Taylor expansion at `0`, with `f''(0) = -2κ` viewed as a bilinear map.
+  have := isLittleO_sub_taylor_two_of_hasFDerivAt (hf.mono fun x hx ↦ hx.hasFDerivAt)
+    ((ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := ℝ)).hasFDerivAt.comp 0
+      hf'.hasFDerivAt)
+  convert this using 2 with x
+  · simp only [hf₀, sub_zero, hf'₀, ContinuousLinearMap.toSpanSingleton_zero, zero_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul,
+      mul_neg, ContinuousLinearEquiv.coe_coe, map_neg, neg_apply,
+      ContinuousLinearMap.toSpanSingletonCLE_apply_apply, sub_neg_eq_add, add_right_inj]
+    ring
+  · simp only [sub_zero, Real.norm_eq_abs, sq_abs]
 
 /-- **The autonomous center equation.** Let `f` be differentiable near `0` with `f(0) = 0`,
 `f'(0) = 0` and `f''(0) = -2κ`. A solution `β` of `β' = f(β)` that tends to `0` at `+∞` solves the
