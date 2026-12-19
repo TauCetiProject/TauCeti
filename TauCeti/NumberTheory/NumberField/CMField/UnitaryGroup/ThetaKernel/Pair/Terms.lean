@@ -32,10 +32,8 @@ the theta value of the matrix slice (`TauCeti.IsotropicSplitting.homSlice`) at `
 **integrable terms** at `g` against a weight `y` on `G(s′)` when
 `∫ ∑_ξ |θ_ξ(f; g, h) y(h)| dν(h) < ∞`; then the integral of the kernel against `y` is the sum of
 the integrals of the terms. Rational points `γ ∈ U(J_T)(E)` of the target group permute the
-terms: `θ_{γξ}(f; g, γh) = θ_ξ(f; g, h)`, by the Levi law of the matrix slices at `m(1, 1)`
-(`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi`). Moving `h` to such a rational
-translate where `ω_{a,b}(g, γh)` is bounded by a power of `ht_T(h)`, Wiener's bound for the
-slices gives `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h) ^ B`.
+terms: `θ_{γξ}(f; g, γh) = θ_ξ(f; g, h)`. For fixed `g`, the sum of the absolute values of the
+terms has moderate growth in `h`: `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h) ^ B`.
 
 ## Main definitions
 
@@ -54,7 +52,7 @@ slices gives `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h) ^ B`.
 
 ## Attribution
 
-Ported from `New.Space.Splitting.thetaTerm`, `New.Space.Splitting.HasIntegrableTerms` and
+Ported from `New.Space.Splitting.thetaTerm`, `New.Space.Splitting.HasIntegrableTerms`,
 `New.Space.Splitting.thetaTerm_ratEmbed_mul` and `New.Space.Splitting.exists_tsum_thetaTerm_le` in
 `src/Lib/Weil/DualPair/ThetaIntegrals.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
