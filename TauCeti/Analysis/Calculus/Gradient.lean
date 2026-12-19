@@ -91,6 +91,7 @@ chain rule for the gradient of a real profile composed with a real function.
   `f' • g'` when `f` has derivative `f'` at `g x` and `g` has gradient `g'` at `x`.
 * `TauCeti.inner_fderiv_gradient`: over `ℝ`,
   `⟪fderiv ℝ (∇ f) x v, w⟫ = iteratedFDeriv ℝ 2 f x ![v, w]`.
+* `TauCeti.norm_fderiv_gradient`: over `ℝ`, `‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖`.
 * `TauCeti.fderiv_apply_neg_gradient`: over `ℝ`, `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`, with
   `TauCeti.fderiv_apply_neg_gradient_nonpos` and `TauCeti.mul_norm_neg_gradient_le_neg_fderiv`:
   `f` is nonincreasing along `-∇ f`, and decreases at a rate at least `c ‖-∇ f x‖` where
@@ -544,6 +545,15 @@ theorem inner_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSp
     ⟪fderiv ℝ (∇ f) x v, w⟫_ℝ = iteratedFDeriv ℝ 2 f x ![v, w] := by
   rw [iteratedFDeriv_two_apply, ← toDual_comp_gradient, LinearIsometryEquiv.comp_fderiv]
   simpa using (toDual_apply_apply (𝕜 := ℝ)).symm
+
+/-- Over `ℝ`, the derivative of the gradient has the norm of the second Fréchet derivative:
+`‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖`. No differentiability assumption is needed. -/
+theorem norm_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] (f : E → ℝ) (x : E) :
+    ‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖ := by
+  rw [gradient_eq_toDual_symm_comp_fderiv, LinearIsometryEquiv.comp_fderiv,
+    ContinuousLinearMap.opNorm_linearIsometryEquiv_comp, ← norm_iteratedFDeriv_one,
+    norm_iteratedFDeriv_fderiv]
 
 /-- For a C² real function, differentiating its gradient in a fixed direction gives the
 gradient of the derivative in that direction. -/

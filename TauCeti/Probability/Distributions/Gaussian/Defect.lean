@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
@@ -17,7 +18,10 @@ For a contraction `D : F →L[ℝ] E` between finite-dimensional real inner prod
 adding an independent standard Gaussian transformed by the defect operator
 `CFC.sqrt (1 - D ∘L D.adjoint)` to the image under `D` gives a standard Gaussian on `E`.
 The identity `ContinuousLinearMap.map_add_defect_stdGaussian` includes singular contractions
-and zero-dimensional spaces.
+and zero-dimensional spaces. For the scalar contraction `a • id`, `|a| ≤ 1`, it says that
+`a X + √(1 - a²) Y` is standard Gaussian for independent standard Gaussian vectors `X` and `Y`
+(`TauCeti.Probability.map_smul_add_sqrt_smul_stdGaussian`); with `a = e^{-t}` this is the
+invariance of the standard Gaussian law under the Ornstein–Uhlenbeck (Mehler) transition.
 
 ## References
 
@@ -30,6 +34,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped NNReal
 open scoped RealInnerProductSpace
 
 namespace ContinuousLinearMap
@@ -81,3 +86,53 @@ theorem map_add_defect_stdGaussian (D : F →L[ℝ] E) (hD : ‖D‖ ≤ 1) :
   linarith [hSq z]
 
 end ContinuousLinearMap
+
+namespace TauCeti.Probability
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- **Mehler's interpolation.** For `|a| ≤ 1` and independent standard Gaussian vectors `X` and
+`Y`, the vector `a X + √(1 - a²) Y` is again standard Gaussian. This is the defect completion
+`ContinuousLinearMap.map_add_defect_stdGaussian` of the scalar contraction `a • id`. -/
+theorem map_smul_add_sqrt_smul_stdGaussian {a : ℝ} (ha : |a| ≤ 1) :
+    ((stdGaussian E).prod (stdGaussian E)).map (fun q ↦ a • q.1 + √(1 - a ^ 2) • q.2) =
+      stdGaussian E := by
+  let D : E →L[ℝ] E := a • ContinuousLinearMap.id ℝ E
+  have ha2 : 0 ≤ 1 - a ^ 2 := sub_nonneg.2 ((sq_le_one_iff_abs_le_one a).2 ha)
+  have hD : ‖D‖ ≤ 1 := (norm_smul_le a (ContinuousLinearMap.id ℝ E)).trans <| by
+    rw [Real.norm_eq_abs]
+    exact (mul_le_mul ha ContinuousLinearMap.norm_id_le (norm_nonneg _) zero_le_one).trans_eq
+      (one_mul 1)
+  have hS : CFC.sqrt (1 - D ∘L D.adjoint) = √(1 - a ^ 2) • ContinuousLinearMap.id ℝ E := by
+    have h1 : 1 - D ∘L D.adjoint = algebraMap ℝ≥0 (E →L[ℝ] E) (1 - a ^ 2).toNNReal := by
+      ext x
+      simp only [map_smul, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.comp_smulₛₗ,
+        RingHom.id_apply, ContinuousLinearMap.comp_id, smul_smul, sub_apply,
+        one_apply_eq_self, smul_apply,
+        ContinuousLinearMap.id_apply, Algebra.algebraMap_eq_smul_one, NNReal.smul_def,
+        Real.coe_toNNReal _ ha2, D]
+      module
+    rw [h1, CFC.sqrt_algebraMap]
+    ext x
+    simp only [Algebra.algebraMap_eq_smul_one, NNReal.smul_def, Real.coe_sqrt,
+      Real.coe_toNNReal _ ha2, smul_apply,
+      one_apply_eq_self, ContinuousLinearMap.id_apply]
+  have h := D.map_add_defect_stdGaussian hD
+  rw [hS] at h
+  convert h using 2
+  funext q
+  simp [D]
+
+/-- The integral form of `TauCeti.Probability.map_smul_add_sqrt_smul_stdGaussian`:
+`E f(a X + √(1 - a²) Y) = E f(X)` for `|a| ≤ 1` and independent standard Gaussian vectors `X` and
+`Y`. -/
+theorem integral_comp_smul_add_sqrt_smul_stdGaussian {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {a : ℝ} (ha : |a| ≤ 1) {f : E → F}
+    (hf : AEStronglyMeasurable f (stdGaussian E)) :
+    ∫ q, f (a • q.1 + √(1 - a ^ 2) • q.2) ∂(stdGaussian E).prod (stdGaussian E) =
+      ∫ x, f x ∂stdGaussian E := by
+  rw [← map_smul_add_sqrt_smul_stdGaussian (E := E) ha] at hf ⊢
+  rw [integral_map (by fun_prop) hf, map_smul_add_sqrt_smul_stdGaussian ha]
+
+end TauCeti.Probability
