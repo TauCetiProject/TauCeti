@@ -53,12 +53,10 @@ classical operators on the product, each of whose entries is a lift `P ⊗ 1` or
 For `ℝᴺ = ℝ^{n + n'}` the product charts `TauCeti.prodEuclideanChartedSpace` use
 `EuclideanSpace.finAddEquivProd`, which is `WithLp.ofLp` after the linear isometry
 `EuclideanSpace.finAddLinearIsometryEquivProd`
-(`EuclideanSpace.ofLp_finAddLinearIsometryEquivProd`), a choice of `e`.
-
-On a product of bundles, `P ⊗ 1` acts on `V ⊗ G`-valued functions by the symbol `a ⊗ 1`. Its
-quantization on `v ⊗ w` is `Op(a) v ⊗ w`: quantization commutes with constant maps of the fibres
-that intertwine the two symbols
-(`TauCeti.Symbol.quantizeSchwartzValue_postcompCLM_of_comp_eq`).
+(`EuclideanSpace.ofLp_finAddLinearIsometryEquivProd`), a choice of `e`. In these coordinates the
+uncut lift of a symbol along either factor acts on the slices of its input
+(`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_fstL_finAddLinearIsometryEquivProd`,
+`TauCeti.Symbol.quantizeSchwartzValue_comp_prodMap_sndL_finAddLinearIsometryEquivProd`).
 
 ## References
 
@@ -339,33 +337,49 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
   simp_rw [hT, ← smul_sub]
   exact hest χ f hε hR₁ hR u
 
-/-! ### Constant maps of the fibres -/
+/-! ### The product coordinates of `ℝⁿ⁺ⁿ'` -/
 
-section Intertwine
+/-- `TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv` for a symbol, in the
+product coordinates `EuclideanSpace.finAddLinearIsometryEquivProd`: the uncut lift of `a` along the
+first coordinate acts on `u` by `Op(a)` on the slice of `u` at the second coordinate. -/
+theorem quantizeSchwartzValue_comp_prodMap_fstL_finAddLinearIsometryEquivProd
+    (a : Symbol n V W m) (u : 𝓢(CoordinateSpace (n + n'), V)) (z : CoordinateSpace (n + n')) :
+    quantizeSchwartzValue (a.coefficient ∘
+        ((fstL 2 ℝ _ _).comp (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+          ).toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+        ((fstL 2 ℝ _ _).comp (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+          ).toContinuousLinearEquiv.toContinuousLinearMap)) u z =
+      quantizeSchwartzValue a.coefficient (SchwartzMap.withLpSliceLeftCLM ℂ
+        (EuclideanSpace.finAddLinearIsometryEquivProd z).snd
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+          (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ) (n := n) (n' := n')
+            ).symm.toContinuousLinearEquiv u))
+        (EuclideanSpace.finAddLinearIsometryEquivProd z).fst := by
+  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice
+    (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ) (n := n) (n' := n') z).fst
+  exact quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv _
+    (a.continuous_coefficient_slice _).aestronglyMeasurable hC u
 
-variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
-  [NormedSpace ℂ W] {m : ℝ}
-
-/-- **Quantization intertwines constant maps of the fibres.** Let `K : V →L[ℂ] V'` and
-`L : W →L[ℂ] W'` intertwine a symbol `a` with a coefficient `b`, `b(x, ξ) ∘ K = L ∘ a(x, ξ)`.
-Then `Op(b) (K ∘ u) = L ∘ Op(a) u`. -/
-theorem quantizeSchwartzValue_postcompCLM_of_comp_eq [CompleteSpace V] [CompleteSpace W]
-    {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [CompleteSpace V']
-    [NormedAddCommGroup W'] [NormedSpace ℂ W'] [CompleteSpace W'] (a : Symbol n V W m)
-    {b : CoordinateSpace n × CoordinateSpace n → V' →L[ℂ] W'} (K : V →L[ℂ] V') (L : W →L[ℂ] W')
-    (h : ∀ p, b p ∘L K = L ∘L a.coefficient p) (u : 𝓢(CoordinateSpace n, V))
-    (x : CoordinateSpace n) :
-    quantizeSchwartzValue b (u.postcompCLM K) x = L (quantizeSchwartzValue a.coefficient u x) := by
-  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice x
-  rw [quantizeSchwartzValue_def, quantizeSchwartzValue_def, ← L.integral_comp_comm
-    (integrable_quantizeSchwartzValue_integrand
-      (a.continuous_coefficient_slice x).aestronglyMeasurable hC (𝓕 u))]
-  congr 1
-  funext ζ
-  rw [SchwartzMap.fourier_postcompCLM_apply, ← ContinuousLinearMap.comp_apply (b _) K, h]
-  simp only [ContinuousLinearMap.comp_apply, Circle.smul_def, map_smul]
-
-end Intertwine
+/-- `TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv` for a symbol, in the
+product coordinates `EuclideanSpace.finAddLinearIsometryEquivProd`: the uncut lift of `b` along the
+second coordinate acts on `u` by `Op(b)` on the slice of `u` at the first coordinate. -/
+theorem quantizeSchwartzValue_comp_prodMap_sndL_finAddLinearIsometryEquivProd
+    (b : Symbol n' V W m) (u : 𝓢(CoordinateSpace (n + n'), V)) (z : CoordinateSpace (n + n')) :
+    quantizeSchwartzValue (b.coefficient ∘
+        ((sndL 2 ℝ _ _).comp (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+          ).toContinuousLinearEquiv.toContinuousLinearMap).prodMap
+        ((sndL 2 ℝ _ _).comp (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ)
+          ).toContinuousLinearEquiv.toContinuousLinearMap)) u z =
+      quantizeSchwartzValue b.coefficient (SchwartzMap.withLpSliceRightCLM ℂ
+        (EuclideanSpace.finAddLinearIsometryEquivProd z).fst
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+          (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ) (n := n) (n' := n')
+            ).symm.toContinuousLinearEquiv u))
+        (EuclideanSpace.finAddLinearIsometryEquivProd z).snd := by
+  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice
+    (EuclideanSpace.finAddLinearIsometryEquivProd (𝕜 := ℝ) (n := n) (n' := n') z).snd
+  exact quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv _
+    (b.continuous_coefficient_slice _).aestronglyMeasurable hC u
 
 end Symbol
 
