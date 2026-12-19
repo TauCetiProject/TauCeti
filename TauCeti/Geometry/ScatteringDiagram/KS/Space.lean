@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.PositiveDegrees.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
+public import TauCeti.Geometry.Toric.Algebraic.RationalFunctional
 
 /-!
 # Real dual spaces for scattering diagrams
@@ -65,6 +66,11 @@ theorem normal_apply (n : N) (x : V) : s.normal n x = s.evaluation x n :=
 theorem normal_eq_realCharacter (n : N) :
     s.normal n = h.realCharacter (AddMonoidHom.eval n) :=
   h.eq_realCharacter (s.evaluation_lattice · n)
+
+/-- The normal of a degree is rational for the dual lattice. -/
+theorem isRationalFunctional_normal (n : N) : Toric.IsRationalFunctional h (s.normal n) := by
+  rw [s.normal_eq_realCharacter]
+  exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
 
 /-- Evaluating the ambient character at a degree agrees with real extension of integral
 evaluation at that degree. -/

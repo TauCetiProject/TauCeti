@@ -59,11 +59,7 @@ private theorem normalCLM_apply (s : KSSpace h) (n : N) (v : V) :
 
 private theorem isRationalFunctional_normalCLM (s : KSSpace h) (n : N) :
     Toric.IsRationalFunctional h (normalCLM s n).toLinearMap := by
-  have heq : (normalCLM s n).toLinearMap = h.realCharacter (AddMonoidHom.eval n) :=
-    (LinearMap.ext fun v => (normalCLM_apply s n v).trans (s.normal_apply n v).symm).trans
-      (s.normal_eq_realCharacter n)
-  rw [heq]
-  exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
+  exact s.isRationalFunctional_normal n
 
 private theorem normalCLM_ne_zero {s : KSSpace h} {n : N} (hn : s.normal n ≠ 0) :
     normalCLM s n ≠ 0 := fun h0 =>
@@ -77,8 +73,11 @@ def stageComplex (s : KSSpace h) (a b : N) : Bool → FinitePolyhedralComplex h
       (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a)
 
 /-- The complex at cutoff `k`: one hyperplane at even cutoffs and two at odd ones. -/
-abbrev alternatingComplex (s : KSSpace h) (a b : N) (k : ℕ) : FinitePolyhedralComplex h :=
+def alternatingComplex (s : KSSpace h) (a b : N) (k : ℕ) : FinitePolyhedralComplex h :=
   stageComplex s a b (decide (Even k))
+
+theorem alternatingComplex_def (s : KSSpace h) (a b : N) (k : ℕ) :
+    alternatingComplex s a b k = stageComplex s a b (decide (Even k)) := (rfl)
 
 /-- At even cutoffs the alternating complex is the one-hyperplane stage. -/
 @[simp] theorem alternatingComplex_two_mul (s : KSSpace h) (a b : N) (m : ℕ) :
@@ -101,11 +100,12 @@ theorem mem_stageComplex_true_walls_iff {s : KSSpace h} {a b : N} (hb : s.normal
     mem_hyperplaneComplex_walls_iff (isRationalFunctional_normalCLM s b) (normalCLM_ne_zero hb)
 
 /-- Every wall of the two-hyperplane stage lies in `ker (s.normal b)` or `ker (s.normal a)`. -/
-theorem subset_ker_of_mem_stageComplex_false_walls {s : KSSpace h} {a b : N} {P : Set V}
+theorem subset_ker_or_subset_ker_of_mem_stageComplex_false_walls {s : KSSpace h} {a b : N}
+    {P : Set V}
     (hP : P ∈ (stageComplex s a b false).walls) :
     P ⊆ {θ | s.evaluation θ b = 0} ∨ P ⊆ {θ | s.evaluation θ a = 0} := by
   simpa only [normalCLM_apply] using
-    exists_subset_ker_of_mem_hyperplanePairComplex_walls _ _ hP
+    subset_ker_or_subset_ker_of_mem_hyperplanePairComplex_walls _ _ hP
 
 /-- The alternating sequence of complexes never stabilizes when some point annihilates `b` but
 not `a`. -/
@@ -123,7 +123,9 @@ theorem not_eventually_alternatingComplex_eq {s : KSSpace h} {a b : N}
 
 end Stage
 
-section Potential
+end TauCeti.CompletedDiagram
+
+namespace TauCeti.WallComplement
 
 /-- The crossing potential of `{v | f v = 0}` with wall label `a`: equal to `a` on the negative
 side `f v < 0` and to `1` elsewhere. -/
@@ -136,7 +138,11 @@ def hyperplaneFactor {V G : Type*} [One G] (f : V → ℝ) (a : G) (v : V) : G :
     φ (hyperplaneFactor f a v) = hyperplaneFactor f (φ a) v := by
   simp only [hyperplaneFactor, apply_ite φ, map_one]
 
-end Potential
+end TauCeti.WallComplement
+
+namespace TauCeti.CompletedDiagram
+
+open WallComplement
 
 section Diagram
 
@@ -168,7 +174,8 @@ def stageKS (hb : b ∈ d.monoid) (hb0 : b ≠ 0) (ha : a ∈ d.monoid) (ha0 : a
         by_cases hQ : (Q : Set V) ⊆ {θ | s.evaluation θ b = 0}
         · simpa [hQ] using hQ hθ
         · simpa [hQ] using
-            ((subset_ker_of_mem_stageComplex_false_walls Q.property).resolve_left hQ) hθ
+            ((subset_ker_or_subset_ker_of_mem_stageComplex_false_walls
+              Q.property).resolve_left hQ) hθ
       label Q := if (Q : Set V) ⊆ {θ | s.evaluation θ b = 0} then g else 1
       label_mem Q := by
         by_cases hQ : (Q : Set V) ⊆ {θ | s.evaluation θ b = 0}
@@ -180,6 +187,20 @@ section StageKS
 variable (hb : b ∈ d.monoid) (hb0 : b ≠ 0) (ha : a ∈ d.monoid) (ha0 : a ≠ 0) {k : ℕ}
   (g : BCHGroup (d.truncatedLie ℒ k))
   (hg : g ∈ s.labelSubgroup d ℒ {θ | s.evaluation θ b = 0} k)
+
+/-- At the one-hyperplane stage, every wall has degree `b`. -/
+@[simp] theorem stageKS_true_degree (P : (stageComplex s a b true).walls) :
+    ((stageKS s d ℒ hb hb0 ha ha0 g hg true).degree P : N) = b := (rfl)
+
+/-- At the two-hyperplane stage, walls inside `ker (s.normal b)` carry `g`. -/
+@[simp] theorem stageKS_false_degree_of_subset {Q : (stageComplex s a b false).walls}
+    (hQ : (Q : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    ((stageKS s d ℒ hb hb0 ha ha0 g hg false).degree Q : N) = b := by classical simp [stageKS, hQ]
+
+/-- At the two-hyperplane stage, walls outside `ker (s.normal b)` carry `1`. -/
+@[simp] theorem stageKS_false_degree_of_not_subset {Q : (stageComplex s a b false).walls}
+    (hQ : ¬ (Q : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    ((stageKS s d ℒ hb hb0 ha ha0 g hg false).degree Q : N) = a := by classical simp [stageKS, hQ]
 
 /-- At the one-hyperplane stage, every wall carries `g`. -/
 @[simp] theorem stageKS_true_label (P : (stageComplex s a b true).walls) :
@@ -215,9 +236,15 @@ private theorem eventually_hyperplaneFactor_eq {G : Type*} [One G] (c : G) {θ :
   have hθ' : s.normal b θ ≠ 0 := by simpa only [KSSpace.normal_apply] using hθ
   rcases hθ'.lt_or_gt with hlt | hgt
   · filter_upwards [hcont.continuousAt.eventually (gt_mem_nhds hlt)] with φ hφ
-    rw [hyperplaneFactor, hyperplaneFactor, ite_eq_left hφ, ite_eq_left hlt]
+    simp only [hyperplaneFactor, ite_eq_left hφ, ite_eq_left hlt]
   · filter_upwards [hcont.continuousAt.eventually (lt_mem_nhds hgt)] with φ hφ
-    rw [hyperplaneFactor, hyperplaneFactor, ite_eq_right hφ.asymm, ite_eq_right hgt.asymm]
+    simp only [hyperplaneFactor, ite_eq_right hφ.asymm, ite_eq_right hgt.asymm]
+
+private theorem opposite_signs {r x y : ℝ} (hr : r ∈ Set.Ioo 0 1) (hx : x ≠ 0)
+    (hz : (1 - r) * x + r * y = 0) : (x < 0 ∧ 0 < y) ∨ (0 < x ∧ y < 0) := by
+  rcases hx.lt_or_gt with h | h
+  · exact Or.inl ⟨h, by nlinarith [hr.1, hr.2]⟩
+  · exact Or.inr ⟨h, by nlinarith [hr.1, hr.2]⟩
 
 private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s a b t).walls}
     (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0})
@@ -235,21 +262,18 @@ private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s
       (s.normal_apply b _).trans (hP ((mem_crossings u v P r).mp hr).2)
     simpa only [AffineMap.lineMap_apply_module, map_add, map_smul, smul_eq_mul] using hmem
   have hdeg : ((stageKS s d ℒ hb hb0 ha ha0 g hg t).degree P : N) = b := by
-    cases t; · classical simp [stageKS, hP]
-    · rfl
+    cases t <;> simp [hP]
   have hlab : (stageKS s d ℒ hb hb0 ha ha0 g hg t).label P = g := by
     cases t; · exact stageKS_false_label_of_subset s d ℒ hb hb0 ha ha0 g hg hP
     · rfl
   rw [FinitePolyhedralComplex.crossingLetter_def, hdeg, map_sub]
-  by_cases hpos : 0 < s.normal b v.val - s.normal b u.val
-  · rw [ite_eq_left hpos, map_inv, FreeGroup.lift_apply_of, hlab, hyperplaneFactor,
-      hyperplaneFactor, ite_eq_right (by nlinarith [hrI.1, hrI.2] : (0 : ℝ) < _).asymm,
-      ite_eq_left (by nlinarith [hrI.1, hrI.2]), one_mul]
-  · have hneg : s.normal b v.val - s.normal b u.val < 0 :=
-      lt_of_le_of_ne (le_of_not_gt hpos) fun h0 => hu (by nlinarith [hrI.1, hrI.2])
-    rw [ite_eq_right hpos, FreeGroup.lift_apply_of, hlab, hyperplaneFactor, hyperplaneFactor,
-      ite_eq_left (by nlinarith [hrI.1, hrI.2]),
-      ite_eq_right (by nlinarith [hrI.1, hrI.2] : (0 : ℝ) < _).asymm, inv_one, mul_one]
+  rcases opposite_signs hrI hu hz with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  · have hpos := sub_pos.mpr (h₁.trans h₂)
+    simp only [ite_eq_left hpos, map_inv, FreeGroup.lift_apply_of, hlab, hyperplaneFactor,
+      ite_eq_right h₂.asymm, ite_eq_left h₁, one_mul]
+  · have hneg := sub_neg.mpr (h₂.trans h₁)
+    simp only [ite_eq_right hneg.asymm, FreeGroup.lift_apply_of, hlab, hyperplaneFactor,
+      ite_eq_left h₂, ite_eq_right h₁.asymm, inv_one, mul_one]
 
 /-- Every admissible path product of either stage equals the ratio of `hyperplaneFactor` at its
 target and source. -/
@@ -299,8 +323,8 @@ variable (hb : b ∈ d.monoid) (hb0 : b ≠ 0) (ha : a ∈ d.monoid) (ha0 : a �
 /-- The completed diagram alternating between `ker (s.normal b)` at even cutoffs and both
 `ker (s.normal b)` and `ker (s.normal a)` at odd cutoffs, carrying the projections of `x` on
 walls inside `ker (s.normal b)` and `1` on the remaining walls. -/
-def alternating : CompletedDiagram s d ℒ where
-  complex := alternatingComplex s a b
+@[expose] def alternating : CompletedDiagram s d ℒ where
+  complex k := stageComplex s a b (decide (Even k))
   level k := stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k))
   compatible k x₀ y₀ x₁ y₁ p q hpq := by
     have hx₀ : x₀.val = x₁.val := by simpa using congrArg List.head? hpq
@@ -312,8 +336,13 @@ def alternating : CompletedDiagram s d ℒ where
     have hq := pathProduct_stageKS s d ℒ hb hb0 ha ha0 g₁ (hx (k + 1)) (decide (Even (k + 1))) q
     have hp := pathProduct_stageKS s d ℒ hb hb0 ha ha0 g₀ (hx k) (decide (Even k)) p
     rw [KSComplex.pathProduct_truncate (D := stageKS s d ℒ hb hb0 ha ha0 g₁ (hx (k + 1))
-      (decide (Even (k + 1)))) (Nat.le_succ k) q, hq, hp, map_mul, map_inv, map_hyperplaneFactor,
-      map_hyperplaneFactor, hx₀, hy₀, BCHGroup.truncationMap_projection]
+      (decide (Even (k + 1)))) (Nat.le_succ k) q, hq, hp]
+    rw [map_mul, map_inv, map_hyperplaneFactor, map_hyperplaneFactor]
+    simp only [hx₀, hy₀, g₀, g₁, BCHGroup.truncationMap_projection]
+
+@[simp] theorem alternating_level (k : ℕ) :
+    (alternating s d ℒ hb hb0 ha ha0 x hx).level k =
+      stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k)) := (rfl)
 
 /-- The alternating completed diagram uses `alternatingComplex` at every cutoff. -/
 @[simp] theorem alternating_complex (k : ℕ) :

@@ -109,7 +109,7 @@ theorem mem_hyperplaneComplex_walls_iff (hf0 : f ≠ 0) {P : Set V} :
   exact hQ
 
 /-- Every wall of the hyperplane-pair complex lies in `ker f` or in `ker g`. -/
-theorem exists_subset_ker_of_mem_hyperplanePairComplex_walls {P : Set V}
+theorem subset_ker_or_subset_ker_of_mem_hyperplanePairComplex_walls {P : Set V}
     (hP : P ∈ (hyperplanePairComplex f g hf hg).walls) :
     P ⊆ {θ | f θ = 0} ∨ P ⊆ {θ | g θ = 0} := by
   obtain ⟨j, hj⟩ := exists_subset_zeroLocus_of_mem_ofArrangement_walls _ _ hP
