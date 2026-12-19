@@ -176,8 +176,9 @@ open Set Filter Topology in
 If the iterates of `F` converge to a common point and `D` preserves null sets
 under preimage, then `φ` maps each neighborhood of that point to a set of
 positive measure. -/
-theorem measure_image_pos_of_semiconj_tendsto {X Y : Type*} [TopologicalSpace X]
-    [MeasurableSpace Y] {m : Measure Y} {F : X → X} {φ : X → Y} {D : Y → Y}
+theorem QuasiMeasurePreserving.measure_image_pos_of_semiconj_tendsto
+    {X Y : Type*} [TopologicalSpace X] [MeasurableSpace Y] {m : Measure Y}
+    {F : X → X} {φ : X → Y} {D : Y → Y}
     {x₀ : X} (hD : QuasiMeasurePreserving D m m) (he : Function.Semiconj φ F D)
     (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 x₀))
     (ho : 0 < m (range φ)) {A : Set X} (ha : A ∈ 𝓝 x₀) : 0 < m (φ '' A) := by

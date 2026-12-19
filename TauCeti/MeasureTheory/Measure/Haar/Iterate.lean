@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 
 /-!
 # Haar measure under iterates of a continuous group automorphism
@@ -22,6 +23,17 @@ namespace MeasureTheory
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+
+/-- A continuous group automorphism preserves null sets under preimage
+for a regular Haar measure. -/
+theorem quasiMeasurePreserving_mulEquiv_of_regular (m : Measure G) [m.IsHaarMeasure]
+    [m.Regular] (D : G ≃ₜ* G) : QuasiMeasurePreserving D m m := by
+  refine ⟨D.continuous.measurable.aemeasurable, ?_⟩
+  have ht := mulEquivHaarChar_smul_map m D
+  rw [ENNReal.smul_def] at ht
+  have hu := Measure.absolutelyContinuous_smul (μ := m.map D)
+    (ENNReal.coe_ne_zero.mpr (mulEquivHaarChar_pos D).ne')
+  rwa [ht] at hu
 
 /-- The `n`th power of the Haar factor times the measure of the preimage under the
 `n`th iterate equals the measure of the original set. -/
