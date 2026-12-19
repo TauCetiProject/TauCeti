@@ -17,6 +17,8 @@ import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 
+import TauCeti.NumberTheory.Cyclotomic.NormalizedTrace.Unramified
+
 /-!
 # Tate's normalized traces at every level of the cyclotomic tower over `ℚ_p`
 
@@ -79,41 +81,23 @@ local notation "K" => padicCyclotomicField p (PadicAlgCl p)
 theorem normalizedTrace_compatibleCyclotomicRoot_succ_pow_eq_zero (m : ℕ) {k : ℕ} (hk0 : 0 < k)
     (hkp : k < p) :
     normalizedTrace (K m) Ω (compatibleCyclotomicRoot p Ω (m + 1) ^ k) = 0 := by
-  set ζ : Ω := compatibleCyclotomicRoot p Ω (m + 1)
-  -- `ξ = ζ m ^ (p ^ m)` is a primitive `p`-th root of unity in `ℚ_p(ρ m)`.
-  set ξ : K m := root p Ω m ^ p ^ m
-  have hξ : IsPrimitiveRoot ξ p :=
-    (isPrimitiveRoot_root p Ω m).pow (pow_pos (Fact.out : p.Prime).pos _) (by ring)
-  -- Some `K m`-automorphism `τ` of `Ω` sends `ζ` to `ζ ξ`, a root of `X ^ p - ζ m`.
-  obtain ⟨τ, hτ⟩ : ∃ τ : Ω ≃ₐ[K m] Ω, τ ζ = ζ * ξ := minpoly.exists_algEquiv_of_root'
-    (Algebra.IsAlgebraic.isAlgebraic ζ) (by
-      rw [minpoly_compatibleCyclotomicRoot_succ]
-      simp [ζ, mul_pow, ← SubmonoidClass.coe_pow, hξ.pow_eq_one])
-  have h := normalizedTrace_map (K m) Ω (τ : Ω →ₐ[K m] Ω) (ζ ^ k)
-  rw [AlgEquiv.coe_toAlgHom, map_pow, hτ, mul_pow, mul_comm (ζ ^ k),
-    show ((ξ : Ω) ^ k) = algebraMap (K m) Ω (ξ ^ k) by simp, ← Algebra.smul_def, map_smul,
-    smul_eq_mul] at h
-  have hne : ξ ^ k ≠ 1 := hξ.pow_ne_one_of_pos_of_lt hk0.ne' hkp
-  have : (ξ ^ k - 1) * normalizedTrace (K m) Ω (ζ ^ k) = 0 := by rw [sub_mul, h, one_mul, sub_self]
-  exact (mul_eq_zero.mp this).resolve_left (sub_ne_zero.mpr hne)
+  have h := normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_isUniformizer p ℚ_[p] Ω
+    (Padic.isUniformizer_p_normedFieldValuation p)
+    (isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)) hk0 hkp
+  rw [compatibleCyclotomicRoot_succ_pow] at h
+  rw [← padicCyclotomicField_def] at h
+  exact h
 
 /-- For `j < p`, the normalized trace from `Ω` to `ℚ_p(ρ m)` of `(ρ (m + 1) - 1) ^ j` is
 `(-1) ^ j`. -/
 theorem normalizedTrace_compatibleCyclotomicRoot_succ_sub_one_pow (m : ℕ) {j : ℕ} (hj : j < p) :
     normalizedTrace (K m) Ω ((compatibleCyclotomicRoot p Ω (m + 1) - 1) ^ j) = (-1) ^ j := by
-  -- Expand `(ρ (m + 1) - 1) ^ j` in the powers `ρ (m + 1) ^ i`, `i < p`, with coefficients in
-  -- `ℚ_p(ρ m)`; only the constant term `(-1) ^ j` survives the trace.
-  have hdeg : ((X - C (1 : K m)) ^ j).natDegree < p := by
-    rwa [natDegree_pow, natDegree_X_sub_C, mul_one]
-  have h := aeval_eq_sum_range' hdeg (compatibleCyclotomicRoot p Ω (m + 1))
-  rw [map_pow, map_sub, aeval_X, aeval_C, map_one] at h
-  rw [h, map_sum, Finset.sum_eq_single 0 (fun i hi hi0 ↦ by
-      rw [map_smul, normalizedTrace_compatibleCyclotomicRoot_succ_pow_eq_zero p m
-        (Nat.pos_of_ne_zero hi0) (Finset.mem_range.mp hi), smul_zero])
-    (fun h ↦ absurd (Finset.mem_range.mpr (Fact.out : p.Prime).pos) h)]
-  rw [pow_zero, map_smul, ← map_one (algebraMap (K m) Ω), normalizedTrace_algebraMap_apply_eq_self,
-    smul_eq_mul, mul_one, coeff_zero_eq_eval_zero]
-  simp
+  have h := normalizedTrace_primitiveRoot_succ_sub_one_pow_of_isUniformizer p ℚ_[p] Ω
+    (Padic.isUniformizer_p_normedFieldValuation p)
+    (isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)) hj
+  rw [compatibleCyclotomicRoot_succ_pow] at h
+  rw [← padicCyclotomicField_def] at h
+  exact h
 
 /-- The norm of the uniformizer `ρ (m + 1) - 1` of `ℚ_p(ρ (m + 1))` satisfies
 `‖ρ (m + 1) - 1‖ ^ (p ^ (m + 1) (p - 1)) = p⁻¹`. -/
@@ -135,93 +119,28 @@ to `ℚ_p(ρ m)`, which is `p⁻¹` times the relative trace, loses at most the 
 `p ^ (1 / p ^ (m + 1))` in norm. -/
 theorem norm_normalizedTrace_le_of_mem_succ (m : ℕ) {x : Ω} (hx : x ∈ K (m + 1)) :
     ‖normalizedTrace (K m) Ω x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹ * ‖x‖ := by
-  classical
-  obtain ⟨b, rfl⟩ := exists_sum_mul_compatibleCyclotomicRoot_succ_sub_one_pow_eq p Ω m hx
-  set π : Ω := compatibleCyclotomicRoot p Ω (m + 1) - 1
-  set C : ℝ := (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹
-  have hC : 0 < C := Real.rpow_pos_of_pos (Nat.cast_pos.mpr (Fact.out : p.Prime).pos) _
-  have hπC : ‖π‖ ^ (p - 1) * C = 1 := by
-    rw [norm_compatibleCyclotomicRoot_succ_sub_one_pow_sub_one, inv_mul_cancel₀ hC.ne']
-  have hπ1 : ‖π‖ ≤ 1 :=
-    (pow_le_one_iff_of_nonneg (norm_nonneg _) (Nat.mul_ne_zero (pow_ne_zero _
-      (Fact.out : p.Prime).ne_zero) (Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt))).mp
-      (by rw [norm_compatibleCyclotomicRoot_succ_sub_one_pow]
-          exact inv_le_one_of_one_le₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt.le))
-  -- The norm of `∑ bᵢ πⁱ` is the largest norm of its nonzero terms.
-  have hπe : ‖π‖ ^ (Module.finrank ℚ_[p] (K m) * p) = (p : ℝ)⁻¹ := by
-    rw [finrank, show p ^ m * (p - 1) * p = p ^ (m + 1) * (p - 1) by ring,
-      norm_compatibleCyclotomicRoot_succ_sub_one_pow]
-  rw [← Finset.sum_filter_ne_zero, map_sum]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i hi ↦ ?_
-  have hip := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
-  have h_le : ‖(b i : Ω) * π ^ i‖ ≤
-      ‖∑ j ∈ Finset.range p with (b j : Ω) * π ^ j ≠ 0, (b j : Ω) * π ^ j‖ := by
-    rw [IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi⟩
-      (pairwise_norm_mul_pow_ne (c := p) (by exact_mod_cast (Fact.out : p.Prime).one_lt) hπe
-        fun j hj ↦ ?_)]
-    · exact Finset.le_sup' (fun j ↦ ‖(b j : Ω) * π ^ j‖) hi
-    obtain ⟨hj, hj0⟩ := Finset.mem_filter.mp hj
-    refine ⟨Finset.mem_range.mp hj, ?_⟩
-    have hbj : b j ≠ 0 := fun h ↦ hj0 (by simp [h])
-    exact_mod_cast exists_norm_pow_finrank_eq_zpow hbj
-  rw [show (b i : Ω) * π ^ i = b i • π ^ i by
-      rw [Algebra.smul_def, IntermediateField.algebraMap_apply], map_smul,
-    normalizedTrace_compatibleCyclotomicRoot_succ_sub_one_pow p m hip, smul_eq_mul, norm_mul,
-    norm_pow, norm_neg, norm_one, one_pow, mul_one]
-  calc ‖b i‖ = ‖b i‖ * ‖π‖ ^ (p - 1) * C := by rw [mul_assoc, hπC, mul_one]
-    _ ≤ ‖(b i : Ω) * π ^ i‖ * C := by
-        rw [norm_mul, norm_pow, ← AddSubgroupClass.coe_norm]
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-          (pow_le_pow_of_le_one (norm_nonneg _) hπ1 (Nat.le_sub_one_of_lt hip)) (norm_nonneg _))
-          hC.le
-    _ ≤ _ := by rw [mul_comm _ C]; gcongr
+  have h := norm_normalizedTrace_primitiveRoot_succ_le_of_isUniformizer p ℚ_[p] Ω
+    (Padic.isUniformizer_p_normedFieldValuation p)
+    (isPrimitiveRoot_compatibleCyclotomicRoot (m + 1))
+    (by simpa only [padicCyclotomicField_def] using hx)
+  rw [compatibleCyclotomicRoot_succ_pow, Padic.norm_p, inv_inv] at h
+  rw [← padicCyclotomicField_def] at h
+  exact h
 
 /-! ### Uniform bounds -/
-
-/-- The exponents `1 / (p ^ j (p - 1))` telescope: each is `1 / p ^ (j + 1)` plus the next. -/
-private theorem inv_pow_mul_sub_one_eq (j : ℕ) :
-    ((p : ℝ) ^ j * ((p : ℝ) - 1))⁻¹ =
-      ((p : ℝ) ^ (j + 1))⁻¹ + ((p : ℝ) ^ (j + 1) * ((p : ℝ) - 1))⁻¹ := by
-  have h1 : (p : ℝ) - 1 ≠ 0 :=
-    sub_ne_zero.mpr (by exact_mod_cast (Fact.out : p.Prime).one_lt.ne')
-  have h2 : (p : ℝ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
-  field_simp
-  ring
 
 /-- **Tate's uniform bound for the normalized traces.** For every level `n` and every `x` in some
 level `ℚ_p(ρ m)` of the cyclotomic tower, the normalized trace to `ℚ_p(ρ n)` satisfies
 `‖R_n x‖ ≤ p ^ (1 / (p ^ n (p - 1))) ‖x‖`. The constant tends to `1` as `n` grows. -/
 theorem norm_normalizedTrace_le_of_mem (n : ℕ) {m : ℕ} {x : Ω} (hx : x ∈ K m) :
     ‖normalizedTrace (K n) Ω x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ := by
-  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  -- On the level `ℚ_p(ρ n)` itself the normalized trace is the identity.
-  have h_base (n : ℕ) {x : Ω} (hx : x ∈ K n) :
-      ‖normalizedTrace (K n) Ω x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ := by
-    rw [AddSubgroupClass.coe_norm _ (normalizedTrace (K n) Ω x),
-      Algebra.normalizedTrace_eq_self_of_mem hx]
-    exact le_mul_of_one_le_left (norm_nonneg _)
-      (Real.one_le_rpow hp.le (inv_nonneg.mpr (by nlinarith [pow_pos (zero_lt_one.trans hp) n])))
-  -- Induction on the distance `k` from `ℚ_p(ρ n)`, descending one level at a time.
-  suffices h : ∀ k n {x : Ω}, x ∈ K (n + k) →
-      ‖normalizedTrace (K n) Ω x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ * ‖x‖ by
-    rcases le_or_gt m n with hmn | hmn
-    · exact h_base n (monotone p Ω hmn hx)
-    · exact h (m - n) n (by rwa [Nat.add_sub_cancel' hmn.le])
-  intro k
-  induction k with
-  | zero => exact fun n x hx ↦ h_base n hx
-  | succ k ih =>
-    intro n x hx
-    have hx' : x ∈ K (n + 1 + k) := by rwa [show n + 1 + k = n + (k + 1) by omega]
-    rw [← Algebra.normalizedTrace_normalizedTrace_of_le (le_succ p Ω n) x]
-    refine (norm_normalizedTrace_le_of_mem_succ p n (SetLike.coe_mem _)).trans ?_
-    rw [← AddSubgroupClass.coe_norm]
-    calc _ ≤ (p : ℝ) ^ ((p : ℝ) ^ (n + 1))⁻¹ *
-          ((p : ℝ) ^ ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹ * ‖x‖) := by
-          gcongr
-          exact ih (n + 1) hx'
-      _ = _ := by
-          rw [← mul_assoc, ← Real.rpow_add (zero_lt_one.trans hp), ← inv_pow_mul_sub_one_eq]
+  have h := norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer p ℚ_[p] Ω
+    (Padic.isUniformizer_p_normedFieldValuation p) n
+    ((mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, hx⟩)
+  rw [adjoin_pow_eq_one_eq_adjoin_primitiveRoot ℚ_[p] Ω
+    (isPrimitiveRoot_compatibleCyclotomicRoot n), Padic.norm_p, inv_inv] at h
+  rw [← padicCyclotomicField_def] at h
+  exact h
 
 /-- Tate's uniform bound on the full cyclotomic tower `ℚ_p(μ_{p^∞})`. -/
 theorem norm_normalizedTrace_le_of_mem_cyclotomicTower (n : ℕ) {x : Ω}

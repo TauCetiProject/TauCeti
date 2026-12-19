@@ -191,6 +191,21 @@ theorem norm_iterate_sub_le {E : Type*} [SeminormedAddCommGroup E] [IsUltrametri
       rw [map_sub]; abel]
     exact (norm_add_le_max _ _).trans (max_le ((hf _).trans ih) le_rfl)
 
+/-- If the summands of a finite sum have distinct norms, a pointwise norm bound for an
+additive homomorphism on those summands gives the same bound on their sum. -/
+theorem norm_map_sum_le_mul_of_pairwise_ne {ι E F : Type*}
+    [SeminormedAddCommGroup E] [IsUltrametricDist E]
+    [SeminormedAddCommGroup F] [IsUltrametricDist F]
+    (f : E →+ F) (s : Finset ι) (x : ι → E) {C : ℝ} (hC : 0 ≤ C)
+    (hpair : (s : Set ι).Pairwise fun i j ↦ ‖x i‖ ≠ ‖x j‖)
+    (hterm : ∀ i ∈ s, ‖f (x i)‖ ≤ C * ‖x i‖) :
+    ‖f (∑ i ∈ s, x i)‖ ≤ C * ‖∑ i ∈ s, x i‖ := by
+  rw [map_sum]
+  refine norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hC (norm_nonneg _)) fun i hi ↦
+    (hterm i hi).trans (mul_le_mul_of_nonneg_left ?_ hC)
+  rw [norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi⟩ hpair]
+  exact Finset.le_sup' (fun j ↦ ‖x j‖) hi
+
 end IsUltrametricDist
 
 /-- In an ultrametric group, if a convergent series starts with `0` and `z`, and its

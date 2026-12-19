@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.Padics.RingHoms
 
 import TauCeti.NumberTheory.Cyclotomic.Surjectivity
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.NumberTheory.Cyclotomic.Irreducible
+public import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 
@@ -93,6 +93,22 @@ theorem localCyclotomicCharacter_surjective_of_irreducible
     t htmono htnonempty (htclosed 0).isCompact htclosed
   refine ⟨σ, Units.ext (PadicInt.ext_of_toZModPow.mp fun n ↦ ?_)⟩
   exact Set.mem_iInter.mp hσ n
+
+section Uniformizer
+
+variable (p)
+variable {Γ : Type*} [LinearOrderedCommGroupWithZero Γ]
+    (v : Valuation K Γ) [v.IsRankOneDiscrete]
+
+/-- The absolute cyclotomic character is surjective when p is a uniformizer of a
+rank-one discrete valuation on the base field. -/
+theorem surjective_localCyclotomicCharacter_of_isUniformizer
+    (hp : v.IsUniformizer (p : K)) :
+    Function.Surjective (localCyclotomicCharacter p K) :=
+  localCyclotomicCharacter_surjective_of_irreducible
+    (irreducible_cyclotomic_prime_pow_of_isUniformizer p v hp)
+
+end Uniformizer
 
 section RatPadic
 
