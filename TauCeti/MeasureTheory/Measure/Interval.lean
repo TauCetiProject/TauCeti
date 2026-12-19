@@ -439,3 +439,46 @@ theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ
 end Measure
 
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory
+
+/-- Approaching the right endpoint from above turns a half-open interval into
+the corresponding closed interval in real mass, including a possible endpoint atom. -/
+theorem tendsto_measureReal_Ico_nhdsGT (ρ : Measure ℝ) [IsFiniteMeasureOnCompacts ρ]
+    (a c : ℝ) :
+    Tendsto (fun u ↦ ρ.real (Ico a u)) (𝓝[>] c) (𝓝 (ρ.real (Icc a c))) := by
+  have he : (⋂ r > c, Ico a r) = Icc a c := by
+    ext x
+    simp only [mem_iInter, mem_Ico, mem_Icc]
+    constructor
+    · intro h
+      refine ⟨(h (c+1) (by linarith)).1, le_of_not_gt fun hcx ↦ ?_⟩
+      exact lt_irrefl _ (h x hcx).2
+    · exact fun h r hr ↦ ⟨h.1, h.2.trans_lt hr⟩
+  have ht := tendsto_measure_biInter_gt (μ := ρ) (s := fun r ↦ Ico a r) (a := c)
+    (fun _ _ ↦ measurableSet_Ico.nullMeasurableSet)
+    (fun _ _ _ hij ↦ Ico_subset_Ico_right hij)
+    ⟨c+1, by linarith, measure_ne_top_of_subset Ico_subset_Icc_self isCompact_Icc.measure_ne_top⟩
+  rw [he] at ht
+  exact (ENNReal.tendsto_toReal isCompact_Icc.measure_ne_top).comp ht
+
+/-- For two measures with equal mass on `[a,b]`, a bound on all initial half-open
+cuts `[a,c)` also bounds the mass difference on every closed cut `[a,c]`. -/
+theorem closed_cuts_of_open {μ ν : Measure ℝ} [IsFiniteMeasureOnCompacts μ]
+    [IsFiniteMeasureOnCompacts ν] {D : ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hmass : μ.real (Icc a b) = ν.real (Icc a b))
+    (hcuts : ∀ c ∈ Icc a b, |μ.real (Ico a c) - ν.real (Ico a c)| ≤ D)
+    (c : ℝ) (hc : c ∈ Icc a b) :
+    |μ.real (Icc a c) - ν.real (Icc a c)| ≤ D := by
+  rcases hc.2.eq_or_lt with rfl | hcb
+  · rw [hmass, sub_self, abs_zero]
+    exact (abs_nonneg _).trans (hcuts a ⟨le_rfl, hab⟩)
+  apply le_of_tendsto ((tendsto_measureReal_Ico_nhdsGT μ a c).sub
+    (tendsto_measureReal_Ico_nhdsGT ν a c)).abs
+  filter_upwards [self_mem_nhdsWithin,
+    (gt_mem_nhds hcb).filter_mono nhdsWithin_le_nhds] with u hu hub
+  exact hcuts u ⟨hc.1.trans (le_of_lt hu), hub.le⟩
+
+end TauCeti
