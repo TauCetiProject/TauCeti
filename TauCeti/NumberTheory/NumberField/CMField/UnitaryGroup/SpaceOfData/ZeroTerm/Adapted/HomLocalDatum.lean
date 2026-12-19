@@ -48,7 +48,8 @@ Ported from `New.Exchange.adaptedFrame`, `New.Exchange.ReadsAt.mem_Ô_iff` and
 at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). The source
 states the result for the slices of the theta functional and the fixed volume on a semilocal
 field; here `T` is any family with the mixed law of the induced splitting, and the integrals over
-`O` are taken against its Haar measure of mass one (`TauCeti.ReadsAt.isCompact`).
+`O` are taken against the Haar measure on `F` giving `O` mass one, which exists since `O` is
+compact (`TauCeti.ReadsAt.isCompact`).
 -/
 
 public section
@@ -183,11 +184,12 @@ include h₄ h₇ in
 open scoped Classical in
 /-- **The slice of a local datum standard in the adapted frame.** Let `D` be base-adapted, `T`
 have the mixed law of the induced splitting of `Hom(V, U)` over `Hom(V₀, U)`, `T_0 ≠ 0`, and
-`T_0 vac = c vac₀`. Let `π` read `A`, with `A` disjoint from its conjugate. If `Ψ` agrees with the standard datum of `G` for the
-adapted frame on the matrices `X` with `X K = π z`, and `Ψ₀ y = G(π z | y)` on integral `y` and
-`0` elsewhere, then `T_{(t⁻¹)* κ(a, z)}(v ⊗ (Ψ ∘ π)·vac)` is `c` times the local datum
-`v[a] ⊗ (Ψ₀ ∘ π)·vac₀` if `z` is integral, and `0` otherwise; here `t = (x_U*)⁻¹ ⊗ 1` and `v[a]` is
-the value of `v` at `a` in the real mixed model of the induced splitting. -/
+`T_0 vac = c vac₀`. Let `π` read `A`, with `A` disjoint from its conjugate. If `Ψ` agrees with
+the standard datum of `G` for the adapted frame on the matrices `X` with `X K = π z`, and
+`Ψ₀ y = G(π z | y)` on integral `y` and `0` elsewhere, then `T_{(t⁻¹)* κ(a, z)}(v ⊗ (Ψ ∘ π)·vac)`
+is `c` times the local datum `v[a] ⊗ (Ψ₀ ∘ π)·vac₀` if `z` is integral, and `0` otherwise; here
+`t = (x_U*)⁻¹ ⊗ 1` and `v[a]` is the value of `v` at `a` in the real mixed model of the induced
+splitting. -/
 theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
     (hD : IsBaseAdapted V V₀ D) (hT : (D.homSource U).IsMixedLaw W T) (hT0 : T 0 ≠ 0)
     (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0) (h : ReadsAt O A π)
@@ -211,7 +213,9 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
   -- `O` is a compact open subring; integrate against the Haar measure giving it mass one.
   let O' : TopologicalSpace.PositiveCompacts F :=
     ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
-  have hμ : Measure.addHaarMeasure O' O = 1 := Measure.addHaarMeasure_self
+  set μ := Measure.addHaarMeasure O'
+  -- The carrier of `O'` is `O` by construction.
+  have hμ : μ O = 1 := Measure.addHaarMeasure_self
   set Z : Matrix n' p F := of fun i c ↦ π (z (i, c))
   set fr := adaptedFrame hD h
   let f : n' × p → F → ℂ := fun q _ ↦ if π (z q) ∈ O then 1 else 0
@@ -237,7 +241,7 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
     congr 1
     simp only [Z, Y, Wm, of_apply, Prod.forall, forall_and, eq_iff_iff]
     tauto
-  have h_slice := (isAdapted_homSource D U hD).apply_dataWeilRep_localDatum W (Measure.addHaarMeasure O') h₄ h₇ hT hT0 hc h
+  have h_slice := (isAdapted_homSource D U hD).apply_dataWeilRep_localDatum W μ h₄ h₇ hT hT0 hc h
     hμ (by rwa [map_one, ContinuousLinearMap.one_def,
       ContinuousLinearMap.id_apply]) Ψ Ψ₀ f a z h_prod v
   rw [map_one, ContinuousLinearMap.one_def,
@@ -246,8 +250,7 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
   congr 1
   -- Orthogonality of characters evaluates the integrals over the frame variable.
   have h_int (q : n' × p) :
-      ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (z q)) * w) : ℂ) * f q w
-          ∂Measure.addHaarMeasure O' =
+      ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (z q)) * w) : ℂ) * f q w ∂μ =
         if π (star (z q)) ∈ O ∧ π (z q) ∈ O then 1 else 0 := by
     rw [integral_mul_const,
       h.setIntegral_addChar_mul _ W.forall_selfDualAddChar_mul_eq_one_iff _ hμ,
