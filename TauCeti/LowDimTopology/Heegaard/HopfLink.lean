@@ -42,7 +42,7 @@ Maslov index one, for regions that are disks, are:
 * the bigons `B₀` from `x₀` to `x₁`, `B₃` from `x₀` to `x₃`, `B₁` from `x₂` to `x₁` and `B₂` from
   `x₂` to `x₃`;
 * two domains in each of the opposite directions, for instance `B₂ + M` and `B₂ + O` from `x₁` to
-  `x₀`, the two halves into which `β` cuts the complement of `B₀`;
+  `x₀`, which differ by the periodic domain `M - O`;
 * nothing else (`TauCeti.HeegaardRegionSystem.minusDomains_hopfLink_eq_empty`).
 
 The two domains of each opposite pair have the same multiplicities at the basepoints, so they
@@ -50,7 +50,7 @@ cancel modulo two. Hence, with one variable `X_t` for each basepoint:
 
 * the full differential sends `x₀` to `X₀ x₁ + X₃ x₃` and `x₂` to `X₁ x₁ + X₂ x₃`, and vanishes on
   `x₁` and `x₃` (`TauCeti.HeegaardRegionSystem.fullCoefficient_hopfLink`), so it squares to zero
-  (`TauCeti.HeegaardRegionSystem.fullDifferential_hopfLink_comp_self`);
+  (`TauCeti.HeegaardRegionSystem.fullDifferential_hopfLink_comp_self_eq_zero`);
 * the hat differential vanishes, so `HFL̂` of the diagram has rank four
   (`TauCeti.HeegaardRegionSystem.finrank_homology_hatDifferential_hopfLink`), the rank of the hat
   link Floer homology of the Hopf link;
@@ -373,7 +373,7 @@ theorem minusDomains_hopfLink_two_three :
   omega
 
 /-- The two nonnegative domains of Maslov index one from `x₁` to `x₀` are the bigons `B₂ + M`
-and `B₂ + O`: the two halves into which `β` cuts the complement of `B₀`. -/
+and `B₂ + O`, which differ by the periodic domain `M - O`. -/
 @[simp]
 theorem minusDomains_hopfLink_one_zero :
     (hopfLink b).minusDomains 1 (hopfLinkGenerator b 1) (hopfLinkGenerator b 0) =
@@ -461,7 +461,7 @@ theorem fullCoefficient_hopfLink (a c : Fin 4) :
 
 /-- **The full differential of the Hopf link diagram squares to zero.** Every differential lands
 in the span of `x₁` and `x₃`, on which it vanishes. -/
-theorem fullDifferential_hopfLink_comp_self :
+theorem fullDifferential_hopfLink_comp_self_eq_zero :
     (hopfLink hopfLinkBasepoint).fullDifferential 1 ∘ₗ
         (hopfLink hopfLinkBasepoint).fullDifferential 1 = 0 := by
   refine Finsupp.lhom_ext fun x r => Finsupp.ext fun y => ?_
@@ -501,7 +501,7 @@ theorem hatDifferential_hopfLink : (hopfLink hopfLinkBasepoint).hatDifferential 
 
 /-- The hat link Floer differential of the Hopf link diagram squares to zero, since it
 vanishes. -/
-theorem hatDifferential_hopfLink_comp_self :
+theorem hatDifferential_hopfLink_comp_self_eq_zero :
     (hopfLink hopfLinkBasepoint).hatDifferential 1 ∘ₗ
         (hopfLink hopfLinkBasepoint).hatDifferential 1 = 0 := by
   rw [hatDifferential_hopfLink, LinearMap.zero_comp]
@@ -510,7 +510,7 @@ theorem hatDifferential_hopfLink_comp_self :
 theorem finrank_homology_hatDifferential_hopfLink :
     Module.finrank (ZMod 2)
       (((hopfLink hopfLinkBasepoint).hatDifferential 1).homology
-        hatDifferential_hopfLink_comp_self) = 4 := by
+        hatDifferential_hopfLink_comp_self_eq_zero) = 4 := by
   rw [(((hopfLink hopfLinkBasepoint).hatDifferential 1).homologyEquivOfEqZero _
       hatDifferential_hopfLink).finrank_eq,
     Module.finrank_finsupp_self, Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
@@ -581,13 +581,13 @@ theorem linkSurgeryCoefficient_hopfLink (s : Fin 2 → ℤ) (a c : Fin 4) :
 
 /-- **The generalized Floer complexes of the Hopf link are chain complexes**: for every `s`, the
 differential of `A⁻(H, s)` squares to zero. -/
-theorem linkSurgeryDifferential_hopfLink_comp_self (s : Fin 2 → ℤ) :
+theorem linkSurgeryDifferential_hopfLink_comp_self_eq_zero (s : Fin 2 → ℤ) :
     (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs hopfLinkAlexanderGrading s ∘ₗ
         (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
           hopfLinkAlexanderGrading s = 0 :=
   linkSurgeryDifferential_comp_self_eq_zero
     (hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading (y := _))
-    fullDifferential_hopfLink_comp_self
+    fullDifferential_hopfLink_comp_self_eq_zero
 
 /-- **The differential of `A⁻(H, s)` for the Hopf link.** The coefficients of `∂_s c` at `x₁`
 and `x₃` are `c₀ U₁^{e₁} + c₂ U₂^{1 - e₂}` and `c₀ U₂^{e₂} + c₂ U₁^{1 - e₁}`, where `c_a` is the
@@ -752,7 +752,8 @@ the class of `u c₁ + v c₃`, with `(u, v) = (U₁^{1 - e₁}, -U₂^{1 - e₂
 `s₂ ≥ 1`, and `(u, v) = (1, -1)` otherwise. -/
 noncomputable def hopfLinkLinkSurgeryHomologyEquiv (s : Fin 2 → ℤ) :
     ((hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs hopfLinkAlexanderGrading
-        s).homology (linkSurgeryDifferential_hopfLink_comp_self s) ≃ₗ[MvPolynomial (Fin 2) (ZMod 2)]
+        s).homology (linkSurgeryDifferential_hopfLink_comp_self_eq_zero s)
+      ≃ₗ[MvPolynomial (Fin 2) (ZMod 2)]
       MvPolynomial (Fin 2) (ZMod 2) ⧸ Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))} :=
   LinearMap.homologyEquivOfExact _ _ (hopfLinkHomologyClass s)
     (hopfLinkHomologyClass_linkSurgeryDifferential s)
