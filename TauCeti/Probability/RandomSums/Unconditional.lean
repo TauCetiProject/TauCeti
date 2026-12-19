@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Independence.Centered
-public import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
@@ -65,7 +64,10 @@ theorem hasSum_compLp_toSpanSingleton_iff
     · exact (eLpNorm_congr_ae (hrep t) ▸ Lp.eLpNorm_ne_top (∑ i ∈ t, f i))
     · exact (hi.restrict t).eLpNorm_finsetSum_smul_le_eLpNorm_finsetSum_smul_of_integral_eq_zero
         (fun i _ ↦ (Lp.memLp (a i)).integrable Fact.out) x (fun i _ _ ↦ hmean i) hst Fact.out
-  rw [TauCeti.hasSum_iff_tendsto_nat_of_norm_sum_mono hmono,
+  have hbound (s : Finset ℕ) (M N : ℕ) (_ : M ≤ N) (hs : s ⊆ Finset.Ico M N) :
+      ‖∑ i ∈ s, f i‖ ≤ (1 : ℝ) * ‖∑ i ∈ Finset.Ico M N, f i‖ := by
+    simpa only [one_mul] using hmono hs
+  rw [TauCeti.hasSum_iff_tendsto_nat_of_norm_sum_Ico_le hbound,
     Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   exact iff_of_eq (congrArg (fun g ↦ Tendsto g atTop (𝓝 0))
     (funext fun n ↦ eLpNorm_congr_ae ((hrep (Finset.range n)).sub .rfl)))
