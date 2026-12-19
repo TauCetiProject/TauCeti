@@ -28,53 +28,54 @@ open BialgebraModule
 variable (q : ℂ) [Fact (q ≠ 0)]
 
 /-- The cup map sends a scalar z to z • (v₀ ⊗ v₁ − q v₁ ⊗ v₀). -/
-def nativeChannelCupMap :
-    Trivial ℂ (UqSl2 q) →ₗ[UqSl2 q] NativeChannelTensor q where
-  toFun z := trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q
+def ladderTensorSquareCupMap :
+    Trivial ℂ (UqSl2 q) →ₗ[UqSl2 q] LadderTensorSquare q where
+  toFun z := trivialEquiv ℂ (UqSl2 q) z • ladderTensorSquareCup q
   map_add' z w := by simp [map_add, add_smul]
   map_smul' x z := by
     -- The counit gives the action on the scalar coefficient.
-    change trivialEquiv ℂ (UqSl2 q) (x • z) • nativeChannelCup q =
-      x • (trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q)
+    change trivialEquiv ℂ (UqSl2 q) (x • z) • ladderTensorSquareCup q =
+      x • (trivialEquiv ℂ (UqSl2 q) z • ladderTensorSquareCup q)
     rw [trivialEquiv_smul, ← counit_apply]
-    rw [smul_comm x (trivialEquiv ℂ (UqSl2 q) z), smul_nativeChannelCup,
+    rw [smul_comm x (trivialEquiv ℂ (UqSl2 q) z), smul_ladderTensorSquareCup,
       smul_smul, mul_comm]
 
 /-- The contraction x ↦ x₀₁ − q x₁₀ defines a morphism to the trivial representation. -/
-def nativeChannelCapMap :
-    NativeChannelTensor q →ₗ[UqSl2 q] Trivial ℂ (UqSl2 q) where
-  toFun v := (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q v)
+def ladderTensorSquareCapMap :
+    LadderTensorSquare q →ₗ[UqSl2 q] Trivial ℂ (UqSl2 q) where
+  toFun v := (trivialEquiv ℂ (UqSl2 q)).symm (ladderTensorSquareCap q v)
   map_add' v w := by rw [map_add, map_add]
   map_smul' x v := by
     -- The contraction and the trivial representation have the same counit action.
-    change (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q (x • v)) =
-      x • (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q v)
+    change (trivialEquiv ℂ (UqSl2 q)).symm (ladderTensorSquareCap q (x • v)) =
+      x • (trivialEquiv ℂ (UqSl2 q)).symm (ladderTensorSquareCap q v)
     apply (trivialEquiv ℂ (UqSl2 q)).injective
     rw [LinearEquiv.apply_symm_apply, trivialEquiv_smul,
-      LinearEquiv.apply_symm_apply, nativeChannelCap_smul, counit_apply]
+      LinearEquiv.apply_symm_apply, ladderTensorSquareCap_smul, counit_apply]
 
 /-- The cup map sends z to its scalar coordinate times the invariant tensor. -/
-theorem nativeChannelCupMap_apply (z : Trivial ℂ (UqSl2 q)) :
-    nativeChannelCupMap q z = trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q := (rfl)
+theorem ladderTensorSquareCupMap_apply (z : Trivial ℂ (UqSl2 q)) :
+    ladderTensorSquareCupMap q z = trivialEquiv ℂ (UqSl2 q) z • ladderTensorSquareCup q := (rfl)
 
 /-- The scalar coordinate of the cap map is x₀₁ − q x₁₀. -/
-@[simp] theorem nativeChannelCapMap_apply (v : NativeChannelTensor q) :
-    trivialEquiv ℂ (UqSl2 q) (nativeChannelCapMap q v) = nativeChannelCap q v :=
+@[simp] theorem trivialEquiv_ladderTensorSquareCapMap (v : LadderTensorSquare q) :
+    trivialEquiv ℂ (UqSl2 q) (ladderTensorSquareCapMap q v) = ladderTensorSquareCap q v :=
   (trivialEquiv ℂ (UqSl2 q)).apply_symm_apply _
 
 /-- The cup map is injective, including when q² + 1 = 0. -/
-theorem nativeChannelCupMap_injective : Function.Injective (nativeChannelCupMap q) := by
+theorem ladderTensorSquareCupMap_injective : Function.Injective (ladderTensorSquareCupMap q) := by
   intro z w h
   apply (trivialEquiv ℂ (UqSl2 q)).injective
-  have hc := congrArg (fun v => (nativeChannelBasis q).repr v (0, 1)) h
-  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelBasis_repr_nativeChannelCup] using hc
+  have hc := congrArg (fun v => (ladderTensorSquareBasis q).repr v (0, 1)) h
+  simpa [ladderTensorSquareCupMap_apply, map_smul,
+    ladderTensorSquareBasis_repr_ladderTensorSquareCup] using hc
 
 /-- Cap composed with cup is multiplication by q² + 1. -/
-@[simp] theorem nativeChannelCapMap_cupMap (z : Trivial ℂ (UqSl2 q)) :
-    nativeChannelCapMap q (nativeChannelCupMap q z) = (q ^ 2 + 1) • z := by
+@[simp] theorem ladderTensorSquareCapMap_ladderTensorSquareCupMap (z : Trivial ℂ (UqSl2 q)) :
+    ladderTensorSquareCapMap q (ladderTensorSquareCupMap q z) = (q ^ 2 + 1) • z := by
   apply (trivialEquiv ℂ (UqSl2 q)).injective
-  rw [nativeChannelCapMap_apply, nativeChannelCupMap_apply, map_smul,
-    nativeChannelCap_cup, map_smul]
+  rw [trivialEquiv_ladderTensorSquareCapMap, ladderTensorSquareCupMap_apply, map_smul,
+    ladderTensorSquareCap_ladderTensorSquareCup, map_smul]
   simp [smul_eq_mul, mul_comm]
 
 end TauCeti.UqSl2

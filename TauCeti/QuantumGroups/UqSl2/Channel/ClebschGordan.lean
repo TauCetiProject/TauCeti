@@ -34,45 +34,47 @@ open BialgebraModule Module
 variable (q : ℂ) [Fact (q ≠ 0)]
 
 /-- The CG vector has coefficient −q[1]_q/[1]_q in the tensor basis. -/
-private theorem clebschGordanVector_one_eq_nativeChannelBasis :
-    clebschGordanVector q 1 1 1 1 1 = nativeChannelBasis q (0, 1) +
-      (-q * quantumInteger q 1 / quantumInteger q 1) • nativeChannelBasis q (1, 0) := by
-  rw [clebschGordanVector_one, nativeChannelBasis_apply, nativeChannelBasis_apply,
+private theorem clebschGordanVector_one_eq_ladderTensorSquareBasis :
+    clebschGordanVector q 1 1 1 1 1 = ladderTensorSquareBasis q (0, 1) +
+      (-q * quantumInteger q 1 / quantumInteger q 1) • ladderTensorSquareBasis q (1, 0) := by
+  rw [clebschGordanVector_one, ladderTensorSquareBasis_apply, ladderTensorSquareBasis_apply,
     LadderModule.vec_zero, LadderModule.vec_one (m := 0)]
   norm_num
 
 /-- For q² ≠ 1, the quantum-integer ratio is 1 and the CG vector equals the cup. -/
-private theorem nativeChannelCup_eq_clebschGordanVector_one_of_sq_ne_one
+private theorem ladderTensorSquareCup_eq_clebschGordanVector_one_of_sq_ne_one
     (hq : q ^ 2 ≠ 1) :
-    nativeChannelCup q = clebschGordanVector q 1 1 1 1 1 := by
+    ladderTensorSquareCup q = clebschGordanVector q 1 1 1 1 1 := by
   have hd : q - q⁻¹ ≠ 0 :=
     fun h => hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
-  rw [clebschGordanVector_one_eq_nativeChannelBasis, quantumInteger_one hd]
-  have hs := (nativeChannelBasis q).sum_repr (nativeChannelCup q)
-  simpa [Fintype.sum_prod_type, Fin.sum_univ_two, nativeChannelBasis_repr_nativeChannelCup,
+  rw [clebschGordanVector_one_eq_ladderTensorSquareBasis, quantumInteger_one hd]
+  have hs := (ladderTensorSquareBasis q).sum_repr (ladderTensorSquareCup q)
+  simpa [Fintype.sum_prod_type, Fin.sum_univ_two,
+    ladderTensorSquareBasis_repr_ladderTensorSquareCup,
     neg_smul]
     using hs.symm
 
 /-- At q² = 1, the coefficient −q[1]_q/[1]_q is zero, leaving the pure tensor b₀₁. -/
 theorem clebschGordanVector_one_of_sq_eq_one (hq : q ^ 2 = 1) :
-    clebschGordanVector q 1 1 1 1 1 = nativeChannelBasis q (0, 1) := by
+    clebschGordanVector q 1 1 1 1 1 = ladderTensorSquareBasis q (0, 1) := by
   have h1 : quantumInteger q 1 = 0 :=
     (quantumInteger_eq_zero_iff (Fact.out : q ≠ 0) 1).mpr (by simpa using hq)
-  rw [clebschGordanVector_one_eq_nativeChannelBasis, h1]
+  rw [clebschGordanVector_one_eq_ladderTensorSquareBasis, h1]
   simp
 
 /-- The cup equals the CG vector exactly when q² ≠ 1. -/
-theorem nativeChannelCup_eq_clebschGordanVector_one_iff :
-    nativeChannelCup q = clebschGordanVector q 1 1 1 1 1 ↔ q ^ 2 ≠ 1 := by
+theorem ladderTensorSquareCup_eq_clebschGordanVector_one_iff :
+    ladderTensorSquareCup q = clebschGordanVector q 1 1 1 1 1 ↔ q ^ 2 ≠ 1 := by
   constructor
   · intro h hq
-    have hc := congrFun (congrArg ((nativeChannelBasis q).equivFun) h) (1, 0)
+    have hc := congrFun (congrArg ((ladderTensorSquareBasis q).equivFun) h) (1, 0)
     simp only [Basis.equivFun_apply] at hc
-    rw [nativeChannelBasis_repr_nativeChannelCup, clebschGordanVector_one_of_sq_eq_one q hq] at hc
+    rw [ladderTensorSquareBasis_repr_ladderTensorSquareCup,
+      clebschGordanVector_one_of_sq_eq_one q hq] at hc
     simp only [Basis.repr_self] at hc
     have hz : q = 0 := by
       simpa using hc
     exact (Fact.out : q ≠ 0) hz
-  · exact nativeChannelCup_eq_clebschGordanVector_one_of_sq_ne_one q
+  · exact ladderTensorSquareCup_eq_clebschGordanVector_one_of_sq_ne_one q
 
 end TauCeti.UqSl2

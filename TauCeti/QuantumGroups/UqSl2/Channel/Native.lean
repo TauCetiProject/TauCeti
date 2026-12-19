@@ -36,112 +36,113 @@ open Module BialgebraModule
 variable (q : ℂ) [Fact (q ≠ 0)]
 
 /-- The tensor square L₁⁺ ⊗ L₁⁺ of the positive highest-weight-one ladder module. -/
-abbrev NativeChannelTensor :=
+abbrev LadderTensorSquare :=
   Tensor ℂ (UqSl2 q) (LadderModule q 1 1) (LadderModule q 1 1)
 
 /-- The ℂ-basis of the tensor square given by pure tensors of the ladder basis vectors. -/
-def nativeChannelBasis : Basis (Fin 2 × Fin 2) ℂ (NativeChannelTensor q) :=
+def ladderTensorSquareBasis : Basis (Fin 2 × Fin 2) ℂ (LadderTensorSquare q) :=
   ((LadderModule.basis q 1 1).tensorProduct (LadderModule.basis q 1 1)).map
     (tensorEquiv ℂ (UqSl2 q) _ _).symm
 
 /-- Each tensor-basis vector is the pure tensor of the two ladder-basis vectors. -/
-theorem nativeChannelBasis_apply (i j : Fin 2) :
-    nativeChannelBasis q (i, j) =
+theorem ladderTensorSquareBasis_apply (i j : Fin 2) :
+    ladderTensorSquareBasis q (i, j) =
       tmul ℂ (UqSl2 q) (LadderModule.basis q 1 1 i) (LadderModule.basis q 1 1 j) := by
-  simp [nativeChannelBasis, Basis.tensorProduct_apply]
+  simp [ladderTensorSquareBasis, Basis.tensorProduct_apply]
 
 /-- The invariant vector v₀ ⊗ v₁ − q v₁ ⊗ v₀ of L₁⁺ ⊗ L₁⁺, the q-antisymmetric tensor. -/
-def nativeChannelCup : NativeChannelTensor q :=
-  nativeChannelBasis q (0, 1) - q • nativeChannelBasis q (1, 0)
+def ladderTensorSquareCup : LadderTensorSquare q :=
+  ladderTensorSquareBasis q (0, 1) - q • ladderTensorSquareBasis q (1, 0)
 
 /-- The contraction x ↦ x₀₁ − q x₁₀ in the tensor basis. -/
-def nativeChannelCap : NativeChannelTensor q →ₗ[ℂ] ℂ :=
+def ladderTensorSquareCap : LadderTensorSquare q →ₗ[ℂ] ℂ :=
   ((LinearMap.proj (0, 1) : (Fin 2 × Fin 2 → ℂ) →ₗ[ℂ] ℂ) -
     q • LinearMap.proj (1, 0)).comp
-    ((nativeChannelBasis q).equivFun).toLinearMap
+    ((ladderTensorSquareBasis q).equivFun).toLinearMap
 
 /-- The contraction is x₀₁ − q x₁₀ in tensor-basis coordinates. -/
-theorem nativeChannelCap_apply (x : NativeChannelTensor q) :
-    nativeChannelCap q x = (nativeChannelBasis q).equivFun x (0, 1) -
-      q * (nativeChannelBasis q).equivFun x (1, 0) := (rfl)
+theorem ladderTensorSquareCap_apply (x : LadderTensorSquare q) :
+    ladderTensorSquareCap q x = (ladderTensorSquareBasis q).equivFun x (0, 1) -
+      q * (ladderTensorSquareBasis q).equivFun x (1, 0) := (rfl)
 
 /-- The invariant tensor has coordinates 1 at (0, 1), −q at (1, 0), and zero elsewhere. -/
-@[simp] theorem nativeChannelBasis_repr_nativeChannelCup :
-    ⇑((nativeChannelBasis q).repr (nativeChannelCup q)) =
+@[simp] theorem ladderTensorSquareBasis_repr_ladderTensorSquareCup :
+    ⇑((ladderTensorSquareBasis q).repr (ladderTensorSquareCup q)) =
       fun p => !![0, 1; -q, 0] p.1 p.2 := by
   ext ⟨i, j⟩
   fin_cases i <;> fin_cases j <;>
-    simp [nativeChannelCup, Basis.repr_self]
+    simp [ladderTensorSquareCup, Basis.repr_self]
 
 /-- The contraction takes values 1 at b₀₁, −q at b₁₀, and zero on the other basis vectors. -/
-@[simp] theorem nativeChannelCap_basis (i j : Fin 2) :
-    nativeChannelCap q (nativeChannelBasis q (i, j)) = !![0, 1; -q, 0] i j := by
+@[simp] theorem ladderTensorSquareCap_ladderTensorSquareBasis (i j : Fin 2) :
+    ladderTensorSquareCap q (ladderTensorSquareBasis q (i, j)) = !![0, 1; -q, 0] i j := by
   fin_cases i <;> fin_cases j <;>
-    simp only [nativeChannelCap_apply,
+    simp only [ladderTensorSquareCap_apply,
       Basis.equivFun_self, Fin.isValue] <;> norm_num
 
 /-- The cap evaluated on the cup is q² + 1. -/
-@[simp] theorem nativeChannelCap_cup :
-    nativeChannelCap q (nativeChannelCup q) = q ^ 2 + 1 := by
-  simp only [nativeChannelCap_apply, Basis.equivFun_apply, nativeChannelBasis_repr_nativeChannelCup,
+@[simp] theorem ladderTensorSquareCap_ladderTensorSquareCup :
+    ladderTensorSquareCap q (ladderTensorSquareCup q) = q ^ 2 + 1 := by
+  simp only [ladderTensorSquareCap_apply, Basis.equivFun_apply,
+    ladderTensorSquareBasis_repr_ladderTensorSquareCup,
     Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
 
 /-- The four generators act on the tensor basis through the coproduct. -/
-private theorem generator_smul_nativeChannelBasis (g : Generator) (i j : Fin 2) :
-    generator q g • nativeChannelBasis q (i, j) =
+private theorem generator_smul_ladderTensorSquareBasis (g : Generator) (i j : Fin 2) :
+    generator q g • ladderTensorSquareBasis q (i, j) =
       match g with
-      | .e => (if i = 1 then quantumInteger q 1 • nativeChannelBasis q (0, j) else 0) +
+      | .e => (if i = 1 then quantumInteger q 1 • ladderTensorSquareBasis q (0, j) else 0) +
           (if j = 1 then
             ((if i = 0 then q else q⁻¹) * quantumInteger q 1) •
-              nativeChannelBasis q (i, 0) else 0)
+              ladderTensorSquareBasis q (i, 0) else 0)
       | .f => (if i = 0 then
             (quantumInteger q 1 * (if j = 0 then q⁻¹ else q)) •
-              nativeChannelBasis q (1, j) else 0) +
-          (if j = 0 then quantumInteger q 1 • nativeChannelBasis q (i, 1) else 0)
+              ladderTensorSquareBasis q (1, j) else 0) +
+          (if j = 0 then quantumInteger q 1 • ladderTensorSquareBasis q (i, 1) else 0)
       | .k => ((if i = 0 then q else q⁻¹) * (if j = 0 then q else q⁻¹)) •
-          nativeChannelBasis q (i, j)
+          ladderTensorSquareBasis q (i, j)
       | .kInv => ((if i = 0 then q⁻¹ else q) * (if j = 0 then q⁻¹ else q)) •
-          nativeChannelBasis q (i, j) := by
+          ladderTensorSquareBasis q (i, j) := by
   cases g <;> fin_cases i <;> fin_cases j <;>
-    simp [nativeChannelBasis_apply, e_smul_tmul, f_smul_tmul,
+    simp [ladderTensorSquareBasis_apply, e_smul_tmul, f_smul_tmul,
       k_smul_tmul, kInv_smul_tmul, LadderModule.e_smul_basis,
       LadderModule.f_smul_basis, LadderModule.k_smul_basis, LadderModule.kInv_smul_basis,
       LadderModule.vec_zero, LadderModule.vec_one, ← smul_tmul', smul_smul, mul_comm]
 
 /-- Every quantum-group element acts on the invariant tensor through its counit. -/
-theorem smul_nativeChannelCup (x : UqSl2 q) :
-    x • nativeChannelCup q = counit q x • nativeChannelCup q := by
+theorem smul_ladderTensorSquareCup (x : UqSl2 q) :
+    x • ladderTensorSquareCup q = counit q x • ladderTensorSquareCup q := by
   induction x using UqSl2.induction with
   | algebraMap c => simp [algebraMap_smul]
   | generator g =>
-    rw [nativeChannelCup, smul_sub, smul_comm (generator q g),
-      generator_smul_nativeChannelBasis, generator_smul_nativeChannelBasis]
+    rw [ladderTensorSquareCup, smul_sub, smul_comm (generator q g),
+      generator_smul_ladderTensorSquareBasis, generator_smul_ladderTensorSquareBasis]
     cases g <;> simp [smul_smul, mul_comm, (Fact.out : q ≠ 0)]
   | add x y hx hy => simp [add_smul, hx, hy]
   | mul x y hx hy =>
-    rw [mul_smul, hy, smul_comm x (counit q y) (nativeChannelCup q),
+    rw [mul_smul, hy, smul_comm x (counit q y) (ladderTensorSquareCup q),
       hx, smul_smul, map_mul, mul_comm]
 
-private theorem nativeChannelCap_generator (g : Generator) :
-    (nativeChannelCap q).comp (Algebra.lsmul ℂ ℂ (NativeChannelTensor q) (generator q g)) =
-      counit q (generator q g) • nativeChannelCap q := by
-  apply (nativeChannelBasis q).ext
+private theorem ladderTensorSquareCap_generator (g : Generator) :
+    (ladderTensorSquareCap q).comp (Algebra.lsmul ℂ ℂ (LadderTensorSquare q) (generator q g)) =
+      counit q (generator q g) • ladderTensorSquareCap q := by
+  apply (ladderTensorSquareBasis q).ext
   rintro ⟨i, j⟩
   simp only [LinearMap.comp_apply, Algebra.lsmul_coe, LinearMap.smul_apply]
-  rw [generator_smul_nativeChannelBasis]
+  rw [generator_smul_ladderTensorSquareBasis]
   cases g <;> fin_cases i <;> fin_cases j <;>
     simp [
       smul_eq_mul, mul_comm, mul_left_comm, (Fact.out : q ≠ 0)]
 
 /-- The contraction intertwines every quantum-group element with its counit. -/
-@[simp] theorem nativeChannelCap_smul (x : UqSl2 q)
-    (v : NativeChannelTensor q) :
-    nativeChannelCap q (x • v) = counit q x * nativeChannelCap q v := by
+@[simp] theorem ladderTensorSquareCap_smul (x : UqSl2 q)
+    (v : LadderTensorSquare q) :
+    ladderTensorSquareCap q (x • v) = counit q x * ladderTensorSquareCap q v := by
   induction x using UqSl2.induction generalizing v with
   | algebraMap c => simp [algebraMap_smul]
   | generator g =>
-    exact LinearMap.congr_fun (nativeChannelCap_generator q g) v
+    exact LinearMap.congr_fun (ladderTensorSquareCap_generator q g) v
   | add x y hx hy => simp [add_smul, hx, hy, add_mul]
   | mul x y hx hy => simp [mul_smul, hx, hy, mul_assoc]
 
