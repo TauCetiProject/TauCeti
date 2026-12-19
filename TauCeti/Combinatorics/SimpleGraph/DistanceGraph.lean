@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import TauCeti.Combinatorics.SimpleGraph.Diam
-public import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # Distance graphs and antipodal graphs
