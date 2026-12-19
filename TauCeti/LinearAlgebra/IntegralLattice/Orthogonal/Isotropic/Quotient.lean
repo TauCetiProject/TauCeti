@@ -275,6 +275,7 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
   dsimp only [perpIsotropicQuotientEquiv]
   -- Unfold Function.Bijective to match the pair of injectivity and surjectivity proofs.
   erw [LinearEquiv.ofBijective_apply, LinearMap.comp_apply, Submodule.inclusion_apply]
+  exact le_rfl
 
 /-- In a nondegenerate lattice, an isotropic vector `δ` and a partner `e` with `δ · e = 1`
 give an isometry from the rationalized restriction of `⟨δ, e⟩^⊥` onto `L.isotropicQuotient δ`. -/
