@@ -255,6 +255,31 @@ theorem _root_.LieSubmodule.coe_mem_kacMoodyWeightSpace_iff
     (m : M) ∈ weightSpace R M μ ↔ m ∈ weightSpace R P μ :=
   P.incl.apply_mem_kacMoodyWeightSpace_iff Subtype.val_injective
 
+/-- Mapping a submodule's weight space into the ambient module gives its intersection with
+the ambient weight space. -/
+theorem _root_.LieSubmodule.map_kacMoodyWeightSpace
+    (N : LieSubmodule K (PresentedLieAlgebra R) M) (μ : Module.Dual K H) :
+    (weightSpace R N μ).map N.toSubmodule.subtype =
+      N.toSubmodule ⊓ weightSpace R M μ := by
+  ext m
+  simp only [Submodule.mem_map, Submodule.mem_inf]
+  constructor
+  · rintro ⟨n, hn, rfl⟩
+    exact ⟨n.property, (N.coe_mem_kacMoodyWeightSpace_iff).2 hn⟩
+  · rintro ⟨hn, hm⟩
+    exact ⟨⟨m, hn⟩, (N.coe_mem_kacMoodyWeightSpace_iff).1 hm, rfl⟩
+
+/-- A Lie submodule of a module spanned by its weight spaces is spanned by its weight spaces. -/
+theorem _root_.LieSubmodule.iSup_kacMoodyWeightSpace_eq_top
+    (N : LieSubmodule K (PresentedLieAlgebra R) M)
+    (hM : (⨆ μ, weightSpace R M μ) = ⊤) :
+    (⨆ μ, weightSpace R N μ) = ⊤ := by
+  apply Submodule.map_injective_of_injective N.toSubmodule.injective_subtype
+  rw [Submodule.map_iSup]
+  simp_rw [N.map_kacMoodyWeightSpace]
+  rw [← N.inf_iSup_kacMoodyWeightSpace, hM, inf_top_eq,
+    Submodule.map_top, Submodule.range_subtype]
+
 /-! ## Lowering words -/
 
 variable (R) in

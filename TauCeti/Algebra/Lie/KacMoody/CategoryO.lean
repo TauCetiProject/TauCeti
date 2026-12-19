@@ -62,22 +62,7 @@ namespace IsCategoryO
 /-- Submodules of an object of `O` belong to `O`. -/
 theorem lieSubmodule (hM : IsCategoryO R M) (N : LieSubmodule K (PresentedLieAlgebra R) M) :
     IsCategoryO R N := by
-  have htrace (μ : Module.Dual K H) :
-      (weightSpace R N μ).map N.toSubmodule.subtype =
-        N.toSubmodule ⊓ weightSpace R M μ := by
-    ext m
-    simp only [Submodule.mem_map, Submodule.mem_inf]
-    constructor
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨n.property, (N.coe_mem_kacMoodyWeightSpace_iff).2 hn⟩
-    · rintro ⟨hn, hm⟩
-      exact ⟨⟨m, hn⟩, (N.coe_mem_kacMoodyWeightSpace_iff).1 hm, rfl⟩
-  refine ⟨?_, ?_, ?_⟩
-  · apply Submodule.map_injective_of_injective N.toSubmodule.injective_subtype
-    rw [Submodule.map_iSup]
-    simp_rw [htrace]
-    rw [← N.inf_iSup_kacMoodyWeightSpace, hM.iSup_weightSpace_eq_top, inf_top_eq,
-      Submodule.map_top, Submodule.range_subtype]
+  refine ⟨N.iSup_kacMoodyWeightSpace_eq_top hM.iSup_weightSpace_eq_top, ?_, ?_⟩
   · intro μ
     let f : weightSpace R N μ →ₗ[K] weightSpace R M μ :=
       (N.toSubmodule.subtype.comp (weightSpace R N μ).subtype).codRestrict _
@@ -90,7 +75,7 @@ theorem lieSubmodule (hM : IsCategoryO R M) (N : LieSubmodule K (PresentedLieAlg
     intro hbot
     apply hμ
     apply Submodule.map_injective_of_injective N.toSubmodule.injective_subtype
-    simp [htrace, hbot]
+    simp [N.map_kacMoodyWeightSpace, hbot]
 
 end IsCategoryO
 
@@ -131,17 +116,8 @@ theorem isIntegrableO_iff : IsIntegrableO R M ↔ IsCategoryO R M ∧ IsIntegrab
 
 /-- Submodules of integrable objects of `O` remain integrable objects of `O`. -/
 theorem IsIntegrableO.lieSubmodule (hM : IsIntegrableO R M)
-    (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrableO R N := by
-  have hO := hM.toIsCategoryO.lieSubmodule N
-  refine ⟨hO, ?_⟩
-  rw [isIntegrable_iff]
-  refine ⟨hO.iSup_weightSpace_eq_top, ?_, ?_⟩
-  · intro i m
-    obtain ⟨n, hn⟩ := (isIntegrable_iff.mp hM.isIntegrable).2.1 i (m : M)
-    exact ⟨n, Subtype.ext (by rw [LieSubmodule.coe_toEnd_pow]; exact hn)⟩
-  · intro i m
-    obtain ⟨n, hn⟩ := (isIntegrable_iff.mp hM.isIntegrable).2.2 i (m : M)
-    exact ⟨n, Subtype.ext (by rw [LieSubmodule.coe_toEnd_pow]; exact hn)⟩
+    (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrableO R N :=
+  ⟨hM.toIsCategoryO.lieSubmodule N, hM.isIntegrable.lieSubmodule N⟩
 
 /-- For a generalized Cartan matrix, `L(λ)` belongs to integrable `O` exactly when
 `λ` takes nonnegative integral values on every simple coroot. -/
