@@ -9,9 +9,8 @@ public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Analysis.Convex.Function
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.MellinInversion
-import TauCeti.Analysis.Complex.VerticalStrip.Line.Integral
 import TauCeti.Analysis.CompletelyMonotone.Power
+import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.PowerLog
 
@@ -55,8 +54,6 @@ a product of two nonnegative, convex, nonincreasing functions when `a ≥ 0` and
 * `TauCeti.convexOn_logPowerKernel`: the kernel is convex on `(0, ∞)` for `a ≥ 0` and `m ≥ 2`.
 * `TauCeti.continuousOn_logPowerKernel`: the kernel is continuous on `(0, ∞)` for `m ≥ 2`.
 * `TauCeti.hasMellin_logPowerKernel`: the Mellin transform is `(s - a)^{-m}` for `Re s > a`.
-* `Complex.verticalIntegrable_inv_sub_pow`: `(s - c)^{-m}` is integrable on the vertical line
-  `Re s = σ` for `m ≥ 2` and `σ ≠ Re c`.
 * `TauCeti.mellinInv_inv_sub_pow`: Mellin inversion, `I_{a,m}` is the inverse Mellin transform of
   `(s - a)^{-m}` on every line `Re s = σ > a`, at every `x > 0`, for `m ≥ 2`.
 
@@ -71,26 +68,6 @@ public section
 noncomputable section
 
 open Complex Set MeasureTheory
-
-namespace Complex
-
-/-- For `m ≥ 2` and `σ ≠ Re c`, the function `s ↦ (s - c)^{-m}` is integrable on the vertical
-line `Re s = σ`. -/
-theorem verticalIntegrable_inv_sub_pow {c : ℂ} {m : ℕ} (hm : 2 ≤ m) {σ : ℝ} (hσ : σ ≠ c.re) :
-    VerticalIntegrable (fun s : ℂ ↦ ((s - c) ^ m)⁻¹) σ := by
-  have hσ' : σ - c.re ≠ 0 := sub_ne_zero.mpr hσ
-  have hshift (y : ℝ) : (σ : ℂ) + y * I - c = ((σ - c.re : ℝ) : ℂ) + ((y - c.im : ℝ) : ℂ) * I := by
-    apply Complex.ext <;> simp
-  have hne (y : ℝ) : (σ : ℂ) + y * I - c ≠ 0 := fun h ↦ hσ' (by simpa using congrArg re h)
-  have hint := (integrable_norm_add_mul_I_rpow_neg (a := (m : ℝ)) (by exact_mod_cast hm)
-    hσ').comp_sub_right c.im
-  refine hint.mono' ?_ (.of_forall fun y ↦ ?_)
-  · exact ((by fun_prop : Continuous fun y : ℝ ↦ ((σ : ℂ) + y * I - c) ^ m).inv₀
-      fun y ↦ pow_ne_zero _ (hne y)).aestronglyMeasurable
-  · dsimp only
-    rw [hshift, norm_inv, norm_pow, Real.rpow_neg (norm_nonneg _), Real.rpow_natCast]
-
-end Complex
 
 namespace TauCeti
 
