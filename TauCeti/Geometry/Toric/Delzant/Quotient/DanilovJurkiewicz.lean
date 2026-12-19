@@ -157,6 +157,7 @@ def facetRingCohomologyMap (m : ℕ) :
 
 /-- The component of degree `m` of the facet ring map is the summand `H^{2m}(M_Δ; ℤ)` of the image
 of a class of degree `m`. -/
+@[simp]
 theorem facetRingCohomologyMap_apply {m : ℕ} (a : facetRingHomogeneousSubmodule i u c ℤ m) :
     hΔ.facetRingCohomologyMap hi m a = hΔ.facetRingAlgHom hi a m :=
   (rfl)
@@ -330,11 +331,14 @@ private theorem exists_comp_facetRingCohomologyMap_eq_facetRingPairing
       ψ ∘ₗ hΔ.facetRingCohomologyMap hi m = hΔ.facetRingPairing ℤ hi hmm := by
   have := hΔ.free_singularCohomology hi (2 * finrank ℤ N)
   -- The coordinate of `H^{2n}(M_Δ; ℤ)` along its generator `φ(pt)`.
-  let e : ℤ ≃ₗ[ℤ] ((TopCat.of (DelzantQuotient i u c)).singularCohomology
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * finrank ℤ N) : Type) :=
-    LinearEquiv.ofBijective (LinearMap.toSpanSingleton ℤ _ _)
-      ⟨smul_left_injective ℤ (hΔ.ne_zero_of_span_eq_top hi hg), by
-        rw [← LinearMap.range_eq_top, LinearMap.range_toSpanSingleton, hg]⟩
+  have he : Function.Bijective (LinearMap.toSpanSingleton ℤ ((TopCat.of
+      (DelzantQuotient i u c)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ))
+      (2 * finrank ℤ N) : Type) (hΔ.facetRingCohomologyMap hi (finrank ℤ N)
+        ⟨hΔ.pointClass ℤ hi, hΔ.pointClass_mem_facetRingHomogeneousSubmodule ℤ hi⟩)) :=
+    ⟨by simpa only [← LinearMap.toSpanSingleton_apply] using
+        smul_left_injective ℤ (hΔ.ne_zero_of_span_eq_top hi hg), by
+      rw [← LinearMap.range_eq_top, LinearMap.range_toSpanSingleton, hg]⟩
+  let e := LinearEquiv.ofBijective _ he
   -- The pairing is assembled from additive maps, which are `ℤ`-linear for the module structures
   -- of the summands.
   refine ⟨intLinearMapAddEquivAddMonoidHom.symm <|
@@ -354,6 +358,8 @@ private theorem exists_comp_facetRingCohomologyMap_eq_facetRingPairing
     LinearEquiv.coe_toLinearMap]
   rw [← hΔ.facetRingAlgHom_apply_coe hi a, hΔ.facetRingAlgHom_mul hi hmm a b,
     ← DirectSum.lof_eq_of ℤ, DirectSum.component.lof_self, LinearEquiv.symm_apply_eq]
+  unfold e
+  rw [LinearEquiv.ofBijective_apply, LinearMap.toSpanSingleton_apply]
   -- The pairing gives an integer multiple; read it in the module structure of the summand.
   exact (int_smul_eq_zsmul _ _ _).symm
 
@@ -389,8 +395,12 @@ private theorem surjective_facetRingCohomologyMap
   have hinj : Function.Injective (E.symm.toLinearMap ∘ₗ ψ) :=
     OrzechProperty.injective_of_surjective_of_injective
       (LinearEquiv.ofFinrankEq _ _ hrank).toLinearMap _ (LinearEquiv.injective _)
-      fun a ↦ ⟨hΔ.facetRingCohomologyMap hi m a, E.symm_apply_apply a⟩
-  exact fun h ↦ ⟨E.symm (ψ h), hinj (congrArg E.symm (E.apply_symm_apply (ψ h)))⟩
+      fun a ↦ ⟨hΔ.facetRingCohomologyMap hi m a, by
+        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply ψ,
+          LinearEquiv.ofBijective_symm_apply_apply]⟩
+  refine fun h ↦ ⟨E.symm (ψ h), hinj ?_⟩
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ← LinearMap.comp_apply ψ, LinearEquiv.apply_ofBijective_symm_apply]
 
 end PointClass
 
