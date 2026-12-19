@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Matrix.Normed
 /-!
 # Row-sum norm bounds for matrix realification
 
-`Matrix.norm_le_norm_realify` and `Matrix.norm_realify_le_sqrt_two_mul` compare the induced
-row-sum infinity norms of a complex matrix and its real block representation, with at most a
-factor of `Real.sqrt 2` loss.
+`Matrix.linfty_opNorm_le_linfty_opNorm_realify` and
+`Matrix.linfty_opNorm_realify_le_sqrt_two_mul` compare the induced row-sum infinity norms of a
+complex matrix and its real block representation, with at most a factor of `Real.sqrt 2` loss.
 -/
 
 public section
@@ -104,13 +104,13 @@ private theorem norm_comparison_realify
     exact_mod_cast upperNN
 
 /-- The induced row-sum infinity norm does not decrease under block realification. -/
-theorem norm_le_norm_realify
+theorem linfty_opNorm_le_linfty_opNorm_realify
     {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) :
     ‖A‖ ≤ ‖A.realify‖ :=
   (norm_comparison_realify A).1
 
 /-- Block realification increases the induced row-sum infinity norm by at most `Real.sqrt 2`. -/
-theorem norm_realify_le_sqrt_two_mul
+theorem linfty_opNorm_realify_le_sqrt_two_mul
     {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) :
     ‖A.realify‖ ≤ Real.sqrt 2 * ‖A‖ :=
   (norm_comparison_realify A).2
