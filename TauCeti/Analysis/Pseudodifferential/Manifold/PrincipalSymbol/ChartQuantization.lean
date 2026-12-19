@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
-import Mathlib.Order.Filter.AtTopBot.Field
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
 
 /-!
 # The principal symbol of a sum of chart quantizations
@@ -37,9 +36,6 @@ section (`TauCeti.classicalPrincipalSymbol_sum_chartQuantization_eq`).
 
 ## Main results
 
-* `TauCeti.exists_pos_forall_lt_norm_toDual_symm_comp_inverse_mvfderiv_smul`: a nonzero covector,
-  scaled by a large `t > 0`, has frequencies of norm greater than `R` in finitely many given
-  charts, on any manifold modelled on a real Hilbert space.
 * `TauCeti.classicalPrincipalSymbol_sum_chartQuantization_of_forall_eq`: the principal symbol of
   `∑ᵢ Op_{eᵢ}(cᵢ)` at one covector.
 * `TauCeti.classicalPrincipalSymbol_sum_chartQuantization_eq`: the principal symbol of
@@ -61,28 +57,6 @@ open Filter
 open scoped ContDiff Distributions Manifold
 
 namespace TauCeti
-
-/-- **Scaling a covector makes its chart frequencies large.** For finitely many charts `eᵢ` of the
-`C¹` maximal atlas of a manifold modelled on a real Hilbert space `E`, a nonzero covector
-`ξ ∈ T*ₓM` and a real `R`, there is `t > 0` such that in every chart `eᵢ` whose source contains
-`x`, the frequency dual to `(t ξ) ∘ (deᵢ)ₓ⁻¹` has norm greater than `R`. -/
-theorem exists_pos_forall_lt_norm_toDual_symm_comp_inverse_mvfderiv_smul {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {M : Type*}
-    [TopologicalSpace M] [ChartedSpace E M] {ι : Type*} [Finite ι]
-    {e : ι → OpenPartialHomeomorph M E} (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
-    {x : M} {ξ : TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) (R : ℝ) :
-    ∃ t : ℝ, 0 < t ∧ ∀ i, x ∈ (e i).source →
-      R < ‖(InnerProductSpace.toDual ℝ E).symm
-        ((t • ξ).comp (mvfderiv 𝓘(ℝ, E) (e i) x).inverse)‖ := by
-  -- The frequency of `t ξ` is `t` times the nonzero frequency of `ξ`, so its norm tends to `∞`.
-  refine ((eventually_gt_atTop 0).and (eventually_all.2 fun i ↦ ?_)).exists
-  by_cases hx : x ∈ (e i).source
-  · have hη := norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero (he i) hx hξ)
-    filter_upwards [eventually_gt_atTop 0,
-      (tendsto_id.atTop_mul_const hη).eventually_gt_atTop R] with t ht htR _
-    rwa [ContinuousLinearMap.smul_comp, LinearIsometryEquiv.map_smul, norm_smul,
-      Real.norm_of_nonneg ht.le]
-  · exact Eventually.of_forall fun _ h ↦ absurd h hx
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {m : ℝ} {ι : Type*} [Fintype ι]

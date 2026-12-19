@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQ
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.ChartQuantization
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
 
 /-!
 # The principal symbol of a chart quantization between bundles
@@ -58,11 +58,12 @@ Consequences:
 * if the cutoffs `φᵢ` of a finite sum `∑ᵢ Op_{eᵢ}(cᵢ)`, localized by `θᵢ` and `φᵢ`, add up to `1`
   on `M`, and its chart principal symbols, weighted by `θᵢ`, read a positively homogeneous
   `Hom(E, F)`-valued function `s` of degree `m` at large frequencies wherever `φᵢ` does not
-  vanish, then the sum has principal symbol `s`
+  vanish, then the sum has principal symbol `s` off the zero section
   (`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq`, with the pointwise
   form `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_of_forall_eq`). This
-  is the bundle form of `TauCeti.classicalPrincipalSymbol_sum_chartQuantization_eq`, and computes
-  the principal symbols of Seeley's chart descriptions `∑ᵢ θᵢ Op(cᵢ) φᵢ` of elliptic powers.
+  is the bundle form of `TauCeti.classicalPrincipalSymbol_sum_chartQuantization_eq`, and applies to
+  Seeley's chart descriptions `∑ᵢ θᵢ Op(cᵢ) φᵢ` once the chart principal symbols are known at large
+  frequencies.
 
 ## Main results
 

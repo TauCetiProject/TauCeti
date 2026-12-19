@@ -30,9 +30,10 @@ and identifies the Sobolev chart quantization `Op_χ(c)` on smooth sections with
 * `TauCeti.apply_eq_neg_of_sectionPrincipalSymbol_eq_smul`: at a nonzero covector `ξ ∈ T*ₓM` at
   which the geometric principal symbol of `P` is `r • id`, Seeley's chart scalar is
   `qᵢ(eᵢ x, η) = -r` at the frequency `η` dual to `ξ ∘ (deᵢ)⁻¹`.
-* `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization`: if the classical matrix
-  symbols `cᵢ` of order `m` have principal symbols `ψᵢ qᵢ ^ a • id`, with `ψᵢ = 1` near the support
-  of the partition of unity `φᵢ`, then `∑ᵢ θᵢ Op(cᵢ) φᵢ` has principal symbol `(-r) ^ a • id`.
+* `TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`: if the
+  classical matrix symbols `cᵢ` of order `m` have principal symbols `ψᵢ qᵢ ^ a • id`, with `ψᵢ = 1`
+  near the support of the partition of unity `φᵢ`, then `∑ᵢ θᵢ Op(cᵢ) φᵢ` has principal symbol
+  `(-r) ^ a • id`.
 * `TauCeti.sectionChartSobolevToLpSection_sectionChartSobolevQuantization_smooth`: read in `L²`,
   the Sobolev chart quantization `Op_χ(c)` of a smooth section `u` is the class of
   `∑ᵢ θᵢ Op(cᵢ) φᵢ u`.
@@ -207,7 +208,7 @@ Seeley's chart scalar of `P` as in `TauCeti.apply_eq_neg_of_sectionPrincipalSymb
 at a nonzero covector `ξ ∈ T*ₓM` at which the geometric principal symbol of `P` is `r • id`, the
 chart quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` on the sections of `ℂ ⊗ V` has principal symbol
 `(-r) ^ a • id`. -/
-theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization
+theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul
     {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
     (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
