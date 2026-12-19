@@ -54,7 +54,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   right factor.
 * `LinearMap.sum_tensorComponent_tmul`: reconstruct a tensor from a dual family.
 * `LinearMap.tensorComponent_eq_liftBaseChange`: contraction as scalar-linear extension.
-* `LinearMap.tensorComponent_map`: naturality of contraction under `TensorProduct.map`.
+* `LinearMap.tensorComponent_map`, `LinearMap.tensorComponent_rTensor` and
+  `LinearMap.tensorComponent_lTensor`: naturality of contraction under `TensorProduct.map`.
 * `LinearMap.tensorComponent_assoc_symm`: contraction commutes with reassociation.
 * `LinearMap.comp_tensorComponent`: contraction commutes with a functional on the left.
 * `LinearMap.tensorComponent_comp_tensorComponent`: successive contractions combine after
@@ -316,6 +317,14 @@ theorem tensorComponent_rTensor {M' : Type x} [AddCommMonoid M'] [Module R M']
     (phi : N →ₗ[R] R) (f : M →ₗ[R] M') (t : M ⊗[R] N) :
     tensorComponent phi (f.rTensor N t) = f (tensorComponent phi t) := by
   simp [rTensor_def]
+
+/-- Taking a right tensor component after a map on the right factor is taking the component
+against the pulled-back functional. -/
+@[simp]
+theorem tensorComponent_lTensor {N' : Type y} [AddCommMonoid N'] [Module R N']
+    (phi : N' →ₗ[R] R) (g : N →ₗ[R] N') (t : M ⊗[R] N) :
+    tensorComponent phi (g.lTensor M t) = tensorComponent (phi ∘ₗ g) t := by
+  simp [lTensor_def]
 
 section
 
