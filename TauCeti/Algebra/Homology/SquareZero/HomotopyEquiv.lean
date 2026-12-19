@@ -182,7 +182,7 @@ variable (f : M ≃ₗ[R] N) (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearM
 include hf in
 /-- An isomorphism of complexes, a linear equivalence `f` with `f ∘ d = e ∘ f`, is a chain
 homotopy equivalence, with inverse `f.symm` and zero homotopies. -/
-def ofLinearEquiv : LinearHomotopyEquiv d e where
+@[expose] def ofLinearEquiv : LinearHomotopyEquiv d e where
   hom := f.toLinearMap
   inv := f.symm.toLinearMap
   homotopyHomInvId := 0
@@ -336,6 +336,14 @@ namespace LinearHomotopyEquiv
 variable {d : Module.End R M} {e : Module.End R N} (E : LinearHomotopyEquiv d e)
   (Q : Type*) [AddCommGroup Q] [Module R Q]
 
+/-- Tensoring with `Q` preserves a chain homotopy `g ∘ f - 1 = d ∘ h + h ∘ d`. -/
+private theorem rTensor_homotopy_comm {f : M →ₗ[R] N} {g : N →ₗ[R] M} {h : Module.End R M}
+    (hfg : g ∘ₗ f - LinearMap.id = d ∘ₗ h + h ∘ₗ d) :
+    g.rTensor Q ∘ₗ f.rTensor Q - LinearMap.id =
+      d.rTensor Q ∘ₗ h.rTensor Q + h.rTensor Q ∘ₗ d.rTensor Q := by
+  rw [← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp,
+    ← LinearMap.rTensor_add, ← hfg, LinearMap.rTensor_sub, LinearMap.rTensor_id]
+
 /-- Tensoring a chain homotopy equivalence on the right with a module `Q`: the chain maps and the
 homotopies of `E`, tensored with the identity of `Q`, form a chain homotopy equivalence from
 `(M ⊗ Q, d ⊗ 1)` to `(N ⊗ Q, e ⊗ 1)`. -/
@@ -346,14 +354,8 @@ noncomputable def rTensor : LinearHomotopyEquiv (d.rTensor Q) (e.rTensor Q) wher
   homotopyInvHomId := E.homotopyInvHomId.rTensor Q
   hom_comm := by rw [← LinearMap.rTensor_comp, E.hom_comm, LinearMap.rTensor_comp]
   inv_comm := by rw [← LinearMap.rTensor_comp, E.inv_comm, LinearMap.rTensor_comp]
-  homotopyHomInvId_comm := by
-    rw [← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp,
-      ← LinearMap.rTensor_add, ← E.homotopyHomInvId_comm, LinearMap.rTensor_sub,
-      LinearMap.rTensor_id]
-  homotopyInvHomId_comm := by
-    rw [← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp, ← LinearMap.rTensor_comp,
-      ← LinearMap.rTensor_add, ← E.homotopyInvHomId_comm, LinearMap.rTensor_sub,
-      LinearMap.rTensor_id]
+  homotopyHomInvId_comm := rTensor_homotopy_comm Q E.homotopyHomInvId_comm
+  homotopyInvHomId_comm := rTensor_homotopy_comm Q E.homotopyInvHomId_comm
 
 @[simp]
 theorem rTensor_hom : (E.rTensor Q).hom = E.hom.rTensor Q :=
