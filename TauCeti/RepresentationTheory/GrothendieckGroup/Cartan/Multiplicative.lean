@@ -207,15 +207,15 @@ private theorem prodTwoZpow_of_finite
 open Classical in
 /-- `prodTwoZpow` is multiplicative in short exact sequences of finite modules. -/
 private theorem multiplicativeInClass_prodTwoZpow
-    {A : Type u} [Ring A] [IsArtinianRing A] {a : A} {ℓ : ℕ}
+    {A : Type u} [Ring A] {a : A} {ℓ : ℕ}
     {I : Type v} [Fintype I] (S : I → FGModuleCat.{u} A) (v : I → ℤ) :
     MultiplicativeInClass a ℓ (prodTwoZpow S v) := by
   intro T hT _ _ _
   have : Finite T.X₁ := Finite.of_injective T.f.hom hT.moduleCat_injective_f
   have : Finite T.X₃ := Finite.of_surjective T.g.hom hT.moduleCat_surjective_g
-  have : Module.Finite A T.X₁ := Module.Finite.of_finite
-  have : Module.Finite A T.X₂ := Module.Finite.of_finite
-  have : Module.Finite A T.X₃ := Module.Finite.of_finite
+  have : IsArtinian A T.X₁ := isArtinian_of_finite
+  have : IsArtinian A T.X₂ := isArtinian_of_finite
+  have : IsArtinian A T.X₃ := isArtinian_of_finite
   rw [prodTwoZpow_of_finite, prodTwoZpow_of_finite, prodTwoZpow_of_finite]
   exact prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact
     (fun i ↦ (2 : ℚ≥0) ^ v i) (fun i ↦ (S i : Type u)) hT
@@ -306,8 +306,7 @@ private theorem det_cartanZBlock_ne_zero_of_forall_multiplicative_eq_one
     exact prodTwoZpow_eq_one_of_projective ha P S hind hPnoniso hPexhaustive hSnoniso
       hSexhaustive π hπ hv_ker Q
   -- Evaluate `φ` at a simple module `S i₀` with `v i₀ ≠ 0` to get `2 ^ (v i₀) = 1`.
-  obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Iz, v i₀ ≠ 0 := by
-    by_contra h; push Not at h; exact hv_ne (funext h)
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv_ne
   have := (ModuleCat.isFG_iff (S i₀.val).obj).mp (S i₀.val).property
   have hzS := eq_zero_of_smul_eq_self_of_injective_smulLeft_sub_one
     ((isIrrZ_iff_bijective_smulLeft_sub_one ha).mp i₀.property).1

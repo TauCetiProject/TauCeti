@@ -243,9 +243,11 @@ generated projective `R`-module `Q` and simple module `S i`, the multiplicity `[
 combination of the `i`-th row of the Cartan matrix weighted by the `K₀`-coordinates of `[Q]` in the
 indecomposable projective basis. -/
 theorem jordanHolderMultiplicity_projective_eq_sum_cartanMatrix
-    (Q : (finiteProjectiveModules R).FullSubcategory)
-    [IsNoetherian R Q.obj] [IsArtinian R Q.obj] (i : I) :
-    (jordanHolderMultiplicity R Q.obj (S i) : ℤ) =
+    (Q : (finiteProjectiveModules R).FullSubcategory) (i : I) :
+    (jordanHolderMultiplicity R
+      (⟨Q.obj, (ModuleCat.isFG_iff Q.obj).mpr
+        (finiteProjectiveModules_iff.mp Q.property).1⟩ : FGModuleCat.{u} R)
+      (S i) : ℤ) =
       ∑ j : I,
         (indecomposableProjectiveClassBasis P hind hPnoniso hPexhaustive).repr (ExactK0.of Q) j *
           cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j := by
@@ -256,7 +258,10 @@ theorem jordanHolderMultiplicity_projective_eq_sum_cartanMatrix
     (ExactK0.of Q)) i
   rw [← cartanMatrix_eq_toMatrix, Matrix.mulVec, dotProduct] at h
   have hr : bS.repr ((cartanMap R).toIntLinearMap (ExactK0.of Q)) i =
-      (jordanHolderMultiplicity R Q.obj (S i) : ℤ) := by
+      (jordanHolderMultiplicity R
+        (⟨Q.obj, (ModuleCat.isFG_iff Q.obj).mpr
+          (finiteProjectiveModules_iff.mp Q.property).1⟩ : FGModuleCat.{u} R)
+        (S i) : ℤ) := by
     rw [AddMonoidHom.coe_toIntLinearMap, cartanMap_of, simpleClassBasis_repr_apply,
       jordanHolderCoordinate_of]
   rw [hr] at h

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.TotalQuotient
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Multiplicative
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Induction
 public import TauCeti.RepresentationTheory.Induction.Artin.Spanning
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # Nonsingularity of the Cartan matrix of a finite group algebra
@@ -95,12 +96,8 @@ range of `TauCeti.cartanMap k[G]`. -/
 theorem indCyclicCoprimeK0_le_range_cartanMap (p : ℕ) [CharP k p] :
     indCyclicCoprimeK0 k G p ≤ (cartanMap k[G]).range := by
   refine (indClassesK0_le_iff k).mpr fun D hD y ↦ ?_
-  have hne : (Nat.card D : k) ≠ 0 := by
-    intro h0
-    have hdvd : p ∣ Nat.card D := (CharP.cast_eq_zero_iff k p _).mp h0
-    have hp1 : p = 1 := Nat.eq_one_of_dvd_one (hD.2 ▸ Nat.dvd_gcd dvd_rfl hdvd)
-    exact one_ne_zero (α := k) (by simpa [hp1] using CharP.cast_eq_zero k p)
-  have : NeZero (Nat.card D : k) := ⟨hne⟩
+  have : NeZero (Nat.card D : k) :=
+    ⟨(TauCeti.isUnit_natCast_of_coprime (R := k) p hD.2.symm).ne_zero⟩
   obtain ⟨z, rfl⟩ := (cartanMap_bijective_of_isSemisimpleRing k[↥D]).surjective y
   refine ⟨projIndK0 k D z, ?_⟩
   have hcomp := DFunLike.congr_fun (Subgroup.cartanMap_comp_projIndK0 (k := k) D) z
@@ -169,11 +166,9 @@ theorem det_cartanMatrix_dvd_natCard_pow :
 /-- **Serre's Theorem 35: the Cartan matrix of a finite group algebra is nonsingular.** For any
 field `k` and finite group `G`, the Cartan matrix of `k[G]` has nonzero determinant. -/
 theorem det_cartanMatrix_ne_zero :
-    (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0 := by
-  intro h0
-  have hdvd := det_cartanMatrix_dvd_natCard_pow P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
-  rw [h0, zero_dvd_iff] at hdvd
-  exact pow_ne_zero _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne') hdvd
+    (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0 :=
+  ne_zero_of_dvd_ne_zero (pow_ne_zero _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
+    (det_cartanMatrix_dvd_natCard_pow P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive)
 
 section ZBlock
 
