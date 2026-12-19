@@ -42,6 +42,7 @@ waves add their frequencies.
 
 ## Main results
 
+* `Real.fourierChar_eq_exp_two_pi_I_mul`: `𝐞 t = exp (2πi t)`.
 * `Real.hasLineDerivAt_fourierChar_inner`: the directional derivative of `ζ ↦ 𝐞 ⟪ζ, x⟫`.
 * `Real.hasLineDerivAt_fourierChar_neg_inner`: the directional derivative of
   `y ↦ 𝐞 (-⟪y, ζ⟫)`.
@@ -69,6 +70,13 @@ open MeasureTheory
 open scoped FourierTransform RealInnerProductSpace ENNReal
 
 namespace Real
+
+/-- The Fourier character is `𝐞 t = exp (2πi t)`, with the factor `2πi` written first. -/
+theorem fourierChar_eq_exp_two_pi_I_mul (t : ℝ) :
+    (𝐞 t : ℂ) = Complex.exp (2 * π * Complex.I * t) := by
+  rw [fourierChar_apply]
+  push_cast
+  ring_nf
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
