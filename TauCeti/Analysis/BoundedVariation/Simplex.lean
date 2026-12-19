@@ -190,11 +190,11 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
   -- the facet opposite `vᵢ` is the other endpoint
   have hrev0 : (0 : Fin 2).rev = 1 := by decide
   have hrev1 : (1 : Fin 2).rev = 0 := by decide
-  -- `d (d²)⁻¹ (⟪v, u v₁⟫ - ⟪v, u v₀⟫) = ⟪u v₁, d⁻¹ v⟫ + ⟪u v₀, -(d⁻¹ v)⟫`
-  rw [intervalIntegral.integral_const_mul, hftc, hrev0, hrev1, inner_neg_right,
-    real_inner_smul_right, real_inner_smul_right, real_inner_comm v, real_inner_comm v (u _),
-    smul_eq_mul, ← mul_assoc, sq, mul_inv, ← mul_assoc, mul_inv_cancel₀ hd, one_mul]
-  ring
+  rw [intervalIntegral.integral_const_mul, hftc, hrev0, hrev1]
+  -- `d (d²)⁻¹ (⟪v, u v₁⟫ - ⟪v, u v₀⟫) = ⟪u v₁, d⁻¹ v⟫ + ⟪u v₀, -(d⁻¹ v)⟫`, as `d (d²)⁻¹ = d⁻¹`
+  have hdd : d * (d ^ 2)⁻¹ = d⁻¹ := by field_simp
+  simp only [smul_eq_mul, inner_neg_right, real_inner_smul_right, real_inner_comm v]
+  linear_combination (⟪v, u (K.points 1)⟫ - ⟪v, u (K.points 0)⟫) * hdd
 
 /-- **The divergence theorem on a simplex.** Let `K` be a simplex of dimension `d ≥ 1` in a real
 inner product space `F` of dimension `d`. For a vector field `u` that is `C¹` at every point of the
