@@ -217,7 +217,7 @@ theorem exists_eq_div_stalkSubringOver (p : Y ⟶ X) [IsDominant p]
       (nonZeroDivisors.ne_zero hb)
   · rw [stalkToBaseFunctionField_apply, stalkToBaseFunctionField_apply,
       ← p.functionFieldEquiv_symm_apply, ← p.functionFieldEquiv_symm_apply,
-      ← map_div₀, ← hab, RingEquiv.symm_apply_apply]
+      ← map_div₀, hab, RingEquiv.symm_apply_apply]
 
 /-- Transport sections on a nonempty open to the base function field. -/
 noncomputable def sectionToBaseFunctionField (W : Y.Opens) [Nonempty W] :
