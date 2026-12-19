@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
@@ -65,6 +67,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
+* `TauCeti.IsSplitSimpleFamily.map`: a fully faithful, essentially surjective linear functor
+  transports the family, deriving additivity and using its actual biproduct comparison;
 * `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
   sum of composites through members;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
@@ -234,6 +238,33 @@ variable {R : Type w} [CommSemiring R]
 variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBiproducts C]
 variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
 include hS
+
+variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] [HasFiniteBiproducts D]
+
+/-- A fully faithful additive linear equivalence preserves all three split-family conditions. -/
+theorem map (H : C ⥤ D) [H.Linear R] [H.Full] [H.Faithful] [H.EssSurj] :
+    IsSplitSimpleFamily R (fun i ↦ H.obj (S i)) := by
+  let : H.IsEquivalence := {}
+  let : H.Additive := Functor.additive_of_preserves_binary_products H
+  refine { bijective_algebraMap := ?_, homOrthogonal := ?_, exists_iso_biproduct := ?_ }
+  · intro i
+    let l := (End.linearEquiv (R := R) (X := S i)).trans
+      ((H.homLinearEquiv R (S i) (S i)).trans
+        (End.linearEquiv (R := R) (X := H.obj (S i))).symm)
+    have hl (r : R) : l (algebraMap R (End (S i)) r) =
+        algebraMap R (End (H.obj (S i))) r := by
+      apply End.ext
+      simp [l, End.algebraMap_asHom]
+    simpa only [Function.comp_def, hl] using l.bijective.comp (hS.bijective_algebraMap i)
+  · intro i j hij
+    refine ⟨fun f g ↦ ?_⟩
+    obtain ⟨f, rfl⟩ := H.map_surjective f
+    obtain ⟨g, rfl⟩ := H.map_surjective g
+    exact congrArg H.map ((hS.homOrthogonal hij).elim f g)
+  · intro Y
+    obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct (H.objPreimage Y)
+    exact ⟨κ, inferInstance, f, ⟨(H.objObjPreimageIso Y).symm ≪≫
+      H.mapIso e ≪≫ H.mapBiproduct (fun k ↦ S (f k))⟩⟩
 
 /-- Morphisms out of an object are determined by their composites with the morphisms into it
 from members of the family. -/
