@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.DirectSum
+public import TauCeti.LinearAlgebra.Orientation.Matching
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Prod.Shear
 
@@ -17,11 +18,12 @@ bijective, so that `V` splits as `i(U) ⊕ j(S)`. The **matching map** of the sp
 
 `U × V × S → V × V`, `(u, v, s) ↦ (i u - v, v - j s)`
 
-(`LinearMap.matchingMap`). It is bijective exactly when the splitting is
-(`LinearMap.bijective_matchingMap_iff`), and this file computes the sign by which it acts on
-determinant lines. Orient `V` by the splitting, `x = (i + j)_*(a ∧ c)` for `a ∈ det U` and
-`c ∈ det S`, the orientation of `U` followed by that of `S`. Orient the source by `a ∧ x ∧ c`, in
-the order `U`, `V`, `S`, and the target by `x ∧ x`. Then the matching map sends `a ∧ x ∧ c` to
+(`LinearMap.matchingMap`, from `TauCeti.LinearAlgebra.Orientation.Matching`). It is bijective
+exactly when the splitting is (`LinearMap.bijective_matchingMap_iff`), and this file computes the
+sign by which it acts on determinant lines. Orient `V` by the splitting,
+`x = (i + j)_*(a ∧ c)` for `a ∈ det U` and `c ∈ det S`, the orientation of `U` followed by that
+of `S`. Orient the source by `a ∧ x ∧ c`, in the order `U`, `V`, `S`, and the target by `x ∧ x`.
+Then the matching map sends `a ∧ x ∧ c` to
 `(-1) ^ (dim U * dim S)` times `x ∧ x`
 (`LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul`). When `V` has even dimension, as the
 tangent space of a symplectic manifold does, `dim S ≡ dim U` modulo two and the sign is
@@ -48,14 +50,8 @@ generator of degree `k - n` of the Morse complex is read as an operator with the
 coefficient `(-1) ^ (k - n)`, and with the fixed factor `(-1) ^ n` of the family the face is the
 identity: `(-1) ^ k * (-1) ^ (k - n) * (-1) ^ n = 1` for every `k`.
 
-## Main definitions
-
-* `LinearMap.matchingMap i j`: the matching map `(u, v, s) ↦ (i u - v, v - j s)`.
-
 ## Main results
 
-* `LinearMap.bijective_matchingMap_iff`: the matching map is bijective exactly when
-  `(u, s) ↦ i u + j s` is.
 * `LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul`: it sends `a ∧ x ∧ c` to
   `(-1) ^ (dim U * dim S)` times `x ∧ x`, for `x` the orientation of `V` given by the splitting.
 * `LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul_of_even`: the sign is `(-1) ^ dim U`
@@ -77,58 +73,6 @@ noncomputable section
 open Module TensorProduct TauCeti
 
 namespace LinearMap
-
-section Ring
-
-variable {R U S V : Type*} [Ring R] [AddCommGroup U] [Module R U] [AddCommGroup S] [Module R S]
-  [AddCommGroup V] [Module R V]
-
-/-- The **matching map** `U × V × S → V × V`, `(u, v, s) ↦ (i u - v, v - j s)`, of two maps
-`i : U → V` and `j : S → V`: the linearization of the conditions that a point of `V` matches a
-point coming from `U` and a point coming from `S`. -/
-def matchingMap (i : U →ₗ[R] V) (j : S →ₗ[R] V) : (U × V × S) →ₗ[R] (V × V) :=
-  (i ∘ₗ fst R U (V × S) - fst R V S ∘ₗ snd R U (V × S)).prod
-    (fst R V S ∘ₗ snd R U (V × S) - j ∘ₗ snd R V S ∘ₗ snd R U (V × S))
-
-@[simp]
-theorem matchingMap_apply (i : U →ₗ[R] V) (j : S →ₗ[R] V) (p : U × V × S) :
-    matchingMap i j p = (i p.1 - p.2.1, p.2.1 - j p.2.2) :=
-  (rfl)
-
-/-- **The matching map is bijective exactly when the splitting is**:
-`(u, v, s) ↦ (i u - v, v - j s)` is bijective if and only if `(u, s) ↦ i u + j s` is. -/
-theorem bijective_matchingMap_iff {i : U →ₗ[R] V} {j : S →ₗ[R] V} :
-    Function.Bijective (matchingMap i j) ↔ Function.Bijective (i.coprod j) := by
-  refine ⟨fun h ↦ ⟨(injective_iff_map_eq_zero _).2 fun p hp ↦ ?_, fun w ↦ ?_⟩,
-    fun h ↦ ⟨(injective_iff_map_eq_zero _).2 fun p hp ↦ ?_, fun w ↦ ?_⟩⟩
-  · -- `(u, s)` with `i u + j s = 0` gives `(u, i u, -s)` in the kernel of the matching map.
-    have hp' : i p.1 + j p.2 = 0 := by simpa using hp
-    have h0 := h.1 (a₁ := (p.1, i p.1, -p.2)) (a₂ := 0) (by
-      simp only [matchingMap_apply, map_neg, sub_neg_eq_add, hp', sub_self, map_zero,
-        Prod.mk_zero_zero])
-    simp only [Prod.mk_eq_zero, neg_eq_zero] at h0
-    exact Prod.ext h0.1 h0.2.2
-  · -- A preimage of `(w, 0)` under the matching map gives `w = i u + j (-s)`.
-    obtain ⟨p, hp⟩ := h.2 (w, 0)
-    simp only [matchingMap_apply, Prod.mk.injEq, sub_eq_zero] at hp
-    refine ⟨(p.1, -p.2.2), ?_⟩
-    simp [← hp.1, hp.2, sub_eq_add_neg]
-  · -- In the kernel of the matching map, `v = i u = j s`, so `(u, -s)` is in that of `i + j`.
-    obtain ⟨u, v, s⟩ := p
-    simp only [matchingMap_apply, Prod.mk_eq_zero, sub_eq_zero] at hp
-    have h0 := h.1 (a₁ := (u, -s)) (a₂ := 0) (by simp [hp.1, hp.2])
-    simp only [Prod.mk_eq_zero, neg_eq_zero] at h0
-    simp only [Prod.mk_eq_zero, h0.1, h0.2, ← hp.1, map_zero, and_self]
-  · -- If `i u + j s' = w.1 + w.2`, then `(u, i u - w.1, -s')` maps to `w`.
-    obtain ⟨⟨u, s'⟩, hus⟩ := h.2 (w.1 + w.2)
-    simp only [coprod_apply] at hus
-    refine ⟨(u, i u - w.1, -s'), Prod.ext ?_ ?_⟩
-    · simp
-    · simp only [matchingMap_apply, map_neg, sub_neg_eq_add]
-      rw [sub_add_eq_add_sub, hus]
-      abel
-
-end Ring
 
 section Field
 
