@@ -113,7 +113,7 @@ theorem not_forall_eventually_lt (hΩ : Ω.Nonempty) :
 
 /-- The second alternative of Hartogs' dichotomy holds on every open set, along the
 subsequence of zeros `j ↦ 2 j`: every point is the centre of a closed ball in `Ω` over which
-the means of the subsequence are eventually at most `0`. -/
+the means of the subsequence are eventually bounded above by a real constant. -/
 theorem exists_strictMono_ballMean_le (hΩ : IsOpen Ω) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ x ∈ Ω, ∃ r > 0, closedBall x r ⊆ Ω ∧
       ∃ C : ℝ, ∀ᶠ j in atTop, ballMean (fun _ ↦ (constant (φ j) : EReal)) x r μ ≤ C := by
