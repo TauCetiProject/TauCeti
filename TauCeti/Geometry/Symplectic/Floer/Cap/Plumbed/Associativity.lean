@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.SphereCongr
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Congr
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Flow
 
 /-!
@@ -149,7 +149,10 @@ def associativityGlue
     (transport (plumbedReceivingSeam hv (by decide) hL (by decide) (by decide) hv₃ hvγ) q₃)
 
 /-- **The cap glued along a member is the cap glued along the seamed four-holed sphere of the map
-read on the plumbed sphere**, for any proofs of the hypotheses on `u ∘ Φ_τ`. -/
+read on the plumbed sphere**, `u ∘ Φ_τ`, whose continuity and convergence along the ends are
+transferred from those of `u` through the flow `Φ_τ = TauCeti.Floer.associativityFlow L τ`. Any
+other proofs of these hypotheses give the same cap
+(`TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomLeft_congr`). -/
 theorem associativityGlue_def
     (hu : ContinuousOn u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
@@ -166,20 +169,18 @@ theorem associativityGlue_def
         associativityScale (Real.exp (-(2 * π * L)) / 4) τ 2 * zero.cylindricalEndLift w))
       (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hv : ContinuousOn (u ∘ realChart (associativityFlow L τ)) {z : ℝ × ℝ |
-      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1})
-    (hv₁ : ∀ t : I, Tendsto (u ∘ realChart (associativityFlow L τ) ∘
-      realChart (zero.plumbingMap L) ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hv₂ : ∀ t : I, Tendsto (u ∘ realChart (associativityFlow L τ) ∘
-      realChart (zero.plumbingMap L) ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
-    (hv₃ : ∀ t : I, Tendsto (u ∘ realChart (associativityFlow L τ) ∘ endChart one)
-      (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
-    (hvγ : ∀ t : I, Tendsto (u ∘ realChart (associativityFlow L τ) ∘ endChart inf)
-      (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
     (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂)
     (q₃ : SphericalCapClass ω c γ₃) :
     associativityGlue hL hu hγ₁ hγ₂ hγ₃ hγ q₁ q₂ q₃ =
+      have hL₀ : 0 ≤ L := by linarith
+      have hv := continuousOn_comp_realChart_associativityFlow hL₀ hu
+      have hv₁ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 0
+        equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (hγ₁ t)
+      have hv₂ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 1
+        equivRealProdCLM_symm_realChart_plumbingMap_endChart_one (hγ₂ t)
+      have hv₃ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 2
+        equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (hγ₃ t)
+      have hvγ := fun t : I ↦ tendsto_comp_realChart_associativityFlow_endChart_inf hL₀ (hγ t)
       glue₃ (plumbedSphereHomLeft hL hv hv₁ hv₂ hv₃ hvγ)
         (transport ((plumbedInsertedSeam hv (by decide) hL (by decide) hv₁).trans
           (plumbedNeckSeam hv (by decide) hL hvγ)) q₁)
@@ -303,24 +304,7 @@ theorem associativityGlue_eq_of_continuous {u : I → ℝ × ℝ → X} {τ : I 
     associativityGlue hL hu₀ h₀γ₁ h₀γ₂ h₀γ₃ h₀γ q₁ q₂ q₃ =
       associativityGlue hL hu₁ h₁γ₁ h₁γ₂ h₁γ₃ h₁γ q₁ q₂ q₃ := by
   have hL₀ : 0 ≤ L := by linarith
-  rw [associativityGlue_def hL hu₀ h₀γ₁ h₀γ₂ h₀γ₃ h₀γ
-      (continuousOn_comp_realChart_associativityFlow hL₀ hu₀)
-      (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 0
-        equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (h₀γ₁ t))
-      (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 1
-        equivRealProdCLM_symm_realChart_plumbingMap_endChart_one (h₀γ₂ t))
-      (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 2
-        equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (h₀γ₃ t))
-      (fun t ↦ tendsto_comp_realChart_associativityFlow_endChart_inf hL₀ (h₀γ t)),
-    associativityGlue_def hL hu₁ h₁γ₁ h₁γ₂ h₁γ₃ h₁γ
-      (continuousOn_comp_realChart_associativityFlow hL₀ hu₁)
-      (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 0
-        equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (h₁γ₁ t))
-      (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 1
-        equivRealProdCLM_symm_realChart_plumbingMap_endChart_one (h₁γ₂ t))
-      (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 2
-        equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (h₁γ₃ t))
-      (fun t ↦ tendsto_comp_realChart_associativityFlow_endChart_inf hL₀ (h₁γ t))]
+  rw [associativityGlue_def, associativityGlue_def]
   exact glue₃_plumbedSphereHomLeft_eq_of_continuous hL
     (u := fun μ ↦ u μ ∘ realChart (associativityFlow L (τ μ)))
     (continuousOn_comp_realChart_associativityFlow_family hL₀ hτ hU)
@@ -378,15 +362,7 @@ theorem associativityGlue_of_nonpos (hτ : τ ≤ 0)
   have hv : u ∘ realChart (associativityFlow L τ) = u := funext fun z ↦ by
     rw [Function.comp_apply, realChart_apply, associativityFlow_of_nonpos hL₀ hτ,
       ContinuousLinearEquiv.apply_symm_apply]
-  rw [associativityGlue_def hL hu hγ₁ hγ₂ hγ₃ hγ
-    (continuousOn_comp_realChart_associativityFlow hL₀ hu)
-    (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 0
-      equivRealProdCLM_symm_realChart_plumbingMap_endChart_zero (hγ₁ t))
-    (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 1
-      equivRealProdCLM_symm_realChart_plumbingMap_endChart_one (hγ₂ t))
-    (fun t ↦ tendsto_comp_realChart_associativityFlow_of_eq hL₀ 2
-      equivRealProdCLM_symm_endChart_one_eq_associativityCenter_add_mul (hγ₃ t))
-    (fun t ↦ tendsto_comp_realChart_associativityFlow_endChart_inf hL₀ (hγ t))]
+  rw [associativityGlue_def]
   exact glue₃_plumbedSphereHomLeft_congr hL hv _ _ _ _ _ _ _ _ _ _ q₁ q₂ q₃
 
 end SphericalCapClass

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic
 
 /-!
 # Gluing caps along equal maps of a plumbed sphere
