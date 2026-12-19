@@ -259,11 +259,12 @@ theorem semilinearCentralizer_subset_semilinearCentralizer_iterate
     (semilinearCentralizer F σ hσ φ : Set (Module.End E V)) ⊆
       semilinearCentralizer M τ hτ (φ.semilinearIterate hn) := by
   intro f hf
-  change f ∈ (semilinearCentralizer F σ hσ φ).toSubmonoid at hf
-  change f ∈ (semilinearCentralizer M τ hτ (φ.semilinearIterate hn)).toSubmonoid
-  exact semilinearCentralizer.toSubmonoid_le_of_iterate
-    (K := M) (hσ := hσ) (hτ := hτ) (φ := φ) (ψ := φ.semilinearIterate hn)
-    (φ.coe_semilinearIterate hn) hf
+  have hf' : f ∈ (semilinearCentralizer F σ hσ φ).toSubmonoid := by
+    simpa only [SetLike.mem_coe, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using hf
+  simpa only [SetLike.mem_coe, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using
+    semilinearCentralizer.toSubmonoid_le_of_iterate
+      (K := M) (hσ := hσ) (hτ := hτ) (φ := φ) (ψ := φ.semilinearIterate hn)
+      (φ.coe_semilinearIterate hn) hf'
 
 /-- Endomorphisms commuting with a semilinear map commute with each linear iterate. -/
 theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
