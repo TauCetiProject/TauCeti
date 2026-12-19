@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Spectral.Basic
 public import TauCeti.Topology.Spectral.ConstructibleTopology
 public import TauCeti.Topology.Spectral.PatchCriterion
-public import TauCeti.Topology.Spectral.SpectralMap
 
 /-!
 # Spectrality descends along a surjection that has a basis with compact preimages
@@ -24,8 +23,8 @@ The statement does not ask `f` to be the quotient map of an equivalence relation
 
 ## Main results
 
-* `TauCeti.spectralSpace_of_surjective`: a T₀ space with a topological basis whose preimages under a
-  continuous surjection from a spectral space are compact is spectral.
+* `TauCeti.spectralSpace_of_isTopologicalBasis`: a T₀ space with a topological basis whose
+  preimages under a continuous surjection from a spectral space are compact is spectral.
 
 ## References
 
@@ -44,9 +43,9 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 /-- **Spectrality descends along a surjection.** Let `f : X → Y` be a continuous surjection with
 `X` spectral and `Y` a T₀ space. If `B` is a topological basis of `Y` and `f ⁻¹' b` is compact for
 each `b ∈ B`, then `Y` is spectral. -/
-theorem spectralSpace_of_surjective [SpectralSpace X] [T0Space Y] {f : X → Y} (hf : Continuous f)
-    (hsurj : Function.Surjective f) {B : Set (Set Y)} (hB : IsTopologicalBasis B)
-    (hpre : ∀ b ∈ B, IsCompact (f ⁻¹' b)) : SpectralSpace Y := by
+theorem spectralSpace_of_isTopologicalBasis [SpectralSpace X] [T0Space Y] {f : X → Y}
+    (hf : Continuous f) (hsurj : Function.Surjective f) {B : Set (Set Y)}
+    (hB : IsTopologicalBasis B) (hpre : ∀ b ∈ B, IsCompact (f ⁻¹' b)) : SpectralSpace Y := by
   -- `Y` is compact in the topology coinduced from the constructible topology of `X`.
   have hcomp : @CompactSpace Y (coinduced f (constructibleTopology X)) :=
     @Function.Surjective.compactSpace X Y (constructibleTopology X)
