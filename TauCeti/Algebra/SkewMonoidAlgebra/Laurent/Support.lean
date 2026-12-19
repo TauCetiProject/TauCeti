@@ -63,7 +63,7 @@ theorem mem_laurentGrade_iff {i : ℤ} {P : SkewMonoidAlgebra R (Multiplicative 
     P ∈ laurentGrade R i ↔ ∃ c, single (ofAdd i) c = P := Iff.rfl
 
 /-- The degree-i monomial with a given coefficient. -/
-abbrev laurentSingle (i : ℤ) : R →+ laurentGrade R i where
+private def laurentSingle (i : ℤ) : R →+ laurentGrade R i where
   toFun c := ⟨single (ofAdd i) c, (mem_laurentGrade_iff R).mpr ⟨c, rfl⟩⟩
   map_zero' := Subtype.ext (single_zero _)
   map_add' a b := Subtype.ext (single_add _ a b)
@@ -163,6 +163,30 @@ def laurentInfDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
 def laurentSupDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
   TauCeti.GradedAlgebra.maxDeg (laurentGrade R) P
 
+theorem laurentInfDegree_def (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.laurentInfDegree = TauCeti.GradedAlgebra.minDeg (laurentGrade R) P := (rfl)
+
+@[simp] theorem laurentInfDegree_zero :
+    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).laurentInfDegree = 0 :=
+  TauCeti.GradedAlgebra.minDeg_zero _
+
+@[simp] theorem laurentInfDegree_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
+    (single a c).laurentInfDegree = a.toAdd :=
+  TauCeti.GradedAlgebra.minDeg_of_mem_ne_zero (laurentGrade R)
+    ((mem_laurentGrade_iff R).mpr ⟨c, rfl⟩) (by simpa only [ne_eq, single_eq_zero] using hc)
+
+theorem laurentSupDegree_def (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
+    P.laurentSupDegree = TauCeti.GradedAlgebra.maxDeg (laurentGrade R) P := (rfl)
+
+@[simp] theorem laurentSupDegree_zero :
+    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).laurentSupDegree = 0 :=
+  TauCeti.GradedAlgebra.maxDeg_zero _
+
+@[simp] theorem laurentSupDegree_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
+    (single a c).laurentSupDegree = a.toAdd :=
+  TauCeti.GradedAlgebra.maxDeg_of_mem_ne_zero (laurentGrade R)
+    ((mem_laurentGrade_iff R).mpr ⟨c, rfl⟩) (by simpa only [ne_eq, single_eq_zero] using hc)
+
 /-- The horizontal span `max supp - min supp` of the support of a skew Laurent operator in `ℤ`.
 For zero or a nonzero monomial, this width is zero. -/
 def degWidth (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℕ :=
@@ -178,7 +202,7 @@ theorem degWidth_eq_toNat_sub (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
 /-- The zero operator has support width zero. -/
 @[simp]
 theorem degWidth_zero : (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth = 0 := by
-  simp [degWidth, laurentInfDegree, laurentSupDegree]
+  simp [degWidth_eq_toNat_sub]
 
 /-- A Laurent monomial has support width zero. -/
 @[simp]
