@@ -23,11 +23,13 @@ integrates the resolvent over the whole negative real axis of spectral parameter
 construction of the powers replaces the resolvent by parametrices built from the chart symbols
 of `P`. The patched parametrix of the full chart symbols inverts `1 - r P` only for small
 reciprocal parameters `r = 1 / λ`, so it describes `A^{-σ}` up to a combination of integer powers
-of `A` (`TauCeti.exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_sub`). This
-file uses instead the patched parametrix `G(r)` of expansions `pᵢ + bᵢ₀ + bᵢ₁ + ⋯` of the chart
-symbols around leading parts `pᵢ` which are parameter-elliptic on sets `Rᵢ` of reciprocal
-parameters (`TauCeti.patchedExpansionRightNormalizedResolventParametrix`). It inverts `1 - r P`
-uniformly on all of the `Rᵢ`
+of `A`
+(`TauCeti.exists_negPow_eq_integral_Ioi_chartSobolevExpansionResolventParametrix_add_sum_sub`,
+for the expansions without lower-order terms). This file uses instead the patched parametrix
+`G(r)` of expansions `pᵢ + bᵢ₀ + bᵢ₁ + ⋯` of the chart symbols around leading parts `pᵢ` which
+are parameter-elliptic on sets `Rᵢ` of reciprocal parameters
+(`TauCeti.patchedExpansionRightNormalizedResolventParametrix`). It inverts `1 - r P` uniformly
+on all of the `Rᵢ`
 (`exists_norm_chartReading_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le` in
 the namespace `TauCeti`), so when the `Rᵢ` contain the open negative real axis, Balakrishnan's
 integral over all `t > 0` applies to it directly.
@@ -46,9 +48,12 @@ minus a chart quantization of symbols of order `-d`
 (`TauCeti.exists_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix_eq_neg`).
 Followed by the inclusion into `H^ρ(M)`, `ρ < d`, it depends continuously on `z`
 (`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`).
-Without lower-order terms, `bᵢₗ = 0`, it is the large-parameter parametrix
-`TauCeti.chartSobolevResolventParametrix`, which takes this API from it. When the expansions agree
-with the chart symbols of `P` up to symbols of order `d - min N K`, on the Sobolev scale
+Without lower-order terms, `bᵢₗ = 0`, `G(r)` is the patched parametrix of the `1 - r pᵢ`
+(`TauCeti.patchedExpansionRightNormalizedResolventParametrix_zero_right`), the parametrix for
+large spectral parameters used in
+`TauCeti.exists_negPow_eq_integral_Ioi_chartSobolevExpansionResolventParametrix_add_sum_sub`.
+When the expansions agree with the chart symbols of `P` up to symbols of order `d - min N K`, on
+the Sobolev scale
 
 `(P - z) G_z = 1 + V(z)`, `V(z) : H⁰(M) → H^{min N K}(M)` bounded uniformly in `z`,
 
