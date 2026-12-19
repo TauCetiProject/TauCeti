@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
@@ -185,15 +186,13 @@ theorem range_restrictMap_orthogonal_singleton (L : IntegralLattice V) (v : L) :
       (fun a b _ _ ha hb ↦ by rw [map_add, ha, hb, add_zero])
       (fun q a _ ha ↦ by rw [map_smul, smul_eq_mul, ha, mul_zero]) hu
     rintro _ ⟨y, hy, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.BilinForm.orthogonal,
-      Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker] at hy
+    rw [SetLike.mem_coe, LinearMap.BilinForm.mem_orthogonal_span_singleton_iff] at hy
     rw [Submodule.coe_subtype, ← L.integralForm_cast, hy, Int.cast_zero]
   · intro hu
     obtain ⟨s, hs, hsu⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
       Submodule.IsFullLattice.span_eq_top u
     have hmem : ⟨s • u, hsu⟩ ∈ L.integralForm.orthogonal (ℤ ∙ v) := by
-      rw [LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton,
-        LinearMap.mem_ker]
+      rw [LinearMap.BilinForm.mem_orthogonal_span_singleton_iff]
       apply Int.cast_injective (α := ℚ)
       rw [L.integralForm_cast]
       simp [← Int.cast_smul_eq_zsmul ℚ, hu]

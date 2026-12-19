@@ -178,7 +178,7 @@ theorem ambientIsometry_carrierEquiv_symm_apply [L.IsNondegenerate] (y : S.perp)
   (S.ambientIsometryOfEq_spec _ C.nullOrthogonal_def S.perp_le_nullOrthogonal).1 y
 
 @[simp]
-theorem ambientIsometry_carrierEquiv_toAmbientQuot [L.IsNondegenerate] (x : C.nullOrthogonal) :
+theorem ambientIsometry_carrierEquiv_restrictRadicalQuotientMap [L.IsNondegenerate] (x : C.nullOrthogonal) :
     S.ambientIsometry.carrierEquiv (L.restrictRadicalQuotientMap _ x) =
       L.restrictCarrierEquiv S.perp (S.projPerp x) :=
   (S.ambientIsometryOfEq_spec _ C.nullOrthogonal_def S.perp_le_nullOrthogonal).2 x
@@ -381,7 +381,7 @@ theorem spanPerpIsometry_carrierEquiv_symm_apply
   exact congrArg _ (Subtype.ext (Submodule.coe_inclusion _ _))
 
 @[simp]
-theorem spanPerpIsometry_carrierEquiv_toSpanQuot (u : C.spanSubmodule) :
+theorem spanPerpIsometry_carrierEquiv_toCycleQuotient (u : C.spanSubmodule) :
     S.spanPerpIsometry.carrierEquiv (C.toCycleQuotient u) =
       L.restrictCarrierEquiv (S.spanPerp.map S.perp.subtype)
         ⟨(S.projPerp u : L), Submodule.mem_map_of_mem (S.projPerp_mem_spanPerp u.property)⟩ := by

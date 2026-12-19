@@ -103,13 +103,17 @@ theorem exists_isPrimitive_integralNorm_eq_zero (hiso : ¬ L.norm.Anisotropic) :
 
 section IsotropicPair
 
+/-- Pairing to one is symmetric in the two lattice vectors. -/
+theorem integralForm_eq_one_symm {v w : L} (h : L.integralForm v w = 1) :
+    L.integralForm w v = 1 := (L.isSymm_integralForm.eq w v).trans h
+
 variable {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
 include hv hvw
 
 /-- The Gram matrix of `v, w` is `!![0, 1; 1, w²]`, of determinant `-1`. -/
 private theorem integralForm_pair (i j : Fin 2) :
     L.integralForm (![v, w] i) (![v, w] j) = 1 * !![0, 1; 1, L.integralForm w w] i j := by
-  have hwv : L.integralForm w v = 1 := by rw [L.isSymm_integralForm.eq w v]; exact hvw
+  have hwv : L.integralForm w v = 1 := L.integralForm_eq_one_symm hvw
   fin_cases i <;> fin_cases j <;> simp [hv, hvw, hwv]
 
 omit hv hvw in
@@ -146,7 +150,7 @@ theorem coe_projectionOnto_orthogonal_span_pair (x : L) :
   set q := span ℤ {v, w}
   set rhs := x - L.integralForm v x • w -
     (L.integralForm w x - L.integralNorm w * L.integralForm v x) • v
-  have hwv : L.integralForm w v = 1 := (L.isSymm_integralForm.eq w v).trans hvw
+  have hwv : L.integralForm w v = 1 := L.integralForm_eq_one_symm hvw
   have hrhs : rhs ∈ p := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mpr
     ⟨by simp [rhs, hv, hvw], by
       simp only [rhs, map_sub, map_zsmul, smul_eq_mul, hwv, ← integralNorm_apply]
@@ -241,11 +245,11 @@ private theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
         (L.integralForm.orthogonal (ℤ ∙ v)).subtype)
       (LinearMap.ker (L.restrictRadicalQuotientMap (L.integralForm.orthogonal (ℤ ∙ v)))) := by
   have hprim : IsPrimitive v :=
-    isPrimitive_def.mpr ⟨L.integralForm w, (L.isSymm_integralForm.eq w v).trans hvw⟩
+    isPrimitive_def.mpr ⟨L.integralForm w, L.integralForm_eq_one_symm hvw⟩
   refine L.isCompl_comap_ker_restrictRadicalQuotientMap
     (LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mpr hv)
     (L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff hprim) _ (L.integralForm w)
-    ((L.isSymm_integralForm.eq w v).trans hvw) ?_ ?_
+    (L.integralForm_eq_one_symm hvw) ?_ ?_
   · intro x hx
     exact LinearMap.mem_ker.mpr (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp hx).2
   · intro x

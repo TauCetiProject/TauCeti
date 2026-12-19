@@ -416,8 +416,7 @@ private theorem bijective_restrictRadicalQuotientMap_comp_inclusion :
         (L.restrictCarrierEquiv P).symm.toLinearMap) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
   · obtain ⟨y, rfl⟩ := (L.restrictCarrierEquiv P).surjective x
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      LinearMap.comp_apply] at hx
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at hx
     have hy : Submodule.inclusion hle y ∈ P.comap S.subtype := by
       rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_inclusion]
       exact y.property
@@ -427,8 +426,8 @@ private theorem bijective_restrictRadicalQuotientMap_comp_inclusion :
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp (hP.sup_eq_top ▸ Submodule.mem_top :
       x ∈ P.comap S.subtype ⊔ LinearMap.ker (L.restrictRadicalQuotientMap S))
     refine ⟨L.restrictCarrierEquiv P ⟨a, by simpa using ha⟩, ?_⟩
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      LinearMap.comp_apply, map_add, LinearMap.mem_ker.mp hb, add_zero]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      map_add, LinearMap.mem_ker.mp hb, add_zero]
     exact congrArg _ (Subtype.ext (Submodule.coe_inclusion hle _))
 
 /-- If `P ≤ S` and `P` is a complement, inside `S`, of the kernel of the projection
@@ -439,9 +438,7 @@ noncomputable def restrictRadicalQuotientIsometry :
       (bijective_restrictRadicalQuotientMap_comp_inclusion hle hP)) fun x y ↦ by
     obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv P).surjective x
     obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv P).surjective y
-    simp only [LinearEquiv.ofBijective_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply, integralForm_restrictRadicalQuotientMap,
-      integralForm_restrictCarrierEquiv, Submodule.coe_inclusion]).symm
+    simp [integralForm_restrictRadicalQuotientMap, integralForm_restrictCarrierEquiv]).symm
 
 /-- The inverse carrier equivalence of `restrictRadicalQuotientIsometry` sends a vector of `P`
 to its class in the radical quotient of `L.restrict S`. -/
