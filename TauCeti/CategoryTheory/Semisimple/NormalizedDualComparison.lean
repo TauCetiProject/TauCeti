@@ -25,6 +25,20 @@ namespace TauCeti
 
 universe v u w
 
+/-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
+theorem doubleDualTrace_rightAdjointMate_iso
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X Y : C} (e : X ≅ Y) (b : (Xᘁ : C)ᘁ ⟶ X) (c : (Yᘁ : C)ᘁ ⟶ Y)
+    (h : e.homᘁᘁ ≫ c = b ≫ e.hom) :
+    doubleDualTrace (bᘁ) = doubleDualTrace (cᘁ) := by
+  have hb : b = e.homᘁᘁ ≫ c ≫ e.inv := by
+    rw [← Category.assoc, h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [hb]
+  simp only [comp_rightAdjointMate, Category.assoc]
+  rw [doubleDualTrace_comm]
+  simp only [← Category.assoc, ← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id,
+    Category.id_comp]
+
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
   [Simple (𝟙_ C)] (k : Type w) [Field k] [IsAlgClosed k]
@@ -34,9 +48,9 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
 local instance doubleDualAdditive : (doubleRightDualFunctor C).Additive :=
   Functor.additive_of_preserves_binary_products (doubleRightDualFunctor C)
 
-local instance unitEndFiniteDimensional : FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C) :=
-  (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso (𝟙_ C))
-    (SimpleClasses.classOfReprIso (𝟙_ C))).finiteDimensional
+local instance simpleEndFiniteDimensional (X : C) [Simple X] : FiniteDimensional k (X ⟶ X) :=
+  (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
+    (SimpleClasses.classOfReprIso X)).finiteDimensional
 
 /-- The normalized isomorphisms on simple classes extend to the whole category. -/
 @[expose] noncomputable def normalizedDoubleDualNatIso : 𝟭 C ≅ doubleRightDualFunctor C :=
@@ -48,17 +62,30 @@ local instance unitEndFiniteDimensional : FiniteDimensional k (𝟙_ C ⟶ 𝟙_
       (normalizedDoubleDualIso k S.repr).hom := by
   apply extendSimpleClassesIso_hom_app
 
-/-- Closing the mate of an inverse simple component gives the identity of the unit. -/
-@[simp] theorem normalizedDoubleDualNatIso_trace (S : SimpleClasses C) :
-    doubleDualTrace (((normalizedDoubleDualNatIso k (C := C)).inv.app S.repr)ᘁ) =
+/-- Closing the mate of an inverse component at any simple object gives the identity. -/
+@[simp] theorem normalizedDoubleDualNatIso_trace (X : C) [Simple X] :
+    doubleDualTrace (((normalizedDoubleDualNatIso k (C := C)).inv.app X)ᘁ) =
       𝟙 (𝟙_ C) := by
+  let S := SimpleClasses.classOf X
   have h : (normalizedDoubleDualNatIso k (C := C)).app S.repr =
       normalizedDoubleDualIso k S.repr := by
     apply Iso.ext
     exact normalizedDoubleDualNatIso_hom_app k S
+  let e := SimpleClasses.classOfReprIso X
+  have hn := (normalizedDoubleDualNatIso k (C := C)).inv.naturality e.hom
+  change e.homᘁᘁ ≫ (normalizedDoubleDualNatIso k).inv.app X =
+    (normalizedDoubleDualNatIso k).inv.app S.repr ≫ e.hom at hn
+  rw [← doubleDualTrace_rightAdjointMate_iso e
+    ((normalizedDoubleDualNatIso k).inv.app S.repr)
+    ((normalizedDoubleDualNatIso k).inv.app X) hn]
   change doubleDualTrace (((normalizedDoubleDualNatIso k (C := C)).app S.repr).invᘁ) = _
   rw [h]
   exact doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv k S.repr
+
+/-- The comparison at every simple object is its existing normalized double-dual isomorphism. -/
+theorem normalizedDoubleDualNatIso_app_simple (X : C) [Simple X] :
+    (normalizedDoubleDualNatIso k (C := C)).app X = normalizedDoubleDualIso k X :=
+  eq_normalizedDoubleDualIso k (X := X) _ (normalizedDoubleDualNatIso_trace k X)
 
 /-- The normalized traces on simple classes determine the whole natural comparison. -/
 theorem eq_normalizedDoubleDualNatIso (a : 𝟭 C ≅ doubleRightDualFunctor C)
