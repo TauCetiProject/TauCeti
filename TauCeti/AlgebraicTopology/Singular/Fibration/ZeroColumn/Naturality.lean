@@ -84,8 +84,10 @@ private lemma fiberHomologyToTwistedZeroChains_projection (q : ℕ) (y : skeleto
         (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y) ≫
       (complexBasePair C).twistedHomologyπ (serreFiberLocalSystemOn C R hp q) 0 := by
   rw [fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_def]
+  -- The rewrite unfolds twistedCellularChainGroup C L 0 to twisted H₀ of skeletonPair C 0.
   erw [Category.assoc, Category.assoc,
     ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom C _ y]
+  unfold vertexFiberIso
   rfl
 
 -- Under the vertex identifications the coefficient map is induced by the restriction of f.
