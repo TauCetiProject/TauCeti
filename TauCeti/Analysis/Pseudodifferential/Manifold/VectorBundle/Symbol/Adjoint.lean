@@ -29,7 +29,9 @@ products of elliptic symbols, and the modulus `|s| = (s† s) ^ (1/2)` of the po
 **Adjoints.** When the fibres of `E` and `F` carry Hermitian inner products depending smoothly on
 the base point, the fibrewise adjoints `s(x, ξ)† : F_x → E_x` (`TauCeti.sectionSymbolAdjoint`)
 reverse fibrewise composites and conjugate scalar factors
-(`TauCeti.sectionSymbolAdjoint_comp`, `TauCeti.sectionSymbolAdjoint_smul`), and form a smooth
+(`TauCeti.sectionSymbolAdjoint_comp`, `TauCeti.sectionSymbolAdjoint_smul`), are carried along by
+linear isometries of the fibres that carry `s` (`TauCeti.map_sectionSymbolAdjoint_map_symm`),
+so that adjoints of symbols invariant under isometric actions are invariant, and form a smooth
 homogeneous `Hom(F, E)`-valued symbol of degree `m`
 (`TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`). Here the frames are not
 orthonormal, so the matrix of `s(x, ξ)†` is not the adjoint of the matrix `B` of `s(x, ξ)`: it is
@@ -168,6 +170,23 @@ theorem sectionSymbolAdjoint_smul
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
   rw [sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq, map_smulₛₗ]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **Fibrewise adjoints are transported by isometries.** Let `A : F_x' → F_x` and
+`B : E_x' → E_x` be linear isometric equivalences of the fibres which carry `s` at a covector `ξ'`
+at `x'` to `s` at a covector `ξ` at `x`: `A ∘ s(x', ξ') ∘ B⁻¹ = s(x, ξ)`. Then `B` and `A` carry
+the adjoint: `B ∘ s(x', ξ')† ∘ A⁻¹ = s(x, ξ)†`. This is the form in which a symbol invariant under
+an action by isometries of the fibres has an invariant adjoint. -/
+theorem map_sectionSymbolAdjoint_map_symm {x x' : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    {ξ' : TangentSpace 𝓘(ℝ, CoordinateSpace n) x' →L[ℝ] ℝ} (A : F x' ≃ₗᵢ[ℂ] F x)
+    (B : E x' ≃ₗᵢ[ℂ] E x) (hs : ∀ u, A (s x' ξ' (B.symm u)) = s x ξ u) (w : F x) :
+    B (sectionSymbolAdjoint V W s x' ξ' (A.symm w)) = sectionSymbolAdjoint V W s x ξ w := by
+  refine ext_inner_right ℂ fun v ↦ ?_
+  -- Move `B` and `A` across the inner products, where they are isometries.
+  rw [← B.apply_symm_apply v, LinearIsometryEquiv.inner_map_map, sectionSymbolAdjoint_inner_left,
+    B.apply_symm_apply, sectionSymbolAdjoint_inner_left, ← hs v, ← A.apply_symm_apply w,
+    LinearIsometryEquiv.inner_map_map, A.apply_symm_apply]
 
 section Smooth
 
