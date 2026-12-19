@@ -271,9 +271,9 @@ attribute [local instance] Induction.baseModule Induction.baseModule_isScalarTow
 /-- **Graded induction** `N ↦ Be ⊗_A N` along a degree-preserving homomorphism `φ : A → eBe` into
 the corner of an idempotent `e` of degree zero, as a functor from graded `A`-modules to graded
 `B`-modules. -/
--- Exposed, like `IsIdempotentElem.Induction.functor`, so that elements of
--- `(gradedInductionFunctor he he₀ φ hφ).obj N` can be written as tensors in `Be ⊗_A N`.
-@[expose]
+-- Exposed, like Induction.functor, so elements of the object can be written as tensors.
+-- Object carriers reduce during inference, including in shifted split-complex decompositions.
+@[expose, implicit_reducible]
 def gradedInductionFunctor : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{max uB v} ℬ where
   obj := he.gradedInductionObj he₀ φ hφ
   map {N N'} g := ofHom (M := he.gradedInductionObj he₀ φ hφ N)
@@ -289,8 +289,15 @@ theorem gradedInductionFunctor_obj (N : GradedModuleCat.{v} 𝒜) :
     (he.gradedInductionFunctor he₀ φ hφ).obj N = he.gradedInductionObj he₀ φ hφ N :=
   (rfl)
 
-/-- Graded induction sends a morphism `g` to `b ⊗ n ↦ b ⊗ g n`. -/
+/-- Forgetting the grading of an induced map gives the ordinary induction map. -/
 @[simp]
+theorem gradedInductionFunctor_map_hom {N N' : GradedModuleCat.{v} 𝒜} (g : N ⟶ N') :
+    ((he.gradedInductionFunctor he₀ φ hφ).map g).hom =
+      Induction.map he (RingHomClass.toRingHom φ) g.hom :=
+  (rfl)
+
+/-- Graded induction sends a morphism `g` to `b ⊗ n ↦ b ⊗ g n`. -/
+-- The simp rules are gradedInductionFunctor_map_hom followed by Induction.map_tmul.
 theorem gradedInductionFunctor_map_hom_tmul {N N' : GradedModuleCat.{v} 𝒜} (g : N ⟶ N') (b : B)
     (n : N) :
     ((he.gradedInductionFunctor he₀ φ hφ).map g).hom
@@ -561,11 +568,11 @@ The inverse intertwiners need no separate homogeneity assumption. -/
 def gradedInductionProdIso :
     directSumObj ![(he₀.gradedInductionObj he₀₀ φ₀ hφ₀ N).shiftObj s₀,
       (he₂.gradedInductionObj he₂₀ φ₂ hφ₂ N).shiftObj s₂] ≅
-        (he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N).shiftObj 0 := by
+        he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N := by
   let M₀ := he₀.gradedInductionObj he₀₀ φ₀ hφ₀ N
   let M₁ := he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N
   let M₂ := he₂.gradedInductionObj he₂₀ φ₂ hφ₂ N
-  let e : directSumObj ![M₀.shiftObj s₀, M₂.shiftObj s₂] ≃ₗ[B] M₁.shiftObj 0 :=
+  let e : directSumObj ![M₀.shiftObj s₀, M₂.shiftObj s₂] ≃ₗ[B] M₁ :=
     ((DirectSum.linearEquivFunOnFintype B (Fin 2)
       (fun r ↦ (![M₀.shiftObj s₀, M₂.shiftObj s₂] r))).trans
         (LinearEquiv.piFinTwo B _)).trans
@@ -575,7 +582,7 @@ def gradedInductionProdIso :
   apply isoMk e
   have he : LinearMap.IsHomogeneous e.toLinearMap
       (directSumObj ![M₀.shiftObj s₀, M₂.shiftObj s₂]).grading.piece
-      (M₁.shiftObj 0).grading.piece 0 := by
+      M₁.grading.piece 0 := by
     apply LinearMap.isHomogeneous_def.mpr
     intro p x hx
     rw [InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff] at hx
@@ -584,14 +591,9 @@ def gradedInductionProdIso :
     have hl := (isHomogeneous_mapCorner he₀ he₀₀ φ₀ hφ₀ he₁ he₁₀ φ₁ hφ₁ N ha₀s ha₀).map_mem hx₀
     have hr := (isHomogeneous_mapCorner he₂ he₂₀ φ₂ hφ₂ he₁ he₁₀ φ₁ hφ₁ N hb₁s hb₁).map_mem hx₂
     rw [sub_add_cancel] at hl hr
-    -- The finite-sum equivalence evaluates coordinates definitionally; there is no
-    -- named evaluation rewrite for DirectSum.linearEquivFunOnFintype on arbitrary inputs.
-    change Induction.prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
-          (φ₁ := RingHomClass.toRingHom φ₁) (φ₂ := RingHomClass.toRingHom φ₂)
-          h₀ h₂ h₁ ha hb ha₀ hb₁ (x 0, x 1) ∈
-      (M₁.shiftObj 0).grading.piece (p + 0)
-    apply (mem_shiftObj_piece_iff M₁ 0 (p + 0) _).mpr
-    rw [add_zero, sub_zero]
+    -- Unfold the local composite; its coordinate evaluations reduce definitionally.
+    simp only [e, LinearEquiv.coe_toLinearMap]
+    rw [add_zero]
     -- The intertwiner hypotheses use AlgHom.val, while prodEquiv_apply sees
     -- RingHomClass.toRingHom; erw unfolds that coercion to match the formula.
     erw [Induction.prodEquiv_apply]
@@ -612,7 +614,7 @@ theorem gradedInductionProdIso_hom_apply
 /-- Coordinate 0 of the graded inverse is the corresponding ungraded inverse coordinate. -/
 @[simp]
 theorem gradedInductionProdIso_inv_apply_zero
-    (x : (he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N).shiftObj 0) :
+    (x : he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N) :
     (gradedInductionProdIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
       h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s N).inv.hom x 0 =
       ((Induction.prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
@@ -622,12 +624,64 @@ theorem gradedInductionProdIso_inv_apply_zero
 /-- Coordinate 1 of the graded inverse is the corresponding ungraded inverse coordinate. -/
 @[simp]
 theorem gradedInductionProdIso_inv_apply_one
-    (x : (he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N).shiftObj 0) :
+    (x : he₁.gradedInductionObj he₁₀ φ₁ hφ₁ N) :
     (gradedInductionProdIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
       h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s N).inv.hom x 1 =
       ((Induction.prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
       (φ₁ := RingHomClass.toRingHom φ₁) (φ₂ := RingHomClass.toRingHom φ₂)
       h₀ h₂ h₁ ha hb ha₀ hb₁).symm x).2 := (rfl)
+
+/-- A homogeneous split-complex decomposition is natural in the graded input module. -/
+def gradedInductionProdNatIso :
+    directSumFunctor ![he₀.gradedInductionFunctor.{v} he₀₀ φ₀ hφ₀ ⋙ shiftFunctor s₀,
+      he₂.gradedInductionFunctor.{v} he₂₀ φ₂ hφ₂ ⋙ shiftFunctor s₂] ≅
+        he₁.gradedInductionFunctor.{v} he₁₀ φ₁ hφ₁ :=
+  NatIso.ofComponents (fun N ↦ directSumFunctorFinTwoObjIso
+    (he₀.gradedInductionFunctor.{v} he₀₀ φ₀ hφ₀ ⋙ shiftFunctor s₀)
+    (he₂.gradedInductionFunctor.{v} he₂₀ φ₂ hφ₂ ⋙ shiftFunctor s₂) N ≪≫
+      gradedInductionProdIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
+      h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s N) fun {N N'} u ↦ by
+    apply GradedModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply]
+    rw [Iso.trans_hom, Iso.trans_hom]
+    simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply]
+    rw [gradedInductionProdIso_hom_apply, gradedInductionProdIso_hom_apply]
+    rw [directSumFunctorFinTwoObjIso_hom_apply_zero,
+      directSumFunctorFinTwoObjIso_hom_apply_one, directSumFunctorFinTwoObjIso_hom_apply_zero,
+      directSumFunctorFinTwoObjIso_hom_apply_one, directSumFunctor_map_hom_apply,
+      directSumFunctor_map_hom_apply]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Functor.comp_map,
+      hom_shiftFunctor_map, gradedInductionFunctor_map_hom]
+    exact (Induction.map_prodEquiv (φ₀ := RingHomClass.toRingHom φ₀)
+      (φ₁ := RingHomClass.toRingHom φ₁) (φ₂ := RingHomClass.toRingHom φ₂)
+      h₀ h₂ h₁ ha hb ha₀ hb₁ u.hom
+      (DirectSum.component B (Fin 2) _ 0 x, DirectSum.component B (Fin 2) _ 1 x)).symm
+
+/-- The forward natural splitting compares the sum families, then applies the object splitting. -/
+@[simp]
+theorem gradedInductionProdNatIso_hom_app :
+    (gradedInductionProdNatIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
+      h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s).hom.app N =
+      (directSumFunctorFinTwoObjIso
+        (he₀.gradedInductionFunctor.{v} he₀₀ φ₀ hφ₀ ⋙ shiftFunctor s₀)
+        (he₂.gradedInductionFunctor.{v} he₂₀ φ₂ hφ₂ ⋙ shiftFunctor s₂) N).hom ≫
+          (gradedInductionProdIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
+            h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s N).hom :=
+  (rfl)
+
+/-- The inverse natural splitting applies the object inverse, then compares the sum families. -/
+@[simp]
+theorem gradedInductionProdNatIso_inv_app :
+    (gradedInductionProdNatIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
+      h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s).inv.app N =
+      (gradedInductionProdIso he₀ he₁ he₂ he₀₀ he₁₀ he₂₀ φ₀ φ₁ φ₂ hφ₀ hφ₁ hφ₂
+        h₀ h₂ h₁ ha hb ha₀ hb₁ ha₀s hb₁s N).inv ≫
+        (directSumFunctorFinTwoObjIso
+          (he₀.gradedInductionFunctor.{v} he₀₀ φ₀ hφ₀ ⋙ shiftFunctor s₀)
+          (he₂.gradedInductionFunctor.{v} he₂₀ φ₂ hφ₂ ⋙ shiftFunctor s₂) N).inv :=
+  (rfl)
 
 end Prod
 

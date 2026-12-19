@@ -229,27 +229,74 @@ abbrev directSumObj : GradedModuleCat.{max w v} 𝒜 where
     rw [InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff] at hx ⊢
     exact fun j ↦ SetLike.GradedSMul.smul_mem (B := (M j).grading.piece) ha (hx j)⟩
 
+variable {M} {N : J → GradedModuleCat.{v} 𝒜}
+
+/-- Apply a family of graded maps independently on the direct-sum summands. -/
+noncomputable def directSumMap (f : ∀ j, M j ⟶ N j) : directSumObj M ⟶ directSumObj N :=
+  ofHom (DirectSum.lmap fun j ↦ (f j).hom)
+    (LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
+      rw [add_zero, InternalGrading.directSum_piece,
+        InternalGrading.mem_directSumPiece_iff] at *
+      exact fun j ↦ map_mem (f j) (hx j))
+
+/-- The component of a direct-sum map is the given map on that summand. -/
+@[simp]
+theorem directSumMap_hom_apply (f : ∀ j, M j ⟶ N j) (x : directSumObj M) (j : J) :
+    (directSumMap f).hom x j = (f j).hom (x j) :=
+  (rfl)
+
+/-- A family of graded isomorphisms induces an isomorphism of direct sums. -/
+noncomputable def directSumIso (e : ∀ j, M j ≅ N j) : directSumObj M ≅ directSumObj N where
+  hom := directSumMap fun j ↦ (e j).hom
+  inv := directSumMap fun j ↦ (e j).inv
+  hom_inv_id := by
+    apply hom_ext
+    apply LinearMap.ext
+    intro x
+    apply DFinsupp.ext
+    intro j
+    simp only [hom_comp, LinearMap.comp_apply, hom_id,
+      LinearMap.id_apply]
+    exact LinearMap.congr_fun (congrArg Hom.hom (e j).hom_inv_id) (x j)
+  inv_hom_id := by
+    apply hom_ext
+    apply LinearMap.ext
+    intro x
+    apply DFinsupp.ext
+    intro j
+    simp only [hom_comp, LinearMap.comp_apply, hom_id,
+      LinearMap.id_apply]
+    exact LinearMap.congr_fun (congrArg Hom.hom (e j).inv_hom_id) (x j)
+
+/-- The forward direct-sum isomorphism acts componentwise. -/
+@[simp]
+theorem directSumIso_hom_apply (e : ∀ j, M j ≅ N j) (x : directSumObj M) (j : J) :
+    (directSumIso e).hom.hom x j = (e j).hom.hom (x j) :=
+  (rfl)
+
+/-- The inverse direct-sum isomorphism acts componentwise. -/
+@[simp]
+theorem directSumIso_inv_apply (e : ∀ j, M j ≅ N j) (y : directSumObj N) (j : J) :
+    (directSumIso e).inv.hom y j = (e j).inv.hom (y j) :=
+  (rfl)
 
 variable {C : Type*} [Category C] (F : J → C ⥤ GradedModuleCat.{v} 𝒜)
 
 /-- The pointwise direct sum of a family of functors to graded modules.
 The maps act independently on each summand. -/
--- Concrete direct-sum carriers are needed by directSumFunctorFinTwoObjIso.
-@[expose, simps obj]
+-- Object carriers must reduce during inference for the binary comparison and map formulas.
+-- The object equation is an explicit rewrite: simp would also rewrite dependent carrier types.
+@[expose, implicit_reducible, simps -isSimp obj]
 noncomputable def directSumFunctor : C ⥤ GradedModuleCat.{max w v} 𝒜 where
   obj X := directSumObj fun j ↦ (F j).obj X
-  map u := ofHom (DirectSum.lmap fun j ↦ ((F j).map u).hom)
-    (LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
-      rw [add_zero, InternalGrading.directSum_piece,
-        InternalGrading.mem_directSumPiece_iff] at *
-      exact fun j ↦ map_mem ((F j).map u) (hx j))
+  map u := directSumMap fun j ↦ (F j).map u
   map_id X := by
     apply hom_ext
     have h : (fun j ↦ ((F j).map (𝟙 X)).hom) =
         (fun j ↦ LinearMap.id (R := A) (M := (F j).obj X)) := by
       funext j
       rw [CategoryTheory.Functor.map_id, hom_id]
-    simpa only [hom_ofHom, hom_id, h] using
+    simpa only [directSumMap, hom_ofHom, hom_id, h] using
       (DirectSum.lmap_id (R := A) (M := fun j ↦ (F j).obj X))
   map_comp u v := by
     apply hom_ext
@@ -257,15 +304,16 @@ noncomputable def directSumFunctor : C ⥤ GradedModuleCat.{max w v} 𝒜 where
         (fun j ↦ ((F j).map v).hom ∘ₗ ((F j).map u).hom) := by
       funext j
       rw [CategoryTheory.Functor.map_comp, hom_comp]
-    simpa only [hom_ofHom, hom_comp, h] using
+    simpa only [directSumMap, hom_ofHom, hom_comp, h] using
       (DirectSum.lmap_comp (fun j ↦ ((F j).map u).hom) (fun j ↦ ((F j).map v).hom))
 
 /-- A component of the pointwise direct-sum map is the corresponding functor map. -/
 @[simp]
 theorem directSumFunctor_map_hom_apply {X Y : C} (u : X ⟶ Y)
-    (x : directSumObj fun j ↦ (F j).obj X) (j : J) :
+    (x : (directSumFunctor F).obj X) (j : J) :
     DirectSum.component A J (fun j ↦ (F j).obj Y) j
-      (((directSumFunctor F).map u).hom x) = ((F j).map u).hom (x j) :=
+      (((directSumFunctor F).map u).hom x) = ((F j).map u).hom
+        (DirectSum.component A J (fun j ↦ (F j).obj X) j x) :=
   (rfl)
 
 variable (F G : C ⥤ GradedModuleCat.{v} 𝒜) (X : C)
@@ -275,28 +323,8 @@ This compares the pointwise family with the explicit two-object vector. -/
 noncomputable def directSumFunctorFinTwoObjIso :
     (directSumFunctor ![F, G]).obj X ≅
       directSumObj ![F.obj X, G.obj X] :=
-  isoMk (DirectSum.congrLinearEquiv fun r ↦
-    Fin.cases (LinearEquiv.refl _ _)
-      (Fin.cases (LinearEquiv.refl _ _) (fun t ↦ Fin.elim0 t)) r) fun p x ↦ by
-      dsimp only [directSumFunctor]
-      -- Evaluating a functor vector and forming a vector of its objects gives
-      -- different dependent families; erw reduces their component carriers.
-      erw [InternalGrading.directSum_piece, InternalGrading.directSum_piece,
-        InternalGrading.mem_directSumPiece_iff, InternalGrading.mem_directSumPiece_iff]
-      constructor
-      · intro h r
-        erw [DirectSum.coe_congrLinearEquiv, DirectSum.lmap_apply]
-        fin_cases r
-        · exact h 0
-        · exact h 1
-      · intro h r
-        fin_cases r
-        · have h₀ := h 0
-          erw [DirectSum.coe_congrLinearEquiv, DirectSum.lmap_apply] at h₀
-          exact h₀
-        · have h₁ := h 1
-          erw [DirectSum.coe_congrLinearEquiv, DirectSum.lmap_apply] at h₁
-          exact h₁
+  directSumIso fun r ↦ Fin.cases (Iso.refl _)
+    (Fin.cases (Iso.refl _) (fun t ↦ Fin.elim0 t)) r
 
 /-- The comparison map leaves the first coordinate unchanged. -/
 @[simp]
@@ -312,6 +340,22 @@ theorem directSumFunctorFinTwoObjIso_hom_apply_one
     (x : (directSumFunctor ![F, G]).obj X) :
     (directSumFunctorFinTwoObjIso F G X).hom.hom x 1 =
       DirectSum.component A (Fin 2) (fun r ↦ (![F, G] r).obj X) 1 x :=
+  (rfl)
+
+/-- The inverse comparison leaves the first coordinate unchanged. -/
+@[simp]
+theorem directSumFunctorFinTwoObjIso_inv_apply_zero
+    (y : directSumObj ![F.obj X, G.obj X]) :
+    DFunLike.coe (F := DirectSum (Fin 2) fun r ↦ (![F, G] r).obj X)
+      ((directSumFunctorFinTwoObjIso F G X).inv.hom y) 0 = y 0 :=
+  (rfl)
+
+/-- The inverse comparison leaves the second coordinate unchanged. -/
+@[simp]
+theorem directSumFunctorFinTwoObjIso_inv_apply_one
+    (y : directSumObj ![F.obj X, G.obj X]) :
+    DFunLike.coe (F := DirectSum (Fin 2) fun r ↦ (![F, G] r).obj X)
+      ((directSumFunctorFinTwoObjIso F G X).inv.hom y) 1 = y 1 :=
   (rfl)
 
 end DirectSum

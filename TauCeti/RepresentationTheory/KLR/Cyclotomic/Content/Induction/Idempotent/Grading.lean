@@ -81,6 +81,20 @@ def gradedIdempotentInductionFunctorCompToModuleCatIso :
       toModuleCat ⋙ idempotentInductionFunctor P Λ β ν hE :=
   IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso _ _ _ _
 
+/-- The forward forgetting comparison is the identity on the underlying induction module. -/
+@[simp]
+theorem gradedIdempotentInductionFunctorCompToModuleCatIso_hom_app
+    (N : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree) β)) :
+    (gradedIdempotentInductionFunctorCompToModuleCatIso P Λ β ν hE hE₀).hom.app N = 𝟙 _ :=
+  IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso_hom_app _ _ _ _ N
+
+/-- The inverse forgetting comparison is the identity on the underlying induction module. -/
+@[simp]
+theorem gradedIdempotentInductionFunctorCompToModuleCatIso_inv_app
+    (N : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree) β)) :
+    (gradedIdempotentInductionFunctorCompToModuleCatIso P Λ β ν hE hE₀).inv.app N = 𝟙 _ :=
+  IsIdempotentElem.gradedInductionFunctorCompToModuleCatIso_inv_app _ _ _ _ N
+
 section Splitting
 
 variable {P β ν} {E₀ E₁ E₂ a₀ b₀ a₁ b₁ : QuiverHeckeAlgebra P m}
@@ -103,8 +117,8 @@ def idempotentGradedInductionIso :
         (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha) hE₀).obj N).shiftObj s₀,
       ((gradedIdempotentInductionFunctor P Λ β ν
         (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb) hE₂).obj N).shiftObj s₂] ≅
-      ((gradedIdempotentInductionFunctor P Λ β ν
-        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) hE₁).obj N).shiftObj 0 := by
+      (gradedIdempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) hE₁).obj N := by
   let hL := isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha
   let hM := isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁
   let hR := isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb
@@ -153,8 +167,8 @@ theorem idempotentGradedInductionIso_hom_apply
 /-- The first inverse coordinate is the corresponding ungraded inverse coordinate. -/
 @[simp]
 theorem idempotentGradedInductionIso_inv_apply_zero
-    (x : ((gradedIdempotentInductionFunctor P Λ β ν
-        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) hE₁).obj N).shiftObj 0) :
+    (x : (gradedIdempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) hE₁).obj N) :
     (idempotentGradedInductionIso Λ ha₀ hb₁ h₀ h₂ h₁ ha hb hE₀ hE₁ hE₂ ha₀s hb₁s N).inv.hom x 0 =
       ((idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb (toModuleCat.obj N)).symm x).1 := by
   rw [idempotentInductionProdEquiv_eq]
@@ -167,8 +181,8 @@ theorem idempotentGradedInductionIso_inv_apply_zero
 /-- The second inverse coordinate is the corresponding ungraded inverse coordinate. -/
 @[simp]
 theorem idempotentGradedInductionIso_inv_apply_one
-    (x : ((gradedIdempotentInductionFunctor P Λ β ν
-        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) hE₁).obj N).shiftObj 0) :
+    (x : (gradedIdempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) hE₁).obj N) :
     (idempotentGradedInductionIso Λ ha₀ hb₁ h₀ h₂ h₁ ha hb hE₀ hE₁ hE₂ ha₀s hb₁s N).inv.hom x 1 =
       ((idempotentInductionProdEquiv Λ ha₀ hb₁ h₀ h₂ h₁ ha hb (toModuleCat.obj N)).symm x).2 := by
   rw [idempotentInductionProdEquiv_eq]
@@ -178,6 +192,69 @@ theorem idempotentGradedInductionIso_inv_apply_one
   erw [IsIdempotentElem.gradedInductionProdIso_inv_apply_one]
   rfl
 
+/-- A homogeneous split complex gives a natural graded cyclotomic induction decomposition. -/
+def idempotentGradedInductionNatIso :
+    directSumFunctor ![gradedIdempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha) hE₀ ⋙ shiftFunctor s₀,
+      gradedIdempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb) hE₂ ⋙ shiftFunctor s₂] ≅
+      gradedIdempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) hE₁ := by
+  let hL := isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha
+  let hM := isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁
+  let hR := isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb
+  exact IsIdempotentElem.gradedInductionProdNatIso
+    (𝒜 := contentGradedPiece P Λ (n := β.degree) β)
+    (ℬ := contentGradedPiece P Λ (n := β.degree + m) (β + ν))
+    (a₀ := blockConcat P Λ β ν a₀) (b₀ := blockConcat P Λ β ν b₀)
+    (a₁ := blockConcat P Λ β ν a₁) (b₁ := blockConcat P Λ β ν b₁)
+    (hL.map (blockConcat P Λ β ν))
+    (hM.map (blockConcat P Λ β ν))
+    (hR.map (blockConcat P Λ β ν))
+    (blockConcat_mem_contentGradedPiece P Λ β ν hE₀)
+    (blockConcat_mem_contentGradedPiece P Λ β ν hE₁)
+    (blockConcat_mem_contentGradedPiece P Λ β ν hE₂)
+    (idempotentInductionMap P Λ β ν hL) (idempotentInductionMap P Λ β ν hM)
+    (idempotentInductionMap P Λ β ν hR)
+    (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hL hE₀ hx)
+    (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hM hE₁ hx)
+    (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hR hE₂ hx)
+    (by rw [← map_mul, h₀]) (by rw [← map_mul, h₂])
+    (by rw [← map_mul, ← map_mul, ← map_add, h₁])
+    (by rw [← map_mul, ha, map_zero]) (by rw [← map_mul, hb, map_zero])
+    (val_idempotentInductionMap_mul_blockConcat Λ _ _
+      ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm))
+    (val_idempotentInductionMap_mul_blockConcat Λ _ _
+      ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm))
+    (blockConcat_mem_contentGradedPiece P Λ β ν ha₀s)
+    (blockConcat_mem_contentGradedPiece P Λ β ν hb₁s)
+
+/-- The forward natural component is the graded object splitting after comparing sum families. -/
+@[simp]
+theorem idempotentGradedInductionNatIso_hom_app :
+    (idempotentGradedInductionNatIso Λ ha₀ hb₁ h₀ h₂ h₁ ha hb hE₀ hE₁ hE₂ ha₀s hb₁s).hom.app N =
+      (directSumFunctorFinTwoObjIso
+        (gradedIdempotentInductionFunctor P Λ β ν
+          (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha) hE₀ ⋙ shiftFunctor s₀)
+        (gradedIdempotentInductionFunctor P Λ β ν
+          (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb) hE₂ ⋙ shiftFunctor s₂) N).hom ≫
+          (idempotentGradedInductionIso Λ ha₀ hb₁ h₀ h₂ h₁ ha hb hE₀ hE₁ hE₂ ha₀s hb₁s N).hom := by
+  dsimp only [idempotentGradedInductionNatIso, idempotentGradedInductionIso]
+  rw [IsIdempotentElem.gradedInductionProdNatIso_hom_app]
+
+/-- The inverse natural component is the object inverse followed by the sum comparison. -/
+@[simp]
+theorem idempotentGradedInductionNatIso_inv_app :
+    (idempotentGradedInductionNatIso Λ ha₀ hb₁ h₀ h₂ h₁ ha hb hE₀ hE₁ hE₂ ha₀s hb₁s).inv.app N =
+      (idempotentGradedInductionIso Λ ha₀ hb₁ h₀ h₂ h₁ ha hb hE₀ hE₁ hE₂ ha₀s hb₁s N).inv ≫
+        (directSumFunctorFinTwoObjIso
+          (gradedIdempotentInductionFunctor P Λ β ν
+            (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha) hE₀ ⋙ shiftFunctor s₀)
+          (gradedIdempotentInductionFunctor P Λ β ν
+            (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb) hE₂ ⋙ shiftFunctor s₂) N).inv := by
+  dsimp only [idempotentGradedInductionNatIso, idempotentGradedInductionIso]
+  rw [IsIdempotentElem.gradedInductionProdNatIso_inv_app]
+
 end Splitting
 
 variable (i j : I)
@@ -185,7 +262,7 @@ variable (i j : I)
 /-- The three normalized Serre induction functors: the outer two raise degrees by `dᵢ`,
 while the middle functor is unshifted. -/
 -- The object carriers must reduce to the induction tensors in the computation lemmas.
-@[expose]
+@[expose, implicit_reducible]
 def gradedSerreInductionFunctor (r : Fin 3) :
     GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree) β) ⥤
       GradedModuleCat.{max u₁ u₂ v}
@@ -256,7 +333,8 @@ def serreGradedInductionIso :
   rw [← serreNormalizedHomotopy_one ha] at hη
   exact idempotentGradedInductionIso Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη
     (serreIdempotent_mem_gradedPiece i j 0) (serreIdempotent_mem_gradedPiece i j 1)
-    (serreIdempotent_mem_gradedPiece i j 2) (serreDifferential_zero_mem_gradedPiece ha) hη N
+    (serreIdempotent_mem_gradedPiece i j 2) (serreDifferential_zero_mem_gradedPiece ha) hη N ≪≫
+      ((shiftFunctorZeroIso _).app _).symm
 
 variable (P Λ β ν) in
 /-- The graded splitting uses the ungraded Serre equivalence on the two coordinates. -/
@@ -268,9 +346,11 @@ theorem serreGradedInductionIso_hom_apply
       serreInductionEquiv P Λ β ν ha (toModuleCat.obj N) (x 0, x 1) := by
   rw [serreInductionEquiv_eq]
   dsimp only [serreGradedInductionIso]
+  rw [Iso.trans_hom]
+  simp only [GradedModuleCat.hom_comp, Iso.symm_hom, Iso.app_inv,
+    hom_shiftFunctorZeroIso_inv_app, LinearMap.comp_apply, LinearMap.id_apply]
   -- The normalized functors and the generic shifts have definitionally equal carriers.
   erw [idempotentGradedInductionIso_hom_apply]
-  rfl
 
 variable (P Λ β ν) in
 /-- The first inverse coordinate is the first coordinate of the ungraded inverse. -/
@@ -281,6 +361,9 @@ theorem serreGradedInductionIso_inv_apply_zero
       ((serreInductionEquiv P Λ β ν ha (toModuleCat.obj N)).symm x).1 := by
   rw [serreInductionEquiv_eq]
   dsimp only [serreGradedInductionIso]
+  rw [Iso.trans_inv]
+  simp only [GradedModuleCat.hom_comp, Iso.symm_inv, Iso.app_hom,
+    hom_shiftFunctorZeroIso_hom_app, LinearMap.comp_apply, LinearMap.id_apply]
   -- The normalized functors and the generic shifts have definitionally equal carriers.
   erw [idempotentGradedInductionIso_inv_apply_zero]
 
@@ -293,6 +376,9 @@ theorem serreGradedInductionIso_inv_apply_one
       ((serreInductionEquiv P Λ β ν ha (toModuleCat.obj N)).symm x).2 := by
   rw [serreInductionEquiv_eq]
   dsimp only [serreGradedInductionIso]
+  rw [Iso.trans_inv]
+  simp only [GradedModuleCat.hom_comp, Iso.symm_inv, Iso.app_hom,
+    hom_shiftFunctorZeroIso_hom_app, LinearMap.comp_apply, LinearMap.id_apply]
   -- The normalized functors and the generic shifts have definitionally equal carriers.
   erw [idempotentGradedInductionIso_inv_apply_one]
 
@@ -325,27 +411,17 @@ variable (P Λ β ν) in
 /-- The graded cyclotomic Serre decomposition is natural in the graded input module. -/
 def serreGradedInductionNatIso :
     gradedSerreInductionSumFunctor P Λ β ν i j ≅
-      gradedSerreInductionFunctor P Λ β ν i j 1 :=
-  NatIso.ofComponents (fun N ↦ directSumFunctorFinTwoObjIso
-    (gradedSerreInductionFunctor P Λ β ν i j 0)
-    (gradedSerreInductionFunctor P Λ β ν i j 2) N ≪≫
-    serreGradedInductionIso P Λ β ν ha N) fun {N N'} u ↦ by
-    apply GradedModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    simp only [Iso.trans_hom, GradedModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [serreGradedInductionIso_hom_apply]
-    -- The generic pointwise sum and the explicit vector use definitionally equal
-    -- component carriers only after evaluating the Fin.cases branches.
-    erw [directSumFunctorFinTwoObjIso_hom_apply_zero,
-      directSumFunctorFinTwoObjIso_hom_apply_one,
-      directSumFunctor_map_hom_apply, directSumFunctor_map_hom_apply]
-    have h := (gradedSerreInductionFunctor_map_serreGradedInductionIso P Λ β ν ha u
-      ((directSumFunctorFinTwoObjIso (gradedSerreInductionFunctor P Λ β ν i j 0)
-        (gradedSerreInductionFunctor P Λ β ν i j 2) N).hom.hom x)).symm
-    erw [directSumFunctorFinTwoObjIso_hom_apply_zero,
-      directSumFunctorFinTwoObjIso_hom_apply_one] at h
-    exact h
+      gradedSerreInductionFunctor P Λ β ν i j 1 := by
+  obtain ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
+  have hη := (QuiverHeckeAlgebra.gradedPiece P 3 _).smul_mem
+    (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k)
+    (serreHomotopy_one_mem_gradedPiece ha)
+  rw [← serreNormalizedHomotopy_one ha] at hη
+  exact idempotentGradedInductionNatIso Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη
+    (serreIdempotent_mem_gradedPiece i j 0) (serreIdempotent_mem_gradedPiece i j 1)
+    (serreIdempotent_mem_gradedPiece i j 2) (serreDifferential_zero_mem_gradedPiece ha) hη ≪≫
+      (Functor.rightUnitor _).symm ≪≫
+        Functor.isoWhiskerLeft _ (shiftFunctorZeroIso _).symm
 
 variable (P Λ β ν) in
 /-- The forward component compares the two direct-sum families,
@@ -355,8 +431,15 @@ theorem serreGradedInductionNatIso_hom_app :
     (serreGradedInductionNatIso P Λ β ν ha).hom.app N =
       (directSumFunctorFinTwoObjIso (gradedSerreInductionFunctor P Λ β ν i j 0)
         (gradedSerreInductionFunctor P Λ β ν i j 2) N).hom ≫
-        (serreGradedInductionIso P Λ β ν ha N).hom :=
-  (rfl)
+        (serreGradedInductionIso P Λ β ν ha N).hom := by
+  dsimp only [serreGradedInductionNatIso, serreGradedInductionIso]
+  simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    Functor.rightUnitor_inv_app,
+    idempotentGradedInductionNatIso_hom_app]
+  simp only [Category.assoc, Category.id_comp]
+  -- Only evaluation of the normalized functors and proof-irrelevant idempotence witnesses remain.
+  rfl
 
 variable (P Λ β ν) in
 /-- The inverse component applies the inverse splitting, then compares the direct-sum families. -/
@@ -365,7 +448,14 @@ theorem serreGradedInductionNatIso_inv_app :
     (serreGradedInductionNatIso P Λ β ν ha).inv.app N =
       (serreGradedInductionIso P Λ β ν ha N).inv ≫
         (directSumFunctorFinTwoObjIso (gradedSerreInductionFunctor P Λ β ν i j 0)
-          (gradedSerreInductionFunctor P Λ β ν i j 2) N).inv :=
-  (rfl)
+          (gradedSerreInductionFunctor P Λ β ν i j 2) N).inv := by
+  dsimp only [serreGradedInductionNatIso, serreGradedInductionIso]
+  simp only [Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
+    Functor.rightUnitor_hom_app,
+    idempotentGradedInductionNatIso_inv_app]
+  simp only [Category.assoc]
+  -- Only evaluation of the normalized functors and proof-irrelevant idempotence witnesses remain.
+  rfl
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
