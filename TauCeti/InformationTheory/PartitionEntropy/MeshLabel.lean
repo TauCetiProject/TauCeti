@@ -35,7 +35,7 @@ namespace TauCeti
 
 variable {q : ℕ} (hq : 1 < q)
 
-/-- At depth `n` there are at most `q^(n+1)` cells per coordinate. -/
+/-- A mesh label consists of a depth `n` and one cell index in `Fin (q^(n+1))` per coordinate. -/
 abbrev MeshLabel (q : ℕ) (ι : Type*) := Σ n : ℕ, ι → Fin (q ^ (n + 1))
 
 variable {X ι : Type*} {f : ι → X → ℝ} {t : ι → ℝ}

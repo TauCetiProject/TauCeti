@@ -14,7 +14,9 @@ import TauCeti.InformationTheory.ConditionalLabelEntropy.AtomComparison
 /-!
 # Finite entropy of a variable-length observation
 
-Suppose there are at most `d^(n+1)` possible observations at depth `n`.
+A subprobability weight on labels bounds their entropy by the integral
+of the information of the observed weight. We apply this bound to labels
+of variable depth. Suppose there are at most `d^(n+1)` possible observations at depth `n`.
 A geometric comparison law proves that the entropy is finite when
 the depth is integrable. This also applies to local mesh labels.
 
@@ -32,7 +34,8 @@ namespace TauCeti
 variable {X Z : Type*} [MeasurableSpace X] [MeasurableSpace Z]
   [Countable Z] [MeasurableSingletonClass Z] {μ : Measure X} [IsProbabilityMeasure μ]
 
-/-- A subprobability cost bounds the entropy of the observed label. -/
+/-- If the weights `w` sum to at most one, the entropy of `b` is at most
+`∫⁻ x, atomInformation (w (b x)) ∂μ`, the expected information of the observed weight. -/
 theorem countablePartitionEntropy_le_lintegral_atomInformation {b : X → Z} (hb : Measurable b)
     {w : Z → ℝ≥0∞} (hs : ∑' z, w z ≤ 1) :
     TauCeti.countablePartitionEntropy μ b ≤ ∫⁻ x, atomInformation (w (b x)) ∂μ := by
