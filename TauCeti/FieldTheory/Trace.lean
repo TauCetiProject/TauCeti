@@ -83,7 +83,7 @@ theorem normalizedTrace_algEquiv_apply_of_map_le (E : IntermediateField K L) (σ
     (hE : E.map σ.toAlgHom ≤ E) (x : L) :
     (normalizedTrace E L (σ x) : L) = σ (normalizedTrace E L x : L) := by
   have hmem (y : E) : (σ.toAlgHom.comp E.val) y ∈ E.toSubalgebra :=
-    hE ((IntermediateField.mem_map (S := E)).mpr ⟨y, y.property, rfl⟩)
+    hE ((IntermediateField.map_mem_map E σ.toAlgHom).mpr y.property)
   let g : E →ₐ[K] E := (σ.toAlgHom.comp E.val).codRestrict E.toSubalgebra hmem
   let f : E ≃ₐ[K] E := AlgEquiv.ofBijective g (Algebra.IsAlgebraic.algHom_bijective g)
   have hf (y : E) : (f y : L) = σ (y : L) := by

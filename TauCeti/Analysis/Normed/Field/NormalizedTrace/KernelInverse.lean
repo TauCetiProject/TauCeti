@@ -108,7 +108,7 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
   let w : L := normalizedTrace E L x
   let y := x - w
   let z := σ x - x
-  have hσx : σ x ∈ M := hM ((IntermediateField.mem_map (S := M)).mpr ⟨x, hx, rfl⟩)
+  have hσx : σ x ∈ M := hM ((IntermediateField.map_mem_map M σ.toAlgHom).mpr hx)
   have hz : z ∈ M := sub_mem hσx hx
   have hRw : normalizedTrace E L w = normalizedTrace E L x :=
     Subtype.ext (TauCeti.Algebra.normalizedTrace_eq_self_of_mem (SetLike.coe_mem _))

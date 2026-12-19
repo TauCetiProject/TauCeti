@@ -189,7 +189,7 @@ theorem map_eq (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) :
 theorem apply_mem (n : ℕ) (σ : Ω ≃ₐ[ℚ_[p]] Ω) {x : Ω} (hx : x ∈ padicCyclotomicField p Ω n) :
     σ x ∈ padicCyclotomicField p Ω n := by
   rw [← map_eq p Ω n σ]
-  exact (IntermediateField.mem_map (S := padicCyclotomicField p Ω n)).mpr ⟨x, hx, rfl⟩
+  exact (IntermediateField.map_mem_map (padicCyclotomicField p Ω n) σ.toAlgHom).mpr hx
 
 /-- Every `p ^ (n + 1)`-th root of unity of `Ω` lies in the level `ℚ_p(ρ n)`, a
 `p ^ (n + 1)`-th cyclotomic extension of `ℚ_p`. -/
