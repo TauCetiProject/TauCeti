@@ -496,11 +496,8 @@ theorem LinearBundleAction.exists_contMDiffCovariantDerivative_smul_section
   -- Norm each fibre compatibly with its topology and its linear structure: it is linearly
   -- homeomorphic to `F` by a trivialization, hence normable and Hausdorff.
   have (x : B) : IsNormableSpace ℝ (E x) :=
-    ((trivializationAt F E x).continuousLinearEquivAt ℝ x
-      (FiberBundle.mem_baseSet_trivializationAt' x)).isNormableSpace
-  have (x : B) : T2Space (E x) :=
-    ((trivializationAt F E x).continuousLinearEquivAt ℝ x
-      (FiberBundle.mem_baseSet_trivializationAt' x)).toHomeomorph.isEmbedding.t2Space
+    (VectorBundle.continuousLinearEquivAt ℝ F E x).isNormableSpace
+  have (x : B) : T2Space (E x) := FiberBundle.t2Space F E x
   let _ (x : B) : SeminormedAddCommGroup (E x) := IsNormableSpace.toSeminormedAddCommGroup ℝ (E x)
   let _ (x : B) : NormedAddCommGroup (E x) :=
     NormedAddCommGroup.ofSeparation fun _ hv ↦ (inseparable_zero_iff_norm.2 hv).eq
