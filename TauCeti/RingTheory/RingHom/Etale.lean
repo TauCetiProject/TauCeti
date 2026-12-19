@@ -73,10 +73,11 @@ theorem Etale.toMorphismProperty_le_isFinitelyPresentable :
     have : Algebra.Etale _ _ := hf
     CommRingCat.isFinitelyPresentable_hom f (inferInstanceAs (Algebra.FinitePresentation _ _))
 
+-- By `Algebra.Etale.exists_subalgebra_fg`, an étale algebra is the base change of an étale algebra
+-- over a subring of finite type over `ℤ`, so the criterion
+-- `RingHom.preIndSpreads_of_exists_subalgebra_fg` applies.
 /-- Étale ring maps spread out of small filtered colimits of commutative rings: an étale ring map
-out of the colimit is the pushout of an étale ring map out of some stage. By
-`Algebra.Etale.exists_subalgebra_fg`, an étale algebra is the base change of an étale algebra over
-a subring of finite type over `ℤ`, so `RingHom.preIndSpreads_of_exists_subalgebra_fg` applies. -/
+out of the colimit is the pushout of an étale ring map out of some stage. -/
 instance Etale.preIndSpreads :
     MorphismProperty.PreIndSpreads.{u}
       (toMorphismProperty Etale : MorphismProperty CommRingCat.{u}) :=

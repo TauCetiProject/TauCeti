@@ -45,8 +45,8 @@ The argument has three steps, each a general statement.
   diagram to each; as `P` is local on the target, it holds at a stage as soon as it does over
   each of them (`CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_forall_isAffine`).
 
-The first and last of these general statements are extracted from the proof of properness at a
-finite stage, `CategoryTheory.Limits.IsLimit.exists_isProper_pullback_snd`, which now uses them.
+Properness at a finite stage, `CategoryTheory.Limits.IsLimit.exists_isProper_pullback_snd`, is
+another application of the first and last of these general statements.
 
 ## Main results
 
