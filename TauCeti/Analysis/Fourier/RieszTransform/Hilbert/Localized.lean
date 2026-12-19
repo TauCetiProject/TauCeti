@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
-# Frequency localization of piecewise differentiable scalar symbols
+# Frequency localization of scalar symbols differentiable off a countable set
 
 A scalar symbol on a bounded interval is the difference of its right endpoint value
 and an integral of its derivative against interval projections. Consequently a Hilbert
@@ -58,8 +58,8 @@ theorem setIntegral_smul_intervalProjectionSymbol {d : ℝ → ℂ} {ξ : ℝ}
   rw [heq, setIntegral_indicator measurableSet_Ioi, hinter, integral_smul_const,
     intervalIntegral.integral_of_le hξ.2.le]
 
-/-- A continuous, piecewise differentiable scalar symbol localized to an interval is its
-right endpoint value times the interval projection, minus the integral of its derivative
+/-- A continuous scalar symbol differentiable outside a countable set, localized to an interval,
+is its right endpoint value times the interval projection, minus the integral of its derivative
 times shorter projections.
 The formula permits countably many nondifferentiability points and also holds at the endpoints,
 where the localized symbol vanishes. -/
@@ -143,8 +143,7 @@ theorem FourierMultiplierBound.localized_of_deriv_le
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   apply add_le_add (by exact_mod_cast hM)
   have hbound : (∫ t in Icc a b, ‖deriv φ t‖) ≤ (b - a) * K := by
-    simpa only [setIntegral_const, Measure.real, Real.volume_Icc,
-      ENNReal.toReal_ofReal (sub_nonneg.mpr hab), smul_eq_mul] using
+    simpa [Real.volume_real_Icc_of_le hab] using
       integral_mono_ae hi.norm (integrableOn_const (C := (K : ℝ))) hK
   exact_mod_cast hbound
 

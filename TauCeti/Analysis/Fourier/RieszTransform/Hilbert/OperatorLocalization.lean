@@ -159,8 +159,7 @@ theorem FourierMultiplierBound.localized_operator_of_hilbert {CX CY M K : ℝ≥
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   apply add_le_add (by exact_mod_cast hM)
   have hbound : (∫ t in Icc a b, ‖deriv m t‖) ≤ (b - a) * K := by
-    simpa only [setIntegral_const, Measure.real, Real.volume_Icc,
-      ENNReal.toReal_ofReal (sub_nonneg.mpr hab), smul_eq_mul] using
+    simpa [Real.volume_real_Icc_of_le hab] using
       integral_mono_ae hi.norm (integrableOn_const (C := (K : ℝ))) hK
   exact_mod_cast hbound
 

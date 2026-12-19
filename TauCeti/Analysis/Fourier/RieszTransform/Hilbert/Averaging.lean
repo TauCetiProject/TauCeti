@@ -247,8 +247,7 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le_of_deriv_le
   have hi : IntegrableOn (deriv φ) (Icc a b) :=
     Integrable.of_bound (aestronglyMeasurable_deriv φ _) K hK
   have hD : (∫ t in Icc a b, ‖deriv φ t‖) ≤ (b - a) * K := by
-    simpa only [setIntegral_const, Measure.real, Real.volume_Icc,
-      ENNReal.toReal_ofReal (sub_nonneg.mpr hab), smul_eq_mul] using
+    simpa [Real.volume_real_Icc_of_le hab] using
       integral_mono_ae hi.norm (integrableOn_const (C := (K : ℝ))) hK
   refine (h.randomized_affine_cutoff_le hp hs hφ hd hi c d hc g hg hgp).trans
     (mul_le_mul' ?_ le_rfl)
