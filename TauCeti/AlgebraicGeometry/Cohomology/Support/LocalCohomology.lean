@@ -66,7 +66,9 @@ The Noetherian hypothesis cannot be dropped: for the non-Noetherian ring
 * `TauCeti.AlgebraicGeometry.torsionFunctorIsoSupportedSections`: `Γ_I(M) ≅ Γ_{V(I)}(Spec A, M~)`,
   naturally in `M`.
 * `TauCeti.AlgebraicGeometry.rightDerivedTorsionFunctorIsoSupportedSections`: for Noetherian `A`,
-  `RᵠΓ_I(M) ≅ RᵠΓ_{V(I)}(Spec A, M~)`, naturally in `M`.
+  `RᵠΓ_I(M) ≅ RᵠΓ_{V(I)}(Spec A, M~)`, naturally in `M`; its components are computed through
+  any injective resolution by
+  `TauCeti.AlgebraicGeometry.rightDerivedTorsionFunctorIsoSupportedSections_hom_app_comp`.
 * `TauCeti.AlgebraicGeometry.localCohomologyIsoSupportedModuleH`: for Noetherian `A`,
   `H^q_I(M) ≅ H^q_{V(I)}(Spec A, M~)`, naturally in `M`; its components are described by
   `TauCeti.AlgebraicGeometry.localCohomologyIsoSupportedModuleH_hom_app`.
@@ -227,7 +229,38 @@ lemma coe_torsionFunctorIsoSupportedSections_hom_app_apply (hI : I.FG)
       ((tildeSheafFunctor A).obj M).supportedSubmodule Z ⊤).val = tilde.toOpen M ⊤ m :=
   (rfl)
 
+/-! The data making flasque sheaves on `Spec A` a class adapted to sections supported in `Z`
+(`Functor.rightDerivedObjIsoOfResolution`), and sending injective modules into it under `M ↦ M~`
+for Noetherian `A`. -/
+
+/-- Injective sheaves of `A`-modules on `Spec A` are flasque. -/
+private lemma isFlasque_of_injective (F : TopCat.Sheaf (ModuleCat.{u} A) (Spec A))
+    (_ : Injective F) : Sheaf.isFlasque _ _ F :=
+  Sheaf.isFlasque_iff.mpr (Sheaf.isFlasque_of_injective_moduleCat _)
+
+/-- The cokernel of a monomorphism between flasque sheaves on `Spec A` is flasque. -/
+private lemma isFlasque_X₃ (T : ShortComplex (TopCat.Sheaf (ModuleCat.{u} A) (Spec A)))
+    (hT : T.ShortExact) (h₁ : Sheaf.isFlasque _ _ T.X₁) (h₂ : Sheaf.isFlasque _ _ T.X₂) :
+    Sheaf.isFlasque _ _ T.X₃ :=
+  have := Sheaf.isFlasque_iff.mp h₁
+  have := Sheaf.isFlasque_iff.mp h₂
+  Sheaf.isFlasque_iff.mpr hT.isFlasque_X₃_of_isFlasque
+
+/-- Sections supported in `Z` preserve short exact sequences with flasque kernel. -/
+private lemma shortExact_map_of_isFlasque
+    (T : ShortComplex (TopCat.Sheaf (ModuleCat.{u} A) (Spec A))) (hT : T.ShortExact)
+    (h₁ : Sheaf.isFlasque _ _ T.X₁) (_ : Sheaf.isFlasque _ _ T.X₂) :
+    (T.map (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤)).ShortExact :=
+  have := Sheaf.isFlasque_iff.mp h₁
+  Sheaf.shortExact_map_supportedSubmoduleSectionsFunctor_of_isFlasque Z ⊤ hT
+
 variable [IsNoetherianRing A]
+
+/-- For Noetherian `A`, `M ↦ M~` sends injective modules to flasque sheaves. -/
+private lemma isFlasque_tildeSheafFunctor_obj (M : ModuleCat.{u} A) (_ : Injective M) :
+    Sheaf.isFlasque _ _ ((tildeSheafFunctor A).obj M) :=
+  have : Module.Injective A M := Module.injective_module_of_injective_object A M
+  Sheaf.isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf (F := tilde M))
 
 /-- For a Noetherian ring `A`, the right derived functors of `I`-power torsion are the right
 derived functors of the sections supported in `Z = V(I)`, applied to `M~`:
@@ -240,20 +273,60 @@ def rightDerivedTorsionFunctorIsoSupportedSections
     (localCohomology.torsionFunctor I).rightDerived q ≅
       tildeSheafFunctor A ⋙ (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤).rightDerived q :=
   Functor.rightDerivedPrecompIsoOfAdapted (tildeSheafFunctor A)
-      (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤) (Sheaf.isFlasque _ _)
-      (fun _ _ ↦ Sheaf.isFlasque_iff.mpr (Sheaf.isFlasque_of_injective_moduleCat _))
-      (fun _ hT h₁ h₂ ↦
-        have := Sheaf.isFlasque_iff.mp h₁
-        have := Sheaf.isFlasque_iff.mp h₂
-        Sheaf.isFlasque_iff.mpr hT.isFlasque_X₃_of_isFlasque)
-      (fun _ hT h₁ _ ↦
-        have := Sheaf.isFlasque_iff.mp h₁
-        Sheaf.shortExact_map_supportedSubmoduleSectionsFunctor_of_isFlasque Z ⊤ hT)
-      (fun M _ ↦
-        have : Module.Injective A M := Module.injective_module_of_injective_object A M
-        Sheaf.isFlasque_iff.mpr (isFlasque_modulesSpecToSheaf (F := tilde M)))
+      (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤) (Sheaf.isFlasque _ _) isFlasque_of_injective
+      isFlasque_X₃ (shortExact_map_of_isFlasque Z) isFlasque_tildeSheafFunctor_obj
       (localCohomology.torsionFunctor I)
       (torsionFunctorIsoSupportedSections I Z (IsNoetherian.noetherian I) hZ) q
+
+/-- The component of `rightDerivedTorsionFunctorIsoSupportedSections` at `M`, computed through any
+injective resolution `J` of `M`: followed by the computation of `RᵠΓ_Z(Spec A, M~)` by the flasque
+resolution `J~` of `M~` (`Sheaf.rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque`), it is
+the computation of `RᵠΓ_I(M)` by `J` followed by the map induced on `q`-th cohomology by
+`torsionFunctorIsoSupportedSections`, `Γ_I(J) ≅ Γ_Z(Spec A, J~)`. -/
+@[reassoc]
+lemma rightDerivedTorsionFunctorIsoSupportedSections_hom_app_comp
+    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (q : ℕ) {M : ModuleCat.{u} A}
+    (J : InjectiveResolution M) :
+    (rightDerivedTorsionFunctorIsoSupportedSections I Z hZ q).hom.app M ≫
+        (Sheaf.rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque Z
+          ((tildeSheafFunctor A).mapResolutionι J)
+          (fun n ↦
+            have := J.injective n
+            have : Module.Injective A (J.cocomplex.X n) :=
+              Module.injective_module_of_injective_object A _
+            isFlasque_modulesSpecToSheaf (F := tilde (J.cocomplex.X n))) ⊤ q).hom =
+      (J.isoRightDerivedObj (localCohomology.torsionFunctor I) q).hom ≫
+        HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex
+          (torsionFunctorIsoSupportedSections I Z (IsNoetherian.noetherian I) hZ).hom _).app
+            J.cocomplex) q := by
+  let ι := (tildeSheafFunctor A).mapResolutionι J
+  have hK (n : ℕ) := isFlasque_tildeSheafFunctor_obj (J.cocomplex.X n) (J.injective n)
+  -- The flasque computation of `RᵠΓ_Z(Spec A, M~)` by `J~` is the computation by the adapted
+  -- resolution `J~` in `Functor.rightDerivedPrecompIsoOfAdapted_hom_app_comp`: both are
+  -- characterized by the comparison map to a chosen injective resolution `K` of `M~`.
+  have hXY : Sheaf.rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque Z ι
+      (fun n ↦ Sheaf.isFlasque_iff.mp (hK n)) ⊤ q =
+      Functor.rightDerivedObjIsoOfResolution (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤)
+        (Sheaf.isFlasque _ _) isFlasque_of_injective isFlasque_X₃ (shortExact_map_of_isFlasque Z)
+        ι hK q := by
+    let K := injectiveResolution ((tildeSheafFunctor A).obj M)
+    let φ := InjectiveResolution.descOfQuasiIso (𝟙 _) K ι
+    have hφ : ι ≫ φ = K.ι := by simp [φ]
+    have h₁ := Sheaf.rightDerivedSupportedSubmoduleSectionsObjIsoOfIsFlasque_hom_comp_homologyMap
+      Z ι (fun n ↦ Sheaf.isFlasque_iff.mp (hK n)) ⊤ q K φ hφ
+    have h₂ := Functor.rightDerivedObjIsoOfResolution_hom_comp_homologyMap _ _
+      isFlasque_of_injective isFlasque_X₃ (shortExact_map_of_isFlasque Z) ι hK q K φ hφ
+    -- so both inverses are `Hᵠ(Γ_Z(φ))` followed by the computation of `RᵠΓ_Z(M~)` by `K`
+    let g := ((Sheaf.supportedSubmoduleSectionsFunctor Z ⊤).mapHomologicalComplex _ ⋙
+      HomologicalComplex.homologyFunctor _ _ q).map φ ≫
+        (K.isoRightDerivedObj (Sheaf.supportedSubmoduleSectionsFunctor Z ⊤) q).inv
+    refine Iso.ext ((Iso.inv_eq_inv _ _).mp
+      ((Iso.inv_ext (g := g) ?_).trans (Iso.inv_ext (g := g) ?_).symm))
+    · rw [← Category.assoc, h₁, Iso.hom_inv_id]
+    · rw [← Category.assoc, h₂, Iso.hom_inv_id]
+  rw [hXY]
+  exact Functor.rightDerivedPrecompIsoOfAdapted_hom_app_comp _ _ _ isFlasque_of_injective
+    isFlasque_X₃ (shortExact_map_of_isFlasque Z) isFlasque_tildeSheafFunctor_obj _ _ J q
 
 /-- **Local cohomology is cohomology with supports** (Stacks, Lemma 51.2.1 (0A6T)). For a
 Noetherian ring `A`, an ideal `I` and `Z = V(I)`, the local cohomology `H^q_I(M)` of an `A`-module
