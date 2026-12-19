@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.Probability.IdentDistribIndep
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
+import TauCeti.Probability.RandomSums.Symmetry
 
 /-!
 # Random sign series and copies of `c₀`
@@ -126,8 +126,7 @@ private theorem norm_sum_signPattern_smul_le [IsFiniteMeasure ν]
     (h : ν.real (cyl F S) < 2 * ν.real (boundedEvent 𝕜 x M ∩ cyl F S)) :
     ‖∑ i ∈ F, (signPattern S i : 𝕜) • x i‖ ≤ M := by
   classical
-  obtain ⟨N, hN⟩ : ∃ N, F ⊆ range N :=
-    ⟨F.sup id + 1, fun i hi ↦ mem_range.2 (Nat.lt_succ_of_le (le_sup (f := id) hi))⟩
+  obtain ⟨N, hN⟩ := F.exists_nat_subset_range
   set T := range N \ F
   set E : Set (ℕ → ℝ) := {σ | ‖∑ i ∈ range N, (σ i : 𝕜) • x i‖ ≤ M}
   have hE : MeasurableSet E :=
@@ -348,25 +347,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {r : ℕ → Ω →
 private theorem map_reflect_map_eq (hi : iIndepFun r μ)
     (hr : ∀ i, HasLaw (r i) rademacherMeasure μ) (T : Finset ℕ) :
     (μ.map fun ω i ↦ r i ω).map (reflect T) = μ.map fun ω i ↦ r i ω := by
-  have hneg (i : ℕ) : IdentDistrib (fun ω ↦ -r i ω) (r i) μ μ :=
-    { aemeasurable_fst := (hr i).aemeasurable.neg
-      aemeasurable_snd := (hr i).aemeasurable
-      map_eq := by
-        have h := AEMeasurable.map_map_of_aemeasurable measurable_neg.aemeasurable
-          (hr i).aemeasurable
-        rw [(hr i).map_eq, rademacherMeasure_map_neg] at h
-        rw [(hr i).map_eq]
-        exact h.symm }
-  have hYi (i : ℕ) :
-      IdentDistrib (fun ω ↦ if i ∈ T then -r i ω else r i ω) (r i) μ μ := by
-    split_ifs
-    · exact hneg i
-    · exact .refl (hr i).aemeasurable
-  have hY : iIndepFun (fun i ω ↦ if i ∈ T then -r i ω else r i ω) μ :=
-    hi.comp (fun i y ↦ if i ∈ T then -y else y) fun i ↦ by split_ifs <;> fun_prop
+  have hsym (i : ℕ) : SymmetricLaw ℝ (r i) μ :=
+    symmetricLaw_real_iff.2 ⟨(hr i).aemeasurable, by rw [(hr i).map_eq]; infer_instance⟩
+  have ha : reflect T = fun σ i ↦ (if i ∈ T then -1 else 1 : ℝ) • σ i := by
+    funext σ i; unfold reflect; split_ifs <;> simp
   rw [AEMeasurable.map_map_of_aemeasurable (measurable_reflect T).aemeasurable
-    (AEMeasurable.of_eval fun i ↦ (hr i).aemeasurable)]
-  exact (IdentDistrib.pi hYi hY hi).map_eq
+    (AEMeasurable.of_eval fun i ↦ (hr i).aemeasurable), ha]
+  exact (hi.identDistrib_smul_of_symmetricLaw hsym _ fun i ↦ by split_ifs <;> simp).map_eq
 
 /-- If the partial sums are almost surely bounded, then for some bound they are bounded with
 probability greater than `1/2`. -/
