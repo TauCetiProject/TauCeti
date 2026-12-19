@@ -405,6 +405,12 @@ section Group
 variable {G : Type*} [Group G] {α : Type*} [Group α] [MulDistribMulAction G α]
 variable {H : Subgroup G} [H.Normal]
 
+/-- Translation by an ambient group element preserves membership in the fixed subgroup of a
+normal subgroup. The high priority precedes unfolding with `FixedPoints.mem_subgroup`. -/
+@[simp high] theorem _root_.FixedPoints.smul_mem_subgroup_iff_of_normal (g : G) (a : α) :
+    g • a ∈ FixedPoints.subgroup H α ↔ a ∈ FixedPoints.subgroup H α :=
+  smul_mem_fixedPoints_iff_of_normal g a
+
 /-- The ambient group acts by automorphisms on the fixed subgroup of a normal subgroup. -/
 instance mulDistribMulActionFixedPointsSubgroup :
     MulDistribMulAction G (FixedPoints.subgroup H α) where

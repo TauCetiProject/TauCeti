@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Correspondence
-public import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!

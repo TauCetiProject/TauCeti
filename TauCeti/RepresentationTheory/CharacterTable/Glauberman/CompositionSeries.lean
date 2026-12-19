@@ -7,7 +7,9 @@ module
 
 public import TauCeti.GroupTheory.CompositionSeries.Basic
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
-public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Equivariance
+public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Correspondence
+import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Equivariance
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.Solvable.Composition.Series
 
 /-!
@@ -361,7 +363,7 @@ private theorem glaubermanStep_smul_of_compatible (hUT : U ≤ T)
     simpa only [hβ] using h
   · have hbx : b • x ∉ FixedPoints.subgroup N Γ := by
       rw [FixedPoints.subgroup_subgroupOf hUT] at hx ⊢
-      exact (smul_mem_fixedPoints_iff_of_normal (H := U) b x).not.2 hx
+      simpa only [FixedPoints.smul_mem_subgroup_iff_of_normal] using hx
     rw [glaubermanStep_apply_of_notMem U T μ hx,
       glaubermanStep_apply_of_notMem U T μ hbx]
 
@@ -417,8 +419,9 @@ theorem glaubermanStage_smul (hnormal : ∀ i, (s i).Normal)
     by_cases hx : x ∈ FixedPoints.subgroup S Γ
     · rw [(FixedPoints.mem_subgroup S Γ x).1 hx b]
     · have hbx : b • x ∉ FixedPoints.subgroup S Γ := by
-        have hfixed := smul_mem_fixedPoints_iff_of_normal (H := (⊤ : Subgroup S)) b x
-        rw [fixedPoints_top] at hfixed
+        have hfixed := FixedPoints.smul_mem_subgroup_iff_of_normal
+          (H := (⊤ : Subgroup S)) b x
+        rw [FixedPoints.subgroup_top] at hfixed
         exact hfixed.not.2 hx
       rw [s.glaubermanStage_last_apply_of_notMem θ hx,
         s.glaubermanStage_last_apply_of_notMem θ hbx]
