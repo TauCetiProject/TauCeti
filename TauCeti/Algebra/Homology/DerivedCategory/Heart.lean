@@ -86,17 +86,25 @@ use it. -/
 lemma singleFunctor_obj_mem_heart (A : C) : t.heart ((singleFunctor C 0).obj A) :=
   t.ιHeart_obj_mem (H := C) A
 
+/-- The essential image of `singleFunctor C 0` is the heart of the canonical t-structure. This is
+`TStructure.essImage_ιHeart` for `instHeartT`, stated with `singleFunctor C 0` so that `simp` can
+use it after `ιHeart_eq_singleFunctor`. -/
+@[simp]
+lemma essImage_singleFunctor_zero : (singleFunctor C 0).essImage = t.heart :=
+  t.essImage_ιHeart C
+
 /-- The heart of the canonical t-structure on `D(C)` is equivalent to `C`
 ([BBD][bbd-1982], 1.3.6, Exemple). The functor places an object in degree `0` and the inverse
-takes `H⁰` of an object of the heart. The counit maps `H⁰(Y)` placed in degree `0` to an object
-`Y` of the heart by the inverse of `isoSingleFunctorHomology`. -/
-@[expose, simps! functor inverse unitIso_hom_app unitIso_inv_app counitIso_hom_app_hom
-  counitIso_inv_app_hom]
+takes `H⁰` of an object of the heart. The unit is the inverse of
+`singleFunctorCompHomologyFunctorIso C 0`, and the counit maps `H⁰(Y)` placed in degree `0` to an
+object `Y` of the heart by the inverse of `isoSingleFunctorHomology`. -/
+@[expose, simps! functor inverse counitIso_hom_app_hom counitIso_inv_app_hom]
 noncomputable def heartEquivalence :
-    C ≌ (t : TStructure (DerivedCategory C)).heart.FullSubcategory :=
-  CategoryTheory.Equivalence.mk (t.heart.lift (singleFunctor C 0) singleFunctor_obj_mem_heart)
-    (t.heart.ι ⋙ homologyFunctor C 0) (singleFunctorCompHomologyFunctorIso C 0).symm
-    ((t.heart.fullyFaithfulι.whiskeringRight _).preimageIso
+    C ≌ (t : TStructure (DerivedCategory C)).heart.FullSubcategory where
+  functor := t.heart.lift (singleFunctor C 0) singleFunctor_obj_mem_heart
+  inverse := t.heart.ι ⋙ homologyFunctor C 0
+  unitIso := (singleFunctorCompHomologyFunctorIso C 0).symm
+  counitIso := Iso.symm <| (t.heart.fullyFaithfulι.whiskeringRight _).preimageIso
       (NatIso.ofComponents (F := t.heart.ι)
           (G := t.heart.ι ⋙ homologyFunctor C 0 ⋙ singleFunctor C 0)
         (fun Y ↦
@@ -106,7 +114,34 @@ noncomputable def heartEquivalence :
         fun {Y Y'} f ↦ by
           obtain ⟨_, _⟩ := (t.mem_heart_iff Y.obj).1 Y.property
           obtain ⟨_, _⟩ := (t.mem_heart_iff Y'.obj).1 Y'.property
-          exact isoSingleFunctorHomology_hom_naturality f.hom).symm)
+          exact isoSingleFunctorHomology_hom_naturality f.hom)
+  functor_unitIso_comp A := by
+    ext
+    -- Mathlib has no simp lemmas for the components of `preimageIso` along
+    -- `Functor.FullyFaithful.whiskeringRight`; unfolding both exposes the counit component
+    -- `(isoSingleFunctorHomology _ 0).inv`.
+    dsimp [Functor.FullyFaithful.preimageIso, Functor.FullyFaithful.whiskeringRight]
+    rw [Iso.comp_inv_eq, Category.id_comp]
+    apply hom_ext_of_isLE
+    rw [← cancel_mono ((singleFunctorCompHomologyFunctorIso C 0).hom.app _),
+      homologyFunctor_map_isoSingleFunctorHomology_hom]
+    simpa using (singleFunctorCompHomologyFunctorIso C 0).hom.naturality
+      ((singleFunctorCompHomologyFunctorIso C 0).inv.app A)
+
+@[simp]
+lemma heartEquivalence_unitIso_hom_app (A : C) :
+    heartEquivalence.unitIso.hom.app A = (singleFunctorCompHomologyFunctorIso C 0).inv.app A :=
+  (rfl)
+
+@[simp]
+lemma heartEquivalence_unitIso_inv_app (A : C) :
+    heartEquivalence.unitIso.inv.app A = (singleFunctorCompHomologyFunctorIso C 0).hom.app A :=
+  (rfl)
+
+/-- The functor of `heartEquivalence` is additive; its inverse then is too, by
+`Equivalence.inverse_additive`. -/
+instance : (heartEquivalence (C := C)).functor.Additive :=
+  inferInstanceAs (t.heart.lift (singleFunctor C 0) singleFunctor_obj_mem_heart).Additive
 
 /-- The cohomology `H⁰ X`, placed in the heart, is the zeroth `t`-cohomology of `X` for the
 canonical t-structure, naturally in `X`. Its underlying components are given by
