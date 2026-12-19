@@ -43,7 +43,13 @@ and in the space, for the pulled-back pairing
 are (`TauCeti.LocalCoefficientSystem.cup_assoc`), and the class of
 the constant cochain `1` with values in the unit system is a two-sided unit for the unitor pairings
 (`TauCeti.LocalCoefficientSystem.cohomologyOne_cup`,
-`TauCeti.LocalCoefficientSystem.cup_cohomologyOne`).
+`TauCeti.LocalCoefficientSystem.cup_cohomologyOne`). It is graded commutative: if the pairing
+`μ' : K ⊗ L ⟶ P` is `μ` up to the braiding, then `β ⌣ α = (-1)^(pq) α ⌣ β` for `α` of degree `p`
+and `β` of degree `q`, the first cup product being taken through `μ'`
+(`TauCeti.LocalCoefficientSystem.cup_gradedComm`). On cochains the two products differ by the
+coboundary of Steenrod's cup-one product
+(`CategoryTheory.CosimplicialObject.CupPairing.cupOne_comp_objD`), which only involves cofaces and
+codegeneracies, and so needs no comparison with constant coefficients.
 
 These are the products on cohomology with values in local systems, without a dualizability
 hypothesis on their fibres. Unlike `TauCeti.LocalCoefficientSystem.twistedCup`, whose cochains are
@@ -68,11 +74,15 @@ its multiplicative structure pairs.
 * `TauCeti.LocalCoefficientSystem.cohomologyOne`: the unit class, with
   `TauCeti.LocalCoefficientSystem.cohomologyOne_cup` and
   `TauCeti.LocalCoefficientSystem.cup_cohomologyOne`.
+* `TauCeti.LocalCoefficientSystem.cup_gradedComm`: graded commutativity, from its cochain form
+  `TauCeti.LocalCoefficientSystem.cupCochain_sub_zsmul_cupCochain_mem_range`.
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, Section 3.2, the cup product, and Section 3.H, local
-  coefficients.
+* A. Hatcher, *Algebraic Topology*, Section 3.2, the cup product and Theorem 3.11, and Section 3.H,
+  local coefficients.
+* N. E. Steenrod, *Products of cocycles and extensions of mappings*, Ann. of Math. (2) 48 (1947),
+  290–320, for the cup-one product.
 -/
 
 public section
@@ -461,5 +471,64 @@ theorem cup_cohomologyOne {p : ℕ} (α : L.cohomology p) :
   TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_right _ _ _ _ cupCochain_oneCochain α
 
 end Unit
+
+section GradedComm
+
+variable {μ : L ⊗ K ⟶ P} {μ' : K ⊗ L ⟶ P}
+
+/-- The pairings of cochains inherit the symmetry of the pairings of local systems: if `μ'` is `μ`
+up to the braiding, so is the pairing of cochains through `μ'`. -/
+private lemma braiding_hom_comp_cochainsCupPairing_μ (hμ : (β_ L K).hom ≫ μ' = μ)
+    (n : SimplexCategory) :
+    (β_ ((cochains L).obj n) ((cochains K).obj n)).hom ≫ (cochainsCupPairing μ').μ n =
+      (cochainsCupPairing μ).μ n := by
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ cochains_ext _ fun σ ↦ ?_
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.braiding_hom_apply,
+    cochainsEval_cochainsCupPairing_μ_tmul, cochainsEval_cochainsCupPairing_μ_tmul, ← hμ,
+    NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- The braiding of local systems is the braiding of their fibres.
+  exact congrArg (μ'.app (initialVertex σ)).hom
+    (ModuleCat.MonoidalCategory.braiding_hom_apply (M := L.obj (initialVertex σ))
+      (N := K.obj (initialVertex σ)) _ _).symm
+
+/-- **Graded commutativity of the cup product of cochains up to a coboundary**: if `μ'` is `μ` up
+to the braiding, then for cocycles `a` of degree `p` and `b` of degree `q`,
+`b ⌣ a - (-1)^(pq) a ⌣ b` is a coboundary, the first cup product being taken through `μ'`. -/
+lemma cupCochain_sub_zsmul_cupCochain_mem_range (hμ : (β_ L K).hom ≫ μ' = μ) {p q n : ℕ}
+    (h : p + q = n) (a : (cochainComplex L).X p) (b : (cochainComplex K).X q)
+    (ha : ((cochainComplex L).d p (p + 1)).hom a = 0)
+    (hb : ((cochainComplex K).d q (q + 1)).hom b = 0) :
+    cupCochain μ' q p n ((add_comm q p).trans h) b a -
+        ((-1 : ℤ) ^ (p * q)) • cupCochain μ p q n h a b ∈
+      LinearMap.range ((cochainComplex P).d (n - 1) n).hom := by
+  -- The identifications of `TauCeti.LocalCoefficientSystem.cochainComplex_eq` are cochain maps.
+  have eqToHom_f_d_apply : ∀ {K₁ K₂ : _root_.CochainComplex (ModuleCat.{max v w} R) ℕ}
+      (e : K₁ = K₂) (k m : ℕ) (x : K₁.X k),
+        ((eqToHom e).f m).hom ((K₁.d k m).hom x) = (K₂.d k m).hom (((eqToHom e).f k).hom x) :=
+    fun e k m x ↦ congrArg (fun f ↦ f.hom x) ((eqToHom e).comm k m).symm
+  obtain ⟨x, hx⟩ := (cochainsCupPairing μ).cupBilin_sub_zsmul_cupBilin_mem_range
+    (cochainsCupPairing μ') (braiding_hom_comp_cochainsCupPairing_μ hμ) h
+    (((eqToHom (cochainComplex_eq L)).f p).hom a) (((eqToHom (cochainComplex_eq K)).f q).hom b)
+    (by rw [← eqToHom_f_d_apply, ha, map_zero]) (by rw [← eqToHom_f_d_apply, hb, map_zero])
+  refine ⟨((eqToHom (cochainComplex_eq P).symm).f (n - 1)).hom x, ?_⟩
+  simp only [cupCochain, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply]
+  rw [← eqToHom_f_d_apply, hx, map_sub, map_zsmul]
+
+/-- **Graded commutativity of the cup product with values in local systems**: if the pairing
+`μ' : K ⊗ L ⟶ P` is `μ : L ⊗ K ⟶ P` up to the braiding, then `β ⌣ α = (-1)^(pq) α ⌣ β` for `α`
+of degree `p` and `β` of degree `q`, the first cup product being taken through `μ'`. A
+commutative pairing `μ : L ⊗ L ⟶ L`, such as the multiplication of a local system of commutative
+algebras, is the case `μ' = μ`. The cochains are related by Steenrod's cup-one product
+(`CategoryTheory.CosimplicialObject.CupPairing.cupOne_comp_objD`). -/
+theorem cup_gradedComm (hμ : (β_ L K).hom ≫ μ' = μ) {p q n : ℕ} (h : p + q = n)
+    (α : L.cohomology p) (β : K.cohomology q) :
+    cup μ' q p n ((add_comm q p).trans h) β α = ((-1 : ℤ) ^ (p * q)) • cup μ p q n h α β := by
+  rw [cup, cup, ← Int.cast_smul_eq_zsmul R]
+  exact TauCeti.CochainComplex.moduleCatHomologyMap₂_comm_of_sub_mem_range (cupCochain μ)
+    (d_cupCochain μ) (cupCochain μ') (d_cupCochain μ') (n - 1) h _ (fun a b ha hb ↦ by
+      rw [Int.cast_smul_eq_zsmul]
+      exact cupCochain_sub_zsmul_cupCochain_mem_range hμ h a b ha hb) α β
+
+end GradedComm
 
 end TauCeti.LocalCoefficientSystem
