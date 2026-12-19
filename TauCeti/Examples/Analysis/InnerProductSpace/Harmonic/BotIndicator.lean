@@ -21,8 +21,9 @@ never `+∞`, and its mean over any sphere meeting `V` is `-∞`
 `V` in a relatively open set, which has positive surface measure. So `u` is not subharmonic on any
 neighbourhood of a frontier point `x` of `V`
 (`TauCeti.Examples.BotIndicator.not_eSubharmonicOn_indicator_bot`): `u x = 0`, but the mean of `u`
-over a small sphere about `x` meeting `V` is `-∞`. This holds for every `V`, since upper
-semicontinuity forces `V` to be relatively open in the domain. If the value `-∞` were instead
+over a small sphere about `x` meeting `V` is `-∞`. The same conclusion holds for every `V`: if `u`
+were subharmonic near `x`, its upper semicontinuity there would force `V` to be relatively open
+near `x`, and the argument above applies. If the value `-∞` were instead
 sent to `0` before averaging, every such mean would be `0` and `u` would satisfy the
 sub-mean-value inequality on every sphere
 (`TauCeti.Examples.BotIndicator.mul_le_integral_toReal_toSphere`).
@@ -65,10 +66,11 @@ theorem erealIntegral_toSphere_indicator_bot (hV : IsOpen V) {x : E} {r : ℝ} (
   rw [hset]
   exact (hV.preimage hφ).measure_ne_zero _ ⟨θ, hθV⟩
 
-/-- A function equal to `-∞` on a set `V` and to `0` off `V` is not subharmonic on any
-neighbourhood of a frontier point of `V`: its value there is `0`, while its mean over a small
-sphere about that point meeting `V` is `-∞`. No openness of `V` is assumed: upper semicontinuity
-makes `V = {u < 0}` relatively open in the domain. -/
+/-- A function `u` equal to `-∞` on a set `V` and to `0` off `V` is not subharmonic on any
+neighbourhood `U` of a frontier point `x` of `V`. No openness of `V` is assumed. If `u` were
+subharmonic on `U`, it would be upper semicontinuous there, which makes `V = {u < 0}` relatively
+open in `U`. Then `x ∉ V`, so `u x = 0`, while the mean of `u` over a small sphere about `x`
+meeting `V` is `-∞`. -/
 theorem not_eSubharmonicOn_indicator_bot {x : E} (hx : x ∈ frontier V) (hU : U ∈ 𝓝 x) :
     ¬ESubharmonicOn (V.indicator fun _ ↦ (⊥ : EReal)) U := by
   intro hu
