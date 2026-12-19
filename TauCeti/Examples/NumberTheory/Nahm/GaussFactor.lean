@@ -11,21 +11,22 @@ import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 /-!
 # Values of the Gauss factor of `Q(n) = n² / 2`
 
-For `Q(n) = n² / 2`, the number `2` is a denominator and a strong period. At the root of unity
-`e(a / 3)` the Gauss factor is the average of `1` and `(-1) ^ a`. So it is `0` for `a = 1` and `1`
+For `Q(n) = n² / 2`, the number `2` is a denominator and a strong period. At the fraction
+`a / 3` the Gauss factor is the average of `1` and `(-1) ^ a`. So it is `0` for `a = 1` and `1`
 for `a = 2` and `a = 4`. In particular `a = 1` and `a = 4` give the same root of unity but different
 Gauss factors: the factor depends on the fraction `a / m`, not only on `e(a / m)`.
 
 ## Main results
 
-* `TauCeti.isQuadraticDenominator_one_two`, `TauCeti.isQuadraticStrongPeriod_one_two`: the modulus
-  `2` is admissible.
-* `TauCeti.nahmGaussFactor_one_two`: the Gauss factor at `a / 3` as an average of two phases.
+* `TauCeti.Examples.isQuadraticDenominator_one_two`,
+  `TauCeti.Examples.isQuadraticStrongPeriod_one_two`: the modulus `2` is admissible.
+* `TauCeti.Examples.nahmGaussFactor_one_two`: the Gauss factor at `a / 3` as an average of two
+  phases.
 -/
 
 public section
 
-namespace TauCeti
+namespace TauCeti.Examples
 
 open ZMod
 
@@ -52,6 +53,7 @@ theorem nahmGaussFactor_one_two (a : ℤ) :
 
 /-- The Gauss factor of `Q(n) = n² / 2` vanishes at `1 / 3`. -/
 example : nahmGaussFactor (1 : Matrix (Fin 1) (Fin 1) ℚ) 0 0 2 1 3 = 0 := by
+  -- The lemma is stated for `ZMod (2 * 1)`, which reduces to `ZMod 2`.
   have h : stdAddChar (1 : ZMod 2) = -1 := by simpa using stdAddChar_natCast_self 1
   rw [nahmGaussFactor_one_two, Int.cast_one, h]
   norm_num
@@ -74,4 +76,4 @@ example : nahmGaussFactor (1 : Matrix (Fin 1) (Fin 1) ℚ) 0 0 2 4 3 = 1 := by
   rw [nahmGaussFactor_one_two, h, AddChar.map_zero_eq_one]
   norm_num
 
-end TauCeti
+end TauCeti.Examples

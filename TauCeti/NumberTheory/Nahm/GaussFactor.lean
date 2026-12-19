@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.MulCastHom.Sum
 
 /-!
-# The Gauss factor of a Nahm sum at a root of unity
+# The Gauss factor of a Nahm sum at a rational point
 
 Let `Q(n) = ½ nᵀ A n + B ⬝ᵥ n + C` be a rational quadratic exponent in `N` variables, and let `D`
 be a denominator of `Q` which is also a strong period of `Q`. For an integer `a` and a natural
@@ -20,9 +20,11 @@ is the average
 
 `G(Q, a/m) = D^(-N) ∑_{r mod D} e(ā Q(r))`, where `e(t) = exp (2πi t)`.
 
-It is the constant that the residues modulo `D` contribute to the radial asymptotics of the Nahm
-sum of `Q` at the root of unity `e(a/m)`. Both conditions on `D` are needed: as `D` is a strong
-period, `Q(r)` modulo `ℤ` only depends on `r` modulo `D`, and as `D` is a denominator,
+It is the constant that the residues modulo `D` contribute to the asymptotics of the Nahm sum of `Q`
+for `q = e(τ)`, when `τ` tends vertically to the rational number `a/m`. It is attached to the
+fraction `a/m` and not only to the root of unity `e(a/m)`: for a rational exponent `Q` it depends on
+`a` modulo `D`, and not only on `a` modulo `m`. Both conditions on `D` are needed: as `D` is a
+strong period, `Q(r)` modulo `ℤ` only depends on `r` modulo `D`, and as `D` is a denominator,
 `e(ā Q(r))` only depends on `ā` modulo `D`.
 
 The definition `TauCeti.nahmGaussFactor` writes `e(ā Q(r))` as the value of the standard additive
@@ -102,6 +104,37 @@ private theorem intCast_num_mul_quadraticExponent_val {D : ℕ} [NeZero D]
   rw [hQ, Rat.num_intCast]
   simp
 
+omit [DecidableEq ι] in
+/-- If `D` is a denominator of `Q`, then the rational number `D Q(n)` is equal to its numerator. -/
+private theorem IsQuadraticDenominator.coe_num_mul_quadraticExponent {D : ℕ}
+    (hden : IsQuadraticDenominator A B C D) (n : ι → ℕ) :
+    ((D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num : ℚ) =
+      D * quadraticExponent A B C fun i ↦ (n i : ℚ) := by
+  obtain ⟨k, hk⟩ := hden.exists_intCast_eq fun i ↦ (n i : ℤ)
+  have hn : (Int.cast ∘ fun i ↦ (n i : ℤ) : ι → ℚ) = fun i ↦ (n i : ℚ) := by
+    ext i
+    simp
+  rw [hn] at hk
+  rw [← hk, Rat.num_intCast]
+
+omit [DecidableEq ι] in
+/-- If `D` is a denominator of `Q` and `D' = t D`, then the integer `D' Q(n)` is `t` times the
+integer `D Q(n)`. -/
+private theorem IsQuadraticDenominator.num_mul_quadraticExponent_of_eq_mul {D D' t : ℕ}
+    (hden : IsQuadraticDenominator A B C D) (ht : D' = t * D) (n : ι → ℕ) :
+    (D' * quadraticExponent A B C fun i ↦ (n i : ℚ)).num =
+      t * (D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num := by
+  have h : (D' * quadraticExponent A B C fun i ↦ (n i : ℚ)) =
+      ((t * (D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num : ℤ) : ℚ) := by
+    rw [Int.cast_mul, hden.coe_num_mul_quadraticExponent, Int.cast_natCast, ht, Nat.cast_mul,
+      mul_assoc]
+  rw [h, Rat.num_intCast]
+
+/-- If `z m ≡ a` modulo `D` and `m` is prime to `D`, then `z` represents `a m⁻¹` modulo `D`. -/
+private theorem intCast_mul_inv_eq_of_mul_eq {D m : ℕ} {a z : ℤ} (hm : m.Coprime D)
+    (hz : (z : ZMod D) * m = a) : (a : ZMod D) * (m : ZMod D)⁻¹ = z := by
+  rw [← hz, mul_assoc, coe_mul_inv_eq_one m hm, mul_one]
+
 /-- **The Gauss factor as a sum of exponentials.** Let `D` be a denominator of `Q`, let `m` be prime
 to `D`, and let `z` be an integer with `z m ≡ a` modulo `D`. Then `G(Q, a/m)` is the average of
 `e(z Q(r))` over the residues `r` modulo `D`. -/
@@ -111,22 +144,16 @@ theorem nahmGaussFactor_eq_sum_exp {D : ℕ} [NeZero D] (hden : IsQuadraticDenom
       ((D : ℂ) ^ Fintype.card ι)⁻¹ * ∑ r : ι → ZMod D, Complex.exp
         (2 * Real.pi * Complex.I *
           (z * (quadraticExponent A B C fun i ↦ ((r i).val : ℚ) : ℚ))) := by
-  rw [nahmGaussFactor_def]
+  rw [nahmGaussFactor_def, intCast_mul_inv_eq_of_mul_eq hm hz]
   congr 1
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  obtain ⟨k, hk⟩ := hden.exists_intCast_eq fun i ↦ ((r i).val : ℤ)
-  have hr : (Int.cast ∘ fun i ↦ ((r i).val : ℤ) : ι → ℚ) = fun i ↦ ((r i).val : ℚ) := by
-    ext i
-    simp
-  rw [hr] at hk
-  have hkC : (k : ℂ) = D * ((quadraticExponent A B C fun i ↦ ((r i).val : ℚ) : ℚ) : ℂ) := by
-    exact_mod_cast congrArg (Rat.cast : ℚ → ℂ) hk
+  have hk : (((D * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num : ℤ) : ℂ) =
+      D * ((quadraticExponent A B C fun i ↦ ((r i).val : ℚ) : ℚ) : ℂ) := by
+    exact_mod_cast congrArg (Rat.cast : ℚ → ℂ)
+      (hden.coe_num_mul_quadraticExponent fun i ↦ (r i).val)
   have hD : (D : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne D)
-  rw [← hk, Rat.num_intCast, ← hz, mul_assoc (z : ZMod D), coe_mul_inv_eq_one m hm, mul_one,
-    ← Int.cast_mul, stdAddChar_coe]
+  rw [← Int.cast_mul, stdAddChar_coe, Int.cast_mul, hk]
   congr 1
-  push_cast
-  rw [hkC]
   field_simp
 
 /-- **Refining the modulus.** Let `D` be a denominator and a strong period of `Q`. If `D` divides
@@ -136,42 +163,44 @@ theorem nahmGaussFactor_eq_of_dvd {D D' : ℕ} [NeZero D] [NeZero D']
     (hden : IsQuadraticDenominator A B C D) (hper : IsQuadraticStrongPeriod A B C D)
     (hD : D ∣ D') (a : ℤ) {m : ℕ} (hm : m.Coprime D') :
     nahmGaussFactor A B C D' a m = nahmGaussFactor A B C D a m := by
-  obtain ⟨t, ht⟩ := hD
-  have ht' : t * D = D' := by rw [ht, mul_comm]
+  have ⟨t, ht⟩ := hD
+  have ht' : D' = t * D := by rw [ht, mul_comm]
   -- An integer `z` which represents `a m⁻¹` modulo `D'` also represents it modulo `D`.
-  obtain ⟨z, hz⟩ : ∃ z : ℤ, (z : ZMod D') = a * (m : ZMod D')⁻¹ := ⟨_, intCast_zmod_cast _⟩
-  have hzD : (z : ZMod D) = a * (m : ZMod D)⁻¹ := by
-    have h : (z : ZMod D') * m = a := by
-      rw [hz, mul_assoc, mul_comm _ (m : ZMod D'), coe_mul_inv_eq_one m hm, mul_one]
-    have h' : (z : ZMod D) * m = a := by
-      simpa only [map_mul, map_intCast, map_natCast] using
-        congrArg (castHom (Dvd.intro_left t ht') (ZMod D)) h
-    rw [← h', mul_assoc, coe_mul_inv_eq_one m (hm.coprime_dvd_right (Dvd.intro_left t ht')),
-      mul_one]
-  have hsum := sum_comp_castHom (ι := ι) D ht' fun y ↦ stdAddChar
-    ((a : ZMod D) * (m : ZMod D)⁻¹ *
-      ((D * quadraticExponent A B C fun i ↦ ((y i).val : ℚ)).num : ZMod D))
+  obtain ⟨z, hz⟩ : ∃ z : ℤ, (z : ZMod D') * m = a :=
+    ⟨((a : ZMod D') * (m : ZMod D')⁻¹).cast, by
+      rw [intCast_zmod_cast, mul_assoc, mul_comm _ (m : ZMod D'), coe_mul_inv_eq_one m hm, mul_one]⟩
+  have hzD : (z : ZMod D) * m = a := by
+    simpa only [map_mul, map_intCast, map_natCast] using congrArg (castHom hD (ZMod D)) hz
   have hterm (r : ι → ZMod D') :
       stdAddChar ((a : ZMod D') * (m : ZMod D')⁻¹ *
         ((D' * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num : ZMod D')) =
       stdAddChar ((a : ZMod D) * (m : ZMod D)⁻¹ * ((D * quadraticExponent A B C fun i ↦
-        ((castHom (Dvd.intro_left t ht') (ZMod D) (r i)).val : ℚ)).num : ZMod D)) := by
-    obtain ⟨k, hk⟩ := hden.exists_intCast_eq fun i ↦ ((r i).val : ℤ)
-    have hr (i : ι) :
-        castHom (Dvd.intro_left t ht') (ZMod D) (r i) = (((r i).val : ℤ) : ZMod D) := by
+        ((castHom hD (ZMod D) (r i)).val : ℚ)).num : ZMod D)) := by
+    have hr (i : ι) : castHom hD (ZMod D) (r i) = (((r i).val : ℤ) : ZMod D) := by
       rw [Int.cast_natCast, castHom_apply, natCast_val]
-    have hk' : (D' * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)) = ((t * k : ℤ) : ℚ) := by
-      have hD' : (D' : ℚ) = t * D := by rw [← ht', Nat.cast_mul]
-      rw [hD', Int.cast_mul, hk, Function.comp_def]
-      push_cast
-      ring
-    simp only [hr]
-    rw [intCast_num_mul_quadraticExponent_val hper hk, hk', Rat.num_intCast, ← hz, ← hzD,
-      ← Int.cast_mul, ← Int.cast_mul, mul_left_comm, stdAddChar_intCast_natCast_mul ht]
+    set k : ℤ := (D * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num with hk
+    have hkQ : (k : ℚ) = D * quadraticExponent A B C (Int.cast ∘ fun i ↦ ((r i).val : ℤ)) := by
+      simpa only [hk, Function.comp_def, Int.cast_natCast] using
+        hden.coe_num_mul_quadraticExponent fun i ↦ (r i).val
+    have hk' : (D' * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num = t * k :=
+      hden.num_mul_quadraticExponent_of_eq_mul ht' fun i ↦ (r i).val
+    calc _ = stdAddChar ((t * (z * k) : ℤ) : ZMod D') := by
+          rw [intCast_mul_inv_eq_of_mul_eq hm hz, hk']
+          congr 1
+          push_cast
+          ring
+      _ = stdAddChar ((z * k : ℤ) : ZMod D) := stdAddChar_intCast_natCast_mul ht _
+      _ = _ := by
+          simp only [hr]
+          rw [intCast_num_mul_quadraticExponent_val hper hkQ, Int.cast_mul,
+            intCast_mul_inv_eq_of_mul_eq (hm.coprime_dvd_right hD) hzD]
+  have hsum := sum_comp_castHom (ι := ι) D ht'.symm fun y ↦ stdAddChar
+    ((a : ZMod D) * (m : ZMod D)⁻¹ *
+      ((D * quadraticExponent A B C fun i ↦ ((y i).val : ℚ)).num : ZMod D))
   have hD0 : (D : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne D)
   have ht0 : (t : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (right_ne_zero_of_mul (ht ▸ NeZero.ne D'))
-  rw [nahmGaussFactor_def, nahmGaussFactor_def, Finset.sum_congr rfl fun r _ ↦ hterm r, hsum, ht,
-    nsmul_eq_mul]
+  rw [nahmGaussFactor_def, nahmGaussFactor_def, Finset.sum_congr rfl fun r _ ↦ hterm r, hsum]
+  rw [ht, nsmul_eq_mul]
   push_cast
   field_simp
   ring
@@ -192,12 +221,7 @@ theorem IsQuadraticDenominator.nahmGaussFactor_eq_one (h : IsQuadraticDenominato
   have hD : (D : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne D)
   have hterm (r : ι → ZMod D) :
       ((D * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num : ZMod D) = 0 := by
-    obtain ⟨k, hk⟩ := h.exists_intCast_eq fun i ↦ ((r i).val : ℤ)
-    have hk' : (D * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)) = ((D * k : ℤ) : ℚ) := by
-      rw [Int.cast_mul, hk, Function.comp_def]
-      push_cast
-      ring
-    rw [hk', Rat.num_intCast]
+    rw [h.num_mul_quadraticExponent_of_eq_mul (mul_one D).symm fun i ↦ (r i).val]
     simp
   rw [nahmGaussFactor_def, Finset.sum_congr rfl fun r _ ↦ by rw [hterm r]]
   simp [hD]
