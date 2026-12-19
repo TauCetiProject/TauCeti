@@ -57,22 +57,20 @@ coordinates of positive weight vanish.
   the tangent space of `Σ` has dimension `dim M - ind_y f`.
 
 The critical points of `f` near `x₀` must also have moment value `β`. This is a hypothesis of the
-main theorem, which holds on a compact manifold (`eventually_apply_eq_of_coadjoint_eq`): the
+main theorem, which holds on a compact manifold
+(`eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq`): the
 function `ν ↦ ‖ν - β‖²` is invariant under the coadjoint action, so by Kirwan's finiteness theorem
 (`finite_image_mk_orbitRel_criticalPoints_momentNormSq`) it takes finitely many values on the
 critical set, and it vanishes only at `β`.
 
 ## Main results
 
-* `TauCeti.hessianQuadraticForm_sum_mul_of_eq_zero`: the Hessian of `Σ i, u i * v i` at a common
-  zero of the `u i` and `v i` is `w ↦ 2 Σ i, du_i(w) dv_i(w)`.
-
-The others are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `exists_minimizingManifold_momentNormSq_of_coadjoint_eq`: minimal degeneracy of `‖μ‖²` at a
   critical point with central value whose nearby critical points share its moment value.
-* `eventually_apply_eq_of_coadjoint_eq`: on a compact manifold, the critical points near such a
-  point share its moment value.
+* `eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq`: on a compact manifold,
+  the critical points near such a point share its moment value.
 * `exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace`: minimal degeneracy at a
   critical point with central value, on a compact manifold.
 
@@ -91,77 +89,6 @@ open Filter Function Module Set Topology
 open scoped Manifold ContDiff
 
 namespace TauCeti
-
-/-- **The Hessian of a sum of products at a common zero.** If the functions `u i` and `v i` are
-`C²` at `x` and vanish there, the Hessian of `Σ i, u i * v i` at `x` is
-`w ↦ 2 Σ i, du_i(w) dv_i(w)`. -/
-theorem hessianQuadraticForm_sum_mul_of_eq_zero {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {ι : Type*} {s : Finset ι} {u v : ι → V → ℝ} {x : V}
-    (hu : ∀ i ∈ s, ContDiffAt ℝ 2 (u i) x) (hv : ∀ i ∈ s, ContDiffAt ℝ 2 (v i) x)
-    (hu0 : ∀ i ∈ s, u i x = 0) (hv0 : ∀ i ∈ s, v i x = 0) (w : V) :
-    hessianQuadraticForm (fun y ↦ ∑ i ∈ s, u i y * v i y) x w =
-      2 * ∑ i ∈ s, fderiv ℝ (u i) x w * fderiv ℝ (v i) x w := by
-  have hfun : (fun y ↦ ∑ i ∈ s, u i y * v i y) = ∑ i ∈ s, (u i * v i) := by
-    funext y
-    simp
-  rw [hessianQuadraticForm_apply, hfun,
-    fderiv_fderiv_sum (u := fun i ↦ u i * v i) fun i hi ↦ (hu i hi).mul (hv i hi),
-    Finset.mul_sum]
-  simp only [_root_.sum_apply]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [fderiv_fderiv_mul_apply (hu i hi) (hv i hi), hu0 i hi, hv0 i hi]
-  ring
-
-/-- **The Hessian of a sum of products of components.** For a map `m` from a normed space into a
-continuous dual `W*`, `C²` at `z`, the Hessian at `z` of
-`z' ↦ Σ i, (m z' - m z)(X i) (m z' - m z)(Y i)` is `w ↦ 2 Σ i, dm_z(w)(X i) dm_z(w)(Y i)`. -/
-private theorem hessianQuadraticForm_sum_mul_apply_sub {V W : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W] {ι : Type*} [Fintype ι]
-    {m : V → StrongDual ℝ W} {z : V} (hm : ContDiffAt ℝ 2 m z) (X Y : ι → W) (w : V) :
-    hessianQuadraticForm (fun z' ↦ ∑ i, (m z' (X i) - m z (X i)) * (m z' (Y i) - m z (Y i))) z
-        w =
-      2 * ∑ i, fderiv ℝ m z w (X i) * fderiv ℝ m z w (Y i) := by
-  have hderiv (A : W) : HasFDerivAt (fun z' ↦ m z' A - m z A)
-      ((ContinuousLinearMap.apply ℝ ℝ A).comp (fderiv ℝ m z)) z :=
-    ((ContinuousLinearMap.apply ℝ ℝ A).hasFDerivAt.comp _
-      (hm.differentiableAt (by simp)).hasFDerivAt).sub_const _
-  have hC (A : W) : ContDiffAt ℝ 2 (fun z' ↦ m z' A - m z A) z :=
-    ((ContinuousLinearMap.apply ℝ ℝ A).contDiff.contDiffAt.comp _ hm).sub contDiffAt_const
-  rw [hessianQuadraticForm_sum_mul_of_eq_zero (s := Finset.univ) (fun i _ ↦ hC (X i))
-    (fun i _ ↦ hC (Y i)) (fun i _ ↦ sub_self _) (fun i _ ↦ sub_self _)]
-  simp only [(hderiv _).fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
-
-/-- On the vectors supported where the weights `α k 1` are not positive, the weight model `μ^1` is
-nonnegative, and it vanishes exactly at the vectors supported where the weights vanish. -/
-private theorem weightMomentMap_nonneg_and_eq_zero_iff {n : ℕ} {α : Fin n → StrongDual ℝ ℝ}
-    {z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)}
-    (hz : z ∈ coordSubmodule {k | ¬0 < α k 1}) :
-    0 ≤ weightMomentMap α z 1 ∧
-      (weightMomentMap α z 1 = 0 ↔ z ∈ coordSubmodule {k | α k 1 = 0}) := by
-  rw [mem_coordSubmodule] at hz
-  -- Every term `-α_k(1) (q_k² + p_k²)` of `2 μ^1` is nonnegative.
-  have hterm (k : Fin n) : 0 ≤ -(α k 1 * (z.1 k ^ 2 + z.2 k ^ 2)) := by
-    by_cases hk : 0 < α k 1
-    · simp [(hz k (by simpa using hk)).1, (hz k (by simpa using hk)).2]
-    · exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hk) (by positivity))
-  have hw : weightMomentMap α z 1 = (1 / 2) * ∑ k, -(α k 1 * (z.1 k ^ 2 + z.2 k ^ 2)) := by
-    rw [weightMomentMap_apply, Finset.sum_neg_distrib]
-    ring
-  refine ⟨hw ▸ mul_nonneg (by norm_num) (Finset.sum_nonneg fun k _ ↦ hterm k), ?_⟩
-  rw [hw, mul_eq_zero, or_iff_right (by norm_num),
-    Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hterm k, mem_coordSubmodule]
-  refine forall_congr' fun k ↦ ?_
-  simp only [Finset.mem_univ, true_implies, neg_eq_zero, mul_eq_zero, mem_ofPred_eq]
-  constructor
-  · rintro (hk | hk) hk'
-    · exact absurd hk hk'
-    · exact ⟨by nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)],
-        by nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)]⟩
-  · intro hk
-    by_cases hk' : α k 1 = 0
-    · exact Or.inl hk'
-    · simp [(hk hk').1, (hk hk').2]
-
 
 namespace SmoothTwoForm.IsEquivariantMomentMap
 
@@ -311,6 +238,17 @@ private theorem fundamental_eq_zero_iff_mem_coordSubmodule (h : σ.IsEquivariant
   tauto
 
 omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
+/-- The moment map read in a chart `ψ` onto a normed space, as a map into the continuous dual, is
+smooth on the target of `ψ`. -/
+private theorem contDiffAt_toContinuousLinearMap_comp_symm (h : σ.IsEquivariantMomentMap μ)
+    {N : Type*} [NormedAddCommGroup N] [NormedSpace ℝ N] {ψ : PartialDiffeomorph I' 𝓘(ℝ, N) M N ∞}
+    {z : N} (hz : z ∈ ψ.target) :
+    ContDiffAt ℝ ∞ (fun z' ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z')) : StrongDual ℝ E))
+      z :=
+  (contMDiffOn_iff_contDiffOn.1 (h.toIsMomentMap.contMDiff_toContinuousLinearMap.comp_contMDiffOn
+    ψ.symm.contMDiffOn_toFun)).contDiffAt (ψ.open_target.mem_nhds hz)
+
+omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 /-- **The moment map is stationary in the directions of nonzero weight.** Suppose that, for each
 nonzero weight `α_k(1)`, a rotation fixing the coordinates of weight zero and acting as the
 half-turn on the coordinate `k` is realized in the chart `ψ` by points with the same value of `μ`.
@@ -329,9 +267,7 @@ private theorem fderiv_eq_zero_of_mem_coordSubmodule (h : σ.IsEquivariantMoment
       0 := by
   set m := fun z' ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z')) : StrongDual ℝ E)
   have hm : DifferentiableAt ℝ m z :=
-    ((contMDiffOn_iff_contDiffOn.1 (h.toIsMomentMap.contMDiff_toContinuousLinearMap.comp_contMDiffOn
-      ψ.symm.contMDiffOn_toFun)).contDiffAt (ψ.open_target.mem_nhds hz)).differentiableAt
-        (by simp)
+    (contDiffAt_toContinuousLinearMap_comp_symm h hz).differentiableAt (by simp)
   -- Split `w` into its coordinate planes; those of weight zero vanish.
   have hsum : w = ∑ k, (EuclideanSpace.single k (w.1 k), EuclideanSpace.single k (w.2 k)) := by
     ext j <;> simp [Prod.fst_sum, Prod.snd_sum, WithLp.ofLp_sum]
@@ -352,7 +288,7 @@ private theorem fderiv_eq_zero_of_mem_coordSubmodule (h : σ.IsEquivariantMoment
         exact ψ.left_inv hy'
       simp only [comp_apply, m, hy'', hμy']
       -- The two sides differ only in how `ψ.symm` is coerced to a function.
-      rfl
+      rw [PartialDiffeomorph.symm_toPartialEquiv]
   have hRz : weightRotation θ z = z := by
     refine (weightRotation_apply_eq_self_iff θ z).2 fun i hi ↦ ⟨0, ?_⟩
     by_cases hi' : α i 1 = 0
@@ -389,7 +325,7 @@ private theorem hessianQuadraticForm_momentNormSq_comp_symm (h : σ.IsEquivarian
     (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
     hessianQuadraticForm (momentNormSq μ K ∘ ψ.symm) (ψ y) w =
       2 * (fderiv ℝ (fun z ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z)) : StrongDual ℝ E))
-          (ψ y) w) (K (fderiv ℝ (fun z ↦
+          (ψ y) w : E →ₗ[ℝ] ℝ) (K (fderiv ℝ (fun z ↦
             (LinearMap.toContinuousLinearMap (μ (ψ.symm z)) : StrongDual ℝ E)) (ψ y) w :
               E →ₗ[ℝ] ℝ)) -
         2 * ∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) := by
@@ -397,17 +333,10 @@ private theorem hessianQuadraticForm_momentNormSq_comp_symm (h : σ.IsEquivarian
   set b := Module.finBasis ℝ (GroupLieAlgebra I G)
   set c := μ x₀ (K (μ x₀))
   have hm : ContDiffAt ℝ 2 m (ψ y) :=
-    ((contMDiffOn_iff_contDiffOn.1 (h.toIsMomentMap.contMDiff_toContinuousLinearMap.comp_contMDiffOn
-      ψ.symm.contMDiffOn_toFun)).contDiffAt (ψ.open_target.mem_nhds (ψ.map_source hy))).of_le
-        (by simp)
+    (contDiffAt_toContinuousLinearMap_comp_symm h (ψ.map_source hy)).of_le (by simp)
   have hm0 (X : GroupLieAlgebra I G) : m (ψ y) X = μ x₀ X := by
     have hy' : ψ.symm (ψ y) = y := ψ.left_inv hy
     simp only [m, hy', hyx, Lie.toContinuousLinearMap_dual_apply]
-  -- `⟨ℓ, K ℓ⟩ = Σ i, ℓ(b i) ℓ(K (b.coord i))`, expanding `ℓ` in the dual basis.
-  have hbasis (ℓ : Dual ℝ (GroupLieAlgebra I G)) : ∑ i, ℓ (b i) * ℓ (K (b.coord i)) = ℓ (K ℓ) := by
-    calc ∑ i, ℓ (b i) * ℓ (K (b.coord i)) = ℓ (K (∑ i, ℓ (b i) • b.coord i)) := by
-          simp only [map_sum, map_smul, smul_eq_mul]
-      _ = ℓ (K ℓ) := by rw [b.sum_dual_apply_smul_coord ℓ]
   -- Near `ψ y`, `‖μ‖² ∘ ψ⁻¹` is `‖μ ∘ ψ⁻¹ - β‖²`, written in the dual basis, plus `c + 2 μ_α^1`.
   set F₁ := fun z ↦ ∑ i, (m z (b i) - m (ψ y) (b i)) *
     (m z (K (b.coord i)) - m (ψ y) (K (b.coord i)))
@@ -417,18 +346,20 @@ private theorem hessianQuadraticForm_momentNormSq_comp_symm (h : σ.IsEquivarian
         have h' := hψ _ (ψ.map_target hz)
         rw [ψ.right_inv hz] at h'
         exact h'
-      have hsum := hbasis (μ (ψ.symm z) - μ x₀)
+      have hsum := b.sum_apply_mul_apply_coord K (μ (ψ.symm z) - μ x₀) (μ (ψ.symm z) - μ x₀)
       simp only [LinearMap.sub_apply, map_sub] at hsum
       have hsym := hK (μ x₀) (μ (ψ.symm z))
       simp only [comp_apply, momentNormSq_apply, Pi.add_apply, F₁, hm0, m,
         Lie.toContinuousLinearMap_dual_apply, hsum]
       linear_combination hsym + 2 * hz'
   have hC (X : E) : ContDiffAt ℝ 2 (fun z ↦ m z X - m (ψ y) X) (ψ y) :=
-    ((ContinuousLinearMap.apply ℝ ℝ X).contDiff.contDiffAt.comp _ hm).sub contDiffAt_const
+    (hm.clm_apply contDiffAt_const).sub contDiffAt_const
   have h2 : hessianQuadraticForm (fun z ↦ c + 2 * weightMomentMap α z 1) (ψ y) w =
       2 * -∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) := by
     rw [hessianQuadraticForm_const_add,
-      show (fun z ↦ 2 * weightMomentMap α z 1) = (2 : ℝ) • fun z ↦ weightMomentMap α z 1 from rfl,
+      show (fun z ↦ 2 * weightMomentMap α z 1) = (2 : ℝ) • fun z ↦ weightMomentMap α z 1 by
+        funext z
+        rw [Pi.smul_apply, smul_eq_mul],
       hessianQuadraticForm_smul, smul_apply,
       hessianQuadraticForm_weightMomentMap_apply, smul_eq_mul]
   have h3 := DFunLike.congr_fun (hessianQuadraticForm_add (x := ψ y)
@@ -439,7 +370,8 @@ private theorem hessianQuadraticForm_momentNormSq_comp_symm (h : σ.IsEquivarian
   rw [add_apply, hessianQuadraticForm_sum_mul_apply_sub hm (fun i ↦ show E from b i)
     (fun i ↦ show E from K (b.coord i)) w, h2] at h3
   rw [hessianQuadraticForm_congr_of_eventuallyEq hev, h3]
-  linear_combination 2 * hbasis (fderiv ℝ m (ψ y) w : E →ₗ[ℝ] ℝ)
+  linear_combination 2 * b.sum_apply_mul_apply_coord K (fderiv ℝ m (ψ y) w : E →ₗ[ℝ] ℝ)
+    (fderiv ℝ m (ψ y) w : E →ₗ[ℝ] ℝ)
 
 omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 /-- **The minimum property in a central weight chart.** In a chart reading `μ^{K β}`, for
@@ -496,29 +428,6 @@ private theorem le_momentNormSq_and_mvfderiv_eq_zero_iff (h : σ.IsEquivariantMo
     rw [hcrit, hμ]
     exact hfund.2 (hw.1 (by linarith))
 
-omit [IsManifold I' ∞ M] [T2Space M] in
-/-- **The critical Hessian read in a chart.** At a critical point `y` of a `C²` function `f`, in the
-source of a chart `ψ` onto a normed space, the critical Hessian of `f` is the Hessian of the
-coordinate expression `f ∘ ψ⁻¹` at `ψ y` read through `dψ_y`, and the Morse indices agree. -/
-private theorem criticalHessian_apply_eq_and_manifoldMorseIndex_eq {N : Type*}
-    [NormedAddCommGroup N] [NormedSpace ℝ N] (ψ : PartialDiffeomorph I' 𝓘(ℝ, N) M N ∞)
-    {f : M → ℝ} (hf : ContMDiff I' 𝓘(ℝ) 2 f) {y : M} (hy : y ∈ ψ.source)
-    (hc : mvfderiv I' f y = 0) :
-    (∀ v : TangentSpace I' y, criticalHessian I' f y v v =
-        hessianQuadraticForm (f ∘ ψ.symm) (ψ y) (mvfderiv I' ψ y v)) ∧
-      manifoldMorseIndex I' f y = morseIndex (f ∘ ψ.symm) (ψ y) := by
-  have hQ := toQuadraticMap_toBilinForm_criticalHessian_eq_comp_partialDiffeomorph (κ := ψ)
-    (by simp) hy (hf y) hc
-  refine ⟨fun v ↦ ?_, ?_⟩
-  · have h₁ := congr($hQ v)
-    simp at h₁
-    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply ψ y v,
-      NormedSpace.fromTangentSpace_apply]
-    exact h₁.trans (QuadraticMap.comp_apply _ _ _)
-  · rw [manifoldMorseIndex_eq_sigNeg_criticalHessian, hQ, morseIndex_def]
-    exact QuadraticForm.sigNeg_comp_of_surjective _
-      (ψ.isInvertible_mfderiv (by simp) hy).surjective
-
 omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 /-- In a central weight chart, at a point `y` with `μ y = μ x₀`, the Hessian of `‖μ‖² ∘ ψ⁻¹` is
 positive semidefinite on the vectors whose coordinates of positive weight vanish. -/
@@ -537,10 +446,11 @@ private theorem hessianQuadraticForm_nonneg_of_mem_coordSubmodule (h : σ.IsEqui
   set D := fderiv ℝ (fun z ↦ (LinearMap.toContinuousLinearMap (μ (ψ.symm z)) :
     StrongDual ℝ E)) (ψ y) w
   -- `⟨D, K D⟩ ≥ 0`, and every term `α_k(1) |w_k|²` is nonpositive on these vectors.
-  have h1 : 0 ≤ D (K (D : E →ₗ[ℝ] ℝ)) := by
+  have h1 : 0 ≤ (D : E →ₗ[ℝ] ℝ) (K (D : E →ₗ[ℝ] ℝ)) := by
     by_cases hD : (D : E →ₗ[ℝ] ℝ) = 0
-    · rw [show D = 0 from ContinuousLinearMap.coe_injective hD]
-      exact le_of_eq rfl
+    · -- `K` takes `0 : E →ₗ[ℝ] ℝ` through `GroupLieAlgebra I G = E`, which blocks `simp`.
+      rw [hD]
+      exact (LinearMap.zero_apply _).ge
     · exact (hKpos _ hD).le
   have h2 : ∑ k, α k 1 * (w.1 k ^ 2 + w.2 k ^ 2) ≤ 0 := Finset.sum_nonpos fun k _ ↦ by
     by_cases hk : 0 < α k 1
@@ -572,7 +482,8 @@ private theorem posDef_restrict_neg_hessianQuadraticForm (h : σ.IsEquivariantMo
   have hw' : w ∈ coordSubmodule {k | α k 1 = 0}ᶜ := mem_coordSubmodule.2 fun k hk ↦
     mem_coordSubmodule.1 hwN k fun hk' ↦ hk (by simpa using (ne_of_gt (by simpa using hk')))
   rw [QuadraticMap.restrict_apply, neg_apply, hessianQuadraticForm_momentNormSq_comp_symm h hK hψ hy
-    hμ, fderiv_eq_zero_of_mem_coordSubmodule h hrot (ψ.map_source hy) hz0 hw']
+    hμ, fderiv_eq_zero_of_mem_coordSubmodule h hrot (ψ.map_source hy) hz0 hw',
+    ContinuousLinearMap.toLinearMap_zero]
   -- Some coordinate of `w`, necessarily of positive weight, is nonzero.
   obtain ⟨k, hk⟩ : ∃ k, w.1 k ≠ 0 ∨ w.2 k ≠ 0 := by
     by_contra hcon
@@ -590,8 +501,9 @@ private theorem posDef_restrict_neg_hessianQuadraticForm (h : σ.IsEquivariantMo
       · obtain ⟨h1, h2⟩ := mem_coordSubmodule.1 hwN j (by simpa using hj)
         simp [h1, h2])
       ⟨k, Finset.mem_univ _, mul_pos hαk (by rcases hk with hk | hk <;> positivity)⟩
-  have h0 : (0 : StrongDual ℝ E) (K ((0 : StrongDual ℝ E) : E →ₗ[ℝ] ℝ)) = 0 := rfl
-  simp only [h0]
+  -- `K` takes `0 : E →ₗ[ℝ] ℝ` through `GroupLieAlgebra I G = E`, which blocks `simp`.
+  have h0 : (0 : E →ₗ[ℝ] ℝ) (K (0 : E →ₗ[ℝ] ℝ)) = 0 := LinearMap.zero_apply _
+  rw [h0]
   linarith
 
 omit [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
@@ -624,10 +536,10 @@ private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
     rw [← hμ]
     exact (h.toIsMomentMap.mem_criticalPoints_momentNormSq_iff hK
       (hσ.isNondegenerate.nondegenerate_bilinFormAt y)).1 (mem_criticalPoints.2 hc)
-  obtain ⟨hcH, hidx⟩ := criticalHessian_apply_eq_and_manifoldMorseIndex_eq ψ
-    (h.toIsMomentMap.contMDiff_momentNormSq.of_le (by simp)) hy hc
-  refine ⟨fun v hv ↦ (hcH v).symm ▸
-    hessianQuadraticForm_nonneg_of_mem_coordSubmodule h hK hKpos hψ hy hμ hv, ?_⟩
+  have hf : ContMDiffAt I' 𝓘(ℝ) 2 (momentNormSq μ K) y :=
+    (h.toIsMomentMap.contMDiff_momentNormSq.of_le (by simp)) y
+  refine ⟨fun v hv ↦ (criticalHessian_apply_self_eq_hessianQuadraticForm_comp_symm (by simp) hy hf
+    hc v).symm ▸ hessianQuadraticForm_nonneg_of_mem_coordSubmodule h hK hKpos hψ hy hμ hv, ?_⟩
   -- `dψ_y` is a linear isomorphism, so `K_y` has the dimension of the vectors whose coordinates
   -- of positive weight vanish; the Hessian is positive semidefinite there and negative definite on
   -- their complement, which has dimension the Morse index.
@@ -638,7 +550,8 @@ private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
         EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) =
       (Lψ : TangentSpace I' y →ₗ[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) from
       LinearMap.ext fun v ↦ (LinearEquiv.ofBijective_apply _ v).symm,
-    Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq, hidx, morseIndex_def,
+    Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
+    manifoldMorseIndex_eq_morseIndex_comp_symm (by simp) hy hf hc, morseIndex_def,
     ← sigPos_neg, QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _
       (isCompl_coordSubmodule {k | ¬0 < α k 1}).symm
       (posDef_restrict_neg_hessianQuadraticForm h hK hψ hrot hy hμ hz0)
@@ -742,8 +655,8 @@ action. Then every critical point near `x₀` has moment value `β`. Indeed `ν 
 invariant under the coadjoint action, so by Kirwan's finiteness theorem
 (`finite_image_mk_orbitRel_criticalPoints_momentNormSq`, in this namespace) it takes finitely many
 values on the critical set, and it vanishes exactly at `β`. -/
-theorem eventually_apply_eq_of_coadjoint_eq [CompactSpace M] (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsSymplectic)
+theorem eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq [CompactSpace M]
+    (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
@@ -796,7 +709,7 @@ theorem eventually_apply_eq_of_coadjoint_eq [CompactSpace M] (h : σ.IsEquivaria
 /-- **Minimal degeneracy of the norm square of a nonabelian moment map at a central value, on a
 compact manifold.** The conclusion of `exists_minimizingManifold_momentNormSq_of_coadjoint_eq`,
 in this namespace, without its condition on nearby critical points, which holds on a compact
-manifold by `eventually_apply_eq_of_coadjoint_eq`. -/
+manifold by `eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq`. -/
 theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace [CompactSpace M]
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -820,7 +733,7 @@ theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace [
         finrank ℝ (S.comap (mvfderiv I' Ψ y : TangentSpace I' y →ₗ[ℝ] EuclideanSpace ℝ (Fin m))) +
           manifoldMorseIndex I' (momentNormSq μ K) y = finrank ℝ E' :=
   h.exists_minimizingManifold_momentNormSq_of_coadjoint_eq hσ hG hK hKpos hKG hx₀ hβ
-    (h.eventually_apply_eq_of_coadjoint_eq hσ hG hK hKpos hKG hβ)
+    (h.eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq hσ hG hK hKpos hKG hβ)
 
 end SmoothTwoForm.IsEquivariantMomentMap
 
