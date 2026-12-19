@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Groupoid
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.SingleObj
 public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
@@ -204,6 +205,20 @@ class IsWeaklyContractible : Prop where
       Nonempty (Homotopy (g ≫ constMaps K Z) (𝟙 _))
 
 variable {K}
+
+/-- Evaluation at a vertex is restriction along a point, followed by the identification
+of the point functor category with the target. -/
+lemma evalAt_eq_pre (k : K _⦋0⦌) (Y : SSet.{u}) :
+    evalAt k Y = (pre (const k : Δ[0] ⟶ K)).app Y ≫ (sHomObj₀Iso Y).hom := by
+  refine (Iso.comp_inv_eq (sHomObj₀Iso Y) (g := (pre (const k : Δ[0] ⟶ K)).app Y)).mp ?_
+  rw [sHomObj₀Iso_inv_eq]
+  -- Use the internal hom presentation of sHom so that curry_natural_left matches.
+  change evalAt k Y ≫ curry (snd (Δ[0] : SSet.{u}) Y) = (pre (const k : Δ[0] ⟶ K)).app Y
+  rw [← curry_natural_left, whiskerLeft_snd]
+  apply uncurry_injective
+  rw [uncurry_curry, MonoidalClosed.uncurry_pre, evalAt_eq, ← Category.assoc, comp_lift]
+  apply congrArg (· ≫ (ihom.ev K).app Y)
+  apply CartesianMonoidalCategory.hom_ext <;> simp
 
 /-- Evaluating at `x` and then taking the constant map is adjoint to evaluation at `x` on the
 second factor of `K ⊗ Fun(K, Z)`. -/

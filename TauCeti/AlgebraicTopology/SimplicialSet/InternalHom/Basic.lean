@@ -292,30 +292,33 @@ def sHomObj₀Iso (X : SSet.{u}) : sHom (Δ[0] : SSet.{u}) X ≅ X :=
     (stdSimplex.isTerminalObj₀.uniqueUpToIso isTerminalTensorUnit).op.symm).app X ≪≫
     unitIsoSelf X
 
+/-- The inverse of evaluation at the point curries the second projection. -/
+lemma sHomObj₀Iso_inv_eq (X : SSet.{u}) :
+    (sHomObj₀Iso X).inv = curry (snd (Δ[0] : SSet.{u}) X) := by
+  -- Unfolding the composite isomorphism `sHomObj₀Iso` gives `(unitIsoSelf X).inv` followed by
+  -- precomposition `(pre u.hom).app X` along `u : Δ[0] ≅ 𝟙_ SSet` (`rw [Iso.trans_inv]` cannot
+  -- match directly because `sHom`, `internalHom.obj`, and `ihom` only agree at default
+  -- transparency).
+  have h₁ : (unitIsoSelf X).inv ≫
+      (pre (stdSimplex.isTerminalObj₀.uniqueUpToIso isTerminalTensorUnit).hom).app X =
+      curry (snd (Δ[0] : SSet.{u}) X) := by
+    apply uncurry_injective
+    rw [uncurry_pre_app, uncurry_curry, uncurry_eq]
+    have hunit : 𝟙_ SSet.{u} ◁ (unitIsoSelf X).inv ≫ (ihom.ev (𝟙_ SSet.{u})).app X =
+        (λ_ X).hom :=
+      (conjugateEquiv_counit (Adjunction.id (C := SSet.{u}))
+        (ihom.adjunction (𝟙_ SSet.{u})) (leftUnitorNatIso SSet.{u}).hom X).trans
+        (Category.comp_id _)
+    rw [hunit, leftUnitor_hom, whiskerRight_snd]
+  exact h₁
+
 /-- Evaluating the inverse of `sHomObj₀Iso` on an `m`-simplex `x` of `X` acts along `φ : m ⟶ k` by
 `X.map φ x`, ignoring the `Δ[0]` factor. -/
 @[simp]
 lemma sHomObj₀Iso_inv_app_app (X : SSet.{u}) {m k : SimplexCategoryᵒᵖ} (x : X.obj m) (φ : m ⟶ k)
     (u₀ : (Δ[0] : SSet.{u}).obj k) :
     ((sHomObj₀Iso X).inv.app m x).app k φ u₀ = X.map φ x := by
-  have hinv : (sHomObj₀Iso X).inv = curry (snd (Δ[0] : SSet.{u}) X) := by
-    -- Unfolding the composite isomorphism `sHomObj₀Iso` gives `(unitIsoSelf X).inv` followed by
-    -- precomposition `(pre u.hom).app X` along `u : Δ[0] ≅ 𝟙_ SSet` (`rw [Iso.trans_inv]` cannot
-    -- match directly because `sHom`, `internalHom.obj`, and `ihom` only agree at default
-    -- transparency).
-    have h₁ : (unitIsoSelf X).inv ≫
-        (pre (stdSimplex.isTerminalObj₀.uniqueUpToIso isTerminalTensorUnit).hom).app X =
-        curry (snd (Δ[0] : SSet.{u}) X) := by
-      apply uncurry_injective
-      rw [uncurry_pre_app, uncurry_curry, uncurry_eq]
-      have hunit : 𝟙_ SSet.{u} ◁ (unitIsoSelf X).inv ≫ (ihom.ev (𝟙_ SSet.{u})).app X =
-          (λ_ X).hom :=
-        (conjugateEquiv_counit (Adjunction.id (C := SSet.{u}))
-          (ihom.adjunction (𝟙_ SSet.{u})) (leftUnitorNatIso SSet.{u}).hom X).trans
-          (Category.comp_id _)
-      rw [hunit, leftUnitor_hom, whiskerRight_snd]
-    exact h₁
-  rw [hinv]
+  rw [sHomObj₀Iso_inv_eq]
   -- In `SSet`, `curry` (`FunctorToTypes.adj`) evaluates `snd Δ[0] X` on `(u₀, X.map φ x)`.
   rfl
 
