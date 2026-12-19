@@ -17,8 +17,9 @@ import TauCeti.RingTheory.SimpleModule.Basic
 
 Small perturbations of the endpoints of an admissible segment preserve its ordered
 signed crossing events. Crossed walls retain a transverse intersection in their
-relative interiors. Walls missed by the segment stay disjoint by closedness and
-compactness. Simultaneous crossings persist because the incident walls share an
+relative interiors. The walls need not be closed. Away from the singular support, passing to
+the closure preserves membership, so compactness keeps the segment away from the closures
+of walls it misses. Simultaneous crossings persist because the incident walls share an
 affine span. A polygonal path consequently retains its event list and wall product
 under sufficiently small perturbations of all its vertices, including its endpoints.
 For paths through a finite polyhedral complex, this also preserves the free-group
@@ -346,7 +347,7 @@ private theorem exists_closure_segmentCrossingEvents_eq (e : x ⟶ y) (ν : ι �
   simp only [mem_signedCrossingEvent, hcross, x', y']
 
 /-- In finite dimension, small endpoint perturbations preserve the signed crossing events of an
-admissible segment without requiring the walls to be closed, by lifting to their closures. -/
+admissible segment without requiring the walls to be closed. -/
 theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y)
     (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∀ᶠ q in 𝓝 (x.val, y.val), ∀ (x' y' : WallComplement W) (e' : x' ⟶ y'),
