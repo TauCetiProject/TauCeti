@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.Submodule.Map
 import Mathlib.Algebra.Order.Group.Action
 import Mathlib.Algebra.Ring.Action.Pointwise.Set
@@ -131,8 +132,8 @@ variable {R M G : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 /-- Restrict the action of a group element to a linear equivalence from a submodule
 to its pointwise translate. -/
 def equivSMul (a : G) (W : Submodule R M) : W ≃ₗ[R] ↥(a • W) :=
-  (DistribMulAction.toLinearEquiv R M a).ofSubmodules W _
-    (pointwise_smul_def (a := a) (S := W)).symm
+  (DistribMulAction.toLinearEquiv R M a).ofSubmodules W _ (by
+    rw [DistribMulAction.toLinearEquiv_toLinearMap, ← pointwise_smul_def])
 
 /-- The restricted equivalence acts by the given group element. -/
 @[simp]
@@ -155,8 +156,15 @@ def smulOrderIso (a : G) : Submodule R M ≃o Submodule R M :=
 /-- The order automorphism associated to a group element sends a submodule to its translate. -/
 @[simp]
 theorem smulOrderIso_apply (a : G) (W : Submodule R M) : smulOrderIso a W = a • W := by
-  rw [smulOrderIso, orderIsoMapComap_apply]
-  exact pointwise_smul_def.symm
+  rw [smulOrderIso, orderIsoMapComap_apply, DistribMulAction.toLinearEquiv_toLinearMap,
+    ← pointwise_smul_def]
+
+/-- The inverse order automorphism translates by the inverse group element. -/
+@[simp]
+theorem smulOrderIso_symm_apply (a : G) (W : Submodule R M) :
+    (smulOrderIso a).symm W = a⁻¹ • W := by
+  apply (smulOrderIso a).injective
+  rw [OrderIso.apply_symm_apply, smulOrderIso_apply, smul_inv_smul]
 
 variable {ι : Type*} {P Q : ι → Submodule R M}
 
