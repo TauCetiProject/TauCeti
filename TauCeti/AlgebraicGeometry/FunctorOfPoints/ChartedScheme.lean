@@ -39,6 +39,9 @@ is not treated here.
 
 * `TauCeti.CommAlgCat.algPointsFunctorSelfIso`: for `k = R` the functor of points on
   `R`-algebras is `TauCeti.CommAlgCat.pointsFunctor R`.
+* `TauCeti.FunctorOfPoints.isCharted_algSpec`: an affine scheme `Spec A` over `R` is charted over
+  `R` when `A` is étale over a torus; for instance the torus itself
+  (`TauCeti.FunctorOfPoints.isCharted_algSpec_away_prod_X`).
 
 ## References
 
@@ -137,6 +140,48 @@ class IsCharted {R : Type u} [CommRing R] (Y : Over (Spec (CommRingCat.of R))) (
   /-- The functor of points of `Y` on `k`-algebras has a charting subfunctor. -/
   exists_isChartingSubfunctor :
     ∃ V : Subfunctor ((CommAlgCat.algPointsFunctor R k).obj Y), IsChartingSubfunctor V
+
+/-- An affine scheme `Spec A` over `Spec R` whose algebra `A` is étale over a torus, through
+coordinates `x₁, …, x_d` that are units of `A`, is charted over `R`: the identification of its
+points with the maps out of `A` is an étale chart whose locus is everything. -/
+theorem isCharted_algSpec {R : Type u} [CommRing R] (A : _root_.CommAlgCat.{u} R) {d : ℕ}
+    (x : Fin d → A) (hx : (MvPolynomial.aeval (R := R) x).toRingHom.Etale)
+    (hu : ∀ i, IsUnit (x i)) : IsCharted ((algSpec (CommRingCat.of R)).obj (op A)) R := by
+  let e := (CommAlgCat.algPointsFunctorSelfIso R).app ((algSpec (CommRingCat.of R)).obj (op A)) ≪≫
+    (CommAlgCat.pointsFunctorAlgSpecIso R).app (op A)
+  let c : EtaleChart ((CommAlgCat.algPointsFunctor R R).obj
+      ((algSpec (CommRingCat.of R)).obj (op A))) d :=
+    { R := A
+      coord := x
+      etale_aeval := hx
+      pt := yonedaEquiv e.inv
+      isOpenImmersion := by
+        rw [Equiv.symm_apply_apply]
+        exact .of_isIso _ }
+  have hc : c.locus = ⊤ := by
+    rw [EtaleChart.locus_eq_range]
+    simp only [c, Equiv.symm_apply_apply]
+    exact Subfunctor.range_eq_top _
+  refine ⟨c.locus, c.isChartingSubfunctor_locus hu ?_⟩
+  rw [hc]
+  exact Subfunctor.isZariskiLocallyTop_top.mono fun _ _ _ ↦
+    (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 (Set.mem_univ _)
+
+/-- The torus `Spec R[X₁, …, X_d][1/(X₁ ⋯ X_d)]` of dimension `d` over `R` is charted over `R`. -/
+theorem isCharted_algSpec_away_prod_X (R : Type u) [CommRing R] (d : ℕ) :
+    IsCharted ((algSpec (CommRingCat.of R)).obj (op (_root_.CommAlgCat.of R
+      (Localization.Away (∏ i, MvPolynomial.X i : MvPolynomial (Fin d) R))))) R := by
+  let p : MvPolynomial (Fin d) R := ∏ i, MvPolynomial.X i
+  let L := Localization.Away p
+  refine isCharted_algSpec _
+    (fun i ↦ algebraMap (MvPolynomial (Fin d) R) L (MvPolynomial.X i)) ?_ fun i ↦ ?_
+  · have : MvPolynomial.aeval (R := R)
+        (fun i ↦ algebraMap (MvPolynomial (Fin d) R) L (MvPolynomial.X i)) =
+        IsScalarTower.toAlgHom R (MvPolynomial (Fin d) R) L :=
+      MvPolynomial.algHom_ext fun i ↦ by simp
+    rw [this]
+    exact RingHom.etale_algebraMap.2 (Algebra.Etale.of_isLocalizationAway p)
+  · exact IsLocalization.Away.isUnit_of_dvd p (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
 
 end FunctorOfPoints
 

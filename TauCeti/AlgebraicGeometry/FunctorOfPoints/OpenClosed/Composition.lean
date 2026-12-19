@@ -29,8 +29,9 @@ subfunctors are closed, and open subfunctors of open subfunctors are open.
 * `TauCeti.FunctorOfPoints.IsClosedSubfunctor.image_ι`,
   `TauCeti.FunctorOfPoints.IsOpenSubfunctor.image_ι`: closed in closed is closed, and open in open
   is open.
-* `TauCeti.FunctorOfPoints.IsOpenImmersion.id`, `TauCeti.FunctorOfPoints.IsOpenImmersion.comp`:
-  identities and composites of open immersions are open immersions.
+* `TauCeti.FunctorOfPoints.IsOpenImmersion.id`, `TauCeti.FunctorOfPoints.IsOpenImmersion.of_isIso`,
+  `TauCeti.FunctorOfPoints.IsOpenImmersion.comp`: identities, isomorphisms and composites of open
+  immersions are open immersions.
 
 ## References
 
@@ -249,6 +250,14 @@ theorem IsOpenImmersion.id : IsOpenImmersion (𝟙 F) where
   injective _ _ _ h := h
   isOpenSubfunctor_range := by
     rw [Subfunctor.range_id]
+    exact isOpenSubfunctor_top
+
+/-- An isomorphism of presheaves is an open immersion: it is bijective, with range all of `G`. -/
+theorem IsOpenImmersion.of_isIso {G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (p : F ⟶ G) [IsIso p] :
+    IsOpenImmersion p where
+  injective X := ((forget _).mapIso ((asIso p).app X)).toEquiv.injective
+  isOpenSubfunctor_range := by
+    rw [Subfunctor.range_eq_top]
     exact isOpenSubfunctor_top
 
 /-- A composite of open immersions is an open immersion. The open immersion `p` identifies `F'`
