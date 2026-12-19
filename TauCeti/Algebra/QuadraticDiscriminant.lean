@@ -50,6 +50,9 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   field which is non-negative everywhere has `0 ≤ a`.
 * `TauCeti.four_mul_mul_mul_le_sq_sub_mul_of_forall_quadratic_le`: Cleveland's comparison
   inequality for quadratic polynomials over a linearly ordered field.
+* `TauCeti.quadratic_nonpos_iff_of_pos`, `TauCeti.quadratic_nonpos_iff_of_neg`: for
+  `discrim a b c = s * s` with `0 ≤ s`, `a x² + b x + c ≤ 0` holds exactly between the roots
+  `(-b ∓ s) / (2 a)` if `0 < a`, and exactly outside the open interval between them if `a < 0`.
 * `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant;
   conversely, by `exists_neg_of_discrim_pos`, a form of positive discriminant takes a negative
   value.
@@ -496,5 +499,41 @@ theorem not_dvd_two_mul_add_of_not_dvd_sq_add_four_mul {p b c x : R} (hd : ¬ p 
     (hx : p ∣ x ^ 2 + b * x - c) : ¬ p ∣ 2 * x + b := by
   simpa using not_dvd_two_mul_mul_add_of_not_dvd_discrim (a := 1) (c := -c)
     (by rwa [discrim, mul_neg, sub_neg_eq_add, mul_one]) (by rwa [one_mul, ← sq, ← sub_eq_add_neg])
+
+/-- If `0 < a` and `discrim a b c = s * s` with `0 ≤ s`, then `a x² + b x + c ≤ 0` exactly when
+`(-b - s) / (2 a) ≤ x ≤ (-b + s) / (2 a)`. -/
+theorem quadratic_nonpos_iff_of_pos {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b c s : K} (ha : 0 < a) (h : discrim a b c = s * s) (hs : 0 ≤ s) (x : K) :
+    a * (x * x) + b * x + c ≤ 0 ↔ (-b - s) / (2 * a) ≤ x ∧ x ≤ (-b + s) / (2 * a) := by
+  have h2a : 0 < 2 * a := by linarith
+  have hid : 4 * a * (a * (x * x) + b * x + c) = (2 * a * x + b) ^ 2 - s ^ 2 := by
+    rw [sq s, ← h, discrim]
+    ring
+  rw [div_le_iff₀ h2a, le_div_iff₀ h2a]
+  constructor
+  · intro hq
+    have hz := abs_le_of_sq_le_sq' (a := 2 * a * x + b) (by nlinarith) hs
+    constructor <;> linarith [hz.1, hz.2]
+  · rintro ⟨h₁, h₂⟩
+    have hz : (2 * a * x + b) ^ 2 ≤ s ^ 2 := sq_le_sq' (by linarith) (by linarith)
+    nlinarith
+
+/-- If `a < 0` and `discrim a b c = s * s` with `0 ≤ s`, then `a x² + b x + c ≤ 0` exactly when
+`x ≤ (-b + s) / (2 a)` or `(-b - s) / (2 a) ≤ x`. -/
+theorem quadratic_nonpos_iff_of_neg {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b c s : K} (ha : a < 0) (h : discrim a b c = s * s) (hs : 0 ≤ s) (x : K) :
+    a * (x * x) + b * x + c ≤ 0 ↔ x ≤ (-b + s) / (2 * a) ∨ (-b - s) / (2 * a) ≤ x := by
+  have h2a : 2 * a < 0 := by linarith
+  have hid : 4 * a * (a * (x * x) + b * x + c) = (2 * a * x + b) ^ 2 - s ^ 2 := by
+    rw [sq s, ← h, discrim]
+    ring
+  rw [le_div_iff_of_neg h2a, div_le_iff_of_neg h2a]
+  constructor
+  · intro hq
+    by_contra! hz
+    nlinarith [mul_pos (sub_pos.2 hz.1) (sub_pos.2 hz.2)]
+  · rintro (hz | hz)
+    · nlinarith [mul_nonneg (sub_nonneg.2 hz) (by linarith : (0 : K) ≤ x * (2 * a) + b + s)]
+    · nlinarith [mul_nonneg (sub_nonneg.2 hz) (by linarith : (0 : K) ≤ s - x * (2 * a) - b)]
 
 end TauCeti
