@@ -54,10 +54,10 @@ therefore has length divisible by `12`; conversely `(T B)⁶ = 1` gives one of e
   `PresentedGroup slRelators ≃* SL(2, ℤ)`, sending `s` and `r` to `S` and `R`.
 * `TauCeti.ModularGroup.slLift`: its universal property, the homomorphism `SL(2, ℤ) →* G`
   sending `S` and `R` to `a` and `b` with `a⁴ = 1` and `a² = b³`.
-* `TauCeti.ModularGroup.representation_of_generator_certificate`: elements of a monoid satisfying
+* `TauCeti.ModularGroup.existsUnique_map_S_eq_and_map_T_eq`: elements of a monoid satisfying
   the `S`/`T` relations determine a unique homomorphism from `SL(2, ℤ)`.
-* `TauCeti.ModularGroup.representation_of_scalar_lift_witness`: scalar corrections of projective
-  `S`/`T` relations determine a unique linear representation.
+* `TauCeti.ModularGroup.existsUnique_representation_map_S_eq_smul_and_map_T_eq_smul`:
+  scalar corrections of projective `S`/`T` relations determine a unique linear representation.
 * `TauCeti.ModularGroup.slAbelianizationMulEquiv`: the abelianization of `SL(2, ℤ)` is
   `Multiplicative (ZMod 12)`, with the class of `T` sent to `1`.
 * `TauCeti.ModularGroup.slAbelianizationMulEquiv_of_isConj_T`: every conjugate of `T` has
@@ -269,7 +269,7 @@ end Lift
 /-- Elements `A` and `B` of a monoid satisfying `A ^ 4 = 1` and
 `(A * B) ^ 3 = A ^ 2` determine a unique homomorphism from `SL(2, ℤ)` which sends `S` to `A`
 and `T` to `B`. -/
-theorem representation_of_generator_certificate
+theorem existsUnique_map_S_eq_and_map_T_eq
     {G : Type*} [Monoid G] (A B : G)
     (h4 : A ^ 4 = 1) (h3 : (A * B) ^ 3 = A ^ 2) :
     ∃! ρ : SL(2, ℤ) →* G, ρ S = A ∧ ρ T = B := by
@@ -326,7 +326,7 @@ private lemma corrected_scalar_data
 /-- Suppose `A ^ 4 = a • 1` and `(A * B) ^ 3 = b • A ^ 2`. If the scalars `lam` and `mu`
 satisfy `lam ^ 4 * a = 1` and `lam * mu ^ 3 * b = 1`, there is a unique representation of
 `SL(2, ℤ)` which sends `S` to `lam • A` and `T` to `mu • B`. -/
-theorem representation_of_scalar_lift_witness
+theorem existsUnique_representation_map_S_eq_smul_and_map_T_eq_smul
     {V : Type*} [AddCommMonoid V] [Module ℂ V]
     (A B : Module.End ℂ V) (a b lam mu : ℂ)
     (h4 : A ^ 4 = a • (1 : Module.End ℂ V))

@@ -179,7 +179,7 @@ namespace Representation
 
 /-- Any function of two vectors which is invariant under the action of a generating set is
 invariant under the action of the whole group. -/
-theorem invariant_form_of_generator_witness
+theorem apply_apply_eq_of_closure_eq_top
     {G R V α : Type*} [Group G] [Semiring R]
     [AddCommMonoid V] [Module R V]
     (ρ : G →* (V ≃ₗ[R] V)) (s : Set G)
