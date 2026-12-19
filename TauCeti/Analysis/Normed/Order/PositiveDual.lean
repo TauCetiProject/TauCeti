@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Order.Lattice
+public import TauCeti.Analysis.Normed.Order.Lattice.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Algebra.Order.Group.PositivePartHom
@@ -47,6 +47,13 @@ variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [
 /-- The supremum of evaluations of `φ` on `I ∩ Icc 0 x`. -/
 abbrev posPartSupOn (φ : StrongDual ℝ E) (I : AddSubmonoid E) (x : E) : ℝ :=
   φ.toAddMonoidHom.posPartSupOn I x
+
+omit [IsOrderedAddMonoid E] [HasSolidNorm E] in
+/-- The positive-part supremum over the full submonoid is an interval supremum. -/
+theorem posPartSupOn_top_eq_sSup_image_Icc (φ : StrongDual ℝ E) (x : E) :
+    φ.posPartSupOn ⊤ x = sSup (φ '' Icc 0 x) := by
+  simp only [posPartSupOn, AddMonoidHom.posPartSupOn_top_eq_sSup_image_Icc,
+    LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe]
 
 section Supremum
 
@@ -176,6 +183,10 @@ theorem norm_posPart_le (φ : StrongDual ℝ E) : ‖φ.posPart.toContinuousLine
 
 /-- The negative part is the positive part of the negated functional. -/
 def negPart (φ : StrongDual ℝ E) : E →P[ℝ] ℝ := (-φ).posPart
+
+/-- The negative part is the positive part of the negated functional. -/
+theorem negPart_eq_posPart_neg (φ : StrongDual ℝ E) : φ.negPart = (-φ).posPart := by
+  rw [negPart]
 
 private theorem posPartSupOn_top_le_add_neg (φ : StrongDual ℝ E) (x : E) (hx : 0 ≤ x) :
     φ.posPartSupOn ⊤ x ≤ φ x + (-φ).posPartSupOn ⊤ x := by

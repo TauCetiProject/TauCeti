@@ -26,6 +26,8 @@ quadratic module containing the generators, and `P(g)` is the `ℝ≥0`-subalgeb
 * `TauCeti.isQuadraticModule_quadraticModuleOf`: `Q(g)` is a quadratic module.
 * `TauCeti.IsQuadraticModule.quadraticModuleOf_subset`: `Q(g)` lies in every quadratic module
   containing the generators.
+* `TauCeti.forall_mem_quadraticModuleOf_nonneg_iff`: an additive map is nonnegative on `Q(g)`
+  exactly when it is nonnegative on all `p²` and `gⱼ p²`.
 * `TauCeti.preprimeOf_eq_adjoin`: `P(g)` is the carrier of `Algebra.adjoin ℝ≥0 (Set.range g)`;
   so it is a preprime (`TauCeti.isPreprime_preprimeOf`).
 
@@ -89,6 +91,35 @@ theorem IsQuadraticModule.quadraticModuleOf_subset {Q : Set A}
   apply hQ.add_mem (hQ.mem_of_isSumSq (hs 0))
   exact Finset.sum_induction _ (· ∈ Q) (fun _ _ => hQ.add_mem) hQ.zero_mem
     (fun j _ => hQ.mul_mem_of_isSumSq (hs j.succ) (hg j))
+
+/-- The products `gⱼ p²` lie in `Q(g)`. -/
+theorem apply_mul_sq_mem_quadraticModuleOf (j : Fin k) (p : A) :
+    g j * p ^ 2 ∈ quadraticModuleOf g := by
+  rw [mul_comm]
+  exact (isQuadraticModule_quadraticModuleOf g).mul_mem_of_isSumSq (IsSquare.sq p).isSumSq
+    (apply_mem_quadraticModuleOf j)
+
+/-- An additive map `L` to an ordered additive monoid is nonnegative on `Q(g)` exactly when
+`L (p²) ≥ 0` and `L (gⱼ p²) ≥ 0` for all `p` and `j`. -/
+theorem forall_mem_quadraticModuleOf_nonneg_iff {M F : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] [FunLike F A M] [AddMonoidHomClass F A M] (L : F) :
+    (∀ q ∈ quadraticModuleOf g, 0 ≤ L q) ↔
+      (∀ p, 0 ≤ L (p ^ 2)) ∧ ∀ j p, 0 ≤ L (g j * p ^ 2) := by
+  refine ⟨fun h ↦ ⟨fun p ↦ h _ ((isQuadraticModule_quadraticModuleOf g).mem_of_isSumSq
+    (IsSquare.sq p).isSumSq), fun j p ↦ h _ (apply_mul_sq_mem_quadraticModuleOf j p)⟩,
+    fun ⟨h0, h⟩ q hq ↦ ?_⟩
+  have hs {a s : A} (ha : ∀ p, 0 ≤ L (a * p ^ 2)) (hs : IsSumSq s) : 0 ≤ L (a * s) := by
+    induction hs with
+    | zero => simp
+    | sq_add b _ ih =>
+      rw [mul_add, map_add, ← sq]
+      exact add_nonneg (ha b) ih
+  obtain ⟨s, hsq, rfl⟩ := mem_quadraticModuleOf.1 hq
+  rw [map_add, map_sum]
+  refine add_nonneg ?_ (Finset.sum_nonneg fun j _ ↦ ?_)
+  · simpa using hs (a := 1) (by simpa using h0) (hsq 0)
+  · rw [mul_comm]
+    exact hs (h j) (hsq j.succ)
 
 end CommSemiring
 
