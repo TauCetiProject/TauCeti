@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
-import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.List.OfFn
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
@@ -156,15 +156,8 @@ theorem star_trace_list_ofFn_prod_of_isHermitian {κ R : Type*} [Fintype κ] [De
     [CommSemiring R] [StarRing R] {k : ℕ} {A : Fin k → Matrix κ κ R}
     (hA : ∀ t, IsHermitian (A t)) :
     star (List.ofFn A).prod.trace = (List.ofFn fun t ↦ A (Fin.rev t)).prod.trace := by
-  rw [← trace_conjTranspose, ← star_eq_conjTranspose, TauCeti.star_list_prod]
-  congr 2
-  refine List.ext_getElem (by simp) fun t h₁ h₂ ↦ ?_
-  simp only [List.length_reverse, List.length_map, List.length_ofFn] at h₁
-  simp only [List.getElem_reverse, List.getElem_map, List.getElem_ofFn, List.length_map,
-    List.length_ofFn, star_eq_conjTranspose, (hA _).eq]
-  congr 2
-  dsimp only
-  omega
+  simp only [← trace_conjTranspose, conjTranspose_list_prod, List.map_ofFn, List.reverse_ofFn,
+    Function.comp_def, (hA _).eq]
 
 open scoped Classical in
 /-- Splits a cyclic coordinate sum of matrix products over the orbits of a permutation into a

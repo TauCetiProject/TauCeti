@@ -597,25 +597,6 @@ theorem integral_trace_pow_mul_trace_pow_sub_wignerMatrix {k₁ k₂ n : ℕ}
       (η := fun _ ↦ η) (iIndepFun_unit_family_of_iIndepFun hindep) (fun _ ↦ hξzero)
       (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ ()) (fun _ ↦ ())
 
-/-- On a probability space, a uniform `(card ι₁ + card ι₂)`-th absolute moment bound `B` on the
-`n × n` corner controls the product of two expected products of Wigner entries indexed by
-`ι₁` and `ι₂` (`Nonempty (ι₁ ⊕ ι₂)`), without independence or centering. -/
-theorem norm_integral_prod_wignerMatrix_apply_mul_integral_prod_le [IsProbabilityMeasure P]
-    {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] [Nonempty (ι₁ ⊕ ι₂)] {n : ℕ} {B : ℝ}
-    (hξp : ∀ ij : StrictUpper, ij.val.2 < n →
-      MemLp (ξ ij) (Fintype.card ι₁ + Fintype.card ι₂ : ℕ) P)
-    (hηp : ∀ i < n, MemLp (η i) (Fintype.card ι₁ + Fintype.card ι₂ : ℕ) P)
-    (hξ : ∀ ij : StrictUpper, ij.val.2 < n →
-      ∫ ω, ‖ξ ij ω‖ ^ (Fintype.card ι₁ + Fintype.card ι₂) ∂P ≤ B)
-    (hη : ∀ i < n, ∫ ω, ‖η i ω‖ ^ (Fintype.card ι₁ + Fintype.card ι₂) ∂P ≤ B)
-    (u₁ v₁ : ι₁ → Fin n) (u₂ v₂ : ι₂ → Fin n) :
-    ‖(∫ ω, ∏ s, wignerMatrix ξ η n ω (u₁ s) (v₁ s) ∂P) *
-        ∫ ω, ∏ t, wignerMatrix ξ η n ω (u₂ t) (v₂ t) ∂P‖ ≤
-      (Real.sqrt n)⁻¹ ^ (Fintype.card ι₁ + Fintype.card ι₂) * B :=
-  norm_integral_prod_wignerMatrix_family_apply_mul_integral_prod_le (ξ := fun _ : Unit ↦ ξ)
-    (η := fun _ ↦ η) (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ hξ) (fun _ ↦ hη)
-    (fun _ ↦ ()) u₁ v₁ (fun _ ↦ ()) u₂ v₂
-
 /-- **Normalized two-trace covariance bound (uncentered difference form).** Under independent
 entries in the `n × n` corner in `L^(k₁ + k₂)` with centered strictly upper coordinates and
 `(k₁ + k₂)`-th absolute moments bounded by `B`, the covariance of the normalized traces

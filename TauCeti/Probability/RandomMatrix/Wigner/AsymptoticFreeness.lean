@@ -371,14 +371,8 @@ theorem ae_tendstoInMoments_wignerMatrix [Countable κ] [DecidableEq κ] {A : Ty
     simpa [integral_const_mul] using hω.add hmean
   filter_upwards [ae_all_iff.2 hword] with ω hω
   refine tendstoInMoments_iff.2 fun w ↦ ?_
-  have hW (n : ℕ) : w.map (fun a ↦ wignerMatrix (ξ a) (η a) n ω) =
-      List.ofFn fun t ↦ wignerMatrix (ξ (w.get t)) (η (w.get t)) n ω := by
-    conv_lhs => rw [← List.ofFn_get w]
-    rw [List.map_ofFn, Function.comp_def]
-  have hσw : w.map σ = List.ofFn (σ ∘ w.get) := by
-    conv_lhs => rw [← List.ofFn_get w]
-    rw [List.map_ofFn]
-  simpa only [LinearMap.smul_apply, traceLinearMap_apply, smul_eq_mul, hW, hσw] using hω w
+  simpa only [LinearMap.smul_apply, traceLinearMap_apply, smul_eq_mul, Function.comp_def,
+    List.get_eq_getElem, ← List.ofFn_getElem_eq_map] using hω w
 
 /-- **Spectral limits of self-adjoint polynomials in independent Wigner matrices.** Under the
 hypotheses of `TauCeti.ae_tendstoInMoments_wignerMatrix`, let `σ` be a self-adjoint semicircular

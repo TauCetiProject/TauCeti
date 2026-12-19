@@ -26,6 +26,7 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Moments.Chebyshev
 import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
@@ -678,28 +679,10 @@ theorem ae_tendsto_zero_of_summable_integral_norm_sq {Ω E : Type*} [MeasurableS
     {P : Measure Ω} [NormedAddCommGroup E] {f : ℕ → Ω → E} (hf : ∀ n, MemLp (f n) 2 P)
     (hsum : Summable fun n ↦ ∫ ω, ‖f n ω‖ ^ 2 ∂P) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ f n ω) atTop (𝓝 0) := by
-  refine TauCeti.MeasureTheory.ae_tendsto_of_tsum_dist_ge_ne_top (g := 0) fun ε hε ↦ ?_
-  have hε2 : ENNReal.ofReal (ε ^ 2) ≠ 0 := by simpa using hε.ne'
-  have hlin (n : ℕ) : ∫⁻ ω, ‖f n ω‖ₑ ^ 2 ∂P = ENNReal.ofReal (∫ ω, ‖f n ω‖ ^ 2 ∂P) := by
-    rw [ofReal_integral_eq_lintegral_ofReal ((hf n).integrable_norm_pow two_ne_zero)
-      (.of_forall fun _ ↦ by positivity)]
-    simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hsum.tsum_ofReal_ne_top
-    (ENNReal.inv_ne_top.mpr hε2)) ?_
-  rw [← ENNReal.tsum_mul_right]
-  refine tsum_le_tsum fun n ↦ ?_
-  calc
-    P {ω | ε ≤ dist (f n ω) ((0 : Ω → E) ω)} ≤
-        P {ω | ENNReal.ofReal (ε ^ 2) ≤ ‖f n ω‖ₑ ^ 2} := by
-      refine measure_mono fun ω hω ↦ ?_
-      simp only [Set.mem_ofPred_eq, Pi.zero_apply, dist_zero_right] at hω ⊢
-      rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
-      exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ hε.le hω 2)
-    _ ≤ (∫⁻ ω, ‖f n ω‖ₑ ^ 2 ∂P) / ENNReal.ofReal (ε ^ 2) :=
-      meas_ge_le_lintegral_div ((hf n).aestronglyMeasurable.eNorm.pow_const 2) hε2
-        ENNReal.ofReal_ne_top
-    _ = ENNReal.ofReal (∫ ω, ‖f n ω‖ ^ 2 ∂P) * (ENNReal.ofReal (ε ^ 2))⁻¹ := by
-      rw [hlin, div_eq_mul_inv]
+  filter_upwards [ae_tendsto_div_of_summable_integral_sq_div (b := 1)
+    (fun n ↦ (hf n).integrable_norm_pow two_ne_zero)
+    (by simpa only [Pi.one_apply, one_pow, div_one] using hsum)] with ω hω
+  exact tendsto_zero_iff_norm_tendsto_zero.2 (by simpa only [Pi.one_apply, div_one] using hω)
 
 section ProdSections
 

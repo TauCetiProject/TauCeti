@@ -41,10 +41,6 @@ unordered position, yielding a trace expansion for products of different matrice
 
 ## Main results
 
-* `TauCeti.indepFun_prod_wignerMatrix_apply_of_disjoint` and
-  `TauCeti.integral_prod_mul_prod_wignerMatrix_apply_of_disjoint`: for independent corner entries,
-  entry products reading disjoint sets of unordered positions are independent and factor in
-  expectation.
 * `TauCeti.integral_prod_wignerMatrix_apply_eq_zero_of_ne` and
   `TauCeti.integral_prod_wignerMatrix_apply_eq_zero`: for independent corner entries with centred
   upper entries, a product of entries reading some off-diagonal unordered position (or any
@@ -228,44 +224,6 @@ theorem integral_prod_mul_prod_wignerMatrix_family_apply_of_disjoint {κ ι₁ �
     (Finset.aestronglyMeasurable_fun_prod Finset.univ fun t _ ↦
       ((Matrix.measurable_apply (i := u₂ t) (j := v₂ t)).comp_aemeasurable
         (hW (c₂ t))).aestronglyMeasurable)
-
-/-- **Edge-disjoint Wigner products are independent.** Let the entries in the `n × n` corner be
-independent. Two finite products of entries of the `n × n` Wigner matrix reading disjoint sets of
-unordered positions are independent. No centering or finite-moment assumption is required. -/
-theorem indepFun_prod_wignerMatrix_apply_of_disjoint {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
-    {n : ℕ} (hξm : ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ ij) P)
-    (hηm : ∀ i < n, AEMeasurable (η i) P)
-    (hindep : iIndepFun
-      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
-        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P)
-    (u₁ v₁ : ι₁ → Fin n) (u₂ v₂ : ι₂ → Fin n)
-    (hdisj : ∀ s t, s(u₁ s, v₁ s) ≠ s(u₂ t, v₂ t)) :
-    IndepFun
-      (fun ω ↦ ∏ s, wignerMatrix ξ η n ω (u₁ s) (v₁ s))
-      (fun ω ↦ ∏ t, wignerMatrix ξ η n ω (u₂ t) (v₂ t)) P :=
-  indepFun_prod_wignerMatrix_family_apply_of_disjoint (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η)
-    (fun _ ↦ hξm) (fun _ ↦ hηm) (iIndepFun_unit_family_of_iIndepFun hindep)
-    (fun _ ↦ ()) u₁ v₁ (fun _ ↦ ()) u₂ v₂ fun s t _ ↦ hdisj s t
-
-/-- **Factorization of edge-disjoint Wigner products.** Let the entries in the `n × n` corner be
-independent. When two finite products of entries of the `n × n` Wigner matrix read disjoint sets of
-unordered positions, the integral of their product equals the product of their integrals. -/
-theorem integral_prod_mul_prod_wignerMatrix_apply_of_disjoint {ι₁ ι₂ : Type*}
-    [Fintype ι₁] [Fintype ι₂] {n : ℕ}
-    (hξm : ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ ij) P)
-    (hηm : ∀ i < n, AEMeasurable (η i) P)
-    (hindep : iIndepFun
-      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
-        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P)
-    (u₁ v₁ : ι₁ → Fin n) (u₂ v₂ : ι₂ → Fin n)
-    (hdisj : ∀ s t, s(u₁ s, v₁ s) ≠ s(u₂ t, v₂ t)) :
-    ∫ ω, (∏ s, wignerMatrix ξ η n ω (u₁ s) (v₁ s)) *
-        (∏ t, wignerMatrix ξ η n ω (u₂ t) (v₂ t)) ∂P =
-      (∫ ω, ∏ s, wignerMatrix ξ η n ω (u₁ s) (v₁ s) ∂P) *
-        ∫ ω, ∏ t, wignerMatrix ξ η n ω (u₂ t) (v₂ t) ∂P :=
-  integral_prod_mul_prod_wignerMatrix_family_apply_of_disjoint (ξ := fun _ : Unit ↦ ξ)
-    (η := fun _ ↦ η) (fun _ ↦ hξm) (fun _ ↦ hηm) (iIndepFun_unit_family_of_iIndepFun hindep)
-    (fun _ ↦ ()) u₁ v₁ (fun _ ↦ ()) u₂ v₂ fun s t _ ↦ hdisj s t
 
 private theorem integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero
     {ι κ : Type*} [Fintype ι] {n : ℕ}
