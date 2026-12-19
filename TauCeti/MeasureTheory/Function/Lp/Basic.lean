@@ -445,16 +445,17 @@ theorem Lp.norm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (x :
   simp [Lp.norm_def, Lp.eLpNorm_toSpanSingleton_compLp, ENNReal.toReal_mul]
 
 /-- A finite sum of elementary tensors has the pointwise sum as an a.e. representative. -/
-theorem Lp.coeFn_sum_toSpanSingleton_compLp {ι : Type*} [Fintype ι] {p : ℝ≥0∞}
-    (a : ι → Lp 𝕜 p μ) (x : ι → E) :
-    ⇑(∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) =ᵐ[μ]
-      fun ω ↦ ∑ i, a i ω • x i := by
-  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
+theorem Lp.coeFn_sum_toSpanSingleton_compLp {ι : Type*} {p : ℝ≥0∞}
+    (s : Finset ι) (a : ι → Lp 𝕜 p μ) (x : ι → E) :
+    ⇑(∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) =ᵐ[μ]
+      fun ω ↦ ∑ i ∈ s, a i ω • x i := by
+  filter_upwards [Lp.coeFn_fun_finsetSum s
     (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)),
-    ae_all_iff.2 (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).coeFn_compLp (a i))]
+    (Filter.eventually_all_finset s).2
+      (fun i _ ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).coeFn_compLp (a i))]
     with ω hsum hterm
-  exact hsum.trans (Finset.sum_congr rfl fun i _ ↦
-    (hterm i).trans (ContinuousLinearMap.toSpanSingleton_apply 𝕜 _ _))
+  exact hsum.trans (Finset.sum_congr rfl fun i hi ↦
+    (hterm i hi).trans (ContinuousLinearMap.toSpanSingleton_apply 𝕜 _ _))
 
 end MeasureTheory
 

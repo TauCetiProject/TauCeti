@@ -73,11 +73,11 @@ theorem finiteBiorthogonalProjection_apply (F : Lp E p μ) :
   exact integral_congr_ae ((Lp.coeFn_star (b i)).mono fun ω hω ↦ by simp [hω])
 
 /-- A samplewise representative of the finite coordinate operator. -/
-theorem finiteBiorthogonalProjection_ae_eq (F : Lp E p μ) :
+theorem coeFn_finiteBiorthogonalProjection (F : Lp E p μ) :
     finiteBiorthogonalProjection a b F =ᵐ[μ]
       fun ω ↦ ∑ i, a i ω • (∫ η, conj (b i η) • F η ∂μ) := by
   rw [finiteBiorthogonalProjection_apply]
-  exact Lp.coeFn_sum_toSpanSingleton_compLp a _
+  exact Lp.coeFn_sum_toSpanSingleton_compLp Finset.univ a _
 
 /-- Hölder's inequality bounds the finite coordinate operator by the sum of the products of
 the coordinate and test norms. This bound does not require biorthogonality. -/
@@ -141,7 +141,7 @@ theorem integral_conj_smul_sum_toSpanSingleton_compLp
   calc
     _ = ∫ ω, ∑ i, (a i ω * conj (b j ω)) • x i ∂μ := by
       apply integral_congr_ae
-      filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp a x] with ω hsum
+      filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp Finset.univ a x] with ω hsum
       simp only [hsum, Finset.smul_sum, smul_smul, mul_comm]
     _ = ∑ i, (∫ ω, a i ω * conj (b j ω) ∂μ) • x i := by
       rw [integral_finsetSum _ (fun i _ ↦ hint i)]
