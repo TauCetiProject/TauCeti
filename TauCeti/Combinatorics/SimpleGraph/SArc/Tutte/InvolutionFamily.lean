@@ -53,6 +53,10 @@ variable {Γ : Type*} [Group Γ] {s m : ℕ} (F : TutteInvFamily Γ s m)
 /-- The commutator `a k * a (k + m) * a k * a (k + m)`. -/
 def c (k : ℤ) : Γ := F.a k * F.a (k + m) * F.a k * F.a (k + m)
 
+/-- Explicit formula for `c 0`. -/
+theorem c_zero_eq : F.c 0 = F.a 0 * F.a m * F.a 0 * F.a m := by
+  simp [c]
+
 private theorem inv_a (k : ℤ) : (F.a k)⁻¹ = F.a k :=
   inv_eq_of_mul_eq_one_right (F.sq k)
 
