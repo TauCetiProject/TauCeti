@@ -55,7 +55,8 @@ representative of the external product of the symbols of `P` and `Q`.
   and `A_χ` is bijective (`TauCeti.bijective_sectionExternalProductCotangentSymbol`).
 * **Changing the cutoff and the normalization.** Let `c = r₁ a`, `c' = r₁ a'`, `d = r₂ b` and
   `d' = r₂ b'` at nonzero covectors, for functions `r₁`, `r₂` positive there, as for the
-  normalizations of the same two symbols for other metrics. For every other conic cutoff `χ'` and
+  normalizations of the same two symbols for other Riemannian metrics on `M₁`, `M₂` (other
+  covector lengths), with the bundle metrics fixed. For every other conic cutoff `χ'` and
   every other pair `q₁'`, `q₂'` to read it with, each point
   `(1 - τ) A_χ(a, a', b, b') + τ A_χ'(c, c', d, d')`, `τ ∈ [0, 1]`, of the segment between the two
   cut-off external products is bijective at nonzero covectors
@@ -65,9 +66,7 @@ representative of the external product of the symbols of `P` and `Q`.
   this scalar. Since the index of an elliptic operator only depends on its principal symbol up to
   such segments (`TauCeti.index_sectionChartSobolevExtension_eq_of_segment`), on compact `M₁`,
   `M₂` quantizations of `A_χ` for different cutoffs and normalizations have the same index
-  (`TauCeti.index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangentSymbol`). The
-  equivariant index of these quantizations is not stated yet: it needs Hermitian structures on the
-  direct sums of external tensor products.
+  (`TauCeti.index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangentSymbol`).
 * **Hermitian bundles.** For Hermitian `E₀`, `E₁`, `F₀`, `F₁` and the fibrewise adjoints
   `a' = a†`, `b' = b†` (`TauCeti.sectionSymbolAdjoint`), no normalization is needed. `A_χ` is a
   smooth homogeneous symbol as soon as `a` and `b` are and the Hermitian metrics are smooth
@@ -524,7 +523,8 @@ omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ 
 and `q₁'`, `q₂'` vanish at the zero covector and be positive at nonzero covectors, and let
 `a' a = a a' = q₁` and `b' b = b b' = q₂` at nonzero covectors. Let `c = r₁ a`, `c' = r₁ a'`,
 `d = r₂ b` and `d' = r₂ b'` at nonzero covectors, for functions `r₁`, `r₂` positive there: for
-instance the normalizations of the same two symbols for other metrics. Then for every other conic
+instance the normalizations of the same two symbols for other Riemannian metrics on `M₁`, `M₂`
+(other covector lengths), with the bundle metrics fixed. Then for every other conic
 cutoff `χ'` and every `τ ∈ [0, 1]`, the point
 
 `(1 - τ) A_χ(a, a', b, b') + τ A_χ'(c, c', d, d')`

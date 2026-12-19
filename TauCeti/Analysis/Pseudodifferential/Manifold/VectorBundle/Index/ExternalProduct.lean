@@ -25,7 +25,8 @@ operator from `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ⊕ E₀ ⊠ F
 file shows that the index of such an operator does not depend on the choices made in `A_χ`: neither
 on the conic cutoff `χ`, nor on the functions `q₁`, `q₂` that its cutoffs are read with, nor on a
 rescaling of the factors by positive functions, such as the change of normalization that comes
-with a change of the metrics on `M₁` and `M₂`
+with a change of the Riemannian metrics on `M₁` and `M₂` (the covector lengths), the bundle
+metrics being fixed
 (`TauCeti.index_sectionChartSobolevExtension_eq_of_sectionExternalProductCotangentSymbol`).
 The two principal symbols are joined by the straight segment, whose points are bijective at nonzero
 covectors (`TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`), and the index
