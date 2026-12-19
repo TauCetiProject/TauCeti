@@ -17,7 +17,8 @@ equivalence between modules over the affine functor represented by `B` and `B`-m
 Both directions are braided, so the equivalence acts on commutative algebra objects.
 
 We use Mathlib's `Equivalence.inverseMonoidal` for the inverse, so the unit and counit of
-`moduleCorepresentableEquiv` are monoidal. The comparison `moduleCorepresentablePullbackIso`
+`moduleCorepresentableEquiv` are monoidal. At each point the inverse has the unit and tensor
+maps of extension of scalars along that point. The comparison `moduleCorepresentablePullbackIso`
 with extension of scalars is monoidal as well.
 -/
 
@@ -95,7 +96,60 @@ instance : (moduleCorepresentableEquiv B).inverse.Braided where
   toMonoidal := inferInstance
   braided := (moduleCorepresentableEquiv B).toAdjunction.rightAdjointLaxBraided.braided
 
-variable {B} {B' : CommAlgCat.{u} R} (g : B ⟶ B')
+variable {B} {A : CommAlgCat.{u} R} (x : (yoneda.obj (op B)).obj (op (op A)))
+
+-- As for the forward functor, simplify before rewriting the inverse projection.
+-- The rewrites below use `erw` to identify evaluation of the inverse at x with
+-- extension of scalars, and evaluation of the tensor and unit with pointwise operations.
+
+@[simp↓]
+lemma moduleCorepresentableEquiv_inverse_ε_app :
+    (ε (moduleCorepresentableEquiv B).inverse).app x =
+      ε (ModuleCat.extendScalars.{u, u, u} (x.unop.hom : B →+* A)) := by
+  erw [← Equivalence.unitIso_hom_app_comp_inverse_map_η_functor,
+    moduleCorepresentableEquiv_functor_η, CategoryTheory.Functor.map_id, Category.comp_id,
+    moduleCorepresentableEquiv_unitIso_hom_app_app]
+  rw [universalBaseChange_eq]
+  rfl
+
+@[simp↓]
+lemma moduleCorepresentableEquiv_inverse_η_app :
+    (η (moduleCorepresentableEquiv B).inverse).app x =
+      η (ModuleCat.extendScalars.{u, u, u} (x.unop.hom : B →+* A)) := by
+  erw [← cancel_epi (ε (ModuleCat.extendScalars.{u, u, u} (x.unop.hom : B →+* A))),
+    Functor.Monoidal.ε_η, ← moduleCorepresentableEquiv_inverse_ε_app x,
+    ← comp_app, Functor.Monoidal.ε_η, id_app]
+  rfl
+
+@[simp↓]
+lemma moduleCorepresentableEquiv_inverse_μ_app (M N : ModuleCat.{u} B) :
+    (μ (moduleCorepresentableEquiv B).inverse M N).app x =
+      μ (ModuleCat.extendScalars (x.unop.hom : B →+* A)) M N := by
+  let e := moduleCorepresentableEquiv B
+  let L := ModuleCat.extendScalars.{u, u, u} (x.unop.hom : B →+* A)
+  -- The adjunction formula evaluates the inverse on maps by extension of scalars.
+  -- Its forward tensor comparison is the identity.
+  change (universalBaseChange (e.inverse.obj M ⊗ e.inverse.obj N) x).inv ≫
+    L.map (𝟙 _ ≫ (e.counit.app M ⊗ₘ e.counit.app N)) = μ L M N
+  erw [Category.id_comp, Iso.inv_comp_eq, universalBaseChange_eq, tensorObj_baseChange_hom']
+  -- At x the inverse of the unit on an inverse image is the extended counit.
+  have h (P : ModuleCat.{u} B) :
+      ((e.inverse.obj P).baseChange x.unop (𝟙 (op B))).hom = L.map (e.counit.app P) := by
+    rw [← universalBaseChange_eq, ← moduleCorepresentableEquiv_unitIso_inv_app_app]
+    exact congrArg (fun f ↦ f.app x) (e.unitInv_app_inverse P)
+  erw [h, h, Category.assoc, μ_natural, Functor.Monoidal.δ_μ_assoc]
+  rfl
+
+@[simp↓]
+lemma moduleCorepresentableEquiv_inverse_δ_app (M N : ModuleCat.{u} B) :
+    (δ (moduleCorepresentableEquiv B).inverse M N).app x =
+      δ (ModuleCat.extendScalars (x.unop.hom : B →+* A)) M N := by
+  erw [← cancel_epi (μ (ModuleCat.extendScalars (x.unop.hom : B →+* A)) M N),
+    Functor.Monoidal.μ_δ, ← moduleCorepresentableEquiv_inverse_μ_app x,
+    ← comp_app, Functor.Monoidal.μ_δ, id_app]
+  rfl
+
+variable {B' : CommAlgCat.{u} R} (g : B ⟶ B')
 
 /-- The comparison from extension of scalars to pullback preserves units and products. -/
 instance : NatTrans.IsMonoidal (moduleCorepresentablePullbackIso g).inv where
