@@ -102,6 +102,13 @@ theorem FactorsThroughHilbert.mono {T : X →L[𝕜] Y} {C C' : ℝ≥0∞}
   obtain ⟨H, _, _, _, R, S, hSR, hcost⟩ := hT
   exact .intro R S hSR (hcost.trans hC)
 
+/-- A product of extended norms is at most a finite cost `C` exactly when the product of the
+real norms is. -/
+private lemma enorm_mul_enorm_le_coe_iff {E F : Type*} [SeminormedAddGroup E]
+    [SeminormedAddGroup F] {a : E} {b : F} {C : ℝ≥0} : ‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C := by
+  simp only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
+  norm_cast
+
 /-- The quadratic test for an explicit factorization `S ∘ R` through a Hilbert space `H` in any
 universe. -/
 private lemma sum_norm_sq_comp_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
@@ -109,9 +116,7 @@ private lemma sum_norm_sq_comp_le {H : Type*} [NormedAddCommGroup H] [InnerProdu
     [Fintype ι] [Fintype κ] (x : ι → X) (y : κ → X)
     (hxy : ∀ f : StrongDual 𝕜 X, ∑ j, ‖f (y j)‖ ^ 2 ≤ ∑ i, ‖f (x i)‖ ^ 2) :
     ∑ j, ‖S (R (y j))‖ ^ 2 ≤ (C : ℝ) ^ 2 * ∑ i, ‖x i‖ ^ 2 := by
-  have hSR' : ‖S‖ * ‖R‖ ≤ C := by
-    rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe] at hSR
-    exact_mod_cast hSR
+  have hSR' : ‖S‖ * ‖R‖ ≤ C := enorm_mul_enorm_le_coe_iff.1 hSR
   have key := TauCeti.sum_norm_sq_le_of_forall_sum_norm_inner_sq_le (𝕜 := 𝕜) (R ∘ x) (R ∘ y)
     fun z ↦ by simpa using hxy ((innerSL 𝕜 z).comp R)
   calc ∑ j, ‖S (R (y j))‖ ^ 2 ≤ ∑ j, ‖S‖ ^ 2 * ‖R (y j)‖ ^ 2 :=
@@ -244,9 +249,8 @@ private lemma factorsThroughHilbert_of_isSymm [CompleteSpace Y] (T : X →L[𝕜
     exact LinearMap.extendOfNorm_eq hdense ⟨1, hbound⟩ x
   · have hS : ‖S‖ ≤ 1 := LinearMap.opNorm_extendOfNorm_le hdense zero_le_one hbound
     have hR : ‖R‖ ≤ C := LinearMap.mkContinuous_norm_le _ C.coe_nonneg _
-    rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
-      ← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm]
-    simpa using mul_le_mul hS hR (norm_nonneg _) zero_le_one
+    exact enorm_mul_enorm_le_coe_iff.2 <| by
+      simpa using mul_le_mul hS hR (norm_nonneg _) zero_le_one
 
 /-- **Hilbert factorization by a quadratic test.** A bounded operator into a Banach space factors
 through a Hilbert space with finite cost at most `C : ℝ≥0` exactly when, for all finite families
