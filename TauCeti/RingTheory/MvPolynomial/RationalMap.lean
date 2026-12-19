@@ -87,7 +87,7 @@ noncomputable def eval (f : RationalMapPresentation σ τ K) (x : σ → K) : τ
   fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom
 
 theorem eval_def (f : RationalMapPresentation σ τ K) (x : σ → K) :
-    f.eval x = fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom := rfl
+    f.eval x = fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom := (rfl)
 
 /-- Coordinatewise evaluation formula for `RationalMapPresentation.eval`. -/
 @[simp] theorem eval_apply (f : RationalMapPresentation σ τ K) (x : σ → K) (t : τ) :
@@ -192,19 +192,18 @@ theorem dom_comp {σ τ υ K : Type*} [Semifield K] [Fintype υ]
     (g.comp f).dom = f.dom ∩ f.eval ⁻¹' g.dom :=
   Set.ext (mem_dom_comp_iff g f)
 
-/-- On the domain of `g.comp f`, evaluating the composite equals `g.eval (f.eval x)`. -/
+/-- On the domain of `f`, evaluating the composite equals `g.eval (f.eval x)`. -/
 theorem eval_comp {σ τ υ K : Type*} [Semifield K] [Fintype υ]
     (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) {x : σ → K}
-    (hx : x ∈ (g.comp f).dom) : (g.comp f).eval x = g.eval (f.eval x) := by
-  obtain ⟨hxf, hxg⟩ := (mem_dom_comp_iff g f x).1 hx
-  rw [mem_dom_iff] at hxf hxg
+    (hx : x ∈ f.dom) : (g.comp f).eval x = g.eval (f.eval x) := by
+  have hxf := (f.mem_dom_iff x).mp hx
   ext u
   rw [eval_apply, eval_apply, comp_num, comp_denom, map_mul, map_mul,
     eval_aeval_homogenizeEquiv _ _ _ hxf,
     eval_aeval_homogenizeEquiv _ _ _ hxf]
   rw [← f.eval_def]
   have hpow := pow_ne_zero g.compDegree hxf
-  field_simp [hxf, hpow, hxg]
+  rw [mul_div_mul_left _ _ hxf, mul_div_mul_left _ _ hpow]
 
 /-- Composing on the left with the identity preserves the domain. -/
 @[simp] theorem dom_id_comp {σ τ K : Type*} [Semifield K] [Fintype τ]
@@ -217,7 +216,7 @@ theorem eval_id_comp {σ τ K : Type*} [Semifield K] [Fintype τ]
     (f : RationalMapPresentation σ τ K) (x : σ → K) :
     ((id τ K).comp f).eval x = f.eval x := by
   by_cases hx : x ∈ f.dom
-  · rw [eval_comp _ f (by simpa using hx), eval_id]
+  · rw [eval_comp _ f hx, eval_id]
   rw [eval_eq_zero_of_notMem_dom _ (by simpa using hx), f.eval_eq_zero_of_notMem_dom hx]
 
 /-- Regrouping a composition of three presentations preserves the domain. -/
@@ -227,7 +226,7 @@ theorem dom_comp_assoc {σ τ υ ω K : Type*} [Semifield K] [Fintype υ] [Finty
   ext x
   simp only [mem_dom_comp_iff, ← and_assoc]
   refine and_congr_right fun hfg ↦ ?_
-  rw [eval_comp g f ((mem_dom_comp_iff g f x).2 hfg)]
+  rw [eval_comp g f hfg.1]
 
 /-- Regrouping a composition of three presentations preserves totalized evaluation. -/
 theorem eval_comp_assoc {σ τ υ ω K : Type*} [Semifield K] [Fintype υ] [Fintype ω]
@@ -240,8 +239,9 @@ theorem eval_comp_assoc {σ τ υ ω K : Type*} [Semifield K] [Fintype υ] [Fint
       rwa [← dom_comp_assoc])]
   have hx' := dom_comp_assoc h g f ▸ hx
   obtain ⟨hgf, _⟩ := (mem_dom_comp_iff h (g.comp f) x).1 hx
-  obtain ⟨_, hhg⟩ := (mem_dom_comp_iff (h.comp g) f x).1 hx'
-  rw [eval_comp h _ hx, eval_comp g f hgf, eval_comp _ f hx', eval_comp h g hhg]
+  obtain ⟨hf, hhg⟩ := (mem_dom_comp_iff (h.comp g) f x).1 hx'
+  rw [eval_comp h _ hgf, eval_comp g f hf, eval_comp _ f hf,
+    eval_comp h g ((mem_dom_comp_iff h g _).1 hhg).1]
 
 end RationalMapPresentation
 
