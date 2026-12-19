@@ -292,4 +292,58 @@ theorem nativeChannelCG_named_unique_reconstruction (hq : IsGenericQuantumParame
         clebschGordanProjection_inclusion_self, zero_add] at h
       exact h
 
+
+
+/-- The actual highest-weight-two inclusion and named zero projection identify the cap kernel. -/
+@[expose] def nativeChannelCGCapKernelLadderEquiv (hq : IsGenericQuantumParameter q) :
+    LadderModule q 2 1 ≃ₗ[UqSl2 q] LinearMap.ker (nativeChannelCapMap q) where
+  toFun a := ⟨clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+      (⟨0, by decide⟩ : Fin (min 1 1 + 1)) a, by
+    apply LinearMap.mem_ker.mpr
+    apply (trivialEquiv ℂ (UqSl2 q)).injective
+    rw [nativeChannelCapMap_apply, map_zero]
+    exact nativeChannelCGCap_inclusion_zero q hq a⟩
+  invFun v := clebschGordanProjection (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+    (⟨0, by decide⟩ : Fin (min 1 1 + 1)) (v : NativeChannelTensor q)
+  left_inv a := by
+    change clebschGordanProjection (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+      (⟨0, by decide⟩ : Fin (min 1 1 + 1))
+      (clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+        (⟨0, by decide⟩ : Fin (min 1 1 + 1)) a) = a
+    exact clebschGordanProjection_inclusion_self (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+      (⟨0, by decide⟩ : Fin (min 1 1 + 1)) a
+  right_inv v := by
+    apply Subtype.ext
+    exact nativeChannelCG_named_zero_reconstructs_cap_kernel q hq
+      (v : NativeChannelTensor q) (LinearMap.mem_ker.mp v.property)
+  map_add' a b := by
+    apply Subtype.ext
+    exact map_add _ a b
+  map_smul' x a := by
+    apply Subtype.ext
+    exact map_smul _ x a
+
+/-- The forward equivalence is the actual normalized highest-weight-two inclusion. -/
+@[simp] theorem nativeChannelCGCapKernelLadderEquiv_apply_coe
+    (hq : IsGenericQuantumParameter q) (a : LadderModule q 2 1) :
+    (nativeChannelCGCapKernelLadderEquiv q hq a : NativeChannelTensor q) =
+      clebschGordanInclusion (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+        (⟨0, by decide⟩ : Fin (min 1 1 + 1)) a := rfl
+
+/-- The inverse equivalence is the existing actual named highest-weight-two projection. -/
+@[simp] theorem nativeChannelCGCapKernelLadderEquiv_symm_apply
+    (hq : IsGenericQuantumParameter q) (v : LinearMap.ker (nativeChannelCapMap q)) :
+    (nativeChannelCGCapKernelLadderEquiv q hq).symm v =
+      clebschGordanProjection (m := 1) (n := 1) (ε := 1) (δ := 1) hq
+        (⟨0, by decide⟩ : Fin (min 1 1 + 1)) (v : NativeChannelTensor q) := rfl
+
+/-- Every actual cap-kernel vector is recovered by the chosen named ladder projection. -/
+theorem nativeChannelCGCapKernelLadderEquiv_reconstruction
+    (hq : IsGenericQuantumParameter q) (v : LinearMap.ker (nativeChannelCapMap q)) :
+    (nativeChannelCGCapKernelLadderEquiv q hq
+        ((nativeChannelCGCapKernelLadderEquiv q hq).symm v) : NativeChannelTensor q) =
+      (v : NativeChannelTensor q) := by
+  exact congrArg (fun w : LinearMap.ker (nativeChannelCapMap q) =>
+    (w : NativeChannelTensor q)) ((nativeChannelCGCapKernelLadderEquiv q hq).apply_symm_apply v)
+
 end TauCeti.UqSl2
