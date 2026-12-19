@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Neck
 import TauCeti.Analysis.MarkCollision
-import TauCeti.Topology.Algebra.Order.Field.Ratio
+import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
