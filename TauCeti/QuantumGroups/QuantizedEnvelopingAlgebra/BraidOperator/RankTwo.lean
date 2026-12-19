@@ -101,7 +101,9 @@ theorem braidOperator_reverse_adStringE {i j : ι} {n t : ℕ}
     refine smul_right_injective _
       (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hfac) ?_
     simp only at h ⊢
-    rw [← h, mul_neg, neg_mul, smul_neg, neg_sub_neg, ← neg_sub, hlow, neg_smul, neg_neg]
+    rw [← h]
+    simp only [mul_neg, neg_mul, smul_neg]
+    linear_combination (norm := module) -hlow
 
 /-- `Tᵢ` sends the reversed lowering string `σ(yₜ)` to `(-qᵢ)ⁿ qᵢ^(-2t) y_(n-t)`, for `n = -aᵢⱼ` and
 `t ≤ n`. -/
@@ -113,8 +115,8 @@ theorem braidOperator_reverse_adStringF {i j : ι} {n t : ℕ}
   have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
   induction t with
   | zero =>
-    rw [adStringF_zero, reverse_f, braidOperator_f_of_ne hgen hij, ← hn, Int.toNat_natCast,
-      Nat.sub_zero, Nat.cast_zero, mul_zero, zpow_zero, mul_one]
+    rw [adStringF_zero, reverse_f, braidOperator_f_of_ne hgen hij, ← hn, Int.toNat_natCast]
+    simp
   | succ t ih =>
     obtain ⟨s, rfl⟩ : ∃ s, n = s + 1 + t := ⟨n - t - 1, by omega⟩
     have hfac : quantumFactorial (q ^ D.symmetrizer i) (t + 1) ≠ 0 :=
