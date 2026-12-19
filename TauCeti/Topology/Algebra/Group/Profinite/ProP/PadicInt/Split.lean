@@ -29,7 +29,7 @@ replaced by the powers `a ^ z` with exponents `z` in the profinite integers `ℤ
 (`TauCeti.zHat.lift`), restricted to the `p`-adic factor of `ℤ̂ = ∏_ℓ ℤ_ℓ`
 (`TauCeti.zHat.ringEquivPiPadicInt`). If `f aₓ` is the coordinate vector `eₓ`, then
 `f (aₓ ^ z) = z_p • eₓ` for the `p`-adic component `z_p` of `z`, so `t ↦ ∏ₓ aₓ ^ ι(tₓ)`, for the
-inclusion `ι : ℤ_p → ℤ̂` of the `p`-adic factor, is the section.
+inclusion `ι : ℤ_p → ℤ̂` of the `p`-adic factor (`TauCeti.zHat.ofPadicInt`), is the section.
 
 ## Main results
 
@@ -63,21 +63,6 @@ theorem exists_continuousMonoidHom_comp_eq_id_pi_padicInt (f : A →ₜ* Multipl
     ∃ s : Multiplicative (X → ℤ_[p]) →ₜ* A, f.comp s = ContinuousMonoidHom.id _ := by
   classical
   have := Fintype.ofFinite X
-  -- The inclusion `φ : ℤ_p → ℤ̂` of the `p`-adic factor, a section of the `p`-adic component.
-  let φ : ℤ_[p] →+ Additive zHat.{0} := zHat.ringEquivPiPadicInt.symm.toAddMonoidHom.comp
-    (AddMonoidHom.single (fun ℓ : Nat.Primes ↦ ℤ_[ℓ]) ⟨p, hp.out⟩)
-  have hφ_cont : Continuous φ :=
-    zHat.continuous_ringEquivPiPadicInt_symm.comp
-      (continuous_single (A := fun ℓ : Nat.Primes ↦ ℤ_[ℓ]) ⟨p, hp.out⟩)
-  have hφ (t : ℤ_[p]) : zHat.component p (φ t) = t :=
-    (zHat.component_ringEquivPiPadicInt_symm _ ⟨p, hp.out⟩).trans (Pi.single_eq_same _ _)
-  let ι (t : ℤ_[p]) : zHat.{0} := toMul (φ t)
-  have hι_add (t t' : ℤ_[p]) : ι (t + t') = ι t * ι t' := by
-    simp only [ι, map_add, toMul_add]
-  have hι_zero : ι 0 = 1 := by simp only [ι, map_zero, toMul_zero]
-  have hι_cont : Continuous ι := continuous_toMul.comp hφ_cont
-  have hι (t : ℤ_[p]) : zHat.component p (ofMul (ι t)) = t := by
-    rw [ofMul_toMul, hφ]
   -- Lifts `a x` of the coordinate vectors, and the values of `f` on the powers `a x ^ z`, `z ∈ ℤ̂`.
   choose a ha using fun x : X ↦ hf (ofAdd (Pi.single x 1))
   have hlift (x : X) (z : zHat.{0}) :
@@ -90,21 +75,24 @@ theorem exists_continuousMonoidHom_comp_eq_id_pi_padicInt (f : A →ₜ* Multipl
     have h1 : ofAdd (Pi.single x 1) = g (ofAdd 1) := by rw [hg, toAdd_ofAdd, one_smul]
     rw [zHat.map_lift, ha, h1, ← zHat.map_lift, zHat.lift_ofAdd_one_padicInt_apply, hg,
       toAdd_ofAdd]
-  -- The section `t ↦ ∏ₓ (a x) ^ ι(tₓ)`.
+  -- The section `t ↦ ∏ₓ (a x) ^ ι(tₓ)`, for the inclusion `ι = zHat.ofPadicInt p` of the
+  -- `p`-adic factor.
   let s : Multiplicative (X → ℤ_[p]) →ₜ* A :=
-    { toFun t := ∏ x, zHat.lift (a x) (ι (t.toAdd x))
-      map_one' := by simp [hι_zero]
+    { toFun t := ∏ x, zHat.lift (a x) (toMul (zHat.ofPadicInt p (t.toAdd x)))
+      map_one' := by simp
       map_mul' t t' := by
-        simp only [toAdd_mul, Pi.add_apply, hι_add, map_mul, Finset.prod_mul_distrib]
+        simp only [toAdd_mul, Pi.add_apply, map_add, toMul_add, map_mul, Finset.prod_mul_distrib]
       continuous_toFun := continuous_finsetProd _ fun x _ ↦ (zHat.lift (a x)).continuous.comp
-        (hι_cont.comp ((continuous_apply x).comp continuous_toAdd)) }
-  have hs_apply (t) : s t = ∏ x, zHat.lift (a x) (ι (t.toAdd x)) := rfl
+        (continuous_toMul.comp ((zHat.continuous_ofPadicInt p).comp
+          ((continuous_apply x).comp continuous_toAdd))) }
+  have hs_apply (t) : s t = ∏ x, zHat.lift (a x) (toMul (zHat.ofPadicInt p (t.toAdd x))) := rfl
   refine ⟨s, continuousMonoidHom_ext_multiplicative_pi_padicInt p X fun x ↦ ?_⟩
-  have hs : s (ofAdd (Pi.single x 1)) = zHat.lift (a x) (ι 1) := by
+  have hs : s (ofAdd (Pi.single x 1)) = zHat.lift (a x) (toMul (zHat.ofPadicInt p 1)) := by
     rw [hs_apply, toAdd_ofAdd,
-      Finset.prod_eq_single x (fun y _ hyx ↦ by simp [Pi.single_eq_of_ne hyx, hι_zero])
-      (by simp), Pi.single_eq_same]
-  simp [hs, hlift, hι]
+      Finset.prod_eq_single x (fun y _ hyx ↦ by simp [Pi.single_eq_of_ne hyx]) (by simp),
+      Pi.single_eq_same]
+  rw [coe_comp, Function.comp_apply, hs, hlift, ofMul_toMul, zHat.component_ofPadicInt, one_smul,
+    coe_id, id_eq]
 
 end ContinuousMonoidHom
 

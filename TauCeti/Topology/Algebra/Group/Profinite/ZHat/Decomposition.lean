@@ -43,6 +43,8 @@ domain (`zHat.not_isDomain`). The finite sums of the prime idempotents tend to `
 
 * `TauCeti.zHat.ringEquivPiPadicInt`: the ring isomorphism
   `Additive zHat ≃+* ∀ ℓ : Nat.Primes, ℤ_[ℓ]` with components `zHat.component ℓ`.
+* `TauCeti.zHat.ofPadicInt`: the continuous inclusion `ℤ_[ℓ] →+ Additive zHat` of the `ℓ`-adic
+  factor, a section of `zHat.component ℓ`.
 * `TauCeti.zHat.idem`: the idempotent `ω_ℓ` of the `ℓ`-adic factor.
 
 ## Main results
@@ -218,6 +220,24 @@ section Idempotents
 
 variable (ℓ : ℕ) [Fact ℓ.Prime]
 
+/-- **The inclusion of the `ℓ`-adic factor.** `zHat.ofPadicInt ℓ t` is the profinite integer with
+`ℓ`-adic component `t` and all other components `0`: the additive section
+`ℤ_[ℓ] → Additive zHat` of `zHat.component ℓ` (`zHat.component_ofPadicInt`) given by the product
+decomposition. It is continuous (`zHat.continuous_ofPadicInt`). -/
+noncomputable def ofPadicInt : ℤ_[ℓ] →+ Additive zHat.{u} :=
+  ringEquivPiPadicInt.symm.toAddMonoidHom.comp
+    (AddMonoidHom.single (fun ℓ' : Nat.Primes ↦ ℤ_[ℓ']) ⟨ℓ, Fact.out⟩)
+
+/-- The `ℓ`-adic component of `zHat.ofPadicInt ℓ t` is `t`. -/
+@[simp]
+theorem component_ofPadicInt (t : ℤ_[ℓ]) : component ℓ (ofPadicInt.{u} ℓ t) = t :=
+  (component_ringEquivPiPadicInt_symm _ ⟨ℓ, Fact.out⟩).trans (Pi.single_eq_same _ _)
+
+/-- The inclusion of the `ℓ`-adic factor is continuous. -/
+theorem continuous_ofPadicInt : Continuous (ofPadicInt.{u} ℓ) :=
+  continuous_ringEquivPiPadicInt_symm.comp
+    (continuous_single (A := fun ℓ' : Nat.Primes ↦ ℤ_[ℓ']) ⟨ℓ, Fact.out⟩)
+
 /-- **The idempotent of the `ℓ`-adic factor.** `zHat.idem ℓ`, written `ω_ℓ`, is the profinite
 integer with `ℓ`-adic component `1` and all other components `0` (`zHat.component_idem`). -/
 noncomputable def idem : Additive zHat.{u} :=
@@ -229,10 +249,16 @@ theorem ringEquivPiPadicInt_idem :
     ringEquivPiPadicInt (idem.{u} ℓ) = (Pi.single ⟨ℓ, Fact.out⟩ 1 : ∀ ℓ : Nat.Primes, ℤ_[ℓ]) :=
   RingEquiv.apply_symm_apply _ _
 
+/-- `ω_ℓ` is the image of `1` under the inclusion of the `ℓ`-adic factor. -/
+@[simp]
+theorem ofPadicInt_one : ofPadicInt.{u} ℓ 1 = idem ℓ := by
+  rw [ofPadicInt, idem]
+  rfl
+
 /-- The `ℓ`-adic component of `ω_ℓ` is `1`. -/
 @[simp]
 theorem component_idem_self : component ℓ (idem.{u} ℓ) = 1 :=
-  (component_ringEquivPiPadicInt_symm _ ⟨ℓ, Fact.out⟩).trans (Pi.single_eq_same _ _)
+  component_ofPadicInt ℓ 1
 
 /-- The components of `ω_ℓ` at the other primes vanish. -/
 @[simp]

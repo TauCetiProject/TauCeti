@@ -58,18 +58,6 @@ variable {K : Type} [Field K] [NumberField K] [IsTotallyComplex K] {p : ℕ} [hp
   {𝔣 : Modulus K} (O : Type*) [CommRing O] [Algebra ℤ_[p] O] [Module.Free ℤ_[p] O]
   [Module.Finite ℤ_[p] O]
 
-/-- The torsion subgroup of the CM ray group is finite and discrete, so it is a valid finite
-factor for `TauCeti.completedGroupAlgebra.prodPowerSeriesCoordinateProd`. -/
-private theorem finite_discreteTopology_torsion_rayTowerField (hK : Module.finrank ℚ K = 2) :
-    Finite (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) ∧
-      DiscreteTopology (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) := by
-  have : T2Space Gal(rayTowerField p 𝔣/K) := krullTopology_t2
-  have : Finite (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) :=
-    (finite_setOf_isOfFinOrder_rayTowerField_of_isTotallyComplex p 𝔣 hK
-      hp.out.ne_one).to_subtype
-  have : T1Space (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) := T2Space.t1Space
-  exact ⟨‹_›, Finite.instDiscreteTopology⟩
-
 /-- **The Iwasawa algebra of the CM ray group is `O[Δ]⟦S, T⟧`.** For an imaginary quadratic field
 `K`, a prime `p` and a modulus `𝔣`, let `Δ` be the torsion subgroup of `G = Gal(K(p^∞ 𝔣)/K)`, and
 `O` a commutative `ℤ_p`-algebra that is finite and free as a `ℤ_p`-module. There is an isomorphism
@@ -85,7 +73,8 @@ theorem exists_algEquiv_mvPowerSeries_completedGroupAlgebra_rayTowerField
       ∀ i, Φ (MvPowerSeries.X i) = of O Gal(rayTowerField p 𝔣/K) (γ i) - 1 := by
   obtain ⟨g, hg⟩ :=
     exists_continuousMulEquiv_torsion_prod_rayTowerField_of_isTotallyComplex (p := p) (𝔣 := 𝔣) hK
-  obtain ⟨_, _⟩ := finite_discreteTopology_torsion_rayTowerField (p := p) (𝔣 := 𝔣) hK
+  have := finite_torsion_rayTowerField_of_isTotallyComplex p 𝔣 hK hp.out.ne_one
+  have := discreteTopology_torsion_rayTowerField (p := p) (𝔣 := 𝔣)
   let Ψ := prodPowerSeriesCoordinateProd O (CommGroup.torsion Gal(rayTowerField p 𝔣/K))
     (isProP_multiplicative_padicInt p) (isProP_multiplicative_padicInt p)
     (topologicallyGenerates_ofAdd_one_padicInt p) (topologicallyGenerates_ofAdd_one_padicInt p)
@@ -108,7 +97,8 @@ theorem isDomain_completedGroupAlgebra_rayTowerField_iff [IsDomain O]
       Subsingleton (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) := by
   obtain ⟨g, -⟩ :=
     exists_continuousMulEquiv_torsion_prod_rayTowerField_of_isTotallyComplex (p := p) (𝔣 := 𝔣) hK
-  obtain ⟨_, _⟩ := finite_discreteTopology_torsion_rayTowerField (p := p) (𝔣 := 𝔣) hK
+  have := finite_torsion_rayTowerField_of_isTotallyComplex p 𝔣 hK hp.out.ne_one
+  have := discreteTopology_torsion_rayTowerField (p := p) (𝔣 := 𝔣)
   rw [(domCongr O g).toMulEquiv.isDomain_iff]
   exact isDomain_prod_iff_subsingleton O _ (isProP_multiplicative_padicInt p)
     (isProP_multiplicative_padicInt p) (topologicallyGenerates_ofAdd_one_padicInt p)
