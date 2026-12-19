@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.PowerMap
 public import TauCeti.Analysis.Complex.RiemannSurface.SomewhereInjective
 public import TauCeti.Examples.Geometry.Manifold.Projectivization.SimpleSphere
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Sphere
-public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Universal
+import TauCeti.Data.Set.Image
 
 /-!
 # Checks of the injective-point hypothesis of transversality
@@ -24,17 +24,20 @@ file checks the hypothesis on three curves.
 * **An embedded line.** The line `ι : z ↦ [1 : z : 0]` of `ℂℙ²`
   (`TauCeti.Examples.SimpleSphere.line`) is injective, so the preimage of every image point is a
   single point (`preimage_singleton_line`), and its injective points are exactly its regular points
-  (`isInjectivePoint_line_iff`). It is somewhere injective (`isSomewhereInjective_line`), so a
-  variation of `J` near any regular image point can be isolated.
+  (`isInjectivePoint_line_iff`, from `Function.Injective.isInjectivePoint_iff`). It is somewhere
+  injective (`isSomewhereInjective_line`), so a variation of `J` near any regular image point can
+  be isolated.
 * **A double cover.** The squaring map `z ↦ z²` of the Riemann sphere has two preimages `±w` over
   every point `w²` with `w ≠ 0` (`preimage_sq_coe_sq`, `ncard_preimage_sq_coe_sq`), and is not
   somewhere injective (`not_isSomewhereInjective_sq`): over the two remaining points `0` and `∞`
   it is not immersed. A variation of `J` near a generic image point is felt near both preimages.
-* **A constant map.** A constant map has `du = 0`, so its variation forms `½ Y(u) ∘ du ∘ j`
-  vanish (`TauCeti.structureVariationForm_eq_zero_of_mfderiv_eq_zero`) and span nothing
-  (`span_structureVariations_const_eq_bot`): varying `J` adds nothing to the range of the
-  linearized operator. It is not somewhere injective either (`not_isSomewhereInjective_const`), so
-  the injective-point argument supplies no surjectivity for it.
+* **A constant map.** The general library covers this case. A constant map has `du = 0`, so its
+  variation forms `½ Y(u) ∘ du ∘ j` vanish
+  (`TauCeti.structureVariationForm_eq_zero_of_mfderiv_eq_zero`) and span nothing
+  (`TauCeti.span_structureVariations_const_eq_bot`): varying `J` adds nothing to the range of the
+  linearized operator. It is not somewhere injective either
+  (`TauCeti.not_isSomewhereInjective_const`), so the injective-point argument supplies no
+  surjectivity for it.
 
 ## References
 
@@ -59,18 +62,16 @@ local instance : IsManifold 𝓘(ℝ, Fin 2 → ℂ) ∞ (ℙ ℂ (Fin 3 → ℂ
   IsManifold.restrictScalars_of_ne_zero ∞ (m := ω) (by simp) inferInstance
 
 /-- The preimage of every point of the line `z ↦ [1 : z : 0]` of `ℂℙ²` is a single point. -/
-theorem preimage_singleton_line (z : OnePoint ℂ) : line ⁻¹' {line z} = {z} := by
-  ext w
-  simp [injective_line.eq_iff]
+theorem preimage_singleton_line (z : OnePoint ℂ) : line ⁻¹' {line z} = {z} :=
+  injective_line.preimage_singleton z
 
 /-- **The regular points of the line are injective points**: since the line is injective, a point
 of `ℂℙ¹` is an injective point of the line `z ↦ [1 : z : 0]` of `ℂℙ²` exactly when the line is
 immersed there. -/
 theorem isInjectivePoint_line_iff (z : OnePoint ℂ) :
     IsInjectivePoint 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 2 → ℂ) line z ↔
-      Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 2 → ℂ) line z) := by
-  rw [isInjectivePoint_iff, preimage_singleton_line]
-  exact and_iff_left rfl
+      Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 2 → ℂ) line z) :=
+  injective_line.isInjectivePoint_iff
 
 /-- **The line of `ℂℙ²` is somewhere injective**: it is a simple holomorphic sphere
 (`TauCeti.Examples.SimpleSphere.isSimpleSphere_line`), and simple spheres have injective points. -/
@@ -110,42 +111,5 @@ theorem not_isSomewhereInjective_sq :
   rw [← FiniteHolomorphicMap.coe_spherePow two_ne_zero, ← id_comp
     (FiniteHolomorphicMap.spherePow two_ne_zero : OnePoint ℂ → OnePoint ℂ)]
   exact not_isSomewhereInjective_comp hdeg (FiniteHolomorphicMap.holomorphic _).contMDiff_real
-
-/-! ### A constant map -/
-
-section Const
-
-variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
-  {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
-  (J : SmoothAlmostComplexStructure I N)
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (Module.finrank ℝ E = 2 * Module.finrank ℂ G)]
-
-/-- `f^*(TN, J)` as a real vector bundle, by restriction of scalars. -/
-local instance (f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) :
-    VectorBundle ℝ G (J.pullbackComplexStructure f).Fiber :=
-  VectorBundle.restrictScalars ℝ ℂ G (J.pullbackComplexStructure f).Fiber
-
-/-- **A constant map has no variations of `J`.** For the constant map at `y`, the variation forms
-`½ Y(u) ∘ du ∘ j` of all variations `Y` of `J` vanish, since `du = 0`, so they span nothing and
-the universal linearized operator has the range of the linearized operator alone. -/
-theorem span_structureVariations_const_eq_bot (y : N)
-    (A : FiniteBundleAtlas ℂ S G (J.pullbackComplexStructure (ContMDiffMap.const y)).Fiber)
-    (p : ENNReal) [Fact (1 ≤ p)] :
-    Submodule.span ℝ (structureVariations (ContMDiffMap.const y) J A p) = ⊥ :=
-  span_structureVariations_eq_bot fun _ ↦ mfderiv_const
-
-end Const
-
-/-- **A constant map is not somewhere injective**: every point of a Riemann surface shares its
-image with the nearby points. -/
-theorem not_isSomewhereInjective_const {E H N S : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
-    [TopologicalSpace S] [ChartedSpace ℂ S] (y : N) :
-    ¬IsSomewhereInjective 𝓘(ℝ, ℂ) I (fun _ : S ↦ y) := fun h ↦ by
-  obtain ⟨-, -, hne⟩ := h.exists_apply_ne
-  exact hne rfl
 
 end TauCeti.Examples.Transversality

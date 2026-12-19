@@ -61,8 +61,9 @@ localized near the image point detects `η`.
 
 * `TauCeti.range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_eq_top`:
   for a somewhere injective closed curve, the universal linearized operator is onto.
-* `TauCeti.span_structureVariations_eq_bot`: where `df = 0` everywhere, as for a constant map,
-  the variations of `J` span nothing, so no surjectivity is gained from them.
+* `TauCeti.span_structureVariations_eq_bot_of_mfderiv_eq_zero`: where `df = 0` everywhere, the
+  variations of `J` span nothing, so no surjectivity is gained from them. A constant map is the
+  case `TauCeti.span_structureVariations_const_eq_bot`.
 
 ## References
 
@@ -176,7 +177,8 @@ theorem mk_mem_structureVariations
 as for a constant map, every variation form `½ Y(f) ∘ df ∘ j` vanishes
 (`TauCeti.structureVariationForm_eq_zero_of_mfderiv_eq_zero`), so the variations of `J` are at
 most the zero form. -/
-theorem structureVariations_subset_singleton_zero (hf : ∀ z, mfderiv 𝓘(ℝ, ℂ) I f z = 0) :
+theorem structureVariations_subset_singleton_zero_of_mfderiv_eq_zero
+    (hf : ∀ z, mfderiv 𝓘(ℝ, ℂ) I f z = 0) :
     structureVariations f J A p ⊆ {0} := by
   rintro w ⟨Y, -, -, hw⟩
   have h0 : structureVariationSection f J G Y = 0 := by
@@ -189,9 +191,19 @@ theorem structureVariations_subset_singleton_zero (hf : ∀ z, mfderiv 𝓘(ℝ,
 /-- If `df = 0` everywhere, as for a constant map, the variations of `J` span nothing: the
 universal linearized operator has the range of `D_f` alone, and no transversality is gained by
 varying `J`. -/
-theorem span_structureVariations_eq_bot (hf : ∀ z, mfderiv 𝓘(ℝ, ℂ) I f z = 0) :
+theorem span_structureVariations_eq_bot_of_mfderiv_eq_zero
+    (hf : ∀ z, mfderiv 𝓘(ℝ, ℂ) I f z = 0) :
     Submodule.span ℝ (structureVariations f J A p) = ⊥ :=
-  Submodule.span_eq_bot.2 fun _ hw ↦ structureVariations_subset_singleton_zero hf hw
+  Submodule.span_eq_bot.2 fun _ hw ↦
+    structureVariations_subset_singleton_zero_of_mfderiv_eq_zero hf hw
+
+/-- **A constant map has no variations of `J`.** For the constant map at `y`, the variation forms
+`½ Y(u) ∘ du ∘ j` of all variations `Y` of `J` vanish, since `du = 0`, so they span nothing and
+the universal linearized operator has the range of the linearized operator alone. -/
+theorem span_structureVariations_const_eq_bot (y : N)
+    (A : FiniteBundleAtlas ℂ S G (J.pullbackComplexStructure (ContMDiffMap.const y)).Fiber) :
+    Submodule.span ℝ (structureVariations (ContMDiffMap.const y) J A p) = ⊥ :=
+  span_structureVariations_eq_bot_of_mfderiv_eq_zero fun _ ↦ mfderiv_const
 
 /-! ### Surjectivity of the universal operator -/
 
