@@ -27,6 +27,8 @@ manifold-derivative API and the derivatives of extended charts.
 * `TauCeti.mdifferentiableAt_iterate`: if `f` is differentiable at the first `n` points of the
   orbit of `x`, then `f^[n]` is differentiable at `x`.
 * `TauCeti.surjective_mfderiv_id`: the identity map has surjective differential.
+* `MDifferentiableOn.eventually_mdifferentiableAt`: a map differentiable on a neighbourhood of
+  `x` is differentiable at every point near `x`.
 * `TauCeti.mfderiv_injective_of_leftInverse`: a map with a left inverse differentiable along its
   image has injective derivative.
 * `TauCeti.mfderiv_apply_mfderiv_of_eventuallyEq_comp`: if `Φ ∘ Ψ = κ` near `x`, then `dΦ` takes
@@ -120,6 +122,14 @@ theorem mdifferentiableAt_iterate {f : M → M} {n : ℕ}
 theorem surjective_mfderiv_id : Function.Surjective (mfderiv I I (@id M) x) := by
   rw [mfderiv_id]
   exact Function.surjective_id
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in
+/-- A map differentiable on a neighbourhood `s` of `x` is differentiable at every point near `x`.
+This is the manifold version of `DifferentiableOn.eventually_differentiableAt`. -/
+theorem _root_.MDifferentiableOn.eventually_mdifferentiableAt {f : M → N} {s : Set M}
+    (h : MDifferentiableOn I J f s) (hs : s ∈ 𝓝 x) : ∀ᶠ y in 𝓝 x, MDifferentiableAt I J f y :=
+  (eventually_eventually_nhds.2 hs).mono fun _ => h.mdifferentiableAt
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
   {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in

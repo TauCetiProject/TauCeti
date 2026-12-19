@@ -32,6 +32,8 @@ embedding `j : M(β, e) → ℋ`, bounded for the `L¹` norm of the model
 * The integrated action of `w ∈ M(β, e)` on `ℋ` is the operator of rank at most one
   `f ↦ ⟨j e, f⟩ • j w`. Hence *Schur's lemma* holds on `ℋ`: a bounded operator `T` of `ℋ` that
   commutes with every `ϱ_ℋ(y)` is the scalar `⟨j e, T (j e)⟩`.
+* By Schur's lemma, `ω_ℋ(g)` is the only bounded operator `A` of `ℋ` with
+  `A ϱ_ℋ(y) = ϱ_ℋ(g • y) A` for every `y` and `⟨j e, A (j e)⟩ = (conj (Δ g))⁻¹`.
 
 ## Main definitions
 
@@ -48,6 +50,8 @@ embedding `j : M(β, e) → ℋ`, bounded for the `L¹` norm of the model
 * `TauCeti.ReproducingModel.hilbertWeilRep_hilbertHeisenbergRep`:
   `ω_ℋ(g) ϱ_ℋ(y) = ϱ_ℋ(g • y) ω_ℋ(g)`.
 * `TauCeti.ReproducingModel.inner_vacuum_hilbertWeilRep`: `⟨j e, ω_ℋ(g) (j e)⟩ = (conj (Δ g))⁻¹`.
+* `TauCeti.ReproducingModel.eq_hilbertWeilRep`: a bounded operator `A` of `ℋ` with
+  `A ϱ_ℋ(y) = ϱ_ℋ(g • y) A` and `⟨j e, A (j e)⟩ = (conj (Δ g))⁻¹` is `ω_ℋ(g)`.
 * `TauCeti.ReproducingModel.continuous_hilbertWeilStrongUnitary`: for first countable `G`, `ω_ℋ`
   is strongly continuous.
 * `TauCeti.ReproducingModel.integrated_hilbertHeisenbergRep`: `∫ w y • ϱ_ℋ(y) f dμ(y) =
@@ -213,6 +217,32 @@ theorem inner_vacuum_hilbertWeilRep (g : G) :
           (toHilbertCompletion vacuum)⟫_ℂ = (conj (Δ g))⁻¹ := by
   rw [hilbertWeilRep_toHilbertCompletion, inner_toHilbertCompletion, innerSL_vacuum]
   exact eq_inv_of_mul_eq_one_right (conj_mul_weilRep_vacuum_apply_zero Δ g hc)
+
+/-- **Uniqueness of the Weil operators**: a bounded operator `A` of the completion with
+`A ϱ_ℋ(y) = ϱ_ℋ(g • y) A` for every `y` and vacuum coefficient
+`⟨j e, A (j e)⟩ = (conj (Δ g))⁻¹` is `ω_ℋ(g)`. -/
+theorem eq_hilbertWeilRep {g : G} {A : HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e}
+    (hA : ∀ y f, A (hilbertHeisenbergRep β μ e y f) = hilbertHeisenbergRep β μ e (g • y) (A f))
+    (hAe : ⟪toHilbertCompletion (vacuum : ReproducingModel β μ e),
+      A (toHilbertCompletion vacuum)⟫_ℂ = (conj (Δ g))⁻¹) :
+    A = hilbertWeilRep Δ hc g := by
+  let ω (k : G) : HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e := hilbertWeilRep Δ hc k
+  -- `ω(g⁻¹) A` commutes with every `ϱ_ℋ(y)`, so it is a scalar `c` by Schur's lemma.
+  have hcomm (y : W) : Commute (ω g⁻¹ * A) (hilbertHeisenbergRep β μ e y) := by
+    ext f
+    simp only [ω, mul_apply_eq_comp, hA, hilbertWeilRep_hilbertHeisenbergRep, inv_smul_smul]
+  obtain ⟨c, hc'⟩ : ∃ c : ℂ, ω g⁻¹ * A = c • 1 :=
+    ⟨_, eq_smul_one_of_commute_hilbertHeisenbergRep _ hcomm⟩
+  have hA' : A = c • ω g := by
+    have hmul : ω g * ω g⁻¹ = 1 := by
+      simp only [ω, ← MulMemClass.coe_mul, ← map_mul, mul_inv_cancel, map_one,
+        OneMemClass.coe_one]
+    rw [← mul_smul_one, ← hc', ← mul_assoc, hmul, one_mul]
+  -- The vacuum coefficient of `A` is `c` times that of `ω(g)`, which is not `0`; so `c = 1`.
+  have hΔ : (conj (Δ g))⁻¹ ≠ 0 :=
+    inv_ne_zero (left_ne_zero_of_mul_eq_one (conj_mul_weilRep_vacuum_apply_zero Δ g hc))
+  simp only [hA', _root_.smul_apply, inner_smul_right, ω, inner_vacuum_hilbertWeilRep] at hAe
+  rw [hA', (mul_eq_right₀ hΔ).1 hAe, one_smul]
 
 /-- The Weil representation `ω_ℋ` as a homomorphism to the unitary group of the completion with
 the strong operator topology. -/
