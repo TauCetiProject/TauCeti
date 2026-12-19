@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
-public import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.EvenOrder
+public import TauCeti.Analysis.Sobolev.GraphStep.TemperedDistribution
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Fourier.Multiplier.TemperedDistribution
 import TauCeti.Analysis.Fourier.RieszTransform.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
-import TauCeti.Analysis.Sobolev.GraphStep.TemperedDistribution
 
 /-!
 # `W^{k,p} = H^{k,p}` for Banach targets with a bounded Hilbert transform
