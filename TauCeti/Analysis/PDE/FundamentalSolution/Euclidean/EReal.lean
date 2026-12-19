@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 public import Mathlib.Data.EReal.Basic
+public import Mathlib.Topology.Instances.EReal.Lemmas
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # The extended-real fundamental solution of `-Δ` on `ℝⁿ`
@@ -31,6 +33,9 @@ harmonic minorants, Green functions and Newtonian potentials.
 * `TauCeti.exists_coe_le_fundamentalSolution_of_isBounded`: in every dimension, `Φ` has a real
   lower bound on each bounded set. This is what makes bounded open sets Greenian, the constant
   being a harmonic minorant.
+* `TauCeti.continuous_fundamentalSolution`: for `n ≥ 2`, `Φ` is continuous into `EReal`, since it
+  tends to `⊤ = Φ(0)` at the origin. In dimension one the value `⊤` at the origin is not even
+  lower semicontinuous, the Newtonian kernel `-|x| / 2` being bounded near `0`.
 
 ## References
 
@@ -116,5 +121,36 @@ theorem exists_coe_le_fundamentalSolution_of_isBounded {s : Set (EuclideanSpace 
   rw [newtonianKernel_def]
   exact (min_le_right _ _).trans (mul_le_mul_of_nonpos_left
     (Real.rpow_le_rpow (norm_nonneg v) (hvR v hv) (by linarith)) hk)
+
+open Filter Topology in
+/-- **The fundamental solution is continuous** as an `EReal`-valued function for `n ≥ 2`: it is a
+continuous real function off the origin and tends to `⊤ = Φ(0)` there. -/
+theorem continuous_fundamentalSolution (hn : 2 ≤ n) : Continuous (fundamentalSolution n) := by
+  -- Off the origin `Φ` is a real kernel `k`, continuous there and tending to `+∞` at the origin.
+  obtain ⟨k, hΦk, hkc, hk0⟩ : ∃ k : EuclideanSpace ℝ (Fin n) → ℝ,
+      (∀ v, v ≠ 0 → fundamentalSolution n v = k v) ∧ (∀ v, v ≠ 0 → ContinuousAt k v) ∧
+        Tendsto k (𝓝[≠] 0) atTop := by
+    rcases eq_or_ne n 2 with rfl | h2
+    · refine ⟨fun v ↦ -(2 * Real.pi)⁻¹ * Real.log ‖v‖,
+        fun v hv ↦ fundamentalSolution_two_of_ne_zero hv,
+        fun v hv ↦ (continuous_norm.continuousAt.log (norm_ne_zero_iff.2 hv)).const_mul _, ?_⟩
+      exact (Real.tendsto_log_nhdsGT_zero.comp tendsto_norm_nhdsNE_zero).const_mul_atBot_of_neg
+        (neg_neg_of_pos (by positivity))
+    · exact ⟨newtonianKernel n, fun v hv ↦ fundamentalSolution_of_ne_zero h2 hv,
+        fun v hv ↦ (contDiffAt_newtonianKernel n hv).continuousAt,
+        tendsto_newtonianKernel_nhdsNE_zero_atTop n (by omega)⟩
+  refine continuous_iff_continuousAt.2 fun v ↦ ?_
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [ContinuousAt, fundamentalSolution_zero, EReal.tendsto_nhds_top_iff_real]
+    intro c
+    have hev := eventually_nhdsWithin_iff.1 (hk0.eventually (eventually_gt_atTop c))
+    filter_upwards [hev] with w hw
+    rcases eq_or_ne w 0 with rfl | hw0
+    · simp
+    · rw [hΦk w hw0, EReal.coe_lt_coe_iff]
+      exact hw hw0
+  · refine (continuous_coe_real_ereal.continuousAt.comp (hkc v hv)).congr ?_
+    filter_upwards [isOpen_ne.mem_nhds hv] with w hw
+    exact (hΦk w hw).symm
 
 end TauCeti
