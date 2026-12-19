@@ -61,7 +61,8 @@ its end orbits are those of `TauCeti.Geometry.Symplectic.Floer.Continuation.Comp
 `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit` and
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.LimitOrbit`. The end orbits of the
 limit and the starts of the chains agree because the limit is approximated far out along each end,
-away from its finitely many bubbling points.
+away from its finitely many bubbling points (`TauCeti.eq_of_forall_fract_snd_notMem_tendsto` and
+`TauCeti.eq_comp_neg_of_forall_fract_snd_notMem_tendsto`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Breaking`, the orbits along the
 negative end are assumed nondegenerate in the reflected form: every one-periodic orbit of
@@ -83,6 +84,53 @@ public section
 
 open Filter Function MeasureTheory Metric Set Topology
 open scoped Manifold
+
+namespace TauCeti
+
+/-- **A chain of levels starts at the end orbit of a limit.** Let the base orbit `γ₀` of a chain of
+levels along the positive end of maps `wₙ` be pinned by every map `g` approximated by the `wₙ` at
+`t = 0` far out along the end, as in
+`exists_pos_forall_exists_strictMono_levels_continuationHomotopy` (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`): `γ₀ = x` whenever `x` satisfies `P` and the loops of `g`
+converge at `t = 0` to `x 0` through `e`. If the `wₙ` converge pointwise to `v` off the translates
+`Z + (0, n)` of a finite set `Z`, and the loops of `v` converge at `t = 0` to `y 0` as `s → ∞`,
+with `P y`, then `γ₀ = y`. -/
+theorem eq_of_forall_fract_snd_notMem_tendsto {X F : Type*} [TopologicalSpace X]
+    [TopologicalSpace F] {e : X → F} (he : Continuous e) {P : (ℝ → X) → Prop} {γ₀ y : ℝ → X}
+    {w : ℕ → ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → X}
+    (hbase : ∀ ⦃g : ℝ × ℝ → X⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (w n (s, 0))) atTop (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃x : ℝ → X⦄, P x → Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x)
+    (hw : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) atTop (𝓝 (v z)))
+    (hy : P y) (hvy : Tendsto (fun s ↦ v (s, 0)) atTop (𝓝 (y 0))) : γ₀ = y :=
+  hbase ((eventually_tendsto_of_forall_fract_snd_notMem hw fun _ ↦ eventually_ne_atTop _).mono
+    fun _ h ↦ (he.tendsto _).comp h) hy ((he.tendsto _).comp hvy)
+
+/-- **A chain of levels along the reflected negative end starts at the reversed end orbit of a
+limit.** The form of `eq_of_forall_fract_snd_notMem_tendsto` for the negative end read in the
+reflected coordinates `w ↦ -w`, as in
+`exists_pos_forall_exists_strictMono_levels_neg_continuationHomotopy` (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`): if the loops of the limit `v` converge at `t = 0` to
+`y 0` as `s → -∞`, and the reversed orbit `t ↦ y (-t)` satisfies `P`, then the chain starts at
+`t ↦ y (-t)`. -/
+theorem eq_comp_neg_of_forall_fract_snd_notMem_tendsto {X F : Type*} [TopologicalSpace X]
+    [TopologicalSpace F] {e : X → F} (he : Continuous e) {P : (ℝ → X) → Prop} {γ₀ y : ℝ → X}
+    {w : ℕ → ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → X}
+    (hbase : ∀ ⦃g : ℝ × ℝ → X⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (w n (-(s, 0)))) atTop (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃x : ℝ → X⦄, P x → Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (x 0))) → γ₀ = x)
+    (hw : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) atTop (𝓝 (v z)))
+    (hy : P fun t ↦ y (-t)) (hvy : Tendsto (fun s ↦ v (s, 0)) atBot (𝓝 (y 0))) :
+    γ₀ = fun t ↦ y (-t) :=
+  hbase (g := fun w ↦ v (-w))
+    ((tendsto_neg_atTop_atBot.eventually
+      ((eventually_tendsto_of_forall_fract_snd_notMem hw fun _ ↦ eventually_ne_atBot _).mono
+        fun _ h ↦ (he.tendsto _).comp h)).mono fun s hs ↦ by
+      simpa only [Prod.neg_mk, neg_zero, comp_def] using hs) hy
+    (by simpa only [Prod.neg_mk, neg_zero, comp_def] using
+      (he.tendsto _).comp (hvy.comp tendsto_neg_atTop_atBot))
+
+end TauCeti
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -347,14 +395,10 @@ private theorem exists_pos_forall_exists_strictMono_and_mem_periodicSolutions_co
   refine ⟨κ, hκ, fun u E₀ hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, μ, hφ, hZ, hcard, -, -, hv, hvper, hconv, hpt, -, hvfl, hvint, hμ, -, hsum⟩ :=
     hreg hu hper hfl hint hE
-  -- The name of the negative-end theorem fills a whole line, so it starts at the first column.
-  obtain ⟨y₀, hy₀, hconv₀, hpt₀⟩ :=
-exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates_neg_continuationHomotopy
-    hω hH₀ hH₀per hH₁per hJ₀s (fun t x ↦ hJt _ x) (hJper 0) hJ₀ he he_inj hde hnd₀ hv hvper hvfl
-    hvint
-  obtain ⟨y₁, hy₁, hconv₁, hpt₁⟩ :=
-    exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_off_translates_continuationHomotopy
-      hω hH₁ hH₁per hJ₁s (fun t x ↦ hJt _ x) (hJper 1) hJ₁ he he_inj hde hnd₁ hv hvper hvfl hvint
+  obtain ⟨⟨y₀, hy₀, hconv₀, hpt₀⟩, y₁, hy₁, hconv₁, hpt₁⟩ :=
+    exists_mem_periodicSolutions_tendstoUniformly_of_floer_off_translates_neg_continuationHomotopy
+      hω hH₀ hH₁ hH₀per hH₁per hJ₀s hJ₁s (fun t x ↦ hJt _ x) (fun t x ↦ hJt _ x) (hJper 0)
+      (hJper 1) hJ₀ hJ₁ he he_inj hde hnd₀ hnd₁ hv hvper hvfl hvint
   -- The masses of the bubbling points are positive, so the limit has energy at most `E₀`.
   exact ⟨φ, hφ, Z, v, y₀, y₁, hZ, hcard, hv, hvper, hconv, hpt, hvfl, hvint,
     (le_add_of_nonneg_right (Finset.sum_nonneg fun z hz ↦ hκ.le.trans (hμ z hz))).trans hsum,
@@ -542,23 +586,18 @@ theorem exists_pos_forall_exists_strictMono_levels_and_levels_neg_continuationHo
     hneg (u := fun k ↦ u (φ₁ (φ₂ k))) (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _)
       (fun _ ↦ hint _) (fun _ ↦ hE _) hx₀ fun _ ↦ hux₀ _
   -- The chains start at the end orbits of the limit, which approximates the ends far out.
-  have hw {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :=
-    (eventually_tendsto_of_forall_fract_snd_notMem (w := fun n ↦ u (φ₁ (φ₂ (φ₃ n))))
-      (fun z hz ↦ (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop) hl').mono fun _ hs ↦
-        (he.continuous.tendsto _).comp hs
-  have hγ₁0 : γ₁ 0 = y₁ := hbase₁ hφ₃ (g := v)
-    ((hw eventually_ne_atTop).mono fun s hs ↦ by simpa only [comp_def] using hs) hy₁
-    ((he.continuous.tendsto _).comp (hpt₁ 0))
-  have hγ₂0 : γ₂ 0 = fun t ↦ y₀ (-t) := hbase₂ strictMono_id (g := fun w ↦ v (-w))
-    ((tendsto_neg_atTop_atBot.eventually (hw eventually_ne_atBot)).mono fun s hs ↦ by
-      simpa only [Prod.neg_mk, neg_zero, id, comp_def] using hs)
-    ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H₀).1 (by simpa using hy₀))
-    (by simpa only [Prod.neg_mk, neg_zero, comp_def] using
-      (he.continuous.tendsto _).comp ((hpt₀ 0).comp tendsto_neg_atTop_atBot))
+  have hw (z : ℝ × ℝ) (hz : z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}) :
+      Tendsto (fun n ↦ u (φ₁ (φ₂ (φ₃ n))) z) atTop (𝓝 (v z)) :=
+    (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop
+  have hγ₁0 : γ₁ 0 = y₁ :=
+    eq_of_forall_fract_snd_notMem_tendsto he.continuous (hbase₁ hφ₃) hw hy₁ (hpt₁ 0)
+  have hγ₂0 : γ₂ 0 = fun t ↦ y₀ (-t) :=
+    eq_comp_neg_of_forall_fract_snd_notMem_tendsto he.continuous (hbase₂ strictMono_id) hw
+      ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H₀).1 (by simpa using hy₀))
+      (hpt₀ 0)
   refine ⟨φ₁ ∘ φ₂ ∘ φ₃, hφ₁.comp (hφ₂.comp hφ₃), Z, v, y₀, y₁,
     ⟨hZ, hκ (min_le_left _ _) hcard, hv, hvper, hconv.comp_tendsto (hφ₂.comp hφ₃).tendsto_atTop,
-      fun z hz ↦ (hpt z hz).comp (hφ₂.comp hφ₃).tendsto_atTop, hvfl, hvint, hvE, hy₀, hconv₀,
-      hpt₀, hy₁, hconv₁, hpt₁⟩,
+      hw, hvfl, hvint, hvE, hy₀, hconv₀, hpt₀, hy₁, hconv₁, hpt₁⟩,
     ⟨m₁, fun i n ↦ σ₁ i (φ₃ n), fun i j hij ↦ (hσ₁ i j hij).comp hφ₃.tendsto_atTop,
       fun i ↦ (htop₁ i).comp hφ₃.tendsto_atTop, fun i n ↦ hb₁ i (φ₃ n), fun i n ↦ hδ₁ i (φ₃ n),
       hℓ₁.imp fun _ h n ↦ h (φ₃ n), γ₁, Z₁, v₁, hγ₁0, hγ₁, hγ₁per, fun i ↦ ?_⟩,
