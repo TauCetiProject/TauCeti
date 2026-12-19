@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Complexification.Conjugation
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Multiplier.Conjugation
 
 /-!
@@ -83,12 +84,14 @@ theorem apply_real_schwartz_smul_of_fourier
   have hfreq : 𝓕 (f : V → GaussianComplexification p X) =
       fun ξ ↦ 𝓕 (s : V → ℂ) ξ • gaussianReal (p := p) u := by
     funext ξ
-    simp_rw [hf_coe, Real.fourier_eq, ← smul_assoc, integral_smul_const]
+    rw [hf_coe]
+    exact fourier_smul_const _ _ ξ
   have hout : 𝓕⁻ (fun ξ ↦ m ξ • 𝓕 (f : V → GaussianComplexification p X) ξ) =
       fun x ↦ 𝓕⁻ (fun ξ ↦ m ξ * 𝓕 (s : V → ℂ) ξ) x •
         gaussianReal (p := p) u := by
     funext x
-    simp_rw [hfreq, smul_smul, Real.fourierInv_eq, ← smul_assoc, integral_smul_const]
+    simpa only [Real.fourierInv_eq_fourier_neg, hfreq, smul_smul] using
+      fourier_smul_const (fun ξ ↦ m ξ * 𝓕 (s : V → ℂ) ξ) (gaussianReal (p := p) u) (-x)
   have hTf := TauCeti.fourierMultiplier_apply_schwartz_of_frequency
     (m := fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (GaussianComplexification p X)) hT f
   rw [hinput, hA] at hTf
