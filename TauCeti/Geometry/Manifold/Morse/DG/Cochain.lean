@@ -91,6 +91,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `barraudCorneaCochainCocycle_m`, `morseDirectCochainCocycle_ν`,
   `morseDirectCochainParametrizedCocycle_h`: the entries of the two cochain cocycles and of the
   parametrized cochain cocycle.
+* `barraudCorneaCochainCocycle_m_eq_zero_of_le`: the cochain cocycle runs up `f`.
 * `map_loopChainMap_barraudCorneaCochainCocycle`: the cochain cocycle is natural in the target.
 * `twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f`: the cochain pullback on the underlying
   functions on the critical points.
@@ -173,6 +174,15 @@ theorem barraudCorneaCochainCocycle_m
           (loopChainReversal Y y₀ R ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x y))) := by
   rw [barraudCorneaCochainCocycle_def, TwistingCocycle.map_m, TwistingCocycle.transpose_m,
     map_neg, map_zsmul_unit, loopChainOpReversal_op]
+
+/-- **The Barraud–Cornea cochain cocycle runs up `f`**: its entry from `y` to `x` vanishes unless
+`f y < f x`, since the trajectory spaces from `x` down to `y` are then empty. -/
+theorem barraudCorneaCochainCocycle_m_eq_zero_of_le
+    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
+    {y x : criticalPoints 𝓘(ℝ, E) f} (hxy : f x ≤ f y) :
+    (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m y x = 0 := by
+  rw [barraudCorneaCochainCocycle_m, hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S hxy]
+  simp
 
 /-- **The Barraud–Cornea cochain cocycle is natural in the target**: the cochain cocycle of `S`
 for `g ∘ θ` is the image of the cochain cocycle for `θ` under the morphism `C_*(Ωg)` of chain

@@ -58,6 +58,9 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
 * `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
   `TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D`
   has the stated theta values whenever some bounded map has them, and is `0` otherwise.
+* `TauCeti.IsotropicSplitting.apply_zeroTerm_dataHeisenbergRep_kVec_add_coreVec`: for any
+  `μ` and `θ₀` and lattice-invariant `θ`, the value `θ₀(ev_D f)` is invariant under rational
+  translations in the span of `k` and the core.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_coreVec`,
   `TauCeti.IsotropicSplitting.zeroTerm_dataHeisenbergRep_kVec`: for a finite right-invariant
   `ν₀`, `ev_D` is equivariant along the core and, for a right-invariant `μ` and `θ` invariant
@@ -162,6 +165,33 @@ theorem apply_dataHeisenbergRep_zeroTerm_of_exists (h : ∃ L, D.HasZeroTermValu
 theorem zeroTerm_eq_zero_of_not_exists (h : ¬∃ L, D.HasZeroTermValues W μ θ θ₀ L) :
     D.zeroTerm W μ θ θ₀ = 0 := by
   rw [zeroTerm, dite_eq_right h]
+
+variable (θ₀) in
+/-- If `θ` is lattice-invariant, translating by `x⁻¹ (k a + ι b)` for rational vectors `a` and
+`b` preserves `θ₀(ev_D f)` for any measure `μ` and any bounded form `θ₀` on the core. -/
+theorem apply_zeroTerm_dataHeisenbergRep_kVec_add_coreVec
+    (hθ : IsLatticeInvariant V.rationalVectors θ) (a : p → E) (b : n₀ → E) (f : W.spaceOfData s) :
+    θ₀ (D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s
+      (D.kVec ((FramedHermitianSpace.standard E p).rationalVectors a) +
+        D.coreVec (V₀.rationalVectors b)) f)) = θ₀ (D.zeroTerm W μ θ θ₀ f) := by
+  by_cases h : ∃ L, D.HasZeroTermValues W μ θ θ₀ L
+  · have he (v : W.spaceOfData s) := D.apply_dataHeisenbergRep_zeroTerm_of_exists W μ h v 0
+    simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at he
+    rw [he, he]
+    refine integral_congr_ae (.of_forall fun q ↦ ?_)
+    dsimp only
+    -- Both components are orthogonal to k, so the translation commutes with the integrand's
+    -- Heisenberg operator. The lattice-invariant form θ then absorbs the rational translation.
+    have hphase : adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
+        (D.kVec (Quotient.out q)) (D.kVec ((FramedHermitianSpace.standard E p).rationalVectors a) +
+          D.coreVec (V₀.rationalVectors b)) = 1 := by
+      simp only [HeisenbergDatum.map_add_right, adelicHeisenbergDatum_kVec_kVec,
+        adelicHeisenbergDatum_kVec_coreVec, one_mul]
+    rw [HeisenbergDatum.Representation.apply_apply_comm]
+    simp only [hphase, one_pow, one_smul]
+    rw [kVec_rationalVectors, coreVec_rationalVectors, ← map_add, dataHeisenbergRep_eq]
+    exact hθ.apply_heisenbergRep _ _
+  · simp [D.zeroTerm_eq_zero_of_not_exists W μ h]
 
 /-- The core and the frame `k` are orthogonal, so their operators compose without a phase:
 `ϱ(x⁻¹ ι x₀ y + x⁻¹ k b) = ϱ(x⁻¹ k b) ϱ(x⁻¹ ι x₀ y)`. -/

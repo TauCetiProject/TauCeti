@@ -128,7 +128,12 @@ proof is independent of the source's.
   an element of `SL(n, R)` and its inverse multiply to `1` as matrices.
 * `Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one`: the determinant-one identity in
   coordinates, with `intCast_fin_two_mul_sub_mul_eq_one` its cast from `SL₂(ℤ)` to any
-  nonassociative ring.
+  nonassociative ring. So the vector `(d, -b)` of `[[a, b], [c, d]] ∈ SL₂(ℤ)` stays nonzero in any
+  nontrivial ring
+  (`Matrix.SpecialLinearGroup.intCast_vecCons_apply_one_one_neg_apply_zero_one_ne_zero`).
+* `Matrix.SpecialLinearGroup.mul_inv_apply_one_zero` and
+  `Matrix.SpecialLinearGroup.inv_mul_apply_zero_one`: the lower-left entry of `g * h⁻¹` and the
+  upper-right entry of `g⁻¹ * h` in `SL₂(R)`, as two-by-two determinants.
 * `Matrix.SpecialLinearGroup.vecMul_symplectic`: right multiplication of row vectors by
   `g ∈ SL₂(R)` preserves the symplectic form `(u, v) ↦ u₁ v₀ - u₀ v₁`.
 * `Matrix.SpecialLinearGroup.odd_apply_one_of_even_apply_zero`: in a row of an element of
@@ -191,6 +196,13 @@ open scoped MatrixGroups
 variable {d : ℕ}
 
 namespace Matrix.SpecialLinearGroup
+
+/-- Extending scalars from ℤ commutes with the action on column vectors. -/
+theorem cast_mulVec {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (M : SpecialLinearGroup n ℤ) (v : n → ℤ) :
+    (fun t ↦ (((M : Matrix n n ℤ) *ᵥ v) t : R)) =
+      ((M : SpecialLinearGroup n R) : Matrix n n R) *ᵥ (fun t ↦ (v t : R)) :=
+  funext ((Int.castRingHom R).map_mulVec (M : Matrix n n ℤ) v)
 
 /-- **`SL(n, R)` is countable when the coefficient ring is**, the index type being finite. -/
 instance {R : Type*} [CommRing R] [Countable R] {n : Type*} [Fintype n] [DecidableEq n] :
@@ -371,6 +383,17 @@ lemma intCast_fin_two_mul_sub_mul_eq_one {R : Type*} [NonAssocRing R] (g : SL(2,
     ((g 0 0 : ℤ) : R) * (g 1 1 : ℤ) - (g 0 1 : ℤ) * (g 1 0 : ℤ) = 1 := by
   exact_mod_cast congrArg (Int.cast : ℤ → R) g.fin_two_mul_sub_mul_eq_one
 
+/-- For `g = [[a, b], [c, d]] ∈ SL₂(ℤ)`, the vector `(d, -b)` cast to a nontrivial ring is nonzero,
+since `a d - b c = 1`. -/
+lemma intCast_vecCons_apply_one_one_neg_apply_zero_one_ne_zero {R : Type*} [NonAssocRing R]
+    [Nontrivial R] (g : SL(2, ℤ)) : ![((g 1 1 : ℤ) : R), -((g 0 1 : ℤ) : R)] ≠ 0 := by
+  intro h
+  have h1 : ((g 1 1 : ℤ) : R) = 0 := by simpa using congrFun h 0
+  have h2 : ((g 0 1 : ℤ) : R) = 0 := by simpa using congrFun h 1
+  have hdet := intCast_fin_two_mul_sub_mul_eq_one (R := R) g
+  rw [h1, h2, mul_zero, zero_mul, sub_zero] at hdet
+  exact zero_ne_one hdet
+
 /-- In a row of an element of `SL₂(ℤ)`, if the first entry is even then the second is odd, the two
 being coprime. -/
 lemma odd_apply_one_of_even_apply_zero (g : SL(2, ℤ)) {i : Fin 2} (h : Even (g i 0)) :
@@ -527,6 +550,12 @@ variable {R : Type*} [CommRing R]
 /-- The lower-left entry of `g * h⁻¹` is the determinant of the bottom rows of `g` and `h`. -/
 theorem mul_inv_apply_one_zero (g h : SL(2, R)) :
     (g * h⁻¹) 1 0 = g 1 0 * h 1 1 - g 1 1 * h 1 0 := by
+  simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, SL2_inv_expl, sub_eq_add_neg]
+
+/-- The upper-right entry of `g⁻¹ * h` is the determinant of the right columns of `g` and `h`,
+`g 1 1 * h 0 1 - g 0 1 * h 1 1`. -/
+theorem inv_mul_apply_zero_one (g h : SL(2, R)) :
+    (g⁻¹ * h) 0 1 = g 1 1 * h 0 1 - g 0 1 * h 1 1 := by
   simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, SL2_inv_expl, sub_eq_add_neg]
 
 /-- The top-left-entry rescaling is invariant under changing a lift by a central element. -/

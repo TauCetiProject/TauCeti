@@ -42,6 +42,11 @@ vanishes to order at least `k + m + 1` at `0`.
 * `PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen`, `TauCeti.eq_padeNum_of_le_analyticOrderAt`:
   uniqueness of the normalized pair.
 * `TauCeti.padeDen_eq_padeNum_comp_neg_X`: `q_km(z) = p_mk(-z)`.
+* `TauCeti.analyticAt_exp_neg_mul_padeNum_div_padeDen_sub_one`,
+  `TauCeti.le_analyticOrderAt_exp_neg_mul_padeNum_div_padeDen_sub_one`,
+  `TauCeti.padeResidualCoeff_eq_zero`: the residual `e^{-z} r_m(z) - 1` of the diagonal
+  approximant `r_m = p_mm / q_mm` vanishes to order `2m + 1` at `0`, so its Taylor coefficients
+  `cᵢ` vanish for `i ≤ 2m`. These coefficients control the backward error of scaling and squaring.
 
 ## Implementation notes
 
@@ -58,7 +63,7 @@ determined by `a`, and `q(0) = 1` fixes `a`. The numerators then agree by
 ## References
 
 * N. J. Higham, *Functions of Matrices: Theory and Computation*, SIAM, 2008, (10.23)–(10.24),
-  p. 241, and (4.12), p. 79.
+  p. 241, (4.12), p. 79, and (10.29), p. 243.
 * G. A. Baker and P. Graves-Morris, *Padé Approximants*, 2nd ed., CUP, 1996, §1.2, pp. 8–10, and
   Theorem 1.4.3, p. 28.
 -/
@@ -68,7 +73,7 @@ public section
 noncomputable section
 
 open Complex Polynomial
-open scoped PowerSeries
+open scoped PowerSeries Topology
 
 namespace TauCeti
 
@@ -321,5 +326,58 @@ theorem eq_padeNum_of_le_analyticOrderAt {k m : ℕ} {p q : ℂ[X]} (hp : p.natD
     p = padeNum k m ∧ q = padeDen k m :=
   PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen (PowerSeries.isBakerPade_iff.2
     ⟨hp, hq, hq0, (natCast_le_analyticOrderAt_iff_X_pow_dvd p q _).1 h⟩)
+
+/-! ### The residual of the diagonal approximant -/
+
+/-- The Taylor coefficients `cᵢ` at `0` of the residual `e^{-z} r_m(z) - 1` of the diagonal Padé
+approximant `r_m = p_mm / q_mm` of the exponential. -/
+def padeResidualCoeff (m i : ℕ) : ℂ :=
+  iteratedDeriv i (fun z ↦ exp (-z) * ((padeNum m m).eval z / (padeDen m m).eval z) - 1) 0 /
+    (i.factorial : ℂ)
+
+/-- The defining formula of `padeResidualCoeff`. -/
+theorem padeResidualCoeff_def (m i : ℕ) : padeResidualCoeff m i =
+    iteratedDeriv i (fun z ↦ exp (-z) * ((padeNum m m).eval z / (padeDen m m).eval z) - 1) 0 /
+      (i.factorial : ℂ) := (rfl)
+
+/-- The residual `e^{-z} r_m(z) - 1` of the diagonal approximant is analytic at `0`. -/
+theorem analyticAt_exp_neg_mul_padeNum_div_padeDen_sub_one (m : ℕ) :
+    AnalyticAt ℂ (fun z ↦ exp (-z) * ((padeNum m m).eval z / (padeDen m m).eval z) - 1) 0 :=
+  ((analyticAt_cexp.comp analyticAt_id.neg).mul
+    ((AnalyticOnNhd.eval_polynomial _ 0 trivial).div (AnalyticOnNhd.eval_polynomial _ 0 trivial)
+      (by simp))).sub analyticAt_const
+
+/-- The residual `e^{-z} r_m(z) - 1` of the diagonal approximant vanishes to order at least
+`2m + 1` at `0`. -/
+theorem le_analyticOrderAt_exp_neg_mul_padeNum_div_padeDen_sub_one (m : ℕ) :
+    ((2 * m + 1 : ℕ) : ℕ∞) ≤ analyticOrderAt
+      (fun z ↦ exp (-z) * ((padeNum m m).eval z / (padeDen m m).eval z) - 1) 0 := by
+  have hp : AnalyticAt ℂ (fun z ↦ (padeNum m m).eval z) 0 :=
+    AnalyticOnNhd.eval_polynomial _ 0 trivial
+  have hq : AnalyticAt ℂ (fun z ↦ (padeDen m m).eval z) 0 :=
+    AnalyticOnNhd.eval_polynomial _ 0 trivial
+  have hq0 : (padeDen m m).eval 0 ≠ 0 := by simp
+  have he : AnalyticAt ℂ (fun z : ℂ ↦ exp (-z)) 0 := analyticAt_cexp.comp analyticAt_id.neg
+  have hg := le_analyticOrderAt_padeDen_mul_exp_sub_padeNum m m
+  rw [show m + m + 1 = 2 * m + 1 by ring] at hg
+  -- near `0`, the residual is `-(e^{-z} / q_mm(z)) (q_mm(z) eᶻ - p_mm(z))`
+  have hev : (fun z ↦ exp (-z) * ((padeNum m m).eval z / (padeDen m m).eval z) - 1) =ᶠ[𝓝 0]
+      fun z ↦ -(exp (-z) / (padeDen m m).eval z) *
+        ((padeDen m m).eval z * exp z - (padeNum m m).eval z) := by
+    filter_upwards [hq.continuousAt.eventually_ne hq0] with z hz
+    have hexp : exp (-z) * exp z = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+    field_simp
+    linear_combination (padeDen m m).eval z * hexp
+  rw [analyticOrderAt_congr hev, analyticOrderAt_fun_mul
+    (f := fun z ↦ -(exp (-z) / (padeDen m m).eval z))
+    (g := fun z ↦ (padeDen m m).eval z * exp z - (padeNum m m).eval z)
+    (he.div hq hq0).neg ((hq.mul analyticAt_cexp).sub hp)]
+  exact hg.trans le_add_self
+
+/-- **The residual coefficients vanish to order `2m`**: `cᵢ = 0` for `i ≤ 2m`. -/
+theorem padeResidualCoeff_eq_zero {m i : ℕ} (hi : i ≤ 2 * m) : padeResidualCoeff m i = 0 := by
+  rw [padeResidualCoeff_def, (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero
+    (analyticAt_exp_neg_mul_padeNum_div_padeDen_sub_one m)).1
+    (le_analyticOrderAt_exp_neg_mul_padeNum_div_padeDen_sub_one m) i (by omega), zero_div]
 
 end TauCeti

@@ -72,7 +72,7 @@ open Floer TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 -- opened, and smoothness `∞` is written out.
 variable {E F V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace F]
   {I : ModelWithCorners ℝ E F} [FiniteDimensional ℝ E] [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I ⊤ M] [CompactSpace M]
+  {M : Type} [TopologicalSpace M] [ChartedSpace F M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]

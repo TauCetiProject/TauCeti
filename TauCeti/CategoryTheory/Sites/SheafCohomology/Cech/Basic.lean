@@ -86,6 +86,8 @@ be added or removed.
   `TauCeti.CategoryTheory.cechAugmentationNatTrans`: the augmentation is natural in `P`.
 * `TauCeti.CategoryTheory.cechComplexMap_naturality`: the map induced by a morphism of families is
   natural in `P`.
+  `TauCeti.CategoryTheory.cechComplexMap_f_cechComplexFunctor_map_f_apply` is the same statement
+  on elements, in a concrete category.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_iff_of_iso`: acyclicity of a family is
   invariant under isomorphisms of presheaves.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_retract`: acyclicity of a family passes to
@@ -396,6 +398,17 @@ theorem cechComplexMap_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q)
       ((alternatingCofaceMapComplex A).map_comp _ _)
   ext : 2
   exact (((FormalCoproduct.evalOp C A).map α).naturality _).symm
+
+/-- `cechComplexMap_naturality` on elements, in a concrete category: refining a Čech cochain along
+a morphism of families commutes with applying a morphism of presheaves `α`. -/
+theorem cechComplexMap_f_cechComplexFunctor_map_f_apply {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q)
+    (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) (k : ℕ)
+    (c : ToType (((cechComplexFunctor V).obj P).X k)) :
+    (cechComplexMap Q φ).f k (((cechComplexFunctor V).map α).f k c) =
+      ((cechComplexFunctor U).map α).f k ((cechComplexMap P φ).f k c) := by
+  rw [← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, cechComplexMap_naturality,
+    HomologicalComplex.comp_f, ConcreteCategory.comp_apply]
 
 /-- A morphism of families which is the identity on indices, given by morphisms
 `φ i : U i ⟶ W i`, induces an isomorphism of Čech complexes `Č(W, P) ⟶ Č(U, P)` as soon as `P`

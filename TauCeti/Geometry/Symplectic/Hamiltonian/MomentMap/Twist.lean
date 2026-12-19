@@ -19,6 +19,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Moment twists of Hamiltonian torus actions
@@ -698,11 +699,7 @@ private theorem exists_eventually_eq_mulInvariantExp [I'.Boundaryless] [T2Space 
       rw [hγ (s c) (by rw [hμs c hcW]; exact hcU), hμs c hcW]
     have h₂ : Φ (s c) = mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G) • s c := by
       rw [hΦc, momentTwist_apply, hμs c hcW]
-    have hmem : (mulInvariantExp (I := I) (G := G) (k c : GroupLieAlgebra I G))⁻¹ * γ c ∈
-        MulAction.stabilizer G (s c) := by
-      rw [MulAction.mem_stabilizer_iff, mul_smul, ← h₁, h₂, inv_smul_smul]
-    rw [hsfree c hcW, Subgroup.mem_bot, inv_mul_eq_one] at hmem
-    exact hmem.symm
+    exact MulAction.smul_left_injective_of_stabilizer_eq_bot (hsfree c hcW) (h₁.symm.trans h₂)
 
 /-- **Continuous lifts of locally smooth lifts are smooth.** Let `k` be continuous on a
 neighbourhood `U` of `c₁`, and near `c₁` let `exp ∘ k = exp ∘ k₁` for a smooth `k₁` whose

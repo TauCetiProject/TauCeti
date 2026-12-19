@@ -36,6 +36,15 @@ add up to `∑_{z ∈ S} σ z`
 form in which the oriented count of the solutions of the full equation is assembled from inverse
 charts.
 
+**Overlapping charts.** Inverse charts built around different approximate solutions may see the
+same solution. Without disjointness, the local degrees of finitely many charts add up to the sum
+over `S` of `σ`, each solution weighted by the number of charts that see it
+(`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum_ncard_mul_of_chartSolutions`), so
+the plain sum counts a solution seen by two charts twice. Shrinking the parameter sets to open
+subsets over which every solution is seen by exactly one chart removes the overcount: the local
+degrees over the shrunk parameter sets add up to `∑_{z ∈ S} σ z`
+(`TauCeti.HomologicalOrientation.exists_le_sum_localDegree_restrict_eq_sum_of_chartSolutions`).
+
 ## Main results
 
 * `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul_of_chartSolutions_eq`,
@@ -43,6 +52,10 @@ charts.
   see the same solutions give the same count, up to the orientation sign of the change of chart.
 * `TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum_of_chartSolutions`: the total
   count of finitely many charts that see disjoint sets of solutions.
+* `TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum_ncard_mul_of_chartSolutions`:
+  the total count of finitely many overlapping charts, with multiplicities.
+* `TauCeti.HomologicalOrientation.exists_le_sum_localDegree_restrict_eq_sum_of_chartSolutions`:
+  overlapping charts shrink to charts that count every solution once.
 
 ## References
 
@@ -164,10 +177,10 @@ variable {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 include hV hE in
 /-- **The total count of finitely many charts.** Let finitely many charts `i` of Lyapunov–Schmidt
 reductions, with corrections `x i p` in uniqueness balls of radius `r i ≤ δ i`,
-`C i L i r i < 1`, and reduced sections `F i` with finitely many zeros in `U i`, see pairwise
-disjoint sets of solutions whose union is the finite set `S`. Let each chart parametrize its
-solutions injectively, `p ↦ Ψ i p (x i p)` on the zeros of `F i` in `U i`, and let the local
-index of each zero be the value at its solution of a sign function `σ`. Then the local degrees of
+`C i L i r i < 1`, and reduced sections `F i`, see pairwise disjoint sets of solutions whose union
+is the finite set `S`. Let each chart parametrize its solutions injectively,
+`p ↦ Ψ i p (x i p)` on the zeros of `F i` in `U i`, and let the local index of each zero be the
+value at its solution of a sign function `σ`. Then the local degrees of
 the charts add up to `∑_{z ∈ S} σ z`: no solution is omitted or counted twice. -/
 theorem sum_localDegree_restrict_eq_sum_of_chartSolutions {C L : ι → ℝ≥0} {δ : ι → ℝ}
     (hDQ : ∀ i p y, D i p (Q i p y) = y) (hQ : ∀ i p y, ‖Q i p y‖ ≤ C i * ‖y‖)
@@ -176,7 +189,7 @@ theorem sum_localDegree_restrict_eq_sum_of_chartSolutions {C L : ι → ℝ≥0}
     (hrδ : ∀ i, r i ≤ δ i) (hr : ∀ i, C i * L i * r i < 1)
     (hx : ∀ i, ∀ p ∈ U i,
       x i p ∈ range (Q i p) ∧ ‖x i p‖ ≤ r i ∧ e i p + D i p (x i p) + N i p (x i p) = 0)
-    (hF : ∀ i, ∀ p ∈ U i, F i p = Φ i p (x i p)) (hZ : ∀ i, (F i ⁻¹' {0} ∩ U i).Finite)
+    (hF : ∀ i, ∀ p ∈ U i, F i p = Φ i p (x i p))
     (hdisj : Pairwise fun i j ↦ Disjoint (chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (U i)
       (r i)) (chartSolutions (Q j) (D j) (N j) (e j) (Φ j) (Ψ j) (U j) (r j)))
     (hS : ⋃ i, chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (U i) (r i) = S)
@@ -187,7 +200,71 @@ theorem sum_localDegree_restrict_eq_sum_of_chartSolutions {C L : ι → ℝ≥0}
   have hsol (i : ι) := chartSolutions_eq_image (Ψ := Ψ i) (Φ := Φ i) (hDQ i) (hQ i) (hN i)
     (hrδ i) (hr i) (hx i) (hF i)
   simp only [hsol] at hdisj hS
-  exact o.sum_localDegree_restrict_eq_sum o' hE hV hZ hinj hdisj hS hσ
+  exact o.sum_localDegree_restrict_eq_sum o' hE hV hinj hdisj hS hσ
+
+include hV hE in
+/-- **The total count of finitely many overlapping charts.** Let finitely many charts `i` of
+Lyapunov–Schmidt reductions, with corrections `x i p` in uniqueness balls of radius `r i ≤ δ i`,
+`C i L i r i < 1`, and reduced sections `F i`, see solutions in the finite set `S`, several charts
+possibly the same solution. Let each chart parametrize its solutions injectively and let the local
+index of each zero be the value at its solution of a sign function `σ`. Then the local degrees of
+the charts add up to the sum over `S` of `σ`, each solution weighted by the number of charts that
+see it: a solution seen by several charts is counted as often. -/
+theorem sum_localDegree_restrict_eq_sum_ncard_mul_of_chartSolutions {C L : ι → ℝ≥0} {δ : ι → ℝ}
+    (hDQ : ∀ i p y, D i p (Q i p y) = y) (hQ : ∀ i p y, ‖Q i p y‖ ≤ C i * ‖y‖)
+    (hN : ∀ i p, ∀ x ∈ closedBall (0 : X i) (δ i), ∀ y ∈ closedBall (0 : X i) (δ i),
+      ‖N i p x - N i p y‖ ≤ L i / 2 * (‖x‖ + ‖y‖) * ‖x - y‖)
+    (hrδ : ∀ i, r i ≤ δ i) (hr : ∀ i, C i * L i * r i < 1)
+    (hx : ∀ i, ∀ p ∈ U i,
+      x i p ∈ range (Q i p) ∧ ‖x i p‖ ≤ r i ∧ e i p + D i p (x i p) + N i p (x i p) = 0)
+    (hF : ∀ i, ∀ p ∈ U i, F i p = Φ i p (x i p))
+    (hS : ⋃ i, chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (U i) (r i) ⊆ S)
+    (hinj : ∀ i, InjOn (fun p ↦ Ψ i p (x i p)) (F i ⁻¹' {0} ∩ U i))
+    (hσ : ∀ i, ∀ p ∈ F i ⁻¹' {0} ∩ U i, o.localIndex o' (F i) p = σ (Ψ i p (x i p))) :
+    ∑ i, (o.comap (U i).isOpenEmbedding').localDegree o' hE ((F i).restrict (U i)) 0 =
+      ∑ z ∈ S,
+        ({i | z ∈ chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (U i) (r i)}.ncard : ℤ) *
+          σ z := by
+  have hsol (i : ι) := chartSolutions_eq_image (Ψ := Ψ i) (Φ := Φ i) (hDQ i) (hQ i) (hN i)
+    (hrδ i) (hr i) (hx i) (hF i)
+  simp only [hsol] at hS ⊢
+  exact o.sum_localDegree_restrict_eq_sum_ncard_mul o' hE hV hinj hS hσ
+
+include hV hE in
+/-- **Choosing one chart for each solution.** In the situation of
+`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum_ncard_mul_of_chartSolutions`,
+where several charts may see the same solution, the parameter sets can be shrunk to open sets
+`W i ⊆ U i` over which the charts see pairwise disjoint sets of solutions, still together all of
+`S`, and the local degrees on them add up to `∑_{z ∈ S} σ z`: each solution is counted once, by
+one chart chosen for it. -/
+theorem exists_le_sum_localDegree_restrict_eq_sum_of_chartSolutions {C L : ι → ℝ≥0}
+    {δ : ι → ℝ} (hDQ : ∀ i p y, D i p (Q i p y) = y) (hQ : ∀ i p y, ‖Q i p y‖ ≤ C i * ‖y‖)
+    (hN : ∀ i p, ∀ x ∈ closedBall (0 : X i) (δ i), ∀ y ∈ closedBall (0 : X i) (δ i),
+      ‖N i p x - N i p y‖ ≤ L i / 2 * (‖x‖ + ‖y‖) * ‖x - y‖)
+    (hrδ : ∀ i, r i ≤ δ i) (hr : ∀ i, C i * L i * r i < 1)
+    (hx : ∀ i, ∀ p ∈ U i,
+      x i p ∈ range (Q i p) ∧ ‖x i p‖ ≤ r i ∧ e i p + D i p (x i p) + N i p (x i p) = 0)
+    (hF : ∀ i, ∀ p ∈ U i, F i p = Φ i p (x i p))
+    (hS : ⋃ i, chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (U i) (r i) = S)
+    (hinj : ∀ i, InjOn (fun p ↦ Ψ i p (x i p)) (F i ⁻¹' {0} ∩ U i))
+    (hσ : ∀ i, ∀ p ∈ F i ⁻¹' {0} ∩ U i, o.localIndex o' (F i) p = σ (Ψ i p (x i p))) :
+    ∃ W : ι → Opens E, (∀ i, W i ≤ U i) ∧
+      (Pairwise fun i j ↦
+        Disjoint (chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (W i) (r i))
+          (chartSolutions (Q j) (D j) (N j) (e j) (Φ j) (Ψ j) (W j) (r j))) ∧
+      ⋃ i, chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (W i) (r i) = S ∧
+      ∑ i, (o.comap (W i).isOpenEmbedding').localDegree o' hE ((F i).restrict (W i)) 0 =
+        ∑ z ∈ S, σ z := by
+  have hsol (i : ι) := chartSolutions_eq_image (Ψ := Ψ i) (Φ := Φ i) (hDQ i) (hQ i) (hN i)
+    (hrδ i) (hr i) (hx i) (hF i)
+  simp only [hsol] at hS
+  obtain ⟨W, hWU, hdisj, hcover, hsum⟩ :=
+    o.exists_le_sum_localDegree_restrict_eq_sum o' hE hV hinj hS hσ
+  -- Over the smaller parameter sets the charts still see the configurations at their zeros.
+  have hsolW (i : ι) := chartSolutions_eq_image (Ψ := Ψ i) (Φ := Φ i) (U := W i) (hDQ i) (hQ i)
+    (hN i) (hrδ i) (hr i) (fun p hp ↦ hx i p (hWU i hp)) fun p hp ↦ hF i p (hWU i hp)
+  refine ⟨W, hWU, ?_, ?_, hsum⟩ <;> simp only [hsolW]
+  exacts [hdisj, hcover]
 
 end Total
 

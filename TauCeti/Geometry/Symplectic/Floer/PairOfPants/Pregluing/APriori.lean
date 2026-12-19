@@ -61,6 +61,10 @@ For a Floer pair of pants whose data are cylindrical on the ends, the readings i
 charts solve the Floer equation of the end data by
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`.
 
+That the necks and ends of a sequence of Floer pairs of pants converging to a broken pair of pants
+are thin is proved in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck`, by the
+energy accounting and the isolation of the orbits along the sequence.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -89,7 +93,7 @@ bounds `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
 private theorem contDiffOn_comp_positiveEndChart_and_periodic {ι : Type*} (r : Puncture)
     {w : ι → ℝ × ℝ → V} (hw : ∀ k, ContDiffOn ℝ 3 (w k) thricePuncturedSphereReal) (R₁ : ℝ) :
     (∀ k, ContDiffOn ℝ 3 (w k ∘ positiveEndChart r) {ζ : ℝ × ℝ | max R₁ 0 < ζ.1}) ∧
-      ∀ k s, max R₁ 0 ≤ s → Periodic (fun t ↦ (w k ∘ positiveEndChart r) (s, t)) 1 :=
+      ∀ k s, max R₁ 0 < s → Periodic (fun t ↦ (w k ∘ positiveEndChart r) (s, t)) 1 :=
   ⟨fun k ↦ (hw k).comp (contDiff_positiveEndChart r 3).contDiffOn
     fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right R₁ 0).trans_lt hζ),
     fun k s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one]⟩
@@ -137,8 +141,8 @@ theorem
   obtain ⟨hwr, hwper⟩ := contDiffOn_comp_positiveEndChart_and_periodic r hw R₁
   exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_end hH
     hHper hW hJ hJper hK hKW hJt hy hy1 hnd hc hwr hwper
-    (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ))
-    (fun k ζ hζ ↦ hwF k ζ ((le_max_left _ _).trans hζ)) hend
+    (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
+    (fun k ζ hζ ↦ hwF k ζ ((le_max_left _ _).trans hζ.le)) hend
 
 /-- **Uniform bounds on the neck and beyond it at the end where a pair of pants breaks.** Let `H`,
 `J`, `K` be as in
@@ -200,8 +204,8 @@ theorem
   obtain ⟨hwr, hwper⟩ := contDiffOn_comp_positiveEndChart_and_periodic q hw R₁
   exact exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck hH
     hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hR hwr hwper
-    (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ))
-    (fun k ζ hζ ↦ hwF k ζ ((le_max_left _ _).trans hζ)) hneck hendp
+    (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
+    (fun k ζ hζ ↦ hwF k ζ ((le_max_left _ _).trans hζ.le)) hneck hendp
 
 /-- **Uniform bounds on the neck and the ends near a broken pair of pants.** Let `H_r` be `C³`
 Hamiltonians of period one in time and `J_r` families of almost complex structures of period one,
