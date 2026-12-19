@@ -26,8 +26,8 @@ that `X_L` has an `L`-rational point and the `ℓ`-torsion of the Picard group o
 `(ℤ/ℓℤ) ^ r`. When `X` has genus `g ≥ 2`, the extension can be chosen of degree at most
 `(2g - 2) · (ℓ ^ r)!` over `K`.
 
-For the Jacobian of a curve of genus `g` and a prime `ℓ` different from the characteristic of `K`,
-the `ℓ`-torsion is finite étale of rank `ℓ ^ (2g)` (Mumford, *Abelian Varieties*, §4, and
+For the Jacobian of a curve of genus `g ≥ 2` and a prime `ℓ` different from the characteristic
+of `K`, the `ℓ`-torsion is finite étale of rank `ℓ ^ (2g)` (Mumford, *Abelian Varieties*, §4, and
 Milne, *Abelian Varieties*, Theorem 8.2), which gives `Pic(X_L)[ℓ] ≅ (ℤ/ℓℤ) ^ (2g)` over an
 extension of degree at most `(2g - 2) · (ℓ ^ (2g))!`: the extension and the bound of the proof of
 the semistable reduction theorem in the Stacks Project. This file takes the finiteness, the
