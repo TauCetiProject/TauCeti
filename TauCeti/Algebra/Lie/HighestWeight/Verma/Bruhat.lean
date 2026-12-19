@@ -139,7 +139,7 @@ theorem IsDominantIntegral.exists_injective_of_bruhatLE (hlam : IsDominantIntegr
 
 /-- An injective homomorphism out of a Verma module is nonzero. -/
 theorem VermaModule.ne_zero_of_injective {mu : Dual K H} {N : Type*} [AddCommGroup N] [Module K N]
-    [LieRingModule L N] [LieModule K L N] {φ : VermaModule b mu →ₗ⁅K,L⁆ N}
+    [LieRingModule L N] {φ : VermaModule b mu →ₗ⁅K,L⁆ N}
     (hφ : Function.Injective φ) : φ ≠ 0 := by
   rintro rfl
   exact (isHighestWeightVector_vermaGenerator b mu).ne_zero (hφ (by simp))

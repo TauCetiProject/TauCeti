@@ -189,7 +189,6 @@ theorem weylCoxeterSystem_simple (i : b.support) :
     weylCoxeterHom_apply_simple]
 
 /-- The reflection in a simple root has length one in the Coxeter system of the Weyl group. -/
-@[simp]
 theorem length_weylCoxeterSystem_ofIdx {i : ι} (hi : i ∈ b.support) :
     (weylCoxeterSystem P b).length (RootPairing.weylGroup.ofIdx P i) = 1 := by
   rw [← weylCoxeterSystem_simple P b ⟨i, hi⟩, CoxeterSystem.length_simple]
