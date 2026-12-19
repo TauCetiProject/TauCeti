@@ -36,6 +36,9 @@ coefficient family of the product of the corresponding Laurent polynomials. -/
 def laurentConv (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) : ℤ →₀ P :=
   F.sum fun i a ↦ G.sum fun j b ↦ single (i + j) (f a b)
 
+theorem laurentConv_def (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) :
+    laurentConv f F G = F.sum fun i a ↦ G.sum fun j b ↦ single (i + j) (f a b) := (rfl)
+
 /-- Formula for the degree-`k` coefficient of the Laurent convolution `laurentConv f F G`. -/
 theorem laurentConv_apply (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) (k : ℤ) :
     laurentConv f F G k = ∑ i ∈ F.support, f (F i) (G (k - i)) := by
