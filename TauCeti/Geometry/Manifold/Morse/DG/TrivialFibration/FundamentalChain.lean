@@ -46,11 +46,14 @@ fibration `Y × F → Y`, the chains on the fibre of its Moore-path replacement,
 quasi-isomorphism to the chains `C_*(F)` on the fibre `{y₀} × F`. For every cycle `α` of `C_*(F)`
 that is not a boundary there is a class `u` of the DG Morse homology of `M` with coefficients in
 `C_*(F')` that transports to the class of the cross product `α × [M]` with the fundamental chain
-and that is nonzero on the top column `E^∞_{n,*}` of the index spectral sequence: modulo two on
-every closed base
-(`exists_transportLocalSystemHom_fst_eq_crossChain_morseFundamentalChain_and_ne_zero`), and over any
-ring on every closed oriented base
-(`exists_transportLocalSystemHom_fst_eq_crossChain_signedMorseFundamentalChain_and_ne_zero`).
+and that is nonzero on the top column `E^∞_{n,*}` of the index spectral sequence. This is the
+statement for an arbitrary cycle of `𝒦` with a unit coefficient at the maximum,
+`exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero` in the
+namespace `TauCeti.IsAdaptedPseudoGradient`, applied to the fundamental chain: modulo two on every
+closed base
+(`exists_homologyMap_eq_crossChain_morseFundamentalChain_and_indexToTopColumnEInfty_ne_zero`),
+and over any ring on every closed oriented base
+(`exists_homologyMap_eq_crossChain_signedMorseFundamentalChain_and_indexToTopColumnEInfty_ne_zero`).
 Transport sends the component of `u` at a critical point of index `n` to the class of `α` modulo
 two, and to the class of `±α`, with the fundamental sign of that point, over a ring
 (`cohomologyMap_dgMorseMaxComponent_of_homologyMap_eq_homologyπ_crossChain` in the namespace
@@ -72,8 +75,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `d_twistedCochainComplexChain_morseFundamentalChain_eq_zero`,
   `d_twistedCochainComplexChain_signedMorseFundamentalChain_eq_zero`: the mod-two and the signed
   fundamental chains are cycles of the free complex of the augmented Barraud–Cornea cocycle.
-* `exists_transportLocalSystemHom_fst_eq_crossChain_morseFundamentalChain_and_ne_zero`,
-  `exists_transportLocalSystemHom_fst_eq_crossChain_signedMorseFundamentalChain_and_ne_zero`:
+* `exists_homologyMap_eq_crossChain_morseFundamentalChain_and_indexToTopColumnEInfty_ne_zero`,
+  `exists_homologyMap_eq_crossChain_signedMorseFundamentalChain_and_indexToTopColumnEInfty_ne_zero`:
   for the trivial fibration, the cross products of the nonzero classes of the fibre with the
   fundamental chain lift to classes detected on the top column.
 
@@ -91,40 +94,6 @@ open CategoryTheory MulOpposite Set Module HomologicalComplex
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-! ### The fundamental chains vanish away from the top index -/
-
-section Support
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
-  {f : M → ℝ}
-
-/-- The mod-two fundamental chain vanishes at the critical points whose index, read in `ℤ`, is not
-the dimension. This is the form of the support condition of
-`TauCeti.TwistingCocycle.twistedCochainComplexChain` for the cohomological grading by `ℤ`. -/
-theorem morseFundamentalChain_eq_zero_of_natCast_ne (hf : IsMorse 𝓘(ℝ, E) f)
-    (x : criticalPoints 𝓘(ℝ, E) f)
-    (hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) ≠ (finrank ℝ E : ℤ)) :
-    morseFundamentalChain hf x = 0 := by
-  rw [morseFundamentalChain_apply, ite_eq_right_iff]
-  exact fun h ↦ absurd (congrArg _ h) hx
-
-variable [FiniteDimensional ℝ E] [T2Space M]
-  {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
-
-/-- The signed fundamental chain vanishes at the critical points whose index, read in `ℤ`, is not
-the dimension. -/
-theorem IsAdaptedPseudoGradient.signedMorseFundamentalChain_eq_zero_of_natCast_ne
-    (hf : IsMorse 𝓘(ℝ, E) f) (𝔬 : MorseOrientation f X)
-    (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (finrank ℝ E))) {R : Type*} [Ring R]
-    (x : criticalPoints 𝓘(ℝ, E) f)
-    (hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) ≠ (finrank ℝ E : ℤ)) :
-    hX.signedMorseFundamentalChain 𝔬 oM hf R x = 0 := by
-  rw [signedMorseFundamentalChain_apply,
-    fundamentalSign_of_morseIndex_ne (fun h ↦ hx (congrArg _ h)), Int.cast_zero]
-
-end Support
 
 namespace IsAdaptedPseudoGradient
 
@@ -198,7 +167,8 @@ points of consecutive index the coefficient `1`, there is a class `u` of the DG 
 * `u` is nonzero on the top column `E^∞_{n,*}` of the index spectral sequence.
 
 No orientation of `M` is needed. -/
-theorem exists_transportLocalSystemHom_fst_eq_crossChain_morseFundamentalChain_and_ne_zero
+theorem
+    exists_homologyMap_eq_crossChain_morseFundamentalChain_and_indexToTopColumnEInfty_ne_zero
     {p : criticalPoints 𝓘(ℝ, E) f} (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E)
     {a : ℤ} {α : (𝓛).toCochainComplex.X a} (hα : ((𝓛).toCochainComplex.d a (a + 1)).hom α = 0)
     (hαd : (gradedCochainComplexXEquiv a α).val ∉
@@ -228,19 +198,12 @@ theorem exists_transportLocalSystemHom_fst_eq_crossChain_morseFundamentalChain_a
         (DGRightModuleCat.differential _) (DGRightModuleCat.isDGRightModule _)
         (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one (f := f) x) _).hom u ≠
         0 := by
-  classical
-  obtain ⟨u, hu, hne⟩ :=
-    hX.exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero hf hdense hθ hc
-      S 𝓛 (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) hp
-      (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
-      (isQuasiIso_transportLocalSystemHom _ y₀) rfl hα
-      (h.d_twistedCochainComplexChain_morseFundamentalChain_eq_zero hf hdense hθ hc S hS rfl)
-      (by
-        simp [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexChain,
-          morseFundamentalChain_apply, hp]) hαd
-  rw [dgMorseComplexFunctor_map]
-  exact ⟨u, hu, fun h' ↦ hne
-    (hX.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero _ hdense hθ hc S _ hp h')⟩
+  exact hX.exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero hf
+    hdense hθ hc S hp F rfl hα
+    (h.d_twistedCochainComplexChain_morseFundamentalChain_eq_zero hf hdense hθ hc S hS rfl)
+    (by
+      simp [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexChain,
+        morseFundamentalChain_apply, hp]) hαd
 
 end ModTwo
 
@@ -283,7 +246,7 @@ theorem d_twistedCochainComplexChain_signedMorseFundamentalChain_eq_zero {n : �
       ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
         (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplexChain (finrank ℝ E)
         (hX.signedMorseFundamentalChain 𝔬 oM hf R)
-        (signedMorseFundamentalChain_eq_zero_of_natCast_ne hf 𝔬 oM)) = 0 := by
+        (signedMorseFundamentalChain_eq_zero_of_natCast_ne hf)) = 0 := by
   rw [TwistingCocycle.twistedCochainComplex_d_twistedCochainComplexChain_eq_zero_iff _ hn]
   intro y
   have hm (x : criticalPoints 𝓘(ℝ, E) f) :
@@ -318,7 +281,8 @@ such that
 * transport `C_*(F') → C_*(F)` sends `u` to the class of the cross product `α × [M]` of `α` with
   the fundamental chain for `oM`;
 * `u` is nonzero on the top column `E^∞_{n,*}` of the index spectral sequence. -/
-theorem exists_transportLocalSystemHom_fst_eq_crossChain_signedMorseFundamentalChain_and_ne_zero
+theorem
+    exists_homologyMap_eq_crossChain_signedMorseFundamentalChain_and_indexToTopColumnEInfty_ne_zero
     {p : criticalPoints 𝓘(ℝ, E) f} (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E)
     {a : ℤ} {α : (𝓛).toCochainComplex.X a} (hα : ((𝓛).toCochainComplex.d a (a + 1)).hom α = 0)
     (hαd : (gradedCochainComplexXEquiv a α).val ∉
@@ -338,7 +302,7 @@ theorem exists_transportLocalSystemHom_fst_eq_crossChain_signedMorseFundamentalC
               ((TwistingCocycle.map (loopChainAugmentation Y y₀ R)
                 (hX.barraudCorneaCocycle hf hdense hθ hc S)).twistedCochainComplexChain
                 (finrank ℝ E) (hX.signedMorseFundamentalChain 𝔬 oM hf R)
-                (signedMorseFundamentalChain_eq_zero_of_natCast_ne hf 𝔬 oM))) _ (by simp)
+                (signedMorseFundamentalChain_eq_zero_of_natCast_ne hf))) _ (by simp)
             ((hX.barraudCorneaCocycle hf hdense hθ hc S).d_crossChain_eq_zero
               (𝓛).isDGRightModule (loopChainAugmentation Y y₀ R)
               (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) rfl hα
@@ -348,22 +312,15 @@ theorem exists_transportLocalSystemHom_fst_eq_crossChain_signedMorseFundamentalC
         (DGRightModuleCat.differential _) (DGRightModuleCat.isDGRightModule _)
         (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one (f := f) x) _).hom u ≠
         0 := by
-  classical
-  obtain ⟨u, hu, hne⟩ :=
-    hX.exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero hf hdense hθ hc
-      S 𝓛 (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β) hp
-      (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
-      (isQuasiIso_transportLocalSystemHom _ y₀) rfl hα
-      (h.d_twistedCochainComplexChain_signedMorseFundamentalChain_eq_zero hf hdense hθ hc S 𝔬 hS
-        oM rfl)
-      (by
-        rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexChain,
-          signedMorseFundamentalChain_apply]
-        rcases fundamentalSign_eq_one_or_eq_neg_one (hX := hX) (𝔬 := 𝔬) (oM := oM) hp with
-          hs | hs <;> simp [hs]) hαd
-  rw [dgMorseComplexFunctor_map]
-  exact ⟨u, hu, fun h' ↦ hne
-    (hX.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero _ hdense hθ hc S _ hp h')⟩
+  exact hX.exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero hf
+    hdense hθ hc S hp F rfl hα
+    (h.d_twistedCochainComplexChain_signedMorseFundamentalChain_eq_zero hf hdense hθ hc S 𝔬 hS
+      oM rfl)
+    (by
+      rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexChain,
+        signedMorseFundamentalChain_apply]
+      rcases fundamentalSign_eq_one_or_eq_neg_one (hX := hX) (𝔬 := 𝔬) (oM := oM) hp with
+        hs | hs <;> simp [hs]) hαd
 
 end Signed
 
