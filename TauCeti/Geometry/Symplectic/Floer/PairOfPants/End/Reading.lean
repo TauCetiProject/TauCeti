@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
 import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Readings of maps and structures along the ends of the pair of pants
