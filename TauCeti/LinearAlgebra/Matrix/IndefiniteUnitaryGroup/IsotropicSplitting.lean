@@ -589,6 +589,7 @@ theorem levi_mul_l :
 
 /-- The Levi element of `(a, g₀)` acts on the coordinate along `k` by `a`:
 `kCoord m(a, g₀) = a kCoord`. -/
+@[simp]
 theorem kCoord_mul_levi :
     D.kCoord * ((D.levi x : GL n R) : Matrix n n R) = (x.1 : Matrix p p R) * D.kCoord := by
   simp [val_levi, Matrix.mul_add, ← Matrix.mul_assoc]
