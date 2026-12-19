@@ -74,9 +74,10 @@ to the slices, `(i ∘ s)^* σ` on `X`.
   the two anchors of these actions: the reduced form on `X` and the level form on `Z` pull back to
   the same form on `X × G_c`.
 
-* **Equivariant maps into a level.** The same holds without coadjoint equivariance, for the whole
-  group `G` and any smooth `G`-equivariant map `f : P → M` into a level of a moment map `μ` for
-  the fundamental vector fields, such as the inclusion of a level on which `G` acts: the form
+* **Equivariant maps into a level.** Of the items above, arrow invariance alone also
+  holds without coadjoint equivariance, for the whole group `G` and any smooth
+  `G`-equivariant map `f : P → M` into a level of a moment map `μ` for the fundamental vector
+  fields, such as the inclusion of a level on which `G` acts: the form
   `f^* σ` vanishes on the orbit directions of `P`
   (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_apply_eq_zero_of_mem_orbitTangent`, in
   `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace`), so for every
