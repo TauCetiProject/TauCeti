@@ -57,9 +57,9 @@ path does not depend on the regularity level at which the operators are realized
 
 * `ContinuousLinearMap.IsFredholm.detLineSign_map_detLineEquivOfRegularity`: the identifications
   preserve determinant signs.
-* `LinearMap.exists_comp_apply_eq_of_regularity`,
-  `ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_comp`: regularity squares compose, and
-  so do their identifications of determinant lines.
+* `ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_comp`: the identifications of
+  determinant lines of composable regularity squares compose
+  (the squares compose by `LinearMap.exists_comp_apply_eq_of_regularity`).
 * `TauCeti.IsDetLineCoherentWithinAt.detLineEquivOfRegularity`: the identifications preserve
   coherence.
 * `TauCeti.detLineOrientationTransport_map_detLineEquivOfRegularity`: orientation transport
@@ -81,28 +81,6 @@ public section
 noncomputable section
 
 open Filter Set Topology Module
-
-namespace LinearMap
-
-variable {R M N M' N' M'' N'' : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-  [AddCommMonoid N] [Module R N] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
-  [AddCommMonoid M''] [Module R M''] [AddCommMonoid N''] [Module R N''] {f : M →ₗ[R] N}
-  {f' : M' →ₗ[R] N'} {i : M' →ₗ[R] M} {j : N' →ₗ[R] N} {i' : M'' →ₗ[R] M'} {j' : N'' →ₗ[R] N'}
-
-/-- **Regularity squares compose.** If the squares `f (i x) = j (f' x)` and
-`f' (i' x) = j' (f'' x)` have the regularity property and `j` is injective, then the composite
-square `f ((i ∘ i') x) = (j ∘ j') (f'' x)` has the regularity property. Only the square of `f` and
-`f'` needs to commute, so `f''` does not appear. -/
-theorem exists_comp_apply_eq_of_regularity (hcomm : ∀ x, f (i x) = j (f' x))
-    (hj : Function.Injective j) (hreg : ∀ x y, f x = j y → ∃ x', i x' = x)
-    (hreg' : ∀ x y, f' x = j' y → ∃ x', i' x' = x) :
-    ∀ x y, f x = (j ∘ₗ j') y → ∃ x', (i ∘ₗ i') x' = x := by
-  intro x y h
-  obtain ⟨x₁, rfl⟩ := hreg x (j' y) h
-  obtain ⟨x', rfl⟩ := hreg' x₁ y (hj ((hcomm x₁).symm.trans h))
-  exact ⟨x', rfl⟩
-
-end LinearMap
 
 namespace ContinuousLinearMap
 
