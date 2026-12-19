@@ -298,7 +298,7 @@ theorem clebschGordanRightProjection_eq_symm (hq : IsGenericQuantumParameter q)
 /-- `clebschGordanLeftInclusion` sends `v₀` to the left-coupled `α₀ = 1` highest-weight vector. -/
 @[simp] theorem clebschGordanLeftInclusion_vec_zero (hq : IsGenericQuantumParameter q)
     (i : Fin (min m n + 1)) (j : Fin (min (m + n - 2 * (i : ℕ)) p + 1)) :
-    clebschGordanLeftInclusion (ε := ε) (δ := δ) (ζ := ζ) hq i j (vec q _ _ 0) =
+    clebschGordanLeftInclusion (ε := ε) (δ := δ) (ζ := ζ) hq i j (basis q _ _ 0) =
       tensorMap ℂ (UqSl2 q) (clebschGordanInclusion hq i) LinearMap.id
         (clebschGordanVector q (m + n - 2 * (i : ℕ)) (ε * δ) p ζ j) := by
   simp [clebschGordanLeftInclusion]
@@ -306,7 +306,7 @@ theorem clebschGordanRightProjection_eq_symm (hq : IsGenericQuantumParameter q)
 /-- `clebschGordanRightInclusion` sends `v₀` to the right-coupled `α₀ = 1` highest-weight vector. -/
 @[simp] theorem clebschGordanRightInclusion_vec_zero (hq : IsGenericQuantumParameter q)
     (r : Fin (min n p + 1)) (s : Fin (min m (n + p - 2 * (r : ℕ)) + 1)) :
-    clebschGordanRightInclusion (ε := ε) (δ := δ) (ζ := ζ) hq r s (vec q _ _ 0) =
+    clebschGordanRightInclusion (ε := ε) (δ := δ) (ζ := ζ) hq r s (basis q _ _ 0) =
       tensorMap ℂ (UqSl2 q) LinearMap.id (clebschGordanInclusion hq r)
         (clebschGordanVector q m ε (n + p - 2 * (r : ℕ)) (δ * ζ) s) := by
   simp [clebschGordanRightInclusion]
@@ -316,14 +316,14 @@ theorem clebschGordanLeftInclusion_zero_vec_zero (hq : IsGenericQuantumParameter
     (i : Fin (min m n + 1)) :
     clebschGordanLeftInclusion (p := p) (ε := ε) (δ := δ) (ζ := ζ) hq i 0 (vec q _ _ 0) =
       tmul ℂ (UqSl2 q) (clebschGordanVector q m ε n δ i) (vec q p ζ 0) := by
-  rw [clebschGordanLeftInclusion_vec_zero]; simp
+  rw [vec_zero, clebschGordanLeftInclusion_vec_zero]; simp
 
 /-- On an outer `s = 0` channel, `clebschGordanRightInclusion` sends `v₀` to `v₀ ⊗ w_r`. -/
 theorem clebschGordanRightInclusion_zero_vec_zero (hq : IsGenericQuantumParameter q)
     (r : Fin (min n p + 1)) :
     clebschGordanRightInclusion (m := m) (ε := ε) (δ := δ) (ζ := ζ) hq r 0 (vec q _ _ 0) =
       tmul ℂ (UqSl2 q) (vec q m ε 0) (clebschGordanVector q n δ p ζ r) := by
-  rw [clebschGordanRightInclusion_vec_zero]; simp
+  rw [vec_zero, clebschGordanRightInclusion_vec_zero]; simp
 
 /-- `clebschGordanLeftInclusion` sends `v_l` to the normalized `F`-ladder string of `v₀`. -/
 theorem clebschGordanLeftInclusion_vec (hq : IsGenericQuantumParameter q) (i : Fin (min m n + 1))
@@ -333,7 +333,7 @@ theorem clebschGordanLeftInclusion_vec (hq : IsGenericQuantumParameter q) (i : F
         f q ^ l • clebschGordanLeftInclusion (ε := ε) (δ := δ) (ζ := ζ) hq i j (vec q _ _ 0) := by
   conv_lhs => rw [clebschGordanLeftInclusion, LinearMap.comp_apply, clebschGordanInclusion_vec,
     LinearMap.map_smul_of_tower, map_smul]
-  rw [clebschGordanLeftInclusion_vec_zero]
+  rw [vec_zero, clebschGordanLeftInclusion_vec_zero]
 
 /-- `clebschGordanRightInclusion` sends `v_l` to the normalized `F`-ladder string of `v₀`. -/
 theorem clebschGordanRightInclusion_vec (hq : IsGenericQuantumParameter q) (r : Fin (min n p + 1))
@@ -343,7 +343,7 @@ theorem clebschGordanRightInclusion_vec (hq : IsGenericQuantumParameter q) (r : 
         f q ^ l • clebschGordanRightInclusion (ε := ε) (δ := δ) (ζ := ζ) hq r s (vec q _ _ 0) := by
   conv_lhs => rw [clebschGordanRightInclusion, LinearMap.comp_apply, clebschGordanInclusion_vec,
     LinearMap.map_smul_of_tower, map_smul]
-  rw [clebschGordanRightInclusion_vec_zero]
+  rw [vec_zero, clebschGordanRightInclusion_vec_zero]
 
 /-- Left channel projection is a left inverse to left channel inclusion. -/
 @[simp] theorem clebschGordanLeftProjection_inclusion_self (hq : IsGenericQuantumParameter q)
@@ -715,7 +715,8 @@ theorem sum_invRecouplingCoeff_mul_recouplingCoeff (hq : IsGenericQuantumParamet
   simp only [LinearEquiv.symm_apply_apply, map_sum, LinearMap.map_smul_of_tower,
     LinearMapClass.map_smul_of_tower (assoc ℂ (UqSl2 q) _ _ _).symm, hinv, smul_smul,
     mul_comm (recouplingCoeff _ _ _ _ _ _ _ _), ← Finset.sum_smul] at h
-  refine smul_left_injective ℂ (by simp : vec q _ _ 0 ≠ 0) (h.symm.trans ?_)
+  refine smul_left_injective ℂ
+    (by simpa only [vec_zero] using (basis q _ _).ne_zero 0 : vec q _ _ 0 ≠ 0) (h.symm.trans ?_)
   dsimp only
   split_ifs with hij
   · obtain rfl := Fin.ext hij.1; obtain rfl := Fin.ext hij.2
@@ -740,7 +741,8 @@ theorem sum_recouplingCoeff_mul_invRecouplingCoeff (hq : IsGenericQuantumParamet
   simp only [LinearEquiv.apply_symm_apply, map_sum, LinearMap.map_smul_of_tower,
     LinearMapClass.map_smul_of_tower (assoc ℂ (UqSl2 q) _ _ _), hrec, smul_smul,
     mul_comm (invRecouplingCoeff _ _ _ _ _ _ _ _), ← Finset.sum_smul] at h
-  refine smul_left_injective ℂ (by simp : vec q _ _ 0 ≠ 0) (h.symm.trans ?_)
+  refine smul_left_injective ℂ
+    (by simpa only [vec_zero] using (basis q _ _).ne_zero 0 : vec q _ _ 0 ≠ 0) (h.symm.trans ?_)
   dsimp only
   split_ifs with hrs
   · obtain rfl := Fin.ext hrs.1; obtain rfl := Fin.ext hrs.2

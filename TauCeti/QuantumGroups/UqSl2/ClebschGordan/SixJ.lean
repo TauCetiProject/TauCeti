@@ -351,7 +351,7 @@ equals `1`. -/
     (by simp [hk.sub_two_mul_index])]
   rw [recouplingCoeff_def]; refine schurScalar_eq_of_apply_vec_zero ?_
   rw [recouplingHom_def, LinearMap.comp_apply, LinearMap.comp_apply,
-    clebschGordanLeftInclusion_vec_zero]
+    vec_zero, clebschGordanLeftInclusion_vec_zero]
   have hvec : tensorMap ℂ (UqSl2 q)
         (clebschGordanInclusion (m := 0) (n := n) (ε := ε) (δ := δ) hq 0) LinearMap.id
         (clebschGordanVector q _ (ε * δ) p ζ j₀) =
@@ -387,7 +387,7 @@ equals `ζ^((m + n - k) / 2)`, reflecting the `K⁻¹` factor in `ΔF = F ⊗ K�
           (tmul ℂ (UqSl2 q) (vec q n δ ((hk.index : ℤ) - a)) (vec q 0 ζ 0)) := by
     have hζsq : ((ζ : ℂ) ^ (hk.index : ℕ)) * ((ζ : ℂ) ^ (hk.index : ℕ)) = 1 := by
       rw [← mul_pow]; rcases Int.units_eq_one_or ζ with rfl | rfl <;> simp
-    rw [clebschGordanRightInclusion_vec_zero, clebschGordanVector_def, map_sum, hs₀,
+    rw [vec_zero, clebschGordanRightInclusion_vec_zero, clebschGordanVector_def, map_sum, hs₀,
       Finset.smul_sum]
     refine Finset.sum_congr rfl fun a ha => ?_
     have hle := Nat.le_of_lt_succ (Finset.mem_range.mp ha)
@@ -473,7 +473,7 @@ private theorem spinHalfSym_vec_one [Fact (q ≠ 0)]
         tmul ℂ (UqSl2 q) (vec q 1 ε₁ 0) (vec q 1 ε₂ 1) := by
   refine (clebschGordanInclusion_vec (m := 1) (n := 1) (ε := ε₁) (δ := ε₂) hq 0 1).trans ?_
   rw [quantumFactorial_one, clebschGordanVector_def, Fin.val_zero, Finset.sum_range_one]
-  simp [quantumInteger_one hq.sub_inv_ne_zero, f_smul_tmul, f_smul_vec, kInv_smul_vec]
+  simp [quantumInteger_one hq.sub_inv_ne_zero, f_smul_tmul]
 
 private theorem rightVecZero_coords [Fact (q ≠ 0)]
     (hq : IsGenericQuantumParameter q) (ε δ ζ : ℤˣ) :
@@ -498,7 +498,7 @@ private theorem rightVecTwo_coords [Fact (q ≠ 0)]
   have h00 : clebschGordanInclusion (m := 1) (n := 1) (ε := δ) (δ := ζ) hq 0 (vec q 2 (δ * ζ) 0) =
       tmul ℂ (UqSl2 q) (vec q 1 δ 0) (vec q 1 ζ 0) := by
     simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := δ) (δ := ζ) hq 0
-  rw [rightVecTwo, clebschGordanRightInclusion_vec_zero]
+  rw [rightVecTwo, vec_zero, clebschGordanRightInclusion_vec_zero]
   simp only [Fin.val_zero, hin, map_add, LinearMap.map_smul_of_tower, tensorMap_tmul,
     LinearMap.id_apply]
   rw [spinHalfSym_vec_one, h00]
@@ -539,7 +539,7 @@ private theorem spinHalf_two_eq [Fact (q ≠ 0)]
   have h00 : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (vec q 2 (ε * δ) 0) =
       tmul ℂ (UqSl2 q) (vec q 1 ε 0) (vec q 1 δ 0) := by
     simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
-  rw [clebschGordanLeftInclusion_vec_zero] at hexp
+  rw [vec_zero, clebschGordanLeftInclusion_vec_zero] at hexp
   simp only [Fin.val_zero, mul_zero, tsub_zero, hin, map_add,
     LinearMap.map_smul_of_tower, tensorMap_tmul, LinearMap.id_apply] at hexp
   rw [h00, spinHalfSym_vec_one] at hexp
