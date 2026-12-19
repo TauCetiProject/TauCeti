@@ -159,6 +159,20 @@ theorem sum_comp_proj_mul_comm {ι : Type*} [Fintype ι] {A : ι → Type*}
     (∑ i, t i ∘ₗ LinearMap.proj i) (x * y) = (∑ i, t i ∘ₗ LinearMap.proj i) (y * x) := by
   simpa using Finset.sum_congr rfl fun i _ ↦ hcyc i (x i) (y i)
 
+/-- **Positivity in a finite product.** If every functional `t i` on the factor `A i` satisfies
+`0 < t i (a * star a)` for `a ≠ 0`, then so does their sum `∑ i, t i ∘ₗ LinearMap.proj i` on
+`∀ i, A i`. -/
+theorem sum_comp_proj_mul_star_pos {ι : Type*} [Fintype ι] {A : ι → Type*}
+    [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, Module ℝ (A i)] [∀ i, Star (A i)]
+    {t : ∀ i, A i →ₗ[ℝ] ℝ} (hpos : ∀ i (a : A i), a ≠ 0 → 0 < t i (a * star a))
+    (x : ∀ i, A i) (hx : x ≠ 0) : 0 < (∑ i, t i ∘ₗ LinearMap.proj i) (x * star x) := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
+  have hnonneg (j : ι) : 0 ≤ t j (x j * star (x j)) := by
+    rcases eq_or_ne (x j) 0 with h | h
+    · simp [h]
+    · exact (hpos j _ h).le
+  simpa using Finset.sum_pos' (fun j _ ↦ hnonneg j) ⟨i, Finset.mem_univ _, hpos i _ hi⟩
+
 end TauCeti
 
 variable [Ring E] [Algebra ℝ E] [StarRing E] {t : E →ₗ[ℝ] ℝ}
@@ -204,16 +218,6 @@ theorem isUnit {s : E} (hs : IsRosatiPositive t s) (hsi : IsIntegral ℝ s) : Is
   IsArtinianRing.isUnit_of_isIntegral_of_nonZeroDivisor hsi hs.mem_nonZeroDivisors
 
 end IsRosatiPositive
-
-/-- **Positivity in a finite product.** If every functional `t i` on the factor `A i` satisfies
-`0 < t i (a * star a)` for `a ≠ 0`, then so does their sum `∑ i, t i ∘ₗ LinearMap.proj i` on
-`∀ i, A i`. -/
-theorem sum_comp_proj_mul_star_pos {ι : Type*} [Fintype ι] {A : ι → Type*} [∀ i, Ring (A i)]
-    [∀ i, Algebra ℝ (A i)] [∀ i, StarRing (A i)] {t : ∀ i, A i →ₗ[ℝ] ℝ}
-    (hpos : ∀ i (a : A i), a ≠ 0 → 0 < t i (a * star a)) (x : ∀ i, A i) (hx : x ≠ 0) :
-    0 < (∑ i, t i ∘ₗ LinearMap.proj i) (x * star x) :=
-  isRosatiPositive_one_iff.mp
-    (isRosatiPositive_pi_iff.mpr fun i ↦ isRosatiPositive_one_iff.mpr (hpos i)) x hx
 
 /-- For a cyclic positive functional, the square of a self-adjoint unit is Rosati-positive. -/
 theorem _root_.IsSelfAdjoint.isRosatiPositive_mul_self (hcyc : ∀ x y : E, t (x * y) = t (y * x))
