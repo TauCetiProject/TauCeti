@@ -56,7 +56,7 @@ theorem sum_pow_mul_sq_walshCoeff_le_influence_rpow {ρ : ℝ} (hρ₀ : 0 ≤ �
 /-- **Edge-isoperimetric Kahn–Kalai–Linial theorem.** For a sign-valued function of
 nonzero variance, some coordinate has influence at least `(9 / r²) * 9^(-r)`, where
 `r` is the ratio of total influence to variance. -/
-theorem exists_le_influence_of_totalInfluence {f : (ι → ZMod 2) → ℝ}
+theorem exists_nine_div_sq_mul_rpow_neg_le_influence {f : (ι → ZMod 2) → ℝ}
     (hf : ∀ x, f x = 1 ∨ f x = -1) (hvar : variance f ≠ 0) :
     ∃ i : ι, 9 / (totalInfluence f / variance f) ^ 2 *
       (9 : ℝ) ^ (-(totalInfluence f / variance f)) ≤ influence i f := by
@@ -105,7 +105,7 @@ theorem exists_log_div_le_influence [Nonempty ι] {f : (ι → ZMod 2) → ℝ}
   have hl : 5 * (totalInfluence f / variance f) ≤ Real.log n := by
     rw [← mul_div_assoc, div_le_iff₀ hv]
     linarith
-  obtain ⟨i, hi⟩ := exists_le_influence_of_totalInfluence hf hv.ne'
+  obtain ⟨i, hi⟩ := exists_nine_div_sq_mul_rpow_neg_le_influence hf hv.ne'
   refine ⟨i, le_trans ?_ ((log_div_five_mul_le_nine_div_sq_mul_rpow_neg hr hl).trans hi)⟩
   have : 0 ≤ Real.log n := (by positivity : 0 ≤ 5 * (totalInfluence f / variance f)).trans hl
   calc 1 / 5 * variance f * Real.log n / n = variance f * (Real.log n / (5 * n)) := by ring
