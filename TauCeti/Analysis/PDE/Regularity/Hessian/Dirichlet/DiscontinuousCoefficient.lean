@@ -42,8 +42,8 @@ hypothesis on the coefficients. With coefficients of vanishing mean oscillation 
 uniquely solvable for every `1 < p < ∞` by the theorem of Chiarenza, Frasca and Longo
 (in the `TauCeti.PDE` namespace,
 `existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO`),
-and for `p` at least the dimension uniqueness, though not the `W^{2,p}` estimate, holds for
-measurable coefficients by the Aleksandrov–Bakelman–Pucci maximum principle
+and for `p` at least the dimension uniqueness holds for measurable coefficients by the
+Aleksandrov–Bakelman–Pucci maximum principle
 (in the `TauCeti` namespace,
 `eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_uniformlyElliptic`).
 Both theorems are stated for the operator `tr (A ∘ D²u)`, which for the endomorphism `A(x)` with
