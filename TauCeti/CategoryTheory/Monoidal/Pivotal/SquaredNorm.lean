@@ -50,9 +50,12 @@ the left adjunction for induction into the Drinfeld centre.
 Summed over the representatives of the simple classes, the squared norms give the global dimension
 `normGlobalDim C a = ∑ S, squaredNorm (a S)` with no pivotal structure chosen, only a family of
 isomorphisms `a S : S ≅ Sᘁᘁ`; such families exist in a finite semisimple rigid category with
-simple unit by `TauCeti.nonempty_iso_rightDual_rightDual`. Over an algebraically closed field,
-with finite-dimensional endomorphisms of simple objects, it does not depend on the family, and it
-is the global dimension `TauCeti.globalDim C` of every pivotal structure on `C`.
+simple unit by `TauCeti.nonempty_iso_rightDual_rightDual`. Over a commutative semiring `R`, if
+`algebraMap R (End S.repr)` is surjective for each simple representative, it does not depend on
+the family, and it is the global dimension `TauCeti.globalDim C` of every pivotal structure on
+`C`. The algebraically closed field case with finite-dimensional endomorphisms of simple objects
+is derived from this scalar-endomorphism condition by `TauCeti.normGlobalDim_congr` and
+`TauCeti.normGlobalDim_eq_globalDim`.
 
 ## Main declarations
 
@@ -76,8 +79,14 @@ is the global dimension `TauCeti.globalDim C` of every pivotal structure on `C`.
   `TauCeti.normalizedExactPairing_coevaluation`), whose two closed loops are `𝟙 (𝟙_ C)` and the
   squared norm of `X`;
 * `TauCeti.normGlobalDim`: the global dimension as a sum of squared norms, independent of the
-  isomorphisms by `TauCeti.normGlobalDim_congr` and equal to the pivotal global dimension by
-  `TauCeti.normGlobalDim_eq_globalDim`.
+  isomorphisms by `TauCeti.normGlobalDim_congr_of_surjective` and equal to the pivotal global
+  dimension by `TauCeti.normGlobalDim_eq_globalDim_of_surjective` under the scalar-endomorphism
+  condition; `TauCeti.normGlobalDim_congr` and `TauCeti.normGlobalDim_eq_globalDim` derive the
+  algebraically closed field case;
+* `TauCeti.sum_coevaluation_comp_normalizedExactPairing_evaluation` and
+  `TauCeti.sum_coevaluation_comp_normalizedExactPairing_evaluation_comp_inv`: the coevaluations
+  followed by the normalized evaluations, summed over the simple classes, give `globalDim C`,
+  and give `𝟙 (𝟙_ C)` after composition with its inverse when `globalDim C` is invertible.
 
 ## References
 
@@ -493,7 +502,8 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   [Fintype (SimpleClasses C)]
   [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
 
-/-- The native simple-class sum of normalized evaluation loops is the pivotal global dimension. -/
+/-- Summed over the simple classes, the coevaluation of each representative followed by its
+normalized evaluation is `globalDim C`. -/
 theorem sum_coevaluation_comp_normalizedExactPairing_evaluation :
     (∑ S : SimpleClasses C,
       η_ S.repr (S.reprᘁ : C) ≫
@@ -503,7 +513,8 @@ theorem sum_coevaluation_comp_normalizedExactPairing_evaluation :
   rw [← normGlobalDim_def C (fun S : SimpleClasses C ↦ normalizedDoubleDualIso k S.repr)]
   exact normGlobalDim_eq_globalDim C k (fun S ↦ normalizedDoubleDualIso k S.repr)
 
-/-- Inverting the actual global dimension makes the native sum of normalized loops the identity. -/
+/-- When `globalDim C` is invertible, the sum of coevaluations followed by normalized evaluations,
+composed with its inverse, is `𝟙 (𝟙_ C)`. -/
 theorem sum_coevaluation_comp_normalizedExactPairing_evaluation_comp_inv
     [IsIso (globalDim C)] :
     (∑ S : SimpleClasses C,
