@@ -109,9 +109,10 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.tangentSpaceOpenEquiv`: the canonical continuous linear equivalence between
   the tangent space of an open submanifold and the ambient tangent space.
 * `TauCeti.Manifold.mfderiv_subtype_val`: the differential of the inclusion is the canonical
-  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`),
-  and the inclusion of nested open submanifolds has the identity of the model space as its
-  differential (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
+  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`)
+  and invertible (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of
+  nested open submanifolds has the identity of the model space as its differential
+  (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
   `TauCeti.Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply` under `tangentSpaceOpenEquiv`).
 * `TauCeti.Manifold.tangentMap_subtype_val`: the tangent map of the inclusion under this
   equivalence.
@@ -952,6 +953,11 @@ theorem mfderiv_subtype_val_injective {U : Opens M} (x : U) :
     Function.Injective (mfderiv I I (Subtype.val : U → M) x) := by
   rw [mfderiv_subtype_val]
   exact (tangentSpaceOpenEquiv (I := I) x).injective
+
+/-- The differential of an open-submanifold inclusion is invertible. -/
+theorem isInvertible_mfderiv_subtype_val {U : Opens M} (x : U) :
+    (mfderiv I I (Subtype.val : U → M) x).IsInvertible :=
+  ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩
 
 /-- The tangent map of an open submanifold's inclusion identifies its tangent vectors with
 ambient tangent vectors through `tangentSpaceOpenEquiv`. -/
