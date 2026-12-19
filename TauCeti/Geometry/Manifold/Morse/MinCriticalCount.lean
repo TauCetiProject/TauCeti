@@ -17,7 +17,7 @@ public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.Torus
 import TauCeti.Geometry.Manifold.Morse.Projectivization
 import TauCeti.Topology.Homotopy.LusternikSchnirelmann.ComplexProjective
 import TauCeti.Topology.Homotopy.LusternikSchnirelmann.RealProjective
-import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Basic
+import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
