@@ -103,7 +103,7 @@ private theorem IsBorelOverAlgClosed.baseChange_of_isReduced
   -- `B_K` is a Borel candidate containing the Borel subgroup `B`, so it is `B`.
   have hcand : IsBorelCandidate K HK (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) :=
     hmin.prop.baseChange
-  rwa [le_antisymm hle (((isBorelOverAlgClosed_iff _ _ _).mp hB).2.le_of_le hcand hle)]
+  rwa [((isBorelOverAlgClosed_iff _ _ _).mp hB).2.eq_of_le hcand hle]
 
 /-- **A Borel subgroup stays a Borel subgroup after an extension of algebraically closed
 fields.** If `I` cuts out a Borel subgroup `B` of a finite-type affine group `G` over an
@@ -135,7 +135,7 @@ theorem IsBorelOverAlgClosed.baseChange {H : FiniteTypeCommHopfAlgCat.{u, u} k}
   -- pullback along `qK` of the base change of the image of `I` in the reduction.
   rw [hcomap]
   refine (isBorelOverAlgClosed_comapOfSurjective_iff qK hqK (fun J hJ ↦ ?_) _).mpr hred
-  -- A Borel candidate is smooth, hence reduced, so it contains the base change of `G_red`.
+  -- A Borel candidate is smooth, hence reduced, so it is contained in the base change of `G_red`.
   have : Algebra.Smooth K (FiniteTypeCommHopfAlgCat.quotient _ J) :=
     (smoothCommHopfAlgProperty_iff _).mp hJ.smooth
   have : _root_.IsReduced ((K ⊗[k] H) ⧸ J.toIdeal) := isReduced_of_smooth K _

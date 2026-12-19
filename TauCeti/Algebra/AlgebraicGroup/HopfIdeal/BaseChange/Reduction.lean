@@ -11,9 +11,11 @@ public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 /-!
 # Base change of the reduction
 
-The base change of the reduction `G_red` of an affine group `G` along `k → K` is contained in
-every closed subgroup of `G_K` that is reduced: a nilpotent function on `G` stays nilpotent on
-`G_K`, so it vanishes on every reduced closed subgroup. This is the base-changed form of
+Every reduced closed subgroup of `G_K` is contained in the base change `(G_red)_K` of the
+reduction `G_red` of an affine group `G` along `k → K`: a nilpotent function on `G` stays
+nilpotent on `G_K`, so it vanishes on every reduced closed subgroup. In terms of Hopf ideals, the
+base change of the ideal of `G_red` lies in the ideal of every such subgroup. This is the
+base-changed form of
 `TauCeti.HopfIdeal.reduction_le_of_isReduced_quotient`.
 
 ## Main declarations
@@ -39,11 +41,9 @@ theorem baseChangeHopfIdeal_reduction_le_of_isReduced_quotient
     (J : HopfIdeal K (baseChange (K := K) H)) [IsReduced ((K ⊗[k] H) ⧸ J.toIdeal)] :
     baseChangeHopfIdeal (K := K) (HopfIdeal.reduction k H) ≤ J := by
   rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap,
-    HopfIdeal.reduction_toIdeal]
-  -- The image of a nilpotent element is nilpotent, so it lies in the radical ideal `J`.
-  intro x hx
-  obtain ⟨n, hn⟩ := mem_nilradical.mp hx
-  exact (Ideal.isRadical_iff_quotient_reduced J.toIdeal).mpr inferInstance
-    ⟨n, by rw [← map_pow, hn, map_zero]; exact J.toIdeal.zero_mem⟩
+    HopfIdeal.reduction_toIdeal, nilradical]
+  -- The preimage of the radical ideal `J` is radical, so it contains the nilradical.
+  exact (((Ideal.isRadical_iff_quotient_reduced J.toIdeal).mpr inferInstance).comap
+    _).radical_le_iff.mpr bot_le
 
 end TauCeti.CommHopfAlgCat

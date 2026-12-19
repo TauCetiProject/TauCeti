@@ -58,7 +58,7 @@ represents a homogeneous quotient `G/N` to one that represents `G_K/N_K`.
 
 public section
 
-universe u v w x
+universe u v w x y
 
 open CategoryTheory AlgebraicGeometry
 open scoped TensorProduct
@@ -177,8 +177,8 @@ end Scheme
 
 section Coset
 
-variable {k K M : Type u} [CommRing k] [CommRing K] [Algebra k K]
-  {H : _root_.CommHopfAlgCat.{u} k} [AddCommMonoid M] [Module k M] [Comodule k H M]
+variable {k : Type u} {K : Type v} {M : Type w} [CommRing k] [CommRing K] [Algebra k K]
+  {H : _root_.CommHopfAlgCat.{x} k} [AddCommMonoid M] [Module k M] [Comodule k H M]
   [Module.Finite k M] [Module.Projective k M]
 
 /-- **Scalar extension preserves the coset criterion of a vector.** If the matrix coefficients
@@ -186,13 +186,13 @@ at `m` detect the left cosets of the closed subgroup `N` cut out by `I`, on the 
 in every `k`-algebra, then the matrix coefficients at `1 ⊗ m` detect the left cosets of the
 scalar-extended subgroup `N_K` on the points of `G_K` with values in every `K`-algebra. -/
 theorem coset_baseChangeHopfIdeal_eq_iff_exists_units_matrixCoefficient (I : HopfIdeal k H) (m : M)
-    (hcoset : ∀ (A : CommAlgCat.{u} k) (g h : HopfAlgebra.points (R := k) (H := H) A),
+    (hcoset : ∀ (A : CommAlgCat.{y} k) (g h : HopfAlgebra.points (R := k) (H := H) A),
       (QuotientGroup.mk g : HopfAlgebra.points (R := k) (H := H) A ⧸
           CommHopfAlgCat.quotientPointsSubgroup H I A) = QuotientGroup.mk h ↔
         ∃ c : Aˣ, ∀ φ : Module.Dual k M,
           h.ofConv (matrixCoefficient (C := H) φ m) =
             c * g.ofConv (matrixCoefficient (C := H) φ m))
-    (A : CommAlgCat.{u} K)
+    (A : CommAlgCat.{y} K)
     (g h : HopfAlgebra.points (R := K) (H := CommHopfAlgCat.baseChange (K := K) H) A) :
     letI := Comodule.baseChange (R := k) (H := H) (M := M) K
     (QuotientGroup.mk g :
