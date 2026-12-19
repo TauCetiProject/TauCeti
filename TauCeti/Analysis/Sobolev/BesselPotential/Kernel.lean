@@ -422,13 +422,16 @@ theorem fourier_lineDerivBesselKernelTwo (m : ℝ) :
       fun y : ℝ ↦ ((Real.sign y * Real.exp (-(2 * π * |y|)) : ℝ) : ℂ) := by
     funext y
     rw [lineDerivBesselKernelTwo_apply, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
-  have hden' : (2 * π) ^ 2 + (2 * π * ξ) ^ 2 = (2 * π) ^ 2 * (1 + ξ ^ 2) := by ring
-  rw [hK, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
-    fourier_sign_mul_exp_neg_mul_abs h2π, hden', Pi.smul_apply, Pi.mul_apply,
-    Real.norm_eq_abs, sq_abs, neg_div_self two_ne_zero, Real.rpow_neg_one,
-    real_inner_eq_re_inner, smul_eq_mul]
-  simp only [RCLike.inner_apply, conj_trivial, RCLike.mul_re, RCLike.re_to_real, RCLike.im_to_real,
-    mul_zero, sub_zero]
+  -- Evaluate the Fourier transform through that of the odd two-sided exponential.
+  have hF : 𝓕 (lineDerivBesselKernelTwo m) ξ = ((-(2 * π ^ 2 * m) : ℝ) : ℂ) *
+      (-((4 * π * ξ / ((2 * π) ^ 2 + (2 * π * ξ) ^ 2) : ℝ) : ℂ) * Complex.I) := by
+    rw [hK, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
+      fourier_sign_mul_exp_neg_mul_abs h2π]
+  -- Normalize the symbol `2πi m ξ (1 + ξ²)⁻¹`.
+  have hden : (2 * π) ^ 2 + (2 * π * ξ) ^ 2 = (2 * π) ^ 2 * (1 + ξ ^ 2) := by ring
+  have hexp : (-2 : ℝ) / 2 = -1 := neg_div_self two_ne_zero
+  simp only [hF, hden, Pi.smul_apply, Pi.mul_apply, smul_eq_mul, Real.inner_apply,
+    Real.norm_eq_abs, sq_abs, hexp, Real.rpow_neg_one]
   push_cast
   field_simp
   ring

@@ -251,14 +251,21 @@ theorem lineDerivOp_lineDerivOp_eq_smul_sub_besselPotential_two (m w : ℝ) (f :
       Real.norm_eq_abs, sq_abs]
     push_cast
     ring
-  rw [lineDeriv_eq_fourierMultiplierCLM w, LineDeriv.lineDerivOp_smul,
-    lineDeriv_eq_fourierMultiplierCLM m,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply (by fun_prop) (by fun_prop), hsymb,
-    fourierMultiplierCLM_smul (by fun_prop), smul_apply, hsq, smul_smul, smul_smul, ← neg_sub,
-    smul_neg, ← neg_smul]
-  congr 1
-  push_cast
-  linear_combination (-(4 : ℂ) * π ^ 2 * m * w) * Complex.I_sq
+  calc ∂_{m} (∂_{w} f)
+      = ((2 * π * Complex.I) * ((2 * π * Complex.I) * ((m * w : ℝ) : ℂ))) •
+          fourierMultiplierCLM F (fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ)) f := by
+        -- Compose the two derivative multipliers into the multiple of the symbol `ξ²`.
+        rw [lineDeriv_eq_fourierMultiplierCLM w, LineDeriv.lineDerivOp_smul,
+          lineDeriv_eq_fourierMultiplierCLM m,
+          fourierMultiplierCLM_fourierMultiplierCLM_apply (by fun_prop) (by fun_prop), hsymb,
+          fourierMultiplierCLM_smul (by fun_prop), smul_apply]
+        simp only [smul_smul]
+    _ = ((4 * π ^ 2 * m * w : ℝ) : ℂ) • (f - besselPotential ℝ F 2 f) := by
+        -- Substitute `J² - 1` for the symbol `ξ²` and normalize the scalar.
+        rw [hsq, ← neg_sub, smul_neg, ← neg_smul]
+        congr 1
+        push_cast
+        linear_combination (-(4 : ℂ) * π ^ 2 * m * w) * Complex.I_sq
 
 variable [CompleteSpace F]
 
