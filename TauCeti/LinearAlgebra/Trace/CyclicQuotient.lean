@@ -7,21 +7,19 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Algebra.CyclicQuotient
-import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Trace.CyclicQuotient
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Commutators and traces of endomorphisms
 
 The matrix trace criterion transports to endomorphisms of a finite free module.
-Over a field it determines all tracial linear functionals.
+It determines all tracial linear functionals.
 -/
 
 public section
 
 open TauCeti
-
-section CommRing
 
 variable (R V : Type*) [CommRing R] [AddCommGroup V] [Module R V]
   [Module.Free R V] [Module.Finite R V]
@@ -44,19 +42,20 @@ theorem Module.End.mem_commutatorSubmodule_iff_trace_eq_zero (f : Module.End R V
     f ∈ commutatorSubmodule R (Module.End R V) ↔ LinearMap.trace R V f = 0 := by
   rw [commutatorSubmodule_end_eq_ker_trace, LinearMap.mem_ker]
 
-end CommRing
-
-/-- Tracial linear functionals on the endomorphisms of a finite-dimensional vector
-space are precisely the scalar multiples of the trace. -/
+/-- Tracial linear functionals on the endomorphisms of a finite free module
+are precisely the scalar multiples of the trace. -/
 theorem LinearMap.forall_map_mul_comm_iff_exists_eq_mul_trace_end
-    {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-    (τ : Module.End K V →ₗ[K] K) :
-    (∀ x y, τ (x * y) = τ (y * x)) ↔ ∃ c : K, ∀ x, τ x = c * LinearMap.trace K V x := by
+    (τ : Module.End R V →ₗ[R] R) :
+    (∀ x y, τ (x * y) = τ (y * x)) ↔ ∃ c : R, ∀ x, τ x = c * LinearMap.trace R V x := by
   rw [← commutatorSubmodule_le_ker_iff, commutatorSubmodule_end_eq_ker_trace]
   constructor
   · intro h
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp
-      (Module.Dual.mem_span_singleton_of_ker_le_ker h)
-    exact ⟨c, fun x ↦ by simp⟩
+    cases subsingleton_or_nontrivial V
+    · exact ⟨0, fun x ↦ by rw [Subsingleton.elim x 0, map_zero, zero_mul]⟩
+    obtain ⟨e, he⟩ := LinearMap.trace_surjective (R := R) (M := V) 1
+    refine ⟨τ e, fun x ↦ ?_⟩
+    have hx : x - LinearMap.trace R V x • e ∈ LinearMap.ker (LinearMap.trace R V) := by
+      simp [he]
+    simpa [sub_eq_zero, mul_comm] using LinearMap.mem_ker.mp (h hx)
   · rintro ⟨c, hc⟩ x hx
     rw [LinearMap.mem_ker, hc, LinearMap.mem_ker.mp hx, mul_zero]

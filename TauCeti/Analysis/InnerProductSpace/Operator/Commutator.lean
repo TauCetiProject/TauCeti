@@ -42,7 +42,7 @@ variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpac
 /-- **Halmos's two-commutator theorem** with fixed first factors.
 On a zero or infinite-dimensional Hilbert space there are two fixed operators
 such that every operator is a sum of a commutator with each of them. -/
-theorem TauCeti.exists_forall_exists_eq_sum_two_commutators
+theorem TauCeti.exists_forall_exists_eq_sum_two_commutators_continuousLinearMap
     (hH : Subsingleton H ∨ ¬ FiniteDimensional 𝕜 H) :
     ∃ a b : H →L[𝕜] H, ∀ x : H →L[𝕜] H, ∃ y z : H →L[𝕜] H,
       x = (a * y - y * a) + (b * z - z * b) := by
@@ -58,7 +58,7 @@ infinite dimension. -/
 theorem TauCeti.commutatorSubmodule_continuousLinearMap_eq_top
     (hH : Subsingleton H ∨ ¬ FiniteDimensional 𝕜 H) :
     commutatorSubmodule 𝕜 (H →L[𝕜] H) = ⊤ := by
-  obtain ⟨a, b, hab⟩ := exists_forall_exists_eq_sum_two_commutators hH
+  obtain ⟨a, b, hab⟩ := exists_forall_exists_eq_sum_two_commutators_continuousLinearMap hH
   refine eq_top_iff.mpr fun x _ ↦ ?_
   obtain ⟨y, z, rfl⟩ := hab x
   exact Submodule.add_mem _ (mul_sub_mul_mem_commutatorSubmodule 𝕜 _ a y)
