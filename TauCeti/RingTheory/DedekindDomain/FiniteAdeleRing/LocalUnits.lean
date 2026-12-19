@@ -82,9 +82,6 @@ finite ideles with fractional ideal `I` form the coset `ϖ ^ I • 𝒪̂ˣ`.
 * `IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_uniformizerPow` and
   `IsDedekindDomain.FiniteAdeleRing.preimage_toFractionalIdeal_singleton`: for uniformizers `ϖ_v`,
   `I ↦ ϖ ^ I` is a section of the fractional-ideal map, whose fibre over `I` is `ϖ ^ I • 𝒪̂ˣ`.
-* `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_mem_of_forall_valued_eq_exp_neg_one`:
-  a subgroup of finite ideles containing `unitsOfAdicCompletion K v π` for every `π` with
-  `Valued.v π = exp (-1)` contains the entire local unit group `K_vˣ` at `v`.
 
 ## Provenance
 
@@ -526,40 +523,5 @@ theorem preimage_toFractionalIdeal_singleton
   rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul,
     SetLike.mem_coe, ← ker_toFractionalIdeal, MonoidHom.mem_ker, map_mul, map_inv,
     toFractionalIdeal_uniformizerPow hϖ, inv_mul_eq_one, eq_comm]
-
-/-- **Uniformizers at a place generate the local unit group inside the finite ideles.** If a
-subgroup `H ≤ 𝔸ᶠ[R, K]ˣ` contains `unitsOfAdicCompletion K v π` for every
-`π : (v.adicCompletion K)ˣ` with `Valued.v (π : v.adicCompletion K) = exp (-1)`, then `H` contains
-`unitsOfAdicCompletion K v x` for every `x : (v.adicCompletion K)ˣ`. -/
-theorem unitsOfAdicCompletion_mem_of_forall_valued_eq_exp_neg_one
-    {H : Subgroup 𝔸ᶠ[R, K]ˣ} {v : HeightOneSpectrum R}
-    (hπ : ∀ π : (v.adicCompletion K)ˣ,
-      Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) →
-        unitsOfAdicCompletion K v π ∈ H)
-    (x : (v.adicCompletion K)ˣ) :
-    unitsOfAdicCompletion K v x ∈ H := by
-  obtain ⟨a, ha⟩ := v.valuation_surjective K (WithZero.exp (-1))
-  have ha0 : (a : v.adicCompletion K) ≠ 0 := by
-    intro h0
-    have hv0 : Valued.v (a : v.adicCompletion K) = 0 := by rw [h0, map_zero]
-    rw [valuedAdicCompletion_eq_valuation', ha] at hv0
-    exact WithZero.exp_ne_zero hv0
-  let π₀ : (v.adicCompletion K)ˣ := Units.mk0 (a : v.adicCompletion K) ha0
-  have hπ₀ : Valued.v (π₀ : v.adicCompletion K) = WithZero.exp (-1) := by
-    rw [Units.val_mk0, valuedAdicCompletion_eq_valuation', ha]
-  have hx0 : Valued.v (x : v.adicCompletion K) ≠ 0 := (map_ne_zero _).mpr x.ne_zero
-  let n : ℤ := -WithZero.log (Valued.v (x : v.adicCompletion K))
-  let u : (v.adicCompletion K)ˣ := x * π₀⁻¹ ^ n
-  have huπ₀ : Valued.v ((u * π₀ : (v.adicCompletion K)ˣ) : v.adicCompletion K) =
-      WithZero.exp (-1) := by
-    have hx_val : Valued.v (x : v.adicCompletion K) = WithZero.exp (-n) := by
-      simp [n, WithZero.exp_log hx0]
-    simp [u, hx_val, hπ₀, map_zpow₀, ← WithZero.exp_zsmul, ← WithZero.exp_add]
-  have hu : unitsOfAdicCompletion K v u ∈ H := by
-    have h1 := H.mul_mem (hπ (u * π₀) huπ₀) (H.inv_mem (hπ π₀ hπ₀))
-    simpa only [map_mul, mul_inv_cancel_right] using h1
-  have hx : x = u * π₀ ^ n := by simp [u, mul_assoc]
-  rw [hx, map_mul, map_zpow]
-  exact H.mul_mem hu (H.zpow_mem (hπ π₀ hπ₀) n)
 
 end IsDedekindDomain.FiniteAdeleRing

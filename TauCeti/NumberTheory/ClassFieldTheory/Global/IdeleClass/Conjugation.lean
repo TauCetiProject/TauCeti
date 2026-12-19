@@ -183,12 +183,14 @@ private theorem decompositionRestrict_finiteIdeleArtinMap_unitsMap_eq
   let S : Finset (HeightOneSpectrum (𝓞 K)) :=
     hfin₀.toFinset ∪ hfin₁.toFinset.image (equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ)).symm
   have hψ_top : ψ.ker = ⊤ :=
-    eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer hψ_open hψ_pos S
-      fun v hv π hπ ↦ (hψ _).mpr <|
+    eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer hψ_open hψ_pos S fun v hv ↦ by
+      let _ : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+      obtain ⟨π, hπ⟩ := exists_isUniformizer (v.adicCompletion K)
+      exact ⟨π, hπ, (hψ _).mpr <|
         decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_equiv σ L₀ L eL heL v
           (by simpa using fun h ↦ hv (Finset.mem_union_left _ h))
           (by simpa using fun h ↦ hv (Finset.mem_union_right _
-            (Finset.mem_image.mpr ⟨_, h, Equiv.symm_apply_apply _ v⟩))) hπ
+            (Finset.mem_image.mpr ⟨_, h, Equiv.symm_apply_apply _ v⟩))) hπ⟩
   exact (hψ a).mp (hψ_top.symm ▸ Subgroup.mem_top a)
 
 /-- **Conjugation equivariance of `finiteIdeleArtinMap`.** Let `K` be a number field, `σ : K ≃+* K`
@@ -207,21 +209,18 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv
   let j : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
   have hρ' := RingEquiv.symm_apply_algebraMap_of_compat hρ
   have : IsAbelianGalois K j.fieldRange := IsAbelianGalois.of_equiv_equiv (RingEquiv.refl K)
-    (AlgEquiv.ofInjectiveField j).toRingEquiv
-    (RingHom.ext fun c ↦ ((AlgEquiv.ofInjectiveField j).commutes c).symm)
-  have : FiniteDimensional K j.fieldRange :=
-    Module.Finite.equiv (AlgEquiv.ofInjectiveField j).toLinearEquiv
+    j.equivFieldRange.toRingEquiv (RingHom.ext fun c ↦ (j.equivFieldRange.commutes c).symm)
+  have : FiniteDimensional K j.fieldRange := Module.Finite.equiv j.equivFieldRange.toLinearEquiv
   let L₀ := ρ.symm.mapIntermediateField σ.symm hρ' j.fieldRange
   let eL : L₀ ≃+* L := (ρ.symm.intermediateFieldMap σ.symm hρ' j.fieldRange).symm.trans
-    (AlgEquiv.ofInjectiveField j).symm.toRingEquiv
-  have hj (x : L₀) : j (eL x) = ρ x.val := by
-    let y := (ρ.symm.intermediateFieldMap σ.symm hρ' j.fieldRange).symm x
-    have hy : y.val = ρ x.val := by simp [y]
-    exact (congrArg Subtype.val ((AlgEquiv.ofInjectiveField j).apply_symm_apply y)).trans hy
-  have heL (c : K) : eL (algebraMap K L₀ c) = algebraMap K L (σ c) :=
-    j.injective ((hj (algebraMap K L₀ c)).trans ((hρ c).trans (j.commutes (σ c)).symm))
-  rw [decompositionRestrict_topologicalAbelianizationCongr_algAutCongr σ ρ hρ L₀ L L₀.val j eL heL
-    hj]
+    j.equivFieldRange.symm.toRingEquiv
+  have heL (c : K) : eL (algebraMap K L₀ c) = algebraMap K L (σ c) := by
+    dsimp only [eL]
+    rw [RingEquiv.trans_apply, RingEquiv.symm_apply_algebraMap_of_compat
+      (RingEquiv.intermediateFieldMap_algebraMap ρ.symm σ.symm hρ' j.fieldRange),
+      RingEquiv.symm_symm]
+    exact j.equivFieldRange.symm.commutes (σ c)
+  rw [decompositionRestrict_topologicalAbelianizationCongr_algAutCongr σ ρ hρ L₀ L eL heL]
   exact decompositionRestrict_finiteIdeleArtinMap_unitsMap_eq σ L₀ L eL heL a
 
 /-- **Representative form of conjugation equivariance for `finiteIdeleArtinMap`.** If `g ∈ G_K`

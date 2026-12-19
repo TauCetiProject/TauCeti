@@ -279,9 +279,8 @@ theorem decompositionRestrict_mk_eq_restrictNormalHom_absoluteGaloisGroupMap
 
 /-- **`decompositionRestrict` intertwines conjugation on `G_K^ab` with conjugation on a finite
 normal layer.** Given compatible ring automorphisms `σ` of `K` and `ρ` of `AlgebraicClosure K`,
-and an isomorphism `eL : L₀ ≃+* L` of finite normal extensions of `K` intertwining embeddings into
-`AlgebraicClosure K` with `ρ`, restricting after conjugating by `ρ` agrees with conjugating along
-`eL` after restricting. -/
+and a compatible ring isomorphism `eL : L₀ ≃+* L` of finite normal extensions of `K`, restricting
+after conjugating by `ρ` agrees with conjugating along `eL` after restricting. -/
 theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
     {K : Type*} [Field K]
     (σ : K ≃+* K) (ρ : AlgebraicClosure K ≃+* AlgebraicClosure K)
@@ -289,14 +288,18 @@ theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
       algebraMap K (AlgebraicClosure K) (σ x))
     (L₀ L : Type*) [Field L₀] [Field L] [Algebra K L₀] [Algebra K L]
     [FiniteDimensional K L₀] [FiniteDimensional K L] [Normal K L₀] [Normal K L]
-    (j₀ : L₀ →ₐ[K] AlgebraicClosure K) (j : L →ₐ[K] AlgebraicClosure K)
     (eL : L₀ ≃+* L) (heL : ∀ c : K, eL (algebraMap K L₀ c) = algebraMap K L (σ c))
-    (hj : ∀ x : L₀, j (eL x) = ρ (j₀ x))
     (z : Field.absoluteGaloisGroupAbelianization K) :
     decompositionRestrict K K L
         ((RingEquiv.algAutCongrContinuousMulEquiv σ ρ hρ).topologicalAbelianizationCongr z) =
       (RingEquiv.algAutCongr σ eL heL).abelianizationCongr (decompositionRestrict K K L₀ z) := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective z
+  let j₀ : L₀ →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
+  let j : L →ₐ[K] AlgebraicClosure K :=
+    { toRingHom := (ρ.toRingHom.comp j₀.toRingHom).comp eL.symm.toRingHom
+      commutes' := fun c ↦ by
+        simp [RingEquiv.symm_apply_algebraMap_of_compat heL, j₀.commutes, hρ] }
+  have hj (x : L₀) : j (eL x) = ρ (j₀ x) := by simp [j]
   -- `Field.absoluteGaloisGroup K` is definitionally `Gal(AlgebraicClosure K/K)`; this
   -- identification is intended so `AlgHom.restrictNormalHom` and `RingEquiv.algAutCongr` apply.
   let g' : Gal(AlgebraicClosure K/K) := g

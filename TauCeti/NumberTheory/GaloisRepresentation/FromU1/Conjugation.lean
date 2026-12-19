@@ -23,9 +23,9 @@ every `g ∈ G_E` represents `Art_E(x)` for some finite idele `x`
 * `TauCeti.GaloisRep.IsFromU1.apply_mul_apply_algAutCongr_eq_one`: `χ(g) * χ(g^c) = 1` for every
   `g ∈ G_E` (valid for any commutative monoid `C`);
 * `TauCeti.GaloisRep.IsFromU1.apply_algAutCongr`: `χ(g^c) = (χ(g))⁻¹` for every `g ∈ G_E` (for
-  any commutative group `C`);
-* `TauCeti.GaloisRep.IsFromU1.apply_algAutCongr_inv`: `χ((g^c)⁻¹) = χ(g)` for every `g ∈ G_E`,
-  showing that `χ` is invariant under the map `g ↦ (g^c)⁻¹`.
+  any division commutative monoid `C`);
+* `TauCeti.GaloisRep.IsFromU1.apply_algAutCongr_inv`: `χ((g^c)⁻¹) = χ(g)` for every `g ∈ G_E`
+  (valid for any commutative monoid `C`), showing that `χ` is invariant under `g ↦ (g^c)⁻¹`.
 
 ## Provenance
 
@@ -63,10 +63,10 @@ theorem apply_mul_apply_algAutCongr_eq_one {C : Type*} [CommMonoid C]
   obtain ⟨x, hx⟩ := surjective_finiteIdeleArtinMap E (g : Field.absoluteGaloisGroupAbelianization E)
   exact h.apply_mul_apply_eq_one_of_star hx.symm (finiteIdeleArtinMap_star_of_mk_eq hc hx.symm)
 
-/-- **Conjugation inversion law for a character coming from `U(1)`.** For any commutative group
-`C`, any ring automorphism `c` of `AlgebraicClosure E` restricting to `complexConj E`, and every
-`g ∈ G_E`, `χ(g^c) = (χ(g))⁻¹`. -/
-theorem apply_algAutCongr {C : Type*} [CommGroup C]
+/-- **Conjugation inversion law for a character coming from `U(1)`.** For any division commutative
+monoid `C`, any ring automorphism `c` of `AlgebraicClosure E` restricting to `complexConj E`, and
+every `g ∈ G_E`, `χ(g^c) = (χ(g))⁻¹`. -/
+theorem apply_algAutCongr {C : Type*} [DivisionCommMonoid C]
     {S I : Set (HeightOneSpectrum (𝓞 E))} {χ : Field.absoluteGaloisGroup E →* C}
     (h : IsFromU1 S I χ)
     {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
@@ -76,10 +76,10 @@ theorem apply_algAutCongr {C : Type*} [CommGroup C]
     χ (RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g) = (χ g)⁻¹ :=
   eq_inv_of_mul_eq_one_right (h.apply_mul_apply_algAutCongr_eq_one hc g)
 
-/-- **Conjugate-inverse invariance for a character coming from `U(1)`.** For any commutative group
+/-- **Conjugate-inverse invariance for a character coming from `U(1)`.** For any commutative monoid
 `C`, any ring automorphism `c` of `AlgebraicClosure E` restricting to `complexConj E`, and every
 `g ∈ G_E`, `χ((g^c)⁻¹) = χ(g)`. -/
-theorem apply_algAutCongr_inv {C : Type*} [CommGroup C]
+theorem apply_algAutCongr_inv {C : Type*} [CommMonoid C]
     {S I : Set (HeightOneSpectrum (𝓞 E))} {χ : Field.absoluteGaloisGroup E →* C}
     (h : IsFromU1 S I χ)
     {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
@@ -87,8 +87,8 @@ theorem apply_algAutCongr_inv {C : Type*} [CommGroup C]
       algebraMap E (AlgebraicClosure E) (complexConj E x))
     (g : Field.absoluteGaloisGroup E) :
     χ ((RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g)⁻¹) = χ g := by
-  calc χ ((RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g)⁻¹)
-    _ = (χ (RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g))⁻¹ := map_inv χ _
-    _ = χ g := (eq_inv_of_mul_eq_one_left (h.apply_mul_apply_algAutCongr_eq_one hc g)).symm
+  let g' : Field.absoluteGaloisGroup E := RingEquiv.algAutCongr (complexConj E).toRingEquiv c hc g
+  exact (left_inv_eq_right_inv (h.apply_mul_apply_algAutCongr_eq_one hc g)
+    (by rw [← map_mul χ g' g'⁻¹, mul_inv_cancel, map_one])).symm
 
 end TauCeti.GaloisRep.IsFromU1

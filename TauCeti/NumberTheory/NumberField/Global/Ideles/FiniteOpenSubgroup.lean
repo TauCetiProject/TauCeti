@@ -44,8 +44,8 @@ and a character with open kernel is trivial on `𝒪_vˣ` for almost every `v`
 * `NumberField.exists_isTotallyPositive_unitsProj_mem`: totally positive weak approximation for
   finite ideles at finitely many finite places.
 * `NumberField.eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer`: an open subgroup of the
-  finite ideles containing the totally positive principal finite ideles and every local uniformizer
-  outside a finite set of places equals `⊤`.
+  finite ideles containing the totally positive principal finite ideles and a local uniformizer at
+  every place outside a finite set of places equals `⊤`.
 
 ## Provenance
 
@@ -144,15 +144,16 @@ theorem exists_isTotallyPositive_unitsProj_mem
 
 /-- **Generation of finite ideles modulo an open subgroup and totally positive principal ideles.**
 Let `H` be an open subgroup of `𝔸_{K,f}^×` containing the principal finite ideles of all totally
-positive elements of `Kˣ`, and let `S` be a finite set of finite places of `K`. If `H` contains
-`unitsOfAdicCompletion K v π` for every `v ∉ S` and every uniformizer `π` of `K_v`, then `H = ⊤`. -/
+positive elements of `Kˣ`, and let `S` be a finite set of finite places of `K`. If for every
+`v ∉ S` there is a uniformizer `π` of `K_v` with `unitsOfAdicCompletion K v π ∈ H`, then
+`H = ⊤`. -/
 theorem eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer
     {H : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ}
     (hH : IsOpen (H : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
     (hpos : totallyPositiveUnits ≤ H.comap (unitEmbedding (𝓞 K) K))
     (S : Finset (HeightOneSpectrum (𝓞 K)))
-    (hπ : ∀ v ∉ S, ∀ π : (v.adicCompletion K)ˣ, TauCeti.IsUniformizer (v.adicCompletion K) π →
-      unitsOfAdicCompletion K v π ∈ H) :
+    (hπ : ∀ v ∉ S, ∃ π : (v.adicCompletion K)ˣ,
+      TauCeti.IsUniformizer (v.adicCompletion K) π ∧ unitsOfAdicCompletion K v π ∈ H) :
     H = ⊤ := by
   classical
   obtain ⟨I, t, ht, hIH⟩ := exists_finset_forall_unitsProj_mem_imp_mem_of_isOpen hH
@@ -165,9 +166,8 @@ theorem eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer
         Valued.isOpen_sphere (v.adicCompletion K) (r := 1) one_ne_zero
     refine (hval.preimage Units.continuous_val).inter ?_
     split_ifs with hv <;> [exact (ht v hv).1; exact isOpen_univ]
-  have hU_one (v : HeightOneSpectrum (𝓞 K)) (_ : v ∈ T) : (1 : (v.adicCompletion K)ˣ) ∈ U v := by
-    refine ⟨by simp, ?_⟩
-    split_ifs with hv <;> [exact (ht v hv).2; trivial]
+  have hU_one (v : HeightOneSpectrum (𝓞 K)) (_ : v ∈ T) : (1 : (v.adicCompletion K)ˣ) ∈ U v :=
+    ⟨by simp, by split_ifs with hv <;> [exact (ht v hv).2; trivial]⟩
   refine eq_top_iff.mpr fun a _ ↦ ?_
   obtain ⟨γ, hγ_pos, hγ_U⟩ := exists_isTotallyPositive_unitsProj_mem T U hU_open hU_one a
   set b : (FiniteAdeleRing (𝓞 K) K)ˣ := (unitEmbedding (𝓞 K) K γ)⁻¹ * a
@@ -177,14 +177,9 @@ theorem eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer
     (hfinR.mem_toFinset.mp hv) ((coe_unitsProj_apply v b).symm ▸ Set.mem_ofPred.mp (hγ_U v hvT).1)
   let p : (FiniteAdeleRing (𝓞 K) K)ˣ := ∏ v ∈ R, unitsOfAdicCompletion K v (unitsProj K v b)
   set b₀ : (FiniteAdeleRing (𝓞 K) K)ˣ := p⁻¹ * b
-  have hb₀_int : b₀ ∈ integralUnits (𝓞 K) K := by
-    rw [mem_integralUnits_iff]
-    intro w
-    rw [← coe_unitsProj_apply, map_mul, map_inv, unitsProj_prod_unitsOfAdicCompletion]
-    split_ifs with hw
-    · rw [inv_mul_cancel, Units.val_one, map_one]
-    · rw [inv_one, one_mul, coe_unitsProj_apply]
-      exact not_not.mp fun hne ↦ hw (hfinR.mem_toFinset.mpr hne)
+  have hb₀_int : b₀ ∈ integralUnits (𝓞 K) K :=
+    prod_unitsOfAdicCompletion_inv_mul_mem_integralUnits <|
+      mem_sIntegralUnits_iff.mpr fun w hw ↦ not_not.mp fun hne ↦ hw (hfinR.mem_toFinset.mpr hne)
   have hb₀_H : b₀ ∈ H := hIH b₀ hb₀_int fun v hv ↦ by
     have hvR : v ∉ R := fun h ↦ hR_disj v h (Finset.mem_union_right S hv)
     rw [map_mul, map_inv, unitsProj_prod_unitsOfAdicCompletion,
@@ -192,9 +187,20 @@ theorem eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer
     simpa only [hv, ite_true] using (hγ_U v (Finset.mem_union_right S hv)).2
   have hp_H : p ∈ H := Subgroup.prod_mem H fun v hv ↦ by
     let _ : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-    exact unitsOfAdicCompletion_mem_of_forall_valued_eq_exp_neg_one
-      (fun π hπv ↦ hπ v (fun hvS ↦ hR_disj v hv (Finset.mem_union_left I hvS)) π
-        ((isUniformizer_iff_valued_eq_exp_neg_one v).mpr hπv)) (unitsProj K v b)
+    obtain ⟨π₀, hπ₀, hπ₀_H⟩ := hπ v fun hvS ↦ hR_disj v hv (Finset.mem_union_left I hvS)
+    have hπ₀_val := (isUniformizer_iff_valued_eq_exp_neg_one v).mp hπ₀
+    set x := unitsProj K v b
+    let n : ℤ := -WithZero.log (Valued.v (x : v.adicCompletion K))
+    have hu_val : Valued.v ((x * π₀⁻¹ ^ n : (v.adicCompletion K)ˣ) : v.adicCompletion K) = 1 := by
+      have hx_val : Valued.v (x : v.adicCompletion K) = WithZero.exp (-n) := by
+        simp [n, WithZero.exp_log (Valued.v.zero_iff.not.mpr x.ne_zero)]
+      simp [hx_val, hπ₀_val, map_zpow₀, ← WithZero.exp_zsmul, ← WithZero.exp_add]
+    have hu_H : unitsOfAdicCompletion K v (x * π₀⁻¹ ^ n) ∈ H :=
+      hIH _ (unitsOfAdicCompletion_mem_integralUnits_iff.mpr hu_val) fun w hw ↦ by
+        rw [unitsProj_unitsOfAdicCompletion_of_ne
+          (ne_of_mem_of_not_mem hw fun hvI ↦ hR_disj v hv (Finset.mem_union_right S hvI))]
+        exact (ht w hw).2
+    simpa [mul_assoc] using H.mul_mem hu_H (H.zpow_mem hπ₀_H n)
   have ha_eq : a = unitEmbedding (𝓞 K) K γ * (p * b₀) := by simp [b₀, b]
   exact ha_eq ▸ H.mul_mem (hpos (mem_totallyPositiveUnits.mpr hγ_pos)) (H.mul_mem hp_H hb₀_H)
 
