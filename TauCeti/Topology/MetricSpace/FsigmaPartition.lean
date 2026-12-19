@@ -16,12 +16,13 @@ public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Positivity
 
 /-!
-# Disjoint Fσ partitions of small diameter
+# Disjoint Fσ partitions with points close together
 
-In a separable metric space a set `F` whose complement is `Gδ` splits into countably many pairwise
-disjoint pieces, each again with `Gδ` complement, each of diameter below a prescribed bound, each
-with closure inside `F`, and with union `F`. Writing `F` as a countable union of closed sets and
-intersecting with a disjointified cover by small balls produces the pieces.
+In a separable pseudometric space a set `F` whose complement is `Gδ` splits into countably many
+pairwise disjoint pieces, each again with `Gδ` complement, each with closure inside `F`, with union
+`F`, and with any two points of a piece at distance less than a prescribed `ε`. Writing `F` as a
+countable union of closed sets, disjointifying it, and intersecting with a disjointified cover by
+balls of radius `ε / 3` produces the pieces.
 
 ## Main results
 
@@ -32,8 +33,8 @@ intersecting with a disjointified cover by small balls produces the pieces.
 
 * A. Tserunyan, *Introduction to Descriptive Set Theory*, Theorem 5.7, p. 19. This is the
   splitting step used in the proof of that theorem; the argument here follows it, writing the
-  set as an increasing countable union of closed sets and intersecting with a disjointified
-  cover by balls of radius `ε / 3`.
+  set as a countable union of closed sets, disjointifying it, and intersecting with a
+  disjointified cover by balls of radius `ε / 3`.
 -/
 
 public section
@@ -44,9 +45,9 @@ namespace TauCeti
 
 section Metric
 
-variable {X : Type*} [MetricSpace X] [SeparableSpace X]
+variable {X : Type*} [PseudoMetricSpace X] [SeparableSpace X]
 
-/-- A separable nonempty metric space has a countable cover by small open balls. -/
+/-- A separable nonempty pseudometric space has a countable cover by small open balls. -/
 private theorem exists_ball_cover [Nonempty X] {ε : ℝ} (hε : 0 < ε) :
     ∃ u : ℕ → X, ⋃ i, Metric.ball (u i) (ε / 3) = univ := by
   obtain ⟨u, hu⟩ := exists_dense_seq X
@@ -54,9 +55,9 @@ private theorem exists_ball_cover [Nonempty X] {ε : ℝ} (hε : 0 < ε) :
   obtain ⟨i, hi⟩ := hu.exists_dist_lt x (by positivity : 0 < ε / 3)
   exact ⟨i, hi⟩
 
-/-- A set whose complement is `Gδ` has a partition into countably many pairwise disjoint pieces of
-diameter below a prescribed bound, each again with `Gδ` complement and with closure inside the
-set. -/
+/-- A set whose complement is `Gδ` has a partition into countably many pairwise disjoint pieces,
+each again with `Gδ` complement, each with closure inside the set, and each with any two of its
+points at distance less than `ε`. -/
 theorem exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl [Nonempty X] {F : Set X}
     (hF : IsGδ Fᶜ) {ε : ℝ} (hε : 0 < ε) :
     ∃ V : ℕ → Set X, (∀ i, IsGδ (V i)ᶜ) ∧ (∀ i, closure (V i) ⊆ F) ∧
