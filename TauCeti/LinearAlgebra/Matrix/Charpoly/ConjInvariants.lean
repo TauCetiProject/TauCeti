@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.ConjInvariants
 
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
@@ -54,6 +55,8 @@ values `1` and `0` there.
 
 * `TauCeti.Matrix.charpolyCoeffAlgHom`: the algebra map `R[c₀, …, c_{d-1}] → R[gl_n]` sending
   `cᵢ` to the `i`-th coefficient of the characteristic polynomial of the generic matrix.
+* `TauCeti.Matrix.companionSection`: the companion matrix of the free monic polynomial, a section
+  of the characteristic polynomial coefficients.
 * `TauCeti.Matrix.companionPullback`: restriction of polynomial functions on `gl_n` to companion
   matrices, a left inverse of `TauCeti.Matrix.charpolyCoeffAlgHom`.
 * `TauCeti.Matrix.conjInvariantsEquiv`: over an infinite field, the isomorphism
@@ -91,16 +94,6 @@ theorem eval_mvPolynomialX_pow_apply (Z : Matrix n n R) (k : ℕ) (a b : n) :
   rw [← map_apply (f := eval _), ← RingHom.mapMatrix_apply, map_pow,
     mvPolynomialX_mapMatrix_eval]
 
-/-- Evaluating a coefficient of the characteristic polynomial of the generic matrix
-`Matrix.mvPolynomialX n n R` at a matrix `Z` gives the same coefficient of the characteristic
-polynomial of `Z`. -/
-@[simp]
-theorem eval_charpoly_mvPolynomialX_coeff (Z : Matrix n n R) (i : ℕ) :
-    eval (fun p ↦ Z p.1 p.2) ((mvPolynomialX n n R).charpoly.coeff i) =
-      Z.charpoly.coeff i := by
-  rw [← Polynomial.coeff_map, ← charpoly_map, ← RingHom.mapMatrix_apply,
-    mvPolynomialX_mapMatrix_eval]
-
 end Matrix
 
 namespace TauCeti.Matrix
@@ -135,7 +128,8 @@ theorem eval_charpolyCoeffAlgHom {Z : Matrix n n R} (Q : MvPolynomial (Fin (Fint
   simp only [charpolyCoeffAlgHom, map_aeval]
   congr 1
   refine MvPolynomial.ringHom_ext (fun r ↦ by simp) fun i ↦ ?_
-  simp
+  simp only [eval₂Hom_X', eval_X]
+  exact Matrix.charpoly.univ_coeff_eval₂Hom n (RingHom.id R) (fun p ↦ Z p.1 p.2) i
 
 /-- Polynomials in the characteristic polynomial coefficients are conjugation invariant. -/
 theorem charpolyCoeffAlgHom_mem_conjInvariants (Q : MvPolynomial (Fin (Fintype.card n)) R) :
@@ -146,18 +140,42 @@ theorem charpolyCoeffAlgHom_mem_conjInvariants (Q : MvPolynomial (Fin (Fintype.c
 /-! ### The companion section -/
 
 variable (R n) in
-/-- The pullback of polynomial functions on `gl_n` along the companion section. This section sends
-`c = (c₀, …, c_{d-1})`, `d = Fintype.card n`, to the companion matrix of the free monic polynomial
-`T ^ d + c_{d-1} T ^ (d-1) + ⋯ + c₀` (`Polynomial.freeMonic`), indexed by `n` along
-`Fintype.equivFin n`. It is a left inverse of `TauCeti.Matrix.charpolyCoeffAlgHom`
+/-- The companion section: the companion matrix of the free monic polynomial
+`T ^ d + c_{d-1} T ^ (d-1) + ⋯ + c₀` (`Polynomial.freeMonic`), `d = Fintype.card n`, with
+coefficients the variables `c = (c₀, …, c_{d-1})`, indexed by `n` along `Fintype.equivFin n`.
+Its characteristic polynomial is the free monic polynomial, so it is a section of the
+characteristic polynomial coefficients. -/
+noncomputable def companionSection [Nontrivial R] :
+    Matrix n n (MvPolynomial (Fin (Fintype.card n)) R) :=
+  let e := (finCongr (Polynomial.natDegree_freeMonic R _)).trans (Fintype.equivFin n).symm
+  Matrix.reindex e e (Polynomial.freeMonic R (Fintype.card n)).companion
+
+variable (R n) in
+/-- The pullback of polynomial functions on `gl_n` along the companion section
+`TauCeti.Matrix.companionSection`, which sends `c = (c₀, …, c_{d-1})`, `d = Fintype.card n`, to the
+companion matrix of the free monic polynomial `T ^ d + c_{d-1} T ^ (d-1) + ⋯ + c₀`. It is a left
+inverse of `TauCeti.Matrix.charpolyCoeffAlgHom`
 (`TauCeti.Matrix.companionPullback_comp_charpolyCoeffAlgHom`), and over an infinite field it
 induces the inverse of `TauCeti.Matrix.conjInvariantsEquiv`. -/
 noncomputable def companionPullback [Nontrivial R] :
     MvPolynomial (n × n) R →ₐ[R] MvPolynomial (Fin (Fintype.card n)) R :=
-  aeval fun p ↦ Matrix.reindex
-    ((finCongr (Polynomial.natDegree_freeMonic R _)).trans (Fintype.equivFin n).symm)
-    ((finCongr (Polynomial.natDegree_freeMonic R _)).trans (Fintype.equivFin n).symm)
-    (Polynomial.freeMonic R (Fintype.card n)).companion p.1 p.2
+  aeval fun p ↦ companionSection R n p.1 p.2
+
+omit [DecidableEq n] in
+/-- `TauCeti.Matrix.companionPullback` sends the generic matrix to the companion section. -/
+@[simp]
+theorem map_companionPullback_mvPolynomialX [Nontrivial R] :
+    (Matrix.mvPolynomialX n n R).map (companionPullback R n) = companionSection R n := by
+  ext a b
+  simp [companionPullback]
+
+/-- The characteristic polynomial of the companion section `TauCeti.Matrix.companionSection` is the
+free monic polynomial `Polynomial.freeMonic`. -/
+@[simp]
+theorem charpoly_companionSection [Nontrivial R] :
+    (companionSection R n).charpoly = Polynomial.freeMonic R (Fintype.card n) := by
+  rw [companionSection, Matrix.charpoly_reindex,
+    Polynomial.charpoly_companion (Polynomial.monic_freeMonic R _)]
 
 omit [DecidableEq n] in
 /-- `TauCeti.Matrix.companionPullback` is restriction to companion matrices: its value at the
@@ -171,7 +189,8 @@ theorem eval_coeff_companionPullback [Nontrivial R] (q : R[X])
   simp only [companionPullback, map_aeval]
   congr 1
   refine MvPolynomial.ringHom_ext (fun r ↦ by simp) fun p ↦ ?_
-  simp [Polynomial.coeff_freeMonic, Polynomial.natDegree_freeMonic, hq, apply_ite (eval _)]
+  simp [companionSection, Polynomial.coeff_freeMonic, Polynomial.natDegree_freeMonic, hq,
+    apply_ite (eval _)]
 
 /-- The companion section is a section of the characteristic polynomial coefficients, so
 `TauCeti.Matrix.companionPullback` is a left inverse of `TauCeti.Matrix.charpolyCoeffAlgHom`. -/
@@ -179,16 +198,10 @@ theorem eval_coeff_companionPullback [Nontrivial R] (q : R[X])
 theorem companionPullback_comp_charpolyCoeffAlgHom [Nontrivial R] :
     (companionPullback R n).comp (charpolyCoeffAlgHom R n) = AlgHom.id R _ := by
   ext i : 1
-  have hmap : (Matrix.mvPolynomialX n n R).map (companionPullback R n) =
-      Matrix.reindex ((finCongr (Polynomial.natDegree_freeMonic R _)).trans
-        (Fintype.equivFin n).symm) ((finCongr (Polynomial.natDegree_freeMonic R _)).trans
-        (Fintype.equivFin n).symm) (Polynomial.freeMonic R (Fintype.card n)).companion := by
-    ext a b
-    simp [companionPullback]
   have h := congrArg (·.coeff i)
     (Matrix.charpoly_map (Matrix.mvPolynomialX n n R) (companionPullback R n).toRingHom)
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hmap, Matrix.charpoly_reindex,
-    Polynomial.charpoly_companion (Polynomial.monic_freeMonic R _), Polynomial.coeff_map] at h
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_companionPullback_mvPolynomialX,
+    charpoly_companionSection, Polynomial.coeff_map] at h
   simpa [Polynomial.coeff_freeMonic] using h.symm
 
 /-- `TauCeti.Matrix.companionPullback` undoes `TauCeti.Matrix.charpolyCoeffAlgHom`. -/
