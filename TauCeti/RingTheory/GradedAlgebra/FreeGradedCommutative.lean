@@ -342,7 +342,7 @@ theorem standardMonomial_mul_standardMonomial_eq_zero
     {i : ι} (hi : y i * y i = 0) {f g : ι →₀ ℕ} (hf : f i ≠ 0) (hg : g i ≠ 0) :
     standardMonomial y f * standardMonomial y g = 0 := by
   rw [standardMonomial_mul_standardMonomial hy,
-    standardMonomial_eq_zero_of_two_le y hi (by simp only [Finsupp.add_apply]; omega), smul_zero]
+    standardMonomial_eq_zero_of_two_le y hi (by simp only [add_apply]; omega), smul_zero]
 
 
 end Ring
