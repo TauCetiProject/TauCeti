@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Rational
-import TauCeti.NumberTheory.Padics.NumberField
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.NumberField
 import TauCeti.NumberTheory.Padics.AbsoluteValue
 
 /-!
