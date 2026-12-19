@@ -141,9 +141,10 @@ theorem initialIndex_eq_ramificationIdx_of_forall_exists
     w.initialIndex K = w.ramificationIdx K := by
   rw [initialIndex_eq_ncard_image, ← natCard_quotient_valueGroup_eq_ramificationIdx,
     ← Set.ncard_univ]
-  congr
+  congr 1
   refine Set.eq_univ_of_forall fun q ↦ ?_
-  induction q using QuotientGroup.induction_on with | H g => exact h g
+  induction q using QuotientGroup.induction_on with
+  | H g => exact (Set.mem_image ..).2 (h g)
 
 /-- If `Γ_L / Γ_K` is torsion, then some positive power of each value of `w` is a value of `K`. -/
 private theorem exists_pow_mem_of_isMulTorsion
@@ -185,7 +186,7 @@ theorem initialIndex_eq_ramificationIdx_iff :
   refine ⟨fun h g ↦ ?_, initialIndex_eq_ramificationIdx_of_forall_exists⟩
   rw [initialIndex_eq_ncard_image, ← natCard_quotient_valueGroup_eq_ramificationIdx] at h
   have huniv := not_ne_iff.1 fun hne ↦ (Set.ncard_lt_card hne).ne h
-  exact (Set.eq_univ_iff_forall.1 huniv (QuotientGroup.mk g) :)
+  exact (Set.mem_image ..).1 (Set.eq_univ_iff_forall.1 huniv _)
 
 /-- Every class of `Γ_L / Γ_K` contains a value `≤ 1`, when `[Γ_L : Γ_K]` is finite. -/
 private theorem exists_le_one_mk_eq (g : w.valueGroup) :
