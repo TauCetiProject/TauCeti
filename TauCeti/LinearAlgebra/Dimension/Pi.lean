@@ -30,7 +30,9 @@ any module isomorphic to such a product (`Module.finrank_eq_card_of_linearEquiv_
 a nonzero ideal has rank one (`Ideal.finrank_eq_one_of_ne_bot`).
 
 Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι` for
-every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` for infinite `ι`.
+every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` for infinite `ι`. More
+generally, the functions `ι → M` to a free module `M` have `finrank` equal to `Nat.card ι` times
+that of `M` (`Module.finrank_fun_eq_nat_card_mul`).
 
 Over a ring `F` with the strong rank condition, every submodule `U` of `X → F` (`X` finite)
 contains a function vanishing outside a prescribed finset `S` whose support on `S` has size at
@@ -81,17 +83,29 @@ theorem finrank_pi_eq_card_of_finrank_eq_one (h₁ : ∀ j, p j → finrank R (M
 
 end TauCeti
 
+/-- Over a semiring with the strong rank condition, the functions from `ι` to a free module `M` have
+`finrank` equal to `Nat.card ι` times that of `M`, for any index type `ι`: for infinite `ι` both
+sides are `0`. -/
+theorem Module.finrank_fun_eq_nat_card_mul (R ι M : Type*) [Semiring R] [StrongRankCondition R]
+    [AddCommMonoid M] [Module R M] [Module.Free R M] :
+    Module.finrank R (ι → M) = Nat.card ι * Module.finrank R M := by
+  classical
+  rcases finite_or_infinite ι with _ | _
+  · have := Fintype.ofFinite ι
+    simp only [Module.finrank, rank_fun_eq_lift_mul, Cardinal.toNat_mul, Cardinal.toNat_natCast,
+      Cardinal.toNat_lift, Nat.card_eq_fintype_card]
+  rw [Nat.card_eq_zero_of_infinite, zero_mul]
+  cases subsingleton_or_nontrivial M
+  · exact Module.finrank_zero_of_subsingleton
+  · exact (Pi.linearIndependent_single (fun _ : ι ↦ Module.Free.chooseBasis R M)
+      fun _ ↦ (Module.Free.chooseBasis R M).linearIndependent).finrank_eq_zero_of_infinite
+
 /-- Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι`,
 for any index type `ι`: for infinite `ι` both sides take the value `0` of their conventions. This
 is Mathlib's `Module.finrank_fintype_fun_eq_card` without the `Fintype ι` assumption. -/
 theorem Module.finrank_fun_eq_nat_card (R ι : Type*) [Semiring R] [StrongRankCondition R] :
     Module.finrank R (ι → R) = Nat.card ι := by
-  classical
-  rcases finite_or_infinite ι with _ | _
-  · have := Fintype.ofFinite ι
-    rw [Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
-  · rw [(Pi.linearIndependent_single_one ι R).finrank_eq_zero_of_infinite,
-      Nat.card_eq_zero_of_infinite]
+  rw [Module.finrank_fun_eq_nat_card_mul, Module.finrank_self, mul_one]
 
 section Rank
 

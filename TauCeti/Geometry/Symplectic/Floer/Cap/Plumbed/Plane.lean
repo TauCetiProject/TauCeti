@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic
 
 /-!
 # The seamed cylinder of a map of a pair of pants capped by a plane
@@ -18,8 +18,9 @@ map `ψ = TauCeti.ThricePuncturedSphere.Puncture.plumbingMap q L`. The result is
 `ℂ ∖ {c_r}`, whose ends are the remaining input `r` and the output at `∞`. The pole of the plane is
 the point `ψ(0) = c_q` of the cylinder, an ordinary point. This file constructs the seamed cylinder
 of an actual map `u` of `ℂ ∖ {c_r}` whose loops converge along its two ends, and the class of `u`
-relative to cap classes of those loops, as `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere`
-does for a pair of pants plumbed into a pair of pants.
+relative to cap classes of those loops, as
+`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic` does for a pair of pants plumbed into a
+pair of pants.
 
 **The two halves.** The receiving half `TauCeti.Floer.plumbedReceivingMap` is `u` with the disc
 inside the middle circle `s_q = L/2` of the neck pushed onto that circle; it is a map of the pair of
@@ -144,7 +145,7 @@ variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {L : ℝ} {u : ℝ ×
 
 /-- A map continuous on the cylinder `ℂ ∖ {c_r}` obtained by capping the end `q` is continuous on
 the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, whose maps have the two halves of
-`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere`. -/
+`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic`. -/
 theorem continuousOn_plumbedSphere (q : Puncture) (L : ℝ)
     (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
     ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧

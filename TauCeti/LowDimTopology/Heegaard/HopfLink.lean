@@ -5,96 +5,148 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery
+public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 import Mathlib.Algebra.CharP.Two
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
-import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Qify
 import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.RingTheory.MvPolynomial.Prime
 
 /-!
 # The genus-zero Heegaard diagram of the Hopf link
 
-On the sphere `S²` let `α` be a circle and let `β` be a long thin circle crossing it in four points
-`x₀`, `x₁`, `x₂`, `x₃`, which follow each other in this order along both curves. The complement of
-`α ∪ β` has six regions: four bigons `B₀`, `B₁`, `B₂`, `B₃`, each bounded by the `α`-arc starting
-at `x_t` and a `β`-arc, the region `M` inside both circles and the region `O` outside both, each
-with four corners. The bigons `B₀` and `B₂` lie inside `α` and outside `β`, the bigons `B₁` and
-`B₃` inside `β` and outside `α`. Placing `w₁` in `B₀`, `z₁` in `B₂`, `w₂` in `B₃` and `z₂` in `B₁`
-gives a two-component link diagram in `S³`: each of the two disks into which `α` cuts the sphere,
-and each of the two disks into which `β` cuts it, contains one `w` and one `z`. The link is the
-Hopf link. The identification of the link, like that of the region labels below with the
-complementary regions of the curves, is geometric and is not formalized here; the computations
-below concern the recorded incidence data.
+On the sphere `S²` let `α` be an oriented great circle, with four points `x₀`, `x₁`, `x₂`, `x₃` in
+this order along it, and call the hemisphere on its left the inside. The curve `β` passes through
+the same four points in the same order, crossing `α` at each of them, and runs alternately outside
+and inside `α`, close to it: from `x₀` to `x₁` and from `x₂` to `x₃` outside, from `x₁` to `x₂` and
+from `x₃` to `x₀` inside. So `α` and `β` cut the sphere into six disks:
+
+* four bigons, each bounded by an arc of `α` and an arc of `β`: `B₀` inside, along the arc from
+  `x₁` to `x₂`; `B₁` outside, along the arc from `x₀` to `x₁`; `B₂` inside, along the arc from `x₃`
+  to `x₀`; `B₃` outside, along the arc from `x₂` to `x₃`;
+* two rectangles with four corners: `R_in`, the rest of the inside, and `R_out`, the rest of the
+  outside.
+
+Placing `w₁`, `w₂`, `z₁`, `z₂` in `B₀`, `B₁`, `B₂`, `B₃` gives a four-pointed genus-zero diagram of
+a two-component link, in which `w₁` and `z₁` mark the first component and `w₂` and `z₂` the second:
+each of the two components of `S² - α` and of `S² - β` contains exactly one `w` and one `z` of the
+same component. This is the standard genus-zero diagram of the Hopf link. The identification of the
+link, like that of the region labels below with the complementary regions of the curves, is
+geometric and is not formalized here; the computations below concern the recorded incidence data.
 
 `TauCeti.HeegaardRegionSystem.hopfLink b` records this incidence data, with the points indexed by
-`Fin 4`, the regions `B₀`, `B₁`, `B₂`, `B₃`, `M`, `O` by `0, …, 5 : Fin 6`, and a basepoint `t` in
-the region `b t`. The link diagram is `hopfLink hopfLinkBasepoint`, with the basepoint `t : Fin 4`
-in the bigon `B_t`.
+`Fin 4`, the regions `B₀`, `B₁`, `B₂`, `B₃`, `R_in`, `R_out` by `0, …, 5 : Fin 6`, and a basepoint
+`t` in the region `b t`. The link diagram is `hopfLink ![0, 1, 2, 3]`, with the basepoints
+`w₁, w₂, z₁, z₂ = 0, 1, 2, 3`; the `w`'s and `z`'s of the component `q : Fin 2` are
+`![{0}, {1}] q` and `![{2}, {3}] q`.
 
-The domains of this diagram are determined by three linear equations
-(`TauCeti.HeegaardRegionSystem.isDomainBetween_hopfLink_iff`), and the nonnegative domains of
-Maslov index one, for regions that are disks, are:
+**Domains.** A domain from `x_a` to `x_c` is determined by three linear equations
+(`TauCeti.HeegaardRegionSystem.isDomainBetween_hopfLink_iff`) in which only the sum of the
+multiplicities of the two rectangles enters. For regions that are disks, the Maslov index is
+explicit (`TauCeti.HeegaardRegionSystem.maslovIndex_hopfLink`). The nonnegative domains of Maslov
+index one, the domains counted by the minus differential, are:
 
-* the bigons `B₀` from `x₀` to `x₁`, `B₃` from `x₀` to `x₃`, `B₁` from `x₂` to `x₁` and `B₂` from
-  `x₂` to `x₃`;
-* two domains in each of the opposite directions, for instance `B₂ + M` and `B₂ + O` from `x₁` to
-  `x₀`, which differ by the periodic domain `M - O`;
-* nothing else (`TauCeti.HeegaardRegionSystem.minusDomains_hopfLink_eq_empty`).
+* the bigon `B₀` from `x₁` to `x₂`, `B₁` from `x₁` to `x₀`, `B₂` from `x₃` to `x₀` and `B₃` from
+  `x₃` to `x₂`, each the only one between its two generators
+  (`TauCeti.HeegaardRegionSystem.minusDomains_hopfLink_one_two` and its three companions);
+* in the opposite directions, two domains each: the complements of the reversed bigon in the two
+  disks bounded by `α` and by `β` that contain it, such as `B₂ + R_in` and `B₂ + R_out` from `x₂`
+  to `x₁` (`TauCeti.HeegaardRegionSystem.minusDomains_hopfLink_two_one` and its three
+  companions);
+* nothing between generators of the same parity, whose domains have even Maslov index
+  (`TauCeti.HeegaardRegionSystem.minusDomains_hopfLink_eq_empty_of_even`).
 
-The two domains of each opposite pair have the same multiplicities at the basepoints, so they
-cancel modulo two. Hence, with one variable `X_t` for each basepoint:
+The periodic domains of the link diagram are the multiples of `R_out - R_in`
+(`TauCeti.HeegaardRegionSystem.periodicDomains_hopfLink`), so it is weakly admissible
+(`TauCeti.HeegaardRegionSystem.weaklyAdmissible_hopfLink`).
 
-* the full differential sends `x₀` to `X₀ x₁ + X₃ x₃` and `x₂` to `X₁ x₁ + X₂ x₃`, and vanishes on
-  `x₁` and `x₃` (`TauCeti.HeegaardRegionSystem.fullCoefficient_hopfLink`), so it squares to zero
-  (`TauCeti.HeegaardRegionSystem.fullDifferential_hopfLink_comp_self_eq_zero`);
-* the hat differential vanishes, so `HFL̂` of the diagram has rank four
-  (`TauCeti.HeegaardRegionSystem.finrank_homology_hatDifferential_hopfLink`), the rank of the hat
-  link Floer homology of the Hopf link;
-* the generators `x₀`, `x₁`, `x₂`, `x₃` have the Alexander multigradings `(0, 0)`, `(1, 0)`,
-  `(1, 1)`, `(0, 1)`, the symmetric multigradings `(± 1/2, ± 1/2)` shifted to integers
-  (`TauCeti.HeegaardRegionSystem.hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading`).
+**Gradings.** The generators `x₀`, `x₁`, `x₂`, `x₃` have the Alexander multigradings `(0, 1)`,
+`(0, 0)`, `(1, 0)`, `(1, 1)` (`TauCeti.HeegaardRegionSystem.hopfLinkAlexanderGrading`), the
+symmetric multigradings `(±1/2, ±1/2)` of the Hopf link shifted by `(1/2, 1/2)` to make them
+integers: every domain `D` from `x` to `y` has `A_q(x) - A_q(y) = n_{z_q}(D) - n_{w_q}(D)`
+(`TauCeti.HeegaardRegionSystem.hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading`), and the
+periodic values vanish
+(`TauCeti.HeegaardRegionSystem.periodicComponentAlexanderValues_hopfLink`). Relative to the `w`'s,
+their Maslov gradings are `-1`, `-2`, `-1`, `0`
+(`TauCeti.HeegaardRegionSystem.hopfLinkMaslovGrading_sub_hopfLinkMaslovGrading`), normalized here by
+`M(x₃) = 0`; the absolute normalization is not formalized here.
 
-## The generalized Floer complexes
+**The full complex.** With one variable for each basepoint, the full multi-pointed differential is
+`∂ x₁ = X_{w₂} x₀ + X_{w₁} x₂`, `∂ x₃ = X_{z₁} x₀ + X_{z₂} x₂` and `∂ x₀ = ∂ x₂ = 0`
+(`TauCeti.HeegaardRegionSystem.fullCoefficient_hopfLink`): the two domains counted in each opposite
+direction have the same multiplicities at the basepoints and cancel modulo two. It squares to zero
+(`TauCeti.HeegaardRegionSystem.fullDifferential_hopfLink_comp_self_eq_zero`). Every counted domain
+meets a basepoint, so the hat differential vanishes and `HFL̂` of the diagram has rank four
+(`TauCeti.HeegaardRegionSystem.finrank_hatHomology_hopfLink`), one generator in each Alexander
+multigrading, as `HFL̂` of the Hopf link does.
 
-For the link surgery formula of Manolescu and Ozsváth, `A⁻(H, s)` is the free module over
-`𝔽₂[U₁, U₂]` on the generators with the differential of
-`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential`. For the Hopf link, with `e_q = 1` when
-`s_q ≥ 1` and `e_q = 0` otherwise, it sends `x₀` to `U₁^{e₁} x₁ + U₂^{e₂} x₃` and `x₂` to
-`U₂^{1 - e₂} x₁ + U₁^{1 - e₁} x₃` (`TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient_hopfLink`).
-On the span of `x₀` and `x₂` its matrix has determinant `U₁ - U₂` for every `s`. So the cycles are
-the chains supported on `x₁` and `x₃`
+**The generalized Floer complexes.** For `s = (s₀, s₁)`, the generalized Floer complex `A⁻(H, s)`
+of Manolescu and Ozsváth (`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential`) is the free
+`𝔽₂[U₀, U₁]`-module on the four generators with differential
+(`TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient_hopfLink`)
+
+`∂_s x₁ = U₁^{[s₁ ≥ 1]} x₀ + U₀^{[s₀ ≥ 1]} x₂`,  `∂_s x₃ = U₀^{[s₀ ≤ 0]} x₀ + U₁^{[s₁ ≤ 0]} x₂`,
+
+and `∂_s x₀ = ∂_s x₂ = 0`, where `[P]` is `1` when `P` holds and `0` otherwise. In the symmetric
+normalization the conditions `s_q ≥ 1` and `s_q ≤ 0` read `s_q ≥ 1/2` and `s_q ≤ -1/2`. It squares
+to zero for every `s`
+(`TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self_eq_zero`). On the span
+of `x₁` and `x₃` its matrix has determinant `U₁ - U₀` for every `s`, so the cycles are the chains
+supported on `x₀` and `x₂`
 (`TauCeti.HeegaardRegionSystem.mem_ker_linkSurgeryDifferential_hopfLink_iff`), and
 
-`H_*(A⁻(H, s)) ≅ 𝔽₂[U₁, U₂] ⧸ (U₁ - U₂)`
+`H_*(A⁻(H, s)) ≅ 𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)`
 
 for every `s` (`TauCeti.HeegaardRegionSystem.hopfLinkLinkSurgeryHomologyEquiv`): a single tower,
-on which the two variables act alike. These are the complexes at the initial vertex of the surgery
-hypercube of the Hopf link, the one for the whole link; the complexes of the sublinks at the other
-vertices, the edge maps and the surgery formula itself are not part of this file. As elsewhere in
-`TauCeti.HeegaardRegionSystem`, the coefficients count domains rather than holomorphic disks; the
-diagram is nice, since `M` and `O` are rectangles and the other regions are bigons, which is the
-condition under which the two counts agree, but that agreement is not formalized here.
+on which the two variables act alike.
+These complexes, with the inclusion and vertical maps of
+`TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`, are the vertices and the first maps of the
+surgery hypercube of the Hopf link.
+
+As for the other differentials of `TauCeti.HeegaardRegionSystem`, the coefficients count domains
+rather than holomorphic disks. In a genus-zero diagram every counted domain here is a disk with two
+convex corners, so each has a unique holomorphic representative up to translation; that
+identification is not formalized here. Manolescu and Ozsváth work over the power series ring; the
+complexes here are the polynomial ones.
 
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.hopfLink`: the diagram, with its basepoints in given regions.
-* `TauCeti.HeegaardRegionSystem.hopfLinkGenerator`: its four generators.
-* `TauCeti.HeegaardRegionSystem.hopfLinkBasepoint`, `TauCeti.HeegaardRegionSystem.hopfLinkWs` and
-  `TauCeti.HeegaardRegionSystem.hopfLinkZs`: the basepoints of the link.
-* `TauCeti.HeegaardRegionSystem.hopfLinkAlexanderGrading`: the Alexander multigrading.
+* `TauCeti.HeegaardRegionSystem.hopfLinkGenerator` and
+  `TauCeti.HeegaardRegionSystem.hopfLinkGeneratorEquiv`: its four generators.
+* `TauCeti.HeegaardRegionSystem.hopfLinkAlexanderGrading` and
+  `TauCeti.HeegaardRegionSystem.hopfLinkMaslovGrading`: their integer gradings.
 * `TauCeti.HeegaardRegionSystem.hopfLinkLinkSurgeryHomologyEquiv`: the homology of `A⁻(H, s)`.
+
+## Main results
+
+* `TauCeti.HeegaardRegionSystem.isDomainBetween_hopfLink_iff`: the domains of the diagram.
+* `TauCeti.HeegaardRegionSystem.minusDomains_hopfLink_one_two` and its companions: the domains
+  counted by the minus differential.
+* `TauCeti.HeegaardRegionSystem.weaklyAdmissible_hopfLink`: the link diagram is weakly admissible.
+* `TauCeti.HeegaardRegionSystem.hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading` and
+  `TauCeti.HeegaardRegionSystem.hopfLinkMaslovGrading_sub_hopfLinkMaslovGrading`: the gradings.
+* `TauCeti.HeegaardRegionSystem.fullCoefficient_hopfLink`: the full link Floer differential.
+* `TauCeti.HeegaardRegionSystem.finrank_hatHomology_hopfLink`: `HFL̂` has rank four.
+* `TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient_hopfLink` and
+  `TauCeti.HeegaardRegionSystem.linkSurgeryDifferential_hopfLink_comp_self_eq_zero`: the
+  generalized Floer complexes `A⁻(H, s)`.
+* `TauCeti.HeegaardRegionSystem.mem_ker_linkSurgeryDifferential_hopfLink_iff` and
+  `TauCeti.HeegaardRegionSystem.hopfLinkLinkSurgeryHomologyEquiv`: the homology of `A⁻(H, s)` is
+  `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` for every `s`.
 
 ## References
 
-* C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
-  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §4 (the generalized Floer complexes).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks, link invariants and the multi-variable Alexander
   polynomial*, Algebr. Geom. Topol. **8** (2008),
-  [arXiv:math/0512286](https://arxiv.org/abs/math/0512286) (link Floer homology).
+  [arXiv:math/0512286](https://arxiv.org/abs/math/0512286), for multi-pointed diagrams of links,
+  the Alexander multigrading and link Floer homology.
+* C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
+  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §4, for the generalized Floer complexes
+  `A⁻(H, s)`.
 -/
 
 public section
@@ -106,12 +158,11 @@ namespace HeegaardRegionSystem
 variable {B : Type*}
 
 /-- The genus-zero Heegaard diagram of the Hopf link, with a basepoint `t` in the region `b t`.
-The points `x₀`, `x₁`, `x₂`, `x₃` are indexed by `Fin 4` and follow each other in this order along
-both curves. The regions `0`, `1`, `2`, `3`, `4`, `5` are the bigons `B₀`, `B₁`, `B₂`, `B₃`, the
-region `M` inside both curves and the region `O` outside both. The `α`-arc starting at `x_t` has
-`B_t` on its left and `O` on its right for even `t`, and `M` on its left and `B_t` on its right for
-odd `t`; the `β`-arc starting at `x_t` has `M` on its left and `B_t` on its right for even `t`, and
-`B_t` on its left and `O` on its right for odd `t`. -/
+The points `x₀`, `x₁`, `x₂`, `x₃` are indexed by `Fin 4` and follow each other in this order
+along both curves. The regions `0, …, 5` are the bigons `B₀`, `B₁`, `B₂`, `B₃` and the rectangles
+`R_in`, `R_out`. The `α`-arc starting at `x_j` has `R_in`, `B₀`, `R_in`, `B₂` on its left and
+`B₁`, `R_out`, `B₃`, `R_out` on its right, for `j = 0, 1, 2, 3`; the `β`-arc starting at `x_j` has
+`B₁`, `R_in`, `B₃`, `R_in` on its left and `R_out`, `B₀`, `R_out`, `B₂` on its right. -/
 def hopfLink (b : B → Fin 6) : HeegaardRegionSystem 1 (Fin 4) (Fin 6) B where
   pointFintype := inferInstance
   alpha _ := 0
@@ -124,10 +175,10 @@ def hopfLink (b : B → Fin 6) : HeegaardRegionSystem 1 (Fin 4) (Fin 6) B where
   betaNext_isCycleOn i :=
     Set.eq_univ_of_forall (s := {_p : Fin 4 | (0 : Fin 1) = i}) (fun _ => Subsingleton.elim _ _) ▸
       isCycleOn_finRotate
-  alphaLeft := ![0, 4, 2, 4]
-  alphaRight := ![5, 1, 5, 3]
-  betaLeft := ![4, 1, 4, 3]
-  betaRight := ![0, 5, 2, 5]
+  alphaLeft := ![4, 0, 4, 2]
+  alphaRight := ![1, 5, 3, 5]
+  betaLeft := ![1, 4, 3, 4]
+  betaRight := ![5, 0, 5, 2]
   regionNonempty := inferInstance
   crossingCompatible := by simp only [isCrossingCompatible_iff]; decide
   regionCovered r := Or.inl (by revert r; decide)
@@ -135,10 +186,12 @@ def hopfLink (b : B → Fin 6) : HeegaardRegionSystem 1 (Fin 4) (Fin 6) B where
 
 variable {b : B → Fin 6}
 
+/-- All four intersection points lie on the unique `α`-curve. -/
 @[simp]
 theorem hopfLink_alpha (j : Fin 4) : (hopfLink b).alpha j = 0 :=
   (rfl)
 
+/-- All four intersection points lie on the unique `β`-curve. -/
 @[simp]
 theorem hopfLink_beta (j : Fin 4) : (hopfLink b).beta j = 0 :=
   (rfl)
@@ -160,24 +213,32 @@ theorem hopfLink_betaNext_symm_apply (j : Fin 4) : (hopfLink b).betaNext.symm j 
   rw [Equiv.symm_apply_eq, hopfLink_betaNext_apply, sub_add_cancel]
 
 @[simp]
-theorem hopfLink_alphaLeft (j : Fin 4) : (hopfLink b).alphaLeft j = ![0, 4, 2, 4] j :=
+theorem hopfLink_alphaLeft (j : Fin 4) : (hopfLink b).alphaLeft j = ![4, 0, 4, 2] j :=
   (rfl)
 
 @[simp]
-theorem hopfLink_alphaRight (j : Fin 4) : (hopfLink b).alphaRight j = ![5, 1, 5, 3] j :=
+theorem hopfLink_alphaRight (j : Fin 4) : (hopfLink b).alphaRight j = ![1, 5, 3, 5] j :=
   (rfl)
 
 @[simp]
-theorem hopfLink_betaLeft (j : Fin 4) : (hopfLink b).betaLeft j = ![4, 1, 4, 3] j :=
+theorem hopfLink_betaLeft (j : Fin 4) : (hopfLink b).betaLeft j = ![1, 4, 3, 4] j :=
   (rfl)
 
 @[simp]
-theorem hopfLink_betaRight (j : Fin 4) : (hopfLink b).betaRight j = ![0, 5, 2, 5] j :=
+theorem hopfLink_betaRight (j : Fin 4) : (hopfLink b).betaRight j = ![5, 0, 5, 2] j :=
   (rfl)
 
 @[simp]
 theorem hopfLink_basepoint (t : B) : (hopfLink b).basepoint t = b t :=
   (rfl)
+
+/-- Moving the basepoints of `hopfLink b` gives `hopfLink b'`. -/
+@[simp]
+theorem withBasepoints_hopfLink {B' : Type*} (b' : B' → Fin 6) :
+    (hopfLink b).withBasepoints b' = hopfLink b' :=
+  (rfl)
+
+/-! ### Generators and domains -/
 
 /-- The generator of `hopfLink b` at the intersection point `x_a`. -/
 def hopfLinkGenerator (b : B → Fin 6) (a : Fin 4) : (hopfLink b).Generator :=
@@ -198,6 +259,7 @@ theorem hopfLinkGenerator_snd_zero (x : (hopfLink b).Generator) :
 
 /-- The generators of `hopfLink b` correspond to the intersection points `x₀`, `x₁`, `x₂`,
 `x₃`. -/
+@[expose, simps apply symm_apply]
 def hopfLinkGeneratorEquiv (b : B → Fin 6) : Fin 4 ≃ (hopfLink b).Generator where
   toFun := hopfLinkGenerator b
   invFun x := x.2 0
@@ -205,21 +267,11 @@ def hopfLinkGeneratorEquiv (b : B → Fin 6) : Fin 4 ≃ (hopfLink b).Generator 
     simpa only [HeegaardIntersectionSystem.point_apply] using hopfLinkGenerator_point (b := b) a 0
   right_inv := hopfLinkGenerator_snd_zero
 
-/-- `hopfLinkGeneratorEquiv b` sends `a` to the generator at `x_a`. -/
+/-- Generators at distinct intersection points are distinct. -/
 @[simp]
-theorem hopfLinkGeneratorEquiv_apply (a : Fin 4) :
-    hopfLinkGeneratorEquiv b a = hopfLinkGenerator b a :=
-  (rfl)
-
-/-- The inverse of `hopfLinkGeneratorEquiv b` sends a generator to its intersection point. -/
-@[simp]
-theorem hopfLinkGeneratorEquiv_symm_apply (x : (hopfLink b).Generator) :
-    (hopfLinkGeneratorEquiv b).symm x = x.2 0 :=
-  (rfl)
-
-/-- Distinct intersection points give distinct generators. -/
-theorem hopfLinkGenerator_injective : Function.Injective (hopfLinkGenerator b) :=
-  (hopfLinkGeneratorEquiv b).injective
+theorem hopfLinkGenerator_inj {a c : Fin 4} :
+    hopfLinkGenerator b a = hopfLinkGenerator b c ↔ a = c :=
+  (hopfLinkGeneratorEquiv b).injective.eq_iff
 
 /-- The generator chain of `hopfLinkGenerator b a` is supported at `x_a`. -/
 @[simp 1100]
@@ -228,64 +280,54 @@ theorem generatorChain_hopfLinkGenerator (a q : Fin 4) :
   rw [HeegaardIntersectionSystem.generatorChain_apply]
   simp [hopfLinkGenerator]
 
-/-! ### Domains -/
-
-/-- In `Fin 4`, `-1 = 3`. -/
-private theorem neg_one_fin_four : (-1 : Fin 4) = 3 :=
-  rfl
-
 /-- The value of the `α`-boundary cycle condition of `hopfLink b` at the four points. -/
 private theorem alphaArcBoundary_alphaBoundary_hopfLink (D : Fin 6 → ℤ) (q : Fin 4) :
     (hopfLink b).alphaArcBoundary ((hopfLink b).alphaBoundary D) q =
-      ![D 4 + D 5 - D 0 - D 3, D 0 + D 1 - D 4 - D 5, D 4 + D 5 - D 1 - D 2,
-        D 2 + D 3 - D 4 - D 5] q := by
-  fin_cases q
-  · simp [neg_one_fin_four]
-    ring
-  · simp
-    ring
-  · simp
-    ring
-  · simp
-    ring
+      ![D 1 + D 2 - (D 4 + D 5), D 4 + D 5 - (D 0 + D 1), D 0 + D 3 - (D 4 + D 5),
+        D 4 + D 5 - (D 2 + D 3)] q := by
+  fin_cases q <;> simp <;> ring
 
 /-- The value of the `β`-boundary cycle condition of `hopfLink b` at the four points. -/
 private theorem betaArcBoundary_betaBoundary_hopfLink (D : Fin 6 → ℤ) (q : Fin 4) :
     (hopfLink b).betaArcBoundary ((hopfLink b).betaBoundary D) q =
-      -![D 4 + D 5 - D 0 - D 3, D 0 + D 1 - D 4 - D 5, D 4 + D 5 - D 1 - D 2,
-        D 2 + D 3 - D 4 - D 5] q := by
-  fin_cases q
-  · simp [neg_one_fin_four]
-    ring
-  · simp
-    ring
-  · simp
-    ring
-  · simp
-    ring
+      ![D 4 + D 5 - (D 1 + D 2), D 0 + D 1 - (D 4 + D 5), D 4 + D 5 - (D 0 + D 3),
+        D 2 + D 3 - (D 4 + D 5)] q := by
+  fin_cases q <;> simp <;> ring
 
 /-- A domain of `hopfLink b` joins `x_a` to `x_c` exactly when its multiplicities satisfy three
-linear equations, one for each of the points `x₁`, `x₂`, `x₃`. -/
+linear equations, one for each of the points `x₀`, `x₁`, `x₂`. Only the sum `D R_in + D R_out` of
+the two rectangles enters. -/
 theorem isDomainBetween_hopfLink_iff (a c : Fin 4) (D : Fin 6 → ℤ) :
     (hopfLink b).IsDomainBetween (hopfLinkGenerator b a) (hopfLinkGenerator b c) D ↔
-      D 0 + D 1 - D 4 - D 5 = (if c = 1 then 1 else 0) - (if a = 1 then 1 else 0) ∧
-        D 4 + D 5 - D 1 - D 2 = (if c = 2 then 1 else 0) - (if a = 2 then 1 else 0) ∧
-        D 2 + D 3 - D 4 - D 5 = (if c = 3 then 1 else 0) - (if a = 3 then 1 else 0) := by
+      D 1 + D 2 - (D 4 + D 5) = (if c = 0 then 1 else 0) - (if a = 0 then 1 else 0) ∧
+        D 4 + D 5 - (D 0 + D 1) = (if c = 1 then 1 else 0) - (if a = 1 then 1 else 0) ∧
+          D 0 + D 3 - (D 4 + D 5) = (if c = 2 then 1 else 0) - (if a = 2 then 1 else 0) := by
   simp only [isDomainBetween_iff, funext_iff, alphaArcBoundary_alphaBoundary_hopfLink,
     betaArcBoundary_betaBoundary_hopfLink, Pi.sub_apply, generatorChain_hopfLinkGenerator]
   constructor
   · intro h
+    have h0 := h.1 0
     have h1 := h.1 1
     have h2 := h.1 2
-    have h3 := h.1 3
-    simp only [Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-      Matrix.head_cons, Matrix.tail_cons] at h1 h2 h3
-    exact ⟨h1.trans (by simp), h2.trans (by simp), h3.trans (by simp)⟩
-  · rintro ⟨h1, h2, h3⟩
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two] at h0 h1 h2
+    exact ⟨h0.trans (by simp), h1.trans (by simp), h2.trans (by simp)⟩
+  · rintro ⟨h0, h1, h2⟩
     refine ⟨fun q => ?_, fun q => ?_⟩ <;>
       fin_cases a <;> fin_cases c <;> fin_cases q <;> simp_all <;> omega
 
-/-- The four bigons have two corners each, and the regions `M` and `O` four. -/
+/-- Every two generators of `hopfLink b` are joined by a domain. -/
+theorem exists_isDomainBetween_hopfLink (x y : (hopfLink b).Generator) :
+    ∃ D, (hopfLink b).IsDomainBetween x y D := by
+  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv b).surjective x
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv b).surjective y
+  simp_rw [hopfLinkGeneratorEquiv_apply, isDomainBetween_hopfLink_iff]
+  -- the domain with `D B₀ = e₂`, `D B₁ = -e₁ - e₂`, `D B₂ = e₀ + e₁ + e₂` and zero on `B₃` and the
+  -- rectangles, where `e_q` is the right-hand side of the equation at `x_q`
+  let e : Fin 4 → ℤ := fun q => (if c = q then 1 else 0) - (if a = q then 1 else 0)
+  refine ⟨![e 2, -e 1 - e 2, e 0 + e 1 + e 2, 0, 0, 0], ?_⟩
+  fin_cases a <;> fin_cases c <;> decide
+
+/-- The four bigons have two corners each and the two rectangles have four. -/
 @[simp]
 theorem cornerCount_hopfLink (r : Fin 6) : (hopfLink b).cornerCount r = ![2, 2, 2, 2, 4, 4] r := by
   simp only [cornerCount_eq_card, cornerRegion_eq, hopfLink_alphaLeft, hopfLink_alphaRight,
@@ -293,465 +335,648 @@ theorem cornerCount_hopfLink (r : Fin 6) : (hopfLink b).cornerCount r = ![2, 2, 
   revert r
   decide
 
-/-- **The Maslov index of a domain of `hopfLink b`**, for regions that are disks: four times it is
-twice the total multiplicity on the four bigons plus the multiplicities at the eight corners of
-the two generators. -/
-theorem four_mul_maslovIndex_hopfLink (a c : Fin 4) (D : Fin 6 → ℤ) :
-    4 * (hopfLink b).maslovIndex 1 (hopfLinkGenerator b a) (hopfLinkGenerator b c) D =
-      ((2 * (D 0 + D 1 + D 2 + D 3) +
-          (![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] a + D 4 + D 5) +
-          (![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] c + D 4 + D 5) : ℤ) : ℚ) := by
-  have hp (q : Fin 4) : 4 * (hopfLink b).pointMeasure D q =
-      ((![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] q + D 4 + D 5 : ℤ) : ℚ) := by
-    fin_cases q <;> simp [pointMeasure_apply, neg_one_fin_four] <;> ring
+/-- **The Maslov index of a domain of `hopfLink b`**, for regions that are disks. The bigons have
+Euler measure `1 / 2` and the rectangles `0`, and the point measure at `x_a` is a quarter of the
+sum of the multiplicities at the four corners there: the two rectangles and two of the bigons. -/
+theorem maslovIndex_hopfLink (a c : Fin 4) (D : Fin 6 → ℤ) :
+    (hopfLink b).maslovIndex 1 (hopfLinkGenerator b a) (hopfLinkGenerator b c) D =
+      ((2 * (D 0 + D 1 + D 2 + D 3) + 2 * (D 4 + D 5) +
+        ![D 1 + D 2, D 0 + D 1, D 0 + D 3, D 2 + D 3] a +
+        ![D 1 + D 2, D 0 + D 1, D 0 + D 3, D 2 + D 3] c : ℤ) : ℚ) / 4 := by
   simp only [maslovIndex_apply, eulerMeasure_apply, generatorPointMeasure_apply,
-    hopfLinkGenerator_point, mul_add, hp, cornerCount_hopfLink,
-    Fin.sum_univ_succ, Fin.sum_univ_zero]
-  simp
-  ring
+    pointMeasure_apply, cornerCount_hopfLink, Fin.sum_univ_succ, Fin.sum_univ_zero,
+    hopfLinkGenerator_point]
+  fin_cases a <;> fin_cases c <;> simp <;> ring
 
-/-! ### The domains of Maslov index one -/
+/-! ### The domains counted by the minus differential -/
 
-/-- The nonnegative domains of Maslov index one from `x_a` to `x_c`, as linear conditions on
-their multiplicities. -/
-private theorem mem_minusDomains_hopfLink_iff {a c : Fin 4} {D : Fin 6 → ℤ} :
+/-- The domains of `hopfLink b` counted by the minus differential, the nonnegative domains of
+Maslov index one, as linear conditions on their multiplicities. -/
+private theorem mem_minusDomains_hopfLink_iff (a c : Fin 4) (D : Fin 6 → ℤ) :
     D ∈ (hopfLink b).minusDomains 1 (hopfLinkGenerator b a) (hopfLinkGenerator b c) ↔
-      (D 0 + D 1 - D 4 - D 5 = (if c = 1 then 1 else 0) - (if a = 1 then 1 else 0) ∧
-        D 4 + D 5 - D 1 - D 2 = (if c = 2 then 1 else 0) - (if a = 2 then 1 else 0) ∧
-        D 2 + D 3 - D 4 - D 5 = (if c = 3 then 1 else 0) - (if a = 3 then 1 else 0)) ∧
-      (0 ≤ D 0 ∧ 0 ≤ D 1 ∧ 0 ≤ D 2 ∧ 0 ≤ D 3 ∧ 0 ≤ D 4 ∧ 0 ≤ D 5) ∧
-      2 * (D 0 + D 1 + D 2 + D 3) +
-          (![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] a + D 4 + D 5) +
-          (![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] c + D 4 + D 5) = 4 := by
-  have hμ : (hopfLink b).maslovIndex 1 (hopfLinkGenerator b a) (hopfLinkGenerator b c) D = 1 ↔
-      2 * (D 0 + D 1 + D 2 + D 3) +
-          (![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] a + D 4 + D 5) +
-          (![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] c + D 4 + D 5) = 4 := by
-    rw [← mul_right_inj' (four_ne_zero (α := ℚ)), four_mul_maslovIndex_hopfLink, mul_one]
-    norm_cast
-  rw [mem_minusDomains_iff, isDomainBetween_hopfLink_iff, hμ, Pi.le_def]
-  simp only [Fin.forall_fin_succ, Pi.zero_apply, IsEmpty.forall_iff, and_true, Fin.reduceSucc]
+      (D 1 + D 2 - (D 4 + D 5) = (if c = 0 then 1 else 0) - (if a = 0 then 1 else 0) ∧
+        D 4 + D 5 - (D 0 + D 1) = (if c = 1 then 1 else 0) - (if a = 1 then 1 else 0) ∧
+          D 0 + D 3 - (D 4 + D 5) = (if c = 2 then 1 else 0) - (if a = 2 then 1 else 0)) ∧
+        (0 ≤ D 0 ∧ 0 ≤ D 1 ∧ 0 ≤ D 2 ∧ 0 ≤ D 3 ∧ 0 ≤ D 4 ∧ 0 ≤ D 5) ∧
+          2 * (D 0 + D 1 + D 2 + D 3) + 2 * (D 4 + D 5) +
+            ![D 1 + D 2, D 0 + D 1, D 0 + D 3, D 2 + D 3] a +
+            ![D 1 + D 2, D 0 + D 1, D 0 + D 3, D 2 + D 3] c = 4 := by
+  rw [mem_minusDomains_iff, isDomainBetween_hopfLink_iff, maslovIndex_hopfLink,
+    div_eq_one_iff_eq (by norm_num), Pi.le_def]
+  simp only [Fin.forall_fin_succ, IsEmpty.forall_iff, and_true, Pi.zero_apply]
+  norm_cast
 
-/-- The bigon `B₀` is the only nonnegative domain of Maslov index one from `x₀` to `x₁`. -/
-@[simp]
-theorem minusDomains_hopfLink_zero_one :
-    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 0) (hopfLinkGenerator b 1) =
-      {Pi.single 0 1} := by
-  ext D
-  rw [mem_minusDomains_hopfLink_iff]
-  simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
-  omega
+/-- Two generators of the same parity are not joined by a domain counted by the minus
+differential: no domain between them has Maslov index one. -/
+theorem minusDomains_hopfLink_eq_empty_of_even {a c : Fin 4} (h : Even ((a : ℕ) + c)) :
+    (hopfLink b).minusDomains 1 (hopfLinkGenerator b a) (hopfLinkGenerator b c) = ∅ := by
+  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
+  obtain ⟨⟨h0, h1, h2⟩, -, hμ⟩ := (mem_minusDomains_hopfLink_iff a c D).mp hD
+  fin_cases a <;> fin_cases c <;> simp [Nat.even_iff] at h h0 h1 h2 hμ <;> omega
 
-/-- The bigon `B₃` is the only nonnegative domain of Maslov index one from `x₀` to `x₃`. -/
-@[simp]
-theorem minusDomains_hopfLink_zero_three :
-    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 0) (hopfLinkGenerator b 3) =
-      {Pi.single 3 1} := by
-  ext D
-  rw [mem_minusDomains_hopfLink_iff]
-  simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
-  omega
-
-/-- The bigon `B₁` is the only nonnegative domain of Maslov index one from `x₂` to `x₁`. -/
-@[simp]
-theorem minusDomains_hopfLink_two_one :
-    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 2) (hopfLinkGenerator b 1) =
-      {Pi.single 1 1} := by
-  ext D
-  rw [mem_minusDomains_hopfLink_iff]
-  simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
-  omega
-
-/-- The bigon `B₂` is the only nonnegative domain of Maslov index one from `x₂` to `x₃`. -/
-@[simp]
-theorem minusDomains_hopfLink_two_three :
-    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 2) (hopfLinkGenerator b 3) =
-      {Pi.single 2 1} := by
-  ext D
-  rw [mem_minusDomains_hopfLink_iff]
-  simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
-  omega
-
-/-- The two nonnegative domains of Maslov index one from `x₁` to `x₀` are the domains `B₂ + M`
-and `B₂ + O`, which differ by the periodic domain `M - O`. -/
-@[simp]
-theorem minusDomains_hopfLink_one_zero :
-    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 1) (hopfLinkGenerator b 0) =
-      {Pi.single 2 1 + Pi.single 4 1, Pi.single 2 1 + Pi.single 5 1} := by
-  ext D
-  rw [mem_minusDomains_hopfLink_iff]
-  simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
-  omega
-
-/-- The two nonnegative domains of Maslov index one from `x₁` to `x₂` are `B₃ + M` and
-`B₃ + O`. -/
+/-- The bigon `B₀` is the only domain from `x₁` to `x₂` counted by the minus differential. -/
 @[simp]
 theorem minusDomains_hopfLink_one_two :
     (hopfLink b).minusDomains 1 (hopfLinkGenerator b 1) (hopfLinkGenerator b 2) =
-      {Pi.single 3 1 + Pi.single 4 1, Pi.single 3 1 + Pi.single 5 1} := by
+      {Pi.single 0 1} := by
   ext D
-  rw [mem_minusDomains_hopfLink_iff]
-  simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
+  rw [mem_minusDomains_hopfLink_iff, Set.mem_singleton_iff, funext_iff]
+  simp [Fin.forall_fin_succ, Pi.single_apply]
   omega
 
-/-- The two nonnegative domains of Maslov index one from `x₃` to `x₀` are `B₁ + M` and
-`B₁ + O`. -/
+/-- The bigon `B₁` is the only domain from `x₁` to `x₀` counted by the minus differential. -/
+@[simp]
+theorem minusDomains_hopfLink_one_zero :
+    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 1) (hopfLinkGenerator b 0) =
+      {Pi.single 1 1} := by
+  ext D
+  rw [mem_minusDomains_hopfLink_iff, Set.mem_singleton_iff, funext_iff]
+  simp [Fin.forall_fin_succ, Pi.single_apply]
+  omega
+
+/-- The bigon `B₂` is the only domain from `x₃` to `x₀` counted by the minus differential. -/
 @[simp]
 theorem minusDomains_hopfLink_three_zero :
     (hopfLink b).minusDomains 1 (hopfLinkGenerator b 3) (hopfLinkGenerator b 0) =
-      {Pi.single 1 1 + Pi.single 4 1, Pi.single 1 1 + Pi.single 5 1} := by
+      {Pi.single 2 1} := by
   ext D
-  rw [mem_minusDomains_hopfLink_iff]
-  simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
+  rw [mem_minusDomains_hopfLink_iff, Set.mem_singleton_iff, funext_iff]
+  simp [Fin.forall_fin_succ, Pi.single_apply]
   omega
 
-/-- The two nonnegative domains of Maslov index one from `x₃` to `x₂` are `B₀ + M` and
-`B₀ + O`. -/
+/-- The bigon `B₃` is the only domain from `x₃` to `x₂` counted by the minus differential. -/
 @[simp]
 theorem minusDomains_hopfLink_three_two :
     (hopfLink b).minusDomains 1 (hopfLinkGenerator b 3) (hopfLinkGenerator b 2) =
-      {Pi.single 0 1 + Pi.single 4 1, Pi.single 0 1 + Pi.single 5 1} := by
+      {Pi.single 3 1} := by
   ext D
-  rw [mem_minusDomains_hopfLink_iff]
-  simp [funext_iff, Fin.forall_fin_succ, Pi.single_apply]
+  rw [mem_minusDomains_hopfLink_iff, Set.mem_singleton_iff, funext_iff]
+  simp [Fin.forall_fin_succ, Pi.single_apply]
   omega
 
-/-- No nonnegative domain of Maslov index one joins `x_a` to `x_c` when `c` is `a` or `a + 2`:
-the Maslov index of a domain between them is even. -/
-theorem minusDomains_hopfLink_eq_empty {a c : Fin 4} (h : c = a ∨ c = a + 2) :
-    (hopfLink b).minusDomains 1 (hopfLinkGenerator b a) (hopfLinkGenerator b c) = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
-  rw [mem_minusDomains_hopfLink_iff] at hD
-  fin_cases a <;> fin_cases c <;> simp at h hD ⊢ <;> omega
+/-- From `x₂` back to `x₁` the minus differential counts two domains, the complements
+`B₂ + R_in` and `B₂ + R_out` of the bigon `B₀` in the disk inside `α` and in the disk bounded by `β`
+that contains it. -/
+@[simp]
+theorem minusDomains_hopfLink_two_one :
+    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 2) (hopfLinkGenerator b 1) =
+      {Pi.single 2 1 + Pi.single 4 1, Pi.single 2 1 + Pi.single 5 1} := by
+  ext D
+  rw [mem_minusDomains_hopfLink_iff, Set.mem_insert_iff, Set.mem_singleton_iff, funext_iff,
+    funext_iff]
+  simp [Fin.forall_fin_succ, Pi.single_apply]
+  omega
 
-/-- Summing over the two domains `B + M` and `B + O` with the same bigon `B`. -/
-private theorem finsum_mem_pair_hopfLink {M : Type*} [AddCommMonoid M] (f : (Fin 6 → ℤ) → M)
-    (r : Fin 6) :
-    ∑ᶠ D ∈ ({Pi.single r 1 + Pi.single 4 1, Pi.single r 1 + Pi.single 5 1} : Set (Fin 6 → ℤ)),
-        f D = f (Pi.single r 1 + Pi.single 4 1) + f (Pi.single r 1 + Pi.single 5 1) :=
-  finsum_mem_pair fun h => by simpa [Pi.single_apply] using congrFun h 4
+/-- From `x₀` back to `x₁` the minus differential counts two domains, the complements
+`B₃ + R_in` and `B₃ + R_out` of the bigon `B₁` in the two disks bounded by `β` and by `α` that
+contain it. -/
+@[simp]
+theorem minusDomains_hopfLink_zero_one :
+    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 0) (hopfLinkGenerator b 1) =
+      {Pi.single 3 1 + Pi.single 4 1, Pi.single 3 1 + Pi.single 5 1} := by
+  ext D
+  rw [mem_minusDomains_hopfLink_iff, Set.mem_insert_iff, Set.mem_singleton_iff, funext_iff,
+    funext_iff]
+  simp [Fin.forall_fin_succ, Pi.single_apply]
+  omega
 
-/-! ### The full complex of the link -/
+/-- From `x₀` back to `x₃` the minus differential counts two domains, the complements
+`B₀ + R_in` and `B₀ + R_out` of the bigon `B₂` in the two disks bounded by `α` and by `β` that
+contain it. -/
+@[simp]
+theorem minusDomains_hopfLink_zero_three :
+    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 0) (hopfLinkGenerator b 3) =
+      {Pi.single 0 1 + Pi.single 4 1, Pi.single 0 1 + Pi.single 5 1} := by
+  ext D
+  rw [mem_minusDomains_hopfLink_iff, Set.mem_insert_iff, Set.mem_singleton_iff, funext_iff,
+    funext_iff]
+  simp [Fin.forall_fin_succ, Pi.single_apply]
+  omega
 
-/-- The placement of the four basepoints of the Hopf link: the basepoint `t` lies in the bigon
-`B_t`. The first component carries `w₁ = 0` and `z₁ = 2`, the second one `w₂ = 3` and
-`z₂ = 1`. -/
-def hopfLinkBasepoint : Fin 4 → Fin 6 :=
-  ![0, 1, 2, 3]
+/-- From `x₂` back to `x₃` the minus differential counts two domains, the complements
+`B₁ + R_in` and `B₁ + R_out` of the bigon `B₃` in the two disks bounded by `β` and by `α` that
+contain it. -/
+@[simp]
+theorem minusDomains_hopfLink_two_three :
+    (hopfLink b).minusDomains 1 (hopfLinkGenerator b 2) (hopfLinkGenerator b 3) =
+      {Pi.single 1 1 + Pi.single 4 1, Pi.single 1 1 + Pi.single 5 1} := by
+  ext D
+  rw [mem_minusDomains_hopfLink_iff, Set.mem_insert_iff, Set.mem_singleton_iff, funext_iff,
+    funext_iff]
+  simp [Fin.forall_fin_succ, Pi.single_apply]
+  omega
+
+/-! ### The link diagram: periodic domains and the Alexander multigrading -/
+
+/-- **The periodic domains of the Hopf link diagram** are the multiples of `R_out - R_in`: once
+the four basepoints `w₁`, `w₂`, `z₁`, `z₂` are placed in the four bigons, only the two rectangles
+carry a domain whose boundary is a combination of whole curves. -/
+theorem periodicDomains_hopfLink :
+    (hopfLink ![0, 1, 2, 3]).periodicDomains =
+      AddSubgroup.zmultiples (Pi.single 5 1 - Pi.single 4 1) := by
+  ext P
+  rw [AddSubgroup.mem_zmultiples_iff, mem_periodicDomains_iff,
+    ← isDomainBetween_self_iff_arcBoundary_eq_zero (x := hopfLinkGenerator _ 0),
+    isDomainBetween_hopfLink_iff]
+  simp only [funext_iff, Fin.forall_fin_succ, IsEmpty.forall_iff, hopfLink_basepoint]
+  constructor <;> intro h <;> simp at h ⊢ <;> omega
+
+/-- **The Hopf link diagram is weakly admissible**: its periodic domains `k (R_out - R_in)` have
+coefficients of both signs unless they vanish. -/
+theorem weaklyAdmissible_hopfLink : (hopfLink ![0, 1, 2, 3]).WeaklyAdmissible := by
+  rw [weaklyAdmissible_iff, periodicDomains_hopfLink]
+  rintro P ⟨k, rfl⟩ hP
+  have h4 := hP 4
+  have h5 := hP 5
+  simp at h4 h5
+  simp [show k = 0 by omega]
+
+/-- The Alexander multigrading of the generators of the Hopf link diagram, for the components
+`0` (with `w₁` and `z₁`) and `1` (with `w₂` and `z₂`): the generators `x₀`, `x₁`, `x₂`, `x₃` have
+the multigradings `(0, 1)`, `(0, 0)`, `(1, 0)` and `(1, 1)`. These are the symmetric gradings
+`(±1/2, ±1/2)` of the Hopf link shifted by `(1/2, 1/2)`, which makes them integers. -/
+def hopfLinkAlexanderGrading (q : Fin 2) (x : (hopfLink ![0, 1, 2, 3]).Generator) : ℤ :=
+  ![![0, 0, 1, 1], ![1, 0, 0, 1]] q ((hopfLink ![0, 1, 2, 3]).point x 0)
 
 @[simp]
-theorem hopfLinkBasepoint_apply (t : Fin 4) : hopfLinkBasepoint t = ![0, 1, 2, 3] t :=
-  (rfl)
+theorem hopfLinkAlexanderGrading_hopfLinkGenerator (q : Fin 2) (a : Fin 4) :
+    hopfLinkAlexanderGrading q (hopfLinkGenerator _ a) = ![![0, 0, 1, 1], ![1, 0, 0, 1]] q a := by
+  simp [hopfLinkAlexanderGrading]
+
+/-- **The Alexander multigrading of the Hopf link diagram.** For every domain `D` from `x` to `y`
+and each component `q`, `A_q(x) - A_q(y) = n_{z_q}(D) - n_{w_q}(D)`. This is the hypothesis on the
+multigrading under which the generalized Floer complexes `A⁻(H, s)` are defined. -/
+theorem hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading
+    {x y : (hopfLink ![0, 1, 2, 3]).Generator} {D : Fin 6 → ℤ}
+    (hD : (hopfLink ![0, 1, 2, 3]).IsDomainBetween x y D) (q : Fin 2) :
+    hopfLinkAlexanderGrading q x - hopfLinkAlexanderGrading q y =
+      (hopfLink ![0, 1, 2, 3]).componentAlexanderMultiplicity ![{0}, {1}] ![{2}, {3}] D q := by
+  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective x
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+  rw [hopfLinkGeneratorEquiv_apply, hopfLinkGeneratorEquiv_apply] at hD ⊢
+  obtain ⟨h0, h1, h2⟩ := (isDomainBetween_hopfLink_iff a c D).mp hD
+  fin_cases q <;> fin_cases a <;> fin_cases c <;> simp at h0 h1 h2 ⊢ <;> omega
+
+/-- The periodic values of the Alexander multigrading of the Hopf link diagram vanish, so its
+relative Alexander multigrading is a vector of integers. -/
+@[simp]
+theorem periodicComponentAlexanderValues_hopfLink :
+    (hopfLink ![0, 1, 2, 3]).periodicComponentAlexanderValues ![{0}, {1}] ![{2}, {3}] = ⊥ := by
+  refine periodicComponentAlexanderValues_eq_bot_iff.mpr fun E hα hβ => funext fun q => ?_
+  have hE := (isDomainBetween_self_iff_arcBoundary_eq_zero
+    (x := hopfLinkGenerator ![0, 1, 2, 3] 0)).mpr ⟨hα, hβ⟩
+  rw [← hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading hE,
+    sub_self, Pi.zero_apply]
+
+/-- The relative Alexander multigrading of the Hopf link diagram is the difference of the
+multigradings `hopfLinkAlexanderGrading`. -/
+theorem relativeComponentAlexanderGrading_hopfLink (x y : (hopfLink ![0, 1, 2, 3]).Generator) :
+    (hopfLink ![0, 1, 2, 3]).relativeComponentAlexanderGrading ![{0}, {1}] ![{2}, {3}] x y =
+      fun q => hopfLinkAlexanderGrading q x - hopfLinkAlexanderGrading q y := by
+  obtain ⟨D, hD⟩ := exists_isDomainBetween_hopfLink x y
+  rw [hD.relativeComponentAlexanderGrading_eq periodicComponentAlexanderValues_hopfLink]
+  exact funext fun q => (hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading hD q).symm
+
+/-- The Maslov grading of the generators `x₀`, `x₁`, `x₂`, `x₃` of the Hopf link diagram, relative
+to the `w`'s: `-1`, `-2`, `-1` and `0`. -/
+def hopfLinkMaslovGrading (x : (hopfLink ![0, 1, 2, 3]).Generator) : ℤ :=
+  ![-1, -2, -1, 0] ((hopfLink ![0, 1, 2, 3]).point x 0)
+
+@[simp]
+theorem hopfLinkMaslovGrading_hopfLinkGenerator (a : Fin 4) :
+    hopfLinkMaslovGrading (hopfLinkGenerator _ a) = ![-1, -2, -1, 0] a := by
+  simp [hopfLinkMaslovGrading]
+
+/-- **The Maslov grading of the Hopf link diagram.** For every domain `D` from `x` to `y`,
+`M(x) - M(y) = μ(D) - 2 (n_{w₁}(D) + n_{w₂}(D))`, where the regions are disks. -/
+theorem hopfLinkMaslovGrading_sub_hopfLinkMaslovGrading
+    {x y : (hopfLink ![0, 1, 2, 3]).Generator} {D : Fin 6 → ℤ}
+    (hD : (hopfLink ![0, 1, 2, 3]).IsDomainBetween x y D) :
+    (hopfLinkMaslovGrading x - hopfLinkMaslovGrading y : ℚ) =
+      (hopfLink ![0, 1, 2, 3]).maslovIndex 1 x y D - 2 * (D 0 + D 1) := by
+  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective x
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+  rw [hopfLinkGeneratorEquiv_apply, hopfLinkGeneratorEquiv_apply] at hD ⊢
+  obtain ⟨h0, h1, h2⟩ := (isDomainBetween_hopfLink_iff a c D).mp hD
+  rw [maslovIndex_hopfLink]
+  qify at h0 h1 h2
+  fin_cases a <;> fin_cases c <;> simp at h0 h1 h2 ⊢ <;> linarith
+
+/-! ### The full link Floer complex -/
+
+section Full
 
 open MvPolynomial
 
-/-- **The full coefficients of the Hopf link diagram.** In the polynomial ring with one variable
-`X_t` for each basepoint `t`, the full differential sends `x₀` to `X₀ x₁ + X₃ x₃` and `x₂` to
-`X₁ x₁ + X₂ x₃`, and vanishes on `x₁` and `x₃`: the two domains of Maslov index one from `x₁` to
-`x₀`, and from `x₃` to `x₂`, have the same multiplicities at the basepoints and cancel modulo
-two, and likewise from `x₁` to `x₂` and from `x₃` to `x₀`. -/
+/-- The domains `B + R_in` and `B + R_out` are distinct. -/
+private theorem single_add_single_four_ne (r : Fin 6) :
+    (Pi.single r 1 + Pi.single 4 1 : Fin 6 → ℤ) ≠ Pi.single r 1 + Pi.single 5 1 :=
+  fun he => by simpa [Pi.single_apply] using congrFun he 4
+
+/-- The domains `B + R_in` and `B + R_out` have the same multiplicities at the four basepoints of
+the link diagram, which lie in the bigons. -/
+private theorem single_add_single_four_basepoint_hopfLink (r : Fin 6) (t : Fin 4) :
+    (Pi.single r 1 + Pi.single 4 1 : Fin 6 → ℤ) ((hopfLink ![0, 1, 2, 3]).basepoint t) =
+      (Pi.single r 1 + Pi.single 5 1 : Fin 6 → ℤ) ((hopfLink ![0, 1, 2, 3]).basepoint t) := by
+  fin_cases t <;> simp [Pi.single_apply]
+
+/-- When the minus differential counts the two domains `B + R_in` and `B + R_out` from `x_a` to
+`x_c`, for a region `B`, the full coefficient vanishes: the two domains have the same
+multiplicities at the basepoints, so their monomials cancel modulo two. -/
+private theorem fullCoefficient_hopfLink_eq_zero_of_pair {a c : Fin 4} (r : Fin 6)
+    (h : (hopfLink ![0, 1, 2, 3]).minusDomains 1 (hopfLinkGenerator _ a)
+      (hopfLinkGenerator _ c) = {Pi.single r 1 + Pi.single 4 1, Pi.single r 1 + Pi.single 5 1}) :
+    (hopfLink ![0, 1, 2, 3]).fullCoefficient 1 (hopfLinkGenerator _ a) (hopfLinkGenerator _ c) =
+      0 := by
+  rw [fullCoefficient_def, h, finsum_mem_pair (single_add_single_four_ne r)]
+  simp only [single_add_single_four_basepoint_hopfLink, CharTwo.add_self_eq_zero]
+
+/-- **The full link Floer differential of the Hopf link diagram**, with one variable for each
+basepoint `w₁`, `w₂`, `z₁`, `z₂` (`0`, `1`, `2`, `3`): the coefficient from `x_a` to `x_c` is the
+entry `(a, c)` of this matrix. The four bigons give the four nonzero entries
+`x₁ ↦ X_{w₂} x₀ + X_{w₁} x₂` and `x₃ ↦ X_{z₁} x₀ + X_{z₂} x₂`. The two domains counted in each
+opposite direction carry the same monomial and cancel modulo two. -/
 theorem fullCoefficient_hopfLink (a c : Fin 4) :
-    (hopfLink hopfLinkBasepoint).fullCoefficient 1 (hopfLinkGenerator _ a)
-        (hopfLinkGenerator _ c) =
-      ![![0, X 0, 0, X 3], ![0, 0, 0, 0], ![0, X 1, 0, X 2], ![0, 0, 0, 0]] a c := by
-  fin_cases a <;> fin_cases c <;>
-    simp [-Set.mem_insert_iff, -Set.mem_singleton_iff, fullCoefficient_def,
-      minusDomains_hopfLink_eq_empty, finsum_mem_pair_hopfLink, finsum_mem_singleton,
-      Fin.prod_univ_four, CharTwo.add_self_eq_zero]
+    (hopfLink ![0, 1, 2, 3]).fullCoefficient 1 (hopfLinkGenerator _ a) (hopfLinkGenerator _ c) =
+      ![![0, 0, 0, 0], ![X 1, 0, X 0, 0], ![0, 0, 0, 0], ![X 2, 0, X 3, 0]] a c := by
+  have heven {a c : Fin 4} (h : Even ((a : ℕ) + c)) :
+      (hopfLink ![0, 1, 2, 3]).fullCoefficient 1 (hopfLinkGenerator _ a)
+        (hopfLinkGenerator _ c) = 0 :=
+    fullCoefficient_eq_zero_of_minusDomains_eq_empty (minusDomains_hopfLink_eq_empty_of_even h)
+  fin_cases a <;> fin_cases c
+  -- the entries `(a, c)` in lexicographic order: generators of the same parity, pairs of domains
+  -- cancelling modulo two, and the four bigons
+  · exact heven (by decide)
+  · exact fullCoefficient_hopfLink_eq_zero_of_pair 3 minusDomains_hopfLink_zero_one
+  · exact heven (by decide)
+  · exact fullCoefficient_hopfLink_eq_zero_of_pair 0 minusDomains_hopfLink_zero_three
+  · simp [fullCoefficient_def, Fin.prod_univ_four]
+  · exact heven (by decide)
+  · simp [fullCoefficient_def, Fin.prod_univ_four]
+  · exact heven (by decide)
+  · exact heven (by decide)
+  · exact fullCoefficient_hopfLink_eq_zero_of_pair 2 minusDomains_hopfLink_two_one
+  · exact heven (by decide)
+  · exact fullCoefficient_hopfLink_eq_zero_of_pair 1 minusDomains_hopfLink_two_three
+  · simp [fullCoefficient_def, Fin.prod_univ_four]
+  · exact heven (by decide)
+  · simp [fullCoefficient_def, Fin.prod_univ_four]
+  · exact heven (by decide)
 
-/-- **The full differential of the Hopf link diagram squares to zero.** Every differential lands
-in the span of `x₁` and `x₃`, on which it vanishes. -/
+/-- The full differential of the Hopf link diagram on the generator `x₁`:
+`∂ x₁ = X_{w₂} x₀ + X_{w₁} x₂`. -/
+theorem fullDifferential_hopfLink_single_one (p : MvPolynomial (Fin 4) (ZMod 2)) :
+    (hopfLink ![0, 1, 2, 3]).fullDifferential 1 (Finsupp.single (hopfLinkGenerator _ 1) p) =
+      Finsupp.single (hopfLinkGenerator _ 0) (p * X 1) +
+        Finsupp.single (hopfLinkGenerator _ 2) (p * X 0) := by
+  ext y
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+  rw [hopfLinkGeneratorEquiv_apply, fullDifferential_single_apply, fullCoefficient_hopfLink]
+  fin_cases c <;> simp
+
+/-- The full differential of the Hopf link diagram on the generator `x₃`:
+`∂ x₃ = X_{z₁} x₀ + X_{z₂} x₂`. -/
+theorem fullDifferential_hopfLink_single_three (p : MvPolynomial (Fin 4) (ZMod 2)) :
+    (hopfLink ![0, 1, 2, 3]).fullDifferential 1 (Finsupp.single (hopfLinkGenerator _ 3) p) =
+      Finsupp.single (hopfLinkGenerator _ 0) (p * X 2) +
+        Finsupp.single (hopfLinkGenerator _ 2) (p * X 3) := by
+  ext y
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+  rw [hopfLinkGeneratorEquiv_apply, fullDifferential_single_apply, fullCoefficient_hopfLink]
+  fin_cases c <;> simp
+
+/-- The full differential of the Hopf link diagram vanishes on the generators `x₀` and `x₂`. -/
+theorem fullDifferential_hopfLink_single_of_even {a : Fin 4} (ha : Even (a : ℕ))
+    (p : MvPolynomial (Fin 4) (ZMod 2)) :
+    (hopfLink ![0, 1, 2, 3]).fullDifferential 1 (Finsupp.single (hopfLinkGenerator _ a) p) =
+      0 := by
+  ext y
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+  rw [hopfLinkGeneratorEquiv_apply, fullDifferential_single_apply, fullCoefficient_hopfLink]
+  fin_cases a <;> fin_cases c <;> simp [Nat.even_iff] at ha ⊢
+
+/-- **The full differential of the Hopf link diagram squares to zero**: it maps `x₁` and `x₃`
+into the span of `x₀` and `x₂`, on which it vanishes. -/
 theorem fullDifferential_hopfLink_comp_self_eq_zero :
-    (hopfLink hopfLinkBasepoint).fullDifferential 1 ∘ₗ
-        (hopfLink hopfLinkBasepoint).fullDifferential 1 = 0 := by
-  refine Finsupp.lhom_ext fun x r => Finsupp.ext fun y => ?_
-  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective x
-  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective y
-  rw [LinearMap.comp_apply, fullDifferential_apply, Finsupp.sum_fintype _ _ (by simp),
-    ← (hopfLinkGeneratorEquiv hopfLinkBasepoint).sum_comp, Fin.sum_univ_four]
-  fin_cases a <;> fin_cases c <;> simp [fullCoefficient_hopfLink]
+    (hopfLink ![0, 1, 2, 3]).fullDifferential 1 ∘ₗ (hopfLink ![0, 1, 2, 3]).fullDifferential 1 =
+      0 := by
+  refine Finsupp.lhom_ext fun x p => ?_
+  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective x
+  rw [hopfLinkGeneratorEquiv_apply, LinearMap.comp_apply, LinearMap.zero_apply]
+  obtain rfl | rfl | rfl | rfl : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 := by fin_cases a <;> simp
+  all_goals first
+    | rw [fullDifferential_hopfLink_single_of_even (by decide), map_zero]
+    | rw [fullDifferential_hopfLink_single_one, map_add,
+        fullDifferential_hopfLink_single_of_even (a := 0) (by decide),
+        fullDifferential_hopfLink_single_of_even (a := 2) (by decide), add_zero]
+    | rw [fullDifferential_hopfLink_single_three, map_add,
+        fullDifferential_hopfLink_single_of_even (a := 0) (by decide),
+        fullDifferential_hopfLink_single_of_even (a := 2) (by decide), add_zero]
 
-/-! ### Hat link Floer homology -/
+/-- The minus differential of the Hopf link diagram counts finitely many domains between any two
+generators. -/
+theorem finite_minusDomains_hopfLink (x y : (hopfLink b).Generator) :
+    ((hopfLink b).minusDomains 1 x y).Finite := by
+  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv b).surjective x
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv b).surjective y
+  fin_cases a <;> fin_cases c <;>
+    simp [minusDomains_hopfLink_eq_empty_of_even, Nat.even_iff, Set.finite_insert]
 
-/-- No nonnegative domain of Maslov index one between two generators avoids the four basepoints:
-each such domain contains one of the four bigons. -/
+/-- **The hat differential of the Hopf link diagram vanishes**: each domain counted by the minus
+differential meets one of the four basepoints. -/
 @[simp]
-theorem hatDomains_hopfLink (x y : (hopfLink hopfLinkBasepoint).Generator) :
-    (hopfLink hopfLinkBasepoint).hatDomains 1 x y = ∅ := by
-  refine Set.eq_empty_of_forall_notMem fun D hD => ?_
-  obtain ⟨hD, hz, hnn, hμ⟩ := mem_hatDomains_iff.mp hD
-  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective x
-  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective y
-  have hm := mem_minusDomains_iff.mpr ⟨hD, hnn, hμ⟩
+theorem hatDifferential_hopfLink : (hopfLink ![0, 1, 2, 3]).hatDifferential 1 = 0 := by
+  refine hatDifferential_eq_zero_iff.mpr fun x y => ?_
+  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective x
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
   rw [hopfLinkGeneratorEquiv_apply, hopfLinkGeneratorEquiv_apply,
-    mem_minusDomains_hopfLink_iff] at hm
-  have h0 := hz 0
-  have h1 := hz 1
-  have h2 := hz 2
-  have h3 := hz 3
-  simp only [hopfLink_basepoint, hopfLinkBasepoint_apply] at h0 h1 h2 h3
-  fin_cases a <;> fin_cases c <;> simp at h0 h1 h2 h3 hm <;> omega
+    ← constantCoeff_fullCoefficient (finite_minusDomains_hopfLink _ _), fullCoefficient_hopfLink]
+  fin_cases a <;> fin_cases c <;> simp
 
-/-- **The hat link Floer differential of the Hopf link diagram vanishes**, so `HFL̂` of this
-diagram has the four generators `x₀`, `x₁`, `x₂`, `x₃`, one in each Alexander bigrading. -/
-@[simp]
-theorem hatDifferential_hopfLink : (hopfLink hopfLinkBasepoint).hatDifferential 1 = 0 :=
-  hatDifferential_eq_zero_iff.mpr fun x y =>
-    hatCoefficient_eq_zero_of_hatDomains_eq_empty (hatDomains_hopfLink x y)
-
-/-- The hat link Floer differential of the Hopf link diagram squares to zero, since it
-vanishes. -/
+/-- The hat differential of the Hopf link diagram squares to zero, since it vanishes. -/
 theorem hatDifferential_hopfLink_comp_self_eq_zero :
-    (hopfLink hopfLinkBasepoint).hatDifferential 1 ∘ₗ
-        (hopfLink hopfLinkBasepoint).hatDifferential 1 = 0 := by
+    (hopfLink ![0, 1, 2, 3]).hatDifferential 1 ∘ₗ (hopfLink ![0, 1, 2, 3]).hatDifferential 1 =
+      0 := by
   rw [hatDifferential_hopfLink, LinearMap.zero_comp]
 
-/-- **`HFL̂` of the Hopf link diagram has rank four.** -/
-theorem finrank_homology_hatDifferential_hopfLink :
+/-- **The hat link Floer homology of the Hopf link diagram has rank four**, one generator in each
+of the four Alexander multigradings, as `HFL̂` of the Hopf link does. -/
+theorem finrank_hatHomology_hopfLink :
     Module.finrank (ZMod 2)
-      (((hopfLink hopfLinkBasepoint).hatDifferential 1).homology
-        hatDifferential_hopfLink_comp_self_eq_zero) = 4 := by
-  rw [(((hopfLink hopfLinkBasepoint).hatDifferential 1).homologyEquivOfEqZero _
+      ((hopfLink ![0, 1, 2, 3]).hatHomology 1 hatDifferential_hopfLink_comp_self_eq_zero) = 4 := by
+  rw [(((hopfLink ![0, 1, 2, 3]).hatDifferential 1).homologyEquivOfEqZero _
       hatDifferential_hopfLink).finrank_eq,
     Module.finrank_finsupp_self, Fintype.card_congr (hopfLinkGeneratorEquiv _).symm,
     Fintype.card_fin]
 
-/-! ### The Alexander multigrading and the generalized Floer complexes -/
+end Full
 
-/-- The `w`'s of the two components of the Hopf link: `w₁ = 0` and `w₂ = 3`. -/
-def hopfLinkWs : Fin 2 → Finset (Fin 4) :=
-  ![{0}, {3}]
+/-! ### The generalized Floer complexes `A⁻(H, s)` -/
 
-@[simp]
-theorem hopfLinkWs_apply (q : Fin 2) : hopfLinkWs q = ![{0}, {3}] q :=
-  (rfl)
+section LinkSurgery
 
-/-- The `z`'s of the two components of the Hopf link: `z₁ = 2` and `z₂ = 1`. -/
-def hopfLinkZs : Fin 2 → Finset (Fin 4) :=
-  ![{2}, {1}]
+open MvPolynomial
 
-@[simp]
-theorem hopfLinkZs_apply (q : Fin 2) : hopfLinkZs q = ![{2}, {1}] q :=
-  (rfl)
+/-- The exponent of `U_q` contributed by a bigon of `w_q` from a generator of Alexander grading `0`
+to one of Alexander grading `1` is `1` when `s_q ≥ 1` and `0` otherwise. -/
+private theorem X_pow_toNat_one_add_max_sub_max (q : Fin 2) (t : ℤ) :
+    (X q : MvPolynomial (Fin 2) (ZMod 2)) ^ (1 + max (-t) 0 - max (1 - t) 0).toNat =
+      if 1 ≤ t then X q else 1 := by
+  split_ifs with h
+  · rw [show (1 + max (-t) 0 - max (1 - t) 0).toNat = 1 by omega, pow_one]
+  · rw [show (1 + max (-t) 0 - max (1 - t) 0).toNat = 0 by omega, pow_zero]
 
-/-- The Alexander multigrading of the Hopf link diagram: the generators `x₀`, `x₁`, `x₂`, `x₃`
-have the Alexander gradings `(0, 0)`, `(1, 0)`, `(1, 1)` and `(0, 1)`. These are the symmetric
-gradings `(± 1/2, ± 1/2)` shifted by `1/2` to make them integers. -/
-def hopfLinkAlexanderGrading (q : Fin 2) (x : (hopfLink hopfLinkBasepoint).Generator) : ℤ :=
-  ![![0, 1, 1, 0], ![0, 0, 1, 1]] q ((hopfLink hopfLinkBasepoint).point x 0)
+/-- The exponent of `U_q` contributed by a bigon of `z_q` from a generator of Alexander grading `1`
+to one of Alexander grading `0` is `1` when `s_q ≤ 0` and `0` otherwise. -/
+private theorem X_pow_toNat_max_sub_max (q : Fin 2) (t : ℤ) :
+    (X q : MvPolynomial (Fin 2) (ZMod 2)) ^ (max (1 - t) 0 - max (-t) 0).toNat =
+      if t ≤ 0 then X q else 1 := by
+  split_ifs with h
+  · rw [show (max (1 - t) 0 - max (-t) 0).toNat = 1 by omega, pow_one]
+  · rw [show (max (1 - t) 0 - max (-t) 0).toNat = 0 by omega, pow_zero]
 
-@[simp]
-theorem hopfLinkAlexanderGrading_hopfLinkGenerator (q : Fin 2) (a : Fin 4) :
-    hopfLinkAlexanderGrading q (hopfLinkGenerator _ a) = ![![0, 1, 1, 0], ![0, 0, 1, 1]] q a := by
-  simp [hopfLinkAlexanderGrading]
+/-- When the minus differential counts the two domains `B + R_in` and `B + R_out` from `x_a` to
+`x_c`, the coefficient of `A⁻(H, s)` vanishes: the two domains have the same multiplicities at the
+basepoints, so their monomials cancel modulo two. -/
+private theorem linkSurgeryCoefficient_hopfLink_eq_zero_of_pair (s : Fin 2 → ℤ) {a c : Fin 4}
+    (r : Fin 6)
+    (h : (hopfLink ![0, 1, 2, 3]).minusDomains 1 (hopfLinkGenerator _ a)
+      (hopfLinkGenerator _ c) = {Pi.single r 1 + Pi.single 4 1, Pi.single r 1 + Pi.single 5 1}) :
+    (hopfLink ![0, 1, 2, 3]).linkSurgeryCoefficient 1 ![{0}, {1}] hopfLinkAlexanderGrading s
+      (hopfLinkGenerator _ a) (hopfLinkGenerator _ c) = 0 := by
+  rw [linkSurgeryCoefficient_def, h, finsum_mem_pair (single_add_single_four_ne r)]
+  simp only [single_add_single_four_basepoint_hopfLink, CharTwo.add_self_eq_zero]
 
-/-- **The Alexander multigrading of the Hopf link.** For every domain `D` from `x` to `y`, the
-difference of the Alexander gradings of `x` and `y` on the component `q` is
-`∑_{z ∈ zs q} n_z(D) - ∑_{w ∈ ws q} n_w(D)`. -/
-theorem hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading
-    {x y : (hopfLink hopfLinkBasepoint).Generator} {D : Fin 6 → ℤ}
-    (hD : (hopfLink hopfLinkBasepoint).IsDomainBetween x y D) (q : Fin 2) :
-    hopfLinkAlexanderGrading q x - hopfLinkAlexanderGrading q y =
-      (hopfLink hopfLinkBasepoint).componentAlexanderMultiplicity hopfLinkWs hopfLinkZs D q := by
-  obtain ⟨a, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective x
-  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective y
-  simp only [hopfLinkGeneratorEquiv_apply, hopfLinkAlexanderGrading_hopfLinkGenerator] at hD ⊢
-  rw [isDomainBetween_hopfLink_iff] at hD
-  fin_cases q <;> fin_cases a <;> fin_cases c <;>
-    simp [hopfLinkWs, hopfLinkZs] at hD ⊢ <;> omega
-
-/-- **The generalized Floer coefficients of the Hopf link.** The differential of `A⁻(H, s)` sends
-`x₀` to `U₁^{e₁} x₁ + U₂^{e₂} x₃` and `x₂` to `U₂^{1 - e₂} x₁ + U₁^{1 - e₁} x₃`, where `e_q` is
-`1` when `s_q ≥ 1` and `0` otherwise, and vanishes on `x₁` and `x₃`. -/
+/-- **The generalized Floer complexes `A⁻(H, s)` of the Hopf link diagram.** For the
+Alexander multigrading `hopfLinkAlexanderGrading` and `s = (s₀, s₁)`, the coefficient of the
+differential of `A⁻(H, s)` from `x_a` to `x_c` is the entry `(a, c)` of this matrix over
+`𝔽₂[U₀, U₁]`, `U_q = X q`: the bigons of `w₁` and `w₂` contribute `U_q` when `s_q ≥ 1` and `1`
+otherwise, and those of `z₁` and `z₂` contribute `U_q` when `s_q ≤ 0` and `1` otherwise. -/
 theorem linkSurgeryCoefficient_hopfLink (s : Fin 2 → ℤ) (a c : Fin 4) :
-    (hopfLink hopfLinkBasepoint).linkSurgeryCoefficient 1 hopfLinkWs hopfLinkAlexanderGrading s
+    (hopfLink ![0, 1, 2, 3]).linkSurgeryCoefficient 1 ![{0}, {1}] hopfLinkAlexanderGrading s
         (hopfLinkGenerator _ a) (hopfLinkGenerator _ c) =
-      ![![0, if 1 ≤ s 0 then X 0 else 1, 0, if 1 ≤ s 1 then X 1 else 1], ![0, 0, 0, 0],
-        ![0, if 1 ≤ s 1 then 1 else X 1, 0, if 1 ≤ s 0 then 1 else X 0], ![0, 0, 0, 0]] a c := by
-  -- The exponent of `U_q` along a bigon containing the `w`, respectively the `z`, of the
-  -- component `q`, between generators of Alexander gradings `0` and `1` on it.
-  have hw (t : ℤ) : (1 + max (-t) 0 - max (1 - t) 0).toNat = if 1 ≤ t then 1 else 0 := by
-    split_ifs <;> omega
-  have hz (t : ℤ) : (max (1 - t) 0 - max (-t) 0).toNat = if 1 ≤ t then 0 else 1 := by
-    split_ifs <;> omega
-  fin_cases a <;> fin_cases c <;>
-    simp [-Set.mem_insert_iff, -Set.mem_singleton_iff, linkSurgeryCoefficient_def,
-      minusDomains_hopfLink_eq_empty, finsum_mem_pair_hopfLink, finsum_mem_singleton,
-      Fin.prod_univ_two, hopfLinkWs, CharTwo.add_self_eq_zero, hw, hz, pow_ite]
+      ![![0, 0, 0, 0], ![if 1 ≤ s 1 then X 1 else 1, 0, if 1 ≤ s 0 then X 0 else 1, 0],
+        ![0, 0, 0, 0], ![if s 0 ≤ 0 then X 0 else 1, 0, if s 1 ≤ 0 then X 1 else 1, 0]] a c := by
+  have heven {a c : Fin 4} (h : Even ((a : ℕ) + c)) :
+      (hopfLink ![0, 1, 2, 3]).linkSurgeryCoefficient 1 ![{0}, {1}] hopfLinkAlexanderGrading s
+        (hopfLinkGenerator _ a) (hopfLinkGenerator _ c) = 0 := by
+    rw [linkSurgeryCoefficient_def, minusDomains_hopfLink_eq_empty_of_even h, finsum_mem_empty]
+  fin_cases a <;> fin_cases c
+  -- the entries `(a, c)` in lexicographic order: generators of the same parity, pairs of domains
+  -- cancelling modulo two, and the four bigons
+  · exact heven (by decide)
+  · exact linkSurgeryCoefficient_hopfLink_eq_zero_of_pair s 3 minusDomains_hopfLink_zero_one
+  · exact heven (by decide)
+  · exact linkSurgeryCoefficient_hopfLink_eq_zero_of_pair s 0 minusDomains_hopfLink_zero_three
+  · simp [linkSurgeryCoefficient_def, Fin.prod_univ_two, X_pow_toNat_one_add_max_sub_max]
+  · exact heven (by decide)
+  · simp [linkSurgeryCoefficient_def, Fin.prod_univ_two, X_pow_toNat_one_add_max_sub_max]
+  · exact heven (by decide)
+  · exact heven (by decide)
+  · exact linkSurgeryCoefficient_hopfLink_eq_zero_of_pair s 2 minusDomains_hopfLink_two_one
+  · exact heven (by decide)
+  · exact linkSurgeryCoefficient_hopfLink_eq_zero_of_pair s 1 minusDomains_hopfLink_two_three
+  · simp [linkSurgeryCoefficient_def, Fin.prod_univ_two, X_pow_toNat_max_sub_max]
+  · exact heven (by decide)
+  · simp [linkSurgeryCoefficient_def, Fin.prod_univ_two, X_pow_toNat_max_sub_max]
+  · exact heven (by decide)
 
-/-- **The generalized Floer complexes of the Hopf link are chain complexes**: for every `s`, the
-differential of `A⁻(H, s)` squares to zero. -/
+/-- The differential of `A⁻(H, s)` on the generator `x₁`:
+`∂_s x₁ = U₁^{[s₁ ≥ 1]} x₀ + U₀^{[s₀ ≥ 1]} x₂`, from the bigons of `w₂` and `w₁`. -/
+theorem linkSurgeryDifferential_hopfLink_single_one (s : Fin 2 → ℤ)
+    (p : MvPolynomial (Fin 2) (ZMod 2)) :
+    (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s
+        (Finsupp.single (hopfLinkGenerator _ 1) p) =
+      Finsupp.single (hopfLinkGenerator _ 0) (p * if 1 ≤ s 1 then X 1 else 1) +
+        Finsupp.single (hopfLinkGenerator _ 2) (p * if 1 ≤ s 0 then X 0 else 1) := by
+  ext y
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+  rw [hopfLinkGeneratorEquiv_apply, linkSurgeryDifferential_single_apply,
+    linkSurgeryCoefficient_hopfLink]
+  fin_cases c <;> simp
+
+/-- The differential of `A⁻(H, s)` on the generator `x₃`:
+`∂_s x₃ = U₀^{[s₀ ≤ 0]} x₀ + U₁^{[s₁ ≤ 0]} x₂`, from the bigons of `z₁` and `z₂`. -/
+theorem linkSurgeryDifferential_hopfLink_single_three (s : Fin 2 → ℤ)
+    (p : MvPolynomial (Fin 2) (ZMod 2)) :
+    (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s
+        (Finsupp.single (hopfLinkGenerator _ 3) p) =
+      Finsupp.single (hopfLinkGenerator _ 0) (p * if s 0 ≤ 0 then X 0 else 1) +
+        Finsupp.single (hopfLinkGenerator _ 2) (p * if s 1 ≤ 0 then X 1 else 1) := by
+  ext y
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+  rw [hopfLinkGeneratorEquiv_apply, linkSurgeryDifferential_single_apply,
+    linkSurgeryCoefficient_hopfLink]
+  fin_cases c <;> simp
+
+/-- The differential of `A⁻(H, s)` vanishes on the generators `x₀` and `x₂`. -/
+theorem linkSurgeryDifferential_hopfLink_single_of_even (s : Fin 2 → ℤ) {a : Fin 4}
+    (ha : Even (a : ℕ)) (p : MvPolynomial (Fin 2) (ZMod 2)) :
+    (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s
+        (Finsupp.single (hopfLinkGenerator _ a) p) = 0 := by
+  ext y
+  obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+  rw [hopfLinkGeneratorEquiv_apply, linkSurgeryDifferential_single_apply,
+    linkSurgeryCoefficient_hopfLink]
+  fin_cases a <;> fin_cases c <;> simp [Nat.even_iff] at ha ⊢
+
+/-- **The differential of `A⁻(H, s)` squares to zero** for every `s`, since the full differential
+of the Hopf link diagram does. -/
 theorem linkSurgeryDifferential_hopfLink_comp_self_eq_zero (s : Fin 2 → ℤ) :
-    (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs hopfLinkAlexanderGrading s ∘ₗ
-        (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
-          hopfLinkAlexanderGrading s = 0 :=
-  linkSurgeryDifferential_comp_self_eq_zero
-    (hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading (y := _))
+    (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s ∘ₗ
+        (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading
+          s =
+      0 :=
+  linkSurgeryDifferential_comp_self_eq_zero (zs := ![{2}, {3}])
+    hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading
     fullDifferential_hopfLink_comp_self_eq_zero
 
-/-- **The differential of `A⁻(H, s)` for the Hopf link.** The coefficients of `∂_s c` at `x₁`
-and `x₃` are `c₀ U₁^{e₁} + c₂ U₂^{1 - e₂}` and `c₀ U₂^{e₂} + c₂ U₁^{1 - e₁}`, where `c_a` is the
-coefficient of `x_a` in `c` and `e_q` is `1` when `s_q ≥ 1` and `0` otherwise; its coefficients
-at `x₀` and `x₂` vanish. -/
+/-- **The differential of `A⁻(H, s)` on a chain.** The coefficients of `∂_s c` at `x₀` and `x₂`
+are `c₁ U₁^{[s₁ ≥ 1]} + c₃ U₀^{[s₀ ≤ 0]}` and `c₁ U₀^{[s₀ ≥ 1]} + c₃ U₁^{[s₁ ≤ 0]}`, where `c_a`
+is the coefficient of `x_a` in `c`; its coefficients at `x₁` and `x₃` vanish. -/
 theorem linkSurgeryDifferential_hopfLink_apply (s : Fin 2 → ℤ)
-    (c : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) (e : Fin 4) :
-    (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs hopfLinkAlexanderGrading s
-        c (hopfLinkGenerator _ e) =
-      ![0, c (hopfLinkGenerator _ 0) * (if 1 ≤ s 0 then X 0 else 1) +
-          c (hopfLinkGenerator _ 2) * (if 1 ≤ s 1 then 1 else X 1), 0,
-        c (hopfLinkGenerator _ 0) * (if 1 ≤ s 1 then X 1 else 1) +
-          c (hopfLinkGenerator _ 2) * (if 1 ≤ s 0 then 1 else X 0)] e := by
+    (c : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) (e : Fin 4) :
+    (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s c
+        (hopfLinkGenerator _ e) =
+      ![c (hopfLinkGenerator _ 1) * (if 1 ≤ s 1 then X 1 else 1) +
+          c (hopfLinkGenerator _ 3) * (if s 0 ≤ 0 then X 0 else 1), 0,
+        c (hopfLinkGenerator _ 1) * (if 1 ≤ s 0 then X 0 else 1) +
+          c (hopfLinkGenerator _ 3) * (if s 1 ≤ 0 then X 1 else 1), 0] e := by
   rw [linkSurgeryDifferential_apply, Finsupp.sum_fintype _ _ (by simp),
-    ← (hopfLinkGeneratorEquiv hopfLinkBasepoint).sum_comp, Fin.sum_univ_four]
+    ← (hopfLinkGeneratorEquiv _).sum_comp, Fin.sum_univ_four]
   fin_cases e <;> simp [linkSurgeryCoefficient_hopfLink]
 
-/-- `U₁ - U₂` is not zero. -/
-private theorem X_zero_sub_X_one_ne_zero : (X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2)) ≠ 0 :=
-  sub_ne_zero.mpr ((X_injective (σ := Fin 2) (R := ZMod 2)).ne (by decide))
-
-/-- **The cycles of `A⁻(H, s)` for the Hopf link** are the chains supported on `x₁` and `x₃`.
-The two components of the differential on the span of `x₀` and `x₂` form a matrix of determinant
-`U₁ - U₂`, which is not a zero divisor. -/
+/-- **The cycles of `A⁻(H, s)`** are the chains supported on `x₀` and `x₂`. The two components of
+the differential on the span of `x₁` and `x₃` form a matrix of determinant `U₁ - U₀`, which is not
+a zero divisor. -/
 theorem mem_ker_linkSurgeryDifferential_hopfLink_iff (s : Fin 2 → ℤ)
-    {c : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)} :
-    c ∈ LinearMap.ker ((hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
+    {c : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)} :
+    c ∈ LinearMap.ker ((hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
         hopfLinkAlexanderGrading s) ↔
-      c (hopfLinkGenerator _ 0) = 0 ∧ c (hopfLinkGenerator _ 2) = 0 := by
+      c (hopfLinkGenerator _ 1) = 0 ∧ c (hopfLinkGenerator _ 3) = 0 := by
   rw [LinearMap.mem_ker]
   constructor
   · intro h
-    have h1 := congr($h (hopfLinkGenerator _ 1))
-    have h3 := congr($h (hopfLinkGenerator _ 3))
+    have h0 := congr($h (hopfLinkGenerator _ 0))
+    have h2 := congr($h (hopfLinkGenerator _ 2))
     simp only [linkSurgeryDifferential_hopfLink_apply, FunLike.coe_zero, Pi.zero_apply,
-      Matrix.cons_val] at h1 h3
-    -- The two components form the matrix `M` applied to `(c₀, c₂)`, and `det M = U₁ - U₂`.
-    have hv := Matrix.eq_zero_of_mulVec_eq_zero (v := ![c (hopfLinkGenerator _ 0),
-        c (hopfLinkGenerator _ 2)])
-      (M := !![if 1 ≤ s 0 then X 0 else 1, if 1 ≤ s 1 then 1 else X 1;
-        if 1 ≤ s 1 then X 1 else 1, if 1 ≤ s 0 then 1 else X 0]) (by
+      Matrix.cons_val] at h0 h2
+    -- The two components form the matrix `M` applied to `(c₁, c₃)`, and `det M = U₁ - U₀`.
+    have hv := Matrix.eq_zero_of_mulVec_eq_zero (v := ![c (hopfLinkGenerator _ 1),
+        c (hopfLinkGenerator _ 3)])
+      (M := !![if 1 ≤ s 1 then X 1 else 1, if s 0 ≤ 0 then X 0 else 1;
+        if 1 ≤ s 0 then X 0 else 1, if s 1 ≤ 0 then X 1 else 1]) (by
         rw [Matrix.det_fin_two_of]
-        convert X_zero_sub_X_one_ne_zero using 1
-        split_ifs <;> ring) (by
+        convert (prime_X_sub_X (R := ZMod 2) (by decide : (1 : Fin 2) ≠ 0)).ne_zero using 1
+        split_ifs <;> first | (exfalso; omega) | ring) (by
         funext i
         fin_cases i
-        · simpa [mul_comm] using h1
-        · simpa [mul_comm] using h3)
+        · simpa [mul_comm] using h0
+        · simpa [mul_comm] using h2)
     exact ⟨congr_fun hv 0, congr_fun hv 1⟩
-  · rintro ⟨h0, h2⟩
-    refine Finsupp.ext fun y => ?_
-    obtain ⟨e, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective y
-    rw [hopfLinkGeneratorEquiv_apply, linkSurgeryDifferential_hopfLink_apply, h0, h2]
+  · rintro ⟨h1, h3⟩
+    ext y
+    obtain ⟨e, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
+    rw [hopfLinkGeneratorEquiv_apply, linkSurgeryDifferential_hopfLink_apply, h1, h3]
     fin_cases e <;> simp
 
-/-- The weights `(u, v)` of the coefficients of `x₁` and `x₃` in the homology class of a cycle of
-`A⁻(H, s)`: `(U₁^{1 - e₁}, -U₂^{1 - e₂})` when `e₁ = 1` or `e₂ = 1`, and `(1, -1)` otherwise. -/
-private noncomputable def hopfLinkHomologyWeight (s : Fin 2 → ℤ) :
-    MvPolynomial (Fin 2) (ZMod 2) × MvPolynomial (Fin 2) (ZMod 2) :=
-  if 1 ≤ s 0 ∨ 1 ≤ s 1 then ((if 1 ≤ s 0 then 1 else X 0), -(if 1 ≤ s 1 then 1 else X 1))
-  else (1, -1)
-
-/-- The class in `𝔽₂[U₁, U₂] ⧸ (U₁ - U₂)` of a chain `c` of `A⁻(H, s)`: the class of
-`u c₁ + v c₃` for the weights `(u, v)` of `hopfLinkHomologyWeight s`. -/
+/-- The class in `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` of a chain `c` of `A⁻(H, s)`: the class of
+`u c₀ - v c₂`, where `(u, v)` is `(U₀, 1)` when `s₀ ≥ 1` and `s₁ ≤ 0`, `(1, U₁)` when `s₀ ≤ 0`
+and `s₁ ≥ 1`, and `(1, 1)` otherwise. -/
 private noncomputable def hopfLinkHomologyClass (s : Fin 2 → ℤ) :
-    ((hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) →ₗ[
+    ((hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) →ₗ[
       MvPolynomial (Fin 2) (ZMod 2)]
       MvPolynomial (Fin 2) (ZMod 2) ⧸ Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))} :=
   (Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}).mkQ ∘ₗ
-    ((hopfLinkHomologyWeight s).1 • FunLike.evalLinearMap (MvPolynomial (Fin 2) (ZMod 2))
-        ((hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
-        (hopfLinkGenerator _ 1) +
-      (hopfLinkHomologyWeight s).2 • FunLike.evalLinearMap (MvPolynomial (Fin 2) (ZMod 2))
-        ((hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
-        (hopfLinkGenerator _ 3))
+    ((if 1 ≤ s 0 ∧ s 1 ≤ 0 then X 0 else 1 : MvPolynomial (Fin 2) (ZMod 2)) •
+        FunLike.evalLinearMap (MvPolynomial (Fin 2) (ZMod 2))
+        ((hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+        (hopfLinkGenerator _ 0) -
+      (if s 0 ≤ 0 ∧ 1 ≤ s 1 then X 1 else 1 : MvPolynomial (Fin 2) (ZMod 2)) • FunLike.evalLinearMap
+        (MvPolynomial (Fin 2) (ZMod 2))
+        ((hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+        (hopfLinkGenerator _ 2))
 
 private theorem hopfLinkHomologyClass_apply (s : Fin 2 → ℤ)
-    (c : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) :
+    (c : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) :
     hopfLinkHomologyClass s c = Submodule.Quotient.mk
-      ((hopfLinkHomologyWeight s).1 * c (hopfLinkGenerator _ 1) +
-        (hopfLinkHomologyWeight s).2 * c (hopfLinkGenerator _ 3)) := by
-  simp [hopfLinkHomologyClass]
+      ((if 1 ≤ s 0 ∧ s 1 ≤ 0 then X 0 else 1) * c (hopfLinkGenerator _ 0) -
+        (if s 0 ≤ 0 ∧ 1 ≤ s 1 then X 1 else 1) * c (hopfLinkGenerator _ 2)) := by
+  simp only [hopfLinkHomologyClass, LinearMap.comp_apply, LinearMap.sub_apply,
+    LinearMap.smul_apply, FunLike.evalLinearMap_apply, smul_eq_mul, Submodule.mkQ_apply]
 
 /-- The class of a boundary is zero. -/
 private theorem hopfLinkHomologyClass_linkSurgeryDifferential (s : Fin 2 → ℤ)
-    (e : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) :
-    hopfLinkHomologyClass s ((hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
+    (e : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) :
+    hopfLinkHomologyClass s ((hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
       hopfLinkAlexanderGrading s e) = 0 := by
   rw [hopfLinkHomologyClass_apply, Submodule.Quotient.mk_eq_zero,
     linkSurgeryDifferential_hopfLink_apply, linkSurgeryDifferential_hopfLink_apply,
     Ideal.mem_span_singleton']
-  simp only [hopfLinkHomologyWeight, Matrix.cons_val]
-  by_cases h0 : 1 ≤ s 0 <;> by_cases h1 : 1 ≤ s 1 <;> simp only [h0, h1, ↓reduceIte, or_true,
-    true_or, or_self]
-  · exact ⟨e (hopfLinkGenerator _ 0), by ring⟩
-  · exact ⟨e (hopfLinkGenerator _ 0), by ring⟩
-  · exact ⟨e (hopfLinkGenerator _ 0), by ring⟩
-  · exact ⟨-e (hopfLinkGenerator _ 2), by ring⟩
+  simp only [Matrix.cons_val, show ∀ t : ℤ, t ≤ 0 ↔ ¬ 1 ≤ t by omega]
+  by_cases h0 : 1 ≤ s 0 <;> by_cases h1 : 1 ≤ s 1 <;>
+    simp only [h0, h1, ↓reduceIte, not_true_eq_false, not_false_eq_true, and_true, and_false]
+  · exact ⟨-e (hopfLinkGenerator _ 1), by ring⟩
+  · exact ⟨e (hopfLinkGenerator _ 3), by ring⟩
+  · exact ⟨e (hopfLinkGenerator _ 3), by ring⟩
+  · exact ⟨e (hopfLinkGenerator _ 3), by ring⟩
 
 /-- A cycle of class zero is a boundary. -/
 private theorem exists_linkSurgeryDifferential_hopfLink_eq (s : Fin 2 → ℤ)
-    {z : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)}
-    (hd : (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
+    {z : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2)}
+    (hd : (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
       hopfLinkAlexanderGrading s z = 0)
     (hz : hopfLinkHomologyClass s z = 0) :
-    ∃ e, (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
+    ∃ e, (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
       hopfLinkAlexanderGrading s e = z := by
-  obtain ⟨hz0, hz2⟩ := (mem_ker_linkSurgeryDifferential_hopfLink_iff s).mp hd
+  obtain ⟨hz1, hz3⟩ := (mem_ker_linkSurgeryDifferential_hopfLink_iff s).mp hd
   rw [hopfLinkHomologyClass_apply, Submodule.Quotient.mk_eq_zero,
     Ideal.mem_span_singleton'] at hz
   obtain ⟨k, hk⟩ := hz
-  -- A preimage `e₀ x₀ + e₂ x₂`, from the coefficients `e₀` and `e₂`.
-  suffices h : ∃ e₀ e₂ : MvPolynomial (Fin 2) (ZMod 2),
-      e₀ * (if 1 ≤ s 0 then X 0 else 1) + e₂ * (if 1 ≤ s 1 then 1 else X 1) =
-          z (hopfLinkGenerator _ 1) ∧
-        e₀ * (if 1 ≤ s 1 then X 1 else 1) + e₂ * (if 1 ≤ s 0 then 1 else X 0) =
-          z (hopfLinkGenerator _ 3) by
-    obtain ⟨e₀, e₂, h1, h3⟩ := h
-    refine ⟨Finsupp.single (hopfLinkGenerator _ 0) e₀ + Finsupp.single (hopfLinkGenerator _ 2) e₂,
+  -- A preimage `e₁ x₁ + e₃ x₃`, from the coefficients `e₁` and `e₃`.
+  suffices h : ∃ e₁ e₃ : MvPolynomial (Fin 2) (ZMod 2),
+      e₁ * (if 1 ≤ s 1 then X 1 else 1) + e₃ * (if s 0 ≤ 0 then X 0 else 1) =
+          z (hopfLinkGenerator _ 0) ∧
+        e₁ * (if 1 ≤ s 0 then X 0 else 1) + e₃ * (if s 1 ≤ 0 then X 1 else 1) =
+          z (hopfLinkGenerator _ 2) by
+    obtain ⟨e₁, e₃, h0, h2⟩ := h
+    refine ⟨Finsupp.single (hopfLinkGenerator _ 1) e₁ + Finsupp.single (hopfLinkGenerator _ 3) e₃,
       Finsupp.ext fun y => ?_⟩
-    obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv hopfLinkBasepoint).surjective y
+    obtain ⟨c, rfl⟩ := (hopfLinkGeneratorEquiv _).surjective y
     rw [hopfLinkGeneratorEquiv_apply, linkSurgeryDifferential_hopfLink_apply]
-    fin_cases c <;>
-      simp [hopfLinkGenerator_injective.eq_iff, hz0, hz2, ← h1, ← h3]
-  simp only [hopfLinkHomologyWeight] at hk
+    fin_cases c <;> simp [hz1, hz3, ← h0, ← h2]
+  simp only [show ∀ t : ℤ, t ≤ 0 ↔ ¬ 1 ≤ t by omega] at hk ⊢
   by_cases h0 : 1 ≤ s 0 <;> by_cases h1 : 1 ≤ s 1 <;>
-    simp only [h0, h1, ↓reduceIte, or_true, true_or, or_self] at hk ⊢
-  · exact ⟨k, z (hopfLinkGenerator _ 3) - X 1 * k, by linear_combination hk, by ring⟩
-  · exact ⟨k, z (hopfLinkGenerator _ 3) - k, by linear_combination hk, by ring⟩
-  · exact ⟨k, z (hopfLinkGenerator _ 1) - k, by ring, by linear_combination -hk⟩
-  · exact ⟨z (hopfLinkGenerator _ 1) + k * X 1, -k, by ring, by linear_combination -hk⟩
+    simp only [h0, h1, ↓reduceIte, not_true_eq_false, not_false_eq_true, and_true, and_false] at hk ⊢
+  · exact ⟨-k, z (hopfLinkGenerator _ 0) + k * X 1, by ring, by linear_combination -hk⟩
+  · exact ⟨z (hopfLinkGenerator _ 0) - k, k, by ring, by linear_combination -hk⟩
+  · exact ⟨z (hopfLinkGenerator _ 2) - k, k, by linear_combination hk, by ring⟩
+  · exact ⟨z (hopfLinkGenerator _ 0) - k * X 0, k, by ring, by linear_combination -hk⟩
 
-/-- Every class of `𝔽₂[U₁, U₂] ⧸ (U₁ - U₂)` is the class of a cycle supported on `x₁` or on
-`x₃`. -/
+/-- Every class of `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` is the class of a cycle supported on `x₀` or on
+`x₂`. -/
 private theorem exists_linkSurgeryDifferential_hopfLink_eq_zero_hopfLinkHomologyClass_eq
     (s : Fin 2 → ℤ) (r : MvPolynomial (Fin 2) (ZMod 2) ⧸
       Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}) :
-    ∃ z, (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
+    ∃ z, (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
       hopfLinkAlexanderGrading s z = 0 ∧ hopfLinkHomologyClass s z = r := by
   induction r using Submodule.Quotient.induction_on with
   | H r =>
-  -- The chains `r x₁` and `-r x₃` are cycles.
-  have hc (a : Fin 4) (ha : a = 1 ∨ a = 3) (r' : MvPolynomial (Fin 2) (ZMod 2)) :
-      (hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs hopfLinkAlexanderGrading s
-        (Finsupp.single (hopfLinkGenerator hopfLinkBasepoint a) r') = 0 := by
-    rw [← LinearMap.mem_ker, mem_ker_linkSurgeryDifferential_hopfLink_iff]
-    rcases ha with rfl | rfl <;> simp [hopfLinkGenerator_injective.eq_iff]
-  by_cases h : 1 ≤ s 0 ∨ ¬ 1 ≤ s 1
-  · refine ⟨_, hc 1 (Or.inl rfl) r, ?_⟩
-    rw [hopfLinkHomologyClass_apply, hopfLinkHomologyWeight]
-    rcases h with h | h <;> by_cases h0 : 1 ≤ s 0 <;>
-      simp [h, h0, hopfLinkGenerator_injective.eq_iff]
-  · refine ⟨_, hc 3 (Or.inr rfl) (-r), ?_⟩
-    rw [not_or, not_not] at h
-    rw [hopfLinkHomologyClass_apply, hopfLinkHomologyWeight]
-    simp [h.1, h.2, hopfLinkGenerator_injective.eq_iff]
+  by_cases h : 1 ≤ s 0 ∧ s 1 ≤ 0
+  · refine ⟨_, linkSurgeryDifferential_hopfLink_single_of_even s (a := 2) (by decide) (-r), ?_⟩
+    rw [hopfLinkHomologyClass_apply]
+    simp [h, show ¬ s 0 ≤ 0 by omega]
+  · refine ⟨_, linkSurgeryDifferential_hopfLink_single_of_even s (a := 0) (by decide) r, ?_⟩
+    rw [hopfLinkHomologyClass_apply]
+    simp [h]
 
 /-- **The homology of the generalized Floer complexes of the Hopf link.** For every `s`, the
-homology of `A⁻(H, s)` is `𝔽₂[U₁, U₂] ⧸ (U₁ - U₂)`, a single tower on which the two variables act
-alike. The cycles are the chains supported on `x₁` and `x₃`, and the class of `c₁ x₁ + c₃ x₃` is
-the class of `u c₁ + v c₃`, with `(u, v) = (U₁^{1 - e₁}, -U₂^{1 - e₂})` when `s₁ ≥ 1` or
-`s₂ ≥ 1`, and `(u, v) = (1, -1)` otherwise. -/
+homology of `A⁻(H, s)` is `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)`, a single tower on which the two variables act
+alike. The cycles are the chains supported on `x₀` and `x₂`, and the class of `c₀ x₀ + c₂ x₂` is
+the class of `u c₀ - v c₂`, where `(u, v)` is `(U₀, 1)` when `s₀ ≥ 1` and `s₁ ≤ 0`, `(1, U₁)` when
+`s₀ ≤ 0` and `s₁ ≥ 1`, and `(1, 1)` otherwise. -/
 noncomputable def hopfLinkLinkSurgeryHomologyEquiv (s : Fin 2 → ℤ) :
-    ((hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs hopfLinkAlexanderGrading
+    ((hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading
         s).homology (linkSurgeryDifferential_hopfLink_comp_self_eq_zero s)
       ≃ₗ[MvPolynomial (Fin 2) (ZMod 2)]
       MvPolynomial (Fin 2) (ZMod 2) ⧸ Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))} :=
@@ -760,24 +985,24 @@ noncomputable def hopfLinkLinkSurgeryHomologyEquiv (s : Fin 2 → ℤ) :
     (fun _ hd hz => exists_linkSurgeryDifferential_hopfLink_eq s hd hz)
     (exists_linkSurgeryDifferential_hopfLink_eq_zero_hopfLinkHomologyClass_eq s)
 
-/-- `hopfLinkLinkSurgeryHomologyEquiv s` sends the class of a cycle `c₁ x₁ + c₃ x₃` of `A⁻(H, s)`
-to the class of `u c₁ - v c₃`, with `(u, v) = (U₁^{1 - e₁}, U₂^{1 - e₂})` when `s₁ ≥ 1` or
-`s₂ ≥ 1`, and `(u, v) = (1, 1)` otherwise. -/
+/-- `hopfLinkLinkSurgeryHomologyEquiv s` sends the class of a cycle `c₀ x₀ + c₂ x₂` of `A⁻(H, s)`
+to the class of `u c₀ - v c₂`, where `(u, v)` is `(U₀, 1)` when `s₀ ≥ 1` and `s₁ ≤ 0`, `(1, U₁)`
+when `s₀ ≤ 0` and `s₁ ≥ 1`, and `(1, 1)` otherwise. -/
 @[simp]
 theorem hopfLinkLinkSurgeryHomologyEquiv_mk (s : Fin 2 → ℤ)
-    (z : LinearMap.ker ((hopfLink hopfLinkBasepoint).linkSurgeryDifferential 1 hopfLinkWs
+    (z : LinearMap.ker ((hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}]
       hopfLinkAlexanderGrading s)) :
     hopfLinkLinkSurgeryHomologyEquiv s (Submodule.Quotient.mk z) = Submodule.Quotient.mk
-      ((if 1 ≤ s 0 ∨ 1 ≤ s 1 then (if 1 ≤ s 0 then 1 else X 0) else 1) *
-          (z : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
-            (hopfLinkGenerator _ 1) -
-        (if 1 ≤ s 0 ∨ 1 ≤ s 1 then (if 1 ≤ s 1 then 1 else X 1) else 1) *
-          (z : (hopfLink hopfLinkBasepoint).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
-            (hopfLinkGenerator _ 3)) := by
+      ((if 1 ≤ s 0 ∧ s 1 ≤ 0 then X 0 else 1) *
+          (z : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+            (hopfLinkGenerator _ 0) -
+        (if s 0 ≤ 0 ∧ 1 ≤ s 1 then X 1 else 1) *
+          (z : (hopfLink ![0, 1, 2, 3]).Generator →₀ MvPolynomial (Fin 2) (ZMod 2))
+            (hopfLinkGenerator _ 2)) := by
   rw [hopfLinkLinkSurgeryHomologyEquiv, LinearMap.homologyEquivOfExact_mk,
-    hopfLinkHomologyClass_apply, hopfLinkHomologyWeight]
-  congr 1
-  split_ifs <;> ring
+    hopfLinkHomologyClass_apply]
+
+end LinkSurgery
 
 end HeegaardRegionSystem
 

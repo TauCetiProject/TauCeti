@@ -19,6 +19,14 @@ fibre of the base is the existing `SSet.ihomOver.evalFiber` after the inclusions
 Restriction along the identity leaves a terminal preserving subcategory when the prescribed
 functor preserves coCartesian edges.
 
+The vertices are the coCartesian functors `SSet.CoCartesianFunctor p q` whose restriction along
+`i` is `a` (`SSet.ihomOver.fixedRestriction.coCartesianFunctors.obj₀EquivCoCartesianFunctor`).
+The identities and composites of `SSet.ihomOver.fixedRestriction` preserve coCartesian edges, so
+these subcomplexes have identities and an associative and unital composition
+(`SSet.ihomOver.fixedRestriction.coCartesianFunctors.id`,
+`SSet.ihomOver.fixedRestriction.coCartesianFunctors.comp`), which forget to the identities and
+composites of `SSet.coCartesianFunctors`.
+
 ## References
 
 * J. Lurie, *Higher Topos Theory*, §3.1.3.
@@ -177,6 +185,174 @@ lemma isTerminalId_from_ι
     (isTerminalId a ha).from Z ≫ (coCartesianFunctors (𝟙 X) a).ι =
       (fixedRestriction.isTerminalId a).from Z :=
   (fixedRestriction.isTerminalId a).hom_ext _ _
+
+/-- A family of extensions of `a` preserves coCartesian edges exactly when its underlying family
+of relative functors does. -/
+lemma range_le_iff_range_comp_ι_le (φ : Z ⟶ fixedRestriction i a) :
+    Subcomplex.range φ ≤ coCartesianFunctors i a ↔
+      Subcomplex.range (φ ≫ (fixedRestriction i a).ι) ≤ SSet.coCartesianFunctors p q := by
+  rw [coCartesianFunctors_eq_preimage, Subcomplex.range_comp, Subcomplex.image_le_iff]
+
+/-- Vertices are the coCartesian functors from `p` to `q` whose restriction along `i` is `a`. -/
+noncomputable def obj₀EquivCoCartesianFunctor :
+    (coCartesianFunctors i a : SSet) _⦋0⦌ ≃
+      {F : CoCartesianFunctor p q // i ≫ F.hom = a.val} :=
+  (obj₀Equiv i a).trans
+    { toFun f := ⟨⟨f.val.val.val, f.val.val.property, fun e ↦ f.property e⟩, f.val.property⟩
+      invFun F := ⟨⟨⟨F.val.hom, F.val.hom_comp⟩, F.property⟩, fun _ _ ↦ F.val.isCoCartesian_map⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+
+/-- The underlying map of the coCartesian functor of a vertex is its underlying relative map. -/
+@[simp]
+lemma obj₀EquivCoCartesianFunctor_apply_hom (v : (coCartesianFunctors i a : SSet) _⦋0⦌) :
+    dsimp% (obj₀EquivCoCartesianFunctor i a v).val.hom = (ihomOver.obj₀Equiv v.val.val).val := by
+  simp [obj₀EquivCoCartesianFunctor]
+
+/-- The coCartesian functor of a vertex is that of the underlying coCartesian-preserving relative
+functor. -/
+lemma obj₀EquivCoCartesianFunctor_coe (v : (coCartesianFunctors i a : SSet) _⦋0⦌) :
+    dsimp% (obj₀EquivCoCartesianFunctor i a v).val =
+      SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor
+        ((toCoCartesianFunctors i a).app _ v) :=
+  CoCartesianFunctor.ext (by
+    rw [obj₀EquivCoCartesianFunctor_apply_hom,
+      SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor_apply_hom]
+    -- `toCoCartesianFunctors` only forgets the membership proof of the prescribed restriction.
+    rfl)
+
+/-- A vertex is determined by its coCartesian functor. -/
+@[simp]
+lemma obj₀EquivCoCartesianFunctor_symm_apply
+    (F : {F : CoCartesianFunctor p q // i ≫ F.hom = a.val}) :
+    dsimp% ((obj₀EquivCoCartesianFunctor i a).symm F) =
+      (obj₀Equiv i a).symm ⟨⟨⟨F.val.hom, F.val.hom_comp⟩, F.property⟩,
+        fun _ _ ↦ F.val.isCoCartesian_map⟩ :=
+  (rfl)
+
+section Composition
+
+variable {W P : SSet.{u}} {r : Z ⟶ B} {s : W ⟶ B}
+  (b : {b : A ⟶ Z // b ≫ r = a.val ≫ q}) (c : {c : A ⟶ W // c ≫ s = b.val ≫ r})
+
+/-- The identity relative functor preserves coCartesian edges, and its restriction along `i` is
+`i` itself. -/
+noncomputable def id (i : A ⟶ X) : 𝟙_ SSet.{u} ⟶ coCartesianFunctors (p := p) i ⟨i, rfl⟩ :=
+  Subcomplex.lift (fixedRestriction.id i) ((range_le_iff_range_comp_ι_le i _ _).2 (by
+    rw [fixedRestriction.id_ι, ← SSet.coCartesianFunctors.id_ι]
+    exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le))
+
+/-- Forgetting preservation sends the identity to the identity with prescribed restriction. -/
+@[reassoc (attr := simp)]
+lemma id_ι (i : A ⟶ X) :
+    id (p := p) i ≫ (coCartesianFunctors i ⟨i, rfl⟩).ι = fixedRestriction.id i :=
+  Subcomplex.lift_ι _ _
+
+/-- Forgetting the prescribed restriction sends the identity to the identity coCartesian
+functor. -/
+@[reassoc (attr := simp)]
+lemma id_toCoCartesianFunctors (i : A ⟶ X) :
+    id (p := p) i ≫ toCoCartesianFunctors i ⟨i, rfl⟩ = SSet.coCartesianFunctors.id p := by
+  rw [← cancel_mono (SSet.coCartesianFunctors p p).ι]
+  simp
+
+/-- On vertices, the identity is the identity coCartesian functor. -/
+@[simp]
+lemma obj₀EquivCoCartesianFunctor_id_app (i : A ⟶ X) (z : (𝟙_ SSet.{u}) _⦋0⦌) :
+    dsimp% (obj₀EquivCoCartesianFunctor i ⟨i, rfl⟩ ((id (p := p) i).app _ z)).val =
+      CoCartesianFunctor.id p := by
+  have h := congrArg (fun φ ↦ SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor
+    (φ.app _ z)) (id_toCoCartesianFunctors (p := p) i)
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
+  rw [obj₀EquivCoCartesianFunctor_coe, h,
+    SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor_id_app]
+
+/-- The composite of the underlying families preserves coCartesian edges, and its restriction
+along `i` is `b`. -/
+private lemma range_compHom_le :
+    Subcomplex.range (fixedRestriction.compHom i a b
+        (fst _ _ ≫ (coCartesianFunctors i a).ι) (snd _ _ ≫ (coCartesianFunctors a.val b).ι)) ≤
+      coCartesianFunctors i ⟨b.val, b.property.trans a.property⟩ := by
+  have h : fixedRestriction.compHom i a b (fst _ _ ≫ (coCartesianFunctors i a).ι)
+      (snd _ _ ≫ (coCartesianFunctors a.val b).ι) ≫ (fixedRestriction i _).ι =
+      (toCoCartesianFunctors i a ⊗ₘ toCoCartesianFunctors a.val b) ≫
+        SSet.coCartesianFunctors.comp p q r ≫ (SSet.coCartesianFunctors p r).ι := by
+    simp [← ihomOver.lift_comp]
+  rw [range_le_iff_range_comp_ι_le, h]
+  exact (Subfunctor.range_comp_le _ _).trans
+    ((Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le)
+
+/-- Composition of coCartesian-preserving functors with prescribed restrictions: if the first
+restricts along `i` to `a` and the second along `a` to `b`, the composite restricts along `i`
+to `b`. -/
+noncomputable def comp :
+    (coCartesianFunctors i a : SSet) ⊗ (coCartesianFunctors a.val b : SSet) ⟶
+      coCartesianFunctors i ⟨b.val, b.property.trans a.property⟩ :=
+  Subcomplex.lift _ (range_compHom_le i a b)
+
+/-- Forgetting preservation, the composite is the composite with prescribed restrictions. -/
+@[reassoc (attr := simp)]
+lemma comp_ι :
+    comp i a b ≫ (coCartesianFunctors i ⟨b.val, b.property.trans a.property⟩).ι =
+      ((coCartesianFunctors i a).ι ⊗ₘ (coCartesianFunctors a.val b).ι) ≫
+        fixedRestriction.comp i a b := by
+  rw [comp, Subcomplex.lift_ι, ← fixedRestriction.lift_comp, ← lift_fst_comp_snd_comp]
+
+/-- Forgetting the prescribed restrictions, the composite is the composite of coCartesian
+functors. -/
+@[reassoc (attr := simp)]
+lemma comp_toCoCartesianFunctors :
+    comp i a b ≫ toCoCartesianFunctors i ⟨b.val, b.property.trans a.property⟩ =
+      (toCoCartesianFunctors i a ⊗ₘ toCoCartesianFunctors a.val b) ≫
+        SSet.coCartesianFunctors.comp p q r := by
+  rw [← cancel_mono (SSet.coCartesianFunctors p r).ι]
+  simp only [Category.assoc, toCoCartesianFunctors_ι, comp_ι_assoc, fixedRestriction.comp_ι,
+    SSet.coCartesianFunctors.comp_ι, tensorHom_comp_tensorHom_assoc]
+
+/-- On vertices, composition is the composite of coCartesian functors. -/
+@[simp]
+lemma obj₀EquivCoCartesianFunctor_comp_app (f : (coCartesianFunctors i a : SSet) _⦋0⦌)
+    (g : (coCartesianFunctors a.val b : SSet) _⦋0⦌) :
+    dsimp% (obj₀EquivCoCartesianFunctor i _ ((comp i a b).app _ (f, g))).val =
+      (obj₀EquivCoCartesianFunctor i a f).val.comp (obj₀EquivCoCartesianFunctor a.val b g).val := by
+  have h := congrArg (fun φ ↦ SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor
+    (φ.app _ (f, g))) (comp_toCoCartesianFunctors i a b)
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
+  -- The tensor product of two maps acts on a pair of vertices componentwise.
+  have e : (toCoCartesianFunctors i a ⊗ₘ toCoCartesianFunctors a.val b).app _ (f, g) =
+      ((toCoCartesianFunctors i a).app _ f, (toCoCartesianFunctors a.val b).app _ g) :=
+    tensorHom_app_apply _ _ _
+  rw [obj₀EquivCoCartesianFunctor_coe, obj₀EquivCoCartesianFunctor_coe,
+    obj₀EquivCoCartesianFunctor_coe, h, e,
+    SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor_comp_app]
+
+/-- Left unit law for coCartesian-preserving functors with prescribed restrictions. -/
+@[reassoc (attr := simp)]
+lemma id_comp :
+    (λ_ (coCartesianFunctors i a : SSet)).inv ≫ id i ▷ _ ≫ comp i ⟨i, rfl⟩ a = 𝟙 _ :=
+  TauCeti.leftUnitor_inv_whiskerRight_comp_eq_id_of_mono _ _ (id_ι i) (comp_ι i ⟨i, rfl⟩ a)
+    (fixedRestriction.id_comp i a)
+
+/-- Right unit law for coCartesian-preserving functors with prescribed restrictions. -/
+@[reassoc (attr := simp)]
+lemma comp_id :
+    (ρ_ (coCartesianFunctors i a : SSet)).inv ≫ _ ◁ id a.val ≫ comp i a ⟨a.val, rfl⟩ = 𝟙 _ :=
+  TauCeti.rightUnitor_inv_whiskerLeft_comp_eq_id_of_mono _ _ (id_ι a.val) (comp_ι i a ⟨a.val, rfl⟩)
+    (fixedRestriction.comp_id i a)
+
+/-- Associativity of composition of coCartesian-preserving functors with prescribed
+restrictions. -/
+@[reassoc]
+lemma assoc :
+    (α_ (coCartesianFunctors i a : SSet) (coCartesianFunctors a.val b : SSet)
+      (coCartesianFunctors b.val c : SSet)).inv ≫ comp i a b ▷ _ ≫
+        comp i ⟨b.val, b.property.trans a.property⟩ c =
+      _ ◁ comp a.val b c ≫ comp i a ⟨c.val, c.property.trans b.property⟩ :=
+  TauCeti.associator_inv_whiskerRight_comp_eq_whiskerLeft_comp_of_mono _ _ _ _ _ _
+    (comp_ι i a b) (comp_ι a.val b c) (comp_ι i ⟨b.val, b.property.trans a.property⟩ c)
+    (comp_ι i a ⟨c.val, c.property.trans b.property⟩) (fixedRestriction.assoc i a b c)
+
+end Composition
 
 end coCartesianFunctors
 

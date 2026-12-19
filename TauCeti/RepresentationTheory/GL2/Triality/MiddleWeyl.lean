@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.Polarization
 public import TauCeti.NumberTheory.LocalField.AddChar.PartialFourier
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Topology
+public import TauCeti.RepresentationTheory.GL2.Triality.Kernel
+import TauCeti.NumberTheory.LocalField.Haar.Matrix
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.Topology.Algebra.Group.Shear
 
@@ -32,6 +34,19 @@ self-dual measure of `ψ` and `B` its square is the reflection `Ψ(m, y) ↦ Ψ(
 `|y|²`. Dilating by `y` scales the transform by `|y|⁻⁴`, since `M₂(K)` has dimension four, and the
 two factors `|y|²` in the square cancel this exactly.
 
+For every additive Haar measure `μ`, the operator commutes with the outer actions
+`(g₁, g₃) · Ψ (m, y) = Ψ (g₁⁻¹ m g₃⁻ᵀ, y det (g₁ g₃))` of `GL₂(K) × GL₂(K)`
+(`TauCeti.GL2Triality.outerRep`) and with the transpose symmetry `Ψ (m, y) ↦ Ψ (mᵀ, y)`
+(`TauCeti.GL2Triality.kernelTranspose`). For the outer actions, the substitution `n = g₁ n' g₃ᵀ`
+has Jacobian `|det (g₁ g₃)|²` and turns `B(m, n)` into `det (g₁ g₃) B(g₁⁻¹ m g₃⁻ᵀ, n')`, since `B`
+is the polarization of the determinant (`Matrix.detFinTwoBilin_mul_mul`); the Jacobian is the
+factor by which `|y det (g₁ g₃)|²` exceeds `|y|²`. For the transpose, `B(mᵀ, nᵀ) = B(m, n)` and
+transposition preserves `μ`. The outer actions and the transpose also commute with the middle
+mirabolic action (`TauCeti.GL2Triality.commute_outerRep_mirabolicRep`,
+`TauCeti.GL2Triality.kernelTranspose_mirabolicRep_apply`), and the mirabolic subgroup together
+with `w` generates `GL₂(K)`. So both commute with the operators of a generating set of the middle
+copy of `GL₂(K)`; the middle action itself is not assembled here.
+
 ## Main definitions
 
 * `TauCeti.GL2Triality.middleWeyl`: the operator `w` as a `ℂ`-linear endomorphism of
@@ -42,6 +57,9 @@ two factors `|y|²` in the square cancel this exactly.
 * `TauCeti.GL2Triality.middleWeyl_apply`: the explicit integral formula.
 * `TauCeti.GL2Triality.middleWeyl_middleWeyl`: for the self-dual measure, `w² Ψ(m, y) = Ψ(-m, y)`.
 * `TauCeti.GL2Triality.middleWeyl_bijective`: for the self-dual measure, `w` is a bijection.
+* `TauCeti.GL2Triality.middleWeyl_outerRep_apply`,
+  `TauCeti.GL2Triality.commute_outerRep_middleWeyl`: `w` commutes with the outer actions.
+* `TauCeti.GL2Triality.kernelTranspose_middleWeyl_apply`: `w` commutes with the transpose.
 
 ## References
 
@@ -196,5 +214,79 @@ theorem middleWeyl_bijective [μ.IsAddHaarMeasure]
   Function.bijective_iff_has_inverse.2
     ⟨fun Ψ ↦ middleWeyl hψ h1 μ (middleWeyl hψ h1 μ (middleWeyl hψ h1 μ Ψ)),
       middleWeyl_four hψ h1 μ hvol, middleWeyl_four hψ h1 μ hvol⟩
+
+/-! ### Commutation with the outer actions and the transpose -/
+
+section Commute
+
+open Matrix
+
+/-- **The middle Weyl operator commutes with the outer actions**:
+`w ((g₁, g₃) · Ψ) = (g₁, g₃) · (w Ψ)`, for every additive Haar measure `μ`. -/
+theorem middleWeyl_outerRep_apply [μ.IsAddHaarMeasure] (g : GL (Fin 2) K × GL (Fin 2) K)
+    (Ψ : KernelSpace K) :
+    middleWeyl hψ h1 μ (outerRep K g Ψ) = outerRep K g (middleWeyl hψ h1 μ Ψ) := by
+  refine compactlySupported.ext fun ⟨m, y⟩ ↦ ?_
+  set d := GeneralLinearGroup.det g.1 * GeneralLinearGroup.det g.2 with hd
+  set A := ((g.1⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * m *
+    ((g.2⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K)ᵀ with hA
+  rw [middleWeyl_apply, outerRep_apply_apply, middleWeyl_apply]
+  simp only [outerRep_apply_apply]
+  set f : Matrix (Fin 2) (Fin 2) K → ℂ := fun n ↦ ψ (-((y : K) * Matrix.detFinTwoBilin K m n)) •
+      (Ψ : LocallyConstant _ ℂ)
+        (((g.1⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * n *
+          ((g.2⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K)ᵀ, y * d) with hf
+  -- After the change of variables `n = g₁ n' g₃ᵀ`, the pairing becomes
+  -- `det (g₁ g₃) B(g₁⁻¹ m g₃⁻ᵀ, n')`.
+  have hfT : (fun n ↦ f ((g.1 : Matrix (Fin 2) (Fin 2) K) * n *
+      ((GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2).unop : Matrix (Fin 2) (Fin 2) K))) =
+      fun n ↦ ψ (-(((y * d : Kˣ) : K) * Matrix.detFinTwoBilin K A n)) •
+        (Ψ : LocallyConstant _ ℂ) (n, y * d) := by
+    funext n
+    have hm : m = (g.1 : Matrix (Fin 2) (Fin 2) K) * A * (g.2 : Matrix (Fin 2) (Fin 2) K)ᵀ := by
+      simp [hA, Matrix.mul_assoc, ← Matrix.transpose_mul]
+    have hn : ((g.1⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) *
+        ((g.1 : Matrix (Fin 2) (Fin 2) K) * n * (g.2 : Matrix (Fin 2) (Fin 2) K)ᵀ) *
+        ((g.2⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K)ᵀ = n := by
+      simp [Matrix.mul_assoc, ← Matrix.transpose_mul]
+    simp only [hf, GeneralLinearGroup.coe_unop_transposeMulEquiv]
+    rw [hm, detFinTwoBilin_mul_mul, det_transpose, hn]
+    simp only [hd, Units.val_mul, GeneralLinearGroup.val_det_apply, mul_assoc]
+  -- The Jacobian `|det (g₁ g₃)|²` cancels the factor `|det (g₁ g₃)|²` in `|y det (g₁ g₃)|²`.
+  have hdK : (g.1 : Matrix (Fin 2) (Fin 2) K).det * (g.2 : Matrix (Fin 2) (Fin 2) K).det = d := by
+    simp [hd]
+  have hJ : (normalizedAbsoluteValue K (g.1 : Matrix (Fin 2) (Fin 2) K).det : ℝ) ^ 2 *
+      (normalizedAbsoluteValue K (g.2 : Matrix (Fin 2) (Fin 2) K).det : ℝ) ^ 2 =
+      (normalizedAbsoluteValue K (d : K) : ℝ) ^ 2 := by
+    simp [← hdK, mul_pow]
+  have hd0 : ((normalizedAbsoluteValue K (d : K) : ℚ≥0) : ℂ) ≠ 0 := by
+    exact_mod_cast (coe_normalizedAbsoluteValue_pos d).ne'
+  rw [← hfT, Measure.integral_comp_mul_mul_addHaar_of_isNonarchimedeanLocalField]
+  simp only [GeneralLinearGroup.coe_unop_transposeMulEquiv, det_transpose, Fintype.card_fin, hJ,
+    ← hd, Units.val_mul, map_mul, Complex.real_smul]
+  push_cast
+  field_simp [hd0]
+
+/-- **The outer actions commute with the middle Weyl operator**, for every additive Haar
+measure `μ`. -/
+theorem commute_outerRep_middleWeyl [μ.IsAddHaarMeasure] (g : GL (Fin 2) K × GL (Fin 2) K) :
+    Commute (outerRep K g) (middleWeyl hψ h1 μ) :=
+  LinearMap.ext fun Ψ ↦ (middleWeyl_outerRep_apply hψ h1 μ g Ψ).symm
+
+/-- **The transpose commutes with the middle Weyl operator**, for every additive Haar measure `μ`:
+transposition preserves `μ` and the determinant pairing. -/
+theorem kernelTranspose_middleWeyl_apply [μ.IsAddHaarMeasure] (Ψ : KernelSpace K) :
+    kernelTranspose K (middleWeyl hψ h1 μ Ψ) = middleWeyl hψ h1 μ (kernelTranspose K Ψ) := by
+  refine compactlySupported.ext fun ⟨m, y⟩ ↦ ?_
+  rw [kernelTranspose_apply_apply, middleWeyl_apply, middleWeyl_apply]
+  simp only [kernelTranspose_apply_apply]
+  set f : Matrix (Fin 2) (Fin 2) K → ℂ :=
+    fun n ↦ ψ (-((y : K) * Matrix.detFinTwoBilin K mᵀ n)) • (Ψ : LocallyConstant _ ℂ) (n, y)
+  have hfT : (fun n ↦ f nᵀ) =
+      fun n ↦ ψ (-((y : K) * Matrix.detFinTwoBilin K m n)) • (Ψ : LocallyConstant _ ℂ) (nᵀ, y) :=
+    funext fun n ↦ by simp [f]
+  rw [← hfT, Measure.integral_comp_transpose_addHaar_of_isNonarchimedeanLocalField μ f]
+
+end Commute
 
 end TauCeti.GL2Triality

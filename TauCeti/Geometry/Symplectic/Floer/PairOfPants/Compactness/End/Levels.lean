@@ -38,11 +38,12 @@ along a subsequence, the ends converge to such a chain, with sphere bubbles allo
 With no heights, `γ 0 = x₁`, so a limit on `S` whose loops along the end converge to an orbit
 converges to the same orbit `x₁` as the solutions.
 A limit `v` of the solutions pointwise on `S` off finitely many points, whose loops in the end chart
-`φ_q` converge to an orbit of `H_q`, is such a limit, so its loops in `φ'_q` converge to `γ 0`
-(`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`). The end structures `J_q(t)` are
-those of the structures along one circle of the end, so they are as regular as the structures,
-tamed and of period one (`contDiffOn_and_tames_and_periodic_of_comp`), as the chain of levels
-requires of them.
+`φ_q` converge to an orbit of `H_q`, is such a limit
+(`exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart`), so its loops in `φ'_q`
+converge to `γ 0` (`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`). The end
+structures `J_q(t)` are those of the structures along one circle of the end, so they are as regular
+as the structures, tamed and of period one (`contDiffOn_and_tames_and_periodic_of_comp`), as the
+chain of levels requires of them.
 
 The same holds along ends which move with the solutions, read through affine maps
 `Aₖ(w) = cₖ + aₖ w` as the input ends of the associativity family and the recentred output end of
@@ -235,21 +236,11 @@ theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
       Tendsto (fun s ↦ e (g (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
     TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ₀) atTop ∧
       ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ₀ t)) := by
-  -- In the positive end chart, the loops of `v` converge to the orbit `t ↦ y(±t)` of `H'_q`.
-  have hx : (fun t ↦ y (q.endSign * t)) ∈
-      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
-    mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by simpa only [endSign_mul_endSign_mul])
-  have hvp (t : ℝ) : Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop
-      (𝓝 (y (q.endSign * t))) := by
-    simpa only [positiveEndChart_mk] using hyp (q.endSign * t)
-  -- Far out along the end, the points `φ'_q(s, 0)` lie in `S \ Z`, where the `uₙ` converge to `v`.
-  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
-  have hγ₀ : γ₀ = fun t ↦ y (q.endSign * t) := by
-    refine hbase (g := v) ?_ hx ((he.tendsto _).comp (hvp 0))
-    filter_upwards [eventually_gt_atTop a] with s hs
-    exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
-  subst hγ₀
-  exact ⟨tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu, hvp⟩
+  -- The loops of `v` in the positive end chart converge to an orbit `x` of `H'_q`, which is `γ₀`.
+  obtain ⟨x, hx, hux, hvu, hvp⟩ :=
+    exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart he q hpt hy hyu hyp
+  obtain rfl := hbase hux hx ((he.tendsto _).comp (hvp 0))
+  exact ⟨hvu, hvp⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **Structures read along a loop.** Let `J_p(z, x)` be structures on the tangent spaces of `M`,

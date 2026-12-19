@@ -120,7 +120,9 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   curvature over it, `SymplecticForm.setLIntegral_enorm_hamiltonianCurvature_congr_of_isOpen`),
   and likewise for the perturbed derivative
   (`SymplecticForm.perturbedFDeriv_congr_of_eventuallyEq`,
-  `SymplecticForm.perturbedFDeriv_comp_add_right`) and the energy density
+  `SymplecticForm.perturbedFDeriv_comp_add_right`, so a translate in `s` of a Floer cylinder is
+  again one, `SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_add_right`) and the energy
+  density
   (`SymplecticForm.floerEnergyDensity_congr_of_eventuallyEq`,
   `SymplecticForm.floerEnergyDensity_comp_add_right`,
   `SymplecticForm.floerEnergyDensity_cylindrical_comp_add_right`), so that data and maps invariant
@@ -439,6 +441,23 @@ theorem perturbedFDeriv_comp_add_right (ω : SymplecticForm V) (Ks Kt : ℝ × �
       ω.perturbedFDeriv Ks Kt u (z + v) := by
   refine ContinuousLinearMap.ext fun a ↦ ?_
   simp only [perturbedFDeriv_apply, fderiv_comp_add_right]
+
+/-- The translate `(s, t) ↦ u(s + s₀, t)` of a map `u` solves the Floer equation of a Hamiltonian
+`H_t` for an almost complex structure `J_t(x)` at `w` when `u` solves it at `w + (s₀, 0)`. So a
+translate of a Floer cylinder is again one. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_add_right {ω : SymplecticForm V}
+    {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} (s₀ : ℝ) (w : ℝ × ℝ)
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (w + (s₀, 0)).2 (u (w + (s₀, 0))))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u (w + (s₀, 0)) : ℝ × ℝ →ₗ[ℝ] V)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J w.2 (u (w + (s₀, 0))))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w :
+        ℝ × ℝ →ₗ[ℝ] V) := by
+  have h := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s₀, 0) w
+  simp only [Prod.snd_add, add_zero] at h
+  have h2 : (w + (s₀, (0 : ℝ))).2 = w.2 := by rw [Prod.snd_add, add_zero]
+  rw [h, ← h2]
+  exact hfl
 
 /-- The perturbed derivative at `z` only depends on the germ of the map at `z`. -/
 theorem perturbedFDeriv_congr_of_eventuallyEq (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)

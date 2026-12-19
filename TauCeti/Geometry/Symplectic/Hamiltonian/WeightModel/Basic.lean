@@ -442,6 +442,15 @@ theorem weightMomentMap_apply (α : ι → StrongDual ℝ 𝔱)
 theorem weightMomentMap_zero (α : ι → StrongDual ℝ 𝔱) : weightMomentMap α 0 = 0 := by
   simp [weightMomentMap]
 
+/-- Precomposing the moment map of the weight model with a continuous linear map `r` gives the
+moment map of the weight model of the weights `αᵢ ∘ r`. -/
+@[simp]
+theorem weightMomentMap_comp {𝔥 : Type*} [NormedAddCommGroup 𝔥] [NormedSpace ℝ 𝔥]
+    (α : ι → StrongDual ℝ 𝔱) (r : 𝔥 →L[ℝ] 𝔱) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    (weightMomentMap α x).comp r = weightMomentMap (fun i ↦ (α i).comp r) x := by
+  ext ξ
+  simp
+
 /-- The moment map of the weight model is homogeneous of degree two. -/
 theorem weightMomentMap_smul (α : ι → StrongDual ℝ 𝔱) (c : ℝ)
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :

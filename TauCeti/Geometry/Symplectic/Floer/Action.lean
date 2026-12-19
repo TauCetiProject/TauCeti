@@ -981,6 +981,35 @@ theorem tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
       ((0 : ℝ), (1 : ℝ))
   simpa using h
 
+/-- **Actions of loops converge under uniform `C¹` convergence on a slice.** Let `H` be a
+continuous time-dependent Hamiltonian, and `U` an open set containing the segment
+`{s} × [0, 1]`. If maps `u_i`, eventually `C¹` on `U`, and a map `g`, `C¹` on `U`, are such that
+`u_i(s, ·) → g(s, ·)` and `du_i(s, ·) → dg(s, ·)` uniformly on `[0, 1]`, then the actions of the
+loops `u_i(s, ·)` converge to the action of the loop `g(s, ·)`. The maps need not be defined on the
+whole plane, as for the readings of a map on a punctured surface in an end chart. -/
+theorem tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn (ω : SymplecticForm V)
+    (hH : Continuous (uncurry H)) {v : ι → ℝ × ℝ → V} {g : ℝ × ℝ → V} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) {s : ℝ} (hsU : ∀ t ∈ Icc (0 : ℝ) 1, (s, t) ∈ U)
+    (hv : ∀ᶠ i in l, ContDiffOn ℝ 1 (v i) U) (hg : ContDiffOn ℝ 1 g U)
+    (hlim : TendstoUniformlyOn (fun i t ↦ v i (s, t)) (fun t ↦ g (s, t)) l (Icc 0 1))
+    (hdlim : TendstoUniformlyOn (fun i t ↦ fderiv ℝ (v i) (s, t)) (fun t ↦ fderiv ℝ g (s, t)) l
+      (Icc 0 1)) :
+    Tendsto (fun i ↦ ω.hamiltonianAction H (fun t ↦ v i (s, t))) l
+      (𝓝 (ω.hamiltonianAction H (fun t ↦ g (s, t)))) := by
+  -- The derivative of the loop at `s` of a map `C¹` near the segment is its derivative in the
+  -- direction `(0, 1)`.
+  have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f U) :
+      EqOn (fun t ↦ fderiv ℝ f (s, t) (0, 1)) (deriv fun t ↦ f (s, t)) (Icc 0 1) := fun t ht ↦
+    (hasDerivAt_slice_right ((hf.contDiffAt (hU.mem_nhds (hsU t ht))).differentiableAt
+      one_ne_zero)).deriv.symm
+  have hdunif := (ContinuousLinearMap.apply ℝ V ((0 : ℝ), (1 : ℝ))).uniformContinuous
+    |>.comp_tendstoUniformlyOn hdlim
+  refine ω.tendsto_hamiltonianAction hH
+    (hv.mono fun i hi ↦ hi.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn
+      hsU)
+    (hv.mono fun i hi ↦ hi.continuousOn_deriv_slice_right hU hsU) hlim
+    ((hdunif.congr (hv.mono fun i hi ↦ hd hi)).congr_right (hd hg))
+
 /-- **Actions of loops converge under locally uniform `C¹` convergence.** Let `H` be a continuous
 time-dependent Hamiltonian. If maps `u_i`, eventually `C¹`, converge locally uniformly to a `C¹`
 map `g` together with their derivatives, then for every `s` the actions of the loops `u_i(s, ·)`
@@ -991,25 +1020,13 @@ theorem tendsto_hamiltonianAction_slice_of_tendstoLocallyUniformly (ω : Symplec
     (hlim : TendstoLocallyUniformly v g l)
     (hdlim : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (v i)) (fderiv ℝ g) l) (s : ℝ) :
     Tendsto (fun i ↦ ω.hamiltonianAction H (fun t ↦ v i (s, t))) l
-      (𝓝 (ω.hamiltonianAction H (fun t ↦ g (s, t)))) := by
-  -- The derivative of the loop at `s` of a `C¹` map is its derivative in the direction `(0, 1)`.
-  have hd {f : ℝ × ℝ → V} (hf : ContDiff ℝ 1 f) :
-      deriv (fun t ↦ f (s, t)) = fun t ↦ fderiv ℝ f (s, t) (0, 1) :=
-    funext fun t ↦ (hasDerivAt_slice_right ((hf.differentiable one_ne_zero) (s, t))).deriv
-  -- On the segment `{s} × [0, 1]` the loops and their derivatives converge uniformly.
-  have hdslice : TendstoUniformlyOn (fun i t ↦ fderiv ℝ (v i) (s, t)) (fun t ↦ fderiv ℝ g (s, t))
-      l (Icc 0 1) := (hdlim.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right
-    isCompact_Icc fun _ _ ↦ mem_univ _
-  have hdunif := (ContinuousLinearMap.apply ℝ V ((0 : ℝ), (1 : ℝ))).uniformContinuous
-    |>.comp_tendstoUniformlyOn hdslice
-  refine ω.tendsto_hamiltonianAction hH
-    (hv.mono fun i hi ↦ (hi.continuous.comp (continuous_const.prodMk continuous_id)).continuousOn)
-    (hv.mono fun i hi ↦ hi.contDiffOn.continuousOn_deriv_slice_right isOpen_univ
-      fun _ _ ↦ mem_univ _)
+      (𝓝 (ω.hamiltonianAction H (fun t ↦ g (s, t)))) :=
+  ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH isOpen_univ (fun _ _ ↦ mem_univ _)
+    (hv.mono fun _ hi ↦ hi.contDiffOn) hg.contDiffOn
     ((hlim.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right isCompact_Icc
-      fun _ _ ↦ mem_univ _) ?_
-  rw [hd hg]
-  exact hdunif.congr (hv.mono fun i hi t _ ↦ by simp [hd hi])
+      fun _ _ ↦ mem_univ _)
+    ((hdlim.tendstoLocallyUniformlyOn (s := univ)).tendstoUniformlyOn_slice_right isCompact_Icc
+      fun _ _ ↦ mem_univ _)
 
 /-- **Actions of loops of translates converge under locally uniform `C¹` convergence.** Let `H` be
 a continuous time-dependent Hamiltonian, and let maps `w_i`, eventually `C¹`, translated in `s` by
