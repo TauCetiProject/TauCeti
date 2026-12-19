@@ -53,26 +53,6 @@ section GradedAndAnnihilation
 variable [AddCommMonoid Γ] (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) (Q : AddSubmonoid Γ)
   [Fact (d.monoid ≤ Q)]
 
-/-- Homogeneous tropical vertex fields shift the ambient `Γ`-degree of coefficients in `R[Q]`
-additively. -/
-scoped instance instGradedBracketCoefficient :
-    SetLike.GradedBracket (grading (R := R) d ρ) (gradeBy R Q.subtype) where
-  bracket_mem {n p x a} hx ha := by
-    by_cases hn : n ∈ d.monoid
-    · obtain ⟨m, rfl⟩ := (mem_grading_iff d ρ).mp hx
-      rw [lie_eq_action, action_single_of_mem d ρ Q Fact.out ((Fact.out : d.monoid ≤ Q) hn),
-        ← sum_coeff_single a, Finsupp.sum, map_sum]
-      refine Submodule.sum_mem _ fun q hq => ?_
-      have hqp : (q : Γ) = p := ha q hq
-      rw [monomialDerivation_single]
-      simpa only [AddMonoidHom.comp_apply, AddSubmonoid.subtype_apply, AddSubmonoid.coe_add,
-        hqp, vadd_eq_add] using single_mem_gradeBy (R := R) Q.subtype
-          (⟨n, (Fact.out : d.monoid ≤ Q) hn⟩ + q) (m.val (ρ q.val) * a.coeff q)
-    · have hx0 : x = 0 := by
-        simpa only [IsPositiveGrading.eq_bot (d := d) (ℒ := grading (R := R) d ρ) n (Or.inl hn),
-          Submodule.mem_bot] using hx
-      simp [hx0]
-
 /-- Tropical vertex wall fields annihilate every homogeneous coefficient in `R[Q]` tangent to
 their integral normal, including when the coefficient action is not faithful. -/
 scoped instance instIsWallAnnihilating [Algebra ℚ R] :

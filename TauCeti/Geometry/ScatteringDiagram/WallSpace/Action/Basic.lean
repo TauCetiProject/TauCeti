@@ -16,8 +16,8 @@ An action is wall-annihilating (`TauCeti.IsWallAnnihilating`) if a homogeneous w
 a homogeneous coefficient whenever its normal vanishes on that coefficient's geometric degree.
 The same holds for the supported-ray wall sum (`TauCeti.DirectedWallSpaces.raySubmodule`).
 Consequently, nilpotent wall exponentials and completed wall-group elements fix such coefficients,
-including every homogeneous coefficient of zero geometric direction, and kill tangent output
-components.
+including every homogeneous coefficient of zero geometric direction. The Lie action has zero
+tangent output components, so exponentiation preserves those components.
 
 The condition is independent of `SetLike.GradedBracket` and applies both to filtered modules
 (`PositiveDegrees.completedBCHAction`) and to filtered algebras
