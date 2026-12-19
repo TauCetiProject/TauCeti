@@ -177,6 +177,16 @@ noncomputable def symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
   exact iso.hom ≫ (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
     baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁
 
+/-- The projective coordinate map factors through the reindexing isomorphism, the
+symmetric algebra base change isomorphism and the projection. -/
+theorem symmetricAlgebraPiBaseChangeMap_def (R₀ R₁ : Type (max u v))
+    [CommRing R₀] [CommRing R₁] [Algebra R₀ R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) :
+    symmetricAlgebraPiBaseChangeMap R₀ R₁ ι κ e =
+      (symmetricAlgebraMapIso R₁
+        (TensorProduct.piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι κ e)).hom ≫
+        (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
+          baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁ := (rfl)
+
 /-- With unchanged coordinates the projection uses the usual scalar extension equivalence. -/
 theorem symmetricAlgebraPiBaseChangeMap_refl (R S : Type (max u v))
     [CommRing R] [CommRing S] [Algebra R S] (ι : Type v) [Fintype ι] [DecidableEq ι] :
@@ -184,7 +194,7 @@ theorem symmetricAlgebraPiBaseChangeMap_refl (R S : Type (max u v))
       (symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S ι)).hom ≫
         (symmetricAlgebraScalarTensorIso R S (ι → R)).hom ≫
           baseChangeProjection (homogeneousSubmodule R (ι → R)) S := by
-  simp only [symmetricAlgebraPiBaseChangeMap, TensorProduct.piBaseChangeEquiv_refl]
+  simp only [symmetricAlgebraPiBaseChangeMap_def, TensorProduct.piBaseChangeEquiv_refl]
 
 /-- Projective space with finitely many coordinates commutes with coefficient change. -/
 theorem isPullback_symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
@@ -195,7 +205,7 @@ theorem isPullback_symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
   let iso := symmetricAlgebraMapIso R₁
     (TensorProduct.piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι κ e)
   have hbc := isPullback_symmetricAlgebra_baseChange R₀ R₁ (ι → R₀)
-  unfold symmetricAlgebraPiBaseChangeMap
+  rw [symmetricAlgebraPiBaseChangeMap_def]
   exact hbc.of_iso iso.symm (.refl _) (.refl _) (.refl _)
     (by simp only [iso, Iso.symm_hom, Iso.inv_hom_id_assoc, Iso.refl_hom, Category.comp_id])
     (by simp [iso]) (by simp) rfl
