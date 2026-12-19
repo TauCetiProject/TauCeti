@@ -1070,14 +1070,17 @@ lemma _root_.RootPairing.Base.isPos_reflectionPerm_iff {i j : ι} (hj : j ∈ b.
 
 variable {P} in
 /-- **Positivity agrees for bases with the same simple indices of root pairings with the same
-reflection permutations.** Both notions hold on the simple roots, are exchanged by root negation,
-and away from a simple root and its negative are preserved by the corresponding simple reflection,
-so the positive-root induction propagates the equivalence over the whole index type. -/
+reflection permutations**: if `Q` is a crystallographic reduced root pairing on the same indices
+whose reflections permute the indices as those of `P` do, and `b'` is a base of `Q` with the same
+support as `b`, then `b'.IsPos i ↔ b.IsPos i` for every index `i`. -/
 theorem _root_.RootPairing.Base.isPos_iff_of_reflectionPerm_eq {S M' N' : Type*} [CommRing S]
     [CharZero S] [IsDomain S] [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
     {Q : RootPairing ι S M' N'} [Q.IsCrystallographic] [Q.IsReduced] (b' : Q.Base)
     (hs : b'.support = b.support) (hQ : ∀ i j, Q.reflectionPerm i j = P.reflectionPerm i j)
     (i : ι) : b'.IsPos i ↔ b.IsPos i := by
+  -- Both sides hold for a simple root, both are exchanged by root negation, and away from a
+  -- simple root and its negative both are preserved by the corresponding simple reflection, so
+  -- the positive-root induction propagates the equivalence over the whole index type.
   have hsimple : ∀ k ∈ b.support, (b'.IsPos k ↔ b.IsPos k) := fun k hk ↦ by
     simp only [b.isPos_of_mem_support hk, iff_true]
     exact b'.isPos_of_mem_support (hs ▸ hk)

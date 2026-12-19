@@ -126,9 +126,7 @@ theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime (hm : ¬b.lacingNum
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   rw [mem_levelAlcove_iff_of_not_dvd hm,
     P.mem_fundamentalAlcove_levelPairing_iff_of_coprime hd ℓ b h]
-  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, fun i hi ↦ by
-      obtain ⟨n, hn⟩ := forall_coroot'_add_weylVector_eq_natCast_add_one hx i hi
-      rw [hn]; positivity, hθ⟩,
+  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos hx, hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
 
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number divides `ℓ`**:
@@ -143,9 +141,7 @@ theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd (hm : b.lacingNumber �
   have hθ' : (d b.highestRoot : K) = (b.lacingNumber : K) := by exact_mod_cast hθ
   rw [mem_levelAlcove_iff_of_dvd hm, P.mem_fundamentalAlcove_levelPairing_iff_of_dvd hd ℓ b h hψ,
     hθ']
-  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, fun i hi ↦ by
-      obtain ⟨n, hn⟩ := forall_coroot'_add_weylVector_eq_natCast_add_one hx i hi
-      rw [hn]; positivity, hθ⟩,
+  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos hx, hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
 
 end RootPairing.Base

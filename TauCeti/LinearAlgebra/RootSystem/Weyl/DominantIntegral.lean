@@ -67,6 +67,8 @@ The dot-action versions follow by applying these to the `ρ`-shift `x = λ + ρ`
   `λ`.
 * `TauCeti.forall_coroot'_add_weylVector_eq_natCast_add_one`: the `ρ`-shift of a dominant
   integral weight is strictly dominant integral, `⟨λ + ρ, αᵢ^∨⟩ = n + 1`.
+* `TauCeti.coroot'_add_weylVector_pos`: over an ordered ring, the `ρ`-shift of a dominant
+  integral weight is strictly positive on the simple coroots.
 
 ## References
 
@@ -216,6 +218,15 @@ theorem forall_coroot'_add_weylVector_eq_natCast_add_one
     ∃ n : ℕ, P.coroot' i (lam + weylVector P b) = (n : R) + 1 := by
   obtain ⟨n, hn⟩ := hlam i hi
   exact ⟨n, by rw [coroot'_add_weylVector P b hi, hn]⟩
+
+/-- **The `ρ`-shift of a dominant integral weight is strictly positive on the simple coroots**,
+over an ordered ring. -/
+theorem coroot'_add_weylVector_pos [PartialOrder R] [IsStrictOrderedRing R]
+    (hlam : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i lam = (n : R)) :
+    ∀ i ∈ b.support, 0 < P.coroot' i (lam + weylVector P b) := fun i hi ↦ by
+  obtain ⟨n, hn⟩ := forall_coroot'_add_weylVector_eq_natCast_add_one hlam i hi
+  rw [hn]
+  positivity
 
 /-- **The dot orbit of a dominant integral weight lies below it in the positive root cone**: the
 dot orbit of `λ` is the `ρ`-shift of the linear orbit of `λ + ρ`, which is dominant integral. -/
