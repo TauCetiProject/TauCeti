@@ -22,10 +22,13 @@ Hamiltonians `H_b` and structures `J_b`, and `u'` one for `K_a` and `J_a`, in th
 `w_R = preglueComposition q x u u' R` (`TauCeti.Floer.preglueComposition`), a map on the plumbed
 four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}` of neck length `2R`. The Newton iteration that corrects
 `w_R` to a solution of the Floer equation of the plumbed perturbation
-`TauCeti.Floer.plumbedPerturbation H_a H_b q (2R)` starts from the Floer operator `F_R(w_R)`, which
-must be small in `L²` for the Lebesgue measure of the coordinates.
+`TauCeti.Floer.plumbedPerturbation H_a H_b q (2R)` takes as input the defect `ρ_R^(-1/2) F_R(w_R)`
+of the Floer operator `F_R(w_R)` in `Lᵖ` of the metric `ρ_R ds dt` of the plumbed sphere, for its
+cylindrical weight `ρ_R`; the module
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric` bounds that defect.
 
-This file proves that it is exponentially small there
+This file proves a coordinate estimate: `F_R(w_R)` is exponentially small in `L²` for the Lebesgue
+measure of the coordinates
 (`TauCeti.SymplecticForm.exists_eventually_memLp_and_eLpNorm_floerOperator_preglueComposition_le`):
 for every large `R`, `F_R(w_R)` lies in `L²(S)` with `‖F_R(w_R)‖_{L²(S)} ≤ C' e^{-κ R}`. The
 fourth puncture `ψ(1)` is a single point, so this is also the `L²` norm on the four-punctured
@@ -50,7 +53,10 @@ The proof reads `F_R(w_R)` in the band coordinates of the end `q`
   (`TauCeti.SymplecticForm.positiveEndChartScale_smul_eq_scaledEndError`) of the cylindrical Floer
   operator `F'` along `w_R ∘ φ'_q`. Since the ends of `u` and `u'` solve the cylindrical equation of
   `(J_e, H_q(t) dt)`, `F'` is at most `C e^{-κ R}` there
-  (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueComposition_comp_le`).
+  (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglueComposition_comp_le`), and
+  so is the scaled end error, which is continuous on the neck; the `L²` estimate here and the
+  weighted `Lᵖ` estimate of the defect share this neck bound (`TauCeti.SymplecticForm.`
+  `exists_eventually_continuousOn_and_norm_scaledEndError_preglueComposition_le`).
 * **Changing variables.** Read back on `S`, a function supported in the neck of area `2` has `L²`
   norm at most twice its bound (`TauCeti.Floer.memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator`).
 

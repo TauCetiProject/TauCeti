@@ -148,11 +148,11 @@ theorem cylindricalWeight_realChart_sub_endCenter_div_le_mul_movingEndsWeight (q
     rw [plumbingMap_apply, mul_one]
     field_simp
     ring
-  rw [h1, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq, norm_div, norm_div, div_pow,
-    div_pow, inv_div, inv_div, div_eq_mul_inv, div_eq_mul_inv]
+  rw [h1]
+  simp only [Complex.normSq_eq_norm_sq, norm_div, div_pow, inv_div]
   have hr : 0 ≤ (‖w - r.endCenter‖ ^ 2)⁻¹ := by positivity
   have h₁ : 0 ≤ (1 + ‖w‖ ^ 2)⁻¹ := by positivity
-  calc ‖f‖ ^ 2 * (‖w - q.endCenter‖ ^ 2)⁻¹ + ‖f‖ ^ 2 * (‖w - q.plumbingMap L 1‖ ^ 2)⁻¹ =
+  calc ‖f‖ ^ 2 / ‖w - q.endCenter‖ ^ 2 + ‖f‖ ^ 2 / ‖w - q.plumbingMap L 1‖ ^ 2 =
         ‖f‖ ^ 2 * ((‖w - q.endCenter‖ ^ 2)⁻¹ + (‖w - q.plumbingMap L 1‖ ^ 2)⁻¹) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
@@ -201,16 +201,10 @@ private theorem pos_and_le_and_le_norm_sub_plumbingMap_and_le_norm_sub_endCenter
     have : Real.exp (-(2 * π * L)) ≤ Real.exp (-(2 * π * ζ.1)) :=
       Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
     linarith
-  have hcr : ‖q.endCenter - r.endCenter‖ = 1 := by
-    rcases eq_zero_and_eq_one_or_eq_one_and_eq_zero hq hrq hr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      simp
-  refine ⟨by rw [hd]; positivity, hd₂, ?_, ?_⟩
-  · have h := norm_sub_norm_le (w - q.endCenter) (q.plumbingFactor L)
-    rw [plumbingMap_apply, mul_one, ← sub_sub]
-    linarith
-  · have h := norm_sub_norm_le (q.endCenter - r.endCenter) (q.endCenter - w)
-    rw [sub_sub_sub_cancel_left, hcr, norm_sub_rev q.endCenter w] at h
-    linarith
+  refine ⟨by rw [hd]; positivity, hd₂, ?_, by linarith [one_sub_norm_sub_endCenter_le hq hr hrq w]⟩
+  have h := norm_sub_norm_le (w - q.endCenter) (q.plumbingMap L 1 - q.endCenter)
+  rw [sub_sub_sub_cancel_right, plumbingMap_one_sub_endCenter] at h
+  linarith
 
 /-- **The weight of the plumbed sphere in the end chart of `q`, from above.** On the part
 `0 ≤ s ≤ L` of the input end `q`, the cylindrical weight `ρ_L` of the plumbed sphere of neck length
@@ -327,12 +321,15 @@ private theorem norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le_of_add_one
   have hf₀ : 0 < ‖f‖ := norm_pos_iff.2 (q.plumbingFactor_ne_zero _)
   have hcyl₀ : 0 < cylindricalWeight w' := isWeight_cylindricalWeight.pos w' hw'S
   -- `ρ(w') ≤ |f|² ρ_R(z)`, so `ρ_R(z)^(-1/2) ≤ |f| ρ(w')^(-1/2)`.
-  have hρf : (√ρ)⁻¹ ≤ ‖f‖ * (√(cylindricalWeight w'))⁻¹ := by
-    rw [← div_eq_mul_inv, le_div_iff₀ (Real.sqrt_pos.2 hcyl₀), inv_mul_eq_div,
-      div_le_iff₀ (Real.sqrt_pos.2 (movingEndsWeight_pos _ z))]
+  have hle : √(cylindricalWeight w') ≤ ‖f‖ * √ρ :=
     calc √(cylindricalWeight w') ≤ √(‖f‖ ^ 2 * ρ) := Real.sqrt_le_sqrt
           (cylindricalWeight_realChart_sub_endCenter_div_le_mul_movingEndsWeight q (2 * R) r z)
       _ = ‖f‖ * √ρ := by rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hf₀.le]
+  have hρ₀ : √ρ ≠ 0 := (Real.sqrt_pos.2 (movingEndsWeight_pos _ z)).ne'
+  have hρf : (√ρ)⁻¹ ≤ ‖f‖ * (√(cylindricalWeight w'))⁻¹ :=
+    calc (√ρ)⁻¹ = ‖f‖ * (‖f‖ * √ρ)⁻¹ := by field_simp
+      _ ≤ ‖f‖ * (√(cylindricalWeight w'))⁻¹ :=
+          mul_le_mul_of_nonneg_left (inv_anti₀ (Real.sqrt_pos.2 hcyl₀) hle) hf₀.le
   have hL : ‖((fderiv ℝ u' w').comp (fderiv ℝ (realChart fun w ↦ (w - q.endCenter) / f) z))
       (0, 1)‖ ≤ ‖fderiv ℝ u' w'‖ * (‖f‖⁻¹ * K) :=
     ((le_opNorm _ _).trans_eq (by simp)).trans ((opNorm_comp_le _ _).trans
