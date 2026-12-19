@@ -310,12 +310,6 @@ theorem weakLpNorm_one_le_iff (x : ι → E) {C : ℝ} :
     _ ≤ ‖f‖ * C := sum_norm_apply_le_of_forall_norm_sum_smul_le h f
     _ ≤ C := mul_le_of_le_one_left hC hf
 
-/-- **Cauchy–Schwarz for weak `L²` norms.** A combination of a finite family has norm at most the
-weak `L²` norm of the family times the Euclidean norm of the coefficients. -/
-theorem norm_sum_smul_le_weakLpNorm_two_mul (x : ι → E) (c : ι → 𝕜) :
-    ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) 2 x * ‖WithLp.toLp 2 c‖ :=
-  norm_sum_smul_le_weakLpNorm_mul (p := 2) (q := 2) x c
-
 end RCLike
 
 section Summable

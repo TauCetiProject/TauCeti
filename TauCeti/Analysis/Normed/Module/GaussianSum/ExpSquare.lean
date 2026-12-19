@@ -80,7 +80,7 @@ theorem integrable_exp_mul_norm_sq_gaussianSumCLM_iff (x : ι → Y) (δ : ℝ) 
       (by linarith)
     calc ‖∑ i, u i • x i‖ ^ 2 ≤ (weakLpNorm (𝕜 := ℝ) 2 x * ‖WithLp.toLp 2 u‖) ^ 2 := by
           gcongr
-          exact norm_sum_smul_le_weakLpNorm_two_mul x u
+          exact norm_sum_smul_le_weakLpNorm_mul (p := 2) (q := 2) x u
       _ = weakLpNorm (𝕜 := ℝ) 2 x ^ 2 * ∑ i, u i ^ 2 := by
           rw [mul_pow, EuclideanSpace.real_norm_sq_eq]
 
