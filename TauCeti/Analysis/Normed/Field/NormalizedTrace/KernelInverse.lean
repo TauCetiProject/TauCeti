@@ -76,9 +76,11 @@ theorem norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     congr 1
     rw [normalizedTrace_eq_of_finiteDimensional_apply, smul_eq_mul, mul_eq_zero] at hx
     exact hx.resolve_left (inv_ne_zero (Nat.cast_ne_zero.mpr hd))
-  exact AddMonoidHom.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_iterate_eq_zero
-    σ.toAddEquiv.toAddMonoidHom hnorm (Nat.cast_ne_zero.mpr hd)
-    (by simpa only [AlgEquiv.coe_pow] using hsum)
+  let : CharZero L := Algebra.charZero_of_charZero K L
+  refine AddMonoidHom.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_iterate_eq_zero
+    σ.toAddEquiv.toAddMonoidHom hnorm (Nat.cast_ne_zero.mpr hd) ?_
+  change ∑ i ∈ Finset.range (Module.finrank K L), (σ : L → L)^[i] x = 0
+  simpa only [AlgEquiv.coe_pow] using hsum
 
 end AlgEquiv
 

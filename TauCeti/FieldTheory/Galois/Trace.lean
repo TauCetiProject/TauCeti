@@ -97,7 +97,7 @@ theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     algebraMap K L (Algebra.trace K L x) = ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
   classical
   have htop : Subgroup.zpowers σ = ⊤ := by
-    apply Subgroup.card_eq_iff_eq_top.mp
+    apply Subgroup.eq_top_of_card_eq
     rw [Nat.card_zpowers, hσ, IsGalois.card_aut_eq_finrank]
   have himage : (Finset.range (orderOf σ)).image (σ ^ ·) = Finset.univ := by
     ext g
