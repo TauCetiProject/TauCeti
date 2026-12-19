@@ -10,8 +10,6 @@ public import TauCeti.Data.Sym.Pi
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Cons
 public import TauCeti.Geometry.Manifold.SymmetricPower.Quotient
 import Mathlib.Analysis.Complex.OpenMapping
-import Mathlib.Topology.Algebra.Module.Cardinality
-import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Complex.Conformal.Strip.Automorphism
 import TauCeti.Analysis.Complex.Conformal.Strip.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
@@ -59,9 +57,10 @@ as its multiplicity is not zero. Away from the finitely many exceptional values,
 and the points of `s`, and from `A ∪ B`, a value of `g` is taken only finitely often, as the
 limits at the ends confine its preimages to a compact subset of the open strip. There `n_p`
 counts the preimages of `p` with multiplicity, so by the open mapping theorem the values of `g`
-lie in the closure of `Ω` and are taken at most once. The Jordan domain `Ω` is the interior of its
-closure, so `g` maps into `Ω`. Two such maps with the same ends are therefore both strip
-parametrizations of `Ω`, and these differ by a real translation.
+lie in the closure of `Ω` and are taken at most once. As `Ω` is the interior of its closure, `g`
+maps into `Ω`; this and `Ω` being non-empty are all that is used of the Jordan domain `Ω` here.
+Two such maps with the same ends are therefore both strip parametrizations of `Ω`, and these
+differ by a real translation.
 
 That every holomorphic disc in the class of the bigon keeps its other coordinates at `s`, and the
 surjectivity of the linearized operator at `v`, are not proved here.
@@ -239,16 +238,17 @@ private theorem exists_dense_forall_encard_strip_inter_preimage_le_indicator {Ω
   exact encard_strip_inter_preimage_le_basepointIntersectionNumber hgc hgd hgA hgB hgx hgy hqA hqB
     hqx hqy hqs ht₀ hgt₀
 
-/-- **The domain of a holomorphic bigon strip determines its image.** Let `Ω` be a bounded open set
-whose frontier is a Jordan curve, `A` and `B` sets whose union has empty interior, such as the
-curves `α₀` and `β₀` of a Heegaard diagram, and `s` an unordered tuple of points outside `Ω`. Let
+/-- **The domain of a holomorphic bigon strip determines its image.** Let `Ω` be a non-empty set
+that is the interior of its closure, such as a bounded open set whose frontier is a Jordan curve,
+`A` and `B` sets whose union has empty interior, such as the curves `α₀` and `β₀` of a Heegaard
+diagram, and `s` an unordered tuple of points outside `Ω`. Let
 `g` be continuous on the closed strip `0 ≤ Im z ≤ 1` and holomorphic on the open strip, mapping its
 lower line into `A` and its upper line into `B`, and with limits at both ends of the strip. If the
 disc `t ↦ g t ::ₛ s` in `Sym^(n + 1) ℂ` meets the basepoint divisor `V_p` of each point `p ∉ s`
 with multiplicity `1` if `p ∈ Ω` and `0` otherwise, then `g` maps the open strip bijectively onto
 `Ω`. -/
 theorem bijOn_of_basepointIntersectionNumber_cons_left_eq_indicator {Ω A B : Set ℂ}
-    (hΩo : IsOpen Ω) (hΩb : IsBounded Ω) (hΩJ : IsJordanCurve (frontier Ω))
+    (hΩ : interior (closure Ω) = Ω) (hΩne : Ω.Nonempty)
     (hAB : interior (A ∪ B) = ∅) {n : ℕ} {s : Sym ℂ n} (hsΩ : ∀ p ∈ s, p ∉ Ω) {g : ℂ → ℂ}
     (hgc : ContinuousOn g {z | z.im ∈ Icc 0 1}) (hgd : DifferentiableOn ℂ g {z | z.im ∈ Ioo 0 1})
     (hgA : MapsTo g {z | z.im = 0} A) (hgB : MapsTo g {z | z.im = 1} B) {x y : ℂ}
@@ -263,13 +263,11 @@ theorem bijOn_of_basepointIntersectionNumber_cons_left_eq_indicator {Ω A B : Se
   -- `g` is not constant, as its values fill the open set `Ω`, so it is an open map on `S`.
   have hncst : ¬∃ w, ∀ z ∈ S, g z = w := by
     rintro ⟨w, hw⟩
-    obtain ⟨p, hp⟩ : Ω.Nonempty := by
-      rw [hΩJ.eq_filledHull_sdiff_of_isOpen_of_isBounded hΩo hΩb]
-      exact hΩJ.nonempty_filledHull_sdiff
+    obtain ⟨p, hp⟩ := hΩne
     have hΩw : Ω ⊆ {w} := fun q hq => by
       obtain ⟨z, hz, rfl⟩ := hsurj hq
       exact hw z hz
-    simpa using interior_maximal hΩw hΩo hp
+    simpa using interior_maximal hΩw (hΩ ▸ isOpen_interior) hp
   have hopen : ∀ V ⊆ S, IsOpen V → IsOpen (g '' V) :=
     ((hgd.analyticOnNhd hSo).is_constant_or_isOpen
       ((convex_Ioo (0 : ℝ) 1).linear_preimage Complex.imLm).isPreconnected).resolve_left hncst
@@ -286,11 +284,8 @@ theorem bijOn_of_basepointIntersectionNumber_cons_left_eq_indicator {Ω A B : Se
       have h := hcount _ hq
       rw [indicator_of_notMem hqΩ, nonpos_iff_eq_zero, encard_eq_zero] at h
       exact eq_empty_iff_forall_notMem.1 h t ⟨ht, mem_singleton _⟩
-    have hreg : interior (closure Ω) = Ω := by
-      rw [hΩJ.eq_filledHull_sdiff_of_isOpen_of_isBounded hΩo hΩb, hΩJ.closure_filledHull_sdiff,
-        hΩJ.interior_filledHull]
     intro t ht
-    rw [← hreg]
+    rw [← hΩ]
     exact interior_maximal ((hD.open_subset_closure_inter (hopen S Subset.rfl hSo)).trans
       (closure_mono hsub)) (hopen S Subset.rfl hSo) (mem_image_of_mem g ht)
   -- Two preimages of one value would give two preimages of a nearby value in `D`.
@@ -340,9 +335,8 @@ theorem exists_eqOn_add_of_basepointIntersectionNumber_cons_left_eq_indicator {�
   set C := {z : ℂ | z.im ∈ Icc 0 1}
   -- Compare both maps with a strip parametrization `u` of `Ω` from `x` to `y`, which does not
   -- take the values `x` and `y` on the closed strip.
-  have hΩc : IsConnected Ω := by
-    rw [hΩJ.eq_filledHull_sdiff_of_isOpen_of_isBounded hΩo hΩb]
-    exact hΩJ.isConnected_filledHull_sdiff
+  have hΩc : IsConnected Ω := hΩJ.isConnected_of_isOpen_of_isBounded hΩo hΩb
+  have hΩ := hΩJ.interior_closure_eq_of_isOpen_of_isBounded hΩo hΩb
   obtain ⟨u, huc, hud, huΩ, hucl, -, hux, huy⟩ :=
     exists_continuousOn_bijOn_strip_of_isJordanCurve_frontier hΩo hΩc hΩb hΩJ hx hy hxy
   have hxu : x ∉ u '' C := fun h => (hucl.image_eq ▸ h).2 (mem_insert x {y})
@@ -352,11 +346,13 @@ theorem exists_eqOn_add_of_basepointIntersectionNumber_cons_left_eq_indicator {�
   have hSC' : comap re atTop ⊓ 𝓟 {z : ℂ | z.im ∈ Ioo 0 1} ≤ comap re atTop ⊓ 𝓟 C :=
     inf_le_inf_left _ (principal_mono.2 fun z hz => Ioo_subset_Icc_self hz)
   obtain ⟨c₁, hc₁⟩ := exists_eqOn_add_of_bijOn_of_notMem_image hg₁c huc hg₁d hud
-    (bijOn_of_basepointIntersectionNumber_cons_left_eq_indicator hΩo hΩb hΩJ hAB hsΩ hg₁c hg₁d
-      hg₁A hg₁B hg₁x hg₁y hg₁) huΩ hxy (hg₁x.mono_left hSC) (hg₁y.mono_left hSC') hux huy hxu hyu
+    (bijOn_of_basepointIntersectionNumber_cons_left_eq_indicator hΩ hΩc.nonempty hAB hsΩ hg₁c
+      hg₁d hg₁A hg₁B hg₁x hg₁y hg₁) huΩ hxy (hg₁x.mono_left hSC) (hg₁y.mono_left hSC') hux huy hxu
+    hyu
   obtain ⟨c₂, hc₂⟩ := exists_eqOn_add_of_bijOn_of_notMem_image hg₂c huc hg₂d hud
-    (bijOn_of_basepointIntersectionNumber_cons_left_eq_indicator hΩo hΩb hΩJ hAB hsΩ hg₂c hg₂d
-      hg₂A hg₂B hg₂x hg₂y hg₂) huΩ hxy (hg₂x.mono_left hSC) (hg₂y.mono_left hSC') hux huy hxu hyu
+    (bijOn_of_basepointIntersectionNumber_cons_left_eq_indicator hΩ hΩc.nonempty hAB hsΩ hg₂c
+      hg₂d hg₂A hg₂B hg₂x hg₂y hg₂) huΩ hxy (hg₂x.mono_left hSC) (hg₂y.mono_left hSC') hux huy hxu
+    hyu
   refine ⟨c₁ - c₂, fun z hz => ?_⟩
   have hz' : z + ((c₁ - c₂ : ℝ) : ℂ) ∈ C := by simpa [C] using hz
   dsimp only
