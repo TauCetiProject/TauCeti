@@ -266,7 +266,7 @@ theorem hasNoSmallSubgroups_iff_discreteTopology {G : Type*} [Group G] [Topologi
   have hopen := (ContinuousMonoidHom.id G).isOpen_ker_of_hasNoSmallSubgroups hG
   have hker : ((ContinuousMonoidHom.id G).ker : Set G) = {(1 : G)} := by
     ext g
-    simp [MonoidHom.mem_ker]
+    simp
   rwa [hker] at hopen
 
 end TauCeti

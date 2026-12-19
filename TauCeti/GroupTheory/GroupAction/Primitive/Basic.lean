@@ -297,7 +297,7 @@ theorem _root_.MulAction.minimal_isBlock_nontrivial_smul_of_normal {N : Subgroup
     (hB : Minimal (fun B : Set X ↦ IsBlock N B ∧ B.Nontrivial) B) (g : G) :
     Minimal (fun B : Set X ↦ IsBlock N B ∧ B.Nontrivial) (g • B) := by
   have hnt (k : G) {C : Set X} (hC : C.Nontrivial) : (k • C).Nontrivial :=
-    Set.image_smul (a := k) (t := C) ▸ hC.image (MulAction.injective k)
+    Set.image_smul (a := k) (t := C) ▸ hC.image (MulAction.injective k).injOn
   exact ⟨⟨hB.prop.1.translate_of_normal g, hnt g hB.prop.2⟩, fun _ hC hCB ↦
     Set.smul_set_subset_iff_subset_inv_smul_set.mpr <| hB.le_of_le
       ⟨hC.1.translate_of_normal g⁻¹, hnt g⁻¹ hC.2⟩ (Set.subset_smul_set_iff.mp hCB)⟩

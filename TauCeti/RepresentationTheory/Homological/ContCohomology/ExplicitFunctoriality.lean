@@ -49,8 +49,8 @@ while `explicitCoeff2_eq_card_nsmul` records that the norm of a finite normal su
 coefficient map, acts on `H²` as multiplication by `#N`.
 
 This is functoriality of the *explicit* model: the carriers are the quotients `Z¹/B¹` and `Z²/B²`
-of plain continuous cochains. Mathlib's `ContinuousCohomology.map` is the compatible-pair pullback
-on the canonical bundled carrier, and it is what the sibling file
+of plain continuous cochains. Mathlib's `ContinuousCohomology.resMap` is the compatible-pair
+pullback on the canonical bundled carrier, and it is what the sibling file
 `TauCeti/RepresentationTheory/Homological/ContCohomology/Functoriality.lean` specialises to
 restriction, inflation and coefficient maps. The comparison with the canonical model lives in
 `TauCeti/RepresentationTheory/Homological/ContCohomology/CohomologyComparison.lean`.

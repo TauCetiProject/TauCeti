@@ -139,13 +139,13 @@ theorem conjPair_hom_apply (g : G) (hVU : V = U.map (MulAut.conj g).toMonoidHom)
 noncomputable def conjMap (g : G) (hVU : V = U.map (MulAut.conj g).toMonoidHom) (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ U M) ⟶
       continuousCohomology n (ofDiscreteModule ℤ V M) :=
-  _root_.ContinuousCohomology.map (conjHom U V g hVU) (conjPair U V M g hVU) n
+  _root_.ContinuousCohomology.resMap (conjHom U V g hVU) (conjPair U V M g hVU) n
 
 -- Not `@[simp]`: `conjMap` is the intended normal form, and this lemma unfolds it.
 /-- The defining equation of `conjMap`: the map of the compatible pair `conjPair`. -/
 theorem conjMap_def (g : G) (hVU : V = U.map (MulAut.conj g).toMonoidHom) (n : ℕ) :
     conjMap U V M g hVU n =
-      _root_.ContinuousCohomology.map (conjHom U V g hVU) (conjPair U V M g hVU) n :=
+      _root_.ContinuousCohomology.resMap (conjHom U V g hVU) (conjPair U V M g hVU) n :=
   (rfl)
 
 -- The subgroup equation is proved in the statement, not a hypothesis: `simpNF` adds hypotheses to
@@ -157,7 +157,7 @@ theorem conjMap_one (n : ℕ) :
     conjMap U U M 1 (by rw [map_one]; exact (Subgroup.map_id U).symm) n = 𝟙 _ := by
   have hU : U = U.map (MulAut.conj (1 : G)).toMonoidHom := by
     rw [map_one]; exact (Subgroup.map_id U).symm
-  rw [conjMap_def, ← _root_.ContinuousCohomology.map_id (ofDiscreteModule ℤ U M) n]
+  rw [conjMap_def, ← _root_.ContinuousCohomology.resMap_id (ofDiscreteModule ℤ U M) n]
   have hφ : conjHom U U 1 hU = ContinuousMonoidHom.id U :=
     ContinuousMonoidHom.ext fun u => Subtype.ext (by simp)
   -- Both coefficient maps are the identity of `M`.
@@ -171,7 +171,7 @@ theorem conjMap_comp (g h : G) (hVU : V = U.map (MulAut.conj g).toMonoidHom)
     (hWV : W = V.map (MulAut.conj h).toMonoidHom)
     (hWU : W = U.map (MulAut.conj (h * g)).toMonoidHom) (n : ℕ) :
     conjMap U V M g hVU n ≫ conjMap V W M h hWV n = conjMap U W M (h * g) hWU n := by
-  rw [conjMap_def, conjMap_def, conjMap_def, ← _root_.ContinuousCohomology.map_comp]
+  rw [conjMap_def, conjMap_def, conjMap_def, ← _root_.ContinuousCohomology.resMap_comp]
   have hφ : (conjHom U V g hVU).comp (conjHom V W h hWV) = conjHom U W (h * g) hWU :=
     ContinuousMonoidHom.ext fun w => Subtype.ext (by simp [mul_assoc])
   refine map_congr_of_hom_apply hφ _ _ (fun (m : M) => ?_) n
@@ -252,10 +252,10 @@ theorem conjMap_comp_resLE {U' V' : Subgroup G} (hU'U : U' ≤ U) (hV'V : V' ≤
     ContinuousMonoidHom.ext fun v => Subtype.ext (by simp)
   rw [conjMap_def, conjMap_def, resLE_def, resLE_def]
   -- Write both sides as single compatible-pair maps.
-  refine (_root_.ContinuousCohomology.map_comp (X := ofDiscreteModule ℤ U M) _
+  refine (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ U M) _
       (ContinuousMonoidHom.subgroupInclusion hV'V) (conjPair U V M g hVU) (𝟙 _) n).symm.trans
     ((map_congr_of_hom_apply hφ _ _ (fun (m : M) => ?_) n).trans
-      (_root_.ContinuousCohomology.map_comp (X := ofDiscreteModule ℤ U M)
+      (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ U M)
         (ContinuousMonoidHom.subgroupInclusion hU'U) _ (𝟙 _) (conjPair U' V' M g hV'U') n))
   -- Both coefficient maps are the action of `g` on `M`; the composites of `TopRep` morphisms
   -- evaluate as the composites of the underlying maps, by `change` as in `conjMap_comp`.
@@ -293,10 +293,10 @@ theorem res_comp_conjMap [LocallyCompactSpace G] (g : G)
     ContinuousMonoidHom.ext fun v => by simp [hc]
   rw [← Category.id_comp (res V (ofDiscreteModule ℤ G M) n), ← hB, res_def, res_def, conjMap_def]
   -- Write both sides as single compatible-pair maps.
-  refine (_root_.ContinuousCohomology.map_comp (X := ofDiscreteModule ℤ G M)
+  refine (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ G M)
       (ContinuousMonoidHom.subgroupSubtype U) _ (𝟙 _) (conjPair U V M g hVU) n).symm.trans
     ((map_congr_of_hom_apply hφ _ _ (fun (m : M) => ?_) n).trans
-      (_root_.ContinuousCohomology.map_comp (X := ofDiscreteModule ℤ G M) c
+      (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ G M) c
         (ContinuousMonoidHom.subgroupSubtype V) B (𝟙 _) n))
   -- Both coefficient maps are the action of `g` on `M`; the composites of `TopRep` morphisms
   -- evaluate as the composites of the underlying maps, by `change` as in `conjMap_comp`.

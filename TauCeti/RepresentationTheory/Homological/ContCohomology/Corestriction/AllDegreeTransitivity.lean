@@ -61,7 +61,7 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 noncomputable def subgroupOfMap (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ V M) ⟶
       continuousCohomology n (ofDiscreteModule ℤ (V.subgroupOf U) M) :=
-  _root_.ContinuousCohomology.map
+  _root_.ContinuousCohomology.resMap
     (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
     (ofDiscreteModulePair
       (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →* V)
@@ -70,7 +70,7 @@ noncomputable def subgroupOfMap (n : ℕ) :
 /-- The defining equation for transport to the canonical copy `V.subgroupOf U`. -/
 theorem subgroupOfMap_def (n : ℕ) :
     subgroupOfMap U V hVU M n =
-      _root_.ContinuousCohomology.map
+      _root_.ContinuousCohomology.resMap
         (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
         (ofDiscreteModulePair
           (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →* V)
@@ -195,7 +195,7 @@ private theorem coeffMap_transIso_inv_eq_map (n : ℕ) :
     let c := DiscreteCoind.transIso (A := M) (U := U) (V := V.subgroupOf U) (W := V)
       (Subgroup.map_subgroupOf_eq_of_le hVU) (Subgroup.subgroupOf_smul_eq U V M)
       isClosed_closure.isCompact
-    _root_.ContinuousCohomology.map (ContinuousMonoidHom.id G) (shapiroTransPair U V hVU M) n =
+    _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G) (shapiroTransPair U V hVU M) n =
       coeffMap c.inv n := by
   intro c
   rw [coeffMap_def]
@@ -236,18 +236,18 @@ private theorem shapiroMap_trans_pairs_eq
         V.subgroupOf U →* V) (ofDiscreteModule ℤ V M) ⟶
       ofDiscreteModule ℤ (V.subgroupOf U) M)
     (hhom : ∀ f, pVU.hom (pU.hom (p.hom f)) = pT.hom (pV.hom f)) (n : ℕ) :
-    _root_.ContinuousCohomology.map (ContinuousMonoidHom.id G) p n ≫
-        _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U) pU n ≫
-          _root_.ContinuousCohomology.map
+    _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G) p n ≫
+        _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U) pU n ≫
+          _root_.ContinuousCohomology.resMap
             (ContinuousMonoidHom.subgroupSubtype (V.subgroupOf U)) pVU n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype V) pV n ≫
-        _root_.ContinuousCohomology.map
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype V) pV n ≫
+        _root_.ContinuousCohomology.resMap
           (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom pT n := by
   let τ : V.subgroupOf U →ₜ* V :=
     (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
-  rw [← _root_.ContinuousCohomology.map_comp]
-  conv_rhs => rw [← _root_.ContinuousCohomology.map_comp]
-  rw [← _root_.ContinuousCohomology.map_comp]
+  rw [← _root_.ContinuousCohomology.resMap_comp]
+  conv_rhs => rw [← _root_.ContinuousCohomology.resMap_comp]
+  rw [← _root_.ContinuousCohomology.resMap_comp]
   let φL := (ContinuousMonoidHom.id G).comp
     ((ContinuousMonoidHom.subgroupSubtype U).comp
       (ContinuousMonoidHom.subgroupSubtype (V.subgroupOf U)))
@@ -265,8 +265,8 @@ private theorem shapiroMap_trans_pairs_eq
         pVU
   let qR := (TopRep.resFunctor (τ : V.subgroupOf U →* V)).map pV ≫ pT
   -- Fold the two expanded composites into the local compatible-pair abbreviations.
-  change _root_.ContinuousCohomology.map φL qL n =
-    _root_.ContinuousCohomology.map φR qR n
+  change _root_.ContinuousCohomology.resMap φL qL n =
+    _root_.ContinuousCohomology.resMap φR qR n
   -- Composition in `TopRep` evaluates by composing the underlying homomorphisms, so `hhom`
   -- compares `qL` and `qR` elementwise.
   exact map_congr_of_hom_apply hφ qL qR hhom n
@@ -364,15 +364,15 @@ theorem shapiroMap_trans (n : ℕ) :
   -- Both routes are maps of compatible pairs whose underlying coefficient map evaluates an
   -- element of `Coind_V^G M` at `1`; functoriality reduces the comparison to that observation.
   -- Expose the compatible-pair maps hidden by the Shapiro and coefficient-map wrappers.
-  change _root_.ContinuousCohomology.map (ContinuousMonoidHom.id G) (shapiroTransPair U V hVU M)
+  change _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G) (shapiroTransPair U V hVU M)
         n ≫
-        _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U)
+        _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
           (shapiroTransPairU U V M) n ≫
-          _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype (V.subgroupOf U))
+          _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype (V.subgroupOf U))
             (shapiroTransPairVU U V M) n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype V)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype V)
           (shapiroTransPairV V M) n ≫
-        _root_.ContinuousCohomology.map
+        _root_.ContinuousCohomology.resMap
           (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
           (shapiroTransPairT U V hVU M) n
   exact shapiroMap_trans_pairs_eq U V hVU M _ _ _ _ _ (shapiroMap_trans_hom_apply U V hVU M) n
