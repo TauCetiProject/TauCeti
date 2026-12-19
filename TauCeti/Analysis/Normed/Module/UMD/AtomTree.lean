@@ -112,7 +112,7 @@ theorem CubeBound.eLpNorm_sum_indicator_resample_le (hC : CubeBound 𝕜 E p C) 
     (A.martingaleOnCover_levelSum s hy k₀ hp hφ hsupp hconst hmean)
     (A.martingaleOnCover_resampledLevelSum s hy hind hlaw k₀ hp hφ hsupp hconst hmean) N
     (fun j _ ↦ by
-      simpa only [Finset.sum_range_succ, add_sub_cancel_left] using
+      simpa only [Finset.sum_range_succ_sub_sum] using
         A.condIdentDistrib_levelSum s hy hind hlaw k₀ hsupp hconst j)
     (.of_eq (by simp)) hp hptop (fun j w ↦ c' (A.cellIndex (k₀ + ↑(j - 1)) w.1))
     (fun j _ ↦ (A.stronglyMeasurable_comp_cellIndex_fst hy s k₀ c' (j - 1)).aestronglyMeasurable)
@@ -122,10 +122,10 @@ theorem CubeBound.eLpNorm_sum_indicator_resample_le (hC : CubeBound 𝕜 E p C) 
       (fun n w ↦ ∑ m ∈ Finset.range n, A.resampledLevelSum y s φ (k₀ + m) w) N =
         fun w ↦ ∑ i ∈ s, (A.cell i).indicator (fun _ ↦ c i • φ i (y i w.2)) w.1 := by
     funext w
-    simp only [scalarTransform_apply, Finset.range_zero, Finset.sum_empty, smul_zero, zero_add,
-      Finset.sum_range_succ, add_sub_cancel_left, Nat.add_sub_cancel, A.smul_resampledLevelSum]
-    exact (A.sum_range_resampledLevelSum hs w).trans
-      (Finset.sum_congr rfl fun i hi ↦ by simp [c', hi])
+    calc _ = ∑ m ∈ Finset.range N, A.resampledLevelSum y s (fun i x ↦ c' i • φ i x) (k₀ + m) w := by
+          simp [scalarTransform_apply, Finset.sum_range_succ_sub_sum, A.smul_resampledLevelSum]
+      _ = _ := (A.sum_range_resampledLevelSum hs w).trans
+          (Finset.sum_congr rfl fun i hi ↦ by simp [c', hi])
   have hF : (fun w : Ω × T ↦ ∑ m ∈ Finset.range N, A.levelSum s φ (k₀ + m) w.1) =
       (fun x ↦ ∑ i ∈ s, φ i x) ∘ Prod.fst := by
     funext w
@@ -173,7 +173,7 @@ theorem CubeBound.eLpNorm_sum_le_indicator_resample (hC : CubeBound 𝕜 E p C) 
     (A.martingaleOnCover_resampledLevelSum s hy hind hlaw k₀ hp hψ hsuppψ hconstψ hmeanψ)
     (A.martingaleOnCover_levelSum s hy k₀ hp hψ hsuppψ hconstψ hmeanψ) N
     (fun j _ ↦ by
-      simpa only [Finset.sum_range_succ, add_sub_cancel_left] using
+      simpa only [Finset.sum_range_succ_sub_sum] using
         (A.condIdentDistrib_levelSum s hy hind hlaw k₀ hsuppψ hconstψ j).symm)
     (.of_eq (by simp)) hp hptop
     (fun j w ↦ (starRingEnd 𝕜) (c' (A.cellIndex (k₀ + ↑(j - 1)) w.1)))
@@ -187,11 +187,11 @@ theorem CubeBound.eLpNorm_sum_le_indicator_resample (hC : CubeBound 𝕜 E p C) 
       (fun n (w : Ω × T) ↦ ∑ m ∈ Finset.range n, A.levelSum s ψ (k₀ + m) w.1) N =
         (fun x ↦ ∑ i ∈ s, φ i x) ∘ Prod.fst := by
     funext w
-    simp only [scalarTransform_apply, Finset.range_zero, Finset.sum_empty, smul_zero, zero_add,
-      Finset.sum_range_succ, add_sub_cancel_left, Nat.add_sub_cancel,
-      A.smul_levelSum hsuppψ (fun i ↦ (starRingEnd 𝕜) (c' i)), ψ, smul_smul, RCLike.conj_mul, hc',
-      RCLike.ofReal_one, one_pow, one_smul]
-    exact A.sum_range_levelSum hs w.1
+    calc _ = ∑ m ∈ Finset.range N, A.levelSum s φ (k₀ + m) w.1 := by
+          simp [scalarTransform_apply, Finset.sum_range_succ_sub_sum,
+            A.smul_levelSum hsuppψ (fun i ↦ (starRingEnd 𝕜) (c' i)), ψ, smul_smul,
+            RCLike.conj_mul, hc']
+      _ = _ := A.sum_range_levelSum hs w.1
   have hF : (fun w ↦ ∑ m ∈ Finset.range N, A.resampledLevelSum y s ψ (k₀ + m) w) =
       fun w : Ω × T ↦ ∑ i ∈ s, (A.cell i).indicator (fun _ ↦ c i • φ i (y i w.2)) w.1 := by
     funext w
