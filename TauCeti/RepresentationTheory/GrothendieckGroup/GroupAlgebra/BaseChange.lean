@@ -163,9 +163,8 @@ theorem groupAlgebraBaseChangeK0_comp_indK0 :
     ((indFDRepForgetEquiv V).baseChange K).trans
       ((Rep.indBaseChangeEquiv (A := K) ((forget₂ (FDRep k S) (Rep k S)).obj V)).trans
         (indFDRepForgetEquiv (FDRep.of (Representation.baseChange K V.ρ))).symm)
-  refine ExactK0.of_congr (e.toLinearEquiv.toFDRepIso fun g x => ?_)
-  simpa only [FDRep.of_ρ', _root_.Representation.Equiv.toLinearEquiv_apply] using
-    (_root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x)
+  rw [← FDRep.of_ρ_eq_self (indFDRep (FDRep.of (Representation.baseChange K V.ρ)))]
+  exact ExactK0.of_congr e.toFDRepIso
 
 /-- Inducing a class and extending scalars gives the induction of its scalar extension. -/
 @[simp]

@@ -86,6 +86,7 @@ private theorem groupAlgebraDualAddHom_involutive :
         groupAlgebraDualAddHom_fdRepK0RingEquiv_of]
       let e := (_root_.Representation.equivOfIso
         (Rep.doubleDualIso (Rep.of V.ρ))).symm
+      rw [FDRep.of_ρ', ← FDRep.of_ρ_eq_self V]
       exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u} e.toFDRepIso)) x
 
 private theorem groupAlgebraDualAddHom_mul
@@ -104,7 +105,8 @@ private theorem groupAlgebraDualAddHom_mul
     (_root_.Representation.tprodDual V.ρ W.ρ).symm).trans
     (FDRep.tprodEquiv (FDRep.of (_root_.Representation.dual V.ρ))
       (FDRep.of (_root_.Representation.dual W.ρ))).symm
-  exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u} e.toFDRepIso)
+  exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u}
+    (by simpa only [FDRep.of_ρ_eq_self] using e.toFDRepIso))
 
 variable (k G) in
 /-- **Contragredient duality on `G₀(k[G])`**, bundled as an involutive ring automorphism sending
@@ -197,7 +199,8 @@ theorem resK0_groupAlgebraDualK0 {H : Type u} [Group H] [Finite H] (φ : H →* 
   have hρ : W2.ρ = W1.ρ := _root_.Representation.dual_comp V.ρ φ
   let eDual : _root_.Representation.Equiv W1.ρ W2.ρ :=
     hρ ▸ _root_.Representation.Equiv.refl W1.ρ
-  exact congrArg (fdRepK0RingEquiv k H) (ExactK0.of_congr.{u} eDual.toFDRepIso)
+  exact congrArg (fdRepK0RingEquiv k H) (ExactK0.of_congr.{u}
+    (by simpa only [FDRep.of_ρ_eq_self] using eDual.toFDRepIso))
 
 end Duality
 

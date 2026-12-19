@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.Complement.Gaschutz
 public import TauCeti.GroupTheory.Perm.FinThree.Complement
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.GroupTheory.Perm.AlternatingCharacter
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # Crossed transfer and change-of-transversal normalization in `S₃`
@@ -119,9 +120,8 @@ in the order-`3` group `A₃` the coboundary value `(swap • m) / m` equals `m`
 private theorem swap_smul_div_self_alternatingGroup_fin_three (a : Fin 3)
     (m : alternatingGroup (Fin 3)) :
     (Equiv.swap (a + 1) (a + 2) : Equiv.Perm (Fin 3)) • m / m = m := by
-  have hs : Equiv.swap (a + 1) (a + 2) ∉ alternatingGroup (Fin 3) := by
-    rw [Equiv.Perm.mem_alternatingGroup, Equiv.Perm.sign_swap (by revert a; decide)]
-    decide
+  have hs : Equiv.swap (a + 1) (a + 2) ∉ alternatingGroup (Fin 3) :=
+    Equiv.Perm.swap_notMem_alternatingGroup _ _ (by revert a; decide)
   have hsmul : (Equiv.swap (a + 1) (a + 2) : Equiv.Perm (Fin 3)) • m = m⁻¹ := by
     have hconj : (Equiv.swap (a + 1) (a + 2) : Equiv.Perm (Fin 3)) • m =
         MulAut.conjNormal (Equiv.swap (a + 1) (a + 2)) m :=

@@ -694,6 +694,67 @@ theorem _root_.Representation.Equiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Typ
     e.toFDRepIso.hom.hom.hom x = e x :=
   _root_.LinearEquiv.toFDRepIso_hom_hom_hom _ _ _
 
+/-- Reading the FDRep isomorphism recovers the given representation equivalence. -/
+@[simp]
+theorem _root_.FDRep.isoToEquiv_toFDRepIso {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) :
+    FDRep.isoToEquiv e.toFDRepIso = e := by
+  ext x
+  rfl
+
+/-- Converting an FDRep isomorphism to an equivalence and back recovers it. -/
+@[simp]
+theorem _root_.FDRep.toFDRepIso_isoToEquiv {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {X Y : FDRep R G} (i : X ≅ Y) :
+    (FDRep.isoToEquiv i).toFDRepIso = i := by
+  apply CategoryTheory.Iso.ext
+  apply Action.hom_ext
+  apply FGModuleCat.hom_ext
+  ext x
+  rfl
+
+/-- The inverse of the FDRep isomorphism applies the inverse equivalence. -/
+@[simp]
+theorem _root_.Representation.Equiv.toFDRepIso_inv_hom_apply {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Finite R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) (y : W) :
+    e.toFDRepIso.inv.hom.hom y = e.symm y :=
+  (rfl)
+
+/-- An object of `FDRep R G` is isomorphic to the shrinking of its own representation, by
+the inverse of `FDRep.ofShrinkEquiv`. -/
+noncomputable def _root_.FDRep.isoOfShrink {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+    (X : FDRep R G) : X ≅ FDRep.ofShrink X.ρ :=
+  (FDRep.ofShrinkEquiv X.ρ).symm.toFDRepIso
+
+/-- `FDRep.isoOfShrink` evaluates as the inverse of `FDRep.ofShrinkEquiv`. -/
+@[simp]
+theorem _root_.FDRep.isoOfShrink_hom_hom_hom_apply {R : Type u} {G : Type v} [CommRing R]
+    [Monoid G] (X : FDRep R G) (x : X) :
+    (FDRep.isoOfShrink X).hom.hom.hom x = (FDRep.ofShrinkEquiv X.ρ).symm x :=
+  Representation.Equiv.toFDRepIso_hom_hom_hom (FDRep.ofShrinkEquiv X.ρ).symm x
+
+/-- The inverse of `FDRep.isoOfShrink` evaluates as `FDRep.ofShrinkEquiv`. -/
+@[simp]
+theorem _root_.FDRep.isoOfShrink_inv_hom_apply {R : Type u} {G : Type v} [CommRing R]
+    [Monoid G] (X : FDRep R G) (y : FDRep.ofShrink X.ρ) :
+    (FDRep.isoOfShrink X).inv.hom.hom y = FDRep.ofShrinkEquiv X.ρ y :=
+  (rfl)
+
+/-- Reading `FDRep.isoOfShrink` as a representation equivalence gives the inverse of
+`FDRep.ofShrinkEquiv`. -/
+@[simp]
+theorem _root_.FDRep.isoToEquiv_isoOfShrink {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+    (X : FDRep R G) : FDRep.isoToEquiv (FDRep.isoOfShrink X) = (FDRep.ofShrinkEquiv X.ρ).symm :=
+  FDRep.isoToEquiv_toFDRepIso _
+
 section CharacterSum
 
 variable {k : Type u} {G : Type v} [Field k] [Monoid G]
