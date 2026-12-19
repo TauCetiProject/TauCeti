@@ -44,6 +44,8 @@ graph `TauCeti.kneserGraph α k`. The triangular graph `T(m)` is `J(m, 2)`: two 
 * `TauCeti.johnsonGraph_one_eq_kneserGraph`, `TauCeti.nonempty_iso_johnsonGraph_one`: `J(|α|, 1)`
   is `KG(α, 1)`, isomorphic to the complete graph on `α`.
 * `TauCeti.kneserGraph_two_eq_compl`: `KG(α, 2)` is the complement of `J(|α|, 2)`.
+* `TauCeti.johnsonGraph_two_adj`: two `2`-subsets are adjacent in `J(|α|, 2)` exactly when
+  they are distinct and meet.
 * `TauCeti.isVertexTransitive_johnsonGraph`: `J(|α|, k)` is vertex-transitive, already under the
   automorphisms `Equiv.johnsonGraphIso` induced by the permutations of `α`.
 
@@ -335,6 +337,15 @@ theorem kneserGraph_two_eq_compl : kneserGraph α 2 = (johnsonGraph α 2)ᶜ := 
   rw [kneserGraph_adj, SimpleGraph.compl_adj, johnsonGraph_adj, disjoint_iff_inter_eq_empty,
     ← card_eq_zero]
   grind
+
+/-- Two `2`-subsets are adjacent in the triangular graph `J(|α|, 2)` exactly when they are distinct
+and share a point. -/
+theorem johnsonGraph_two_adj {s t : {s : Finset α | s.card = 2}} :
+    (johnsonGraph α 2).Adj s t ↔ s ≠ t ∧ ((s : Finset α) ∩ t).Nonempty := by
+  rw [johnsonGraph_adj, ← card_pos]
+  refine and_congr_right fun hst ↦ ?_
+  have : #((s : Finset α) ∩ t) < 2 := Set.powersetCard.card_inter_lt_of_ne hst
+  omega
 
 end TauCeti
 
