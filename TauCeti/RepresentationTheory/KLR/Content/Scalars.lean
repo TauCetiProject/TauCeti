@@ -114,7 +114,7 @@ theorem contentPolynomialFamilyMap_mul_e (f : Seq ν → MvPolynomial (Fin ν.de
     Seq.coe_injective.extend_apply]
 
 /-- The sequence projections uniquely determine evaluation of a fixed-content family. -/
-theorem contentPolynomialFamilyMap_eq_of_forall_mul_e_eq
+theorem eq_contentPolynomialFamilyMap_of_forall_mul_e_eq
     (f : Seq ν → MvPolynomial (Fin ν.degree) k)
     {a : (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner}
     (h : ∀ i : Seq ν, a.val * e i = orderedProdEval y (f i) * e i) :
@@ -149,17 +149,8 @@ theorem contentPolynomialFamilyMap_single (i : Seq ν) (p : MvPolynomial (Fin ν
       (isIdempotentElem_contentIdempotent ν).compressAlgHom k
         (isMulCentral_contentIdempotent ν) (orderedProdEval y p * e i) := by
   classical
-  have h : (fun j : Seq ν =>
-      (Pi.single (i : Fin ν.degree → I) p :
-        (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k) (j : Fin ν.degree → I)) =
-      (Pi.single i p : Seq ν → MvPolynomial (Fin ν.degree) k) := by
-    funext j
-    by_cases hij : j = i
-    · subst j
-      simp
-    · have hij' : (j : Fin ν.degree → I) ≠ i := Seq.coe_injective.ne hij
-      simp [hij, hij']
-  rw [← h, contentPolynomialFamilyMap_restrict, polynomialFamilyMap_single]
+  rw [contentPolynomialFamilyMap_apply, extendContentFamily, Seq.coe_injective.extend_single,
+    polynomialFamilyMap_single]
 
 /-- Invariant fixed-content polynomial families evaluate to central elements of `R(ν)`. -/
 theorem contentPolynomialFamilyMap_mem_center (f : contentPolynomialInvariants ν k) :
@@ -168,11 +159,10 @@ theorem contentPolynomialFamilyMap_mem_center (f : contentPolynomialInvariants �
   obtain ⟨g, rfl⟩ := restrictInvariantPolynomialFamilies_surjective f
   rw [val_restrictInvariantPolynomialFamilies,
     contentPolynomialFamilyMap_restrict]
-  exact Subalgebra.mem_center_iff.mpr fun x => by
-    obtain ⟨a, rfl⟩ := (isIdempotentElem_contentIdempotent (P := P) ν).compressAlgHom_surjective
-      k (isMulCentral_contentIdempotent ν) x
-    rw [← map_mul, ← map_mul,
-      (Subalgebra.mem_center_iff.mp (polynomialFamilyMap_mem_center g.property) a)]
+  exact Subalgebra.map_center_le_center
+    ((isIdempotentElem_contentIdempotent (P := P) ν).compressAlgHom_surjective
+      k (isMulCentral_contentIdempotent ν))
+    ⟨_, polynomialFamilyMap_mem_center g.property, rfl⟩
 
 /-- The central scalar structure of a fixed-content quiver Hecke algebra over its invariant
 polynomial families. -/
