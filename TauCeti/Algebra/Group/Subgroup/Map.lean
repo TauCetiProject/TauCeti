@@ -54,6 +54,10 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   centreless group.
 * `Subgroup.map_inf_comap`, `AddSubgroup.map_inf_comap`: the image of `H ⊓ f⁻¹(K)` is
   `f(H) ⊓ K`.
+* `Subgroup.mem_normalCore_iff`, `AddSubgroup.mem_normalCore_iff`: an element lies in the normal
+  core of `H` if and only if all its conjugates lie in `H`.
+* `Subgroup.sup_map_eq_of_comap_sup_eq`, `AddSubgroup.sup_map_eq_of_comap_sup_eq`: subgroups with
+  the same join with `f⁻¹(V)` have images with the same join with `V`.
 * `Subgroup.map_equiv_eq_of_forall_mem_iff`, `AddSubgroup.map_equiv_eq_of_forall_mem_iff`: an
   isomorphism `e` with `e x ∈ B ↔ x ∈ A` carries `A` onto `B`.
 * `Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff`, `AddSubgroup.eq_bot_iff_eq_bot_of_forall_mem_iff`:
@@ -434,6 +438,28 @@ theorem _root_.Subgroup.map_inf_comap {N : Type*} [Group N]
   apply SetLike.coe_injective
   simp only [Subgroup.coe_map, Subgroup.coe_inf, Subgroup.coe_comap]
   exact Set.image_inter_preimage f H K
+
+/-- An element lies in the normal core of a subgroup `H` if and only if all its conjugates lie in
+`H`. -/
+@[to_additive /-- An element lies in the normal core of an additive subgroup `H` if and only if all
+its conjugates lie in `H`. -/]
+theorem _root_.Subgroup.mem_normalCore_iff {H : Subgroup G} {g : G} :
+    g ∈ H.normalCore ↔ ∀ k : G, k * g * k⁻¹ ∈ H :=
+  -- This is the definition of the carrier of `Subgroup.normalCore`.
+  Iff.rfl
+
+/-- Two subgroups with the same join with the preimage of a subgroup `V` have images with the same
+join with `V`. -/
+@[to_additive /-- Two additive subgroups with the same join with the preimage of an additive
+subgroup `V` have images with the same join with `V`. -/]
+theorem _root_.Subgroup.sup_map_eq_of_comap_sup_eq {N : Type*} [Group N] (f : G →* N)
+    {V : Subgroup N} {S T : Subgroup G} (h : V.comap f ⊔ S = V.comap f ⊔ T) :
+    V ⊔ S.map f = V ⊔ T.map f := by
+  have key {S T : Subgroup G} (h : V.comap f ⊔ S = V.comap f ⊔ T) : V ⊔ S.map f ≤ V ⊔ T.map f :=
+    sup_le le_sup_left <| (Subgroup.map_mono (le_sup_right.trans h.le)).trans <| by
+      rw [Subgroup.map_sup]
+      exact sup_le_sup_right (Subgroup.map_comap_le f V) _
+  exact le_antisymm (key h) (key h.symm)
 
 /-- The normal core of `f⁻¹(B)` is the preimage of the normal core of `B` as soon as every element
 of the target is `f x * b` with `b` in the normalizer of `B`. -/

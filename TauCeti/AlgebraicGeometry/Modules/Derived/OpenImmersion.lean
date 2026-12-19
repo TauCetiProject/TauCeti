@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Derived.TotalDirectImage
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero
+public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Pushforward
 
 /-!
