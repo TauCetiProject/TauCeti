@@ -62,8 +62,8 @@ lemma fiberHomologyToPreimageSkeletonZero_naturality (q : ℕ) (y : skeletonObj 
   exact (CommSq.horiz_comp ⟨hmap⟩
     ⟨(TopPair.singularHomologyπ_naturality g (ModuleCat.of R R) q).symm⟩).w
 
--- Give the fibre identification the source in the restricted system on C, so that
--- vertex classes and coefficient maps compose at the same object.
+-- The source agrees definitionally with the ambient fibre system at y. Unfolding the
+-- pullback along the inclusion of C reduces the underlying point of Set.inclusion to y.
 private def vertexFiberIso (q : ℕ) (y : skeletonObj C 1) :
     (serreFiberLocalSystemOn C R hp q).obj
         (.mk (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y)) ≅
@@ -84,10 +84,9 @@ private lemma fiberHomologyToTwistedZeroChains_projection (q : ℕ) (y : skeleto
         (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y) ≫
       (complexBasePair C).twistedHomologyπ (serreFiberLocalSystemOn C R hp q) 0 := by
   rw [fiberHomologyToTwistedZeroChains_def, twistedZeroCellChain_def]
-  refine (Category.assoc ..).trans ?_
-  exact congrArg (fun t ↦ (vertexFiberIso C R hp q y).inv ≫ t)
-    ((Category.assoc ..).trans
-      (ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom C _ y))
+  erw [Category.assoc, Category.assoc,
+    ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom C _ y]
+  rfl
 
 -- Under the vertex identifications the coefficient map is induced by the restriction of f.
 private lemma inv_comp_serreFiberLocalSystemOnMap_app (q : ℕ) (y : skeletonObj C 1) :
@@ -96,8 +95,8 @@ private lemma inv_comp_serreFiberLocalSystemOnMap_app (q : ℕ) (y : skeletonObj
           (.mk (Set.inclusion (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex y)) =
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj
         (ModuleCat.of R R)).map (f.preimageMap hf {y.val}) ≫
-        (vertexFiberIso C R hp' q y).inv := by
-  exact (Iso.inv_comp_eq ..).mpr (serreFiberLocalSystemOnMap_app C R hp hp' hf q _)
+        (vertexFiberIso C R hp' q y).inv :=
+  (Iso.inv_comp_eq ..).mpr (serreFiberLocalSystemOnMap_app C R hp hp' hf q _)
 
 -- On each vertex summand both maps give the class of the image in the target fibre.
 private lemma zeroColumnProjection_naturality (q : ℕ) :
