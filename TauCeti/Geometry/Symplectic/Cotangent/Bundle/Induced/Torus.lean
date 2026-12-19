@@ -115,13 +115,6 @@ section LocalCone
 
 variable {ι : Type*}
 
-/-- The covectors `a ∘ P` vanish on the Lie algebra `𝔨` of `K` when `P` does. -/
-private theorem comp_comp_groupLieAlgebraMap_eq_zero
-    (hPι : ∀ κ : GroupLieAlgebra 𝓘(ℝ, F) K, P (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) = 0)
-    (a : StrongDual ℝ 𝔪) :
-    (a.comp P).comp (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I : F →L[ℝ] E) = 0 :=
-  ContinuousLinearMap.ext fun κ ↦ (congrArg a (hPι κ)).trans (map_zero a)
-
 variable [FiniteDimensional ℝ E] [Fintype ι] in
 /-- **The local cone of a torus slice.** If `P` vanishes exactly on the Lie algebra `𝔨` of `K`, and
 `R` restricts to the identity of `𝔨`, then the covectors `a ∘ P` form the annihilator `𝔨^⊥`, and
@@ -143,26 +136,10 @@ theorem vadd_range_comp_add_range_weightMomentMap
   -- The covectors `a ∘ P` are those vanishing on `𝔨`.
   have hA : (range fun a : StrongDual ℝ 𝔪 ↦ a.comp P) =
       ((ContinuousLinearMap.precomp ℝ (i : F →L[ℝ] E) : StrongDual ℝ E →L[ℝ] StrongDual ℝ F).ker :
-        Set (StrongDual ℝ E)) := by
-    ext η
-    rw [SetLike.mem_coe, LinearMap.mem_ker]
-    refine ⟨?_, fun hη ↦ ?_⟩
-    · rintro ⟨a, rfl⟩
-      exact comp_comp_groupLieAlgebraMap_eq_zero hPι a
-    · -- `η` vanishes on `ker P ⊆ 𝔨`, so it is `a₀ ∘ P` for a covector `a₀` on the
-      -- finite-dimensional range of `P`, which extends to `𝔪` by the Hahn–Banach theorem.
-      set f := (P : E →ₗ[ℝ] 𝔪).rangeRestrict
-      have hηf : (η : E →ₗ[ℝ] ℝ) ∈ (LinearMap.ker f).dualAnnihilator := by
-        rw [Submodule.mem_dualAnnihilator, LinearMap.ker_rangeRestrict]
-        intro ξ hξ
-        obtain ⟨κ, hκ⟩ := hker ξ hξ
-        exact (congrArg η hκ).symm.trans (DFunLike.congr_fun hη κ)
-      rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker] at hηf
-      obtain ⟨a₀, ha₀⟩ := hηf
-      obtain ⟨a, ha, -⟩ := exists_extension_norm_eq (LinearMap.range (P : E →ₗ[ℝ] 𝔪))
-        (LinearMap.toContinuousLinearMap a₀)
-      refine ⟨a, ContinuousLinearMap.ext fun ξ ↦ ?_⟩
-      exact (ha (f ξ)).trans (LinearMap.congr_fun ha₀ ξ)
+        Set (StrongDual ℝ E)) :=
+    (Set.ext fun η ↦ by simp).trans (congrArg SetLike.coe
+      (ContinuousLinearMap.range_precomp_eq_ker_precomp (E := E) (F := F) (G := ℝ)
+        (i := (i : F →L[ℝ] E)) (ContinuousLinearMap.ext hPι) fun ξ hξ ↦ hker ξ hξ))
   have hri : LeftInverse (R : E →L[ℝ] F) (i : F →L[ℝ] E) := hRι
   ext η
   rw [mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub, hA]
@@ -252,7 +229,10 @@ theorem image_localModelMap_mem_nhdsWithin
   -- a left inverse of the inclusion of `𝔨`: these meet trivially.
   have hA : Disjoint A (Submodule.span ℝ (range fun j ↦ (β j).comp R)) :=
     (ContinuousLinearMap.disjoint_ker_precomp_range_precomp (G := ℝ) hRι).mono
-      (by rintro _ ⟨a, rfl⟩; exact comp_comp_groupLieAlgebraMap_eq_zero hPι a)
+      (by
+        rintro _ ⟨a, rfl⟩
+        exact ContinuousLinearMap.mem_ker_precomp_iff.2 fun κ ↦
+          (congrArg a (hPι κ)).trans (map_zero a))
       (Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact ⟨β j, rfl⟩))
   have h := image_mem_nhdsWithin_vadd_add_range_weightMomentMap (P := Unit) hA ν ((), Ψ y)
     (N := Prod.snd ⁻¹' (Ψ '' N)) (continuous_snd.continuousAt.preimage_mem_nhds
