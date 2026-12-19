@@ -26,6 +26,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
@@ -409,7 +410,7 @@ theorem isIso_blowupBaseChangeHom_ker_of_comp_eq_id {T : Scheme.{u}}
       exists_affineOpen_etale_mvPolynomial_ker_eq s hs (d := d) hchart
     have hpW : pullback.snd f g p ∈ g ⁻¹ᵁ W.val := by
       rwa [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, ← pullback.condition,
-        Scheme.Hom.comp_apply, ← hy, apply_apply_eq_self_of_comp_eq_id s hs]
+        Scheme.Hom.comp_apply, ← hy, section_apply hs]
     obtain ⟨_, ⟨W', hW', rfl⟩, hpW', hW'W⟩ :=
       T.isBasis_affineOpens.exists_subset_of_mem_open hpW (g ⁻¹ᵁ W.val).isOpen
     let U' : (pullback f g).Opens := pullback.fst f g ⁻¹ᵁ V.val ⊓ pullback.snd f g ⁻¹ᵁ W'

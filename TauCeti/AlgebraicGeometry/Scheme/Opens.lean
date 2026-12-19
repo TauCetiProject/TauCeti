@@ -756,12 +756,6 @@ instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U 
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
-/-- If `s` is a section of `f`, then `f (s y) = y` at every point. -/
-lemma Scheme.Hom.apply_apply_eq_self_of_comp_eq_id {S : Scheme.{u}} (s : S ⟶ X)
-    {f : X ⟶ S} (hs : s ≫ f = 𝟙 S) (y : S) : f (s y) = y := by
-  rw [← Scheme.Hom.comp_apply, hs]
-  rfl
-
 /-- The maps on sections induced by `f` and its section `s` compose to the identity
 on any pair of opens on which both maps restrict. -/
 lemma Scheme.Hom.appLE_comp_appLE_eq_id_of_comp_eq_id {S : Scheme.{u}} (s : S ⟶ X)

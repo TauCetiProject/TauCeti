@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Standard smooth charts over an affine target
@@ -128,7 +129,7 @@ theorem exists_isStandardSmoothOfRelativeDimension_of_section {X S : Scheme.{u}}
       (_ : s ⁻¹ᵁ V.val = W.val), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d := by
   obtain ⟨W₂, hW₂, V₂, hV₂, hxV₂, e₂, h₂⟩ := hchart
   obtain ⟨c, hcle, hyc⟩ := hW₂.exists_basicOpen_le (V := s ⁻¹ᵁ V₂) ⟨y, hxV₂⟩
-    (by simpa only [Scheme.Hom.mem_preimage, s.apply_apply_eq_self_of_comp_eq_id hs] using e₂ hxV₂)
+    (by simpa only [Scheme.Hom.mem_preimage, TauCeti.AlgebraicGeometry.section_apply hs] using e₂ hxV₂)
   let W : S.affineOpens := ⟨S.basicOpen c, hW₂.basicOpen c⟩
   let V : X.affineOpens := ⟨X.basicOpen (f.appLE W₂ V₂ e₂ c), hV₂.basicOpen _⟩
   have hV_eq : V.val = V₂ ⊓ f ⁻¹ᵁ W.val := Scheme.basicOpen_appLE f V₂ W₂ e₂ c
@@ -138,7 +139,7 @@ theorem exists_isStandardSmoothOfRelativeDimension_of_section {X S : Scheme.{u}}
   · apply SetLike.ext
     intro z
     rw [Scheme.Hom.mem_preimage, hV_eq, Opens.mem_inf, Scheme.Hom.mem_preimage,
-      s.apply_apply_eq_self_of_comp_eq_id hs]
+      TauCeti.AlgebraicGeometry.section_apply hs]
     exact ⟨And.right, fun hz ↦ ⟨hcle hz, hz⟩⟩
   · rw [hW₂.appLE_eq_away_map f hV₂]
     exact (RingHom.isStandardSmoothOfRelativeDimension_localizationPreserves d).away _ _ _ _ h₂
