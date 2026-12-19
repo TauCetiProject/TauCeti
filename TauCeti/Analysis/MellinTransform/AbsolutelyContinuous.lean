@@ -230,8 +230,7 @@ private theorem integrable_primitiveKernel {f : ℝ → E} {s : ℂ} (hs : s.re 
     simp only [hnorm]
     rw [integral_mul_const, setIntegral_indicator measurableSet_Ioi,
       inter_eq_right.2 (Ioi_subset_Ioi (mem_Ioi.1 ht).le), hpow]
-    simp [norm_smul, norm_cpow_eq_rpow_re_of_pos ht]
-    ring
+    rw [add_sub_cancel_right, norm_smul, norm_cpow_eq_rpow_re_of_pos ht, mul_assoc]
 
 /-- **Mellin transform of a primitive.** If `Re s < 0` and the Mellin transform of `f` converges
 absolutely at `s + 1`, then that of `x ↦ ∫₀ˣ f` converges absolutely at `s`, and
