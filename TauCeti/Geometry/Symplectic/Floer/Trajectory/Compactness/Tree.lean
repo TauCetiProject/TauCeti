@@ -142,7 +142,8 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_en
           (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y))) ∧
         (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt v y) + ∑ z ∈ Z, m z ≤ E₀ ∧
         ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
-          ∃ η > 0, IsBubbleTree ω Ks Kt J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
+          ∃ η > 0, IsBubbleTree ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e η (u ∘ φ) (fun _ ↦ 0)
+            (fun _ ↦ 1) z (m z) := by
   obtain ⟨δ, hδ, hacc⟩ :=
     exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Icc
       hω hKs hKt hJ hJt hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
@@ -230,7 +231,8 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_en
           (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y))) ∧
         (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity Ks Kt v y) + ∑ z ∈ Z, m z ≤ E₀ ∧
         ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
-          ∃ η > 0, IsBubbleTree ω Ks Kt J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
+          ∃ η > 0, IsBubbleTree ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e η (u ∘ φ) (fun _ ↦ 0)
+            (fun _ ↦ 1) z (m z) := by
   obtain ⟨δ, hδ, h1⟩ :=
     exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_ends_Icc hω hKs hKt hJ
       hJt hJ₀ hKsper hKtper hJper hKsa hKta hJa hKsb hKtb hJb he he_inj
@@ -296,7 +298,7 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_cylin
         (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y) +
           ∑ z ∈ Z, m z ≤ E₀ ∧
         ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z.2 x v = J₀ x v) ∧
-          ∃ η > 0, IsBubbleTree ω (fun _ _ ↦ 0) (fun z ↦ H z.2) J₀ e η (u ∘ φ) (fun _ ↦ 0)
+          ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ z ↦ H z.2) J₀ e η (u ∘ φ) (fun _ ↦ 0)
             (fun _ ↦ 1) z (m z) :=
   hω.exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_ends
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) contMDiff_const
