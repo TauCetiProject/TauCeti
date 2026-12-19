@@ -134,6 +134,12 @@ theorem homSlice_def (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸�
       ((T.frame.1 : Matrix n' n' _) * X.1, (T.frame.2 : Matrix n' n' _) * X.2)) :=
   (rfl)
 
+/-- The matrix slice at the zero matrix is the zero term of the induced splitting. -/
+@[simp]
+theorem homSlice_zero : D.homSlice T W μ θ θ₀ 0 = (D.homSource T).zeroTerm W μ θ θ₀ := by
+  rw [homSlice_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.mul_zero,
+    Prod.mk_zero_zero, map_zero, slice_zero]
+
 /-- **The matrix slice is the slice at the scaled vector**: `f[X]` is the slice of the induced
 splitting at `t^{−*} X`, for the scaling `t = (x_T*)⁻¹ ⊗ 1`
 (`TauCeti.FramedHermitianSpace.homScaling`), to which `1` is adapted when the splitting of `V` is
