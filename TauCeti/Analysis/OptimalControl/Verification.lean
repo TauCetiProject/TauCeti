@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import TauCeti.Analysis.OptimalControl.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.Analysis.OptimalControl.Trajectory
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -25,10 +25,11 @@ pair from `(t, x)` costs at least `w(t, x)`. If an admissible pair `(α, y)` att
 its trajectory at almost every time, its cost is `w(t, x)`, so it is optimal and `w(t, x)` is the
 least cost from `(t, x)`.
 
-The proof is the chain rule along a trajectory. A trajectory `y` is an indefinite integral of the
-integrable velocity `s ↦ f(y s, α s)`, so it is absolutely continuous on `[t, T]` with that
-derivative at almost every time. Hence `s ↦ w(s, y s)` is absolutely continuous, and the
-fundamental theorem of calculus for absolutely continuous functions gives
+The proof is the chain rule along a trajectory. A trajectory `y` is absolutely continuous on
+`[t, T]` with derivative `f(y s, α s)` at almost every time
+(`TauCeti.ControlProblem.IsAdmissiblePair.absolutelyContinuousOnInterval` and
+`TauCeti.ControlProblem.IsAdmissiblePair.ae_hasDerivAt`). Hence `s ↦ w(s, y s)` is absolutely
+continuous, and the fundamental theorem of calculus for absolutely continuous functions gives
 `w(T, y T) - w(t, x) = ∫ s in t..T, (∂ₜw(s, y s) + Dₓw(s, y s)(f(y s, α s)))`.
 
 No standing assumption of the control problem is used: `U` may be unbounded and the costs need not
@@ -36,9 +37,6 @@ be bounded below, as in the linear-quadratic problem.
 
 ## Main results
 
-* `TauCeti.ControlProblem.IsAdmissiblePair.absolutelyContinuousOnInterval` and
-  `TauCeti.ControlProblem.IsAdmissiblePair.ae_hasDerivAt`: a trajectory is absolutely continuous on
-  `[t, T]`, with derivative `f(y s, α s)` at almost every `s ∈ (t, T)`.
 * `TauCeti.ControlProblem.IsAdmissiblePair.integral_timeFDeriv_add_spatialFDeriv`: the chain rule
   `∫ s in t..T, (∂ₜw + Dₓw(f))(s, y s) = w(T, y T) - w(t, x)` for `C¹` functions `w`.
 * `TauCeti.ControlProblem.IsAdmissiblePair.cost_eq_add_integral`: if `w(T, ·) = g`, the cost of an
@@ -68,30 +66,6 @@ variable {n m : ℕ} {P : ControlProblem n m} {t : ℝ} {x : EuclideanSpace ℝ 
   {w : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
 
 namespace IsAdmissiblePair
-
-/-! ### Regularity of trajectories -/
-
-/-- A trajectory is absolutely continuous on `[t, T]`: it is an indefinite integral of its
-integrable velocity. -/
-theorem absolutelyContinuousOnInterval (h : P.IsAdmissiblePair t x α y) (ht : t ≤ P.T) :
-    AbsolutelyContinuousOnInterval y t P.T := by
-  have hI := h.intervalIntegrable_f ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩
-  refine ((LipschitzWith.const x).lipschitzOnWith.absolutelyContinuousOnInterval.add
-    (hI.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc)).congr fun s hs ↦ ?_
-  rw [uIcc_of_le ht] at hs
-  exact (h.eq_integral s hs).symm
-
-/-- A trajectory has derivative `f(y s, α s)` at almost every time `s ∈ (t, T)`. -/
-theorem ae_hasDerivAt (h : P.IsAdmissiblePair t x α y) :
-    ∀ᵐ s, s ∈ Ioo t P.T → HasDerivAt y (P.f (y s) (α s)) s := by
-  rcases le_or_gt t P.T with ht | ht
-  · filter_upwards [(h.intervalIntegrable_f ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩).ae_hasDerivAt_integral]
-      with s hs hsI
-    have hsI' : s ∈ uIcc t P.T := by rw [uIcc_of_le ht]; exact Ioo_subset_Icc_self hsI
-    refine ((hs hsI' t left_mem_uIcc).const_add x).congr_of_eventuallyEq ?_
-    filter_upwards [Ioo_mem_nhds hsI.1 hsI.2] with r hr
-    exact h.eq_integral r (Ioo_subset_Icc_self hr)
-  · exact ae_of_all _ fun s hs ↦ absurd (hs.1.trans hs.2) ht.not_gt
 
 /-! ### The chain rule along a trajectory -/
 
