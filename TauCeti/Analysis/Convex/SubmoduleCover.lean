@@ -20,7 +20,9 @@ submodules, then it is contained in one of them (`Convex.subset_biUnion_submodul
 The proof removes the submodules one at a time. If `s ⊆ p ∪ q₁ ∪ ⋯ ∪ qₖ` and some `y ∈ s` lies
 outside `p`, then every `x ∈ s ∩ p` already lies in some `qᵢ`: the infinitely many points of the
 open segment from `x` to `y` lie in `s` but not in `p`, so two of them lie in the same `qᵢ`, which
-then contains the line through them, and with it `x`.
+then contains the line through them, and with it `x`. This adapts the proof of Mathlib's
+`Submodule.iUnion_ssubset_of_forall_ne_top_of_card_lt`, which follows
+https://mathoverflow.net/a/14241, from the whole space to a convex set.
 
 This is the linear-algebra step that identifies a map, which agrees pointwise on a convex set with
 one of finitely many linear maps, with a single one of them on the span of that set. For instance,
