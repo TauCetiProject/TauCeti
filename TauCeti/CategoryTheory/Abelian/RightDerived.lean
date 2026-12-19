@@ -111,6 +111,26 @@ lemma InjectiveResolution.isoRightDerivedObj_inv_comp_rightDerived_app {F G : C 
         (P.isoRightDerivedObj G n).inv := by
   rw [P.rightDerived_app_eq, Iso.inv_hom_id_assoc, HomologicalComplex.homologyFunctor_map]
 
+/-- The canonical maps to the zeroth right derived functors commute with a natural
+transformation between additive functors. -/
+@[reassoc]
+theorem NatTrans.toRightDerivedZero_app_comp_rightDerived_app {F G : C ⥤ D}
+    [F.Additive] [G.Additive] (α : F ⟶ G) (X : C) :
+    F.toRightDerivedZero.app X ≫ (α.rightDerived 0).app X =
+      α.app X ≫ G.toRightDerivedZero.app X := by
+  let I := injectiveResolution X
+  let c := (NatTrans.mapHomologicalComplex α (ComplexShape.up ℕ)).app I.cocomplex
+  have h : I.toRightDerivedZero' F ≫ HomologicalComplex.cyclesMap c 0 =
+      α.app X ≫ I.toRightDerivedZero' G := by
+    rw [← cancel_mono (HomologicalComplex.iCycles _ _)]
+    simp only [Category.assoc, InjectiveResolution.toRightDerivedZero'_comp_iCycles,
+      HomologicalComplex.cyclesMap_i, c, NatTrans.mapHomologicalComplex_app_f]
+    exact (I.toRightDerivedZero'_comp_iCycles_assoc F _).trans (α.naturality (I.ι.f 0))
+  rw [I.toRightDerivedZero_eq F, I.toRightDerivedZero_eq G, I.rightDerived_app_eq α 0]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, HomologicalComplex.homologyFunctor_map,
+    HomologicalComplex.isoHomologyπ_hom]
+  rw [HomologicalComplex.homologyπ_naturality_assoc, reassoc_of% h]
+
 /-- Right derived functors of an additive functor are additive. -/
 instance Functor.additive_rightDerived (F : C ⥤ D) [F.Additive] (q : ℕ) :
     (F.rightDerived q).Additive :=

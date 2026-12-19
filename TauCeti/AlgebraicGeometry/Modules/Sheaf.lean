@@ -133,6 +133,17 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.Hom.app_apply {M N : X.Modules} (�
     φ.app U x = φ.val.app (Opposite.op U) x :=
   (rfl)
 
+variable {X} in
+/-- A local section of a biproduct is the sum of the inclusions of its two projections. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.biprod_total_app {M N : X.Modules}
+    (U : X.Opens) (z : Γ(M ⊞ N, U)) :
+    (biprod.inl : M ⟶ M ⊞ N).app U ((biprod.fst : M ⊞ N ⟶ M).app U z) +
+      (biprod.inr : N ⟶ M ⊞ N).app U ((biprod.snd : M ⊞ N ⟶ N).app U z) = z := by
+  have e := congrArg (fun φ : M ⊞ N ⟶ M ⊞ N ↦ φ.app U z) biprod.total
+  simpa only [Scheme.Modules.Hom.add_app, Scheme.Modules.Hom.comp_app,
+    Scheme.Modules.Hom.id_app, AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply,
+    ConcreteCategory.id_apply] using e
+
 /-- The forgetful functor from `𝒪_X`-modules to sheaves of abelian groups on `X`.
 
 This is `SheafOfModules.toSheaf` for the sheaf of rings `X.ringCatSheaf`, packaged so that the
