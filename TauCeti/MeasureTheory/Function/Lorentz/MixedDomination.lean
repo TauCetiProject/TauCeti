@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Function.EssSup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.Analysis.Normed.Module.Ball.Retraction.ContinuousMap
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SumIntegralComparisons
 
@@ -128,78 +128,35 @@ end TauCeti
 
 namespace ContinuousLinearMap
 
-variable {K E 𝕜 X : Type*} [TopologicalSpace K] [NormedAddCommGroup E] [NormedSpace ℝ E]
+open ContinuousMap (radialRetraction eNorm_radialRetraction_le
+  eNorm_radialRetraction_sub_radialRetraction_apply_le)
 
-/-- The pointwise radial retraction of `f : C(K, E)` onto the closed ball of radius `r`. -/
-private noncomputable def clip (r : ℝ≥0) (f : C(K, E)) : C(K, E) :=
-  ⟨fun x ↦ TauCeti.radialRetraction (r : ℝ) (f x),
-    continuous_const.radialRetraction (fun _ ↦ .inr (NNReal.coe_nonneg r)) f.continuous⟩
-
-private theorem clip_apply (r : ℝ≥0) (f : C(K, E)) (x : K) :
-    clip r f x = TauCeti.radialRetraction (r : ℝ) (f x) := rfl
-
-/-- The layer of `f` between the heights `s ≤ r` has norm at most `r - s` at each point, and
-vanishes where `‖f‖ ≤ s`. -/
-private theorem eNorm_clip_sub_clip_le (f : C(K, E)) {s r : ℝ≥0} (hsr : s ≤ r) (x : K) :
-    ‖(clip r f - clip s f) x‖ₑ ≤
-      {x | (s : ℝ≥0∞) < ‖f x‖ₑ}.indicator (fun _ ↦ ((r - s : ℝ≥0) : ℝ≥0∞)) x := by
-  have hsr' : (s : ℝ) ≤ r := NNReal.coe_le_coe.2 hsr
-  have hnorm : ‖(clip r f - clip s f) x‖ = min ‖f x‖ r - min ‖f x‖ s := by
-    rw [sub_apply, clip_apply, clip_apply,
-      TauCeti.norm_radialRetraction_sub_radialRetraction (NNReal.coe_nonneg s) hsr']
-  by_cases hx : (s : ℝ≥0∞) < ‖f x‖ₑ
-  · rw [indicator_of_mem hx, ← ofReal_norm, hnorm, ← ENNReal.ofReal_coe_nnreal,
-      NNReal.coe_sub hsr]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have := min_le_right ‖f x‖ r
-    have := le_min (norm_nonneg (f x)) (NNReal.coe_nonneg s)
-    rcases le_total ‖f x‖ s with h | h
-    · rw [min_eq_left h, min_eq_left (h.trans hsr')]
-      linarith
-    · rw [min_eq_right h]
-      linarith
-  · rw [indicator_of_notMem hx, nonpos_iff_eq_zero, eNorm_eq_zero, ← norm_eq_zero, hnorm]
-    have h : ‖f x‖ ≤ s := by
-      rw [← ofReal_norm, not_lt, ← ENNReal.ofReal_coe_nnreal,
-        ENNReal.ofReal_le_ofReal_iff (NNReal.coe_nonneg s)] at hx
-      exact hx
-    rw [min_eq_left h, min_eq_left (h.trans hsr'), sub_self]
-
-variable [CompactSpace K]
-
-/-- The pointwise retraction at radius `r` has supremum norm at most `r`. -/
-private theorem eNorm_clip_le (r : ℝ≥0) (f : C(K, E)) : ‖clip r f‖ₑ ≤ r := by
-  apply eNorm_le_coe.2
-  exact_mod_cast (ContinuousMap.norm_le (clip r f) (NNReal.coe_nonneg r)).2 (fun x ↦ by
-    rw [clip_apply, TauCeti.norm_radialRetraction (NNReal.coe_nonneg r)]
-    exact min_le_right _ _)
-
-variable [MeasurableSpace K] [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+variable {K E 𝕜 X : Type*} [TopologicalSpace K] [CompactSpace K] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [MeasurableSpace K] [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
 
 /-- The layer of `f` between the heights `s ≤ r` has supremum norm at most `r - s` and `L¹` norm
 at most `(r - s) μ {‖f‖ > s}`; hence a mixed estimate on it is at most
 `C (r - s) μ {‖f‖ > s} ^ (1 / q)`. -/
-private theorem eNorm_apply_clip_sub_clip_le (T : C(K, E) →L[𝕜] X) {μ : Measure K} {q : ℝ}
-    (hq : 1 ≤ q) {C : ℝ≥0∞}
+private theorem eNorm_apply_radialRetraction_sub_le (T : C(K, E) →L[𝕜] X) {μ : Measure K}
+    {q : ℝ} (hq : 1 ≤ q) {C : ℝ≥0∞}
     (hT : ∀ g : C(K, E), ‖T g‖ₑ ≤ C * (∫⁻ x, ‖g x‖ₑ ∂μ) ^ (1 / q) * ‖g‖ₑ ^ (1 - 1 / q))
     (f : C(K, E)) {s r : ℝ≥0} (hsr : s ≤ r) :
-    ‖T (clip r f - clip s f)‖ₑ ≤
+    ‖T (radialRetraction r f - radialRetraction s f)‖ₑ ≤
       C * (((r - s : ℝ≥0) : ℝ≥0∞) * μ {x | (s : ℝ≥0∞) < ‖f x‖ₑ} ^ (1 / q)) := by
   have hexp : 0 ≤ 1 - 1 / q := sub_nonneg.2 (div_le_one_of_le₀ hq (by positivity))
-  have hL1 : ∫⁻ x, ‖(clip r f - clip s f) x‖ₑ ∂μ ≤
+  have hL1 : ∫⁻ x, ‖(radialRetraction r f - radialRetraction s f) x‖ₑ ∂μ ≤
       ((r - s : ℝ≥0) : ℝ≥0∞) * μ {x | (s : ℝ≥0∞) < ‖f x‖ₑ} :=
-    (lintegral_mono (eNorm_clip_sub_clip_le f hsr)).trans (lintegral_indicator_const_le _ _)
-  have hsup : ‖clip r f - clip s f‖ₑ ≤ ((r - s : ℝ≥0) : ℝ≥0∞) := by
-    apply eNorm_le_coe.2
-    exact_mod_cast (ContinuousMap.norm_le (clip r f - clip s f)
-      (NNReal.coe_nonneg (r - s))).2 (fun x ↦ by
-        have h := (eNorm_clip_sub_clip_le f hsr x).trans (indicator_le_self' (fun _ _ ↦ bot_le) x)
-        exact_mod_cast eNorm_le_coe.1 h)
+    (lintegral_mono (eNorm_radialRetraction_sub_radialRetraction_apply_le f hsr)).trans
+      (lintegral_indicator_const_le _ _)
+  have hsup : ‖radialRetraction r f - radialRetraction s f‖ₑ ≤ ((r - s : ℝ≥0) : ℝ≥0∞) := by
+    rw [ContinuousMap.eNorm_eq_iSup_eNorm]
+    exact iSup_le fun x ↦ (eNorm_radialRetraction_sub_radialRetraction_apply_le f hsr x).trans
+      (indicator_le_self' (fun _ _ ↦ bot_le) x)
   refine (hT _).trans ?_
   rw [mul_assoc]
   gcongr C * ?_
-  calc (∫⁻ x, ‖(clip r f - clip s f) x‖ₑ ∂μ) ^ (1 / q) * ‖clip r f - clip s f‖ₑ ^ (1 - 1 / q)
+  calc _
       ≤ (((r - s : ℝ≥0) : ℝ≥0∞) * μ {x | (s : ℝ≥0∞) < ‖f x‖ₑ}) ^ (1 / q) *
           ((r - s : ℝ≥0) : ℝ≥0∞) ^ (1 - 1 / q) := by
         gcongr
@@ -217,10 +174,11 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
     ‖T f‖ₑ ≤ ‖T‖ₑ * h +
       C * ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q) := by
   -- The retractions of `f` at the heights `(j + 1) h`; the last one is `f` itself.
-  set F : ℕ → C(K, E) := fun j ↦ clip ((j + 1) * h) f
+  set F : ℕ → C(K, E) := fun j ↦ radialRetraction ((j + 1) * h) f
   set n := ⌈‖f‖ / h⌉₊
   have hFn : F n = f := by
     ext x
+    rw [ContinuousMap.radialRetraction_apply]
     refine TauCeti.radialRetraction_of_norm_le ((f.norm_coe_le_norm x).trans ?_)
     have := Nat.le_ceil (‖f‖ / (h : ℝ))
     rw [div_le_iff₀ (NNReal.coe_pos.2 hh)] at this
@@ -231,7 +189,7 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
     have hle : ((j + 1 : ℝ≥0) * h) ≤ (((j + 1 : ℕ) : ℝ≥0) + 1) * h := by
       gcongr
       linarith
-    refine (eNorm_apply_clip_sub_clip_le T hq hT f hle).trans_eq ?_
+    refine (eNorm_apply_radialRetraction_sub_le T hq hT f hle).trans_eq ?_
     have hsub : (((j + 1 : ℕ) : ℝ≥0) + 1) * h - (j + 1) * h = h := by
       push_cast
       rw [← tsub_mul, add_tsub_cancel_left, one_mul]
@@ -245,7 +203,7 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
     _ ≤ ‖T‖ₑ * h + C * ∑' j : ℕ,
           ENNReal.ofReal h * μ {x | ENNReal.ofReal ((j + 1) * h) < ‖f x‖ₑ} ^ (1 / q) := by
         gcongr
-        · exact T.le_opENorm_of_le (by simpa [F] using eNorm_clip_le h f)
+        · exact T.le_opENorm_of_le (by simpa [F] using eNorm_radialRetraction_le h f)
         · refine (Finset.sum_le_sum fun j _ ↦ hlayer j).trans ?_
           rw [← Finset.mul_sum]
           gcongr
