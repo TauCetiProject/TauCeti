@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Duality
 public import TauCeti.Geometry.Toric.Delzant.Quotient.CohomologyRing
 import TauCeti.Geometry.Toric.Delzant.Quotient.FacetRing
-import TauCeti.Geometry.Toric.Delzant.Quotient.Integral
 import TauCeti.Algebra.Module.Equiv.IntLinear
 
 /-!
@@ -30,8 +29,8 @@ bijective exactly when the image `φ(pt)` of the point class generates `H^{2n}(M
   (`TauCeti.Toric.IsDelzant.isPerfPair_facetRingPairing`).
 * **The additive structure of the cohomology.** A generic component of the moment map is a perfect
   Morse function, so `H^{2m}(M_Δ; ℤ)` is free and finitely generated
-  (`TauCeti.Toric.IsDelzant.free_singularCohomology_int_delzantQuotient`,
-  `TauCeti.Toric.IsDelzant.finite_singularCohomology_int_delzantQuotient`), of the same rank as
+  (`TauCeti.Toric.IsDelzant.free_singularCohomology_delzantQuotient`,
+  `TauCeti.Toric.IsDelzant.finite_singularCohomology_delzantQuotient`), of the same rank as
   the degree-`m` part of the facet ring
   (`TauCeti.Toric.IsDelzant.finrank_singularCohomology_eq_finrank_facetRingHomogeneousSubmodule`).
 
@@ -87,33 +86,8 @@ variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace �
   (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
 
 -- The cohomology ring `TopCat.evenSingularCohomologyGCommRing` is formed with the `ℤ`-linear
--- structure of a category of modules, as is the codomain of `TopCat.uliftIntegralCohomologyEquiv`.
+-- structure of a category of modules.
 attribute [local instance 1100] ModuleCat.instLinear
-
-/-! ### The additive structure of the even cohomology -/
-
-section Cohomology
-
-omit [FiniteDimensional ℝ V]
-
-include hΔ hi
-
-/-- The integral cohomology of a Delzant toric manifold, read in unit coefficients, is free. -/
-private theorem free_singularCohomology (n : ℕ) :
-    Module.Free ℤ ((TopCat.of (DelzantQuotient i u c)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-      (𝟙_ (ModuleCat.{0} ℤ)) n : Type) :=
-  have := hΔ.free_singularCohomology_int_delzantQuotient hi (ULift.{0} ℤ) n
-  Module.Free.of_equiv ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv n)
-
-/-- The integral cohomology of a Delzant toric manifold, read in unit coefficients, is finitely
-generated. -/
-private theorem finite_singularCohomology (n : ℕ) :
-    Module.Finite ℤ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n : Type) :=
-  have := hΔ.finite_singularCohomology_int_delzantQuotient hi (ULift.{0} ℤ) n
-  Module.Finite.equiv ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv n)
-
-end Cohomology
 
 /-! ### The facet ring map degree by degree -/
 
@@ -193,7 +167,7 @@ private theorem injective_facetRingCohomologyMap
     (hg : hΔ.facetRingCohomologyMap hi (finrank ℤ N)
       ⟨hΔ.pointClass ℤ hi, hΔ.pointClass_mem_facetRingHomogeneousSubmodule ℤ hi⟩ ≠ 0) (m : ℕ) :
     Function.Injective (hΔ.facetRingCohomologyMap hi m) := by
-  have := hΔ.free_singularCohomology hi (2 * finrank ℤ N)
+  have := hΔ.free_singularCohomology_delzantQuotient hi (2 * finrank ℤ N)
   rcases le_or_gt m (finrank ℤ N) with hm | hm
   · have hmm : m + (finrank ℤ N - m) = finrank ℤ N := Nat.add_sub_cancel' hm
     refine (injective_iff_map_eq_zero _).2 fun a ha ↦
@@ -240,7 +214,7 @@ private theorem exists_comp_facetRingCohomologyMap_eq_facetRingPairing
         (𝟙_ (ModuleCat.{0} ℤ)) (2 * m) : Type) →ₗ[ℤ]
         facetRingHomogeneousSubmodule i u c ℤ m' →ₗ[ℤ] ℤ,
       ψ ∘ₗ hΔ.facetRingCohomologyMap hi m = hΔ.facetRingPairing ℤ hi hmm := by
-  have := hΔ.free_singularCohomology hi (2 * finrank ℤ N)
+  have := hΔ.free_singularCohomology_delzantQuotient hi (2 * finrank ℤ N)
   -- The coordinate of `H^{2n}(M_Δ; ℤ)` along its generator `φ(pt)`.
   have he : Function.Bijective (LinearMap.toSpanSingleton ℤ ((TopCat.of
       (DelzantQuotient i u c)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ))
@@ -284,8 +258,8 @@ private theorem surjective_facetRingCohomologyMap
     (hg : ℤ ∙ hΔ.facetRingCohomologyMap hi (finrank ℤ N)
       ⟨hΔ.pointClass ℤ hi, hΔ.pointClass_mem_facetRingHomogeneousSubmodule ℤ hi⟩ = ⊤) (m : ℕ) :
     Function.Surjective (hΔ.facetRingCohomologyMap hi m) := by
-  have := hΔ.free_singularCohomology hi (2 * m)
-  have := hΔ.finite_singularCohomology hi (2 * m)
+  have := hΔ.free_singularCohomology_delzantQuotient hi (2 * m)
+  have := hΔ.finite_singularCohomology_delzantQuotient hi (2 * m)
   have hrank := hΔ.finrank_singularCohomology_eq_finrank_facetRingHomogeneousSubmodule hi m
   rcases le_or_gt m (finrank ℤ N) with hm | hm
   swap
