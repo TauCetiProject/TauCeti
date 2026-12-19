@@ -13,10 +13,10 @@ public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.TensorProduct
 /-!
 # Homotopy from a free algebra on closed generators
 
-Two DG maps from a free graded-commutative algebra on closed generators
-are polynomially homotopic exactly when each generator image differs by a
-homogeneous boundary. Choosing those primitives gives a single homotopy and
-transitivity for this source.
+Over a characteristic-zero field, two DG maps from a free graded-commutative algebra on closed
+generators into a graded-commutative target are polynomially homotopic exactly when their images
+of each generator differ by a homogeneous boundary. Choosing those primitives gives a single
+homotopy and transitivity for this source.
 The generator family may be empty or infinite, with arbitrary nonnegative degrees.
 
 ## References
@@ -126,8 +126,9 @@ theorem homotopic_of_generator_boundaries [Invertible (2 : K)]
   · exact DFunLike.congr_fun (hx.algHom_ext (φ := ((tensorEval hA 1).comp H : M →ₐ[K] A))
       (ψ := f₁) fun i => by simp [hHx, z, tensorEval_boundaryCycle, hdb]) m
 
-/-- For a free source on closed generators, polynomial homotopy is precisely a
-homogeneous boundary on each generator. -/
+/-- Over a characteristic-zero field, two DG maps from a free source on closed generators into a
+graded-commutative target are polynomially homotopic if and only if their images of each generator
+differ by a homogeneous boundary. -/
 theorem homotopic_iff_generator_boundaries [CharZero K]
     (hx : IsFreeGradedCommutative ℳ x deg) (hdx : ∀ i, dM (x i) = 0)
     (hAc : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →
