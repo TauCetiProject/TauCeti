@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.Data.Set.Pointwise.Support
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Topology.Algebra.Group.Neighborhood
@@ -52,7 +53,9 @@ outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl`). The t
 complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
 `piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
 maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`). A matrix with entries in the
-integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`).
+integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`), and
+`g ∈ GL_ι(Ô)` preserves it in both directions
+(`Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff`).
 
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets`, while the
@@ -118,6 +121,20 @@ theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
   intro i
   rw [← Matrix.mulVec_smul]
   exact Matrix.mulVec_apply_mem hM hx i
+
+open Matrix in
+/-- `g ∈ GL_ι(Ô)` preserves the box `B_S` in both directions. -/
+theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype ι]
+    [DecidableEq ι] (g : GL ι (integralAdeles R K)) {S : Set (HeightOneSpectrum R)}
+    {x : ι → FiniteAdeleRing R K} :
+    (g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x ∈
+      integralBox S ↔ x ∈ integralBox S := by
+  have hM (M : Matrix ι ι (integralAdeles R K)) (i j : ι) :
+      M.map (integralAdeles R K).val.toRingHom i j ∈ integralAdeles R K :=
+    (M i j).property
+  refine ⟨fun h ↦ ?_, Matrix.mulVec_mem_integralBox (hM _)⟩
+  rw [← GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec (integralAdeles R K).val.toRingHom g x]
+  exact Matrix.mulVec_mem_integralBox (hM _) h
 
 /-- Membership in a box splits along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
 theorem mem_integralBox_iff_comp_inl_and_comp_inr {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]

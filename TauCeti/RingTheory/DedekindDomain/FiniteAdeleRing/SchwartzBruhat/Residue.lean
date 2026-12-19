@@ -270,23 +270,16 @@ theorem integralBoxResidueLift_map_mulVec [Fintype ι] [DecidableEq ι]
       RingHom.map_mulVec]
     simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Subalgebra.coe_val, Function.comp_def,
       f]
-  have hM (M : Matrix ι ι (integralAdeles R K)) (i j : ι) : M.map f i j ∈ integralAdeles R K :=
-    (M i j).property
-  have hinv : ((g⁻¹ : GL ι _) : Matrix ι ι (integralAdeles R K)).map f *ᵥ
-      ((g : Matrix ι ι (integralAdeles R K)).map f *ᵥ x) = x := by
-    rw [mulVec_mulVec, ← Matrix.map_mul, GeneralLinearGroup.coe_inv, nonsing_inv_mul _
-      (isUnits_det_units g), Matrix.map_one _ (map_zero f) (map_one f), one_mulVec]
+  have hiff := GeneralLinearGroup.map_mulVec_mem_integralBox_iff g (S := S) (x := x)
   by_cases hx : x ∈ integralBox S
-  · rw [integralBoxResidueLift_of_mem _ _ _ (mulVec_mem_integralBox (hM g) hx),
-      integralBoxResidueLift_of_mem _ _ _ hx]
+  · rw [integralBoxResidueLift_of_mem _ _ _ (hiff.2 hx), integralBoxResidueLift_of_mem _ _ _ hx]
     congr 1
     funext i
     rw [integralBoxResidue_apply, funext (integralBoxResidue_apply S N ⟨x, hx⟩),
       ← Function.comp_def (Ideal.Quotient.mk _), ← RingHom.map_mulVec]
     exact congrArg _ (Subtype.ext (congrFun (key _ hx) i))
-  · have hgx : (g : Matrix ι ι (integralAdeles R K)).map f *ᵥ x ∉ integralBox S :=
-      fun h ↦ hx (hinv ▸ mulVec_mem_integralBox (hM (g⁻¹ : GL ι _)) h)
-    rw [integralBoxResidueLift_of_notMem _ _ _ hgx, integralBoxResidueLift_of_notMem _ _ _ hx]
+  · rw [integralBoxResidueLift_of_notMem _ _ _ (hiff.not.2 hx),
+      integralBoxResidueLift_of_notMem _ _ _ hx]
 
 open Matrix IsDedekindDomain.HeightOneSpectrum in
 /-- **Left inverses at a place of the box.** Let `w ∈ S` be a place with `N ⊆ w`, and `Ψ` a function

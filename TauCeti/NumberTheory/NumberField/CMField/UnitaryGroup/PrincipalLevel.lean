@@ -257,6 +257,7 @@ theorem integralAdelicUnitaryReduction_apply (N : Ideal (𝓞 E))
   (rfl)
 
 /-- The entries of the reduction of `g ∈ K₀` are the residues of the entries of `g`. -/
+@[simp]
 theorem integralAdelicUnitaryReduction_apply_apply (N : Ideal (𝓞 E))
     (g : integralAdelicUnitaryGroup E ι) (i j : ι) :
     (integralAdelicUnitaryReduction E ι N g : Matrix ι ι _) i j =

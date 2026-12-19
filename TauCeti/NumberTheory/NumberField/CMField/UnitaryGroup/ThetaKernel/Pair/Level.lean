@@ -30,7 +30,6 @@ needed. Here `x ↦ [k′]⁻¹ x [k]` is the Kronecker matrix `[k′]⁻¹ ⊗ 
 
 ## Main results
 
-* `TauCeti.WeilData.dataWeilRep_onHom_ofFinite_dataVacuum`: an integral pair fixes the vacuum.
 * `TauCeti.WeilData.pairWeilRep_ofFinite_modDatum`: `K₀` acts on the datum modulo `𝔪` through `Ψ`.
 * `TauCeti.WeilData.modKernel_mul_ofFinite_left`, `TauCeti.WeilData.modKernel_mul_ofFinite_right`:
   right translation by `K₀` in either variable.
@@ -85,9 +84,8 @@ private theorem adelicUnitaryGroup.exists_integralGL_eq_inv_finitePart_onHom
         mem_integralAdelicUnitaryGroup_iff.1 hk _ _⟩ := by
     refine Subtype.ext ?_
     rw [← integralGL_apply, hg, ← map_inv, ← map_inv, Prod.inv_mk, ← map_inv, ← map_inv,
-      coe_finitePart, coe_onHom_snd]
-    simp only [map_inv, InvMemClass.coe_inv, coe_ofFinite, Prod.inv_mk, inv_one, coe_units_inv,
-      inv_inv, kroneckerMap_apply, transpose_apply, MulMemClass.mk_mul_mk]
+      coe_finitePart_onHom_ofFinite, inv_inv, kronecker_apply, transpose_apply]
+    rw [MulMemClass.mk_mul_mk]
   rw [map_apply, hgij, map_mul, kronecker_apply, transpose_apply, ← map_inv,
     integralAdelicUnitaryReduction_apply_apply, integralAdelicUnitaryReduction_apply_apply]
   -- `↑(⟨k′, hk′⟩⁻¹) = k′⁻¹` inside the dependent residues.
@@ -101,21 +99,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {s : n → ℤˣ} {s' : n' → ℤˣ} (a b : normOneAutomorphicCharacters E)
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-  {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
-
-/-- An integral pair `x ↦ k′ x k⁻¹` fixes the vacuum. -/
-theorem dataWeilRep_onHom_ofFinite_dataVacuum {k : finiteAdelicUnitaryGroup E n}
-    (hk : k ∈ integralAdelicUnitaryGroup E n) {k' : finiteAdelicUnitaryGroup E n'}
-    (hk' : k' ∈ integralAdelicUnitaryGroup E n') :
-    W.dataWeilRep (pairSigns s' s) h₄ h₇ (onHom E s s' (ofFinite E s k, ofFinite E s' k'))
-      (W.dataVacuum _) = W.dataVacuum _ := by
-  rw [← ofFinite_finitePart_onHom_ofFinite]
-  exact W.dataWeilRep_ofFinite_eq_self h₄ h₇ (S := Set.univ)
-    (by simp only [Set.preimage_univ, Set.union_self,
-      finiteAdelicUnitaryGroup.supportedOn_univ, Subgroup.mem_top])
-    (finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk') W.projOn_dataVacuum
-
-variable [DecidableEq (InfinitePlace E)]
+  [DecidableEq (InfinitePlace E)] {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
 
 /-- **Integral finite points act on the datum modulo `𝔪` through `Ψ`**: for `k ∈ K₀(n)` and
 `k′ ∈ K₀(n′)`, `ω_{a,b}((1, k), (1, k′))(v ⊗ (lift Ψ · vac))` is `a(det k′) b(det k)⁻¹` times
@@ -141,19 +125,20 @@ theorem pairWeilRep_ofFinite_modDatum {k : finiteAdelicUnitaryGroup E n}
   have hsmul (y : n' × n → 𝔸ᶠ[E]) : u⁻¹ • y =
       (g : Matrix _ _ _).map (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ y := by
     rw [← coe_integralGL, hg, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
-  -- `u` preserves the box above `𝔪`: apply `integralBoxResidueLift_map_mulVec` to `1` and `g⁻¹`.
+  -- `u` preserves the box above `𝔪`, by `map_mulVec_mem_integralBox_iff` at `g⁻¹`.
   have hbox (y : n' × n → 𝔸ᶠ[E]) :
       (integralBox (K := E) (ι := n' × n) S : Set (n' × n → 𝔸ᶠ[E])).indicator
         (fun _ ↦ (1 : ℂ)) (u • y) =
           (integralBox (K := E) (ι := n' × n) S : Set _).indicator (fun _ ↦ 1) y := by
-    have h := integralBoxResidueLift_map_mulVec S 𝔪.finitePart g⁻¹ 1 y
     have hy : u • y = ((g⁻¹ : GL _ _) : Matrix _ _ _).map
         (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ y := by
       rw [← coe_integralGL, map_inv, hg, ← Subgroup.coe_inv, inv_inv, Subgroup.smul_def,
         Units.smul_def, Matrix.smul_eq_mulVec]
-    have e := congrFun (integralBoxResidueLift_one (K := E) (ι := n' × n) S 𝔪.finitePart)
-    rw [← hy] at h
-    simpa only [Pi.one_def] using (e (u • y)).symm.trans (h.trans (e y))
+    have hiff := Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff g⁻¹ (S := S) (x := y)
+    rw [hy]
+    by_cases hm : y ∈ integralBox S
+    · rw [Set.indicator_of_mem (hiff.2 hm), Set.indicator_of_mem hm]
+    · rw [Set.indicator_of_notMem (hiff.not.2 hm), Set.indicator_of_notMem hm]
   -- `u` moves the lift of `Ψ` to the lift of `Ψ′`.
   have hlift (y : n' × n → 𝔸ᶠ[E]) : integralBoxResidueLift S 𝔪.finitePart Ψ (u⁻¹ • y) =
       integralBoxResidueLift S 𝔪.finitePart (fun r ↦ Ψ
@@ -176,7 +161,9 @@ theorem pairWeilRep_ofFinite_modDatum {k : finiteAdelicUnitaryGroup E n}
   rw [hname _ (W.mem_range_schrodingerCombination hc (by
       simpa only [OpenAddSubgroup.coe_toAddSubgroup] using isSchwartzBruhatAbove_integralBox S))
       (funext hbox), schrodingerOp_indicator, projOn_dataVacuum,
-    dataWeilRep_onHom_ofFinite_dataVacuum W h₄ h₇ hk hk',
+    ← ofFinite_finitePart_onHom_ofFinite,
+    W.dataWeilRep_ofFinite_dataVacuum_of_mem_integralAdelicUnitaryGroup h₄ h₇
+      (finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk'),
     hname _ (W.mem_range_schrodingerCombination hc
       (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot _)) (funext hlift)]
 
@@ -195,10 +182,9 @@ theorem modKernel_mul_ofFinite_left {k : finiteAdelicUnitaryGroup E n}
         (((1 : Matrix n' n' _) ⊗ₖ
           ((integralAdelicUnitaryReduction E n 𝔪.finitePart ⟨k, hk⟩ : GL n _) : Matrix n n _)ᵀ) *ᵥ
             r)) P p := by
-  have hone : (⟨1, one_mem _⟩ : integralAdelicUnitaryGroup E n') = 1 := rfl
   rw [← map_one (ofFinite E s'), modKernel_mul,
     W.pairWeilRep_ofFinite_modDatum a b h₄ h₇ h𝔪 hk (one_mem _), pairTheta_smul,
-    ← modKernel_apply, modKernel_smul_left, hone,
+    ← modKernel_apply, modKernel_smul_left, (Subgroup.mk_eq_one _).2 rfl,
     map_one (integralAdelicUnitaryReduction E n' 𝔪.finitePart), inv_one, pairCharacter_apply]
   -- The trivial factor contributes `a(det 1) = 1`, `b(det 1) = 1` and `[1] = 1`.
   simp only [map_one, Units.val_one, one_mul, Units.val_inv_eq_inv_val]
@@ -215,10 +201,9 @@ theorem modKernel_mul_ofFinite_right {k : finiteAdelicUnitaryGroup E n'}
       W.modKernel a b h₄ h₇ θ h𝔪 ((a.val (det E s' (ofFinite E s' k)) : ℂ) • fun r ↦ Ψ
         ((((integralAdelicUnitaryReduction E n' 𝔪.finitePart ⟨k, hk⟩)⁻¹ : GL n' _) :
           Matrix n' n' _) ⊗ₖ (1 : Matrix n n _) *ᵥ r)) P p := by
-  have hone : (⟨1, one_mem _⟩ : integralAdelicUnitaryGroup E n) = 1 := rfl
   rw [← map_one (ofFinite E s), modKernel_mul,
     W.pairWeilRep_ofFinite_modDatum a b h₄ h₇ h𝔪 (one_mem _) hk, pairTheta_smul,
-    ← modKernel_apply, modKernel_smul_left, hone,
+    ← modKernel_apply, modKernel_smul_left, (Subgroup.mk_eq_one _).2 rfl,
     map_one (integralAdelicUnitaryReduction E n 𝔪.finitePart), pairCharacter_apply]
   -- The trivial factor contributes `a(det 1) = 1`, `b(det 1) = 1` and `[1] = 1`.
   simp only [map_one, Units.val_one, inv_one, mul_one, transpose_one]
