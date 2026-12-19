@@ -88,6 +88,11 @@ def logLaplace (μ : Measure ℝ) (s : ℝ) : ℝ :=
 theorem logLaplace_def (μ : Measure ℝ) (s : ℝ) : logLaplace μ s = cgf id μ (-s) :=
   (rfl)
 
+/-- The Laplace exponent is the logarithm of the moment-generating function at `-s`. -/
+theorem logLaplace_eq_log_mgf (μ : Measure ℝ) (s : ℝ) :
+    logLaplace μ s = Real.log (mgf id μ (-s)) := by
+  rw [logLaplace_def, cgf]
+
 /-- The Laplace exponent of a probability measure vanishes at `0`. -/
 @[simp]
 theorem logLaplace_zero (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] : logLaplace μ 0 = 0 := by
@@ -337,6 +342,6 @@ carried by `[0, ∞)`, then the law with triplet `T` has Laplace exponent `ψ_μ
 `s ≥ 0`. -/
 theorem HasLevyTriplet.logLaplace_eq (h : HasLevyTriplet μ T)
     (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) : logLaplace μ s = tripletLogLaplace T s := by
-  rw [logLaplace_def, cgf, h.mgf_id_neg hν hs, Real.log_exp]
+  rw [logLaplace_eq_log_mgf, h.mgf_id_neg hν hs, Real.log_exp]
 
 end TauCeti
