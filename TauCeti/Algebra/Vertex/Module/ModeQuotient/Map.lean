@@ -125,4 +125,25 @@ theorem modeQuotientAction_pullback (f : A.Hom B) (P : B.WeakModule M) :
 
 end WeakModuleAction
 
+/-- Injectivity is equivalent to reflection of all target mode-derivative relations. -/
+theorem modeQuotientMap_injective_iff (f : A.Hom B) :
+    Function.Injective f.modeQuotientMap ↔
+      ∀ x : ℤ →₀ V, Finsupp.mapRange.linearMap f.toLinearMap x ∈
+        LinearMap.range B.modeDerivation → x ∈ LinearMap.range A.modeDerivation := by
+  constructor
+  · intro hf x hx
+    rw [← Submodule.Quotient.mk_eq_zero]
+    apply hf
+    simpa only [modeQuotientMap_mk, map_zero, Submodule.Quotient.mk_eq_zero] using hx
+  · intro hreflect
+    rw [← LinearMap.ker_eq_bot]
+    apply bot_unique
+    intro q hq
+    obtain ⟨x, rfl⟩ := (LinearMap.range A.modeDerivation).mkQ_surjective q
+    rw [Submodule.mem_bot, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    apply hreflect x
+    simpa only [LinearMap.mem_ker, Submodule.mkQ_apply, modeQuotientMap_mk,
+      Submodule.Quotient.mk_eq_zero] using hq
+
+
 end TauCeti.FormalVertexAxioms.Hom
