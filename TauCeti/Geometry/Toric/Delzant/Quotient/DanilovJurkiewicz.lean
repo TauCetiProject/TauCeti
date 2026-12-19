@@ -52,17 +52,8 @@ facet ring is spanned by `pt`, so surjectivity of `φ` forces `φ(pt)` to genera
 What remains of the theorem of Danilov and Jurkiewicz is that `φ(pt)` generates
 `H^{2n}(M_Δ; ℤ)`, that is, that it evaluates to `±1` on the fundamental class of `M_Δ`.
 
-## Main definitions
-
-* `TauCeti.Toric.IsDelzant.facetRingCohomologyMap`: the component of `φ` from the degree-`m` part of
-  the facet ring to `H^{2m}(M_Δ; ℤ)`.
-
 ## Main results
 
-* `TauCeti.Toric.IsDelzant.finrank_singularCohomology_eq_finrank_facetRingHomogeneousSubmodule`:
-  `H^{2m}(M_Δ; ℤ)` and the degree-`m` part of the facet ring have the same rank.
-* `TauCeti.Toric.IsDelzant.facetRingAlgHom_apply_coe`: `φ` sends a class of degree `m` to the
-  summand `H^{2m}(M_Δ; ℤ)`.
 * `TauCeti.Toric.IsDelzant.injective_facetRingAlgHom_iff`: `φ` is injective if and only if
   `φ(pt) ≠ 0`.
 * `TauCeti.Toric.IsDelzant.surjective_facetRingAlgHom_iff`,
@@ -122,93 +113,13 @@ private theorem finite_singularCohomology (n : ℕ) :
   have := hΔ.finite_singularCohomology_int_delzantQuotient hi (ULift.{0} ℤ) n
   Module.Finite.equiv ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv n)
 
-/-- **The facet ring has the ranks of the cohomology.** The rank of `H^{2m}(M_Δ; ℤ)`, read in unit
-coefficients, is the rank of the degree-`m` part of the facet ring: both count the vertices of `Δ`
-with `m` descending edges for a generic direction. -/
-theorem finrank_singularCohomology_eq_finrank_facetRingHomogeneousSubmodule (m : ℕ) :
-    finrank ℤ ((TopCat.of (DelzantQuotient i u c)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-        (𝟙_ (ModuleCat.{0} ℤ)) (2 * m) : Type) =
-      finrank ℤ (facetRingHomogeneousSubmodule i u c ℤ m) := by
-  obtain ⟨x, hx⟩ := hΔ.exists_forall_edgeBasis_apply_ne_zero hi
-  rw [← ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv (2 * m)).finrank_eq,
-    hΔ.finrank_singularCohomology_int_delzantQuotient_eq_bettiNumber hi ℚ (2 * m),
-    ← hΔ.finrank_facetRingHomogeneousSubmodule_eq_bettiNumber hi ℚ m,
-    hΔ.finrank_facetRingHomogeneousSubmodule_eq_ncard (k := ℚ) hi hx,
-    hΔ.finrank_facetRingHomogeneousSubmodule_eq_ncard (k := ℤ) hi hx]
-
 end Cohomology
 
-/-! ### The graded components of the facet ring map -/
+/-! ### The facet ring map degree by degree -/
 
 section Components
 
 include hΔ hi
-
-/-- **The degree-`m` component of the facet ring map.** The restriction of
-`TauCeti.Toric.IsDelzant.facetRingAlgHom` to the degree-`m` part of the facet ring, followed by the
-projection to `H^{2m}(M_Δ; ℤ)`. The facet ring map sends the degree-`m` part into this summand
-(`TauCeti.Toric.IsDelzant.facetRingAlgHom_apply_coe`), so nothing is lost by the projection. -/
-def facetRingCohomologyMap (m : ℕ) :
-    facetRingHomogeneousSubmodule i u c ℤ m →ₗ[ℤ]
-      ((TopCat.of (DelzantQuotient i u c)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-        (𝟙_ (ModuleCat.{0} ℤ)) (2 * m) : Type) :=
-  DirectSum.component ℤ ℕ _ m ∘ₗ (hΔ.facetRingAlgHom hi).toLinearMap ∘ₗ
-    (facetRingHomogeneousSubmodule i u c ℤ m).subtype
-
-/-- The component of degree `m` of the facet ring map is the summand `H^{2m}(M_Δ; ℤ)` of the image
-of a class of degree `m`. -/
-@[simp]
-theorem facetRingCohomologyMap_apply {m : ℕ} (a : facetRingHomogeneousSubmodule i u c ℤ m) :
-    hΔ.facetRingCohomologyMap hi m a = hΔ.facetRingAlgHom hi a m :=
-  (rfl)
-
-/-- The facet ring map sends the class of a product of `m` generators to the summand of
-degree `2m`. -/
-private theorem exists_facetRingAlgHom_mk_prod_eq_of {m : ℕ} {s : Finset ι} (hs : s.card = m) :
-    ∃ h, hΔ.facetRingAlgHom hi (Ideal.Quotient.mk _ (∏ j ∈ s, MvPolynomial.X j)) =
-      DirectSum.of (fun k : ℕ ↦ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
-        (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)) m h := by
-  -- The summand of a list monomial is indexed by the length of the list.
-  have key : ∀ (k : ℕ) (y : ((TopCat.of (DelzantQuotient i u c)).singularCohomology
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)), k = m →
-      ∃ h, DirectSum.of (fun k : ℕ ↦ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
-        (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)) k y =
-        DirectSum.of _ m h := by
-    rintro k y rfl
-    exact ⟨y, rfl⟩
-  rw [← Finset.prod_map_toList, hΔ.facetRingAlgHom_mk_prod hi]
-  exact key _ _ (s.length_toList.trans hs)
-
-/-- **The facet ring map preserves the grading.** It sends a class `a` of degree `m` of the facet
-ring to the summand `H^{2m}(M_Δ; ℤ)`, where it is `TauCeti.Toric.IsDelzant.facetRingCohomologyMap`
-applied to `a`. -/
-theorem facetRingAlgHom_apply_coe {m : ℕ} (a : facetRingHomogeneousSubmodule i u c ℤ m) :
-    hΔ.facetRingAlgHom hi a = DirectSum.of _ m (hΔ.facetRingCohomologyMap hi m a) := by
-  obtain ⟨x, hx⟩ := hΔ.exists_forall_edgeBasis_apply_ne_zero hi
-  -- The degree-`m` part is spanned by classes of products of `m` generators.
-  have key : ∀ y ∈ facetRingHomogeneousSubmodule i u c ℤ m, ∃ h, hΔ.facetRingAlgHom hi y =
-      DirectSum.of (fun k : ℕ ↦ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
-        (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * k) : Type)) m h := by
-    intro y hy
-    rw [← hΔ.span_range_mk_facetIdeal_descendingMonomial_eq_facetRingHomogeneousSubmodule hi hx m]
-      at hy
-    induction hy using Submodule.span_induction with
-    | mem _ hy =>
-      obtain ⟨v, rfl⟩ := hy
-      beta_reduce
-      rw [descendingMonomial_def]
-      exact hΔ.exists_facetRingAlgHom_mk_prod_eq_of hi v.property
-    | zero => exact ⟨0, by rw [map_zero, map_zero]⟩
-    | add _ _ _ _ h₁ h₂ =>
-      obtain ⟨h₁, e₁⟩ := h₁
-      obtain ⟨h₂, e₂⟩ := h₂
-      exact ⟨h₁ + h₂, by rw [map_add, map_add, e₁, e₂]⟩
-    | smul z _ _ h =>
-      obtain ⟨h, e⟩ := h
-      -- Both actions of `z` are the canonical actions of `ℤ` on additive groups.
-      exact ⟨z • h, by rw [map_zsmul, e, map_zsmul]⟩
-  obtain ⟨h, hh⟩ := key a a.property
-  rw [facetRingCohomologyMap_apply, hh, DirectSum.of_eq_same]
 
 /-- **The facet ring map is the sum of its components.** Read through the identification of the
 direct sum of the graded parts of the facet ring with the facet ring, the facet ring map is the
