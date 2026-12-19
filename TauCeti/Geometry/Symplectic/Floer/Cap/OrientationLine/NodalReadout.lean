@@ -38,9 +38,8 @@ readout.
   and `λ'` twisted by `V`, and any `κ : V ⊗ W ⟶ 𝟙`, the cap pairing followed by `κ` factors as:
   move `o'` past `W`, contract `λ ⊗ (λ' ⊗ W)` by interchanging `λ` and `λ'`, evaluating `P` and
   applying `κ`, and finally take the right evaluation of `o`
-  (`TauCeti.Floer.associator_inv_comp_capPairing_evaluation_whiskerRight_comp`). Both sides feed
-  the same inputs, in the same order, to the evaluation of `o`, to `P` and to `κ`, and this is how
-  the symmetric structure identifies them.
+  (`TauCeti.Floer.associator_inv_comp_capPairing_evaluation_whiskerRight_comp`, proved with the cap
+  pairing in `TauCeti.Geometry.Symplectic.Floer.Cap.OrientationLine.Basic`).
 * **The stationary readout.** For cochain complexes of modules, the contraction of
   `λ ⊗ (λ' ⊗ V∨)` is the right evaluation of `λ` after the line readout `λ' ⊗ V∨ ≅ λ∨`
   (`TauCeti.Floer.whiskerLeft_negativePlaneLineReadout_hom_comp_linearHomComplexRightEvaluation`).
@@ -68,8 +67,6 @@ the identity functional of `o_x`, in homological degree `μ`, has coefficient `(
 
 ## Main results
 
-* `TauCeti.Floer.associator_inv_comp_capPairing_evaluation_whiskerRight_comp`: the cap pairing
-  followed by a contraction of `V` factors through the right evaluation of `o`.
 * `TauCeti.Floer.negativePlaneOperator_stationaryNodalFunctional`: the operator of the stationary
   functional is the right evaluation of `λ`.
 * `TauCeti.Floer.rightUnitor_inv_comp_negativePlaneOperator_stationaryNodalFunctional` and
@@ -94,69 +91,6 @@ open CategoryTheory Limits MonoidalCategory BraidedCategory CochainComplex
   CochainComplex.HomComplex
 
 namespace TauCeti.Floer
-
-section Symmetric
-
-variable {C : Type*} [Category C] [MonoidalCategory C] [SymmetricCategory C]
-
-/-- **The cap pairing followed by a contraction of `V`.** For an exact pairing of `o` and `o'`, a
-pairing `P` of `λ` and `λ'` twisted by `V`, and a morphism `κ : V ⊗ W ⟶ 𝟙`, the cap pairing
-`C⁺ ⊗ C⁻ ⟶ V` on `C⁺ ⊗ (C⁻ ⊗ W)` followed by `κ` moves `o'` past `W`, contracts
-`λ ⊗ (λ' ⊗ W)` by interchanging `λ` and `λ'`, evaluating `P` and applying `κ`, and then takes the
-right evaluation `o ⊗ o' ⟶ 𝟙` of `o`. -/
-theorem associator_inv_comp_capPairing_evaluation_whiskerRight_comp (O O' : C) [ExactPairing O O']
-    {L L' V W : C} (P : TwistedPairing L L' V) (κ : V ⊗ W ⟶ 𝟙_ C) :
-    (α_ (O ⊗ L) (L' ⊗ O') W).inv ≫ (capPairing O O' P).evaluation ▷ W ≫ κ =
-      (O ⊗ L) ◁ ((α_ L' O' W).hom ≫ L' ◁ (β_ O' W).hom ≫ (α_ L' W O').inv) ≫
-        (α_ (O ⊗ L) (L' ⊗ W) O').inv ≫
-          ((α_ O L (L' ⊗ W)).hom ≫
-            O ◁ ((α_ L L' W).inv ≫ ((β_ L L').hom ≫ P.evaluation) ▷ W ≫ κ) ≫ (ρ_ O).hom) ▷ O' ≫
-            (β_ O O').hom ≫ ε_ O O' := by
-  -- Contracting `o' ⊗ o` and `λ ⊗ (λ' ⊗ W)` commute, as they act on disjoint factors.
-  have hd : ∀ (K : L ⊗ (L' ⊗ W) ⟶ 𝟙_ C), (α_ O' (O ⊗ L) (L' ⊗ W)).hom ≫
-      O' ◁ ((α_ O L (L' ⊗ W)).hom ≫ O ◁ K ≫ (ρ_ O).hom) ≫ ε_ O O' =
-        ((α_ O' O L).inv ≫ ε_ O O' ▷ L ≫ (λ_ L).hom) ▷ (L' ⊗ W) ≫ K := fun K => by
-    calc _ = 𝟙 _ ⊗≫ ((O' ⊗ O) ◁ K ≫ ε_ O O' ▷ 𝟙_ C) ⊗≫ 𝟙 _ := by monoidal
-      _ = 𝟙 _ ⊗≫ (ε_ O O' ▷ (L ⊗ (L' ⊗ W)) ≫ 𝟙_ C ◁ K) ⊗≫ 𝟙 _ := by rw [whisker_exchange]
-      _ = _ := by monoidal
-  -- Move `o'` past the contraction of the `λ`-lines, split its braiding with
-  -- `(o ⊗ λ) ⊗ (λ' ⊗ W)` into crossings and contract `o' ⊗ o` first.
-  rw [braiding_naturality_left_assoc, braiding_tensor_left_hom_assoc (O ⊗ L) (L' ⊗ W) O',
-    braiding_tensor_left_hom L' W O', hd]
-  -- The two crossings of `o'` with `W` cancel.
-  have hc : (O ⊗ L) ◁ ((α_ L' O' W).hom ≫ L' ◁ (β_ O' W).hom ≫ (α_ L' W O').inv) ≫
-      (α_ (O ⊗ L) (L' ⊗ W) O').inv ≫ (α_ (O ⊗ L) (L' ⊗ W) O').hom ≫
-        (O ⊗ L) ◁ ((α_ L' W O').hom ≫ L' ◁ (β_ W O').hom ≫ (α_ L' O' W).inv ≫
-          (β_ L' O').hom ▷ W ≫ (α_ O' L' W).hom) =
-      (O ⊗ L) ◁ ((β_ L' O').hom ▷ W ≫ (α_ O' L' W).hom) := by
-    calc _ = 𝟙 _ ⊗≫ ((O ⊗ L) ◁ (L' ◁ ((β_ O' W).hom ≫ (β_ W O').hom))) ⊗≫
-          ((O ⊗ L) ◁ ((β_ L' O').hom ▷ W ≫ (α_ O' L' W).hom)) := by monoidal
-      _ = _ := by rw [SymmetricCategory.symmetry]; monoidal
-  -- Slide the crossing of `λ` and `λ'` back past the contraction `D` of `o' ⊗ o`, where it
-  -- becomes the crossing of `o ⊗ λ` and `λ'`, and cancel the crossings of `λ'` and `o'`.
-  set D := (β_ (O ⊗ L) O').hom ≫ (α_ O' O L).inv ≫ ε_ O O' ▷ L ≫ (λ_ L).hom
-  have hs : D ▷ L' ≫ (β_ L L').hom = (α_ (O ⊗ L) O' L').hom ≫ (O ⊗ L) ◁ (β_ O' L').hom ≫
-      (α_ (O ⊗ L) L' O').inv ≫ (β_ (O ⊗ L) L').hom ▷ O' ≫ (α_ L' (O ⊗ L) O').hom ≫ L' ◁ D := by
-    rw [braiding_naturality_left, braiding_tensor_left_hom_assoc]
-  rw [capPairing_evaluation, braiding_tensor_right_hom, reassoc_of% hc]
-  calc _ = (α_ (O ⊗ L) (L' ⊗ O') W).inv ≫ ((α_ (O ⊗ L) L' O').inv ≫ (β_ (O ⊗ L) L').hom ▷ O' ≫
-          (α_ L' (O ⊗ L) O').hom ≫ L' ◁ D) ▷ W ≫ P.evaluation ▷ W ≫ κ := by
-        simp only [D]
-        monoidal
-    _ = (O ⊗ L) ◁ (((β_ L' O').hom ≫ (β_ O' L').hom) ▷ W) ⊗≫ ((α_ (O ⊗ L) L' O').inv ≫
-          (β_ (O ⊗ L) L').hom ▷ O' ≫ (α_ L' (O ⊗ L) O').hom ≫ L' ◁ D) ▷ W ⊗≫
-            P.evaluation ▷ W ≫ κ := by
-        rw [SymmetricCategory.symmetry]
-        monoidal
-    _ = (O ⊗ L) ◁ ((β_ L' O').hom ▷ W) ⊗≫ (D ▷ L' ≫ (β_ L L').hom) ▷ W ⊗≫
-          P.evaluation ▷ W ≫ κ := by
-        rw [hs]
-        monoidal
-    _ = _ := by
-        simp only [D, comp_whiskerRight, Category.assoc]
-        monoidal
-
-end Symmetric
 
 section Complexes
 
@@ -190,6 +124,7 @@ variable [IsIso (linearHomComplexDualTensor R L L)] [IsIso (linearHomComplexDual
 /-- **The readout of the stationary nodal functional.** Read through the negative-plane readout
 with `U = o ⊗ λ`, the stationary nodal functional is the operator `(o ⊗ λ) ⊗ λ∨ ⟶ o` that
 contracts `λ ⊗ λ∨` by the right evaluation of `λ`. -/
+@[simp]
 theorem negativePlaneOperator_stationaryNodalFunctional :
     negativePlaneOperator P hV (stationaryNodalFunctional O P) =
       (α_ O L (linearDual R L)).hom ≫ O ◁ linearHomComplexRightEvaluation R L ≫ (ρ_ O).hom := by
