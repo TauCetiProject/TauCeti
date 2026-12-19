@@ -146,37 +146,6 @@ open scoped Classical in
 private noncomputable def approxConst {p : ℕ} [Fact p.Prime] (a b : ℚ_[p]) : ℝ :=
   if b = 0 then ‖a‖⁻¹ else max 1 ‖a / b‖ / ‖b‖
 
-/-- The truncated `p`-adic distance from a rational number `x` to `γ` is at most
-`max 1 ‖γ‖ ‖x.den‖ ‖x - γ‖`, that is, `max 1 ‖γ‖ ‖x.num - x.den γ‖`. -/
-private theorem min_one_norm_sub_le {p : ℕ} [Fact p.Prime] (x : ℚ) (γ : ℚ_[p]) :
-    min 1 ‖(x : ℚ_[p]) - γ‖ ≤ max 1 ‖γ‖ * (‖(x.den : ℚ_[p])‖ * ‖(x : ℚ_[p]) - γ‖) := by
-  set D := ‖(x.den : ℚ_[p])‖
-  set E := ‖(x : ℚ_[p]) - γ‖
-  set M := max 1 ‖γ‖
-  by_cases hMD : 1 ≤ M * D
-  · calc min 1 E ≤ E := min_le_right _ _
-      _ ≤ M * D * E := le_mul_of_one_le_left (norm_nonneg _) hMD
-      _ = M * (D * E) := mul_assoc _ _ _
-  -- Otherwise `D < 1`, so the numerator is a unit and `x.num - x.den γ` has norm at least `1`.
-  rw [not_le] at hMD
-  have hM : 1 ≤ M := le_max_left _ _
-  have hD1 : D < 1 := lt_of_le_of_lt (le_mul_of_one_le_left (norm_nonneg _) hM) hMD
-  have hnum : ‖(x.num : ℚ_[p])‖ = 1 := by
-    have hd : D = padicNorm p x.den := by simpa using Padic.eq_padicNorm (p := p) (x.den : ℚ)
-    rcases padicNorm.num_eq_one_or_den_eq_one (p := p) x with h | h
-    · simpa [h] using Padic.eq_padicNorm (p := p) (x.num : ℚ)
-    · exact absurd (by rw [hd, h, Rat.cast_one]) hD1.ne
-  have hdγ : ‖(x.den : ℚ_[p]) * γ‖ < 1 := by
-    rw [norm_mul, mul_comm]
-    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)) hMD
-  have hDE : 1 ≤ D * E := by
-    have h := IsUltrametricDist.norm_add_le_max ((x.num : ℚ_[p]) - x.den * γ) (x.den * γ)
-    have hx : (x : ℚ_[p]) * x.den = x.num := by exact_mod_cast x.mul_den_eq_num
-    rw [sub_add_cancel, hnum, ← hx, mul_comm (x : ℚ_[p]), ← mul_sub, norm_mul] at h
-    exact (le_max_iff.mp h).resolve_right hdγ.not_ge
-  calc min 1 E ≤ 1 := min_le_left _ _
-    _ ≤ M * (D * E) := one_le_mul_of_one_le_of_one_le hM hDE
-
 /-- The local approximation of `target a b` by a rational number `x` is bounded by a constant
 times the norm of `x.num * b - x.den * a`, the `p`-adic distance from `(x.num, x.den)` to the line
 through `(a, b)`. -/
@@ -190,9 +159,9 @@ private theorem onePointApprox_target_le {p : ℕ} [Fact p.Prime] {a b : ℚ_[p]
     have ha : a ≠ 0 := hab.resolve_right (not_not.mpr hb)
     have hinf : (max 1 ‖(x : ℚ_[p])‖)⁻¹ = ‖(x.den : ℚ_[p])‖ := by
       have hd : ‖(x.den : ℚ_[p])‖ = padicNorm p x.den := by
-        simpa using Padic.eq_padicNorm (p := p) (x.den : ℚ)
-      rw [hd, padicNorm.den_eq_inv_max_one, Padic.eq_padicNorm, Rat.cast_inv, Rat.cast_max,
-        Rat.cast_one]
+        simpa only [Rat.cast_natCast] using Padic.eq_padicNorm (p := p) (x.den : ℚ)
+      rw [hd, Padic.eq_padicNorm]
+      exact_mod_cast (padicNorm.den_eq_inv_max_one (p := p) x).symm
     simp only [target, approxConst, hb, ite_true, AbsoluteValue.onePointApprox_infty,
       NormedField.toAbsoluteValue_apply, hinf, mul_zero, zero_sub, norm_neg, norm_mul]
     rw [mul_left_comm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr ha), mul_one]
@@ -203,52 +172,13 @@ private theorem onePointApprox_target_le {p : ℕ} [Fact p.Prime] {a b : ℚ_[p]
       rw [← hx, show (x : ℚ_[p]) * x.den * b - x.den * a = b * (x.den * (x - a / b)) by
         field_simp, norm_mul, norm_mul]
     rw [hline, div_mul_eq_mul_div, mul_div_assoc, mul_div_cancel_left₀ _ (norm_ne_zero_iff.mpr hb)]
-    exact min_one_norm_sub_le x (a / b)
-
-/-- For a nonzero integer `m` and a positive integer `q` all of whose prime factors lie in `P`, if
-`q` divides `m y_p` at every `p ∈ P`, then `q ∏_{p ∈ P} ‖y_p‖ ≤ |m|`. -/
-private theorem natCast_mul_prod_norm_le (hq : q ≠ 0)
-    (hqP : ∀ r : ℕ, r.Prime → r ∣ q → ∃ p ∈ P, (p : ℕ) = r) {m : ℤ} (hm : m ≠ 0)
-    (y : (p : Nat.Primes) → ℤ_[p]) (h : ∀ p ∈ P, (m : ℤ_[p]) * y p ∈ Ideal.span {(q : ℤ_[p])}) :
-    (q : ℝ) * ∏ p ∈ P, ‖y p‖ ≤ |(m : ℝ)| := by
-  have hnorm (n : ℤ) (p : Nat.Primes) : ‖(n : ℤ_[p])‖ = (padicNorm p n : ℝ) := by
-    rw [PadicInt.norm_intCast_eq_padic_norm, ← Padic.eq_padicNorm, Rat.cast_intCast]
-  -- The product formula for `q` and the lower bound for `m`.
-  have hq' : (q : ℝ) * ∏ p ∈ P, ‖((q : ℤ) : ℤ_[p])‖ = 1 := by
-    have := Int.abs_mul_prod_padicNorm_eq_one (m := q) (by exact_mod_cast hq) (S := P)
-      fun p hp ↦ by
-        obtain ⟨p', hp', hpp'⟩ := hqP p p.prop (by exact_mod_cast hp)
-        rwa [Nat.Primes.coe_nat_injective hpp'] at hp'
-    simp_rw [hnorm]
-    exact_mod_cast (by simpa using this)
-  have hm' : 1 ≤ |(m : ℝ)| * ∏ p ∈ P, ‖(m : ℤ_[p])‖ := by
-    simp_rw [hnorm]
-    exact_mod_cast Int.one_le_abs_mul_prod_padicNorm hm P
-  have hle : (∏ p ∈ P, ‖(m : ℤ_[p])‖) * ∏ p ∈ P, ‖y p‖ ≤ ∏ p ∈ P, ‖((q : ℤ) : ℤ_[p])‖ := by
-    rw [← prod_mul_distrib]
-    refine prod_le_prod₀ (fun _ _ ↦ by positivity) fun p hp ↦ ?_
-    obtain ⟨z, hz⟩ := Ideal.mem_span_singleton'.mp (h p hp)
-    rw [← norm_mul, ← hz, norm_mul, Int.cast_natCast]
-    exact mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one z)
-  have hP : 0 < ∏ p ∈ P, ‖(m : ℤ_[p])‖ := by
-    refine lt_of_le_of_ne (prod_nonneg fun _ _ ↦ norm_nonneg _) fun h0 ↦ ?_
-    rw [← h0, mul_zero] at hm'
-    exact absurd hm' (by norm_num)
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast Nat.pos_of_ne_zero hq
-  refine le_of_mul_le_mul_left ?_ hP
-  calc (∏ p ∈ P, ‖(m : ℤ_[p])‖) * ((q : ℝ) * ∏ p ∈ P, ‖y p‖)
-      = q * ((∏ p ∈ P, ‖(m : ℤ_[p])‖) * ∏ p ∈ P, ‖y p‖) := by ring
-    _ ≤ q * ∏ p ∈ P, ‖((q : ℤ) : ℤ_[p])‖ := mul_le_mul_of_nonneg_left hle hq0.le
-    _ = 1 := hq'
-    _ ≤ |(m : ℝ)| * ∏ p ∈ P, ‖(m : ℤ_[p])‖ := hm'
-    _ = _ := mul_comm _ _
+    exact Rat.min_one_norm_sub_le x (a / b)
 
 /-- If `q Y ≤ q ^ c` with `q, Y > 0`, then `q ^ (1 - c) ≤ Y⁻¹`. -/
 private theorem rpow_one_sub_le_inv {q Y c : ℝ} (hq : 0 < q) (hY : 0 < Y) (h : q * Y ≤ q ^ c) :
     q ^ (1 - c) ≤ Y⁻¹ := by
-  rw [Real.rpow_sub hq, Real.rpow_one, div_le_iff₀ (Real.rpow_pos_of_pos hq c),
-    ← div_eq_inv_mul, le_div_iff₀ hY]
-  exact h
+  rw [Real.rpow_sub hq, Real.rpow_one, le_inv_comm₀ (by positivity) hY]
+  simpa only [inv_div] using (le_div_iff₀ hq).mpr (by simpa only [mul_comm] using h)
 
 variable {c : ℝ}
 
@@ -267,8 +197,29 @@ private theorem rpow_one_sub_le_inv_prod_norm (hq : q ≠ 0)
     exact (hx p₀ hp₀).2 (by rw [hy p₀ hp₀, Int.cast_zero, zero_mul])
   have hY : 0 < ∏ p ∈ P, ‖y p‖ := prod_pos fun p hp ↦ norm_pos_iff.mpr fun h0 ↦
     (hx p hp).2 (by rw [hy p hp, h0, mul_zero])
-  have := natCast_mul_prod_norm_le hq hqP hm0 y fun p hp ↦ hy p hp ▸ (hx p hp).1
+  have := natCast_mul_prod_norm_le hqP hm0 y fun p hp ↦ hy p hp ▸ (hx p hp).1
   exact rpow_one_sub_le_inv (by exact_mod_cast Nat.pos_of_ne_zero hq) hY (this.trans hm)
+
+/-- Decompose an integer pair along its reduced rational slope, with a nonzero scalar
+bounded by the denominator coordinate and a factorization of every local linear form. -/
+private theorem exists_slope_factor {u v : ℤ} (hv : v ≠ 0) :
+    ∃ m : ℤ, u = m * (u / v : ℚ).num ∧ v = m * (u / v : ℚ).den ∧ m ≠ 0 ∧
+      |(m : ℝ)| ≤ |(v : ℝ)| ∧ ∀ p : Nat.Primes,
+        (u : ℤ_[p]) * β p - v * α p =
+          m * (((u / v : ℚ).num : ℤ_[p]) * β p - (u / v : ℚ).den * α p) := by
+  obtain ⟨m, hum, hvm⟩ := Rat.exists_eq_mul_div_num_and_eq_mul_div_den u hv
+  set x : ℚ := u / v
+  refine ⟨m, hum, hvm, ?_, ?_, fun p ↦ ?_⟩
+  · rintro rfl
+    exact hv (hvm.trans (zero_mul _))
+  · have hd : (1 : ℝ) ≤ x.den := by exact_mod_cast x.den_pos
+    rw [hvm]
+    push_cast
+    simpa only [abs_mul, Nat.abs_cast, mul_one] using
+      mul_le_mul_of_nonneg_left hd (abs_nonneg (m : ℝ))
+  · rw [hum, hvm]
+    push_cast
+    ring
 
 /-- The slope `u / v` of a pair counted by `M(q, q ^ c)` with `v ≠ 0`, for `q` supported on `P`,
 is one of the exceptions of Ridout's theorem for the targets `α_p / β_p` and the exponent `1 / c`.
@@ -281,26 +232,25 @@ private theorem prod_onePointApprox_le_of_mem_rohrlichSet (hne : ∀ p ∈ P, α
       (∏ p ∈ P, approxConst (α p : ℚ_[p]) (β p)) * mulHeight₁ (u / v : ℚ) ^ (-(1 / c)) := by
   obtain ⟨hu, hv', hx⟩ := huv
   dsimp only at hu hv' hx
-  obtain ⟨m, hum, hvm⟩ := Rat.exists_eq_mul_div_num_and_eq_mul_div_den u hv
+  obtain ⟨m, hum, hvm, hm0, -, hline⟩ := exists_slope_factor (α := α) (β := β) hv
   set x : ℚ := u / v
   have hq0 : (0 : ℝ) < q := by exact_mod_cast Nat.pos_of_ne_zero hq
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    exact hv (hvm.trans (zero_mul _))
   have hm1 : (1 : ℝ) ≤ |(m : ℝ)| := by exact_mod_cast Int.one_le_abs hm0
   -- Divisibility by `q` bounds the distances of `(x.num, x.den)` to the lines by `|m| / q`.
   have hmY : (q : ℝ) * ∏ p ∈ P, ‖(x.num : ℤ_[p]) * β p - x.den * α p‖ ≤ |(m : ℝ)| := by
-    refine natCast_mul_prod_norm_le hq hqP hm0 _ fun p hp ↦ ?_
-    convert (hx p hp).1 using 1
-    rw [hum, hvm]; push_cast; ring
+    refine natCast_mul_prod_norm_le hqP hm0 _ fun p hp ↦ ?_
+    rw [← hline p]
+    exact (hx p hp).1
   -- The box bounds `|m| H(x)` by `q ^ c`, hence `|m| H(x) ^ (1 / c)` by `q`.
   have hmH : |(m : ℝ)| * mulHeight₁ x ≤ (q : ℝ) ^ c := by
     rw [Rat.mulHeight₁_eq_max, Nat.cast_max, mul_max_of_nonneg _ _ (abs_nonneg _)]
     refine max_le ?_ ?_
-    · rw [Nat.cast_natAbs, Int.cast_abs, ← abs_mul, ← Int.cast_mul, ← hum]
-      exact hu
-    · rw [← Nat.abs_cast, ← abs_mul, ← Int.cast_natCast, ← Int.cast_mul, ← hvm]
-      exact hv'
+    · rw [hum] at hu
+      push_cast at hu
+      simpa only [abs_mul, Nat.cast_natAbs, Int.cast_abs] using hu
+    · rw [hvm] at hv'
+      push_cast at hv'
+      simpa only [abs_mul, Nat.abs_cast] using hv'
   have hmq : |(m : ℝ)| * mulHeight₁ x ^ (1 / c) ≤ q := by
     calc |(m : ℝ)| * mulHeight₁ x ^ (1 / c)
         ≤ |(m : ℝ)| ^ (1 / c) * mulHeight₁ x ^ (1 / c) := by
@@ -325,9 +275,8 @@ private theorem prod_onePointApprox_le_of_mem_rohrlichSet (hne : ∀ p ∈ P, α
         exact hmY
     _ ≤ _ := by
         gcongr
-        rw [Real.rpow_neg (by positivity), div_le_iff₀ hq0, ← div_eq_inv_mul,
-          le_div_iff₀ (by positivity)]
-        exact hmq
+        rw [Real.rpow_neg (by positivity), ← one_div]
+        exact (div_le_div_iff₀ hq0 (by positivity)).mpr (by simpa using hmq)
 
 /-- Rohrlich's first bound for `0 < c < 1 / 2` when no `(α_p, β_p)` vanishes: the counted set is
 empty for all large `q` supported on `P`. -/
@@ -365,15 +314,12 @@ private theorem rohrlichSet_eq_empty (hα : ∀ p ∈ P, IsAlgebraic ℚ (α p :
     refine (hBq.trans_le (rpow_one_sub_le_inv_prod_norm hq hqP ⟨p₀, hp₀⟩ huv u β
       (fun p _ ↦ by push_cast; ring) huv.1)).not_ge ?_
     exact le_add_of_nonneg_right (sum_nonneg fun _ _ ↦ by positivity)
-  · obtain ⟨m, hum, hvm⟩ := Rat.exists_eq_mul_div_num_and_eq_mul_div_den u hv0
+  · obtain ⟨m, -, -, -, hmv, hline⟩ := exists_slope_factor (α := α) (β := β) hv0
     set x : ℚ := u / v
-    have hmv : |(m : ℝ)| ≤ |(v : ℝ)| := by
-      rw [hvm, Int.cast_mul, abs_mul, Int.cast_natCast, Nat.abs_cast]
-      exact le_mul_of_one_le_right (abs_nonneg _) (by exact_mod_cast Rat.den_pos _)
     have hx : x ∈ hE.toFinset := hE.mem_toFinset.mpr
       (prod_onePointApprox_le_of_mem_rohrlichSet hne hq hqP hc₀ (by linarith) hv0 huv)
     refine (hBq.trans_le (rpow_one_sub_le_inv_prod_norm hq hqP ⟨p₀, hp₀⟩ huv m
-      (fun p ↦ (x.num : ℤ_[p]) * β p - x.den * α p) (fun p _ ↦ by rw [hum, hvm]; push_cast; ring)
+      (fun p ↦ (x.num : ℤ_[p]) * β p - x.den * α p) (fun p _ ↦ hline p)
       (hmv.trans huv.2.1))).not_ge ?_
     refine le_add_of_nonneg_of_le (by positivity) ?_
     exact single_le_sum (f := fun x ↦ (Y x)⁻¹) (fun _ _ ↦ by positivity) hx

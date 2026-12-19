@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.Rational
-import Mathlib.FieldTheory.SplittingField.Construction
-import Mathlib.NumberTheory.Padics.Complex
+import TauCeti.NumberTheory.Padics.NumberField
 import TauCeti.NumberTheory.Padics.AbsoluteValue
 
 /-!
@@ -49,33 +48,6 @@ open scoped OnePoint
 
 namespace Rat
 
-/-- Finitely many `p`-adic numbers algebraic over `ℚ`, at distinct primes, are the images of
-elements of one number field `F` under `ℚ`-algebra maps from `F` to the algebraic closures of the
-`ℚ_[p]`: take for `F` the splitting field of the product of their minimal polynomials. -/
-private theorem exists_numberField_algHom_padicAlgCl (S : Finset Nat.Primes)
-    (a : (p : Nat.Primes) → ℚ_[p]) (ha : ∀ p ∈ S, IsAlgebraic ℚ (a p)) :
-    ∃ (F : Type) (_ : Field F) (_ : NumberField F) (τ : (p : Nat.Primes) → F →ₐ[ℚ] PadicAlgCl p)
-      (δ : Nat.Primes → F), ∀ p ∈ S, τ p (δ p) = (a p : PadicAlgCl p) := by
-  classical
-  let f : ℚ[X] := ∏ p ∈ S, minpoly ℚ (a p)
-  have hf : f ≠ 0 := prod_ne_zero_iff.mpr fun p hp ↦ minpoly.ne_zero (ha p hp).isIntegral
-  let τ (p : Nat.Primes) : f.SplittingField →ₐ[ℚ] PadicAlgCl p :=
-    SplittingField.lift f (IsAlgClosed.splits _)
-  -- Every `a p` is a root of `f`, hence the image of a root of `f` in its splitting field.
-  have hroot (p : Nat.Primes) (hp : p ∈ S) :
-      ∃ δ : f.SplittingField, τ p δ = (a p : PadicAlgCl p) := by
-    have hmem : (a p : PadicAlgCl p) ∈ (f.map (algebraMap ℚ (PadicAlgCl p))).roots := by
-      rw [mem_roots (map_ne_zero hf), IsRoot, eval_map_algebraMap]
-      obtain ⟨g, hg⟩ : minpoly ℚ (a p) ∣ f := dvd_prod_of_mem (fun p ↦ minpoly ℚ (a p)) hp
-      rw [hg, map_mul, aeval_algebraMap_apply, minpoly.aeval, map_zero, zero_mul]
-    have hroots := (SplittingField.splits f).roots_map (τ p : f.SplittingField →+* PadicAlgCl p)
-    rw [Polynomial.map_map, AlgHom.comp_algebraMap] at hroots
-    rw [hroots] at hmem
-    obtain ⟨δ, -, hδ⟩ := Multiset.mem_map.mp hmem
-    exact ⟨δ, hδ⟩
-  choose! δ hδ using hroot
-  exact ⟨f.SplittingField, inferInstance, {}, τ, δ, hδ⟩
-
 /-- Points of the projective lines over finitely many `ℚ_[p]`, each infinity or algebraic over
 `ℚ`, are the targets of one number field `F`: there are absolute values `w p` of `F` lying over
 the `p`-adic one and points `b p` of the projective line over `F` at which the local
@@ -89,7 +61,7 @@ private theorem exists_numberField_onePointApprox_eq (S : Finset Nat.Primes)
           (NormedField.toAbsoluteValue ℚ_[p]).onePointApprox (x : ℚ_[p]) (γ p) := by
   -- The finite parts of the targets, with `0` in place of infinity, come from one number field.
   let a (p : Nat.Primes) : ℚ_[p] := (γ p).elim 0 id
-  obtain ⟨F, _, _, τ, δ, hδ⟩ := exists_numberField_algHom_padicAlgCl S a fun p hp ↦ by
+  obtain ⟨F, _, _, τ, δ, hδ⟩ := TauCeti.exists_numberField_algHom_padicAlgCl S a fun p hp ↦ by
     induction h : γ p using OnePoint.rec with
     | infty => simpa [a, h] using isAlgebraic_zero
     | coe z => simpa [a, h] using hγ p hp z h

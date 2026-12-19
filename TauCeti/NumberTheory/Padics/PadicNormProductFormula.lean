@@ -6,16 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.NumberTheory.Padics.PadicNorm
+public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import TauCeti.Data.Nat.Prime.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
-# The product formula for a rational number over the primes below a bound
+# The product formula over finitely many primes
 
 For a nonzero rational number `q` and a bound `B` larger than the numerator and the denominator
 of `|q|`, every prime `p` with `|q|_p ≠ 1` is below `B`, so the product formula for `q` is a
 finite product over the primes `p < B`. For `q = 0` every `|q|_p` is `0`; the logarithmic form
 still holds, since both of its terms vanish by the convention `Real.log 0 = 0`.
+
+For a nonzero integer, its absolute value times the product of its `p`-adic norms over any
+finite set of primes is at least one, with equality when the set contains every prime factor.
 
 ## Main results
 
@@ -28,6 +32,8 @@ still holds, since both of its terms vanish by the convention `Real.log 0 = 0`.
   any finite set `S` of primes.
 * `Int.abs_mul_prod_padicNorm_eq_one`: `|m| · ∏_{p ∈ S} |m|_p = 1` when `S` contains every prime
   factor of `m`.
+* `TauCeti.natCast_mul_prod_norm_le`: a bound for a product of norms from divisibility by a
+  natural number supported on the given primes.
 
 ## References
 
@@ -123,3 +129,47 @@ theorem abs_mul_prod_padicNorm_eq_one {m : ℤ} (hm : m ≠ 0) {S : Finset Nat.P
   exact mem_image.mpr ⟨⟨n, hT n hn⟩, hS ⟨n, hT n hn⟩ hdvd, rfl⟩
 
 end Int
+
+namespace TauCeti
+
+/-- For a nonzero integer `m` and a natural number `q` all of whose prime factors lie in `P`, if
+`q` divides `m y_p` at every `p ∈ P`, then `q ∏_{p ∈ P} ‖y_p‖ ≤ |m|`. -/
+theorem natCast_mul_prod_norm_le {P : Finset Nat.Primes} {q : ℕ}
+    (hqP : ∀ r : ℕ, r.Prime → r ∣ q → ∃ p ∈ P, (p : ℕ) = r) {m : ℤ} (hm : m ≠ 0)
+    (y : (p : Nat.Primes) → ℤ_[p]) (h : ∀ p ∈ P, (m : ℤ_[p]) * y p ∈ Ideal.span {(q : ℤ_[p])}) :
+    (q : ℝ) * ∏ p ∈ P, ‖y p‖ ≤ |(m : ℝ)| := by
+  by_cases hq : q = 0
+  · simp [hq]
+  have hnorm (n : ℤ) (p : Nat.Primes) : ‖(n : ℤ_[p])‖ = (padicNorm p n : ℝ) := by
+    rw [PadicInt.norm_intCast_eq_padic_norm, ← Padic.eq_padicNorm, Rat.cast_intCast]
+  -- The product formula for `q` and the lower bound for `m`.
+  have hq' : (q : ℝ) * ∏ p ∈ P, ‖((q : ℤ) : ℤ_[p])‖ = 1 := by
+    have := Int.abs_mul_prod_padicNorm_eq_one (m := q) (by exact_mod_cast hq) (S := P)
+      fun p hp ↦ by
+        obtain ⟨p', hp', hpp'⟩ := hqP p p.prop (by exact_mod_cast hp)
+        rwa [Nat.Primes.coe_nat_injective hpp'] at hp'
+    simp_rw [hnorm]
+    exact_mod_cast (by simpa using this)
+  have hm' : 1 ≤ |(m : ℝ)| * ∏ p ∈ P, ‖(m : ℤ_[p])‖ := by
+    simp_rw [hnorm]
+    exact_mod_cast Int.one_le_abs_mul_prod_padicNorm hm P
+  have hle : (∏ p ∈ P, ‖(m : ℤ_[p])‖) * ∏ p ∈ P, ‖y p‖ ≤ ∏ p ∈ P, ‖((q : ℤ) : ℤ_[p])‖ := by
+    rw [← prod_mul_distrib]
+    refine prod_le_prod₀ (fun _ _ ↦ by positivity) fun p hp ↦ ?_
+    obtain ⟨z, hz⟩ := Ideal.mem_span_singleton'.mp (h p hp)
+    rw [← norm_mul, ← hz, norm_mul, Int.cast_natCast]
+    exact mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one z)
+  have hP : 0 < ∏ p ∈ P, ‖(m : ℤ_[p])‖ := by
+    refine lt_of_le_of_ne (prod_nonneg fun _ _ ↦ norm_nonneg _) fun h0 ↦ ?_
+    rw [← h0, mul_zero] at hm'
+    exact absurd hm' (by norm_num)
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast Nat.pos_of_ne_zero hq
+  refine le_of_mul_le_mul_left ?_ hP
+  calc (∏ p ∈ P, ‖(m : ℤ_[p])‖) * ((q : ℝ) * ∏ p ∈ P, ‖y p‖)
+      = q * ((∏ p ∈ P, ‖(m : ℤ_[p])‖) * ∏ p ∈ P, ‖y p‖) := by ring
+    _ ≤ q * ∏ p ∈ P, ‖((q : ℤ) : ℤ_[p])‖ := mul_le_mul_of_nonneg_left hle hq0.le
+    _ = 1 := hq'
+    _ ≤ |(m : ℝ)| * ∏ p ∈ P, ‖(m : ℤ_[p])‖ := hm'
+    _ = _ := mul_comm _ _
+
+end TauCeti
