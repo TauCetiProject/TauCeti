@@ -23,6 +23,9 @@ strictly increasing on `[ρ, ∞)`.
 * `Real.strictAntiOn_sub_mul_log`: `x ↦ x - ρ log x` is strictly decreasing on `(0, ρ]`.
 * `Real.strictMonoOn_sub_mul_log`: for `ρ ≥ 0`, `x ↦ x - ρ log x` is strictly increasing on
   `[ρ, ∞)`.
+* `Real.mul_log_add_le_mul_log_add_mul_div`, `Real.mul_log_add_lt_mul_log_add_mul_div`: for
+  `n, s > 0`, the function `σ ↦ n log σ + n s / σ` on `(0, ∞)` has its unique minimum `n log s + n`
+  at `σ = s` (the variance profile of a Gaussian likelihood).
 -/
 
 public section
@@ -77,5 +80,32 @@ theorem strictMonoOn_sub_mul_log {ρ : ℝ} (hρ : 0 ≤ ρ) :
     exact hx
   linarith [sub_mul_one_sub_div_lt_sub_mul_log_sub_sub_mul_log hρ hx₀ (hx₀.trans hxy) hxy.ne',
     mul_nonneg (sub_nonneg.2 hxy.le) hnonneg]
+
+/-- For `n ≥ 0`, `s > 0` and `σ > 0`, `n log s + n ≤ n log σ + n s / σ`: the function
+`σ ↦ n log σ + n s / σ` is minimal at `σ = s`. -/
+theorem mul_log_add_le_mul_log_add_mul_div {n s σ : ℝ} (hn : 0 ≤ n) (hs : 0 < s) (hσ : 0 < σ) :
+    n * log s + n ≤ n * log σ + n * s / σ := by
+  rcases hn.eq_or_lt with rfl | hn
+  · simp
+  -- This is the tangent line inequality for `x ↦ x - n log x` at `x = n`, taken at `n s / σ`.
+  have h := sub_mul_one_sub_div_le_sub_mul_log_sub_sub_mul_log hn.le hn
+    (by positivity : 0 < n * s / σ)
+  rw [div_self hn.ne', sub_self, mul_zero, log_div (by positivity) hσ.ne',
+    log_mul hn.ne' hs.ne'] at h
+  linarith
+
+/-- For `n > 0`, `s > 0`, `σ > 0` and `σ ≠ s`, `n log s + n < n log σ + n s / σ`: the minimum of
+`σ ↦ n log σ + n s / σ` at `σ = s` is strict. -/
+theorem mul_log_add_lt_mul_log_add_mul_div {n s σ : ℝ} (hn : 0 < n) (hs : 0 < s) (hσ : 0 < σ)
+    (hσs : σ ≠ s) : n * log s + n < n * log σ + n * s / σ := by
+  have hne : n * s / σ ≠ n := fun h ↦ hσs <| by
+    rw [div_eq_iff hσ.ne'] at h
+    exact (mul_left_cancel₀ hn.ne' h).symm
+  -- The strict tangent line inequality for `x ↦ x - n log x` at `x = n`, taken at `n s / σ`.
+  have h := sub_mul_one_sub_div_lt_sub_mul_log_sub_sub_mul_log hn hn
+    (by positivity : 0 < n * s / σ) hne
+  rw [div_self hn.ne', sub_self, mul_zero, log_div (by positivity) hσ.ne',
+    log_mul hn.ne' hs.ne'] at h
+  linarith
 
 end Real
