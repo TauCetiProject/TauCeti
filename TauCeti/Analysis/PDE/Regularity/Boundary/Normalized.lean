@@ -52,11 +52,14 @@ On a bounded Lipschitz domain:
   norm of the Hölder space `C^{0,α}(Ω)`.
 
 The same division normalizes the local estimates at a single boundary point `x₀` that the global
-ones are built from (Gilbarg–Trudinger, Theorems 8.25 and 8.27): if the complement of `Ω` fills the
-proportion `θ` of the balls about `x₀`, the supremum of a subsolution with `u⁺ ∈ H¹₀(Ω)` is reduced
-by a factor `1 - δ` from `Ω ∩ B(x₀, 2R)` to `Ω ∩ B(x₀, R/2)`, and it decays like `(ρ / R)^α` on
-`Ω ∩ B(x₀, ρ)`. Here `δ`, `α₀` and the constants depend on the ellipticity only through `ratio`. In
-the `TauCeti.PDE` namespace, with a scalar datum `f ∈ Lʳ`:
+ones are built from (Gilbarg–Trudinger, Theorems 8.25 and 8.27). Suppose the complement of `Ω`
+fills the proportion `θ` of the balls about `x₀`, and `u` is a subsolution with `u⁺ ∈ H¹₀(Ω)` and
+`u ≤ M` on `Ω ∩ B(x₀, 2R)`. Then `u` is at most `(1 - δ) M` plus a term in the datum divided by `λ`
+on `Ω ∩ B(x₀, R/2)`, so for the homogeneous equation the supremum is reduced by the factor `1 - δ`.
+Iterating, if `u ≤ M` on `Ω ∩ B(x₀, R)` with `M ≥ 0`, then on `Ω ∩ B(x₀, ρ)`, `0 < ρ ≤ R`, `u` is
+at most a multiple of `(ρ / R)^α` times the sum of `M` and such a datum term; for the homogeneous
+equation this is decay like `(ρ / R)^α`. Here `δ`, `α₀` and the constants depend on the ellipticity
+only through `ratio`. In the `TauCeti.PDE` namespace, with a scalar datum `f ∈ Lʳ`:
 
 * `exists_ae_value_le_mul_add_of_measureReal_ball_diff_of_le_mul` and, for `f = 0`,
   `exists_ae_value_le_mul_of_measureReal_ball_diff_of_le_mul`: the reduction of the supremum;
