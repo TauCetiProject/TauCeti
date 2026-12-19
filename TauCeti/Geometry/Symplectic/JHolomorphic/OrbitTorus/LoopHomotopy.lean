@@ -11,7 +11,6 @@ public import Mathlib.Topology.UnitInterval
 public import TauCeti.Analysis.ODE.DysonSeries
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Complex.SymmetricTrace
@@ -56,11 +55,11 @@ The construction, for a fine mesh `t_r = r d / N` of `[0, d]`:
   close to `Γ_s`. By Jacobi's formula it solves `G' = Y G` for the trace-free part
   `Y = Γ' Γ⁻¹ - (1 / 2) tr(Γ' Γ⁻¹) 1` of the logarithmic derivative (`TauCeti.traceFreePart`),
   so `G_s` is the left Dyson series of `Y_s` (`TauCeti.dysonSeriesLeft_traceFreePart`).
-* **Periodization.** `Y_s` vanishes near `t ≤ 0` and `t ≥ d`, so its periodization by `round`
-  (`TauCeti.periodizeRound`, `TauCeti.contDiff_periodizeRound`) is a smooth `d`-periodic loop
-  agreeing with `Y_s` on `[0, d]`. The loop `S_s = -i Y_s` has `i S_s = Y_s`, and it is symmetric
-  for the real inner product of `ℂ` because `Y_s` is trace-free: a real-linear map `S` of `ℂ` is
-  symmetric exactly when `i S` has trace zero
+* **Periodization.** `Y_s` vanishes near `t ≤ 0` and `t ≥ d`, so its `d`-periodic extension
+  `t ↦ Y_s (toIcoMod hd 0 t)` from `[0, d)` (`TauCeti.contDiff_comp_toIcoMod`) is a smooth
+  `d`-periodic loop agreeing with `Y_s` on `[0, d]`. The loop `S_s = -i Y_s` has `i S_s = Y_s`,
+  and it is symmetric for the real inner product of `ℂ` because `Y_s` is trace-free: a
+  real-linear map `S` of `ℂ` is symmetric exactly when `i S` has trace zero
   (`ContinuousLinearMap.isSymmetric_iff_trace_I_smul_comp_eq_zero`).
 
 The family does not start at a prescribed loop: its members at the ends of `X` are smoothings of
@@ -319,20 +318,6 @@ private theorem I_smul_id_comp_neg (A : ℂ →L[ℝ] ℂ) :
 
 variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
 
-/-- Near a compact set of determinant-one maps, the determinant is positive and the
-normalization to determinant one moves by less than any prescribed `ε`. -/
-private theorem exists_pos_forall_dist_lt {K : Set (ℂ →L[ℝ] ℂ)} (hK : IsCompact K)
-    (hdet : ∀ A ∈ K, A.det = 1) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ A, ∀ B ∈ K, dist A B < δ → 0 < A.det ∧ ‖A.normalizeDet - A‖ < ε := by
-  set U : Set (ℂ →L[ℝ] ℂ) := {A | 0 < A.det} ∩ (fun A ↦ ‖A.normalizeDet - A‖) ⁻¹' Iio ε
-  have hUo : IsOpen U :=
-    (ContinuousLinearMap.continuousOn_normalizeDet.sub continuousOn_id).norm.isOpen_inter_preimage
-      (isOpen_lt continuous_const ContinuousLinearMap.continuous_det) isOpen_Iio
-  have hKU : K ⊆ U := fun A hA ↦
-    ⟨by simp [hdet A hA], by simp [ContinuousLinearMap.normalizeDet_of_det_eq_one (hdet A hA), hε]⟩
-  obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open hUo hKU
-  exact ⟨δ, hδ, fun A B hB hAB ↦ hthick (Metric.mem_thickening_iff.2 ⟨B, hB, hAB⟩)⟩
-
 /-- For a fine enough mesh, the smoothed mesh path of `F` has positive determinant, and its
 normalization to determinant one stays within `ε` of the reparametrized path `F (s, t / d)` for
 `0 ≤ t ≤ d`. -/
@@ -342,7 +327,7 @@ private theorem exists_meshPath_approx {F : X × unitInterval → ℂ →L[ℝ] 
       ‖(meshPath F M d s t).normalizeDet - F (s, projIcc 0 1 zero_le_one (t / d))‖ < ε) := by
   -- Near the compact set of values of `F` the determinant is positive and the normalization
   -- moves by less than `ε / 3`.
-  obtain ⟨δ₁, hδ₁, hU⟩ := exists_pos_forall_dist_lt (isCompact_range hF)
+  obtain ⟨δ₁, hδ₁, hU⟩ := (isCompact_range hF).exists_pos_forall_dist_lt_normalizeDet
     (by rintro _ ⟨z, rfl⟩; exact hdet z) (by positivity : 0 < ε / 3)
   -- A mesh `1 / (N + 1)` fine enough for the uniform continuity of `F` at scale `δ`.
   set δ := min δ₁ (ε / 3)
@@ -420,11 +405,11 @@ theorem exists_continuous_loops_dysonSeriesLeft_eq_of_continuous
   have hc : 0 < d / (4 * M) := by positivity
   have hY0 (s : X) (u : ℝ) (hu : u ≤ d / (4 * M) ∨ d - d / (4 * M) ≤ u) : Y s u = 0 := by
     simp only [hY, meshPathDeriv_eq_zero F M d hM hd hu, ContinuousLinearMap.zero_comp, map_zero]
-  -- On `[0, d]` the propagator of the loop `i S_s`, the periodization of `Y s`, is the
+  -- On `[0, d]` the propagator of the loop `i S_s`, the periodic extension of `Y s`, is the
   -- normalized mesh path.
   have hprop (s : X) {t : ℝ} (ht : t ∈ Icc 0 d) :
       dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L
-        (-((I • ContinuousLinearMap.id ℝ ℂ) ∘L periodizeRound d (Y s) t))) t =
+        (-((I • ContinuousLinearMap.id ℝ ℂ) ∘L Y s (toIcoMod hd 0 t)))) t =
         (meshPath F M d s t).normalizeDet := by
     simp only [I_smul_id_comp_neg]
     rw [← dysonSeriesLeft_traceFreePart (hasDerivAt_meshPath F M d s) (fun t ↦ (hMF s t).1)
@@ -433,14 +418,14 @@ theorem exists_continuous_loops_dysonSeriesLeft_eq_of_continuous
     rw [uIcc_of_le ht.1] at hu
     have hYd : Y s d = Y s 0 := by
       rw [hY0 s d (Or.inr (by linarith)), hY0 s 0 (Or.inl hc.le)]
-    rw [periodizeRound_eq_of_mem_Icc hd hYd ⟨hu.1, hu.2.trans ht.2⟩]
-  refine ⟨fun s t ↦ -((I • ContinuousLinearMap.id ℝ ℂ) ∘L periodizeRound d (Y s) t),
-    (continuous_const.clm_comp (continuous_uncurry_periodizeRound hd hc hY0 hYc)).neg,
-    fun s ↦ (contDiff_const.clm_comp (contDiff_periodizeRound hd hc (hY0 s) (hYs s))).neg,
-    fun s t ↦ by simp only [periodic_periodizeRound hd.ne' (Y s) t],
+    rw [comp_toIcoMod_eq_of_mem_Icc hd hYd ⟨hu.1, hu.2.trans ht.2⟩]
+  refine ⟨fun s t ↦ -((I • ContinuousLinearMap.id ℝ ℂ) ∘L Y s (toIcoMod hd 0 t)),
+    (continuous_const.clm_comp (continuous_uncurry_comp_toIcoMod hd hc hY0 hYc)).neg,
+    fun s ↦ (contDiff_const.clm_comp (contDiff_comp_toIcoMod hd hc (hY0 s) (hYs s))).neg,
+    fun s t ↦ by simp only [toIcoMod_periodic hd 0 t],
     fun s t ↦ (ContinuousLinearMap.isSymmetric_iff_trace_I_smul_comp_eq_zero _).2 ?_, fun s ↦ ?_,
     fun s t ht ↦ (hprop s ht).symm ▸ (hMF s t).2 ht⟩
-  · rw [I_smul_id_comp_neg, periodizeRound_apply]
+  · rw [I_smul_id_comp_neg]
     exact trace_traceFreePart _
   · rw [hprop s ⟨hd.le, le_rfl⟩, meshPath_of_ge F M d hM (by
       rw [mul_div_assoc, div_self hd.ne', mul_one]; linarith),

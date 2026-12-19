@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Round
+public import Mathlib.Algebra.Order.ToIntervalMod
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Basic
@@ -42,13 +43,12 @@ Near each `x₀` this is the translate `x ↦ g (x - round x₀)`
 (`TauCeti.contDiff_comp_sub_round`), and its derivative at `x₀` is that of `g` at
 `x₀ - round x₀` (`TauCeti.hasDerivAt_comp_sub_round`).
 
-Rescaled to period `d > 0`, the periodization `TauCeti.periodizeRound d Y` of `Y : ℝ → W` is
-`t ↦ Y (t - d round (t / d - 1 / 2))`. It has period `d` (`TauCeti.periodic_periodizeRound`) and
-agrees with `Y` on `[0, d]` when `Y d = Y 0` (`TauCeti.periodizeRound_eq_of_mem_Icc`). For maps
-vanishing near the ends of `[0, d]` it is locally a translate, uniformly over a family
-(`TauCeti.periodizeRound_eventuallyEq`), so it preserves joint continuity of a family
-(`TauCeti.continuous_uncurry_periodizeRound`) and `C^n` smoothness
-(`TauCeti.contDiff_periodizeRound`).
+Rescaled to period `d > 0`, this is the `d`-periodic extension `t ↦ Y (toIcoMod hd 0 t)` of
+`Y : ℝ → W` from `[0, d)`, which agrees with `Y` on `[0, d]` when `Y d = Y 0`
+(`TauCeti.comp_toIcoMod_eq_of_mem_Icc`). For maps vanishing near the ends of `[0, d]` it is
+locally a translate, uniformly over a family (`TauCeti.comp_toIcoMod_eventuallyEq`), so it
+preserves joint continuity of a family (`TauCeti.continuous_uncurry_comp_toIcoMod`) and `C^n`
+smoothness (`TauCeti.contDiff_comp_toIcoMod`).
 -/
 
 public section
@@ -198,39 +198,18 @@ theorem hasDerivAt_comp_sub_round {W : Type*} [NormedAddCommGroup W] [NormedSpac
 
 end Round
 
-/-! ### Periodizing with period `d` by `round` -/
+/-! ### Periodic extension with period `d` -/
 
-section PeriodizeRound
+section ToIcoMod
 
 variable {X W : Type*} {d c : ℝ}
 
-/-- The `d`-periodization `t ↦ Y (t - d round (t / d - 1 / 2))` of `Y`, which agrees with `Y` on
-`[0, d)`. -/
-def periodizeRound (d : ℝ) (Y : ℝ → W) (t : ℝ) : W :=
-  Y (t - d * round (t / d - 1 / 2))
-
-/-- Unfolds `periodizeRound`. -/
-theorem periodizeRound_apply (d : ℝ) (Y : ℝ → W) (t : ℝ) :
-    periodizeRound d Y t = Y (t - d * round (t / d - 1 / 2)) := by
-  rw [periodizeRound]
-
-/-- The `d`-periodization of `Y` is the periodization `x ↦ g (x - round x)` of
-`g v = Y (d v + d / 2)`, read at `x = t / d - 1 / 2`. -/
-theorem periodizeRound_eq_comp_sub_round (hd : d ≠ 0) (Y : ℝ → W) (t : ℝ) :
-    periodizeRound d Y t =
-      Y (d * (t / d - 1 / 2 - round (t / d - 1 / 2)) + d / 2) := by
-  rw [periodizeRound_apply]
-  congr 1
-  field_simp
+/-- Reduction into `[0, d)` is the reduction `x ↦ x - round x` read at `x = t / d - 1 / 2`,
+rescaled. -/
+private theorem toIcoMod_zero_eq_mul_sub_round (hd : 0 < d) (t : ℝ) :
+    toIcoMod hd 0 t = d * (t / d - 1 / 2 - round (t / d - 1 / 2)) + d / 2 := by
+  rw [toIcoMod_eq_fract_mul, Int.fract, round_eq, sub_add_cancel]
   ring
-
-/-- The `d`-periodization has period `d`, for any `Y`. -/
-theorem periodic_periodizeRound (hd : d ≠ 0) (Y : ℝ → W) :
-    Function.Periodic (periodizeRound d Y) d := by
-  have h := ((periodic_comp_sub_round fun v ↦ Y (d * v + d / 2)).sub_const (1 / 2)).div_const d
-  rw [one_mul] at h
-  intro t
-  simpa only [periodizeRound_eq_comp_sub_round hd] using h t
 
 /-- If `Y` vanishes on `(-∞, c]` and on `[d - c, ∞)`, then `v ↦ Y (d v + d / 2)` vanishes off
 `(-r, r)` for `r = 1 / 2 - c / d`. -/
@@ -248,58 +227,53 @@ private theorem apply_mul_add_half_eq_zero [Zero W] (hd : 0 < d) {Y : ℝ → W}
     rw [mul_sub, mul_div_cancel₀ _ hd.ne'] at this
     linarith
 
-/-- Near each `t₀`, the `d`-periodizations of a family of maps vanishing near the ends of
+/-- Near each `t₀`, the `d`-periodic extensions of a family of maps vanishing near the ends of
 `[0, d]` are the translates by `d round (t₀ / d - 1 / 2)`, uniformly in the family. -/
-theorem periodizeRound_eventuallyEq [Zero W] {Y : X → ℝ → W} (hd : 0 < d) (hc : 0 < c)
+theorem comp_toIcoMod_eventuallyEq [Zero W] {Y : X → ℝ → W} (hd : 0 < d) (hc : 0 < c)
     (hY : ∀ s u, u ≤ c ∨ d - c ≤ u → Y s u = 0) (t₀ : ℝ) :
-    ∀ᶠ t in 𝓝 t₀, ∀ s, periodizeRound d (Y s) t = Y s (t - d * round (t₀ / d - 1 / 2)) := by
+    ∀ᶠ t in 𝓝 t₀, ∀ s, Y s (toIcoMod hd 0 t) = Y s (t - d * round (t₀ / d - 1 / 2)) := by
   have hg (v : ℝ) (hv : 1 / 2 - c / d ≤ |v|) : (fun s ↦ Y s (d * v + d / 2)) = 0 :=
     funext fun s ↦ apply_mul_add_half_eq_zero hd (hY s) hv
   have hx : Continuous fun t : ℝ ↦ t / d - 1 / 2 := (continuous_id.div_const d).sub continuous_const
   filter_upwards [(hx.tendsto t₀).eventually
     (comp_sub_round_eventuallyEq (by linarith [div_pos hc hd]) hg (t₀ / d - 1 / 2))] with t ht s
-  rw [periodizeRound_eq_comp_sub_round hd.ne', congrFun ht s]
+  rw [toIcoMod_zero_eq_mul_sub_round hd, congrFun ht s]
   congr 1
   field_simp
   ring
 
-/-- The `d`-periodization of a jointly continuous family of maps vanishing near the ends of
+/-- The `d`-periodic extension of a jointly continuous family of maps vanishing near the ends of
 `[0, d]` is jointly continuous. -/
-theorem continuous_uncurry_periodizeRound [TopologicalSpace X] [Zero W] [TopologicalSpace W]
+theorem continuous_uncurry_comp_toIcoMod [TopologicalSpace X] [Zero W] [TopologicalSpace W]
     {Y : X → ℝ → W} (hd : 0 < d) (hc : 0 < c) (hY : ∀ s u, u ≤ c ∨ d - c ≤ u → Y s u = 0)
     (hYc : Continuous (Function.uncurry Y)) :
-    Continuous fun p : X × ℝ ↦ periodizeRound d (Y p.1) p.2 := by
+    Continuous fun p : X × ℝ ↦ Y p.1 (toIcoMod hd 0 p.2) := by
   refine continuous_iff_continuousAt.2 fun p₀ ↦ ?_
-  have hev := (continuous_snd.tendsto p₀).eventually (periodizeRound_eventuallyEq hd hc hY p₀.2)
+  have hev := (continuous_snd.tendsto p₀).eventually (comp_toIcoMod_eventuallyEq hd hc hY p₀.2)
   refine ContinuousAt.congr ?_ (hev.mono fun p hp ↦ (hp p.1).symm)
   exact (hYc.comp (continuous_fst.prodMk (continuous_snd.sub continuous_const))).continuousAt
 
-/-- The `d`-periodization of a `C^n` map vanishing near the ends of `[0, d]` is `C^n`. -/
-theorem contDiff_periodizeRound [NormedAddCommGroup W] [NormedSpace ℝ W] {n : WithTop ℕ∞}
+/-- The `d`-periodic extension of a `C^n` map vanishing near the ends of `[0, d]` is `C^n`. -/
+theorem contDiff_comp_toIcoMod [NormedAddCommGroup W] [NormedSpace ℝ W] {n : WithTop ℕ∞}
     {Y : ℝ → W} (hd : 0 < d) (hc : 0 < c) (hY : ∀ u, u ≤ c ∨ d - c ≤ u → Y u = 0)
-    (hYs : ContDiff ℝ n Y) : ContDiff ℝ n (periodizeRound d Y) := by
+    (hYs : ContDiff ℝ n Y) : ContDiff ℝ n fun t ↦ Y (toIcoMod hd 0 t) := by
   have hg := contDiff_comp_sub_round (g := fun v ↦ Y (d * v + d / 2))
     (hYs.comp ((contDiff_const.mul contDiff_id).add contDiff_const))
     (by linarith [div_pos hc hd]) fun v hv ↦ apply_mul_add_half_eq_zero hd hY hv
   have ha : ContDiff ℝ n fun t : ℝ ↦ t / d - 1 / 2 := (contDiff_id.div_const d).sub contDiff_const
-  rw [funext (periodizeRound_eq_comp_sub_round hd.ne' Y)]
+  simp only [toIcoMod_zero_eq_mul_sub_round hd]
   exact hg.comp ha
 
-/-- On `[0, d]`, the `d`-periodization of a map taking the same value at `0` and `d` is the map
-itself. -/
-theorem periodizeRound_eq_of_mem_Icc (hd : 0 < d) {Y : ℝ → W} (hYd : Y d = Y 0) {t : ℝ}
-    (ht : t ∈ Icc 0 d) : periodizeRound d Y t = Y t := by
+/-- On `[0, d]`, the `d`-periodic extension of a map taking the same value at `0` and `d` is the
+map itself. -/
+theorem comp_toIcoMod_eq_of_mem_Icc (hd : 0 < d) {Y : ℝ → W} (hYd : Y d = Y 0) {t : ℝ}
+    (ht : t ∈ Icc 0 d) : Y (toIcoMod hd 0 t) = Y t := by
   rcases eq_or_lt_of_le ht.2 with rfl | htd
-  · have : t / t - 1 / 2 = 1 / 2 := by rw [div_self hd.ne']; norm_num
-    rw [periodizeRound_apply, this, show round (1 / 2 : ℝ) = 1 by norm_num [round_eq],
-      Int.cast_one, mul_one, sub_self, hYd]
-  · have hround : round (t / d - 1 / 2) = 0 := by
-      rw [round_eq_zero_iff]
-      constructor
-      · linarith [div_nonneg ht.1 hd.le]
-      · linarith [(div_lt_one hd).2 htd]
-    rw [periodizeRound_apply, hround, Int.cast_zero, mul_zero, sub_zero]
+  · have h := toIcoMod_apply_right hd (0 : ℝ)
+    rw [zero_add] at h
+    rw [h, hYd]
+  · rw [(toIcoMod_eq_self hd).2 ⟨ht.1, by rwa [zero_add]⟩]
 
-end PeriodizeRound
+end ToIcoMod
 
 end TauCeti

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Trace.Free
 public import TauCeti.Analysis.ODE.DysonSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -39,6 +40,8 @@ trace-free linear equation.
   determinant one.
 * `ContinuousLinearMap.continuousOn_normalizeDet`: `normalizeDet` is continuous on the maps of
   positive determinant.
+* `IsCompact.exists_pos_forall_dist_lt_normalizeDet`: near a compact set of maps of determinant
+  one, the determinant is positive and `normalizeDet` moves maps by less than any given `ε`.
 * `HasDerivAt.normalizeDet`: the normalized path solves `G' = Y G` for the trace-free part `Y` of
   the logarithmic derivative.
 * `TauCeti.dysonSeriesLeft_traceFreePart`: the normalization of a path from `1` is the left Dyson
@@ -60,6 +63,11 @@ determinant one when `det A > 0` (`ContinuousLinearMap.det_normalizeDet`). -/
 def normalizeDet (A : E →L[ℝ] E) : E →L[ℝ] E :=
   (A.det ^ (-(finrank ℝ E : ℝ)⁻¹)) • A
 
+/-- Unfolds `normalizeDet`. -/
+theorem normalizeDet_def (A : E →L[ℝ] E) :
+    normalizeDet A = (A.det ^ (-(finrank ℝ E : ℝ)⁻¹)) • A := by
+  rw [normalizeDet]
+
 /-- `normalizeDet` fixes the maps of determinant one. -/
 theorem normalizeDet_of_det_eq_one {A : E →L[ℝ] E} (h : A.det = 1) : normalizeDet A = A := by
   simp [normalizeDet, h]
@@ -77,6 +85,22 @@ theorem continuousOn_normalizeDet :
   (continuous_det.continuousOn.rpow_const fun _ hA ↦ Or.inl (ne_of_gt hA)).smul continuousOn_id
 
 end ContinuousLinearMap
+
+open ContinuousLinearMap in
+/-- Near a compact set of determinant-one maps, the determinant is positive and the
+normalization to determinant one moves by less than any prescribed `ε`. -/
+theorem IsCompact.exists_pos_forall_dist_lt_normalizeDet {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {K : Set (E →L[ℝ] E)} (hK : IsCompact K) (hdet : ∀ A ∈ K, A.det = 1)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ A, ∀ B ∈ K, dist A B < δ → 0 < A.det ∧ ‖normalizeDet A - A‖ < ε := by
+  set U : Set (E →L[ℝ] E) := {A | 0 < A.det} ∩ (fun A ↦ ‖normalizeDet A - A‖) ⁻¹' Set.Iio ε
+  have hUo : IsOpen U :=
+    (continuousOn_normalizeDet.sub continuousOn_id).norm.isOpen_inter_preimage
+      (isOpen_lt continuous_const continuous_det) isOpen_Iio
+  have hKU : K ⊆ U := fun A hA ↦
+    ⟨by simp [hdet A hA], by simp [normalizeDet_of_det_eq_one (hdet A hA), hε]⟩
+  obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open hUo hKU
+  exact ⟨δ, hδ, fun A B hB hAB ↦ hthick (Metric.mem_thickening_iff.2 ⟨B, hB, hAB⟩)⟩
 
 open ContinuousLinearMap TauCeti
 
