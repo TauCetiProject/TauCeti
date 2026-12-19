@@ -252,8 +252,8 @@ theorem sectionChartSobolevResolventParametrix_toSectionChartSobolevSpace
   refine LinearMap.rangeClosureExtension_toRangeClosure ⟨C, fun v ↦ ?_⟩ u
   obtain ⟨w, hw, hG⟩ := hb z⁻¹ hz v
   have h := hC z⁻¹ hz v w fun i ↦ by rw [hw i, (b i).eval_eq_toSymbol (hz i)]
-  rwa [LinearMap.smul_apply, neg_smul, map_neg, norm_neg, hG,
-    ← show (0 : ℝ) - (0 + 0 - d) = d by ring]
+  rw [show (0 : ℝ) - (0 + 0 - d) = d by ring] at h
+  rwa [LinearMap.smul_apply, neg_smul, map_neg, norm_neg, hG]
 
 variable {Φ ρ₀} in
 /-- **Differences of two parametrices.** Suppose that on smooth sections, the operators
