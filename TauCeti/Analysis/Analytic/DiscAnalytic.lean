@@ -426,7 +426,7 @@ theorem _root_.HasFPowerSeriesOnBall.is_const_of_deriv_eq_zero {f : K → K}
     eq_of_forall_evalAt_sub_eq (pos_of_gt hx) (hg.trans_eq (radius_derivative g).symm)
       (by simp) fun z ↦ by rw [← hderiv, hf' z.property, evalAt_zero, Pi.zero_apply]
   obtain ⟨k, hk⟩ : ∃ k, mk P.coeff = C k :=
-    ⟨_, by simpa using eq_C_add_primitive_iff.mpr ⟨hd, rfl⟩⟩
+    ⟨constantCoeff g, by simpa using eq_C_add_primitive_iff.mpr ⟨hd, rfl⟩⟩
   rw [← hf.evalAt_mk_coeff_sub hx, ← hf.evalAt_mk_coeff_sub hy, hk, evalAt_C, evalAt_C]
 
 /-- **Uniqueness of primitives on a disc of convergence.** Over a complete nontrivially normed
@@ -473,9 +473,12 @@ theorem _root_.HasFPowerSeriesOnBall.existsUnique_primitive {a : K} {r : ℝ≥0
   have hF : HasFPowerSeriesOnBall (fun z ↦ G.evalAt (z - a))
       (FormalMultilinearSeries.ofScalars K fun n ↦ coeff n G) a r :=
     hasFPowerSeriesOnBall_of_forall_eq_evalAt_sub hr hG fun _ ↦ rfl
+  -- `G` is a primitive of `g`.
+  have hdG : d⁄dX G = g := (eq_C_add_primitive_iff.mp rfl).1
   have hderiv (z : K) (hz : z ∈ eball a r) : HasDerivAt (fun z ↦ G.evalAt (z - a)) (f z) z := by
     have hz' : ‖z - a‖ₑ < G.radius := (mem_eball_iff_eNorm.mp hz).trans_le hG
-    simpa [G, g, hf.evalAt_mk_coeff_sub hz] using (hasDerivAt_evalAt hz').comp_sub_const z a
+    have h := (hasDerivAt_evalAt hz').comp_sub_const z a
+    rwa [hdG, hf.evalAt_mk_coeff_sub hz] at h
   have hFb : G.evalAt (b - a) = c := by
     rw [evalAt_add_of_le_radius (hC _) hg' (mem_eball_iff_eNorm.mp hb), evalAt_C,
       Algebra.algebraMap_self_apply, sub_add_cancel]
