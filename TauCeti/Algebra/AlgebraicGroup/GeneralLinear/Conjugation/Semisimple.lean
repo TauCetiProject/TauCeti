@@ -85,23 +85,12 @@ section Ring
 
 variable {k : Type u} [CommRing k] {n : ℕ} {K : Type*} [Field K] [Algebra k K]
 
-/-- On the standard representation, a point of `GLₙ` acts semisimply exactly when its matrix is
-semisimple. -/
-private theorem isSemisimple_endOfPoint_standardComodule_iff
-    (x : WithConv (coordinateHopfAlgebra k n →ₐ[k] K)) :
-    letI := standardComodule k n
-    Module.End.IsSemisimple (Comodule.endOfPoint (Fin n → k) x.ofConv) ↔
-      Module.End.IsSemisimple (pointToGeneralLinear n x : Matrix (Fin n) (Fin n) K).toLin' := by
-  let _ := standardComodule k n
-  refine LinearEquiv.isSemisimple_iff _ _ (TensorProduct.piScalarRight k K K (Fin n)) ?_
-  rw [piScalarRight_comp_endOfPoint, Matrix.GeneralLinearGroup.coe_toLin, Matrix.toLin'_apply']
-
 /-- A semisimple point of `GLₙ` has a semisimple matrix. -/
 theorem isSemisimple_toLin'_of_isSemisimplePoint
     {x : WithConv (coordinateHopfAlgebra k n →ₐ[k] K)} (hx : IsSemisimplePoint x) :
     Module.End.IsSemisimple (pointToGeneralLinear n x : Matrix (Fin n) (Fin n) K).toLin' := by
   let _ := standardComodule k n
-  exact (isSemisimple_endOfPoint_standardComodule_iff x).1
+  exact (isSemisimple_endOfPoint_standardComodule_iff k n x).1
     ((isSemisimplePoint_iff_forall_isSemisimple_endOfPoint x).1 hx (FGComoduleCat.of (Fin n → k)))
 
 variable (k n K) in
@@ -191,7 +180,7 @@ theorem isSemisimplePoint_iff_isSemisimple_toLin'
   rw [isSemisimplePoint_iff_isSemisimple_pointsAction_of_isFaithful (FGComoduleCat.of (Fin n → k))
     (isFaithful_standardComodule k n), GeneralLinearGroup.isSemisimple_def,
     GeneralLinearGroup.val_ofLinearEquiv, Comodule.pointsAction_toLinearMap]
-  exact isSemisimple_endOfPoint_standardComodule_iff x
+  exact isSemisimple_endOfPoint_standardComodule_iff k n x
 
 /-- The semisimple part of a point of `GLₙ` has the same characteristic polynomial. -/
 @[simp]

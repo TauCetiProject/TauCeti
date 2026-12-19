@@ -58,6 +58,7 @@ variable [_root_.HopfAlgebra k H₁] [_root_.HopfAlgebra k H₂]
 variable [Field K] [Algebra k K]
 
 /-- The semisimple part of a point is a semisimple point. -/
+@[simp]
 theorem isSemisimplePoint_semisimplePart [PerfectField K] (g : WithConv (H₁ →ₐ[k] K)) :
     IsSemisimplePoint (Point.semisimplePart k H₁ K g) :=
   (isSemisimplePoint_def _).2 (Point.isSemisimple_pointsAction_semisimplePart k H₁ K g)
