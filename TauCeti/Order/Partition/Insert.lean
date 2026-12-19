@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Partition.Finpartition
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import TauCeti.Order.Partition.Finpartition
 
 /-!
 # Set partitions by the block of a new element
@@ -67,10 +68,10 @@ theorem insert_sdiff_notMem_parts (ha : a ∉ s) (hu : u ⊆ s) (P : Finpartitio
   fun h ↦ ha (hu (P.le h (mem_insert_self a _)))
 
 /-- The block of a partition `Q` of `insert a s` that contains `a` is `insert a (s \ u)` for
-`u = insert a s \ B`, and the other blocks form the partition `Q.avoid B` of `u`. -/
-private theorem extendInsert_avoid_part (ha : a ∉ s) (Q : Finpartition (insert a s))
+`u = insert a s \ B`, and the other blocks form the partition `Q.restrict sdiff_le` of `u`. -/
+private theorem extendInsert_restrict_part (ha : a ∉ s) (Q : Finpartition (insert a s))
     (hu : insert a s \ Q.part a ⊆ s) :
-    extendInsert ha hu (Q.avoid (Q.part a)) = Q := by
+    extendInsert ha hu (Q.restrict (sdiff_le : insert a s \ Q.part a ≤ _)) = Q := by
   set B := Q.part a
   have haB : a ∈ B := Q.mem_part_self.mpr (mem_insert_self a s)
   have hBQ : B ∈ Q.parts := Q.part_mem.mpr (mem_insert_self a s)
@@ -88,19 +89,8 @@ private theorem extendInsert_avoid_part (ha : a ∉ s) (Q : Finpartition (insert
       by_cases hxa : x = a
       · exact Or.inl hxa
       · exact Or.inr ⟨(mem_insert.mp (hBs hx)).resolve_left hxa, fun _ ↦ hx⟩
-  have h2 : (Q.avoid B).parts = Q.parts.erase B := by
-    ext c
-    rw [mem_avoid, mem_erase]
-    constructor
-    · rintro ⟨d, hd, hdB, rfl⟩
-      have hdB' : d ≠ B := fun h ↦ hdB (h ▸ le_rfl)
-      have hdisj : Disjoint d B := Q.disjoint hd hBQ hdB'
-      rw [hdisj.sdiff_eq_left]
-      exact ⟨hdB', hd⟩
-    · rintro ⟨hcB, hc⟩
-      have hdisj : Disjoint c B := Q.disjoint hc hBQ hcB
-      exact ⟨c, hc, fun hle ↦ Q.ne_bot hc (hdisj.eq_bot_of_le hle), hdisj.sdiff_eq_left⟩
-  rw [h1, h2, insert_erase hBQ]
+  rw [h1, parts_restrict_of_disjoint_sup hBQ disjoint_sdiff_self_right
+    (sup_sdiff_cancel_right hBs), insert_erase hBQ]
 
 /-- `extendInsert` is injective on pairs of a subset `u ⊆ s` and a partition of `u`. -/
 private theorem extendInsert_inj (ha : a ∉ s) {u₁ u₂ : Finset α} (hu₁ : u₁ ⊆ s) (hu₂ : u₂ ⊆ s)
@@ -141,7 +131,7 @@ theorem sum_insert_eq_sum_powerset {M : Type*} [AddCommMonoid M] (ha : a ∉ s)
     rcases mem_insert.mp hx with rfl | hx
     · exact absurd (Q.mem_part_self.mpr (mem_insert_self _ s)) hxB
     · exact hx
-  exact ⟨⟨_, Q.avoid (Q.part a)⟩, mem_sigma.mpr ⟨mem_powerset.mpr hu, mem_univ _⟩,
-    extendInsert_avoid_part ha Q hu⟩
+  exact ⟨⟨_, Q.restrict (sdiff_le : insert a s \ Q.part a ≤ _)⟩,
+    mem_sigma.mpr ⟨mem_powerset.mpr hu, mem_univ _⟩, extendInsert_restrict_part ha Q hu⟩
 
 end Finpartition

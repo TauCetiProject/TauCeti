@@ -508,7 +508,7 @@ theorem factorial_mul_coeff_mul {R : Type*} [Semiring R] (f g : R⟦X⟧) (n : �
       ((i + j).choose i : R) * ((i.factorial : R) * j.factorial) := by
     exact_mod_cast (by
       rw [← mul_assoc, Nat.choose_symm_add, Nat.add_choose_mul_factorial_mul_factorial])
-  rw [nsmul_eq_mul, mul_assoc (i.factorial : R), ← mul_assoc (coeff i f), ← Nat.cast_comm,
-    hc, mul_assoc, mul_assoc, mul_assoc]
+  rw [nsmul_eq_mul, hc]
+  simp only [mul_assoc, (Nat.cast_commute j.factorial (coeff i f)).left_comm]
 
 end PowerSeries

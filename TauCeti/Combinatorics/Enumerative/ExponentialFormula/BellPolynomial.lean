@@ -61,8 +61,8 @@ every commutative ring this gives the formal Faa di Bruno formula for the compos
 * J. Pitman, *Combinatorial Stochastic Processes*, Lecture Notes in Mathematics 1875, Springer,
   2006, (1.7), p. 16, and (1.10)–(1.11), p. 17.
 
-The recurrence by the block of the last element and the proofs of the boundary values are adapted
-from B. Braams, `lean-COMB`, `COMB/Bell/Polynomial.lean` and `COMB/Bell/FaaDiBruno.lean`
+The proofs of `partialBell_succ_succ` and `completeBell_succ` are adapted
+from B. Braams, `lean-COMB`, `COMB/Bell/Finpartition.lean` and `COMB/Bell/Polynomial.lean`
 (<https://github.com/bjbraams/lean-COMB>).
 -/
 
@@ -145,7 +145,7 @@ theorem partialBell_eq_zero_of_lt {n k : ℕ} (h : n < k) : partialBell R n k = 
   refine Finset.sum_eq_zero fun P hP => ?_
   have h1 := P.card_parts_le_card
   have h2 := (Finset.mem_filter.mp hP).2
-  simp at h1
+  rw [card_univ, Fintype.card_fin] at h1
   omega
 
 /-- `B_{0,k+1} = 0`: the empty set has no partition into a positive number of blocks. -/
@@ -157,18 +157,11 @@ theorem partialBell_zero_succ (k : ℕ) : partialBell R 0 (k + 1) = 0 :=
 theorem partialBell_one_right {n : ℕ} (hn : 1 ≤ n) : partialBell R n 1 = X n := by
   have hne : (univ : Finset (Fin n)) ≠ ⊥ :=
     (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hn)).ne_empty
-  have key : ∀ P : Finpartition (univ : Finset (Fin n)), P.parts.card = 1 → P.parts = {univ} := by
-    intro P hP
-    obtain ⟨a, ha⟩ := Finset.card_eq_one.mp hP
-    have := P.sup_parts
-    rw [ha, Finset.sup_singleton, id] at this
-    rw [ha, this]
-  rw [partialBell_def, Finset.sum_eq_single (Finpartition.indiscrete hne)]
-  · simp [Finpartition.indiscrete]
+  rw [partialBell_def, sum_eq_single (⊤ : Finpartition (univ : Finset (Fin n)))]
+  · simp [Finpartition.parts_top hne]
   · intro P hP hne'
-    exact absurd (Finpartition.ext (key P (Finset.mem_filter.mp hP).2)) hne'
-  · intro h
-    exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [Finpartition.indiscrete]⟩) h
+    exact absurd ((Finpartition.card_parts_eq_one_iff hne).1 (mem_filter.mp hP).2) hne'
+  · simp [Finpartition.parts_top hne]
 
 /-- `B_{n,n} = x₁ⁿ` (Comtet, p. 135): the only partition of `Fin n` into `n` blocks is the
 partition into singletons. -/
@@ -183,14 +176,11 @@ theorem partialBell_self (n : ℕ) : partialBell R n n = X 1 ^ n := by
       simp [hP]
     exact fun B hB => ((Finset.sum_eq_sum_iff_of_le hpos).mp h1 B hB).symm
   have hbot : (⊥ : Finpartition (univ : Finset (Fin n))).parts.card = n := by
-    simp
+    rw [Finpartition.card_bot, card_univ, Fintype.card_fin]
   rw [partialBell_def, Finset.sum_eq_single (⊥ : Finpartition (univ : Finset (Fin n)))]
   · rw [Finset.prod_congr rfl fun B hB => by rw [key ⊥ hbot B hB], Finset.prod_const, hbot]
   · intro P hP hne
-    refine absurd (le_antisymm ?_ bot_le) hne
-    intro B hB
-    obtain ⟨a, rfl⟩ := Finset.card_eq_one.mp (key P (Finset.mem_filter.mp hP).2 B hB)
-    exact ⟨{a}, Finpartition.mem_bot_iff.mpr ⟨a, mem_univ a, rfl⟩, le_rfl⟩
+    exact absurd (Finpartition.eq_bot_iff_forall_card_eq_one.2 (key P (mem_filter.mp hP).2)) hne
   · exact fun h => (h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbot⟩)).elim
 
 /-- `B_{n,k}` involves only `x₁, …, x_{n-k+1}`: a block of a partition of an `n`-element set into
@@ -270,8 +260,8 @@ theorem partialBell_succ_succ (n k : ℕ) :
     ← sum_range_reflect]
   refine sum_congr rfl fun r hr ↦ ?_
   have hrn : r ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hr)
-  rw [Nat.add_sub_cancel, Nat.sub_sub_self hrn, Nat.choose_symm hrn, nsmul_eq_mul,
-    ← map_natCast (C (σ := ℕ)), mul_assoc]
+  rw [Nat.add_sub_cancel, Nat.sub_sub_self hrn, Nat.choose_symm hrn]
+  simp only [nsmul_eq_mul, map_natCast, mul_assoc]
 
 /-- The complete Bell polynomial evaluated at `c` is the block-product sum of `c`, the sum over
 all partitions of `Fin n` of `∏_B c #B`. -/
@@ -365,7 +355,7 @@ theorem factorial_mul_coeff_pow {R : Type*} [CommSemiring R] {g : R⟦X⟧}
     have hpow : ((n + 1).factorial : R) * coeff (n + 1) (g ^ (k + 1)) =
         (k + 1 : R) * ((n.factorial : R) * coeff n (g ^ k * d⁄dX g)) := by
       have h := coeff_derivative (g ^ (k + 1)) n
-      rw [derivative_pow, Nat.add_sub_cancel, mul_assoc, ← map_natCast (C (R := R)),
+      simp only [derivative_pow, Nat.add_sub_cancel, mul_assoc, ← map_natCast (C (R := R)),
         coeff_C_mul] at h
       calc ((n + 1).factorial : R) * coeff (n + 1) (g ^ (k + 1))
           = (n.factorial : R) * (coeff (n + 1) (g ^ (k + 1)) * (n + 1)) := by
@@ -380,8 +370,9 @@ theorem factorial_mul_coeff_pow {R : Type*} [CommSemiring R] {g : R⟦X⟧}
       TauCeti.hurwitzMul_eq_sum_cast, MvPolynomial.partialBell_succ_succ, map_sum, mul_sum,
       mul_sum]
     refine sum_congr rfl fun r _ ↦ ?_
-    rw [ih, MvPolynomial.eval_mul, MvPolynomial.eval_mul, MvPolynomial.eval_C,
-      MvPolynomial.eval_X, Nat.factorial_succ k, Nat.cast_mul, Nat.cast_succ]
+    simp only [ih, MvPolynomial.eval_mul, MvPolynomial.eval_C, MvPolynomial.eval_X,
+      Nat.factorial_succ k]
+    push_cast
     ring
 
 /-- **The Faa di Bruno formula** (Comtet, Theorem 3.4A, [4c], p. 137; Charalambides,
