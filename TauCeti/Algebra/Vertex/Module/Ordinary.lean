@@ -232,9 +232,10 @@ theorem IsOrdinary.restrict {B : A.WeakModule M} (hB : B.IsOrdinary) {P : Submod
     simpa only [map_subtype_weightSpace_restrict] using hB.iSup_inf_weightSpace_eq hP
   finiteDimensional_weightSpace α := by
     have := hB.finiteDimensional_weightSpace α
+    have : FiniteDimensional K (LinearMap.ker P.subtype) := by
+      rw [Submodule.ker_subtype]; infer_instance
     rw [weightSpace_restrict]
-    exact Module.Finite.of_injective (P.subtype.restrict (q := B.weightSpace α) fun _ hx ↦ hx)
-      fun x y h ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h))
+    infer_instance
   exists_weightSpace_add_eq_bot α := by
     obtain ⟨n₀, hn₀⟩ := hB.exists_weightSpace_add_eq_bot α
     refine ⟨n₀, fun n hn ↦ ?_⟩
