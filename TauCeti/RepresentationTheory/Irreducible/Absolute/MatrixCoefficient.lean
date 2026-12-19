@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 public import Mathlib.RepresentationTheory.Character
 import Mathlib.LinearAlgebra.BilinearForm.Properties
 import TauCeti.LinearAlgebra.Trace.Nondegenerate
+import TauCeti.RepresentationTheory.Semisimple.TraceForm
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -109,32 +110,6 @@ theorem eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible [Fintype 
   rw [Pi.zero_apply, LinearMap.zero_apply, ← hA a, Finset.sum_eq_single j
     (fun i _ hij ↦ by rw [ha, Pi.single_eq_of_ne hij, map_zero]) (by simp), ha, Pi.single_eq_same]
 
-/-- A subspace of functions on the monoid that contains every right translate of the character
-of an absolutely irreducible representation contains every one of its matrix coefficients. -/
-theorem dual_apply_mem_of_forall_character_mul_mem {E : Type*} [AddCommGroup E] [Module k E]
-    (ρ : Representation k G E) (hρ : ρ.IsAbsolutelyIrreducible)
-    (U : Submodule k (G → k)) (hU : ∀ a, (fun g ↦ ρ.character (g * a)) ∈ U)
-    (φ : Module.Dual k (Module.End k E)) : (fun g ↦ φ (ρ g)) ∈ U := by
-  have : FiniteDimensional k E := hρ.finiteDimensional
-  let B := (LinearMap.mul k (Module.End k E)).compr₂ (LinearMap.trace k E)
-  have hB : B.Nondegenerate := LinearMap.nondegenerate_mul_compr₂_trace
-  obtain ⟨T, rfl⟩ := (LinearMap.BilinForm.toDual B hB).surjective φ
-  obtain ⟨a, rfl⟩ := hρ.asAlgebraHom_surjective T
-  have ha (a : MonoidAlgebra k G) :
-      (fun g ↦ LinearMap.trace k E (ρ g * ρ.asAlgebraHom a)) ∈ U := by
-    induction a using MonoidAlgebra.induction_linear with
-    | zero =>
-        convert U.zero_mem using 1
-        funext g
-        simp only [map_zero, mul_zero, Pi.zero_apply]
-    | add a b ha hb =>
-        simpa [mul_add, Pi.add_def] using U.add_mem ha hb
-    | single a r =>
-        simpa [asAlgebraHom_single, mul_smul_comm, ← map_mul, character, Pi.smul_def]
-          using U.smul_mem r (hU a)
-  simpa only [LinearMap.BilinForm.toDual_def, B, LinearMap.compr₂_apply, LinearMap.mul_apply',
-    LinearMap.trace_mul_comm] using ha a
-
 /-- **A space of functions containing the character translates has dimension at least
 `∑ i, (dim V i)²`.** Let `ρ i` be finitely many pairwise inequivalent absolutely irreducible
 representations of a monoid over any field. A finite-dimensional space `W` of functions on the
@@ -146,10 +121,23 @@ theorem sum_finrank_sq_le_finrank_of_isAbsolutelyIrreducible [Fintype ι]
     [FiniteDimensional k W]
     (hW : ∀ i a, (fun g ↦ (ρ i).character (g * a)) ∈ W) :
     ∑ i, finrank k (V i) ^ 2 ≤ finrank k W := by
-  have (i : ι) : FiniteDimensional k (V i) := (hρ i).finiteDimensional
+  have hfd (i : ι) : FiniteDimensional k (V i) := (hρ i).finiteDimensional
+  -- Absolute irreducibility makes the operators span all of `End_k (V i)`, so the nondegeneracy of
+  -- the endomorphism trace pairing is exactly the hypothesis of the general character lemma.
+  have hnd (i : ι) (f : Module.End k (V i)) (_ : f ∈ Submodule.span k (Set.range (ρ i)))
+      (hf : ∀ g, LinearMap.trace k (V i) (f * ρ i g) = 0) : f = 0 := by
+    have := hfd i
+    refine LinearMap.forall_trace_mul_eq_zero_iff.mp fun x ↦ ?_
+    have hx : x ∈ Submodule.span k (Set.range (ρ i)) := by
+      rw [(hρ i).span_range_eq_top]; trivial
+    induction hx using Submodule.span_induction with
+    | mem _ hy => obtain ⟨g, rfl⟩ := hy; exact hf g
+    | zero => simp
+    | add a b _ _ ha hb => simp [mul_add, ha, hb]
+    | smul c a _ ha => simp [mul_smul_comm, ha]
   have hcoeff (i : ι) (φ : Module.Dual k (Module.End k (V i))) :
       (fun g ↦ φ (ρ i g)) ∈ W :=
-    dual_apply_mem_of_forall_character_mul_mem (ρ i) (hρ i) W (hW i) φ
+    Representation.dual_apply_mem_of_forall_character_mul_mem (ρ i) (hnd i) W (hW i) φ
   -- The matrix coefficient map `(φ i) ↦ (g ↦ ∑ i, φ i (ρ i g))` into `W` is injective.
   let c : (∀ i, Module.Dual k (Module.End k (V i))) →ₗ[k] W :=
     { toFun φ := ⟨fun g ↦ ∑ i, φ i (ρ i g), by

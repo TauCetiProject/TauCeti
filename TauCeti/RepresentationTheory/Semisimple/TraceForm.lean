@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
+public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Semisimple
 -- Non-public: used only inside proofs.
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -105,6 +106,49 @@ theorem eq_zero_of_mem_span_of_forall_trace_mul_eq_zero [CharZero k] [FiniteDime
     exact h g
   rw [← toSubmodule_range_asAlgebraHom] at hf hspan
   exact ρ.asAlgebraHom.range.eq_zero_of_forall_trace_mul_eq_zero hf hspan
+
+/-- **A nondegenerate trace pairing puts every functional of `ρ` into any space of functions on
+`G` that contains the right translates of the character.** Suppose the only `f` in the span of the
+operators `ρ g` with `tr(f ρ(g)) = 0` for every `g` is `0`, and let `U` be a subspace of `G → k`
+containing `g ↦ χ_ρ (g * h)` for every `h`. Then `g ↦ φ (ρ g)` lies in `U` for every linear
+functional `φ` on `End_k(V)`.
+
+By nondegeneracy, `φ` restricted to the span is a finite combination of the functionals
+`x ↦ tr(x ρ(h))`, and evaluating such a functional along `ρ` gives exactly the translate
+`g ↦ χ_ρ (g * h)`. No finite-dimensionality, continuity or characteristic hypothesis is needed:
+finite dimension follows from the nondegeneracy hypothesis itself. -/
+theorem dual_apply_mem_of_forall_character_mul_mem (ρ : Representation k G V)
+    (hρ : ∀ f ∈ Submodule.span k (Set.range ρ), (∀ g, LinearMap.trace k V (f * ρ g) = 0) → f = 0)
+    (U : Submodule k (G → k)) (hU : ∀ h, (fun g ↦ ρ.character (g * h)) ∈ U)
+    (φ : Module.End k V →ₗ[k] k) : (fun g ↦ φ (ρ g)) ∈ U := by
+  have := finiteDimensional_of_nondegenerate ρ hρ
+  set S := Submodule.span k (Set.range ρ) with hS
+  -- The functionals `x ↦ tr(x ρ(h))` on `S` span its dual, by nondegeneracy.
+  let L (h : G) : S →ₗ[k] k :=
+    (LinearMap.trace k V ∘ₗ LinearMap.mulRight k (ρ h)).domRestrict S
+  have hφ : φ.domRestrict S ∈ Submodule.span k (Set.range L) :=
+    FiniteDimensional.mem_span_of_iInf_ker_le_ker fun x hx ↦ by
+      simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hx
+      simp [hρ x x.property fun g ↦ by simpa [L] using hx g]
+  -- Evaluation of functionals on `S` along `ρ`; it sends `L h` to the translate of the character.
+  let ev : (S →ₗ[k] k) →ₗ[k] G → k :=
+    LinearMap.pi fun g ↦ LinearMap.applyₗ ⟨ρ g, Submodule.subset_span ⟨g, rfl⟩⟩
+  have hev (ψ : S →ₗ[k] k) (g : G) :
+      ev ψ g = ψ ⟨ρ g, Submodule.subset_span ⟨g, rfl⟩⟩ := by simp [ev]
+  have hLU (h : G) : ev (L h) ∈ U := by
+    have : ev (L h) = fun g ↦ ρ.character (g * h) := by
+      funext g
+      rw [hev]
+      simp [L, character, map_mul]
+    rw [this]
+    exact hU h
+  have hmem := Submodule.mem_span.1 hφ (U.comap ev) (Set.range_subset_iff.2 hLU)
+  rw [Submodule.mem_comap] at hmem
+  have hcongr : (fun g ↦ φ (ρ g)) = ev (φ.domRestrict S) := by
+    funext g
+    rw [hev, LinearMap.domRestrict_apply]
+  rw [hcongr]
+  exact hmem
 
 /-- **A nondegenerate trace pairing makes the image algebra semisimple**, in every characteristic.
 If no nonzero `k`-combination `f` of the operators `ρ g` has `tr(f ρ(g)) = 0` for every `g`, then
