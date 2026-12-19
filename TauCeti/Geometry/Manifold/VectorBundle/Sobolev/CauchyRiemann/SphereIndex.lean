@@ -10,13 +10,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.LineR
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Surjective
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ModelFiber
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Divisor.Degree
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.ModelFiber
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Trivial.Index
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
 
 /-!
@@ -31,7 +28,7 @@ rank `n`, realized as `D : W^{1,p}(M, E) → Lᵖ(M, Λ^{0,1} ⊗ E)`, `1 < p < 
 `ind D = n χ(M) + 2 c₁(E)[M] = 2 n + 2 c₁(E)[M]`,
 
 on line bundles, `ind D = 2 (d + 1)` for `d = c₁(L)[M]`
-(`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_of_eulerChar_eq_two`),
+(`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_add_one_of_eulerChar_eq_two`),
 and on bundles of every rank
 (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_finrank_add_of_eulerChar_eq_two`).
 
@@ -41,10 +38,8 @@ come from counting zeros with the additivity of the index:
 * **Degree `-1`.** On a line bundle of degree `d`, the kernel has real dimension at most
   `2 (d + 1)` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_le`), and `D` is onto as soon as
   `d + χ(M) > 0`, by the zero count for the formal adjoint
-  (`TauCeti.IsRealCauchyRiemannOperator.`
-  `sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos`, applied with metrics chosen for
-  the purpose: the realization involves none). For `d = -1` and `χ(M) = 2` both bounds say that the
-  index is `0`.
+  (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_surjective_of_add_eulerChar_pos`). For `d = -1`
+  and `χ(M) = 2` both bounds say that the index is `0`.
 * **Shifting the degree.** For line bundles `L` and `O`, the direct sum `L ⊕ O` has index
   `ind L + ind O` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_prod_of_atlas`) and first
   Chern class `c₁(L) + c₁(O)` (`TauCeti.firstChernClass_prod_eq_add`). It splits off a trivial line,
@@ -76,7 +71,7 @@ incompatible; the general formula needs the point-twist comparison of McDuff–S
 
 ## Main results
 
-* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_of_eulerChar_eq_two`:
+* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_add_one_of_eulerChar_eq_two`:
   `ind D = 2 (c₁(L)[M] + 1)` on a line bundle `L` over a Riemann surface with `χ(M) = 2`.
 * `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_finrank_add_of_eulerChar_eq_two`:
   `ind D = 2 rank E + 2 c₁(E)[M]` on a bundle `E` of any rank.
@@ -100,12 +95,10 @@ open SmoothAlmostComplexStructure
 
 namespace IsRealCauchyRiemannOperator
 
-/-! ### Line bundles -/
-
-section Line
-
 variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M]
+  [CompactSpace M] [ConnectedSpace M] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-! ### The index formula and the reduction to a line -/
 
 variable (M) in
 /-- The index formula `ind D = 2 (d + 1)` for every smooth real Cauchy–Riemann operator on every
@@ -124,42 +117,6 @@ private def IndexFormula (d : ℤ) : Prop :=
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
       (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down = d →
     (hD.sobolevL A hDs volume p).index = 2 * (d + 1)
-
-variable {L : M → Type} [TopologicalSpace (TotalSpace ℂ L)] [∀ x, AddCommGroup (L x)]
-  [∀ x, Module ℝ (L x)] [∀ x, Module ℂ (L x)] [∀ x, IsScalarTower ℝ ℂ (L x)]
-  [∀ x, TopologicalSpace (L x)] [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
-  [∀ x, ContinuousSMul ℂ (L x)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
-
-local instance instVectorBundleRealSphereIndexLine : VectorBundle ℝ ℂ L :=
-  VectorBundle.restrictScalars ℝ ℂ ℂ L
-
-variable [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M ℂ L)
-  {D : (Π x : M, L x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
-  (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
-  (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-include hD hDs in
-/-- The vanishing theorem for line bundles with no metric data: `D` is onto when
-`c₁(L)[M] + χ(M) > 0`. The realization involves no metric, so the metrics on `M` and `L` and the
-metric connection through which the formal adjoint computes the cokernel can be chosen. -/
-private theorem sobolevL_surjective_of_add_eulerChar_pos (hp : 1 < p) (hp_top : p ≠ ⊤)
-    (hpos : 0 < ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
-        (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + eulerChar M) :
-    Function.Surjective (hD.sobolevL A hDs volume p) := by
-  obtain ⟨gM, hgM⟩ := (ofComplexManifold ℂ M).exists_contMDiffRiemannianMetric_compatible (n := ⊤)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x) := ⟨gM.toRiemannianMetric⟩
-  let := Bundle.instIsContMDiffRiemannianBundle gM
-  obtain ⟨gL, hgL⟩ := exists_contMDiffRiemannianMetric_inner_smul_I (IB := 𝓘(ℝ, ℂ)) (n := ⊤)
-    (F := ℂ) (V := L)
-  let : RiemannianBundle L := ⟨gL.toRiemannianMetric⟩
-  let := Bundle.instIsContMDiffRiemannianBundle gL
-  obtain ⟨cov, hcovs, hcov⟩ :=
-    _root_.CovariantDerivative.exists_contMDiffCovariantDerivative_isMetricCompatible
-      (I := 𝓘(ℝ, ℂ)) (F := ℂ) (V := L) (n := ⊤) (k := ∞) le_rfl
-  exact sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos A hD hDs cov hp hp_top hcov
-    hgM hgL hpos
 
 /-- **Degree `-1`.** On a Riemann surface with `χ(M) = 2`, every operator on a line bundle of
 degree `-1` has index `0`: its kernel is zero by the zero count, and it is onto by the vanishing
@@ -215,6 +172,57 @@ private theorem index_sobolevL_eq_of_indexFormula {W : M → Type}
     ((totalSpaceModelFiberHomeomorph (Fin 1 → ℂ) W hi).continuous.congr fun v ↦ by simp),
     ← lineFirstChernClass_def]
 
+/-- **Splitting off a line.** If the index formula holds in degree `d`, then every operator on a
+complex bundle `E` of rank `n + 1` with `c₁(E)[M] = d` has index `n χ(M) + 2 (d + 1)`: the bundle
+splits as `ℂⁿ ⊕ L'` with `L'` a line of degree `d`
+(`TauCeti.IsRealCauchyRiemannOperator.exists_lineSubbundle_index_sobolevL`), and `∂bar` on
+functions has index `χ(M)`. -/
+private theorem index_sobolevL_eq_of_finrank_eq_succ_of_indexFormula {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [FiniteDimensional ℝ F] [FiniteDimensional ℂ F]
+    {V : M → Type} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+    [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℂ F V] [VectorBundle ℝ F V]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M F V)
+    {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ) {n : ℕ} (hn : finrank ℂ F = n + 1) {d : ℤ}
+    (hIH : IndexFormula M d) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hd : ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M) (firstChernClass F V)).down = d) :
+    (hD.sobolevL A hDs volume p).index = n * eulerChar M + 2 * (d + 1) := by
+  obtain ⟨L', hL', hc, D', hD', hD's, hind⟩ :=
+    exists_lineSubbundle_index_sobolevL hn A hD hDs hp hp_top
+  let := subbundleTopology F (F' := Fin 1 → ℂ) L'
+  let := hL'.fiberBundle
+  let := hL'.vectorBundle
+  let := VectorBundle.restrictScalars ℝ ℂ (Fin 1 → ℂ) fun x ↦ L' x
+  let := hL'.contMDiffVectorBundle
+  let := VectorBundle.continuousSMul ℝ (Fin 1 → ℂ) fun x ↦ L' x
+  let := VectorBundle.continuousSMul ℂ (Fin 1 → ℂ) fun x ↦ L' x
+  obtain ⟨B₀⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := Trivial M ℂ)
+  obtain ⟨C⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := Fin 1 → ℂ) (V := fun x ↦ L' x)
+  rw [hind B₀ C, RiemannSurface.index_sobolevL_dbarFunction_eq_eulerChar B₀ hp hp_top,
+    index_sobolevL_eq_of_indexFormula C hD' hD's hIH hp hp_top (by rw [hc, hd])]
+
+/-! ### Line bundles -/
+
+section Line
+
+variable {L : M → Type} [TopologicalSpace (TotalSpace ℂ L)] [∀ x, AddCommGroup (L x)]
+  [∀ x, Module ℝ (L x)] [∀ x, Module ℂ (L x)] [∀ x, IsScalarTower ℝ ℂ (L x)]
+  [∀ x, TopologicalSpace (L x)] [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
+  [∀ x, ContinuousSMul ℂ (L x)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
+
+local instance instVectorBundleRealSphereIndexLine : VectorBundle ℝ ℂ L :=
+  VectorBundle.restrictScalars ℝ ℂ ℂ L
+
+variable [ContMDiffVectorBundle ∞ ℂ L 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M ℂ L)
+  {D : (Π x : M, L x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
+  (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
+  (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
+
 variable {O : M → Type} [TopologicalSpace (TotalSpace ℂ O)] [∀ x, AddCommGroup (O x)]
   [∀ x, Module ℝ (O x)] [∀ x, Module ℂ (O x)] [∀ x, IsScalarTower ℝ ℂ (O x)]
   [∀ x, TopologicalSpace (O x)] [∀ x, IsTopologicalAddGroup (O x)] [∀ x, ContinuousSMul ℝ (O x)]
@@ -244,26 +252,12 @@ private theorem index_add_index_eq {d e : ℤ} (hIH : IndexFormula M (d + e)) (h
     (hD.sobolevL A hDs volume p).index + (hDO.sobolevL AO hDOs volume p).index =
       eulerChar M + 2 * (d + e + 1) := by
   obtain ⟨B⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ × ℂ) (V := L ×ᵇ O)
-  rw [← index_sobolevL_prod_of_atlas hD hDO hDs hDOs p A AO B hp hp_top]
-  -- `L ⊕ O ≅ ℂ ⊕ L'`, with `L'` a line subbundle of model fibre `Fin 1 → ℂ`.
-  obtain ⟨L', hL', hc, D', hD', hD's, hind⟩ := exists_lineSubbundle_index_sobolevL (n := 1)
-    (by simp) B (hD.prod hDO) (hDs.sectionProdMap hDOs) hp hp_top
-  let := subbundleTopology (ℂ × ℂ) (F' := Fin 1 → ℂ) L'
-  let := hL'.fiberBundle
-  let := hL'.vectorBundle
-  let := VectorBundle.restrictScalars ℝ ℂ (Fin 1 → ℂ) fun x ↦ L' x
-  let := hL'.contMDiffVectorBundle
-  let := VectorBundle.continuousSMul ℝ (Fin 1 → ℂ) fun x ↦ L' x
-  let := VectorBundle.continuousSMul ℂ (Fin 1 → ℂ) fun x ↦ L' x
-  obtain ⟨B₀⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := Trivial M ℂ)
-  obtain ⟨C⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := Fin 1 → ℂ) (V := fun x ↦ L' x)
-  rw [hind B₀ C, Nat.cast_one, one_mul,
-    RiemannSurface.index_sobolevL_dbarFunction_eq_eulerChar B₀ hp hp_top,
-    index_sobolevL_eq_of_indexFormula C hD' hD's hIH hp hp_top]
-  -- The degree of `L'` is `c₁(L ⊕ O)[M] = d + e`.
-  rw [hc, firstChernClass_prod_eq_add, firstChernClass_eq_lineFirstChernClass (finrank_self ℂ),
-    firstChernClass_eq_lineFirstChernClass (finrank_self ℂ), lineFirstChernClass_def,
-    lineFirstChernClass_def, map_add, ULift.add_down, hd, he]
+  rw [← index_sobolevL_prod_of_atlas hD hDO hDs hDOs p A AO B hp hp_top,
+    index_sobolevL_eq_of_finrank_eq_succ_of_indexFormula B (hD.prod hDO) (hDs.sectionProdMap hDOs)
+      (n := 1) (by simp) hIH hp hp_top ?_, Nat.cast_one, one_mul]
+  -- The degree of `L ⊕ O` is `c₁(L)[M] + c₁(O)[M] = d + e`.
+  simp [firstChernClass_prod_eq_add, firstChernClass_eq_lineFirstChernClass (finrank_self ℂ),
+    lineFirstChernClass_def, hd, he]
 
 /-- **The induction step.** If the index formula holds in degree `k`, it holds in degree `k - s`
 for the degree `s = ±1` of the line bundle `𝒪(±y)` of a signed point, provided it holds for
@@ -301,7 +295,7 @@ include hD hDs in
 C.1.10 (ii), in genus zero). On a compact connected Riemann surface `M` with `χ(M) = 2`, the
 realization `D : W^{1,p}(M, L) → Lᵖ(M, Λ^{0,1} ⊗ L)`, `1 < p < ∞`, of a smooth real Cauchy–Riemann
 operator on a complex line bundle `L` of degree `d = c₁(L)[M]` has index `2 (d + 1)`. -/
-theorem index_sobolevL_eq_of_eulerChar_eq_two (hχ : eulerChar M = 2)
+theorem index_sobolevL_eq_two_mul_add_one_of_eulerChar_eq_two (hχ : eulerChar M = 2)
     (hp : 1 < p) (hp_top : p ≠ ⊤) {d : ℤ}
     (hd : ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
@@ -315,10 +309,8 @@ end Line
 
 section Rank
 
-variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
-  [FiniteDimensional ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
+  [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
   {V : M → Type} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
@@ -334,7 +326,6 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas �
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
-  {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 include hD hDs in
 /-- **The Riemann–Roch formula over the sphere** (McDuff–Salamon, Theorem C.1.10 (ii), in genus
@@ -352,20 +343,8 @@ theorem index_sobolevL_eq_two_mul_finrank_add_of_eulerChar_eq_two (hχ : eulerCh
       firstChernClass_eq_zero_of_finrank_eq_zero h0, h0]
     simp
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero h0
-  -- `E ≅ ℂⁿ ⊕ L'` with `c₁(L') = c₁(E)`.
-  obtain ⟨L', hL', hc, D', hD', hD's, hind⟩ :=
-    exists_lineSubbundle_index_sobolevL hn A hD hDs hp hp_top
-  let := subbundleTopology F (F' := Fin 1 → ℂ) L'
-  let := hL'.fiberBundle
-  let := hL'.vectorBundle
-  let := VectorBundle.restrictScalars ℝ ℂ (Fin 1 → ℂ) fun x ↦ L' x
-  let := hL'.contMDiffVectorBundle
-  let := VectorBundle.continuousSMul ℝ (Fin 1 → ℂ) fun x ↦ L' x
-  let := VectorBundle.continuousSMul ℂ (Fin 1 → ℂ) fun x ↦ L' x
-  obtain ⟨B₀⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ) (V := Trivial M ℂ)
-  obtain ⟨C⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := Fin 1 → ℂ) (V := fun x ↦ L' x)
-  rw [hind B₀ C, RiemannSurface.index_sobolevL_dbarFunction_eq_eulerChar B₀ hp hp_top, hχ,
-    index_sobolevL_eq_of_indexFormula C hD' hD's (indexFormula hχ _) hp hp_top (by rw [hc]), hn]
+  rw [index_sobolevL_eq_of_finrank_eq_succ_of_indexFormula A hD hDs hn (indexFormula hχ _) hp
+    hp_top rfl, hχ, hn]
   push_cast
   ring
 
