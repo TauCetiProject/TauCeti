@@ -18,7 +18,7 @@ map when that factorial is nonzero in the scalar field
 (`ContinuousAlternatingMap.inv_factorial_smul_alternatization` in
 `TauCeti.Topology.Algebra.Module.Alternating.Basic`).
 
-The construction uses Yury Kudryashov's alternatization in
+The bound is for Yury Kudryashov's alternatization in
 `Mathlib.Topology.Algebra.Module.Alternating.Basic`.
 -/
 
