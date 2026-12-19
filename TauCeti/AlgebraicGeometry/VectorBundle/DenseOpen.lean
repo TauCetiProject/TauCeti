@@ -50,7 +50,9 @@ theorem hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
   have : IsOpenImmersion jW := MorphismProperty.of_isPullback H inferInstance
   have : QuasiCompact jW := MorphismProperty.of_isPullback H inferInstance
   have : IsSchemeTheoreticallyDominant jW := IsSchemeTheoreticallyDominant.of_isPullback H
-  let isoN := restrictOpensRangeIsoFree N (𝒰.f i) e
+  let isoN : (restrictFunctor W.ι).obj N ≅ (FiniteLocallyFreeSheaf.free W.toScheme I).obj :=
+    restrictOpensRangeIsoFree N (𝒰.f i) e ≪≫
+      eqToIso (FiniteLocallyFreeSheaf.free_obj W.toScheme I).symm
   have hres : (restrictFunctor jW).map ((restrictFunctor W.ι).map φ₁ ≫ isoN.hom) =
       (restrictFunctor jW).map ((restrictFunctor W.ι).map φ₂ ≫ isoN.hom) := by
     simp only [Functor.map_comp]
@@ -58,7 +60,7 @@ theorem hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     congr 1
     exact restrictFunctor_map_eq_of_commSq (morphismRestrict_ι j W) h
   apply (cancel_mono isoN.hom).mp
-  exact free_hom_ext_of_pullback_map_eq jW
+  exact free_hom_ext_of_pullback_map_eq jW (I := I)
     ((Functor.map_eq_map_iff_of_iso (restrictFunctorIsoPullback jW)).mp hres)
 
 end
