@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Order.Filter.Germ.Basic
 
 /-!
 # Change of coefficients of scalar matrices, matrices over a product, and matrix subrings
@@ -140,6 +141,17 @@ theorem map_evalRingHom_piEquiv_symm {J : Type*} {A : J → Type*} [∀ j, NonAs
 
 end Pi
 
+open Filter in
+/-- Equal matrices of germs have eventually equal evaluation matrices. -/
+theorem eventually_map_evalRingHom_eq_of_map_coeRingHom_eq {α R ι κ : Type*}
+    [Semiring R] [Finite ι] [Finite κ] {l : Filter α} (M N : Matrix κ ι (α → R))
+    (h : M.map (Germ.coeRingHom l) = N.map (Germ.coeRingHom l)) :
+    ∀ᶠ z in l, M.map (Pi.evalRingHom _ z) = N.map (Pi.evalRingHom _ z) := by
+  have hev : ∀ᶠ z in l, ∀ i j, M i j z = N i j z :=
+    eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
+      Germ.coe_eq.1 (congrArg (fun A ↦ A i j) h)
+  exact hev.mono fun _ hz ↦ Matrix.ext hz
+
 /-- Entrywise maps preserve a commuting square of functions. -/
 theorem map_map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
     {φ : R → S} {σ : R → R} {τ : S → S} (hc : ∀ x, φ (σ x) = τ (φ x)) :
@@ -147,7 +159,7 @@ theorem map_map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
   Matrix.ext fun i j ↦ hc (H i j)
 
 /-- Twisted intertwiners for a common coefficient map compose by matrix multiplication. -/
-theorem map_mul_intertwiner {R G ι κ μ : Type*} [Semiring R]
+theorem map_mul_mul_eq_mul_mul_of_map_mul_eq {R G ι κ μ : Type*} [Semiring R]
     [FunLike G R R] [RingHomClass G R R]
     [Fintype ι] [Fintype κ] [Fintype μ] (σ : G)
     {A : Matrix ι ι R} {B : Matrix κ κ R} {C : Matrix μ μ R}
