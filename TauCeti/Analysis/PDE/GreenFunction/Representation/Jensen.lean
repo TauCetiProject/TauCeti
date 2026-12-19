@@ -128,6 +128,14 @@ theorem integrableOn_planarGreenKernelDisk_mul
     (mem_closedBall_iff_norm.1 ha) fun h ↦ hwa h.symm) (hgB w hw) (norm_nonneg _)
     (add_nonneg (abs_nonneg _) (abs_nonneg _))
 
+/-- **The disk kernel is integrable in its second argument.** For a pole `y` in the closed disc,
+`G(y, ·)` is integrable on the disc. -/
+theorem integrableOn_planarGreenKernelDisk {y : ℂ} (hy : y ∈ closedBall c ρ) :
+    IntegrableOn (planarGreenKernelDisk c ρ y) (ball c ρ) := by
+  have h := integrableOn_planarGreenKernelDisk_mul (g := fun _ ↦ (1 : ℝ)) (B := 1)
+    aestronglyMeasurable_const (fun _ _ ↦ by simp) hy
+  simpa only [mul_one, planarGreenKernelDisk_comm c ρ _ y] using h
+
 /-- **The Green potential vanishes on the circle.** For `a` on the boundary circle,
 `∫_D G(w, a) g(w) dw = 0`, since the kernel vanishes there. -/
 theorem setIntegral_planarGreenKernelDisk_mul_eq_zero (g : ℂ → ℝ) {a : ℂ}
