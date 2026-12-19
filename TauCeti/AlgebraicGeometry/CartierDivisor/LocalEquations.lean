@@ -31,6 +31,8 @@ differ by a unique regular unit.
   two of them have the same class over a nonempty open subset `U` exactly when they differ by a
   unit of `Γ(X, U)`;
 * `Scheme.rationalUnitClass_eq_zero_iff` identifies zero classes with regular units on `U`;
+* `AlgebraicGeometry.Scheme.rationalUnitClass_eq_zero_iff_forall_exists_isUnit` detects zero
+  classes by units in the local rings, without choosing a global regular unit;
 * `Scheme.CartierDivisor.IsLocalEquationAt D x f`: `f` is a local equation of `D` at the point
   `x`; every point has one (`Scheme.CartierDivisor.exists_isLocalEquationAt`), two of them differ
   by a unit of the local ring `𝒪_{X,x}`
@@ -354,5 +356,40 @@ theorem rationalUnitClass_eq_zero_iff (X : Scheme.{u}) [IsIntegral X]
     rationalUnitClass X U (Additive.ofMul f) = 0 ↔
       ∃ r : Γ(X, U)ˣ, regularUnitToFunctionField X U r = f := by
   simpa using rationalUnitClass_eq_rationalUnitClass_iff X U f 1
+
+/-- A rational unit has zero Cartier class on an open subset exactly when it is a unit in
+every local ring there. -/
+theorem rationalUnitClass_eq_zero_iff_forall_exists_isUnit (X : Scheme.{u}) [IsIntegral X]
+    (U : X.Opens) [Nonempty U] (f : X.functionFieldˣ) :
+    rationalUnitClass X U (Additive.ofMul f) = 0 ↔
+      ∀ p ∈ U, ∃ a : X.presheaf.stalk p, IsUnit a ∧
+        algebraMap (X.presheaf.stalk p) X.functionField a = f := by
+  rw [rationalUnitClass_eq_zero_iff]
+  constructor
+  · rintro ⟨a, ha⟩ p hp
+    let u : (X.presheaf.stalk p)ˣ := Units.map (X.presheaf.germ U p hp).hom a
+    refine ⟨(u : X.presheaf.stalk p), u.isUnit, ?_⟩
+    rw [regularUnitToFunctionField_apply] at ha
+    have ha' := congrArg Units.val ha
+    -- The units map uses the ring hom, while the germ identity uses its categorical coercion.
+    change X.germToFunctionField U (a : Γ(X, U)) = (f : X.functionField) at ha'
+    exact (X.algebraMap_germ_eq_germToFunctionField hp a).trans ha'
+  · intro h
+    obtain ⟨a, ha⟩ := exists_germToFunctionField_eq_of_forall_mem_range
+      (f := (f : X.functionField)) (fun p hp ↦ by
+        obtain ⟨a, _, ha⟩ := h p hp
+        exact ⟨a, ha⟩)
+    obtain ⟨b, hb⟩ := exists_germToFunctionField_eq_of_forall_mem_range
+      (f := (f : X.functionField)⁻¹) (fun p hp ↦ by
+        obtain ⟨a, hu, ha⟩ := h p hp
+        exact ⟨↑hu.unit⁻¹, by
+          simpa only [map_units_inv, IsUnit.unit_spec] using congrArg Inv.inv ha⟩)
+    have hab : a * b = 1 := X.germToFunctionField_injective U (by
+      rw [map_mul, ha, hb, mul_inv_cancel₀ f.ne_zero, map_one])
+    exact ⟨(IsUnit.of_mul_eq_one b hab).unit, Units.ext (by
+      rw [regularUnitToFunctionField_apply, Units.coe_map, IsUnit.unit_spec]
+      -- The regular-unit map is evaluated through the underlying ring hom.
+      change X.germToFunctionField U a = (f : X.functionField)
+      exact ha)⟩
 
 end AlgebraicGeometry.Scheme
