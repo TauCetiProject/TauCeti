@@ -34,7 +34,8 @@ different Coxeter matrices. These facts feed the Poincaré polynomial in
 
 * `CoxeterSystem.lengthParityEquiv`: left multiplication by a simple reflection, as an
   equivalence between the even-length and the odd-length elements.
-* `CoxeterSystem.reducedWord`: a chosen reduced word for each element.
+* `CoxeterSystem.reducedWord`: a chosen reduced word for each element. The identity has
+  the empty word (`CoxeterSystem.reducedWord_one`).
 * `CoxeterSystem.lengthPowHom`: raising an element `a` with `a ^ 2 = 1` to the Coxeter length, as a
   homomorphism `W →* G`.
 
@@ -248,6 +249,11 @@ theorem wordProd_reducedWord (w : W) : cs.wordProd (cs.reducedWord w) = w :=
 @[simp]
 theorem length_reducedWord (w : W) : (cs.reducedWord w).length = cs.length w := by
   rw [← (cs.isReduced_reducedWord w).eq, wordProd_reducedWord]
+
+/-- The chosen reduced word of the identity is empty. -/
+@[simp]
+theorem reducedWord_one : cs.reducedWord 1 = [] := by
+  rw [← List.length_eq_zero_iff, cs.length_reducedWord, cs.length_one]
 
 /-! ### Transport along a reindexing or a group isomorphism -/
 
