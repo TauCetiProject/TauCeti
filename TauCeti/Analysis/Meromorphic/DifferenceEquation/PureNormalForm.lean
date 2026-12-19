@@ -326,7 +326,7 @@ private theorem pureNormalFormDualIso_frobenius (q : 𝕜ˣ) (r : ℕ+) (p : �
   rw [pureNormalFormCarrierEquiv_frobenius, pureNormalFormCarrierEquiv_frobenius,
     ramifiedRankOne_frobenius, ramifiedRankOne_frobenius, hcancel,
     Ramified.basis_coord_rescale, Fin.val_zero, pow_zero, one_smul, hp]
-  simp only [RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
+  simp only [c1, c2, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
 
 /-- The dual of `E(r, a, c)` is isomorphic to `E(r, -a, c⁻¹)`. -/
 def pureNormalFormDualIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ)
