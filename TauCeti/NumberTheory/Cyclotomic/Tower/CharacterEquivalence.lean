@@ -18,10 +18,10 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 
 The absolute cyclotomic character identifies the Galois group of the full cyclotomic tower
 with its image as a topological group. When the character is surjective, this gives a
-topological group equivalence with the p-adic units. When the image contains the principal
-units of depth `f`, restriction of the image equivalence identifies the corresponding subgroup
-of tower automorphisms with those principal units. A chosen principal unit of exact depth
-parameterizes this subgroup by the additive p-adic integers.
+topological group equivalence with the p-adic units. For any subgroup of the character image,
+restriction of the image equivalence identifies its preimage in the tower Galois group with
+that subgroup, with the subspace topologies. In particular, a chosen principal unit of exact
+depth parameterizes the preimage of the principal units by the additive p-adic integers.
 -/
 
 public section
@@ -93,48 +93,58 @@ theorem cyclotomicTowerCharacter_cyclotomicTowerCharacterEquiv_symm
     χ ((cyclotomicTowerCharacterEquiv p K L hK).symm u) = u := by
   rw [← cyclotomicTowerCharacterEquiv_apply _ _ _ hK, ContinuousMulEquiv.apply_symm_apply]
 
+section Subgroup
+
+variable {S : Subgroup ℤ_[p]ˣ} (hS : S ≤ (localCyclotomicCharacter p K).range)
+
+local notation "H" => S.comap (cyclotomicTowerCharacter p K L)
+
+private theorem map_characterComap :
+    (H).map (cyclotomicTowerCharacterEquivRange p K L).toMulEquiv.toMonoidHom =
+      S.subgroupOf (localCyclotomicCharacter p K).range := by
+  ext u
+  rw [Subgroup.mem_map_equiv, Subgroup.mem_comap, Subgroup.mem_subgroupOf]
+  -- The multiplicative and continuous inverse equivalences have the same underlying map.
+  change χ ((cyclotomicTowerCharacterEquivRange p K L).symm u) ∈ S ↔
+    (u : ℤ_[p]ˣ) ∈ S
+  rw [cyclotomicTowerCharacter_cyclotomicTowerCharacterEquivRange_symm]
+
+include hS
+
+/-- A subgroup of the absolute character image is topologically isomorphic to its preimage
+under the cyclotomic tower character, with the subspace topologies. -/
+noncomputable def cyclotomicTowerComapCharacterEquiv : H ≃ₜ* S :=
+  ((cyclotomicTowerCharacterEquivRange p K L).ofSubgroups H
+    (S.subgroupOf (localCyclotomicCharacter p K).range)
+    (map_characterComap p K L)).trans (Subgroup.subgroupOfContinuousMulEquivOfLe hS)
+
+/-- The subgroup-preimage equivalence acts by the tower character. -/
+@[simp]
+theorem cyclotomicTowerComapCharacterEquiv_apply (σ : H) :
+    (cyclotomicTowerComapCharacterEquiv p K L hS σ : ℤ_[p]ˣ) = χ σ := by
+  simp only [cyclotomicTowerComapCharacterEquiv, ContinuousMulEquiv.trans_apply,
+    Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
+  -- The subgroup-of equivalence preserves the underlying unit, removing one subtype layer.
+  change (((cyclotomicTowerCharacterEquivRange p K L).ofSubgroups H
+    (S.subgroupOf (localCyclotomicCharacter p K).range)
+    (map_characterComap p K L) σ : (localCyclotomicCharacter p K).range) : ℤ_[p]ˣ) = χ σ
+  rw [ContinuousMulEquiv.coe_ofSubgroups_apply, cyclotomicTowerCharacterEquivRange_apply]
+
+/-- The inverse subgroup-preimage equivalence has the prescribed character. -/
+@[simp high] -- Simplify the inverse before expanding `cyclotomicTowerCharacter_apply`.
+theorem cyclotomicTowerCharacter_cyclotomicTowerComapCharacterEquiv_symm
+    (u : S) :
+    χ ((cyclotomicTowerComapCharacterEquiv p K L hS).symm u : H) = u := by
+  rw [← cyclotomicTowerComapCharacterEquiv_apply _ _ _ hS,
+    ContinuousMulEquiv.apply_symm_apply]
+
+end Subgroup
+
 variable {f : ℕ} (hK : unitsPrincipal p f ≤ (localCyclotomicCharacter p K).range)
 
 local notation "H" => Subgroup.comap (cyclotomicTowerCharacter p K L) (unitsPrincipal p f)
 
-private theorem map_principalComap :
-    (H).map (cyclotomicTowerCharacterEquivRange p K L).toMulEquiv.toMonoidHom =
-      (unitsPrincipal p f).subgroupOf (localCyclotomicCharacter p K).range := by
-  ext u
-  rw [Subgroup.mem_map_equiv, Subgroup.mem_comap, Subgroup.mem_subgroupOf]
-  -- The multiplicative and continuous inverse equivalences have the same underlying map.
-  change χ ((cyclotomicTowerCharacterEquivRange p K L).symm u) ∈ unitsPrincipal p f ↔
-    (u : ℤ_[p]ˣ) ∈ unitsPrincipal p f
-  rw [cyclotomicTowerCharacter_cyclotomicTowerCharacterEquivRange_symm]
-
 include hK
-
-/-- When the absolute character image contains the principal units of depth `f`, the subgroup
-of tower automorphisms lying above them is topologically isomorphic to the principal units. -/
-noncomputable def cyclotomicTowerPrincipalCharacterEquiv : H ≃ₜ* unitsPrincipal p f :=
-  ((cyclotomicTowerCharacterEquivRange p K L).ofSubgroups H
-    ((unitsPrincipal p f).subgroupOf (localCyclotomicCharacter p K).range)
-    (map_principalComap p K L)).trans (Subgroup.subgroupOfContinuousMulEquivOfLe hK)
-
-/-- The equivalence on the principal-depth subgroup is given by the tower character. -/
-@[simp]
-theorem cyclotomicTowerPrincipalCharacterEquiv_apply (σ : H) :
-    (cyclotomicTowerPrincipalCharacterEquiv p K L hK σ : ℤ_[p]ˣ) = χ σ := by
-  simp only [cyclotomicTowerPrincipalCharacterEquiv, ContinuousMulEquiv.trans_apply,
-    Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
-  -- The subgroup-of equivalence preserves the underlying unit, removing one subtype layer.
-  change (((cyclotomicTowerCharacterEquivRange p K L).ofSubgroups H
-    ((unitsPrincipal p f).subgroupOf (localCyclotomicCharacter p K).range)
-    (map_principalComap p K L) σ : (localCyclotomicCharacter p K).range) : ℤ_[p]ˣ) = χ σ
-  rw [ContinuousMulEquiv.coe_ofSubgroups_apply, cyclotomicTowerCharacterEquivRange_apply]
-
-/-- The inverse of the principal-depth equivalence has the prescribed character. -/
-@[simp high] -- Simplify the inverse before expanding `cyclotomicTowerCharacter_apply`.
-theorem cyclotomicTowerCharacter_cyclotomicTowerPrincipalCharacterEquiv_symm
-    (u : unitsPrincipal p f) :
-    χ ((cyclotomicTowerPrincipalCharacterEquiv p K L hK).symm u : H) = u := by
-  rw [← cyclotomicTowerPrincipalCharacterEquiv_apply _ _ _ hK,
-    ContinuousMulEquiv.apply_symm_apply]
 
 /-- A principal unit of exact depth gives a continuous embedding of the additive p-adic
 integers into the tower Galois group as soon as the principal subgroup lies in the
@@ -143,16 +153,16 @@ noncomputable def cyclotomicTowerPrincipalParameterization (hf : 0 < f)
     (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
     (hw' : w ∉ unitsPrincipal p (f + 1)) : Multiplicative ℤ_[p] →ₜ* (F ≃ₐ[K] F) :=
   (ContinuousMonoidHom.subgroupSubtype H).comp
-    ((cyclotomicTowerPrincipalCharacterEquiv p K L hK).symm.toContinuousMonoidHom.comp
+    ((cyclotomicTowerComapCharacterEquiv p K L hK).symm.toContinuousMonoidHom.comp
       (principalUnitsEquiv hf hf₂ hw hw').toContinuousMonoidHom)
 
-/-- Evaluation of the parameterization through the principal-character equivalence. -/
+/-- Evaluation of the parameterization through the subgroup-preimage character equivalence. -/
 @[simp]
 theorem cyclotomicTowerPrincipalParameterization_apply (hf : 0 < f)
     (hf₂ : p = 2 → 2 ≤ f) {w : ℤ_[p]ˣ} (hw : w ∈ unitsPrincipal p f)
     (hw' : w ∉ unitsPrincipal p (f + 1)) (z : Multiplicative ℤ_[p]) :
     cyclotomicTowerPrincipalParameterization p K L hK hf hf₂ hw hw' z =
-      ((cyclotomicTowerPrincipalCharacterEquiv p K L hK).symm
+      ((cyclotomicTowerComapCharacterEquiv p K L hK).symm
         (principalUnitsEquiv hf hf₂ hw hw' z) : H) := by
   simp only [cyclotomicTowerPrincipalParameterization, ContinuousMonoidHom.coe_comp,
     Function.comp_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
@@ -165,7 +175,7 @@ theorem cyclotomicTowerCharacter_cyclotomicTowerPrincipalParameterization (hf : 
     χ (cyclotomicTowerPrincipalParameterization p K L hK hf hf₂ hw hw' z) =
       (principalUnitsEquiv hf hf₂ hw hw' z : ℤ_[p]ˣ) := by
   rw [cyclotomicTowerPrincipalParameterization_apply,
-    cyclotomicTowerCharacter_cyclotomicTowerPrincipalCharacterEquiv_symm]
+    cyclotomicTowerCharacter_cyclotomicTowerComapCharacterEquiv_symm]
 
 /-- The principal-unit parameterization is injective. -/
 theorem cyclotomicTowerPrincipalParameterization_injective (hf : 0 < f)
