@@ -24,9 +24,11 @@ series `t ↦ ∑ₙ eₙ(t) cₙ` on the torus `𝕋ᵈ` is then continuous
 the constant term `c₀` (`UnitAddTorus.tsum_mFourier_smul_ite_eq_sub`). A single mode
 `eₙ z` has `Lᵖ` norm `‖z‖` (`TauCeti.UnitAddTorus.eLpNorm_mFourier_smul`), so a trigonometric
 polynomial has `Lᵖ` norm at most the sum of the norms of its coefficients
-(`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_le_sum_eNorm`). Dilating the frequencies of a
-trigonometric polynomial by a nonzero integer and translating them does not change its `Lᵖ` norm
-(`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_zsmul_add_smul`).
+(`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_le_sum_eNorm`), and changing its coefficients
+changes its `Lᵖ` seminorm by at most the sum of the norms of the changes
+(`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_le_add_sum_eNorm_sub`). Dilating the
+frequencies of a trigonometric polynomial by a nonzero integer and translating them does not change
+its `Lᵖ` norm (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_zsmul_add_smul`).
 
 These facts pass estimates for Fourier multipliers on trigonometric polynomials to absolutely
 convergent trigonometric series, such as the Fourier series of a smooth function, and between
@@ -93,6 +95,19 @@ theorem eLpNorm_sum_mFourier_smul_le_sum_eNorm (s : Finset (d → ℤ)) (b : (d 
   · rw [measure_univ, ENNReal.one_rpow, one_mul,
       ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _]
     simp only [ofReal_norm]
+
+/-- Changing the coefficients of a trigonometric polynomial changes its `Lᵖ` seminorm, `1 ≤ p`, by
+at most the sum of the norms of the changes. -/
+theorem eLpNorm_sum_mFourier_smul_le_add_sum_eNorm_sub (hp : 1 ≤ p) (s : Finset (d → ℤ))
+    (b b' : (d → ℤ) → Z) :
+    eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • b n) p volume ≤
+      eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • b' n) p volume + ∑ n ∈ s, ‖b n - b' n‖ₑ := by
+  have hsplit : (fun t ↦ ∑ n ∈ s, mFourier n t • b n) =
+      (fun t ↦ ∑ n ∈ s, mFourier n t • b' n) + fun t ↦ ∑ n ∈ s, mFourier n t • (b n - b' n) := by
+    ext t
+    simp [smul_sub, Finset.sum_sub_distrib]
+  rw [hsplit]
+  exact (eLpNorm_add_le hp).trans (add_le_add le_rfl (eLpNorm_sum_mFourier_smul_le_sum_eNorm s _))
 
 /-- Dilating the frequencies of a trigonometric polynomial by a nonzero integer `N` and
 translating them by a fixed frequency `v` does not change its `Lᵖ` norm on the torus. -/

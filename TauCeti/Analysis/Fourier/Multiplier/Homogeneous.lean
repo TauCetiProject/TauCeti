@@ -27,9 +27,11 @@ choice.
 
 For `1 < p < ∞` and every constant `C`, the following are then equivalent: `m` is a Fourier
 multiplier on `Lᵖ(ℝᵈ; X) → Lᵖ(ℝᵈ; Y)` with constant `C`; the lattice values satisfy the
-polynomial bound with constant `C` on all trigonometric polynomials; they satisfy it on the
-mean-zero ones. So the optimal constants of the three bounds, the Euclidean, full-torus and
-mean-zero torus multiplier norms of `m`, coincide.
+polynomial bound with constant `C` on all trigonometric polynomials. In positive dimension (`d`
+nonempty) both are moreover equivalent to the bound on the mean-zero polynomials, so the optimal
+constants of the three bounds, the Euclidean, full-torus and mean-zero torus multiplier norms of
+`m`, coincide. In dimension zero the only lattice point is `0`, so the mean-zero bound holds
+trivially.
 
 The torus step is `TauCeti.eLpNorm_sum_mFourier_smul_symbol_latticePoint_le_of_homogeneous`.
 Dilating the frequencies of a polynomial by a large integer `N` and shifting them by a nonzero
@@ -71,23 +73,6 @@ variable {d : Type*} [Fintype d]
   {m : EuclideanSpace ℝ d → X →L[ℂ] Y} {p : ℝ≥0∞} {C : ℝ≥0}
 
 /-! ### From mean-zero polynomials to all polynomials -/
-
-omit [CompleteSpace Y] in
-/-- Changing the coefficients of a trigonometric polynomial changes its `Lᵖ` seminorm by at most
-the sum of the norms of the changes. -/
-private theorem eLpNorm_sum_mFourier_smul_le_add (hp : 1 ≤ p) (s : Finset (d → ℤ))
-    (b b' : (d → ℤ) → Y) :
-    eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • b k) p volume ≤
-      eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • b' k) p volume +
-        ENNReal.ofReal (∑ k ∈ s, ‖b k - b' k‖) := by
-  have hsplit : (fun t ↦ ∑ k ∈ s, mFourier k t • b k) =
-      (fun t ↦ ∑ k ∈ s, mFourier k t • b' k) + fun t ↦ ∑ k ∈ s, mFourier k t • (b k - b' k) := by
-    ext t
-    simp [smul_sub, Finset.sum_sub_distrib]
-  rw [hsplit, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _]
-  simp only [ofReal_norm]
-  exact (eLpNorm_add_le hp).trans
-    (add_le_add le_rfl (UnitAddTorus.eLpNorm_sum_mFourier_smul_le_sum_eNorm s _))
 
 section ZeroMode
 
@@ -141,26 +126,18 @@ private theorem isClosed_zeroModeSet : IsClosed (zeroModeSet (m := m) (p := p) (
   simp only [zeroModeSet, mem_ofPred_eq]
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   obtain ⟨z, hz, hyz⟩ := Metric.mem_closure_iff.mp hy ε hε
-  refine (eLpNorm_sum_mFourier_smul_le_add hp s _
+  refine (UnitAddTorus.eLpNorm_sum_mFourier_smul_le_add_sum_eNorm_sub hp s _
     (Function.update (fun n ↦ m (latticePoint n) (c n)) 0 z)).trans (add_le_add hz ?_)
   have hterm (k : d → ℤ) :
       ‖Function.update (fun n ↦ m (latticePoint n) (c n)) 0 y k -
-        Function.update (fun n ↦ m (latticePoint n) (c n)) 0 z k‖ =
-        if k = 0 then ‖y - z‖ else 0 := by
+        Function.update (fun n ↦ m (latticePoint n) (c n)) 0 z k‖ₑ =
+        if k = 0 then ‖y - z‖ₑ else 0 := by
     rcases eq_or_ne k 0 with rfl | hk <;> simp [*]
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k, Finset.sum_ite_eq']
   calc
-    _ ≤ ENNReal.ofReal ‖y - z‖ := by gcongr; split_ifs <;> simp
-    _ ≤ ε := by
-      rw [← dist_eq_norm]
-      simpa using ENNReal.ofReal_le_ofReal hyz.le
-
-omit [Fintype d] in
-/-- The lattice point of `N • k + v` is `N` times the lattice point of `k` plus that of `v`. -/
-private theorem latticePoint_zsmul_add (N : ℤ) (k v : d → ℤ) :
-    latticePoint (N • k + v) = (N : ℝ) • latticePoint k + latticePoint v := by
-  ext i
-  simp
+    _ ≤ ‖y - z‖ₑ := by split_ifs <;> simp
+    _ = ENNReal.ofReal (dist y z) := by rw [dist_eq_norm, ofReal_norm]
+    _ ≤ ε := by simpa using ENNReal.ofReal_le_ofReal hyz.le
 
 omit [CompleteSpace X] [CompleteSpace Y] in
 include hC in
@@ -214,7 +191,7 @@ private theorem tendsto_sum_norm_update_sub_symbol_zsmul_add (v : d → ℤ) :
   refine tendsto_finsetSum s fun k _ ↦ ?_
   rcases eq_or_ne k 0 with rfl | hk
   · simp
-  have hk' : latticePoint k ≠ 0 := fun h ↦ hk (funext fun i ↦ by simpa using congrArg (· i) h)
+  have hk' : latticePoint k ≠ 0 := latticePoint_eq_zero_iff.not.mpr hk
   have hseq : Tendsto (fun N : ℕ ↦ latticePoint k + (N : ℝ)⁻¹ • latticePoint v) atTop
       (𝓝 (latticePoint k)) := by
     simpa using tendsto_const_nhds.add
@@ -228,8 +205,8 @@ private theorem tendsto_sum_norm_update_sub_symbol_zsmul_add (v : d → ℤ) :
   -- `N • k + v = N • (k + N⁻¹ • v)`, and `m` is homogeneous.
   have hpt : latticePoint ((N : ℤ) • k + v) =
       (N : ℝ) • (latticePoint k + (N : ℝ)⁻¹ • latticePoint v) := by
-    rw [latticePoint_zsmul_add, smul_add, smul_smul, mul_inv_cancel₀ hN', one_smul]
-    simp
+    ext i
+    simp [hN']
   simp only [Function.comp_apply, Function.update_of_ne hk, norm_sub_rev, hpt,
     hhom _ (Nat.cast_pos.mpr hN)]
 
@@ -248,43 +225,22 @@ private theorem symbol_latticePoint_mem_zeroModeSet {v : d → ℤ} (hv : v ≠ 
   rw [ENNReal.ofReal_zero, add_zero] at hK
   refine ge_of_tendsto hK ?_
   filter_upwards [eventually_eLpNorm_sum_mFourier_smul_symbol_zsmul_add_le hC s c hv] with N hN
-  exact (eLpNorm_sum_mFourier_smul_le_add hp s _ _).trans (add_le_add hN le_rfl)
-
-omit [Fintype d] in
-/-- The lattice points `round (j • ξ)`, scaled by `j⁻¹`, converge to `ξ`. -/
-private theorem tendsto_inv_smul_latticePoint_round (ξ : EuclideanSpace ℝ d) :
-    Tendsto (fun j : ℕ ↦ (j : ℝ)⁻¹ • latticePoint fun i ↦ round ((j : ℝ) * ξ i)) atTop (𝓝 ξ) := by
-  rw [(EuclideanSpace.equiv d ℝ).toHomeomorph.isInducing.tendsto_nhds_iff, tendsto_pi_nhds]
-  intro i
-  have hcoord (j : ℕ) : (EuclideanSpace.equiv d ℝ).toHomeomorph
-      ((j : ℝ)⁻¹ • latticePoint fun i ↦ round ((j : ℝ) * ξ i)) i =
-        (j : ℝ)⁻¹ * round ((j : ℝ) * ξ i) := by
-    simp
-  have hξi : (EuclideanSpace.equiv d ℝ).toHomeomorph ξ i = ξ i := by simp
-  simp only [Function.comp_def, hcoord, hξi]
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hj := tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ (by simpa using hj.mul_const (1 / 2))
-  filter_upwards [eventually_gt_atTop 0] with j hj0
-  have hj0' : (0 : ℝ) < j := Nat.cast_pos.mpr hj0
-  have h := abs_sub_round ((j : ℝ) * ξ i)
-  rw [abs_sub_comm] at h
-  rw [Real.norm_eq_abs, show (j : ℝ)⁻¹ * round ((j : ℝ) * ξ i) - ξ i =
-      (j : ℝ)⁻¹ * (round ((j : ℝ) * ξ i) - (j : ℝ) * ξ i) by field_simp, abs_mul,
-    abs_of_pos (inv_pos.mpr hj0')]
-  gcongr
+  refine (UnitAddTorus.eLpNorm_sum_mFourier_smul_le_add_sum_eNorm_sub hp s _ _).trans
+    (add_le_add hN (le_of_eq ?_))
+  rw [Function.comp_apply, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _]
+  simp only [ofReal_norm]
 
 omit [CompleteSpace X] [CompleteSpace Y] in
 include hp hhom hm hC in
 /-- For every `ξ ≠ 0`, the value `m ξ (c 0)` is an admissible zero output coefficient: it is the
-limit of the values at the lattice points `round (j • ξ)`. -/
+limit of the values at the lattice points `⌊j • ξ⌋`. -/
 private theorem symbol_mem_zeroModeSet {ξ : EuclideanSpace ℝ d} (hξ : ξ ≠ 0) :
     m ξ (c 0) ∈ zeroModeSet (m := m) (p := p) (C := C) s c := by
-  have hconv := tendsto_inv_smul_latticePoint_round ξ
-  have hne : ∀ᶠ j : ℕ in atTop, (fun i ↦ round ((j : ℝ) * ξ i)) ≠ 0 := by
+  have hconv := tendsto_inv_smul_latticePoint_floor tendsto_natCast_atTop_atTop ξ
+  have hne : ∀ᶠ j : ℕ in atTop, (fun i ↦ ⌊(j : ℝ) * ξ i⌋) ≠ 0 := by
     filter_upwards [hconv.eventually_ne hξ] with j hj h
     simp [h] at hj
-  have htend : Tendsto (fun j : ℕ ↦ m (latticePoint fun i ↦ round ((j : ℝ) * ξ i)) (c 0)) atTop
+  have htend : Tendsto (fun j : ℕ ↦ m (latticePoint fun i ↦ ⌊(j : ℝ) * ξ i⌋) (c 0)) atTop
       (𝓝 (m ξ (c 0))) := by
     refine (((hm (c 0)).continuousAt (isOpen_compl_singleton.mem_nhds hξ)).tendsto.comp
       hconv).congr' ?_
@@ -332,17 +288,17 @@ theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_symbol_latticePoint_le_
       C * eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • c n) p volume := by
   refine h.eLpNorm_sum_mFourier_smul_symbol_latticePoint_le hp hp' s c fun k hk ↦ ?_
   have hk0 : k ≠ 0 := fun h0 ↦ hs (h0 ▸ hk)
-  have hk' : latticePoint k ≠ 0 := fun h ↦ hk0 (funext fun i ↦ by simpa using congrArg (· i) h)
+  have hk' : latticePoint k ≠ 0 := latticePoint_eq_zero_iff.not.mpr hk0
   exact ((hm (c k)).continuousAt
     (isOpen_compl_singleton.mem_nhds hk')).tendsto_setAverage_ball_norm_sub volume
 
 /-! ### Transference for homogeneous symbols -/
 
-/-- **Euclidean and mean-zero torus bounds of homogeneous symbols.** Let `1 < p < ∞` and let `m`
-be homogeneous of degree zero and strongly continuous off the origin. Then `m` is a Fourier
-multiplier on `Lᵖ(ℝᵈ; X) → Lᵖ(ℝᵈ; Y)` with constant `C` if and only if its lattice values satisfy
-the multiplier bound with constant `C` on the mean-zero trigonometric polynomials of
-`Lᵖ(𝕋ᵈ; X)`. -/
+/-- **Euclidean and mean-zero torus bounds of homogeneous symbols.** Let `d` be nonempty (positive
+dimension), let `1 < p < ∞` and let `m` be homogeneous of degree zero and strongly continuous off
+the origin. Then `m` is a Fourier multiplier on `Lᵖ(ℝᵈ; X) → Lᵖ(ℝᵈ; Y)` with constant `C` if and
+only if its lattice values satisfy the multiplier bound with constant `C` on the mean-zero
+trigonometric polynomials of `Lᵖ(𝕋ᵈ; X)`. -/
 theorem fourierMultiplierBound_iff_forall_zero_notMem_eLpNorm_sum_mFourier_smul_le [Nonempty d]
     (hp1 : 1 < p) (hp : p ≠ ∞) (hhom : ∀ r : ℝ, 0 < r → ∀ ξ, m (r • ξ) = m ξ)
     (hm : ∀ x, ContinuousOn (fun ξ ↦ m ξ x) {0}ᶜ) :
