@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Existence
 public import TauCeti.Probability.LevyProcesses.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
 import Mathlib.MeasureTheory.Measure.IntegralCharFun
+import Mathlib.Order.SuccPred.Fin
+import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Probability.Independence.CharacteristicFunction
 
 /-!
@@ -94,14 +97,10 @@ private lemma prevTime_lt {J : Finset ℝ≥0} {t r : ℝ≥0} (hr : 0 < r)
 /-- The intervals `(prevTime J u, u]`, `u ∈ J`, are pairwise disjoint. -/
 private lemma pairwise_disjoint_Ioc_prevTime (J : Finset ℝ≥0) :
     (J : Set ℝ≥0).PairwiseDisjoint fun u ↦ Ioc (prevTime J u : ℝ) u := by
-  have key {u v : ℝ≥0} (hu : u ∈ J) (huv : u < v) :
-      Disjoint (Ioc (prevTime J u : ℝ) u) (Ioc (prevTime J v : ℝ) v) := by
-    have : (u : ℝ) ≤ prevTime J v := by exact_mod_cast le_prevTime hu huv
-    exact Set.disjoint_left.2 fun r hr hr' ↦ by linarith [hr.2, hr'.1]
   intro u hu v hv huv
   rcases lt_or_gt_of_ne huv with h | h
-  · exact key hu h
-  · exact (key hv h).symm
+  · exact Ioc_disjoint_Ioc_of_le (by exact_mod_cast le_prevTime hu h)
+  · exact (Ioc_disjoint_Ioc_of_le (by exact_mod_cast le_prevTime hv h)).symm
 
 /-- Every positive time up to some element of `J` lies in one of the intervals
 `(prevTime J u, u]`, `u ∈ J`. -/
@@ -114,12 +113,9 @@ private lemma exists_mem_Ioc_prevTime {J : Finset ℝ≥0} {r : ℝ} (hr : 0 < r
   have hr' : (0 : ℝ≥0) < r.toNNReal := Real.toNNReal_pos.2 hr
   have hlt : prevTime J (K.min' hK) < r.toNNReal := prevTime_lt hr' fun u hu huv ↦ by
     by_contra hru
-    have hru : r ≤ u := by
-      have := not_lt.1 hru
-      exact (Real.toNNReal_le_iff_le_coe).1 this
+    have hru : r ≤ u := Real.toNNReal_le_iff_le_coe.1 (not_lt.1 hru)
     exact (K.min'_le u (Finset.mem_filter.2 ⟨hu, hru⟩)).not_gt huv
-  have := (Real.lt_toNNReal_iff_coe_lt).1 hlt
-  exact this
+  exact Real.lt_toNNReal_iff_coe_lt.1 hlt
 
 /-- The integral over `(0, ∞)` of a function that is constant on each interval
 `(prevTime J u, u]`, `u ∈ J`, and vanishes after the last element of `J`, is the sum of the
@@ -150,6 +146,18 @@ private def partialSum (J : Finset ℝ≥0) (y : J → ℝ) (t : J) : ℝ :=
 
 private lemma continuous_partialSum (J : Finset ℝ≥0) : Continuous (partialSum J) :=
   continuous_pi fun _ ↦ by unfold partialSum; fun_prop
+
+/-- The characteristic function of a law on `ℝ`, with integrand `exp (i x a)`. -/
+private lemma charFun_eq_integral_cexp (μ : Measure ℝ) (a : ℝ) :
+    charFun μ a = ∫ x, cexp (↑(x * a) * I) ∂μ := by
+  simp_rw [charFun_apply_real, ofReal_mul, mul_comm (a : ℂ)]
+
+/-- A continuous linear functional on `ι → ℝ` in coordinates. -/
+private lemma coe_strongDual_pi_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (L : StrongDual ℝ (ι → ℝ)) : ⇑L = fun v ↦ ∑ i, v i * L (Pi.single i 1) := by
+  ext v
+  conv_lhs => rw [← sum_apply_single_smul_proj L]
+  simp [mul_comm]
 
 namespace LevyTriplet
 
@@ -184,10 +192,7 @@ private lemma integral_cexp_fdLaw (J : Finset ℝ≥0) {ι : Type*} [Fintype ι]
   rw [integral_fintype_prod_eq_prod (f := fun u x ↦ cexp (↑(x * b u) * I))]
   have hfac (u : J) : ∫ x, cexp (↑(x * b u) * I) ∂T.lawAt (u - prevTime J u) =
       cexp (((u - prevTime J u : ℝ≥0) : ℂ) * T.exponent (b u)) := by
-    rw [← T.charFun_lawAt, charFun_apply_real]
-    congr 1 with x
-    push_cast
-    ring_nf
+    rw [← T.charFun_lawAt, charFun_eq_integral_cexp]
   simp_rw [hfac, ← Complex.exp_sum]
   congr 1
   rw [integral_Ioi_eq_sum_prevTime J _ ?_ ?_, ← Finset.sum_coe_sort J]
@@ -214,14 +219,10 @@ private lemma isProjectiveMeasureFamily_fdLaw :
   rw [charFunDual_apply, charFunDual_apply,
     integral_map (Finset.measurable_restrict₂ (X := fun _ : ℝ≥0 ↦ ℝ) hJI).aemeasurable
       (Continuous.aestronglyMeasurable (by fun_prop))]
-  -- Write `L` in coordinates, `L v = ∑ j, v j * c j`.
-  set c : J → ℝ := fun j ↦ L fun i ↦ if j = i then 1 else 0
-  have hL (v : J → ℝ) : cexp (↑(L v) * Complex.I) = cexp (↑(∑ j, v j * c j) * Complex.I) := by
-    rw [← L.coe_coe, LinearMap.pi_apply_eq_sum_univ]
-    simp [c]
-  simp only [hL, Finset.restrict₂_def]
-  rw [T.integral_cexp_fdLaw J (fun j : J ↦ j) c]
-  exact (T.integral_cexp_fdLaw I (fun j : J ↦ ⟨j, hJI j.property⟩) c).symm
+  rw [coe_strongDual_pi_eq_sum L]
+  simp only [Finset.restrict₂_def]
+  rw [T.integral_cexp_fdLaw J (fun j : J ↦ j)]
+  exact (T.integral_cexp_fdLaw I (fun j : J ↦ ⟨j, hJI j.property⟩) _).symm
 
 /-- The law on the path space `ℝ≥0 → ℝ` with the finite-dimensional laws `T.fdLaw J`, given by
 the Kolmogorov extension theorem. -/
@@ -312,15 +313,11 @@ private lemma integral_cexp_sum_sub_pathLaw {ι : Type*} [Fintype ι] {s s' : ι
 private lemma charFun_map_sub_pathLaw {s t : ℝ≥0} (hst : s ≤ t) (u : ℝ) :
     charFun (T.pathLaw.map fun ω ↦ ω t - ω s) u =
       cexp (((t - s : ℝ≥0) : ℂ) * T.exponent u) := by
-  rw [charFun_apply_real,
+  rw [charFun_eq_integral_cexp,
     integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop))]
   have h := T.integral_cexp_sum_sub_pathLaw (ι := Unit) (s := fun _ ↦ s) (s' := fun _ ↦ t)
     (fun _ ↦ hst) (Subsingleton.pairwise) (fun _ ↦ u)
-  simp only [Finset.univ_unique, Finset.sum_singleton, Finset.prod_singleton] at h
-  rw [← h]
-  congr 1 with ω
-  push_cast
-  ring_nf
+  simpa only [Finset.univ_unique, Finset.sum_singleton, Finset.prod_singleton] using h
 
 /-- The increment `ω t - ω s`, `s ≤ t`, has triplet `(t - s) • T` under `T.pathLaw`. -/
 private lemma hasLevyTriplet_map_sub_pathLaw {s t : ℝ≥0} (hst : s ≤ t) :
@@ -331,7 +328,7 @@ private lemma hasLevyTriplet_map_sub_pathLaw {s t : ℝ≥0} (hst : s ≤ t) :
 private lemma ae_eval_zero_pathLaw : ∀ᵐ ω ∂T.pathLaw, ω 0 = 0 := by
   have hmap : T.pathLaw.map (fun ω ↦ ω 0) = Measure.dirac 0 := by
     refine Measure.ext_of_charFun (funext fun u ↦ ?_)
-    rw [charFun_dirac, charFun_apply_real, integral_map (measurable_pi_apply 0).aemeasurable
+    rw [charFun_dirac, charFun_eq_integral_cexp, integral_map (measurable_pi_apply 0).aemeasurable
       (Continuous.aestronglyMeasurable (by fun_prop))]
     have h := T.integral_cexp_pathLaw (ι := Unit) (fun _ ↦ 0) (fun _ ↦ u)
     have hzero : ∫ r in Ioi (0 : ℝ), T.exponent (∑ _ : Unit, if r ≤ ((0 : ℝ≥0) : ℝ) then u else 0)
@@ -342,10 +339,7 @@ private lemma ae_eval_zero_pathLaw : ∀ᵐ ω ∂T.pathLaw, ω 0 = 0 := by
     rw [hzero] at h
     simp only [Finset.univ_unique, Finset.sum_singleton, Complex.exp_zero] at h
     simp only [inner_zero_left, ofReal_zero, zero_mul, Complex.exp_zero]
-    rw [← h]
-    congr 1 with ω
-    push_cast
-    ring_nf
+    exact h
   have : ∀ᵐ x ∂T.pathLaw.map (fun ω ↦ ω 0), x = 0 := by
     rw [hmap]
     exact (ae_dirac_iff (measurableSet_singleton 0)).2 rfl
@@ -366,32 +360,21 @@ private lemma hasIndepIncrements_pathLaw :
   have hmono (k : Fin n) : t k.castSucc ≤ t k.succ := ht (Fin.castSucc_le_succ k)
   have hdisj : Pairwise fun k l : Fin n ↦
       Disjoint (Ioc (t k.castSucc : ℝ) (t k.succ)) (Ioc (t l.castSucc : ℝ) (t l.succ)) := by
-    have key {k l : Fin n} (hkl : k < l) :
-        Disjoint (Ioc (t k.castSucc : ℝ) (t k.succ)) (Ioc (t l.castSucc : ℝ) (t l.succ)) := by
-      have : (t k.succ : ℝ) ≤ t l.castSucc := by exact_mod_cast ht (Fin.succ_le_castSucc_iff.2 hkl)
-      exact Set.disjoint_left.2 fun r hr hr' ↦ by linarith [hr.2, hr'.1]
     intro k l hkl
-    rcases lt_or_gt_of_ne hkl with h | h
-    · exact key h
-    · exact (key h).symm
+    simpa only [Function.onFun, Fin.orderSucc_castSucc] using
+      (Monotone.pairwise_disjoint_on_Ioc_succ (f := fun i : Fin (n + 1) ↦ (t i : ℝ))
+        (NNReal.coe_mono.comp ht)).comp_of_injective (Fin.castSucc_injective n) hkl
   rw [iIndepFun_iff_charFunDual_pi fun k ↦ by fun_prop]
   intro L
-  -- Write `L` in coordinates, `L v = ∑ k, v k * c k`.
-  set c : Fin n → ℝ := fun k ↦ L fun i ↦ if k = i then 1 else 0
-  have hLv (v : Fin n → ℝ) : L v = ∑ k, v k * c k := by
-    rw [← L.coe_coe, LinearMap.pi_apply_eq_sum_univ]
-    simp [c]
   rw [charFunDual_apply,
-    integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop))]
-  simp only [hLv]
-  rw [T.integral_cexp_sum_sub_pathLaw hmono hdisj]
+    integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop)),
+    coe_strongDual_pi_eq_sum L, T.integral_cexp_sum_sub_pathLaw hmono hdisj]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [← T.charFun_map_sub_pathLaw (hmono k), charFunDual_apply, charFun_apply_real]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply, hLv,
-    Pi.single_apply, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [← T.charFun_map_sub_pathLaw (hmono k), charFunDual_apply, charFun_eq_integral_cexp]
   congr 1 with x
-  push_cast
-  ring_nf
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply,
+    coe_strongDual_pi_eq_sum L]
+  simp [Pi.single_apply]
 
 /-- The increment `ω (s + t) - ω s` has the law of `ω t` under `T.pathLaw`. -/
 private lemma identDistrib_eval_add_sub_pathLaw (s t : ℝ≥0) :
@@ -402,17 +385,21 @@ private lemma identDistrib_eval_add_sub_pathLaw (s t : ℝ≥0) :
     refine (T.hasLevyTriplet_map_sub_pathLaw le_self_add).measure_eq ?_
     simpa using T.hasLevyTriplet_map_eval_pathLaw t
 
-/-- Under `T.pathLaw`, the probability that `ω t` and `ω s`, `s ≤ t`, are `ε` apart is
-controlled by the characteristic function `exp((t - s) ψ)` of the increment. -/
-private lemma measureReal_le_dist_le {ε : ℝ} (hε : 0 < ε) {s t : ℝ≥0} (hst : s ≤ t) :
-    T.pathLaw.real {ω | ε ≤ dist (ω t) (ω s)} ≤
+/-- Under `T.pathLaw`, the probability that `ω s` and `ω t` are `ε` apart is controlled by the
+characteristic function `exp(|t - s| ψ)` of the increment. -/
+private lemma measureReal_le_dist_le {ε : ℝ} (hε : 0 < ε) (s t : ℝ≥0) :
+    T.pathLaw.real {ω | ε ≤ dist (ω s) (ω t)} ≤
       2⁻¹ * (ε / 2) * ‖∫ u in (-2 * (ε / 2)⁻¹)..(2 * (ε / 2)⁻¹),
-        1 - cexp (((t - s : ℝ≥0) : ℂ) * T.exponent u)‖ := by
+        1 - cexp ((dist s t : ℂ) * T.exponent u)‖ := by
+  wlog hst : s ≤ t generalizing s t
+  · simpa only [dist_comm] using this t s (le_of_not_ge hst)
+  rw [dist_comm s t, NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hst)),
+    ← NNReal.coe_sub hst]
   have hmeas : Measurable fun ω : ℝ≥0 → ℝ ↦ ω t - ω s := by fun_prop
-  calc T.pathLaw.real {ω | ε ≤ dist (ω t) (ω s)}
+  calc T.pathLaw.real {ω | ε ≤ dist (ω s) (ω t)}
       ≤ T.pathLaw.real ((fun ω ↦ ω t - ω s) ⁻¹' {x | ε / 2 < |x|}) := by
-        refine measureReal_mono fun ω (hω : ε ≤ dist (ω t) (ω s)) ↦ ?_
-        rw [Real.dist_eq] at hω
+        refine measureReal_mono fun ω (hω : ε ≤ dist (ω s) (ω t)) ↦ ?_
+        rw [dist_comm, Real.dist_eq] at hω
         exact (by linarith : ε / 2 < |ω t - ω s|)
     _ = (T.pathLaw.map fun ω ↦ ω t - ω s).real {x | ε / 2 < |x|} :=
         (map_measureReal_apply hmeas
@@ -438,18 +425,8 @@ private lemma tendstoInMeasure_pathLaw (t : ℝ≥0) :
     have hd := (tendsto_id (x := 𝓝 t)).dist (tendsto_const_nhds (x := t))
     rw [dist_self] at hd
     exact (hB.tendsto 0).comp hd
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
-    (fun _ ↦ measureReal_nonneg) fun s ↦ ?_
-  rcases le_total t s with hts | hst
-  · have := T.measureReal_le_dist_le hε hts
-    rwa [NNReal.coe_sub hts, ← abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hts)),
-      ← NNReal.dist_eq] at this
-  · have := T.measureReal_le_dist_le hε hst
-    have hset : {ω : ℝ≥0 → ℝ | ε ≤ dist (ω t) (ω s)} = {ω | ε ≤ dist (ω s) (ω t)} := by
-      simp_rw [dist_comm (_ : ℝ)]
-    rw [hset] at this
-    rwa [NNReal.coe_sub hst, ← abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hst)),
-      ← NNReal.dist_eq, dist_comm] at this
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
+    (fun _ ↦ measureReal_nonneg) fun s ↦ T.measureReal_le_dist_le hε s t
 
 end LevyTriplet
 
