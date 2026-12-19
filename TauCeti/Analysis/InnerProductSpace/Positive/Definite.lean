@@ -250,7 +250,8 @@ theorem exists_linearEquiv_norm_sq_eq_apply_of_posDef {W E : Type*} [AddCommGrou
     ∃ φ : Module.Dual ℝ W ≃ₗ[ℝ] E, ∀ l, ‖φ l‖ ^ 2 = l (L l) := by
   let B : LinearMap.BilinForm ℝ (Module.Dual ℝ W) :=
     LinearMap.mk₂ ℝ (fun l l' ↦ l (L l')) (by simp) (by simp) (by simp) (by simp)
-  obtain ⟨φ, hφ⟩ := exists_linearEquiv_inner_eq_of_posDef (B := B) hdim hLpos
+  obtain ⟨φ, hφ⟩ := exists_linearEquiv_inner_eq_of_posDef (B := B) hdim
+    (fun l hl ↦ by simpa [B] using hLpos l hl)
     ⟨fun l l' ↦ by simp [B, hL l l']⟩
   exact ⟨φ, fun l ↦ by rw [← real_inner_self_eq_norm_sq, hφ, LinearMap.mk₂_apply]⟩
 

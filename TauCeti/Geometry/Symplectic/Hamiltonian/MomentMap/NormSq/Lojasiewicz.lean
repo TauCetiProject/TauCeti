@@ -131,9 +131,8 @@ private theorem norm_mgradient_momentNormSq_smul
   have : ContMDiffConstSMul I' ∞ G M := ContMDiffSMul.contMDiffConstSMul I
   have hiso := (RiemannianIsometry.constSMul g (hinv g)).isLocalRiemannianIsometry
   rw [RiemannianIsometry.coe_constSMul] at hiso
-  rw [← hiso.norm_mgradient_comp
-    ((h.toIsMomentMap.contMDiff_momentNormSq (K := K)).mdifferentiableAt (by simp))]
-  exact congrArg (fun f ↦ ‖mgradient I' f x‖) (funext fun y ↦ h.momentNormSq_smul hKG g y)
+  exact hiso.norm_mgradient_apply_of_comp_eq (funext (h.momentNormSq_smul hKG g))
+    ((h.toIsMomentMap.contMDiff_momentNormSq (K := K)).mdifferentiableAt (by simp))
 
 variable [I'.Boundaryless] [T2Space M] [CompactSpace G]
 
