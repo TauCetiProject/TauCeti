@@ -450,14 +450,10 @@ theorem quotientMean_sub_of_continuous {F₁ F₂ : G → E} (hF₁ : ∀ x, ∀
     H.quotientMean (F₁ - F₂) = H.quotientMean F₁ - H.quotientMean F₂ := by
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
-  -- at the coset representatives, a continuous invariant function is the continuous lift
   have hint {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x * h) = F x) (hc : Continuous F) :
-      Integrable (fun q : G ⧸ H ↦ F q.out) (haarMeasure ⊤) := by
-    refine ((QuotientGroup.continuous_liftPeriodic hc hF).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)).congr (Filter.Eventually.of_forall fun q ↦ ?_)
-    induction q using QuotientGroup.induction_on with | H x => ?_
-    obtain ⟨h, hx⟩ := QuotientGroup.mk_out_eq_mul H x
-    simp only [hx, hF x h h.property, QuotientGroup.liftPeriodic_mk]
+      Integrable (fun q : G ⧸ H ↦ F q.out) (haarMeasure ⊤) :=
+    (QuotientGroup.continuous_apply_out hc hF).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
   exact quotientMean_sub H (haarMeasure ⊤) (hint hF₁ hc₁) (hint hF₂ hc₂)
 
 end Subgroup

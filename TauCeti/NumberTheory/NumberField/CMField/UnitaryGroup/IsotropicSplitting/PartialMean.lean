@@ -317,7 +317,7 @@ theorem centerCoeff_eq_mul_of_shiftedMean_eq_smul {T : Matrix p p E} (hT : T.det
       Continuous fun b ↦ (adeleAddChar E (matrixProdTracePairing R b) : ℂ) * F x b :=
     (continuous_coe_adeleAddChar_matrixProdTracePairing R).mul (hcont x)
   -- all Fourier coefficients of `F g' - c F g` vanish, since `T` is invertible
-  have hzero := eq_zero_of_forall_quotientMean_adeleAddChar_trace_smul_eq_zero
+  have hzero := eq_zero_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_zero
     (F := fun b ↦ F g' b - c * F g b) ((hcont g').sub (continuous_const.mul (hcont g)))
     (fun b h hh ↦ by rw [hper _ b h hh, hper _ b h hh]) fun R ↦ by
       obtain ⟨r, rfl⟩ : ∃ r : Matrix Unit p E, -(T * rᴴ) = R :=
