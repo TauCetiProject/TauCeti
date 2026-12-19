@@ -356,6 +356,12 @@ theorem mk_eq_mk_iff_exists_smul {x y : delzantLevel i u c} :
     fun ⟨θ, h⟩ ↦
       ⟨(θ : Multiplicative (ι → AddCircle (2 * π))).toAdd, mem_kernelTorus.1 θ.property, h⟩⟩
 
+/-- The projection onto the Delzant quotient is constant on the orbits of the multiplicative copy
+of the kernel torus. -/
+@[simp]
+theorem mk_smul (θ : kernelTorus i u) (x : delzantLevel i u c) : mk (θ • x) = mk x :=
+  mk_eq_mk_iff_exists_smul.2 ⟨θ, rfl⟩
+
 variable (i u c) in
 /-- The Delzant quotient is homeomorphic to the orbit space of the multiplicative copy of the
 kernel torus acting on the level: both are quotients of the level by the same orbit relation. -/

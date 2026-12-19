@@ -123,19 +123,6 @@ include hΔ hi
 
 /-! ### The projection onto the Delzant quotient -/
 
-omit [FiniteDimensional ℝ V] hΔ hi in
-/-- The projection onto the Delzant quotient is constant on the orbits of the kernel torus. -/
-private theorem delzantQuotientMk_smul (g : kernelTorus i u) (z : delzantLevel i u c) :
-    (DelzantQuotient.mk (g • z) : DelzantQuotient i u c) = DelzantQuotient.mk z :=
-  DelzantQuotient.mk_eq_mk_iff_exists_smul.2 ⟨g, rfl⟩
-
-omit [FiniteDimensional ℝ V] hΔ hi in
-/-- The fibres of the projection onto the Delzant quotient are the orbits of the kernel torus. -/
-private theorem exists_smul_eq_of_delzantQuotientMk_eq (z z' : delzantLevel i u c)
-    (h : (DelzantQuotient.mk z : DelzantQuotient i u c) = DelzantQuotient.mk z') :
-    ∃ g : kernelTorus i u, g • z = z' :=
-  DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm
-
 /-- A two-form on `M_Δ` whose pullback along `π : Z → M_Δ` is exact is closed: the instance of
 `Manifold.IsSubmersion.isClosed_of_mpullback_eq_mextDerivₗ` for the atlases of the level and of
 the Delzant quotient, which are not global instances. -/
@@ -245,7 +232,8 @@ theorem IsFacetConnectionForm.existsUnique_mpullback_delzantQuotientMk_eq_mextDe
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffSMul_kernelTorus hi
   exact (hΔ.isSubmersion_delzantQuotientMk hi).existsUnique_mpullback_eq_mextDerivₗ
-    DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
+    DelzantQuotient.mk_surjective DelzantQuotient.mk_smul
+    (fun _ _ h ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm)
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le)
     (c := -facetAngleVelocity u hi j)
     ha.mpullback_smul fun z ξ ↦ ha.apply_fundamentalVectorField z ξ
@@ -358,7 +346,8 @@ theorem exists_delzantQuotientSymplecticForm_eq_neg_sum_add_mextDerivₗ
   -- `-Σ_j c_j a_j` and the Liouville form `λ` of the level are invariant and both pair `ξ_Z` with
   -- `Σ_j c_j t_j`; their exterior derivatives are the pullbacks of `-Σ_j c_j F_j` and of `ω_Δ`.
   obtain ⟨γ, -, hγ⟩ := hπ.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ
-    DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
+    DelzantQuotient.mk_surjective DelzantQuotient.mk_smul
+    (fun _ _ h ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm)
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := -∑ j, c j • a j) (α' := θ)
     (c := ∑ j, c j • facetAngleVelocity u hi j)
     (fun g ↦ by simp only [map_neg, map_sum, map_smul, (ha _).mpullback_smul g])
@@ -488,7 +477,8 @@ theorem IsFacetConnectionForm.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ {j
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffSMul_kernelTorus hi
   exact (hΔ.isSubmersion_delzantQuotientMk hi).exists_mpullback_eq_sub_and_eq_add_mextDerivₗ
-    DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
+    DelzantQuotient.mk_surjective DelzantQuotient.mk_smul
+    (fun _ _ h ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm)
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le)
     (c := -facetAngleVelocity u hi j)
     ha.mpullback_smul ha'.mpullback_smul (fun z ξ ↦ ha.apply_fundamentalVectorField z ξ)
@@ -540,7 +530,8 @@ theorem exists_sum_smul_eq_mextDerivₗ (ℓ : Module.Dual ℝ V)
   -- `Σ_j ℓ(i(u_j)) a_j` is invariant and kills the orbit directions, like the zero form, so it is
   -- the pullback of a one-form `b` with `Σ_j ℓ(i(u_j)) F_j = 0 + db`.
   obtain ⟨b, -, hb⟩ := hπ.exists_mpullback_eq_sub_and_eq_add_mextDerivₗ
-    DelzantQuotient.mk_surjective delzantQuotientMk_smul exists_smul_eq_of_delzantQuotientMk_eq
+    DelzantQuotient.mk_surjective DelzantQuotient.mk_smul
+    (fun _ _ h ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm)
     (fun z ↦ (hΔ.ker_mfderiv_delzantQuotientMk hi z).le) (α := 0)
     (α' := ∑ j, ℓ (i (u j)) • a j) (c := 0) (fun g ↦ map_zero _)
     (fun g ↦ by simp only [map_sum, map_smul, (ha _).mpullback_smul g]) (fun z ξ ↦ by simp)
