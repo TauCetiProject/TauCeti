@@ -337,13 +337,6 @@ variable [I.Boundaryless] [ProperSMul G M] [IM.Boundaryless] [T2Space M]
     (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
   (hμ : σ.IsEquivariantMomentMap μ)
 
-omit h𝔪 h𝔪' h𝔮 [FiniteDimensional ℝ E] [LieGroup I ∞ G] [IsManifold IM ∞ M]
-  [I.Boundaryless] [ProperSMul G M] [FiniteDimensional ℝ EM] [IM.Boundaryless] in
-include hGM in
-/-- The stabilizer of `p` is closed: its orbit map is continuous and points of `M` are closed. -/
-private theorem isClosed_stabilizer_self : IsClosed (stabilizer G p : Set G) :=
-  isClosed_stabilizer (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
-
 omit [I.Boundaryless] [IM.Boundaryless] [T2Space M] in
 include hμ in
 /-- **The equivariant linear normal form in the coordinates of the local model.** Some linear
@@ -497,8 +490,8 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticS
   have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
   let := Lie.strongDualCoadjointAction 𝔪
   have := Lie.contMDiffSMul_strongDualCoadjointAction (J := 𝓘(ℝ, F)) (𝔪 := 𝔪)
-  have : IsClosed ((stabilizer G p : Subgroup G) : Set G) :=
-    isClosed_stabilizer_self (I := I) (IM := IM)
+  have : IsClosed ((stabilizer G p : Subgroup G) : Set G) := isClosed_stabilizer
+    (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
   obtain ⟨e, he, he𝔪, he𝔮, heK⟩ :=
     exists_linearEquiv_symplecticSlice h𝔪 h𝔪' h𝔮 hσ hσG hμ
   -- `𝔤 = 𝔤_p ⊕ (𝔪 ⊕ 𝔮)`, with `𝔤_p` the image of `ι` and `𝔪 ⊕ 𝔮` the range of `𝔪 × 𝔮 → 𝔤`.

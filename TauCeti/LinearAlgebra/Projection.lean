@@ -288,11 +288,7 @@ variable {R : Type u} {V : Type v} {F : Type w} [Ring R] [AddCommGroup V] [Modul
 `i` along `q` is the projection onto the range of `i` along `q`. -/
 theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : Function.Injective i)
     (h : IsCompl (range i) q) (x : V) :
-    i (linearProjOfIsCompl q i hi h x) = (range i).projection q h x := by
-  obtain ⟨y, hy⟩ := Submodule.projection_apply_mem h x
-  conv_lhs => rw [← Submodule.projection_add_projection_eq_self h x, ← hy]
-  rw [map_add, linearProjOfIsCompl_apply_left,
-    linearProjOfIsCompl_apply_right' _ _ _ _ _ (Submodule.projection_apply_mem h.symm x), add_zero,
-    hy]
+    i (linearProjOfIsCompl q i hi h x) = (range i).projection q h x :=
+  congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
 
 end LinearMap
