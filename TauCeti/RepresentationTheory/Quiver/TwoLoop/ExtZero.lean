@@ -42,14 +42,6 @@ section CommRing
 
 variable [CommRing k]
 
-/-- The two-loop quotient is finitely generated, as a quotient of the regular module. -/
-instance finite_gradedXyWordQuotient : Module.Finite (pathAlgebra k TwoLoop)
-    (gradedXyWordQuotient k) := by
-  have : Module.Finite (pathAlgebra k TwoLoop) (gradedRegular k) :=
-    Module.Finite.span_of_finite _ (Set.finite_singleton 1)
-  exact Module.Finite.of_surjective (gradedXyWordQuotientπ k).hom
-    ((GradedModuleCat.epi_iff_surjective _).1 (shortExact_xyWordPresentation k).epi_g)
-
 private theorem inclusion_comp_eq_zero (j : ℤ)
     (g : gradedRegular k ⟶ (gradedVertexSimple k TwoLoop vertex).shiftObj j) :
     gradedXyWordIdealInclusion k ≫ g = 0 := by
