@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.RingTheory.Noetherian.Hopfian
@@ -82,16 +83,10 @@ private theorem le_of_isMaximalTorus_of_isAlgClosed [IsAlgClosed k] (K : Type u)
   obtain ⟨s, ⟨q⟩⟩ :=
     (splitTorusCommHopfAlgProperty_iff K _).mp (torusCommHopfAlgProperty.split K _ hJ)
   let G := SplitTorus.characterGroup (ULift.{u} (Fin s))
-  let φ := CommHopfAlgCat.mkQuotient (CommHopfAlgCat.baseChange (K := K) H) J ≫ q.inv.hom
-  have hφ : Function.Surjective φ.hom := by
-    simp only [φ, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-    exact (ConcreteCategory.bijective_of_isIso q.inv.hom).2.comp
-      (CommHopfAlgCat.mkQuotient_surjective _ J)
-  have hkerφ : kerOfSurjective φ.hom hφ = J := by
-    ext x
-    rw [mem_kerOfSurjective, ← CommHopfAlgCat.mkQuotient_eq_zero_iff]
-    simp only [φ, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-    exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso q.inv.hom).1
+  let e := ((ObjectProperty.ι _).mapIso q).symm
+  let φ := CommHopfAlgCat.mkQuotient (CommHopfAlgCat.baseChange (K := K) H) J ≫ e.hom
+  have hφ : Function.Surjective φ.hom := CommHopfAlgCat.mkQuotient_comp_hom_surjective e
+  have hkerφ : kerOfSurjective φ.hom hφ = J := CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom e
   -- Specialized to `k`, a split torus of rank `s` contains `T`, so `T` is that torus.
   obtain ⟨ψ, hψ, hψI⟩ := DiagonalizableGroup.exists_surjective_kerOfSurjective_le_of_baseChange
     (G := G) I φ hφ (hkerφ.trans_le hJI)

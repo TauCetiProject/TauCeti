@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CharacterLattice
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
@@ -62,35 +63,20 @@ theorem HopfIdeal.IsMaximalTorus.exists_splitMaximalTorus {I : HopfIdeal k H}
   obtain ⟨s, ⟨q⟩⟩ :=
     (splitTorusCommHopfAlgProperty_iff k _).mp (torusCommHopfAlgProperty.split k _ hT)
   -- The rank of the character lattice of the quotient is the rank `s` of the splitting.
+  let e : CommHopfAlgCat.quotient H I ≅ _ := ((ObjectProperty.ι _).mapIso q).symm
   have hs : Module.finrank ℤ
       (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H I)) = s := by
-    let e : _ ≃ₗ[ℤ] _ := LinearEquiv.ofLinearMap (CommHopfAlgCat.additiveCharacterMap q.inv.hom)
-      (CommHopfAlgCat.additiveCharacterMap q.hom.hom)
-      (by rw [← CommHopfAlgCat.additiveCharacterMap_comp, ← ObjectProperty.FullSubcategory.comp_hom,
-        q.hom_inv_id, ObjectProperty.FullSubcategory.id_hom,
-        CommHopfAlgCat.additiveCharacterMap_id])
-      (by rw [← CommHopfAlgCat.additiveCharacterMap_comp, ← ObjectProperty.FullSubcategory.comp_hom,
-        q.inv_hom_id, ObjectProperty.FullSubcategory.id_hom,
-        CommHopfAlgCat.additiveCharacterMap_id])
-    rw [(e.trans (SplitTorus.characterLatticeEquiv k (ULift.{u} (Fin s))).toIntLinearEquiv
-      ).finrank_eq, Module.finrank_finsupp_self, Fintype.card_ulift, Fintype.card_fin]
+    rw [((CommHopfAlgCat.additiveCharacterLinearEquiv e).trans
+      (SplitTorus.characterLatticeEquiv k (ULift.{u} (Fin s))).toIntLinearEquiv).finrank_eq,
+      Module.finrank_finsupp_self, Fintype.card_ulift, Fintype.card_fin]
   subst hs
-  let π := CommHopfAlgCat.mkQuotient H I ≫ q.inv.hom
-  have hπ : Function.Surjective π.hom := by
-    simp only [π, CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-    exact (ConcreteCategory.bijective_of_isIso q.inv.hom).2.comp
-      (CommHopfAlgCat.mkQuotient_surjective _ I)
-  have hker (x : H) : π.hom x = 0 ↔ x ∈ I := by
-    rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff]
-    simp only [π, CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
-    exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso q.inv.hom).1
-  have hkerI : HopfIdeal.kerOfSurjective π.hom hπ = I :=
-    HopfIdeal.ext fun x ↦ by rw [HopfIdeal.mem_kerOfSurjective, hker]
-  refine ⟨⟨π, hπ, fun K _ _ _ ↦ ?_⟩, HopfIdeal.ext fun x ↦ ?_⟩
-  · rw [hkerI]
+  refine ⟨⟨CommHopfAlgCat.mkQuotient H I ≫ e.hom, CommHopfAlgCat.mkQuotient_comp_hom_surjective e,
+    fun K _ _ _ ↦ ?_⟩, HopfIdeal.ext fun x ↦ ?_⟩
+  · rw [CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom]
     exact hI.baseChange K
-  · rw [SplitMaximalTorus.mem_definingIdeal]
-    exact hker x
+  · rw [SplitMaximalTorus.mem_definingIdeal, ← HopfIdeal.mem_kerOfSurjective _
+      (CommHopfAlgCat.mkQuotient_comp_hom_surjective e),
+      CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom]
 
 /-- **Every affine group of finite type over an algebraically closed field has a chosen split
 maximal torus** of some rank. -/

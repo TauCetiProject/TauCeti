@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.Algebra.MonoidAlgebra.SubalgebraCoefficients
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
+import TauCeti.RingTheory.TensorProduct.DirectLimitFG
 
 /-!
 # Specializing split diagonalizable subgroups to an algebraically closed field
@@ -57,50 +58,6 @@ section Spreading
 
 variable {k : Type u} {K : Type u} [Field k] [CommRing K] [Algebra k K]
 
-/-- An element of `K[M]` lies in `A[M]` for every subalgebra `A` that contains a given finite set
-of coefficients. -/
-private theorem exists_finset_mem_range_mapAlgHom {M : Type u} [Monoid M] (x : MonoidAlgebra K M) :
-    ∃ t : Finset K, ∀ A : Subalgebra k K, (t : Set K) ⊆ A →
-      x ∈ (MonoidAlgebra.mapAlgHom M A.val).range := by
-  classical
-  refine ⟨x.coeff.support.image x.coeff, fun A hA ↦ ?_⟩
-  have hx : x ∈ Set.range (MonoidAlgebra.map (M := M) (A.val : A →+ K)) := by
-    rw [MonoidAlgebra.range_map]
-    intro m
-    by_cases hm : m ∈ x.coeff.support
-    · exact ⟨⟨x.coeff m, hA (Finset.mem_image_of_mem _ hm)⟩, rfl⟩
-    · exact ⟨0, by simp [Finsupp.notMem_support_iff.mp hm]⟩
-  obtain ⟨y, rfl⟩ := hx
-  exact (AlgHom.mem_range _).mpr ⟨y, by ext m; simp⟩
-
-/-- An element of `K ⊗[k] N` comes from `A ⊗[k] N` for every subalgebra `A` that contains a given
-finite set of scalars. -/
-private theorem exists_finset_mem_range_rTensor {N : Type u} [AddCommGroup N] [Module k N]
-    (y : K ⊗[k] N) :
-    ∃ t : Finset K, ∀ A : Subalgebra k K, (t : Set K) ⊆ A →
-      y ∈ LinearMap.range (LinearMap.rTensor N A.val.toLinearMap) := by
-  obtain ⟨B, ⟨t, rfl⟩, hy⟩ := TensorProduct.Algebra.exists_of_fg (R := k) y
-  refine ⟨t, fun A hA ↦ ?_⟩
-  have hBA : Algebra.adjoin k (t : Set K) ≤ A := Algebra.adjoin_le hA
-  obtain ⟨z, rfl⟩ := hy
-  refine ⟨LinearMap.rTensor N (Subalgebra.inclusion hBA).toLinearMap z, ?_⟩
-  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
-  rfl
-
-/-- Restricting the coefficients of a monoid algebra to a subalgebra is injective. -/
-private theorem mapAlgHom_val_injective {M : Type u} [Monoid M] (A : Subalgebra k K) :
-    Function.Injective (MonoidAlgebra.mapAlgHom M A.val) := by
-  intro x y hxy
-  ext m
-  simpa using congrArg (fun z ↦ z.coeff m) hxy
-
-/-- Restricting the coefficients of a monoid algebra to a subalgebra `A` is `A`-linear. -/
-private theorem mapAlgHom_val_smul {M : Type u} [Monoid M] (A : Subalgebra k K) (a : A)
-    (x : MonoidAlgebra A M) :
-    MonoidAlgebra.mapAlgHom M A.val (a • x) = (a : K) • MonoidAlgebra.mapAlgHom M A.val x := by
-  ext m
-  simp
-
 variable {H : _root_.CommHopfAlgCat.{u} k} {G : FGCommGrpCat.{u}}
 
 /-- **Descent of the algebra map.** If the images of `1 ⊗ h` under an algebra map
@@ -113,7 +70,8 @@ private theorem exists_algHom_descent
     ∃ fA : A ⊗[k] H →ₐ[A] MonoidAlgebra A G, ∀ z : A ⊗[k] H,
       MonoidAlgebra.mapAlgHom G A.val (fA z) = φ.hom (LinearMap.rTensor H A.val.toLinearMap z) := by
   let ι : MonoidAlgebra A G →ₐ[k] MonoidAlgebra K G := MonoidAlgebra.mapAlgHom G A.val
-  have hι : Function.Injective ι := mapAlgHom_val_injective A
+  have hι : Function.Injective ι :=
+    MonoidAlgebra.map_injective (M := G) (A.val : A →+ K) Subtype.val_injective
   let ψK : H →ₐ[k] MonoidAlgebra K G :=
     (AlgHom.liftEquiv k K H _).symm (φ.hom : K ⊗[k] H →ₐ[K] MonoidAlgebra K G)
   have hψK : ψK.range ≤ ι.range := by
@@ -127,9 +85,10 @@ private theorem exists_algHom_descent
   induction z using TensorProduct.inductionOn with
   | add z z' hz hz' => simp only [map_add, hz, hz']
   | tmul a h =>
-    rw [AlgHom.liftEquiv_tmul, mapAlgHom_val_smul, hψA, LinearMap.rTensor_tmul,
-      AlgHom.toLinearMap_apply, Subalgebra.coe_val, ← mul_one (a : K), ← smul_eq_mul,
-      ← smul_tmul', map_smul, smul_eq_mul, mul_one]
+    rw [AlgHom.liftEquiv_tmul, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+      Subalgebra.coe_val, TensorProduct.tmul_eq_smul_one_tmul, map_smul φ.hom, ← hψA]
+    ext m
+    simp [ι]
 
 /-- **Descent to a subalgebra.** A surjection of Hopf algebras `K ⊗[k] H → K[G]` descends to a
 surjection of Hopf algebras `A ⊗[k] H → A[G]` over a subalgebra `A` of `K` that contains the
@@ -148,7 +107,8 @@ private theorem exists_descent
           CommHopfAlgCat.baseChangeMap (K := K) φA ≫
             (baseChangeCoordinateHopfAlgebraIso A K G).hom = φ := by
   let ι : MonoidAlgebra A G →ₐ[k] MonoidAlgebra K G := MonoidAlgebra.mapAlgHom G A.val
-  have hι : Function.Injective ι := mapAlgHom_val_injective A
+  have hι : Function.Injective ι :=
+    MonoidAlgebra.map_injective (M := G) (A.val : A →+ K) Subtype.val_injective
   obtain ⟨fA, hfA⟩ := exists_algHom_descent φ A hrange
   have hof (x : MonoidAlgebra A G) : MonoidAlgebra.mapAlgHom G (Algebra.ofId A K) x = ι x := by
     ext m
@@ -165,7 +125,7 @@ private theorem exists_descent
     have hmap : Algebra.TensorProduct.map (IsScalarTower.toAlgHom k A K) (AlgHom.id k H) z =
         LinearMap.rTensor H A.val.toLinearMap z := by
       induction z using TensorProduct.inductionOn with
-      | tmul a h => rfl
+      | tmul a h => simp
       | add z z' hz hz' => simp only [map_add, hz, hz']
     rw [hmap, hof]
     exact (hfA z).symm
@@ -211,8 +171,10 @@ private theorem exists_fg_descent [Algebra.FiniteType k H]
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
   obtain ⟨S, hS⟩ := Monoid.exists_of_isMulFG G
   choose y hy using fun g : G ↦ hφ (MonoidAlgebra.single g 1)
-  choose tψ htψ using fun h : H ↦ exists_finset_mem_range_mapAlgHom (k := k) (φ.hom (1 ⊗ₜ h))
-  choose ty hty using fun g : G ↦ exists_finset_mem_range_rTensor (k := k) (y g)
+  choose tψ htψ using fun h : H ↦
+    MonoidAlgebra.exists_finset_mem_range_mapAlgHom (R := k) (φ.hom (1 ⊗ₜ h))
+  choose ty hty using fun g : G ↦
+    TensorProduct.Algebra.exists_finset_mem_range_rTensor (R := k) (y g)
   -- `A` is generated by the coefficients of the images of generators of `H`, and by the scalars
   -- of preimages of monoid generators of `G`.
   let A : Subalgebra k K := Algebra.adjoin k ((s.biUnion tψ ∪ S.biUnion ty : Finset K) : Set K)
