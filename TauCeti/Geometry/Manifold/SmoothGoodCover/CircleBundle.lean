@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Classification
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Pullback
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Tensor
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.GroupCocycle
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.Exponential
 public import TauCeti.Topology.Sheaves.Cech.Pullback
@@ -44,7 +46,11 @@ transition class is a group homomorphism (`TauCeti.SmoothGoodCover.transitionCla
 product, dual and trivial bundle give sum, negation and zero in `H²(C; ℤ_M)`
 (`TauCeti.SmoothGoodCover.transitionClass_mul`, `TauCeti.SmoothGoodCover.transitionClass_inv`,
 `TauCeti.SmoothGoodCover.transitionClass_one`), and a tensor power gives a multiple
-(`TauCeti.SmoothGoodCover.transitionClass_zpow`).
+(`TauCeti.SmoothGoodCover.transitionClass_zpow`). For the bundles themselves, the transition class
+of the tensor product `P ⊗ Q` (`TauCeti.PrincipalBundle.Tensor`) is the sum of those of `P` and `Q`
+(`TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_tensor`), and that of the inverse bundle
+`P⁻¹` (`TauCeti.PrincipalBundle.Inverse`) is the negative of that of `P`
+(`TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_inverse`).
 
 **The classification.** On a Hausdorff, `σ`-compact, finite-dimensional manifold the connecting
 map is an isomorphism in degree one, because the Čech complex of `C^∞(-, ℝ)` on a good cover is
@@ -88,8 +94,10 @@ the exponential sequence on `M` to the pushforward of the exponential sequence o
 (`TauCeti.smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom`,
 `TauCeti.smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom`), so the connecting
 maps commute with the pullback maps of Čech complexes. This is the cocycle-level form of the
-naturality of the first Chern class under smooth pullback, on fixed good covers; pulled-back
-bundles are not related to `TauCeti.NonabelianCechH1.comap` here.
+naturality of the first Chern class under smooth pullback, on fixed good covers. For bundles, the
+same pullback map sends the transition class of `P` to that of the pullback bundle `f *ᵖ P`,
+computed from any trivializations over the members of `C'`
+(`TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_pullback`).
 
 The first Chern class of a circle bundle is this class up to a sign, which depends on the
 character through which the associated line bundle is formed and is fixed by the normalization
@@ -118,6 +126,10 @@ its underlying oriented plane bundle (`TauCeti.lineFirstChernClass`).
   `TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_refine`: compatibility with refinement.
 * `TauCeti.SmoothGoodCover.transitionClass_refine_comap`: compatibility with pullback along smooth
   maps.
+* `TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_tensor`,
+  `TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_inverse`,
+  `TauCeti.SmoothGoodCover.transitionClass_mk_coordChange_pullback`: tensor product, dual and
+  pullback of bundles give sum, negation and pullback of transition classes.
 
 ## References
 
@@ -527,6 +539,86 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
       (C'.shortExact_cechComplex_circleExponentialShortComplex 1) 1 2 rfl) _).symm
   exact (ConcreteCategory.congr_hom
     (HomologicalComplex.homologyMap_comp p₃ (CategoryTheory.cechComplexMap _ φ) 1) _).symm
+
+/-! ### Tensor products, duals and pullbacks of bundles -/
+
+section Operations
+
+variable {Q : M → Type*} [TopologicalSpace (TotalSpace Circle Q)] [∀ x, TopologicalSpace (Q x)]
+  [FiberBundle Circle Q] [∀ x, MulAction Circleᵐᵒᵖ (Q x)] [PrincipalBundle Circle Q]
+  [ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)] (u : C.Index → M)
+
+/-- **The transition class of a tensor product is the sum of the transition classes.** For smooth
+principal `Circle`-bundles `P` and `Q` and points `u a` at which the base sets of the
+trivializations of both atlases contain the member `C.openSet a` of a smooth good cover, the
+transition class of the tensor product `P ⊗ Q` in `H²(C; ℤ_M)` is the sum of the transition
+classes of `P` and `Q`. -/
+theorem transitionClass_mk_coordChange_tensor
+    (hP : ∀ a, (C.openSet a : Set M) ⊆ (trivializationAt Circle P (u a)).baseSet)
+    (hQ : ∀ a, (C.openSet a : Set M) ⊆ (trivializationAt Circle Q (u a)).baseSet) :
+    C.transitionClass (NonabelianCechH1.mk
+        (fun a b x ↦ (trivializationAt Circle (PrincipalBundle.Tensor Circle P Q) (u a)).coordChange
+          (trivializationAt Circle (PrincipalBundle.Tensor Circle P Q) (u b)) x 1)
+        (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ fun a ↦ (Set.subset_inter (hP a)
+          (hQ a)).trans (PrincipalBundle.Tensor.baseSet_trivializationAt (u a)).ge)) =
+      C.transitionClass (NonabelianCechH1.mk
+          (fun a b x ↦ (trivializationAt Circle P (u a)).coordChange
+            (trivializationAt Circle P (u b)) x 1)
+          (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ hP)) +
+        C.transitionClass (NonabelianCechH1.mk
+          (fun a b x ↦ (trivializationAt Circle Q (u a)).coordChange
+            (trivializationAt Circle Q (u b)) x 1)
+          (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ hQ)) := by
+  rw [NonabelianCechH1.mk_coordChange_tensor u hP hQ, transitionClass_mul]
+
+/-- **The transition class of the dual bundle is the negative of the transition class.** For a
+smooth principal `Circle`-bundle `P` and points `u a` at which the base sets of the trivializations
+of its atlas contain the member `C.openSet a` of a smooth good cover, the transition class of the
+inverse bundle `P⁻¹` in `H²(C; ℤ_M)` is the negative of the transition class of `P`. -/
+theorem transitionClass_mk_coordChange_inverse
+    (hP : ∀ a, (C.openSet a : Set M) ⊆ (trivializationAt Circle P (u a)).baseSet) :
+    C.transitionClass (NonabelianCechH1.mk
+        (fun a b x ↦ (trivializationAt Circle (PrincipalBundle.Inverse Circle P) (u a)).coordChange
+          (trivializationAt Circle (PrincipalBundle.Inverse Circle P) (u b)) x 1)
+        (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ fun a ↦ (hP a).trans
+          (PrincipalBundle.Extend.baseSet_trivializationAt (P := P) _ _ (u a)).ge)) =
+      -C.transitionClass (NonabelianCechH1.mk
+          (fun a b x ↦ (trivializationAt Circle P (u a)).coordChange
+            (trivializationAt Circle P (u b)) x 1)
+          (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ hP)) := by
+  rw [NonabelianCechH1.mk_coordChange_inverse u hP, transitionClass_inv]
+
+variable {C} [∀ x, Nonempty (P x)]
+
+/-- **The transition class of a pulled-back bundle is the pulled-back transition class.** Let `P`
+be a smooth principal `Circle`-bundle over `M`, `f : N → M` a smooth map, `C` and `C'` smooth good
+covers of `M` and `N`, and `φ` a refinement of the inverse-image cover `f⁻¹(C)` by `C'`. For
+trivializations `e a` of the atlas of `P` over the members of `C` and `e' k` of the atlas of the
+pullback `f *ᵖ P` over the members of `C'`, the pullback map `H²(C; ℤ_M) ⟶ H²(C'; ℤ_N)` of Čech
+complexes sends the transition class of `P` to that of `f *ᵖ P`. The fibres of `P` are nonempty
+for any principal bundle (`TauCeti.nonempty_fiber_of_nonempty`); Mathlib's pullback bundle
+structure takes this as an instance. -/
+theorem transitionClass_mk_coordChange_pullback {C' : SmoothGoodCover IN (M := N)}
+    (f : C^∞⟮IN, N; IM, M⟯)
+    (φ : Limits.FormalCoproduct.mk _ C'.openSet ⟶ Limits.FormalCoproduct.mk _
+      fun i ↦ (Opens.map (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩)).obj (C.openSet i))
+    (e : C.Index → Trivialization Circle (π Circle P)) [∀ a, MemTrivializationAtlas (e a)]
+    (he : ∀ a, (C.openSet a : Set M) ⊆ (e a).baseSet)
+    (e' : C'.Index → Trivialization Circle (π Circle ((f : N → M) *ᵖ P)))
+    [∀ k, MemTrivializationAtlas (e' k)] (he' : ∀ k, (C'.openSet k : Set N) ⊆ (e' k).baseSet) :
+    C'.transitionClass (NonabelianCechH1.mk (fun k l x ↦ (e' k).coordChange (e' l) x 1)
+        (isContMDiffGroupCocycle_coordChange IN (𝓡 1) ∞ e' he')) =
+      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback
+          (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩) C.openSet
+          ((TopCat.ofHom ⟨f, f.contMDiff.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
+        CategoryTheory.cechComplexMap (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of N) ℤ).obj
+          φ) 2
+        (C.transitionClass (NonabelianCechH1.mk (fun a b x ↦ (e a).coordChange (e b) x 1)
+          (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ e he))) := by
+  rw [NonabelianCechH1.mk_coordChange_pullback f e he e' he' φ.f fun k ↦ leOfHom (φ.φ k)]
+  exact transitionClass_refine_comap f.contMDiff φ _
+
+end Operations
 
 end SmoothGoodCover
 
