@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coeffici
 The numbered simple-root coefficients of the pinned F₄ root datum agree with its explicit
 positive-root table and its negative. The positive roots are ordered as in `f4RootCoefficients`;
 the simple-root numbering follows Bourbaki, Lie Groups and Lie Algebras, Chapters 4--6, Plate VIII.
+
+The coefficient bridge follows the G₂ formalization `simpleRootCoefficients_G2`.
 -/
 
 public noncomputable section
@@ -25,9 +27,13 @@ theorem simpleRootCoefficients_F4 (ht : F4.Valid) (k : Fin 48) :
     F4.simpleRootCoefficients ht k =
       f4SignedCoefficients f4RootCoefficients k := by
   apply (F4.simpleRootCoefficients_eq_iff ht).2
-  simp only [simplyConnectedRootDatum_F4, f4SimplyConnectedRootDatum_root]
-  simp +instances only [f4SignedCoefficients_apply, f4RootCoefficients_apply, f4Root,
-    cartanMatrix_F4, rank, numRoots]
-  decide +revert
+  calc
+    _ = ∑ i, f4SignedCoefficients f4RootCoefficients k i •
+        (F4.simplyConnectedRootDatum ht).root (F4.simpleIndex ht i) :=
+      (F4.sum_smul_root_simpleIndex ht _).symm
+    _ = _ := by
+      simpa +instances only [simpleIndex_F4, simplyConnectedRootDatum_F4,
+        f4SimplyConnectedRootDatum_root, rank, numRoots]
+        using (f4Root_eq_signed_sum k).symm
 
 end TauCeti.DynkinType

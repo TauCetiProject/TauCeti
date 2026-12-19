@@ -444,7 +444,8 @@ private lemma f4SignedCoefficients_nonneg_or_nonpos (c : Fin 24 → Fin 4 → �
     simp only [Fin.natAdd_eq_addNat, f4SignedCoefficients_addNat]
     exact neg_nonpos.mpr (Int.natCast_nonneg _)
 
-private lemma f4Root_eq_signed_sum (i : Fin 48) :
+/-- Every F₄ root is the signed linear combination of the numbered simple roots. -/
+lemma f4Root_eq_signed_sum (i : Fin 48) :
     f4Root i = ∑ k, f4SignedCoefficients f4RootCoefficients i k •
       f4Root (Fin.castAdd 44 k) := by
   induction i using Fin.addCases (m := 24) (n := 24) with

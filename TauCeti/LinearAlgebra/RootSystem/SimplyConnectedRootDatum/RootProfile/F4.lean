@@ -16,6 +16,9 @@ negative in the Bourbaki-numbered simple-root basis, compute the adjoint profile
 labelled F₄ diagram. Among diagrams labelled by `0`, `1`, `2`, the profile determines the diagram,
 without imposing the necessary inequalities on the graded multiplicities of a triple.
 
+The profile formula and separation proof follow the G₂ formalizations
+`adjointRootProfile_G2_apply` and `adjointRootProfile_G2_injective`.
+
 ## References
 
 * D. Ciubotaru and M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
@@ -46,9 +49,6 @@ theorem adjointRootProfile_F4_injective (ht : F4.Valid) :
     simp +instances only [adjointRootProfile_F4_apply, rank,
       f4SignedCoefficients_apply, f4RootCoefficients_apply]
     decide
-  intro a b hab
-  apply hi
-  funext m
-  exact DFunLike.congr_fun hab (m : ℤ)
+  exact Function.Injective.of_comp (f := fun p : ℤ →₀ ℕ ↦ fun m : Fin 9 ↦ p (m : ℤ)) hi
 
 end TauCeti.DynkinType
