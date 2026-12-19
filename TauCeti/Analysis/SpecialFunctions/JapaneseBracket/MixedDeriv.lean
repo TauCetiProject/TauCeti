@@ -13,7 +13,6 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.RadialField
-import TauCeti.Analysis.SpecialFunctions.Pow.Norm
 
 /-!
 # Mixed coordinate derivatives of complex powers of `a + ‖ξ‖²`
@@ -48,10 +47,10 @@ Since `‖ξ‖ ^ |A| |∏_{j ∈ A} ξ_j| ≤ (a + ‖ξ‖²) ^ |A|`, the clos
 (`TauCeti.norm_pow_mul_norm_addNormSqCpowMixedDeriv_le`); where `a + ‖ξ‖² > 0` this bounds the
 weighted mixed derivative `‖ξ‖ ^ |A| ‖∂ᴬ (a + ‖ξ‖²) ^ (z / 2)‖`. The sum of these constants over
 all sets of coordinates is at most `(‖z‖ + d) ^ d` in dimension `d`
-(`TauCeti.sum_prod_range_norm_sub_two_mul_le`). For an imaginary order `z = is` the weight
-`(a + ‖ξ‖²) ^ (re z / 2)` is one: the weighted mixed derivatives of `|ξ| ^ (is)` on `ξ ≠ 0` and
-of `⟨ξ⟩ ^ (is)` on all of `ℝ^ι` are bounded uniformly in `ξ`, with total constant
-`(|s| + d) ^ d`, linear in `|s|` in dimension one.
+(`TauCeti.sum_prod_range_norm_sub_two_mul_le`, in `TauCeti.Analysis.SpecialFunctions.Pow.Norm`).
+For an imaginary order `z = is` the weight `(a + ‖ξ‖²) ^ (re z / 2)` is one: the weighted mixed
+derivatives of `|ξ| ^ (is)` on `ξ ≠ 0` and of `⟨ξ⟩ ^ (is)` on all of `ℝ^ι` are bounded uniformly
+in `ξ`, with total constant `(|s| + d) ^ d`, linear in `|s|` in dimension one.
 
 ## Main declarations
 
@@ -61,8 +60,7 @@ of `⟨ξ⟩ ^ (is)` on all of `ℝ^ι` are bounded uniformly in `ξ`, with tota
 * `TauCeti.hasDerivAt_addNormSqCpowMixedDeriv`: the coordinate derivative identities, and
   `TauCeti.continuousAt_addNormSqCpowMixedDeriv`.
 * `TauCeti.norm_pow_mul_norm_addNormSqCpowMixedDeriv_le`,
-  `TauCeti.norm_pow_mul_norm_addNormSqCpowMixedDeriv_mul_I_le`,
-  `TauCeti.sum_prod_range_norm_sub_two_mul_le`: the weighted bounds.
+  `TauCeti.norm_pow_mul_norm_addNormSqCpowMixedDeriv_mul_I_le`: the weighted bounds.
 
 ## References
 
@@ -193,26 +191,6 @@ theorem norm_pow_mul_norm_addNormSqCpowMixedDeriv_mul_I_le {a : ℝ} (ha : 0 ≤
     (A : Finset ι) (ξ : EuclideanSpace ℝ ι) :
     ‖ξ‖ ^ #A * ‖addNormSqCpowMixedDeriv a (s * I) A ξ‖ ≤ ∏ k ∈ range #A, ‖s * I - 2 * k‖ := by
   simpa using norm_pow_mul_norm_addNormSqCpowMixedDeriv_le ha (s * I) A ξ
-
-/-- The constants of `TauCeti.norm_pow_mul_norm_addNormSqCpowMixedDeriv_le`, summed over all sets
-of coordinates, are at most `(‖z‖ + d) ^ d` in dimension `d`. Each constant is bounded by
-`TauCeti.prod_norm_sub_two_mul_natCast_le`, and the binomial theorem sums the bounds. -/
-theorem sum_prod_range_norm_sub_two_mul_le (z : ℂ) :
-    ∑ A : Finset ι, ∏ k ∈ range #A, ‖z - 2 * k‖ ≤ (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by
-  classical
-  calc ∑ A : Finset ι, ∏ k ∈ range #A, ‖z - 2 * k‖
-      ≤ ∑ A : Finset ι, (‖z‖ + Fintype.card ι - 1) ^ #A := by
-        gcongr with A
-        rw [← Fin.prod_univ_eq_prod_range (fun k : ℕ ↦ ‖z - 2 * k‖)]
-        refine (prod_norm_sub_two_mul_natCast_le z #A).trans ?_
-        rcases A.eq_empty_or_nonempty with rfl | hA
-        · simp
-        have hA1 : (1 : ℝ) ≤ #A := by exact_mod_cast hA.card_pos
-        have hAd : (#A : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_le_univ A
-        gcongr
-        linarith [norm_nonneg z]
-    _ = (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by
-        simpa using sum_pow_mul_eq_add_pow (‖z‖ + Fintype.card ι - 1) (1 : ℝ) (univ : Finset ι)
 
 end Cpow
 
