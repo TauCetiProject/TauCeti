@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Coordinate subspaces of a basis
@@ -62,15 +63,14 @@ theorem comap_span_image_of_apply_mem_span_singleton (e : Basis ι R M) (e' : Ba
     rw [← map_add, Finsupp.filter_add_filter_not, LinearEquiv.symm_apply_apply]
   -- The image of the second part has no coordinate inside `s` and none outside `s`.
   have h₂ : f (e.repr.symm ((e.repr v).filter (σ · ∉ s))) = 0 := by
-    have hs := e'.mem_span_image.mp (mem_comap.mp hv)
-    have hs₁ := e'.mem_span_image.mp (mem_comap.mp (hle s hv₁))
-    have hs₂ := e'.mem_span_image.mp (mem_comap.mp (hle sᶜ hv₂))
+    have hs := e'.mem_span_image_iff_repr_eq_zero.mp (mem_comap.mp hv)
+    have hs₁ := e'.mem_span_image_iff_repr_eq_zero.mp (mem_comap.mp (hle s hv₁))
+    have hs₂ := e'.mem_span_image_iff_repr_eq_zero.mp (mem_comap.mp (hle sᶜ hv₂))
     refine e'.repr.injective (Finsupp.ext fun j ↦ ?_)
     by_cases hj : j ∈ s
-    · simpa using Finsupp.notMem_support_iff.mp fun hj' ↦ hs₂ hj' hj
+    · simpa using hs₂ j fun h ↦ h hj
     · have hv' := congrArg (fun x ↦ e'.repr (f x) j) hsplit
-      simp only [map_add, add_apply, Finsupp.notMem_support_iff.mp fun h ↦ hj (hs h),
-        Finsupp.notMem_support_iff.mp fun h ↦ hj (hs₁ h), zero_add] at hv'
+      simp only [map_add, add_apply, hs j hj, hs₁ j hj, zero_add] at hv'
       simpa using hv'.symm
   rw [hsplit, (map_eq_zero_iff f hf).mp h₂, add_zero]
   exact hv₁

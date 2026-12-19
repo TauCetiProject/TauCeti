@@ -103,10 +103,9 @@ theorem siegelFlag_eq_span_image_addNat (i : ℕ) :
 `m, …, m + i - 1`. -/
 theorem mem_siegelFlag_iff {i : ℕ} {v : V} :
     v ∈ e.siegelFlag i ↔ ∀ k : Fin (m + m), ((k : ℕ) < m ∨ m + i ≤ k) → e.repr v k = 0 := by
-  rw [siegelFlag_eq_span, e.mem_span_image, Set.subset_def]
+  rw [siegelFlag_eq_span, e.mem_span_image_iff_repr_eq_zero]
   refine forall_congr' fun k ↦ ?_
-  rw [Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_ofPred_eq, not_imp_comm, not_and_or,
-    not_le, not_lt]
+  simp only [Set.mem_ofPred_eq, not_and_or, not_le, not_lt]
 
 /-- The first subspace of the flag is `E_0 = 0`. -/
 @[simp]
