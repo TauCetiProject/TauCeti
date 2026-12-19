@@ -484,28 +484,18 @@ theorem simplyConnectedSpace_of_interior_union
     (hCover : interior A ∪ interior B = univ) (hAB : IsPathConnected (A ∩ B))
     [SimplyConnectedSpace A] [SimplyConnectedSpace B] :
     SimplyConnectedSpace X := by
+  have hUnion : A ∪ B = univ :=
+    eq_univ_of_subset (union_subset_union interior_subset interior_subset) hCover
+  have : PathConnectedSpace X := by
+    rw [pathConnectedSpace_iff_univ, ← hUnion]
+    exact (isPathConnected_iff_pathConnectedSpace.mpr inferInstance).union
+      (isPathConnected_iff_pathConnectedSpace.mpr inferInstance) hAB.nonempty
   obtain ⟨z, hzA, hzB⟩ := hAB.nonempty
-  have hAsimple : IsSimplyConnected A := (inferInstance : SimplyConnectedSpace A)
-  have hBsimple : IsSimplyConnected B := (inferInstance : SimplyConnectedSpace B)
-  have hCover' : A ∪ B = univ := by
-    apply univ_subset_iff.mp
-    rw [← hCover]
-    exact union_subset_union interior_subset interior_subset
-  let _ : PathConnectedSpace X := pathConnectedSpace_iff_univ.mpr <| hCover' ▸
-    hAsimple.isPathConnected.union hBsimple.isPathConnected hAB.nonempty
-  have hsurj := vanKampenLift_surjective hzA hzB hCover hAB
-  have hzsub : Subsingleton (FundamentalGroup X z) := by
-    have himage_one (g : Monoid.Coprod (FundamentalGroup A ⟨z, hzA⟩)
-        (FundamentalGroup B ⟨z, hzB⟩)) : vanKampenLift A B z hzA hzB g = 1 := by
-      induction g using Monoid.Coprod.induction_on with
-      | inl g => rw [Subsingleton.elim g 1, map_one, map_one]
-      | inr g => rw [Subsingleton.elim g 1, map_one, map_one]
-      | mul g h hg hh => rw [map_mul, hg, hh, mul_one]
-    constructor
-    intro g h
-    obtain ⟨g', rfl⟩ := hsurj g
-    obtain ⟨h', rfl⟩ := hsurj h
-    rw [himage_one, himage_one]
+  have htop : (⊥ : Subgroup (FundamentalGroup X z)) = ⊤ := by
+    rw [← FundamentalGroup.range_map_subtypeVal_sup_eq_top hCover hAB hzA hzB]
+    refine (sup_eq_bot_iff.mpr ?_).symm
+    constructor <;> exact FundamentalGroup.map_range_eq_bot_of_simplyConnectedSpace _ _
+  have := Subgroup.subsingleton_iff.mp (subsingleton_of_bot_eq_top htop)
   exact simplyConnectedSpace_of_subsingleton_fundamentalGroup z
 
 /-- **The based Seifert--van Kampen theorem for a simply connected overlap.**

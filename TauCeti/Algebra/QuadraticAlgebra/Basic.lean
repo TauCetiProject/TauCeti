@@ -16,7 +16,8 @@ For the quadratic algebra `R[√r]` over any commutative semiring, powers of the
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
-quadratic algebra.
+quadratic algebra, and a quadratic algebra over a finite type is a `Fintype` through its
+coordinates.
 An element with zero imaginary part is the image of its real part
 (`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`).
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
@@ -41,6 +42,12 @@ namespace QuadraticAlgebra
 instance {R : Type*} [AddCommMonoidWithOne R] [NeZero (2 : R)] (a b : R) :
     NeZero (2 : QuadraticAlgebra R a b) :=
   ⟨fun h => NeZero.ne (2 : R) (by simpa using congrArg re h)⟩
+
+/-- A quadratic algebra over a finite type is finite, enumerated through its two coordinates.
+This is computable, so equalities in a quadratic algebra over a finite base can be decided by
+evaluation. -/
+instance instFintype {R : Type*} [Fintype R] (a b : R) : Fintype (QuadraticAlgebra R a b) :=
+  Fintype.ofEquiv _ (equivProd a b).symm
 
 /-- For odd `n`, the `n`-th power of the generator of `R[√r]` is `r ^ (n / 2) • ω`. -/
 theorem omega_pow_of_odd {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : Odd n) :
