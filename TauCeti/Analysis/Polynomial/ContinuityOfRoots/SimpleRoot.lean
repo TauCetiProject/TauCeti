@@ -33,11 +33,11 @@ the value `g (w₀)` is bounded by the defects of the coefficients
 coefficients of `g` are within `η` of those of `f`
 (`Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`). For a family `x ↦ F x` of
 monic polynomials whose coefficients are `L`-Lipschitz at `x₀`, a simple root of `F x₀` is thus
-tracked by a root of `F x` at distance at most `C L dist x x₀` for `x` near `x₀`
-(`Polynomial.exists_forall_exists_mem_roots_norm_sub_le_mul_dist`).
+tracked by a root of `F x` at distance at most `C' dist x x₀` for `x` near `x₀`, for some constant
+`C'` (`Polynomial.exists_forall_exists_mem_roots_norm_sub_le_mul_dist`).
 
 The Lipschitz bound is what lower density estimates for root graphs need: a root that stays within
-`C L dist x x₀` of `w₀` over the base ball of radius `t / (2 C L)` stays within `t / 2` of `w₀`
+`C' dist x x₀` of `w₀` over the base ball of radius `t / (2 C')` stays within `t / 2` of `w₀`
 there, so tents of comparable base and fibre radius see it. At a multiple root no linear tracking
 holds: `X ^ 2 - x` has roots `± √x`.
 
