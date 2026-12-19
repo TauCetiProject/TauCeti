@@ -250,7 +250,8 @@ theorem iteratedDualLeftDualIso_eq_leftDualIso :
 end TauCeti
 
 /-! A natural double-dual comparison induces a natural fourth-dual comparison by composing
-with inverse right-adjoint mates. Only right rigidity is required; monoidality is not asserted. -/
+with inverse right-adjoint mates. The construction and its component lemmas require right
+rigidity. The double-dual preimage formula requires a rigid category. -/
 
 namespace TauCeti
 

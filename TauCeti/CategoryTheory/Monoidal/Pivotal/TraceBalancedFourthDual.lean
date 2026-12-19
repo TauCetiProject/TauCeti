@@ -131,7 +131,7 @@ noncomputable def traceBalancedFourthDualNatIso :
   fourthDualNatIsoOfDoubleDual (normalizedDoubleDualNatIso k)
 
 /-- The natural comparison is the generic fourth-dual comparison of the normalized double dual. -/
-theorem traceBalancedFourthDualNatIso_eq :
+theorem traceBalancedFourthDualNatIso_def :
     traceBalancedFourthDualNatIso k (C := C) =
       fourthDualNatIsoOfDoubleDual (normalizedDoubleDualNatIso k) := by
   rw [traceBalancedFourthDualNatIso]
@@ -140,7 +140,7 @@ theorem traceBalancedFourthDualNatIso_eq :
 theorem traceBalancedFourthDualNatIso_app_simple (X : C) [Simple X] :
     (traceBalancedFourthDualNatIso k (C := C)).app X = traceBalancedFourthDualIso k X := by
   apply Iso.ext
-  simp only [Iso.app_hom, traceBalancedFourthDualNatIso_eq,
+  simp only [Iso.app_hom, traceBalancedFourthDualNatIso_def,
     fourthDualNatIsoOfDoubleDual_hom_app,
     normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualNatIso_inv_app_simple,
     traceBalancedFourthDualIso_hom]
@@ -237,9 +237,6 @@ theorem eq_traceBalancedFourthDualNatIso
     a = traceBalancedFourthDualNatIso k := by
   apply Iso.ext
   let : Limits.HasFiniteBiproducts C := CategoryTheory.Abelian.hasFiniteBiproducts
-  let : (Pi.eval (fun _ : Unit ↦ C) ()).Multilinear k :=
-    { map_update_add := by intros; simp [Pi.eval]
-      map_update_smul := by intros; simp [Pi.eval] }
   have h : Functor.whiskerLeft (Pi.eval (fun _ : Unit ↦ C) ()) a.hom =
       Functor.whiskerLeft (Pi.eval (fun _ : Unit ↦ C) ())
         (traceBalancedFourthDualNatIso k).hom := by
@@ -290,8 +287,9 @@ theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
     (r * β) * β⁻¹ = r := by rw [mul_assoc, mul_inv_cancel₀ hβ0, mul_one]
     _ = s * (r * r) := by rw [← mul_assoc, mul_comm s r, hrs, one_mul]
 
-/-- The canonical trace characterization uses unit endomorphisms acting through unitors,
-so it does not require choosing their scalar coordinates. -/
+/-- On a simple object, the trace of a double-dual comparison acting on the trace-balanced
+component equals the trace of its inverse right-adjoint mate acting on the comparison composed
+with its double right dual. Both unit endomorphisms act through the left unitor. -/
 theorem traceBalancedFourthDualNatIso_hom_app_eq_of_trace (X : C) [Simple X]
     (a : X ≅ (Xᘁ : C)ᘁ) :
     (λ_ X).inv ≫ (doubleDualTrace a.hom ▷ X) ≫ (λ_ X).hom ≫

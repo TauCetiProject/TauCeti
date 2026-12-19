@@ -43,15 +43,6 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
 
 attribute [local instance] CategoryTheory.Abelian.hasFiniteBiproducts
 
-omit [MonoidalCategory C] [MonoidalPreadditive C] [RigidCategory C]
-  [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)] [IsAlgClosed k] [MonoidalLinear k C]
-  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)] in
-private theorem evalMultilinear : (Pi.eval (fun _ : Unit ↦ C) ()).Multilinear k where
-  map_update_add := by intros; simp [Pi.eval]
-  map_update_smul := by intros; simp [Pi.eval]
-
-attribute [local instance] evalMultilinear
-
 private noncomputable def normalizedDoubleDualPiHom :
     Pi.eval (fun _ : Unit ↦ C) () ⟶
       Pi.eval (fun _ : Unit ↦ C) () ⋙ doubleRightDualFunctor C :=

@@ -41,7 +41,7 @@ instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive 
 universe v u w
 
 /-- The double-dual equivalence is additive when binary products exist. -/
-instance doubleDualAdditive
+instance instAdditiveDoubleRightDualFunctor
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C] [RigidCategory C]
     [Limits.HasBinaryProducts C] :
     (doubleRightDualFunctor C).Additive :=

@@ -67,6 +67,17 @@ class Multilinear (Φ : (∀ j, C j) ⥤ D) : Prop where
     (g : X j ⟶ Y j) :
     Φ.map (Function.update f j (r • g)) = r • Φ.map (Function.update f j g)
 
+/-- Evaluating a tuple at the unique index is multilinear. -/
+instance instMultilinearEval [Unique J] (j : J) : (Pi.eval C j).Multilinear R where
+  map_update_add := by
+    intros; rename_i f i g h
+    obtain rfl := Subsingleton.elim i j
+    simp [Pi.eval]
+  map_update_smul := by
+    intros; rename_i f i r g
+    obtain rfl := Subsingleton.elim i j
+    simp [Pi.eval]
+
 variable (Φ : (∀ j, C j) ⥤ D) [Φ.Multilinear R]
 
 /-- The action on morphisms of an `R`-multilinear functor, as a multilinear map from tuples of
