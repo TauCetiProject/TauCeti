@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Examples
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
+public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.CyclicShift
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -69,5 +70,48 @@ noncomputable def doubleHyperbolicPlaneCycle :
           (hyperbolicPlaneBasis 1 - hyperbolicPlaneBasis 0) := by
   have h : (1 : ZMod 2) ≠ 0 := by decide
   simp [doubleHyperbolicPlaneCycle, h]
+
+/-- The splitting vector `(f₁, 0) ∈ U ⊕ U` for `doubleHyperbolicPlaneCycle`, satisfying
+`δ · (f₁, 0) = 1`. -/
+noncomputable def doubleHyperbolicPlaneCycleSplitting :
+    doubleHyperbolicPlaneCycle.Splitting where
+  e := orthogonalSumInl hyperbolicPlane hyperbolicPlane (hyperbolicPlaneBasis 1)
+  integralForm_nullClass_e := by
+    rw [SquareZeroCycle.nullClass_def, ZMod.sum_univ_two]
+    simp +decide [doubleHyperbolicPlaneCycle_comp_zero, doubleHyperbolicPlaneCycle_comp_one,
+      integralForm_orthogonalSum]
+
+/-- The splitting coefficient of component `0` in `doubleHyperbolicPlaneCycle` is `0`. -/
+@[simp]
+theorem doubleHyperbolicPlaneCycleSplitting_compCoeff_zero :
+    doubleHyperbolicPlaneCycleSplitting.compCoeff 0 = 0 := by
+  simp +decide [SquareZeroCycle.Splitting.compCoeff_def, doubleHyperbolicPlaneCycleSplitting,
+    doubleHyperbolicPlaneCycle_comp_zero, integralForm_orthogonalSum]
+
+/-- The splitting coefficient of component `1` in `doubleHyperbolicPlaneCycle` is `1`. -/
+@[simp]
+theorem doubleHyperbolicPlaneCycleSplitting_compCoeff_one :
+    doubleHyperbolicPlaneCycleSplitting.compCoeff 1 = 1 := by
+  simp +decide [SquareZeroCycle.Splitting.compCoeff_def, doubleHyperbolicPlaneCycleSplitting,
+    doubleHyperbolicPlaneCycle_comp_one, integralForm_orthogonalSum]
+
+/-- The cyclic shift attached to `doubleHyperbolicPlaneCycleSplitting` is nontrivial. -/
+theorem doubleHyperbolicPlaneCycleSplitting_cyclicShift_ne_one :
+    doubleHyperbolicPlaneCycleSplitting.cyclicShift ≠ 1 := by
+  intro h
+  have h0 := congrArg (fun g : Isometry _ _ ↦
+    g.carrierEquiv (doubleHyperbolicPlaneCycleSplitting.projOrthogonal
+      (doubleHyperbolicPlaneCycle.comp 0) : _)) h
+  rw [doubleHyperbolicPlaneCycleSplitting.cyclicShift_carrierEquiv_projOrthogonal_comp,
+    zero_add, Isometry.one_def, Isometry.carrierEquiv_refl, LinearEquiv.refl_apply] at h0
+  have hpair := congrArg (fun x ↦
+    (hyperbolicPlane.orthogonalSum hyperbolicPlane).integralForm
+      (doubleHyperbolicPlaneCycleSplitting.projOrthogonal
+        (doubleHyperbolicPlaneCycle.comp 0) : _) x) h0
+  rw [doubleHyperbolicPlaneCycleSplitting.integralForm_projOrthogonal_comp,
+    doubleHyperbolicPlaneCycleSplitting.integralForm_projOrthogonal_comp,
+    doubleHyperbolicPlaneCycle.integralForm_comp,
+    doubleHyperbolicPlaneCycle.integralForm_comp] at hpair
+  exact absurd hpair (by decide)
 
 end TauCeti.IntegralLattice
