@@ -49,7 +49,7 @@ theorem continuous_normalizeNNReal {ι : Type*} [Fintype ι] :
       NNReal.continuous_coe.comp ((continuous_apply i).comp continuous_subtypeVal)) _
   exact (StdSimplex.continuous_normalize (R := ℝ) (ι := ι)).comp hg
 
-/-- Normalizing nonnegative real weights commutes with extension by zero along an injection. -/
+/-- Normalization commutes with extension by zero along an injection. -/
 theorem map_normalizeNNReal_extend {ι κ : Type*} [Fintype ι] [Fintype κ]
     {f : ι → κ} (hf : f.Injective) (w : ι → NNReal) (hs : ∑ i, w i ≠ 0) :
     (normalizeNNReal w hs).map f =
@@ -102,9 +102,9 @@ theorem isQuotientMap_mul_toNNReal_weights {ι : Type*} [Finite ι] [Nonempty ι
     · refine ⟨(normalizeNNReal v hs, ∑ i, v i), ?_⟩
       exact funext (sum_mul_toNNReal_normalizeNNReal_weights v hs)
   have hcomp : (fun v : ι → NNReal ↦ ∑ i, v i) ∘ g = Prod.snd := by
+    funext ⟨w, r⟩
     change ∑ i, r * w.toNNReal.weights i = r
     rw [← Finset.mul_sum, w.toNNReal.total_of_fintype, mul_one]
-    simp [g, ← Finset.mul_sum, Real.coe_toNNReal _ (w.nonneg _), w.total_of_fintype]
   have hproper : IsProperMap ((fun v : ι → NNReal ↦ ∑ i, v i) ∘ g) := by
     rw [hcomp]
     exact isProperMap_snd_of_compactSpace
