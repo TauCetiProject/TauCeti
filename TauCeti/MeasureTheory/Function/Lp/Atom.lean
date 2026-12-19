@@ -431,8 +431,7 @@ variable [RCLike 𝕜] [NormedSpace 𝕜 X] {q : ℝ≥0∞} [Fact (1 ≤ p)] [q
 /-- **Densities on the fibres of a finite partition.** Let `t` be a measurable map from a finite
 measure space into a finite discrete space. A functional `Φ` on `Lᵖ(μ; X)` acts on the functions
 that factor through `t` as the integral pairing with a density `c ∘ t` of `L^q` norm at most
-`‖Φ‖`, `1 / p + 1 / q = 1`. On the fibre over `k` the density is `x ↦ μ(t⁻¹{k})⁻¹ Φ (1_{t⁻¹{k}} x)`,
-and zero on null fibres. -/
+`‖Φ‖`, `1 / p + 1 / q = 1`. -/
 theorem exists_density_comp_of_finite (Φ : StrongDual 𝕜 (Lp X p μ)) {t : S → K}
     (ht : Measurable t) :
     ∃ c : K → StrongDual 𝕜 X,
@@ -442,6 +441,7 @@ theorem exists_density_comp_of_finite (Φ : StrongDual 𝕜 (Lp X p μ)) {t : S 
   classical
   have := Fintype.ofFinite K
   have hA (k : K) : MeasurableSet (t ⁻¹' {k}) := ht (.of_discrete)
+  -- On the fibre over `k` the density is `x ↦ μ(t⁻¹{k})⁻¹ Φ (1_{t⁻¹{k}} x)`, zero on null fibres.
   let c : K → StrongDual 𝕜 X := fun k ↦
     (μ.real (t ⁻¹' {k}))⁻¹ • Φ.comp (TauCeti.indicatorConstLpL 𝕜 p (hA k) (measure_ne_top μ _))
   -- A function of `t` is the sum of its indicator classes on the fibres, where `c` reproduces `Φ`.
@@ -470,8 +470,7 @@ theorem exists_density_comp_of_finite (Φ : StrongDual 𝕜 (Lp X p μ)) {t : S 
   refine ⟨c, hrep, ?_⟩
   -- Test the density against simple functions of `t`, on the image measure.
   have hc : StronglyMeasurable c := .of_discrete
-  rw [show (fun s ↦ c (t s)) = c ∘ t from rfl,
-    ← eLpNorm_map_measure hc.aestronglyMeasurable ht.aemeasurable]
+  rw [← Function.comp_def, ← eLpNorm_map_measure hc.aestronglyMeasurable ht.aemeasurable]
   refine hc.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le
     (p := p) fun g _ ↦ ?_
   have hg : MemLp (fun s ↦ g (t s)) p μ :=

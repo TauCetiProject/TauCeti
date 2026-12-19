@@ -10,7 +10,6 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Atom
-import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -75,6 +74,11 @@ def jointDualNorm (a : ι → Ω → 𝕜) (p : ℝ≥0∞) (μ : Measure Ω) (f
 
 variable {a : ι → Ω → 𝕜} {f : ι → StrongDual 𝕜 X}
 
+/-- The joint sum norm unfolded: the `Lᵖ` norm of the coefficient sum. -/
+theorem jointSumNorm_def (x : ι → X) :
+    jointSumNorm a p μ x = eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p μ :=
+  (rfl)
+
 /-- The coefficient functional is bounded by its dual norm on the closed unit ball. -/
 theorem enorm_sum_apply_le_jointDualNorm {x : ι → X} (hx : jointSumNorm a p μ x ≤ 1) :
     ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a p μ f :=
@@ -92,11 +96,6 @@ section Representatives
 
 variable {a : ι → Ω → 𝕜} [Fact (1 ≤ p)]
 
-/-- A coordinate times a function in the conjugate Lebesgue space is integrable. -/
-private theorem integrable_smul {a' : Ω → 𝕜} (ha : MemLp a' p μ) {F : Ω → StrongDual 𝕜 X}
-    (hF : MemLp F p.conjExponent μ) : Integrable (fun ω ↦ a' ω • F ω) μ :=
-  memLp_one_iff_integrable.1 (ha.smul hF)
-
 /-- The coefficient functional evaluated on a tuple through the moments of `F` is the integral
 pairing of `F` with the corresponding random sum. -/
 theorem sum_integral_smul_apply (ha : ∀ i, MemLp (a i) p μ) {F : Ω → StrongDual 𝕜 X}
@@ -105,9 +104,9 @@ theorem sum_integral_smul_apply (ha : ∀ i, MemLp (a i) p μ) {F : Ω → Stron
   simp_rw [map_sum, map_smul]
   rw [integral_finsetSum _ fun i _ ↦ ?_]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [ContinuousLinearMap.integral_apply (integrable_smul (ha i) hF)]
-    rfl
-  · exact (ContinuousLinearMap.apply 𝕜 𝕜 (x i)).integrable_comp (integrable_smul (ha i) hF)
+    rw [ContinuousLinearMap.integral_apply ((ha i).integrable_smul hF)]
+    simp only [smul_apply, smul_eq_mul]
+  · exact (ContinuousLinearMap.apply 𝕜 𝕜 (x i)).integrable_comp ((ha i).integrable_smul hF)
 
 /-- **The dual norm is at most the norm of any representative.** If the moments
 `∫ a i • F dμ` of `F ∈ L^{p'}(μ; X⋆)` are `f i`, then the coefficient functional `f` has norm at
@@ -119,7 +118,7 @@ theorem jointDualNorm_le_eLpNorm (ha : ∀ i, MemLp (a i) p μ) {F : Ω → Stro
   refine jointDualNorm_le_iff.2 fun x hx ↦ ?_
   have h := sum_integral_smul_apply ha hF x
   simp only [hFf] at h
-  rw [jointSumNorm] at hx
+  rw [jointSumNorm_def] at hx
   rw [h]
   calc ‖∫ ω, F ω (∑ i, a i ω • x i) ∂μ‖ₑ
       ≤ eLpNorm F p.conjExponent μ * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p μ :=
@@ -140,21 +139,31 @@ theorem BiorthogonalAt.integral_smul_sum_conj_smul {b : ι → Ω → 𝕜}
   rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [Ne.symm hj]) (by simp)]
   simp
 
+omit [Fact (1 ≤ p)] in
+/-- The canonical representative `∑ j, conj (b j) • g j` lies in `L^{p'}(μ; X⋆)`. -/
+theorem BiorthogonalAt.memLp_sum_conj_smul {b : ι → Ω → 𝕜} (hab : BiorthogonalAt a b p μ)
+    (g : ι → StrongDual 𝕜 X) : MemLp (fun ω ↦ ∑ j, conj (b j ω) • g j) p.conjExponent μ :=
+  memLp_finsetSum (ε' := StrongDual 𝕜 X) Finset.univ fun j _ ↦
+    (hab.memLp_right j).star.smul (memLp_top_const (g j))
+
 end Representatives
 
 section Quotient
 
 variable [Fact (1 ≤ p)] {a : ι → Ω → 𝕜}
 
-omit [Fact (1 ≤ p)] in
-/-- The random sum with coordinates in `Lᵖ` is in `Lᵖ`. -/
-private theorem memLp_sum_smul (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
-    MemLp (fun ω ↦ ∑ i, a i ω • x i) p μ :=
-  memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i))
+/-- The conjugate exponent of `p ≥ 1` is at least one. -/
+private local instance : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
 
-/-- The coefficient sums `x ↦ ∑ i, a i • x i` as a linear map into `Lᵖ(μ; X)`. -/
-private def synthesisLp (ha : ∀ i, MemLp (a i) p μ) : (ι → X) →ₗ[𝕜] Lp X p μ where
-  toFun x := (memLp_sum_smul ha x).toLp _
+/-- The conjugate exponent of `p ≥ 1` is Hölder conjugate to `p`. -/
+private local instance : p.conjExponent.HolderConjugate p :=
+  (inferInstance : p.HolderConjugate _).symm
+
+/-- The synthesis map of the coordinates: the coefficient sums `x ↦ ∑ i, a i • x i` as a linear
+map into `Lᵖ(μ; X)`. -/
+def synthesisLp (ha : ∀ i, MemLp (a i) p μ) : (ι → X) →ₗ[𝕜] Lp X p μ where
+  toFun x := MemLp.toLp (fun ω ↦ ∑ i, a i ω • x i)
+    (memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i)))
   map_add' x y := by
     rw [← MemLp.toLp_add]
     exact MemLp.toLp_congr _ _ (ae_of_all _ fun ω ↦ by simp [smul_add, Finset.sum_add_distrib])
@@ -163,14 +172,16 @@ private def synthesisLp (ha : ∀ i, MemLp (a i) p μ) : (ι → X) →ₗ[𝕜]
     exact MemLp.toLp_congr _ _ (ae_of_all _ fun ω ↦ by simp [Finset.smul_sum, smul_comm c])
 
 omit [Fact (1 ≤ p)] in
-private theorem synthesisLp_apply (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
-    synthesisLp ha x = (memLp_sum_smul ha x).toLp _ :=
-  rfl
+/-- The synthesis map sends a tuple to (the class of) its coefficient sum. -/
+theorem coeFn_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+    synthesisLp ha x =ᵐ[μ] fun ω ↦ ∑ i, a i ω • x i :=
+  MemLp.coeFn_toLp (memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i)))
 
 /-- The `Lᵖ` norm of a coefficient sum is its joint sum norm. -/
-private theorem enorm_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+@[simp]
+theorem enorm_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     ‖synthesisLp ha x‖ₑ = jointSumNorm a p μ x := by
-  rw [synthesisLp_apply, Lp.eNorm_toLp, jointSumNorm]
+  rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_synthesisLp ha x), jointSumNorm_def]
 
 /-- **Hahn–Banach extension of the coefficient functional.** If the dual norm `D` is finite, some
 functional on `Lᵖ(μ; X)` of norm at most `D` sends `a i • x` to `f i x`. -/
@@ -179,18 +190,13 @@ private theorem BiorthogonalAt.exists_extension {b : ι → Ω → 𝕜} (hab : 
     ∃ Φ : StrongDual 𝕜 (Lp X p μ), ‖Φ‖ₑ ≤ jointDualNorm a p μ f ∧
       ∀ i x, Φ (((hab.memLp_left i).smul (memLp_top_const x)).toLp _) = f i x := by
   classical
-  have : p.conjExponent.HolderConjugate p := (inferInstance : p.HolderConjugate _).symm
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have ha := hab.memLp_left
   -- The coefficient functional on all of `Lᵖ(μ; X)`, through the canonical representative.
-  have hG₀ : MemLp (fun ω ↦ ∑ j, conj (b j ω) • f j) p.conjExponent μ :=
-    memLp_finsetSum (ε' := StrongDual 𝕜 X) Finset.univ fun j _ ↦
-      (hab.memLp_right j).star.smul (memLp_top_const (f j))
+  have hG₀ := hab.memLp_sum_conj_smul f
   set ψ : StrongDual 𝕜 (Lp X p μ) := bochnerDualMap 𝕜 X μ p p.conjExponent (hG₀.toLp _)
     with hψ_def
   have hψ (x : ι → X) : ψ (synthesisLp ha x) = ∑ i, f i (x i) := by
-    rw [hψ_def, synthesisLp_apply,
-      bochnerDualMap_apply_of_ae_eq hG₀.coeFn_toLp (memLp_sum_smul ha x).coeFn_toLp,
+    rw [hψ_def, bochnerDualMap_apply_of_ae_eq hG₀.coeFn_toLp (coeFn_synthesisLp ha x),
       ← sum_integral_smul_apply ha hG₀ x]
     simp [hab.integral_smul_sum_conj_smul]
   -- Its restriction to the coefficient sums has norm at most `D`; extend it by Hahn–Banach.
@@ -207,8 +213,11 @@ private theorem BiorthogonalAt.exists_extension {b : ι → Ω → 𝕜} (hab : 
   refine ⟨Φ, ?_, fun i x ↦ ?_⟩
   · rw [← ofReal_norm, hΦ, ← ENNReal.ofReal_toReal hD]
     exact ENNReal.ofReal_le_ofReal hφ
-  have hS : synthesisLp ha (Pi.single i x) = ((ha i).smul (memLp_top_const x)).toLp _ :=
-    MemLp.toLp_congr (memLp_sum_smul ha _) _ (ae_of_all _ fun ω ↦ by simp [Pi.single_apply])
+  have hS : synthesisLp ha (Pi.single i x) = ((ha i).smul (memLp_top_const x)).toLp _ := by
+    refine Lp.ext ?_
+    filter_upwards [coeFn_synthesisLp ha (Pi.single i x),
+      ((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp] with ω h₁ h₂
+    simp [h₁, h₂, Pi.single_apply]
   rw [← hS, hΦV ⟨_, LinearMap.mem_range_self _ _⟩, ContinuousLinearMap.comp_apply,
     Submodule.subtypeL_apply, hψ, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
   simp
@@ -216,7 +225,7 @@ private theorem BiorthogonalAt.exists_extension {b : ι → Ω → 𝕜} (hab : 
 variable [IsFiniteMeasure μ]
 
 omit [Fintype ι] in
-/-- **An approximate density.** For every `δ > 0`, a functional `Φ` on `Lᵖ(μ; X)` has a simple
+/-- **An approximate density.** For every `δ > 0`, a functional `Φ` on `Lᵖ(μ; X)` has a
 density `G` with `‖G‖_{p'} ≤ ‖Φ‖` whose pairings with `a i • x` are within `2 ‖Φ‖ δ ‖x‖` of
 `Φ (a i • x)`. -/
 private theorem exists_approximate_density [Finite ι] (ha : ∀ i, MemLp (a i) p μ)
@@ -226,7 +235,6 @@ private theorem exists_approximate_density [Finite ι] (ha : ∀ i, MemLp (a i) 
         ‖Φ (((ha i).smul (memLp_top_const x)).toLp _) - (∫ ω, a i ω • G ω ∂μ) x‖ₑ ≤
           2 * ‖Φ‖ₑ * δ * ‖x‖ₑ := by
   have := Fintype.ofFinite ι
-  have : p.conjExponent.HolderConjugate p := (inferInstance : p.HolderConjugate _).symm
   -- Approximate the coordinates by a simple function within `δ`.
   obtain ⟨s, hs⟩ := (memLp_pi_iff.2 ha).exists_simpleFunc_eLpNorm_sub_lt_of_properSpace hδ
   have hsm (i : ι) : MemLp (fun ω ↦ s ω i) p μ :=
@@ -253,10 +261,10 @@ private theorem exists_approximate_density [Finite ι] (ha : ∀ i, MemLp (a i) 
     hrep (fun k ↦ (k : ι → 𝕜) i • x) _ hsx.coeFn_toLp
   have h2 : (∫ ω, a i ω • G ω ∂μ) x =
       Φ (hsx.toLp _) + ∫ ω, G ω ((a i - fun ω ↦ s ω i) ω • x) ∂μ := by
-    rw [ContinuousLinearMap.integral_apply (integrable_smul (ha i) hG), h2a,
+    rw [ContinuousLinearMap.integral_apply ((ha i).integrable_smul hG), h2a,
       ← integral_add (hG.integrable_apply hsx) (hG.integrable_apply hd)]
     refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-    simp
+    simp only [smul_apply, smul_eq_mul, map_smul, Pi.sub_apply]
     ring
   have hdn : eLpNorm (fun ω ↦ (a i - fun ω ↦ s ω i) ω • x) p μ ≤ δ * ‖x‖ₑ := by
     rw [eLpNorm_smul_const]
@@ -280,7 +288,6 @@ private theorem BiorthogonalAt.exists_representative_le {b : ι → Ω → 𝕜}
       (∀ i, ∫ ω, a i ω • F ω ∂μ = f i) ∧
       eLpNorm F p.conjExponent μ ≤ jointDualNorm a p μ f +
         δ * (2 * jointDualNorm a p μ f * ∑ j, eLpNorm (b j) p.conjExponent μ) := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   obtain ⟨Φ, hΦD, hΦa⟩ := hab.exists_extension f hD
   obtain ⟨G, hG, hGn, hGa⟩ := exists_approximate_density hab.memLp_left Φ hδ
   -- Correct the moments of `G` with the biorthogonal tests.
@@ -288,13 +295,11 @@ private theorem BiorthogonalAt.exists_representative_le {b : ι → Ω → 𝕜}
   have he (i : ι) : ‖e i‖ₑ ≤ 2 * ‖Φ‖ₑ * δ :=
     ContinuousLinearMap.opENorm_le_bound _ fun x ↦ by
       simpa [he_def, ← hΦa i x] using hGa i x
-  have hcorr : MemLp (fun ω ↦ ∑ j, conj (b j ω) • e j) p.conjExponent μ :=
-    memLp_finsetSum (ε' := StrongDual 𝕜 X) Finset.univ fun j _ ↦
-      (hab.memLp_right j).star.smul (memLp_top_const (e j))
+  have hcorr := hab.memLp_sum_conj_smul e
   refine ⟨G + fun ω ↦ ∑ j, conj (b j ω) • e j, hG.add hcorr, fun i ↦ ?_, ?_⟩
   · simp_rw [Pi.add_apply, smul_add]
-    rw [integral_add (integrable_smul (hab.memLp_left i) hG)
-      (integrable_smul (hab.memLp_left i) hcorr), hab.integral_smul_sum_conj_smul e i, he_def,
+    rw [integral_add ((hab.memLp_left i).integrable_smul hG)
+      ((hab.memLp_left i).integrable_smul hcorr), hab.integral_smul_sum_conj_smul e i, he_def,
       add_sub_cancel]
   have hsum : (fun ω ↦ ∑ j, conj (b j ω) • e j) = ∑ j, fun ω ↦ conj (b j ω) • e j := by
     ext ω
