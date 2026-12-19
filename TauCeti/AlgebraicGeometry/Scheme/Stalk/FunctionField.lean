@@ -191,7 +191,7 @@ theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp {Y' : Scheme.{u}} [Irre
       inv p'.functionFieldMap =
       CommRingCat.ofHom ψ ≫ CommRingCat.ofHom (algebraMap V X.functionField) := by
     refine (congrArg (m ≫ ·) (p'.stalkClosedPointTo_comp_of_specMap_eq _ _ hl').symm).trans ?_
-    rw [← Category.assoc, hm]
+    exact (Category.assoc m _ _).symm.trans (congrArg (· ≫ _) hm)
   refine ⟨m z, (stalkToBaseFunctionField_apply _ _ _).trans ?_⟩
   have hval := ConcreteCategory.congr_hom hcomp z
   simp only [ConcreteCategory.comp_apply, CommRingCat.hom_ofHom,
