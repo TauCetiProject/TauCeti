@@ -165,7 +165,7 @@ theorem trace_list_ofFn_prod_mul_trace_list_ofFn_prod {κ R : Type*} [Fintype κ
 /-- The conjugate of the trace of a product of Hermitian matrices is the trace of their product in
 the reverse order. -/
 theorem star_trace_list_ofFn_prod_of_isHermitian {κ R : Type*} [Fintype κ] [DecidableEq κ]
-    [CommSemiring R] [StarRing R] {k : ℕ} {A : Fin k → Matrix κ κ R}
+    [Semiring R] [StarRing R] {k : ℕ} {A : Fin k → Matrix κ κ R}
     (hA : ∀ t, IsHermitian (A t)) :
     star (List.ofFn A).prod.trace = (List.ofFn fun t ↦ A (Fin.rev t)).prod.trace := by
   simp only [← trace_conjTranspose, conjTranspose_list_prod, List.map_ofFn, List.reverse_ofFn,
