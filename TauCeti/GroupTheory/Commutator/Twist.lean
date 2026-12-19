@@ -90,8 +90,7 @@ theorem surjective_iff_of_inv_mul_mem_center_inf_commutator
     Function.Surjective f ↔ Function.Surjective f' :=
   ⟨surjective_of_inv_mul_mem_center_inf_commutator h,
     surjective_of_inv_mul_mem_center_inf_commutator fun g ↦ by
-      rw [show (f' g)⁻¹ * f g = ((f g)⁻¹ * f' g)⁻¹ by rw [mul_inv_rev, inv_inv]]
-      exact inv_mem (h g)⟩
+      simpa only [mul_inv_rev, inv_inv] using inv_mem (h g)⟩
 
 end MonoidHom
 
