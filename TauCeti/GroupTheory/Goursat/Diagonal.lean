@@ -5,90 +5,131 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Basic
-public import Mathlib.Algebra.Group.Subgroup.Ker
-public import Mathlib.GroupTheory.Coset.Defs
-public import Mathlib.GroupTheory.QuotientGroup.Defs
-public import Mathlib.Tactic.Group
+public import Mathlib.GroupTheory.Goursat
+public import Mathlib.GroupTheory.SemidirectProduct
 
 /-!
-# Pairs of group elements whose quotient lies in a normal subgroup
+# Subgroups of a square that contain the diagonal
 
-Let `G` be a group and let `N` be a normal subgroup of `G`.
-The pairs `(a, b)` in `G × G` with `a⁻¹ * b ∈ N` are the pairs with equal
-images in `G ⧸ N`. They form the equalizer `MonoidHom.eqLocus` of the two
-quotient maps `G × G → G ⧸ N`, which is a subgroup of `G × G`.
-This file shows that this subgroup is the product of the diagonal subgroup
-`{(c, c)}` and the subgroup `N × {1}`.
-It also shows that the diagonal meets `N × {1}` only in the identity element.
+Let `G` be a group. A subgroup `H` of `G × G` that contains the diagonal is determined by the
+normal subgroup `N = {a | (a, 1) ∈ H}` of `G`, which is Mathlib's `Subgroup.goursatFst H`: a pair
+`(g, h)` lies in `H` exactly when `g * h⁻¹ ∈ N`. Conversely, every normal subgroup `N` gives the
+subgroup of the pairs with equal images in `G ⧸ N`. These two constructions are inverse
+isomorphisms of ordered sets.
+
+The subgroup for `N` is the semidirect product of `N` and `G`, where `G` acts on `N` by
+conjugation. The isomorphism sends `(g, h)` to `(g * h⁻¹, h)`.
+
+## Main definitions
+
+* `Subgroup.diagonalOrderIsoNormal`: subgroups of `G × G` that contain the diagonal correspond to
+  normal subgroups of `G`.
+* `Subgroup.eqLocusMkMulEquivSemidirectProduct`: the pairs with equal images in `G ⧸ N` form a
+  group isomorphic to `N ⋊ G`.
 
 ## Main results
 
-* `TauCeti.Subgroup.coe_pairSubgroup`: the equalizer is the set of products
-  `(c, c) * (n, 1)` with `n ∈ N`.
-* `TauCeti.Subgroup.diagonal_inter_eq_singleton_one`: the diagonal meets
-  `N × {1}` only in `1`.
+* `Subgroup.mem_iff_mul_inv_mem_goursatFst`: membership in a subgroup that contains the diagonal.
+* `Subgroup.normal_goursatFst_of_diagonal`: the normal subgroup of a subgroup that contains the
+  diagonal.
 -/
 
 public section
 
-namespace TauCeti.Subgroup
+namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- For a normal subgroup `N`, the equalizer of the two quotient maps `G × G → G ⧸ N`
-consists of the pairs `(a, b)` with `a⁻¹ * b ∈ N`. These pairs are exactly the products
-`(c, c) * (n, 1)` with `n ∈ N`.
-The left factor is the diagonal.
-The right factor is `N × {1}`. -/
-theorem coe_pairSubgroup (N : Subgroup G) [N.Normal] :
-    ((((QuotientGroup.mk' N).comp (MonoidHom.fst G G)).eqLocus
-      ((QuotientGroup.mk' N).comp (MonoidHom.snd G G)) : Subgroup (G × G)) : Set (G × G)) =
-      {p | ∃ c : G, ∃ n ∈ N, p = (c, c) * (n, 1)} := by
-  ext ⟨a, b⟩
-  -- The equalizer membership is equality of the images in `G ⧸ N`, which is `QuotientGroup.eq`.
-  have hmem : ((a, b) : G × G) ∈
-      ((QuotientGroup.mk' N).comp (MonoidHom.fst G G)).eqLocus
-        ((QuotientGroup.mk' N).comp (MonoidHom.snd G G)) ↔ a⁻¹ * b ∈ N :=
-    QuotientGroup.eq (s := N)
-  rw [SetLike.mem_coe, hmem]
-  change a⁻¹ * b ∈ N ↔ ∃ c : G, ∃ n ∈ N, ((a, b) : G × G) = (c, c) * (n, 1)
-  constructor
-  · intro h
-    refine ⟨b, b⁻¹ * a, ?_, ?_⟩
-    · have hinv : b⁻¹ * a = (a⁻¹ * b)⁻¹ := by
-        rw [mul_inv_rev, inv_inv]
-      rw [hinv]
-      exact N.inv_mem h
-    · exact Prod.ext (by simp) (by simp)
-  · rintro ⟨c, n, hn, hp⟩
-    have ha : a = c * n := by simpa using congrArg Prod.fst hp
-    have hb : b = c := by simpa using congrArg Prod.snd hp
-    have hcancel : a⁻¹ * b = n⁻¹ := by
-      rw [ha, hb]
-      simp [mul_inv_rev]
-    rw [hcancel]
-    exact N.inv_mem hn
+/-- Let `H` be a subgroup of `G × G` that contains the diagonal. Then `(g, h)` lies in `H` exactly
+when `(g * h⁻¹, 1)` lies in `H`. -/
+theorem mem_iff_mul_inv_mem_goursatFst {H : Subgroup (G × G)} (hH : ∀ g : G, (g, g) ∈ H)
+    {g h : G} : (g, h) ∈ H ↔ g * h⁻¹ ∈ H.goursatFst := by
+  simpa [mem_goursatFst] using H.mul_mem_cancel_right (y := (g * h⁻¹, 1)) (hH h)
 
-/-- The diagonal subgroup `{(c, c)}` meets `N × {1}` only in the identity element. -/
-theorem diagonal_inter_eq_singleton_one (N : Subgroup G) :
-    {p : G × G | ∃ c : G, p = (c, c)} ∩ {p : G × G | p.1 ∈ N ∧ p.2 = 1} = {1} := by
-  ext ⟨a, b⟩
-  constructor
-  · rintro ⟨⟨c, hc⟩, -, hb⟩
-    have h1 : a = c := congrArg Prod.fst hc
-    have h2 : b = c := congrArg Prod.snd hc
-    have hb' : b = 1 := hb
-    have hc1 : c = 1 := h2.symm.trans hb'
-    rw [Set.mem_singleton_iff]
-    exact Prod.ext (h1.trans hc1) hb'
-  · intro h
-    rw [Set.mem_singleton_iff] at h
-    have ha : a = 1 := congrArg Prod.fst h
-    have hb : b = 1 := congrArg Prod.snd h
-    refine Set.mem_inter ⟨1, ?_⟩ ⟨?_, hb⟩
-    · rw [ha, hb]
-    · rw [ha]
-      exact N.one_mem
+/-- If a subgroup `H` of `G × G` contains the diagonal, then `{a | (a, 1) ∈ H}` is a normal
+subgroup of `G`. -/
+theorem normal_goursatFst_of_diagonal {H : Subgroup (G × G)} (hH : ∀ g : G, (g, g) ∈ H) :
+    H.goursatFst.Normal :=
+  normal_goursatFst fun g ↦ ⟨⟨(g, g), hH g⟩, rfl⟩
 
-end TauCeti.Subgroup
+/-- A pair has equal images in `G ⧸ N` exactly when `g * h⁻¹ ∈ N`. -/
+private theorem mem_eqLocus_mk_iff (N : Subgroup G) [N.Normal] {g h : G} :
+    (g, h) ∈ ((QuotientGroup.mk' N).comp (MonoidHom.fst G G)).eqLocus
+      ((QuotientGroup.mk' N).comp (MonoidHom.snd G G)) ↔ g * h⁻¹ ∈ N := by
+  rw [← div_eq_mul_inv]
+  exact QuotientGroup.eq_iff_div_mem
+
+/-- The subgroups of `G × G` that contain the diagonal correspond to the normal subgroups of `G`.
+The subgroup `H` corresponds to `{a | (a, 1) ∈ H}`, and the normal subgroup `N` corresponds to the
+pairs with equal images in `G ⧸ N`. -/
+def diagonalOrderIsoNormal :
+    {H : Subgroup (G × G) // ∀ g : G, (g, g) ∈ H} ≃o {N : Subgroup G // N.Normal} where
+  toFun H := ⟨H.val.goursatFst, normal_goursatFst_of_diagonal H.property⟩
+  invFun N :=
+    have := N.property
+    ⟨((QuotientGroup.mk' N.val).comp (MonoidHom.fst G G)).eqLocus
+      ((QuotientGroup.mk' N.val).comp (MonoidHom.snd G G)), fun _ ↦ rfl⟩
+  left_inv H := by
+    have := normal_goursatFst_of_diagonal H.property
+    refine Subtype.ext (Subgroup.ext fun ⟨g, h⟩ ↦ ?_)
+    rw [mem_iff_mul_inv_mem_goursatFst H.property]
+    exact mem_eqLocus_mk_iff H.val.goursatFst
+  right_inv N := by
+    have := N.property
+    refine Subtype.ext (Subgroup.ext fun a ↦ ?_)
+    rw [mem_goursatFst]
+    simpa using mem_eqLocus_mk_iff N.val (g := a) (h := 1)
+  map_rel_iff' {H K} := by
+    refine ⟨fun hle ⟨g, h⟩ hx ↦ ?_, fun hle a ha ↦ mem_goursatFst.2 (hle (mem_goursatFst.1 ha))⟩
+    exact (mem_iff_mul_inv_mem_goursatFst K.property).2
+      (hle ((mem_iff_mul_inv_mem_goursatFst H.property).1 hx))
+
+/-- The normal subgroup of `H` is `{a | (a, 1) ∈ H}`. -/
+@[simp]
+theorem coe_diagonalOrderIsoNormal_apply (H : {H : Subgroup (G × G) // ∀ g : G, (g, g) ∈ H}) :
+    (diagonalOrderIsoNormal H : Subgroup G) = H.val.goursatFst :=
+  (rfl)
+
+/-- A pair lies in the subgroup of `N` exactly when `g * h⁻¹ ∈ N`. -/
+@[simp]
+theorem mem_diagonalOrderIsoNormal_symm_apply (N : {N : Subgroup G // N.Normal}) {g h : G} :
+    (g, h) ∈ (diagonalOrderIsoNormal.symm N : Subgroup (G × G)) ↔ g * h⁻¹ ∈ N.val :=
+  have := N.property
+  mem_eqLocus_mk_iff N.val
+
+/-- The pairs with equal images in `G ⧸ N` form a group isomorphic to the semidirect product of `N`
+and `G` for the conjugation action. The pair `(g, h)` corresponds to `(g * h⁻¹, h)`. -/
+def eqLocusMkMulEquivSemidirectProduct (N : Subgroup G) [N.Normal] :
+    ((QuotientGroup.mk' N).comp (MonoidHom.fst G G)).eqLocus
+      ((QuotientGroup.mk' N).comp (MonoidHom.snd G G)) ≃* N ⋊[MulAut.conjNormal] G where
+  toFun p := ⟨⟨p.val.1 * p.val.2⁻¹, (mem_eqLocus_mk_iff N).1 p.property⟩, p.val.2⟩
+  invFun x := ⟨(x.left * x.right, x.right), (mem_eqLocus_mk_iff N).2 (by simp)⟩
+  left_inv p := by simp
+  right_inv x := by simp
+  map_mul' p q := by
+    ext <;> simp [mul_assoc]
+
+/-- The component in `N` of the image of `(g, h)` is `g * h⁻¹`. -/
+@[simp]
+theorem coe_eqLocusMkMulEquivSemidirectProduct_apply_left (N : Subgroup G) [N.Normal]
+    (p : ((QuotientGroup.mk' N).comp (MonoidHom.fst G G)).eqLocus
+      ((QuotientGroup.mk' N).comp (MonoidHom.snd G G))) :
+    ((eqLocusMkMulEquivSemidirectProduct N p).left : G) = p.val.1 * p.val.2⁻¹ :=
+  (rfl)
+
+/-- The component in `G` of the image of `(g, h)` is `h`. -/
+@[simp]
+theorem eqLocusMkMulEquivSemidirectProduct_apply_right (N : Subgroup G) [N.Normal]
+    (p : ((QuotientGroup.mk' N).comp (MonoidHom.fst G G)).eqLocus
+      ((QuotientGroup.mk' N).comp (MonoidHom.snd G G))) :
+    (eqLocusMkMulEquivSemidirectProduct N p).right = p.val.2 :=
+  (rfl)
+
+/-- The inverse isomorphism sends `(a, h)` to the pair `(a * h, h)`. -/
+@[simp]
+theorem coe_eqLocusMkMulEquivSemidirectProduct_symm_apply (N : Subgroup G) [N.Normal]
+    (x : N ⋊[MulAut.conjNormal] G) :
+    ((eqLocusMkMulEquivSemidirectProduct N).symm x : G × G) = (x.left * x.right, x.right) :=
+  (rfl)
+
+end Subgroup
