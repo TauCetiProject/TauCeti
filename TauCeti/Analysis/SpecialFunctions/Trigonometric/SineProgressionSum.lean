@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 
 /-!
-# Sums of sines over odd-step arithmetic progressions
+# Sums of sines over arithmetic progressions of step two
 
 This file records the product form of the sum of `sin ((d + 2 j + 1) x)` over `j < n`:
 `sin x * ∑ j < n, sin ((d + 2 j + 1) x) = sin (n x) * sin ((n + d) x)`.
