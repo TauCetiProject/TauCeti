@@ -190,9 +190,8 @@ private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K
     Fin.sum_univ_two, setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero,
     setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero, h0, h1]
   simp_rw [htr, ContinuousLinearMap.coe_coe]
-  rw [intervalIntegral.integral_const_mul, hftc, inner_neg_right, real_inner_smul_right,
-    real_inner_smul_right, real_inner_comm v, real_inner_comm v, smul_eq_mul]
-  simp only [Fin.reduceRev]
+  rw [intervalIntegral.integral_const_mul, hftc]
+  simp [real_inner_smul_right, real_inner_comm v]
   field_simp
   ring
 

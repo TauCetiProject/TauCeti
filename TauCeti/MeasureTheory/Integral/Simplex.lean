@@ -70,7 +70,7 @@ theorem setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero
     (K : Simplex ℝ P 1) (i : Fin 2) (g : P → E) :
     ∫ x in (K.faceOpposite i).closedInterior, g x ∂μHE[0] = g (K.points i.rev) := by
   rw [closedInterior_eq_singleton, faceOpposite_point_eq_point_rev,
-    Measure.euclideanHausdorffMeasure_zero, hausdorffMeasure_zero_eq_count, integral_singleton,
-    measureReal_def, Measure.count_singleton, ENNReal.toReal_one, one_smul]
+    Measure.euclideanHausdorffMeasure_zero, hausdorffMeasure_zero_eq_count]
+  simp
 
 end Affine.Simplex
