@@ -115,6 +115,15 @@ theorem coe_sphereBallBoundaryInclusion_snd (q : sphere (0 : E) 1 × sphere (0 :
     ((sphereBallBoundaryInclusion q).2 : F) = q.2 :=
   (rfl)
 
+/-- A tube point of unit disc norm is the inclusion of its full boundary point. -/
+theorem sphereBallBoundaryInclusion_mk_of_norm_eq_one
+    (p : sphere (0 : E) 1 × closedBall (0 : F) 1) (hp : ‖(p.2 : F)‖ = 1) :
+    sphereBallBoundaryInclusion (p.1, ⟨(p.2 : F), mem_sphere_zero_iff_norm.mpr hp⟩) = p := by
+  let q : sphere (0 : E) 1 × sphere (0 : F) 1 :=
+    (p.1, ⟨(p.2 : F), mem_sphere_zero_iff_norm.mpr hp⟩)
+  exact Prod.ext (sphereBallBoundaryInclusion_fst q)
+    (Subtype.ext (coe_sphereBallBoundaryInclusion_snd q))
+
 /-- The inclusion of `Sᵏ × S^(q-1)` as the boundary `∂D^(k+1) × S^(q-1)` of
 `D^(k+1) × S^(q-1)`, the points whose disc coordinate has norm `1`. -/
 def ballSphereBoundaryInclusion (q : sphere (0 : E) 1 × sphere (0 : F) 1) :
@@ -239,6 +248,39 @@ namespace SphereSurgery
 attribute [simp] exteriorEmbedding_sphereExteriorBoundaryInclusion
 
 variable {hφ : Function.Injective φ} {Y : Type*} [TopologicalSpace Y]
+
+/-- Transport a surgery along equality of its entire framed-sphere map. The result space
+and both piece maps are retained; the exterior domain is reindexed by the same equality. -/
+def congrFraming {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M}
+    {hψ : Function.Injective ψ} (S : SphereSurgery hφ Y) (e : φ = ψ) :
+    SphereSurgery hψ Y := by
+  cases e
+  exact S
+
+/-- Framing transport preserves the value at every exterior point. -/
+@[simp]
+theorem congrFraming_exteriorEmbedding
+    {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M} {hψ : Function.Injective ψ}
+    (S : SphereSurgery hφ Y) (e : φ = ψ) (x : sphereExterior ψ) :
+    (S.congrFraming (hψ := hψ) e).exteriorEmbedding x =
+      S.exteriorEmbedding ⟨x, by cases e; exact x.property⟩ := by
+  cases e
+  rfl
+
+/-- Framing transport preserves the value at every replacement point. -/
+@[simp]
+theorem congrFraming_ballSphereEmbedding
+    {ψ : sphere (0 : E) 1 × closedBall (0 : F) 1 → M} {hψ : Function.Injective ψ}
+    (S : SphereSurgery hφ Y) (e : φ = ψ)
+    (p : closedBall (0 : E) 1 × sphere (0 : F) 1) :
+    (S.congrFraming (hψ := hψ) e).ballSphereEmbedding p = S.ballSphereEmbedding p := by
+  cases e
+  rfl
+
+/-- Transport along reflexive framing equality leaves the whole surgery record unchanged. -/
+@[simp]
+theorem congrFraming_refl (S : SphereSurgery hφ Y) :
+    S.congrFraming (hψ := hφ) rfl = S := (rfl)
 
 /-- **The two pieces of a surgery meet in the boundary** of `D^(k+1) × S^(q-1)`, which is the
 image of the boundary of the exterior. -/
