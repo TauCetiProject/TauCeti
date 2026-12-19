@@ -178,7 +178,7 @@ theorem rationalFunctionsSectionsEquiv_map {U V : X.Opens} (i : U ⟶ V)
 private def functionFieldSectionsIso (U : X.Opens) [Nonempty U] :
     Γ(Spec X.functionField, (fromSpecFunctionField X) ⁻¹ᵁ U) ≅ X.functionField :=
   ((Spec X.functionField).presheaf.mapIso
-    (eqToIso (fromSpecFunctionField_preimage U)).op).symm ≪≫ Scheme.ΓSpecIso X.functionField
+    (eqToIso (fromSpecFunctionField_preimage X U)).op).symm ≪≫ Scheme.ΓSpecIso X.functionField
 
 /-- The sections of the ring sheaf `𝒦_X` over a nonempty open subset are the function field,
 as commutative rings. -/
@@ -193,7 +193,7 @@ private theorem app_comp_functionFieldSectionsIso (U : X.Opens) [Nonempty U] :
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Category.assoc]
   rw [← Functor.map_comp_assoc,
     Subsingleton.elim ((homOfLE le_top).op ≫
-      (eqToIso (fromSpecFunctionField_preimage U)).op.inv) (𝟙 _)]
+      (eqToIso (fromSpecFunctionField_preimage X U)).op.inv) (𝟙 _)]
   simp
 
 private theorem map_comp_functionFieldSectionsIso {U V : X.Opens} [Nonempty U] [Nonempty V]
@@ -205,8 +205,8 @@ private theorem map_comp_functionFieldSectionsIso {U V : X.Opens} [Nonempty U] [
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv]
   rw [← Functor.map_comp_assoc,
     Subsingleton.elim (((Opens.map (fromSpecFunctionField X).base).map i).op ≫
-      (eqToIso (fromSpecFunctionField_preimage U)).op.inv)
-      (eqToIso (fromSpecFunctionField_preimage V)).op.inv]
+      (eqToIso (fromSpecFunctionField_preimage X U)).op.inv)
+      (eqToIso (fromSpecFunctionField_preimage X V)).op.inv]
 
 /-- The ring equivalences identifying sections of `𝒦_X` with the function field commute with
 restriction maps. -/
