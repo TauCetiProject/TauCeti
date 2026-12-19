@@ -362,17 +362,6 @@ theorem tendsto_indicatorCLM {ι : Type*} {s : ι → Set I} {l : Filter ι}
   · have hsmall : ‖f i‖ < ε / 2 := not_not.1 fun hbad ↦ hi (hk i hbad)
     simpa [coe_indicatorCLM, hi] using hsmall.le
 
-variable (R) in
-/-- Coordinate projections tend to zero if every coordinate is eventually discarded. -/
-theorem tendsto_indicatorCLM_zero {ι : Type*} {s : ι → Set I} {l : Filter ι}
-    (hs : ∀ i, ∀ᶠ k in l, i ∉ s k) (f : C₀(I, β)) :
-    Tendsto (fun k ↦ indicatorCLM R (s k) f) l (𝓝 0) := by
-  have h := tendsto_indicatorCLM R (s := fun k ↦ (s k)ᶜ) (l := l) hs f
-  have heq (k : ι) : f - indicatorCLM R (s k)ᶜ f = indicatorCLM R (s k) f := by
-    ext i
-    by_cases hi : i ∈ s k <;> simp [hi]
-  simpa only [heq, sub_self] using (tendsto_const_nhds (x := f)).sub h
-
 /-- The coordinate projections have norm at most one. -/
 theorem norm_indicatorCLM_apply_le (S : Set I) (f : C₀(I, β)) : ‖indicatorCLM R S f‖ ≤ ‖f‖ :=
   norm_mkOfDiscrete_indicator_le S f
@@ -392,6 +381,17 @@ theorem indicatorCLM_add_indicatorCLM_compl (S : Set I) :
       ContinuousLinearMap.id R _ := by
   ext f i
   by_cases hi : i ∈ S <;> simp [hi]
+
+variable (R) in
+/-- Coordinate projections tend to zero if every coordinate is eventually discarded. -/
+theorem tendsto_indicatorCLM_zero {ι : Type*} {s : ι → Set I} {l : Filter ι}
+    (hs : ∀ i, ∀ᶠ k in l, i ∉ s k) (f : C₀(I, β)) :
+    Tendsto (fun k ↦ indicatorCLM R (s k) f) l (𝓝 0) := by
+  have h := tendsto_indicatorCLM R (s := fun k ↦ (s k)ᶜ) (l := l) hs f
+  have heq (k : ι) : f - indicatorCLM R (s k)ᶜ f = indicatorCLM R (s k) f :=
+    (eq_sub_of_add_eq (DFunLike.congr_fun
+      (indicatorCLM_add_indicatorCLM_compl (R := R) (s k)) f)).symm
+  simpa only [heq, sub_self] using (tendsto_const_nhds (x := f)).sub h
 
 /-- A coordinate projection fixes any family vanishing outside its index set. -/
 theorem indicatorCLM_eq_self {S : Set I} {f : C₀(I, β)} (hf : ∀ i ∉ S, f i = 0) :
