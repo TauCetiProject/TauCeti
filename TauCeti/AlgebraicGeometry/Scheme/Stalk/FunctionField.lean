@@ -100,20 +100,6 @@ theorem stalkToBaseFunctionField_mem_stalkSubringOver [IrreducibleSpace Y] (p : 
     p.stalkToBaseFunctionField y a ∈ p.stalkSubringOver y :=
   p.mem_stalkSubringOver_iff.mpr ⟨a, rfl⟩
 
-/-- The image of any local ring of a birational model has fraction field `K(X)`. -/
-theorem exists_eq_div_stalkSubringOver [IsIntegral Y] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] (y : Y) (x : X.functionField) :
-    ∃ a ∈ p.stalkSubringOver y, ∃ b ∈ p.stalkSubringOver y, b ≠ 0 ∧ x = a / b := by
-  obtain ⟨a, b, hb, hab⟩ :=
-    IsFractionRing.div_surjective (A := Y.presheaf.stalk y) (p.functionFieldEquiv x)
-  refine ⟨_, p.stalkToBaseFunctionField_mem_stalkSubringOver y a,
-    _, p.stalkToBaseFunctionField_mem_stalkSubringOver y b, ?_, ?_⟩
-  · exact (map_ne_zero_iff _ (p.stalkToBaseFunctionField_injective y)).mpr
-      (nonZeroDivisors.ne_zero hb)
-  · rw [stalkToBaseFunctionField_apply, stalkToBaseFunctionField_apply,
-      ← p.functionFieldEquiv_symm_apply, ← p.functionFieldEquiv_symm_apply,
-      ← map_div₀, ← hab, RingEquiv.symm_apply_apply]
-
 /-- Compatibility of `stalkSubringOver` with composition along `q : Z ⟶ Y` sending `z ↦ y`. -/
 theorem stalkSubringOver_le_comp [IrreducibleSpace Y] [IrreducibleSpace Z] (p : Y ⟶ X)
     [IsDominant p] [IsIso p.functionFieldMap] (q : Z ⟶ Y) [IsDominant q] [IsIso q.functionFieldMap]
@@ -218,6 +204,20 @@ section FiniteType
 
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
   (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap]
+
+/-- The image of any local ring of a birational model has fraction field `K(X)`. -/
+theorem exists_eq_div_stalkSubringOver (p : Y ⟶ X) [IsDominant p]
+    [IsIso p.functionFieldMap] (y : Y) (x : X.functionField) :
+    ∃ a ∈ p.stalkSubringOver y, ∃ b ∈ p.stalkSubringOver y, b ≠ 0 ∧ x = a / b := by
+  obtain ⟨a, b, hb, hab⟩ :=
+    IsFractionRing.div_surjective (A := Y.presheaf.stalk y) (p.functionFieldEquiv x)
+  refine ⟨_, p.stalkToBaseFunctionField_mem_stalkSubringOver y a,
+    _, p.stalkToBaseFunctionField_mem_stalkSubringOver y b, ?_, ?_⟩
+  · exact (map_ne_zero_iff _ (p.stalkToBaseFunctionField_injective y)).mpr
+      (nonZeroDivisors.ne_zero hb)
+  · rw [stalkToBaseFunctionField_apply, stalkToBaseFunctionField_apply,
+      ← p.functionFieldEquiv_symm_apply, ← p.functionFieldEquiv_symm_apply,
+      ← map_div₀, ← hab, RingEquiv.symm_apply_apply]
 
 /-- Transport sections on a nonempty open to the base function field. -/
 noncomputable def sectionToBaseFunctionField (W : Y.Opens) [Nonempty W] :
