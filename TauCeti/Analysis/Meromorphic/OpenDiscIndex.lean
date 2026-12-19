@@ -97,7 +97,7 @@ theorem divisor_eval (f : RatFunc 𝕜) (s : Set 𝕜) :
   · simp [hf]
   simp_rw [eval_id_eq_div, div_eq_mul_inv]
   have ha (p : 𝕜[X]) : AnalyticOnNhd 𝕜 (fun z ↦ p.eval z) s :=
-    analyticOnNhd_id.aeval_polynomial p
+    (AnalyticOnNhd.eval_polynomial p).mono (Set.subset_univ s)
   have hfin {p : 𝕜[X]} (hp : p ≠ 0) (z : 𝕜) (hz : z ∈ s) :
       meromorphicOrderAt (fun t ↦ p.eval t) z ≠ ⊤ := by
     rw [(ha p z hz).meromorphicOrderAt_eq, analyticOrderAt_eval hp]
