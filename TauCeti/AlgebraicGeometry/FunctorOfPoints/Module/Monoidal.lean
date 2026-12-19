@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Basic
 public import TauCeti.CategoryTheory.Monoidal.EqToHom
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Tensor products of modules over a functor
