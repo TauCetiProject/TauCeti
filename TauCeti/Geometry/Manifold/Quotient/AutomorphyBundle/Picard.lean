@@ -114,7 +114,7 @@ noncomputable def automorphyFiniteRankCoreDiffeomorph
       fun b ⟨x, v⟩ ↦ by
         rw [hp.automorphyFiniteRankCoreHomeomorph_apply J hJ ⟨x, v⟩]
         simpa only [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
-          (hp.automorphyFiniteRankCore J hJ).indexAt_eq, ContinuousLinearMap.id_apply] using
+          (hp.automorphyFiniteRankCore J hJ).indexAt_eq] using!
           (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v).symm
   contMDiff_invFun :=
     (hp.automorphyFiniteRankCore J hJ).contMDiff_of_trivializationAt_snd
@@ -278,10 +278,12 @@ noncomputable def automorphyContMDiffHomEquiv {r s : ℕ}
   left_inv a := ContMDiffFiniteRankBundleCore.hom_ext
     ((hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous)
       K (fun g ↦ (hK g).continuous)).left_inv a.toHom)
-  right_inv H := Subtype.ext <| congrArg Subtype.val
-    ((hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous)
-      K (fun g ↦ (hK g).continuous)).apply_symm_apply
-      ⟨H.val, H.property.1.continuous, H.property.2⟩)
+  right_inv H := Subtype.ext <| by
+    have h := congrArg Subtype.val
+      ((hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous)
+        K (fun g ↦ (hK g).continuous)).apply_symm_apply
+        ⟨H.val, H.property.1.continuous, H.property.2⟩)
+    exact h
 
 /-- The smooth and continuous morphism correspondences give the same upstairs operator. -/
 @[simp] theorem automorphyContMDiffHomEquiv_apply_coe {r s : ℕ}
