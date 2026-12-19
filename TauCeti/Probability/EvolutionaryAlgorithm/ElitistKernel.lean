@@ -94,8 +94,11 @@ theorem oneMax_eq_hammingDist (x : Fin n → Bool) : oneMax x = hammingDist x fu
 /-- OneMax takes its largest value `n` exactly at the all-ones string. -/
 @[simp]
 theorem oneMax_eq_iff_forall_eq_true {x : Fin n → Bool} : oneMax x = n ↔ ∀ i, x i = true := by
-  have h := oneMax_add_card_eq_false x
-  rw [show oneMax x = n ↔ #{i | x i = false} = 0 by omega, card_eq_zero, filter_eq_empty_iff]
+  -- The ones and the zeros add up to `n`, so all bits are ones exactly when there is no zero.
+  have hzero : oneMax x = n ↔ #{i | x i = false} = 0 := by
+    have := oneMax_add_card_eq_false x
+    omega
+  rw [hzero, card_eq_zero, filter_eq_empty_iff]
   simp
 
 /-- `leadingOnes x` is the number of positions `i` such that `x j = true` for every `j ≤ i`: the
@@ -156,10 +159,12 @@ the offspring `x ∆ m` if it is at least as good as `x`, and `x` otherwise. -/
 def elitistStep (f : (Fin n → Bool) → α) (x m : Fin n → Bool) : Fin n → Bool :=
   if f x ≤ f (x ∆ m) then x ∆ m else x
 
+@[simp]
 theorem elitistStep_of_le {f : (Fin n → Bool) → α} {x m : Fin n → Bool}
     (h : f x ≤ f (x ∆ m)) : elitistStep f x m = x ∆ m := by
   simp [elitistStep, h]
 
+@[simp]
 theorem elitistStep_of_not_le {f : (Fin n → Bool) → α} {x m : Fin n → Bool}
     (h : ¬f x ≤ f (x ∆ m)) : elitistStep f x m = x := by
   simp [elitistStep, h]
@@ -195,8 +200,8 @@ theorem elitistKernel_apply_of_notMem (f : (Fin n → Bool) → α) (M : Measure
   congr 1
   ext m
   by_cases h : f x ≤ f (x ∆ m)
-  · simp [elitistStep_of_le h, h]
-  · simp [elitistStep_of_not_le h, h, hx]
+  · simp [h]
+  · simp [h, hx]
 
 /-- With a deterministic mask `m` the elitist chain moves deterministically to
 `elitistStep f x m`. -/
@@ -320,7 +325,8 @@ example : leadingOnes ![false, true, true, true] = 0 := by decide
 `00` to `11` in one step. -/
 example :
     elitistKernel oneMax (bitFlipMask 2 1) (fun _ => false) = Measure.dirac fun _ => true := by
-  rw [bitFlipMask_one, elitistKernel_dirac_apply, elitistStep_of_le (by decide),
-    show ((fun _ => false) ∆ fun _ => true : Fin 2 → Bool) = fun _ => true by decide]
+  -- Flipping every bit of `00` gives `11`.
+  have hflip : ((fun _ => false) ∆ fun _ => true : Fin 2 → Bool) = fun _ => true := by decide
+  rw [bitFlipMask_one, elitistKernel_dirac_apply, elitistStep_of_le (by decide), hflip]
 
 end TauCeti
