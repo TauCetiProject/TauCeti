@@ -42,6 +42,8 @@ neighbourhood inside any given identity neighbourhood.
   `IsCompact.exists_isOpen_superset_add_subset`: an open set containing `A * K` with `K` compact
   contains `V * K` for an open superset `V` of `A`. Outer regularity arguments use it to thicken
   an arbitrary set to an open one.
+* `isCompact_finsetProd`, with its additive form `isCompact_finsetSum`: a finite product of
+  compact sets is compact.
 * `IsClosed.div_right_of_isCompact`, with its additive form `IsClosed.sub_right_of_isCompact`.
 -/
 
@@ -134,6 +136,18 @@ theorem IsCompact.exists_isOpen_superset_mul_subset {G : Type*} [TopologicalSpac
     rintro _ ⟨v, hv, k, hk, rfl⟩
     by_contra hvk
     exact hv ⟨v * k, hvk, k⁻¹, inv_mem_inv.2 hk, mul_inv_cancel_right v k⟩
+
+/-- A finite product of compact sets is compact. -/
+@[to_additive /-- A finite sum of compact sets is compact. -/]
+theorem isCompact_finsetProd {G ι : Type*} [TopologicalSpace G] [CommMonoid G] [ContinuousMul G]
+    (s : Finset ι) {t : ι → Set G} (h : ∀ i ∈ s, IsCompact (t i)) :
+    IsCompact (∏ i ∈ s, t i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.prod_empty, ← Set.singleton_one]; exact isCompact_singleton
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha]
+    exact (h a (s.mem_insert_self a)).mul (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
 
 /-- The quotient `t / s` of a closed set `t` by a compact set `s` is closed. -/
 @[to_additive /-- The difference `t - s` of a closed set `t` and a compact set `s` is closed. -/]
