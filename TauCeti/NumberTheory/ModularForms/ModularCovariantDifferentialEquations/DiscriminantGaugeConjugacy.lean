@@ -237,7 +237,7 @@ def monicSerreOperator (s : ℕ) (b : Fin s → ℍ → ℂ)
   simp only [monicSerreOperator, Pi.add_apply, Finset.sum_apply, Pi.mul_apply]
 
 /-- Integral discriminant gauge multiplication conjugates the full monic expression. -/
-theorem monicSerreOperator_discriminantGauge (m : ℤ) (s : ℕ)
+theorem monicSerreOperator_discriminantGaugeJetLinearEquiv (m : ℤ) (s : ℕ)
     (b : Fin s → ℍ → ℂ) (J : ℕ → ℍ → ℂ) :
     monicSerreOperator s b ((discriminantGaugeJetLinearEquiv m) J) =
       discriminantGauge m * monicSerreOperator s b J := by
@@ -251,11 +251,11 @@ theorem monicSerreOperator_discriminantGauge (m : ℤ) (s : ℕ)
   ring
 
 /-- Vanishing of the full monic equation is preserved by the forward gauge. -/
-theorem monicSerreOperator_eq_zero_iff (m : ℤ) (s : ℕ)
+theorem monicSerreOperator_discriminantGaugeJetLinearEquiv_eq_zero_iff (m : ℤ) (s : ℕ)
     (b : Fin s → ℍ → ℂ) (J : ℕ → ℍ → ℂ) :
     monicSerreOperator s b ((discriminantGaugeJetLinearEquiv m) J) = 0 ↔
       monicSerreOperator s b J = 0 := by
-  rw [monicSerreOperator_discriminantGauge]
+  rw [monicSerreOperator_discriminantGaugeJetLinearEquiv]
   constructor
   · intro h
     ext τ
@@ -355,7 +355,7 @@ def discriminantGaugeSolutionEquiv (k m : ℤ) (s : ℕ)
     · intro n
       exact (discriminantGauge_mdifferentiable m).mul (J.property.1 n)
     · exact ⟨isSerreJet_discriminantGauge_mul m (J.property.1 0) J.property.2.1,
-        (monicSerreOperator_eq_zero_iff m s b J).2 J.property.2.2⟩⟩
+        (monicSerreOperator_discriminantGaugeJetLinearEquiv_eq_zero_iff m s b J).2 J.property.2.2⟩⟩
   invFun J := ⟨discriminantGaugeJetLinearEquiv (-m) J, by
     constructor
     · intro n
@@ -365,7 +365,8 @@ def discriminantGaugeSolutionEquiv (k m : ℤ) (s : ℕ)
         change IsSerreJet k (fun n => discriminantGauge (-m) * (J : ℕ → ℍ → ℂ) n)
         have hjet := isSerreJet_discriminantGauge_mul (-m) (J.property.1 0) J.property.2.1
         simpa [gaugeWeight] using hjet
-      · exact (monicSerreOperator_eq_zero_iff (-m) s b J).2 J.property.2.2⟩
+      · exact (monicSerreOperator_discriminantGaugeJetLinearEquiv_eq_zero_iff
+          (-m) s b J).2 J.property.2.2⟩
   left_inv J := by
     apply Subtype.ext
     exact (discriminantGaugeJetLinearEquiv m).left_inv J
@@ -413,7 +414,7 @@ theorem discriminantGauge_mul_slash (m k : ℤ)
   rw [add_comm, ModularForm.mul_slash_SL2, discriminantGauge_slash]
 
 /-- An integral discriminant gauge preserves the scalar multiplier and shifts the slash weight. -/
-theorem scalar_slash_transport (m k : ℤ)
+theorem discriminantGauge_mul_slash_eq_smul (m k : ℤ)
     (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ) (c : ℂ) (f : ℍ → ℂ)
     (hf : f ∣[k] γ = c • f) :
     (discriminantGauge m * f) ∣[k + gaugeWeight m] γ =
@@ -425,7 +426,7 @@ theorem scalar_slash_transport (m k : ℤ)
 
 /-- If `F i ∣[k] γ = ∑ j, ρ i j • F j`, then
 `Δ^m · F i ∣[k + 12m] γ = ∑ j, ρ i j • (Δ^m · F j)`. -/
-theorem finite_slash_transport {r : ℕ} (m k : ℤ)
+theorem discriminantGauge_mul_slash_eq_sum {r : ℕ} (m k : ℤ)
     (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ)
     (ρ : Matrix (Fin r) (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, F i ∣[k] γ = fun τ => ∑ j, ρ i j * F j τ) (i : Fin r) :
@@ -513,7 +514,7 @@ def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → �
           shiftedSerreCuspGerm k n r v₀ j q := by rfl
 
 /-- Analyticity of the initial germ propagates to every germ forced by the Serre recurrence. -/
-theorem shiftedSerreCuspGerm_analyticAt_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ → ℂ}
+theorem analyticAt_shiftedSerreCuspGerm_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ → ℂ}
     (hv₀ : AnalyticAt ℂ v₀ 0) :
     ∀ j, AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) 0 := by
   intro j
@@ -523,7 +524,7 @@ theorem shiftedSerreCuspGerm_analyticAt_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ �
       rw [funext (shiftedSerreCuspGerm_succ k n r v₀ j)]
       exact (analyticAt_id.mul ih.deriv).add
         ((analyticAt_const.sub
-          (analyticAt_const.mul e2CuspGerm_analyticAt_zero)).mul ih)
+          (analyticAt_const.mul analyticAt_e2CuspGerm_zero)).mul ih)
 
 theorem shiftedSerreCuspGerm_succ_apply_zero
     (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) (j : ℕ) :
@@ -534,23 +535,23 @@ theorem shiftedSerreCuspGerm_succ_apply_zero
 
 /-- Initial analytic cusp data for an actual Serre jet. All later germs are constructed rather
 than supplied by the caller. -/
-def HasActualShiftedInitialSerreCuspGerm (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ)
+def HasShiftedInitialSerreCuspGerm (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ)
     (v₀ : ℂ → ℂ) : Prop :=
   MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧ AnalyticAt ℂ v₀ 0 ∧
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r (J 0) (v₀) q
 
 theorem hasActualShiftedInitialSerreCuspGerm_iff
     (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ) (v₀ : ℂ → ℂ) :
-    HasActualShiftedInitialSerreCuspGerm k n r J v₀ ↔
+    HasShiftedInitialSerreCuspGerm k n r J v₀ ↔
       MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧ AnalyticAt ℂ v₀ 0 ∧
         ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r (J 0) (v₀) q := by rfl
 
 /-- Every cusp germ forced by the actual initial datum is analytic at the cusp. -/
-theorem HasActualShiftedInitialSerreCuspGerm.germs_analyticAt_zero
+theorem HasShiftedInitialSerreCuspGerm.germs_analyticAt_zero
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
-    (hJ : HasActualShiftedInitialSerreCuspGerm k n r J v₀) (j : ℕ) :
+    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) (j : ℕ) :
     AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) 0 :=
-  shiftedSerreCuspGerm_analyticAt_zero hJ.2.2.1 j
+  analyticAt_shiftedSerreCuspGerm_zero hJ.2.2.1 j
 
 /-- One actual Serre step has the cusp germ forced by the analytic recurrence. -/
 private theorem shifted_serre_next_on_slit
@@ -566,7 +567,8 @@ private theorem shifted_serre_next_on_slit
           (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e2CuspGerm q) * v q) := by
   have hq₀ : q ≠ 0 := Complex.slitPlane_ne_zero hq
   have hmd := hserre.mdifferentiable hJ₀ j
-  have hraw := TauCeti.UpperHalfPlane.euler_cuspFunction_one hmd hq hq₁
+  have hraw := TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_one_eq_normalizedDerivOfComplex
+    hmd hq hq₁
   have hderiv := deriv_cuspFunction_eq_prefactor_mul hq hq₁ hnear
   rw [hderiv] at hraw
   have hpderiv : deriv (fun z ↦ cuspPrefactor n r z * v z) q =
@@ -594,9 +596,9 @@ private theorem shifted_serre_next_on_slit
 
 /-- On the canonical logarithm branch, the actual Serre jet is represented by the recursively
 constructed germs. This is derived from the single initial germ. -/
-theorem HasActualShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_slit
+theorem HasShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_slit
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
-    (hJ : HasActualShiftedInitialSerreCuspGerm k n r J v₀) (j : ℕ) :
+    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) (j : ℕ) :
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
       IsCuspRep n r (J j) (shiftedSerreCuspGerm k n r v₀ j) q := by
   induction j with
@@ -627,7 +629,7 @@ theorem HasShiftedCuspGerm.discriminantGauge
     HasShiftedCuspGerm (n + m) r (discriminantGauge m * F)
       (fun q => discriminantCuspUnit q ^ m * v q) := by
   constructor
-  · exact (discriminantCuspUnit_analyticAt_zero.zpow (by simp)).mul hF.1
+  · exact (analyticAt_discriminantCuspUnit_zero.zpow (by simp)).mul hF.1
   · filter_upwards [hF.2] with q hrep
     intro hq hq0
     simp only [Pi.mul_apply]
@@ -639,10 +641,10 @@ theorem HasShiftedCuspGerm.discriminantGauge
 
 /-- The initial-germ interface consumed by the indicial theorem is preserved
 by an integral gauge. -/
-theorem HasActualShiftedInitialSerreCuspGerm.discriminantGauge
+theorem HasShiftedInitialSerreCuspGerm.discriminantGauge
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
-    (hJ : HasActualShiftedInitialSerreCuspGerm k n r J v₀) (m : ℤ) :
-    HasActualShiftedInitialSerreCuspGerm (k + gaugeWeight m) (n + m) r
+    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) (m : ℤ) :
+    HasShiftedInitialSerreCuspGerm (k + gaugeWeight m) (n + m) r
       (fun j => discriminantGauge m * J j)
       (fun q => discriminantCuspUnit q ^ m * v₀ q) := by
   have hrep := (HasShiftedCuspGerm.discriminantGauge
@@ -703,7 +705,7 @@ theorem serreIndicialPolynomial_shift (k m : ℤ) (s : ℕ)
   simp only [serreIndicialPolynomial, serreIndicialFactor_shift]
 
 /-- Cusp-holomorphic lower coefficients evaluated on actual width-one cusp coordinates. -/
-def HasActualCuspCoefficientGerms {s : ℕ} (b : Fin s → ℍ → ℂ)
+def HasCuspCoefficientGerms {s : ℕ} (b : Fin s → ℍ → ℂ)
     (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ) : Prop :=
   (∀ j, AnalyticAt ℂ (β j) 0) ∧ (∀ j, β j 0 = b0 j) ∧
     ∀ j, ∀ᶠ q in 𝓝[≠] (0 : ℂ), ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
@@ -711,20 +713,20 @@ def HasActualCuspCoefficientGerms {s : ℕ} (b : Fin s → ℍ → ℂ)
 
 theorem hasActualCuspCoefficientGerms_iff {s : ℕ} (b : Fin s → ℍ → ℂ)
     (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ) :
-    HasActualCuspCoefficientGerms b b0 β ↔
+    HasCuspCoefficientGerms b b0 β ↔
       (∀ j, AnalyticAt ℂ (β j) 0) ∧ (∀ j, β j 0 = b0 j) ∧
         ∀ j, ∀ᶠ q in 𝓝[≠] (0 : ℂ), ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
           b j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
             1 zero_lt_one q hq hq0) = β j q := by rfl
 
 /-- Disc-wide coefficient representatives specialize to the local coefficient-germ interface. -/
-theorem HasActualCuspCoefficientGerms.of_disc {s : ℕ} {b : Fin s → ℍ → ℂ}
+theorem HasCuspCoefficientGerms.of_disc {s : ℕ} {b : Fin s → ℍ → ℂ}
     {b0 : Fin s → ℂ} {β : Fin s → ℂ → ℂ}
     (hβ : ∀ j, AnalyticAt ℂ (β j) 0) (hβ0 : ∀ j, β j 0 = b0 j)
     (hrep : ∀ j q (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
       b j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
         1 zero_lt_one q hq hq0) = β j q) :
-    HasActualCuspCoefficientGerms b b0 β :=
+    HasCuspCoefficientGerms b b0 β :=
   ⟨hβ, hβ0, fun j => Filter.Eventually.of_forall (hrep j)⟩
 
 /-- The actual monic equation becomes the corresponding punctured analytic cusp equation. -/
@@ -768,8 +770,8 @@ private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
 private theorem actual_cusp_monic_eventually_zero_on_pos
     {k n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
     {β : Fin s → ℂ → ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
-    (hJ : HasActualShiftedInitialSerreCuspGerm k n r J v₀)
-    (hb : HasActualCuspCoefficientGerms b b₀ β)
+    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀)
+    (hb : HasCuspCoefficientGerms b b₀ β)
     (heq : monicSerreOperator s b J = 0) :
     (fun x : ℝ => shiftedSerreCuspGerm k n r v₀ s x +
       ∑ j : Fin s, β j x * shiftedSerreCuspGerm k n r v₀ j.val x) =ᶠ[
@@ -803,8 +805,8 @@ private theorem actual_cusp_monic_eventually_zero_on_pos
 private theorem actual_cusp_monic_eq_zero_at_cusp
     {k n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
     {β : Fin s → ℂ → ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
-    (hJ : HasActualShiftedInitialSerreCuspGerm k n r J v₀)
-    (hb : HasActualCuspCoefficientGerms b b₀ β)
+    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀)
+    (hb : HasCuspCoefficientGerms b b₀ β)
     (heq : monicSerreOperator s b J = 0) :
     shiftedSerreCuspGerm k n r v₀ s 0 +
       ∑ j : Fin s, β j 0 * shiftedSerreCuspGerm k n r v₀ j.val 0 = 0 := by
@@ -826,12 +828,12 @@ private theorem actual_cusp_monic_eq_zero_at_cusp
 
 /-- An actual Serre solution with one shifted convergent initial germ satisfies its indicial test;
 the later germs are generated by the Serre recurrence. -/
-theorem indicial_eq_zero_of_actual_cusp_solution (k n : ℤ) (r : ℂ) (s : ℕ)
+theorem serreIndicialPolynomial_eq_zero_of_monicSerreOperator_eq_zero (k n : ℤ) (r : ℂ) (s : ℕ)
     (b : Fin s → ℍ → ℂ) (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ)
     (J : ℕ → ℍ → ℂ) (v₀ : ℂ → ℂ)
-    (hJ : HasActualShiftedInitialSerreCuspGerm k n r J v₀)
+    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀)
     (hv₀ : v₀ 0 ≠ 0)
-    (hb : HasActualCuspCoefficientGerms b b0 β)
+    (hb : HasCuspCoefficientGerms b b0 β)
     (heq : monicSerreOperator s b J = 0) :
     serreIndicialPolynomial k s b0 ((n : ℂ) + r) = 0 := by
   have hE0 := actual_cusp_monic_eq_zero_at_cusp hJ hb heq

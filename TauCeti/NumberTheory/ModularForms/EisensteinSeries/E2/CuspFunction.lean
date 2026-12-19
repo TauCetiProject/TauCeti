@@ -29,7 +29,7 @@ namespace TauCeti.EisensteinSeries
 def e2CuspGerm : ℂ → ℂ :=
   _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2
 
-theorem e2CuspGerm_analyticAt_zero : AnalyticAt ℂ e2CuspGerm 0 := by
+theorem analyticAt_e2CuspGerm_zero : AnalyticAt ℂ e2CuspGerm 0 := by
   unfold e2CuspGerm _root_.UpperHalfPlane.cuspFunction
   exact TauCeti.UpperHalfPlane.analyticAt_cuspFunction_zero_of_eventually_mdifferentiableAt
     zero_lt_one _root_.EisensteinSeries.E2_periodic
@@ -39,7 +39,7 @@ theorem e2CuspGerm_analyticAt_zero : AnalyticAt ℂ e2CuspGerm 0 := by
 @[simp] theorem e2CuspGerm_zero : e2CuspGerm 0 = 1 := by
   rw [e2CuspGerm,
     _root_.UpperHalfPlane.cuspFunction_apply_zero zero_lt_one
-      e2CuspGerm_analyticAt_zero _root_.EisensteinSeries.E2_periodic]
+      analyticAt_e2CuspGerm_zero _root_.EisensteinSeries.E2_periodic]
   exact _root_.EisensteinSeries.tendsto_E2_atImInfty.limUnder_eq
 
 /-- The cusp germ evaluates to `E₂` at the canonical width-one logarithmic lift. -/

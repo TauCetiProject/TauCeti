@@ -221,7 +221,7 @@ theorem discriminantCuspUnit_def (q : ℂ) :
     discriminantCuspUnit q = ∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24 := by rfl
 
 /-- The discriminant product unit is holomorphic on the open unit disc. -/
-theorem discriminantCuspUnit_differentiableOn :
+theorem differentiableOn_discriminantCuspUnit :
     DifferentiableOn ℂ discriminantCuspUnit (Metric.ball 0 1) := by
   intro q hq
   exact _root_.ModularForm.differentiableOn_tprod_one_sub_pow_pow 24 q hq
@@ -230,9 +230,9 @@ theorem discriminantCuspUnit_differentiableOn :
   simp [discriminantCuspUnit]
 
 /-- The discriminant cusp unit is analytic at the origin. -/
-theorem discriminantCuspUnit_analyticAt_zero :
+theorem analyticAt_discriminantCuspUnit_zero :
     AnalyticAt ℂ discriminantCuspUnit 0 :=
-  DifferentiableOn.analyticAt discriminantCuspUnit_differentiableOn
+  DifferentiableOn.analyticAt differentiableOn_discriminantCuspUnit
     (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)
 
 /-- The native product formula identifies the discriminant with `q` times its cusp unit. -/

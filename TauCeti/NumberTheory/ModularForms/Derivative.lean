@@ -21,7 +21,8 @@ derivative.
 * `TauCeti.SerreDerivative.serreDerivative_one`: the weight-zero derivative of one vanishes.
 * `TauCeti.SerreDerivative.serreDerivative_inv_zero`: inversion negates the weight of a
   nowhere-vanishing Serre-flat function.
-* `TauCeti.UpperHalfPlane.euler_cuspFunction_one`: the width-one Euler/normalized-derivative
+* `TauCeti.UpperHalfPlane.mul_deriv_cuspFunction_one_eq_normalizedDerivOfComplex`:
+  the width-one Euler/normalized-derivative
   identity.
 -/
 
@@ -60,7 +61,7 @@ end TauCeti.SerreDerivative
 namespace TauCeti.UpperHalfPlane
 
 /-- The Euler derivative in the width-one cusp coordinate is the normalized complex derivative. -/
-theorem euler_cuspFunction_one {F : ℍ → ℂ}
+theorem mul_deriv_cuspFunction_one_eq_normalizedDerivOfComplex {F : ℍ → ℂ}
     (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) {q : ℂ}
     (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1) :
     q * deriv (_root_.UpperHalfPlane.cuspFunction 1 F) q =
