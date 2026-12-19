@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.Transpose
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
 # Semisimple matrix automorphisms
@@ -33,18 +32,6 @@ theorem isSemisimple_toLin_iff {m R : Type*} [Fintype m] [DecidableEq m] [CommRi
   rw [LinearMap.GeneralLinearGroup.isSemisimple_def, Matrix.GeneralLinearGroup.coe_toLin]
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
-
-omit [DecidableEq n] in
-/-- A square matrix acts semisimply if and only if its transpose does. -/
-theorem _root_.Matrix.isSemisimple_mulVecLin_transpose (M : Matrix n n K) :
-    Module.End.IsSemisimple Mᵀ.mulVecLin ↔ Module.End.IsSemisimple M.mulVecLin := by
-  classical
-  have h (A : Matrix n n K) (ha : Module.End.IsSemisimple A.mulVecLin) :
-      Module.End.IsSemisimple Aᵀ.mulVecLin := by
-    have hsq := ha.minpoly_squarefree
-    rw [Matrix.minpoly_mulVecLin, ← Matrix.minpoly_transpose, ← Matrix.minpoly_mulVecLin] at hsq
-    exact Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsq (minpoly.aeval _ _)
-  exact ⟨fun ht ↦ by simpa only [transpose_transpose] using h _ ht, h M⟩
 
 /-- The inverse transpose of a semisimple invertible matrix is semisimple. -/
 theorem isSemisimple_inverseTranspose {s : GL n K}

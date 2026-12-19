@@ -75,7 +75,7 @@ generalized eigenspaces. -/
 theorem maxGenEigenspace_mul_of_commute {f g : End R M} (h : Commute f g)
     (hg : g.maxGenEigenspace 1 = ⊤) (μ : R) :
     (f * g).maxGenEigenspace μ = f.maxGenEigenspace μ := by
-  change g.genEigenspace 1 ⊤ = ⊤ at hg
+  rw [maxGenEigenspace] at hg
   refine le_antisymm ?_ (by
     simpa [hg, maxGenEigenspace] using genEigenspace_inf_le_mul f g μ 1 ⊤ ⊤ h)
   -- Recover f by adding the locally nilpotent correction f * (1 - g).

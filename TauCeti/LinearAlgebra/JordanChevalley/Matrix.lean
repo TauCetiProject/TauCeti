@@ -179,6 +179,7 @@ theorem unipotentPart_conj (P C : GL n K) :
 
 /-- An invertible matrix and its semisimple factor have the same maximal generalized
 eigenspaces. -/
+@[simp]
 theorem maxGenEigenspace_semisimplePart (C : GL n K) (μ : K) :
     Module.End.maxGenEigenspace (semisimplePart C : Matrix n n K).mulVecLin μ =
       Module.End.maxGenEigenspace (C : Matrix n n K).mulVecLin μ := by

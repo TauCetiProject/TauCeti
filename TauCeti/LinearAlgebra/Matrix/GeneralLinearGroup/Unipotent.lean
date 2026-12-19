@@ -41,10 +41,8 @@ theorem isUnipotent_toLin_iff
 end LinearMap.GeneralLinearGroup
 
 /-- Inverting a matrix preserves unipotence. -/
-theorem Matrix.GeneralLinearGroup.isNilpotent_inv_sub_one_iff {n R : Type*}
-    [Fintype n] [DecidableEq n] [CommRing R] (g : GL n R) :
+@[simp] theorem Matrix.GeneralLinearGroup.isNilpotent_inv_sub_one_iff {n R : Type*}
+    [Fintype n] [DecidableEq n] [Ring R] (g : GL n R) :
     IsNilpotent (((g⁻¹ : GL n R) : Matrix n n R) - 1) ↔
-      IsNilpotent ((g : Matrix n n R) - 1) := by
-  rw [← LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff, map_inv,
-    LinearMap.GeneralLinearGroup.isUnipotent_inv_iff,
-    LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff]
+      IsNilpotent ((g : Matrix n n R) - 1) :=
+  Units.isNilpotent_inv_sub_one_iff g
