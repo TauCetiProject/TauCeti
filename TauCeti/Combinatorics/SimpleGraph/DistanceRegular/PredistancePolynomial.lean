@@ -268,7 +268,7 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
   have hsum_deg : (∑ i ∈ range m, G.predistancePolynomial k i).natDegree < m := by
     by_cases hm : m = 0
     · omega
-    · exact (natDegree_sum_le_of_forall_le (range m) (G.predistancePolynomial k) (m - 1) fun i hi ↦
+    · exact (natDegree_sum_le_of_forall_le (range m) (G.predistancePolynomial k) fun i hi ↦
         Nat.le_pred_of_lt ((G.natDegree_predistancePolynomial_le k i).trans_lt
           (Finset.mem_range.1 hi))).trans_lt (Nat.sub_lt (Nat.pos_of_ne_zero hm) one_pos)
   have hdiff_deg : (∑ i ∈ range m, G.predistancePolynomial k i - L).natDegree < m :=
