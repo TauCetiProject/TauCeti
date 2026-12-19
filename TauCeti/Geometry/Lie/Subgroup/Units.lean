@@ -496,7 +496,8 @@ private theorem eventually_log_mem_linearLieAlgebra_of_data
   let X := lieLog (I := 𝓘(ℝ, E)) u
   have he : u.val.val = exp (L X) := by
     have h := d.coe_lieExp_smul X 1
-    rw [one_smul, one_smul, d.subtypeVal_apply, show lieExp X = u from hu] at h
+    unfold X at h
+    rw [one_smul, one_smul, d.subtypeVal_apply, hu] at h
     simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LieHom.coe_toLinearMap] using h
   rw [he]

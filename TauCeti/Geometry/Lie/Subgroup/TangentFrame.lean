@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LogProduct
-import TauCeti.Analysis.Normed.Algebra.BCH.Local
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
 
 /-!
 # Exponential coordinates for a tangent frame
@@ -30,50 +29,6 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 open Subgroup
-
-namespace TauCeti
-
-variable {k : ℕ} {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
-  [FiniteDimensional ℝ R]
-
-/-- The exponential in a linear representation. Only values on
-tangent vectors to the group are used. -/
-noncomputable def linearExp (ρ : G →* Rˣ) (v : R) : G :=
-  Function.invFun ρ (TauCeti.expUnit v)
-
-variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R}
-  [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
-
-include hρ in
-theorem linearExp_of_eq {g : G} (he : ρ g = TauCeti.expUnit v) : linearExp ρ v = g := by
-  rw [linearExp, ← he, Function.leftInverse_invFun hρ.injective g]
-
-include hρ in
-private theorem linearExp_mem_and_map (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
-    linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
-  obtain ⟨g, hg, he⟩ := (mem_linearTangent_iff hρ hH).mp hv 1
-  rw [one_smul] at he
-  rw [linearExp_of_eq hρ he]
-  exact ⟨hg, he⟩
-
-include hρ in
-/-- A tangent vector exponentiates to an element of the closed subgroup. -/
-theorem linearExp_mem (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
-    linearExp ρ v ∈ H :=
-  (linearExp_mem_and_map hρ hH hv).1
-
-include hρ in
-/-- The representation sends the lifted exponential to the exponential of the vector. -/
-theorem map_linearExp (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
-    ρ (linearExp ρ v) = TauCeti.expUnit v :=
-  (linearExp_mem_and_map hρ hH hv).2
-
-include hρ in
-@[simp] theorem linearExp_zero : linearExp ρ 0 = 1 :=
-  linearExp_of_eq hρ (by simp)
-
-end TauCeti
-
 open TauCeti
 
 namespace Subgroup
@@ -156,18 +111,6 @@ namespace TauCeti
 
 variable {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
   [FiniteDimensional ℝ R] [TopologicalSpace G] {ρ : G →* Rˣ} (hρ : IsClosedEmbedding ρ)
-
-include hρ in
-/-- Small exponentials in a linear representation lie in any prescribed
-identity neighborhood. -/
-theorem eventually_forall_mem_of_map_eq_expUnit {V : Set G} (hv : V ∈ 𝓝 1) :
-    ∀ᶠ v : R in 𝓝 0, ∀ g : G, ρ g = TauCeti.expUnit v → g ∈ V := by
-  obtain ⟨U, hu, huv⟩ := hρ.isInducing.nhds_eq_comap 1 ▸ hv
-  have ht := (TauCeti.continuous_expUnit (R := R)).tendsto 0
-  rw [map_one] at hu
-  rw [TauCeti.expUnit_zero] at ht
-  filter_upwards [ht hu] with v hh
-  exact fun g hg ↦ huv (show ρ g ∈ U by rwa [hg])
 
 variable {N : Subgroup G} (hN : IsClosed (N : Set G))
   (π : R →ₗ[ℝ] linearTangent ρ N)

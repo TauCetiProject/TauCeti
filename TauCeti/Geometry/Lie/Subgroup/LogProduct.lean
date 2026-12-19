@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
-public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+public import TauCeti.Geometry.Lie.Subgroup.Units
 import TauCeti.Analysis.Normed.Algebra.BCH.Local
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Group.Quotient
@@ -69,6 +68,9 @@ theorem eventually_log_exp_mul_exp_mem_linearLieSubalgebra
   let W := K.linearLieSubalgebra.toSubmodule
   have : IsClosed (W : Set R) := W.isClosed_of_finiteDimensional
   let Q := LinearMap.toContinuousLinearMap W.mkQ
+  have hQ (x : R) : Q x = 0 ↔ x ∈ W := by
+    unfold Q
+    rw [LinearMap.coe_toContinuousLinearMap', Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   let f (t : ℝ) := Q (log (exp ((t • p).1) * exp ((t • p).2)))
   have hf : AnalyticOnNhd ℝ f (Icc 0 1) := by
     intro t ht
@@ -81,13 +83,13 @@ theorem eventually_log_exp_mul_exp_mem_linearLieSubalgebra
     filter_upwards [Subgroup.eventually_logProduct_mem_linearLieAlgebra hK
       ((Subgroup.mem_linearLieSubalgebra_iff hK).mp hx)
       ((Subgroup.mem_linearLieSubalgebra_iff hK).mp hy)] with t ht
-    exact (Submodule.Quotient.mk_eq_zero W).mpr
+    exact (hQ _).mpr
       ((Subgroup.mem_linearLieSubalgebra_iff hK).mpr ht)
   have he : f 1 = 0 := hf.eqOn_zero_of_preconnected_of_eventuallyEq_zero
     isPreconnected_Icc (left_mem_Icc.mpr zero_le_one) hz (right_mem_Icc.mpr zero_le_one)
   unfold f at he
   rw [one_smul] at he
-  exact (Submodule.Quotient.mk_eq_zero W).mp he
+  exact (hQ _).mp he
 
 /-- One radius and one Lipschitz constant control the multiplication
 in exponential coordinates for every closed subgroup of the unit group. -/

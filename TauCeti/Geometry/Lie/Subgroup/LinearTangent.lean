@@ -14,6 +14,8 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 Use the algebra of the representation as the common ambient space.
 For a closed subgroup and a closed embedding, tangent vectors are exactly
 the generators of exponential lines in the image of the subgroup.
+The map `TauCeti.linearExp` lifts the exponential to the group. On tangent
+vectors the lift lies in the subgroup and maps back to the given exponential.
 -/
 
 public section
@@ -74,10 +76,76 @@ theorem eventually_log_mem_linearTangent {G : Type*} [Group G] [TopologicalSpace
   let f (u : H) : H.map ρ := ⟨ρ u.val, u.val, u.property, rfl⟩
   have hc : Continuous f := (hρ.continuous.comp continuous_subtypeVal).subtype_mk _
   have ht := hc.tendsto 1
-  rw [show f 1 = 1 by apply Subtype.ext; simp [f]] at ht
+  have hf : f 1 = 1 := by
+    apply Subtype.ext
+    simp [f]
+  rw [hf] at ht
   have hk : IsClosed (H.map ρ : Set Rˣ) := hρ.isClosedMap _ hH
   filter_upwards [ht.eventually (eventually_log_mem_linearLieAlgebra_of_isClosed hk)] with u hu
   exact mem_linearTangent_iff_mem_linearLieSubalgebra.mpr
     ((Subgroup.mem_linearLieSubalgebra_iff hk).mpr hu)
 
 end Subgroup
+
+open Subgroup
+
+namespace TauCeti
+
+variable {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
+  [FiniteDimensional ℝ R]
+
+/-- The exponential in a linear representation. Only values on
+tangent vectors to the group are used. -/
+noncomputable def linearExp (ρ : G →* Rˣ) (v : R) : G :=
+  Function.invFun ρ (TauCeti.expUnit v)
+
+/-- The lifted exponential uses the chosen inverse of the representation. -/
+theorem linearExp_def (ρ : G →* Rˣ) (v : R) :
+    linearExp ρ v = Function.invFun ρ (TauCeti.expUnit v) := (rfl)
+
+variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R}
+  [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
+
+include hρ in
+theorem linearExp_of_eq {g : G} (he : ρ g = TauCeti.expUnit v) : linearExp ρ v = g := by
+  rw [linearExp_def, ← he, Function.leftInverse_invFun hρ.injective g]
+
+include hρ in
+private theorem linearExp_mem_and_map (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+    linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
+  obtain ⟨g, hg, he⟩ := (mem_linearTangent_iff hρ hH).mp hv 1
+  rw [one_smul] at he
+  rw [linearExp_of_eq hρ he]
+  exact ⟨hg, he⟩
+
+include hρ in
+/-- A tangent vector exponentiates to an element of the closed subgroup. -/
+theorem linearExp_mem (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+    linearExp ρ v ∈ H :=
+  (linearExp_mem_and_map hρ hH hv).1
+
+include hρ in
+/-- The representation sends the lifted exponential to the exponential of the vector. -/
+theorem map_linearExp (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H) :
+    ρ (linearExp ρ v) = TauCeti.expUnit v :=
+  (linearExp_mem_and_map hρ hH hv).2
+
+include hρ in
+@[simp] theorem linearExp_zero : linearExp ρ 0 = 1 :=
+  linearExp_of_eq hρ (by simp)
+
+include hρ in
+/-- Small exponentials in a linear representation lie in any prescribed
+identity neighborhood. -/
+theorem eventually_forall_mem_of_map_eq_expUnit {V : Set G} (hv : V ∈ 𝓝 1) :
+    ∀ᶠ v : R in 𝓝 0, ∀ g : G, ρ g = TauCeti.expUnit v → g ∈ V := by
+  obtain ⟨U, hu, huv⟩ := hρ.isInducing.nhds_eq_comap 1 ▸ hv
+  have ht := (TauCeti.continuous_expUnit (R := R)).tendsto 0
+  rw [map_one] at hu
+  rw [TauCeti.expUnit_zero] at ht
+  filter_upwards [ht hu] with v hh
+  intro g hg
+  apply huv
+  rwa [Set.mem_preimage, hg]
+
+end TauCeti

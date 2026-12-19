@@ -50,11 +50,13 @@ private theorem adjustment_derivative :
   let C : ((E × R) × E) →L[ℝ] R := .snd ℝ E R ∘L .fst ℝ (E × R) E
   let Z : ((E × R) × E) →L[ℝ] R := B ∘L (-ContinuousLinearMap.snd ℝ (E × R) E)
   let z : (E × R) × E := ((0, 1), 0)
+  have hAz : A z = 0 := by simp [A, z]
+  have hZz : Z z = 0 := by simp [Z, z]
   have hA : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (A z) := by
-    rw [show A z = 0 by simp [A, z]]
+    rw [hAz]
     exact hasStrictFDerivAt_exp_zero
   have hZ : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (Z z) := by
-    rw [show Z z = 0 by simp [Z, z]]
+    rw [hZz]
     exact hasStrictFDerivAt_exp_zero
   have h := (((hA.comp z A.hasStrictFDerivAt).mul' C.hasStrictFDerivAt).mul'
     (hZ.comp z Z.hasStrictFDerivAt)).const_sub 1
@@ -116,14 +118,16 @@ theorem exists_right_correction :
       ((ht.eventually (closedBall_mem_nhds _ one_pos)).and hp)
   obtain ⟨V, hv, W, hw, h⟩ := mem_nhds_prod_iff.mp hh
   obtain ⟨r, hr, hV⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (inter_mem hv he)
+  have hmem {u : E} {a : R} (hu : u ∈ closedBall (0 : E) r) (ha : a ∈ W) :
+      (u, a) ∈ V ×ˢ W := ⟨(hV hu).1, ha⟩
   refine ⟨θ, r, hr, fun u hu ↦ ⟨(hV hu).2, ?_⟩, ?_⟩
   · exact hlip.continuousOn.continuousAt (mem_interior_iff_mem_nhds.mp
-      (h (show (u, (1 : R)) ∈ V ×ˢ W from ⟨(hV hu).1, mem_of_mem_nhds hw⟩)).1)
+      (h (hmem hu (mem_of_mem_nhds hw))).1)
   filter_upwards [hw] with a ha
-  refine ⟨fun u hu ↦ (h (show (u, a) ∈ V ×ˢ W from ⟨(hV hu).1, ha⟩)).2, ?_⟩
+  refine ⟨fun u hu ↦ (h (hmem hu ha)).2, ?_⟩
   intro u hu w hw'
   have hs' (z) (hz : z ∈ closedBall (0 : E) r) : (z, a) ∈ S :=
-    interior_subset (h (show (z, a) ∈ V ×ˢ W from ⟨(hV hz).1, ha⟩)).1
+    interior_subset (h (hmem hz ha)).1
   have hb := hlip _ (hs' u hu) _ (hs' w hw')
   rw [Prod.mk_sub_mk, sub_self, hD] at hb
   simp only [Prod.norm_def, norm_zero, max_eq_left (norm_nonneg _), NNReal.coe_div,

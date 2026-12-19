@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
 public import TauCeti.Dynamics.Ergodic.OrbitChart.Volume
+import TauCeti.Geometry.Lie.Subgroup.LogProduct
+import TauCeti.Analysis.Normed.Algebra.BCH.Local
 
 /-!
 # Uniform bounds on exponential charts
@@ -34,40 +36,6 @@ namespace TauCeti
 
 variable {k : ℕ} {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
   [FiniteDimensional ℝ R] [TopologicalSpace G] {ρ : G →* Rˣ} (hρ : IsClosedEmbedding ρ)
-
-omit [FiniteDimensional ℝ R] in
-private theorem logProduct_projection_estimates
-    {B : (Fin k → ℝ) →L[ℝ] R} {P : R →L[ℝ] (Fin k → ℝ)}
-    {N L : ℝ≥0} {r d : ℝ} (hr : 0 ≤ r) (hb : ‖B‖ ≤ N) (hp : ‖P‖ ≤ N)
-    (hL : LipschitzOnWith L (fun p : R × R ↦ log (exp p.1 * exp p.2)) (closedBall 0 r))
-    (hm : ∀ {z w}, ‖z‖ ≤ d → ‖w‖ ≤ d → (B z, B w) ∈ closedBall (0 : R × R) r) :
-    (∀ {v w}, ‖v‖ ≤ d → ‖w‖ ≤ d →
-      ‖P (log (exp (B v) * exp (B w)))‖ ≤ (↑(N * (L * N)) : ℝ) * max ‖v‖ ‖w‖) ∧
-    (∀ {w}, ‖w‖ ≤ d →
-      LipschitzOnWith (N * (L * N)) (fun v ↦ P (log (exp (B v) * exp (B w))))
-        (closedBall 0 d)) := by
-  constructor
-  · intro v w hv hw
-    have hbv : ‖(B v, B w)‖ ≤ N * max ‖v‖ ‖w‖ := by
-      rw [Prod.norm_def, mul_max_of_nonneg _ _ N.coe_nonneg]
-      exact max_le_max (B.le_of_opNorm_le hb _) (B.le_of_opNorm_le hb _)
-    have hh := hL.norm_sub_le (hm hv hw) (mem_closedBall_self hr)
-    simp only [Prod.fst_zero, Prod.snd_zero, exp_zero, mul_one, log_one, sub_zero] at hh
-    refine (P.le_of_opNorm_le hp _).trans ((mul_le_mul_of_nonneg_left
-      (hh.trans (mul_le_mul_of_nonneg_left hbv L.coe_nonneg)) N.coe_nonneg).trans_eq ?_)
-    simp [mul_assoc]
-  · intro w hw
-    apply LipschitzOnWith.of_dist_le_mul
-    intro v hv u hu
-    have hh := hL.dist_le_mul _ (hm (mem_closedBall_zero_iff.mp hv) hw)
-      _ (hm (mem_closedBall_zero_iff.mp hu) hw)
-    simp only [Prod.dist_eq, dist_self, max_eq_left dist_nonneg] at hh
-    rw [dist_eq_norm, ← map_sub]
-    rw [dist_eq_norm, dist_eq_norm, ← map_sub] at hh
-    refine (P.le_of_opNorm_le hp _).trans ((mul_le_mul_of_nonneg_left
-      (hh.trans (mul_le_mul_of_nonneg_left (B.le_of_opNorm_le hb _) L.coe_nonneg))
-        N.coe_nonneg).trans_eq ?_)
-    simp [dist_eq_norm, mul_assoc]
 
 include hρ in
 /-- For all frames with norms bounded by `N`, there is a common
