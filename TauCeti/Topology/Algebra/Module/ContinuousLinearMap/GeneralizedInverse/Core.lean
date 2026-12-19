@@ -24,7 +24,9 @@ the range of `T`:
 
 So when `T` has a generalized inverse (`ContinuousLinearMap.HasGeneralizedInverse`), the
 restriction of `T` to `C` is an isomorphism of topological modules onto the range of `T`, the
-*core isomorphism* `ContinuousLinearMap.HasGeneralizedInverse.coreEquiv`.
+*core isomorphism* `ContinuousLinearMap.HasGeneralizedInverse.coreEquiv`. As a linear
+equivalence it is `LinearMap.kerComplementEquivRange`
+(`ContinuousLinearMap.HasGeneralizedInverse.toLinearEquiv_coreEquiv`).
 
 For a topological complement `Q` of the range, projecting onto the range along `Q`, inverting the
 core isomorphism and including `C` gives a generalized inverse
@@ -103,7 +105,10 @@ variable (hT : T.HasGeneralizedInverse) (hC : T.ker.IsTopCompl C)
 /-- The *core isomorphism* of a map `T` with a generalized inverse: the restriction of `T` to a
 topological complement `C` of its kernel, as an isomorphism onto the range of `T`. Its inverse is
 `y ↦ pr_C (S y)` for every generalized inverse `S` of `T`
-(`ContinuousLinearMap.HasGeneralizedInverse.coreEquiv_symm_apply`). -/
+(`ContinuousLinearMap.HasGeneralizedInverse.coreEquiv_symm_apply`). As a linear equivalence it is
+`LinearMap.kerComplementEquivRange`
+(`ContinuousLinearMap.HasGeneralizedInverse.toLinearEquiv_coreEquiv`); the generalized inverse
+makes its inverse continuous. -/
 noncomputable def coreEquiv : C ≃L[R] T.range :=
   .ofContinuousLinearMap (T.rangeRestrict ∘L C.subtypeL)
     (C.projectionOntoL T.ker hC.symm ∘L Classical.choose hT ∘L T.range.subtypeL)
@@ -115,6 +120,13 @@ noncomputable def coreEquiv : C ≃L[R] T.range :=
 @[simp]
 theorem coe_coreEquiv_apply (c : C) : (hT.coreEquiv hC c : F) = T c :=
   (rfl)
+
+/-- As a linear equivalence, the core isomorphism is `LinearMap.kerComplementEquivRange`. -/
+@[simp]
+theorem toLinearEquiv_coreEquiv :
+    (hT.coreEquiv hC).toLinearEquiv =
+      (T : E →ₗ[R] F).kerComplementEquivRange hC.symm.isCompl :=
+  LinearEquiv.ext fun c ↦ Subtype.ext (by simp)
 
 /-- The inverse of the core isomorphism is `y ↦ pr_C (S y)`, for every generalized inverse `S` of
 `T`. -/
