@@ -192,10 +192,10 @@ private theorem injective_isotropicQuotientMap_perp (L : IntegralLattice V) [L.I
     Function.Injective
       ((L.isotropicQuotientMap δ).comp
         (Submodule.inclusion
-          (L.integralForm.orthogonal_span_range_le_orthogonal_span_singleton δ e))) := by
+          (L.integralForm.orthogonal_span_range_le_orthogonal_span_singleton ![δ, e] 0))) := by
   refine (LinearMap.ker_eq_bot).mp (eq_bot_iff.mpr fun ⟨x, hxP⟩ hfx ↦ ?_)
   have hxδ : x ∈ L.integralForm.orthogonal (ℤ ∙ δ) :=
-    L.integralForm.orthogonal_span_range_le_orthogonal_span_singleton δ e hxP
+    L.integralForm.orthogonal_span_range_le_orthogonal_span_singleton ![δ, e] 0 hxP
   have hrad := (L.restrictRadicalQuotientMap_eq_zero_iff_forall (L.integralForm.orthogonal (ℤ ∙ δ))
     ⟨x, hxδ⟩).mp hfx
   have hx_pair : L.integralForm x e = 0 := (L.isSymm_integralForm.eq _ _).trans
@@ -217,11 +217,13 @@ noncomputable def orthogonalSpanPairEquivIsotropicQuotient (L : IntegralLattice 
     L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) ≃ₗ[ℤ] L.isotropicQuotient δ :=
   LinearEquiv.ofBijective
     ((L.isotropicQuotientMap δ).comp
-      (Submodule.inclusion (L.integralForm.orthogonal_span_range_le_orthogonal_span_singleton δ e)))
+      (Submodule.inclusion
+        (L.integralForm.orthogonal_span_range_le_orthogonal_span_singleton ![δ, e] 0)))
     ⟨L.injective_isotropicQuotientMap_perp he, fun q ↦ by
       obtain ⟨⟨x, hx⟩, rfl⟩ := L.restrictRadicalQuotientMap_surjective _ q
       refine ⟨⟨_, L.sub_smul_mem_orthogonal_pair h0 he hx⟩, ?_⟩
-      rw [LinearMap.comp_apply, Submodule.inclusion_apply]
+      rw [LinearMap.comp_apply]
+      -- Express the included vector as a difference in the submodule so map_sub applies.
       change L.isotropicQuotientMap δ (⟨x, hx⟩ - L.integralForm e x •
         ⟨δ, L.integralForm.self_mem_orthogonal_span_singleton h0⟩) =
           L.isotropicQuotientMap δ ⟨x, hx⟩
@@ -234,10 +236,11 @@ theorem orthogonalSpanPairEquivIsotropicQuotient_apply (L : IntegralLattice V) [
     (x : L.integralForm.orthogonal (span ℤ (Set.range ![δ, e]))) :
     L.orthogonalSpanPairEquivIsotropicQuotient h0 he x =
       L.isotropicQuotientMap δ
-        ⟨x, L.integralForm.orthogonal_span_range_le_orthogonal_span_singleton δ e x.property⟩ := by
+        ⟨x, L.integralForm.orthogonal_span_range_le_orthogonal_span_singleton ![δ, e] 0
+          x.property⟩ := by
   unfold orthogonalSpanPairEquivIsotropicQuotient
   refine (LinearEquiv.ofBijective_apply _ x).trans ?_
-  rw [LinearMap.comp_apply, Submodule.inclusion_apply]
+  exact congrArg (L.isotropicQuotientMap δ) (Subtype.ext (Submodule.coe_inclusion _ _))
 
 /-- In a nondegenerate lattice, an isotropic vector `δ` and a partner `e` with `δ · e = 1`
 give an isometry from the rationalized restriction of `⟨δ, e⟩^⊥` onto `L.isotropicQuotient δ`. -/

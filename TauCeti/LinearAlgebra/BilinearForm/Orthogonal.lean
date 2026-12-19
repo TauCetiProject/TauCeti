@@ -164,11 +164,12 @@ theorem self_mem_orthogonal_span_singleton (B : LinearMap.BilinForm K V) {δ : V
   obtain ⟨k, rfl⟩ := Submodule.mem_span_singleton.mp hz
   simp [h0]
 
-/-- A vector orthogonal to the span of a pair is orthogonal to the first generator. -/
-theorem orthogonal_span_range_le_orthogonal_span_singleton (B : LinearMap.BilinForm K V) (δ e : V) :
-    B.orthogonal (Submodule.span K (Set.range ![δ, e])) ≤ B.orthogonal (K ∙ δ) :=
-  B.orthogonal_le ((Submodule.span_singleton_le_iff_mem δ _).mpr
-    (Submodule.subset_span ⟨0, rfl⟩))
+/-- A vector orthogonal to the span of a family is orthogonal to each generator. -/
+theorem orthogonal_span_range_le_orthogonal_span_singleton (B : LinearMap.BilinForm K V)
+    {ι : Type*} (f : ι → V) (i : ι) :
+    B.orthogonal (Submodule.span K (Set.range f)) ≤ B.orthogonal (K ∙ f i) :=
+  B.orthogonal_le ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    (Submodule.subset_span ⟨i, rfl⟩))
 
 /-- The restriction of a bilinear form to a submodule is right-separating exactly when the
 submodule meets its orthogonal complement only in zero. No reflexivity is needed. -/

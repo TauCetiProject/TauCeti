@@ -145,7 +145,7 @@ instance instIsNondegenerateRestrictIsotropicQuotientCycle :
   rw [← he, L.integralForm_restrictRadicalQuotientMap P] at hw
   exact he.symm.trans (C.isotropicQuotientMap_eq_zero_of_self_pairing hx hw)
 
-/-- The image `R` of `K = M^⊥` in `E`. When `L` is nondegenerate, `R` identifies with `K / ℤδ`. -/
+/-- The image `R` of `K = M^⊥` in `E`. -/
 noncomputable def isotropicQuotientOrthogonal : Submodule ℤ E :=
   (C.cycleOrthogonal.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass)
 
@@ -154,8 +154,7 @@ theorem isotropicQuotientOrthogonal_eq_map :
     C.isotropicQuotientOrthogonal =
       (C.cycleOrthogonal.comap (P).subtype).map (L.isotropicQuotientMap C.nullClass) := (rfl)
 
-/-- The image `R` of `K = M^⊥` in `E` equals the orthogonal complement `Mbar^⊥` of `Mbar` in `E`.
-When `L` is nondegenerate, this identifies `K / ℤδ` with `Mbar^⊥`. -/
+/-- The image `R` of `K = M^⊥` in `E` equals the orthogonal complement `Mbar^⊥` of `Mbar` in `E`. -/
 theorem isotropicQuotientOrthogonal_eq_orthogonal :
     C.isotropicQuotientOrthogonal =
       (E).integralForm.orthogonal C.isotropicQuotientCycle := by
