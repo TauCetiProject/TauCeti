@@ -27,6 +27,9 @@ point rules out entire components of poles.
 * `IsSuperharmonicOn.lscRegularization_iInf` gives the superharmonic lower envelope of a
   nonempty family locally uniformly bounded below. This is the operation used in balayage,
   where the raw infimum may fail to be lower semicontinuous.
+* `not_isSuperharmonicOn_indicator_top` shows that the function equal to `⊤` on an open set and
+  to `0` off it is not superharmonic near the frontier of that set, because ball means do not
+  discard poles.
 
 The definition and the order operations make sense for general metric measure spaces.
 For lower envelopes we use translation invariance of Haar measure to move ball means
@@ -175,7 +178,37 @@ theorem IsSuperharmonicOn.of_tendsto_of_monotone {ι : Type*} [Preorder ι]
     obtain ⟨y, hy, h⟩ := hfin x hx
     exact ⟨y, hy, ne_of_eq_of_ne (heq (connectedComponentIn_subset Ω x hy)) h⟩
 
+/-- The function equal to `⊤` on an open set `U` and to `0` off it is lower semicontinuous and
+never `⊥`, yet it is not superharmonic on any domain containing a frontier point `x` of `U`:
+its means over all balls about `x` are `⊤`, which exceeds its value `0` at `x`. Averaging
+after replacing `⊤` by `0` would give the mean `0` there instead and admit it. -/
+theorem not_isSuperharmonicOn_indicator_top [μ.IsOpenPosMeasure] {U : Set E} (hU : IsOpen U)
+    (hx : Ω ∈ 𝓝 x) (hxU : x ∈ frontier U) :
+    ¬ IsSuperharmonicOn (U.indicator fun _ ↦ ⊤) Ω μ := by
+  intro hs
+  rw [hU.frontier_eq] at hxU
+  obtain ⟨r, hr, hsub⟩ := nhds_basis_closedBall.mem_iff.1 hx
+  obtain ⟨y, hyU, hy⟩ := Metric.mem_closure_iff.1 hxU.1 r hr
+  have hmean : ballMean (U.indicator fun _ ↦ ⊤) x r μ = ⊤ :=
+    ballMean_eq_top_of_eventually_eq_top (c := 0) measure_ball_lt_top.ne
+      (fun z _ ↦ by simpa using indicator_nonneg (fun _ _ ↦ le_top) z) (mem_ball'.2 hy)
+      (eventually_of_mem (hU.mem_nhds hyU) fun z hz ↦ indicator_of_mem hz _)
+  have h := hs.ballMean_le hr hsub
+  rw [hmean, indicator_of_notMem hxU.2, top_le_iff] at h
+  exact EReal.zero_ne_top h
+
 end Metric
+
+/-- The function equal to `⊤` on the open unit ball and to `0` outside it is not superharmonic
+on the whole space: it fails the super-mean-value inequality at every point of the unit
+sphere. -/
+theorem not_isSuperharmonicOn_indicator_ball_top {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Nontrivial E] [ProperSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] :
+    ¬ IsSuperharmonicOn ((ball (0 : E) 1).indicator fun _ ↦ ⊤) univ μ := by
+  obtain ⟨x, hx⟩ := (NormedSpace.sphere_nonempty (x := (0 : E))).2 zero_le_one
+  exact not_isSuperharmonicOn_indicator_top isOpen_ball univ_mem
+    (by rwa [frontier_ball _ one_ne_zero])
 
 /-- A harmonic function is superharmonic when regarded as extended-real valued. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.isSuperharmonicOn {E : Type*}

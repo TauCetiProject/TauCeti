@@ -14,7 +14,9 @@ import TauCeti.MeasureTheory.Integral.SuperMeanValue
 
 A superharmonic function attaining its minimum on a connected open set is constant there.
 On an arbitrary open set, a lower bound on its lower limits at the frontier and at infinity
-holds throughout the set. Both statements allow poles.
+holds throughout the set. Both statements allow poles. Preconnectedness cannot be dropped
+from the first: an open set satisfies the strong minimum principle exactly when it is
+preconnected (`isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const`).
 
 For comparison with a continuous subharmonic function `u`, the difference `s - u` satisfies
 the super-mean-value inequality along the radii supplied by `SubharmonicOn`. In particular,
@@ -117,5 +119,45 @@ theorem SubharmonicOn.eqOn_of_le_of_eq (hu : SubharmonicOn u U)
   exact fun x hx ↦ le_antisymm (hle x hx) (EReal.sub_nonpos.1 ((hconst hx).trans hzero).le)
 
 end Comparison
+
+section Connectedness
+
+open InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Set E}
+
+/-- The strong minimum principle characterizes preconnected open sets. If an open set is not
+preconnected, the function equal to `1` on one of two separating open sets and to `0` on the
+other is locally constant on it, hence harmonic, and it attains its minimum without being
+constant. On two disjoint balls this is the function `0` on one and `1` on the other. -/
+theorem isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const (hΩ : IsOpen Ω) :
+    IsPreconnected Ω ↔ ∀ s : E → EReal, IsSuperharmonicOn s Ω μ → ∀ a ∈ Ω,
+      IsMinOn s Ω a → EqOn s (Function.const E (s a)) Ω := by
+  refine ⟨fun hconn s hs a ha hmin ↦ hs.eqOn_const_of_isMinOn hΩ hconn ha hmin, fun h ↦ ?_⟩
+  by_contra hnot
+  simp only [IsPreconnected, not_forall, not_nonempty_iff_eq_empty] at hnot
+  obtain ⟨u, v, hu, hv, hsub, ⟨a, haΩ, hau⟩, ⟨b, hbΩ, hbv⟩, huv⟩ := hnot
+  have hnotv : ∀ y ∈ Ω ∩ u, y ∉ v := fun y hy hyv ↦
+    (eq_empty_iff_forall_notMem.1 huv) y ⟨hy.1, hy.2, hyv⟩
+  let f : E → ℝ := v.indicator 1
+  have hf : HarmonicOnNhd f Ω := by
+    intro x hx
+    by_cases hxv : x ∈ v
+    · refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ (1 : ℝ)) ?_).2 (harmonicAt_const _)
+      filter_upwards [hv.mem_nhds hxv] with y hy
+      simp [f, hy]
+    · have hxu : x ∈ Ω ∩ u := ⟨hx, (hsub hx).resolve_right hxv⟩
+      refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ (0 : ℝ)) ?_).2 (harmonicAt_const _)
+      filter_upwards [(hΩ.inter hu).mem_nhds hxu] with y hy
+      simp [f, hnotv y hy]
+  have hs : IsSuperharmonicOn (fun x ↦ (f x : EReal)) Ω μ := hf.isSuperharmonicOn
+  have hfa : f a = 0 := by simp [f, hnotv a ⟨haΩ, hau⟩]
+  have hmin : IsMinOn (fun x ↦ (f x : EReal)) Ω a := fun x _ ↦
+    EReal.coe_le_coe_iff.2 (hfa ▸ indicator_nonneg (fun _ _ ↦ zero_le_one) x)
+  have hb := h _ hs a haΩ hmin hbΩ
+  simp [f, hbv, hfa] at hb
+
+end Connectedness
 
 end TauCeti
