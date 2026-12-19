@@ -7,9 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
-public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
-
-import TauCeti.Algebra.Module.Lattice
 
 /-!
 # The determinant of a full sublattice
@@ -34,8 +31,6 @@ form's matrix transforms by congruence.
 * `TauCeti.IntegralLattice.determinant_eq_mul_relIndex_sq` and
   `TauCeti.IntegralLattice.discriminant_eq_mul_relIndex_sq`: the determinant and the discriminant
   of a full sublattice scale by the square of the index.
-* `TauCeti.IntegralLattice.discriminant_restrict_mul_natCard_quotient_sq`: the same scaling
-  for two nested carrier submodules of finite relative index.
 
 ## References
 
@@ -45,7 +40,7 @@ form's matrix transforms by congruence.
 
 public section
 
-open Matrix Module Submodule TensorProduct
+open Matrix Module
 
 namespace TauCeti
 
@@ -97,112 +92,6 @@ theorem discriminant_eq_mul_relIndex_sq (L M : IntegralLattice V) (hform : L.for
       M.discriminant * (L.carrier.toAddSubgroup.relIndex M.carrier.toAddSubgroup) ^ 2 := by
   rw [discriminant_def, discriminant_def, L.determinant_eq_mul_relIndex_sq M hform hle,
     Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
-
-private noncomputable def restrictSubmoduleEmb (L : IntegralLattice V) (S : Submodule ℤ L) :
-    S →ₗ[ℤ] ℚ ⊗[ℤ] S :=
-  (L.restrict S).carrier.subtype.comp (L.restrictCarrierEquiv S).toLinearMap
-
-@[simp]
-private theorem restrictSubmoduleEmb_apply (L : IntegralLattice V) (S : Submodule ℤ L) (x : S) :
-    L.restrictSubmoduleEmb S x = 1 ⊗ₜ[ℤ] x :=
-  L.coe_restrictCarrierEquiv_apply S x
-
-private theorem injective_restrictSubmoduleEmb (L : IntegralLattice V) (S : Submodule ℤ L) :
-    Function.Injective (L.restrictSubmoduleEmb S) :=
-  Subtype.val_injective.comp (L.restrictCarrierEquiv S).injective
-
-private theorem isFullLattice_map_restrictSubmoduleEmb (L : IntegralLattice V)
-    {N S : Submodule ℤ L} (htor : ∀ s ∈ S, ∃ k : ℤ, k ≠ 0 ∧ k • s ∈ N) :
-    ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)).IsFullLattice ℚ := by
-  let Nemb := (N.submoduleOf S).map (L.restrictSubmoduleEmb S)
-  have hspan : Submodule.span ℚ (Nemb : Set (ℚ ⊗[ℤ] S)) = ⊤ := by
-    rw [eq_top_iff']
-    intro x
-    obtain ⟨k, hk, w, hw⟩ := L.exists_ne_zero_smul_eq_one_tmul S x
-    obtain ⟨l, hl, hlw⟩ := htor w.val w.property
-    have heq : ((l * k : ℤ) : ℚ) • x =
-        L.restrictSubmoduleEmb S (l • w) := by
-      rw [Int.cast_mul, mul_smul, Int.cast_smul_eq_zsmul ℚ k x, ← hw, Int.cast_smul_eq_zsmul ℚ l]
-      simpa only [restrictSubmoduleEmb_apply] using (TensorProduct.tmul_smul l (1 : ℚ) w).symm
-    rw [← Submodule.smul_mem_iff (Submodule.span ℚ (Nemb : Set (ℚ ⊗[ℤ] S)))
-      ((Int.cast_ne_zero (α := ℚ)).mpr (mul_ne_zero hl hk)), heq]
-    exact Submodule.subset_span (Submodule.mem_map_of_mem hlw)
-  exact { toIsLattice := Submodule.IsLattice.of_fg ℚ ((_root_.IsNoetherian.noetherian _).map _)
-          span_eq_top := hspan }
-
-private noncomputable def restrictSubmoduleEquiv (L : IntegralLattice V) {N S : Submodule ℤ L}
-    (hNS : N ≤ S) [((N.submoduleOf S).map (L.restrictSubmoduleEmb S)).IsFullLattice ℚ]
-    (hN_le : (N.submoduleOf S).map (L.restrictSubmoduleEmb S) ≤ (L.restrict S).carrier) :
-    L.restrict N ≃ₗ[ℤ]
-      ((L.restrict S).restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)) hN_le) :=
-  ((L.restrictCarrierEquiv N).symm.trans (Submodule.submoduleOfEquivOfLe hNS).symm).trans
-    ((Submodule.equivMapOfInjective (L.restrictSubmoduleEmb S)
-        (L.injective_restrictSubmoduleEmb S) (N.submoduleOf S)).trans
-      (LinearEquiv.ofEq _ _
-        (restrictFull_carrier (L.restrict S) _ hN_le).symm))
-
-private theorem map_restrictFull_submoduleOf_eq (L : IntegralLattice V) {N S : Submodule ℤ L}
-    [((N.submoduleOf S).map (L.restrictSubmoduleEmb S)).IsFullLattice ℚ]
-    (hN_le : (N.submoduleOf S).map (L.restrictSubmoduleEmb S) ≤ (L.restrict S).carrier) :
-    (((L.restrict S).restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S))
-      hN_le).carrier.submoduleOf (L.restrict S).carrier).map
-        (L.restrictCarrierEquiv S).symm.toLinearMap = N.submoduleOf S := by
-  rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, Submodule.submoduleOf,
-    ← Submodule.comap_comp, restrictFull_carrier]
-  exact Submodule.comap_map_eq_of_injective (L.injective_restrictSubmoduleEmb S) _
-
-private theorem coe_restrictSubmoduleEquiv_apply (L : IntegralLattice V) {N S : Submodule ℤ L}
-    (hNS : N ≤ S) [((N.submoduleOf S).map (L.restrictSubmoduleEmb S)).IsFullLattice ℚ]
-    (hN_le : (N.submoduleOf S).map (L.restrictSubmoduleEmb S) ≤ (L.restrict S).carrier) (z : N) :
-    ((L.restrictSubmoduleEquiv hNS hN_le (L.restrictCarrierEquiv N z) :
-        (L.restrict S).restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)) hN_le) :
-        ℚ ⊗[ℤ] S) =
-      (L.restrictCarrierEquiv S) ⟨z.val, hNS z.property⟩ := by
-  simp [restrictSubmoduleEquiv, Submodule.submoduleOfEquivOfLe]
-
-private noncomputable def isometry_restrictSubmoduleEquiv (L : IntegralLattice V)
-    {N S : Submodule ℤ L} (hNS : N ≤ S)
-    [((N.submoduleOf S).map (L.restrictSubmoduleEmb S)).IsFullLattice ℚ]
-    (hN_le : (N.submoduleOf S).map (L.restrictSubmoduleEmb S) ≤ (L.restrict S).carrier) :
-    Isometry (L.restrict N)
-      ((L.restrict S).restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)) hN_le) := by
-  let Lsat := L.restrict S
-  let Lsub := Lsat.restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)) hN_le
-  refine Isometry.ofCarrierEquiv (L.restrictSubmoduleEquiv hNS hN_le) fun a b ↦ ?_
-  obtain ⟨a', rfl⟩ := (L.restrictCarrierEquiv N).surjective a
-  obtain ⟨b', rfl⟩ := (L.restrictCarrierEquiv N).surjective b
-  apply Int.cast_injective (α := ℚ)
-  have h1 := Lsub.integralForm_cast
-    (L.restrictSubmoduleEquiv hNS hN_le (L.restrictCarrierEquiv N a'))
-    (L.restrictSubmoduleEquiv hNS hN_le (L.restrictCarrierEquiv N b'))
-  rw [restrictFull_form, L.coe_restrictSubmoduleEquiv_apply hNS hN_le a',
-    L.coe_restrictSubmoduleEquiv_apply hNS hN_le b'] at h1
-  have h2 := Lsat.integralForm_cast
-    (L.restrictCarrierEquiv S ⟨a'.val, hNS a'.property⟩)
-    (L.restrictCarrierEquiv S ⟨b'.val, hNS b'.property⟩)
-  rw [h1, ← h2, integralForm_restrictCarrierEquiv, integralForm_restrictCarrierEquiv]
-
-/-- For a finite-index sublattice `N ≤ S`, `disc(L.restrict S) * [S : N]² = disc(L.restrict N)`. -/
-theorem discriminant_restrict_mul_natCard_quotient_sq (L : IntegralLattice V) {N S : Submodule ℤ L}
-    (hNS : N ≤ S) (htor : ∀ s ∈ S, ∃ k : ℤ, k ≠ 0 ∧ k • s ∈ N) :
-    (L.restrict S).discriminant * (Nat.card (S ⧸ N.submoduleOf S)) ^ 2 =
-      (L.restrict N).discriminant := by
-  let Lsat := L.restrict S
-  let Nemb := (N.submoduleOf S).map (L.restrictSubmoduleEmb S)
-  have hN_le : Nemb ≤ Lsat.carrier := by rintro _ ⟨x, _, rfl⟩; exact Subtype.property _
-  have : Nemb.IsFullLattice ℚ := L.isFullLattice_map_restrictSubmoduleEmb htor
-  let Lsub := Lsat.restrictFull Nemb hN_le
-  have hdisc := Lsub.discriminant_eq_mul_relIndex_sq Lsat (restrictFull_form Lsat Nemb hN_le)
-    ((restrictFull_carrier Lsat Nemb hN_le).symm ▸ hN_le)
-  have hidx : Lsub.carrier.toAddSubgroup.relIndex Lsat.carrier.toAddSubgroup =
-      Nat.card (S ⧸ N.submoduleOf S) := by
-    rw [← Submodule.natCard_quotient_submoduleOf]
-    let e_sat := (L.restrictCarrierEquiv S).symm
-    have hmap := L.map_restrictFull_submoduleOf_eq hN_le
-    -- The additive quotient by addSubgroupOf is the same quotient type as for submoduleOf.
-    exact Nat.card_congr (Submodule.Quotient.equiv _ _ e_sat hmap).toEquiv
-  rw [← (L.isometry_restrictSubmoduleEquiv hNS hN_le).discriminant_eq, hidx] at hdisc
-  exact hdisc.symm
 
 end IntegralLattice
 

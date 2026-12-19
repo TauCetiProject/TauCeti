@@ -26,8 +26,6 @@ function of the least nonnegative representative is a sum or product over `range
   of the representatives over `range n`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
   representatives of a shift `x - c`.
-* `ZMod.prod_eq_mul_last`, `ZMod.sum_eq_add_last`: splitting off the last term `n - 1` of a
-  product or sum over `ZMod n`.
 * `TauCeti.mulModEquiv`: multiplication by `d` modulo `p` as a permutation of `Fin p`, for `d`
   coprime to `p`, with its evaluation rule `TauCeti.mulModEquiv_apply_val`. These take a modulus
   rather than a `ZMod` value, so they are not dot notation on `ZMod` and live in `TauCeti`.
@@ -81,34 +79,6 @@ theorem prod_val_sub_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] [NeZero 
     (c : ZMod n) : ∏ x : ZMod n, f (x - c).val = ∏ i ∈ Finset.range n, f i := by
   simpa only [Equiv.subRight_apply] using
     ((Equiv.subRight c).prod_comp fun x ↦ f x.val).trans (prod_val_eq_prod_range f)
-
-/-- **Splitting off the last term of a `ZMod n` product.** For `n > 0`, a product over `ZMod n`
-splits as the product over the first `n - 1` residues `0, …, n - 2` times the last residue
-`n - 1`. -/
-@[to_additive /-- **Splitting off the last term of a `ZMod n` sum.** For `n > 0`, a sum over
-`ZMod n` splits as the sum over the first `n - 1` residues `0, …, n - 2` plus the last residue
-`n - 1`. -/]
-theorem prod_eq_mul_last {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n] (f : ZMod n → M) :
-    ∏ i : ZMod n, f i =
-      (∏ k : Fin (n - 1), f (k.val : ZMod n)) * f ((n - 1 : ℕ) : ZMod n) := by
-  cases n with
-  | zero => exact (NeZero.ne 0 rfl).elim
-  | succ m =>
-    rw [← Equiv.prod_comp (ZMod.finEquiv (m + 1)).toEquiv f, Fin.prod_univ_castSucc]
-    simp [finEquiv_apply]
-
-/-- A cyclic sequence over a linearly ordered commutative ring with zero
-sum of squared successive differences is constant. -/
-theorem eq_at_zero_of_sum_cycle_sq_eq_zero {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] {n : ℕ} [NeZero n] {c : ZMod n → R}
-    (hq : ∑ i : ZMod n, (c i - c (i + 1)) ^ 2 = 0) (i : ZMod n) : c i = c 0 := by
-  have hstep : ∀ i : ZMod n, c i = c (i + 1) := fun i ↦ sub_eq_zero.mp <| sq_eq_zero_iff.mp <|
-    (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ sq_nonneg _).mp hq i (Finset.mem_univ i)
-  have hconst : ∀ k : ℕ, c k = c 0 := fun k ↦ by
-    induction k with
-    | zero => simp
-    | succ k ih => simpa [Nat.cast_add, Nat.cast_one] using (hstep k).symm.trans ih
-  simpa only [ZMod.natCast_zmod_val] using hconst i.val
 
 end ZMod
 

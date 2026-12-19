@@ -29,8 +29,7 @@ inside `S^⊥ / M`. When `L` is nondegenerate:
 * `L.restrict S^⊥` is nondegenerate if and only if `L.restrict S` is nondegenerate;
 * the double orthogonal `S^⊥⊥` is the saturation of `S` in `L`, i.e., the set of vectors
   `w ∈ L` such that `k • w ∈ S` for some nonzero integer `k`;
-* the quotient `S^⊥⊥ / S` identifies with the torsion submodule `Tor(L / S)`;
-* `disc(L.restrict S^⊥⊥) * #(S^⊥⊥ / S)² = disc(L.restrict S)`.
+* the quotient `S^⊥⊥ / S` identifies with the torsion submodule `Tor(L / S)`.
 
 ## Main results
 
@@ -42,8 +41,6 @@ inside `S^⊥ / M`. When `L` is nondegenerate:
 * `TauCeti.IntegralLattice.mem_orthogonal_orthogonal_iff`: `w ∈ S^⊥⊥ ↔ ∃ k ≠ 0, k • w ∈ S`.
 * `TauCeti.IntegralLattice.natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion`:
   `#(S^⊥⊥ / S) = #Tor(L / S)`.
-* `TauCeti.IntegralLattice.discriminant_restrict_orthogonal_orthogonal_mul_sq`:
-  `disc(S^⊥⊥) * #(S^⊥⊥ / S)² = disc(S)`.
 
 ## References
 
@@ -159,17 +156,5 @@ theorem natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion (L : IntegralL
   rw [L.orthogonal_orthogonal_eq_saturation]
   rw [Submodule.torsion]
   exact (S.natCard_quotient_submoduleOf _).trans (S.relIndex_saturation (nonZeroDivisors ℤ))
-
-/-- For any sublattice `N` of a nondegenerate lattice `L`,
-`disc(L.restrict N^⊥⊥) * #(N^⊥⊥ / N)² = disc(L.restrict N)`. -/
-theorem discriminant_restrict_orthogonal_orthogonal_mul_sq (L : IntegralLattice V)
-    [L.IsNondegenerate] (N : Submodule ℤ L) :
-    (L.restrict (L.integralForm.orthogonal (L.integralForm.orthogonal N))).discriminant *
-        (Nat.card (L.integralForm.orthogonal (L.integralForm.orthogonal N) ⧸
-          N.submoduleOf (L.integralForm.orthogonal (L.integralForm.orthogonal N)))) ^ 2 =
-      (L.restrict N).discriminant :=
-  L.discriminant_restrict_mul_natCard_quotient_sq
-    (L.integralForm.le_orthogonal_orthogonal L.isSymm_integralForm.isRefl)
-    fun _ hs ↦ (L.mem_orthogonal_orthogonal_iff N _).mp hs
 
 end TauCeti.IntegralLattice
