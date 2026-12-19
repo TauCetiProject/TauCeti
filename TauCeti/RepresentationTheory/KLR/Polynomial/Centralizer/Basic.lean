@@ -24,6 +24,12 @@ sequence projection. The calculation holds over arbitrary commutative rings, inc
 rings with zero divisors. Colours need not be finite: for infinite colour sets the ambient
 module is a product of polynomial modules.
 
+The indices may be any type injectively labelled by colour sequences and closed under
+adjacent swaps. The invariant subalgebra is supplied with its adjacent-swap membership
+criterion. For all sequences use the identity labelling, precomposition by each adjacent
+swap, and `TauCeti.KLR.mem_invariantPolynomialFamilies_iff_adjacent`; fixed-content
+indices use their subtype inclusion and `TauCeti.KLR.Seq.swap`.
+
 ## References
 
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.3, for the polynomial
@@ -42,56 +48,67 @@ open _root_.MvPolynomial BraidGroup
 variable {I k : Type*} [CommRing k] {n : ℕ}
 
 variable [LinearOrder I] {A : SymmetrizableDatum I} (P : Parameters A k)
+variable {J : Type*} [DecidableEq J]
+    (ι : J → Fin n → I) (hι : Function.Injective ι)
+    (s : Fin (n - 1) → J → J)
+    (hs : ∀ r i, ι (s r i) = ι i ∘ Equiv.swap (strand r) (strandSucc r))
+    (B : Subalgebra k (J → MvPolynomial (Fin n) k))
+    (hB : ∀ f, f ∈ B ↔ ∀ r i,
+      f (s r i) = rename (Equiv.swap (strand r) (strandSucc r)) (f i))
+
+include hι hs hB
 
 /-- An endomorphism commutes with all sequence projections, dots and coloured crossing
 components exactly when it is multiplication by an invariant polynomial family.
-The multiplying family is uniquely its value at one. -/
+The multiplying family is uniquely its value at one. The injective labelling and the
+swap criterion for `B` allow both all-sequence and fixed-content indices. -/
 theorem Parameters.commute_mulLeft_single_one_and_const_X_and_polynomialCrossingComponent_iff
-    (T : Module.End k ((Fin n → I) → MvPolynomial (Fin n) k)) :
+    (T : Module.End k (J → MvPolynomial (Fin n) k)) :
     ((∀ i, Commute T (LinearMap.mulLeft k (Pi.single i (1 : MvPolynomial (Fin n) k)))) ∧
       (∀ a, Commute T (LinearMap.mulLeft k
-        (fun _ : Fin n → I => (X a : MvPolynomial (Fin n) k)))) ∧
-      ∀ r i, Commute T (polynomialCrossingComponent P.crossingFactor (strand_ne_strandSucc r) i)) ↔
-    T = LinearMap.mulLeft k (T 1) ∧ T 1 ∈ invariantPolynomialFamilies I (Fin n) k := by
+        (fun _ : J => (X a : MvPolynomial (Fin n) k)))) ∧
+      ∀ r i, Commute T (polynomialCrossingComponent P.crossingFactor
+        (strand_ne_strandSucc r) i (s r i) (ι i (strand r)) (ι i (strandSucc r)))) ↔
+    T = LinearMap.mulLeft k (T 1) ∧ T 1 ∈ B := by
   constructor
   · rintro ⟨hE, hX, hC⟩
     have hT := (LinearMap.commute_mulLeft_single_one_and_const_X_iff T).mp ⟨hE, hX⟩
-    refine ⟨hT, mem_invariantPolynomialFamilies_iff_adjacent.mpr fun r i => ?_⟩
-    simpa only [transposition_eq_swap] using
-      (P.commute_mulLeft_polynomialCrossingComponent_iff _ (strand_ne_strandSucc r) i).mp
-        (hT ▸ hC r i)
+    refine ⟨hT, (hB _).mpr fun r i => ?_⟩
+    exact (P.commute_mulLeft_polynomialCrossingComponent_iff ι hι _
+      (strand_ne_strandSucc r) i (s r i) (hs r i)).mp (hT ▸ hC r i)
   · rintro ⟨hT, hf⟩
     obtain ⟨hE, hX⟩ := (LinearMap.commute_mulLeft_single_one_and_const_X_iff T).mpr hT
     refine ⟨hE, hX, fun r i => ?_⟩
-    rw [hT, P.commute_mulLeft_polynomialCrossingComponent_iff]
-    simpa only [transposition_eq_swap] using
-      mem_invariantPolynomialFamilies_iff_adjacent.mp hf r i
+    rw [hT, P.commute_mulLeft_polynomialCrossingComponent_iff ι hι _ _ _ _ (hs r i)]
+    exact (hB _).mp hf r i
 
 /-- The centralizer of the sequence projections, uniform dots and coloured crossing
 components consists precisely of multiplication by invariant polynomial families. -/
 theorem Parameters.centralizer_mulLeft_single_one_union_const_X_union_polynomialCrossingComponent :
     Subalgebra.centralizer k
-      (Set.range (fun i : Fin n → I =>
+      (Set.range (fun i : J =>
           LinearMap.mulLeft k (Pi.single i (1 : MvPolynomial (Fin n) k))) ∪
         Set.range (fun a : Fin n => LinearMap.mulLeft k
-          (fun _ : Fin n → I => (X a : MvPolynomial (Fin n) k))) ∪
-        Set.range (fun ri : Fin (n - 1) × (Fin n → I) =>
-          polynomialCrossingComponent P.crossingFactor (strand_ne_strandSucc ri.1) ri.2)) =
-      (invariantPolynomialFamilies I (Fin n) k).map
-        (Algebra.lsmul k k ((Fin n → I) → MvPolynomial (Fin n) k)) := by
+          (fun _ : J => (X a : MvPolynomial (Fin n) k))) ∪
+        Set.range (fun ri : Fin (n - 1) × J =>
+          polynomialCrossingComponent P.crossingFactor (strand_ne_strandSucc ri.1)
+            ri.2 (s ri.1 ri.2) (ι ri.2 (strand ri.1)) (ι ri.2 (strandSucc ri.1)))) =
+      B.map
+        (Algebra.lsmul k k (J → MvPolynomial (Fin n) k)) := by
   ext T
   rw [Subalgebra.mem_map, Subalgebra.mem_centralizer_iff]
   simp only [Set.forall_mem_union, Set.forall_mem_range, Prod.forall, and_assoc,
     ← commute_iff_eq]
   constructor
   · intro hT
-    have hg := (P.commute_mulLeft_single_one_and_const_X_and_polynomialCrossingComponent_iff T).mp
+    have hg := (P.commute_mulLeft_single_one_and_const_X_and_polynomialCrossingComponent_iff
+      ι hι s hs B hB T).mp
       ⟨fun i => (hT.1 i).symm, fun a => (hT.2.1 a).symm, fun r i => (hT.2.2 r i).symm⟩
     exact ⟨T 1, hg.2, (TauCeti.Algebra.lsmul_eq_mulLeft _).trans hg.1.symm⟩
   · rintro ⟨f, hf, rfl⟩
     rw [TauCeti.Algebra.lsmul_eq_mulLeft]
     have hg := (P.commute_mulLeft_single_one_and_const_X_and_polynomialCrossingComponent_iff
-      (LinearMap.mulLeft k f)).mpr
+      ι hι s hs B hB (LinearMap.mulLeft k f)).mpr
       (by simpa only [LinearMap.mulLeft_apply, mul_one] using
         And.intro (Eq.refl (LinearMap.mulLeft k f)) hf)
     exact ⟨fun i => (hg.1 i).symm, fun a => (hg.2.1 a).symm, fun r i => (hg.2.2 r i).symm⟩
