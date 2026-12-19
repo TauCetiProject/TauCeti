@@ -119,15 +119,15 @@ private theorem eventually_contMDiffOn_and_floer_and_integrableOn_comp_add (hHpe
     ext ⟨s, t⟩
     simp
   refine ⟨(hu k).comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn fun y hy ↦
-    ⟨show a < y.1 + R k by linarith [hUb hy], mem_univ _⟩,
-    fun y hy ↦ hend.1 y (show b ≤ y.1 + R k from hUb hy), ?_⟩
+    mem_prod.2 ⟨by simp only [Prod.fst_add, mem_Ioi]; linarith [hUb hy], mem_univ _⟩,
+    fun y hy ↦ hend.1 y (by simpa using hUb hy), ?_⟩
   -- The energy density of the translate, of period one in `t`, is integrable over the half-strip
   -- `[b - Rₖ, ∞) × [-1, 1)`.
   exact (integrableOn_prod_Ico_sub_add_of_periodic (μ := volume)
     (ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t)
       fun s t ↦ by simpa using hper k (s + R k) t)
     (by rw [zero_add, ← hpre]; exact hend.2.1)).mono_set fun y hy ↦
-      ⟨show b - R k ≤ y.1 by linarith [hUb hy], by simpa using Ioo_subset_Ico_self hy.2.2⟩
+      ⟨mem_Ici.2 (by linarith [hUb hy]), by simpa using Ioo_subset_Ico_self hy.2.2⟩
 
 /-- **The translates of Floer half-cylinders in a closed manifold converge to a Floer cylinder,
 with a bubble tree at every bubbling point.** Let `ω` be a nondegenerate two-form on a compact
@@ -267,21 +267,6 @@ private theorem IsTreeLimit.comp_strictMono {κ E₀ : ℝ} {w : ℕ → ℝ × 
     fun z hz ↦ (hμ z hz).mono fun _ h ↦ h.comp hψ.tendsto_atTop, hμE,
     fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, hT⟩ ↦ ⟨hJz, η, hη, hT.comp_strictMono hψ⟩⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- If the loops `t ↦ v (s, t)` converge to `γ` along a filter `l` on `ℝ`, uniformly after `e` and
-pointwise, so do those of every map `v'` which eventually agrees with `v` on the circles
-`{s} × ℝ`. -/
-private theorem tendstoUniformly_and_tendsto_of_eventually_forall_eq {v v' : ℝ × ℝ → M}
-    {γ : ℝ → M} {l : Filter ℝ} (hvv' : ∀ᶠ s in l, ∀ t, v' (s, t) = v (s, t))
-    (hU : TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ γ) l)
-    (hp : ∀ t, Tendsto (fun s ↦ v (s, t)) l (𝓝 (γ t))) :
-    TendstoUniformly (fun s t ↦ e (v' (s, t))) (e ∘ γ) l ∧
-      ∀ t, Tendsto (fun s ↦ v' (s, t)) l (𝓝 (γ t)) :=
-  ⟨tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 hU).congr
-      (hvv'.mono fun _ h t _ ↦ by simp only [h t])),
-    fun t ↦ (hp t).congr' (hvv'.mono fun _ h ↦ (h t).symm)⟩
-
 /-- **Breaking Floer half-cylinders in a closed manifold converge to a chain of levels with a bubble
 tree at every bubbling point of every level.** Under the hypotheses of
 `exists_pos_forall_exists_strictMono_levels_of_floer_Ioi`, with moreover every structure `J_t` a
@@ -417,11 +402,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
       ∀ᶠ s in l, ∀ t, v' i (s, t) = v i (s, t) :=
     (eventually_forall_eq_of_forall_fract_snd_notMem (fun _ hz ↦ hconvψ.tendsto_at hz)
       (fun _ hz ↦ hconv'.tendsto_at hz) hl).mono fun _ h t ↦ he_inj (h t)
-  obtain ⟨hUs', hps'⟩ := tendstoUniformly_and_tendsto_of_eventually_forall_eq
-    (hagree fun a ↦ eventually_ne_atBot a) hUs hps
-  obtain ⟨hUe', hpe'⟩ := tendstoUniformly_and_tendsto_of_eventually_forall_eq
-    (hagree fun a ↦ eventually_ne_atTop a) hUe hpe
-  exact ⟨hZ', hcard, hvC1, hvper, hconv', hvfl, hvint, hκμ, hμ, hμE, htree, hUs', hps', hUe',
-    hpe'⟩
+  have hs := hagree fun a ↦ eventually_ne_atBot a
+  have hs' := hagree fun a ↦ eventually_ne_atTop a
+  exact ⟨hZ', hcard, hvC1, hvper, hconv', hvfl, hvint, hκμ, hμ, hμE, htree,
+    (tendstoUniformly_congr (hs.mono fun _ h ↦ funext fun t ↦ by simp only [h t])).1 hUs,
+    fun t ↦ (hps t).congr' (hs.mono fun _ h ↦ (h t).symm),
+    (tendstoUniformly_congr (hs'.mono fun _ h ↦ funext fun t ↦ by simp only [h t])).1 hUe,
+    fun t ↦ (hpe t).congr' (hs'.mono fun _ h ↦ (h t).symm)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
