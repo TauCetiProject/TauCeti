@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.NormalizeWeights
 public import Mathlib.Geometry.Convex.ConvexSpace.AffineMap
 public import Mathlib.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Topology.Algebra.GroupWithZero
@@ -53,20 +54,6 @@ with nonzero total.
 public section
 
 open scoped Topology
-
-namespace TauCeti
-
-/-- Weight normalization is continuous at vectors with nonzero total. -/
-@[fun_prop]
-theorem continuousAt_normalizeWeights {R ι : Type*} [DivisionSemiring R] [TopologicalSpace R]
-    [IsTopologicalSemiring R] [ContinuousInv₀ R] [Fintype ι] {x : ι → R} (hx : ∑ i, x i ≠ 0) :
-    ContinuousAt normalizeWeights x := by
-  refine continuousAt_pi.mpr fun i ↦ ?_
-  simp only [normalizeWeights_apply]
-  exact (continuous_apply i).continuousAt.div
-    (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
-
-end TauCeti
 
 namespace Convexity.StdSimplex
 
