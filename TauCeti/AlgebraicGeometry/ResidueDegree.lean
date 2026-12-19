@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
@@ -109,6 +110,28 @@ theorem residueDegree_eq_one_iff (f : X ⟶ Y) (x : X) :
     (f.residueFieldMap x).hom.toAlgebra
   rw [residueDegree, Algebra.finrank_eq_one_iff_bijective_algebraMap,
     RingHom.algebraMap_toAlgebra]
+
+/-- The spectrum of a field `k` is identified with the spectrum of its residue field at its unique
+point: `Spec κ(s) ⟶ Spec k` is an isomorphism, as `κ(s) = k`. -/
+instance _root_.AlgebraicGeometry.Spec.isIso_fromSpecResidueField {k : Type u} [Field k]
+    (s : Spec (.of k)) :
+    IsIso ((Spec (.of k)).fromSpecResidueField s) := by
+  have := s.isPrime
+  have h : (Ideal.algEquivResidueFieldOfField s.asIdeal).toRingEquiv.toCommRingCatIso.hom =
+      CommRingCat.ofHom (algebraMap (CommRingCat.of k) s.asIdeal.ResidueField) := by
+    ext a; simp [Ideal.algEquivResidueFieldOfField_apply]
+  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, ← h]
+  infer_instance
+
+/-- For a morphism `f : X ⟶ Spec K` to the spectrum of a field, the composite
+`Spec κ(x) ⟶ X ⟶ Spec K` is an isomorphism if and only if `f` has residue degree one at `x`. -/
+theorem isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one {K : Type u} [Field K]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) (x : X) :
+    IsIso (X.fromSpecResidueField x ≫ f) ↔ f.residueDegree x = 1 := by
+  have heq : X.fromSpecResidueField x ≫ f =
+      Spec.map (f.residueFieldMap x) ≫ (Spec (.of K)).fromSpecResidueField (f x) :=
+    (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f x).symm
+  rw [heq, isIso_comp_right_iff, isIso_SpecMap_iff, f.residueDegree_eq_one_iff x]
 
 /-- A morphism which is surjective on stalks, for instance a closed immersion, an open immersion
 or an isomorphism, has residue degree one at every point: its residue-field maps are surjective

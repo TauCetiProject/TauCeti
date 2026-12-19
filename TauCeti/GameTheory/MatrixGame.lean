@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.Order.SaddlePoint
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+public import TauCeti.GameTheory.Bimatrix.Approximate
+import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Sion
 import TauCeti.Order.ConditionallyCompleteLattice.Indexed
@@ -35,6 +37,10 @@ and compact, so Sion's theorem `Sion.exists_isSaddlePointOn` gives von Neumann's
   simplices.
 * `Matrix.iSup_iInf_payoff_eq_payoff`, `Matrix.iInf_iSup_payoff_eq_payoff`: this common value,
   the value of the game, is the payoff `payoff M a b` of every mixed Nash equilibrium `(a, b)`.
+* `Matrix.abs_payoff_sub_iSup_iInf_le`: the payoff of a pair of mixed strategies whose duality gap
+  is at most `ε` is within `ε` of the value of the game.
+* `Matrix.isApproxNash_neg_of_payoff_sub_payoff_le`: such a pair is an `ε`-approximate Nash
+  equilibrium of the bimatrix game `(M, -M)`.
 
 ## References
 
@@ -247,5 +253,36 @@ theorem iSup_iInf_payoff_eq (M : Matrix ι κ ℝ) :
   · simp only [Real.iInf_of_isEmpty, Real.iSup_const_zero]
   obtain ⟨a, ha, b, hb, hab, hba⟩ := M.exists_mixedNash
   rw [M.iSup_iInf_payoff_eq_payoff ha hb hab hba, M.iInf_iSup_payoff_eq_payoff ha hb hab hba]
+
+/-! ### Pairs with small duality gap -/
+
+/-- If the mixed strategies `a` and `b` have duality gap at most `ε`, that is,
+`payoff M x b - payoff M a y ≤ ε` for all mixed strategies `x` and `y`, then `payoff M a b` is
+within `ε` of the value of the game. -/
+theorem abs_payoff_sub_iSup_iInf_le (M : Matrix ι κ ℝ) {a : ι → ℝ} {b : κ → ℝ} {ε : ℝ}
+    (ha : a ∈ simplex ι) (hb : b ∈ simplex κ)
+    (h : ∀ x ∈ simplex ι, ∀ y ∈ simplex κ, M.payoff x b - M.payoff a y ≤ ε) :
+    |M.payoff a b - ⨆ x : simplex ι, ⨅ y : simplex κ, M.payoff x y| ≤ ε := by
+  have := nonempty_of_mem_simplex ha
+  have := nonempty_of_mem_simplex hb
+  obtain ⟨p, hp, q, hq, hpq, hqp⟩ := M.exists_mixedNash
+  rw [M.iSup_iInf_payoff_eq_payoff hp hq hpq hqp, abs_sub_le_iff]
+  constructor
+  · linarith [h a ha q hq, hpq a ha]
+  · linarith [h p hp b hb, hqp b hb]
+
+/-- If the mixed strategies `a` and `b` have duality gap at most `ε`, that is,
+`payoff M x b - payoff M a y ≤ ε` for all mixed strategies `x` and `y`, then `(a, b)` is an
+`ε`-approximate Nash equilibrium of the bimatrix game `(M, -M)`, in which the column player
+receives `-payoff M a b`. -/
+theorem isApproxNash_neg_of_payoff_sub_payoff_le (M : Matrix ι κ ℝ) {a : ι → ℝ} {b : κ → ℝ}
+    {ε : ℝ} (ha : a ∈ simplex ι) (hb : b ∈ simplex κ)
+    (h : ∀ x ∈ simplex ι, ∀ y ∈ simplex κ, M.payoff x b - M.payoff a y ≤ ε) :
+    IsApproxNash M (-M) ε a b := by
+  simp only [payoff_def] at h
+  refine isApproxNash_iff.2 ⟨ha, hb, fun x hx ↦ ?_, fun y hy ↦ ?_⟩
+  · linarith [h x hx b hb]
+  · simp only [neg_mulVec, dotProduct_neg]
+    linarith [h a ha y hy]
 
 end Matrix

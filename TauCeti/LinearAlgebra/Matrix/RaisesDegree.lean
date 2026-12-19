@@ -87,6 +87,14 @@ theorem RaisesDegree.apply_eq_zero (hX : RaisesDegree deg d X) {r s : η}
     (hrs : deg r < deg s + d) : X r s = 0 :=
   not_not.mp fun hne ↦ (hX r s hne).not_gt hrs
 
+/-- Vanishing at column-minus-row grade gaps smaller than `d` implies that the matrix
+raises the negated grading by at least `d`. -/
+theorem raisesDegree_neg_of_apply_eq_zero {μ : η → ℤ}
+    (hX : ∀ r s, μ s - μ r < d → X r s = 0) :
+    RaisesDegree (fun i ↦ -μ i) d X := by
+  rw [raisesDegree_iff]
+  exact fun r s hrs ↦ le_of_not_gt fun h ↦ hrs (hX r s (by omega))
+
 variable (deg d) in
 /-- The zero matrix raises every degree by any amount. -/
 @[simp] theorem raisesDegree_zero : RaisesDegree deg d (0 : Matrix η η A) :=

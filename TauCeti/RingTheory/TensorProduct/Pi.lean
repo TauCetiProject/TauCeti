@@ -111,6 +111,16 @@ theorem prodLeft_apply_snd (z : (A₁ × A₂) ⊗[R] B) :
   | tmul a b => simp
   | add x y hx hy => simp [hx, hy]
 
+/-- Splitting a binary product in the first tensor factor commutes with maps in
+the second factor. -/
+theorem prodLeft_map {C : Type*} [Semiring C] [Algebra R C]
+    (g : B →ₐ[R] C) (x : (A₁ × A₂) ⊗[R] B) :
+    prodLeft R S A₁ A₂ C (map (AlgHom.id S (A₁ × A₂)) g x) =
+      Prod.map (map (AlgHom.id S A₁) g) (map (AlgHom.id S A₂) g) (prodLeft R S A₁ A₂ B x) := by
+  apply Prod.ext <;>
+    simp only [Prod.map_fst, Prod.map_snd, prodLeft_apply_fst, prodLeft_apply_snd,
+      ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
+
 /-- The inverse of `prodLeft` sends `(a₁ ⊗ₜ b, a₂ ⊗ₜ b)` to `(a₁, a₂) ⊗ₜ b`. -/
 @[simp]
 theorem prodLeft_symm_tmul (a₁ : A₁) (a₂ : A₂) (b : B) :
@@ -182,6 +192,14 @@ theorem piLeft_symm_single_eq_map (i : ι) (x : A i ⊗[R] B) :
   induction x with
   | tmul a b => simp
   | add x y hx hy => simp [Pi.single_add, hx, hy]
+
+/-- Splitting a finite product in the first tensor factor commutes with maps in
+the second factor. -/
+theorem piLeft_map {C : Type*} [Semiring C] [Algebra R C]
+    (g : B →ₐ[R] C) (x : (∀ i, A i) ⊗[R] B) (i : ι) :
+    piLeft R A C (map (AlgHom.id R (∀ i, A i)) g x) i =
+      map (AlgHom.id R (A i)) g (piLeft R A B x i) := by
+  simp only [piLeft_apply, ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
 
 end piLeft
 

@@ -245,6 +245,12 @@ theorem isRegularPoint_iff_surjective_fderiv {f : E → E'} {x : E} :
   exact (EquivLike.comp_surjective _ (NormedSpace.fromTangentSpace (f x)).symm).trans
     (EquivLike.surjective_comp (NormedSpace.fromTangentSpace x) _)
 
+/-- Translation by a constant is regular at every point of a normed vector space. -/
+theorem isRegularPoint_sub_const (c x : E) :
+    IsRegularPoint 𝓘(𝕜, E) 𝓘(𝕜, E) (fun y : E ↦ y - c) x := by
+  rw [isRegularPoint_iff_surjective_fderiv, fderiv_sub_const, fderiv_fun_id]
+  exact Function.surjective_id
+
 /-- Every value of the first projection of a product of normed spaces is a regular value. -/
 theorem isRegularValue_fst {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] (y : E) :
     IsRegularValue 𝓘(𝕜, E × F) 𝓘(𝕜, E) (Prod.fst : E × F → E) y := fun _ _ ↦ by

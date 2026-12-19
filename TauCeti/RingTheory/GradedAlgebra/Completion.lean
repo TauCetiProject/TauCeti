@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.PowerSeries.Jet
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -26,7 +28,11 @@ power series is exactly the multiplication of such formal sums, so no separate r
 to be built.  The subalgebra itself only uses that the grading is multiplicative
 (`SetLike.GradedMonoid 𝒜`), not the decomposition of `A`.  The comparison map from `A` sends an
 element to the power series of its homogeneous components; it is injective, and its image consists
-of the series with finitely many nonzero coefficients.
+of the series with finitely many nonzero coefficients. An element `g = Σₙ gₙ` of the completion
+has the truncations `g₀ + ⋯ + g_(N-1)` in `A`, and, when `A` is a commutative ring, `N`-jets, the
+`N`-jets of the underlying power series. The jets are ring homomorphisms that remember exactly the
+terms of degree less than `N`, and determine `g`: an identity in the completion may be checked on
+`N`-jets for every `N`, where the image of the truncation of `g` has the same jet as `g`.
 
 Over commutative rings the completion is closed under substitution into power series with
 coefficients in `R`: for `g` in the completion with nilpotent constant coefficient, the coefficient
@@ -43,6 +49,10 @@ has no term of degree `0`.
 * `TauCeti.toGradedCompletion`: the comparison map `A →ₐ[R] gradedCompletion 𝒜`.
 * `GradedRingHom.mapGradedCompletion`: the ring homomorphism of completions induced by a graded
   ring homomorphism, applied to each coefficient.
+* `TauCeti.gradedCompletion.trunc`: the truncation `g₀ + ⋯ + g_(N-1)` of an element of the
+  completion, an `R`-linear map to `A`.
+* `TauCeti.gradedCompletion.jet`: for a commutative ring `A`, the `N`-jet of an element of the
+  completion, its class modulo `X ^ N`.
 * `TauCeti.gradedCompletion.exp`: over a `ℚ`-algebra, the exponential of an element of the
   completion with nilpotent constant coefficient.
 
@@ -57,6 +67,15 @@ has no term of degree `0`.
 * `TauCeti.mem_range_gradedComponentSeries_iff` and `TauCeti.mem_range_toGradedCompletion_iff`:
   **the image of `A` in its completion consists of the series with finitely many nonzero
   coefficients.**
+* `TauCeti.coeff_toGradedCompletion`: the terms of the image of `a` in the completion are the
+  homogeneous components of `a`.
+* `TauCeti.gradedCompletion.coe_decompose_trunc`, `TauCeti.coeff_toGradedCompletion_trunc`: the
+  truncation `g₀ + ⋯ + g_(N-1)` has the terms of `g` of degree less than `N` and no others.
+* `TauCeti.gradedCompletion.jet_eq_jet_iff`, `TauCeti.gradedCompletion.eq_of_forall_jet_eq`: the
+  `N`-jet remembers exactly the terms of degree less than `N`, and an element of the completion is
+  determined by its jets.
+* `TauCeti.gradedCompletion.jet_toGradedCompletion_trunc`: the image of the truncation
+  `g₀ + ⋯ + g_(N-1)` has the same `N`-jet as `g`.
 * `TauCeti.subst_mem_gradedCompletion`: the completion is closed under substitution.
 * `TauCeti.gradedCompletion.exp_add`, `TauCeti.gradedCompletion.coeff_exp`: the functional
   equation of the exponential, and its computation degree by degree.
@@ -69,13 +88,15 @@ has no term of degree `0`.
 
 * B. Keller, *Deformed Calabi--Yau completions*, Section 6, for the completion of a graded path
   algebra with respect to path length.
+* The truncations and jets were first formalized in
+  [Tau Ceti PR #59279](https://github.com/TauCetiProject/TauCeti/pull/59279).
 -/
 
 public section
 
 namespace TauCeti
 
-open DirectSum PowerSeries
+open _root_.DirectSum PowerSeries
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (𝒜 : ℕ → Submodule R A)
 
@@ -110,6 +131,17 @@ degree `n`. -/
 theorem mem_gradedCompletion_iff {f : PowerSeries A} :
     f ∈ gradedCompletion 𝒜 ↔ ∀ n, coeff n f ∈ 𝒜 n :=
   Iff.rfl
+
+/-- The truncation `g₀ + ⋯ + g_(N-1)` of an element `g = Σₙ gₙ` of the completion to its terms of
+degree less than `N`, an element of `A`, as an `R`-linear map. -/
+noncomputable def gradedCompletion.trunc (N : ℕ) : gradedCompletion 𝒜 →ₗ[R] A :=
+  ∑ n ∈ Finset.range N, (coeff n).restrictScalars R ∘ₗ (gradedCompletion 𝒜).val.toLinearMap
+
+variable {𝒜} in
+/-- The truncation `g₀ + ⋯ + g_(N-1)` is the sum of the terms of `g` of degree less than `N`. -/
+theorem gradedCompletion.trunc_apply (N : ℕ) (g : gradedCompletion 𝒜) :
+    gradedCompletion.trunc 𝒜 N g = ∑ n ∈ Finset.range N, coeff n (g : PowerSeries A) := by
+  simp [gradedCompletion.trunc]
 
 end GradedMonoid
 
@@ -215,6 +247,102 @@ theorem mem_range_toGradedCompletion_iff {f : gradedCompletion 𝒜} :
   refine Iff.trans ?_ <| (mem_range_gradedComponentSeries_iff 𝒜).trans <|
     and_iff_right ((mem_gradedCompletion_iff 𝒜).1 f.property)
   simp only [AlgHom.mem_range, Subtype.ext_iff, coe_toGradedCompletion_apply]
+
+/-- The term of degree `n` of the image of `a` in the completion is the component of degree `n` of
+`a`. -/
+theorem coeff_toGradedCompletion (a : A) (n : ℕ) :
+    coeff n (toGradedCompletion 𝒜 a : PowerSeries A) = (decompose 𝒜 a n : A) := by
+  rw [coe_toGradedCompletion_apply, coeff_gradedComponentSeries]
+
+/-! ### Truncations -/
+
+variable {𝒜} in
+/-- The component of degree `m` of the truncation `g₀ + ⋯ + g_(N-1)` is the term `g_m` of `g` when
+`m < N`, and vanishes otherwise. -/
+@[simp]
+theorem gradedCompletion.coe_decompose_trunc (N m : ℕ) (g : gradedCompletion 𝒜) :
+    (decompose 𝒜 (gradedCompletion.trunc 𝒜 N g) m : A) =
+      if m < N then coeff m (g : PowerSeries A) else 0 := by
+  have hg := (mem_gradedCompletion_iff 𝒜).1 g.property
+  rw [gradedCompletion.trunc_apply, coe_decompose_sum]
+  split_ifs with hm
+  · rw [Finset.sum_eq_single_of_mem m (Finset.mem_range.2 hm) fun n _ hn =>
+      decompose_of_mem_ne 𝒜 (hg n) hn, decompose_of_mem_same 𝒜 (hg m)]
+  · exact Finset.sum_eq_zero fun n hn =>
+      decompose_of_mem_ne 𝒜 (hg n) fun h => hm (h ▸ Finset.mem_range.1 hn)
+
+/-- The terms of the image of the truncation `g₀ + ⋯ + g_(N-1)` are those of `g` in the degrees
+less than `N`, and vanish in the degrees at least `N`. -/
+theorem coeff_toGradedCompletion_trunc (N m : ℕ) (g : gradedCompletion 𝒜) :
+    coeff m (toGradedCompletion 𝒜 (gradedCompletion.trunc 𝒜 N g) : PowerSeries A) =
+      if m < N then coeff m (g : PowerSeries A) else 0 := by
+  rw [coeff_toGradedCompletion, gradedCompletion.coe_decompose_trunc]
+
+end TauCeti
+
+/-! ### Jets -/
+
+namespace TauCeti
+
+open _root_.DirectSum PowerSeries
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (𝒜 : ℕ → Submodule R A)
+
+section GradedMonoid
+
+variable [SetLike.GradedMonoid 𝒜]
+
+/-- The `N`-jet of an element of the completion: the `N`-jet `PowerSeries.jet` of the underlying
+power series, its class modulo `X ^ N`. It remembers exactly the terms of degree less than `N`
+(`TauCeti.gradedCompletion.jet_eq_jet_iff`), and an element is determined by its jets
+(`TauCeti.gradedCompletion.eq_of_forall_jet_eq`). -/
+noncomputable def gradedCompletion.jet (N : ℕ) :
+    gradedCompletion 𝒜 →+* AdjoinRoot (Polynomial.X ^ N : Polynomial A) :=
+  (PowerSeries.jet A N : PowerSeries A →+* _).comp (gradedCompletion 𝒜).val.toRingHom
+
+namespace gradedCompletion
+
+variable {𝒜}
+
+/-- The `N`-jet of `g` is the `N`-jet of the underlying power series. -/
+theorem jet_apply (N : ℕ) (g : gradedCompletion 𝒜) :
+    jet 𝒜 N g = PowerSeries.jet A N (g : PowerSeries A) :=
+  (rfl)
+
+/-- Two elements of the completion have the same `N`-jet exactly when their terms of degree less
+than `N` agree. -/
+theorem jet_eq_jet_iff {N : ℕ} {f g : gradedCompletion 𝒜} :
+    jet 𝒜 N f = jet 𝒜 N g ↔ ∀ n < N, coeff n (f : PowerSeries A) = coeff n (g : PowerSeries A) := by
+  rw [jet_apply, jet_apply, PowerSeries.jet_eq_jet_iff]
+
+/-- An element of the completion is determined by its jets. -/
+theorem eq_of_forall_jet_eq {f g : gradedCompletion 𝒜} (h : ∀ N, jet 𝒜 N f = jet 𝒜 N g) :
+    f = g :=
+  Subtype.ext <| PowerSeries.eq_of_forall_jet_eq fun N => by
+    rw [← jet_apply, ← jet_apply, h N]
+
+end gradedCompletion
+
+end GradedMonoid
+
+namespace gradedCompletion
+
+variable {𝒜} [GradedAlgebra 𝒜]
+
+/-- The images of `a` and `b` in the completion have the same `N`-jet exactly when their
+components of degree less than `N` agree. -/
+theorem jet_toGradedCompletion_eq_iff {N : ℕ} {a b : A} :
+    jet 𝒜 N (toGradedCompletion 𝒜 a) = jet 𝒜 N (toGradedCompletion 𝒜 b) ↔
+      ∀ m < N, decompose 𝒜 a m = decompose 𝒜 b m := by
+  simp only [jet_eq_jet_iff, coeff_toGradedCompletion, SetLike.coe_eq_coe]
+
+/-- The image of the truncation `g₀ + ⋯ + g_(N-1)` has the same `N`-jet as `g`. -/
+@[simp]
+theorem jet_toGradedCompletion_trunc (N : ℕ) (g : gradedCompletion 𝒜) :
+    jet 𝒜 N (toGradedCompletion 𝒜 (trunc 𝒜 N g)) = jet 𝒜 N g :=
+  jet_eq_jet_iff.2 fun m hm => (coeff_toGradedCompletion_trunc 𝒜 N m g).trans (ite_eq_left hm)
+
+end gradedCompletion
 
 end TauCeti
 
