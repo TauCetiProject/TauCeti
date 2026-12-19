@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.BigOperators.Field

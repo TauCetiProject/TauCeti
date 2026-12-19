@@ -77,11 +77,7 @@ theorem normalizeWeights_pos [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 < x i)
 /-- Normalizing nonnegative weights with nonzero total gives a point of the simplex. -/
 theorem normalizeWeights_mem_simplex [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 ≤ x i)
     (hsum : ∑ i, x i ≠ 0) : normalizeWeights x ∈ simplex ι := by
-  have htotal : 0 ≤ ∑ i, x i := Finset.sum_nonneg fun i _ ↦ hx i
-  have hnonneg (i : ι) : 0 ≤ normalizeWeights x i := by
-    rw [normalizeWeights_apply]
-    exact div_nonneg (hx i) htotal
-  exact mem_simplex_iff.mpr ⟨hnonneg, sum_normalizeWeights hsum⟩
+  exact ⟨StdSimplex.normalize x hx hsum, Finsupp.coe_equivFunOnFinite_symm _⟩
 
 /-- Normalizing positive weights on a nonempty finite type gives a point of the simplex. -/
 theorem normalizeWeights_mem_simplex_of_pos [Fintype ι] [Nonempty ι] {x : ι → ℝ}

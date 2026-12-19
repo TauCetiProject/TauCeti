@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+public import TauCeti.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!

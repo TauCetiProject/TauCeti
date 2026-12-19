@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
-import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Geometry.Convex.ConvexSpace.NNReal
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -49,7 +49,7 @@ theorem continuous_normalizeNNReal {ι : Type*} [Fintype ι] :
       NNReal.continuous_coe.comp ((continuous_apply i).comp continuous_subtypeVal)) _
   exact (StdSimplex.continuous_normalize (R := ℝ) (ι := ι)).comp hg
 
-/-- Normalizing nonnegative real weights commutes with extension by zero. -/
+/-- Normalizing nonnegative real weights commutes with extension by zero along an injection. -/
 theorem map_normalizeNNReal_extend {ι κ : Type*} [Fintype ι] [Fintype κ]
     {f : ι → κ} (hf : f.Injective) (w : ι → NNReal) (hs : ∑ i, w i ≠ 0) :
     (normalizeNNReal w hs).map f =
@@ -57,7 +57,7 @@ theorem map_normalizeNNReal_extend {ι κ : Type*} [Fintype ι] [Fintype κ]
         (by rwa [Finset.sum_extend_zero_of_injective w hf fun _ ↦ Finset.mem_univ _]) := by
   have hext : (fun j ↦ NNReal.toReal (Function.extend f w 0 j)) =
       Function.extend f (fun i ↦ (w i : ℝ)) 0 :=
-    Function.comp_extend_zero NNReal.toReal rfl f w
+    Function.comp_extend_zero NNReal.toReal NNReal.coe_zero f w
   refine (StdSimplex.map_normalize_extend hf (fun i ↦ (w i : ℝ))
     (fun _ ↦ NNReal.coe_nonneg _) (by exact_mod_cast hs)).trans ?_
   unfold normalizeNNReal
@@ -84,7 +84,7 @@ theorem map_equiv_eq_iff_toNNReal_weights {X Y : Type*} (e : X ≃ Y)
     (Real.toNNReal_eq_toNNReal_iff (w₂.nonneg _) (w₁.nonneg _)).mp (congrFun h i)⟩
 
 /-- Scaling simplex weights by a nonnegative height is a quotient map onto the orthant. -/
-theorem isQuotientMap_smul_weights {ι : Type*} [Finite ι] [Nonempty ι] :
+theorem isQuotientMap_mul_toNNReal_weights {ι : Type*} [Finite ι] [Nonempty ι] :
     IsQuotientMap (fun wr : StdSimplex ℝ ι × NNReal ↦
       fun i ↦ wr.2 * Real.toNNReal (wr.1.weights i)) := by
   classical
@@ -102,8 +102,8 @@ theorem isQuotientMap_smul_weights {ι : Type*} [Finite ι] [Nonempty ι] :
     · refine ⟨(normalizeNNReal v hs, ∑ i, v i), ?_⟩
       exact funext (sum_mul_toNNReal_normalizeNNReal_weights v hs)
   have hcomp : (fun v : ι → NNReal ↦ ∑ i, v i) ∘ g = Prod.snd := by
-    funext ⟨w, r⟩
-    apply NNReal.eq
+    change ∑ i, r * w.toNNReal.weights i = r
+    rw [← Finset.mul_sum, w.toNNReal.total_of_fintype, mul_one]
     simp [g, ← Finset.mul_sum, Real.coe_toNNReal _ (w.nonneg _), w.total_of_fintype]
   have hproper : IsProperMap ((fun v : ι → NNReal ↦ ∑ i, v i) ∘ g) := by
     rw [hcomp]

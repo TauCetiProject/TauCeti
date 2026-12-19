@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Metrizable.Basic
-public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Geometry.Convex.ConvexSpace.Defs
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
