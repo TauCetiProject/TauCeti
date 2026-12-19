@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
-import TauCeti.Data.ZMod.FinEquiv
+public import TauCeti.NumberTheory.ExponentialSum.Quadratic
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
 # The rational Gauss family
@@ -22,8 +22,9 @@ series `a_m` at the roots of unity satisfy the gluing equations of the Habiro ri
 prime; they fail at `p = 2`, where `a_1 = 1` and `a_2 = 0`.
 
 The three values of the product are computed in
-`TauCeti/NumberTheory/LegendreSymbol/AddCharacter.lean`, for a primitive additive character of
-`ZMod m` with values in any domain.
+`TauCeti/NumberTheory/ExponentialSum/Quadratic.lean`, for a primitive additive character of
+`ZMod m` with values in any domain. For `ζ = exp (2πi/m)` they also follow from Gauss's evaluation
+`TauCeti.sum_range_cexp_two_pi_I_sq_div` of the first sum.
 
 ## Main definitions
 
@@ -32,8 +33,8 @@ The three values of the product are computed in
 
 ## Main results
 
-* `AddChar.IsPrimitive.sum_sq_mul_sum_neg_sq_eq_mul_rationalGaussTaylor`: the product of the two
-  Gauss sums is `m a_m`, for a primitive additive character of `ZMod m` with values in a field.
+* `AddChar.IsPrimitive.quadraticExpSum_one_mul_neg_one_eq_rationalGaussTaylor`: the product of the
+  two Gauss sums is `m a_m`, for a primitive additive character of `ZMod m` with values in a field.
 * `TauCeti.rationalGaussTaylor_eq_gaussSum`: the complex form, with `ζ = exp (2πi/m)`.
 * `TauCeti.rationalGaussTaylor_def`, `TauCeti.rationalGaussTaylor_of_odd`,
   `TauCeti.rationalGaussTaylor_two_mul_of_odd`, `TauCeti.rationalGaussTaylor_of_four_dvd`: the
@@ -92,24 +93,25 @@ end TauCeti
 
 /-- The product of the Gauss sums `∑_k ψ(k²)` and `∑_k ψ(-k²)` is `m a_m`, for every primitive
 additive character `ψ` of `ZMod m` with values in a field. -/
-theorem AddChar.IsPrimitive.sum_sq_mul_sum_neg_sq_eq_mul_rationalGaussTaylor {m : ℕ} [NeZero m]
-    {K : Type*} [Field K] {ψ : AddChar (ZMod m) K} (hψ : ψ.IsPrimitive) :
-    (∑ k, ψ (k ^ 2)) * ∑ k, ψ (-k ^ 2) = m * (TauCeti.rationalGaussTaylor m : K) := by
+theorem AddChar.IsPrimitive.quadraticExpSum_one_mul_neg_one_eq_rationalGaussTaylor {m : ℕ}
+    [NeZero m] {K : Type*} [Field K] {ψ : AddChar (ZMod m) K} (hψ : ψ.IsPrimitive) :
+    TauCeti.quadraticExpSum ψ 1 * TauCeti.quadraticExpSum ψ (-1) =
+      m * (TauCeti.rationalGaussTaylor m : K) := by
   rcases Nat.even_or_odd' m with ⟨n, hn | hn⟩
   · rcases Nat.even_or_odd n with ⟨r, hr⟩ | hodd
     · have h4 : 4 ∣ m := ⟨r, by omega⟩
-      rw [hψ.sum_sq_mul_sum_neg_sq_of_four_dvd h4, TauCeti.rationalGaussTaylor_of_four_dvd h4,
-        Rat.cast_ofNat]
+      rw [hψ.quadraticExpSum_one_mul_neg_one_of_four_dvd h4,
+        TauCeti.rationalGaussTaylor_of_four_dvd h4, Rat.cast_ofNat]
     · have h0 := TauCeti.rationalGaussTaylor_two_mul_of_odd hodd
       rw [← hn] at h0
-      rw [hψ.sum_sq_mul_sum_neg_sq_of_eq_two_mul_odd hn hodd, h0, Rat.cast_zero, mul_zero]
+      rw [hψ.quadraticExpSum_one_mul_neg_one_of_eq_two_mul_odd hn hodd, h0, Rat.cast_zero, mul_zero]
   · have hodd : Odd m := ⟨n, hn⟩
-    rw [hψ.sum_sq_mul_sum_neg_sq_of_odd hodd, TauCeti.rationalGaussTaylor_of_odd hodd,
-      Rat.cast_one, mul_one]
+    rw [hψ.quadraticExpSum_one_mul_neg_one_of_odd hodd,
+      TauCeti.rationalGaussTaylor_of_odd hodd, Rat.cast_one, mul_one]
 
 namespace TauCeti
 
-/-- **Gauss's evaluation of the squared modulus.** For `m > 0`, the number `a_m` is the product of
+/-- For `m > 0`, the number `a_m` is the product of
 the Gauss sum `∑_{k < m} exp (2πi k²/m)` and its conjugate, divided by `m`. -/
 theorem rationalGaussTaylor_eq_gaussSum {m : ℕ} (hm : 0 < m) :
     (rationalGaussTaylor m : ℂ) =
@@ -117,23 +119,9 @@ theorem rationalGaussTaylor_eq_gaussSum {m : ℕ} (hm : 0 < m) :
         (∑ k ∈ range m, Complex.exp (-(2 * Real.pi * Complex.I * (k : ℂ) ^ 2 / m))) / m := by
   have : NeZero m := ⟨hm.ne'⟩
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
-  have hpos (k : ℕ) : Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) ^ 2 / m) =
-      ZMod.stdAddChar ((k : ZMod m) ^ 2) := by
-    have h := ZMod.stdAddChar_coe (N := m) ((k : ℤ) ^ 2)
-    push_cast at h
-    exact h.symm
-  have hneg (k : ℕ) : Complex.exp (-(2 * Real.pi * Complex.I * (k : ℂ) ^ 2 / m)) =
-      ZMod.stdAddChar (-(k : ZMod m) ^ 2) := by
-    have h := ZMod.stdAddChar_coe (N := m) (-(k : ℤ) ^ 2)
-    push_cast at h
-    rw [h]
-    congr 1
-    ring
-  simp only [hpos, hneg]
-  rw [← ZMod.sum_val_eq_sum_range (fun k : ℕ ↦ ZMod.stdAddChar ((k : ZMod m) ^ 2)),
-    ← ZMod.sum_val_eq_sum_range (fun k : ℕ ↦ ZMod.stdAddChar (-(k : ZMod m) ^ 2))]
-  simp only [ZMod.natCast_zmod_val]
-  rw [(ZMod.isPrimitive_stdAddChar m).sum_sq_mul_sum_neg_sq_eq_mul_rationalGaussTaylor,
+  rw [← ZMod.sum_stdAddChar_sq, ← ZMod.sum_stdAddChar_neg_sq, ← quadraticExpSum_one,
+    ← quadraticExpSum_neg_one,
+    (ZMod.isPrimitive_stdAddChar m).quadraticExpSum_one_mul_neg_one_eq_rationalGaussTaylor,
     mul_div_cancel_left₀ _ hm0]
 
 end TauCeti
