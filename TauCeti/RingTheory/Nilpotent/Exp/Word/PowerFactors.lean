@@ -71,9 +71,7 @@ corresponding power of the exponential. -/
 theorem exp_natCast_smul (x : c.lie) (n : ℕ) : c.exp ((n : ℝ) • x) = (c.exp x) ^ n := by
   apply c.injective
   rw [map_pow, c.rep_exp, c.rep_exp, Submodule.coe_smul_of_tower]
-  simpa only [coe_expSMulHom, toAdd_ofAdd, Units.val_pow_eq_pow_val,
-    coe_nilpotentExpUnit] using
-    congrArg Units.val (expSMulHom_ofAdd_natCast ℝ (c.isNilpotent _ x.property) n)
+  exact IsNilpotent.exp_natCast_smul ℝ (c.isNilpotent _ x.property) n
 
 /-- Evaluate each factor at time `n` and multiply in list order. -/
 noncomputable def powerProduct (n : ℕ) (l : List c.lie) : U :=

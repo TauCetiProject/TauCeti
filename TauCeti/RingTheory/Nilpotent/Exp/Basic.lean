@@ -57,6 +57,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `TauCeti.nilpotentExpUnit`: the exponential of a nilpotent element as a unit.
 * `TauCeti.expSMulHom`: the homomorphism from the additive monoid of a commutative scalar semiring
   to the units, `t ↦ exp (t • x)`; the one-parameter group when the scalars form a ring.
+* `IsNilpotent.exp_natCast_smul` gives the exponential of a natural multiple as a power in
+  the ambient ring.
 * `TauCeti.expZSMulAddAut`: the induced action by additive automorphisms on an additive subgroup
   preserved by the divided powers of `x`.
 
@@ -271,6 +273,13 @@ theorem expSMulHom_ofAdd_natCast (R : Type*) [CommSemiring R] [Algebra R A]
       nilpotentExpUnit hx ^ m := by
   simpa only [← ofAdd_nsmul, nsmul_eq_mul, mul_one, expSMulHom_ofAdd_one] using
     (expSMulHom R hx).map_pow (Multiplicative.ofAdd 1) m
+
+/-- The exponential of a natural multiple of a nilpotent element is the corresponding
+power of its exponential. -/
+theorem _root_.IsNilpotent.exp_natCast_smul (R : Type*) [CommSemiring R] [Algebra R A]
+    {x : A} (hx : IsNilpotent x) (n : ℕ) : exp ((n : R) • x) = exp x ^ n := by
+  simpa only [coe_expSMulHom, toAdd_ofAdd, Units.val_pow_eq_pow_val, coe_nilpotentExpUnit] using
+    congrArg Units.val (expSMulHom_ofAdd_natCast R hx n)
 
 end TauCeti
 
