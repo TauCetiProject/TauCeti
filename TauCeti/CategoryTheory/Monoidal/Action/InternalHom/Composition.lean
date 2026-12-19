@@ -54,7 +54,6 @@ noncomputable def internalHomComp (p : M) : S.obj p ⊗ R.obj n ⟶ R.obj p :=
 @[reassoc] theorem internalHomComp_one_left :
     internalEndOne adjS ▷ R.obj n ≫ internalHomComp adjR adjS n = (λ_ (R.obj n)).hom := by
   apply internalHom_hom_ext adjR
-
   simp only [comp_actionHomLeft, Category.assoc, internalHomComp_eval,
     whiskerRight_actionHomLeft, Iso.inv_hom_id_assoc]
   rw [← action_exchange_assoc, internalEndOne_eval, leftUnitor_actionHom]
@@ -64,7 +63,6 @@ noncomputable def internalHomComp (p : M) : S.obj p ⊗ R.obj n ⟶ R.obj p :=
 @[reassoc] theorem internalHomComp_one_right (n : M) :
     R.obj n ◁ internalEndOne adjR ≫ internalHomComp adjR adjR n = (ρ_ (R.obj n)).hom := by
   apply internalHom_hom_ext adjR
-
   simp only [comp_actionHomLeft, Category.assoc, internalHomComp_eval,
     whiskerLeft_actionHomLeft, Iso.inv_hom_id_assoc]
   rw [← actionHomRight_comp_assoc,
@@ -77,7 +75,6 @@ noncomputable def internalHomComp (p : M) : S.obj p ⊗ R.obj n ⟶ R.obj p :=
       (α_ (T.obj q) (S.obj p) (R.obj n)).hom ≫
         T.obj q ◁ internalHomComp adjR adjS p ≫ internalHomComp adjR adjT q := by
   apply internalHom_hom_ext adjR
-
   simp only [comp_actionHomLeft, Category.assoc, internalHomComp_eval,
     whiskerRight_actionHomLeft, whiskerLeft_actionHomLeft, Iso.inv_hom_id_assoc]
   rw [← action_exchange_assoc, internalHomComp_eval,
@@ -91,7 +88,6 @@ noncomputable def internalHomComp (p : M) : S.obj p ⊗ R.obj n ⟶ R.obj p :=
     internalHomComp adjR adjS p ≫ R.map f =
       (S.map f ⊗ₘ 𝟙 (R.obj n)) ≫ internalHomComp adjR adjS q := by
   apply internalHom_hom_ext adjR
-
   simp only [comp_actionHomLeft, Category.assoc, internalHomEval_naturality,
     internalHomComp_eval, tensorHom_def, whiskerLeft_id, Category.comp_id,
     whiskerRight_actionHomLeft, Iso.inv_hom_id_assoc]
