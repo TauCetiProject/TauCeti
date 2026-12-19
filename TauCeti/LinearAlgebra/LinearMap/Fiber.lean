@@ -41,16 +41,9 @@ trivial. The range hypothesis supplies existence; no surjectivity assumption is 
 Only the domain needs additive inverses. -/
 theorem existsUnique_preimage_iff_ker_eq_bot (f : M →ₛₗ[σ] N) {y : N}
     (hy : y ∈ Set.range f) : (∃! x, f x = y) ↔ LinearMap.ker f = ⊥ := by
-  rw [ker_eq_bot_iff_injective_of_addCommMonoid]
-  constructor
-  · rintro ⟨x, hx, hu⟩
-    apply (ker_eq_bot_iff_injective_of_addCommMonoid f).mp
-    rw [LinearMap.ker_eq_bot']
-    intro z hz
-    have hsum : f (x + z) = y := by rw [map_add, hx, hz, add_zero]
-    exact add_left_cancel (show x + z = x + 0 by simpa only [add_zero] using hu _ hsum)
-  · intro hf
-    exact hf.existsUnique_iff_exists.mpr hy
+  rw [ker_eq_bot_iff_injective_of_addCommMonoid,
+    ← LinearMap.toAddMonoidHom_coe, ← AddMonoidHom.ker_eq_bot_iff]
+  exact f.toAddMonoidHom.existsUnique_preimage_iff_ker_eq_bot (by simpa using hy)
 
 end LinearMap
 
