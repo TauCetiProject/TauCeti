@@ -15,7 +15,8 @@ import Mathlib.Analysis.Normed.Group.Quotient
 
 A product of two small exponentials in a closed subgroup has a logarithm
 in its tangent space. Analytic continuation gives a neighborhood that is
-independent of the subgroup.
+independent of the subgroup. A bound on the coordinate maps gives a
+norm bound and a Lipschitz bound for the projected logarithm.
 -/
 
 public section
@@ -54,7 +55,8 @@ namespace TauCeti
 
 /-- The logarithm of a product of small exponentials is tangent to every
 closed subgroup whose tangent space contains the two arguments. The radius
-is independent of the subgroup. -/
+is independent of the subgroup. A bound on the coordinate maps gives a
+norm bound and a Lipschitz bound for the projected logarithm. -/
 theorem eventually_log_exp_mul_exp_mem_linearLieSubalgebra
     (R : Type*) [NormedRing R] [NormedAlgebra ℝ R]
     [FiniteDimensional ℝ R] :
@@ -118,5 +120,50 @@ theorem exists_log_exp_mul_exp_bounds (R : Type*) [NormedRing R] [NormedAlgebra 
   · exact hl.mono fun _ hp ↦ (hsp' (Metric.closedBall_subset_closedBall
       (min_le_right ..) hp)).1
   exact fun p hp ↦ (hsp' (mem_closedBall_zero_iff.mpr (hp.trans (min_le_right ..)))).2
+
+open Metric
+
+section
+
+variable {R E : Type*} [NormedRing R] [NormedAlgebra ℝ R]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- If the local logarithm of the product of exponentials is Lipschitz on a ball,
+bounded linear changes of coordinates give a norm bound and a Lipschitz bound
+for the first coordinate. The common constant is `N * (L * N)`. -/
+theorem log_exp_mul_exp_projection_bounds
+    {B : E →L[ℝ] R} {P : R →L[ℝ] E}
+    {N L : ℝ≥0} {r d : ℝ} (hr : 0 ≤ r) (hb : ‖B‖ ≤ N) (hp : ‖P‖ ≤ N)
+    (hL : LipschitzOnWith L (fun p : R × R ↦ log (exp p.1 * exp p.2)) (closedBall 0 r))
+    (hm : ∀ {z w}, ‖z‖ ≤ d → ‖w‖ ≤ d → (B z, B w) ∈ closedBall (0 : R × R) r) :
+    (∀ {v w}, ‖v‖ ≤ d → ‖w‖ ≤ d →
+      ‖P (log (exp (B v) * exp (B w)))‖ ≤ (↑(N * (L * N)) : ℝ) * max ‖v‖ ‖w‖) ∧
+    (∀ {w}, ‖w‖ ≤ d →
+      LipschitzOnWith (N * (L * N)) (fun v ↦ P (log (exp (B v) * exp (B w))))
+        (closedBall 0 d)) := by
+  constructor
+  · intro v w hv hw
+    have hbv : ‖(B v, B w)‖ ≤ N * max ‖v‖ ‖w‖ := by
+      rw [Prod.norm_def, mul_max_of_nonneg _ _ N.coe_nonneg]
+      exact max_le_max (B.le_of_opNorm_le hb _) (B.le_of_opNorm_le hb _)
+    have hh := hL.norm_sub_le (hm hv hw) (mem_closedBall_self hr)
+    simp only [Prod.fst_zero, Prod.snd_zero, exp_zero, mul_one, log_one, sub_zero] at hh
+    refine (P.le_of_opNorm_le hp _).trans ((mul_le_mul_of_nonneg_left
+      (hh.trans (mul_le_mul_of_nonneg_left hbv L.coe_nonneg)) N.coe_nonneg).trans_eq ?_)
+    simp [mul_assoc]
+  · intro w hw
+    apply LipschitzOnWith.of_dist_le_mul
+    intro v hv u hu
+    have hh := hL.dist_le_mul _ (hm (mem_closedBall_zero_iff.mp hv) hw)
+      _ (hm (mem_closedBall_zero_iff.mp hu) hw)
+    simp only [Prod.dist_eq, dist_self, max_eq_left dist_nonneg] at hh
+    rw [dist_eq_norm, ← map_sub]
+    rw [dist_eq_norm, dist_eq_norm, ← map_sub] at hh
+    refine (P.le_of_opNorm_le hp _).trans ((mul_le_mul_of_nonneg_left
+      (hh.trans (mul_le_mul_of_nonneg_left (B.le_of_opNorm_le hb _) L.coe_nonneg))
+        N.coe_nonneg).trans_eq ?_)
+    simp [dist_eq_norm, mul_assoc]
+
+end
 
 end TauCeti

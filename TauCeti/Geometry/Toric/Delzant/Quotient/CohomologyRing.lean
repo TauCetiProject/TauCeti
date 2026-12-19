@@ -29,7 +29,9 @@ homomorphism of `ℤ`-algebras
 
 (`TauCeti.Toric.IsDelzant.facetRingAlgHom`), into the even cohomology ring of `M_Δ` with its cup
 product (`TopCat.evenSingularCohomologyGCommRing`). The theorem of Danilov and Jurkiewicz says
-that this homomorphism is an isomorphism; that comparison is not made here.
+that this homomorphism is an isomorphism; it is proved for the standard simplex, whose Delzant
+quotient is `ℂPⁿ`, in `TauCeti.Geometry.Toric.Delzant.Quotient.Simplex.CohomologyRing`
+(`TauCeti.Toric.bijective_facetRingAlgHom_isDelzant_simplex`).
 
 The facet classes are formed with singular chain coefficients and cochain values `ULift ℤ`, and
 multiplied along the multiplication of `ULift ℤ`, while the cohomology ring is formed with the unit

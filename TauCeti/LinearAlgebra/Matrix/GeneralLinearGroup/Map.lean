@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 -- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # Change of scalars on general linear groups
@@ -80,6 +81,25 @@ variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
 lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
 theorem map_eq_unitsMap (f : R →+* S) :
     map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
+
+/-- Entrywise transport of an invertible matrix cancels with the inverse transport. -/
+@[simp]
+theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring B]
+    (σ : A ≃+* B) (G : GL n A) :
+    Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A)
+      (Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B) G) =
+        G :=
+  (Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv).symm_apply_apply G
+
+/-- Forward transport cancels inverse transport on invertible matrices. -/
+@[simp]
+theorem unitsMap_mapMatrix_apply_symm_apply {A B : Type*} [Semiring A] [Semiring B]
+    (σ : A ≃+* B) (G : GL n B) :
+    Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B)
+      (Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A) G) =
+        G :=
+  unitsMap_mapMatrix_symm_apply_apply σ.symm G
+
 
 /-- After change of scalars along `f`, the matrix of `g` factors as `F (F⁻¹ g)` for any `F`. -/
 theorem map_val_eq_mul_inv_mul (F : GL n S) (f : R →+* S) (g : GL n R) :
@@ -459,3 +479,15 @@ used for instance for integral levels extended to `ℚ` and then to `ℝ`. -/
   exact congrArg (Subgroup.map · G) (MonoidHom.ext fun g ↦ Matrix.SpecialLinearGroup.map_mapGL g)
 
 end Subgroup
+
+namespace Matrix
+
+variable {R : Type*} [Semiring R]
+
+/-- The inverse of an invertible horizontal matrix is horizontal in the opposite direction. -/
+theorem map_inv_mul_eq_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : R →+* R)
+    {A B : Matrix ι ι R} {G : GL ι R} (h : G.val.map σ * A = B * G.val) :
+    (G⁻¹).val.map σ * B = A * (G⁻¹).val :=
+  map_mul_eq_mul_of_mul_eq_one σ (Units.inv_mul G) (Units.mul_inv G) h
+
+end Matrix

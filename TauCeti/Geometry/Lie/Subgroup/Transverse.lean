@@ -11,8 +11,8 @@ import TauCeti.Analysis.Normed.Algebra.Exponential.Projection
 /-!
 # Transversality at the identity
 
-A projection onto the tangent space gives the coordinate system
-for the transverse correction. Near the identity, the only element
+A projection onto the tangent space determines a tangent frame by
+`TauCeti.exists_isTangentFrame_of_projection`. Near the identity, the only element
 `g` of `N` with `π (ρ g - 1) = 0` is the identity.
 
 ## References
@@ -43,7 +43,7 @@ include hρ hN hπ in
 at the identity. -/
 theorem eventually_eq_one_of_mem_of_apply_sub_one_eq_zero :
     ∀ᶠ g in 𝓝 (1 : G), g ∈ N → π ((ρ g).val - 1) = 0 → g = 1 := by
-  obtain ⟨k, B, P, h, hp⟩ := exists_frame_of_projection hN π hπ
+  obtain ⟨k, B, P, h, hp⟩ := exists_isTangentFrame_of_projection hN π hπ
   obtain ⟨r, hr, he⟩ :=
     nhds_basis_closedBall.mem_iff.mp (eventually_eq_zero_of_apply_exp_sub_one_eq_zero h.left_inv)
   have hh : ∀ᶠ b in 𝓝 (1 : N), π ((ρ b.val).val - 1) = 0 → b.val = 1 := by

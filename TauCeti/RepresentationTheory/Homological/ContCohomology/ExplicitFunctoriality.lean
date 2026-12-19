@@ -859,6 +859,19 @@ section Additive
 variable {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
   [DistribMulAction G N] [ContinuousSMul G N]
 
+variable {G M} in
+/-- For trivial actions, changing coefficients in explicit `H¹` postcomposes the associated
+continuous character with the coefficient map. -/
+theorem H1EquivOfSmulEqSelf_explicitCoeff1 (hM : ∀ (g : G) (m : M), g • m = m)
+    (hN : ∀ (g : G) (n : N), g • n = n) (f : M →+[G] N) (hf : Continuous f)
+    (x : H1 G M) (g : G) :
+    (Additive.toMul (H1EquivOfSmulEqSelf hN (explicitCoeff1 G M f hf x)) g).toAdd =
+      f (Additive.toMul (H1EquivOfSmulEqSelf hM x) g).toAdd := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    simp only [explicitCoeff1_mk, H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply]
+    exact cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G) f hf (map_smul f) c g
+
 /-- A coefficient map which is the pointwise sum of two coefficient maps induces the sum of their
 maps on explicit `H¹`. -/
 theorem explicitCoeff1_eq_add (f g h : M →+[G] N) (hf : Continuous f) (hg : Continuous g)

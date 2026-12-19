@@ -84,9 +84,8 @@ theorem exists_differentiable_right_correction :
     filter_upwards [ht.eventually (hD.eventually_apply_eq_iff_implicitFunctionOfProdDomain hi)]
       with u hu
     apply hu.mp
-    have he := exp_add_of_commute_of_mem_ball (𝕂 := 𝕂) ((Commute.refl (B u)).neg_right)
-      ((expSeries_radius_eq_top 𝕂 R).symm ▸ edist_lt_top _ _)
-      ((expSeries_radius_eq_top 𝕂 R).symm ▸ edist_lt_top _ _)
+    let +nondep : NormedAlgebra ℚ R := .restrictScalars ℚ 𝕂 R
+    have he := exp_add_of_commute ((Commute.refl (B u)).neg_right)
     simp [← he]
   filter_upwards [hD.eventually_apply_implicitFunctionOfProdDomain hi] with p hp
   have hzero : P (1 - exp (B 0) * 1 * exp (B (-0))) = 0 := by simp

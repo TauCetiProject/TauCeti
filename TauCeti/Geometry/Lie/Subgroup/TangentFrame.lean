@@ -118,7 +118,7 @@ variable {N : Subgroup G} (hN : IsClosed (N : Set G))
 
 include hN hπ in
 /-- Choose a finite coordinate frame for the given tangent projection. -/
-theorem exists_frame_of_projection :
+theorem exists_isTangentFrame_of_projection :
     ∃ (k : ℕ) (B : (Fin k → ℝ) →L[ℝ] R) (P : R →L[ℝ] (Fin k → ℝ)),
       IsTangentFrame ρ N B P ∧ ∀ z, P z = 0 ↔ π z = 0 := by
   let T := linearTangent ρ N
