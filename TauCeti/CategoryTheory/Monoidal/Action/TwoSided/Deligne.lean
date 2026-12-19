@@ -13,8 +13,9 @@ import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 /-!
 # Tensor comparison for arbitrary Deligne-product objects
 
-Extend the two-sided tensor comparison to finite matrix families. The full
-monoidal action additionally requires naturality and coherence of these comparisons.
+Extend the two-sided tensor comparison to finite matrix families, naturally in
+both matrix families and the acted-on object. The complete monoidal action
+additionally requires the pentagon and unit identities.
 -/
 
 public section
@@ -66,28 +67,102 @@ instance (M : DeligneProduct k C Cᴹᵒᵖ) :
           Linear.smul_comp, Finset.smul_sum] }
   exact Functor.linear_of_iso k (twoSidedTensorSummandsIso k C M).symm
 
-/-- Tensor comparison for arbitrary Deligne objects, natural in the acted-on object. -/
-noncomputable def twoSidedTensorAssocNatIso (M N : DeligneProduct k C Cᴹᵒᵖ) :
-    (twoSidedTensorFunctor k C).obj (M ⊗ N) ≅
-      (twoSidedTensorFunctor k C).obj N ⋙ (twoSidedTensorFunctor k C).obj M :=
-  twoSidedTensorSummandsIso k C (M ⊗ N) ≪≫
-    biproduct.mapIso (fun p : M.ι × N.ι ↦
-      twoSidedTensorPairAssocIso C (M.X p.1).fst (N.X p.2).fst
-        (unmop (M.X p.1).snd) (unmop (N.X p.2).snd)) ≪≫
-    (biproduct.whiskerEquiv (Equiv.sigmaEquivProd M.ι N.ι)
-      (fun _ ↦ Iso.refl _)).symm ≪≫
-    (biproductBiproductIso (fun _ : M.ι ↦ N.ι)
-      (fun i j ↦ (twoSidedLinearTensorFunctor k C).obj (N.X j) ⋙
-        (twoSidedLinearTensorFunctor k C).obj (M.X i))).symm ≪≫
-    biproduct.mapIso (fun i ↦
-      (((Functor.whiskeringRight C C C).obj
-        ((twoSidedLinearTensorFunctor k C).obj (M.X i))).mapBiproduct
-        (fun j ↦ (twoSidedLinearTensorFunctor k C).obj (N.X j))).symm ≪≫
-      Functor.isoWhiskerRight (twoSidedTensorSummandsIso k C N).symm
-        ((twoSidedLinearTensorFunctor k C).obj (M.X i))) ≪≫
-    (((Functor.whiskeringLeft C C C).obj ((twoSidedTensorFunctor k C).obj N)).mapBiproduct
-      (fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i))).symm ≪≫
-    Functor.isoWhiskerLeft ((twoSidedTensorFunctor k C).obj N)
-      (twoSidedTensorSummandsIso k C M).symm
+/-- Source bifunctor of the Deligne tensor comparison. -/
+private noncomputable def tensorComparisonSource :
+    DeligneProduct k C Cᴹᵒᵖ ⥤ DeligneProduct k C Cᴹᵒᵖ ⥤ C ⥤ C :=
+  curriedTensor (DeligneProduct k C Cᴹᵒᵖ) ⋙
+    (Functor.whiskeringRight _ _ _).obj (twoSidedTensorFunctor k C)
+/-- Composition bifunctor in the left-action order. -/
+private noncomputable def tensorComparisonTarget :
+    DeligneProduct k C Cᴹᵒᵖ ⥤ DeligneProduct k C Cᴹᵒᵖ ⥤ C ⥤ C :=
+  twoSidedTensorFunctor k C ⋙ Functor.whiskeringRight C C C ⋙
+    (Functor.whiskeringLeft _ _ _).obj (twoSidedTensorFunctor k C)
+private instance : (tensorComparisonSource k C).Additive := by
+  dsimp only [tensorComparisonSource]
+  infer_instance
+private instance (M : DeligneProduct k C Cᴹᵒᵖ) :
+    ((tensorComparisonSource k C).obj M).Additive := by
+  change (tensorLeft M ⋙ twoSidedTensorFunctor k C).Additive
+  infer_instance
+private instance : (tensorComparisonTarget k C).Additive := by
+  dsimp only [tensorComparisonTarget]
+  infer_instance
+private instance (M : DeligneProduct k C Cᴹᵒᵖ) :
+    ((tensorComparisonTarget k C).obj M).Additive := by
+  change (twoSidedTensorFunctor k C ⋙
+    (Functor.whiskeringRight C C C).obj ((twoSidedTensorFunctor k C).obj M)).Additive
+  infer_instance
+/-- Restrict the Deligne extension to one-term linear tensor families. -/
+private noncomputable def tensorEmbeddingIso :
+    Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ twoSidedTensorFunctor k C ≅
+      twoSidedLinearTensorFunctor k C := by
+  change Mat_.embedding _ ⋙ Mat_.lift (LinearTensor.lift k (twoSidedTensorBifunctor C)) ≅ _
+  refine Mat_.embeddingLiftIso _ ≪≫ NatIso.ofComponents (fun P ↦ ?_) ?_
+  · exact Iso.refl _
+  · intro P Q f
+    change (LinearTensor.lift k (twoSidedTensorBifunctor C)).map f ≫ 𝟙 _ =
+      𝟙 _ ≫ (LinearTensor.lift k (twoSidedTensorBifunctor C)).map f
+    simp only [Category.comp_id, Category.id_comp]
+
+open scoped MonoidalLeftAction
+/-- Use the complete pure action while transporting its associativity comparison. -/
+noncomputable local instance : MonoidalLeftAction (LinearTensor k C Cᴹᵒᵖ) C :=
+  twoSidedLinearTensorAction k C
+
+
+/-- Curried tensorator of the strong monoidal matrix embedding. -/
+private noncomputable def embeddingTensorNatIso :
+    Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ curriedTensor (DeligneProduct k C Cᴹᵒᵖ) ⋙
+      (Functor.whiskeringLeft _ _ _).obj (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) ≅
+        curriedTensor (LinearTensor k C Cᴹᵒᵖ) ⋙
+          (Functor.whiskeringRight _ _ _).obj (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) :=
+  NatIso.ofComponents
+    (fun P ↦ Functor.Monoidal.commTensorLeft (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) P)
+    (fun f ↦ by
+    apply NatTrans.ext
+    funext Q
+    change (Mat_.embedding _).map f ▷ (Mat_.embedding _).obj Q ≫
+      Functor.LaxMonoidal.μ (Mat_.embedding _) _ Q =
+        Functor.LaxMonoidal.μ (Mat_.embedding _) _ Q ≫ (Mat_.embedding _).map (f ▷ Q)
+    simpa only [Functor.Monoidal.μIso_hom] using
+      Functor.LaxMonoidal.μ_natural_left (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) f Q)
+
+
+/-- Transport the pure comparison along the monoidal embedding and its restriction. -/
+private noncomputable def tensorComparisonPureNatIso :
+    (Mat_.embedding _ ⋙ curriedTensor (DeligneProduct k C Cᴹᵒᵖ) ⋙
+      (Functor.whiskeringLeft _ _ _).obj (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ))) ⋙
+        (Functor.whiskeringRight _ _ _).obj (twoSidedTensorFunctor k C) ≅
+      (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ twoSidedTensorFunctor k C) ⋙
+        Functor.whiskeringRight C C C ⋙
+          (Functor.whiskeringLeft _ _ _).obj
+            (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ twoSidedTensorFunctor k C) :=
+  Functor.isoWhiskerRight (embeddingTensorNatIso k C)
+    ((Functor.whiskeringRight _ _ _).obj (twoSidedTensorFunctor k C)) ≪≫
+    Functor.associator (curriedTensor (LinearTensor k C Cᴹᵒᵖ))
+      ((Functor.whiskeringRight _ _ _).obj (Mat_.embedding _))
+      ((Functor.whiskeringRight _ _ _).obj (twoSidedTensorFunctor k C)) ≪≫
+    Functor.isoWhiskerLeft (curriedTensor (LinearTensor k C Cᴹᵒᵖ))
+      (Functor.whiskeringRightObjCompIso (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ))
+        (twoSidedTensorFunctor k C)) ≪≫
+    Functor.isoWhiskerLeft (curriedTensor (LinearTensor k C Cᴹᵒᵖ))
+      ((Functor.whiskeringRight _ _ _).mapIso (tensorEmbeddingIso k C)) ≪≫
+    MonoidalLeftAction.actionAssocNatIso (LinearTensor k C Cᴹᵒᵖ) C ≪≫
+    ((bifunctorComp₂₃Functor.mapIso (tensorEmbeddingIso k C).symm).app
+      (twoSidedLinearTensorFunctor k C)) ≪≫
+    ((bifunctorComp₂₃Functor.obj (Mat_.embedding _ ⋙ twoSidedTensorFunctor k C)).mapIso
+      (tensorEmbeddingIso k C).symm)
+
+
+/-- The Deligne two-sided tensor comparison, natural in both matrix families and the
+acted-on object. The pentagon and unit identities require further coherence proofs. -/
+noncomputable def twoSidedTensorAssocNatIso :
+    curriedTensor (DeligneProduct k C Cᴹᵒᵖ) ⋙
+      (Functor.whiskeringRight _ _ _).obj (twoSidedTensorFunctor k C) ≅
+        twoSidedTensorFunctor k C ⋙ Functor.whiskeringRight C C C ⋙
+          (Functor.whiskeringLeft _ _ _).obj (twoSidedTensorFunctor k C) := by
+  change tensorComparisonSource k C ≅ tensorComparisonTarget k C
+  apply Mat_.natIsoOfEmbeddingBifunctor
+  exact tensorComparisonPureNatIso k C
 
 end TauCeti.DeligneProduct
