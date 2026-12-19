@@ -23,19 +23,14 @@ import TauCeti.Topology.MetricSpace.Ultra.Completion
 /-!
 # Nonarchimedean absolute values
 
-Three facts about nonarchimedean real absolute values. Mathlib has the first only for norms, and the
-second only for valuations and for absolute values on commutative rings. They are what is needed to
-describe the absolute values of a finite extension of number fields lying over a finite place
-without passing to a completion: such an absolute value is bounded on `ℤ`, hence nonarchimedean
-and bounded by `1` on the ring of integers, and it is a real power, with exponent the inverse of a
-local degree, of the absolute value of a finite place of the extension.
+Facts about nonarchimedean real absolute values. They are what is needed to describe the absolute
+values of a finite extension of number fields lying over a finite place without passing to a
+completion: such an absolute value is bounded on `ℤ`, hence nonarchimedean and bounded by `1` on
+the ring of integers, and it is a real power, with exponent the inverse of a local degree, of the
+absolute value of a finite place of the extension.
 
-* `AbsoluteValue.isNonarchimedean_of_forall_natCast_le_one`: an absolute value on a field which
-  is bounded by `1` on the natural numbers is nonarchimedean, the reverse implication of Mathlib's
-  `AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one`, obtained by transferring
-  `IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one` through `WithAbs`.
-  Consequently an absolute value on a field lying over another is nonarchimedean if and only if
-  the base absolute value is
+* Using Mathlib's `AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one`, an absolute value
+  on a field lying over another is nonarchimedean if and only if the base absolute value is
   (`AbsoluteValue.isNonarchimedean_of_liesOver`, `AbsoluteValue.isNonarchimedean_under_of_liesOver`,
   `AbsoluteValue.isNonarchimedean_iff_of_liesOver`). Being bounded by `1` on the natural numbers is
   the same as being bounded there (`AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast`), it
@@ -129,23 +124,11 @@ section Field
 
 variable {F : Type*} [Field F] {v : AbsoluteValue F ℝ}
 
-/-- An absolute value on a field which is bounded by `1` on the natural numbers is
-nonarchimedean. -/
-theorem isNonarchimedean_of_forall_natCast_le_one (h : ∀ n : ℕ, v n ≤ 1) :
-    IsNonarchimedean v := by
-  have : IsUltrametricDist (WithAbs v) :=
-    IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one fun n ↦ by
-      simpa [WithAbs.norm_eq_apply_ofAbs, ← WithAbs.equiv_apply, map_natCast] using h n
-  intro x y
-  have h := IsUltrametricDist.norm_add_le_max (WithAbs.toAbs v x) (WithAbs.toAbs v y)
-  rwa [← WithAbs.toAbs_add, WithAbs.norm_toAbs_eq, WithAbs.norm_toAbs_eq,
-    WithAbs.norm_toAbs_eq] at h
-
 /-- An absolute value on a field lying over a nonarchimedean absolute value is nonarchimedean: it
 agrees with the latter on the natural numbers, where both are therefore bounded by `1`. -/
 theorem isNonarchimedean_of_liesOver {K : Type*} [CommSemiring K] [Algebra K F] [FaithfulSMul K F]
     {u : AbsoluteValue K ℝ} [v.LiesOver u] (hu : IsNonarchimedean u) : IsNonarchimedean v :=
-  isNonarchimedean_of_forall_natCast_le_one fun n ↦ by
+  isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ by
     have : Nontrivial K := (algebraMap K F).domain_nontrivial
     rw [← map_natCast (algebraMap K F), LiesOver.apply_algebraMap u]
     exact hu.apply_natCast_le_one (by simp) (map_one _)
@@ -156,7 +139,7 @@ theorem isNonarchimedean_iff_bddAbove_range_natCast :
     IsNonarchimedean v ↔ BddAbove (Set.range fun n : ℕ ↦ v n) := by
   refine ⟨fun hv ↦ ⟨1, Set.forall_mem_range.2 fun n ↦ ?_⟩, fun ⟨B, hB⟩ ↦ ?_⟩
   · exact isNonarchimedean_iff_forall_natCast_le_one.1 hv n
-  refine isNonarchimedean_of_forall_natCast_le_one fun n ↦ not_lt.1 fun hn ↦ ?_
+  refine isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ not_lt.1 fun hn ↦ ?_
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt B hn
   exact hk.not_ge <| by simpa using hB (Set.mem_range_self (n ^ k))
 
@@ -309,7 +292,7 @@ theorem isNontrivial_iff_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra 
     · simp
     · exact (u.not_isNontrivial_iff.mp hu k hk).le
   have hna : IsNonarchimedean w :=
-    isNonarchimedean_of_forall_natCast_le_one fun n ↦ by simpa using hle n
+    isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ by simpa using hle n
   obtain ⟨x, hx, hx1⟩ := hw
   have h1 := w.apply_le_one_of_isIntegral hna hle (Algebra.IsIntegral.isIntegral x)
   have h2 := w.apply_le_one_of_isIntegral hna hle (Algebra.IsIntegral.isIntegral x⁻¹)
