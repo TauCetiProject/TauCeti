@@ -56,32 +56,35 @@ private def transposeEquiv (Z : FGModuleCat.{u} M.left) (X : FGModuleCat.{u} M.r
     (Z ⟶ (F).obj X) ≃ ((G).obj Z ⟶ X) := by
   letI : Module.Finite M.rightᵐᵒᵖ M.carrier := M.finiteRight_def.mp hr
   let e := rightDualTransposeEquiv ℤ M.left M.right M.carrier X Z
-  exact
-    { toFun := fun f ↦ ConcreteCategory.ofHom
-        (rightDualTranspose ℤ M.left M.right M.carrier f.hom.hom)
-      invFun := fun g ↦ ConcreteCategory.ofHom (e.symm g.hom.hom)
-      left_inv := fun f ↦ by
-        apply FGModuleCat.hom_ext
-        exact (congrArg e.symm (rightDualTransposeEquiv_apply ℤ M.left M.right M.carrier
-          f.hom.hom).symm).trans (e.symm_apply_apply _)
-      right_inv := fun g ↦ by
-        apply FGModuleCat.hom_ext
-        exact (rightDualTransposeEquiv_apply ℤ M.left M.right M.carrier
-          (e.symm g.hom.hom)).symm.trans (e.apply_symm_apply _) }
+  let φ {R : Type u} [Ring R] {A B : FGModuleCat.{u} R} : (A ⟶ B) ≃ (A →ₗ[R] B) :=
+    InducedCategory.homEquiv.trans ModuleCat.homEquiv
+  exact (φ (A := Z) (B := (F).obj X)).trans
+    (e.toEquiv.trans (φ (A := (G).obj Z) (B := X)).symm)
+
+private theorem transposeEquiv_apply {Z : FGModuleCat.{u} M.left} {X : FGModuleCat.{u} M.right}
+    (f : Z ⟶ (F).obj X) :
+    (M.transposeEquiv h hr Z X f).hom.hom =
+      rightDualTranspose ℤ M.left M.right M.carrier f.hom.hom := by
+  have : Module.Finite M.rightᵐᵒᵖ M.carrier := M.finiteRight_def.mp hr
+  -- Both hom equivalences only wrap or unwrap the underlying linear map.
+  exact rightDualTransposeEquiv_apply ℤ M.left M.right M.carrier f.hom.hom
 
 private theorem transposeEquiv_naturality_left {Z Z' : FGModuleCat.{u} M.left}
     {X : FGModuleCat.{u} M.right} (b : Z' ⟶ Z) (f : Z ⟶ (F).obj X) :
     M.transposeEquiv h hr Z' X (b ≫ f) = (G).map b ≫ M.transposeEquiv h hr Z X f := by
   refine FGModuleCat.hom_ext (LinearMap.ext fun t ↦ ?_)
+  rw [FGModuleCat.hom_hom_comp, M.transposeEquiv_apply, M.transposeEquiv_apply]
   -- Composition in FGModuleCat evaluates as function composition on underlying maps.
   exact rightDualTranspose_comm ℤ M.left M.right M.carrier
     (f := (b ≫ f).hom.hom) (g := f.hom.hom)
-    LinearMap.id b.hom.hom (fun z ↦ by rw [lTensor_id]; rfl) t
+    LinearMap.id b.hom.hom (fun z ↦ by
+      simp only [lTensor_id, FGModuleCat.hom_hom_comp, LinearMap.comp_apply, LinearMap.id_apply]) t
 
 private theorem transposeEquiv_naturality_right {Z : FGModuleCat.{u} M.left}
     {X X' : FGModuleCat.{u} M.right} (f : Z ⟶ (F).obj X) (a : X ⟶ X') :
     M.transposeEquiv h hr Z X' (f ≫ (F).map a) = M.transposeEquiv h hr Z X f ≫ a := by
   refine FGModuleCat.hom_ext (LinearMap.ext fun t ↦ ?_)
+  rw [FGModuleCat.hom_hom_comp, M.transposeEquiv_apply, M.transposeEquiv_apply]
   have ht := rightDualTranspose_comm ℤ M.left M.right M.carrier (f := f.hom.hom)
     (g := (f ≫ (F).map a).hom.hom) a.hom.hom LinearMap.id (fun z ↦ by
       exact (M.tensorFunctor_map_hom_apply h a (f.hom.hom z)).symm) t
@@ -106,8 +109,7 @@ theorem tensorAdjunction_homEquiv_symm (f : Z ⟶ (F).obj X) :
       rightDualTranspose ℤ M.left M.right M.carrier f.hom.hom := by
   rw [tensorAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
   -- Taking the inverse twice selects the forward map of transposeEquiv.
-  -- Forgetting ConcreteCategory.ofHom then recovers the defining linear map.
-  rfl
+  exact M.transposeEquiv_apply h hr f
 
 /-- On a pure tensor the reversed arrow contracts the image of the source vector. -/
 @[simp↓]
@@ -142,7 +144,7 @@ theorem rightDualHom_tensorAdjunction_unit_app (Z : FGModuleCat.{u} M.left)
     rightDualHom ℤ M.left M.right M.carrier ((G).obj Z)
         (((M.tensorAdjunction h hr).unit.app Z).hom.hom z) p = tmul ℤ M.left p z := by
   rw [← Adjunction.homEquiv_id, M.rightDualHom_tensorAdjunction_homEquiv]
-  rfl
+  simp
 
 end Adjunction
 

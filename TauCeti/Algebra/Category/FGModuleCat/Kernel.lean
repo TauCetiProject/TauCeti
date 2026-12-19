@@ -40,8 +40,11 @@ theorem coe_kernelLinearEquiv_apply (f : X ⟶ Y) (x : ↑(kernel f)) :
     (kernelLinearEquiv f x).val = (kernel.ι f).hom.hom x := by
   have he := ModuleCat.kernelIsoKer_hom_ker_subtype f.hom
   let U := forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)
+  -- Precompose the kernel inclusion formula with the comparison for the forgetful functor.
   have hc := congrArg ((PreservesKernel.iso U f).hom ≫ ·) he
   rw [← Category.assoc, PreservesKernel.iso_hom] at hc
+  -- Evaluating the composite iso as a linear equivalence applies its two homs in order.
+  -- The final subtype map is definitionally the coercion out of the linear kernel.
   exact congrArg (fun g ↦ g.hom x) (hc.trans (kernelComparison_comp_ι f U))
 
 /-- Applying the kernel inclusion after the inverse comparison forgets the proof
