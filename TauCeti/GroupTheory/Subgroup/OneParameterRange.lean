@@ -14,7 +14,7 @@ public import Mathlib.GroupTheory.GroupAction.Basic
 /-!
 # The image of a one-parameter group
 
-`TauCeti.oneParameterRange` is the image of a character `u : AddChar ℝ G`
+`AddChar.oneParameterRange` is the image of a character `u : AddChar ℝ G`
 of the additive group of real numbers. Each orbit is the range of its trajectory.
 -/
 
@@ -24,7 +24,7 @@ open Set MulAction
 
 variable {G : Type*} [Group G] (u : AddChar ℝ G)
 
-namespace TauCeti
+namespace AddChar
 
 /-- The subgroup traced out by a one-parameter group, before taking its closure. -/
 def oneParameterRange : Subgroup G :=
@@ -49,17 +49,17 @@ variable {X : Type*} [MulAction G X]
 
 /-- The orbit of the image subgroup is the range of the trajectory. -/
 @[simp] theorem orbit_oneParameterRange (x : X) :
-    orbit (TauCeti.oneParameterRange u) x = range (fun t ↦ u t • x) := by
+    orbit (AddChar.oneParameterRange u) x = range (fun t ↦ u t • x) := by
   ext y
   constructor
   · rintro ⟨⟨g, hg⟩, rfl⟩
-    obtain ⟨t, rfl⟩ := (TauCeti.mem_oneParameterRange u).mp hg
+    obtain ⟨t, rfl⟩ := (mem_oneParameterRange u).mp hg
     exact ⟨t, rfl⟩
   · rintro ⟨t, rfl⟩
-    exact ⟨⟨u t, TauCeti.mem_oneParameterRange_self u t⟩, rfl⟩
+    exact ⟨⟨u t, mem_oneParameterRange_self u t⟩, rfl⟩
 
 /-- A second action of the flow shifts the time of the first action. -/
-theorem smul_smul_of_oneParameter
+theorem smul_smul_eq_smul_add
     (s t : ℝ) (x : X) : u s • u t • x = u (t + s) • x := by
   rw [add_comm, u.map_add_eq_mul, mul_smul]
 
@@ -68,6 +68,6 @@ theorem periodic_smul_of_return {p : ℝ} {x : X} (hx : u p • x = x) :
     Function.Periodic (fun t ↦ u t • x) p := by
   intro t
   dsimp only
-  rw [add_comm, ← smul_smul_of_oneParameter u, hx]
+  rw [add_comm, ← smul_smul_eq_smul_add u, hx]
 
-end TauCeti
+end AddChar

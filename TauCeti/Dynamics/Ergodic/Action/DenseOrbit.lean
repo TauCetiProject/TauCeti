@@ -91,16 +91,16 @@ variable [BorelSpace X] [SecondCountableTopology X] [ContinuousConstSMul G X]
 
 /-- Under an ergodic one-parameter action, almost every forward trajectory remains
 dense in the support after any starting time. -/
-theorem ae_support_subset_closure_image_Ici [ErgodicSMul (TauCeti.oneParameterRange u) X μ] :
+theorem ae_support_subset_closure_image_Ici [ErgodicSMul (AddChar.oneParameterRange u) X μ] :
     ∀ᵐ y ∂μ, ∀ T : ℝ, μ.support ⊆ closure ((fun t ↦ u t • y) '' Ici T) := by
-  let U := TauCeti.oneParameterRange u
+  let U := AddChar.oneParameterRange u
   have hp : MeasurePreserving (u 1 • ·) μ μ := by
     simpa only [Subgroup.mk_smul] using
-      measurePreserving_smul (⟨u 1, TauCeti.mem_oneParameterRange_self u 1⟩ : U) μ
+      measurePreserving_smul (⟨u 1, AddChar.mem_oneParameterRange_self u 1⟩ : U) μ
   filter_upwards [MeasureTheory.ae_closure_orbit_eq_support U (μ := μ),
     hp.conservative.ae_frequently_mem_of_mem_nhds] with y hd hr
   intro T
-  rw [← hd, TauCeti.orbit_oneParameterRange]
+  rw [← hd, AddChar.orbit_oneParameterRange]
   refine closure_minimal ?_ isClosed_closure
   rintro _ ⟨s, rfl⟩
   apply mem_closure_iff_nhds.mpr
