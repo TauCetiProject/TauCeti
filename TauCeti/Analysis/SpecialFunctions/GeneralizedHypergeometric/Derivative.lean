@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Eulerian
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Eulerian
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
@@ -55,6 +55,7 @@ parameter needs to avoid the poles of `Γ`, because the functions are regularize
 * `HasFPowerSeriesOnBall.thetaShift`, `HasFPowerSeriesOnBall.foldr_thetaShift`: on a power series
   `ϑ + c` multiplies the `n`-th coefficient by `c + n`, and `(ϑ + c₁) ⋯ (ϑ + c_k)` by
   `(c₁ + n) ⋯ (c_k + n)`.
+* `TauCeti.shiftedEulerOp_eq_thetaShift`: main's shifted Euler operator is `ϑ + c`.
 * `Filter.EventuallyEq.foldr_thetaShift`: products of shifts depend only on the germ.
 * `Complex.thetaShift_const_mul`, `AnalyticOnNhd.thetaShift` and their `foldr` forms: these
   operators commute with constants and preserve analyticity.
@@ -104,6 +105,12 @@ theorem thetaShift_apply (c : ℂ) (g : ℂ → ℂ) (z : ℂ) :
     thetaShift c g z = z * deriv g z + c * g z :=
   (rfl)
 
+/-- Main's shifted Euler operator `TauCeti.shiftedEulerOp c` is the operator `ϑ + c`. -/
+theorem _root_.TauCeti.shiftedEulerOp_eq_thetaShift (c : ℂ) :
+    TauCeti.shiftedEulerOp c = thetaShift c := by
+  funext g z
+  rw [TauCeti.shiftedEulerOp_apply, thetaShift_apply]
+
 /-! ### The operators `ϑ + c` on power series and analytic functions -/
 
 /-- The operator `ϑ + s` on a power series: if `f(z) = ∑ cₙ zⁿ` on the ball of radius `r` about
@@ -138,10 +145,8 @@ theorem _root_.Filter.EventuallyEq.foldr_thetaShift {f g : ℂ → ℂ} {z : ℂ
   induction l with
   | nil => exact h
   | cons s l ih =>
-    have he : TauCeti.shiftedEulerOp s = Complex.thetaShift s := by
-      funext u w
-      rw [TauCeti.shiftedEulerOp_apply, thetaShift_apply]
-    simpa only [List.foldr_cons, Function.iterate_one, he] using ih.iterate_shiftedEulerOp s 1
+    simpa only [List.foldr_cons, Function.iterate_one, TauCeti.shiftedEulerOp_eq_thetaShift] using
+      ih.iterate_shiftedEulerOp s 1
 
 /-- The operator `ϑ + s` commutes with multiplication by constants. -/
 theorem thetaShift_const_mul (s k : ℂ) (f : ℂ → ℂ) :

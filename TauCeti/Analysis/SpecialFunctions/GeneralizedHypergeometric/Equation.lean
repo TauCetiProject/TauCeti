@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
 # The generalized hypergeometric differential equation
@@ -71,12 +72,7 @@ theorem regularizedHGFun_equation (a b : List ℂ) {z : ℂ}
     (hz : ‖z‖ₑ < (regularizedHGFunSeries (a : Multiset ℂ) b).radius) :
     thetaShift 0 (b.foldr (fun c g => thetaShift (c - 1) g) (regularizedHGFun a b)) z -
       z * a.foldr (fun c g => thetaShift c g) (regularizedHGFun a b) z = 0 := by
-  have h : HasFPowerSeriesOnBall (regularizedHGFun a b)
-      (FormalMultilinearSeries.ofScalars ℂ (regularizedHGFunCoeff a b)) 0
-      (regularizedHGFunSeries a b).radius := by
-    unfold regularizedHGFun regularizedHGFunSeries
-    exact
-      (regularizedHGFunSeries a b).hasFPowerSeriesOnBall (bot_le.trans_lt hz)
+  have h := hasFPowerSeriesOnBall_regularizedHGFun (a := a) (b := b) (bot_le.trans_lt hz)
   have hl := ((h.foldr_thetaShift (b.map (· - 1))).thetaShift 0).hasSum_ofScalars hz
   have hr := ((h.foldr_thetaShift a).hasSum_ofScalars hz).mul_left z
   rw [List.foldr_map] at hl
