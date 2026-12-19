@@ -205,6 +205,72 @@ private theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
     rw [zpow_sub_one₀ hq0]
     ring
 
+/-- A local shifted cusp identity forces holomorphy at its canonical slit-plane lift. -/
+private theorem mdifferentiableAt_lift_of_local_representation
+    {n : ℤ} {r : ℂ} {F : ℍ → ℂ} {v : ℂ → ℂ} {q : ℂ}
+    (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1)
+    (hv : DifferentiableAt ℂ v q)
+    (hrep : ∀ᶠ z in 𝓝 q, IsCuspRep n r F v z) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+      (ofComplex (Function.Periodic.invQParam 1 q)) := by
+  have hq0 := Complex.slitPlane_ne_zero hq
+  have hinv : HasStrictDerivAt (Function.Periodic.invQParam 1)
+      (((2 * Real.pi * Complex.I)⁻¹) * q⁻¹) q := by
+    have hfun : Function.Periodic.invQParam 1 =
+        fun z => ((2 * Real.pi * Complex.I)⁻¹) * Complex.log z := by
+      funext z
+      simp [Function.Periodic.invQParam, div_eq_mul_inv, mul_comm, mul_left_comm]
+    rw [hfun]
+    exact (Complex.hasStrictDerivAt_log hq).const_mul _
+  have hd0 : ((2 * Real.pi * Complex.I)⁻¹) * q⁻¹ ≠ 0 :=
+    mul_ne_zero (inv_ne_zero Complex.two_pi_I_ne_zero) (inv_ne_zero hq0)
+  let L := hinv.localInverse (Function.Periodic.invQParam 1) _ q hd0
+  let t := Function.Periodic.invQParam 1 q
+  have hL : DifferentiableAt ℂ L t := (hinv.to_localInverse hd0).hasDerivAt.differentiableAt
+  have hLq : L t = q := (hinv.eventually_left_inverse hd0).self_of_nhds
+  have hright : ∀ᶠ z in 𝓝 t, Function.Periodic.invQParam 1 (L z) = z :=
+    hinv.eventually_right_inverse hd0
+  have hp := (hasDerivAt_cuspPrefactor n r hq).differentiableAt
+  have hA : DifferentiableAt ℂ (fun z => cuspPrefactor n r z * v z) (L t) := by
+    rw [hLq]
+    exact hp.mul hv
+  have hnear : ∀ᶠ z in 𝓝 t, IsCuspRep n r F v (L z) := by
+    have hcont := hL.continuousAt.tendsto
+    rw [hLq] at hcont
+    exact hcont.eventually hrep
+  have heq : (F ∘ ofComplex) =ᶠ[𝓝 t]
+      (fun z => cuspPrefactor n r (L z) * v (L z)) := by
+    filter_upwards [hnear, hright, hL.continuousAt.tendsto.eventually
+      (eventually_ne_nhds (show L t ≠ 0 by rwa [hLq]))] with z hz hr hz0
+    have h := (isCuspRep_iff _ _ _ _ _).mp hz
+    rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hz0, hr] at h
+    exact h
+  have hF : DifferentiableAt ℂ (F ∘ ofComplex) t :=
+    (hA.comp t hL).congr_of_eventuallyEq heq
+  apply UpperHalfPlane.mdifferentiableAt_iff.mpr
+  have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one zero_lt_one hq1 hq0
+  rwa [ofComplex_apply_of_im_pos him]
+
+/-- The full shifted analytic germ already supplies eventual initial holomorphy on slit lifts. -/
+theorem HasShiftedCuspGerm.eventually_mdifferentiableAt_lift
+    {n : ℤ} {r : ℂ} {F : ℍ → ℂ} {v : ℂ → ℂ}
+    (h : HasShiftedCuspGerm n r F v) :
+    ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+        (ofComplex (Function.Periodic.invQParam 1 q)) := by
+  rcases (hasShiftedCuspGerm_iff _ _ _ _).mp h with ⟨han, hrep⟩
+  have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr hrep
+  have hv : ∀ᶠ q in 𝓝[≠] (0 : ℂ), AnalyticAt ℂ v q :=
+    han.eventually_analyticAt.filter_mono nhdsWithin_le_nhds
+  have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)]
+      with q hq
+    exact mem_ball_zero_iff.mp hq
+  filter_upwards [hnear, hv, hball] with q hq hvq hq1
+  intro hslit
+  exact mdifferentiableAt_lift_of_local_representation hslit hq1
+    hvq.differentiableAt hq
+
 /-- The analytic cusp germs forced by an initial germ and the changing-weight Serre recurrence. -/
 def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
   | 0 => v₀
@@ -246,35 +312,29 @@ theorem shiftedSerreCuspGerm_succ_apply_zero
         shiftedSerreCuspGerm k n r v₀ j 0 := by
   simp only [shiftedSerreCuspGerm_succ, zero_mul, zero_add, cuspFunction_E2_zero, mul_one]
 
-/-- Initial analytic cusp data for an actual Serre jet. Only eventual holomorphy along canonical
-slit-plane lifts is required; all later germs are constructed rather than supplied. -/
+/-- Initial analytic cusp data for an actual Serre jet. Holomorphy along canonical slit-plane
+lifts follows from the shifted germ; all later germs are constructed rather than supplied. -/
 def HasShiftedInitialSerreCuspGerm (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ)
     (v₀ : ℂ → ℂ) : Prop :=
-  (∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)
-        (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))) ∧ IsSerreJet k J ∧
-    HasShiftedCuspGerm n r (J 0) v₀
+  IsSerreJet k J ∧ HasShiftedCuspGerm n r (J 0) v₀
 
 theorem hasShiftedInitialSerreCuspGerm_iff
     (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ) (v₀ : ℂ → ℂ) :
     HasShiftedInitialSerreCuspGerm k n r J v₀ ↔
-      (∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)
-        (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q))) ∧ IsSerreJet k J ∧
-        HasShiftedCuspGerm n r (J 0) v₀ := by rfl
+      IsSerreJet k J ∧ HasShiftedCuspGerm n r (J 0) v₀ := by rfl
 
 /-- The initial Serre datum directly supplies the existing shifted cusp-germ interface. -/
 theorem HasShiftedInitialSerreCuspGerm.initial_germ
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
     (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) :
-    HasShiftedCuspGerm n r (J 0) v₀ := hJ.2.2
+    HasShiftedCuspGerm n r (J 0) v₀ := hJ.2
 
 /-- Every cusp germ forced by the actual initial datum is analytic at the cusp. -/
 theorem HasShiftedInitialSerreCuspGerm.germs_analyticAt_zero
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
     (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) (j : ℕ) :
     AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) 0 :=
-  analyticAt_shiftedSerreCuspGerm_zero hJ.2.2.1 j
+  analyticAt_shiftedSerreCuspGerm_zero hJ.2.1 j
 
 /-- One actual Serre step has the canonical cusp germ forced by the recurrence. -/
 private theorem shifted_serre_next_on_slit
@@ -319,11 +379,12 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_sli
       IsCuspRep n r (J j) (shiftedSerreCuspGerm k n r v₀ j) q := by
   induction j with
   | zero =>
-      filter_upwards [hJ.2.2.2] with q hq
+      filter_upwards [hJ.2.2] with q hq
       intro _
       simpa using hq
   | succ j ih =>
-      have hmd := hJ.2.1.eventually_mdifferentiableAt_lift hJ.1 j
+      have hmd := hJ.1.eventually_mdifferentiableAt_lift
+        hJ.2.eventually_mdifferentiableAt_lift j
       have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr ih
       have han : ∀ᶠ q in 𝓝[≠] (0 : ℂ),
           AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) q :=
@@ -340,7 +401,7 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_on_sli
           with z hz hzslit
         exact hz hzslit
       simpa only [IsCuspRep, shiftedSerreCuspGerm_succ] using
-        shifted_serre_next_on_slit hJ.2.1 j hqslit hq₁ (hqmd hqslit)
+        shifted_serre_next_on_slit hJ.1 j hqslit hq₁ (hqmd hqslit)
           hrep hqan.differentiableAt
 
 /-- The polynomial contributed by the first `j` changing-weight Serre steps. -/
