@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Constructions
+public import TauCeti.Logic.Function.Basic
 
 /-!
 # Embeddings onto the complement of a closed set
@@ -26,35 +27,12 @@ Two embeddings `a : A → C` and `b : B → C` whose ranges agree inside an open
 (`Function.comp_invFun_comp_of_range_subset`) with `e = invFun a ∘ b` an open embedding of `B` into
 `A` (`Topology.IsEmbedding.isOpenEmbedding_invFun_comp`) with range `a⁻¹(W)`
 (`Function.Injective.range_invFun_comp`). This is how a neighbourhood in one space is identified
-with an open subset of a model space when both embed in a common third space. The factorisation
-and the range only use that `range b ⊆ range a` and that `a` is injective.
+with an open subset of a model space when both embed in a common third space.
 -/
 
 public section
 
 open Set
-
-namespace Function
-
-variable {A B C : Type*} [Nonempty A] {a : A → C} {b : B → C}
-
-/-- If the range of `b` lies in the range of `a`, then `b` factors through `a` as
-`a ∘ (invFun a ∘ b) = b`. -/
-theorem comp_invFun_comp_of_range_subset (h : range b ⊆ range a) : a ∘ (invFun a ∘ b) = b :=
-  funext fun y ↦ invFun_eq (h (mem_range_self y))
-
-/-- If `a` is injective and `range b = range a ∩ W`, then `invFun a ∘ b` has range `a⁻¹(W)`. -/
-theorem Injective.range_invFun_comp (ha : Injective a) {W : Set C} (h : range b = range a ∩ W) :
-    range (invFun a ∘ b) = a ⁻¹' W := by
-  have hab := comp_invFun_comp_of_range_subset (h.trans_le inter_subset_left)
-  ext x
-  refine ⟨?_, fun hx ↦ ?_⟩
-  · rintro ⟨y, rfl⟩
-    exact ((congrFun hab y).symm ▸ h.le (mem_range_self y)).2
-  · obtain ⟨y, hy⟩ := h.ge ⟨mem_range_self x, hx⟩
-    exact ⟨y, by rw [comp_apply, hy, leftInverse_invFun ha]⟩
-
-end Function
 
 namespace Topology.IsEmbedding
 
