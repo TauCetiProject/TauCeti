@@ -23,13 +23,18 @@ Transporters multiply and invert like the morphisms of a groupoid whose objects 
 `ι → G`. The automorphisms of `a` form a subgroup of `G`, the twisted centralizer of `a`. A
 nonempty transporter from `a` to `b` is thus a bitorsor: the twisted centralizer of `a` acts on
 the left and the twisted centralizer of `b` acts on the right, each simply transitively.
-Isomorphisms between two morphisms of Galois gerbs have this form: the family gives the images of
-the Galois elements.
+
+The main example is the set of gauge witnesses between two cocycles. Let a group `Γ` act on `G`, let
+`c d : Γ → G` be cocycles, and let `α g` be the action of `g`. Then `twistedTransporter α d c` is
+the set of all `y` with `y * c g * (g • y)⁻¹ = d g` for every `g`, and `twistedCentralizer α c` is
+the stabilizer of `c`.
 
 ## Main definitions
 
 * `TauCeti.twistedTransporter`: the set of `t` with `a i * α i t = t * b i` for all `i`.
 * `TauCeti.twistedCentralizer`: the subgroup of `x` with `a i * α i x = x * a i` for all `i`.
+* `TauCeti.twistedCentralizerEquivTransporter`: translation by a given element of the transporter,
+  as an equivalence from the twisted centralizer to the transporter.
 
 ## Main results
 
@@ -41,11 +46,13 @@ the Galois elements.
   an element of the transporter translates each of the two centralizers to the transporter.
 * `TauCeti.twistedTransporter_eq_image_mul_left`, `TauCeti.twistedTransporter_eq_image_mul_right`:
   the same statements as equalities of sets.
+* `TauCeti.forall_mem_twistedTransporter_eq_iff`: an element of the transporter is its only element
+  exactly when the twisted centralizer is trivial.
 
 ## References
 
-* M. Kisin, *Mod p points on Shimura varieties of abelian type*,
-  J. Amer. Math. Soc. 30 (2017), §3.1.1.
+* M. Kim, *The motivic fundamental group of `ℙ¹ ∖ {0, 1, ∞}` and the theorem of Siegel*,
+  Invent. Math. 161 (2005), §1, for cocycles with values in a nonabelian group.
 -/
 
 public section
@@ -129,6 +136,41 @@ theorem mul_right_mem_twistedTransporter_iff {t₀ : G} (ht₀ : t₀ ∈ twiste
   refine ⟨fun h ↦ ?_, fun h ↦ mul_mem_twistedTransporter h ht₀⟩
   simpa only [mul_inv_cancel_right] using
     mul_mem_twistedTransporter h (inv_mem_twistedTransporter ht₀)
+
+/-- An element `t₀` of the transporter from `a` to `b` gives the equivalence `s ↦ t₀ * s` from the
+twisted centralizer of `b` to the transporter. Its inverse is `t ↦ t₀⁻¹ * t`. -/
+def twistedCentralizerEquivTransporter {t₀ : G} (ht₀ : t₀ ∈ twistedTransporter α a b) :
+    twistedCentralizer α b ≃ twistedTransporter α a b where
+  toFun s := ⟨t₀ * s, (mul_left_mem_twistedTransporter_iff ht₀ s).2 s.property⟩
+  invFun t := ⟨t₀⁻¹ * t, (mul_left_mem_twistedTransporter_iff ht₀ _).1 <| by
+    rw [mul_inv_cancel_left]; exact t.property⟩
+  left_inv s := Subtype.ext (inv_mul_cancel_left t₀ (s : G))
+  right_inv t := Subtype.ext (mul_inv_cancel_left t₀ (t : G))
+
+/-- The element of the transporter that corresponds to `s` is `t₀ * s`. -/
+@[simp]
+theorem coe_twistedCentralizerEquivTransporter_apply {t₀ : G}
+    (ht₀ : t₀ ∈ twistedTransporter α a b) (s : twistedCentralizer α b) :
+    (twistedCentralizerEquivTransporter ht₀ s : G) = t₀ * s :=
+  (rfl)
+
+/-- The element of the twisted centralizer that corresponds to `t` is `t₀⁻¹ * t`. -/
+@[simp]
+theorem coe_twistedCentralizerEquivTransporter_symm_apply {t₀ : G}
+    (ht₀ : t₀ ∈ twistedTransporter α a b) (t : twistedTransporter α a b) :
+    ((twistedCentralizerEquivTransporter ht₀).symm t : G) = t₀⁻¹ * t :=
+  (rfl)
+
+/-- An element `t₀` of the transporter from `a` to `b` is the only element of the transporter
+exactly when the twisted centralizer of `b` is trivial. -/
+theorem forall_mem_twistedTransporter_eq_iff {t₀ : G} (ht₀ : t₀ ∈ twistedTransporter α a b) :
+    (∀ t ∈ twistedTransporter α a b, t = t₀) ↔ twistedCentralizer α b = ⊥ := by
+  rw [Subgroup.eq_bot_iff_forall]
+  refine ⟨fun h s hs ↦ ?_, fun h t ht ↦ ?_⟩
+  · simpa using h _ ((mul_left_mem_twistedTransporter_iff ht₀ s).2 hs)
+  · have hs := h (t₀⁻¹ * t) <| (mul_left_mem_twistedTransporter_iff ht₀ _).1 <| by
+      rwa [mul_inv_cancel_left]
+    exact (inv_mul_eq_one.1 hs).symm
 
 /-- If `t₀` lies in the transporter from `a` to `b`, then the transporter is the left translate by
 `t₀` of the twisted centralizer of `b`. -/
