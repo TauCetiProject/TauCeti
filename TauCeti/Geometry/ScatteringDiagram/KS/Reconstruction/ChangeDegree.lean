@@ -190,20 +190,6 @@ theorem finiteReconstructionEquiv_levelClass_consistentChangeDegreeEquiv_scale_s
   rw [finiteReconstructionEquiv_levelClass, reconstructionEquiv_consistentChangeDegreeEquiv,
     projection_changeDegreeEquiv_scale_symm, finiteReconstructionEquiv_levelClass]
 
-/-- Rescaling the degree function by `c` makes the order-`k` class of a nonzero homogeneous
-exponential diagram trivial precisely when `k < c * d.degree n`. -/
-theorem levelClass_consistentChangeDegreeEquiv_scale_reconstruct_expToCompletion_eq_one_iff
-    {n : N} {y : L} (hy : y ∈ ℒ n) (hy₀ : y ≠ 0) (k : ℕ) :
-    CompletedDiagram.levelClass k
-        (d.consistentChangeDegreeEquiv s (d.scale c) ℒ (d.scale_monoid c).symm
-          (Quotient.mk _
-            ⟨d.reconstruct s ℒ (d.expToCompletion ℒ y), d.isConsistent_reconstruct s ℒ _⟩)) =
-      ((d.scale c).finiteReconstructionEquiv s ℒ k).symm 1 ↔
-      (k : ℤ) < c * d.degree n := by
-  simpa only [scale_degree] using
-    d.levelClass_consistentChangeDegreeEquiv_reconstruct_expToCompletion_eq_one_iff s (d.scale c) ℒ
-      (d.scale_monoid c).symm hy hy₀ k
-
 end Scale
 
 end TauCeti.PositiveDegrees

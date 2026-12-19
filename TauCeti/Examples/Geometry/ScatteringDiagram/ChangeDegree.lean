@@ -39,13 +39,13 @@ example {n : N} {y : L}
     rw [consistentChangeDegreeEquiv_refl, Equiv.refl_apply, hd] at h1
     rw [ne_eq, h1]
     norm_num
-  · rw [d.levelClass_consistentChangeDegreeEquiv_scale_reconstruct_expToCompletion_eq_one_iff
-      s ℒ 2 hy hy₀ 1,
+  · rw [d.levelClass_consistentChangeDegreeEquiv_reconstruct_expToCompletion_eq_one_iff
+      s (d.scale 2) ℒ (d.scale_monoid 2).symm hy hy₀ 1, PositiveDegrees.scale_degree,
       hd]
     norm_num
   · rw [ne_eq,
-      d.levelClass_consistentChangeDegreeEquiv_scale_reconstruct_expToCompletion_eq_one_iff
-        s ℒ 2 hy hy₀ 2, hd]
+      d.levelClass_consistentChangeDegreeEquiv_reconstruct_expToCompletion_eq_one_iff
+        s (d.scale 2) ℒ (d.scale_monoid 2).symm hy hy₀ 2, PositiveDegrees.scale_degree, hd]
     norm_num
 
 end TauCeti.PositiveDegrees
