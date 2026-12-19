@@ -24,6 +24,9 @@ every `f`. Taking `t = 1`, the norms of `T_0` on the translates of `ω(g) vac` a
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.IsMixedLaw.eq_smul_of_apply_dataWeilRep_dataVacuum`:
+  two mixed families satisfy `T = c • S` for a prescribed scalar `c` if
+  `T_x(ω(g) vac) = c • S_x(ω(g) vac)` at every index `x` for one `g`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw`: for
   `g` adapted to `t` there is `c` with `T_x(ω(g) vac) = c |vac(t* x)|² vac₀` for all `x ∈ 𝔸^p`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.ne_zero_of_apply_dataWeilRep_dataVacuum`: such a `c` is
@@ -47,8 +50,9 @@ Ported from `New.Space.Splitting.IsAdapted.exists_omega_vacElem_of_isMixedLaw`,
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source states the bounds for the slices;
 here they hold for every family with the mixed law.
-`IsMixedLaw.ne_zero_of_apply_dataWeilRep_dataVacuum` and `IsMixedLaw.exists_eq_smul` follow the
-first step of `New.Space.Splitting.exists_zeroTerm_omega_eq_smul` in
+The criterion `IsMixedLaw.eq_smul_of_apply_dataWeilRep_dataVacuum` and its consequences
+`IsMixedLaw.ne_zero_of_apply_dataWeilRep_dataVacuum` and `IsMixedLaw.exists_eq_smul`
+follow the first step of `New.Space.Splitting.exists_zeroTerm_omega_eq_smul` in
 `src/Lib/Weil/MixedModel/ThetaInvariance.lean` of the same repository.
 -/
 
@@ -75,8 +79,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
 
 /-- Two mixed families are proportional with a prescribed scalar if they are so on a
 single moved vacuum, at every slice index. The moving element need not be adapted.
-The mixed law recovers the values at index zero on all Heisenberg translates, which
-determine the operator there and hence the entire family. -/
+This criterion applies both to nonvanishing of the vacuum coefficient and to uniqueness
+up to scale. -/
 theorem IsMixedLaw.eq_smul_of_apply_dataWeilRep_dataVacuum (hT : D.IsMixedLaw W T)
     {S : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
     (hS : D.IsMixedLaw W S) {c : ℂ}
