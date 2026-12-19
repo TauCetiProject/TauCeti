@@ -247,6 +247,7 @@ theorem eval_aeval_option_elim_one_X (x : σ → R) (F : MvPolynomial (Option σ
     eval x (aeval (Option.elim' 1 (X : σ → MvPolynomial σ R)) F) = eval (Option.elim' 1 x) F := by
   simpa only [aeval_eq_eval] using aeval_aeval_option_elim_one_X x F
 
+  -- Extract the denominator power by homogeneity, then evaluate in the chart with first entry one.
 /-- At a point where the substituted homogenizing variable `d` is nonzero, evaluating the
 homogenized substitution multiplies the affine evaluation at coordinates `g t / d` by `d ^ N`. -/
 theorem eval_aeval_homogenizeEquiv {σ τ K : Type*} [Semifield K] {N : ℕ}

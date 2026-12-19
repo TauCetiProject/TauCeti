@@ -47,9 +47,9 @@ structure RationalMapPresentation (σ τ R : Type*) [CommSemiring R] where
 
 namespace RationalMapPresentation
 
-section Field
+section Domain
 
-variable {σ τ K : Type*} [Field K]
+variable {σ τ K : Type*} [Semifield K]
 
 /-- The basic Zariski-open domain where the common denominator does not vanish. -/
 def dom (f : RationalMapPresentation σ τ K) : Set (σ → K) :=
@@ -58,6 +58,12 @@ def dom (f : RationalMapPresentation σ τ K) : Set (σ → K) :=
 /-- A point belongs to `f.dom` if and only if `f.denom` does not vanish at that point. -/
 theorem mem_dom_iff (f : RationalMapPresentation σ τ K) (x : σ → K) :
     x ∈ f.dom ↔ MvPolynomial.eval x f.denom ≠ 0 := Iff.rfl
+
+end Domain
+
+section Geometry
+
+variable {σ τ K : Type*} [Field K]
 
 /-- The complement of `f.dom` is the zero locus of `Ideal.span {f.denom}`. -/
 theorem compl_dom_eq_zeroLocus (f : RationalMapPresentation σ τ K) :
@@ -69,10 +75,19 @@ theorem isClosed_compl_dom (f : RationalMapPresentation σ τ K) :
     (MvPolynomial.zariskiClosure K).IsClosed f.domᶜ := by
   rw [compl_dom_eq_zeroLocus]; exact MvPolynomial.zariskiClosure_isClosed_zeroLocus _
 
+end Geometry
+
+section Evaluation
+
+variable {σ τ K : Type*} [Semifield K]
+
 /-- Evaluate a rational map presentation at a point `x` as `t ↦ (num t)(x) / denom(x)`.
 Division by zero in the field makes this totalized evaluation zero outside `dom`. -/
 noncomputable def eval (f : RationalMapPresentation σ τ K) (x : σ → K) : τ → K :=
   fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom
+
+theorem eval_def (f : RationalMapPresentation σ τ K) (x : σ → K) :
+    f.eval x = fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom := rfl
 
 /-- Coordinatewise evaluation formula for `RationalMapPresentation.eval`. -/
 @[simp] theorem eval_apply (f : RationalMapPresentation σ τ K) (x : σ → K) (t : τ) :
@@ -85,7 +100,7 @@ theorem eval_eq_zero_of_notMem_dom (f : RationalMapPresentation σ τ K) {x : σ
   ext t
   simp [hx]
 
-end Field
+end Evaluation
 
 /-- The identity rational map presentation. -/
 noncomputable def id (σ R : Type*) [CommSemiring R] : RationalMapPresentation σ σ R where
@@ -99,12 +114,32 @@ noncomputable def id (σ R : Type*) [CommSemiring R] : RationalMapPresentation �
     (id σ R).num s = MvPolynomial.X s := (rfl)
 
 /-- The domain of the identity presentation is `Set.univ`. -/
-@[simp] theorem dom_id {σ K : Type*} [Field K] : (id σ K).dom = Set.univ := by
+@[simp] theorem dom_id {σ K : Type*} [Semifield K] : (id σ K).dom = Set.univ := by
   ext x; simp [mem_dom_iff]
 
 /-- Evaluating the identity presentation at `x` returns `x`. -/
-@[simp] theorem eval_id {σ K : Type*} [Field K] (x : σ → K) : (id σ K).eval x = x := by
+@[simp] theorem eval_id {σ K : Type*} [Semifield K] (x : σ → K) : (id σ K).eval x = x := by
   ext t; simp
+
+section Degree
+
+variable {τ υ R : Type*} [CommSemiring R] [Fintype υ]
+
+/-- A common degree for homogenizing all coordinates and the denominator. -/
+noncomputable def compDegree (g : RationalMapPresentation τ υ R) : ℕ :=
+  max g.denom.totalDegree (Finset.univ.sup fun u ↦ (g.num u).totalDegree)
+
+theorem denom_mem_restrictTotalDegree (g : RationalMapPresentation τ υ R) :
+    g.denom ∈ MvPolynomial.restrictTotalDegree τ R g.compDegree :=
+  (MvPolynomial.mem_restrictTotalDegree τ _ _).2 (le_max_left _ _)
+
+theorem num_mem_restrictTotalDegree (g : RationalMapPresentation τ υ R) (u : υ) :
+    g.num u ∈ MvPolynomial.restrictTotalDegree τ R g.compDegree :=
+  (MvPolynomial.mem_restrictTotalDegree τ _ _).2
+    ((Finset.le_sup (f := fun v ↦ (g.num v).totalDegree) (Finset.mem_univ u)).trans
+      (le_max_right _ _))
+
+end Degree
 
 /-- Composition of rational map presentations by homogenized substitution into `g` with
 denominator `f.denom`, scaled by `f.denom`. Over a field,
@@ -112,62 +147,53 @@ denominator `f.denom`, scaled by `f.denom`. Over a field,
 noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
     (g : RationalMapPresentation τ υ R) (f : RationalMapPresentation σ τ R) :
     RationalMapPresentation σ υ R :=
-  let N := max g.denom.totalDegree (Finset.univ.sup fun u ↦ (g.num u).totalDegree)
   let h := MvPolynomial.aeval (Option.elim' f.denom f.num)
-  { denom := f.denom * h ((MvPolynomial.homogenizeEquiv τ R N
-      ⟨g.denom, (MvPolynomial.mem_restrictTotalDegree τ N g.denom).2 (le_max_left _ _)⟩ :
+  { denom := f.denom * h ((MvPolynomial.homogenizeEquiv τ R g.compDegree
+      ⟨g.denom, g.denom_mem_restrictTotalDegree⟩ :
         MvPolynomial (Option τ) R))
-    num := fun u ↦ f.denom * h ((MvPolynomial.homogenizeEquiv τ R N
-      ⟨g.num u, (MvPolynomial.mem_restrictTotalDegree τ N (g.num u)).2
-        ((Finset.le_sup (f := fun v ↦ (g.num v).totalDegree) (Finset.mem_univ u)).trans
-          (le_max_right _ _))⟩ : MvPolynomial (Option τ) R)) }
+    num := fun u ↦ f.denom * h ((MvPolynomial.homogenizeEquiv τ R g.compDegree
+      ⟨g.num u, g.num_mem_restrictTotalDegree u⟩ : MvPolynomial (Option τ) R)) }
 
 /-- The composite denominator is the homogenized substitution into `g.denom`,
 multiplied by `f.denom`. -/
 theorem comp_denom {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
     (g : RationalMapPresentation τ υ R) (f : RationalMapPresentation σ τ R) :
-    let N := max g.denom.totalDegree (Finset.univ.sup fun u ↦ (g.num u).totalDegree)
     (g.comp f).denom = f.denom * MvPolynomial.aeval (Option.elim' f.denom f.num)
-      (MvPolynomial.homogenizeEquiv τ R N
-        ⟨g.denom, (MvPolynomial.mem_restrictTotalDegree τ N g.denom).2 (le_max_left _ _)⟩ :
+      (MvPolynomial.homogenizeEquiv τ R g.compDegree
+        ⟨g.denom, g.denom_mem_restrictTotalDegree⟩ :
           MvPolynomial (Option τ) R) := (rfl)
 
 /-- Each composite numerator is the homogenized substitution into the corresponding
 numerator of `g`, multiplied by `f.denom`. -/
 theorem comp_num {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
     (g : RationalMapPresentation τ υ R) (f : RationalMapPresentation σ τ R) (u : υ) :
-    let N := max g.denom.totalDegree (Finset.univ.sup fun v ↦ (g.num v).totalDegree)
     (g.comp f).num u = f.denom * MvPolynomial.aeval (Option.elim' f.denom f.num)
-      (MvPolynomial.homogenizeEquiv τ R N
-        ⟨g.num u, (MvPolynomial.mem_restrictTotalDegree τ N (g.num u)).2
-          ((Finset.le_sup (f := fun v ↦ (g.num v).totalDegree) (Finset.mem_univ u)).trans
-            (le_max_right _ _))⟩ : MvPolynomial (Option τ) R) := (rfl)
+      (MvPolynomial.homogenizeEquiv τ R g.compDegree
+        ⟨g.num u, g.num_mem_restrictTotalDegree u⟩ : MvPolynomial (Option τ) R) := (rfl)
 
 /-- Composing on the right with the identity preserves the polynomial presentation. -/
 @[simp] theorem comp_id {σ τ R : Type*} [CommSemiring R] [Fintype τ]
     (g : RationalMapPresentation σ τ R) : g.comp (id σ R) = g := by
-  ext <;> simp [comp_denom, comp_num, id]
+  ext <;> simp [comp_denom, comp_num, show (id σ R).num = MvPolynomial.X from funext id_num]
 
 /-- The domain of the composite `g.comp f` is `f.dom ∩ f.eval ⁻¹' g.dom`. -/
-@[simp] theorem mem_dom_comp_iff {σ τ υ K : Type*} [Field K] [Fintype υ]
+@[simp] theorem mem_dom_comp_iff {σ τ υ K : Type*} [Semifield K] [Fintype υ]
     (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) (x : σ → K) :
     x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom := by
   rw [mem_dom_iff, mem_dom_iff f x, mem_dom_iff g (f.eval x)]
   rw [comp_denom, map_mul, mul_ne_zero_iff]
   refine and_congr_right fun hx ↦ ?_
-  have hfun : (fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom) = f.eval x :=
-    funext fun t ↦ (f.eval_apply x t).symm
   rw [eval_aeval_homogenizeEquiv _ _ _ hx, mul_ne_zero_iff,
-    and_iff_right (pow_ne_zero _ hx), hfun]
+    and_iff_right (pow_ne_zero _ hx), ← f.eval_def]
 
 /-- A composite is defined on the part of the inner domain mapping to the outer domain. -/
-theorem dom_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
+theorem dom_comp {σ τ υ K : Type*} [Semifield K] [Fintype υ]
     (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) :
     (g.comp f).dom = f.dom ∩ f.eval ⁻¹' g.dom :=
   Set.ext (mem_dom_comp_iff g f)
 
 /-- On the domain of `g.comp f`, evaluating the composite equals `g.eval (f.eval x)`. -/
-theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
+theorem eval_comp {σ τ υ K : Type*} [Semifield K] [Fintype υ]
     (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) {x : σ → K}
     (hx : x ∈ (g.comp f).dom) : (g.comp f).eval x = g.eval (f.eval x) := by
   obtain ⟨hxf, hxg⟩ := (mem_dom_comp_iff g f x).1 hx
@@ -176,25 +202,26 @@ theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
   rw [eval_apply, eval_apply, comp_num, comp_denom, map_mul, map_mul,
     eval_aeval_homogenizeEquiv _ _ _ hxf,
     eval_aeval_homogenizeEquiv _ _ _ hxf]
-  simp_rw [← f.eval_apply]
-  have hpow := pow_ne_zero
-    (max g.denom.totalDegree (Finset.univ.sup fun v ↦ (g.num v).totalDegree)) hxf
+  rw [← f.eval_def]
+  have hpow := pow_ne_zero g.compDegree hxf
   field_simp [hxf, hpow, hxg]
 
 /-- Composing on the left with the identity preserves the domain. -/
-@[simp] theorem dom_id_comp {σ τ K : Type*} [Field K] [Fintype τ]
+@[simp] theorem dom_id_comp {σ τ K : Type*} [Semifield K] [Fintype τ]
     (f : RationalMapPresentation σ τ K) : ((id τ K).comp f).dom = f.dom := by
   ext x
   simp
 
-/-- Composing on the left with the identity preserves evaluation on the original domain. -/
-theorem eval_id_comp {σ τ K : Type*} [Field K] [Fintype τ]
-    (f : RationalMapPresentation σ τ K) {x : σ → K} (hx : x ∈ f.dom) :
+/-- Composing on the left with the identity preserves totalized evaluation. -/
+theorem eval_id_comp {σ τ K : Type*} [Semifield K] [Fintype τ]
+    (f : RationalMapPresentation σ τ K) (x : σ → K) :
     ((id τ K).comp f).eval x = f.eval x := by
-  rw [eval_comp _ f (by simpa using hx), eval_id]
+  by_cases hx : x ∈ f.dom
+  · rw [eval_comp _ f (by simpa using hx), eval_id]
+  rw [eval_eq_zero_of_notMem_dom _ (by simpa using hx), f.eval_eq_zero_of_notMem_dom hx]
 
 /-- Regrouping a composition of three presentations preserves the domain. -/
-theorem dom_comp_assoc {σ τ υ ω K : Type*} [Field K] [Fintype υ] [Fintype ω]
+theorem dom_comp_assoc {σ τ υ ω K : Type*} [Semifield K] [Fintype υ] [Fintype ω]
     (h : RationalMapPresentation υ ω K) (g : RationalMapPresentation τ υ K)
     (f : RationalMapPresentation σ τ K) : (h.comp (g.comp f)).dom = ((h.comp g).comp f).dom := by
   ext x
@@ -202,11 +229,15 @@ theorem dom_comp_assoc {σ τ υ ω K : Type*} [Field K] [Fintype υ] [Fintype �
   refine and_congr_right fun hfg ↦ ?_
   rw [eval_comp g f ((mem_dom_comp_iff g f x).2 hfg)]
 
-/-- Regrouping a composition of three presentations preserves evaluation on the common domain. -/
-theorem eval_comp_assoc {σ τ υ ω K : Type*} [Field K] [Fintype υ] [Fintype ω]
+/-- Regrouping a composition of three presentations preserves totalized evaluation. -/
+theorem eval_comp_assoc {σ τ υ ω K : Type*} [Semifield K] [Fintype υ] [Fintype ω]
     (h : RationalMapPresentation υ ω K) (g : RationalMapPresentation τ υ K)
-    (f : RationalMapPresentation σ τ K) {x : σ → K} (hx : x ∈ (h.comp (g.comp f)).dom) :
+    (f : RationalMapPresentation σ τ K) (x : σ → K) :
     (h.comp (g.comp f)).eval x = ((h.comp g).comp f).eval x := by
+  by_cases hx : x ∈ (h.comp (g.comp f)).dom
+  case neg =>
+    rw [eval_eq_zero_of_notMem_dom _ hx, eval_eq_zero_of_notMem_dom _ (by
+      rwa [← dom_comp_assoc])]
   have hx' := dom_comp_assoc h g f ▸ hx
   obtain ⟨hgf, _⟩ := (mem_dom_comp_iff h (g.comp f) x).1 hx
   obtain ⟨_, hhg⟩ := (mem_dom_comp_iff (h.comp g) f x).1 hx'
