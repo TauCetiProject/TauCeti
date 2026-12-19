@@ -38,20 +38,24 @@ coordinate that Schwarz's lemma receives is `⌊‖σ‖ / n⌋`.
 
 Together with the auxiliary function and its first vanishing
 (`TauCeti.SchneiderLang.exists_ne_zero_int_mDeriv_eq_zero`) this proves that Waldschmidt's
-conditions on the parameters are incompatible with Liouville's lower bound (4.14)
-(`TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv`). In particular, if the coordinates of the
-`xᵢ`, the first `d₀` coordinates of the `yⱼ` and the numbers `exp (xᵢ · yⱼ)` all lie in a number
-field, then there is a constant `c₁ ≥ 1` for which no choice of the parameters satisfies these
-conditions (`TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`). The last condition,
-(4.19), is stated as the comparison of the two bounds that it has to ensure, for every possible
-first nonvanishing order `M ≥ S₀` and some radius parameter `E' ≥ 1` depending on `M`.
+conditions (4.15), (4.17) and (4.18) on the parameters, together with a comparison condition
+replacing his (4.19), are incompatible with Liouville's lower bound (4.14)
+(`TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv`). The comparison condition is not one of
+Waldschmidt's conditions: it asks directly that, for every possible first nonvanishing order
+`M ≥ S₀`, some radius parameter `E' ≥ 1` make Liouville's lower bound exceed the upper bound of
+step 5, which is the inequality that (4.19) is meant to ensure. Meeting it is left to the choice
+of the parameters. In particular, if the coordinates of the `xᵢ`, the
+first `d₀` coordinates of the `yⱼ` and the numbers `exp (xᵢ · yⱼ)` all lie in a number field,
+then there is a constant `c₁ ≥ 1` for which no choice of the parameters satisfies these
+conditions (`TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`).
 
 ## Main results
 
 * `TauCeti.SchneiderLang.exists_mDeriv_ne_zero_norm_le`: the upper bound for the first
   nonvanishing derivative on the grid (Waldschmidt, §4.6, step 5).
-* `TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv`: Waldschmidt's conditions (4.15), (4.17),
-  (4.18) and (4.19) are incompatible with Liouville's lower bound (§4.6, step 6).
+* `TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv`: Waldschmidt's conditions (4.15), (4.17)
+  and (4.18), together with the comparison condition in place of (4.19), are incompatible with
+  Liouville's lower bound (§4.6, step 6).
 * `TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`: for data in a number field, there
   is a Liouville constant `c₁` for which no parameters satisfy these conditions.
 
@@ -226,12 +230,12 @@ monomials `z ^ {τ_λ} exp ((t_λ x) · z)` and the parameters of
 `TauCeti.SchneiderLang.exists_ne_zero_int_mDeriv_eq_zero`, subject to Waldschmidt's conditions
 (4.15), (4.17) and (4.18), and suppose that Liouville's lower bound (4.14) holds with the constant
 `c₁` for every nonzero derivative `D^σ F_p(s y)` on the grid `sⱼ < S₁` of every combination `F_p`
-with integer coefficients `|p_λ| ≤ e ^ N`. Let `y₁, …, yₙ` satisfy `‖z‖ ≤ B ‖∑ⱼ zⱼ yⱼ‖`. Condition
-(4.19) asks that for every possible first nonvanishing order `M ≥ S₀` there be `E' ≥ 1` for
-which Liouville's lower bound exceeds the upper bound of
-`TauCeti.SchneiderLang.exists_mDeriv_ne_zero_norm_le`, with `σ! ≤ M ^ M` and with the bound
-`L e ^ N (1 + R') ^ (d₀ T₀) e ^ (T₁ (∑ᵢ ∑_v ‖x_{i,v}‖) R')` for `|F_p|` on the polydisc of radius
-`R' = 18ⁿ E' (S₁ + B) ∑ⱼ ‖yⱼ‖`:
+with integer coefficients `|p_λ| ≤ e ^ N`. Let `y₁, …, yₙ` satisfy `‖z‖ ≤ B ‖∑ⱼ zⱼ yⱼ‖`. In place
+of Waldschmidt's (4.19), the comparison condition `hcomp` asks directly that for every possible
+first nonvanishing order `M ≥ S₀` there be `E' ≥ 1` for which Liouville's lower bound exceeds the
+upper bound of `TauCeti.SchneiderLang.exists_mDeriv_ne_zero_norm_le`, with `σ! ≤ M ^ M` and with
+the bound `L e ^ N (1 + R') ^ (d₀ T₀) e ^ (T₁ (∑ᵢ ∑_v ‖x_{i,v}‖) R')` for `|F_p|` on the polydisc
+of radius `R' = 18ⁿ E' (S₁ + B) ∑ⱼ ‖yⱼ‖`:
 `c₁ (N + M log T₁ + T₀ log (S₁ + M) + T₁ S₁) + M log M + log L + N + d₀ T₀ log (1 + R') +
 T₁ (∑ᵢ ∑_v ‖x_{i,v}‖) R' < ⌊M / n⌋ S₁ log E'`. These conditions cannot all hold. -/
 theorem false_of_le_log_norm_mDeriv {n d₀ d₁ : ℕ} {Λ : Type*} [Fintype Λ]
@@ -251,7 +255,7 @@ theorem false_of_le_log_norm_mDeriv {n d₀ d₁ : ℕ} {Λ : Type*} [Fintype Λ
       (Fintype.card Λ : ℝ) ^ (n⁻¹ : ℝ) * Real.log E)
     (h418 : c₈ * (Fintype.card Λ : ℝ) ^ (n⁻¹ : ℝ) ≤ S₀ * S₁)
     (hU : U = c₃ * (Fintype.card Λ : ℝ) ^ (n⁻¹ : ℝ) * Real.log E) (hN : N = c₄ * U)
-    (h419 : ∀ M : ℕ, S₀ ≤ M → ∃ E' : ℝ, 1 ≤ E' ∧
+    (hcomp : ∀ M : ℕ, S₀ ≤ M → ∃ E' : ℝ, 1 ≤ E' ∧
       c₁ * (N + M * Real.log T₁ + T₀ * Real.log (S₁ + M) + T₁ * S₁) + M * Real.log M +
           Real.log (Fintype.card Λ) + N +
           d₀ * T₀ * Real.log (1 + 18 ^ n * E' * (S₁ + B) * ∑ j, ‖y j‖) +
@@ -277,7 +281,7 @@ theorem false_of_le_log_norm_mDeriv {n d₀ d₁ : ℕ} {Λ : Type*} [Fintype Λ
   rcases n.eq_zero_or_pos with rfl | hn
   · exact hne (hvan σ s (fun v ↦ v.elim0) hs)
   have hB0 := nonneg_of_forall_norm_le_mul_norm_sum hn hB
-  obtain ⟨E', hE', hlt⟩ := h419 _ hS₀σ
+  obtain ⟨E', hE', hlt⟩ := hcomp _ hS₀σ
   set R : ℝ := 18 ^ n * E' * (S₁ + B) * ∑ j, ‖y j‖
   set X : ℝ := ∑ i, ∑ v, ‖x i v‖
   have : 0 ≤ R := by positivity
@@ -310,13 +314,14 @@ theorem false_of_le_log_norm_mDeriv {n d₀ d₁ : ℕ} {Λ : Type*} [Fintype Λ
     Real.log_pow, Real.log_inv, hlogM] at hupper
   linarith
 
-/-- **Waldschmidt's conditions on the parameters cannot hold for algebraic data** (Waldschmidt,
-§4.6). Let `x₁, …, x_{d₁} ∈ ℂⁿ` be `ℚ`-linearly independent, and let `y₁, …, yₙ ∈ ℂⁿ` satisfy
+/-- **The conditions of step 6 cannot hold for algebraic data** (Waldschmidt, §4.6). Let
+`x₁, …, x_{d₁} ∈ ℂⁿ` be `ℚ`-linearly independent, and let `y₁, …, yₙ ∈ ℂⁿ` satisfy
 `‖z‖ ≤ B ‖∑ⱼ zⱼ yⱼ‖`. Suppose that the coordinates of the `xᵢ`, the first `d₀` coordinates of the
 `yⱼ` and the numbers `exp (xᵢ · yⱼ)` are the images of elements of a number field under `φ`. Then
-there is `c₁ ≥ 1` such that no parameters `T₀`, `T₁ ≥ 2`, `S₀`, `S₁ ≥ 2` and `c₂, …, c₈, E, U, N`
-satisfy the conditions of `TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv` for the auxiliary
-family of the criterion, indexed by `(Fin d₀ → Fin (T₀ + 1)) × (Fin d₁ → Fin (T₁ + 1))`, with
+there is `c₁ ≥ 1` such that no parameters `T₀`, `T₁ ≥ 2`, `S₀`, `S₁ ≥ 2` and
+`c₂, c₃, c₄, c₇, c₈, E, U, N` satisfy the conditions (4.15), (4.17), (4.18) and the comparison
+condition of `TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv` for the auxiliary family of the
+criterion, indexed by `(Fin d₀ → Fin (T₀ + 1)) × (Fin d₁ → Fin (T₁ + 1))`, with
 `L = (T₀ + 1) ^ d₀ (T₁ + 1) ^ d₁` members. -/
 theorem exists_forall_false_auxiliaryExponent {K : Type*} [Field K] [NumberField K]
     (φ : K →+* ℂ) {n d₀ d₁ : ℕ} (h : d₀ ≤ n) {x : Fin d₁ → Fin n → ℂ}
@@ -345,7 +350,7 @@ theorem exists_forall_false_auxiliaryExponent {K : Type*} [Field K] [NumberField
       False := by
   obtain ⟨c₁, hc₁, hLiouville⟩ := exists_le_log_norm_mDeriv_auxiliaryExponent φ h hxK hy hα
   refine ⟨c₁, hc₁, fun T₀ T₁ S₀ S₁ c₂ c₃ c₄ c₇ c₈ E U N hT₁ hS₁ hc₂ hc₄ hc₃ hc₇ hc₈ hE hL h415
-    h417 h418 hU hN h419 ↦ ?_⟩
+    h417 h418 hU hN hcomp ↦ ?_⟩
   -- The auxiliary family of the criterion and its `L` members.
   have hcard : Fintype.card ((Fin d₀ → Fin (T₀ + 1)) × (Fin d₁ → Fin (T₁ + 1))) =
       (T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁ := by
@@ -356,9 +361,9 @@ theorem exists_forall_false_auxiliaryExponent {K : Type*} [Field K] [NumberField
     simp only [Prod.mk.injEq] at hab
     refine Prod.ext (funext fun j ↦ Fin.ext ?_) (funext fun i ↦ Fin.ext (congrFun hab.2 i))
     simpa only [auxiliaryExponent_castLE] using congrFun hab.1 (Fin.castLE h j)
-  rw [← hcard] at hL h415 h417 h418 hU h419
+  rw [← hcard] at hL h415 h417 h418 hU hcomp
   exact false_of_le_log_norm_mDeriv hτt hx hB (fun a ↦ sum_auxiliaryExponent_le h a.1)
     (fun a i ↦ Nat.lt_succ_iff.1 (a.2 i).isLt) hcard.le (by omega) hS₁ hc₁ hc₂ hc₄ hc₃ hc₇ hc₈
-    hE hL h415 h417 h418 hU hN h419 fun p σ s hp hs h0 ↦ hLiouville T₀ T₁ S₁ p N σ s hT₁ hp hs h0
+    hE hL h415 h417 h418 hU hN hcomp fun p σ s hp hs h0 ↦ hLiouville T₀ T₁ S₁ p N σ s hT₁ hp hs h0
 
 end TauCeti.SchneiderLang
