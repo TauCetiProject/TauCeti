@@ -43,7 +43,7 @@ is bijective (`TauCeti.Toric.bijective_facetRingAlgHom_isDelzant_simplex`).
 * **Bijectivity.** The facet ring of the simplex is `ℤ[x] ⧸ (xⁿ⁺¹)`, each `D_o` going to `x`
   (`TauCeti.Toric.facetRingSimplexEquiv`). The class `-c`, read in unit coefficients, generates
   `H²(ℂPⁿ; ℤ)`
-  (`TauCeti.ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass`),
+  (`ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top`),
   so evaluation at it is an isomorphism `ℤ[x] ⧸ (xⁿ⁺¹) ≃ H*(ℂPⁿ; ℤ)`
   (`TauCeti.ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv`), and `g` induces an isomorphism
   of cohomology rings (`TopCat.evenSingularCohomologyAlgEquiv`). The facet ring homomorphism is the
@@ -114,15 +114,10 @@ theorem simplexLevelDiffeomorph_smul (ha : 0 < a)
     rw [simplexHomogeneousCoord_apply, PiLp.smul_apply, simplexHomogeneousCoord_apply,
       ← complexEuclideanEquivRealProd_symm_apply, ← complexEuclideanEquivRealProd_symm_apply,
       complexEuclideanEquivRealProd_symm_kernelTorus_smul_apply, facetCharacter_simplex]
-    rfl
+    exact (smul_eq_mul _ _).symm
   apply Subtype.ext
-  -- The circle acts on the unit sphere by scalar multiplication in `ℂⁿ⁺¹`, by definition of the
-  -- action of the unit sphere of `ℂ` on spheres.
-  have hsmul (c : Circle) (w : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-      ((c • w : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) : EuclideanSpace ℂ (Fin (n + 1))) =
-        (c : ℂ) • (w : EuclideanSpace ℂ (Fin (n + 1))) :=
-    (rfl)
-  rw [coe_simplexLevelDiffeomorph_apply, hz, hsmul, coe_simplexLevelDiffeomorph_apply]
+  rw [coe_simplexLevelDiffeomorph_apply, hz, Sphere.coe_smul_of_isIsometricSMul,
+    coe_simplexLevelDiffeomorph_apply]
   exact smul_comm _ _ _
 
 /-! ### The facet classes of the simplex -/
@@ -179,8 +174,11 @@ private theorem simplexHopfFiber_op_smul (ha : 0 < a)
   apply Subtype.ext
   rw [MapFiber.coe_smul, ComplexProjectiveSpace.hopfRightAction_op_smul]
   simp only [simplexHopfFiber, MapFiber.coe_smul, LeftToRightAction.equiv_symm_op_smul,
-    simplexLevelDiffeomorph_smul, map_inv]
-  rfl
+    simplexLevelDiffeomorph_smul, map_inv, inv_apply]
+  -- The left side uses the isometric action of the circle on the sphere, the right side its action
+  -- through the unit sphere of `ℂ`; both are scalar multiplication in `ℂⁿ⁺¹`.
+  apply Subtype.ext
+  simp only [Sphere.coe_smul_of_isIsometricSMul, Circle.coe_smul_sphere, Circle.smul_def]
 
 /-- **The facet classes of the simplex.** For `a > 0`, every facet class `D_o` of the Delzant
 quotient `M_Δ` of the simplex of size `a` is minus the pullback, along the diffeomorphism
@@ -252,7 +250,7 @@ theorem bijective_facetRingAlgHom_isDelzant_simplex (ha : 0 < a) :
       {-(TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
         (ComplexProjectiveSpace.hopfLineFirstChernClass n)} = ⊤ := by
     rw [← Set.neg_singleton, Submodule.span_neg,
-      ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass]
+      ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top]
   set S := facetRingSimplexEquiv (k := ℤ) (κ := Fin n) ha
   set T := Ideal.quotientEquivAlgOfEq ℤ (A := Polynomial ℤ)
     (congrArg (fun m : ℕ ↦ Ideal.span {(Polynomial.X : Polynomial ℤ) ^ (m + 1)})
