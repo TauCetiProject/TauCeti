@@ -59,6 +59,27 @@ namespace TauCeti
 
 section SameSection
 
+/-- Precomposing with a continuous map `f` that has a continuous left inverse `f'` preserves
+compact support: the closed support of `x ↦ Φ (f x)` lies in the compact image under `f'` of
+the closed support of `Φ`. -/
+private theorem hasCompactSupport_comp_of_leftInverse {X Y β : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [Zero β] {Φ : Y → β} (hΦ : HasCompactSupport Φ) {f : X → Y} {f' : Y → X}
+    (hf : Continuous f) (hf' : Continuous f') (h : Function.LeftInverse f' f) :
+    HasCompactSupport fun x ↦ Φ (f x) :=
+  (hΦ.isCompact.image hf').of_isClosed_subset isClosed_closure <|
+    (closure_minimal (Set.preimage_mono (subset_tsupport Φ))
+      ((isClosed_tsupport Φ).preimage hf)).trans (Set.preimage_subset_image_of_inverse h _)
+
+/-- Scaling a locally constant, compactly supported function vanishing off `P` gives another. -/
+private theorem const_smul_conditions {X : Type*} [TopologicalSpace X] {P : X → Prop}
+    {Φ : X → ℂ} (hl : IsLocallyConstant Φ) (hc : HasCompactSupport Φ) (hs : ∀ x, Φ x ≠ 0 → P x)
+    (c : ℂ) :
+    IsLocallyConstant (c • Φ) ∧ HasCompactSupport (c • Φ) ∧ ∀ x, (c • Φ) x ≠ 0 → P x := by
+  -- `(c • ·) ∘ Φ` is `c • Φ`.
+  refine ⟨hl.comp (c • ·), hc.mono (Function.support_const_smul_subset c Φ), fun x hx ↦ ?_⟩
+  rw [Pi.smul_apply] at hx
+  exact hs x (right_ne_zero_of_smul hx)
+
 variable {A a b : Type*} [CommRing A] [TopologicalSpace A] [Fintype a] [DecidableEq a]
   [Fintype b] [DecidableEq b] {H : Subgroup (GL a A)} {K : Subgroup (GL b A)}
 
@@ -95,11 +116,9 @@ noncomputable def sameSectionPairs (χ : MulChar A ℂ) (r : GL a A ⧸ H → GL
     simp only [Prod.fst_zero, Prod.snd_zero, map_zero, mul_zero]
   smul_mem' := by
     rintro c ⟨Φ, Ψ⟩ ⟨hΦl, hΦc, hΦs, hΨl, hΨc, hΨs, h⟩
-    -- `(c • ·) ∘ f` is `c • f`.
-    refine ⟨hΦl.comp (c • ·), hΦc.mono (Function.support_const_smul_subset c Φ),
-      fun x hx ↦ hΦs x fun h ↦ hx (by simp [show Φ x = 0 from h]), hΨl.comp (c • ·),
-      hΨc.mono (Function.support_const_smul_subset c Ψ),
-      fun y hy ↦ hΨs y fun h ↦ hy (by simp [show Ψ y = 0 from h]), fun k ↦ ?_⟩
+    obtain ⟨hΦl', hΦc', hΦs'⟩ := const_smul_conditions hΦl hΦc hΦs c
+    obtain ⟨hΨl', hΨc', hΨs'⟩ := const_smul_conditions hΨl hΨc hΨs c
+    refine ⟨hΦl', hΦc', hΦs', hΨl', hΨc', hΨs', fun k ↦ ?_⟩
     simp only [Prod.smul_mk, map_smul, h k, smul_eq_mul, mul_left_comm c]
 
 /-- Membership in the same-section pairs, spelled out. -/
@@ -126,35 +145,25 @@ theorem sameSectionPairs.translate_mem [IsTopologicalRing A] {χ : MulChar A ℂ
     (χ g.val.det • fun x ↦ Φ (x * g.val), fun y ↦ Ψ (g⁻¹.val * y)) ∈
       sameSectionPairs χ r s := by
   obtain ⟨hΦl, hΦc, hΦs, hΨl, hΨc, hΨs, hmatch⟩ := mem_sameSectionPairs_iff.mp h
-  -- Right multiplication by `g` and left multiplication by `g⁻¹` are homeomorphisms.
-  let eΦ : Matrix a (b ⊕ a) A ≃ₜ Matrix a (b ⊕ a) A :=
-    { toFun := (· * g.val)
-      invFun := (· * g⁻¹.val)
-      left_inv := fun x ↦ by simp [Matrix.mul_assoc]
-      right_inv := fun x ↦ by simp [Matrix.mul_assoc]
-      continuous_toFun := continuous_id.matrix_mul continuous_const
-      continuous_invFun := continuous_id.matrix_mul continuous_const }
-  let eΨ : Matrix (b ⊕ a) b A ≃ₜ Matrix (b ⊕ a) b A :=
-    { toFun := (g⁻¹.val * ·)
-      invFun := (g.val * ·)
-      left_inv := fun y ↦ by simp [← Matrix.mul_assoc]
-      right_inv := fun y ↦ by simp [← Matrix.mul_assoc]
-      continuous_toFun := continuous_const.matrix_mul continuous_id
-      continuous_invFun := continuous_const.matrix_mul continuous_id }
-  -- By definition, `eΦ` and `eΨ` coerce to the multiplications they are built from.
-  have heΦ : Φ ∘ eΦ = fun x ↦ Φ (x * g.val) := rfl
-  have heΨ : Ψ ∘ eΨ = fun y ↦ Ψ (g⁻¹.val * y) := rfl
-  -- `(c • ·) ∘ f` is `c • f`.
-  refine mem_sameSectionPairs_iff.mpr
-    ⟨(hΦl.comp_continuous (continuous_id.matrix_mul continuous_const)).comp (χ g.val.det • ·),
-    (heΦ ▸ hΦc.comp_homeomorph eΦ).mono (Function.support_const_smul_subset _ _), fun x hx ↦ ?_,
-    hΨl.comp_continuous (continuous_const.matrix_mul continuous_id), heΨ ▸ hΨc.comp_homeomorph eΨ,
-    fun y hy ↦ ?_, fun k ↦ ?_⟩
-  · -- A left inverse `L` of `(x g)ᵀ` gives the left inverse `L gᵀ` of `xᵀ`.
-    simp only [Pi.smul_apply] at hx
-    obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp (hΦs _ (right_ne_zero_of_smul hx))
+  -- Right multiplication by `g` and left multiplication by `g⁻¹` have continuous inverses.
+  have hΦg : HasCompactSupport fun x ↦ Φ (x * g.val) :=
+    hasCompactSupport_comp_of_leftInverse hΦc (continuous_id.matrix_mul continuous_const)
+      (continuous_id.matrix_mul continuous_const) (f' := (· * g⁻¹.val))
+      fun x ↦ by simp [Matrix.mul_assoc]
+  have hΨg : HasCompactSupport fun y ↦ Ψ (g⁻¹.val * y) :=
+    hasCompactSupport_comp_of_leftInverse hΨc (continuous_const.matrix_mul continuous_id)
+      (continuous_const.matrix_mul continuous_id) (f' := (g.val * ·))
+      fun y ↦ by simp [← Matrix.mul_assoc]
+  -- A left inverse `L` of `(x g)ᵀ` gives the left inverse `L gᵀ` of `xᵀ`.
+  have hΦgs (x : Matrix a (b ⊕ a) A) (hx : Φ (x * g.val) ≠ 0) :
+      xᵀ ∈ unimodularFrames A (b ⊕ a) a := by
+    obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp (hΦs _ hx)
     refine mem_unimodularFrames_iff.mpr ⟨L * g.valᵀ, ?_⟩
     rwa [transpose_mul, ← Matrix.mul_assoc] at hL
+  obtain ⟨hΦl', hΦc', hΦs'⟩ := const_smul_conditions (Φ := fun x ↦ Φ (x * g.val))
+    (hΦl.comp_continuous (continuous_id.matrix_mul continuous_const)) hΦg hΦgs (χ g.val.det)
+  refine mem_sameSectionPairs_iff.mpr ⟨hΦl', hΦc', hΦs',
+    hΨl.comp_continuous (continuous_const.matrix_mul continuous_id), hΨg, fun y hy ↦ ?_, fun k ↦ ?_⟩
   · -- `y = g (g⁻¹ y)`, and left multiplication by `g` preserves frames.
     simpa [← Matrix.mul_assoc] using mul_mem_unimodularFrames g (hΨs _ hy)
   · -- The identity at `k` is `χ (det g)` times the identity of `(Φ, Ψ)` at `g⁻¹ k`.
