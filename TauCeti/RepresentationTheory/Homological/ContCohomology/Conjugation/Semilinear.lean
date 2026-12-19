@@ -72,7 +72,7 @@ theorem conjRepresentation_apply (g : G) (x : H1 U M) :
   rfl
 
 /-- Inner conjugation by the subgroup is trivial on its first cohomology. -/
-theorem conjRepresentation_ker : U ≤ (conjRepresentation (k := k) (M := M) U).ker := by
+theorem le_ker_conjRepresentation : U ≤ (conjRepresentation (k := k) (M := M) U).ker := by
   intro g hg
   apply MonoidHom.mem_ker.mpr
   apply LinearMap.ext
@@ -98,7 +98,7 @@ variable {G M : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G
 because inner conjugation by the normal subgroup fixes all classes. -/
 noncomputable def h1ConjRepresentation : Representation k (G ⧸ N) (H1 N M) :=
   letI : Representation.IsTrivial ((conjRepresentation (k := k) (M := M) N).comp N.subtype) :=
-    ⟨fun n ↦ MonoidHom.mem_ker.mp (conjRepresentation_ker (k := k) (M := M) N n.property)⟩
+    ⟨fun n ↦ MonoidHom.mem_ker.mp (le_ker_conjRepresentation (k := k) (M := M) N n.property)⟩
   (conjRepresentation (k := k) (M := M) N).ofQuotient N
 
 /-- The quotient representation evaluated on the class of `g` is conjugation by `g`. -/
