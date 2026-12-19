@@ -284,6 +284,12 @@ theorem orthogonalSumCarrierIsometry_symm_apply (L : IntegralLattice V) (M : Int
     orthogonalSumCarrierIsometry_apply, map_add, orthogonalSumCarrierEquiv_inl,
     orthogonalSumCarrierEquiv_inr, Prod.mk_add_mk, add_zero, zero_add]
 
+/-- The rational norm of an orthogonal-sum vector is the sum of its component norms. -/
+@[simp]
+theorem norm_orthogonalSum (L : IntegralLattice V) (M : IntegralLattice W) (p : V × W) :
+    (L.orthogonalSum M).norm p = L.norm p.1 + M.norm p.2 := by
+  simp only [norm_apply, orthogonalSum_form, LinearMap.BilinForm.prod_apply]
+
 /-- The integral norm of an orthogonal-sum vector is the sum of its component norms. -/
 @[simp]
 theorem integralNorm_orthogonalSum (L : IntegralLattice V) (M : IntegralLattice W)

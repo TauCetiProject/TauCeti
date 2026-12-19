@@ -112,6 +112,8 @@ with the operator of `P` and `Q` on smooth sections.
   domain of `D` is the intersection of the two amplified Sobolev spaces.
 * `TauCeti.IsSectionClassicalElliptic.finrank_ker_gradedTensorSum_inf_eigenspace_sub`: the graded
   dimension of `ker D` is `ind P · ind Q`.
+* `TauCeti.IsSectionClassicalElliptic.isFredholm_graphSnd_gradedTensorSum_hermitianDilation`: `D`
+  is Fredholm on its graph space.
 * `TauCeti.IsSectionClassicalElliptic.isFredholm_evenToOddPart_gradedTensorSum_hermitianDilation`:
   the even-to-odd block `D⁺` of `D` is Fredholm.
 * `TauCeti.IsSectionClassicalElliptic.index_evenToOddPart_gradedTensorSum_hermitianDilation`: its
@@ -508,6 +510,36 @@ theorem IsSectionClassicalElliptic.finrank_ker_gradedTensorSum_inf_eigenspace_su
     hQe.index_sectionChartSobolevExtension_eq_finrank_sub_finrank hν hE₂ hF₂ hQ hQQ' hψ₂ hρψ₂ hφ₂
       hχφ₂ s₂]
 
+/-- **`D_P ⊗ 1 + Γ ⊗ D_Q` is Fredholm on its graph space.** Let `E` and `E₂` carry smooth Hermitian
+metrics, and let `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)` be elliptic classical
+pseudodifferential operators of positive orders with elliptic classical formal adjoints `P'` and
+`Q'`. The graded tensor sum `D = D_P ⊗ 1 + Γ ⊗ D_Q` of the Hermitian dilations of their
+realizations, as a bounded operator from its graph space to the Hilbert tensor product, is
+Fredholm, since `D` is self-adjoint with compact resolvent. -/
+theorem IsSectionClassicalElliptic.isFredholm_graphSnd_gradedTensorSum_hermitianDilation
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP'e : IsSectionClassicalElliptic m P')
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm₀ : 0 < m)
+    (hE₂ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₂ x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ V₂ E₂)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQe : IsSectionClassicalElliptic m₂ Q)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m₂)
+    (hQ'e : IsSectionClassicalElliptic m₂ Q')
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂ν = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂ν) (hm₂₀ : 0 < m₂) :
+    (v.gradedTensorSum w lam mu ((ContinuousLinearMap.id ℂ (LpSection ℂ V E 2 μ)).withLpProdMap 2
+      (-ContinuousLinearMap.id ℂ (LpSection ℂ W F 2 μ)))).graphSnd.IsFredholm :=
+  (HilbertBasis.isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+      ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+      (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
+        (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+          hχφ P hm) hv)).isFredholm_graphSnd_of_hasCompactResolvent
+    (hPe.hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hP' hP'e hPP' hm₀ hE₂
+      hQ hQe hQ' hQ'e hQQ' hm₂₀)
+
 /-- **The even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` is Fredholm.** Let `E` and `E₂` carry smooth
 Hermitian metrics, and let `P : Γ(E) → Γ(F)` and `Q : Γ(E₂) → Γ(F₂)` be elliptic classical
 pseudodifferential operators of positive orders with elliptic classical formal adjoints `P'` and
@@ -540,14 +572,8 @@ theorem IsSectionClassicalElliptic.isFredholm_evenToOddPart_gradedTensorSum_herm
       (TensorProduct.mapLCompletion_mul_self_eq_one
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self))
-    ((HilbertBasis.isSelfAdjoint_gradedTensorSum
-      ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-      ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-      (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
-        (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
-          hχφ P hm) hv)).isFredholm_graphSnd_of_hasCompactResolvent
-      (hPe.hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP hP' hP'e hPP' hm₀ hE₂
-        hQ hQe hQ' hQ'e hQQ' hm₂₀))
+    (hPe.isFredholm_graphSnd_gradedTensorSum_hermitianDilation hv hw hE hP hP' hP'e hPP' hm₀ hE₂ hQ
+      hQe hQ' hQ'e hQQ' hm₂₀)
 
 /-- **The index of the even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` is `ind P · ind Q`.** Let `E`,
 `F`, `E₂` and `F₂` carry smooth Hermitian metrics, and let `P : Γ(E) → Γ(F)` and
