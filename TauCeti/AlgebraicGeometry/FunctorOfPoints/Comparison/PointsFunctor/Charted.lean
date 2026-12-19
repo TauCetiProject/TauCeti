@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
 
+import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdXEtale
+
 /-!
 # Charted schemes
 
@@ -167,7 +169,8 @@ theorem isCharted_algSpec {R : Type u} [CommRing R] (A : _root_.CommAlgCat.{u} R
 theorem isCharted_algSpec_away_prod_X (R : Type u) [CommRing R] (d : ℕ) :
     IsCharted ((algSpec (CommRingCat.of R)).obj (op (_root_.CommAlgCat.of R
       (Localization.Away (∏ i, MvPolynomial.X i : MvPolynomial (Fin d) R))))) R :=
-  isCharted_algSpec _ _ (etale_aeval_away_prod_X d) (isUnit_away_prod_X d)
+  isCharted_algSpec _ _ (MvPolynomial.etale_aeval_algebraMap_X_away_prod_X R d)
+    (MvPolynomial.isUnit_algebraMap_X_away_prod_X R d)
 
 end FunctorOfPoints
 
