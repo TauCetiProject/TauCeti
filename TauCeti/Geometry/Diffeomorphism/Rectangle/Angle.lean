@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.PlaneAngle
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
 
 /-!
 # Smale's angle map on the diffeomorphisms of a rectangle
@@ -50,10 +49,10 @@ near `s` to the `C^m` circle-valued maps vanishing near `s`. In Smale's proof th
 diffeomorphisms of the square equal to the identity near the boundary form a contractible space,
 `s` is the boundary of `R`; the target is then contractible
 (`ContMDiffMap.contractibleSpace_nhdsZeroAddSubgroup_boundary_Icc_prod`), and the fibre over `0`
-consists of diffeomorphisms preserving every horizontal segment
-(`Diffeomorph.mem_horizontalRectangleDiff_of_horizontalAngle_eq_zero`), a contractible space
-(`TauCeti.contractibleSpace_horizontalRectangleDiff`). The homotopy lifting property of Smale's
-map is not treated here.
+is contained in the diffeomorphisms preserving every horizontal segment
+(`Diffeomorph.mem_horizontalRectangleDiff_of_horizontalAngle_eq_zero`), which form a contractible
+space (`TauCeti.contractibleSpace_horizontalRectangleDiff`); the reverse inclusion is not proved
+here. The homotopy lifting property of Smale's map is not treated here either.
 
 ## Main definitions
 
@@ -208,31 +207,8 @@ pushforward of `∂ₓ` is everywhere a positive multiple of `∂ₓ`, maps ever
 theorem mem_horizontalRectangleDiff_of_horizontalAngle_eq_zero (hmn : m + 1 ≤ n)
     {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
     (hf : f ∈ nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)))
-    (h0 : f.horizontalAngle T hmn = 0) : f ∈ horizontalRectangleDiff a b c d n := by
-  have hn : n ≠ 0 := (zero_lt_one.trans_le (le_trans le_add_self hmn)).ne'
-  refine (mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero hn).2 ⟨hf, fun p v ↦ ?_⟩
-  -- The image `w` of `(1, 0)` is horizontal: its pushforward to the plane has second
-  -- coordinate `0`, and that coordinate is a nonzero multiple of the second component of `w`.
-  set w := mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
-    ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2))
-  have hw : w.2 = 0 := by
-    have h := ((horizontalAngle_eq_zero_iff T f hmn (f p)).1
-      (congrArg (fun θ ↦ θ (f p)) h0)).1
-    rw [horizontalPushforward_apply_apply] at h
-    have h' : (if ((f p).2 : ℝ) < d then (1 : ℝ) else -1) * w.2 0 = 0 :=
-      (congrArg Prod.snd (subtypeValRectangleTangentEquiv_apply (f p) w)).symm.trans h
-    have hs : (if ((f p).2 : ℝ) < d then (1 : ℝ) else -1) ≠ 0 := by split_ifs <;> norm_num
-    exact PiLp.ext fun i ↦ by rw [Subsingleton.elim i 0]; exact (mul_eq_zero.1 h').resolve_left hs
-  -- Every tangent vector of `[a, b]` is a multiple of `1`, so `(v, 0)` is a multiple of `(1, 0)`.
-  have hv : mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p (v, 0) =
-      mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.1 v • w := by
-    have hvv : ((v, 0) : TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) p) =
-        mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.1 v •
-          ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) :=
-      Prod.ext (eq_mvfderiv_subtypeVal_smul_one_Icc p.1 v) (smul_zero _).symm
-    exact (congrArg _ hvv).trans
-      ((mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p).map_smul _ _)
-  rw [hv]
-  exact (Prod.smul_snd _ w).trans (by rw [hw, smul_zero])
+    (h0 : f.horizontalAngle T hmn = 0) : f ∈ horizontalRectangleDiff a b c d n :=
+  mem_horizontalRectangleDiff_of_horizontalPushforward_snd_eq_zero hmn hf fun y ↦
+    ((horizontalAngle_eq_zero_iff T f hmn y).1 (congrArg (fun θ ↦ θ y) h0)).1
 
 end Diffeomorph

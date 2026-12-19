@@ -83,14 +83,13 @@ point `exp (2π i θ / T)` of the plane angle `θ` of `v` is `z / |z|`, for `z =
 theorem toCircle_planeAngle (hT : T ≠ 0) {v : ℝ × ℝ} (hv : v ≠ 0) :
     (AddCircle.toCircle (planeAngle T v) : ℂ) =
       equivRealProd.symm v / (‖equivRealProd.symm v‖ : ℂ) := by
-  have hz : (‖equivRealProd.symm v‖ : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (norm_ne_zero_iff.2 (equivRealProdLm.symm.map_ne_zero_iff.2 hv))
-  have harg : ((2 * π / T * (T / (2 * π) * arg (equivRealProd.symm v)) : ℝ) : ℂ) =
-      arg (equivRealProd.symm v) := by
-    congr 1
-    field_simp
-  rw [planeAngle_def, AddCircle.toCircle_apply_mk, Circle.coe_exp, eq_div_iff hz, harg, mul_comm]
-  exact norm_mul_exp_arg_mul_I _
+  have hz : equivRealProd.symm v ≠ 0 := equivRealProdLm.symm.map_ne_zero_iff.2 hv
+  rw [planeAngle_def, AddCircle.toCircle_apply_mk, Circle.coe_exp,
+    eq_div_iff (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)), mul_comm]
+  -- `z = |z| exp (i arg z)`, once the factors `2π / T` and `T / (2π)` cancel.
+  convert norm_mul_exp_arg_mul_I (equivRealProd.symm v) using 4
+  push_cast
+  field_simp
 
 /-- **Characterization of the plane angle**: for `T ≠ 0` and `v ≠ 0`, an angle `θ` is the plane
 angle of `v` exactly when its point `exp (2π i θ / T)` on the unit circle is the direction
@@ -105,18 +104,12 @@ theorem planeAngle_eq_iff (hT : T ≠ 0) {v : ℝ × ℝ} (hv : v ≠ 0) {θ : A
 and `v ≠ 0`, the plane angle of `v` is `0` exactly when `v` is a positive multiple of `(1, 0)`. -/
 theorem planeAngle_eq_zero_iff (hT : T ≠ 0) {v : ℝ × ℝ} (hv : v ≠ 0) :
     planeAngle T v = 0 ↔ v.2 = 0 ∧ 0 < v.1 := by
-  have hz : (‖equivRealProd.symm v‖ : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (norm_ne_zero_iff.2 (equivRealProdLm.symm.map_ne_zero_iff.2 hv))
-  have hre : (equivRealProd.symm v).re = v.1 := by simp
-  have him : (equivRealProd.symm v).im = v.2 := by simp
+  have hn : 0 < ‖equivRealProd.symm v‖ := norm_pos_iff.2 (equivRealProdLm.symm.map_ne_zero_iff.2 hv)
+  -- The angle is `0` exactly when `z = |z|`, read on real and imaginary parts.
   rw [planeAngle_eq_iff hT hv, AddCircle.toCircle_zero, Circle.coe_one, eq_comm,
-    div_eq_one_iff_eq hz, Complex.ext_iff, ofReal_re, ofReal_im, hre, him]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h2, h1 ▸ norm_pos_iff.2 (equivRealProdLm.symm.map_ne_zero_iff.2 hv)⟩
-  · rintro ⟨h2, h1⟩
-    refine ⟨?_, h2⟩
-    rw [← (abs_re_eq_norm.2 (him.trans h2)), hre, abs_of_pos h1]
+    div_eq_one_iff_eq (ofReal_ne_zero.2 hn.ne'), Complex.ext_iff]
+  suffices v.1 = ‖equivRealProd.symm v‖ ∧ v.2 = 0 ↔ v.2 = 0 ∧ 0 < v.1 by simpa using this
+  exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, h1 ▸ hn⟩, fun ⟨h2, h1⟩ ↦ ⟨by simp [h2, abs_of_pos h1], h2⟩⟩
 
 /-- The plane angle of the horizontal unit vector `(1, 0)` is `0`. -/
 @[simp]
@@ -148,9 +141,8 @@ theorem contMDiffOn_planeAngle (n : ℕ∞ω) :
   -- Followed by the inverse of `toCircle`, it is the angle of `z`, read in `ℝ²`.
   have heq (z : puncturedSpace ℂ) :
       (AddCircle.diffeomorphCircle T n).symm (u z) = planeAngle T (equivRealProd z) := by
-    have hz : equivRealProd (z : ℂ) ≠ 0 := fun h ↦ mem_puncturedSpace.mp z.property <| by
-      rw [← equivRealProd.symm_apply_apply (z : ℂ), h, equivRealProd_symm_apply, Prod.fst_zero,
-        Prod.snd_zero, ofReal_zero, zero_mul, add_zero]
+    have hz : equivRealProd (z : ℂ) ≠ 0 :=
+      equivRealProdLm.map_ne_zero_iff.2 (mem_puncturedSpace.mp z.property)
     refine ((planeAngle_eq_iff (Fact.out : 0 < T).ne' hz).2 ?_).symm
     rw [← AddCircle.coe_diffeomorphCircle T n, Diffeomorph.apply_symm_apply,
       Equiv.symm_apply_apply, div_eq_inv_mul, ← ofReal_inv, ← real_smul]
@@ -163,8 +155,9 @@ theorem contMDiffOn_planeAngle (n : ℕ∞ω) :
       (equivRealProd.symm v) :=
     (contMDiffAt_subtype_iff (U := puncturedSpace ℂ)
       (x := ⟨_, mem_puncturedSpace.mpr (equivRealProdLm.symm.map_ne_zero_iff.2 hv)⟩)).mp (hC _)
-  have h2 : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) n (fun v ↦ equivRealProdCLM.symm v) v :=
-    equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt
+  have h2 : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) n (fun v ↦ equivRealProd.symm v) v :=
+    equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.congr_of_eventuallyEq
+      (.of_forall fun w ↦ (equivRealProd_symm_apply w).trans (equivRealProdCLM_symm_apply w).symm)
   have h3 := h1.comp v h2
   simp only [Function.comp_def, Equiv.apply_symm_apply] at h3
   exact h3.contMDiffWithinAt
