@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 -- Proof-only: uniqueness of Haar measures on a compact group.
+import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: fundamental domains have finite measure when the quotient is compact.
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
@@ -71,7 +73,12 @@ and so on).
 * `Subgroup.quotientMean_eq_integral_lift`: for a function invariant under `H` it is the integral
   of the induced function; `Subgroup.quotientMean_comp_mk` is the case of a function `F ∘ mk`.
 * `Subgroup.quotientMean_smul`, `Subgroup.quotientMean_neg`, and, for functions integrable at the
-  coset representatives, `Subgroup.quotientMean_add` and `Subgroup.quotientMean_sub`: linearity.
+  coset representatives, `Subgroup.quotientMean_add` and `Subgroup.quotientMean_sub`: linearity;
+  `Subgroup.quotientMean_sub_of_continuous` for continuous invariant functions.
+* `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
+  the mean of `F`.
+* `Subgroup.continuous_quotientMean`: for `F` continuous on `X × G` and invariant under `H` in its
+  second variable, `x ↦ mean of F x` is continuous.
 
 ## Provenance
 
@@ -82,6 +89,11 @@ the group is abelian and the quotient integral is taken against a cutoff weight;
 normal subgroup with a fundamental domain, and the proofs, through Mathlib's unfolding
 `QuotientGroup.integral_eq_integral_automorphize` and uniqueness of Haar measure on the compact
 group `G ⧸ Γ`, are new. `AddSubgroup.quotientMean` is `New.quotMean` of the same file.
+Translation invariance and continuity in a parameter follow `New.quotMean_translate` in the same
+file and the private `continuous_quotMean` in
+`src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, both of
+leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends
+from grh-lean.
 
 ## References
 
@@ -376,5 +388,78 @@ theorem quotientMean_neg (F : G → E) : H.quotientMean (-F) = -H.quotientMean F
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
   simp only [quotientMean_eq_integral_out H (haarMeasure ⊤), Pi.neg_apply, integral_neg]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- **Translation invariance of the mean.** For `F` invariant under right multiplication by `H`,
+the mean over `G ⧸ H` of `x ↦ F (a * x)` is the mean of `F`. -/
+@[to_additive /-- **Translation invariance of the mean.** For `F` invariant under addition of
+elements of `H`, the mean over `G ⧸ H` of `x ↦ F (a + x)` is the mean of `F`. -/]
+theorem quotientMean_comp_mul_left {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x * h) = F x) (a : G) :
+    H.quotientMean (fun x ↦ F (a * x)) = H.quotientMean F := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  have hF' (x : G) (h : G) (hh : h ∈ H) : F (a * (x * h)) = F (a * x) := by
+    rw [← mul_assoc, hF _ h hh]
+  rw [quotientMean_eq_integral_lift H (haarMeasure ⊤) hF',
+    quotientMean_eq_integral_lift H (haarMeasure ⊤) hF]
+  conv_rhs => rw [← integral_mul_left_eq_self _ (a : G ⧸ H)]
+  congr with q
+  -- both sides are `F (a * x)` at the class of `x`
+  induction q using QuotientGroup.induction_on with | H x => rfl
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- **Continuity of a mean depending on a parameter.** If `F` is continuous on `X × G` and each
+`F x` is invariant under right multiplication by `H`, then the mean over `G ⧸ H` of `F x` is
+continuous in `x`. -/
+@[to_additive /-- **Continuity of a mean depending on a parameter.** If `F` is continuous on
+`X × G` and each `F x` is invariant under addition of elements of `H`, then the mean over `G ⧸ H`
+of `F x` is continuous in `x`. -/]
+theorem continuous_quotientMean {X : Type*} [TopologicalSpace X] {F : X → G → ℂ}
+    (hF : ∀ x g, ∀ h ∈ H, F x (g * h) = F x g) (hc : Continuous (Function.uncurry F)) :
+    Continuous fun x ↦ H.quotientMean (F x) := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  -- the integrand descends to a continuous function on `X × G ⧸ H`
+  let Φ : X × G ⧸ H → ℂ := fun q ↦ Quotient.lift (F q.1)
+    (fun a b hab ↦ by simpa using (hF q.1 a _ (QuotientGroup.leftRel_apply.mp hab)).symm) q.2
+  have hΦ : Continuous Φ := by
+    rw [← (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).continuous_comp_iff]
+    exact hc
+  -- the mean is the integral of a continuous function, which is continuous in the sup norm
+  have hmean (x : X) : H.quotientMean (F x) =
+      ∫ q, (ContinuousMap.toLp (E := ℂ) 1 (haarMeasure ⊤) ℂ (ContinuousMap.curry ⟨Φ, hΦ⟩ x)) q
+        ∂haarMeasure ⊤ := by
+    rw [quotientMean_eq_integral_lift H (haarMeasure ⊤) (hF x)]
+    exact (integral_congr_ae (ContinuousMap.coeFn_toLp (E := ℂ) (p := 1) (𝕜 := ℂ)
+      (haarMeasure ⊤) (ContinuousMap.curry ⟨Φ, hΦ⟩ x))).symm
+  simp only [hmean]
+  exact continuous_integral.comp ((ContinuousMap.toLp (E := ℂ) 1 (haarMeasure ⊤) ℂ).continuous.comp
+    (ContinuousMap.curry ⟨Φ, hΦ⟩).continuous)
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- The mean over `G ⧸ H` commutes with subtraction of continuous functions invariant under
+right multiplication by `H`. -/
+@[to_additive /-- The mean over `G ⧸ H` commutes with subtraction of continuous functions
+invariant under addition of elements of `H`. -/]
+theorem quotientMean_sub_of_continuous {F₁ F₂ : G → ℂ} (hF₁ : ∀ x, ∀ h ∈ H, F₁ (x * h) = F₁ x)
+    (hF₂ : ∀ x, ∀ h ∈ H, F₂ (x * h) = F₂ x) (hc₁ : Continuous F₁) (hc₂ : Continuous F₂) :
+    H.quotientMean (F₁ - F₂) = H.quotientMean F₁ - H.quotientMean F₂ := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  -- at the coset representatives, a continuous invariant function is the continuous lift
+  have hint {F : G → ℂ} (hF : ∀ x, ∀ h ∈ H, F (x * h) = F x) (hc : Continuous F) :
+      Integrable (fun q : G ⧸ H ↦ F q.out) (haarMeasure ⊤) := by
+    have hlift : Continuous (Quotient.lift F
+        (fun a b hab ↦ by simpa using (hF a _ (QuotientGroup.leftRel_apply.mp hab)).symm) :
+          G ⧸ H → ℂ) :=
+      QuotientGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp hc
+    refine (hlift.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).congr
+      (Filter.Eventually.of_forall fun q ↦ ?_)
+    induction q using QuotientGroup.induction_on with | H x => ?_
+    obtain ⟨h, hx⟩ := QuotientGroup.mk_out_eq_mul H x
+    simp only [hx, hF x h h.property]
+    -- the lift at the class of `x` is `F x`
+    rfl
+  exact quotientMean_sub H (haarMeasure ⊤) (hint hF₁ hc₁) (hint hF₂ hc₂)
 
 end Subgroup
