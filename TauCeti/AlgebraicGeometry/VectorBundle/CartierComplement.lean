@@ -25,17 +25,18 @@ open CategoryTheory
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 open _root_.AlgebraicGeometry
-open Scheme.IdealSheafData (compl_support_mono)
 
 universe u
 
-/-- If the closed subscheme defined by `I` is contained in the effective Cartier divisor defined
+/-- If the support of `I` is contained in the effective Cartier divisor defined
 by `I'`, then restriction from the complement of `I` to the complement of `I'` is faithful. -/
 theorem pullback_homOfLE_faithful_of_isEffectiveCartier {X : Scheme.{u}}
     {I' I : X.IdealSheafData}
-    (h : I' ≤ I) (hI' : I'.IsEffectiveCartier) :
-    (pullback (X.homOfLE (compl_support_mono h))).Faithful := by
-  have := hI'.quasiCompact_homOfLE_compl_support h
+    (h : I'.support.compl ≤ I.support.compl) (hI' : I'.IsEffectiveCartier) :
+    (pullback (X.homOfLE h)).Faithful := by
+  have : IsAffineHom (Scheme.Opens.ι I'.support.compl) :=
+    I'.isAffineHom_support_compl_ι_of_locallyPrincipal hI'.locallyPrincipal
+  have := Scheme.IdealSheafData.quasiCompact_homOfLE_compl_support h
   have := hI'.isSchemeTheoreticallyDominant_homOfLE_compl_support h
   exact pullback_faithful_of_isSchemeTheoreticallyDominant _
 

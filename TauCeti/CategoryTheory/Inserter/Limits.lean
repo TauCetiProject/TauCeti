@@ -42,8 +42,6 @@ theorem isClosedUnderLimitsOfShape_isIso_hom {C D J : Type*}
       intro j
       rw [IsLimit.conePointsIsoOfNatIso_hom_comp]
       exact (Inserter.comm (p.π.app j)).symm
-    change IsIso E.hom
-    rw [he]
-    infer_instance
+    simpa only [he] using (inferInstance : IsIso (hF.conePointsIsoOfNatIso hG e).hom)
 
 end CategoryTheory.Inserter

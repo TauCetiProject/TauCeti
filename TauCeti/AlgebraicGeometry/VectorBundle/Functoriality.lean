@@ -14,8 +14,7 @@ Pulling back a finite locally free sheaf along the identity is naturally isomorp
 original sheaf. Pullback along a composite is naturally isomorphic to successive pullback. The
 pullback of the structure sheaf is the structure sheaf. These comparisons are the restrictions of
 the corresponding comparisons for all modules on a scheme. The same restriction gives the
-comparison of composite pullbacks around a commutative square and the identity comparison for
-pullback along a projection followed by a section. These comparisons are the data needed for
+comparison of composite pullbacks around a commutative square. These comparisons are the data needed for
 base-change naturality of the vector-bundle equivalence.
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
@@ -168,32 +167,6 @@ lemma pullbackCompIsoOfCommSq_inv_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
   simp [pullbackCompIsoOfCommSq, pullbackCompCompιIso, eqToHom_map, eqToHom_trans,
     ← ObjectProperty.ι_map]
-
-/-- For a section `f` of `g`, the composite pullback is naturally isomorphic to the identity,
-by lifting `Scheme.Modules.pullbackCompIsoId` to finite locally free sheaves. -/
-def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X) :
-    pullback g ⋙ pullback f ≅ 𝟭 (FiniteLocallyFreeSheaf X) :=
-  Functor.fullyFaithfulCancelRight (Scheme.Modules.isFiniteLocallyFree X).ι
-    (pullbackCompCompιIso f g ≪≫ Functor.isoWhiskerLeft _ (Scheme.Modules.pullbackCompIsoId h) ≪≫
-      Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm)
-
-/-- On underlying modules the forward section comparison is the module comparison. -/
-@[simp]
-lemma pullbackCompIsoId_hom_app_hom {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X)
-    (E : FiniteLocallyFreeSheaf X) :
-    ((pullbackCompIsoId h).hom.app E).hom =
-      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
-        (Scheme.Modules.pullbackCompIsoId h).hom.app E.obj := by
-  simp [pullbackCompIsoId, pullbackCompCompιIso, eqToHom_map, ← ObjectProperty.ι_map]
-
-/-- On underlying modules the inverse section comparison is the inverse module comparison. -/
-@[simp]
-lemma pullbackCompIsoId_inv_app_hom {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X)
-    (E : FiniteLocallyFreeSheaf X) :
-    ((pullbackCompIsoId h).inv.app E).hom =
-      (Scheme.Modules.pullbackCompIsoId h).inv.app E.obj ≫
-        eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
-  simp [pullbackCompIsoId, pullbackCompCompιIso, eqToHom_map, eqToHom_trans, ← ObjectProperty.ι_map]
 
 /-- The pullback of the structure sheaf, the unit `𝒪_Y` of finite locally free sheaves on `Y`, is
 the structure sheaf `𝒪_X`: the identification `f^* 𝒪_Y ≅ 𝒪_X` of

@@ -29,7 +29,7 @@ This file constructs:
 * the category `RelativeDifferenceConnection σ I` of regular horizontal morphisms, its faithful
   isomorphism-reflecting forgetful functor to `FiniteLocallyFreeSheaf X`, its preadditive
   structure, zero object, and binary biproducts;
-* divisor enlargement functors `enlarge : Q_I ⥤ Q_{I'}` for `I' ≤ I` (fully faithful when `I'` is
+* divisor enlargement functors `enlarge : Q_I ⥤ Q_{I'}` for nested complements (fully faithful when `I'` is
   effective Cartier) and common-divisor comparisons `enlargeMulLeft`, `enlargeMulRight`;
 * equivariant pullback `pullback` along `h : X' ⟶ X` with `h ≫ σ = σ' ≫ h` and base change
   `baseChange` along `S' ⟶ S`;
@@ -50,7 +50,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 open FiniteLocallyFreeSheaf
-open Scheme.IdealSheafData (compl_support_mono)
+open Scheme.IdealSheafData (compl_support_monotone)
 
 universe u
 
@@ -197,18 +197,18 @@ section Enlargement
 
 variable {X : Scheme.{u}} (σ : X ⟶ X)
 
-private def enlargeLeftIso {I' I : X.IdealSheafData} (h : I' ≤ I) :
+private def enlargeLeftIso {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I'.support.compl) ≅
       FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl) ⋙
-        FiniteLocallyFreeSheaf.pullback (X.homOfLE (compl_support_mono h)) :=
+        FiniteLocallyFreeSheaf.pullback (X.homOfLE h) :=
   (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-      (X.homOfLE_ι (compl_support_mono h)))).symm ≪≫
-    (FiniteLocallyFreeSheaf.pullbackComp (X.homOfLE (compl_support_mono h))
+      (X.homOfLE_ι h))).symm ≪≫
+    (FiniteLocallyFreeSheaf.pullbackComp (X.homOfLE h)
       (Scheme.Opens.ι I.support.compl)).symm
 
-private lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I' ≤ I)
+private lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf) :
-    let R := FiniteLocallyFreeSheaf.pullback (X.homOfLE (compl_support_mono h))
+    let R := FiniteLocallyFreeSheaf.pullback (X.homOfLE h)
     let U := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)
     let V := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I'.support.compl)
     let S := FiniteLocallyFreeSheaf.pullback σ
@@ -223,32 +223,32 @@ private lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I' ≤ I)
     ((FiniteLocallyFreeSheaf.pullback _).mapIso E.iso)
     ((FiniteLocallyFreeSheaf.pullback _).mapIso F.iso) f
 
-/-- Enlarging the allowed pole divisor `D` to `D' ≥ D` (i.e. `I' ≤ I`) restricts the connection
+/-- Enlarging the allowed pole divisor `D` to `D' ≥ D` restricts the connection
 isomorphism from `X ∖ D` to `X ∖ D'`. -/
-def enlarge {I' I : X.IdealSheafData} (h : I' ≤ I) :
+def enlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ I' where
   obj E :=
-    let j := X.homOfLE (compl_support_mono h)
+    let j := X.homOfLE h
     mk E.sheaf ((enlargeLeftIso h).app E.sheaf ≪≫
       (FiniteLocallyFreeSheaf.pullback j).mapIso E.iso ≪≫
       (enlargeLeftIso h).symm.app ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))
   map {E F} f := homMk f.hom.hom
     ((enlarge_comm_iff σ h (E := E) (F := F) f.hom.hom).mpr
-      (congrArg (FiniteLocallyFreeSheaf.pullback (X.homOfLE (compl_support_mono h))).map (comm f)))
+      (congrArg (FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).map (comm f)))
   map_id _ := hom_ext rfl
   map_comp _ _ := hom_ext rfl
 
-@[simp] lemma enlarge_obj_sheaf {I' I : X.IdealSheafData} (h : I' ≤ I)
+@[simp] lemma enlarge_obj_sheaf {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) : ((enlarge σ h).obj E).sheaf = E.sheaf := (rfl)
 
 /-- Enlargement restricts the connection isomorphism along the inclusion of pole complements,
 using the pullback composition comparison on the source and target sheaves. -/
-@[simp] lemma enlarge_obj_iso {I' I : X.IdealSheafData} (h : I' ≤ I)
+@[simp] lemma enlarge_obj_iso {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) :
-    let j := X.homOfLE (compl_support_mono h)
+    let j := X.homOfLE h
     let R := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I'.support.compl)
     let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-      (X.homOfLE_ι (compl_support_mono h)))).symm ≪≫
+      (X.homOfLE_ι h))).symm ≪≫
       (pullbackComp j (Scheme.Opens.ι I.support.compl)).symm
     ((enlarge σ h).obj E).iso =
       eqToIso (congrArg R.obj (enlarge_obj_sheaf σ h E)) ≪≫
@@ -260,32 +260,32 @@ using the pullback composition comparison on the source and target sheaves. -/
   change _ = Iso.refl _ ≪≫ _ ≪≫ Iso.refl _
   simp [enlarge, enlargeLeftIso]
 
-@[simp] lemma enlarge_map_hom {I' I : X.IdealSheafData} (h : I' ≤ I)
+@[simp] lemma enlarge_map_hom {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     ((enlarge σ h).map f).hom.hom =
       eqToHom (enlarge_obj_sheaf σ h E) ≫ f.hom.hom ≫ eqToHom (enlarge_obj_sheaf σ h F).symm := by
   -- Rewrite the `eqToHom` object transports to identities by unfolding `enlarge`.
   change f.hom.hom = 𝟙 E.sheaf ≫ f.hom.hom ≫ 𝟙 F.sheaf; simp
 
-instance enlarge_faithful {I' I : X.IdealSheafData} (h : I' ≤ I) : (enlarge σ h).Faithful where
+instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) : (enlarge σ h).Faithful where
   map_injective h' := hom_ext (by simpa [enlarge] using congrArg (fun f ↦ f.hom.hom) h')
 
-instance enlarge_additive {I' I : X.IdealSheafData} (h : I' ≤ I) : (enlarge σ h).Additive where
+instance enlarge_additive {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) : (enlarge σ h).Additive where
   map_add := hom_ext rfl
 
 /-- Enlargement is full when `I'` is effective Cartier. See `enlargeFullyFaithful` for the
 fully faithful functor. -/
-theorem enlarge_full {I' I : X.IdealSheafData} (h : I' ≤ I) (hI' : I'.IsEffectiveCartier) :
+theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) (hI' : I'.IsEffectiveCartier) :
     (enlarge σ h).Full where
   map_surjective {E F} g := by
-    have : (FiniteLocallyFreeSheaf.pullback (X.homOfLE (compl_support_mono h))).Faithful :=
+    have : (FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).Faithful :=
       pullback_homOfLE_faithful_of_isEffectiveCartier h hI'
-    let j := X.homOfLE (compl_support_mono h)
+    let j := X.homOfLE h
     refine ⟨homMk g.hom.hom ((FiniteLocallyFreeSheaf.pullback j).map_injective ?_), hom_ext rfl⟩
     exact (enlarge_comm_iff σ h (E := E) (F := F) g.hom.hom).mp (comm g)
 
 /-- Fully faithful enlargement functor when `I'` is effective Cartier. -/
-def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I' ≤ I) (hI' : I'.IsEffectiveCartier) :
+def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) (hI' : I'.IsEffectiveCartier) :
     (enlarge σ h).FullyFaithful :=
   @Functor.FullyFaithful.ofFullyFaithful _ _ _ _ (enlarge σ h) (enlarge_full σ h hI')
     (enlarge_faithful σ h)
@@ -293,12 +293,12 @@ def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I' ≤ I) (hI' : I'.IsEf
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `I`. -/
 abbrev enlargeMulLeft (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ (mul_le_of_le_one_right bot_le le_top)
+  enlarge σ (compl_support_monotone (mul_le_of_le_one_right bot_le le_top))
 
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `J`. -/
 abbrev enlargeMulRight (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ J ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ (mul_le_of_le_one_left bot_le le_top)
+  enlarge σ (compl_support_monotone (mul_le_of_le_one_left bot_le le_top))
 
 end Enlargement
 
@@ -403,8 +403,8 @@ lemma baseChange_def {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S'
       (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).obj E.sheaf :=
   (rfl)
 
-/-- Equivariant pullback transports the restricted connection around the square of pole
-complements and then uses the square expressing equivariance. -/
+/-- Base change transports the restricted connection along `X ×_B S' ⟶ X ×_B S` using the
+square relating the two base-changed endomorphisms. -/
 @[simp] lemma baseChange_obj_iso {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
     (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData)
     (E : RelativeDifferenceConnection

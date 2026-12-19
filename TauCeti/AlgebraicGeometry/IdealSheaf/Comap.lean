@@ -162,7 +162,7 @@ theorem comap_prod {ι : Type*} (s : Finset ι) (I : ι → Y.IdealSheafData) (f
   | insert i s hi hs => rw [Finset.prod_insert hi, Finset.prod_insert hi, comap_mul, hs]
 
 /-- Increasing an ideal sheaf enlarges the open complement of its support. -/
-lemma compl_support_mono : Monotone (fun I : X.IdealSheafData ↦ I.support.compl) :=
+lemma compl_support_monotone : Monotone (fun I : X.IdealSheafData ↦ I.support.compl) :=
   fun _ _ h ↦ (TopologicalSpace.Closeds.complOrderIso (α := X)).monotone (support_antitone h)
 
 /-- The open complement of the support of `I.comap f` is the inverse image of the open complement
