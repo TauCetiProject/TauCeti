@@ -110,14 +110,6 @@ theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerPr
   rw [← integral_id_chiSquaredMeasure (Nat.cast_nonneg _), ← stdGaussian_map_norm_sq,
     integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id]
 
-/-- The mean radius of a standard Gaussian vector is at most the square root of the dimension. -/
-theorem integral_norm_stdGaussian_le (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
-    ∫ x, ‖x‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E) := by
-  rw [← integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id,
-    stdGaussian_map_norm]
-  simpa using integral_id_chiMeasure_le (k := Module.finrank ℝ E) zero_le_one
-
 /-- The average over a standard Gaussian vector `x` of `C + K * ‖x‖ ^ 2`, for `C, K ≥ 0`, is
 `C + K * d`, where `d` is the dimension, as a lower Lebesgue integral. -/
 theorem lintegral_ofReal_add_mul_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E]
@@ -140,6 +132,13 @@ theorem integral_norm_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProdu
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     ∫ x, ‖x‖ ∂stdGaussian E = ∫ x, x ∂chiMeasure (Module.finrank ℝ E) 1 := by
   rw [← stdGaussian_map_norm E, integral_map (by fun_prop) (by fun_prop)]
+
+/-- The mean radius of a standard Gaussian vector is at most the square root of the dimension. -/
+theorem integral_norm_stdGaussian_le (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E) := by
+  rw [integral_norm_stdGaussian]
+  simpa using integral_id_chiMeasure_le (k := Module.finrank ℝ E) zero_le_one
 
 /-- **Chi means.** The mean norm `a(k)` of a standard Gaussian vector in dimension `k ≥ 1` lies
 strictly between `√(k - 1)` and `√k`. -/
