@@ -501,7 +501,8 @@ theorem exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le_of
   -- `ratio`.
   obtain ⟨g, hg, hK, hM⟩ := H (u := u) (Kh := Kh * ‖lam⁻¹‖₊) (hell.inv_smul_of_le_mul hratio)
     (hKa.matrixBilinearForm_const_smul lam⁻¹)
-    (by simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by simpa using hKaM))
+    (by simpa only [mul_one] using
+      coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by rwa [mul_one]))
     (hKG.smul lam⁻¹) (hf.const_smul lam⁻¹) (hh.const_smul lam⁻¹)
     (by
       simpa only [ENNReal.rpow_one, ENNReal.coe_mul, eNorm_eq_nnNorm] using
