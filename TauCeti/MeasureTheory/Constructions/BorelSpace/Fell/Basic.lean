@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Topology.Sets.FellTopology
 
 import TauCeti.Topology.Compactness.LocallyCompact
@@ -40,6 +41,13 @@ instance, to be used as a local instance.
   map into the closed sets is a random closed set exactly when the events of hitting open sets are
   measurable; the sufficiency needs second countability only
   (`TauCeti.measurable_fell_of_inter_nonempty`).
+* `MeasureTheory.Measure.ext_of_fell_disjoint`: a finite measure on the Fell σ-algebra is
+  determined by its values on the sets of closed sets that miss a compact set.
+* `TauCeti.exists_compacts_mem_iff_bot_mem`: membership in a Fell-measurable set is decided by
+  hitting countably many compact sets, as for the empty closed set when none of them is hit.
+* `MeasureTheory.Measure.ext_of_fell_inter_nonempty`: a measure on the Fell σ-algebra that is
+  finite on the set of closed sets hitting `C`, for every compact `C`, is determined by these
+  values and its value at the empty closed set.
 
 ## Implementation notes
 
@@ -54,6 +62,10 @@ union of basic open sets containing `K`
 * R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, Lemma 2.1.1.
 * I. Molchanov, *Theory of Random Sets*, 2nd ed., Springer, 2017, Definition 1.1.1 and
   Proposition 1.1.2.
+
+The uniqueness theorem for measures finite on the hitting sets is adapted from B. Braams,
+`lean-MSSS`, `MSSS/StochasticGeometry/RandomClosedSets.lean`
+(<https://github.com/bjbraams/lean-MSSS>).
 -/
 
 public section
@@ -203,4 +215,111 @@ theorem measurable_fell_iff_inter_nonempty [LocallyCompactSpace X] [SecondCounta
   ⟨fun hZ _ hU ↦ hZ (measurableSet_fell_setOf_inter_nonempty hU),
     measurable_fell_of_inter_nonempty⟩
 
+/-- For every Fell-measurable set `A` of closed sets there are countably many compact sets such that
+a closed set missing all of them lies in `A` exactly when the empty closed set does. -/
+theorem exists_compacts_mem_iff_bot_mem {A : Set (Closeds X)}
+    (hA : MeasurableSet[fellMeasurableSpace X] A) :
+    ∃ C : ℕ → Set X, (∀ n, IsCompact (C n)) ∧
+      ∀ F : Closeds X, (∀ n, Disjoint (F : Set X) (C n)) → (F ∈ A ↔ ⊥ ∈ A) := by
+  rw [fellMeasurableSpace_def] at hA
+  induction A, hA using MeasurableSpace.generateFrom_induction with
+  | hC t ht _ =>
+    obtain ⟨C, hC, rfl⟩ := ht
+    exact ⟨fun _ ↦ C, fun _ ↦ hC, fun F hF ↦ by simp [hF 0]⟩
+  | empty => exact ⟨fun _ ↦ ∅, fun _ ↦ isCompact_empty, fun F _ ↦ by simp⟩
+  | compl t _ ih =>
+    obtain ⟨C, hC, h⟩ := ih
+    exact ⟨C, hC, fun F hF ↦ not_congr (h F hF)⟩
+  | iUnion t _ ih =>
+    choose C hC h using ih
+    refine ⟨fun n ↦ C n.unpair.1 n.unpair.2, fun n ↦ hC _ _, fun F hF ↦ ?_⟩
+    simp only [mem_iUnion]
+    exact exists_congr fun i ↦ h i F fun j ↦ by simpa using hF (Nat.pair i j)
+
 end TauCeti
+
+attribute [local instance] TauCeti.fellMeasurableSpace
+
+namespace MeasureTheory.Measure
+
+variable {X : Type*} [TopologicalSpace X] {μ ν : Measure (Closeds X)}
+
+/-- **Uniqueness from miss sets.** A finite measure on the closed sets, for the Fell σ-algebra, is
+determined by its values on the sets of closed sets that miss a compact set. -/
+theorem ext_of_fell_disjoint [IsFiniteMeasure μ]
+    (h : ∀ C : Set X, IsCompact C →
+      μ {F : Closeds X | Disjoint (F : Set X) C} = ν {F : Closeds X | Disjoint (F : Set X) C}) :
+    μ = ν := by
+  -- The miss sets form a π-system: missing `C` and `D` is missing `C ∪ D`.
+  have hpi : IsPiSystem
+      ((fun C ↦ {F : Closeds X | Disjoint (F : Set X) C}) '' {C | IsCompact C}) := by
+    rintro _ ⟨C, hC, rfl⟩ _ ⟨D, hD, rfl⟩ _
+    exact ⟨C ∪ D, hC.union hD, by ext F; simp⟩
+  refine Measure.ext_of_generateFrom_of_iUnion _ (fun _ : ℕ ↦ univ) TauCeti.fellMeasurableSpace_def
+    hpi (iUnion_const _) (fun _ ↦ ⟨∅, isCompact_empty, by simp⟩) (fun _ ↦ measure_ne_top _ _) ?_
+  rintro _ ⟨C, hC, rfl⟩
+  exact h C hC
+
+/-- If the values of two measures on the sets of closed sets hitting a compact set agree and are
+finite, then so do the measures restricted to such a set. -/
+private theorem restrict_fell_inter_nonempty_eq
+    (hfin : ∀ C : Set X, IsCompact C → μ {F : Closeds X | ((F : Set X) ∩ C).Nonempty} ≠ ⊤)
+    (h : ∀ C : Set X, IsCompact C → μ {F : Closeds X | ((F : Set X) ∩ C).Nonempty} =
+      ν {F : Closeds X | ((F : Set X) ∩ C).Nonempty}) {C : Set X} (hC : IsCompact C) :
+    μ.restrict {F : Closeds X | ((F : Set X) ∩ C).Nonempty} =
+      ν.restrict {F : Closeds X | ((F : Set X) ∩ C).Nonempty} := by
+  let H : Set X → Set (Closeds X) := fun C ↦ {F | ((F : Set X) ∩ C).Nonempty}
+  have : IsFiniteMeasure (μ.restrict (H C)) := isFiniteMeasure_restrict.2 (hfin C hC)
+  refine ext_of_fell_disjoint fun D hD ↦ ?_
+  have hD' := TauCeti.measurableSet_fell_setOf_disjoint hD
+  have hHD : MeasurableSet (H D) :=
+    TauCeti.measurableSet_setOf_inter_nonempty_of_isCompact measurable_id hD
+  -- The closed sets that hit `C` and miss `D` are those that hit `C ∪ D` and do not hit `D`.
+  have hdiff : {F : Closeds X | Disjoint (F : Set X) D} ∩ H C = H (C ∪ D) \ H D := by
+    ext F
+    simp only [H, mem_inter_iff, mem_ofPred_eq, Set.mem_sdiff, inter_union_distrib_left,
+      union_nonempty, disjoint_iff_inter_eq_empty, ← not_nonempty_iff_eq_empty]
+    tauto
+  have hsub : H D ⊆ H (C ∪ D) := fun F hF ↦
+    hF.mono (inter_subset_inter_right _ subset_union_right)
+  rw [restrict_apply hD', restrict_apply hD', hdiff,
+    measure_sdiff hsub hHD.nullMeasurableSet (hfin D hD),
+    measure_sdiff hsub hHD.nullMeasurableSet (h D hD ▸ hfin D hD), h _ (hC.union hD), h D hD]
+
+/-- **Uniqueness from hitting sets.** Let `μ` be a measure on the closed sets, for the Fell
+σ-algebra, that is finite on the set of closed sets hitting `C` for every compact set `C`. Then
+`μ` is determined by these values and by its value at the empty closed set. -/
+theorem ext_of_fell_inter_nonempty
+    (hfin : ∀ C : Set X, IsCompact C → μ {F : Closeds X | ((F : Set X) ∩ C).Nonempty} ≠ ⊤)
+    (h : ∀ C : Set X, IsCompact C → μ {F : Closeds X | ((F : Set X) ∩ C).Nonempty} =
+      ν {F : Closeds X | ((F : Set X) ∩ C).Nonempty})
+    (hbot : μ {⊥} = ν {⊥}) : μ = ν := by
+  -- A measurable set without the empty closed set is covered by countably many hitting sets.
+  have hnot {A : Set (Closeds X)} (hA : MeasurableSet A) (hbotA : ⊥ ∉ A) : μ A = ν A := by
+    obtain ⟨C, hC, hCA⟩ := TauCeti.exists_compacts_mem_iff_bot_mem hA
+    have hsub : A ⊆ ⋃ n, {F : Closeds X | ((F : Set X) ∩ C n).Nonempty} := fun F hF ↦ by
+      by_contra hF'
+      simp only [mem_iUnion, mem_ofPred_eq, not_exists, not_nonempty_iff_eq_empty,
+        ← disjoint_iff_inter_eq_empty] at hF'
+      exact hbotA ((hCA F hF').1 hF)
+    rw [← restrict_eq_self μ hsub, ← restrict_eq_self ν hsub,
+      restrict_iUnion_congr.2 fun n ↦ restrict_fell_inter_nonempty_eq hfin h (hC n)]
+  -- `M` is a measurable set containing the empty closed set with no more mass than it.
+  let M := toMeasurable μ {⊥} ∩ toMeasurable ν {⊥}
+  have hM : MeasurableSet M :=
+    (measurableSet_toMeasurable _ _).inter (measurableSet_toMeasurable _ _)
+  ext A hA
+  by_cases hbotA : ⊥ ∈ A
+  · have hsub : {⊥} ⊆ A ∩ M := singleton_subset_iff.2
+      ⟨hbotA, subset_toMeasurable _ _ rfl, subset_toMeasurable _ _ rfl⟩
+    have hμ : μ (A ∩ M) = μ {⊥} := le_antisymm ((measure_mono
+      (inter_subset_right.trans inter_subset_left)).trans_eq (measure_toMeasurable _))
+      (measure_mono hsub)
+    have hν : ν (A ∩ M) = ν {⊥} := le_antisymm ((measure_mono
+      (inter_subset_right.trans inter_subset_right)).trans_eq (measure_toMeasurable _))
+      (measure_mono hsub)
+    rw [← measure_inter_add_sdiff A hM, ← measure_inter_add_sdiff A hM, hμ, hν, hbot,
+      hnot (hA.diff hM) fun h ↦ h.2 (hsub rfl).2]
+  · exact hnot hA hbotA
+
+end MeasureTheory.Measure

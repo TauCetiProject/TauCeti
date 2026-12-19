@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Algebra.Star.PartialIsometry
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.Compression
-public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 

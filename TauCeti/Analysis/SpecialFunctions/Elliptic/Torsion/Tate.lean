@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Marking
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.WeilPairing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
@@ -37,6 +38,11 @@ frame of the `N`-torsion of the complex Tate curve for every positive `N`.
   with `ζ_N` in `μ_N` for a classical change of frame of determinant one.
 * `UpperHalfPlane.weilPairingMarking_complexTateTorsionFrame_apply_of_det_eq_one` shows that
   the resulting marking sends `ζ_N` to the point represented by `(q^(1/N))^c ζ_N^d`.
+* `UpperHalfPlane.weilPairingMarking_complexTateTorsionFrame_apply_of_upper_triangular` shows
+  that for the standard frame `(P, Q)`, the marking of `(dP - bQ, aQ)` sends `ζ_N^d` to `Q`
+  whenever `ad` is coprime to `N`.
+* `UpperHalfPlane.weilPairingMarking_complexTateTorsionFrame_apply_component` shows that the
+  marking of `(P, rQ)` sends `ζ_N` to `Q` for every component label `r` coprime to `N`.
 
 ## References
 
@@ -206,5 +212,46 @@ theorem weilPairingMarking_complexTateTorsionFrame_apply_of_det_eq_one :
       τ.complexTateTorsionFrame hq N ![c, d] := by
   simp only [← τ.weilPairing_complexTateTorsionFrame_of_det_eq_one hq N a b c d hdet,
     IsPrimitiveRoot.weilPairingMarking_apply_weilPairing]
+
+/-- Suppose `ad` is coprime to `N`. Applying the adjugate of the upper triangular matrix
+with rows `(a, b)`, `(0, d)` to the standard Tate frame `(P, Q)` gives `(dP - bQ, aQ)`.
+Its multiplicative marking sends `ζ_N^d` to the original second point `Q`. -/
+@[simp↓]
+theorem weilPairingMarking_complexTateTorsionFrame_apply_of_upper_triangular
+    (h : IsCoprime (d * a) (N : ℤ)) :
+    letI := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
+    (τ.isPrimitiveRoot_weilPairing_complexTateTorsionFrame hq N d (-b) 0 a
+      (by simpa only [mul_zero, sub_zero] using h)).weilPairingMarking
+        (d • Additive.ofMul (isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity) =
+      τ.complexTateTorsionFrame hq N ![0, 1] := by
+  let _ := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
+  -- Compare the a-multiples using the pairing ζ_N^(da), then cancel a on the N-torsion.
+  refine h.of_mul_left_right.eq_of_zsmul_eq_zsmul ?_ ?_
+  · simp only [← map_zsmul]
+    refine (congrArg _ ?_).trans
+      ((IsPrimitiveRoot.weilPairingMarking_apply_weilPairing _).trans ?_)
+    · refine Additive.toMul.injective (rootsOfUnity.coe_injective ?_)
+      simp only [smul_smul, mul_comm a d, toMul_zsmul, toMul_ofMul, Subgroup.coe_zpow,
+        Units.val_zpow_eq_zpow_val, IsPrimitiveRoot.val_toRootsOfUnity_coe,
+        weilPairing_complexTateTorsionFrame_intCast, mul_zero, sub_zero]
+    · apply congrArg (τ.complexTateTorsionFrame hq N)
+      simp only [Matrix.smul_vec2, smul_zero, zsmul_one, Int.cast_zero]
+  -- The frame's AddSubgroup.torsionBy is the additive subgroup of the marking's
+  -- Submodule.torsionBy ℤ, so the same annihilation lemma applies to both points.
+  · simp only [Submodule.smul_torsionBy]
+
+/-- On the component of pairing `ζ_N^r`, the frame `(P, rQ)` induces a multiplicative marking
+sending `ζ_N` to `Q` for every `r` coprime to `N`. -/
+@[simp↓]
+theorem weilPairingMarking_complexTateTorsionFrame_apply_component (r : ℤ)
+    (hr : IsCoprime r (N : ℤ)) :
+    letI := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
+    (τ.isPrimitiveRoot_weilPairing_complexTateTorsionFrame hq N 1 0 0 r
+      (by simpa only [one_mul, mul_zero, sub_zero] using hr)).weilPairingMarking
+        (.ofMul (isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity) =
+      τ.complexTateTorsionFrame hq N ![0, 1] := by
+  simpa only [neg_zero, one_smul] using
+    τ.weilPairingMarking_complexTateTorsionFrame_apply_of_upper_triangular hq N r 0 1
+      (by simpa only [one_mul] using hr)
 
 end UpperHalfPlane

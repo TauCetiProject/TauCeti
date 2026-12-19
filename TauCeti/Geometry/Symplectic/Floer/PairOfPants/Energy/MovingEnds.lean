@@ -116,7 +116,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ι : Type*} [Fintype ι] {c a : ι → ℂ} {H : ι → ℝ → M → ℝ} {Hout : ℝ → M → ℝ}
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
@@ -346,7 +346,7 @@ theorem integrableOn_hamiltonianCurvature_puncturedSpherePerturbation (ω : Smoo
       hsep' hout' hB hBout u)).trans_lt ?_
   simp [ENNReal.sum_lt_top]
 
-omit [IsManifold I ⊤ M] [FiniteDimensional ℝ E] in
+omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
 /-- The Hamiltonian terms of the energy identity on the truncation `Σ_R`, along the boundary
 circles of the ends, converge to the Hamiltonian terms at the asymptotic loops as `R → ∞`, by
 dominated convergence. -/
