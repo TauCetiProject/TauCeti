@@ -104,7 +104,8 @@ theorem restrict_equiv_restrict_equiv_symm {m n : ℕ} (e : Fin m ≃ Fin n) (c 
 
 /-- A permutation acts on a cell by restriction along its inverse. -/
 @[simp] theorem permAction_smul {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n) :
-    (B.permAction n).smul σ c = B.restrict (σ⁻¹).toEmbedding c := (rfl)
+    letI := B.permAction n
+    σ • c = B.restrict (σ⁻¹).toEmbedding c := (rfl)
 
 /-- The subgroup fixing a cell under the permutation action of this complex. -/
 def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) : Subgroup (Equiv.Perm (Fin n)) :=
@@ -112,12 +113,10 @@ def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) : Subgroup (Equi
   MulAction.stabilizer (Equiv.Perm (Fin n)) c
 
 /-- Membership in the stabilizer of a cell means fixing that cell under restriction. -/
-theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
+@[simp] theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
     σ ∈ B.stabilizer c ↔ B.restrict σ.toEmbedding c = c := by
-  let _ := B.permAction n
+  letI := B.permAction n
   rw [← inv_mem_iff, stabilizer, MulAction.mem_stabilizer_iff]
-  -- Expose the local action hidden by smul notation so permAction_smul can rewrite it.
-  change (B.permAction n).smul σ⁻¹ c = c ↔ _
   rw [permAction_smul, inv_inv]
 
 /-- A natural transformation commutes with restriction along injections. -/
