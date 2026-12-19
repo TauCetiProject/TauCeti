@@ -18,6 +18,7 @@ to Borel-measurable maps on `s`: the analytic locus in `s` is open in the subspa
 complement in `s` is countable by `MeromorphicOn.countable_compl_analyticAt_inter`. This file
 records domain-restricted measurability and sphere-restriction helpers for `MeromorphicOn`, and that
 a function meromorphic at a point is differentiable on a punctured neighbourhood of it.
+It also treats products of matrices whose entries are meromorphic at a point.
 
 ## Main results
 
@@ -29,6 +30,8 @@ a function meromorphic at a point is differentiable on a punctured neighbourhood
   `0 ≤ r`, then `f` is meromorphic on `Metric.sphere c |r|`.
 * `MeromorphicAt.eventually_differentiableAt`: a function meromorphic at `x` is differentiable on a
   punctured neighbourhood of `x`.
+* `TauCeti.meromorphicAt_matrix_mul_apply` proves that every entry of such a product is
+  meromorphic at the same point.
 -/
 
 public section

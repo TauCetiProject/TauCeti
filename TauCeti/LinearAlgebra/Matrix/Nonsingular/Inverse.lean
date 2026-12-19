@@ -21,6 +21,9 @@ matrix, provided `f` is a local homomorphism (`Matrix.map_nonsing_inv`). The inv
 commute with every ring homomorphism (`RingHom.map_det`, `RingHom.map_adjugate`), and a local
 homomorphism commutes with `Ring.inverse` (`map_ringInverse`). For the same reason a local
 homomorphism preserves and reflects invertibility of square matrices (`Matrix.isUnit_map_iff`).
+The determinant version is `Matrix.isUnit_det_map_iff`. For an endomorphism `f`,
+`Matrix.map_nonsing_inv_mul_eq_of_map_mul_eq` transforms `f(H) A = B H` into
+`f(H⁻¹) B = A H⁻¹`, including the case where the nonsingular inverse is zero.
 
 Locality is needed: `ℤ →+* ℚ` is not local, and the `1 × 1` matrix `2` over `ℤ` has inverse `0`,
 while its image in `ℚ` has inverse `1 / 2`. Every ring homomorphism from a field to a nontrivial
