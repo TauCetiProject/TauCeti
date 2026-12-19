@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.SimpleZero
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Support of powers of the raising Hecke element for the stabiliser of a line
@@ -74,10 +75,9 @@ private theorem exists_forall_mem_maximalIdeal_and_isUnit_det_toBlock_of_mem_dou
   let T : Matrix ι ι R := Matrix.diagonal (Pi.mulSingle i ϖ)
   have hT_map : T.map (algebraMap R K) =
       (GeneralLinearGroup.diagonal (Pi.mulSingle i π) : Matrix ι ι K) := by
-    rw [diagonal_map (map_zero _)]
-    refine congrArg diagonal (funext fun j ↦ ?_)
-    rw [Pi.apply_mulSingle (fun _ ↦ algebraMap R K) (fun _ ↦ map_one _) i ϖ j, hπ]
-    exact (Pi.apply_mulSingle (fun _ ↦ Units.val) (fun _ ↦ Units.val_one) i π j).symm
+    rw [map_diagonal_mulSingle (map_zero _) (map_one _), hπ]
+    exact congrArg diagonal (funext fun j ↦
+      (Pi.apply_mulSingle (fun _ ↦ Units.val) (fun _ ↦ Units.val_one) i π j).symm)
   obtain ⟨hT_col, hT_det⟩ := forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock hϖ i
   have hγ₁T := forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_left hγ₁
     (GeneralLinearGroup.isUnit_det_toBlock_of_forall_mem_maximalIdeal hγ₁) hT_col hT_det

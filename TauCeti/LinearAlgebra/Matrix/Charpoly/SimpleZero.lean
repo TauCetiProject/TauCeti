@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Matrices with a simple zero modulo a maximal ideal
@@ -309,14 +310,9 @@ theorem forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock {ϖ : 
 index `i`, has a simple zero. -/
 theorem hasSimpleZero_diagonal_mulSingle {ϖ : R} (hϖ : ϖ ∈ maximalIdeal R) (i : n) :
     HasSimpleZero R (diagonal (Pi.mulSingle i (algebraMap R K ϖ))) := by
-  have h_map : (diagonal (Pi.mulSingle i ϖ)).map (algebraMap R K) =
-      diagonal (Pi.mulSingle i (algebraMap R K ϖ)) := by
-    rw [diagonal_map (map_zero _)]
-    congr 1
-    ext j
-    exact Pi.apply_mulSingle (fun _ ↦ algebraMap R K) (fun _ ↦ map_one _) i ϖ j
   obtain ⟨h_col, h_det⟩ := forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock hϖ i
-  exact h_map ▸ HasSimpleZero.of_forall_mem_maximalIdeal h_col h_det
+  exact map_diagonal_mulSingle (map_zero (algebraMap R K)) (map_one _) i ϖ ▸
+    HasSimpleZero.of_forall_mem_maximalIdeal h_col h_det
 
 end LocalRing
 
