@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.RowCol
 
 import TauCeti.LinearAlgebra.Reflection
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Signed factorization of matrix mutation
@@ -262,19 +261,6 @@ theorem matrixMutationRight_matrixMutation :
   ext i j
   simp [matrixMutationRight_apply, matrixMutation_apply_row]
 
-private theorem matrixMutation_apply_signed {i : I} {j : K}
-    (hi : i ≠ row k) (hj : j ≠ k) (hε : ε = 1 ∨ ε = -1) :
-    matrixMutation row B k i j = B i j + (-ε * B i k)⁺ * B (row k) j +
-      B i k * (ε * B (row k) j)⁺ := by
-  rw [matrixMutation_apply_of_ne hi hj]
-  rcases hε with rfl | rfl
-  · simp only [neg_mul, one_mul, posPart_neg]
-    linear_combination (B (row k) j)⁺ * (posPart_sub_negPart (B i k)) +
-      (B i k)⁻ * (posPart_sub_negPart (B (row k) j))
-  · simp only [neg_neg, one_mul, neg_one_mul, posPart_neg]
-    linear_combination (B (row k) j)⁻ * (posPart_sub_negPart (B i k)) +
-      (B i k)⁺ * (posPart_sub_negPart (B (row k) j))
-
 /-- Signed factorization of extended matrix mutation. Only the selected diagonal entry
 must vanish. -/
 theorem matrixMutation_eq_mul [Fintype I] [Fintype K] (hkk : B (row k) k = 0)
@@ -288,7 +274,7 @@ theorem matrixMutation_eq_mul [Fintype I] [Fintype K] (hkk : B (row k) k = 0)
     by_cases hj : j = k <;> simp [hkk, hj]
   by_cases hj : j = k
   · simp [hj, hi, hkk]
-  simp [hi, hj, hkk, matrixMutation_apply_signed row B k ε hi hj hε]
+  simp [hi, hj, hkk, matrixMutation_apply_of_ne_eq_signed hi hj hε]
 
 end Factorization
 
@@ -323,7 +309,7 @@ private theorem exists_linearCombination_matrixMutation (hkk : B (row k) k = 0) 
   by_cases hj : j = k
   · subst j
     simp [hkk, y, two_mul]
-  rw [matrixMutation_apply_signed row B k 1 hi hj (Or.inl rfl)]
+  rw [matrixMutation_apply_of_ne_eq_signed hi hj (Or.inl rfl)]
   simp [x, y, hi, hj, hkk, (Int.cast_commute (B i k) _).eq, (Int.cast_commute (B i k)⁻ _).eq]
 
 /-- Mutation preserves the cardinal rank of the column span over any ring. -/
