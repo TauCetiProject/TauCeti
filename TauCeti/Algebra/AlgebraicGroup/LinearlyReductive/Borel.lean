@@ -21,9 +21,10 @@ In particular the Borel subgroups of `G` are tori, hence maximal tori, and over 
 closed field they are exactly the maximal tori of `G`.
 
 This is the reduction to Borel subgroups in Nagata's theorem that a smooth connected linearly
-reductive group in characteristic `p` is a torus. The theorem itself further needs that a smooth
-connected group with a torus as a Borel subgroup is equal to that torus, which rests on the
-completeness of the quotient by a Borel subgroup and is not proved here.
+reductive group in characteristic `p` is a torus. The theorem itself,
+`TauCeti.linearlyReductiveCommHopfAlgProperty_iff_torus`, further uses that a connected group
+with a torus as a Borel subgroup is equal to that torus, which rests on the completeness of the
+quotient by a Borel subgroup.
 
 ## Main declarations
 

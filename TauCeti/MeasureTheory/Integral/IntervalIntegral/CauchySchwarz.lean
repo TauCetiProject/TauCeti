@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
@@ -25,6 +27,9 @@ integrals and with square roots taken.
 Its consequence `TauCeti.integral_norm_sq_le_of_forall_norm_le_mul` passes from a pointwise bound
 `‖w t‖ ≤ B ∫₀ᵈ ‖f‖` on `[0, d]` to the `L²` bound `∫₀ᵈ ‖w‖² ≤ d² B² ∫₀ᵈ ‖f‖²`, as used for the
 `L²` estimates of linear differential equations.
+
+`MeasureTheory.Lp.norm_intervalIntegral_le_sqrt_mul_norm` bounds the integral of an `L²`
+function on a subinterval by its full `L²` norm times the square root of the subinterval length.
 -/
 
 public section
@@ -32,6 +37,23 @@ public section
 open Set MeasureTheory
 
 namespace TauCeti
+
+/-- Weighted Cauchy–Schwarz on `(a, b)`: if `v` is almost everywhere strongly measurable,
+`w` is positive almost everywhere, and `w * v²` and `w⁻¹` are interval integrable, then
+`v` is interval integrable and
+the square of its integral is bounded by the product of those two integrals. -/
+theorem intervalIntegrable_and_sq_integral_le_weighted {a b : ℝ} (hab : a ≤ b)
+    {v w : ℝ → ℝ} (hv : AEStronglyMeasurable v (volume.restrict (Ioo a b)))
+    (hpos : ∀ᵐ s ∂(volume.restrict (Ioo a b)), 0 < w s)
+    (hE : IntervalIntegrable (fun s ↦ w s * v s ^ 2) volume a b)
+    (hinv : IntervalIntegrable (fun s ↦ (w s)⁻¹) volume a b) :
+    IntervalIntegrable v volume a b ∧
+      (∫ s in a..b, v s) ^ 2 ≤ (∫ s in a..b, w s * v s ^ 2) * (∫ s in a..b, (w s)⁻¹) := by
+  obtain ⟨hint, hle⟩ := hv.integrable_and_sq_integral_le_weighted hpos
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).1 hE)
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).1 hinv)
+  refine ⟨(intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 hint, ?_⟩
+  simpa only [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo] using hle
 
 /-- **The Cauchy–Schwarz inequality on an interval.** For a function `g` on `[a, b]` with `g²`
 integrable, `∫ₐᵇ g ≤ √(b - a) √(∫ₐᵇ g²)`. -/
@@ -44,6 +66,32 @@ theorem integral_le_sqrt_mul_sqrt_integral_sq {g : ℝ → ℝ} {a b : ℝ} (hab
     ← intervalIntegral.integral_of_le hab] at h
   rw [← Real.sqrt_mul (sub_nonneg.2 hab)]
   exact Real.le_sqrt_of_sq_le h
+
+end TauCeti
+
+open scoped ENNReal in
+/-- The integral of a square-integrable function over a subinterval is bounded by the
+original interval's `L²` norm times the square root of the subinterval length. -/
+theorem MeasureTheory.Lp.norm_intervalIntegral_le_sqrt_mul_norm {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {a b s t : ℝ} (v : Lp F 2 (volume.restrict (Icc a b)))
+    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) (hst : s ≤ t) :
+    ‖∫ r in s..t, v r‖ ≤ Real.sqrt (t - s) * ‖v‖ := by
+  have hsub : Ioc s t ⊆ Icc a b := fun r hr ↦ ⟨hs.1.trans hr.1.le, hr.2.trans ht.2⟩
+  have h2 : IntervalIntegrable (fun r ↦ ‖v r‖ ^ 2) volume s t :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hst).2
+      (IntegrableOn.mono_set ((Lp.memLp v).integrable_norm_pow two_ne_zero) hsub)
+  have hnorm : Real.sqrt (∫ r in s..t, ‖v r‖ ^ 2) ≤ ‖v‖ := by
+    rw [intervalIntegral.integral_of_le hst, ← Real.sqrt_sq (norm_nonneg v)]
+    exact Real.sqrt_le_sqrt (Lp.setIntegral_norm_sq_le_norm_sq v hsub)
+  calc
+    ‖∫ r in s..t, v r‖ ≤ ∫ r in s..t, ‖v r‖ :=
+      intervalIntegral.norm_integral_le_integral_norm hst
+    _ ≤ Real.sqrt (t - s) * Real.sqrt (∫ r in s..t, ‖v r‖ ^ 2) :=
+      TauCeti.integral_le_sqrt_mul_sqrt_integral_sq hst h2
+    _ ≤ Real.sqrt (t - s) * ‖v‖ := mul_le_mul_of_nonneg_left hnorm (Real.sqrt_nonneg _)
+
+namespace TauCeti
 
 /-- **From a pointwise to an `L²` bound.** If `‖w t‖ ≤ B ∫₀ᵈ ‖f‖` for every `t ∈ [0, d]`, then
 `∫₀ᵈ ‖w‖² ≤ d² B² ∫₀ᵈ ‖f‖²`, by the Cauchy–Schwarz inequality `(∫₀ᵈ ‖f‖)² ≤ d ∫₀ᵈ ‖f‖²`. -/

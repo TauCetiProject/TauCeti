@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Hecke
+public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Gamma1
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action
+import TauCeti.NumberTheory.ModularForms.Conjugate
 
 /-!
 # The involution at infinity and the signs of modular symbols
@@ -171,6 +172,21 @@ theorem commute_iotaSymb_heckeTSymb (hact : IsSlashExtension act ρ) (p : ℕ) [
     Commute (iotaSymb hact le_rfl fun _ ↦ TauCeti.conjJ_mem_Gamma0) (heckeTSymb hact p) :=
   LinearMap.ext fun φ ↦ Subtype.ext <| by
     simp [heckeT_slash_iota hact p φ.property]
+
+/-! ### Commutation with the diamond operators at level `Γ₁(N)` -/
+
+/-- The involution at infinity commutes with the diamond operators at level `Γ₁(N)`,
+since conjugation by the involution preserves the diamond label. -/
+theorem commute_diamondSymb_iotaSymb (hact : IsSlashExtension act ρ) (d : (ZMod N)ˣ) :
+    Commute (diamondSymb ρ d)
+      (iotaSymb (hact.comp_inclusion (Gamma1_le_Gamma0 N)) (Gamma1_le_Gamma0 N)
+        fun _ ↦ TauCeti.conjJ_mem_Gamma1) := by
+  obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
+  refine LinearMap.ext fun φ ↦ Subtype.ext ?_
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, coe_diamondSymb_eq_slash hact g hg,
+    coe_iotaSymb_apply, coe_iotaSymb_apply,
+    coe_diamondSymb_eq_slash hact _ ((Gamma0Map_conjJ g).trans hg),
+    slash_slash, slash_slash, Sigma0.iota_mul_gamma0ToSigma0]
 
 end CommSemiring
 

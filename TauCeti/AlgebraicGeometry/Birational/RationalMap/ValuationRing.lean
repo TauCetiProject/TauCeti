@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Birational.RationalMap
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
-public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
+public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
@@ -196,6 +196,25 @@ theorem exists_partialMap_of_valuationRing (sX : X ⟶ S) (sY : Y ⟶ S) [IsInte
 
 end LocalExtension
 
+section DomainOver
+
+variable {X Y S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} [IsIntegral X]
+  [UniversallyClosed sY] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsOver sX sY]
+
+/-- Every point whose local ring is a valuation ring lies in the relative domain of definition of
+an `S`-rational map into a universally closed, locally of finite type `S`-scheme. -/
+theorem RationalMap.mem_domainOver_of_valuationRing (x : X) [ValuationRing (X.presheaf.stalk x)] :
+    x ∈ f.domainOver sX sY := by
+  obtain ⟨g, hx, hover, hff⟩ :=
+    exists_partialMap_of_valuationRing sX sY f.fromFunctionField
+      (f.fromFunctionField_comp_over sX sY) x
+  have hgf : g.toRationalMap = f :=
+    RationalMap.eq_of_fromFunctionField_eq _ _
+      (by rw [RationalMap.fromFunctionField_toRationalMap, hff])
+  exact RationalMap.mem_domainOver.mpr ⟨g, hover, hx, hgf⟩
+
+end DomainOver
+
 section UniversallyClosed
 
 variable [X.Over S] [Y.Over S] [IsIntegral X] [UniversallyClosed (Y ↘ S)]
@@ -209,31 +228,26 @@ private noncomputable abbrev localExt (x : X) : X.PartialMap Y :=
 
 include hX in
 /-- **Rational maps from schemes with valuation rings as local rings into universally closed
-schemes are defined everywhere**, in the form of the rational map spread out from an `S`-morphism
-`φ : Spec K(X) ⟶ Y`. At a point `x`, the valuative criterion lifts `φ` to `Spec 𝒪_{X,x}`, and the
-lift spreads out to a partial map defined at `x`. -/
-theorem RationalMap.domain_ofFunctionField_eq_top :
-    (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ).domain = ⊤ := by
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  have := hX x
-  obtain ⟨g, hx, _, hff⟩ := exists_partialMap_of_valuationRing (X ↘ S) (Y ↘ S) φ hφ x
-  refine RationalMap.mem_domain.mpr ⟨g, hx, RationalMap.eq_of_fromFunctionField_eq _ _ ?_⟩
-  rw [fromFunctionField_ofFunctionField, fromFunctionField_toRationalMap, hff]
-
-include hX in
-/-- **Rational maps from schemes with valuation rings as local rings into universally closed
 schemes are defined everywhere**: let `X` be an integral `S`-scheme whose local rings are valuation
 rings (for instance a normal curve) and `Y` an `S`-scheme universally closed and locally of finite
 type over `S`. Then every `S`-rational map `X ⤏ Y` is defined at every point of `X`. -/
 theorem RationalMap.domain_eq_top_of_valuationRing (f : X ⤏ Y) [f.IsOver (X ↘ S) (Y ↘ S)] :
     f.domain = ⊤ := by
-  obtain ⟨g, hg, rfl⟩ := f.exists_partialMap_over (X ↘ S) (Y ↘ S)
-  have hφ : g.fromFunctionField ≫ Y ↘ S = X.fromSpecStalk _ ≫ X ↘ S := by
-    rw [PartialMap.fromFunctionField, PartialMap.fromSpecStalkOfMem, Category.assoc,
-      g.over (X ↘ S) (Y ↘ S), Opens.fromSpecStalkOfMem_ι_assoc]
-  rw [← domain_ofFunctionField_eq_top hX _ hφ]
-  congr 1
-  exact eq_of_fromFunctionField_eq _ _ (fromFunctionField_ofFunctionField _ _ _ _).symm
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have := hX x
+  exact f.domainOver_le_domain (X ↘ S) (Y ↘ S) (f.mem_domainOver_of_valuationRing x)
+
+include hX in
+/-- **Rational maps from schemes with valuation rings as local rings into universally closed
+schemes are defined everywhere**, in the form of the rational map spread out from an `S`-morphism
+`φ : Spec K(X) ⟶ Y`. At a point `x`, the valuative criterion lifts `φ` to `Spec 𝒪_{X,x}`, and the
+lift spreads out to a partial map defined at `x`. -/
+theorem RationalMap.domain_ofFunctionField_eq_top :
+    (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ).domain = ⊤ := by
+  have : (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ).IsOver (X ↘ S) (Y ↘ S) :=
+    ⟨⟨PartialMap.ofFromSpecStalk (X ↘ S) (Y ↘ S) φ hφ,
+      ⟨PartialMap.ofFromSpecStalk_comp _ _ _ _⟩, rfl⟩⟩
+  exact domain_eq_top_of_valuationRing (S := S) hX (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ)
 
 /-! ### Extending morphisms from the generic point -/
 

@@ -71,6 +71,8 @@ representation is finite-dimensional, and `k` need not be algebraically closed.
 * `TauCeti.GeneralLinear.existsUnique_hom_simpleSubcomodule_bijective`: the classification.
 * `TauCeti.GeneralLinear.exists_hom_simpleSubcomodule_simpleSubcomodule_bijective_iff`: `L(d)`
   and `L(d')` are isomorphic exactly when `d = d'`.
+* `TauCeti.GeneralLinear.hom_simpleSubcomodule_eq_zero_of_ne`: there is no nonzero morphism
+  `L(d) → L(d')` when `d ≠ d'`.
 
 ## References
 
@@ -236,6 +238,11 @@ instance isSimpleOrder_simpleSubcomodule (d : DominantWeight n) :
     IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) (simpleSubcomodule k d)) :=
   Subcomodule.isSimpleOrder_of_isAtom (isAtom_simpleSubcomodule k d)
 
+/-- The representation `L(d)` of `GLₙ` is finite-dimensional. -/
+instance finite_simpleSubcomodule (d : DominantWeight n) :
+    Module.Finite k (simpleSubcomodule k d) :=
+  Comodule.finite_of_isSimpleOrder (C := coordinateHopfAlgebra k n)
+
 /-- **The highest weight of `L(d)` is `d`.** For a dominant weight `d` of `GLₙ` over a field, the
 simple representation `L(d)` has highest weight `d`. So every dominant weight is the highest
 weight of a simple representation. -/
@@ -294,6 +301,15 @@ theorem exists_hom_simpleSubcomodule_simpleSubcomodule_bijective_iff {d d' : Dom
       (simpleSubcomodule k d'), Function.Bijective φ) ↔ d = d' := by
   rw [← highestDominantWeight_eq_iff_exists_hom_simpleSubcomodule_bijective,
     highestDominantWeight_simpleSubcomodule]
+
+/-- **There is no nonzero morphism between simple representations of different highest
+weights.** For dominant weights `d ≠ d'` of `GLₙ` over a field, every morphism of representations
+`L(d) → L(d')` is zero. -/
+theorem hom_simpleSubcomodule_eq_zero_of_ne {d d' : DominantWeight n} (hd : d ≠ d')
+    (φ : Comodule.Hom k (coordinateHopfAlgebra k n) (simpleSubcomodule k d)
+      (simpleSubcomodule k d')) : φ = 0 :=
+  by_contra fun hφ ↦ hd (exists_hom_simpleSubcomodule_simpleSubcomodule_bijective_iff.mp
+    ⟨φ, Comodule.Hom.bijective_of_ne_zero hφ⟩)
 
 /-- **The simple representations mapping to a dominant induced module.** Over a field, let `B⁻`
 be the Borel subgroup of lower triangular matrices of `GLₙ`, the weight parabolic of a strictly

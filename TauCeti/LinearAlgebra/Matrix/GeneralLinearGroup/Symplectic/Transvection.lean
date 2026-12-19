@@ -117,6 +117,20 @@ theorem coe_symplecticTransvection (v : Fin (m + m) → R) (c : R) :
       1 + c • vecMulVec v (v ᵥ* JFin m R) := by
   rw [coe_symplecticTransvection_eq_one_sub, smul_vecMulVec, neg_smul, sub_neg_eq_add]
 
+/-- Symplectic transvections commute with extension of scalars. -/
+@[simp]
+theorem map_symplecticTransvection {S : Type*} [CommRing S] (f : R →+* S)
+    (v : Fin (m + m) → R) (r : R) :
+    map m R f (symplecticTransvection v r) = symplecticTransvection (f ∘ v) (f r) := by
+  apply Subtype.ext
+  rw [coe_map]
+  apply Matrix.GeneralLinearGroup.ext
+  intro i j
+  rw [Matrix.GeneralLinearGroup.map_apply]
+  simp only [coe_symplecticTransvection, Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply,
+    smul_eq_mul, vecMulVec_apply, map_add, map_mul, apply_ite f, map_one, map_zero,
+    RingHom.map_vecMul, JFin_map, Function.comp_apply]
+
 /-- The matrix of `τ_{v,c}` is the transvection `Matrix.unitaryTransvection` of the alternating
 form, read as a sesquilinear form for the identity ring homomorphism. -/
 private theorem coe_symplecticTransvection_eq_unitaryTransvection (v : Fin (m + m) → R) (c : R) :

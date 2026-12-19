@@ -81,6 +81,12 @@ theorem IsSphericalCode.inner_le (hC : IsSphericalCode C s) (hx : x ∈ C) (hy :
     (hxy : x ≠ y) : ⟪x, y⟫_ℝ ≤ s :=
   (isSphericalCode_iff.mp hC).2 x hx y hy hxy
 
+/-- The inner product of distinct points of a spherical code with bound `s` lies in `[-1, s]`. -/
+theorem IsSphericalCode.inner_mem_Icc (hC : IsSphericalCode C s) (hx : x ∈ C) (hy : y ∈ C)
+    (hxy : x ≠ y) : ⟪x, y⟫_ℝ ∈ Set.Icc (-1) s :=
+  Set.mem_Icc.mpr ⟨neg_one_le_real_inner_of_norm_eq_one (hC.norm_eq_one hx) (hC.norm_eq_one hy),
+    hC.inner_le hx hy hxy⟩
+
 /-- The empty set is a spherical code for every bound. -/
 @[simp]
 theorem isSphericalCode_empty (s : ℝ) :
@@ -107,8 +113,7 @@ theorem IsSphericalCode.sum_sum_inner_le {f : ℝ → ℝ} (hC : IsSphericalCode
   calc
     _ ≤ ∑ y ∈ {x}, f ⟪x, y⟫_ℝ := by
       refine sum_le_sum_of_subset_of_nonpos (singleton_subset_iff.mpr hx) fun y hy hyx ↦ ?_
-      exact hneg _ ⟨neg_one_le_real_inner_of_norm_eq_one (hC.norm_eq_one hx) (hC.norm_eq_one hy),
-        hC.inner_le hx hy (ne_of_mem_of_not_mem (mem_singleton_self x) hyx)⟩
+      exact hneg _ (hC.inner_mem_Icc hx hy (ne_of_mem_of_not_mem (mem_singleton_self x) hyx))
     _ = _ := by simp [hC.norm_eq_one hx]
 
 /-! ### Kissing configurations -/

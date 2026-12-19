@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
 # Homology of the functor induced by an exact functor on derived categories
@@ -21,7 +22,10 @@ An exact functor `F : C₁ ⥤ C₂` between abelian categories induces a functo
 (`CategoryTheory.Functor.mapDerivedCategoryCompHomologyFunctorIso`). This is the derived-category
 form of `CategoryTheory.Functor.mapHomologicalComplexCompHomologyFunctorIso`; it shows for instance
 that derived restriction of module sheaves to an open subscheme preserves quasi-coherence of
-homology sheaves.
+homology sheaves. In particular `F.mapDerivedCategory.obj K` is zero exactly when `F` kills every
+cohomology object of `K` (`CategoryTheory.Functor.isZero_mapDerivedCategory_obj_iff`), and for an
+object `X` of `C₁` placed in one degree it is zero exactly when `F.obj X` is
+(`CategoryTheory.Functor.isZero_mapDerivedCategory_singleFunctor_obj_iff`).
 
 Consequently `F.mapDerivedCategory` is `t`-exact for the canonical `t`-structures
 `DerivedCategory.TStructure.t` (`CategoryTheory.Functor.tExact_mapDerivedCategory`): it sends
@@ -72,6 +76,19 @@ lemma isZero_homologyFunctor_obj_mapDerivedCategory_obj {K : DerivedCategory C�
     (h : IsZero ((homologyFunctor C₁ i).obj K)) :
     IsZero ((homologyFunctor C₂ i).obj (F.mapDerivedCategory.obj K)) :=
   (F.map_isZero h).of_iso ((F.mapDerivedCategoryCompHomologyFunctorIso i).app K)
+
+/-- `F.mapDerivedCategory.obj K` is zero exactly when `F` kills every cohomology object of `K`. -/
+lemma isZero_mapDerivedCategory_obj_iff (K : DerivedCategory C₁) :
+    IsZero (F.mapDerivedCategory.obj K) ↔ ∀ n : ℤ, IsZero (F.obj ((homologyFunctor C₁ n).obj K)) :=
+  (isZero_iff_forall_isZero_homologyFunctor_obj _).trans
+    (forall_congr' fun n ↦ ((F.mapDerivedCategoryCompHomologyFunctorIso n).app K).isZero_iff)
+
+/-- The image under `F.mapDerivedCategory` of an object `X` of `C₁` placed in degree `n` is zero
+exactly when `F.obj X` is. -/
+lemma isZero_mapDerivedCategory_singleFunctor_obj_iff (X : C₁) (n : ℤ) :
+    IsZero (F.mapDerivedCategory.obj ((singleFunctor C₁ n).obj X)) ↔ IsZero (F.obj X) :=
+  ((F.mapDerivedCategorySingleFunctor n).app X).isZero_iff.trans
+    ⟨IsZero.of_full_of_faithful_of_isZero (singleFunctor C₂ n) _, (singleFunctor C₂ n).map_isZero⟩
 
 /-- The functor induced by an exact functor on derived categories is `t`-exact for the canonical
 `t`-structures: it preserves the complexes whose homology vanishes in degrees `> n`, and those

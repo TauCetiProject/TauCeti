@@ -67,6 +67,8 @@ contribute to the principal symbol at `x`.
   ellipticity.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp`: the principal symbol of a composition is the
   composition of the principal symbols.
+* `TauCeti.sectionClassicalPrincipalSymbol_pow`: the principal symbol of a power is the power of
+  the principal symbol.
 * `TauCeti.IsSectionClassicalEllipticAt.comp`, `TauCeti.IsSectionClassicalElliptic.comp`: a
   composition of elliptic operators is elliptic.
 * `TauCeti.sum_comp_comp_mem_sectionClassicalPseudodifferentialOperators`,
@@ -379,6 +381,27 @@ theorem sectionClassicalPrincipalSymbol_comp_comp {U' : Type*} [NormedAddCommGro
     (comp_mem_sectionClassicalPseudodifferentialOperators hP hB) x ξ
   rw [sectionClassicalPrincipalSymbol_comp hP hB, add_zero, zero_add] at h
   exact h
+
+omit [FiniteDimensional ℂ W] in
+/-- **The principal symbol of a power** is the power of the principal symbol:
+`σ_{k m}(P ^ k)(x, ξ) = σ_m(P)(x, ξ) ^ k` for a classical pseudodifferential operator
+`P : Γ(E) → Γ(E)` of order `m` and a nonzero covector `ξ`. The covector must be nonzero for
+`k = 0`, since the principal symbol of the identity vanishes at the zero covector. -/
+theorem sectionClassicalPrincipalSymbol_pow
+    {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (k : ℕ) (x : M)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    sectionClassicalPrincipalSymbol (k * m) (P ^ k) x ξ =
+      sectionClassicalPrincipalSymbol m P x ξ ^ k := by
+  induction k with
+  | zero =>
+    rw [pow_zero, pow_zero, Nat.cast_zero, zero_mul, Module.End.one_eq_id,
+      sectionClassicalPrincipalSymbol_id x hξ, Module.End.one_eq_id]
+  | succ k ih =>
+    rw [pow_succ', Module.End.mul_eq_comp, Nat.cast_succ, add_one_mul, add_comm,
+      sectionClassicalPrincipalSymbol_comp hP
+        (pow_mem_sectionClassicalPseudodifferentialOperators hP k), ih, pow_succ',
+      Module.End.mul_eq_comp]
 
 /-! ### Ellipticity -/
 

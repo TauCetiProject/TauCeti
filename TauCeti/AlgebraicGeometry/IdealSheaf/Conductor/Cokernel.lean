@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.Topology.KrullDimension.Irreducible
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Subscheme
 import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 
 /-!
@@ -53,7 +54,8 @@ an isomorphism if and only if `Γ(Q, ⊤)` vanishes
 * `AlgebraicGeometry.Scheme.Hom.isArtinianScheme_conductor_subscheme` and
   `AlgebraicGeometry.Scheme.Hom.isFinite_conductor_subschemeι_comp`: for a finite modification in
   dimension at most one, `f.conductor.subscheme` is Artinian, and finite over any locally Artinian
-  base over which `Y` is locally of finite type.
+  base over which `Y` is locally of finite type; so is its inverse image in `X`
+  (`AlgebraicGeometry.Scheme.Hom.isFinite_conductor_comap_subschemeι_comp`).
 * `Hom.subsingleton_globalSections_cokernel_unitToPushforwardObjUnit_iff_isIso`:
   for a finite scheme-theoretically dominant modification of a Noetherian scheme of dimension at
   most one, `Subsingleton Γ(coker(𝒪_Y ⟶ f_* 𝒪_X), ⊤) ↔ IsIso f`.
@@ -274,6 +276,19 @@ theorem isFinite_conductor_subschemeι_comp [IsNoetherian Y]
     LocallyQuasiFinite.of_finite_preimage_singleton (f.conductor.subschemeι ≫ g)
       fun _ ↦ Set.toFinite _
   exact .of_locallyQuasiFinite _
+
+/-- If `Y` is a Noetherian scheme of dimension at most one and `g : Y ⟶ S` is locally of finite
+type over a locally Artinian base `S` (such as `Spec k` for a field `k`), then for any finite
+modification `f : X ⟶ Y` the inverse image in `X` of the conductor closed subscheme of `f` is
+finite over `S`, being finite over the conductor closed subscheme
+(`AlgebraicGeometry.Scheme.Hom.isFinite_conductor_subschemeι_comp`). -/
+theorem isFinite_conductor_comap_subschemeι_comp [IsNoetherian Y]
+    (hY : topologicalKrullDim Y ≤ 1) {S : Scheme.{u}} [IsLocallyArtinian S] (g : Y ⟶ S)
+    [LocallyOfFiniteType g] :
+    IsFinite ((f.conductor.comap f).subschemeι ≫ f ≫ g) := by
+  have := f.isFinite_conductor_subschemeι_comp hY g
+  rw [← Category.assoc, ← f.conductorSubschemeMap_subschemeι, Category.assoc]
+  infer_instance
 
 /-- **Vanishing of the global conductor-cokernel sections detects isomorphisms.** Let `f : X ⟶ Y`
 be a finite scheme-theoretically dominant modification of a Noetherian scheme `Y` of Krull

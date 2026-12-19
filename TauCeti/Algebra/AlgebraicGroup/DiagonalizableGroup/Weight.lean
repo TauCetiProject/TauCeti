@@ -60,6 +60,9 @@ specialization to the adjoint representation.
   pulled-back coefficient functional of `x` is the `x`-weight projection, and
   `TauCeti.DiagonalizableGroup.range_convolutionAction_convPrecomp_monoidCoeff`: its image is the
   `x`-weight submodule.
+* `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_of_mem_weightSpace`: convolution by
+  any linear functional on `R[X]`, pulled back along `π`, multiplies an `x`-weight vector by the
+  value of the functional at `x`.
 * `TauCeti.DiagonalizableGroup.eq_of_forall_rTensor_convolutionAction_eq`: an element of `V ⊗ N`
   is determined by its images under the weight projections of `V`.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_iff_endOfPoint`: the universal point detects
@@ -273,6 +276,20 @@ theorem convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne {π : C →ₗc[R
   rw [weightSpace_eq_comoduleWeightSpace] at hv
   rw [convolutionAction_convPrecomp_monoidCoeff]
   exact Comodule.weightProj_of_mem_of_ne hne hv
+
+/-- **Convolution by a functional pulled back along `π` multiplies an `x`-weight vector by the
+value of the functional at `x`.** For the coefficient functionals this gives the two cases
+`convolutionAction_convPrecomp_monoidCoeff_of_mem` and
+`convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne`. -/
+theorem convolutionAction_convPrecomp_of_mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X}
+    {x : X} {v : V} (hv : v ∈ weightSpace V π x) (ψ : MonoidAlgebra R X →ₗ[R] R) :
+    Comodule.convolutionAction (π.convPrecomp (toConv ψ)) v =
+      ψ (MonoidAlgebra.single x 1) • v := by
+  have h := LinearMap.tensorComponent_map ψ (LinearMap.id : V →ₗ[R] V) π.toLinearMap
+    (Comodule.coact (R := R) (C := C) v)
+  rw [mem_weightSpace.mp hv, LinearMap.tensorComponent_tmul, LinearMap.id_apply] at h
+  rw [Comodule.convolutionAction_apply, h]
+  simp
 
 variable (V) in
 /-- **The image of convolution by the pullback along `π` of the coefficient functional of `x` is

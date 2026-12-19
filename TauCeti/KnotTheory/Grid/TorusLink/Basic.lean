@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.KnotTheory.Grid.Unknot.Basic
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.Cycle.Power
 
 /-!

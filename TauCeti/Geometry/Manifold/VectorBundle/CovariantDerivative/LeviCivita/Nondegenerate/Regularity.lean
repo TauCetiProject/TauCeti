@@ -291,13 +291,13 @@ theorem contMDiff_covariantDerivative_of_isLeviCivitaConnection
 
 /-- **Joint regularity of Levi-Civita connections along a parameter curve.** Let `c` be a parameter
 curve which is `C²` at `t`, and let `∇ˢ` be a Levi-Civita connection of the metric at `c s` for
-every `s`. For `X` which is `C²` and `Z` which is `C³` at `x`, the vector fields `∇ˢ_X Z` are
+`s` near `t`. For `X` which is `C²` and `Z` which is `C³` at `x`, the vector fields `∇ˢ_X Z` are
 jointly `C²` in `(s, y)` at `(t, x)`, as a map into the tangent bundle. -/
 theorem contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection
     (g : ContMDiffNondegenerateMetricFamily I M IP P) {c : ℝ → P}
     {cov : ℝ → CovariantDerivative I E (fun x : M ↦ TangentSpace I x)} {t : ℝ} {x : M}
     (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-    (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+    (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s))
     {X Z : Π y : M, TangentSpace I y} (hX : CMDiffAt 2 (T% X) x) (hZ : CMDiffAt 3 (T% Z) x) :
     ContMDiffAt (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E)) 2
       (fun q : ℝ × M ↦ TotalSpace.mk' E q.2 (cov q.1 Z q.2 (X q.2))) (t, x) := by
@@ -318,11 +318,12 @@ theorem contMDiffAt_covariantDerivative_apply_of_isLeviCivitaConnection
     (hc.comp (t, x) contMDiffAt_fst).prodMk contMDiffAt_snd
   refine (hApply.comp (t, x) hcurve).congr_of_eventuallyEq ?_
   -- Near `x`, `Z` is differentiable, so `∇ˢ_X Z` agrees with the canonical connection there.
-  filter_upwards [continuousAt_snd.preimage_mem_nhds (hu.mem_nhds hxu)] with q hq
+  filter_upwards [continuousAt_fst.preimage_mem_nhds hcov,
+    continuousAt_snd.preimage_mem_nhds (hu.mem_nhds hxu)] with q hq₁ hq
   have hZq : MDiffAt (T% Z) q.2 :=
     ((hZu q.2 hq).contMDiffAt (hu.mem_nhds hq)).mdifferentiableAt (by simp)
   simp only [Function.comp_apply]
-  rw [(hcov q.1).uniqueness (g.metric (c q.1)).isLeviCivitaConnection_leviCivitaConnection hZq]
+  rw [hq₁.uniqueness (g.metric (c q.1)).isLeviCivitaConnection_leviCivitaConnection hZq]
 
 end ContMDiffNondegenerateMetricFamily
 

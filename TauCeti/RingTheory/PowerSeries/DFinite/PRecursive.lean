@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
-import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Polynomial.Pochhammer
+import TauCeti.Algebra.Polynomial.PowChar
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 
 /-!
@@ -70,8 +70,7 @@ theorem isPRecursive_of_charP (p : ℕ) [Fact p.Prime] [CharP k p] (a : ℕ → 
     IsPRecursive k a := by
   refine isPRecursive_iff.2
     ⟨0, fun _ ↦ X ^ p - X, X_pow_sub_X_ne_zero (Fact.out : p.Prime).one_lt, fun n ↦ ?_⟩
-  have h : (n : k) ^ p = n := map_natCast (frobenius k p) n
-  simp [h]
+  simp [eval_natCast_X_pow_sub_X p]
 
 /-- **Tails**: a sequence that agrees with a P-recursive sequence from some index on is
 P-recursive: multiply the recurrence by `∏_{j < N} (X - j)`, which vanishes at every `n < N`. -/

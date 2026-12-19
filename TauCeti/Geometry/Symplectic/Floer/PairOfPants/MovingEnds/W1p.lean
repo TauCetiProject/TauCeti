@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
+import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a sphere with moving input ends and their Sobolev embedding
@@ -37,6 +38,14 @@ The sphere with moving input ends is the plane minus finitely many points
 conformal metric applies on it with the bound on the reference map required off the centers only
 (`TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_finite_compl`).
 
+A solution near a configuration broken at an end is compared with a pre-glued map through their
+difference, which is `C²` off the centers but not compactly supported there. Since
+`ρ^(-1/2) ≤ |w - c i|` and `ρ^(-1/2) ≤ 1 + |w|`, the metric `ρ |dw|²` is at least that of a
+cylinder near every center and near `∞`, and every map that is `C²` on the plane minus the centers
+with orthonormal jet in `Lᵖ(ρ ds dt)`, `1 ≤ p < ∞`, has the class of that jet in `W^{1,p}_0`
+(`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_movingEnds`, from
+`TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_puncturedPlane`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Appendix B.1,
@@ -47,6 +56,7 @@ conformal metric applies on it with the bound on the reference map required off 
 public section
 
 open Metric Set
+open scoped ENNReal
 
 namespace TauCeti.Floer
 
@@ -90,5 +100,23 @@ theorem hasBoundedGeometry_movingEndsWeight (c : ι → ℂ) :
     have hp := (half_pos (norm_pos_iff.2 (sub_ne_zero.2 (hz i)))).trans_le
       (half_norm_le_norm_of_norm_sub_le_half (hdi i))
     exact sub_ne_zero.1 (norm_pos_iff.1 hp)
+
+/-- **Maps with `Lᵖ` orthonormal jets lie in `W^{1,p}_0` of a sphere with moving input ends.** For
+`1 ≤ p < ∞` and centers `c i`, if a map `ξ` is `C²` on the plane minus the centers and its
+orthonormal jet `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` for the cylindrical weight
+`ρ = TauCeti.Floer.movingEndsWeight c` lies in `Lᵖ(ρ ds dt)`, then the class of that jet lies in
+`W^{1,p}_0`, although `ξ` need not be compactly supported off the centers. -/
+theorem toLp_orthonormalJet_mem_W1p_movingEnds {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)] {c : ι → ℂ} (hpt : p ≠ ∞) {ξ : ℝ × ℝ → V}
+    (hξ : ContDiffOn ℝ 2 ξ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i})
+    (hj : MeasureTheory.MemLp (ConformalSobolev.orthonormalJet (movingEndsWeight c) ξ) p
+      (ConformalSobolev.areaMeasure {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+        (movingEndsWeight c))) :
+    hj.toLp (ConformalSobolev.orthonormalJet (movingEndsWeight c) ξ) ∈
+      ConformalSobolev.W1p V {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+        (movingEndsWeight c) p :=
+  ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_puncturedPlane (isWeight_movingEndsWeight c)
+    (inv_sqrt_movingEndsWeight_le c) (fun _ i hz ↦ inv_sqrt_movingEndsWeight_le_norm_sub i hz) hpt
+    hξ hj
 
 end TauCeti.Floer

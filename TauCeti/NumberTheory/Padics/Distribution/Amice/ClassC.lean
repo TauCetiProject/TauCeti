@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Distribution.Amice.Mahler
-public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic
+public import TauCeti.NumberTheory.Padics.Distribution.Amice.Transform
 public import TauCeti.NumberTheory.Padics.MahlerBasis.ClassC
 
 /-!
@@ -39,6 +38,8 @@ for every `r`.
 
 * `TauCeti.AnalyticStage.exists_norm_toClassC_le`: there is a constant `B` with
   `‖c‖_{C^r} ≤ B p ^ (r h) ‖c‖_{LA_h}` for every level `h` and every `c ∈ LA_h(E)`.
+* `TauCeti.LocallyAnalytic.toClassC_mahlerTerm`: the locally analytic Mahler term
+  `x ↦ (x choose n) • e` is sent to the Mahler term of class `C^r`.
 
 ## References
 
@@ -164,6 +165,14 @@ stage inclusion `TauCeti.AnalyticStage.toClassC`. -/
 theorem toClassC_ofStage {h : ℕ} (c : AnalyticStage p h E) :
     toClassC S r (ofStage S h c) = AnalyticStage.toClassC S r c :=
   ClassC.toContinuousMap_injective (eval_ofStage S h c)
+
+/-- The inclusion of the locally analytic functions into `C^r` sends the locally analytic Mahler
+term `x ↦ (x choose n) • e` to the Mahler term of class `C^r`. -/
+@[simp]
+theorem toClassC_mahlerTerm (e : E) (n : ℕ) :
+    toClassC S r (mahlerTerm p S e n) = ClassC.mahlerTerm r e n :=
+  ClassC.toContinuousMap_injective <| by
+    rw [toContinuousMap_toClassC, ClassC.toContinuousMap_mahlerTerm, eval_mahlerTerm]
 
 end LocallyAnalytic
 

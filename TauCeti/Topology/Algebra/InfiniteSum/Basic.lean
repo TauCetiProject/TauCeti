@@ -39,6 +39,8 @@ the defining predicates.
   the product (sum) over `ℕ` of the factors (summands) at `n - i`.
 * `tprod_ite_and_eq`, `tsum_ite_and_eq`: a product (sum) of the terms selected by `p ∧ b = x`
   is the term at `x` if `p` holds, and one (zero) otherwise.
+* `tprod_not_disjoint_singleton_and_mem`, `tsum_not_disjoint_singleton_and_mem`: the finite sets
+  meeting `{i}` and containing `j` are the finite sets containing both `i` and `j`.
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
 * `hasProd_quotient_of_le`, `hasSum_quotient_of_le`: regroup a product (sum) over a subgroup
@@ -165,6 +167,17 @@ theorem tprod_subtype_int_le {α : Type*} [CommMonoid α] [TopologicalSpace α] 
        right_inv j := Subtype.ext (by have := j.property; simp; omega) } :
       ℕ ≃ {k : ℤ // k ≤ n})
     fun j ↦ f j).symm
+
+/-- The product over the sets meeting `{i}` and containing `j` is the product over the sets
+containing both `i` and `j`. -/
+@[to_additive /-- The sum over the sets meeting `{i}` and containing `j` is the sum over the sets
+containing both `i` and `j`. -/]
+theorem tprod_not_disjoint_singleton_and_mem {I α : Type*} [CommMonoid α] [TopologicalSpace α]
+    (f : Finset I → α) (i j : I) :
+    ∏' B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B}, f B =
+      ∏' B : {B : Finset I // i ∈ B ∧ j ∈ B}, f B :=
+  (Equiv.subtypeEquivRight fun B ↦ by simp [Finset.disjoint_singleton_right]).tprod_eq
+    fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ f B
 
 end TauCeti
 

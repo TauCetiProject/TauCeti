@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.HittingTime
+import TauCeti.Geometry.Manifold.MFDeriv.Slice
 
 /-!
 # Transitions between transverse sections and conjugacy of return germs
@@ -27,6 +28,13 @@ section through `q` is invertible on these sections, with inverse the reverse tr
 base trajectory for sufficiently small times from the base point
 (`TauCeti.eventually_flowTransition_flowOf`). All these identities are local, on germs at the
 indicated points.
+
+For any level function, the transition differential is the fixed-time differential plus
+a multiple of the velocity at the endpoint. For a transverse target section, the transition
+kills the initial velocity to first order and its differential lands in the tangent space
+of the section. In particular, at time zero it projects onto this tangent space along the
+velocity. The reverse differential is a left inverse on the tangent space of a transverse
+source section even when the intermediate level is arbitrary.
 
 If moreover `p` returns to itself at time `T₀`, then `flowTransition v g T₀ p` is a local return
 branch of the section through `p`, and likewise at `q`. The transition `h` from the section through
@@ -72,6 +80,14 @@ the Kupka–Smale theorem.
 * `TauCeti.ker_mfderiv_flowTransition_le_span`: for any target level the derivative can kill
   only multiples of the field. Thus `TauCeti.mfderiv_flowTransition_injOn` needs only a
   nonvanishing directional derivative of the source level.
+* `TauCeti.mfderiv_flowTransition_apply_eq_zero`, `TauCeti.mvfderiv_comp_mfderiv_flowTransition`:
+  the derivative of a transition to a transverse section kills the velocity and takes values in
+  the tangent space of the section.
+* `TauCeti.mfderiv_flowTransition_comp`: derivatives of transitions compose.
+* `TauCeti.mfderiv_flowTransition_zero_apply` gives the projection onto the tangent space of a
+  transverse section along the field, and the identity when the denominator vanishes.
+* `TauCeti.mfderiv_flowTransition_neg_apply_mfderiv_flowTransition`: on the tangent space of the
+  source section, the derivative of the reverse transition is a left inverse.
 * `TauCeti.eventually_flowTransition_neg_flowTransition`,
   `TauCeti.eventually_flowTransition_flowTransition_neg`: the reverse transition is the inverse of
   the transition between two sections.
@@ -445,5 +461,124 @@ theorem mfderiv_flowTransition_injOn (hT : (T, p) ∈ flowDomain v)
   LinearMap.disjoint_ker_iff_injOn.mp
     ((isCompl_ker_mvfderiv_span_singleton hgv).disjoint.mono_right
       (ker_mfderiv_flowTransition_le_span (g := g') hv hT))
+
+section TransverseTarget
+
+variable (hT : (T, p) ∈ flowDomain v) (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p))
+  (hgv : mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0)
+include hT hg hgv
+
+/-- **The derivative of a transition kills the field.** The transition to a section through
+`flowOf v T p` is constant along the trajectory through `p` for small times from `p`, so its
+derivative at `p` vanishes on the field `v p`. -/
+theorem mfderiv_flowTransition_apply_eq_zero :
+    mfderiv I I (flowTransition v g T p) p (v p) = 0 := by
+  have hconst : flowTransition v g T p ∘ (fun s ↦ flowOf v s p) =ᶠ[𝓝 0]
+      fun _ ↦ flowOf v T p :=
+    eventually_flowTransition_flowOf hv hT hg hgv
+  -- The velocity of the trajectory at time `0` is `v p`.
+  have hvel : mfderiv 𝓘(ℝ) I (fun s ↦ flowOf v s p) 0 (1 : ℝ) = v p :=
+    (mfderiv_flowOf_trajectory_zero_apply hv p 1).trans (one_smul ℝ (v p))
+  have h := mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const
+    (J := 𝓘(ℝ)) (I := I) (K := I) hconst (1 : ℝ)
+  rw [flowOf_zero] at h
+  -- Rewrite the input vector, leaving the trajectory derivative based at `flowOf v 0 p`.
+  -- Its target tangent space and the one at `p` both unfold to the model space `E`.
+  rw [← hvel]
+  exact h
+
+/-- **The derivative of a transition lands in the tangent space of the section.** The transition
+carries a neighbourhood of `p` into the level of `g` through `flowOf v T p`, so the derivative of
+`g` vanishes on the range of the derivative of the transition. -/
+theorem mvfderiv_comp_mfderiv_flowTransition :
+    mvfderiv I g (flowOf v T p) ∘L mfderiv I I (flowTransition v g T p) p = 0 := by
+  have hconst : g ∘ flowTransition v g T p =ᶠ[𝓝 p] fun _ ↦ g (flowOf v T p) := by
+    filter_upwards [eventually_flowHittingTime hv hT hg hgv] with z hz
+    rw [comp_apply, flowTransition_apply]
+    exact hz.2
+  ext w
+  have h := mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const
+    (J := I) (I := I) (K := 𝓘(ℝ)) hconst w
+  rw [← flowTransition_self v g T p, ContinuousLinearMap.comp_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, h, map_zero, zero_apply]
+
+end TransverseTarget
+
+/-- The derivative of a transition to a section through `q` takes values in the tangent space
+`ker dg_q` of the section. This is `TauCeti.mvfderiv_comp_mfderiv_flowTransition` with the target
+point `q = flowOf v T p` given as a separate variable. -/
+theorem mvfderiv_mfderiv_flowTransition_apply_eq_zero (hT : (T, p) ∈ flowDomain v)
+    (hq : flowOf v T p = q) (hg : ContMDiffAt I 𝓘(ℝ) 1 g q) (hgv : mvfderiv I g q (v q) ≠ 0)
+    (w : TangentSpace I p) : mvfderiv I g q (mfderiv I I (flowTransition v g T p) p w) = 0 := by
+  subst hq
+  -- The transition lands at `flowTransition v g T p p`, propositionally equal to
+  -- `flowOf v T p`. Composition acts by application once both tangent spaces unfold to `E`.
+  exact DFunLike.congr_fun (mvfderiv_comp_mfderiv_flowTransition hv hT hg hgv) w
+
+/-- **Derivatives of transitions compose.** If the flow carries `p` to `q` at time `T` and `q` to
+`r` at time `T'`, then the derivative at `p` of the transition for any level at `q`, followed
+by the derivative at `q` of the transition to a section through `r`, is the derivative at `p` of
+the transition to the section through `r` at time `T + T'`. -/
+theorem mfderiv_flowTransition_comp (hT : (T, p) ∈ flowDomain v) (hq : flowOf v T p = q)
+    (hT' : (T', q) ∈ flowDomain v) (hr : flowOf v T' q = r) (hg' : ContMDiffAt I 𝓘(ℝ) 1 g' r)
+    (hg'v : mvfderiv I g' r (v r) ≠ 0) :
+    mfderiv I I (flowTransition v g' T' q) q ∘L mfderiv I I (flowTransition v g T p) p =
+      mfderiv I I (flowTransition v g' (T + T') p) p := by
+  subst r
+  -- Apply the two-field formula with both fields equal to `v` on the whole manifold.
+  exact (mfderiv_flowTransition_eq_comp_of_eqOn (g' := g) hv hv isOpen_univ
+    (eqOn_refl _ _) hT hq hT' (mapsTo_univ _ _) hg' hg'v).symm
+
+/-- **Derivative of the time-zero transition.** For `C¹` data and `dg_p (v p) ≠ 0`, this is
+the projection onto `ker dg_p` along `v p`. If the denominator vanishes, the time is constant
+zero, the derivative is the identity and the formula holds by division by zero. -/
+theorem mfderiv_flowTransition_zero_apply (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (w : TangentSpace I p) :
+    mfderiv I I (flowTransition v g 0 p) p w =
+      w - (mvfderiv I g p w / mvfderiv I g p (v p)) • v p := by
+  by_cases hgv : mvfderiv I g p (v p) = 0
+  · have hid := (flowTransition_zero_eq_id_or_transverse (v := v) (g := g) (p := p)).resolve_right
+      fun h ↦ h.2.2 hgv
+    rw [hid, mfderiv_id, ContinuousLinearMap.id_apply, hgv, div_zero, zero_smul, sub_zero]
+  have h0 := mem_flowDomain_zero (hv p)
+  -- The derivative of the hitting time is read as a real number, so that it can scale `v p`.
+  have hπ := mfderiv_flowTransition_apply (g := g) hv h0 w
+  rw [mfderiv_flowOf_zero_apply_eq_self, flowOf_zero, add_comm] at hπ
+  have hker := mvfderiv_mfderiv_flowTransition_apply_eq_zero hv h0 (flowOf_zero v p) hg hgv w
+  rw [hπ, map_add, map_smul, smul_eq_mul] at hker
+  have hτw : mvfderiv I (flowHittingTime v g 0 p) p w =
+      -(mvfderiv I g p w / mvfderiv I g p (v p)) := by
+    rw [← neg_div, eq_div_iff hgv]
+    exact eq_neg_of_add_eq_zero_right hker
+  rw [hπ, hτw, neg_smul, ← sub_eq_add_neg]
+
+omit hv in
+/-- The time-zero transition has identity derivative on the kernel of the level differential.
+This includes the constant-time case. -/
+theorem mfderiv_flowTransition_zero_apply_of_mvfderiv_eq_zero {w : TangentSpace I p}
+    (hw : mvfderiv I g p w = 0) :
+    mfderiv I I (flowTransition v g 0 p) p w = w := by
+  rcases flowTransition_zero_eq_id_or_transverse (v := v) (g := g) (p := p) with
+    h | ⟨hv, hg, _⟩
+  · rw [h, mfderiv_id, ContinuousLinearMap.id_apply]
+  · rw [mfderiv_flowTransition_zero_apply hv hg, hw, zero_div, zero_smul, sub_zero]
+
+/-- **The derivative of the reverse transition is a left inverse on the section.** If the flow
+carries `p` to `q` at time `T`, the derivative at `p` of the transition for an arbitrary level
+at `q`, followed by the derivative at `q` of the reverse transition at time `-T` back to the section
+`{g = g p}`, is the identity on the tangent space `ker dg_p` of that section. -/
+theorem mfderiv_flowTransition_neg_apply_mfderiv_flowTransition
+    (hT : (T, p) ∈ flowDomain v) (hq : flowOf v T p = q) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (hgv : mvfderiv I g p (v p) ≠ 0) {w : TangentSpace I p}
+    (hw : mvfderiv I g p w = 0) :
+    mfderiv I I (flowTransition v g (-T) q) q (mfderiv I I (flowTransition v g' T p) p w) = w := by
+  have hneg : (-T, q) ∈ flowDomain v := hq ▸ neg_mem_flowDomain_flowOf hv hT
+  have hback : flowOf v (-T) q = p := hq ▸ flowOf_neg_flowOf hv hT
+  have hcomp := DFunLike.congr_fun
+    (mfderiv_flowTransition_comp (g := g') hv hT hq hneg hback hg hgv) w
+  -- The intermediate tangent spaces at `flowTransition v g' T p p` and `q` coincide
+  -- after unfolding to `E`, so evaluating the composite gives the nested application.
+  rw [add_neg_cancel] at hcomp
+  exact hcomp.trans (mfderiv_flowTransition_zero_apply_of_mvfderiv_eq_zero hw)
 
 end TauCeti

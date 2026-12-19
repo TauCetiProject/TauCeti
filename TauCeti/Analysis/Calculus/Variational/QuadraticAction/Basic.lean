@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Quadratic actions and weak minimizers
@@ -63,6 +64,62 @@ theorem quadraticAction_def (G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ)
     quadraticAction G V u w a b = ∫ t in a..b,
       G (t, u t) (w t) (w t) / 2 + V (t, u t) := by
   rfl
+
+/-- Continuous coefficients along a compact interval and a square-integrable velocity give an
+interval-integrable quadratic action density. -/
+theorem intervalIntegrable_quadraticDensity {a b : ℝ} (hab : a ≤ b)
+    {G₀ : ℝ → E →L[ℝ] E →L[ℝ] ℝ} {V₀ : ℝ → ℝ} {w : ℝ → E}
+    (hG : ContinuousOn G₀ (Icc a b)) (hV : ContinuousOn V₀ (Icc a b))
+    (hw : MemLp w 2 (volume.restrict (Icc a b))) :
+    IntervalIntegrable (fun t ↦ G₀ t (w t) (w t) / 2 + V₀ t) volume a b := by
+  have hGtop := hG.memLp_top_restrict_of_subset_isCompact (f := G₀) (μ := volume)
+    isCompact_Icc measurableSet_Icc Subset.rfl
+  apply (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr
+  exact ((hGtop.integrable_bilinear_apply hw hw).div_const 2).add hV.integrableOn_Icc
+
+/-- Continuous coefficients along a continuous path in the constraint, together with a
+square-integrable velocity, give an interval-integrable quadratic action density. -/
+theorem intervalIntegrable_quadraticDensity_of_mapsTo {a b : ℝ} (hab : a ≤ b)
+    {K : Set E} {G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ} {V : ℝ × E → ℝ} {u w : ℝ → E}
+    (hG : ContinuousOn G (Icc a b ×ˢ K)) (hV : ContinuousOn V (Icc a b ×ˢ K))
+    (hu : ContinuousOn u (Icc a b)) (huK : MapsTo u (Icc a b) K)
+    (hw : MemLp w 2 (volume.restrict (Icc a b))) :
+    IntervalIntegrable (fun t ↦ G (t, u t) (w t) (w t) / 2 + V (t, u t)) volume a b := by
+  have hpair := continuousOn_id.prodMk hu
+  have hdom : MapsTo (fun t ↦ (t, u t)) (Icc a b) (Icc a b ×ˢ K) :=
+    fun _ ht ↦ ⟨ht, huK ht⟩
+  exact intervalIntegrable_quadraticDensity hab (hG.comp hpair hdom) (hV.comp hpair hdom) hw
+
+/-- A uniform lower bound `c * ‖v‖²` on the kinetic form and `-B` on the potential
+bound the quadratic action from below in terms of the squared `L²` velocity norm. -/
+theorem mul_norm_sq_sub_le_quadraticAction
+    {a b : ℝ} (hab : a ≤ b) {K : Set E}
+    {G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ} {V : ℝ × E → ℝ} {c B : ℝ}
+    (hG : ContinuousOn G (Icc a b ×ˢ K)) (hV : ContinuousOn V (Icc a b ×ˢ K))
+    (hc : ∀ z ∈ Icc a b ×ˢ K, ∀ v : E, c * ‖v‖ ^ 2 ≤ G z v v)
+    (hB : ∀ z ∈ Icc a b ×ˢ K, -B ≤ V z)
+    {u : ℝ → E} (hu : ContinuousOn u (Icc a b)) (huK : MapsTo u (Icc a b) K)
+    (w : Lp E 2 (volume.restrict (Icc a b))) :
+    c / 2 * ‖w‖ ^ 2 - B * (b - a) ≤ quadraticAction G V u w a b := by
+  have hA : IntervalIntegrable
+      (fun t ↦ G (t, u t) (w t) (w t) / 2 + V (t, u t)) volume a b :=
+    intervalIntegrable_quadraticDensity_of_mapsTo hab hG hV hu huK (Lp.memLp w)
+  have hW : IntervalIntegrable (fun t ↦ c / 2 * ‖w t‖ ^ 2) volume a b :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hab).2
+      (((Lp.memLp w).integrable_norm_pow (by norm_num)).const_mul (c / 2))
+  have hle := intervalIntegral.integral_mono_on hab
+    (hW.sub (intervalIntegrable_const (c := B))) hA fun t ht ↦ by
+    specialize hc (t, u t) ⟨ht, huK ht⟩ (w t)
+    specialize hB (t, u t) ⟨ht, huK ht⟩
+    linarith
+  rw [intervalIntegral.integral_sub hW intervalIntegrable_const] at hle
+  -- Evaluate the comparison integral using the norm in the restricted L² space.
+  rw [quadraticAction_def]
+  have hnorm : (∫ t in a..b, ‖w t‖ ^ 2) = ‖w‖ ^ 2 := by
+    rw [intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc,
+      Lp.integral_norm_sq_eq_norm_sq]
+  simpa only [intervalIntegral.integral_const_mul, intervalIntegral.integral_const,
+    smul_eq_mul, mul_comm (b - a), hnorm] using hle
 
 /-- On an ordered interval the quadratic action is the sum of its kinetic and potential
 integrals when the coefficients are continuous along the path and the velocity is in `L²`. -/

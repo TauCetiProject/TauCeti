@@ -18,7 +18,9 @@ Let `E → M` and `E' → M` be smooth real vector bundles over a manifold model
 operator `D : Γ(E) → Γ(E')` whose complexification is a classical pseudodifferential operator of
 order `m` acts between the real Sobolev spaces `H^s(M; E) → H^q(M; E')`, `q ≤ s - m`, the fixed
 points of conjugation in the Sobolev spaces of the complexified bundles
-(`TauCeti.sectionChartRealSobolevExtension`). This file equips those spaces with the almost complex
+(`TauCeti.sectionChartRealSobolevExtension`), and on smooth real sections it agrees with `D`
+(`TauCeti.sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace`). This file equips those
+spaces with the almost complex
 structures of bundle maps, identifies the realizations which intertwine them, and shows that
 realizations with the same principal part differ by compact operators: the data from which the
 canonical orientations of real elliptic operators are built.
@@ -226,6 +228,25 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimension
   {K : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯}
   {K' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
   {m s q : ℝ}
+
+/-- **The real realization agrees with `D` on smooth sections.** -/
+@[simp]
+theorem sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯) :
+    (sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv D)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ
+          (le_refl (s - m))))
+      (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
+      toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m) (D u) := by
+  apply Subtype.ext
+  rw [coe_sectionChartRealSobolevExtension_apply, coe_toSectionChartRealSobolevSpace_apply,
+    coe_toSectionChartRealSobolevSpace_apply,
+    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ (le_refl (s - m)),
+    complexifyLinearMap_oneTmulLinearMap]
 
 /-- Extensions of operators `D ∘ K = K' ∘ D` compose to the same operator. -/
 private theorem sectionChartSobolevExtension_comp_eq_comp

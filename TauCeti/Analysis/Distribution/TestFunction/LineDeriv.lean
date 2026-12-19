@@ -76,6 +76,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
 * `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
   `Ω`, `1 ≤ n`, with a function differentiable on `Ω`, valued in a normed ring that is a real
   normed space and acts continuously, obeys the product rule.
+* `TestFunction.lineDerivOp_smulLeftCLM_apply`: the product rule for the multiplication
+  `TestFunction.smulLeftCLM` of a test function by a smooth function.
 * `TestFunction.sum_lineDerivCLM_lineDerivCLM_apply`: summing the second directional derivatives
   of a `C^n` test function along an orthonormal basis, taken through `C^k` and `C^l` test
   functions with `k + 1 ≤ n` and `l + 1 ≤ k`, evaluates pointwise to its classical Laplacian.
@@ -328,6 +330,15 @@ theorem lineDeriv_fun_smul_of_differentiableOn {R : Type*} [NormedRing R] [Norme
     have hx' : x ∉ tsupport fun y => g y • φ y := fun h ↦ hx (tsupport_smul_subset_right g φ h)
     rw [TauCeti.lineDeriv_of_notMem_tsupport hx', TauCeti.lineDeriv_of_notMem_tsupport hx,
       image_eq_zero_of_notMem_tsupport hx, smul_zero, smul_zero, add_zero]
+
+/-- **The product rule for `TestFunction.smulLeftCLM`**: for a smooth `g`, the directional
+derivative of the test function `g φ` is `∂_v (g φ) = g ∂_v φ + (∂_v g) φ`. -/
+theorem lineDerivOp_smulLeftCLM_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {g : E → 𝕜} (hg : ContDiff ℝ ∞ g)
+    (φ : 𝓓(Ω, F)) (v x : E) :
+    ∂_{v} (smulLeftCLM Ω F ⊤ g φ) x = g x • ∂_{v} φ x + fderiv ℝ g x v • φ x := by
+  rw [lineDerivOp_apply, smulLeftCLM_apply hg, lineDerivOp_apply,
+    lineDeriv_fun_smul_of_differentiableOn (hg.differentiable (by simp)).differentiableOn φ le_top]
 
 end TestFunction
 
