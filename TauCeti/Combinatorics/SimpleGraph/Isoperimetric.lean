@@ -109,9 +109,8 @@ coordinates exchanges them. -/
 @[simp]
 theorem card_edgeBoundary_compl (S : Finset V) :
     #(G.edgeBoundary Sᶜ) = #(G.edgeBoundary S) := by
-  have := G.symm
   rw [edgeBoundary_def, edgeBoundary_def, compl_compl]
-  exact Rel.card_interedges_comm _ _
+  exact G.card_interedges_comm _ _
 
 /-- Adding edges enlarges every edge boundary. -/
 theorem edgeBoundary_mono {H : SimpleGraph V} [DecidableRel H.Adj] (h : G ≤ H) (S : Finset V) :

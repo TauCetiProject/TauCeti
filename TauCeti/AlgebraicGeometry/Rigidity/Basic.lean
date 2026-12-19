@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-public import TauCeti.AlgebraicGeometry.Morphisms.Contraction
+public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Factorization
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Reduced
 
