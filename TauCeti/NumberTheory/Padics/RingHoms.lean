@@ -16,6 +16,7 @@ public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.Instances.ZMod
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
@@ -123,8 +124,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   (`PadicInt.unitsMap_unitsToZModPow`), trivial at level `0`
   (`PadicInt.unitsToZModPow_zero_apply`), and a sequence agreeing with `a` modulo `p ^ k` at step
   `k` converges to `a` (`PadicInt.tendsto_of_forall_unitsToZModPow_eq`).
-* `PadicInt.finite_residueField`, `PadicInt.card_residueField`: the residue field of `ℤ_[p]` is
-  finite of cardinality `p`.
+* `PadicInt.finite_residueField`, `PadicInt.card_residueField`, `PadicInt.charP_residueField`:
+  the residue field of `ℤ_[p]` is finite of cardinality `p` and has characteristic `p`.
 * `PadicInt.ringHom_eq_id`, `PadicInt.RingHom.unique`: the identity is the unique ring
   endomorphism of `ℤ_[p]`.
 * `PadicInt.ringHom_eq_of_isHausdorff`: any `p`-adically separated commutative ring admits at most
@@ -158,6 +159,10 @@ instance isLocalHom_toZMod : IsLocalHom (toZMod (p := p)) :=
 /-- The residue field of `ℤ_p` is finite, being `ℤ/pℤ`. -/
 instance finite_residueField : Finite (IsLocalRing.ResidueField ℤ_[p]) :=
   Finite.of_equiv _ residueField.symm.toEquiv
+
+/-- The residue field of `ℤ_p` has characteristic `p`, being `ℤ/pℤ`. -/
+instance charP_residueField : CharP (IsLocalRing.ResidueField ℤ_[p]) p :=
+  charP_of_injective_ringHom (f := residueField.symm.toRingHom) residueField.symm.injective p
 
 variable (p) in
 /-- The residue field of `ℤ_p` has `p` elements. -/

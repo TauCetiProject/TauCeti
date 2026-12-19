@@ -62,6 +62,8 @@ rank is additive.
   line orthogonal to the presentation of the remaining weights.
 * `TauCeti.presentedForm_tail_isRepresentedBy`: the tail of a diagonal presentation is
   represented by the full form.
+* `QuadraticMap.IsRepresentedBy.exists_formClass_eq_add`: a represented regular form splits off
+  as a summand of the class.
 * `TauCeti.formClass_prod`: the class of an orthogonal product is the sum of the classes.
 * `QuadraticForm.formClass_restrict_add_formClass_restrict_orthogonal`: a regular subspace
   splits the class of a regular space as its own class plus the class of its orthogonal
@@ -785,6 +787,16 @@ theorem formClass_prod (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) (R : Quadr
   obtain ⟨q, hq⟩ := exists_presentedForm_equivalent R hR
   rw [formClass_mk Q hQ p hp, formClass_mk R hR q hq, RegularFormClass.mk_add_mk,
     formClass_mk _ _ _ ((hp.prod hq).trans (equivalent_presentedForm_append_prod p q).symm)]
+
+/-- A represented regular form gives an additive summand of the representing form's class. -/
+theorem _root_.QuadraticMap.IsRepresentedBy.exists_formClass_eq_add
+    {Q : QuadraticForm K V} {R : QuadraticForm K W} (h : R.IsRepresentedBy Q)
+    (hR : R.Nondegenerate) (hQ : Q.Nondegenerate) :
+    ∃ d : RegularFormClass K, formClass Q hQ = formClass R hR + d := by
+  obtain ⟨P, hP, hsplit⟩ := h.exists_equivalent_prod hR hQ
+  refine ⟨formClass (Q.restrict P) hP, ?_⟩
+  rw [← formClass_prod, formClass_eq_iff]
+  exact hsplit
 
 /-- **Orthogonal splitting.** A regular subspace `U` of a regular space splits the class of the
 space as the class of `U` plus the class of its orthogonal complement. -/

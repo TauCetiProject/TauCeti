@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
+import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Topology.UniformSpace.Pi
 
@@ -29,7 +30,8 @@ norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a di
 coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
 `v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). A vector with a
 coordinate of positive norm has positive `Lᵖ` norm for every `p`
-(`PiLp.norm_pos_of_norm_apply_pos`), and for
+(`PiLp.norm_pos_of_norm_apply_pos`), so only the zero vector has norm zero
+(`PiLp.norm_eq_zero_iff`), and for
 `0 < q < ∞` and `p ≠ 0`, rescaling a nonnegative family `c` to
 `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
 (`PiLp.norm_toLp_mul_div_rpow`).
@@ -234,6 +236,14 @@ theorem norm_eq_zero_of_forall_norm_eq_zero [∀ i, SeminormedAddGroup (E i)] {x
   · simp [norm_eq_ciSup, h]
   · simp [norm_eq_sum hp, h, Real.zero_rpow hp.ne', Real.zero_rpow (inv_ne_zero hp.ne')]
 
+/-- A vector in `PiLp p E` has `Lᵖ` norm zero exactly when it is zero, for every exponent
+including `p < 1`. -/
+theorem norm_eq_zero_iff [∀ i, NormedAddCommGroup (E i)] {x : PiLp p E} : ‖x‖ = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ norm_eq_zero_of_forall_norm_eq_zero fun i ↦ by simp [h]⟩
+  ext i
+  by_contra hi
+  exact (norm_pos_of_norm_apply_pos (norm_pos_iff.mpr hi)).ne' h
+
 /-- For `0 < p < ∞`, the `p`-th power of the finite `PiLp` norm equals the sum of the `p`-th powers
 of the coordinate norms. -/
 theorem norm_rpow_eq_sum [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal) (x : PiLp p E) :
@@ -330,8 +340,8 @@ theorem sum_norm_le_card_mul_norm [Fact (1 ≤ p)] (x : PiLp p E) :
 /-- The sum of coordinate norms of a vector is at most `√(card ι)` times its `L²` norm. -/
 theorem sum_norm_le_sqrt_card_mul_norm (x : PiLp 2 E) :
     ∑ i, ‖x i‖ ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by
-  simpa [PiLp.norm_eq_of_L2] using
-    Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun _ : ι ↦ 1) (fun i ↦ ‖x i‖)
+  simpa only [PiLp.norm_eq_of_L2, Finset.card_univ, abs_of_nonneg (norm_nonneg _)] using
+    Finset.univ.sum_abs_le_sqrt_card_mul_sqrt_sum_sq (fun i ↦ ‖x i‖)
 
 /-- **Comparing norms through sums of coordinate norms.** If the coordinate norms of `f x` add up
 to at most `C` times those of `g x`, for every `x`, then for `p ≥ 1` the `Lᵖ` norm of `f x` is at

@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import Mathlib.NumberTheory.Real.GoldenRatio
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.NumberTheory.Real.GoldenRatio
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 
@@ -185,9 +186,9 @@ theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
 
 /-- **The largest eigenvalue of `P₄` is the golden ratio**: `2 cos (π / 5) = (1 + √5) / 2`. -/
 theorem largestEigenvalue_pathGraph_four : (pathGraph 4).largestEigenvalue = Real.goldenRatio := by
-  rw [largestEigenvalue_pathGraph, Real.goldenRatio]
-  norm_num [cos_pi_div_five]
-  ring
+  rw [largestEigenvalue_pathGraph]
+  norm_num only
+  exact TauCeti.two_mul_cos_pi_div_five_eq_goldenRatio
 
 /-- Every eigenvalue of `A(P_N)` strictly below `λ₁(P_N)` is at most
 `2 cos (2π / (N + 1))`. -/

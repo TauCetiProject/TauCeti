@@ -103,6 +103,8 @@ transport follows the section: the horizontal lift of a path through `s (γ t₀
   horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: over a preconnected
   base, every point is a right translate of a parallel transport of a given point.
+* `TauCeti.PrincipalBundle.IsConnectionForm.eqOn_of_isHorizontalSectionOn`: two horizontal local
+  sections agreeing at a point of a preconnected open set in both of their domains agree on it.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: parallel transport over
   a horizontal local section follows the section.
 
@@ -367,6 +369,20 @@ theorem existsUnique_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} (hn 
   exact ⟨p, ⟨hpd.mdifferentiable hn0, hph, hpp, hps⟩, fun p' ⟨hpd', hph', hpp', hps'⟩ ↦
     hA.eq_of_isHorizontalMap hpd' (hpd.mdifferentiable hn0) (fun t ↦ (hpp' t).trans (hpp t).symm)
       hph' hph (hps'.trans hps.symm)⟩
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+/-- **Uniqueness of horizontal local sections.** Two horizontal local sections of a connection form
+which agree at a point of a preconnected open set contained in both of their domains agree on that
+set. -/
+theorem eqOn_of_isHorizontalSectionOn (hA : IsConnectionForm A)
+    {s s' : B → ManifoldTotalSpace G P} {U U' V : Set B} (hs : IsHorizontalSectionOn A s U)
+    (hs' : IsHorizontalSectionOn A s' U') (hV : IsOpen V) (hVc : IsPreconnected V) (hVU : V ⊆ U)
+    (hVU' : V ⊆ U') {b : B} (hb : b ∈ V) (h : s b = s' b) : EqOn s s' V :=
+  hA.eqOn_of_mfderiv_mem_horizontalDistribution hV hVc
+    ((hs.contMDiffOn.mono hVU).mdifferentiableOn (by simp))
+    ((hs'.contMDiffOn.mono hVU').mdifferentiableOn (by simp))
+    (fun c hc ↦ by rw [hs.proj_apply c (hVU hc), hs'.proj_apply c (hVU' hc)])
+    (fun c hc ↦ hs.mfderiv_mem c (hVU hc)) (fun c hc ↦ hs'.mfderiv_mem c (hVU' hc)) hb h
 
 end IsConnectionForm
 

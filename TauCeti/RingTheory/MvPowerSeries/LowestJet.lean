@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.MvPowerSeries.Order
+public import TauCeti.RingTheory.PowerSeries.ScaledIntegral
 
 /-!
 # The lowest jet of a power series under a separate-variable substitution
@@ -25,18 +26,23 @@ order (`MvPowerSeries.coeff_mul_eq_coeff_mul_constantCoeff_of_le_order`).
 
 This is the arithmetic input of the extrapolation step in the transcendence method of Calegari,
 Dimitrov and Tang. There `F` is an auxiliary function with rational coefficients such that
-`F(χ(t_1), …, χ(t_d))` has integer coefficients. Its lowest jet then has integer coefficients
-(`MvPowerSeries.coeff_homogeneousComponent_mem_range_of_subst`). Take for `φ` the Taylor series
-at `0` of an analytic map with `φ(0) = 0`, and for `u` that of a multiplier `∏ h(z_j)^D` with
-`h(0) = 1`. Then some coefficient of total degree `β = ord F` of `u · F(φ(z_1), …, φ(z_d))` is
-`φ'(0)^β` times a nonzero integer (`MvPowerSeries.exists_coeff_mul_subst_eq_pow_mul_intCast`), so
-its absolute value is at least `|φ'(0)|^β`
-(`MvPowerSeries.exists_pow_norm_le_norm_coeff_mul_subst`). These statements are about formal
-power series; Cauchy's estimate bounds the same coefficient of the analytic function from
+`F(χ(t_1), …, χ(t_d))` has integer coefficients; this holds for every integer combination of
+separate-variable products of series whose composites with `χ` are integral
+(`MvPowerSeries.coeff_subst_sum_zsmul_prod_mem_range`). Its lowest jet then has integer
+coefficients (`MvPowerSeries.coeff_homogeneousComponent_mem_range_of_subst`). Take for `φ` the
+Taylor series at `0` of an analytic map with `φ(0) = 0`, and for `u` that of a multiplier
+`∏ h(z_j)^D` with `h(0) = 1`. Then some coefficient of total degree `β = ord F` of
+`u · F(φ(z_1), …, φ(z_d))` is `φ'(0)^β` times a nonzero integer
+(`MvPowerSeries.exists_coeff_mul_subst_eq_pow_mul_intCast`), so its absolute value is at least
+`|φ'(0)|^β` (`MvPowerSeries.exists_pow_norm_le_norm_coeff_mul_subst`). These statements are about
+formal power series; Cauchy's estimate bounds the same coefficient of the analytic function from
 above.
 
 ## Main results
 
+* `MvPowerSeries.coeff_subst_sum_zsmul_prod_mem_range`: integer combinations of separate-variable
+  products of series with `A`-integral composites have `A`-integral pullbacks along
+  `χ(X_1), χ(X_2), …`.
 * `MvPowerSeries.coeff_homogeneousComponent_mem_range_of_subst`: if `F(χ(X_1), …)` is integral for
   a tangent coordinate `χ`, so is the degree-`p` component of `F` for every `p ≤ ord F`.
 * `MvPowerSeries.exists_coeff_mul_subst_eq_pow_mul_intCast` and
@@ -109,5 +115,30 @@ theorem exists_pow_norm_le_norm_coeff_mul_subst {K : Type*} [NormedField K] [Nor
   refine ⟨d, hp, ?_⟩
   rw [hcoeff, norm_mul, norm_pow, norm_intCast_eq_abs_mul_norm_one, norm_one, mul_one]
   exact le_mul_of_one_le_right (by positivity) (by exact_mod_cast Int.one_le_abs hn)
+
+section IntegralPullback
+
+open scoped PowerSeries
+
+/-- An integer combination of separate-variable products of series `g j s` whose composites with
+`χ` are `A`-integral has an `A`-integral pullback `F(χ(X_1), χ(X_2), …)`. -/
+theorem coeff_subst_sum_zsmul_prod_mem_range {A J : Type*} [CommRing A] [Algebra A R]
+    [Fintype σ] [Fintype J] {χ : R⟦X⟧} (hχ : PowerSeries.constantCoeff χ = 0)
+    {g : J → σ → R⟦X⟧} (hg : ∀ j s, TauCeti.IntegralSeries A ((g j s).subst χ)) (a : J → ℤ)
+    (e : σ →₀ ℕ) :
+    coeff e ((∑ j, a j • ∏ s, (g j s).toMvPowerSeries s).subst
+      fun s ↦ χ.toMvPowerSeries s) ∈ (algebraMap A R).range := by
+  have hS : ((∑ j, a j • ∏ s, (g j s).toMvPowerSeries s).subst
+      fun s ↦ χ.toMvPowerSeries s) ∈ (map (algebraMap A R)).range := by
+    rw [← coe_substAlgHom (HasSubst.toMvPowerSeries hχ)]
+    simp only [map_sum, map_zsmul, map_prod, coe_substAlgHom
+      (HasSubst.toMvPowerSeries hχ), PowerSeries.subst_toMvPowerSeries_toMvPowerSeries hχ]
+    refine sum_mem fun j _ ↦ zsmul_mem (prod_mem fun s _ ↦ ?_) _
+    obtain ⟨h, hh⟩ := TauCeti.integralSeries_iff_mem_range_map.mp (hg j s)
+    exact ⟨h.toMvPowerSeries s, by rw [PowerSeries.map_toMvPowerSeries, hh]⟩
+  obtain ⟨G, hG⟩ := hS
+  exact ⟨coeff e G, by rw [← hG, coeff_map]⟩
+
+end IntegralPullback
 
 end MvPowerSeries

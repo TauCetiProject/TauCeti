@@ -23,6 +23,8 @@ This lets regularity of an operator-valued map be checked after a closed isometr
 of the codomain, for instance of alternating maps into multilinear maps. We also record
 submodule codomain restriction (`LinearIsometry.codRestrict`) and dense-range surjectivity for
 complete domains (`LinearIsometry.surjective_of_denseRange`, `LinearIsometry.equivOfDenseRange`).
+Precomposition with a linear isometry transfers two-sided norm bounds with the same distortion
+and positive lower scale (`LinearIsometry.exists_continuousLinearMap_of_exists`).
 
 Dually, precomposition with a linear isometric equivalence `e : E ≃ₗᵢ[𝕜] F` is a linear isometric
 equivalence `LinearIsometryEquiv.precomp G e : (F →L[𝕜] G) ≃ₗᵢ[𝕜] (E →L[𝕜] G)` for any seminormed
@@ -73,6 +75,21 @@ theorem linearIndependent_pair_iff {u v : E} :
   rw [hcomp, l.linearIndependent_iff]
 
 end LinearIndependent
+
+/-- An isometrically embedded space inherits linear containment with the same distortion
+and positive lower scale. -/
+theorem exists_continuousLinearMap_of_exists {𝕜 F G E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (J : F →ₗᵢ[𝕜] G) {D : ℝ}
+    (h : ∃ b : ℝ, 0 < b ∧ ∃ T : G →L[𝕜] E,
+      ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖) :
+    ∃ b : ℝ, 0 < b ∧ ∃ T : F →L[𝕜] E,
+      ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖ := by
+  obtain ⟨b, hb, T, hT⟩ := h
+  refine ⟨b, hb, T.comp J.toContinuousLinearMap, fun x ↦ ?_⟩
+  simpa only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    J.norm_map] using hT (J x)
 
 variable {𝕜 𝕜₂ 𝕜₃ D E F : Type*}
   [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂] [NontriviallyNormedField 𝕜₃]

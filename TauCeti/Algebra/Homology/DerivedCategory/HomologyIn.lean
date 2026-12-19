@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
+public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 import TauCeti.CategoryTheory.ObjectProperty.Homology
@@ -35,6 +38,11 @@ terms satisfy `P` lies in `homologyIn P` when `P` is closed under kernels and co
 functor induced by an exact functor sends `homologyIn P` into `homologyIn P'` as soon as the exact
 functor sends `P` into `P'`.
 
+The homology of the truncations `τ^{≤ n} K` and `τ^{≥ n} K` of the canonical t-structure of
+`D(C)` is that of `K` in the degrees they keep and zero in the others. So, as soon as `P` contains
+zero, `homologyIn P` is stable under these truncations, and when it is a triangulated subcategory
+the canonical t-structure of `D(C)` induces a t-structure on it.
+
 ## Main results
 
 * `DerivedCategory.homologyIn`: the objects of `D(C)` whose homology objects all satisfy `P`.
@@ -45,11 +53,17 @@ functor sends `P` into `P'`.
 * `DerivedCategory.homologyIn_Q_obj`: a complex whose terms satisfy `P` has homology in `P`, when
   `P` is closed under kernels and cokernels.
 * `DerivedCategory.homologyIn_mapDerivedCategory_obj`: exact functors preserve `homologyIn`.
+* `DerivedCategory.homologyIn_truncLE_obj`, `DerivedCategory.homologyIn_truncGE_obj`: the
+  truncations `τ^{≤ n} K` and `τ^{≥ n} K` have homology in `P` when `K` does.
+* `DerivedCategory.homologyIn` has an induced t-structure (an instance of
+  `CategoryTheory.ObjectProperty.HasInducedTStructure`) when it is a triangulated subcategory.
 
 ## References
 
 * The Stacks project, chapter Derived Categories: the triangulated subcategory `D_B(A)` of
   complexes with cohomology in a weak Serre subcategory `B` of an abelian category `A`.
+* [Stacks: Section 13.12](https://stacks.math.columbia.edu/tag/05RR), the truncations `τ_{≤ n}`
+  and `τ_{≥ n}` and their homology.
 -/
 
 public section
@@ -140,5 +154,49 @@ theorem homologyIn_mapDerivedCategory_obj {D : Type*} [Category* D] [Abelian D]
     [P'.IsClosedUnderIsomorphisms] (hF : ∀ A, P A → P' (F.obj A)) {K : DerivedCategory C}
     (hK : homologyIn P K) : homologyIn P' (F.mapDerivedCategory.obj K) := fun n ↦
   P'.prop_of_iso ((F.mapDerivedCategoryCompHomologyFunctorIso n).app K).symm (hF _ (hK n))
+
+section TStructure
+
+variable {P} [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
+
+/-- The truncation `τ^{≤ n} K` of an object of `D(C)` with homology in `P` has homology in `P`:
+the map `Hⁱ(τ^{≤ n} K) ⟶ Hⁱ(K)` is an isomorphism for `i ≤ n`, and `Hⁱ(τ^{≤ n} K)` vanishes for
+`i > n`. -/
+theorem homologyIn_truncLE_obj {K : DerivedCategory C} (hK : homologyIn P K) (n : ℤ) :
+    homologyIn P ((TStructure.t.truncLE n).obj K) := by
+  intro i
+  by_cases hi : i ≤ n
+  · have := isIso_homologyFunctor_map_truncLTι_app K (show i < n + 1 by lia)
+    exact P.prop_of_iso (asIso ((homologyFunctor C i).map
+      ((TStructure.t.truncLTι (n + 1)).app K))).symm (hK i)
+  · exact P.prop_of_isZero (isZero_of_isLE _ n i (by lia))
+
+/-- The truncation `τ^{≥ n} K` of an object of `D(C)` with homology in `P` has homology in `P`:
+the map `Hⁱ(K) ⟶ Hⁱ(τ^{≥ n} K)` is an isomorphism for `n ≤ i`, and `Hⁱ(τ^{≥ n} K)` vanishes for
+`i < n`. -/
+theorem homologyIn_truncGE_obj {K : DerivedCategory C} (hK : homologyIn P K) (n : ℤ) :
+    homologyIn P ((TStructure.t.truncGE n).obj K) := by
+  intro i
+  by_cases hi : n ≤ i
+  · have := isIso_homologyFunctor_map_truncGEπ_app K hi
+    exact P.prop_of_iso (asIso ((homologyFunctor C i).map
+      ((TStructure.t.truncGEπ n).app K))) (hK i)
+  · exact P.prop_of_isZero (isZero_of_isGE _ n i (by lia))
+
+omit [P.ContainsZero]
+
+variable (P) in
+/-- When the objects of `D(C)` with homology in `P` form a triangulated subcategory, for instance
+when `P` is a weak Serre subcategory, they are stable under the truncations of the canonical
+t-structure of `D(C)`, which therefore induces a t-structure on `homologyIn P`. -/
+instance hasInducedTStructure_homologyIn [(homologyIn P).IsTriangulated] :
+    (homologyIn P).HasInducedTStructure TStructure.t :=
+  -- `P` contains the homology objects of a zero object of `homologyIn P`
+  have : P.ContainsZero := by
+    obtain ⟨Z, hZ, hPZ⟩ := (homologyIn P).exists_prop_of_containsZero
+    exact ⟨_, (homologyFunctor C 0).map_isZero hZ, hPZ 0⟩
+  .mk' fun _ hK n ↦ ⟨homologyIn_truncLE_obj hK n, homologyIn_truncGE_obj hK n⟩
+
+end TStructure
 
 end DerivedCategory

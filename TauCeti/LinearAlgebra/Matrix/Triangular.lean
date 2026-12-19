@@ -78,6 +78,13 @@ business importing Lie-algebra theory.
 * `Matrix.IsLowerTriangular.submatrix_mul` — the rows of `L * U` indexed by a lower set only see
   the principal submatrix of lower-triangular `L` on that set; in particular a leading principal
   submatrix of a lower-triangular Gram matrix is the Gram matrix of the corresponding submatrix.
+* `Matrix.IsLowerTriangular.submatrix_mul_of_isUpperSet` — the columns of `U * L` indexed by an
+  upper set only see the principal submatrix of lower-triangular `L` on that set.
+* `Matrix.IsLowerTriangular.inv_submatrix_of_ordConnected` — on an order-connected set of
+  indices, the principal submatrix of the inverse of an invertible lower-triangular matrix is the
+  inverse of its principal submatrix.
+* `Matrix.IsLowerTriangular.submatrix_inv_mul_transpose_of_isUpperSet` — on an upper set of
+  indices, the principal submatrix of `(L Lᵀ)⁻¹` is `(L_{ee} L_{ee}ᵀ)⁻¹`.
 * `Matrix.mul_apply_eq_sum_Iic_of_isLowerTriangular_of_isUpperTriangular` — an entry of a product
   of lower- and upper-triangular matrices is a sum over the columns at most both indices.
 * `Matrix.IsLowerTriangular.mul_transpose_apply_eq_sum_Iic` — the Gram-matrix specialization.
@@ -612,6 +619,18 @@ theorem IsLowerTriangular.submatrix_mul {ι κ μ ν : Type*} [LinearOrder ι] [
   submatrix_mul_of_injective L U e e f he fun i _ hk ↦
     hlow (le_of_not_gt fun h ↦ hk (hL h)) ⟨i, rfl⟩
 
+/-- **Columns of a lower-triangular matrix in an upper set of indices see only the rows in it.**
+Restricting the columns of `U * L` to an upper set of indices, the range of an injective `e`,
+gives the corresponding columns of `U` times the principal submatrix of `L` on that set, whatever
+`U` is. This is the column counterpart of `Matrix.IsLowerTriangular.submatrix_mul`. -/
+theorem IsLowerTriangular.submatrix_mul_of_isUpperSet {ι κ μ ν : Type*} [LinearOrder ι]
+    [Fintype ι] [Fintype κ] {L : Matrix ι ι R} (hL : L.IsLowerTriangular) (U : Matrix ν ι R)
+    {e : κ → ι} (he : Function.Injective e) (hup : IsUpperSet (Set.range e)) (f : μ → ν) :
+    (U * L).submatrix f e = U.submatrix f e * L.submatrix e e :=
+  -- an index `j` with `L j (e k) ≠ 0` lies above `e k`, hence in the upper set
+  submatrix_mul_of_injective_right U L f e e he fun _ k hj ↦
+    hup (le_of_not_gt fun h ↦ hj (hL h)) ⟨k, rfl⟩
+
 /-- A lower-triangular matrix over a linearly ordered semiring with nonnegative diagonal whose
 product with its transpose is the identity is itself the identity. -/
 theorem IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one
@@ -781,6 +800,34 @@ The hypothesis is needed only at the entry asked about. -/
 theorem inv_apply_diag_of_isLowerTriangular [Invertible M] (hM : M.IsLowerTriangular) {i : n}
     (hdiag : M i i = 1) : M⁻¹ i i = 1 := by
   simpa [hdiag] using inv_apply_diag_mul_of_isLowerTriangular hM i
+
+/-- **Inverse of a principal block of a lower-triangular matrix on an interval.** On an
+order-connected set of indices, the range of an injective `e`, the principal submatrix of the
+inverse of an invertible lower-triangular matrix is the inverse of its principal submatrix. -/
+theorem IsLowerTriangular.inv_submatrix_of_ordConnected {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (hM : M.IsLowerTriangular) (hdet : IsUnit M.det) {e : κ → n} (he : Function.Injective e)
+    (hS : (Set.range e).OrdConnected) : (M.submatrix e e)⁻¹ = M⁻¹.submatrix e e := by
+  have : Invertible M := M.invertibleOfIsUnitDet hdet
+  have hinv : M⁻¹.IsLowerTriangular := blockTriangular_inv_of_blockTriangular hM
+  -- lower triangular over `n` is upper triangular over `nᵒᵈ`, where interval restriction
+  -- preserves products
+  refine inv_eq_right_inv
+    ((IsUpperTriangular.submatrix_mul (ι := nᵒᵈ) hM hinv ⟨e, he⟩ hS.dual).symm.trans ?_)
+  exact (congrArg (·.submatrix e e) (mul_nonsing_inv M hdet)).trans (submatrix_one e he)
+
+/-- **Trailing blocks of the inverse of `L Lᵀ`.** For an invertible lower-triangular `L` and an
+upper set of indices, the range of an injective `e`, the principal submatrix of `(L Lᵀ)⁻¹` on that
+set is `(L_{ee} L_{ee}ᵀ)⁻¹`. Read for a Gaussian vector with precision `L Lᵀ`: its trailing
+coordinates have precision `L_{ee} L_{ee}ᵀ`. -/
+theorem IsLowerTriangular.submatrix_inv_mul_transpose_of_isUpperSet {κ : Type*} [Fintype κ]
+    [DecidableEq κ] (hM : M.IsLowerTriangular) (hdet : IsUnit M.det) {e : κ → n}
+    (he : Function.Injective e) (hup : IsUpperSet (Set.range e)) :
+    (M * Mᵀ)⁻¹.submatrix e e = (M.submatrix e e * (M.submatrix e e)ᵀ)⁻¹ := by
+  have : Invertible M := M.invertibleOfIsUnitDet hdet
+  have hinv : M⁻¹.IsLowerTriangular := blockTriangular_inv_of_blockTriangular hM
+  rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← transpose_nonsing_inv, ← transpose_nonsing_inv,
+    hinv.submatrix_mul_of_isUpperSet _ he hup e, ← transpose_submatrix,
+    hM.inv_submatrix_of_ordConnected hdet he hup.ordConnected]
 
 /-- A product of upper-unitriangular matrices is upper unitriangular. -/
 theorem IsUpperUnitriangular.mul {T p : Type*} [NonAssocSemiring T] [Fintype p]

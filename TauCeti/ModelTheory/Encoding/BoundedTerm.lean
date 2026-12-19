@@ -42,8 +42,10 @@ recursive on these letters.
   number of slots (as in `BoundedFormula.castLE`), relabelling free variables into free variables
   and new slots (as in `BoundedFormula.relabel`) and substituting terms for free variables (as in
   `BoundedFormula.subst`) are primitive recursive.
-* `FirstOrder.Language.Term.computable₂_relabel_relabelAux_sigma`: relabelling free variables
-  into free variables and new slots along a computable map is computable.
+* `FirstOrder.Language.Term.computable₂_relabel_relabelAux_sigma`,
+  `FirstOrder.Language.Term.computable₂_subst_sigma`: relabelling free variables into free
+  variables and new slots along a computable map, and substituting computably given terms for free
+  variables, are computable.
 
 ## Implementation notes
 
@@ -294,6 +296,25 @@ theorem primrec₂_subst_sigma {γ β : Type*} [Primcodable γ] [Primcodable β]
       (primrec_var.comp (Primrec.sumInr.comp .snd)).to₂
   refine primrec_sigma_iff.2 <| (Primrec.pair (primrec_sigma_fst.comp .snd)
     ((primrec₂_subst hσ).comp .fst (primrec_relabel_sigma_val.comp .snd))).of_eq fun p => ?_
+  rw [relabel_sumMap_subst]
+
+/-- Substituting terms for the free variables of a term with bound-variable slots, as
+`BoundedFormula.subst` does on the terms of a formula, is computable, uniformly in a parameter on
+which the substituted terms depend computably. -/
+theorem computable₂_subst_sigma {γ β : Type*} [Primcodable γ] [Primcodable β]
+    {f : γ → α → L.Term β} (hf : Computable₂ f) :
+    Computable₂ fun c (t : Σ k, L.Term (α ⊕ Fin k)) =>
+      (⟨t.1, t.2.subst (Sum.elim (Term.relabel Sum.inl ∘ f c) (var ∘ Sum.inr))⟩ :
+        Σ k, L.Term (β ⊕ Fin k)) := by
+  have hσ : Computable₂ fun (c : γ) (x : α ⊕ ℕ) =>
+      Sum.elim (Term.relabel Sum.inl ∘ f c) (var ∘ Sum.inr) x :=
+    Computable.sumCasesOn .snd
+      ((primrec_relabel (β := β ⊕ ℕ) .sumInl).to_comp.comp
+        (hf.comp (Computable.fst.comp .fst) .snd)).to₂
+      (primrec_var.to_comp.comp (Computable.sumInr.comp .snd)).to₂
+  refine computable_sigma_iff.2 <| (Computable.pair (primrec_sigma_fst.to_comp.comp .snd)
+    ((computable₂_subst hσ).comp .fst (primrec_relabel_sigma_val.to_comp.comp .snd))).of_eq
+    fun p => ?_
   rw [relabel_sumMap_subst]
 
 end Primcodable

@@ -11,6 +11,7 @@ public import TauCeti.Probability.GaltonWatson.Process
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 
 /-!
 # The law of the total progeny of a Galton–Watson process
@@ -129,8 +130,6 @@ theorem apply_zero_le_totalProgeny (x : ℕ → ℕ) : (x 0 : ℕ∞) ≤ totalP
 /-- The total progeny is a measurable function of the generation sizes. -/
 @[fun_prop]
 theorem measurable_totalProgeny : Measurable totalProgeny := by
-  -- the discrete σ-algebra of `ℕ∞` is its Borel σ-algebra
-  have : BorelSpace ℕ∞ := ⟨borel_eq_top_of_countable.symm⟩
   refine measurable_of_Iic fun c => ?_
   simp_rw [Set.preimage, Set.mem_Iic, totalProgeny_le_iff, Set.ofPred_forall]
   refine MeasurableSet.iInter fun N => ?_

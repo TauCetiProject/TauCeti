@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
@@ -37,7 +38,9 @@ The main points are:
   (`TauCeti.length_le_ncard_unipotentRoots`).
 * The longest element `w₀,J` of `W_J` inverts exactly the positive roots of `M_J`
   (`TauCeti.inversions_eq_posRoots_inter_leviRoots`), so `ℓ(w₀,J) + dim G / P_J = |Φ⁺|`
-  (`TauCeti.length_add_ncard_unipotentRoots`).
+  (`TauCeti.length_add_ncard_unipotentRoots`). Hence the Kostant involution `w ↦ w₀,J w w₀` of the
+  minimal representatives of the cosets `W_J w` sends `ℓ(w)` to `dim G / P_J - ℓ(w)`
+  (`TauCeti.length_mul_mul_longestElement_add_length`).
 
 ## Main definitions
 
@@ -272,6 +275,21 @@ theorem length_add_ncard_unipotentRoots :
   rw [length_weylCoxeterSystem_eq, inversions_eq_posRoots_inter_leviRoots hw₀ hmax,
     unipotentRoots]
   exact Set.ncard_inter_add_ncard_sdiff_eq_ncard _ _
+
+include hw₀ hmax in
+/-- **The Kostant involution complements lengths in `dim G / P_J`**: for a minimal representative
+`w` of its coset `W_J w`, `ℓ(w₀,J w w₀) + ℓ(w) = |Φ_u|`, where `w₀` is the longest element of
+`W`. -/
+theorem length_mul_mul_longestElement_add_length {w : P.weylGroup}
+    (hw : (weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹) :
+    (weylCoxeterSystem P b).length (w₀ * w * longestElement P b) +
+      (weylCoxeterSystem P b).length w = (unipotentRoots P b J).ncard := by
+  have h₁ :=
+    CoxeterSystem.IsLongest.length_mul_mul_add_length_add_length_of_isMinimalCosetRep_inv
+      (isLongest_longestElement P b) hw₀ hw
+  have h₂ := length_add_ncard_unipotentRoots hw₀ hmax
+  rw [length_weylCoxeterSystem_longestElement] at h₁
+  omega
 
 end Weyl
 

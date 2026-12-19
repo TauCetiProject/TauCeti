@@ -94,4 +94,24 @@ theorem exists_isTransformPath_iff_tendsto_sum_Ioc [CompleteSpace Y]
   filter_upwards [hc, hq] with ω hcω hω
   exact ⟨c ω, hcω, hω⟩
 
+/-- **Existence of transformed paths.** In a Banach target, a process with almost everywhere
+strongly measurable levels and coefficient evaluations has a transformed path as soon as, almost
+everywhere, it has a limit at `-∞` and its transformed differences have convergent two-ended
+interval sums. -/
+theorem exists_isTransformPath_of_tendsto_sum_Ioc [CompleteSpace Y]
+    (hf : ∀ j, AEStronglyMeasurable (f j) μ)
+    (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
+    (hv : ∀ j x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ)
+    (hc : ∀ᵐ ω ∂μ, ∃ l, Tendsto (f · ω) atBot (𝓝 l))
+    (hs : ∀ᵐ ω ∂μ, ∃ y, Tendsto (fun p : ℤ × ℤ ↦ ∑ k ∈ Ioc p.1 p.2, v k ω (f k ω - f (k - 1) ω))
+      (atBot ×ˢ atTop) (𝓝 y)) :
+    ∃ (g : ℤ → Ω → Y) (t : Ω → Y), IsTransformPath μ z v f g t := by
+  obtain ⟨g, hg⟩ := (exists_isTransformPath_iff_tendsto_sum_Ioc
+    (c := fun ω ↦ limUnder atBot (f · ω))
+    (t := fun ω ↦ z ω (limUnder atBot (f · ω)) + limUnder (atBot ×ˢ atTop)
+      fun p : ℤ × ℤ ↦ ∑ k ∈ Ioc p.1 p.2, v k ω (f k ω - f (k - 1) ω))
+    hf hz hv (hc.mono fun _ ↦ tendsto_nhds_limUnder)).2
+    (hs.mono fun _ hω ↦ (tendsto_nhds_limUnder hω).const_add _)
+  exact ⟨g, _, hg⟩
+
 end TauCeti

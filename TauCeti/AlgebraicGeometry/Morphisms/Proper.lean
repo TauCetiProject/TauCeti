@@ -7,6 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import Mathlib.Topology.KrullDimension
+import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
+import Mathlib.RingTheory.KrullDimension.Field
+import TauCeti.RingTheory.KrullDimension.Integral
 
 /-!
 # Proper morphisms, integrality over affine opens, and affine schemes
@@ -26,7 +30,10 @@ functions are integral over the field (`AlgebraicGeometry.isIntegral_appTop_of_u
 and two distinct points would be separated by a clopen set pulled back from the discrete spectrum
 of a finite-dimensional subalgebra. So a connected scheme of positive dimension that is proper over
 a field, such as a proper curve, is not affine, and none of its affine opens is the whole scheme
-(`AlgebraicGeometry.IsAffineOpen.ne_top_of_universallyClosed`).
+(`AlgebraicGeometry.IsAffineOpen.ne_top_of_universallyClosed`). More generally, in a scheme
+universally closed over a field, every closed subset contained in an affine open has Krull dimension
+at most zero (`AlgebraicGeometry.IsAffineOpen.topologicalKrullDim_le_zero_of_subset`): the global
+functions of the closed subscheme it supports are again integral over the field.
 
 A preimmersion `f : X ⟶ Y` into a separated scheme over `S` is a closed immersion when the
 composite `X ⟶ S` is universally closed
@@ -136,6 +143,45 @@ theorem IsAffineOpen.ne_top_of_universallyClosed {K : Type u} [Field K] {X : Sch
   have : IsAffine X := IsAffine.of_isIso X.topIso.inv
   exact not_subsingleton X f.subsingleton_of_isAffine_of_universallyClosed
 
+/-- In a scheme universally closed over a field, a closed subset contained in an affine open has
+Krull dimension at most zero. For instance, a closed subset of a projective space over a field that
+misses a hypersurface has dimension at most zero, so it is finite, projective space being
+Noetherian. -/
+theorem IsAffineOpen.topologicalKrullDim_le_zero_of_subset {K : Type u} [Field K]
+    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) (f : X ⟶ Spec (.of K))
+    [UniversallyClosed f] {Z : Set X} (hZ : IsClosed Z) (hZU : Z ⊆ U) :
+    topologicalKrullDim Z ≤ 0 := by
+  -- The closed subscheme `Y` with support `Z` maps into the affine open `U` by an affine morphism,
+  -- so it is affine; it is universally closed over `K`, so `Γ(Y, ⊤)` is integral over `K` and has
+  -- Krull dimension zero.
+  let I := Scheme.IdealSheafData.vanishingIdeal ⟨Z, hZ⟩
+  let Y := I.subscheme
+  let ι : Y ⟶ X := I.subschemeι
+  have hrange : Set.range ι = Z := by
+    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal,
+      TopologicalSpace.Closeds.coe_mk]
+  have htop : ι ⁻¹ᵁ U = ⊤ := by
+    ext y
+    simpa using hZU (hrange ▸ ⟨y, rfl⟩ : ι y ∈ Z)
+  -- `IsAffineOpen ⊤` is by definition `IsAffine ↑⊤`.
+  have : IsAffine (⊤ : Y.Opens) := (htop ▸ hU.preimage ι : IsAffineOpen (⊤ : Y.Opens))
+  have : IsAffine Y := IsAffine.of_isIso Y.topIso.inv
+  let F := (Scheme.ΓSpecIso _).inv ≫ (ι ≫ f).appTop
+  have : F.hom.IsIntegral := by
+    apply RingHom.isIntegral_respectsIso.2
+      (e := (Scheme.ΓSpecIso _).symm.commRingCatIsoToRingEquiv)
+    exact isIntegral_appTop_of_universallyClosed (ι ≫ f)
+  algebraize [F.hom]
+  calc topologicalKrullDim Z = topologicalKrullDim Y :=
+        ((ι.isClosedEmbedding.isEmbedding.toHomeomorph).trans
+          (Homeomorph.setCongr hrange)).isHomeomorph.topologicalKrullDim_eq.symm
+    _ = ringKrullDim Γ(Y, ⊤) :=
+        -- The underlying space of `Spec R` is `PrimeSpectrum R` by definition.
+        (Y.isoSpec.hom.homeomorph.isHomeomorph.topologicalKrullDim_eq).trans
+          (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim _)
+    _ ≤ ringKrullDim K := TauCeti.ringKrullDim_le_of_isIntegral
+    _ = 0 := ringKrullDim_eq_zero_of_field K
+
 /-- For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral. This is Mathlib's `isIntegral_appTop_of_universallyClosed`
 for the restriction of `f` over `U`. -/
@@ -169,5 +215,12 @@ theorem Scheme.Hom.isProper_of_isOver {X Y : Scheme} (S : Scheme) [X.Over S] [Y.
     (f : X ⟶ Y) [f.IsOver S] [IsProper (X ↘ S)] [IsSeparated (Y ↘ S)] : IsProper f := by
   have : IsProper (f ≫ Y ↘ S) := by rw [comp_over]; infer_instance
   exact .of_comp f (Y ↘ S)
+
+/-- A morphism from a proper object to a separated object of the slice over `S` is proper
+as a morphism of schemes. -/
+theorem _root_.CategoryTheory.Over.Hom.isProper_left {S : Scheme.{u}} {X Y : Over S}
+    [IsProper X.hom] [IsSeparated Y.hom] (f : X ⟶ Y) : IsProper f.left := by
+  have : IsProper (f.left ≫ Y.hom) := by rw [Over.w]; infer_instance
+  exact .of_comp _ Y.hom
 
 end AlgebraicGeometry

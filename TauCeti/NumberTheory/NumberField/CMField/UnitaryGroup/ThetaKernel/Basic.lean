@@ -23,8 +23,8 @@ Joint continuity of the action bounds the operators `ω p` uniformly on compact 
 completeness of `X` (`ContRepresentation.exists_norm_le_of_isCompact_of_continuous_apply_prod`).
 Reduction theory writes a rational translate `γ h` as a point of a compact set times at most
 `log₂ ht_T(h)` archimedean points from a fixed compact set, which bounds `‖ω (g₀, γ h)‖` by
-`(2 ht_T(h)) ^ a` for all large `a`. With the invariance of `θ`, the kernel `θ (ω (g, h) φ)` then
-grows at most like `‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
+`(2 ht_T(h)) ^ a` for all large `a`; this uses only the joint continuity of `ω`. With the
+invariance of `θ`, the kernel `θ (ω (g, h) φ)` then grows at most like `‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
 
 ## Main definitions
 
@@ -34,9 +34,10 @@ grows at most like `‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.ThetaKernel.eventually_exists_norm_omega_le_two_pow_mul_height_pow`:
-  for fixed `g₀` and all large `a`, every `h` has `γ ∈ Γ_T` with
-  `‖ω (g₀, γ h)‖ ≤ 2 ^ a ht_T(h) ^ a`.
+* `TauCeti.FramedHermitianSpace.eventually_exists_norm_le_two_pow_mul_height_pow`:
+  for a jointly continuous representation `ρ` of `G(s) × G(t)`, fixed `g₀` and all large `a`,
+  every `h` has `γ ∈ Γ_T` with `‖ρ (g₀, γ h)‖ ≤ 2 ^ a ht_T(h) ^ a`; for instance for the Weil
+  representation `ω_{a,b}` of a pair (`TauCeti.WeilData.pairWeilRep`), with no theta functional.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_norm_theta_omega_le`: moderate growth,
   `|θ (ω (g, h) φ)| ≤ C ‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.hasModerateGrowth_theta_omega`: for fixed `h` and `φ`,
@@ -47,7 +48,9 @@ grows at most like `‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
 Ported from `New.ThetaKernel` in `src/Lib/Adelic/AutomorphicForms/Basic.lean` and from
 `New.ThetaKernel.eventually_exists_norm_omega_le_mul_height_pow`, `New.ThetaKernel.swap`,
 `New.ThetaKernel.moderate_growth` and `New.ThetaKernel.isModerate` in
-`src/Lib/Weil/DualPair/ThetaLiftConvergence.lean`, of leanprover-community/riemann-hypothesis at
+`src/Lib/Weil/DualPair/ThetaLiftConvergence.lean`, and, for the bound for representations without
+a theta functional, from `New.exists_mem_norm_pairWeil_le_mul_height_pow` in
+`src/Lib/Weil/DualPair/ThetaIntegrals.lean`, of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
 from https://github.com/lsernau/grh-lean).
 -/
@@ -62,6 +65,46 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι κ : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   [Fintype κ] [DecidableEq κ] {s : ι → ℤˣ} {t : κ → ℤˣ}
+
+/-- **Bounds along reduction.** Let `ρ` be a representation of `G(s) × G(t)` on `X` with jointly
+continuous action, and fix `g₀ ∈ G(s)`. For all large `a`, every `h ∈ G(t)` has a rational point
+`γ ∈ Γ_T` with `‖ρ (g₀, γ h)‖ ≤ 2 ^ a ht_T(h) ^ a`. -/
+theorem eventually_exists_norm_le_two_pow_mul_height_pow
+    (T : FramedHermitianSpace E t) {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+    (ρ : ContinuousRep (adelicUnitaryGroup E s × adelicUnitaryGroup E t) ℂ X)
+    (g₀ : adelicUnitaryGroup E s) :
+    ∀ᶠ a : ℕ in atTop, ∀ h : adelicUnitaryGroup E t, ∃ γ ∈ T.rationalPoints,
+      ‖ρ.toContRepresentation (g₀, γ * h)‖ ≤ 2 ^ a * T.height h ^ a := by
+  -- Write `γ h = z k₁ ⋯ k_m` with `z` in a compact set `Ω` and archimedean `kᵢ` of norm at most
+  -- `2`, where `2 ^ m ≤ ht_T(h)`. Each of the `m + 1` factors acts with norm at most `2 ^ a`.
+  obtain ⟨Ω, hΩ, hred⟩ := T.exists_isCompact_forall_exists_rationalPoints_mul_mul_inv_mem
+  obtain ⟨C, hC⟩ := ρ.toContRepresentation.exists_norm_le_of_isCompact_of_continuous_apply_prod
+    (by simpa using ρ.continuous_action) <| ((isCompact_singleton (x := g₀)).insert 1).prod
+      (hΩ.union (isCompact_setOf_finitePart_eq_one_and_norm_archMatrixAt_le E t 2))
+  filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt one_lt_two).eventually_ge_atTop C]
+    with a ha h
+  obtain ⟨γ, hγ, l, hl, hlen, hmem⟩ := hred h
+  set π := ρ.toContRepresentation
+  -- `π (1, ∏ l)` is the product of the factors `π (1, k)`, each of norm at most `2 ^ a`.
+  let f := π.toMonoidHom.comp (MonoidHom.inr (adelicUnitaryGroup E s) (adelicUnitaryGroup E t))
+  have hprod : ‖π (1, l.prod)‖ ≤ (2 ^ a) ^ l.length := by
+    rcases eq_or_ne l [] with rfl | hne
+    · rw [List.prod_nil, Prod.mk_one_one, map_one]
+      exact ContinuousLinearMap.norm_id_le
+    refine (map_list_prod f l ▸ List.norm_prod_le' (by simpa using hne)).trans ?_
+    rw [List.map_map]
+    refine (List.prod_map_le_prod_map₀ _ (fun _ ↦ (2 : ℝ) ^ a) (fun _ _ ↦ norm_nonneg _)
+      fun k hk ↦ (hC _ ⟨by simp, Or.inr (hl k hk)⟩).trans ha).trans_eq ?_
+    simp [List.map_const', List.prod_replicate]
+  refine ⟨γ, hγ, ?_⟩
+  have hz : ‖π (g₀, γ * h * l.prod⁻¹)‖ ≤ 2 ^ a :=
+    (hC _ ⟨by simp, Or.inl hmem⟩).trans ha
+  calc ‖π (g₀, γ * h)‖ = ‖π (g₀, γ * h * l.prod⁻¹) * π (1, l.prod)‖ := by
+        rw [← map_mul, Prod.mk_mul_mk, mul_one, inv_mul_cancel_right]
+    _ ≤ 2 ^ a * (2 ^ a) ^ l.length :=
+        (norm_mul_le _ _).trans (mul_le_mul hz hprod (norm_nonneg _) (by positivity))
+    _ = 2 ^ a * (2 ^ l.length) ^ a := by ring
+    _ ≤ 2 ^ a * T.height h ^ a := by gcongr
 
 /-- A **theta kernel** `(g, h, φ) ↦ θ (ω (g, h) φ)` for hermitian spaces `S` and `T` on a complex
 normed space `X`: a representation `ω` of `G(s) × G(t)` on `X` with jointly continuous action and
@@ -116,42 +159,6 @@ theorem swap_swap : Θ.swap.swap = Θ := by
     simp
   · simp
 
-/-- **Bounds along reduction.** Fix `g₀ ∈ G(s)`. For all large `a`, every `h ∈ G(t)` has a
-rational point `γ ∈ Γ_T` with `‖ω (g₀, γ h)‖ ≤ 2 ^ a ht_T(h) ^ a`. -/
-theorem eventually_exists_norm_omega_le_two_pow_mul_height_pow (g₀ : adelicUnitaryGroup E s) :
-    ∀ᶠ a : ℕ in atTop, ∀ h : adelicUnitaryGroup E t, ∃ γ ∈ T.rationalPoints,
-      ‖Θ.ω.toContRepresentation (g₀, γ * h)‖ ≤ 2 ^ a * T.height h ^ a := by
-  -- Write `γ h = z k₁ ⋯ k_m` with `z` in a compact set `Ω` and archimedean `kᵢ` of norm at most
-  -- `2`, where `2 ^ m ≤ ht_T(h)`. Each of the `m + 1` factors acts with norm at most `2 ^ a`.
-  obtain ⟨Ω, hΩ, hred⟩ := T.exists_isCompact_forall_exists_rationalPoints_mul_mul_inv_mem
-  obtain ⟨C, hC⟩ := Θ.ω.toContRepresentation.exists_norm_le_of_isCompact_of_continuous_apply_prod
-    (by simpa using Θ.ω.continuous_action) <| ((isCompact_singleton (x := g₀)).insert 1).prod
-      (hΩ.union (isCompact_setOf_finitePart_eq_one_and_norm_archMatrixAt_le E t 2))
-  filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt one_lt_two).eventually_ge_atTop C]
-    with a ha h
-  obtain ⟨γ, hγ, l, hl, hlen, hmem⟩ := hred h
-  set ρ := Θ.ω.toContRepresentation
-  -- `ω (1, ∏ l)` is the product of the factors `ω (1, k)`, each of norm at most `2 ^ a`.
-  let f := ρ.toMonoidHom.comp (MonoidHom.inr (adelicUnitaryGroup E s) (adelicUnitaryGroup E t))
-  have hprod : ‖ρ (1, l.prod)‖ ≤ (2 ^ a) ^ l.length := by
-    rcases eq_or_ne l [] with rfl | hne
-    · rw [List.prod_nil, Prod.mk_one_one, map_one]
-      exact ContinuousLinearMap.norm_id_le
-    refine (map_list_prod f l ▸ List.norm_prod_le' (by simpa using hne)).trans ?_
-    rw [List.map_map]
-    refine (List.prod_map_le_prod_map₀ _ (fun _ ↦ (2 : ℝ) ^ a) (fun _ _ ↦ norm_nonneg _)
-      fun k hk ↦ (hC _ ⟨by simp, Or.inr (hl k hk)⟩).trans ha).trans_eq ?_
-    simp [List.map_const', List.prod_replicate]
-  refine ⟨γ, hγ, ?_⟩
-  have hz : ‖ρ (g₀, γ * h * l.prod⁻¹)‖ ≤ 2 ^ a :=
-    (hC _ ⟨by simp, Or.inl hmem⟩).trans ha
-  calc ‖ρ (g₀, γ * h)‖ = ‖ρ (g₀, γ * h * l.prod⁻¹) * ρ (1, l.prod)‖ := by
-        rw [← map_mul, Prod.mk_mul_mk, mul_one, inv_mul_cancel_right]
-    _ ≤ 2 ^ a * (2 ^ a) ^ l.length :=
-        (norm_mul_le _ _).trans (mul_le_mul hz hprod (norm_nonneg _) (by positivity))
-    _ = 2 ^ a * (2 ^ l.length) ^ a := by ring
-    _ ≤ 2 ^ a * T.height h ^ a := by gcongr
-
 /-- **Moderate growth of theta kernels.** There are `C` and `A` with
 `|θ (ω (g, h) φ)| ≤ C ‖φ‖ (ht_S(g) ht_T(h)) ^ A` for all `g`, `h` and `φ`. -/
 theorem exists_norm_theta_omega_le :
@@ -160,8 +167,8 @@ theorem exists_norm_theta_omega_le :
   -- Reduce both variables with one exponent `A`: the kernel is unchanged under a rational pair
   -- `(γ, δ)`, and `ω (γ g, δ h) = ω (γ g, 1) ω (1, δ h)`.
   obtain ⟨A, hleft, hright⟩ :=
-    ((Θ.swap.eventually_exists_norm_omega_le_two_pow_mul_height_pow 1).and
-      (Θ.eventually_exists_norm_omega_le_two_pow_mul_height_pow 1)).exists
+    ((S.eventually_exists_norm_le_two_pow_mul_height_pow Θ.swap.ω 1).and
+      (T.eventually_exists_norm_le_two_pow_mul_height_pow Θ.ω 1)).exists
   refine ⟨‖Θ.θ‖ * 2 ^ A * 2 ^ A, A, fun g h φ ↦ ?_⟩
   obtain ⟨γ, hγ, hγ_le⟩ := hleft g
   obtain ⟨δ, hδ, hδ_le⟩ := hright h

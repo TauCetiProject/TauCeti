@@ -150,16 +150,6 @@ end Free
 
 /-! ### The Weyl orbit of a dominant integral weight -/
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] in
-/-- The reflection identity used in the inversion descent for a dominant integral weight. -/
-private theorem sub_mul_ofIdx_smul (v : P.weylGroup) (i : ι) :
-    x - (v * _root_.RootPairing.weylGroup.ofIdx P i) • x =
-      (x - v • x) + P.coroot' i x • P.root (P.weylGroupToPerm v i) := by
-  simp only [mul_smul, _root_.RootPairing.weylGroup.ofIdx_smul,
-    _root_.RootPairing.Equiv.reflection_smul, _root_.RootPairing.reflection_apply, smul_sub,
-    smul_comm, P.weylGroup_apply_root]
-  abel
-
 /-- **The Weyl orbit of a dominant integral weight lies below it in the positive root cone.**
 
 The induction is along ascents (`RootPairing.weylGroup_induction_on_mul_ofIdx`): if the simple
@@ -173,7 +163,7 @@ theorem sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral
   | mul_ofIdx v i hi hvpos ih =>
     obtain ⟨m, hm⟩ := hx i hi
     -- the reflection formula, with the coefficient read as a natural multiple
-    rw [sub_mul_ofIdx_smul, hm, Nat.cast_smul_eq_nsmul]
+    rw [_root_.RootPairing.sub_mul_ofIdx_smul, hm, Nat.cast_smul_eq_nsmul]
     exact add_mem ih
       (nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b _).mpr hvpos)) m)
 

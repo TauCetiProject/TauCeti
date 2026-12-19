@@ -49,6 +49,8 @@ proves three characterizations of Lorentzian forms on a finite-dimensional space
 * `LinearMap.BilinForm.isLorentzian_iff_exists_apply_self_neg`: the timelike-vector criterion.
 * `LinearMap.BilinForm.isLorentzian_iff_det_toMatrix_neg`: the determinant criterion, and
   `LinearMap.BilinForm.isLorentzian_iff_det_toMatrix_neg_of_finrank_eq_one` in dimension one.
+* `LinearMap.BilinForm.isLorentzian_neg_mul`: the form `-st` on `ℝ`, the metric of the time line,
+  is Lorentzian.
 
 ## References
 
@@ -267,5 +269,11 @@ theorem isLorentzian_iff_det_toMatrix_neg_of_finrank_eq_one {ι : Type*} [Fintyp
   intro _ W hW
   have := W.finrank_le
   omega
+
+/-- **The time line is Lorentzian.** The form `-st` on `ℝ`, the metric `-dt²` of the time line, is
+Lorentzian: `1` is timelike and its orthogonal complement is zero. -/
+theorem isLorentzian_neg_mul : IsLorentzian (-LinearMap.mul ℝ ℝ : LinearMap.BilinForm ℝ ℝ) :=
+  isLorentzian_iff_exists_apply_self_neg.mpr
+    ⟨⟨fun s t ↦ by simp [mul_comm]⟩, 1, by simp, fun w hw hw0 ↦ absurd (by simpa using hw) hw0⟩
 
 end LinearMap.BilinForm

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Frame
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 
 /-!
@@ -355,7 +355,7 @@ theorem inv_mem_matsOfSize_of_mem_unipotentBelow (hT : T.IsHermitian) (hT' : IsU
     rw [star_splitFrameVec_dotProduct_splitGram_mulVec (by omega)]
     simp [e, splitFrameVec_of_lt (show b' < ϱ by omega)]
   have h_diff := ((S.lengthsDifferLe_splitFrameVec_one_inv_of_mem_unipotentBelow
-    hs).zero_of_hasShortDual (isHermitian_splitGram hT) (Subgroup.one_mem _)
+    hs).zero_of_hasShortDual (isHermitian_hyperbolicGram hT) (Subgroup.one_mem _)
     (Subgroup.mul_mem _ (Subgroup.one_mem _) hx) hρ (by simp) he h).smul_sub_one_mem_matsOfSize
     (isUnit_splitGram ϱ hT') hx hρ
   rw [inv_one, Units.val_one, one_smul, zero_add] at h_diff

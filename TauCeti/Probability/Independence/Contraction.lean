@@ -64,7 +64,8 @@ theorem iIndepFun.eLpNorm_sum_smul_le_pi_div_two_mul_of_isNegInvariant_of_ne
     (s := Finset.univ) hp Z
     (fun ε ↦ by
       simpa only [Finset.sum_fn, Pi.smul_apply] using
-        (hind.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne hZ j hsymm ε p).le)
+        (hind.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne hZ j ε
+          (fun i hi ↦ hsymm i (by rintro rfl; exact hi rfl)) p).le)
     hnormalized
   have hfactor : (fun ω ↦ ∑ i, c i • Z i ω) =
       (M : ℂ) • (∑ i, ((M : ℂ)⁻¹ * c i) • Z i) := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 public import Mathlib.Algebra.Homology.HomotopyCategory
+import TauCeti.Algebra.Homology.Homotopy
 
 /-!
 # Homotopy invariance of the linear Hom complex
@@ -16,7 +17,10 @@ maps induce homotopic maps of `R`-linear Hom complexes `CochainComplex.linearHom
 If `h` is a homotopy from `ψ` to `ψ'`, viewed as a degree `-1` cochain with `δ h = ψ - ψ'`, then
 `z ↦ z ∘ h` is a homotopy from postcomposition by `ψ` to postcomposition by `ψ'`. Dually, if `h`
 is a homotopy from `φ` to `φ'`, then `z ↦ (-1)ᵖ h ∘ z` on cochains of degree `p` is a homotopy
-from precomposition by `φ` to precomposition by `φ'`.
+from precomposition by `φ` to precomposition by `φ'`. In particular the linear Hom complexes out of
+and into a contractible complex are acyclic
+(`TauCeti.acyclic_linearHomComplex_of_homotopy_id_zero_left`,
+`TauCeti.acyclic_linearHomComplex_of_homotopy_id_zero_right`).
 
 Hence the linear Hom complex descends to a bifunctor
 `TauCeti.linearHomComplexHomotopyFunctor R C : K(C)ᵒᵖ ⥤ K(C) ⥤ K(R)` on homotopy categories,
@@ -103,6 +107,20 @@ def linearHomComplexPrecompHomotopy {φ φ' : F₁ ⟶ F₂} (h : Homotopy φ φ
     rw [δ_comp (Cochain.ofHomotopy h) z _ 0 (p + 1) p (by omega) (by omega) rfl, δ_ofHomotopy,
       Cochain.sub_comp, Int.negOnePow_succ, smul_add, smul_smul, Int.units_mul_self]
     simp⟩
+
+/-- The linear Hom complex out of a contractible complex is acyclic. -/
+theorem acyclic_linearHomComplex_of_homotopy_id_zero_left {F : CochainComplex C ℤ}
+    (h : Homotopy (𝟙 F) 0) (G : CochainComplex C ℤ) : (linearHomComplex R F G).Acyclic :=
+  Homotopy.acyclic ((Homotopy.ofEq (linearHomComplexPrecomp_id R F G).symm).trans
+    ((linearHomComplexPrecompHomotopy R h G).trans
+      (Homotopy.ofEq (linearHomComplexPrecomp_zero R F F G))))
+
+/-- The linear Hom complex into a contractible complex is acyclic. -/
+theorem acyclic_linearHomComplex_of_homotopy_id_zero_right {G : CochainComplex C ℤ}
+    (h : Homotopy (𝟙 G) 0) (F : CochainComplex C ℤ) : (linearHomComplex R F G).Acyclic :=
+  Homotopy.acyclic ((Homotopy.ofEq (linearHomComplexPostcomp_id R F G).symm).trans
+    ((linearHomComplexPostcompHomotopy R F h).trans
+      (Homotopy.ofEq (linearHomComplexPostcomp_zero R F G G))))
 
 end Homotopy
 

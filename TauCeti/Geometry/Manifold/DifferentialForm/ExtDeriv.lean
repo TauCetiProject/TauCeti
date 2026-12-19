@@ -500,11 +500,8 @@ theorem mfderiv_sub_eq_zero_of_mextDeriv_ofFunction_eq {f g : M → F} {x : M}
   exact sub_eq_zero.mpr h
 
 /-- The exterior derivative of the `0`-form of the zero function vanishes. -/
-@[simp]
 theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M → F)) = 0 := by
-  funext x
-  ext v
-  simp [mextDeriv_ofFunction]
+  simp
 
 /-- The exterior derivative of a function which is constant near a point vanishes there. -/
 theorem mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const {g : M → F} {x : M}

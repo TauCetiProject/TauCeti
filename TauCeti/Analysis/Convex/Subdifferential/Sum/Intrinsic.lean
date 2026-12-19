@@ -6,17 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Intrinsic
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Analysis.Convex.Continuous
+import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
 import TauCeti.Analysis.Convex.EpigraphOperations
 import TauCeti.Analysis.Convex.NormalCone
 import TauCeti.Analysis.Convex.Subdifferential.Sum.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Functional
 import TauCeti.Analysis.Normed.Module.Annihilator
 
 /-!
-# The subdifferential sum rule under the relative-interior qualification
+# The subdifferential sum and chain rules under the relative-interior qualification
 
 Let `E` be a finite-dimensional real normed space and let `f g : E → EReal` have convex real
 epigraphs. If the relative interiors `intrinsicInterior ℝ` of their effective domains
@@ -40,18 +43,41 @@ applications of the continuity rule split a subgradient of `f + g` at `x` into s
 vanishing on `V_f` and on `V_g`, which are absorbed into the subgradients of `F` and `G` to give
 subgradients of `f` and `g`.
 
+For a continuous linear map `A : E →L[ℝ] F` between finite-dimensional real normed spaces, the
+same qualification for the pair `f`, `g ∘ A`, a point `x₀` of the relative interior of the domain
+of `f` with `A x₀` in the relative interior of the domain of `g`, gives
+`∂(f + g ∘ A)(x) = ∂f(x) + {u ∘ A | u ∈ ∂g(A x)}`; with `f = 0` this is the chain rule
+`∂(g ∘ A)(x) = {u ∘ A | u ∈ ∂g(A x)}` when the range of `A` meets the relative interior of the
+domain of `g`. On inner product spaces `u ∘ A` becomes the adjoint `A† u`. Again there is no
+hypothesis on the value `⊥`: a function with convex real epigraph that takes the value `⊥` is `⊥`
+on the relative interior of its domain, so then `f + g ∘ A` takes the value `⊥` at `x₀`. The
+rule is the sum rule on `E × F` for the indicator of the graph of `A` and the separable function
+`(y, z) ↦ f y + g z`: the graph is a subspace, so it is its own relative interior, and the
+relative interior of the product of the domains is the product of their relative interiors. A
+subgradient `ξ` of `f + g ∘ A` at `x` gives the subgradient `ξ ∘ Prod.fst` of their sum at
+`(x, A x)`, the sum rule splits it into a functional vanishing on the graph and a subgradient of
+the separable function, and evaluating on the graph gives `ξ = ξ₁ + u ∘ A` with `ξ₁ ∈ ∂f(x)` and
+`u ∈ ∂g(A x)`.
+
 ## Main results
 
 * `TauCeti.subdifferential_topDualPairing_flip_add_of_intrinsicInterior`: the sum rule for the
   evaluation pairing.
 * `TauCeti.subdifferential_add_of_intrinsicInterior`: the sum rule for the inner product.
+* `TauCeti.subdifferential_topDualPairing_flip_add_comp_of_intrinsicInterior` and
+  `TauCeti.subdifferential_add_comp_of_intrinsicInterior`: the rule for `f + g ∘ A`.
+* `TauCeti.subdifferential_topDualPairing_flip_comp_of_intrinsicInterior` and
+  `TauCeti.subdifferential_comp_of_intrinsicInterior`: the chain rule for a linear map.
 
 ## References
 
 * J.-B. Hiriart-Urruty and C. Lemaréchal, *Convex Analysis and Minimization Algorithms II*,
   Grundlehren 306, Springer, 1993, Chapter X, Theorem 2.3.2, p. 62 (stated for the conjugate of a
   sum, from which the rule follows by Fenchel–Young).
-* R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Theorem 23.8.
+* J.-B. Hiriart-Urruty and C. Lemaréchal, *Convex Analysis and Minimization Algorithms II*,
+  Grundlehren 306, Springer, 1993, Chapter X, Theorem 2.2.3, p. 58 (stated for the conjugate of
+  `g ∘ A`).
+* R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970, Theorems 23.8 and 23.9.
 
 The proof is adapted from `CKMA/Analysis/Convex/Duality/SumIntrinsic.lean` of B. Braams,
 `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>).
@@ -195,11 +221,8 @@ private lemma mem_add_subdifferential_of_intrinsicInterior {f g : E → EReal}
   rw [subdifferential_add_of_continuousAt (f := F) (g := G) hFc hGc hFx₀ hGx₀ hGcont] at hα
   obtain ⟨α₁, hα₁, α₂, hα₂, rfl⟩ := hα
   -- The normal functional `β` vanishes on `V_f ⊓ V_g`, so it splits along `V_f` and `V_g`.
-  have hβW (v : E) (hv : v ∈ Vf ⊓ Vg) : β v = 0 := by
-    have h₁ := (mem_normalCone_iff.1 hβ) (x + v) (by simpa [C] using hv)
-    have h₂ := (mem_normalCone_iff.1 hβ) (x + -v) (by simpa [C] using neg_mem hv)
-    simp only [add_sub_cancel_left, map_neg, neg_nonpos] at h₁ h₂
-    linarith
+  have hβW (v : E) (hv : v ∈ Vf ⊓ Vg) : β v = 0 :=
+    apply_eq_zero_of_mem_normalCone hβ (by simpa [C] using hv) (by simpa [C] using neg_mem hv)
   obtain ⟨νf, νg, hνf, hνg, rfl⟩ := Vf.exists_add_eq_of_forall_mem_inf hβW
   exact ⟨α₁ + νf,
     add_mem_subdifferential_of_comp hVf (fun y hy ↦ localization_eq pf hpf hy) hα₁ hνf, α₂ + νg,
@@ -230,6 +253,117 @@ theorem subdifferential_topDualPairing_flip_add_of_intrinsicInterior {f g : E �
 
 end Normed
 
+section Comp
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- The nontrivial inclusion of the rule for `f + g ∘ A` when `f` and `g` never take the value
+`⊥`. -/
+private lemma mem_add_comp_subdifferential_of_intrinsicInterior {f : E → EReal} {g : F → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
+    (hbf : ∀ x, f x ≠ ⊥) (hbg : ∀ y, g y ≠ ⊥) (A : E →L[ℝ] F) {x₀ : E}
+    (hx₀ : x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤})
+    (hAx₀ : A x₀ ∈ intrinsicInterior ℝ {y | g y ≠ ⊤}) {x : E} {ξ : StrongDual ℝ E}
+    (hξ : ξ ∈ subdifferential (topDualPairing ℝ E).flip (f + g ∘ A) x) :
+    ξ ∈ subdifferential (topDualPairing ℝ E).flip f x +
+      (fun u : StrongDual ℝ F => u.comp A) ''
+        subdifferential (topDualPairing ℝ F).flip g (A x) := by
+  -- On `E × F`, `f + g ∘ A` is the separable function `h` restricted to the graph `G` of `A`.
+  let L : E →ₗ[ℝ] E × F := LinearMap.id.prod A.toLinearMap
+  set G : Set (E × F) := L '' univ with hG
+  set h : E × F → EReal := f ∘ Prod.fst + g ∘ Prod.snd
+  have hLG (z : E) : (z, A z) ∈ G := ⟨z, mem_univ _, rfl⟩
+  have hxG := hLG x
+  -- So `ξ ∘ Prod.fst` is a subgradient of the indicator of `G` plus `h` at `(x, A x)`.
+  have hξ' : ξ.comp (ContinuousLinearMap.fst ℝ E F) ∈
+      subdifferential (topDualPairing ℝ (E × F)).flip (constraintIndicator G + h) (x, A x) := by
+    obtain ⟨hb, ht, hle⟩ := (mem_subdifferential_iff _).1 hξ
+    refine (mem_subdifferential_iff _).2 ⟨?_, ?_, fun p ↦ ?_⟩
+    · simpa [constraintIndicator_of_mem hxG, h] using hb
+    · simpa [constraintIndicator_of_mem hxG, h] using ht
+    by_cases hp : p ∈ G
+    · obtain ⟨z, -, rfl⟩ := hp
+      simpa [constraintIndicator_of_mem hxG, constraintIndicator_of_mem (hLG z), h, L] using hle z
+    · simp only [Pi.add_apply, constraintIndicator_of_notMem hp, le_top,
+        EReal.top_add_of_ne_bot (show h p ≠ ⊥ from EReal.add_ne_bot_iff.2 ⟨hbf _, hbg _⟩)]
+  -- The graph is its own relative interior, and `h` has the product of the domains as domain.
+  have hdomG : {p | constraintIndicator G p ≠ ⊤} = G :=
+    Set.ext fun p ↦ by simp [constraintIndicator_eq_top_iff]
+  have hdomh : {p | h p ≠ ⊤} = {x | f x ≠ ⊤} ×ˢ {y | g y ≠ ⊤} :=
+    Set.ext fun p ↦ by simp [h, EReal.add_ne_top_iff_ne_top₂ (hbf _) (hbg _)]
+  have hri : (x₀, A x₀) ∈ intrinsicInterior ℝ {p | constraintIndicator G p ≠ ⊤} ∩
+      intrinsicInterior ℝ {p | h p ≠ ⊤} := by
+    refine ⟨?_, ?_⟩
+    · rw [hdomG, hG, L.intrinsicInterior_image convex_univ, intrinsicInterior_univ]
+      exact ⟨x₀, mem_univ _, rfl⟩
+    · rw [hdomh, intrinsicInterior_prod_eq]
+      exact ⟨hx₀, hAx₀⟩
+  have hhc : Convex ℝ {p : (E × F) × ℝ | h p.1 ≤ p.2} :=
+    convex_epigraph_add (convex_epigraph_comp_linearMap hf (LinearMap.fst ℝ E F))
+      (convex_epigraph_comp_linearMap hg (LinearMap.snd ℝ E F)) (fun p ↦ hbg _)
+  -- The sum rule on `E × F` splits `ξ ∘ Prod.fst` into a normal functional `ν` to `G` and a
+  -- subgradient `φ` of `h`, whose restrictions to the factors are subgradients of `f` and `g`.
+  rw [subdifferential_topDualPairing_flip_add_of_intrinsicInterior
+    (convex_epigraph_constraintIndicator (convex_univ.linear_image L)) hhc ⟨_, hri⟩,
+    subdifferential_constraintIndicator hxG] at hξ'
+  obtain ⟨ν, hν, φ, hφ, hsum⟩ := hξ'
+  obtain ⟨h₁, h₂⟩ := mem_subdifferential_comp_fst_add_comp_snd_iff.1 hφ
+  -- `ν` vanishes on the subspace `G`.
+  have hνG (z : E) : ν (z, A z) = 0 :=
+    apply_eq_zero_of_mem_normalCone hν (by simpa using hLG (x + z)) (by simpa using hLG (x - z))
+  -- Evaluating on the graph gives `ξ = φ ∘ inl + (φ ∘ inr) ∘ A`.
+  refine ⟨_, h₁, _, ⟨_, h₂, rfl⟩, ContinuousLinearMap.ext fun z ↦ ?_⟩
+  have hz : ν (z, A z) + φ (z, A z) = ξ z := by
+    simpa using congrArg (fun ψ : StrongDual ℝ (E × F) ↦ ψ (z, A z)) hsum
+  rw [hνG, zero_add] at hz
+  simpa [← hz] using φ.comp_inl_add_comp_inr (z, A z)
+
+/-- **The subdifferential of `f + g ∘ A` under the relative-interior qualification**, for the
+evaluation pairing. Let `f : E → EReal` and `g : F → EReal` have convex real epigraphs on
+finite-dimensional real normed spaces and let `A : E →L[ℝ] F`. If some `x₀` in the relative
+interior of the effective domain of `f` has `A x₀` in the relative interior of the effective
+domain of `g`, then at every `x` the subgradients of `f + g ∘ A` are the sums of a subgradient of
+`f` at `x` and of `u ∘ A` for a subgradient `u` of `g` at `A x`. -/
+theorem subdifferential_topDualPairing_flip_add_comp_of_intrinsicInterior {f : E → EReal}
+    {g : F → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2}) (A : E →L[ℝ] F)
+    (hri : ∃ x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤}, A x₀ ∈ intrinsicInterior ℝ {y | g y ≠ ⊤})
+    (x : E) :
+    subdifferential (topDualPairing ℝ E).flip (f + g ∘ A) x =
+      subdifferential (topDualPairing ℝ E).flip f x +
+        (fun u : StrongDual ℝ F => u.comp A) ''
+          subdifferential (topDualPairing ℝ F).flip g (A x) := by
+  refine Subset.antisymm (fun ξ hξ ↦ ?_) ?_
+  · obtain ⟨x₀, hx₀, hAx₀⟩ := hri
+    -- A subgradient of `f + g ∘ A` forces `f` to be never `⊥`, and `g` too: otherwise `g` would
+    -- be `⊥` at the relative-interior point `A x₀`.
+    have hbot := apply_ne_bot_of_mem_subdifferential _ hξ
+    have hbf (z : E) : f z ≠ ⊥ := (EReal.add_ne_bot_iff.1 (hbot z)).1
+    have hbg (y : F) : g y ≠ ⊥ := fun hy ↦
+      (EReal.add_ne_bot_iff.1 (hbot x₀)).2 (hg.apply_eq_bot_of_mem_intrinsicInterior hy hAx₀)
+    exact mem_add_comp_subdifferential_of_intrinsicInterior hf hg hbf hbg A hx₀ hAx₀ hξ
+  · rintro _ ⟨u, hu, _, ⟨v, hv, rfl⟩, rfl⟩
+    exact add_mem_subdifferential_add _ hu (comp_mem_subdifferential_comp A hv)
+
+/-- **The chain rule for a linear map under the relative-interior qualification**, for the
+evaluation pairing. Let `g : F → EReal` have convex real epigraph on a finite-dimensional real
+normed space and let `A : E →L[ℝ] F`. If the range of `A` meets the relative interior of the
+effective domain of `g`, then at every `x` the subgradients of `g ∘ A` are the functionals `u ∘ A`
+for `u` a subgradient of `g` at `A x`. -/
+theorem subdifferential_topDualPairing_flip_comp_of_intrinsicInterior {g : F → EReal}
+    (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2}) (A : E →L[ℝ] F)
+    (hri : ∃ x₀, A x₀ ∈ intrinsicInterior ℝ {y | g y ≠ ⊤}) (x : E) :
+    subdifferential (topDualPairing ℝ E).flip (g ∘ A) x =
+      (fun u : StrongDual ℝ F => u.comp A) ''
+        subdifferential (topDualPairing ℝ F).flip g (A x) := by
+  obtain ⟨x₀, hx₀⟩ := hri
+  have h := subdifferential_topDualPairing_flip_add_comp_of_intrinsicInterior
+    convex_epigraph_zero hg A ⟨x₀, by simp, hx₀⟩ x
+  rwa [zero_add, subdifferential_zero_topDualPairing_flip, Set.singleton_zero, zero_add] at h
+
+end Comp
+
 section InnerProduct
 
 open InnerProductSpace
@@ -253,5 +387,53 @@ theorem subdifferential_add_of_intrinsicInterior {f g : E → EReal}
   exact (toDual ℝ E).injective.image_injective h
 
 end InnerProduct
+
+section InnerProductComp
+
+open InnerProductSpace
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- **The subdifferential of `f + g ∘ A` under the relative-interior qualification.** Let
+`f : E → EReal` and `g : F → EReal` have convex real epigraphs on finite-dimensional real inner
+product spaces and let `A : E →L[ℝ] F`. If some `x₀` in the relative interior of the effective
+domain of `f` has `A x₀` in the relative interior of the effective domain of `g`, then at every
+`x` the subdifferential of `f + g ∘ A` for the inner product is the sum of the subdifferential of
+`f` at `x` and the image under the adjoint of `A` of the subdifferential of `g` at `A x`. -/
+theorem subdifferential_add_comp_of_intrinsicInterior {f : E → EReal} {g : F → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
+    (A : E →L[ℝ] F)
+    (hri : ∃ x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤}, A x₀ ∈ intrinsicInterior ℝ {y | g y ≠ ⊤})
+    (x : E) :
+    subdifferential (innerₗ E) (f + g ∘ A) x =
+      subdifferential (innerₗ E) f x +
+        ContinuousLinearMap.adjoint A '' subdifferential (innerₗ F) g (A x) := by
+  have h := subdifferential_topDualPairing_flip_add_comp_of_intrinsicInterior hf hg A hri x
+  rw [subdifferential_topDualPairing_flip_eq_image_toDual,
+    subdifferential_topDualPairing_flip_eq_image_toDual,
+    subdifferential_topDualPairing_flip_eq_image_toDual, image_image] at h
+  simp only [ContinuousLinearMap.toDual_comp_eq_toDual_adjoint] at h
+  refine (toDual ℝ E).injective.image_injective ?_
+  rwa [image_add, image_image]
+
+/-- **The chain rule for a linear map under the relative-interior qualification.** Let
+`g : F → EReal` have convex real epigraph on a finite-dimensional real inner product space and let
+`A : E →L[ℝ] F`. If the range of `A` meets the relative interior of the effective domain of `g`,
+then at every `x` the subdifferential of `g ∘ A` for the inner product is the image under the
+adjoint of `A` of the subdifferential of `g` at `A x`. -/
+theorem subdifferential_comp_of_intrinsicInterior {g : F → EReal}
+    (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2}) (A : E →L[ℝ] F)
+    (hri : ∃ x₀, A x₀ ∈ intrinsicInterior ℝ {y | g y ≠ ⊤}) (x : E) :
+    subdifferential (innerₗ E) (g ∘ A) x =
+      ContinuousLinearMap.adjoint A '' subdifferential (innerₗ F) g (A x) := by
+  have h := subdifferential_topDualPairing_flip_comp_of_intrinsicInterior hg A hri x
+  rw [subdifferential_topDualPairing_flip_eq_image_toDual,
+    subdifferential_topDualPairing_flip_eq_image_toDual, image_image] at h
+  simp only [ContinuousLinearMap.toDual_comp_eq_toDual_adjoint] at h
+  refine (toDual ℝ E).injective.image_injective ?_
+  rwa [image_image]
+
+end InnerProductComp
 
 end TauCeti

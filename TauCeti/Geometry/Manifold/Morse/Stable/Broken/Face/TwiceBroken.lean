@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Chart
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 
 /-!
 # The trajectory space near a twice-broken trajectory
@@ -31,8 +32,7 @@ and read a trajectory `w` by its points `ℓ w a₁`, `ℓ w a₂`, `ℓ w a₃`
   from `x` to `z₂` and `ℓ w a₃` on one from `z₂` to `y`; or broken at both, with its three points
   on trajectories from `x` to `z₁`, from `z₁` to `z₂` and from `z₂` to `y`.
 * On that neighbourhood the three points determine the trajectory: the reading
-  `w ↦ (ℓ w a₁, ℓ w a₂, ℓ w a₃)` is injective there
-  (`IsMorseSmale.eq_of_morseLevelPoint_eq_corner`).
+  `w ↦ (ℓ w a₁, ℓ w a₂, ℓ w a₃)` is injective there.
 
 The first statement is the once-broken one (`IsMorseSmale.exists_isOpen_forall_morseLevelPoint_mem`)
 applied twice. The corner lies on the faces of `z₁` and `z₂` only, as `a ⋆ (r ⋆ b)` and as
@@ -40,10 +40,10 @@ applied twice. The corner lies on the faces of `z₁` and `z₂` only, as `a ⋆
 So near the corner a broken trajectory is `a' ⋆ u'` with `a'` unbroken and `u'` near the
 once-broken `r ⋆ b` in `L(z₁, y)`, or `v' ⋆ b'` with `b'` unbroken and `v'` near the once-broken
 `a ⋆ r` in `L(x, z₂)` (`IsMorseSmale.exists_isOpen_forall_mem_image_corner`); the once-broken
-statement for `u'` and `v'` gives the four kinds. The second statement holds because a broken
-trajectory contains the whole orbit of each of its regular points, so a point on a trajectory from
-`q₁` to `q₂` determines the broken trajectory on every level between `f q₂` and `f q₁`
-(`TauCeti.IsAdaptedPseudoGradient.morseLevelPoint_eq_of_morseLevelPoint_eq`).
+statement for `u'` and `v'` gives the four kinds. The second statement is the case of two breaks
+of the injective reading near a trajectory broken any number of times
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isOpen_injOn_morseLevelPoint`): the corner
+breaks only at `z₁` and `z₂`, so the three levels meet each of its three gaps.
 
 This reading is the input of a chart of `L(x, y)` at the corner: in Morse boxes at `z₁` and `z₂`
 the three points give the two gluing parameters and the transverse coordinates of the two-box
@@ -56,8 +56,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `exists_isOpen_injOn_morseLevelPoint_corner`: near a trajectory broken exactly twice, every
   trajectory is of one of the four kinds above, and the reading on three levels is injective.
-* `eq_of_morseLevelPoint_eq_corner`: a trajectory of one of the four kinds is determined by its
-  points on the three levels.
 
 ## References
 
@@ -90,81 +88,6 @@ variable (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ}
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
   {x z₁ z₂ y : criticalPoints 𝓘(ℝ, E) f}
-
-/-! ### Reading a corner on three levels -/
-
-include hf hc hdense in
-/-- **Three levels determine a trajectory near a corner.** Let `a₁`, `a₂` and `a₃` be levels
-strictly between `f z₁` and `f x`, between `f z₂` and `f z₁`, and between `f y` and `f z₂`. Two
-points of `L(x, y)` with the same points on these three levels are equal, provided the first one is
-unbroken with its point on `a₁` on a trajectory from `x` to `y`, or broken at `z₁` with its points
-on `a₁` and `a₂` on trajectories from `x` to `z₁` and from `z₁` to `y`, or broken at `z₂` with its
-points on `a₁` and `a₃` on trajectories from `x` to `z₂` and from `z₂` to `y`, or broken at both
-with its points on `a₁`, `a₂` and `a₃` on trajectories from `x` to `z₁`, from `z₁` to `z₂` and from
-`z₂` to `y`. -/
-theorem eq_of_morseLevelPoint_eq_corner {w w' : hX.morseBrokenTrajectorySpace c x y}
-    {a₁ a₂ a₃ : ℝ} (ha₁ : a₁ ∈ Ioo (f z₁) (f x)) (ha₂ : a₂ ∈ Ioo (f z₂) (f z₁))
-    (ha₃ : a₃ ∈ Ioo (f y) (f z₂))
-    (h₁ : hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₁ =
-      hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w' a₁)
-    (h₂ : hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₂ =
-      hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w' a₂)
-    (h₃ : hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₃ =
-      hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w' a₃)
-    (hw : hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₁ ∈
-        hX.flow.unstableSet x ∩ hX.flow.stableSet y ∨
-      hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₁ ∈
-          hX.flow.unstableSet x ∩ hX.flow.stableSet z₁ ∧
-        hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₂ ∈
-          hX.flow.unstableSet z₁ ∩ hX.flow.stableSet y ∨
-      hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₁ ∈
-          hX.flow.unstableSet x ∩ hX.flow.stableSet z₂ ∧
-        hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₃ ∈
-          hX.flow.unstableSet z₂ ∩ hX.flow.stableSet y ∨
-      hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₁ ∈
-          hX.flow.unstableSet x ∩ hX.flow.stableSet z₁ ∧
-        hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₂ ∈
-          hX.flow.unstableSet z₁ ∩ hX.flow.stableSet z₂ ∧
-        hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a₃ ∈
-          hX.flow.unstableSet z₂ ∩ hX.flow.stableSet y) :
-    w = w' := by
-  have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y)
-  have hwr := (mem_morseBrokenTrajectorySpace.1 w.property).2
-  have hwr' := (mem_morseBrokenTrajectorySpace.1 w'.property).2
-  have hne {q₁ q₂ : criticalPoints 𝓘(ℝ, E) f} (h : f q₂ < f q₁) : (q₁ : M) ≠ q₂ :=
-    fun h' ↦ h.ne' (congrArg f h')
-  -- A level point on a trajectory from `q₁` to `q₂` determines the points on the levels between.
-  have key {q₁ q₂ : criticalPoints 𝓘(ℝ, E) f} {s t : ℝ} (hs : s ∈ Ioo (f y) (f x))
-      (heq : hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w s =
-        hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w' s)
-      (hm : hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w s ∈
-        hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂) (ht : t ∈ Ioo (f q₂) (f q₁)) :
-      hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w t =
-        hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w' t :=
-    hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' (Ioo_subset_Icc_self hs) heq
-      (hne (ht.1.trans ht.2)) hm ht
-  have hs₁ : a₁ ∈ Ioo (f y) (f x) := ⟨by linarith [ha₁.1, ha₂.1, ha₂.2, ha₃.1, ha₃.2], ha₁.2⟩
-  have hs₂ : a₂ ∈ Ioo (f y) (f x) :=
-    ⟨by linarith [ha₂.1, ha₃.1, ha₃.2], by linarith [ha₂.2, ha₁.1, ha₁.2]⟩
-  have hs₃ : a₃ ∈ Ioo (f y) (f x) := ⟨ha₃.1, by linarith [ha₃.2, ha₂.1, ha₂.2, ha₁.1, ha₁.2]⟩
-  refine Subtype.ext (funext fun i ↦ ?_)
-  rw [← hX.morseLevelPoint_apply_level hf hd hwr i, ← hX.morseLevelPoint_apply_level hf hd hwr' i]
-  have hi : (c ⁻¹' Ioo (f y) (f x)).domRestrict c i ∈ Ioo (f y) (f x) := i.property
-  have hi₁ : (c ⁻¹' Ioo (f y) (f x)).domRestrict c i ≠ f z₁ := hc i z₁
-  have hi₂ : (c ⁻¹' Ioo (f y) (f x)).domRestrict c i ≠ f z₂ := hc i z₂
-  rcases hw with hm | ⟨hm₁, hm₂⟩ | ⟨hm₁, hm₃⟩ | ⟨hm₁, hm₂, hm₃⟩
-  · exact key hs₁ h₁ hm hi
-  · rcases hi₁.lt_or_gt with hlt | hgt
-    · exact key hs₂ h₂ hm₂ ⟨hi.1, hlt⟩
-    · exact key hs₁ h₁ hm₁ ⟨hgt, hi.2⟩
-  · rcases hi₂.lt_or_gt with hlt | hgt
-    · exact key hs₃ h₃ hm₃ ⟨hi.1, hlt⟩
-    · exact key hs₁ h₁ hm₁ ⟨hgt, hi.2⟩
-  · rcases hi₂.lt_or_gt with hlt | hgt
-    · exact key hs₃ h₃ hm₃ ⟨hi.1, hlt⟩
-    · rcases hi₁.lt_or_gt with hlt' | hgt'
-      · exact key hs₂ h₂ hm₂ ⟨hgt, hlt'⟩
-      · exact key hs₁ h₁ hm₁ ⟨hgt', hi.2⟩
 
 include hf hc hdense in
 /-- **Near a corner, every trajectory is of one of four kinds.** Some open neighbourhood of a
@@ -292,11 +215,36 @@ theorem exists_isOpen_injOn_morseLevelPoint_corner (h : hX.IsMorseSmale) [Counta
             hX.flow.unstableSet z₂ ∩ hX.flow.stableSet y) := by
   obtain ⟨O, hO, hwO, hkind⟩ :=
     h.exists_isOpen_forall_morseLevelPoint_mem_corner hf hc hdense ha hr hb ha₁ ha₂ ha₃
-  refine ⟨O, hO, hwO, fun w hw w' _ hww' ↦ ?_, hkind⟩
+  -- The corner breaks only at `z₁` and `z₂`, so each of its gaps contains one of the levels.
+  have hbreak (q : criticalPoints 𝓘(ℝ, E) f)
+      (hq : hX.morseBrokenTrajectorySpaceComp hc x z₁ y
+        (a, hX.morseBrokenTrajectorySpaceComp hc z₁ z₂ y (r, b)) ∈
+          range (hX.morseBrokenTrajectorySpaceComp hc x q y)) : f q = f z₁ ∨ f q = f z₂ := by
+    obtain ⟨p, hp⟩ := hq
+    rcases hX.eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq hc hdense ha hr hb hp with rfl | rfl
+    exacts [.inl rfl, .inr rfl]
+  obtain ⟨O', hO', hwO', -, hinj⟩ := h.exists_isOpen_injOn_morseLevelPoint hc hdense hf
+    (hX.morseBrokenTrajectorySpaceComp hc x z₁ y
+      (a, hX.morseBrokenTrajectorySpaceComp hc z₁ z₂ y (r, b))) (A := {a₁, a₂, a₃})
+    fun q q' hq hq' hlt _ ↦ by
+      have hfq' : f q' = f y ∨ f q' = f z₁ ∨ f q' = f z₂ :=
+        hq'.elim (fun h ↦ .inl (h ▸ rfl)) fun h ↦ .inr (hbreak q' h)
+      have hfq : f q = f x ∨ f q = f z₁ ∨ f q = f z₂ :=
+        hq.elim (fun h ↦ .inl (h ▸ rfl)) fun h ↦ .inr (hbreak q h)
+      rcases hfq with h₁ | h₁ | h₁
+      · refine ⟨a₁, .inl rfl, ?_, by linarith [ha₁.2]⟩
+        rcases hfq' with h₂ | h₂ | h₂ <;> linarith [ha₁.1, ha₂.1, ha₂.2, ha₃.1, ha₃.2]
+      · refine ⟨a₂, .inr (.inl rfl), ?_, by linarith [ha₂.2]⟩
+        rcases hfq' with h₂ | h₂ | h₂ <;> linarith [ha₂.1, ha₃.1, ha₃.2]
+      · refine ⟨a₃, .inr (.inr rfl), ?_, by linarith [ha₃.2]⟩
+        rcases hfq' with h₂ | h₂ | h₂ <;> linarith [ha₁.1, ha₂.1, ha₂.2, ha₃.1]
+  refine ⟨O ∩ O', hO.inter hO', ⟨hwO, hwO'⟩, fun w hw w' hw' hww' ↦ hinj hw.2 hw'.2 ?_,
+    fun w hw ↦ hkind w hw.1⟩
   obtain ⟨h₁, h₂₃⟩ := Prod.mk.inj hww'
   obtain ⟨h₂, h₃⟩ := Prod.mk.inj h₂₃
-  exact eq_of_morseLevelPoint_eq_corner hf hc hdense ha₁ ha₂ ha₃ h₁ h₂ h₃
-    ((hkind w hw).imp And.right (.imp And.right (.imp And.right And.right)))
+  funext ⟨s, hs⟩
+  rcases hs with rfl | rfl | rfl
+  exacts [h₁, h₂, h₃]
 
 end IsMorseSmale
 

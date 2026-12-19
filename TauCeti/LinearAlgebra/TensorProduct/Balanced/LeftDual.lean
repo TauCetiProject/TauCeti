@@ -52,46 +52,6 @@ local notation "U" => BalancedTensorProduct k S (L W) (L V)
 local notation "tm" => BalancedTensorProduct.tmul k S
 local notation "E" => S ⊗[k] Sᵐᵒᵖ
 
-private def uncurry (F : W →ₗ[S] L V) : L T := by
-  let B := ((LinearMap.restrictScalarsₗ k S V S k).comp (F.restrictScalars k)).flip
-  have hb (s : S) (v : V) (w : W) : B (op s • v) w = B v (s • w) := by
-    simp only [B, LinearMap.flip_apply, LinearMap.comp_apply, LinearMap.restrictScalarsₗ_apply,
-      LinearMap.restrictScalars_apply, F.map_smul, smul_apply]
-  exact
-    { __ := (BalancedTensorProduct.lift B hb).toAddHom
-      map_smul' := fun s z ↦ BalancedTensorProduct.lift_smul_left S B hb
-        (fun a v w ↦ (F w).map_smul a v) s z }
-
-private theorem uncurry_tmul (F : W →ₗ[S] L V) (v : V) (w : W) :
-    uncurry k S V W F (tm v w) = F w v := by
-  unfold uncurry
-  exact BalancedTensorProduct.lift_tmul ..
-
-omit [IsScalarTower k Sᵐᵒᵖ V] [IsScalarTower k S W] in
-private theorem dual_ext {F G : L T} (h : ∀ v w, F (tm v w) = G (tm v w)) : F = G :=
-  (LinearMap.restrictScalars_injective k) (BalancedTensorProduct.hom_ext h)
-
-private def curry (F : L T) : W →ₗ[S] L V where
-  toFun w :=
-    { toFun := fun v ↦ F (tm v w)
-      map_add' := fun x y ↦ by rw [BalancedTensorProduct.add_tmul, map_add]
-      map_smul' := fun s v ↦ by
-        rw [← BalancedTensorProduct.smul_tmul_left, map_smul, RingHom.id_apply] }
-  map_add' x y := LinearMap.ext fun v ↦ by
-    simp only [LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      BalancedTensorProduct.tmul_add, map_add]
-  map_smul' s w := LinearMap.ext fun v ↦ by
-    simpa only [RingHom.id_apply, smul_apply, LinearMap.coe_mk, AddHom.coe_mk] using
-      congrArg F (BalancedTensorProduct.balance k S s v w).symm
-
-private def uncurryEquiv : (W →ₗ[S] L V) ≃ₗ[k] L T where
-  toFun := uncurry k S V W
-  invFun := curry k S V W
-  left_inv F := LinearMap.ext fun w ↦ LinearMap.ext fun v ↦ uncurry_tmul k S V W F v w
-  right_inv F := dual_ext k S V W fun v w ↦ uncurry_tmul k S V W _ v w
-  map_add' F G := dual_ext k S V W fun v w ↦ by simp [uncurry_tmul]
-  map_smul' r F := dual_ext k S V W fun v w ↦ by simp [uncurry_tmul, LinearMap.smul_apply]
-
 /-- The ordered evaluation pairing on the two left-dual factors. -/
 def tensorMap : U →ₗ[k] L T :=
   (uncurryEquiv k S V W).toLinearMap ∘ₗ balancedDualTensorHom k S W (L V)
@@ -99,16 +59,15 @@ def tensorMap : U →ₗ[k] L T :=
 /-- Ordered evaluation contracts the left form on the second original factor first. -/
 @[simp]
 theorem tensorMap_tmul_tmul (f : L W) (g : L V) (v : V) (w : W) :
-    tensorMap k S V W (tm f g) (tm v w) = g (op (f w) • v) :=
-  (uncurry_tmul k S V W (balancedDualTensorHom k S W (L V) (tm f g)) v w).trans
-    (by rw [balancedDualTensorHom_tmul, smul_apply])
+    tensorMap k S V W (tm f g) (tm v w) = g (op (f w) • v) := by
+  simp [tensorMap]
 
 private theorem tensorMap_op_smul (b : Sᵐᵒᵖ) (z : U) :
     tensorMap k S V W (b • z) = b • tensorMap k S V W z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht f g =>
-    apply dual_ext k S V W
-    intro v w
+    apply (uncurryEquiv k S V W).symm.injective
+    ext w v
     simp [LinearMap.smul_apply]
   | ha x y hx hy => simp [smul_add, hx, hy]
 
@@ -118,8 +77,8 @@ private theorem tensorMap_smul (s : S) (z : U) :
     tensorMap k S V W (s • z) = s • tensorMap k S V W z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht f g =>
-    apply dual_ext k S V W
-    intro v w
+    apply (uncurryEquiv k S V W).symm.injective
+    ext w v
     simp
   | ha x y hx hy => simp [smul_add, hx, hy]
 
