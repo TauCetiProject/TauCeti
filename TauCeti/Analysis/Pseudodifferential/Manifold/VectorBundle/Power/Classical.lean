@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rpow
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 
@@ -54,8 +55,22 @@ When `σ_m(P)(x, ξ)` is self-adjoint and positive for the fibre metric, as for 
 self-adjoint strictly positive operator
 (`TauCeti.isPositive_sectionClassicalPrincipalSymbol_of_isFormalAdjoint`), its eigenvectors span
 `E_x`, so these statements determine the principal symbols of the powers: on each eigenspace of
-`σ_m(P)(x, ξ)` with eigenvalue `r`, they act by `r ^ σ` and `r ^ (-σ)`. This is the bundle form of
-`TauCeti.Analysis.Pseudodifferential.Manifold.Power.Classical`, for operators on functions.
+`σ_m(P)(x, ξ)` with eigenvalue `r`, they act by `r ^ σ` and `r ^ (-σ)`.
+
+* **The principal symbols are the real powers of the principal symbol.** Let `σ_m(P)(x, ξ)` be
+  positive, and suppose that for every `0 < τ < 1` the principal symbol at `ξ` of the operator
+  describing `A^{-τ}` is the real power `σ_m(P)(x, ξ) ^ (-τ)` of the continuous functional
+  calculus of `E_x` (`TauCeti.sectionSymbolRpow`). Then every operator which is `A^{-σ}` on smooth
+  sections has principal symbol `σ_m(P)(x, ξ) ^ (-σ)` at `ξ`
+  (`TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one`),
+  and, if `σ_m(P)(x, ξ)` is moreover injective, every operator which is `A^σ` on smooth sections
+  has principal symbol `σ_m(P)(x, ξ) ^ σ` at `ξ`
+  (`TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_forall_lt_one`).
+  Both follow from the eigenvector statements, since a real power of a positive endomorphism is
+  determined by its action on eigenvectors (`TauCeti.eq_sectionSymbolRpow_iff`).
+
+This is the bundle form of `TauCeti.Analysis.Pseudodifferential.Manifold.Power.Classical`, for
+operators on functions, where the principal symbols are scalars.
 
 ## Main results
 
@@ -65,6 +80,10 @@ self-adjoint strictly positive operator
   `TauCeti.hasEigenvector_sectionClassicalPrincipalSymbol_of_posPow_of_forall_lt_one`: the principal
   symbols of the negative and positive powers
   act on the eigenvectors by `r ^ (-σ)` and `r ^ σ`.
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one`
+  and `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_forall_lt_one`:
+  the principal symbols of the negative and positive powers are the real powers `σ_m(P) ^ (-σ)`
+  and `σ_m(P) ^ σ` of the principal symbol of `P`.
 
 ## References
 
@@ -303,5 +322,99 @@ theorem hasEigenvector_sectionClassicalPrincipalSymbol_of_posPow_of_forall_lt_on
   congr 3
   push_cast
   ring
+
+/-! ### Principal symbols as real powers of the principal symbol -/
+
+/-- Operators whose principal symbols at `ξ` are the real powers `σ_m(P)(x, ξ) ^ (-τ)` have every
+eigenvector of `σ_m(P)(x, ξ)` with eigenvalue `r` as an eigenvector with eigenvalue `r ^ (-τ)`:
+the hypothesis of the eigenvector forms
+`TauCeti.hasEigenvector_sectionClassicalPrincipalSymbol_of_negPow_of_forall_lt_one` and
+`TauCeti.hasEigenvector_sectionClassicalPrincipalSymbol_of_posPow_of_forall_lt_one`. -/
+private theorem forall_exists_hasEigenvector_of_forall_exists_eq_sectionSymbolRpow {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hPξ : (sectionClassicalPrincipalSymbol m P x ξ).IsPositive) {r : ℝ} {v : E x}
+    (hv : Module.End.HasEigenvector (sectionClassicalPrincipalSymbol m P x ξ) (r : ℂ) v)
+    (H : ∀ τ : ℝ≥0, 0 < τ → τ < 1 → ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      T ∈ sectionClassicalPseudodifferentialOperators (-(m * τ)) ∧
+      (∀ u, (𝒜).negPow hA h τ (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (T u)) ∧
+      sectionClassicalPrincipalSymbol (-(m * τ)) T x ξ =
+        sectionSymbolRpow V (sectionClassicalPrincipalSymbol m P) (-(τ : ℝ)) x ξ)
+    (τ : ℝ≥0) (hτ : 0 < τ) (hτ1 : τ < 1) :
+    ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      T ∈ sectionClassicalPseudodifferentialOperators (-(m * τ)) ∧
+      (∀ u, (𝒜).negPow hA h τ (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (T u)) ∧
+      Module.End.HasEigenvector (sectionClassicalPrincipalSymbol (-(m * τ)) T x ξ)
+        ((r ^ (-(τ : ℝ)) : ℝ) : ℂ) v := by
+  obtain ⟨T, hT, hTu, hTξ⟩ := H τ hτ hτ1
+  refine ⟨T, hT, hTu, Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 ?_,
+    (Module.End.hasEigenvector_iff.1 hv).2⟩⟩
+  rw [hTξ, sectionSymbolRpow_apply_of_apply_eq_smul _ hξ hPξ hv.apply_eq_smul]
+
+include hpos in
+/-- **The principal symbols of the negative powers are the powers of the principal symbol.** Let
+`P` be a classical pseudodifferential operator of order `m ≥ 0` on a compact manifold whose
+realization `A` in `L²(E, μ)` is self-adjoint, strictly positive and has compact resolvent, and
+`ξ ∈ T*ₓM` a covector at which the principal symbol `σ_m(P)(x, ξ)` is a positive endomorphism of
+`E_x`. Suppose that for every `0 < τ < 1` some classical pseudodifferential operator of order
+`-m τ` which is `A^{-τ}` on smooth sections has principal symbol `σ_m(P)(x, ξ) ^ (-τ)` at `ξ`, the
+real power of the continuous functional calculus of `E_x` (`TauCeti.sectionSymbolRpow`). Then for
+every real `σ ≥ 0`, every operator `T` on smooth sections which is `A^{-σ}` there has principal
+symbol `σ_m(P)(x, ξ) ^ (-σ)` of order `-m σ` at `ξ`. -/
+theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one
+    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    (hPξ : (sectionClassicalPrincipalSymbol m P x ξ).IsPositive)
+    (H : ∀ τ : ℝ≥0, 0 < τ → τ < 1 → ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      T ∈ sectionClassicalPseudodifferentialOperators (-(m * τ)) ∧
+      (∀ u, (𝒜).negPow hA h τ (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (T u)) ∧
+      sectionClassicalPrincipalSymbol (-(m * τ)) T x ξ =
+        sectionSymbolRpow V (sectionClassicalPrincipalSymbol m P) (-(τ : ℝ)) x ξ)
+    {σ : ℝ≥0} {T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hT : ∀ u, (𝒜).negPow hA h σ (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (T u)) :
+    sectionClassicalPrincipalSymbol (-(m * σ)) T x ξ =
+      sectionSymbolRpow V (sectionClassicalPrincipalSymbol m P) (-(σ : ℝ)) x ξ := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [sectionClassicalPrincipalSymbol_zero_covector]
+  refine (eq_sectionSymbolRpow_iff _ hξ hPξ).2 fun r v hr hv ↦ ?_
+  exact (hasEigenvector_sectionClassicalPrincipalSymbol_of_negPow_of_forall_lt_one hA h hpos hξ hr
+    (forall_exists_hasEigenvector_of_forall_exists_eq_sectionSymbolRpow hA h hξ hPξ hv H)
+    hT).apply_eq_smul
+
+include hpos hker in
+/-- **The principal symbols of the positive powers are the powers of the principal symbol.** Let
+`P` and `A` be as in
+`TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one`, and
+`ξ ∈ T*ₓM` a covector at which `σ_m(P)(x, ξ)` is a positive and injective endomorphism of `E_x`.
+Suppose that for every `0 < τ < 1` some classical pseudodifferential operator of order `-m τ`
+which is `A^{-τ}` on smooth sections has principal symbol `σ_m(P)(x, ξ) ^ (-τ)` at `ξ`. Then for
+every real `σ ≥ 0`, every operator `T` on smooth sections which is `A^σ` there has principal symbol
+`σ_m(P)(x, ξ) ^ σ` of order `m σ` at `ξ`. -/
+theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_forall_lt_one
+    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    (hPξ : (sectionClassicalPrincipalSymbol m P x ξ).IsPositive)
+    (hPinj : Function.Injective (sectionClassicalPrincipalSymbol m P x ξ))
+    (H : ∀ τ : ℝ≥0, 0 < τ → τ < 1 → ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      T ∈ sectionClassicalPseudodifferentialOperators (-(m * τ)) ∧
+      (∀ u, (𝒜).negPow hA h τ (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (T u)) ∧
+      sectionClassicalPrincipalSymbol (-(m * τ)) T x ξ =
+        sectionSymbolRpow V (sectionClassicalPrincipalSymbol m P) (-(τ : ℝ)) x ξ)
+    {σ : ℝ≥0} {T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hT : ∀ u, ∃ hu : ContMDiffSection.toLp 2 μ u ∈ ((𝒜).posPow hA h σ).domain,
+      (𝒜).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u)) :
+    sectionClassicalPrincipalSymbol (m * σ) T x ξ =
+      sectionSymbolRpow V (sectionClassicalPrincipalSymbol m P) σ x ξ := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [sectionClassicalPrincipalSymbol_zero_covector]
+  refine (eq_sectionSymbolRpow_iff _ hξ hPξ).2 fun r v hr hv ↦ ?_
+  -- An eigenvector of the injective `σ_m(P)(x, ξ)` has a nonzero eigenvalue, and `P` is classical
+  -- of order `m`, since otherwise `σ_m(P)` would be `0`.
+  have hv0 := (Module.End.hasEigenvector_iff.1 hv).2
+  have hr0 : 0 < r := hr.lt_of_ne fun hr0 ↦ hv0 <| hPinj <| by
+    rw [hv.apply_eq_smul, ← hr0, Complex.ofReal_zero, zero_smul, map_zero]
+  have hP : P ∈ sectionClassicalPseudodifferentialOperators m := of_not_not fun hP ↦ hv0 <|
+    hPinj <| by simp [sectionClassicalPrincipalSymbol_of_notMem hP]
+  exact (hasEigenvector_sectionClassicalPrincipalSymbol_of_posPow_of_forall_lt_one hA h hpos hker
+    hP hξ hr0 hv
+    (forall_exists_hasEigenvector_of_forall_exists_eq_sectionSymbolRpow hA h hξ hPξ hv H)
+    hT).apply_eq_smul
 
 end TauCeti

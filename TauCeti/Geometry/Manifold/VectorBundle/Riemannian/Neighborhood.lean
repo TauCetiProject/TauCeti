@@ -114,13 +114,17 @@ namespace TauCeti
 
 /-- The whole total space of a smooth Riemannian vector bundle is diffeomorphic, over the
 base and fixing the zero section, to an open neighbourhood inside any prescribed open
-neighbourhood of the zero section. No compactness of the base or finite rank is required. -/
+neighbourhood of the zero section. No compactness of the base or finite rank is required. The
+diffeomorphism is the radial compression `v ↦ r(b) (1 + ‖v‖²)^(-1/2) v` of the fibres, for a
+positive radius function `r`. -/
 theorem exists_diffeomorph_subset_zeroSection [IsContMDiffRiemannianBundle I n F V]
     {U : Set (TotalSpace F V)} (hU : IsOpen U) (hzero : ∀ b, zeroSection F V b ∈ U) :
     ∃ W : TopologicalSpace.Opens (TotalSpace F V), (W : Set (TotalSpace F V)) ⊆ U ∧
       ∃ Φ : TotalSpace F V ≃ₘ^n⟮I.prod 𝓘(ℝ, F), I.prod 𝓘(ℝ, F)⟯ W,
         (∀ p, (Φ p).val.proj = p.proj) ∧
-        ∀ b, (Φ (zeroSection F V b)).val = zeroSection F V b := by
+        (∀ b, (Φ (zeroSection F V b)).val = zeroSection F V b) ∧
+        ∃ r : B → ℝ, (∀ b, 0 < r b) ∧ ∀ p,
+          (Φ p).val = ⟨p.proj, r p.proj • (Real.sqrt (1 + ‖p.snd‖ ^ 2))⁻¹ • p.snd⟩ := by
   let : IsContinuousRiemannianBundle F V := by
     obtain ⟨g, hg, heq⟩ :=
       IsContMDiffRiemannianBundle.exists_contMDiff (IB := I) (n := n) (F := F) (E := V)
@@ -144,7 +148,7 @@ theorem exists_diffeomorph_subset_zeroSection [IsContMDiffRiemannianBundle I n F
       contMDiff_invFun := Ψ.contMDiffOn_invFun.comp_contMDiff contMDiff_subtypeVal
         (fun q => q.property) }
   have hΦ (p : TotalSpace F V) : (Φ p).val = Ψ p := rfl
-  refine ⟨W, ?_, Φ, ?_, ?_⟩
+  refine ⟨W, ?_, Φ, ?_, ?_, r, hr, fun p ↦ ?_⟩
   · intro p hp
     have hp' : p ∈ Ψ.target := hp
     rw [htarget] at hp'
@@ -157,5 +161,8 @@ theorem exists_diffeomorph_subset_zeroSection [IsContMDiffRiemannianBundle I n F
     simp only [Ψ, vectorBundleRadialPartialDiffeomorphOfRadius_apply,
       TotalSpace.radialMap_zeroSection]
     simp [zeroSection]
+  · rw [hΦ]
+    simp only [Ψ, vectorBundleRadialPartialDiffeomorphOfRadius_apply,
+      vectorBundleScalarDiffeomorph_apply, TotalSpace.radialMap_apply]
 
 end TauCeti

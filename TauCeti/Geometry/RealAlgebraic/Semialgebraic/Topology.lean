@@ -14,12 +14,15 @@ import TauCeti.Topology.LocallyClosed
 # Balls, closures and interiors of real semialgebraic sets
 
 This file shows that the basic metric and topological constructions on the real coordinate space
-`σ → ℝ`, for a finite index type `σ` unless stated otherwise, preserve semialgebraicity.
+`σ → ℝ`, for a finite index type `σ` unless stated otherwise, preserve semialgebraicity. Closures,
+interiors and frontiers are treated more generally, on `σ → R` for an ordered ring `R` with
+semialgebraic projections and its order topology, such as `ℝ` or any ordered real closed field.
 
 * Open and closed balls are semialgebraic, both for the sup norm, which is the norm Mathlib puts
   on `σ → ℝ`, and for the Euclidean norm of `EuclideanSpace ℝ σ`. In particular every point has
   arbitrarily small open semialgebraic neighbourhoods of either kind.
-* The closure, interior and frontier of a semialgebraic set are semialgebraic.
+* The closure, interior and frontier of a semialgebraic set are semialgebraic, over any ordered
+  ring with semialgebraic projections and its order topology.
 * A semialgebraic subset of `ℝ ^ n` with empty interior is nowhere dense. It is the union of the
   cells of an adapted cylindrical algebraic decomposition that it contains, and these are locally
   closed with empty interior, hence nowhere dense. This fails for arbitrary sets, as the rationals
@@ -27,10 +30,10 @@ This file shows that the basic metric and topological constructions on the real 
 
 The ball statements only use the polynomial description of the two norms. The closure statement
 uses the Tarski–Seidenberg theorem in the form of projection closure
-(`TauCeti.HasSemialgebraicProjections ℝ`): a point `x` lies in `closure s` exactly when for every
-`ε > 0` there is `y ∈ s` with `dist x y < ε`, and the two quantifiers are eliminated by two
-projections and a complement. Interiors and frontiers then follow from closures by complements
-and differences.
+(`TauCeti.HasSemialgebraicProjections R`): a point `x` lies in `closure s` exactly when every open
+box `∏ i, (l i, u i)` around `x` meets `s`, and the two blocks of quantifiers, over the box and
+over the point of `s`, are eliminated by two projections and complements. Interiors and frontiers
+then follow from closures by complements and differences.
 
 ## Main results
 
@@ -161,56 +164,65 @@ theorem exists_isOpen_isSemialgebraic_subset {V : Set (σ → ℝ)} {x : σ → 
 
 /-! ### Closures, interiors and frontiers -/
 
-/-- The closure of a semialgebraic subset of `σ → ℝ` is semialgebraic. -/
-theorem IsSemialgebraic.closure [Finite σ] {s : Set (σ → ℝ)} (hs : IsSemialgebraic s) :
-    IsSemialgebraic (closure s) := by
-  cases nonempty_fintype σ
-  -- In the coordinates `(σ ⊕ Unit) ⊕ σ`, a point `z` encodes a centre `x = z ∘ inl ∘ inl`, a
-  -- radius `ε = z (inl (inr ()))` and a point `y = z ∘ inr`; `T` says `y ∈ s` and `dist x y < ε`.
-  let T : Set ((σ ⊕ Unit) ⊕ σ → ℝ) := (fun z => z ∘ Sum.inr) ⁻¹' s ∩
-    {z | dist (fun i => eval z (X (.inl (.inl i)))) (fun i => eval z (X (.inr i))) <
-      eval z (X (.inl (.inr ())))}
-  have hT : IsSemialgebraic T :=
-    (hs.preimage_comp _).inter (isSemialgebraic_setOf_dist_eval_lt _ _ _)
-  -- Projecting away `y`, then the radius among the `ε > 0` for which no such `y` exists, gives
-  -- the complement of the closure.
-  let A : Set (σ ⊕ Unit → ℝ) := (fun z => z ∘ Sum.inl) '' T
-  have hB : IsSemialgebraic ((fun w : σ ⊕ Unit → ℝ => w ∘ Sum.inl) ''
-      ({w | 0 < eval w (X (.inr ()))} ∩ Aᶜ)) :=
-    ((isSemialgebraic_eval_pos _).inter hT.image_comp_inl.compl).image_comp_inl
-  convert hB.compl using 1
-  ext x
-  have hA (ε : ℝ) : Sum.elim x (fun _ => ε) ∈ A ↔ ∃ y ∈ s, dist x y < ε := by
-    constructor
-    · rintro ⟨z, ⟨hzs, hzd⟩, hz⟩
-      refine ⟨z ∘ Sum.inr, hzs, ?_⟩
-      have hx : (fun i => z (.inl (.inl i))) = x := funext fun i => congrFun hz (.inl i)
-      have hε : z (.inl (.inr ())) = ε := congrFun hz (.inr ())
-      simpa [hx, hε, Function.comp_def] using hzd
-    · rintro ⟨y, hys, hy⟩
-      exact ⟨Sum.elim (Sum.elim x fun _ => ε) y, ⟨hys, by simpa using hy⟩, rfl⟩
-  simp only [Metric.mem_closure_iff, mem_compl_iff, mem_image, mem_inter_iff, mem_ofPred_eq,
-    eval_X, not_exists, not_and]
-  refine ⟨fun h w ⟨hw, hwA⟩ hwx => hwA ?_, fun h ε hε => ?_⟩
-  · have hw' : w = Sum.elim x fun _ => w (.inr ()) := by
-      ext (i | ⟨⟩)
-      · exact congrFun hwx i
-      · rfl
-    rw [hw', hA]
-    exact h _ hw
-  · by_contra hne
-    exact h (Sum.elim x fun _ => ε) ⟨hε, fun hA' => hne ((hA ε).1 hA')⟩ rfl
+section OrderTopology
 
-/-- The interior of a semialgebraic subset of `σ → ℝ` is semialgebraic. -/
-theorem IsSemialgebraic.interior [Finite σ] {s : Set (σ → ℝ)} (hs : IsSemialgebraic s) :
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+  [HasSemialgebraicProjections R] [TopologicalSpace R] [OrderTopology R]
+
+/-- The closure of a semialgebraic subset of `σ → R` is semialgebraic, for the order topology on
+`R` and the product topology on `σ → R`. Here `R` is an ordered ring with semialgebraic projections,
+such as `ℝ` or any ordered real closed field. -/
+theorem IsSemialgebraic.closure [Finite σ] {s : Set (σ → R)} (hs : IsSemialgebraic s) :
+    IsSemialgebraic (closure s) := by
+  -- A point `x` lies in the closure of `s` exactly when every open box around `x` meets `s`.
+  have hmem (x : σ → R) : x ∈ _root_.closure s ↔ ∀ l u : σ → R, (∀ i, l i < x i ∧ x i < u i) →
+      ∃ y ∈ s, ∀ i, l i < y i ∧ y i < u i := by
+    refine ⟨fun hx l u hlu ↦ ?_, fun h ↦ mem_closure_iff_nhds.2 fun t ht ↦ ?_⟩
+    · obtain ⟨y, hy, hys⟩ := mem_closure_iff.1 hx (univ.pi fun i ↦ Ioo (l i) (u i))
+        (isOpen_set_pi finite_univ fun i _ ↦ isOpen_Ioo) (by simpa using hlu)
+      exact ⟨y, hys, by simpa using hy⟩
+    · rw [nhds_pi, Filter.mem_pi] at ht
+      obtain ⟨I, -, t', ht', hIt⟩ := ht
+      choose l u hxlu hlut using fun i ↦ mem_nhds_iff_exists_Ioo_subset.1 (ht' i)
+      obtain ⟨y, hys, hy⟩ := h l u hxlu
+      exact ⟨y, hIt fun i _ ↦ hlut i (hy i), hys⟩
+  -- In the coordinates `(σ ⊕ (σ ⊕ σ)) ⊕ σ` of `((x, (l, u)), y)`: if `x` lies in the box, then
+  -- so does `y`, and `y ∈ s`. Eliminate `y`, then `(l, u)`.
+  have hbox (f g h : σ → (σ ⊕ (σ ⊕ σ)) ⊕ σ) :
+      IsSemialgebraic {v : (σ ⊕ (σ ⊕ σ)) ⊕ σ → R | ∀ i, v (f i) < v (h i) ∧ v (h i) < v (g i)} := by
+    simpa only [ofPred_forall, ofPred_and, eval_X] using IsSemialgebraic.iInter fun i ↦
+      (isSemialgebraic_eval_lt (X (f i)) (X (h i))).inter
+        (isSemialgebraic_eval_lt (X (h i)) (X (g i)))
+  have hT := ((hbox (Sum.inl ∘ Sum.inr ∘ Sum.inl) (Sum.inl ∘ Sum.inr ∘ Sum.inr)
+    (Sum.inl ∘ Sum.inl)).compl.union ((hs.preimage_comp Sum.inr).inter
+      (hbox (Sum.inl ∘ Sum.inr ∘ Sum.inl) (Sum.inl ∘ Sum.inr ∘ Sum.inr)
+        Sum.inr))).setOf_exists_sumElim.setOf_forall_sumElim
+  convert hT using 1
+  ext x
+  simp only [mem_ofPred_eq, hmem, mem_union, mem_compl_iff, mem_inter_iff, mem_preimage,
+    Function.comp_apply, Sum.elim_inl, Sum.elim_inr, Sum.elim_comp_inr]
+  refine ⟨fun h w ↦ ?_, fun h l u hlu ↦ ?_⟩
+  · by_cases hw : ∀ i, w (Sum.inl i) < x i ∧ x i < w (Sum.inr i)
+    · obtain ⟨y, hys, hy⟩ := h _ _ hw
+      exact ⟨y, .inr ⟨hys, hy⟩⟩
+    · exact ⟨x, .inl hw⟩
+  · obtain ⟨y, hy⟩ := h (Sum.elim l u)
+    exact ⟨y, (hy.resolve_left (by simpa using hlu)).imp_right (by simpa using ·)⟩
+
+/-- The interior of a semialgebraic subset of `σ → R` is semialgebraic, for the order topology on
+`R` and the product topology on `σ → R`. -/
+theorem IsSemialgebraic.interior [Finite σ] {s : Set (σ → R)} (hs : IsSemialgebraic s) :
     IsSemialgebraic (interior s) := by
   rw [interior_eq_compl_closure_compl]
   exact hs.compl.closure.compl
 
-/-- The frontier of a semialgebraic subset of `σ → ℝ` is semialgebraic. -/
-theorem IsSemialgebraic.frontier [Finite σ] {s : Set (σ → ℝ)} (hs : IsSemialgebraic s) :
+/-- The frontier of a semialgebraic subset of `σ → R` is semialgebraic, for the order topology on
+`R` and the product topology on `σ → R`. -/
+theorem IsSemialgebraic.frontier [Finite σ] {s : Set (σ → R)} (hs : IsSemialgebraic s) :
     IsSemialgebraic (frontier s) :=
   hs.closure.sdiff hs.interior
+
+end OrderTopology
 
 /-! ### Interiors in families -/
 
