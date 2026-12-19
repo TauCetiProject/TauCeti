@@ -22,6 +22,8 @@ This file collects facts used to compare power series to a finite order `m`:
 * the `m`-truncations of products, finite products, powers, `inv.aux a φ`, `invOfUnit φ u`, `φ⁻¹`,
   integer powers `u ^ k`, and products `(u ^ k) * d⁄dX u` of a unit `u : R⟦X⟧ˣ` depend only on a
   finite truncation of the input,
+* equality of coefficients through degree `n` is preserved by multiplication and reflected
+  by multiplication by a unit denominator,
 * the coefficients of a finite expansion `∑_{i < m} aᵢ Xⁱ` are the `aᵢ`, read as zero from degree
   `m` on,
 * the coefficients of a polynomial times a power series expand along the polynomial monomials,
@@ -39,6 +41,12 @@ This file collects facts used to compare power series to a finite order `m`:
   from some degree on.
 * `PowerSeries.coeff_mul_coe_eq_zero`: if the coefficients of `φ` vanish from degree `b` on and
   `p` is a polynomial of degree at most `c`, those of `φ * p` vanish from degree `b + c` on.
+* `PowerSeries.coeff_mul_eq_of_coeff_eq`: equality of coefficients through degree `n` implies
+  equality of the product coefficients in degree `n`.
+* `PowerSeries.coeff_eq_of_coeff_mul_eq_of_isUnit`: cancel a unit denominator from equality
+  of product coefficients through degree `n`.
+* `PowerSeries.coeff_prefix_mul_eq_iff_of_isUnit`: multiplication by a unit preserves and
+  reflects equality of every coefficient through degree `n`.
 * `PowerSeries.trunc_mul_eq_of_trunc_eq`, `PowerSeries.trunc_pow_eq_of_trunc_eq`,
   `PowerSeries.trunc_prod_eq_of_trunc_eq`: the `m`-th truncation of a product, power, or finite
   product depends only on `trunc m` of the factors.
