@@ -87,9 +87,10 @@ the inverse of an invertible matrix.
 * `Matrix.mulVec_mem_maxGenEigenspace_of_mul_eq`: an intertwiner `P * A = B * P` maps generalized
   eigenvectors of `A` to generalized eigenvectors of `B` for the same eigenvalue.
 * `Matrix.eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top`,
-  `Matrix.eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top`: when the generalized
-  eigenspaces of `A` span, vectors and matrices over a `K`-algebra are determined by their
-  dot-product or multiplication action on them.
+  `Matrix.eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top`,
+  `Matrix.eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top`: when the generalized
+  eigenspaces of `A` (and `B`) span, vectors and matrices over a `K`-algebra are determined by
+  their dot-product or multiplication action on them.
 * `Matrix.dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose`: generalized eigenvectors of `A`
   and of `Aᵀ` for distinct eigenvalues are orthogonal.
 * `Matrix.iSup_maxGenEigenspace_transpose_eq_top_iff`: the generalized eigenspaces of `Aᵀ` span
@@ -338,6 +339,29 @@ theorem eq_of_mulVec_comp_eq_of_iSup_maxGenEigenspace_eq_top
   exact Matrix.ext fun i j ↦
     congrFun (eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ v hv ↦
       congrFun (h μ v hv) i) j
+
+omit [DecidableEq n] in
+/-- If the generalized eigenspaces of `A : Matrix m m K` and of `B : Matrix n n K` span,
+two matrices over a `K`-algebra `R` agreeing on the tensor products of generalized eigenvectors
+of `A` and `B` are equal. -/
+theorem eq_of_mulVec_kronecker_eq_of_iSup_maxGenEigenspace_eq_top
+    {p : Type*} {A : Matrix m m K} {B : Matrix n n K}
+    (hA : ⨆ μ, maxGenEigenspace A.mulVecLin μ = ⊤)
+    (hB : ⨆ ν, maxGenEigenspace B.mulVecLin ν = ⊤)
+    {M N : Matrix p (m × n) R}
+    (h : ∀ μ ν : K, ∀ v ∈ maxGenEigenspace A.mulVecLin μ, ∀ w ∈ maxGenEigenspace B.mulVecLin ν,
+      M *ᵥ (fun q : m × n ↦ algebraMap K R (v q.1 * w q.2)) =
+        N *ᵥ (fun q : m × n ↦ algebraMap K R (v q.1 * w q.2))) : M = N := by
+  ext i ⟨a, b⟩
+  have h1 (μ : K) (v : m → K) (hv : v ∈ maxGenEigenspace A.mulVecLin μ) :
+      (fun b' ↦ ∑ a', M i (a', b') * algebraMap K R (v a')) =
+        (fun b' ↦ ∑ a', N i (a', b') * algebraMap K R (v a')) := by
+    refine eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top hB fun ν w hw ↦ ?_
+    have hi := congrFun (h μ ν v hv w hw) i
+    simpa [mulVec, dotProduct, Fintype.sum_prod_type_right, Finset.sum_mul, mul_assoc,
+      map_mul] using hi
+  exact congrFun (eq_of_dotProduct_comp_eq_of_iSup_maxGenEigenspace_eq_top hA fun μ v hv ↦
+    congrFun (h1 μ v hv) b) a
 
 omit [DecidableEq n] in
 /-- A generalized `μ`-eigenvector of `A` and a generalized `ν`-eigenvector of `Aᵀ` are orthogonal
