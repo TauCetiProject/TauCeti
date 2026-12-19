@@ -658,9 +658,10 @@ around `φ (x c)` lies in the chart target, and the points `p` whose backward in
 `V c` stays in `φ.symm '' closedBall (φ (x c)) r`, truncated by `‖(1 - P) (φ p - φ (x c))‖ ≤ ρ`,
 are exactly the points `φ.symm (φ (x c) + (z + g c z))` with `z ∈ range (1 - P)` and `‖z‖ ≤ ρ`,
 for a map `g c` with values in `range P`, vanishing at `0` and Lipschitz with a constant
-independent of `c`; this parametrization is injective, and these backward integral curves tend to `x c` as time tends to `-∞`. The map
-`(z, c) ↦ g c z` is jointly `C^n` at every point with `‖z‖ ≤ ρ` and `c` in the ball of radius
-`δ`, and at `c₀` the graph is tangent to `range (1 - P)`. -/
+independent of `c`; this parametrization is injective, and these backward integral curves tend
+to `x c` as time tends to `-∞`. The map `(z, c) ↦ g c z` is jointly `C^n` at every point with
+`‖z‖ ≤ ρ` and `c` in the ball of radius `δ`, and at `c₀` the graph is tangent to
+`range (1 - P)`. -/
 theorem exists_localUnstableGraph_contDiffAt_prod_of_contMDiffAt :
     ∃ x : Λ → M, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
       HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧
