@@ -47,9 +47,9 @@ Witten's analytic proof of the Morse inequalities.
   `N` eigenvalues at most `ε` and none in `(ε, Λ]`
   (`IsFormalAdjoint.finrank_pointSpectralSubspace_Iic_eq_and_Ioc_eq_bot_of_hilbertBasis`).
 * **Distance below a gap.** If moreover the eigenvalues are nonnegative and none lies in
-  `(ε, Λ]`, a vector `u` of the domain is within `(re ⟪A u, u⟫ / Λ) ^ (1 / 2)` of its orthogonal
-  projection `Π u` onto the point-spectral subspace selected by `Set.Iic ε`:
-  `Λ ‖u - Π u‖² ≤ re ⟪A u, u⟫`
+  `(ε, Λ]`, then a vector `u` of the domain and its orthogonal projection `Π u` onto the
+  point-spectral subspace selected by `Set.Iic ε` satisfy `Λ ‖u - Π u‖² ≤ re ⟪A u, u⟫`, so for
+  `Λ > 0` the vector `u` is within `(re ⟪A u, u⟫ / Λ) ^ (1 / 2)` of `Π u`
   (`IsFormalAdjoint.mul_norm_sub_starProjection_sq_le_re_inner_of_hilbertBasis`). Applied to a
   quasimode, whose quadratic form is small, this places it near the eigenvectors below the gap.
 

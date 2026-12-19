@@ -70,7 +70,8 @@ degree `k`, each form `α` lying at `L²` distance at most `(ε / t) ^ (1 / 2) �
   index `k`, and none in `(ε, t]`.
 * `TauCeti.L2Form.mul_norm_sub_starProjection_sq_le_inner_wittenLaplacian`,
   `TauCeti.L2Form.mul_norm_toL2Form_sub_starProjection_sq_le_wittenLaplacian`: below a spectral
-  gap `(ε, Λ]`, a form is within `(⟪Δ_t u, u⟫ / Λ) ^ (1 / 2)` of the low-lying eigenforms.
+  gap `(ε, Λ]` with `Λ > 0`, a form is within `(⟪Δ_t u, u⟫ / Λ) ^ (1 / 2)` of the low-lying
+  eigenforms.
 * `TauCeti.L2Form.bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian`: projecting a space
   of quasimodes of the right dimension onto the low-lying eigenforms is bijective.
 * `TauCeti.L2Form.eventually_exists_bijective_orthogonalProjectionOnto_wittenLaplacian`:
@@ -139,6 +140,12 @@ private theorem integralTopForm_inner_wittenLaplacian_eq [CompactSpace M] (hkl :
 private abbrev smoothFormToL2Form [CompactSpace M] :
     SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k →ₗ[ℝ] L2Form 𝓘(ℝ, CoordinateSpace n) M k :=
   toL2Form 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ (ofCompactSpace _ M k).toLinearMap
+
+omit [T2Space M] in
+private theorem smoothFormToL2Form_apply [CompactSpace M]
+    (α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
+    smoothFormToL2Form α = toL2Form _ M k (ofCompactSpace _ M k α) :=
+  rfl
 
 omit [T2Space M] in
 /-- Taking `L²` classes of smooth forms on a closed manifold is injective. -/
@@ -243,16 +250,6 @@ theorem finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot [Com
       (finrank_le_finrank_pointSpectralSubspace_wittenLaplacian_Iic o f t hkl hW)
       (hV ▸ finrank_le_of_rank_le (hup V hVΛ))
 
-/-- On a closed manifold, the eigenforms of the Witten Laplacian with eigenvalue at most `c` span a
-finite-dimensional space, so the orthogonal projection onto it exists. -/
-instance finiteDimensional_pointSpectralSubspace_wittenLaplacian_Iic [CompactSpace M]
-    (hkl : k + l = m) (c : ℝ) :
-    FiniteDimensional ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic c)) := by
-  obtain ⟨s, b, lam, -, hb, -, hfin, -⟩ := exists_hilbertBasis_wittenLaplacian_eq_smul o f t hkl
-  rw [(isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
-    |>.pointSpectralSubspace_eq_span_image_of_hilbertBasis b hb (hfin c)]
-  exact FiniteDimensional.span_of_finite ℝ ((hfin c).image b)
-
 /-- **Distance to the low-lying eigenforms.** Let `Δ_t` be the Witten Laplacian on `L²Ωᵏ(M)` of a
 compact oriented Riemannian manifold without boundary, and suppose that it has no eigenvalue in
 `(ε, Λ]`. Let `Π` be the orthogonal projection onto the span of the eigenforms with eigenvalue at
@@ -323,8 +320,8 @@ theorem bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian [CompactSpac
     have h := mul_norm_toL2Form_sub_starProjection_sq_le_wittenLaplacian o f t hkl hgap (hW α hα)
     have hβ' : E.orthogonalProjectionOnto (β : L2Form 𝓘(ℝ, CoordinateSpace n) M k) = 0 := by
       simpa [φ] using hβ
-    rw [show toL2Form _ M k (ofCompactSpace _ M k α) = (β : L2Form 𝓘(ℝ, CoordinateSpace n) M k)
-      from hαβ, E.starProjection_apply, hβ', Submodule.coe_zero, sub_zero] at h
+    rw [smoothFormToL2Form_apply] at hαβ
+    rw [hαβ, E.starProjection_apply, hβ', Submodule.coe_zero, sub_zero] at h
     have h0 : ‖(β : L2Form 𝓘(ℝ, CoordinateSpace n) M k)‖ ^ 2 = 0 := by
       nlinarith [sq_nonneg ‖(β : L2Form 𝓘(ℝ, CoordinateSpace n) M k)‖]
     exact Subtype.ext (by simpa using h0)
@@ -335,8 +332,10 @@ theorem bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian [CompactSpac
   -- The map of the statement is `φ ∘ e`.
   have hcomp : (fun α : W ↦ E.orthogonalProjectionOnto
       (toL2Form _ M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α))) = φ ∘ e :=
-    funext fun α ↦ congrArg E.orthogonalProjectionOnto
-      (Submodule.coe_equivMapOfInjective_apply _ smoothFormToL2Form_injective W α).symm
+    funext fun α ↦ by
+      rw [Function.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+        Submodule.coe_equivMapOfInjective_apply, smoothFormToL2Form_apply,
+        ContinuousLinearMap.coe_coe]
   rw [hcomp]
   exact hbij.comp e.bijective
 
