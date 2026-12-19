@@ -158,13 +158,20 @@ theorem commute_kroneckerOneAlgHom_oneKroneckerAlgHom (X : Matrix m m α) (Y : M
   simpa only [kroneckerOneAlgHom_apply, oneKroneckerAlgHom_apply] using
     commute_kronecker_one_one_kronecker X Y
 
+end CommutingFactors
+
+section TensorFactors
+
+variable (R : Type*) {α m n : Type*} [CommSemiring R] [Semiring α] [Algebra R α]
+  [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+
 /-- The product of the two tensor factor actions is the Kronecker product. -/
 theorem kroneckerOneAlgHom_mul_oneKroneckerAlgHom (X : Matrix m m α) (Y : Matrix n n α) :
     kroneckerOneAlgHom R n X * oneKroneckerAlgHom R (m := m) n Y = X ⊗ₖ Y := by
   simpa only [kroneckerOneAlgHom_apply, oneKroneckerAlgHom_apply] using
     (kronecker_eq_kronecker_one_mul_one_kronecker X Y).symm
 
-end CommutingFactors
+end TensorFactors
 
 section StarAlgHom
 
