@@ -1,0 +1,303 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LowDimTopology.Heegaard.HatDifferential
+
+/-!
+# Isomorphisms of Heegaard region systems
+
+The incidence data `TauCeti.HeegaardRegionSystem` of a pointed Heegaard diagram names its
+intersection points, its complementary regions and its basepoints by elements of three types. Two
+systems with the same curves describe the same diagram when their labels correspond: an
+isomorphism (`TauCeti.HeegaardRegionSystem.Iso`) consists of bijections of the intersection points,
+of the regions and of the basepoints which keep the curve through each point, the order of the
+points along the curves, the regions on the two sides of each arc and the regions of the
+basepoints.
+
+Everything the hat complex is built from is read off these data, so an isomorphism identifies the
+hat complexes. The generators correspond by moving their points
+(`TauCeti.HeegaardRegionSystem.Iso.generatorEquiv`). A domain `D` of the target is read on the
+source as `D ∘ e`, where `e` is the bijection of the regions; it connects two generators of the
+target exactly when `D ∘ e` connects the corresponding generators of the source
+(`TauCeti.HeegaardRegionSystem.Iso.isDomainBetween_generatorEquiv_iff`), and its Maslov index for
+region Euler characteristics `χ` is that of `D ∘ e` for `χ ∘ e`
+(`TauCeti.HeegaardRegionSystem.Iso.maslovIndex_generatorEquiv`). So the domains counted by the hat
+differentials correspond, and the identification of the hat chain groups by the generators
+intertwines the two hat differentials
+(`TauCeti.HeegaardRegionSystem.Iso.hatDifferential_comp_chainEquiv`).
+
+## Main definitions
+
+* `TauCeti.HeegaardRegionSystem.Iso`: an isomorphism of Heegaard region systems.
+* `TauCeti.HeegaardRegionSystem.Iso.generatorEquiv`: the induced bijection of generators.
+* `TauCeti.HeegaardRegionSystem.Iso.chainEquiv`: the induced identification of hat chain groups.
+
+## Main results
+
+* `TauCeti.HeegaardRegionSystem.Iso.isDomainBetween_generatorEquiv_iff`: domains correspond.
+* `TauCeti.HeegaardRegionSystem.Iso.maslovIndex_generatorEquiv`: Maslov indices correspond.
+* `TauCeti.HeegaardRegionSystem.Iso.hatCoefficient_generatorEquiv`: the hat coefficients agree.
+* `TauCeti.HeegaardRegionSystem.Iso.hatDifferential_comp_chainEquiv`: the identification of hat
+  chain groups intertwines the hat differentials.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace HeegaardRegionSystem
+
+universe u v w u' v' w'
+
+variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
+  {Point' : Type u'} {Region' : Type v'} {Basepoint' : Type w'}
+
+variable (H : HeegaardRegionSystem n Point Region Basepoint)
+  (H' : HeegaardRegionSystem n Point' Region' Basepoint')
+
+/-- An isomorphism of Heegaard region systems with the same curves: bijections of the intersection
+points, of the regions and of the basepoints which keep the `α`- and `β`-curve through each point,
+the successors along both families of curves, the regions on the two sides of every arc and the
+regions containing the basepoints. -/
+structure Iso where
+  /-- The bijection of the intersection points. -/
+  pointEquiv : Point ≃ Point'
+  /-- The bijection of the regions. -/
+  regionEquiv : Region ≃ Region'
+  /-- The bijection of the basepoints. -/
+  basepointEquiv : Basepoint ≃ Basepoint'
+  alpha_pointEquiv (p : Point) : H'.alpha (pointEquiv p) = H.alpha p
+  beta_pointEquiv (p : Point) : H'.beta (pointEquiv p) = H.beta p
+  alphaNext_pointEquiv (p : Point) : H'.alphaNext (pointEquiv p) = pointEquiv (H.alphaNext p)
+  betaNext_pointEquiv (p : Point) : H'.betaNext (pointEquiv p) = pointEquiv (H.betaNext p)
+  alphaLeft_pointEquiv (p : Point) : H'.alphaLeft (pointEquiv p) = regionEquiv (H.alphaLeft p)
+  alphaRight_pointEquiv (p : Point) : H'.alphaRight (pointEquiv p) = regionEquiv (H.alphaRight p)
+  betaLeft_pointEquiv (p : Point) : H'.betaLeft (pointEquiv p) = regionEquiv (H.betaLeft p)
+  betaRight_pointEquiv (p : Point) : H'.betaRight (pointEquiv p) = regionEquiv (H.betaRight p)
+  basepoint_basepointEquiv (z : Basepoint) :
+    H'.basepoint (basepointEquiv z) = regionEquiv (H.basepoint z)
+
+namespace Iso
+
+attribute [simp] alpha_pointEquiv beta_pointEquiv alphaNext_pointEquiv betaNext_pointEquiv
+  alphaLeft_pointEquiv alphaRight_pointEquiv betaLeft_pointEquiv betaRight_pointEquiv
+  basepoint_basepointEquiv
+
+variable {H H'} (e : H.Iso H')
+
+/-- The predecessor along an `α`-curve corresponds as well. -/
+@[simp]
+theorem alphaNext_symm_pointEquiv (p : Point) :
+    H'.alphaNext.symm (e.pointEquiv p) = e.pointEquiv (H.alphaNext.symm p) := by
+  rw [Equiv.symm_apply_eq, alphaNext_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The predecessor along a `β`-curve corresponds as well. -/
+@[simp]
+theorem betaNext_symm_pointEquiv (p : Point) :
+    H'.betaNext.symm (e.pointEquiv p) = e.pointEquiv (H.betaNext.symm p) := by
+  rw [Equiv.symm_apply_eq, betaNext_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The `α`-curve through a point of the target is that through its preimage. -/
+@[simp]
+theorem alpha_pointEquiv_symm (p' : Point') :
+    H.alpha (e.pointEquiv.symm p') = H'.alpha p' := by
+  rw [← e.alpha_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The `β`-curve through a point of the target is that through its preimage. -/
+@[simp]
+theorem beta_pointEquiv_symm (p' : Point') :
+    H.beta (e.pointEquiv.symm p') = H'.beta p' := by
+  rw [← e.beta_pointEquiv, Equiv.apply_symm_apply]
+
+section Generator
+
+/-- The bijection of generators induced by an isomorphism: the same matching of the curves, with
+the points moved by the bijection of intersection points. -/
+def generatorEquiv : H.Generator ≃ H'.Generator where
+  toFun x := ⟨x.fst, fun i =>
+    ⟨e.pointEquiv (x.snd i), (e.alpha_pointEquiv _).trans (x.snd i).property.left,
+      (e.beta_pointEquiv _).trans (x.snd i).property.right⟩⟩
+  invFun x := ⟨x.fst, fun i =>
+    ⟨e.pointEquiv.symm (x.snd i), (e.alpha_pointEquiv_symm _).trans (x.snd i).property.left,
+      (e.beta_pointEquiv_symm _).trans (x.snd i).property.right⟩⟩
+  left_inv x := H.point_injective (funext fun i => by simp)
+  right_inv x := H'.point_injective (funext fun i => by simp)
+
+/-- The point of the image of a generator on the `α`-curve `i` is the image of its point. -/
+@[simp]
+theorem coe_generatorEquiv_snd (x : H.Generator) (i : Fin n) :
+    ((e.generatorEquiv x).snd i : Point') = e.pointEquiv (x.snd i) :=
+  (rfl)
+
+/-- The point of the image of a generator on the `α`-curve `i` is the image of its point, in terms
+of `TauCeti.HeegaardIntersectionSystem.point`. -/
+theorem point_generatorEquiv (x : H.Generator) (i : Fin n) :
+    H'.point (e.generatorEquiv x) i = e.pointEquiv (H.point x i) := by
+  simp
+
+/-- The `0`-chain of the image of a generator is that of the generator, moved by the bijection of
+intersection points. -/
+@[simp]
+theorem generatorChain_generatorEquiv (x : H.Generator) (p : Point) :
+    H'.generatorChain (e.generatorEquiv x) (e.pointEquiv p) = H.generatorChain x p := by
+  classical
+  simp only [HeegaardIntersectionSystem.generatorChain_apply, alpha_pointEquiv,
+    point_generatorEquiv, e.pointEquiv.injective.eq_iff]
+
+end Generator
+
+section Domain
+
+/-- The boundary of the `α`-part of a domain of the target, read on the source. -/
+private theorem alphaArcBoundary_alphaBoundary_comp (D : Region' → ℤ) :
+    H'.alphaArcBoundary (H'.alphaBoundary D) ∘ e.pointEquiv =
+      H.alphaArcBoundary (H.alphaBoundary (D ∘ e.regionEquiv)) := by
+  funext p
+  simp
+
+/-- The boundary of the `β`-part of a domain of the target, read on the source. -/
+private theorem betaArcBoundary_betaBoundary_comp (D : Region' → ℤ) :
+    H'.betaArcBoundary (H'.betaBoundary D) ∘ e.pointEquiv =
+      H.betaArcBoundary (H.betaBoundary (D ∘ e.regionEquiv)) := by
+  funext p
+  simp
+
+/-- A domain of the target connects the images of two generators exactly when the domain read on
+the source connects them. -/
+theorem isDomainBetween_generatorEquiv_iff {x y : H.Generator} {D : Region' → ℤ} :
+    H'.IsDomainBetween (e.generatorEquiv x) (e.generatorEquiv y) D ↔
+      H.IsDomainBetween x y (D ∘ e.regionEquiv) := by
+  have hinj := e.pointEquiv.surjective.injective_comp_right (γ := ℤ)
+  have hchain (z : H.Generator) :
+      H'.generatorChain (e.generatorEquiv z) ∘ e.pointEquiv = H.generatorChain z :=
+    funext fun p => e.generatorChain_generatorEquiv z p
+  rw [isDomainBetween_iff, isDomainBetween_iff, ← hinj.eq_iff,
+    ← hinj.eq_iff (a := H'.betaArcBoundary _)]
+  simp only [Pi.sub_comp, alphaArcBoundary_alphaBoundary_comp, betaArcBoundary_betaBoundary_comp,
+    hchain]
+
+/-- The point measure of a domain of the target at the image of a point is that of the domain
+read on the source. -/
+theorem pointMeasure_pointEquiv (D : Region' → ℤ) (p : Point) :
+    H'.pointMeasure D (e.pointEquiv p) = H.pointMeasure (D ∘ e.regionEquiv) p := by
+  simp
+
+/-- The point measure of a domain of the target at the image of a generator is that of the domain
+read on the source. -/
+theorem generatorPointMeasure_generatorEquiv (x : H.Generator) (D : Region' → ℤ) :
+    H'.generatorPointMeasure (e.generatorEquiv x) D =
+      H.generatorPointMeasure x (D ∘ e.regionEquiv) := by
+  simp only [generatorPointMeasure_apply, point_generatorEquiv, pointMeasure_pointEquiv]
+
+/-- The corners at the image of a point lie in the images of the corners at the point. -/
+@[simp]
+theorem cornerRegion_pointEquiv (p : Point) (k : Fin 4) :
+    H'.cornerRegion (e.pointEquiv p) k = e.regionEquiv (H.cornerRegion p k) := by
+  fin_cases k <;> simp [cornerRegion_eq]
+
+/-- The image of a region has as many corners as the region. -/
+@[simp]
+theorem cornerCount_regionEquiv [Fintype Point] [Fintype Point'] [DecidableEq Region]
+    [DecidableEq Region'] (r : Region) :
+    H'.cornerCount (e.regionEquiv r) = H.cornerCount r := by
+  rw [cornerCount_eq_card, cornerCount_eq_card]
+  refine Finset.card_equiv (e.pointEquiv.prodCongr (Equiv.refl (Fin 4))).symm fun c => ?_
+  rcases c with ⟨p', k⟩
+  obtain ⟨p, rfl⟩ := e.pointEquiv.surjective p'
+  simp
+
+/-- The Euler measure of a domain of the target, for Euler characteristics `χ'` of its regions,
+is that of the domain read on the source, for the Euler characteristics `χ' ∘ e`. -/
+theorem eulerMeasure_eq [Fintype Point] [Fintype Point'] [DecidableEq Region]
+    [DecidableEq Region'] [Fintype Region] [Fintype Region'] (χ' : Region' → ℤ)
+    (D : Region' → ℤ) :
+    H'.eulerMeasure χ' D = H.eulerMeasure (χ' ∘ e.regionEquiv) (D ∘ e.regionEquiv) := by
+  simp only [eulerMeasure_apply, Function.comp_apply]
+  exact (Fintype.sum_equiv e.regionEquiv _ _ fun r => by simp).symm
+
+/-- The Maslov index of a domain of the target between the images of two generators is that of
+the domain read on the source. -/
+theorem maslovIndex_generatorEquiv [Fintype Point] [Fintype Point'] [DecidableEq Region]
+    [DecidableEq Region'] [Fintype Region] [Fintype Region'] (χ' : Region' → ℤ)
+    (x y : H.Generator) (D : Region' → ℤ) :
+    H'.maslovIndex χ' (e.generatorEquiv x) (e.generatorEquiv y) D =
+      H.maslovIndex (χ' ∘ e.regionEquiv) x y (D ∘ e.regionEquiv) := by
+  simp only [maslovIndex_apply, e.eulerMeasure_eq, generatorPointMeasure_generatorEquiv]
+
+end Domain
+
+section Chain
+
+/-- The identification of the hat chain groups, with any coefficients, induced by the bijection
+of generators. -/
+noncomputable def chainEquiv (R : Type*) [Semiring R] :
+    (H.Generator →₀ R) ≃ₗ[R] (H'.Generator →₀ R) :=
+  Finsupp.domLCongr e.generatorEquiv
+
+/-- The identification of the hat chain groups sends each generator to its image. -/
+@[simp]
+theorem chainEquiv_single {R : Type*} [Semiring R] (x : H.Generator) (a : R) :
+    e.chainEquiv R (Finsupp.single x a) = Finsupp.single (e.generatorEquiv x) a :=
+  Finsupp.domLCongr_single _ _ _
+
+/-- The coefficient of the image of a generator in the image of a chain is the coefficient of the
+generator in the chain. -/
+@[simp]
+theorem chainEquiv_apply_generatorEquiv {R : Type*} [Semiring R] (c : H.Generator →₀ R)
+    (x : H.Generator) : e.chainEquiv R c (e.generatorEquiv x) = c x := by
+  simp [chainEquiv, Finsupp.domLCongr_apply]
+
+end Chain
+
+section Hat
+
+variable [Fintype Point] [Fintype Point'] [DecidableEq Region] [DecidableEq Region']
+  [Fintype Region] [Fintype Region']
+
+/-- A domain of the target is counted by its hat differential between the images of two
+generators exactly when the domain read on the source is counted between them. -/
+theorem mem_hatDomains_generatorEquiv_iff {χ' : Region' → ℤ} {x y : H.Generator}
+    {D : Region' → ℤ} :
+    D ∈ H'.hatDomains χ' (e.generatorEquiv x) (e.generatorEquiv y) ↔
+      D ∘ e.regionEquiv ∈ H.hatDomains (χ' ∘ e.regionEquiv) x y := by
+  simp only [mem_hatDomains_iff, e.isDomainBetween_generatorEquiv_iff,
+    e.maslovIndex_generatorEquiv, ← e.basepointEquiv.forall_congr_right (q := fun z' =>
+      D (H'.basepoint z') = 0), basepoint_basepointEquiv, Function.comp_apply, Pi.le_def,
+    Pi.zero_apply, ← e.regionEquiv.forall_congr_right (q := fun r' => 0 ≤ D r')]
+
+/-- The hat coefficient between the images of two generators is that between the generators, for
+the Euler characteristics read on the source. -/
+@[simp]
+theorem hatCoefficient_generatorEquiv (χ' : Region' → ℤ) (x y : H.Generator) :
+    H'.hatCoefficient χ' (e.generatorEquiv x) (e.generatorEquiv y) =
+      H.hatCoefficient (χ' ∘ e.regionEquiv) x y := by
+  have hinj : Function.Injective fun D : Region' → ℤ => D ∘ e.regionEquiv :=
+    e.regionEquiv.surjective.injective_comp_right
+  have hpre : H'.hatDomains χ' (e.generatorEquiv x) (e.generatorEquiv y) =
+      (fun D : Region' → ℤ => D ∘ e.regionEquiv) ⁻¹' H.hatDomains (χ' ∘ e.regionEquiv) x y :=
+    Set.ext fun _ => e.mem_hatDomains_generatorEquiv_iff
+  rw [hatCoefficient_def, hatCoefficient_def, hpre,
+    Set.ncard_preimage_of_injective_subset_range hinj fun D _ =>
+      ⟨D ∘ e.regionEquiv.symm, by simp [Function.comp_assoc]⟩]
+
+/-- The identification of the hat chain groups intertwines the hat differential of the target,
+for Euler characteristics `χ'` of its regions, with that of the source, for the Euler
+characteristics `χ' ∘ e`. -/
+theorem hatDifferential_comp_chainEquiv (χ' : Region' → ℤ) :
+    H'.hatDifferential χ' ∘ₗ (e.chainEquiv (ZMod 2)).toLinearMap =
+      (e.chainEquiv (ZMod 2)).toLinearMap ∘ₗ H.hatDifferential (χ' ∘ e.regionEquiv) := by
+  refine Finsupp.lhom_ext fun x a => Finsupp.ext fun y' => ?_
+  obtain ⟨y, rfl⟩ := e.generatorEquiv.surjective y'
+  simp [hatDifferential_single_apply]
+
+end Hat
+
+end Iso
+
+end HeegaardRegionSystem
+
+end TauCeti
