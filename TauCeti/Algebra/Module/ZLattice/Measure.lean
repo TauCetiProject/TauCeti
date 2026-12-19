@@ -26,6 +26,7 @@ growth, since `∑_{ℓ ∈ L} (1 + ‖ℓ‖) ^ (-n)` converges for `n > rank L
 
 * `ZLattice.latticeMeasure_apply`: the measure of a measurable set `s` is the number of points of
   `L` in `s`.
+* `ZLattice.latticeMeasure_eq_map_count`: it is the image of the counting measure on `L`.
 * `ZLattice.integral_latticeMeasure`, `ZLattice.lintegral_latticeMeasure`: integrals against the
   counting measure are the lattice sums `∑' ℓ : L, f ℓ`.
 * `ZLattice.hasTemperateGrowth_latticeMeasure`: the counting measure of a discrete subgroup of a
@@ -53,19 +54,25 @@ def latticeMeasure (L : Submodule ℤ V) : Measure V :=
 theorem latticeMeasure_def (L : Submodule ℤ V) :
     latticeMeasure L = Measure.sum fun ℓ : L ↦ Measure.dirac (ℓ : V) := (rfl)
 
+/-- The counting measure of `L` is the image of the counting measure on `L` under the inclusion
+of `L` in `V`. -/
+theorem latticeMeasure_eq_map_count (L : Submodule ℤ V) :
+    latticeMeasure L = (Measure.count : Measure L).map (↑) := by
+  rw [latticeMeasure_def, Measure.count, Measure.map_sum measurable_subtypeVal.aemeasurable]
+  simp only [Measure.map_dirac' measurable_subtypeVal]
+
 /-- The counting measure of `L` gives a measurable set `s` the number of points of `L` in `s`,
 which is `∞` when there are infinitely many. -/
+@[simp]
 theorem latticeMeasure_apply (L : Submodule ℤ V) {s : Set V} (hs : MeasurableSet s) :
     latticeMeasure L s = ((L : Set V) ∩ s).encard := by
-  have h : latticeMeasure L = (Measure.count : Measure L).map (↑) := by
-    rw [latticeMeasure_def, Measure.count, Measure.map_sum measurable_subtypeVal.aemeasurable]
-    simp only [Measure.map_dirac' measurable_subtypeVal]
-  rw [h, Measure.map_apply measurable_subtypeVal hs,
+  rw [latticeMeasure_eq_map_count, Measure.map_apply measurable_subtypeVal hs,
     Measure.count_apply (measurable_subtypeVal hs), ← Subtype.val_injective.encard_image,
     Set.image_preimage_eq_range_inter, Subtype.range_coe]
 
 /-- The Lebesgue integral against the counting measure of `L` is the lattice sum
 `∑' ℓ : L, f ℓ`. -/
+@[simp]
 theorem lintegral_latticeMeasure [MeasurableSingletonClass V] (L : Submodule ℤ V) (f : V → ℝ≥0∞) :
     ∫⁻ x, f x ∂latticeMeasure L = ∑' ℓ : L, f ℓ := by
   simp only [latticeMeasure_def, lintegral_sum_measure, lintegral_dirac]
