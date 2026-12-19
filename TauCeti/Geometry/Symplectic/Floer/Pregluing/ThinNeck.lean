@@ -155,9 +155,9 @@ private theorem exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le
         (isOpen_Ioi.prod isOpen_univ) (hw.of_le (by norm_num)) hcd
         (fun z hz ↦ ⟨hc₀.trans_le hz.1.1, mem_univ _⟩)
         (fun s hs ↦ by simpa using hwper s (hc₀.trans_le hs.1) 0)]
-      have h₁ := hmono (show a ∈ Ioi a₀ from ha) (show c ∈ Ioi a₀ from hc₀) (by linarith)
-      have h₂ := hmono (show d ∈ Ioi a₀ from hc₀.trans_le hcd)
-        (show b ∈ Ioi a₀ from by simp only [mem_Ioi]; linarith) (by linarith)
+      have h₁ := hmono (mem_Ioi.2 ha) (mem_Ioi.2 hc₀) (by linarith)
+      have hb₀ : a₀ < b := by linarith
+      have h₂ := hmono (mem_Ioi.2 (hc₀.trans_le hcd)) (mem_Ioi.2 hb₀) (by linarith)
       linarith [min_le_right δ ε]
     · rw [Icc_eq_empty (not_le.2 hcd), empty_prod, Measure.restrict_empty, integral_zero_measure]
       exact hε.le

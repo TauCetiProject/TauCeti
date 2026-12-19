@@ -280,10 +280,10 @@ theorem
   -- The return maps at the asymptotic orbits fix no nonzero vector.
   have hdy (r : Puncture) {z : ℝ → V} (hzper : Periodic z 1)
       (hz : ∀ t, HasDerivAt z (ω.hamiltonianVectorField (H r t) (z t)) t) (hzK : ∀ t, z t ∈ K)
-      (v : V) (hv : dysonSeriesLeft
-        (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H r t)) (z t)) 1 v = v) : v = 0 :=
+      (ξ : V) (hξ : dysonSeriesLeft
+        (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H r t)) (z t)) 1 ξ = ξ) : ξ = 0 :=
     ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL r) ((hH r).of_le (by norm_num)) hz
-      (hnd r z hzper hz hzK) hv
+      (hnd r z hzper hz hzK) hξ
   refine
     exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin
     hH hHper hW hJ hJper hK hKW hJt q hx (by simpa using hxper 0) (hdy q hxper hx hxK)
