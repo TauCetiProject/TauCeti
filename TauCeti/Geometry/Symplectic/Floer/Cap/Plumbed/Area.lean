@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 
@@ -17,10 +17,10 @@ Composing two pair-of-pants products plumbs the output end of an inserted pair o
 an input end `q ∈ {0, 1}` of a receiving pair of pants `S` along a neck of length `L`, through the
 plumbing map `ψ = TauCeti.ThricePuncturedSphere.Puncture.plumbingMap q L`; the result is the
 four-punctured sphere `Σ_L = ℂ ∖ {0, 1, ψ(1)}`. For a map `u` of `Σ_L` whose loops converge along
-its four ends, `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere` cuts `u` along the middle
-circle `s_q = L/2` of the neck into a receiving half and an inserted half, two maps of the pair of
-pants, and glues caps of the three input loops along the resulting seamed four-holed sphere. This
-file computes the area of the glued cap class for a closed `C¹` two-form `σ`: for cap classes
+its four ends, `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic` cuts `u` along the
+middle circle `s_q = L/2` of the neck into a receiving half and an inserted half, two maps of the
+pair of pants, and glues caps of the three input loops along the resulting seamed four-holed sphere.
+This file computes the area of the glued cap class for a closed `C¹` two-form `σ`: for cap classes
 `q₁`, `q₂`, `q₃` of the input loops it is `area q₁ + area q₂ + area q₃` plus the sum of the
 integrals of `σ` over `u` on the following pieces, which together make up `Σ_L`: the two input
 ends and the core of `S'`, read through `ψ`, the neck, read in the end chart of `q` on
