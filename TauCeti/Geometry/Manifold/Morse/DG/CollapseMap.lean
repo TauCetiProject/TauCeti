@@ -64,6 +64,9 @@ composing it with a continuation cocycle `ν` leaves the augmentation of each en
   in degree zero, the diagonal entries of the continuation cocycle are the classes of the tracks.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexCollapseHom_naturality`: the continuation map of a
   homotopy of collapse maps is natural in the coefficients.
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCollapseCocycle_ν_eq_zero_of_le`: under the
+  Morse–Smale condition, the continuation cocycle of a homotopy of collapse maps vanishes from `x`
+  to a distinct `y` with `ind x ≤ ind y`.
 * `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexCollapseHom`: under the Morse–Smale
   condition, the continuation map of a homotopy of collapse maps is a quasi-isomorphism.
 * `TauCeti.IsAdaptedPseudoGradient.exists_quasiIso_dgMorseComplex_of_homotopic`: homotopic collapse
@@ -260,6 +263,19 @@ theorem dgMorseComplexCollapseHom_naturality
   rw [dgMorseComplexFunctor_map, dgMorseComplexFunctor_map, dgMorseComplexCollapseHom_def,
     dgMorseComplexCollapseHom_def]
   exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+
+/-- **The continuation cocycle of a homotopy of collapse maps vanishes from `x` to a distinct
+critical point `y` with `ind x ≤ ind y`**, under the Morse–Smale condition: the trajectory space
+from `x` to `y` is empty, so only the diagonal point chains of the tracks remain. -/
+theorem barraudCorneaCollapseCocycle_ν_eq_zero_of_le (hMS : hX.IsMorseSmale)
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y) (hne : x ≠ y) :
+    (hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).ν x y = 0 := by
+  rw [barraudCorneaCollapseCocycle_ν_eq_mooreHomotopyCocycle_ν]
+  exact TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν_eq_zero_of_ne hθ₀ hθ₁ H T
+    (hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf hxy) hne
 
 /-- **Changing the collapse map gives a quasi-isomorphism of DG Morse complexes**, under the
 Morse–Smale condition: the continuation map of a homotopy `H` between two collapse maps is a

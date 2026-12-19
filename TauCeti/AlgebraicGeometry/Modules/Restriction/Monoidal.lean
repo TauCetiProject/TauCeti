@@ -21,7 +21,7 @@ restriction formulas expressed on slices to be used on open subschemes.
 The site equivalence and its coefficient maps are Mathlib's `Scheme.Modules.overEquiv` and
 `TopologicalSpace.Opens.sheafOfModulesEquivOver`. Tensor invertibility uses the adjunction of
 the two site-equivalence functors through
-`TauCeti.SheafOfModules.isIso_pushforward_μ_of_adjunction`.
+`CategoryTheory.Adjunction.isIso_pushforward_μ`.
 -/
 
 public section
@@ -52,22 +52,13 @@ instance overEquivFunctorLaxMonoidal : (overEquiv U).functor.LaxMonoidal :=
 /-- The tensor comparison for the equivalence from the slice to the open subscheme is
 invertible. -/
 instance isIso_overEquivFunctor_μ (M N : SheafOfModules.{u} (X.ringCatSheaf.over U)) :
-    IsIso (Functor.LaxMonoidal.μ (overEquiv U).functor M N) := by
-  apply TauCeti.SheafOfModules.isIso_pushforward_μ_of_adjunction
+    IsIso (Functor.LaxMonoidal.μ (overEquiv U).functor M N) :=
+  -- The counit identity is definitional on sections for the equivalence of opens.
+  U.overEquivalence.symm.toAdjunction.isIso_pushforward_μ
     (S := U.sheafRestrict.obj X.sheaf) (R := X.sheaf.over U)
-    U.overEquivalence.symm.toAdjunction
     (U.overPullbackSheafEquivOver.app X.ringCatSheaf).inv
     (U.sheafRestrictSheafEquivOver.app X.ringCatSheaf).inv
-    (by rfl)
-    (by
-      ext V r
-      -- Read the coefficient maps on the native commutative structure-sheaf carrier;
-      -- they are restrictions along the site equivalence.
-      change X.presheaf.map _ (X.presheaf.map _ r) = r
-      refine (ConcreteCategory.congr_hom (X.presheaf.map_comp _ _).symm r).trans ?_
-      exact (congrArg (fun i ↦ X.presheaf.map i r)
-        (Subsingleton.elim _ (𝟙 _))).trans
-          (ConcreteCategory.congr_hom (X.presheaf.map_id _) r))
+    rfl M N
 
 /-- The comparison between restriction to a slice and restriction to the open subscheme
 respects the canonical pushforward tensor comparisons. -/

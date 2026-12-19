@@ -17,7 +17,8 @@ for its distribution function and `Φ⁻¹ = (gaussianReal 0 1).quantile` for it
 defines the **Gaussian isoperimetric function** `I(u) = φ(Φ⁻¹(u))` for `0 < u < 1`, with
 `I(u) = 0` otherwise, and proves its basic properties: `I(Φ(x)) = φ(x)`, the symmetry
 `I(1 - u) = I(u)`, continuity, positivity on `(0, 1)`, the unique maximum `φ(0)` at `1 / 2`,
-smoothness on `(0, 1)` with `I' = -Φ⁻¹` and `I'' = -1 / I`, and strict concavity on `[0, 1]`.
+smoothness on `(0, 1)` with `I' = -Φ⁻¹` and `I'' = -1 / I`, strict concavity on `[0, 1]`, and
+the resulting (countable) subadditivity.
 
 `I(u)` is the Gaussian perimeter of a half-space of Gaussian measure `u`, and the right-hand side
 of the Gaussian isoperimetric inequality. The endpoints are set apart because the quantile takes
@@ -28,6 +29,9 @@ the junk value `0` at the levels `0` and `1`, where `φ` would give `φ(0)` inst
 * `TauCeti.Probability.gaussianIsoperimetricProfile` — the function `I`;
 * `TauCeti.Probability.gaussianIsoperimetricProfile_cdf` — `I(Φ(x)) = φ(x)`;
 * `TauCeti.Probability.gaussianIsoperimetricProfile_one_sub` — `I(1 - u) = I(u)`;
+* `TauCeti.Probability.gaussianIsoperimetricProfile_measureReal_Iio`,
+  `TauCeti.Probability.gaussianIsoperimetricProfile_measureReal_Ioi` — `I(γ(-∞, c)) = φ(c)` and
+  `I(γ(c, ∞)) = φ(c)` for the half-lines;
 * `TauCeti.Probability.continuous_gaussianIsoperimetricProfile` — `I` is continuous on `ℝ`;
 * `TauCeti.Probability.gaussianIsoperimetricProfile_pos_iff`,
   `TauCeti.Probability.gaussianIsoperimetricProfile_le`,
@@ -39,7 +43,13 @@ the junk value `0` at the levels `0` and `1`, where `φ` would give `φ(0)` inst
   smoothness on `(0, 1)`;
 * `TauCeti.Probability.strictConcaveOn_gaussianIsoperimetricProfile`,
   `TauCeti.Probability.locallyLipschitzOn_gaussianIsoperimetricProfile` — strict concavity on
-  `[0, 1]` and local Lipschitz continuity on `(0, 1)`.
+  `[0, 1]` and local Lipschitz continuity on `(0, 1)`;
+* `TauCeti.Probability.gaussianIsoperimetricProfile_add_le`,
+  `TauCeti.Probability.gaussianIsoperimetricProfile_add_lt`,
+  `TauCeti.Probability.ofReal_gaussianIsoperimetricProfile_tsum_le`,
+  `TauCeti.Probability.ofReal_gaussianIsoperimetricProfile_tsum_lt` — subadditivity
+  `I(u + v) ≤ I(u) + I(v)`, strict for `0 < u, v < 1`, and its countable form for masses in
+  `[0, ∞]`, strict when two masses are positive and the total is at most `1`.
 
 ## References
 
@@ -54,7 +64,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory Set Topology
-open scoped ContDiff NNReal
+open scoped ContDiff NNReal ENNReal
 
 namespace TauCeti.Probability
 
@@ -118,6 +128,22 @@ theorem gaussianIsoperimetricProfile_one_sub (u : ℝ) :
       gaussianIsoperimetricProfile_cdf, gaussianPDFReal_zero_neg]
   · rw [gaussianIsoperimetricProfile_of_notMem_Ioo hu,
       gaussianIsoperimetricProfile_of_notMem_Ioo fun h => hu ⟨by linarith [h.2], by linarith [h.1]⟩]
+
+/-- The half-line `(-∞, c)` has `I(γ(-∞, c)) = φ(c)`: its Gaussian perimeter is the value of `I`
+at its Gaussian measure. -/
+@[simp]
+theorem gaussianIsoperimetricProfile_measureReal_Iio (c : ℝ) :
+    gaussianIsoperimetricProfile ((gaussianReal 0 1).real (Iio c)) = gaussianPDFReal 0 1 c := by
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  rw [measureReal_congr Iio_ae_eq_Iic, ← cdf_eq_real, gaussianIsoperimetricProfile_cdf]
+
+/-- The half-line `(c, ∞)` has `I(γ(c, ∞)) = φ(c)`: its Gaussian perimeter is the value of `I` at
+its Gaussian measure. -/
+@[simp]
+theorem gaussianIsoperimetricProfile_measureReal_Ioi (c : ℝ) :
+    gaussianIsoperimetricProfile ((gaussianReal 0 1).real (Ioi c)) = gaussianPDFReal 0 1 c := by
+  rw [measureReal_Ioi_gaussianReal_eq_cdf 0 one_ne_zero]
+  simp [gaussianPDFReal_zero_neg]
 
 /-- The Gaussian isoperimetric function is nonnegative. -/
 theorem gaussianIsoperimetricProfile_nonneg (u : ℝ) : 0 ≤ gaussianIsoperimetricProfile u := by
@@ -261,5 +287,120 @@ theorem locallyLipschitzOn_gaussianIsoperimetricProfile :
     LocallyLipschitzOn (Ioo 0 1) gaussianIsoperimetricProfile :=
   (strictConcaveOn_gaussianIsoperimetricProfile.concaveOn.subset Ioo_subset_Icc_self
     (convex_Ioo 0 1)).locallyLipschitzOn isOpen_Ioo
+
+/-! ### Subadditivity -/
+
+/-- **Strict subadditivity of the Gaussian isoperimetric function.** For `0 < u, v < 1`,
+`I(u + v) < I(u) + I(v)`. For `u + v < 1` this is strict concavity on `[0, u + v]` together with
+`I(0) = 0`; for `u + v ≥ 1` the left side vanishes. -/
+theorem gaussianIsoperimetricProfile_add_lt {v : ℝ} (hu : u ∈ Ioo 0 1) (hv : v ∈ Ioo 0 1) :
+    gaussianIsoperimetricProfile (u + v) <
+      gaussianIsoperimetricProfile u + gaussianIsoperimetricProfile v := by
+  have hIu := gaussianIsoperimetricProfile_pos_iff.2 hu
+  have hIv := gaussianIsoperimetricProfile_pos_iff.2 hv
+  by_cases huv : u + v < 1
+  · have hs : 0 < u + v := add_pos hu.1 hv.1
+    -- Concavity on the segment from `0` to `u + v` bounds `I` at the intermediate point `b`.
+    have key (a b : ℝ) (ha : 0 < a) (hb : 0 < b) (hab : a + b = u + v) :
+        b / (u + v) * gaussianIsoperimetricProfile (u + v) < gaussianIsoperimetricProfile b := by
+      have h := strictConcaveOn_gaussianIsoperimetricProfile.2 ⟨le_rfl, zero_le_one⟩
+        ⟨hs.le, huv.le⟩ hs.ne (div_pos ha hs) (div_pos hb hs)
+        (by rw [← add_div, hab, div_self hs.ne'])
+      simpa only [smul_eq_mul, mul_zero, zero_add, gaussianIsoperimetricProfile_zero,
+        div_mul_cancel₀ _ hs.ne'] using h
+    have h₁ := key v u hv.1 hu.1 (add_comm v u)
+    have h₂ := key u v hu.1 hv.1 rfl
+    have hsum : u / (u + v) * gaussianIsoperimetricProfile (u + v) +
+        v / (u + v) * gaussianIsoperimetricProfile (u + v) =
+          gaussianIsoperimetricProfile (u + v) := by
+      rw [← add_mul, ← add_div, div_self hs.ne', one_mul]
+    linarith
+  · rw [gaussianIsoperimetricProfile_of_notMem_Ioo fun h => huv h.2]
+    exact add_pos hIu hIv
+
+/-- **Subadditivity of the Gaussian isoperimetric function.** For `u, v ≥ 0`,
+`I(u + v) ≤ I(u) + I(v)`. -/
+theorem gaussianIsoperimetricProfile_add_le {v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
+    gaussianIsoperimetricProfile (u + v) ≤
+      gaussianIsoperimetricProfile u + gaussianIsoperimetricProfile v := by
+  rcases hu.eq_or_lt with rfl | hu
+  · simp
+  rcases hv.eq_or_lt with rfl | hv
+  · simp
+  by_cases h1 : u < 1 ∧ v < 1
+  · exact (gaussianIsoperimetricProfile_add_lt ⟨hu, h1.1⟩ ⟨hv, h1.2⟩).le
+  · rw [gaussianIsoperimetricProfile_of_notMem_Ioo fun h =>
+      h1 ⟨by linarith [h.2], by linarith [h.2]⟩]
+    exact add_nonneg (gaussianIsoperimetricProfile_nonneg u) (gaussianIsoperimetricProfile_nonneg v)
+
+/-- Subadditivity of `x ↦ I(x)` read on `[0, ∞]`, where `I(∞) = I(0) = 0`. -/
+private theorem ofReal_gaussianIsoperimetricProfile_toReal_add_le (x y : ℝ≥0∞) :
+    ENNReal.ofReal (gaussianIsoperimetricProfile (x + y).toReal) ≤
+      ENNReal.ofReal (gaussianIsoperimetricProfile x.toReal) +
+        ENNReal.ofReal (gaussianIsoperimetricProfile y.toReal) := by
+  rcases eq_or_ne x ∞ with rfl | hx
+  · simp
+  rcases eq_or_ne y ∞ with rfl | hy
+  · simp
+  rw [ENNReal.toReal_add hx hy, ← ENNReal.ofReal_add (gaussianIsoperimetricProfile_nonneg _)
+    (gaussianIsoperimetricProfile_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal
+    (gaussianIsoperimetricProfile_add_le ENNReal.toReal_nonneg ENNReal.toReal_nonneg)
+
+/-- **Countable subadditivity of the Gaussian isoperimetric function.** For masses
+`v i ∈ [0, ∞]`, `I(∑ v i) ≤ ∑ I(v i)`, read with `I(∞) = 0`. -/
+theorem ofReal_gaussianIsoperimetricProfile_tsum_le {ι : Type*} (v : ι → ℝ≥0∞) :
+    ENNReal.ofReal (gaussianIsoperimetricProfile (∑' i, v i).toReal) ≤
+      ∑' i, ENNReal.ofReal (gaussianIsoperimetricProfile (v i).toReal) := by
+  rcases eq_or_ne (∑' i, v i) ∞ with hS | hS
+  · simp [hS]
+  -- Pass to the limit along the finite partial sums, using continuity of `I` at the finite sum.
+  have hF := ((ENNReal.continuous_ofReal.comp continuous_gaussianIsoperimetricProfile).tendsto
+    _).comp (ENNReal.tendsto_toReal hS)
+  refine le_of_tendsto' (hF.comp CompleteLattice.summable.hasSum) fun t => ?_
+  exact (Finset.le_sum_of_subadditive (fun x : ℝ≥0∞ =>
+      ENNReal.ofReal (gaussianIsoperimetricProfile x.toReal)) (by simp)
+      ofReal_gaussianIsoperimetricProfile_toReal_add_le t v).trans (sum_le_tsum t)
+
+/-- **Strict countable subadditivity of the Gaussian isoperimetric function.** For masses
+`v i ∈ [0, ∞]` with `∑ v i ≤ 1`, two of them positive, `I(∑ v i) < ∑ I(v i)`. -/
+theorem ofReal_gaussianIsoperimetricProfile_tsum_lt {ι : Type*} {v : ι → ℝ≥0∞}
+    (hv : ∑' i, v i ≤ 1) {i j : ι} (hij : i ≠ j) (hi : v i ≠ 0) (hj : v j ≠ 0) :
+    ENNReal.ofReal (gaussianIsoperimetricProfile (∑' i, v i).toReal) <
+      ∑' i, ENNReal.ofReal (gaussianIsoperimetricProfile (v i).toReal) := by
+  classical
+  -- Split off the mass `v i` from the rest `r ≥ v j`.
+  set r := ∑' k, if k = i then 0 else v k
+  have hsplit : ∑' k, v k = v i + r := tsum_eq_add_tsum_ite i
+  have hjr : v j ≤ r := by
+    simpa [Ne.symm hij] using le_tsum (fun k => if k = i then 0 else v k) j
+  have hv' : v i + r ≤ 1 := by
+    rw [← hsplit]
+    exact hv
+  have hvi : v i ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (le_self_add.trans hv')
+  have hr : r ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (le_add_self.trans hv')
+  have hsum : (v i).toReal + r.toReal ≤ 1 := by
+    rw [← ENNReal.toReal_add hvi hr]
+    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by rwa [ENNReal.ofReal_one])
+  have hvi₀ := ENNReal.toReal_pos hi hvi
+  have hr₀ := ENNReal.toReal_pos (pos_iff_ne_zero.1 ((pos_iff_ne_zero.2 hj).trans_le hjr)) hr
+  have hlt := gaussianIsoperimetricProfile_add_lt ⟨hvi₀, by linarith⟩ ⟨hr₀, by linarith⟩
+  calc ENNReal.ofReal (gaussianIsoperimetricProfile (∑' k, v k).toReal)
+      = ENNReal.ofReal (gaussianIsoperimetricProfile ((v i).toReal + r.toReal)) := by
+        rw [hsplit, ENNReal.toReal_add hvi hr]
+    _ < ENNReal.ofReal (gaussianIsoperimetricProfile (v i).toReal) +
+          ENNReal.ofReal (gaussianIsoperimetricProfile r.toReal) := by
+        rw [← ENNReal.ofReal_add (gaussianIsoperimetricProfile_nonneg _)
+          (gaussianIsoperimetricProfile_nonneg _)]
+        exact (ENNReal.ofReal_lt_ofReal_iff
+          ((gaussianIsoperimetricProfile_nonneg _).trans_lt hlt)).2 hlt
+    _ ≤ ENNReal.ofReal (gaussianIsoperimetricProfile (v i).toReal) +
+          ∑' k, ENNReal.ofReal (gaussianIsoperimetricProfile (if k = i then 0 else v k).toReal) :=
+        by gcongr; exact ofReal_gaussianIsoperimetricProfile_tsum_le _
+    _ = ∑' k, ENNReal.ofReal (gaussianIsoperimetricProfile (v k).toReal) := by
+        rw [tsum_eq_add_tsum_ite (f := fun k =>
+          ENNReal.ofReal (gaussianIsoperimetricProfile (v k).toReal)) i]
+        congr 1
+        exact tsum_congr fun k => by split_ifs <;> simp
 
 end TauCeti.Probability

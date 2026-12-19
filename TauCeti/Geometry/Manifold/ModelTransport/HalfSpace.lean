@@ -53,7 +53,9 @@ Through `Diffeomorph.diffCongr`, the diffeomorphism `TauCeti.HalfSpaceModel.diff
 identifies the self-diffeomorphism groups `TauCeti.Diff (𝓡 (n + 1)) M k` and
 `TauCeti.Diff (𝓡∂ (n + 1)) (HalfSpaceModel n M) k`, compatibly with the underlying homeomorphisms
 (`Diffeomorph.toHomeomorph_diffCongr`); for compact `M`, `Diffeomorph.diffCongrContinuousMulEquiv`
-makes this identification a homeomorphism for the weak Whitney topologies.
+makes this identification a homeomorphism for the weak Whitney topologies. Likewise
+`Diffeomorph.diffeotopyCongr` identifies the diffeotopies of `M` for the two atlases, so that
+corresponding diffeotopies have corresponding time slices (`Diffeomorph.timeSlice_diffeotopyCongr`).
 
 ## References
 
