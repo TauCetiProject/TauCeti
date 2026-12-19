@@ -2,7 +2,6 @@
 Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
-AI assistance: aided by Muse Spark and Codex
 -/
 module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
@@ -12,6 +11,8 @@ public import Mathlib.CategoryTheory.Monoidal.Action.End
 
 /-!
 # Monoidal left actions from arbitrary pseudofunctors
+
+AI assistance: aided by Muse Spark and Codex.
 
 A pseudofunctor from `MonoidalSingleObj (Cᴹᵒᵖ)` to `Cat` gives a left action of `C` on
 its value at the unique object. The hom functor supplies the action on objects and arbitrary
