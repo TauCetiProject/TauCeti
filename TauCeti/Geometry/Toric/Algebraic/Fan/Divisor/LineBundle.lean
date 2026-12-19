@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sheaf
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Transition
 public import TauCeti.Geometry.Toric.Algebraic.Regular
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Restriction
-import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
 /-!
 # Line-bundle structure of Cartier invariant divisors on toric schemes
