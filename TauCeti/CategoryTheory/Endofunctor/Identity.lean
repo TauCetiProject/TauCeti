@@ -16,8 +16,8 @@ endomorphism `θ` of `x`, and a morphism `(x, θ) ⟶ (y, θ')` is an arrow `f :
 the endomorphisms, `θ ≫ f = f ≫ θ'`. This file describes the isomorphisms of such pairs through
 conjugation: an isomorphism `e : x ≅ y` conjugating `θ` into `θ'` is an isomorphism of pairs
 (`CategoryTheory.Endofunctor.Algebra.ofEndIsoMk`), every isomorphism of pairs conjugates one
-endomorphism into the other (`CategoryTheory.Endofunctor.Algebra.conj_carrierIso_of_str`), and the
-automorphisms of `(x, θ)` form the stabilizer of `θ` for the conjugation action
+endomorphism into the other (`CategoryTheory.Endofunctor.Algebra.conj_carrierIso_endOf_str`),
+and the automorphisms of `(x, θ)` form the stabilizer of `θ` for the conjugation action
 `CategoryTheory.Aut.conjMulAction` of `Aut x` on `End x`
 (`CategoryTheory.Endofunctor.Algebra.autOfEndMulEquivStabilizer`).
 
@@ -33,7 +33,7 @@ automorphisms of `(x, θ)` form the stabilizer of `θ` for the conjugation actio
 
 ## Main results
 
-* `CategoryTheory.Endofunctor.Algebra.conj_carrierIso_of_str`,
+* `CategoryTheory.Endofunctor.Algebra.conj_carrierIso_endOf_str`,
   `CategoryTheory.Endofunctor.Algebra.conj_carrierIso`: an isomorphism of pairs conjugates one
   endomorphism into the other.
 -/
@@ -55,7 +55,7 @@ abbrev ofEnd (x : C) (θ : End x) : Algebra (𝟭 C) where
 
 /-- Every algebra of the identity functor is the pair of its carrier and its structure map. -/
 @[simp]
-theorem ofEnd_a_of_str (A : Algebra (𝟭 C)) : ofEnd A.a (End.of A.str) = A :=
+theorem ofEnd_eta (A : Algebra (𝟭 C)) : ofEnd A.a (End.of A.str) = A :=
   rfl
 
 /-- An isomorphism `e : x ≅ y` conjugating `θ` into `θ'` is an isomorphism of pairs
@@ -73,7 +73,7 @@ def carrierIso {F : C ⥤ C} {A B : Algebra F} (e : A ≅ B) : A.a ≅ B.a :=
   (forget F).mapIso e
 
 /-- An isomorphism of pairs conjugates one endomorphism into the other. -/
-theorem conj_carrierIso_of_str {A B : Algebra (𝟭 C)} (e : A ≅ B) :
+theorem conj_carrierIso_endOf_str {A B : Algebra (𝟭 C)} (e : A ≅ B) :
     (carrierIso e).conj (End.of A.str) = End.of B.str := by
   ext
   rw [Iso.conj_apply_asHom, Iso.inv_comp_eq, carrierIso_hom]
@@ -82,7 +82,7 @@ theorem conj_carrierIso_of_str {A B : Algebra (𝟭 C)} (e : A ≅ B) :
 /-- An isomorphism of pairs `(x, θ) ≅ (y, θ')` conjugates `θ` into `θ'`. -/
 theorem conj_carrierIso {x y : C} {θ : End x} {θ' : End y} (e : ofEnd x θ ≅ ofEnd y θ') :
     (carrierIso e).conj θ = θ' :=
-  conj_carrierIso_of_str e
+  conj_carrierIso_endOf_str e
 
 attribute [local instance] Aut.conjMulAction
 

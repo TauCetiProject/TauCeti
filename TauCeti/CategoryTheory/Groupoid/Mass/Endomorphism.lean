@@ -144,7 +144,7 @@ private theorem bijective_mk_pairOfOrbit : Bijective fun i =>
     | h A =>
       let c : _root_.Quotient (isIsomorphicSetoid C) := ⟦A.obj.a⟧
       let i : c.out ≅ A.obj.a := (_root_.Quotient.mk_out (s := isIsomorphicSetoid C) A.obj.a).some
-      have hA : P (ofEnd A.obj.a (End.of A.obj.str)) := by rw [ofEnd_a_of_str]; exact A.property
+      have hA : P (ofEnd A.obj.a (End.of A.obj.str)) := by rw [ofEnd_eta]; exact A.property
       let θ : propSubMulAction P c.out := ⟨i.symm.conj (End.of A.obj.str),
         (mem_propSubMulAction P).mpr (P.prop_of_iso (ofEndIsoMk i.symm rfl) hA)⟩
       let ω : orbitRel.Quotient (Aut c.out) (propSubMulAction P c.out) := ⟦θ⟧
@@ -156,7 +156,7 @@ private theorem bijective_mk_pairOfOrbit : Bijective fun i =>
         ofEndIsoMk (a.asIso.symm ≪≫ i) (by
           rw [Iso.trans_conj, ← ha', Iso.symm_self_conj]
           exact i.self_symm_conj _)
-      -- `ofEnd A.obj.a (End.of A.obj.str)` is `A.obj` by structure eta (`ofEnd_a_of_str`).
+      -- `ofEnd A.obj.a (End.of A.obj.str)` is `A.obj` by structure eta (`ofEnd_eta`).
       exact ⟨⟨c, ω⟩, _root_.Quotient.sound ⟨ObjectProperty.isoMk _ e⟩⟩
 
 /-- **The mass of pairs with a property.** For a property `P` of pairs `(x, θ)` of an object of
@@ -196,7 +196,7 @@ theorem isNilpotentEndomorphism_iff (A : Endofunctor.Algebra (𝟭 C)) :
 
 instance : (isNilpotentEndomorphism C).IsClosedUnderIsomorphisms where
   of_iso e := fun ⟨n, hn⟩ =>
-    ⟨n, by rw [← Endofunctor.Algebra.conj_carrierIso_of_str e, ← Iso.conj_pow, hn]; ext; simp⟩
+    ⟨n, by rw [← Endofunctor.Algebra.conj_carrierIso_endOf_str e, ← Iso.conj_pow, hn]; ext; simp⟩
 
 /-- The category of **nilpotent pairs** `(x, θ)` of an object `x` of a preadditive category `C` and
 a nilpotent endomorphism `θ` of `x`; a morphism `(x, θ) ⟶ (y, θ')` is an arrow `f : x ⟶ y` with
