@@ -375,9 +375,10 @@ theorem iterate_translation_ι_single (n j : ℕ) (h : H) :
   | zero => simp
   | succ n ih =>
       rw [Function.iterate_succ_apply', ih, map_nsmul, translation_ι_single]
-      rw [show ((j + n : ℕ) : R) + 1 = ((j + n + 1 : ℕ) : R) by simp]
+      rw [← Nat.cast_succ]
       rw [Nat.cast_smul_eq_nsmul R, smul_smul, Nat.ascFactorial_succ]
-      simp only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Nat.mul_comm]
+      have hindex : (j + n).succ = j + 1 + n := by omega
+      rw [Nat.mul_comm, Nat.add_assoc, hindex]
 
 
 /-- **Translation covariance** of the modes: `[T, h(n)] = -n h(n-1)`. -/
