@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Bounded Fourier multiplier tests on Banach-valued functions
@@ -83,6 +84,17 @@ theorem IsFourierSymbol.smul_id [Nontrivial X] {m : V → ℂ}
       rw [norm_smul]
       exact mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (norm_nonneg _)
     _ ≤ B := by simpa only [mul_one] using hξ
+
+/-- The scalar operator field `ξ ↦ m ξ • id_X` of an essentially bounded function `m` is a
+Fourier symbol. -/
+theorem _root_.MeasureTheory.Lp.isFourierSymbol_smul_id (m : Lp ℂ ∞ μ) :
+    IsFourierSymbol μ (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) := by
+  refine isFourierSymbol_iff.2 ⟨⟨‖m‖, ?_⟩, fun x ↦ ?_⟩
+  · filter_upwards [Lp.ae_norm_le_norm_top m] with ξ hξ
+    rw [norm_smul]
+    exact (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le).trans hξ
+  · simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
+      (Lp.aestronglyMeasurable m).smul_const x
 
 /-- Precomposition by a quasi-measure-preserving map preserves the essential bound and
 almost-everywhere strongly measurable fixed-vector orbits of a Fourier symbol. -/

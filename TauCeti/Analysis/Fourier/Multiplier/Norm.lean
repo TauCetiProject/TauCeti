@@ -154,4 +154,44 @@ theorem fourierMultiplierNorm_comp_le (m : V → X →L[ℂ] Y) (n : V → Y →
     ⟨⟨C, hC⟩, ENNReal.coe_ne_top⟩ fun D C ↦ ?_
   simpa only [ENNReal.coe_mul] using (D.property.comp C.property).norm_le
 
+/-- Composing a symbol on both sides with contractions between Banach fibres does not increase
+its multiplier norm. -/
+theorem fourierMultiplierNorm_comp_comp_le {X' Y' : Type*} [NormedAddCommGroup X']
+    [NormedSpace ℂ X'] [CompleteSpace X'] [NormedAddCommGroup Y'] [NormedSpace ℂ Y']
+    [CompleteSpace Y'] (A : X' →L[ℂ] X) (B : Y →L[ℂ] Y') (hA : ‖A‖₊ ≤ 1) (hB : ‖B‖₊ ≤ 1)
+    (m : V → X →L[ℂ] Y) :
+    fourierMultiplierNorm p (fun ξ ↦ B.comp ((m ξ).comp A)) ≤ fourierMultiplierNorm p m :=
+  le_fourierMultiplierNorm_iff.2 fun C hC ↦
+    (((B.fourierMultiplierBound_const (V := V) (p := p)).comp
+      (hC.comp (A.fourierMultiplierBound_const (V := V) (p := p)))).mono (by
+        calc ‖B‖₊ * (C * ‖A‖₊) ≤ 1 * (C * 1) := by gcongr
+          _ = C := by rw [one_mul, mul_one])).norm_le
+
+/-- **Conjugation by isometric isomorphisms of the fibres preserves the multiplier norm.** For
+`e : X ≃ₗᵢ X'` and `f : Y ≃ₗᵢ Y'`, the symbol `ξ ↦ f ∘ m ξ ∘ e⁻¹` between `X'` and `Y'` has the
+same multiplier norm as `m`. -/
+theorem fourierMultiplierNorm_conj {X' Y' : Type*} [NormedAddCommGroup X'] [NormedSpace ℂ X']
+    [CompleteSpace X'] [NormedAddCommGroup Y'] [NormedSpace ℂ Y'] [CompleteSpace Y']
+    (e : X ≃ₗᵢ[ℂ] X') (f : Y ≃ₗᵢ[ℂ] Y') (m : V → X →L[ℂ] Y) :
+    fourierMultiplierNorm p (fun ξ ↦ (f.toContinuousLinearEquiv : Y →L[ℂ] Y').comp
+      ((m ξ).comp (e.symm.toContinuousLinearEquiv : X' →L[ℂ] X))) = fourierMultiplierNorm p m := by
+  refine le_antisymm (fourierMultiplierNorm_comp_comp_le _ _
+    (LinearIsometry.norm_toContinuousLinearMap_le _)
+    (LinearIsometry.norm_toContinuousLinearMap_le _) m) ?_
+  convert fourierMultiplierNorm_comp_comp_le (p := p) (e.toContinuousLinearEquiv : X →L[ℂ] X')
+    (f.symm.toContinuousLinearEquiv : Y' →L[ℂ] Y) (LinearIsometry.norm_toContinuousLinearMap_le _)
+    (LinearIsometry.norm_toContinuousLinearMap_le _) _ using 3 with ξ
+  ext x
+  simp
+
+/-- The multiplier norm of a scalar symbol `m • id` is the same on isometrically isomorphic
+fibres. -/
+theorem fourierMultiplierNorm_smul_id_congr {X' : Type*} [NormedAddCommGroup X']
+    [NormedSpace ℂ X'] [CompleteSpace X'] (e : X ≃ₗᵢ[ℂ] X') (m : V → ℂ) :
+    fourierMultiplierNorm p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X') =
+      fourierMultiplierNorm p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) := by
+  rw [← fourierMultiplierNorm_conj e e]
+  refine congrArg (fourierMultiplierNorm p) (funext fun ξ ↦ ContinuousLinearMap.ext fun x ↦ ?_)
+  simp
+
 end TauCeti
