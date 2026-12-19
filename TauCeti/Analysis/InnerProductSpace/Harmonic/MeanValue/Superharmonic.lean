@@ -121,6 +121,7 @@ function is the limit of its means over the spheres `sphere x r` as `r → 0⁺`
 the value `⊤`. -/
 theorem IsSuperharmonicOn.tendsto_sphereMean [Nontrivial E] (hs : IsSuperharmonicOn s Ω)
     (hx : Ω ∈ 𝓝 x) : Tendsto (fun r ↦ sphereMean s x r μ) (𝓝[>] 0) (𝓝 (s x)) := by
+  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
   obtain ⟨R, hR, hRsub⟩ := nhds_basis_closedBall.mem_iff.1 hx
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
   · obtain ⟨c, hac, hc⟩ := EReal.exists_between_coe_real ha

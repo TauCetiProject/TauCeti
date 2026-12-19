@@ -16,9 +16,9 @@ import TauCeti.MeasureTheory.Integral.Average
 
 This file defines the mean of an extended-real function over a sphere `sphere x r` of a normed
 space, as the supremum of the averages of its continuous real minorants on that sphere. It is the
-sphere counterpart of `TauCeti.ballMean`. Like the ball mean, it needs no integrability and
-assigns no finite value to a divergent integral, so it applies to lower semicontinuous functions
-with poles of value `⊤`, such as superharmonic functions.
+sphere counterpart of `TauCeti.ballMean`. Like the ball mean, it needs no integrability, so it
+applies to lower semicontinuous functions with poles of value `⊤`, such as superharmonic
+functions.
 
 The sphere is parametrized by `θ ↦ x + r • θ` on the unit sphere, carrying the surface measure
 `μ.toSphere` of `μ`, the convention of the mean-value property
@@ -78,17 +78,15 @@ theorem sphereMean_mono (h : ∀ y ∈ sphere x r, s y ≤ t y) :
     sphereMean s x r μ ≤ sphereMean t x r μ :=
   sphereMean_le fun φ hφ ↦ φ.average_toSphere_le_sphereMean fun y hy ↦ (hφ y hy).trans (h y hy)
 
-variable [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
-
 /-- A constant lower bound on the sphere bounds the sphere mean from below. -/
-theorem le_sphereMean_of_forall_le [Nontrivial E] {c : ℝ}
+theorem le_sphereMean_of_forall_le [IsFiniteMeasure μ.toSphere] [NeZero μ.toSphere] {c : ℝ}
     (hc : ∀ y ∈ sphere x r, (c : EReal) ≤ s y) : (c : EReal) ≤ sphereMean s x r μ := by
-  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
   simpa only [ContinuousMap.const_apply, average_const] using
     (ContinuousMap.const E c).average_toSphere_le_sphereMean (μ := μ) hc
 
 /-- For a real function continuous on the sphere, the sphere mean is its usual average. -/
-theorem _root_.ContinuousOn.sphereMean_coe_eq_average {f : E → ℝ}
+theorem _root_.ContinuousOn.sphereMean_coe_eq_average [BorelSpace E] [FiniteDimensional ℝ E]
+    [IsFiniteMeasure μ.toSphere] {f : E → ℝ}
     (hf : ContinuousOn f (sphere x r)) (hr : 0 ≤ r) :
     sphereMean (fun y ↦ (f y : EReal)) x r μ =
       ((⨍ θ, f (x + r • (θ : E)) ∂μ.toSphere : ℝ) : EReal) := by
