@@ -17,8 +17,8 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 The function `TauCeti.haarStep` is one on the left half of `[0, 1)`, minus one on the
 right half, and zero elsewhere. Unlike the Haar basis on the unit interval, it is defined
 on the whole line, so its translates and dilates can be convolved with functions on ℝ.
-It vanishes off `[0, 1)`, and so does every combination of the Haar steps
-`u ↦ haarStep (2 ^ d * u - i)`, `i < 2 ^ d`, of depth `d`; such combinations are measurable.
+It vanishes off `[0, 1)`, and so do the Haar steps `u ↦ haarStep (2 ^ d * u - i)`,
+`i < 2 ^ d`, of depth `d` and every combination of them; such combinations are measurable.
 The correlation `TauCeti.shiftCorrelation k` averages a normed-space-valued shift generator
 against this real scalar step. It is convolution with the reflected step and preserves
 integrability.
@@ -77,6 +77,16 @@ section Depth
 
 variable {d : ℕ} {c : ℕ → ℝ} {k : ℝ → ℝ}
 
+/-- A Haar step `u ↦ haarStep (2 ^ d * u - i)` of depth `d`, with `i < 2 ^ d`, vanishes off
+`[0, 1)`. -/
+theorem haarStep_two_pow_mul_sub_eq_zero_of_notMem_Ico {i : ℕ} (hi : i < 2 ^ d) {u : ℝ}
+    (hu : u ∉ Ico (0 : ℝ) 1) : haarStep (2 ^ d * u - i) = 0 := by
+  refine haarStep_eq_zero_of_notMem_Ico fun h ↦ hu ?_
+  have hi' : (i : ℝ) + 1 ≤ 2 ^ d := by exact_mod_cast hi
+  constructor
+  · nlinarith [h.1, (Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
+  · nlinarith [h.2]
+
 /-- A combination `k u = ∑ i < 2 ^ d, c i * haarStep (2 ^ d * u - i)` of the Haar steps of
 depth `d` is supported in `[0, 1)`. -/
 theorem support_subset_Ico_of_eq_sum_haarStep
@@ -85,12 +95,8 @@ theorem support_subset_Ico_of_eq_sum_haarStep
   intro u hu
   rw [Function.mem_support, hk] at hu
   obtain ⟨i, hi, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu
-  have hmem : 2 ^ d * u - i ∈ Ico (0 : ℝ) 1 :=
-    not_not.1 fun h ↦ right_ne_zero_of_mul hne (haarStep_eq_zero_of_notMem_Ico h)
-  have hi' : (i : ℝ) + 1 ≤ 2 ^ d := by exact_mod_cast Finset.mem_range.1 hi
-  constructor
-  · nlinarith [hmem.1, (Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
-  · nlinarith [hmem.2]
+  exact not_not.1 fun h ↦ right_ne_zero_of_mul hne
+    (haarStep_two_pow_mul_sub_eq_zero_of_notMem_Ico (Finset.mem_range.1 hi) h)
 
 /-- A combination `k u = ∑ i < 2 ^ d, c i * haarStep (2 ^ d * u - i)` of the Haar steps of
 depth `d` is measurable. -/

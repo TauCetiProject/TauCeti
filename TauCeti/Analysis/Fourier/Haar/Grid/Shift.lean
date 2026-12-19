@@ -10,7 +10,9 @@ public import TauCeti.Analysis.Fourier.Haar.BlockShift
 import TauCeti.Data.Nat.Log
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Lebesgue.AffineLine
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Haar shifts on dyadic grids of the line
@@ -119,10 +121,8 @@ private theorem integral_haarStep_smul_eq_integral_haarFun_smul {ℓ i : ℕ} (h
     (G : ℝ → X) :
     ∫ u, haarStep (2 ^ ℓ * u - i) • G u = ∫ s : I, haarFun (2 ^ ℓ + i) s • G s := by
   have hzero (u : ℝ) (hu : u ∉ Icc (0 : ℝ) 1) : haarStep (2 ^ ℓ * u - i) • G u = 0 := by
-    have hi' : (i : ℝ) + 1 ≤ 2 ^ ℓ := by exact_mod_cast hi
-    have hs : haarStep (2 ^ ℓ * u - i) = 0 := haarStep_eq_zero_of_notMem_Ico fun h ↦
-      hu ⟨by nlinarith [h.1, (Nat.cast_nonneg i : (0 : ℝ) ≤ i)], by nlinarith [h.2]⟩
-    rw [hs, zero_smul]
+    rw [haarStep_two_pow_mul_sub_eq_zero_of_notMem_Ico hi fun h ↦ hu (Ico_subset_Icc_self h),
+      zero_smul]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero,
     ← integral_subtype measurableSet_Icc]
   refine integral_congr_ae ?_

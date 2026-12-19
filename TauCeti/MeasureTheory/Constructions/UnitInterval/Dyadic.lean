@@ -248,8 +248,8 @@ theorem mem_dyadicCell_two_pow_add_iff {k i : ℕ} (hi : i < 2 ^ k) {x : I} (hx 
     rw [div_le_iff₀ hpos, lt_div_iff₀ hpos, mul_comm (x : ℝ)]
   · have hi' : i = 2 ^ k - 1 := by omega
     have hlt : 2 ^ k * (x : ℝ) < i + 1 := by
-      rw [hi', Nat.cast_sub (Nat.one_le_two_pow), Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one,
-        sub_add_cancel]
+      have hcast : (i : ℝ) + 1 = 2 ^ k := by exact_mod_cast (by omega : i + 1 = 2 ^ k)
+      rw [hcast]
       nlinarith
     rw [hi', cellIdx_eq_sub_one_iff, ← hi']
     push_cast
