@@ -484,13 +484,13 @@ def unitComparisonIso : 𝟙_ C ≅ (functor P S).obj (𝟙_ (Model P)) :=
   φ.unitIso ≪≫ (simpleIso P S N.unit).symm
 
 /-- The forward map of the chosen unit identification. -/
-@[expose] def unitComparison : 𝟙_ C ⟶ (functor P S).obj (𝟙_ (Model P)) :=
+def unitComparison : 𝟙_ C ⟶ (functor P S).obj (𝟙_ (Model P)) :=
   (unitComparisonIso P S φ).hom
 
 omit [MonoidalPreadditive C] in
 /-- The unit isomorphism has the declared forward comparison. -/
 @[simp] theorem unitComparisonIso_hom :
-    (unitComparisonIso P S φ).hom = unitComparison P S φ := rfl
+    (unitComparisonIso P S φ).hom = unitComparison P S φ := (rfl)
 
 /-- The left normalized channel compares the actual model and family unitors. -/
 theorem tensorator_simple_unitLeft (a : ι) :
