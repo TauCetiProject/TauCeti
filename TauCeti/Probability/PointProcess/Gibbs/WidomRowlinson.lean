@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Gibbs
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # The Widom–Rowlinson energy
@@ -155,11 +156,7 @@ theorem isFiniteRange_widomRowlinsonEnergy [OpensMeasurableSpace S]
   refine isFiniteRange_def.2 fun x ξ _ _ ↦ ?_
   rw [localEnergy_widomRowlinsonEnergy hR, localEnergy_widomRowlinsonEnergy hR]
   congr 3
-  ext y
-  simp only [Set.mem_sdiff, mem_closedBall, Set.mem_iUnion, Finset.mem_filter, exists_prop,
-    not_exists, not_and, and_imp]
-  refine and_congr_right fun hξ ↦ ⟨fun h η hη _ ↦ h η hη, fun h η hη hy ↦ h η hη ?_ hy⟩
-  linarith [dist_triangle_left ξ η y]
+  simpa [two_mul] using closedBall_sdiff_biUnion_closedBall_sep ξ R R (x : Set S)
 
 end LocalEnergy
 
