@@ -176,6 +176,11 @@ noncomputable def ctrQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) : State 
     fwdQuot h d v j = h⁻¹ • (v (j + d) - v j) := by
   simp [fwdQuot]
 
+/-- The mesh times the forward difference quotient is the forward difference. -/
+theorem smul_fwdQuot_apply {h : ℝ} (hh : h ≠ 0) (d j : Fin n → ℤ) (v : State n N) :
+    h • fwdQuot h d v j = v (j + d) - v j := by
+  simp [smul_smul, hh]
+
 /-- Evaluation of the backward difference quotient. -/
 @[simp] theorem bwdQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
     bwdQuot h d v j = h⁻¹ • (v j - v (j - d)) := by
@@ -246,7 +251,7 @@ theorem bwdQuot_eq_fwdQuot_shift_neg (h : ℝ) (d : Fin n → ℤ) (v : State n 
 theorem ctrQuot_eq_smul_add (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
     ctrQuot h d v = (1 / 2 : ℝ) • (fwdQuot h d v + bwdQuot h d v) := by
   ext j : 1
-  simp only [ctrQuot_apply, Finsupp.smul_apply, Finsupp.add_apply, fwdQuot_apply, bwdQuot_apply,
+  simp only [ctrQuot_apply, smul_apply, add_apply, fwdQuot_apply, bwdQuot_apply,
     mul_inv]
   module
 
@@ -284,11 +289,11 @@ noncomputable def fwdQuotₗ (h : ℝ) (d : Fin n → ℤ) : Module.End ℝ (Sta
   toFun := fwdQuot h d
   map_add' v w := by
     ext j : 1
-    simp only [fwdQuot_apply, Finsupp.add_apply]
+    simp only [fwdQuot_apply, add_apply]
     module
   map_smul' c v := by
     ext j : 1
-    simp only [fwdQuot_apply, Finsupp.smul_apply, RingHom.id_apply]
+    simp only [fwdQuot_apply, smul_apply, RingHom.id_apply]
     module
 
 /-- Applying `fwdQuotₗ` is taking the forward difference quotient. -/
@@ -662,7 +667,7 @@ theorem fwdQuot_fieldMulVec (h : ℝ) (d : Fin n → ℤ)
     fwdQuot h d (fieldMulVec a v) =
       fieldMulVec (translate d a) (fwdQuot h d v) + fieldMulVec (h⁻¹ • fwdDiff d a) v := by
   ext j : 1
-  simp only [fwdQuot_apply, fieldMulVec_apply, translate_apply, Finsupp.add_apply, Pi.smul_apply,
+  simp only [fwdQuot_apply, fieldMulVec_apply, translate_apply, add_apply, Pi.smul_apply,
     fwdDiff, mulVec_smul, smul_mulVec, mulVec_sub, sub_mulVec]
   module
 
@@ -673,7 +678,7 @@ theorem fwdQuot_fieldMulVec_apply (h : ℝ) (d : Fin n → ℤ)
     (a : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v : State n N) (j : Fin n → ℤ) :
     fwdQuot h d (fieldMulVec a v) j =
       a (j + d) *ᵥ fwdQuot h d v j + (h⁻¹ • fwdDiff d a j) *ᵥ v j := by
-  rw [fwdQuot_fieldMulVec, Finsupp.add_apply, fieldMulVec_apply, fieldMulVec_apply,
+  rw [fwdQuot_fieldMulVec, add_apply, fieldMulVec_apply, fieldMulVec_apply,
     translate_apply, Pi.smul_apply]
 
 /-! ### Summation by parts -/

@@ -218,7 +218,7 @@ private theorem trace_eq (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤) (c�
     have h0 : b 0 = 1 := by simp [b, basisK_apply, hb]
     have h := congrArg (fun x => b.repr x 1) hc
     simp only [Algebra.algebraMap_eq_smul_one, ← h0, ← basisK_apply bΛ hΛ, map_smul,
-      Basis.repr_self, Finsupp.smul_apply] at h
+      Basis.repr_self, smul_apply] at h
     simp [b] at h
   have htr : Algebra.trace K E (bΛ 1) = algebraMap R K (Algebra.trace R Λ (bΛ 1)) := by
     rw [Algebra.IsQuadraticExtension.trace_eq_neg_of_sq_add_mul_add_eq_zero hα

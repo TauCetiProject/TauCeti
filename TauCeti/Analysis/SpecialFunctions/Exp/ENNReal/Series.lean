@@ -5,7 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
@@ -17,6 +17,8 @@ import Mathlib.Analysis.SpecificLimits.Normed
 to finiteness of the exponential series at finite arguments in `ℝ≥0∞`.
 `ENNReal.tsum_ofReal_pow_div_factorial` evaluates the series: `∑ₙ x ^ n / n! = exp x` for real
 `x ≥ 0`.
+`Real.exp_mul_add_neg_log_factorial` writes the terms of the series at `exp η` as the exponentials
+`exp (η n - log n!)`, and `Real.tsum_ofReal_exp_mul_add_neg_log_factorial` is the sum in that form.
 -/
 
 public section
@@ -53,3 +55,23 @@ theorem tsum_ofReal_pow_div_factorial {x : ℝ} (hx : 0 ≤ x) :
   rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow hx, ENNReal.ofReal_natCast]
 
 end ENNReal
+
+namespace Real
+
+/-- The term of index `n` of the exponential series at `exp η`, as an exponential:
+`exp (η n - log n!) = (exp η) ^ n / n!`. -/
+theorem exp_mul_add_neg_log_factorial (η : ℝ) (n : ℕ) :
+    exp (η * n + -log n.factorial) = exp η ^ n / n.factorial := by
+  rw [exp_add, exp_neg, exp_log (by positivity), mul_comm η, exp_natCast_mul, div_eq_mul_inv]
+
+/-- The exponential series at `exp η` in `ℝ≥0∞`, with its terms written as exponentials:
+`∑ₙ exp (η n - log n!) = exp (exp η)`. -/
+theorem tsum_ofReal_exp_mul_add_neg_log_factorial (η : ℝ) :
+    ∑' n : ℕ, ENNReal.ofReal (exp (η * n + -log n.factorial)) =
+      ENNReal.ofReal (exp (exp η)) := by
+  rw [← ENNReal.tsum_ofReal_pow_div_factorial (exp_nonneg η)]
+  refine tsum_congr fun n ↦ ?_
+  rw [exp_mul_add_neg_log_factorial, ENNReal.ofReal_div_of_pos (by positivity),
+    ENNReal.ofReal_pow (exp_nonneg η), ENNReal.ofReal_natCast]
+
+end Real

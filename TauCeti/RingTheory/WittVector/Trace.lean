@@ -164,8 +164,7 @@ theorem mem_range_map_algebraMap_iff (n : ℕ) (x : TruncatedWittVector p n L) :
       ∀ σ : L ≃ₐ[K] L, map n (σ : L →+* L) x = x := by
   constructor
   · rintro ⟨y, rfl⟩ σ
-    ext i
-    simp
+    exact map_map_algebraMap n σ y
   · intro hx
     have hcoeff (i : Fin n) : x.coeff i ∈ Set.range (algebraMap K L) := by
       apply (InfiniteGalois.mem_range_algebraMap_iff_fixed _).mpr

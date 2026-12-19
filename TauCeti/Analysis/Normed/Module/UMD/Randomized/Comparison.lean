@@ -7,20 +7,23 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Constants
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Cube
+import TauCeti.Analysis.Normed.Module.UMD.Martingale
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
 
 /-!
-# Comparing weighted and dyadic randomized UMD constants
+# Comparing deterministic, weighted randomized and dyadic randomized UMD constants
 
 Each randomized bound tested on finite probability filtrations with arbitrary atom masses
 controls the corresponding bound on uniform binary cubes, with the same constant. Thus the
 deterministic real-sign UMD constant is at most the product of the lower and upper weighted
-randomized constants. At exponents strictly between one and infinity, finiteness of both
-weighted constants therefore implies UMD.
+randomized constants. Conversely, a deterministic cube bound gives both weighted randomized
+bounds with the same constant at every finite exponent at least one. At these exponents,
+the real-sign cube constant is finite if and only if both weighted randomized constants
+are finite. For exponents strictly between one and infinity, this characterizes UMD.
 
 The two one-sided comparisons are independent: this does not identify either weighted
-constant with its dyadic counterpart. The tests and comparisons include every extended
-exponent, the zero space, and infinite optimal constants.
+constant with its dyadic counterpart. The randomized-to-cube comparisons hold at every
+extended exponent. All comparisons include the zero space and infinite optimal constants.
 
 ## References
 
@@ -76,6 +79,38 @@ theorem betaCubeRandom_le_betaRandom (upper : Bool) (p : ℝ≥0∞) :
     betaCubeRandom E upper p ≤ betaRandom E upper p :=
   le_betaRandom_iff.mpr fun _ h ↦ h.cubeRandomBound.betaCubeRandom_le
 
+/-- A deterministic cube bound gives both weighted finite-probability randomized bounds
+with the same constant. Randomization uses real signs even when the cube bound uses
+complex phases. -/
+theorem CubeBound.randomBound {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    {p : ℝ≥0∞} {C : ℝ≥0} (h : CubeBound 𝕜 E p C) (hp : 1 ≤ p) (hptop : p ≠ ∞)
+    (upper : Bool) : RandomBound E upper p C := by
+  rw [randomBound_iff]
+  intro N μ _ F n d hd
+  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
+  have hsign (f : Fin n → Fin N → E) (hf : LpDifferences μ F p f) (ε : Fin n → ℤˣ) :
+      eLpNorm (fun ω ↦ ∑ i, ε i • f i ω) p μ ≤
+        C * eLpNorm (fun ω ↦ ∑ i, f i ω) p μ := by
+    simpa only [Int.cast_smul_eq_zsmul, ← Units.smul_def] using
+      h.eLpNorm_sum_smul_le_of_lpDifferences hf hp hptop
+        (fun i ↦ ((ε i : ℤ) : 𝕜)) (fun i ↦ by
+          rcases Int.units_eq_one_or (ε i) with hi | hi <;> simp [hi])
+  have hb := rademacherELpNorm_bounds_of_sign_bound d p μ
+    (zero_lt_one.trans_le hp).ne'
+    (S := {f | LpDifferences μ F p f}) (fun _ hf ε ↦ by
+      simpa only [Set.mem_ofPred_eq, Int.cast_smul_eq_zsmul, ← Units.smul_def] using
+        hf.smul (fun i ↦ ((ε i : ℤ) : ℝ))) hsign hd
+  cases upper
+  · exact hb.2
+  · exact hb.1
+
+/-- Either optimal weighted randomized constant is at most the deterministic cube
+constant at the same finite exponent at least one. Infinite constants are included. -/
+theorem betaRandom_le_beta {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : p ≠ ∞) (upper : Bool) :
+    betaRandom E upper p ≤ beta 𝕜 E p :=
+  le_beta_iff.mpr fun _ h ↦ (h.randomBound hp hptop upper).betaRandom_le
+
 /-- The product of finite lower and upper weighted randomized bounds controls every
 deterministic real-sign transform on the binary cube. -/
 theorem RandomBound.cubeBound {p : ℝ≥0∞} {A B : ℝ≥0}
@@ -96,5 +131,17 @@ theorem beta_ne_top_of_betaRandom_ne_top {p : ℝ≥0∞}
     (hupper : betaRandom E true p ≠ ∞) (hlower : betaRandom E false p ≠ ∞) :
     beta ℝ E p ≠ ∞ :=
   ne_top_of_le_ne_top (ENNReal.mul_ne_top hlower hupper) (beta_le_betaRandom_mul p)
+
+/-- At every finite exponent at least one, the real-sign cube constant `beta ℝ E p`
+is finite if and only if both weighted randomized constants are finite.
+Neither one-sided bound is assumed to imply the other. -/
+theorem beta_ne_top_iff_betaRandom_ne_top {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : p ≠ ∞) :
+    beta ℝ E p ≠ ∞ ↔ betaRandom E true p ≠ ∞ ∧ betaRandom E false p ≠ ∞ := by
+  constructor
+  · intro h
+    exact ⟨ne_top_of_le_ne_top h (betaRandom_le_beta hp hptop true),
+      ne_top_of_le_ne_top h (betaRandom_le_beta hp hptop false)⟩
+  · rintro ⟨hupper, hlower⟩
+    exact beta_ne_top_of_betaRandom_ne_top hupper hlower
 
 end TauCeti.UMD

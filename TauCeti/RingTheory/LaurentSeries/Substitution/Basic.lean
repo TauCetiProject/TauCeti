@@ -61,6 +61,8 @@ coefficient, carries `f (φ)` to the substitution of the image of `φ` into the 
 * `TauCeti.LaurentSeries.substAlgHom_comp_substAlgHom`: `(f (φ)) (ψ) = f (φ (ψ))`.
 * `TauCeti.LaurentSeries.coe_substAlgEquiv`: for a formal coordinate, the substitution automorphism
   `substAlgEquiv φ` is `substAlgHom`.
+* `TauCeti.LaurentSeries.substOfIsUnit_eq_substAlgHom`: over a field, the substitution
+  `TauCeti.LaurentSeries.substOfIsUnit` of a unit of `K⸨X⸩` is `substAlgHom`.
 * `TauCeti.LaurentSeries.mapRingHom_substAlgHom`: naturality of substitution under
   coefficient-field embeddings.
 * `TauCeti.LaurentSeries.substAlgHom_X_pow`: the substitution `X ↦ X ^ e` is
@@ -171,6 +173,16 @@ theorem substAlgHom_single_mul_coe (N : ℤ) (f : K⟦X⟧) :
       (φ : K⸨X⸩) ^ N * ((f.subst φ : K⟦X⟧) : K⸨X⸩) :=
   (mvSubstAlgHom_single_mul_coe K⸨X⸩ hφ hφ₀ N f).trans <| by
     rw [_root_.LaurentSeries.coe_algebraMap]
+
+/-- Over a field, the substitution `TauCeti.LaurentSeries.substOfIsUnit` of a power series `f`
+that is a unit of `K⸨X⸩` is the substitution `substAlgHom` of the nonzero series `f` of zero
+constant coefficient. -/
+theorem substOfIsUnit_eq_substAlgHom {f : K⟦X⟧} (hf : IsUnit (f : K⸨X⸩))
+    (h₀ : constantCoeff f = 0) (hf₀ : f ≠ 0) (H : K⸨X⸩) :
+    substOfIsUnit hf H = substAlgHom h₀ hf₀ H := by
+  rw [← substOfIsUnitRingHom_apply hf (HasSubst.of_constantCoeff_zero' h₀),
+    ← ringHom_eq_substOfIsUnitRingHom hf _ (substAlgHom h₀ hf₀ : K⸨X⸩ →+* K⸨X⸩) fun P ↦ by
+      rw [RingHom.coe_coe, substAlgHom_coe], RingHom.coe_coe]
 
 section MvSubstComp
 
@@ -413,16 +425,12 @@ theorem mapRingHom_substAlgHom {ψ : L⟦X⟧} (hψ : constantCoeff ψ = 0) (hψ
     (h : PowerSeries.map σ φ = ψ) (f : K⸨X⸩) :
     mapRingHom σ (substAlgHom hφ hφ₀ f) = substAlgHom hψ hψ₀ (mapRingHom σ f) := by
   subst h
-  -- both sides are ring homomorphisms out of the fraction field `K⸨X⸩` of `K⟦X⟧`
-  refine congr($(IsLocalization.ringHom_ext (nonZeroDivisors K⟦X⟧)
-    (j := (mapRingHom σ).comp (substAlgHom hφ hφ₀ : K⸨X⸩ →+* K⸨X⸩))
-    (k := (substAlgHom hψ hψ₀ : L⸨X⸩ →+* L⸨X⸩).comp (mapRingHom σ))
-    (RingHom.ext fun p ↦ ?_)) f)
-  simp only [RingHom.comp_apply, RingHom.coe_coe, _root_.LaurentSeries.coe_algebraMap,
-    substAlgHom_coe, mapRingHom_apply, map_ofPowerSeries]
-  -- `PowerSeries.map` is by definition `MvPowerSeries.map` over `Unit`, the form in which
-  -- Mathlib states `PowerSeries.map_subst`
-  exact congrArg _ (map_subst (HasSubst.of_constantCoeff_zero' hφ) p)
+  have hφu : IsUnit (φ : K⸨X⸩) :=
+    isUnit_iff_ne_zero.mpr ((map_ne_zero_iff _ ofPowerSeries_injective).mpr hφ₀)
+  have hψu : IsUnit ((PowerSeries.map σ φ : L⟦X⟧) : L⸨X⸩) :=
+    isUnit_iff_ne_zero.mpr ((map_ne_zero_iff _ ofPowerSeries_injective).mpr hψ₀)
+  rw [← substOfIsUnit_eq_substAlgHom hφu, ← substOfIsUnit_eq_substAlgHom hψu, mapRingHom_apply,
+    mapRingHom_apply, map_substOfIsUnit σ hφu (.of_constantCoeff_zero' hφ) hψu]
 
 end map
 

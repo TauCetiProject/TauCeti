@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ContinuousQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
