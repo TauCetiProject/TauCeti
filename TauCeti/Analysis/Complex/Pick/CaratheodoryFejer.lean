@@ -33,14 +33,17 @@ together. For `X` the matrix of `z g`, the latter reduces to the criterion for `
 diagonal entry `1 - ‖c₀‖² - ⋯ - ‖cₙ‖²` of `1 - Tᴴ * T` forces `c₁ = ⋯ = cₙ = 0`, the data of the
 constant `c₀`, and a Schur function of modulus one at the origin is constant.
 
-The same induction decides when the solution is unique
+The same induction decides when the problem has at most one solution
 (`TauCeti.taylorCoeff_interpolant_unique_iff_not_posDef`): exactly when `1 - Tᴴ * T` is not
-positive definite. When `‖c₀‖ < 1`, the identity `F * (1 + conj γ X G) = γ + X G` determines the
-coefficients of `G` up to order `n - 1` from those of `F` up to order `n`
+positive definite. This includes data with no solution at all, where `1 - Tᴴ * T` is not even
+positive semidefinite. When `‖c₀‖ < 1`, the identity `F * (1 + conj γ X G) = γ + X G` determines
+the coefficients of `G` up to order `n - 1` from those of `F` up to order `n`
 (`TauCeti.coeffToeplitzRingHom_X_mul_eq_of_mul_eq`), so the Schur step and the inverse Schur step,
 which is injective on the disc, match the solutions for `c` with those for the coefficients of
-`G`. At `n = 0` every Schur function may serve as the Schur step, giving two different solutions;
-when `‖c₀‖ = 1` the solution is the constant `c₀`, and `1 - Tᴴ * T = 0`.
+`G`. At `n = 0` every Schur function may serve as the Schur step, giving two different solutions.
+When `‖c₀‖ ≥ 1`, any solution is the constant `c₀`, so there is at most one; the top left entry
+`1 - ‖c₀‖² - ⋯ - ‖cₙ‖²` of `1 - Tᴴ * T` is then not positive, and if `1 - Tᴴ * T` is positive
+semidefinite it is `0`.
 
 ## Main results
 
@@ -311,7 +314,7 @@ private def CoeffUnique (F : ℂ⟦X⟧) (n : ℕ) : Prop :=
     coeffToeplitzRingHom ℂ n (taylorSeries g 0) = coeffToeplitzRingHom ℂ n F →
     EqOn f g (ball 0 1)
 
-/-- If `‖F₀‖ ≥ 1`, the solution is unique, and `1 - Tᴴ * T` is not positive definite. -/
+/-- If `‖F₀‖ ≥ 1`, there is at most one solution, and `1 - Tᴴ * T` is not positive definite. -/
 private theorem coeffUnique_and_not_posDef_of_one_le_norm {F : ℂ⟦X⟧} {n : ℕ}
     (hγ : ¬‖constantCoeff F‖ < 1) :
     CoeffUnique F n ∧
