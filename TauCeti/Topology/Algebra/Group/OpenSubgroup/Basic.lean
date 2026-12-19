@@ -55,6 +55,9 @@ A compact set meets only finitely many left cosets of an open subgroup
   `QuotientAddGroup.countable_of_isOpen_of_lindelofSpace` the same for a Lindelöf (for instance
   σ-compact) group.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
+* `OpenSubgroup.conjInter`, `OpenSubgroup.conjInter_mul_mem`, `OpenSubgroup.conjInterHom`: the
+  open subgroup `U ∩ gUg⁻¹` of an open subgroup `U`, its invariance under right multiplication by
+  `U`, and its continuous conjugation homomorphism `u ↦ g⁻¹ * u * g` into `U`.
 * `Subgroup.isClosed_of_isOpen_subgroupOf`, `AddSubgroup.isClosed_of_isOpen_addSubgroupOf`: a
   subgroup open in a closed subgroup is closed.
 -/
@@ -266,3 +269,51 @@ theorem isClosed_of_isOpen_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
     fun ⟨k, hk, hkg⟩ ↦ hkg ▸ Subgroup.mem_subgroupOf.mp hk⟩
 
 end Subgroup
+
+namespace OpenSubgroup
+
+open scoped Pointwise
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+/-- The open subgroup `U ∩ g U g⁻¹` of an open subgroup `U`, consisting of elements `u ∈ U`
+with `g⁻¹ * u * g ∈ U`. -/
+def conjInter (U : OpenSubgroup G) (g : G) : OpenSubgroup U.toSubgroup :=
+  ⟨(ConjAct.toConjAct g • U.toSubgroup).subgroupOf U.toSubgroup,
+    U.toSubgroup.isOpen_conjAct_smul_subgroupOf U.isOpen g⟩
+
+/-- An element `u ∈ U` lies in `U.conjInter g` if and only if `g⁻¹ * u * g ∈ U`. -/
+@[simp]
+theorem mem_conjInter {U : OpenSubgroup G} {g : G} {u : U.toSubgroup} :
+    u ∈ U.conjInter g ↔ g⁻¹ * (u : G) * g ∈ U := by
+  rw [← mem_toSubgroup, conjInter, Subgroup.mem_subgroupOf]
+  simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
+
+/-- Right-multiplying the conjugating element by `u ∈ U` leaves `U.conjInter g` unchanged. -/
+theorem conjInter_mul_mem (U : OpenSubgroup G) (g : G) {u : G} (hu : u ∈ U) :
+    U.conjInter (g * u) = U.conjInter g := by
+  ext v
+  simp only [mem_conjInter, mul_inv_rev]
+  have h : u⁻¹ * g⁻¹ * (v : G) * (g * u) = u⁻¹ * (g⁻¹ * (v : G) * g) * u := by simp only [mul_assoc]
+  rw [h, mul_mem_cancel_right hu, mul_mem_cancel_left (inv_mem hu)]
+
+/-- Conjugation by `g⁻¹` as a group homomorphism from `U ∩ g U g⁻¹` into `U`. -/
+def conjInterHom (U : OpenSubgroup G) (g : G) : (U.conjInter g).toSubgroup →* U.toSubgroup where
+  toFun u := ⟨g⁻¹ * (u : G) * g, mem_conjInter.mp u.property⟩
+  map_one' := Subtype.ext (by simp)
+  map_mul' a b := Subtype.ext (by simp [mul_assoc])
+
+/-- The ambient value of `U.conjInterHom g u` is `g⁻¹ * u * g`. -/
+@[simp]
+theorem coe_conjInterHom (U : OpenSubgroup G) (g : G) (u : (U.conjInter g).toSubgroup) :
+    (U.conjInterHom g u : G) = g⁻¹ * (u : G) * g :=
+  (rfl)
+
+/-- Conjugation by `g⁻¹` on `U ∩ g U g⁻¹` is continuous. -/
+@[fun_prop]
+theorem continuous_conjInterHom (U : OpenSubgroup G) (g : G) :
+    Continuous (U.conjInterHom g) :=
+  (((continuous_mul_const g).comp (continuous_const_mul g⁻¹)).comp
+    (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _
+
+end OpenSubgroup

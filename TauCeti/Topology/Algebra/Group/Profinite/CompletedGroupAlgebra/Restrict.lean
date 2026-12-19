@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.Complement
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 public import TauCeti.Topology.Algebra.Group.Subgroup
@@ -51,9 +52,13 @@ decompositions are what make `R[[Γ]]` a free `R[[H]]`-module on the coset repre
 * `TauCeti.completedGroupAlgebra.restrict_map_mul`,
   `TauCeti.completedGroupAlgebra.restrict_mul_map`: the restriction is linear for the left and
   right actions of `R[[H]]`.
+* `TauCeti.completedGroupAlgebra.finsum_quotient_eq_of_restrict_of_mul_map`: collapsing a
+  coset `finsum` when the restricted element is supported on a single coset.
 * `TauCeti.completedGroupAlgebra.sum_map_restrict_mul_of`,
   `TauCeti.completedGroupAlgebra.sum_of_mul_map_restrict`: the decompositions of an element of
   `R[[Γ]]` along a right, respectively left, transversal of `H`.
+* `TauCeti.completedGroupAlgebra.induction_on_of_mul_map_subtype`: coset induction along an open
+  subgroup of finite index.
 
 ## References
 
@@ -269,6 +274,24 @@ theorem restrict_mul_map (x : completedGroupAlgebra R Γ) (a : completedGroupAlg
     rw [proj_comap_restrict R hH hV, map_mul, map_mul, proj_map_subtype,
       comapDomain_mul_mapDomain, proj_comap_restrict R hH hV]
 
+/-- A `finsum` over `Γ ⧸ H` whose value on each coset `a H` applies a zero-preserving map `F a`
+to `restrict R hH (of R Γ a⁻¹ * (of R Γ γ * map R H.subtype _ r))` collapses to the single term
+`F γ r`. -/
+theorem finsum_quotient_eq_of_restrict_of_mul_map {M : Type*} [AddCommMonoid M]
+    (f : Γ ⧸ H → M) (F : Γ → completedGroupAlgebra R H → M)
+    (γ : Γ) (r : completedGroupAlgebra R H)
+    (hf : ∀ a : Γ, f (a : Γ ⧸ H) =
+      F a (restrict R hH (of R Γ a⁻¹ * (of R Γ γ * map R H.subtype H.continuous_subtype r))))
+    (hF0 : ∀ a : Γ, F a 0 = 0) :
+    ∑ᶠ q : Γ ⧸ H, f q = F γ r := by
+  rw [finsum_eq_single _ (γ : Γ ⧸ H)]
+  · rw [hf, of_inv_mul_of_mul, restrict_map]
+  · intro q hq
+    induction q using QuotientGroup.induction_on with | H a =>
+    have hnot : a⁻¹ * γ ∉ H := fun hm ↦ hq (QuotientGroup.eq.mpr hm)
+    rw [hf, ← mul_assoc, ← map_mul, restrict_mul_map, restrict_of_notMem R hH hnot,
+      zero_mul, hF0]
+
 /-- For `s t` in a right transversal of `H`, the restriction of the group element `s * t⁻¹` is `1`
 if `s = t` and `0` otherwise. -/
 theorem restrict_of_mul_inv_of_isComplement {T : Set Γ} (hT : Subgroup.IsComplement (H : Set Γ) T)
@@ -330,5 +353,54 @@ theorem sum_of_mul_map_restrict {S : Set Γ} (hS : Subgroup.IsComplement S (H : 
       simpa only [← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul, mk_mem_range_levelMap H hV,
         SetLike.mem_coe] using
         Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp hS g
+
+include hH in
+/-- **Coset induction along an open subgroup of finite index.** A predicate on `R[[Γ]]` that
+holds at `0`, is closed under addition, and holds on every element `of R Γ γ * map R H.subtype _ r`
+holds on all of `R[[Γ]]`. -/
+@[elab_as_elim]
+theorem induction_on_of_mul_map_subtype {motive : completedGroupAlgebra R Γ → Prop}
+    (x : completedGroupAlgebra R Γ) (zero : motive 0)
+    (of_mul_map : ∀ (γ : Γ) (r : completedGroupAlgebra R H),
+      motive (of R Γ γ * map R H.subtype H.continuous_subtype r))
+    (add : ∀ a b, motive a → motive b → motive (a + b)) : motive x := by
+  classical
+  obtain ⟨S, hS, -⟩ := H.exists_isComplement_left 1
+  have := hS.finite_left.fintype
+  rw [← sum_of_mul_map_restrict R hH hS x]
+  exact Finset.sum_induction _ _ add zero fun s _ ↦ of_mul_map (s : Γ) _
+
+/-- **Restriction commutes with functorial maps** when the map `e : Γ →* Γ'` restricts to `eH`
+between open subgroups `H` and `H'` of finite index and satisfies `e γ ∈ H' → γ ∈ H`. -/
+theorem restrict_map_eq_map_restrict
+    {Γ' : Type*} [Group Γ'] [TopologicalSpace Γ'] [SeparatelyContinuousMul Γ']
+    {H' : Subgroup Γ'} (hH' : IsOpen (H' : Set Γ')) [H'.FiniteIndex]
+    (e : Γ →* Γ') (he : Continuous e) (eH : H →* H') (heH : Continuous eH)
+    (hcomm : ∀ k : H, (eH k : Γ') = e k) (hmem : ∀ γ : Γ, e γ ∈ H' → γ ∈ H)
+    (x : completedGroupAlgebra R Γ) :
+    restrict R hH' (map R e he x) = map R eH heH (restrict R hH x) := by
+  classical
+  obtain ⟨S, hS, h1S⟩ := H.exists_isComplement_left 1
+  have := hS.finite_left.fintype
+  conv_lhs => rw [← sum_of_mul_map_restrict R hH hS x]
+  rw [map_sum, map_sum]
+  have hcomp : e.comp H.subtype = H'.subtype.comp eH := MonoidHom.ext fun k ↦ (hcomm k).symm
+  have hmap_comp :
+      (map R e he).comp (map R H.subtype H.continuous_subtype) =
+        (map R H'.subtype H'.continuous_subtype).comp (map R eH heH) := by
+    rw [← map_comp, ← map_comp]
+    congr 2
+  have hmap (r : completedGroupAlgebra R H) :
+      map R e he (map R H.subtype H.continuous_subtype r) =
+        map R H'.subtype H'.continuous_subtype (map R eH heH r) :=
+    AlgHom.congr_fun hmap_comp r
+  rw [Finset.sum_eq_single (⟨1, h1S⟩ : S)
+      (fun s _ hs ↦ ?_) (fun h ↦ (h (Finset.mem_univ _)).elim)]
+  · simp only [map_one, inv_one, one_mul, hmap, restrict_map]
+  · have hsH : (s : Γ) ∉ H := fun hs_mem ↦ hs <| by
+      obtain ⟨_, -, hu⟩ := Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp hS 1
+      exact (hu s (by simpa using H.inv_mem hs_mem)).trans (hu ⟨1, h1S⟩ (by simp)).symm
+    rw [map_mul, map_of, hmap, restrict_mul_map,
+      restrict_of_notMem R hH' (mt (hmem _) hsH), zero_mul]
 
 end TauCeti.completedGroupAlgebra

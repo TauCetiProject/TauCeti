@@ -274,6 +274,20 @@ theorem proj_of (U : OpenNormalSubgroup Γ) (γ : Γ) :
     proj R Γ U (of R Γ γ) = MonoidAlgebra.single (γ : Γ ⧸ U.toSubgroup) 1 := by
   simp [of]
 
+variable {R Γ} in
+/-- Multiplying on the left by `of R Γ γ` and `of R Γ γ⁻¹` cancels. -/
+@[simp]
+theorem of_mul_of_inv_mul (γ : Γ) (x : completedGroupAlgebra R Γ) :
+    of R Γ γ * (of R Γ γ⁻¹ * x) = x := by
+  rw [← mul_assoc, ← map_mul, mul_inv_cancel, map_one, one_mul]
+
+variable {R Γ} in
+/-- Multiplying on the left by `of R Γ γ⁻¹` and `of R Γ γ` cancels. -/
+@[simp]
+theorem of_inv_mul_of_mul (γ : Γ) (x : completedGroupAlgebra R Γ) :
+    of R Γ γ⁻¹ * (of R Γ γ * x) = x := by
+  rw [← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
+
 /-- Every projection is surjective. -/
 theorem proj_surjective (U : OpenNormalSubgroup Γ) : Function.Surjective (proj R Γ U) := by
   intro y

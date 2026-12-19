@@ -48,8 +48,8 @@ algebras.
   exactly when the level `f⁻¹(V)` of `x` does.
 * `TauCeti.completedGroupAlgebra.map_of`: `map` sends the group element `γ` to the group element
   `f γ`.
-* `TauCeti.completedGroupAlgebra.map_id`, `TauCeti.completedGroupAlgebra.map_comp`: the functor
-  laws.
+* `TauCeti.completedGroupAlgebra.map_id`, `TauCeti.completedGroupAlgebra.map_comp`,
+  `TauCeti.completedGroupAlgebra.map_map_of_comp_eq`: the functor laws.
 * `TauCeti.completedGroupAlgebra.range_map_le_center`: the completed group algebra of a central
   subgroup is central.
 * `TauCeti.completedGroupAlgebra.algebraMap_algebraOfLeCenter`: under `algebraOfLeCenter`, an
@@ -174,6 +174,29 @@ theorem map_comp {E : Type*} [Group E] [TopologicalSpace E] (g : Δ →* E) (hg 
     congr 2
     exact (QuotientGroup.map_comp_map _ _ _ f g _ _ h).symm
 
+/-- Applying `map R f hf` and then `map R g hg` agrees with applying `map R (g.comp f)`. -/
+theorem map_map {E : Type*} [Group E] [TopologicalSpace E] (g : Δ →* E) (hg : Continuous g)
+    (x : completedGroupAlgebra R Γ) :
+    map R g hg (map R f hf x) = map R (g.comp f) (hg.comp hf) x := by
+  rw [← AlgHom.comp_apply, ← map_comp]
+
+omit f hf in
+/-- Two continuous homomorphisms that agree pointwise induce the same map on completed group
+algebras. -/
+theorem map_congr {f₁ f₂ : Γ →* Δ} {hf₁ : Continuous f₁} {hf₂ : Continuous f₂}
+    (h : ∀ γ, f₁ γ = f₂ γ) : map R f₁ hf₁ = map R f₂ hf₂ := by
+  obtain rfl : f₁ = f₂ := MonoidHom.ext h
+  rfl
+
+/-- Applying `map R f hf` and then `map R g hg` agrees with `map R k hk` whenever `g (f γ) = k γ`
+for all `γ`. -/
+theorem map_map_of_comp_eq {E : Type*} [Group E] [TopologicalSpace E]
+    (g : Δ →* E) (hg : Continuous g) (k : Γ →* E) (hk : Continuous k)
+    (h : ∀ γ, g (f γ) = k γ) (x : completedGroupAlgebra R Γ) :
+    map R g hg (map R f hf x) = map R k hk x := by
+  rw [map_map]
+  exact AlgHom.congr_fun (map_congr R h) x
+
 /-- **The completed group algebra of a central subgroup is central.** If `f` takes values in the
 centre of `Δ`, the image of `R[[Γ]]` lies in the centre of `R[[Δ]]`: at every level `V` the map
 `R[Γ ⧸ f⁻¹(V)] → R[Δ ⧸ V]` lands in the group algebra of a central subgroup of `Δ ⧸ V`. -/
@@ -240,6 +263,25 @@ theorem domCongr_symm (e : Γ ≃ₜ* Δ) : (domCongr R e).symm = domCongr R e.s
 @[simp]
 theorem domCongr_of (e : Γ ≃ₜ* Δ) (γ : Γ) : domCongr R e (of R Γ γ) = of R Δ (e γ) :=
   map_of R (e : Γ →* Δ) (map_continuous e) γ
+
+/-- Conjugating a group by `u` induces conjugation by `of R Γ u` on its completed group algebra. -/
+theorem map_conj (u : Γ) (hu : Continuous (MulAut.conj u : Γ →* Γ))
+    (x : completedGroupAlgebra R Γ) :
+    map R (MulAut.conj u : Γ →* Γ) hu x = of R Γ u * x * of R Γ u⁻¹ := by
+  refine ext fun V ↦ ?_
+  have hV : V.toSubgroup ≤ V.toSubgroup.comap (MulAut.conj u : Γ →* Γ) := fun g hg ↦ by
+    simpa [MulAut.conj_apply] using V.isNormal'.conj_mem g hg u
+  rw [proj_map_of_le R (MulAut.conj u : Γ →* Γ) hu V V hV, map_mul, map_mul, proj_of, proj_of]
+  generalize proj R Γ V x = y
+  induction y using MonoidAlgebra.induction_on with
+  | of m =>
+    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective m
+    simp only [MonoidAlgebra.of_apply, MonoidAlgebra.mapDomain_single, QuotientGroup.map_mk,
+      MonoidHom.coe_ofClass, MulAut.conj_apply, MonoidAlgebra.single_mul_single, mul_one,
+      ← QuotientGroup.mk_mul]
+  | add a b ha hb => simp only [MonoidAlgebra.mapDomain_add, mul_add, add_mul, ha, hb]
+  | smul r a ha =>
+    simp only [MonoidAlgebra.mapDomain_smul, mul_smul_comm, smul_mul_assoc, ha]
 
 section TopologicalSpace
 
