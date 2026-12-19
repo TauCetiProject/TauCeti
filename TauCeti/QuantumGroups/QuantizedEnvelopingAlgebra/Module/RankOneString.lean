@@ -298,6 +298,83 @@ private theorem weight_add_root_add (lam : X) (k : ℕ) :
     lam + D.root i + k • D.root i = lam + (k + 1) • D.root i := by
   rw [add_smul, one_smul, add_assoc, add_comm (D.root i)]
 
+/-- The inductive step of `exists_pow_string` when `⟨λ, hᵢ⟩ ≥ 0`: lift each term of `Eᵢu`. -/
+private theorem exists_pow_string_of_nonneg
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) {B : ℕ} {y : ℕ → M}
+    (hy : ∀ k, y k ∈ weightSpace D q M (lam + D.root i + k • D.root i))
+    (hey : ∀ k, e D q i • y k = 0) (hx : e D q i • u = ∑ k ∈ Finset.range B, f D q i ^ k • y k)
+    (hl : 0 ≤ D.pairing lam (D.coroot i)) :
+    ∃ (B : ℕ) (us : ℕ → M), (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧
+        (∀ n, e D q i • us n = 0) ∧ u = ∑ n ∈ Finset.range B, f D q i ^ n • us n := by
+  have hq : q ≠ 0 := fun h => hgen.ne_zero (by simp [h, (D.symmetrizer_pos i).ne'])
+  have hyw : ∀ k, y k ∈ weightSpace D q M (lam + (k + 1) • D.root i) := fun k => by
+    simpa [weight_add_root_add] using hy k
+  let c : ℕ → K := fun k : ℕ => (quantumInteger (q ^ D.symmetrizer i) (k + 1) *
+    quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) + k + 2))⁻¹
+  have hc : ∀ k : ℕ, (quantumInteger (q ^ D.symmetrizer i) (k + 1) *
+      quantumInteger (q ^ D.symmetrizer i)
+        (D.pairing (lam + D.root i + k • D.root i) (D.coroot i) - k)) * c k = 1 := by
+    intro k
+    rw [pairing_add_nsmul_root_coroot, show D.pairing (lam + D.root i) (D.coroot i) =
+      D.pairing lam (D.coroot i) + 2 by simp [D.pairing_root_coroot],
+      show D.pairing lam (D.coroot i) + 2 + 2 * k - k = D.pairing lam (D.coroot i) + k + 2 by
+        ring]
+    exact mul_inv_cancel₀ (mul_ne_zero (quantumInteger_ne_zero hgen (by omega))
+      (quantumInteger_ne_zero hgen (by omega)))
+  refine ⟨B + 1, fun n => if n = 0 then u - ∑ k ∈ Finset.range B,
+    f D q i ^ (k + 1) • c k • y k else c (n - 1) • y (n - 1), fun n => ?_, fun n => ?_, ?_⟩
+  · beta_reduce
+    split_ifs with h
+    · subst h
+      rw [zero_smul, add_zero]
+      refine sub_mem hu (sum_mem fun k _ => ?_)
+      simpa using f_pow_smul_mem_weightSpace i (Submodule.smul_mem _ (c k) (hyw k)) (k + 1)
+    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+      simpa using Submodule.smul_mem _ (c k) (hyw k)
+  · beta_reduce
+    split_ifs with h
+    · rw [smul_sub, Finset.smul_sum, sub_eq_zero, hx]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [smul_comm (f D q i ^ (k + 1)) (c k), smul_comm (e D q i) (c k),
+        e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hq (hy k) (hey k), smul_smul, mul_comm,
+        hc, one_smul]
+    · rw [smul_comm, hey, smul_zero]
+  · rw [Finset.sum_range_succ']
+    simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel, pow_zero, one_smul]
+    abel
+
+/-- The inductive step of `exists_pow_string` when `⟨λ, hᵢ⟩ < 0`. -/
+private theorem exists_pow_string_of_neg
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) {B : ℕ} {y : ℕ → M}
+    (hy : ∀ k, y k ∈ weightSpace D q M (lam + D.root i + k • D.root i))
+    (hey : ∀ k, e D q i • y k = 0) (hx : e D q i • u = ∑ k ∈ Finset.range B, f D q i ^ k • y k)
+    (hF : ∃ N : ℕ, f D q i ^ N • u = 0) (hl : D.pairing lam (D.coroot i) < 0) :
+      ∃ (B : ℕ) (us : ℕ → M), (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧
+        (∀ n, e D q i • us n = 0) ∧ u = ∑ n ∈ Finset.range B, f D q i ^ n • us n := by
+  have hyw : ∀ k, y k ∈ weightSpace D q M (lam + (k + 1) • D.root i) := fun k => by
+    simpa [weight_add_root_add] using hy k
+  have hmem := mem_stringSpan_one i hgen hF hu hl (fun k => ⟨_, hy k⟩) hey
+    (hx ▸ sum_mem fun k _ => Submodule.subset_span ⟨k, by simp⟩)
+  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
+  have hsupp : c.support ⊆ Finset.range (c.support.sup id + 1) := fun k hk =>
+    Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hk))
+  refine ⟨c.support.sup id + 2, fun n => if n = 0 then 0 else c (n - 1) • y (n - 1),
+    fun n => ?_, fun n => ?_, ?_⟩
+  · beta_reduce
+    split_ifs with h
+    · exact zero_mem _
+    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+      simpa using Submodule.smul_mem _ (c k) (hyw k)
+  · beta_reduce
+    split_ifs
+    · exact smul_zero _
+    · rw [smul_comm, hey, smul_zero]
+  · rw [← hc, Finsupp.sum_of_support_subset _ hsupp _ (fun _ _ => by simp),
+      Finset.sum_range_succ' _ (c.support.sup id + 1)]
+    simp [smul_comm (c _)]
+
 /-- The string decomposition with ordinary powers and no bound on the lengths: if `Eᵢᴺu = 0`, then
 `u = Σₙ Fᵢⁿuₙ` with `uₙ ∈ M_(λ+nαᵢ)` and `Eᵢuₙ = 0`. -/
 private theorem exists_pow_string (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
@@ -305,7 +382,6 @@ private theorem exists_pow_string (hgen : IsGenericQuantumParameter (q ^ D.symme
     ∀ (lam : X) (u : M), u ∈ weightSpace D q M lam → e D q i ^ N • u = 0 →
       ∃ (B : ℕ) (us : ℕ → M), (∀ n, us n ∈ weightSpace D q M (lam + n • D.root i)) ∧
         (∀ n, e D q i • us n = 0) ∧ u = ∑ n ∈ Finset.range B, f D q i ^ n • us n := by
-  have hq : q ≠ 0 := fun h => hgen.ne_zero (by simp [h, (D.symmetrizer_pos i).ne'])
   induction N with
   | zero =>
     intro lam u _ hu
@@ -314,62 +390,9 @@ private theorem exists_pow_string (hgen : IsGenericQuantumParameter (q ^ D.symme
     intro lam u hu hN
     obtain ⟨B, y, hy, hey, hx⟩ := ih (lam + D.root i) (e D q i • u)
       (e_smul_mem_weightSpace hu i) (by rwa [← mul_smul, ← pow_succ])
-    have hyw : ∀ k, y k ∈ weightSpace D q M (lam + (k + 1) • D.root i) := fun k => by
-      simpa [weight_add_root_add] using hy k
-    by_cases hl : 0 ≤ D.pairing lam (D.coroot i)
-    · let c : ℕ → K := fun k : ℕ => (quantumInteger (q ^ D.symmetrizer i) (k + 1) *
-        quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) + k + 2))⁻¹
-      have hc : ∀ k : ℕ, (quantumInteger (q ^ D.symmetrizer i) (k + 1) *
-          quantumInteger (q ^ D.symmetrizer i)
-            (D.pairing (lam + D.root i + k • D.root i) (D.coroot i) - k)) * c k = 1 := by
-        intro k
-        rw [pairing_add_nsmul_root_coroot, show D.pairing (lam + D.root i) (D.coroot i) =
-          D.pairing lam (D.coroot i) + 2 by simp [D.pairing_root_coroot],
-          show D.pairing lam (D.coroot i) + 2 + 2 * k - k = D.pairing lam (D.coroot i) + k + 2 by
-            ring]
-        exact mul_inv_cancel₀ (mul_ne_zero (quantumInteger_ne_zero hgen (by omega))
-          (quantumInteger_ne_zero hgen (by omega)))
-      refine ⟨B + 1, fun n => if n = 0 then u - ∑ k ∈ Finset.range B,
-        f D q i ^ (k + 1) • c k • y k else c (n - 1) • y (n - 1), fun n => ?_, fun n => ?_, ?_⟩
-      · beta_reduce
-        split_ifs with h
-        · subst h
-          rw [zero_smul, add_zero]
-          refine sub_mem hu (sum_mem fun k _ => ?_)
-          simpa using f_pow_smul_mem_weightSpace i (Submodule.smul_mem _ (c k) (hyw k)) (k + 1)
-        · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-          simpa using Submodule.smul_mem _ (c k) (hyw k)
-      · beta_reduce
-        split_ifs with h
-        · rw [smul_sub, Finset.smul_sum, sub_eq_zero, hx]
-          refine Finset.sum_congr rfl fun k _ => ?_
-          rw [smul_comm (f D q i ^ (k + 1)) (c k), smul_comm (e D q i) (c k),
-            e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hq (hy k) (hey k), smul_smul, mul_comm,
-            hc, one_smul]
-        · rw [smul_comm, hey, smul_zero]
-      · rw [Finset.sum_range_succ']
-        simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel, pow_zero, one_smul]
-        abel
-    · push Not at hl
-      have hmem := mem_stringSpan_one i hgen (hF u) hu hl (fun k => ⟨_, hy k⟩) hey
-        (hx ▸ sum_mem fun k _ => Submodule.subset_span ⟨k, by simp⟩)
-      obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
-      have hsupp : c.support ⊆ Finset.range (c.support.sup id + 1) := fun k hk =>
-        Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hk))
-      refine ⟨c.support.sup id + 2, fun n => if n = 0 then 0 else c (n - 1) • y (n - 1),
-        fun n => ?_, fun n => ?_, ?_⟩
-      · beta_reduce
-        split_ifs with h
-        · exact zero_mem _
-        · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-          simpa using Submodule.smul_mem _ (c k) (hyw k)
-      · beta_reduce
-        split_ifs
-        · exact smul_zero _
-        · rw [smul_comm, hey, smul_zero]
-      · rw [← hc, Finsupp.sum_of_support_subset _ hsupp _ (fun _ _ => by simp),
-          Finset.sum_range_succ' _ (c.support.sup id + 1)]
-        simp [smul_comm (c _)]
+    rcases le_or_gt 0 (D.pairing lam (D.coroot i)) with hl | hl
+    · exact exists_pow_string_of_nonneg i hgen hu hy hey hx hl
+    · exact exists_pow_string_of_neg i hgen hu hy hey hx (hF u) hl
 
 /-! ### The string decomposition -/
 
