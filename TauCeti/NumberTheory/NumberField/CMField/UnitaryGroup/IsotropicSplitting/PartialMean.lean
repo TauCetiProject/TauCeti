@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
 
 /-!
 # Coefficients along the centre of a radical, and partial means
@@ -41,6 +43,26 @@ off this plane composed with a splitting of its complement: its `n₋(b)`, movin
 is `n_u(-b)`, and its `n₊(a)`, moving `u` to `u - k a*`, is `n_v(-a)` for `v* J₀ u = 1`. So its
 `f⁺` is the partial mean here, and its `φ⁺_g(a)` is the shifted mean at `-a`.
 
+## Main results
+
+Let `f` be continuous and left invariant under the rational points `Γ_V`.
+
+* `TauCeti.IsotropicSplitting.centerCoeff_adelicCenter_mul`: `f_{D,T}(z_D(N) g)` is
+  `ψ(tr(-T N)) f_{D,T}(g)`, and `TauCeti.IsotropicSplitting.continuous_centerCoeff`: `f_{D,T}` is
+  continuous.
+* `TauCeti.IsotropicSplitting.centerCoeff_mul_of_mem_rationalPoints`: rational points commuting with
+  the centre, for instance the line shifts by rows over `E`
+  (`TauCeti.IsotropicSplitting.centerCoeff_adelicLineShift_mul`), do not change `f_{D,T}`.
+
+Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
+
+* `TauCeti.IsotropicSplitting.centerCoeff_eq_mul_of_shiftedMean_eq_smul`: if
+  `φ⁺_{g'} = c φ⁺_g`, then `f_{D,T}(n_u(b) n_v(a) g') = c f_{D,T}(n_u(b) n_v(a) g)` for all adelic
+  rows `a`, `b`, and `TauCeti.IsotropicSplitting.shiftedMean_symm_eq_smul`: `φ⁻_{g'} = c φ⁻_g`.
+* `TauCeti.IsotropicSplitting.centerCoeff_eq_zero_of_shiftedMean_eq_zero`,
+  `TauCeti.IsotropicSplitting.shiftedMean_symm_eq_zero`: if `φ⁺_g = 0`, then `f_{D,T}(g) = 0` and
+  `φ⁻_g = 0`.
+
 ## Attribution
 
 The definitions follow `New.Space.Splitting.partialMean` and `New.Space.Splitting.shiftedMean`
@@ -49,6 +71,17 @@ in `grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, and
 grh-lean at revision `72fead1`
 (lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the adele ring is a single
 ring; here the archimedean and finite components are separate.
+The laws of the coefficients and partial means follow
+`New.Space.Splitting.centreCoeff_radicalCentre_mul`, `New.Space.Splitting.centreCoeff_rat_mul`,
+`New.Space.Splitting.continuous_centreCoeff`,
+`New.Space.Splitting.shiftedMean_rat_add`,
+`New.Space.Splitting.centreCoeff_eq_mul_of_shiftedMean_eq_smul`,
+`New.Space.Splitting.shiftedMean_symm_eq_smul`,
+`New.Space.Splitting.centreCoeff_eq_zero_of_shiftedMean_eq_zero` and
+`New.Space.Splitting.shiftedMean_symm_eq_zero` in
+`src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
+leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
+grh-lean.
 -/
 
 public section
@@ -132,6 +165,185 @@ theorem shiftedMean_zero (u v : Matrix n₀ Unit E) (T : Matrix p p E)
     (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s) :
     D.shiftedMean hj u v T f g 0 = D.partialMean hj u T f g := by
   rw [shiftedMean_def, adelicLineShift_zero, one_mul]
+
+/-! ### Laws of the Fourier coefficients along the centre
+
+In this section `f` is continuous and left invariant under the rational points `Γ_V`, and
+`ψ(T, M)` stands for `ψ(tr(T M))`, the standard adelic character of the trace pairing
+`GlobalNumberFields.matrixProdTracePairing`. -/
+
+open GlobalNumberFields
+
+variable {f : adelicUnitaryGroup E s → ℂ} (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
+include hΓ
+
+/-- The integrand `M ↦ ψ(T, M) f(z_D(M) g)` of the coefficient `f_{D,T}(g)` is invariant under the
+matrices over `E`. -/
+private theorem centerCoeff_integrand_add (T : Matrix p p E) (g : adelicUnitaryGroup E s)
+    (M h : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    (hh : h ∈ principalMatrixProdSubgroup E p p) :
+    (adeleAddChar E (matrixProdTracePairing T (M + h)) : ℂ) * f (D.adelicCenter (M + h) * g) =
+      adeleAddChar E (matrixProdTracePairing T M) * f (D.adelicCenter M * g) := by
+  rw [adeleAddChar_matrixProdTracePairing_add_of_mem T M hh]
+  obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hh
+  rw [add_comm, adelicCenter_add, mul_assoc, hΓ _ (D.adelicCenter_mem_rationalPoints q)]
+
+/-- **Translation by the centre.** `f_{D,T}(z_D(N) g) = ψ(-T, N) f_{D,T}(g)`. -/
+theorem centerCoeff_adelicCenter_mul (T : Matrix p p E)
+    (N : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T f (D.adelicCenter N * g) =
+      adeleAddChar E (matrixProdTracePairing (-T) N) * D.centerCoeff T f g := by
+  have hF := D.centerCoeff_integrand_add hΓ T g
+  simp only [centerCoeff_def, ← matrixProdTracePairing_apply]
+  conv_rhs => rw [← AddSubgroup.quotientMean_comp_add_left _ (fun M h hh ↦ hF M h hh) N,
+    ← smul_eq_mul, ← AddSubgroup.quotientMean_smul]
+  congr with M
+  have hψ : adeleAddChar E (matrixProdTracePairing (-T) N) *
+      adeleAddChar E (matrixProdTracePairing T (N + M)) =
+        adeleAddChar E (matrixProdTracePairing T M) := by
+    rw [matrixProdTracePairing_neg, map_add, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv,
+      inv_mul_cancel_left]
+  rw [Pi.smul_apply, smul_eq_mul, ← mul_assoc, ← hψ, Circle.coe_mul, add_comm N,
+    adelicCenter_add, mul_assoc]
+
+/-- **Rational points commuting with the centre.** For a rational point `γ` commuting with every
+`z_D(M)`, `f_{D,T}(γ g) = f_{D,T}(g)`. -/
+theorem centerCoeff_mul_of_mem_rationalPoints {γ : adelicUnitaryGroup E s}
+    (hγ : γ ∈ V.rationalPoints) (hcomm : ∀ M, Commute (D.adelicCenter M) γ)
+    (T : Matrix p p E) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T f (γ * g) = D.centerCoeff T f g := by
+  rw [centerCoeff_def, centerCoeff_def]
+  congr with M
+  rw [← mul_assoc, (hcomm M).eq, mul_assoc, hΓ γ hγ]
+
+/-- A line shift by a row over `E` does not change the coefficient:
+`f_{D,T}(n_v(r) g) = f_{D,T}(g)`. -/
+theorem centerCoeff_adelicLineShift_mul (v : Matrix n₀ Unit E) (r : Matrix Unit p E)
+    (T : Matrix p p E) (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T f (D.adelicLineShift hj v (r.map (algebraMap E _), r.map (algebraMap E _)) *
+      g) = D.centerCoeff T f g :=
+  D.centerCoeff_mul_of_mem_rationalPoints hΓ (D.adelicLineShift_mem_rationalPoints hj v r)
+    (fun M ↦ by rw [adelicLineShift_def]; exact D.commute_adelicCenter_adelicUnipotent hj ..) T g
+
+variable (hf : Continuous f)
+include hf
+
+/-- The coefficient `f_{D,T}` is continuous. -/
+theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T f) := by
+  refine (AddSubgroup.continuous_quotientMean _
+    (F := fun g M ↦ (adeleAddChar E (matrixProdTracePairing T M) : ℂ) * f (D.adelicCenter M * g))
+    (fun g ↦ D.centerCoeff_integrand_add hΓ T g) ?_).congr fun g ↦ ?_
+  · exact ((continuous_coe_adeleAddChar_matrixProdTracePairing T).comp continuous_snd).mul
+      (hf.comp ((D.continuous_adelicCenter.comp continuous_snd).mul continuous_fst))
+  · simp only [centerCoeff_def, matrixProdTracePairing_apply]
+
+/-! ### Laws of the partial means
+
+In this section `u` and `v` are isotropic columns of the core with `u* J₀ v = 1`, `f⁺` is the
+partial mean along `u` and `φ⁺_g(a) = f⁺(n_v(a) g)` its shifted mean; exchanging `u` and `v` gives
+`f⁻` and `φ⁻_g`. -/
+
+variable {u v : Matrix n₀ Unit E} (hu : uᴴ * V₀.gram * u = 0) (hv : vᴴ * V₀.gram * v = 0)
+  (huv : uᴴ * V₀.gram * v = 1)
+
+omit hf in
+include hu in
+/-- `b ↦ f_{D,T}(n_u(b) y)` is invariant under the rows over `E`. -/
+private theorem centerCoeff_adelicLineShift_add (T : Matrix p p E) (y : adelicUnitaryGroup E s)
+    (b h : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E])
+    (hh : h ∈ principalMatrixProdSubgroup E Unit p) :
+    D.centerCoeff T f (D.adelicLineShift hj u (b + h) * y) =
+      D.centerCoeff T f (D.adelicLineShift hj u b * y) := by
+  obtain ⟨r, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hh
+  rw [add_comm, D.adelicLineShift_add hj hu, mul_assoc, D.centerCoeff_adelicLineShift_mul hj hΓ]
+
+/-- `b ↦ f_{D,T}(n_u(b) y)` is continuous. -/
+private theorem continuous_centerCoeff_adelicLineShift_mul (T : Matrix p p E)
+    (y : adelicUnitaryGroup E s) :
+    Continuous fun b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * y) :=
+  (D.continuous_centerCoeff hΓ hf T).comp ((D.continuous_adelicLineShift hj u).mul continuous_const)
+
+omit hf in
+include hu hv huv in
+/-- For a row `r` over `E`, `φ⁺_g(r + a)` is the Fourier coefficient at `-T r*` of
+`b ↦ f_{D,T}(n_u(b) n_v(a) g)`. -/
+private theorem shiftedMean_rat_add (T : Matrix p p E) (g : adelicUnitaryGroup E s)
+    (r : Matrix Unit p E) (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    D.shiftedMean hj u v T f g ((r.map (algebraMap E _), r.map (algebraMap E _)) + a) =
+      (principalMatrixProdSubgroup E Unit p).quotientMean fun b ↦
+        (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) *
+          D.centerCoeff T f (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * g)) := by
+  have hvu : vᴴ * V₀.gram * u = 1 := by
+    simpa [conjTranspose_mul, Matrix.mul_assoc, V₀.isHermitian_gram.eq] using
+      congrArg conjTranspose huv
+  rw [shiftedMean_def, partialMean_def, D.adelicLineShift_add hj hv]
+  congr with b
+  rw [← mul_assoc, ← mul_assoc,
+    D.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul hj hv hu hvu]
+  simp only [mul_assoc]
+  rw [D.centerCoeff_adelicCenter_mul hΓ, D.centerCoeff_adelicLineShift_mul hj hΓ]
+  congr 3
+  simp only [matrixProdTracePairing_apply, ← conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+  refine Prod.ext ?_ ?_ <;> dsimp only <;> rw [← Matrix.mul_assoc, ← Matrix.map_mul, Matrix.neg_mul]
+
+include hu hv huv
+
+/-- **The coefficients follow the shifted means.** Let `det T ≠ 0` and `φ⁺_{g'} = c φ⁺_g`. Then
+`f_{D,T}(n_u(b) n_v(a) g') = c f_{D,T}(n_u(b) n_v(a) g)` for all adelic rows `a` and `b`. -/
+theorem centerCoeff_eq_mul_of_shiftedMean_eq_smul {T : Matrix p p E} (hT : T.det ≠ 0)
+    {g g' : adelicUnitaryGroup E s} {c : ℂ}
+    (h : D.shiftedMean hj u v T f g' = c • D.shiftedMean hj u v T f g)
+    (a b : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    D.centerCoeff T f (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * g')) =
+      c * D.centerCoeff T f (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * g)) := by
+  set F : adelicUnitaryGroup E s → Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E] →
+      ℂ := fun x b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * x))
+  have hper (x : adelicUnitaryGroup E s) :
+      ∀ b, ∀ h ∈ principalMatrixProdSubgroup E Unit p, F x (b + h) = F x b :=
+    fun b h hh ↦ D.centerCoeff_adelicLineShift_add hj hΓ hu T _ b h hh
+  have hcont (x : adelicUnitaryGroup E s) : Continuous (F x) :=
+    D.continuous_centerCoeff_adelicLineShift_mul hj hΓ hf T _
+  -- all Fourier coefficients of `F g'` are `c` times those of `F g`, since `T` is invertible
+  have hsmul := eq_smul_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_smul
+    (hcont g') (hcont g) (hper g') (hper g) (c := c) fun R ↦ by
+      obtain ⟨r, rfl⟩ : ∃ r : Matrix Unit p E, -(T * rᴴ) = R :=
+        ⟨-(T⁻¹ * R)ᴴ, by simp [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hT.isUnit]⟩
+      simp only [smul_eq_mul]
+      rw [← D.shiftedMean_rat_add hj hΓ hu hv huv, ← D.shiftedMean_rat_add hj hΓ hu hv huv, h,
+        Pi.smul_apply, smul_eq_mul]
+  exact congrFun hsmul b
+
+/-- **The shifted means pass to the opposite side.** Let `det T ≠ 0` and `φ⁺_{g'} = c φ⁺_g`.
+Then `φ⁻_{g'} = c φ⁻_g`. -/
+theorem shiftedMean_symm_eq_smul {T : Matrix p p E} (hT : T.det ≠ 0)
+    {g g' : adelicUnitaryGroup E s} {c : ℂ}
+    (h : D.shiftedMean hj u v T f g' = c • D.shiftedMean hj u v T f g) :
+    D.shiftedMean hj v u T f g' = c • D.shiftedMean hj v u T f g := by
+  funext b
+  -- exchanging the two shifts multiplies the coefficient by a character not depending on the point
+  have hpoint (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+      D.centerCoeff T f (D.adelicLineShift hj v a * (D.adelicLineShift hj u b * g')) =
+        c * D.centerCoeff T f (D.adelicLineShift hj v a * (D.adelicLineShift hj u b * g)) := by
+    simp only [← mul_assoc, D.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul hj hu hv huv]
+    simp only [mul_assoc, D.centerCoeff_adelicCenter_mul hΓ,
+      D.centerCoeff_eq_mul_of_shiftedMean_eq_smul hj hΓ hf hu hv huv hT h, mul_left_comm c]
+  simp only [shiftedMean_def, partialMean_def, Pi.smul_apply, hpoint]
+  rw [← AddSubgroup.quotientMean_smul, Pi.smul_def]
+  simp only [smul_eq_mul]
+
+/-- If `det T ≠ 0` and `φ⁺_g = 0`, then `f_{D,T}(g) = 0`. -/
+theorem centerCoeff_eq_zero_of_shiftedMean_eq_zero {T : Matrix p p E} (hT : T.det ≠ 0)
+    {g : adelicUnitaryGroup E s} (h : D.shiftedMean hj u v T f g = 0) :
+    D.centerCoeff T f g = 0 := by
+  simpa using D.centerCoeff_eq_mul_of_shiftedMean_eq_smul hj hΓ hf hu hv huv hT (g := g) (g' := g)
+    (c := 0) (by simp [h]) 0 0
+
+/-- If `det T ≠ 0` and `φ⁺_g = 0`, then `φ⁻_g = 0`. -/
+theorem shiftedMean_symm_eq_zero {T : Matrix p p E} (hT : T.det ≠ 0)
+    {g : adelicUnitaryGroup E s} (h : D.shiftedMean hj u v T f g = 0) :
+    D.shiftedMean hj v u T f g = 0 := by
+  simpa using D.shiftedMean_symm_eq_smul hj hΓ hf hu hv huv hT (g := g) (g' := g) (c := 0)
+    (by simp [h])
 
 end IsotropicSplitting
 
