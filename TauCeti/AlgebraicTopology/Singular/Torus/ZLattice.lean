@@ -132,14 +132,11 @@ private theorem exteriorPowerToHomology_naturality (n : ℕ) (w : ⋀[ℤ]^n L) 
         (orbitRelQuotientMapTop L L' hf hfL)).hom ∘ₗ (firstHomologyEquiv L).symm.toLinearMap =
       (firstHomologyEquiv L').symm.toLinearMap ∘ₗ f.restrict hfL := by
     ext l
-    apply (firstHomologyEquiv L').injective
-    apply Subtype.ext
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-      LinearEquiv.apply_symm_apply, LinearMap.coe_restrict_apply]
-    exact (L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap
+    -- `firstHomologyEquiv` unfolds to `orbitRelQuotientFirstHomologyEquiv`, and
+    -- `f.restrict hfL l` to the pair of `f l` and a membership proof
+    exact L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_singularHomologyMap
       L'.toAddSubgroup f.toAddMonoidHom hf ⟨_, L.continuous_orbitRelQuotientMap L' hfL hf⟩
-      (fun v ↦ L.orbitRelQuotientMap_mk L' f hfL v) _).trans
-        (congrArg f (congrArg Subtype.val ((firstHomologyEquiv L).apply_symm_apply l)))
+      (fun v ↦ L.orbitRelQuotientMap_mk L' f hfL v) l
   -- hence on its exterior powers, the exterior powers of the restriction of `f`
   have h₂ := LinearMap.congr_fun (congrArg (exteriorPower.map n) h₁) w
   simp only [exteriorPower.map_comp, LinearMap.comp_apply] at h₂

@@ -39,10 +39,16 @@ symbol identity `(2π ‖ξ‖)² = -(-4π² ‖ξ‖²)` (`TauCeti.sq_sqrtNegLa
 * `TauCeti.hasTemperateGrowth_laplacianSymbol`: it has temperate growth.
 * `TauCeti.sqrtNegLaplacianSymbol`: the symbol `2π ‖ξ‖` of `√(-Δ)`.
 * `TauCeti.sq_sqrtNegLaplacianSymbol`: its square is the symbol of `-Δ`.
+* `TauCeti.ae_sqrtNegLaplacianSymbol_ne_zero` shows that the symbol of `D` is nonzero almost
+  everywhere in positive dimension.
 * `SchwartzMap.memLp_sqrtNegLaplacianSymbol_smul`: multiplying a Schwartz map by the symbol of
   `D` yields an `L²` function.
 * `SchwartzMap.sqrtNegLaplacianFourierToLp` and `SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp`:
   the linear map sending Schwartz data to `D f̂` in `L²`, and its almost-everywhere formula.
+* `SchwartzMap.continuous_sqrtNegLaplacianFourierToLp` proves continuity of the weighted Fourier
+  transform from Schwartz space to `L²` for any complex normed target.
+* `SchwartzMap.denseRange_sqrtNegLaplacianFourierToLp` proves that its range is dense in `L²`
+  in positive dimension for any complex Hilbert target.
 * `TauCeti.laplacian_fourier` and `TauCeti.laplacian_fourierInv`: the Laplacian of the Fourier
   integral `𝓕 h`, or `𝓕⁻ h`, of a function `h` with integrable moments of order at most two is the
   Fourier integral of `-4π² ‖ξ‖² h`. No smoothness of `h` is needed.
@@ -162,6 +168,75 @@ theorem _root_.SchwartzMap.coeFn_sqrtNegLaplacianFourierToLp
       fun ξ ↦ sqrtNegLaplacianSymbol ξ • 𝓕 f ξ := by
   rw [SchwartzMap.sqrtNegLaplacianFourierToLp_apply]
   exact ((𝓕 f).memLp_sqrtNegLaplacianSymbol_smul volume).coeFn_toLp
+
+/-- The symbol of `√(-Δ)` is nonzero almost everywhere in positive dimension. -/
+theorem ae_sqrtNegLaplacianSymbol_ne_zero [Nontrivial E] :
+    ∀ᵐ ξ : E ∂volume, sqrtNegLaplacianSymbol ξ ≠ 0 := by
+  filter_upwards [(volume : Measure E).ae_ne 0] with ξ hξ
+  rw [sqrtNegLaplacianSymbol_apply]
+  positivity
+
+open SchwartzMap FourierTransform in
+/-- Continuity of the weighted Fourier transform from Schwartz space to `L²`. -/
+theorem _root_.SchwartzMap.continuous_sqrtNegLaplacianFourierToLp
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] :
+    Continuous (sqrtNegLaplacianFourierToLp : 𝓢(E, F) →ₗ[ℂ] Lp F 2 (volume : Measure E)) := by
+  -- Dominate the nonsmooth weight by a smooth one acting continuously on Schwartz space.
+  let w := fun ξ : E ↦ 2 * π * (1 + ‖ξ‖ ^ 2)
+  have hw : w.HasTemperateGrowth := by unfold w; fun_prop
+  let T := smulLeftCLM F w
+  have hc : Continuous fun f : 𝓢(E, F) ↦ ‖(T (𝓕 f)).toLp 2 volume‖ :=
+    (continuous_toLp.comp (T.continuous.comp continuous_fourier)).norm
+  apply continuous_of_continuousAt_zero
+  rw [ContinuousAt, map_zero]
+  refine squeeze_zero_norm' (a := fun f : 𝓢(E, F) ↦ ‖(T (𝓕 f)).toLp 2 volume‖)
+    (Filter.Eventually.of_forall fun f ↦ ?_) ?_
+  · apply Lp.norm_le_norm_of_ae_le
+    filter_upwards [f.coeFn_sqrtNegLaplacianFourierToLp,
+      (T (𝓕 f)).coeFn_toLp two_ne_zero volume] with ξ hξ hT
+    rw [hξ, hT, smulLeftCLM_apply hw, norm_smul, norm_smul, Real.norm_of_nonneg
+      (sqrtNegLaplacianSymbol_nonneg ξ), sqrtNegLaplacianSymbol_apply, Real.norm_of_nonneg
+      (by unfold w; positivity)]
+    unfold w
+    gcongr
+    nlinarith [sq_nonneg (‖ξ‖ - 1)]
+  · simpa only [FourierTransform.fourier_zero, ← toLpCLM_apply (𝕜 := ℝ), map_zero,
+      norm_zero] using
+      hc.tendsto 0
+
+open SchwartzMap FourierTransform InnerProductSpace in
+/-- The weighted Fourier transforms of Schwartz functions are dense in `L²` in every
+positive dimension, for any complex Hilbert target. -/
+theorem _root_.SchwartzMap.denseRange_sqrtNegLaplacianFourierToLp [Nontrivial E]
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] :
+    DenseRange (sqrtNegLaplacianFourierToLp : 𝓢(E, F) →ₗ[ℂ] Lp F 2 (volume : Measure E)) := by
+  let T : 𝓢(E, F) →ₗ[ℂ] Lp F 2 (volume : Measure E) := sqrtNegLaplacianFourierToLp
+  suffices Dense (T.range : Set (Lp F 2 (volume : Measure E))) from this
+  rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
+    Submodule.eq_bot_iff]
+  intro g hg
+  rw [Submodule.mem_orthogonal] at hg
+  have hloc : LocallyIntegrable (fun ξ ↦ sqrtNegLaplacianSymbol ξ • g ξ) volume :=
+    LocallyIntegrable.continuous_smul sqrtNegLaplacianSymbol.continuous
+      ((Lp.memLp g).locallyIntegrable (by norm_num))
+  -- Test against the inverse transform of every compactly supported ψ times a fixed vector.
+  have hzero : (fun ξ ↦ sqrtNegLaplacianSymbol ξ • g ξ) =ᵐ[volume] 0 := by
+    refine ae_eq_zero_of_integral_contDiff_smul_eq_zero hloc fun ψ hψ hc ↦ ?_
+    refine integral_eq_zero_of_forall_integral_inner_eq_zero ℂ _
+      (hloc.integrable_smul_left_of_hasCompactSupport hψ.continuous hc) fun v ↦ ?_
+    have hc' : HasCompactSupport (fun ξ ↦ ψ ξ • v) := hc.smul_right
+    let φ := hc'.toSchwartzMap (by fun_prop)
+    have ho := hg _ ⟨𝓕⁻ φ, rfl⟩
+    rw [L2.inner_def] at ho
+    refine (integral_congr_ae ?_).trans ho
+    filter_upwards [(𝓕⁻ φ).coeFn_sqrtNegLaplacianFourierToLp] with ξ hξ
+    dsimp only [T]
+    rw [hξ, fourier_fourierInv_eq]
+    simp [φ, inner_smul_right_eq_smul,
+      inner_smul_left_eq_smul, smul_comm (ψ ξ)]
+  apply Lp.eq_zero_iff_ae_eq_zero.2
+  filter_upwards [hzero, ae_sqrtNegLaplacianSymbol_ne_zero (E := E)] with ξ hξ hne
+  exact (smul_eq_zero.mp hξ).resolve_left hne
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
 

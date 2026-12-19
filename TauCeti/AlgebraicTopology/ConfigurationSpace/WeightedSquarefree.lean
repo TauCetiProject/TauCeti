@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.ConfigurationSpace.EulerExponent
 public import TauCeti.RingTheory.Polynomial.Monic.EulerProduct
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 import TauCeti.RingTheory.PowerSeries.Rescale
 

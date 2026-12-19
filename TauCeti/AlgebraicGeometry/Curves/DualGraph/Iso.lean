@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Contraction
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.Rev
+import TauCeti.Data.Sym.Sym2
 
 /-!
 # Isomorphisms of dual graphs
@@ -215,10 +216,8 @@ theorem mk_endpoint_edgeEquiv (e : G.Edge) :
 @[simp]
 theorem valence_vertexEquiv (v : G.Vertex) : H.valence (f.vertexEquiv v) = G.valence v := by
   rw [valence_eq_sum, valence_eq_sum, ← f.edgeEquiv.sum_comp]
-  refine sum_congr rfl fun e _ ↦ ?_
-  -- The number of branches of an edge at a vertex only depends on its unordered pair of ends.
-  rcases Sym2.eq_iff.mp (f.mk_endpoint_edgeEquiv e) with ⟨h₀, h₁⟩ | ⟨h₀, h₁⟩ <;>
-    simp [card_filter, Fin.sum_univ_two, h₀, h₁, add_comm, -sum_boole]
+  exact sum_congr rfl fun e _ ↦
+    Sym2.card_filter_eq_of_mk_eq f.vertexEquiv.injective (f.mk_endpoint_edgeEquiv e) v
 
 /-- Isomorphisms preserve the numbers of markings. -/
 @[simp]

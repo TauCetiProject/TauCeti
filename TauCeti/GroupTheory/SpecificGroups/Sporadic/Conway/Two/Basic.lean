@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
 
 /-!
 # A permutation model of the second Conway group

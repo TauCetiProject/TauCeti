@@ -22,8 +22,10 @@ positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Eu
 `n / m`, with the bound `c / (1 - q)` on the limsup of a sequence with eventual
 `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
 large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the decay of the
-inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, and with the stability of a
-limit under the correction `d / (n + 1)`.
+inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with the stability of a
+limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
+and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, and with the limit of `C / n`
+from above for `0 < C`.
 
 ## Main results
 
@@ -57,6 +59,8 @@ limit under the correction `d / (n + 1)`.
 * `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
   in an Archimedean linearly ordered semifield with the order topology.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+* `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
+  `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -279,5 +283,47 @@ theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSe
     Tendsto (fun n : ℕ ↦ r n + d / ((n + 1 : ℕ) : 𝕜)) atTop (nhds t) := by
   simpa only [add_zero, Function.comp_def] using
     hr.add ((tendsto_const_div_atTop_nhds_zero_nat d).comp (tendsto_add_atTop_nat 1))
+
+/-- Two real sequences `b n` and `a (n + 1)` whose difference is bounded have the same averaged
+limits: `b n / n → l` exactly when `a n / n → l`. -/
+theorem tendsto_inv_mul_iff_of_abs_sub_succ_le {a b : ℕ → ℝ} {C : ℝ}
+    (h : ∀ n, |a (n + 1) - b n| ≤ C) {l : ℝ} :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * b n) atTop (nhds l) ↔
+      Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * a n) atTop (nhds l) := by
+  -- `(1 / n) b n` and `(1 / n) a (n + 1)` have distance at most `C / n`.
+  have hdist : Tendsto (fun n : ℕ ↦ dist ((n : ℝ)⁻¹ * b n) ((n : ℝ)⁻¹ * a (n + 1))) atTop
+      (nhds 0) := by
+    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) (tendsto_const_div_atTop_nhds_zero_nat C)
+    rw [Real.dist_eq, ← mul_sub, abs_mul, abs_inv, Nat.abs_cast, abs_sub_comm, div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left (h n) (by positivity)
+  -- Then `1 / n` may be replaced by `1 / (n + 1)`, their ratio tending to `1`, and the
+  -- sequence `a` shifted by one step.
+  have hratio : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / n) atTop (nhds 1) := by
+    simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
+  have hmul := Filter.tendsto_mul_iff_of_ne_zero (x := l) (f := fun n : ℕ ↦
+    ((n + 1 : ℕ) : ℝ)⁻¹ * a (n + 1)) hratio one_ne_zero
+  rw [mul_one] at hmul
+  rw [tendsto_iff_of_dist hdist, ← tendsto_add_atTop_iff_nat 1
+    (f := fun n : ℕ ↦ (n : ℝ)⁻¹ * a n), ← hmul]
+  refine iff_of_eq (congrArg (Tendsto · atTop (nhds l)) (funext fun n ↦ ?_))
+  rw [Nat.cast_succ, mul_right_comm, div_eq_mul_inv,
+    inv_mul_cancel_left₀ (Nat.cast_add_one_ne_zero n)]
+
+open Topology in
+/-- For `0 < C`, `C / n` tends to `0` from above as the natural number `n` tends to infinity.
+
+The topology of `𝕜` must make the scalar action of `ℚ≥0` continuous. -/
+theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜]
+    {C : 𝕜} (hC : 0 < C) :
+    Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝[>] 0) := by
+  have h0 : Tendsto (fun n : ℕ ↦ C / n) atTop (𝓝 0) := by
+    have h := (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℚ≥0)).smul_const C
+    rw [zero_smul] at h
+    refine h.congr fun n ↦ ?_
+    rw [NNRat.smul_def, NNRat.cast_inv, NNRat.cast_natCast, div_eq_mul_inv]
+    exact (Nat.cast_commute n C).inv_left₀.eq
+  exact tendsto_nhdsWithin_iff.2 ⟨h0,
+    (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
 
 end TauCeti

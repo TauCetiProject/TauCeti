@@ -35,6 +35,7 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
 ## Main declarations
 
 * `TauCeti.circleCosTwo`: the function `θ ↦ δ cos (2 (θ - r))` on `AddCircle (2 * π)`.
+* `TauCeti.circleCosTwoSmooth`: the same function, bundled as a smooth function.
 * `TauCeti.circleCosTwoMax`, `TauCeti.circleCosTwoMin`: the angles `r + j π` and
   `r + π / 2 + j π`.
 * `TauCeti.circleCosTwoMax_inj`, `TauCeti.circleCosTwoMin_inj`,
@@ -47,6 +48,9 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
   `TauCeti.circleCosTwoMax_sub_coe`: rotating the function moves the labelled points with it.
 * `TauCeti.circleCosTwo_add_pi`: rotating the function by `π` does not change it;
   `TauCeti.circleCosTwoMax_add_pi`, `TauCeti.circleCosTwoMin_add_pi`: it exchanges the labels.
+* `TauCeti.coe_sub_pi_div_two_eq_circleCosTwoMin`, `TauCeti.coe_add_pi_div_two_eq_circleCosTwoMin`:
+  the ends of the arc `[r + j π - π / 2, r + j π + π / 2]` around a maximum are the minima
+  `q_{j + 1}` and `q_j`.
 * `TauCeti.circleCosTwoMaxCrit`, `TauCeti.circleCosTwoMinCrit`: the same points as elements of
   the set of critical points, the basis elements of the Morse complex;
   `TauCeti.circleCosTwoMaxCrit_ne_circleCosTwoMinCrit`: a maximum is never a minimum among them.
@@ -283,6 +287,24 @@ theorem circleCosTwoMin_add_pi (r : ℝ) (j : Fin 2) :
   rw [circleCosTwoMin_def, circleCosTwoMin_def, add_right_comm r π,
     ← circleCosTwoMax_def, ← circleCosTwoMax_def, circleCosTwoMax_add_pi]
 
+/-- The left end `r + j π - π / 2` of the arc of length `π` around the maximum `p_j = r + j π` is
+the minimum `q_{j + 1}`. -/
+theorem coe_sub_pi_div_two_eq_circleCosTwoMin (r : ℝ) (j : Fin 2) :
+    ((r + j * π - π / 2 : ℝ) : AddCircle (2 * π)) = circleCosTwoMin r (j + 1) := by
+  rw [circleCosTwoMin_def, eq_comm, ← sub_eq_zero, ← AddCircle.coe_sub,
+    AddCircle.coe_eq_zero_iff]
+  fin_cases j
+  · exact ⟨1, by simp; ring⟩
+  · exact ⟨0, by simp; ring⟩
+
+/-- The right end `r + j π + π / 2` of the arc of length `π` around the maximum `p_j = r + j π`
+is the minimum `q_j`. -/
+theorem coe_add_pi_div_two_eq_circleCosTwoMin (r : ℝ) (j : Fin 2) :
+    ((r + j * π + π / 2 : ℝ) : AddCircle (2 * π)) = circleCosTwoMin r j := by
+  rw [circleCosTwoMin_def]
+  congr 1
+  ring
+
 /-! ### The function in charts -/
 
 /-- **The function in the preferred charts.** Near the image of `x` in its preferred chart, the
@@ -320,6 +342,15 @@ theorem contMDiff_circleCosTwo (δ r : ℝ) : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ 
   contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.2 <|
     ContDiffAt.congr_of_eventuallyEq (by fun_prop)
       (circleCosTwo_comp_extChartAt_symm_eventuallyEq δ r x)
+
+/-- The function `θ ↦ δ cos (2 (θ - r))` on the circle `ℝ ⧸ 2πℤ`, bundled as a smooth function. -/
+noncomputable def circleCosTwoSmooth (δ r : ℝ) : C^∞⟮𝓘(ℝ), AddCircle (2 * π); ℝ⟯ :=
+  ⟨circleCosTwo δ r, contMDiff_circleCosTwo δ r⟩
+
+/-- The bundled smooth function `TauCeti.circleCosTwoSmooth δ r` is `θ ↦ δ cos (2 (θ - r))`. -/
+@[simp]
+theorem coe_circleCosTwoSmooth (δ r : ℝ) : ⇑(circleCosTwoSmooth δ r) = circleCosTwo δ r :=
+  (rfl)
 
 /-- **The differential of `θ ↦ δ cos (2 (θ - r))`.** At the class of `t`, the tangent line of the
 circle being read as `ℝ` through the local real lifts, it is multiplication by

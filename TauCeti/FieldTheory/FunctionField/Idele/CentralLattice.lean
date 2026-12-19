@@ -7,8 +7,8 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Idele.Degree
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
+public import TauCeti.GroupTheory.Index.SupDisjoint
 import TauCeti.GroupTheory.Index.Map
-import TauCeti.GroupTheory.Index.SupDisjoint
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 
 /-!
@@ -46,7 +46,10 @@ classes modulo the unit ideles.
 ## Main definitions
 
 * `TauCeti.IdeleClassGroup.IsCentralLattice`: subgroups of `C_F` on which the degree is
-  injective, with degree image of finite index in `deg(C_F)`.
+  injective, with degree image of finite index in `deg(C_F)`. This is `Subgroup.IsLatticeFor`
+  for the degree map, so `Subgroup.IsLatticeFor.eq_one_of_map_eq_one`,
+  `Subgroup.IsLatticeFor.injOn`, `Subgroup.IsLatticeFor.finiteIndex_sup_ker` and
+  `Subgroup.IsLatticeFor.of_le` apply to it.
 
 ## Main results
 
@@ -55,8 +58,6 @@ classes modulo the unit ideles.
   `h_F` among the degree-zero idele classes.
 * `TauCeti.IdeleClassGroup.isCentralLattice_zpowers_iff`: `⟨a⟩` is a central lattice exactly when
   `deg a ≠ 0`.
-* `TauCeti.IdeleClassGroup.IsCentralLattice.of_le`: finite-index subgroups of central lattices are
-  central lattices.
 * `TauCeti.IdeleClassGroup.IsCentralLattice.index_sup`: the index formula above.
 * `TauCeti.IdeleClassGroup.IsCentralLattice.finiteIndex_map_sup`: when `Cl⁰(F)` is finite,
   `C_F / (U Ξ)` is finite for every `U` meeting the unit ideles in a subgroup of finite index.
@@ -123,29 +124,18 @@ theorem relIndex_unitIdeleClasses_ker_degreeClass :
 
 /-- **A central lattice in the idele class group** `C_F` of a function field: a subgroup `Ξ` on
 which the degree is injective, that is, which meets the degree-zero idele classes trivially, and
-whose image under the degree has finite index in the group of all degrees `deg(C_F)`.
+whose image under the degree has finite index in the group of all degrees `deg(C_F)`. This is
+`Subgroup.IsLatticeFor` for the degree map, whose general API (degree zero detects the identity,
+finite-index sublattices, finiteness of the central-degree quotient) applies.
 
 For `𝔾_m`, the centre of `GL_n`, this is the central lattice `Ξ ⊆ Z(F) \ Z(𝔸)`; the typical
 example is `⟨a⟩` for an idele class `a` of nonzero degree (`isCentralLattice_zpowers_iff`). -/
-structure IsCentralLattice (Ξ : Subgroup (IdeleClassGroup hF)) : Prop where
-  /-- Only the identity of `Ξ` has degree zero. -/
-  disjoint_ker : Disjoint Ξ (degreeClass hF).ker
-  /-- The degrees of `Ξ` have finite index in the group of all degrees. -/
-  relIndex_map_ne_zero : (Ξ.map (degreeClass hF)).relIndex (degreeClass hF).range ≠ 0
+abbrev IsCentralLattice (Ξ : Subgroup (IdeleClassGroup hF)) : Prop :=
+  Ξ.IsLatticeFor (degreeClass hF)
 
 namespace IsCentralLattice
 
 variable {hF} {Ξ : Subgroup (IdeleClassGroup hF)}
-
-/-- **Degree zero detects the identity in a central lattice.** -/
-theorem eq_one_of_degreeClass_eq_one (h : IsCentralLattice hF Ξ) {ξ : IdeleClassGroup hF}
-    (hξ : ξ ∈ Ξ) (hdeg : degreeClass hF ξ = 1) : ξ = 1 :=
-  h.disjoint_ker.le_bot ⟨hξ, hdeg⟩
-
-/-- The degree is injective on a central lattice. -/
-theorem injOn_degreeClass (h : IsCentralLattice hF Ξ) : Set.InjOn (degreeClass hF) Ξ :=
-  fun x hx y hy hxy ↦ div_eq_one.1 <| h.eq_one_of_degreeClass_eq_one (div_mem hx hy) <| by
-    rw [map_div, hxy, div_self']
 
 /-- **A central lattice meets the unit idele classes trivially**, so dividing by it adds no
 degree-zero stabilizers at any level contained in the unit ideles. -/
@@ -153,31 +143,13 @@ theorem disjoint_unitIdeleClasses (h : IsCentralLattice hF Ξ) :
     Disjoint Ξ (unitIdeleClasses hF) :=
   h.disjoint_ker.mono_right (unitIdeleClasses_le_ker_degreeClass hF)
 
-/-- **The central-degree quotient is finite**: the degree-zero idele classes together with a
-central lattice have finite index in `C_F`. -/
-theorem finiteIndex_sup_ker (h : IsCentralLattice hF Ξ) :
-    (Ξ ⊔ (degreeClass hF).ker).FiniteIndex :=
-  ⟨by rw [index_sup_ker]; exact h.relIndex_map_ne_zero⟩
-
-/-- **A finite-index subgroup of a central lattice is a central lattice.** -/
-theorem of_le (h : IsCentralLattice hF Ξ) {Ξ' : Subgroup (IdeleClassGroup hF)} (hle : Ξ' ≤ Ξ)
-    (hfin : Ξ'.relIndex Ξ ≠ 0) : IsCentralLattice hF Ξ' where
-  disjoint_ker := h.disjoint_ker.mono_left hle
-  relIndex_map_ne_zero := by
-    have hmap : (Ξ'.map (degreeClass hF)).relIndex (Ξ.map (degreeClass hF)) = Ξ'.relIndex Ξ := by
-      rw [relIndex_map_map, relIndex_sup_sup_of_disjoint hle h.disjoint_ker]
-    rw [← relIndex_mul_relIndex _ _ _ (map_mono hle) (map_le_range (degreeClass hF) Ξ), hmap]
-    exact mul_ne_zero hfin h.relIndex_map_ne_zero
-
 /-- **The index formula for a central lattice**: for a subgroup `V` of the unit idele classes,
 `[C_F : V Ξ] = [U_F-classes : V] · h_F · [deg(C_F) : deg(Ξ)]`. Indices are `0` when infinite. -/
 theorem index_sup (h : IsCentralLattice hF Ξ) {V : Subgroup (IdeleClassGroup hF)}
     (hV : V ≤ unitIdeleClasses hF) :
     (V ⊔ Ξ).index = V.relIndex (unitIdeleClasses hF) * Divisor.classNumber hF *
       (Ξ.map (degreeClass hF)).relIndex (degreeClass hF).range := by
-  rw [index_sup_of_disjoint_ker _ (hV.trans (unitIdeleClasses_le_ker_degreeClass hF))
-      h.disjoint_ker,
-    ← relIndex_mul_relIndex _ _ _ hV (unitIdeleClasses_le_ker_degreeClass hF),
+  rw [IsLatticeFor.index_sup h hV (unitIdeleClasses_le_ker_degreeClass hF),
     relIndex_unitIdeleClasses_ker_degreeClass]
 
 /-- At the maximal level `U_F`, a central lattice has `h_F · [deg(C_F) : deg(Ξ)]` classes:
@@ -193,11 +165,9 @@ every subgroup `V` meeting the unit idele classes in a subgroup of finite index.
 theorem finiteIndex_sup (h : IsCentralLattice hF Ξ) (hker : Finite (Divisor.degreeClass hF).ker)
     {V : Subgroup (IdeleClassGroup hF)} (hfin : V.relIndex (unitIdeleClasses hF) ≠ 0) :
     (V ⊔ Ξ).FiniteIndex := by
-  -- Apply the index formula to `V ⊓ U_F`, which has the same relative index in `U_F`.
-  have : (V ⊓ unitIdeleClasses hF ⊔ Ξ).FiniteIndex := ⟨by
-    rw [h.index_sup inf_le_right, inf_relIndex_right, Divisor.classNumber_def]
-    exact mul_ne_zero (mul_ne_zero hfin Nat.card_pos.ne') h.relIndex_map_ne_zero⟩
-  exact finiteIndex_of_le (sup_le_sup_right (inf_le_left : V ⊓ unitIdeleClasses hF ≤ V) Ξ)
+  refine IsLatticeFor.finiteIndex_sup h (unitIdeleClasses_le_ker_degreeClass hF) ?_ hfin
+  rw [relIndex_unitIdeleClasses_ker_degreeClass, Divisor.classNumber_def]
+  exact Nat.card_pos.ne'
 
 /-- **Finiteness of `Z(F) \ Z(𝔸) / ((Z(𝔸) ∩ U) Ξ)` for the multiplicative group**: if `Cl⁰(F)` is
 finite, as it is over a finite constant field, then for every subgroup `U` of the ideles meeting
@@ -223,7 +193,7 @@ theorem isCentralLattice_zpowers_iff {a : IdeleClassGroup hF} :
   constructor
   · intro h ha
     -- Then `a = 1` and the degrees of `⟨a⟩` are trivial, of infinite index among all degrees.
-    have ha1 : a = 1 := h.eq_one_of_degreeClass_eq_one (mem_zpowers a) ha
+    have ha1 : a = 1 := h.eq_one_of_map_eq_one (mem_zpowers a) ha
     apply h.relIndex_map_ne_zero
     rw [ha1, zpowers_one_eq_bot, Subgroup.map_bot, relIndex_bot_left, ← index_ker,
       index_ker_degreeClass]

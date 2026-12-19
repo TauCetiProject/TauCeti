@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.WithLp
 public import TauCeti.MeasureTheory.Function.AreaFormula.Integral
-public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+public import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
-import TauCeti.MeasureTheory.Measure.LocallyNull
 
 /-!
 # Surface measure on Lipschitz graphs
@@ -72,6 +71,8 @@ reduces to the normal-graph factor `sqrt (1 + ‖Dφ‖²)` when `F = ℝ`.
 * `ContinuousLinearMap.lt_hausdorffMeasure_normalGraphEmbedding_image`: in dimension at least `2`
   the raw Hausdorff measure `μH[n]` of such a graph over a set `s` of positive finite volume is
   strictly larger, so the formula needs the normalized measure `μHE[n]`.
+* `LocallyLipschitzOn.hasLusinN_graph` shows that a locally Lipschitz graph parametrization
+  sends volume-null subsets to null sets for normalized Hausdorff measure in the source dimension.
 * `LocallyLipschitzOn.lintegral_graph_image_eq_lintegral_sqrt_det_mul`: weighted integration on
   the graph `x ↦ (x, φ x)` of a map `φ : E → F` locally Lipschitz on an open set `U`, over a
   measurable `s ⊆ U`, in every codimension, against `sqrt (det (I + Dφ† Dφ)) dx`.
@@ -425,22 +426,19 @@ end LipschitzOnWith
 
 namespace LocallyLipschitzOn
 
-/-- For `φ` locally Lipschitz on a null set `t`, the graph parametrization `x ↦ (x, φ x)` maps
-`t` to an `H^{dim E}`-null set. -/
-theorem euclideanHausdorffMeasure_graph_image_eq_zero {E F : Type*} [NormedAddCommGroup E]
+/-- The graph parametrization of a locally Lipschitz map has property (N) from volume
+to normalized Hausdorff measure in the dimension of the source. -/
+theorem hasLusinN_graph {E F : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [EMetricSpace F] [MeasurableSpace F] [BorelSpace F] {φ : E → F} {t : Set E}
-    (hφ : LocallyLipschitzOn t φ) (ht : volume t = 0) :
-    μHE[finrank ℝ E] ((fun x ↦ WithLp.toLp 2 (x, φ x)) '' t) = 0 := by
-  refine TauCeti.measure_image_null_of_locally_null (HereditarilyLindelofSpace.isLindelof t)
-    fun x hx ↦ ?_
-  obtain ⟨K, v, hv, hφv⟩ := hφ hx
-  -- The graph parametrization is `(K + 1)`-Lipschitz on `v`.
-  have hG : LipschitzOnWith (K + 1) (fun x ↦ WithLp.toLp 2 (x, φ x)) v := hφv.graph
-  refine ⟨t ∩ v, Filter.inter_mem self_mem_nhdsWithin hv, nonpos_iff_eq_zero.1
-    (((hG.mono inter_subset_right).euclideanHausdorffMeasure_image_le _).trans ?_)⟩
-  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
-    measure_mono_null inter_subset_left ht, mul_zero]
+    [EMetricSpace F] [MeasurableSpace F] [BorelSpace F] {φ : E → F} {s : Set E}
+    (hφ : LocallyLipschitzOn s φ) :
+    TauCeti.HasLusinN (fun x ↦ WithLp.toLp 2 (x, φ x)) s volume μHE[finrank ℝ E] := by
+  have hG : LocallyLipschitzOn s (fun x ↦ WithLp.toLp 2 (x, φ x)) := by
+    intro x hx
+    obtain ⟨K, v, hv, hφv⟩ := hφ hx
+    exact ⟨K + 1, v, hv, hφv.graph⟩
+  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
+  exact hG.hasLusinN_euclideanHausdorffMeasure _
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -458,22 +456,13 @@ theorem lintegral_graph_image_eq_lintegral_sqrt_det_mul (hφ : LocallyLipschitzO
       ∫⁻ x in s, ENNReal.ofReal (Real.sqrt (LinearMap.det
         (1 + LinearMap.adjoint (fderiv ℝ φ x : E →ₗ[ℝ] F) ∘ₗ (fderiv ℝ φ x : E →ₗ[ℝ] F)))) *
         g (WithLp.toLp 2 (x, φ x)) := by
-  set G : E → WithLp 2 (E × F) := fun x ↦ WithLp.toLp 2 (x, φ x)
   set S := {x | DifferentiableAt ℝ φ x}
   have hD : MeasurableSet (s ∩ S) := hs.inter (measurableSet_of_differentiableAt ℝ φ)
-  -- The points of `s` where `φ` is not differentiable form a null set.
-  have hnull : volume (s \ S) = 0 := by
-    refine measure_mono_null (fun x hx ↦ ?_)
-      (ae_iff.1 (hφ.ae_differentiableAt_of_mem hU (μ := volume)))
-    rw [mem_ofPred_eq]
-    exact fun hd ↦ hx.2 (hd (hsU hx.1))
   have hsD : s ∩ S =ᵐ[volume] s :=
-    ae_eq_set.2 ⟨measure_mono_null (fun x hx ↦ (hx.2 hx.1.1).elim) measure_empty,
-      measure_mono_null (t := s \ S) (fun x hx ↦ ⟨hx.1, fun h ↦ hx.2 ⟨hx.1, h⟩⟩) hnull⟩
-  have himg : G '' s =ᵐ[μHE[finrank ℝ E]] G '' (s ∩ S) := by
-    rw [← inter_union_sdiff s S, image_union, inter_union_sdiff]
-    exact union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2
-      ((hφ.mono (sdiff_subset.trans hsU)).euclideanHausdorffMeasure_graph_image_eq_zero hnull))
+    Filter.inter_eventuallyEqSet_left.mpr <|
+      (hφ.ae_differentiableAt_of_mem hU).mono fun _ hx hsx ↦ hx (hsU hsx)
+  have himg := ((hφ.mono hsU).hasLusinN_graph.image_ae_eq_image_of_subset
+    inter_subset_left hsD).symm
   rw [setLIntegral_congr himg, TauCeti.lintegral_image_eq_lintegral_normDet_fderiv_mul hD
     (fun x hx ↦ hx.2.hasFDerivAt.graph.differentiableAt)
     (fun x hx ↦ by rw [hx.2.fderiv_graph]; exact ContinuousLinearMap.injective_graphL _)

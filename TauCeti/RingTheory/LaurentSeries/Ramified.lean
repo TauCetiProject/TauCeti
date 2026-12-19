@@ -62,6 +62,9 @@ definitionally equal to it, so the algebra maps here are assembled from the ring
 * `LaurentSeries.mapRingHom_frobenius_expand`: over a commutative semiring of exponential
   characteristic `d`, applying `frobenius R d` to the coefficients of `expand R d f` gives
   `f ^ (d : ℕ)`.
+* `LaurentSeries.coeff_pow_expChar_mul` computes the coefficient of `f ^ p` at each multiple
+  of the exponential characteristic `p`, including negative exponents.
+  `LaurentSeries.coeff_zero_pow_expChar` specializes this to the constant term.
 * `LaurentSeries.sum_single_mul_expand_contract`: reconstruction from congruence components.
 * `LaurentSeries.contract_eq_of_sum_eq`: uniqueness of the congruence components.
 * `LaurentSeries.contract_expand_mul`: `contract d (expand d g * h) r = g * contract d h r`.
@@ -285,6 +288,23 @@ theorem mapRingHom_frobenius_expand (d : ℕ+) [ExpChar R d] (f : R⸨X⸩) :
       by_cases hk : k = (d : ℤ) * f.order <;> simp [hk]
     rw [map_mul, map_mul, expand_single, hsingle, expand_coe, mapRingHom_apply, map_ofPowerSeries,
       PowerSeries.map_frobenius_expand, map_pow, mul_pow, single_pow, one_pow, nsmul_eq_mul]
+
+/-- In exponential characteristic `p`, the coefficient of `X ^ (p * j)` in `f ^ p` is the
+`p`-th power of the coefficient of `X ^ j` in `f`. -/
+@[simp↓] -- Match the product before multiplication by 1 or -1 simplifies.
+theorem coeff_pow_expChar_mul (p : ℕ) [ExpChar R p] (f : R⸨X⸩) (j : ℤ) :
+    (f ^ p).coeff ((p : ℤ) * j) = f.coeff j ^ p := by
+  let d : ℕ+ := ⟨p, expChar_pos R p⟩
+  have hd : (d : ℕ) = p := by simp [d]
+  have : ExpChar R d := ExpChar.congr R p hd.symm
+  rw [← hd, ← mapRingHom_frobenius_expand d, coeff_mapRingHom, coeff_expand_mul, frobenius_def]
+
+/-- In exponential characteristic `p`, taking the constant coefficient of a Laurent series
+commutes with raising it to the `p`-th power. -/
+@[simp]
+theorem coeff_zero_pow_expChar (p : ℕ) [ExpChar R p] (f : R⸨X⸩) :
+    (f ^ p).coeff 0 = f.coeff 0 ^ p := by
+  simpa only [mul_zero] using coeff_pow_expChar_mul p f 0
 
 /-! ### Contraction by exponent congruence classes -/
 

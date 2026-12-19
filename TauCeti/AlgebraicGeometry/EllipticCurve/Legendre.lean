@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FreyCurve.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.DivisionPolynomialSeparable
 import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Equation
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.SeparableDegree
@@ -80,6 +82,9 @@ an elliptic curve over a general base.
   polynomial splits, with `e₂ - e₁` a square, is a change of variables away from Legendre form.
 * `WeierstrassCurve.exists_variableChange_smul_baseChange_eq_freyCurve_one`: away from
   characteristic `2`, an elliptic curve takes Legendre form over a finite separable extension.
+* `WeierstrassCurve.exists_variableChange_smul_eq_freyCurve_one_of_isSepClosed`: over a
+  separably closed field of characteristic not `2`, every elliptic curve is a change of variables
+  away from Legendre form.
 * `WeierstrassCurve.toLegendre_smul`: over a ring, `toLegendre` carries `W` to Legendre form, with
   an explicit parameter.
 * `WeierstrassCurve.eq_toLegendre`: it is the only change of variables with scaling `u` doing so
@@ -330,26 +335,17 @@ theorem exists_variableChange_smul_baseChange_eq_freyCurve_one {K : Type u} [Fie
     ∃ (L : Type u) (_ : Field L) (_ : Algebra K L) (_ : FiniteDimensional K L)
       (_ : Algebra.IsSeparable K L) (C : VariableChange L) (B : L),
       C • W.baseChange L = freyCurve 1 B := by
+  have : NeZero (2 : K) := ⟨h2⟩
   set P := W.twoTorsionPolynomial
-  have hPa : P.a = 4 := by simp only [P, twoTorsionPolynomial]
-  have ha : P.a ≠ 0 := by
-    rw [hPa, show (4 : K) = 2 * 2 by norm_num]
-    exact mul_ne_zero h2 h2
+  have hPa : P.a = 4 := W.twoTorsionPolynomial_a
+  have ha : P.a ≠ 0 := W.twoTorsionPolynomial_a_ne_zero
   -- the roots of the `2`-division polynomial, in its splitting field `L₁`
   let L₁ := SplittingField P.toPoly
   have hsplit : (P.toPoly.map (algebraMap K L₁)).Splits := SplittingField.splits P.toPoly
   obtain ⟨e₁, e₂, e₃, h3⟩ := (Cubic.splits_iff_roots_eq_three ha).mp hsplit
-  have hdisc : P.discr ≠ 0 := by
-    rw [twoTorsionPolynomial_discr]
-    exact mul_ne_zero (by rw [show (16 : K) = 2 ^ 4 by norm_num]; exact pow_ne_zero 4 h2)
-      W.isUnit_Δ.ne_zero
-  obtain ⟨h12, -, -⟩ := (Cubic.discr_ne_zero_iff_roots_ne ha h3).mp hdisc
-  have hsep₁ : P.toPoly.Separable := by
-    have hnd := (Cubic.discr_ne_zero_iff_roots_nodup ha hsplit).mp hdisc
-    rw [Cubic.roots, Cubic.map_toPoly, nodup_roots_iff_of_splits
-      ((Polynomial.map_ne_zero_iff (algebraMap K L₁).injective).mpr
-        (Cubic.ne_zero_of_a_ne_zero ha)) hsplit] at hnd
-    exact (separable_map _).mp hnd
+  obtain ⟨h12, -, -⟩ := (Cubic.discr_ne_zero_iff_roots_ne ha h3).mp
+    (W.twoTorsionPolynomial_discr_ne_zero_of_isElliptic h2.isUnit)
+  have hsep₁ : P.toPoly.Separable := W.Ψ₂Sq_eq ▸ W.separable_Ψ₂Sq (by exact_mod_cast h2)
   have : IsGalois K L₁ := IsGalois.of_separable_splitting_field hsep₁
   -- a square root of `e₂ - e₁`, in the splitting field `L` of `X² - (e₂ - e₁)` over `L₁`
   have h2₁ : ((2 : ℕ) : L₁) ≠ 0 := by
@@ -382,6 +378,29 @@ theorem exists_variableChange_smul_baseChange_eq_freyCurve_one {K : Type u} [Fie
     exact (_root_.map_ne_zero _).mpr h2
   obtain ⟨C, hC⟩ := exists_variableChange_smul_eq_freyCurve_one h2L hfac he (by rw [hu, map_sub])
   exact ⟨L, _, _, ‹_›, ‹_›, C, _, hC⟩
+
+/-- **Legendre form over a separably closed field** (Silverman III.1.7(a)). Over a separably
+closed field in which `2 ≠ 0`, every elliptic curve is a change of variables away from a curve
+`y² = x (x - 1) (x + B)`. The `2`-division polynomial is separable, since its discriminant is
+`16 Δ ≠ 0`, so its roots lie in the field, and so does a square root of their difference. -/
+theorem exists_variableChange_smul_eq_freyCurve_one_of_isSepClosed [IsSepClosed F]
+    (W : WeierstrassCurve F) [W.IsElliptic] (h2 : (2 : F) ≠ 0) :
+    ∃ (C : VariableChange F) (B : F), C • W = freyCurve 1 B := by
+  have : NeZero (2 : F) := ⟨h2⟩
+  set P := W.twoTorsionPolynomial
+  have ha : P.a ≠ 0 := W.twoTorsionPolynomial_a_ne_zero
+  -- the `2`-division polynomial is separable, so it has three distinct roots in `F`
+  have hsep : P.toPoly.Separable := W.Ψ₂Sq_eq ▸ W.separable_Ψ₂Sq (by exact_mod_cast h2)
+  obtain ⟨e₁, e₂, e₃, h3⟩ := (Cubic.splits_iff_roots_eq_three (φ := RingHom.id F) ha).mp
+    (by rw [Polynomial.map_id]; exact IsSepClosed.splits_of_separable _ hsep)
+  obtain ⟨h12, -, -⟩ := (Cubic.discr_ne_zero_iff_roots_ne ha h3).mp
+    (W.twoTorsionPolynomial_discr_ne_zero_of_isElliptic h2.isUnit)
+  have hfac := Cubic.eq_prod_three_roots ha h3
+  rw [Cubic.map_toPoly, Polynomial.map_id, RingHom.id_apply, twoTorsionPolynomial_a] at hfac
+  have : NeZero ((2 : ℕ) : F) := ⟨by rwa [Nat.cast_ofNat]⟩
+  obtain ⟨u, hu⟩ := IsSepClosed.exists_pow_nat_eq (e₂ - e₁) 2
+  obtain ⟨C, hC⟩ := exists_variableChange_smul_eq_freyCurve_one h2 hfac (Ne.symm h12) hu
+  exact ⟨C, _, hC⟩
 
 end Field
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Deformation.LocalLift
-public import TauCeti.RingTheory.Deformation.Problem
+public import TauCeti.RingTheory.Deformation.Problem.Basic
 
 /-!
 # Framed deformations satisfying a deformation problem

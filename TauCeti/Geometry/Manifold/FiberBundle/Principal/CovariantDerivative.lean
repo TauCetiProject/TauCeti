@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 public import TauCeti.Geometry.Lie.Exponential.MaurerCartan
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Leibniz
 
 /-!
 # Covariant derivatives of tensorial forms
@@ -274,6 +275,14 @@ theorem coe_adCovariantDeriv (hA : IsConnectionForm A) (ξ : adTensorialForms G 
     (adCovariantDeriv hβ hA ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) =
       gaugeCovariantDeriv β A ξ :=
   (rfl)
+
+omit [IB.Boundaryless] in
+/-- A section of the adjoint bundle lies in `H⁰_A(ad P) = ker (d_A : Ω⁰(B; ad P) → Ω¹(B; ad P))`
+exactly when `d_A ξ = 0` as a form on the total space. -/
+theorem mem_ker_adCovariantDeriv_iff (hA : IsConnectionForm A) {ξ : adTensorialForms G P IB IG 0} :
+    ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA) ↔ gaugeCovariantDeriv β A ξ = 0 := by
+  rw [LinearMap.mem_ker, ← coe_adCovariantDeriv hβ hA]
+  exact ZeroMemClass.coe_eq_zero.symm
 
 /-- The **curvature** `F_A` of a connection form `A`, as a tensorial two-form
 (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCurvature`). -/

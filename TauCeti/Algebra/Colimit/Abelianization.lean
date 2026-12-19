@@ -13,8 +13,8 @@ public import TauCeti.Algebra.Colimit.DirectLimit
 
 For a directed system of groups `G i` with transition homomorphisms `f i j h : G i →* G j`, the
 abelianizations `Abelianization (G i)` form a directed system along the induced homomorphisms
-`Abelianization.map (f i j h)`. Its direct limit is the abelianization of the direct limit of the
-`G i` (`TauCeti.DirectLimit.abelianizationEquiv`): both are the universal commutative group
+`Group.Abelianization.map (f i j h)`. Its direct limit is the abelianization of the direct limit of
+the `G i` (`TauCeti.DirectLimit.abelianizationEquiv`): both are the universal commutative group
 receiving compatible homomorphisms from the `G i`.
 
 Consequently the commutator subgroup of the direct limit is the union of the images of the

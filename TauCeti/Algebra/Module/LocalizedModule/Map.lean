@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
+public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 
 /-!
 # Localizing a localization map
@@ -43,6 +44,18 @@ public section
 namespace IsLocalizedModule
 
 variable {R : Type*} [CommSemiring R] (S : Submonoid R)
+
+/-- Localization sends the span-singleton map to the span-singleton map of the image. -/
+theorem map_toSpanSingleton {A N P : Type*} [CommSemiring A]
+    [Algebra R A] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    [Module A P] [IsScalarTower R A P] [IsLocalization S A]
+    (j : N →ₗ[R] P) [IsLocalizedModule S j] (e : N) :
+    IsLocalizedModule.map S (Algebra.linearMap R A) j (LinearMap.toSpanSingleton R N e) =
+      (LinearMap.toSpanSingleton A P (j e)).restrictScalars R := by
+  refine IsLocalizedModule.linearMap_ext S (Algebra.linearMap R A) j ?_
+  rw [IsLocalizedModule.map_comp]
+  ext
+  simp
 
 section Map
 

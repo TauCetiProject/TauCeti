@@ -32,6 +32,8 @@ Every cusp is `γ • ∞` for some `γ ∈ SL(2, ℤ)`. For `γ` and `γ'` with
 
 * `TauCeti.gamma0CuspLabel`: the label `(g, x)` of `γ ∈ SL(2, ℤ)`.
 * `TauCeti.gamma0CuspOrbitEquiv`: the cusp orbits of `Γ₀(N)` are in bijection with the labels.
+* `CongruenceSubgroup.gamma0Cusps`: the closed form of `ε∞` as a rational number, a term of the
+  closed form of the genus of `X₀(N)`.
 
 ## Main results
 
@@ -40,6 +42,7 @@ Every cusp is `γ • ∞` for some `γ ∈ SL(2, ℤ)`. For `γ` and `γ'` with
   represent the same cusp.
 * `TauCeti.card_cuspOrbit_Gamma0`: the cusp count `ε∞ = ∑_{g ∣ N} φ(gcd(g, N / g))`.
 * `TauCeti.card_cuspOrbit_Gamma0_of_prime`: `Γ₀(p)` has two cusps.
+* `CongruenceSubgroup.gamma0Cusps_eq_card`: the rational closed form is the count `ε∞`.
 
 ## References
 
@@ -266,3 +269,22 @@ theorem card_cuspOrbit_Gamma0_of_prime {p : ℕ} [Fact p.Prime] :
   simp
 
 end TauCeti
+
+namespace CongruenceSubgroup
+
+/-- The closed form `∑_{g ∣ N} φ(gcd(g, N / g))` of the number `ε∞` of cusps of `Γ₀(N)`, as a
+rational number (`CongruenceSubgroup.gamma0Cusps_eq_card`). -/
+def gamma0Cusps (N : ℕ) : ℚ :=
+  ∑ g ∈ N.divisors, ((g.gcd (N / g)).totient : ℚ)
+
+theorem gamma0Cusps_def (N : ℕ) :
+    gamma0Cusps N = ∑ g ∈ N.divisors, ((g.gcd (N / g)).totient : ℚ) :=
+  (rfl)
+
+/-- For `N ≠ 0`, `gamma0Cusps N` is the number `ε∞` of cusps of `Γ₀(N)`: the cusp orbits of its
+image in `PSL(2, ℝ)`. -/
+theorem gamma0Cusps_eq_card (N : ℕ) [NeZero N] :
+    gamma0Cusps N = Nat.card ((Gamma0 N).map sl2zToPSL2R).CuspOrbit := by
+  simp [gamma0Cusps_def, TauCeti.card_cuspOrbit_Gamma0]
+
+end CongruenceSubgroup

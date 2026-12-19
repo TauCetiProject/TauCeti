@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 import TauCeti.Analysis.Calculus.MeanValue
@@ -33,7 +34,8 @@ to the pairing `g`.
 
 ## Main results
 
-All results live in the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`.
+All results except the last live in the namespace
+`TauCeti.Manifold.ContMDiffNondegenerateMetric`.
 
 * `IsMetricCompatible.hasDerivWithinAt_apply_alongCurveWithin` and
   `IsMetricCompatible.hasDerivAt_apply_alongCurve`: the product rule within a parameter set and
@@ -43,8 +45,8 @@ All results live in the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric
   `IsMetricCompatible.differentiableAt_apply` and `IsMetricCompatible.deriv_apply_alongCurve`.
 * `IsMetricCompatible.apply_eq_of_alongCurveWithin_eq_zero`: parallel fields along a curve have
   constant pairing on a preconnected parameter set.
-* `IsMetricCompatible.apply_curveVelocityWithin_self_eq_of_accelerationWithin_eq_zero`: a curve
-  with vanishing covariant acceleration has constant `g(γ', γ')` on a preconnected parameter set.
+* `CovariantDerivative.IsGeodesicOn.apply_curveVelocityWithin_self_eq`: a geodesic of the
+  connection has constant `g(γ', γ')` on a preconnected parameter set.
 
 ## References
 
@@ -158,25 +160,25 @@ theorem IsMetricCompatible.apply_eq_of_alongCurveWithin_eq_zero (h : g.IsMetricC
       h.hasDerivWithinAt_apply_alongCurveWithin (hγ t ht) (hV t ht) (hW t ht)
   exact IsPreconnected.eq_of_hasDerivWithinAt_zero hconn hderiv ha hb
 
-/-- **Geodesics of a compatible connection have constant `g(γ', γ')`.** On a preconnected
-parameter set `s` with unique derivatives, a `C²` curve whose covariant acceleration vanishes on
-`s` pairs its within-set velocity with itself to the same value at every two parameters of `s`.
-For a Lorentzian metric this says that a geodesic keeps its causal character. -/
-theorem IsMetricCompatible.apply_curveVelocityWithin_self_eq_of_accelerationWithin_eq_zero
-    (h : g.IsMetricCompatible cov) (hs : UniqueDiffOn ℝ s) (hconn : IsPreconnected s)
-    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s) (hacc : ∀ t ∈ s, accelerationWithin cov γ s t = 0)
+/-- **A geodesic of a compatible connection has constant `g(γ', γ')`.**  Along a geodesic of a
+connection compatible with a nondegenerate metric `g` of any signature, on a preconnected parameter
+set, the pairing of the velocity with itself takes the same value at every two parameters.  In
+particular its sign is constant: for a Lorentzian metric a geodesic is timelike throughout, or
+nowhere. -/
+theorem _root_.CovariantDerivative.IsGeodesicOn.apply_curveVelocityWithin_self_eq
+    (h : cov.IsGeodesicOn γ s) (hg : g.IsMetricCompatible cov) (hconn : IsPreconnected s)
     {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) :
     g (γ a) (curveVelocityWithin I γ s a) (curveVelocityWithin I γ s a) =
       g (γ b) (curveVelocityWithin I γ s b) (curveVelocityWithin I γ s b) := by
   have hcoord (t : ℝ) (ht : t ∈ s) :
       DifferentiableWithinAt ℝ
         (sectionCoord ℝ (F := E) γ (curveVelocityWithin I γ s) (γ t)) s t :=
-    differentiableWithinAt_sectionCoord_curveVelocityWithin γ hs hγ ht
+    differentiableWithinAt_sectionCoord_curveVelocityWithin γ h.uniqueDiffOn h.contMDiffOn ht
       (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
   have hpar (t : ℝ) (ht : t ∈ s) :
       alongCurveWithin cov γ (curveVelocityWithin I γ s) s t = 0 := by
-    rw [← accelerationWithin_def, hacc t ht]
-  exact h.apply_eq_of_alongCurveWithin_eq_zero hconn
-    (hγ.mdifferentiableOn (by norm_num)) hcoord hcoord hpar hpar ha hb
+    rw [← accelerationWithin_def, h.accelerationWithin_eq_zero t ht]
+  exact hg.apply_eq_of_alongCurveWithin_eq_zero hconn h.mdifferentiableOn hcoord hcoord hpar hpar
+    ha hb
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
