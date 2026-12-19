@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Pulling coefficients of a monoid algebra back along a map
@@ -118,9 +119,8 @@ finite, the `R`-linear map `R[N] → R[M]` sending `x` to `m ↦ x(f m)`
 (`MonoidAlgebra.coeff_comapDomainOfFinite`). Unlike `MonoidAlgebra.comapDomain`, `f` need not be
 injective: the monomial `single n r` goes to `∑_{f m = n} single m r`. -/
 noncomputable def comapDomainOfFinite (f : M → N) : MonoidAlgebra R N →ₗ[R] MonoidAlgebra R M :=
-  (coeffLinearEquiv R).symm.toLinearMap ∘ₗ
-    (Finsupp.linearEquivFunOnFinite R R M).symm.toLinearMap ∘ₗ
-      LinearMap.funLeft R R f ∘ₗ Finsupp.lcoeFun ∘ₗ (coeffLinearEquiv R).toLinearMap
+  (coeffFunLinearEquiv R).symm.toLinearMap ∘ₗ
+    LinearMap.funLeft R R f ∘ₗ Finsupp.lcoeFun ∘ₗ (coeffLinearEquiv R).toLinearMap
 
 /-- The coefficient of `comapDomainOfFinite R f x` at `m` is the coefficient of `x` at `f m`. -/
 @[simp]
