@@ -39,8 +39,8 @@ reweighted by `w y`, which gives three identities:
   correction.
 * `MeasureTheory.Measure.integral_compProd_eq_integral_measureReal_div_mul`: the risk identity.
 * `MeasureTheory.Measure.measureReal_compProd_eq_mulVec`: the confusion-matrix identity.
-* `MeasureTheory.Measure.labelShift_spec`: the three together, with `w = C⁻¹ q` for an invertible
-  confusion matrix.
+* `MeasureTheory.Measure.labelShift_spec`: the three together, with
+  `w = C⁻¹ (PT(h(X) = i))_i` for an invertible confusion matrix `C`.
 
 ## References
 
@@ -71,7 +71,7 @@ private theorem measureReal_compProd_inter_eq_mul [SFinite pT] (hac : pT ≪ pS)
   by_cases hκ : IsSFiniteKernel κ
   swap
   · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
-  simp only [measureReal_def, compProd_preimage_fst_singleton_inter, ENNReal.toReal_mul]
+  simp only [measureReal_def, compProd_apply_preimage_fst_singleton_inter, ENNReal.toReal_mul]
   rcases eq_or_ne (pS {j}) 0 with h | h
   · simp [hac h, h]
   · field_simp [ENNReal.toReal_ne_zero.mpr ⟨h, measure_ne_top _ _⟩]
