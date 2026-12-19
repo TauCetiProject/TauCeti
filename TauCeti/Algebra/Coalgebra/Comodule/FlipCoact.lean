@@ -25,8 +25,9 @@ identities of this left coaction.
 ## Main results
 
 * `TauCeti.Comodule.flipCoact_apply`: the value of `flipCoact` on a vector.
-* `TauCeti.Comodule.comul_rTensor_flipCoact`: coassociativity of `flipCoact`.
-* `TauCeti.Comodule.counit_rTensor_flipCoact`: the counit identity of `flipCoact`.
+* `TauCeti.Comodule.flipCoact_coassoc`: coassociativity of `flipCoact` for the opposite coproduct.
+* `TauCeti.Comodule.lid_rTensor_counit_flipCoact`: the counit identity of `flipCoact`.
+* `TauCeti.Comodule.Hom.map_flipCoact_eq`: comodule morphisms commute with `flipCoact`.
 
 ## References
 
@@ -55,9 +56,10 @@ theorem flipCoact_apply (m : V) :
   -- This holds by unfolding the definition of `flipCoact`.
   (rfl)
 
-/-- Coassociativity of `flipCoact`. The comultiplication on the left factor equals the
-reassociated coassociativity of `flipCoact`, with the two factors of `C ⊗ C` swapped. -/
-theorem comul_rTensor_flipCoact :
+/-- Coassociativity of `flipCoact` for the opposite coproduct. Write `lam` for `flipCoact`. Then
+`(Δ ⊗ id) ∘ lam` is `(id ⊗ lam) ∘ lam`, reassociated to `(C ⊗ C) ⊗ V`, with the two factors `C`
+swapped. Equivalently, `(Δᵒᵖ ⊗ id) ∘ lam = (id ⊗ lam) ∘ lam` up to the associator. -/
+theorem flipCoact_coassoc :
     LinearMap.rTensor V (Coalgebra.comul (R := k) (A := C)) ∘ₗ flipCoact =
       LinearMap.rTensor V (TensorProduct.comm k C C).toLinearMap ∘ₗ
         (TensorProduct.assoc k C C V).symm.toLinearMap ∘ₗ
@@ -96,7 +98,7 @@ theorem comul_rTensor_flipCoact :
 
 /-- Counit identity of `flipCoact`: applying the counit to the `C` factor and the unitor
 on `k ⊗ V` recovers the vector. -/
-theorem counit_rTensor_flipCoact :
+theorem lid_rTensor_counit_flipCoact :
     (TensorProduct.lid k V).toLinearMap ∘ₗ
         LinearMap.rTensor V (Coalgebra.counit (R := k) (A := C)) ∘ₗ flipCoact =
       LinearMap.id := by
@@ -105,5 +107,23 @@ theorem counit_rTensor_flipCoact :
     LinearMap.id_apply]
   rw [LinearMap.rTensor_comm, lTensor_counit_coact, TensorProduct.comm_tmul,
     TensorProduct.lid_tmul, one_smul]
+
+namespace Hom
+
+variable {W : Type*} [AddCommMonoid W] [Module k W] [Comodule k C W]
+
+/-- A comodule morphism commutes with `flipCoact`, evaluated at a vector. -/
+theorem map_flipCoact_apply (f : Hom k C V W) (m : V) :
+    f.toLinearMap.lTensor C (flipCoact m) = flipCoact (f m) := by
+  rw [flipCoact_apply, flipCoact_apply, LinearMap.lTensor_comm, ← map_coact_apply]
+  rfl
+
+/-- A comodule morphism commutes with `flipCoact`, as an equality of linear maps. -/
+@[simp]
+theorem map_flipCoact_eq (f : Hom k C V W) :
+    f.toLinearMap.lTensor C ∘ₗ flipCoact = flipCoact ∘ₗ f.toLinearMap :=
+  LinearMap.ext (map_flipCoact_apply f)
+
+end Hom
 
 end TauCeti.Comodule
