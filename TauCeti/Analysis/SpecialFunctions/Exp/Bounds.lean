@@ -52,6 +52,8 @@ is bounded on `x ≥ 0`.
   for `t ≥ 0`.
 * `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`, and its
   half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
+* `Real.exp_neg_add_sub_one_nonneg`: `0 ≤ exp (-x) + x - 1` for every real `x`.
+* `Real.one_sub_exp_neg_div_two_nonneg`: `0 ≤ 1 - exp (-t) / 2` for `0 ≤ t`.
 * `Real.one_sub_exp_neg_pos`: `0 < 1 - exp (-a)` for `0 < a`, and
   `Real.one_sub_mul_one_sub_exp_neg_pos`: `0 < 1 - p (1 - exp (-a))` for `0 ≤ a` and `p ≤ 1`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
@@ -245,6 +247,15 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   · simp
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
+
+/-- The remainder after subtracting the tangent at zero from `exp (-x)` is nonnegative. -/
+theorem _root_.Real.exp_neg_add_sub_one_nonneg (x : ℝ) : 0 ≤ exp (-x) + x - 1 :=
+  sub_nonneg.2 (sub_le_iff_le_add.1 (one_sub_le_exp_neg x))
+
+/-- For nonnegative `t`, half of `exp (-t)` is at most one. -/
+theorem _root_.Real.one_sub_exp_neg_div_two_nonneg {t : ℝ} (ht : 0 ≤ t) :
+    0 ≤ 1 - exp (-t) / 2 :=
+  sub_nonneg.2 ((half_le_self (exp_pos _).le).trans (exp_le_one_iff.2 (neg_nonpos.2 ht)))
 
 /-- For `a > 0`, `1 − exp (−a)` is positive. -/
 theorem _root_.Real.one_sub_exp_neg_pos {a : ℝ} (ha : 0 < a) : 0 < 1 - exp (-a) :=

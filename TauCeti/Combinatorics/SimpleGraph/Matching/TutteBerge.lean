@@ -10,9 +10,9 @@ public import Mathlib.Combinatorics.SimpleGraph.Tutte
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
 import Mathlib.Basic.Finite.Sum
-import Mathlib.Combinatorics.SimpleGraph.Sum
 import Mathlib.Data.Fintype.Lattice
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Finite
+import TauCeti.Combinatorics.SimpleGraph.Join
 
 /-!
 # The Tutte–Berge formula
@@ -25,9 +25,10 @@ The Tutte–Berge formula says that this bound is attained: on a finite vertex t
 vertices, the matching number `ν(G)` satisfies `2 ν(G) + o(G − U) ≤ n + |U|` for every `U`, with
 equality for some `U`. Mathlib's Tutte theorem `SimpleGraph.tutte` is the case `2 ν(G) = n`.
 
-Both halves are deduced from Mathlib's Tutte theorem applied to the join of `G` with a complete
-graph on a finite type `W` of new vertices, each adjacent to every other vertex. Deleting all new
-vertices and a set `U` of old ones from the join leaves `G − U`.
+Both halves are deduced from Mathlib's Tutte theorem applied to the join
+(`SimpleGraph.join`) of `G` with a complete graph on a finite type `W` of new vertices, each
+adjacent to every other vertex. Deleting all new vertices and a set `U` of old ones from the join
+leaves `G − U`.
 
 * A matching `M` of `G` extends to a perfect matching of the join with a complete graph on the
   vertices that `M` misses, so the necessity half of Tutte's theorem bounds `o(G − U)`.
@@ -147,20 +148,12 @@ theorem numOddComponents_deleteIncidenceSet_sdiff_singleton [Finite V] {U : Set 
 
 /-! ### Joining a complete graph -/
 
-/-- The graph `G` joined with a complete graph on `W`: the vertices of `G` keep their adjacency,
-and every new vertex is adjacent to every other vertex. -/
-private abbrev joinTop (G : SimpleGraph V) (W : Type*) : SimpleGraph (V ⊕ W) :=
-  (G ⊕g (⊤ : SimpleGraph W)) ⊔ completeBipartiteGraph V W
-
-/-- A vertex of `G` and a new vertex are adjacent in the join. -/
-private lemma joinTop_adj_inl_inr (x : V) (w : W) : (G.joinTop W).Adj (.inl x) (.inr w) := by
-  simp [joinTop]
-
 /-- Deleting all new vertices and a set `U` of old ones from the join leaves `G − U`. -/
-private lemma numOddComponents_joinTop (U : Set V) :
-    (G.joinTop W).numOddComponents (.inl '' U ∪ range .inr) = G.numOddComponents U := by
+private lemma numOddComponents_join_top (U : Set V) :
+    (G.join (⊤ : SimpleGraph W)).numOddComponents (.inl '' U ∪ range .inr) =
+      G.numOddComponents U := by
   let φ : ((⊤ : G.Subgraph).deleteVerts U).verts →
-      ((⊤ : (G.joinTop W).Subgraph).deleteVerts (.inl '' U ∪ range .inr)).verts :=
+      ((⊤ : (G.join (⊤ : SimpleGraph W)).Subgraph).deleteVerts (.inl '' U ∪ range .inr)).verts :=
     fun x ↦ ⟨.inl x, by simpa using x.property⟩
   have hφ : Bijective φ := by
     refine ⟨fun x y h ↦ Subtype.ext (Sum.inl_injective (congrArg Subtype.val h)), ?_⟩
@@ -177,9 +170,9 @@ private lemma ncard_image_inl_union_range_inr [Finite V] [Finite W] (U : Set V) 
 
 /-- Matching every vertex missed by a matching `M` of `G` to its own new vertex extends `M` to a
 perfect matching of the join with a complete graph on the missed vertices. -/
-private lemma exists_isPerfectMatching_joinTop {M : G.Subgraph} (hM : M.IsMatching) :
-    ∃ M' : (G.joinTop ↥(M.vertsᶜ)).Subgraph, M'.IsPerfectMatching := by
-  let f : G →g G.joinTop ↥(M.vertsᶜ) := ⟨.inl, fun h ↦ by simpa⟩
+private lemma exists_isPerfectMatching_join_top {M : G.Subgraph} (hM : M.IsMatching) :
+    ∃ M' : (G.join (⊤ : SimpleGraph ↥(M.vertsᶜ))).Subgraph, M'.IsPerfectMatching := by
+  let f : G →g G.join (⊤ : SimpleGraph ↥(M.vertsᶜ)) := ⟨.inl, fun h ↦ by simpa⟩
   let e : (.inl '' M.vertsᶜ : Set (V ⊕ ↥(M.vertsᶜ))) ≃
       range (.inr : ↥(M.vertsᶜ) → V ⊕ ↥(M.vertsᶜ)) :=
     (Equiv.Set.image _ _ Sum.inl_injective).symm.trans (Equiv.ofInjective _ Sum.inr_injective)
@@ -190,7 +183,7 @@ private lemma exists_isPerfectMatching_joinTop {M : G.Subgraph} (hM : M.IsMatchi
       obtain ⟨x, -, hx⟩ := v.property
       obtain ⟨w, hw⟩ := (e v).property
       rw [← hx, ← hw]
-      exact joinTop_adj_inl_inr (G := G) x w
+      exact join_adj_inl_inr (G := G) (H := ⊤)
   have hM₁ : (M.map f).IsMatching := hM.map f Sum.inl_injective
   refine ⟨M.map f ⊔ M₂, hM₁.sup hM₂ ?_, ?_⟩
   · rw [hM₁.support_eq_verts, hM₂.support_eq_verts, hM₂v, Set.disjoint_left]
@@ -206,8 +199,8 @@ private lemma exists_isPerfectMatching_joinTop {M : G.Subgraph} (hM : M.IsMatchi
 
 /-- A perfect matching of the join restricts to a matching of `G` that misses at most `|W|`
 vertices. -/
-private lemma exists_isMatching_of_isPerfectMatching_joinTop [Finite W]
-    {M' : (G.joinTop W).Subgraph} (hM' : M'.IsPerfectMatching) :
+private lemma exists_isMatching_of_isPerfectMatching_join_top [Finite W]
+    {M' : (G.join (⊤ : SimpleGraph W)).Subgraph} (hM' : M'.IsPerfectMatching) :
     ∃ M : G.Subgraph, M.IsMatching ∧ Nat.card ↥(M.vertsᶜ) ≤ Nat.card W := by
   let M : G.Subgraph :=
     { verts := {x | ∃ y, M'.Adj (.inl x) (.inl y)}
@@ -228,21 +221,22 @@ private lemma exists_isMatching_of_isPerfectMatching_joinTop [Finite W]
 
 /-- If deleting any set `U` of vertices of `G` leaves at most `|U| + |W|` odd components and
 `|V| + |W|` is even, then no set of vertices of the join is a Tutte violator. -/
-private lemma not_isTutteViolator_joinTop [Finite V] [Finite W]
+private lemma not_isTutteViolator_join_top [Finite V] [Finite W]
     (hpar : Even (Nat.card V + Nat.card W))
     (hU : ∀ U : Set V, G.numOddComponents U ≤ U.ncard + Nat.card W) (S : Set (V ⊕ W)) :
-    ¬(G.joinTop W).IsTutteViolator S := by
+    ¬(G.join (⊤ : SimpleGraph W)).IsTutteViolator S := by
   rw [isTutteViolator_iff_ncard_lt_numOddComponents, not_lt]
   by_cases h : range .inr ⊆ S
   · have hS : S = .inl '' (.inl ⁻¹' S) ∪ range .inr := by
       ext (x | w)
       · simp
       · simpa using h ⟨w, rfl⟩
-    rw [hS, numOddComponents_joinTop, ncard_image_inl_union_range_inr]
+    rw [hS, numOddComponents_join_top, ncard_image_inl_union_range_inr]
     exact hU _
   · obtain ⟨_, ⟨w, rfl⟩, hw⟩ := not_subset.1 h
-    set H := ((⊤ : (G.joinTop W).Subgraph).deleteVerts S).coe
-    let c : ((⊤ : (G.joinTop W).Subgraph).deleteVerts S).verts := ⟨.inr w, by simpa using hw⟩
+    set H := ((⊤ : (G.join (⊤ : SimpleGraph W)).Subgraph).deleteVerts S).coe
+    let c : ((⊤ : (G.join (⊤ : SimpleGraph W)).Subgraph).deleteVerts S).verts :=
+      ⟨.inr w, by simpa using hw⟩
     have hc : ∀ a, H.Reachable a c := by
       rintro ⟨a, ha⟩
       by_cases hac : a = .inr w
@@ -254,14 +248,14 @@ private lemma not_isTutteViolator_joinTop [Finite V] [Finite W]
           true_and] at ha
         refine ⟨trivial, ha, trivial, hw, ?_⟩
         rcases a with x | w'
-        · exact joinTop_adj_inl_inr x w
+        · exact join_adj_inl_inr
         · simpa [eq_comm] using hac
     have hpre : H.Preconnected := fun a b ↦ (hc a).trans (hc b).symm
-    have hle : (G.joinTop W).numOddComponents S ≤ 1 := by
+    have hle : (G.join (⊤ : SimpleGraph W)).numOddComponents S ≤ 1 := by
       have := hpre.subsingleton_connectedComponent
       rw [numOddComponents_def]
       exact ncard_le_one_of_subsingleton _
-    have hev := (G.joinTop W).even_card_add_ncard_add_numOddComponents S
+    have hev := (G.join (⊤ : SimpleGraph W)).even_card_add_ncard_add_numOddComponents S
     rw [Nat.card_sum] at hev
     rw [Nat.even_iff] at hev hpar
     omega
@@ -274,9 +268,9 @@ unmatched. -/
 theorem Subgraph.IsMatching.ncard_verts_add_numOddComponents_le [Finite V] {M : G.Subgraph}
     (hM : M.IsMatching) (U : Set V) :
     M.verts.ncard + G.numOddComponents U ≤ Nat.card V + U.ncard := by
-  obtain ⟨M', hM'⟩ := exists_isPerfectMatching_joinTop hM
+  obtain ⟨M', hM'⟩ := exists_isPerfectMatching_join_top hM
   have h := not_isTutteViolator_of_isPerfectMatching hM' (.inl '' U ∪ range .inr)
-  rw [isTutteViolator_iff_ncard_lt_numOddComponents, not_lt, numOddComponents_joinTop,
+  rw [isTutteViolator_iff_ncard_lt_numOddComponents, not_lt, numOddComponents_join_top,
     ncard_image_inl_union_range_inr, Nat.card_coe_set_eq] at h
   have := ncard_add_ncard_compl M.verts
   omega
@@ -316,8 +310,8 @@ theorem exists_two_mul_matchingNum_add_numOddComponents_eq [Finite V] :
     rw [Nat.card_fin, Nat.even_iff]
     rw [Nat.even_iff] at this
     omega
-  obtain ⟨M', hM'⟩ := tutte.2 (not_isTutteViolator_joinTop hpar hle)
-  obtain ⟨M, hM, hMc⟩ := exists_isMatching_of_isPerfectMatching_joinTop hM'
+  obtain ⟨M', hM'⟩ := tutte.2 (not_isTutteViolator_join_top hpar hle)
+  obtain ⟨M, hM, hMc⟩ := exists_isMatching_of_isPerfectMatching_join_top hM'
   refine ⟨U, le_antisymm (G.two_mul_matchingNum_add_numOddComponents_le U) ?_⟩
   rw [Nat.card_coe_set_eq, Nat.card_fin] at hMc
   have hcount : Nat.card V + U.ncard ≤ M.verts.ncard + G.numOddComponents U := by

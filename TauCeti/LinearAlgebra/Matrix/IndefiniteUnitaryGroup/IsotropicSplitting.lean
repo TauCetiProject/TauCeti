@@ -66,7 +66,10 @@ to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`).
 Along the way, an invertible `g` with `g k = k a` acts on the frame by a unit `a`
 (`TauCeti.IsotropicSplitting.isUnit_of_mul_k`), and for `g` in the unitary group and `a = t` a unit
 the coordinate `lCoord = kᴴ A` satisfies `lCoord g = (t⁻¹)ᴴ lCoord`
-(`TauCeti.IsotropicSplitting.lCoord_mul_of_mul_k`).
+(`TauCeti.IsotropicSplitting.lCoord_mul_of_mul_k`) and `lCoord g⁻¹ = tᴴ lCoord`
+(`TauCeti.IsotropicSplitting.lCoord_mul_inv_of_mul_k`); if moreover `g ι = ι g₀ + k B` with `g₀` in
+the unitary group of `A₀`, then `ιCoord g⁻¹ = g₀⁻¹ ιCoord + A₀⁻¹ Bᴴ lCoord`
+(`TauCeti.IsotropicSplitting.ιCoord_mul_inv_of_mul_ι`).
 
 The parabolic subgroup itself is `TauCeti.IsotropicSplitting.parabolic`, the elements `g` with
 `g k = k a` for some `a ∈ GL_p(R)`; its elements are exactly the products `n(c, b) m(a, g₀)`
@@ -802,26 +805,43 @@ theorem lCoord_mul_of_mul_k :
           (mem_unitaryGroupOf_iff.mp g.property),
         Matrix.mul_one, conjTranspose_k_mul]
 
-/-- The image of the core under a parabolic element has no component along `l`. -/
-private theorem mul_ι_of_mul_k :
+/-- An element of the unitary group acting on the frame `k` by `t` has inverse acting on the
+coordinate along `l` by `tᴴ`: `lCoord g⁻¹ = tᴴ lCoord`. -/
+theorem lCoord_mul_inv_of_mul_k :
+    D.lCoord * (((g : GL n R)⁻¹ : GL n R) : Matrix n n R) = (t : Matrix p p R)ᴴ * D.lCoord := by
+  -- `lCoord g⁻¹ = kᴴ A g⁻¹ = kᴴ gᴴ A = (g k)ᴴ A`.
+  rw [lCoord_def, Matrix.mul_assoc, mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g.property,
+    ← Matrix.mul_assoc, star_eq_conjTranspose, ← conjTranspose_mul, hk, conjTranspose_mul,
+    Matrix.mul_assoc]
+
+omit hk in
+/-- A frame-preserving unitary element sends the core into the sum of the frame and the core. -/
+theorem mul_ι_of_mul_k {a : Matrix p p R}
+    (hframe : ((g : GL n R) : Matrix n n R) * D.k = D.k * a) :
     ((g : GL n R) : Matrix n n R) * D.ι =
       D.k * (D.kCoord * ((g : GL n R) : Matrix n n R) * D.ι) +
       D.ι * (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) := by
-  set G := ((g : GL n R) : Matrix n n R)
-  conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul (G * D.ι),
-    ← Matrix.mul_assoc D.lCoord, D.lCoord_mul_of_mul_k g t hk]
-  simp [Matrix.mul_assoc]
+  obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k (g := g) hframe
+  have hl : D.lCoord * (((g : GL n R) : Matrix n n R) * D.ι) = 0 := by
+    rw [← Matrix.mul_assoc, D.lCoord_mul_of_mul_k g t hframe]
+    simp [Matrix.mul_assoc]
+  simpa only [Matrix.mul_assoc, hl, Matrix.mul_zero, add_zero] using
+    (D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul
+      (((g : GL n R) : Matrix n n R) * D.ι)).symm
 
+omit hk in
 /-- The block on the core of an element of the unitary group that maps the span of `k` to itself
 lies in the unitary group of `A₀`. -/
-private theorem core_mem_of_mul_k :
+theorem core_mem_of_mul_k {a : Matrix p p R}
+    (hframe : ((g : GL n R) : Matrix n n R) * D.k = D.k * a) :
     star (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) * A₀ *
       (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) = A₀ := by
   set G := ((g : GL n R) : Matrix n n R)
+  have hGι := D.mul_ι_of_mul_k g hframe
   -- `G` preserves the Gram matrix `ιᴴ A ι = A₀` of the core.
   have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := R)
     (mem_unitaryGroupOf_iff.mp g.property) D.ι D.ι
-  rw [D.mul_ι_of_mul_k g t hk, D.gram_ιι] at h
+  rw [hGι, D.gram_ιι] at h
   generalize D.kCoord * G * D.ι = X at h
   generalize D.ιCoord * G * D.ι = Y at h ⊢
   rw [star_eq_conjTranspose]
@@ -851,6 +871,26 @@ theorem det_eq_of_mul_k :
   simp [Matrix.mul_assoc, hk, hl]
 
 end ParabolicAction
+
+/-- An element `g` of the unitary group mapping the core `ι` to `ι g₀ + k B`, with `g₀` in the
+unitary group of `A₀`, has inverse acting on the coordinate along the core by
+`ιCoord g⁻¹ = g₀⁻¹ ιCoord + A₀⁻¹ Bᴴ lCoord`. -/
+theorem ιCoord_mul_inv_of_mul_ι (g : unitaryGroupOf A) (g₀ : unitaryGroupOf A₀)
+    (B : Matrix p n₀ R)
+    (hι : ((g : GL n R) : Matrix n n R) * D.ι =
+      D.ι * ((g₀ : GL n₀ R) : Matrix n₀ n₀ R) + D.k * B) :
+    D.ιCoord * (((g : GL n R)⁻¹ : GL n R) : Matrix n n R) =
+      (((g₀ : GL n₀ R)⁻¹ : GL n₀ R) : Matrix n₀ n₀ R) * D.ιCoord + A₀⁻¹ * Bᴴ * D.lCoord := by
+  -- `g₀⁻¹ = A₀⁻¹ g₀ᴴ A₀`, as `g₀` preserves `A₀`.
+  have h₀ : A₀⁻¹ * (((g₀ : GL n₀ R) : Matrix n₀ n₀ R)ᴴ * A₀) =
+      (((g₀ : GL n₀ R)⁻¹ : GL n₀ R) : Matrix n₀ n₀ R) := by
+    rw [← star_eq_conjTranspose, ← mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g₀.property,
+      nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det A₀).mp D.isUnit_core)]
+  -- `ιCoord g⁻¹ = A₀⁻¹ (g ι)ᴴ A`, as `g` preserves `A`.
+  rw [ιCoord_mul, Matrix.mul_assoc _ A, mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g.property,
+    ← Matrix.mul_assoc D.ιᴴ, star_eq_conjTranspose, ← conjTranspose_mul, hι, ← h₀]
+  simp only [conjTranspose_add, conjTranspose_mul, Matrix.add_mul, Matrix.mul_add,
+    Matrix.mul_assoc, conjTranspose_ι_mul, conjTranspose_k_mul]
 
 /-! ### The corner of a unipotent element -/
 
@@ -1136,7 +1176,7 @@ theorem exists_eq_unipotent_iff (g : unitaryGroupOf A) :
   have hk' : G * D.k = D.k * ((1 : GL p R) : Matrix p p R) := by simpa using hk
   have hlG : D.lCoord * G = D.lCoord := by simpa using D.lCoord_mul_of_mul_k g 1 hk'
   have hGι : G * D.ι = D.k * (D.kCoord * G * D.ι) + D.ι := by
-    rw [D.mul_ι_of_mul_k g 1 hk', hι, Matrix.mul_one]
+    rw [D.mul_ι_of_mul_k g hk', hι, Matrix.mul_one]
   have hGl : G * D.l = D.k * (D.kCoord * G * D.l) + D.ι * (D.ιCoord * G * D.l) + D.l := by
     conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul G, hlG]
     simp [Matrix.add_mul, Matrix.mul_assoc]
@@ -1195,7 +1235,7 @@ theorem exists_eq_unipotent_mul_levi (g : unitaryGroupOf A) {a : Matrix p p R}
   set G := ((g : GL n R) : Matrix n n R)
   obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k (g := g) hk
   let g₀ : unitaryGroupOf A₀ :=
-    unitaryGroupOf.ofMatrix D.isUnit_core _ (D.core_mem_of_mul_k g t hk)
+    unitaryGroupOf.ofMatrix D.isUnit_core _ (D.core_mem_of_mul_k g hk)
   have hg₀ : ((g₀ : GL n₀ R) : Matrix n₀ n₀ R) = D.ιCoord * G * D.ι :=
     unitaryGroupOf.val_ofMatrix _ _ _
   -- `g m(t, g₀)⁻¹` fixes `k` and has core block `1`, so it is a unipotent element.

@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.OrbitSpace
 import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
+import TauCeti.Geometry.Lie.Subgroup.LieAlgebra.GroupLieAlgebra
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
 import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
@@ -199,30 +200,20 @@ theorem mem_lieSubalgebraOfSubgroup_of_lie_eq_zero (hD : IsRootPlaneDecompositio
   have hYt := hD.mem_of_lie_eq_zero hX (q := leftInvariantDerivationLieEquivGroupLieAlgebra
     (I := I) (G := G) BoundarylessManifold.isInteriorPoint Y)
     (by rw [← hDX, ← LieEquiv.map_lie, hY, map_zero])
-  obtain ⟨Z, hZ, hZY⟩ := Submodule.mem_map.mp (ht hYt)
-  rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] at hZY
-  rwa [← (LieEquiv.injective _) hZY]
+  simpa only [LieEquiv.symm_apply_apply] using mem_map_lieSubalgebraOfSubgroup_iff.mp (ht hYt)
 
 /-- **A torus containing a regular element of a root-plane decomposition is maximal.**
 Suppose `t` lies in the tangent Lie algebra of a torus `T`, and no root of a nonzero plane
-vanishes at `X ∈ t`. Every torus containing `T` has Lie algebra centralizing `X`, hence contained
-in `t`. This requires no compactness or connectedness of the ambient group. -/
+vanishes at `X ∈ t`. Then `T` is a maximal torus, even for a disconnected or noncompact ambient
+group. -/
 theorem isMaximalTorus_of_forall_apply_ne_zero
     (hD : IsRootPlaneDecomposition B t α V J) (hT : IsTorus T)
     (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    {X : t} (hX : ∀ i, V i ≠ ⊥ → α i X ≠ 0) : IsMaximalTorus T := by
-  refine isMaximalTorus_iff.mpr ⟨hT, ?_⟩
-  intro S hS hle
-  have := hS.isMulCommutative
-  refine le_of_lieSubalgebraOfSubgroup_le (I := I) hS.isClosed hS.isConnected.isPreconnected
-    hT.isClosed ?_
-  intro Y hY
-  obtain ⟨D, hDmem, hDX⟩ := Submodule.mem_map.mp (ht X.property)
-  rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] at hDX
-  exact hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX hDX
-    (lie_eq_zero_of_mem_lieSubalgebraOfSubgroup (lieSubalgebraOfSubgroup_mono hle hDmem) hY)
+    {X : t} (hX : ∀ i, V i ≠ ⊥ → α i X ≠ 0) : IsMaximalTorus T :=
+  hT.isMaximalTorus_of_forall_lie_eq_zero fun _ ↦
+    hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX (LieEquiv.apply_symm_apply _ _)
 
 end Maximality
 

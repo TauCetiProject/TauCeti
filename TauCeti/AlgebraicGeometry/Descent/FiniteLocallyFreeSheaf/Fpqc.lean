@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
@@ -13,14 +14,14 @@ import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
 import TauCeti.AlgebraicGeometry.Cover.Sigma
 import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Affine
 import TauCeti.AlgebraicGeometry.Sites.BigZariski
-import TauCeti.CategoryTheory.Sites.Descent.DescentData
+import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Fpqc descent of invertible sheaves
 
 An invertible sheaf can be recognized among quasi-coherent modules by its pullbacks along
-an fpqc covering family. Invertible quasi-coherent descent data therefore come from an
-invertible sheaf on the base via `qcohPseudofunctor_isStack_fpqcTopology`.
+an fpqc covering family. Invertible modules and their morphisms satisfy effective fpqc
+descent. This also descends quasi-coherent descent data whose components are invertible.
 
 ## References
 
@@ -30,7 +31,7 @@ invertible sheaf on the base via `qcohPseudofunctor_isStack_fpqcTopology`.
 
 public section
 
-open CategoryTheory Limits Opposite AlgebraicGeometry
+open CategoryTheory Limits Opposite Bicategory AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -114,6 +115,38 @@ end SheafOfModules
 
 namespace Descent
 
+private noncomputable def invertibleInclusionFullyFaithful (U : Scheme.{u}) :
+    ((Pseudofunctor.ObjectProperty.ι isInvertible).app (.mk (op U))).toFunctor.FullyFaithful :=
+  (isInvertible.prop (.mk (op U))).fullyFaithfulι
+
+/-- Invertible modules and their morphisms descend across any fpqc covering family. -/
+private theorem invertiblePseudofunctor_isEquivalence_toDescentData
+    {ι : Type v} {X : Scheme.{u}} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X)
+    (hf : Sieve.ofArrows Y f ∈ Scheme.fpqcTopology X) :
+    (invertiblePseudofunctor.toDescentData f).IsEquivalence := by
+  have := qcohPseudofunctor.isEquivalence_toDescentData f hf
+  apply (Pseudofunctor.ObjectProperty.ι isInvertible).isEquivalence_toDescentData_of_essImage f
+    invertibleInclusionFullyFaithful
+  intro M hM
+  have : M.obj.IsQuasicoherent := M.property
+  refine ⟨⟨M, (isInvertible_prop_iff _ _).mpr
+    ((SheafOfModules.isInvertible_iff_forall_pullback_of_mem_fpqcTopology f hf M.obj).2 ?_)⟩,
+    ⟨Iso.refl _⟩⟩
+  intro j
+  obtain ⟨N, ⟨e⟩⟩ := hM j
+  let e' := (_root_.SheafOfModules.isQuasicoherent (Y j).ringCatSheaf).ι.mapIso e
+  have hp := qcohPseudofunctor_map_toFunctor_obj_obj (f j).op.toLoc M
+  exact (SheafOfModules.isInvertible (Y j)).prop_of_iso (e' ≪≫ eqToIso hp)
+    ((isInvertible_prop_iff _ _).mp N.property)
+
+/-- The pseudofunctor of invertible modules is an fpqc stack. -/
+instance invertiblePseudofunctor_isStack_fpqcTopology :
+    invertiblePseudofunctor.{u}.IsStack Scheme.fpqcTopology :=
+  .of_isStackFor fun _ R hR ↦
+    (Pseudofunctor.isStackFor_iff _ _).2
+      (invertiblePseudofunctor_isEquivalence_toDescentData _
+        (by simpa only [Sieve.ofArrows_category', Sieve.generate_sieve] using hR))
+
 /-- Quasi-coherent descent data with invertible components over an fpqc covering family
 come from an invertible sheaf, compatibly with all transition maps. -/
 theorem exists_invertibleSheaf_nonempty_iso_of_mem_fpqcTopology {ι : Type v}
@@ -123,20 +156,22 @@ theorem exists_invertibleSheaf_nonempty_iso_of_mem_fpqcTopology {ι : Type v}
     ∃ L : InvertibleSheaf X,
       Nonempty ((qcohPseudofunctor.toDescentData f).obj
         ((InvertibleSheaf.toQuasicoherent X).obj L) ≅ D) := by
-  have := qcohPseudofunctor.isEquivalence_toDescentData f hf
-  let F := qcohPseudofunctor.toDescentData f
-  let M := F.objPreimage D
-  let e := F.objObjPreimageIso D
-  have : M.obj.IsQuasicoherent := M.property
-  have hM : SheafOfModules.isInvertible X M.obj := by
-    apply (SheafOfModules.isInvertible_iff_forall_pullback_of_mem_fpqcTopology f hf M.obj).2
-    intro i
-    let ei := Pseudofunctor.DescentData.isoApp e i
-    let e' := ((_root_.SheafOfModules.isQuasicoherent (Y i).ringCatSheaf).ι).mapIso ei
-    have hp : ((F.obj M).obj i).obj = (Scheme.Modules.pullback (f i)).obj M.obj :=
-      qcohPseudofunctor_map_toFunctor_obj_obj (f i).op.toLoc M
-    exact (SheafOfModules.isInvertible (Y i)).prop_of_iso (e'.symm ≪≫ eqToIso hp) (hD i)
-  exact ⟨⟨M.obj, hM⟩, ⟨e⟩⟩
+  let η := Pseudofunctor.ObjectProperty.ι isInvertible.{u}
+  let M (i : ι) : invertiblePseudofunctor.obj (.mk (op (Y i))) :=
+    ⟨D.obj i, (isInvertible_prop_iff _ _).mpr (hD i)⟩
+  let e (i : ι) : (η.app (.mk (op (Y i)))).toFunctor.obj (M i) ≅ D.obj i := Iso.refl _
+  have : (isInvertible.fullsubcategory.toDescentData f).IsEquivalence :=
+    invertiblePseudofunctor.isEquivalence_toDescentData f hf
+  have hImage :
+      ((η.app (.mk (op X))).toFunctor ⋙ qcohPseudofunctor.toDescentData f).essImage D := by
+    rw [← Functor.essImage_eq_of_natIso (η.toDescentDataCompMapDescentDataIso f),
+      Functor.essImage_comp_of_essSurj]
+    exact ⟨η.liftDescentData f invertibleInclusionFullyFaithful D e,
+      ⟨η.mapDescentDataLiftDescentDataIso f invertibleInclusionFullyFaithful D e⟩⟩
+  obtain ⟨L, ⟨eL⟩⟩ := hImage
+  refine ⟨⟨L.obj.obj, (isInvertible_prop_iff _ _).mp L.property⟩, ⟨?_⟩⟩
+  -- Forgetting the line-bundle proof retains the same quasi-coherent module as the inclusion.
+  exact eL
 
 end Descent
 
