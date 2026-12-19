@@ -578,12 +578,8 @@ instance hasCompanions : HasCompanions RelDbl.{u} :=
 
 /-- In `RelDbl` the loose arrow of any companion of `f` is the graph of `f`. -/
 theorem companion_loose_eq_graphRel {X Y : RelDbl.{u}} {f : X ⟶ Y} (F : Companion f) :
-    F.loose = graphRel f := by
-  refine loose_ext fun x y => ⟨fun h => (graphRel_apply f x y).mpr (cell_apply F.counit h),
-    fun h => ?_⟩
-  rw [graphRel_apply] at h
-  subst h
-  simpa using cell_apply F.unit ((looseId_apply x x).mpr rfl)
+    F.loose = graphRel f :=
+  eq_of_globularIso (F.uniqueUpToIso (graphRelCompanion f))
 
 instance hasConjoints : HasConjoints RelDbl.{u} :=
   HasConjoints.mk fun f => ⟨converseGraphRelConjoint f⟩
