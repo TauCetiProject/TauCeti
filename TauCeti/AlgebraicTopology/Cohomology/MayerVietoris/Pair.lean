@@ -74,7 +74,9 @@ cochains (`SSetPair.quasiIso_cochainComplexMap`).
 * `TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion_of_homotopyEquivalences` and
   `TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_of_quasiIso`: the same for
   any `U` and `V` whose small chains include into the chains of `U ∪ V` by a chain homotopy
-  equivalence, such as the preimages of two subcomplexes under a Serre fibration.
+  equivalence, such as the preimages of two subcomplexes under a Serre fibration;
+  `TopCat.homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_of_eq` transports such an
+  equivalence from a subspace `W = U ∪ V`.
 * `SSetPair.mayerVietorisCochainδ_comp_homologyMap_cochainComplexπ`: the quotient maps from ambient
   to relative chains carry the relative cochain Mayer–Vietoris connecting morphism of a square of
   pairs of simplicial sets to the absolute one of its square of ambient simplicial sets.
@@ -342,6 +344,24 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
   (k : Type*) [Ring k] [Linear k C] (M : C) {X : TopCat.{w}}
 
 /-! ### The small-chain comparison on cochains -/
+
+/-- Transport of a chain homotopy equivalence of small chains along an equality of subspaces, from
+the preimages of `U` and `V` in a subspace `W` equal to `U ∪ V` to their traces on `U ∪ V`, the
+form taken by
+`TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion_of_homotopyEquivalences`. -/
+lemma homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_of_eq {U V W : Set X}
+    (hW : W = U ∪ V)
+    (h : HomologicalComplex.homotopyEquivalences _ _ (SSet.chainComplexMap
+      ((of W).smallSingularSubcomplex ![Subtype.val ⁻¹' U, Subtype.val ⁻¹' V]).ι R)) :
+    HomologicalComplex.homotopyEquivalences _ _ (SSet.chainComplexMap
+      ((of ↥(U ∪ V)).smallSingularSubcomplex
+        (fun i ↦ ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i)).ι R) := by
+  subst hW
+  have hfam : (fun i ↦ ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i) =
+      ![Subtype.val ⁻¹' U, Subtype.val ⁻¹' V] := by
+    funext i
+    fin_cases i <;> ext <;> simp
+  rwa [hfam]
 
 /-- **Excisive couples compute the cohomology of their union.** If the inclusion into the singular
 chains of `U ∪ V` of the chains of its singular simplices lying in the trace of `U` or in the trace

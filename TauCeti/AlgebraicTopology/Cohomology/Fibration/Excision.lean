@@ -37,8 +37,8 @@ kind on the preimages of subcomplexes of the base. Two consequences on absolute 
   (`TauCeti.TopCat.singularCup_mem_range_singularCohomologyπ_preimage_sup`);
 * if `A₁` and `A₂` cover `B`, such a cup product is `0`
   (`TauCeti.TopCat.singularCup_eq_zero_of_preimage_union_eq_univ`), the fibred form of the vanishing
-  of cup products of classes restricting to `0` on the two sets of an open cover
-  (`TopCat.singularCup_eq_zero_of_union_eq_univ`).
+  of cup products of classes restricting to `0` on the two sets of an excisive cover
+  (`TopCat.singularCup_eq_zero_of_union_eq_univ_of_quasiIso`).
 
 ## Main results
 
@@ -70,25 +70,6 @@ namespace TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelCWComplex C D]
 
-/-- Transport of a chain homotopy equivalence of small chains along an equality of subspaces, from
-the preimages of `U` and `V` in a subspace `W` equal to `U ∪ V` to their traces on `U ∪ V`. -/
-private theorem homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_of_eq
-    {X : _root_.TopCat.{u}} {U V W : Set X} (hW : W = U ∪ V) {A : Type v} [Ring A]
-    (R : ModuleCat.{u} A)
-    (h : HomologicalComplex.homotopyEquivalences _ _ (SSet.chainComplexMap
-      ((_root_.TopCat.of W).smallSingularSubcomplex
-        ![Subtype.val ⁻¹' U, Subtype.val ⁻¹' V]).ι R)) :
-    HomologicalComplex.homotopyEquivalences _ _ (SSet.chainComplexMap
-      ((_root_.TopCat.of ↥(U ∪ V)).smallSingularSubcomplex
-        (fun i ↦ _root_.TopCat.ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i)).ι R) := by
-  subst hW
-  have hfam : (fun i ↦ _root_.TopCat.ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i) =
-      ![Subtype.val ⁻¹' U, Subtype.val ⁻¹' V] := by
-    funext i
-    fin_cases i <;> rfl
-  rw [hfam]
-  exact h
-
 /-- **Preimages of two subcomplexes under a Serre fibration are an excisive couple for cochains.**
 Let `p : E ⟶ B` be a Serre fibration and `A₁`, `A₂` subcomplexes of a relative CW complex
 `C ⊆ B`. With coefficients in a projective module `R`, restricting the cochains of `E` relative to
@@ -102,8 +83,9 @@ theorem quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_preimage_s
       (_root_.TopCat.smallSingularSubcomplexPairToUnion (p ⁻¹' A₁) (p ⁻¹' A₂))) :=
   _root_.TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_of_quasiIso R k M _ _
     (_root_.TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion_of_homotopyEquivalences
-      R k M _ _ (homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_of_eq
-        (by rw [Subcomplex.coe_sup, Set.preimage_union]) R
+      R k M _ _
+      (_root_.TopCat.homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_of_eq R
+        (by rw [Subcomplex.coe_sup, Set.preimage_union])
         (homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_preimage_sup hp A₁ A₂ R)))
 
 section Cup
@@ -140,13 +122,9 @@ theorem singularCup_eq_zero_of_preimage_union_eq_univ (hp : serreFibrations p)
     (hy : _root_.TopCat.singularCohomologyMap
       (_root_.TopCat.ofHom ⟨((↑) : p ⁻¹' A₂ → E), continuous_subtypeVal⟩) j y = 0) :
     E.singularCup k u μ i j n h x y = 0 :=
-  TopPair.eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ
-    (by rw [← Set.preimage_union, hA, Set.preimage_univ])
-    (singularCup_mem_range_singularCohomologyπ_preimage_sup k hp A₁ A₂ u μ h
-      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
-        ((TopPair.ofSubset (p ⁻¹' A₁)).singularCohomology_exact_space R k M i) hx)
-      ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
-        ((TopPair.ofSubset (p ⁻¹' A₂)).singularCohomology_exact_space S k N j) hy))
+  _root_.TopCat.singularCup_eq_zero_of_union_eq_univ_of_quasiIso k u μ
+    (quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_preimage_sup hp A₁ A₂ T k L)
+    (by rw [← Set.preimage_union, hA, Set.preimage_univ]) h hx hy
 
 end Cup
 
