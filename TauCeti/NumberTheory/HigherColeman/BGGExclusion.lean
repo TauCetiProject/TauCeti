@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.NumberTheory.HigherColeman.Weight
-import TauCeti.GroupTheory.Coxeter.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Dominance
 import TauCeti.NumberTheory.HigherColeman.BundleWeight
 
