@@ -50,7 +50,7 @@ stacks in groupoids (`StackInGroupoids.Hom`) are a special case.
 ## References
 
 * [Stacks Project, Definition 94.9.1](https://stacks.math.columbia.edu/tag/02ZW)
-* [Stacks Project, Lemma 94.9.7](https://stacks.math.columbia.edu/tag/0300)
+* [Stacks Project, Lemma 94.9.7](https://stacks.math.columbia.edu/tag/0302)
 -/
 
 public section
@@ -164,9 +164,9 @@ lemma id (X : SchPseudofunctor.{u}) : IsRepresentableBySpaces (𝟙 X) :=
 
 /-- Representability by algebraic spaces is stable under base change: if `f : X ⟶ Y` is
 representable by algebraic spaces, so is the projection `Y' ×_Y X ⟶ Y'` of its 2-fiber product
-with any `g : Y' ⟶ Y` (Stacks, Lemma 94.9.7 (0300)). The 2-fiber product of `y : h_T ⟶ Y'` with
+with any `g : Y' ⟶ Y` (Stacks, Lemma 94.9.7 (0302)). The 2-fiber product of `y : h_T ⟶ Y'` with
 the projection is that of `y ≫ g` with `f`, by the pasting law. -/
-@[stacks 0300]
+@[stacks 0302]
 lemma baseChange {X Y Y' : SchPseudofunctor.{u}} {f : X ⟶ Y}
     (hf : IsRepresentableBySpaces f) (g : Y' ⟶ Y) :
     IsRepresentableBySpaces (twoFiberProduct.fst.{u + 1, u} g f) := fun _ y ↦
