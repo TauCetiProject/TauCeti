@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.CategoryAlgebra
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.LinearTensor
 
 /-!
 # The coend tensor product over a category with finitely many objects
@@ -320,83 +318,35 @@ theorem functorForgetIso_inv_app_app_tmul (M : ModuleCat.{w} (CategoryAlgebra C)
     (ModuleCat.tensorObjCategoryAlgebraIso_hom_tmul x m n)).trans
       (BalancedTensorProduct.tensorObjForgetIntIso_inv_tmul R M N _ _)
 
-/-- The comparison from the coend tensor product to the balanced tensor product over the category
-algebra commutes with the actions of `R`: on the coend side `r` acts through `r • 𝟙` on the left
-`C`-module, on the balanced side through `algebraMap R Λ r` on the left `Λ`-module. -/
-private theorem functorForgetIso_inv_app_app_smul (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ)
-    (N : ModuleCat.{w} (CategoryAlgebra C)) (r : R)
-    (y : ((ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp.{w} C).functor.obj M)).obj
-      ((moduleCatEquivModCat.{w} C).functor.obj N)) :
-    ((functorForgetIso R C).inv.app M).app N (r • y) =
-      HSMul.hSMul (β := ((BalancedTensorProduct.functor R (CategoryAlgebra C)).obj M).obj N) r
-        (((functorForgetIso R C).inv.app M).app N y) := by
-  have key : (ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp.{w} C).functor.obj M)).map
-        (AdditiveFunctor.smulEnd R r ((moduleCatEquivModCat.{w} C).functor.obj N)) ≫
-          ((functorForgetIso R C).inv.app M).app N =
-      ((functorForgetIso R C).inv.app M).app N ≫
-        ((((BalancedTensorProduct.functor R (CategoryAlgebra C)).obj M).obj N).smul r).asHom := by
-    ext X x n
-    rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, ModCat.tensor_obj_map_tmul,
-      AdditiveFunctor.smulEnd_hom_app, functorForgetIso_inv_app_app_tmul,
-      functorForgetIso_inv_app_app_tmul]
-    let := BalancedTensorProduct.moduleRight R M
-    let := BalancedTensorProduct.moduleLeft R N
-    exact (congrArg (BalancedTensorProduct.tmul R (CategoryAlgebra C) _)
-      ((coe_toModCat_obj_map_smul_id_apply r (op X) n).trans
-        (BalancedTensorProduct.moduleLeft_smul R N r n.val).symm)).trans
-          (BalancedTensorProduct.tmul_smul R (CategoryAlgebra C) r _ _)
-  rw [ModCat.linearTensor_smul]
-  exact ConcreteCategory.congr_hom key y
-
-/-- The comparison `functorForgetIso` from the coend side, at a fixed right module, as a natural
-isomorphism of abelian-group functors whose source is the `R`-linear coend tensor product. -/
-private abbrev functorForgetIsoInvApp (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ) :
-    Functor.moduleCoeff ((moduleCatEquivModCat.{w} C).functor ⋙
-        (ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp.{w} C).functor.obj M)) ≅
-      Functor.moduleCoeff ((BalancedTensorProduct.functor R (CategoryAlgebra C)).obj M) :=
-  Functor.isoWhiskerLeft (moduleCatEquivModCat.{w} C).functor
-      ((ModCat.linearTensorForgetIso R).app _) ≪≫ ((functorForgetIso R C).app M).symm
-
-private theorem functorForgetIsoInvApp_hom_app_apply (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ)
-    (N : ModuleCat.{w} (CategoryAlgebra C))
-    (y : ((ModCat.linearTensor R).obj ((moduleCatMulOppositeEquivModCatOp.{w} C).functor.obj M)).obj
-      ((moduleCatEquivModCat.{w} C).functor.obj N)) :
-    (functorForgetIsoInvApp R M).hom.app N y = ((functorForgetIso R C).inv.app M).app N y :=
-  congrArg (((functorForgetIso R C).inv.app M).app N)
-    (ModCat.linearTensorForgetIso_hom_app_app_apply R _ _ y)
-
-private theorem functorForgetIsoInvApp_inv_app_apply (M : ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ)
-    (N : ModuleCat.{w} (CategoryAlgebra C))
-    (z : ((BalancedTensorProduct.functor R (CategoryAlgebra C)).obj M).obj N) :
-    (functorForgetIsoInvApp R M).inv.app N z = ((functorForgetIso R C).hom.app M).app N z :=
-  ModCat.linearTensorForgetIso_inv_app_app_apply R _ _ _
+omit [EssentiallySmall.{w} C] in
+/-- Mitchell's functor sends the action of `r : R` on a left module over the category algebra,
+through `algebraMap R Λ`, to the scalar endomorphism `AdditiveFunctor.smulEnd R r`. -/
+private theorem moduleCatEquivModCat_functor_map_moduleLeftSMul
+    (N : ModuleCat.{w} (CategoryAlgebra C)) (r : R) :
+    (moduleCatEquivModCat.{w} C).functor.map (BalancedTensorProduct.moduleLeftSMul R N r) =
+      AdditiveFunctor.smulEnd R r ((moduleCatEquivModCat.{w} C).functor.obj N) := by
+  ext X : 3
+  rw [AdditiveFunctor.smulEnd_hom_app]
+  -- On the piece at `X`, both sides are the restriction of `algebraMap R Λ r • -`.
+  exact ConcreteCategory.hom_ext _ _ fun n ↦ Subtype.ext <|
+    ((coe_toModCat_map_app_apply _ X n).trans
+      (BalancedTensorProduct.moduleLeftSMul_apply R N r n.val)).trans
+        (coe_toModCat_obj_map_smul_id_apply r X n).symm
 
 variable (C) in
 /-- **The balanced tensor product over the category algebra is the `R`-linear coend tensor
 product.** For an `R`-linear category `C` with finitely many objects, the balanced tensor product
 bifunctor over `Λ = CategoryAlgebra C`, valued in `R`-modules, is the `R`-linear coend tensor
 product bifunctor `ModCat.linearTensor R` over `C` along Mitchell's equivalences
-`moduleCatMulOppositeEquivModCatOp` and `moduleCatEquivModCat`, naturally in both modules. Its
+`moduleCatMulOppositeEquivModCatOp` and `moduleCatEquivModCat`, naturally in both modules. It is
+`BalancedTensorProduct.functorLinearIsoOfForgetIso` applied to `functorForgetIso`, and its
 underlying maps are those of `functorForgetIso` (`functorLinearIso_hom_app_app_apply`). -/
 def functorLinearIso :
     BalancedTensorProduct.functor.{w} R (CategoryAlgebra C) ≅
       (moduleCatMulOppositeEquivModCatOp.{w} C).functor ⋙ ModCat.linearTensor R ⋙
         (Functor.whiskeringLeft _ _ _).obj (moduleCatEquivModCat.{w} C).functor :=
-  NatIso.ofComponents
-    (fun M ↦ (Functor.isoOfModuleCoeffIso (functorForgetIsoInvApp R M) fun N r y ↦
-      (functorForgetIsoInvApp_hom_app_apply R M N (r • y)).trans
-        ((functorForgetIso_inv_app_app_smul R M N r y).trans
-          (congrArg _ (functorForgetIsoInvApp_hom_app_apply R M N y).symm))).symm)
-    fun f ↦ by
-      ext N z
-      simp only [NatTrans.comp_app, Iso.symm_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
-        Functor.isoOfModuleCoeffIso_inv_app_apply]
-      -- Both sides are the two sides of the naturality square of `functorForgetIso` at `f`.
-      exact (functorForgetIsoInvApp_inv_app_apply R _ N _).trans
-        ((ConcreteCategory.congr_hom
-          (NatTrans.congr_app ((functorForgetIso R C).hom.naturality f) N) z).trans
-          ((ModCat.linearTensor_flip_map_hom_apply R _ _ _).symm.trans
-            (congrArg _ (functorForgetIsoInvApp_inv_app_apply R _ N z).symm)))
+  BalancedTensorProduct.functorLinearIsoOfForgetIso R (functorForgetIso R C)
+    (moduleCatEquivModCat_functor_map_moduleLeftSMul R)
 
 /-- The `R`-linear comparison `functorLinearIso` has the same underlying maps as
 `functorForgetIso`. -/
@@ -404,8 +354,7 @@ theorem functorLinearIso_hom_app_app_apply (M : ModuleCat.{w} (CategoryAlgebra C
     (N : ModuleCat.{w} (CategoryAlgebra C))
     (z : ((BalancedTensorProduct.functor R (CategoryAlgebra C)).obj M).obj N) :
     ((functorLinearIso R C).hom.app M).app N z = ((functorForgetIso R C).hom.app M).app N z :=
-  (Functor.isoOfModuleCoeffIso_inv_app_apply (functorForgetIsoInvApp R M) _ N z).trans
-    (functorForgetIsoInvApp_inv_app_apply R M N z)
+  BalancedTensorProduct.functorLinearIsoOfForgetIso_hom_app_app_apply R _ _ M N z
 
 /-- The inverse of the `R`-linear comparison `functorLinearIso` has the same underlying maps as
 the inverse of `functorForgetIso`. -/
@@ -415,7 +364,6 @@ theorem functorLinearIso_inv_app_app_apply (M : ModuleCat.{w} (CategoryAlgebra C
       ((moduleCatMulOppositeEquivModCatOp.{w} C).functor.obj M)).obj
         ((moduleCatEquivModCat.{w} C).functor.obj N))) :
     ((functorLinearIso R C).inv.app M).app N y = ((functorForgetIso R C).inv.app M).app N y :=
-  (Functor.isoOfModuleCoeffIso_hom_app_apply (functorForgetIsoInvApp R M) _ N y).trans
-    (functorForgetIsoInvApp_hom_app_apply R M N y)
+  BalancedTensorProduct.functorLinearIsoOfForgetIso_inv_app_app_apply R _ _ M N y
 
 end TauCeti.CategoryAlgebra
