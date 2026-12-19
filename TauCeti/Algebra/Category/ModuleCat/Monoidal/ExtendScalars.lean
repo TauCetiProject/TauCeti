@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
@@ -33,6 +34,22 @@ comonoidal maps `δ`, this is `ModuleCat.δ_extendScalarsComp'_hom_app`.
 The unitor `ModuleCat.extendScalarsId'`, identifying extension of scalars along a ring morphism
 propositionally equal to the identity with the identity functor, is also a monoidal natural
 isomorphism, with the `δ`-form `ModuleCat.δ_extendScalarsId'_hom_app`.
+
+Monoidal natural transformations between extension-of-scalars functors are rigid. Let
+`α β : R →+* S` be morphisms of commutative rings. A monoidal natural transformation
+`τ : extendScalars α ⟶ extendScalars β` fixes every element `1 ⊗ m`
+(`ModuleCat.extendScalars_natTrans_app_one_tmul`). It exists only if `α = β`
+(`ModuleCat.ringHom_eq_of_isMonoidal`), and then it is the identification of the two equal
+functors (`ModuleCat.extendScalars_natTrans_eq_eqToHom`).
+
+## Main results
+
+* `ModuleCat.extendScalars_natTrans_app_one_tmul`: a monoidal natural transformation between
+  extension-of-scalars functors sends `1 ⊗ m` to `1 ⊗ m`.
+* `ModuleCat.ringHom_eq_of_isMonoidal`: a monoidal natural transformation from extension of
+  scalars along `α` to extension of scalars along `β` forces `α = β`.
+* `ModuleCat.extendScalars_natTrans_eq_eqToHom`: when `α = β`, it is the canonical
+  identification of the two functors.
 -/
 
 public section
@@ -148,3 +165,91 @@ instance {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] (F : C ⥤ D) 
   infer_instance
 
 end CategoryTheory.Functor
+
+namespace ModuleCat
+
+open scoped ChangeOfRings
+
+variable {R S : Type u} [CommRing R] [CommRing S]
+
+/-- The `R`-linear map from the tensor unit `R` to `M` that sends `1` to `m`. -/
+private noncomputable def fromUnit (M : ModuleCat.{u} R) (m : M) : 𝟙_ (ModuleCat.{u} R) ⟶ M :=
+  ofHom (Y := M) (LinearMap.toSpanSingleton R M m)
+
+private lemma fromUnit_one (M : ModuleCat.{u} R) (m : M) : fromUnit M m (1 : R) = m :=
+  one_smul R m
+
+/-- In extension of scalars along `f`, `1 ⊗ (r • m) = f r ⊗ m`. -/
+private lemma one_tmul_smul (f : R →+* S) {M : ModuleCat.{u} R} (r : R) (m : M) :
+    (1 : S) ⊗ₜ[R, f] (r • m) = f r ⊗ₜ[R, f] m := by
+  -- The unit `m ↦ 1 ⊗ m` of the adjunction is `R`-linear.
+  have h := ((extendRestrictScalarsAdj.{u, u, u} f).unit.app M).hom.map_smul r m
+  exact h.trans ((ExtendScalars.smul_tmul f (f r) 1 m).trans
+    (congrArg (fun a : S ↦ a ⊗ₜ[R, f] m) (mul_one (f r))))
+
+/-- The extension of scalars of `fromUnit M m` sends the image `1 ⊗ 1` of the unit to `1 ⊗ m`. -/
+private lemma map_fromUnit_ε (f : R →+* S) (M : ModuleCat.{u} R) (m : M) :
+    (extendScalars.{u, u, u} f).map (fromUnit M m) (ε (extendScalars.{u, u, u} f) (1 : S)) =
+      (1 : S) ⊗ₜ[R, f] m :=
+  (congrArg (fun x ↦ (extendScalars.{u, u, u} f).map (fromUnit M m) x)
+      (extendScalars_ε_apply f 1)).trans
+    ((ExtendScalars.map_tmul f (fromUnit M m) 1 (1 : R)).trans
+      (congrArg (fun y : M ↦ (1 : S) ⊗ₜ[R, f] y) (fromUnit_one M m)))
+
+/-- A monoidal natural transformation between extension-of-scalars functors fixes the elements
+`1 ⊗ m`. -/
+theorem extendScalars_natTrans_app_one_tmul {α β : R →+* S}
+    (τ : extendScalars.{u, u, u} α ⟶ extendScalars.{u, u, u} β) [τ.IsMonoidal]
+    {M : ModuleCat.{u} R} (m : M) :
+    τ.app M ((1 : S) ⊗ₜ[R, α] m) = (1 : S) ⊗ₜ[R, β] m := by
+  have hu : τ.app (𝟙_ (ModuleCat.{u} R)) (ε (extendScalars.{u, u, u} α) (1 : S)) =
+      ε (extendScalars.{u, u, u} β) (1 : S) :=
+    ConcreteCategory.congr_hom (NatTrans.IsMonoidal.unit (τ := τ)) (1 : S)
+  have hn := ConcreteCategory.congr_hom (τ.naturality (fromUnit M m))
+    (ε (extendScalars.{u, u, u} α) (1 : S))
+  -- Write `1 ⊗ m` as the image of the unit, apply naturality, and go back on the side of `β`.
+  exact (congrArg (fun x ↦ τ.app M x) (map_fromUnit_ε α M m)).symm.trans
+    (hn.trans ((congrArg (fun x ↦ (extendScalars.{u, u, u} β).map (fromUnit M m) x) hu).trans
+      (map_fromUnit_ε β M m)))
+
+/-- If a monoidal natural transformation from extension of scalars along `α` to extension of
+scalars along `β` exists, then `α = β`. -/
+theorem ringHom_eq_of_isMonoidal {α β : R →+* S}
+    (τ : extendScalars.{u, u, u} α ⟶ extendScalars.{u, u, u} β) [τ.IsMonoidal] : α = β := by
+  refine RingHom.ext fun r ↦ ?_
+  have hu : ∀ s : S, τ.app (𝟙_ (ModuleCat.{u} R)) (ε (extendScalars.{u, u, u} α) s) =
+      ε (extendScalars.{u, u, u} β) s := fun s ↦
+    ConcreteCategory.congr_hom (NatTrans.IsMonoidal.unit (τ := τ)) s
+  -- `g` is the endomorphism `1 ↦ r` of the tensor unit, that is multiplication by `r`.
+  let g : 𝟙_ (ModuleCat.{u} R) ⟶ 𝟙_ (ModuleCat.{u} R) := fromUnit _ (r • (1 : R))
+  have hε : ∀ f : R →+* S, (extendScalars.{u, u, u} f).map g
+      (ε (extendScalars.{u, u, u} f) (1 : S)) = ε (extendScalars.{u, u, u} f) (f r) := fun f ↦
+    (map_fromUnit_ε f _ _).trans
+      ((one_tmul_smul f (M := 𝟙_ (ModuleCat.{u} R)) r (1 : R)).trans
+        (extendScalars_ε_apply f (f r)).symm)
+  have hn := ConcreteCategory.congr_hom (τ.naturality g)
+    (ε (extendScalars.{u, u, u} α) (1 : S))
+  have h : ε (extendScalars.{u, u, u} β) (α r) = ε (extendScalars.{u, u, u} β) (β r) :=
+    calc ε (extendScalars.{u, u, u} β) (α r)
+        = τ.app (𝟙_ (ModuleCat.{u} R)) (ε (extendScalars.{u, u, u} α) (α r)) :=
+          (hu (α r)).symm
+      _ = τ.app (𝟙_ (ModuleCat.{u} R)) ((extendScalars.{u, u, u} α).map g
+            (ε (extendScalars.{u, u, u} α) (1 : S))) := by rw [hε α]
+      _ = (extendScalars.{u, u, u} β).map g (τ.app (𝟙_ (ModuleCat.{u} R))
+            (ε (extendScalars.{u, u, u} α) (1 : S))) := hn
+      _ = (extendScalars.{u, u, u} β).map g (ε (extendScalars.{u, u, u} β) (1 : S)) := by
+          rw [hu 1]
+      _ = ε (extendScalars.{u, u, u} β) (β r) := hε β
+  exact (ConcreteCategory.bijective_of_isIso (ε (extendScalars.{u, u, u} β))).1 h
+
+/-- If `α = β`, a monoidal natural transformation from extension of scalars along `α` to extension
+of scalars along `β` is the identification of the two equal functors. -/
+theorem extendScalars_natTrans_eq_eqToHom {α β : R →+* S} (h : α = β)
+    (τ : extendScalars.{u, u, u} α ⟶ extendScalars.{u, u, u} β) [τ.IsMonoidal] :
+    τ = eqToHom (congrArg extendScalars.{u, u, u} h) := by
+  subst h
+  rw [eqToHom_refl]
+  refine NatTrans.ext (funext fun M ↦ ExtendScalars.hom_ext fun m ↦ ?_)
+  exact (extendScalars_natTrans_app_one_tmul τ m).trans rfl
+
+end ModuleCat
