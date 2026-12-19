@@ -12,7 +12,8 @@ public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Smooth
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Blowup
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
-import TauCeti.AlgebraicGeometry.Blowup.Point.Ramification
+import TauCeti.AlgebraicGeometry.Blowup.Canonical
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal.Regular
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.LinearAlgebra.Dimension.Prod
@@ -295,8 +296,10 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     obtain ⟨hdeg', _⟩ := hT.centreResidueDegree_eq_one_of_snoc k hp hreg hdim hdeg
     have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
     have := (hT.snoc p hp hreg hdim).smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
-    have hstep := mk_canonicalBundle_blowup_of_smooth (d := 2) k hp
-      I rfl
+    have := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
+    have := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+    have hstep := I.mk_canonicalBundle_blowup k 2
+      (isLocallyRegular_vanishingIdeal_closure_singleton hp hdim)
     rw [hstep, show 2 - 1 = (1 : ℕ) from rfl, pow_one, ih hdeg']
     simp only [LineBundleClass.pullback_mul, LineBundleClass.pullback_prod, Fin.prod_univ_castSucc,
       toBase_snoc, ← LineBundleClass.pullback_comp, exceptionalClass_snoc_castSucc,

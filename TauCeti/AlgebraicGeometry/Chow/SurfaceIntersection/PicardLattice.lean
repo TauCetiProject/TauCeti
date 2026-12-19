@@ -99,13 +99,11 @@ end PicardLattice
 section ProjectivePlane
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
-  [Module.Finite k V] [Nontrivial V]
 
 -- The lattice and its carrier equivalence unpack the same conjunction below. And-eta
 -- identifies it with the tuple of its projections even when the proof is opaque. All
 -- three fields are propositions, so proof irrelevance makes the resulting lattice
 -- definitionally equal to the one built from the instances in picardLatticeProjectivePlane_eq.
-omit [Nontrivial V] in
 private theorem projectivePlaneInstances (hV : Module.finrank k V = 3) :
     IsRegular (Proj (homogeneousSubmodule k V)) ∧
     Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) ∧
