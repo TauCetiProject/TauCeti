@@ -383,7 +383,7 @@ theorem exists_partialWordTransport_eq_of_expSumFinsupp (T : ι → OpenPartialH
         partialWordTransport T B w₁ x = partialWordTransport T B w₂ x :=
   partialWordRel_of_ker_le T hT B
     (ker_expSumFinsupp.symm ▸
-        (FreeGroup.commutator_le_ker_iff_commute (partialWordGermHom T hT B)).mpr
+      (FreeGroup.commutator_le_ker_iff_commute (partialWordGermHom T hT B)).mpr
       (partialWordGermHom_commute T hT B hloc))
     (by rw [MonoidHom.mem_ker, map_mul, map_inv, hw, mul_inv_cancel])
 
