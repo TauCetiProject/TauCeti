@@ -35,6 +35,9 @@ At the level of extended seminorms, `MeasureTheory.eLpNorm_count_eLpNorm_eval_pi
 the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its weighted version
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
+The counting-measure seminorm of a finite family is its `PiLp` norm
+(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and it does not increase as the exponent increases,
+including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`).
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
 rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when

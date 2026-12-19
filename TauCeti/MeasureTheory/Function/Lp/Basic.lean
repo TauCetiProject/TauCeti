@@ -56,6 +56,9 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `MeasureTheory.Lp.eNorm_sum_smul_eq_eLpNorm`, `MeasureTheory.Lp.norm_sum_smul_eq_toReal_eLpNorm`:
   the norm of `∑ i ∈ s, c i • g i` in `Lᵖ` is the `Lᵖ` seminorm of the pointwise linear
   combination.
+* `MeasureTheory.Lp.exists_sigmaFinite_restrict_sum_smul_eq`: a finite family in `Lᵖ`, for
+  `p ≠ ∞`, has one measurable carrier with σ-finite restricted measure on which every linear
+  combination keeps its full norm.
 * `MeasureTheory.Lp.aestronglyMeasurable_sqrt_sum_sq`: the square function
   `(∑ i, ‖φ i‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost everywhere strongly measurable.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
