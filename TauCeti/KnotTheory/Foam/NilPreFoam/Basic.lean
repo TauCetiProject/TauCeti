@@ -439,6 +439,9 @@ abbrev sum {D : Type u} [Finite D] (G : NilPreFoam D) : NilPreFoam (C ⊕ D) whe
     | .inr _, .inl _, _, h₁, _ => (Sum.inr_ne_inl h₁).elim
     | .inr _, .inr _, .inl _, _, h₂ => (Sum.inr_ne_inl h₂).elim
 
+@[simp] theorem component_sum {D : Type u} [Finite D] (G : NilPreFoam D) :
+    (F.sum G).component = Sum.map F.component G.component := (rfl)
+
 @[simp] theorem twist_sum {D : Type u} [Finite D] (G : NilPreFoam D) :
     (F.sum G).twist = sumTwist F.twist G.twist := (rfl)
 

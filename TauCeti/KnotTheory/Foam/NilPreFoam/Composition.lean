@@ -52,6 +52,8 @@ parities agree and a Klein bottle otherwise (`TauCeti.NilPreFoam.surface_comp_an
 * `TauCeti.NilPreFoam.glueGraph`: the gluing graph of a component of the glued surface.
 * `TauCeti.NilPreFoam.IsGluedOrientation`, `TauCeti.NilPreFoam.IsGluedOrientable`: orientations
   of a component of the glued surface, recorded by parities of the glued boundary circles.
+* `TauCeti.NilPreFoam.gluedTwist`: the relative attachment parity of two boundary circles of the
+  glued surface.
 * `TauCeti.NilPreFoam.comp`: the composite of two nilvalent prefoams.
 
 ## Main results
@@ -97,13 +99,6 @@ theorem mk_inl_eq_mk_inr (b : B) :
     Quot.mk (F.Glued G) (.inl (F.component (.inr b))) =
       Quot.mk (F.Glued G) (.inr (G.component (.inl b))) :=
   Quot.sound (.mk b)
-
-/-- The two copies of a gluing circle lie on the pieces it joins. -/
-private theorem sum_component_inl_inr (b : B) :
-    (F.sum G).component (.inl (.inr b)) = .inl (F.component (.inr b)) := (rfl)
-
-private theorem sum_component_inr_inl (b : B) :
-    (F.sum G).component (.inr (.inl b)) = .inr (G.component (.inl b)) := (rfl)
 
 variable {F G} in
 /-- Within a class of the gluing relation, any two pieces are joined by a chain of gluings. -/
@@ -176,6 +171,22 @@ def IsGluedOrientable (K : Quot (F.Glued G)) : Prop :=
   (∀ p, Quot.mk (F.Glued G) p = K → ((F.sum G).surface p).IsOrientable) ∧
     ∃ s, F.IsGluedOrientation G K s
 
+/-- Unfolding `TauCeti.NilPreFoam.IsGluedOrientation`. -/
+theorem isGluedOrientation_iff (K : Quot (F.Glued G)) (s : (A ⊕ B) ⊕ (B ⊕ C) → Bool) :
+    F.IsGluedOrientation G K s ↔
+      (∀ x y, (F.sum G).component x = (F.sum G).component y →
+        Quot.mk (F.Glued G) ((F.sum G).component x) = K → (F.sum G).twist x y = (s x ^^ s y)) ∧
+      ∀ b, Quot.mk (F.Glued G) (.inl (F.component (.inr b))) = K →
+        s (.inl (.inr b)) = !s (.inr (.inl b)) :=
+  Iff.rfl
+
+/-- Unfolding `TauCeti.NilPreFoam.IsGluedOrientable`. -/
+theorem isGluedOrientable_iff (K : Quot (F.Glued G)) :
+    F.IsGluedOrientable G K ↔
+      (∀ p, Quot.mk (F.Glued G) p = K → ((F.sum G).surface p).IsOrientable) ∧
+        ∃ s, F.IsGluedOrientation G K s :=
+  Iff.rfl
+
 variable {F G}
 
 /-- Two orientations of a component of the glued surface give the same relative parities of
@@ -200,37 +211,32 @@ theorem IsGluedOrientation.xor_eq {K : Quot (F.Glued G)} {s s' : (A ⊕ B) ⊕ (
       δ (.inl (.inr b)) = δ (.inr (.inl b)) := by
     simp only [hδ, hs.2 b hb, hs'.2 b hb]
     cases s (.inr (.inl b)) <;> cases s' (.inr (.inl b)) <;> decide
-  -- The value of `δ` on a piece in `K` that carries a boundary circle respects gluing.
-  let f (p : F.Component ⊕ G.Component) : Bool :=
-    if h : Quot.mk (F.Glued G) p = K ∧ ∃ x, (F.sum G).component x = p then δ h.2.choose else false
-  have hf {x} (hx : Quot.mk (F.Glued G) ((F.sum G).component x) = K) :
-      f ((F.sum G).component x) = δ x := by
-    have h : Quot.mk (F.Glued G) ((F.sum G).component x) = K ∧
-        ∃ x', (F.sum G).component x' = (F.sum G).component x := ⟨hx, x, rfl⟩
-    simp only [f, h, and_self, dite_true]
-    exact hpiece h.2.choose_spec (by rw [h.2.choose_spec]; exact hx)
-  have hresp : ∀ p q, F.Glued G p q → f p = f q := by
-    rintro _ _ ⟨b⟩
-    by_cases hb : Quot.mk (F.Glued G) (.inl (F.component (.inr b))) = K
-    · rw [← sum_component_inl_inr, hf (x := .inl (.inr b)) hb, ← sum_component_inr_inl,
-        hf (x := .inr (.inl b)) ((F.mk_inl_eq_mk_inr G b).symm.trans hb), hglue b hb]
-    · have hb' : Quot.mk (F.Glued G) (.inr (G.component (.inl b))) ≠ K :=
-        fun h ↦ hb ((F.mk_inl_eq_mk_inr G b).trans h)
-      simp [f, hb, hb']
-  have hδxy : δ x = δ y := by
-    rw [← hf hx, ← hf hy]
-    change Quot.lift f hresp (Quot.mk _ _) = Quot.lift f hresp (Quot.mk _ _)
-    rw [hx, hy]
+  -- Reading `δ` off each piece in `K` at one of its boundary circles (or `0` on a piece without
+  -- boundary circles) gives a function on the gluing graph with zero coboundary ...
+  let c (p : (F.glueGraph G K).Vertex) : ZMod 2 :=
+    if h : ∃ x, (F.sum G).component x = p.val then (if δ h.choose then 1 else 0) else 0
+  have hc {x} (hx : Quot.mk (F.Glued G) ((F.sum G).component x) = K) :
+      c ⟨_, hx⟩ = if δ x then 1 else 0 := by
+    have h : ∃ x', (F.sum G).component x' = (F.sum G).component x := ⟨x, rfl⟩
+    simp only [c, h, dite_true]
+    rw [hpiece h.choose_spec (by rw [h.choose_spec]; exact hx)]
+  have h0 : (F.glueGraph G K).coboundary (ZMod 2) (ZMod 2) c = 0 := by
+    funext b
+    have e₀ : (F.glueGraph G K).endpoint b 0 =
+        ⟨(F.sum G).component (.inl (.inr b.val)), b.property⟩ := (rfl)
+    have e₁ : (F.glueGraph G K).endpoint b 1 = ⟨(F.sum G).component (.inr (.inl b.val)),
+        (F.mk_inl_eq_mk_inr G b.val).symm.trans b.property⟩ := (rfl)
+    rw [DualGraph.coboundary_apply, e₀, e₁, hc (x := .inl (.inr b.val)) b.property,
+      hc (x := .inr (.inl b.val)) ((F.mk_inl_eq_mk_inr G b.val).symm.trans b.property),
+      hglue b.val b.property, sub_self, Pi.zero_apply]
+  -- ... so it is constant, since the gluing graph is connected.
+  obtain ⟨w, hw⟩ := (F.glueGraph G K).coboundary_eq_zero_iff.mp h0
+  have hδxy : (if δ x then (1 : ZMod 2) else 0) = if δ y then 1 else 0 := by
+    rw [← hc hx, ← hc hy]
+    exact (congrFun hw ⟨_, hx⟩).trans (congrFun hw ⟨_, hy⟩).symm
   simp only [hδ] at hδxy
   revert hδxy
   cases s x <;> cases s y <;> cases s' x <;> cases s' y <;> decide
-
-/-- A parity `t` with `t (endpoint e 0) - t (endpoint e 1) = c e` in `ZMod 2` gives parities in
-`Bool` whose exclusive or at the two ends of `e` is `c e`. -/
-private theorem xor_decide_eq_of_sub_eq (a b : ZMod 2) (c : Bool)
-    (h : a - b = if c then 1 else 0) : (decide (a = 1) ^^ decide (b = 1)) = c := by
-  revert a b c
-  decide
 
 variable (F G) in
 /-- **A component with no handles is orientable.** If every piece in `K` is a sphere with holes
@@ -257,7 +263,11 @@ theorem isGluedOrientable_of_arithmeticGenus_eq_zero {K : Quot (F.Glued G)}
     · beta_reduce
       rw [hσ x x' hxx', hxx']
       cases σ x <;> cases σ x' <;> cases t ((F.sum G).component x') <;> decide
-    · have hyb := xor_decide_eq_of_sub_eq _ _ _
+    · -- A difference in `ZMod 2` read as an exclusive or of parities in `Bool`.
+      have hxor : ∀ (a b : ZMod 2) (c : Bool), a - b = (if c then 1 else 0) →
+          (decide (a = 1) ^^ decide (b = 1)) = c := by
+        decide
+      have hyb := hxor _ _ _
         (((F.glueGraph G K).coboundary_apply (R := ZMod 2) y ⟨b, hb⟩).symm.trans
           (congrFun hy ⟨b, hb⟩))
       have ht₀ : t (.inl (F.component (.inr b))) = decide (y ⟨_, hb⟩ = 1) := by simp [t, hb]
@@ -268,7 +278,7 @@ theorem isGluedOrientable_of_arithmeticGenus_eq_zero {K : Quot (F.Glued G)}
       have e₁ : (F.glueGraph G K).endpoint ⟨b, hb⟩ 1 =
           ⟨_, (F.mk_inl_eq_mk_inr G b).symm.trans hb⟩ := (rfl)
       beta_reduce
-      rw [sum_component_inl_inr, sum_component_inr_inl, ht₀, ht₁]
+      rw [component_sum, Sum.map_inl, Sum.map_inr, ht₀, ht₁]
       rw [e₀, e₁] at hyb
       revert hyb
       cases σ (.inl (.inr b)) <;> cases σ (.inr (.inl b)) <;>
@@ -277,34 +287,38 @@ theorem isGluedOrientable_of_arithmeticGenus_eq_zero {K : Quot (F.Glued G)}
 
 /-! ### The composite -/
 
+variable (F G) in
 open Classical in
-/-- The relative attachment parity of two boundary circles `x` and `y` of `F` and `G`, defined as
-`true` when both lie on an orientable component of the glued surface and every orientation of it
-gives them different parities, is the exclusive or of their parities in any one orientation. -/
-private theorem decide_gluedTwist_eq {K : Quot (F.Glued G)} (hK : F.IsGluedOrientable G K)
+/-- The **glued attachment parity** of two boundary circles `x` and `y` of `F` and `G`: it is
+`true` when both lie on an orientable component of the glued surface and every orientation of
+that component gives them different parities. -/
+def gluedTwist (x y : (A ⊕ B) ⊕ (B ⊕ C)) : Bool :=
+  decide (Quot.mk (F.Glued G) ((F.sum G).component x) =
+      Quot.mk (F.Glued G) ((F.sum G).component y) ∧
+    F.IsGluedOrientable G (Quot.mk (F.Glued G) ((F.sum G).component x)) ∧
+    ∀ s, F.IsGluedOrientation G (Quot.mk (F.Glued G) ((F.sum G).component x)) s →
+      (s x ^^ s y) = true)
+
+open Classical in
+/-- On an orientable component of the glued surface, the glued attachment parity of two boundary
+circles is the exclusive or of their parities in any one orientation. -/
+theorem gluedTwist_eq_xor {K : Quot (F.Glued G)} (hK : F.IsGluedOrientable G K)
     {s : (A ⊕ B) ⊕ (B ⊕ C) → Bool} (hs : F.IsGluedOrientation G K s)
     {x y : (A ⊕ B) ⊕ (B ⊕ C)} (hx : Quot.mk (F.Glued G) ((F.sum G).component x) = K)
     (hy : Quot.mk (F.Glued G) ((F.sum G).component y) = K) :
-    decide (Quot.mk (F.Glued G) ((F.sum G).component x) =
-        Quot.mk (F.Glued G) ((F.sum G).component y) ∧
-      F.IsGluedOrientable G (Quot.mk (F.Glued G) ((F.sum G).component x)) ∧
-      ∀ s', F.IsGluedOrientation G (Quot.mk (F.Glued G) ((F.sum G).component x)) s' →
-        (s' x ^^ s' y) = true) = (s x ^^ s y) := by
+    F.gluedTwist G x y = (s x ^^ s y) := by
   subst hx
+  unfold gluedTwist
   cases hxy : s x ^^ s y
   · exact decide_eq_false fun h ↦ by simpa [hxy] using h.2.2 s hs
   · exact decide_eq_true ⟨hy.symm, hK, fun s' hs' ↦ (hs'.xor_eq hs rfl hy).trans hxy⟩
 
 open Classical in
-/-- Boundary circles of `F` and `G` on a nonorientable component of the glued surface have
-relative attachment parity `false`. -/
-private theorem decide_gluedTwist_eq_false {x y : (A ⊕ B) ⊕ (B ⊕ C)}
+/-- Boundary circles of `F` and `G` on a nonorientable component of the glued surface have glued
+attachment parity `false`. -/
+theorem gluedTwist_eq_false_of_not_isGluedOrientable {x y : (A ⊕ B) ⊕ (B ⊕ C)}
     (hK : ¬F.IsGluedOrientable G (Quot.mk (F.Glued G) ((F.sum G).component x))) :
-    decide (Quot.mk (F.Glued G) ((F.sum G).component x) =
-        Quot.mk (F.Glued G) ((F.sum G).component y) ∧
-      F.IsGluedOrientable G (Quot.mk (F.Glued G) ((F.sum G).component x)) ∧
-      ∀ s', F.IsGluedOrientation G (Quot.mk (F.Glued G) ((F.sum G).component x)) s' →
-        (s' x ^^ s' y) = true) = false :=
+    F.gluedTwist G x y = false :=
   decide_eq_false fun h ↦ hK h.2.1
 
 variable (F G)
@@ -329,27 +343,24 @@ on one orientable component and every orientation of it gives them different par
     · exact (SurfaceType.isAdmissible_nonorientable_iff _).mpr ⟨even_two_mul _, Nat.mul_pos two_pos
         (Nat.pos_of_ne_zero fun h0 ↦ h (F.isGluedOrientable_of_arithmeticGenus_eq_zero G h0))⟩
   component c := Quot.mk _ ((F.sum G).component (Sum.map .inl .inr c))
-  twist c d := decide
-    (Quot.mk (F.Glued G) ((F.sum G).component (Sum.map .inl .inr c)) =
-        Quot.mk (F.Glued G) ((F.sum G).component (Sum.map .inl .inr d)) ∧
-      F.IsGluedOrientable G (Quot.mk _ ((F.sum G).component (Sum.map .inl .inr c))) ∧
-      ∀ s, F.IsGluedOrientation G (Quot.mk _ ((F.sum G).component (Sum.map .inl .inr c))) s →
-        (s (Sum.map .inl .inr c) ^^ s (Sum.map .inl .inr d)) = true)
-  twist_eq_false_of_component_ne _ _ h := decide_eq_false fun h' ↦ h h'.1
-  twist_eq_false_of_not_isOrientable _ _ h := decide_eq_false fun h' ↦ h (by
-    simp only [h'.2.1, ↓reduceIte, SurfaceType.isOrientable_orientable])
+  twist c d := F.gluedTwist G (Sum.map .inl .inr c) (Sum.map .inl .inr d)
+  twist_eq_false_of_component_ne _ _ h := by
+    unfold gluedTwist
+    exact decide_eq_false fun h' ↦ h h'.1
+  twist_eq_false_of_not_isOrientable _ _ h := gluedTwist_eq_false_of_not_isGluedOrientable
+    fun hK ↦ h (by simp only [hK, ↓reduceIte, SurfaceType.isOrientable_orientable])
   twist_trans a b c hab hbc := by
     by_cases hK : F.IsGluedOrientable G (Quot.mk _ ((F.sum G).component (Sum.map .inl .inr a)))
     · obtain ⟨s, hs⟩ := hK.2
-      rw [decide_gluedTwist_eq hK hs rfl (hab.trans hbc).symm,
-        decide_gluedTwist_eq hK hs rfl hab.symm,
-        decide_gluedTwist_eq (hab ▸ hK) (hab ▸ hs) rfl hbc.symm]
+      rw [gluedTwist_eq_xor hK hs rfl (hab.trans hbc).symm, gluedTwist_eq_xor hK hs rfl hab.symm,
+        gluedTwist_eq_xor (hab ▸ hK) (hab ▸ hs) rfl hbc.symm]
       cases s (Sum.map .inl .inr a) <;> cases s (Sum.map .inl .inr b) <;>
         cases s (Sum.map .inl .inr c) <;> decide
     · have hK' : ¬F.IsGluedOrientable G (Quot.mk _ ((F.sum G).component (Sum.map .inl .inr b))) :=
         hab ▸ hK
-      rw [decide_gluedTwist_eq_false hK, decide_gluedTwist_eq_false hK,
-        decide_gluedTwist_eq_false hK', Bool.xor_false]
+      rw [gluedTwist_eq_false_of_not_isGluedOrientable hK,
+        gluedTwist_eq_false_of_not_isGluedOrientable hK,
+        gluedTwist_eq_false_of_not_isGluedOrientable hK', Bool.xor_false]
 
 variable {F G}
 
@@ -396,7 +407,7 @@ theorem twist_comp_of_isGluedOrientation {K : (F.comp G).Component}
     (hs : F.IsGluedOrientation G K s) {c d : A ⊕ C} (hc : (F.comp G).component c = K)
     (hd : (F.comp G).component d = K) :
     (F.comp G).twist c d = (s (Sum.map .inl .inr c) ^^ s (Sum.map .inl .inr d)) := by
-  exact decide_gluedTwist_eq hK hs hc hd
+  exact gluedTwist_eq_xor hK hs hc hd
 
 /-! ### Euler characteristic -/
 
@@ -433,23 +444,26 @@ theorem eulerChar_comp (K : (F.comp G).Component) :
   -- Each piece contributes `2 - 2 * handles` minus its number of boundary circles.
   have hpiece (p : (F.glueGraph G K).Vertex) : (F.sum G).eulerChar p.val =
       2 - 2 * ((F.glueGraph G K).genus p : ℤ) - Nat.card {x // (F.sum G).component x = p.val} := by
-    rw [eulerChar_def, ((F.sum G).isAdmissible_surface p.val).eulerChar_eq]
-    rfl
+    rw [eulerChar_def, ((F.sum G).isAdmissible_surface p.val).eulerChar_eq,
+      glueGraph_genus F G K p]
   -- The boundary circles of the pieces of `K` are the boundary circles of `F` and `G` on `K`.
   have hfiber : ∑ p : (F.glueGraph G K).Vertex, Nat.card {x // (F.sum G).component x = p.val} =
       Nat.card {x // Quot.mk (F.Glued G) ((F.sum G).component x) = K} := by
     rw [← Nat.card_sigma]
     exact Nat.card_congr (Equiv.sigmaSubtypeFiberEquivSubtype (F.sum G).component fun _ ↦ Iff.rfl)
-  have hbetti := (F.glueGraph G K).firstBetti_add_card_vertex
-  rw [Finset.sum_congr rfl fun p _ ↦ hpiece p, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
-    ← Nat.cast_sum, hfiber, card_boundary_sum_eq, eulerChar_def,
+  have hcard : ∑ p : (F.glueGraph G K).Vertex, (Nat.card {x // (F.sum G).component x = p.val} : ℤ)
+      = Nat.card {c // (F.comp G).component c = K} + 2 * Fintype.card (F.glueGraph G K).Edge := by
+    exact_mod_cast hfiber.trans (card_boundary_sum_eq K)
+  have hbetti : ((F.glueGraph G K).firstBetti : ℤ) + Fintype.card (F.glueGraph G K).Vertex =
+      Fintype.card (F.glueGraph G K).Edge + 1 := by
+    exact_mod_cast (F.glueGraph G K).firstBetti_add_card_vertex
+  rw [Finset.sum_congr rfl fun p _ ↦ hpiece p, eulerChar_def,
     ((F.comp G).isAdmissible_surface K).eulerChar_eq, handles_surface_comp,
-    DualGraph.arithmeticGenus_def, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ]
+    DualGraph.arithmeticGenus_def]
+  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, hcard]
   push_cast
-  simp only [nsmul_eq_mul]
-  have hbetti' : ((F.glueGraph G K).firstBetti : ℤ) + Fintype.card (F.glueGraph G K).Vertex =
-      Fintype.card (F.glueGraph G K).Edge + 1 := by exact_mod_cast hbetti
-  linear_combination (-2) * hbetti'
+  linear_combination (-2) * hbetti
 
 /-! ### Closing an annulus -/
 
