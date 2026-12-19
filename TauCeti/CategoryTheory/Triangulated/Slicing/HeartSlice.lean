@@ -12,15 +12,16 @@ public import Mathlib.Tactic.Linarith
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
-# The phase slices of a property of objects
+# The phase slices of a heart
 
-Let `A` be a property of objects of a category `C` with a shift by `ℤ` (`[HasShift C ℤ]`). Its
-*slices* are the properties of objects `A.slice φ` indexed by real phases `φ`: for an integer `n`
-the slice `A.slice n` is made of the objects `X` with `X⟦1 - n⟧ ∈ A` together with the zero
-objects, and the slices of non-integer phases consist of the zero objects. For `A` closed under
-isomorphisms and containing the zero objects (`[A.IsClosedUnderIsomorphisms] [A.ContainsZero]`),
-the slice `A.slice n` is `A` shifted by `n - 1` and `A` is the slice of phase `1`, matching the
-convention that the objects of the heart of a stability condition have phases in `(0, 1]`.
+Let `A` be a property of objects of a category `C` with a shift by `ℤ` (`[HasShift C ℤ]`), the
+candidate heart of a slicing in Bridgeland's Lemma 3.2. Its *slices* are the properties of
+objects `A.slice φ` indexed by real phases `φ`: for an integer `n` the slice `A.slice n` is made of
+the objects `X` with `X⟦1 - n⟧ ∈ A` together with the zero objects, and the slices of non-integer
+phases consist of the zero objects. For `A` closed under isomorphisms and containing the zero
+objects (`[A.IsClosedUnderIsomorphisms] [A.ContainsZero]`), the slice `A.slice n` is `A` shifted by
+`n - 1` and `A` is the slice of phase `1`, matching the convention that the objects of the heart of
+a stability condition have phases in `(0, 1]`.
 
 The slices of an isomorphism-closed `A` satisfy the shift axiom of a slicing, and under
 Bridgeland's condition (a) of Lemma 3.2, that `Hom(X⟦k₁⟧, Y⟦k₂⟧) = 0` for `X, Y ∈ A` and integers
@@ -125,17 +126,14 @@ lemma slice_one [A.IsClosedUnderIsomorphisms] [A.ContainsZero] : A.slice 1 = A :
 `X⟦1⟧ ∈ A.slice (φ + 1) ↔ X ∈ A.slice φ`. -/
 lemma slice_shift_one_iff [A.IsClosedUnderIsomorphisms] (φ : ℝ) (X : C) :
     A.slice (φ + 1) (X⟦(1 : ℤ)⟧) ↔ A.slice φ X := by
+  have hA (m k : ℤ) (h : 1 + m = k) : A (X⟦k⟧) ↔ A (X⟦(1 : ℤ)⟧⟦m⟧) :=
+    A.prop_iff_of_iso ((shiftFunctorAdd' C 1 m k h).app X)
   rw [slice_def, slice_def]
   refine or_congr ((shiftFunctor C (1 : ℤ)).isZero_obj_iff_of_isEquivalence X) ⟨?_, ?_⟩
   · rintro ⟨n, hn, h⟩
-    refine ⟨n - 1, by push_cast; linarith, ?_⟩
-    rwa [← prop_shift_iff A (1 - (n - 1)) X, ← A.shift_shift 1 (1 - n) _ (by lia), prop_shift_iff,
-      prop_shift_iff]
+    exact ⟨n - 1, by push_cast; linarith, (hA _ _ (by lia)).2 h⟩
   · rintro ⟨n, hn, h⟩
-    refine ⟨n + 1, by push_cast; linarith, ?_⟩
-    rwa [← prop_shift_iff A (1 - (n + 1)) (X⟦(1 : ℤ)⟧),
-      ← prop_shift_iff (A.shift (1 - (n + 1))) 1 X, A.shift_shift 1 (1 - (n + 1)) (1 - n) (by lia),
-      prop_shift_iff]
+    exact ⟨n + 1, by push_cast; linarith, (hA _ _ (by lia)).1 h⟩
 
 variable [HasZeroMorphisms C]
 
