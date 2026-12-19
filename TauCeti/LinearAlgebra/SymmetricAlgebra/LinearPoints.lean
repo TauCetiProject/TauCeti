@@ -20,10 +20,10 @@ assumption on the modules.
 
 It suffices to check one equality. Extend the universal point `ι : M → Sym_R M` to the
 point `p = C ∘ ι` with values in `(Sym_R M)[X]`. The condition `PreservesUniversalSMul` asks
-that the transformation send `X • p` to `X` times the image of `p`. By naturality this puts
-its value at `ι` in degree one. The criterion `SymmetricAlgebra.existsUnique_map_eq_iff`
-then recovers the unique linear map. Thus this single identity characterizes full scalar
-equivariance (`preservesUniversalSMul_iff_linearPoints_smul`).
+that the transformation send `X • p` to `X` times the image of `p` (`preservesUniversalSMul_iff`).
+By naturality this puts its value at `ι` in degree one. The criterion
+`SymmetricAlgebra.existsUnique_map_eq_iff` then recovers the unique linear map. Thus this single
+identity characterizes full scalar equivariance (`preservesUniversalSMul_iff_linearPoints_smul`).
 
 Testing only scalars in `R` can fail. For example, over `𝔽_p` the Frobenius `x ↦ x^p` on points
 of the affine line commutes with all base scalars but fails to commute with multiplication
@@ -156,16 +156,23 @@ section ScalarEquivariance
 
 open Polynomial
 
--- Expose the equality so callers can supply a proof at the single point directly.
 /-- The transformation `τ` commutes with multiplication by `X` at the constant extension
 of the universal point to `(Sym_R M)[X]`. -/
-@[expose]
 def PreservesUniversalSMul : Prop :=
   let A := SymmetricAlgebra R M
   let S := CommAlgCat.of R A[X]
   let i : A →ₐ[R] A[X] := CAlgHom
   let p := i.toLinearMap.comp (ι R M)
   τ.app S ((X : A[X]) • p) = (X : A[X]) • (τ.app S p : N →ₗ[R] A[X])
+
+/-- The universal scalar test is the equality at the point `C ∘ ι` over `(Sym_R M)[X]`. -/
+theorem preservesUniversalSMul_iff :
+    PreservesUniversalSMul R τ ↔
+      τ.app (.of R (SymmetricAlgebra R M)[X])
+          ((X : (SymmetricAlgebra R M)[X]) • CAlgHom.toLinearMap.comp (ι R M)) =
+        (X : (SymmetricAlgebra R M)[X]) •
+          τ.app (.of R (SymmetricAlgebra R M)[X]) (CAlgHom.toLinearMap.comp (ι R M)) :=
+  Iff.rfl
 
 variable (hτ : PreservesUniversalSMul R τ)
 
@@ -183,7 +190,7 @@ private theorem linearPointsUniversalValue_mem_homogeneousSubmodule (n : N) :
       LinearMap.smul_apply, CAlgHom_apply, smul_eq_mul]
     rw [mul_comm, C_mul_X_eq_monomial]
   have hs := linearPoints_app_comp_ι R τ (.of R A[X]) (scalarCoaction R M)
-  rw [hi, hτ, linearPoints_app_comp_ι] at hs
+  rw [hi, (preservesUniversalSMul_iff R τ).mp hτ, linearPoints_app_comp_ι] at hs
   apply GradedAlgebra.toPolynomial_eq_monomial_iff.mp
   rw [← scalarCoaction_apply, ← C_mul_X_eq_monomial, mul_comm]
   simpa only [i, LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.smul_apply,
@@ -213,18 +220,6 @@ theorem linearPoints_add_of_preservesUniversalSMul
 
 end ScalarEquivariance
 
-/-- A transformation of linear point functors commutes with every test-algebra scalar exactly
-when it is induced by a linear map. -/
-theorem linearPoints_smul_iff_exists_linearMap :
-    (∀ (S : CommAlgCat.{max u v} R) (c : S) (g : M →ₗ[R] S),
-      τ.app S (c • g) = c • (τ.app S g : N →ₗ[R] S)) ↔
-      ∃ f : N →ₗ[R] M, τ = linearPointsMap R f := by
-  constructor
-  · intro hτ
-    exact (existsUnique_linearMap_of_preservesUniversalSMul R τ (hτ _ _ _)).exists
-  · rintro ⟨f, rfl⟩ S c g
-    exact linearPointsMap_app_smul R f S c g
-
 /-- Commuting with `X` at the constant extension of the universal point is equivalent to
 commuting with every scalar at every point over every test algebra. -/
 theorem preservesUniversalSMul_iff_linearPoints_smul :
@@ -233,8 +228,22 @@ theorem preservesUniversalSMul_iff_linearPoints_smul :
         τ.app S (c • g) = c • (τ.app S g : N →ₗ[R] S) := by
   constructor
   · intro h
-    exact (linearPoints_smul_iff_exists_linearMap R τ).mpr
-      (existsUnique_linearMap_of_preservesUniversalSMul R τ h).exists
-  · exact fun h ↦ h _ _ _
+    obtain ⟨f, rfl⟩ := (existsUnique_linearMap_of_preservesUniversalSMul R τ h).exists
+    exact linearPointsMap_app_smul R f
+  · intro h
+    exact (preservesUniversalSMul_iff R τ).mpr (h _ _ _)
+
+/-- A transformation of linear point functors commutes with every test-algebra scalar exactly
+when it is induced by a linear map. -/
+theorem linearPoints_smul_iff_exists_linearMap :
+    (∀ (S : CommAlgCat.{max u v} R) (c : S) (g : M →ₗ[R] S),
+      τ.app S (c • g) = c • (τ.app S g : N →ₗ[R] S)) ↔
+      ∃ f : N →ₗ[R] M, τ = linearPointsMap R f := by
+  constructor
+  · intro hτ
+    exact (existsUnique_linearMap_of_preservesUniversalSMul R τ
+      ((preservesUniversalSMul_iff_linearPoints_smul R τ).mpr hτ)).exists
+  · rintro ⟨f, rfl⟩ S c g
+    exact linearPointsMap_app_smul R f S c g
 
 end TauCeti.SymmetricAlgebra
