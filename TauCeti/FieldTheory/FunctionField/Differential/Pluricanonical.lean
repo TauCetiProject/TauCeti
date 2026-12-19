@@ -182,6 +182,18 @@ theorem weilDifferentialMultiplier_repartitionDualMul (a : Fˣ) (σ : F ≃ₐ[k
   congr 1
   field_simp
 
+/-- Rescaling a rational differential translates its pluricanonical divisor by a principal
+divisor. -/
+theorem nsmul_weilDifferentialDivisor_repartitionDualMul (n : ℕ) (a : Fˣ) :
+    n • weilDifferentialDivisor hF hex
+        (repartitionDualMul_mem_weilDifferentialSpace hF (a : F) hmem)
+        (repartitionDualMul_ne_zero hF a.ne_zero hω) =
+      n • weilDifferentialDivisor hF hex hmem hω -
+        Divisor.principal hF (a ^ (-(n : ℤ))) := by
+  rw [Divisor.principal_zpow, neg_smul, sub_neg_eq_add,
+    weilDifferentialDivisor_repartitionDualMul, smul_add, natCast_zsmul]
+  exact add_comm _ _
+
 /-- Changing the rational frame from `ω^n` to `(aω)^n` divides the coefficient by `a^n`.
 This identifies their automorphism representations on regular pluricanonical sections. -/
 def pluricanonicalChangeFrame (n : ℕ) (a : Fˣ) :
@@ -191,10 +203,8 @@ def pluricanonicalChangeFrame (n : ℕ) (a : Fˣ) :
         (repartitionDualMul_ne_zero hF a.ne_zero hω) n) :=
   Representation.Equiv.mk
     ((riemannRochSpaceEquivSubPrincipal hF (a ^ (-(n : ℤ))) _).trans
-      (LinearEquiv.ofEq _ _ (congrArg riemannRochSpace (by
-        rw [Divisor.principal_zpow, neg_smul, sub_neg_eq_add,
-          weilDifferentialDivisor_repartitionDualMul, smul_add, natCast_zsmul]
-        exact add_comm _ _)))) (by
+      (LinearEquiv.ofEq _ _ (congrArg riemannRochSpace
+        (nsmul_weilDifferentialDivisor_repartitionDualMul hF hex hmem hω n a).symm))) (by
       intro σ
       apply LinearMap.ext
       intro f
@@ -203,7 +213,8 @@ def pluricanonicalChangeFrame (n : ℕ) (a : Fˣ) :
         LinearEquiv.coe_ofEq_apply, riemannRochSpaceEquivSubPrincipal_apply,
         coe_pluricanonicalRepresentation_apply]
       rw [weilDifferentialMultiplier_repartitionDualMul hF hex hmem hω a σ]
-      simp [mul_pow, div_pow]
+      simp only [zpow_neg, zpow_natCast, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val,
+        mul_pow, div_pow, map_mul, map_inv₀, map_pow]
       field_simp)
 
 /-- Changing the rational frame divides each coefficient by the corresponding power. -/
