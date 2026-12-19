@@ -12,6 +12,8 @@ public import Mathlib.GroupTheory.Torsion
 import Mathlib.Algebra.Order.Group.DenselyOrdered
 import Mathlib.Data.Set.Card
 import TauCeti.Algebra.Order.Group.Cyclic
+import TauCeti.Algebra.Order.Group.Torsion
+import TauCeti.GroupTheory.QuotientGroup.Torsion
 
 /-!
 # The initial index of a subgroup of a linearly ordered group
@@ -24,8 +26,8 @@ We write groups multiplicatively, as Mathlib does for value groups, so these are
 
 Each class of `G / H` contains at most one such element, and it is then the largest element `≤ 1`
 of its class (`Subgroup.le_of_mem_initialValues`). So `1 ≤ ε ≤ [G : H]` when the index is finite,
-and `ε = [G : H]` exactly when every class has such a representative. The two indices differ in
-general: for `H = ℤ ×ₗ ℤ` and `G = ½ℤ ×ₗ ℤ`, `[G : H] = 2` and `ε = 1`. For value groups of an
+and then `ε = [G : H]` exactly when every class has such a representative. The two indices differ
+in general: for `H = ℤ ×ₗ ℤ` and `G = ½ℤ ×ₗ ℤ`, `[G : H] = 2` and `ε = 1`. For value groups of an
 extension of valued fields this is the initial index of the extension
 (`Valuation.initialIndex`).
 
@@ -39,10 +41,13 @@ extension of valued fields this is the initial index of the extension
 * `Subgroup.injOn_mk_initialValues`: distinct initial values lie in distinct classes of `G / H`.
 * `Subgroup.initialIndex_pos` and `Subgroup.initialIndex_le_index`: `1 ≤ ε ≤ [G : H]` when the
   index is finite.
-* `Subgroup.initialIndex_eq_index_of_forall_exists` and `Subgroup.initialIndex_eq_index_iff`:
-  `ε = [G : H]` exactly when every class of `G / H` contains an initial value.
-* `Subgroup.initialIndex_eq_index_iff_exists_finset`: `ε = [G : H]` exactly when the elements
-  `≤ 1` of `G` are covered by finitely many translates `γᵢ · H_{≤ 1}` with `γᵢ ≤ 1`.
+* `Subgroup.initialIndex_eq_index_of_forall_exists`: if every class of `G / H` contains an
+  initial value, then `ε = [G : H]`.
+* `Subgroup.initialIndex_eq_index_iff`: when the index is finite, `ε = [G : H]` exactly when every
+  class of `G / H` contains an initial value.
+* `Subgroup.initialIndex_eq_index_iff_exists_finset`: when the index is finite, `ε = [G : H]`
+  exactly when the elements `≤ 1` of `G` are covered by finitely many translates `γᵢ · H_{≤ 1}`
+  with `γᵢ ≤ 1`.
 * `Subgroup.initialIndex_eq_one_of_denselyOrdered`: if `H` is densely ordered (it has no largest
   element below `1`) and `G / H` is torsion, then `ε = 1`.
 * `Subgroup.initialIndex_eq_index_of_isCyclic`: if `H` is cyclic and `G / H` is torsion, then
@@ -107,13 +112,6 @@ theorem injOn_mk_initialValues :
   fun _ hγ _ hδ h ↦ le_antisymm (le_of_mem_initialValues hδ hγ.1 h.symm)
     (le_of_mem_initialValues hγ hδ.1 h)
 
-omit [LinearOrder G] [IsOrderedMonoid G] in
-/-- If `γ = g * α` with `α ∈ H`, then `γ` and `g` have the same class in `G / H`. -/
-private theorem mk_eq_mk_of_eq_mul {γ g α : G} (hα : α ∈ H) (h : γ = g * α) :
-    (g : G ⧸ H) = γ := by
-  rw [QuotientGroup.eq]
-  simpa [h] using hα
-
 /-- The initial index is the number of classes of `G / H` containing an initial value. -/
 private theorem initialIndex_eq_ncard_image :
     H.initialIndex = (QuotientGroup.mk '' H.initialValues : Set (G ⧸ H)).ncard :=
@@ -129,14 +127,6 @@ theorem initialIndex_eq_index_of_forall_exists
   refine Set.eq_univ_of_forall fun q ↦ ?_
   induction q using QuotientGroup.induction_on with
   | H g => exact (Set.mem_image ..).2 (h g)
-
-omit [LinearOrder G] [IsOrderedMonoid G] in
-/-- If `G / H` is torsion, then some positive power of each element of `G` lies in `H`. -/
-private theorem exists_pow_mem_of_isMulTorsion (ht : IsMulTorsion (G ⧸ H)) (g : G) :
-    ∃ n : ℕ, 0 < n ∧ g ^ n ∈ H := by
-  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 (ht (g : G ⧸ H))
-  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at h
-  exact ⟨n, hn, h⟩
 
 section FiniteIndex
 
@@ -169,16 +159,6 @@ theorem initialIndex_eq_index_iff :
   have huniv := not_ne_iff.1 fun hne ↦ (Set.ncard_lt_card hne).ne h
   exact (Set.mem_image ..).1 (Set.eq_univ_iff_forall.1 huniv _)
 
-/-- Every class of `G / H` contains an element `≤ 1`, when `[G : H]` is finite. -/
-private theorem exists_le_one_mk_eq (g : G) : ∃ δ : G, δ ≤ 1 ∧ (δ : G ⧸ H) = g := by
-  rcases le_total g 1 with hg | hg
-  · exact ⟨g, hg, rfl⟩
-  -- Otherwise `g ^ n` lies in `H` for some `n ≥ 1`, and `g / g ^ n ≤ 1`.
-  obtain ⟨n, hn, hgn⟩ :=
-    exists_pow_mem_of_isMulTorsion (H := H) (fun x ↦ isOfFinOrder_of_finite x) g
-  refine ⟨g * (g ^ n)⁻¹, ?_, (mk_eq_mk_of_eq_mul (inv_mem hgn) rfl).symm⟩
-  simpa using le_self_pow hg hn.ne'
-
 /-- **When the initial index is the index, by covering** (Cutkosky–Novacoski,
 Proposition 3.3(ii)). If `[G : H]` is finite, then `ε(G | H) = [G : H]` exactly when there are
 finitely many elements `γᵢ ≤ 1` of `G` such that every element `γ ≤ 1` of `G` is `γᵢ * α` for
@@ -198,11 +178,11 @@ theorem initialIndex_eq_index_iff_exists_finset :
   · -- In the class of `g`, the largest member of `s` is an initial value.
     classical
     rintro ⟨s, hs1, hs⟩ g
-    obtain ⟨δ, hδ1, hδg⟩ := exists_le_one_mk_eq (H := H) g
-    obtain ⟨t₀, ht₀s, α₀, hα₀, -, ht₀δ⟩ := hs δ hδ1
+    obtain ⟨δ, hδ1, hδg⟩ := exists_le_one_mk_eq_of_isMulTorsion (H := H) isMulTorsion_of_finite g
+    obtain ⟨t₀, ht₀s, α₀, hα₀, -, rfl⟩ := hs δ hδ1
     obtain ⟨t, ht, htmax⟩ := Finset.exists_max_image
       (s.filter fun t : G ↦ (t : G ⧸ H) = g) id
-      ⟨t₀, Finset.mem_filter.2 ⟨ht₀s, (mk_eq_mk_of_eq_mul hα₀ ht₀δ).trans hδg⟩⟩
+      ⟨t₀, Finset.mem_filter.2 ⟨ht₀s, (QuotientGroup.mk_mul_of_mem t₀ hα₀).symm.trans hδg⟩⟩
     rw [Finset.mem_filter] at ht
     refine ⟨t, ⟨hs1 t ht.1, fun α hα hα1 ↦ ?_⟩, ht.2⟩
     by_contra! htα
@@ -210,8 +190,10 @@ theorem initialIndex_eq_index_iff_exists_finset :
     -- `t < t / α ≤ t'` contradicts the maximality of `t`.
     obtain ⟨t', ht's, β, hβ, hβ1, hγ⟩ :=
       hs (t * α⁻¹) (by simpa [mul_inv_le_one_iff_le] using htα)
-    have ht't := htmax t' (Finset.mem_filter.2 ⟨ht's,
-      ((mk_eq_mk_of_eq_mul hβ hγ).trans (mk_eq_mk_of_eq_mul (inv_mem hα) rfl).symm).trans ht.2⟩)
+    have hmk : (t' : G ⧸ H) = g := by
+      rw [← QuotientGroup.mk_mul_of_mem t' hβ, ← hγ, QuotientGroup.mk_mul_of_mem t (inv_mem hα),
+        ht.2]
+    have ht't := htmax t' (Finset.mem_filter.2 ⟨ht's, hmk⟩)
     have hlt : t < t * α⁻¹ := by simpa using one_lt_inv.2 hα1
     have hle : t * α⁻¹ ≤ t' := by rw [hγ]; exact mul_le_of_le_one_right' hβ1
     exact (hlt.trans_le hle).not_ge ht't
@@ -230,7 +212,7 @@ theorem initialIndex_eq_one_of_denselyOrdered [DenselyOrdered H] (ht : IsMulTors
   refine hγ.1.antisymm (not_lt.1 fun hlt ↦ ?_)
   -- Some `δ = γ ^ n` with `n ≥ 1` lies in `H` below `1`. Halving `δ` in `H` gives `α < 1` in `H`
   -- with `δ < α ^ n`, while `α < γ` gives `α ^ n < δ`.
-  obtain ⟨n, hn, hγn⟩ := exists_pow_mem_of_isMulTorsion ht γ
+  obtain ⟨n, hn, hγn⟩ := QuotientGroup.isMulTorsion_iff_exists_pow_mem.1 ht γ
   have hδ : (⟨γ ^ n, hγn⟩ : H) < 1 :=
     Subtype.coe_lt_coe.1 ((Left.pow_lt_one_iff' hn).2 hlt)
   obtain ⟨y, hy, hyn⟩ := exists_pow_lt_of_one_lt (one_lt_inv.2 hδ) n
@@ -251,7 +233,7 @@ theorem initialIndex_eq_index_of_isCyclic [IsCyclic H] (ht : IsMulTorsion (G ⧸
   refine initialIndex_eq_index_of_forall_exists fun g ↦ ?_
   -- With `g ^ n = a ^ m`, the member `γ = g * a ^ q` of the class of `g`, for `q = (-m) / n`,
   -- has `γ ^ n = a ^ (-r)` with `r = (-m) % n`, and `a⁻¹ < γ ≤ 1` since `0 ≤ r < n`.
-  obtain ⟨n, hn, hgn⟩ := exists_pow_mem_of_isMulTorsion ht g
+  obtain ⟨n, hn, hgn⟩ := QuotientGroup.isMulTorsion_iff_exists_pow_mem.1 ht g
   obtain ⟨m, hm⟩ := ha _ hgn
   have hγn : (g * a ^ ((-m) / n)) ^ n = a ^ (-((-m) % n)) := by
     have : -((-m) % (n : ℤ)) = m + (-m) / n * n := by rw [Int.emod_def]; ring
@@ -259,7 +241,7 @@ theorem initialIndex_eq_index_of_isCyclic [IsCyclic H] (ht : IsMulTorsion (G ⧸
   have hr0 : 0 ≤ (-m) % (n : ℤ) := Int.emod_nonneg _ (by exact_mod_cast hn.ne')
   have hrn : (-m) % (n : ℤ) < n := Int.emod_lt_of_pos _ (by exact_mod_cast hn)
   refine ⟨g * a ^ ((-m) / n), ⟨?_, fun α hα hα1 ↦ ?_⟩,
-    (mk_eq_mk_of_eq_mul (zpow_mem haH ((-m) / n)) rfl).symm⟩
+    QuotientGroup.mk_mul_of_mem g (zpow_mem haH ((-m) / n))⟩
   · rw [← pow_le_one_iff hn.ne', hγn, zpow_neg]
     exact inv_le_one.2 (one_le_zpow ha1 hr0)
   · obtain ⟨j, rfl⟩ := ha α hα

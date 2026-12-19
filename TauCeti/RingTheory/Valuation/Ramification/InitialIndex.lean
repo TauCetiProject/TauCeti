@@ -32,10 +32,11 @@ the ramification index, that Cutkosky and Novacoski identify with the length of 
 
 * `Valuation.initialIndex_pos` and `Valuation.initialIndex_le_ramificationIdx`: `1 ≤ ε ≤ e` when
   `e` is finite.
-* `Valuation.initialIndex_eq_ramificationIdx_iff`: `ε = e` exactly when every class of
-  `Γ_L / Γ_K` contains an initial value.
-* `Valuation.initialIndex_eq_ramificationIdx_iff_exists_finset`: `ε = e` exactly when the values
-  `≤ 1` of `w` are covered by finitely many translates `γᵢ · (Γ_K)_{≤ 1}` with `γᵢ ≤ 1`.
+* `Valuation.initialIndex_eq_ramificationIdx_iff`: when `e` is finite, `ε = e` exactly when every
+  class of `Γ_L / Γ_K` contains an initial value.
+* `Valuation.initialIndex_eq_ramificationIdx_iff_exists_finset`: when `e` is finite, `ε = e`
+  exactly when the values `≤ 1` of `w` are covered by finitely many translates
+  `γᵢ · (Γ_K)_{≤ 1}` with `γᵢ ≤ 1`.
 * `Valuation.initialIndex_eq_one_of_denselyOrdered`: if `Γ_K` is densely ordered (it has no
   largest element below `1`) and `Γ_L / Γ_K` is torsion, then `ε = 1`.
 * `Valuation.initialIndex_eq_ramificationIdx_of_isCyclic`: if `Γ_K` is cyclic (for instance
