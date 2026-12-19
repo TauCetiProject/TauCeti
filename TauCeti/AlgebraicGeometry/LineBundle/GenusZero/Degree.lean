@@ -178,10 +178,11 @@ effective Cartier divisor has even degree. -/
 theorem even_finrank_of_isEffectiveCartier_of_genus_eq_zero
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0)
     (hs : ¬ ∃ s : S₀ ⟶ X, s ≫ f₀ = 𝟙 S₀) {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
-    Even ((I.subschemeι ≫ f₀).finrank default : ℤ) := by
+    Even ((I.subschemeι ≫ f₀).finrank default) := by
   refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
   intro _ _ _ _ _ _ _ _ _
   have := hI.isFinite_subschemeι_comp (f := f₀)
+  rw [← Int.even_natCast]
   rw [← hI.eulerDegree_inv_mk_toInvertibleSheaf k I default]
   exact (LineBundleClass.mem_range_eulerDegree_iff_even_of_genus_eq_zero_of_no_section
     hg hs _).1 ⟨_, rfl⟩

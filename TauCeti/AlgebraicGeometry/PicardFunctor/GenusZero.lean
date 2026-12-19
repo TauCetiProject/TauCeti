@@ -389,8 +389,7 @@ theorem curveIndex_eq_two_of_genus_eq_zero_of_no_section
     curveIndex f₀ = 2 := by
   refine Nat.dvd_antisymm (curveIndex_dvd_two_of_genus_eq_zero hg)
     ((dvd_curveIndex_iff_forall_isEffectiveCartier f₀).2 fun I hI ↦ ?_)
-  exact (Int.even_natCast _).1
-    (Scheme.IdealSheafData.even_finrank_of_isEffectiveCartier_of_genus_eq_zero hg hs hI)
+  exact (Scheme.IdealSheafData.even_finrank_of_isEffectiveCartier_of_genus_eq_zero hg hs hI)
     |>.two_dvd
 
 /-- **A genus-zero curve has index one exactly when it has a rational point**; otherwise its index
