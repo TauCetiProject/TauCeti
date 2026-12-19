@@ -14,10 +14,11 @@ public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 /-!
 # The valuation of the determinant of a semilinear map
 
-Let `σ` be an endomorphism of a commutative ring and let `v` be a valuation with `v ∘ σ = v`. The
-valuation of the `r`-fold twisted norm `x * σ x * ⋯ * σ^(r - 1) x` is then `v x ^ r`.
+Let `σ` be an endomorphism of a field and let `v` be a valuation with `v ∘ σ = v`. The valuation of
+the `r`-fold twisted norm `x * σ x * ⋯ * σ^(r - 1) x` is then `v x ^ r`
+(`MonoidHom.map_twistedNorm_eq_pow`).
 
-Over a field, let `Φ : V → V` be a `σ`-semilinear map with a basis `e` such that
+Let `Φ : V → V` be a `σ`-semilinear map with a basis `e` such that
 `Φ ^ r (e i) = π ^ (a i) • e i`. The `r`-fold twisted norm of the matrix `A` of `Φ` is the diagonal
 matrix of the `π ^ (a i)` (`LinearMap.twistedNorm_toMatrix_eq_diagonal`), so
 `v (det A) ^ r = v π ^ ∑ i, a i`. For `r > 0` and `v π = exp (-1)`, this says
@@ -25,7 +26,6 @@ matrix of the `π ^ (a i)` (`LinearMap.twistedNorm_toMatrix_eq_diagonal`), so
 
 ## Main results
 
-* `Valuation.map_twistedNorm`: `v (N_r x) = v x ^ r` for the twisted norm `N_r`.
 * `Valuation.map_det_toMatrix_pow_eq_zpow_sum`: the valuation of the determinant of a semilinear
   map from an eigenbasis of an iterate.
 
@@ -40,15 +40,6 @@ public section
 open Module
 
 namespace Valuation
-
-/-- If an endomorphism `σ` preserves the valuation `v`, then the `r`-fold twisted norm of `x` has
-valuation `v x ^ r`. -/
-theorem map_twistedNorm {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀]
-    (v : Valuation R Γ₀) {σ : R →* R} (hσ : ∀ x, v (σ x) = v x) (r : ℕ) (x : R) :
-    v (MonoidHom.twistedNorm σ r x) = v x ^ r := by
-  induction r with
-  | zero => simp
-  | succ r ih => rw [MonoidHom.twistedNorm_succ, map_mul, hσ, ih, pow_succ']
 
 /-- Let `σ` preserve the valuation `v`, let `π` be nonzero and let `Φ` be a `σ`-semilinear map. If
 `Φ ^ r (e i) = π ^ (a i) • e i` for a basis `e`, then the determinant of the matrix of `Φ` in this
@@ -70,7 +61,7 @@ theorem map_det_toMatrix_pow_eq_zpow_sum {ι L V Γ₀ : Type*} [Fintype ι] [De
     induction s using Finset.induction_on with
     | empty => simp
     | insert j s hj ih => rw [Finset.prod_insert hj, Finset.sum_insert hj, zpow_add₀ hvπ, ih]
-  rw [← map_twistedNorm v (σ := (σ : L →* L)) hσ, ← hdet, map_prod, ← hsum]
+  rw [← MonoidHom.map_twistedNorm_eq_pow v (τ := (σ : L →* L)) hσ, ← hdet, map_prod, ← hsum]
   simp only [map_zpow₀]
 
 end Valuation
