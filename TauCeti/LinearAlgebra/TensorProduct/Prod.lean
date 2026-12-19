@@ -42,6 +42,8 @@ the product of its base changes to `A` and to `B`.
   `M ≃ (A ⊗[R] M) × (B ⊗[R] M)` for every `R`-module `M`.
 * `TensorProduct.prodRight_rTensor`: `TensorProduct.prodRight` commutes with `f.rTensor` for a
   linear map `f` of the left factor.
+* `TensorProduct.tmul_eq_rTensor_inl_add_rTensor_inr`: a pure tensor `x ⊗ p` with `x ∈ M × N`
+  splits as `(x.1, 0) ⊗ p + (0, x.2) ⊗ p`.
 -/
 
 public section
@@ -214,5 +216,18 @@ theorem prodRight_rTensor (f : M₁ →ₗ[R] M₁') (x : M₁ ⊗[R] (M₂ × M
     ext <;> simp
 
 end RTensor
+
+section ProdLeft
+
+variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
+  [Module R M] [Module R N] [Module R P]
+
+/-- A pure tensor whose left factor lies in a product splits along the two summands. -/
+theorem tmul_eq_rTensor_inl_add_rTensor_inr (x : M × N) (p : P) :
+    x ⊗ₜ[R] p =
+      (LinearMap.inl R M N).rTensor P (x.1 ⊗ₜ p) + (LinearMap.inr R M N).rTensor P (x.2 ⊗ₜ p) := by
+  simp [← add_tmul]
+
+end ProdLeft
 
 end TensorProduct
