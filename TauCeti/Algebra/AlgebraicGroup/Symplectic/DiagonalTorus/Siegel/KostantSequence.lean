@@ -31,7 +31,8 @@ Kostant's representatives of the Siegel parabolic it determines `w`.
 * `TauCeti.Symplectic.siegelKostantSequence_injOn`: Kostant's sequence determines Kostant's
   representative, so there are `2^m` sequences
   (`TauCeti.Symplectic.ncard_image_siegelKostantSequence`).
-* `TauCeti.Symplectic.siegelKostantSequence_one_apply`: the sequence `0, 1, …, m` of the identity.
+* `TauCeti.Symplectic.siegelKostantSequence_weylGroup_one_apply`: the sequence `0, 1, …, m` of the
+  identity.
 * `TauCeti.Symplectic.image_siegelKostantSequence_one`,
   `TauCeti.Symplectic.image_siegelKostantSequence_two` and
   `TauCeti.Symplectic.siegelKostantSequence_two_ne`: the sequences in genus one and two, with the
@@ -99,7 +100,7 @@ theorem siegelKostantSequence_succ_le (w : (diagonalRootDatum.{u} m).weylGroup) 
 
 /-- **Kostant's sequence of the identity** counts every index: `a_i(1) = i`. -/
 @[simp]
-theorem siegelKostantSequence_one_apply (i : Fin (m + 1)) :
+theorem siegelKostantSequence_weylGroup_one_apply (i : Fin (m + 1)) :
     siegelKostantSequence.{u} m 1 i = i := by
   rw [siegelKostantSequence_eq_card_filter]
   simp only [map_one, Equiv.Perm.coe_one, id_eq, Fin.val_addNat, le_add_iff_nonneg_left,
