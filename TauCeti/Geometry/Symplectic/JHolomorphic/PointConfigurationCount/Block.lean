@@ -71,6 +71,12 @@ section Union
 variable [AddCommGroup H] {r : ι → ι → Prop} {cls : ι → H} {pts : ι → Finset P} {s t : Set ι}
   {A B : H}
 
+/-- A candidate lies in the support of the restriction of `l` to `p` when it lies in the support of
+`l` and satisfies `p`. -/
+private theorem mem_support_filter {M : Type*} [Zero M] {p : ι → Prop} [DecidablePred p]
+    {l : ι →₀ M} {c : ι} : c ∈ (l.filter p).support ↔ c ∈ l.support ∧ p c := by
+  rw [Finsupp.support_filter, Finset.mem_filter]
+
 /-- A point configuration `m` of `s` in class `B` together with a configuration `n` of `t` in
 class `A - B` is a point configuration of `s ∪ t` in class `A`, and splitting it along `s`
 recovers `m` and `n`. -/
@@ -85,7 +91,7 @@ private theorem add_mem_pointConfigurations_union [DecidablePred (· ∈ s)] (hs
   refine ⟨mem_pointConfigurations.2 ⟨hmn, fun p ↦ ?_⟩, hs, hns⟩
   -- The components of `m` through the points are components of `m + n`.
   obtain ⟨c, hc, hpc⟩ := (mem_pointConfigurations.1 hm).2 p
-  rw [← hs, Finsupp.support_filter, Finset.mem_filter] at hc
+  rw [← hs, mem_support_filter] at hc
   exact ⟨c, hc.1, hpc⟩
 
 /-- A point configuration of `s ∪ t`, where the candidates of `t` carry no points, splits into a
@@ -99,20 +105,17 @@ private theorem filter_mem_pointConfigurations [DecidablePred (· ∈ s)]
   obtain ⟨hl, hcov⟩ := mem_pointConfigurations.1 hl
   rw [mem_compatibleConfigurations] at hl
   have hsub (p : ι → Prop) [DecidablePred p] : ↑(l.filter p).support ⊆ (↑l.support : Set ι) :=
-    fun d hd ↦ by
-      rw [Finset.mem_coe, Finsupp.support_filter, Finset.mem_filter] at hd
-      exact hd.1
+    fun d hd ↦ (mem_support_filter.1 hd).1
   refine ⟨mem_pointConfigurations.2
     ⟨mem_compatibleConfigurations.2 ⟨fun d hd ↦ ?_, hl.2.1.mono (hsub _), rfl⟩, fun p ↦ ?_⟩,
     mem_compatibleConfigurations.2 ⟨fun d hd ↦ ?_, hl.2.1.mono (hsub _), ?_⟩⟩
-  · rw [Finset.mem_coe, Finsupp.support_filter, Finset.mem_filter] at hd
-    exact hd.2
+  · exact (mem_support_filter.1 hd).2
   · -- The component through `p` lies in `s`, since the candidates of `t` carry no points.
     obtain ⟨c, hc, hpc⟩ := hcov p
     have hcs : c ∈ s := (hl.1 hc).resolve_right fun hct ↦ by simp [hpts c hct] at hpc
-    exact ⟨c, by rw [Finsupp.support_filter, Finset.mem_filter]; exact ⟨hc, hcs⟩, hpc⟩
-  · rw [Finset.mem_coe, Finsupp.support_filter, Finset.mem_filter] at hd
-    exact (hl.1 hd.1).resolve_left hd.2
+    exact ⟨c, mem_support_filter.2 ⟨hc, hcs⟩, hpc⟩
+  · obtain ⟨hdl, hds⟩ := mem_support_filter.1 hd
+    exact (hl.1 hdl).resolve_left hds
   · rw [eq_sub_iff_add_eq', ← map_add, Finsupp.filter_add_filter_not, hl.2.2]
 
 /-- Both parts of a point configuration of `s ∪ t` in class `A`, where the candidates of `t`
@@ -210,10 +213,8 @@ theorem pointConfigurationCount_union_eq_sum_range (hst : Disjoint s t)
   have hω (j : ℕ) : ω (A - j • A₀) = ω A - j * ω A₀ := by rw [map_sub, map_nsmul, nsmul_eq_mul]
   rw [pointConfigurationCount_union_eq_finsum hst hcomp hpts hpos hfin,
     finsum_eq_sum_of_support_subset (s := (Finset.range (J + 1)).image fun j ↦ A - j • A₀) _ ?_,
-    Finset.sum_image fun j _ j' _ h ↦ by
-      have := congrArg ω h
-      rw [hω, hω] at this
-      exact_mod_cast mul_right_cancel₀ hA₀.ne' (sub_right_injective this)]
+    Finset.sum_image fun j _ j' _ h ↦
+      ω.nsmul_left_injective_of_map_ne_zero hA₀.ne' (sub_right_injective h)]
   · simp only [sub_sub_cancel]
   · -- A contributing class `B` has `A - B = j • A₀` with `0 ≤ ω B = ω A - j ω A₀`.
     intro B hB
@@ -256,11 +257,6 @@ theorem pointConfigurationCount_union_eq_sum_coeff_rayTorusWeightSeries (hst : D
           coeff j (rayTorusWeightSeries F m σ i) := by
   have hωt (c : ι) (hc : c ∈ t) : ω (cls c) = (m c : ℕ) * ω A₀ := by
     rw [hcls c hc, map_nsmul, nsmul_eq_mul]
-  -- A class of positive area is not torsion.
-  have hinj : Function.Injective fun n : ℕ ↦ n • A₀ := fun j j' h ↦ by
-    have := congrArg ω h
-    simp only [map_nsmul, nsmul_eq_mul] at this
-    exact_mod_cast mul_right_cancel₀ hA₀.ne' this
   -- The tori have positive area, and those of area at most `ω A` lie in `F`.
   have hpos' : ∀ c ∈ s ∪ t, 0 < ω (cls c) := by
     rintro c (hc | hc)
@@ -277,7 +273,9 @@ theorem pointConfigurationCount_union_eq_sum_coeff_rayTorusWeightSeries (hst : D
   rw [pointConfigurationCount_union_eq_sum_range hst hcomp hpts hpos' hfin'
     (fun c hc ↦ (AddSubmonoid.mem_multiples_iff _ _).2 ⟨m c, (hcls c hc).symm⟩) hA₀ hJ]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
-  rw [configurationCount_eq_coeff_rayTorusWeightSeries ht hcls hinj hw hFt
+  -- A class of positive area is not torsion.
+  rw [configurationCount_eq_coeff_rayTorusWeightSeries ht hcls
+    (ω.nsmul_left_injective_of_map_ne_zero hA₀.ne') hw hFt
     fun c hc hcj ↦ hF c hc (hcj.trans (Finset.mem_range_succ_iff.1 hj))]
 
 end Ray
