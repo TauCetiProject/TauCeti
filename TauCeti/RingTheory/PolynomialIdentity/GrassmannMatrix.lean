@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
 public import TauCeti.RingTheory.PolynomialIdentity.StandardPolynomial
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
-import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -177,19 +177,15 @@ theorem grassmannMatrix_pow_self (x : Fin m → Matrix n n C) :
 polynomial `S_m` vanishes at them. -/
 theorem grassmannMatrix_pow_self_eq_zero_iff (x : Fin m → Matrix n n C) :
     grassmannMatrix x ^ m = 0 ↔ lift C x (standardPolynomial C m) = 0 := by
-  -- `ε₀ ⋯ ε_{m-1}` is the vector of the exterior basis indexed by `univ`.
-  have huniv : (Finset.univ : Finset (Fin m)).card = m := by simp
-  have hε : ExteriorAlgebra.ιMulti C m (fun j => (Pi.single j 1 : Fin m → C)) =
-      (Pi.basisFun C (Fin m)).ExteriorAlgebra Finset.univ := by
-    rw [ExteriorAlgebra.basis_apply_ofCard _ huniv, ← exteriorPower.ιMulti_family_apply_coe,
-      exteriorPower.ιMulti_family_eq_ιMulti, exteriorPower.ιMulti_apply_coe]
-    exact congrArg _ (funext fun j => (Pi.basisFun_apply C (Fin m) j).symm)
   rw [grassmannMatrix_pow_self]
   constructor
   · intro h
     ext a b
-    have := congrArg (fun M => (Pi.basisFun C (Fin m)).ExteriorAlgebra.repr (M a b) Finset.univ) h
-    simpa [Matrix.scalar_apply, Matrix.mul_diagonal, ← Algebra.smul_def, hε] using this
+    -- `ε₀ ⋯ ε_{m-1}` is the wedge product of the standard basis, so its multiples determine
+    -- their coefficient.
+    refine (Pi.basisFun C (Fin m)).smul_ιMulti_injective ?_
+    simpa [Matrix.scalar_apply, Matrix.mul_diagonal, ← Algebra.smul_def,
+      funext (Pi.basisFun_apply C (Fin m))] using congrFun₂ h a b
   · intro h
     simp [h]
 
