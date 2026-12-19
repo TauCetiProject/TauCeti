@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.Cadlag
@@ -545,19 +546,6 @@ section Nat
 
 variable {𝓕 : Filtration ℕ mΩ}
 
-omit [NormedSpace ℝ E] in
-/-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
-elsewhere. -/
-private theorem sum_range_single_apply (W : ℕ → Ω → E) (n : ℕ) (p : ℕ × ℕ) :
-    (∑ k ∈ Finset.range n, Finsupp.single (k, k + 1) (W (k + 1))) p =
-      if p.1 < n ∧ p.2 = p.1 + 1 then W p.2 else 0 := by
-  rw [FunLike.coe_sum, Finset.sum_apply]
-  split_ifs with h
-  · rw [Finset.sum_eq_single_of_mem p.1 (Finset.mem_range.2 h.1) fun k _ hk ↦
-      Finsupp.single_eq_of_ne fun e ↦ hk (by rw [e]), ← h.2, Finsupp.single_eq_same]
-  · exact Finset.sum_eq_zero fun k hk ↦ Finsupp.single_eq_of_ne fun e ↦
-      h (by subst e; exact ⟨Finset.mem_range.1 hk, rfl⟩)
-
 /-- On `ℕ`, the simple process with value `W 0` at `0` and height `W (k + 1)` on `(k, k + 1]`
 for `k < n`, for heights `W (k + 1)` known at time `k` and bounded uniformly. -/
 def ofNat (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
@@ -572,17 +560,24 @@ def ofNat (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 
     exact k.le_succ
   stronglyMeasurable_valueBot := hW0
   stronglyMeasurable_value' p _ := by
-    rw [sum_range_single_apply]
-    split_ifs with h
-    · rw [h.2]
-      exact hW p.1 h.1
-    · exact stronglyMeasurable_zero
+    by_cases hp : ∃ k < n, (k, k + 1) = p
+    · obtain ⟨k, hk, rfl⟩ := hp
+      rw [Finsupp.finsetSum_single_apply_of_injOn (fun _ _ _ _ e ↦ (Prod.mk.inj e).1) _
+        (Finset.mem_range.2 hk)]
+      exact hW k hk
+    · rw [Finsupp.finsetSum_single_apply_of_forall_ne _ fun k hk e ↦
+        hp ⟨k, Finset.mem_range.1 hk, e⟩]
+      exact stronglyMeasurable_zero
   bounded_valueBot := ⟨C, hC 0 n.zero_le⟩
   bounded_value := ⟨max 0 C, fun p _ ω ↦ by
-    rw [sum_range_single_apply]
-    split_ifs with h
-    · exact (hC p.2 (by omega) ω).trans (le_max_right _ _)
-    · simp⟩
+    by_cases hp : ∃ k < n, (k, k + 1) = p
+    · obtain ⟨k, hk, rfl⟩ := hp
+      rw [Finsupp.finsetSum_single_apply_of_injOn (fun _ _ _ _ e ↦ (Prod.mk.inj e).1) _
+        (Finset.mem_range.2 hk)]
+      exact (hC (k + 1) hk ω).trans (le_max_right _ _)
+    · rw [Finsupp.finsetSum_single_apply_of_forall_ne _ fun k hk e ↦
+        hp ⟨k, Finset.mem_range.1 hk, e⟩]
+      simp⟩
 
 variable (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
   (hW : ∀ k < n, StronglyMeasurable[𝓕 k] (W (k + 1))) {C : ℝ}
@@ -598,9 +593,8 @@ variable (W : ℕ → Ω → E) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0
 the intervals `(k, k + 1]` for `k < n`. -/
 theorem sum_value_ofNat {M : Type*} [AddCommMonoid M] {g : ℕ × ℕ → (Ω → E) → M}
     (h_zero : ∀ p, g p 0 = 0) (h_add : ∀ p v w, g p (v + w) = g p v + g p w) :
-    (ofNat W n hW0 hW hC).value.sum g = ∑ k ∈ Finset.range n, g (k, k + 1) (W (k + 1)) := by
-  rw [value_ofNat, ← Finsupp.sum_finsetSum_index h_zero h_add]
-  exact Finset.sum_congr rfl fun k _ ↦ Finsupp.sum_single_index (h_zero _)
+    (ofNat W n hW0 hW hC).value.sum g = ∑ k ∈ Finset.range n, g (k, k + 1) (W (k + 1)) :=
+  Finsupp.sum_finsetSum_single_index h_zero h_add
 
 /-- The process of `ofNat W n` is `W` up to time `n`, and `0` after `n`. -/
 theorem ofNat_apply (t : ℕ) (ω : Ω) :
