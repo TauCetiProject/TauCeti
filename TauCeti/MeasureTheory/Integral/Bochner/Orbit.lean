@@ -175,7 +175,8 @@ theorem weightedStrongIntegralL1_toL1 (μ : Measure X)
   filter_upwards [hf.coeFn_toL1] with x hx
   rw [hx]
 
-/-- The total Bochner integral vanishes on an incomplete codomain. -/
+/-- On an incomplete codomain, the weighted strong integral for every weight is the zero
+operator, since every Bochner integral there is the junk value `0`. -/
 theorem weightedStrongIntegralL1_of_not_completeSpace (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
     (hbdd : ∃ C : ℝ, ∀ᵐ x ∂μ, ‖K x‖ ≤ C) (hF : ¬CompleteSpace F)
