@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
+public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
 /-!
@@ -23,8 +24,9 @@ addition, every `Eᵢ` and every `Fᵢ` acts locally nilpotently; and it lies in
 The raising operator `Eᵢ` maps `M_λ` to `M_(λ+αᵢ)` and `Fᵢ` maps `M_λ` to `M_(λ-αᵢ)`. For a generic
 parameter `q` (nonzero and not a root of unity) the sum of the weight spaces is direct, because
 the pairing is perfect, so distinct weights give distinct characters `y ↦ q^⟨λ, y⟩` of `Y`. For
-every `q`, the part of a vector `m` of a type-1 weight module along one character is `u • m` for
-some `u ∈ U`, so every `U`-submodule of a type-1 weight module is again one. Images and sums of
+every `q`, the type-1 weight spaces are joint eigenspaces of the `K_y`, so a `U`-submodule meets
+the sum of the weight spaces in the sum of its intersections with them; in particular every
+`U`-submodule of a type-1 weight module is again one. Images and sums of
 images of type-1 weight modules, integrable modules and modules in `O_int` under `U`-linear maps
 are again of the same kind; in particular the three classes are closed under quotients and
 direct sums, and under submodules.
@@ -50,9 +52,8 @@ direct sums, and under submodules.
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent.
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_smul_eq_sum_of_mem_weightSpace`: the part of a
-  finite sum of weight vectors along one character is obtained from the sum by an element of
-  `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
+  `⨆ λ, (S ⊓ M_λ)`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.of_iSup_range`: closure under sums of images of
@@ -208,55 +209,23 @@ theorem iSupIndep_weightSpace (hq : IsGenericQuantumParameter q) :
   exact fun y => Module.End.eigenspace_le_maxGenEigenspace
     (Module.End.mem_eigenspace_iff.mpr (hm y))
 
-/-- Weights with the same character `y ↦ q^⟨λ, y⟩` have the same weight space. -/
-theorem weightSpace_eq_of_zpow_pairing_eq {lam mu : X}
-    (h : (fun y => q ^ D.pairing lam y) = fun y => q ^ D.pairing mu y) :
-    weightSpace D q M lam = weightSpace D q M mu := by
+/-- The type-1 weight space `M_λ` is the joint eigenspace of the operators `K_y` with eigenvalues
+`q^⟨λ, y⟩`. -/
+theorem weightSpace_eq_iInf_eigenspace (lam : X) :
+    weightSpace D q M lam =
+      ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (q ^ D.pairing lam y) := by
   ext m
-  exact forall_congr' fun y => by rw [congrFun h y]
+  simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
+  exact Iff.rfl
 
-open scoped Classical in
-/-- The part of a finite sum of weight vectors whose weights have the character of `μ` is the
-image of the sum under an element of `U`. For generic `q`, distinct weights have distinct characters
-(`injective_zpow_pairing`), so this part is the single component of weight `μ`. -/
-theorem exists_smul_eq_sum_of_mem_weightSpace {s : Finset X} {m : X → M}
-    (hm : ∀ lam ∈ s, m lam ∈ weightSpace D q M lam) (mu : X) :
-    ∃ u : QuantizedEnvelopingAlgebra D q, u • ∑ lam ∈ s, m lam =
-      ∑ lam ∈ s with (fun y => q ^ D.pairing lam y) = (fun y => q ^ D.pairing mu y), m lam := by
-  have hsep (lam : X) (h : (fun y => q ^ D.pairing lam y) ≠ fun y => q ^ D.pairing mu y) :
-      ∃ y, q ^ D.pairing mu y ≠ q ^ D.pairing lam y := by
-    obtain ⟨y, hy⟩ := Function.ne_iff.mp h
-    exact ⟨y, Ne.symm hy⟩
-  choose! y hy using hsep
-  -- `v lam` acts on `M_ν` by the scalar `sc ν lam`: `1` when `ν` has the character of `mu`, and
-  -- `0` at `ν = lam`.
-  let sc (nu lam : X) : K := (q ^ D.pairing mu (y lam) - q ^ D.pairing lam (y lam))⁻¹ *
-    (q ^ D.pairing nu (y lam) - q ^ D.pairing lam (y lam))
-  let v (lam : X) : QuantizedEnvelopingAlgebra D q :=
-    (q ^ D.pairing mu (y lam) - q ^ D.pairing lam (y lam))⁻¹ •
-      (k D q (y lam) - algebraMap K _ (q ^ D.pairing lam (y lam)))
-  have hv (lam nu : X) {x : M} (hx : x ∈ weightSpace D q M nu) : v lam • x = sc nu lam • x := by
-    rw [smul_assoc, sub_smul, algebraMap_smul, hx, ← sub_smul, smul_smul]
-  have hprod (l : List X) (nu : X) {x : M} (hx : x ∈ weightSpace D q M nu) :
-      (l.map v).prod • x = (l.map (sc nu)).prod • x := by
-    induction l with
-    | nil => simp
-    | cons lam l ih => rw [List.map_cons, List.prod_cons, mul_smul, ih, smul_comm, hv lam nu hx,
-        smul_smul, List.map_cons, List.prod_cons, mul_comm]
-  let l := (s.filter fun lam => (fun y => q ^ D.pairing lam y) ≠ fun y => q ^ D.pairing mu y).toList
-  refine ⟨(l.map v).prod, ?_⟩
-  rw [Finset.smul_sum, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun nu hnu => ?_
-  rw [hprod _ nu (hm nu hnu)]
-  split_ifs with h
-  · rw [List.prod_eq_one, one_smul]
-    simp only [l, List.mem_map, Finset.mem_toList, Finset.mem_filter]
-    rintro _ ⟨lam, ⟨-, hlam⟩, rfl⟩
-    simp only [sc, congrFun h]
-    exact inv_mul_cancel₀ (sub_ne_zero.mpr (hy lam hlam))
-  · rw [List.prod_eq_zero, zero_smul]
-    exact List.mem_map.mpr ⟨nu, Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨hnu, h⟩),
-      by simp [sc]⟩
+/-- A `U`-submodule `S` meets the sum of the type-1 weight spaces in the sum of its intersections
+with them, for every `q`. -/
+theorem inf_iSup_weightSpace (S : Submodule (QuantizedEnvelopingAlgebra D q) M) :
+    S.restrictScalars K ⊓ ⨆ lam, weightSpace D q M lam =
+      ⨆ lam, S.restrictScalars K ⊓ weightSpace D q M lam := by
+  simp_rw [weightSpace_eq_iInf_eigenspace]
+  exact (S.restrictScalars K).inf_iSup_iInf_eigenspace (fun y _ hx => S.smul_mem (k D q y) hx)
+    fun lam y => q ^ D.pairing lam y
 
 /-! ### Closure properties -/
 
@@ -364,43 +333,21 @@ theorem InOint.directSum (h : ∀ a, InOint D q (P a)) :
   open scoped Classical in
   .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
 
-/-- A `U`-submodule of a type-1 weight module is a type-1 weight module: the parts of a vector of
-the submodule along the characters `y ↦ q^⟨λ, y⟩` are images of it under elements of `U`. -/
+/-- A `U`-submodule of a type-1 weight module is a type-1 weight module. -/
 theorem IsTypeOneWeightModule.submodule (h : IsTypeOneWeightModule D q M)
     (S : Submodule (QuantizedEnvelopingAlgebra D q) M) : IsTypeOneWeightModule D q S := by
-  classical
-  refine eq_top_iff.mpr fun x _ => ?_
-  obtain ⟨c, hc, hsum⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ (x : M)).mp
-    (by rw [h]; trivial)
-  rw [Finsupp.sum] at hsum
-  let χ (lam : X) : Y → K := fun y => q ^ D.pairing lam y
-  -- the part of `x` along the character `τ`
-  let part (τ : Y → K) : M := ∑ lam ∈ c.support with χ lam = τ, c lam
-  have hpart (lam : X) : part (χ lam) ∈ S := by
-    obtain ⟨u, hu⟩ := exists_smul_eq_sum_of_mem_weightSpace (fun lam _ => hc lam) lam
-    rw [hsum] at hu
-    simp only [part, χ]
-    rw [← hu]
-    exact S.smul_mem u x.property
-  have hpart' (lam : X) : part (χ lam) ∈ weightSpace D q M lam :=
-    Submodule.sum_mem _ fun nu hnu => by
-      rw [← weightSpace_eq_of_zpow_pairing_eq (M := M) (Finset.mem_filter.mp hnu).2]
-      exact hc nu
-  have hS (τ : Y → K) : part τ ∈ S := by
-    by_cases hτ : ∃ lam, χ lam = τ
-    · obtain ⟨lam, rfl⟩ := hτ
-      exact hpart lam
-    · rw [show part τ = 0 from Finset.sum_eq_zero fun lam hlam =>
-        absurd ⟨lam, (Finset.mem_filter.mp hlam).2⟩ hτ]
-      exact zero_mem S
-  have hx : x = ∑ τ ∈ c.support.image χ, (⟨part τ, hS τ⟩ : S) := by
+  refine Submodule.eq_top_iff'.mpr fun x => ?_
+  have hx : (x : M) ∈ ⨆ lam, S.restrictScalars K ⊓ weightSpace D q M lam := by
+    rw [← inf_iSup_weightSpace, isTypeOneWeightModule_iff.mp h, inf_top_eq]
+    exact x.property
+  obtain ⟨c, hc, hsum⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).mp hx
+  have hx' : x = c.sum fun lam _ => (⟨c lam, (hc lam).1⟩ : S) := by
+    classical
     refine Subtype.ext ?_
-    rw [Submodule.coe_sum, ← hsum, ← Finset.sum_fiberwise_of_maps_to (t := c.support.image χ)
-      (g := χ) fun _ h => Finset.mem_image_of_mem _ h]
-  rw [hx]
-  refine Submodule.sum_mem _ fun τ hτ => ?_
-  obtain ⟨lam, -, rfl⟩ := Finset.mem_image.mp hτ
-  exact Submodule.mem_iSup_of_mem lam fun y => Subtype.ext (hpart' lam y)
+    rw [← hsum, Finsupp.sum, Finsupp.sum, Submodule.coe_sum]
+  rw [hx']
+  exact Submodule.sum_mem _ fun lam _ =>
+    Submodule.mem_iSup_of_mem lam fun y => Subtype.ext ((hc lam).2 y)
 
 /-- A `U`-submodule of an integrable module is integrable. -/
 theorem IsIntegrable.submodule (h : IsIntegrable D q M)
