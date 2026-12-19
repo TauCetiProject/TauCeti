@@ -27,7 +27,12 @@ The second moment is controlled by the real part of the characteristic function:
 (`TauCeti.lintegral_ofReal_sq_le_liminf_charFun`). Hence `μ` has a second moment exactly when
 `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0` (`TauCeti.memLp_two_iff_isBigO_sub_re_charFun`). If
 `charFun μ` is `C²` at `0`, this holds: the real part of `charFun μ` is maximal at `0`, so its
-first derivative vanishes there, and Taylor's theorem gives the bound.
+first derivative vanishes there, and Taylor's theorem gives the bound. For a probability measure
+the modulus can replace the real part: `μ` has a second moment exactly when
+`1 - ‖charFun μ t‖ = O(t²)` (`TauCeti.memLp_two_iff_isBigO_one_sub_norm_charFun`), the converse
+direction coming from the symmetrized law. If `∫ x² dμ` is finite, dominated convergence turns
+Fatou's bound into a limit: `2 ∫ (1 - cos (t x)) dμ / t² → ∫ x² dμ`, for any measure `μ`, finite
+or not (`TauCeti.tendsto_two_mul_integral_one_sub_cos_div_sq`).
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
 characteristic function `(-1) ^ k iteratedDeriv (2k) (charFun μ)`, the `2k`-th derivative of
@@ -37,9 +42,14 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 
 ## Main statements
 
+* `TauCeti.measureReal_univ_sub_re_charFun`: `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ`.
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
+* `TauCeti.tendsto_two_mul_integral_one_sub_cos_div_sq`: the second moment as the limit of
+  `2 ∫ (1 - cos (t x)) dμ / t²`.
 * `TauCeti.memLp_two_iff_isBigO_sub_re_charFun`: `μ` has a second moment if and only if
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
+* `TauCeti.memLp_two_iff_isBigO_one_sub_norm_charFun`: a probability measure `μ` has a second
+  moment if and only if `1 - ‖charFun μ t‖ = O(t²)` as `t → 0`.
 * `ContDiffAt.memLp_id_of_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
   moment of order `2k`.
 
@@ -59,6 +69,19 @@ namespace TauCeti
 
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 
+omit [IsFiniteMeasure μ] in
+/-- For `t ≠ 0`, `x² sinc (t x / 2)² = 2 (1 - cos (t x)) / t²`. -/
+private theorem sq_mul_sinc_sq_eq {t : ℝ} (ht : t ≠ 0) (x : ℝ) :
+    x ^ 2 * Real.sinc (t * x / 2) ^ 2 = 2 / t ^ 2 * (1 - Real.cos (t * x)) := by
+  rw [Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq]
+  field_simp [ht]
+
+/-- For a finite measure `μ` on `ℝ`, `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ`. -/
+theorem measureReal_univ_sub_re_charFun (t : ℝ) :
+    μ.real univ - (charFun μ t).re = ∫ x, (1 - Real.cos (t * x)) ∂μ := by
+  rw [integral_sub (integrable_const _) (integrable_cos_mul _), integral_cos_mul_eq_re_charFun,
+    integral_const, smul_eq_mul, mul_one]
+
 /-- **Fatou's bound for the second moment.** For a finite measure `μ` on `ℝ`, the second moment
 of `μ` is at most the `liminf` of `2 (μ(ℝ) - Re (charFun μ t)) / t²` as `t → 0` with `t ≠ 0`. -/
 theorem lintegral_ofReal_sq_le_liminf_charFun :
@@ -73,14 +96,10 @@ theorem lintegral_ofReal_sq_le_liminf_charFun :
   have hF : ∀ᶠ t in 𝓝[≠] 0, ∫⁻ x, F t x ∂μ =
       ENNReal.ofReal (2 * (μ.real univ - (charFun μ t).re) / t ^ 2) := by
     filter_upwards [self_mem_nhdsWithin] with t (ht : t ≠ 0)
-    have heq (x : ℝ) : x ^ 2 * Real.sinc (t * x / 2) ^ 2 = 2 / t ^ 2 * (1 - Real.cos (t * x)) := by
-      rw [Real.one_sub_cos_eq_sq_div_two_mul_sinc_sq]
-      field_simp [ht]
-    simp_rw [F, heq]
+    simp_rw [F, sq_mul_sinc_sq_eq ht]
     rw [← ofReal_integral_eq_lintegral_ofReal ((integrable_one_sub_cos_mul _).const_mul _)
         (ae_of_all _ fun x ↦ mul_nonneg (by positivity) (sub_nonneg.2 (Real.cos_le_one _))),
-      integral_const_mul, integral_sub (integrable_const _) (integrable_cos_mul _),
-      integral_cos_mul_eq_re_charFun, integral_const, smul_eq_mul, mul_one]
+      integral_const_mul, ← measureReal_univ_sub_re_charFun]
     ring_nf
   calc ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂μ = ∫⁻ x, liminf (fun t ↦ F t x) (𝓝[≠] 0) ∂μ :=
         lintegral_congr fun x ↦ (hlim x).liminf_eq.symm
@@ -165,5 +184,55 @@ theorem _root_.ContDiffAt.memLp_id_of_charFun {k : ℕ}
       (ENNReal.natCast_ne_top _)]
     simpa only [id, ENNReal.toReal_natCast, Real.rpow_natCast, Real.norm_eq_abs,
       (even_two_mul (k + 1)).pow_abs] using hpow
+
+omit [IsFiniteMeasure μ] in
+/-- **The second moment as a limit.** If `x ↦ x²` is integrable against a measure `μ` on `ℝ`,
+then `2 ∫ (1 - cos (t x)) dμ / t²` tends to `∫ x² dμ` as `t → 0` with `t ≠ 0`. -/
+theorem tendsto_two_mul_integral_one_sub_cos_div_sq (hμ : Integrable (fun x ↦ x ^ 2) μ) :
+    Tendsto (fun t ↦ 2 * (∫ x, (1 - Real.cos (t * x)) ∂μ) / t ^ 2) (𝓝[≠] 0)
+      (𝓝 (∫ x, x ^ 2 ∂μ)) := by
+  -- Dominated convergence for `x² sinc (t x / 2)² ≤ x²`.
+  have hlim : Tendsto (fun t ↦ ∫ x, x ^ 2 * Real.sinc (t * x / 2) ^ 2 ∂μ) (𝓝[≠] 0)
+      (𝓝 (∫ x, x ^ 2 ∂μ)) := by
+    refine tendsto_integral_filter_of_dominated_convergence _ (Eventually.of_forall fun t ↦ ?_)
+      (Eventually.of_forall fun t ↦ ae_of_all _ fun x ↦ ?_) hμ (ae_of_all _ fun x ↦ ?_)
+    · exact (by fun_prop (disch := exact Real.continuous_sinc.measurable) :
+        Measurable fun x : ℝ ↦ x ^ 2 * Real.sinc (t * x / 2) ^ 2).aestronglyMeasurable
+    · rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_pow, sq_abs]
+      exact mul_le_of_le_one_right (sq_nonneg x)
+        (pow_le_one₀ (abs_nonneg _) (Real.abs_sinc_le_one _))
+    · have hc : Continuous fun t : ℝ ↦ x ^ 2 * Real.sinc (t * x / 2) ^ 2 := by
+        fun_prop (disch := exact Real.continuous_sinc)
+      simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine hlim.congr' (eventually_nhdsWithin_of_forall fun t (ht : t ≠ 0) ↦ ?_)
+  simp_rw [sq_mul_sinc_sq_eq ht, integral_const_mul]
+  ring
+
+omit [IsFiniteMeasure μ] in
+/-- A probability measure `μ` on `ℝ` has a second moment if and only if
+`1 - ‖charFun μ t‖ = O(t²)` as `t → 0`. -/
+theorem memLp_two_iff_isBigO_one_sub_norm_charFun [IsProbabilityMeasure μ] :
+    MemLp id 2 μ ↔ (fun t ↦ 1 - ‖charFun μ t‖) =O[𝓝 0] fun t ↦ t ^ 2 := by
+  refine ⟨fun h ↦ (isBigO_of_le _ fun t ↦ ?_).trans (memLp_two_iff_isBigO_sub_re_charFun.1 h),
+    fun h ↦ ?_⟩
+  · -- `0 ≤ 1 - ‖charFun μ t‖ ≤ 1 - Re (charFun μ t)`.
+    have h1 := norm_charFun_le_one (μ := μ) t
+    have h2 := re_le_norm (charFun μ t)
+    rw [probReal_univ, Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (by linarith)]
+    linarith
+  by_contra hμ
+  obtain ⟨c, hc⟩ := h.bound
+  obtain ⟨δ, hδ, hM⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ (2 * c + 1)
+  have hev : ∀ᶠ t in 𝓝[≠] (0 : ℝ), |1 - ‖charFun μ t‖| ≤ c * t ^ 2 ∧ t ≠ 0 ∧ |t| < δ := by
+    filter_upwards [eventually_nhdsWithin_of_eventually_nhds hc, self_mem_nhdsWithin,
+      eventually_nhdsWithin_of_eventually_nhds (Metric.ball_mem_nhds 0 hδ)] with t h1 h2 h3
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg t)] at h1
+    rw [Real.dist_0_eq_abs] at h3
+    exact ⟨h1, h2, h3⟩
+  obtain ⟨t, hct, ht0, htδ⟩ := hev.exists
+  have hM' := hM t htδ
+  have h1 := norm_charFun_le_one (μ := μ) t
+  have ht2 : 0 < t ^ 2 := by positivity
+  nlinarith [le_abs_self (1 - ‖charFun μ t‖)]
 
 end TauCeti
