@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.Probability.RandomField.Stationary
-import Mathlib.Probability.Moments.Covariance
 
 /-!
 # I.i.d. noise

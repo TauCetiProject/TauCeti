@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
-public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.PositiveDefinite.Inner
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic

@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
-import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -71,9 +71,8 @@ theorem MeasureTheory.MemLp.inner_toLp_eq_covariance_of_integral_eq_zero
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {f g : Ω → ℝ}
     (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (hf0 : μ[f] = 0) (hg0 : μ[g] = 0) :
     ⟪hf.toLp f, hg.toLp g⟫ = cov[f, g; μ] := by
-  rw [L2.inner_eq_integral_mul hg.coeFn_toLp, covariance, hf0, hg0]
-  refine integral_congr_ae (hf.coeFn_toLp.mono fun ω hω ↦ ?_)
-  simp only [hω, sub_zero]
+  simp only [L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp, Real.inner_apply, covariance, hf0, hg0,
+    sub_zero]
 
 namespace TauCeti
 

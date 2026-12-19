@@ -22,7 +22,7 @@ open scoped InnerProductSpace ComplexConjugate ComplexOrder
 
 namespace TauCeti
 
-variable {G : Type*} [AddCommGroup G]
+variable {G : Type*} [AddGroup G]
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   {X : G → H}
@@ -51,7 +51,8 @@ theorem IsInnerStationary.posSemidef (h : IsInnerStationary 𝕜 X) {ι : Type*}
   exact Matrix.posSemidef_gram _ _
 
 /-- The complex lag function of a stationary family is positive definite. -/
-theorem IsInnerStationary.isPositiveDefiniteSub [InnerProductSpace ℂ H]
+theorem IsInnerStationary.isPositiveDefiniteSub {G : Type*} [AddCommGroup G]
+    [InnerProductSpace ℂ H] {X : G → H}
     (h : IsInnerStationary ℂ X) : IsPositiveDefiniteSub (fun t ↦ ⟪X 0, X t⟫_ℂ) := by
   -- The subtraction convention for positive definiteness reverses the two Gram indices.
   exact isPositiveDefiniteSub_iff_posSemidef.mpr (h.posSemidef id).transpose
