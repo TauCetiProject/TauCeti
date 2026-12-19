@@ -41,6 +41,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 
 ## Main results
 
+* `Lagrange.basisDivisor_smul` and `Lagrange.basis_smul`: scaling the nodes composes the
+  divisor or basis polynomial with inverse scaling.
 * `Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal`: for `x` injective on `s`, `deg F < #s`,
   and `c ∉ x '' s`,
   `∑ i ∈ s, F.eval (x i) / ((x i - c) * (derivative (nodal s x)).eval (x i)) =
@@ -83,8 +85,6 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `|p'(x i) q(x i)|`.
 * `Lagrange.basis_eq_zero_iff`: over a field, `basis s v i = 0` exactly when some `j ∈ s`,
   `j ≠ i`, has `v j = v i`.
-* `Lagrange.basisDivisor_smul` and `Lagrange.basis_smul`: scaling the nodes composes the
-  divisor or basis polynomial with inverse scaling.
 * `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping coefficients along a ring homomorphism
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
