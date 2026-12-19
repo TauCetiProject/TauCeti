@@ -14,6 +14,14 @@ import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 Periodizing the core theta values of the slices gives the theta function of the translated
 datum. Continuity on the quotient makes these periodized values measurable. This allows
 integration over a fundamental domain in the formula for the exchanged zero term.
+
+## References
+
+`automorphize_apply_slice` restates the theta expansion step in the private theorem
+`New.Space.Splitting.symm_zeroTerm_eq_integral` in `src/Lib/Weil/DualPair/MixedModel.lean`
+of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
+(Apache 2.0, descended from https://github.com/lsernau/grh-lean). The expansion uses
+`New.Space.Splitting.hasSum_theta_slice` via `hasSum_apply_slice_rationalVectors`.
 -/
 
 public section
