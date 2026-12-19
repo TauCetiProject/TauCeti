@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.LinearAlgebra.Ray
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.LinearAlgebra.Ray
 
 /-!
 # Functional separation in locally convex spaces
@@ -67,15 +68,6 @@ instance instSeparatingDualOfLocallyConvexSpace {𝕜 E : Type*} [RCLike 𝕜] [
     RCLike.geometric_hahn_banach_point_point hx |>.imp fun _ hf hf' ↦ by simp [hf'] at hf⟩
 
 end RCLike
-
-/-- If `u` and `-v` lie on different rays, then both `u` and `v` are nonzero. -/
-theorem ne_zero_and_ne_zero_of_not_sameRay_neg {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {u v : E} (h : ¬ SameRay ℝ u (-v)) : u ≠ 0 ∧ v ≠ 0 := by
-  constructor
-  · rintro rfl
-    exact h (SameRay.zero_left _)
-  · rintro rfl
-    exact h (by simpa only [neg_zero] using SameRay.zero_right u)
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] [T2Space E]
