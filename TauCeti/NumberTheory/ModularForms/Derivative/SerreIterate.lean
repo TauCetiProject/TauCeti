@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # Iterated Serre derivatives with changing weights
@@ -189,5 +190,64 @@ theorem serreIter_slash_eq_sum {ι : Type*} [Fintype ι] {F : ι → ℍ → ℂ
     (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) (j : ℕ) (i : ι) :
     serreIter k j (F i) ∣[k + 2 * j] γ = ∑ l, A i l • serreIter k j (F l) := by
   rw [serreIter_slash (hF i), hA, serreIter_sum_smul (fun l _ ↦ hF l)]
+
+end TauCeti
+
+/-! ## Serre derivatives in a cusp coordinate -/
+
+open Complex Filter Function Real UpperHalfPlane Derivative
+open scoped Topology Manifold
+
+namespace TauCeti
+
+/-- The Serre derivative written in a cusp coordinate with Eisenstein series `e`. -/
+def serreEuler (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) : ℂ :=
+  TauCeti.eulerDeriv y q - k / 12 * e q * y q
+
+
+/-- The Serre derivative in the Euler coordinate evaluated at a point. -/
+@[simp] theorem serreEuler_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
+    serreEuler k e y q = TauCeti.eulerDeriv y q - k / 12 * e q * y q := by rfl
+
+
+namespace UpperHalfPlane
+
+/-- A native Serre derivative pulls back to its Euler-coordinate expression. -/
+theorem cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+      (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)))
+    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
+    (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) q = serreEuler k
+      (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) ((UpperHalfPlane.cuspFunction 1) F) q :=
+      by
+  have hq0 : q ≠ 0 := slitPlane_ne_zero hq
+  rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0, serreEuler,
+    TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction one_pos.le (fun _ ↦ hF) hq hq1,
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0,
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0]
+  simp only [serreDerivative, div_eq_mul_inv, Complex.ofReal_one, one_mul]
+
+end UpperHalfPlane
+
+/-- The inner Serre derivative agrees as a germ with the cusp pullback of the native inner
+operator. -/
+theorem serreEuler_eventuallyEq_cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
+    (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
+    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
+    serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) ((UpperHalfPlane.cuspFunction
+      1) F) =ᶠ[𝓝 q]
+      (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) := by
+  have hinv := TauCeti.Periodic.analyticAt_invQParam (h := 1) hq
+  filter_upwards [hinv.differentiableAt.continuousAt.tendsto.eventually
+      hF.eventually_analyticAt, isOpen_slitPlane.mem_nhds hq,
+    continuous_norm.continuousAt.eventually_lt continuousAt_const hq1]
+    with z hFz hz hz1
+  exact (TauCeti.UpperHalfPlane.cuspFunction_serreDerivative k
+    (by
+      have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos
+        (by simpa using hz1) (slitPlane_ne_zero hz)
+      apply UpperHalfPlane.mdifferentiableAt_iff.mpr
+      simpa only [UpperHalfPlane.ofComplex_apply_of_im_pos him] using
+        hFz.differentiableAt) hz (by simpa using hz1)).symm
 
 end TauCeti
