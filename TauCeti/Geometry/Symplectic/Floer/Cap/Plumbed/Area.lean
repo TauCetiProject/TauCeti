@@ -28,10 +28,11 @@ ends and the core of `S'`, read through `ψ`, the neck, read in the end chart of
 reversed, the output end of `S`
 (`TauCeti.Floer.SphericalCapClass.area_glue₃_plumbedSphereHomLeft` for `q = 0`, the composition
 `(x₁ x₂) x₃`, and `TauCeti.Floer.SphericalCapClass.area_glue₃_plumbedSphereHomRight` for `q = 1`,
-the composition `x₁ (x₂ x₃)`). Identifying this sum with the integral `∫_{Σ_L} u^* σ` over the
-whole plumbed sphere is not done here. This is the area term of the energy identity of a plumbed
-four-punctured sphere, the member of the associativity family near either end, at cap classes of
-its four asymptotic orbits; as for one pair of pants
+the composition `x₁ (x₂ x₃)`). For a smooth two-form, this sum is identified with the integral
+`∫_{Σ_L} u^* σ` over the whole plumbed sphere in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Area`. This is the area term of the
+energy identity of a plumbed four-punctured sphere, the member of the associativity family near
+either end, at cap classes of its four asymptotic orbits; as for one pair of pants
 (`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom`), it relates the class of `u`
 relative to these cap classes to its energy.
 

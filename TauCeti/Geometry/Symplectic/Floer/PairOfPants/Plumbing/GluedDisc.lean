@@ -477,7 +477,7 @@ theorem rectangleIntegral_plumbedGluedDisc [IsManifold I 1 M] {φ : RoughForm I 
 /-- **The area over the inserted piece.** The area of `u` over the image under `ψ` of the part of
 the inserted pair of pants at height at most `L/2` on its end at `∞` is the area of `u ∘ ψ` over
 that part, which is integrable there; the image is measurable and lies in the plumbed sphere. -/
-private theorem setIntegral_image_plumbingMap [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M)
+theorem setIntegral_image_plumbingMap [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M)
     (hq : q ≠ inf) (hL : 0 < L) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
