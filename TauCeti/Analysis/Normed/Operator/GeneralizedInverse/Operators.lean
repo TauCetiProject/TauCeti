@@ -25,15 +25,14 @@ shows that Fredholm operators and operators of finite rank have one.
   vector spaces over a complete nontrivially normed field has a generalized inverse, the
   quasi-inverse `ContinuousLinearMap.FredholmPackage.quasiInverse` of a Fredholm package
   (`ContinuousLinearMap.FredholmPackage.comp_quasiInverse_comp`).
-* `ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_range`: over `ℝ` or `ℂ`, a
-  continuous linear map of finite rank into a Hausdorff locally convex space has a generalized
-  inverse. This is `ContinuousLinearMap.exists_comp_comp_eq_self`, stated with the predicate.
-* `ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_domain`: the same for a map out
-  of a finite-dimensional space.
 * `ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_codomain`: over any complete
   nontrivially normed field, a continuous linear map into a finite-dimensional Hausdorff
   topological vector space has a generalized inverse. Neither `ℝ` or `ℂ` nor local convexity is
   needed here.
+
+Operators of finite rank, in particular those out of a finite-dimensional space, are covered over
+`ℝ` or `ℂ` by `ContinuousLinearMap.hasGeneralizedInverse_of_finiteDimensional_range` in
+`TauCeti.Analysis.Normed.Module.ContinuousInverse`, which this file imports publicly.
 
 ## References
 
@@ -73,34 +72,14 @@ theorem IsFredholm.hasGeneralizedInverse [CompleteSpace 𝕜] [IsTopologicalAddG
 
 end Fredholm
 
-section FiniteRank
-
-variable [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E]
-
-/-- Over `ℝ` or `ℂ`, a continuous linear map of finite rank from a topological vector space into a
-Hausdorff locally convex space has a generalized inverse. -/
-theorem hasGeneralizedInverse_of_finiteDimensional_range [IsRCLikeNormedField 𝕜] [T2Space F]
-    [PolynormableSpace 𝕜 F] (T : E →L[𝕜] F) [FiniteDimensional 𝕜 T.range] :
-    T.HasGeneralizedInverse :=
-  T.exists_comp_comp_eq_self
-
-/-- Over `ℝ` or `ℂ`, a continuous linear map out of a finite-dimensional topological vector space
-into a Hausdorff locally convex space has a generalized inverse. -/
-theorem hasGeneralizedInverse_of_finiteDimensional_domain [IsRCLikeNormedField 𝕜] [T2Space F]
-    [PolynormableSpace 𝕜 F] [FiniteDimensional 𝕜 E] (T : E →L[𝕜] F) :
-    T.HasGeneralizedInverse :=
-  T.hasGeneralizedInverse_of_finiteDimensional_range
-
 /-- Over a complete nontrivially normed field, a continuous linear map from a topological vector
 space into a finite-dimensional Hausdorff topological vector space has a generalized inverse. -/
 theorem hasGeneralizedInverse_of_finiteDimensional_codomain [CompleteSpace 𝕜]
-    [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [T2Space F] [FiniteDimensional 𝕜 F]
-    (T : E →L[𝕜] F) : T.HasGeneralizedInverse := by
+    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F]
+    [T2Space F] [FiniteDimensional 𝕜 F] (T : E →L[𝕜] F) : T.HasGeneralizedInverse := by
   -- An algebraic pseudo-inverse is continuous, since its domain `F` is finite-dimensional.
   obtain ⟨S, hS⟩ := (T : E →ₗ[𝕜] F).exists_comp_comp_eq_self
   refine ⟨LinearMap.toContinuousLinearMap S, ext fun x ↦ ?_⟩
   simpa using LinearMap.congr_fun hS x
-
-end FiniteRank
 
 end ContinuousLinearMap
