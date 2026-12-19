@@ -55,6 +55,43 @@ theorem eigenPart_def (F : End K V) (D : Submodule K V) (p : K → Prop) :
 theorem eigenPart_le (F : End K V) (D : Submodule K V) (p : K → Prop) :
     F.eigenPart D p ≤ D := inf_le_left
 
+/-- Enlarging the set of allowed eigenvalues enlarges the part. -/
+theorem eigenPart_mono (F : End K V) (D : Submodule K V) {p q : K → Prop}
+    (h : ∀ r, p r → q r) : F.eigenPart D p ≤ F.eigenPart D q :=
+  inf_le_inf_left _ (iSup₂_le fun r hr ↦ le_iSup₂_of_le r (h r hr) le_rfl)
+
+private theorem inf_biSup_of_indep {α ι : Type*} [CompleteLattice α] [IsModularLattice α]
+    [IsCompactlyGenerated α] {f : ι → α} (hf : iSupIndep f) (p q : ι → Prop) :
+    (⨆ (r : ι) (_ : p r), f r) ⊓ (⨆ (r : ι) (_ : q r), f r) =
+      ⨆ (r : ι) (_ : p r ∧ q r), f r := by
+  let W (s : ι → Prop) := ⨆ (r : ι) (_ : s r), f r
+  let a (r : ι) := p r ∧ q r
+  let b (r : ι) := p r ∧ ¬q r
+  have he : W p = W a ⊔ W b := by
+    refine le_antisymm (iSup₂_le fun r hr ↦ ?_) (sup_le ?_ ?_)
+    · by_cases hq : q r
+      · exact le_sup_of_le_left (le_iSup₂_of_le r (show a r from ⟨hr, hq⟩) le_rfl)
+      · exact le_sup_of_le_right (le_iSup₂_of_le r (show b r from ⟨hr, hq⟩) le_rfl)
+    · exact iSup₂_le fun r hr ↦ le_iSup₂_of_le r hr.1 le_rfl
+    · exact iSup₂_le fun r hr ↦ le_iSup₂_of_le r hr.1 le_rfl
+  have ha : W a ≤ W q := iSup₂_le fun r hr ↦ le_iSup₂_of_le r hr.2 le_rfl
+  have hb : Disjoint {r | b r} {r | q r} := Set.disjoint_left.mpr fun _ h ↦ h.2
+  have hd : Disjoint (W b) (W q) := hf.disjoint_biSup_biSup hb
+  change W p ⊓ W q = W a
+  rw [he, sup_inf_assoc_of_le _ ha, hd.eq_bot, sup_bot_eq]
+
+/-- Selecting two parts in succession keeps the weights that pass both tests. -/
+theorem eigenPart_eigenPart (F : End K V) (D : Submodule K V) (p q : K → Prop) :
+    F.eigenPart (F.eigenPart D p) q = F.eigenPart D (fun r ↦ p r ∧ q r) := by
+  rw [eigenPart_def, eigenPart_def, eigenPart_def, inf_assoc]
+  exact congrArg (D ⊓ ·) (inf_biSup_of_indep F.eigenspaces_iSupIndep p q)
+
+/-- A stronger second condition makes the first condition redundant. -/
+theorem eigenPart_eigenPart_of_imp (F : End K V) (D : Submodule K V) {p q : K → Prop}
+    (h : ∀ r, q r → p r) : F.eigenPart (F.eigenPart D p) q = F.eigenPart D q := by
+  rw [eigenPart_eigenPart]
+  exact congrArg (F.eigenPart D) (funext fun r ↦ propext (and_iff_right_of_imp (h r)))
+
 /-- An eigenvector in `D` belongs to each part that contains its eigenvalue. -/
 theorem mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x : V} (hx : x ∈ D)
     (he : x ∈ F.eigenspace r) (hr : p r) : x ∈ F.eigenPart D p :=
@@ -64,6 +101,19 @@ theorem mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x : V} (hx : x
 @[simp] theorem eigenPart_eq_inf_eigenspace (F : End K V) (D : Submodule K V) (r : K) :
     F.eigenPart D (· = r) = D ⊓ F.eigenspace r := by
   simp [eigenPart]
+
+/-- The endomorphism acts by the scalar `r` on its part of weight `r`. -/
+theorem apply_eq_smul_of_mem_eigenPart {r : K} {x : V} (hx : x ∈ F.eigenPart D (· = r)) :
+    F x = r • x :=
+  mem_eigenspace_iff.mp ((F.eigenPart_eq_inf_eigenspace D r).le hx).2
+
+/-- The part of weight `r` is invariant even if `D` is not invariant. -/
+theorem eigenPart_eq_mem_invtSubmodule (F : End K V) (D : Submodule K V) (r : K) :
+    F.eigenPart D (· = r) ∈ F.invtSubmodule := by
+  intro x hx
+  change F x ∈ F.eigenPart D (· = r)
+  rw [apply_eq_smul_of_mem_eigenPart hx]
+  exact Submodule.smul_mem _ _ hx
 
 /-- Each part of an invariant subspace is invariant. -/
 theorem eigenPart_mem_invtSubmodule (hd : ∀ x ∈ D, F x ∈ D) (p : K → Prop) :
@@ -94,7 +144,7 @@ variable [FiniteDimensional K V] (h : (⨆ r : K, F.eigenspace r) = ⊤)
 include h
 
 /-- To prove inclusion of an invariant subspace, it suffices to test its eigenvectors. -/
-theorem le_of_eigenvectors (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
+theorem le_of_forall_mem_eigenspace (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
     (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U := by
   rw [Submodule.eq_iSup_inf_genEigenspace 1 hd h]
   exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
@@ -102,7 +152,7 @@ theorem le_of_eigenvectors (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
 /-- If the two predicates cover the field, their parts span the invariant subspace. -/
 theorem eigenPart_sup_eigenPart_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Prop}
     (hc : ∀ r, p r ∨ q r) : F.eigenPart D p ⊔ F.eigenPart D q = D := by
-  refine le_antisymm (sup_le inf_le_left inf_le_left) (le_of_eigenvectors h hd ?_)
+  refine le_antisymm (sup_le inf_le_left inf_le_left) (le_of_forall_mem_eigenspace h hd ?_)
   intro r x hx he
   rcases hc r with hr | hr
   · exact Submodule.mem_sup_left (mem_eigenPart_of_mem_eigenspace hx he hr)
@@ -144,9 +194,7 @@ theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
   simp_rw [C.b.eigenspace_eq_span_image C.apply_basis, ← Submodule.span_iUnion,
     ← Set.image_iUnion]
   rw [hu, C.b.mem_span_image]
-  exact and_congr_right fun _ ↦ ⟨fun h i hi ↦ not_not.mp fun hn ↦
-    hi (h (Finsupp.mem_support_iff.mpr hn)), fun h i hi ↦
-    Classical.byContradiction fun hn ↦ Finsupp.mem_support_iff.mp hi (h i hn)⟩
+  exact and_congr_right fun _ ↦ by simp [Set.subset_def, not_imp_comm]
 
 /-- A vector belongs to a single eigenspace if all other coordinates vanish. -/
 theorem mem_eigenspace_iff {r : K} {x : V} :
@@ -158,7 +206,7 @@ theorem mem_eigenspace_iff {r : K} {x : V} :
 theorem le_of_forall_repr_eq_zero [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
     (he : ∀ r : K, ∀ x ∈ D, (∀ i, C.eigenvalue i ≠ r → C.b.repr x i = 0) → x ∈ U) : D ≤ U := by
   have := Module.Finite.of_basis C.b
-  exact le_of_eigenvectors C.iSup_eigenspace_eq_top hd fun r x hx hy ↦
+  exact le_of_forall_mem_eigenspace C.iSup_eigenspace_eq_top hd fun r x hx hy ↦
     he r x hx (C.mem_eigenspace_iff.mp hy)
 
 end Eigenbasis

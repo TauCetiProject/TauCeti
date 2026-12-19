@@ -59,21 +59,16 @@ theorem det_restrict_eq_mul_eigenPart [LinearOrder K] (hd : ∀ x ∈ D, F x ∈
         LinearMap.det (F.restrict (eigenPart_mem_invtSubmodule hd (1 < ·))) := by
   let W := F.eigenPart D (1 ≤ ·)
   have hw : ∀ x ∈ W, F x ∈ W := eigenPart_mem_invtSubmodule hd _
-  have he : F.eigenPart W (1 < ·) = F.eigenPart D (1 < ·) := by
-    have hl : (⨆ (r : K) (_ : 1 < r), F.eigenspace r) ≤
-        ⨆ (r : K) (_ : 1 ≤ r), F.eigenspace r :=
-      iSup₂_le fun r hr ↦ le_iSup₂_of_le r hr.le le_rfl
-    simp only [W, eigenPart_def, inf_assoc, inf_eq_right.mpr hl]
+  have he : F.eigenPart W (1 < ·) = F.eigenPart D (1 < ·) :=
+    F.eigenPart_eigenPart_of_imp D (p := (1 ≤ ·)) (q := (1 < ·)) (fun _ h ↦ h.le)
   have hf : F.restrict (eigenPart_mem_invtSubmodule hw (· ≤ 1)) = 1 := by
     have hl : F.eigenPart W (· ≤ 1) ≤ F.eigenspace 1 := by
-      apply le_of_eigenvectors h (eigenPart_mem_invtSubmodule hw _)
-      intro r x hx hx'
-      rcases lt_trichotomy r 1 with hr | hr | hr
-      · rw [eq_zero_of_mem_eigenPart_of_mem_eigenspace (F.eigenPart_le W _ hx) hx' hr.not_ge]
-        exact Submodule.zero_mem _
-      · rwa [← hr]
-      · rw [eq_zero_of_mem_eigenPart_of_mem_eigenspace hx hx' hr.not_ge]
-        exact Submodule.zero_mem _
+      dsimp only [W]
+      rw [eigenPart_eigenPart]
+      refine (F.eigenPart_mono D (p := fun r ↦ 1 ≤ r ∧ r ≤ 1) (q := (· = 1))
+        (fun _ hr ↦ le_antisymm hr.2 hr.1)).trans ?_
+      rw [eigenPart_eq_inf_eigenspace]
+      exact inf_le_right
     exact restrict_eq_one_of_forall_apply_eq (le_eigenspace_one_iff.mp hl)
   rw [det_restrict_eq_mul_of_partition h hd (· < 1) (1 ≤ ·) (fun _ hh ↦ hh.not_ge)
       (fun _ ↦ lt_or_ge _ _),
@@ -90,8 +85,7 @@ theorem restrict_eigenPart_eq_smul_one {r : K}
     (hp : ∀ x ∈ F.eigenPart D (· = r), F x ∈ F.eigenPart D (· = r)) :
     F.restrict hp =
       r • (1 : End K (F.eigenPart D (· = r))) := by
-  refine LinearMap.ext fun x ↦ Subtype.ext (mem_eigenspace_iff.mp ?_)
-  exact ((F.eigenPart_eq_inf_eigenspace D r).le x.property).2
+  exact LinearMap.ext fun x ↦ Subtype.ext (apply_eq_smul_of_mem_eigenPart x.property)
 
 namespace PositiveEigenbasis
 
@@ -143,13 +137,10 @@ theorem eigenPart_eq_bot_of_det_restrict_eq_one [LinearOrder K] [IsStrictOrdered
     (hd : ∀ v ∈ T ⊔ F.eigenPart S (· = r), F v ∈ T ⊔ F.eigenPart S (· = r))
     (he : LinearMap.det (F.restrict hd) = 1) : F.eigenPart S (· = r) = ⊥ := by
   have hat : ∀ v ∈ T, F v ∈ T := fun v hv ↦ (hf v hv).symm ▸ hv
-  have hp : ∀ x ∈ F.eigenPart S (· = r), F x ∈ F.eigenPart S (· = r) := by
-    intro x hx
-    rw [mem_eigenspace_iff.mp ((F.eigenPart_eq_inf_eigenspace S r).le hx).2]
-    exact Submodule.smul_mem _ _ hx
+  have hp := F.eigenPart_eq_mem_invtSubmodule S r
   have hi : Disjoint T (F.eigenPart S (· = r)) := by
     rw [eigenPart_eq_inf_eigenspace]
-    exact disjoint_inf_eigenspace_of_forall_apply_eq hf hr
+    exact (disjoint_eigenspace_of_forall_apply_eq hf hr).mono_right inf_le_right
   rw [det_restrict_eq_mul hat hp hd hi rfl] at he
   simp only [restrict_eq_one_of_forall_apply_eq hf, restrict_eigenPart_eq_smul_one hp,
     LinearMap.det_smul, map_one, one_mul, mul_one] at he

@@ -44,12 +44,6 @@ theorem le_eigenPart_of_forall_apply_eq : T ≤ A.eigenPart S (· ≠ r) := by
   exact mem_eigenPart_of_mem_eigenspace (ht hx)
     (le_eigenspace_one_iff.mpr hf hx) hr.symm
 
-omit ht in
-/-- A fixed subspace is disjoint from the part of weight `r ≠ 1`. -/
-theorem disjoint_inf_eigenspace_of_forall_apply_eq : Disjoint T (S ⊓ A.eigenspace r) :=
-  (A.eigenspaces_iSupIndep.pairwiseDisjoint hr.symm).mono
-    (le_eigenspace_one_iff.mpr hf) inf_le_right
-
 /-- The sum and the part with the other weights intersect in the fixed subspace. -/
 theorem sup_eigenPart_inf_eigenPart_eq :
     (T ⊔ A.eigenPart S (· = r)) ⊓ A.eigenPart S (· ≠ r) = T := by
@@ -69,14 +63,14 @@ theorem apply_mem_sup_eigenPart :
   obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp hv
   rw [map_add]
   apply Submodule.add_mem _ (Submodule.mem_sup_left (hut _ hx))
-  rw [eigenPart_eq_inf_eigenspace, Submodule.mem_inf] at hy
-  have h := hcomm y hy.1
-  rw [mem_eigenspace_iff.mp hy.2, map_smul] at h
+  have hyS := A.eigenPart_le S _ hy
+  have h := hcomm y hyS
+  rw [apply_eq_smul_of_mem_eigenPart hy, map_smul] at h
   let z := (1 - r)⁻¹ • (A (u y) - r • u y)
   have hz : z ∈ T := T.smul_mem _ h
   rw [eigenPart_eq_inf_eigenspace]
   refine Submodule.mem_sup.mpr ⟨z, hz, u y - z,
-    ⟨S.sub_mem (hu _ hy.1) (ht hz), mem_eigenspace_iff.mpr ?_⟩, add_sub_cancel _ _⟩
+    ⟨S.sub_mem (hu _ hyS) (ht hz), mem_eigenspace_iff.mpr ?_⟩, add_sub_cancel _ _⟩
   have he : (1 - r) • z = A (u y) - r • u y :=
     smul_inv_smul₀ (sub_ne_zero.mpr (Ne.symm hr)) _
   rw [map_sub, hf z hz]
@@ -91,7 +85,7 @@ theorem apply_mem_eigenPart_of_commute_mod [FiniteDimensional K E]
   let W := A.eigenPart S (· ≠ r)
   have hw := eigenPart_mem_invtSubmodule hs (· ≠ r)
   suffices W ≤ W.comap u from fun _ hv ↦ this hv
-  apply le_of_eigenvectors h hw
+  apply le_of_forall_mem_eigenspace h hw
   intro a x hx he
   rw [Submodule.mem_comap]
   by_cases ha : a = r
