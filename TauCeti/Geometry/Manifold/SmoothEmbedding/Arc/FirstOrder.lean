@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Concordance
 import TauCeti.Geometry.Manifold.Diffeomorph.Sphere
 import TauCeti.Geometry.Manifold.Immersion.Differential

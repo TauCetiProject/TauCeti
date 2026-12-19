@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -17,6 +18,9 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 At time `t`, `markedShotNoise` integrates `(s, m) ↦ g (t - s, m)` against a random measure
 on time and marks. A zero response kernel or a zero driving measure gives the zero signal.
+
+If each arrival time is translated by `-s`, the signal at time `t` equals the original
+signal at time `t + s` (`markedShotNoise_map_sub_right`).
 
 Suppose `N` is almost everywhere measurable with intensity `r • volume.prod ν` and `g` is
 integrable against `volume.prod ν`. The signal is integrable at each time
@@ -27,6 +31,12 @@ This is independent of time because `(s, m) ↦ (t - s, m)` preserves the produc
 The responses may take values in any real normed space. Mathlib takes the Bochner integral
 to be zero for an incomplete target space and `volume.prod ν` to be zero when `ν` is not
 s-finite.
+
+For measurable `N` and a strongly measurable response `g` with values in `F`, the signal
+is strongly measurable at each time (`StronglyMeasurable.markedShotNoise`). With the Borel
+σ-algebra on `F`, the path map into `ℝ → F` is measurable for the product σ-algebra
+(`Measurable.markedShotNoise_path`). If `F` is also second countable, measurability of
+`g` suffices for measurability at each time (`Measurable.markedShotNoise`).
 
 ## References
 
@@ -69,6 +79,46 @@ theorem markedShotNoise_def (g : ℝ × E → F) (N : Ω → Measure (ℝ × E))
     markedShotNoise g (0 : Ω → Measure (ℝ × E)) = 0 := by
   funext t ω
   simp [markedShotNoise_def]
+
+-- Simplify before subtraction by zero erases the translation from the product map.
+/-- Translating arrival times by `-s` shifts the observation time by `s`, even when the
+response is not integrable against the realization. -/
+@[simp↓] theorem markedShotNoise_map_sub_right (g : ℝ × E → F) (N : Ω → Measure (ℝ × E))
+    (s t : ℝ) :
+    markedShotNoise g (fun ω ↦ (N ω).map (Prod.map (· - s) id)) t =
+      markedShotNoise g N (t + s) := by
+  simp only [markedShotNoise_def,
+    ((measurableEmbedding_subRight s).prodMap (.id (α := E))).integral_map,
+    Prod.map_fst, Prod.map_snd, id_eq, sub_sub_eq_add_sub]
+
+section Measurability
+
+variable [MeasurableSpace Ω] {N : Ω → Measure (ℝ × E)} {g : ℝ × E → F}
+
+/-- A measurable random measure and a strongly measurable response give strongly measurable
+shot noise at each fixed time, without any integrability assumption. -/
+@[fun_prop] theorem _root_.MeasureTheory.StronglyMeasurable.markedShotNoise
+    (hg : StronglyMeasurable g) (hN : Measurable N) (t : ℝ) :
+    StronglyMeasurable (markedShotNoise g N t) := by
+  have hf := hg.comp_measurable ((measurable_fst.const_sub t).prodMk measurable_snd)
+  simpa only [markedShotNoise_def, Function.comp_def, ProbabilityTheory.Kernel.coe_mk] using
+    hf.integral_kernel (κ := ProbabilityTheory.Kernel.mk N hN)
+
+variable [MeasurableSpace F] [BorelSpace F]
+
+/-- In a second-countable real normed space with its Borel σ-algebra, a measurable
+response and a measurable random measure give measurable shot noise at each time. -/
+@[fun_prop] theorem _root_.Measurable.markedShotNoise [SecondCountableTopology F]
+    (hN : Measurable N) (hg : Measurable g) (t : ℝ) : Measurable (markedShotNoise g N t) :=
+  (hg.stronglyMeasurable.markedShotNoise hN t).measurable
+
+/-- For a measurable random measure and a strongly measurable response, the shot-noise
+path map is measurable for the product of the Borel σ-algebras on the response space. -/
+theorem _root_.Measurable.markedShotNoise_path (hN : Measurable N) (hg : StronglyMeasurable g) :
+    Measurable (fun ω t ↦ markedShotNoise g N t ω) :=
+  Measurable.of_eval fun t ↦ (hg.markedShotNoise hN t).measurable
+
+end Measurability
 
 variable [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure (ℝ × E)}
   {ν : Measure E} {r : ℝ≥0} {g : ℝ × E → F}
