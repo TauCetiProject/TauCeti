@@ -483,11 +483,9 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
     Ioo_subset_Iio_self.trans (hdense₀ x)
   have hIoo₁ (x y : criticalPoints 𝓘(ℝ, E) f₁) : Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁) :=
     Ioo_subset_Ioi_self.trans (hdense₁ y)
-  have hjB (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E) f₁) : (range (Subtype.val :
-      ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
-        TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ =
-      hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y := by
-    rw [Subtype.range_coe, compl_compl]
+  have hjB (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E) f₁) :=
+    compl_range_subtypeVal_compl_morseContinuationSpaceBoundary (φ := ContinuousMap.id M)
+      (hX₀ := hX₀) (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) x y
   have (x y : M) := h₀.compactSpace_morseContinuationSpace (ContinuousMap.id M) h₁ hf₀ hf₁
     (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) x y
   have := h₀.compactSpace_morseBrokenTrajectorySpace hf₀ hc₀ (c := c₀)
@@ -532,8 +530,8 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
       ↥(range (Subtype.val :
         ↥(hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)ᶜ →
           TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)))ᶜ :=
-    (hjB x y).symm ▸ (h.nonempty_chartedSpace_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁
-      hIoo₀ hIoo₁ (hdense₀ x) (hdense₁ y) ((hind x y).trans (by omega)) fun _ ↦ by omega).some
+    (h.nonempty_chartedSpace_compl_range_subtypeVal_compl_morseContinuationSpaceBoundary h₀ h₁ hf₀
+      hc₀ hc₁ hdense₀ hdense₁ ((hind x y).trans (by omega))).some
   -- The rigid trajectories are oriented by their signs, and the twisting chain systems represent
   -- their fundamental classes.
   obtain ⟨hj₀, hcolO₀, σ₀, hσ₀, hS₀'⟩ := h₀.exists_isRepresenting_rigidTrajectoryOrientation hf₀
@@ -581,8 +579,9 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
       hc₁ hdense₀ hdense₁ x z y _)
     (fun x w y _ _ ↦ h₀.isOpenEmbedding_codRestrict_morseContinuationSpaceTargetComp h₁ hf₀ hc₀
       hc₁ hdense₀ hdense₁ x w y _)
-    (fun x y _ ↦ dense_setOf_mem_range_morseContinuationSpaceComp h h₀ h₁ hf₀ hc₀ hc₁ hdense₀
-      hdense₁ x y)
+    (fun x y _ ↦
+      h.dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuationSpaceTargetComp
+        h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ x y)
     (fun x z z' y _ _ hz ↦ by
       rw [Set.range_restrict_prod]
       exact disjoint_range_morseContinuationSpaceSourceComp_image hc₀ hIoo₀ hz)
