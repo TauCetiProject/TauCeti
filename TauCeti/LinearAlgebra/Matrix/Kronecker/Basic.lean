@@ -15,7 +15,8 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 The Kronecker product `⊗ₖₜ[R]` of matrices with entries in two different `R`-modules distributes
 over addition in the left factor (`Matrix.add_kroneckerTMul'`); Mathlib states this only when both
 factors have the same entry type. Entrywise application of a multiplicative map commutes with
-`⊗ₖ`.
+`⊗ₖ`. Over a noncommutative semiring, the mixed-product property holds when the entries of the
+two inner factors commute.
 
 A Kronecker product `Matrix.single i j 1 ⊗ₖ X` is the block matrix carrying `X` in the block from
 `j` to `i` and zero elsewhere. Such block matrices multiply along chains: the product of
@@ -29,6 +30,8 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
 
 * `Matrix.add_kroneckerTMul'`: `(A₁ + A₂) ⊗ₖₜ[R] B = A₁ ⊗ₖₜ[R] B + A₂ ⊗ₖₜ[R] B`.
 * `Matrix.map_kronecker`: `(A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f` for multiplicative `f`.
+* `Matrix.mul_kronecker_mul_of_commute`: `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
+  noncommutative semiring when the entries of `B` commute with those of `C`.
 * `Matrix.mul_mul_apply_eq_sum_kronecker_transpose`: entrywise expansion of `A * X * B` as a sum
   weighted by `A ⊗ₖ Bᵀ`.
 * `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
@@ -84,6 +87,18 @@ theorem map_kronecker {R S l m n p F : Type*} [Mul R] [Mul S] [FunLike F R S]
     [MulHomClass F R S] (A : Matrix l m R) (B : Matrix n p R) (f : F) :
     (A ⊗ₖ B).map f = A.map f ⊗ₖ B.map f :=
   Matrix.ext fun ⟨i, k⟩ ⟨j, l⟩ ↦ map_mul f (A i j) (B k l)
+
+/-- The mixed-product property `(A * B) ⊗ₖ (C * D) = (A ⊗ₖ C) * (B ⊗ₖ D)` over a
+noncommutative semiring, when every entry of `B` commutes with every entry of `C`. Mathlib's
+`Matrix.mul_kronecker_mul` asks for a commutative semiring. -/
+theorem mul_kronecker_mul_of_commute {R l m n l' m' n' : Type*} [NonUnitalSemiring R]
+    [Fintype m] [Fintype m'] (A : Matrix l m R) (B : Matrix m n R) (C : Matrix l' m' R)
+    (D : Matrix m' n' R) (h : ∀ i j k p, Commute (B i j) (C k p)) :
+    (A * B) ⊗ₖ (C * D) = A ⊗ₖ C * B ⊗ₖ D := by
+  ext ⟨i, k⟩ ⟨j, p⟩
+  simp only [kronecker_apply, Matrix.mul_apply, Finset.sum_mul_sum, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [mul_assoc, ← mul_assoc (B s j), (h s j k r).eq, mul_assoc, mul_assoc]
 
 /-- Entrywise expansion of a two-sided matrix product `A * X * B` as a sum weighted by the
 Kronecker product `A ⊗ₖ Bᵀ`. -/
