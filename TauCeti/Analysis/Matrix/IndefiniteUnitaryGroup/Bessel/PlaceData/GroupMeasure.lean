@@ -32,6 +32,11 @@ defined, and those over floors from `l` on are carried by `G_l`.
 
 ## Main results
 
+* `TauCeti.PlaceData.groupMeasure_eq_mconv`: `M` splits after the floors below `j`.
+* `TauCeti.PlaceData.quotientMeasureFrom_of_le`, `TauCeti.PlaceData.quotientMeasureFrom_of_lt`:
+  `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for `l ≤ ϱ + 1`, and the unit mass at `1` above.
+* `TauCeti.PlaceData.ae_descConv_mem_floorFixingSubgroup`: a descending convolution whose factor of
+  floor `a` is carried by `G_a` is carried by `G_l` from floor `l` on.
 * `TauCeti.PlaceData.ae_partialGroupMeasure_mem_floorFixingSubgroup`,
   `TauCeti.PlaceData.ae_quotientMeasureFrom_mem_floorFixingSubgroup`: the convolutions over
   floors from `l` on are carried by `G_l`.
@@ -86,6 +91,21 @@ noncomputable def quotientMeasureFrom (l : ℕ) : Measure (unitaryGroupOf (split
 theorem quotientMeasureFrom_def (l : ℕ) :
     F.quotientMeasureFrom l = descConv F.floorMeasure l (ϱ + 2 - l) := (rfl)
 
+/-- `M` is the convolution of the factors of all floors below `ϱ + 2`. -/
+theorem groupMeasure_eq_partialGroupMeasure : F.groupMeasure = F.partialGroupMeasure 0 (ϱ + 2) :=
+  (rfl)
+
+/-- For `l ≤ ϱ + 1`, `θ_{≥l} = θ_{≥l+1} ∗ θ_l`. -/
+theorem quotientMeasureFrom_of_le {l : ℕ} (h : l ≤ ϱ + 1) :
+    F.quotientMeasureFrom l = F.quotientMeasureFrom (l + 1) ∗ₘ F.floorMeasure l := by
+  rw [quotientMeasureFrom_def, quotientMeasureFrom_def, show ϱ + 2 - l = ϱ + 2 - (l + 1) + 1 by
+    omega, descConv_succ]
+
+/-- `θ_{≥l}` is the unit mass at `1` above the top floors. -/
+@[simp]
+theorem quotientMeasureFrom_of_lt {l : ℕ} (h : ϱ + 1 < l) : F.quotientMeasureFrom l = .dirac 1 := by
+  rw [quotientMeasureFrom_def, show ϱ + 2 - l = 0 by omega, descConv_zero]
+
 /-- The convolutions over the floors are s-finite. -/
 instance (l i : ℕ) : SFinite (F.partialGroupMeasure l i) := by
   unfold partialGroupMeasure
@@ -101,17 +121,31 @@ instance (l : ℕ) : SFinite (F.quotientMeasureFrom l) := by
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
+omit [ContinuousStar A] in
+/-- `M` splits after the floors below `j`: it is the convolution of the factors of the floors from
+`j` on with `m_j = F.partialGroupMeasure 0 j`. -/
+theorem groupMeasure_eq_mconv {j : ℕ} (hj : j ≤ ϱ + 2) :
+    F.groupMeasure = F.partialGroupMeasure j (ϱ + 2 - j) ∗ₘ F.partialGroupMeasure 0 j := by
+  simp only [groupMeasure_eq_partialGroupMeasure, partialGroupMeasure_def]
+  conv_lhs => rw [show ϱ + 2 = j + (ϱ + 2 - j) by omega]
+  rw [descConv_add, Nat.zero_add]
+
 omit [LocallyCompactSpace A] [ContinuousStar A] in
-/-- The fixer `G_l` of the basis vectors of floor below `l` is a measurable set. -/
-private theorem measurableSet_floorFixingSubgroup (l : ℕ) :
-    MeasurableSet (floorFixingSubgroup ϱ T l : Set (unitaryGroupOf (splitGram ϱ T))) :=
-  (isClosed_floorFixingSubgroup T l).measurableSet
+/-- A descending convolution whose factor of floor `a` is carried by `G_a`, for every `a`, is
+carried by `G_l` when it starts at floor `l`. -/
+theorem ae_descConv_mem_floorFixingSubgroup {σ : ℕ → Measure (unitaryGroupOf (splitGram ϱ T))}
+    (hσ : ∀ a, ∀ᵐ x ∂σ a, x ∈ floorFixingSubgroup ϱ T a) (l i : ℕ) :
+    ∀ᵐ x ∂descConv σ l i, x ∈ floorFixingSubgroup ϱ T l :=
+  ae_mem_descConv_of_antitone
+    (C := fun a ↦ (floorFixingSubgroup ϱ T a : Set (unitaryGroupOf (splitGram ϱ T))))
+    (measurableSet_floorFixingSubgroup T l) (floorFixingSubgroup ϱ T l).one_mem
+    (coe_mul_coe _).subset (fun _ _ _ _ h ↦ floorFixingSubgroup_antitone h) fun a _ _ ↦ hσ a
 
 /-- The convolution `η_l ∗ θ_l` of a floor is carried by `G_l`. -/
 private theorem ae_heisenbergMeasure_mconv_floorMeasure_mem (l : ℕ) :
     ∀ᵐ σ ∂P.floorHeisenbergMeasureAt ϱ hT l ∗ₘ F.floorMeasure l, σ ∈ floorFixingSubgroup ϱ T l :=
-  Measure.ae_mem_mconv_of_ae_mem (measurableSet_floorFixingSubgroup l)
-    (Set.mul_subset_iff.2 fun _ hx _ hy ↦ mul_mem hx hy)
+  Measure.ae_mem_mconv_of_ae_mem (measurableSet_floorFixingSubgroup T l)
+    (coe_mul_coe _).subset
     ((P.ae_floorHeisenbergMeasureAt_mem_floorUnipotent ϱ hT l).mono
       fun _ h ↦ (mem_floorUnipotent.1 h).1)
     (F.ae_floorMeasure_mem_floorFixingSubgroup l)
@@ -119,22 +153,12 @@ private theorem ae_heisenbergMeasure_mconv_floorMeasure_mem (l : ℕ) :
 /-- The convolution of the `η_a ∗ θ_a` over the `i` floors from `l` on is carried by `G_l`. -/
 theorem ae_partialGroupMeasure_mem_floorFixingSubgroup (l i : ℕ) :
     ∀ᵐ σ ∂F.partialGroupMeasure l i, σ ∈ floorFixingSubgroup ϱ T l :=
-  ae_mem_descConv_of_antitone
-    (C := fun a ↦ (floorFixingSubgroup ϱ T a : Set (unitaryGroupOf (splitGram ϱ T))))
-    (measurableSet_floorFixingSubgroup l) (floorFixingSubgroup ϱ T l).one_mem
-    (Set.mul_subset_iff.2 fun _ hx _ hy ↦ mul_mem hx hy)
-    (fun _ _ _ _ h ↦ floorFixingSubgroup_antitone h)
-    fun a _ _ ↦ F.ae_heisenbergMeasure_mconv_floorMeasure_mem a
+  ae_descConv_mem_floorFixingSubgroup F.ae_heisenbergMeasure_mconv_floorMeasure_mem l i
 
 /-- The convolution `θ_{ϱ+1} ∗ ⋯ ∗ θ_l` is carried by `G_l`. -/
 theorem ae_quotientMeasureFrom_mem_floorFixingSubgroup (l : ℕ) :
     ∀ᵐ σ ∂F.quotientMeasureFrom l, σ ∈ floorFixingSubgroup ϱ T l :=
-  ae_mem_descConv_of_antitone
-    (C := fun a ↦ (floorFixingSubgroup ϱ T a : Set (unitaryGroupOf (splitGram ϱ T))))
-    (measurableSet_floorFixingSubgroup l) (floorFixingSubgroup ϱ T l).one_mem
-    (Set.mul_subset_iff.2 fun _ hx _ hy ↦ mul_mem hx hy)
-    (fun _ _ _ _ h ↦ floorFixingSubgroup_antitone h)
-    fun a _ _ ↦ F.ae_floorMeasure_mem_floorFixingSubgroup a
+  ae_descConv_mem_floorFixingSubgroup F.ae_floorMeasure_mem_floorFixingSubgroup l _
 
 end PlaceData
 
