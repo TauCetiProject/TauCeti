@@ -49,15 +49,11 @@ The last section restates these facts in the algebra of the matching itself, wit
 
 ## Main definitions
 
-* `TauCeti.StrandsAlgebra.matchedSubalgebraIdem`: the idempotent `I(s)` in the algebra of the
-  matching.
 * `TauCeti.StrandsAlgebra.matchedChord`: the element `a(i ↦ j)` in the algebra of the matching, and
   zero unless `i < j`.
 
 ## Main results
 
-* `TauCeti.StrandDiagram.composable_addHorizontal_single_iff`: when two chords, completed by
-  horizontal strands at each other's ends, are composable.
 * `TauCeti.StrandsAlgebra.differential_horizontalCompletion_single`: the differential of a chord
   with horizontal strands.
 * `TauCeti.StrandsAlgebra.matchedIdem_mul_chordElement_single_mul_chordElement_single`,
@@ -84,158 +80,13 @@ namespace TauCeti
 
 namespace StrandDiagram
 
-variable {α : Type*} [LinearOrder α]
+variable {α : Type*} [LinearOrder α] [Fintype α]
 
-/-- A chord `a ↦ b` keeps its strand when a horizontal strand is added at a point other than its
-ends. -/
-private theorem mem_addHorizontal_singleton_single {a b c : α} {h : a ≤ b} (hac : a ≠ c)
-    (hbc : b ≠ c) : b ∈ (single a b h).addHorizontal {c} a :=
-  mem_addHorizontal.2 (.inr ⟨by simpa using hac, by simpa using hbc, mem_single.2 ⟨rfl, rfl⟩⟩)
-
-/-- The added horizontal strand. -/
-private theorem self_mem_addHorizontal_singleton (φ : StrandDiagram α) (c : α) :
-    c ∈ φ.addHorizontal {c} c :=
-  mem_addHorizontal.2 (.inl ⟨mem_singleton_self c, rfl⟩)
-
-/-- The diagram of two chords `a ↦ b` and `c ↦ e`, written as the composite of the first chord
-with a horizontal strand at `c` and the second with a horizontal strand at `b`. -/
-theorem mem_addHorizontal_single_trans {a b c e : α} {hab : a ≤ b} {hce : c ≤ e} (hac : a ≠ c)
-    (hbc : b ≠ c) (hae : a ≠ e) (hbe : b ≠ e) {k l : α} :
-    l ∈ ((single a b hab).addHorizontal {c}).trans ((single c e hce).addHorizontal {b}) k ↔
-      k = a ∧ l = b ∨ k = c ∧ l = e := by
-  simp only [mem_trans, mem_addHorizontal, mem_single, mem_singleton]
-  constructor
-  · rintro ⟨j, h₁, h₂⟩
-    grind
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact ⟨l, by grind⟩
-    · exact ⟨k, by grind⟩
-
-/-- **Two chords with distinct ends commute as diagrams**: the chord `a ↦ b` followed by `c ↦ e`
-and the chord `c ↦ e` followed by `a ↦ b` are the same diagram with two strands. -/
-theorem addHorizontal_single_trans_comm {a b c e : α} {hab : a ≤ b} {hce : c ≤ e} (hac : a ≠ c)
-    (hbc : b ≠ c) (hae : a ≠ e) (hbe : b ≠ e) :
-    ((single a b hab).addHorizontal {c}).trans ((single c e hce).addHorizontal {b}) =
-      ((single c e hce).addHorizontal {a}).trans ((single a b hab).addHorizontal {e}) := by
-  refine ext fun k ↦ Option.ext fun l ↦ ?_
-  rw [← Option.mem_def, ← Option.mem_def, mem_addHorizontal_single_trans hac hbc hae hbe,
-    mem_addHorizontal_single_trans hac.symm hae.symm hbc.symm hbe.symm]
-  tauto
-
-variable [Fintype α]
-
-/-- **When a chord can be followed by another.** For four distinct points with `a < b` and
-`c < e`, the chord `a ↦ b`, completed by a horizontal strand at `c`, is composable with the chord
-`c ↦ e`, completed by a horizontal strand at `b`, unless the chords overlap with `a < c < b < e`:
-then each piece has one crossing with the horizontal strand and the composite has none. -/
-theorem composable_addHorizontal_single_iff {a b c e : α} (hab : a < b) (hce : c < e) (hac : a ≠ c)
-    (hbc : b ≠ c) (hae : a ≠ e) (hbe : b ≠ e) :
-    ((single a b hab.le).addHorizontal {c}).Composable ((single c e hce.le).addHorizontal {b}) ↔
-      ¬(a < c ∧ c < b ∧ b < e) := by
-  have h₁ : ((single a b hab.le).addHorizontal {c}).source = {a, c} := by
-    rw [source_addHorizontal (by simpa [target_single] using hbc), source_single,
-      ← insert_eq]
-  have h₂ : ((single c e hce.le).addHorizontal {b}).source = {c, b} := by
-    rw [source_addHorizontal (by simpa [target_single, eq_comm] using hbe), source_single,
-      ← insert_eq]
-  have ht : ((single a b hab.le).addHorizontal {c}).target =
-      ((single c e hce.le).addHorizontal {b}).source := by
-    rw [target_addHorizontal (by simpa [source_single] using hac), target_single, h₂, pair_comm,
-      ← insert_eq]
-  rw [composable_iff, and_iff_right ht,
-    inversionCount_eq_ite_of_source_eq_pair (mem_addHorizontal_singleton_single hac hbc)
-      (self_mem_addHorizontal_singleton _ c) h₁,
-    inversionCount_eq_ite_of_source_eq_pair (mem_addHorizontal_singleton_single hbc.symm hbe.symm)
-      (self_mem_addHorizontal_singleton _ b) h₂,
-    inversionCount_eq_ite_of_source_eq_pair (x' := b) (y' := e)
-      ((mem_addHorizontal_single_trans hac hbc hae hbe).2 (.inl ⟨rfl, rfl⟩))
-      ((mem_addHorizontal_single_trans hac hbc hae hbe).2 (.inr ⟨rfl, rfl⟩))
-      (by rw [source_trans_of_target_eq ht, h₁])]
-  split_ifs <;> grind
-
-omit [Fintype α] in
-/-- The chord `w ↦ j` followed by the chord `i ↦ w`, for `i < w < j`, is the pair of abutting
-strands `i ↦ w` and `w ↦ j`. -/
-theorem mem_addHorizontal_single_trans_of_lt {i w j : α} (hiw : i < w) (hwj : w < j) {k l : α} :
-    l ∈ ((single w j hwj.le).addHorizontal {i}).trans ((single i w hiw.le).addHorizontal {j}) k ↔
-      k = w ∧ l = j ∨ k = i ∧ l = w := by
-  simp only [mem_trans, mem_addHorizontal, mem_single, mem_singleton]
-  have hij := (hiw.trans hwj).ne'
-  constructor
-  · rintro ⟨m, h₁, h₂⟩
-    grind
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · exact ⟨l, by grind⟩
-    · exact ⟨k, by grind⟩
-
-/-- **A chord followed by the chord ending at its start.** For `i < w < j`, the chord `w ↦ j`,
-completed by a horizontal strand at `i`, is composable with the chord `i ↦ w`, completed by a
-horizontal strand at `j`; the composite is the pair of abutting strands `i ↦ w` and `w ↦ j`. -/
-theorem composable_addHorizontal_single_of_lt {i w j : α} (hiw : i < w) (hwj : w < j) :
-    ((single w j hwj.le).addHorizontal {i}).Composable ((single i w hiw.le).addHorizontal {j}) := by
-  have h₁ : ((single w j hwj.le).addHorizontal {i}).source = {w, i} := by
-    rw [source_addHorizontal (by simpa [target_single] using (hiw.trans hwj).ne'), source_single,
-      ← insert_eq]
-  have h₂ : ((single i w hiw.le).addHorizontal {j}).source = {i, j} := by
-    rw [source_addHorizontal (by simpa [target_single] using hwj.ne), source_single, ← insert_eq]
-  have ht : ((single w j hwj.le).addHorizontal {i}).target =
-      ((single i w hiw.le).addHorizontal {j}).source := by
-    rw [target_addHorizontal (by simpa [source_single] using hiw.ne'), target_single, h₂,
-      pair_comm, ← insert_eq]
-  have hmem {k l : α} := mem_addHorizontal_single_trans_of_lt hiw hwj (k := k) (l := l)
-  rw [composable_iff, and_iff_right ht,
-    inversionCount_eq_ite_of_source_eq_pair
-      (mem_addHorizontal_singleton_single hiw.ne' (hiw.trans hwj).ne')
-      (self_mem_addHorizontal_singleton _ i) h₁,
-    inversionCount_eq_ite_of_source_eq_pair
-      (mem_addHorizontal_singleton_single (hiw.trans hwj).ne hwj.ne)
-      (self_mem_addHorizontal_singleton _ j) h₂,
-    inversionCount_eq_ite_of_source_eq_pair (x' := j) (y' := w) (hmem.2 (.inl ⟨rfl, rfl⟩))
-      (hmem.2 (.inr ⟨rfl, rfl⟩)) (by rw [source_trans_of_target_eq ht, h₁])]
-  split_ifs <;> grind
-
-/-! ### A chord with horizontal strands -/
+/-! ### Resolving a crossing of a chord with a horizontal strand -/
 
 section ChordHorizontal
 
 variable {i j : α} (h : i < j) {U : Finset α}
-
-omit [Fintype α] in
-include h in
-/-- The strands of a chord `i ↦ j` completed by horizontal strands at the points of `U`. -/
-private theorem mem_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) {k l : α} :
-    l ∈ (single i j h.le).addHorizontal U k ↔ k ∈ U ∧ l = k ∨ k = i ∧ l = j := by
-  rw [mem_addHorizontal, mem_single]
-  grind
-
-include h in
-/-- The crossings of a chord `i ↦ j` with horizontal strands at the points of `U`: the chord crosses
-each horizontal strand strictly between its ends. -/
-private theorem mem_inversions_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) {p : α × α} :
-    p ∈ ((single i j h.le).addHorizontal U).inversions ↔
-      p.1 = i ∧ p.2 ∈ U ∧ i < p.2 ∧ p.2 < j := by
-  simp only [StrandDiagram.mem_inversions, mem_single_addHorizontal h hiU hjU]
-  constructor
-  · rintro ⟨hlt, a, ha, b, hb, hba⟩
-    grind
-  · rintro ⟨h₁, h₂, h₃, h₄⟩
-    exact ⟨h₁ ▸ h₃, j, .inr ⟨h₁, rfl⟩, p.2, .inl ⟨h₂, rfl⟩, h₄⟩
-
-include h in
-/-- A chord `i ↦ j` with horizontal strands at the points of `U` has one crossing for each point of
-`U` strictly between `i` and `j`. -/
-private theorem inversionCount_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) :
-    ((single i j h.le).addHorizontal U).inversionCount = #{u ∈ U | i < u ∧ u < j} := by
-  have : ((single i j h.le).addHorizontal U).inversions =
-      ({u ∈ U | i < u ∧ u < j} : Finset α).image (Prod.mk i) := by
-    ext p
-    rw [mem_inversions_single_addHorizontal h hiU hjU, mem_image]
-    constructor
-    · rintro ⟨h₁, h₂, h₃, h₄⟩
-      exact ⟨p.2, mem_filter.2 ⟨h₂, h₃, h₄⟩, by rw [← h₁]⟩
-    · rintro ⟨u, hu, rfl⟩
-      exact ⟨rfl, (mem_filter.1 hu).1, (mem_filter.1 hu).2⟩
-  rw [inversionCount_def, this, card_image_of_injective _ (Prod.mk_right_injective i)]
 
 variable {u : α} (hu : u ∈ U) (hiu : i < u) (huj : u < j)
 include h hu hiu huj
@@ -245,9 +96,10 @@ include h hu hiu huj
 private theorem mem_resolve_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) {k l : α} :
     l ∈ ((single i j h.le).addHorizontal U).resolve (i, u) k ↔
       k = i ∧ l = u ∨ k = u ∧ l = j ∨ k ∈ U.erase u ∧ l = k := by
-  have hp : (i, u) ∈ ((single i j h.le).addHorizontal U).inversions :=
-    (mem_inversions_single_addHorizontal h hiU hjU).2 ⟨rfl, hu, hiu, huj⟩
-  rw [Option.mem_def, resolve_apply hp, ← Option.mem_def, mem_single_addHorizontal h hiU hjU,
+  have hp : (i, u) ∈ ((single i j h.le).addHorizontal U).inversions := by
+    rw [inversions_single_addHorizontal h.le hiU hjU]
+    exact mem_image_of_mem _ (mem_filter.2 ⟨hu, hiu, huj⟩)
+  rw [Option.mem_def, resolve_apply hp, ← Option.mem_def, mem_single_addHorizontal h.le hiU hjU,
     Equiv.swap_apply_def, mem_erase]
   split_ifs <;> grind
 
@@ -259,7 +111,7 @@ private theorem resolve_single_addHorizontal (hiU : i ∉ U) (hjU : j ∉ U) :
         ((single i u hiu.le).addHorizontal {j})).addHorizontal (U.erase u) := by
   refine ext fun k ↦ Option.ext fun l ↦ ?_
   rw [← Option.mem_def, ← Option.mem_def, mem_resolve_single_addHorizontal h hu hiu huj hiU hjU,
-    mem_addHorizontal, mem_addHorizontal_single_trans_of_lt hiu huj]
+    mem_addHorizontal, mem_addHorizontal_single_trans hiu.ne' (hiu.trans huj).ne' huj.ne']
   grind
 
 /-- **Each crossing of a chord with a horizontal strand is resolvable**: the resolution has exactly
@@ -293,7 +145,7 @@ private theorem inversionCount_resolve_single_addHorizontal_add_one (hiU : i ∉
   have hAB : Disjoint A B := by
     simp only [disjoint_left, mem_filter, A, B]
     exact fun _ h₁ h₂ ↦ lt_asymm h₁.2.2 h₂.2.1
-  rw [inversionCount_single_addHorizontal h hiU hjU, inversionCount_def, hinv,
+  rw [inversionCount_single_addHorizontal h.le hiU hjU, inversionCount_def, hinv,
     card_union_of_disjoint hdisj, card_image_of_injective _ (Prod.mk_right_injective i),
     card_image_of_injective _ (Prod.mk_right_injective u), hsplit, card_insert_of_notMem huAB,
     card_union_of_disjoint hAB]
@@ -392,15 +244,12 @@ theorem differential_horizontalCompletion_single {i j : α} (h : i < j) {k : Fin
     have hjU : j ∉ U := fun h' ↦ hj (hk ▸ mem_image_of_mem M h')
     have hres : ((single i j h.le).addHorizontal U).resolvableInversions =
         ({u ∈ U | i < u ∧ u < j} : Finset α).image (Prod.mk i) := by
-      ext ⟨p, u⟩
-      simp only [mem_resolvableInversions, mem_inversions_single_addHorizontal h hiU hjU,
-        mem_image, mem_filter, Prod.mk.injEq]
-      constructor
-      · rintro ⟨⟨rfl, hu, hiu, huj⟩, -⟩
-        exact ⟨u, ⟨hu, hiu, huj⟩, rfl, rfl⟩
-      · rintro ⟨u, ⟨hu, hiu, huj⟩, rfl, rfl⟩
-        exact ⟨⟨rfl, hu, hiu, huj⟩,
-          inversionCount_resolve_single_addHorizontal_add_one h hu hiu huj hiU hjU⟩
+      ext p
+      rw [mem_resolvableInversions, inversions_single_addHorizontal h.le hiU hjU,
+        and_iff_left_iff_imp, mem_image]
+      rintro ⟨u, hu, rfl⟩
+      obtain ⟨hu, hiu, huj⟩ := mem_filter.1 hu
+      exact inversionCount_resolve_single_addHorizontal_add_one h hu hiu huj hiU hjU
     rw [differential_of, hres, sum_image fun _ _ _ _ he ↦ Prod.mk_right_injective i he]
     refine sum_congr rfl fun u hu ↦ ?_
     obtain ⟨hu, hiu, huj⟩ := mem_filter.1 hu
@@ -540,9 +389,8 @@ theorem matchedIdem_mul_chordElement_single_mul_chordElement_single_of_ne (s : F
 
 /-- **The differential of a chord after an idempotent.** For a chord `i ↦ j` whose ends are not
 matched, `I(s) d a(i ↦ j)` is the sum over the points `w` strictly between `i` and `j` of
-`I(s) a(w ↦ j) a(i ↦ w)`: resolving the crossing of the chord with a horizontal strand at `w`
-splits it into the abutting chords `i ↦ w` and `w ↦ j`, which is the nonzero product of `w ↦ j`
-with `i ↦ w`. -/
+`I(s) a(w ↦ j) a(i ↦ w)`. The term of `w` vanishes unless the chord starts at a pair of `s`, ends
+at a pair outside `s`, and the pair of `w` lies in `s` other than that of `i`. -/
 theorem matchedIdem_mul_differential_chordElement_single [CharP R 2] (s : Finset β) {i j : α}
     (h : i < j) (hij : M i ≠ M j) :
     matchedIdem R M s * differential R α (chordElement R M (single i j h.le)) =
@@ -581,18 +429,6 @@ section Subalgebra
 variable (R : Type*) {α β : Type*} [CommRing R] [LinearOrder α] [Fintype α] [DecidableEq β]
   [Fintype β] (M : α → β)
 
-omit [Fintype β] in
-/-- The idempotent `I(s)` of a set `s` of pairs, as an element of the algebra of the matching. -/
-def matchedSubalgebraIdem (s : Finset β) : matchedSubalgebra R M :=
-  ⟨matchedIdem R M s, matchedIdem_mem_matchedSubalgebra M s⟩
-
-omit [Fintype β] in
-/-- In the strands algebra, `matchedSubalgebraIdem R M s` is the idempotent `I(s)`. -/
-@[simp]
-theorem coe_matchedSubalgebraIdem (s : Finset β) :
-    (matchedSubalgebraIdem R M s : StrandsAlgebra R α) = matchedIdem R M s :=
-  (rfl)
-
 /-- The element `a(i ↦ j)` of a chord from `i` up to `j`, as an element of the algebra of the
 matching, and zero unless `i < j`. -/
 def matchedChord (i j : α) : matchedSubalgebra R M :=
@@ -600,23 +436,6 @@ def matchedChord (i j : α) : matchedSubalgebra R M :=
     ⟨chordElement R M (single i j h.le),
       matchedAlgebra_le_matchedSubalgebra (chordElement_mem_matchedAlgebra _)⟩
   else 0
-
-omit [Fintype β] in
-/-- The idempotents `I(s)` of the algebra of the matching are orthogonal. -/
-theorem matchedSubalgebraIdem_mul_matchedSubalgebraIdem (s t : Finset β) :
-    matchedSubalgebraIdem R M s * matchedSubalgebraIdem R M t =
-      if s = t then matchedSubalgebraIdem R M s else 0 := by
-  refine Subtype.ext ?_
-  rw [MulMemClass.coe_mul, coe_matchedSubalgebraIdem, coe_matchedSubalgebraIdem,
-    matchedIdem_mul_matchedIdem]
-  split_ifs <;> simp
-
-omit [Fintype β] in
-/-- Each `I(s)` is idempotent. -/
-@[simp]
-theorem matchedSubalgebraIdem_mul_self (s : Finset β) :
-    matchedSubalgebraIdem R M s * matchedSubalgebraIdem R M s = matchedSubalgebraIdem R M s := by
-  rw [matchedSubalgebraIdem_mul_matchedSubalgebraIdem, ite_eq_left rfl]
 
 variable {R M}
 
@@ -635,15 +454,6 @@ theorem coe_matchedChord_toDual {i j : α} (h : i < j) :
     (matchedChord R (M ∘ ofDual) (toDual j) (toDual i) : StrandsAlgebra R αᵒᵈ) =
       chordElement R (M ∘ ofDual) (single i j h.le).reverse := by
   rw [coe_matchedChord_of_lt (α := αᵒᵈ) (toDual_lt_toDual.2 h), reverse_single]
-
-omit [Fintype β] in
-/-- The idempotents `I(s)` are cycles. -/
-@[simp]
-theorem matchedDifferential_matchedSubalgebraIdem (s : Finset β) :
-    matchedDifferential R M (matchedSubalgebraIdem R M s) = 0 :=
-  Subtype.ext <| by
-    rw [coe_matchedDifferential, coe_matchedSubalgebraIdem, differential_matchedIdem,
-      ZeroMemClass.coe_zero]
 
 /-- `I(s) a(i ↦ j)` for a chord `i < j`. -/
 theorem coe_matchedSubalgebraIdem_mul_matchedChord {s : Finset β} {i j : α} (h : i < j) :
@@ -710,6 +520,19 @@ theorem coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord (s : Finset 
   rw [MulMemClass.coe_mul, MulMemClass.coe_mul, coe_matchedSubalgebraIdem,
     coe_matchedChord_of_lt h, coe_matchedChord_of_lt h',
     matchedIdem_mul_chordElement_single_mul_chordElement_single_of_ne s h h' hji]
+
+/-- **Two chords from the same point vanish after an idempotent**: after `I(s) a(i ↦ j)`, no
+horizontal strand sits at `i`, so the chord `i ↦ j'` cannot follow. -/
+theorem matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_eq_zero (s : Finset β)
+    (i j j' : α) :
+    matchedSubalgebraIdem R M s * matchedChord R M i j * matchedChord R M i j' = 0 := by
+  by_cases h : i < j
+  · by_cases h' : i < j'
+    · refine Subtype.ext ?_
+      rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord s h h' h.ne',
+        ite_eq_right (by simp), ZeroMemClass.coe_zero]
+    · rw [matchedChord_of_not_lt h', mul_zero]
+  · rw [matchedChord_of_not_lt h, mul_zero, zero_mul]
 
 /-- **The differential of a chord after an idempotent**: `I(s) d a(i ↦ j)` is the sum of the
 products `I(s) a(w ↦ j) a(i ↦ w)` over the points `w`, unless the ends of the chord are matched and

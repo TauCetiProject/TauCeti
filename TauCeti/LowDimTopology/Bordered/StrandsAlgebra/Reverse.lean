@@ -309,9 +309,9 @@ theorem reverse_single {i j : α} (h : i ≤ j) :
   rw [← Option.mem_def, ← Option.mem_def, mem_reverse, mem_single, mem_single]
   constructor
   · rintro ⟨h₁, h₂⟩
-    exact ⟨by rw [← h₂]; rfl, by rw [← h₁]; rfl⟩
+    exact ⟨by rw [← h₂, toDual_ofDual], by rw [← h₁, toDual_ofDual]⟩
   · rintro ⟨rfl, rfl⟩
-    exact ⟨rfl, rfl⟩
+    exact ⟨ofDual_toDual _, ofDual_toDual _⟩
 
 section Finite
 

@@ -32,11 +32,11 @@ sets `s` of pairs, lying over the idempotents `I(s) ⊗ I(sᶜ)`
 
 `(I(s) ⊗ I(sᶜ)) (∑_ξ a(ξ) ⊗ a(-ξ)) (I(t) ⊗ I(tᶜ))`
 
-of the chord sum `TauCeti.StrandsAlgebra.chordTensorSum`.
+of the chord sum `TauCeti.StrandsAlgebra.chordSum`.
 
 **The structure equation.** Each term `I(s) a(ξ) ⊗ I(sᶜ) a(-ξ)` ends at a complementary pair of
 idempotents again
-(`TauCeti.StrandsAlgebra.sum_complementIdem_mul_chordTensorSum_mul_complementIdem`), so the
+(`TauCeti.StrandsAlgebra.sum_complementIdem_mul_chordSum_mul_complementIdem`), so the
 equation `d δ + δ * δ = 0` reduces to the vanishing of
 `(I(s) ⊗ I(sᶜ)) (d Ω + Ω Ω)` for the chord sum `Ω`
 (`TauCeti.StrandsAlgebra.complementIdem_mul_add_mul_eq_zero`). Its terms cancel in pairs:
@@ -63,13 +63,13 @@ constructed directly in `TauCeti.StrandsAlgebra.torusIdentityTypeDD`.
 
 ## Main definitions
 
-* `TauCeti.StrandsAlgebra.chordTensorSum`: the chord sum `∑_ξ a(ξ) ⊗ a(-ξ)`.
+* `TauCeti.StrandsAlgebra.chordSum`: the chord sum `∑_ξ a(ξ) ⊗ a(-ξ)`.
 * `TauCeti.StrandsAlgebra.complementIdem`: the idempotent `I(s) ⊗ I(sᶜ)`.
 * `TauCeti.StrandsAlgebra.identityTypeDD`: the identity type `DD` bimodule.
 
 ## Main results
 
-* `TauCeti.StrandsAlgebra.sum_complementIdem_mul_chordTensorSum_mul_complementIdem`: the chord sum
+* `TauCeti.StrandsAlgebra.sum_complementIdem_mul_chordSum_mul_complementIdem`: the chord sum
   preserves complementary pairs of idempotents.
 * `TauCeti.StrandsAlgebra.complementIdem_mul_add_mul_eq_zero`: `(I(s) ⊗ I(sᶜ)) (d Ω + Ω Ω) = 0`.
 * `TauCeti.StrandsAlgebra.identityTypeDD_coeff`: the coefficients of the identity type `DD`
@@ -105,7 +105,7 @@ variable (R : Type*) {α β : Type*} [CommRing R] [LinearOrder α] [Fintype α] 
 
 /-- **The chord sum** `∑_ξ a(ξ) ⊗ a(-ξ)` in `A(Z) ⊗ A(-Z)`, over the chords `ξ` from `i` up to
 `j`; the chord `-ξ` of the reversed circle runs from `j` up to `i` in `αᵒᵈ`. -/
-def chordTensorSum : matchedSubalgebra R M ⊗[R] matchedSubalgebra R (M ∘ ofDual) :=
+def chordSum : matchedSubalgebra R M ⊗[R] matchedSubalgebra R (M ∘ ofDual) :=
   ∑ i, ∑ j, matchedChord R M i j ⊗ₜ matchedChord R (M ∘ ofDual) (toDual j) (toDual i)
 
 /-- The idempotent `I(s) ⊗ I(sᶜ)` of a pair of complementary sets of pairs. -/
@@ -113,12 +113,30 @@ def complementIdem (s : Finset β) :
     matchedSubalgebra R M ⊗[R] matchedSubalgebra R (M ∘ ofDual) :=
   matchedSubalgebraIdem R M s ⊗ₜ matchedSubalgebraIdem R (M ∘ ofDual) sᶜ
 
+theorem chordSum_def :
+    chordSum R M =
+      ∑ i, ∑ j, matchedChord R M i j ⊗ₜ matchedChord R (M ∘ ofDual) (toDual j) (toDual i) :=
+  (rfl)
+
+theorem complementIdem_def (s : Finset β) :
+    complementIdem R M s =
+      matchedSubalgebraIdem R M s ⊗ₜ matchedSubalgebraIdem R (M ∘ ofDual) sᶜ :=
+  (rfl)
+
+/-- The idempotents `I(s) ⊗ I(sᶜ)` are orthogonal: their product is `I(s) ⊗ I(sᶜ)` when `s = t`
+and zero otherwise. -/
+theorem complementIdem_mul_complementIdem (s t : Finset β) :
+    complementIdem R M s * complementIdem R M t = if s = t then complementIdem R M s else 0 := by
+  rw [complementIdem_def, complementIdem_def, Algebra.TensorProduct.tmul_mul_tmul,
+    matchedSubalgebraIdem_mul_matchedSubalgebraIdem,
+    matchedSubalgebraIdem_mul_matchedSubalgebraIdem]
+  split_ifs <;> simp_all
+
 /-- The idempotent `I(s) ⊗ I(sᶜ)` is idempotent. -/
 @[simp]
-theorem complementIdem_mul_complementIdem (s : Finset β) :
+theorem complementIdem_mul_self (s : Finset β) :
     complementIdem R M s * complementIdem R M s = complementIdem R M s := by
-  rw [complementIdem, Algebra.TensorProduct.tmul_mul_tmul, matchedSubalgebraIdem_mul_self,
-    matchedSubalgebraIdem_mul_self]
+  rw [complementIdem_mul_complementIdem, ite_eq_left rfl]
 
 /-- The differential `d ⊗ 1 + 1 ⊗ d` of `A(Z) ⊗ A(-Z)`. -/
 local notation "𝒟" => ungradedTensorDifferential (matchedDifferential R M)
@@ -134,12 +152,12 @@ private theorem complementIdem_mul_tmul (s : Finset β) (i j : α) :
   Algebra.TensorProduct.tmul_mul_tmul _ _ _ _
 
 /-- The terms of `(I(s) ⊗ I(sᶜ)) ∑_ξ a(ξ) ⊗ a(-ξ)`. -/
-theorem complementIdem_mul_chordTensorSum (s : Finset β) :
-    complementIdem R M s * chordTensorSum R M =
+theorem complementIdem_mul_chordSum (s : Finset β) :
+    complementIdem R M s * chordSum R M =
       ∑ i, ∑ j, (matchedSubalgebraIdem R M s * matchedChord R M i j) ⊗ₜ
         (matchedSubalgebraIdem R (M ∘ ofDual) sᶜ *
           matchedChord R (M ∘ ofDual) (toDual j) (toDual i)) := by
-  simp only [chordTensorSum, mul_sum, complementIdem_mul_tmul]
+  simp only [chordSum, mul_sum, complementIdem_mul_tmul]
 
 variable {R M} in
 /-- A term of `(I(s) ⊗ I(sᶜ)) ∑_ξ a(ξ) ⊗ a(-ξ)` vanishes unless the chord starts at a pair of `s`
@@ -188,10 +206,10 @@ private theorem sum_mul_tmul_mul_mul_complementIdem (s : Finset β) (i j : α) :
 /-- **The chord sum preserves complementary idempotents**: after `I(s) ⊗ I(sᶜ)`, each term of
 `∑_ξ a(ξ) ⊗ a(-ξ)` ends at a complementary pair `I(t) ⊗ I(tᶜ)`, the pair `t` being that of `s` with
 the pair of the start of the chord replaced by that of its end. -/
-theorem sum_complementIdem_mul_chordTensorSum_mul_complementIdem (s : Finset β) :
-    ∑ t, complementIdem R M s * chordTensorSum R M * complementIdem R M t =
-      complementIdem R M s * chordTensorSum R M := by
-  simp_rw [complementIdem_mul_chordTensorSum, sum_mul]
+theorem sum_complementIdem_mul_chordSum_mul_complementIdem (s : Finset β) :
+    ∑ t, complementIdem R M s * chordSum R M * complementIdem R M t =
+      complementIdem R M s * chordSum R M := by
+  simp_rw [complementIdem_mul_chordSum, sum_mul]
   rw [sum_comm]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [sum_comm]
@@ -329,12 +347,12 @@ private theorem cornerTensor_mul_comm_of_ne (s : Finset β) {i j i' j' : α} (h 
     (coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord s h' h hij)
     (coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord (α := αᵒᵈ) (M := M ∘ ofDual) sᶜ
       (toDual_lt_toDual.2 h') (toDual_lt_toDual.2 h) hne.2.2.1.symm) ?_ fun _ ↦ ⟨?_, ?_⟩
-  · simp only [composable_addHorizontal_single_iff h h' hii hji (Ne.symm hij) hjj,
-      composable_addHorizontal_single_iff h' h (Ne.symm hii) hij (Ne.symm hji) (Ne.symm hjj),
+  · simp only [composable_addHorizontal_single_iff h h' hii hji hjj,
+      composable_addHorizontal_single_iff h' h (Ne.symm hii) hij (Ne.symm hjj),
       composable_addHorizontal_single_iff (α := αᵒᵈ) (toDual_lt_toDual.2 h)
-        (toDual_lt_toDual.2 h') hne.2.1 hne.2.2.2 hne.2.2.1 hne.1,
+        (toDual_lt_toDual.2 h') hne.2.1 hne.2.2.2 hne.1,
       composable_addHorizontal_single_iff (α := αᵒᵈ) (toDual_lt_toDual.2 h')
-        (toDual_lt_toDual.2 h) hne.2.1.symm hne.2.2.1.symm hne.2.2.2.symm hne.1.symm,
+        (toDual_lt_toDual.2 h) hne.2.1.symm hne.2.2.1.symm hne.1.symm,
       Function.comp_apply, ofDual_toDual, toDual_lt_toDual, mem_erase, mem_insert, mem_compl]
     grind
   · rw [addHorizontal_single_trans_comm hii hji (Ne.symm hij) hjj, erase_right_comm]
@@ -359,26 +377,13 @@ private theorem cornerTensor_mul_comm (s : Finset β) {i j i' j' : α} (hji : j 
   by_cases hii : i = i'
   · -- Two chords starting at the same point: the second cannot start after the first.
     subst hii
-    have h₀ {a b : α} (ha : i < a) (hb : i < b) (hab : a ≠ i) :
-        matchedSubalgebraIdem R M s * matchedChord R M i a * matchedChord R M i b = 0 :=
-      Subtype.ext (by
-        rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord s ha hb hab,
-          ite_eq_right (by simp), ZeroMemClass.coe_zero])
-    simp only [cornerTensor, ← mul_assoc, h₀ h h' hji, h₀ h' h hij, TensorProduct.zero_tmul]
+    simp only [cornerTensor, ← mul_assoc,
+      matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_eq_zero, TensorProduct.zero_tmul]
   by_cases hjj : j = j'
   · -- Two chords ending at the same point: on the side of `-Z` they start at the same point.
     subst hjj
-    have h₀ {a b : α} (ha : a < j) (hb : b < j) (hab : a ≠ j) :
-        matchedSubalgebraIdem R (M ∘ ofDual) sᶜ *
-          matchedChord R (M ∘ ofDual) (toDual j) (toDual a) *
-            matchedChord R (M ∘ ofDual) (toDual j) (toDual b) = 0 :=
-      Subtype.ext (by
-        rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord (α := αᵒᵈ)
-          (M := M ∘ ofDual) sᶜ (toDual_lt_toDual.2 ha) (toDual_lt_toDual.2 hb)
-          (by simpa using hab),
-          ite_eq_right (by simp), ZeroMemClass.coe_zero])
-    simp only [cornerTensor, ← mul_assoc, h₀ h h' (Ne.symm hij), h₀ h' h (Ne.symm hji),
-      TensorProduct.tmul_zero]
+    simp only [cornerTensor, ← mul_assoc,
+      matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_eq_zero, TensorProduct.tmul_zero]
   exact cornerTensor_mul_comm_of_ne R M s h h' hii hjj hji hij
 
 /-- A chord followed by a chord in the opposite direction vanishes. -/
@@ -395,13 +400,8 @@ private theorem cornerTensor_mul_self (s : Finset β) (i j : α) :
     cornerTensor R M s (matchedChord R M i j * matchedChord R M i j)
         (matchedChord R (M ∘ ofDual) (toDual j) (toDual i) *
           matchedChord R (M ∘ ofDual) (toDual j) (toDual i)) = 0 := by
-  by_cases h : i < j
-  · have h₀ : matchedSubalgebraIdem R M s * matchedChord R M i j * matchedChord R M i j = 0 :=
-      Subtype.ext (by
-        rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord s h h h.ne',
-          ite_eq_right (by simp), ZeroMemClass.coe_zero])
-    rw [cornerTensor, ← mul_assoc, h₀, TensorProduct.zero_tmul]
-  · simp [cornerTensor, matchedChord_of_not_lt h]
+  rw [cornerTensor, ← mul_assoc, matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_eq_zero,
+    TensorProduct.zero_tmul]
 
 private theorem complementIdem_mul_tmul_eq_cornerTensor (s : Finset β) (P : matchedSubalgebra R M)
     (Q : matchedSubalgebra R (M ∘ ofDual)) :
@@ -460,19 +460,19 @@ private theorem cornerTensor_mul_eq (s : Finset β) (i j i' j' : α) :
 chord on one side is the concatenation of two abutting chords on the other, and any two other
 chords give the same term of `Ω Ω` in either order. -/
 theorem complementIdem_mul_add_mul_eq_zero [CharP R 2] (s : Finset β) :
-    complementIdem R M s * (𝒟 (chordTensorSum R M) + chordTensorSum R M * chordTensorSum R M) =
+    complementIdem R M s * (𝒟 (chordSum R M) + chordSum R M * chordSum R M) =
       0 := by
   set S₁ := ∑ i, ∑ j, ∑ w, cornerTensor R M s (matchedChord R M w j * matchedChord R M i w)
     (matchedChord R (M ∘ ofDual) (toDual j) (toDual i))
   set S₂ := ∑ i, ∑ j, ∑ w, cornerTensor R M s (matchedChord R M i j)
     (matchedChord R (M ∘ ofDual) (toDual w) (toDual i) *
       matchedChord R (M ∘ ofDual) (toDual j) (toDual w))
-  have hD : complementIdem R M s * 𝒟 (chordTensorSum R M) = S₁ + S₂ := by
-    simp only [chordTensorSum, map_sum, ungradedTensorDifferential_tmul, mul_sum, mul_add,
+  have hD : complementIdem R M s * 𝒟 (chordSum R M) = S₁ + S₂ := by
+    simp only [chordSum, map_sum, ungradedTensorDifferential_tmul, mul_sum, mul_add,
       complementIdem_mul_tmul_eq_cornerTensor, cornerTensor_matchedDifferential,
       cornerTensor_matchedDifferential_dual, sum_add_distrib, S₁, S₂]
-  have hΩ : complementIdem R M s * (chordTensorSum R M * chordTensorSum R M) = S₂ + S₁ := by
-    simp only [chordTensorSum, sum_mul]
+  have hΩ : complementIdem R M s * (chordSum R M * chordSum R M) = S₂ + S₁ := by
+    simp only [chordSum, sum_mul]
     simp only [mul_sum, Algebra.TensorProduct.tmul_mul_tmul,
       complementIdem_mul_tmul_eq_cornerTensor]
     rw [sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ sum_congr rfl fun i' _ ↦
@@ -505,9 +505,9 @@ theorem ungradedTensorDifferential_complementIdem (s : Finset β) :
 
 /-- The structure equation of the identity type `DD` bimodule. -/
 private theorem identity_structure [CharP R 2] :
-    (Matrix.of fun s t ↦ complementIdem R M s * chordTensorSum R M * complementIdem R M t).map 𝒟 +
-      (Matrix.of fun s t ↦ complementIdem R M s * chordTensorSum R M * complementIdem R M t) *
-        (Matrix.of fun s t ↦ complementIdem R M s * chordTensorSum R M * complementIdem R M t) =
+    (Matrix.of fun s t ↦ complementIdem R M s * chordSum R M * complementIdem R M t).map 𝒟 +
+      (Matrix.of fun s t ↦ complementIdem R M s * chordSum R M * complementIdem R M t) *
+        (Matrix.of fun s t ↦ complementIdem R M s * chordSum R M * complementIdem R M t) =
       0 := by
   have hD := ungradedTensorDifferential_mul
     (isUngradedDGAlgebra_matchedDifferential (R := R) (M := M)).map_mul
@@ -515,15 +515,15 @@ private theorem identity_structure [CharP R 2] :
   ext s u
   simp only [Matrix.add_apply, Matrix.map_apply, Matrix.mul_apply, Matrix.zero_apply,
     Matrix.of_apply]
-  have hsum : ∑ t, complementIdem R M s * chordTensorSum R M * complementIdem R M t *
-      (complementIdem R M t * chordTensorSum R M * complementIdem R M u) =
-      complementIdem R M s * chordTensorSum R M * chordTensorSum R M * complementIdem R M u := by
+  have hsum : ∑ t, complementIdem R M s * chordSum R M * complementIdem R M t *
+      (complementIdem R M t * chordSum R M * complementIdem R M u) =
+      complementIdem R M s * chordSum R M * chordSum R M * complementIdem R M u := by
     simp_rw [← mul_assoc, mul_assoc _ (complementIdem R M _) (complementIdem R M _),
-      complementIdem_mul_complementIdem, ← sum_mul,
-      sum_complementIdem_mul_chordTensorSum_mul_complementIdem]
+      complementIdem_mul_self, ← sum_mul,
+      sum_complementIdem_mul_chordSum_mul_complementIdem]
   rw [hsum, hD, hD, ungradedTensorDifferential_complementIdem,
     ungradedTensorDifferential_complementIdem, zero_mul, zero_add, mul_zero, add_zero,
-    mul_assoc (complementIdem R M s) (chordTensorSum R M) (chordTensorSum R M), ← add_mul,
+    mul_assoc (complementIdem R M s) (chordSum R M) (chordSum R M), ← add_mul,
     ← mul_add, complementIdem_mul_add_mul_eq_zero, zero_mul]
 
 /-- **The identity type `DD` bimodule** `CFDD(𝕀_Z)` of the matching `M`, over `A(Z)` and `A(-Z)`.
@@ -534,13 +534,13 @@ def identityTypeDD [CharP R 2] :
     TypeDDStructure (matchedDifferential R M) (matchedDifferential R (M ∘ ofDual))
       (matchedSubalgebraIdem R M) (matchedSubalgebraIdem R (M ∘ ofDual)) (Finset β) where
   idem s := (s, sᶜ)
-  coeff := Matrix.of fun s t ↦ complementIdem R M s * chordTensorSum R M * complementIdem R M t
+  coeff := Matrix.of fun s t ↦ complementIdem R M s * chordSum R M * complementIdem R M t
   idem_mul_coeff s t := by
     rw [Matrix.of_apply, ← mul_assoc, ← mul_assoc]
-    exact congrArg (· * _ * _) (complementIdem_mul_complementIdem R M s)
+    exact congrArg (· * _ * _) (complementIdem_mul_self R M s)
   coeff_mul_idem s t := by
     rw [Matrix.of_apply, mul_assoc]
-    exact congrArg (_ * ·) (complementIdem_mul_complementIdem R M t)
+    exact congrArg (_ * ·) (complementIdem_mul_self R M t)
   map_coeff_add_coeff_mul_coeff := identity_structure R M
 
 /-- The generator `s` of the identity type `DD` bimodule lies over `I(s) ⊗ I(sᶜ)`. -/
@@ -553,7 +553,7 @@ theorem identityTypeDD_idem [CharP R 2] (s : Finset β) : (identityTypeDD R M).i
 @[simp]
 theorem identityTypeDD_coeff [CharP R 2] (s t : Finset β) :
     (identityTypeDD R M).coeff s t =
-      complementIdem R M s * chordTensorSum R M * complementIdem R M t :=
+      complementIdem R M s * chordSum R M * complementIdem R M t :=
   (rfl)
 
 end StrandsAlgebra
