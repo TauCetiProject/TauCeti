@@ -268,11 +268,16 @@ theorem cellularDifferential_comp_singularHomologyMap_projectiveMomentSkeletonPa
             hbc)).singularHomologyδ R (m + 1) m := by
   have h := TopTriple.singularHomologyδ_naturality
     (projectiveMomentSkeletonTripleMap (n := n) m ha hb hc hab hbc) R (m + 1) m
-  rwa [TopPair.hom_ext_of_fst (f := TopTriple.innerPair.map _)
-      (g := projectiveMomentSkeletonPairMap m ha hb hab) rfl,
-    TopPair.hom_ext_of_fst (f := TopTriple.outerPair.map _)
+  rwa [TopPair.hom_ext_of_fst
+      (f := TopTriple.innerPair.map (projectiveMomentSkeletonTripleMap m ha hb hc hab hbc))
+      (g := projectiveMomentSkeletonPairMap m ha hb hab)
+      ((TopTriple.innerPair_map_fst _).trans (TopTriple.homSnd_homMk ..)),
+    TopPair.hom_ext_of_fst
+      (f := TopTriple.outerPair.map (projectiveMomentSkeletonTripleMap m ha hb hc hab hbc))
       (g := projectiveMomentSkeletonPairMap (m + 1) (by push_cast; linarith)
-        (by push_cast; linarith) hbc) rfl, ← cellularDifferential_eq_singularHomologyδ] at h
+        (by push_cast; linarith) hbc)
+      ((TopTriple.outerPair_map_fst _).trans (TopTriple.homFst_homMk ..)),
+    ← cellularDifferential_eq_singularHomologyδ] at h
 
 /-- **The Morse connecting maps of `ℝℙⁿ` out of odd degrees vanish.** For even `m` and bounds
 `m - 1 ≤ a ≤ b` with `m ≤ b < m + 1 ≤ c < m + 2`, the connecting map
