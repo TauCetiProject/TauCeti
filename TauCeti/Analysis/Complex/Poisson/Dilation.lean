@@ -147,9 +147,7 @@ theorem eLpNorm_poissonDilation_le {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1
       ← ofReal_integral_norm_eq_lintegral_eNorm hk]
     simp only [k, norm_poissonKernel_toCircle hr.le, integral_poissonKernel_toCircle hr,
       ENNReal.ofReal_one]
-  have hsmul : ‖(lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E)‖ₑ ≤ 1 := by
-    rw [← ofReal_norm]
-    exact_mod_cast (opNorm_lsmul_le (𝕜 := ℝ) (R := ℝ) (E := E))
+  have hsmul : ‖(lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E)‖ₑ ≤ 1 := opENorm_lsmul_le
   rw [poissonDilation_eq_convolution hρ]
   exact (eLpNorm_convolution_le (lsmul ℝ ℝ) hk.aestronglyMeasurable hf hp).trans
     (by simpa only [hmass, mul_one, one_mul] using
