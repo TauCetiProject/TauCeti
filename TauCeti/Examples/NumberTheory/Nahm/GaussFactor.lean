@@ -46,8 +46,11 @@ theorem nahmGaussFactor_one_two (a : ℤ) :
     nahmGaussFactor (1 : Matrix (Fin 1) (Fin 1) ℚ) 0 0 2 a 3 =
       2⁻¹ * (1 + stdAddChar (a : ZMod 2)) := by
   have h3 : ((3 : ℕ) : ZMod 2)⁻¹ = 1 := by
-    rw [show ((3 : ℕ) : ZMod 2) = 1 by decide, inv_one]
-  have hsum (f : ZMod 2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
+    have h : ((3 : ℕ) : ZMod 2) = 1 := by decide
+    rw [h, inv_one]
+  have h01 : ∀ x : ZMod 2, ¬(x ≠ 0 ∧ x ≠ 1) := by decide
+  have hsum (f : ZMod 2 → ℂ) : ∑ x, f x = f 0 + f 1 :=
+    Fintype.sum_eq_add 0 1 (by decide) fun x hx ↦ absurd hx (h01 x)
   rw [nahmGaussFactor_def, h3, ← (Equiv.funUnique (Fin 1) (ZMod 2)).symm.sum_comp, hsum]
   simp [quadraticExponent_def, dotProduct, ZMod.val_one]
 

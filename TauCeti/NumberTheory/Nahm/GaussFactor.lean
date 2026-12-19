@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.NumberTheory.Nahm.Datum
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.MulCastHom.Sum
+import TauCeti.Data.ZMod.Units
 
 /-!
 # The Gauss factor of a Nahm sum at a rational point
@@ -104,37 +105,6 @@ private theorem intCast_num_mul_quadraticExponent_val {D : ℕ} [NeZero D]
   rw [hQ, Rat.num_intCast]
   simp
 
-omit [DecidableEq ι] in
-/-- If `D` is a denominator of `Q`, then the rational number `D Q(n)` is equal to its numerator. -/
-private theorem IsQuadraticDenominator.coe_num_mul_quadraticExponent {D : ℕ}
-    (hden : IsQuadraticDenominator A B C D) (n : ι → ℕ) :
-    ((D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num : ℚ) =
-      D * quadraticExponent A B C fun i ↦ (n i : ℚ) := by
-  obtain ⟨k, hk⟩ := hden.exists_intCast_eq fun i ↦ (n i : ℤ)
-  have hn : (Int.cast ∘ fun i ↦ (n i : ℤ) : ι → ℚ) = fun i ↦ (n i : ℚ) := by
-    ext i
-    simp
-  rw [hn] at hk
-  rw [← hk, Rat.num_intCast]
-
-omit [DecidableEq ι] in
-/-- If `D` is a denominator of `Q` and `D' = t D`, then the integer `D' Q(n)` is `t` times the
-integer `D Q(n)`. -/
-private theorem IsQuadraticDenominator.num_mul_quadraticExponent_of_eq_mul {D D' t : ℕ}
-    (hden : IsQuadraticDenominator A B C D) (ht : D' = t * D) (n : ι → ℕ) :
-    (D' * quadraticExponent A B C fun i ↦ (n i : ℚ)).num =
-      t * (D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num := by
-  have h : (D' * quadraticExponent A B C fun i ↦ (n i : ℚ)) =
-      ((t * (D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num : ℤ) : ℚ) := by
-    rw [Int.cast_mul, hden.coe_num_mul_quadraticExponent, Int.cast_natCast, ht, Nat.cast_mul,
-      mul_assoc]
-  rw [h, Rat.num_intCast]
-
-/-- If `z m ≡ a` modulo `D` and `m` is prime to `D`, then `z` represents `a m⁻¹` modulo `D`. -/
-private theorem intCast_mul_inv_eq_of_mul_eq {D m : ℕ} {a z : ℤ} (hm : m.Coprime D)
-    (hz : (z : ZMod D) * m = a) : (a : ZMod D) * (m : ZMod D)⁻¹ = z := by
-  rw [← hz, mul_assoc, coe_mul_inv_eq_one m hm, mul_one]
-
 /-- **The Gauss factor as a sum of exponentials.** Let `D` be a denominator of `Q`, let `m` be prime
 to `D`, and let `z` be an integer with `z m ≡ a` modulo `D`. Then `G(Q, a/m)` is the average of
 `e(z Q(r))` over the residues `r` modulo `D`. -/
@@ -144,7 +114,8 @@ theorem nahmGaussFactor_eq_sum_exp {D : ℕ} [NeZero D] (hden : IsQuadraticDenom
       ((D : ℂ) ^ Fintype.card ι)⁻¹ * ∑ r : ι → ZMod D, Complex.exp
         (2 * Real.pi * Complex.I *
           (z * (quadraticExponent A B C fun i ↦ ((r i).val : ℚ) : ℚ))) := by
-  rw [nahmGaussFactor_def, intCast_mul_inv_eq_of_mul_eq hm hz]
+  rw [nahmGaussFactor_def,
+    (mul_inv_eq_iff_eq_mul_of_isUnit ((isUnit_iff_coprime m D).2 hm)).2 hz.symm]
   congr 1
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hk : (((D * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num : ℤ) : ℂ) =
@@ -185,7 +156,7 @@ theorem nahmGaussFactor_eq_of_dvd {D D' : ℕ} [NeZero D] [NeZero D']
     have hk' : (D' * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num = t * k :=
       hden.num_mul_quadraticExponent_of_eq_mul ht' fun i ↦ (r i).val
     calc _ = stdAddChar ((t * (z * k) : ℤ) : ZMod D') := by
-          rw [intCast_mul_inv_eq_of_mul_eq hm hz, hk']
+          rw [(mul_inv_eq_iff_eq_mul_of_isUnit ((isUnit_iff_coprime m D').2 hm)).2 hz.symm, hk']
           congr 1
           push_cast
           ring
@@ -193,7 +164,8 @@ theorem nahmGaussFactor_eq_of_dvd {D D' : ℕ} [NeZero D] [NeZero D']
       _ = _ := by
           simp only [hr]
           rw [intCast_num_mul_quadraticExponent_val hper hkQ, Int.cast_mul,
-            intCast_mul_inv_eq_of_mul_eq (hm.coprime_dvd_right hD) hzD]
+            (mul_inv_eq_iff_eq_mul_of_isUnit
+              ((isUnit_iff_coprime m D).2 (hm.coprime_dvd_right hD))).2 hzD.symm]
   have hsum := sum_comp_castHom (ι := ι) D ht'.symm fun y ↦ stdAddChar
     ((a : ZMod D) * (m : ZMod D)⁻¹ *
       ((D * quadraticExponent A B C fun i ↦ ((y i).val : ℚ)).num : ZMod D))
@@ -216,6 +188,7 @@ theorem nahmGaussFactor_eq {D₁ D₂ : ℕ} [NeZero D₁] [NeZero D₂]
     (nahmGaussFactor_eq_of_dvd hden₂ hper₂ (Nat.dvd_mul_left D₂ D₁) a (hm₁.mul_right hm₂))
 
 /-- The Gauss factor of an integer-valued quadratic exponent is `1`, for every modulus `D`. -/
+@[simp]
 theorem IsQuadraticDenominator.nahmGaussFactor_eq_one (h : IsQuadraticDenominator A B C 1) (D : ℕ)
     [NeZero D] (a : ℤ) (m : ℕ) : nahmGaussFactor A B C D a m = 1 := by
   have hD : (D : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne D)

@@ -54,6 +54,9 @@ denominator is a strong period. A strong period need not be divisible by a denom
 * `TauCeti.exists_isQuadraticDenominator`: every rational quadratic exponent has a denominator.
 * `TauCeti.IsQuadraticDenominator.isQuadraticStrongPeriod_two_mul`: twice a denominator is a
   strong period, for every rational matrix, symmetric or not.
+* `TauCeti.IsQuadraticDenominator.coe_num_mul_quadraticExponent`,
+  `TauCeti.IsQuadraticDenominator.num_mul_quadraticExponent_of_eq_mul`: for a denominator `D`, the
+  number `D Q(n)` is equal to its numerator, and a multiple `t D` multiplies this integer by `t`.
 
 ## References
 
@@ -493,6 +496,30 @@ theorem fromBlocks {A' : Matrix κ κ ℚ} {B' : κ → ℚ} {C' : ℚ} (h : IsQ
   rw [quadraticExponent_fromBlocks_intCast]
   push_cast
   linear_combination hk + hk'
+
+/-- If `D` is a denominator of `Q`, then the rational number `D Q(n)` is equal to its numerator. -/
+theorem coe_num_mul_quadraticExponent {D : ℕ}
+    (hden : IsQuadraticDenominator A B C D) (n : ι → ℕ) :
+    ((D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num : ℚ) =
+      D * quadraticExponent A B C fun i ↦ (n i : ℚ) := by
+  obtain ⟨k, hk⟩ := hden.exists_intCast_eq fun i ↦ (n i : ℤ)
+  have hn : (Int.cast ∘ fun i ↦ (n i : ℤ) : ι → ℚ) = fun i ↦ (n i : ℚ) := by
+    ext i
+    simp
+  rw [hn] at hk
+  rw [← hk, Rat.num_intCast]
+
+/-- If `D` is a denominator of `Q` and `D' = t D`, then the integer `D' Q(n)` is `t` times the
+integer `D Q(n)`. -/
+theorem num_mul_quadraticExponent_of_eq_mul {D D' t : ℕ}
+    (hden : IsQuadraticDenominator A B C D) (ht : D' = t * D) (n : ι → ℕ) :
+    (D' * quadraticExponent A B C fun i ↦ (n i : ℚ)).num =
+      t * (D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num := by
+  have h : (D' * quadraticExponent A B C fun i ↦ (n i : ℚ)) =
+      ((t * (D * quadraticExponent A B C fun i ↦ (n i : ℚ)).num : ℤ) : ℚ) := by
+    rw [Int.cast_mul, hden.coe_num_mul_quadraticExponent, Int.cast_natCast, ht, Nat.cast_mul,
+      mul_assoc]
+  rw [h, Rat.num_intCast]
 
 end IsQuadraticDenominator
 
