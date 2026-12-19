@@ -39,13 +39,14 @@ positive. The homotopy and shortest-loop results add closedness and endpoint per
 
 ## Conventions on hypotheses
 
-* `hγ : IsGeodesicCurve I γ` is an all-time geodesic and `hvelne : ∀ t, curveVelocity I γ t ≠ 0`
-  is nonconstancy. Closedness `hγ1 : γ 1 = γ 0` and endpoint periodicity `hVend` are used only by
-  the homotopy and free-loop results, not by `false_of_isLocalMin_of_parallel_normal`.
+* `hγ : IsGeodesicCurve I γ` is an all-time geodesic and `hvelne` asks for nonzero velocity on the
+  open interval where the second-variation hypotheses are imposed. Closedness `hγ1 : γ 1 = γ 0` and
+  endpoint periodicity `hVend` are used only by the homotopy and free-loop results, not by
+  `false_of_isLocalMin_of_parallel_normal`.
 * `V : ∀ t, TangentSpace I (γ t)` is a global field along `γ`, smooth to order `3` on the relevant
   interval (order `3` is all that the second variation needs; `C^∞` suffices), parallel
-  (`alongCurve ... = 0`), normal to the velocity, and nowhere zero. For the homotopy and free-loop
-  results it is additionally
+  (`alongCurve ... = 0`), normal to the velocity, and nowhere zero on the open interval where the
+  second-variation hypotheses are imposed. For the homotopy and free-loop results it is additionally
   endpoint-periodic in the dependent tangent-space sense `hVend : hγ1 ▸ V 1 = V 0`, where
   `hγ1 ▸ V 1` transports `V 1 ∈ TangentSpace I (γ 1)` along `hγ1 : γ 1 = γ 0` to
   `TangentSpace I (γ 0)`; equivalently, `V` is periodic in the total space of the tangent bundle:
@@ -259,25 +260,24 @@ theorem eventually_joined_exponentialVariation
 open TauCeti.Manifold in
 /-- **The second-variation contradiction for a nonconstant geodesic with a parallel normal field.**
 
-Let `γ : ℝ → M` be a nonconstant all-time geodesic (`hγ`) with nonzero velocity at `a` (`hvelne`).
-Let `V` be a parallel normal field along `γ`, smooth to order `3` (in fact `C³` is all the second
-variation needs; `C^∞` or any higher order suffices), and nowhere zero.  If the sectional
-curvature is positive on every linearly independent pair of tangent vectors (`hK`), and the
-exponential variation `F s t = exp_{γ t}(s • V t)` has a local minimum of length at `s = 0` on
-`[a, b]` (`hmin`, with `a < b`), then `False`. The smoothness hypothesis `hVsmooth` is `C³` on
-`[a, b]`, as are the parallel, normal, nonzero and curvature hypotheses. -/
+Let `γ : ℝ → M` be an all-time geodesic (`hγ`) with `a < b` and nonzero velocity on `(a, b)`
+(`hvelne`). Let `V` be a field along `γ`, `C³` on `[a, b]` (`hVsmooth`), parallel, normal and
+nowhere zero on `(a, b)`. If the sectional curvature is positive on every linearly independent pair
+of tangent vectors on `(a, b)` (`hK`), and the exponential variation
+`F s t = exp_{γ t}(s • V t)` has a local minimum of length at `s = 0` on `[a, b]` (`hmin`), then
+`False`. -/
 theorem false_of_isLocalMin_of_parallel_normal
     {a b : ℝ} (hab : a < b)
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
-    (hvelne : TauCeti.Manifold.curveVelocity I γ a ≠ 0)
+    (hvelne : ∀ t ∈ Ioo a b, TauCeti.Manifold.curveVelocity I γ t ≠ 0)
     (hVsmooth : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent 3
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b))
-    (hVpar : ∀ t ∈ Icc a b, alongCurve (leviCivitaConnection I M) γ V t = 0)
-    (hVnormal : ∀ t ∈ Icc a b,
+    (hVpar : ∀ t ∈ Ioo a b, alongCurve (leviCivitaConnection I M) γ V t = 0)
+    (hVnormal : ∀ t ∈ Ioo a b,
       inner ℝ (V t) (TauCeti.Manifold.curveVelocity I γ t) = 0)
-    (hVne : ∀ t ∈ Icc a b, V t ≠ 0)
-    (hK : ∀ t ∈ Icc a b, ∀ u v : TangentSpace I (γ t),
+    (hVne : ∀ t ∈ Ioo a b, V t ≠ 0)
+    (hK : ∀ t ∈ Ioo a b, ∀ u v : TangentSpace I (γ t),
       LinearIndependent ℝ ![u, v] →
         0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor (γ t) u v v) u)
     (hmin : IsLocalMin (fun s ↦ Manifold.pathELength I
@@ -291,18 +291,18 @@ theorem false_of_isLocalMin_of_parallel_normal
       V t - (ℝ ∙ TauCeti.Manifold.curveVelocity I γ t).starProjection (V t) = V t := by
     intro t ht
     rw [uIoo_of_le hab.le] at ht
-    simp [Submodule.starProjection_singleton, real_inner_comm,
-      hVnormal t (Ioo_subset_Icc_self ht)]
+    simp [Submodule.starProjection_singleton, real_inner_comm, hVnormal t ht]
   have hγIoo : TauCeti.Manifold.IsGeodesicCurveOn I γ (Ioo a b) :=
     (TauCeti.Manifold.isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo).2
       ⟨hγ.contMDiff.contMDiffOn, fun t _ ↦ hγ.acceleration_eq_zero t⟩
-  have hvelne_all : ∀ t, TauCeti.Manifold.curveVelocity I γ t ≠ 0 :=
-    fun t ↦ hγ.curveVelocity_ne_zero hvelne
-  let C : ℝ := ‖TauCeti.Manifold.curveVelocity I γ a‖
-  have hC : 0 < C := norm_pos_iff.mpr hvelne
+  let c : ℝ := (a + b) / 2
+  have hc : c ∈ Ioo a b := by
+    constructor <;> dsimp only [c] <;> linarith
+  let C : ℝ := ‖TauCeti.Manifold.curveVelocity I γ c‖
+  have hC : 0 < C := norm_pos_iff.mpr (hvelne c hc)
   have hspeed : ∀ t ∈ Ioo a b,
       ‖TauCeti.Manifold.curveVelocity I γ t‖ = C :=
-    fun t _ ↦ (hγ.norm_curveVelocity_eq a t).symm
+    fun t _ ↦ (hγ.norm_curveVelocity_eq c t).symm
   have hnonnegV : 0 ≤ TauCeti.Manifold.indexForm I γ V V a b := by
     have hcongr : TauCeti.Manifold.indexForm I γ
         (fun t ↦ V t - (ℝ ∙ TauCeti.Manifold.curveVelocity I γ t).starProjection (V t))
@@ -316,8 +316,7 @@ theorem false_of_isLocalMin_of_parallel_normal
   -- The parallel normal field gives a strictly negative index-form direction.
   have hneg : TauCeti.Manifold.indexForm I γ V V a b < 0 :=
     indexForm_neg_of_parallel_normal hab
-      (hVsmooth.of_le (by norm_num)) hVpar hVnormal hVne
-      (fun t _ ↦ hvelne_all t) hK
+      (hVsmooth.of_le (by norm_num)) hVpar hVnormal hVne hvelne hK
   linarith
 
 /-- **Length-minimality form of the contradiction.**  The hypothesis `hmin` asks only that all
@@ -332,14 +331,14 @@ private theorem false_of_length_le_of_parallel_normal
     {a b : ℝ} (hab : a < b)
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
-    (hvelne : TauCeti.Manifold.curveVelocity I γ a ≠ 0)
+    (hvelne : ∀ t ∈ Ioo a b, TauCeti.Manifold.curveVelocity I γ t ≠ 0)
     (hVsmooth : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent 3
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b))
-    (hVpar : ∀ t ∈ Icc a b, alongCurve (leviCivitaConnection I M) γ V t = 0)
-    (hVnormal : ∀ t ∈ Icc a b,
+    (hVpar : ∀ t ∈ Ioo a b, alongCurve (leviCivitaConnection I M) γ V t = 0)
+    (hVnormal : ∀ t ∈ Ioo a b,
       inner ℝ (V t) (TauCeti.Manifold.curveVelocity I γ t) = 0)
-    (hVne : ∀ t ∈ Icc a b, V t ≠ 0)
-    (hK : ∀ t ∈ Icc a b, ∀ u v : TangentSpace I (γ t),
+    (hVne : ∀ t ∈ Ioo a b, V t ≠ 0)
+    (hK : ∀ t ∈ Ioo a b, ∀ u v : TangentSpace I (γ t),
       LinearIndependent ℝ ![u, v] →
         0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor (γ t) u v v) u)
     (hmin : ∀ᶠ s in 𝓝 (0 : ℝ), Manifold.pathELength I γ a b ≤
@@ -429,20 +428,21 @@ says that `γ` is no longer than every free loop in its free homotopy class: eve
 `ℓ : C(Circle, M)` joined to the loop of `γ` in `C(Circle, M)` has total variation at least
 `pathELength I γ 0 1`, where the length of `ℓ` is measured by
 `eVariationOn (fun t : unitInterval => ℓ (unitToCircle t)) univ`.  This is the form produced by a
-shortest-loop minimizer in a free homotopy class. -/
+shortest-loop minimizer in a free homotopy class. The field `V` is `C³` on `[0, 1]`, endpoint
+periodic, and parallel, normal and nonzero on `(0, 1)`, with nonzero curve velocity there. -/
 theorem false_of_freeLoop_length_min
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
     (hγ1 : γ 1 = γ 0)
-    (hvelne : TauCeti.Manifold.curveVelocity I γ 0 ≠ 0)
+    (hvelne : ∀ t ∈ Ioo (0 : ℝ) 1, TauCeti.Manifold.curveVelocity I γ t ≠ 0)
     (hVsmooth : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent 3
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc (0 : ℝ) 1))
-    (hVpar : ∀ t ∈ Icc (0 : ℝ) 1, alongCurve (leviCivitaConnection I M) γ V t = 0)
-    (hVnormal : ∀ t ∈ Icc (0 : ℝ) 1,
+    (hVpar : ∀ t ∈ Ioo (0 : ℝ) 1, alongCurve (leviCivitaConnection I M) γ V t = 0)
+    (hVnormal : ∀ t ∈ Ioo (0 : ℝ) 1,
       inner ℝ (V t) (TauCeti.Manifold.curveVelocity I γ t) = 0)
-    (hVne : ∀ t ∈ Icc (0 : ℝ) 1, V t ≠ 0)
+    (hVne : ∀ t ∈ Ioo (0 : ℝ) 1, V t ≠ 0)
     (hVend : hγ1 ▸ V 1 = V 0)
-    (hK : ∀ t ∈ Icc (0 : ℝ) 1, ∀ u v : TangentSpace I (γ t),
+    (hK : ∀ t ∈ Ioo (0 : ℝ) 1, ∀ u v : TangentSpace I (γ t),
       LinearIndependent ℝ ![u, v] →
         0 < inner ℝ ((leviCivitaConnection I M).curvatureTensor (γ t) u v v) u)
     (hmin : ∀ ⦃ℓ : C(Circle, M)⦄,
