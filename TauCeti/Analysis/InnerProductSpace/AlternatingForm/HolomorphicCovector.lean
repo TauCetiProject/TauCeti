@@ -44,11 +44,12 @@ Read through the metric, the form `⟪a, ·⟫` is the complexified vector `a + 
 (`TauCeti.baseChange_oneEquiv_complexAlternatingFormEquiv_symm_innerₛₗ`). So exterior
 multiplication `e` and contraction `i` by these vectors (`TauCeti.complexWedgeLeft`,
 `TauCeti.complexContraction`) satisfy `e_(φ) i_(ψ) + i_(ψ) e_(φ) = 2 h*(ψ, φ)` for
-`φ = ⟪a, ·⟫` and `ψ = ⟪c, ·⟫` (`TauCeti.complexWedgeLeft_comp_complexContraction_add_innerₛₗ`),
-which is `e_(φⱼ) i_(φₖ) + i_(φₖ) e_(φⱼ) = 2 δⱼₖ` in a unitary coframe
-(`TauCeti.complexWedgeLeft_comp_complexContraction_add_innerₛₗ_of_orthonormal`). These fix the
-normalizations of `(1,0)`-coframes under which the principal symbol of the Dolbeault Laplacian
-is `σ(Δ_∂bar)(ξ) = ½ |ξ|² Id`.
+`φ = ⟪a, ·⟫` and `ψ = ⟪c, ·⟫`
+(`TauCeti.complexWedgeLeft_comp_complexContraction_add_two_smul_antiholomorphicPart`), which is
+`e_(φⱼ) i_(φₖ) + i_(φₖ) e_(φⱼ) = 2 δⱼₖ` in a unitary coframe, by
+`TauCeti.complexWedgeLeft_comp_complexContraction_add_two_smul_antiholomorphicPart_of_orthonormal`.
+These fix the normalizations of `(1,0)`-coframes under which the principal symbol of the
+Dolbeault Laplacian is `σ(Δ_∂bar)(ξ) = ½ |ξ|² Id`.
 
 ## Main results
 
@@ -61,10 +62,10 @@ is `σ(Δ_∂bar)(ξ) = ½ |ξ|² Id`.
   of the form `⟪a, ·⟫` is `2 a^(0,1)`.
 * `TauCeti.tmulConj_baseChange_oneEquiv_complexAlternatingFormEquiv_symm_coord`:
   `dzⱼ♯ = 2 ∑ₖ (H⁻¹)ₖⱼ ∂/∂zₖ`.
-* `TauCeti.complexWedgeLeft_comp_complexContraction_add_innerₛₗ`,
-  `TauCeti.complexWedgeLeft_comp_complexContraction_add_innerₛₗ_of_orthonormal`: the
-  anticommutators `e_(φ) i_(ψ) + i_(ψ) e_(φ) = 2 h*(ψ, φ)`, equal to `2 δⱼₖ` in a unitary
-  coframe.
+* `TauCeti.complexWedgeLeft_comp_complexContraction_add_two_smul_antiholomorphicPart`: the
+  anticommutators `e_(φ) i_(ψ) + i_(ψ) e_(φ) = 2 h*(ψ, φ)`.
+* `TauCeti.complexWedgeLeft_comp_complexContraction_add_two_smul_antiholomorphicPart_of_orthonormal`
+  says that the anticommutators are `2 δⱼₖ` in a unitary coframe.
 
 ## References
 
@@ -94,7 +95,7 @@ variable [FiniteDimensional ℂ E]
 local instance : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
 
 /-- The real part of the form `⟪a, ·⟫` is the real covector `⟪a, ·⟫_ℝ`. -/
-private theorem reCLM_compContinuousAlternatingMap_innerₛₗ (a : E) :
+theorem reCLM_compContinuousAlternatingMap_innerₛₗ (a : E) :
     reCLM.compContinuousAlternatingMap (ContinuousAlternatingMap.ofSubsingleton ℝ E ℂ (0 : Fin 1)
         (LinearMap.toContinuousLinearMap ((innerₛₗ ℂ a).restrictScalars ℝ))) =
       ContinuousAlternatingMap.ofSubsingleton ℝ E ℝ (0 : Fin 1) (innerSL ℝ a) := by
@@ -102,7 +103,7 @@ private theorem reCLM_compContinuousAlternatingMap_innerₛₗ (a : E) :
   simp [real_inner_eq_re_inner ℂ]
 
 /-- The imaginary part of the form `⟪a, ·⟫` is the real covector `⟪i a, ·⟫_ℝ`. -/
-private theorem imCLM_compContinuousAlternatingMap_innerₛₗ (a : E) :
+theorem imCLM_compContinuousAlternatingMap_innerₛₗ (a : E) :
     imCLM.compContinuousAlternatingMap (ContinuousAlternatingMap.ofSubsingleton ℝ E ℂ (0 : Fin 1)
         (LinearMap.toContinuousLinearMap ((innerₛₗ ℂ a).restrictScalars ℝ))) =
       ContinuousAlternatingMap.ofSubsingleton ℝ E ℝ (0 : Fin 1) (innerSL ℝ (I • a)) := by
@@ -122,16 +123,12 @@ theorem complexAlternatingFormInner_ofSubsingleton_toContinuousLinearMap
           (LinearMap.toContinuousLinearMap (ψ.restrictScalars ℝ))) =
       2 * dualMetric ℂ E φ ψ := by
   -- By Riesz duality, `φ = ⟪a, ·⟫` and `ψ = ⟪c, ·⟫`.
-  have hRiesz (φ : Module.Dual ℂ E) : ∃ a : E, innerₛₗ ℂ a = φ :=
-    ⟨(toDual ℂ E).symm (LinearMap.toContinuousLinearMap φ), by ext v; simp [toDual_symm_apply]⟩
-  obtain ⟨a, rfl⟩ := hRiesz φ
-  obtain ⟨c, rfl⟩ := hRiesz ψ
+  obtain ⟨a, rfl, -⟩ := φ.existsUnique_innerₛₗ_eq
+  obtain ⟨c, rfl, -⟩ := ψ.existsUnique_innerₛₗ_eq
   -- The real and imaginary parts of `⟪a, ·⟫` are `⟪a, ·⟫_ℝ` and `⟪i a, ·⟫_ℝ`.
-  rw [complexAlternatingFormInner_eq, reCLM_compContinuousAlternatingMap_innerₛₗ,
-    imCLM_compContinuousAlternatingMap_innerₛₗ, reCLM_compContinuousAlternatingMap_innerₛₗ,
+  simp only [complexAlternatingFormInner_eq, reCLM_compContinuousAlternatingMap_innerₛₗ,
     imCLM_compContinuousAlternatingMap_innerₛₗ, alternatingFormInner_ofSubsingleton_innerSL,
-    alternatingFormInner_ofSubsingleton_innerSL, alternatingFormInner_ofSubsingleton_innerSL,
-    alternatingFormInner_ofSubsingleton_innerSL, dualMetric_innerₛₗ]
+    dualMetric_innerₛₗ]
   apply Complex.ext <;> simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right] <;> ring
 
 /-- **The Gram products of coordinate covectors**: for complex coordinates given by a basis `b`
@@ -180,13 +177,11 @@ theorem baseChange_oneEquiv_complexAlternatingFormEquiv_symm_innerₛₗ (a : E)
           (ContinuousAlternatingMap.ofSubsingleton ℝ E ℂ (0 : Fin 1)
             (LinearMap.toContinuousLinearMap ((innerₛₗ ℂ a).restrictScalars ℝ)))) =
       (2 : ℂ) • (ofComplexModule E).antiholomorphicPart a := by
-  rw [complexAlternatingFormEquiv_symm_apply, reCLM_compContinuousAlternatingMap_innerₛₗ,
+  simp only [complexAlternatingFormEquiv_symm_apply, reCLM_compContinuousAlternatingMap_innerₛₗ,
     imCLM_compContinuousAlternatingMap_innerₛₗ,
-    ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti,
-    ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti,
-    LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply,
-    AlmostComplexStructure.antiholomorphicPart_apply]
-  simp only [map_add, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
+    ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti, LinearEquiv.symm_apply_apply,
+    AlmostComplexStructure.antiholomorphicPart_apply, map_add, LinearMap.baseChange_tmul,
+    LinearEquiv.coe_toLinearMap,
     exteriorPower.oneEquiv_ιMulti, AlmostComplexStructure.ofComplexModule_apply,
     TensorProduct.smul_tmul', smul_eq_mul, mul_one, smul_smul]
   norm_num
@@ -207,21 +202,9 @@ theorem tmulConj_baseChange_oneEquiv_complexAlternatingFormEquiv_symm_coord {ι 
     ext v
     rw [← toDual_symm_coord, innerₛₗ_apply_apply, toDual_symm_apply,
       LinearMap.coe_toContinuousLinearMap']
-  -- The `(1,0)`-part is complex-linear for the complex structure of `E`: split `c = re + i im`.
-  have hsmul (c : ℂ) (v : E) :
-      (ofComplexModule E).holomorphicPart (c • v) = c • (ofComplexModule E).holomorphicPart v := by
-    have hc : c • v = c.re • v + c.im • ofComplexModule E v := by
-      conv_lhs => rw [← Complex.re_add_im c]
-      rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul,
-        AlmostComplexStructure.ofComplexModule_apply]
-    rw [hc, map_add, map_smul, map_smul, AlmostComplexStructure.holomorphicPart_apply_apply]
-    conv_rhs => rw [← Complex.re_add_im c]
-    rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-    -- The two sides differ only in the instance path of the real scalar action on `ℂ ⊗[ℝ] E`.
-    rfl
   rw [hcoord, baseChange_oneEquiv_complexAlternatingFormEquiv_symm_innerₛₗ, map_smulₛₗ,
     AlmostComplexStructure.tmulConj_antiholomorphicPart, map_sum]
-  simp [hsmul, map_ofNat]
+  simp [AlmostComplexStructure.holomorphicPart_ofComplexModule_smul, map_ofNat]
 
 end FiniteDimensional
 
@@ -230,7 +213,8 @@ section Anticommutator
 /-- **Anticommutators of `(1,0)`-covectors**: exterior multiplication by the vector `2 a^(0,1)`
 of the form `φ = ⟪a, ·⟫` and contraction by the vector `2 c^(0,1)` of `ψ = ⟪c, ·⟫`
 anticommute to `2 h*(ψ, φ) = 2 ⟪a, c⟫`. -/
-theorem complexWedgeLeft_comp_complexContraction_add_innerₛₗ (n : ℕ) (a c : E) :
+theorem complexWedgeLeft_comp_complexContraction_add_two_smul_antiholomorphicPart (n : ℕ)
+    (a c : E) :
     complexWedgeLeft n ((2 : ℂ) • (ofComplexModule E).antiholomorphicPart a) ∘ₗ
           complexContraction n ((2 : ℂ) • (ofComplexModule E).antiholomorphicPart c) +
         complexContraction (n + 1) ((2 : ℂ) • (ofComplexModule E).antiholomorphicPart c) ∘ₗ
@@ -248,14 +232,15 @@ theorem complexWedgeLeft_comp_complexContraction_add_innerₛₗ (n : ℕ) (a c 
 /-- **The anticommutators in a unitary coframe**: for an orthonormal family `u` of `E`, the dual
 unitary `(1,0)`-coframe `φⱼ = ⟪uⱼ, ·⟫` has vectors `θⱼ = 2 uⱼ^(0,1)`, and
 `e_(θⱼ) i_(θₖ) + i_(θₖ) e_(θⱼ) = 2 δⱼₖ`. -/
-theorem complexWedgeLeft_comp_complexContraction_add_innerₛₗ_of_orthonormal {ι : Type*}
-    [DecidableEq ι] {u : ι → E} (hu : Orthonormal ℂ u) (n : ℕ) (j k : ι) :
+theorem complexWedgeLeft_comp_complexContraction_add_two_smul_antiholomorphicPart_of_orthonormal
+    {ι : Type*} [DecidableEq ι] {u : ι → E} (hu : Orthonormal ℂ u) (n : ℕ) (j k : ι) :
     complexWedgeLeft n ((2 : ℂ) • (ofComplexModule E).antiholomorphicPart (u j)) ∘ₗ
           complexContraction n ((2 : ℂ) • (ofComplexModule E).antiholomorphicPart (u k)) +
         complexContraction (n + 1) ((2 : ℂ) • (ofComplexModule E).antiholomorphicPart (u k)) ∘ₗ
           complexWedgeLeft (n + 1) ((2 : ℂ) • (ofComplexModule E).antiholomorphicPart (u j)) =
       (if j = k then 2 else 0 : ℂ) • LinearMap.id := by
-  rw [complexWedgeLeft_comp_complexContraction_add_innerₛₗ, orthonormal_iff_ite.1 hu]
+  rw [complexWedgeLeft_comp_complexContraction_add_two_smul_antiholomorphicPart,
+    orthonormal_iff_ite.1 hu]
   split_ifs <;> simp
 
 end Anticommutator

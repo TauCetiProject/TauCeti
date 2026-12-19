@@ -22,8 +22,12 @@ inverse Gram matrix, `(b.coord j)♯ = ∑ k, (G⁻¹)ₖⱼ b k`
 the first slot as `h*` is.
 
 For a holomorphic chart of a Hermitian manifold, with `b` the coordinate vector fields
-`∂/∂zₖ` at a point and `G = H` the matrix of the Hermitian metric, these are the formulas
-`dzⱼ♯ = ∑ₖ (H⁻¹)ₖⱼ ∂/∂zₖ` and `h*(dzⱼ, dzₖ) = (H⁻¹)ₖⱼ`.
+`∂/∂zₖ` at a point, viewed as vectors of the complex tangent space `E`, and `G = H` the matrix of
+the Hermitian metric, these are the formulas `(dzⱼ)^♯_{h*} = ∑ₖ (H⁻¹)ₖⱼ ∂/∂zₖ` for the Riesz
+representative in `E` and `h*(dzⱼ, dzₖ) = (H⁻¹)ₖⱼ`. The Riesz representative differs by a factor
+`2` from the Gram dual `dzⱼ♯ = 2 ∑ₖ (H⁻¹)ₖⱼ ∂/∂zₖ` in the complexified tangent space, with
+`∂/∂zₖ` the `(1,0)`-part of `bₖ`
+(`TauCeti.tmulConj_baseChange_oneEquiv_complexAlternatingFormEquiv_symm_coord`).
 
 ## References
 
