@@ -31,13 +31,16 @@ Schatten classes: on finite spectra the Schur estimate bounds the expansion, and
 * `Polynomial.quasicommutatorExpansion q A B`: the linear map
   `T ↦ ∑ₙ cₙ ∑_{k < n} Aᵏ T Bⁿ⁻¹⁻ᵏ`, linear in `q`
   (`Polynomial.quasicommutatorExpansion_add`, `Polynomial.quasicommutatorExpansion_smul`), with
-  `Polynomial.quasicommutatorExpansion_monomial`, `Polynomial.quasicommutatorExpansion_C` and
-  `Polynomial.quasicommutatorExpansion_X` on the generators.
+  `Polynomial.quasicommutatorExpansion_monomial`, `Polynomial.quasicommutatorExpansion_C`,
+  `Polynomial.quasicommutatorExpansion_X` and `Polynomial.quasicommutatorExpansion_X_pow` on the
+  generators, and the Leibniz rule `Polynomial.quasicommutatorExpansion_mul`.
 
 ## Main results
 
 * `ContinuousLinearMap.sum_range_pow_comp_sub_comp_pow`: the telescoping identity
   `∑_{k < n} Aᵏ (A V - V B) Bⁿ⁻¹⁻ᵏ = Aⁿ V - V Bⁿ`.
+* `Polynomial.quasicommutatorExpansion_mul`: the Leibniz rule
+  `D(qr)(A, B) T = q(A) Dr(A, B) T + Dq(A, B) T r(B)`.
 * `Polynomial.quasicommutatorExpansion_comp_sub_comp`: the expansion of `q` sends `A V - V B` to
   `q(A) V - V q(B)`.
 * `Polynomial.quasicommutatorExpansion_sum_smul_sum_smul`: on combinations of complete orthogonal
@@ -169,7 +172,54 @@ theorem quasicommutatorExpansion_sub (q r : 𝕜[X]) (A : F →L[𝕜] F) (B : E
       q.quasicommutatorExpansion A B - r.quasicommutatorExpansion A B := by
   simp [sub_eq_add_neg]
 
+/-- The expansion of the constant polynomial `1` vanishes. -/
+@[simp]
+theorem quasicommutatorExpansion_one (A : F →L[𝕜] F) (B : E →L[𝕜] E) :
+    (1 : 𝕜[X]).quasicommutatorExpansion A B = 0 := by
+  simpa using quasicommutatorExpansion_C (1 : 𝕜) A B
+
+/-- The expansion of `Xⁿ` is `T ↦ ∑_{k < n} Aᵏ T Bⁿ⁻¹⁻ᵏ`. -/
+@[simp]
+theorem quasicommutatorExpansion_X_pow (n : ℕ) (A : F →L[𝕜] F) (B : E →L[𝕜] E)
+    (T : E →L[𝕜] F) :
+    (X ^ n : 𝕜[X]).quasicommutatorExpansion A B T =
+      ∑ k ∈ range n, (A ^ k) ∘L T ∘L (B ^ (n - 1 - k)) := by
+  rw [X_pow_eq_monomial, quasicommutatorExpansion_monomial, one_smul]
+
 variable [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+
+/-- **Leibniz rule for the quasicommutator expansion.** The operator form of the product rule
+`D(qr)(a, b) = q(a) Dr(a, b) + Dq(a, b) r(b)` for divided differences. -/
+theorem quasicommutatorExpansion_mul (q r : 𝕜[X]) (A : F →L[𝕜] F) (B : E →L[𝕜] E)
+    (T : E →L[𝕜] F) :
+    (q * r).quasicommutatorExpansion A B T =
+      aeval A q ∘L r.quasicommutatorExpansion A B T +
+        q.quasicommutatorExpansion A B T ∘L aeval B r := by
+  induction q using Polynomial.induction_on' with
+  | add q₁ q₂ h₁ h₂ =>
+    simp only [add_mul, quasicommutatorExpansion_add, LinearMap.add_apply, h₁, h₂, map_add,
+      ContinuousLinearMap.add_comp]
+    abel
+  | monomial m c =>
+    induction r using Polynomial.induction_on' with
+    | add r₁ r₂ h₁ h₂ =>
+      simp only [mul_add, quasicommutatorExpansion_add, LinearMap.add_apply, h₁, h₂, map_add,
+        ContinuousLinearMap.comp_add]
+      abel
+    | monomial n d =>
+      simp only [monomial_mul_monomial, quasicommutatorExpansion_monomial, aeval_monomial,
+        ← Algebra.smul_def, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
+        ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum, smul_smul,
+        Finset.sum_range_add, smul_add, ← smul_sum]
+      rw [add_comm, mul_comm d c]
+      congr 2
+      · refine sum_congr rfl fun k _ ↦ ?_
+        rw [show m + n - 1 - (m + k) = n - 1 - k by omega, pow_add A,
+          ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc]
+      · refine sum_congr rfl fun k hk ↦ ?_
+        rw [show m + n - 1 - k = m - 1 - k + n by have := mem_range.1 hk; omega, pow_add B,
+          ContinuousLinearMap.mul_def]
+        simp only [ContinuousLinearMap.comp_assoc]
 
 /-- **The divided-difference expansion of a quasicommutator.** The quasicommutator expansion of
 `q` sends `A V - V B` to `q(A) V - V q(B)`. -/
