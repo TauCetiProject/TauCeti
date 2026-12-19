@@ -73,9 +73,10 @@ theorem besselK_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : a
     (differentiable_besselK_left (-z)).continuous
   have hg : Continuous fun ν : ℂ => exp (-(ν * π * I)) * besselK ν z - π * I * besselI ν z := by
     fun_prop
-  refine congrFun (Continuous.ext_on dense_integerComplement hK' hg fun ν hν => ?_) ν
-  have hs : sin (π * ν) ≠ 0 := sin_pi_mul_ne_zero hν
-  simp only [besselK_eq_div_sin (integerComplement.ne_intCast hν), besselI_neg_of_arg_nonpos _ hz]
+  refine congrFun (eq_of_forall_ne_intCast hK' hg fun ν hν => ?_) ν
+  have hs : sin (π * ν) ≠ 0 :=
+    sin_pi_mul_ne_zero (mem_integerComplement_iff.2 fun ⟨n, hn⟩ => hν n hn.symm)
+  simp only [besselK_eq_div_sin hν, besselI_neg_of_arg_nonpos _ hz]
   simp only [← neg_mul, exp_mul_I]
   simp only [neg_mul, cos_neg, sin_neg]
   field_simp
@@ -85,9 +86,7 @@ theorem besselK_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : a
 every complex order. This includes the negative real axis. -/
 theorem besselK_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
     besselK ν (-z) = exp (ν * π * I) * besselK ν z + π * I * besselI ν z := by
-  have hz₀ : z ≠ 0 := by
-    rintro rfl
-    simp at hz
+  have hz₀ : z ≠ 0 := ne_of_apply_ne arg (by simpa using hz.ne')
   -- Both sides are continuous in `ν`, so it suffices to check the identity off the integers.
   have hI : Continuous fun ν : ℂ => besselI ν z := (differentiable_besselI_left hz₀).continuous
   have hK : Continuous fun ν : ℂ => besselK ν z := (differentiable_besselK_left z).continuous
@@ -95,9 +94,10 @@ theorem besselK_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
     (differentiable_besselK_left (-z)).continuous
   have hg : Continuous fun ν : ℂ => exp (ν * π * I) * besselK ν z + π * I * besselI ν z := by
     fun_prop
-  refine congrFun (Continuous.ext_on dense_integerComplement hK' hg fun ν hν => ?_) ν
-  have hs : sin (π * ν) ≠ 0 := sin_pi_mul_ne_zero hν
-  simp only [besselK_eq_div_sin (integerComplement.ne_intCast hν), besselI_neg_of_arg_pos _ hz]
+  refine congrFun (eq_of_forall_ne_intCast hK' hg fun ν hν => ?_) ν
+  have hs : sin (π * ν) ≠ 0 :=
+    sin_pi_mul_ne_zero (mem_integerComplement_iff.2 fun ⟨n, hn⟩ => hν n hn.symm)
+  simp only [besselK_eq_div_sin hν, besselI_neg_of_arg_pos _ hz]
   simp only [← neg_mul, exp_mul_I]
   simp only [neg_mul, neg_neg, cos_neg, sin_neg]
   field_simp
@@ -150,10 +150,9 @@ theorem besselK_conj (ν : ℂ) {z : ℂ} (hz : arg z ≠ π) :
     (differentiable_besselK_left (conj z)).continuous.comp continuous_conj
   have hg : Continuous fun ν : ℂ => conj (besselK ν z) :=
     continuous_conj.comp (differentiable_besselK_left z).continuous
-  refine congrFun (Continuous.ext_on dense_integerComplement hf hg fun ν hν => ?_) ν
-  have hν' := integerComplement.ne_intCast hν
-  have hν'' : ∀ n : ℤ, conj ν ≠ n := fun n hn => hν' n (by simpa using congrArg conj hn)
-  rw [besselK_eq_div_sin hν'', besselK_eq_div_sin hν', ← map_neg, besselI_conj ν hz,
+  refine congrFun (eq_of_forall_ne_intCast hf hg fun ν hν => ?_) ν
+  have hν' : ∀ n : ℤ, conj ν ≠ n := fun n hn => hν n (by simpa using congrArg conj hn)
+  rw [besselK_eq_div_sin hν', besselK_eq_div_sin hν, ← map_neg, besselI_conj ν hz,
     besselI_conj (-ν) hz]
   simp only [map_div₀, map_mul, map_sub, conj_ofReal, map_ofNat, ← sin_conj]
 

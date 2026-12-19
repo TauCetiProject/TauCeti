@@ -184,11 +184,10 @@ theorem besselY_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : a
   have hg : Continuous fun ν : ℂ =>
       exp (-(ν * π * I)) * besselY ν z + 2 * I * cos (ν * π) * besselJ ν z := by
     fun_prop
-  refine congrFun (Continuous.ext_on dense_integerComplement hY' hg fun ν hν => ?_) ν
-  have hs : sin (ν * π) ≠ 0 := by
-    rw [mul_comm]
-    exact sin_pi_mul_ne_zero hν
-  simp only [besselY_eq_div_sin hν, besselJ_neg_of_arg_nonpos _ hz]
+  refine congrFun (eq_of_forall_ne_intCast hY' hg fun ν hν => ?_) ν
+  have hν' : ν ∈ integerComplement := mem_integerComplement_iff.2 fun ⟨n, hn⟩ => hν n hn.symm
+  have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν'
+  simp only [besselY_eq_div_sin hν', besselJ_neg_of_arg_nonpos _ hz]
   simp only [← neg_mul, exp_mul_I]
   simp only [neg_mul, cos_neg, sin_neg]
   field_simp
@@ -198,9 +197,7 @@ theorem besselY_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : a
 for every complex order. This includes the negative real axis. -/
 theorem besselY_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
     besselY ν (-z) = exp (ν * π * I) * besselY ν z - 2 * I * cos (ν * π) * besselJ ν z := by
-  have hz₀ : z ≠ 0 := by
-    rintro rfl
-    simp at hz
+  have hz₀ : z ≠ 0 := ne_of_apply_ne arg (by simpa using hz.ne')
   -- Both sides are continuous in `ν`, so it suffices to check the identity off the integers.
   have hJ : Continuous fun ν : ℂ => besselJ ν z := (differentiable_besselJ_left hz₀).continuous
   have hY : Continuous fun ν : ℂ => besselY ν z := (differentiable_besselY_left hz₀).continuous
@@ -209,11 +206,10 @@ theorem besselY_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
   have hg : Continuous fun ν : ℂ =>
       exp (ν * π * I) * besselY ν z - 2 * I * cos (ν * π) * besselJ ν z := by
     fun_prop
-  refine congrFun (Continuous.ext_on dense_integerComplement hY' hg fun ν hν => ?_) ν
-  have hs : sin (ν * π) ≠ 0 := by
-    rw [mul_comm]
-    exact sin_pi_mul_ne_zero hν
-  simp only [besselY_eq_div_sin hν, besselJ_neg_of_arg_pos _ hz]
+  refine congrFun (eq_of_forall_ne_intCast hY' hg fun ν hν => ?_) ν
+  have hν' : ν ∈ integerComplement := mem_integerComplement_iff.2 fun ⟨n, hn⟩ => hν n hn.symm
+  have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν'
+  simp only [besselY_eq_div_sin hν', besselJ_neg_of_arg_pos _ hz]
   simp only [← neg_mul, exp_mul_I]
   simp only [neg_mul, neg_neg, cos_neg, sin_neg]
   field_simp
@@ -227,9 +223,7 @@ theorem besselY_mul_exp_int_mul_pi_mul_I {ν : ℂ} (hν : ν ∈ integerComplem
     (h : arg (z * exp (m * π * I)) = arg z + m * π) :
     besselY ν (z * exp (m * π * I)) = exp (-(m * ν * π * I)) * besselY ν z +
       2 * I * sin (m * ν * π) * cot (ν * π) * besselJ ν z := by
-  have hs : sin (ν * π) ≠ 0 := by
-    rw [mul_comm]
-    exact sin_pi_mul_ne_zero hν
+  have hs : sin (ν * π) ≠ 0 := mul_comm (π : ℂ) ν ▸ sin_pi_mul_ne_zero hν
   rw [besselY_eq_div_sin hν, besselY_eq_div_sin hν, besselJ_mul_exp_int_mul_pi_mul_I ν h,
     besselJ_mul_exp_int_mul_pi_mul_I (-ν) h, cot_eq_cos_div_sin]
   simp only [← neg_mul, exp_mul_I]
@@ -307,10 +301,11 @@ theorem sin_mul_hankelH1_mul_exp_int_mul_pi_mul_I (ν : ℂ) {z : ℂ} {m : ℤ}
     rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
   · simp
   · rw [hneg, hankelH1_neg_of_arg_nonpos ν hz₀ hz]
-    simp
+    simp only [Int.cast_one, one_mul, neg_mul, sub_self, zero_mul, sin_zero]
     ring
   · rw [hneg, hankelH1_neg_of_arg_pos ν hz]
-    norm_num [mul_assoc, sin_two_mul]
+    simp only [Int.reduceNeg, Int.cast_neg, Int.cast_one, one_mul, neg_mul, sub_mul, sin_sub,
+      sin_neg, cos_neg]
     ring
 
 /-- **DLMF 10.11.4**: `sin(νπ) H⁽²⁾_ν(z e^{mπi}) = e^{νπi} sin(mνπ) H⁽¹⁾_ν(z) +
@@ -325,10 +320,11 @@ theorem sin_mul_hankelH2_mul_exp_int_mul_pi_mul_I (ν : ℂ) {z : ℂ} {m : ℤ}
     rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
   · simp
   · rw [hneg, hankelH2_neg_of_arg_nonpos ν hz₀ hz]
-    norm_num [mul_assoc, sin_two_mul]
+    simp only [Int.cast_one, one_mul, add_mul, sin_add]
     ring
   · rw [hneg, hankelH2_neg_of_arg_pos ν hz]
-    simp
+    simp only [Int.reduceNeg, Int.cast_neg, Int.cast_one, one_mul, neg_mul, add_mul, sin_add,
+      sin_neg, cos_neg]
     ring
 
 /-- `J_n(z e^{mπi}) = (−1)^{mn} J_n(z)` at an integer order, under the hypothesis of
