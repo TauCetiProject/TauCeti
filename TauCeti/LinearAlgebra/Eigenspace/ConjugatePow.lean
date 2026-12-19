@@ -73,6 +73,14 @@ in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
   the common product exponent gives a rank-bounded nilpotence identity for injective `T`.
 * `Module.End.exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow`: when `1 < q`, there is
   a positive exponent coprime to `q` for which `T ^ m - 1` is nilpotent.
+* `Module.End.HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow`: each nonzero
+  eigenvalue raised to the common product exponent equals one.
+* `Module.End.HasEigenvalue.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow`: each nonzero
+  eigenvalue `μ` satisfies `μ ^ (q ^ (dim V)! - 1) = 1`.
+* `Module.End.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow`:
+  the common product exponent gives a rank-bounded nilpotence identity for injective `T`.
+* `Module.End.exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow`: when `1 < q`, there is
+  a positive exponent coprime to `q` for which `T ^ m - 1` is nilpotent.
 * `Module.End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow`: the `F ^ a * T ^ b`,
   `a, b < d`, are linearly independent.
 * `Module.End.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: for `d = dim V` they span
@@ -80,10 +88,8 @@ in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
 * `Matrix.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow`,
   `Matrix.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: the same for square matrices, with
   the eigenvalue given as a root of the characteristic polynomial.
-* `Matrix.hasEigenvalue_toLinAlgEquiv'_iff`: the eigenvalues of `v ↦ A v` are the roots of the
-  characteristic polynomial of `A`.
 * `Matrix.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow`: for invertible `n × n` matrices, each
-  root `μ` of the characteristic polynomial satisfies `μ ^ (q ^ n! - 1) = 1`.
+  root `μ` of the characteristic polynomial of `A` satisfies `μ ^ (q ^ n! - 1) = 1`.
 
 ## Provenance
 
@@ -274,6 +280,73 @@ theorem exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow
   exact ⟨m, hpos, hcop, finrank K V,
     pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow T hTF hF hT⟩
 
+/-- Every nonzero eigenvalue raised to the product of `q ^ i - 1` for `1 ≤ i ≤ dim V`
+equals one if `T * F = F * T ^ q` and `F` is injective. -/
+theorem HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow
+    [FiniteDimensional K V] (hTF : T * F = F * T ^ q) (hF : Injective F) {μ : K}
+    (hμ : T.HasEigenvalue μ) (hμ₀ : μ ≠ 0) :
+    μ ^ (∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)) = 1 := by
+  obtain ⟨i, hi, hpow⟩ := hμ.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem (fun j ↦ q ^ j - 1) hi
+  rw [hc, pow_mul, hpow, one_pow]
+
+/-- Every nonzero eigenvalue `μ` satisfies `μ ^ (q ^ (dim V)! - 1) = 1` if `T * F = F * T ^ q` and
+`F` is injective. For `1 < q` this exponent is positive, so `μ` is a root of unity of an order that
+is bounded in terms of `q` and `dim V`. -/
+theorem HasEigenvalue.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow
+    [FiniteDimensional K V] (hTF : T * F = F * T ^ q) (hF : Injective F) {μ : K}
+    (hμ : T.HasEigenvalue μ) (hμ₀ : μ ≠ 0) :
+    μ ^ (q ^ (finrank K V).factorial - 1) = 1 := by
+  obtain ⟨i, hi, hpow⟩ := hμ.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
+  rw [Finset.mem_Icc] at hi
+  obtain ⟨m, hm⟩ := Nat.pow_sub_one_dvd_pow_sub_one q (Nat.dvd_factorial hi.1 hi.2)
+  rw [hm, pow_mul, hpow, one_pow]
+
+/-- For injective `T` and `F` with `T * F = F * T ^ q`, let `m` be the product of `q ^ i - 1`
+for `1 ≤ i ≤ dim V`. Then `(T ^ m - 1) ^ dim V = 0`. The exponent `m` is positive if `1 < q`. -/
+theorem pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow
+    [FiniteDimensional K V] (T : End K V)
+    (hTF : T * F = F * T ^ q) (hF : Injective F) (hT : Injective T) :
+    (T ^ (∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)) - 1) ^ finrank K V = 0 := by
+  let L := AlgebraicClosure K
+  obtain ⟨hTF', hF'⟩ := baseChange_mul_eq_mul_pow L hTF hF
+  have hT' : Injective (T.baseChange L) := (LinearMap.baseChange_injective_iff K V).mpr hT
+  let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
+  have hp : ∀ μ, HasEigenvalue (T.baseChange L) μ →
+      (Polynomial.X ^ m - 1 : Polynomial L).IsRoot μ := by
+    intro μ hμ
+    have hμ₀ : μ ≠ 0 := by
+      rintro rfl
+      have h0 : ¬ HasEigenvalue (T.baseChange L) 0 :=
+        ((LinearMap.not_hasEigenvalue_zero_tfae (T.baseChange L)).out 1 5).mpr
+          (LinearMap.ker_eq_bot.mpr hT')
+      exact h0 hμ
+    have he := hμ.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF' hF' hμ₀
+    have hm : μ ^ m = 1 := by simpa only [m, Module.finrank_baseChange] using he
+    simp [Polynomial.IsRoot, hm]
+  have hzero := LinearMap.aeval_pow_finrank_eq_zero_of_splits (T.baseChange L)
+    (Polynomial.X ^ m - 1) (IsAlgClosed.splits _) hp
+  apply (LinearMap.baseChange_inj K V L).mp
+  simpa only [m, LinearMap.baseChange_pow, LinearMap.baseChange_sub, LinearMap.baseChange_one,
+    LinearMap.baseChange_zero, map_pow, map_sub, map_one, Polynomial.aeval_X,
+    Module.finrank_baseChange] using hzero
+
+/-- If `1 < q` and `T * F = F * T ^ q` with `F` and `T` injective, then `T ^ m - 1`
+is nilpotent for some positive `m` coprime to `q`. -/
+theorem exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow
+    [FiniteDimensional K V] (T : End K V) (hq : 1 < q)
+    (hTF : T * F = F * T ^ q) (hF : Injective F) (hT : Injective T) :
+    ∃ m, 0 < m ∧ q.Coprime m ∧ IsNilpotent (T ^ m - 1) := by
+  let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
+  have hpos : 0 < m := Finset.prod_pos fun i hi ↦ by
+    have hi₀ : 0 < i := (Finset.mem_Icc.mp hi).left
+    exact Nat.sub_pos_of_lt (Nat.one_lt_pow (Nat.ne_of_gt hi₀) hq)
+  have hcop : q.Coprime m := Nat.coprime_prod_right_iff.mpr fun i hi ↦ by
+    have hi₀ : 0 < i := (Finset.mem_Icc.mp hi).left
+    exact Nat.coprime_pow_sub_one (Nat.ne_zero_of_lt hq) hi₀.ne'
+  exact ⟨m, hpos, hcop, finrank K V,
+    pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow T hTF hF hT⟩
+
 /-- **The monomials `F ^ a * T ^ b` span the endomorphisms.** If `T * F = F * T ^ q` with `F`
 injective on a finite-dimensional space `V`, and `T` has an eigenvalue `μ` whose powers
 `μ ^ q ^ i`, `i < dim V`, are pairwise distinct, then the `F ^ a * T ^ b`, `a, b < dim V`, span
@@ -292,13 +365,6 @@ namespace Matrix
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {A B : Matrix n n K} {q : ℕ}
 
-/-- The eigenvalues of the endomorphism `v ↦ A v` are the roots of the characteristic polynomial
-of `A`. -/
-theorem hasEigenvalue_toLinAlgEquiv'_iff {μ : K} :
-    End.HasEigenvalue (toLinAlgEquiv' (R := K) (n := n) A) μ ↔ A.charpoly.IsRoot μ := by
-  have h : toLinAlgEquiv' (R := K) (n := n) A = A.mulVecLin := LinearMap.ext fun v ↦ by simp
-  rw [h, End.hasEigenvalue_iff_isRoot_charpoly, charpoly_mulVecLin]
-
 /-- **The monomials `B ^ a * A ^ b` are linearly independent**, for square matrices over a field
 with `A * B = B * A ^ q`, `B` invertible, and a root `μ` of the characteristic polynomial of `A`
 whose powers `μ ^ q ^ i`, `i < d`, are pairwise distinct. This is
@@ -310,7 +376,9 @@ theorem linearIndependent_pow_mul_pow_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q
   let e := toLinAlgEquiv' (R := K) (n := n)
   have hTF : e A * e B = e B * e A ^ q := by rw [← map_mul, ← map_pow, ← map_mul, hAB]
   have hF : Injective (e B) := (End.isUnit_iff _).mp (hB.map e) |>.injective
-  have hμ' : End.HasEigenvalue (e A) μ := hasEigenvalue_toLinAlgEquiv'_iff.mpr hμ
+  have hμ' : End.HasEigenvalue (e A) μ := by
+    rw [End.hasEigenvalue_iff_mem_spectrum, AlgEquiv.spectrum_eq]
+    exact mem_spectrum_iff_isRoot_charpoly.mpr hμ
   refine LinearIndependent.of_comp e.toLinearMap ?_
   convert End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow hTF hF hμ' hdist using 1
   ext1 p
@@ -327,9 +395,10 @@ theorem span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q
   (linearIndependent_pow_mul_pow_of_mul_eq_mul_pow hAB hB hμ hdist).span_eq_top_of_card_eq_finrank'
     (by simp [Module.finrank_matrix])
 
-/-- **The eigenvalues are roots of unity of a uniform order.** For invertible `n × n` matrices over
-a field with `A * B = B * A ^ q`, each root `μ` of the characteristic polynomial of `A` satisfies
-`μ ^ (q ^ n! - 1) = 1`. -/
+/-- For `1 < q` the eigenvalues are roots of unity of a uniform order: for invertible `n × n`
+matrices over a field with `A * B = B * A ^ q`, each root `μ` of the characteristic polynomial of
+`A` satisfies `μ ^ (q ^ n! - 1) = 1`. This is
+`Module.End.HasEigenvalue.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow` for matrices. -/
 theorem pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q)
     (hA : IsUnit A) (hB : IsUnit B) {μ : K} (hμ : A.charpoly.IsRoot μ) :
     μ ^ (q ^ (Fintype.card n).factorial - 1) = 1 := by
@@ -338,14 +407,10 @@ theorem pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow (hAB : A * B = B * A 
   have hF : Injective (e B) := (End.isUnit_iff _).mp (hB.map e) |>.injective
   have hμ₀ : μ ≠ 0 := fun h0 ↦
     (spectrum.zero_notMem_iff K).mpr hA (h0 ▸ mem_spectrum_iff_isRoot_charpoly.mpr hμ)
-  obtain ⟨i, hi, hμi⟩ := (hasEigenvalue_toLinAlgEquiv'_iff.mpr hμ)
-    |>.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
-  rw [Finset.mem_Icc, Module.finrank_fintype_fun_eq_card] at hi
-  -- `q ^ i - 1` divides `q ^ n! - 1` because `i` divides `n!`.
-  obtain ⟨k, hk⟩ := Nat.dvd_factorial hi.1 hi.2
-  obtain ⟨m, hm⟩ : q ^ i - 1 ∣ q ^ (Fintype.card n).factorial - 1 := by
-    rw [hk, pow_mul]
-    simpa only [one_pow] using Nat.sub_dvd_pow_sub_pow (q ^ i) 1 k
-  rw [hm, pow_mul, hμi, one_pow]
+  have hμ' : End.HasEigenvalue (e A) μ := by
+    rw [End.hasEigenvalue_iff_mem_spectrum, AlgEquiv.spectrum_eq]
+    exact mem_spectrum_iff_isRoot_charpoly.mpr hμ
+  simpa only [Module.finrank_fintype_fun_eq_card] using
+    hμ'.pow_pow_factorial_sub_one_eq_one_of_mul_eq_mul_pow hTF hF hμ₀
 
 end Matrix

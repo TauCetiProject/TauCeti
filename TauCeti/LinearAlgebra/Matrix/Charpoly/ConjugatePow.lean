@@ -117,8 +117,9 @@ characteristic polynomial of `S ^ (q ^ n! - 1)` is `(X - 1) ^ n`. -/
 theorem charpoly_pow_eq_X_sub_one_pow_of_mul_eq_pow_mul [IsReduced R] (hA : IsUnit A)
     (hS : IsUnit S) (hAS : A * S = S ^ q * A) :
     (S ^ (q ^ (Fintype.card n).factorial - 1)).charpoly = (X - 1) ^ Fintype.card n :=
-  sub_eq_zero.mp <| AddMonoidAlgebra.ext <| Finsupp.ext fun k ↦ (Polynomial.isNilpotent_iff.mp
-    (isNilpotent_charpoly_pow_sub_X_sub_one_pow_of_mul_eq_pow_mul hA hS hAS) k).eq_zero
+  -- The leading coefficient of the difference is nilpotent, hence zero.
+  sub_eq_zero.mp <| leadingCoeff_eq_zero.mp (Polynomial.isNilpotent_iff.mp
+    (isNilpotent_charpoly_pow_sub_X_sub_one_pow_of_mul_eq_pow_mul hA hS hAS) _).eq_zero
 
 /-- Over a reduced commutative ring, `S ^ (q ^ n! - 1) - 1` is nilpotent of order at most `n`:
 `(S ^ (q ^ n! - 1) - 1) ^ n = 0`. -/
