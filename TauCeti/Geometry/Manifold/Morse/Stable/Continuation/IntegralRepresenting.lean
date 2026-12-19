@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Representing
+import TauCeti.Data.Set.Subtype
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 
 /-!
@@ -351,7 +352,7 @@ private theorem zeroEquiv_eq_pairSign_aux {x : criticalPoints 𝓘(ℝ, E) f₀}
         TopCat.of (hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ x y))),
     isRepresentingChain_iff] at ha
   obtain ⟨a, rfl, ha⟩ := ha
-  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
+  rw [DirectSum.lof_apply]
   exact (h.isCubicalRepresentative_cubicalFundamentalClassRel_rigidContinuationOrientation_iff hf₀
     𝔬₀ 𝔬₁ hxy hF h₀ h₁ a).1 ha v
 
@@ -484,8 +485,9 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
   have hIoo₁ (x y : criticalPoints 𝓘(ℝ, E) f₁) : Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁) :=
     Ioo_subset_Ioi_self.trans (hdense₁ y)
   have hjB (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E) f₁) :=
-    compl_range_subtypeVal_compl_morseContinuationSpaceBoundary (φ := ContinuousMap.id M)
-      (hX₀ := hX₀) (hX₁ := hX₁) (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) x y
+    compl_range_subtypeVal_compl
+      (α := TopCat.of (hX₀.morseContinuationSpace (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y))
+      (s := hX₀.morseContinuationSpaceBoundary (ContinuousMap.id M) hX₁ hf₁ c₀ c₁ x y)
   have (x y : M) := h₀.compactSpace_morseContinuationSpace (ContinuousMap.id M) h₁ hf₀ hf₁
     (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) x y
   have := h₀.compactSpace_morseBrokenTrajectorySpace hf₀ hc₀ (c := c₀)
@@ -561,44 +563,53 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
     (ν := fun x y ↦ if hyx : (manifoldMorseIndex 𝓘(ℝ, E) f₁ y : ℤ) ≤
         manifoldMorseIndex 𝓘(ℝ, E) f₀ x then
       (τ x y hyx).cubicalFundamentalClassRel finrank_euclideanSpace_fin (hj x y)
-        (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl]) (hcol x y hyx) else 0)
-    hj₀ (fun _ _ _ ↦ finrank_euclideanSpace_fin) hcolO₀ (fun x y hyx ↦ by exact dite_eq_left hyx)
-    hS₀' hj₁ (fun _ _ _ ↦ finrank_euclideanSpace_fin) hcolO₁
-    (fun x y hyx ↦ by exact dite_eq_left hyx) hS₁'
-    hj (fun _ _ _ ↦ finrank_euclideanSpace_fin) (fun _ _ _ ↦ finrank_euclideanSpace_fin) hcol
-    (fun x y hyx ↦ dite_eq_left hyx)
-    (fun x w z y a b d ↦ hX₀.morseContinuationSpaceSourceComp_assoc _ hX₁ hf₁ hc₀ x w z y a b d)
-    (fun x w z y a b d ↦
-      hX₀.morseContinuationSpaceTargetComp_sourceComp _ hX₁ hf₁ hc₀ hc₁ x w z y a b d)
-    (fun x w z y a b d ↦ hX₀.morseContinuationSpaceTargetComp_assoc _ hX₁ hf₁ hc₁ x w z y a b d)
-    (fun x z y _ _ p ↦ (hjB x y).symm ▸
+        compl_range_subtypeVal_compl.symm (hcol x y hyx) else 0)
+    -- The trajectory spaces of `X₀` and of `X₁`, with their twisting chain systems.
+    (ho := hj₀) (hF := fun _ _ _ ↦ finrank_euclideanSpace_fin) (hcolO := hcolO₀)
+    (hμ := fun x y hyx ↦ by exact dite_eq_left hyx) (hS := hS₀')
+    (ho' := hj₁) (hF' := fun _ _ _ ↦ finrank_euclideanSpace_fin) (hcolO' := hcolO₁)
+    (hμ' := fun x y hyx ↦ by exact dite_eq_left hyx) (hS' := hS₁')
+    -- The continuation spaces, their dimensions and collars, and their fundamental classes.
+    (hj := hj) (hG := fun _ _ _ ↦ finrank_euclideanSpace_fin)
+    (hE := fun _ _ _ ↦ finrank_euclideanSpace_fin) (hcol := hcol)
+    (hν := fun x y hyx ↦ dite_eq_left hyx)
+    -- Associativity of the composition maps.
+    (hκ := fun x w z y ↦ hX₀.morseContinuationSpaceSourceComp_assoc _ hX₁ hf₁ hc₀ x w z y)
+    (hκκ' := fun x w z y ↦
+      hX₀.morseContinuationSpaceTargetComp_sourceComp _ hX₁ hf₁ hc₀ hc₁ x w z y)
+    (hκ' := fun x w z y ↦ hX₀.morseContinuationSpaceTargetComp_assoc _ hX₁ hf₁ hc₁ x w z y)
+    -- The faces land in the boundary, as open embeddings on the interiors.
+    (hκB := fun x z y _ _ p ↦ (hjB x y).symm ▸
       morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hIoo₀ x z) p)
-    (fun x w y _ _ p ↦ (hjB x y).symm ▸
+    (hκ'B := fun x w y _ _ p ↦ (hjB x y).symm ▸
       morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hIoo₁ w y) p)
-    (fun x z y _ _ ↦ h₀.isOpenEmbedding_codRestrict_morseContinuationSpaceSourceComp h₁ hf₀ hc₀
-      hc₁ hdense₀ hdense₁ x z y _)
-    (fun x w y _ _ ↦ h₀.isOpenEmbedding_codRestrict_morseContinuationSpaceTargetComp h₁ hf₀ hc₀
-      hc₁ hdense₀ hdense₁ x w y _)
-    (fun x y _ ↦
+    (hκj := fun x z y _ _ ↦ h₀.isOpenEmbedding_codRestrict_morseContinuationSpaceSourceComp h₁
+      hf₀ hc₀ hc₁ hdense₀ hdense₁ x z y _)
+    (hκ'j := fun x w y _ _ ↦ h₀.isOpenEmbedding_codRestrict_morseContinuationSpaceTargetComp h₁
+      hf₀ hc₀ hc₁ hdense₀ hdense₁ x w y _)
+    -- The face interiors are dense in the boundary and pairwise disjoint.
+    (hU := fun x y _ ↦
       h.dense_setOf_mem_range_morseContinuationSpaceSourceComp_or_morseContinuationSpaceTargetComp
         h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ x y)
-    (fun x z z' y _ _ hz ↦ by
+    (hUκ := fun x z z' y _ _ hz ↦ by
       rw [Set.range_restrict_prod]
       exact disjoint_range_morseContinuationSpaceSourceComp_image hc₀ hIoo₀ hz)
-    (fun x z w y _ _ ↦ by
+    (hUκ' := fun x z w y _ _ ↦ by
       rw [Set.range_restrict_prod]
       exact (disjoint_range_morseContinuationSpaceTargetComp_image_sourceComp hc₀ hc₁
         (hIoo₁ w y)).mono_right (image_mono (prod_mono (subset_univ _) subset_rfl)))
-    (fun x w z y _ _ ↦ by
+    (hU'κ := fun x w z y _ _ ↦ by
       rw [Set.range_restrict_prod]
       exact (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp hc₀ hc₁
         (hIoo₀ x z)).mono_right (image_mono (prod_mono subset_rfl (subset_univ _))))
-    (fun x w w' y _ _ hw ↦ by
+    (hU'κ' := fun x w w' y _ _ hw ↦ by
       rw [Set.range_restrict_prod]
       exact disjoint_range_morseContinuationSpaceTargetComp_image hc₁ hIoo₁ hw)
-    (fun x z y _ _ ↦ mapsTo_codRestrict_morseContinuationSpaceSourceComp hc₀ x z y _)
-    (fun x w y _ _ ↦ mapsTo_codRestrict_morseContinuationSpaceTargetComp hc₁ x w y _)
-    (fun x z y hyz hzx r ↦ by
+    -- The face maps carry the boundary of their source off the interior of their face.
+    (hUB := fun x z y _ _ ↦ mapsTo_codRestrict_morseContinuationSpaceSourceComp hc₀ x z y _)
+    (hU'B := fun x w y _ _ ↦ mapsTo_codRestrict_morseContinuationSpaceTargetComp hc₁ x w y _)
+    -- The face orientations: no sign on source faces, `(-1) ^ (ind x - ind w - 1)` on target faces.
+    (hor := fun x z y hyz hzx r ↦ by
       have := hind x y
       exact face_eq_boundary_aux h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ 𝔬₀ 𝔬₁ (by omega) (by omega)
         (F := E' x y) (by rw [finrank_euclideanSpace_fin]; omega)
@@ -607,7 +618,7 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
         (by omega) (by omega) (σ₀ x z hzx) (τ z y hyz) (τ x y (by omega))
         (hσ₀ x z hzx (by omega)) (hτ₀ z y hyz (by omega)) (hτ₁ x y _ (by omega))
         finrank_euclideanSpace_fin (by omega) _ _ r)
-    (fun x w y hyw hwx r ↦ by
+    (hor' := fun x w y hyw hwx r ↦ by
       have := hind x y
       exact face_eq_negOnePow_smul_boundary_aux h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ 𝔬₀ 𝔬₁ (by omega)
         (by omega) (F := E' x y) (by rw [finrank_euclideanSpace_fin]; omega)
@@ -734,7 +745,7 @@ theorem exists_continuationChainSystem_isRepresenting_of_morseOrientation
   exists_isRepresenting_of_morseOrientation_compl_range h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ 𝔬₀ 𝔬₁
     hind (manifoldMorseIndex_le_add_one_of_le_add_one_left (hf₁ := hf₁) hind)
     (manifoldMorseIndex_le_add_one_of_le_add_one_right hf₀ hind) hS₀ hS₁
-    fun _ _ ↦ by rw [Subtype.range_coe, compl_compl]
+    fun _ _ ↦ compl_range_subtypeVal_compl
 
 
 end TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair
