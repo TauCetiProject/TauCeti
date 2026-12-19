@@ -95,7 +95,8 @@ theorem chartRingBaseChangeEquiv_tmul (s : S) (x : W.ChartRing i) :
       s • W.chartRingMap i (algebraMap R S) x := by
   rw [chartRingBaseChangeEquiv, IsBaseChange.algEquiv_tmul]
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, mapAlgHom_apply, chartRingMap_mk] <;> rfl
+  rw [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, mapAlgHom_apply, chartRingMap_mk]
+  rfl
 
 /-- The inverse comparison recovers the original chart element as `1 ⊗ x` from its
 coefficient extension. -/
