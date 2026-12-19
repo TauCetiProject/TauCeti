@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RepresentationTheory.Maschke
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
@@ -34,6 +35,9 @@ of the group algebra over any commutative ring `R` mapping to `k`. The rationali
 
 ## Main results
 
+* `TauCeti.MonoidAlgebra.isTensorProduct_mul_mapAlgHom`: for a commutative `S`, the same
+  identification stated with Mathlib's `IsTensorProduct`: `S[G]` is the tensor product of `S` and
+  `R[G]` through `s ⊗ x ↦ s * x'`.
 * `MonoidAlgebra.isSemisimpleRing_tensor`: `R[G] ⊗[R] k` is a semisimple ring when `k` is
   a field in which the order of the finite group `G` is nonzero.
 -/
@@ -189,3 +193,17 @@ instance isSemisimpleRing_tensor (R : Type*) [CommRing R] (k : Type*) [Field k] 
   (tensorAlgEquiv R k G).symm.toRingEquiv.isSemisimpleRing
 
 end MonoidAlgebra
+
+namespace TauCeti.MonoidAlgebra
+
+/-- For a commutative `R`-algebra `S` and a monoid `G`, `S[G]` is the tensor product of `S` and
+`R[G]` over `R` through the products `s * x`, with `x` read in `S[G]`. -/
+theorem isTensorProduct_mul_mapAlgHom (R S G : Type*) [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [Monoid G] :
+    IsTensorProduct ((LinearMap.mul R (_root_.MonoidAlgebra S G)).compl₁₂
+      ((Algebra.linearMap S (_root_.MonoidAlgebra S G)).restrictScalars R)
+      (_root_.MonoidAlgebra.mapAlgHom G (Algebra.ofId R S)).toLinearMap) :=
+  .of_equiv (_root_.MonoidAlgebra.tensorCommAlgEquiv R S G).toLinearEquiv fun s x ↦ by
+    simp [Algebra.smul_def]
+
+end TauCeti.MonoidAlgebra

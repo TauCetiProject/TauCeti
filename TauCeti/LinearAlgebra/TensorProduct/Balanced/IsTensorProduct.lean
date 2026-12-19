@@ -20,7 +20,7 @@ inverse sends `(g m * f r) ⊗ w` to `m ⊗ r • w`. No freeness or flatness is
 `R` this is a case of Mathlib's `IsTensorProduct.assoc`.
 
 The hypothesis holds for the tensor product `S = M ⊗[k] R` of two algebras
-(`Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight`). By the
+(`TauCeti.Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight`). By the
 Poincaré--Birkhoff--Witt theorem it also holds for the enveloping algebra of a Lie algebra with two
 complementary Lie subalgebras that are free modules (`LieSubalgebra.isTensorProduct_mul`).
 
@@ -31,8 +31,6 @@ complementary Lie subalgebras that are free modules (`LieSubalgebra.isTensorProd
 
 ## Main results
 
-* `Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight`: the hypothesis holds for
-  the tensor product of two algebras.
 * `IsTensorProduct.tensorEquivBalancedExtension_smul`: the equivalence respects every action on
   `M` that `g` carries to left multiplication in `S`.
 * `IsTensorProduct.map_tensorEquivBalancedExtension`: the equivalence is natural in `W`.
@@ -41,15 +39,6 @@ complementary Lie subalgebras that are free modules (`LieSubalgebra.isTensorProd
 public section
 
 open TauCeti TensorProduct
-
-/-- The tensor product `M ⊗[k] R` of two `k`-algebras is the tensor product of `M` and `R` through
-the products `(m ⊗ 1) * (1 ⊗ r)`. -/
-theorem Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight (k M R : Type*)
-    [CommSemiring k] [Semiring M] [Semiring R] [Algebra k M] [Algebra k R] :
-    IsTensorProduct ((LinearMap.mul k (M ⊗[k] R)).compl₁₂
-      (Algebra.TensorProduct.includeLeft : M →ₐ[k] M ⊗[k] R).toLinearMap
-      (Algebra.TensorProduct.includeRight : R →ₐ[k] M ⊗[k] R).toLinearMap) :=
-  .of_equiv (.refl k _) fun m r ↦ by simp
 
 namespace IsTensorProduct
 

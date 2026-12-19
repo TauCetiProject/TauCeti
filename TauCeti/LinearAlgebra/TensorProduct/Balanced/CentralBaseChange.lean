@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Central base change of balanced tensor products
@@ -47,7 +48,7 @@ private theorem lift_includeRight_tmul (s : S) (l : Λ) (m : M) :
 
 private theorem lift_includeRight_bijective :
     Function.Bijective (lift (CentralBaseChange.includeRight A S Λ M)) := by
-  have h := Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight A S Λ
+  have h := TauCeti.Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight A S Λ
   let e := h.tensorEquivBalancedExtension M
   have he (t : S ⊗[A] M) : lift (CentralBaseChange.includeRight A S Λ M) (e t) = t := by
     induction t with
