@@ -186,14 +186,6 @@ def openCoverSingularTotalInclusion (p q n : ℕ)
       (openCoverSingularTotal U R).X n :=
   HomologicalComplex₂.ιTotal (openCoverSingularBicomplex U R) (ComplexShape.down ℕ) p q n h
 
-/-- The summand inclusion is the inclusion `HomologicalComplex₂.ιTotal` of the total complex. -/
-theorem openCoverSingularTotalInclusion_eq_ιTotal (p q n : ℕ)
-    (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ)
-      (ComplexShape.down ℕ) (p, q) = n) :
-    openCoverSingularTotalInclusion U R p q n h =
-      (openCoverSingularBicomplex U R).ιTotal (ComplexShape.down ℕ) p q n h :=
-  (rfl)
-
 /-- The total differential after inclusion of a bidegree summand is the sum of its signed
 horizontal and vertical contributions. -/
 theorem openCoverSingularTotalInclusion_d (p q n : ℕ)
@@ -212,6 +204,15 @@ def openCoverSingularTotalMap {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y
     openCoverSingularTotal U R ⟶ openCoverSingularTotal V R :=
   HomologicalComplex₂.total.map (openCoverSingularBicomplexMap U R V f r hf)
     (ComplexShape.down ℕ)
+
+/-- The map of total complexes induced by a map of covered spaces is the map of total complexes
+of the induced bicomplex map. -/
+theorem openCoverSingularTotalMap_def {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y)
+    (f : X ⟶ Y) (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) :
+    openCoverSingularTotalMap U R V f r hf =
+      HomologicalComplex₂.total.map (openCoverSingularBicomplexMap U R V f r hf)
+        (ComplexShape.down ℕ) :=
+  (rfl)
 
 /-- The total map on a summand is induced by the bicomplex map in that bidegree. -/
 @[reassoc (attr := simp)]

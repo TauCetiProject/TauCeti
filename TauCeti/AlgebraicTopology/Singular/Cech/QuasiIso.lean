@@ -138,39 +138,19 @@ theorem openCoverSingularTotalMap_comp_openCoverSingularTotalAugmentation {Y : T
       (openCoverArrow V).augmentedCechNerve.hom.app (op ⦋0⦌) =
       (openCoverArrow U).augmentedCechNerve.hom.app (op ⦋0⦌) ≫ f :=
     (WidePullback.lift_base _ _ _ _).trans (congrArg _ (openCoverArrowMap_right U V f r hf))
-  ext n : 1
-  apply HomologicalComplex₂.total.hom_ext
-  intro p q h
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
-    ← openCoverSingularTotalInclusion_eq_ιTotal]
-  erw [openCoverSingularTotalMap_inclusion_assoc]
-  simp only [openCoverSingularTotalInclusion_eq_ιTotal]
-  -- The goal composes through the total complex and through `openCoverSingularTotal`, which agree
-  -- only up to unfolding, so the summand formulas are combined by `exact` instead of rewriting.
-  rcases p with _ | p
-  · obtain rfl : q = n := by simpa using h
-    have key : (((singularChainComplexFunctor.{u} C).obj R).map
-          ((Arrow.mapCechNerve (openCoverArrowMap U V f r hf)).app (op ⦋0⦌))).f q ≫
-        (((singularChainComplexFunctor.{u} C).obj R).map
-          ((openCoverArrow V).augmentedCechNerve.hom.app (op ⦋0⦌))).f q =
-        (((singularChainComplexFunctor.{u} C).obj R).map
-          ((openCoverArrow U).augmentedCechNerve.hom.app (op ⦋0⦌))).f q ≫
-          (((singularChainComplexFunctor.{u} C).obj R).map f).f q :=
-      (HomologicalComplex.comp_f _ _ q).symm.trans
-        ((congrArg (fun g ↦ HomologicalComplex.Hom.f g q)
-          ((((singularChainComplexFunctor.{u} C).obj R).map_comp _ _).symm.trans
-            ((congrArg ((singularChainComplexFunctor.{u} C).obj R).map hbase).trans
-              (((singularChainComplexFunctor.{u} C).obj R).map_comp _ _)))).trans
-          (HomologicalComplex.comp_f _ _ q))
-    exact (((congrArg (_ ≫ ·) (ιTotal_openCoverSingularTotalAugmentation_f_zero V R q)).trans
-      ((congrArg (· ≫ _) (openCoverSingularBicomplexMap_f U R V f r hf 0 q)).trans key)).trans
-      ((congrArg (· ≫ (((singularChainComplexFunctor.{u} C).obj R).map f).f q)
-        (ιTotal_openCoverSingularTotalAugmentation_f_zero U R q)).symm.trans
-        (Category.assoc _ _ _)))
-  · exact ((congrArg (_ ≫ ·) (ιTotal_openCoverSingularTotalAugmentation_f_succ V R p q n h)).trans
-      comp_zero).trans (((congrArg (· ≫ (((singularChainComplexFunctor.{u} C).obj R).map f).f n)
-        (ιTotal_openCoverSingularTotalAugmentation_f_succ U R p q n h)).trans zero_comp).symm.trans
-        (Category.assoc _ _ _))
+  simp only [openCoverSingularTotalMap_def, openCoverSingularTotalAugmentation_def]
+  refine (HomologicalComplex₂.total_map_totalAugmentation _ _ _ _).trans
+    (Eq.trans ?_ (HomologicalComplex₂.totalAugmentation_comp _ _ _ _).symm)
+  congr 1
+  simp only [ChainComplex.single₀ObjXSelf, Iso.refl_hom, Category.comp_id]
+  rw [openCoverSingularAugmentation_f_zero, openCoverSingularAugmentation_f_zero]
+  -- The terms of the column `0` are the singular chains of the Čech nerve only up to unfolding, so
+  -- the image of `hbase` is applied by `refine` instead of rewriting.
+  refine Eq.trans ?_ ((((singularChainComplexFunctor.{u} C).obj R).map_comp _ _).symm.trans
+    ((congrArg _ hbase).trans (((singularChainComplexFunctor.{u} C).obj R).map_comp _ _)))
+  congr 1
+  ext q : 1
+  exact openCoverSingularBicomplexMap_f U R V f r hf 0 q
 
 end Preadditive
 
