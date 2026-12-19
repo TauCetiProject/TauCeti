@@ -154,7 +154,8 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
       ((reverseReverseIso σ A).hom ≫ f).val
     -- Reversal leaves the index types unchanged after reducing the object sizes.
     erw [comp_val, comp_val]
-    simp)
+    simp
+    exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm)
 
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
 -- The component equalities below already require the functor and inverse to reduce
@@ -167,9 +168,10 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
   counitIso := reverseReverseNatIso σ.symm
   functor_unitIso_comp A := hom_ext (by
     erw [comp_val, reverse_map_val, id_val]
-    change (reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val *
-      (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R)
-    simp)
+    let M := Matrix (Fin A.size) (Fin A.size) R
+    change ((reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val : M) *
+      ((reverseReverseIso σ A).inv.val : M) = (1 : M)
+    simp [M])
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
