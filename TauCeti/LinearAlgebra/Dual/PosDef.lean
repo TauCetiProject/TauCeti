@@ -192,11 +192,11 @@ theorem mem_convexHull_and_isMinOn_setOf_comp_mem (hKB : ∀ a, K (B a) = a)
     rw [LinearMap.image_convexHull]
     congr 1
     ext q
-    refine ⟨fun hq ↦ ⟨A q, hq, hΛA q⟩, ?_⟩
+    refine ⟨fun hq ↦ ⟨A q, (hA q).symm ▸ hq, hΛA q⟩, ?_⟩
     rintro ⟨l, hl, rfl⟩
     rwa [Set.mem_ofPred_eq, ← hA, hAΛ]
   rw [hconv, ← hΛA p]
-  refine ⟨Set.mem_image_of_mem _ hp, ?_⟩
+  refine ⟨Set.mem_image_of_mem _ ((hA p).symm ▸ hp), ?_⟩
   rintro _ ⟨l, hl, rfl⟩
   have hsq (l : Dual 𝕜 W) : B (Λ l) (Λ l) = l (L l) := by
     rw [← LinearMap.congr_fun (hAΛ l) (L l), hA, LinearMap.comp_apply, hΛ]
