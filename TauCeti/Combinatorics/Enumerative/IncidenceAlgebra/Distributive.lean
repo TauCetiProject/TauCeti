@@ -20,7 +20,7 @@ otherwise `μ(s, t) = 0` (`IncidenceAlgebra.mu_distribLattice`).
 
 The second case is `IncidenceAlgebra.mu_eq_zero_of_forall_covBy_le`. In the first case the
 interval `[s, t]` is boolean: `Finset.IccOrderIsoIccOfCovBy` identifies it with the subsets of
-of atoms `A`. The value of `μ` on the subsets of a finite set
+the set `A` of atoms of `[s, t]`. The value of `μ` on the subsets of a finite set
 (`Finset.mu_eq_neg_one_pow_card_sdiff`) and its invariance under isomorphisms of intervals
 (`OrderIso.mu_eq_mu_of_Icc`) then give `(-1) ^ #A`.
 
