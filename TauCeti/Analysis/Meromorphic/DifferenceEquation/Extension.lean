@@ -36,6 +36,11 @@ namespace TauCeti.RiemannSurface.MeromorphicFunction
 
 /-! ### Horizontal equations on germs and dilation -/
 
+private theorem map_rescale_commute {ι κ R S : Type*} (H : Matrix κ ι R)
+    {φ : R → S} {σ : R → R} {τ : S → S} (hc : ∀ x, φ (σ x) = τ (φ x)) :
+    (H.map σ).map φ = (H.map φ).map τ :=
+  Matrix.ext fun i j ↦ hc (H i j)
+
 private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype κ]
     {q : ℂˣ} (L : Matrix κ κ (MeromorphicFunction ℂ)) (R : Matrix ι ι (MeromorphicFunction ℂ))
     (H₀ : Matrix κ ι (meromorphicGerms ℂ 0))
@@ -84,13 +89,12 @@ private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype
     filter_upwards [hev] with z hz
     have hz' : f.map (Pi.evalRingHom _ z) = (l * fq * r).map (Pi.evalRingHom _ z) := Matrix.ext hz
     rw [Matrix.map_mul, Matrix.map_mul] at hz'
-    have hev (g : ℂ → Matrix κ ι ℂ) :
+    have heval (g : ℂ → Matrix κ ι ℂ) :
         (Matrix.of fun i j t ↦ g t i j).map (Pi.evalRingHom _ z) = g z := by
       ext i j
       simp
-    rw [show f.map (Pi.evalRingHom _ z) = f₀ z from hev f₀,
-      show fq.map (Pi.evalRingHom _ z) = f₀ ((q : ℂ) * z) from hev (fun t ↦ f₀ ((q : ℂ) * t))]
-      at hz'
+    unfold f fq at hz'
+    rw [heval f₀, heval (fun t ↦ f₀ ((q : ℂ) * t))] at hz'
     simpa [l, r, Matrix.map_map, Function.comp_def] using hz'
 
 /-- A meromorphic matrix near zero satisfying a contracting two-sided dilation equation
@@ -163,11 +167,9 @@ theorem existsUnique_of_germ_zero_eq_mul_map_mul {ι κ : Type*} [Fintype ι] [F
       ← hmk i j, meromorphicGerms.mk_eq_mk_iff]
     exact (hf.filter_mono nhdsWithin_le_nhds).mono fun _ hw ↦ congrArg (fun M ↦ M i j) hw
   have hH_eq : H = L * H.map (rescalePlane q) * R := by
-    apply Matrix.map_injective (f := germAtZero) germAtZero.toRingHom.injective
-    dsimp only
-    have hc : germAtZero ∘ rescalePlane q = meromorphicGerms.rescale q ∘ germAtZero :=
-      funext (germAtZero_rescalePlane q)
-    rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_map, hc, ← Matrix.map_map, hH_germ, ← hH₀]
+    rw [← (Matrix.map_injective (f := germAtZero) germAtZero.toRingHom.injective).eq_iff,
+      Matrix.map_mul, Matrix.map_mul, map_rescale_commute H (germAtZero_rescalePlane q),
+      hH_germ, ← hH₀]
   exact ⟨H, ⟨hH_germ, hH_eq⟩, fun H' ⟨hH'₀, _⟩ ↦
     Matrix.map_injective germAtZero.toRingHom.injective (hH'₀.trans hH_germ.symm)⟩
 
@@ -350,11 +352,11 @@ theorem existsUnique_horizontalOnComplZero_of_germ_infty :
     have hLHS : (HInfty.map (meromorphicGerms.rescale q⁻¹)).map (meromorphicGerms.rescale q) =
         HInfty := by ext i j; simp [← AlgEquiv.trans_apply]
     have hL : (B.map germAtInfty).map (meromorphicGerms.rescale q) = Ltilde.map germAtZero := by
-      ext i j; simp only [Ltilde, Matrix.map_apply, germAtInfty_eq,
-        complZeroEquivPlane_rescaleComplZero, inv_inv, germAtZero_rescalePlane]
+      ext i j
+      exact (germAtZero_complZeroEquivPlane_rescale_inv q (B i j)).symm
     have hR : (A⁻¹.map germAtInfty).map (meromorphicGerms.rescale q) = Rtilde.map germAtZero := by
-      ext i j; simp only [Rtilde, Matrix.map_apply, germAtInfty_eq,
-        complZeroEquivPlane_rescaleComplZero, inv_inv, germAtZero_rescalePlane]
+      ext i j
+      exact (germAtZero_complZeroEquivPlane_rescale_inv q (A⁻¹ i j)).symm
     have h2 := congrArg (Matrix.map · (meromorphicGerms.rescale q)) h1
     rwa [hLHS, Matrix.map_mul, Matrix.map_mul, hL, hR] at h2
   obtain ⟨Htilde, ⟨h1, _⟩, _⟩ :=
@@ -362,11 +364,9 @@ theorem existsUnique_horizontalOnComplZero_of_germ_infty :
   let H : Matrix κ ι (MeromorphicFunction (complZero ℂ)) := Htilde.map complZeroEquivPlane.symm
   have hH_germ' : H.map germAtInfty = HInfty := by ext i j; simp [H, germAtInfty_eq, ← h1]
   have hH_eq : H.map (rescaleComplZero q) * A = B * H := by
-    apply Matrix.map_injective (f := germAtInfty) germAtInfty.toRingHom.injective
-    dsimp only
-    have hc : germAtInfty ∘ rescaleComplZero q = meromorphicGerms.rescale q⁻¹ ∘ germAtInfty :=
-      funext (germAtInfty_rescaleComplZero q)
-    rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_map, hc, ← Matrix.map_map, hH_germ', hH]
+    rw [← (Matrix.map_injective (f := germAtInfty) germAtInfty.toRingHom.injective).eq_iff,
+      Matrix.map_mul, Matrix.map_mul, map_rescale_commute H (germAtInfty_rescaleComplZero q),
+      hH_germ', hH]
   exact ⟨H, ⟨hH_germ', hH_eq⟩, fun H' ⟨h'1, _⟩ ↦
     Matrix.map_injective germAtInfty.toRingHom.injective (h'1.trans hH_germ'.symm)⟩
 

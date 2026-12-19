@@ -196,7 +196,10 @@ theorem rescaleComplZero_apply_unitsToComplZero (q : ℂˣ) (f : MeromorphicFunc
   have hmul : (q : ℂ)⁻¹ * (z : ℂ)⁻¹ = (((q * z)⁻¹ : ℂˣ) : ℂ) := by simp [mul_comm]
   suffices f ((invChartDiffeomorph (⊤ : ℕ∞)).symm ((q : ℂ)⁻¹ * (z : ℂ)⁻¹)) =
       f (unitsToComplZero (q * z)) by
-    simpa [-map_inv, rescaleComplZero]
+    rw [← complZeroEquivPlane.symm_apply_apply (rescaleComplZero q f),
+      complZeroEquivPlane_rescaleComplZero, complZeroEquivPlane_symm_apply, rescalePlane_apply,
+      complZeroEquivPlane_apply]
+    simpa
   rw [hmul, invChartDiffeomorph_symm_coe_units, inv_inv]
 
 /-- Rescaling on `OnePoint.complZero ℂ` fixes the value at infinity. -/
@@ -229,6 +232,13 @@ theorem germAtInfty_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction (compl
     germAtInfty (rescaleComplZero q f) =
       meromorphicGerms.rescale q⁻¹ (germAtInfty f) := by
   simp [-map_inv, germAtInfty_eq]
+
+/-- In the reciprocal chart inverse dilation becomes forward dilation on germs. -/
+theorem germAtZero_complZeroEquivPlane_rescale_inv (q : ℂˣ)
+    (f : MeromorphicFunction (complZero ℂ)) :
+    germAtZero (complZeroEquivPlane (rescaleComplZero q⁻¹ f)) =
+      meromorphicGerms.rescale q (germAtInfty f) := by
+  rw [← germAtInfty_eq, germAtInfty_rescaleComplZero, inv_inv]
 
 /-- Restriction of a rational function on `OnePoint ℂ` to `OnePoint.complZero ℂ`. -/
 def restrictRatFuncComplZero : RatFunc ℂ →ₐ[ℂ] MeromorphicFunction (complZero ℂ) :=
