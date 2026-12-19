@@ -19,7 +19,8 @@ integrality or positivity.
 open scoped BigOperators Matrix
 namespace TauCeti
 
-/-- Full expansion of one independently specified vector-valued function in a fixed wave dictionary. -/
+/-- Full expansion of one independently specified vector-valued function in a fixed wave
+dictionary. -/
 structure FixedVectorExpansion {X ι : Type*} (F : X → ι → ℂ) (wave : ℂ → X → ℂ) where
   /-- Chosen complex exponent lifts in the original component coordinates. -/
   exponent : ι → ℂ
@@ -33,7 +34,8 @@ structure FixedVectorExpansion {X ι : Type*} (F : X → ι → ℂ) (wave : ℂ
 def matrixCoefficients {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (c : ι → ℤ → ℂ) : κ → ℤ → ℂ := fun j n ↦ (A *ᵥ (fun i ↦ c i n)) j
 
-/-- Finite matrix action preserves a full expansion when all nonzero entries respect exponent lifts. -/
+/-- Finite matrix action preserves a full expansion when all nonzero entries respect exponent
+lifts. -/
 def FixedVectorExpansion.matrixTransport {X ι κ : Type*} [Fintype ι]
     {F : X → ι → ℂ} {wave : ℂ → X → ℂ} (s : FixedVectorExpansion F wave)
     (A : Matrix κ ι ℂ) (beta : κ → ℂ)
@@ -148,7 +150,8 @@ theorem matrixCoefficients_all_natural {ι κ : Type*} [Fintype ι] (A : Matrix 
   obtain ⟨b, hb⟩ := hc i n
   exact ⟨a * b, by simp [ha, hb]⟩
 
-/-- Integer-valued A and its left inverse make ALL-index integrality equivalent in both directions. -/
+/-- Integer-valued A and its left inverse make ALL-index integrality equivalent in both
+directions. -/
 theorem matrixCoefficients_all_integral_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] (A : Matrix κ ι ℂ) (B : Matrix ι κ ℂ) (hBA : B * A = 1)
     (hA : ∀ j i, ∃ z : ℤ, A j i = (z : ℂ))
@@ -172,7 +175,8 @@ theorem matrixCoefficients_all_nonnegative {ι κ : Type*} [Fintype ι] (A : Mat
     apply Finset.sum_nonneg
     intro i _
     simpa only [(hA j i).2, zero_mul, sub_zero] using mul_nonneg (hA j i).1 (hc i n).1
-  · simp [matrixCoefficients, Matrix.mulVec, dotProduct, Complex.im_sum, Complex.mul_im, fun i ↦ (hA j i).2,
+  · simp [matrixCoefficients, Matrix.mulVec, dotProduct, Complex.im_sum, Complex.mul_im,
+      fun i ↦ (hA j i).2,
       fun i ↦ (hc i n).2]
 
 /-- A supplied left inverse also recovers the SAME original actual function, pointwise. -/
