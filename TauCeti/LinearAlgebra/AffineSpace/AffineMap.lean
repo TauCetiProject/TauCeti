@@ -31,6 +31,8 @@ avoidance for `AffineMap.lineMap`.
   `s ↦ f 0 + s * (f 1 - f 0)`.
 * `AffineMap.apply_apply_eq_self_of_apply_eq_sub_smul`: an affine map `x ↦ x - ℓ x • v` with
   `ℓ.linear v = 2`, such as an affine reflection, is an involution.
+* `AffineMap.ne_const_zero_of_linear_eq_two`: when `2 ≠ 0`, an affine functional `ℓ` with
+  `ℓ.linear v = 2` is not the zero functional.
 * `AffineMap.lineMap_vsub_lineMap_eq_vsub_add_smul_sub_smul`: the difference of points on two
   segments, at independent parameters, in terms of the endpoints.
 * `AffineMap.exists_leftInvOn_of_injOn`: over a division ring, an affine map injective on an
@@ -79,6 +81,14 @@ theorem apply_apply_eq_self_of_apply_eq_sub_smul {k V : Type*} [Ring k] [AddComm
       ℓ.apply_eq_linear_add_apply_zero x, smul_eq_mul]
     noncomm_ring
   rw [hg (g x), h, hg x, neg_smul, sub_neg_eq_add, sub_add_cancel]
+
+/-- When `2 ≠ 0`, an affine functional `ℓ` with `ℓ.linear v = 2`, such as the equation of an
+affine reflection, is not the zero functional. -/
+theorem ne_const_zero_of_linear_eq_two {k V : Type*} [Ring k] [NeZero (2 : k)] [AddCommGroup V]
+    [Module k V] {ℓ : V →ᵃ[k] k} {v : V} (hv : ℓ.linear v = 2) : ℓ ≠ const k V 0 := by
+  rintro rfl
+  rw [const_linear, LinearMap.zero_apply] at hv
+  exact two_ne_zero hv.symm
 
 /-- An affine function on the line is determined by its values at `0` and `1`. -/
 theorem apply_eq_add_mul_sub {k : Type*} [CommRing k] (f : k →ᵃ[k] k) (s : k) :

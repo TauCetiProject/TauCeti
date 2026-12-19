@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.Analysis.PositiveDefinite.RealValued
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField.Basic
@@ -29,6 +30,9 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
 
 ## Main results
 
+* `TauCeti.isStrictlyStationary_iff_map_add`: under a finite measure, a field with an almost
+  everywhere measurable path map is strictly stationary exactly when its path law is invariant
+  under translation.
 * `TauCeti.IsStrictlyStationary.isSecondOrderStationary`: a strictly stationary second-order
   field is second-order stationary.
 * `TauCeti.isStrictlyStationary_iff_of_isGaussianProcess`: for a Gaussian field the two notions
@@ -219,6 +223,19 @@ theorem stationaryCov_zero_nonneg : 0 ≤ stationaryCov Z P 0 := by
   exact integral_nonneg fun _ ↦ mul_self_nonneg _
 
 /-! ### Strict stationarity -/
+
+/-- Under a finite measure, a field with an almost everywhere measurable path map is strictly
+stationary if and only if every translation preserves its law on the product σ-algebra. -/
+theorem isStrictlyStationary_iff_map_add [IsFiniteMeasure P]
+    (hZ : AEMeasurable (fun ω t ↦ Z t ω) P) :
+    IsStrictlyStationary Z P ↔
+      ∀ h, P.map (fun ω t ↦ Z (t + h) ω) = P.map (fun ω t ↦ Z t ω) := by
+  rw [isStrictlyStationary_iff, forall_comm]
+  refine forall_congr' fun h ↦ ?_
+  have hs : Measurable (fun f : G → ℝ ↦ fun t ↦ f (t + h)) :=
+    Measurable.of_eval fun t ↦ measurable_pi_apply (t + h)
+  simpa only [Finset.restrict_def] using
+    (map_eq_iff_forall_finset_map_restrict_eq (hs.comp_aemeasurable' hZ) hZ).symm
 
 /-- **Strict implies second-order stationarity**: a strictly stationary second-order field is
 second-order stationary. Gaetan–Guyon, p. 5. -/

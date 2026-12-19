@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Orientation
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Orientation
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv

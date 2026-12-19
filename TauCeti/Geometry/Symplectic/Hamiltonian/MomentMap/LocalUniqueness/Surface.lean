@@ -36,15 +36,17 @@ local model at a point over `T` is defined over an interval `(T - r, T + r)`. If
 already a local isomorphism over `{c < T + r / 2}`. Otherwise the overlap of a half-line `{c < t}`
 with `t > T - r` and this interval, cut down to stay above `T - r`, is an interval in the interior
 `(α, β)` of the segment. There the gluing theorem
-(`exists_gluing_of_inter_subset_interior_convexHull_range`) joins the two maps into a local
+(`exists_gluing_of_starConvex_inter_interior_convexHull_range`) joins the two maps into a local
 isomorphism over `{c < T + r / 2}`. Either way `T` is not the supremum, so there is a local
 isomorphism over a half-line containing the whole segment, that is a smooth symplectic equivariant
 map `Θ : M₁ → M₂` with `μ₂ ∘ Θ = μ₁`. Such a map is a diffeomorphism
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_diffeomorph_coe_eq_of_isSymplecticMap`).
 
 For a torus of higher dimension the boundary of the polytope is connected and the overlaps of the
-local models meet it, where the gluing theorem does not apply: comparing two local isomorphisms
-over a face needs the smooth invariant functions of the local model at the face.
+local models meet it. The gluing theorem still applies to two local models whose overlap meets the
+interior of the polytope in a star-convex set, but the sweep along one coordinate no longer
+reduces the gluing to such pairs: the local models along a level of the coordinate overlap each
+other as well.
 
 ## Main results
 
@@ -93,8 +95,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### Gluing along a line -/
 
-omit [T2Space M₂] [CompactSpace M₂] [PreconnectedSpace M₂] [ContMDiffSMul I 𝓘(ℝ, E₂) ∞ G M₂]
-  [FaithfulSMul G M₂] [FiniteDimensional ℝ E₂] in
+omit [IsTopologicalGroup G] [T2Space M₂] [CompactSpace M₂] [PreconnectedSpace M₂]
+  [ContMDiffSMul I 𝓘(ℝ, E₂) ∞ G M₂] [FaithfulSMul G M₂] [FiniteDimensional ℝ E₂] in
 /-- **The gluing step along a line of `𝔤*`.** Read `𝔤*` through a surjective linear coordinate
 `f`, and let `α ≤ T - r < t ≤ T ≤ β` with `r > 0`, where every covector with coordinate in
 `(α, β)` lies in the interior of the moment polytope of `M₁`. A local isomorphism `Θ : M₁ → M₂`
@@ -134,9 +136,11 @@ private theorem exists_glue_lt (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁
         ((hUV c₀).2 ⟨by linarith, by linarith, by linarith⟩)
   -- Glue `Θ` near `{f ≤ m}` to `Ψ` near `{m ≤ f ≤ T + r / 2}`.
   obtain ⟨Θ', O, -, -, -, hABO, -, -, -, -, hΘ', hΘ'σ, hΘ'g, hμΘ', -, -⟩ :=
-    h₁.exists_gluing_of_inter_subset_interior_convexHull_range hσ₁ hdim₁
-      (isOpen_Iio.preimage f.continuous) (isOpen_Ioo.preimage f.continuous) hstar
-      (fun c hc ↦ have hc := (hUV c).1 hc; hint c (by linarith) (by linarith))
+    h₁.exists_gluing_of_starConvex_inter_interior_convexHull_range hσ₁ hdim₁
+      (isOpen_Iio.preimage f.continuous) (isOpen_Ioo.preimage f.continuous)
+      (by
+        rwa [inter_eq_left.2 fun c hc ↦
+          have hc := (hUV c).1 hc; hint c (by linarith) (by linarith)])
       (fun x hx ↦ (hΘ x hx).1) hΘσ (fun x hx ↦ (hΘ x hx).2.1) (fun x hx ↦ (hΘ x hx).2.2) Ψ
       (fun x hx ↦ by
         simp only [mem_preimage, mem_Ioo] at hx
@@ -199,6 +203,7 @@ private theorem exists_segment (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁
     field_simp
     ring
 
+omit [IsTopologicalGroup G] in
 /-- **Continuity induction along the segment.** Read the line `𝔤*` through a surjective
 coordinate `f` such that every open set contains the covectors with coordinate near that of each
 of its points. Suppose the coordinates of the moment images of `M₁` fill a segment `[α, β]` whose

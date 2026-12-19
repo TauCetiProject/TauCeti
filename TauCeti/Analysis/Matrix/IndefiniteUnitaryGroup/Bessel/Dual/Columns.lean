@@ -224,7 +224,7 @@ theorem isLeFiberMeasure_besselDualCols {N : ℂ} (hN : N ≠ 0) (hNs : star N =
     IsLeFiberMeasure
       (volume.map fun p : Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ ↦
         besselDualCols p.1 p.2) (hermitianLebesgue ϱ)
-      (isHermitian_splitGram (isHermitian_middleGram hNs)).gram T
+      (isHermitian_hyperbolicGram (isHermitian_middleGram hNs)).gram T
       ((((2 : ℝ≥0∞) ^ ϱ)⁻¹ • besselU0Volume ϱ κ N).map
         fun u : besselU0 ϱ (middleGram (κ := κ) N) ↦
         ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
@@ -233,7 +233,7 @@ theorem isLeFiberMeasure_besselDualCols {N : ℂ} (hN : N ≠ 0) (hNs : star N =
       (u : besselU0 ϱ (middleGram (κ := κ) N)) :=
     ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
       besselDualCols ((2⁻¹ : ℝ) • (S : Matrix (Fin ϱ) (Fin ϱ) ℂ)) 0
-  have hJ := isHermitian_splitGram (ϱ := ϱ) (isHermitian_middleGram (κ := κ) hNs)
+  have hJ := isHermitian_hyperbolicGram (κ := Fin ϱ) (isHermitian_middleGram (κ := κ) hNs)
   rw [← withDensity_const]
   refine hJ.measurable_gram.isLeFiberMeasure_of_coordinates
     (ψ := ψ) (w := fun _ _ ↦ (2 ^ ϱ)⁻¹) (Measure.finiteAt_nhds _ _)
