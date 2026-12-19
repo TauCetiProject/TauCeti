@@ -9,9 +9,11 @@ public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Data.ZMod.Units
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Data.ZMod.Pow
+import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
@@ -40,6 +42,11 @@ that its order, as a monoid hom out of `Multiplicative (ZMod n)`, is the order o
 every additive character of `ZMod p` with values in `B` is such a character with values in `A`
 composed with an injective ring homomorphism `A →+* B` whose image contains a primitive `p`-th
 root of unity.
+
+For a primitive character `ψ` of `ZMod m` with values in a domain, the product of the quadratic
+Gauss sum `∑ ψ(k²)` and its conjugate `∑ ψ(-k²)` is `m` for odd `m`, `0` for `m ≡ 2 (mod 4)`, and
+`2m` for `4 ∣ m`. In `∑_{k, l} ψ(k² - l²)` substitute `k = l + c`. The sum over `l` of `ψ(c² + 2cl)`
+vanishes unless `2c = 0`, so the product is `m ∑_{2c = 0} ψ(c²)`.
 
 ## Main results
 
@@ -75,6 +82,12 @@ root of unity.
   finite group sum to zero as soon as `φ b - 1` is a non-zero-divisor for one `b`. This drops the
   domain hypothesis of Mathlib's `AddChar.sum_eq_zero_of_ne_one`, which is the case where every
   nonzero `φ b - 1` qualifies.
+* `AddChar.IsPrimitive.sum_sq_mul_sum_neg_sq_eq_mul_sum`: the product of the two quadratic Gauss
+  sums modulo `m` is `m` times the sum of `ψ(c²)` over the classes `c` with `2c = 0`.
+* `AddChar.IsPrimitive.sum_sq_mul_sum_neg_sq_of_odd`,
+  `AddChar.IsPrimitive.sum_sq_mul_sum_neg_sq_of_eq_two_mul`,
+  `AddChar.IsPrimitive.sum_sq_mul_sum_neg_sq_of_eq_two_mul_odd`,
+  `AddChar.IsPrimitive.sum_sq_mul_sum_neg_sq_of_four_dvd`: the values of this product.
 -/
 
 public section
@@ -272,5 +285,89 @@ theorem sum_eq_zero_of_sub_one_mem_nonZeroDivisors {A S : Type*} [AddGroup A] [F
   have h : ∑ a, φ (b + a) = ∑ a, φ a := Fintype.sum_equiv (Equiv.addLeft b) _ _ fun _ ↦ rfl
   simp_rw [map_add_eq_mul, ← Finset.mul_sum] at h
   rw [← mul_left_mem_nonZeroDivisors_eq_zero_iff hb, sub_mul, one_mul, h, sub_self]
+
+section QuadraticGaussSum
+
+open Finset
+
+variable {m : ℕ} [NeZero m] {S : Type*} [CommRing S] [IsDomain S] {ψ : AddChar (ZMod m) S}
+
+/-- The product of the Gauss sum `∑_k ψ(k²)` and its conjugate is `m` times the sum of `ψ(c²)` over
+the classes `c` with `2c = 0`. -/
+theorem IsPrimitive.sum_sq_mul_sum_neg_sq_eq_mul_sum (hψ : ψ.IsPrimitive) :
+    (∑ k, ψ (k ^ 2)) * ∑ k, ψ (-k ^ 2) = m * ∑ c : ZMod m, if 2 * c = 0 then ψ (c ^ 2) else 0 := by
+  calc (∑ k, ψ (k ^ 2)) * ∑ l, ψ (-l ^ 2)
+      = ∑ l, ∑ k, ψ (k ^ 2 + -l ^ 2) := by
+        rw [sum_mul_sum, sum_comm]
+        simp only [AddChar.map_add_eq_mul]
+    _ = ∑ l, ∑ c, ψ (c ^ 2) * ψ (l * (2 * c)) := by
+        refine sum_congr rfl fun l _ ↦ ?_
+        rw [← Equiv.sum_comp (Equiv.addRight l)]
+        refine sum_congr rfl fun c _ ↦ ?_
+        rw [← AddChar.map_add_eq_mul, Equiv.coe_addRight]
+        congr 1
+        ring
+    _ = ∑ c, ψ (c ^ 2) * ∑ l, ψ (l * (2 * c)) := by
+        rw [sum_comm]
+        simp only [mul_sum]
+    _ = m * ∑ c : ZMod m, if 2 * c = 0 then ψ (c ^ 2) else 0 := by
+        rw [mul_sum]
+        refine sum_congr rfl fun c _ ↦ ?_
+        rw [AddChar.sum_mulShift (2 * c) hψ, ZMod.card]
+        split_ifs <;> simp [mul_comm]
+
+/-- For odd `m`, the product of the Gauss sum `∑_k ψ(k²)` and its conjugate is `m`. -/
+theorem IsPrimitive.sum_sq_mul_sum_neg_sq_of_odd (hψ : ψ.IsPrimitive) (hm : Odd m) :
+    (∑ k, ψ (k ^ 2)) * ∑ k, ψ (-k ^ 2) = m := by
+  -- `2` is a unit modulo `m`, so only the class `c = 0` is left.
+  have hunit : IsUnit (2 : ZMod m) := by
+    simpa using (ZMod.isUnit_iff_coprime 2 m).2 (Nat.coprime_two_left.2 hm)
+  rw [hψ.sum_sq_mul_sum_neg_sq_eq_mul_sum]
+  simp [hunit.mul_right_eq_zero]
+
+/-- For `m = 2n`, the product of the Gauss sum `∑_k ψ(k²)` and its conjugate is `m (1 + ψ(n²))`. -/
+theorem IsPrimitive.sum_sq_mul_sum_neg_sq_of_eq_two_mul (hψ : ψ.IsPrimitive) {n : ℕ}
+    (hn : m = 2 * n) :
+    (∑ k, ψ (k ^ 2)) * ∑ k, ψ (-k ^ 2) = m * (1 + ψ ((n : ZMod m) ^ 2)) := by
+  have hne : (0 : ZMod m) ≠ n := by
+    rw [ne_comm, Ne, ZMod.natCast_eq_zero_iff]
+    have := NeZero.pos m
+    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
+  have hfilter : univ.filter (fun c : ZMod m ↦ 2 * c = 0) = {0, (n : ZMod m)} := by
+    ext c
+    simp [ZMod.two_mul_eq_zero_iff hn]
+  rw [hψ.sum_sq_mul_sum_neg_sq_eq_mul_sum, ← sum_filter, hfilter, sum_pair hne]
+  simp
+
+/-- For `m = 2n` with `n` odd, the product of the Gauss sum `∑_k ψ(k²)` and its conjugate is
+zero. -/
+theorem IsPrimitive.sum_sq_mul_sum_neg_sq_of_eq_two_mul_odd (hψ : ψ.IsPrimitive) {n : ℕ}
+    (hn : m = 2 * n) (hodd : Odd n) : (∑ k, ψ (k ^ 2)) * ∑ k, ψ (-k ^ 2) = 0 := by
+  obtain ⟨r, hr⟩ := hodd
+  have hsq : (n : ZMod m) ^ 2 = n := by
+    have h : n ^ 2 = n + m * r := by rw [hn, hr]; ring
+    rw [← Nat.cast_pow, h]
+    simp
+  -- The value `ψ(n)` is a square root of `1` and is not `1`.
+  have hψ1 : ψ (n : ZMod m) ≠ 1 := fun h ↦ by
+    have hdvd := (ZMod.natCast_eq_zero_iff n m).1 ((hψ.zmod_char_eq_one_iff m n).1 h)
+    have := Nat.le_of_dvd (by omega) hdvd
+    omega
+  have hmul : ψ (n : ZMod m) * ψ (n : ZMod m) = 1 := by
+    rw [← map_add_eq_mul, ← two_mul, (ZMod.two_mul_eq_zero_iff hn).2 (.inr rfl), map_zero_eq_one]
+  rw [hψ.sum_sq_mul_sum_neg_sq_of_eq_two_mul hn, hsq, (mul_self_eq_one_iff.1 hmul).resolve_left hψ1,
+    add_neg_cancel, mul_zero]
+
+/-- If `4` divides `m`, the product of the Gauss sum `∑_k ψ(k²)` and its conjugate is `2m`. -/
+theorem IsPrimitive.sum_sq_mul_sum_neg_sq_of_four_dvd (hψ : ψ.IsPrimitive) (hm : 4 ∣ m) :
+    (∑ k, ψ (k ^ 2)) * ∑ k, ψ (-k ^ 2) = m * 2 := by
+  obtain ⟨r, hr⟩ := hm
+  have hsq : ((2 * r : ℕ) : ZMod m) ^ 2 = 0 := by
+    rw [← Nat.cast_pow, ZMod.natCast_eq_zero_iff]
+    exact ⟨r, by rw [hr]; ring⟩
+  rw [hψ.sum_sq_mul_sum_neg_sq_of_eq_two_mul (n := 2 * r) (by omega), hsq, map_zero_eq_one,
+    one_add_one_eq_two]
+
+end QuadraticGaussSum
 
 end AddChar
