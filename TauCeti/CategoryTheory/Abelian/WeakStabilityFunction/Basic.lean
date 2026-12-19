@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -321,20 +322,6 @@ theorem slope_X₂_lt_slope_X₃_of_lt (hS : S.ShortExact) (h : W.slope S.X₁ <
 
 end SeeSaw
 
-/-! ### The short exact sequences of a monomorphism and of an epimorphism -/
-
-omit [EssentiallySmall.{w} C] in
-/-- A monomorphism `i : X ⟶ Y` gives the short exact sequence `X ⟶ Y ⟶ cokernel i`. -/
-private lemma shortExact_cokernel {X Y : C} (i : X ⟶ Y) [Mono i] :
-    (ShortComplex.mk i (cokernel.π i) (cokernel.condition i)).ShortExact :=
-  (ExactStructure.abelian_conflation _).1 (ExactStructure.abelian_conflation_of_mono i)
-
-omit [EssentiallySmall.{w} C] in
-/-- An epimorphism `p : X ⟶ Y` gives the short exact sequence `kernel p ⟶ X ⟶ Y`. -/
-private lemma shortExact_kernel {X Y : C} (p : X ⟶ Y) [Epi p] :
-    (ShortComplex.mk (kernel.ι p) p (kernel.condition p)).ShortExact :=
-  (ExactStructure.abelian_conflation _).1 (ExactStructure.abelian_conflation_of_epi p)
-
 /-! ### The zero-charge subcategory -/
 
 /-- The zero-charge subcategory `A⁰` (BLMNPS, Definition 14.3): the objects of central charge
@@ -352,10 +339,12 @@ quotients and extensions. -/
 instance instIsSerreClassZeroCharge : W.zeroCharge.IsSerreClass where
   exists_zero := ⟨_, isZero_zero C, by
     rw [zeroCharge_def, AbelianK0.of_eq_zero_of_isZero (isZero_zero C), map_zero]⟩
-  prop_of_mono i _ hY := W.zeroCharge_def.2
-    (W.centralCharge_eq_zero_of_shortExact (shortExact_cokernel i) (W.zeroCharge_def.1 hY)).1
-  prop_of_epi p _ hX := W.zeroCharge_def.2
-    (W.centralCharge_eq_zero_of_shortExact (shortExact_kernel p) (W.zeroCharge_def.1 hX)).2
+  prop_of_mono i _ hY := by
+    simpa using (W.centralCharge_eq_zero_of_shortExact (cokernelSequence_shortExact i)
+      (by simpa using hY)).1
+  prop_of_epi p _ hX := by
+    simpa using (W.centralCharge_eq_zero_of_shortExact (kernelSequence_shortExact p)
+      (by simpa using hX)).2
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
     rw [zeroCharge_def, AbelianK0.map_of_shortExact W.centralCharge hS, W.zeroCharge_def.1 h₁,
       W.zeroCharge_def.1 h₃, add_zero]
@@ -410,12 +399,13 @@ theorem isSemistable_iff {X : C} :
     W.IsSemistable X ↔
       ¬ IsZero X ∧ ∀ ⦃Y : C⦄ (i : Y ⟶ X) [Mono i], ¬ IsZero Y → W.slope Y ≤ W.slope X := by
   refine ⟨fun h ↦ ⟨h.not_isZero, fun Y i _ hY ↦ ?_⟩, fun ⟨hX, h⟩ ↦ ⟨hX, fun Y i _ hY _ ↦ ?_⟩⟩ <;>
-    have hS := shortExact_cokernel i
+    have hS := cokernelSequence_shortExact i
   · by_cases hQ : IsZero (cokernel i)
-    · exact (slope_X₂_eq_slope_X₁_of_centralCharge_X₃_eq_zero hS
-        (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero hQ))).ge
-    · exact (slope_X₁_le_slope_X₂_iff hS).2 (h.slope_le_slope_cokernel i hY hQ)
-  · exact (slope_X₁_le_slope_X₂_iff hS).1 (h i hY)
+    · simpa using (slope_X₂_eq_slope_X₁_of_centralCharge_X₃_eq_zero hS
+        (by simpa using W.zeroCharge.prop_of_isZero hQ)).ge
+    · simpa using (slope_X₁_le_slope_X₂_iff hS).2
+        (by simpa using h.slope_le_slope_cokernel i hY hQ)
+  · simpa using (slope_X₁_le_slope_X₂_iff hS).1 (by simpa using h i hY)
 
 /-- A nonzero subobject of a semistable object has slope at most that of the object. -/
 theorem IsSemistable.slope_le_of_mono {X Y : C} (h : W.IsSemistable X) (i : Y ⟶ X) [Mono i]
@@ -425,12 +415,12 @@ theorem IsSemistable.slope_le_of_mono {X Y : C} (h : W.IsSemistable X) (i : Y �
 /-- A quotient of a semistable object has slope at least that of the object. -/
 theorem IsSemistable.slope_le_of_epi {X Y : C} (h : W.IsSemistable X) (p : X ⟶ Y) [Epi p] :
     W.slope X ≤ W.slope Y := by
-  have hS := shortExact_kernel p
+  have hS := kernelSequence_shortExact p
   by_cases hK : IsZero (kernel p)
-  · exact (slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
-      (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero hK))).le
-  · exact slope_X₂_le_slope_X₃_of_le hS
-      ((slope_X₁_le_slope_X₂_iff hS).1 (h.slope_le_of_mono (kernel.ι p) hK))
+  · simpa using (slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
+      (by simpa using W.zeroCharge.prop_of_isZero hK)).le
+  · simpa using slope_X₂_le_slope_X₃_of_le hS
+      ((slope_X₁_le_slope_X₂_iff hS).1 (by simpa using h.slope_le_of_mono (kernel.ι p) hK))
 
 /-- The predicate `IsSemistable` is invariant under isomorphism of objects. -/
 theorem isSemistable_iff_of_iso {X Y : C} (e : X ≅ Y) : W.IsSemistable X ↔ W.IsSemistable Y := by
