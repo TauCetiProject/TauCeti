@@ -17,14 +17,16 @@ Cascaded summation adds the numbers `x₀, x₁, …, x_m` of a floating-point f
 corrects the result by the rounding errors of the additions. Knuth's 2Sum (`TauCeti.twoSum`)
 returns the rounding error `eᵢ` of the `i`-th addition exactly; the errors are added in a second
 accumulator `e` in ordinary rounded arithmetic, and the result is the rounded sum of the two
-accumulators.
+accumulators. Pichat and Neumaier independently introduced this two-accumulator scheme.
+Ogita, Rump and Oishi use 2Sum in place of a magnitude test and Fast2Sum.
 
 With rounding to nearest, any tie rule, and `m u < 1` for the unit roundoff `u`, the result `σ`
 satisfies, with `S = ∑ xᵢ` and `γ_m = m u / (1 - m u)`,
 
   `|σ - S| ≤ u |S| + γ_m² ∑ |xᵢ|`,
 
-as if `S` had been computed with twice the precision and then rounded once. Underflow is allowed.
+where for fixed `m` the coefficient `γ_m²` is quadratic in `u` as `u` tends to zero.
+Underflow is allowed.
 The sums `s + xᵢ` of the first accumulator and the last sum `s + e` must not exceed the largest
 finite number in magnitude. Nothing is assumed about the other operations: 2Sum is exact for every
 round-to-nearest function in the sense of `TauCeti.FloatingPointFormat.IsRoundToNearest`, which
@@ -39,8 +41,9 @@ saturates outside the finite range, and the second accumulator cannot overflow, 
 
 ## Main results
 
-* `TauCeti.FloatingPointFormat.IsRoundToNearest.cascadedStepArgs_bounded_iff`: a step does not
-  overflow exactly when three of its seven operations do not.
+* `TauCeti.FloatingPointFormat.IsRoundToNearest.cascadedStepArgs_bounded_iff`: for nearest rounding
+  with representable first accumulator and incoming term, three range checks suffice for all
+  seven operations.
 * `TauCeti.FloatingPointFormat.abs_cascadedSum_sub_sum_le`: the error bound.
 
 ## References
@@ -64,13 +67,19 @@ namespace TauCeti
 def cascadedStep (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) : ℝ × ℝ :=
   ((twoSum rnd p.1 x).1, rnd (p.2 + (twoSum rnd p.1 x).2))
 
+/-- The state after adding `x` and accumulating its 2Sum correction. -/
+theorem cascadedStep_def (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) :
+    cascadedStep rnd p x = ((twoSum rnd p.1 x).1, rnd (p.2 + (twoSum rnd p.1 x).2)) :=
+  (rfl)
+
 /-- The first accumulator after a step is the rounded sum. -/
-@[simp]
+@[simp, grind =]
 theorem cascadedStep_fst (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) :
     (cascadedStep rnd p x).1 = rnd (p.1 + x) :=
   twoSum_fst rnd p.1 x
 
 /-- The second accumulator after a step adds the correction of 2Sum. -/
+@[simp, grind =]
 theorem cascadedStep_snd (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) :
     (cascadedStep rnd p x).2 = rnd (p.2 + (twoSum rnd p.1 x).2) :=
   (rfl)
@@ -85,6 +94,13 @@ theorem cascadedStepArgs_def (rnd : ℝ → ℝ) (p : ℝ × ℝ) (x : ℝ) :
     cascadedStepArgs rnd p x = twoSumArgs rnd p.1 x ++ [p.2 + (twoSum rnd p.1 x).2] :=
   (rfl)
 
+/-- A step rounds the 2Sum arguments and the sum that updates the second accumulator. -/
+@[simp]
+theorem mem_cascadedStepArgs_iff {rnd : ℝ → ℝ} {p : ℝ × ℝ} {x z : ℝ} :
+    z ∈ cascadedStepArgs rnd p x ↔ z ∈ twoSumArgs rnd p.1 x ∨
+      z = p.2 + (twoSum rnd p.1 x).2 := by
+  rw [cascadedStepArgs_def, List.mem_append, List.mem_singleton]
+
 /-- Cascaded summation of `x₀ :: xs`: the steps start from the state `(x₀, 0)`, and the result is
 the rounded sum `∘(s + e)` of the final state. -/
 def cascadedSum (rnd : ℝ → ℝ) (x₀ : ℝ) (xs : List ℝ) : ℝ :=
@@ -98,15 +114,23 @@ theorem cascadedSum_def (rnd : ℝ → ℝ) (x₀ : ℝ) (xs : List ℝ) :
   (rfl)
 
 /-- The cascaded sum of one term is its rounding. -/
-@[simp]
+@[simp, grind =]
 theorem cascadedSum_nil (rnd : ℝ → ℝ) (x₀ : ℝ) : cascadedSum rnd x₀ [] = rnd x₀ := by
   rw [cascadedSum_def, List.foldl_nil, add_zero]
+
+/-- For a nonempty tail the remaining fold starts at the state after adding `x`. -/
+theorem cascadedSum_cons (rnd : ℝ → ℝ) (x₀ x : ℝ) (xs : List ℝ) :
+    cascadedSum rnd x₀ (x :: xs) =
+      let p := xs.foldl (cascadedStep rnd) (cascadedStep rnd (x₀, 0) x)
+      rnd (p.1 + p.2) :=
+  (rfl)
 
 namespace FloatingPointFormat
 
 variable {F : FloatingPointFormat} {rnd : ℝ → ℝ}
 
-/-- For nearest rounding, the seven operations of a step of cascaded summation stay in range
+/-- For nearest rounding with representable first accumulator and incoming term,
+the seven operations of a step of cascaded summation stay in range
 exactly when the two sums `s + x` and `e + eᵢ` and the first subtraction of 2Sum do. -/
 theorem IsRoundToNearest.cascadedStepArgs_bounded_iff (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ}
     {x : ℝ} (hp : p.1 ∈ F.numbers) (hx : x ∈ F.numbers) :
@@ -116,72 +140,11 @@ theorem IsRoundToNearest.cascadedStepArgs_bounded_iff (h : F.IsRoundToNearest rn
   rw [cascadedStepArgs_def, List.forall_mem_append, h.twoSumArgs_bounded_iff hp hx,
     List.forall_mem_singleton]
 
-/-! ### The error of one step -/
-
-/-- The growth of the first accumulator `s` and of the sum `A` of the magnitudes of the rounding
-errors in one step, relative to the sum `T` of the magnitudes of the terms. -/
-private theorem growth_step {u a s s' x e A T : ℝ} (hu : 0 ≤ u) (ha : 1 ≤ a)
-    (hs : |s| ≤ a * T) (hA : A ≤ (a - 1) * T) (hs' : |s'| ≤ (1 + u) * |s + x|)
-    (he : |e| ≤ u * |s + x|) :
-    |s'| ≤ a * (1 + u) * (T + |x|) ∧ A + |e| ≤ (a * (1 + u) - 1) * (T + |x|) := by
-  have hsx : |s + x| ≤ a * T + a * |x| :=
-    (abs_add_le s x).trans (add_le_add hs (le_mul_of_one_le_left (abs_nonneg x) ha))
-  have hx := mul_nonneg (sub_nonneg.2 ha) (abs_nonneg x)
-  constructor
-  · nlinarith [mul_le_mul_of_nonneg_left hsx (add_nonneg zero_le_one hu)]
-  · nlinarith [mul_le_mul_of_nonneg_left hsx hu]
-
-/-- The error of the second accumulator `e` against the exact sum `E` of the corrections grows by a
-factor `1 + u` in a step that adds the correction `d`. -/
-private theorem error_step {u b e e' E d A : ℝ} (hu : 0 ≤ u) (hb : 1 ≤ b)
-    (hE : |E| ≤ A) (he : |e - E| ≤ (b - 1) * A) (he' : |e' - (e + d)| ≤ u * |e + d|) :
-    |e' - (E + d)| ≤ (b * (1 + u) - 1) * (A + |d|) := by
-  have hed : |e + d| ≤ b * A + |d| := by
-    linarith [abs_add_le e d, abs_sub_abs_le_abs_sub e E]
-  have hsub : |e' - (E + d)| ≤ |e' - (e + d)| + |e - E| := by
-    simpa [show e' - (e + d) + (e - E) = e' - (E + d) by ring] using
-      abs_add_le (e' - (e + d)) (e - E)
-  have hbu : 0 ≤ (b - 1) * (1 + u) * |d| := by
-    have := sub_nonneg.2 hb
-    positivity
-  nlinarith [mul_le_mul_of_nonneg_left hed hu]
-
 /-! ### The second accumulator does not overflow -/
 
-/-- For `m u < 1` the integer `m` is a significand of the format. -/
-private theorem natCast_lt_radix_pow {m : ℕ} (hm : (m : ℝ) * F.unitRoundoff .nearest < 1) :
-    (m : ℤ) < (F.radix : ℤ) ^ F.precision := by
-  have hβ := F.radix_pos
-  have h2 : (2 : ℝ) ≤ F.radix := by exact_mod_cast F.two_le_radix
-  rw [unitRoundoff_nearest, sub_eq_add_neg, zpow_one_add₀ hβ.ne', zpow_neg, zpow_natCast,
-    ← div_eq_mul_inv, div_div, ← mul_div_assoc, div_lt_one (by positivity)] at hm
-  have : (m : ℝ) < (F.radix : ℝ) ^ F.precision := by
-    nlinarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
-  exact_mod_cast this
-
-/-- The rounding error of a real number in the finite range is at most the spacing of the numbers
-in the top binade. -/
-private theorem abs_rnd_sub_le (h : F.IsRoundToNearest rnd) {z : ℝ} (hz : |z| ≤ F.maxFinite) :
-    |rnd z - z| ≤ F.value 1 F.emax := by
-  have hq : 0 < (F.radix : ℝ) ^ (F.emax - (F.precision : ℤ) + 1) := zpow_pos F.radix_pos _
-  rw [maxFinite_def, value_def, abs_le, ← neg_mul, ← le_div_iff₀ hq, ← div_le_iff₀ hq] at hz
-  set m := ⌊z / (F.radix : ℝ) ^ (F.emax - (F.precision : ℤ) + 1)⌋ with hm
-  have hmem : F.value m F.emax ∈ F.numbers := by
-    refine F.value_mem_numbers (F.valid_iff.2 ⟨?_, F.emin_lt_emax.le, le_rfl⟩)
-    have h₁ : -((F.radix : ℤ) ^ F.precision - 1) ≤ m := Int.le_floor.2 (by exact_mod_cast hz.1)
-    have h₂ : m ≤ (F.radix : ℤ) ^ F.precision - 1 :=
-      Int.cast_le.1 ((Int.floor_le _).trans hz.2)
-    exact abs_lt.2 ⟨by omega, by omega⟩
-  refine (h.abs_sub_le z hmem).trans ?_
-  rw [value_def, value_def, Int.cast_one, one_mul, abs_sub_comm, abs_le]
-  have h₁ := (le_div_iff₀ hq).1 (Int.floor_le (z / (F.radix : ℝ) ^ (F.emax - F.precision + 1)))
-  have h₂ := (div_lt_iff₀ hq).1 (Int.lt_floor_add_one (z / (F.radix : ℝ) ^ (F.emax -
-    F.precision + 1)))
-  rw [← hm] at h₁ h₂
-  constructor <;> linarith
-
-/-- In the top binade, the second accumulator grows by at most one unit in the last place in each
-step. -/
+/-- A bound of `k` top-binade spacings on the magnitude of the second accumulator becomes
+a bound of `k + 1` spacings when the correction is at most one spacing in magnitude and
+the new bound is representable. -/
 private theorem abs_rnd_add_le (h : F.IsRoundToNearest rnd) {k : ℕ} {e d : ℝ}
     (hk : (k + 1 : ℤ) < (F.radix : ℤ) ^ F.precision) (he : |e| ≤ F.value k F.emax)
     (hd : |d| ≤ F.value 1 F.emax) :
@@ -236,11 +199,16 @@ private theorem StateBounds.step (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ} {
   have hd : |d| ≤ u * |p.1 + x| := by rwa [hdeq, abs_sub_comm]
   have hs : |rnd (p.1 + x)| ≤ (1 + u) * |p.1 + x| := by
     linarith [abs_sub_abs_le_abs_sub (rnd (p.1 + x)) (p.1 + x)]
-  have hgrow := growth_step hu (one_le_pow₀ (le_add_of_nonneg_right hu)) hp.abs_fst_le
-    hp.le_mul hs hd
-  have hrange := abs_rnd_add_le h (by exact_mod_cast natCast_lt_radix_pow hk) hp.abs_snd_le
-    (d := d) (by rw [hdeq, abs_sub_comm]; exact abs_rnd_sub_le h hΩ)
-  refine ⟨by simpa using h.mem_numbers _, h.mem_numbers _, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have hgrow := abs_add_le_and_sum_abs_error_le hu (one_le_pow₀ (le_add_of_nonneg_right hu))
+    hp.abs_fst_le hp.le_mul hs hd
+  have hrange := abs_rnd_add_le h
+    (by exact_mod_cast natCast_lt_radix_pow_of_mul_unitRoundoff_lt_one hk) hp.abs_snd_le
+    (d := d) (by rw [hdeq, abs_sub_comm]; exact h.abs_sub_le_value_one_emax hΩ)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [cascadedStep_fst]
+    exact h.mem_numbers _
+  · rw [cascadedStep_snd]
+    exact h.mem_numbers _
   · rw [cascadedStep_fst]
     linarith [hp.fst_add]
   · rw [cascadedStep_fst, pow_succ]
@@ -256,8 +224,8 @@ private theorem StateBounds.step (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ} {
       have he : p.2 = 0 := abs_nonpos_iff.1 (by simpa [hE] using hp.abs_snd_sub_le)
       rw [he, zero_add, h.eq_of_mem hdmem, hE]
       simp
-    · have hb := error_step hu (one_le_pow₀ (le_add_of_nonneg_right hu)) hp.abs_le
-        hp.abs_snd_sub_le (h.hasRelativeError_add hp.snd_mem hdmem hrange.1).1.abs_sub_le
+    · have hb := (h.hasRelativeError_add hp.snd_mem hdmem hrange.1).1.abs_sub_add_le
+        (one_le_pow₀ (le_add_of_nonneg_right hu)) hp.abs_le hp.abs_snd_sub_le
       rwa [← pow_succ, Nat.sub_add_cancel hk0] at hb
   · rw [cascadedStep_snd]
     exact_mod_cast hrange.2
@@ -315,10 +283,12 @@ theorem abs_cascadedSum_sub_sum_le (F : FloatingPointFormat) {rnd : ℝ → ℝ}
   have hmain : |cascadedSum rnd x₀ xs - S| ≤ u * |S| + (1 + u) * |p.2 - E| := by
     rw [hpS] at herr
     have h₁ := abs_add_le (cascadedSum rnd x₀ xs - (S + (p.2 - E))) (p.2 - E)
-    rw [show cascadedSum rnd x₀ xs - (S + (p.2 - E)) + (p.2 - E) =
-      cascadedSum rnd x₀ xs - S by ring] at h₁
+    conv_lhs at h₁ => rw [← sub_sub, sub_add_cancel]
     nlinarith [mul_le_mul_of_nonneg_left (abs_add_le S (p.2 - E)) hu]
-  have hγ := one_add_pow_sub_one_le_roundingGamma (by linarith) hn
+  have hprod := hasRelativeError_one_left_iff.mp (hasRelativeError_prod_zpow hn
+    (δ := fun _ ↦ u) (fun _ ↦ (abs_of_nonneg hu).le) (ρ := fun _ ↦ 1) fun _ ↦ Or.inl rfl)
+  simp only [zpow_one, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hprod
+  have hγ := (le_abs_self _).trans hprod
   have hg : 0 ≤ (1 + u) ^ m - 1 := sub_nonneg.2 (one_le_pow₀ (le_add_of_nonneg_right hu))
   have hA : 0 ≤ A := (abs_nonneg _).trans hp.abs_le
   have hpow : (1 + u) * ((1 + u) ^ (m - 1) - 1) ≤ (1 + u) ^ m - 1 := by
