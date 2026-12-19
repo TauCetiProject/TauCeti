@@ -18,7 +18,7 @@ import Mathlib.Algebra.Order.Field.Pointwise
 import Mathlib.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
-import TauCeti.MeasureTheory.Integral.ERealTruncation
+import TauCeti.MeasureTheory.Integral.EReal.Truncation
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
@@ -76,7 +76,7 @@ On the real line a nondegenerate interval has positive capacity, and the capacit
 
 ## Implementation notes
 
-The truncated integrals are those of `TauCeti.MeasureTheory.Integral.ERealTruncation`, which
+The truncated integrals are those of `TauCeti.MeasureTheory.Integral.EReal.Truncation`, which
 also serve the weighted energy `TauCeti.Probability.logarithmicEnergy` of a confining potential on
 the real line. That weighted energy shifts by the infimum of a kernel bounded below. The
 unweighted kernel here has no global lower bound, which is why the energy takes the infimum over

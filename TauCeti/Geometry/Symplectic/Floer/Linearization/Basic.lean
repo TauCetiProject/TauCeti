@@ -476,14 +476,31 @@ theorem contDiffOn_uncurry_floerZerothOrder (ω : SymplecticForm V) {U : Set (�
   exact ((hX hKs).neg.sub (hJ.clm_apply (hX hKt))).congr fun y _ ↦
     ω.floerZerothOrder_def J Ks Kt y.1 y.2
 
+/-- **The Floer operator of a translate in `s`.** For structures `J_t` and the datum
+`K = H_{(s - a, t)} dt`, the Floer operator along the translate `w(· - a, ·)` at `ζ` is that of the
+datum `H_{(s, t)} dt` along `w` at `(ζ.1 - a, ζ.2)`. -/
+theorem floerOperator_translate_comp_sub (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V)
+    (H : ℝ × ℝ → V → ℝ) (w : ℝ × ℝ → V) (a : ℝ) (ζ : ℝ × ℝ) :
+    ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H (p.1 - a, p.2))
+        (fun p ↦ w (p - (a, 0))) ζ =
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) H w (ζ.1 - a, ζ.2) := by
+  have hsh (p : ℝ × ℝ) : p - (a, 0) = p + (-a, 0) := by
+    rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
+  have hH (p : ℝ × ℝ) : (p.1 - a, p.2) = p + (-a, 0) := by
+    ext <;> simp [sub_eq_add_neg]
+  simp only [hsh, hH]
+  simpa only [Prod.snd_add, add_zero] using
+    ω.floerOperator_comp_add_right (fun p ↦ J p.2) (fun _ _ ↦ 0) H w (-a, 0) ζ
+
 /-- **Translation invariance of the Floer operator.** For the cylindrical datum `K = H_t dt` and a
 structure `J_t` independent of `s`, the Floer operator of the translate `w ↦ f(w - (R, 0))` at `z`
 is the Floer operator of `f` at `z - (R, 0)`. -/
 theorem floerOperator_comp_sub (ω : SymplecticForm V) (J : ℝ → V → V →L[ℝ] V) (H : ℝ → V → ℝ)
     (f : ℝ × ℝ → V) (R : ℝ) (z : ℝ × ℝ) :
     ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun w ↦ f (w - (R, 0))) z =
-      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) f (z - (R, 0)) := by
-  simp only [floerOperator_def, fderiv_comp_sub, Prod.snd_sub, sub_zero]
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) f (z - (R, 0)) :=
+  (ω.floerOperator_translate_comp_sub J (fun p ↦ H p.2) f R z).trans
+    (congrArg _ (Prod.ext rfl (sub_zero _).symm))
 
 /-- **A map that is locally a translate of a Floer cylinder solves the Floer equation.** For the
 cylindrical datum `K = H_t dt` and almost complex structures `J_t` independent of `s`, let `v`
