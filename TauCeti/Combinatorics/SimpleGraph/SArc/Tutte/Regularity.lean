@@ -175,7 +175,7 @@ theorem card_sArcs [Finite V] [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s 
     Nat.card_eq_fintype_card]
 
 /-- The `0`-arcs of a graph are in bijection with its vertices. -/
-theorem card_sArcs_zero [Finite V] : Nat.card (G.sArcs 0) = Nat.card V := by
+theorem card_sArcs_zero : Nat.card (G.sArcs 0) = Nat.card V := by
   let e : G.sArcs 0 ≃ V :=
     { toFun := fun a => a.val 0
       invFun := fun v => ⟨fun _ => v, mem_sArcs.2 (isSArc_zero _)⟩
@@ -194,7 +194,7 @@ theorem mem_sArcStabilizer {s : ℕ} {a : G.sArcs s} {φ : G ≃g G} :
   simp [Subtype.ext_iff, funext_iff]
 
 /-- Orbit-stabilizer for `s`-arcs of an `s`-arc-transitive graph. -/
-theorem card_aut_eq_card_sArcs_mul_card_sArcStabilizer [Finite V] {s : ℕ}
+theorem card_aut_eq_card_sArcs_mul_card_sArcStabilizer {s : ℕ}
     (hs : G.IsSArcTransitive s) (a : G.sArcs s) :
     Nat.card (G ≃g G) = Nat.card (G.sArcs s) * Nat.card (G.sArcStabilizer a) := by
   have : MulAction.IsPretransitive (G ≃g G) (G.sArcs s) :=

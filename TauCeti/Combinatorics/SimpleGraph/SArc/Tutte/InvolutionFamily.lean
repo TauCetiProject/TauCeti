@@ -33,7 +33,9 @@ namespace SimpleGraph
 /-- A `ℤ`-indexed family of involutions shifted by `h` with commutator containment and minimal
 non-commuting gap `m`. -/
 structure TutteInvFamily (Γ : Type*) [Group Γ] (s m : ℕ) where
+  /-- The `ℤ`-indexed family of involutions. -/
   a : ℤ → Γ
+  /-- The shifting element conjugating `a k` to `a (k + 1)`. -/
   h : Γ
   h_conj : ∀ k : ℤ, h * a k * h⁻¹ = a (k + 1)
   sq : ∀ k, a k * a k = 1
