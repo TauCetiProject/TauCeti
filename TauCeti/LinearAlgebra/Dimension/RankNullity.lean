@@ -51,7 +51,8 @@ theorem finrank_map_add_finrank_inf_ker {K : Type*} {M : Type v} {N : Type*} [Ri
 /-- An independent family whose span maps onto a line loses one dimension on
 intersecting its span with the kernel. Neither ambient space need be finite-dimensional. -/
 theorem finrank_span_inf_ker_of_map_eq_span_singleton {K V W ι : Type*} [DivisionRing K]
-    [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W] [Fintype ι] (f : V →ₗ[K] W) {u : ι → V}
+    [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W] [Fintype ι]
+    (f : V →ₗ[K] W) {u : ι → V}
     (hli : LinearIndependent K u) {w : W} (hw : w ≠ 0)
     (hmap : (Submodule.span K (Set.range u)).map f = K ∙ w) :
     Module.finrank K ↥(Submodule.span K (Set.range u) ⊓ ker f) = Fintype.card ι - 1 := by
