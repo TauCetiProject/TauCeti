@@ -99,13 +99,13 @@ theorem pairwise_disjoint_preimage_Ioc_two_zpow {α : Type*} (F : α → ℝ≥0
 
 /-- **Dyadic decomposition of a lower integral by the values of `F`.** If `h` vanishes almost
 everywhere where `F` is `0` or `∞`, then its integral is at most the sum of its integrals over the
-sets where `F` lies in the dyadic intervals `(2 ^ (k + 1), 2 ^ (k + 2)]`, for integers `k`. -/
+sets where `F` lies in the dyadic intervals `(2 ^ k, 2 ^ (k + 1)]`, for integers `k`. -/
 theorem lintegral_le_tsum_setLIntegral_preimage_Ioc_two_zpow {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {F h : α → ℝ≥0∞} (hh : ∀ᵐ x ∂μ, F x = 0 ∨ F x = ⊤ → h x = 0) :
     ∫⁻ x, h x ∂μ ≤ ∑' k : ℤ,
-      ∫⁻ x in F ⁻¹' Set.Ioc ((2 : ℝ≥0∞) ^ (k + 1)) (2 ^ (k + 1 + 1)), h x ∂μ := by
+      ∫⁻ x in F ⁻¹' Set.Ioc ((2 : ℝ≥0∞) ^ k) (2 ^ (k + 1)), h x ∂μ := by
   refine (lintegral_mono_ae (g := (⋃ k : ℤ,
-    F ⁻¹' Set.Ioc ((2 : ℝ≥0∞) ^ (k + 1)) (2 ^ (k + 1 + 1))).indicator h) ?_).trans
+    F ⁻¹' Set.Ioc ((2 : ℝ≥0∞) ^ k) (2 ^ (k + 1))).indicator h) ?_).trans
       ((lintegral_indicator_le _ _).trans (lintegral_iUnion_le _ h))
   filter_upwards [hh] with x hx
   refine Set.le_indicator_apply (fun _ ↦ le_rfl) fun hxU ↦ ?_
@@ -113,8 +113,6 @@ theorem lintegral_le_tsum_setLIntegral_preimage_Ioc_two_zpow {α : Type*} [Measu
   replace h0 := h0.ne'
   obtain ⟨n, hn⟩ := ENNReal.exists_mem_Ioc_zpow (fun h ↦ h0 (hx (.inl h)))
     (fun h ↦ h0 (hx (.inr h))) ENNReal.one_lt_two
-  refine hxU (Set.mem_iUnion.2 ⟨n - 1, ?_⟩)
-  rw [Set.mem_preimage, sub_add_cancel]
-  exact hn
+  exact hxU (Set.mem_iUnion.2 ⟨n, hn⟩)
 
 end TauCeti

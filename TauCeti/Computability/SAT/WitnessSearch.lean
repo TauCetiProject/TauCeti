@@ -20,7 +20,7 @@ public section
 
 namespace TauCeti.Propositional
 
-open Std.Sat Turing.TM2 Function TauCeti.Computability
+open Turing.TM2 Function TauCeti.Computability
 
 namespace CertificateSearch
 

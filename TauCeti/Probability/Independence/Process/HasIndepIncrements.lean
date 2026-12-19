@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Process.HasIndepIncrements.Basic
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Group.Arithmetic
+import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Process.Basic
 import Mathlib.Probability.IdentDistribIndep
 import Mathlib.Probability.Process.FiniteDimensionalLaws
@@ -35,6 +36,11 @@ under fixed-shift stationarity of increment laws. `HasIndepIncrements.identDistr
 gives full path-law uniqueness for nondecreasing natural-valued count processes, and
 `HasIndepIncrements.const_mul` multiplies any natural-valued process by a constant, with no
 monotonicity hypothesis.
+
+The sum of two independent processes with independent increments has independent increments
+(`HasIndepIncrements.add`, and `HasIndepIncrements.add_nat` for natural-valued processes with
+pairwise almost surely nondecreasing values). Independent increments of a natural-valued process can
+be checked after casting to an ordered ring (`HasIndepIncrements.of_natCast`).
 -/
 
 public section
@@ -66,6 +72,56 @@ theorem HasIndepIncrements.add_left {T Ω E : Type*} [Preorder T] [MeasurableSpa
     (hX : HasIndepIncrements X P) (ξ : Ω → E) :
     HasIndepIncrements (fun t ω ↦ ξ ω + X t ω) P := fun n t ht ↦ by
   simpa only [add_sub_add_left_eq_sub] using hX n t ht
+
+/-- The pointwise sum of two independent processes with independent increments has independent
+increments, provided that the increments of the sum are almost surely the sums of the increments. -/
+theorem HasIndepIncrements.add_of_ae_sub_eq {T Ω E : Type*} [Preorder T]
+    [MeasurableSpace Ω] [MeasurableSpace E] [Add E] [Sub E] [MeasurableAdd₂ E] [MeasurableSub₂ E]
+    {P : Measure Ω} {X Y : T → Ω → E} (hX : HasIndepIncrements X P) (hY : HasIndepIncrements Y P)
+    (hXm : ∀ t, Measurable (X t)) (hYm : ∀ t, Measurable (Y t))
+    (hXY : IndepFun (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P)
+    (hsub : ∀ ⦃s t⦄, s ≤ t → ∀ᵐ ω ∂P,
+      (X t ω - X s ω) + (Y t ω - Y s ω) = (X t ω + Y t ω) - (X s ω + Y s ω)) :
+    HasIndepIncrements (fun t ω ↦ X t ω + Y t ω) P := by
+  intro n t ht
+  -- The increments of either process are read off its path, so the two families are independent.
+  have hle {Z : T → Ω → E} (i : Fin n) :
+      MeasurableSpace.comap (fun ω ↦ Z (t i.succ) ω - Z (t i.castSucc) ω) inferInstance ≤
+        MeasurableSpace.comap (fun ω t ↦ Z t ω) inferInstance :=
+    (((measurable_pi_apply (t i.succ)).sub (measurable_pi_apply (t i.castSucc))).comp
+      (comap_measurable fun ω t ↦ Z t ω)).comap_le
+  have h := (hX n t ht).iIndep.sup (hY n t ht).iIndep
+    (indep_of_indep_of_le ((IndepFun_iff_Indep _ _ _).1 hXY) (iSup_le hle) (iSup_le hle))
+    (fun i ↦ ((hXm _).sub (hXm _)).comap_le) (fun i ↦ ((hYm _).sub (hYm _)).comap_le)
+  have hsum : iIndepFun (fun (i : Fin n) ω ↦ (X (t i.succ) ω - X (t i.castSucc) ω) +
+      (Y (t i.succ) ω - Y (t i.castSucc) ω)) P :=
+    iIndep_of_iIndep_of_le h fun i ↦ MeasurableSpace.comap_add_le_sup _ _
+  exact hsum.congr fun i ↦ hsub (ht i.castSucc_le_succ)
+
+/-- **Sums of independent processes with independent increments.** If `X` and `Y` have independent
+increments and their whole paths are independent, then `X + Y` has independent increments. -/
+theorem HasIndepIncrements.add {T Ω E : Type*} [Preorder T] [MeasurableSpace Ω]
+    [MeasurableSpace E] [AddCommGroup E] [MeasurableSub₂ E] {P : Measure Ω} {X Y : T → Ω → E}
+    (hX : HasIndepIncrements X P) (hY : HasIndepIncrements Y P)
+    (hXm : ∀ t, Measurable (X t)) (hYm : ∀ t, Measurable (Y t))
+    (hXY : IndepFun (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P) :
+    HasIndepIncrements (fun t ω ↦ X t ω + Y t ω) P :=
+  have : MeasurableAdd₂ E := TauCeti.measurableAdd₂_of_measurableSub₂
+  hX.add_of_ae_sub_eq hY hXm hYm hXY fun _ _ _ ↦
+    ae_of_all _ fun _ ↦ (add_sub_add_comm _ _ _ _).symm
+
+/-- The natural-valued form of `HasIndepIncrements.add`. The values of each process are assumed
+almost surely ordered at each pair of ordered times, because subtraction in the natural numbers is
+truncated; the exceptional null set may depend on the pair of times. -/
+theorem HasIndepIncrements.add_nat {T Ω : Type*} [Preorder T] [MeasurableSpace Ω] {P : Measure Ω}
+    {M N : T → Ω → ℕ} (hM : HasIndepIncrements M P) (hN : HasIndepIncrements N P)
+    (hMm : ∀ t, Measurable (M t)) (hNm : ∀ t, Measurable (N t))
+    (hMmono : ∀ ⦃s t : T⦄, s ≤ t → ∀ᵐ ω ∂P, M s ω ≤ M t ω)
+    (hNmono : ∀ ⦃s t : T⦄, s ≤ t → ∀ᵐ ω ∂P, N s ω ≤ N t ω)
+    (hMN : IndepFun (fun ω t ↦ M t ω) (fun ω t ↦ N t ω) P) :
+    HasIndepIncrements (fun t ω ↦ M t ω + N t ω) P :=
+  hM.add_of_ae_sub_eq hN hMm hNm hMN fun _ _ hst ↦ by
+    filter_upwards [hMmono hst, hNmono hst] with ω h₁ h₂ using by omega
 
 attribute [local instance] TauCeti.measurableAdd₂_of_measurableSub₂
 
@@ -353,6 +409,17 @@ theorem HasIndepIncrements.natCast {R : Type*} [MeasurableSpace R] [AddGroupWith
   refine h.congr fun i ↦ ?_
   filter_upwards [hmono (ht i.castSucc_le_succ)] with ω hω
   exact Nat.cast_sub hω
+
+/-- A natural-valued process has independent increments whenever its cast to an ordered ring does.
+This is the converse of `HasIndepIncrements.natCast`. No monotonicity is needed, because the
+truncated difference of two natural numbers is the floor of the difference of their casts. -/
+theorem HasIndepIncrements.of_natCast {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    [FloorSemiring R] [TopologicalSpace R] [OrderTopology R] [MeasurableSpace R]
+    [OpensMeasurableSpace R] (hN : HasIndepIncrements (fun t ω ↦ (N t ω : R)) P) :
+    HasIndepIncrements N P := by
+  intro n t ht
+  simpa only [Function.comp_def, Nat.floor_sub_natCast, Nat.floor_natCast] using
+    (hN n t ht).comp (fun _ (x : R) ↦ ⌊x⌋₊) (fun _ ↦ Nat.measurable_floor)
 
 /-- Multiplying every value of a natural-valued process by a constant `k` preserves independent
 increments, since truncated subtraction satisfies `k * a - k * b = k * (a - b)`. Unlike for

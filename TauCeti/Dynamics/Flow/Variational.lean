@@ -57,6 +57,8 @@ compute the first-order dependence of the flow on parameters of the vector field
   `TauCeti.fderiv_timeDependentFlow_eq_dysonSeriesLeft`: consequently `Dφ(s, t)(x)` exists and is
   the propagator `TauCeti.dysonSeriesLeft` of the linearized equation `ξ' = Dv_r(φ(s, r) x) ξ`
   along the orbit of `x`, from time `s` to time `t`.
+* `TauCeti.contDiff_fderiv_timeDependentFlow_uncurry`: for a jointly `C^(n+1)` field,
+  `(t, x) ↦ Dφ(s, t)(x)` is jointly `C^n`.
 * `TauCeti.exists_forall_norm_fderiv_fderiv_timeDependentFlow_le`: for a jointly `C²` field the
   second derivatives of the time maps are bounded on compact sets of times and points.
 * `TauCeti.fderiv_timeDependentFlow_comp_fderiv_timeDependentFlow`,
@@ -310,6 +312,16 @@ theorem contDiff_timeDependentFlow_apply {r : ℕ∞} (hvs : ContDiff ℝ r fun 
   (contDiff_timeDependentFlow hv hvs).comp
     (contDiff_const.prodMk contDiff_id : ContDiff ℝ r fun x : E ↦ ((s, t), x))
 
+/-- For a jointly `C^(n+1)` field and an initial time `s`, the derivative `Dφ(s, t)(x)` of the
+time maps is jointly `C^n` in the final time `t` and the point `x`. -/
+theorem contDiff_fderiv_timeDependentFlow_uncurry (n : ℕ)
+    (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) (s : ℝ) :
+    ContDiff ℝ n fun p : ℝ × E ↦ fderiv ℝ (timeDependentFlow v hv s p.1) p.2 :=
+  ContDiff.fderiv (f := fun (p : ℝ × E) (x : E) ↦ timeDependentFlow v hv s p.1 x)
+    ((contDiff_succ_timeDependentFlow hv n hvs).comp
+      (by fun_prop : ContDiff ℝ (n + 1) fun q : (ℝ × E) × E ↦ ((s, q.1.1), q.2)))
+    contDiff_snd le_rfl
+
 /-- **The second derivative of the time maps is bounded on compact sets.** For a jointly `C²`
 field, an initial time `s`, a compact set `T` of final times and a compact set `B` of points, the
 second derivatives `D²φ(s, t)(x)` with `t ∈ T` and `x ∈ B` are bounded, since they depend
@@ -320,10 +332,7 @@ theorem exists_forall_norm_fderiv_fderiv_timeDependentFlow_le
     ∃ M, ∀ t ∈ T, ∀ x ∈ B, ‖fderiv ℝ (fderiv ℝ (timeDependentFlow v hv s t)) x‖ ≤ M := by
   -- `Dφ(s, t)(x)` is jointly `C¹` in `(t, x)`, so its derivative in `x` is jointly continuous.
   have hD : ContDiff ℝ 1 fun p : ℝ × E ↦ fderiv ℝ (timeDependentFlow v hv s p.1) p.2 :=
-    ContDiff.fderiv (f := fun (p : ℝ × E) (x : E) ↦ timeDependentFlow v hv s p.1 x)
-      ((contDiff_succ_timeDependentFlow hv 1 (hvs.of_le (by norm_num))).comp
-        (by fun_prop : ContDiff ℝ (1 + 1) fun q : (ℝ × E) × E ↦ ((s, q.1.1), q.2)))
-      contDiff_snd le_rfl
+    contDiff_fderiv_timeDependentFlow_uncurry hv 1 (hvs.of_le (by norm_num)) s
   have hDD : Continuous fun p : ℝ × E ↦
       fderiv ℝ (fun x ↦ fderiv ℝ (timeDependentFlow v hv s p.1) x) p.2 :=
     (ContDiff.fderiv (m := 1) (n := 0)

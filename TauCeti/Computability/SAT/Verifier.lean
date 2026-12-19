@@ -25,7 +25,7 @@ public section
 
 namespace TauCeti.Propositional.CNFCertificateVerifier
 
-open Std.Sat Function Turing.TM2
+open Function Turing.TM2
 open TauCeti.Computability (Program)
 
 /-- The payload stores the sign while reading a literal's numeral. -/

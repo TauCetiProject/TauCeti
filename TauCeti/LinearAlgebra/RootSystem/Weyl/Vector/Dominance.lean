@@ -48,8 +48,7 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 theorem rootLE_smul_weylVector (w : P.weylGroup) :
     P.rootLE b (w • weylVector P b) (weylVector P b) := by
   rw [rootLE_iff_sub_mem_posRootCone, ← neg_sub, smul_weylVector_sub_weylVector, neg_neg]
-  exact sum_mem fun i hi ↦ root_mem_posRootCone_of_mem_posRoots P b
-    (inversions_subset_posRoots P b _ ((mem_inversionsFinset P b _ i).mp hi))
+  exact sum_root_mem_posRootCone_of_subset P b (inversionsFinset_subset_posRootsFinset P b _)
 
 /-- **The Weyl vector dominates its negated Weyl orbit**: `ρ + w ρ` is the sum of the positive
 roots that `w⁻¹` keeps positive. -/
@@ -65,7 +64,6 @@ theorem rootLE_neg_smul_weylVector (w : P.weylGroup) :
     generalize w • weylVector P b = a
     module
   rw [rootLE_iff_sub_mem_posRootCone, h]
-  exact sum_mem fun i hi ↦ root_mem_posRootCone_of_mem_posRoots P b
-    ((mem_posRootsFinset P b i).mp (Finset.mem_sdiff.mp hi).1)
+  exact sum_root_mem_posRootCone_of_subset P b Finset.sdiff_subset
 
 end TauCeti

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Maps between scheme-theoretic fibres under base change
@@ -15,6 +17,8 @@ A commutative square of families induces a map between the fibres over correspon
 It commutes with the inclusions into the total spaces and with the induced residue-field map.
 For a cartesian square of families, the square over residue fields is the pullback square of
 `AlgebraicGeometry.isPullback_fiberToSpecResidueField_of_isPullback`.
+For an affine scalar extension, the fibre at a prime of the extended base can also be
+read directly as scalar extension of the original scheme to that prime's residue field.
 -/
 
 public section
@@ -66,4 +70,26 @@ lemma fiberBaseChangeMap_comp_fiberToSpecResidueField (H : CommSq g' f' f g) (s'
       f'.fiberToSpecResidueField s' ≫ Spec.map (g.residueFieldMap s') :=
   pullback.lift_snd _ _ _
 
+/-- The induced square of fibres over the residue fields is a pullback. -/
+theorem _root_.CategoryTheory.IsPullback.isPullback_fiberBaseChangeMap
+    (H : IsPullback g' f' f g) (s' : S') :
+    IsPullback (H.toCommSq.fiberBaseChangeMap s') (f'.fiberToSpecResidueField s')
+      (f.fiberToSpecResidueField (g s')) (Spec.map (g.residueFieldMap s')) := by
+  rw [fiberBaseChangeMap_def]
+  exact isPullback_fiberToSpecResidueField_of_isPullback H s'
+
 end CategoryTheory.CommSq
+
+namespace CategoryTheory.IsPullback
+
+/-- The residue fibre of a scalar extension is a scalar extension of the original scheme. -/
+theorem isPullback_residueFiber {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
+    {C X : Scheme.{u}} {g : X ⟶ C} {f : X ⟶ Spec (.of R)} {c : C ⟶ Spec (.of k)}
+    (hX : IsPullback g f c (Spec.algebraMap k R)) (p : PrimeSpectrum R) :
+    IsPullback (pullback.fst f (Spec.algebraMap R p.asIdeal.ResidueField) ≫ g)
+      (pullback.snd f (Spec.algebraMap R p.asIdeal.ResidueField)) c
+      (Spec.algebraMap k p.asIdeal.ResidueField) := by
+  simpa only [Spec.algebraMap_comp_algebraMap] using
+    (IsPullback.of_hasPullback f (Spec.algebraMap R p.asIdeal.ResidueField)).paste_horiz hX
+
+end CategoryTheory.IsPullback

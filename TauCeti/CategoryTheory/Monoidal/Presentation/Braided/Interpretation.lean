@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Presentation.Braided
 public import TauCeti.CategoryTheory.Quotient.Braided.Functor
 public import TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Braided.Interpretation
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Interpretations of braided presentations
@@ -63,13 +64,7 @@ theorem braidedRelations_iff_of_hom {I J : Interpretation S D} (φ : I ⟶ J) :
     braidedRelations R D I ↔ braidedRelations R D J := by
   let e : FreeBraided.lift I.obj I.coupon ≅ FreeBraided.lift J.obj J.coupon :=
     BraidedFunctor.toFunctorIso ((braidedExtension S D).map φ).iso
-  constructor
-  · intro h X Y f g hfg
-    rw [← NatIso.naturality_1 e f, ← NatIso.naturality_1 e g]
-    rw [(braidedRelations_iff R D I).mp h hfg]
-  · intro h X Y f g hfg
-    rw [← NatIso.naturality_2 e f, ← NatIso.naturality_2 e g]
-    rw [(braidedRelations_iff R D J).mp h hfg]
+  simp only [braidedRelations_iff, Functor.map_eq_map_iff_of_iso e]
 
 /-- The full subgroupoid of interpretations satisfying the braided relations `R`. -/
 abbrev BraidedModel := (braidedRelations R D).FullSubcategory

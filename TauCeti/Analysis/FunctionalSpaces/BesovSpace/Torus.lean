@@ -60,7 +60,9 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
 ## Main declarations
 
 * `TauCeti.UnitAddTorus.littlewoodPaleyBlockLp`: the block `Δⱼ c` as an element of `Lᵖ(𝕋ᵈ)`, with
-  Fourier coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlockLp`)
+  Fourier coefficients `ψⱼ(n) c(n)` (`TauCeti.UnitAddTorus.mFourierCoeff_littlewoodPaleyBlockLp`),
+  `L²` norm given by `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`
+  (`TauCeti.UnitAddTorus.hasSum_norm_sq_littlewoodPaleyBlockLp`)
   and integrals `∫ (Δⱼ c) g = ∑ₙ ψⱼ(n) c(n) ĝ(-n)` against `g ∈ Lʳ(𝕋ᵈ)`
   (`TauCeti.UnitAddTorus.integral_littlewoodPaleyBlockLp_mul`).
 * `TauCeti.UnitAddTorus.MemBesov φ s p q c`: the predicate `c ∈ B^s_{p,q}(𝕋ᵈ)`, closed under the
@@ -226,6 +228,14 @@ theorem mFourierCoeff_littlewoodPaleyBlockLp {p : ℝ≥0∞} [Fact (1 ≤ p)] (
   · rfl
   · simp [hs n hn]
 
+/-- **Parseval's identity for a block.** `‖Δⱼ c‖₂² = ∑ₙ ψⱼ(n)² ‖c(n)‖²`. -/
+theorem hasSum_norm_sq_littlewoodPaleyBlockLp (j : ℕ) (c : (d → ℤ) → ℂ) :
+    HasSum (fun n ↦ φ.inhomogeneousLittlewoodPaley j (latticePoint n) ^ 2 * ‖c n‖ ^ 2)
+      (‖littlewoodPaleyBlockLp φ 2 j c‖ ^ 2) :=
+  (hasSum_norm_sq_mFourierCoeff (littlewoodPaleyBlockLp φ 2 j c)).congr_fun fun n ↦ by
+    rw [mFourierCoeff_littlewoodPaleyBlockLp, norm_mul, mul_pow, Complex.norm_real,
+      Real.norm_eq_abs, sq_abs]
+
 /-- The block `Δⱼ c` only depends on the products `ψⱼ(n) c(n)`. -/
 theorem littlewoodPaleyBlockLp_congr {p : ℝ≥0∞} [Fact (1 ≤ p)] {j : ℕ} {c c' : (d → ℤ) → ℂ}
     (h : ∀ n, (φ.inhomogeneousLittlewoodPaley j (latticePoint n) : ℂ) * c n =
@@ -339,18 +349,11 @@ theorem sum_mFourierCoeff_littlewoodPaleyBlockLp {p : ℝ≥0∞} [Fact (1 ≤ p
   rw [φ.one_of_mem_closedBall (by simpa [norm_smul, inv_mul_le_iff₀] using hn),
     Complex.ofReal_one, one_mul]
 
-omit [Fintype d] in
-variable (φ) in
-/-- Every radius is at most `2^N φ.rIn` for some `N`. -/
-private theorem exists_le_two_pow_mul_rIn (r : ℝ) : ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
-  exact ⟨N, ((div_lt_iff₀ φ.rIn_pos).1 hN).le⟩
-
 /-- A formal Fourier series is determined by its blocks in any `Lᵖ`. -/
 theorem eq_of_forall_littlewoodPaleyBlockLp_eq {p : ℝ≥0∞} [Fact (1 ≤ p)] {c c' : (d → ℤ) → ℂ}
     (h : ∀ j, littlewoodPaleyBlockLp φ p j c = littlewoodPaleyBlockLp φ p j c') : c = c' := by
   funext n
-  obtain ⟨N, hN⟩ := exists_le_two_pow_mul_rIn φ ‖latticePoint n‖
+  obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖
   rw [← sum_mFourierCoeff_littlewoodPaleyBlockLp (p := p) hN c,
     ← sum_mFourierCoeff_littlewoodPaleyBlockLp (p := p) hN c']
   simp only [h]
@@ -593,7 +596,7 @@ finitely many nonzero coefficients has only finitely many nonzero blocks. -/
 theorem memBesov_of_finite_support {c : (d → ℤ) → ℂ} (hc : (Function.support c).Finite) :
     MemBesov φ s p q c := by
   obtain ⟨R, hR⟩ := (hc.image fun n ↦ ‖latticePoint n‖).bddAbove
-  obtain ⟨N, hN'⟩ := exists_le_two_pow_mul_rIn φ R
+  obtain ⟨N, hN'⟩ := φ.exists_le_two_pow_mul_rIn R
   refine (memℓp_zero ((Finset.range (N + 1)).finite_toSet.subset fun j hj ↦ ?_)).of_exponent_ge
     bot_le
   by_contra hjN
@@ -895,9 +898,9 @@ variable (φ s p q) in
 /-- The `n`-th Fourier coefficient on `B^s_{p,q}(𝕋ᵈ)`, as a continuous linear functional. -/
 def coeffCLM (n : d → ℤ) : BesovSpace φ s p q →L[ℂ] ℂ :=
   LinearMap.mkContinuous ((LinearMap.proj n).comp (coeffₗ φ s p q))
-    (∑ j ∈ Finset.range ((exists_le_two_pow_mul_rIn φ ‖latticePoint n‖).choose + 1),
+    (∑ j ∈ Finset.range ((φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖).choose + 1),
       ((2 : ℝ) ^ (s * j))⁻¹)
-    fun u ↦ norm_coeff_le u (exists_le_two_pow_mul_rIn φ ‖latticePoint n‖).choose_spec
+    fun u ↦ norm_coeff_le u (φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖).choose_spec
 
 @[simp]
 theorem coeffCLM_apply (n : d → ℤ) (u : BesovSpace φ s p q) :
@@ -909,7 +912,7 @@ theorem coeffCLM_apply (n : d → ℤ) (u : BesovSpace φ s p q) :
 `TauCeti.UnitAddTorus.sum_mFourierCoeff_littlewoodPaleyBlockLp`, a condition continuous in `G`. -/
 theorem isClosed_range_weightedBlocks :
     IsClosed (Set.range (weightedBlocks : BesovSpace φ s p q → _)) := by
-  choose N hN using fun n : d → ℤ ↦ exists_le_two_pow_mul_rIn φ ‖latticePoint n‖
+  choose N hN using fun n : d → ℤ ↦ φ.exists_le_two_pow_mul_rIn ‖latticePoint n‖
   -- The coefficients recovered from a sequence of `Lᵖ` functions.
   set Λ : lp (fun _ : ℕ ↦ Lp ℂ p (volume : Measure (UnitAddTorus d))) q → (d → ℤ) → ℂ :=
     fun G n ↦ ∑ j ∈ Finset.range (N n + 1),
