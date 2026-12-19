@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
@@ -40,7 +41,8 @@ continuous loops.
 * **`C²` holonomies are values of the holonomy representation.** A `C²` loop from time `s` to
   time `t`, reparametrized affinely to `[0, 1]`, is a continuous loop whose class the holonomy
   representation sends to the holonomy of the `C²` loop
-  (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`).
+  (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`, in the
+  file on the holonomy representation).
 * **Parallel sections are locally constant on the leaves.** On the image of a horizontal local
   section `s` over an open set `U`, a parallel section `ξ` has zero derivative along `ds`, so
   `ξ ∘ s` is locally constant; these images form a basis of the leaf topology of a flat
@@ -60,8 +62,6 @@ Together, the holonomy invariants are exactly the invariants of `𝔤_(Ad ρ)`
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`: every
-  holonomy of a `C²` loop is a value of the holonomy representation.
 * `TauCeti.PrincipalBundle.IsConnectionForm.evalKerAdCovariantDeriv_mem_invariants`: the value at
   `x₀` of a parallel section is an invariant of `𝔤_(Ad ρ)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomyInvariants_eq_invariants`: the holonomy
@@ -105,38 +105,6 @@ variable {B G : Type*}
 
 namespace WithHorizontalLeafTopology
 
-/-! ### `C²` holonomies are values of the holonomy representation -/
-
-section Comparison
-
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
-
-/-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** The holonomy of
-`A` along a `C²` loop `γ` from time `s` to time `t`, based at `x₀`, is the image under the holonomy
-representation of the class of the continuous loop `τ ↦ γ (s + τ (t - s))`, `τ ∈ [0, 1]`. -/
-theorem holonomySet_subset_range_holonomy (hA : IsConnectionForm A)
-    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
-    (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
-    holonomySet A x₀ ⊆ range (holonomy hp x₀ hx₀) := by
-  intro _ hh
-  obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-  -- Reparametrize `γ` affinely so that it runs over `[0, 1]`.
-  set φ : ℝ → ℝ := fun τ ↦ s + τ * (t - s) with hφ
-  have hφs : ContDiff ℝ 2 φ := contDiff_const.add (contDiff_id.mul contDiff_const)
-  have hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 (γ ∘ φ) := hγ.comp hφs.contMDiff
-  have h₀ : φ 0 = s := by simp [hφ]
-  have h₁ : φ 1 = t := by simp [hφ]
-  let c : Path b b :=
-    { toFun := fun τ ↦ γ (φ τ)
-      continuous_toFun := hc.continuous.comp continuous_subtypeVal
-      source' := by simp [h₀, hs, hx₀]
-      target' := by simp [h₁, hts, hs, hx₀] }
-  refine ⟨FundamentalGroup.fromPath (.mk c), ?_⟩
-  rw [holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc fun _ ↦ rfl,
-    hA.holonomy_comp hγ hφs (by rw [h₀, hs]), h₀, h₁]
-
-end Comparison
-
 /-! ### Parallel sections are locally constant on the leaves -/
 
 section Flat
@@ -145,8 +113,7 @@ variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless]
 
 /-- **A parallel section is locally constant on the leaves of a flat connection**: for a flat
 connection form `A` and a zero-form `ξ` with `d_A ξ = 0`, the map `ξ` is locally constant on the
-total space with the leaf topology of `A`. On the image of a horizontal local section `s`, the
-derivative of `ξ ∘ s` is `dξ` on the horizontal vectors `ds(v)`, which vanishes. -/
+total space with the leaf topology of `A`. -/
 theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
@@ -182,9 +149,7 @@ variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless]
 
 /-- **A parallel section is invariant under the holonomy representation**: for a flat connection
 form `A`, a parallel section `ξ` of the adjoint bundle and a point `x₀` over `b`, the value `ξ(x₀)`
-is fixed by the adjoint action of the holonomy `ρ(γ)` of every class `γ ∈ π₁(B, b)`. The lift
-through `x₀` of a loop representing `γ` ends at `x₀ · ρ(γ)`, and `ξ` is constant along it, being
-locally constant for the leaf topology. -/
+is fixed by the adjoint action of the holonomy `ρ(γ)` of every class `γ ∈ π₁(B, b)`. -/
 theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0)
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
@@ -200,10 +165,8 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
   have hd : gaugeCovariantDeriv β A η = 0 := (mem_ker_adCovariantDeriv_iff hβ hA).mp ξ.property
   refine (Representation.mem_invariants _ _).2 fun γ ↦ ?_
   rw [MonoidHom.comp_apply, Lie.adjointRepresentation_apply, evalKerAdCovariantDeriv_apply]
-  obtain ⟨c, hc⟩ := Path.Homotopic.Quotient.mk_surjective (FundamentalGroup.toPath γ)
-  -- `FundamentalGroup.fromPath` and `FundamentalGroup.toPath` are inverse by definition, and
-  -- Mathlib states no lemma for it, so `rw` closes the goal `γ = fromPath (toPath γ)` by `rfl`.
-  have hγ : γ = FundamentalGroup.fromPath (.mk c) := by rw [hc]
+  set c : Path b b := Quotient.out (FundamentalGroup.toPath γ)
+  have hγ : γ = FundamentalGroup.fromPath (.mk c) := (FundamentalGroup.fromPath_mk_out γ).symm
   have hc₀ :
       c.toContinuousMap 0 = WithHorizontalLeafTopology.proj (⟨x₀⟩ : WithHorizontalLeafTopology A) :=
     by simp [hx₀]
