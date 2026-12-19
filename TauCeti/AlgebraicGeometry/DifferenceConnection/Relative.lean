@@ -99,6 +99,7 @@ abbrev mk (E : FiniteLocallyFreeSheaf X)
     (mk (σ := σ) (I := I) E e).iso = e := Iso.ext rfl
 
 /-- The underlying map of a horizontal morphism intertwines the connection isomorphisms. -/
+@[reassoc (attr := simp)]
 lemma comm {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     E.iso.hom ≫ (pullback (Scheme.Opens.ι I.support.compl)).map ((pullback σ).map f.hom.hom) =
       (pullback (Scheme.Opens.ι I.support.compl)).map f.hom.hom ≫ F.iso.hom :=
