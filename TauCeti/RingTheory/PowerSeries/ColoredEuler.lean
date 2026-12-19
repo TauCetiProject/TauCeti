@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.PowerSeries.Inverse
-import TauCeti.RingTheory.PowerSeries.Binomial
 
 public import TauCeti.RingTheory.PowerSeries.NaturalCoefficients
 public import TauCeti.RingTheory.PowerSeries.EulerTransform
@@ -191,20 +190,21 @@ theorem finiteEulerInverse_mul_finiteEulerDenominator (R : Type*) [CommRing R]
   simp only [PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow,
     Finset.prod_const_one]
 
-/-- Every finite Euler inverse has constant coefficient one. -/
-@[simp]
-theorem constantCoeff_finiteEulerInverse (R : Type*) [CommRing R]
-    (b : ℕ → ℕ) (N : ℕ) :
-    PowerSeries.constantCoeff (finiteEulerInverse R b N) = 1 := by
-  simp only [finiteEulerInverse, map_prod, PowerSeries.constantCoeff_expand,
-    PowerSeries.constantCoeff_invOneSubPow_zpow, Finset.prod_const_one]
-
 /-- Every finite Euler denominator has constant coefficient one. -/
 @[simp]
 theorem constantCoeff_finiteEulerDenominator (R : Type*) [CommRing R]
     (b : ℕ → ℕ) (N : ℕ) :
     PowerSeries.constantCoeff (finiteEulerDenominator R b N) = 1 := by
   simp [finiteEulerDenominator]
+
+/-- Every finite Euler inverse has constant coefficient one. -/
+@[simp]
+theorem constantCoeff_finiteEulerInverse (R : Type*) [CommRing R]
+    (b : ℕ → ℕ) (N : ℕ) :
+    PowerSeries.constantCoeff (finiteEulerInverse R b N) = 1 := by
+  have h := congrArg (PowerSeries.constantCoeff : PowerSeries R →+* R)
+    (finiteEulerInverse_mul_finiteEulerDenominator R b N)
+  simpa only [map_mul, constantCoeff_finiteEulerDenominator, mul_one, map_one] using h
 
 /-- The finite Euler denominator is a unit over every commutative ring. -/
 theorem isUnit_finiteEulerDenominator (R : Type*) [CommRing R]
