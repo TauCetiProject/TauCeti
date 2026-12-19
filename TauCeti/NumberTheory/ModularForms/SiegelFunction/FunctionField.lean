@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.ModularUnit
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Data.Int.MulPred
 import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Product
@@ -35,6 +36,8 @@ unity and the unit lies in `F_N`. This includes the units all of whose exponents
 `12N / gcd(6, N)`. The extra condition cannot be dropped: `g₀² g₁² g₂²`, with
 `g₀ = g_{(0, 1/2)}`, `g₁ = g_{(1/2, 0)}` and `g₂ = g_{(1/2, 1/2)}`, satisfies the Kubert–Lang
 conditions of level `2` but is the constant `(2 ζ₈)² = 4i`, which is not in `F_2`.
+Shin's Proposition 2.1 concerns the normalized product `ζ ∏ g_r^{m(r)}`, where
+`ζ = ∏ exp (πi r₂ (1 - r₁) m(r))`; the sufficient conditions here concern the raw product.
 
 The diagonal cyclotomic action `ζ_N ↦ ζ_N^d` sends the Laurent expansion of
 `g_{(a₁,a₂)/N}^{12N/gcd(6,N)}` to that of `g_{(a₁,d a₂)/N}^{12N/gcd(6,N)}`. This is a
@@ -506,16 +509,6 @@ private theorem exp_siegelPhase_pow_two_mul [NeZero N] (h : IsSiegelUnitData N s
   push_cast
   ring
 
-/-- `∑ mᵢ bᵢ` is even when `∑ mᵢ bᵢ²` is, since every `bᵢ² - bᵢ` is even. -/
-private theorem even_sum_mul_of_even_sum_mul_sq {b : ι → ℤ}
-    (h : Even (∑ i ∈ s, m i * b i ^ 2)) : Even (∑ i ∈ s, m i * b i) := by
-  have hd : Even (∑ i ∈ s, m i * b i ^ 2 - ∑ i ∈ s, m i * b i) := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.even_sum _ fun i _ ↦ ?_
-    rw [← mul_sub, sq, ← mul_sub_one]
-    exact (Int.even_mul_pred_self (b i)).mul_left _
-  simpa using h.sub hd
-
 /-- **For even `N`, the phase is an `N`-th root of unity** when `2N` divides `∑ mᵢ aᵢ₁ aᵢ₂`. -/
 private theorem exp_siegelPhase_pow_eq_one [NeZero N] (h : IsSiegelUnitData N s a m)
     (hN : Even N) (hd : (2 * N : ℤ) ∣ ∑ i ∈ s, m i * (a i 0 * a i 1)) :
@@ -524,7 +517,7 @@ private theorem exp_siegelPhase_pow_eq_one [NeZero N] (h : IsSiegelUnitData N s 
   rw [exp_siegelPhase_pow (q := 2 * q) (by rw [hq]; ring)]
   -- `∑ mᵢ aᵢ₂` is even, since `2N` divides `∑ mᵢ aᵢ₂²`.
   have h₁ : Even (∑ i ∈ s, m i * a i 1) := by
-    refine even_sum_mul_of_even_sum_mul_sq (even_iff_two_dvd.mpr (dvd_trans ?_ h.dvd_sum_sq₁))
+    refine Int.even_sum_mul_of_even_sum_mul_sq (even_iff_two_dvd.mpr (dvd_trans ?_ h.dvd_sum_sq₁))
     exact_mod_cast Nat.dvd_mul_left_of_dvd (even_iff_two_dvd.mp hN) _
   -- The remaining terms of the exponent are even since `N` is.
   obtain ⟨n, hn⟩ := hN
@@ -655,7 +648,8 @@ theorem siegelMeromorphicFunction_mem_coeffSubfield [NeZero N] {K : Subfield ℂ
     siegelMeromorphicFunction N s a m ∈ coeffSubfield (cuspDatumInftyGamma N) K := by
   -- `2N` divides `12N / gcd(6, N) = 2N (6 / gcd(6, N))`.
   have h2N : (2 * N : ℤ) ∣ ((12 * N / Nat.gcd 6 N : ℕ) : ℤ) := by
-    rw [show 12 * N = 2 * N * 6 by ring, Nat.mul_div_assoc _ (Nat.gcd_dvd_left 6 N)]
+    have hfactor : 12 * N = 2 * N * 6 := by ring
+    rw [hfactor, Nat.mul_div_assoc _ (Nat.gcd_dvd_left 6 N)]
     exact_mod_cast Nat.dvd_mul_right _ _
   exact siegelMeromorphicFunction_mem_coeffSubfield_of_two_mul_dvd hK
     (Finset.dvd_sum fun i hi ↦ (h2N.trans (hm i hi)).mul_right _)
@@ -714,13 +708,14 @@ theorem siegelMeromorphicFunction_levelTwo_sq :
     funext fun j ↦ by simpa using hb j
   rw [Fin.prod_univ_three, ← mul_zpow, ← mul_zpow]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two]
+  have hphase : ((2 : ℕ) : ℂ) * (2 * π * I / 8) = π / 2 * I := by
+    push_cast
+    ring
   rw [hr _ ![0, 1 / 2] (by simp [Fin.forall_fin_two]),
     hr _ ![1 / 2, 0] (by simp [Fin.forall_fin_two]),
     hr _ ![1 / 2, 1 / 2] (by simp [Fin.forall_fin_two]),
     siegelFunction_zero_half_mul_half_zero_mul_half_half τ.im_pos, zpow_two, ← sq, mul_pow,
-    ← Complex.exp_natCast_mul,
-    show ((2 : ℕ) : ℂ) * (2 * π * I / 8) = π / 2 * I by push_cast; ring,
-    Complex.exp_pi_div_two_mul_I]
+    ← Complex.exp_natCast_mul, hphase, Complex.exp_pi_div_two_mul_I]
   norm_num
 
 /-- **For even `N`, the Kubert–Lang conditions do not imply membership in `F_N`**: the modular unit
