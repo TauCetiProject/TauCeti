@@ -43,7 +43,7 @@ every element of `SU(r)` commuting with all entries lies in the center of `SU(r)
 
 Consequently, on `relationSet r ζ g`, every `SU(r)`-stabilizer under simultaneous conjugation equals
 the center `Z(SU(r))` (`TauCeti.conjAct_smul_relationSet_eq_self_iff`,
-`TauCeti.stabilizer_conjAct_relationSet`), and the induced action of `PSU(r)` is free
+`TauCeti.stabilizer_conjAct_relationSet_eq_center`), and the induced action of `PSU(r)` is free
 (`TauCeti.psu_smul_relationSet_eq_self_iff`, `TauCeti.stabilizer_psu_relationSet_eq_bot`,
 `TauCeti.isCancelSMul_psu_relationSet`, hence faithful whenever `relationSet r ζ g` is nonempty).
 Without the primitivity hypothesis this fails: for `r = 2`, `ζ = 1` the pair `(1, 1)` is a solution
@@ -86,9 +86,10 @@ with its commutativity with the `SU(r)` and `PSU(r)` conjugation actions.
 * `TauCeti.conjAct_smul_relationSet_eq_self_iff`, `TauCeti.psu_smul_relationSet_eq_self_iff`,
   `TauCeti.stabilizer_psu_relationSet_eq_bot`, `TauCeti.isCancelSMul_psu_relationSet`: exact
   `SU(r)`-stabilizer characterization and freeness of the `PSU(r)` action on `relationSet r ζ g`.
-* `TauCeti.stabilizer_conjAct_relationSet`, `TauCeti.ker_toPermHom_conjAct_relationSet`: every
-  point of `relationSet r ζ g` has `SU(r)`-stabilizer the center, which is therefore the kernel of
-  the conjugation action when `relationSet r ζ g` is nonempty.
+* `TauCeti.stabilizer_conjAct_relationSet_eq_center`,
+  `TauCeti.ker_toPermHom_conjAct_relationSet_eq_center`: every point of `relationSet r ζ g` has
+  `SU(r)`-stabilizer the center, which is therefore the kernel of the conjugation action when
+  `relationSet r ζ g` is nonempty.
 -/
 
 public section
@@ -435,8 +436,8 @@ theorem conjAct_smul_relationSet_eq_self_iff {r : ℕ} {ζ : ℂ}
 `r`-th root of unity, an element of `SU(r)` fixes a point of `relationSet r ζ g` under simultaneous
 conjugation exactly when it is central. -/
 @[simp]
-theorem stabilizer_conjAct_relationSet {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r) {g : ℕ}
-    (x : relationSet r ζ g) :
+theorem stabilizer_conjAct_relationSet_eq_center {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r)
+    {g : ℕ} (x : relationSet r ζ g) :
     MulAction.stabilizer (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) x =
       Subgroup.center (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) := by
   ext u
@@ -449,12 +450,12 @@ theorem stabilizer_conjAct_relationSet {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRo
 is a primitive `r`-th root of unity and `relationSet r ζ g` is nonempty, the elements of `SU(r)`
 acting trivially on it by simultaneous conjugation are exactly the central ones. -/
 @[simp]
-theorem ker_toPermHom_conjAct_relationSet {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r) {g : ℕ}
-    [Nonempty (relationSet r ζ g)] :
+theorem ker_toPermHom_conjAct_relationSet_eq_center {r : ℕ} {ζ : ℂ} (hζ : IsPrimitiveRoot ζ r)
+    {g : ℕ} [Nonempty (relationSet r ζ g)] :
     (MulAction.toPermHom (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ))
         (relationSet r ζ g)).ker =
       Subgroup.center (ConjAct (Matrix.specialUnitaryGroup (Fin r) ℂ)) :=
-  ker_toPermHom_eq_of_forall_stabilizer_eq (stabilizer_conjAct_relationSet hζ)
+  ker_toPermHom_eq_of_forall_stabilizer_eq (stabilizer_conjAct_relationSet_eq_center hζ)
 
 /-- **Freeness of the induced `PSU(r)` action.** For a primitive `r`-th root of unity `ζ`, an
 element of `PSU(r)` fixes a point `x : relationSet r ζ g` if and only if it is `1` (so the action

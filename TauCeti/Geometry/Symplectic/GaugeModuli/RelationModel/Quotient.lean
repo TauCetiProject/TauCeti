@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Effective
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Basic
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Manifold
 import TauCeti.Geometry.Lie.Subgroup.Countable.Basic
-import TauCeti.Geometry.Manifold.Instances.Unitary.Special.TangentSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 import TauCeti.Topology.Algebra.ProperAction.Basic
@@ -32,9 +31,9 @@ surface of genus `g`.
 
 The conjugation action of `SU(r)` is not free: the center `Z(SU(r)) ≅ μ_r` acts trivially. By the
 coprime stabilizer theorem (`TauCeti.relationSet_stabilizer_central`), it is exactly the
-stabilizer of every point (`TauCeti.stabilizer_conjAct_relationSet`), hence the kernel of the
-action (`TauCeti.ker_toPermHom_conjAct_relationSet`), so that the effective action of
-`PSU(r) = SU(r) ⧸ Z(SU(r))` is free. The action is smooth
+stabilizer of every point (`TauCeti.stabilizer_conjAct_relationSet_eq_center`), hence the kernel
+of the action (`TauCeti.ker_toPermHom_conjAct_relationSet_eq_center`), so that the effective
+action of `PSU(r) = SU(r) ⧸ Z(SU(r))` is free. The action is smooth
 (`TauCeti.GaugeModuli.contMDiffSMul_conjAct_relationSet`), since it is the restriction of the
 coordinatewise conjugation of `SU(r)^{2g}` to an embedded submanifold, and proper, since `SU(r)` is
 compact. The orbit manifold theorem for actions with a single stabilizer
@@ -105,7 +104,8 @@ local notation "𝓜" => ProperSMul.QuotientModelSpace (Subgroup.QuotientModelSp
 private theorem stabilizer_eq_ker (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :
     stabilizer (ConjAct (specialUnitaryGroup (Fin r) ℂ)) x = 𝓚 := by
   have : Nonempty (relationSet r ζ g) := ⟨x⟩
-  rw [stabilizer_conjAct_relationSet hζ, ker_toPermHom_conjAct_relationSet hζ]
+  rw [stabilizer_conjAct_relationSet_eq_center hζ,
+    ker_toPermHom_conjAct_relationSet_eq_center hζ]
 
 /-! ### The smooth proper action -/
 
@@ -211,7 +211,7 @@ theorem finrank_quotientModelSpace_conjAct_relationSet (hζ : IsPrimitiveRoot ζ
   have : T2Space (ConjAct (specialUnitaryGroup (Fin r) ℂ)) := (𝓢).t2Space_of_lieGroup ∞
   -- The center of `SU(r)` is finite, so its Lie algebra is zero.
   have hK : finrank ℝ (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓢) 𝓚).toSubmodule = 0 := by
-    rw [ker_toPermHom_conjAct_relationSet hζ]
+    rw [ker_toPermHom_conjAct_relationSet_eq_center hζ]
     have : Finite (Subgroup.center (ConjAct (specialUnitaryGroup (Fin r) ℂ))) :=
       Finite.of_equiv _
         (Subgroup.centerCongr (ConjAct.toConjAct (G := specialUnitaryGroup (Fin r) ℂ))).toEquiv
