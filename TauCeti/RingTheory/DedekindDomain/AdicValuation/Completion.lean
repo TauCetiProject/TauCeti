@@ -33,6 +33,8 @@ Everything here concerns one completion. The comparison of two completions along
   element of `R` maps to `K_v` through `K` as it does through `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.under_maximalIdeal_adicCompletionIntegers`: `v` is the
   prime lying under the maximal ideal of `𝒪_v`.
+* `IsDedekindDomain.HeightOneSpectrum.valuedAdicCompletion_algebraMap`: the valuation of `K_v`
+  restricts to the `v`-adic valuation of `K`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff`: an element of
   `K` maps into `𝒪_v` exactly when it is integral at `v`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_dvd_algebraMap_adicCompletionIntegers_iff`:
@@ -236,6 +238,13 @@ theorem algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers (r : R) :
         (algebraMap R (v.adicCompletionIntegers K) r) := by
   rw [ValuationSubring.algebraMap_apply, algebraMap_adicCompletionIntegers_apply,
     algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply]
+/-- The valuation of the completion `K_v` restricts to the `v`-adic valuation of `K`. -/
+@[simp]
+theorem valuedAdicCompletion_algebraMap (x : K) :
+    Valued.v (algebraMap K (v.adicCompletion K) x) = v.valuation K x := by
+  rw [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
+    Algebra.algebraMap_self_apply]
+
 /-- An element of `K` lies in the ring of integers `𝒪_v` of its completion at `v` exactly when it
 is integral at `v`. -/
 @[simp]
