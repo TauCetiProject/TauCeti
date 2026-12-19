@@ -55,7 +55,10 @@ For an invertible real square matrix `A` and nonnegative bounds `a i`, the regio
 `2 ^ n * (∏ i, a i) / |det A|`, where `n` is the size of `A`
 (`Matrix.volume_setOf_forall_abs_mulVec_le`). It is the preimage of a coordinate box under `A`;
 this is the volume computation behind Minkowski's linear forms theorem. An orthogonal real matrix
-preserves Lebesgue measure (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`).
+preserves Lebesgue measure (`Matrix.measurePreserving_mulVecLin_of_mem_orthogonalGroup`), and
+scaling the coordinates of `EuclideanSpace ℝ ι` by nonzero factors is quasi-measure-preserving
+(`EuclideanSpace.quasiMeasurePreserving_toLp_mul`). Almost every point of `EuclideanSpace ℝ ι` has
+no vanishing coordinate (`EuclideanSpace.ae_forall_apply_ne_zero`).
 
 An invertible complex matrix `u` rescales additive Haar measure on `ι → ℂ` by `‖u.det‖⁻²`
 under pushforward (`TauCeti.map_mulVec_addHaar_eq_smul`). The corresponding change of
@@ -468,3 +471,32 @@ theorem measurePreserving_mulVecLin_of_mem_orthogonalGroup {U : Matrix ι ι ℝ
   simp
 
 end Matrix
+
+namespace EuclideanSpace
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Scaling each coordinate of `EuclideanSpace ℝ ι` by a nonzero factor is quasi-measure-preserving
+for the volume: it is the linear map of a diagonal matrix with nonzero determinant. -/
+theorem quasiMeasurePreserving_toLp_mul {c : ι → ℝ} (hc : ∀ i, c i ≠ 0) :
+    QuasiMeasurePreserving (fun ξ : EuclideanSpace ℝ ι ↦ WithLp.toLp 2 fun i ↦ c i * ξ i)
+      volume volume := by
+  classical
+  have hdiag := Measure.LinearMap.quasiMeasurePreserving volume (Matrix.diagonal c).mulVecLin
+    (by
+      rw [Matrix.det_mulVecLin, Matrix.det_diagonal]
+      exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ hc i)
+  convert (PiLp.volume_preserving_toLp ι).quasiMeasurePreserving.comp
+    (hdiag.comp (PiLp.volume_preserving_ofLp ι).quasiMeasurePreserving) using 1
+  ext ξ i
+  simp [Matrix.mulVec_diagonal]
+
+/-- Almost every point of `EuclideanSpace ℝ ι` has no vanishing coordinate: the coordinate
+hyperplanes are null. -/
+theorem ae_forall_apply_ne_zero : ∀ᵐ ξ : EuclideanSpace ℝ ι, ∀ i, ξ i ≠ 0 := by
+  refine ae_all_iff.2 fun i ↦
+    (PiLp.volume_preserving_ofLp ι).quasiMeasurePreserving.ae (p := fun x ↦ x i ≠ 0) ?_
+  rw [ae_iff]
+  simpa only [ne_eq, not_not, volume_pi] using Measure.pi_hyperplane (fun _ ↦ volume) i 0
+
+end EuclideanSpace
