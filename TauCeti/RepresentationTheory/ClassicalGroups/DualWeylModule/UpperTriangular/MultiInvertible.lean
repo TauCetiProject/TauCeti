@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 public import Mathlib.Algebra.Polynomial.Laurent
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -129,14 +130,13 @@ private theorem columnDegrees_of_laurent_semiInvariant
     rw [hleft, hf B (fun _ => blockTriangular_diagonal _) hdet, hchar,
       LaurentPolynomial.single_eq_C_mul_T, mul_comm]
   have hwm : Finsupp.weight w m = ((∑ a, m ⟨τ, (a, t)⟩ : ℕ) : ℤ) := by
-    simp only [Finsupp.weight_apply]
-    rw [Finsupp.sum_fintype m (fun i c => c • w i) (fun _ => zero_smul _ _)]
-    simp only [Fintype.sum_sigma, Fintype.sum_prod_type]
-    rw [Finset.sum_eq_single τ]
-    · simp [w, Finset.sum_ite_eq']
-    · intro τ' _ hτ'
-      simp [w, hτ']
-    · simp
+    let wNat : (Σ τ, Fin (N τ) × Fin (n τ)) → ℕ := fun p =>
+      if (⟨p.1, p.2.2⟩ : Σ τ, Fin (n τ)) = ⟨τ, t⟩ then 1 else 0
+    have hwcast : w = (Nat.castAddMonoidHom ℤ) ∘ wNat := by
+      funext p
+      simp [w, wNat]
+    rw [hwcast, Finsupp.weight_comp, Finsupp.weight_ite_sigma_snd_eq_sum]
+    rfl
   exact_mod_cast hwm.symm.trans (hw (mem_support_iff.mp hm))
 
 /-- Invertible upper triangular matrices over Laurent polynomials detect membership in the
