@@ -106,10 +106,16 @@ theorem FamilySidonBound.norm_apply_eq_one [AddGroup K] {φ : ι → C(K, ℂ)} 
     { toFun := fun s ↦ φ i (Multiplicative.toAdd s)
       map_one' := h0
       map_mul' := hφ }
-  have hcont : Continuous f.toHomUnits :=
-    Units.isEmbedding_val₀.continuous_iff.2 (φ i).continuous
-  exact ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace
-    ⟨f.toHomUnits, hcont⟩ (Multiplicative.ofAdd t)
+  -- Bundle `φ i` as a continuous hom into `ℂˣ`; `hf` and `hF` record its values, which hold
+  -- by unfolding the anonymous constructors.
+  have hf (s : Multiplicative K) : ((f.toHomUnits s : ℂˣ) : ℂ) = φ i s.toAdd :=
+    MonoidHom.coe_toHomUnits f s
+  have hcont : Continuous f.toHomUnits := Units.isEmbedding_val₀.continuous_iff.2 <| by
+    simpa only [Function.comp_def, hf] using (φ i).continuous.comp continuous_toAdd
+  let F : Multiplicative K →ₜ* ℂˣ := ⟨f.toHomUnits, hcont⟩
+  have hF (s : Multiplicative K) : ((F s : ℂˣ) : ℂ) = φ i s.toAdd := hf s
+  simpa only [hF, toAdd_ofAdd] using
+    ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace F (Multiplicative.ofAdd t)
 
 /-- The harmonic Sidon bound for the integer characters of the period-one circle. -/
 abbrev SidonBound (Λ : Set ℤ) (C : ℝ≥0) : Prop :=
