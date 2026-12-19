@@ -256,6 +256,7 @@ def gluingMap : frontier (handlebody s.genus) ≃ₜ frontier (handlebody s.genu
 
 /-- The gluing map reads a boundary point in the first handlebody through `eL` and back in the
 second through `eR`: both parametrizations send corresponding points to the same point of `M`. -/
+@[simp]
 theorem coe_symm_handlebodyBoundaryInclusion_gluingMap (x : frontier (handlebody s.genus)) :
     (eR.symm (handlebodyBoundaryInclusion _ (s.gluingMap hE eL eR x)) : M) =
       eL.symm (handlebodyBoundaryInclusion _ x) := by
@@ -317,6 +318,7 @@ theorem handlebodyGluingHomeomorph_symm_apply_right (y : handlebody s.genus) :
 /-- **A Heegaard splitting is recovered from its gluing map.** Transported along
 `TauCeti.HeegaardSplitting.handlebodyGluingHomeomorph`, the splitting of the space glued along the
 gluing map of `s` is `s`. -/
+@[simp]
 theorem ofHandlebodyGluing_transHomeomorph :
     (ofHandlebodyGluing (s.gluingMap hE eL eR)).transHomeomorph
       (s.handlebodyGluingHomeomorph hE eL eR) = s := by
