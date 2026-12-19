@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import TauCeti.Analysis.ODE.TurningPoint.LangerVariable
+public import TauCeti.Analysis.ODE.TurningPoint.Langer.Variable
+import TauCeti.Analysis.ODE.Liouville.Transformation
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Tactic.LinearCombination
@@ -117,7 +118,9 @@ private lemma hasDerivAt_deriv_langerZeta (hI : IsOpen I) (hI' : I.OrdConnected)
   · exact ((h1.differentiableOn one_ne_zero).differentiableAt (hI.mem_nhds hy)).hasDerivAt
 
 /-- The second formula for `ψ` without `g`: with `d = dζ/dx`,
-`-(d²)^{-3/4} d²((d²)^{-1/4})/dx² = (2 d d'' - 3 d'²) / (4 d⁴)` on `I`. -/
+`-(d²)^{-3/4} d²((d²)^{-1/4})/dx² = (2 d d'' - 3 d'²) / (4 d⁴)` on `I`. This is the
+Liouville potential of the change of variables `ζ` (`TauCeti.liouvillePotential_eq`), divided by
+`-d²`. -/
 private lemma neg_rpow_mul_iteratedDeriv_two (hI : IsOpen I) (hI' : I.OrdConnected)
     (hx₀ : x₀ ∈ I) (hp : ContDiffOn ℝ 2 p I) (hp0 : ∀ x ∈ I, 0 < p x)
     (hf : ∀ x ∈ I, f x = (x - x₀) * p x) (hx : x ∈ I) :
@@ -125,36 +128,37 @@ private lemma neg_rpow_mul_iteratedDeriv_two (hI : IsOpen I) (hI' : I.OrdConnect
         iteratedDeriv 2 (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) x =
       (2 * deriv (langerZeta f x₀) x * deriv (deriv (deriv (langerZeta f x₀))) x -
           3 * deriv (deriv (langerZeta f x₀)) x ^ 2) / (4 * deriv (langerZeta f x₀) x ^ 4) := by
-  obtain ⟨-, hd, hd1, -⟩ := hasDerivAt_deriv_langerZeta hI hI' hx₀ hp hp0 hf
-  set d := deriv (langerZeta f x₀)
-  set d1 := deriv d
-  set d2 := deriv d1
-  have hpos : ∀ y ∈ I, 0 < d y := fun y hy ↦
+  have hpos : ∀ y ∈ I, 0 < deriv (langerZeta f x₀) y := fun y hy ↦
     deriv_langerZeta_pos hI hI' hx₀ hp.continuousOn hp0 hf hy
-  -- `(d²)^{-1/4} = d^{-1/2}` on `I`, and its derivative there
-  have hu : ∀ y ∈ I, HasDerivAt (fun t ↦ (d t ^ 2) ^ (-(1 / 4 : ℝ)))
-      (d1 y * (-(1 / 2)) * d y ^ (-(1 / 2 : ℝ) - 1)) y := fun y hy ↦
-    ((hd y hy).rpow_const (Or.inl (hpos y hy).ne')).congr_of_eventuallyEq
-      (eventually_of_mem (hI.mem_nhds hy) fun t ht ↦ by
-        beta_reduce
-        rw [← Real.rpow_natCast_mul (hpos t ht).le]
-        norm_num)
-  have hu' := (((hd1 x hx).mul_const (-(1 / 2 : ℝ))).mul
-    ((hd x hx).rpow_const (p := -(1 / 2 : ℝ) - 1) (Or.inl (hpos x hx).ne'))).congr_of_eventuallyEq
-      (eventually_of_mem (hI.mem_nhds hx) fun y hy ↦ (hu y hy).deriv)
-  rw [iteratedDeriv_succ, iteratedDeriv_one, hu'.deriv]
-  have he := hpos x hx
-  set w := d x ^ (-(1 / 2 : ℝ))
-  have hw : w ^ 2 * d x = 1 := by
-    rw [← Real.rpow_mul_natCast he.le, ← Real.rpow_add_one he.ne']; norm_num
-  have h3 : d x ^ (-(1 / 2 : ℝ) - 1) = w ^ 3 := by rw [← Real.rpow_mul_natCast he.le]; norm_num
-  have h5 : d x ^ (-(1 / 2 : ℝ) - 1 - 1) = w ^ 5 := by
-    rw [← Real.rpow_mul_natCast he.le]; norm_num
-  have h34 : (d x ^ 2) ^ (-(3 / 4 : ℝ)) = w ^ 3 := by
-    rw [← Real.rpow_natCast_mul he.le, ← Real.rpow_mul_natCast he.le]; norm_num
-  rw [h3, h5, h34, eq_div_iff (by positivity)]
-  linear_combination (2 * d2 x * d x * (w ^ 4 * d x ^ 2 + w ^ 2 * d x + 1) -
-    3 * d1 x ^ 2 * (w ^ 6 * d x ^ 3 + w ^ 4 * d x ^ 2 + w ^ 2 * d x + 1)) * hw
+  have h := liouvillePotential_eq (langerZeta f x₀) (fun _ ↦ 0)
+    ((contDiffOn_langerZeta (n := 2) hI hI' hx₀ hp hp0 hf).contDiffAt (hI.mem_nhds hx))
+    (hpos x hx)
+  -- `(d²)^{-1/4} = (√d)⁻¹` near `x`, so both sides involve the same second derivative
+  have hfun : (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) =ᶠ[𝓝 x]
+      fun t ↦ (Real.sqrt (deriv (langerZeta f x₀) t))⁻¹ :=
+    eventually_of_mem (hI.mem_nhds hx) fun t ht ↦ by
+      beta_reduce
+      rw [← Real.rpow_natCast_mul (hpos t ht).le, Real.sqrt_eq_rpow, ← Real.rpow_neg (hpos t ht).le]
+      norm_num
+  simp only [liouvillePotential_apply, mul_zero, zero_add] at h
+  rw [iteratedDeriv_succ, iteratedDeriv_one, hfun.deriv.deriv_eq]
+  set d := deriv (langerZeta f x₀) x
+  set D := deriv (deriv fun t ↦ (Real.sqrt (deriv (langerZeta f x₀) t))⁻¹) x
+  have hs0 : 0 < Real.sqrt d := Real.sqrt_pos.2 (hpos x hx)
+  have hs : Real.sqrt d ^ 2 = d := Real.sq_sqrt (hpos x hx).le
+  have h34 : (d ^ 2) ^ (-(3 / 4 : ℝ)) = (Real.sqrt d ^ 3)⁻¹ := by
+    rw [← Real.rpow_natCast_mul (hpos x hx).le, Real.sqrt_eq_rpow, ← Real.rpow_natCast _ 3,
+      ← Real.rpow_mul (hpos x hx).le, ← Real.rpow_neg (hpos x hx).le]
+    norm_num
+  have hD : D = (3 * deriv (deriv (langerZeta f x₀)) x ^ 2 / (4 * d ^ 2) -
+      deriv (deriv (deriv (langerZeta f x₀))) x / (2 * d)) / Real.sqrt d := by
+    rw [← h]
+    field_simp
+  rw [h34, hD]
+  generalize Real.sqrt d = s at hs hs0 ⊢
+  rw [← hs]
+  field_simp
+  ring
 
 /-- The real part of the first formula for `ψ`: off the turning point,
 `5 / (16 ζ²) + (4 f f'' - 5 f'²) ζ / (16 f³) = (2 d d'' - 3 d'²) / (4 d⁴)` with `d = dζ/dx`. -/
