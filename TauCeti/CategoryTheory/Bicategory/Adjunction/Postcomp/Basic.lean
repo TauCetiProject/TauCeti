@@ -38,28 +38,24 @@ def postcomp (adj : f ⊣ g) (c : B) :
     homEquiv_naturality_left_symm := by
       intro X' X Y α β
       simp only [Bicategory.postcomp_obj] at α β ⊢
-      -- Here `homEquiv₂` is applied at `(postcomp c f).obj X ⟶ Y`, which is `X ≫ f ⟶ Y` only
-      -- after unfolding `Bicategory.postcomp` at default transparency (`dsimp only` with
-      -- `postcomp_obj` makes no progress), so `rw` cannot match `homEquiv₂_apply` and its
-      -- inverse form, and `erw` is used.
+      -- The preceding simplification normalizes the explicit object projections in the binders
+      -- and goal. The implicit type of `adj.homEquiv₂.symm` still presents them through the
+      -- postcomposition functor, so `homEquiv₂_symm_apply` matches only with `erw`.
       erw [homEquiv₂_symm_apply, homEquiv₂_symm_apply, comp_whiskerRight]
       simp only [Bicategory.postcomp_map]
       erw [Category.assoc]
-      -- The two sides now differ only by the same unfolding of `Bicategory.postcomp` in their
-      -- types, which `rfl` checks.
+      -- The mate formulas are now fully expanded; reflexivity compares the resulting composites.
       rfl
     homEquiv_naturality_right := by
       intro X Y Y' α β
       simp only [Bicategory.postcomp_obj] at α β ⊢
-      -- Here `homEquiv₂` is applied at `(postcomp c f).obj X ⟶ Y`, which is `X ≫ f ⟶ Y` only
-      -- after unfolding `Bicategory.postcomp` at default transparency (`dsimp only` with
-      -- `postcomp_obj` makes no progress), so `rw` cannot match `homEquiv₂_apply` and its
-      -- inverse form, and `erw` is used.
+      -- The preceding simplification normalizes the explicit object projections in the binders
+      -- and goal. The implicit type of `adj.homEquiv₂` still presents them through the
+      -- postcomposition functor, so `homEquiv₂_apply` matches only with `erw`.
       erw [homEquiv₂_apply, homEquiv₂_apply, comp_whiskerRight]
       simp only [Bicategory.postcomp_map]
       erw [Category.assoc, Category.assoc, Category.assoc]
-      -- The two sides now differ only by the same unfolding of `Bicategory.postcomp` in their
-      -- types, which `rfl` checks.
+      -- The mate formulas are now fully expanded; reflexivity compares the resulting composites.
       rfl }
 
 /-- The hom-category adjunction uses the original bicategorical transpose. -/
