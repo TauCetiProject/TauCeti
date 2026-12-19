@@ -466,6 +466,13 @@ noncomputable def flagScheme : Over (Spec (.of R)) :=
   transitionScheme R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
     fun _ ↦ 1
 
+/-- The flag scheme is the transition scheme for the identity maps from step `i` to step `j`
+for all `i < j`. -/
+theorem flagScheme_def :
+    flagScheme R M q = transitionScheme R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1)
+      (fun p ↦ p.val.2) (fun _ ↦ 1) := by
+  rfl
+
 /-- The closed immersion of the flag scheme into the product of its Grassmannians. -/
 noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R M q :=
   transitionSchemeι R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
