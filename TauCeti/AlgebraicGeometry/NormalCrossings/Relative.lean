@@ -83,6 +83,9 @@ agrees with it over a perfect field.
 
 ## References
 
+* [Stacks Project, Definition 41.21.4 (0BSF)](https://stacks.math.columbia.edu/tag/0BSF)
+  defines absolute normal crossings étale locally. Here the relative condition uses that
+  same locality, with smooth strata of prescribed relative dimensions over the base.
 * [Stacks Project, Definition 41.21.1 (0BI9)](https://stacks.math.columbia.edu/tag/0BI9)
   for the absolute notion.
 * [Stacks Project, Lemma 10.163.10 (07NF)](https://stacks.math.columbia.edu/tag/07NF)
@@ -421,18 +424,6 @@ theorem IsRelativeStrictNormalCrossings.baseChange {S' : Scheme.{u}} {D : X.Idea
 
 section Coproduct
 
-private theorem smoothOfRelativeDimension_preimage_comp {Y Z : Scheme.{u}}
-    (j : Y ⟶ Z) [IsOpenImmersion j] (U : Z.Opens) (h : Z ⟶ S) (d : ℕ)
-    [SmoothOfRelativeDimension d (U.ι ≫ h)] :
-    SmoothOfRelativeDimension d ((j ⁻¹ᵁ U).ι ≫ j ≫ h) := by
-  have heq : (j ⁻¹ᵁ U).ι ≫ j ≫ h = (j.resLE U _ le_rfl) ≫ U.ι ≫ h := by
-    rw [Scheme.Hom.resLE_comp_ι_assoc]
-  have : IsOpenImmersion (j.resLE U _ le_rfl) :=
-    MorphismProperty.of_isPullback (j.isPullback_resLE_of_eq U rfl).flip inferInstance
-  rw [heq]
-  simpa only [zero_add] using
-    (inferInstance : SmoothOfRelativeDimension (0 + d) ((j.resLE U _ le_rfl) ≫ U.ι ≫ h))
-
 private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) {f : (∐ X) ⟶ S} [Smooth f]
     (hC : ∀ i, (C i).IsRelativeTransverse (Sigma.ι X i ≫ f)) :
@@ -469,8 +460,8 @@ private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X 
     refine I.isSmoothOfRelativeCodimension_of_local_dimensions f fun y U₁ V₁ n m hy₁ hy₂ _ _ ↦ ?_
     let y' := inv g y; have hy : g y' = y := by rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id]; simp
     obtain ⟨U', n', m', hyU', hn', hm', hnm'⟩ := hdim' y'
-    have := smoothOfRelativeDimension_preimage_comp (Sigma.ι X p₀.1) U₁ f n
-    have := smoothOfRelativeDimension_preimage_comp g V₁ (I.subschemeι ≫ f) m; rw [hcomp] at this
+    have := SmoothOfRelativeDimension.preimage_comp (Sigma.ι X p₀.1) U₁ f n
+    have := SmoothOfRelativeDimension.preimage_comp g V₁ (I.subschemeι ≫ f) m; rw [hcomp] at this
     have h₁ : I'.subschemeι y' ∈ Sigma.ι X p₀.1 ⁻¹ᵁ U₁ := by
       rw [Scheme.Hom.mem_preimage, ← subschemeMap_apply_subschemeι
         (le_map_iff_comap_le.mpr hcomap.le), hy]; exact hy₁

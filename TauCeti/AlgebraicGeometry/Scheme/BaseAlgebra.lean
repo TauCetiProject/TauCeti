@@ -679,3 +679,39 @@ end FiniteType
 end TauCeti.AlgebraicGeometry
 
 end
+
+namespace AlgebraicGeometry.Scheme
+
+open Opposite
+
+/-- On an affine open the base algebra map induces the restriction of the structure morphism. -/
+theorem specMap_baseRingToStructurePresheaf_eq_fromSpec_comp
+    {k : Type u} [CommRing k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))] (U : Y.affineOpens) :
+    Spec.map (CommRingCat.ofHom ((Y.baseRingToStructurePresheaf k).app (op U.val)).hom) =
+      U.property.fromSpec ≫ Y ↘ Spec (.of k) := by
+  let : U.val.toScheme.Over (Spec (.of k)) := ⟨U.val.ι ≫ Y ↘ Spec (.of k)⟩
+  have h1 := Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections U.val.toScheme k
+  have htop : U.val.ι.appTop ≫ U.val.topIso.hom =
+      Y.presheaf.map (TopologicalSpace.Opens.leTop U.val).op := by
+    simp only [Scheme.Hom.appTop, Scheme.Opens.ι_app, Scheme.Opens.topIso_hom]
+    exact (Y.presheaf.map_comp _ _).symm
+  have h2 : CommRingCat.ofHom (Scheme.Modules.baseRingToGlobalSections k U.val.toScheme) ≫
+      U.val.topIso.hom = (Y.baseRingToStructurePresheaf k).app (op U.val) := by
+    ext a; rw [CommRingCat.comp_apply, CommRingCat.ofHom_apply,
+      Scheme.Modules.baseRingToGlobalSections_apply,
+      show (U.val.toScheme ↘ Spec (.of k)).appTop =
+        (Y ↘ Spec (.of k)).appTop ≫ U.val.ι.appTop from Scheme.Hom.comp_appTop _ _,
+      CommRingCat.comp_apply, ← CommRingCat.comp_apply, htop,
+      Scheme.baseRingToStructurePresheaf_app, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
+      Scheme.Modules.baseRingToGlobalSections_apply]
+  rw [CommRingCat.ofHom_hom, ← h2, Spec.map_comp,
+    show Spec.map U.val.topIso.hom = U.property.isoSpec.inv ≫ U.val.toScheme.toSpecΓ by
+      rw [Iso.eq_inv_comp, show U.property.isoSpec.hom =
+        U.val.toScheme.toSpecΓ ≫ Spec.map U.val.topIso.inv from rfl,
+        Category.assoc, ← Spec.map_comp, Iso.hom_inv_id, Spec.map_id]; exact Category.comp_id _,
+    Category.assoc, h1]
+  -- The chosen structure morphism on the open is the composite with its inclusion.
+  change U.property.isoSpec.inv ≫ U.val.ι ≫ Y ↘ Spec (.of k) = _
+  rw [← Category.assoc, U.property.isoSpec_inv_ι]
+
+end AlgebraicGeometry.Scheme

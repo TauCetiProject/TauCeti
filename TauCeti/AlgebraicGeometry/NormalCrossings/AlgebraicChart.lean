@@ -10,11 +10,11 @@ public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
@@ -24,7 +24,7 @@ import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
 import TauCeti.RingTheory.Kaehler.Conormal
 
 /-!
-# Algebraic normal crossings charts of strict normal crossings divisors
+# Algebraic normal crossings charts of absolute and relative normal crossings divisors
 
 Let `X` be a smooth scheme over a field `k` and `D` a strict normal crossings divisor on `X`. At a
 point `x` the components of `D` through `x` have local equations forming part of a regular system
@@ -56,6 +56,9 @@ effective Cartier (`IsRelativeNormalCrossings.isEffectiveCartier`).
 
 ## References
 
+* [Stacks Project, Definition 41.21.4 (0BSF)](https://stacks.math.columbia.edu/tag/0BSF)
+  defines absolute normal crossings étale locally. Here the relative condition uses that
+  same locality, with smooth strata of prescribed relative dimensions over the base.
 * [The Stacks Project, Definition 41.21.1 (0BI9)](https://stacks.math.columbia.edu/tag/0BI9) and
   [Lemma 41.21.2 (0BIA)](https://stacks.math.columbia.edu/tag/0BIA): strict normal crossings
   divisors through regular parameters.
@@ -94,8 +97,7 @@ private theorem exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod
   have : IsLocalization.AtPrime L q := U.property.isLocalization_stalk ⟨x, hxU₀⟩
   have : Algebra.Smooth k Γ(X, U) := RingHom.smooth_algebraMap.mp
     (TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k U.property)
-  have : Algebra.FormallySmooth k L :=
-    have : Algebra.FormallyEtale Γ(X, U) L := .of_isLocalization q.primeCompl; .comp k Γ(X, U) L
+  have : Algebra.FormallySmooth k L := formallySmooth_stalk_of_smooth x
   obtain ⟨r, f, hli, hDx⟩ := hgen
   have hI : (D.ideal U).map (algebraMap Γ(X, U) L) = Ideal.span {∏ i, (f i : L)} := by
     rw [← hDx, D.stalkIdeal_eq_map U x hxU₀]; rfl
@@ -123,6 +125,7 @@ theorem IsStrictNormalCrossings.exists_algebraicChart {D : X.IdealSheafData}
       ((X.baseRingToStructurePresheaf k).app (op U.val)).hom (D.ideal U)) := by
   refine exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod x ?_
   have : Algebra.FormallySmooth k (ResidueField (X.presheaf.stalk x)) :=
+  -- The scheme residue field is the residue field of its local ring by definition.
     ‹Algebra.FormallySmooth k (X.residueField x)›
   obtain ⟨r, f, hli, hDx⟩ := hD.exists_stalkIdeal_eq_span_prod x
   exact ⟨r, f,
@@ -142,42 +145,6 @@ theorem IsStrictNormalCrossings.exists_algebraicChart_of_perfectField [PerfectFi
   exact hD.exists_algebraicChart x
 
 omit [Smooth (X ↘ Spec (.of k))] in
-private theorem formallySmooth_stalkQuotient_of_smooth_subscheme
-    {I : X.IdealSheafData} [Smooth (I.subschemeι ≫ X ↘ Spec (.of k))]
-    {x : X} (hxI : x ∈ I.support) :
-    Algebra.FormallySmooth k (X.presheaf.stalk x ⧸ I.stalkIdeal x) := by
-  let : I.subscheme.Over (Spec (.of k)) := ⟨I.subschemeι ≫ X ↘ Spec (.of k)⟩
-  have : Smooth (I.subscheme ↘ Spec (.of k)) := ‹Smooth (I.subschemeι ≫ X ↘ Spec (.of k))›
-  obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
-  obtain ⟨V₀, hV₀, hyV₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top y)
-  let V : I.subscheme.affineOpens := ⟨V₀, hV₀⟩
-  let : Algebra k Γ(I.subscheme, V.val) :=
-    ((I.subscheme.baseRingToStructurePresheaf k).app (op V.val)).hom.toAlgebra
-  let : Algebra Γ(I.subscheme, V.val) (I.subscheme.presheaf.stalk y) :=
-    I.subscheme.presheaf.algebra_section_stalk ⟨y, hyV₀⟩
-  have : IsScalarTower k Γ(I.subscheme, V.val) (I.subscheme.presheaf.stalk y) :=
-    isScalarTower_base_section_stalk k I.subscheme ⟨y, hyV₀⟩
-  have : Algebra.Smooth k Γ(I.subscheme, V.val) := RingHom.smooth_algebraMap.mp
-    (TauCeti.AlgebraicGeometry.smooth_baseRingToStructurePresheaf_app k V.property)
-  have : IsLocalization.AtPrime (I.subscheme.presheaf.stalk y)
-      (V.property.primeIdealOf ⟨y, hyV₀⟩).asIdeal := V.property.isLocalization_stalk ⟨y, hyV₀⟩
-  have : Algebra.FormallyEtale Γ(I.subscheme, V.val) (I.subscheme.presheaf.stalk y) :=
-    .of_isLocalization (V.property.primeIdealOf ⟨y, hyV₀⟩).asIdeal.primeCompl
-  have : Algebra.FormallySmooth k (I.subscheme.presheaf.stalk y) := .comp k Γ(I.subscheme, V.val) _
-  have hcomm (a : k) : I.stalkQuotientStalkIdealEquiv y
-      (algebraMap k (X.presheaf.stalk (I.subschemeι y) ⧸ I.stalkIdeal (I.subschemeι y)) a) =
-      algebraMap k (I.subscheme.presheaf.stalk y) a := by
-    rw [IsScalarTower.algebraMap_apply k (X.presheaf.stalk (I.subschemeι y)),
-      Ideal.Quotient.algebraMap_eq, I.stalkQuotientStalkIdealEquiv_mk,
-      Scheme.algebraMap_stalk_eq_baseRingToStalk, Scheme.algebraMap_stalk_eq_baseRingToStalk,
-      Scheme.baseRingToStalk_apply, Scheme.baseRingToStalk_apply]
-    let : I.subschemeι.IsOver (Spec (.of k)) := ⟨rfl⟩
-    exact (ConcreteCategory.congr_hom (I.subschemeι.germ_stalkMap ⊤ y trivial)
-      (Scheme.Modules.baseRingToGlobalSections k X a)).trans
-      (congrArg (I.subscheme.presheaf.germ ⊤ y trivial)
-        (Scheme.Hom.appTop_baseRingToGlobalSections (R := k) I.subschemeι a))
-  exact .of_equiv (AlgEquiv.ofCommutes (I.stalkQuotientStalkIdealEquiv y) hcomm).symm
-
 /-- **Relative strict normal crossings divisors have algebraic normal crossings charts over any
 field.** Without assuming that `k` is perfect or that residue fields are formally smooth, every
 point of a smooth `k`-scheme has an affine open neighbourhood `U` on which a relative strict normal
@@ -186,6 +153,7 @@ theorem IsRelativeStrictNormalCrossings.exists_algebraicChart {D : X.IdealSheafD
     (hD : D.IsRelativeStrictNormalCrossings (X ↘ Spec (.of k))) (x : X) :
     ∃ U : X.affineOpens, x ∈ U.val ∧ Nonempty (TauCeti.SmoothPair.AlgebraicChart k
       ((X.baseRingToStructurePresheaf k).app (op U.val)).hom (D.ideal U)) := by
+  have : Smooth (X ↘ Spec (.of k)) := hD.smooth
   refine exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod x ?_
   let L := X.presheaf.stalk x; have := hD.isRegular
   obtain ⟨-, C, rfl, hC⟩ := (isRelativeStrictNormalCrossings_iff _).mp hD; classical
@@ -215,6 +183,7 @@ theorem IsRelativeStrictNormalCrossings.exists_algebraicChart {D : X.IdealSheafD
   · have : IsEmpty {i // x ∈ (C.comp i).support} := ⟨fun i ↦ hJ ⟨i.val, by simpa using i.property⟩⟩
     have := e.symm.isEmpty; exact linearIndependent_empty_type
 
+omit [Smooth (X ↘ Spec (.of k))] in
 /-- **Relative strict normal crossings divisors over any field are reduced.** -/
 theorem IsRelativeStrictNormalCrossings.isReduced {D : X.IdealSheafData}
     (hD : D.IsRelativeStrictNormalCrossings (X ↘ Spec (.of k))) : IsReduced D.subscheme := by
@@ -228,24 +197,13 @@ theorem IsRelativeStrictNormalCrossings.isReduced {D : X.IdealSheafData}
       (D.stalkQuotientStalkIdealEquiv y).symm.injective
   exact isReduced_of_isReduced_stalk D.subscheme
 
+omit [Smooth (X ↘ Spec (.of k))] in
 /-- **Relative strict normal crossings divisors over any field are effective Cartier.** -/
 theorem IsRelativeStrictNormalCrossings.isEffectiveCartier {D : X.IdealSheafData}
     (hD : D.IsRelativeStrictNormalCrossings (X ↘ Spec (.of k))) : D.IsEffectiveCartier := by
+  have : Smooth (X ↘ Spec (.of k)) := hD.smooth
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  refine isEffectiveCartier_of_exists_map_germ_eq_span_singleton fun x ↦ ?_
-  obtain ⟨U, hxU, ⟨c⟩⟩ := hD.exists_algebraicChart x
-  refine ⟨U, hxU, (X.presheaf.germ U.val x hxU).hom c.generator, ?_, ?_⟩
-  · let : Algebra Γ(X, U.val) (X.presheaf.stalk x) := X.presheaf.algebra_section_stalk ⟨x, hxU⟩
-    have := U.property.isLocalization_stalk ⟨x, hxU⟩
-    have : Module.Flat Γ(X, U.val) (X.presheaf.stalk x) :=
-      IsLocalization.flat _ (U.property.primeIdealOf ⟨x, hxU⟩).asIdeal.primeCompl
-    intro a b hab
-    change (algebraMap Γ(X, U.val) (X.presheaf.stalk x)) c.generator * a =
-      (algebraMap Γ(X, U.val) (X.presheaf.stalk x)) c.generator * b at hab
-    exact Module.Flat.isSMulRegular_of_nonZeroDivisors (R := Γ(X, U.val))
-      (M := X.presheaf.stalk x) c.generator_mem_nonZeroDivisors (by
-        simpa only [Algebra.smul_def] using hab)
-  · conv_lhs => rw [c.ideal_eq_span_generator, Ideal.map_span, Set.image_singleton]
+  exact hD.isStrictNormalCrossings.isEffectiveCartier
 
 omit [Smooth (X ↘ Spec (.of k))] in
 /-- **Relative normal crossings divisors over any field are reduced.** -/
@@ -253,7 +211,6 @@ theorem IsRelativeNormalCrossings.isReduced {D : X.IdealSheafData}
     (hD : D.IsRelativeNormalCrossings (X ↘ Spec (.of k))) : IsReduced D.subscheme := by
   obtain ⟨X', u, _, _, hSNC⟩ := (isRelativeNormalCrossings_iff _).mp hD
   let : X'.Over (Spec (.of k)) := ⟨u ≫ X ↘ Spec (.of k)⟩
-  have : Smooth (X' ↘ Spec (.of k)) := hSNC.smooth
   have := hSNC.isReduced; let v := subschemeMap (D.comap u) D u (D.le_map_comap u)
   have hpb := D.isPullback_comap_subschemeι u
   have : Etale v := MorphismProperty.of_isPullback hpb inferInstance
@@ -273,42 +230,13 @@ theorem IsRelativeNormalCrossings.isReduced {D : X.IdealSheafData}
       (D.subscheme.presheaf.stalk (v y')) ((D.comap u).subscheme.presheaf.stalk y'))
   exact isReduced_of_isReduced_stalk D.subscheme
 
+omit [Smooth (X ↘ Spec (.of k))] in
 /-- **Relative normal crossings divisors over any field are effective Cartier.** -/
 theorem IsRelativeNormalCrossings.isEffectiveCartier {D : X.IdealSheafData}
     (hD : D.IsRelativeNormalCrossings (X ↘ Spec (.of k))) : D.IsEffectiveCartier := by
-  obtain ⟨X', u, _, _, hSNC⟩ := (isRelativeNormalCrossings_iff _).mp hD
-  let : X'.Over (Spec (.of k)) := ⟨u ≫ X ↘ Spec (.of k)⟩
-  have : Smooth (X' ↘ Spec (.of k)) := hSNC.smooth
+  have : Smooth (X ↘ Spec (.of k)) := hD.smooth
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : LocallyOfFinitePresentation D.subschemeι := inferInstance
-  exact .of_comap u hSNC.isEffectiveCartier
-
-private theorem specMap_baseRingToStructurePresheaf_eq_fromSpec_comp
-    {Y : Scheme.{u}} [Y.Over (Spec (.of k))] (U : Y.affineOpens) :
-    Spec.map (CommRingCat.ofHom ((Y.baseRingToStructurePresheaf k).app (op U.val)).hom) =
-      U.property.fromSpec ≫ Y ↘ Spec (.of k) := by
-  let : U.val.toScheme.Over (Spec (.of k)) := ⟨U.val.ι ≫ Y ↘ Spec (.of k)⟩
-  have h1 := Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections U.val.toScheme k
-  have htop : U.val.ι.appTop ≫ U.val.topIso.hom = Y.presheaf.map (Opens.leTop U.val).op := by
-    simp only [Scheme.Hom.appTop, Scheme.Opens.ι_app, Scheme.Opens.topIso_hom]
-    exact (Y.presheaf.map_comp _ _).symm
-  have h2 : CommRingCat.ofHom (Scheme.Modules.baseRingToGlobalSections k U.val.toScheme) ≫
-      U.val.topIso.hom = (Y.baseRingToStructurePresheaf k).app (op U.val) := by
-    ext a; rw [CommRingCat.comp_apply, CommRingCat.ofHom_apply,
-      Scheme.Modules.baseRingToGlobalSections_apply,
-      show (U.val.toScheme ↘ Spec (.of k)).appTop =
-        (Y ↘ Spec (.of k)).appTop ≫ U.val.ι.appTop from Scheme.Hom.comp_appTop _ _,
-      CommRingCat.comp_apply, ← CommRingCat.comp_apply, htop,
-      Scheme.baseRingToStructurePresheaf_app, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
-      Scheme.Modules.baseRingToGlobalSections_apply]
-  rw [CommRingCat.ofHom_hom, ← h2, Spec.map_comp,
-    show Spec.map U.val.topIso.hom = U.property.isoSpec.inv ≫ U.val.toScheme.toSpecΓ by
-      rw [Iso.eq_inv_comp, show U.property.isoSpec.hom =
-        U.val.toScheme.toSpecΓ ≫ Spec.map U.val.topIso.inv from rfl,
-        Category.assoc, ← Spec.map_comp, Iso.hom_inv_id, Spec.map_id]; exact Category.comp_id _,
-    Category.assoc, h1]
-  change U.property.isoSpec.inv ≫ U.val.ι ≫ Y ↘ Spec (.of k) = _
-  rw [← Category.assoc, U.property.isoSpec_inv_ι]
+  exact hD.isNormalCrossings.isEffectiveCartier
 
 omit [Smooth (X ↘ Spec (.of k))] in
 /-- **Étale algebraic normal crossings charts for relative normal crossings divisors.** Every point
@@ -323,7 +251,6 @@ theorem IsRelativeNormalCrossings.exists_etale_algebraicChart {D : X.IdealSheafD
       Nonempty (TauCeti.SmoothPair.AlgebraicChart k σ I) := by
   obtain ⟨X', p, _, _, hSNC⟩ := (isRelativeNormalCrossings_iff _).mp hD
   let : X'.Over (Spec (.of k)) := ⟨p ≫ X ↘ Spec (.of k)⟩
-  have : Smooth (X' ↘ Spec (.of k)) := hSNC.smooth
   obtain ⟨x', rfl⟩ := p.surjective x
   obtain ⟨U, hx'U, ⟨c⟩⟩ := hSNC.exists_algebraicChart x'
   have : IsOpenImmersion U.property.fromSpec := by rw [← U.property.isoSpec_inv_ι]; infer_instance
@@ -338,7 +265,7 @@ theorem IsRelativeNormalCrossings.exists_etale_algebraicChart {D : X.IdealSheafD
   · rw [specMap_baseRingToStructurePresheaf_eq_fromSpec_comp U, Category.assoc]; rfl
   · rw [comap_comp, comap_fromSpec_eq_ofIdealTop _ U.property]
 
-/-- On a `k`-scheme, a divisor `D` with quasi-compact support is relative normal crossings
+/-- On a smooth `k`-scheme, a divisor `D` with quasi-compact support is relative normal crossings
 if and only if every point lies in the image of an étale chart from `Spec R` pulling `D` back to
 the boundary of an algebraic normal crossings chart. -/
 theorem isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart

@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 import Mathlib.RingTheory.Etale.Kaehler
+import Mathlib.RingTheory.Localization.Integer
 
 /-!
 # The conormal sequence of a formally smooth quotient
@@ -61,8 +62,8 @@ minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] �
   formal smoothness of `κ`, if elements `t_j` lie in an ideal `J ≤ 𝔪_A` with `A ⧸ J` formally
   smooth over `k` and have `κ`-linearly independent classes in `𝔪_A/𝔪_A²`, their differentials
   `1 ⊗ d t_j` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`.
-* `KaehlerDifferential.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent` and
-  `KaehlerDifferential.exists_castLE_eq_and_basis_tmul_D`: for a local localization `L` of `A`,
+* `KaehlerDifferential.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent`:
+  for a localization `L` of `A` at a prime,
   essentially of finite type, such elements of `A` extend by further elements of `A` to a family
   whose differentials form a basis of `κ ⊗[L] Ω[L⁄k]`.
 * `KaehlerDifferential.span_D_image_sup_eq_top`: if `P ⧸ I` is formally unramified over `R`, the
@@ -279,25 +280,39 @@ theorem exists_castLE_eq_and_basis_tmul_D_of_linearIndependent {A L : Type*} [Co
   refine (congrArg (span κ) ?_).trans hsp'
   exact (finSumFinEquiv.surjective.range_comp _).symm.trans (congrArg Set.range hcomp)
 
-/-- **Completing local equations to coordinates.** Let `L` be a localization of an `R`-algebra
-`A` which is a local ring, essentially of finite type over `R`, with residue field `κ` formally
-smooth over `R`. Elements `f₀, …, f_{r-1}` of `A` landing in the maximal ideal of `L`, with
-`κ`-linearly independent classes in `𝔪/𝔪²`, extend to elements `a₀, …, a_{n-1}` of `A`, the first
-`r` being the `fᵢ`, whose differentials `1 ⊗ d aⱼ` form a basis of `κ ⊗[L] Ω[L⁄R]`. -/
-theorem exists_castLE_eq_and_basis_tmul_D {A L : Type*} [CommRing A] [Algebra R A] [CommRing L]
-    [Algebra A L] [Algebra R L] [IsScalarTower R A L] [IsLocalRing L] (M : Submonoid A)
-    [IsLocalization M L] [Algebra.EssFiniteType R L] [Algebra.FormallySmooth R (ResidueField L)]
-    {r : ℕ} (f : Fin r → A) (hf : ∀ i, algebraMap A L (f i) ∈ maximalIdeal L)
+section Lift
+
+variable {K A L : Type*} [Field K] [CommRing A] [CommRing L] [Algebra A L]
+  [Algebra K L] [IsLocalRing L]
+
+/-- Clear denominators in a finite family in `maximalIdeal L` whose differentials `1 ⊗ d fᵢ`
+are `κ`-linearly independent in `κ ⊗[L] Ω[L⁄K]`, preserving independence and the product up to a
+unit. -/
+theorem exists_lift_linearIndependent_tmul_D (q : Ideal A) [q.IsPrime]
+    [IsLocalization.AtPrime L q] {r : ℕ} (f : Fin r → maximalIdeal L)
     (hli : LinearIndependent (ResidueField L)
-      fun i ↦ (maximalIdeal L).toCotangent ⟨algebraMap A L (f i), hf i⟩) :
-    ∃ (n : ℕ) (h : r ≤ n) (a : Fin n → A), (∀ i, a (Fin.castLE h i) = f i) ∧
+      fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (f i : L)) :
+    ∃ b : Fin r → A,
       LinearIndependent (ResidueField L)
-        (fun j ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a j))) ∧
-      span (ResidueField L)
-        (Set.range fun j ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a j))) = ⊤ :=
-  exists_castLE_eq_and_basis_tmul_D_of_linearIndependent M f
-    (linearIndependent_tmul_D_of_linearIndependent_toCotangent (k := R)
-      (t := fun i ↦ ⟨algebraMap A L (f i), hf i⟩) hli)
+        (fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D K L (algebraMap A L (b i))) ∧
+      ∃ u : L, IsUnit u ∧ algebraMap A L (∏ i, b i) = (∏ i, (f i : L)) * u := by
+  choose s b hb using fun i ↦ IsLocalization.exists_integer_multiple' q.primeCompl (f i : L)
+  have hus (i : Fin r) : IsUnit (algebraMap A L (s i)) := IsLocalization.map_units L (s i)
+  refine ⟨b, ?_, ∏ i, algebraMap A L (s i), IsUnit.prod_univ_iff.mpr hus, ?_⟩
+  · let w (i : Fin r) : (ResidueField L)ˣ := (hus i).unit.map (residue L)
+    convert hli.units_smul w using 1
+    ext i
+    have hfi : residue L (f i : L) = 0 := (residue_eq_zero_iff (f i : L)).mpr (f i).property
+    rw [hb i, Derivation.leibniz, TensorProduct.tmul_add,
+      TensorProduct.tmul_smul, TensorProduct.tmul_smul,
+      ← IsScalarTower.algebraMap_smul (ResidueField L),
+      ← IsScalarTower.algebraMap_smul (ResidueField L),
+      ResidueField.algebraMap_eq, hfi, map_zero, zero_smul, zero_add]
+    rw [← IsScalarTower.algebraMap_smul (ResidueField L) ((algebraMap A L) (s i : A))]
+    simp [w, Units.smul_def, ResidueField.algebraMap_eq]
+  · rw [map_prod, Finset.prod_congr rfl fun i _ ↦ hb i, Finset.prod_mul_distrib]
+
+end Lift
 
 end KaehlerDifferential
 
