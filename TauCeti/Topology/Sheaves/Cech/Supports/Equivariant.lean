@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Sheaves.Cech.Supports.Pullback
 public import TauCeti.Topology.Sheaves.Cech.Equivariant
-import TauCeti.CategoryTheory.Thin
+import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 /-!
 # Čech cohomology with compact supports of equivariant presheaves
@@ -80,16 +80,9 @@ def compactSupportCechCohomologyAction : SingleObj Γ ⥤ A where
     rw [E.map_id]
     intro hp
     -- transport the coefficient morphism of `𝟙 (E.obj _)` along `(𝟙 _).base = 𝟙 X`
-    have hc : PresheafedSpace.Hom.c (𝟙 (E.obj (SingleObj.star Γ))) ≫
-        (TopCat.Presheaf.pushforwardEq (PresheafedSpace.id_base _) _).hom =
-          (TopCat.Presheaf.Pushforward.id _).inv := by
-      ext U
-      rw [NatTrans.comp_app, PresheafedSpace.id_c_app, TopCat.Presheaf.pushforwardEq_hom_app,
-        TopCat.Presheaf.Pushforward.id_inv_app]
-      -- morphisms of opens are unique, so the two restrictions compose to the identity
-      exact (Functor.map_comp_map_eq _ _ _ (𝟙 U)).trans (CategoryTheory.Functor.map_id _ _)
     rw [TopCat.Hom.compactSupportCechCohomologyPullback_congr _ n _ (PresheafedSpace.id_base _),
-      hc, TopCat.Hom.compactSupportCechCohomologyPullback_id]
+      PresheafedSpace.id_c_comp_pushforwardEq_hom,
+      TopCat.Hom.compactSupportCechCohomologyPullback_id]
   map_comp {X Y Z} f g := by
     obtain rfl : X = SingleObj.star Γ := rfl
     obtain rfl : Y = SingleObj.star Γ := rfl
@@ -103,13 +96,9 @@ def compactSupportCechCohomologyAction : SingleObj Γ ⥤ A where
     refine Eq.trans ?_ (TopCat.Hom.compactSupportCechCohomologyPullback_comp
       (E.map (inv g)).base n (E.map (inv g)).c (E.map (inv f)).base (E.map (inv f)).c
       (isProperMap_map_base E (inv g)) (isProperMap_map_base E (inv f)) hp)
-    have hc : (E.map (inv g) ≫ E.map (inv f)).c = (E.map (inv f)).c ≫
-        (TopCat.Presheaf.pushforward A (E.map (inv f)).base).map (E.map (inv g)).c ≫
-          (TopCat.Presheaf.Pushforward.comp (E.map (inv g)).base (E.map (inv f)).base _).inv := by
-      ext U
-      simp
     -- the base of a composite of presheafed spaces is the composite of the bases
-    exact congrArg (fun c ↦ TopCat.Hom.compactSupportCechCohomologyPullback _ n c _) hc
+    exact congrArg (fun c ↦ TopCat.Hom.compactSupportCechCohomologyPullback _ n c _)
+      (PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv _ _)
 
 /-- **Forgetting the compact supports is equivariant.** The map `Hⁿ_c(X; Q) ⟶ Hⁿ(X; Q)` intertwines
 the actions of `Γ` by pullback. -/
