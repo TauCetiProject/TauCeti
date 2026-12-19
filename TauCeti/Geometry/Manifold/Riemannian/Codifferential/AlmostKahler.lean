@@ -165,7 +165,8 @@ theorem hodgeStar_eq_wedge_kahlerTwoForm (hJo : J.IsCompatibleOrientation o)
     rw [hv, covectorComplexStructure_apply_vec, ha, ← almostComplexStructureAt_apply]
     simpa [almostComplexStructureAt_apply] using
       (AlmostComplexStructure.inner_apply_left
-        (hJo.inner_almostComplexStructureAt_almostComplexStructureAt x) u (v 0)).symm
+        (inner_almostComplexStructureAt_almostComplexStructureAt hJo.inner_apply_apply x)
+        u (v 0)).symm
   rw [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply, SmoothForm.coe_wedge_apply, ha, hJa,
     kahlerTwoForm_apply]
   exact AlmostComplexStructure.formHodgeStar_ofSubsingleton_innerSL h₀ h₂ he _ u
@@ -282,7 +283,7 @@ theorem mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self
         ⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x (J x v)
           (Manifold.mgradient I f x), v⟫ := by
   set σ := J.covectorComplexStructure (mextDerivₗ I 0 (SmoothForm.ofFunction f)) with hσ
-  have hJ := hJo.inner_almostComplexStructureAt_almostComplexStructureAt x
+  have hJ := inner_almostComplexStructureAt_almostComplexStructureAt hJo.inner_apply_apply x
   -- The metric dual of `J₁ df` is `J grad f`: `(J₁ df)(w) = -df(J w) = ⟪J grad f, w⟫`.
   have hdual : RoughForm.metricDual σ.val =
       fun y ↦ J.toEndomorphism y (Manifold.mgradient I f y) := by
