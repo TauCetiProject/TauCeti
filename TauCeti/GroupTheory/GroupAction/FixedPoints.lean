@@ -155,11 +155,8 @@ variable {G α} {H : Subgroup G} [H.Normal] in
 normal subgroup. -/
 @[simp high]
 theorem smul_mem_fixedPoints_iff_of_normal (g : G) (x : α) :
-    g • x ∈ fixedPoints H α ↔ x ∈ fixedPoints H α := by
-  constructor
-  · intro hx
-    simpa only [inv_smul_smul] using smul_mem_fixedPoints_of_normal g⁻¹ hx
-  · exact smul_mem_fixedPoints_of_normal g
+    g • x ∈ fixedPoints H α ↔ x ∈ fixedPoints H α :=
+  (fixedPointsSubMulOfNormal (H := H) (α := α)).smul_mem_iff' g
 
 variable {G α} {K : Subgroup G} {ι : Type*} {f : ι → G} {S : Set ι} in
 /-- A point is fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
