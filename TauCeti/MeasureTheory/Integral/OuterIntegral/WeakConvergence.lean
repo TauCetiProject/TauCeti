@@ -13,7 +13,7 @@ public import TauCeti.MeasureTheory.Integral.OuterIntegral.Basic
 
 import TauCeti.Algebra.Order.BigOperators.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
-import TauCeti.MeasureTheory.Measure.Tail
+import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Weak convergence of arbitrary maps
@@ -83,7 +83,7 @@ probability does not change the weak limit.
 public section
 
 open Filter MeasureTheory Set Topology
-open scoped ENNReal BoundedContinuousFunction
+open scoped ENNReal NNReal BoundedContinuousFunction
 
 namespace TauCeti
 
@@ -422,10 +422,13 @@ theorem TendstoInOuterDistribution.isBoundedInProbabilityAlong [SeminormedAddCom
   obtain ⟨C, hC1, hC⟩ : ∃ C : ℝ, 1 ≤ C ∧
       limsup (fun i ↦ μ i (X i ⁻¹' {z | C ≤ ‖z‖})) l < ENNReal.ofReal ε := by
     by_cases hL : IsFiniteMeasure L
-    · obtain ⟨C, hC, hC1⟩ := (((tendsto_measure_norm_ge_atTop L).eventually
+    · obtain ⟨n, hn, hn1⟩ := (((Measure.tendsto_measure_nndist_ge_atTop L 0).eventually
         (gt_mem_nhds hε')).and (eventually_ge_atTop 1)).exists
-      exact ⟨C, hC1, (h.limsup_measure_preimage_le
-        (isClosed_le continuous_const continuous_norm)).trans_lt hC⟩
+      have hset : {z : E | (n : ℝ≥0) ≤ nnDist 0 z} = {z | (n : ℝ) ≤ ‖z‖} := by
+        ext z
+        simp [← NNReal.coe_le_coe]
+      exact ⟨n, Nat.one_le_cast.2 hn1, (h.limsup_measure_preimage_le
+        (isClosed_le continuous_const continuous_norm)).trans_lt (hset ▸ hn)⟩
     · exact ⟨1, le_rfl,
         (h.limsup_measure_eq_zero_of_not_isFiniteMeasure hL _).trans_lt hε'⟩
   refine ⟨C, zero_lt_one.trans_le hC1, ?_⟩
