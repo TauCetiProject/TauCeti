@@ -33,11 +33,11 @@ Lurie, *Higher Topos Theory*, Proposition 4.4.2.6, for a shape of unbounded dime
 
 The same comparison decides preservation of colimits. A map `G : X ⟶ Y` of quasicategories carries
 a telescope `T` for `p` to a telescope `T.map G` for `p ≫ G`, and the compatible cocones of `T` to
-those of `T.map G`, compatibly with both trivial fibrations. So if `G` sends the cocones of `T` to
-colimit cocones, then `G` preserves the colimits of `p` exactly when it preserves the colimits of
-the diagram of cone points (`SSet.coslice.Telescope.forall_isColimit_map_iff`). This is the
-mapping telescope step of the criterion for preservation of colimits, *Higher Topos Theory*,
-Proposition 4.4.2.7.
+those of `T.map G`, compatibly with both trivial fibrations. So if the cocones of `T` are colimit
+cocones and `G` sends them to colimit cocones, then `G` preserves the colimits of `p` exactly when
+it preserves the colimits of the diagram of cone points
+(`SSet.coslice.Telescope.forall_isColimit_map_iff`). This is the mapping telescope step of the
+criterion for preservation of colimits, *Higher Topos Theory*, Proposition 4.4.2.7.
 
 ## Main definitions
 
