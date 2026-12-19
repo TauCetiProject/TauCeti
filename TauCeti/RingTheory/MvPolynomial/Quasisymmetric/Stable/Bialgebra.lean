@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Order.Sum.Fin
 import TauCeti.RingTheory.MvPolynomial.Basic
 
@@ -346,10 +347,8 @@ theorem toConv_eval_mul_toConv_eval {d e : ℕ} (a : Fin d → A) (b : Fin e →
       Algebra.TensorProduct.lift (eval R a) (eval R b) fun _ _ => .all _ _ :=
     Algebra.TensorProduct.ext' fun x y => by
       simp [eval_apply, aeval_rename, Function.comp_def]
-  have happend : Sum.elim a b ∘ finSumFinEquiv.symm = Fin.append a b :=
-    funext fun i => Fin.addCases (fun i => by simp) (fun i => by simp) i
   rw [AlgHom.convMul_apply, ← hsplit, AlgHom.comp_apply, splitSpecialization_comul,
-    WithConv.ofConv_toConv, eval_apply, aeval_rename, happend]
+    WithConv.ofConv_toConv, eval_apply, aeval_rename, Fin.sumElim_comp_finSumFinEquiv_symm]
 
 variable (R) in
 /-- **The specializations split along the alphabet**: the specialization to `d + e` variables is the
@@ -365,8 +364,8 @@ theorem toConv_specialization_add (d e : ℕ) :
   rw [h, h, toConv_eval_mul_toConv_eval]
   congr 1
   refine AlgHom.ext fun x => ?_
-  rw [eval_apply, show Fin.append (X ∘ Fin.castAdd e) (X ∘ Fin.natAdd d) = X from
-    Fin.append_castAdd_natAdd, aeval_X_left_apply]
+  rw [eval_apply, Function.comp_def, Function.comp_def, Fin.append_castAdd_natAdd,
+    aeval_X_left_apply]
 
 end Convolution
 

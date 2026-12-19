@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -353,11 +354,9 @@ theorem toConv_eval_mul_toConv_eval {d e : ℕ} (a : Fin d → A) (b : Fin e →
       Algebra.TensorProduct.lift (eval R a) (eval R b) fun _ _ => .all _ _ :=
     Algebra.TensorProduct.ext' fun x y => by
       simp [eval_apply, aeval_rename, Function.comp_def]
-  have happend : Sum.elim a b ∘ finSumFinEquiv.symm = Fin.append a b :=
-    funext fun i => Fin.addCases (fun i => by simp) (fun i => by simp) i
   simp only [AlgHom.convMul_apply]
   rw [← hsplit, AlgHom.comp_apply, splitSpecialization_comul]
-  simp [eval_apply, aeval_rename, happend]
+  simp [eval_apply, aeval_rename, Fin.sumElim_comp_finSumFinEquiv_symm]
 
 /-- **An evaluation is the convolution product of the evaluations at the single elements**:
 `eval_(a₀, …, a_(d-1)) = eval_(a₀) ∗ ⋯ ∗ eval_(a_(d-1))`. -/
