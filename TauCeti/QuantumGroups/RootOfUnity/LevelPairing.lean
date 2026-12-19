@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Rescale
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
@@ -305,12 +306,12 @@ theorem corootSpan_levelPairing_eq_map_of_dvd (h : ∀ i, d i ∣ ℓ) {φ : N �
   simp only [comp_apply, LinearMap.coe_restrictScalars, map_smul]
   rw [← hφ i, smul_smul, div_mul_cancel₀ _ hdi]
 
-/-- The roots of the level-`ℓ` pairing vanish on a weight exactly when the coroots of `P` do.
-Not `@[simp]`: `simp` rewrites the left-hand side with `RootPairing.root'_levelPairing` first. -/
-theorem root'_levelPairing_eq_zero_iff (i : ι) (x : M) :
-    (P.levelPairing hd ℓ).root' i x = 0 ↔ P.coroot' i x = 0 := by
-  rw [root'_levelPairing, mul_eq_zero, inv_eq_zero]
-  simp [rootLevel_cast_ne_zero (K := K) (ℓ := ℓ) (d := d) i]
+/-- The roots of the level-`ℓ` pairing vanish on a weight exactly when the coroots of `P` do: the
+central kernel of the flip of `P_ℓ` is that of `P`. -/
+@[simp]
+theorem corootKer_flip_levelPairing : (P.levelPairing hd ℓ).flip.corootKer = P.corootKer := by
+  ext x
+  simp [mem_corootKer, rootLevel_cast_ne_zero (K := K) (ℓ := ℓ) (d := d)]
 
 namespace Base
 

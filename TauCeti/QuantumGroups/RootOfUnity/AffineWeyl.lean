@@ -96,20 +96,20 @@ theorem constVAdd_mem_affineWeylGroup_levelPairing_iff {v : M} :
   rw [constVAdd_mem_affineWeylGroup_iff, corootSpan_levelPairing_int]
 
 /-- **`W_ℓ` commutes with the translations by `X^W`**: `f (x + χ) = f x + χ` when
-`⟨χ, β^∨⟩ = 0` for every root `β`. -/
+`⟨χ, β^∨⟩ = 0` for every root `β`, that is `χ ∈ P.corootKer`. -/
 theorem apply_add_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
-    (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {χ : M} (hχ : ∀ i, P.coroot' i χ = 0)
+    (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {χ : M} (hχ : χ ∈ P.corootKer)
     (x : M) : f (x + χ) = f x + χ :=
   (P.levelPairing hd ℓ).apply_add_of_mem_affineWeylGroup hf
-    (fun i ↦ (P.root'_levelPairing_eq_zero_iff hd ℓ i χ).mpr (hχ i)) x
+    (by rw [corootKer_flip_levelPairing]; exact hχ) x
 
 /-- **The dot action of `W_ℓ` commutes with the translations by `X^W`**:
-`f ⬝ (x + χ) = f ⬝ x + χ` when `⟨χ, β^∨⟩ = 0` for every root `β`. -/
+`f ⬝ (x + χ) = f ⬝ x + χ` when `⟨χ, β^∨⟩ = 0` for every root `β`, that is `χ ∈ P.corootKer`. -/
 theorem dotAction_apply_add_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
     (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) (ρ : M) {χ : M}
-    (hχ : ∀ i, P.coroot' i χ = 0) (x : M) :
+    (hχ : χ ∈ P.corootKer) (x : M) :
     AffineEquiv.dotAction ρ f (x + χ) = AffineEquiv.dotAction ρ f x + χ :=
   (P.levelPairing hd ℓ).dotAction_apply_add_of_mem_affineWeylGroup hf ρ
-    (fun i ↦ (P.root'_levelPairing_eq_zero_iff hd ℓ i χ).mpr (hχ i)) x
+    (by rw [corootKer_flip_levelPairing]; exact hχ) x
 
 end RootPairing

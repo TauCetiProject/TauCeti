@@ -65,7 +65,7 @@ theorem map_dotAction_affineWeylGroup (ρ : N) :
 /-- The dot action of the affine Weyl group commutes with the translations by the vectors on which
 every root vanishes: `f ⬝ (x + χ) = f ⬝ x + χ`. -/
 theorem dotAction_apply_add_of_mem_affineWeylGroup {f : N ≃ᵃ[R] N}
-    (hf : f ∈ P.affineWeylGroup) (ρ : N) {χ : N} (hχ : ∀ i, P.root' i χ = 0) (x : N) :
+    (hf : f ∈ P.affineWeylGroup) (ρ : N) {χ : N} (hχ : χ ∈ P.flip.corootKer) (x : N) :
     AffineEquiv.dotAction ρ f (x + χ) = AffineEquiv.dotAction ρ f x + χ := by
   rw [AffineEquiv.dotAction_apply, AffineEquiv.dotAction_apply, add_right_comm,
     P.apply_add_of_mem_affineWeylGroup hf hχ]
