@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.WithLp
 public import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 public import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.Rademacher
@@ -306,6 +307,13 @@ theorem euclideanHausdorffMeasure_normalGraphEmbedding_id_image_Ioo :
   norm_num at h
   exact h
 
+/-- The normal-graph surface factor of a real-valued map is measurable. -/
+theorem measurable_sqrt_one_add_norm_fderiv_sq
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (u : E → ℝ) :
+    Measurable fun x ↦ √(1 + ‖fderiv ℝ u x‖ ^ 2) :=
+  (measurable_const.add ((measurable_fderiv ℝ u).norm.pow_const 2)).sqrt
+
 end TauCeti
 
 /-! ### Lipschitz graphs -/
@@ -313,6 +321,25 @@ end TauCeti
 namespace LipschitzWith
 
 open TauCeti
+
+/-- On a finite measure space, the normal-graph surface factor times a measurable,
+almost everywhere bounded real weight is integrable. -/
+theorem integrable_sqrt_one_add_norm_fderiv_sq_mul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {u : E → ℝ} {K : ℝ≥0} (hu : LipschitzWith K u)
+    {μ : Measure E} [IsFiniteMeasure μ] {w : E → ℝ} (hw : Measurable w)
+    {B : ℝ} (hB : ∀ᵐ x ∂μ, ‖w x‖ ≤ B) :
+    Integrable (fun x ↦ √(1 + ‖fderiv ℝ u x‖ ^ 2) * w x) μ := by
+  refine Integrable.of_bound
+    ((measurable_sqrt_one_add_norm_fderiv_sq u).mul hw).aestronglyMeasurable
+    ((1 + (K : ℝ) ^ 2 / 2) * B) ?_
+  filter_upwards [hB] with x hx
+  have hd : ‖fderiv ℝ u x‖ ^ 2 ≤ (K : ℝ) ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitz ℝ hu) 2
+  have hj : √(1 + ‖fderiv ℝ u x‖ ^ 2) ≤ 1 + (K : ℝ) ^ 2 / 2 := by
+    linarith [Real.sqrt_one_add_sq_sub_one_le_sq_div_two (‖fderiv ℝ u x‖)]
+  rw [norm_mul, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+  exact mul_le_mul hj hx (norm_nonneg _) (by positivity)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {K : ℝ≥0} {φ : E → ℝ} {s : Set E}
