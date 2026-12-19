@@ -17,10 +17,10 @@ by automorphisms `φ_X : Γ →* MulAut (P X)`, compatibly with the maps of `P`:
 `P(f) (φ_X γ n) = φ_Y γ (P(f) n)` for `f : X ⟶ Y`. Then `X ↦ CrossedCocycle (φ_X)` is a functor
 from `C` to types, acting on a morphism `f` by change of coefficients along `P(f)`. For `C` a
 category of algebras and `P` the points of an affine group, this is the functor of points of the
-scheme of crossed cocycles, and the gauge action of `P(X)` is natural in `X`.
+scheme of crossed cocycles.
 
 Restriction along a monoid homomorphism `η : Δ →* Γ` is a natural transformation to the functor of
-crossed cocycles for the pulled-back actions `φ_X ∘ η`, with identity and composition laws.
+crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a cocycle as a simp lemma.
 
 ## Main definitions
 
@@ -30,12 +30,11 @@ crossed cocycles for the pulled-back actions `φ_X ∘ η`, with identity and co
 
 ## Main results
 
+* `TauCeti.crossedCocycleFunctor_obj`: the value of the functor at `X` is the type of crossed
+  cocycles for `φ X`.
 * `TauCeti.crossedCocycleFunctor_map_eq_map`: a morphism `f` acts by the change of coefficients
   along `P f`.
-* `TauCeti.crossedCocycleFunctor_map_smul`: gauge commutes with change of coefficients along a
-  morphism of `C`.
-* `TauCeti.crossedCocycleFunctorComap_id` and `TauCeti.crossedCocycleFunctorComap_comp`:
-  restriction is functorial in the group.
+* `TauCeti.crossedCocycleFunctorComap_app_apply`: the restriction at `X` sends `c` to `c.comap η`.
 
 ## References
 
@@ -68,6 +67,9 @@ variable {C : Type u} [Category.{v} C] {Γ : Type w} [Monoid Γ] (P : C ⥤ _roo
       (CrossedCocycle.map_apply _ _ c γ).trans (ConcreteCategory.congr_hom (P.map_id X) (c γ))
   map_comp {X Y Z} f g := ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle (φ X)) ↦
     CrossedCocycle.ext fun γ ↦ by
+      -- The goal is about `(crossedCocycleFunctor ..).map` applied through the `↾` wrapper. The
+      -- `have` states it with `CrossedCocycle.map`, to which `exact` is defeq, so that `simp`
+      -- can use `map_map` and `P.map_comp`.
       have h : (c.map (P.map (f ≫ g)).hom (hφ (f ≫ g))) γ =
           ((c.map (P.map f).hom (hφ f)).map (P.map g).hom (hφ g)) γ := by
         simp [P.map_comp]
@@ -80,17 +82,10 @@ lemma crossedCocycleFunctor_obj (X : C) :
   (rfl)
 
 /-- A morphism `f` acts on crossed cocycles by change of coefficients along `P f`. -/
+@[simp]
 lemma crossedCocycleFunctor_map_eq_map {X Y : C} (f : X ⟶ Y) (c : CrossedCocycle (φ X)) :
     (crossedCocycleFunctor P φ hφ).map f c = c.map (P.map f).hom (hφ f) :=
   (rfl)
-
-/-- Gauge commutes with the action of a morphism `f` on crossed cocycles: gauge by `h` followed by
-`f` is `f` followed by gauge by `P f h`. -/
-lemma crossedCocycleFunctor_map_smul {X Y : C} (f : X ⟶ Y) (h : P.obj X)
-    (c : CrossedCocycle (φ X)) :
-    (crossedCocycleFunctor P φ hφ).map f (h • c) =
-      (P.map f).hom h • c.map (P.map f).hom (hφ f) :=
-  CrossedCocycle.map_smul (P.map f).hom (hφ f) h c
 
 section Comap
 
@@ -101,36 +96,16 @@ functor for `φ` to the functor for the pulled-back actions `φ X ∘ η`. -/
 def crossedCocycleFunctorComap :
     crossedCocycleFunctor P φ hφ ⟶
       crossedCocycleFunctor P (fun X ↦ (φ X).comp η) (fun ⦃_ _⦄ f δ n ↦ hφ f (η δ) n) where
-  app X := ↾fun c ↦ c.comap η
-  naturality X Y f := ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle (φ X)) ↦ by
-    have h : (c.map (P.map f).hom (hφ f)).comap η =
-        (c.comap η).map (P.map f).hom fun δ n ↦ hφ f (η δ) n :=
-      CrossedCocycle.ext fun δ ↦ by simp
-    exact h
+  app _ := ↾fun c ↦ c.comap η
+  -- The goal is defeq to `CrossedCocycle.comap_map`, through the `↾` wrapper of the hom.
+  naturality X _ f := ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle (φ X)) ↦
+    CrossedCocycle.comap_map c η (P.map f).hom (hφ f)
 
 /-- Restriction along `η` sends `c` to `c.comap η`. -/
+@[simp]
 lemma crossedCocycleFunctorComap_app_apply (X : C) (c : CrossedCocycle (φ X)) :
     (crossedCocycleFunctorComap P φ hφ η).app X c = c.comap η :=
   (rfl)
-
-/-- Restriction along the identity does nothing. -/
-lemma crossedCocycleFunctorComap_id (X : C) (c : CrossedCocycle (φ X)) :
-    (crossedCocycleFunctorComap P φ hφ (MonoidHom.id Γ)).app X c = c :=
-  (crossedCocycleFunctorComap_app_apply P φ hφ _ X c).trans (CrossedCocycle.comap_id c)
-
-/-- Restriction along `η.comp ζ` is restriction along `η` followed by restriction along `ζ`. -/
-lemma crossedCocycleFunctorComap_comp {Θ : Type w} [Monoid Θ] (ζ : Θ →* Δ) (X : C)
-    (c : CrossedCocycle (φ X)) :
-    (crossedCocycleFunctorComap P φ hφ (η.comp ζ)).app X c =
-      (crossedCocycleFunctorComap P (fun X ↦ (φ X).comp η)
-        (fun ⦃_ _⦄ f δ n ↦ hφ f (η δ) n) ζ).app X
-          ((crossedCocycleFunctorComap P φ hφ η).app X c) :=
-  ((crossedCocycleFunctorComap_app_apply P φ hφ _ X c).trans
-    (CrossedCocycle.comap_comap c η ζ).symm).trans
-      ((crossedCocycleFunctorComap_app_apply P (fun X ↦ (φ X).comp η)
-          (fun ⦃_ _⦄ f δ n ↦ hφ f (η δ) n) ζ X _).trans
-        (congrArg (fun d : CrossedCocycle ((φ X).comp η) ↦ d.comap ζ)
-          (crossedCocycleFunctorComap_app_apply P φ hφ η X c))).symm
 
 end Comap
 
