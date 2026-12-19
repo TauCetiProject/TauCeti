@@ -20,12 +20,12 @@ F-symbols and R-symbols can be transported in two independent directions.
   F-symbols for `N` along `σ` gives F-symbols for `N'` whose entries at `σa, σb, σc, σd` are those
   of the original ones at `a, b, c, d`; likewise for R-symbols. Relabelings of `N` by itself are
   the symmetries of the fusion rules, such as inversion of an abelian group.
-* **Base change.** A ring homomorphism `f : R →+* S` applied entrywise sends F-symbols over `R` to
-  F-symbols over `S`, and R-symbols to R-symbols. The inverse laws, the pentagon, the triangle and
-  the hexagons are polynomial identities in the entries, so they are preserved. Base change to a
-  quotient ring is how one reduces a presentation modulo a prime, and base change to an extension
-  can create R-symbols: the F-symbols of `ℤ/2` with `F^{111}_1 = -1` carry no R-symbols over `ℤ`,
-  but carry `R^{11}_0 = ±i` over `ℤ[i]`.
+* **Base change.** A ring homomorphism `f : R →+* S` applied entrywise sends pre-F-symbols over
+  `R` to pre-F-symbols over `S`, preserving the inverse laws and the triangle. Base change of
+  F-symbols extends this by preserving the pentagon, and base change of R-symbols also preserves
+  the hexagons. Base change to a quotient ring is how one reduces a presentation modulo a prime,
+  and base change to an extension can create R-symbols: the F-symbols of `ℤ/2` with
+  `F^{111}_1 = -1` carry no R-symbols over `ℤ`, but carry `R^{11}_0 = ±i` over `ℤ[i]`.
 
 ## Main definitions
 
@@ -35,7 +35,9 @@ F-symbols and R-symbols can be transported in two independent directions.
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
 * `TauCeti.FSymbols.reindex σ P` and `TauCeti.RSymbols.reindex σ Q`: relabeling.
-* `TauCeti.FSymbols.map f P` and `TauCeti.RSymbols.map f Q`: base change.
+* `TauCeti.PreFSymbols.map f P`: base change of pre-F-symbols, preserving the inverse laws and the
+  triangle; `TauCeti.FSymbols.map f P` extends it by preserving the pentagon, and
+  `TauCeti.RSymbols.map f Q` base-changes R-symbols.
 
 ## Main results
 
@@ -44,7 +46,8 @@ F-symbols and R-symbols can be transported in two independent directions.
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
   for inverse F-matrices, R-matrices and inverse R-matrices.
 * Functoriality: `TauCeti.FSymbols.reindex_refl`, `TauCeti.FSymbols.reindex_reindex`,
-  `TauCeti.FSymbols.map_id` and `TauCeti.FSymbols.map_map`. The corresponding laws
+  `TauCeti.PreFSymbols.map_id`, `TauCeti.PreFSymbols.map_map`, `TauCeti.FSymbols.map_id` and
+  `TauCeti.FSymbols.map_map`. The corresponding laws
   `TauCeti.RSymbols.reindex_refl`, `TauCeti.RSymbols.reindex_reindex`, `TauCeti.RSymbols.map_id`
   and `TauCeti.RSymbols.map_map` are equalities of R-symbols after transport along these
   F-symbol equalities.
@@ -239,6 +242,43 @@ end Equiv
 
 end FusionRules
 
+namespace PreFSymbols
+
+variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} {S : Type v'} {T : Type v''}
+  [CommSemiring R] [CommSemiring S] [CommSemiring T] {N : FusionRules ι}
+
+/-- **Base change** of pre-F-symbols along a ring homomorphism, applied entrywise. -/
+def map (f : R →+* S) (P : PreFSymbols R N) : PreFSymbols S N where
+  F a b c d := (P.F a b c d).map f
+  Finv a b c d := (P.Finv a b c d).map f
+  F_mul_Finv a b c d := by
+    rw [← Matrix.map_mul, P.F_mul_Finv, Matrix.map_one _ (map_zero f) (map_one f)]
+  Finv_mul_F a b c d := by
+    rw [← Matrix.map_mul, P.Finv_mul_F, Matrix.map_one _ (map_zero f) (map_one f)]
+  triangle a c d j l := by
+    simp [P.triangle, apply_ite f]
+
+@[simp]
+theorem map_F (f : R →+* S) (P : PreFSymbols R N) (a b c d : ι) :
+    (P.map f).F a b c d = (P.F a b c d).map f := (rfl)
+
+@[simp]
+theorem map_Finv (f : R →+* S) (P : PreFSymbols R N) (a b c d : ι) :
+    (P.map f).Finv a b c d = (P.Finv a b c d).map f := (rfl)
+
+@[simp]
+theorem map_id (P : PreFSymbols R N) : P.map (RingHom.id R) = P := by
+  ext
+  simp
+
+@[simp]
+theorem map_map (f : R →+* S) (g : S →+* T) (P : PreFSymbols R N) :
+    (P.map f).map g = P.map (g.comp f) := by
+  ext
+  simp
+
+end PreFSymbols
+
 namespace FSymbols
 
 variable {ι : Type u} {ι' : Type u'} {ι'' : Type u''} [Fintype ι] [DecidableEq ι] [Fintype ι']
@@ -367,39 +407,36 @@ theorem reindex_reindex_symm (σ : N.Equiv N') (P : FSymbols R N') :
 
 /-- **Base change** of F-symbols along a ring homomorphism, applied entrywise. -/
 def map (f : R →+* S) (P : FSymbols R N) : FSymbols S N where
-  F a b c d := (P.F a b c d).map f
-  Finv a b c d := (P.Finv a b c d).map f
-  F_mul_Finv a b c d := by
-    rw [← Matrix.map_mul, P.F_mul_Finv, Matrix.map_one _ (map_zero f) (map_one f)]
-  Finv_mul_F a b c d := by
-    rw [← Matrix.map_mul, P.Finv_mul_F, Matrix.map_one _ (map_zero f) (map_one f)]
+  toPreFSymbols := P.toPreFSymbols.map f
   pentagon A B C D E := by
     rw [PreFSymbols.pentagonAt_iff]
     intro p q r s i₁ i₂ i₃ k m n
     have h := P.pentagon A B C D E
     rw [PreFSymbols.pentagonAt_iff] at h
     simpa [map_sum, map_mul] using congrArg f (h p q r s i₁ i₂ i₃ k m n)
-  triangle a c d j l := by
-    simp [P.triangle, apply_ite f]
 
 @[simp]
+theorem toPreFSymbols_map (f : R →+* S) (P : FSymbols R N) :
+    (P.map f).toPreFSymbols = P.toPreFSymbols.map f := (rfl)
+
 theorem map_F (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
-    (P.map f).F a b c d = (P.F a b c d).map f := (rfl)
+    (P.map f).F a b c d = (P.F a b c d).map f := by
+  rw [toPreFSymbols_map, PreFSymbols.map_F]
 
-@[simp]
 theorem map_Finv (f : R →+* S) (P : FSymbols R N) (a b c d : ι) :
-    (P.map f).Finv a b c d = (P.Finv a b c d).map f := (rfl)
+    (P.map f).Finv a b c d = (P.Finv a b c d).map f := by
+  rw [toPreFSymbols_map, PreFSymbols.map_Finv]
 
 @[simp]
 theorem map_id (P : FSymbols R N) : P.map (RingHom.id R) = P := by
-  ext
-  simp
+  apply toPreFSymbols_injective
+  simpa only [toPreFSymbols_map] using PreFSymbols.map_id P.toPreFSymbols
 
 @[simp]
 theorem map_map (f : R →+* S) (g : S →+* T) (P : FSymbols R N) :
     (P.map f).map g = P.map (g.comp f) := by
-  ext
-  simp
+  apply toPreFSymbols_injective
+  simpa only [toPreFSymbols_map] using PreFSymbols.map_map f g P.toPreFSymbols
 
 /-- Relabeling commutes with base change. -/
 theorem map_reindex (f : R →+* S) (σ : N.Equiv N') (P : FSymbols R N) :
