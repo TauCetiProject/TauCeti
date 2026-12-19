@@ -180,10 +180,10 @@ theorem iterate_apply_ne' (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i :
     hH.apply_right i
 
 /-- The orbits of `q` and `q'` are disjoint. -/
-theorem iterate_apply_ne_iterate_apply (hH : H.IsResonantBifurcation U n p₀ p₁ q q') {i j : ℕ}
-    (hj : j ≤ n) : φ₁^[i] q ≠ φ₁^[j] q' :=
-  iterate_apply_ne_iterate_apply_of_isPeriodicPt
-    (hH.minimalPeriod_eq' ▸ isPeriodicPt_minimalPeriod φ₁ q') hH.iterate_ne hj
+theorem iterate_apply_ne_iterate_apply (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i j : ℕ) :
+    φ₁^[i] q ≠ φ₁^[j] q' :=
+  iterate_apply_ne_iterate_apply_of_mem_periodicPts (minimalPeriod_pos_iff_mem_periodicPts.1
+    (by rw [hH.minimalPeriod_eq']; exact Nat.zero_lt_of_lt hH.two_le)) hH.iterate_ne i j
 
 /-- The only point of `U` fixed by `φ₀` is `p₀`. -/
 theorem setOf_apply_left (hH : H.IsResonantBifurcation U n p₀ p₁ q q') :

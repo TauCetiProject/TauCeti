@@ -20,7 +20,7 @@ meets another orbit only if that orbit passes through `y`.
 
 * `Function.iterate_apply_ne_of_isFixedPt`: no point of the orbit of a point of least period
   `> 1` is fixed.
-* `Function.iterate_apply_ne_iterate_apply_of_isPeriodicPt`: the orbit of a periodic point `y`
+* `Function.iterate_apply_ne_iterate_apply_of_mem_periodicPts`: the orbit of a periodic point `y`
   is disjoint from every orbit that does not pass through `y`.
 -/
 
@@ -40,11 +40,15 @@ theorem iterate_apply_ne_of_isFixedPt (hx : 1 < minimalPeriod f x) (hp : IsFixed
   omega
 
 /-- **The orbit of a periodic point meets only the orbits passing through it.** If `y` is
-periodic with period `n` and no iterate `f^[i] x` is `y`, then no iterate `f^[i] x` is one of the
-points `f^[j] y`, `j ≤ n`, of the orbit of `y`: otherwise `f^[n - j + i] x = f^[n] y = y`. -/
-theorem iterate_apply_ne_iterate_apply_of_isPeriodicPt {y : α} {n : ℕ} (hy : IsPeriodicPt f n y)
-    (hxy : ∀ i, f^[i] x ≠ y) {i j : ℕ} (hj : j ≤ n) : f^[i] x ≠ f^[j] y := fun h ↦ by
-  refine hxy (n - j + i) ?_
-  rw [iterate_add_apply, h, ← iterate_add_apply, Nat.sub_add_cancel hj, hy.eq]
+periodic and no iterate `f^[i] x` is `y`, then no iterate `f^[i] x` is a point `f^[j] y` of the
+orbit of `y`: otherwise, with `n` the least period of `y` and `j` reduced modulo `n`,
+`f^[n - j + i] x = f^[n] y = y`. -/
+theorem iterate_apply_ne_iterate_apply_of_mem_periodicPts {y : α} (hy : y ∈ periodicPts f)
+    (hxy : ∀ i, f^[i] x ≠ y) (i j : ℕ) : f^[i] x ≠ f^[j] y := fun h ↦ by
+  set n := minimalPeriod f y
+  have hj : j % n ≤ n := (Nat.mod_lt j (minimalPeriod_pos_of_mem_periodicPts hy)).le
+  rw [← iterate_mod_minimalPeriod_eq (x := y)] at h
+  refine hxy (n - j % n + i) ?_
+  rw [iterate_add_apply, h, ← iterate_add_apply, Nat.sub_add_cancel hj, iterate_minimalPeriod]
 
 end Function
