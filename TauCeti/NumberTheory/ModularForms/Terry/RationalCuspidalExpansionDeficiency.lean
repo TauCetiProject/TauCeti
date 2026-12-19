@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.NumberTheory.ModularForms.Discriminant
@@ -514,16 +515,7 @@ theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field 
   apply not_exists_hasCuspidalExpansionOver_of_not_bounded iota _ h 0
   rw [vectorComponent_fin_one_const (fun tau ↦ (ModularForm.discriminant tau)⁻¹) 0,
     ← Pi.inv_def]
-  -- `TauCeti.not_isBoundedAtImInfty_inv_discriminant` states exactly this, but it lives in
-  -- `ModularForms.WeakForm`, which is outside this branch's base; see the reuse thread.
-  intro hbdd
-  have hzero : Tendsto (ModularForm.discriminant * ModularForm.discriminant⁻¹)
-      atImInfty (𝓝 0) := ModularForm.discriminant_isZeroAtImInfty.mul_boundedAtFilter hbdd
-  have hone : ModularForm.discriminant * ModularForm.discriminant⁻¹ = 1 := by
-    funext tau
-    exact mul_inv_cancel₀ (ModularForm.discriminant_ne_zero tau)
-  rw [hone] at hzero
-  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hzero)
+  exact not_isBoundedAtImInfty_inv_discriminant
 
 /-- The coefficient of `q` in `√2 · Δ` is `√2`, so this native expansion is not defined over
 `ℚ`, even though it is defined over a field containing `√2`. -/
