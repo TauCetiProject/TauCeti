@@ -98,11 +98,9 @@ variable {R : Type*} [Zero R] {n : ℕ}
 subdiagonal (and superdiagonal) entries `b`. -/
 def symmJacobi (a : Fin (n + 1) → R) (b : Fin n → R) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
-  Matrix.of fun i j =>
-    if i = j then a i
-    else if h : j.val = i.val + 1 then b ⟨i.val, by omega⟩
-    else if h' : i.val = j.val + 1 then b ⟨j.val, by omega⟩
-    else 0
+  let a' : ℕ → R := fun k => if h : k < n + 1 then a ⟨k, h⟩ else 0
+  let b' : ℕ → R := fun k => if h : k < n then b ⟨k, h⟩ else 0
+  jacobiMatrix b' a' (fun k => b' (k - 1)) (n + 1)
 
 /-- The entries of the symmetric Jacobi matrix. -/
 theorem symmJacobi_apply (a : Fin (n + 1) → R) (b : Fin n → R)
@@ -112,7 +110,21 @@ theorem symmJacobi_apply (a : Fin (n + 1) → R) (b : Fin n → R)
       else if h : i.val + 1 = j.val then b ⟨i.val, by omega⟩
       else if h : j.val + 1 = i.val then b ⟨j.val, by omega⟩
       else 0 := by
-  simp only [symmJacobi, Matrix.of_apply, eq_comm]
+  by_cases hij : i = j
+  · subst j
+    simp only [symmJacobi, jacobiMatrix_apply, dite_eq_left i.isLt, ↓reduceIte]
+  · have hji : (j : ℕ) ≠ i := fun h => hij (Fin.ext h.symm)
+    simp only [symmJacobi, jacobiMatrix_apply, ite_eq_right hji, ite_eq_right hij]
+    by_cases h₁ : i.val + 1 = j.val
+    · have hi : i.val < n := by omega
+      simp only [ite_eq_left h₁.symm, dite_eq_left hi, dite_eq_left h₁]
+    · by_cases h₂ : j.val + 1 = i.val
+      · have hj : j.val < n := by omega
+        have hk : i.val - 1 = j.val := by omega
+        simp only [ite_eq_right (Ne.symm h₁), ite_eq_left h₂.symm, dite_eq_right h₁,
+          dite_eq_left h₂, hk, dite_eq_left hj]
+      · simp only [ite_eq_right (Ne.symm h₁), ite_eq_right (Ne.symm h₂), dite_eq_right h₁,
+          dite_eq_right h₂]
 
 /-- The finite symmetric construction is a specialization of the sequence-indexed Jacobi matrix. -/
 theorem symmJacobi_eq_jacobiMatrix {S : Type*} [Zero S] (a b : ℕ → S) :
@@ -121,73 +133,58 @@ theorem symmJacobi_eq_jacobiMatrix {S : Type*} [Zero S] (a b : ℕ → S) :
   ext i j
   by_cases hij : i = j
   · subst j
-    simp [symmJacobi, jacobiMatrix_apply]
+    simp [symmJacobi_apply]
   · have hji : (j : ℕ) ≠ i := fun h => hij (Fin.ext h.symm)
-    simp only [symmJacobi, jacobiMatrix_apply, Matrix.of_apply,
-      ite_eq_right hij, ite_eq_right hji]
-    split_ifs <;> try rfl
-    congr 1
-    omega
+    simp only [symmJacobi_apply, jacobiMatrix_apply, ite_eq_right hij, ite_eq_right hji]
+    by_cases h₁ : i.val + 1 = j.val
+    · simp only [dite_eq_left h₁, ite_eq_left h₁.symm]
+    · by_cases h₂ : j.val + 1 = i.val
+      · have hk : i.val - 1 = j.val := by omega
+        simp only [dite_eq_right h₁, dite_eq_left h₂, ite_eq_right (Ne.symm h₁),
+          ite_eq_left h₂.symm, hk]
+      · simp only [dite_eq_right h₁, dite_eq_right h₂, ite_eq_right (Ne.symm h₁),
+          ite_eq_right (Ne.symm h₂)]
 
 /-- The `(i, i)` diagonal entry of `symmJacobi a b` is `a i`. -/
 @[simp]
 theorem symmJacobi_apply_self (a : Fin (n + 1) → R) (b : Fin n → R) (i : Fin (n + 1)) :
     symmJacobi a b i i = a i := by
-  simp [symmJacobi]
+  simp only [symmJacobi, jacobiMatrix_apply_self, dite_eq_left i.isLt]
 
 /-- The `(k, k + 1)` superdiagonal entry of `symmJacobi a b` is `b k`. -/
 @[simp]
 theorem symmJacobi_apply_castSucc_succ (a : Fin (n + 1) → R) (b : Fin n → R) (k : Fin n) :
     symmJacobi a b k.castSucc k.succ = b k := by
-  have hne : k.castSucc ≠ k.succ := Fin.ne_of_lt (Fin.castSucc_lt_succ (i := k))
-  simp [symmJacobi, hne]
+  rw [symmJacobi, jacobiMatrix_apply_superdiag _ _ _ (by simp)]
+  simp only [Fin.val_castSucc, dite_eq_left k.isLt]
 
 /-- The `(k + 1, k)` subdiagonal entry of `symmJacobi a b` is `b k`. -/
 @[simp]
 theorem symmJacobi_apply_succ_castSucc (a : Fin (n + 1) → R) (b : Fin n → R) (k : Fin n) :
     symmJacobi a b k.succ k.castSucc = b k := by
-  have hne : k.succ ≠ k.castSucc := (Fin.ne_of_lt (Fin.castSucc_lt_succ (i := k))).symm
-  have h1 : ¬(k.succ.val + 1 = k.castSucc.val) := by
-    simp only [Fin.val_castSucc, Fin.val_succ]
-    omega
-  have h2 : k.castSucc.val + 1 = k.succ.val := by simp
-  simp only [symmJacobi_apply, ite_eq_right hne, dite_eq_right h1, dite_eq_left h2]
-  congr 1
+  rw [symmJacobi, jacobiMatrix_apply_subdiag _ _ _ (by simp)]
+  simp only [Fin.val_succ, Nat.add_sub_cancel, dite_eq_left k.isLt]
 
 /-- Entries strictly below the subdiagonal vanish. -/
 @[simp]
 theorem symmJacobi_apply_of_add_one_lt_left (a : Fin (n + 1) → R) (b : Fin n → R)
     {i j : Fin (n + 1)} (h : j.val + 1 < i.val) : symmJacobi a b i j = 0 := by
-  have h1 : i ≠ j := fun hij => by subst hij; omega
-  have h2 : ¬(i.val + 1 = j.val) := by omega
-  have h3 : ¬(j.val + 1 = i.val) := by omega
-  simp [symmJacobi_apply, h1, h2, h3]
+  exact jacobiMatrix_apply_eq_zero _ _ _ (Or.inr h)
 
 /-- Entries strictly above the superdiagonal vanish. -/
 @[simp]
 theorem symmJacobi_apply_of_add_one_lt_right (a : Fin (n + 1) → R) (b : Fin n → R)
     {i j : Fin (n + 1)} (h : i.val + 1 < j.val) : symmJacobi a b i j = 0 := by
-  have h1 : i ≠ j := fun hij => by subst hij; omega
-  have h2 : ¬(i.val + 1 = j.val) := by omega
-  have h3 : ¬(j.val + 1 = i.val) := by omega
-  simp [symmJacobi_apply, h1, h2, h3]
+  exact jacobiMatrix_apply_eq_zero _ _ _ (Or.inl h)
 
 /-- A Jacobi matrix is symmetric. -/
 @[simp]
 theorem symmJacobi_transpose (a : Fin (n + 1) → R) (b : Fin n → R) :
     (symmJacobi a b)ᵀ = symmJacobi a b := by
-  ext i j
-  simp only [transpose_apply, symmJacobi_apply]
-  by_cases hij : i = j
-  · subst j
-    simp
-  · have hji : j ≠ i := Ne.symm hij
-    by_cases h1 : i.val + 1 = j.val
-    · have h2 : ¬(j.val + 1 = i.val) := by omega
-      simp [hij, hji, h1, h2]
-    · by_cases h2 : j.val + 1 = i.val
-      · simp [hij, hji, h1, h2]
-      · simp [hij, hji, h1, h2]
+  apply Matrix.IsSymm.eq
+  apply (isSymm_jacobiMatrix_iff _ _ _).mpr
+  intro k _ _
+  rfl
 
 /-- Over a ring with trivial star (such as `ℝ`), every Jacobi matrix is Hermitian. -/
 theorem isHermitian_symmJacobi [Star R] [TrivialStar R] (a : Fin (n + 1) → R) (b : Fin n → R) :
@@ -206,7 +203,7 @@ theorem symmJacobi_smul {M : Type*} [SMulZeroClass M R] (c : M) (a : Fin (n + 1)
 theorem continuous_symmJacobi [TopologicalSpace R] :
     Continuous fun p : (Fin (n + 1) → R) × (Fin n → R) => symmJacobi p.1 p.2 := by
   refine continuous_matrix fun i j => ?_
-  simp only [symmJacobi, of_apply]
+  simp only [symmJacobi_apply]
   split_ifs
   · exact (continuous_apply i).comp continuous_fst
   · exact (continuous_apply _).comp continuous_snd
@@ -218,7 +215,7 @@ theorem continuous_symmJacobi [TopologicalSpace R] :
 theorem measurable_symmJacobi [MeasurableSpace R] :
     Measurable fun p : (Fin (n + 1) → R) × (Fin n → R) => symmJacobi p.1 p.2 := by
   refine measurable_pi_iff.mpr fun i => measurable_pi_iff.mpr fun j => ?_
-  simp only [symmJacobi, of_apply]
+  simp only [symmJacobi_apply]
   split_ifs
   · exact (measurable_pi_apply i).comp measurable_fst
   · exact (measurable_pi_apply _).comp measurable_snd
@@ -247,7 +244,7 @@ private theorem symmJacobi_col_sq_eq [CommSemiring R] (a : Fin (n + 1) → R) (b
       (if h : i.val < n then if j = ⟨i.val + 1, by omega⟩ then b ⟨i.val, h⟩ ^ 2 else 0 else 0) +
       (if h : 0 < i.val then
         if j = ⟨i.val - 1, by omega⟩ then b ⟨i.val - 1, by omega⟩ ^ 2 else 0 else 0) := by
-  simp only [symmJacobi, of_apply]
+  simp only [symmJacobi_apply]
   split_ifs <;>
     simp only [Fin.ext_iff] at * <;>
     first
@@ -414,14 +411,7 @@ private theorem exists_symmJacobi_eq_jacobiMatrix {K : Type*} [CommRing K]
       symmJacobi a b = jacobiMatrix b' a' (fun k ↦ b' (k - 1)) (n + 1) := by
   let a' : ℕ → K := fun k ↦ if h : k < n + 1 then a ⟨k, h⟩ else 0
   let b' : ℕ → K := fun k ↦ if h : k < n then b ⟨k, h⟩ else 0
-  have ha' : (fun i : Fin (n + 1) ↦ a' i) = a := by
-    funext i
-    simp only [a', dite_eq_left i.isLt]
-  have hb' : (fun i : Fin n ↦ b' i) = b := by
-    funext i
-    simp only [b', dite_eq_left i.isLt]
-  refine ⟨a', b', (fun k hk ↦ by simpa [b', hk] using hb ⟨k, hk⟩), ?_⟩
-  simpa only [ha', hb'] using symmJacobi_eq_jacobiMatrix (n := n) a' b'
+  exact ⟨a', b', (fun k hk ↦ by simpa [b', hk] using hb ⟨k, hk⟩), rfl⟩
 
 /-- Any eigenvector of a Jacobi matrix with nonzero subdiagonal entries whose first coordinate
 vanishes is the zero vector. -/

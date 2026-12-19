@@ -342,7 +342,7 @@ theorem jacobiMatrix_apply {T : Type*} [Zero T] {n : ℕ} (a b c : ℕ → T) (i
       else 0 :=
   (rfl)
 
-variable (a b c : ℕ → R)
+variable {T : Type*} [Zero T] (a b c : ℕ → T)
 
 @[simp]
 theorem jacobiMatrix_apply_self {n : ℕ} (i : Fin n) : jacobiMatrix a b c n i i = b i := by
@@ -366,7 +366,7 @@ theorem jacobiMatrix_apply_eq_zero {n : ℕ} {i j : Fin n} (h : (i : ℕ) + 1 < 
 variable {a b c} in
 /-- The Jacobi matrix `J_n` depends only on `a_k` for `k + 1 < n`, on `b_k` for `k < n` and on
 `c_k` for `1 ≤ k < n`. -/
-theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 < n → a k = a' k)
+theorem jacobiMatrix_congr {a' b' c' : ℕ → T} {n : ℕ} (ha : ∀ k, k + 1 < n → a k = a' k)
     (hb : ∀ k < n, b k = b' k) (hc : ∀ k, 1 ≤ k → k < n → c k = c' k) :
     jacobiMatrix a b c n = jacobiMatrix a' b' c' n := by
   ext i j
@@ -378,14 +378,6 @@ theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 <
   · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
       hc i (by omega) i.isLt]
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
-
-/-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
-@[simp]
-theorem jacobiMatrix_map (f : R →+* S) (n : ℕ) :
-    (jacobiMatrix a b c n).map f = jacobiMatrix (f ∘ a) (f ∘ b) (f ∘ c) n := by
-  ext i j
-  simp only [Matrix.map_apply, jacobiMatrix_apply]
-  split_ifs <;> simp
 
 /-- A Jacobi matrix `J_n` is symmetric exactly when `c_k = a_{k-1}` for `1 ≤ k < n`. -/
 theorem isSymm_jacobiMatrix_iff {n : ℕ} :
@@ -402,6 +394,16 @@ theorem isSymm_jacobiMatrix_iff {n : ℕ} :
     · rw [jacobiMatrix_apply_superdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
         h _ (by omega) i.isLt, h₁, Nat.add_sub_cancel]
     · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁.symm, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+
+/-- Jacobi matrices commute with ring homomorphisms applied to their entries. -/
+@[simp]
+theorem jacobiMatrix_map (a b c : ℕ → R) (f : R →+* S) (n : ℕ) :
+    (jacobiMatrix a b c n).map f = jacobiMatrix (f ∘ a) (f ∘ b) (f ∘ c) n := by
+  ext i j
+  simp only [Matrix.map_apply, jacobiMatrix_apply]
+  split_ifs <;> simp
+
+variable (a b c : ℕ → R)
 
 /-- Over a field, the conjugate `D⁻¹ J_n D` of the Jacobi matrix `J_n = jacobiMatrix a b c n` by
 `D = diag(d_0, ..., d_{n-1})` with `d_i ≠ 0` is the Jacobi matrix with the diagonal `b`, the
