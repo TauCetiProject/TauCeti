@@ -44,14 +44,4 @@ theorem IsFiniteLinear.isLeftAdjoint_of_preservesFiniteColimits : F.IsLeftAdjoin
   let _ : ∀ Y : D, FiniteDimensional k (F.obj G ⟶ Y) := hD.finite_hom (F.obj G)
   exact F.isLeftAdjoint_of_finite_generator (k := k) G hgen
 
-/-- The actual right adjoint supplied by finiteness and right exactness. -/
-noncomputable def finiteLinearRightAdjoint : D ⥤ C := by
-  let _ := hC.isLeftAdjoint_of_preservesFiniteColimits hD F
-  exact F.rightAdjoint
-
-/-- The finite linear right adjoint is right adjoint to the given right exact functor. -/
-noncomputable def finiteLinearAdjunction : F ⊣ finiteLinearRightAdjoint hC hD F := by
-  let _ := hC.isLeftAdjoint_of_preservesFiniteColimits hD F
-  exact Adjunction.ofIsLeftAdjoint F
-
 end TauCeti

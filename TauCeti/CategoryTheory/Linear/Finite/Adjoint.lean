@@ -107,6 +107,13 @@ lemma le_killedSubobject (e : F.obj A ⟶ Y) (T : Subobject A)
     (hT : F.map T.arrow ≫ e = 0) : T ≤ F.killedSubobject e :=
   (F.exists_isGreatest_killedSubobject e).choose_spec.2 hT
 
+/-- A subobject lies in the greatest killed subobject exactly when evaluation kills it. -/
+lemma le_killedSubobject_iff (e : F.obj A ⟶ Y) (T : Subobject A) :
+    T ≤ F.killedSubobject e ↔ F.map T.arrow ≫ e = 0 := by
+  refine ⟨fun h ↦ ?_, F.le_killedSubobject e T⟩
+  rw [← Subobject.ofLE_arrow h, F.map_comp, Category.assoc,
+    F.map_killedSubobject_arrow_comp, comp_zero]
+
 /-- The quotient by the greatest killed subobject. -/
 noncomputable abbrev evaluationQuotient (e : F.obj A ⟶ Y) : C :=
   cokernel (F.killedSubobject e).arrow
