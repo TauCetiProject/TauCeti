@@ -1,0 +1,755 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Universal
+-- Proof-only: `Affine.sub_negY_injective`, which recovers `smulY` from its vertical gap in the
+-- induction step of `zsmul_point_eq_smulX_smulY`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.TwoTorsion
+
+/-!
+# Scalar multiplication on the universal curve through the division polynomials
+
+The Nagell–Lutz route expresses `n • (X, Y)` on the universal curve through the division
+polynomials: the affine `X`-coordinate is `φₙ/ψₙ²` and the `Y`-coordinate is `ωₙ/ψₙ³`, as
+elements of `Universal.Field`. This file defines those two rational functions, `smulX` and
+`smulY`, develops the `smulX` calculus — values at `0`, `1` and `2`, the offset `ψₙ₊₁ψₙ₋₁/ψₙ²`
+from the `X`-coordinate, evenness in `n`, nonvanishing, the difference `smulX m - smulX n` as a
+single quotient, and the separation statement `smulX m = smulX n ↔ m = n ∨ m = -n` — and then
+**proves the identification itself**: `zsmul_point_eq_smulX_smulY` says that
+`(smulX n, smulY n)`
+really are the affine coordinates of `n • (X, Y)`, for every `n ≠ 0`. `smulY`'s own sign rule is
+here too: negating a nonzero index negates the point, so `smulY (-n)` is the `negY` of
+`(smulX n, smulY n)`.
+
+The middle of the file turns that calculus on the pair `(smulX 1, smulY 1)`, which is the
+distinguished point `(X, Y)` itself. For `n ≠ 0` the vertical gap
+`smulY n - negY (smulX n) (smulY n)` is `ψ₂ₙ/ψₙ⁴`, hence nonzero, so `smulY n` never equals the
+`negY` of its own pair. The quotient formula genuinely needs `n ≠ 0`, since `ψ₀ = 0` leaves it
+meaningless; `smulY_ne_negY` carries no such hypothesis, since at `n = 0` it reads `0 ≠ -a₃`,
+which holds. At `n = 1` the gap
+is `ψ₂`, which selects the tangent branch of Mathlib's `Affine.slope` and gives the tangent slope
+`slopeOne` the closed form `-Wₓ/ψ₂`. Feeding that slope to Mathlib's affine addition formula sends
+`(smulX 1, smulY 1)` to `(smulX 2, smulY 2)`: `addX … = smulX 2` and `addY … = smulY 2`. Those two
+are the `n = 2` base case of the induction; `smulX_add` and `smulY_add_sub_negY`, the chord
+formulas relating the values at `n + m`, `n - m`, `n` and `m`, are its step.
+
+With the identification in hand the geometric consequences are immediate: the distinguished point
+is not torsion (`zsmul_point_ne_zero`), and `n ↦ n • point` is injective
+(`Jacobian.zsmul_point_injective`). Next comes the Jacobian form of the identification, where
+the three division polynomials appear as honest homogeneous coordinates `(φₙ : ωₙ : ψₙ)` and the
+statement needs no hypothesis on `n` at all: at `n = 0` the triple is the point at infinity.
+
+That Jacobian form is what lets Mathlib's doubling and addition formulas be run on the triple
+directly. `dblXYZ_smulField` and `addXYZ_smulField` say that `dblXYZ` and `addXYZ` carry
+`(φₙ : ωₙ : ψₙ)` to `(φ₂ₙ : ω₂ₙ : ψ₂ₙ)` and `(φₘ : ωₘ : ψₘ)`, `(φₙ : ωₙ : ψₙ)` to
+`(φₙ₊ₘ : ωₙ₊ₘ : ψₙ₊ₘ)` scaled by `ψₙ₋ₘ` — as equalities of triples, not merely of the points they
+represent, which is what makes them usable as rewrite rules. Both descend to `Universal.Ring`,
+where they are identities between polynomials modulo the Weierstrass polynomial.
+`DivisionPolynomial/ZSMul.lean` specializes them to a point of a concrete curve.
+
+## Main definitions
+
+* `WeierstrassCurve.Universal.Affine.smulX`: the rational function `φₙ/ψₙ²`.
+* `WeierstrassCurve.Universal.Affine.smulY`: the rational function `ωₙ/ψₙ³`.
+* `WeierstrassCurve.Universal.Affine.slopeOne`: the slope of the tangent at `(X, Y)`.
+* `WeierstrassCurve.Universal.Jacobian.smulPoly`, `.smulRing`, `.smulField`: the triple
+  `(φₙ, ωₙ, ψₙ)` as a `Fin 3 → _`, over the polynomial ring, the universal ring and the
+  universal field respectively.
+
+## Main results
+
+* `WeierstrassCurve.Universal.Affine.smulX_eq`: `smulX n = smulX 1 - ψₙ₊₁ψₙ₋₁/ψₙ²` for `n ≠ 0`,
+  the offset from the `X`-coordinate that `smulX_two` and `smulX_sub_smulX` both run through.
+* `WeierstrassCurve.Universal.Affine.smulX_sub_smulX`: for `m ≠ 0` and `n ≠ 0`,
+  `smulX m - smulX n` as a single quotient, by the elliptic-sequence relation of the universal
+  `ψ` family.
+* `WeierstrassCurve.Universal.Affine.smulX_ne_zero`: `smulX n ≠ 0` for `n ≠ 0`.
+* `WeierstrassCurve.Universal.Affine.smulX_eq_smulX_iff`: `smulX m = smulX n ↔ m = n ∨ m = -n`,
+  the field-level form of the fact that `x`-coordinates separate multiples up to sign.
+* `WeierstrassCurve.Universal.Affine.smulY_neg`: for `n ≠ 0`, `smulY (-n)` is the `negY` of the
+  coordinates at `n` — the long-Weierstrass correction that `ω_neg` carries, in the universal
+  field.
+* `WeierstrassCurve.Universal.Affine.smulY_sub_negY`: for `n ≠ 0`, the gap
+  `smulY n - negY (smulX n) (smulY n)` is `ψ₂ₙ/ψₙ⁴`.
+* `WeierstrassCurve.Universal.Affine.smulY_ne_negY`: for every `n`, the gap is nonzero; for
+  `n ≠ 0` by the quotient above, and at `n = 0` because it reads `0 ≠ -a₃`.
+* `WeierstrassCurve.Universal.Affine.slopeOne_eq_neg_div`: the tangent slope at `(X, Y)` is
+  `-Wₓ/ψ₂`, the ratio of the two partial derivatives of the Weierstrass polynomial.
+* `WeierstrassCurve.Universal.Affine.addX_smul_one_smul_one`,
+  `.addY_smul_one_smul_one`: doubling `(X, Y)` along that tangent with Mathlib's affine addition
+  formula returns `(smulX 2, smulY 2)` — the base case of the scalar-multiplication induction.
+* `WeierstrassCurve.Universal.Affine.smulX_add`, `.smulY_add_sub_negY`: the chord formulas, giving
+  `smulX (n + m)` and the vertical gap at `n + m` in terms of the values at `n`, `m` and `n - m`,
+  whenever `m`, `n`, `n + m` and `n - m` are all nonzero — the induction step.
+* `WeierstrassCurve.Universal.Affine.zsmul_point_eq_smulX_smulY`: **the identification**. For
+  `n ≠ 0` the pair `(smulX n, smulY n)` is nonsingular and `n • (X, Y)` is the affine point it
+  names.
+* `WeierstrassCurve.Universal.Affine.zsmul_point_ne_zero` and
+  `WeierstrassCurve.Universal.Jacobian.zsmul_point_ne_zero`:
+  the distinguished point is not torsion, in affine and in Jacobian coordinates; whence
+  `Jacobian.zsmul_point_injective`, that `n ↦ n • point` is injective.
+* `WeierstrassCurve.Universal.Jacobian.zsmul_point_eq_smulField`: the Jacobian identification,
+  `(n • point).point = ⟦(φₙ : ωₙ : ψₙ)⟧`, with no hypothesis on `n`.
+* `WeierstrassCurve.Universal.Jacobian.dblXYZ_smulField`, `.addXYZ_smulField`: Mathlib's Jacobian
+  doubling and addition formulas evaluated on the universal triples, as equalities of triples.
+  `.dblXYZ_smulRing` and `.addXYZ_smulRing` are the same over `Universal.Ring`.
+* `WeierstrassCurve.Universal.Jacobian.dblZ_smulPoly`, `.addZ_smulPoly`: the `Z`-coordinates of
+  those two formulas, `ψ₂ₙ` and `ψₙ₊ₘψₙ₋ₘ`, already in the polynomial ring — no reduction modulo
+  the Weierstrass polynomial is needed for the third coordinate.
+* `WeierstrassCurve.Universal.Jacobian.smulPoly_neg`, `.smulRing_neg`, `.smulField_neg`: negating
+  the index is Mathlib's Jacobian negation rescaled by `-1`.
+
+## Provenance
+
+Ported from J. Xu and D. K. Angdinata's `projects/NagellLutz/LutzNagell/ZSMul.lean` in AINTLIB
+(`github.com/CBirkbeck/AINTLIB`, Apache-2.0, `main @
+1c1c74664e40071c2c2165bc55ca2616a67ccd6b`). This file ports the source up to `:533`; the rest,
+from `smulEval` (`:560`) on, is ported in `DivisionPolynomial/ZSMul.lean`. The declarations
+ported here, with their source lines:
+
+* `smulX` (`:164`), `smulY` (`:168`), the value lemmas (`:171`–`:174`), `smulX_eq` (`:176`),
+  `smulX_two` (`:183`), `smulX_sub_smulX` (`:186`), `smulX_neg` (`:201`), `smulX_ne_zero`
+  (`:203`), `smulX_ne_smulX` (`:206`), `smulX_eq_smulX_iff` (`:217`) and `smulY_neg` (`:290`);
+* `smulY_sub_negY` (`:227`), `slopeOne` (`:241`), `slopeOne_eq_neg_div` (`:244`),
+  `addX_smul_one_smul_one` (`:261`) and `addY_smul_one_smul_one` (`:277`);
+* `smulX_add` (`:300`), `smulY_add_sub_negY` (`:324`), `zsmul_point_eq_smulX_smulY` (`:353`),
+  `Affine.zsmul_point_ne_zero` (`:398`), `Jacobian.zsmul_point_ne_zero` (`:411`),
+  `Jacobian.zsmul_point_injective` (`:416`), `smulPoly`, `smulRing` and `smulField`
+  (`:423`–`:427`), `algebraMap_comp_smulRing` (`:429`) and `Jacobian.zsmul_point_eq_smulField`
+  (`:433`);
+* `dblZ_smulPoly` (`:446`), `nonsingular_smulField` (`:454`), `dblXYZ_smulField` (`:469`),
+  `dblXYZ_smulRing` (`:480`), `addZ_smulPoly` (`:484`), `smulPoly_neg` (`:496`), `smulRing_neg`
+  (`:499`), `smulField_neg` (`:502`), `smulPoly_zero` and `smulField_zero` (`:505`–`:506`),
+  `addXYZ_smulField` (`:508`) and `addXYZ_smulRing` (`:533`).
+
+The source's `eq_of_sub_negY_eq` (`:345`) is `WeierstrassCurve.Affine.sub_negY_injective` in
+`Affine/Formula/TwoTorsion.lean`, stated over any commutative ring in which `2` is left-regular.
+The source's `ψᵤ` abbreviation is spelt `polyToField (curve.ψ n)`, the
+`DivisionPolynomial/Universal.lean` convention, and its `curveField` is `pointedCurve.toAffine`.
+The equation lemmas `smulX_def`, `smulY_def` and `slopeOne_def` are added, since the definition
+bodies are not exposed to other modules. `@[simp]` is added to `smulX_neg`, `smulY_neg`,
+`smulX_ne_zero` and `smulX_eq_smulX_iff`; the source tags only the four value lemmas.
+
+Statements that differ from the source:
+
+* `smulY_ne_negY` holds for every `n`, where the source proves only `smulY_one_ne_negY`
+  (`:237`). The source's `smulY_one_ne_negY` and `smulY_one_sub_negY` (`:233`) are therefore not
+  ported: they are `smulY_ne_negY` and `smulY_sub_negY one_ne_zero` at `n = 1`.
+* `Jacobian.zsmul_point_injective` is the source's pairwise `zsmul_point_ne`
+  (`m ≠ n → m • point ≠ n • point`) in the form `Function.Injective fun n : ℤ ↦ n • point`.
+* `smulY_add_sub_negY` needs the elliptic-net relation at a nonzero shift, so it uses
+  `isEllipticNet_polyToField_ψ`, the source's `net_ψᵤ` (`:140`), rather than the
+  elliptic-sequence form `isEllSequence_ψᵤ` (`:139`).
+
+Not ported:
+
+* the private field-level auxiliaries `smulY_sub_negY_aux` (`:222`),
+  `addX_smul_one_smul_one_aux` (`:252`), `addX_smul_ring_identity` (`:257`),
+  `addY_smul_one_smul_one_aux` (`:271`), `smulX_add_aux` (`:295`) and
+  `smulY_add_sub_negY_aux` (`:317`), whose content is closed in place;
+* `some_eq_some_iff`, which is Mathlib's `Affine.Point.some.injEq`;
+* `point_point` (`:420`), which restates `Jacobian.point_def`, `Affine.point_def` and
+  `Point.fromAffine_some`;
+* `ω_neg_eq_neg_negY` (`:489`), which is `ω_neg` followed by `negY_eq`;
+* the private helpers `two_zsmul_point_eq_dblXYZ` (`:458`) and `add_point_of_ne_eq_addXYZ`
+  (`:463`), and `net_add_sub_iff` from `LutzNagell/EllipticDivisibilitySequence.lean`, each used
+  once and inlined as a local `have` at its call site;
+* the `AddGroup` instance cache (`:341`) and the local `Classical.propDecidable` instances
+  (`:159`, `:406`): `DecidableEq Universal.Field` is Mathlib's `FractionRing.instDecidableEq`.
+-/
+
+public section
+
+noncomputable section
+
+open Polynomial
+open scoped Polynomial.Bivariate
+
+namespace WeierstrassCurve.Universal.Affine
+
+variable {m n : ℤ}
+
+/-- The rational function `φₙ/ψₙ²` in the universal field. For `n ≠ 0` it is the affine
+`X`-coordinate of `n • (X, Y)` on the universal curve, by `zsmul_point_eq_smulX_smulY` below. -/
+def smulX (n : ℤ) : Universal.Field :=
+  polyToField (curve.φ n) / polyToField (curve.ψ n) ^ 2
+
+/-- The rational function `ωₙ/ψₙ³` in the universal field. For `n ≠ 0` it is the affine
+`Y`-coordinate of `n • (X, Y)` on the universal curve, by `zsmul_point_eq_smulX_smulY` below. -/
+def smulY (n : ℤ) : Universal.Field :=
+  polyToField (curve.ω n) / polyToField (curve.ψ n) ^ 3
+
+/-- The defining formula for `smulX`. The definition body is not exposed, so this equation
+lemma is how a consumer in another module computes with it. -/
+theorem smulX_def (n : ℤ) : smulX n = polyToField (curve.φ n) / polyToField (curve.ψ n) ^ 2 := (rfl)
+
+/-- The defining formula for `smulY`. The definition body is not exposed, so this equation
+lemma is how a consumer in another module computes with it. -/
+theorem smulY_def (n : ℤ) : smulY n = polyToField (curve.ω n) / polyToField (curve.ψ n) ^ 3 := (rfl)
+
+/-- `smulX` at `0` is `0`. -/
+@[simp] lemma smulX_zero : smulX 0 = 0 := by simp [smulX_def]
+
+/-- `smulY` at `0` is `0`. -/
+@[simp] lemma smulY_zero : smulY 0 = 0 := by simp [smulY_def]
+
+/-- `smulX` at `1` is the `X`-coordinate itself. -/
+@[simp] lemma smulX_one : smulX 1 = polyToField (C X) := by simp [smulX_def]
+
+/-- `smulY` at `1` is the `Y`-coordinate itself. -/
+@[simp] lemma smulY_one : smulY 1 = polyToField Y := by simp [smulY_def]
+
+/-- For `n ≠ 0`, `smulX n` differs from the `X`-coordinate by `ψₙ₊₁ψₙ₋₁/ψₙ²`. -/
+lemma smulX_eq (hn : n ≠ 0) :
+    smulX n = smulX 1 - polyToField (curve.ψ (n + 1)) * polyToField (curve.ψ (n - 1)) /
+      polyToField (curve.ψ n) ^ 2 := by
+  have hψ : polyToField (curve.ψ n) ≠ 0 := polyToField_ψ_ne_zero hn
+  have h : curve.φ n + curve.ψ (n + 1) * curve.ψ (n - 1) = C X * curve.ψ n ^ 2 := by
+    rw [WeierstrassCurve.φ]
+    ring
+  -- The identity is proved in `Poly` and mapped with `congrArg polyToField`, because rewriting
+  -- forward with `map_sub`, `map_mul` and `map_pow` through `polyToField` does not fire here.
+  have hF := congrArg polyToField h
+  simp only [map_add polyToField, map_mul polyToField, map_pow polyToField] at hF
+  rw [smulX_def, smulX_one]
+  field_simp
+  linear_combination hF
+
+/-- `smulX` at `2`, in terms of the `X`-coordinate and `ψ₃/ψ₂²`. -/
+lemma smulX_two : smulX 2 = smulX 1 - polyToField (curve.ψ 3) / polyToField (curve.ψ 2) ^ 2 := by
+  simp [smulX_eq two_ne_zero]
+
+/-- For `m ≠ 0` and `n ≠ 0`, the difference of two values of `smulX` as a single quotient: the
+numerator is `ψₙ₊ₘψₙ₋ₘ`, by the elliptic-sequence relation of the universal `ψ` family. -/
+lemma smulX_sub_smulX (hm : m ≠ 0) (hn : n ≠ 0) :
+    smulX m - smulX n = polyToField (curve.ψ (n + m)) * polyToField (curve.ψ (n - m)) /
+      (polyToField (curve.ψ n) * polyToField (curve.ψ m)) ^ 2 := by
+  have key := isEllipticNet_polyToField_ψ n m 1 0
+  simp only [IsEllipticNet.rel, add_zero, ψ_one, map_one] at key
+  rw [smulX_eq hm, smulX_eq hn, sub_sub_sub_cancel_left,
+    div_sub_div _ _ (pow_ne_zero 2 (polyToField_ψ_ne_zero hn))
+      (pow_ne_zero 2 (polyToField_ψ_ne_zero hm)), mul_pow]
+  congr 1
+  linear_combination -key
+
+/-- `smulX` is even in `n`. -/
+@[simp] lemma smulX_neg : smulX (-n) = smulX n := by simp [smulX_def]
+
+/-- Negating a nonzero index negates the point: `smulY (-n)` is the long-Weierstrass `negY`
+of the coordinates `(smulX n, smulY n)`. -/
+@[simp] lemma smulY_neg (h0 : n ≠ 0) :
+    smulY (-n) = pointedCurve.toAffine.negY (smulX n) (smulY n) := by
+  -- The identity is Mathlib's Jacobian-to-affine `negY` formula at `(φₙ : ωₙ : ψₙ)`.
+  have key := WeierstrassCurve.Jacobian.negY_of_Z_ne_zero (W := pointedCurve)
+    (P := ![polyToField (curve.φ n), polyToField (curve.ω n), polyToField (curve.ψ n)])
+    (by simpa using polyToField_ψ_ne_zero h0)
+  simp only [WeierstrassCurve.Jacobian.negY_eq, pointedCurve_a₁, pointedCurve_a₃, Matrix.head_cons,
+    Matrix.cons_val_two, Matrix.tail_cons] at key
+  refine .trans ?_ key
+  -- `ω_neg` gives `ω₋ₙ = ωₙ + a₁φₙψₙ + a₃ψₙ³` and `ψ_neg` gives `ψ₋ₙ³ = -ψₙ³`, so
+  -- `ω₋ₙ/ψ₋ₙ³ = -ωₙ/ψₙ³ - a₁φₙ/ψₙ² - a₃`, the long-Weierstrass `negY`.
+  rw [smulY_def, ψ_neg, ω_neg]
+  simp only [map_add polyToField, map_mul polyToField, map_pow polyToField, map_neg polyToField]
+  ring
+
+/-- `smulX n` is nonzero for `n ≠ 0`. -/
+@[simp] lemma smulX_ne_zero (h0 : n ≠ 0) : smulX n ≠ 0 :=
+  div_ne_zero polyToField_φ_ne_zero (pow_ne_zero _ <| polyToField_ψ_ne_zero h0)
+
+/-- `smulX` separates indices that agree in neither order nor sign. -/
+lemma smulX_ne_smulX (ne : m ≠ n) (ne_neg : m ≠ -n) : smulX m ≠ smulX n := by
+  obtain rfl | hm := eq_or_ne m 0
+  · simpa using (smulX_ne_zero ne.symm).symm
+  obtain rfl | hn := eq_or_ne n 0
+  · simpa using smulX_ne_zero ne
+  rw [← sub_ne_zero, smulX_sub_smulX hm hn]
+  refine div_ne_zero (mul_ne_zero ?_ ?_) (pow_ne_zero _ <| mul_ne_zero ?_ ?_) <;>
+    apply polyToField_ψ_ne_zero <;> omega
+
+/-- Two values of `smulX` agree exactly when the indices agree up to sign. -/
+@[simp] lemma smulX_eq_smulX_iff : smulX m = smulX n ↔ m = n ∨ m = -n := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · contrapose! h
+    exact smulX_ne_smulX h.1 h.2
+  · rintro (rfl | rfl)
+    exacts [rfl, smulX_neg]
+
+/-- **For `n ≠ 0`, the gap between `smulY n` and the `negY` of its own pair is `ψ₂ₙ/ψₙ⁴`.** Being a
+quotient of nonzero `ψ`'s it does not vanish (`smulY_ne_negY`), which is what puts the pair
+`(smulX n, smulY n)` in the tangent branch of `Affine.slope`. -/
+-- The proof reads the negated coordinate off `smulY_neg`, so the gap becomes
+-- `smulY n - smulY (-n)`; `ω_neg` turns the numerator into `2ωₙ + a₁φₙψₙ + a₃ψₙ³`, which
+-- `ω_spec` names `ψc n` and `ψ_mul_ψc` divides into `ψ₂ₙ/ψₙ`.
+lemma smulY_sub_negY (h0 : n ≠ 0) :
+    smulY n - pointedCurve.toAffine.negY (smulX n) (smulY n) =
+      polyToField (curve.ψ (2 * n)) / polyToField (curve.ψ n) ^ 4 := by
+  have hψ : polyToField (curve.ψ n) ≠ 0 := polyToField_ψ_ne_zero h0
+  have h : curve.ψ n * (2 * curve.ω n + CC curve.a₁ * curve.φ n * curve.ψ n
+      + CC curve.a₃ * curve.ψ n ^ 3) = curve.ψ (2 * n) := by rw [ω_spec, ψ_mul_ψc]
+  have hF := congrArg polyToField h
+  simp only [map_mul polyToField, map_add polyToField, map_pow polyToField, map_ofNat] at hF
+  rw [← smulY_neg h0, smulY_def, smulY_def, ψ_neg, ω_neg]
+  simp only [map_add polyToField, map_mul polyToField, map_pow polyToField, map_neg polyToField]
+  field_simp
+  linear_combination hF
+
+/-- **`smulY n` never equals the `negY` of its own pair.** For `n ≠ 0` the gap computed above is
+`ψ₂ₙ/ψₙ⁴`, a quotient of nonzero elements; for `n = 0` the statement reads `0 ≠ -a₃`. -/
+lemma smulY_ne_negY :
+    smulY n ≠ pointedCurve.toAffine.negY (smulX n) (smulY n) := by
+  rcases eq_or_ne n 0 with rfl | h0
+  · simp [Affine.negY]
+  rw [← sub_ne_zero, smulY_sub_negY h0]
+  exact div_ne_zero (polyToField_ψ_ne_zero (by omega))
+    (pow_ne_zero _ (polyToField_ψ_ne_zero h0))
+
+/-- The slope of the tangent line to `pointedCurve` at its distinguished point `(X, Y)`: Mathlib's
+`Affine.slope` at the coincident pair `(X, Y), (X, Y)`. -/
+def slopeOne : Universal.Field :=
+  pointedCurve.toAffine.slope (smulX 1) (smulX 1) (smulY 1) (smulY 1)
+
+/-- The defining formula for `slopeOne`. The definition body is not exposed, so this equation
+lemma is how a consumer in another module computes with it. -/
+theorem slopeOne_def :
+    slopeOne = pointedCurve.toAffine.slope (smulX 1) (smulX 1) (smulY 1) (smulY 1) := (rfl)
+
+/-- **The tangent slope in closed form**: `-Wₓ/ψ₂`, the ratio of the two partial derivatives of
+the Weierstrass polynomial at `(X, Y)`. -/
+lemma slopeOne_eq_neg_div :
+    slopeOne = -polyToField curve.polynomialX / polyToField (curve.ψ 2) := by
+  have h : curve.polynomialX
+      = CC curve.a₁ * Y - (3 * C X ^ 2 + 2 * CC curve.a₂ * C X + CC curve.a₄) := by
+    simp_rw [Affine.polynomialX, CC]
+    simp only [map_ofNat, C_add, C_mul, C_pow]
+  -- The gap at `n = 1`: `smulY_sub_negY`'s numerator `ψ₂ₙ` is `ψ₂` and its denominator `ψₙ⁴`
+  -- is `1`, so the tangent branch's denominator is `ψ₂`.
+  have hgap : smulY 1 - pointedCurve.toAffine.negY (smulX 1) (smulY 1) =
+      polyToField (curve.ψ 2) := by
+    rw [smulY_sub_negY one_ne_zero, mul_one, ψ_one, map_one, one_pow, div_one]
+  rw [slopeOne_def, Affine.slope_of_Y_ne rfl smulY_ne_negY, hgap, h,
+    smulX_one, smulY_one, pointedCurve_a₁, pointedCurve_a₂, pointedCurve_a₄]
+  simp only [map_add polyToField, map_sub polyToField, map_mul polyToField,
+    map_pow polyToField, map_ofNat]
+  ring
+
+/-- **Mathlib's `addX` at `(smulX 1, smulX 1)` along the tangent slope is `smulX 2`.** The affine
+addition formula run on the distinguished point against itself lands on the value at `2`. -/
+-- The certificate is `C_Ψ₃`, expressing `Ψ₃` through the partial derivatives: in the universal
+-- field `Ψ₂Sq` becomes `ψ₂²` and the Weierstrass polynomial vanishes, leaving the numerator
+-- identity that clearing `ψ₂²` out of `addX` demands.
+lemma addX_smul_one_smul_one :
+    pointedCurve.toAffine.addX (smulX 1) (smulX 1) slopeOne = smulX 2 := by
+  have hψ₂ : polyToField (curve.ψ 2) ≠ 0 := polyToField_ψ_ne_zero two_ne_zero
+  have hF := congrArg polyToField (C_Ψ₃ curve)
+  simp only [map_sub polyToField, map_add polyToField, map_mul polyToField, map_pow polyToField,
+    map_ofNat, polyToField_Ψ₂Sq, polyToField_polynomial, ← ψ_three, ← ψ_two] at hF
+  rw [Affine.addX, slopeOne_eq_neg_div, smulX_two, smulX_one, pointedCurve_a₁, pointedCurve_a₂]
+  field_simp
+  linear_combination hF
+
+/-- **The same for `addY`: it returns `smulY 2`.** Together with the previous lemma this is the
+`n = 2` base case of `zsmul_point_eq_smulX_smulY` below, which is what makes `(smulX 2, smulY 2)`
+the coordinates of `2 • (X, Y)`. -/
+-- The certificate is `ω_def` at `2`: the reduced-invariant denominator is `1` and the
+-- complement's auxiliary term `0`, the multiples of the Weierstrass polynomial vanish,
+-- `polynomialY` is `ψ₂` and `C Ψ₃` is `ψ₃`, giving the numerator `addY` produces over `ψ₂³`.
+lemma addY_smul_one_smul_one :
+    pointedCurve.toAffine.addY (smulX 1) (smulX 1) (smulY 1) slopeOne = smulY 2 := by
+  have hψ₂ : polyToField (curve.ψ 2) ≠ 0 := polyToField_ψ_ne_zero two_ne_zero
+  have hY : Affine.polynomialY curve = curve.ψ 2 := by rw [ψ_two, ψ₂]
+  have hneg : Affine.negPolynomial curve
+      = -(Y : Poly) - (CC curve.a₁ * C X + CC curve.a₃) := by
+    rw [Affine.negPolynomial]
+    simp only [C_add, C_mul]
+  have hF := congrArg polyToField (ω_def curve 2)
+  simp only [reducedInvarDenom_two, complEDS₂Aux_two, one_mul, sub_zero, hY, hneg, ← ψ_three,
+    map_add polyToField, map_sub polyToField, map_mul polyToField, map_pow polyToField,
+    map_neg polyToField, polyToField_polynomial, mul_zero] at hF
+  rw [Affine.addY, Affine.negAddY, addX_smul_one_smul_one, smulY_one, smulX_two, smulX_one,
+    slopeOne_eq_neg_div, Affine.negY, pointedCurve_a₁, pointedCurve_a₃, smulY_def 2, hF]
+  field_simp
+  ring
+
+/-- For `n + m ≠ 0` and `n - m ≠ 0`, the difference `smulX (n - m) - smulX (n + m)` as a single
+quotient, with numerator `ψ₂ₙψ₂ₘ`: this is `smulX_sub_smulX` at the pair `(n - m, n + m)`, whose
+index sum and difference collapse to `2n` and `2m`. -/
+lemma smulX_sub_sub_smulX_add (add_ne : n + m ≠ 0) (sub_ne : n - m ≠ 0) :
+    smulX (n - m) - smulX (n + m) =
+      polyToField (curve.ψ (2 * n)) * polyToField (curve.ψ (2 * m)) /
+        (polyToField (curve.ψ (n + m)) * polyToField (curve.ψ (n - m))) ^ 2 := by
+  rw [smulX_sub_smulX sub_ne add_ne]
+  simp only [show n + m + (n - m) = 2 * n by ring, show n + m - (n - m) = 2 * m by ring]
+
+/-- **The addition formula for the `X`-coordinate.** `smulX (n + m)` is `smulX (n - m)` less the
+product of the two vertical gaps, divided by the square of the horizontal one — the classical
+chord construction, written in the `smulX`/`smulY` calculus. It holds whenever `m`, `n`, `n + m`
+and `n - m` are all nonzero. -/
+-- Both sides become quotients of `ψ`'s once `smulY_sub_negY`, `smulX_sub_smulX` and
+-- `smulX_sub_sub_smulX_add` are applied; the identity is then pure field algebra.
+lemma smulX_add (hm : m ≠ 0) (hn : n ≠ 0) (add_ne : n + m ≠ 0) (sub_ne : n - m ≠ 0) :
+    smulX (n + m) = smulX (n - m) -
+      (smulY n - pointedCurve.toAffine.negY (smulX n) (smulY n)) *
+        (smulY m - pointedCurve.toAffine.negY (smulX m) (smulY m)) / (smulX m - smulX n) ^ 2 := by
+  have hψm : polyToField (curve.ψ m) ≠ 0 := polyToField_ψ_ne_zero hm
+  have hψn : polyToField (curve.ψ n) ≠ 0 := polyToField_ψ_ne_zero hn
+  have hψa : polyToField (curve.ψ (n + m)) ≠ 0 := polyToField_ψ_ne_zero add_ne
+  have hψs : polyToField (curve.ψ (n - m)) ≠ 0 := polyToField_ψ_ne_zero sub_ne
+  rw [eq_sub_iff_add_eq, ← eq_sub_iff_add_eq', smulY_sub_negY hm, smulY_sub_negY hn,
+    smulX_sub_smulX hm hn, smulX_sub_sub_smulX_add add_ne sub_ne]
+  field_simp
+
+/-- **The addition formula for the vertical gap.** The gap at `n + m` is a difference of the gaps
+at `m` and at `n`, each weighted by a horizontal distance, over the horizontal distance between
+`n` and `m`. It holds whenever `m`, `n`, `n + m` and `n - m` are all nonzero. -/
+-- The certificate is the elliptic-net relation `ER(n + m, n, n - m, m)` of the universal `ψ`
+-- family. The shift `s = m` is nonzero, which is why `isEllipticNet_polyToField_ψ` is needed and
+-- the elliptic-*sequence* consequence used by `smulX_sub_smulX` is not enough.
+lemma smulY_add_sub_negY (hm : m ≠ 0) (hn : n ≠ 0) (add_ne : n + m ≠ 0) (sub_ne : n - m ≠ 0) :
+    smulY (n + m) - pointedCurve.toAffine.negY (smulX (n + m)) (smulY (n + m)) =
+      ((smulY m - pointedCurve.toAffine.negY (smulX m) (smulY m)) * (smulX n - smulX (n + m)) -
+        (smulY n - pointedCurve.toAffine.negY (smulX n) (smulY n)) * (smulX m - smulX (n + m))) /
+          (smulX m - smulX n) := by
+  have hψm : polyToField (curve.ψ m) ≠ 0 := polyToField_ψ_ne_zero hm
+  have hψn : polyToField (curve.ψ n) ≠ 0 := polyToField_ψ_ne_zero hn
+  have hψa : polyToField (curve.ψ (n + m)) ≠ 0 := polyToField_ψ_ne_zero add_ne
+  have hψs : polyToField (curve.ψ (n - m)) ≠ 0 := polyToField_ψ_ne_zero sub_ne
+  have hnet := isEllipticNet_polyToField_ψ (n + m) n (n - m) m
+  simp only [IsEllipticNet.rel] at hnet
+  -- The net relation with its indices normalised. `ring_nf` is the norm because `ring1` does not
+  -- reduce inside `curve.ψ`'s argument, where all eight index sums live.
+  have key : polyToField (curve.ψ (2 * (n + m))) * polyToField (curve.ψ (n - m)) *
+        polyToField (curve.ψ n) * polyToField (curve.ψ m) =
+      (polyToField (curve.ψ (2 * n + m)) * polyToField (curve.ψ (2 * m)) *
+          polyToField (curve.ψ n) -
+        polyToField (curve.ψ (n + 2 * m)) * polyToField (curve.ψ (2 * n)) *
+          polyToField (curve.ψ m)) * polyToField (curve.ψ (n + m)) := by
+    linear_combination (norm := ring_nf) hnet
+  simp_rw [smulY_sub_negY add_ne, smulY_sub_negY hm, smulY_sub_negY hn, smulX_sub_smulX hn add_ne,
+    smulX_sub_smulX hm add_ne, smulX_sub_smulX hm hn, add_sub_cancel_left, add_sub_cancel_right]
+  field_simp
+  linear_combination (norm := ring_nf) key
+
+/-- **The affine coordinates of `n • (X, Y)` are `(smulX n, smulY n)`.** This is the theorem the
+whole `smulX`/`smulY` calculus above was built for: the rational functions `φₙ/ψₙ²` and `ωₙ/ψₙ³`
+really are the coordinates of the `n`-fold multiple of the distinguished point on the universal
+curve, for every nonzero `n`. -/
+-- Strong induction on `n > 0`, then `Int.negInduction` for the sign. Base cases `n = 1`, where
+-- both sides are `(X, Y)`, and `n = 2`, the doubling `addX_smul_one_smul_one` /
+-- `addY_smul_one_smul_one`. The step writes `(n + 1) • P` as `(n • P) + P` and matches
+-- coordinates against Mathlib's chord formula: `smulX_add` against `addX_eq_addX_negY_sub`, and
+-- `smulY_add_sub_negY` against `addY_sub_negY_addY` — the latter determines `smulY` only through
+-- `z ↦ z - negY x z`, which `Affine.sub_negY_injective` inverts. That lemma is applied with the
+-- curve fixed to the opaque `let` `_U`, which keeps the universal curve's coefficients from being
+-- `whnf`-reduced; `2` is left-regular because `Universal.Field` is a field of characteristic zero
+-- (`CharZero` comes from Mathlib's `charZero` for a fraction ring, giving `2 ≠ 0`).
+theorem zsmul_point_eq_smulX_smulY : n ≠ 0 →
+    ∃ h : Affine.Nonsingular pointedCurve.toAffine (smulX n) (smulY n),
+      n • point = .some _ _ h := by
+  induction n using Int.negInduction with
+  | nat n =>
+    refine n.strong_induction_on fun n ih h0 ↦ ?_
+    obtain _ | _ | _ | n := n
+    · exact (h0 rfl).elim
+    · simp_rw [zero_add, Nat.cast_one, one_zsmul, smulX_one, smulY_one]
+      exact ⟨Affine.equation_iff_nonsingular.mp equation_point, Affine.point_def⟩
+    -- The `n = 1` instance, with its index cast normalised before the pair is destructured:
+    -- afterwards `ns`'s type mentions the cast and no rewrite of `eq` alone is type-correct.
+    all_goals obtain ⟨ns, eq⟩ :
+        ∃ h : Affine.Nonsingular pointedCurve.toAffine (smulX 1) (smulY 1),
+          (1 : ℤ) • point = .some _ _ h := ih 1 (by omega) one_ne_zero
+    · rw [show ((0 + 1 + 1 : ℕ) : ℤ) = 2 by norm_num, ← addX_smul_one_smul_one,
+        ← addY_smul_one_smul_one, show (2 : ℤ) = 1 + 1 by norm_num, add_zsmul, eq]
+      exact ⟨Affine.nonsingular_add ns ns fun h ↦ smulY_ne_negY h.2,
+        Affine.Point.add_self_of_Y_ne smulY_ne_negY⟩
+    set n2 := n + 1 + 1
+    obtain ⟨ns2, eq2⟩ := ih n2 (by omega) (by omega)
+    have ne : smulX n2 ≠ smulX 1 := smulX_ne_smulX (by omega) (by omega)
+    obtain ⟨ns1, eq1⟩ := ih (n + 1) (by omega) (by omega)
+    simp_rw [show ((n + 1 : ℕ) : ℤ) = (n2 : ℤ) + (-1 : ℤ) by omega, add_zsmul, neg_smul] at eq1
+    rw [eq2, eq, Affine.Point.neg_some, Affine.Point.add_of_X_ne ne,
+      Affine.Point.some.injEq] at eq1
+    -- `_U` and `L` abbreviate the curve and the chord's slope; both appear a dozen times below.
+    let _U := pointedCurve.toAffine
+    let L := _U.slope (smulX n2) (smulX 1) (smulY n2) (smulY 1)
+    have X_eq : smulX ((n2 : ℤ) + 1) = _U.addX (smulX n2) (smulX 1) L := by
+      rw [smulX_add one_ne_zero (by omega) (by omega) (by omega),
+        Affine.addX_eq_addX_negY_sub _ _ ne, sub_eq_add_neg (n2 : ℤ), ← eq1.1]
+    have hfact₁ :=
+      smulY_add_sub_negY (n := n2) (m := 1) one_ne_zero (by omega) (by omega) (by omega)
+    have hfact₂ := _U.addY_sub_negY_addY (x₁ := smulX n2) (x₂ := smulX 1) (smulY n2) (smulY 1) ne
+    have Y_eq : smulY ((n2 : ℤ) + 1) = _U.addY (smulX n2) (smulX 1) (smulY n2) L :=
+      Affine.sub_negY_injective (W := _U) (IsRegular.of_ne_zero two_ne_zero).left
+        (_U.addX (smulX n2) (smulX 1) L) <| by
+        -- `hfact₂` is stated through two `let`s, which `simp only` zeta-reduces away.
+        simp only at hfact₂ ⊢
+        rw [X_eq] at hfact₁
+        rw [hfact₁, hfact₂]
+    rw [show ((n + 1 + 1 + 1 : ℕ) : ℤ) = (n2 : ℤ) + 1 by omega, X_eq, Y_eq, add_zsmul, eq, eq2]
+    exact ⟨Affine.nonsingular_add ns2 ns fun h ↦ ne h.1, Affine.Point.add_of_X_ne ne⟩
+  | neg ih n =>
+    rw [neg_ne_zero]
+    intro h0
+    obtain ⟨ns, eq⟩ := ih n h0
+    simp_rw [smulX_neg, smulY_neg h0, neg_smul, eq, Affine.Point.neg_some]
+    exact ⟨(Affine.nonsingular_neg ..).mpr ns, trivial⟩
+
+/-- **The distinguished point `(X, Y)` on the universal curve is not torsion.** Every nonzero
+multiple of it has affine coordinates, so none of them is the point at infinity. -/
+lemma zsmul_point_ne_zero (h0 : n ≠ 0) : n • point ≠ 0 := by
+  obtain ⟨ns, eq⟩ := zsmul_point_eq_smulX_smulY h0
+  rw [eq]
+  exact Affine.Point.some_ne_zero ns
+
+end WeierstrassCurve.Universal.Affine
+
+namespace WeierstrassCurve.Universal.Jacobian
+
+open WeierstrassCurve.Jacobian
+
+variable {m n : ℤ}
+
+/-- **No nonzero multiple of the distinguished point vanishes in Jacobian coordinates.** This is
+`Affine.zsmul_point_ne_zero` moved along `Point.toAffineAddEquiv`, which is exactly how
+`Jacobian.point` is defined from `Affine.point`. -/
+lemma zsmul_point_ne_zero (h0 : n ≠ 0) : n • Jacobian.point ≠ 0 := by
+  rw [Jacobian.point_def, ← Point.toAffineAddEquiv_symm_apply,
+    ← map_zsmul (Point.toAffineAddEquiv _).symm, Ne,
+    map_eq_zero_iff _ (Point.toAffineAddEquiv _).symm.injective]
+  exact Universal.Affine.zsmul_point_ne_zero h0
+
+/-- **The multiples of the distinguished point are pairwise distinct**: `n ↦ n • point` is
+injective. Distinct integers therefore give distinct points, so the subgroup generated by the
+distinguished point is a free abelian group of rank one — the point has infinite order. -/
+-- Mathlib's `injective_zsmul_iff_not_isOfFinAddOrder`, with the non-torsion side supplied by
+-- `zsmul_point_ne_zero` through `isOfFinAddOrder_iff_zsmul_eq_zero`.
+lemma zsmul_point_injective : Function.Injective fun n : ℤ ↦ n • Jacobian.point :=
+  injective_zsmul_iff_not_isOfFinAddOrder.mpr fun h ↦
+    let ⟨_k, hk, hz⟩ := isOfFinAddOrder_iff_zsmul_eq_zero.mp h
+    zsmul_point_ne_zero hk hz
+
+/-- The three families of universal division polynomials as a 3-tuple. -/
+abbrev smulPoly (n : ℤ) : Fin 3 → Poly := ![curve.φ n, curve.ω n, curve.ψ n]
+
+/-- The three families of division polynomials as elements of the universal ring. -/
+abbrev smulRing (n : ℤ) : Fin 3 → Universal.Ring := AdjoinRoot.mk _ ∘ smulPoly n
+
+/-- The three families of division polynomials as elements of the universal field. -/
+abbrev smulField (n : ℤ) : Fin 3 → Universal.Field := polyToField ∘ smulPoly n
+
+/-- **The `Z` coordinate of `smulField n` is `ψₙ`.** The third component of the universal-field
+triple is the division polynomial itself, carried across by `polyToField`, with no
+denominator. -/
+-- `smulField` is `polyToField ∘ ![φ, ω, ψ]`, so this is `comp_fin3` followed by the third
+-- component of `fin3_def_ext` — a rewrite route for a projection that would otherwise be
+-- discharged by definitional reduction.
+lemma smulField_Z (n : ℤ) : smulField n (2 : Fin 3) = polyToField (curve.ψ n) := by
+  rw [smulField, comp_fin3]
+  exact (fin3_def_ext ..).2.2
+
+/-- `smulField` is `smulRing` pushed into the field of fractions, coordinate by coordinate. -/
+@[simp]
+lemma algebraMap_comp_smulRing (n : ℤ) : algebraMap _ _ ∘ smulRing n = smulField n := by
+  -- Not `rfl`: `polyToField`'s body is unexposed, so its factorisation through `AdjoinRoot.mk`
+  -- has to come from the equation lemma.
+  ext i
+  fin_cases i <;> simp [polyToField_apply]
+
+/-- **The Jacobian coordinates of `n • (X, Y)` are `(φₙ : ωₙ : ψₙ)`.** The Jacobian form of
+`Affine.zsmul_point_eq_smulX_smulY`: where the affine statement divides by `ψₙ²` and `ψₙ³`, the
+Jacobian one carries `ψₙ` as the third coordinate and holds for `n = 0` as well, the triple
+becoming `(1 : 1 : 0)`, the point at infinity.
+
+For `n ≠ 0` the two triples differ by the scalar `ψₙ⁻¹`, which is what `Quotient.sound` needs:
+Jacobian coordinates scale as `(u²x, u³y, uz)`, and those are precisely the powers by which
+`smulX` and `smulY` divide. -/
+-- Not `@[simp]`: `Jacobian.point_def` and `Affine.point_def` are both `@[simp]`, so they rewrite
+-- `Jacobian.point` inside this left-hand side, so simpNF rejects the tag.
+theorem zsmul_point_eq_smulField : (n • Jacobian.point).point = ⟦smulField n⟧ := by
+  rw [← fin3_def (smulField n)]
+  simp_rw [smulField, smulPoly, Function.comp_def, fin3_def_ext]
+  obtain rfl | hn := eq_or_ne n 0
+  · simp_rw [zero_zsmul, φ_zero, ω_zero, ψ_zero, map_zero, map_one]
+    rfl
+  obtain ⟨ns, eq⟩ := Universal.Affine.zsmul_point_eq_smulX_smulY hn
+  rw [Jacobian.point_def, ← Point.toAffineAddEquiv_symm_apply,
+    ← map_zsmul (Point.toAffineAddEquiv _).symm, eq]
+  have hψ : polyToField (curve.ψ n) ≠ 0 := polyToField_ψ_ne_zero hn
+  refine Quotient.sound ⟨.mk0 _ (inv_ne_zero hψ), ?_⟩
+  simp_rw [Units.smul_def, smul_fin3]
+  ext i
+  -- `polyToField_apply` is `@[simp]` here; letting it fire would shatter `polyToField (ψ n)`
+  -- into `algebraMap _ _ (AdjoinRoot.mk _ _)` and turn `hψ` into a divisibility side goal.
+  fin_cases i <;>
+    simp [-polyToField_apply, Universal.Affine.smulX_def, Universal.Affine.smulY_def, hψ,
+      inv_mul_eq_div]
+
+/-- `smulPoly` at `0` is the triple `(1, 1, 0)`. -/
+@[simp] lemma smulPoly_zero : smulPoly 0 = ![1, 1, 0] := by simp [smulPoly]
+
+/-- `smulRing` at `0` is the triple `(1, 1, 0)`, the universal-ring representation of the point
+at infinity. -/
+@[simp] lemma smulRing_zero : smulRing 0 = ![1, 1, 0] := by
+  simp [smulRing, comp_fin3]
+
+/-- `smulField` at `0` is the triple `(1 : 1 : 0)`, the point at infinity. -/
+@[simp] lemma smulField_zero : smulField 0 = ![1, 1, 0] := by
+  simp [smulField, comp_fin3]
+
+/-- **The `Z`-coordinate of Mathlib's Jacobian doubling formula at `(φₙ, ωₙ, ψₙ)` is `ψ₂ₙ`** —
+already in the polynomial ring, with no reduction modulo the Weierstrass polynomial. -/
+-- `dblZ` is `Z * (Y - negY)`, which at this triple is `ψₙ * (2ωₙ + a₁φₙψₙ + a₃ψₙ³)`; `ω_spec`
+-- names the second factor `ψc n` and `ψ_mul_ψc` multiplies the two into `ψ₂ₙ`. `ω_spec` is stated
+-- with `CC curve.aᵢ` and `negY_eq` produces `curvePoly.aᵢ`; the two agree definitionally, so the
+-- certificate is taken at the ascribed type rather than rewritten across.
+lemma dblZ_smulPoly : dblZ curvePoly (smulPoly n) = curve.ψ (2 * n) := by
+  have key : 2 * curve.ω n + curvePoly.a₁ * curve.φ n * curve.ψ n
+      + curvePoly.a₃ * curve.ψ n ^ 3 = curve.ψc n := curve.ω_spec n
+  rw [← ψ_mul_ψc, ← key]
+  simp only [dblZ, smulPoly, negY_eq, fin3_def_ext]
+  ring
+
+/-- The triple `(φₙ : ωₙ : ψₙ)` is a nonsingular Jacobian point representative of the universal
+curve, for every `n` — it represents `n • (X, Y)`, which is a point of the curve. -/
+lemma nonsingular_smulField : Nonsingular pointedCurve (smulField n) := by
+  rw [← nonsingularLift_iff]
+  simpa only [zsmul_point_eq_smulField] using (n • Jacobian.point).nonsingular
+
+/-- **Mathlib's Jacobian doubling formula sends `(φₙ : ωₙ : ψₙ)` to `(φ₂ₙ : ω₂ₙ : ψ₂ₙ)`**, as an
+equality of triples and not merely of the points they represent. -/
+-- At `n = 0` the triple is `(1, 1, 0)` and `dblXYZ_of_Z_eq_zero` applies. Otherwise both sides
+-- have `Z`-coordinate `ψ₂ₙ ≠ 0` (`dblZ_smulPoly`), so `equiv_iff_eq_of_Z_eq` upgrades an equality
+-- of point classes to one of triples, and the two classes agree because both represent
+-- `(2 * n) • (X, Y)`.
+lemma dblXYZ_smulField : dblXYZ pointedCurve (smulField n) = smulField (2 * n) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · rw [mul_zero, dblXYZ_of_Z_eq_zero nonsingular_smulField.1 (by simp), smulField_zero]
+    simp
+  refine (equiv_iff_eq_of_Z_eq ?_ (polyToField_ψ_ne_zero (mul_ne_zero two_ne_zero hn))).mp
+    (Quotient.exact ?_)
+  -- `equiv_iff_eq_of_Z_eq` compares two `Z` components; `dblXYZ_Z` rewrites the left one and
+  -- `smulField_Z` the right.
+  · rw [dblXYZ_Z, smulField_Z, ← dblZ_smulPoly, ← map_dblZ polyToField (smulPoly n)]
+    simp only [map_polyToField]
+  · have h2 : ((2 : ℤ) • (n • Jacobian.point)).point = ⟦dblXYZ pointedCurve (smulField n)⟧ := by
+      rw [two_zsmul, Point.add_point, zsmul_point_eq_smulField, addMap_eq, add_self]
+    exact h2.symm.trans <|
+      (congrArg Point.point (mul_zsmul Jacobian.point 2 n).symm).trans zsmul_point_eq_smulField
+
+/-- The doubling identity over the universal **ring**, where it is a statement about polynomials
+modulo the Weierstrass polynomial rather than about rational functions. -/
+-- `Universal.Ring` embeds in `Universal.Field`, so the field statement implies this one; the two
+-- sides are compared coordinatewise through `Function.Injective.comp_left`.
+lemma dblXYZ_smulRing : dblXYZ curveRing (smulRing n) = smulRing (2 * n) := by
+  refine (IsFractionRing.injective Universal.Ring Universal.Field).comp_left ?_
+  beta_reduce
+  rw [← map_dblXYZ]
+  simp only [algebraMap_comp_smulRing]
+  exact dblXYZ_smulField
+
+/-- **The `Z`-coordinate of Mathlib's Jacobian addition formula at `(φₘ, ωₘ, ψₘ)` and
+`(φₙ, ωₙ, ψₙ)` is `ψₙ₊ₘψₙ₋ₘ`**, again already in the polynomial ring. -/
+-- The certificate is the elliptic-sequence relation of the universal `ψ` family at `(n, m, 1)`.
+-- `linear_combination` is unavailable over `Poly`: instance search gives up on the triple-nested
+-- `(MvPolynomial Coeff ℤ)[X][Y]` and reports no `IsRightCancelAdd`, so the certificate is
+-- discharged through `sub_eq_zero` and `ring` instead.
+lemma addZ_smulPoly : addZ (smulPoly m) (smulPoly n) = curve.ψ (n + m) * curve.ψ (n - m) := by
+  have key := curve.isEllipticNet_ψ.isEllipticSequence n m 1
+  simp only [IsEllipticNet.rel, add_zero, ψ_one] at key
+  symm
+  rw [← sub_eq_zero, ← key, addZ]
+  simp only [smulPoly, fin3_def_ext, WeierstrassCurve.φ]
+  ring
+
+/-- **Negating the index negates the point**: the triple at `-n` is Mathlib's Jacobian negation of
+the triple at `n`, rescaled by `-1`. -/
+-- Coordinatewise, so that each coordinate's rule is visible: `φ_neg`, `ω_neg` and `ψ_neg`. The
+-- `(-1)ᵏ` factors are cleared by `ring` rather than `simp`, because instance search finds no
+-- `HasDistribNeg Poly` and the sign simp set therefore does not fire here.
+@[simp] lemma smulPoly_neg : smulPoly (-n) = (-1 : Poly) • neg curvePoly (smulPoly n) := by
+  -- `fin_cases` leaves the index as `⟨i, ⋯⟩` rather than the numeral, which `simp only` with
+  -- explicit `Matrix.cons_val_*` lemmas cannot match; the default `simp` set can, via the
+  -- `Fin.reduceFinMk` simproc, after which the tuple projections and `ring` finish all three.
+  funext i
+  fin_cases i <;> simp [smulPoly, smul_fin3, neg, negY] <;> ring
+
+/-- The negation rule over the universal ring. -/
+@[simp] lemma smulRing_neg :
+    smulRing (-n) = (-1 : Universal.Ring) • neg curveRing (smulRing n) := by
+  simp_rw [smulRing, smulPoly_neg, comp_smul, ← WeierstrassCurve.Jacobian.map_neg, map_neg,
+    map_one]
+  rfl
+
+/-- The negation rule over the universal field. -/
+-- Obtained from `smulRing_neg` rather than from `smulPoly_neg` directly: `algebraMap_comp_smulRing`
+-- lands the composite on `smulField` on the nose, where routing through `polyToField` would leave
+-- a `curvePoly.map polyToField` to discharge.
+@[simp] lemma smulField_neg :
+    smulField (-n) = (-1 : Universal.Field) • neg pointedCurve (smulField n) := by
+  rw [← algebraMap_comp_smulRing, smulRing_neg, comp_smul, ← WeierstrassCurve.Jacobian.map_neg,
+    algebraMap_comp_smulRing, map_neg, map_one]
+  rfl
+
+/-- **Mathlib's Jacobian addition formula at `(φₘ : ωₘ : ψₘ)` and `(φₙ : ωₙ : ψₙ)` returns
+`(φₙ₊ₘ : ωₙ₊ₘ : ψₙ₊ₘ)`, scaled by `ψₙ₋ₘ`.** The scaling is genuine: `addXYZ` is homogeneous, and
+the representative it produces is the canonical triple only up to that factor. -/
+-- Three cases. At `m = n` the formula degenerates to `(0, 0, 0)` and so does the right-hand side,
+-- since `ψ₀ = 0`. At `n = -m` the second triple is the Jacobian negation of the first rescaled
+-- by `-1` (`smulField_neg`); `addXYZ_smul` turns that factor into `(-1) ^ 2 = 1`, so `addXYZ_neg`
+-- applies and both sides are the point at infinity scaled by `ψ₋₂ₘ = -ψ₂ₘ`. Otherwise both sides
+-- have `Z`-coordinate `ψₙ₊ₘψₙ₋ₘ ≠ 0` and represent `(n + m) • (X, Y)`, exactly as in
+-- `dblXYZ_smulField`.
+lemma addXYZ_smulField :
+    addXYZ pointedCurve (smulField m) (smulField n) =
+      polyToField (curve.ψ (n - m)) • smulField (n + m) := by
+  obtain rfl | h := eq_or_ne m n
+  · rw [sub_self, ψ_zero, map_zero, addXYZ_self nonsingular_smulField.1, smul_fin3]
+    simp
+  obtain rfl | ne_neg := eq_or_ne n (-m)
+  · rw [← one_smul Universal.Field (smulField m), smulField_neg, neg_add_cancel, addXYZ_smul,
+      one_mul, neg_one_sq, addXYZ_neg nonsingular_smulField.1, one_smul,
+      show (-m - m : ℤ) = -(2 * m) by ring, ψ_neg, map_neg polyToField, ← dblZ_smulPoly,
+      ← map_dblZ polyToField (smulPoly m), smulField_zero]
+    simp only [map_polyToField]
+  refine (equiv_iff_eq_of_Z_eq ?_ ?_).mp (Quotient.exact ?_)
+  -- Same shape as `dblXYZ_smulField`, with a scaled right-hand side. Mathlib's Jacobian action is
+  -- *weighted* — `smul_fin3 : u • P = ![u ^ 2 * P x, u ^ 3 * P y, u * P z]` — so the `Z` component
+  -- takes a single factor of `u`, which is the third component of `smul_fin3_ext`.
+  · rw [addXYZ_Z,
+      (smul_fin3_ext (smulField (n + m)) (polyToField (curve.ψ (n - m)))).2.2, smulField_Z]
+    have hF := congrArg polyToField (addZ_smulPoly (m := m) (n := n))
+    simp only [addZ, smulPoly, smulField, Function.comp_def, map_sub polyToField,
+      map_mul polyToField, map_pow polyToField] at hF ⊢
+    linear_combination hF
+  -- The nonvanishing side-goal is that same scaled projection, rewritten the same way.
+  · rw [(smul_fin3_ext (smulField (n + m)) (polyToField (curve.ψ (n - m)))).2.2, smulField_Z]
+    exact mul_ne_zero (polyToField_ψ_ne_zero (by omega)) (polyToField_ψ_ne_zero (by omega))
+  · have hne : ¬ smulField m ≈ smulField n := fun hequiv ↦ h <| zsmul_point_injective <|
+      Point.ext_iff.mpr <| by
+        rw [zsmul_point_eq_smulField, zsmul_point_eq_smulField]
+        exact Quotient.sound hequiv
+    have hadd : (m • Jacobian.point + n • Jacobian.point).point
+        = ⟦addXYZ pointedCurve (smulField m) (smulField n)⟧ := by
+      rw [Point.add_point, zsmul_point_eq_smulField, zsmul_point_eq_smulField, addMap_eq,
+        add_of_not_equiv hne]
+    rw [smul_eq _ (polyToField_ψ_ne_zero (sub_ne_zero_of_ne h.symm)).isUnit,
+      ← zsmul_point_eq_smulField, add_comm, add_zsmul, hadd]
+
+/-- **The addition identity over the universal ring.** `addXYZ` carries the triples at `m` and `n`
+to the triple at `n + m`, scaled by `ψₙ₋ₘ`: an equality in `Universal.Ring`, not merely of the
+points the triples represent. The scaling factor is genuine — `addXYZ` is homogeneous, so the
+representative it returns is the canonical triple only up to that factor. -/
+-- By the same fraction-field injection as `dblXYZ_smulRing`.
+lemma addXYZ_smulRing :
+    addXYZ curveRing (smulRing m) (smulRing n) =
+      AdjoinRoot.mk curve.polynomial (curve.ψ (n - m)) • smulRing (n + m) := by
+  refine (IsFractionRing.injective Universal.Ring Universal.Field).comp_left ?_
+  beta_reduce
+  rw [← map_addXYZ, comp_smul, ← polyToField_apply]
+  simp only [algebraMap_comp_smulRing]
+  exact addXYZ_smulField
+
+end WeierstrassCurve.Universal.Jacobian
