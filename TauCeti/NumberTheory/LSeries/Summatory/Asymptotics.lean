@@ -15,6 +15,16 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 Applications of Tauberian theorems can discard finitely many coefficients without changing
 the normalized limit of the positive-index summatory function. This uses the constant-shift
 principle in Delange, Généralisation du théorème de Ikehara, p. 213 and §5.2.1.
+
+## Main results
+
+* `tendsto_summatory_div_rpow_mul_log_pow_of_eventuallyEq`: coefficients that agree cofinitely
+  have the same limit of the summatory function divided by `X ^ a * Real.log X ^ k`.
+* `tendsto_summatory_div_rpow_mul_log_pow_ite_lt_iff`: the case of a change below a cutoff `N`,
+  stated as an equivalence.
+
+Both assume `0 < a`, or `a = 0` and `0 < k`. For `a = 0` and `k = 0` the normalization is `1`,
+and changing one positive-index coefficient by `δ` shifts the limit by `δ`.
 -/
 
 public section
