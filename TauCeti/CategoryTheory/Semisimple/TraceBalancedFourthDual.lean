@@ -30,8 +30,12 @@ inverse right-adjoint mates at right duals. No monoidality hypothesis is used. -
     (a : 𝟭 C ≅ doubleRightDualFunctor C) :
     𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C :=
   NatIso.ofComponents
-    (fun X ↦ a.app X ≪≫ doubleDualIsoOnRightDual (a.app (Xᘁ : C)))
+    (fun X ↦ (a.app X : X ≅ (Xᘁ : C)ᘁ) ≪≫
+      Iso.rightAdjointMate (X := (((Xᘁ : C)ᘁ : C)ᘁ)) (Y := (Xᘁ : C))
+        (a.app (Xᘁ : C)).symm)
     (fun {X Y} (f : X ⟶ Y) ↦ by
+      erw [Iso.trans_hom, Iso.trans_hom, Iso.rightAdjointMate_hom,
+        Iso.rightAdjointMate_hom, Iso.symm_hom, Iso.symm_hom]
       let ax : X ⟶ (Xᘁ : C)ᘁ := a.hom.app X
       let ay : Y ⟶ (Yᘁ : C)ᘁ := a.hom.app Y
       let ux : (((Xᘁ : C)ᘁ : C)ᘁ) ⟶ (Xᘁ : C) := a.inv.app (Xᘁ : C)
@@ -49,21 +53,15 @@ inverse right-adjoint mates at right duals. No monoidality hypothesis is used. -
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
     (a : 𝟭 C ≅ doubleRightDualFunctor C) (X : C) :
     (fourthDualNatIsoOfDoubleDual a).app X =
-      a.app X ≪≫ doubleDualIsoOnRightDual (a.app (Xᘁ : C)) := rfl
+      (a.app X : X ≅ (Xᘁ : C)ᘁ) ≪≫
+        Iso.rightAdjointMate (X := (((Xᘁ : C)ᘁ : C)ᘁ)) (Y := (Xᘁ : C))
+        (a.app (Xᘁ : C)).symm := rfl
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
   [Simple (𝟙_ C)] (k : Type w) [Field k] [IsAlgClosed k]
   [Linear k C] [MonoidalLinear k C]
   [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
-
-local instance fourthDualAdditive : (doubleRightDualFunctor C).Additive :=
-  Functor.additive_of_preserves_binary_products (doubleRightDualFunctor C)
-
-local instance fourthDualSimpleEndFiniteDimensional (X : C) [Simple X] :
-    FiniteDimensional k (X ⟶ X) :=
-  (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
-    (SimpleClasses.classOfReprIso X)).finiteDimensional
 
 /-- The inverse normalized comparison on the right dual has the reciprocal trace scalar. -/
 theorem normalizedDoubleDualIso_rightDual_inv_of_trace (X : C) [Simple X]
@@ -78,17 +76,19 @@ theorem normalizedDoubleDualIso_rightDual_inv_of_trace (X : C) [Simple X]
 @[expose] noncomputable def traceBalancedFourthDualIso (X : C) [Simple X] :
     X ≅ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
   normalizedDoubleDualIso k X ≪≫
-    doubleDualIsoOnRightDual (normalizedDoubleDualIso k (Xᘁ : C))
+    (normalizedDoubleDualIso k (Xᘁ : C)).symm.rightAdjointMate
 
 /-- The forward fourth-dual comparison is a composite of two normalized comparisons. -/
 @[simp] theorem traceBalancedFourthDualIso_hom (X : C) [Simple X] :
     (traceBalancedFourthDualIso k X).hom =
-      (normalizedDoubleDualIso k X).hom ≫ (normalizedDoubleDualIso k (Xᘁ : C)).invᘁ := rfl
+      (normalizedDoubleDualIso k X).hom ≫ (normalizedDoubleDualIso k (Xᘁ : C)).invᘁ := by
+  simp [traceBalancedFourthDualIso, Iso.rightAdjointMate_hom]
 
 /-- The inverse fourth-dual comparison is the opposite composite of their inverses. -/
 @[simp] theorem traceBalancedFourthDualIso_inv (X : C) [Simple X] :
     (traceBalancedFourthDualIso k X).inv =
-      (normalizedDoubleDualIso k (Xᘁ : C)).homᘁ ≫ (normalizedDoubleDualIso k X).inv := rfl
+      (normalizedDoubleDualIso k (Xᘁ : C)).homᘁ ≫ (normalizedDoubleDualIso k X).inv := by
+  simp [traceBalancedFourthDualIso, Iso.rightAdjointMate_inv]
 
 /-- The fourth-dual comparison divides the square of the normalized comparison by its trace. -/
 theorem traceBalancedFourthDualIso_hom_of_trace (X : C) [Simple X] (γ : k)
@@ -153,9 +153,10 @@ theorem eq_traceBalancedFourthDualIso (X : C) [Simple X]
 /-- On every simple object the natural comparison is the trace-balanced comparison. -/
 @[simp] theorem traceBalancedFourthDualNatIso_app_simple (X : C) [Simple X] :
     (traceBalancedFourthDualNatIso k (C := C)).app X = traceBalancedFourthDualIso k X := by
-  rw [traceBalancedFourthDualNatIso, fourthDualNatIsoOfDoubleDual_app,
+  erw [traceBalancedFourthDualNatIso, fourthDualNatIsoOfDoubleDual_app,
     normalizedDoubleDualNatIso_app_simple k X,
     normalizedDoubleDualNatIso_app_simple k (Xᘁ : C)]
+  erw [traceBalancedFourthDualIso]
   rfl
 
 /-- The natural fourth-dual comparison satisfies the trace equation on every simple object. -/

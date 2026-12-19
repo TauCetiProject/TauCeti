@@ -101,6 +101,7 @@ theorem natTrans_ext_of_representatives
   exact (a.extend_unique index cover b (fun _ ↦ rfl)).trans
     (a.extend_unique index cover c (fun i ↦ (h i).symm)).symm
 
+omit [∀ i, Simple (R i)] in
 /-- Compatible isomorphisms on simple representatives extend to an isomorphism of functors. -/
 def extendRepresentativeIso
     (index : ∀ (S : C) [Simple S], ι)
@@ -110,17 +111,15 @@ def extendRepresentativeIso
     F ≅ G := by
   let b : SimpleRepresentativeData (F := F) (G := G) R :=
     ⟨fun i ↦ (a i).hom, h⟩
-  let c : SimpleRepresentativeData (F := G) (G := F) R :=
-    ⟨fun i ↦ (a i).inv, fun i j f ↦ by
-      apply (a j).comp_inv_eq.mpr
-      rw [Category.assoc, h, Iso.inv_hom_id_assoc]⟩
-  refine ⟨(b.toSimpleData index cover).extend, (c.toSimpleData index cover).extend, ?_, ?_⟩
-  · apply natTrans_ext_of_representatives R index cover
-    intro i
-    simp [b, c]
-  · apply natTrans_ext_of_representatives R index cover
-    intro i
-    simp [b, c]
+  exact extendSimpleIso
+    (fun S _ ↦ F.mapIso (cover S) ≪≫ a (index S) ≪≫ (G.mapIso (cover S)).symm)
+    (fun S T _ _ f ↦ by
+      have hb := (b.toSimpleData index cover).naturality S T f
+      change F.map f ≫ (F.map (cover T).hom ≫ (a (index T)).hom ≫
+          G.map (cover T).inv) =
+        (F.map (cover S).hom ≫ (a (index S)).hom ≫ G.map (cover S).inv) ≫ G.map f at hb
+      simpa only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Functor.mapIso_inv]
+        using hb)
 
 /-- The extended isomorphism has the prescribed component at each representative. -/
 @[simp] theorem extendRepresentativeIso_hom_app
@@ -129,8 +128,12 @@ def extendRepresentativeIso
     (a : ∀ i, F.obj (R i) ≅ G.obj (R i))
     (h : ∀ i j (f : R i ⟶ R j), F.map f ≫ (a j).hom = (a i).hom ≫ G.map f)
     (i : ι) : (extendRepresentativeIso R index cover a h).hom.app (R i) = (a i).hom := by
-  simp [extendRepresentativeIso]
+  let b : SimpleRepresentativeData (F := F) (G := G) R :=
+    ⟨fun i ↦ (a i).hom, h⟩
+  rw [extendRepresentativeIso, extendSimpleIso_hom_app]
+  exact b.toSimpleData_app index cover i
 
+omit [∀ i, Simple (R i)] in
 /-- On any simple object, the component is the comparison transported from its representative. -/
 theorem extendRepresentativeIso_hom_app_simple
     (index : ∀ (S : C) [Simple S], ι)
@@ -140,7 +143,8 @@ theorem extendRepresentativeIso_hom_app_simple
     (S : C) [Simple S] :
     (extendRepresentativeIso R index cover a h).hom.app S =
       F.map (cover S).hom ≫ (a (index S)).hom ≫ G.map (cover S).inv := by
-  simp [extendRepresentativeIso, SimpleRepresentativeData.toSimpleData]
+  rw [extendRepresentativeIso, extendSimpleIso_hom_app]
+  rfl
 
 /-- The natural isomorphism is independent of the covering isomorphisms. -/
 theorem extendRepresentativeIso_eq

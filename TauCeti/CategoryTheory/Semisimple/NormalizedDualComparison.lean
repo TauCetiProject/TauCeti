@@ -25,6 +25,21 @@ namespace TauCeti
 
 universe v u w
 
+/-- The double-dual equivalence is additive when binary products exist. -/
+instance doubleDualAdditive
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C] [RigidCategory C]
+    [Limits.HasBinaryProducts C] :
+    (doubleRightDualFunctor C).Additive :=
+  Functor.additive_of_preserves_binary_products (doubleRightDualFunctor C)
+
+/-- Finiteness of endomorphisms transports from simple representatives to every simple object. -/
+instance simpleEndFiniteDimensional
+    {C : Type u} [Category.{v} C] [Preadditive C] (k : Type w) [DivisionRing k] [Linear k C]
+    [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+    (X : C) [Simple X] : FiniteDimensional k (X ⟶ X) :=
+  (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
+    (SimpleClasses.classOfReprIso X)).finiteDimensional
+
 /-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
 theorem doubleDualTrace_rightAdjointMate_iso
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
@@ -44,13 +59,6 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [Simple (𝟙_ C)] (k : Type w) [Field k] [IsAlgClosed k]
   [Linear k C] [MonoidalLinear k C]
   [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
-
-local instance doubleDualAdditive : (doubleRightDualFunctor C).Additive :=
-  Functor.additive_of_preserves_binary_products (doubleRightDualFunctor C)
-
-local instance simpleEndFiniteDimensional (X : C) [Simple X] : FiniteDimensional k (X ⟶ X) :=
-  (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
-    (SimpleClasses.classOfReprIso X)).finiteDimensional
 
 /-- The normalized isomorphisms on simple classes extend to the whole category. -/
 @[expose] noncomputable def normalizedDoubleDualNatIso : 𝟭 C ≅ doubleRightDualFunctor C :=
@@ -111,39 +119,19 @@ theorem doubleDualTrace_rightAdjointMate_rightAdjointMate
     doubleDualTrace (bᘁᘁ) = doubleDualTrace b := by
   simpa using (doubleDualTrace_comm b (𝟙 ((Xᘁ : C)ᘁ))).symm
 
-/-- Taking inverse mates gives the double-dual comparison on the right dual. -/
-@[expose] noncomputable def doubleDualIsoOnRightDual
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ :=
-  ((rightDualFunctor C).mapIso a).unmop.unop.symm
-
-/-- The forward comparison on the right dual is the mate of the inverse comparison. -/
-@[simp] theorem doubleDualIsoOnRightDual_hom
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : (doubleDualIsoOnRightDual a).hom = a.invᘁ := rfl
-
-/-- The inverse comparison on the right dual is the mate of the forward comparison. -/
-@[simp] theorem doubleDualIsoOnRightDual_inv
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : (doubleDualIsoOnRightDual a).inv = a.homᘁ := rfl
-
 /-- The comparison induced on the right dual has the same squared norm. -/
-theorem squaredNorm_doubleDualIsoOnRightDual
+theorem squaredNorm_rightAdjointMate_symm
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm (doubleDualIsoOnRightDual a) = squaredNorm a := by
-  rw [squaredNorm_def, doubleDualIsoOnRightDual_hom, doubleDualIsoOnRightDual_inv,
+    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm a.symm.rightAdjointMate = squaredNorm a := by
+  rw [squaredNorm_def, Iso.rightAdjointMate_hom, Iso.rightAdjointMate_inv,
     doubleDualTrace_rightAdjointMate_rightAdjointMate, squaredNorm_def, scalar_comm]
+  simp only [Iso.symm_hom, Iso.symm_inv]
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
   [Simple (𝟙_ C)] (k : Type w) [Field k] [IsAlgClosed k]
   [Linear k C] [MonoidalLinear k C]
   [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
-
-local instance normalizedDualTraceSimpleEndFiniteDimensional (X : C) [Simple X] :
-    FiniteDimensional k (X ⟶ X) :=
-  (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
-    (SimpleClasses.classOfReprIso X)).finiteDimensional
 
 include k in
 omit [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)] in
@@ -153,9 +141,9 @@ theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
     (a : X ≅ (Xᘁ : C)ᘁ) (b : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ) :
     squaredNorm b = squaredNorm a := by
   calc
-    squaredNorm b = squaredNorm (doubleDualIsoOnRightDual a) :=
+    squaredNorm b = squaredNorm a.symm.rightAdjointMate :=
       squaredNorm_congr k (bijective_algebraMap_end_of_simple k (Xᘁ : C)).2 _ _
-    _ = squaredNorm a := squaredNorm_doubleDualIsoOnRightDual a
+    _ = squaredNorm a := squaredNorm_rightAdjointMate_symm a
 
 /-- Normalized comparisons on a simple object and its right dual have the same squared norm. -/
 @[simp] theorem squaredNorm_normalizedDoubleDualIso_rightDual (X : C) [Simple X] :
