@@ -65,6 +65,8 @@ The dot-action versions follow by applying these to the `ρ`-shift `x = λ + ρ`
   other dominant integral weight**, with
   `TauCeti.sub_mem_posRootCone_of_coeff_weylNumerator_ne_zero` placing the whole support below
   `λ`.
+* `TauCeti.forall_coroot'_add_weylVector_eq_natCast_add_one`: the `ρ`-shift of a dominant
+  integral weight is strictly dominant integral, `⟨λ + ρ, αᵢ^∨⟩ = n + 1`.
 
 ## References
 
@@ -209,7 +211,7 @@ variable [Invertible (2 : R)]
 
 /-- The `ρ`-shift of a dominant integral weight is strictly dominant integral, since `ρ` pairs to
 `1` with every simple coroot (`TauCeti.coroot'_weylVector`). -/
-private theorem forall_coroot'_add_weylVector_eq_natCast_add_one
+theorem forall_coroot'_add_weylVector_eq_natCast_add_one
     (hlam : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i lam = (n : R)) (i : ι) (hi : i ∈ b.support) :
     ∃ n : ℕ, P.coroot' i (lam + weylVector P b) = (n : R) + 1 := by
   obtain ⟨n, hn⟩ := hlam i hi
