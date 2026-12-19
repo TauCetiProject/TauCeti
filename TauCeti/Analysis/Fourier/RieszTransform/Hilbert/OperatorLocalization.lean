@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval
 public import TauCeti.Analysis.Fourier.Multiplier.Integral
 public import Mathlib.MeasureTheory.Group.Circle
-import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
@@ -166,12 +166,12 @@ theorem FourierMultiplierBound.localized_operator_of_hilbert {CX CY M K : ℝ≥
       setIntegral_mono_on hi.norm (integrableOn_const (C := (K : ℝ))) measurableSet_Icc hK
   exact_mod_cast hbound
 
+omit [CompleteSpace X] in
 private theorem fourierInv_affine_operator_cutoff_eq
     {a b c d : ℝ} {m m' : ℝ → X →L[ℂ] Y} (hc : c ≠ 0)
     (hm : ContinuousOn m (Icc a b))
     (hd : ∀ t ∈ Ioo a b, HasDerivAt m (m' t) t)
     (hi : IntegrableOn m' (Icc a b))
-    (hL : ∃ D, FourierMultiplierBound p ((Ioo a b).indicator m) D)
     {g : ℝ → X} (hg : Integrable g) :
     𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator m (c * ξ + d)) (g ξ)) =
       𝓕⁻ (fun ξ ↦ m b (intervalProjectionSymbol X a b (c * ξ + d) (g ξ))) -
@@ -188,11 +188,23 @@ private theorem fourierInv_affine_operator_cutoff_eq
         ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr hi) ξ
     · rw [intervalProjectionSymbol_eq_zero (le_of_not_ge hab)]
       simp [Ioo_eq_empty_of_le (le_of_not_ge hab), Icc_eq_empty_of_lt (lt_of_not_ge hab)]
-  let A : ℝ ≃L[ℝ] ℝ := Units.mk0 c hc • ContinuousLinearEquiv.refl ℝ ℝ
-  have hA (ξ : ℝ) : A ξ = c * ξ := by simp [A]
-  obtain ⟨D, hD⟩ := hL
-  have hlocal := (hD.comp_affine A d).isFourierSymbol.integrable_apply hg
-  simp only [hA] at hlocal
+  have hsym : IsFourierSymbol volume ((Ioo a b).indicator m) := by
+    obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hm
+    refine isFourierSymbol_iff.mpr ⟨⟨max D 0, .of_forall fun ξ ↦ ?_⟩, fun x ↦ ?_⟩
+    · by_cases hξ : ξ ∈ Ioo a b
+      · simpa only [indicator_of_mem hξ] using
+          (hD ξ (Ioo_subset_Icc_self hξ)).trans (le_max_left D 0)
+      · simp only [indicator_of_notMem hξ, norm_zero, le_max_iff, le_refl, or_true]
+    · exact
+        ((aestronglyMeasurable_indicator_iff measurableSet_Ioo).mpr
+          ((hm.mono Ioo_subset_Icc_self).aestronglyMeasurable
+            measurableSet_Ioo)).apply_continuousLinearMap x
+  have hq : QuasiMeasurePreserving (fun ξ : ℝ ↦ c * ξ + d) volume volume := by
+    simpa only [Function.comp_def, smul_eq_mul] using
+      (measurePreserving_add_right (volume : Measure ℝ) d).quasiMeasurePreserving.comp
+        (Measure.quasiMeasurePreserving_smul volume hc)
+  have hlocal := (hsym.comp_quasiMeasurePreserving hq).integrable_apply hg
+  simp only [Function.comp_def] at hlocal
   have hproj : Integrable (fun ξ ↦ m b (intervalProjectionSymbol X a b (c * ξ + d) (g ξ))) := by
     simp_rw [intervalProjectionSymbol_comp_affine a b c d _ hc]
     exact (m b).integrable_comp
@@ -211,8 +223,10 @@ private theorem fourierInv_affine_operator_cutoff_eq
     simp only [hid, FunLike.coe_sub, Pi.sub_apply, ContinuousLinearMap.comp_apply]
   rw [heq, hproj.fourierInv_sub hint]
 
+omit [CompleteSpace X] in
 /-- Endpoint and derivative-projection estimates combine to bound affine localized symbols.
 The derivative may be specified explicitly for either scalar or operator-valued cutoffs.
+Continuity on the closed interval provides Fourier integrability after the affine change.
 The exponent may be infinite and the phase law may be arbitrary. -/
 theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_bounds
     {ι : Type*} [Fintype ι] {ρ : Measure (ι → Circle)}
@@ -220,7 +234,6 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_bounds
     (hm : ∀ i, ContinuousOn (m i) (Icc a b))
     (hd : ∀ i t, t ∈ Ioo a b → HasDerivAt (m i) (m' i t) t)
     (hi : ∀ i, IntegrableOn (m' i) (Icc a b))
-    (hlocal : ∀ i, ∃ D, FourierMultiplierBound p ((Ioo a b).indicator (m i)) D)
     (c d : ι → ℝ) (hc : ∀ i, c i ≠ 0)
     (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i)) {P Q : ℝ≥0∞}
     (hproj : eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
@@ -233,7 +246,7 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_bounds
     eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
       𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator (m i) (c i * ξ + d i)) (g i ξ)) z.1)
       p (volume.prod ρ) ≤ P + Q := by
-  simp_rw [fourierInv_affine_operator_cutoff_eq (hc _) (hm _) (hd _) (hi _) (hlocal _) (hg _),
+  simp_rw [fourierInv_affine_operator_cutoff_eq (hc _) (hm _) (hd _) (hi _) (hg _),
     Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
   exact (eLpNorm_sub_le hp).trans (add_le_add hproj havg)
 

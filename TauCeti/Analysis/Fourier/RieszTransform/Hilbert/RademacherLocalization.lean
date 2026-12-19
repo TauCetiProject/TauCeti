@@ -186,12 +186,6 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
   have hi (i : ι) : IntegrableOn (deriv (m i)) (Icc a b) :=
     hB.mono' (aestronglyMeasurable_deriv (m i) _)
       (hK.mono fun t ht ↦ ht.norm_le hpos (mem_range_self i))
-  have hlocal (i : ι) : ∃ D, FourierMultiplierBound p ((Ioo a b).indicator (m i)) D := by
-    rcases hH with hX | hY
-    · exact ⟨_, FourierMultiplierBound.localized_operator
-        (fun t _ ↦ hX.intervalProjection_of_hilbert hp a t) hp (hm i) (hd i) (hi i)⟩
-    · exact ⟨_, FourierMultiplierBound.localized_operator_of_codomain
-        (fun t _ ↦ hY.intervalProjection_of_hilbert hp a t) hp (hm i) (hd i) (hi i)⟩
   have havg := eLpNorm_sum_fourierInv_integral_operator_intervalProjection_le (ν := ν)
     (μ := volume.restrict (Icc a b)) hH hp hp_top l u
     (fun i ↦ by dsimp [l]; fun_prop) (fun i ↦ by dsimp [u]; fun_prop)
@@ -200,7 +194,7 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
   have hproj := randomized_operator_interval_le (ν := ν) hH hp hp_top
     (fun i ↦ m i b) hM (fun i ↦ l i b) (fun i ↦ u i b) g hg hgp
   have hbound := eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_bounds hp m
-    (fun i ↦ deriv (m i)) hm (fun i t ht ↦ (hd i t ht).hasDerivAt) hi hlocal c d hc g hg
+    (fun i ↦ deriv (m i)) hm (fun i t ht ↦ (hd i t ht).hasDerivAt) hi c d hc g hg
     (by simpa only [htransport] using hproj)
     (by simpa only [htransport] using havg)
   refine hbound.trans_eq ?_

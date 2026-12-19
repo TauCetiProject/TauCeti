@@ -191,8 +191,6 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le
       ((‖φ b‖₊ + D) * C : ℝ≥0) * R := by
     push_cast
     ring
-  have hlocal := FourierMultiplierBound.localized
-    (fun t ↦ h.intervalProjection_of_hilbert hp a t) hp hφ hd hi
   have heq : (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
       𝓕⁻ (fun ξ ↦ (φ b • ContinuousLinearMap.id ℂ X)
         (intervalProjectionSymbol X a b (c i * ξ + d i) (g i ξ))) z.1) =
@@ -207,7 +205,7 @@ theorem FourierMultiplierBound.randomized_affine_cutoff_le
     (fun _ t ↦ deriv φ t • ContinuousLinearMap.id ℂ X)
     (fun _ ↦ hφ.smul continuousOn_const)
     (fun _ t ht ↦ (hd t ht).hasDerivAt.smul_const (ContinuousLinearMap.id ℂ X))
-    (fun _ ↦ hi.smul_const (ContinuousLinearMap.id ℂ X)) (fun _ ↦ ⟨_, hlocal⟩) c d hc g hg
+    (fun _ ↦ hi.smul_const (ContinuousLinearMap.id ℂ X)) c d hc g hg
     (by
       calc
         _ = (‖φ b‖₊ : ℝ≥0∞) * _ := by rw [heq, eLpNorm_const_smul, eNorm_eq_nnNorm]
