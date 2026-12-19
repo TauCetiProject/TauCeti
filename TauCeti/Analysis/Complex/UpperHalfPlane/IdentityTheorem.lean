@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jin-Cheng Guu
+-/
+module
+public import Mathlib.Analysis.Complex.Convex
+public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
+public import Mathlib.Analysis.Analytic.Uniqueness
+public import Mathlib.Tactic.Linarith
+/-!
+# Identity theorems for vector-valued analytic functions on the upper half plane
+
+Functions into a complex normed space whose canonical extensions are analytic on the
+open upper half plane are equal if they agree locally near any point. Agreement above
+a given real height and eventual equality along `UpperHalfPlane.atImInfty`
+also determines equality on the entire upper half plane.
+-/
+public section
+namespace TauCeti.UpperHalfPlane
+open Filter Topology
+
+/-- Local equality at any upper-half-plane point determines analytic canonical extensions. -/
+theorem eq_of_eventuallyEq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
+    (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hc : f =ᶠ[𝓝 τ] g) : f = g := by
+  have hs : (τ : ℂ) ∈ UpperHalfPlane.ofComplex.source := by
+    rw [UpperHalfPlane.ofComplex, OpenPartialHomeomorph.symm_source,
+      Topology.IsOpenEmbedding.toOpenPartialHomeomorph_target]
+    exact ⟨τ, rfl⟩
+  have ht := (UpperHalfPlane.ofComplex.continuousOn.continuousAt
+    (UpperHalfPlane.ofComplex.open_source.mem_nhds hs)).tendsto
+  have heq : (f ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+      (g ∘ UpperHalfPlane.ofComplex) :=
+    hc.comp_tendsto (by simpa only [UpperHalfPlane.ofComplex_apply] using ht)
+  have hconn : IsPreconnected UpperHalfPlane.upperHalfPlaneSet :=
+    (Complex.isConnected_of_upperHalfPlane subset_rfl (by grind)).isPreconnected
+  have hall := hf.eqOn_of_preconnected_of_eventuallyEq hg hconn τ.im_pos heq
+  funext z
+  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using hall z.im_pos
+
+/-- Agreement above any height determines the original upper-half-plane functions. -/
+theorem eq_of_forall_im_gt_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (f g : UpperHalfPlane → E) (R : ℝ)
+    (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hc : ∀ τ : UpperHalfPlane, R < τ.im → f τ = g τ) : f = g := by
+  let z₀ : ℂ := ⟨0, max R 0 + 1⟩
+  have hz₀ : 0 < z₀.im := by dsimp [z₀]; linarith [le_max_right R 0]
+  have hR : R < (⟨z₀, hz₀⟩ : UpperHalfPlane).im := by
+    dsimp [z₀]; linarith [le_max_left R 0]
+  apply eq_of_eventuallyEq f g ⟨z₀, hz₀⟩ hf hg
+  filter_upwards [(isOpen_lt continuous_const UpperHalfPlane.continuous_im).mem_nhds hR]
+    with τ hτ
+  exact hc τ hτ
+
+/-- Analytic canonical extensions and eventual equality at imaginary infinity determine
+whole-domain equality of the original upper-half-plane functions. -/
+theorem eq_of_eventuallyEq_atImInfty {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (f g : UpperHalfPlane → E)
+    (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hc : f =ᶠ[UpperHalfPlane.atImInfty] g) : f = g := by
+  obtain ⟨R, hR⟩ := (UpperHalfPlane.atImInfty_mem _).mp hc
+  exact eq_of_forall_im_gt_eq f g R hf hg (fun τ hτ ↦ hR τ hτ.le)
+
+end TauCeti.UpperHalfPlane
