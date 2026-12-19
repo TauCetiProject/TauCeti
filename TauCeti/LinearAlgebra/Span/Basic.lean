@@ -503,11 +503,15 @@ theorem TauCeti.mem_span_singleton_iff_fin_two {F : Type*} [Field F] {u v : Fin 
   simp only [Pi.smul_apply, smul_eq_mul]
   rw [div_mul_eq_mul_div, div_eq_iff h0, h]
 
+namespace Submodule
+
 /-- For a nonzero vector `v`, a submodule `t` is a coatom not containing `v` if and only if
 `t` is a complement of the line `K ∙ v`. -/
-theorem Submodule.isCoatom_and_notMem_iff_isCompl_span_singleton {K V : Type*} [Field K]
+theorem isCoatom_and_notMem_iff_isCompl_span_singleton {K V : Type*} [Field K]
     [AddCommGroup V] [Module K V] {v : V} (hv : v ≠ 0) (t : Submodule K V) :
     (IsCoatom t ∧ v ∉ t) ↔ IsCompl (K ∙ v) t :=
   ⟨fun ⟨htop, hvt⟩ ↦ (isCompl_span_singleton_of_isCoatom_of_notMem htop hvt).symm,
    fun h ↦ ⟨h.isAtom_iff_isCoatom.1 (nonzero_span_atom v hv),
     fun hvt ↦ hv (disjoint_iff_inf_le.1 h.disjoint ⟨mem_span_singleton_self v, hvt⟩)⟩⟩
+
+end Submodule
