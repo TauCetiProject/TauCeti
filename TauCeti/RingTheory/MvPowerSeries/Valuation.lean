@@ -676,7 +676,8 @@ theorem exists_monomialChartSubstList_comap_eq [Fintype σ] [DecidableEq σ] {w 
     · -- Base case: total weight `1` means `w = Pi.single i₀ 1`, realized by the empty list.
       obtain ⟨i₀, -, hi₀ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ)
         (by rw [hN, h1]; exact one_ne_zero)
-      have hsingle : w = Pi.single i₀ 1 := Pi.eq_single_of_apply_eq_sum (hN.trans h1) <| by
+      have hsingle : w = Pi.single i₀ 1 :=
+          Pi.eq_single_of_apply_eq_sum (fun _ ↦ Nat.zero_le _) (hN.trans h1) <| by
         have := Finset.single_le_sum (f := w) (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i₀); omega
       exact ⟨i₀, [], by simp, by simp [hsingle]⟩
     · -- Descent step: two distinct positive entries give a strictly smaller primitive weight `w'`.

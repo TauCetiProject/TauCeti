@@ -11,9 +11,11 @@ import Mathlib.Data.Quot
 /-!
 # Images of sets under compositions
 
-This file contains elementary lemmas about images of sets under composed functions, about
-preimages under an injective function of the range of a composition or of a single value, and
-about the smallest set stable under an involution containing a given set. A set disjoint from its
+This file contains elementary lemmas about images of sets under composed functions and preimages
+under an injective function. A function whose range is contained in the range of an injection
+factors uniquely through it (`Function.Injective.existsUnique_comp_eq_of_range_subset`).
+The file also describes the smallest set stable under an involution containing a given set.
+A set disjoint from its
 preimage under an involution extends to a set that meets every two-element orbit exactly once
 (`Function.Involutive.exists_superset_disjoint_preimage`).
 -/
@@ -45,6 +47,13 @@ end TauCeti
 namespace Function.Injective
 
 variable {α β γ : Type*} {f : β → γ}
+
+/-- A function whose range is contained in the range of an injection factors uniquely
+through it. -/
+theorem existsUnique_comp_eq_of_range_subset {g : α → γ} (hf : Injective f)
+    (hg : range g ⊆ range f) : ∃! h : α → β, f ∘ h = g := by
+  obtain ⟨h, hh⟩ := range_subset_range_iff_exists_comp.mp hg
+  exact ⟨h, hh.symm, fun h' hh' ↦ hf.comp_left (hh'.trans hh)⟩
 
 /-- An injective function `f` pulls the range of `f ∘ g` back to the range of `g`. -/
 theorem preimage_range_comp (hf : Injective f) (g : α → β) : f ⁻¹' range (f ∘ g) = range g := by

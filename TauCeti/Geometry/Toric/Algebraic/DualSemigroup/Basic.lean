@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Convex.Cone.Dual
+public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Geometry.Convex.Cone.Saturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Basic
@@ -29,6 +30,8 @@ Maps of lattices carrying one cone into another induce contravariant maps of dua
 * `TauCeti.Toric.dualSemigroup`: integral characters nonnegative on a cone.
 * `TauCeti.Toric.nsmulSaturated_dualSemigroup`: the dual semigroup of any cone is saturated under
   positive natural multiples.
+* `TauCeti.Toric.isAddUnit_iff_eq_zero_of_span_eq_top`: the dual semigroup of a cone spanning
+  the ambient space is sharp.
 * `TauCeti.Toric.dualSemigroupMap`: the contravariant map induced by a compatible map of
   lattices and cones.
 * `TauCeti.Toric.mem_dualSemigroup_rayCone_iff`,
@@ -96,6 +99,18 @@ multiple of an integral character is nonnegative on `σ`, so is the character it
 theorem nsmulSaturated_dualSemigroup (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
     (dualSemigroup hi σ).NSMulSaturated :=
   PointedCone.nsmulSaturated_latticePoints _ _
+
+/-- The dual semigroup of a cone spanning the ambient space is sharp: its only additive unit is
+zero. -/
+theorem isAddUnit_iff_eq_zero_of_span_eq_top {hi : IsIntegralLattice i}
+    (hspan : Submodule.span ℝ (σ : Set V) = ⊤) {x : dualSemigroup hi σ} :
+    IsAddUnit x ↔ x = 0 := by
+  refine ⟨fun hx ↦ Subtype.ext (hi.realCharacter_injective ?_), fun hx ↦ hx ▸ isAddUnit_zero⟩
+  rw [AddSubmonoid.coe_zero, map_zero]
+  refine LinearMap.ext_on hspan fun v hv ↦ ?_
+  rw [LinearMap.zero_apply]
+  refine le_antisymm ?_ ((mem_dualSemigroup hi _).1 x.property hv)
+  simpa using (mem_dualSemigroup hi _).1 ((AddSubmonoid.isAddUnit_iff_neg_mem x).1 hx) hv
 
 /-- The dual semigroup of the zero cone is the full character group. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Subcoalgebra
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -21,13 +22,19 @@ an element of the full linear dual of `A`, here viewed in the convolution dual
 `TauCeti.ConvolutionDual R A`. No finiteness of `A` is assumed: the convolution dual of an
 infinite-dimensional algebra carrying a coalgebra structure is an algebra, but it carries no
 coalgebra structure in general. The matrix coefficients of finite-dimensional modules are the
-functions on which a coalgebra structure can be described directly; this file records the
+functions on which a coalgebra structure can be described directly, through the subcoalgebras of
+the finite dual of `TauCeti.Algebra.HopfAlgebra.FiniteDual.Subcoalgebra`; this file records the
 identities used for that purpose.
 
 * Over a finite basis `b` of `M`, `c_{φ,m}(x y) = ∑ᵢ c_{φ,bᵢ}(x) c_{bᵢ*,m}(y)`
   (`TauCeti.ConvolutionDual.matrixCoefficient_apply_mul`), so transposing multiplication
   sends `c_{φ,m}` to the image of `∑ᵢ c_{φ,bᵢ} ⊗ c_{bᵢ*,m}` in the dual of `A ⊗ A`
   (`TauCeti.ConvolutionDual.ofConv_matrixCoefficient_comp_mul'`), and `c_{φ,m}(1) = φ m`.
+  Hence the matrix coefficients of a finite free module span a subcoalgebra of the finite dual
+  (`TauCeti.ConvolutionDual.isSubcoalgebra_matrixCoefficientSubmodule`), and over a field the
+  comultiplication of any subcoalgebra of the finite dual containing them is
+  `Δ(c_{φ,m}) = ∑ᵢ c_{φ,bᵢ} ⊗ c_{bᵢ*,m}`
+  (`TauCeti.ConvolutionDual.IsSubcoalgebra.comul_matrixCoefficient`).
 * For a bialgebra `H`, convolution of matrix coefficients is the matrix coefficient of the
   coproduct tensor product module `TauCeti.BialgebraModule.Tensor`:
   `c_{φ,m} * c_{ψ,n} = c_{φ⊗ψ, m⊗n}` (`TauCeti.ConvolutionDual.matrixCoefficient_mul`), and the
@@ -275,6 +282,18 @@ theorem matrixCoefficientSubmodule_prod :
   exact Submodule.add_mem_sup (matrixCoefficient_mem_submodule A _ _)
     (matrixCoefficient_mem_submodule A _ _)
 
+/-- The matrix coefficients of a finite free module span a subcoalgebra of the finite dual: over a
+finite basis `b`, the transposed product of `c_{φ,m}` is the pairing of
+`∑ᵢ c_{φ,bᵢ} ⊗ c_{bᵢ*,m}`. -/
+theorem isSubcoalgebra_matrixCoefficientSubmodule [Module.Free R M] [Module.Finite R M] :
+    IsSubcoalgebra (matrixCoefficientSubmodule R A M) := by
+  rw [isSubcoalgebra_iff_le_comap]
+  refine matrixCoefficientSubmodule_le A fun φ m => ?_
+  let b := Module.Free.chooseBasis R M
+  refine ⟨∑ i, ⟨_, matrixCoefficient_mem_submodule A φ (b i)⟩ ⊗ₜ
+    ⟨_, matrixCoefficient_mem_submodule A (b.coord i) m⟩, ?_⟩
+  simp [LinearMap.dualMap_apply', ofConv_matrixCoefficient_comp_mul' A b φ m]
+
 end Algebra
 
 section Field
@@ -294,6 +313,19 @@ theorem matrixCoefficientSubmodule_le_of_injective (g : M →ₗ[A] N) (hg : Fun
     rw [LinearMap.comp_assoc, hr, LinearMap.comp_id]
   rw [h, matrixCoefficient_comp]
   exact matrixCoefficient_mem_submodule A _ _
+
+/-- In a subcoalgebra of the finite dual containing the matrix coefficients of `M`, the
+comultiplication of a matrix coefficient is `Δ(c_{φ,m}) = ∑ᵢ c_{φ,bᵢ} ⊗ c_{bᵢ*,m}` over any
+finite basis `b` of `M`. -/
+theorem IsSubcoalgebra.comul_matrixCoefficient {C : Submodule K (ConvolutionDual K A)}
+    (hC : IsSubcoalgebra C) (hM : matrixCoefficientSubmodule K A M ≤ C) {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι K M) (φ : Module.Dual K M) (m : M) :
+    hC.comul ⟨matrixCoefficient A φ m, hM (matrixCoefficient_mem_submodule A φ m)⟩ =
+      ∑ i, ⟨matrixCoefficient A φ (b i), hM (matrixCoefficient_mem_submodule A φ (b i))⟩ ⊗ₜ
+        ⟨matrixCoefficient A (b.coord i) m,
+          hM (matrixCoefficient_mem_submodule A (b.coord i) m)⟩ := by
+  rw [hC.comul_eq_iff, ofConv_matrixCoefficient_comp_mul' A b φ m]
+  simp
 
 end Field
 

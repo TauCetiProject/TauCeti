@@ -55,3 +55,20 @@ theorem abs_inf_le_add (a b : E) : |a ⊓ b| ≤ |a| + |b| := by
   rwa [← neg_inf, abs_neg, abs_neg, abs_neg] at h
 
 end TauCeti
+
+/-- If `y ∈ [0, x]`, then `2 • y - x` lies in the symmetric interval around zero. -/
+theorem TauCeti.abs_two_nsmul_sub_le {E : Type*}
+    [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) :
+    |2 • y - x| ≤ x := by
+  refine abs_le'.2 ⟨?_, ?_⟩
+  · rw [sub_le_iff_le_add, two_nsmul]
+    exact add_le_add hyx hyx
+  · rw [neg_sub, sub_le_self_iff, two_nsmul]
+    exact add_nonneg hy hy
+
+/-- The absolute value of a monotone additive map is bounded by its value at the absolute value. -/
+theorem TauCeti.abs_apply_le_apply_abs {E A F : Type*}
+    [AddCommGroup E] [Lattice E] [AddCommGroup A] [Lattice A]
+    [FunLike F E A] [AddMonoidHomClass F E A] (f : F) (hf : Monotone f) (x : E) :
+    |f x| ≤ f |x| :=
+  sup_le (hf (le_abs_self x)) (by simpa only [map_neg] using hf (neg_le_abs x))

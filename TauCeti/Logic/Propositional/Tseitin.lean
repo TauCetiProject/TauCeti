@@ -332,20 +332,20 @@ variable {φ : PropForm V} {C : Clause (PropForm V)} {b : Bool}
 
 private theorem defClauses_shape (φ : PropForm V) (b : Bool) :
     ∀ C ∈ φ.defClauses b, C.card ≤ 3 ∧ ¬C.IsTautology := by
-  have hpair {l k : Std.Sat.Literal (PropForm V)} :
+  have hpair {l k : Literal (PropForm V)} :
       ({l, k} : Clause (PropForm V)).card ≤ 3 := Finset.card_le_two.trans (by decide)
   induction φ generalizing b with
   | var => simp
-  | tru | fls => cases b <;> simp [Clause.isTautology_iff, Std.Sat.Literal.negate_mk]
+  | tru | fls => cases b <;> simp [Clause.isTautology_iff, Literal.negate_mk]
   | neg φ ih =>
     cases b <;> simp only [defClauses_true_neg, defClauses_false_neg, Finset.forall_mem_insert,
       hpair, true_and]
-    all_goals exact ⟨by simp [Clause.isTautology_iff, Std.Sat.Literal.negate_mk], ih _⟩
+    all_goals exact ⟨by simp [Clause.isTautology_iff, Literal.negate_mk], ih _⟩
   | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ =>
     cases b <;> simp only [defClauses_true_and, defClauses_false_and, defClauses_true_or,
       defClauses_false_or, Finset.forall_mem_insert, Finset.forall_mem_union,
       hpair, Finset.card_le_three, true_and]
-    all_goals simp_all [Clause.isTautology_iff, Std.Sat.Literal.negate_mk]
+    all_goals simp_all [Clause.isTautology_iff, Literal.negate_mk]
 
 /-- Every defining clause has at most three literals. -/
 theorem card_le_three_of_mem_defClauses (hC : C ∈ φ.defClauses b) : C.card ≤ 3 :=
@@ -359,7 +359,7 @@ theorem not_isTautology_of_mem_defClauses (hC : C ∈ φ.defClauses b) : ¬C.IsT
 theorem not_isTautology_of_mem_tseitin (hC : C ∈ φ.tseitin) : ¬C.IsTautology := by
   rw [tseitin_def, Finset.mem_insert, Finset.mem_union] at hC
   rcases hC with rfl | h | h
-  · simp [Clause.isTautology_iff, Std.Sat.Literal.negate_mk]
+  · simp [Clause.isTautology_iff, Literal.negate_mk]
   · exact not_isTautology_of_mem_defClauses h
   · exact not_isTautology_of_mem_defClauses h
 

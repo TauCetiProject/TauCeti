@@ -70,11 +70,11 @@ cylinder to the end of a regular pair of pants gives classical Floer pairs of pa
 pre-glued ones (`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`, in the
 same namespace).
 
-**The bound on the derivative.** The end `q` is the end of the pair of pants translated by
-`(0, 0)`, with the band chart of `φ'_q`, along which `2π ≤ r √ρ ≤ 5π` beyond the height `0`
+**The bound on the derivative.** The end `q` is the end of the pair of pants moved by the identity
+`w ↦ 0 + 1 w`, with the band chart of `φ'_q`, along which `2π ≤ r √ρ ≤ 5π` beyond the height `0`
 (`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`,
 `TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`). So the bound
-is the case `U = S`, `c = 0` of the bound at a translated end of a domain with a band chart (in
+is the case `U = S`, `c = 0`, `a = 1` of the bound at a moved end of a domain with a band chart (in
 the namespace `TauCeti.Floer`,
 `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart`):
 below the height `R - 1` the pre-glued map is `u`, whose derivative is bounded in the metric by
@@ -160,29 +160,25 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s)) :
     ∃ B', ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
       ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1)‖ ≤ B' := by
-  -- The end `q` is the end translated by `(0, 0)` with the band chart of `φ'_q`.
-  have hΦ (ζ : ℝ × ℝ) : ((positiveEndBandChart q).translate (0, 0)).scale ζ *
-      √(cylindricalWeight (((positiveEndBandChart q).translate (0, 0)).chart ζ)) =
-        (positiveEndBandChart q).scale ζ *
-          √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) := by
-    rw [ConformalBandChart.translate_scale, ConformalBandChart.translate_chart, Prod.mk_zero_zero,
-      add_zero]
+  -- The end `q` is the end moved by the identity `w ↦ 0 + 1 w`, with the band chart of `φ'_q`.
   have h :=
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    isOpen_thricePuncturedSphereReal ((positiveEndBandChart q).translate (0, 0))
-    (positiveEndBandChart_translate_chart q (0, 0))
+    isOpen_thricePuncturedSphereReal (q := q) one_ne_zero (positiveEndBandChart q)
+    (by rw [positiveEndBandChart_chart, TauCeti.Complex.realChart_zero_add_one_mul_eq_id,
+      Function.id_comp])
     (fun _ hζ ↦ by
-      simpa only [positiveEndBandChart_translate_chart, Prod.mk_zero_zero, add_zero] using
+      simpa only [positiveEndBandChart_chart] using
         positiveEndChart_mem_thricePuncturedSphereReal hζ)
     (Or.inr fun _ hz ↦ by simpa using ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
     (by positivity)
-    (fun ζ _ ↦
-      (hΦ ζ).symm ▸ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-    (fun ζ hζ ↦
-      (hΦ ζ).symm ▸ positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q hζ)
-    hx hxp hu hv hvp hκ huB hvB (by simpa only [Prod.mk_zero_zero, add_zero, comp_apply] using hux)
-    (by simpa only [Prod.mk_zero_zero, add_zero, comp_def] using hdux) hvx
-  simpa only [Complex.ofReal_zero, preglueAffineEnd_zero_one] using h
+    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
+    (fun ζ hζ ↦ positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q hζ)
+    hx hxp hu hv hvp hκ huB hvB
+    (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul_eq_id, id_eq, Function.comp_apply]
+      using hux)
+    (by simpa only [TauCeti.Complex.realChart_zero_add_one_mul_eq_id, Function.id_comp] using hdux)
+    hvx
+  simpa only [preglueAffineEnd_zero_one] using h
 
 /-- The pre-glued pair of pants of continuous maps is measurable for the area measure of the
 cylindrical metric on `S`. -/

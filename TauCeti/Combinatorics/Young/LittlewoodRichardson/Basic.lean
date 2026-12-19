@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
-public import TauCeti.Combinatorics.Young.SkewTableau
+public import TauCeti.Combinatorics.Young.SkewTableau.Basic
 
 /-!
 # Littlewood–Richardson tableaux

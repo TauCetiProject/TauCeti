@@ -196,8 +196,6 @@ theorem norm_diracScatteringRhoLimit_le_one (hq : MemLp q 2 (volume.restrict (Ic
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   have hqt : IntegrableOn q (Icc 0 t) :=
     hq.integrableOn_Icc_of_Ici one_le_two
-  have hA := zero_lt_one.trans_le (one_le_norm_diracScatteringA hqt ht hz.le)
-  rw [Function.comp_apply, diracScatteringRho_def, norm_div]
-  exact (div_le_one hA).2 (norm_diracScatteringB_lt_norm_diracScatteringA hqt ht hz.le).le
+  exact (norm_diracScatteringRho_lt_one hqt ht hz.le).le
 
 end TauCeti

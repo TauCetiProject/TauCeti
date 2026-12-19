@@ -9,7 +9,7 @@ public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.KnotTheory.Grid.Diagram.Basic
 public import TauCeti.KnotTheory.Grid.Rotation
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Elementary grid stabilization moves

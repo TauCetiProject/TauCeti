@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 The antisymmetrized covariant derivative of Ricci curvature appears in the mixed
 term of Hamilton's matrix Harnack quadratic. Its trace is half the scalar-curvature
 differential by the contracted second Bianchi identity.
+If the two relevant Ricci derivative evaluations are bounded in absolute value by `K`,
+the corresponding mixed coefficient is bounded by `2 * K`.
 
 ## References
 
@@ -73,6 +75,15 @@ theorem harnackP_def (x : M) (u v w : TangentSpace I x) :
 theorem harnackP_antisymm (x : M) (u v w : TangentSpace I x) :
     cov.harnackP x u v w = -cov.harnackP x v u w := by
   simp only [harnackP_def, neg_sub]
+
+/-- The antisymmetrized Ricci derivative is bounded by twice a common coefficient bound. -/
+theorem abs_harnackP_le_of_bound (x : M) (u v w : TangentSpace I x) {K : ℝ}
+    (h₁ : |cov.derivRicciTensor x v w u| ≤ K)
+    (h₂ : |cov.derivRicciTensor x u w v| ≤ K) : |cov.harnackP x u v w| ≤ 2 * K := by
+  rw [cov.harnackP_def]
+  calc
+    _ ≤ |cov.derivRicciTensor x v w u| + |cov.derivRicciTensor x u w v| := abs_sub _ _
+    _ ≤ _ := by linarith only [h₁, h₂]
 
 variable [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]

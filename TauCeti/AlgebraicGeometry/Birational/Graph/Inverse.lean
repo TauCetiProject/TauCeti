@@ -24,6 +24,8 @@ the kernel, and the graphs of `φ` and `φ.symm` do not depend on the representa
 (`AlgebraicGeometry.Scheme.RationalMap.ker_opensGraph_eq_ker_graphLift`), so the closed
 immersion `Γ_φ → X × Y → Y × X` has the same kernel as `Γ_{φ⁻¹} → Y × X`. Two closed immersions
 with the same kernel are isomorphic over the target (Mathlib's `IsClosedImmersion.isIso_lift`).
+The same argument, without comparing representatives, identifies the graph closures of `φ` and
+`φ.symm` (the scheme-theoretic images of their graphs on their sources) for arbitrary schemes.
 
 ## Main definitions
 
@@ -32,6 +34,10 @@ with the same kernel are isomorphic over the target (Mathlib's `IsClosedImmersio
   the isomorphism `Γ_f ≅ Γ_g` induced by the exchange of factors; `graphSwapIso_hom_graphι`,
   `graphSwapIso_hom_graphFst` and their companions show it is compatible with the closed
   immersions and exchanges the projections.
+* `AlgebraicGeometry.Scheme.PartialIso.graphClosureSwapIso`: for a partial isomorphism `φ` of
+  arbitrary schemes, the isomorphism from the graph closure of `φ` on its source onto that of
+  `φ.symm` induced by the exchange of factors; `graphClosureSwapIso_hom_graphClosureFst` and
+  `graphClosureSwapIso_hom_graphClosureSnd` show it exchanges the projections.
 
 ## Main results
 
@@ -73,6 +79,62 @@ theorem opensGraph_comp_pullbackSymmetry_hom :
       φ.iso.hom ≫ opensGraph (terminal.from Y) (terminal.from X) φ.target
         (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _) := by
   apply pullback.hom_ext <;> simp
+
+/-- The closed immersion of the graph closure `Γ_φ ⊆ X × Y` of a partial isomorphism `φ`, the
+scheme-theoretic image of its graph on its source, followed by the exchange of factors, has the
+kernel of the closed immersion of the graph closure of `φ.symm`. -/
+theorem ker_imageι_opensGraph_comp_pullbackSymmetry_hom :
+    ((opensGraph (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
+        (terminal.hom_ext _ _)).imageι ≫ (pullbackSymmetry _ _).hom).ker =
+      (opensGraph (terminal.from Y) (terminal.from X) φ.target
+        (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _)).imageι.ker := by
+  rw [Hom.ker_imageι_comp, opensGraph_comp_pullbackSymmetry_hom, Hom.ker_comp_of_isIso,
+    Hom.imageι, IdealSheafData.ker_subschemeι]
+
+/-- The exchange of factors `X × Y ≅ Y × X` induces an isomorphism from the graph closure of a
+partial isomorphism `φ`, the scheme-theoretic image of its graph on its source, onto the graph
+closure of `φ.symm`. Unlike `AlgebraicGeometry.Scheme.RationalMap.graphSwapIso`, this needs no
+reducedness. -/
+def graphClosureSwapIso :
+    graphClosure (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
+        (terminal.hom_ext _ _) ≅
+      graphClosure (terminal.from Y) (terminal.from X) φ.target
+        (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _) :=
+  have := IsClosedImmersion.isIso_lift _ _
+    (ker_imageι_opensGraph_comp_pullbackSymmetry_hom φ).symm
+  asIso (IsClosedImmersion.lift _ _ (ker_imageι_opensGraph_comp_pullbackSymmetry_hom φ).symm.le)
+
+/-- The isomorphism of graph closures `Γ_φ ≅ Γ_{φ⁻¹}` is the exchange of factors on the ambient
+products. -/
+@[reassoc (attr := simp)]
+theorem graphClosureSwapIso_hom_imageι :
+    (graphClosureSwapIso φ).hom ≫ (opensGraph (terminal.from Y) (terminal.from X) φ.target
+        (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _)).imageι =
+      (opensGraph (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
+        (terminal.hom_ext _ _)).imageι ≫ (pullbackSymmetry _ _).hom :=
+  IsClosedImmersion.lift_fac _ _ _
+
+/-- The isomorphism of graph closures `Γ_φ ≅ Γ_{φ⁻¹}` carries the first projection of
+`Γ_{φ⁻¹}` to the second projection of `Γ_φ`. -/
+@[reassoc (attr := simp)]
+theorem graphClosureSwapIso_hom_graphClosureFst :
+    (graphClosureSwapIso φ).hom ≫ graphClosureFst (terminal.from Y) (terminal.from X)
+        φ.target (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _) =
+      graphClosureSnd (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
+        (terminal.hom_ext _ _) := by
+  rw [graphClosureFst_def, graphClosureSnd_def, graphClosureSwapIso_hom_imageι_assoc]
+  simp
+
+/-- The isomorphism of graph closures `Γ_φ ≅ Γ_{φ⁻¹}` carries the second projection of
+`Γ_{φ⁻¹}` to the first projection of `Γ_φ`. -/
+@[reassoc (attr := simp)]
+theorem graphClosureSwapIso_hom_graphClosureSnd :
+    (graphClosureSwapIso φ).hom ≫ graphClosureSnd (terminal.from Y) (terminal.from X)
+        φ.target (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _) =
+      graphClosureFst (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
+        (terminal.hom_ext _ _) := by
+  rw [graphClosureFst_def, graphClosureSnd_def, graphClosureSwapIso_hom_imageι_assoc]
+  simp
 
 variable [IsReduced X] [IsReduced Y]
 

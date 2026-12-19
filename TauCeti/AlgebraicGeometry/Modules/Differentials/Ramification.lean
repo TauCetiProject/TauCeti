@@ -439,6 +439,26 @@ theorem comap_ramificationIdealSheaf {R S : Type u} [CommRing R] [CommRing S] [A
     ← Scheme.Modules.fittingIdeal_pullback g_X (cokernel (cotangentMap R f)) 0]
   exact Scheme.Modules.fittingIdeal_congr _ (cotangentCokernelBaseChangeIso H_X H_Y w) 0
 
+private theorem isPullback_specMap_self_of_isIso {R : Type u} [CommRing R]
+    {X X' : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+    (e : X' ⟶ X) [IsIso e] [e.IsOver (Spec (.of R))] :
+    IsPullback e (X' ↘ Spec (.of R)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+  exact IsPullback.of_horiz_isIso ⟨by rw [HomIsOver.comp_over, Category.comp_id]⟩
+
+/-- The ramification ideal of a composite with a source isomorphism over the base is the
+pullback of the ramification ideal of the original morphism. -/
+theorem comap_ramificationIdealSheaf_of_comp_eq {R : Type u} [CommRing R]
+    {X X' Y : Scheme.{u}} [X.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] (e : X' ⟶ X) [IsIso e] [e.IsOver (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (g : X' ⟶ Y) [g.IsOver (Spec (.of R))]
+    [(cokernel (cotangentMap R f)).IsFiniteType] [(cokernel (cotangentMap R g)).IsFiniteType]
+    (h : e ≫ f = g) :
+    (ramificationIdealSheaf R f).comap e = ramificationIdealSheaf R g :=
+  comap_ramificationIdealSheaf (isPullback_specMap_self_of_isIso (R := R) e)
+    (isPullback_specMap_self_of_isIso (R := R) (𝟙 Y)) (h.trans (Category.comp_id g).symm)
+
 end RamificationIdealSheaf
 
 /-! ### Generic non-vanishing, Cartier property, and Riemann–Hurwitz formulas -/
@@ -577,11 +597,7 @@ theorem mono_cotangentMap_of_ne_zero [IsIntegral X] (hf : cotangentMap R f ≠ 0
     Mono (cotangentMap R f) := by
   let L₁ := (InvertibleSheaf.pullback f).obj ⟨Y.relativeDifferentials R, inferInstance⟩
   let L₂ : InvertibleSheaf X := ⟨X.relativeDifferentials R, inferInstance⟩
-  let L := InvertibleSheaf.tensorProduct L₁ (InvertibleSheaf.dual L₂)
-  have hne : InvertibleSheaf.twistedToUnit L₁ L₂ (cotangentMap R f) ≠ 0 :=
-    mt (InvertibleSheaf.twistedToUnit_eq_zero_iff L₁ L₂ (cotangentMap R f)).mp hf
-  have := L.mono_of_ne_zero_to_unit _ hne
-  exact (InvertibleSheaf.mono_twistedToUnit_iff L₁ L₂ (cotangentMap R f)).mp this
+  exact L₁.mono_of_ne_zero L₂ hf
 
 /-- For a dominant morphism of integral schemes over `Spec R` with separable function-field
 extension and invertible relative differential sheaves `Ω_{X/R}` and `Ω_{Y/R}`,

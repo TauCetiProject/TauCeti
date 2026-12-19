@@ -15,11 +15,14 @@ public import TauCeti.RepresentationTheory.Character.Basic
 This file defines functions on a group that are constant on conjugacy classes. It identifies
 their module with the module of functions on `ConjClasses G`, computes its finite rank when there
 are finitely many conjugacy classes, pulls class functions back along a group homomorphism,
-twists them by a power map, inverts the group element, changes their coefficients along a ring
-homomorphism, shows that characters of representations are class functions, and evaluates a sum
-over a finite group one conjugacy class at a time. The `simp` lemma
-`TauCeti.ClassFunction.apply_conj` evaluates a class function at a conjugate `g * x * g⁻¹`. The
-restriction of a class function to a normal subgroup is invariant under ambient conjugation
+twists them by a power map, inverts the group element, multiplies them pointwise (making them a
+semiring, and over a commutative `k` a commutative `k`-algebra, on which pullback and inversion are
+multiplicative), changes their coefficients along a ring homomorphism, shows that characters of
+representations are class functions, the character of a tensor product being the product of the
+characters and that of the trivial representation being `1`, and evaluates a sum over a finite
+group one conjugacy class at a time. The `simp` lemma `TauCeti.ClassFunction.apply_conj` evaluates
+a class function at a conjugate `g * x * g⁻¹`. The restriction of a class function to a normal
+subgroup is invariant under ambient conjugation
 (`TauCeti.ClassFunction.comap_subtype_apply_conjNormal`). On a normal subgroup that is maximal among
 proper subgroups, a class function invariant under conjugation by one outside element is invariant
 under all ambient conjugations (`TauCeti.ClassFunction.apply_conjNormal_eq_of_isCoatom`).
@@ -239,6 +242,123 @@ theorem invMap_invMap (f : ClassFunction k G) : invMap (invMap f) = f := by
   ext
   simp
 
+/-- The pointwise product of two class functions is a class function. On characters of
+finite-dimensional representations it is the character of their tensor product
+(`TauCeti.ClassFunction.ofCharacter_tprod`). -/
+instance instMul : Mul (ClassFunction k G) where
+  mul f g := ⟨f.val * g.val, mem_iff.2 fun x h => by
+    rw [Pi.mul_apply, Pi.mul_apply, f.property x h, g.property x h]⟩
+
+/-- The product of two class functions is evaluated pointwise. -/
+@[simp]
+theorem mul_apply (f g : ClassFunction k G) (x : G) : (f * g).val x = f.val x * g.val x :=
+  (rfl)
+
+/-- The constant class function `1`, the unit for the pointwise product. It is the character of
+the trivial one-dimensional representation. -/
+instance instOne : One (ClassFunction k G) where
+  one := ⟨1, mem_iff.2 fun _ _ => rfl⟩
+
+/-- The unit class function takes the value `1` everywhere. -/
+@[simp]
+theorem one_apply (x : G) : (1 : ClassFunction k G).val x = 1 :=
+  (rfl)
+
+/-- The constant class function with value `n`. -/
+instance instNatCast : NatCast (ClassFunction k G) where
+  natCast n := ⟨n, mem_iff.2 fun _ _ => rfl⟩
+
+/-- The constant class function `n` takes the value `n` everywhere. -/
+@[simp]
+theorem natCast_apply (n : ℕ) (x : G) : (n : ClassFunction k G).val x = n :=
+  (rfl)
+
+/-- The pointwise power of a class function is a class function. -/
+instance instPow : Pow (ClassFunction k G) ℕ where
+  pow f n := ⟨f.val ^ n, mem_iff.2 fun x h => by
+    rw [Pi.pow_apply, Pi.pow_apply, f.property x h]⟩
+
+/-- The power of a class function is evaluated pointwise. -/
+@[simp]
+theorem pow_apply (f : ClassFunction k G) (n : ℕ) (x : G) : (f ^ n).val x = f.val x ^ n :=
+  (rfl)
+
+/-- Class functions form a semiring under the pointwise operations, a subsemiring of `G → k`. -/
+instance instSemiring : Semiring (ClassFunction k G) :=
+  Subtype.val_injective.semiring _ rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+    (fun _ _ => rfl) (fun _ => rfl)
+
+/-- Pulling back along a group homomorphism is multiplicative. -/
+@[simp]
+theorem comap_mul {H : Type w} [Group H] (φ : H →* G) (f g : ClassFunction k G) :
+    comap φ (f * g) = comap φ f * comap φ g :=
+  (rfl)
+
+/-- Pulling back the unit class function gives the unit class function. -/
+@[simp]
+theorem comap_one {H : Type w} [Group H] (φ : H →* G) : comap φ (1 : ClassFunction k G) = 1 :=
+  (rfl)
+
+/-- The inversion twist is multiplicative. -/
+@[simp]
+theorem invMap_mul (f g : ClassFunction k G) : invMap (f * g) = invMap f * invMap g :=
+  (rfl)
+
+/-- The inversion twist fixes the unit class function. -/
+@[simp]
+theorem invMap_one : invMap (1 : ClassFunction k G) = 1 :=
+  (rfl)
+
+/-- Pulling back a product of functions on conjugacy classes gives the product of the pullbacks. -/
+@[simp]
+theorem ofConjClasses_mul (f g : ConjClasses G → k) :
+    ofConjClasses (f * g) = ofConjClasses f * ofConjClasses g :=
+  (rfl)
+
+/-- Pulling back the constant function `1` on conjugacy classes gives the unit class function. -/
+@[simp]
+theorem ofConjClasses_one : ofConjClasses (1 : ConjClasses G → k) = 1 :=
+  (rfl)
+
+/-- Pulling back a pointwise power of a function on conjugacy classes gives the power of the
+pullback. -/
+@[simp]
+theorem ofConjClasses_pow (f : ConjClasses G → k) (n : ℕ) :
+    ofConjClasses (f ^ n) = ofConjClasses f ^ n :=
+  Subtype.ext <| funext fun _ => by simp
+
+/-- Pulling back the constant function `n` on conjugacy classes gives the class function `n`. -/
+@[simp]
+theorem ofConjClasses_natCast (n : ℕ) : ofConjClasses (n : ConjClasses G → k) = n :=
+  Subtype.ext <| funext fun _ => by simp
+
+/-- On a conjugacy class, the product of two class functions takes the product of their values. -/
+@[simp]
+theorem toConjClasses_mul (f g : ClassFunction k G) (C : ConjClasses G) :
+    toConjClasses (f * g) C = toConjClasses f C * toConjClasses g C := by
+  obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
+  simp
+
+/-- On a conjugacy class, the unit class function takes the value `1`. -/
+@[simp]
+theorem toConjClasses_one (C : ConjClasses G) : toConjClasses (1 : ClassFunction k G) C = 1 := by
+  obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
+  simp
+
+/-- On a conjugacy class, the power of a class function takes the power of its value. -/
+@[simp]
+theorem toConjClasses_pow (f : ClassFunction k G) (n : ℕ) (C : ConjClasses G) :
+    toConjClasses (f ^ n) C = toConjClasses f C ^ n := by
+  obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
+  simp
+
+/-- On a conjugacy class, the constant class function `n` takes the value `n`. -/
+@[simp]
+theorem toConjClasses_natCast (n : ℕ) (C : ConjClasses G) :
+    toConjClasses (n : ClassFunction k G) C = n := by
+  obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
+  simp
+
 /-- Change of coefficients along a ring homomorphism `σ : k →+* k'`: the class function
 `g ↦ σ (f g)`. Along `algebraMap K L` it carries the character of a representation over `K` to the
 character of its scalar extension to `L` (`TauCeti.ClassFunction.ofFDRep_baseChange`). -/
@@ -317,6 +437,67 @@ end ClassFunction
 
 namespace ClassFunction
 
+variable {G : Type v} [Group G]
+
+/-- The constant class function with value `n`. -/
+instance instIntCast {k : Type u} [Ring k] : IntCast (ClassFunction k G) where
+  intCast n := ⟨n, mem_iff.2 fun _ _ => rfl⟩
+
+/-- The constant class function `n` takes the value `n` everywhere. -/
+@[simp]
+theorem intCast_apply {k : Type u} [Ring k] (n : ℤ) (x : G) :
+    (n : ClassFunction k G).val x = n :=
+  (rfl)
+
+/-- On a conjugacy class, the constant class function `n` takes the value `n`, for an integer
+`n`. -/
+@[simp]
+theorem toConjClasses_intCast {k : Type u} [Ring k] (n : ℤ) (C : ConjClasses G) :
+    toConjClasses (n : ClassFunction k G) C = n := by
+  obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
+  simp
+
+/-- Pulling back the constant function `n` on conjugacy classes gives the class function `n`, for
+an integer `n`. -/
+@[simp]
+theorem ofConjClasses_intCast {k : Type u} [Ring k] (n : ℤ) :
+    ofConjClasses (n : ConjClasses G → k) = n :=
+  Subtype.ext <| funext fun _ => by simp
+
+/-- Over a ring, class functions form a subring of `G → k`. -/
+instance instRing {k : Type u} [Ring k] : Ring (ClassFunction k G) :=
+  Subtype.val_injective.ring _ rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
+    (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
+    (fun _ => rfl)
+
+/-- Over a commutative semiring, the pointwise product of class functions is commutative. -/
+instance instCommSemiring {k : Type u} [CommSemiring k] : CommSemiring (ClassFunction k G) :=
+  Subtype.val_injective.commSemiring _ rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+    (fun _ _ => rfl) (fun _ => rfl)
+
+/-- Over a commutative ring, class functions form a commutative ring. -/
+instance instCommRing {k : Type u} [CommRing k] : CommRing (ClassFunction k G) :=
+  Subtype.val_injective.commRing _ rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
+    (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
+    (fun _ => rfl)
+
+/-- Over a commutative semiring `k`, class functions form a commutative `k`-algebra, a subalgebra
+of `G → k`. -/
+instance instAlgebra {k : Type u} [CommSemiring k] : Algebra k (ClassFunction k G) :=
+  Algebra.ofModule (fun _ _ _ => by ext; simp [mul_assoc])
+    (fun _ _ _ => by ext; simp [mul_left_comm])
+
+/-- The scalar `c` is the constant class function with value `c`. -/
+@[simp]
+theorem algebraMap_apply {k : Type u} [CommSemiring k] (c : k) (x : G) :
+    (algebraMap k (ClassFunction k G) c).val x = c := by
+  rw [Algebra.algebraMap_eq_smul_one, Submodule.coe_smul, Pi.smul_apply, one_apply, smul_eq_mul,
+    mul_one]
+
+end ClassFunction
+
+namespace ClassFunction
+
 variable {k : Type u} {G : Type v} [Semiring k] [StrongRankCondition k] [Group G]
 
 /-- Over a semiring satisfying the strong rank condition, the finite rank of the class-function
@@ -331,18 +512,25 @@ end ClassFunction
 
 namespace ClassFunction
 
-variable {k : Type u} {G : Type v} [Field k] [Group G]
+variable {k : Type u} {G : Type v} [CommRing k] [Group G]
 
-/-- The character of a representation is a class function. -/
+/-- The character of a representation over a commutative ring is a class function.
+The module need not be free or finitely generated. -/
 noncomputable def ofCharacter {V : Type w} [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) : ClassFunction k G :=
-  ⟨ρ.character, fun g h => ρ.char_conj g h⟩
+  ⟨ρ.character, ρ.char_conj⟩
 
 /-- The class function of a representation evaluates to its character. -/
 @[simp]
 theorem ofCharacter_apply {V : Type w} [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (g : G) : (ofCharacter ρ).val g = ρ.character g :=
   (rfl)
+
+end ClassFunction
+
+namespace ClassFunction
+
+variable {k : Type u} {G : Type v} [Field k] [Group G]
 
 /-- Inverting the group element in a character gives the character of the dual
 representation: `χ_{ρ*}(g) = χ_ρ(g⁻¹)`. For an infinite-dimensional space both sides are `0`, since
@@ -371,6 +559,32 @@ theorem ofFDRep_apply (V : FDRep k G) (g : G) : (ofFDRep V).val g = V.character 
 underlying representation: `FDRep.character` is `Representation.character` of `V.ρ`. -/
 theorem ofFDRep_eq_ofCharacter (V : FDRep k G) : ofFDRep V = ofCharacter V.ρ :=
   (rfl)
+
+/-- **The character of a tensor product is the product of the characters**, for
+finite-dimensional representations. -/
+@[simp]
+theorem ofCharacter_tprod {V W : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W] (ρ : Representation k G V)
+    (σ : Representation k G W) : ofCharacter (ρ.tprod σ) = ofCharacter ρ * ofCharacter σ := by
+  ext g
+  simp
+
+open CategoryTheory MonoidalCategory in
+/-- **The character of a tensor product in `FDRep` is the product of the characters.** -/
+@[simp]
+theorem ofFDRep_tensor (V W : FDRep k G) : ofFDRep (V ⊗ W) = ofFDRep V * ofFDRep W := by
+  ext g
+  simp
+
+/-- The character of the trivial representation on `k` is the unit class function `1`. -/
+theorem ofCharacter_trivial : ofCharacter (Representation.trivial k G k) = 1 :=
+  Subtype.ext <| funext fun x => by simp
+
+open CategoryTheory MonoidalCategory in
+/-- The character of the tensor unit of `FDRep k G` is the unit class function `1`. -/
+@[simp]
+theorem ofFDRep_tensorUnit : ofFDRep (𝟙_ (FDRep k G)) = 1 :=
+  Subtype.ext <| funext fun x => by simp
 
 end ClassFunction
 

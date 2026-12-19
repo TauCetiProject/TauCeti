@@ -11,10 +11,8 @@ public import TauCeti.Analysis.Convex.Differentiability
 public import TauCeti.Analysis.Convex.Strong
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Coercive
-import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # Hessians and convexity
@@ -131,37 +129,15 @@ theorem convexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex ℝ s) (hso : 
     {F : E → ℝ} {H : E → E →L[ℝ] E} (hF : ∀ x ∈ s, DifferentiableAt ℝ F x)
     (hH : ∀ x ∈ s, HasFDerivAt (∇ F) (H x) x) (hpos : ∀ x ∈ s, ∀ v, 0 ≤ ⟪H x v, v⟫_ℝ) :
     ConvexOn ℝ s F := by
-  refine ⟨hs, fun x hx y hy a b ha hb hab => ?_⟩
-  -- Restrict `F` to the line through `x` and `y`, on the open convex set `D` of parameters `t`
-  -- with `lineMap x y t ∈ s`; there it has the nonnegative second derivative
-  -- `⟪y - x, H (lineMap x y t) (y - x)⟫`.
-  set ℓ : ℝ → E := ⇑(AffineMap.lineMap x y : ℝ →ᵃ[ℝ] E)
-  set D := ℓ ⁻¹' s
-  have hD : Convex ℝ D := hs.affine_preimage (AffineMap.lineMap x y : ℝ →ᵃ[ℝ] E)
-  have hDo : IsOpen D := hso.preimage (AffineMap.lineMap_continuous (R := ℝ))
-  have hℓ : ∀ t, HasDerivAt ℓ (y - x) t := fun t => AffineMap.hasDerivAt_lineMap
-  have h₁ : ∀ t ∈ D, HasDerivAt (F ∘ ℓ) ⟪y - x, ∇ F (ℓ t)⟫_ℝ t := fun t ht => by
-    have := ((hF _ ht).hasGradientAt.hasFDerivAt).comp_hasDerivAt t (hℓ t)
-    simpa [InnerProductSpace.toDual_apply_apply, real_inner_comm] using this
-  have h₂ : ∀ t ∈ D, HasDerivAt (fun t => ⟪y - x, ∇ F (ℓ t)⟫_ℝ) ⟪y - x, H (ℓ t) (y - x)⟫_ℝ t :=
-    fun t ht => by
-      have := HasFDerivAt.comp_hasDerivAt t (innerSL ℝ (y - x)).hasFDerivAt
-        ((hH _ ht).comp_hasDerivAt t (hℓ t))
-      simpa only [Function.comp_def, innerSL_apply_apply] using this
-  have hconv : ConvexOn ℝ D (F ∘ ℓ) := by
-    refine convexOn_of_hasDerivWithinAt2_nonneg (f' := fun t => ⟪y - x, ∇ F (ℓ t)⟫_ℝ)
-      (f'' := fun t => ⟪y - x, H (ℓ t) (y - x)⟫_ℝ) hD
-      (fun t ht => (h₁ t ht).continuousAt.continuousWithinAt) (fun t ht => ?_) (fun t ht => ?_)
-      (fun t ht => ?_) <;> rw [hDo.interior_eq] at ht
-    · exact (h₁ t ht).hasDerivWithinAt
-    · exact (h₂ t ht).hasDerivWithinAt
-    · rw [real_inner_comm]
-      exact hpos _ ht _
-  have h0 : (0 : ℝ) ∈ D := by simpa [D, ℓ] using hx
-  have h1 : (1 : ℝ) ∈ D := by simpa [D, ℓ] using hy
-  have := hconv.2 h0 h1 ha hb hab
-  simp only [Function.comp_apply, smul_eq_mul, mul_zero, zero_add, ℓ,
-    AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one] at this
-  rwa [AffineMap.lineMap_apply_module, mul_one, show 1 - b = a by linarith] at this
+  -- Through the Riesz isomorphism `L`, `fderiv ℝ F = L ∘ ∇ F` has derivative `L ∘ H x`, whose
+  -- value on `(v, v)` is `⟪H x v, v⟫`; apply the second-order criterion with modulus `0`.
+  set L : E →L[ℝ] StrongDual ℝ E := (toDual ℝ E).toContinuousLinearEquiv.toContinuousLinearMap
+  have hL : fderiv ℝ F = fun y => L (∇ F y) := funext fun y => by simp [L, toDual_gradient]
+  have hH' (x : E) (hx : x ∈ s) : HasFDerivAt (fderiv ℝ F) (L ∘L H x) x :=
+    hL ▸ L.hasFDerivAt.comp x (hH x hx)
+  refine strongConvexOn_zero.1 ((strongConvexOn_iff_le_fderiv_fderiv_self hso hs
+    (fun x hx => (hF x hx).differentiableWithinAt)
+    (fun x hx => (hH' x hx).differentiableAt.differentiableWithinAt)).2 fun x hx v => ?_)
+  simpa [(hH' x hx).fderiv, L] using hpos x hx v
 
 end TauCeti

@@ -23,6 +23,9 @@ complementary idempotent, with range `ker ψ` and kernel `range φ`. Hence
 `LinearMap.ker_eq_range_of_comp_eq_id` and `LinearMap.range_eq_ker_of_leftInverse` already
 identify `ker ψ` with the range of `id - φ ∘ₗ ψ` and `range φ` with the kernel of `φ ∘ₗ ψ - id`.
 
+If the composite instead acts by a unit `q`, the projection onto `ker ψ` subtracts
+`q⁻¹ • φ (ψ x)` from `x`. This pointwise formula also works over a noncommutative ring.
+
 The motivating case is the operator `ψ` of a module over a ring of Laurent series in `(φ, Γ)`-module
 theory, a left inverse of the Frobenius `φ`. Then `id - φ ∘ₗ ψ` is the projector onto the
 `ψ`-zero part `M^{ψ = 0} = ker ψ`, and `M = φ(M) ⊕ M^{ψ = 0}`. The two maps may have different
@@ -55,6 +58,8 @@ are in `TauCeti.Examples.LinearAlgebra.Projection.LeftInverse`.
   `φ ∘ₗ ψ` is `range φ` and its kernel is `ker ψ`.
 * `Submodule.comap_subtype_le_map_inf_of_le`: for `Z ≤ A` and a left inverse `p` of the inclusion
   of `Z`, the part of a submodule `N` lying in `Z` lies in `p (N ∩ A)`.
+* `LinearMap.projection_ker_range_apply_of_comp_eq_smul` computes the kernel component
+  in the ambient module when the composite acts by a unit.
 * `LinearMap.projection_range_ker_of_comp_eq_id` and
   `LinearMap.projection_ker_range_of_comp_eq_id`: the projections of this decomposition are
   `φ ∘ₗ ψ` and `id - φ ∘ₗ ψ`.
@@ -195,6 +200,32 @@ theorem projection_ker_range_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
     ⟨by rw [Submodule.range_projection, ker_eq_range_of_comp_eq_id h],
       by rw [Submodule.ker_projection, ← IsIdempotentElem.range_eq_ker
         (isIdempotentElem_comp_of_comp_eq_id h), range_comp_of_comp_eq_id h]⟩
+
+variable {q : Rˣ}
+
+/-- A composite acting by a unit splits the middle module as kernel and range. -/
+theorem isCompl_ker_range_of_comp_eq_smul (h : ∀ y, ψ (φ y) = (q : R) • y) :
+    IsCompl (ker ψ) (range φ) := by
+  have he : ⇑(ψ ∘ₗ φ) = (q • · : N → N) := by
+    funext y
+    rw [comp_apply, h, Units.smul_def]
+  have hb : Function.Bijective (ψ ∘ₗ φ) := by
+    rw [he]
+    exact MulAction.bijective q
+  exact (bijective_comp_iff.mp hb).2.1.symm
+
+/-- If the composite acts by a unit, subtracting the normalized image gives
+the projection onto the kernel along the range. -/
+theorem projection_ker_range_apply_of_comp_eq_smul (h : ∀ y, ψ (φ y) = (q : R) • y) (x : M) :
+    (ker ψ).projection (range φ) (isCompl_ker_range_of_comp_eq_smul h) x =
+      x - (↑q⁻¹ : R) • φ (ψ x) := by
+  have hs := isCompl_ker_range_of_comp_eq_smul h
+  obtain ⟨y, hy⟩ := Submodule.sub_projection_mem hs x
+  have he : (q : R) • y = ψ x := by
+    simpa only [h, map_sub, mem_ker.mp (Submodule.projection_apply_mem hs x), sub_zero]
+      using congrArg ψ hy
+  rw [← he, map_smul, smul_smul]
+  simp [hy]
 
 end Ring
 

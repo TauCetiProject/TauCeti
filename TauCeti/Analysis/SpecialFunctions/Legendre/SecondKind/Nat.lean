@@ -97,8 +97,7 @@ private theorem neumannIntegral_add_two (n : ℕ) (ht : 1 < t) :
   have hpt : ∀ s ∈ Set.uIcc (-1 : ℝ) 1, ((n : ℝ) + 2) * (legPReal (n + 2) s / (t - s)) -
       (2 * n + 3) * t * (legPReal (n + 1) s / (t - s)) + (n + 1) * (legPReal n s / (t - s)) =
         -(2 * n + 3) * legPReal (n + 1) s := fun s hs => by
-    have h := TauCeti.shiftedLegendre_eval₂_succ_succ n ((1 - s) / 2 : ℝ)
-    simp only [eval₂_eq_eval_map] at h
+    have h := TauCeti.legP_succ_succ n s
     field_simp [sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
       (Set.notMem_uIcc_of_gt (by linarith) ht)).symm]
     simp only [legPReal]
@@ -181,7 +180,7 @@ theorem sub_mul_sum_legP_mul_legendreQ (n : ℕ) (z : ℂ) (ht : 1 < t) :
     ring
   | succ n ih =>
     rw [Finset.sum_range_succ, mul_add, ih, Nat.add_assoc, one_add_one_eq_two]
-    have hP := legP_succ_succ n z
+    have hP := TauCeti.legP_succ_succ n z
     have hQ := add_two_mul_legendreQ_nat_add_two n ht
     push_cast at hP hQ ⊢
     linear_combination ((shiftedLegendre (n + 1)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) * hQ -

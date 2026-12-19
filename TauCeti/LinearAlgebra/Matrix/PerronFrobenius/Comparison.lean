@@ -20,6 +20,8 @@ strictly monotone below an irreducible one.
   `‖A i j‖ ≤ B i j` for all `i, j`, then the spectral radius of `A` over `𝕜` is at most that of
   `B`. For an eigenvector `z` of `A` for `μ`, the vector of norms `‖z‖` satisfies
   `‖μ‖ ‖z‖ ≤ B ‖z‖` entrywise, and the Collatz–Wielandt bound turns this into `‖μ‖ ≤ ρ(B)`.
+  More generally, the same holds when `B` only dominates the norms of a diagonal similarity
+  `D⁻¹ * A * D` with `D` positive, as `u = D⁻¹ ‖z‖` then satisfies `‖μ‖ u ≤ B u`.
 * If `B` is irreducible, `0 ≤ A ≤ B` entrywise and `A ≠ B`, then `ρ(A) < ρ(B)`. The weak
   inequality is the previous comparison. If equality held, a nonnegative Perron eigenvector `x` of
   `A` would satisfy `ρ(B) x = A x ≤ B x`, so by subinvariance it would be an eigenvector of `B` for
@@ -39,6 +41,9 @@ the Stein–Rosenberg theorem comparing the Jacobi and Gauss–Seidel iterations
 
 ## Main results
 
+* `Matrix.spectralRadius_le_spectralRadius_of_norm_mul_le`: `ρ(A) ≤ ρ(B)` when
+  `‖A i j‖ * d j ≤ d i * B i j` for a vector `d` with positive entries, a comparison after the
+  diagonal similarity by `diagonal d`.
 * `Matrix.spectralRadius_le_spectralRadius_of_norm_le`: `ρ(A) ≤ ρ(B)` when `‖A i j‖ ≤ B i j`, with
   `ρ(A)` the spectral radius over the base field of `A`.
 * `Matrix.spectralRadius_le_spectralRadius_of_nonneg_of_le`: `ρ(A) ≤ ρ(B)` for real matrices with
@@ -63,6 +68,44 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n]
 
+/-- **Weighted comparison of spectral radii.** Let `A` be a square matrix over a normed field `𝕜`,
+`B` a real square matrix and `d` a vector with positive entries such that
+`‖A i j‖ * d j ≤ d i * B i j` for all `i, j`, that is, `B` dominates entrywise the norms of
+`D⁻¹ * A * D` for `D = diagonal d`. Then the spectral radius of `A` over `𝕜` is at most that of `B`,
+viewed as a complex matrix. For an eigenvector `z` of `A` for `μ`, the weighted vector of norms
+`u i = ‖z i‖ / d i` satisfies `‖μ‖ u ≤ B u` entrywise. -/
+theorem spectralRadius_le_spectralRadius_of_norm_mul_le {𝕜 : Type*} [NormedField 𝕜]
+    {A : Matrix n n 𝕜} {B : Matrix n n ℝ} {d : n → ℝ} (hd : ∀ i, 0 < d i)
+    (h : ∀ i j, ‖A i j‖ * d j ≤ d i * B i j) :
+    spectralRadius 𝕜 A ≤ spectralRadius ℂ (B.map (↑) : Matrix n n ℂ) := by
+  classical
+  have hB (i j : n) : 0 ≤ B i j :=
+    nonneg_of_mul_nonneg_right ((mul_nonneg (norm_nonneg _) (hd j).le).trans (h i j)) (hd i)
+  rw [spectralRadius_eq_of_unital]
+  refine iSup₂_le fun μ hμ => ?_
+  obtain ⟨z, hz, hAz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hμ
+  set u : n → ℝ := fun i => ‖z i‖ / d i
+  have hu : 0 ≤ u := fun i => div_nonneg (norm_nonneg _) (hd i).le
+  have hu0 : u ≠ 0 := fun h0 => hz (funext fun i => norm_eq_zero.1 <| by
+    simpa [u, (hd i).ne'] using congrFun h0 i)
+  -- Row `i` of `A z = μ z` and the triangle inequality give `‖μ‖ ‖z i‖ ≤ d i * (B u) i`.
+  have hle : ‖μ‖ • u ≤ B *ᵥ u := fun i => by
+    have hrow : ‖μ‖ * ‖z i‖ ≤ d i * (B *ᵥ u) i := by
+      calc ‖μ‖ * ‖z i‖ = ‖(A *ᵥ z) i‖ := by simp [hAz]
+        _ ≤ ∑ j, ‖A i j * z j‖ := norm_sum_le _ _
+        _ ≤ ∑ j, d i * B i j * u j := by
+          gcongr with j
+          rw [norm_mul]
+          calc ‖A i j‖ * ‖z j‖ = ‖A i j‖ * d j * u j := by
+                simp only [u]
+                field_simp [(hd j).ne']
+            _ ≤ d i * B i j * u j := mul_le_mul_of_nonneg_right (h i j) (hu j)
+        _ = d i * (B *ᵥ u) i := by simp only [mulVec, dotProduct, Finset.mul_sum, mul_assoc]
+    rw [Pi.smul_apply, smul_eq_mul, mul_div_assoc', div_le_iff₀ (hd i), mul_comm _ (d i)]
+    exact hrow
+  rw [← ofReal_norm]
+  exact ofReal_le_spectralRadius_of_smul_le_mulVec hB hu hu0 hle
+
 /-- **Comparison of spectral radii.** If a real square matrix `B` dominates a square matrix `A`
 over a normed field `𝕜` entrywise, `‖A i j‖ ≤ B i j`, then the spectral radius of `A` over `𝕜` (the
 largest norm of an eigenvalue of `A` lying in `𝕜`) is at most that of `B`, viewed as a complex
@@ -70,15 +113,9 @@ matrix. For a real matrix `A`, its full spectral radius is bounded by taking `�
 `A.map (↑)`. -/
 theorem spectralRadius_le_spectralRadius_of_norm_le {𝕜 : Type*} [NormedField 𝕜]
     {A : Matrix n n 𝕜} {B : Matrix n n ℝ} (h : ∀ i j, ‖A i j‖ ≤ B i j) :
-    spectralRadius 𝕜 A ≤ spectralRadius ℂ (B.map (↑) : Matrix n n ℂ) := by
-  classical
-  rw [spectralRadius_eq_of_unital]
-  refine iSup₂_le fun μ hμ => ?_
-  obtain ⟨z, hz, hAz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hμ
-  rw [← ofReal_norm]
-  exact ofReal_le_spectralRadius_of_smul_le_mulVec (fun i j => (norm_nonneg _).trans (h i j))
-    (fun i => norm_nonneg (z i)) (fun h0 => hz (funext fun i => norm_eq_zero.1 (congrFun h0 i)))
-    (norm_smul_le_mulVec_norm_of_norm_le h hAz)
+    spectralRadius 𝕜 A ≤ spectralRadius ℂ (B.map (↑) : Matrix n n ℂ) :=
+  spectralRadius_le_spectralRadius_of_norm_mul_le (d := 1) (fun _ => one_pos) fun i j => by
+    simpa using h i j
 
 /-- **Monotonicity of the spectral radius.** If `0 ≤ A ≤ B` entrywise for real square matrices,
 then the spectral radius of `A` is at most that of `B`, both viewed as complex matrices. -/

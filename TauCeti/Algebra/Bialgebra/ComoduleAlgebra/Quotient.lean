@@ -34,12 +34,7 @@ noncomputable def quotient (I : Ideal A) [I.IsTwoSided]
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
       I.map (S := A ⊗[R] H) (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H)) :
     ComoduleAlgebra R H (A ⧸ I) := by
-  let N : Subcomodule R H A :=
-    { carrier := I.restrictScalars R
-      coact_mem' := by
-        intro a ha
-        rw [← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq]
-        exact hI a ha }
+  let N : Subcomodule R H A := idealSubcomodule I hI
   letI : Comodule R H (A ⧸ I) := Subcomodule.instComoduleQuotient N
   have hcoact (a : A) :
       Comodule.coact (R := R) (C := H) (Ideal.Quotient.mk I a) =

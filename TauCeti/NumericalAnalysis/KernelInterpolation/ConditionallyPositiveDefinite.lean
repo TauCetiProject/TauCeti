@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -50,6 +51,10 @@ augmented interpolant reproduces the polynomials of degree `< m`
   `Matrix.PosSemidef`, respectively `Matrix.PosDef`, for a symmetric kernel.
 * `TauCeti.IsCondPosSemidef.mono`, `TauCeti.IsCondPosDef.mono`: order `m` implies order `n ≥ m`.
 * `TauCeti.annihilatesPolynomials_one_iff`: order `1` means `∑ₓ c(x) = 0`.
+* `TauCeti.AnnihilatesPolynomials.sum_sum_mul_eval_mul_eq_zero`,
+  `TauCeti.AnnihilatesPolynomials.sum_sum_mul_norm_sub_sq_pow_mul_eq_zero`: a vector annihilating
+  the polynomials of degree `< m` annihilates the kernels that are polynomials of total degree
+  `< 2 m` in `(x, y)`, in particular the powers `(‖x - y‖²) ^ j`, `j < m`.
 * `TauCeti.IsCondPosSemidef.sum_sum_nonneg`, `TauCeti.IsCondPosDef.sum_sum_pos`: the quadratic
   form at centres indexed by a finite type.
 * `TauCeti.existsUnique_augmentedInterpolant`: unique solvability of the augmented system.
@@ -175,6 +180,56 @@ theorem annihilatesPolynomials_one_iff :
     ⟨_, (totalDegree_eq_zero_iff_eq_C (p := p)).1 (Nat.lt_one_iff.1 hp)⟩
   simp only [eval_C]
   rw [← Finsupp.sum_mul, h, zero_mul]
+
+/-- A coefficient vector `c` annihilating the polynomials of degree `< m` annihilates, in both
+arguments together, the polynomial kernels of total degree `< 2 m`: if `P` is a polynomial in the
+coordinates of `x` and `y` of total degree `< 2 m`, then `∑ₓ ∑_y c(x) P(x, y) c(y) = 0`. Indeed,
+each monomial of `P` has degree `< m` in `x` or in `y`. -/
+theorem AnnihilatesPolynomials.sum_sum_mul_eval_mul_eq_zero (hc : AnnihilatesPolynomials m c)
+    {P : MvPolynomial (Fin d ⊕ Fin d) ℝ} (hP : P.totalDegree < 2 * m) :
+    (c.sum fun x a ↦ c.sum fun y b ↦ a * eval (Sum.elim ⇑x ⇑y) P * b) = 0 := by
+  -- a monomial in the coordinates of one argument, of degree `< m`, is annihilated
+  have hmon (t : Fin d → ℕ) (ht : ∑ i, t i < m) :
+      ∑ x ∈ c.support, c x * ∏ i, x i ^ t i = 0 := by
+    have hdeg : (∏ i, (X i : MvPolynomial (Fin d) ℝ) ^ t i).totalDegree < m :=
+      (totalDegree_finsetProd _ _).trans_lt (by simpa only [totalDegree_X_pow] using ht)
+    simpa only [Finsupp.sum, map_prod, map_pow, eval_X] using hc _ hdeg
+  have hexpand (x y : EuclideanSpace ℝ (Fin d)) : c x * eval (Sum.elim ⇑x ⇑y) P * c y =
+      ∑ s ∈ P.support, P.coeff s *
+        ((c x * ∏ i, x i ^ s (Sum.inl i)) * (c y * ∏ i, y i ^ s (Sum.inr i))) := by
+    rw [eval_eq', Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    rw [Fintype.prod_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr]
+    ring
+  simp only [Finsupp.sum, hexpand]
+  rw [Finset.sum_congr rfl fun x _ ↦ Finset.sum_comm, Finset.sum_comm]
+  refine Finset.sum_eq_zero fun s hs ↦ ?_
+  simp only [← Finset.mul_sum, ← Finset.sum_mul]
+  have hdeg : ∑ i, s (Sum.inl i) + ∑ i, s (Sum.inr i) < 2 * m := by
+    rw [← Fintype.sum_sum_type]
+    refine lt_of_eq_of_lt ?_ ((le_totalDegree hs).trans_lt hP)
+    exact (Finsupp.sum_fintype s (fun _ e ↦ e) fun _ ↦ rfl).symm
+  rcases lt_or_ge (∑ i, s (Sum.inl i)) m with h | h
+  · rw [hmon _ h, zero_mul, mul_zero]
+  · rw [hmon (fun i ↦ s (Sum.inr i)) (by omega), mul_zero, mul_zero]
+
+/-- A coefficient vector annihilating the polynomials of degree `< m` annihilates the powers
+`(‖x - y‖²) ^ j`, `j < m`: `∑ₓ ∑_y c(x) (‖x - y‖²) ^ j c(y) = 0`. -/
+theorem AnnihilatesPolynomials.sum_sum_mul_norm_sub_sq_pow_mul_eq_zero
+    (hc : AnnihilatesPolynomials m c) {j : ℕ} (hj : j < m) :
+    (c.sum fun x a ↦ c.sum fun y b ↦ a * (‖x - y‖ ^ 2) ^ j * b) = 0 := by
+  have hdeg1 (i : Fin d) :
+      (X (Sum.inl i) - X (Sum.inr i) : MvPolynomial (Fin d ⊕ Fin d) ℝ).totalDegree ≤ 1 :=
+    (totalDegree_sub _ _).trans (by simp)
+  have hdeg : ((∑ i : Fin d, (X (Sum.inl i) - X (Sum.inr i)) ^ 2 :
+      MvPolynomial (Fin d ⊕ Fin d) ℝ) ^ j).totalDegree < 2 * m := by
+    refine ((totalDegree_pow _ _).trans (Nat.mul_le_mul_left j
+      (totalDegree_finsetSum_le (d := 2) fun i _ ↦ ?_))).trans_lt (by omega)
+    exact (totalDegree_pow _ _).trans (Nat.mul_le_mul_left 2 (hdeg1 i))
+  have hzero := hc.sum_sum_mul_eval_mul_eq_zero hdeg
+  simpa only [map_pow, map_sum, map_sub, eval_X, Sum.elim_inl, Sum.elim_inr,
+    EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply] using hzero
 
 end Annihilates
 

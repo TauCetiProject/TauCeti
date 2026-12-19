@@ -5,8 +5,11 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.FormallySmooth
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Zero
 import TauCeti.Algebra.Lie.Submodule.Finrank
 
 /-!
@@ -16,6 +19,18 @@ For a formally smooth affine group morphism `G → H` with finite-dimensional ta
 at the identity of `G`, the dimensions satisfy `dim Lie(ker f) + dim Lie(H) = dim Lie(G)`.
 The groups themselves need not be smooth. Formal smoothness gives the surjectivity of the
 differential, and `CommHopfAlgCat.kernelLieEquiv` identifies its kernel.
+
+A faithfully flat morphism with smooth kernel is formally smooth, and a connected group of finite
+type with zero Lie algebra is trivial. So the quotient by a nontrivial smooth connected subgroup has
+a Lie algebra of smaller dimension.
+
+## Main declarations
+
+In the `TauCeti.CommHopfAlgCat` namespace:
+
+* `finrank_kernelLie_add_finrank_lie_of_formallySmooth`: the dimension formula.
+* `finrank_lie_lt_of_kernelHopfIdeal_ne_augmentation`: the Lie algebra of the quotient by a
+  nontrivial smooth connected normal subgroup has smaller dimension.
 
 ## References
 
@@ -51,5 +66,26 @@ theorem finrank_kernelLie_add_finrank_lie_of_formallySmooth
   rw [LinearMap.range_eq_top.mpr hdf, finrank_top] at hrank
   rw [finrank_kernelLie, ← LieSubmodule.finrank_toSubmodule, LieHom.ker_toSubmodule, add_comm]
   exact hrank
+
+/-- **A quotient by a nontrivial smooth connected subgroup has smaller Lie algebra.** If `G → Q` is
+a faithfully flat homomorphism of affine groups, `G` is of finite type, and the kernel is smooth,
+geometrically connected and nontrivial, then `dim Lie(Q) < dim Lie(G)`. The homomorphism is given
+in coordinates by `p : O(Q) ⟶ O(G)`. -/
+theorem finrank_lie_lt_of_kernelHopfIdeal_ne_augmentation
+    {Q G : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k G]
+    (p : Q ⟶ G) (hp : p.hom.toAlgHom.toRingHom.FaithfullyFlat)
+    (hsmooth : Algebra.Smooth k (G ⧸ (kernelHopfIdeal p).toIdeal))
+    (hconn : geometricallyConnectedCommHopfAlgProperty k
+      (_root_.CommHopfAlgCat.quotient G (kernelHopfIdeal p)))
+    (hne : kernelHopfIdeal p ≠ HopfIdeal.augmentation k G) :
+    Module.finrank k (Derivation k Q (Bialgebra.CounitAlgebra k Q k)) <
+      Module.finrank k (Derivation k G (Bialgebra.CounitAlgebra k G k)) := by
+  have hformally : p.hom.toAlgHom.toRingHom.FormallySmooth :=
+    ((_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal p hp).mpr
+      hsmooth).formallySmooth
+  rw [← finrank_kernelLie_add_finrank_lie_of_formallySmooth p hformally]
+  refine Nat.lt_add_of_pos_left (Nat.pos_of_ne_zero fun h0 ↦ hne ?_)
+  exact (HopfIdeal.augmentation_quotient_eq_bot_iff _).mp
+    (hconn.augmentation_eq_bot_of_finrank_lie_eq_zero h0)
 
 end TauCeti.CommHopfAlgCat

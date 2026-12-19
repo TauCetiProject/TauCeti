@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Analysis.Fourier.ComplexMeasure.Basic
 public import TauCeti.Analysis.Fourier.Continuous
+public import TauCeti.Analysis.Fourier.Multiplier.ScalarL1
+import TauCeti.Analysis.Fourier.Multiplier.Duality
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
+import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.ZeroAtInfty
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
@@ -18,7 +23,9 @@ Fourier image of integrable frequency data by its Fourier–Stieltjes symbol. Fo
 the `Lᵖ` seminorm of the inverse transform of the symbol times the datum is bounded by the
 integral of the absolute value of the density times the `Lᵖ` seminorm of the inverse transform
 of the datum. Taking the polar density of a finite complex measure gives its total variation
-as the bound.
+as the bound. At exponent one this bound is sharp on every nonzero complex Banach
+fibre: the multiplier norm is exactly total variation. The lower bound tests the adjoint on
+Schwartz functions and uses their uniform density in C₀ and the Riesz representation norm.
 
 The Fourier character is `exp(-2πi⟪y, ξ⟫)`. No spatial integrability assumption is needed on the
 inverse Fourier input. The convolution identity uses Mathlib’s
@@ -136,5 +143,112 @@ theorem eLpNorm_fourierInv_smul_le (η : ComplexMeasure V) (hv : Integrable v)
       Measure.AbsolutelyContinuous.rfl] using
     TauCeti.eLpNorm_fourierInv_integral_smul_le
       (VectorMeasure.integrable_scalarRNDeriv η η.variation) hv hp
+
+end MeasureTheory.ComplexMeasure
+
+noncomputable section
+
+open ContinuousLinearMap Filter
+open scoped NNReal SchwartzMap ZeroAtInfty Topology
+
+namespace TauCeti
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+
+private theorem norm_integral_schwartz_le (μ : ComplexMeasure V) {C : ℝ≥0}
+    (h : FourierMultiplierBound 1 (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ ℂ) C)
+    (f : 𝓢(V, ℂ)) :
+    ‖∫ᵛ y, f y ∂[mul ℝ ℂ; μ]‖ ≤ C * ‖f.toZeroAtInfty‖ := by
+  let g := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+    (ContinuousLinearEquiv.neg ℝ : V ≃L[ℝ] V) f
+  have hg (x : V) : g x = f (-x) := by simp [g]
+  have hgi : Integrable (𝓕 (g : V → ℂ)) := by
+    simpa only [SchwartzMap.fourier_coe] using (𝓕 g).integrable
+  have hi : Integrable (fun ξ ↦ μ.fourier ξ * 𝓕 (g : V → ℂ) ξ) := by
+    simpa only [smul_eq_mul] using μ.integrable_fourier_smul hgi
+  let u := 𝓕⁻ (fun ξ ↦ μ.fourier ξ * 𝓕 (g : V → ℂ) ξ)
+  have hu : Continuous u := hi.continuous_fourierInv
+  have hb := eLpNorm_fourierInv_comp_neg_mul_fourier_le
+    (q := ∞) ENNReal.one_ne_top h.comp_neg g
+  simp only [neg_neg] at hb
+  have hs : eLpNorm (g : V → ℂ) ∞ volume ≤ ENNReal.ofReal ‖f.toZeroAtInfty‖ := by
+    rw [eLpNorm_exponent_top g.continuous.aestronglyMeasurable]
+    apply eLpNormEssSup_le_of_ae_bound
+    exact .of_forall fun x ↦ by simpa only [hg, SchwartzMap.toZeroAtInfty_apply]
+      using f.toZeroAtInfty.norm_coe_le_norm (-x)
+  have hzero : ‖u 0‖ₑ ≤ C * ENNReal.ofReal ‖f.toZeroAtInfty‖ :=
+    (hu.continuousAt.eNorm_le_eLpNorm_top (μ := volume)).trans (hb.trans (by gcongr))
+  have heq : u 0 = ∫ᵛ y, f y ∂[mul ℝ ℂ; μ] := by
+    have hinv : 𝓕⁻ (𝓕 (g : V → ℂ)) = (g : V → ℂ) := by
+      rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
+        FourierTransform.fourierInv_fourier_eq]
+    have hmul : (lsmul ℝ ℂ).flip = mul ℝ ℂ := by
+      ext a b
+      simp [mul_comm]
+    have heq := μ.integral_fourierInv_eq hgi 0
+    rw [hmul, hinv] at heq
+    simpa only [u, smul_eq_mul, zero_sub, hg, neg_neg] using heq.symm
+  rw [heq, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_mul C.coe_nonneg] at hzero
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hzero
+
+end TauCeti
+
+namespace MeasureTheory.ComplexMeasure
+
+variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+
+/-- Every scalar L¹ multiplier bound for a Fourier–Stieltjes transform bounds the total
+variation of its measure. -/
+theorem variation_le_of_fourierMultiplierBound_one (μ : ComplexMeasure V) {C : ℝ≥0}
+    (h : TauCeti.FourierMultiplierBound 1 (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ ℂ) C) :
+    μ.variation Set.univ ≤ C := by
+  have hnorm : ‖μ.integralZeroAtInfty‖ ≤ C := by
+    apply μ.integralZeroAtInfty.opNorm_le_bound C.coe_nonneg
+    intro f
+    refine (SchwartzMap.denseRange_toZeroAtInftyCLM ℂ V ℂ).induction_on f
+      (isClosed_le (μ.integralZeroAtInfty.continuous.norm)
+        (continuous_const.mul continuous_norm)) ?_
+    intro g
+    have heq : SchwartzMap.toZeroAtInftyCLM ℂ V ℂ g = g.toZeroAtInfty := by
+      ext x
+      simp only [SchwartzMap.toZeroAtInftyCLM_apply, SchwartzMap.toZeroAtInfty_apply]
+    rw [heq, VectorMeasure.integralZeroAtInfty_apply]
+    exact TauCeti.norm_integral_schwartz_le μ h g
+  rw [VectorMeasure.norm_integralZeroAtInfty] at hnorm
+  simpa only [Measure.real_def, ENNReal.ofReal_toReal (measure_ne_top μ.variation Set.univ),
+    ENNReal.ofReal_coe_nnreal] using ENNReal.ofReal_le_ofReal hnorm
+
+/-- The Fourier–Stieltjes symbol of a finite complex measure has multiplier bound its
+mass of total variation, for every complex Banach fibre and every `1 ≤ p ≤ ∞`. -/
+theorem fourierMultiplierBound_fourier (μ : ComplexMeasure V) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    TauCeti.FourierMultiplierBound p (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ X)
+      (μ.variation Set.univ).toNNReal := by
+  have hm : TauCeti.IsFourierSymbol volume (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ ℂ) := by
+    refine TauCeti.isFourierSymbol_iff.mpr
+      ⟨⟨μ.variation.real Set.univ, ?_⟩, fun x ↦ ?_⟩
+    · exact .of_forall fun ξ ↦ by simpa [norm_smul] using μ.norm_fourier_le ξ
+    · simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
+        μ.continuous_fourier.aestronglyMeasurable.smul_const x
+  refine TauCeti.FourierMultiplierBound.of_eLpNorm_le (zero_lt_one.trans_le hp).ne'
+    hm.smul_id fun a ha _ ↦ ?_
+  have hb := μ.eLpNorm_fourierInv_smul_le ha hp
+  rw [← ENNReal.coe_toNNReal (measure_ne_top μ.variation Set.univ)] at hb
+  simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using hb
+
+/-- The L¹ Fourier multiplier norm of a finite complex measure's Fourier–Stieltjes
+transform is exactly its total variation, on every nonzero complex Banach fibre. -/
+theorem fourierMultiplierNorm_fourier_one [Nontrivial X] (μ : ComplexMeasure V) :
+    TauCeti.fourierMultiplierNorm 1 (fun ξ ↦ μ.fourier ξ • ContinuousLinearMap.id ℂ X) =
+      μ.variation Set.univ := by
+  apply le_antisymm
+  · simpa only [ENNReal.coe_toNNReal (measure_ne_top μ.variation Set.univ)] using
+      (μ.fourierMultiplierBound_fourier (X := X) le_rfl).norm_le
+  · rw [TauCeti.fourierMultiplierNorm_one_scalar]
+    exact TauCeti.le_fourierMultiplierNorm_iff.mpr fun C h ↦
+      μ.variation_le_of_fourierMultiplierBound_one h
 
 end MeasureTheory.ComplexMeasure

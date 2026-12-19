@@ -385,6 +385,13 @@ theorem Quotient.smul_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided] (r s 
     r • Quotient.mk I s = Quotient.mk I (r * s) := by
   rw [← Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_mk]
 
+/-- Reduction modulo a two-sided ideal commutes with scalar multiplication. -/
+@[simp]
+theorem Quotient.mk_smul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (I : Ideal A) [I.IsTwoSided] (c : R) (x : A) :
+    Ideal.Quotient.mk I (c • x) = c • Ideal.Quotient.mk I x := by
+  simpa only [Ideal.Quotient.mkₐ_eq_mk] using map_smul (Ideal.Quotient.mkₐ R I) c x
+
 /-- **An element of the base ring whose image lies in `I` kills `A ⧸ I`**: for an `R`-algebra `A`
 and a two-sided ideal `I` of `A` with `algebraMap R A r ∈ I`, `r • x = 0` for all `x ∈ A ⧸ I`. For
 instance `ℓ ^ ν` kills `O ⧸ (ℓ ^ ν)` for a `ℤ_ℓ`-algebra `O`. -/

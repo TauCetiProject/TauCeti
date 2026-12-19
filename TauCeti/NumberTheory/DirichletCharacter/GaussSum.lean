@@ -91,6 +91,15 @@ theorem IsPrimitive.norm_gaussSum {n : ℕ} [NeZero n]
   rw [TauCeti.norm_gaussSum_of_forall_mulShift (gaussSum_mulShift_of_isPrimitive e hχ) he,
     ZMod.card]
 
+/-- A primitive character has Gauss sums of norm at most the square root of its level
+against every additive character, including imprimitive ones. -/
+theorem IsPrimitive.norm_gaussSum_le {n : ℕ} [NeZero n] {χ : DirichletCharacter ℂ n}
+    (hχ : χ.IsPrimitive) (e : AddChar (ZMod n) ℂ) : ‖gaussSum χ e‖ ≤ Real.sqrt n := by
+  by_cases he : e.IsPrimitive
+  · exact (hχ.norm_gaussSum he).le
+  · rw [gaussSum_eq_zero_of_isPrimitive_of_not_isPrimitive e hχ he, norm_zero]
+    exact Real.sqrt_nonneg _
+
 /-- For a primitive Dirichlet character and a primitive additive character, the Gauss sums of
 the character and its inverse against the same additive character multiply to the character's
 value at `-1` times the level. -/

@@ -48,6 +48,8 @@ normal form of the action near the orbit of `p` is built from this quadratic mom
 
 * `TauCeti.SymplecticForm.contDiff_linearActionMomentMap_comp`: `v ↦ μ(v) ∘ R` is smooth, for
   any linear action and any continuous linear map `R : X → 𝔤`.
+* `TauCeti.SymplecticForm.isClosed_setOf_linearActionMomentMap_eq_zero`: the zero level `μ⁻¹(0)`
+  is closed.
 * `TauCeti.SymplecticForm.fundamentalLinearMap_mem_skewAdjointLieSubalgebra`: for an action by
   linear symplectomorphisms, each `ξ_V` lies in `sp(V, ω)`.
 * `TauCeti.SymplecticForm.mpullback_smul_constSmooth`: each element of `G` preserves the constant
@@ -139,6 +141,22 @@ theorem contDiff_linearActionMomentMap_comp {X : Type*} [NormedAddCommGroup X] [
   convert ((B.contDiff.comp L.contDiff).clm_apply contDiff_id).div_const 2 using 1
   funext v
   simp [B, L]
+
+variable (I G) in
+/-- The zero level of the quadratic moment map of a linear action is closed. -/
+theorem isClosed_setOf_linearActionMomentMap_eq_zero :
+    IsClosed {v : V | linearActionMomentMap I G ω v = 0} := by
+  -- Each component `v ↦ μ(v)(ξ)` is the smooth map `v ↦ μ(v) ∘ (t ↦ t ξ)` evaluated at `1`.
+  have hc (ξ : GroupLieAlgebra I G) : Continuous fun v ↦ linearActionMomentMap I G ω v ξ := by
+    simpa using (contDiff_linearActionMomentMap_comp ω
+      (ContinuousLinearMap.toSpanSingleton ℝ ξ)).continuous.clm_apply
+        (continuous_const (y := (1 : ℝ)))
+  have hset : {v : V | linearActionMomentMap I G ω v = 0} =
+      ⋂ ξ : GroupLieAlgebra I G, {v | linearActionMomentMap I G ω v ξ = 0} := by
+    ext v
+    simp [LinearMap.ext_iff]
+  rw [hset]
+  exact isClosed_iInter fun ξ ↦ isClosed_eq (hc ξ) continuous_const
 
 /-- **Linear symplectic actions act infinitesimally through `sp(V, ω)`.** If every element of `G`
 acts by a linear symplectomorphism of `(V, ω)`, then the fundamental vector field `ξ_V` of every

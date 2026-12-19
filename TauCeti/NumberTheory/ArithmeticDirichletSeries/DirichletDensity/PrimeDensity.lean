@@ -427,15 +427,16 @@ private theorem norm_neg_log_sub_indicator_le (ha : ∀ 𝔭, ‖a 𝔭‖ ≤ 1
   by_cases h𝔭 : 𝔭 ∈ higherDegreePrimes K
   · rw [Set.indicator_of_notMem (Set.notMem_compl_iff.mpr h𝔭), Set.indicator_of_mem h𝔭,
       zero_div, sub_zero]
-    have := norm_neg_log_one_sub_div_absNorm_cpow_le (ha 𝔭) hs hs
+    have := norm_neg_log_one_sub_div_absNorm_cpow_le (𝔭 := 𝔭) (s := s) (σ := 1)
+      ((ha 𝔭).trans_eq (Real.rpow_zero _).symm) (by linarith) (by linarith)
     have h2 : (0 : ℝ) ≤ (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-(2 : ℝ)) := by positivity
     linarith
   · have hz : ‖a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ ≤
         (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-(1 : ℝ)) :=
-      (norm_div_absNorm_cpow_le_rpow_neg (ha 𝔭)).trans (Real.rpow_le_rpow_of_exponent_le
-        (one_le_two.trans (two_le_absNorm_asIdeal_real 𝔭)) (neg_le_neg hs))
+      norm_div_absNorm_cpow_le_rpow_neg ((ha 𝔭).trans_eq (Real.rpow_zero _).symm) (by linarith)
     rw [Set.indicator_of_mem (Set.mem_compl h𝔭), Set.indicator_of_notMem h𝔭, mul_zero, add_zero]
-    refine (Complex.norm_neg_log_one_sub_sub_le (norm_div_absNorm_cpow_le_half (ha 𝔭) hs)).trans ?_
+    refine (Complex.norm_neg_log_one_sub_sub_le (norm_div_absNorm_cpow_le_half
+      ((ha 𝔭).trans_eq (Real.rpow_zero _).symm) (by linarith))).trans ?_
     calc ‖a 𝔭 / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ ^ 2
         ≤ ((Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-(1 : ℝ))) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hz 2
       _ = (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-(2 : ℝ)) := by

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Gluing
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 
 /-!
 # The glued members of the input-exchange family are transversal and locally unique
@@ -41,11 +41,12 @@ near `w_R`, up to the kernel of `D_{w_R}`, each uniformly in `R`, in the namespa
   `‖k‖ ≤ r / 2` is the kernel component of one of them
   (`exists_pos_eventually_exists_rightInverse_ae_preglueAffineEnd_add_sub_apply_eq_of_exchange`).
 
-Both are the statements for families of approximate solutions on the pair of pants, in the
-namespace `TauCeti.SymplecticForm`,
+Both are the statements for families of approximate solutions, in the namespace
+`TauCeti.SymplecticForm`,
 `exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection` and
-`exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq`, applied to the
-maps `w_R`, whose `t`-derivatives in the cylindrical metric are bounded uniformly in `R`
+`exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq`, applied on the
+pair of pants to the maps `w_R`, whose `t`-derivatives in the cylindrical metric are bounded
+uniformly in `R`
 (`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le`)
 and whose defects for `K_c` are `O(e^{-κ R})` in `Lᵖ(S, ρ ds dt)`
 (`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_exchange`
@@ -261,7 +262,8 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueAffin
     eventually_continuousOn_and_exists_le_preglueAffineEnd_of_exchange ω hH hHs hc₀ hc₁ hJe hJeq
       hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB p
   exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection
-    (G' := fun _ ↦ G') hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c
+    (G' := fun _ ↦ G') hasBoundedGeometry_cylindricalWeight
+    finite_compl_thricePuncturedSphereReal hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c
     (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs)
     (fun _ ↦ hKt) hQ
 
@@ -430,7 +432,8 @@ theorem exists_pos_eventually_exists_rightInverse_ae_preglueAffineEnd_add_sub_ap
     eventually_continuousOn_and_exists_le_preglueAffineEnd_of_exchange ω hH hHs hc₀ hc₁ hJe hJeq
       hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB p
   exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq
-    (G' := fun _ ↦ G') hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c
+    (G' := fun _ ↦ G') hasBoundedGeometry_cylindricalWeight
+    finite_compl_thricePuncturedSphereReal hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c
     (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs)
     (fun _ ↦ hKt) hQ
 

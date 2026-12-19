@@ -21,6 +21,10 @@ at `(x, y)` has the components `ξ = ζ ∘ dι₁` on `T_xM₁` and `η = ζ �
 inclusions `ι₁ = (·, y)` and `ι₂ = (x, ·)` of the factors (`TauCeti.prodCotangentFst`,
 `TauCeti.prodCotangentSnd`), and `ζ = 0` exactly when `ξ = 0` and `η = 0`
 (`TauCeti.prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff`).
+The components are natural under products of diffeomorphisms
+(`Diffeomorph.prodCongrProdEuclidean`): pulling `ζ` back along `(h₁, h₂)` pulls back `ξ` along
+`h₁` and `η` along `h₂` (`TauCeti.prodCotangentFst_comp_mfderiv_prodCongrProdEuclidean`,
+`TauCeti.prodCotangentSnd_comp_mfderiv_prodCongrProdEuclidean`).
 
 A smooth positively homogeneous function `s(x, ξ)` of degree `m` on the cotangent bundle of `M₁`
 (`TauCeti.homogeneousCotangentSymbols`), such as the principal symbol of an operator on `M₁`, lifts
@@ -78,6 +82,9 @@ nonzero covectors with `ξ = 0`.
 * `TauCeti.prodCotangentFst_innerSL_comp_mvfderiv`,
   `TauCeti.prodCotangentSnd_innerSL_comp_mvfderiv`: the components of a covector read in a product
   chart are the blocks of its frequency.
+* `TauCeti.prodCotangentFst_comp_mfderiv_prodCongrProdEuclidean`,
+  `TauCeti.prodCotangentSnd_comp_mfderiv_prodCongrProdEuclidean`: the components of a covector
+  pulled back along a product of diffeomorphisms are the pullbacks of its components.
 * `TauCeti.conicCutoffFstCotangentSymbol_mem_homogeneousCotangentSymbols`,
   `TauCeti.conicCutoffSndCotangentSymbol_mem_homogeneousCotangentSymbols`: the cut-off lifts are
   smooth positively homogeneous functions on the cotangent bundle of `M₁ × M₂`.
@@ -239,6 +246,58 @@ theorem prodCotangentSnd_smul (p : M₁ × M₂) (t : ℝ)
     (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
     prodCotangentSnd p (t • ζ) = t • prodCotangentSnd p ζ :=
   ContinuousLinearMap.smul_comp _ _ _
+
+section Diffeomorph
+
+variable {M₁' M₂' : Type*} [TopologicalSpace M₁'] [ChartedSpace (CoordinateSpace n₁) M₁']
+  [TopologicalSpace M₂'] [ChartedSpace (CoordinateSpace n₂) M₂']
+  (h₁ : M₁ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₁), 𝓘(ℝ, CoordinateSpace n₁)⟯ M₁')
+  (h₂ : M₂ ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n₂), 𝓘(ℝ, CoordinateSpace n₂)⟯ M₂')
+
+/-- **The first component of a pulled-back covector.** Pull a covector `ζ` at `(h₁ x, h₂ y)` back
+along the product `(h₁, h₂)` of diffeomorphisms. Its component on the first factor is the pullback
+`ξ ∘ dh₁` of the component `ξ` of `ζ` on the first factor. -/
+theorem prodCotangentFst_comp_mfderiv_prodCongrProdEuclidean (p : M₁ × M₂)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (h₁.prodCongrProdEuclidean h₂ p) →L[ℝ] ℝ) :
+    prodCotangentFst p (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+        𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (h₁.prodCongrProdEuclidean h₂) p)) =
+      (prodCotangentFst (h₁.prodCongrProdEuclidean h₂ p) ζ).comp
+        (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ p.1) := by
+  simp only [prodCotangentFst_apply, ContinuousLinearMap.comp_assoc]
+  exact congrArg ζ.comp
+    (Diffeomorph.mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_left h₁ h₂ (by simp) p)
+
+/-- **The second component of a pulled-back covector.** Pull a covector `ζ` at `(h₁ x, h₂ y)` back
+along the product `(h₁, h₂)` of diffeomorphisms. Its component on the second factor is the
+pullback `η ∘ dh₂` of the component `η` of `ζ` on the second factor. -/
+theorem prodCotangentSnd_comp_mfderiv_prodCongrProdEuclidean (p : M₁ × M₂)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (h₁.prodCongrProdEuclidean h₂ p) →L[ℝ] ℝ) :
+    prodCotangentSnd p (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
+        𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (h₁.prodCongrProdEuclidean h₂) p)) =
+      (prodCotangentSnd (h₁.prodCongrProdEuclidean h₂ p) ζ).comp
+        (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ p.2) := by
+  simp only [prodCotangentSnd_apply, ContinuousLinearMap.comp_assoc]
+  exact congrArg ζ.comp
+    (Diffeomorph.mfderiv_prodCongrProdEuclidean_comp_mfderiv_prodMk_right h₁ h₂ (by simp) p)
+
+end Diffeomorph
+
+/-- For positively homogeneous `q`, `q'` of a common degree `k` on the cotangent bundles of two
+manifolds, the ratio `q / (q + q')` is homogeneous of degree `0`: scaling both covectors by `c > 0`
+does not change `q(x, ξ) / (q(x, ξ) + q'(y, η))`. -/
+theorem div_add_apply_smul_of_mem_homogeneousCotangentSymbols {n n' : ℕ} {N N' : Type*}
+    [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N] [TopologicalSpace N']
+    [ChartedSpace (CoordinateSpace n') N'] {k : ℝ}
+    {q : (x : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    {q' : (y : N') → (TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) → ℝ}
+    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n N k)
+    (hq' : (fun y η ↦ (q' y η : ℂ)) ∈ homogeneousCotangentSymbols n' N' k)
+    {c : ℝ} (hc : 0 < c) (x : N) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (y : N')
+    (η : TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) :
+    q x (c • ξ) / (q x (c • ξ) + q' y (c • η)) = q x ξ / (q x ξ + q' y η) := by
+  rw [apply_smul_of_mem_homogeneousCotangentSymbols hq _ _ hc,
+    apply_smul_of_mem_homogeneousCotangentSymbols hq' _ _ hc, ← mul_add,
+    mul_div_mul_left _ _ (Real.rpow_pos_of_pos hc k).ne']
 
 /-! ### The cut-off lifts -/
 
@@ -457,9 +516,7 @@ theorem conicCutoffFstCotangentSymbol_mem_homogeneousCotangentSymbols {k m : ℝ
   · -- The ratio `q₁ / (q₁ + q₂)` is homogeneous of degree `0`.
     rw [conicCutoffFstCotangentSymbol_apply, conicCutoffFstCotangentSymbol_apply,
       prodCotangentFst_smul, prodCotangentSnd_smul,
-      apply_smul_of_mem_homogeneousCotangentSymbols hq₁ _ _ ht,
-      apply_smul_of_mem_homogeneousCotangentSymbols hq₂ _ _ ht, hhom _ _ _ ht, ← mul_add,
-      mul_div_mul_left _ _ (Real.rpow_pos_of_pos ht k).ne']
+      div_add_apply_smul_of_mem_homogeneousCotangentSymbols hq₁ hq₂ ht, hhom _ _ _ ht]
     ring
   set e := chartAt (CoordinateSpace (n₁ + n₂)) p
   -- In the product chart at `p`, the lift reads as `χ(Q₁ / (Q₁ + Q₂)) S` on the blocks.
@@ -526,11 +583,9 @@ theorem conicCutoffSndCotangentSymbol_mem_homogeneousCotangentSymbols {k m : ℝ
     simp [conicCutoffSndCotangentSymbol_apply, h0]) (fun p ζ t ht ↦ ?_) (fun p ↦
     ⟨_, IsManifold.chart_mem_maximalAtlas p, mem_chart_source _ p, fun w hw ↦ ?_⟩)
   · -- The ratio `q₂ / (q₁ + q₂)` is homogeneous of degree `0`.
-    rw [conicCutoffSndCotangentSymbol_apply, conicCutoffSndCotangentSymbol_apply,
-      prodCotangentFst_smul, prodCotangentSnd_smul,
-      apply_smul_of_mem_homogeneousCotangentSymbols hq₁ _ _ ht,
-      apply_smul_of_mem_homogeneousCotangentSymbols hq₂ _ _ ht, hhom _ _ _ ht, ← mul_add,
-      mul_div_mul_left _ _ (Real.rpow_pos_of_pos ht k).ne']
+    simp only [conicCutoffSndCotangentSymbol_apply, prodCotangentFst_smul, prodCotangentSnd_smul,
+      add_comm (q₁ _ _), div_add_apply_smul_of_mem_homogeneousCotangentSymbols hq₂ hq₁ ht,
+      hhom _ _ _ ht]
     ring
   set e := chartAt (CoordinateSpace (n₁ + n₂)) p
   -- In the product chart at `p`, the lift reads as `χ(Q₂ / (Q₂ + Q₁)) S` on the blocks.

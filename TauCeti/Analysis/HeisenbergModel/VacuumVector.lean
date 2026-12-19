@@ -38,6 +38,8 @@ scalar, any two vectors fixed by `P` are linearly dependent.
   `TauCeti.HeisenbergDatum.Representation.inner_integrated_eq_innerSL`,
   `TauCeti.HeisenbergDatum.Representation.integrated_vacuum_apply_of_inner_apply`: for a vacuum
   vector `ξ` and any `μ`, `⟪ϱ x ξ, ∫ v ϱ ξ⟫ = v x`, `⟪∫ v ϱ ξ, ∫ w ϱ ξ⟫ = ⟨v, w⟩` and `P ξ = ξ`.
+* `TauCeti.HeisenbergDatum.Representation.norm_eq_one_of_inner_apply`: for any `μ`, a vacuum
+  vector is a unit vector.
 * `TauCeti.HeisenbergDatum.Representation.isSelfAdjoint_integrated_vacuum`: for `μ` invariant
   under negation, `P` is self-adjoint, as `e` is real and even and the adjoint of `ϱ y` is
   `ϱ (-y)` (`TauCeti.HeisenbergDatum.Representation.adjoint_apply`).
@@ -122,6 +124,15 @@ theorem integrated_vacuum_apply_of_inner_apply (hξ : ∀ y, ⟪ξ, ϱ y ξ⟫_�
   simp only [inner_sub_left, inner_sub_right, hPP, hPξ, hξP, h0]
   norm_num
 
+omit [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W] [CompleteSpace H] in
+variable (μ) in
+include μ in
+/-- A vacuum vector `ξ` (`⟪ξ, ϱ y ξ⟫ = e y` for every `y`) for a vacuum `e` of `β` and any measure
+`μ` is a unit vector, as `‖ξ‖ ^ 2 = ⟪ξ, ϱ 0 ξ⟫ = e 0 = 1`. -/
+theorem norm_eq_one_of_inner_apply (hξ : ∀ y, ⟪ξ, ϱ y ξ⟫_ℂ = e y) : ‖ξ‖ = 1 := by
+  rw [norm_eq_sqrt_re_inner (𝕜 := ℂ)]
+  simpa [he.apply_zero] using congrArg (Real.sqrt ∘ Complex.re) (hξ 0)
+
 /-! ### Vacuum vectors for a translation invariant measure -/
 
 /-- For a measure `μ` invariant under negation, the integrated action
@@ -161,8 +172,7 @@ theorem inner_apply_eq_iff :
     (∀ y, ⟪ξ, ϱ y ξ⟫_ℂ = e y) ↔
       ‖ξ‖ = 1 ∧ ϱ.integrated μ e (vacuum : ReproducingModel β μ e) ξ = ξ := by
   refine ⟨fun h ↦ ⟨?_, ϱ.integrated_vacuum_apply_of_inner_apply h⟩, fun ⟨h1, hP⟩ y ↦ ?_⟩
-  · rw [norm_eq_sqrt_re_inner (𝕜 := ℂ)]
-    simpa [he.apply_zero] using congrArg (Real.sqrt ∘ Complex.re) (h 0)
+  · exact ϱ.norm_eq_one_of_inner_apply μ h
   · rw [ϱ.inner_apply_eq_mul_inner hP hP, inner_self_eq_norm_sq_to_K, h1]
     simp
 

@@ -12,7 +12,9 @@ public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
 public import TauCeti.LinearAlgebra.Orientation.Prod
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The oriented generators of cubes and their cross products
@@ -43,7 +45,8 @@ such generators.
   of `Iⁿ⁺¹` represents `(-1) ^ (n (n + 1) / 2) • g`
   (`TauCeti.singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle`): it is a
   fundamental chain of the cube relative to its boundary, for the standard orientation up to that
-  sign.
+  sign. So it generates the local homology at `0` over every ring
+  (`TauCeti.span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top`).
 * **Products.** Over a commutative ring `k`, the Künneth cross product of the generators of
   `ℝᵃ⁺¹` and `ℝᵇ⁺¹`, carried to `ℝᵃ⁺¹⁺ᵇ⁺¹` by the concatenation of coordinates
   (`TauCeti.euclideanULiftAppendEquiv`), is `(-1) ^ ((a + 1) (b + 1))` times the generator of
@@ -352,6 +355,20 @@ theorem singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle (k
     ← singularHomologyCubeBoundaryPairIso_inv_comp_singularHomologyMap_cubeBoundaryPairToComplZero,
     ConcreteCategory.comp_apply]
 
+/-- **The affine cube generates the local homology of `ℝⁿ⁺¹` at `0`.** The affine cube
+`y ↦ 2y - 1` of `ℝⁿ⁺¹`, the image of the identity cube of `Iⁿ⁺¹`, generates
+`Hₙ₊₁(ℝⁿ⁺¹, ℝⁿ⁺¹ ∖ {0}; k)` over every ring `k`: it is a unit multiple of the generator selected by
+the standard orientation. -/
+theorem span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top (k : Type w) [Ring k]
+    (n : ℕ) :
+    (k ∙ TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{w} (n + 1)) (ModuleCat.of k k)
+      (n + 1) ((TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{w} (n + 1)) (n + 1)).inv
+        (((cubeBoundaryPair.{w} (n + 1)).cubicalChainComplex k).homologyπ (n + 1)
+          (cubeBoundaryPairCycle k n)))) = ⊤ := by
+  rw [singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle,
+    Submodule.span_singleton_smul_eq (isUnit_neg_one.pow _), stdULiftGenerator,
+    ModuleCat.span_singleton_apply_eq_top_iff]
+  exact Ideal.span_singleton_one
 
 /-! ### Products -/
 
