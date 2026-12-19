@@ -120,7 +120,7 @@ private theorem randomized_operator_interval_le
 
 /-- Integrating Rademacher-bounded operator coefficients against independently varying
 interval projections costs the integral of their common bound times either Hilbert bound. -/
-theorem RadBound.randomized_integral_intervalProjection_le
+theorem eLpNorm_sum_fourierInv_integral_operator_intervalProjection_le
     {α : Type*} [MeasurableSpace α] {μ : Measure α} [SFinite μ]
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
@@ -192,7 +192,7 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
         (fun t _ ↦ hX.intervalProjection_of_hilbert hp a t) hp (hm i) (hd i) (hi i)⟩
     · exact ⟨_, FourierMultiplierBound.localized_operator_of_codomain
         (fun t _ ↦ hY.intervalProjection_of_hilbert hp a t) hp (hm i) (hd i) (hi i)⟩
-  have havg := RadBound.randomized_integral_intervalProjection_le (ν := ν)
+  have havg := eLpNorm_sum_fourierInv_integral_operator_intervalProjection_le (ν := ν)
     (μ := volume.restrict (Icc a b)) hH hp hp_top l u
     (fun i ↦ by dsimp [l]; fun_prop) (fun i ↦ by dsimp [u]; fun_prop)
     (fun i ↦ deriv (m i)) (fun i ↦ stronglyMeasurable_deriv (m i))
