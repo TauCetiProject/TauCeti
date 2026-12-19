@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Differential.Automorphism
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
+public import Mathlib.RepresentationTheory.Intertwining
 
 /-!
 # Automorphisms on pluricanonical sections
@@ -17,7 +18,8 @@ write `W = (ω)`. An automorphism `σ` sends `ω` to a unique multiple `c(σ) ·
 multipliers satisfy `c(στ) = c(σ) σ(c(τ))`, and their principal divisors are `σ W - W`.
 Consequently `f ↦ c(σ)^n σ(f)` preserves `L(nW)` and defines a representation of
 `Aut(F/k)` on the regular pluricanonical sections, expressed in the rational frame `ω^n`.
-In genus at least two the tricanonical space has dimension `5g - 5`.
+In genus at least two the `n`-canonical space has dimension `(2n - 1)(g - 1)` for
+`n ≥ 2`; in particular, the tricanonical space has dimension `5g - 5`.
 
 This linear action is the input for the action by projective transformations on a
 pluricanonical model. It uses Weil differentials, so it requires neither perfect constants
@@ -105,7 +107,8 @@ theorem principal_weilDifferentialMultiplier (σ : F ≃ₐ[k] F) :
   omega
 
 /-- In the frame `ω^n`, the action of an automorphism preserves regular pluricanonical sections. -/
-theorem mul_pow_apply_mem_riemannRochSpace (n : ℕ) (σ : F ≃ₐ[k] F) {f : F}
+theorem weilDifferentialMultiplier_pow_mul_apply_mem_riemannRochSpace (n : ℕ)
+    (σ : F ≃ₐ[k] F) {f : F}
     (hf : f ∈ riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
     weilDifferentialMultiplier hF hex hmem hω σ ^ n * σ f ∈
       riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω) := by
@@ -141,15 +144,18 @@ def pluricanonicalRepresentation (n : ℕ) :
     Representation k (F ≃ₐ[k] F)
       ↥(riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :=
   (rationalPluricanonicalRepresentation hF hex hmem hω n).subrepresentation _
-    fun σ _ hf ↦ mul_pow_apply_mem_riemannRochSpace hF hex hmem hω n σ hf
+    fun σ _ hf ↦ by
+      rw [Submodule.mem_comap, rationalPluricanonicalRepresentation_apply]
+      exact weilDifferentialMultiplier_pow_mul_apply_mem_riemannRochSpace hF hex hmem hω n σ hf
 
 /-- In a rational frame the pluricanonical action sends `f` to `c(σ)^n σ(f)`. -/
 @[simp]
 theorem coe_pluricanonicalRepresentation_apply (n : ℕ) (σ : F ≃ₐ[k] F)
     (f : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
     (pluricanonicalRepresentation hF hex hmem hω n σ f : F) =
-      weilDifferentialMultiplier hF hex hmem hω σ ^ n * σ (f : F) :=
-  (rfl)
+      weilDifferentialMultiplier hF hex hmem hω σ ^ n * σ (f : F) := by
+  rw [pluricanonicalRepresentation, Representation.subrepresentation_apply,
+    LinearMap.coe_restrict_apply, rationalPluricanonicalRepresentation_apply]
 
 /-- The actions on rational pluricanonical coefficients respect multiplication of forms. -/
 theorem rationalPluricanonicalRepresentation_add_apply_mul (m n : ℕ) (σ : F ≃ₐ[k] F)
@@ -177,24 +183,36 @@ theorem weilDifferentialMultiplier_repartitionDualMul (a : Fˣ) (σ : F ≃ₐ[k
   field_simp
 
 /-- Changing the rational frame from `ω^n` to `(aω)^n` divides the coefficient by `a^n`.
-This identifies the two spaces of regular pluricanonical sections. -/
+This identifies their automorphism representations on regular pluricanonical sections. -/
 def pluricanonicalChangeFrame (n : ℕ) (a : Fˣ) :
-    riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω) ≃ₗ[k]
-      riemannRochSpace (n • weilDifferentialDivisor hF hex
+    (pluricanonicalRepresentation hF hex hmem hω n).Equiv
+      (pluricanonicalRepresentation hF hex
         (repartitionDualMul_mem_weilDifferentialSpace hF (a : F) hmem)
-        (repartitionDualMul_ne_zero hF a.ne_zero hω)) :=
-  (riemannRochSpaceEquivSubPrincipal hF (a ^ (-(n : ℤ))) _).trans
-    (LinearEquiv.ofEq _ _ (congrArg riemannRochSpace (by
-      rw [Divisor.principal_zpow, neg_smul, sub_neg_eq_add,
-        weilDifferentialDivisor_repartitionDualMul, smul_add, natCast_zsmul]
-      exact add_comm _ _)))
+        (repartitionDualMul_ne_zero hF a.ne_zero hω) n) :=
+  Representation.Equiv.mk
+    ((riemannRochSpaceEquivSubPrincipal hF (a ^ (-(n : ℤ))) _).trans
+      (LinearEquiv.ofEq _ _ (congrArg riemannRochSpace (by
+        rw [Divisor.principal_zpow, neg_smul, sub_neg_eq_add,
+          weilDifferentialDivisor_repartitionDualMul, smul_add, natCast_zsmul]
+        exact add_comm _ _)))) (by
+      intro σ
+      apply LinearMap.ext
+      intro f
+      apply Subtype.ext
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+        LinearEquiv.coe_ofEq_apply, riemannRochSpaceEquivSubPrincipal_apply,
+        coe_pluricanonicalRepresentation_apply]
+      rw [weilDifferentialMultiplier_repartitionDualMul hF hex hmem hω a σ]
+      simp [mul_pow, div_pow]
+      field_simp)
 
 /-- Changing the rational frame divides each coefficient by the corresponding power. -/
 @[simp]
 theorem coe_pluricanonicalChangeFrame_apply (n : ℕ) (a : Fˣ)
     (f : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
     (pluricanonicalChangeFrame hF hex hmem hω n a f : F) = (a : F)⁻¹ ^ n * (f : F) := by
-  rw [pluricanonicalChangeFrame, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+  rw [pluricanonicalChangeFrame, Representation.Equiv.mk_apply,
+    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     riemannRochSpaceEquivSubPrincipal_apply]
   simp
 
@@ -214,9 +232,8 @@ theorem coe_pluricanonicalChangeFrame_symm_apply (n : ℕ) (a : Fˣ)
       simp
     _ = (a : F) ^ n * (f : F) := congrArg ((a : F) ^ n * ·) h
 
-/-- The identification obtained by changing the rational differential intertwines the
-pluricanonical representations. Thus the representation is independent of that frame up to
-the specified linear equivalence. -/
+/-- Changing the rational differential intertwines the pluricanonical representations. -/
+@[simp]
 theorem pluricanonicalChangeFrame_equivariant (n : ℕ) (a : Fˣ) (σ : F ≃ₐ[k] F)
     (f : riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) :
     pluricanonicalChangeFrame hF hex hmem hω n a
@@ -224,25 +241,34 @@ theorem pluricanonicalChangeFrame_equivariant (n : ℕ) (a : Fˣ) (σ : F ≃ₐ
       pluricanonicalRepresentation hF hex
         (repartitionDualMul_mem_weilDifferentialSpace hF (a : F) hmem)
         (repartitionDualMul_ne_zero hF a.ne_zero hω) n σ
-        (pluricanonicalChangeFrame hF hex hmem hω n a f) := by
-  apply Subtype.ext
-  simp only [coe_pluricanonicalChangeFrame_apply, coe_pluricanonicalRepresentation_apply]
-  rw [weilDifferentialMultiplier_repartitionDualMul hF hex hmem hω a σ]
-  simp only [map_mul, map_pow, map_inv₀, mul_pow, div_pow, inv_pow]
-  field_simp
+        (pluricanonicalChangeFrame hF hex hmem hω n a f) :=
+  Representation.IntertwiningMap.isIntertwining _ _
+    (pluricanonicalChangeFrame hF hex hmem hω n a).toIntertwiningMap σ f
+
+/-- For `n ≥ 2`, the `n`-canonical representation has dimension `(2n - 1)(g - 1)`
+in genus at least two. -/
+theorem finrank_riemannRochSpace_nsmul_weilDifferentialDivisor (n : ℕ)
+    (hn : 2 ≤ n) (hg : 2 ≤ genus k F) :
+    Module.finrank k (riemannRochSpace (n • weilDifferentialDivisor hF hex hmem hω)) =
+      (2 * n - 1) * (genus k F - 1) := by
+  have hdeg := degree_weilDifferentialDivisor hF hex hmem hω
+  have hbound : 2 * (genus k F : ℤ) - 1 ≤
+      Divisor.degree (n • weilDifferentialDivisor hF hex hmem hω) := by
+    rw [map_nsmul, nsmul_eq_mul, hdeg]
+    nlinarith
+  have hdim := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree
+    hF hex hbound
+  rw [map_nsmul, nsmul_eq_mul, hdeg, Divisor.dim_def] at hdim
+  have hn' : 1 ≤ 2 * n := by omega
+  have hg' : 1 ≤ genus k F := by omega
+  zify [hn', hg'] at *
+  nlinarith
 
 /-- The tricanonical representation has dimension `5g - 5` in genus at least two. -/
 theorem finrank_riemannRochSpace_three_nsmul_weilDifferentialDivisor (hg : 2 ≤ genus k F) :
     Module.finrank k (riemannRochSpace (3 • weilDifferentialDivisor hF hex hmem hω)) =
       5 * genus k F - 5 := by
-  have hdeg := degree_weilDifferentialDivisor hF hex hmem hω
-  have hbound : 2 * (genus k F : ℤ) - 1 ≤
-      Divisor.degree (3 • weilDifferentialDivisor hF hex hmem hω) := by
-    rw [map_nsmul, nsmul_eq_mul, hdeg]
-    omega
-  have hdim := Divisor.dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree
-    hF hex hbound
-  rw [map_nsmul, nsmul_eq_mul, hdeg, Divisor.dim_def] at hdim
+  rw [finrank_riemannRochSpace_nsmul_weilDifferentialDivisor hF hex hmem hω 3 (by decide) hg]
   omega
 
 end TauCeti
