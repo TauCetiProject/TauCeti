@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
+public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.CategoryTheory.Dagger.SignedCup
 import TauCeti.CategoryTheory.Linear.FullSubcategory
 import TauCeti.QuantumGroups.FreeOrthogonal.Admissible
@@ -94,6 +95,53 @@ theorem norm_cupVector_sq (F : Matrix n n 𝕜) :
   simp only [inner_sum, inner_cupVector_tmul, PiLp.single_apply]
   simp [RCLike.star_def, RCLike.conj_mul]
 
+/-- The zero matrix has zero cup vector. -/
+@[simp] theorem cupVector_zero : (0 : Matrix n n 𝕜).cupVector = 0 := by
+  have hz (i : n) : EuclideanSpace.single i (0 : 𝕜) = 0 :=
+    (PiLp.single_eq_zero_iff 2 i).2 rfl
+  simp [cupVector_def, hz]
+
+/-- Acting on the first factor of a matrix cup computes the trace against `Fᴴ F`,
+with the transpose determined by the convention `F_ji eᵢ ⊗ eⱼ`. -/
+theorem inner_cupVector_map_left (F : Matrix n n 𝕜)
+    (f : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) :
+    inner 𝕜 F.cupVector (TensorProduct.map f LinearMap.id F.cupVector) =
+      (F.conjTranspose * F * (Matrix.toEuclideanLin.symm f).transpose).trace := by
+  obtain ⟨A, rfl⟩ := Matrix.toEuclideanLin.surjective f
+  rw [LinearEquiv.symm_apply_apply]
+  nth_rw 2 [cupVector_def]
+  simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
+    toEuclideanLin_single_apply, PiLp.single_apply, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [Matrix.trace]
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.transpose_apply,
+    Matrix.diag_apply, Finset.sum_mul]
+  conv_lhs => arg 2; ext i; rw [Finset.sum_comm]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦
+    Finset.sum_congr rfl fun j _ ↦ ?_
+  ring
+
+/-- Acting on the second factor of a matrix cup computes the trace against `F Fᴴ`. -/
+theorem inner_cupVector_map_right (F : Matrix n n 𝕜)
+    (f : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) :
+    inner 𝕜 F.cupVector (TensorProduct.map LinearMap.id f F.cupVector) =
+      (F * F.conjTranspose * Matrix.toEuclideanLin.symm f).trace := by
+  obtain ⟨A, rfl⟩ := Matrix.toEuclideanLin.surjective f
+  rw [LinearEquiv.symm_apply_apply]
+  nth_rw 2 [cupVector_def]
+  simp only [map_sum, map_tmul, LinearMap.id_apply, inner_sum, inner_cupVector_tmul,
+    toEuclideanLin_single_apply, PiLp.single_apply, mul_ite, ite_mul, mul_one, mul_zero, zero_mul,
+    Finset.sum_ite_irrel, Finset.sum_const_zero]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [Matrix.trace]
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.diag_apply, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  conv_lhs => arg 2; ext j; rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦
+    Finset.sum_congr rfl fun i _ ↦ ?_
+  ring
+
 variable {𝕜 : Type u} [RCLike 𝕜] {n : Type u} [Fintype n] [DecidableEq n]
 
 /-- The cup `E : 𝟙 ⟶ X ⊗ X` of a square matrix `F`, for `X = 𝕜ⁿ` in the category of
@@ -107,12 +155,52 @@ def cup (F : Matrix n n 𝕜) :
 @[simp] theorem cup_hom (F : Matrix n n 𝕜) :
     F.cup.hom = ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector := (rfl)
 
+/-- The cup of the zero matrix is the zero morphism. -/
+@[simp] theorem cup_zero : (0 : Matrix n n 𝕜).cup = 0 := by
+  ext1
+  simp
+
 /-- The adjoint of the cup of `F` is the inner product with `Matrix.cupVector F`. -/
 @[simp high] theorem dagger_cup_hom (F : Matrix n n 𝕜) :
     (dagger F.cup).hom = innerSL 𝕜 F.cupVector := by
   have := FiniteDimensional.completeSpace 𝕜 (EuclideanSpace 𝕜 n ⊗[𝕜] EuclideanSpace 𝕜 n)
   rw [ObjectProperty.dagger_hom, HilbertCat.dagger_eq_adjoint, cup_hom,
     ContinuousLinearMap.adjoint_toSpanSingleton]
+
+/-- The left closure of a matrix cup is its inner product with the action on the
+first tensor factor. -/
+theorem cup_whiskerRight_dagger_cup_apply (F : Matrix n n 𝕜)
+    (f : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) :
+    (InducedCategory.Hom.hom (F.cup ≫ ObjectProperty.homMk f ▷
+        FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) ≫ dagger F.cup) : 𝕜 →L[𝕜] 𝕜) 1 =
+      inner 𝕜 F.cupVector (TensorProduct.map f.toLinearMap LinearMap.id F.cupVector) := by
+  simp only [ObjectProperty.FullSubcategory.comp_hom, FDHilbertCat.whiskerRight_hom,
+    cup_hom, dagger_cup_hom, HilbertCat.hom_eq, HilbertCat.comp_eq_comp,
+    ContinuousLinearMap.comp_apply, ObjectProperty.homMk_hom]
+  -- The Hilbert-category composition is the underlying continuous linear map;
+  -- `rTensor` uses the same linear tensor map as `TensorProduct.map`.
+  change (innerSL 𝕜 F.cupVector) ((f.rTensor (EuclideanSpace 𝕜 n))
+      ((ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector) 1)) = _
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul,
+    ContinuousLinearMap.rTensor_apply, LinearMap.rTensor]
+  rfl
+
+/-- The right closure of a matrix cup is its inner product with the action on the
+second tensor factor. -/
+theorem cup_whiskerLeft_dagger_cup_apply (F : Matrix n n 𝕜)
+    (f : EuclideanSpace 𝕜 n →L[𝕜] EuclideanSpace 𝕜 n) :
+    (InducedCategory.Hom.hom (F.cup ≫ FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n) ◁
+        ObjectProperty.homMk f ≫ dagger F.cup) : 𝕜 →L[𝕜] 𝕜) 1 =
+      inner 𝕜 F.cupVector (TensorProduct.map LinearMap.id f.toLinearMap F.cupVector) := by
+  simp only [ObjectProperty.FullSubcategory.comp_hom, FDHilbertCat.whiskerLeft_hom,
+    cup_hom, dagger_cup_hom, HilbertCat.hom_eq, HilbertCat.comp_eq_comp,
+    ContinuousLinearMap.comp_apply, ObjectProperty.homMk_hom]
+  -- `lTensor` is the second-factor linear tensor map, and `innerSL` evaluates to `inner`.
+  change (innerSL 𝕜 F.cupVector) ((f.lTensor (EuclideanSpace 𝕜 n))
+      ((ContinuousLinearMap.toSpanSingleton 𝕜 F.cupVector) 1)) = _
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, one_smul,
+    ContinuousLinearMap.lTensor_apply, LinearMap.lTensor]
+  rfl
 
 /-- The norm of the cup of `F` is the norm of `Matrix.cupVector F`. -/
 @[simp] theorem norm_cup (F : Matrix n n 𝕜) : ‖F.cup‖ = ‖F.cupVector‖ := by
