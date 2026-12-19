@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 public import Mathlib.CategoryTheory.Preadditive.Schur
+public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.CategoryTheory.Skeletal
 
 /-!
@@ -314,5 +316,37 @@ theorem hom_eq_sum_decompProj_comp_decompIncl_comp {D : Type u₁} [Category.{v�
     Category.id_comp]
 
 end SimpleClasses
+
+universe v u w
+
+/-- Finiteness of endomorphisms transports from simple representatives to every simple object. -/
+instance simpleEndFiniteDimensional
+    {C : Type u} [Category.{v} C] [Preadditive C] (k : Type w) [DivisionRing k] [Linear k C]
+    [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+    (X : C) [Simple X] : FiniteDimensional k (X ⟶ X) :=
+  (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
+    (SimpleClasses.classOfReprIso X)).finiteDimensional
+
+/-- A morphism out of a simple object is a scalar multiple of a fixed isomorphism. -/
+theorem exists_eq_smul_hom_of_simple
+    {C : Type u} [Category.{v} C] [Preadditive C] [HasKernels C]
+    (k : Type w) [Field k] [IsAlgClosed k] [Linear k C]
+    {X Y : C} [Simple X] [FiniteDimensional k (X ⟶ X)]
+    (b : X ≅ Y) (f : X ⟶ Y) : ∃ r : k, f = r • b.hom := by
+  obtain ⟨r, hr⟩ := endomorphism_simple_eq_smul_id k (f ≫ b.inv)
+  refine ⟨r, ?_⟩
+  rw [← Category.comp_id f, ← b.inv_hom_id, ← Category.assoc, ← hr,
+    Linear.smul_comp, Category.id_comp]
+
+/-- A morphism into a simple object is a scalar multiple of a fixed inverse isomorphism. -/
+theorem exists_eq_smul_inv_of_simple
+    {C : Type u} [Category.{v} C] [Preadditive C] [HasKernels C]
+    (k : Type w) [Field k] [IsAlgClosed k] [Linear k C]
+    {X Y : C} [Simple X] [FiniteDimensional k (X ⟶ X)]
+    (b : X ≅ Y) (f : Y ⟶ X) : ∃ r : k, f = r • b.inv := by
+  obtain ⟨r, hr⟩ := endomorphism_simple_eq_smul_id k (b.hom ≫ f)
+  refine ⟨r, ?_⟩
+  rw [← Category.id_comp f, ← b.inv_hom_id, Category.assoc, ← hr,
+    Linear.comp_smul, Category.comp_id]
 
 end TauCeti

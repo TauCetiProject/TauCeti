@@ -32,7 +32,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
   {ι : Type w} (R : ι → C)
 
 /-- On a Hom-orthogonal family it suffices to check compatibility with each endomorphism ring. -/
-@[expose] def ofEndomorphisms (orthogonal : HomOrthogonal R)
+def ofEndomorphisms (orthogonal : HomOrthogonal R)
     (app : ∀ i, F.obj (R i) ⟶ G.obj (R i))
     (h : ∀ i (f : (R i ⟶ R i)), F.map f ≫ app i = app i ≫ G.map f) :
     SimpleRepresentativeData (F := F) (G := G) R where
@@ -43,6 +43,13 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
       exact h i f
     · rw [orthogonal.eq_zero hij f]
       simp
+
+/-- The endomorphism construction keeps its prescribed component. -/
+@[simp] theorem ofEndomorphisms_app (orthogonal : HomOrthogonal R)
+    (app : ∀ i, F.obj (R i) ⟶ G.obj (R i))
+    (h : ∀ i (f : R i ⟶ R i), F.map f ≫ app i = app i ≫ G.map f) (i : ι) :
+    (ofEndomorphisms R orthogonal app h).app i = app i := by
+  rfl
 
 variable {k : Type w'} [Semiring k] [Linear k C] [Linear k D]
   [F.Linear k] [G.Linear k]
@@ -57,12 +64,19 @@ theorem naturality_of_scalar (app : ∀ i, F.obj (R i) ⟶ G.obj (R i))
 
 /-- Arbitrary components between linear functors give compatible representative data when
 the representative family is Hom-orthogonal and all its endomorphisms are scalar. -/
-@[expose, simps app] def ofScalars (orthogonal : HomOrthogonal R)
+def ofScalars (orthogonal : HomOrthogonal R)
     (scalar : ∀ i (f : (R i ⟶ R i)), ∃ r : k, f = r • 𝟙 (R i))
     (app : ∀ i, F.obj (R i) ⟶ G.obj (R i)) :
     SimpleRepresentativeData (F := F) (G := G) R where
   app := app
   naturality := (ofEndomorphisms R orthogonal app (naturality_of_scalar R app scalar)).naturality
+
+/-- The scalar construction keeps its prescribed component. -/
+@[simp] theorem ofScalars_app (orthogonal : HomOrthogonal R)
+    (scalar : ∀ i (f : R i ⟶ R i), ∃ r : k, f = r • 𝟙 (R i))
+    (app : ∀ i, F.obj (R i) ⟶ G.obj (R i)) (i : ι) :
+    (ofScalars R orthogonal scalar app).app i = app i := by
+  rfl
 
 end TauCeti.SimpleRepresentativeData
 
@@ -97,6 +111,16 @@ def extendScalarRepresentativeIso (orthogonal : HomOrthogonal R)
     (extendScalarRepresentativeIso R orthogonal scalar index cover a).hom.app (R i) =
       (a i).hom := by
   apply extendRepresentativeIso_hom_app
+
+/-- The inverse scalar-ended extension agrees on each chosen representative. -/
+@[simp] theorem extendScalarRepresentativeIso_inv_app (orthogonal : HomOrthogonal R)
+    (scalar : ∀ i (f : R i ⟶ R i), ∃ r : k, f = r • 𝟙 (R i))
+    (index : ∀ (S : C) [Simple S], ι)
+    (cover : ∀ (S : C) [Simple S], S ≅ R (index S))
+    (a : ∀ i, F.obj (R i) ≅ G.obj (R i)) (i : ι) :
+    (extendScalarRepresentativeIso R orthogonal scalar index cover a).inv.app (R i) =
+      (a i).inv := by
+  apply extendRepresentativeIso_inv_app
 
 /-- The extended isomorphism is independent of the covering isomorphisms and indices. -/
 theorem extendScalarRepresentativeIso_eq (orthogonal : HomOrthogonal R)
@@ -141,6 +165,12 @@ def extendSimpleClassesIso (a : ∀ S : SimpleClasses C, F.obj S.repr ≅ G.obj 
     (a : ∀ S : SimpleClasses C, F.obj S.repr ≅ G.obj S.repr) (S : SimpleClasses C) :
     (extendSimpleClassesIso k a).hom.app S.repr = (a S).hom := by
   apply extendScalarRepresentativeIso_hom_app
+
+/-- The inverse extension on simple classes has the prescribed inverse components. -/
+@[simp] theorem extendSimpleClassesIso_inv_app
+    (a : ∀ S : SimpleClasses C, F.obj S.repr ≅ G.obj S.repr) (S : SimpleClasses C) :
+    (extendSimpleClassesIso k a).inv.app S.repr = (a S).inv := by
+  apply extendScalarRepresentativeIso_inv_app
 
 end
 end TauCeti

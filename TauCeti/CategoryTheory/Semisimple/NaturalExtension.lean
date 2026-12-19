@@ -28,7 +28,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [IsFiniteSemisimpleCategory C
   {F G : C ⥤ D} [F.Additive] [G.Additive]
 
 /-- Components on simple objects, compatible with all morphisms between them. -/
-structure SimpleNatTransData (F G : C ⥤ D) where
+@[ext] structure SimpleNatTransData (F G : C ⥤ D) where
   /-- The component at each simple object. -/
   app : ∀ (S : C) [Simple S], F.obj S ⟶ G.obj S
   /-- Compatibility with every morphism between simple objects. -/
@@ -122,6 +122,14 @@ def extendSimpleIso (a : ∀ (S : C) [Simple S], F.obj S ≅ G.obj S)
     (h : ∀ (S T : C) [Simple S] [Simple T] (f : S ⟶ T),
       F.map f ≫ (a T).hom = (a S).hom ≫ G.map f) (S : C) [Simple S] :
     (extendSimpleIso a h).hom.app S = (a S).hom := by
+  simp [extendSimpleIso]
+
+/-- The inverse extension has the prescribed inverse component at each simple object. -/
+@[simp] theorem extendSimpleIso_inv_app
+    (a : ∀ (S : C) [Simple S], F.obj S ≅ G.obj S)
+    (h : ∀ (S T : C) [Simple S] [Simple T] (f : S ⟶ T),
+      F.map f ≫ (a T).hom = (a S).hom ≫ G.map f) (S : C) [Simple S] :
+    (extendSimpleIso a h).inv.app S = (a S).inv := by
   simp [extendSimpleIso]
 
 end

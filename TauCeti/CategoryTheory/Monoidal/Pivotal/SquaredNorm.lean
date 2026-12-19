@@ -453,4 +453,40 @@ theorem normGlobalDim_eq_globalDim [RigidCategory C] [PivotalCategory C]
 
 end GlobalDim
 
+/-- Scalar coordinates of an endomorphism of the simple unit are unique. -/
+theorem smul_id_unit_injective
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C]
+    [Simple (𝟙_ C)] (k : Type w) [Field k] [Linear k C] {γ δ : k}
+    (h : γ • 𝟙 (𝟙_ C) = δ • 𝟙 (𝟙_ C)) : γ = δ :=
+  smul_left_injective k (id_ne_zero (𝟙_ C)) h
+
+/-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
+theorem doubleDualTrace_rightAdjointMate_iso
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X Y : C} (e : X ≅ Y) (b : (Xᘁ : C)ᘁ ⟶ X) (c : (Yᘁ : C)ᘁ ⟶ Y)
+    (h : e.homᘁᘁ ≫ c = b ≫ e.hom) :
+    doubleDualTrace (bᘁ) = doubleDualTrace (cᘁ) := by
+  have hb : b = e.homᘁᘁ ≫ c ≫ e.inv := by
+    rw [← Category.assoc, h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [hb]
+  simp only [comp_rightAdjointMate, Category.assoc]
+  rw [doubleDualTrace_comm]
+  simp only [← Category.assoc, ← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id,
+    Category.id_comp]
+
+/-- Taking the right adjoint mate twice preserves the double-dual trace. -/
+theorem doubleDualTrace_rightAdjointMate_rightAdjointMate
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (b : X ⟶ (Xᘁ : C)ᘁ) :
+    doubleDualTrace (bᘁᘁ) = doubleDualTrace b := by
+  simpa using (doubleDualTrace_comm b (𝟙 ((Xᘁ : C)ᘁ))).symm
+
+/-- The comparison induced on the right dual has the same squared norm. -/
+theorem squaredNorm_rightAdjointMate_symm
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm a.symm.rightAdjointMate = squaredNorm a := by
+  rw [squaredNorm_def, Iso.rightAdjointMate_hom, Iso.rightAdjointMate_inv,
+    doubleDualTrace_rightAdjointMate_rightAdjointMate, squaredNorm_def, scalar_comm]
+  simp only [Iso.symm_hom, Iso.symm_inv]
+
 end TauCeti
