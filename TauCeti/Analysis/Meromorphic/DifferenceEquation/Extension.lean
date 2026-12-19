@@ -89,7 +89,8 @@ private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype
       ext i j
       simp
     rw [show f.map (Pi.evalRingHom _ z) = f₀ z from hev f₀,
-      show fq.map (Pi.evalRingHom _ z) = f₀ ((q : ℂ) * z) from hev (fun t ↦ f₀ ((q : ℂ) * t))] at hz'
+      show fq.map (Pi.evalRingHom _ z) = f₀ ((q : ℂ) * z) from hev (fun t ↦ f₀ ((q : ℂ) * t))]
+      at hz'
     simpa [l, r, Matrix.map_map, Function.comp_def] using hz'
 
 /-- A meromorphic matrix near zero satisfying a contracting two-sided dilation equation
