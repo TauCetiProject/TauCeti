@@ -108,7 +108,7 @@ variable (R : Type*) {α m : Type*} (n : Type*) [CommSemiring R] [Semiring α] [
 entries in any `R`-algebra `α`. -/
 def kroneckerOneAlgHom : Matrix m m α →ₐ[R] Matrix (m × n) (m × n) α :=
   ((kroneckerTMulAlgEquiv m n R R α R).trans
-    (Algebra.TensorProduct.rid R α).mapMatrix).toAlgHom.comp Algebra.TensorProduct.includeLeft
+    (Algebra.TensorProduct.rid R R α).mapMatrix).toAlgHom.comp Algebra.TensorProduct.includeLeft
 
 /-- Tensoring by the identity on the left, `B ↦ 1 ⊗ₖ B`, as an `R`-algebra homomorphism, for
 entries in any `R`-algebra `α`. -/
@@ -123,14 +123,14 @@ variable {R n}
 theorem kroneckerOneAlgHom_apply (A : Matrix m m α) :
     kroneckerOneAlgHom R n A = A ⊗ₖ (1 : Matrix n n α) := by
   ext ⟨i, j⟩ ⟨k, l⟩
-  simp [kroneckerOneAlgHom, kroneckerTMul_apply, kronecker_apply, Matrix.one_apply]
+  simp [kroneckerOneAlgHom, Matrix.one_apply]
 
 /-- The left identity tensor map has value `1 ⊗ₖ B`. -/
 @[simp]
 theorem oneKroneckerAlgHom_apply (B : Matrix n n α) :
     oneKroneckerAlgHom R (m := m) n B = (1 : Matrix m m α) ⊗ₖ B := by
   ext ⟨i, j⟩ ⟨k, l⟩
-  simp [oneKroneckerAlgHom, kroneckerTMul_apply, kronecker_apply, Matrix.one_apply]
+  simp [oneKroneckerAlgHom, Matrix.one_apply]
 
 /-- Tensoring by the identity `A ↦ A ⊗ₖ 1` is injective when the identity factor is nonempty. -/
 theorem kroneckerOneAlgHom_injective [Nonempty n] :
