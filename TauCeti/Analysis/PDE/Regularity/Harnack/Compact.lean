@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 public import TauCeti.Analysis.PDE.Regularity.Harnack
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Measure.Restrict.Chain
 
 /-!
@@ -127,15 +128,6 @@ theorem exists_ae_ae_value_le_mul_value_lowerOrder_of_isCompact [Nonempty ι] {l
   exact ⟨C, hC, fun h ha hb hc hbb hcb hu hu0 =>
     hKC ⟨_, _, _, _, h, ha, hb, hc, hbb, hcb, hu, hu0⟩⟩
 
-/-- Dividing a function by `λ > 0` turns a bound `‖f‖ ≤ β`, with `β ≤ κ λ`, into the bound `κ`. -/
-private theorem norm_inv_smul_apply_le_of_le {X E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : X → E} {s : Set X} {lam beta κ : ℝ} (hlam : 0 < lam)
-    (hf : ∀ x ∈ s, ‖f x‖ ≤ beta) (hβ : beta ≤ κ * lam) : ∀ x ∈ s, ‖(lam⁻¹ • f) x‖ ≤ κ := by
-  intro x hx
-  rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_le_iff₀ hlam,
-    mul_comm]
-  exact (hf x hx).trans hβ
-
 /-- **Moser's Harnack inequality on compact sets, with lower-order terms, under inverse-coercive
 ellipticity.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a connected open set, let `K ⊆ Ω` be compact, and fix a
 bound `ratio` for the ellipticity ratio and a bound `κ` for `β / λ` and `γ / λ`. There is `C > 0`,
@@ -171,8 +163,9 @@ theorem IsUniformlyEllipticAE.exists_ae_ae_value_le_mul_value_lowerOrder_of_isCo
   refine ⟨C, hC, fun {lam Lam a b c beta gamma u} h hratio ha hb hc hbb hcb hβ hγ hu hu0 => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
   exact hH h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
-    (norm_inv_smul_apply_le_of_le h.pos hbb hβ) (norm_inv_smul_apply_le_of_le h.pos hcb hγ) hu'
-    hu0
+    (fun x hx => (norm_inv_smul_le_iff h.pos).2 ((hbb x hx).trans (hβ.trans_eq (mul_comm _ _))))
+    (fun x hx => (norm_inv_smul_le_iff h.pos).2 ((hcb x hx).trans (hγ.trans_eq (mul_comm _ _))))
+    hu' hu0
 
 /-- **Moser's Harnack inequality on compact sets under inverse-coercive ellipticity.** Let
 `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a connected open set, let `K ⊆ Ω` be compact, and fix a bound `ratio` for
