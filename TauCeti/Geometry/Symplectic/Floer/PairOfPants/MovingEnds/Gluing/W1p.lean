@@ -34,12 +34,6 @@ the end `none`).
   cutoff at the height `3` this gives the far-end transfer from `W^{1,p}` of the cylinder to
   `W^{1,p}_0` of the sphere with moving input ends
   (`TauCeti.Floer.movingEndsOutputFarEndTransferW1p`).
-* **The conformal factor far out.** Writing `w = φ'_∞(ζ)`, the conformal factor is
-  `2π √(|w|² ρ(w))`, and `|w|² ρ(w) = ∑ i |w|² / |w - c i|² + |w|² / (1 + |w|²)` tends to
-  `|ι| + 1` as `|w| → ∞`. So `r √ρ` tends to `2π √(|ι| + 1)` along the output end
-  (`TauCeti.Floer.tendsto_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight`), and far out
-  the `W^{1,p}` jet coefficient of the transfer is close to `(2π √(|ι| + 1)) ^ (2 / p - 1)` times
-  that of the `W^{1,2}` transfer.
 * **Right inverses.** If an operator `D` on the sphere with moving input ends and a cylinder
   operator `D_N` whose ends match at the output end, read through the `W^{1,p}` jet coefficient of
   the transfer, have bounded right inverses on `W^{1,p}`, then so does every operator glued from
