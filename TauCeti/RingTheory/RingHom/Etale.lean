@@ -7,9 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Ind
 public import Mathlib.RingTheory.RingHom.Etale
-import Mathlib.Algebra.Category.Ring.Constructions
-import Mathlib.Algebra.Category.Ring.FinitePresentation
-import Mathlib.RingTheory.Smooth.NoetherianDescent
+import TauCeti.Algebra.Category.Ring.FinitePresentation
 import TauCeti.CategoryTheory.MorphismProperty.Ind
 
 /-!
@@ -41,7 +39,8 @@ Composition preserves étaleness also when the three rings live in different uni
 ## References
 
 * [Stacks Project, Lemma 10.143.3 (8) (00U2)](https://stacks.math.columbia.edu/tag/00U2), for
-  the noetherian models of étale algebras.
+  the étale models given by Judith Ludwig and Christian Merten's
+  `Algebra.Etale.exists_subalgebra_fg` in Mathlib.
 * [Stacks Project, Tag 0BSI](https://stacks.math.columbia.edu/tag/0BSI), for the
   composition of ind-étale ring maps.
 -/
@@ -50,8 +49,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits
-open scoped TensorProduct
+open CategoryTheory
 
 namespace RingHom
 
@@ -73,57 +71,17 @@ theorem Etale.toMorphismProperty_le_isFinitelyPresentable :
     have : Algebra.Etale _ _ := hf
     CommRingCat.isFinitelyPresentable_hom f (inferInstanceAs (Algebra.FinitePresentation _ _))
 
--- By `Algebra.Etale.exists_subalgebra_fg`, `B` is the base change `A ⊗[A₀] B₀` of an étale
--- algebra `B₀` over a subring `A₀ ⊆ A` of finite type over `ℤ`. Such a subring is finitely
--- presented over `ℤ`, so its inclusion into `A` factors through some stage `Aⱼ`
--- (`RingHom.EssFiniteType.exists_eq_comp_ι_app_of_isColimit`), and `Bⱼ = Aⱼ ⊗[A₀] B₀` works by
--- pasting the two pushout squares `A₀ → Aⱼ → A` and `B₀ → Bⱼ → B`. This follows the plan of
--- `Ring.DirectLimit.exists_etale_finite_algEquiv_tensorProduct` for finite étale algebras over a
--- directed colimit of rings.
 /-- Étale ring maps spread out of small filtered colimits of commutative rings: an étale ring map
 out of the colimit is the pushout of an étale ring map out of some stage. -/
 instance Etale.preIndSpreads :
     MorphismProperty.PreIndSpreads.{u}
-      (toMorphismProperty Etale : MorphismProperty CommRingCat.{u}) where
-  exists_isPushout {J} _ _ {D} {c} hc {T} f hf := by
-    let := f.hom.toAlgebra
-    have : Algebra.Etale c.pt T := hf
-    obtain ⟨A₀, B₀, _, _, hA₀, _, ⟨e⟩⟩ := Algebra.Etale.exists_subalgebra_fg ℤ c.pt T
-    have : Algebra.FinitePresentation ℤ A₀ :=
-      Algebra.FinitePresentation.of_finiteType.mp ((Subalgebra.fg_iff_finiteType A₀).mp hA₀)
-    let α : (Functor.const J).obj (CommRingCat.of (ULift.{u} ℤ)) ⟶ D :=
-      { app _ := CommRingCat.isInitial.to _
-        naturality _ _ _ := CommRingCat.isInitial.hom_ext _ _ }
-    -- The map out of the initial object `ULift ℤ` is the cast `ULift ℤ ≃+* ℤ → A₀`.
-    have hfp : (CommRingCat.isInitial.to (CommRingCat.of A₀)).hom.FinitePresentation :=
-      (finitePresentation_algebraMap.mpr this).comp
-        (FinitePresentation.of_bijective ULift.ringEquiv.bijective)
-    -- The inclusion `A₀ → A` factors through a stage `Aᵢ`.
-    obtain ⟨i, a, -, ha⟩ := EssFiniteType.exists_eq_comp_ι_app_of_isColimit _ D α _ c hc hfp
-      (CommRingCat.ofHom (algebraMap A₀ c.pt)) fun _ ↦ CommRingCat.isInitial.hom_ext _ _
-    let : Algebra A₀ (D.obj i) := a.hom.toAlgebra
-    -- The outer square `A₀ → A → B`, `A₀ → B₀ → B` is a pushout, through `e`.
-    have s : IsPushout (CommRingCat.ofHom (algebraMap A₀ (D.obj i)) ≫ c.ι.app i)
-        (CommRingCat.ofHom (algebraMap A₀ B₀)) f
-        (CommRingCat.ofHom ((e.symm : c.pt ⊗[A₀] B₀ ≃+* T).toRingHom.comp
-          Algebra.TensorProduct.includeRight.toRingHom)) := by
-      refine (CommRingCat.isPushout_tensorProduct A₀ c.pt B₀).of_iso (Iso.refl _) (Iso.refl _)
-        (Iso.refl _) (e.symm : c.pt ⊗[A₀] B₀ ≃+* T).toCommRingCatIso ?_ ?_ ?_ ?_
-      · simp only [Iso.refl_hom, Category.comp_id, Category.id_comp]
-        -- `algebraMap A₀ (D.obj i)` is `a` by the choice of the algebra structure.
-        exact ha
-      · simp
-      · -- `algebraMap c.pt T` is `f` by the choice of the algebra structure.
-        ext x
-        exact e.symm.commutes x
-      · simp
-    have t := CommRingCat.isPushout_tensorProduct A₀ (D.obj i) B₀
-    refine ⟨i, _, _, _, s.of_left' t, ?_⟩
-    -- The new leg `Dᵢ → Dᵢ ⊗[A₀] B₀` of the pushout square is the structure map of the
-    -- tensor product, up to unfolding `Algebra.TensorProduct.includeLeftRingHom`.
-    change Etale (algebraMap (D.obj i) (D.obj i ⊗[A₀] B₀))
-    rw [etale_algebraMap]
-    infer_instance
+      (toMorphismProperty Etale : MorphismProperty CommRingCat.{u}) := by
+  refine Etale.isStableUnderBaseChange.preIndSpreads_of_exists_finiteType ?_
+  intro A B _ _ _ hf
+  have := etale_algebraMap.mp hf
+  obtain ⟨A₀, B₀, _, _, hfg, he, e⟩ := Algebra.Etale.exists_subalgebra_fg ℤ A B
+  exact ⟨A₀, B₀, inferInstance, inferInstance, inferInstance, inferInstance,
+    (Subalgebra.fg_iff_finiteType A₀).mp hfg, etale_algebraMap.mpr he, e⟩
 
 /-- Filtered colimits of étale ring maps are stable under composition (Stacks, Tag 0BSI). -/
 instance Etale.isStableUnderComposition_ind :
