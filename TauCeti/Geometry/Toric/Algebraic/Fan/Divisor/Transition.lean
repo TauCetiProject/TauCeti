@@ -116,7 +116,7 @@ theorem cartierTransitionUnit_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray → �
             (le_inf (hστ.trans inf_le_left) (hτυ.trans inf_le_right)))).toMonoidHom'
         (cartierTransitionUnit R hm hk) := by
   ext1
-  simp [AlgHom.toMonoidHom']
+  simp only [coe_inf, Units.val_mul, Units.coe_map, val_cartierTransitionUnit]
   exact congrArg (single · (1 : R)) (Subtype.ext (by simp))
 
 /-- On an overlap cone `δ ≤ σ ⊓ τ`, passing between restricted Cartier frames multiplies by the
@@ -137,8 +137,9 @@ theorem
         faceAffineChartRingMap R Φ.lattice (Φ.isFaceOf_of_le (σ ⊓ τ).property δ.property hδ)
           (cartierTransitionUnit R hm hn : affineChartRing R Φ.lattice (σ ⊓ τ).val) := by
   apply AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
-  conv_rhs => rw [AddMonoidAlgebra.mapDomain_mul (dualSemigroup Φ.lattice δ.val).subtype]
-  simp [mul_assoc, sub_eq_add_neg]
+  have hmul := AddMonoidAlgebra.mapDomain_mul (dualSemigroup Φ.lattice δ.val).subtype (R := R)
+  simp only [AddSubmonoid.coe_subtype] at hmul
+  simp [hmul, mul_assoc, sub_eq_add_neg]
 
 end OverlapAlgebra
 
