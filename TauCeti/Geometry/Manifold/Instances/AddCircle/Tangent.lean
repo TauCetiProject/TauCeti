@@ -38,8 +38,8 @@ of a `C¹` field bounded by `L` moves every angle by at most `L` per unit time
 
 ## Main results
 
-* `AddCircle.trivializationAt_tangent_snd`: the trivializations of the tangent bundle of the
-  circle do not change tangent vectors.
+* `AddCircle.trivializationAt_tangent_snd`, `AddCircle.symmL_trivializationAt_tangent`: the
+  trivializations of the tangent bundle of the circle do not change tangent vectors.
 * `AddCircle.contMDiffAt_totalSpace_mk_iff`, `AddCircle.contMDiff_totalSpace_mk_iff`: a map into
   the tangent bundle of the circle is `C^n` exactly when its base point and its real coordinate
   are.
@@ -89,6 +89,19 @@ theorem trivializationAt_tangent_snd {x : AddCircle p} {z : TangentBundle 𝓘(�
   rw [hchange.fderiv_eq, fderiv_add_const, fderiv_fun_id]
   -- The tangent line at `z.proj` is `ℝ`, on which the identity acts trivially.
   rfl
+
+/-- **The inverse trivializations of the tangent bundle of the circle are the identity.** At a point
+`y` of the source of the chart at `x`, the inverse of the trivialization of the tangent bundle at
+`x` is the identity of the tangent line `ℝ`. -/
+theorem symmL_trivializationAt_tangent {x y : AddCircle p} (hy : y ∈ (chartAt ℝ x).source) :
+    (trivializationAt ℝ (TangentSpace 𝓘(ℝ)) x).symmL ℝ y = (1 : ℝ →L[ℝ] ℝ) := by
+  set e := trivializationAt ℝ (TangentSpace (𝓘(ℝ) : ModelWithCorners ℝ ℝ ℝ)) x
+  have hb : y ∈ e.baseSet := by simpa [e] using hy
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  have h := trivializationAt_tangent_snd (z := (⟨y, e.symm y v⟩ : TangentBundle 𝓘(ℝ) _)) hy
+  rw [Trivialization.apply_mk_symm _ hb] at h
+  rw [Trivialization.symmL_apply _ hb]
+  exact h.symm
 
 variable {n : ℕ∞ω} {F H N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
   {I : ModelWithCorners ℝ F H} [TopologicalSpace N] [ChartedSpace H N]
