@@ -272,7 +272,7 @@ private theorem contMDiff_swap_double {e' : ↥((𝓡∂ (n + 1)).boundary M) �
     letI := BoundaryPushout.chartedSpace c c e'
     ContMDiff (𝓡 (n + 1)) (𝓡 (n + 1)) k
       (BoundaryPushout.swap (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M)) (e' := e'.toHomeomorph)
-        (by subst he; rfl)) := by
+        (by subst he; ext; simp)) := by
   subst he
   exact BoundaryPushout.contMDiff_swap c c (Diffeomorph.refl (𝓡 n) _ k)
 
@@ -284,7 +284,7 @@ private theorem contMDiff_swap_double_symm {e' : ↥((𝓡∂ (n + 1)).boundary 
     letI := BoundaryPushout.chartedSpace c c e'
     ContMDiff (𝓡 (n + 1)) (𝓡 (n + 1)) k
       (BoundaryPushout.swap (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M)) (e' := e'.toHomeomorph)
-        (by subst he; rfl)).symm := by
+        (by subst he; ext; simp)).symm := by
   subst he
   exact BoundaryPushout.contMDiff_swap_symm c c (Diffeomorph.refl (𝓡 n) _ k)
 
