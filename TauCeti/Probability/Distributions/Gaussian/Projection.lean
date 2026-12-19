@@ -45,7 +45,6 @@ private helper `multivariateGaussian_map_norm_sq_of_quadratic_eq`), here general
   chi-squared law of its squared norm;
 * `Submodule.lintegral_exp_mul_norm_starProjection_sq_stdGaussian`: the exponential moment
   `E exp (t ‖P_K ξ‖²) = (1 - 2 t) ^ (-dim K / 2)` for `t < 1 / 2`;
-* `Submodule.integral_norm_starProjection_sq_stdGaussian`: `E ‖P_K ξ‖² = dim K`;
 * `Submodule.integral_norm_sub_starProjection_sq_stdGaussian_prod`: for the observation
   `Y = f + σ ξ` and an independent copy `Y' = f + σ ξ'`, the expected prediction error
   `E ‖Y' - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E + dim K)`;
@@ -127,15 +126,6 @@ theorem lintegral_exp_mul_norm_starProjection_sq_stdGaussian (K : Submodule ℝ 
   rw [← hlin, ← K.map_norm_sq_starProjection_stdGaussian, lintegral_map (by fun_prop) (by fun_prop)]
   simp only [id]
 
-/-- The expected squared length of a standard Gaussian vector projected onto a subspace is the
-dimension of the subspace. -/
-@[simp]
-theorem integral_norm_starProjection_sq_stdGaussian (K : Submodule ℝ E) :
-    ∫ ξ, ‖K.starProjection ξ‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ K := by
-  rw [← TauCeti.Probability.integral_norm_sq_stdGaussian K,
-    ← K.map_orthogonalProjectionOnto_stdGaussian, integral_map (by fun_prop) (by fun_prop)]
-  simp only [starProjection_apply, Submodule.norm_coe]
-
 /-- The squared length of a projected standard Gaussian vector is integrable. -/
 theorem integrable_norm_starProjection_sq_stdGaussian (K : Submodule ℝ E) :
     Integrable (fun ξ ↦ ‖K.starProjection ξ‖ ^ 2) (stdGaussian E) :=
@@ -184,11 +174,14 @@ theorem integral_norm_sub_starProjection_sq_stdGaussian_prod (K : Submodule ℝ 
     rw [norm_sub_rev f (K.starProjection (f + σ • ξ)), norm_starProjection_add_sub_sq, map_smul,
       norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
   have hK := K.integrable_norm_starProjection_sq_stdGaussian
+  -- `E ‖P_K ξ‖² = dim K` is the case `μ = 0`, `σ = 1` of the white-noise projection lemma.
+  have hP : ∫ ξ, ‖K.starProjection ξ‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ K := by
+    simpa using ((HasLaw.id (μ := stdGaussian E)).isCenteredWithCovariance_smul_stdGaussian
+      1).integral_norm_starProjection_add_sq K 0
   rw [integral_prod _ (K.integrable_norm_sub_starProjection_sq_stdGaussian_prod f σ)]
   simp only [hin]
   rw [integral_add (by fun_prop) (by fun_prop), integral_add (by fun_prop) (by fun_prop)]
-  simp only [integral_const, integral_const_mul, integral_norm_starProjection_sq_stdGaussian,
-    probReal_univ, one_smul]
+  simp only [integral_const, integral_const_mul, hP, probReal_univ, one_smul]
   ring
 
 end Submodule
