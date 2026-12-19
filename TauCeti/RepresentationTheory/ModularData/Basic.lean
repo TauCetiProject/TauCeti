@@ -13,9 +13,7 @@ public import Mathlib.Data.Fin.Basic
 # Raw numerical modular data and simultaneous relabeling
 
 The conventions and relabeling target follow Ng–Rowell–Wen,
-Classification of modular data up to rank 12, arXiv:2308.09670v2,
-and Jin-Cheng Guu's ModularDataClassificationCertificates roadmap §1.2
-at revision c99b37a80bb32b337264546efa9ca48eec2be784.
+Classification of modular data up to rank 12, arXiv:2308.09670v2.
 The complex embedding and dimension signs are retained.
 -/
 
