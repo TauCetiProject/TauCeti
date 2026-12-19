@@ -125,7 +125,7 @@ lemma obj₀Equiv_id_app_coe (p : X ⟶ B) (a : (𝟙_ SSet.{u}) _⦋0⦌) :
       rw [obj₀Equiv_apply_coe]
       exact ihomObj₀Equiv_app (id p ≫ (ihomOver p p).ι) a
     _ = _ := by
-      rw [id_ι, MonoidalClosed.id_eq, uncurry_curry, rightUnitor_hom, lift_fst]
+      rw [id_ι, uncurry_id_eq_fst, lift_fst]
 
 /-- Left unit law for relative simplicial composition. -/
 @[reassoc (attr := simp)]

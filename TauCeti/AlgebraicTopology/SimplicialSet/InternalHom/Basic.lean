@@ -635,12 +635,24 @@ lemma fstIso_hom (C : SSet.{u}) :
     (fstIso f C).hom = (ihomOver (fst B C) f).ι ≫ (ihom K).map (snd B C) :=
   (rfl)
 
+/-- The comparison forgets the first component of a family of maps into a product. -/
+lemma uncurry_comp_fstIso_hom {P C : SSet.{u}} (φ : P ⟶ ihomOver (fst B C) f) :
+    uncurry (φ ≫ (fstIso f C).hom) = (homEquiv φ).val ≫ snd B C := by
+  rw [fstIso_hom, ← Category.assoc, uncurry_natural_right, homEquiv_apply_coe]
+
 /-- The comparison `Fun(K, C) ⟶ Fun_B(K, B ⊗ C)` corresponds to the map `K ⊗ Fun(K, C) ⟶ B ⊗ C`
 whose components are the projection to `K` followed by `f`, and the evaluation map. -/
 @[simp]
 lemma homEquiv_fstIso_inv_coe (C : SSet.{u}) :
     (homEquiv (fstIso f C).inv).val = lift (fst K _ ≫ f) ((ihom.ev K).app C) := by
   simp [fstIso]
+
+/-- The graph of the identity is the map over the base with components `f` and `𝟙 K`. -/
+lemma homEquiv_id_fstIso_inv_coe (f : K ⟶ B) :
+    (homEquiv (MonoidalClosed.id K ≫ (fstIso f K).inv)).val =
+      fst K _ ≫ lift f (𝟙 K) := by
+  rw [homEquiv_comp_coe, homEquiv_fstIso_inv_coe, comp_lift,
+    whiskerLeft_fst_assoc, ← uncurry_eq, uncurry_id_eq_fst, comp_lift, Category.comp_id]
 
 /-- The comparison `Fun(K, C) ⟶ Fun_B(K, B ⊗ C)`, followed by the inclusion into
 `K ⟶[SSet] (B ⊗ C)`, is the curried form of the map with components the projection to `K`
