@@ -110,22 +110,6 @@ variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 private abbrev discOrientation : HomologicalOrientation 𝔻 ℂ 2 :=
   (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe
 
-/-- A section `ℓ` of the normal coordinate `ν` meets the zero set of `ν` exactly at the centre of
-the disc, so its preimage of that zero set is compact. -/
-private theorem isCompact_preimage_of_apply_eq (hZ : ∀ y, y ∈ Z ↔ ν y = 0)
-    (hℓ : ∀ w : 𝔻, ν (ℓ w) = w) : IsCompact (ℓ ⁻¹' Z) := by
-  have : ℓ ⁻¹' Z = {0} := by
-    ext w
-    simp [hZ, hℓ, Complex.UnitDisc.coe_eq_zero]
-  rw [this]
-  exact isCompact_singleton
-
-/-- Along a section `ℓ` of `ν`, the zero set of `ν ∘ ℓ ∘ θ` is the zero set of `θ`. -/
-private theorem preimage_comp_preimage_zero (hℓ : ∀ w : 𝔻, ν (ℓ w) = w) (θ : C(𝔻, 𝔻)) :
-    (ℓ.comp θ) ⁻¹' (ν ⁻¹' {0}) = θ ⁻¹' {0} := by
-  ext z
-  simp [hℓ, Complex.UnitDisc.coe_eq_zero]
-
 /-- A reparametrization `θ` of a section `ℓ` of `ν` with compact zero set can be replaced by a
 proper one without changing the integer of `ℓ ∘ θ` or its zero charge for `ν`: a proper `θ'`
 agreeing with `θ` on a round disc containing its zeros (by
@@ -138,12 +122,13 @@ private theorem exists_isProperMap_charge_comp_eq
     ∃ θ' : C(𝔻, 𝔻), IsProperMap θ' ∧ ∃ h' : IsCompact ((ℓ.comp θ') ⁻¹' (ν ⁻¹' {0})),
       B.charge (ℓ.comp θ) h = B.charge (ℓ.comp θ') h' ∧
         ν.zeroCharge (ℓ.comp θ) = ν.zeroCharge (ℓ.comp θ') := by
-  have hK : IsCompact (θ ⁻¹' {0}) := preimage_comp_preimage_zero hℓ θ ▸ h
+  have hpre := ContinuousMap.preimage_comp_preimage_zero_of_apply_eq_coe hℓ
+  have hK : IsCompact (θ ⁻¹' {0}) := hpre θ ▸ h
   obtain ⟨s, hs0, hs1, hKs, θ', hθ'p, hθ'θ, hθ'fib⟩ := exists_isProperMap_eqOn_preimage_eq hK
   have hs : ‖(0 : ℂ)‖ + s ≤ 1 := by simpa using hs1.le
   set S := subdisc 0 s hs hs0
   have hpre' : (ℓ.comp θ') ⁻¹' (ν ⁻¹' {0}) = θ ⁻¹' {0} := by
-    rw [preimage_comp_preimage_zero hℓ, hθ'fib]
+    rw [hpre, hθ'fib]
   -- The zeros of `ν ∘ ℓ ∘ θ` and of `ν ∘ ℓ ∘ θ'` lie in the round disc `‖z‖ < s`.
   have hcov {ψ : C(𝔻, 𝔻)} (hψ : (ℓ.comp ψ) ⁻¹' (ν ⁻¹' {0}) = θ ⁻¹' {0}) (z : 𝔻)
       (hz : (ℓ.comp ψ) z ∈ ν ⁻¹' {0}) : (z : ℂ) ∈ ball 0 s :=
@@ -153,14 +138,14 @@ private theorem exists_isProperMap_charge_comp_eq
     refine ContinuousMap.ext fun z ↦ congrArg ℓ (hθ'θ _ ?_).symm
     exact mem_ball_zero_iff.1 (mem_range_subdisc.1 ⟨z, rfl⟩)
   have hSc : IsCompact (((ℓ.comp θ).comp S) ⁻¹' (ν ⁻¹' {0})) := by
-    rw [ContinuousMap.coe_comp, preimage_comp, preimage_comp_preimage_zero hℓ]
+    rw [ContinuousMap.coe_comp, preimage_comp, hpre]
     exact isCompact_subdisc_preimage hK fun z hz ↦ by simpa using (hKs z hz).ne
   refine ⟨θ', hθ'p, hpre' ▸ hK, ?_, ?_⟩
-  · rw [B.charge_eq_charge_comp_subdisc h hs hs0 (hcov (preimage_comp_preimage_zero hℓ θ)) hSc,
+  · rw [B.charge_eq_charge_comp_subdisc h hs hs0 (hcov (hpre θ)) hSc,
       B.charge_congr hSeq hSc (hSeq ▸ hSc),
       ← B.charge_eq_charge_comp_subdisc (hpre' ▸ hK) hs hs0 (hcov hpre')]
   · exact ν.zeroCharge_congr (isOpen_setOf_norm_lt s) (fun z hz ↦ congrArg ℓ (hθ'θ z hz).symm)
-      (fun z hz ↦ mem_ball_zero_iff.1 (hcov (preimage_comp_preimage_zero hℓ θ) z hz))
+      (fun z hz ↦ mem_ball_zero_iff.1 (hcov (hpre θ) z hz))
       fun z hz ↦ mem_ball_zero_iff.1 (hcov hpre' z hz)
 
 /-- **Integers along a transverse disc.** Let `Z` be the zero set of `ν : Y → ℂ`, and let
@@ -205,7 +190,7 @@ theorem charge_eq_zeroCharge_mul (hν : ∀ y, ‖ν y‖ < 1) (hZ : ∀ y, y �
       simp [F, hR]
     exact hFZ ▸ isCompact_univ.prod h
   have h₁ : IsCompact ((r.comp σ) ⁻¹' (ν ⁻¹' {0})) := by
-    rw [hrσ, preimage_comp_preimage_zero hℓ]
+    rw [hrσ, ContinuousMap.preimage_comp_preimage_zero_of_apply_eq_coe hℓ]
     convert h using 1
     ext z
     simp [θ]
@@ -345,7 +330,7 @@ theorem charge_eq_zeroCharge_mul_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
   have hZU (x : U) : x ∈ (Subtype.val : U → Y) ⁻¹' Z ↔ ν x = 0 := by
     simp [hνe, hZ x x.prop, hε.ne']
   have hℓUZ : IsCompact (ℓU ⁻¹' ((Subtype.val : U → Y) ⁻¹' Z)) :=
-    isCompact_preimage_of_apply_eq hZU hℓU
+    ContinuousMap.isCompact_preimage_of_apply_eq_coe hZU hℓU
   -- The disc `σ` read in `U`, and the comparison of the zero charges.
   let σU : C(𝔻, U) := ⟨fun z ↦ ⟨σ z, hσ z⟩, σ.continuous.subtype_mk _⟩
   have hσU : IsCompact (σU ⁻¹' ((Subtype.val : U → Y) ⁻¹' Z)) := by
