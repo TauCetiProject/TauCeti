@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.DenseOrbit
 public import TauCeti.MeasureTheory.Group.TranslationStabilizer
+import TauCeti.MeasureTheory.Group.Action
 import Mathlib.Topology.Connected.TotallyDisconnected
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -52,6 +53,21 @@ theorem hasClosedHomogeneousOrbit_def {U : Subgroup G} :
         IsClosed (orbit L x) ∧ μ (orbit L x)ᶜ = 0 ∧
         ∀ l : L, MeasurePreserving (fun y : X ↦ l • y) μ μ := (Iff.rfl)
 
+/-- If the measure is homogeneous, any point of the support can serve as the
+base point. The orbit through that point equals the entire support. -/
+theorem HasClosedHomogeneousOrbit.exists_orbit_eq_support
+    [ContinuousConstSMul G X] {U : Subgroup G}
+    (h : μ.HasClosedHomogeneousOrbit U) {x : X} (hx : x ∈ μ.support) :
+    ∃ L : Subgroup G, U ≤ L ∧ IsClosed (L : Set G) ∧ ConnectedSpace L ∧
+      orbit L x = μ.support ∧ μ (orbit L x)ᶜ = 0 ∧
+      ∀ l : L, MeasurePreserving (fun y : X ↦ l • y) μ μ := by
+  obtain ⟨L, y, hUL, hc, hconn, hclosed, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
+  have : SMulInvariantMeasure L X μ := SMulInvariantMeasure.of_measurePreserving hp
+  have hs := Measure.support_subset_of_isClosed hclosed (μ := μ) hμ
+  have he : orbit L x = orbit L y := orbit_eq_iff.mpr (hs hx)
+  have heq := Measure.orbit_eq_support_of_support_subset_orbit (le_refl L) hs hx
+  exact ⟨L, hUL, hc, hconn, heq, he.symm ▸ hμ, hp⟩
+
 end MeasureTheory.Measure
 
 namespace MeasureTheory
@@ -86,9 +102,7 @@ theorem MeasureTheory.Measure.HasClosedHomogeneousOrbit.ae_orbit_connectedSMulSt
     (h : μ.HasClosedHomogeneousOrbit V) :
     ∀ᵐ y ∂μ, orbit (μ.connectedSMulStabilizer G) y = μ.support := by
   obtain ⟨L, x, -, -, hL, hc, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
-  have : SMulInvariantMeasure L X μ :=
-    Measure.le_smulStabilizer_iff.mp fun g hg ↦ Measure.mem_smulStabilizer.mpr (by
-      simpa only [Subgroup.mk_smul] using hp ⟨g, hg⟩)
+  have : SMulInvariantMeasure L X μ := SMulInvariantMeasure.of_measurePreserving hp
   have hle := Measure.le_connectedSMulStabilizer (μ := μ) (U := L)
   exact Measure.ae_orbit_eq_support_of_support_subset_orbit hle
     (Measure.support_subset_of_isClosed hc (μ := μ) hμ)
