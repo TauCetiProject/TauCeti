@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Determinant
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Integrable
@@ -189,15 +190,8 @@ theorem hasSum_apply_homSlice (f : W.spaceOfData (pairSigns s' s)) :
     HasSum (fun ξ : Matrix n' p E ↦ θ₀ (D.homSlice T W μ θ θ₀
       (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
         ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) (θ f) := by
-  -- Wiener's bound for the slices of the induced splitting makes the theta values summable.
-  have h_sum : Summable fun η : n' × p → E ↦ θ₀ ((D.homSource T).slice W μ θ θ₀
-      ((FramedHermitianSpace.standard E (n' × p)).rationalVectors η) f) :=
-    ((((D.homSource T).isMixedLaw_slice W μ hθ hθ₀).summable_norm_rationalVectors W h₄ h₇
-      f).mul_left ‖θ₀‖).of_norm_bounded fun _ ↦ θ₀.le_opNorm _
-  -- Reindex the expansion over `n′ × p → E` by the bijection `ξ ↦ vec ξᵀ`.
-  simp only [homSlice_inv_frame_mul_map]
-  exact (Equiv.ofBijective _ (vec_bijective.comp (transposeAddEquiv n' p E).bijective)).hasSum_iff
-    |>.2 ((D.homSource T).hasSum_apply_slice W μ hθ h₄ h₇ hθ₀ h_sum)
+  simpa only [homSlice_def, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul] using
+    (D.homSource T).hasSum_apply_slice_adelicUncurry_map W μ hθ h₄ h₇ hθ₀ f
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Exchanging the frames commutes with inducing the splitting**: the zero term of `Hom(V, T)`

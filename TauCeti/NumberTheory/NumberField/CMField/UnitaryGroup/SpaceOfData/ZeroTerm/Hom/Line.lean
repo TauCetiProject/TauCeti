@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.PlaneOfMaps
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
@@ -43,8 +42,6 @@ gives Poisson's formula `∑_ξ θ₀(λ₊(ξ) f) = ∑_ξ θ₀(λ₋(ξ) f)`,
   families of terms along the line.
 * `TauCeti.IsotropicSplitting.homPlane`: the splitting of `Hom(S′, T′)` over
   `H_{q × p} ⊕ Hom(S, T)`.
-* `TauCeti.IsotropicSplitting.removeHyperbolic`: the splitting of `H_r ⊕ V` over `V` that removes
-  the hyperbolic planes.
 
 ## Main results
 
@@ -60,15 +57,21 @@ gives Poisson's formula `∑_ξ θ₀(λ₊(ξ) f) = ∑_ξ θ₀(λ₋(ξ) f)`,
 
 ## References
 
-Ported from `New.Exchange.lineTerm`, `New.Exchange.planeSplitting`, `New.Exchange.planeModel`,
-`New.Exchange.lineTerm_eq_comp_zeroTerm` and `New.Exchange.tsum_lineTerm` in
-`src/Lib/SiegelWeil/Tower/LineTerms.lean` of the community Riemann Hypothesis repository
-(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean). The source treats one line in each space
-(`p = q = Unit`), indexes the two families by a boolean, fixes the theta functionals and takes the
-Haar probability measures; here the frames have any rank, the two families are separate
-definitions, the forms `θ` are any lattice-invariant forms or theta functionals and the measures
-are any right-invariant probability measures.
+Poisson's formula along the line is an adaptation, through the mixed models of one plane space, of
+the computation of the terms along an isotropic line in the tower property of theta lifts:
+S. Rallis, *On the Howe duality conjecture*, Compositio Math. 51 (1984), Theorem I.1.1, and, for
+unitary groups, C. Wu, *Irreducibility of theta lifting for unitary groups*, J. Number Theory 133
+(2013), Proposition 3.1.
+
+The formalization is ported from `New.Exchange.lineTerm`, `New.Exchange.planeSplitting`,
+`New.Exchange.planeModel`, `New.Exchange.lineTerm_eq_comp_zeroTerm` and
+`New.Exchange.tsum_lineTerm` in `src/Lib/SiegelWeil/Tower/LineTerms.lean` of the community
+Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean). The source treats
+one line in each space (`p = q = Unit`), indexes the two families by a boolean, fixes the theta
+functionals and takes the Haar probability measures; here the frames have any rank, the two
+families are separate definitions, the forms `θ` are any lattice-invariant forms or theta
+functionals and the measures are any right-invariant probability measures.
 -/
 
 public section
@@ -105,36 +108,6 @@ def homPlane :
       ((FramedHermitianSpace.hyperbolic (q × p) hc hε).sum (S.hom T)).gram
       ((q × n ⊕ q × p) ⊕ m × p) :=
   (A.kroneckerPlane X).copy (gram_hom S' T') (by rw [gram_sum, gram_hyperbolic, gram_hom])
-
-variable {κ : Type*} [Fintype κ] [DecidableEq κ] {s₀ : κ → ℤˣ} (V : FramedHermitianSpace E s₀)
-  (r : Type*) [Fintype r] [DecidableEq r] in
-/-- The splitting of the orthogonal sum `H_r ⊕ V` of the hyperbolic space `H_r` and `V` over `V`
-that removes the hyperbolic planes (`TauCeti.IsotropicSplitting.removePlanes`), with `l` the first
-and `k` the second copy of `r`. -/
-def removeHyperbolic :
-    IsotropicSplitting ((FramedHermitianSpace.hyperbolic r hc hε).sum V).gram V.gram r :=
-  (removePlanes r V.isHermitian_gram V.isUnit_gram).copy (by rw [gram_sum, gram_hyperbolic]) rfl
-
-section RemoveHyperbolic
-
-variable {κ : Type*} [Fintype κ] [DecidableEq κ] {s₀ : κ → ℤˣ} (V : FramedHermitianSpace E s₀)
-  (r : Type*) [Fintype r] [DecidableEq r]
-
-/-- The frame `k` of the splitting that removes the planes is the second copy of `r`. -/
-@[simp] theorem removeHyperbolic_k :
-    (removeHyperbolic hc hε V r).k = fromRows (fromRows 0 1) 0 := by
-  rw [removeHyperbolic, copy_k, removePlanes_k]
-
-/-- The frame `l` of the splitting that removes the planes is the first copy of `r`. -/
-@[simp] theorem removeHyperbolic_l :
-    (removeHyperbolic hc hε V r).l = fromRows (fromRows 1 0) 0 := by
-  rw [removeHyperbolic, copy_l, removePlanes_l]
-
-/-- The core embedding of the splitting that removes the planes is the inclusion of `V`. -/
-@[simp] theorem removeHyperbolic_ι : (removeHyperbolic hc hε V r).ι = fromRows 0 1 := by
-  rw [removeHyperbolic, copy_ι, removePlanes_ι]
-
-end RemoveHyperbolic
 
 /-- The frame `k` of `homPlane` is that of `TauCeti.IsotropicSplitting.kroneckerPlane`. -/
 @[simp] theorem homPlane_k : (A.homPlane X hc hε).k = (A.kroneckerPlane X).k := by
@@ -236,13 +209,11 @@ theorem homPlane_coreVec_removeHyperbolic_lVec
   have h : (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).l =
       X.k ⊗ₖ A.kCoordᵀ := by
     simp [fromCols_mul_fromRows]
-  rw [lVec_apply, coreVec_apply, lVec_apply, infiniteSplitting_ι, finiteSplitting_ι,
-    infiniteSplitting_l, finiteSplitting_l, infiniteSplitting_l, finiteSplitting_l, mulVec_mulVec,
-    mulVec_mulVec, homSource_l]
-  simp only [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _)]
-  rw [← Matrix.map_mul, ← Matrix.map_mul, h, mulVec_inv_frame_hom_mul_map_kronecker,
+  simp only [lVec_apply, coreVec_apply, infiniteSplitting_ι, finiteSplitting_ι, infiniteSplitting_l,
+    finiteSplitting_l, mulVec_mulVec, homSource_l, Matrix.mul_assoc,
+    mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _), ← Matrix.map_mul, h,
     mulVec_inv_frame_hom_mul_map_kronecker]
-  simp only [Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one, Matrix.mul_assoc]
+  simp [Matrix.mul_assoc]
 
 /-- The vector of the core of `homPlane` at the vector `x⁻¹ k α` of the plane, with the planes
 removed with `k` the second copy of `q × p`, is the vector of the splitting of `Hom(S′, T′)`
@@ -257,14 +228,14 @@ theorem homPlane_coreVec_removeHyperbolic_kVec
   have h : (A.homPlane X hc hε).ι * (removeHyperbolic hc hε (S.hom T) (q × p)).k =
       X.l ⊗ₖ A.lCoordᵀ := by
     simp [fromCols_mul_fromRows]
+  -- Write `homTarget_l = X.l ⊗ 1` as `X.l ⊗ 1ᵀ`, the shape `P ⊗ Qᵀ` of
+  -- `mulVec_inv_frame_hom_mul_map_kronecker`.
   have h₁ : X.l ⊗ₖ (1 : Matrix n' n' E) = X.l ⊗ₖ (1 : Matrix n' n' E)ᵀ := by rw [transpose_one]
-  rw [lVec_apply, coreVec_apply, kVec_apply, infiniteSplitting_ι, finiteSplitting_ι,
+  simp only [lVec_apply, coreVec_apply, kVec_apply, infiniteSplitting_ι, finiteSplitting_ι,
     infiniteSplitting_k, finiteSplitting_k, infiniteSplitting_l, finiteSplitting_l, mulVec_mulVec,
-    mulVec_mulVec, homTarget_l, h₁]
-  simp only [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _)]
-  rw [← Matrix.map_mul, ← Matrix.map_mul, h, mulVec_inv_frame_hom_mul_map_kronecker,
-    mulVec_inv_frame_hom_mul_map_kronecker]
-  simp only [Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul, Matrix.mul_assoc]
+    homTarget_l, h₁, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _),
+    ← Matrix.map_mul, h, mulVec_inv_frame_hom_mul_map_kronecker]
+  simp [Matrix.mul_assoc]
 
 end PlaneVectors
 
@@ -315,22 +286,9 @@ theorem lineTerm_eq_slice_comp_zeroTerm
     (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E]) :
     A.lineTerm X W μ μ' θ θ₁ θ₀ α =
       (removeHyperbolic hc hε (S.hom T) (q × p)).slice W μR θP θ₀ (adelicUncurry E q p α) ∘L
-        (A.homPlane X hc hε).zeroTerm W μP θ θP := by
-  let μC : Measure ((((m' × p ⊕ q × n) → InfiniteAdeleRing E) × ((m' × p ⊕ q × n) → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E (m' × p ⊕ q × n)).rationalVectors.range) :=
-    Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure μC := ⟨Measure.addHaarMeasure_self⟩
-  let μPR : Measure (((((q × n ⊕ q × p) ⊕ m × p) ⊕ q × p → InfiniteAdeleRing E) ×
-      (((q × n ⊕ q × p) ⊕ m × p) ⊕ q × p → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E
-        (((q × n ⊕ q × p) ⊕ m × p) ⊕ q × p)).rationalVectors.range) :=
-    Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure μPR := ⟨Measure.addHaarMeasure_self⟩
-  have hC := zeroTerm_comp W μ μ' hθ h₄ h₇ hθ₁ hθ₀ (A.homSource T') (X.homTarget S) μC
-  have hPR := zeroTerm_comp W μP μR hθ h₄ h₇ hθP hθ₀ (A.homPlane X hc hε)
-    (removeHyperbolic hc hε (S.hom T) (q × p)) μPR
-  have hι := zeroTerm_eq_of_ι_eq W μC μPR hθ h₄ h₇ hθ₀ ((A.homSource T').comp (X.homTarget S))
-    (D' := (A.homPlane X hc hε).comp (removeHyperbolic hc hε (S.hom T) (q × p)))
+        (A.homPlane X hc hε).zeroTerm W μP θ θP :=
+  zeroTerm_comp_slice_eq_slice_comp_zeroTerm W μ μ' hθ h₄ h₇ hθ₁ hθ₀ μP μR hθP (A.homSource T')
+    (X.homTarget S) (A.homPlane X hc hε) (removeHyperbolic hc hε (S.hom T) (q × p))
     (by
       rw [comp_ι, comp_ι, homSource_ι, homTarget_ι, ← mul_kronecker_mul, Matrix.one_mul,
         Matrix.mul_one, homPlane_ι, removeHyperbolic_ι]
@@ -342,11 +300,7 @@ theorem lineTerm_eq_slice_comp_zeroTerm
       simp only [comp_k, kroneckerSource_k, kroneckerSource_ι, kroneckerTarget_k,
         removePlanes_k] at h
       simpa [gram_hom] using h)
-  ext1 f
-  rw [lineTerm_def, ContinuousLinearMap.comp_apply, slice_apply, ← ContinuousLinearMap.comp_apply,
-    ← hC, ← hι, hPR, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, slice_apply,
-    ← homPlane_coreVec_removeHyperbolic_lVec,
-    zeroTerm_dataHeisenbergRep_coreVec _ W μP hθP]
+    (homPlane_coreVec_removeHyperbolic_lVec A X hc hε α)
 
 section Dual
 
@@ -372,22 +326,9 @@ theorem dualLineTerm_eq_slice_comp_zeroTerm
     (α : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E]) :
     A.dualLineTerm X W μ₂ μ₂' θ θ₂ θ₀ α =
       (removeHyperbolic hc hε (S.hom T) (q × p)).swap.slice W μR θP θ₀ (adelicUncurry E q p α) ∘L
-        (A.homPlane X hc hε).zeroTerm W μP θ θP := by
-  let μC : Measure ((((q × n' ⊕ m × p) → InfiniteAdeleRing E) × ((q × n' ⊕ m × p) → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E (q × n' ⊕ m × p)).rationalVectors.range) :=
-    Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure μC := ⟨Measure.addHaarMeasure_self⟩
-  let μPR : Measure (((((q × n ⊕ q × p) ⊕ m × p) ⊕ q × p → InfiniteAdeleRing E) ×
-      (((q × n ⊕ q × p) ⊕ m × p) ⊕ q × p → 𝔸ᶠ[E])) ⧸
-      (FramedHermitianSpace.standard E
-        (((q × n ⊕ q × p) ⊕ m × p) ⊕ q × p)).rationalVectors.range) :=
-    Measure.addHaarMeasure ⊤
-  have : IsProbabilityMeasure μPR := ⟨Measure.addHaarMeasure_self⟩
-  have hC := zeroTerm_comp W μ₂ μ₂' hθ h₄ h₇ hθ₂ hθ₀ (X.homTarget S') (A.homSource T) μC
-  have hPR := zeroTerm_comp W μP μR hθ h₄ h₇ hθP hθ₀ (A.homPlane X hc hε)
-    (removeHyperbolic hc hε (S.hom T) (q × p)).swap μPR
-  have hι := zeroTerm_eq_of_ι_eq W μC μPR hθ h₄ h₇ hθ₀ ((X.homTarget S').comp (A.homSource T))
-    (D' := (A.homPlane X hc hε).comp (removeHyperbolic hc hε (S.hom T) (q × p)).swap)
+        (A.homPlane X hc hε).zeroTerm W μP θ θP :=
+  zeroTerm_comp_slice_eq_slice_comp_zeroTerm W μ₂ μ₂' hθ h₄ h₇ hθ₂ hθ₀ μP μR hθP (X.homTarget S')
+    (A.homSource T) (A.homPlane X hc hε) (removeHyperbolic hc hε (S.hom T) (q × p)).swap
     (by
       rw [comp_ι, comp_ι, homSource_ι, homTarget_ι, ← mul_kronecker_mul, Matrix.one_mul,
         Matrix.mul_one, homPlane_ι, swap_ι, removeHyperbolic_ι]
@@ -399,50 +340,11 @@ theorem dualLineTerm_eq_slice_comp_zeroTerm
       simp only [comp_k, kroneckerSource_k, kroneckerTarget_k, kroneckerTarget_ι, swap_k,
         removePlanes_l] at h
       simpa [gram_hom] using h)
-  ext1 f
-  rw [dualLineTerm_def, ContinuousLinearMap.comp_apply, slice_apply,
-    ← ContinuousLinearMap.comp_apply, ← hC, ← hι, hPR, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, slice_apply,
-    swap_lVec, ← homPlane_coreVec_removeHyperbolic_kVec,
-    zeroTerm_dataHeisenbergRep_coreVec _ W μP hθP]
+    (by rw [swap_lVec, homPlane_coreVec_removeHyperbolic_kVec])
 
 end Dual
 
 end Expansion
-
-/-! ### The theta expansion along matrices -/
-
-section MatrixExpansion
-
-variable {κ κ₀ : Type*} [Fintype κ] [DecidableEq κ] [Fintype κ₀] [DecidableEq κ₀] {σ : κ → ℤˣ}
-  {σ₀ : κ₀ → ℤˣ} {V : FramedHermitianSpace E σ} {V₀ : FramedHermitianSpace E σ₀}
-  (D : IsotropicSplitting V.gram V₀.gram (q × p)) {Φ : CMType E} (W : WeilData Φ)
-  (μ : Measure (((q × p → InfiniteAdeleRing E) × (q × p → 𝔸ᶠ[E])) ⧸
-    (FramedHermitianSpace.standard E (q × p)).rationalVectors.range))
-  [IsProbabilityMeasure μ] [μ.IsAddRightInvariant] {θ : W.spaceOfData σ →L[ℂ] ℂ}
-  {θ₀ : W.spaceOfData σ₀ →L[ℂ] ℂ} (hθ : IsLatticeInvariant V.rationalVectors θ)
-  {ν₀ : Measure (((κ₀ → InfiniteAdeleRing E) × (κ₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
-  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-  (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
-
-include hθ h₄ h₇ hθ₀ in
-/-- **The theta expansion along rational matrices**: for a splitting along `q × p`,
-`θ(f) = ∑_{ξ ∈ M_{q×p}(E)} θ₀(f[ξ])`, the slice at `ξ` being taken at the adelic vector of `ξ`.
-Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
-vectors of `V`, `θ₀` is a theta functional of `V₀` for a right-invariant probability measure on the
-core quotient, and the slices are taken against a right-invariant probability measure `μ` on
-`𝔸^{q × p} / E^{q × p}`. -/
-theorem hasSum_apply_slice_adelicUncurry_map (f : W.spaceOfData σ) :
-    HasSum (fun ξ : Matrix q p E ↦ θ₀ (D.slice W μ θ θ₀
-      (adelicUncurry E q p (ξ.map (algebraMap E _), ξ.map (algebraMap E _))) f)) (θ f) := by
-  refine (Equiv.curry q p E).hasSum_iff.1 ?_
-  convert D.hasSum_apply_slice_rationalVectors W μ hθ h₄ h₇ hθ₀ f using 1
-  funext γ
-  simp only [adelicUncurry_map, rationalVectors_standard]
-  -- `vec (curry γ)ᵀ` is `γ` entrywise, by the definitions of `Matrix.vec` and `Function.curry`.
-  rfl
-
-end MatrixExpansion
 
 /-! ### Poisson's formula along the line -/
 
