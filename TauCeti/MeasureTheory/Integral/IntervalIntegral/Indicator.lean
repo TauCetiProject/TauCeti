@@ -20,10 +20,13 @@ For Lebesgue measure, the integral of a constant restricted to `(-∞, c)` is th
 of the endpoints clipped at `c`, acting on that constant by scalar multiplication.
 Restricting the integrand to `Ici p` raises the lower limit to `max a p` when both lower bounds
 are at most the upper limit and the cutoff is at or below the lower limit or has measure zero.
-For Lebesgue measure, `TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le`
-and `TauCeti.intervalIntegral.integral_indicator_Ici_const_sub_pow_div_factorial_of_le` use this
-restriction and `integral_pow` to integrate factorial-normalized powers `(t - n)^j / j!` and
-`(x - t)^j / j!` on a half-line.
+For Lebesgue measure and `a ≤ n`, `TauCeti.intervalIntegral.integral_indicator_Ici_of_le`
+evaluates `∫ t in a..x, (Ici n).indicator f t` as `∫ t in n..x, f t` or `0`, and
+`TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le` and
+`TauCeti.intervalIntegral.integral_indicator_Ici_const_sub_pow_div_factorial_of_le` use it with
+`integral_pow` to integrate factorial-normalized powers `(t - n)^j / j!` and `(x - t)^j / j!`
+on a half-line. Restricting an interval integrable function to a measurable set keeps it
+interval integrable (`TauCeti.intervalIntegrable_indicator`).
 The identity `indicator_eq_sub_setIntegral_indicator_of_hasDerivAt` expresses an interval-localized
 Banach-valued function using its right endpoint value and shorter-interval indicators of its
 derivative.
@@ -45,6 +48,13 @@ theorem intervalIntegrable_indicator_const {E : Type*} [NormedAddCommGroup E]
   (intervalIntegrable_const (c := z)).mono_fun
     (aestronglyMeasurable_const.indicator₀ (hs.mono Measure.restrict_le_self))
     (Filter.Eventually.of_forall fun y => by by_cases hy : y ∈ s <;> simp [hy])
+
+/-- Restricting an interval integrable function to a measurable set keeps it interval
+integrable. -/
+theorem intervalIntegrable_indicator {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a b : ℝ}
+    (hf : IntervalIntegrable f μ a b) (hs : MeasurableSet s) :
+    IntervalIntegrable (s.indicator f) μ a b :=
+  intervalIntegrable_iff.mpr ((intervalIntegrable_iff.mp hf).indicator hs)
 
 /-- The indicator of a null-measurable set is interval integrable for a locally finite
 measure. -/
@@ -77,51 +87,46 @@ theorem integral_indicator_Ici_eq_integral_max {E : Type*} [NormedAddCommGroup E
       Filter.EventuallyEqSet.rfl.inter (Ioi_ae_eq_Ici' hp).symm
     rw [setIntegral_congr_set hset, Ioc_inter_Ioi]
 
+/-- For `a ≤ n`, integrating `(Ici n).indicator f` from `a` to `x` gives `∫ t in n..x, f t`
+when `n ≤ x` and `0` when `x < n`. -/
+theorem integral_indicator_Ici_of_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} {a n : ℝ} (han : a ≤ n) (x : ℝ) :
+    (∫ t in a..x, (Ici n).indicator f t) = (Ici n).indicator (fun y ↦ ∫ t in n..y, f t) x := by
+  by_cases hx : n ≤ x
+  · rw [indicator_of_mem hx, integral_indicator_Ici_eq_integral_max (han.trans hx) hx
+      (.inr (measure_singleton _)), max_eq_right han]
+  · -- Every point strictly between `a` and `x` lies below the cutoff `n`.
+    rw [indicator_of_notMem hx, ← _root_.intervalIntegral.integral_zero]
+    refine _root_.intervalIntegral.integral_congr_uIoo fun t ht ↦ ?_
+    exact indicator_of_notMem (not_le_of_gt (ht.2.trans_le (max_le han (le_of_not_ge hx)))) _
+
 /-- Integrating the truncated monomial `(t - n)^j / j!` from `a ≤ n` raises its order
 by one, with the same cutoff `n`. -/
 theorem integral_indicator_Ici_sub_pow_div_factorial_of_le
     {a n : ℝ} (han : a ≤ n) (j : ℕ) (x : ℝ) :
     (∫ t in a..x, (Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ)) t) =
     (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
-  by_cases hx : n ≤ x
-  · rw [indicator_of_mem hx,
-      integral_indicator_Ici_eq_integral_max (han.trans hx) hx
-        (.inr (measure_singleton _)), max_eq_right han]
-    -- Shift the lower endpoint to zero before integrating the monomial.
-    rw [_root_.intervalIntegral.integral_div,
-      _root_.intervalIntegral.integral_comp_sub_right (fun t : ℝ ↦ t ^ j), sub_self, integral_pow]
-    simp only [zero_pow (Nat.succ_ne_zero j), sub_zero, Nat.factorial_succ, Nat.cast_mul,
-      Nat.cast_succ, div_div, mul_comm ((j : ℝ) + 1)]
-  · have hzero : (uIoo a x).EqOn
-        ((Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ))) (fun _ ↦ 0) := by
-      intro t ht
-      have ht' : t < max a x := ht.2
-      exact indicator_of_notMem (not_le_of_gt (ht'.trans_le (max_le han (le_of_not_ge hx)))) _
-    rw [indicator_of_notMem hx, _root_.intervalIntegral.integral_congr_uIoo hzero]
-    exact _root_.intervalIntegral.integral_zero
+  rw [integral_indicator_Ici_of_le han]
+  refine congrArg ((Ici n).indicator · x) (funext fun y ↦ ?_)
+  -- Shift the lower endpoint to zero before integrating the monomial.
+  rw [_root_.intervalIntegral.integral_div,
+    _root_.intervalIntegral.integral_comp_sub_right (fun t : ℝ ↦ t ^ j), sub_self, integral_pow]
+  simp only [zero_pow (Nat.succ_ne_zero j), sub_zero, Nat.factorial_succ, Nat.cast_mul,
+    Nat.cast_succ, div_div, mul_comm ((j : ℝ) + 1)]
 
-/-- Integrating the truncated reversed monomial `(x - t)^j / j!` from `a ≤ n` to `x` evaluates to
+/-- Integrating the truncated reversed monomial `(x - t)^j / j!` from `a ≤ n` to `x` gives
 `(x - n)^(j + 1) / (j + 1)!` when `n ≤ x` and `0` otherwise. -/
 theorem integral_indicator_Ici_const_sub_pow_div_factorial_of_le
     {a n : ℝ} (han : a ≤ n) (j : ℕ) (x : ℝ) :
     (∫ t in a..x, (Ici n).indicator (fun t ↦ (x - t) ^ j / (j.factorial : ℝ)) t) =
     (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
-  by_cases hx : n ≤ x
-  · rw [indicator_of_mem hx,
-      integral_indicator_Ici_eq_integral_max (han.trans hx) hx
-        (.inr (measure_singleton _)), max_eq_right han]
-    rw [_root_.intervalIntegral.integral_div,
-      _root_.intervalIntegral.integral_comp_sub_left (fun t : ℝ ↦ t ^ j) x,
-      sub_self, integral_pow]
-    simp only [zero_pow (Nat.succ_ne_zero j), sub_zero, Nat.factorial_succ, Nat.cast_mul,
-      Nat.cast_succ, div_div, mul_comm ((j : ℝ) + 1)]
-  · have hzero : (uIoo a x).EqOn
-        ((Ici n).indicator (fun t ↦ (x - t) ^ j / (j.factorial : ℝ))) (fun _ ↦ 0) := by
-      intro t ht
-      have ht' : t < max a x := ht.2
-      exact indicator_of_notMem (not_le_of_gt (ht'.trans_le (max_le han (le_of_not_ge hx)))) _
-    rw [indicator_of_notMem hx, _root_.intervalIntegral.integral_congr_uIoo hzero]
-    exact _root_.intervalIntegral.integral_zero
+  rw [integral_indicator_Ici_of_le han, indicator_apply, indicator_apply]
+  refine if_ctx_congr Iff.rfl (fun _ ↦ ?_) fun _ ↦ rfl
+  -- Reflect `t ↦ x - t` so the integral runs from `0` to `x - n`.
+  rw [_root_.intervalIntegral.integral_div,
+    _root_.intervalIntegral.integral_comp_sub_left (fun t : ℝ ↦ t ^ j) x, sub_self, integral_pow]
+  simp only [zero_pow (Nat.succ_ne_zero j), sub_zero, Nat.factorial_succ, Nat.cast_mul,
+    Nat.cast_succ, div_div, mul_comm ((j : ℝ) + 1)]
 
 open _root_.intervalIntegral in
 /-- The interval integral of a constant on `(-∞, c)` is the oriented difference of the

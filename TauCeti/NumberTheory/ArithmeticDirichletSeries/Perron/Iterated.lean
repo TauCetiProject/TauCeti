@@ -13,8 +13,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 # Iterated integrals of partial sums
 
 `TauCeti.iteratedPerronSum` integrates the partial-sum step function repeatedly from zero.
-`TauCeti.iteratedPerronSum_eq_weighted_sum` gives the finite-sum side of Landau's iterated
-Perron identity, using the kernel computation
+`TauCeti.iteratedPerronSum_eq_sum_indicator` writes it on `[[0, x]]` as a finite sum of
+cut-off monomials, and `TauCeti.iteratedPerronSum_eq_weighted_sum` gives the finite-sum side of
+Landau's iterated Perron identity, using the kernel computation
 `TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le`.
 `TauCeti.iteratedPerronSum_succ_eq_integral` is Cauchy's formula for repeated integration,
 expressing `iteratedPerronSum a (j + 1) x` as a single weighted integral of
@@ -31,7 +32,9 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- At order zero, `iteratedPerronSum` sums `a n` over `1 ≤ n ≤ x`. At each successive
-order it takes the interval integral of the preceding order from `0` to `x`. -/
+order it takes the interval integral of the preceding order from `0` to `x`. Its closed form
+is `TauCeti.iteratedPerronSum_eq_weighted_sum`, and `TauCeti.iteratedPerronSum_succ_eq_integral`
+(Cauchy's formula) gives order `j + 1` as one weighted integral of order zero. -/
 noncomputable def iteratedPerronSum (a : ℕ → E) : ℕ → ℝ → E
   | 0, x => ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n
   | j + 1, x => ∫ t in (0 : ℝ)..x, iteratedPerronSum a j t
@@ -45,53 +48,47 @@ noncomputable def iteratedPerronSum (a : ℕ → E) : ℕ → ℝ → E
     iteratedPerronSum a (j + 1) x = ∫ t in (0 : ℝ)..x, iteratedPerronSum a j t := by
   rw [iteratedPerronSum]
 
+/-- For `t` between `0` and `x`, the `j`-fold integral of the partial sums of `a` at `t` is the
+sum over `1 ≤ n ≤ x` of `a n` weighted by `(t - n)^j / j!` and cut off below at `n`. -/
+theorem iteratedPerronSum_eq_sum_indicator [CompleteSpace E] (a : ℕ → E) (j : ℕ) {x t : ℝ}
+    (ht : t ∈ [[0, x]]) :
+    iteratedPerronSum a j t = ∑ n ∈ Finset.Icc 1 ⌊x⌋₊,
+      (Ici (n : ℝ)).indicator (fun s ↦ ((s - n) ^ j / (j.factorial : ℝ)) • a n) t := by
+  induction j generalizing t with
+  | zero =>
+    have hN : ⌊t⌋₊ ≤ ⌊x⌋₊ := by
+      have hmax : ⌊max 0 x⌋₊ = ⌊x⌋₊ := by
+        rw [Nat.floor_mono.map_max, Nat.floor_zero, zero_max]
+      exact (Nat.floor_le_floor ht.2).trans hmax.le
+    rw [iteratedPerronSum_zero]
+    refine (Finset.sum_congr rfl fun n hn ↦ ?_).trans
+      (Finset.sum_subset (Finset.Icc_subset_Icc_right hN) fun n hn hnot ↦ ?_)
+    · obtain ⟨hn, hnt⟩ := Finset.mem_Icc.mp hn
+      have hnt : (n : ℝ) ≤ t := (Nat.le_floor_iff' (Nat.ne_zero_of_lt hn)).mp hnt
+      simp only [indicator_of_mem (mem_Ici.mpr hnt), pow_zero, Nat.factorial_zero,
+        Nat.cast_one, div_one, one_smul]
+    · have hnt : ¬ (n : ℝ) ≤ t :=
+        fun h ↦ hnot (Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hn).1, Nat.le_floor h⟩)
+      exact indicator_of_notMem hnt _
+  | succ j ih =>
+    rw [iteratedPerronSum_succ,
+      intervalIntegral.integral_congr fun s hs ↦ ih (uIcc_subset_uIcc_left ht hs),
+      intervalIntegral.integral_finsetSum fun n _ ↦
+        intervalIntegrable_indicator (Continuous.intervalIntegrable (by fun_prop) 0 t)
+          measurableSet_Ici]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    simp only [indicator_smul_const, intervalIntegral.integral_smul_const,
+      intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le (Nat.cast_nonneg n)]
+
 /-- The `j`-fold integral of the partial sums of `a` is the sum over `1 ≤ n ≤ x` with
 weights `(x - n)^j / j!`. Order zero recovers the partial sum, including the endpoint. -/
 theorem iteratedPerronSum_eq_weighted_sum [CompleteSpace E] (a : ℕ → E) (j : ℕ) (x : ℝ) :
     iteratedPerronSum a j x =
       ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, ((x - n) ^ j / (j.factorial : ℝ)) • a n := by
-  have hle {n : ℕ} (hn : 1 ≤ n) {t : ℝ} : n ≤ ⌊t⌋₊ ↔ (n : ℝ) ≤ t :=
-    Nat.le_floor_iff' (Nat.ne_zero_of_lt hn)
-  -- A fixed upper cutoff lets the integral pass through the finite sum.
-  suffices hsum : ∀ (j : ℕ) {x : ℝ} {N : ℕ}, ⌊x⌋₊ ≤ N →
-      iteratedPerronSum a j x = ∑ n ∈ Finset.Icc 1 N,
-        (Ici (n : ℝ)).indicator (fun t ↦ ((t - n) ^ j / (j.factorial : ℝ)) • a n) x by
-    rw [hsum j le_rfl]
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
-    exact indicator_of_mem (mem_Ici.mpr ((hle hn).mp hnx)) _
-  intro j x N hN
-  induction j generalizing x with
-  | zero =>
-    rw [iteratedPerronSum_zero]
-    refine (Finset.sum_congr rfl fun n hn ↦ ?_).trans (Finset.sum_subset ?_ ?_)
-    · obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
-      have hnx : (n : ℝ) ≤ x := (hle hn).mp hnx
-      simp only [indicator_of_mem (mem_Ici.mpr hnx), pow_zero, Nat.factorial_zero,
-        Nat.cast_one, div_one, one_smul]
-    · exact Finset.Icc_subset_Icc_right hN
-    · intro n hn hnot
-      have hh := (Finset.mem_Icc.mp hn).1
-      have hnx : ¬ (n : ℝ) ≤ x :=
-        fun h ↦ hnot (Finset.mem_Icc.mpr ⟨hh, Nat.le_floor h⟩)
-      exact indicator_of_notMem hnx _
-  | succ j ih =>
-    rw [iteratedPerronSum_succ]
-    have hcut (t : ℝ) (ht : t ∈ [[0, x]]) : ⌊t⌋₊ ≤ N := by
-      have htmax : t ≤ max 0 x := ht.2
-      have hmax : ⌊max 0 x⌋₊ = ⌊x⌋₊ := by
-        rw [Nat.floor_mono.map_max, Nat.floor_zero, zero_max]
-      exact (Nat.floor_le_floor htmax).trans (hmax.le.trans hN)
-    rw [intervalIntegral.integral_congr (fun t ht ↦ ih (hcut t ht)),
-      intervalIntegral.integral_finsetSum]
-    · refine Finset.sum_congr rfl fun n _ ↦ ?_
-      simp only [indicator_smul_const, intervalIntegral.integral_smul_const,
-        intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le (Nat.cast_nonneg n)]
-    · intro n _
-      have hcont : Continuous fun t : ℝ ↦ ((t - n) ^ j / (j.factorial : ℝ)) • a n := by
-        fun_prop
-      exact intervalIntegrable_iff.mpr
-        ((intervalIntegrable_iff.mp (hcont.intervalIntegrable 0 x)).indicator measurableSet_Ici)
+  rw [iteratedPerronSum_eq_sum_indicator a j right_mem_uIcc]
+  refine Finset.sum_congr rfl fun n hn ↦ ?_
+  obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
+  exact indicator_of_mem (mem_Ici.mpr ((Nat.le_floor_iff' (Nat.ne_zero_of_lt hn)).mp hnx)) _
 
 /-- **Cauchy's formula for repeated integration** for `TauCeti.iteratedPerronSum`: for every
 `j : ℕ` and `x : ℝ`, the `(j + 1)`-fold iterated integral of the partial sums of `a` equals
@@ -100,48 +97,23 @@ theorem iteratedPerronSum_succ_eq_integral (a : ℕ → E) (j : ℕ) (x : ℝ) :
     iteratedPerronSum a (j + 1) x =
       ∫ y in (0 : ℝ)..x, ((x - y) ^ j / (j.factorial : ℝ)) • iteratedPerronSum a 0 y := by
   by_cases hcomp : CompleteSpace E
-  · rcases le_or_gt x 0 with hx | hx
-    · have hfl : ⌊x⌋₊ = 0 := Nat.floor_of_nonpos hx
-      rw [iteratedPerronSum_eq_weighted_sum, hfl]
-      have hzero : ∀ y ∈ uIcc (0 : ℝ) x,
-          ((x - y) ^ j / (j.factorial : ℝ)) • iteratedPerronSum a 0 y = 0 := fun y hy ↦ by
-        have hy0 : y ≤ 0 := by
-          rw [uIcc_of_ge hx] at hy
-          exact hy.2
-        simp [iteratedPerronSum_zero, Nat.floor_of_nonpos hy0]
-      rw [_root_.intervalIntegral.integral_congr hzero, _root_.intervalIntegral.integral_zero]
-      simp
-    · rw [iteratedPerronSum_eq_weighted_sum]
-      have hstep : ∀ y ∈ uIcc (0 : ℝ) x,
-          ((x - y) ^ j / (j.factorial : ℝ)) • iteratedPerronSum a 0 y =
-            ∑ n ∈ Finset.Icc 1 ⌊x⌋₊,
-              (Ici (n : ℝ)).indicator (fun y ↦ ((x - y) ^ j / (j.factorial : ℝ)) • a n) y := by
-        intro y hy
-        rw [uIcc_of_le hx.le] at hy
-        rw [iteratedPerronSum_zero, Finset.smul_sum]
-        refine (Finset.sum_congr rfl fun n hn ↦ ?_).trans
-          (Finset.sum_subset (Finset.Icc_subset_Icc_right (Nat.floor_le_floor hy.2)) ?_)
-        · obtain ⟨hn1, hny⟩ := Finset.mem_Icc.mp hn
-          have hny' : (n : ℝ) ≤ y := (Nat.le_floor_iff' (by omega)).mp hny
-          rw [indicator_of_mem (mem_Ici.mpr hny')]
-        · intro n hn hnot
-          have hn1 : 1 ≤ n := (Finset.mem_Icc.mp hn).1
-          have hny : ¬ (n : ℝ) ≤ y :=
-            fun h ↦ hnot (Finset.mem_Icc.mpr ⟨hn1, Nat.le_floor h⟩)
-          rw [indicator_of_notMem hny]
-      rw [_root_.intervalIntegral.integral_congr hstep, _root_.intervalIntegral.integral_finsetSum]
-      · refine Finset.sum_congr rfl fun n hn ↦ ?_
-        obtain ⟨hn1, hnx⟩ := Finset.mem_Icc.mp hn
-        have hnx' : (n : ℝ) ≤ x := (Nat.le_floor_iff' (by omega)).mp hnx
-        simp only [indicator_smul_const, _root_.intervalIntegral.integral_smul_const,
-          intervalIntegral.integral_indicator_Ici_const_sub_pow_div_factorial_of_le
-            (Nat.cast_nonneg n),
-          indicator_of_mem (mem_Ici.mpr hnx')]
-      · intro n _
-        have hcont : Continuous fun y : ℝ ↦ ((x - y) ^ j / (j.factorial : ℝ)) • a n := by
-          fun_prop
-        exact intervalIntegrable_iff.mpr
-          ((intervalIntegrable_iff.mp (hcont.intervalIntegrable 0 x)).indicator measurableSet_Ici)
+  · -- Write the integrand as a finite sum of cut-off weights, each integrated termwise.
+    have hstep (y : ℝ) (hy : y ∈ [[0, x]]) :
+        ((x - y) ^ j / (j.factorial : ℝ)) • iteratedPerronSum a 0 y = ∑ n ∈ Finset.Icc 1 ⌊x⌋₊,
+          (Ici (n : ℝ)).indicator (fun y ↦ ((x - y) ^ j / (j.factorial : ℝ)) • a n) y := by
+      rw [iteratedPerronSum_eq_sum_indicator a 0 hy, Finset.smul_sum]
+      refine Finset.sum_congr rfl fun n _ ↦ ?_
+      simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_smul]
+      exact (indicator_smul_apply _ (fun y ↦ (x - y) ^ j / (j.factorial : ℝ)) _ y).symm
+    rw [iteratedPerronSum_eq_weighted_sum, intervalIntegral.integral_congr hstep,
+      intervalIntegral.integral_finsetSum fun n _ ↦
+        intervalIntegrable_indicator (Continuous.intervalIntegrable (by fun_prop) 0 x)
+          measurableSet_Ici]
+    refine Finset.sum_congr rfl fun n hn ↦ ?_
+    obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
+    rw [indicator_smul_const, intervalIntegral.integral_smul_const,
+      intervalIntegral.integral_indicator_Ici_const_sub_pow_div_factorial_of_le (Nat.cast_nonneg n),
+      indicator_of_mem (mem_Ici.mpr ((Nat.le_floor_iff' (Nat.ne_zero_of_lt hn)).mp hnx))]
   · simp only [iteratedPerronSum_succ, _root_.intervalIntegral,
       integral_of_not_completeSpace hcomp, sub_self]
 
