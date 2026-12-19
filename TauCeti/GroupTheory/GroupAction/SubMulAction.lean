@@ -102,7 +102,7 @@ end Lattice
 
 section Restrict
 
-variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
+variable {G X Y : Type*} [SMul G X] [SMul G Y]
 
 /-- The restriction of a map `f : X → Y` to a `G`-invariant subset `S` of `X` on which `f` is
 equivariant, as an equivariant map `S →[G] Y`. -/

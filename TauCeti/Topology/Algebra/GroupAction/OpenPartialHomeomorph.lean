@@ -31,7 +31,7 @@ open Topology
 
 namespace OpenPartialHomeomorph
 
-variable {G X Y : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [TopologicalSpace Y]
+variable {G X Y : Type*} [SMul G X] [TopologicalSpace X] [TopologicalSpace Y]
   (Φ : OpenPartialHomeomorph X Y)
 
 /-- The source of an open partial homeomorphism `Φ`, when it is `G`-invariant, as a `G`-invariant
@@ -57,7 +57,7 @@ theorem isOpen_sourceSubMulAction (h : ∀ g : G, ∀ x ∈ Φ.source, g • x �
 
 /-- On an invariant subset `S` of its source on which it is equivariant, an open partial
 homeomorphism restricts to an equivariant topological embedding `S →[G] Y`. -/
-theorem isEmbedding_restrictMulActionHom [MulAction G Y] {S : SubMulAction G X}
+theorem isEmbedding_restrictMulActionHom [SMul G Y] {S : SubMulAction G X}
     (hS : (S : Set X) ⊆ Φ.source) (hΦ : ∀ g : G, ∀ x ∈ S, Φ (g • x) = g • Φ x) :
     IsEmbedding (S.restrictMulActionHom Φ hΦ) := by
   convert Φ.isOpenEmbedding_restrict.isEmbedding.comp (IsEmbedding.inclusion hS) using 1
