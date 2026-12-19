@@ -254,8 +254,9 @@ theorem continuous_endpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
   filter_upwards [(continuous_subtypeVal.tendsto
     (1 : SmoothForm.isotopyStabilizer σ.val)).eventually
       (eventually_exists_endpointFlux_eq_neg_and_mem hσ hN)] with k hk
-  obtain ⟨θ, hθN, _, hflux⟩ := hk (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer k.property)
-  rw [mem_preimage, show endpointFlux σ k = _ from hflux]
+  obtain ⟨θ, hθN, h, hflux⟩ := hk (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer k.property)
+  rw [Subtype.coe_eta k h] at hflux
+  rw [mem_preimage, hflux]
   exact hNO hθN
 
 /-- **The flux isomorphism is a homeomorphism.** On a compact Hausdorff boundaryless
