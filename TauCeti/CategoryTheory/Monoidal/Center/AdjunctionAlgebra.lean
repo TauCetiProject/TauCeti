@@ -15,13 +15,13 @@ public import Mathlib.CategoryTheory.Monoidal.CommMon_
 
 For any right adjoint `R` of `Center.forget C`, the lax monoidal structure
 supplied by the adjunction makes `R.obj (𝟙_ C)` a commutative monoid object.
-The construction requires only a monoidal category and the given adjunction.
-`Functor.toRightModOfUnit` lifts every morphism to right modules, encoded as left modules
-in the monoidal opposite of the centre. With the adjunction’s lax structure in scope,
-the exposed bundled carrier and its `rightAdjointCommMon_mon` instance identify
-the scalar of this same generic lift with the bundled algebra. The lift has target
-`Mod (Center C)ᴹᵒᵖ
-(MonoidalOpposite.mop (rightAdjointCommMon adj).X)`; no separate centre-specific lift is needed.
+The multiplication is the adjunction transpose of the two counits followed by
+the left unitor. The commutativity theorem gives the bundled algebra
+`rightAdjointCommMon`; its `_X`, `_mon`, `_one` and `_mul` lemmas identify the carrier,
+monoid structure, unit and multiplication.
+
+`rightAdjointCommMon_mon` makes `Functor.toRightModOfUnit` from
+`TauCeti/CategoryTheory/Monoidal/Functor/RightMod.lean` usable over this algebra.
 
 ## References
 

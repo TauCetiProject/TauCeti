@@ -108,6 +108,8 @@ def toRightModOfUnit :
 theorem toRightModOfUnit_obj_X (X : C) :
     letI := Functor.monObjObj (F := F) (𝟙_ C)
     (F.toRightModOfUnit.obj X).X = MonoidalOpposite.mop (F.obj X) := by
+  -- Wrapping rfl keeps this simp lemma out of dsimp's rfl-lemma set, so dsimp
+  -- does not unfold the opaque lift's carrier through this public identification.
   exact Eq.symm (by rfl)
 
 /-- In the public carrier identifications, the lifted map is the original mapped morphism. -/
