@@ -224,6 +224,15 @@ theorem Complex.re_add_mul_I_mem_ball {a z : ℂ} {r : ℝ} (hz : z ∈ Metric.b
   simpa using add_le_add_right (sq_le_sq.mpr (Set.abs_sub_left_of_mem_uIcc ht))
     ((z.re - a.re) ^ 2)
 
+/-- A complex number within distance `m` of the real number `m` has nonnegative real part. -/
+theorem Complex.re_nonneg_of_norm_sub_ofReal_le {z : ℂ} {m : ℝ} (h : ‖z - m‖ ≤ m) :
+    0 ≤ z.re := by
+  have hr := Complex.re_le_norm ((m : ℂ) - z)
+  rw [norm_sub_rev] at hr
+  simp only [Complex.sub_re, Complex.ofReal_re] at hr
+  linarith
+
+
 /-- A complex number and its inverse lie in the open right half-plane together. -/
 theorem Complex.inv_re_pos {z : ℂ} : 0 < z⁻¹.re ↔ 0 < z.re := by
   rcases eq_or_ne z 0 with rfl | hz
