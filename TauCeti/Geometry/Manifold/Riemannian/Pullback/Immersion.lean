@@ -138,17 +138,9 @@ theorem isContMDiffRiemannianBundle_immersionMetric {n : ℕ∞ω}
     (hf : ContMDiff I J (n + 1) f) (hinj : ∀ x, Function.Injective (mfderiv I J f x)) :
     letI := immersionMetric f hinj
     IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) := by
-  -- Package the metric of `N` as a `C^n` metric; installing it back gives the original instance,
-  -- so the induced metric is the `C^n` pullback, which carries its own regularity instance.
-  let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := n) (F := F)
-    (V := fun y : N ↦ TangentSpace J y)
-  have hg : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (fun y : N ↦ TangentSpace J y)) =
-      ‹RiemannianBundle (fun y : N ↦ TangentSpace J y)› := by
-    simp [g]
-  have h := g.immersionMetric_eq_pullback hf hinj
-  rw [hg] at h
-  rw [h]
-  infer_instance
+  let _ := immersionMetric f hinj
+  exact hf.isContMDiffRiemannianBundle_of_inner_mfderiv fun x v w ↦
+    (immersionMetric_inner f hinj x v w).symm
 
 end Regularity
 
