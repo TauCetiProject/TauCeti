@@ -74,11 +74,10 @@ theorem norm_inv_smul_mem_sphere_inter {V W : Type*} [AddCommMonoid V] [Module �
 
 /-- In coordinates `e : V ≃ₗ[ℝ] W` with `W` finite-dimensional, the unit vectors `y` with
 `Q (e.symm y) ≥ 0` form a compact set. -/
-theorem isCompact_sphere_inter {V W : Type*} [AddCommGroup V] [Module ℝ V]
+theorem isCompact_sphere_inter {V W : Type*} [AddCommMonoid V] [Module ℝ V]
     [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] (Q : QuadraticForm ℝ V)
     (e : V ≃ₗ[ℝ] W) : IsCompact (Metric.sphere 0 1 ∩ {y | 0 ≤ Q (e.symm y)}) := by
   have : IsModuleTopology ℝ W := isModuleTopologyOfFiniteDimensional
-  have : FiniteDimensional ℝ V := e.symm.finiteDimensional
   exact (isCompact_sphere 0 1).inter_right (isClosed_le continuous_const
     ((Q.comp e.symm.toLinearMap).continuous.congr fun y ↦ Q.comp_apply _ y))
 
