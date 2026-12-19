@@ -135,7 +135,7 @@ private theorem enorm_inv_factorial_mul_sum_le {m : ℕ} (a : Fin m → ℕ) (w 
 omit [TopologicalSpace S] [MeasurableSpace S] in
 /-- The kernel determinant of `-K(x, y) g(y)` with `g = ∑ⱼ w j 1_{B j}` expands over the
 assignments `c` of the points to the windows. -/
-private theorem det_submatrix_neg_mul_sum_indicator {m k : ℕ} (K : S → S → 𝕜) (B : Fin m → Set S)
+theorem det_submatrix_neg_mul_sum_indicator {m k : ℕ} (K : S → S → 𝕜) (B : Fin m → Set S)
     (w : Fin m → 𝕜) (x : Fin k → S) :
     ((Matrix.of fun x y ↦ -(K x y * ∑ j, (B j).indicator (fun _ ↦ w j) y)).submatrix x x).det =
       (-1) ^ k * ∑ c : Fin k → Fin m, (∏ p, w (c p)) *

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Determinantal.Kernel.Matrix
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # Fredholm determinants of bounded kernels
@@ -45,9 +46,10 @@ at most `(√n * c * μ(S)) ^ n / n!`. Since `nⁿ / n! ≤ eⁿ`, these bounds 
 The same domination gives the continuity of the Fredholm determinant: if measurable kernels `Kᵢ`
 are uniformly bounded on `s` and converge pointwise on `s` to `K`, then
 `det(I - Kᵢ) → det(I - K)` (`TauCeti.tendsto_fredholmDet`), and in particular under uniform
-convergence on `s` (`TendstoUniformlyOn.tendsto_fredholmDet`). Quantitatively, the Fredholm
-determinant is Lipschitz in the sup norm of the kernel on `s`
-(`TauCeti.norm_fredholmDet_sub_le`).
+convergence on `s` (`TendstoUniformlyOn.tendsto_fredholmDet`); under uniform convergence the
+kernel determinants themselves converge uniformly on `sⁿ`
+(`TendstoUniformlyOn.tendstoUniformlyOn_det_submatrix`). Quantitatively, the Fredholm determinant
+is Lipschitz in the sup norm of the kernel on `s` (`TauCeti.norm_fredholmDet_sub_le`).
 
 Only the kernel determinants at points of a set carrying `μ` enter, so the Fredholm determinant
 depends only on the values of the kernel there, and a gauge change `h x * K x y * (h y)⁻¹` leaves
@@ -134,7 +136,7 @@ variable {K : S → S → 𝕜} {μ : Measure S} {s : Set S} {c : ℝ}
 
 /-- If `μ` is carried by `s` and `‖K x y‖ ≤ c` on `s × s`, then by Hadamard's inequality
 `‖det [K (xᵢ, xⱼ)]‖ ≤ (√n * c) ^ n` for `μⁿ`-almost every `x`. -/
-private theorem ae_norm_det_submatrix_le (hs : ∀ᵐ x ∂μ, x ∈ s)
+theorem ae_norm_det_submatrix_le (hs : ∀ᵐ x ∂μ, x ∈ s)
     (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (n : ℕ) :
     ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),
       ‖((Matrix.of K).submatrix x x).det‖ ≤ (√(n : ℝ) * c) ^ n :=
@@ -296,11 +298,48 @@ theorem _root_.TendstoUniformlyOn.tendsto_fredholmDet {ι : Type*} {l : Filter �
     Tendsto (fun i ↦ fredholmDet (Kᵢ i) μ) l (𝓝 (fredholmDet K μ)) := by
   refine TauCeti.tendsto_fredholmDet (c := c + 1) hs hm ?_
     fun x hx y hy ↦ h.tendsto_at (mk_mem_prod hx hy)
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h 1 one_pos] with i hi x hx y hy
-  have := hi (x, y) (mk_mem_prod hx hy)
-  rw [dist_eq_norm'] at this
-  calc ‖Kᵢ i x y‖ ≤ ‖K x y‖ + ‖Kᵢ i x y - K x y‖ := norm_le_insert' _ _
-    _ ≤ c + 1 := add_le_add (hK x hx y hy) this.le
+  exact (h.eventually_forall_norm_le_add_one fun _ hq ↦ hK _ hq.1 _ hq.2).mono
+    fun i hi x hx y hy ↦ hi (x, y) (mk_mem_prod hx hy)
+
+omit [MeasurableSpace S] in
+/-- **Kernel determinants under uniform convergence.** If kernels `Kᵢ` converge to `K` uniformly
+on `s × s` and `K` is bounded on `s × s`, the kernel determinants `det [Kᵢ (xₚ, x_q)]` converge to
+`det [K (xₚ, x_q)]` uniformly on `sᵏ`. For the kernels of determinantal point processes these
+determinants are the `k`-point correlation functions. -/
+theorem _root_.TendstoUniformlyOn.tendstoUniformlyOn_det_submatrix {ι : Type*} {l : Filter ι}
+    {Kᵢ : ι → S → S → 𝕜} (h : TendstoUniformlyOn (fun i ↦ uncurry (Kᵢ i)) (uncurry K) l (s ×ˢ s))
+    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (k : ℕ) :
+    TendstoUniformlyOn (fun i (x : Fin k → S) ↦ ((Matrix.of (Kᵢ i)).submatrix x x).det)
+      (fun x ↦ ((Matrix.of K).submatrix x x).det) l (univ.pi fun _ ↦ s) := by
+  have hK' (q : S × S) (hq : q ∈ s ×ˢ s) : ‖uncurry K q‖ ≤ |c| :=
+    (hK _ hq.1 _ hq.2).trans (le_abs_self c)
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  -- The determinant is Lipschitz with constant `L` on matrices with entries of norm at most
+  -- `|c| + 1`.
+  obtain ⟨L, hL⟩ : ∃ L : ℝ, L = k * (√(k : ℝ) * (|c| + 1)) ^ (k - 1) * √(k : ℝ) := ⟨_, rfl⟩
+  have hL0 : 0 ≤ L := by
+    rw [hL]
+    positivity
+  have hδ : 0 < ε / (L + 1) := div_pos hε (by linarith)
+  have hδL : L * (ε / (L + 1)) < ε := by
+    rw [mul_div_assoc', div_lt_iff₀ (by linarith)]
+    nlinarith
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h _ hδ,
+    h.eventually_forall_norm_le_add_one hK'] with i hi hb x hx
+  have hxs (p q : Fin k) : (x p, x q) ∈ s ×ˢ s :=
+    mk_mem_prod (hx p (mem_univ _)) (hx q (mem_univ _))
+  rw [dist_eq_norm]
+  calc ‖((Matrix.of K).submatrix x x).det - ((Matrix.of (Kᵢ i)).submatrix x x).det‖
+      ≤ k * (√(k : ℝ) * (|c| + 1)) ^ (k - 1) * (√(k : ℝ) * (ε / (L + 1))) := by
+        simpa using norm_det_sub_det_le_sqrt_card (A := (Matrix.of K).submatrix x x)
+          (B := (Matrix.of (Kᵢ i)).submatrix x x)
+          (fun p q ↦ (hK' _ (hxs p q)).trans (by linarith)) (fun p q ↦ hb _ (hxs p q))
+          fun p q ↦ by simpa [dist_eq_norm] using (hi _ (hxs p q)).le
+    _ = L * (ε / (L + 1)) := by
+        rw [hL]
+        ring
+    _ < ε := hδL
 
 /-- **Gauge invariance.** A gauge change `h x * K x y * (h y)⁻¹` by a nowhere-vanishing `h` leaves
 the Fredholm determinant unchanged. -/
