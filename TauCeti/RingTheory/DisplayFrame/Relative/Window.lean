@@ -240,27 +240,27 @@ instance : Zero (Hom W W') where
     { toLinearMap := 0
       map_mem' := fun _ _ ↦ W'.submodule.zero_mem
       map_divFrobenius' := fun _ ↦ by
-        change W'.divFrobenius 0 = 0
-        rw [map_zero] }
+        simp only [LinearMap.zero_apply, ← ZeroMemClass.zero_def, map_zero] }
 
 instance : Add (Hom W W') where
   add f g :=
     { toLinearMap := f.toLinearMap + g.toLinearMap
       map_mem' := fun _ hx ↦ W'.submodule.add_mem (f.map_mem hx) (g.map_mem hx)
       map_divFrobenius' := fun x ↦ by
-        -- Linear maps add pointwise, and addition in the filtration adds the values.
-        change W'.divFrobenius (⟨f x, f.map_mem x.property⟩ + ⟨g x, g.map_mem x.property⟩) =
-          f (W.divFrobenius x) + g (W.divFrobenius x)
-        rw [map_add, f.map_divFrobenius, g.map_divFrobenius] }
+        -- The input is a subtype constructor, so rewriting with map_add cannot match.
+        -- Apply it to the two filtered elements whose sum has that pointwise value.
+        refine (map_add W'.divFrobenius ⟨f x, f.map_mem x.property⟩
+          ⟨g x, g.map_mem x.property⟩).trans ?_
+        simp [map_divFrobenius] }
 
 instance : Neg (Hom W W') where
   neg f :=
     { toLinearMap := -f.toLinearMap
       map_mem' := fun _ hx ↦ W'.submodule.neg_mem (f.map_mem hx)
       map_divFrobenius' := fun x ↦ by
-        -- Negation likewise acts pointwise on maps and on the underlying filtered element.
-        change W'.divFrobenius (-⟨f x, f.map_mem x.property⟩) = -f (W.divFrobenius x)
-        rw [map_neg, f.map_divFrobenius] }
+        -- As for addition, the subtype constructor hides the negation from rewriting.
+        refine (map_neg W'.divFrobenius ⟨f x, f.map_mem x.property⟩).trans ?_
+        simp [map_divFrobenius] }
 
 instance : Sub (Hom W W') where
   sub f g := f + -g
@@ -293,21 +293,21 @@ theorem toLinearMap_injective : Function.Injective (Hom.toLinearMap (W := W) (W'
 
 @[simp] theorem toLinearMap_sub (f g : Hom W W') :
     (f - g).toLinearMap = f.toLinearMap - g.toLinearMap := by
-  change (f + -g).toLinearMap = _
-  rw [toLinearMap_add, toLinearMap_neg, sub_eq_add_neg]
+  have sub_def : f - g = f + -g := rfl
+  rw [sub_def, toLinearMap_add, toLinearMap_neg, sub_eq_add_neg]
 
 @[simp] theorem toLinearMap_smul (a : O) (f : Hom W W') :
     (a • f).toLinearMap = algebraMap O S a • f.toLinearMap := (rfl)
 
 @[simp] theorem toLinearMap_nsmul (n : ℕ) (f : Hom W W') :
     (n • f).toLinearMap = n • f.toLinearMap := by
-  change ((n : O) • f).toLinearMap = _
-  rw [toLinearMap_smul, map_natCast, Nat.cast_smul_eq_nsmul]
+  have nsmul_def : n • f = (n : O) • f := rfl
+  rw [nsmul_def, toLinearMap_smul, map_natCast, Nat.cast_smul_eq_nsmul]
 
 @[simp] theorem toLinearMap_zsmul (n : ℤ) (f : Hom W W') :
     (n • f).toLinearMap = n • f.toLinearMap := by
-  change ((n : O) • f).toLinearMap = _
-  rw [toLinearMap_smul, map_intCast, Int.cast_smul_eq_zsmul]
+  have zsmul_def : n • f = (n : O) • f := rfl
+  rw [zsmul_def, toLinearMap_smul, map_intCast, Int.cast_smul_eq_zsmul]
 
 instance : AddCommGroup (Hom W W') :=
   toLinearMap_injective.addCommGroup _ toLinearMap_zero toLinearMap_add toLinearMap_neg
