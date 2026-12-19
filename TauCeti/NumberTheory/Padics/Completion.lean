@@ -19,8 +19,8 @@ one can use the actual adic completion, with no tensor-product or duality hypoth
 
 Open the scope `TauCeti.PadicCompletion` to use the adic module topology and the action
 of the p-adic integers via `PadicInt.adicCompletionRingEquiv`. The continuity criterion
-`TauCeti.PadicCompletion.continuous_iff` uses discrete targets regardless of any topology
-already present on the original group.
+`TauCeti.PadicCompletion.continuous_iff` tests local constancy of each reduction, independently
+of any topology on the original group.
 -/
 
 public section
@@ -41,20 +41,22 @@ open AdicCompletion
 variable (p : ℕ) (A : Type*) [AddCommGroup A]
 
 /-- The adic topology of the completed group. -/
-scoped instance : TopologicalSpace (PadicCompletion p A) :=
+scoped instance instTopologicalSpace : TopologicalSpace (PadicCompletion p A) :=
   (Ideal.span {(p : ℤ)}).adicModuleTopology _
 
 scoped instance : IsTopologicalAddGroup (PadicCompletion p A) := by
   let := (Ideal.span {(p : ℤ)}).adicTopology
   infer_instance
 
-/-- A map into the completion is continuous exactly when all its reductions are continuous
-with discrete target. -/
+/-- A map into the completion is continuous exactly when each reduction is
+locally constant. -/
 theorem continuous_iff {X : Type*} [TopologicalSpace X] (f : X → PadicCompletion p A) :
-    Continuous f ↔ ∀ n : ℕ, @Continuous X _ _ ⊥ (fun x ↦ eval _ A n (f x)) := by
+    Continuous f ↔ ∀ n : ℕ, IsLocallyConstant (fun x ↦ eval _ A n (f x)) := by
   unfold instTopologicalSpace
   rw [adicModuleTopology_eq_iInf_induced_eval A (Ideal.fg_of_isNoetherianRing _)]
   simp only [continuous_iInf_rng, continuous_induced_rng, Function.comp_def]
+  exact forall_congr' fun _ ↦
+    (@IsLocallyConstant.iff_continuous _ _ _ ⊥ (discreteTopology_bot _) _).symm
 
 /-- The discrete reductions separate points of the completion. -/
 scoped instance : T2Space (PadicCompletion p A) := by
@@ -65,7 +67,7 @@ scoped instance : T2Space (PadicCompletion p A) := by
   exact T2Space.of_injective_continuous
     (f := fun x : PadicCompletion p A ↦ fun n ↦ eval _ A n x)
     (fun _ _ h ↦ AdicCompletion.ext (congrFun h))
-    (continuous_pi ((continuous_iff p A id).mp continuous_id))
+    (continuous_pi fun n ↦ ((continuous_iff p A id).mp continuous_id n).continuous)
 
 variable [Fact p.Prime]
 
@@ -89,15 +91,11 @@ theorem eval_smul (n : ℕ) (a : ℤ_[p]) (x : PadicCompletion p A) :
 scoped instance : ContinuousSMul ℤ_[p] (PadicCompletion p A) where
   continuous_smul := by
     refine (continuous_iff p A _).mpr fun n ↦ ?_
-    let : TopologicalSpace (A ⧸ (Ideal.span {(p : ℤ)}) ^ n • (⊤ : Submodule ℤ A)) := ⊥
-    have := discreteTopology_bot (A ⧸ (Ideal.span {(p : ℤ)}) ^ n • (⊤ : Submodule ℤ A))
-    have h := ((PadicInt.continuous_toZModPow (p := p) n).comp
-      (continuous_fst (Y := PadicCompletion p A))).prodMk
-        ((continuous_iff p A _).mp continuous_snd n)
     simp only [eval_smul]
-    exact (continuous_of_discreteTopology (f := fun z : ZMod (p ^ n) ×
-      (A ⧸ (Ideal.span {(p : ℤ)}) ^ n • (⊤ : Submodule ℤ A)) ↦
-        (Int.quotientSpanNatPowEquivZMod p n).symm z.1 • z.2)).comp h
+    have h := (IsLocallyConstant.iff_continuous _).mpr
+      ((PadicInt.continuous_toZModPow (p := p) n).comp (continuous_fst (Y := PadicCompletion p A)))
+    exact h.comp₂ ((continuous_iff p A _).mp continuous_snd n)
+      fun a x ↦ (Int.quotientSpanNatPowEquivZMod p n).symm a • x
 
 end PadicCompletion
 
@@ -112,7 +110,8 @@ theorem isHomeomorph_adicCompletionRingEquiv (p : ℕ) [Fact p.Prime] :
   exact (continuous_id.smul (continuous_const (y := (1 : PadicCompletion p ℤ)))).congr
     fun a ↦ by
       simp only [Pi.smul_apply', id_eq, PadicCompletion.smul_def]
-      -- The completed scalar action on the base ring is coordinatewise multiplication.
+      -- On the completed base ring the scalar action is definitionally multiplication.
+      change PadicInt.adicCompletionRingEquiv p a * 1 = _
       exact mul_one _
 
 end TauCeti

@@ -11,6 +11,11 @@ public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.AdicCompletio
 /-!
 # Topological comparison of the two unit completions
 
+The tower `TauCeti.padicCompletionUnits p L` has the subspace topology from the product
+of the power-class groups `Lˣ ⧸ (Lˣ)^(p^n)`. Each group has the quotient topology from
+`Lˣ`, with its units topology induced by `L`. The target of the comparison carries the
+inverse-limit topology from the scope `TauCeti.PadicCompletion`.
+
 The inverse of `TauCeti.padicCompletionUnitsAdicEquiv` is continuous for any topology on
 the monoid. In the forward direction we need the power-class quotients to be discrete,
 as happens for a discrete monoid or for the multiplicative group of a mixed-characteristic
@@ -27,18 +32,15 @@ open scoped PadicCompletion
 
 variable (p : ℕ) (L : Type*) [CommMonoid L] [TopologicalSpace L]
 
-/-- The map from adic completion to the tower of power classes is always continuous. -/
+/-- The inverse comparison is continuous from the adic topology to the subspace topology
+on the tower of power classes for any topology on `L`. -/
 @[fun_prop]
 theorem continuous_padicCompletionUnitsAdicEquiv_symm :
     Continuous (padicCompletionUnitsAdicEquiv p L).symm := by
   refine continuous_ofMul.comp (Continuous.subtype_mk (continuous_pi fun n ↦ ?_) _)
-  let : TopologicalSpace (Additive Lˣ ⧸ (Ideal.span {(p : ℤ)}) ^ n •
-    (⊤ : Submodule ℤ (Additive Lˣ))) := ⊥
-  have := discreteTopology_bot (Additive Lˣ ⧸ (Ideal.span {(p : ℤ)}) ^ n •
-    (⊤ : Submodule ℤ (Additive Lˣ)))
   have h := (PadicCompletion.continuous_iff p (Additive Lˣ) id).mp continuous_id n
-  exact ((continuous_of_discreteTopology (f := fun x ↦
-    (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p n x).toMul)).comp h).congr
+  exact (h.comp fun x ↦
+    (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p n x).toMul).continuous.congr
       fun x ↦ (padicCompletionUnitsAdicEquiv_symm_apply p L x n).symm
 
 variable [∀ n : ℕ, DiscreteTopology (Lˣ ⧸ (powMonoidHom (p ^ n) : Lˣ →* Lˣ).range)]
@@ -49,9 +51,7 @@ theorem continuous_padicCompletionUnitsAdicEquiv :
     Continuous (padicCompletionUnitsAdicEquiv p L) := by
   refine (PadicCompletion.continuous_iff p (Additive Lˣ) _).mpr fun n ↦ ?_
   simp only [padicCompletionUnitsAdicEquiv_apply]
-  let : TopologicalSpace (Additive Lˣ ⧸ (Ideal.span {(p : ℤ)}) ^ n •
-    (⊤ : Submodule ℤ (Additive Lˣ))) := ⊥
-  exact continuous_of_discreteTopology.comp
+  exact (IsLocallyConstant.of_discrete _).comp_continuous
     (continuous_ofMul.comp ((continuous_apply n).comp
       (continuous_subtypeVal.comp continuous_toMul)))
 

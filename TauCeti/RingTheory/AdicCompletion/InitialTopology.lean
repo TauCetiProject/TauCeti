@@ -23,15 +23,20 @@ topology induced by the evaluations into the discrete quotients `R ⧸ I ^ (n + 
 This identifies the topology on basic open sections of the formal spectrum with the adic topology
 of completed localisations.
 
-## Main results
+For any `R`-module `M`, the same argument uses `AdicCompletion.pow_smul_top_eq_ker_eval`
+to identify the kernels of the evaluations on `AdicCompletion I M` with the submodules
+`I ^ n • ⊤` of the completion.
 
-* `AdicCompletion.adicModuleTopology_eq_iInf_induced_eval`: the module version for any
-  module over the base ring, with no finiteness assumption on the module.
+## Main results
 
 * `AdicCompletion.adicTopology_map_eq_iInf_induced`,
   `AdicCompletion.adicTopology_map_eq_iInf_induced_pow`: for finitely generated `I`, the adic
   topology of `I · AdicCompletion I R` is the initial topology of the evaluation maps
   `AdicCompletion I R → R ⧸ I ^ (n + 1)` (respectively `R ⧸ I ^ n`).
+
+* `AdicCompletion.adicModuleTopology_eq_iInf_induced_eval`: for finitely generated `I` and any
+  `R`-module `M`, the adic module topology on `AdicCompletion I M` is the initial topology of
+  the evaluations into the discrete quotients `M ⧸ I ^ n • ⊤`.
 
 ## References
 
