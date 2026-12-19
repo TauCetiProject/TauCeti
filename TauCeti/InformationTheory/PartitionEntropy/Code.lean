@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.ConditionalLabelEntropy.Countable
+import TauCeti.Data.ENNReal.NatCastDiv
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.InformationTheory.ConditionalLabelEntropy.AtomComparison
@@ -51,12 +52,6 @@ theorem countablePartitionEntropy_le_lintegral_atomInformation {b : X → Z} (hb
     (Eventually.of_forall fun _ ↦ prob_le_one)
     hr ht).1
 
-private theorem mul_inv_pow_le_one_of_le_pow {a d n : ℕ} (h : a ≤ d ^ n) :
-    (a : ℝ≥0∞) * (d : ℝ≥0∞)⁻¹ ^ n ≤ 1 := by
-  rw [← ENNReal.inv_pow]
-  refine le_trans (mul_le_mul_left ?_ _) (ENNReal.mul_inv_le_one _)
-  exact_mod_cast h
-
 variable {β : ℕ → Type*} [∀ n, Fintype (β n)]
 
 private theorem geometric_code_sum {d : ℕ}
@@ -71,7 +66,7 @@ private theorem geometric_code_sum {d : ℕ}
   dsimp only
   simp only [tsum_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_pow]
   rw [mul_left_comm]
-  exact mul_le_of_le_one_right' (mul_inv_pow_le_one_of_le_pow (h n))
+  exact mul_le_of_le_one_right' (ENNReal.natCast_mul_inv_pow_le_one (h n))
 
 /-- An integrable depth yields finite entropy when the number of labels
 at each depth is at most exponential. -/

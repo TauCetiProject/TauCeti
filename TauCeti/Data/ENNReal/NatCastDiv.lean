@@ -36,6 +36,14 @@ open scoped ENNReal
 
 namespace ENNReal
 
+/-- If a natural number is bounded by a power, its product with the
+corresponding power of the reciprocal is at most one. -/
+theorem natCast_mul_inv_pow_le_one {a d n : ℕ} (h : a ≤ d ^ n) :
+    (a : ℝ≥0∞) * (d : ℝ≥0∞)⁻¹ ^ n ≤ 1 := by
+  rw [← ENNReal.inv_pow]
+  refine le_trans (mul_le_mul_left ?_ _) (ENNReal.mul_inv_le_one _)
+  exact_mod_cast h
+
 /-- For a positive natural number `n`, the quotient `m / n` in `ℝ≥0∞` is below `ENNReal.ofReal ε`
 exactly when `m < ε * n` in `ℝ`. -/
 theorem natCast_div_natCast_lt_ofReal_iff {m n : ℕ} (hn : 0 < n) {ε : ℝ} :
