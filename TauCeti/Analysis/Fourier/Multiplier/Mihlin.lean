@@ -288,6 +288,17 @@ section ChangeOfCoordinates
 
 variable {σ : ι → ℝ} {j : ℤ}
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- A coordinate reflection `σ i` with `|σ i| = 1` squares to `1`. -/
+private theorem mul_self_eq_one_of_abs (hσ : ∀ i, |σ i| = 1) (i : ι) : σ i * σ i = 1 := by
+  rw [← abs_mul_self, abs_mul, hσ i, one_mul]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The scale factors `2 ^ j σᵢ` of the dilation-reflection do not vanish. -/
+private theorem two_zpow_mul_ne_zero (hσ : ∀ i, |σ i| = 1) (i : ι) : (2 : ℝ) ^ j * σ i ≠ 0 :=
+  mul_ne_zero (zpow_ne_zero j two_ne_zero)
+    (left_ne_zero_of_mul_eq_one (mul_self_eq_one_of_abs hσ i))
+
 /-- The shape of the Whitney cube onto which the coordinate reflections `σ` map the cube of
 shape `s`: the reflected coordinates have the reversed index. -/
 private def reflectShape (σ : ι → ℝ) (s : ι → Fin 4) : ι → Fin 4 :=
@@ -361,8 +372,7 @@ private theorem mem_mihlinRegularSet_two_zpow_mul_mul (hσ : ∀ i, |σ i| = 1)
   refine ⟨k + j, reflectShape σ s, reflectShape_mem_dyadicWhitneyShapes hs,
     mem_interior_dyadicCube_reflectShape hσ hint,
     fun i hi ↦ hcut i (Finset.mem_image.mpr ⟨_, hi, ?_⟩)⟩
-  have hσ0 : σ i ≠ 0 := fun h ↦ by simpa [h] using hσ i
-  simp [mul_div_cancel_left₀ _ (mul_ne_zero (zpow_ne_zero j two_ne_zero) hσ0)]
+  simp [mul_div_cancel_left₀ _ (two_zpow_mul_ne_zero hσ i)]
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem toLp_two_zpow_mul_mul_smul (r : ℝ) (ξ : EuclideanSpace ℝ ι) :
@@ -402,6 +412,8 @@ private theorem IsMihlinFamily.comp_two_zpow_mul_mul {p : ℝ}
     mem_mihlinRegularSet_two_zpow_mul_mul hσ hξ
   have hLsmul (r : ℝ) (ξ : EuclideanSpace ℝ ι) : L (r • ξ) = r • L ξ :=
     toLp_two_zpow_mul_mul_smul r ξ
+  -- `set` cannot abstract `L` inside the applied lambda of the goal, so fold it in by
+  -- definitional unfolding: the restated goal is the original one with `L ξ` beta-reduced.
   suffices IsMihlinFamily p (reflectCuts σ j cuts)
       (fun A ξ ↦ (∏ i ∈ A, (2 : ℝ) ^ j * σ i) • D A (L ξ)) C from this
   refine ⟨fun A ↦ ?_, fun A i hi ξ hξ ↦ ?_, fun A ξ ↦ ?_⟩
@@ -441,10 +453,8 @@ theorem MihlinBound.comp_two_zpow_mul_mul {p : ℝ} {m : EuclideanSpace ℝ ι �
     (hm : MihlinBound p m B) (j : ℤ) (hσ : ∀ i, |σ i| = 1) :
     MihlinBound p (fun ξ ↦ m (WithLp.toLp 2 fun i ↦ (2 : ℝ) ^ j * σ i * ξ i)) B := by
   obtain ⟨cuts, D, C, hD, hC, hf⟩ := hm.exists_isMihlinFamily
-  have hc0 (i : ι) : (2 : ℝ) ^ j * σ i ≠ 0 :=
-    mul_ne_zero (zpow_ne_zero j two_ne_zero) fun h ↦ by simpa [h] using hσ i
   refine ⟨hm.isFourierSymbol.comp_quasiMeasurePreserving
-      (EuclideanSpace.quasiMeasurePreserving_toLp_mul hc0), fun k s hs ↦
+      (EuclideanSpace.quasiMeasurePreserving_toLp_mul (two_zpow_mul_ne_zero hσ)), fun k s hs ↦
     (hm.continuousOn (k + j) _ (reflectShape_mem_dyadicWhitneyShapes hs)).comp
       (by fun_prop) fun ξ hξ ↦ mem_interior_dyadicCube_reflectShape hσ hξ, reflectCuts σ j cuts,
     _, C, by simp [hD], hC, hf.comp_two_zpow_mul_mul hσ⟩
@@ -459,10 +469,9 @@ theorem mihlinBound_comp_two_zpow_mul_mul_iff {p : ℝ} {m : EuclideanSpace ℝ 
   convert h.comp_two_zpow_mul_mul (-j) hσ using 2 with ξ
   congr 1
   ext i
-  have hσ2 : σ i * σ i = 1 := by rw [← abs_mul_self, abs_mul, hσ i, one_mul]
   have h2 : (2 : ℝ) ^ j * ((2 : ℝ) ^ j)⁻¹ = 1 := mul_inv_cancel₀ (zpow_ne_zero _ two_ne_zero)
   simp only [zpow_neg]
-  linear_combination (-(σ i * σ i) * ξ i) * h2 - ξ i * hσ2
+  linear_combination (-(σ i * σ i) * ξ i) * h2 - ξ i * mul_self_eq_one_of_abs hσ i
 
 end ChangeOfCoordinates
 
