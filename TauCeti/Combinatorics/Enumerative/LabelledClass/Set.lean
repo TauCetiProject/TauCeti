@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.LabelledClass.Basic
-import TauCeti.Data.Nat.Factorial.Field
 
 /-!
 # The labelled set construction
@@ -128,6 +127,7 @@ theorem count_setCard (hA : A.FiniteSizes) (k n : ℕ) :
 /-- **The labelled set construction** (Flajolet–Sedgewick, Theorem II.1): if `A` has finite
 sizes and no object on the empty label set, then `SET(A)(x) = exp A(x)`, the exponential being
 the substitution of `A(x)` into `PowerSeries.exp`. -/
+@[simp]
 theorem egf_set (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     (h0 : A.count 0 = 0) : A.set.egf R = (exp R).subst (A.egf R) := by
   have hc : (fun n ↦ (A.set.count n : R)) = blockProductSum fun n ↦ (A.count n : R) := by
