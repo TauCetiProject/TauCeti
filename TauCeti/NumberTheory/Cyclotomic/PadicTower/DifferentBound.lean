@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.Ramification
-import TauCeti.NumberTheory.LocalField.Herbrand.Bounds
 
 /-!
 # Uniform relative differents in the p-adic cyclotomic tower
@@ -48,15 +47,6 @@ variable (p : ℕ) [Fact p.Prime]
 variable (L : IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]))
   [Module.Finite ℚ_[p] L] [IsGalois ℚ_[p] L]
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [ValuativeExtension ℚ_[p] L]
-
-/-- At each fixed integral upper depth, the integral inverse Herbrand value of
-every finite cyclotomic subextension is bounded independently of the level. -/
-theorem psiNat_le_mul_index_unitsPrincipal_of_le_cyclotomicTower
-    (hL : L ≤ cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p])) (n : ℕ) :
-    psiNat ℚ_[p] L n ≤ n * (unitsPrincipal p n).index :=
-  (psiNat_le_mul_index_upperRamificationGroup ℚ_[p] L n).trans
-    (Nat.mul_le_mul_left n
-      (index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTower p L hL n))
 
 variable (M N : Type*) [Field M] [ValuativeRel M] [TopologicalSpace M]
   [IsNonarchimedeanLocalField M] [Field N] [ValuativeRel N] [TopologicalSpace N]
