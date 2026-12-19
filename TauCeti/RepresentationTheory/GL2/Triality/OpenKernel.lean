@@ -146,6 +146,14 @@ private def openOuterMulAction : MulAction (GL (Fin 2) R × GL (Fin 2) R) (GL (F
         (GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2).unop, x.2)
     simp [mul_assoc]
 
+omit [TopologicalSpace R] [IsTopologicalRing R] in
+/-- The defining formula `(g₁, g₃) • (g, t) = (g₁ g g₃ᵀ, t)` of `openOuterMulAction`. -/
+private theorem openOuterMulAction_smul_def (g : GL (Fin 2) R × GL (Fin 2) R)
+    (x : GL (Fin 2) R × Rˣ) :
+    letI := openOuterMulAction (R := R)
+    g • x = (g.1 * x.1 * (GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2).unop, x.2) :=
+  rfl
+
 private theorem continuousSMul_openOuterMulAction :
     @ContinuousSMul _ _ (openOuterMulAction (R := R)).toSMul _ _ := by
   let := openOuterMulAction (R := R)
@@ -168,10 +176,11 @@ theorem openOuterRep_apply_apply (g : GL (Fin 2) R × GL (Fin 2) R) (Φ : OpenKe
     (h : GL (Fin 2) R) (t : Rˣ) :
     (openOuterRep R g Φ : LocallyConstant _ ℂ) (h, t) =
       (Φ : LocallyConstant _ ℂ)
-        (g.1⁻¹ * h * (GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2⁻¹).unop, t) :=
+        (g.1⁻¹ * h * (GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2⁻¹).unop, t) := by
   let := openOuterMulAction (R := R)
   let := continuousSMul_openOuterMulAction (R := R)
-  compactlySupportedRep_apply_coe g Φ (h, t)
+  rw [openOuterRep, compactlySupportedRep_apply_coe, openOuterMulAction_smul_def, Prod.fst_inv,
+    Prod.snd_inv]
 
 /-- The outer actions on the open part are smooth. -/
 instance isSmooth_openOuterRep : (openOuterRep R).IsSmooth :=
