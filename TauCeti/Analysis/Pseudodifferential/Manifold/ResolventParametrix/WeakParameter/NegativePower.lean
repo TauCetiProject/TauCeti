@@ -462,7 +462,8 @@ theorem exists_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametr
     fun _ hz ↦ chartSobolevExpansionResolventParametrix_eq_chartSobolevExtension he φ ψ₁ θ hp b N hz
 
 /-- **The resolvent parametrix of an expansion in a negative Sobolev space.** For a spectral
-parameter `z` whose reciprocal lies in every parameter set and an order `m' ≥ -d`, the resolvent
+parameter `z` whose reciprocal lies in every parameter set and an order `m' ≥ max 0 (-d)`, the
+resolvent
 parametrix of an expansion on the Sobolev scale, followed by the inclusion `H^d(M) ⊆ H^{-m'}(M)`,
 is `-z⁻¹` times the chart quantization `H⁰(M) → H^{-m'}(M)` of the symbols `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)` viewed
 with order `m'`, where `Bₙ,ᵢ` is the truncated parametrix of `1 - r (pᵢ + bᵢ₀ + bᵢ₁ + ⋯)`. In this

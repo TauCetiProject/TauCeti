@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Remainder
 public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Algebra.Group.Semiconj
@@ -315,6 +316,54 @@ theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub [NeZero
   · exact ⟨T, hTQ.1, hTQ.2, hT⟩
   obtain ⟨S, hS⟩ := hrem s
   exact ⟨S, fun u ↦ by rw [← hT, hS]⟩
+
+/-- **Negative powers agreeing with chart quantizations modulo remainders are classical.** In the
+setting of
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub`, let
+`cᵢ` be classical symbols of order `k = -m σ` with compact spatial support and `θᵢ` cutoffs in the
+charts, and suppose that for every `s ≥ 0` there is a bounded operator `S : L²(M, μ) → H^{s m}(M)`
+with
+
+`A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S`
+
+on `L²(M, μ)`, the first term being the chart quantization `H⁰(M) → H^{-k}(M)` of the `cᵢ` read in
+`L²(M, μ)`. Then `A^{-σ}` is a classical pseudodifferential operator of order `-m σ` on smooth
+functions: there is a classical `T` of order `-m σ` with `A^{-σ} u = T u` for every smooth `u`, and
+`T - ∑ᵢ θᵢ Op(cᵢ) φᵢ` has order `-∞`. -/
+theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub
+    [NeZero n] (hPe : IsClassicalElliptic m P) {σ : ℝ≥0} {k : ℝ} (hk : k = -(m * σ))
+    {θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} {c : ι → ClassicalSymbol n ℂ ℂ k}
+    (hc : ∀ i, (c i).toSymbol.HasCompactSpatialSupport)
+    (H : ∀ s : ℝ≥0, ∃ S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * m),
+      (𝒜).negPow hA h σ =
+        chartSobolevToLp μ he φ hμ hφ
+            (by rw [hk, zero_sub, neg_neg]; exact mul_nonneg hm.le σ.coe_nonneg) ∘L
+          chartSobolevQuantization he φ θ φ (fun i ↦ (c i).toSymbol) hc 0 ∘L
+            ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _) -
+        chartSobolevToLp μ he φ hμ hφ (mul_nonneg s.coe_nonneg hm.le) ∘L S) :
+    ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      T ∈ classicalPseudodifferentialOperators (-(m * σ)) ∧
+      T - ∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i) ∈
+        smoothingPseudodifferentialOperators ∧
+      ∀ u, (𝒜).negPow hA h σ (ContMDiffMap.toL2 μ u) = ContMDiffMap.toL2 μ (T u) := by
+  set Q := ∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i) with hQdef
+  have hQ : Q ∈ classicalPseudodifferentialOperators (-(m * σ)) := hk ▸ Submodule.sum_mem _
+    fun i _ ↦ (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) _ _ _
+  refine exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub hm hA h hpos hker hPe hQ
+    fun s ↦ ?_
+  -- Reindex the remainders: `S : L²(M, μ) → H^{(s / m) m}(M)` gains the order `s`.
+  obtain ⟨S, hS⟩ := H (s / m.toNNReal)
+  have hsm : (s : ℝ) ≤ ((s / m.toNNReal : ℝ≥0) : ℝ) * m := by
+    rw [NNReal.coe_div, Real.coe_toNNReal _ hm.le, div_mul_cancel₀ _ hm.ne']
+  refine ⟨chartSobolevInclusion he φ hsm ∘L S, fun u ↦ ?_⟩
+  have hEq := congrArg (fun F : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ ↦ F (ContMDiffMap.toL2 μ u)) hS
+  simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContMDiffMap.toL2_apply, chartSobolevSpaceZeroEquivLp_symm_toLp,
+    chartSobolevQuantization_toChartSobolevSpace_eq_sum_chartQuantization he _ _ hφ,
+    chartSobolevToLp_toChartSobolevSpace, ← hQdef] at hEq
+  rw [ContinuousLinearMap.comp_apply, chartSobolevToLp_chartSobolevInclusion,
+    ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq]
 
 /-- **Positive powers agreeing with classical operators modulo remainders are classical.** On a
 compact manifold of positive dimension, let `P` be an elliptic classical pseudodifferential

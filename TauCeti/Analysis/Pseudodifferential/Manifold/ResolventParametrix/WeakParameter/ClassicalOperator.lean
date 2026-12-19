@@ -128,16 +128,6 @@ variable (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
     (p i).coefficient (y, ξ) + ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) +
       (q i).coefficient (y, ξ) = (a i).coefficient (y, ξ))
 
-/-- The inclusion `L²(M, μ) = H⁰(M) ⊆ H^{-1}(M)`, applied to the image in `L²(M, μ)` of an element
-of `H^x(M)`, `x ≥ 0`, is the inclusion `H^x(M) ⊆ H^{-1}(M)`. -/
-private theorem chartSobolevInclusion_symm_chartSobolevToLp {x : ℝ} (hx : 0 ≤ x)
-    (y : chartSobolevSpace he φ x) :
-    chartSobolevInclusion he φ (by norm_num : (0 : ℝ) - 1 ≤ 0)
-        ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm (chartSobolevToLp μ he φ hμ hφ hx y)) =
-      chartSobolevInclusion he φ (by linarith : (0 : ℝ) - 1 ≤ x) y := by
-  rw [chartSobolevToLp_apply, ContinuousLinearEquiv.symm_apply_apply,
-    chartSobolevInclusion_chartSobolevInclusion_apply]
-
 /-- **Comparison in `H^{-1}(M)`.** Let `T = r I - S` for operators `T`, `I` on `L²(M, μ)` and
 `S : L²(M, μ) → H^z(M)`, and suppose that `r I`, read in `H^{-1}(M)` through the inclusion
 `L²(M, μ) = H⁰(M) ⊆ H^{-1}(M)`, is `C - G` for operators `C : H⁰(M) → H^x(M)` and
@@ -180,7 +170,7 @@ private theorem eq_chartSobolevToLp_comp_sub_of_chartSobolevInclusion_comp_eq {x
     ContinuousLinearMap.comp_id, sub_apply, map_sub, map_add, add_apply,
     ContinuousLinearEquiv.coe_coe, smul_apply] at hIf ⊢
   rw [hsmul, hIf]
-  simp only [chartSobolevInclusion_symm_chartSobolevToLp,
+  simp only [chartSobolevSpaceZeroEquivLp_symm_chartSobolevToLp,
     chartSobolevInclusion_chartSobolevInclusion_apply]
   abel
 
@@ -261,13 +251,20 @@ private theorem chartSobolevInclusion_comp_rpow_smul_chartSobolevExpansionResolv
         Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0)) ∘L
       chartSobolevToLp μ he φ hμ hφ (hd.trans le_rfl) =
         chartSobolevInclusion he φ (by linarith : (0 : ℝ) - 1 ≤ d) :=
-    ContinuousLinearMap.ext fun y ↦ chartSobolevInclusion_symm_chartSobolevToLp hμ he hφ _ y
-  rw [ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_smul,
-    ← ContinuousLinearMap.comp_assoc, hι, ← ContinuousLinearMap.comp_assoc, hG, neg_neg,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp, ← Complex.ofReal_inv,
-    Real.rpow_sub_one (ne_of_gt ht), div_eq_mul_inv, mul_smul]
-  exact congrArg _ (ContinuousLinearMap.ext fun x ↦ by
-    rw [smul_apply, smul_apply, Complex.coe_smul])
+    ContinuousLinearMap.ext fun y ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+        chartSobolevSpaceZeroEquivLp_symm_chartSobolevToLp,
+        chartSobolevInclusion_chartSobolevInclusion_apply]
+  -- The scalars: `t ^ (-σ) t⁻¹ = t ^ (-σ - 1)`.
+  have hscalar (L : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (0 - 1)) :
+      t ^ (-σ) • ((t : ℂ)⁻¹ • L) = t ^ (-σ - 1) • L := by
+    refine ContinuousLinearMap.ext fun x ↦ ?_
+    rw [smul_apply, smul_apply, smul_apply, Real.rpow_sub_one ht.ne', div_eq_mul_inv, mul_smul,
+      ← Complex.ofReal_inv, Complex.coe_smul]
+  simp only [ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp,
+    ContinuousLinearMap.comp_smul]
+  rw [← ContinuousLinearMap.comp_assoc, hι, ← ContinuousLinearMap.comp_assoc, hG, neg_neg,
+    ContinuousLinearMap.smul_comp, hscalar]
 
 open WeakParameterSymbol in
 include hφψ hψψ₁ hψ₁θ ha hpd hbd hpa in
@@ -329,11 +326,14 @@ theorem exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub (hd : 0 �
     exact (mul_nonneg s.coe_nonneg hd).not_gt (by exact_mod_cast hK)
   obtain ⟨q, hq⟩ := hpa K hK0
   have hKK : (d - K : ℝ) ≤ d - ((min K K : ℕ) : ℝ) := by rw [min_self]
+  set q' : ι → Symbol n ℂ ℂ (d - ((min K K : ℕ) : ℝ)) := fun i ↦ Symbol.inclusion hKK (q i)
+  have hq' : ∀ i, ∀ y ∈ tsupport (ψ i), ∀ ξ, (p i).coefficient (y, ξ) +
+      ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) + (q' i).coefficient (y, ξ) =
+        (a i).coefficient (y, ξ) := fun i y hy ξ ↦ by
+    simpa only [q', Symbol.coefficient_inclusion] using hq i y hy ξ
   obtain ⟨S, hS⟩ := exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub he hμ hφ
-    hd (ψ₁ := ψ₁) hPe hφψ hψψ₁ hψ₁θ ha hRneg hp b hK0 hK0
-    (q := fun i ↦ Symbol.inclusion hKK (q i))
-    (fun i y hy ξ ↦ by simpa only [Symbol.coefficient_inclusion] using hq i y hy ξ) hA h hpos
-    hker s (by rwa [min_self]) hσ hσ1
+    hd (ψ₁ := ψ₁) hPe hφψ hψψ₁ hψ₁θ ha hRneg hp b hK0 hK0 (q := q') hq' hA h hpos hker s
+    (by rwa [min_self]) hσ hσ1
   -- Read in `H^{-1}(M)`, the Balakrishnan integral of the parametrices is that of the chart
   -- quantizations of the truncated parametrices, which is `∑ᵢ θᵢ Op(cᵢ) φᵢ - ∑ᵢ θᵢ Op(gᵢ) φᵢ`.
   have hI := ContinuousLinearMap.integral_comp_comp
@@ -342,8 +342,7 @@ theorem exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub (hd : 0 �
         Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0))
     (ContinuousLinearMap.id ℂ (Lp ℂ 2 μ))
     (integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix hμ he hφ hφψ hψψ₁ hψ₁θ ha
-      hRneg hp hd hPe hA h hpos hker hσ' hσ1' hK0 (q := fun i ↦ Symbol.inclusion hKK (q i))
-      (fun i y hy ξ ↦ by simpa only [Symbol.coefficient_inclusion] using hq i y hy ξ))
+      hRneg hp hd hPe hA h hpos hker hσ' hσ1' hK0 (q := q') hq')
   rw [setIntegral_congr_fun measurableSet_Ioi fun t ht ↦
     chartSobolevInclusion_comp_rpow_smul_chartSobolevExpansionResolventParametrix hμ he hφ hRneg hp
       hd K σ ht] at hI
@@ -377,27 +376,10 @@ private theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperat
   -- The chart quantization `Q = ∑ᵢ θᵢ Op(cᵢ) φᵢ` describing `A^{-σ}`.
   obtain ⟨c, hc, -, -, H⟩ := exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub hμ he hφ
     hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hm.le hPe hA h hpos hker hσ hσ1
-  set Q := ∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i) with hQdef
-  have hQ : Q ∈ classicalPseudodifferentialOperators (-(d * σ)) := by
-    convert Submodule.sum_mem _ fun i _ ↦
-      (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) (θ i) (φ i) (c i)
-      using 2
-    ring
   -- Its remainders gain every order from `L²(M, μ)`.
   obtain ⟨T, hTmem, -, hT⟩ :=
-    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub hm hA h hpos hker hQ
-      fun s ↦ by
-        obtain ⟨S, hS⟩ := H (s / d.toNNReal)
-        have hsd : (s : ℝ) ≤ ((s / d.toNNReal : ℝ≥0) : ℝ) * d := by
-          rw [NNReal.coe_div, Real.coe_toNNReal _ hm.le, div_mul_cancel₀ _ hm.ne']
-        refine ⟨chartSobolevInclusion he φ hsd ∘L S, fun u ↦ ?_⟩
-        have hEq := congrArg (fun F : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ ↦ F (ContMDiffMap.toL2 μ u)) hS
-        simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-          ContMDiffMap.toL2_apply, chartSobolevSpaceZeroEquivLp_symm_toLp,
-          chartSobolevQuantization_toChartSobolevSpace_eq_sum_chartQuantization he _ _ hφ,
-          chartSobolevToLp_toChartSobolevSpace, ← hQdef] at hEq
-        rw [ContinuousLinearMap.comp_apply, chartSobolevToLp_chartSobolevInclusion,
-          ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq]
+    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub
+      hm hA h hpos hker (zero_sub _) hc H
   exact ⟨T, hTmem, hT⟩
 
 include hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in

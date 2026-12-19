@@ -322,6 +322,15 @@ theorem chartSobolevToLp_apply {s : ℝ} (hs : 0 ≤ s) (x : chartSobolevSpace h
       chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ (chartSobolevInclusion he ψ hs x) :=
   (rfl)
 
+/-- The isomorphism `L²(M, μ) ≃ H⁰(M)` sends the image in `L²(M, μ)` of an element of `H^s(M)`,
+`s ≥ 0`, to its inclusion in `H⁰(M)`. -/
+@[simp]
+theorem chartSobolevSpaceZeroEquivLp_symm_chartSobolevToLp {s : ℝ} (hs : 0 ≤ s)
+    (x : chartSobolevSpace he ψ s) :
+    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm (chartSobolevToLp μ he ψ hμ hψ hs x) =
+      chartSobolevInclusion he ψ hs x := by
+  rw [chartSobolevToLp_apply, ContinuousLinearEquiv.symm_apply_apply]
+
 /-- `TauCeti.chartSobolevToLp` sends the chart readings of a smooth function to its class in `L²`.
 -/
 @[simp]

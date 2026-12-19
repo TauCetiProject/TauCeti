@@ -399,25 +399,10 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, c, hc, -, -, H⟩ :=
     exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub hμ he hφ
       hD hψ hθ hA h hpos hker hσ hσ1
-  set Q := ∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i) with hQdef
-  have hQ : Q ∈ classicalPseudodifferentialOperators (-(2 * σ)) := by
-    convert Submodule.sum_mem _ fun i _ ↦
-      (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) (θ i) (φ i) (c i)
-      using 2
-    ring
-  -- The remainder of Seeley's description gains every order from `L²(M, μ)`.
+  -- Its remainders gain every order from `L²(M, μ)`.
   obtain ⟨T, hTmem, -, hT⟩ :=
-    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub two_pos hA h hpos hker hQ
-      fun s ↦ by
-        obtain ⟨S, hS⟩ := H (s / 2)
-        obtain ⟨S', hS'⟩ := exists_chartSobolevToLp_eq_of_div_two s S
-        refine ⟨S', fun u ↦ ?_⟩
-        have hEq := congrArg (fun F : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ ↦ F (ContMDiffMap.toL2 μ u)) hS
-        simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-          ContMDiffMap.toL2_apply, chartSobolevSpaceZeroEquivLp_symm_toLp,
-          chartSobolevQuantization_toChartSobolevSpace_eq_sum_chartQuantization he _ _ hφ,
-          chartSobolevToLp_toChartSobolevSpace, ← hQdef] at hEq
-        rw [hS', ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq]
+    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub
+      two_pos hA h hpos hker (by ring) hc H
   exact ⟨T, hTmem, hT⟩
 
 include hpos hker in
