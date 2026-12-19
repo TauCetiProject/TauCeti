@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 
 /-!
 # Thin necks of Floer cylinders converging to a broken trajectory
@@ -380,9 +381,11 @@ private theorem forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_ad
     simp only [mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_Icc, add_le_add_iff_right]
   refine ⟨fun ⟨s, t⟩ hz ↦ ?_, ?_⟩
   · simpa using hclose (s - c, t) (by rw [← hpre]; simpa using hz)
-  · rw [Measure.volume_eq_prod, ← (measurePreserving_add_right _ (c, 0)).setIntegral_preimage_emb
-      (MeasurableEquiv.addRight _).measurableEmbedding, hpre]
-    simpa only [floerEnergyDensity_cylindrical_comp_add_right, Measure.volume_eq_prod] using hE
+  · have htr := ω.constSmooth.setIntegral_floerEnergyDensity_cylindrical_comp_add_right H w c
+      (Icc (a + c) (b + c) ×ˢ Icc 0 1)
+    rw [hpre] at htr
+    simp only [floerEnergyDensity_constSmooth] at htr
+    exact htr ▸ hE
 
 /-- **The neck of Floer cylinders converging to a broken trajectory is thin.** Let `H` be a `C³`
 Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of period
