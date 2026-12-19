@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.GeneralLinear
 public import TauCeti.Geometry.Lie.Subgroup.Radical.Filtration
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Commutation on the quotients of the upper central series

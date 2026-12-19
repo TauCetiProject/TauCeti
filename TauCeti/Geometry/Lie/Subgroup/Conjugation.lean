@@ -23,6 +23,11 @@ of one submodule modulo another, its Lie algebra acts trivially on the same vect
 modulo that submodule. For a closed subgroup this condition characterizes the Lie
 algebra of the kernel.
 
+For a closed subgroup, `Subgroup.conj_sub_mem_of_commutator_mem` gives the converse
+on the identity component. If the Lie algebra commutes with an element modulo an
+invariant submodule, conjugation by the identity component fixes that element
+modulo the submodule.
+
 ## References
 
 * Dave Witte Morris, *Ratner’s Theorems on Unipotent Flows*,

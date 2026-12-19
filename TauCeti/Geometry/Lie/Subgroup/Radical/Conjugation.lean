@@ -11,9 +11,9 @@ public import TauCeti.Geometry.Lie.Subgroup.Radical.Basic
 # Conjugation on the solvable radical
 
 For a closed subgroup of the units of a finite-dimensional real normed algebra,
-a commutator condition on the Lie algebra gives a conjugation condition
-on the identity component. We apply this to the solvable radical here
-and to the successive quotients of its filtration in `Radical.Flag`.
+the identity component acts trivially on the solvable radical of its Lie
+algebra `𝔥` modulo `[𝔥, rad 𝔥]`. The proof applies
+`Subgroup.conj_sub_mem_of_commutator_mem`.
 
 ## References
 

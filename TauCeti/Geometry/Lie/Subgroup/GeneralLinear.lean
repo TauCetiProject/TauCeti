@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import TauCeti.Geometry.Lie.Exponential.Matrix.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
 
 /-!
@@ -40,15 +41,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 noncomputable section
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The difference between a conjugate and the original matrix acts on a transformed vector
-by the commutator of the two matrices on the original vector. -/
-theorem Matrix.GeneralLinearGroup.conj_sub_mulVec_mulVec {R : Type*} [Ring R]
-    (g : Matrix.GeneralLinearGroup n R) (y : Matrix n n R) (w : n → R) :
-    (g.val * y * (↑(g⁻¹) : Matrix n n R) - y) *ᵥ (g.val *ᵥ w) =
-      g.val *ᵥ y *ᵥ w - y *ᵥ g.val *ᵥ w := by
-  rw [Matrix.sub_mulVec]
-  simp only [Matrix.mulVec_mulVec, Units.inv_mul_cancel_right]
 
 namespace Subgroup
 

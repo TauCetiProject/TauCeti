@@ -70,7 +70,7 @@ theorem mem_ucsLinearLieSubalgebraBracketRadical_succ :
     exact h x.val.val (mem_linearLieSubalgebraBracketRadical_iff.mpr ⟨x.val, x.property, rfl⟩)
 
 /-- The filtration is increasing. -/
-theorem monotone_ucsLinearLieSubalgebraBracketRadical
+theorem ucsLinearLieSubalgebraBracketRadical_monotone
     (H : Subgroup (GeneralLinearGroup ι ℝ)) :
     Monotone (ucsLinearLieSubalgebraBracketRadical H) := by
   apply monotone_nat_of_le_succ
@@ -125,6 +125,6 @@ theorem eventually_ucsLinearLieSubalgebraBracketRadical_eq_top
   have htop : ucsLinearLieSubalgebraBracketRadical H d = ⊤ :=
     (LieSubmodule.toSubmodule_eq_top _).mpr hd
   filter_upwards [eventually_ge_atTop d] with i hi
-  exact eq_top_iff.mpr (htop.ge.trans (monotone_ucsLinearLieSubalgebraBracketRadical H hi))
+  exact eq_top_iff.mpr (htop.ge.trans (ucsLinearLieSubalgebraBracketRadical_monotone H hi))
 
 end Subgroup

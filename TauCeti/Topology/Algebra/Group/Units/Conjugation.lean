@@ -11,10 +11,14 @@ public import TauCeti.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Ring.Basic
 
 /-!
-# Closed kernels of conjugation actions
+# Continuity and closed kernels of conjugation actions
 
 For a closed subgroup of the units of a topological ring, the condition that
 conjugation fixes each element of `V` modulo a closed submodule `W` is closed.
+
+At a fixed element, conjugation and each power of conjugation minus the identity
+depend continuously on the unit. This lets the proof in `Subgroup.Radical.Powers`
+extend unipotence modulo the radical to the closure.
 -/
 
 public section
