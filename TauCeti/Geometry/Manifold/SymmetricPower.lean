@@ -188,7 +188,7 @@ theorem ofFn_mem_source_and_symOpenPartialHomeomorph_ofFn_eq {p : Fin n → α}
   rw [hsum, symOpenPartialHomeomorph_source, symOpenPartialHomeomorph_apply]
   refine ⟨Set.mem_range_self _, funext fun j => ?_⟩
   rw [piSigmaConstHomeomorph_apply, Equiv.sigmaUnique_symm_apply]
-  exact Sym.coeffEquiv_one_apply (by simp [Sym.map_ofFn])
+  exact Sym.coeffEquiv_one_apply (by simp [Sym.coe_replicate])
 
 variable [TopologicalSpace α] [ChartedSpace K α] {n : ℕ} in
 /-- Near a tuple `p` of points in disjoint coordinate patches `V i`, the elementary-symmetric chart
