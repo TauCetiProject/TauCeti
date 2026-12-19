@@ -51,6 +51,14 @@ theorem pIncidenceAlgebra_apply (u v : W) : cs.pIncidenceAlgebra u v = cs.pPolyn
 
 variable [DecidableEq W]
 
+/-- The strict part of the KL incidence element has zero diagonal. -/
+@[simp]
+theorem pIncidenceAlgebra_sub_one_apply_self (w : W) :
+    letI := cs.bruhatPartialOrder
+    (cs.pIncidenceAlgebra - 1) w w = 0 := by
+  let _ := cs.bruhatPartialOrder
+  simp [IncidenceAlgebra.sub_apply]
+
 /-- Powers of the strict part of the KL incidence element vanish beyond the length difference.
 This is local nilpotence on each interval, with no finiteness assumption on the group. -/
 theorem pIncidenceAlgebra_sub_one_pow_apply_eq_zero {u v : W} {n : ℕ}
@@ -61,7 +69,7 @@ theorem pIncidenceAlgebra_sub_one_pow_apply_eq_zero {u v : W} {n : ℕ}
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
   apply pow_apply_eq_zero_of_rank_lt _ cs.length
-    (fun a => by simp [IncidenceAlgebra.sub_apply]) cs.strictMono_length_bruhat
+    cs.pIncidenceAlgebra_sub_one_apply_self cs.bruhatPartialOrder_strictMono_length
   omega
 
 /-- The unsigned incidence inverse of the KL family, constructed by a finite geometric sum
@@ -72,6 +80,13 @@ noncomputable def pIncidenceInverse :
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
   exact (-(cs.pIncidenceAlgebra - 1)).geometricInverse cs.length
+
+/-- The unsigned KL incidence inverse vanishes outside Bruhat order. -/
+theorem pIncidenceInverse_eq_zero_of_not_bruhatLE {u v : W}
+    (h : ¬ cs.BruhatLE u v) : cs.pIncidenceInverse u v = 0 := by
+  let _ := cs.bruhatPartialOrder
+  apply apply_eq_zero_of_not_le _ cs.pIncidenceInverse
+  rwa [cs.bruhatPartialOrder_le]
 
 /-- The unsigned inverse is the geometric inverse of the negative strict KL element. -/
 theorem pIncidenceInverse_def :
@@ -108,7 +123,8 @@ theorem pIncidenceAlgebra_mul_pIncidenceInverse :
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
   have h := one_sub_mul_geometricInverse (-(cs.pIncidenceAlgebra - 1)) cs.length
-    (fun a => by simp [IncidenceAlgebra.sub_apply]) cs.strictMono_length_bruhat
+    (fun a => by simp only [IncidenceAlgebra.neg_apply,
+      cs.pIncidenceAlgebra_sub_one_apply_self, neg_zero]) cs.bruhatPartialOrder_strictMono_length
   simpa only [sub_neg_eq_add, add_sub_cancel, pIncidenceInverse_def] using h
 
 /-- The finite geometric inverse is a left inverse as well as a right inverse. -/
@@ -120,7 +136,8 @@ theorem pIncidenceInverse_mul_pIncidenceAlgebra :
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
   have h := geometricInverse_mul_one_sub (-(cs.pIncidenceAlgebra - 1)) cs.length
-    (fun a => by simp [IncidenceAlgebra.sub_apply]) cs.strictMono_length_bruhat
+    (fun a => by simp only [IncidenceAlgebra.neg_apply,
+      cs.pIncidenceAlgebra_sub_one_apply_self, neg_zero]) cs.bruhatPartialOrder_strictMono_length
   simpa only [sub_neg_eq_add, add_sub_cancel, pIncidenceInverse_def] using h
 
 /-- The right convolution law, expressed directly as a sum on a native Bruhat interval. -/
@@ -132,7 +149,7 @@ theorem sum_pPolynomial_mul_pIncidenceInverse (u v : W) :
   have h := congrArg (fun f : IncidenceAlgebra ℤ[X] W => f u v)
     cs.pIncidenceAlgebra_mul_pIncidenceInverse
   simpa only [IncidenceAlgebra.mul_apply, pIncidenceAlgebra_apply, IncidenceAlgebra.one_apply,
-    cs.bruhat_Icc] using h
+    cs.bruhatLocallyFiniteOrder_Icc] using h
 
 /-- The left convolution law on the same native Bruhat interval. -/
 theorem sum_pIncidenceInverse_mul_pPolynomial (u v : W) :
@@ -143,7 +160,7 @@ theorem sum_pIncidenceInverse_mul_pPolynomial (u v : W) :
   have h := congrArg (fun f : IncidenceAlgebra ℤ[X] W => f u v)
     cs.pIncidenceInverse_mul_pIncidenceAlgebra
   simpa only [IncidenceAlgebra.mul_apply, pIncidenceAlgebra_apply, IncidenceAlgebra.one_apply,
-    cs.bruhat_Icc] using h
+    cs.bruhatLocallyFiniteOrder_Icc] using h
 
 /-- The unsigned inverse entry is determined by entries with strictly larger lower endpoints. -/
 theorem pIncidenceInverse_eq_neg_sum_erase_left {u v : W} (huv : cs.BruhatLE u v)
@@ -162,9 +179,8 @@ theorem pIncidenceInverse_eq_neg_sum_erase_right {u v : W} (huv : cs.BruhatLE u 
     cs.pIncidenceInverse u v =
       -∑ x ∈ (cs.interval_finite u v).toFinset.erase v,
         cs.pIncidenceInverse u x * cs.pPolynomial x v := by
-  have hv : v ∈ (cs.interval_finite u v).toFinset := by
-    simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using ⟨huv, cs.bruhatLE_refl v⟩
-  rw [Finset.sum_erase_eq_sub hv, cs.sum_pIncidenceInverse_mul_pPolynomial,
-    ite_eq_right hne, cs.pPolynomial_self, mul_one, zero_sub, neg_neg]
+  rw [Finset.sum_erase_eq_sub (cs.right_mem_interval_toFinset huv),
+    cs.sum_pIncidenceInverse_mul_pPolynomial, ite_eq_right hne, cs.pPolynomial_self, mul_one,
+    zero_sub, neg_neg]
 
 end CoxeterSystem
