@@ -57,8 +57,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the sign of the two Poincaré dualities.
 * `dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: when that class is a unit,
   the Umkehr map preserves exactly the classes with nonzero component at the maximum.
-* `dgMorseMaxComponent_eq_zero_iff_of_forall_eq`: on a manifold with a single critical point, the
-  component at it vanishes only on the zero class.
 * `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`: the Umkehr map of the inclusion of a
   point vanishes on a class exactly when its component at the maximum does.
 
@@ -80,82 +78,30 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-section Sign
-
-variable {Y : Type*} [TopologicalSpace Y] {y₀ : Y} {R : Type*} [CommRing R]
-
-/-- A sign `s ∈ ℤˣ` acts on the class of a cycle of a DG local system as on the cycle. -/
-private theorem units_smul_quotientMk (𝓕 : DGLocalSystem Y y₀ R) (s : ℤˣ)
-    (z : 𝓕.isDGRightModule.cycles) :
-    s • (Submodule.Quotient.mk z : 𝓕.isDGRightModule.Cohomology) =
-      Submodule.Quotient.mk ⟨s • (z : 𝓕), 𝓕.isDGRightModule.mem_cycles.mpr (by
-        rw [Units.smul_def, map_zsmul, 𝓕.isDGRightModule.mem_cycles.mp z.property,
-          smul_zero])⟩ := by
-  -- A sign is `1` or `-1`. This avoids `Submodule.Quotient.mk_smul` for the `ℤ`-action on the
-  -- submodule of cycles, whose instance search exceeds the instance budget.
-  rcases Int.units_eq_one_or s with rfl | rfl
-  · simp only [one_smul]
-  · simp only [Units.neg_smul, one_smul, ← Submodule.Quotient.mk_neg]
-    rfl
-
 /-- `smul_eq_zero_iff_eq` for signs, stated over an arbitrary additive group: applied directly to
 module cohomology, the search for its `DistribMulAction` instance exceeds the instance budget. -/
 private theorem units_smul_eq_zero_iff {N : Type*} [AddCommGroup N] (s : ℤˣ) (x : N) :
     s • x = 0 ↔ x = 0 :=
   smul_eq_zero_iff_eq s
 
-end Sign
-
-namespace IsAdaptedPseudoGradient
-
-section SingleCriticalPoint
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
-  [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
-  (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
-  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-  (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
-  (𝓕 : DGLocalSystem Y y₀ R) {xmax : criticalPoints 𝓘(ℝ, E) f}
-  (hmax : manifoldMorseIndex 𝓘(ℝ, E) f xmax = finrank ℝ E)
-
-/-- **A single critical point detects every class.** If the critical point `x_max` of index `n`,
-the dimension of `M`, is the only critical point of `f`, as for the point `ℝ⁰` and any function, a
-DG Morse cohomology class vanishes exactly when its component at `x_max` does: there are no
-critical points of lower index from which a class could come
-(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff`). -/
-theorem dgMorseMaxComponent_eq_zero_iff_of_forall_eq
-    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) f, x = xmax) {k : ℤ}
-    (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k) :
-    hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α = 0 ↔ α = 0 := by
-  rw [hX.dgMorseMaxComponent_eq_zero_iff hf hdense hθ hc S 𝓕 hmax (fun x _ ↦ hall x)]
-  refine ⟨fun ⟨β, hβ⟩ ↦ ?_, fun h ↦ h ▸ Submodule.zero_mem _⟩
-  -- Every generator has index `n`, so the stage `F_{n-1}` of the index filtration is zero.
-  have hZ : IsZero (((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexCochainComplex
-      𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).X k) := by
-    rw [ModuleCat.isZero_iff_subsingleton]
-    refine ⟨fun u v ↦ ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexCochainComplexXEquiv
-      𝓕.isDGRightModule _ k).injective (Subtype.ext (funext fun x ↦ ?_))⟩
-    have hx : (finrank ℝ E : ℤ) - 1 < manifoldMorseIndex 𝓘(ℝ, E) f x := by
-      rw [hall x, hmax]
-      omega
-    rw [(mem_twistedIndexGrading_iff.mp (TwistingCocycle.twistedIndexCochainComplexXEquiv _
-        𝓕.isDGRightModule _ k u).property).1 x hx,
-      (mem_twistedIndexGrading_iff.mp (TwistingCocycle.twistedIndexCochainComplexXEquiv _
-        𝓕.isDGRightModule _ k v).property).1 x hx]
-  have := ModuleCat.isZero_iff_subsingleton.mp
-    (ShortComplex.isZero_homology_of_isZero_X₂ (((hX.barraudCorneaCocycle hf hdense hθ hc
-      S).twistedIndexCochainComplex 𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).sc k) hZ)
-  rw [← hβ, @Subsingleton.elim _ this β 0, map_zero]
-  -- The zero of the homology and that of its short complex agree by definition.
-  rfl
-
-end SingleCriticalPoint
+/-- A critical point `z_max` of top index of `-f₁` and a critical point `x_max` of top index of
+`-f₀` have the same index, `0`, as critical points of `f₁` and of `f₀`: the index condition under
+which the entry `νᵀ z_max x_max` of the cochain continuation cocycle has a class in
+`H₀(Ω_{y₀} Y; R)` (`TauCeti.ContinuationCocycle.indexClassicalClass`). -/
+theorem natCast_manifoldMorseIndex_equivOfEq_eq_of_neg_eq_finrank
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [TopologicalSpace M]
+    [ChartedSpace E M] {f₀ : M → ℝ} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] {f₁ : M' → ℝ}
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {xmax : criticalPoints 𝓘(ℝ, E) (-f₀)}
+    (hxmax : manifoldMorseIndex 𝓘(ℝ, E) (-f₀) xmax = finrank ℝ E)
+    {zmax : criticalPoints 𝓘(ℝ, E') (-f₁)}
+    (hzmax : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) zmax = finrank ℝ E') :
+    (manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg zmax) : ℤ) =
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg xmax) := by
+  rw [(hf₁.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg zmax).property
+      (add_zero _)).mp hzmax,
+    (hf₀.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg xmax).property
+      (add_zero _)).mp hxmax]
 
 universe u v
 
@@ -202,6 +148,8 @@ variable {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
   (hxmax : manifoldMorseIndex 𝓘(ℝ, E) (-f₀) xmax = finrank ℝ E)
   {zmax : criticalPoints 𝓘(ℝ, E') (-f₁)}
   (hzmax : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) zmax = finrank ℝ E')
+
+namespace IsAdaptedPseudoGradient
 
 include hxmax hzmax in
 /-- **The component at the maximum under the Umkehr map.** Let `x_max` be a critical point of
@@ -251,10 +199,8 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν_eq_zero_of_lt_of_nonpos
               (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
           (x := Set.equivOfEq criticalPoints_neg zmax) (y := Set.equivOfEq criticalPoints_neg xmax)
-          (by rw [(hf₁.manifoldMorseIndex_neg_eq_iff
-              (Set.equivOfEq criticalPoints_neg zmax).property (add_zero _)).mp hzmax,
-            (hf₀.manifoldMorseIndex_neg_eq_iff
-              (Set.equivOfEq criticalPoints_neg xmax).property (add_zero _)).mp hxmax]))).unop
+          (congrArg Neg.neg
+            (natCast_manifoldMorseIndex_equivOfEq_eq_of_neg_eq_finrank hf₀ hf₁ hxmax hzmax)))).unop
         ((hX₁.neg hf₁).dgMorseMaxComponent hf₁.neg
           (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
             (Set.equivOfEq criticalPoints_neg x) y :
@@ -266,14 +212,16 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
   obtain ⟨a, ha, rfl⟩ := HomologicalComplex.exists_homologyπ_moduleCatCyclesMk_eq _ (k + 1)
     (by simp) α
   rw [CochainComplex.shiftMap_homologyπ_moduleCatCyclesMk _ k _ (add_comm _ _) a ha _ rfl
-    (CochainComplex.d_shiftFunctorObjXIso_hom_apply_eq_zero _ (add_comm _ _) ha)]
+    (CochainComplex.d_shiftFunctorObjXIso_hom_apply_eq_zero (add_comm _ _) (by
+      rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, HomologicalComplex.Hom.comm,
+        ModuleCat.hom_comp, LinearMap.comp_apply, ha, map_zero]))]
   -- The two components at the maximum are classes of coefficients of cycles. The hypotheses of
   -- the DG Morse complexes of `-f₀` and `-f₁` are stated through `Set.equivOfEq`, so the goal is
   -- not type-correct at the transparency of `rw`, and `erw` is needed.
   erw [coe_dgMorseMaxComponent_homologyπ, coe_dgMorseMaxComponent_homologyπ]
   rw [DGRightModuleCat.restrictScalarsCohomologyEquiv_mk,
     ContinuationCocycle.indexClassicalClass_def, IsDGRightModule.cohomologyAction_mk_quotientMk,
-    units_smul_quotientMk]
+    IsDGRightModule.units_smul_quotientMk]
   refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
   -- Read the image of `a` through the Umkehr formula. The shift isomorphism is `XIsoOfEq`, which
   -- does not change the family; `dsimp only` removes the cycle proofs that depend on it.
@@ -306,7 +254,7 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
     (fun h ↦ absurd (Finset.mem_univ _) h)]
   -- `Set.equivOfEq` and its inverse do not move `z_max`, and the action on cycles is the action
   -- on their underlying elements.
-  rfl
+  rw [Equiv.symm_apply_apply, Submodule.coe_smul, IsDGAlgebra.cycles_op_smul_def]
 
 include hxmax hzmax in
 /-- **Classes with nonzero component at the maximum under the Umkehr map.** Under the hypotheses of
@@ -325,10 +273,8 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν_eq_zero_of_lt_of_nonpos
               (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
           (x := Set.equivOfEq criticalPoints_neg zmax) (y := Set.equivOfEq criticalPoints_neg xmax)
-          (by rw [(hf₁.manifoldMorseIndex_neg_eq_iff
-              (Set.equivOfEq criticalPoints_neg zmax).property (add_zero _)).mp hzmax,
-            (hf₀.manifoldMorseIndex_neg_eq_iff
-              (Set.equivOfEq criticalPoints_neg xmax).property (add_zero _)).mp hxmax])))
+          (congrArg Neg.neg
+            (natCast_manifoldMorseIndex_equivOfEq_eq_of_neg_eq_finrank hf₀ hf₁ hxmax hzmax))))
     {k : ℤ}
     (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
@@ -383,10 +329,8 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν_eq_zero_of_lt_of_nonpos
               (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
           (x := Set.equivOfEq criticalPoints_neg zmax) (y := Set.equivOfEq criticalPoints_neg xmax)
-          (by rw [(hf₁.manifoldMorseIndex_neg_eq_iff
-              (Set.equivOfEq criticalPoints_neg zmax).property (add_zero _)).mp hzmax,
-            (hf₀.manifoldMorseIndex_neg_eq_iff
-              (Set.equivOfEq criticalPoints_neg xmax).property (add_zero _)).mp hxmax])))
+          (congrArg Neg.neg
+            (natCast_manifoldMorseIndex_equivOfEq_eq_of_neg_eq_finrank hf₀ hf₁ hxmax hzmax))))
     {k : ℤ}
     (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁

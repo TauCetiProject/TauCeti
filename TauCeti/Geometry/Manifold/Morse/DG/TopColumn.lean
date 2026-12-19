@@ -141,6 +141,8 @@ not made here.
   class of a cycle exactly when the coefficient at the maximum is a boundary.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff`: at the only critical point of
   maximal index, it vanishes exactly on the classes coming from the critical points of lower index.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff_of_forall_eq`: at the only
+  critical point, it vanishes only on the zero class.
 * `TauCeti.IsAdaptedPseudoGradient.indexToTopColumnEInfty_eq_zero_iff_dgMorseMaxComponent_eq_zero`:
   and exactly on the classes vanishing on the top column of the index spectral sequence.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero`:
@@ -322,6 +324,37 @@ theorem dgMorseMaxComponent_eq_zero_iff
   (hX.dgMorseMaxComponent_eq_zero_iff_topComponentCohomology hf hdense hθ hc S 𝓕 hmax α).trans
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).topComponentCohomology_eq_zero_iff _ _ _ _
       (fun y ↦ Subtype.ext (eq_of_natCast_manifoldMorseIndex_eq huniq y)) α)
+
+/-- **A single critical point detects every class.** If the critical point `x_max` of index `n`,
+the dimension of `M`, is the only critical point of `f`, as for the point `ℝ⁰` and any function, a
+DG Morse cohomology class vanishes exactly when its component at `x_max` does: there are no
+critical points of lower index from which a class could come
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff`). -/
+theorem dgMorseMaxComponent_eq_zero_iff_of_forall_eq
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) f, x = xmax) {k : ℤ}
+    (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k) :
+    hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α = 0 ↔ α = 0 := by
+  rw [hX.dgMorseMaxComponent_eq_zero_iff hf hdense hθ hc S 𝓕 hmax (fun x _ ↦ hall x)]
+  refine ⟨fun ⟨β, hβ⟩ ↦ ?_, fun h ↦ h ▸ Submodule.zero_mem _⟩
+  -- Every generator has index `n`, so the stage `F_{n-1}` of the index filtration is zero.
+  have hZ : Limits.IsZero (((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexCochainComplex
+      𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).X k) := by
+    rw [ModuleCat.isZero_iff_subsingleton]
+    refine ⟨fun u v ↦ ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexCochainComplexXEquiv
+      𝓕.isDGRightModule _ k).injective (Subtype.ext (funext fun x ↦ ?_))⟩
+    have hx : (finrank ℝ E : ℤ) - 1 < manifoldMorseIndex 𝓘(ℝ, E) f x := by
+      rw [hall x, hmax]
+      omega
+    rw [(mem_twistedIndexGrading_iff.mp (TwistingCocycle.twistedIndexCochainComplexXEquiv _
+        𝓕.isDGRightModule _ k u).property).1 x hx,
+      (mem_twistedIndexGrading_iff.mp (TwistingCocycle.twistedIndexCochainComplexXEquiv _
+        𝓕.isDGRightModule _ k v).property).1 x hx]
+  have := ModuleCat.isZero_iff_subsingleton.mp
+    (ShortComplex.isZero_homology_of_isZero_X₂ (((hX.barraudCorneaCocycle hf hdense hθ hc
+      S).twistedIndexCochainComplex 𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).sc k) hZ)
+  rw [← hβ, @Subsingleton.elim _ this β 0, map_zero]
+  -- The zero of the homology and that of its short complex agree by definition.
+  rfl
 
 /-- **The component at the only critical point of maximal index detects the top column.** If
 `x_max` is the only critical point of index `n`, the dimension of `M`, a DG Morse cohomology class
