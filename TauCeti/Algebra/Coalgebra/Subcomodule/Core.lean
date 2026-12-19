@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
+import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
+import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 
 /-!
 # The largest subcomodule contained in a submodule
@@ -124,46 +126,6 @@ variable [AddCommGroup M] [Module R M] [Comodule R C M] [AddCommGroup Y] [Module
 
 namespace Subcomodule
 
-/-- Over a flat coalgebra, the vectors whose coaction is killed by `ξ ⊗ id` form a
-subcomodule. This is the helper for `mem_core_ker_iff`: the proof uses coassociativity and the
-exactness of `- ⊗ C` on the kernel of the map `(ξ ⊗ id) ∘ coact`. -/
-private def coactKer (ξ : M →ₗ[R] Y) : Subcomodule R C M :=
-  ofSubmodule (LinearMap.ker (ξ.rTensor C ∘ₗ Comodule.coact (R := R) (C := C) (M := M)))
-    fun {v} hv => by
-      let ρ := Comodule.coact (R := R) (C := C) (M := M)
-      let f := ξ.rTensor C ∘ₗ ρ
-      have hv' : f v = 0 := hv
-      have assoc : (TensorProduct.assoc R Y C C).toLinearMap ∘ₗ (ξ.rTensor C).rTensor C =
-          ξ.rTensor (C ⊗[R] C) ∘ₗ (TensorProduct.assoc R M C C).toLinearMap :=
-        TensorProduct.ext_threefold fun _ _ _ => rfl
-      have stable : f.rTensor C (ρ v) = 0 := by
-        apply (TensorProduct.assoc R Y C C).injective
-        have e := LinearMap.congr_fun assoc (ρ.rTensor C (ρ v))
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at e
-        rw [map_zero, LinearMap.rTensor_comp_apply, e, Comodule.coassoc_apply,
-          ← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-          ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply]
-        exact (congrArg (LinearMap.lTensor Y (Coalgebra.comul (R := R) (A := C))) hv').trans
-          (map_zero _)
-      exact (Module.Flat.rTensor_exact C f.exact_subtype_ker_map (ρ v)).mp stable
-
-private theorem mem_coactKer_iff {ξ : M →ₗ[R] Y} {m : M} :
-    m ∈ (coactKer ξ : Subcomodule R C M) ↔
-      ξ.rTensor C (Comodule.coact (R := R) (C := C) (M := M) m) = 0 :=
-  mem_ofSubmodule.trans LinearMap.mem_ker
-
-/-- The subcomodule `coactKer ξ` lies in the kernel of `ξ`, by the counit law. -/
-private theorem coactKer_le_ker (ξ : M →ₗ[R] Y) :
-    (coactKer ξ : Subcomodule R C M).toSubmodule ≤ LinearMap.ker ξ := by
-  intro m hm
-  have h := mem_coactKer_iff.mp hm
-  have e := congrArg (LinearMap.lTensor Y (Coalgebra.counit (R := R) (A := C))) h
-  rw [map_zero, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
-    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, Comodule.lTensor_counit_coact,
-    LinearMap.rTensor_tmul] at e
-  rw [LinearMap.mem_ker]
-  simpa only [TensorProduct.rid_tmul, one_smul, map_zero] using congrArg (TensorProduct.rid R Y) e
-
 /-- Over a flat coalgebra `C`, a vector lies in the core of the kernel of a linear map `ξ` exactly
 when `ξ ⊗ id` kills its coaction. -/
 theorem mem_core_ker_iff (ξ : M →ₗ[R] Y) {m : M} :
@@ -178,7 +140,16 @@ theorem mem_core_ker_iff (ξ : M →ₗ[R] Y) {m : M} :
       have hy : ξ y.val = 0 := LinearMap.mem_ker.mp (core_toSubmodule_le _ y.property)
       simp [hy]
     | add a b ha hb => simp only [map_add, ha, hb, add_zero]
-  · exact le_core_iff.mpr (coactKer_le_ker ξ) (mem_coactKer_iff.mpr h)
+  · -- The vectors killed by `(ξ ⊗ id) ∘ coact` are the kernel of the comodule morphism
+    -- `cofreeLift ξ`.
+    let := Comodule.cofree R C Y
+    have hm : m ∈ (Comodule.Hom.cofreeLift (C := C) ξ).ker :=
+      Comodule.Hom.mem_ker.mpr ((Comodule.Hom.cofreeLift_apply (C := C) ξ m).trans h)
+    refine le_core_iff.mpr (fun x hx ↦ ?_) hm
+    have hx0 : (Comodule.Hom.cofreeLift (C := C) ξ).toLinearMap x = 0 := Comodule.Hom.mem_ker.mp hx
+    rw [LinearMap.mem_ker,
+      ← LinearMap.congr_fun (Comodule.Hom.cofreeCounit_comp_cofreeLift (C := C) ξ) x,
+      LinearMap.comp_apply, hx0, map_zero]
 
 /-- **The core over a flat coalgebra.** Over a flat coalgebra `C`, a vector `m` lies in the core
 of a submodule `p` exactly when its coaction lies in the image of `p ⊗ C` in `M ⊗ C`. -/
@@ -188,9 +159,7 @@ theorem mem_core_iff_coact_mem_range (p : Submodule R M) {m : M} :
         LinearMap.range (TensorProduct.map p.subtype (LinearMap.id : C →ₗ[R] C)) := by
   have h := mem_core_ker_iff (C := C) p.mkQ (m := m)
   rw [Submodule.ker_mkQ] at h
-  rw [h]
-  exact Module.Flat.rTensor_exact C (LinearMap.exact_subtype_mkQ p)
-    (Comodule.coact (R := R) (C := C) (M := M) m)
+  rw [h, ← LinearMap.mem_ker, rTensor_mkQ, LinearMap.rTensor_def]
 
 end Subcomodule
 
