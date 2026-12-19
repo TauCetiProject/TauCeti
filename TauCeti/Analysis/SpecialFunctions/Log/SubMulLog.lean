@@ -24,8 +24,8 @@ since it tends to `∞` both at `0` and at `∞`.
 * `Real.strictAntiOn_sub_mul_log`: `x ↦ x - ρ log x` is strictly decreasing on `(0, ρ]`.
 * `Real.strictMonoOn_sub_mul_log`: for `ρ ≥ 0`, `x ↦ x - ρ log x` is strictly increasing on
   `[ρ, ∞)`.
-* `Real.sub_mul_log_le_sub_mul_log`: for `ρ ≥ 0`, the minimum of `x ↦ x - ρ log x` on `(0, ∞)` is
-  its value at `ρ`.
+* `Real.sub_mul_log_le_sub_mul_log`: for `ρ ≥ 0`, the value of `x ↦ x - ρ log x` at `ρ` is a lower
+  bound for it on `(0, ∞)`, and its minimum there when `ρ > 0`.
 * `Real.isCompact_setOf_sub_mul_log_le`: for `ρ > 0`, the sublevel sets of `x ↦ x - ρ log x` in
   `(0, ∞)` are compact.
 -/
@@ -83,8 +83,9 @@ theorem strictMonoOn_sub_mul_log {ρ : ℝ} (hρ : 0 ≤ ρ) :
   linarith [sub_mul_one_sub_div_lt_sub_mul_log_sub_sub_mul_log hρ hx₀ (hx₀.trans hxy) hxy.ne',
     mul_nonneg (sub_nonneg.2 hxy.le) hnonneg]
 
-/-- For `ρ ≥ 0`, the function `x ↦ x - ρ log x` has its minimum on `(0, ∞)` at `ρ`. (For `ρ = 0`
-both sides use `Real.log 0 = 0`, and the minimum value `0` is not attained.) -/
+/-- For `ρ ≥ 0`, the value of `x ↦ x - ρ log x` at `ρ` is a lower bound for it on `(0, ∞)`, and
+its minimum there when `ρ > 0`. (For `ρ = 0` the left side is `0` via `Real.log 0 = 0`, and this
+bound is not attained on `(0, ∞)`.) -/
 theorem sub_mul_log_le_sub_mul_log {ρ x : ℝ} (hρ : 0 ≤ ρ) (hx : 0 < x) :
     ρ - ρ * log ρ ≤ x - ρ * log x := by
   rcases hρ.eq_or_lt with rfl | hρ

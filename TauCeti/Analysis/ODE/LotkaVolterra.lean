@@ -216,9 +216,10 @@ private theorem lotkaVolterraIntegral_split (hβ : β ≠ 0) (hδ : δ ≠ 0) (z
   field_simp
   ring
 
-/-- **The minimum of the first integral.** For `α, γ ≥ 0` and `β, δ > 0`, the first integral
-`δ x - γ log x + β y - α log y` of the Lotka–Volterra system has its minimum on the open quadrant at
-the equilibrium `(γ / δ, α / β)`. -/
+/-- **The minimum of the first integral.** For `α, γ ≥ 0` and `β, δ > 0`, the value of the first
+integral `δ x - γ log x + β y - α log y` of the Lotka–Volterra system at the equilibrium
+`(γ / δ, α / β)` is a lower bound for it on the open quadrant; when `α, γ > 0` the equilibrium lies
+in the open quadrant, so this is the minimum there. -/
 theorem lotkaVolterraIntegral_div_div_le (hα : 0 ≤ α) (hβ : 0 < β) (hγ : 0 ≤ γ) (hδ : 0 < δ)
     {z : ℝ × ℝ} (h1 : 0 < z.1) (h2 : 0 < z.2) :
     lotkaVolterraIntegral α β γ δ (γ / δ, α / β) ≤ lotkaVolterraIntegral α β γ δ z := by
@@ -247,7 +248,7 @@ theorem isCompact_setOf_lotkaVolterraIntegral_le (hα : 0 < α) (hβ : 0 < β) (
     refine ⟨fun ⟨h1, h2, hc⟩ ↦ ⟨⟨⟨h1, ?_⟩, ⟨h2, ?_⟩⟩, hc⟩,
       fun ⟨⟨h1, h2⟩, hc⟩ ↦ ⟨h1.1, h2.1, hc⟩⟩ <;>
     · rw [lotkaVolterraIntegral_split hβ.ne' hδ.ne'] at hc
-      rw [le_div_iff₀ (by assumption), mul_comm]
+      rw [le_div_iff₀ (by positivity), mul_comm]
       linarith [mul_le_mul_of_nonneg_left (Real.sub_mul_log_le_sub_mul_log hρ.le h1) hδ.le,
         mul_le_mul_of_nonneg_left (Real.sub_mul_log_le_sub_mul_log hσ.le h2) hβ.le]
   have hbox : IsCompact box := (Real.isCompact_setOf_sub_mul_log_le hρ _).prod
@@ -310,12 +311,10 @@ theorem integral_lotkaVolterra_of_eq (hβ : β ≠ 0) (hδ : δ ≠ 0) {T : ℝ}
   rw [hT] at hx hy
   have hIx := hexp h1 hx
   have hIy := hexp h2 hy
-  rw [intervalIntegral.integral_sub intervalIntegrable_const (hint2.const_mul β),
+  simp only [intervalIntegral.integral_sub intervalIntegrable_const (hint2.const_mul β),
+    intervalIntegral.integral_sub (hint1.const_mul δ) intervalIntegrable_const,
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul,
-    sub_zero] at hIx
-  rw [intervalIntegral.integral_sub (hint1.const_mul δ) intervalIntegrable_const,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul,
-    sub_zero] at hIy
+    sub_zero] at hIx hIy
   constructor
   · field_simp
     linarith
