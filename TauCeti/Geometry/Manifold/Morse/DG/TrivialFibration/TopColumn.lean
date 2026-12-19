@@ -42,10 +42,11 @@ the augmented Barraud–Cornea cocycle `ε ∘ m`
   `φ` is a quasi-isomorphism and `g(x_max)` a unit, the component at the maximum of `u` vanishes
   exactly when `α` is a boundary, and such a class `u` exists
   (`exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero`).
-* **A unique maximum is a cycle.** Let `x_max` be the only critical point of index `n`. Modulo
-  two, for a chain system giving every trajectory out of `x_max` the coefficient `1`, there are
-  two trajectories from `x_max` to each critical point of index `n - 1`, and `x_max` is a cycle of
-  `𝒦` (`d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank`). The same holds over
+* **A unique maximum is a cycle.** Let the pseudo-gradient be Morse–Smale and `x_max` the only
+  critical point of index `n`. Modulo two, for a chain system giving every trajectory out of
+  `x_max` the coefficient `1`, there are two trajectories from `x_max` to each critical point of
+  index `n - 1`, and `x_max` is a cycle of `𝒦`
+  (`d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank`). The same holds over
   every commutative ring on an orientable manifold, for a chain system giving every trajectory out
   of `x_max` its sign
   (`d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank_of_trajectorySign`). On the
@@ -55,8 +56,10 @@ the augmented Barraud–Cornea cocycle `ε ∘ m`
   of the DG Morse homology with coefficients in the DG local system `C_*(F')` of the trivial
   fibration `Y × F → Y` which is nonzero on the top column
   (`exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero`). With
-  the previous item this holds on every compact boundaryless manifold with a unique critical point
-  of top index, modulo two, and over every commutative ring when the manifold is orientable.
+  the previous item this holds for a Morse–Smale pseudo-gradient on every compact boundaryless
+  manifold with a unique critical point `x_max` of top index, for a chain system giving every
+  trajectory out of `x_max` the coefficient `1` (when `2 = 0`) or, over every commutative ring on
+  an orientable manifold, its sign.
 
 Declarations cited without the `TauCeti.` prefix are in the namespace
 `TauCeti.IsAdaptedPseudoGradient`.
@@ -91,9 +94,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero`: the same
   for the classes sent to `[α × g]` by a quasi-isomorphism of coefficients.
 * `d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank`,
-  `d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank_of_trajectorySign`: a unique
-  critical point of top index is a cycle of `𝒦`, modulo two, and over every commutative ring on an
-  orientable manifold.
+  `d_twistedCochainComplexGenerator_eq_zero_of_unique_index_finrank_of_trajectorySign`: for a
+  Morse–Smale pseudo-gradient, a unique critical point of top index is a cycle of `𝒦`, modulo two
+  for a chain system giving every trajectory out of it the coefficient `1`, and over every
+  commutative ring on an orientable manifold for a chain system giving every such trajectory its
+  sign.
 * `exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero`: for the
   trivial fibration, the cross product of a nonzero class of the fibre with a critical point of top
   index which is a cycle of `𝒦` lifts to a class detected on the top column.
