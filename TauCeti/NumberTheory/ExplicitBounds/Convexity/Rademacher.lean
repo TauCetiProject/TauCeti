@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.PhragmenLindelof.ProductEdge
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Quotient
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Bounds
 import TauCeti.NumberTheory.LFunctions.Continued.Dirichlet
 import TauCeti.NumberTheory.LFunctions.Continued.Growth
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
@@ -36,7 +36,8 @@ Both are proved in the same way. On the right edge `σ = 1 + η` the Dirichlet s
 termwise by that of `ζ` (`DirichletCharacter.norm_LFunction_le_riemannZeta_re`). On the left edge
 `σ = -η` the functional equation reflects `s` to `1 - s`, which lies on the right edge, and the
 gamma quotient it introduces is at most `(|1 + s|/(2π))^(1/2 + η)` by Rademacher's gamma
-quotient bound `TauCeti.norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le`. The explicit
+quotient bound `TauCeti.norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le` (for `L(s, χ)`, in the form
+`DirichletCharacter.norm_gammaFactor_inv_one_sub_div_gammaFactor_le`). The explicit
 Phragmén–Lindelöf principle with products of powers on the edges,
 `TauCeti.PhragmenLindelof.norm_le_prod_rpow_interp`, then interpolates the exponent linearly
 across the strip (`TauCeti.norm_le_rademacher_of_edges`, stated for a conductor `Q` and a degree
@@ -49,8 +50,6 @@ the left edge, which is where the constant `3` comes from.
 
 * `TauCeti.norm_le_rademacher_of_edges`: the interpolation step, for a function of finite order on
   the strip with Rademacher's edge bounds.
-* `DirichletCharacter.norm_gammaFactor_inv_one_sub_div_gammaFactor_le`: the gamma quotient of the
-  functional equation of a Dirichlet `L`-function, on `-1/2 ≤ σ ≤ 1/2`.
 * `DirichletCharacter.IsPrimitive.norm_LFunction_le_rademacher`: Rademacher's bound for `L(s, χ)`.
 * `TauCeti.norm_riemannZeta_le_rademacher`: Rademacher's bound for `ζ(s)`.
 
@@ -58,8 +57,9 @@ the left edge, which is where the constant `3` comes from.
 
 * H. Rademacher, *On the Phragmén–Lindelöf theorem and some applications*, Math. Z. 72
   (1959), 192–204, doi:10.1007/BF01162949, Theorems 3 and 4.
-* M. A. Bennett, G. Martin, K. O'Bryant and A. Rechnitzer, *Explicit bounds for primes in
-  arithmetic progressions*, Illinois J. Math. 62 (2018), Lemma 5.6 (the statement for `L(s, χ)`).
+* M. A. Bennett, G. Martin, K. O'Bryant and A. Rechnitzer, *Counting zeros of Dirichlet
+  L-functions*, Math. Comp. 90 (2021), doi:10.1090/mcom/3599, arXiv:2005.02989, Lemma 5.6 (the
+  statement for `L(s, χ)`).
 * A. Fiori, *A Note on the Phragmen-Lindelof Theorem*, 2025, arXiv:2502.13282, Theorem 1 (the
   interpolation principle).
 -/
@@ -147,12 +147,10 @@ private theorem exists_norm_inv_rademacherFactor_le {B Q η : ℝ} (hB : 0 < B) 
     (hη : η < 1) (i : Fin 3) :
     ∃ M : ℝ, ∀ z ∈ re ⁻¹' Ioo (-η) (1 + η), ‖(rademacherFactor B Q i z)⁻¹‖ ≤ M := by
   fin_cases i
-  · exact ⟨B⁻¹, fun z _ ↦ (by rw [norm_inv, norm_rademacherFactor_zero hB] :
-      ‖(rademacherFactor B Q 0 z)⁻¹‖ ≤ B⁻¹)⟩
-  · exact ⟨Q⁻¹, fun z _ ↦ (by rw [norm_inv, norm_rademacherFactor_one hQ] :
-      ‖(rademacherFactor B Q 1 z)⁻¹‖ ≤ Q⁻¹)⟩
-  · refine ⟨2 * π / (1 - η), fun z hz ↦
-      (?_ : ‖(rademacherFactor B Q 2 z)⁻¹‖ ≤ 2 * π / (1 - η))⟩
+  · exact ⟨B⁻¹, fun z _ ↦ by simp [rademacherFactor, abs_of_pos hB]⟩
+  · exact ⟨Q⁻¹, fun z _ ↦ by simp [rademacherFactor, abs_of_pos hQ]⟩
+  · refine ⟨2 * π / (1 - η), fun z hz ↦ ?_⟩
+    simp only [Fin.reduceFinMk, Fin.isValue]
     rw [norm_inv, norm_rademacherFactor_two, inv_div]
     exact div_le_div_of_nonneg_left (by positivity) (by linarith)
       (one_sub_le_norm_one_add hz.1.le)
@@ -162,8 +160,8 @@ private theorem monotoneOn_norm_rademacherFactor {B Q η : ℝ} (hη : η ≤ 1)
     MonotoneOn (fun σ : ℝ ↦ ‖rademacherFactor B Q i (σ + t * I)‖) (Icc (-η) (1 + η)) := by
   intro σ₁ hσ₁ σ₂ _ hσ
   fin_cases i
-  · exact (congrArg _ rfl : ‖rademacherFactor B Q 0 (σ₁ + t * I)‖ = _).le
-  · exact (congrArg _ rfl : ‖rademacherFactor B Q 1 (σ₁ + t * I)‖ = _).le
+  · simp [rademacherFactor]
+  · simp [rademacherFactor]
   · refine ((norm_rademacherFactor_two B Q _).trans_le ?_).trans_eq
       (norm_rademacherFactor_two B Q _).symm
     gcongr
@@ -224,22 +222,6 @@ open TauCeti
 
 variable {q : ℕ} [NeZero q]
 
-omit [NeZero q] in
-/-- **Rademacher's gamma quotient bound for a Dirichlet character.** For `-1/2 ≤ Re s ≤ 1/2`,
-the gamma quotient of the functional equation of `L(s, χ)` satisfies
-`‖γ_{χ⁻¹}(1 - s) / γ_χ(s)‖ ≤ (‖1 + s‖/(2π)) ^ (1/2 - Re s)`. -/
-theorem norm_gammaFactor_inv_one_sub_div_gammaFactor_le (χ : DirichletCharacter ℂ q) {s : ℂ}
-    (hσ₀ : -1 / 2 ≤ s.re) (hσ₁ : s.re ≤ 1 / 2) :
-    ‖χ⁻¹.gammaFactor (1 - s) / χ.gammaFactor s‖ ≤ (‖1 + s‖ / (2 * π)) ^ (1 / 2 - s.re) := by
-  rcases χ.even_or_odd with he | ho
-  · rw [he.gammaFactor_def, ((even_inv_iff χ).2 he).gammaFactor_def]
-    simpa using norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le (a := 0) le_rfl zero_le_one hσ₀ hσ₁
-  · have ho' : χ⁻¹.Odd := by
-      have h : χ (-1) = -1 := ho
-      rw [Odd, MulChar.inv_apply_eq_inv', h, inv_neg, inv_one]
-    rw [ho.gammaFactor_def, ho'.gammaFactor_def]
-    simpa using norm_Gammaℝ_one_sub_add_div_Gammaℝ_add_le (a := 1) zero_le_one le_rfl hσ₀ hσ₁
-
 /-- On the left edge `Re s = -η`, `0 < η ≤ 1/2`, of Rademacher's strip, a primitive nonprincipal
 `L`-function satisfies `‖L(s, χ)‖ ≤ (q ‖1 + s‖/(2π)) ^ (1/2 + η) ζ(1 + η)`: the functional equation
 reflects `s` to `1 - s` on the right edge. -/
@@ -283,10 +265,12 @@ theorem IsPrimitive.norm_LFunction_le_rademacher {χ : DirichletCharacter ℂ q}
       simpa only [LFunctions.dirichletData_continuedL] using
         (LFunctions.dirichletData_orderLE_continuedL χ hχ).isFiniteOrder)
     (fun z hz ↦ (norm_LFunction_le_of_re_eq_neg hχ hne hη₀ hη₁ hz).trans_eq (by
-      rw [pow_one, mul_div_assoc, mul_comm]))
+      rw [pow_one, mul_div_assoc]; ring))
     (fun z hz ↦ (χ.norm_LFunction_le_riemannZeta_re (by rw [hz]; linarith)).trans
       (by rw [hz]; push_cast; exact re_le_norm _)) hσ₀ hσ₁
-  rwa [pow_one, ← mul_div_assoc, mul_comm] at h
+  refine h.trans_eq ?_
+  rw [pow_one, ← mul_div_assoc]
+  ring
 
 end DirichletCharacter
 
