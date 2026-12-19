@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.Submodule.Map
 import Mathlib.Algebra.Order.Group.Action
 import Mathlib.Algebra.Ring.Action.Pointwise.Set
@@ -19,6 +20,12 @@ import TauCeti.GroupTheory.Index.Exact
 
 /-!
 # Pointwise scalar actions on submodules
+
+For a linear group action, `Submodule.equivSMul` restricts the action of a group element to
+an equivalence from a submodule to its translate. For two families in the same orbit,
+`Submodule.iSup_eq_top_iff_of_mem_orbit` compares whether they span the whole module and
+`Submodule.iInf_eq_bot_iff_of_mem_orbit` compares whether they have zero intersection.
+The order isomorphism `Submodule.smulOrderIso` sends each submodule to its translate.
 
 This file also records how scalar products that fix or annihilate a scalar control its
 pointwise image of the whole module, and that `b M ≤ a M` when `a` divides `b`, as well as
@@ -116,6 +123,65 @@ theorem mem_pointwise_smul_iff_inv_smul_mem {R M G : Type*} [Semiring R] [AddCom
 theorem mem_units_smul_iff_inv_mul_mem {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     {N : Submodule R A} {u : Aˣ} {x : A} : x ∈ u • N ↔ ↑u⁻¹ * x ∈ N :=
   mem_pointwise_smul_iff_inv_smul_mem
+
+section GroupAction
+
+variable {R M G : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [Group G] [DistribMulAction G M] [SMulCommClass G R M]
+
+/-- Restrict the action of a group element to a linear equivalence from a submodule
+to its pointwise translate. -/
+def equivSMul (a : G) (W : Submodule R M) : W ≃ₗ[R] ↥(a • W) :=
+  (DistribMulAction.toLinearEquiv R M a).ofSubmodules W _ (by
+    simp [pointwise_smul_def])
+
+/-- The restricted equivalence acts by the given group element. -/
+@[simp]
+theorem equivSMul_apply_coe (a : G) (W : Submodule R M) (x : W) :
+    ↑(equivSMul a W x) = a • (x : M) := by
+  -- Restriction by `ofSubmodules` retains the ambient action on underlying vectors.
+  rfl
+
+/-- The inverse equivalence acts by the inverse group element. -/
+@[simp]
+theorem equivSMul_symm_apply_coe (a : G) (W : Submodule R M) (y : ↥(a • W)) :
+    ↑((equivSMul a W).symm y) = a⁻¹ • (y : M) := by
+  -- The inverse in `DistribMulAction.toLinearEquiv` is the action of the inverse.
+  rfl
+
+/-- The order automorphism on submodules induced by a linear group action. -/
+def smulOrderIso (a : G) : Submodule R M ≃o Submodule R M :=
+  orderIsoMapComap (DistribMulAction.toLinearEquiv R M a)
+
+/-- The order automorphism associated to a group element sends a submodule to its translate. -/
+@[simp]
+theorem smulOrderIso_apply (a : G) (W : Submodule R M) : smulOrderIso a W = a • W := by
+  simp [smulOrderIso, orderIsoMapComap_apply, pointwise_smul_def]
+
+/-- The inverse order automorphism translates by the inverse group element. -/
+@[simp]
+theorem smulOrderIso_symm_apply (a : G) (W : Submodule R M) :
+    (smulOrderIso a).symm W = a⁻¹ • W := by
+  apply (smulOrderIso a).injective
+  rw [OrderIso.apply_symm_apply, smulOrderIso_apply, smul_inv_smul]
+
+variable {ι : Type*} {P Q : ι → Submodule R M}
+
+/-- A family of submodules spans the whole module exactly when any translate does. -/
+theorem iSup_eq_top_iff_of_mem_orbit (h : Q ∈ MulAction.orbit G P) :
+    (⨆ i, P i) = ⊤ ↔ (⨆ i, Q i) = ⊤ := by
+  obtain ⟨a, rfl⟩ := h
+  rw [← (smulOrderIso a).injective.eq_iff (a := ⨆ i, P i)]
+  simp only [OrderIso.map_iSup, OrderIso.map_top, smulOrderIso_apply, Pi.smul_apply]
+
+/-- A family of submodules has zero intersection exactly when any translate does. -/
+theorem iInf_eq_bot_iff_of_mem_orbit (h : Q ∈ MulAction.orbit G P) :
+    (⨅ i, P i) = ⊥ ↔ (⨅ i, Q i) = ⊥ := by
+  obtain ⟨a, rfl⟩ := h
+  rw [← (smulOrderIso a).injective.eq_iff (a := ⨅ i, P i)]
+  simp only [OrderIso.map_iInf, OrderIso.map_bot, smulOrderIso_apply, Pi.smul_apply]
+
+end GroupAction
 
 /-- Translating by a nonzero element of a group with zero preserves and reflects membership:
 `a • x ∈ a • S ↔ x ∈ S`. This is the submodule form of

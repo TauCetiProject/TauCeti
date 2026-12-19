@@ -13,6 +13,9 @@ import TauCeti.Algebra.Module.Equiv.Basic
 /-!
 # Dimensions of submodules
 
+Translating two submodules by the same element of a group acting linearly preserves
+the rank of their intersection (`Submodule.rank_smul_inf`).
+
 Dimension-counting criteria for nontrivial submodule intersection: two subspaces of a
 finite-dimensional space whose dimensions sum to more than the ambient dimension meet
 nontrivially, as do three subspaces whose dimensions sum to more than twice the ambient dimension,
@@ -99,6 +102,16 @@ public section
 open Module (finrank)
 
 universe u v
+
+open scoped Pointwise in
+/-- Translating two submodules by the same group element preserves the rank of their
+intersection. Neither submodule needs to be invariant under the action. -/
+theorem Submodule.rank_smul_inf {R M G : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [Group G] [DistribMulAction G M] [SMulCommClass G R M] (a : G) (W P : Submodule R M) :
+    Module.rank R ↥(a • W ⊓ a • P) = Module.rank R ↥(W ⊓ P) := by
+  rw [Submodule.pointwise_smul_def, Submodule.pointwise_smul_def]
+  rw [← Submodule.map_inf (DistribSMul.toLinearMap R M a) (MulAction.injective a),
+    rank_map_eq (MulAction.injective a)]
 
 namespace Submodule
 

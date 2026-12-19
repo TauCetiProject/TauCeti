@@ -60,6 +60,9 @@ endomorphisms as the image of the endomorphism ring of `D`.
 
 ## Main results
 
+* `TauCeti.semilinearCentralizer.toSubmonoid_le_of_iterate`: the multiplicative centralizer
+  inclusion under a semilinear iteration equation, with its concrete semilinear-iterate form
+  `TauCeti.semilinearCentralizer_subset_semilinearCentralizer_iterate`.
 * `TauCeti.rank_semilinearCentralizer_le_rank_semilinearCentralizer_iterate`: for a surjection,
   comparison of the two ranks when the coefficient semiring changes along an iterate.
 * `TauCeti.rank_semilinearCentralizer_iterate_eq_rank_centralizer_linearIterate`: the
@@ -231,6 +234,21 @@ open Function
 variable {F E V : Type*} [CommSemiring F] [CommSemiring E] [Algebra F E]
   [AddCommMonoid V] [Module E V] [Module F V] [IsScalarTower F E V]
 
+/-- Every commuting endomorphism also commutes with an iterate, even when the
+centralizers are defined over different rings of fixed scalars. -/
+theorem semilinearCentralizer.toSubmonoid_le_of_iterate
+    {K : Type*} [CommSemiring K] [Algebra K E] [Module K V] [IsScalarTower K E V]
+    {σ τ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a}
+    {hτ : ∀ a : K, τ (algebraMap K E a) = algebraMap K E a}
+    {φ : V →ₛₗ[σ] V} {ψ : V →ₛₗ[τ] V} {n : ℕ} (hψ : ⇑ψ = φ^[n]) :
+    (semilinearCentralizer F σ hσ φ).toSubmonoid ≤
+      (semilinearCentralizer K τ hτ ψ).toSubmonoid := by
+  intro f hf
+  have hc : Function.Commute f φ := mem_semilinearCentralizer_iff.mp hf
+  apply mem_semilinearCentralizer_iff.mpr
+  rw [hψ]
+  exact hc.iterate_right n
+
 /-- Endomorphisms commuting with `φ` commute with the `n`-fold semilinear iterate,
 even if the centralizers are taken over different fixed scalar semirings. -/
 theorem semilinearCentralizer_subset_semilinearCentralizer_iterate
@@ -241,11 +259,12 @@ theorem semilinearCentralizer_subset_semilinearCentralizer_iterate
     (semilinearCentralizer F σ hσ φ : Set (Module.End E V)) ⊆
       semilinearCentralizer M τ hτ (φ.semilinearIterate hn) := by
   intro f hf
-  have h : Function.Commute f φ := fun v ↦ mem_semilinearCentralizer_iff.mp hf v
-  apply mem_semilinearCentralizer_iff.mpr
-  intro v
-  rw [LinearMap.semilinearIterate_apply, LinearMap.semilinearIterate_apply]
-  exact h.iterate_right n v
+  have hf' : f ∈ (semilinearCentralizer F σ hσ φ).toSubmonoid := by
+    simpa only [SetLike.mem_coe, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using hf
+  simpa only [SetLike.mem_coe, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using
+    semilinearCentralizer.toSubmonoid_le_of_iterate
+      (K := M) (hσ := hσ) (hτ := hτ) (φ := φ) (ψ := φ.semilinearIterate hn)
+      (φ.coe_semilinearIterate hn) hf'
 
 /-- Endomorphisms commuting with a semilinear map commute with each linear iterate. -/
 theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
@@ -253,11 +272,12 @@ theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
     {n : ℕ} (hn : (σ : E → E)^[n] = id) :
     semilinearCentralizer F σ hσ φ ≤
       (Subalgebra.centralizer E {φ.linearIterate hn}).restrictScalars F := by
+  rw [← semilinearCentralizer_id E (φ.linearIterate hn)]
   intro f hf
-  rw [Subalgebra.mem_restrictScalars, ← semilinearCentralizer_id,
-    LinearMap.linearIterate_eq_semilinearIterate]
-  exact semilinearCentralizer_subset_semilinearCentralizer_iterate
-    (M := E) (τ := RingHom.id E) hσ (fun _ ↦ rfl) φ hn hf
+  exact (Subalgebra.mem_restrictScalars F).mpr
+    (semilinearCentralizer.toSubmonoid_le_of_iterate (K := E) (hσ := hσ)
+      (hτ := fun _ ↦ rfl) (φ := φ) (ψ := φ.linearIterate hn)
+      (funext (φ.linearIterate_apply hn)) hf)
 
 /-- An endomorphism centralizes a linear iterate of a semilinear equivalence exactly when
 the corresponding iterate of conjugation fixes it. -/
