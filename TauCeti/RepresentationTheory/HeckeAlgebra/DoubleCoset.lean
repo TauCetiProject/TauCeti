@@ -125,10 +125,9 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
     Finset.sum_image (fun c₁ _ c₂ _ h ↦ hb.injective h), finsum_eq_sum_of_fintype]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   obtain ⟨⟨k, hk⟩, hbk⟩ := QuotientGroup.mk_out_eq_mul K (b c)
-  have hmem : ((b c : G ⧸ K).out) ∈ doubleCoset g (K : Set G) K :=
-    hbk ▸ (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
-  rw [coe_indicatorDoubleCoset, Set.indicator_of_mem hmem, Pi.one_apply, one_mul, hbk,
-    mul_inv_rev, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
+  have hmem : b c * k ∈ doubleCoset g (K : Set G) K :=
+    (mul_mem_doubleCoset_iff_right hk).mpr (hb.mem_doubleCoset c)
+  simp [coe_indicatorDoubleCoset, hbk, hmem, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
 
 /-- **Exact value of powers of a double coset indicator**: for a coset system `b : κ → G` of
 `K g K / K`, `(1_{K g K}) ^ m` at `x : G` is the natural-number cast of the number of tuples

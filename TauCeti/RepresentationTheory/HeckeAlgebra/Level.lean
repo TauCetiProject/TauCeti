@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
+public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Transpose
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Hecke functions and the Hecke algebra of a level
@@ -69,8 +71,27 @@ public section
 noncomputable section
 
 open MulAction TauCeti DoubleCoset
+open scoped Pointwise
 
 variable {G : Type*} [Group G] {K : Subgroup G}
+
+/-- When every point stabilizer of `G ⧸ K` has finite orbits, `K ∩ g K g⁻¹` has finite index in `K`
+for every `g : G`. -/
+instance Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits
+    [FiniteStabilizerOrbits G (G ⧸ K)] (g : G) :
+    (ConjAct.toConjAct g • K).IsFiniteRelIndex K where
+  relIndex_ne_zero := by
+    have hstab : stabilizer G ((1 : G) : G ⧸ K) = K := by ext x; simp
+    have hfin : (orbit K ((g : G) : G ⧸ K)).Finite := by
+      have h := FiniteStabilizerOrbits.finite_orbit (G := G) ((1 : G) : G ⧸ K) (g : G ⧸ K)
+      rwa [hstab] at h
+    have hconj : ConjAct.toConjAct g • K = MulAut.conj g • K := by
+      ext x
+      simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
+    rw [← Subgroup.inf_relIndex_right, inf_comm, hconj,
+      ← Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf]
+    have : Finite (orbit K ((g : G) : G ⧸ K)) := hfin.to_subtype
+    exact Nat.card_ne_zero.2 ⟨⟨⟨_, mem_orbit_self _⟩⟩, this⟩
 
 /-! ### Hecke functions supported on finitely many double cosets -/
 
@@ -114,19 +135,8 @@ variable (K) in
 /-- The indicator function of a double coset `K g K` is a Hecke function when every double coset
 is a finite union of left cosets. -/
 theorem Subgroup.isHeckeFunction_indicator_doubleCoset (g : G) :
-    K.IsHeckeFunction ((doubleCoset g (K : Set G) K).indicator (1 : G → A)) := by
-  have hmem (x : G) :
-      x ∈ doubleCoset g (K : Set G) K ↔ DoubleCoset.mk K K g = DoubleCoset.mk K K x := by
-    rw [mem_doubleCoset, DoubleCoset.eq]
-    simp only [SetLike.mem_coe]
-  refine isHeckeFunction_iff_finite_doubleCoset.2 ⟨fun x k hk ↦
-    ⟨indicator_doubleCoset_mul_left g x hk, indicator_doubleCoset_mul_right g x hk⟩, ?_⟩
-  · -- Only the double coset of `g` meets the support.
-    refine (Set.finite_singleton (DoubleCoset.mk K K g)).subset fun d hd ↦ ?_
-    have hd : d.out ∈ doubleCoset g (K : Set G) K := by
-      by_contra h
-      exact hd (Set.indicator_of_notMem h _)
-    exact Set.mem_singleton_iff.2 (((hmem _).1 hd).trans (DoubleCoset.out_eq' d)).symm
+    K.IsHeckeFunction ((doubleCoset g (K : Set G) K).indicator (1 : G → A)) :=
+  K.isHeckeFunction_indicator_doubleCoset_of_isFiniteRelIndex A g
 
 /-- **`x ↦ f x⁻¹` is a Hecke function** when `f` is one and every double coset is a finite union of
 left cosets: inversion carries the double coset `K g K` to `K g⁻¹ K`. -/
@@ -325,11 +335,11 @@ the double coset `K g K` to the basis element `[K g K]` of `H(G, K; A)`, the ind
 diagonal orbit of `(K, g K)`. -/
 @[simp]
 theorem toLevelAlgEquiv_indicator_doubleCoset (g : G) :
-    toLevelAlgEquiv K A ⟨_, K.isHeckeFunction_indicator_doubleCoset g⟩ =
+    toLevelAlgEquiv K A (indicatorDoubleCoset K A g) =
       ⟨_, PermutationHecke.indicator_orbit_mem (((1 : G) : G ⧸ K), (g : G ⧸ K))⟩ := by
   classical
   exact HeckeAlgebraLevel.ext_mk fun x y ↦ by
-    simp only [toLevelAlgEquiv_apply_mk, coe_mk, Set.indicator_apply,
+    simp only [toLevelAlgEquiv_apply_mk, coe_indicatorDoubleCoset, Set.indicator_apply,
       mk_mem_orbit_iff_inv_mul_mem_doubleCoset, Pi.one_apply]
 
 /-- **Inversion is the transpose.** The isomorphism sends `f^ι`, `f^ι x = f x⁻¹`, to the transpose

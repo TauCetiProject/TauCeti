@@ -74,16 +74,11 @@ private theorem exists_forall_mem_maximalIdeal_and_isUnit_det_toBlock_of_mem_dou
   let T : Matrix ι ι R := Matrix.diagonal (Pi.mulSingle i ϖ)
   have hT_map : T.map (algebraMap R K) =
       (GeneralLinearGroup.diagonal (Pi.mulSingle i π) : Matrix ι ι K) := by
-    ext r s
-    by_cases hrs : r = s
-    · subst hrs
-      by_cases hri : r = i <;> simp [T, hri, hπ]
-    · simp [T, hrs]
-  have hT_col : ∀ r, T r i ∈ maximalIdeal R := fun r ↦ by
-    by_cases hri : r = i <;> simp [T, hri, hϖ]
-  have hT_det : IsUnit (T.toBlock (· ≠ i) (· ≠ i)).det := by
-    rw [toBlock_diagonal_self, det_diagonal, Finset.prod_eq_one fun x _ ↦ by simp [x.property]]
-    exact isUnit_one
+    rw [diagonal_map (map_zero _)]
+    refine congrArg diagonal (funext fun j ↦ ?_)
+    rw [Pi.apply_mulSingle (fun _ ↦ algebraMap R K) (fun _ ↦ map_one _) i ϖ j, hπ]
+    exact (Pi.apply_mulSingle (fun _ ↦ Units.val) (fun _ ↦ Units.val_one) i π j).symm
+  obtain ⟨hT_col, hT_det⟩ := forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock hϖ i
   have hγ₁T := forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_left hγ₁
     (GeneralLinearGroup.isUnit_det_toBlock_of_forall_mem_maximalIdeal hγ₁) hT_col hT_det
   have hγ₁Tγ₂ := forall_mul_mem_maximalIdeal_and_isUnit_det_toBlock_right hγ₁T.1 hγ₁T.2 hγ₂

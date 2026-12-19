@@ -56,7 +56,9 @@ a `j`-th power has multiplicity divisible by `j`.
   The simp lemmas `Matrix.hasSimpleZero_map_iff` and `Matrix.hasSimpleZero_self_iff` state this for
   the image of a given `M`, and for `M` itself over `R`.
 * `Matrix.hasSimpleZero_conj_iff`: conjugation by `GL_n(R)` preserves simple zeros.
-* `Matrix.HasSimpleZero.of_forall_mem_maximalIdeal`, `Matrix.hasSimpleZero_diagonal_mulSingle`:
+* `Matrix.HasSimpleZero.of_forall_mem_maximalIdeal`,
+  `Matrix.forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock`,
+  `Matrix.hasSimpleZero_diagonal_mulSingle`:
   matrices of block shape `(0 ∗; 0 g')` modulo the maximal ideal, with `g'` invertible, have a
   simple zero; `Matrix.isUnit_det_map_residue_iff`,
   `Matrix.toBlock_mul_map_residue_of_forall_mem_maximalIdeal`,
@@ -287,17 +289,12 @@ theorem HasSimpleZero.of_forall_mem_maximalIdeal {M : Matrix n n R} {i : n}
   exact isUnit_iff_ne_zero.mp (h_det.det_map_toSquareBlockProp (residue R))
 
 /-- For `ϖ` in the maximal ideal of `R`, the diagonal matrix `diag(1, …, ϖ, …, 1)`, with `ϖ` at the
-index `i`, has a simple zero. -/
-theorem hasSimpleZero_diagonal_mulSingle {ϖ : R} (hϖ : ϖ ∈ maximalIdeal R) (i : n) :
-    HasSimpleZero R (diagonal (Pi.mulSingle i (algebraMap R K ϖ))) := by
-  have h_map : (diagonal (Pi.mulSingle i ϖ)).map (algebraMap R K) =
-      diagonal (Pi.mulSingle i (algebraMap R K ϖ)) := by
-    rw [diagonal_map (map_zero _)]
-    congr 1
-    ext j
-    exact Pi.apply_mulSingle (fun _ ↦ algebraMap R K) (fun _ ↦ map_one _) i ϖ j
-  rw [← h_map]
-  refine HasSimpleZero.of_forall_mem_maximalIdeal (i := i) (fun j ↦ ?_) ?_
+index `i`, has column `i` in the maximal ideal and unit determinant on the `(· ≠ i)`-block. -/
+theorem forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock {ϖ : R}
+    (hϖ : ϖ ∈ maximalIdeal R) (i : n) :
+    (∀ j, diagonal (Pi.mulSingle i ϖ) j i ∈ maximalIdeal R) ∧
+      IsUnit ((diagonal (Pi.mulSingle i ϖ)).toBlock (· ≠ i) (· ≠ i)).det := by
+  refine ⟨fun j ↦ ?_, ?_⟩
   · obtain rfl | hj := eq_or_ne j i
     · simpa using hϖ
     · simp [diagonal_apply_ne _ hj]
@@ -307,6 +304,19 @@ theorem hasSimpleZero_diagonal_mulSingle {ϖ : R} (hϖ : ϖ ∈ maximalIdeal R) 
       exact Finset.prod_eq_one fun j _ ↦ Pi.mulSingle_eq_of_ne j.property _
     rw [h_block]
     exact isUnit_one
+
+/-- For `ϖ` in the maximal ideal of `R`, the diagonal matrix `diag(1, …, ϖ, …, 1)`, with `ϖ` at the
+index `i`, has a simple zero. -/
+theorem hasSimpleZero_diagonal_mulSingle {ϖ : R} (hϖ : ϖ ∈ maximalIdeal R) (i : n) :
+    HasSimpleZero R (diagonal (Pi.mulSingle i (algebraMap R K ϖ))) := by
+  have h_map : (diagonal (Pi.mulSingle i ϖ)).map (algebraMap R K) =
+      diagonal (Pi.mulSingle i (algebraMap R K ϖ)) := by
+    rw [diagonal_map (map_zero _)]
+    congr 1
+    ext j
+    exact Pi.apply_mulSingle (fun _ ↦ algebraMap R K) (fun _ ↦ map_one _) i ϖ j
+  obtain ⟨h_col, h_det⟩ := forall_diagonal_mulSingle_mem_maximalIdeal_and_isUnit_det_toBlock hϖ i
+  exact h_map ▸ HasSimpleZero.of_forall_mem_maximalIdeal h_col h_det
 
 end LocalRing
 
