@@ -46,7 +46,8 @@ Vertical approaches `t ↦ x ± t * I` along `𝓝[>] 0` map into the open upper
 neighbourhood filters at `x : ℝ` (`Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos`,
 `Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg`), and complex conjugation maps the open upper
 half-plane neighbourhood filter at `z : ℂ` into the open lower half-plane neighbourhood filter at
-`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`).
+`conj z` (`Complex.tendsto_conj_nhdsWithin_im_pos`). The points `i t` of the imaginary axis tend to
+`i∞`, the filter `comap im atTop`, as `t → ∞` (`TauCeti.tendsto_I_mul_comap_im_atTop`).
 -/
 
 public noncomputable section
@@ -88,6 +89,15 @@ theorem IsOpen.isLocallyClosed_inter_setOfPred_le_im {Ω : Set ℂ} (hΩ : IsOpe
   hΩ.isLocallyClosed.inter (Complex.isClosed_setOfPred_le_im a).isLocallyClosed
 
 namespace TauCeti
+
+open Complex Filter in
+/-- The imaginary part of `it` tends to infinity with `t`. -/
+theorem tendsto_I_mul_comap_im_atTop :
+    Tendsto (fun t : ℝ ↦ I * t) atTop (comap im atTop) :=
+  tendsto_comap_iff.2 <| by
+    simp only [Function.comp_def, mul_im, I_re, I_im, ofReal_re, ofReal_im, zero_mul, one_mul,
+      zero_add]
+    exact tendsto_id
 
 /-- A closed half-plane `{z : ℂ | a ≤ z.im}` is a neighbourhood of each point of the open
 half-plane `{z | a < z.im}`. -/
