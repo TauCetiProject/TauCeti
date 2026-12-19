@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 
 import TauCeti.AlgebraicGeometry.Cover.Open
+import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 
@@ -187,16 +188,16 @@ theorem locallyOfFinitePresentation_subschemeι_grassmannianIdealLocus_toBase
       (N : G(k, A ⊗[Γ(X, U.val)] Γ(E, U.val); A)), (I U N).FG) :
     LocallyOfFinitePresentation
       ((grassmannianIdealLocus E I hI hres).subschemeι ≫ grassmannianToBase E k) := by
-  -- Instance search does not eta-expand this morphism property at the pinned Lean version.
+  -- Both inferInstance and inferInstanceAs fail for this property at the pinned Lean version;
+  -- apply Mathlib's registered locality instance explicitly instead.
   have : IsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u} :=
-    (HasAffineProperty.iff.mp
-      (HasRingHomProperty.HasAffineProperty @LocallyOfFinitePresentation.{u})).1
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u}
   refine X.directedAffineCover.of_forall_isPullback @LocallyOfFinitePresentation
     fun (U : X.affineOpens) ↦ ?_
   have := E.finitePresentation_sections_of_isAffineOpen U.val U.property
   let p := (schemeIdealLocus (I U) (hI U)).subschemeι ≫ toSpec Γ(X, U.val) Γ(E, U.val) k
-  have : LocallyOfFinitePresentation p :=
-    locallyOfFinitePresentation_subschemeι_schemeIdealLocus_toSpec (I U) (hI U) (hfg U)
+  have := locallyOfFinitePresentation_schemeIdealLocus_subschemeι (I U) (hI U) (hfg U)
+  have : LocallyOfFinitePresentation p := inferInstance
   have h := isPullback_grassmannianIdealLocus_fromSpec E I hI hres U
   let a := subschemeMap (schemeIdealLocus (I U) (hI U)) (grassmannianIdealLocus E I hI hres)
     (grassmannianι E k U)
