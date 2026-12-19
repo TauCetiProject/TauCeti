@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.RademacherLocalization
 import TauCeti.Analysis.Fourier.Multiplier.Limit
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.Order.IsLUB
 
 /-!
@@ -17,7 +18,8 @@ values. A uniform Rademacher bound on their values and an integrable Rademacher 
 derivatives control the localized randomized Fourier outputs. The bands may be independently
 translated, dilated and reflected. A Hilbert multiplier bound on either fibre suffices.
 
-The derivative may fail to exist on a countable set, so piecewise smooth symbols are included.
+The derivative may fail to exist on a countable set, so continuous, piecewise smooth symbols
+are included. Jumps are allowed only at the band endpoints.
 The constants are independent of the number of symbols and the overlap of their bands.
 These estimates allow discontinuities across the faces of frequency decompositions.
 
@@ -103,9 +105,8 @@ theorem eLpNorm_sum_fourierInv_open_affine_operator_cutoff_le
     have hsub (n : ℕ) : Ioo (l n) (u n) ⊆ Ioo a b :=
       fun _ ht ↦ ⟨(hl n).1.trans ht.1, ht.2.trans (hu n).2⟩
     have hq (i : ι) : QuasiMeasurePreserving (fun ξ : ℝ ↦ c i * ξ + d i) volume volume := by
-      simpa only [Function.comp_def, smul_eq_mul] using
-        (measurePreserving_add_right (volume : Measure ℝ) (d i)).quasiMeasurePreserving.comp
-          (Measure.quasiMeasurePreserving_smul volume (hc i))
+      simpa only [smul_eq_mul, add_comm] using
+        Measure.quasiMeasurePreserving_add_smul volume (d i) (hc i)
     have hmeas (n : ℕ) (i : ι) : AEStronglyMeasurable (F n i) volume :=
       ((aestronglyMeasurable_indicator_iff measurableSet_Ioo).mpr
         (((hm i).mono (hsub n)).aestronglyMeasurable measurableSet_Ioo)).comp_quasiMeasurePreserving

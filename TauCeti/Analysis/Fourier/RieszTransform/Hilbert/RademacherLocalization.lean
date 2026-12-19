@@ -205,7 +205,8 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le
   ring
 
 /-- A uniform derivative Rademacher bound gives the reference interval length times
-that bound in the randomized operator-valued localization estimate. Empty bands are allowed. -/
+that bound in the randomized operator-valued localization estimate. The derivative bound
+is only required almost everywhere. Empty bands are allowed. -/
 theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_radBound_deriv
     (hH : FourierMultiplierBound p
         (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
@@ -216,7 +217,8 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_radBound_deriv
     (hm : ∀ i, ContinuousOn (m i) (Icc a b))
     (hd : ∀ i t, t ∈ Ioo a b \ s → DifferentiableAt ℝ (m i) t)
     {M K : ℝ≥0} (hM : RadBound p.toReal (range (fun i ↦ m i b)) M)
-    (hK : ∀ t ∈ Icc a b, RadBound p.toReal (range (fun i ↦ deriv (m i) t)) K)
+    (hK : ∀ᵐ t ∂volume.restrict (Icc a b),
+      RadBound p.toReal (range (fun i ↦ deriv (m i) t)) K)
     (c d : ι → ℝ) (hc : ∀ i, c i ≠ 0)
     (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
     (hgp : ∀ i, MemLp (𝓕⁻ (g i)) p volume) :
@@ -234,7 +236,7 @@ theorem eLpNorm_sum_fourierInv_affine_operator_cutoff_le_of_radBound_deriv
     exact mul_comm _ _
   simpa only [hlength, ENNReal.coe_add, ENNReal.coe_mul] using
     eLpNorm_sum_fourierInv_affine_operator_cutoff_le hH hp hp_top hs m hm hd hM
-      (fun _ ↦ K) (integrable_const _) ((ae_restrict_mem measurableSet_Icc).mono hK)
+      (fun _ ↦ K) (integrable_const _) hK
       c d hc g hg hgp
 
 end TauCeti
