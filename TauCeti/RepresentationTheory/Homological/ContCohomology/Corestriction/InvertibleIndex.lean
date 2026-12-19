@@ -46,7 +46,7 @@ theorem explicitResConj1_bijective_of_isUnit (R : Type*) [Semiring R] [Module R 
   have hbij (A : Type (max uG uM)) [AddCommMonoid A] [Module R A] :
       Function.Bijective (N.index • · : A → A) := by
     simpa only [Nat.cast_smul_eq_nsmul] using hR.smul_bijective (β := A)
-  exact explicitResConj1_bijective_of_index_nsmul N hN (hbij (H1 G M)) (hbij (H1 N M)).injective
+  exact N.explicitResConj1_bijective_of_index_nsmul hN (hbij (H1 G M)) (hbij (H1 N M)).injective
 
 /-- Restriction onto the conjugation invariants for continuous vector-space coefficients over
 a characteristic-zero field. -/
@@ -66,32 +66,33 @@ variable {k Γ : Type*} [CommRing k] [Group Γ] [Module k M]
 
 /-- The invariant carrier of the transported conjugation representation is exactly the
 conjugation-invariant subgroup of first cohomology. -/
-theorem quotientConjRepresentation_invariants :
-    ((quotientConjRepresentation (k := k) (M := M) U γ hγ hker).invariants : Set (H1 U M)) =
+theorem _root_.Subgroup.quotientConjRepresentation_invariants :
+    ((U.quotientConjRepresentation (k := k) (M := M) γ hγ hker).invariants : Set (H1 U M)) =
       H1ConjInvariants G M U := by
   ext x
   simp only [SetLike.mem_coe, Representation.mem_invariants, mem_H1ConjInvariants_iff]
   rw [hγ.forall]
-  simp only [quotientConjRepresentation_apply]
+  simp only [Subgroup.quotientConjRepresentation_apply]
 
 variable [U.FiniteIndex] (hU : IsOpen (U : Set G)) (hindex : IsUnit (U.index : k))
 
 /-- When the index of the open normal subgroup is invertible in the coefficient ring,
 restriction is a linear equivalence onto the invariant submodule of its finite quotient
 conjugation representation. -/
-noncomputable def restrictionInvariantEquiv :
-    H1 G M ≃ₗ[k] (quotientConjRepresentation (k := k) (M := M) U γ hγ hker).invariants := by
-  let ρ := quotientConjRepresentation (k := k) (M := M) U γ hγ hker
-  have hinv := quotientConjRepresentation_invariants (k := k) (M := M) U γ hγ hker
-  have hres (x : H1 G M) : explicitRes1Linear (k := k) U x ∈ ρ.invariants := by
-    rw [← SetLike.mem_coe, hinv, explicitRes1Linear_apply]
+noncomputable def _root_.Subgroup.restrictionInvariantEquiv :
+    H1 G M ≃ₗ[k] (U.quotientConjRepresentation (k := k) (M := M) γ hγ hker).invariants := by
+  let ρ := U.quotientConjRepresentation (k := k) (M := M) γ hγ hker
+  have hinv := U.quotientConjRepresentation_invariants (k := k) (M := M) γ hγ hker
+  have hres (x : H1 G M) : U.explicitRes1Linear (k := k) x ∈ ρ.invariants := by
+    rw [← SetLike.mem_coe, hinv, Subgroup.explicitRes1Linear_apply]
     exact explicitRes1_mem_conjInvariants G M U x
-  let f := (explicitRes1Linear (k := k) (M := M) U).codRestrict ρ.invariants hres
+  let f := (U.explicitRes1Linear (k := k) (M := M)).codRestrict ρ.invariants hres
   let e : H1ConjInvariants G M U ≃ ρ.invariants := Set.equivOfEq hinv.symm
   have hf : (f : H1 G M → ρ.invariants) = e ∘ explicitResConj1 G M U := by
     funext x
     apply Subtype.ext
-    simp only [f, Function.comp_apply, LinearMap.codRestrict_apply, explicitRes1Linear_apply]
+    simp only [f, Function.comp_apply, LinearMap.codRestrict_apply,
+      Subgroup.explicitRes1Linear_apply]
     calc
       explicitRes1 G M U x = (explicitResConj1 G M U x : H1 U M) :=
         (coe_explicitResConj1 G M U x).symm
@@ -105,11 +106,11 @@ noncomputable def restrictionInvariantEquiv :
 /-- The linear equivalence sends a class to its usual restriction, viewed in the invariant
 submodule. -/
 @[simp]
-theorem restrictionInvariantEquiv_apply (x : H1 G M) :
-    (restrictionInvariantEquiv (k := k) U γ hγ hker hU hindex x : H1 U M) =
+theorem _root_.Subgroup.restrictionInvariantEquiv_apply (x : H1 G M) :
+    (U.restrictionInvariantEquiv (k := k) γ hγ hker hU hindex x : H1 U M) =
       explicitRes1 G M U x := by
-  simp only [restrictionInvariantEquiv, LinearEquiv.ofBijective_apply, LinearMap.codRestrict_apply,
-    explicitRes1Linear_apply]
+  simp only [Subgroup.restrictionInvariantEquiv, LinearEquiv.ofBijective_apply,
+    LinearMap.codRestrict_apply, Subgroup.explicitRes1Linear_apply]
 
 end QuotientInvariants
 

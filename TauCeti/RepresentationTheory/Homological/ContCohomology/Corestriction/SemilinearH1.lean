@@ -57,27 +57,27 @@ variable (hU : IsOpen (U : Set G)) (hindex : IsUnit (U.index : k))
 kernel `U` of index invertible in `k`, and coefficients on which `G` acts `k`-linearly and
 semilinearly over `L` and `U` acts `L`-linearly, restriction and scalar extension identify
 first cohomology over `U` with scalar extension of first cohomology over `G`. -/
-noncomputable def h1FiniteGaloisDescentEquiv : L ⊗[k] H1 G M ≃ₗ[L] H1 U M := by
+noncomputable def _root_.Subgroup.h1FiniteGaloisDescentEquiv : L ⊗[k] H1 G M ≃ₗ[L] H1 U M := by
   letI : U.Normal := hker.symm ▸ (inferInstance : γ.ker.Normal)
   letI : U.FiniteIndex := hker.symm ▸ (inferInstance : γ.ker.FiniteIndex)
-  let ρ := quotientConjRepresentation (k := k) (M := M) U γ hγ hker
+  let ρ := U.quotientConjRepresentation (k := k) (M := M) γ hγ hker
   have hsem (σ : Γ) (a : L) (x : H1 U M) : ρ σ (a • x) = (σ • a) • ρ σ x := by
     obtain ⟨g, rfl⟩ := hγ σ
-    simp only [ρ, quotientConjRepresentation_apply]
-    exact explicitConj1_smul_of_semilinear U g a (γ g • a) (hsemi g a) x
-  let einv := restrictionInvariantEquiv (k := k) (M := M) U γ hγ hker hU hindex
+    simp only [ρ, Subgroup.quotientConjRepresentation_apply]
+    exact U.explicitConj1_smul_of_semilinear g a (γ g • a) (hsemi g a) x
+  let einv := U.restrictionInvariantEquiv (k := k) (M := M) γ hγ hker hU hindex
   let et := LinearEquiv.ofBijective (ρ.invariants.subtype.liftBaseChange L)
     (TauCeti.GaloisDescent.liftBaseChange_invariants_bijective_of_isGaloisGroup hsem)
   exact (einv.baseChange k L _ _).trans et
 
 /-- The descent equivalence is induced by scalar multiplication of restricted classes. -/
 @[simp]
-theorem h1FiniteGaloisDescentEquiv_tmul (a : L) (x : H1 G M) :
-    h1FiniteGaloisDescentEquiv U γ hγ hker hU hindex hsemi (a ⊗ₜ x) =
+theorem _root_.Subgroup.h1FiniteGaloisDescentEquiv_tmul (a : L) (x : H1 G M) :
+    U.h1FiniteGaloisDescentEquiv γ hγ hker hU hindex hsemi (a ⊗ₜ x) =
       a • explicitRes1 G M U x := by
-  simp only [h1FiniteGaloisDescentEquiv, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul,
-    LinearEquiv.ofBijective_apply, LinearMap.liftBaseChange_tmul, Submodule.subtype_apply,
-    restrictionInvariantEquiv_apply]
+  simp only [Subgroup.h1FiniteGaloisDescentEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.baseChange_tmul, LinearEquiv.ofBijective_apply, LinearMap.liftBaseChange_tmul,
+    Submodule.subtype_apply, Subgroup.restrictionInvariantEquiv_apply]
 
 end FiniteGaloisDescentEquivalence
 

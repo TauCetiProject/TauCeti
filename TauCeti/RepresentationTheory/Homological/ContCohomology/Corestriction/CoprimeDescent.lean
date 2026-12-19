@@ -50,7 +50,7 @@ invariants is bijective (`explicitResConj1_bijective_of_coprime`).
   `H¹(N, M)` for a normal subgroup `N`.
 * `TauCeti.ContCohomology.explicitRes1_explicitCor1_of_mem_H1ConjInvariants`:
   `res (cor x) = [G : N] • x` on the conjugation invariants.
-* `TauCeti.ContCohomology.explicitResConj1_bijective_of_index_nsmul`: the general restriction
+* `Subgroup.explicitResConj1_bijective_of_index_nsmul`: the general restriction
   bijection under invertibility of index multiplication on ambient classes and injectivity on
   subgroup classes.
 * `TauCeti.ContCohomology.explicitRes1_injective_of_coprime`: restriction to an open subgroup of
@@ -138,7 +138,7 @@ variable {G M} [SeparatelyContinuousMul G]
 
 /-- Restriction to an open subgroup of finite index is injective when multiplication by the
 index is injective on ambient first cohomology. -/
-theorem explicitRes1_injective_of_index_nsmul (U : Subgroup G) [U.FiniteIndex]
+theorem _root_.Subgroup.explicitRes1_injective_of_index_nsmul (U : Subgroup G) [U.FiniteIndex]
     (hU : IsOpen (U : Set G)) (hGmul : Function.Injective (U.index • · : H1 G M → H1 G M)) :
     Function.Injective (explicitRes1 G M U) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ hGmul ?_
@@ -150,7 +150,7 @@ theorem explicitRes1_injective_of_index_nsmul (U : Subgroup G) [U.FiniteIndex]
 theorem explicitRes1_injective_of_coprime (U : Subgroup G) [U.FiniteIndex]
     (hU : IsOpen (U : Set G)) {e : ℕ} (he : ∀ y : M, e • y = 0) (hcop : U.index.Coprime e) :
     Function.Injective (explicitRes1 G M U) :=
-  explicitRes1_injective_of_index_nsmul U hU
+  U.explicitRes1_injective_of_index_nsmul hU
     (nsmul_right_bijective_of_coprime (nsmul_H1_eq_zero he) hcop).injective
 
 end Injectivity
@@ -201,12 +201,13 @@ variable {G M}
 /-- Restriction to an open normal subgroup has conjugation-invariant image and is bijective
 onto those invariants when multiplication by the index is bijective on ambient first cohomology
 and injective on subgroup first cohomology. -/
-theorem explicitResConj1_bijective_of_index_nsmul (N : Subgroup G) [N.Normal] [N.FiniteIndex]
+theorem _root_.Subgroup.explicitResConj1_bijective_of_index_nsmul (N : Subgroup G) [N.Normal]
+    [N.FiniteIndex]
     (hN : IsOpen (N : Set G))
     (hGmul : Function.Bijective (N.index • · : H1 G M → H1 G M))
     (hNmul : Function.Injective (N.index • · : H1 N M → H1 N M)) :
     Function.Bijective (explicitResConj1 G M N) := by
-  refine ⟨fun x y h ↦ explicitRes1_injective_of_index_nsmul N hN hGmul.injective ?_,
+  refine ⟨fun x y h ↦ N.explicitRes1_injective_of_index_nsmul hN hGmul.injective ?_,
     fun y ↦ ?_⟩
   · simpa only [coe_explicitResConj1] using congrArg Subtype.val h
   · obtain ⟨x, hx⟩ := hGmul.surjective (explicitCor1 G M N hN y)
@@ -222,7 +223,7 @@ invertible modulo `e`. -/
 theorem explicitResConj1_bijective_of_coprime (N : Subgroup G) [N.Normal] [N.FiniteIndex]
     (hN : IsOpen (N : Set G)) {e : ℕ} (he : ∀ y : M, e • y = 0) (hcop : N.index.Coprime e) :
     Function.Bijective (explicitResConj1 G M N) :=
-  explicitResConj1_bijective_of_index_nsmul N hN
+  N.explicitResConj1_bijective_of_index_nsmul hN
     (nsmul_right_bijective_of_coprime (nsmul_H1_eq_zero (G := G) he) hcop)
     (nsmul_right_bijective_of_coprime (nsmul_H1_eq_zero (G := N) he) hcop).injective
 
