@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import Mathlib.MeasureTheory.Constructions.Projective
 
 /-!
 # The Cramér–Wold device: finite measures are determined by their real projections
@@ -29,6 +30,9 @@ rotation-invariant laws, from the scalar laws of their real projections.
   real inner product space whose images under every projection `x ↦ ⟪x, t⟫_ℝ` agree are equal.
 * `MeasureTheory.Measure.ext_of_map_re_mul`: two finite measures on `ℂ` whose images under every
   real projection `z ↦ Re (w * z)` agree are equal.
+* `MeasureTheory.Measure.ext_of_map_linearCombination`: two finite measures on `D → ℝ`, for an
+  arbitrary set `D`, whose images under every finite linear combination of the coordinates agree
+  are equal.
 
 ## References
 
@@ -76,5 +80,28 @@ theorem ext_of_map_re_mul {μ ν : Measure ℂ} [IsFiniteMeasure μ] [IsFiniteMe
     funext z
     simp [Complex.inner]
   rw [hinner, h]
+
+/-- **Cramér–Wold device on path space.** Two finite measures on `D → ℝ`, for an arbitrary index
+set `D`, are equal if their images under every finite linear combination `x ↦ ∑ t, a t * x t` of
+the coordinates agree. The empty combination compares the total masses, so finiteness of one of the
+measures is enough. -/
+theorem ext_of_map_linearCombination {D : Type*} {μ ν : Measure (D → ℝ)} [IsFiniteMeasure μ]
+    (h : ∀ a : D →₀ ℝ, μ.map (fun x ↦ Finsupp.linearCombination ℝ x a) =
+      ν.map (fun x ↦ Finsupp.linearCombination ℝ x a)) : μ = ν := by
+  classical
+  have hmass : μ Set.univ = ν Set.univ := by
+    simpa [map_const] using congrArg (· Set.univ) (h 0)
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ _⟩
+  -- Both measures are the projective limit of the finite-dimensional marginals of `ν`.
+  have hν : IsProjectiveLimit ν (fun I : Finset D ↦ ν.map I.restrict) := fun _ ↦ rfl
+  refine IsProjectiveLimit.unique (fun I ↦ ?_) hν
+  have := Measure.isFiniteMeasure_map μ I.restrict
+  refine ext_of_map_dual fun L ↦ ?_
+  let c : I → ℝ := fun i ↦ L fun j ↦ if i = j then 1 else 0
+  have hL : L ∘ I.restrict =
+      fun x : D → ℝ ↦ Finsupp.linearCombination ℝ x (∑ i : I, Finsupp.single (i : D) (c i)) := by
+    ext x
+    simpa [mul_comm] using L.toLinearMap.pi_apply_eq_sum_univ (I.restrict x)
+  rw [map_map L.measurable I.measurable_restrict, map_map L.measurable I.measurable_restrict, hL, h]
 
 end MeasureTheory.Measure
