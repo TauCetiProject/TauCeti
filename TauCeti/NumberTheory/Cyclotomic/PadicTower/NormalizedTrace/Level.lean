@@ -264,13 +264,6 @@ private theorem coe_restrictSucc_apply (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
     (y : K (m + 1)) : (restrictSucc p m hfix y : Ω) = τ (y : Ω) := by
   simpa only [pow_one] using coe_restrictSucc_pow_apply p m hfix 1 y
 
-/-- The normalized trace of an element of the next level can be computed in that finite field. -/
-private theorem normalizedTrace_eq_normalizedTrace_succ (m : ℕ) {x : Ω} (hx : x ∈ K (m + 1)) :
-    normalizedTrace (K m) Ω x = normalizedTrace (K m) (K (m + 1)) ⟨x, hx⟩ := by
-  simpa only [IsScalarTower.toAlgHom_apply, IntermediateField.algebraMap_apply, Subtype.coe_mk]
-    using normalizedTrace_map (K m) Ω (IsScalarTower.toAlgHom (K m) (K (m + 1)) Ω)
-      (⟨x, hx⟩ : K (m + 1))
-
 /-- A nontrivial restriction to the next cyclotomic level generates its prime-order Galois group. -/
 private theorem orderOf_restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hfix : τ (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m)
@@ -301,8 +294,10 @@ theorem sum_pow_apply_eq_mul_normalizedTrace (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] 
     (orderOf_restrictSucc p m hfix hmove) y
   rw [finrank_succ] at hsum
   have htr : Algebra.trace (K m) (K (m + 1)) y = (p : K m) * normalizedTrace (K m) Ω x := by
-    rw [normalizedTrace_eq_normalizedTrace_succ p m hx,
-      normalizedTrace_eq_of_finiteDimensional_apply, finrank_succ, smul_eq_mul]
+    have hR : normalizedTrace (K m) Ω x = normalizedTrace (K m) (K (m + 1)) y := by
+      simpa only [IntermediateField.algebraMap_apply, y, Subtype.coe_mk]
+        using normalizedTrace_algebraMap_apply (K m) (K (m + 1)) Ω y
+    rw [hR, normalizedTrace_eq_of_finiteDimensional_apply, finrank_succ, smul_eq_mul]
     have hpK : (p : K m) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
     simp only [y, ← mul_assoc, mul_inv_cancel₀ hpK, one_mul]
   calc
@@ -331,9 +326,12 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
     simp only [AddSubgroupClass.coe_norm]
     rw [coe_restrictSucc_apply p m hfix z]
     exact (AlgEquiv.norm_apply τ (z : Ω)).le
+  have h0y : normalizedTrace (K m) (K (m + 1)) y = 0 := by
+    rw [← normalizedTrace_algebraMap_apply (K m) (K (m + 1)) Ω y,
+      IntermediateField.algebraMap_apply]
+    simpa only [y, Subtype.coe_mk] using h0
   have h := ρ.norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero (x := y)
-    (orderOf_restrictSucc p m hfix hmove) hnorm
-    ((normalizedTrace_eq_normalizedTrace_succ p m hx).symm.trans h0)
+    (orderOf_restrictSucc p m hfix hmove) hnorm h0y
   rw [finrank_succ] at h
   have hpnorm : ‖(p : K (m + 1))‖ = (p : ℝ)⁻¹ := by
     rw [AddSubgroupClass.coe_norm, ← IntermediateField.algebraMap_apply (K (m + 1)),
@@ -402,7 +400,7 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
   obtain ⟨m, hm⟩ := (mem_cyclotomicTower_iff_exists_mem p Ω).mp hx
   have hm' : x ∈ E m := monotone p Ω (Nat.le_add_left _ _) hm
   have h := norm_le_mul_rpow_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_summable
-    E hmono σ hE hp.le hp0.le δ hsum (fun _ ↦ by positivity) htrace hinv ⟨m, hm'⟩ h0
+    E hmono σ hE hp.le hp0.le δ hsum htrace hinv ⟨m, hm'⟩ h0
   rw [htotal] at h
   have hr : (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) =
       (p : ℝ) * (p : ℝ) ^ ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹ := by

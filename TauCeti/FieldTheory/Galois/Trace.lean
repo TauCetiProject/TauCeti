@@ -99,10 +99,9 @@ theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
   have htop : Subgroup.zpowers σ = ⊤ := by
     apply Subgroup.eq_top_of_card_eq
     rw [Nat.card_zpowers, hσ, IsGalois.card_aut_eq_finrank]
-  have himage : (Finset.range (orderOf σ)).image (σ ^ ·) = Finset.univ := by
-    ext g
-    rw [← mem_zpowers_iff_mem_range_orderOf, htop]
-    simp
+  have himage := IsCyclic.image_range_orderOf (a := σ) (fun g ↦ by
+    rw [htop]
+    exact Subgroup.mem_top g)
   rw [trace_eq_sum_automorphisms, ← hσ, ← himage]
   apply Finset.sum_image
   intro i hi j hj hij
