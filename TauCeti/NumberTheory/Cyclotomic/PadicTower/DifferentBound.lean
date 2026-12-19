@@ -15,18 +15,13 @@ import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.Rami
 /-!
 # Uniform relative differents in the p-adic cyclotomic tower
 
-At integral upper depth n, the absolute cyclotomic character maps the absolute upper
-ramification group onto the principal units of level n. Restriction to every finite
-cyclotomic subextension
-factors through this character, so the upper ramification index in that
-subextension has a uniform bound. The inverse Herbrand depth has a uniform
-bound as well.
-
 Fix a finite Galois auxiliary extension whose upper group is trivial at n.
 For its compositum with a finite cyclotomic subextension, the normalized relative
 different is bounded by the same uniform constant divided by the absolute
 ramification degree of the cyclotomic subextension. The fractional trace formula
 then gives an actual trace-one element with the corresponding valuation bound.
+The uniform upper ramification index and inverse Herbrand bounds come from
+`ClassFieldTheory.Local.ExplicitCyclotomicSymbol.Ramification`.
 
 These are the finite-level local field estimates in the algebraic trace-descent
 argument of Brinon–Conrad, *CMI summer school notes on p-adic Hodge theory*,
@@ -53,7 +48,7 @@ variable (M N : Type*) [Field M] [ValuativeRel M] [TopologicalSpace M]
   [IsNonarchimedeanLocalField N] [Algebra L M] [ValuativeExtension L M] [Module.Finite L M]
   [Algebra ℚ_[p] M] [IsScalarTower ℚ_[p] L M] [Algebra ℚ_[p] N]
   [ValuativeExtension ℚ_[p] N] [Module.Finite ℚ_[p] N] [Algebra N M]
-  [IsScalarTower ℚ_[p] N M] [IsGalois ℚ_[p] N] [IsGalois ℚ_[p] M]
+  [IsScalarTower ℚ_[p] N M] [IsGalois ℚ_[p] N]
 
 /-- The relative different of the compositum over the cyclotomic subextension, normalized
 by the absolute ramification degree of the compositum, is bounded
@@ -71,7 +66,7 @@ theorem differentExponent_div_absoluteRamificationIndex_le_of_le_cyclotomicTower
         (absoluteRamificationIndex L p : ℝ) := by
   have : Module.Finite ℚ_[p] M := Module.Finite.trans L M
   have : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
-  refine (differentExponent_div_absoluteRamificationIndex_le_of_upper_eq_bot
+  refine (differentExponent_div_absoluteRamificationIndex_le_of_upperRamificationGroup_eq_bot
     ℚ_[p] L M N p hsup n hN).trans ?_
   apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
   have hψ := psiNat_le_mul_index_unitsPrincipal_of_le_cyclotomicTower p L hL n
@@ -93,6 +88,9 @@ theorem exists_trace_eq_one_and_neg_le_div_absoluteRamificationIndex_of_le_cyclo
           (r : ℝ) / (absoluteRamificationIndex M p : ℝ) := by
   have : Module.Finite ℚ_[p] M := Module.Finite.trans L M
   have : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
+  haveI : IsGalois ℚ_[p] M :=
+    (IsScalarTower.toAlgHom ℚ_[p] L M).isGalois_of_fieldRange_sup_eq_top
+      (IsScalarTower.toAlgHom ℚ_[p] N M) hsup
   have := IsGalois.tower_top_of_isGalois ℚ_[p] L M
   obtain ⟨x, r, htrace, hr, hrd⟩ :=
     exists_trace_eq_one_le_normalizedRealAddVal (K := L) (L := M)
