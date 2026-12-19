@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Basic
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.DirectedOpenCover
 public import TauCeti.AlgebraicGeometry.Modules.Gluing
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 
@@ -181,41 +182,6 @@ private lemma levelRestrictIso_hom_eq (n : ℕ) {i j : 𝒰.I₀} (h : i ≤ j) 
   simp only [levelRestrictIso, asIso_hom, Equiv.apply_symm_apply]
   exact ((D.levelGlueData n).pushforwardπ_map (𝒰.levelIso n).hom (homOfLE h)).symm
 
-/-- A coherence of the composition isomorphisms of pullback around the commutative square formed
-by the transition and reduction maps of two members of the cover. -/
-private lemma pullbackCongr_hom_app_comp_pullbackComp_inv_app_comp_map_comp
-    {Aᵢ Aⱼ Bᵢ Bⱼ Y : Scheme.{u}} {a : Aᵢ ⟶ Aⱼ} {a' : Bᵢ ⟶ Bⱼ} {lᵢ : Aᵢ ⟶ Bᵢ} {lⱼ : Aⱼ ⟶ Bⱼ}
-    {Lᵢ : Bᵢ ⟶ Y} {Lⱼ : Bⱼ ⟶ Y} {Gᵢ : Aᵢ ⟶ Y} {Gⱼ : Aⱼ ⟶ Y} (nat : lᵢ ≫ a' = a ≫ lⱼ)
-    (v : a' ≫ Lⱼ = Lᵢ) (eᵢ : Gᵢ = lᵢ ≫ Lᵢ) (eⱼ : Gⱼ = lⱼ ≫ Lⱼ) (hw : a ≫ Gⱼ = Gᵢ)
-    {M : Y.Modules} {N : Bⱼ.Modules} (r : (Scheme.Modules.pullback Lⱼ).obj M ⟶ N) :
-    (pullbackCongr eᵢ).hom.app M ≫ (Scheme.Modules.pullbackComp lᵢ Lᵢ).inv.app M ≫
-        (Scheme.Modules.pullback lᵢ).map ((pullbackCongr v).inv.app M ≫
-          (Scheme.Modules.pullbackComp a' Lⱼ).inv.app M ≫ (Scheme.Modules.pullback a').map r) ≫
-        (pullbackCompIsoOfCommSq ⟨nat⟩).hom.app N =
-      (pullbackCongr hw).inv.app M ≫ (Scheme.Modules.pullbackComp a Gⱼ).inv.app M ≫
-        (Scheme.Modules.pullback a).map ((pullbackCongr eⱼ).hom.app M ≫
-          (Scheme.Modules.pullbackComp lⱼ Lⱼ).inv.app M ≫ (Scheme.Modules.pullback lⱼ).map r) := by
-  -- Pullback along equal morphisms commutes with the composition isomorphisms.
-  have key {A : Scheme.{u}} {p q : A ⟶ Bⱼ} (h : p = q) :
-      (Scheme.Modules.pullbackComp p Lⱼ).inv.app M ≫ (Scheme.Modules.pullback p).map r ≫
-          (pullbackCongr h).hom.app N =
-        eqToHom (by rw [h]) ≫ (Scheme.Modules.pullbackComp q Lⱼ).inv.app M ≫
-          (Scheme.Modules.pullback q).map r := by
-    subst h
-    simp [pullbackCongr]
-  subst eᵢ eⱼ v
-  simp only [pullbackCongr, eqToIso_refl, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
-    Category.id_comp, pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
-  rw [pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc,
-    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc,
-    ← Functor.comp_map, ← Functor.comp_map,
-    ← (Scheme.Modules.pullbackComp lᵢ a').inv.naturality_assoc,
-    ← (Scheme.Modules.pullbackComp a lⱼ).inv.naturality, Iso.inv_hom_id_app_assoc]
-  have := key nat
-  simp only [pullbackCongr] at this
-  rw [reassoc_of% this]
-  simp
-
 /-- The transposes of the components of the transition morphism of the glued module. -/
 private noncomputable def levelψ (n : ℕ) (i : 𝒰.I₀) :
     (Scheme.Modules.pullback (levelι n i ≫ 𝔛.ι n)).obj (D.levelModule (n + 1)) ⟶
@@ -249,7 +215,7 @@ private lemma levelψ_eq (n : ℕ) {i j : 𝒰.I₀} (h : i ≤ j) :
   rw [D.isoApp_naturality n h,
     reassoc_of% pullbackCongr_hom_app_comp_pullbackComp_inv_app_comp_map_comp
       ((𝒰.trans h).naturality n) (trans_app_levelι (n + 1) h) (levelι_comp_ι n i)
-      (levelι_comp_ι n j) (by rw [← Category.assoc, trans_app_levelι])]
+      (levelι_comp_ι n j)]
   simp [levelψ]
 
 /-- The components of the transition morphism of the glued module. -/
@@ -377,25 +343,6 @@ namespace GlueData
 
 variable {𝒰} (D : GlueData 𝒰)
 
-/-- Transport of a compatibility between restriction and reduction isomorphisms along equal
-morphisms. -/
-private lemma pullback_map_comp_transition_of_eq {P₀ P₁ Q₀ Q₁ : Scheme.{u}} {l : P₀ ⟶ P₁}
-    {r : Q₀ ⟶ Q₁} {a a' : P₀ ⟶ Q₀} {b b' : P₁ ⟶ Q₁} (ha : a = a') (hb : b = b')
-    (w : l ≫ b = a ≫ r) (w' : a' ≫ r = l ≫ b') {M₁ : Q₁.Modules} {M₀ : Q₀.Modules}
-    {N₁ : P₁.Modules} {N₀ : P₀.Modules} (τ : (Scheme.Modules.pullback r).obj M₁ ⟶ M₀)
-    (ρ₁ : (Scheme.Modules.pullback b').obj M₁ ⟶ N₁) (ρ₀ : (Scheme.Modules.pullback a').obj M₀ ⟶ N₀)
-    (t : (Scheme.Modules.pullback l).obj N₁ ⟶ N₀)
-    (h : (Scheme.Modules.pullback a').map τ ≫ ρ₀ =
-      (Scheme.Modules.pullbackComp a' r).hom.app M₁ ≫ (pullbackCongr w').hom.app M₁ ≫
-        (Scheme.Modules.pullbackComp l b').inv.app M₁ ≫ (Scheme.Modules.pullback l).map ρ₁ ≫ t) :
-    (Scheme.Modules.pullback l).map ((pullbackCongr hb).hom.app M₁ ≫ ρ₁) ≫ t =
-      ((pullbackCompIsoOfCommSq ⟨w⟩).hom.app M₁ ≫ (Scheme.Modules.pullback a).map τ) ≫
-        (pullbackCongr ha).hom.app M₀ ≫ ρ₀ := by
-  subst ha hb
-  simp only [pullbackCompIsoOfCommSq_hom_app, Category.assoc, h, pullbackCongr, eqToIso_refl,
-    Iso.refl_hom, NatTrans.id_app, Category.id_comp, Iso.inv_hom_id_app_assoc]
-  simp
-
 private lemma f_app_eq_levelι (n : ℕ) (i : 𝒰.I₀) : (𝒰.f i).app n = levelι n i := by
   rw [levelι, DirectedOpenCover.ι_levelIso_hom]
 
@@ -403,8 +350,8 @@ private lemma f_app_eq_levelι (n : ℕ) (i : 𝒰.I₀) : (𝒰.f i).app n = le
 `X i` of the cover is `D.obj i`. -/
 private noncomputable def restrictGluedIso (i : 𝒰.I₀) : (pullback (𝒰.f i)).obj D.glued ≅ D.obj i :=
   isoMk (fun n ↦ (pullbackCongr (f_app_eq_levelι n i)).app _ ≪≫ D.levelRestrictIso n i)
-    fun n ↦ pullback_map_comp_transition_of_eq (f_app_eq_levelι n i) (f_app_eq_levelι (n + 1) i)
-      ((𝒰.f i).naturality n) (levelι_comp_ι n i) _ _ _ _
+    fun n ↦ pullback_map_pullbackCongr_hom_app_comp_comp_of_commSq (f_app_eq_levelι n i)
+      (f_app_eq_levelι (n + 1) i) ((𝒰.f i).naturality n) _ _ _ _
       (D.pullback_map_levelTransitionIso_hom_comp n i)
 
 private lemma restrictGluedIso_hom_app (i : 𝒰.I₀) (n : ℕ) :
@@ -412,26 +359,6 @@ private lemma restrictGluedIso_hom_app (i : 𝒰.I₀) (n : ℕ) :
       (pullbackCongr (f_app_eq_levelι n i)).hom.app (D.levelModule n) ≫
         (D.levelRestrictIso n i).hom :=
   isoMk_hom_app _ _ n
-
-/-- The components of an `eqToHom` between coherent formal modules are `eqToHom`s. -/
-private lemma eqToHom_app {M N : CoherentFormalModule 𝔛} (e : M = N) (n : ℕ) :
-    (eqToHom e).app n = eqToHom (by rw [e]) := by
-  subst e
-  rfl
-
-/-- Transport of the compatibility of the restriction isomorphisms with a gluing isomorphism along
-equal morphisms. -/
-private lemma pullback_map_comp_iso_of_eq {A B Y : Scheme.{u}} {a : A ⟶ B} {fⱼ ℓⱼ : B ⟶ Y}
-    {fᵢ ℓᵢ : A ⟶ Y} (hⱼ : fⱼ = ℓⱼ) (hᵢ : fᵢ = ℓᵢ) (v : a ≫ ℓⱼ = ℓᵢ) (w : a ≫ fⱼ = fᵢ)
-    {M : Y.Modules} {Nⱼ : B.Modules} {Nᵢ : A.Modules} (ρⱼ : (Scheme.Modules.pullback ℓⱼ).obj M ⟶ Nⱼ)
-    (ρᵢ : (Scheme.Modules.pullback ℓᵢ).obj M ⟶ Nᵢ) (ψ : (Scheme.Modules.pullback a).obj Nⱼ ⟶ Nᵢ)
-    (h : ρᵢ = (pullbackCongr v).inv.app M ≫ (Scheme.Modules.pullbackComp a ℓⱼ).inv.app M ≫
-      (Scheme.Modules.pullback a).map ρⱼ ≫ ψ) :
-    (Scheme.Modules.pullback a).map ((pullbackCongr hⱼ).hom.app M ≫ ρⱼ) ≫ ψ =
-      (Scheme.Modules.pullbackComp a fⱼ).hom.app M ≫ (pullbackCongr w).hom.app M ≫
-        (pullbackCongr hᵢ).hom.app M ≫ ρᵢ := by
-  subst hⱼ hᵢ h
-  simp [pullbackCongr]
 
 /-- The restriction isomorphisms of the glued module are compatible with the gluing isomorphisms
 of the datum. -/
@@ -442,8 +369,9 @@ private lemma pullback_map_restrictGluedIso_hom_comp {i j : 𝒰.I₀} (h : i �
   refine hom_ext fun n ↦ ?_
   rw [comp_app, comp_app, comp_app, pullback_map_app, pullbackComp_hom_app_app, eqToHom_app,
     restrictGluedIso_hom_app, restrictGluedIso_hom_app]
-  refine (pullback_map_comp_iso_of_eq (f_app_eq_levelι n j) (f_app_eq_levelι n i)
-    (trans_app_levelι n h) (𝒰.trans_f_app h n) _ _ _ (D.levelRestrictIso_hom_eq n h)).trans ?_
+  refine (pullback_map_pullbackCongr_hom_app_comp_comp_of_comp_eq (f_app_eq_levelι n j)
+    (f_app_eq_levelι n i) (trans_app_levelι n h) _ _ _
+    (D.levelRestrictIso_hom_eq n h)).trans ?_
   simp only [pullbackCongr, eqToIso.hom, CategoryTheory.eqToHom_app, eqToHom_trans_assoc]
   -- The two sides differ only in how the `n`-th level of the glued module is written, which
   -- `simp` does not see through when composing the two transports.
