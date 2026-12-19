@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Eulerian
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Product
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # Forms on `S¹ × Y` pulled back from `Y`
@@ -31,7 +32,11 @@ basic for the projection `pr₂`:
   `L_{∂ₛ} α = ι_{∂ₛ} dα + d ι_{∂ₛ} α = 0`, so a smooth closed form is the pullback of a closed
   form on `Y` exactly when `ι_{∂ₛ} α = 0`
   (`TauCeti.SmoothForm.exists_isClosed_and_mpullback_snd_eq_iff_interior_eq_zero`). That form is
-  unique, since pullback along `pr₂` is injective (`TauCeti.SmoothForm.mpullback_snd_injective`).
+  unique, since pullback along `pr₂` is injective (`TauCeti.SmoothForm.mpullback_snd_injective`);
+* without any closedness or smoothness, a two-form with `ι_{∂ₛ} α = 0` pulls back to zero along
+  the map `(s, t) ↦ (s, γ t)`, for every differentiable curve `γ` of `Y`, such as a loop
+  (`TauCeti.mpullback_prodMap_id_eq_zero_of_interior_eq_zero`): the derivative of this map takes
+  values in the span of `∂ₛ` and of one vector tangent to `Y`, on which `α` vanishes.
 
 The closed case is the last step of the energy argument for the unperturbed Seiberg–Witten
 equations on a product `X = S¹ × Y` of a circle with a three-manifold, with the product metric.
@@ -55,6 +60,9 @@ determinant line `L` is pulled back from `Y`. The energy identity itself is not 
   with `ι_{∂ₛ} α = 0` is the pullback along `pr₂` of its restriction to any slice.
 * `TauCeti.SmoothForm.exists_isClosed_and_mpullback_snd_eq_iff_interior_eq_zero`: a smooth
   closed form is pulled back from a closed form on `Y` exactly when `ι_{∂ₛ} α = 0`.
+* `TauCeti.mpullback_prodMap_id_eq_zero_of_interior_eq_zero`: a two-form with `ι_{∂ₛ} α = 0`
+  pulls back to zero along the map `(s, t) ↦ (s, γ t)`, for every differentiable curve `γ` of `Y`,
+  in particular on the torus over a loop.
 
 ## References
 
@@ -277,5 +285,56 @@ theorem exists_isClosed_and_mpullback_snd_eq_iff_interior_eq_zero
   exact interior_mpullback_snd_eq_zero β.val
 
 end SmoothForm
+
+/-! ### Pullback along curves -/
+
+/-- **A two-form without circle component vanishes on the surfaces swept by curves.** On
+`(ℝ / pℤ) × Y`, let `f` be a two-form whose contraction with the unit field `∂ₛ = (1, 0)` of the
+circle factor vanishes. For a differentiable curve `γ : N → Y` from a manifold `N` modelled on `ℝ`,
+such as a loop `ℝ / qℤ → Y`, the pullback of `f` along the map `(s, t) ↦ (s, γ t)` of
+`(ℝ / pℤ) × N` vanishes. -/
+theorem mpullback_prodMap_id_eq_zero_of_interior_eq_zero
+    {f : RoughForm (𝓘(ℝ).prod I) (AddCircle p × Y) F 2}
+    (hι : RoughForm.interior (I := 𝓘(ℝ).prod I) (M := AddCircle p × Y) (F := F)
+      (fun _ ↦ ((1 : ℝ), (0 : E))) f = 0)
+    {N : Type*} [TopologicalSpace N] [ChartedSpace ℝ N] {γ : N → Y}
+    (hγ : MDifferentiable 𝓘(ℝ) I γ) :
+    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod I) (Prod.map id γ) f = 0 := by
+  funext x
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  let β : (ℝ × E) [⋀^Fin 2]→L[ℝ] F := f (x.1, γ x.2)
+  let D : ℝ →L[ℝ] E := mfderiv 𝓘(ℝ) I γ x.2
+  let e : ℝ × E := ((1 : ℝ), (0 : E))
+  let u : ℝ × E := ((0 : ℝ), D 1)
+  -- `f` vanishes as soon as one of its arguments is `∂ₛ`.
+  have he (w : ℝ × E) : β ![e, w] = 0 := by
+    exact (RoughForm.interior_apply _ f (x.1, γ x.2) ![w]).symm.trans
+      congr($hι (x.1, γ x.2) ![w])
+  have he' (w : ℝ × E) : β ![w, e] = 0 := by
+    rw [β.apply_vecCons_swap, he, neg_zero]
+  -- The derivative of `(s, t) ↦ (s, γ t)` sends `(a, b)` to `b • u + a • ∂ₛ`.
+  have hd (w : ℝ × ℝ) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod I) (Prod.map id γ) x w =
+      w.2 • u + w.1 • e := by
+    rw [mfderiv_prodMap mdifferentiableAt_id (hγ x.2), mfderiv_id]
+    -- The product of the derivatives acts componentwise; the tangent spaces of the factors are the
+    -- model spaces `ℝ` and `E`, on which this is `(w.1, D w.2)` by definition.
+    change (w.1, D w.2) = w.2 • u + w.1 • e
+    refine Prod.ext (by simp [e, u]) ?_
+    simp only [Prod.snd_add, Prod.smul_snd, u, e, smul_zero, add_zero]
+    rw [← D.map_smul, smul_eq_mul, mul_one]
+  have hw : (fun i ↦ mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod I) (Prod.map id γ) x (v i)) =
+      ![(v 0).2 • u + (v 0).1 • e, (v 1).2 • u + (v 1).1 • e] := by
+    funext i
+    fin_cases i <;> exact hd _
+  -- `f` vanishes on two multiples of the same vector `u`.
+  have hu (a b : ℝ) : β ![a • u, b • u] = 0 := by
+    rw [β.apply_vecCons_smul_right, β.apply_vecCons_swap, β.apply_vecCons_smul_right,
+      β.map_eq_zero_of_eq ![u, u] (i := 0) (j := 1) rfl Fin.zero_ne_one, smul_zero, neg_zero,
+      smul_zero]
+  -- `f (b₀ u + a₀ ∂ₛ, b₁ u + a₁ ∂ₛ) = f (b₀ u, b₁ u) = 0`.
+  have key : β ![(v 0).2 • u + (v 0).1 • e, (v 1).2 • u + (v 1).1 • e] = 0 := by
+    simp [β.apply_vecCons_add_smul_add_smul, he, he', hu]
+  rw [mpullback_apply, hw]
+  exact key
 
 end TauCeti

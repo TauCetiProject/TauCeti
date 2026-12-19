@@ -176,6 +176,16 @@ theorem coheight_le_topologicalKrullDim {α : Type*} [TopologicalSpace α] (x : 
     (coheight x : WithBot ℕ∞) ≤ topologicalKrullDim α :=
   (coheight_le_krullDim x).trans (krullDim_le_topologicalKrullDim α)
 
+attribute [local instance] specializationOrder in
+/-- In a T₀ space of dimension at most `n`, a point of codimension at least `n` is closed. -/
+theorem isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight {α : Type*}
+    [TopologicalSpace α] [T0Space α] {n : ℕ}
+    (hdim : topologicalKrullDim α ≤ n) {x : α} (hx : n ≤ coheight x) :
+    IsClosed ({x} : Set α) := by
+  have h (y : α) : coheight y ≤ n :=
+    WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim y).trans hdim)
+  exact isClosed_singleton_of_forall_coheight_le_of_coheight_eq h (le_antisymm (h x) hx)
+
 attribute [local instance] specializationPreorder in
 /-- The height of a point for the specialization preorder is at most the Krull dimension of the
 space. -/

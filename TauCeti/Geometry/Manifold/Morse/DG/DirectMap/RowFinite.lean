@@ -68,6 +68,9 @@ direct maps of Brown models do.
   the DG Morse direct map is the direct map of `rowFiniteMorseDirectCocycle`.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom`:
   the same with a coefficient morphism.
+* `homologyMap_dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom` and
+  `homologyMap_dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom` (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`): the same in homology.
 * `dgMorseComplexDirectMap_fibrationLocalSystemSquareMap_twistedCochainComplexIsoToRowFinite_hom`
   (in the namespace `TauCeti.IsAdaptedPseudoGradient`): with the fibre-chain coefficients of a
   commutative square, it is the direct map of the square.
@@ -238,6 +241,27 @@ theorem dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom
       𝓕.isDGRightModule).hom).trans
       ((whisker_eq (hX₀.dgMorseComplexPullbackIso hf₀ hdense₀ hθ₀ g hg hc₀ S₀ 𝓕).hom hA).trans hP)
 
+/-- **The DG Morse direct map in homology is a direct map of row-finite cocycles**: the homology
+form of `dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom`. -/
+@[reassoc]
+theorem homologyMap_dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom
+    (𝓕 : DGLocalSystem.{uM} Y y₀ R) (n : ℤ) :
+    HomologicalComplex.homologyMap (hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+        hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕) n ≫
+      HomologicalComplex.homologyMap ((hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ hc₁
+        S₁).twistedCochainComplexIsoToRowFinite 𝓕.isDGRightModule).hom n =
+    HomologicalComplex.homologyMap ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀
+        S₀).twistedCochainComplexIsoToRowFinite
+          ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule).hom n ≫
+      HomologicalComplex.homologyMap ((hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+        hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T).directMap 𝓕) n :=
+  -- As in the chain-level statement, the objects differ in form, so the equation is pasted.
+  (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
+    ((congrArg (HomologicalComplex.homologyMap · n)
+      (hX₀.dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
+        hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕)).trans
+      (HomologicalComplex.homologyMap_comp _ _ n))
+
 /-- **The DG Morse direct map with a coefficient morphism is a direct map of row-finite cocycles**:
 for a morphism `α : 𝓖 ⟶ g^* 𝓕` of DG local systems on `(Y₀, x₀)`, under the identifications of
 the DG Morse complexes with the row-finite twisted complexes, the direct map with coefficient
@@ -267,6 +291,31 @@ theorem dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom
   -- through the twisted complexes it unfolds to, so the squares `hD` and `hN` are pasted as terms.
   exact (Category.assoc _ _ _).trans ((whisker_eq _ hD).trans ((Category.assoc _ _ _).symm.trans
     ((eq_whisker hN.symm _).trans (Category.assoc _ _ _))))
+
+/-- **The DG Morse direct map with a coefficient morphism, in homology, is a direct map of
+row-finite cocycles**: the homology form of
+`dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom`. -/
+@[reassoc]
+theorem homologyMap_dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom
+    {𝓖 : DGLocalSystem.{uM} Y₀ x₀ R} {𝓕 : DGLocalSystem.{uM} Y y₀ R}
+    (α : 𝓖 ⟶ (DGLocalSystem.pullback R g hg).obj 𝓕) (n : ℤ) :
+    HomologicalComplex.homologyMap (hX₀.dgMorseComplexDirectMap φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+        hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T α) n ≫
+      HomologicalComplex.homologyMap ((hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ hc₁
+        S₁).twistedCochainComplexIsoToRowFinite 𝓕.isDGRightModule).hom n =
+    HomologicalComplex.homologyMap ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀
+        S₀).twistedCochainComplexIsoToRowFinite 𝓖.isDGRightModule).hom n ≫
+      HomologicalComplex.homologyMap ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀
+        S₀).toRowFinite.coefficientCochainComplexMap _ _ α) n ≫
+      HomologicalComplex.homologyMap ((hX₀.rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+        hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T).directMap 𝓕) n :=
+  -- As in the chain-level statement, the objects differ in form, so the equation is pasted.
+  (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
+    ((congrArg (HomologicalComplex.homologyMap · n)
+      (hX₀.dgMorseComplexDirectMap_twistedCochainComplexIsoToRowFinite_hom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
+        hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T α)).trans
+      ((HomologicalComplex.homologyMap_comp _ _ n).trans
+        (whisker_eq _ (HomologicalComplex.homologyMap_comp _ _ n))))
 
 /-- **The DG Morse direct map of a square of fibrations is the direct map of the square**: for a
 commutative square `p' ∘ k = g ∘ p` of maps `p : Z → Y₀` and `p' : Z' → Y`, under the

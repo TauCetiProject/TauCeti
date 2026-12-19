@@ -180,8 +180,8 @@ end End
 
 section CapClass
 
-variable [I.Boundaryless] {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
-  [CompactSpace M] [T2Space M] {ω : SmoothTwoForm I M} {hσ : IsSmoothForm I 1 ω.val}
+variable [I.Boundaryless] {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I
+  (⊤ : ℕ∞) M] [CompactSpace M] [T2Space M] {ω : SmoothTwoForm I M} {hσ : IsSmoothForm I 1 ω.val}
   {hdσ : mextDeriv ω.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}

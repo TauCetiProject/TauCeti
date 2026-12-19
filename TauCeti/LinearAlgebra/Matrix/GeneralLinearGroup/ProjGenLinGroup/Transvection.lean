@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
-public import TauCeti.RingTheory.PowerSeries.SqrtOneAddFour
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 
 /-!
 # Transvections in `PGL`
@@ -35,9 +33,6 @@ of `SLₙ(k)`, and it equals all of `PGLₙ(k)` precisely when the projective ma
   all of `SLₙ(k)`, the generated projective subgroup is the image of `SLₙ(k)`.
 * `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff_isSquare`: in size two,
   the same generation hypothesis reduces projective generation to squares of units.
-* `Matrix.ProjGenLinGroup.closure_toPGL_transvection_powerSeries_eq_top_iff`: over a field,
-  formal-series projective generation is equivalent to squares of constant units and
-  characteristic different from two.
 -/
 
 public section
@@ -97,16 +92,5 @@ theorem closure_toPGL_transvection_eq_top_iff_isSquare
       obtain ⟨u, hu⟩ := hs g.det
       exact ⟨u, by simpa [pow_two] using hu.symm⟩
 
-/-- Over formal power series over a field, projective transvections generate the full
-projective general linear group exactly when every constant unit is square and the field's
-characteristic is not two. -/
-theorem closure_toPGL_transvection_powerSeries_eq_top_iff (K : Type*) [Field K] :
-    Subgroup.closure (Set.range fun t : TransvectionStruct (Fin 2) (PowerSeries K) ↦
-      SpecialLinearGroup.toPGL t.toSpecialLinearGroup) = ⊤ ↔
-        (∀ a : Kˣ, IsSquare a) ∧ ringChar K ≠ 2 := by
-  rw [closure_toPGL_transvection_eq_top_iff_isSquare (PowerSeries K)
-    (SpecialLinearGroup.elementary_eq_top_iff.mpr
-      (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum (Fin 2)))]
-  exact TauCeti.forall_isSquare_powerSeries_units_iff
 
 end Matrix.ProjGenLinGroup

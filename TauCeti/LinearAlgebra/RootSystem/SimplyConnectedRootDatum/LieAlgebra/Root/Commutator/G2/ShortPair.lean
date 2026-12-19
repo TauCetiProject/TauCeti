@@ -157,9 +157,9 @@ theorem chevalleyRootSubgroup_mul_of_g2_short_pair
   simp only [Units.val_mul, chevalleyRootSubgroup_val, toAdd_ofAdd]
   exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie ρ M
     hbrij hbrik hbrkj hil him hjm
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil k)
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil l)
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil m)
+    (fun _ => isNilpotent_apply_ι_chevalleySystem ρ hnil k)
+    (fun _ => isNilpotent_apply_ι_chevalleySystem ρ hnil l)
+    (fun _ => isNilpotent_apply_ι_chevalleySystem ρ hnil m)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil i)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil j)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil k)

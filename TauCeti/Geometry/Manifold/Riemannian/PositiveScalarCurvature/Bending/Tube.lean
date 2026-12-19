@@ -27,42 +27,43 @@ with `C = 0` when `Scal(g_N) ≥ 0`. For a general metric they follow, through t
 from the estimates that `q - 1` principal curvatures of the tube of radius `s` are `-1 / s + O(1)`
 and the others are `O(1)`.
 
-A smooth metric `G` on all of `M × ℝ` cannot satisfy the tube estimates for every small `s > 0`
-when `q ≥ 3`: the scalar curvature of `g s` stays bounded as `s → 0`. So the results below only
-ask for the estimates at the radii which the bending curve visits, which are at least the radius
+For `q ≥ 3` and nonempty `M`, a smooth cylinder metric `G` on `M × ℝ` cannot satisfy the tube
+estimates for every small `s > 0`. At a fixed point, the scalar curvature of `g s` stays bounded as
+`s → 0`. We need the estimates only at radii the bending curve visits, all at least the radius
 `ρ > 0` of its final vertical part. Below `ρ` the metric `G` may be changed freely; for instance
 the round tubes `g s = g_N + f(s)² g_(S^(q - 1))`, with `f` smooth and positive and `f s = s` for
 `s ≥ ρ`, satisfy the estimates on `[ρ, r₀)` with `C = 0` when `Scal(g_N) ≥ 0`.
 
 A unit speed Gromov–Lawson bending curve `u ↦ (r u, h u)` (`TauCeti.IsGromovLawsonBendingCurve`
 with speed `1`) sweeps out a hypersurface of `M × ℝ × ℝ`, with the metric `G + dh²`, whose induced
-metric is the reparametrised cylinder `du² + g (r u)`, that is `G.compTime` along `r`. Its scalar
-curvature is `cos² θ Scal(G) + sin² θ Scal(g r) - k sin θ tr (A⁻¹ A')`
+metric is the reparametrised cylinder `du² + g (r u)`, that is `G.compTime` along `r`. At interior
+points of `M`, its scalar curvature is `cos² θ Scal(G) + sin² θ Scal(g r) - k sin θ tr (A⁻¹ A')`
 (`Bundle.ContMDiffRiemannianMetric.scalarCurvature_compTime_of_forall_inner_eq_cylinder`), where
 `θ` is the angle and `k` the curvature of the curve. If `Scal(G) ≥ R₀` and the tube estimates hold,
 this is at least the expression which the bending inequality for the lower bound `R₀` and the
 error constant `C + R₀` makes positive; the extra `R₀` absorbs the loss `R₀ sin² θ` in the first
-term. So the bent metric has positive scalar curvature
+term. Thus if every point of `M` is interior, the bent metric has positive scalar curvature
 (`TauCeti.IsGromovLawsonBendingCurve.hasPositiveScalarCurvature_compTime`).
 
 The bent metric is `G` reflected in the slice `τ = r 0` for `u ≤ 0`, where `r u = r 0 - u`, and it
 is the product of `g ρ` with the line for `u` large, where `r u = ρ` for a radius `ρ < r₀`.
-The reparametrisation depends only on `q`, `R₀`, `C` and `r₀`, and it works for every metric `G`
-which satisfies the estimates on `[ρ, r₀)` (`TauCeti.exists_hasPositiveScalarCurvature_compTime`).
+The reparametrisation depends only on `q`, `R₀`, `C` and `r₀`. For boundaryless `M` it works for
+every metric `G` satisfying the estimates on `[ρ, r₀)`
+(`TauCeti.exists_hasPositiveScalarCurvature_compTime`).
 This is the metric which the Gromov–Lawson surgery construction glues to the original metric on
 one side and to a handle on the other.
 
 ## Main results
 
 * `TauCeti.IsGromovLawsonBendingCurve.scalarCurvature_compTime_pos`: the bent metric has positive
-  scalar curvature at `(y, u)` when the ambient scalar curvature at `(y, r u)` is at least `R₀` and
-  the tube estimates hold at `(y, r u)` inside the tube of radius `r₀`.
+  scalar curvature at `(y, u)` for interior `y` when the ambient scalar curvature at `(y, r u)`
+  is at least `R₀` and the tube estimates hold at `(y, r u)` inside the tube of radius `r₀`.
 * `TauCeti.IsGromovLawsonBendingCurve.hasPositiveScalarCurvature_compTime`: the bent metric has
-  positive scalar curvature when the estimates hold at the radii which the curve visits.
+  positive scalar curvature for boundaryless `M` when the estimates hold at all visited radii.
 * `TauCeti.exists_hasPositiveScalarCurvature_compTime`: a reparametrisation `φ` of the cylinder,
   which is the reflection `φ u = φ 0 - u` for `u ≤ 0` with `φ 0 < r₀`, and constant equal to some
-  `0 < ρ < r₀` for large `u`, such that the bent metric of every `G` satisfying the estimates on
-  `[ρ, r₀)` has positive scalar curvature.
+  `0 < ρ < r₀` for large `u`, such that for boundaryless `M` the bent metric of every `G` satisfying
+  the estimates on `[ρ, r₀)` has positive scalar curvature.
 
 ## References
 
@@ -82,7 +83,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
   {G : ContMDiffRiemannianMetric (I.prod 𝓘(ℝ)) ∞ (E × ℝ)
     (fun p : M × ℝ ↦ TangentSpace (I.prod 𝓘(ℝ)) p)}
@@ -95,15 +96,15 @@ variable {r h θ : ℝ → ℝ}
 
 /-- **Bending under the tube estimates, pointwise.** Let `G` be a metric on `M × ℝ` which is the
 cylinder metric `g τ + dτ²` at every point, and let `(r, h)` be a unit speed bending curve in
-codimension `q` for the lower bound `R₀` and the error constant `C + R₀`. Let `y : M`, `u : ℝ`
-and `s = r u`, and suppose that the scalar curvature of `G` at `(y, s)` is at least `R₀` and that,
+codimension `q` for the lower bound `R₀` and error constant `C + R₀`. Take `y` interior to
+`M` and `s = r u`. Suppose the scalar curvature of `G` at `(y, s)` is at least `R₀` and that,
 if `s < r₀`, the tube estimates `(q - 1) (q - 2) / s² - C / s - C ≤ Scal(g s)(y)` and
 `tr (A⁻¹ A') ≤ 2 (q - 1) / s + C` hold, where `A` is the Gram matrix of `g s` at `y` in a basis `b`
 and `A'` its derivative in `s`. Then the bent metric `du² + g (r u)` has positive scalar curvature
 at `(y, u)`. -/
 theorem scalarCurvature_compTime_pos (hγ : IsGromovLawsonBendingCurve q R₀ (C + R₀) r₀ r h θ 1)
-    (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p) (b : Module.Basis ι ℝ E) (y : M)
-    (u : ℝ) (hR : R₀ ≤ G.scalarCurvature (y, r u))
+    (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p) (b : Module.Basis ι ℝ E)
+    {y : M} (hy : I.IsInteriorPoint y) (u : ℝ) (hR : R₀ ≤ G.scalarCurvature (y, r u))
     (hg : r u < r₀ →
       ((q : ℝ) - 1) * ((q : ℝ) - 2) / r u ^ 2 - C / r u - C ≤ (g (r u)).scalarCurvature y)
     (hA : r u < r₀ → ((of fun i j ↦ (g (r u)).inner y (b i) (b j))⁻¹ *
@@ -120,7 +121,7 @@ theorem scalarCurvature_compTime_pos (hγ : IsGromovLawsonBendingCurve q R₀ (C
       ((hasDerivAt_cos (θ u)).comp u hθ).neg.congr_deriv (by ring)
     rw [iteratedDeriv_succ, iteratedDeriv_one, hr', h.deriv]
   rw [ContMDiffRiemannianMetric.scalarCurvature_compTime_of_forall_inner_eq_cylinder hG
-    hγ.contDiff_radius b y u, hr', hr'', neg_sq, cos_sq', sub_sub_cancel]
+    hγ.contDiff_radius b hy u, hr', hr'', neg_sq, cos_sq', sub_sub_cancel]
   set T := ((of fun i j ↦ (g (r u)).inner y (b i) (b j))⁻¹ *
     of fun i j ↦ deriv (fun s ↦ (g s).inner y (b i) (b j)) (r u)).trace
   have hs : 0 ≤ sin (θ u) := sin_nonneg_of_nonneg_of_le_pi (hγ.angle_nonneg u)
@@ -144,7 +145,7 @@ theorem scalarCurvature_compTime_pos (hγ : IsGromovLawsonBendingCurve q R₀ (C
     simp only [sin_zero] at h₁ ⊢
     linarith
 
-/-- **Bending under the tube estimates.** Let `G` be a metric on `M × ℝ` which is the cylinder
+/-- **Bending under the tube estimates.** Let `M` be boundaryless and `G` on `M × ℝ` be the cylinder
 metric `g τ + dτ²` at every point, and let `(r, h)` be a unit speed bending curve in codimension `q`
 for the lower bound `R₀` and the error constant `C + R₀`. Suppose that at every radius `s = r u`
 which the curve visits the scalar curvature of `G` is at least `R₀`, and, if `s < r₀`, the tube
@@ -152,9 +153,9 @@ estimates `(q - 1) (q - 2) / s² - C / s - C ≤ Scal(g s)` and `tr (A⁻¹ A') 
 where `A` is a Gram matrix of `g s` and `A'` its derivative in `s`. Then the bent metric
 `du² + g (r u)` has positive scalar curvature.
 
-The estimates are only asked for at the radii `r u`, which are bounded below by the radius of the
-final vertical part of the curve: a smooth `G` cannot satisfy them for all small `s > 0`. -/
-theorem hasPositiveScalarCurvature_compTime
+The estimates are only needed at the radii `r u`, which are bounded below by the radius of the
+final vertical part of the curve. -/
+theorem hasPositiveScalarCurvature_compTime [BoundarylessManifold I M]
     (hγ : IsGromovLawsonBendingCurve q R₀ (C + R₀) r₀ r h θ 1)
     (hG : ∀ p : M × ℝ, G.inner p = (g p.2).cylinder.inner p) (b : Module.Basis ι ℝ E)
     (hR : ∀ y u, R₀ ≤ G.scalarCurvature (y, r u))
@@ -166,22 +167,23 @@ theorem hasPositiveScalarCurvature_compTime
     (G.compTime hγ.contDiff_radius).HasPositiveScalarCurvature := by
   rw [ContMDiffRiemannianMetric.hasPositiveScalarCurvature_iff]
   rintro ⟨y, u⟩
-  exact hγ.scalarCurvature_compTime_pos hG b y u (hR y u) (hg y u) (hA y u)
+  exact hγ.scalarCurvature_compTime_pos hG b BoundarylessManifold.isInteriorPoint u (hR y u)
+    (hg y u) (hA y u)
 
 end IsGromovLawsonBendingCurve
 
 /-- **The bent metric.** For every codimension `q ≥ 3`, lower bound `R₀ > 0`, error constant `C`
 and tube radius `r₀ > 0` there are a smooth `φ : ℝ → ℝ` and a radius `0 < ρ < r₀` with
 `ρ ≤ φ u` for all `u`, `φ u = φ 0 - u` for `u ≤ 0` with `φ 0 < r₀`, and `φ` constant equal to `ρ`
-on a half-line `[u₁, ∞)`, with the following property. Let `G` be a metric on `M × ℝ` which is the
-cylinder metric `g τ + dτ²` at every point, with scalar curvature at least `R₀` at every point
-`(y, s)` with `s ≥ ρ`, and suppose that the tube estimates
+on a half-line `[u₁, ∞)`, with the following property. Let `M` be boundaryless and let `G` be the
+cylinder metric `g τ + dτ²` on `M × ℝ`. Assume that `G` has scalar curvature at least `R₀` at every
+point `(y, s)` with `s ≥ ρ` and that the tube estimates
 `(q - 1) (q - 2) / s² - C / s - C ≤ Scal(g s)` and `tr (A⁻¹ A') ≤ 2 (q - 1) / s + C` hold for
 `ρ ≤ s < r₀`. Then the metric `g (φ u) + du²` has positive scalar curvature. So the bent metric is
 `G` reflected in the slice `τ = φ 0` for `u ≤ 0`, and it is the product of `g ρ` with the line for
 `u ≥ u₁`. -/
-theorem exists_hasPositiveScalarCurvature_compTime (hq : 3 ≤ q) (hR₀ : 0 < R₀) (C : ℝ)
-    (hr₀ : 0 < r₀) :
+theorem exists_hasPositiveScalarCurvature_compTime [BoundarylessManifold I M]
+    (hq : 3 ≤ q) (hR₀ : 0 < R₀) (C : ℝ) (hr₀ : 0 < r₀) :
     ∃ (φ : ℝ → ℝ) (hφ : ContDiff ℝ ∞ φ) (ρ : ℝ), 0 < ρ ∧ ρ < r₀ ∧ (∀ u, ρ ≤ φ u) ∧ φ 0 < r₀ ∧
       (∀ u ≤ 0, φ u = φ 0 - u) ∧ (∃ u₁, ∀ u, u₁ ≤ u → φ u = ρ) ∧
       ∀ (G : ContMDiffRiemannianMetric (I.prod 𝓘(ℝ)) ∞ (E × ℝ)
