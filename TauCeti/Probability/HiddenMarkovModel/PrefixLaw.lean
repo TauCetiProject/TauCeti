@@ -9,6 +9,7 @@ public import TauCeti.Probability.HiddenMarkovModel.Forward
 public import TauCeti.Probability.HiddenMarkovModel.PathLaw
 public import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Order.Fin.Clamp
 
 /-!
 # The finite-dimensional laws of a hidden Markov model
@@ -58,10 +59,6 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 namespace HMM
-
-/-- Clamping the value of `i : Fin (n + 1)` to `n` returns `i`. -/
-private theorem clamp_val_self {n : ℕ} (i : Fin (n + 1)) : Fin.clamp i n = i :=
-  Fin.ext (by simp [i.is_le])
 
 variable {S Y : Type*} [MeasurableSpace S] [Countable S] [DiscreteMeasurableSpace S]
   [MeasurableSpace Y] (M : HMM S Y)
@@ -238,7 +235,7 @@ theorem jointLaw_prefix_apply [SigmaFinite M.ref] (n : ℕ) (x : ℕ → S)
   refine setLIntegral_congr_fun hB fun w _ ↦ ?_
   rw [jointDensity_eq_prod, ← Fin.prod_univ_eq_prod_range (fun t ↦ M.trans (x t) (x (t + 1))),
     ← Fin.prod_univ_eq_prod_range (fun t ↦ (M.dens (x t) (w (Fin.clamp t n)) : ℝ≥0∞))]
-  simp [clamp_val_self]
+  simp
 
 /-- The probability that the state at time `n` is `s` and the observations up to time `n` lie in a
 measurable set `B` is the integral over `B` of the forward variable at `s`, with respect to the
@@ -268,7 +265,7 @@ theorem jointLaw_state_obs_eq_lintegral_forward [SigmaFinite M.ref] (n : ℕ) (s
     · rintro ⟨h, hω⟩
       exact ⟨⟨by simpa [X] using congrFun h (Fin.last n), hω⟩, by simp [h]⟩
   rw [hset, ← jointLaw_prefix_apply M n _ hB]
-  simp [X, O, clamp_val_self]
+  simp [X, O]
 
 /-- **The density of the observations.** For a σ-finite reference measure, the observations up to
 time `n` have density `w ↦ M.likelihood (fun i ↦ w (Fin.clamp i n)) n` with respect to the product
