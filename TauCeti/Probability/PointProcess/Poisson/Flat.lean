@@ -15,26 +15,28 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 An affine `k`-flat of `ℝ^d` has parameters `(ϑ, y)`, a rotation `ϑ` and a point `y` of the
 coordinates `i ≥ k`, and is the flat `TauCeti.affineFlat k ϑ y = ϑ (L_k + y)`. A stationary
-Poisson `k`-flat process with intensity `γ ≥ 0` is a Poisson random measure on the parameters with
-intensity measure `TauCeti.flatIntensity d k γ ρ = γ (ρ ⊗ λ)`, where `ρ` is a measure on the
-rotations; its directional distribution, the law of the direction `ϑ L_k` of a typical flat, is
-the image of `ρ` under `ϑ ↦ ϑ L_k`. For the rotation probability `ρ = rotationMeasure d` the
-process is isotropic and its intensity measure is `γ` times the invariant flat measure. A
-negative `γ` counts as `0`.
+Poisson `k`-flat process is a Poisson random measure on the parameters with intensity measure
+`TauCeti.flatIntensity d k γ ρ = γ (ρ ⊗ λ)`, where `γ ≥ 0` and `ρ` is a measure on the rotations.
+When `ρ` is a probability measure, `γ` is the intensity of the process and its directional
+distribution, the law of the direction `ϑ L_k` of a typical flat, is the image of `ρ` under
+`ϑ ↦ ϑ L_k`. The results here only need `ρ` to be σ-finite, with the image of `ρ` in place of
+the directional distribution. For the rotation probability `ρ = rotationMeasure d` the process is
+isotropic and its intensity measure is `γ` times the invariant flat measure. A negative `γ` counts
+as `0`.
 
 The flats of the process are those of the atoms of the random measure. Two distinct atoms are in
 general position almost surely, in two senses proved here:
 
 * for `2k < d`, two distinct flats are disjoint;
-* if the directional distribution gives measure zero to every direction, no two distinct flats are
-  translates of each other.
+* if the image of `ρ` under `ϑ ↦ ϑ L_k` gives measure zero to every direction, no two distinct
+  flats are translates of each other.
 
 In both cases the exceptional pairs of parameters form a null set for the square of the intensity
 measure, and a Poisson random measure has almost surely no two distinct atoms in such a set
 (`TauCeti.Probability.IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero`). For `2k < d` the flats
 meeting a fixed flat have offsets of Lebesgue measure zero, whatever their rotation; for the second
 statement, translates have the same direction, and pairs of rotations with the same direction are
-null for `ρ ⊗ ρ` when the directional distribution gives measure zero to every direction.
+null for `ρ ⊗ ρ` when the image of `ρ` gives measure zero to every direction.
 
 ## Main definitions
 
@@ -46,8 +48,8 @@ null for `ρ ⊗ ρ` when the directional distribution gives measure zero to eve
   `γ` times the flat measure.
 * `TauCeti.poissonFlat_disjoint`: for `2k < d`, almost surely two distinct flats of a stationary
   Poisson `k`-flat process are disjoint.
-* `TauCeti.poissonFlat_not_translate`: if the directional distribution gives measure zero to every
-  direction, almost surely no two distinct flats are translates of each other.
+* `TauCeti.poissonFlat_not_translate`: if the image of `ρ` gives measure zero to every direction,
+  almost surely no two distinct flats are translates of each other.
 
 ## References
 
@@ -68,9 +70,10 @@ open Probability
 
 variable {d k : ℕ}
 
-/-- The intensity measure `γ (ρ ⊗ λ)` of a stationary `k`-flat process in `ℝ^d` with intensity
-`γ ≥ 0`, on the parameters `(ϑ, y)` of the flats `ϑ (L_k + y)`; its directional distribution is the
-image of `ρ` under `ϑ ↦ ϑ L_k`. For `γ < 0` it is the zero measure. -/
+/-- The intensity measure `γ (ρ ⊗ λ)` of a stationary `k`-flat process in `ℝ^d`, on the parameters
+`(ϑ, y)` of the flats `ϑ (L_k + y)`. When `ρ` is a probability measure, `γ ≥ 0` is the intensity of
+the process and its directional distribution is the image of `ρ` under `ϑ ↦ ϑ L_k`; in general
+`ρ` is any measure on the rotations. For `γ < 0` it is the zero measure. -/
 def flatIntensity (d k : ℕ) (γ : ℝ) (ρ : Measure (Matrix.orthogonalGroup (Fin d) ℝ)) :
     Measure (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)) :=
   ENNReal.ofReal γ • ρ.prod volume
@@ -89,7 +92,7 @@ theorem flatIntensity_rotationMeasure (d k : ℕ) (γ : ℝ) :
 
 instance instSigmaFiniteFlatIntensity (γ : ℝ) (ρ : Measure (Matrix.orthogonalGroup (Fin d) ℝ))
     [SigmaFinite ρ] : SigmaFinite (flatIntensity d k γ ρ) := by
-  rw [flatIntensity_def]
+  rw [flatIntensity_def, ← ENNReal.ofNNReal_toNNReal, ← ENNReal.smul_def]
   exact SMul.sigmaFinite γ.toNNReal
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {γ : ℝ}
@@ -113,40 +116,30 @@ theorem poissonFlat_disjoint (hk : 2 * k < d)
   filter_upwards [hN.ae_notMem_of_prod_eq_zero hnull] with ω hω p hp q hq hpq
   exact disjoint_iff_inter_eq_empty.2 (not_nonempty_iff_eq_empty.1 (hω p hp q hq hpq))
 
-/-- **No distinct flats are translates** (Schneider–Weil, Theorem 4.4.5): if the directional
-distribution, the image of `ρ` under `ϑ ↦ ϑ L_k`, gives every direction measure zero, then almost
-surely no two distinct atoms of a stationary Poisson `k`-flat process give flats that are
-translates of each other. -/
+/-- **No distinct flats are translates** (Schneider–Weil, Theorem 4.4.5): if the image of `ρ` under
+`ϑ ↦ ϑ L_k` (the directional distribution when `ρ` is a probability measure) gives every direction
+measure zero, then almost surely no two distinct atoms of a stationary Poisson `k`-flat process
+give flats that are translates of each other. -/
 theorem poissonFlat_not_translate
     (hρ : NullSingletonClass (ρ.map fun g ↦ rotateSubspace g (coordSubspace d k)))
     (hN : IsPoissonRandomMeasure P N (flatIntensity d k γ ρ)) :
     ∀ᵐ ω ∂P, ∀ p ∈ (N ω).positiveSingletons, ∀ q ∈ (N ω).positiveSingletons, p ≠ q →
       ∀ x : EuclideanSpace ℝ (Fin d), (· + x) '' affineFlat k p.1 p.2 ≠ affineFlat k q.1 q.2 := by
   have hD := measurable_rotateSubspace_const (d := d) (coordSubspace d k)
-  have hM : MeasurableSet {p : (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ))
-      × (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)) |
-        rotateSubspace p.1.1 (coordSubspace d k) = rotateSubspace p.2.1 (coordSubspace d k)} :=
-    measurableSet_eq_fun (hD.comp measurable_fst.fst) (hD.comp measurable_snd.fst)
   -- The pairs with the same direction are null: for each first flat, the rotations of the second
   -- flat with that direction form a null set, an atom of the directional distribution.
   have hnull : (flatIntensity d k γ ρ).prod (flatIntensity d k γ ρ)
       {p | rotateSubspace p.1.1 (coordSubspace d k) = rotateSubspace p.2.1 (coordSubspace d k)} =
         0 := by
-    rw [Measure.prod_apply hM]
-    refine (lintegral_congr fun p ↦ ?_).trans lintegral_zero
-    have hsec : Prod.mk p ⁻¹' {p : (Matrix.orthogonalGroup (Fin d) ℝ ×
-        ({i : Fin d // k ≤ i.val} → ℝ)) × (Matrix.orthogonalGroup (Fin d) ℝ ×
-          ({i : Fin d // k ≤ i.val} → ℝ)) |
-            rotateSubspace p.1.1 (coordSubspace d k) = rotateSubspace p.2.1 (coordSubspace d k)} =
-        ((fun g ↦ rotateSubspace g (coordSubspace d k)) ⁻¹'
-          {rotateSubspace p.1 (coordSubspace d k)}) ×ˢ univ := by
-      ext q
-      simp [eq_comm]
+    refine (Measure.prod_apply ?_).trans ((lintegral_congr fun p ↦ ?_).trans lintegral_zero)
+    · exact measurableSet_eq_fun (hD.comp measurable_fst.fst) (hD.comp measurable_snd.fst)
     have hρ0 : ρ ((fun g ↦ rotateSubspace g (coordSubspace d k)) ⁻¹'
         {rotateSubspace p.1 (coordSubspace d k)}) = 0 := by
       rw [← Measure.map_apply hD (measurableSet_singleton _)]
       exact measure_singleton _
-    simp [hsec, flatIntensity_def, hρ0]
+    refine measure_mono_null (t := ((fun g ↦ rotateSubspace g (coordSubspace d k)) ⁻¹'
+      {rotateSubspace p.1 (coordSubspace d k)}) ×ˢ univ) (fun q hq ↦ ⟨Eq.symm hq, trivial⟩) ?_
+    simp [flatIntensity_def, hρ0]
   filter_upwards [hN.ae_notMem_of_prod_eq_zero hnull] with ω hω p hp q hq hpq x hx
   exact hω p hp q hq hpq (rotateSubspace_coordSubspace_eq_of_image_add_affineFlat hx)
 

@@ -323,21 +323,19 @@ theorem measurableSet_setOf_affineFlat_inter_nonempty :
     MeasurableSet {p : (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)) ×
       (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)) |
         (affineFlat k p.1.1 p.1.2 ∩ affineFlat k p.2.1 p.2.2).Nonempty} := by
+  -- `P` is the parameter space of the flats.
+  let P := Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)
   -- Membership `x ∈ ϑ (L_k + y)` is a closed condition on `(ϑ, y, x)`.
-  have hclosed : IsClosed {q : (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ))
-      × EuclideanSpace ℝ (Fin d) | q.2 ∈ affineFlat k q.1.1 q.1.2} := by
-    have h : Continuous fun q : (Matrix.orthogonalGroup (Fin d) ℝ ×
-        ({i : Fin d // k ≤ i.val} → ℝ)) × EuclideanSpace ℝ (Fin d) ↦
-          (toLinearIsometryEquiv q.1.1).symm q.2 := by
+  have hclosed : IsClosed {q : P × EuclideanSpace ℝ (Fin d) | q.2 ∈ affineFlat k q.1.1 q.1.2} := by
+    have h : Continuous fun q : P × EuclideanSpace ℝ (Fin d) ↦
+        (toLinearIsometryEquiv q.1.1).symm q.2 := by
       simpa using ((Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_symm (ι := Fin d)
         (𝕜 := ℝ)).comp continuous_fst.fst).clm_apply continuous_snd
     simp only [mem_affineFlat, ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_eq ((PiLp.continuous_apply 2 _ i.val).comp h)
       ((continuous_apply i).comp continuous_fst.snd)
-  have hset : {p : (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)) ×
-      (Matrix.orthogonalGroup (Fin d) ℝ × ({i : Fin d // k ≤ i.val} → ℝ)) |
-        (affineFlat k p.1.1 p.1.2 ∩ affineFlat k p.2.1 p.2.2).Nonempty} =
-      ⋃ n : ℕ, Prod.fst '' {q : _ × closedBall (0 : EuclideanSpace ℝ (Fin d)) n |
+  have hset : {p : P × P | (affineFlat k p.1.1 p.1.2 ∩ affineFlat k p.2.1 p.2.2).Nonempty} =
+      ⋃ n : ℕ, Prod.fst '' {q : (P × P) × closedBall (0 : EuclideanSpace ℝ (Fin d)) n |
         (q.2 : EuclideanSpace ℝ (Fin d)) ∈ affineFlat k q.1.1.1 q.1.1.2 ∧
           (q.2 : EuclideanSpace ℝ (Fin d)) ∈ affineFlat k q.1.2.1 q.1.2.2} := by
     ext p
@@ -350,9 +348,7 @@ theorem measurableSet_setOf_affineFlat_inter_nonempty :
   refine MeasurableSet.iUnion fun n ↦ IsClosed.measurableSet ?_
   have : CompactSpace (closedBall (0 : EuclideanSpace ℝ (Fin d)) n) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
-  have hval : Continuous fun q : ((Matrix.orthogonalGroup (Fin d) ℝ ×
-      ({i : Fin d // k ≤ i.val} → ℝ)) × (Matrix.orthogonalGroup (Fin d) ℝ ×
-        ({i : Fin d // k ≤ i.val} → ℝ))) × closedBall (0 : EuclideanSpace ℝ (Fin d)) n ↦
+  have hval : Continuous fun q : (P × P) × closedBall (0 : EuclideanSpace ℝ (Fin d)) n ↦
       (q.2 : EuclideanSpace ℝ (Fin d)) := continuous_subtypeVal.comp continuous_snd
   exact isClosedMap_fst_of_compactSpace _ ((hclosed.preimage (continuous_fst.fst.prodMk hval)).inter
     (hclosed.preimage (continuous_fst.snd.prodMk hval)))
