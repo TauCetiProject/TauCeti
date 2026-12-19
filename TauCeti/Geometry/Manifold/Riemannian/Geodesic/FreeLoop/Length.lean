@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Topology.Circle.Loop
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!

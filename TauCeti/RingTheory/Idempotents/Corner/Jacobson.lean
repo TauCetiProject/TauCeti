@@ -48,6 +48,7 @@ recognise a corner ring as basic.
 * `IsIdempotentElem.mem_jacobson_corner_iff`: an element of `eAe` lies in its Jacobson radical
   if and only if it lies in the Jacobson radical of `A`.
 * `IsIdempotentElem.jacobson_corner`: `J(eAe) = eJ(A)e`, as ideals of the corner.
+* `IsIdempotentElem.jacobson_corner_eq_bot_iff`: `J(eAe) = 0` if and only if `(AeA) J(A) (AeA) = 0`.
 
 ## References
 
@@ -150,6 +151,13 @@ corner of the Jacobson radical of `A`. -/
 theorem jacobson_corner : Ring.jacobson he.Corner = he.cornerIdeal (Ring.jacobson A) := by
   ext x
   rw [mem_jacobson_corner_iff, mem_cornerIdeal]
+
+/-- The radical of `eAe` vanishes exactly when `J (rad A) J = 0` for `J = AeA`. -/
+theorem jacobson_corner_eq_bot_iff :
+    Ring.jacobson he.Corner = ⊥ ↔
+      (TwoSidedIdeal.span {e}).asIdeal * Ring.jacobson A *
+        (TwoSidedIdeal.span {e}).asIdeal = ⊥ := by
+  rw [he.jacobson_corner, he.cornerIdeal_eq_bot_iff]
 
 /-- **The radical quotient of a corner ring is the corner of the radical quotient**:
 `eAe ⧸ J(eAe) ≃ ē (A ⧸ J(A)) ē`, where `ē` is the image of `e`. -/
