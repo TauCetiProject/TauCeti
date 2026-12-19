@@ -111,6 +111,16 @@ theorem rightTrace_def {X : C} (f : X ⟶ X) :
     rightTrace f = η_ X Xᘁ ≫ f ▷ Xᘁ ≫ @evaluation C _ _ Xᘁ X (pivotalExactPairing X) :=
   (rfl)
 
+/-- Compute the right trace using an explicit isomorphism from another dual boundary.
+The isomorphism occurs in both the cup and cap, so this formula applies to every
+endomorphism, without a tensor-factorization hypothesis. -/
+theorem rightTrace_eq_of_rightDualIso {X Y : C} (e : Y ≅ Xᘁ) (f : X ⟶ X) :
+    rightTrace f = η_ X Xᘁ ≫ X ◁ e.inv ≫ f ▷ Y ≫ X ◁ e.hom ≫
+      @evaluation C _ _ Xᘁ X (pivotalExactPairing X) := by
+  rw [whisker_exchange_assoc]
+  simpa only [← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
+    Category.id_comp] using rightTrace_def f
+
 /-- The left trace of an identity is the left dimension. -/
 @[simp]
 theorem leftTrace_id (X : C) : leftTrace (𝟙 X) = leftDim X :=
@@ -134,6 +144,15 @@ theorem rightTrace_eq_pivotalIsoApp {X : C} (f : X ⟶ X) :
     rightTrace f =
       η_ X Xᘁ ≫ f ▷ Xᘁ ≫ (pivotalIsoApp X).hom ▷ Xᘁ ≫ ε_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C) := by
   rw [rightTrace_def, pivotalExactPairing_evaluation]
+
+/-- The right trace on a right-dual object, using the pivotal pairing with the original
+object. This compares the two actual pairings used by a reversed oriented closure. -/
+theorem rightTrace_rightDual_eq_pivotalExactPairing {X : C} (g : Xᘁ ⟶ Xᘁ) :
+    rightTrace g =
+      @coevaluation C _ _ Xᘁ X (pivotalExactPairing X) ≫ g ▷ X ≫ ε_ X Xᘁ := by
+  rw [rightTrace_eq_pivotalIsoApp, pivotalIsoApp_rightDual,
+    rightAdjointMate_comp_evaluation, pivotalExactPairing_coevaluation, Category.assoc]
+  rw [whisker_exchange_assoc]
 
 /-- **Cyclicity of the left trace**: `leftTrace (f ≫ g) = leftTrace (g ≫ f)`. -/
 theorem leftTrace_comm {X Y : C} (f : X ⟶ Y) (g : Y ⟶ X) :
@@ -252,6 +271,29 @@ theorem rightTrace_unit (a : 𝟙_ C ⟶ 𝟙_ C) : rightTrace a = a := by
         rw [rightDim, rightTrace_def, rightTrace_def, MonoidalCategory.id_whiskerRight,
           Category.id_comp, comp_scalar_whiskerRight_assoc]
     _ = a := by rw [rightDim_unit, Category.comp_id]
+
+
+/-- The chosen-dual pivotal unit cap is the right unitor after its dual comparison. -/
+theorem pivotal_unit_cap_comparison :
+    (𝟙_ C) ◁ (rightDualUnitIso C).inv ≫
+        @evaluation C _ _ (RightRigidCategory.rightDual (𝟙_ C)).rightDual
+          (𝟙_ C) (pivotalExactPairing (𝟙_ C)) =
+      (ρ_ (𝟙_ C)).hom := by
+  apply (cancel_epi (ρ_ (𝟙_ C)).inv).1
+  nth_rewrite 1 [← coevaluation_comp_whiskerLeft_rightDualUnitIso_hom]
+  rw [Category.assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, Iso.hom_inv_id,
+    MonoidalCategory.whiskerLeft_id, Category.id_comp, Iso.inv_hom_id]
+  have h := rightTrace_unit (C := C) (𝟙 (𝟙_ C))
+  rw [rightTrace_def, MonoidalCategory.id_whiskerRight, Category.id_comp] at h
+  exact h
+
+/-- Closing an arbitrary scalar with the chosen-dual unit cap recovers that scalar. -/
+theorem empty_closure_scalar (a : 𝟙_ C ⟶ 𝟙_ C) :
+    (ρ_ (𝟙_ C)).inv ≫ a ▷ (𝟙_ C) ≫ (𝟙_ C) ◁ (rightDualUnitIso C).inv ≫
+        @evaluation C _ _ (RightRigidCategory.rightDual (𝟙_ C)).rightDual
+          (𝟙_ C) (pivotalExactPairing (𝟙_ C)) = a := by
+  rw [pivotal_unit_cap_comparison]
+  simp
 
 end Unit
 
