@@ -92,8 +92,8 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
       μₗ_associativity X Y n := by
         apply Mod.hom_ext
         apply Quiver.Hom.unmop_inj
-        simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_assoc_hom,
-          Mod.rightModLeftAction_map_hom, internalHomRightModStrength_hom]
+        simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_actionAssocIso_hom,
+          Mod.rightModLeftAction_actionHomRight_hom, internalHomRightModStrength_hom]
         -- Identify the opposite-module map with its concrete unmopped tensor carrier.
         change internalHomTensorStrength adj (X ⊗ Y) n ≫ R.map (αₗ X Y n).hom =
           (α_ X Y (R.obj n)).hom ≫ X ◁ internalHomTensorStrength adj Y n ≫
@@ -102,7 +102,7 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
       μₗ_unitality n := by
         apply Mod.hom_ext
         apply Quiver.Hom.unmop_inj
-        simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_unit_hom,
+        simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_actionUnitIso_hom,
           internalHomRightModStrength_hom]
         -- Identify the opposite-module map with its concrete unmopped tensor carrier.
         change (λ_ (R.obj n)).hom = internalHomTensorStrength adj (𝟙_ C) n ≫ R.map (λₗ n).hom
@@ -129,13 +129,12 @@ instance internalHomRightModStrength_isIso (X : C) [HasRightDual X] (n : M) :
   have : IsIso (internalHomRightModStrength adj X n).hom := by
     rw [h]
     infer_instance
-  let e := Mod.mkIso (asIso (internalHomRightModStrength adj X n).hom)
-    (internalHomRightModStrength adj X n).isModHom.smul_hom
-  have he : e.hom = internalHomRightModStrength adj X n := by
-    apply Mod.hom_ext
-    simp only [e, Mod.mkIso_hom_hom, asIso_hom]
-  rw [← he]
-  infer_instance
+  have : IsIso ((Mod.forget (mop (R.obj m))).map
+      (internalHomRightModStrength adj X n)) := by
+    -- The forgetful functor sends a module morphism to its underlying carrier.
+    change IsIso (internalHomRightModStrength adj X n).hom
+    infer_instance
+  exact isIso_of_reflects_iso _ (Mod.forget (mop (R.obj m)))
 
 /-- The right-module-valued internal Hom is left-linear under right rigidity. -/
 @[instance_reducible] noncomputable def internalHomRightModLeftLinear [RightRigidCategory C] :
@@ -176,12 +175,12 @@ theorem internalHomRightModLeftLinear_μₗ [RightRigidCategory C] (X : C) (n : 
     letI := internalHomRightModLeftLinear adj
     Functor.LaxLeftLinear.μₗ (internalHomRightModFunctor adj) X n =
       internalHomRightModStrength adj X n := by
+  unfold internalHomRightModLeftLinear
   let _ := internalEndMonObj adj
   let _ := Mod.rightModLeftAction (C := C) (A := R.obj m)
-  let _ := internalHomRightModLeftLinear adj
-  apply (cancel_mono (inv (internalHomRightModStrength adj X n))).mp
-  rw [← internalHomRightModLeftLinear_δₗ, Functor.LeftLinear.μₗ_comp_δₗ,
-    internalHomRightModLeftLinear_δₗ, IsIso.hom_inv_id]
+  let _ := internalHomRightModLaxLeftLinear adj
+  rw [Functor.LeftLinear.ofLaxLeftLinear_μₗ]
+  exact internalHomRightModLaxLeftLinear_μₗ adj X n
 
 /-- The underlying forward lineator is the canonical internal-Hom tensor strength. -/
 theorem internalHomRightModLeftLinear_μₗ_hom [RightRigidCategory C] (X : C) (n : M) :

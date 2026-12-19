@@ -86,33 +86,6 @@ noncomputable def internalHomFreeRightModNatTrans :
   let _ := internalEndMonObj adj
   exact internalHomFreeRightModHom_hom adj X
 
-/-- Tensor comparison identifies the free right module with the represented internal Hom
-of an action object, provided the tensor factor has a right dual. -/
-noncomputable def internalHomFreeRightModIso (X : C) [HasRightDual X] :
-    letI := internalEndMonObj adj
-    (TauCeti.freeMod (mop (R.obj m))).obj (mop X) ≅
-      (internalHomRightModFunctor adj).obj (X ⊙ₗ m) := by
-  letI := internalEndMonObj adj
-  -- Reuse the dual-free comparison's equivariance; rigidity supplies only invertibility.
-  let N := (TauCeti.freeMod (mop (R.obj m))).obj (mop X)
-  let P := (internalHomRightModFunctor adj).obj (X ⊙ₗ m)
-  let _ := N.mod
-  let _ := P.mod
-  let f : N.X ⟶ P.X := (internalHomFreeRightModHom adj X).hom
-  let _ : IsModHom (mop (R.obj m)) f := (internalHomFreeRightModHom adj X).isModHom
-  have hf : f = (internalHomTensorStrength adj X m).mop := by rfl
-  exact Mod.mkIso (asIso (internalHomTensorStrength adj X m).mop) (by
-    simpa only [asIso_hom, hf] using IsModHom.smul_hom (A := mop (R.obj m)) (f := f))
-
-/-- The free right-module comparison has the canonical tensor strength as its carrier. -/
-theorem internalHomFreeRightModIso_hom (X : C) [HasRightDual X] :
-    letI := internalEndMonObj adj
-    (internalHomFreeRightModIso adj X).hom.hom.unmop = internalHomTensorStrength adj X m := by
-  let _ := internalEndMonObj adj
-  simp only [internalHomFreeRightModIso, Mod.mkIso_hom_hom, asIso_hom]
-  -- The constructor uses the same typed tensor-strength morphism before taking mop/unmop.
-  rfl
-
 /-- Under the free right-module comparison, its generators are the action adjunction unit. -/
 theorem internalHomFreeRightModHom_generators (X : C) :
     letI := internalEndMonObj adj
@@ -148,22 +121,21 @@ theorem internalHomFreeRightModHom_counit (n : M) :
   rw [internalHomEval_eq_counit_app]
   exact (internalHomComp_self_eq_strength_counit adj n).symm
 
-/-- The rigid free-module isomorphism has the dual-free comparison as its forward map. -/
-@[simp] theorem internalHomFreeRightModIso_hom_eq (X : C) [HasRightDual X] :
-    letI := internalEndMonObj adj
-    (internalHomFreeRightModIso adj X).hom = internalHomFreeRightModHom adj X := by
-  let _ := internalEndMonObj adj
-  apply Mod.hom_ext
-  apply Quiver.Hom.unmop_inj
-  rw [internalHomFreeRightModIso_hom, internalHomFreeRightModHom_hom]
-
 instance internalHomFreeRightModHom_isIso (X : C) [HasRightDual X] :
     letI := internalEndMonObj adj
     IsIso (internalHomFreeRightModHom adj X) := by
   let _ := internalEndMonObj adj
-  rw [← internalHomFreeRightModIso_hom_eq]
-  infer_instance
-
+  have h : (internalHomFreeRightModHom adj X).hom =
+      (internalHomTensorStrength adj X m).mop := by
+    apply Quiver.Hom.unmop_inj
+    exact internalHomFreeRightModHom_hom adj X
+  have : IsIso ((Mod.forget (mop (R.obj m))).map
+      (internalHomFreeRightModHom adj X)) := by
+    -- Expose the bundled module carrier to compare the underlying tensor morphisms.
+    change IsIso (internalHomFreeRightModHom adj X).hom
+    rw [h]
+    infer_instance
+  exact isIso_of_reflects_iso _ (Mod.forget (mop (R.obj m)))
 
 /-- Under right rigidity, the dual-free natural comparison is a natural isomorphism. -/
 noncomputable def internalHomFreeRightModNatIso [RightRigidCategory C] :

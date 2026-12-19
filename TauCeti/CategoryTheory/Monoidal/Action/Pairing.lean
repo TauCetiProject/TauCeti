@@ -43,7 +43,7 @@ noncomputable def actionPairingCounit (m : M) : Y ⊙ₗ X ⊙ₗ m ⟶ m :=
 theorem actionPairing_right_triangle (m : M) :
     actionPairingUnit X Y (X ⊙ₗ m) ≫ X ⊴ₗ actionPairingCounit X Y m = 𝟙 _ := by
   simp only [actionPairingUnit, actionPairingCounit, actionHomRight_comp, Category.assoc]
-  rw [reassoc_of% (action_evaluation_coevaluation X Y m)]
+  rw [reassoc_of% (evaluation_coevaluation_actionHom X Y m)]
   simp only [← actionHomRight_comp, Iso.inv_hom_id,
     actionHomRight_id, Category.comp_id]
 
@@ -51,7 +51,7 @@ theorem actionPairing_right_triangle (m : M) :
 theorem actionPairing_left_triangle (m : M) :
     Y ⊴ₗ actionPairingUnit X Y m ≫ actionPairingCounit X Y (Y ⊙ₗ m) = 𝟙 _ := by
   simp only [actionPairingUnit, actionPairingCounit, actionHomRight_comp, Category.assoc]
-  rw [reassoc_of% (action_coevaluation_evaluation X Y m)]
+  rw [reassoc_of% (coevaluation_evaluation_actionHom X Y m)]
   simp only [Iso.inv_hom_id, Category.comp_id]
   rw [← actionHomRight_comp, Iso.inv_hom_id, actionHomRight_id]
 
@@ -59,26 +59,31 @@ theorem actionPairing_left_triangle (m : M) :
 @[reassoc] theorem actionPairingUnit_naturality {m n : M} (f : m ⟶ n) :
     f ≫ actionPairingUnit X Y n = actionPairingUnit X Y m ≫ X ⊴ₗ Y ⊴ₗ f := by
   simp only [actionPairingUnit, Category.assoc]
-  rw [← actionUnitIso_inv_naturality_assoc, action_exchange_assoc,
-    ← actionAssocIso_hom_actionHomRight]
+  rw [← actionUnitIso_inv_naturality_assoc, action_exchange_assoc]
+  simp only [← id_actionHom, ← actionAssocIso_hom_naturality,
+    tensorHom_id, id_whiskerRight]
 
 /-- The acted-on evaluation is natural in the acted-on object. -/
 @[reassoc] theorem actionPairingCounit_naturality {m n : M} (f : m ⟶ n) :
     Y ⊴ₗ X ⊴ₗ f ≫ actionPairingCounit X Y n = actionPairingCounit X Y m ≫ f := by
   simp only [actionPairingCounit, Category.assoc]
-  rw [actionAssocIso_inv_actionHomRight_assoc, action_exchange_assoc,
-    ← actionUnitIso_hom_naturality]
+  have h := actionAssocIso_inv_naturality_assoc (𝟙 Y) (𝟙 X) f
+    (ε_ X Y ⊵ₗ n ≫ (λₗ n).hom)
+  simp only [tensorHom_id, id_whiskerRight, id_actionHom] at h
+  rw [h, action_exchange_assoc, ← actionUnitIso_hom_naturality]
 
 /-- An exact pairing induces an adjunction on any category with a monoidal left action. -/
 noncomputable def actionLeftAdjunction : actionLeft M Y ⊣ actionLeft M X where
   unit :=
     { app := actionPairingUnit X Y
       naturality := fun _ _ f => by
+        -- Expand the composed action functor maps to their underlying action morphisms.
         change f ≫ actionPairingUnit X Y _ = actionPairingUnit X Y _ ≫ X ⊴ₗ Y ⊴ₗ f
         exact actionPairingUnit_naturality X Y f }
   counit :=
     { app := actionPairingCounit X Y
       naturality := fun _ _ f => by
+        -- Expand the composed action functor maps to their underlying action morphisms.
         change Y ⊴ₗ X ⊴ₗ f ≫ actionPairingCounit X Y _ = actionPairingCounit X Y _ ≫ f
         exact actionPairingCounit_naturality X Y f }
   left_triangle_components := actionPairing_left_triangle X Y
@@ -103,6 +108,6 @@ noncomputable def actionLeftAdjunction : actionLeft M Y ⊣ actionLeft M X where
         ((α_ Y X A).inv ≫ ε_ X Y ▷ A ≫ (λ_ A).hom) ⊵ₗ m := by
   simp only [actionPairingCounit, comp_actionHomLeft, Category.assoc,
     whiskerRight_actionHomLeft, leftUnitor_actionHom, Iso.inv_hom_id_assoc]
-  rw [reassoc_of% (actionAssociator_inv_hom Y X A m)]
+  rw [reassoc_of% (associator_actionHom_inv_hom Y X A m)]
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction

@@ -62,10 +62,12 @@ theorem internalHomLaxLeftLinear_μₗ (X : C) (n : M) :
   rw [actionRightOplaxLeftLinear_δₗ]
   let e : ((X ⊗ R.obj n) ⊙ₗ m ⟶ X ⊙ₗ n) ≃
       (X ⊗ R.obj n ⟶ R.obj (X ⊙ₗ n)) := adj.homEquiv _ _
+  -- Expose the bundled module carrier to compare the underlying tensor morphisms.
   change e ((αₗ X (R.obj n) m).hom ≫ X ⊴ₗ adj.counit.app n) =
     internalHomTensorStrength adj X n
   apply e.symm.injective
   rw [e.symm_apply_apply]
+  -- Expose the bundled module carrier to compare the underlying tensor morphisms.
   change (αₗ X (R.obj n) m).hom ≫ X ⊴ₗ adj.counit.app n =
     internalHomTensorStrength adj X n ⊵ₗ m ≫ adj.counit.app (X ⊙ₗ n)
   simpa only [internalHomEval_eq_counit_app] using
@@ -130,7 +132,7 @@ theorem internalHomLaxLeftLinear_μₗ (X : C) (n : M) :
     ← action_exchange_assoc, internalHomTensorStrength_eval]
   simp only [actionHomRight_comp]
   rw [associator_actionHom_assoc]
-  rw [actionAssocIso_hom_actionHomRight_assoc]
+  simp only [← id_actionHom, ← actionAssocIso_hom_naturality_assoc, tensorHom_id, id_whiskerRight]
 
 /-- The tensor comparison intertwines the internal endomorphism right actions. -/
 @[reassoc] theorem internalHomTensorStrength_rightAction (X : C) (n : M) :
@@ -156,9 +158,11 @@ theorem internalHomTensorStrength_one (X : C) :
       adj.unit.app X := by
   -- Give the adjunction unit its represented tensor-action endpoints before evaluation.
   let u : X ⟶ R.obj (X ⊙ₗ m) := adj.unit.app X
+  -- Expose the bundled module carrier to compare the underlying tensor morphisms.
   change (ρ_ X).inv ≫ X ◁ internalEndOne adj ≫ internalHomTensorStrength adj X m = u
   apply internalHom_hom_ext adj
   have hu := internalHom_unit_eval adj X
+  -- Expose the bundled module carrier to compare the underlying tensor morphisms.
   change u ⊵ₗ m ≫ internalHomEval adj (X ⊙ₗ m) = 𝟙 (X ⊙ₗ m) at hu
   rw [hu]
   simp only [comp_actionHomLeft, Category.assoc, internalHomTensorStrength_eval,

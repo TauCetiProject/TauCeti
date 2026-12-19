@@ -35,7 +35,7 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 private noncomputable def actionTensorLeftIso (m : M) (Y : C) :
     tensorLeft Y ⋙ actionRight C m ≅ actionRight C m ⋙ actionLeft M Y :=
   NatIso.ofComponents (fun T => αₗ Y T m) (fun {T T'} f => by
-    -- Identify the transported Hom equivalence at the identity with the counit.
+    -- Expand the two composed functor maps to action-associator naturality.
     change (Y ◁ f) ⊵ₗ m ≫ (αₗ Y T' m).hom =
       (αₗ Y T m).hom ≫ Y ⊴ₗ f ⊵ₗ m
     simp only [whiskerLeft_actionHomLeft, Category.assoc, Iso.inv_hom_id, Category.comp_id])
@@ -76,7 +76,7 @@ acted-on evaluation. In particular that comparison is invertible under an exact 
       internalHomTensorStrength adj X n := by
   let a := internalHomTensorAdjunctionOfExactPairing adj X Y
   let b := adj.comp (actionLeftAdjunction (M := M) X Y)
-  -- Identify the transported Hom equivalence at the identity with the counit.
+  -- Expand the tensor isomorphism to the right-adjoint uniqueness comparison.
   change (a.rightAdjointUniq b).hom.app n = internalHomTensorStrength adj X n
   apply (b.homEquiv _ n).symm.injective
   rw [Adjunction.homEquiv_symm_rightAdjointUniq_hom_app]
@@ -94,7 +94,7 @@ acted-on evaluation. In particular that comparison is invertible under an exact 
       e.symm f = Y ⊴ₗ f ≫ actionPairingCounit X Y n := by
     rw [← actionLeftAdjunction_counit_app]
     exact (actionLeftAdjunction (M := M) X Y).homEquiv_counit _ _ f
-  -- Identify the transported Hom equivalence at the identity with the counit.
+  -- Evaluate the first adjunction at the identity and expand the second composed Hom map.
   change a.counit.app n = (e.trans d).symm (internalHomTensorStrength adj X n)
   rw [Equiv.symm_trans_apply, hd, he]
   rw [internalHomTensorStrength_eval, actionHomRight_comp, Category.assoc,
