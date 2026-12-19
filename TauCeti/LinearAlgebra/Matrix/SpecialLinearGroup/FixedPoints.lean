@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
 
 /-!
 # Fixed vectors of the special linear group
@@ -23,7 +24,10 @@ public theorem eq_zero_of_forall_smul_eq_self {ι R : Type*} [Fintype ι] [Decid
     v = 0 := by
   funext j
   obtain ⟨i, hij⟩ := exists_ne j
-  have hi := congrFun (h (transvection hij 1)) i
-  simpa [SpecialLinearGroup.smul_def, transvection_coe, add_mulVec, single_mulVec_eq] using hi
+  have hv : Matrix.transvection i j 1 *ᵥ v = v := by
+    simpa only [SpecialLinearGroup.smul_def, transvection_coe, smul_eq_mulVec,
+      Matrix.transvection] using
+      h (transvection hij 1)
+  simpa only [one_mul, Pi.zero_apply] using (Matrix.transvection_mulVec_eq_self_iff i j 1 v).mp hv
 
 end Matrix.SpecialLinearGroup
