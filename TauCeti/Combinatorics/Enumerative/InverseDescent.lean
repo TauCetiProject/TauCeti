@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
+import Mathlib.Data.Fintype.Perm
 import TauCeti.GroupTheory.Perm.LevelMatrix
 
 /-!
@@ -32,10 +33,19 @@ permutations, is the classical construction of Stanley, *Enumerative Combinatori
 For instance, for `α = β = (1, …, 1)` there is no condition on `w`, and the matrices are the
 permutation matrices; for `α = (n)` only the identity qualifies, and the only matrix is the row `β`.
 
+Requiring the descents to be exactly the ends of the blocks, that is, `w` to have descent
+composition `α` and `w⁻¹` descent composition `β`, gives a finer count. By inclusion and exclusion
+over the compositions coarser than `α` and `β`, it is the alternating sum of the coarse counts
+(`Composition.natCast_natCard_perm_descentSet_eq_and_inv_eq`). The signs are the Möbius function
+of the refinement order (`Composition.sum_neg_one_pow_length_sub_length_right`).
+
 ## Main results
 
 * `Composition.natCard_perm_descentSet_subset_and_inv_subset_eq_card`: the number of permutations
   `w` with the descents of `w`, and those of `w⁻¹`, among the ends of blocks of two compositions.
+* `Composition.natCast_natCard_perm_descentSet_eq_and_inv_eq`: the number of permutations `w` such
+  that `w` has descent composition `α` and `w⁻¹` has descent composition `β`, as an alternating
+  sum of the numbers above.
 
 ## References
 
@@ -68,5 +78,48 @@ theorem natCard_perm_descentSet_subset_and_inv_subset_eq_card :
   simp only [ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt, Equiv.injective]
   rw [natCard_perm_and_inv_strictMonoOn_levels_eq_card α.index_mono β.index_mono]
   simp only [card_filter_index_eq]
+
+/-- **Permutations by the descent compositions of the permutation and of its inverse, by inclusion
+and exclusion.** For compositions `α` and `β` of `n`, the number of permutations `w` of `Fin n`
+such that `w` has descent composition `α` and `w⁻¹` has descent composition `β` is, in any ring,
+the alternating sum `∑_(γ, δ) (-1)^(ℓ(α) - ℓ(γ)) (-1)^(ℓ(β) - ℓ(δ)) N(γ, δ)` over the
+compositions `γ` coarser than `α` and `δ` coarser than `β`. Here `N(γ, δ)` is the number of
+permutations `w` whose descents are among the positions allowed by `γ`, and those of `w⁻¹` among
+the positions allowed by `δ`, as in
+`Composition.natCard_perm_descentSet_subset_and_inv_subset_eq_card`. -/
+theorem natCast_natCard_perm_descentSet_eq_and_inv_eq {R : Type*} [Ring R] :
+    (Nat.card {w : Equiv.Perm (Fin n) //
+        ofDescentSet n (descentSet w) = α ∧ ofDescentSet n (descentSet ⇑w⁻¹) = β} : R) =
+      ∑ γ : Composition n with γ.boundaries ⊆ α.boundaries,
+        ∑ δ : Composition n with δ.boundaries ⊆ β.boundaries,
+          (-1 : R) ^ (α.length - γ.length) * (-1) ^ (β.length - δ.length) *
+            Nat.card {w : Equiv.Perm (Fin n) //
+              (ofDescentSet n (descentSet w)).boundaries ⊆ γ.boundaries ∧
+                (ofDescentSet n (descentSet ⇑w⁻¹)).boundaries ⊆ δ.boundaries} := by
+  classical
+  -- For a composition `θ`, the signed sum over the `γ` coarser than `α` with `θ` finer than `γ`
+  -- detects `θ = α`.
+  have key (θ α : Composition n) :
+      ∑ γ : Composition n with γ.boundaries ⊆ α.boundaries,
+        (if θ.boundaries ⊆ γ.boundaries then (-1 : R) ^ (α.length - γ.length) else 0) =
+          if θ = α then 1 else 0 := by
+    rw [← sum_neg_one_pow_length_sub_length_right θ α, ← sum_filter, filter_filter]
+    exact sum_congr (filter_congr fun _ _ => and_comm) fun _ _ => rfl
+  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, natCast_card_filter]
+  calc _ = ∑ w : Equiv.Perm (Fin n),
+        (∑ γ : Composition n with γ.boundaries ⊆ α.boundaries,
+          if (ofDescentSet n (descentSet w)).boundaries ⊆ γ.boundaries then
+            (-1 : R) ^ (α.length - γ.length) else 0) *
+        (∑ δ : Composition n with δ.boundaries ⊆ β.boundaries,
+          if (ofDescentSet n (descentSet ⇑w⁻¹)).boundaries ⊆ δ.boundaries then
+            (-1 : R) ^ (β.length - δ.length) else 0) := by
+        simp only [key, ite_zero_mul_ite_zero, mul_one]
+    _ = _ := by
+        -- Expand the product and move the sum over `w` inside the sums over `γ` and `δ`.
+        simp only [sum_mul_sum]
+        refine sum_comm.trans (sum_congr rfl fun γ _ => sum_comm.trans
+          (sum_congr rfl fun δ _ => ?_))
+        rw [mul_sum]
+        exact sum_congr rfl fun w _ => by rw [ite_zero_mul_ite_zero, mul_ite_zero, mul_one]
 
 end Composition
