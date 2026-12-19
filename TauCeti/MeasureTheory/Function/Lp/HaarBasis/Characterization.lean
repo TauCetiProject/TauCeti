@@ -41,17 +41,6 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : ℝ≥0}
 
-private theorem haarProjection_phase_sum_ae_eq (s : Finset ℕ)
-    (f : Lp E p (volume : Measure I)) (a : ℕ → 𝕜) :
-    (∑ k ∈ s, a k • (haarProjectionFamily 𝕜 E p).component k f) =ᵐ[volume]
-      fun x ↦ ∑ k ∈ s, haarFun k x • a k • haarCoeff f k := by
-  refine (Lp.coeFn_fun_finsetSum s _).trans ?_
-  filter_upwards [ae_all_iff.mpr fun k ↦
-    Lp.coeFn_smul_ae_eq_of_ae_eq (a k) (haarProjection_ae_eq (𝕜 := 𝕜) k f)] with x hx
-  exact Finset.sum_congr rfl fun k _ ↦ by
-    simpa only [Pi.smul_apply, haarProjectionFamily_component,
-      smul_comm (a k) (_ : ℝ)] using hx k
-
 /-- Finite phase bounds on the actual Bochner Haar projections have exactly the
 same admissible constants as the Paley–Walsh cube tests. The denominator is the
 unweighted sum over the same finite set, including the mean if selected. -/
