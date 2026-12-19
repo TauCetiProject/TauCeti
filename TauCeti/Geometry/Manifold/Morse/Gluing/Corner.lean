@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Passage
 public import TauCeti.Geometry.Manifold.Morse.Stable.Gluing
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Sphere
+import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.ProdLp.Congr
@@ -56,12 +57,21 @@ injective derivative. So the first box is read with Euclidean norms on the two f
 is a round sphere; the model flow and the gluing are the same, and a Euclidean box of
 radius `ε` lies in the sup-norm box of the same radius.
 
+The two boxes exist at every twice-broken trajectory: the first, with round faces, at `q₁`
+(`TauCeti.IsAdaptedPseudoGradient.exists_euclideanMorseBox_of_broken`), and the second at `q₂`, with
+the flow carrying the exit point of the first to the entrance point of the second
+(`exists_morseBoxes_of_twiceBroken`). Near the four points where the broken trajectory crosses
+their faces, the stable or unstable set of the centre of each box lies in a coordinate plane, as
+the corner chart requires.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner`: the corner chart of
   glued trajectories at a twice-broken trajectory, in the split coordinates of the two boxes.
+* `exists_morseBoxes_of_twiceBroken`: the two Morse boxes at a twice-broken trajectory, with the
+  four crossing points of its faces.
 
 ## References
 
@@ -892,6 +902,98 @@ theorem IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner
     obtain ⟨hball, hgood⟩ := hBC (mk_mem_prod (hB₁₂ (mk_mem_prod hr hh'B)) hzC)
     simp only [hΨdef, ContinuousLinearEquiv.withLpProdCongr_toLp, hσh', hιz] at hball hgood
     exact ⟨d z, hball, hgood hne hpass⟩
+
+/-! ### Morse boxes at a twice-broken trajectory -/
+
+/-- Near a point of a Morse chart `φ` at `q` lying in a cube of radius `ρ` on which the stable and
+unstable sets of `q` are the coordinate planes, these sets still lie in the coordinate planes. -/
+private theorem eventually_mem_coordPlanes_of_norm_coord_lt {q y : M} (φ : MorseChart E f q)
+    {ρ : ℝ} (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
+      (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
+      (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
+    (hy : y ∈ φ.toChart.source) (hyρ : ‖φ.coord (φ.toChart y)‖ < ρ) :
+    ∀ᶠ w in 𝓝 y,
+      (w ∈ hX.flow.stableSet q → (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
+      (w ∈ hX.flow.unstableSet q → (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0) := by
+  have hcont : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) y :=
+    φ.continuous_coord.norm.continuousAt.comp (φ.toChart.continuousAt hy)
+  filter_upwards [φ.toChart.open_source.mem_nhds hy, hcont.eventually (gt_mem_nhds hyρ)]
+    with w hw hwρ
+  exact ⟨(hloc w hw hwρ).1.1, (hloc w hw hwρ).2.1⟩
+
+/-- **Two Morse boxes at a twice-broken trajectory.** Let `a₁`, `a₂` and `a₃` be points of
+trajectories from `p` to `q₁`, from `q₁` to `q₂` and from `q₂` to `q₃`, with `p ≠ q₁`, `q₁ ≠ q₂` and
+`q₂ ≠ q₃`. There are Morse charts `φ₁` at `q₁` and `φ₂` at `q₂` in which `X` is linear, and boxes
+in them, of radius `ε` read with Euclidean norms on the two split factors of `φ₁` and of radius `δ`
+read with the sup norms of `φ₂`, such that the broken trajectory
+
+* enters the first box at the point `y₁ = Φ_{T₁} a₁` of its entrance face `‖u‖₂ = ε`, `v = 0`;
+* leaves it at the point `y₂ = Φ_{T₂} a₂` of its exit face `u = 0`, `‖v‖₂ = ε`;
+* enters the second box at the point `y₃ = Φ_T y₂` of its entrance face `‖u‖ = δ`, `v = 0`;
+* leaves it at the point `y₄ = Φ_{T₄} a₃` of its exit face `u = 0`, `‖v‖ = δ`.
+
+The cubes of radii `2 ε` and `2 δ` lie in the two charts, on cubes of radii `ρ₁ > 2 ε` and
+`ρ₂ > 2 δ` the stable and unstable sets of `q₁` and `q₂` are the coordinate planes, and near each of
+the four points the stable or unstable set of the centre of its box lies in the corresponding
+coordinate plane. These are the data of a twice-broken trajectory that the corner chart of glued
+trajectories `IsMorseSmale.exists_homeomorph_closure_biUnion_splitGluingPairs_corner` takes. -/
+theorem exists_morseBoxes_of_twiceBroken (hf : IsMorse 𝓘(ℝ, E) f) {p q₁ q₂ q₃ a₁ a₂ a₃ : M}
+    (hpq₁ : p ≠ q₁) (hq₁q₂ : q₁ ≠ q₂) (hq₂q₃ : q₂ ≠ q₃)
+    (ha₁ : a₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₁)
+    (ha₂ : a₂ ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂)
+    (ha₃ : a₃ ∈ hX.flow.unstableSet q₂ ∩ hX.flow.stableSet q₃) :
+    ∃ (φ₁ : MorseChart E f q₁) (φ₂ : MorseChart E f q₂) (ε δ ρ₁ ρ₂ T₁ T₂ T T₄ : ℝ)
+      (y₁ y₂ y₃ y₄ : M),
+      (∀ y ∈ φ₁.toChart.source, φ₁.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ₁.toChart y (X y)) =
+        fun i ↦ -(φ₁.weight i * φ₁.coord (φ₁.toChart y) i)) ∧
+      (∀ y ∈ φ₂.toChart.source, φ₂.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ₂.toChart y (X y)) =
+        fun i ↦ -(φ₂.weight i * φ₂.coord (φ₂.toChart y) i)) ∧
+      0 < ε ∧ 0 < δ ∧ 2 * ε < ρ₁ ∧ 2 * δ < ρ₂ ∧
+      (∀ z, ‖z‖ ≤ 2 * ε → φ₁.coord.symm z ∈ φ₁.toChart.target) ∧
+      (∀ z, ‖z‖ ≤ 2 * δ → φ₂.coord.symm z ∈ φ₂.toChart.target) ∧
+      (∀ w ∈ φ₁.toChart.source, ‖φ₁.coord (φ₁.toChart w)‖ < ρ₁ →
+        (w ∈ hX.flow.stableSet q₁ ↔ (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd = 0) ∧
+        (w ∈ hX.flow.unstableSet q₁ ↔ (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst = 0)) ∧
+      (∀ w ∈ φ₂.toChart.source, ‖φ₂.coord (φ₂.toChart w)‖ < ρ₂ →
+        (w ∈ hX.flow.stableSet q₂ ↔ (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).snd = 0) ∧
+        (w ∈ hX.flow.unstableSet q₂ ↔ (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst = 0)) ∧
+      hX.flow T₁ a₁ = y₁ ∧ hX.flow T₂ a₂ = y₂ ∧ hX.flow T y₂ = y₃ ∧ hX.flow T₄ a₃ = y₄ ∧
+      y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₁ ∧ y₁ ∈ φ₁.toChart.source ∧
+      (∀ᶠ w in 𝓝 y₁, w ∈ hX.flow.stableSet q₁ →
+        (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).snd = 0) ∧
+      ‖(WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₁))).fst :
+        EuclideanSpace ℝ {i // φ₁.weight i = 1})‖ = ε ∧
+      y₂ ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂ ∧ y₂ ∈ φ₁.toChart.source ∧
+      (∀ᶠ w in 𝓝 y₂, w ∈ hX.flow.unstableSet q₁ →
+        (φ₁.splitCoord (φ₁.coord (φ₁.toChart w))).fst = 0) ∧
+      ‖(WithLp.toLp 2 (φ₁.splitCoord (φ₁.coord (φ₁.toChart y₂))).snd :
+        EuclideanSpace ℝ {i // ¬φ₁.weight i = 1})‖ = ε ∧
+      y₃ ∈ φ₂.toChart.source ∧
+      (∀ᶠ w in 𝓝 y₃, w ∈ hX.flow.stableSet q₂ →
+        (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).snd = 0) ∧
+      ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart y₃))).fst‖ = δ ∧
+      y₄ ∈ hX.flow.unstableSet q₂ ∩ hX.flow.stableSet q₃ ∧ y₄ ∈ φ₂.toChart.source ∧
+      (∀ᶠ w in 𝓝 y₄, w ∈ hX.flow.unstableSet q₂ →
+        (φ₂.splitCoord (φ₂.coord (φ₂.toChart w))).fst = 0) ∧
+      ‖(φ₂.splitCoord (φ₂.coord (φ₂.toChart y₄))).snd‖ = δ := by
+  -- The first box, with round faces, at `q₁`, and the second box at `q₂`.
+  obtain ⟨φ₁, ε, ρ₁, T₁, T₂, _, _, hφ₁, hε, hερ, hε₂, hloc₁, rfl, rfl, hy₁φ, hy₂φ, -, hy₁ε, -,
+    hy₂ε, hy₁ρ, hy₂ρ⟩ := hX.exists_euclideanMorseBox_of_broken hf hpq₁ hq₁q₂ ha₁ ha₂
+  obtain ⟨φ₂, δ, ρ₂, T₃, T₄, _, _, hφ₂, hδ, hδρ, hδ₂, hloc₂, rfl, rfl, hy₃φ, hy₄φ, -, hy₃δ,
+    -, hy₄δ, hn₃, hn₄⟩ := hX.exists_morseBox_of_broken hf hq₁q₂ hq₂q₃ ha₂ ha₃
+  refine ⟨φ₁, φ₂, ε, δ, ρ₁, ρ₂, T₁, T₂, T₃ - T₂, T₄, _, _, _, _, hφ₁, hφ₂, hε, hδ, hερ, hδρ, hε₂,
+    hδ₂, hloc₁, hloc₂, rfl, rfl, by rw [← Flow.map_add, sub_add_cancel], rfl,
+    hX.flow.isInvariant_unstableSet_inter_stableSet p q₁ T₁ ha₁, hy₁φ,
+    (hX.eventually_mem_coordPlanes_of_norm_coord_lt φ₁ hloc₁ hy₁φ (by linarith)).mono
+      fun _ h ↦ h.1, hy₁ε,
+    hX.flow.isInvariant_unstableSet_inter_stableSet q₁ q₂ T₂ ha₂, hy₂φ,
+    (hX.eventually_mem_coordPlanes_of_norm_coord_lt φ₁ hloc₁ hy₂φ (by linarith)).mono
+      fun _ h ↦ h.2, hy₂ε, hy₃φ,
+    (hX.eventually_mem_coordPlanes_of_norm_coord_lt φ₂ hloc₂ hy₃φ (by linarith)).mono
+      fun _ h ↦ h.1, hy₃δ,
+    hX.flow.isInvariant_unstableSet_inter_stableSet q₂ q₃ T₄ ha₃, hy₄φ,
+    (hX.eventually_mem_coordPlanes_of_norm_coord_lt φ₂ hloc₂ hy₄φ (by linarith)).mono
+      fun _ h ↦ h.2, hy₄δ⟩
 
 end IsAdaptedPseudoGradient
 

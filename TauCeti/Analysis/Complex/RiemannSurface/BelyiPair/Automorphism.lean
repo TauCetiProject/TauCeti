@@ -204,8 +204,7 @@ theorem coe_isoMulEquivDeckRestrict_symm_apply (ψ : deck P.restrict)
     P.isoMulEquivDeckRestrict.symm ψ x =
       ((ψ : P.β ⁻¹' range toOnePoint ≃ₜ P.β ⁻¹' range toOnePoint) x : P.X) :=
   (congrFun (P.coe_isoMulEquivDeck_symm_apply _) _).trans <|
-    (TopBranchedCover.coe_deckMulEquivDeckRestrict_symm_apply _ _ _).trans <|
-      congrArg (fun f => (DFunLike.coe f x : P.X)) (MulEquiv.subgroupCongr_symm_apply _ ψ)
+    TopBranchedCover.coe_deckMulEquivDeckRestrict_symm_apply _ _ _
 
 end Deck
 

@@ -44,6 +44,8 @@ is `ε'` replaced by its negation.
 
 * `TauCeti.IsPreJointHarmonic.of_isKHighest`, `TauCeti.IsJointHarmonic.isPreJointHarmonic`: a
   pre-joint harmonic from any column `K`-highest weight; a joint harmonic is a pre-joint harmonic.
+* `TauCeti.IsPreJointHarmonic.sub_smul`: a nonzero combination `P - c • Q` of pre-joint harmonics
+  is a pre-joint harmonic.
 * `TauCeti.IsJointHarmonic.rename_swap`: exchanging the rows and the columns.
 * `TauCeti.isJointHarmonic_one`, `TauCeti.isPreJointHarmonic_one`: the vacuum `1` is a joint
   and a pre-joint harmonic for the vacuum weights (of both sides, resp. of the rows only).
@@ -60,8 +62,9 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/DiscreteSeries/Theta/FockDualPair.lean`, declarations
 `New.FockDualPair.IsPreJointHarmonic`, `New.IsJointHarmonic` and `New.IsJointHarmonic.swap`, and
-file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declaration
-`New.FockDualPair.IsJointHighest.isPreJointHarmonic`. There the column action is the
+file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declarations
+`New.FockDualPair.IsJointHighest.isPreJointHarmonic` and
+`New.FockDualPair.IsPreJointHarmonic.sub_smul`. There the column action is the
 contragredient of the one here, and a joint harmonic also records that the parameters match.
 -/
 
@@ -135,6 +138,20 @@ theorem IsJointHarmonic.isPreJointHarmonic {P : MvPolynomial (I × I') K}
     (h : IsJointHarmonic K ε ε' γ γ' l m P) : IsPreJointHarmonic K ε ε' γ l m P :=
   .of_isKHighest h.ne_zero h.isRowTermwiseHarmonic h.isColTermwiseHarmonic
     h.isKHighest_fockRowHom h.isKHighest_fockColHom
+
+/-- A combination `P - c • Q` of pre-joint harmonics is a pre-joint harmonic, unless it is zero. -/
+theorem IsPreJointHarmonic.sub_smul {P Q : MvPolynomial (I × I') K} {c : K}
+    (hP : IsPreJointHarmonic K ε ε' γ l m P) (hQ : IsPreJointHarmonic K ε ε' γ l m Q)
+    (h : P ≠ c • Q) : IsPreJointHarmonic K ε ε' γ l m (P - c • Q) where
+  ne_zero := sub_ne_zero.2 h
+  fockRowLower_eq_zero a b hab := by
+    simp [hP.fockRowLower_eq_zero a b hab, hQ.fockRowLower_eq_zero a b hab]
+  fockColLower_eq_zero c d hcd := by
+    simp [hP.fockColLower_eq_zero c d hcd, hQ.fockColLower_eq_zero c d hcd]
+  isKHighest_fockRowHom := by
+    simpa [sub_eq_add_neg] using hP.isKHighest_fockRowHom.add (hQ.isKHighest_fockRowHom.smul (-c))
+  fockColHom_single_eq_zero c d hcd hdc := by
+    simp [hP.fockColHom_single_eq_zero c d hcd hdc, hQ.fockColHom_single_eq_zero c d hcd hdc]
 
 /-- **Exchanging the two members of the pair.** Renaming `z a c` as `z c a` turns a joint
 harmonic for `(ε, l, γ)` on the rows and `(ε', m, γ')` on the columns into a joint harmonic with

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Sequences
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.OrderIsoNat
+import TauCeti.Topology.EMetricSpace.Truncated
 
 /-!
 # Partitions, jumps and relative compactness of càdlàg paths
@@ -19,6 +20,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
 * `IsCadlag.exists_partition_dist_lt`: for every `ε > 0` and horizon `T`, there is a partition
   `⊥ = t₀ < t₁ < ⋯ < tᵥ = T` such that any two values of `f` on each half-open interval
   `[tᵢ, tᵢ₊₁)` lie at distance less than `ε` (Billingsley's Lemma 1 of §12).
+* `IsCadlag.exists_partition_edist_lt`: the same partition lemma for paths valued in a
+  pseudo-emetric space, with `edist (f s) (f r) < ε` on every cell.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
@@ -43,7 +46,7 @@ exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`).
 public section
 
 open Filter Function Set
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace IsCadlag
 
@@ -109,6 +112,36 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
   have := dist_triangle_right (f s) (f r) (f (τ i).untopA)
   linarith [hdist hs, hdist hr]
 
+end Jumps
+
+section EMetricJumps
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
+  [OrderTopology X] [PseudoEMetricSpace E] {f : X → E}
+
+/-- **Billingsley's partition lemma, extended-distance form.** For `ε > 0` and every horizon `T`,
+a càdlàg path admits a partition `⊥ = p 0 < p 1 < ⋯ < p v = T` such that on each half-open
+interval `[p i, p (i + 1))` any two values of the path lie at extended distance less than `ε`. -/
+theorem exists_partition_edist_lt (hf : IsCadlag f) {ε : ℝ≥0∞} (hε : 0 < ε) (T : X) :
+    ∃ (v : ℕ) (p : Fin (v + 1) → X), p 0 = ⊥ ∧ p (Fin.last v) = T ∧ StrictMono p ∧
+      ∀ i : Fin v, ∀ s ∈ Ico (p i.castSucc) (p i.succ), ∀ r ∈ Ico (p i.castSucc) (p i.succ),
+        edist (f s) (f r) < ε := by
+  obtain ⟨δ, -, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 (lt_min hε one_pos)
+  have hδ1 := ENNReal.ofReal_le_one.1 (hδε.le.trans (min_le_right _ _))
+  obtain ⟨v, p, hp0, hpT, hp, hosc⟩ :=
+    letI := TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace E
+    hf.exists_partition_dist_lt (ENNReal.ofReal_pos.1 hδ) T
+  exact ⟨v, p, hp0, hpT, hp, fun j s hs r hr ↦
+    (TauCeti.PseudoEMetricSpace.edist_lt_ofReal_of_truncatedPseudoMetricSpace_dist_lt hδ1
+      (hosc j s hs r hr)).trans_le (hδε.le.trans (min_le_left _ _))⟩
+
+end EMetricJumps
+
+section Jumps
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
+  [OrderTopology X] [PseudoMetricSpace E] {f : X → E}
+
 /-- Before any horizon `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`. -/
 theorem finite_setOf_dist_leftLim_gt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T : X) :
     {t | t ≤ T ∧ ε < dist (f.leftLim t) (f t)}.Finite := by
@@ -135,6 +168,25 @@ theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
   exact mem_iUnion.2 ⟨k, n, by simp only [hn, WithTop.untopA, WithTop.untopD_coe]⟩
 
 end Jumps
+
+section LeftLimitBound
+
+variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+  [PseudoMetricSpace E] {f g : X → E}
+
+/-- A uniform distance bound also bounds the distance between corresponding left limits. -/
+theorem dist_leftLim_le (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
+    (h : ∀ s ≤ T, dist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
+    dist (f.leftLim t) (g.leftLim t) ≤ C := by
+  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+  · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
+    exact h t ht
+  · apply le_of_tendsto_of_tendsto
+      ((hf.tendsto_nhdsLT_leftLim t).dist (hg.tendsto_nhdsLT_leftLim t)) tendsto_const_nhds
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    exact h s (hs.le.trans ht)
+
+end LeftLimitBound
 
 section Compact
 

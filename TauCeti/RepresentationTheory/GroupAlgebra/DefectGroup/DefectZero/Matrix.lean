@@ -90,7 +90,7 @@ private theorem exists_mul_eq_coeff_one_smul (hcen : e ∈ Set.center _) {n : Ty
   let L : Matrix n n k →ₗ[k] k :=
     { toFun X := (ψ.symm X).val.coeff 1
       map_add' X Y := by
-        simp only [map_add, _root_.IsIdempotentElem.Corner.val_add, coeff_add, Finsupp.add_apply]
+        simp only [map_add, _root_.IsIdempotentElem.Corner.val_add, coeff_add, add_apply]
       map_smul' r X := by
         simp only [map_smul, _root_.IsIdempotentElem.Corner.val_smul, coeff_smul_apply,
           RingHom.id_apply] }

@@ -32,7 +32,7 @@ arithmetic groups have neat subgroups of finite index (see Milne, Proposition 3.
 The factorization and the enumeration of primitive roots are Mathlib's
 `Polynomial.cyclotomic_eq_prod_X_sub_primitiveRoots` and
 `IsPrimitiveRoot.card_primitiveRoots`; the values at one are Mathlib's
-`Polynomial.eval_one_cyclotomic_prime_pow` and `Polynomial.eval_one_cyclotomic_not_prime_pow`.
+`Polynomial.eval_one_cyclotomic_prime_pow` and `Polynomial.eval_one_cyclotomic_of_not_isPrimePow`.
 
 A square root `i` of `-1` is a fourth root of unity, so it has norm one in any normed ring whose
 norm is multiplicative (`TauCeti.norm_eq_one_of_sq_eq_neg_one`), and in a nonarchimedean normed

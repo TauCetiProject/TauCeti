@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.TwoStrand
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Symmetric
 public import TauCeti.LinearAlgebra.Trace.Exact
 
@@ -274,7 +274,7 @@ namespace exteriorPower
 
 /-- Antisymmetrizing a pure exterior square is the difference of its two tensor orders. -/
 @[simp high]
-theorem toTensorPower_ιMulti_two {R : Type} {M : Type*}
+theorem toTensorPower_ιMulti_two {R : Type*} {M : Type*}
     [CommRing R] [AddCommGroup M] [Module R M] (f : Fin 2 → M) :
     toTensorPower R M 2 (ιMulti R 2 f) =
       PiTensorProduct.tprod R f -
