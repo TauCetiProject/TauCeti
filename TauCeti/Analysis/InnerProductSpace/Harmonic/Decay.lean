@@ -20,7 +20,6 @@ import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Haar.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
-import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Decay estimates for harmonic functions on concentric balls
