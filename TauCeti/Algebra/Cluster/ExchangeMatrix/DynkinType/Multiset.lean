@@ -269,10 +269,8 @@ private theorem exists_equiv_and_word_of_dynkinTypeMultiset_eq
     (h₂.submatrix Subtype.val).dynkinTypeOfConnected
       (connected_diagramGraph_cartanCompanion_component C)
       (h₂.exists_isFiniteType_component hft₂ C)
-  have hocc : ∀ t : DynkinType, Function.occCount f₁ t = Function.occCount f₂ t := fun t ↦ by
-    rw [Function.occCount_eq_count_map_univ, Function.occCount_eq_count_map_univ,
-      ← h₁.dynkinTypeMultiset_eq_map_univ hft₁, ← h₂.dynkinTypeMultiset_eq_map_univ hft₂, hm]
-  obtain ⟨eC, heC⟩ := Function.exists_equiv_of_occCount_eq hocc
+  obtain ⟨eC, heC⟩ := Function.exists_equiv_of_map_univ_eq (u := f₁) (v := f₂) (by
+    rw [← h₁.dynkinTypeMultiset_eq_map_univ hft₁, ← h₂.dynkinTypeMultiset_eq_map_univ hft₂, hm])
   have hpair : ∀ C : (diagramGraph B₁.cartanCompanion).ConnectedComponent,
       ∃ (eB : C.supp ≃ (eC C).supp) (wC : List (eC C).supp),
         B₁.submatrix (fun x : C.supp ↦ x.val) (fun x : C.supp ↦ x.val) =
