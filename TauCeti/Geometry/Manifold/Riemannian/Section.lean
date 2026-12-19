@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Symmetric
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -217,6 +218,24 @@ theorem ofPositiveDefiniteSection_inner (b : BilinearSection IB F V ℝ n)
     (hb : b ∈ positiveDefiniteBilinearSections IB n F V) (x : B) (v w : V x) :
     (ofPositiveDefiniteSection b hb).inner x v w = b x v w :=
   (rfl)
+
+/-- A `C^m` field of symmetric, positive-definite forms defines a `C^m` Riemannian metric on
+a finite-dimensional model space, with the given field as its inner product. -/
+theorem exists_inner_eq_of_contDiff_symm_pos
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G] {m : ℕ∞ω}
+    {A : G → G →L[ℝ] G →L[ℝ] ℝ} (hA : ContDiff ℝ m A)
+    (hsymm : ∀ x v w, A x v w = A x w v) (hpos : ∀ x v, v ≠ 0 → 0 < A x v v) :
+    ∃ g : ContMDiffRiemannianMetric 𝓘(ℝ, G) m G (TangentSpace 𝓘(ℝ, G) : G → Type _),
+      g.inner = A := by
+  let s : BilinearSection 𝓘(ℝ, G) G (TangentSpace 𝓘(ℝ, G) : G → Type _) ℝ m :=
+    ⟨A, contMDiff_section_model_space_iff.2 hA⟩
+  have hs : s ∈ positiveDefiniteBilinearSections 𝓘(ℝ, G) m G _ :=
+    (mem_positiveDefiniteBilinearSections s).2
+      ⟨(mem_symmetricBilinearSections s).2 hsymm, hpos⟩
+  refine ⟨ofPositiveDefiniteSection s hs, ?_⟩
+  funext x
+  ext v w
+  exact ofPositiveDefiniteSection_inner s hs x v w
 
 /-- Recovering a metric from its section preserves the original metric. -/
 @[simp]
