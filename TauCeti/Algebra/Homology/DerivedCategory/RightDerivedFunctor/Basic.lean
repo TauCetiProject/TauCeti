@@ -170,6 +170,20 @@ def rightDerivedFunctorObjIso (I : CochainComplex C ℤ) [I.IsKInjective] :
     (asIso (F.rightDerivedFunctorUnith.app ((HomotopyCategory.quotient _ _).obj I))).symm ≪≫
     Qh.mapIso ((F.mapHomotopyCategoryFactors (.up ℤ)).app I) ≪≫ (quotientCompQhIso D).app _
 
+/-- The comparison on a K-injective complex is induced by the inverse of the replacement
+comparison and the canonical comparison between localization of complexes and homotopy
+categories. -/
+lemma rightDerivedFunctorObjIso_hom (I : CochainComplex C ℤ) [I.IsKInjective] :
+    haveI : CochainComplex.IsKInjective ((HomotopyCategory.quotient C (.up ℤ)).obj I).as := ‹_›
+    (F.rightDerivedFunctorObjIso I).hom =
+      F.rightDerivedFunctor.map ((quotientCompQhIso C).app I).inv ≫
+        CategoryTheory.inv (F.rightDerivedFunctorUnith.app
+          ((HomotopyCategory.quotient C (.up ℤ)).obj I)) ≫
+        Qh.map ((F.mapHomotopyCategoryFactors (.up ℤ)).app I).hom ≫
+        ((quotientCompQhIso D).app ((F.mapHomologicalComplex (.up ℤ)).obj I)).hom := by
+  simp only [rightDerivedFunctorObjIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
+    asIso_inv]
+
 /-- The isomorphisms `RF(I) ≅ F(I)` on K-injective complexes are natural: for a morphism
 `φ : I ⟶ J` of K-injective complexes, `RF` acts on `Q.map φ` as `F` acts termwise on `φ`. -/
 @[reassoc]

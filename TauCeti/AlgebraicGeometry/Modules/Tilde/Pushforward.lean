@@ -60,6 +60,41 @@ def tildeRestrictScalarsIsoPushforward :
     @asIso _ _ _ _ (Scheme.Modules.fromTildeΓ (R := R)
       ((Scheme.Modules.pushforward (Spec.map φ)).obj (tilde M))) h
 
+/-- Associated sheaves identify restriction of scalars with affine pushforward, naturally in
+the module. -/
+def tildeRestrictScalarsNatIso :
+    ModuleCat.restrictScalars.{u} φ.hom ⋙ tilde.functor R ≅
+      tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ) :=
+  let F := ModuleCat.restrictScalars.{u} φ.hom
+  let G := Scheme.Modules.pushforward (Spec.map φ)
+  let e := Functor.isoWhiskerRight (tilde.toTildeΓNatIso (R := S)) F
+  let e' := Functor.isoWhiskerLeft (tilde.functor S) (pushforwardCompModuleSpecΓFunctorIso φ).symm
+  let g := Functor.associator (tilde.functor S) G (moduleSpecΓFunctor (R := R))
+  let σ := F.leftUnitor.symm ≪≫ e ≪≫ Functor.associator _ _ _ ≪≫ e' ≪≫ g.symm
+  let θ := Functor.isoWhiskerRight σ (tilde.functor R)
+  let τ := θ.hom ≫ (Functor.associator _ _ _).hom ≫
+    Functor.whiskerLeft _ (tilde.adjunction (R := R)).counit ≫ (Functor.rightUnitor _).hom
+  NatIso.ofComponents (tildeRestrictScalarsIsoPushforward φ) fun f ↦ by
+    have h (N : ModuleCat.{u} S) : (tildeRestrictScalarsIsoPushforward φ N).hom = τ.app N := by
+      dsimp only [tildeRestrictScalarsIsoPushforward]
+      erw [Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom,
+        Functor.mapIso_hom, Iso.symm_hom, asIso_hom]
+      let X := F.obj N
+      let Y := F.obj ((moduleSpecΓFunctor (R := S)).obj (tilde N))
+      let Z := (moduleSpecΓFunctor (R := R)).obj (G.obj (tilde N))
+      let α : X ⟶ Y := F.map ((tilde.toTildeΓNatIso (R := S)).hom.app N)
+      let β : Y ⟶ Z := (pushforwardCompModuleSpecΓFunctorIso φ).inv.app (tilde N)
+      let γ : (tilde.functor R).obj Z ⟶ G.obj (tilde N) :=
+        (tilde.adjunction (R := R)).counit.app (G.obj (tilde N))
+      -- Give both composites the same intermediate modules before simplifying the components
+      -- of the unitors and associators.
+      change (tilde.functor R).map α ≫ (tilde.functor R).map β ≫ γ = _
+      change _ = (tilde.functor R).map (𝟙 X ≫ α ≫ 𝟙 Y ≫ β ≫ 𝟙 Z) ≫
+        𝟙 ((tilde.functor R).obj Z) ≫ γ ≫ 𝟙 (G.obj (tilde N))
+      simp only [Category.id_comp, Category.comp_id, (tilde.functor R).map_comp, Category.assoc]
+    rw [h, h]
+    exact τ.naturality f
+
 /-- The affine pushforward comparison preserves the global section associated
 with an element of the module. -/
 theorem tildeRestrictScalarsIsoPushforward_hom_toOpen (m : M) :
