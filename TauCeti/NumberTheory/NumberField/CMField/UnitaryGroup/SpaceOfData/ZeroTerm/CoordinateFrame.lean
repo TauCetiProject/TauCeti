@@ -26,8 +26,8 @@ identity at the entries `(i, l)` with `wt i ≤ min 0 (wt l)`, then `det a = det
 ## Main results
 
 * `TauCeti.IsotropicSplitting.smul_kVec_of_k_eq_submatrix_one`,
-  `TauCeti.IsotropicSplitting.smul_coreVec_of_k_eq_submatrix_one`: `g` maps the adelic frame
-  `x⁻¹ k` to `x⁻¹ k a` and acts on the core modulo `k` by `g₀`.
+  `TauCeti.IsotropicSplitting.exists_smul_coreVec_eq_of_k_eq_submatrix_one`: `g` maps the adelic
+  frame `x⁻¹ k` to `x⁻¹ k a` and acts on the core modulo `k` by `g₀`.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_k_eq_submatrix_one`: the transformation
   law `ev_D(ω(g) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) ev_D(f)`.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_posWeight_of_eq_one_of_wt_le_min`: for the
@@ -88,7 +88,7 @@ theorem smul_kVec_of_k_eq_submatrix_one
 /-- Let the frame `k` of `D` be the coordinate vectors `{i // p i}`. If the rows outside `p` of
 `(x g x⁻¹) ι - ι (x₀ g₀ x₀⁻¹)` vanish, at the infinite and at the finite places, then `g` acts on
 the core modulo `k` by `g₀`: `g (x⁻¹ ι x₀ w) = x⁻¹ ι x₀ (g₀ w) + x⁻¹ k b` for some `b`. -/
-theorem smul_coreVec_of_k_eq_submatrix_one
+theorem exists_smul_coreVec_eq_of_k_eq_submatrix_one
     (hD : D.k = (1 : Matrix n n E).submatrix id Subtype.val)
     {g : adelicUnitaryGroup E s} {g₀ : adelicUnitaryGroup E s₀}
     (h_core : ∀ i j, ¬p i →
@@ -162,7 +162,7 @@ theorem zeroTerm_dataWeilRep_of_k_eq_submatrix_one
         W.dataWeilRep s₀ h₄ h₇ g₀ (D.zeroTerm W μ θ θ₀ f) :=
   D.zeroTerm_dataWeilRep_of_smul_kVec W μ hθ h₄ h₇ hθ₀
     (fun v ↦ by rw [ha.1, ha.2]; exact D.smul_kVec_of_k_eq_submatrix_one hD h_tri v)
-    (D.smul_coreVec_of_k_eq_submatrix_one hD h_core) f
+    (D.exists_smul_coreVec_eq_of_k_eq_submatrix_one hD h_core) f
 
 omit [DecidablePred p] [μ.IsAddRightInvariant] in
 include hθ h₄ h₇ hθ₀ in
