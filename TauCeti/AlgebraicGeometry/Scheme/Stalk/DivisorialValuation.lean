@@ -134,7 +134,7 @@ theorem divisorialCenterLift_fromBase (η : Y) [IsDiscreteValuationRing (Y.presh
     reassoc_of% specMap_stalkAlgebraMap_fromSpecStalk,
     ← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc]
   simp only [IsIso.hom_inv_id, Spec.map_id,
-    TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField]
+    TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_def]
   exact Category.id_comp _
 
 @[simp]

@@ -126,7 +126,7 @@ theorem toPlace_surjective (hex : ValuativeCriterion.Existence (X ↘ Spec (.of 
       i₁ := TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField X
       i₂ := Spec.map (CommRingCat.ofHom (algebraMap k P.integers))
       commSq := ⟨by
-        rw [TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField,
+        rw [TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_def,
           X.fromSpecStalk_genericPoint_comp_over (k := k), ← Spec.map_comp]
         congr 1⟩ }
   obtain ⟨l, hlK, -⟩ := (hex S).exists_lift.some

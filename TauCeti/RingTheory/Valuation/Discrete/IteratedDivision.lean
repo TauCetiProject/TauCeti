@@ -11,11 +11,10 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 /-!
 # Blowup chains in valuation rings
 
-Each subring `R n` of a DVR `V` contains the inverses of its elements that are units in `V`.
-At each step a nonzero nonunit in `R n` divides every nonunit of `V` in `R n` with quotient in
-`R (n + 1)`. If every element of `V` is a quotient of two elements of `R 0` with nonzero
-denominator,
-then `⨆ n, R n = V`
+Suppose each subring `R n` of a DVR `V` contains the inverses of its elements that are units
+in `V`. Suppose also that at each step some nonzero nonunit in `R n` divides every nonunit
+of `V` in `R n` with quotient in `R (n + 1)`. If every element of `V` is a quotient of two
+elements of `R 0` with nonzero denominator, then `⨆ n, R n = V`
 (`ValuationSubring.iSup_eq_toSubring_of_exists_div_mem_succ`).
 
 ## References
@@ -33,12 +32,21 @@ open IsDiscreteValuationRing
 
 variable {K : Type*} [Field K]
 
+/-- A subring contains inverses of all its elements that are units in `V`. -/
+def ClosedUnderUnitInverses (V : ValuationSubring K) {R : Subring K} (h : R ≤ V.toSubring) : Prop :=
+  ∀ x (hx : x ∈ R), IsUnit (⟨x, h hx⟩ : V) → x⁻¹ ∈ R
+
+/-- Some nonzero nonunit divides all nonunits of `V` in `R` with quotient in `S`. -/
+def HasDivisionStep (V : ValuationSubring K) {R : Subring K} (h : R ≤ V.toSubring)
+    (S : Subring K) : Prop :=
+  ∃ (t : K) (ht : t ∈ R), t ≠ 0 ∧ ¬ IsUnit (⟨t, h ht⟩ : V) ∧
+    ∀ b (hb : b ∈ R), ¬ IsUnit (⟨b, h hb⟩ : V) → b / t ∈ S
+
 /-- Valuation-order reduction step along a blowup chain in a DVR `V`. -/
 private theorem div_mem_of_addVal_eq (V : ValuationSubring K) [IsDiscreteValuationRing V]
     (R : ℕ → Subring K) (hle : ∀ n, R n ≤ V.toSubring)
-    (hlocal : ∀ n, ∀ x (hx : x ∈ R n), IsUnit (⟨x, hle n hx⟩ : V) → x⁻¹ ∈ R n)
-    (hstep : ∀ n, ∃ (t : K) (ht : t ∈ R n), t ≠ 0 ∧ ¬ IsUnit (⟨t, hle n ht⟩ : V) ∧
-      ∀ b (hb : b ∈ R n), ¬ IsUnit (⟨b, hle n hb⟩ : V) → b / t ∈ R (n + 1)) :
+    (hlocal : ∀ n, V.ClosedUnderUnitInverses (hle n))
+    (hstep : ∀ n, V.HasDivisionStep (hle n) (R (n + 1))) :
     ∀ k : ℕ, ∀ n, ∀ a ∈ R n, ∀ b (hb : b ∈ R n), b ≠ 0 → a / b ∈ V →
       addVal V ⟨b, hle n hb⟩ = (k : ℕ∞) → ∃ m, a / b ∈ R m := by
   intro k
@@ -80,9 +88,8 @@ theorem iSup_eq_toSubring_of_exists_div_mem_succ (V : ValuationSubring K)
     [IsDiscreteValuationRing V]
     (R : ℕ → Subring K) (hle : ∀ n, R n ≤ V.toSubring)
     (hfrac : ∀ x ∈ V, ∃ a ∈ R 0, ∃ b ∈ R 0, b ≠ 0 ∧ x = a / b)
-    (hlocal : ∀ n, ∀ x (hx : x ∈ R n), IsUnit (⟨x, hle n hx⟩ : V) → x⁻¹ ∈ R n)
-    (hstep : ∀ n, ∃ (t : K) (ht : t ∈ R n), t ≠ 0 ∧ ¬ IsUnit (⟨t, hle n ht⟩ : V) ∧
-      ∀ b (hb : b ∈ R n), ¬ IsUnit (⟨b, hle n hb⟩ : V) → b / t ∈ R (n + 1)) :
+    (hlocal : ∀ n, V.ClosedUnderUnitInverses (hle n))
+    (hstep : ∀ n, V.HasDivisionStep (hle n) (R (n + 1))) :
     ⨆ n, R n = V.toSubring := by
   refine le_antisymm (iSup_le hle) fun x hx ↦ ?_
   obtain ⟨a, ha, b, hb, hb0, rfl⟩ := hfrac x hx

@@ -31,6 +31,9 @@ the generic point, and a dominant one by its pullback of rational functions.
 
 ## Main definitions
 
+* `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField` is the canonical map
+  from the spectrum of the generic stalk to an irreducible scheme.
+
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap`: the pullback `K(Y) ⟶ K(X)` of rational
   functions along a dominant morphism `f : X ⟶ Y` of irreducible schemes.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldEquiv`: the ring isomorphism `K(Y) ≃+* K(X)` when
@@ -128,9 +131,13 @@ universe u
 
 /-- The canonical morphism `Spec K(X) ⟶ X` from the spectrum of the function field of an
 irreducible scheme, that is, the morphism from the spectrum of the stalk at the generic point. -/
-@[expose] noncomputable def fromSpecFunctionField (X : Scheme.{u}) [IrreducibleSpace X] :
+noncomputable def fromSpecFunctionField (X : Scheme.{u}) [IrreducibleSpace X] :
     Spec X.functionField ⟶ X :=
   X.fromSpecStalk (genericPoint X)
+
+/-- The canonical generic point map is the stalk morphism at the generic point. -/
+theorem fromSpecFunctionField_def (X : Scheme.{u}) [IrreducibleSpace X] :
+    fromSpecFunctionField X = X.fromSpecStalk (genericPoint X) := (rfl)
 
 end TauCeti.AlgebraicGeometry.Scheme
 

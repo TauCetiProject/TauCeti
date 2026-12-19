@@ -34,10 +34,8 @@ condition and the `𝒪_X`-module structure automatic.
 * `TauCeti.AlgebraicGeometry.Scheme.germ_smul_functionField`, which says that a function on a
   nonempty open subset of an irreducible scheme acts on the function field through its germ at
   any of its points;
-* `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField`, the canonical morphism
-  `Spec K(X) ⟶ X` from the spectrum of the function field, and
-  `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage`: it pulls a nonempty open
-  subset back to everything;
+* `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage`: the generic point morphism
+  defined in `Morphisms/Dominant.lean` pulls every nonempty open subset back to everything;
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsRing`, the sheaf `𝒦_X` as a sheaf of
   commutative rings, `TauCeti.AlgebraicGeometry.Scheme.rationalFunctions`, its underlying
   `𝒪_X`-module sheaf, and `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsSectionsEquiv`,
@@ -181,8 +179,9 @@ the function field. -/
 theorem fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
     (fromSpecFunctionField X).app U =
       X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv ≫
-        (Spec X.functionField).presheaf.map (homOfLE le_top).op :=
-  Scheme.fromSpecStalk_app (genericPoint_mem U)
+        (Spec X.functionField).presheaf.map (homOfLE le_top).op := by
+  rw [fromSpecFunctionField_def]
+  exact Scheme.fromSpecStalk_app (genericPoint_mem U)
 
 /-- The morphism `Spec K(X) ⟶ X` pulls every nonempty open subset back to the whole of
 `Spec K(X)`, its source having a single point, which maps to the generic point. -/
@@ -193,7 +192,7 @@ theorem fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
   intro p _
   apply TopologicalSpace.Opens.mem_map.mpr
   rw [Subsingleton.elim p (IsLocalRing.closedPoint X.functionField),
-    fromSpecFunctionField, Scheme.fromSpecStalk_closedPoint]
+    fromSpecFunctionField_def, Scheme.fromSpecStalk_closedPoint]
   exact genericPoint_mem U
 
 private def functionFieldSectionsIso (U : X.Opens) [Nonempty U] :

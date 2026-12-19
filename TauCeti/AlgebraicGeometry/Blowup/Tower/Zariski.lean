@@ -16,7 +16,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.DivisorialValuation
 import TauCeti.RingTheory.Subring.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.DivisorialValuation
-import TauCeti.RingTheory.Valuation.Discrete.IteratedDivision
+public import TauCeti.RingTheory.Valuation.Discrete.IteratedDivision
 import TauCeti.RingTheory.Valuation.Ideal.Map
 import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import Mathlib.AlgebraicGeometry.OrderOfVanishing.DVR
@@ -220,11 +220,12 @@ private theorem specMap_comp_blowupChartLift_eq_fromBase {Y : Scheme.{u}} [IsInt
   have hrange : Set.range (fromBaseFunctionField p) ⊆ Set.range U₀.ι := by
     rw [Scheme.Opens.range_ι]
     rintro _ ⟨x, rfl⟩
-    rw [fromBaseFunctionField_def, TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField,
+    rw [fromBaseFunctionField_def, TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_def,
       Scheme.Hom.comp_apply]
     have hmem : Y.fromSpecStalk (genericPoint Y) (Spec.map (inv p.functionFieldMap) x) ∈
         Set.range (Y.fromSpecStalk (genericPoint Y)) := ⟨_, rfl⟩
-    rwa [eq_genericPoint_of_mem_range_fromSpecStalk hmem]
+    rw [eq_genericPoint_of_mem_range_fromSpecStalk hmem]
+    exact hgen
   let g : Spec X.functionField ⟶ U₀ := IsOpenImmersion.lift U₀.ι (fromBaseFunctionField p) hrange
   have hg : g ≫ U₀.ι = fromBaseFunctionField p := IsOpenImmersion.lift_fac _ _ _
   exact (I.eq_comp_inv_blowupToBase_restrict_compl_support _ g (by
@@ -299,12 +300,9 @@ private theorem exists_next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
       m ≫ S.centerIdeal.blowupToBase = S.lift ∧
       Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ m =
         fromBaseFunctionField (S.centerIdeal.blowupToBase ≫ S.tower.toBase) ∧
-      ∃ (t : X.functionField) (ht : t ∈ stalkSubringOver S.tower.toBase S.center),
-        t ≠ 0 ∧ ¬ IsUnit (⟨t, S.stalkSubringOver_le ht⟩ : V) ∧
-        ∀ b (hb : b ∈ stalkSubringOver S.tower.toBase S.center),
-          ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ : V) →
-            b / t ∈ stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase)
-              (m (closedPoint (CommRingCat.of V))) := by
+      V.HasDivisionStep S.stalkSubringOver_le
+        (stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase)
+          (m (closedPoint (CommRingCat.of V)))) := by
   intro hIntegral hModification
   let hI := S.centerIdeal_support_ne_top hV
   obtain ⟨U, hU, hyU, φ, hspec, hcoe, hfg, hnonzero, hiff⟩ :=
@@ -363,12 +361,9 @@ theorem specMap_comp_nextLift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 theorem nextLift_spec (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     letI := S.isIntegral_blowup hV
     letI := S.isModification_blowupToBase hV
-      ∃ (t : X.functionField) (ht : t ∈ stalkSubringOver S.tower.toBase S.center),
-        t ≠ 0 ∧ ¬ IsUnit (⟨t, S.stalkSubringOver_le ht⟩ : V) ∧
-        ∀ b (hb : b ∈ stalkSubringOver S.tower.toBase S.center),
-          ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ : V) →
-            b / t ∈ stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase)
-              (S.nextLift hV (closedPoint (CommRingCat.of V))) :=
+      V.HasDivisionStep S.stalkSubringOver_le
+        (stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase)
+          (S.nextLift hV (closedPoint (CommRingCat.of V)))) :=
   (exists_next_lift hV S).choose_spec.2.2
 
 /-- Advance one step in the Zariski center-blowup tower by blowing up `S.centerIdeal`. -/
@@ -435,11 +430,8 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
 `t ∈ stalkSubringOver S.tower.toBase S.center` dividing all nonunits inside `S.next`. -/
 theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
-    ∃ (t : X.functionField) (ht : t ∈ stalkSubringOver S.tower.toBase S.center),
-      t ≠ 0 ∧ ¬ IsUnit (⟨t, S.stalkSubringOver_le ht⟩ : V) ∧
-      ∀ b (hb : b ∈ stalkSubringOver S.tower.toBase S.center),
-        ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ : V) →
-          b / t ∈ stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
+    V.HasDivisionStep S.stalkSubringOver_le
+      (stalkSubringOver (S.next hV).tower.toBase (S.next hV).center) := by
   rw [S.stalkSubringOver_next hV, (S.next hV).center_eq, S.next_lift hV]
   exact S.nextLift_spec hV
 
@@ -506,30 +498,11 @@ theorem stalkSubringOver_zariskiStage_zero :
   exact stalkSubringOver_congr (zariskiStage_zero_toBase hV l₀ hl₀) _
 
 /-- Monotonicity of the center local rings along the Zariski blowup tower. -/
-theorem stalkSubringOver_zariskiStage_mono :
+theorem stalkSubringOver_zariskiStage_monotone :
     Monotone (fun n : ℕ ↦
       stalkSubringOver (zariskiStage X V hV l₀ hl₀ n).tower.toBase
         (zariskiStage X V hV l₀ hl₀ n).center) :=
   monotone_nat_of_le_succ fun n ↦ (zariskiStage X V hV l₀ hl₀ n).stalkSubringOver_le_next hV
-
-private theorem exists_eq_div_stalkSubringOver_zariskiStage_zero : ∀ x ∈ V,
-    ∃ a ∈ stalkSubringOver (zariskiStage X V hV l₀ hl₀ 0).tower.toBase
-      (zariskiStage X V hV l₀ hl₀ 0).center,
-    ∃ b ∈ stalkSubringOver (zariskiStage X V hV l₀ hl₀ 0).tower.toBase
-      (zariskiStage X V hV l₀ hl₀ 0).center, b ≠ 0 ∧ x = a / b := by
-  intro x _
-  rw [stalkSubringOver_zariskiStage_zero]
-  obtain ⟨a, b, hb, hab⟩ :=
-    IsFractionRing.div_surjective (A := X.presheaf.stalk (l₀ (closedPoint (CommRingCat.of V)))) x
-  refine ⟨stalkToBaseFunctionField (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) a, ?_,
-    stalkToBaseFunctionField (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) b, ?_, ?_, ?_⟩
-  · exact stalkToBaseFunctionField_mem_stalkSubringOver (𝟙 X) _ a
-  · exact stalkToBaseFunctionField_mem_stalkSubringOver (𝟙 X) _ b
-  · intro h
-    apply nonZeroDivisors.ne_zero hb
-    apply stalkToBaseFunctionField_injective (𝟙 X) _
-    rwa [map_zero]
-  · simp [hab]
 
 /-- For a DVR `V`, the union of center local rings along the tower is `V`. -/
 theorem iSup_stalkSubringOver_zariskiStage [IsDiscreteValuationRing V] :
@@ -538,7 +511,9 @@ theorem iSup_stalkSubringOver_zariskiStage [IsDiscreteValuationRing V] :
       V.toSubring :=
   ValuationSubring.iSup_eq_toSubring_of_exists_div_mem_succ V _
     (fun n ↦ (zariskiStage X V hV l₀ hl₀ n).stalkSubringOver_le)
-    (exists_eq_div_stalkSubringOver_zariskiStage_zero hV l₀ hl₀)
+    (fun x _ ↦ by
+      rw [stalkSubringOver_zariskiStage_zero]
+      exact exists_eq_div_stalkSubringOver (𝟙 X) _ x)
     (fun n _ hx hunit ↦
       (zariskiStage X V hV l₀ hl₀ n).inv_mem_stalkSubringOver_of_isUnit hx hunit)
     fun n ↦ (zariskiStage X V hV l₀ hl₀ n).exists_div_mem_stalkSubringOver_next hV
@@ -567,7 +542,7 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
     (f.coe_stalkEquivDivisorialValuationSubring_germ hηW r) ▸ Subtype.property _
   obtain ⟨s, hsV, hsB⟩ := exists_finset_closure_le_of_finiteType f hU hηU hW hηW hWU
   exact Subring.exists_eq_of_directed_of_iSup_eq V.toSubring _ 0
-    (stalkSubringOver_zariskiStage_mono hV l₀ hl₀).directed_le
+    (stalkSubringOver_zariskiStage_monotone hV l₀ hl₀).directed_le
     (iSup_stalkSubringOver_zariskiStage hV l₀ hl₀)
     (fun n _ hx hunit ↦
       (zariskiStage X V hV l₀ hl₀ n).inv_mem_stalkSubringOver_of_isUnit hx hunit)
