@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Primitive.Basic
-import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Diagonal
 import TauCeti.LinearAlgebra.FreeModule.PID
 
 /-!
@@ -65,7 +65,8 @@ theorem exists_isPrimitive_iff
       let b := Module.Free.chooseBasis ℤ M
       have hcoord (i) : (p : ℤ) ∣ b.repr v i :=
         dvd_trans hpa ((mem_iff_generator_dvd (N.map ϕ)).mp (hϕ (b.coord i) (mem_map_of_mem hvN)))
-      obtain ⟨w, hw⟩ := (b.exists_smul_eq_iff_forall_dvd_repr (p : ℤ) v).mpr hcoord
+      obtain ⟨w, hw⟩ := (b.mem_range_iff_of_apply_eq_smul b (g := (p : ℤ) • LinearMap.id)
+        (w := fun _ ↦ (p : ℤ)) (fun _ ↦ by simp) v).mpr hcoord
       exact ⟨w, by rw [← Nat.cast_smul_eq_nsmul ℤ p]; exact hw⟩
 
 end Submodule

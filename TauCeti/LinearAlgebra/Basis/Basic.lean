@@ -99,8 +99,6 @@ vectors indexed by `ι`.
   evaluating `b.constr S (algebraMap T F ∘ g)` over an algebra `F` of a commutative semiring `T`.
 * `Module.Basis.repr_mul_algebraMap`: the coordinates of `x * algebraMap R A r` in a basis of an
   `R`-algebra `A` are `r` times those of `x`.
-* `Module.Basis.exists_smul_eq_iff_forall_dvd_repr`: a vector is a scalar multiple `r • w` if
-  and only if every coordinate in `b` is divisible by `r`.
 -/
 
 public section
@@ -493,22 +491,5 @@ theorem repr_mul_algebraMap {R A ι : Type*} [CommSemiring R] [Semiring A] [Alge
   rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_apply, smul_eq_mul]
 
 end Algebra
-
-/-- A vector `u` is a scalar multiple `r • w` if and only if every coordinate of `u` in a
-basis `b` is divisible by `r`. -/
-theorem exists_smul_eq_iff_forall_dvd_repr {ι R M : Type*} [Semiring R] [AddCommMonoid M]
-    [Module R M] (b : Basis ι R M) (r : R) (u : M) :
-    (∃ w : M, r • w = u) ↔ ∀ i, r ∣ b.repr u i := by
-  constructor
-  · rintro ⟨w, rfl⟩ i
-    exact b.dvd_coord_smul i w r
-  · intro h
-    have hu : b.repr u ∈ Set.range (Finsupp.mapRange (r * ·) (mul_zero r)) := by
-      rw [Finsupp.range_mapRange]
-      exact fun i ↦ (h i).imp fun _ h' ↦ h'.symm
-    obtain ⟨c, hc⟩ := hu
-    refine ⟨b.repr.symm c, b.repr.injective ?_⟩
-    rw [map_smul, LinearEquiv.apply_symm_apply]
-    exact hc
 
 end Module.Basis
