@@ -463,7 +463,7 @@ and the equality `σ ≫ π = π`. -/
   -- Both object comparisons reduce to reflexivity on the pullback sheaf.
   dsimp only
   erw [eqToIso_refl, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
-  rfl
+  simp [ofPullbackInvariant]
 
 end Pullback
 
