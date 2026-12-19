@@ -41,7 +41,7 @@ The target is a symplectic vector space. A bound on the norm of a right inverse 
 is uniform in `R`, which the Newton iteration needs, is not treated here; it is
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_...` with the suffix
 `..._preglueAffineEnd_of_cappedDomain`, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.OutputCoefficient`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.OutputEnd.Coefficient`.
 
 ## References
 

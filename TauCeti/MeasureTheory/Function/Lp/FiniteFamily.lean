@@ -19,6 +19,9 @@ section norms gives the same comparison between the norms of the Lᵖ classes.
 
 This is useful for lifting finite vector-valued operator inequalities to Bochner spaces at
 the matching exponent.
+
+For `1 ≤ p`, the Lᵖ seminorm of the pointwise sum `∑ᵢ ‖fᵢ‖` of the norms of finitely many
+functions is at most the sum of their Lᵖ seminorms (`TauCeti.eLpNorm_sum_norm_le`).
 -/
 
 public section
@@ -77,5 +80,17 @@ theorem eLpNorm_le_mul_of_ae_section_le (f : ι → Lp E p μ) (g : κ → Lp F 
   exact lintegral_mono_ae (h.mono fun t ht ↦ by
     simpa only [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg] using
       ENNReal.rpow_le_rpow ht ENNReal.toReal_nonneg)
+
+/-- **Triangle inequality for a finite sum of norms.** For `1 ≤ p`, the Lᵖ seminorm of
+`x ↦ ∑ᵢ ‖fᵢ x‖` is at most `∑ᵢ ‖fᵢ‖_p`. -/
+theorem eLpNorm_sum_norm_le {β : Type*} (s : Finset β) {f : β → α → E}
+    (hf : ∀ i ∈ s, AEStronglyMeasurable (f i) μ) :
+    eLpNorm (fun x ↦ ∑ i ∈ s, ‖f i x‖) p μ ≤ ∑ i ∈ s, eLpNorm (f i) p μ := by
+  have hsum : (fun x ↦ ∑ i ∈ s, ‖f i x‖) = ∑ i ∈ s, fun x ↦ ‖f i x‖ := by
+    funext x
+    simp
+  rw [hsum]
+  exact (eLpNorm_sum_le Fact.out).trans_eq
+    (Finset.sum_congr rfl fun i hi ↦ eLpNorm_norm (f i) (hf i hi))
 
 end TauCeti

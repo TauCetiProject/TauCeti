@@ -270,19 +270,15 @@ private theorem exists_randomShares_eq_const [DecidableEq F] {T : Finset P}
 `t` of them distinct. -/
 theorem isPrivateOn_shamirScheme [DecidableEq F] {T : Finset P} (hα₀ : ∀ i ∈ T, α i ≠ 0)
     (hT : #(T.image α) ≤ t) : (shamirScheme F α t).IsPrivateOn T := by
-  refine DistributionScheme.isPrivateOn_iff.2 fun s₁ s₂ v => ?_
-  obtain ⟨b, hb⟩ := exists_randomShares_eq_const hα₀ hT (s₁ - s₂)
-  -- The translation `a ↦ a - b` carries the random strings of `s₂` to those of `s₁`.
-  have hset : {a | (shamirScheme F α t).sharesOn T s₂ a = v} =
-      Equiv.subRight b ⁻¹' {a | (shamirScheme F α t).sharesOn T s₁ a = v} := by
-    ext a
-    have h : (fun _ => s₁) + randomShares α t T (a - b) = (fun _ => s₂) + randomShares α t T a := by
-      ext i
-      simp only [map_sub, hb, Pi.add_apply, Pi.sub_apply]
-      ring
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Equiv.subRight_apply, sharesOn_shamirScheme, h]
-  rw [hset, shamirScheme_law, (Equiv.measurePreserving_uniformOn_univ (Equiv.subRight b)
-    (measurable_of_finite _)).measure_preimage (Set.toFinite _).measurableSet.nullMeasurableSet]
+  refine DistributionScheme.isPrivateOn_of_measurePreserving fun s₁ s₂ => ?_
+  obtain ⟨b, hb⟩ := exists_randomShares_eq_const hα₀ hT (s₂ - s₁)
+  -- The translation `a ↦ a - b` carries the random strings of `s₁` to those of `s₂`.
+  refine ⟨Equiv.subRight b, Equiv.measurePreserving_uniformOn_univ _ (measurable_of_finite _),
+    fun a => ?_⟩
+  simp only [Equiv.subRight_apply, sharesOn_shamirScheme]
+  ext i
+  simp only [map_sub, hb, Pi.add_apply, Pi.sub_apply]
+  ring
 
 /-- **Shamir's threshold scheme.** With distinct nonzero evaluation points, Shamir's scheme with
 `t` random coefficients realizes the family of sets of more than `t` parties. -/

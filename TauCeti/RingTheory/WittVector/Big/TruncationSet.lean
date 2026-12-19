@@ -267,6 +267,16 @@ theorem coe_div (S : TruncationSet) (n : ℕ) : ((S / n : TruncationSet) : Set �
 theorem div_div (S : TruncationSet) (n k : ℕ) : S / n / k = S / (n * k) := by
   ext; simp [mul_assoc]
 
+theorem div_right_comm (S : TruncationSet) (a b : ℕ) : S / a / b = S / b / a := by
+  rw [div_div, div_div, mul_comm]
+
+/-- For `c = gcd(a, b)`, the truncation sets `S / a / (b / c)` and `S / b / (a / c)` agree: both
+are the quotient of `S` by the least common multiple of `a` and `b`. -/
+theorem div_div_gcd (S : TruncationSet) (a b : ℕ) :
+    S / a / (b / a.gcd b) = S / b / (a / a.gcd b) := by
+  rw [div_div, div_div, ← Nat.mul_div_assoc a (Nat.gcd_dvd_right a b),
+    ← Nat.mul_div_assoc b (Nat.gcd_dvd_left a b), mul_comm]
+
 @[simp]
 theorem div_one (S : TruncationSet) : S / 1 = S := by
   ext; simp
