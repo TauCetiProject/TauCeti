@@ -18,7 +18,7 @@ The order-`s` Bessel derivative `SchwartzMap.besselDeriv s` is the Fourier multi
 complex-order Bessel potential `SchwartzMap.besselPotentialCLM`, the simp normal form of
 `SchwartzMap.besselPotentialCLM (s : ℂ)` (`SchwartzMap.besselPotentialCLM_ofReal_eq_besselDeriv`).
 It is therefore Mathlib's Bessel potential `TemperedDistribution.besselPotential` restricted to
-Schwartz functions (`SchwartzMap.toTemperedDistributionCLM_besselPotentialCLM_ofReal`), so with
+Schwartz functions (`SchwartzMap.toTemperedDistributionCLM_besselDeriv`), so with
 Mathlib's normalization of the Fourier transform it is `(1 - (2π)⁻² Δ) ^ (s / 2)`, not
 `(1 - Δ) ^ (s / 2)`. Unlike the Riesz derivative `SchwartzMap.rieszDeriv`, whose symbol
 `(2π‖ξ‖) ^ s` is singular at the origin, the Bessel derivative maps Schwartz space to itself at
@@ -32,8 +32,12 @@ every real order, and the `H^{s,p}` norm of a Schwartz function `f` is the `Lᵖ
   `⟨ξ⟩ ^ s`.
 * `SchwartzMap.besselPotentialCLM_ofReal_eq_besselDeriv`: the complex-order Bessel potential at the
   real order `s` is `J^s`.
+* `SchwartzMap.toTemperedDistributionCLM_besselDeriv`: `J^s` is Mathlib's
+  `TemperedDistribution.besselPotential` on Schwartz functions.
 * `SchwartzMap.besselDeriv_zero`, `SchwartzMap.besselDeriv_besselDeriv`: `J⁰ = 1` and
-  `J^s J^t = J^{s + t}`.
+  `J^s J^t = J^{s + t}`; `SchwartzMap.besselPotentialCLM_besselDeriv_apply` and
+  `SchwartzMap.besselDeriv_besselPotentialCLM_apply` compose `J^s` with complex orders.
+* `SchwartzMap.norm_toBesselPotentialSpaceCLM_besselDeriv`: `‖J^s u‖_{H^r} = ‖u‖_{H^{r + s}}`.
 * `SchwartzMap.besselDeriv_two`: `J² = 1 - (2π)⁻² Δ`.
 * `SchwartzMap.besselDeriv_fourierMultiplierCLM`, `SchwartzMap.besselDeriv_compSubConstCLM`,
   `SchwartzMap.besselDeriv_compCLMOfContinuousLinearEquiv`: `J^s` commutes with every Fourier
@@ -127,6 +131,32 @@ theorem besselDeriv_besselDeriv (s t : ℝ) (f : 𝓢(E, F)) :
     besselDeriv s (besselDeriv t f) = besselDeriv (s + t) f := by
   simp only [besselDeriv, besselPotentialCLM_besselPotentialCLM_apply, Complex.ofReal_add, add_comm]
 
+/-- A Bessel potential of complex order `w` after a Bessel derivative adds the orders:
+`J^w (J^t f) = J^{t + w} f`. -/
+@[simp]
+theorem besselPotentialCLM_besselDeriv_apply (w : ℂ) (t : ℝ) (f : 𝓢(E, F)) :
+    besselPotentialCLM w (besselDeriv t f) = besselPotentialCLM (t + w) f :=
+  besselPotentialCLM_besselPotentialCLM_apply (t : ℂ) w f
+
+/-- A Bessel derivative after a Bessel potential of complex order `z` adds the orders:
+`J^s (J^z f) = J^{z + s} f`. -/
+@[simp]
+theorem besselDeriv_besselPotentialCLM_apply (s : ℝ) (z : ℂ) (f : 𝓢(E, F)) :
+    besselDeriv s (besselPotentialCLM z f) = besselPotentialCLM (z + s) f :=
+  besselPotentialCLM_besselPotentialCLM_apply z (s : ℂ) f
+
+/-- The Bessel derivative of a Schwartz function is Mathlib's Bessel potential
+`TemperedDistribution.besselPotential E F s` of the corresponding tempered distribution. -/
+theorem toTemperedDistributionCLM_besselDeriv (s : ℝ) (u : 𝓢(E, F)) :
+    (besselDeriv s u : 𝓢'(E, F)) = besselPotential E F s (u : 𝓢'(E, F)) :=
+  toTemperedDistributionCLM_besselPotentialCLM_ofReal s u
+
+/-- The `Lᵖ` part of a Schwartz function in `H^{r,p}` is its Bessel derivative of order `r`. -/
+theorem toLp_toBesselPotentialSpaceCLM_eq_besselDeriv (r : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    (u : 𝓢(E, F)) :
+    (toBesselPotentialSpaceCLM r p u).toLp = (besselDeriv r u).toLp p :=
+  toLp_toBesselPotentialSpaceCLM_eq_besselPotentialCLM r p u
+
 /-- Bessel derivatives compose by adding their orders: `J^s ∘ J^t = J^{s + t}`. -/
 theorem besselDeriv_comp_besselDeriv (s t : ℝ) :
     besselDeriv (E := E) (F := F) s ∘L besselDeriv t = besselDeriv (s + t) := by
@@ -168,14 +198,21 @@ section InnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
+/-- The `H^r` norm of `J^s u` is the `H^{r + s}` norm of `u`. -/
+@[simp]
+theorem norm_toBesselPotentialSpaceCLM_besselDeriv (r s : ℝ) (u : 𝓢(E, F)) :
+    ‖toBesselPotentialSpaceCLM r 2 (besselDeriv s u)‖ =
+      ‖toBesselPotentialSpaceCLM (r + s) 2 u‖ := by
+  rw [besselDeriv, norm_toBesselPotentialSpaceCLM_besselPotentialCLM, Complex.ofReal_re]
+
 /-- **Plancherel's theorem for Bessel derivatives**: `‖J^s f‖₂ = ‖⟨ξ⟩ ^ s 𝓕 f‖₂`. -/
 theorem eLpNorm_besselDeriv_two (s : ℝ) (f : 𝓢(E, F)) :
     eLpNorm (besselDeriv s f) 2 volume =
       eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 f ξ) 2 volume := by
   have hw : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   have h := norm_toBesselPotentialSpaceCLM s f
-  rw [← BesselPotentialSpace.norm_toLp_eq, toLp_toBesselPotentialSpaceCLM_eq_besselPotentialCLM,
-    besselPotentialCLM_ofReal_eq_besselDeriv, norm_toLp, ENNReal.toReal_eq_toReal_iff'
+  rw [← BesselPotentialSpace.norm_toLp_eq, toLp_toBesselPotentialSpaceCLM_eq_besselDeriv,
+    norm_toLp, ENNReal.toReal_eq_toReal_iff'
     ((besselDeriv s f).eLpNorm_lt_top 2 volume).ne] at h
   · exact h
   · rw [← eLpNorm_congr_ae (.of_forall (smulLeftCLM_apply_apply hw (𝓕 f)))]
@@ -196,8 +233,7 @@ theorem eLpNorm_rieszDeriv_two_le (f : 𝓢(E, ℂ)) {s : ℝ} (hs : 0 ≤ s) :
   have h : besselPotential E ℂ s ((f.toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) =
       (((besselDeriv s f).toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by
     rw [Lp.toTemperedDistribution_toLp_eq, Lp.toTemperedDistribution_toLp_eq,
-      ← toTemperedDistributionCLM_besselPotentialCLM_ofReal,
-      besselPotentialCLM_ofReal_eq_besselDeriv]
+      toTemperedDistributionCLM_besselDeriv]
   have hle := (f.isRieszDerivOf_toLp hs').eNorm_le_of_besselPotential_eq hs.le h
   rw [Lp.eNorm_toLp, Lp.eNorm_def] at hle
   refine hle.trans_eq ?_
