@@ -533,4 +533,37 @@ lemma nerve.edgeMk_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D]
       (nerveMap_app_mk₁ F f).trans <|
         (nerve.edgeMk_edge (F.map f)).symm.trans (SSet.Edge.ofEq_edge _ _ _).symm
 
+/-- An edge of the nerve of a category between the vertices of `a` and `b` is the edge of a
+morphism `a ⟶ b`. -/
+lemma nerve.exists_edge_eq_edgeMk {C : Type u} [Category.{v} C] {x y : (nerve C) _⦋0⦌}
+    (e : SSet.Edge x y) {a b : C} (hx : x = nerveEquiv.symm a) (hy : y = nerveEquiv.symm b) :
+    ∃ f : a ⟶ b, e.edge = (edgeMk f).edge := by
+  subst hx hy
+  obtain ⟨f, rfl⟩ := edgeMk_surjective e
+  exact ⟨f, rfl⟩
+
+/-- A property of morphisms holds for the morphism of an edge of the nerve which is the edge of
+`f` exactly when it holds for `f`. -/
+lemma nerve.morphismProperty_edge_hom_iff {C : Type u} [Category.{v} C] (W : MorphismProperty C)
+    {x y : (nerve C) _⦋0⦌} {e : SSet.Edge x y} {a b : C} {f : a ⟶ b}
+    (h : e.edge = (edgeMk f).edge) : W e.edge.hom ↔ W f := by
+  -- `(edgeMk f).edge` is `ComposableArrows.mk₁ f` by `edgeMk_edge`, whose arrow is `f`.
+  rw [h]
+  exact Iff.rfl
+
+/-- In the nerve of a category, the long edge of a composition triangle whose short edges are the
+edges of `f` and `g` is the edge of `f ≫ g`. -/
+lemma nerve.edge_eq_edgeMk_comp_of_compStruct {C : Type u} [Category.{v} C] {a b c : C}
+    {f : a ⟶ b} {g : b ⟶ c} {x₀ x₁ x₂ : (nerve C) _⦋0⦌} {e₀₁ : SSet.Edge x₀ x₁}
+    {e₁₂ : SSet.Edge x₁ x₂} {e₀₂ : SSet.Edge x₀ x₂} (h : SSet.Edge.CompStruct e₀₁ e₁₂ e₀₂)
+    (h₀₁ : e₀₁.edge = (edgeMk f).edge) (h₁₂ : e₁₂.edge = (edgeMk g).edge) :
+    e₀₂.edge = (edgeMk (f ≫ g)).edge := by
+  obtain rfl : x₀ = nerveEquiv.symm a := by rw [← e₀₁.src_eq, h₀₁, (edgeMk f).src_eq]
+  obtain rfl : x₁ = nerveEquiv.symm b := by rw [← e₀₁.tgt_eq, h₀₁, (edgeMk f).tgt_eq]
+  obtain rfl : x₂ = nerveEquiv.symm c := by rw [← e₁₂.tgt_eq, h₁₂, (edgeMk g).tgt_eq]
+  obtain rfl : e₀₁ = edgeMk f := SSet.Edge.ext h₀₁
+  obtain rfl : e₁₂ = edgeMk g := SSet.Edge.ext h₁₂
+  obtain ⟨k, rfl⟩ := edgeMk_surjective e₀₂
+  rw [(nonempty_compStruct_iff f g k).1 ⟨h⟩]
+
 end CategoryTheory
