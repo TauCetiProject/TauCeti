@@ -48,11 +48,13 @@ canonical orientations of real elliptic operators are built.
   orientation, the complex orientation of the realization of `A` transported along the segment
   between them
   (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`).
-* **The segment and the Sobolev scale.** The real realization of `A + r (B - A)` is
-  `R_A + r (R_B - R_A)` for the realizations `R_A`, `R_B` of `A` and `B`
-  (`TauCeti.sectionChartRealSobolevExtension_add_smul_sub`), so every operator of that segment is
-  itself a realization. For `s ≤ u` the inclusions `H^u ⊆ H^s` of real Sobolev spaces
-  (`TauCeti.sectionChartRealSobolevInclusion`) intertwine the realizations of `D` at the orders
+* **Linearity and the Sobolev scale.** The real realization is additive and real homogeneous in
+  the operator (`TauCeti.sectionChartRealSobolevExtension_add`,
+  `TauCeti.sectionChartRealSobolevExtension_sub`, `TauCeti.sectionChartRealSobolevExtension_smul`),
+  so the realization of `A + r (B - A)` is `R_A + r (R_B - R_A)` for the realizations `R_A`, `R_B`
+  of `A` and `B`, and every operator of that segment is itself a realization. For `s ≤ u` the
+  inclusions `H^u ⊆ H^s` of real Sobolev spaces (`TauCeti.sectionChartRealSobolevInclusion`)
+  intertwine the realizations of `D` at the orders
   `u` and `s` (`TauCeti.sectionChartRealSobolevExtension_sectionChartRealSobolevInclusion`) and the
   almost complex structures of a bundle map
   (`TauCeti.sectionChartRealSobolevComplexStructure_sectionChartRealSobolevInclusion`): these are
@@ -436,52 +438,100 @@ theorem sectionChartRealSobolevExtension_sectionChartRealSobolevInclusion
   exact DFunLike.congr_fun (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem
     hD hψ hρψ hsu (by linarith) le_rfl le_rfl) x.val
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
-/-- The complexifications of the operators `A + r (B - A)` of the segment between two real
-operators whose complexifications have order `m` have order `m`. -/
-theorem complexifyLinearMap_add_smul_sub_mem
+/-- **Real realizations of sums.** The real realization of `A + B` is the sum of the real
+realizations of `A` and `B`: both are continuous and agree on the dense smooth sections. -/
+theorem sectionChartRealSobolevExtension_add
     {A B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
     (hA : complexifyLinearMap A ∈ sectionClassicalPseudodifferentialOperators m)
-    (hB : complexifyLinearMap B ∈ sectionClassicalPseudodifferentialOperators m) (r : ℝ) :
-    complexifyLinearMap (A + r • (B - A)) ∈ sectionClassicalPseudodifferentialOperators m := by
-  rw [map_add, map_smul, map_sub]
-  exact add_mem hA (Submodule.smul_of_tower_mem _ r (sub_mem hB hA))
-
-/-- **Real realizations are affine in the operator.** The real realization of `A + r (B - A)` is
-`R_A + r (R_B - R_A)`, where `R_A` and `R_B` are the real realizations of `A` and `B`: both are
-continuous and agree on the dense smooth sections. -/
-theorem sectionChartRealSobolevExtension_add_smul_sub
-    {A B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
-    (hA : complexifyLinearMap A ∈ sectionClassicalPseudodifferentialOperators m)
-    (hB : complexifyLinearMap B ∈ sectionClassicalPseudodifferentialOperators m) (r : ℝ)
+    (hB : complexifyLinearMap B ∈ sectionClassicalPseudodifferentialOperators m)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ) :
     sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv (A + B))
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem 
+          (by rw [map_add]; exact add_mem hA hB) hψ hρψ (le_refl (s - m))) =
+      sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
         (complexifyLinearMap_conjEquiv A)
         (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ
           (le_refl (s - m))) +
-      r • (sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
-          (complexifyLinearMap_conjEquiv B)
-          (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ
-            (le_refl (s - m))) -
-        sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
-          (complexifyLinearMap_conjEquiv A)
-          (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ
-            (le_refl (s - m)))) =
       sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
-        (complexifyLinearMap_conjEquiv (A + r • (B - A)))
-        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem
-          (complexifyLinearMap_add_smul_sub_mem hA hB r) hψ hρψ (le_refl (s - m))) := by
+        (complexifyLinearMap_conjEquiv B)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ
+          (le_refl (s - m))) := by
+  have hAB : complexifyLinearMap (A + B) ∈ sectionClassicalPseudodifferentialOperators m := by
+    rw [map_add]; exact add_mem hA hB
   refine DFunLike.coe_injective
     ((denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).equalizer
       (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) (funext fun u ↦ ?_))
-  simp only [Function.comp_apply, _root_.add_apply, _root_.smul_apply, _root_.sub_apply]
+  simp only [Function.comp_apply, _root_.add_apply]
   rw [sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
+      b' hb' hAB hψ hρψ s u,
+    sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
       b' hb' hA hψ hρψ s u,
     sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
-      b' hb' hB hψ hρψ s u,
+      b' hb' hB hψ hρψ s u]
+  simp
+
+/-- **Real realizations of differences.** The real realization of `A - B` is the difference of the
+real realizations of `A` and `B`. -/
+theorem sectionChartRealSobolevExtension_sub
+    {A B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯}
+    (hA : complexifyLinearMap A ∈ sectionClassicalPseudodifferentialOperators m)
+    (hB : complexifyLinearMap B ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ) :
+    sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv (A - B))
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem 
+          (by rw [map_sub]; exact sub_mem hA hB) hψ hρψ (le_refl (s - m))) =
+      sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv A)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ
+          (le_refl (s - m))) -
+      sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv B)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hB hψ hρψ
+          (le_refl (s - m))) := by
+  have hAB : complexifyLinearMap (A - B) ∈ sectionClassicalPseudodifferentialOperators m := by
+    rw [map_sub]; exact sub_mem hA hB
+  refine DFunLike.coe_injective
+    ((denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).equalizer
+      (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) (funext fun u ↦ ?_))
+  simp only [Function.comp_apply, _root_.sub_apply]
+  rw [sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
+      b' hb' hAB hψ hρψ s u,
     sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
-      b' hb' (complexifyLinearMap_add_smul_sub_mem hA hB r) hψ hρψ s u]
+      b' hb' hA hψ hρψ s u,
+    sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
+      b' hb' hB hψ hρψ s u]
+  simp
+
+/-- **Real realizations of real multiples.** The real realization of `c • A`, `c : ℝ`, is `c` times
+the real realization of `A`. -/
+theorem sectionChartRealSobolevExtension_smul
+    {A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E'⟯} (c : ℝ)
+    (hA : complexifyLinearMap A ∈ sectionClassicalPseudodifferentialOperators m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ) :
+    sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv (c • A))
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem 
+          (by rw [map_smul]; exact Submodule.smul_of_tower_mem _ c hA) hψ hρψ
+          (le_refl (s - m))) =
+      c • sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
+        (complexifyLinearMap_conjEquiv A)
+        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hA hψ hρψ
+          (le_refl (s - m))) := by
+  have hAB : complexifyLinearMap (c • A) ∈ sectionClassicalPseudodifferentialOperators m := by
+    rw [map_smul]; exact Submodule.smul_of_tower_mem _ c hA
+  refine DFunLike.coe_injective
+    ((denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).equalizer
+      (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) (funext fun u ↦ ?_))
+  simp only [Function.comp_apply, _root_.smul_apply]
+  rw [sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
+      b' hb' hAB hψ hρψ s u,
+    sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb he' φ t' χ hχ
+      b' hb' hA hψ hρψ s u]
   simp
 
 end Realization

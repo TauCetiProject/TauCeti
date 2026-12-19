@@ -139,9 +139,9 @@ theorem IsFredholm.detLineCongrOfEq_trans_detLineEquivOfRegularity {T₂ : E →
 
 /-- **Regularity squares compose.** Let `T : E → F` and `T₁ : E₁ → F₁` be Fredholm, related by a
 regularity square `T ∘ i = j ∘ T₁`, and let `T₀ : E₀ → F₀` be related to `T₁` by a regularity
-square `T₁ ∘ i₀ = j₀ ∘ T₀`. Then the identification of the determinant lines of `T₀` and `T` given
-by the composite square `T ∘ i'' = j'' ∘ T₀`, with `i'' = i ∘ i₀` and `j'' = j ∘ j₀`, is the
-composite of the identifications of the two squares. -/
+square `T₁ ∘ i₀ = j₀ ∘ T₀`. Then `i'' = i ∘ i₀` and `j'' = j ∘ j₀` form a regularity square
+`T ∘ i'' = j'' ∘ T₀` as soon as `j''` has dense range, and its identification of the determinant
+lines of `T₀` and `T` is the composite of the identifications of the two squares. -/
 theorem IsFredholm.detLineEquivOfRegularity_trans {E₁ F₁ E₀ F₀ : Type*} [AddCommGroup E₁]
     [Module 𝕜 E₁] [TopologicalSpace E₁] [AddCommGroup F₁] [Module 𝕜 F₁] [TopologicalSpace F₁]
     [IsTopologicalAddGroup F₁] [ContinuousSMul 𝕜 F₁] [AddCommGroup E₀] [Module 𝕜 E₀]
@@ -153,14 +153,17 @@ theorem IsFredholm.detLineEquivOfRegularity_trans {E₁ F₁ E₀ F₀ : Type*} 
     (hcomm₀ : ∀ x, T₁ (i₀ x) = j₀ (T₀ x)) (hi₀ : Function.Injective i₀)
     (hj₀ : Function.Injective j₀) (hjd₀ : DenseRange j₀)
     (hreg₀ : ∀ x y, T₁ x = j₀ y → ∃ x', i₀ x' = x) (hii : ∀ x, i (i₀ x) = i'' x)
-    (hjj : ∀ y, j (j₀ y) = j'' y) (hcomm'' : ∀ x, T (i'' x) = j'' (T₀ x))
-    (hi'' : Function.Injective i'') (hj'' : Function.Injective j'') (hjd'' : DenseRange j'')
-    (hreg'' : ∀ x y, T x = j'' y → ∃ x', i'' x' = x) :
+    (hjj : ∀ y, j (j₀ y) = j'' y) (hjd'' : DenseRange j'') :
     (hT₁.detLineEquivOfRegularity hcomm₀ hi₀ hj₀ hjd₀ hreg₀).trans
         (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg) =
-      hT.detLineEquivOfRegularity hcomm'' hi'' hj'' hjd'' hreg'' := by
-  rw [detLineEquivOfRegularity_def, detLineEquivOfRegularity_def, detLineEquivOfRegularity_def,
-    ← LinearMap.detLineCongrKerCoker_trans]
+      hT.detLineEquivOfRegularity (T' := T₀) (i := i'') (j := j'')
+        (fun x ↦ by rw [← hii, ← hjj, hcomm, hcomm₀])
+        (by simpa only [Function.comp_def, hii] using hi.comp hi₀)
+        (by simpa only [Function.comp_def, hjj] using hj.comp hj₀) hjd'' (fun x y h ↦ by
+          obtain ⟨x₁, rfl⟩ := hreg x (j₀ y) (by rw [h, hjj])
+          obtain ⟨x', rfl⟩ := hreg₀ x₁ y (hj.eq_iff.1 (by rw [← hcomm, h, hjj]))
+          exact ⟨x', (hii x').symm⟩) := by
+  simp only [detLineEquivOfRegularity_def, ← LinearMap.detLineCongrKerCoker_trans]
   congr 1
   · exact LinearEquiv.ext fun x ↦ Subtype.ext (by simp [hii])
   · refine LinearEquiv.ext fun y ↦ ?_

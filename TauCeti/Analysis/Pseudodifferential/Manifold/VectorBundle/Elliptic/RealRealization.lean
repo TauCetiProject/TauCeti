@@ -428,31 +428,6 @@ theorem IsSectionClassicalElliptic.exists_sectionChartRealSobolevInclusion_eq
     exact (mem_sectionChartRealSobolevSpace_iff he ψ t ρ hρ b hb).1 x.property
   exact ⟨⟨z, hzr⟩, Subtype.ext (by rw [coe_sectionChartRealSobolevInclusion_apply]; exact hz)⟩
 
-/-- **The regularity hypothesis across Sobolev orders.** On a compact manifold, let `D` be a real
-operator whose complexification is an elliptic classical pseudodifferential operator of order `m`,
-and let `s ≤ u`. This is
-`TauCeti.IsSectionClassicalElliptic.exists_sectionChartRealSobolevInclusion_eq` in the form of the
-hypothesis `hreg` of `ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`, for the regularity
-square formed by the real realizations of `D` at the orders `u` and `s` and the inclusions. -/
-theorem IsSectionClassicalElliptic.exists_sectionChartRealSobolevInclusion_eq_of_apply_eq
-    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
-    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {s u : ℝ} (hsu : s ≤ u)
-    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s)
-    (y : sectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (u - m))
-    (hxy : sectionChartRealSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' hb hb'
-        (complexifyLinearMap_conjEquiv D)
-        (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ
-          (le_refl (s - m))) x =
-      (sectionChartRealSobolevInclusion he' φ t' χ hχ b' hb'
-        (by linarith : s - m ≤ u - m)).toLinearMap y) :
-    ∃ x', (sectionChartRealSobolevInclusion he ψ t ρ hρ b hb hsu).toLinearMap x' = x :=
-  hDe.exists_sectionChartRealSobolevInclusion_eq he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD hψ hρψ
-    hφ hχφ hsu x y hxy
-
 /-- **The determinant line on smooth sections across Sobolev orders.** On a compact manifold, let
 `D` be a real operator whose complexification is an elliptic classical pseudodifferential operator
 of order `m`, and let `s ≤ u`. The identification of the determinant line of `D` on smooth sections
@@ -487,12 +462,16 @@ theorem IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv_eq_trans
           (sectionChartRealSobolevInclusion_injective he ψ t ρ hρ b hb hsu)
           (sectionChartRealSobolevInclusion_injective he' φ t' χ hχ b' hb' _)
           (denseRange_sectionChartRealSobolevInclusion he' φ t' χ hχ b' hb' _)
-          (hDe.exists_sectionChartRealSobolevInclusion_eq_of_apply_eq he ψ t ρ hρ b hb he' φ t' χ
-            hχ b' hb' hD hψ hρψ hφ hχφ hsu)) :=
-  Eq.symm <| ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_trans _ _ _ _ _ _ _ _ _ _ _ _
-    (fun u ↦ sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb hsu u)
-    (fun f ↦ sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb'
-      _ f) _ _ _ _ _
+          (hDe.exists_sectionChartRealSobolevInclusion_eq he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD
+            hψ hρψ hφ hχφ hsu)) := by
+  rw [hDe.sectionChartRealSobolevDetLineEquiv_def he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD hψ hρψ
+      hφ hχφ s,
+    hDe.sectionChartRealSobolevDetLineEquiv_def he ψ t ρ hρ b hb he' φ t' χ hχ b' hb' hD hψ hρψ
+      hφ hχφ u]
+  exact Eq.symm <| ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_trans
+    (hii := sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb hsu)
+    (hjj := sectionChartRealSobolevInclusion_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' _)
+    (hjd'' := denseRange_toSectionChartRealSobolevSpace he' φ t' χ hχ b' hb' (s - m)) ..
 
 end Realization
 
