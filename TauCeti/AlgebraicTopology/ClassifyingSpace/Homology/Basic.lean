@@ -125,65 +125,6 @@ theorem classifyingSpaceSingularHomologyIsoGroupHomology_def (G : Type u) [Group
       classifyingSpaceSingularHomologyIsoGroupHomologyTrivial k k G n :=
   (rfl)
 
-private theorem singularChainsRepCoinvariantsTensorIso_classifyingSpaceProj_hom
-    (G : Type u) [Group G] :
-    let p : TopCat.of (universalGSpace G) ⟶ TopCat.of (classifyingSpace G) :=
-      TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩
-    let hG : IsQuotientCoveringMap p G := isQuotientCoveringMap_classifyingSpaceProj G
-    (hG.singularChainsRepCoinvariantsTensorIso k).hom =
-      (hG.coinvariantsTensorSingularChainsRepIsoTwisted k (Rep.trivial k G k)).hom ≫
-        twistedChainComplexCoefficientMap.{u, u, u}
-          (hG.associatedLocalSystemTrivialIso k k).hom ≫
-        (twistedChainComplexConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
-          (ModuleCat.of k k)).hom := by
-  intro p hG
-  have := hG.toContinuousConstSMul
-  refine HomologicalComplex.hom_ext _ _ fun n ↦
-    Rep.coinvariantsTensor_hom_ext (LinearMap.ext fun (a : k) ↦
-      singularChains_linearMap_ext fun τ ↦ ?_)
-  -- `singularChains_linearMap_ext` identifies the carrier of `(singularChainsRep k _ G).X n` with
-  -- `((singularChains k).obj _).X n` up to unfolding `singularChainsRep`, leaving the `compr₂` goal
-  -- ill-typed at implicit transparency for `rw`/`simp`; unfold `compr₂`, composition, and
-  -- `(singularChainsRep k _ G).X n` here in one elementwise `change`.
-  change ((hG.singularChainsRepCoinvariantsTensorIso k).hom.f n).hom
-      (Rep.coinvariantsTensorMk (Rep.trivial k G k)
-        (Rep.of (singularChainsRepresentation k (TopCat.of (universalGSpace G)) G n)) a
-        (simplexChain τ 1)) =
-    ((twistedChainComplexConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
-        (ModuleCat.of k k)).hom.f n).hom
-      (((twistedChainComplexCoefficientMap.{u, u, u}
-        (hG.associatedLocalSystemTrivialIso k k).hom).f n).hom
-        (((hG.coinvariantsTensorSingularChainsRepIsoTwisted k
-          (Rep.trivial k G k)).hom.f n).hom
-          (Rep.coinvariantsTensorMk (Rep.trivial k G k)
-            (Rep.of (singularChainsRepresentation k (TopCat.of (universalGSpace G)) G n)) a
-            (simplexChain τ 1))))
-  rw [hG.singularChainsRepCoinvariantsTensorIso_hom_f_coinvariantsTensorMk k n a
-    (simplexChain τ 1), singularChains_map_f_simplexChain, ← simplexChain_eq_smul]
-  -- `rw` and `simp` cannot cross the unexposed `singularChainsRepresentation` carrier inside the
-  -- domain of `coinvariantsTensorSingularChainsRepIsoTwisted` (implicit-transparency mismatch), so
-  -- apply the remaining evaluation lemmas step by step with `congrArg` and `Eq.trans`.
-  refine Eq.symm ?_
-  let f₂ := ((twistedChainComplexCoefficientMap.{u, u, u}
-    (hG.associatedLocalSystemTrivialIso k k).hom).f n).hom
-  let f₃ := ((twistedChainComplexConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
-    (ModuleCat.of k k)).hom.f n).hom
-  have h₁ := hG.coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk k (A := Rep.trivial k G k)
-    n a τ
-  have h₂ := twistedChainComplexCoefficientMap_f_ι_apply.{u, u, u}
-    (hG.associatedLocalSystemTrivialIso k k).hom n ((TopCat.toSSet.map p).app _ τ)
-  have h₃ := (hG.associatedLocalSystemTrivialIso_hom_app_coinvariantsTensorMk k k
-    (initialSheet τ) a 1).trans (one_smul k a)
-  refine (congrArg (fun v ↦ f₃ (f₂ v)) h₁).trans ((congrArg f₃ (h₂ _)).trans ?_)
-  refine (congrArg (fun v ↦ f₃ ((ιTwistedChainComplex _ n _).hom v)) h₃).trans ?_
-  refine (ModuleCat.comp_apply
-    (ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) n _)
-    ((twistedChainComplexConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
-      (ModuleCat.of k k)).hom.f n) a).symm.trans ?_
-  rw [ιTwistedChainComplex_twistedChainComplexConstantIso_hom_f]
-  -- `simplexChain σ a` unfolds via `SSet.ιChainComplex` to `(Sigma.ι _ σ).hom a`.
-  rfl
-
 /-- `classifyingSpaceSingularHomologyIsoGroupHomology` agrees with
 `IsQuotientCoveringMap.singularHomologyIsoGroupHomology` for the orbit map of
 `universalGSpace G`. -/
@@ -194,46 +135,10 @@ theorem classifyingSpaceSingularHomologyIsoGroupHomology_eq_singularHomologyIsoG
         (E := TopCat.of (universalGSpace G))
         (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
         (isQuotientCoveringMap_classifyingSpaceProj G) k n := by
-  let p : TopCat.of (universalGSpace G) ⟶ TopCat.of (classifyingSpace G) :=
-    TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩
-  let hG : IsQuotientCoveringMap p G := isQuotientCoveringMap_classifyingSpaceProj G
-  have := hG.toContinuousConstSMul
-  have := hG.isCancelSMul
-  let := Classical.decEq G
-  have hinv :
-      (twistedChainComplexConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
-          (ModuleCat.of k k)).inv ≫
-        twistedChainComplexCoefficientMap.{u, u, u}
-          (hG.associatedLocalSystemTrivialIso k k).inv ≫
-        (hG.coinvariantsTensorSingularChainsRepIsoTwisted k (Rep.trivial k G k)).inv =
-      (hG.singularChainsRepCoinvariantsTensorIso k).inv := by
-    refine (Iso.inv_ext ?_).symm
-    rw [singularChainsRepCoinvariantsTensorIso_classifyingSpaceProj_hom]
-    simp only [Category.assoc, Iso.hom_inv_id_assoc, ← twistedChainComplexCoefficientMap_comp_assoc,
-      Iso.hom_inv_id, twistedChainComplexCoefficientMap_id, Category.id_comp, Iso.hom_inv_id]
-  refine Iso.ext ?_
   rw [classifyingSpaceSingularHomologyIsoGroupHomology_def,
     classifyingSpaceSingularHomologyIsoGroupHomologyTrivial_def,
-    Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, twistedHomologyCoefficientIso_hom, Iso.symm_hom,
     classifyingSpaceTwistedHomologyIsoGroupHomology_def,
-    IsQuotientCoveringMap.twistedHomologyIsoGroupHomology_hom_eq,
-    IsQuotientCoveringMap.singularHomologyIsoGroupHomology_hom_eq]
-  -- `twistedHomologyConstantIso` and `singularChainsResolution` are unexposed outside their
-  -- modules, so `homologyMap_comp_assoc` is applied in term mode where definitional equalities
-  -- hold.
-  exact (congrArg (· ≫ _) (twistedHomologyConstantIso_inv.{u, u, u}
-      (TopCat.of (classifyingSpace G)) (ModuleCat.of k k) n)).trans
-    ((congrArg (_ ≫ ·) (HomologicalComplex.homologyMap_comp_assoc
-      (twistedChainComplexCoefficientMap.{u, u, u} (hG.associatedLocalSystemTrivialIso k k).inv)
-      (hG.coinvariantsTensorSingularChainsRepIsoTwisted k (Rep.trivial k G k)).inv n _).symm).trans
-      ((HomologicalComplex.homologyMap_comp_assoc
-        (twistedChainComplexConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
-          (ModuleCat.of k k)).inv
-        (twistedChainComplexCoefficientMap.{u, u, u}
-          (hG.associatedLocalSystemTrivialIso k k).inv ≫
-          (hG.coinvariantsTensorSingularChainsRepIsoTwisted k
-            (Rep.trivial k G k)).inv) n _).symm.trans
-        (congrArg (fun f ↦ HomologicalComplex.homologyMap f n ≫ _) hinv)))
+    (isQuotientCoveringMap_classifyingSpaceProj G).singularHomologyIsoGroupHomology_eq_twisted]
 
 end TauCeti
 
