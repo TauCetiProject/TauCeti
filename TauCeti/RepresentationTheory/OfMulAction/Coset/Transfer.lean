@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Intertwining.Center
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.RelativeNorm
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -30,6 +31,9 @@ representations:
 
 The projection after the transfer is multiplication by the index `[U : U']`
 (`Representation.cosetProjection_comp_cosetTransfer`), so `tr_{U/U'} ∘ incl = [U : U']` on `V^U`.
+Both maps are transitive along a tower `U'' ≤ U' ≤ U`, without a normality hypothesis
+(`Representation.cosetProjection_comp_cosetProjection`,
+`Representation.cosetTransfer_comp_cosetTransfer`).
 
 When `[U : U']` is finite and invertible in `A`, the normalized transfer `[U : U']⁻¹ tr` is
 therefore a section of the projection, and compressing along this retraction gives the transition
@@ -50,6 +54,7 @@ therefore a section of the projection, and compressing along this retraction giv
   the inclusion of invariants.
 * `Representation.coe_ofMulActionQuotientMapEquiv_comp_cosetTransfer`: the transfer induces the
   trace.
+* `Representation.cosetTransfer_comp_cosetTransfer`: the transfers compose along a tower.
 * `Representation.cosetProjection_comp_cosetTransfer`: projection after transfer is `[U : U']`.
 * `Representation.cosetProjection_comp_smul_cosetTransfer`: the normalized transfer is a section
   of the projection.
@@ -137,6 +142,34 @@ theorem cosetTransfer_single (g : G) (c : A) :
   simp [cosetTransfer, cosetSum, relNorm_apply, ofMulAction_single, Finset.smul_sum,
     Subgroup.smul_def]
 
+/-- A sum over `U ⧸ U''` is the double sum over `U ⧸ U'` and `U' ⧸ U''` of the cosets of the
+products `q.out * r.out` of the chosen representatives, for a tower `U'' ≤ U' ≤ U`. -/
+theorem sum_quotient_eq_sum_sum_out_mul {M : Type*} [AddCommMonoid M]
+    [Fintype (U' ⧸ U''.subgroupOf U')] [Fintype (U ⧸ U''.subgroupOf U)]
+    (h' : U'' ≤ U') (h : U' ≤ U) (F : U ⧸ U''.subgroupOf U → M) :
+    ∑ s, F s = ∑ q : U ⧸ U'.subgroupOf U, ∑ r : U' ⧸ U''.subgroupOf U',
+      F ((q.out * Subgroup.inclusion h r.out : U) : U ⧸ U''.subgroupOf U) := by
+  have hmap : (U''.subgroupOf U').map (Subgroup.inclusion h) = U''.subgroupOf U := by
+    rw [← Subgroup.comap_inclusion_subgroupOf h U'', Subgroup.map_comap_eq_self]
+    rw [Subgroup.inclusion_range]
+    exact Subgroup.comap_mono h'
+  have hb := Subgroup.mk_out_mul_map_out_bijective (Subgroup.inclusion_injective h)
+    (U''.subgroupOf U')
+  -- Generalize the two subgroups of `U`, so that the equalities above can be substituted.
+  have key : ∀ R K : Subgroup U, (Subgroup.inclusion h).range = R →
+      (U''.subgroupOf U').map (Subgroup.inclusion h) = K →
+      ∀ [Fintype (U ⧸ R)] [Fintype (U ⧸ K)] (F : U ⧸ K → M),
+      ∑ s, F s = ∑ q : U ⧸ R, ∑ r : U' ⧸ U''.subgroupOf U',
+        F ((q.out * Subgroup.inclusion h r.out : U) : U ⧸ K) := by
+    intro R K hR hK _ _ F
+    subst hR hK
+    exact (Fintype.sum_bijective _ hb
+      (fun i : (U ⧸ (Subgroup.inclusion h).range) × (U' ⧸ U''.subgroupOf U') ↦
+        F ((i.1.out * Subgroup.inclusion h i.2.out : U) :
+          U ⧸ (U''.subgroupOf U').map (Subgroup.inclusion h))) F fun _ ↦ rfl).symm.trans
+      (Fintype.sum_prod_type _)
+  exact key _ _ (Subgroup.inclusion_range h) hmap F
+
 /-- **Projection after transfer is the index**: `A[G ⧸ U] → A[G ⧸ U'] → A[G ⧸ U]` is
 multiplication by `[U : U']`. -/
 theorem cosetProjection_comp_cosetTransfer (hU : U' ≤ U) :
@@ -148,6 +181,25 @@ theorem cosetProjection_comp_cosetTransfer (hU : U' ≤ U) :
   rw [relNorm_apply_of_forall_apply_eq ((ofMulAction A G (G ⧸ U)).comp U.subtype) fun u ↦
       mem_stabilizer.1 (le_stabilizer_ofMulAction_single_one A U u.property)]
   simp [Subgroup.relIndex]
+
+/-- **The transfer is transitive along a tower**: for `U'' ≤ U' ≤ U` of finite relative indices,
+`A[G ⧸ U] → A[G ⧸ U'] → A[G ⧸ U'']` is the transfer from `U` to `U''`. No normality or
+invertibility of an index is needed. -/
+theorem cosetTransfer_comp_cosetTransfer [Fintype (U' ⧸ U''.subgroupOf U')]
+    [Fintype (U ⧸ U''.subgroupOf U)] (h' : U'' ≤ U') (h : U' ≤ U) :
+    (cosetTransfer A U'' (U := U')).comp (cosetTransfer A U' (U := U)) =
+      cosetTransfer A U'' (U := U) := by
+  -- The coset of a representative `x.out` in `G ⧸ U''` is the coset of `x`.
+  have hout (x : U) :
+      ((((x : U ⧸ U''.subgroupOf U).out : U) : G) : G ⧸ U'') = ((x : G) : G ⧸ U'') := by
+    have hx := Subgroup.mem_subgroupOf.1
+      (QuotientGroup.eq.1 (QuotientGroup.out_eq' (x : U ⧸ U''.subgroupOf U)))
+    exact QuotientGroup.eq.2 (by simpa using hx)
+  ext1
+  simp only [IntertwiningMap.comp_apply, cosetTransfer_single, map_sum, one_mul]
+  refine Eq.trans ?_ (sum_quotient_eq_sum_sum_out_mul h' h
+    fun s ↦ MonoidAlgebra.single ((s.out : G) : G ⧸ U'') (1 : A)).symm
+  exact Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun r _ ↦ by simp [hout]
 
 end Semiring
 
