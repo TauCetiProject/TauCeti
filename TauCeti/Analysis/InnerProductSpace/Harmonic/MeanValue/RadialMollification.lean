@@ -78,7 +78,7 @@ the sense of functions with values in `[-∞, ∞)`, and let `ρ` be a nonnegati
 integral `1` supported in `ball 0 R`, with `ball x R ⊆ U`. If the mollification at `x` of the real
 part `v = fun y ↦ (u y).toReal` of `u` exists, then `u x ≤ (ρ ⋆ v) x`. -/
 theorem ESubharmonicOn.le_convolution_lsmul_toReal (hu : ESubharmonicOn u U)
-    (hρr : ∀ y z, ‖y‖ = ‖z‖ → ρ y = ρ z) (hρs : Function.support ρ ⊆ ball 0 R)
+    (hρr : ρ.IsRadial) (hρs : Function.support ρ ⊆ ball 0 R)
     (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y = 1) (hxR : ball x R ⊆ U)
     (hρu : ConvolutionExistsAt ρ (fun y ↦ (u y).toReal) x (lsmul ℝ ℝ)) :
     u x ≤ ((ρ ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal) := by
@@ -120,7 +120,7 @@ shrink to `0`, such that the mollifications `(ρ i ⋆ v) x` of the real part
 `v = fun y ↦ (u y).toReal` exist. Then `(ρ i ⋆ v) x` tends to `u x` in `EReal`, from above. -/
 theorem ESubharmonicOn.tendsto_convolution_lsmul_toReal (hu : ESubharmonicOn u U)
     (hU : IsOpen U) (hx : x ∈ U) (hbot : ∀ᵐ y, y ∈ U → u y ≠ ⊥)
-    (hρr : ∀ᶠ i in l, ∀ y z, ‖y‖ = ‖z‖ → ρ i y = ρ i z) (hρ0 : ∀ᶠ i in l, ∀ y, 0 ≤ ρ i y)
+    (hρr : ∀ᶠ i in l, (ρ i).IsRadial) (hρ0 : ∀ᶠ i in l, ∀ y, 0 ≤ ρ i y)
     (hρ1 : ∀ᶠ i in l, ∫ y, ρ i y = 1)
     (hρs : Tendsto (fun i ↦ Function.support (ρ i)) l (𝓝 0).smallSets)
     (hρu : ∀ᶠ i in l, ConvolutionExistsAt (ρ i) (fun y ↦ (u y).toReal) x (lsmul ℝ ℝ)) :
@@ -155,7 +155,7 @@ and `(ρ n ⋆ v) x` tends to `u x` from above in `EReal` at every `x ∈ U`. -/
 theorem ESubharmonicOn.exists_contDiff_radial_tendsto_convolution_lsmul_toReal
     (hu : ESubharmonicOn u U) (hU : IsOpen U) (hbot : ∀ᵐ y, y ∈ U → u y ≠ ⊥)
     (hloc : LocallyIntegrableOn (fun y ↦ (u y).toReal) U) :
-    ∃ ρ : ℕ → E → ℝ, (∀ n, ContDiff ℝ ∞ (ρ n) ∧ (∀ y z, ‖y‖ = ‖z‖ → ρ n y = ρ n z) ∧
+    ∃ ρ : ℕ → E → ℝ, (∀ n, ContDiff ℝ ∞ (ρ n) ∧ (ρ n).IsRadial ∧
         (∀ y, 0 ≤ ρ n y) ∧ ∫ y, ρ n y = 1 ∧ Function.support (ρ n) = ball 0 (1 / (n + 1))) ∧
       (∀ (n : ℕ) x, closedBall x (1 / (n + 1)) ⊆ U →
         u x ≤ ((ρ n ⋆[lsmul ℝ ℝ] fun y ↦ (u y).toReal) x : EReal)) ∧

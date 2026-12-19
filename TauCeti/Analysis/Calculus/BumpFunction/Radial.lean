@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Normed.Group.RadialFunction
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Haar.Basic
@@ -42,7 +43,7 @@ of integral `1` for `μ`, whose value at `y` depends only on `‖y‖` and whose
 `ball 0 R`; in particular it has compact support. -/
 theorem exists_contDiff_radial_mollifier (μ : Measure E) [μ.IsAddHaarMeasure] {R : ℝ}
     (hR : 0 < R) :
-    ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧ (∀ y z, ‖y‖ = ‖z‖ → ρ y = ρ z) ∧ (∀ y, 0 ≤ ρ y) ∧
+    ∃ ρ : E → ℝ, ContDiff ℝ ∞ ρ ∧ ρ.IsRadial ∧ (∀ y, 0 ≤ ρ y) ∧
       ∫ y, ρ y ∂μ = 1 ∧ Function.support ρ = ball 0 R ∧ HasCompactSupport ρ := by
   set ψ : E → ℝ := fun y ↦ Real.smoothTransition (1 + -(R ^ 2)⁻¹ * ‖y - 0‖ ^ 2)
   have hψc : ContDiff ℝ ∞ ψ := Real.smoothTransition.contDiff_add_mul_norm_sub_sq 0 1 _

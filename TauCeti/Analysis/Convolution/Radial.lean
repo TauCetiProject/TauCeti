@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.Normed.Group.RadialFunction
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
@@ -42,13 +43,13 @@ integral `1` supported in `ball 0 R`. If `|S| a ≤ ∫_S f (x + r θ) dσ(θ)` 
 `0 < r < R` at which `θ ↦ f (x + r θ)` is integrable over the unit sphere `S` (with its surface
 measure `μ.toSphere`), and `(ρ ⋆ f) x` exists, then `a ≤ (ρ ⋆ f) x`. -/
 theorem le_convolution_lsmul_of_mul_le_integral_toSphere [Nontrivial E]
-    (hρr : ∀ y z, ‖y‖ = ‖z‖ → ρ y = ρ z) (hρs : Function.support ρ ⊆ ball 0 R)
+    (hρr : ρ.IsRadial) (hρs : Function.support ρ ⊆ ball 0 R)
     (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hf : ConvolutionExistsAt ρ f x (lsmul ℝ ℝ) μ)
     (ha : ∀ r ∈ Ioo 0 R, Integrable (fun θ : sphere (0 : E) 1 ↦ f (x + r • (θ : E))) μ.toSphere →
       μ.toSphere.real univ * a ≤ ∫ θ : sphere (0 : E) 1, f (x + r • (θ : E)) ∂μ.toSphere) :
     a ≤ (ρ ⋆[lsmul ℝ ℝ, μ] f) x := by
   obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 := exists_norm_eq E zero_le_one
-  have hρneg (y : E) : ρ (-y) = ρ y := hρr _ _ (norm_neg y)
+  have hρneg : ∀ y, ρ (-y) = ρ y := hρr.even
   -- Reflecting the variable of integration, `(ρ ⋆ f) x = ∫ ρ y f (x + y) dy`.
   have hint : Integrable (fun y ↦ ρ y * f (x + y)) μ := by
     simpa [hρneg, sub_eq_add_neg] using hf.integrable.comp_neg
@@ -66,7 +67,7 @@ theorem le_convolution_lsmul_of_mul_le_integral_toSphere [Nontrivial E]
       filter_upwards [hP.prod_left_ae] with r hr
       -- On the sphere of radius `r` the kernel is the constant `ρ (r • e)`.
       have hρr' (θ : sphere (0 : E) 1) : ρ ((r : ℝ) • (θ : E)) = ρ ((r : ℝ) • e) :=
-        hρr _ _ (by simp [norm_smul, he, abs_of_pos r.property])
+        hρr (by simp [norm_smul, he, abs_of_pos r.property])
       simp only [hρr'] at hr ⊢
       rw [integral_const, integral_const_mul, smul_eq_mul]
       by_cases hc : ρ ((r : ℝ) • e) = 0
