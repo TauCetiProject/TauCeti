@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Orthogonal
 public import TauCeti.CategoryTheory.Injective.Envelope
 import Mathlib.Algebra.Category.ModuleCat.Images
+import Mathlib.Order.Preorder.Finite
 import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
@@ -24,7 +25,7 @@ of finite length this says exactly that the Jordan–Hölder multiplicities outs
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti
 
@@ -45,6 +46,24 @@ theorem supportedOn_iff (s : Set I) (M : ModuleCat.{v} R) :
     D.supportedOn s M ↔ ∀ j, j ∉ s → ∀ f : D.P j ⟶ M, f = 0 := by
   rw [supportedOn, rightOrthogonal_ofObj_iff]
   exact ⟨fun h j hj ↦ h ⟨j, hj⟩, fun h j ↦ h j j.property⟩
+
+/-- A label in the image of `f` lies below a maximal label there. A map from the
+corresponding projective lifts to the source with nonzero composite through `f`. -/
+theorem exists_maximal_ne_zero_to_image [Preorder I] {j : I} {M N : ModuleCat.{v} R}
+    (f : M ⟶ N)
+    (hj : ∃ g : D.P j ⟶ image f, g ≠ 0) :
+    ∃ l, j ≤ l ∧ Maximal (fun k ↦ ∃ g : D.P k ⟶ image f, g ≠ 0) l ∧
+      ∃ t : D.P l ⟶ M, t ≫ f ≠ 0 := by
+  have : Finite I := D.finite
+  obtain ⟨l, hjl, hl⟩ := Finite.exists_le_maximal
+    (p := fun k ↦ ∃ b : D.P k ⟶ image f, b ≠ 0) (a := j) hj
+  obtain ⟨b, hb⟩ := hl.prop
+  obtain ⟨t, ht⟩ := Projective.factors b (factorThruImage f)
+  refine ⟨l, hjl, hl, t, ?_⟩
+  intro e
+  apply hb
+  apply zero_of_comp_mono (image.ι f)
+  rw [← ht, Category.assoc, image.fac, e]
 
 /-- A nonzero map from a covering projective detects a label in any support bound. -/
 theorem mem_of_supportedOn_of_ne_zero {s : Set I} {M : ModuleCat.{v} R} {k : I}

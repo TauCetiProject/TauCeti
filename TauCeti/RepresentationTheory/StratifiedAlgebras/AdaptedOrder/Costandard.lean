@@ -55,7 +55,7 @@ theorem IsAdapted.exists_comp_costandardι_eq_of_maximal (h : IsAdapted D)
   obtain ⟨t, ht⟩ := hE j hj
   obtain ⟨a, ha'⟩ := ht.exists_ne_zero_of_epi (D.projection j) ne
   obtain ⟨l, hjl, hl, c, hc⟩ :=
-    exists_maximal_ne_zero_to_image (D := D) (j := j) g ⟨a, ha'⟩
+    D.exists_maximal_ne_zero_to_image (j := j) g ⟨a, ha'⟩
   have hil := h.le_of_maximal s hs hl.prop fun _ ↦ hl.not_gt
   exact hmax l ⟨c, fun e ↦ hc (by rw [e, zero_comp])⟩
     (lt_of_le_not_ge hil fun hli ↦ hj (hjl.trans hli))
@@ -72,7 +72,7 @@ theorem IsAdapted.exists_support_pair [∀ i, Injective (E i)] (h : IsAdapted D)
   have he : factorThruImage f ≠ 0 := fun e ↦ hab (by
     rw [← image.fac (a ≫ b), e, zero_comp])
   obtain ⟨k, -, hk, t, ht⟩ :=
-    exists_maximal_ne_zero_to_image (D := D) (j := i) (a ≫ b) ⟨_, he⟩
+    D.exists_maximal_ne_zero_to_image (j := i) (a ≫ b) ⟨_, he⟩
   obtain ⟨g, hg⟩ := hk.prop
   have hmax : ∀ l, (∃ u : D.P l ⟶ image f, u ≠ 0) → ¬ k < l := fun _ ↦ hk.not_gt
   refine ⟨k, ⟨t ≫ a, fun e ↦ ht (by rw [← Category.assoc, e, zero_comp])⟩, ?_, ?_⟩
