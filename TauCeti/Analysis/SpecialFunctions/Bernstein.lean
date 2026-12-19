@@ -152,7 +152,7 @@ theorem LipschitzWith.norm_bernsteinApproximation_sub_le {E : Type*} [NormedAddC
 
 /-- The Bernstein basis function `bernstein n ν` on `[0, 1]` is the evaluation of the Bernstein
 basis polynomial `bₙ,ν`. -/
-theorem bernstein_apply_eq_eval (n ν : ℕ) (x : I) :
+theorem TauCeti.bernstein_apply_eq_eval (n ν : ℕ) (x : I) :
     bernstein n ν x = (bernsteinPolynomial ℝ n ν).eval (x : ℝ) := by
   rw [bernstein, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
 
@@ -165,7 +165,7 @@ theorem bernsteinPolynomial.abs_eval_derivative_sum_smul_le {n : ℕ} {c : ℕ �
   rcases n with _ | n
   · simp [bernsteinPolynomial]
   have hb (ν : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n ν).eval x :=
-    (bernstein_apply_eq_eval n ν ⟨x, hx⟩).symm ▸ bernstein_nonneg
+    (TauCeti.bernstein_apply_eq_eval n ν ⟨x, hx⟩).symm ▸ bernstein_nonneg
   have hsum : ∑ ν ∈ Finset.range (n + 1), (bernsteinPolynomial ℝ n ν).eval x = 1 := by
     simpa [Polynomial.eval_finsetSum] using
       congr_arg (Polynomial.eval x) (bernsteinPolynomial.sum ℝ n)
@@ -195,7 +195,7 @@ theorem LipschitzOnWith.abs_eval_sum_smul_bernsteinPolynomial_sub_le {f : ℝ �
       smul_eq_mul, ← Fin.sum_univ_eq_sum_range
         (fun ν ↦ f (ν / n) * (bernsteinPolynomial ℝ n ν).eval x) (n + 1)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp [g, bernstein.z, bernstein_apply_eq_eval, mul_comm]
+    simp [g, bernstein.z, TauCeti.bernstein_apply_eq_eval, mul_comm]
   rw [hBx, ← hgx, ← Real.norm_eq_abs, ← sub_apply]
   exact ((bernsteinApproximation n g - g).norm_coe_le_norm _).trans
     (hf.to_restrict.norm_bernsteinApproximation_sub_le hn)
