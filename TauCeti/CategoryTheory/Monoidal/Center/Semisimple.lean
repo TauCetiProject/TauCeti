@@ -182,7 +182,7 @@ theorem normalizedInductionCounit_eq_zero
 
 omit [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] in
 /-- A nonzero global dimension has nonzero image under the unit endomorphism equivalence. -/
-theorem endAlgEquivOfSimple_normGlobalDim_ne_zero
+private theorem endAlgEquivOfSimple_normGlobalDim_ne_zero
     (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) (ha : normGlobalDim C a ≠ 0) :
     endAlgEquivOfSimple k (𝟙_ C) (End.of (normGlobalDim C a)) ≠ 0 := by
   intro h
