@@ -205,18 +205,27 @@ theorem exists_two_edges_in [Countable J] [∀ j, Countable (ι j)]
     (dense_common_admissibleSegments W hpoly hdim x.notMem y.notMem).inter_open_nonempty U hU hne
   exact ⟨⟨v, hwall⟩, ⟨fun j => (hseg j).1⟩, ⟨fun j => (hseg j).2⟩, hv⟩
 
-/-- When the union of wall families is nonempty, an arbitrarily small translation moves every
+private lemma lineMap_translate_start (x y : V) (t : ℝ) :
+    x = (-t) • (y - x) +ᵥ AffineMap.lineMap x y t := by
+  simp only [AffineMap.lineMap_apply_module, vadd_eq_add]
+  module
+
+/-- An arbitrarily small translation moves every
 point of `f` off all walls and makes every segment between translated points of `f` common
 admissible. -/
-private theorem exists_translate_admissible_of_nonempty [Countable J] [∀ j, Countable (ι j)]
+private theorem exists_translate_admissible [Countable J] [∀ j, Countable (ι j)]
     (hpoly : ∀ j i, IsConvexPolyhedron (W j i))
     (hdim : ∀ j i, Module.finrank ℝ (affineSpan ℝ (W j i)).direction + 1 = Module.finrank ℝ V)
-    (hne : Nonempty (Σ j, ι j)) {n : ℕ} (f : Fin n → V) {ε : ℝ} (hε : 0 < ε) :
+    {n : ℕ} (f : Fin n → V) {ε : ℝ} (hε : 0 < ε) :
     ∃ w : V, ‖w‖ < ε ∧ (∀ m j i, f m + w ∉ W j i) ∧
       ∀ m k (hm : ∀ j i, f m + w ∉ W j i) (hk : ∀ j i, f k + w ∉ W j i) (j : J),
         WallComplement.AdmissibleSegment
           (⟨f m + w, hm j⟩ : WallComplement (W j)) ⟨f k + w, hk j⟩ := by
   classical
+  rcases isEmpty_or_nonempty (Σ j, ι j) with hE | hne
+  · exact ⟨0, by simpa using hε, fun _ j i => hE.elim ⟨j, i⟩,
+      fun _ _ _ _ j => ⟨fun i _ => hE.elim ⟨j, i⟩, fun _ _ hs => by
+        rcases mem_singularSupport.mp hs with ⟨i, _⟩ | ⟨i, _⟩ <;> exact hE.elim ⟨j, i⟩⟩⟩
   let : FiniteDimensional ℝ V :=
     .of_finrank_pos (by obtain ⟨⟨j₀, i₀⟩⟩ := hne; have := hdim j₀ i₀; omega)
   let allWalls : (Σ j, ι j) → Set V := fun p => W p.1 p.2
@@ -246,10 +255,7 @@ private theorem exists_translate_admissible_of_nonempty [Countable J] [∀ j, Co
     simpa [A₁, vadd_eq_add] using havoid (.inl (m, ⟨j, i⟩))
   refine ⟨w, mem_ball_zero_iff.mp hw, fun m j i hmem => hspan m j i (subset_affineSpan ℝ _ hmem),
     fun m k _ _ j => ⟨fun i ⟨t, _, ht⟩ hd => hspan m j i ?_, fun t _ hs => ?_⟩⟩
-  · have hline : f m + w = (-t) • ((f k + w) - (f m + w)) +ᵥ
-        AffineMap.lineMap (f m + w) (f k + w) t := by
-      simp only [AffineMap.lineMap_apply_module, vadd_eq_add]; module
-    exact hline ▸ AffineSubspace.vadd_mem_of_mem_direction
+  · exact lineMap_translate_start (f m + w) (f k + w) t ▸ AffineSubspace.vadd_mem_of_mem_direction
       ((affineSpan ℝ (W j i)).direction.smul_mem _ hd) (subset_affineSpan ℝ _ ht)
   · obtain ⟨B, hBS, hmemB⟩ := Set.mem_iUnion₂.mp
       (hcover (singularSupport_comp_subset allWalls (Sigma.mk j) hs))
@@ -275,15 +281,7 @@ theorem exists_translate [Countable J] [∀ j, Countable (ι j)]
   | nil => exact (hl rfl).elim
   | cons u t =>
     let f : Fin (t.length + 1) → V := fun k => (u :: t)[k]
-    obtain ⟨w, hw, hmem, hseg⟩ : ∃ w : V, ‖w‖ < ε ∧ (∀ m j i, f m + w ∉ W j i) ∧
-        ∀ m k (hm : ∀ j i, f m + w ∉ W j i) (hk : ∀ j i, f k + w ∉ W j i) (j : J),
-          WallComplement.AdmissibleSegment
-            (⟨f m + w, hm j⟩ : WallComplement (W j)) ⟨f k + w, hk j⟩ := by
-      rcases isEmpty_or_nonempty (Σ j, ι j) with hE | hne
-      · exact ⟨0, by simpa using hε, fun _ j i => hE.elim ⟨j, i⟩,
-          fun _ _ _ _ j => ⟨fun i _ => hE.elim ⟨j, i⟩, fun _ _ hs => by
-            rcases mem_singularSupport.mp hs with ⟨i, _⟩ | ⟨i, _⟩ <;> exact hE.elim ⟨j, i⟩⟩⟩
-      · exact exists_translate_admissible_of_nonempty hpoly hdim hne f hε
+    obtain ⟨w, hw, hmem, hseg⟩ := exists_translate_admissible hpoly hdim f hε
     let v : Fin (t.length + 1) → CommonWallComplement W := fun m => ⟨f m + w, hmem m⟩
     let p : Quiver.Path (v 0) (v (Fin.last t.length)) :=
       Quiver.Path.ofFn v fun k => ⟨hseg k.castSucc k.succ _ _⟩

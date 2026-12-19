@@ -72,10 +72,6 @@ section Closure
 
 variable [FiniteDimensional ℝ V]
 
-/-- Taking the closure of a set preserves its affine span in finite dimension. -/
-theorem affineSpan_closure (s : Set V) : affineSpan ℝ (closure s) = affineSpan ℝ s := by
-  rw [← intrinsicClosure_eq_closure ℝ s, affineSpan_intrinsicClosure]
-
 /-- Away from singular support, closing a wall does not change membership. -/
 theorem mem_closure_iff_of_notMem_singularSupport {W : ι → Set V} {z : V}
     (hz : z ∉ singularSupport W) (i : ι) : z ∈ closure (W i) ↔ z ∈ W i := by

@@ -438,13 +438,18 @@ theorem exists_pos_signedCrossingEvents_eq_of_translate (p : AdmissiblePLPath x 
         (affineSpan ℝ (W i)).direction.exists_dual_ker_eq_of_finrank_quotient_eq_one hq
       exact ⟨μ, hker⟩
     choose μ hμ using hex
+    have lengths {a b c d : WallComplement W} {p : AdmissiblePLPath a b}
+        {q : AdmissiblePLPath c d} {w : V}
+        (h : q.vertices.map WallComplement.val = (p.vertices.map WallComplement.val).map (· + w)) :
+        q.length = p.length := by
+      simpa using congrArg List.length h
     induction p with
     | nil =>
       refine ⟨1, one_pos, fun _ _ _ q _ hq => ?_⟩
       cases q with
       | nil => simp
       | cons q e =>
-        have hlen := congrArg List.length hq
+        have hlen := lengths hq
         simp at hlen
     | @cons z u p e ih =>
       obtain ⟨r, hr, hp⟩ := ih
@@ -453,17 +458,18 @@ theorem exists_pos_signedCrossingEvents_eq_of_translate (p : AdmissiblePLPath x 
       refine ⟨min r s, lt_min hr hs, fun w {x' y'} q hw hq => ?_⟩
       cases q with
       | nil =>
-        have hlen := congrArg List.length hq
+        have hlen := lengths hq
         simp at hlen
       | @cons z' _ q e' =>
         rw [List.map_map, map_vertices_cons_eq_iff] at hq
         obtain ⟨hq, hy'⟩ := hq
         have hz' : z'.val = z.val + w :=
           map_end_eq_of_map_vertices_eq (ψ := (· + w) ∘ WallComplement.val) hq
+        have hws : ‖w‖ < s := hw.trans_le (min_le_right _ _)
         have hdist : dist (z'.val, y'.val) (z.val, u.val) < s := by
           rw [Prod.dist_eq, max_lt_iff, hz', hy']
-          exact ⟨by simpa [dist_eq_norm] using hw.trans_le (min_le_right _ _),
-            by simpa [dist_eq_norm] using hw.trans_le (min_le_right _ _)⟩
+          exact ⟨by simpa [dist_eq_norm] using hws,
+            by simpa [dist_eq_norm] using hws⟩
         have hseg := segmentCrossingEvents_eq_of_sub_eq_of_eq ν μ (e := e) (e' := e')
           (by simp only [hy', hz', Function.comp_apply]; abel) (he hdist z' y' e' rfl rfl)
         rw [signedCrossingEvents_cons, signedCrossingEvents_cons,
