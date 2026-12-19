@@ -50,6 +50,14 @@ variable (ϖ) in
 /-- The uniformizer `ϖ`, as a global function on `Spec R`. -/
 abbrev uniformizer : Γ(Spec (.of R), ⊤) := (Scheme.ΓSpecIso (.of R)).inv ϖ
 
+/-- A prime of `R` contains the maximal ideal exactly when it is the closed point of `Spec R`,
+because the maximal ideal is maximal. -/
+private theorem maximalIdeal_le_asIdeal_iff (x : PrimeSpectrum R) :
+    maximalIdeal R ≤ x.asIdeal ↔ x = closedPoint R := by
+  rw [PrimeSpectrum.ext_iff, closedPoint]
+  exact ⟨fun h ↦ ((maximalIdeal.isMaximal R).eq_of_le x.isPrime.ne_top h).symm,
+    fun h ↦ h.symm.le⟩
+
 /-- The complement `V(ϖ)` of the basic open `D(ϖ)` of `Spec R` is the closed point `V(𝔪)`. -/
 theorem mem_compl_basicOpen_uniformizer_iff (hϖ : Irreducible ϖ) (x : PrimeSpectrum R) :
     x ∈ ((Spec (.of R)).basicOpen (uniformizer ϖ)).compl ↔ x = closedPoint R := by
@@ -60,7 +68,7 @@ theorem mem_compl_basicOpen_uniformizer_iff (hϖ : Irreducible ϖ) (x : PrimeSpe
   refine (PrimeSpectrum.mem_basicOpen ϖ x).not.trans ?_
   rw [not_not, ← Ideal.span_singleton_le_iff_mem,
     ← (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).1 hϖ]
-  exact top_le_iff (a := x)
+  exact maximalIdeal_le_asIdeal_iff x
 
 /-- The complement `V(ϖ)` of the basic open `D(ϖ)` of `Spec R` is the zero locus `V(𝔪)` of the
 maximal ideal. -/
@@ -68,7 +76,7 @@ theorem coe_compl_basicOpen_uniformizer (hϖ : Irreducible ϖ) :
     (((Spec (.of R)).basicOpen (uniformizer ϖ)).compl : Set (Spec (.of R))) =
       PrimeSpectrum.zeroLocus (maximalIdeal R : Set R) :=
   Set.ext fun (x : PrimeSpectrum R) ↦ ((mem_compl_basicOpen_uniformizer_iff hϖ x).trans
-    (top_le_iff (a := x)).symm).trans (PrimeSpectrum.mem_zeroLocus x _).symm
+    (maximalIdeal_le_asIdeal_iff x).symm).trans (PrimeSpectrum.mem_zeroLocus x _).symm
 
 /-- **`H⁰_𝔪(Spec R, 𝒪) = 0`** for a discrete valuation ring `R`: the generic point is not the
 closed point `V(ϖ)`, and `Spec R` is integral. -/

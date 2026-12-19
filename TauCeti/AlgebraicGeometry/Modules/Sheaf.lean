@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
-public import Mathlib.AlgebraicGeometry.Modules.Tilde
-public import Mathlib.Topology.Sheaves.Flasque
+public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.CategoryTheory.Sites.ExactImageSieve
 import Mathlib.AlgebraicGeometry.Limits
@@ -23,8 +22,7 @@ scheme that land in presheaves: `AlgebraicGeometry.Scheme.Modules.toPresheafOfMo
 sheaves, and records that it is exact.
 It also gives epimorphism criteria using surjectivity on sections over the members of a basis
 (in particular over affine opens) or local generators of the target, and an isomorphism criterion
-using sections over the members of a basis. On `Spec R`, forgetting a flasque `𝒪`-module to a
-sheaf of `R`-modules preserves flasqueness.
+using sections over the members of a basis.
 
 ## Main declarations
 
@@ -68,14 +66,6 @@ namespace AlgebraicGeometry
 universe u
 
 noncomputable section
-
-/-- Forgetting a flasque `𝒪_{Spec R}`-module to a sheaf of `R`-modules preserves flasqueness. -/
-instance isFlasque_modulesSpecToSheaf {R : CommRingCat.{u}} {F : (Spec R).Modules}
-    [F.presheaf.IsFlasque] : (modulesSpecToSheaf.obj F).presheaf.IsFlasque where
-  epi i := by
-    rw [ModuleCat.epi_iff_surjective]
-    exact (AddCommGrpCat.epi_iff_surjective _).mp
-      ((inferInstance : F.presheaf.IsFlasque).epi i)
 
 /-- Composition of scheme-module morphisms acts sectionwise by composition. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_val_app_apply
