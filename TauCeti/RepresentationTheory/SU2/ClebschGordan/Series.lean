@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Intertwining
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.ThreeJ.Basic
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.RepresentationTheory.SU2.MatrixElement.Orthogonality
 
 /-!
@@ -144,11 +145,9 @@ theorem character_mul_character (d₁ d₂ : ℕ) (g : SU2) :
   simp only [matrixElement_mul_matrixElement]
   rw [sum_comm_cycle, sum_filter]
   refine sum_congr rfl fun d _ ↦ ?_
-  rw [sum_comm_cycle]
-  simp only [fun k : Fin (d + 1) ↦ sum_comm_cycle (s := (univ : Finset (Fin (d₁ + 1))))
-    (t := (univ : Finset (Fin (d₂ + 1)))) (u := (univ : Finset (Fin (d + 1))))
-    (f := fun a₁ a₂ l ↦ ((clebschGordan d₁ d₂ d a₁ a₂ k * clebschGordan d₁ d₂ d a₁ a₂ l : ℝ) : ℂ) *
-      matrixElement d k l g), ← sum_mul, ← Complex.ofReal_sum]
+  -- the coefficient of `D^j_{kl}` is the sum of the products of two Clebsch–Gordan coefficients
+  rw [sum_comm_pairs]
+  simp only [← sum_mul, ← Complex.ofReal_sum]
   have ho (k l : Fin (d + 1)) : ∑ i : Fin (d₁ + 1), ∑ j : Fin (d₂ + 1),
       clebschGordan d₁ d₂ d i j k * clebschGordan d₁ d₂ d i j l =
         if IsTriad d₁ d₂ d ∧ k = l then 1 else 0 := by

@@ -353,16 +353,15 @@ index `Fin.rev i = d - i` has the weight `-m'`. -/
 theorem conj_matrixElement (d : ℕ) (i k : Fin (d + 1)) (g : SU2) :
     conj (matrixElement d i k g) = (-1) ^ (i + k : ℕ) * matrixElement d i.rev k.rev g := by
   obtain ⟨α, β, γ, -, -, -, rfl⟩ := exists_euler_eq g
-  have hw (j : Fin (d + 1)) : magneticWeight d j.rev = -magneticWeight d j := by
-    rw [magneticWeight_def, magneticWeight_def, Fin.val_rev, Nat.cast_sub (by omega)]
-    push_cast
-    ring
+  -- conjugation reverses the phase of an exponential factor
   have hc (x : ℝ) : conj (exp (I * x)) = exp (I * ((-x : ℝ) : ℂ)) := by
-    rw [← exp_conj, map_mul, conj_I, conj_ofReal, ofReal_neg]
-    ring_nf
-  rw [matrixElement_euler, matrixElement_euler, hw, hw, wignerSmallD_reflect d i k (by omega)
-    (by omega), map_mul, map_mul, ← ofReal_mul, ← ofReal_mul, hc, hc, conj_ofReal, Fin.val_rev,
-    Fin.val_rev]
+    rw [← exp_conj, map_mul, conj_I, conj_ofReal, ofReal_neg, neg_mul, mul_neg]
+  -- the real middle factor reflects to the reversed indices
+  have hd : wignerSmallD d i k β = (-1) ^ (i + k : ℕ) * wignerSmallD d i.rev k.rev β := by
+    rw [wignerSmallD_reflect d i k i.is_le k.is_le, Fin.val_rev, Fin.val_rev, Nat.add_sub_add_right,
+      Nat.add_sub_add_right]
+  rw [matrixElement_euler, matrixElement_euler, magneticWeight_rev, magneticWeight_rev, hd]
+  simp only [map_mul, ← ofReal_mul, hc, conj_ofReal]
   push_cast
   simp only [neg_mul]
   ring
