@@ -1,0 +1,406 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Prod
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.DirectSum
+
+/-!
+# The cut-off external product of bundle-valued symbols
+
+Let `M₁` and `M₂` be manifolds modelled on `ℝⁿ¹` and `ℝⁿ²`, charted on `ℝⁿ¹⁺ⁿ²` by products of
+charts (`TauCeti.prodEuclideanChartedSpace`), let `E₀`, `E₁` be complex vector bundles over `M₁`
+and `F₀`, `F₁` complex vector bundles over `M₂`, all with finite-dimensional model fibres. A
+covector `ζ` of `M₁ × M₂` at `(x, y)` has the components `ξ` on `T_xM₁` and `η` on `T_yM₂`
+(`TauCeti.prodCotangentFst`, `TauCeti.prodCotangentSnd`).
+
+For families of linear maps `a(x, ξ) : E₀ → E₁` and `a'(x, ξ) : E₁ → E₀` on the cotangent bundle
+of `M₁` and `b(y, η) : F₀ → F₁` and `b'(y, η) : F₁ → F₀` on that of `M₂`, for instance the
+principal symbols `σ_P`, `σ_P*` of an operator `P : Γ(E₀) → Γ(E₁)` and its adjoint and `σ_Q`,
+`σ_Q*` of `Q : Γ(F₀) → Γ(F₁)`, the **cut-off external product**
+(`TauCeti.sectionExternalProductCotangentSymbol`) is the block
+
+`A_χ = [[a ⊗ 1, -(1 ⊗ b')], [1 ⊗ b, a' ⊗ 1]] : E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁ → E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁`
+
+over `M₁ × M₂`, in which the entries lifted from `M₁` carry the conic cutoff
+`χ(q₁(x, ξ) / (q₁(x, ξ) + q₂(y, η)))` and those lifted from `M₂` the cutoff
+`χ(q₂(y, η) / (q₁(x, ξ) + q₂(y, η)))`: its entries are the cut-off lifts
+`TauCeti.sectionConicCutoffFstCotangentSymbol` and `TauCeti.sectionConicCutoffSndCotangentSymbol`.
+Here `q₁` and `q₂` are smooth positively homogeneous functions of a common degree `k > 0`, positive
+at nonzero covectors, such as the squared lengths `|ξ|²` and `|η|²` of covectors for Riemannian
+metrics. For those, `A_χ` is the bundle form of the Euclidean cut-off external product
+`TauCeti.HomogeneousSymbol.externalProduct`, and the uncut block is Atiyah and Singer's
+representative of the external product of the symbols of `P` and `Q`.
+
+* **Symbols.** If `a`, `a'`, `b` and `b'` are smooth homogeneous symbols of degree `m`, then so is
+  `A_χ`, between the direct sums of external tensor products over `M₁ × M₂`
+  (`TauCeti.sectionExternalProductCotangentSymbol_mem_sectionHomogeneousCotangentSymbols`).
+* **Normalized factors.** Suppose `a' a = a a' = q₁` and `b' b = b b' = q₂` at nonzero covectors,
+  as for the normalizations `σ† σ = σ σ† = |ξ| ^ 2` of elliptic symbols of order `1`
+  (`TauCeti.adjoint_smul_sectionSymbolPolarFactor_comp_smul_sectionSymbolPolarFactor`). The block
+  `A_χ(a', a, -b, -b')`, which for `a' = a†` and `b' = b†` is the fibrewise adjoint of `A_χ` for
+  the tensor product Hermitian metrics, as in `ContinuousLinearMap.adjoint_externalProductBlock`,
+  is an inverse of `A_χ` up to the scalar
+  `χ(q₁ / d)² q₁ + χ(q₂ / d)² q₂`, `d = q₁ + q₂`
+  (`TauCeti.sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol`).
+  The cross terms cancel because `a ⊗ 1` and `1 ⊗ b` commute. At a nonzero covector one of the
+  two cutoffs is `1`, so the scalar is at least `d / 2 > 0` (`TauCeti.ConicCutoff.add_le_two_mul`)
+  and `A_χ` is bijective (`TauCeti.bijective_sectionExternalProductCotangentSymbol`).
+* **Quantization.** On a compact product, `A_χ` is then the principal symbol of an elliptic
+  classical pseudodifferential operator of order `m` between the direct sums of external tensor
+  products
+  (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol`).
+
+Smooth sections over `M₁ × M₂` need the external tensor products as real smooth vector bundles.
+These structures are instance arguments here; for Hermitian bundles they come from restricting
+scalars (`ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace`).
+
+## Main definitions
+
+* `TauCeti.sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b'`: the cut-off external product
+  block `A_χ`.
+
+## Main results
+
+* `TauCeti.sectionExternalProductCotangentSymbol_mem_sectionHomogeneousCotangentSymbols`: `A_χ` is
+  a smooth homogeneous symbol.
+* `TauCeti.sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol`: for
+  normalized factors, `A_χ(a', a, -b, -b') A_χ(a, a', b, b')` is a scalar.
+* `TauCeti.bijective_sectionExternalProductCotangentSymbol`: for normalized factors, `A_χ` is
+  bijective at nonzero covectors.
+* `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol`: on a
+  compact product, `A_χ` is the principal symbol of an elliptic operator.
+
+## References
+
+* M. F. Atiyah, I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
+  §2, p. 490 (the external product of symbols) and §9, pp. 526–530 (the external product of
+  elliptic operators).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Module Set
+open scoped ContDiff Manifold TensorProduct
+
+namespace TauCeti
+
+variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedSpace (CoordinateSpace n₁) M₁]
+  [TopologicalSpace M₂] [ChartedSpace (CoordinateSpace n₂) M₂]
+  {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
+  {E₀ : M₁ → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, AddCommGroup (E₀ x)]
+  [∀ x, Module ℂ (E₀ x)] [∀ x, TopologicalSpace (E₀ x)] [FiberBundle V₀ E₀] [VectorBundle ℂ V₀ E₀]
+  {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace ℂ V₁] [FiniteDimensional ℂ V₁]
+  {E₁ : M₁ → Type*} [TopologicalSpace (TotalSpace V₁ E₁)] [∀ x, AddCommGroup (E₁ x)]
+  [∀ x, Module ℂ (E₁ x)] [∀ x, TopologicalSpace (E₁ x)] [FiberBundle V₁ E₁] [VectorBundle ℂ V₁ E₁]
+  {W₀ : Type*} [NormedAddCommGroup W₀] [NormedSpace ℂ W₀] [FiniteDimensional ℂ W₀]
+  {F₀ : M₂ → Type*} [TopologicalSpace (TotalSpace W₀ F₀)] [∀ y, AddCommGroup (F₀ y)]
+  [∀ y, Module ℂ (F₀ y)] [∀ y, TopologicalSpace (F₀ y)] [FiberBundle W₀ F₀] [VectorBundle ℂ W₀ F₀]
+  {W₁ : Type*} [NormedAddCommGroup W₁] [NormedSpace ℂ W₁] [FiniteDimensional ℂ W₁]
+  {F₁ : M₂ → Type*} [TopologicalSpace (TotalSpace W₁ F₁)] [∀ y, AddCommGroup (F₁ y)]
+  [∀ y, Module ℂ (F₁ y)] [∀ y, TopologicalSpace (F₁ y)] [FiberBundle W₁ F₁] [VectorBundle ℂ W₁ F₁]
+
+attribute [local instance] prodEuclideanChartedSpace
+
+variable (χ : ConicCutoff) (q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ)
+  (q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ)
+
+/-- A normalized pair `g ∘ f = q • 1` at nonzero covectors, cut off by `χ(q / d)`: since `q`
+vanishes at the zero covector, where `χ(0) = 0`, the cut-off identity
+`χ(q / d) g(f u) = χ(q / d) q u` holds at every covector. -/
+private theorem conicCutoff_smul_apply_apply {n : ℕ} {N : Type*} [TopologicalSpace N]
+    [ChartedSpace (CoordinateSpace n) N] {X Y : N → Type*} [∀ x, AddCommGroup (X x)]
+    [∀ x, Module ℂ (X x)] [∀ x, AddCommGroup (Y x)] [∀ x, Module ℂ (Y x)]
+    {q : (x : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ} (hq0 : ∀ x, q x 0 = 0)
+    {f : (x : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → X x →ₗ[ℂ] Y x}
+    {g : (x : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → Y x →ₗ[ℂ] X x}
+    (h : ∀ x ξ, ξ ≠ 0 → g x ξ ∘ₗ f x ξ = (q x ξ : ℂ) • LinearMap.id) (x : N)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (d : ℝ) (u : X x) :
+    (χ (q x ξ / d) : ℂ) • g x ξ (f x ξ u) = ((χ (q x ξ / d) : ℂ) * q x ξ) • u := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [hq0, χ.apply_zero]
+  · rw [← LinearMap.comp_apply, h x ξ hξ, LinearMap.smul_apply, LinearMap.id_apply, smul_smul]
+
+/-- The **cut-off external product** of `a : E₀ → E₁`, `a' : E₁ → E₀` on the cotangent bundle of
+`M₁` and `b : F₀ → F₁`, `b' : F₁ → F₀` on that of `M₂`: at a covector `ζ` of `M₁ × M₂` with
+components `ξ` and `η`, the block
+
+`[[c₁ a(x, ξ) ⊗ 1, -c₂ 1 ⊗ b'(y, η)], [c₂ 1 ⊗ b(y, η), c₁ a'(x, ξ) ⊗ 1]]`
+
+from `(E₀ ⊠ F₀ ×ᵇ E₁ ⊠ F₁)_(x, y)` to `(E₁ ⊠ F₀ ×ᵇ E₀ ⊠ F₁)_(x, y)`, with the conic cutoffs
+`c₁ = χ(q₁(x, ξ) / (q₁(x, ξ) + q₂(y, η)))` and `c₂ = χ(q₂(y, η) / (q₁(x, ξ) + q₂(y, η)))`. -/
+def sectionExternalProductCotangentSymbol
+    (a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x)
+    (a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x)
+    (b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y)
+    (b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁) p →ₗ[ℂ]
+      (ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁) p :=
+  ((sectionConicCutoffFstCotangentSymbol F₀ χ q₁ q₂ a p ζ).coprod
+      (-sectionConicCutoffSndCotangentSymbol E₁ χ q₁ q₂ b' p ζ)).prod
+    ((sectionConicCutoffSndCotangentSymbol E₀ χ q₁ q₂ b p ζ).coprod
+      (sectionConicCutoffFstCotangentSymbol F₁ χ q₁ q₂ a' p ζ))
+
+omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
+  [∀ y, TopologicalSpace (F₁ y)] in
+/-- The cut-off external product sends `(w₁, w₂)` to `(c₁ (a ⊗ 1) w₁ - c₂ (1 ⊗ b') w₂,
+c₂ (1 ⊗ b) w₁ + c₁ (a' ⊗ 1) w₂)`, in terms of the cut-off lifts of the four entries. -/
+@[simp]
+theorem sectionExternalProductCotangentSymbol_apply
+    (a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x)
+    (a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x)
+    (b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y)
+    (b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    (w : (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁) p) :
+    sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ w =
+      (sectionConicCutoffFstCotangentSymbol F₀ χ q₁ q₂ a p ζ w.1 -
+          sectionConicCutoffSndCotangentSymbol E₁ χ q₁ q₂ b' p ζ w.2,
+        sectionConicCutoffSndCotangentSymbol E₀ χ q₁ q₂ b p ζ w.1 +
+          sectionConicCutoffFstCotangentSymbol F₁ χ q₁ q₂ a' p ζ w.2) := by
+  simp [sectionExternalProductCotangentSymbol, sub_eq_add_neg]
+
+omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
+  [∀ y, TopologicalSpace (F₁ y)] in
+/-- **The cut-off external product of normalized factors is invertible up to a scalar.** Suppose
+`q₁` and `q₂` vanish at the zero covector and that `a' a = a a' = q₁` and `b' b = b b' = q₂` at
+nonzero covectors. Then at every covector `ζ` of `M₁ × M₂`, with components `ξ` and `η`,
+
+`A_χ(a', a, -b, -b') A_χ(a, a', b, b') = χ(q₁ / d)² q₁ + χ(q₂ / d)² q₂`, `d = q₁ + q₂`,
+
+where `q₁ = q₁(x, ξ)` and `q₂ = q₂(y, η)`. Replacing `(a, a', b, b')` by `(a', a, -b, -b')` gives
+the same identity in the other order. -/
+theorem sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    sectionExternalProductCotangentSymbol χ q₁ q₂ a' a (-b) (-b') p ζ ∘ₗ
+        sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ =
+      ((χ (q₁ p.1 (prodCotangentFst p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
+          q₁ p.1 (prodCotangentFst p ζ) +
+        χ (q₂ p.2 (prodCotangentSnd p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
+          q₂ p.2 (prodCotangentSnd p ζ) : ℝ) : ℂ) • LinearMap.id := by
+  set ξ := prodCotangentFst p ζ with hξ
+  set η := prodCotangentSnd p ζ with hη
+  set d := q₁ p.1 ξ + q₂ p.2 η with hd
+  -- The cut-off normalizations `χ(q₁ / d) a' a = χ(q₁ / d) q₁` and their three siblings.
+  have hA := conicCutoff_smul_apply_apply χ hq₁0 ha p.1 ξ d
+  have hA' := conicCutoff_smul_apply_apply χ hq₁0 ha' p.1 ξ d
+  have hB := conicCutoff_smul_apply_apply χ hq₂0 hb p.2 η d
+  have hB' := conicCutoff_smul_apply_apply χ hq₂0 hb' p.2 η d
+  -- Compare both sides on pure tensors in each of the four blocks.
+  refine LinearMap.prod_ext ?_ ?_ <;>
+    refine ExternalTensor.linearMap_ext fun u w ↦ Prod.ext ?_ ?_ <;>
+    simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.inr_apply,
+      sectionExternalProductCotangentSymbol_apply, LinearMap.smul_apply, LinearMap.id_apply,
+      Prod.smul_mk, map_zero, sub_zero, zero_sub, add_zero, zero_add, map_neg,
+      map_smul, sectionConicCutoffFstCotangentSymbol_tmul,
+      sectionConicCutoffSndCotangentSymbol_tmul, Pi.neg_apply, LinearMap.neg_apply,
+      ExternalTensor.tmul_neg, smul_neg, neg_neg, smul_smul, sub_neg_eq_add, smul_zero,
+      ← hξ, ← hη, ← hd, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_pow]
+  · -- The diagonal block on `E₀ ⊠ F₀` is `χ(q₁ / d)² a' a ⊗ 1 + χ(q₂ / d)² 1 ⊗ b' b`.
+    rw [mul_smul, ExternalTensor.smul_tmul' _ (a' p.1 ξ (a p.1 ξ u)), hA,
+      mul_smul (χ (q₂ p.2 η / d) : ℂ), ← ExternalTensor.tmul_smul _ u (b' p.2 η (b p.2 η w)), hB,
+      ExternalTensor.tmul_smul, ← ExternalTensor.smul_tmul', smul_smul, smul_smul, ← add_smul]
+    congr 1
+    ring
+  · -- The off-diagonal blocks vanish, since `a ⊗ 1` and `1 ⊗ b` commute.
+    rw [mul_comm, neg_add_cancel]
+  · rw [mul_comm, neg_add_cancel]
+  · -- The diagonal block on `E₁ ⊠ F₁` is `χ(q₂ / d)² 1 ⊗ b b' + χ(q₁ / d)² a a' ⊗ 1`.
+    rw [mul_smul, ← ExternalTensor.tmul_smul _ u (b p.2 η (b' p.2 η w)), hB',
+      mul_smul (χ (q₁ p.1 ξ / d) : ℂ), ExternalTensor.smul_tmul' _ (a p.1 ξ (a' p.1 ξ u)), hA',
+      ExternalTensor.tmul_smul, ← ExternalTensor.smul_tmul', smul_smul, smul_smul, ← add_smul]
+    congr 1
+    ring
+
+omit [∀ x, TopologicalSpace (E₀ x)] [∀ x, TopologicalSpace (E₁ x)] [∀ y, TopologicalSpace (F₀ y)]
+  [∀ y, TopologicalSpace (F₁ y)] in
+/-- **The cut-off external product of normalized factors is elliptic.** Suppose `q₁` and `q₂`
+vanish at the zero covector and are positive at nonzero covectors, and that `a' a = a a' = q₁` and
+`b' b = b b' = q₂` at nonzero covectors. Then `A_χ(a, a', b, b')` is bijective at every nonzero
+covector of `M₁ × M₂`. -/
+theorem bijective_sectionExternalProductCotangentSymbol
+    [IsManifold 𝓘(ℝ, CoordinateSpace n₁) 1 M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) 1 M₂]
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id)
+    {p : M₁ × M₂} {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ} (hζ : ζ ≠ 0) :
+    Function.Bijective (sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' p ζ) := by
+  -- The block `N = A_χ(a', a, -b, -b')` is an inverse of `A_χ(a, a', b, b')` up to the scalar `s`,
+  -- on both sides.
+  have hNM := sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol χ q₁
+    q₂ hq₁0 hq₂0 ha ha' hb hb' p ζ
+  have hMN := sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol χ q₁
+    q₂ hq₁0 hq₂0 (a := a') (a' := a) (b := -b) (b' := -b') ha' ha
+    (fun y η hη ↦ by simpa using hb y η hη) (fun y η hη ↦ by simpa using hb' y η hη) p ζ
+  rw [neg_neg, neg_neg] at hMN
+  -- `s > 0`: the cutoff of the larger of `q₁`, `q₂` is `1`, and `q₁ + q₂ > 0` since `ζ ≠ 0`.
+  have hnn₁ : 0 ≤ q₁ p.1 (prodCotangentFst p ζ) := by
+    rcases eq_or_ne (prodCotangentFst p ζ) 0 with h | h
+    · rw [h, hq₁0]
+    · exact (hq₁pos _ _ h).le
+  have hnn₂ : 0 ≤ q₂ p.2 (prodCotangentSnd p ζ) := by
+    rcases eq_or_ne (prodCotangentSnd p ζ) 0 with h | h
+    · rw [h, hq₂0]
+    · exact (hq₂pos _ _ h).le
+  have hsum : 0 < q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ) := by
+    by_contra! h
+    refine hζ (prodCotangentFst_eq_zero_and_prodCotangentSnd_eq_zero_iff.1 ⟨?_, ?_⟩)
+    · by_contra hξ
+      linarith [hq₁pos _ _ hξ]
+    · by_contra hη
+      linarith [hq₂pos _ _ hη]
+  have hs := χ.add_le_two_mul hnn₁ hnn₂
+  set s := χ (q₁ p.1 (prodCotangentFst p ζ) /
+        (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
+      q₁ p.1 (prodCotangentFst p ζ) +
+    χ (q₂ p.2 (prodCotangentSnd p ζ) /
+        (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
+      q₂ p.2 (prodCotangentSnd p ζ)
+  have hs0 : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (by linarith)
+  refine Function.bijective_iff_has_inverse.2 ⟨fun v ↦ (s : ℂ)⁻¹ •
+    sectionExternalProductCotangentSymbol χ q₁ q₂ a' a (-b) (-b') p ζ v, fun w ↦ ?_, fun v ↦ ?_⟩
+  · dsimp only
+    rw [← LinearMap.comp_apply, hNM, LinearMap.smul_apply, LinearMap.id_apply, inv_smul_smul₀ hs0]
+  · dsimp only
+    rw [map_smul, ← LinearMap.comp_apply, hMN, LinearMap.smul_apply, LinearMap.id_apply,
+      inv_smul_smul₀ hs0]
+
+section Symbol
+
+variable [T2Space M₁] [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂]
+  [∀ x, Module ℝ (E₀ x)] [VectorBundle ℝ V₀ E₀]
+  [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n₁)]
+  [∀ x, Module ℝ (E₁ x)] [VectorBundle ℝ V₁ E₁]
+  [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n₁)]
+  [∀ y, Module ℝ (F₀ y)] [VectorBundle ℝ W₀ F₀]
+  [ContMDiffVectorBundle ∞ W₀ F₀ 𝓘(ℝ, CoordinateSpace n₂)]
+  [∀ y, Module ℝ (F₁ y)] [VectorBundle ℝ W₁ F₁]
+  [ContMDiffVectorBundle ∞ W₁ F₁ 𝓘(ℝ, CoordinateSpace n₂)]
+  [∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀) (ExternalTensor ℂ E₀ F₀)]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₀) (ExternalTensor ℂ E₀ F₀)
+    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
+  [∀ p, Module ℝ (ExternalTensor ℂ E₁ F₁ p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₁) (ExternalTensor ℂ E₁ F₁)]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₁) (ExternalTensor ℂ E₁ F₁)
+    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
+  [∀ p, Module ℝ (ExternalTensor ℂ E₁ F₀ p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₀) (ExternalTensor ℂ E₁ F₀)]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀) (ExternalTensor ℂ E₁ F₀)
+    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
+  [∀ p, Module ℝ (ExternalTensor ℂ E₀ F₁ p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₁) (ExternalTensor ℂ E₀ F₁)]
+  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₁) (ExternalTensor ℂ E₀ F₁)
+    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
+
+/-- **The cut-off external product is a symbol.** Let `q₁` and `q₂` be smooth positively
+homogeneous functions of a common degree `k > 0` on the cotangent bundles of `M₁` and `M₂`,
+positive at nonzero covectors. If `a`, `a'`, `b` and `b'` are smooth homogeneous symbols of degree
+`m`, then their cut-off external product `A_χ` is a smooth homogeneous symbol of degree `m` from
+`E₀ ⊠ F₀ ×ᵇ E₁ ⊠ F₁` to `E₁ ⊠ F₀ ×ᵇ E₀ ⊠ F₁` on `M₁ × M₂`. -/
+theorem sectionExternalProductCotangentSymbol_mem_sectionHomogeneousCotangentSymbols {k m : ℝ}
+    (hk : 0 < k)
+    (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
+    (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (ha : a ∈ sectionHomogeneousCotangentSymbols n₁ V₀ E₀ V₁ E₁ m)
+    (ha' : a' ∈ sectionHomogeneousCotangentSymbols n₁ V₁ E₁ V₀ E₀ m)
+    (hb : b ∈ sectionHomogeneousCotangentSymbols n₂ W₀ F₀ W₁ F₁ m)
+    (hb' : b' ∈ sectionHomogeneousCotangentSymbols n₂ W₁ F₁ W₀ F₀ m) :
+    sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' ∈
+      sectionHomogeneousCotangentSymbols (n₁ + n₂)
+        (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+        (ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁)
+        (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+        (ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁) m := by
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) ∞
+  exact prod_coprod_mem_sectionHomogeneousCotangentSymbols
+    (sectionConicCutoffFstCotangentSymbol_mem_sectionHomogeneousCotangentSymbols χ q₁ q₂ hk hq₁ hq₂
+      hq₁pos hq₂pos ha)
+    (neg_mem (sectionConicCutoffSndCotangentSymbol_mem_sectionHomogeneousCotangentSymbols χ q₁ q₂
+      hk hq₁ hq₂ hq₁pos hq₂pos hb'))
+    (sectionConicCutoffSndCotangentSymbol_mem_sectionHomogeneousCotangentSymbols χ q₁ q₂ hk hq₁
+      hq₂ hq₁pos hq₂pos hb)
+    (sectionConicCutoffFstCotangentSymbol_mem_sectionHomogeneousCotangentSymbols χ q₁ q₂ hk hq₁ hq₂
+      hq₁pos hq₂pos ha')
+
+/-- **Quantization of the cut-off external product.** On compact `M₁` and `M₂`, let `q₁`, `q₂` be
+smooth positively homogeneous functions of a common degree `k > 0`, positive at nonzero
+covectors, and let `a`, `a'`, `b`, `b'` be smooth homogeneous symbols of degree `m` with
+`a' a = a a' = q₁` and `b' b = b b' = q₂` at nonzero covectors. Then there is an elliptic classical
+pseudodifferential operator of order `m` from `Γ(E₀ ⊠ F₀ ×ᵇ E₁ ⊠ F₁)` to
+`Γ(E₁ ⊠ F₀ ×ᵇ E₀ ⊠ F₁)` over `M₁ × M₂` whose principal symbol is the cut-off external product
+`A_χ(a, a', b, b')`. -/
+theorem exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol
+    [CompactSpace M₁] [CompactSpace M₂] {k m : ℝ} (hk : 0 < k)
+    (hq₁ : (fun x ξ ↦ (q₁ x ξ : ℂ)) ∈ homogeneousCotangentSymbols n₁ M₁ k)
+    (hq₂ : (fun y η ↦ (q₂ y η : ℂ)) ∈ homogeneousCotangentSymbols n₂ M₂ k)
+    (hq₁pos : ∀ x ξ, ξ ≠ 0 → 0 < q₁ x ξ) (hq₂pos : ∀ y η, η ≠ 0 → 0 < q₂ y η)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {a' : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₁ x →ₗ[ℂ] E₀ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    {b' : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₁ y →ₗ[ℂ] F₀ y}
+    (hsa : a ∈ sectionHomogeneousCotangentSymbols n₁ V₀ E₀ V₁ E₁ m)
+    (hsa' : a' ∈ sectionHomogeneousCotangentSymbols n₁ V₁ E₁ V₀ E₀ m)
+    (hsb : b ∈ sectionHomogeneousCotangentSymbols n₂ W₀ F₀ W₁ F₁ m)
+    (hsb' : b' ∈ sectionHomogeneousCotangentSymbols n₂ W₁ F₁ W₀ F₀ m)
+    (ha : ∀ x ξ, ξ ≠ 0 → a' x ξ ∘ₗ a x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ a' x ξ = (q₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → b' y η ∘ₗ b y η = (q₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ b' y η = (q₂ y η : ℂ) • LinearMap.id) :
+    haveI := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) ∞
+    ∃ P ∈ sectionClassicalPseudodifferentialOperators (n := n₁ + n₂)
+        (V := ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
+        (E := ExternalTensor ℂ E₀ F₀ ×ᵇ ExternalTensor ℂ E₁ F₁)
+        (W := ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
+        (F := ExternalTensor ℂ E₁ F₀ ×ᵇ ExternalTensor ℂ E₀ F₁) m,
+      sectionClassicalPrincipalSymbol m P =
+          sectionExternalProductCotangentSymbol χ q₁ q₂ a a' b b' ∧
+        IsSectionClassicalElliptic m P := by
+  have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) ∞
+  have hq₁0 : ∀ x, q₁ x 0 = 0 := fun x ↦
+    Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₁).1 x)
+  have hq₂0 : ∀ y, q₂ y 0 = 0 := fun y ↦
+    Complex.ofReal_eq_zero.1 ((mem_homogeneousCotangentSymbols_iff.1 hq₂).1 y)
+  obtain ⟨P, hP, hPs⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_sectionClassicalPrincipalSymbol_eq
+      (sectionExternalProductCotangentSymbol_mem_sectionHomogeneousCotangentSymbols χ q₁ q₂ hk hq₁
+        hq₂ hq₁pos hq₂pos hsa hsa' hsb hsb') isCompact_univ fun p hp ↦ absurd (mem_univ p) hp
+  refine ⟨P, hP, hPs, isSectionClassicalElliptic_iff.2 fun p ↦
+    isSectionClassicalEllipticAt_iff.2 fun ζ hζ ↦ ?_⟩
+  rw [hPs]
+  exact bijective_sectionExternalProductCotangentSymbol χ q₁ q₂ hq₁0 hq₂0 hq₁pos hq₂pos ha ha' hb
+    hb' hζ
+
+end Symbol
+
+end TauCeti
