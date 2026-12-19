@@ -662,6 +662,28 @@ variable [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
   [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] [∀ y, Module ℝ (G y)] [VectorBundle ℝ V₂ G]
   [ContMDiffVectorBundle ∞ V₂ G 𝓘(ℝ, CoordinateSpace n₂)]
 
+omit [FiniteDimensional ℂ W] [T2Space M₁] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] in
+/-- A coordinate change of `G` read in a chart `e` of the maximal atlas of `M₁ × M₂`: paired with a
+fixed vector `w` of the first tensor factor and a functional `ℓ`, the map
+`z ↦ ℓ(w ⊗ t₂'(t₂⁻¹ u))` at the second component of `e⁻¹ z` is smooth at points `z` of the chart
+target over the base sets of `t₂` and `t₂'`. -/
+private theorem contDiffAt_tmul_continuousLinearMapAt_symm_snd
+    (t₂ t₂' : Trivialization V₂ (π V₂ G)) [MemTrivializationAtlas t₂] [MemTrivializationAtlas t₂']
+    (ℓ : ProjectiveTensor ℂ W V₂ →L[ℂ] ℂ) (w : W) (u : V₂)
+    {e : OpenPartialHomeomorph (M₁ × M₂) (CoordinateSpace (n₁ + n₂))}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ (M₁ × M₂))
+    {z : CoordinateSpace (n₁ + n₂)} (hz : z ∈ e.target)
+    (hzt : (e.symm z).2 ∈ t₂.baseSet ∩ t₂'.baseSet) :
+    ContDiffAt ℝ ∞ (fun z : CoordinateSpace (n₁ + n₂) ↦
+      ℓ (ProjectiveTensor.mk (w ⊗ₜ[ℂ] t₂'.continuousLinearMapAt ℂ (e.symm z).2
+        (t₂.symm (e.symm z).2 u)))) z :=
+  (contDiffAt_continuousLinearMapAt_symm_comp t₂ t₂' (ℓ.comp (LinearMap.toContinuousLinearMap
+    ((ProjectiveTensor.linearEquiv ℂ W V₂).symm.toLinearMap ∘ₗ TensorProduct.mk ℂ W V₂ w))) u
+    (contMDiff_snd_prodEuclideanChartedSpace.contMDiffAt.comp _
+      ((contMDiffOn_symm_of_mem_maximalAtlas he z hz).contMDiffAt (e.open_target.mem_nhds hz)))
+    hzt).congr_of_eventuallyEq (Eventually.of_forall fun z ↦ by simp)
+
 /-- The readings of the cut-off lift of `s` from the first factor, in trivializations induced by
 those of the factors and through a cutoff `g` supported in their base sets, are smooth in every
 chart of the maximal atlas of `M₁ × M₂` at the nonzero frequencies over the support of `g`. -/
@@ -707,11 +729,7 @@ private theorem contDiffWithinAt_sectionConicCutoffFstCotangentSymbol {k m : ℝ
       (fun z : CoordinateSpace (n₁ + n₂) ↦
         ℓ (ProjectiveTensor.mk (finBasis ℂ W k ⊗ₜ[ℂ] t₂'.continuousLinearMapAt ℂ (e.symm z).2
           (t₂.symm (e.symm z).2 (finBasis ℂ V₂ j))))) p.1 := fun j k ↦
-    (contDiffAt_continuousLinearMapAt_symm_comp t₂ t₂' (ℓ.comp (LinearMap.toContinuousLinearMap
-      ((ProjectiveTensor.linearEquiv ℂ W V₂).symm.toLinearMap ∘ₗ
-        TensorProduct.mk ℂ W V₂ (finBasis ℂ W k)))) (finBasis ℂ V₂ j)
-      (contMDiff_snd_prodEuclideanChartedSpace.contMDiffAt.comp _ hsymm)
-      ⟨hx₀t₂, hx₀t₂'⟩).congr_of_eventuallyEq (Eventually.of_forall fun z ↦ by simp)
+    contDiffAt_tmul_continuousLinearMapAt_symm_snd t₂ t₂' ℓ _ _ he hp.1 ⟨hx₀t₂, hx₀t₂'⟩
   have hlp : ∀ (i : Fin (finrank ℂ V)) (k : Fin (finrank ℂ W)), ContDiffAt ℝ ∞
       (chartCotangentSymbol (conicCutoffFstCotangentSymbol χ q₁ q₂ (fun x ξ ↦
         ((g₁ x * g₁ x : ℝ) : ℂ) * LinearMap.toContinuousLinearMap ((finBasis ℂ W).coord k)
@@ -790,24 +808,17 @@ private theorem continuousAt_sectionLiftFstCotangentSymbol {m : ℝ} (hm : 0 < m
   obtain ⟨g₁, hg₁, hg₁1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
     (I := 𝓘(ℝ, CoordinateSpace n₁)) (n := ∞)
     ((t.open_baseSet.inter t'.open_baseSet).mem_nhds ⟨hx₀t, hx₀t'⟩)
-  have hsymm : ContMDiffAt 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞
-      e.symm p.1 :=
-    (contMDiffOn_symm_of_mem_maximalAtlas he p.1 hp).contMDiffAt (e.open_target.mem_nhds hp)
   -- The terms of the sum given by `mul_apply_sectionLiftFstCotangentSymbol_eq_sum` are continuous
   -- at `p`: the cutoff, the coordinate changes of `G`, and the lifts of the readings of `s`.
   have hgp : ContinuousAt (fun q : CoordinateSpace (n₁ + n₂) × CoordinateSpace (n₁ + n₂) ↦
       (g (e.symm q.1) : ℂ)) p :=
     (Complex.continuous_ofReal.continuousAt.comp (hg.continuousAt.comp
-      hsymm.continuousAt)).comp continuousAt_fst
+      (e.continuousAt_symm hp))).comp continuousAt_fst
   have hhp : ∀ (j : Fin (finrank ℂ V₂)) (k : Fin (finrank ℂ W)), ContinuousAt
       (fun z : CoordinateSpace (n₁ + n₂) ↦
         ℓ (ProjectiveTensor.mk (finBasis ℂ W k ⊗ₜ[ℂ] t₂'.continuousLinearMapAt ℂ (e.symm z).2
           (t₂.symm (e.symm z).2 (finBasis ℂ V₂ j))))) p.1 := fun j k ↦
-    ((contDiffAt_continuousLinearMapAt_symm_comp t₂ t₂' (ℓ.comp (LinearMap.toContinuousLinearMap
-      ((ProjectiveTensor.linearEquiv ℂ W V₂).symm.toLinearMap ∘ₗ
-        TensorProduct.mk ℂ W V₂ (finBasis ℂ W k)))) (finBasis ℂ V₂ j)
-      (contMDiff_snd_prodEuclideanChartedSpace.contMDiffAt.comp _ hsymm)
-      ⟨hx₀t₂, hx₀t₂'⟩).congr_of_eventuallyEq (Eventually.of_forall fun z ↦ by simp)).continuousAt
+    (contDiffAt_tmul_continuousLinearMapAt_symm_snd t₂ t₂' ℓ _ _ he hp ⟨hx₀t₂, hx₀t₂'⟩).continuousAt
   have hlp : ∀ (i : Fin (finrank ℂ V)) (k : Fin (finrank ℂ W)), ContinuousAt
       (chartCotangentSymbol (liftFstCotangentSymbol (fun x ξ ↦
         ((g₁ x * g₁ x : ℝ) : ℂ) * LinearMap.toContinuousLinearMap ((finBasis ℂ W).coord k)
@@ -874,6 +885,28 @@ variable [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
   [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n₁)]
 
+omit [FiniteDimensional ℂ W₂] [T2Space M₂] [IsManifold 𝓘(ℝ, CoordinateSpace n₁) ∞ M₁]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ M₂] in
+/-- A coordinate change of `E` read in a chart `e` of the maximal atlas of `M₁ × M₂`: paired with a
+fixed vector `w` of the second tensor factor and a functional `ℓ`, the map
+`z ↦ ℓ(t'(t⁻¹ u) ⊗ w)` at the first component of `e⁻¹ z` is smooth at points `z` of the chart
+target over the base sets of `t` and `t'`. -/
+private theorem contDiffAt_tmul_continuousLinearMapAt_symm_fst
+    (t t' : Trivialization V (π V E)) [MemTrivializationAtlas t] [MemTrivializationAtlas t']
+    (ℓ : ProjectiveTensor ℂ V W₂ →L[ℂ] ℂ) (u : V) (w : W₂)
+    {e : OpenPartialHomeomorph (M₁ × M₂) (CoordinateSpace (n₁ + n₂))}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞ (M₁ × M₂))
+    {z : CoordinateSpace (n₁ + n₂)} (hz : z ∈ e.target)
+    (hzt : (e.symm z).1 ∈ t.baseSet ∩ t'.baseSet) :
+    ContDiffAt ℝ ∞ (fun z : CoordinateSpace (n₁ + n₂) ↦
+      ℓ (ProjectiveTensor.mk (t'.continuousLinearMapAt ℂ (e.symm z).1
+        (t.symm (e.symm z).1 u) ⊗ₜ[ℂ] w))) z :=
+  (contDiffAt_continuousLinearMapAt_symm_comp t t' (ℓ.comp (LinearMap.toContinuousLinearMap
+    ((ProjectiveTensor.linearEquiv ℂ V W₂).symm.toLinearMap ∘ₗ (TensorProduct.mk ℂ V W₂).flip w)))
+    u (contMDiff_fst_prodEuclideanChartedSpace.contMDiffAt.comp _
+      ((contMDiffOn_symm_of_mem_maximalAtlas he z hz).contMDiffAt (e.open_target.mem_nhds hz)))
+    hzt).congr_of_eventuallyEq (Eventually.of_forall fun z ↦ by simp)
+
 /-- The readings of the cut-off lift of `s` from the second factor, in trivializations induced by
 those of the factors and through a cutoff `g` supported in their base sets, are smooth in every
 chart of the maximal atlas of `M₁ × M₂` at the nonzero frequencies over the support of `g`. -/
@@ -919,11 +952,7 @@ private theorem contDiffWithinAt_sectionConicCutoffSndCotangentSymbol {k m : ℝ
       (fun z : CoordinateSpace (n₁ + n₂) ↦
         ℓ (ProjectiveTensor.mk (t'.continuousLinearMapAt ℂ (e.symm z).1
           (t.symm (e.symm z).1 (finBasis ℂ V i)) ⊗ₜ[ℂ] finBasis ℂ W₂ l))) p.1 := fun i l ↦
-    (contDiffAt_continuousLinearMapAt_symm_comp t t' (ℓ.comp (LinearMap.toContinuousLinearMap
-      ((ProjectiveTensor.linearEquiv ℂ V W₂).symm.toLinearMap ∘ₗ
-        (TensorProduct.mk ℂ V W₂).flip (finBasis ℂ W₂ l)))) (finBasis ℂ V i)
-      (contMDiff_fst_prodEuclideanChartedSpace.contMDiffAt.comp _ hsymm)
-      ⟨hx₀t, hx₀t'⟩).congr_of_eventuallyEq (Eventually.of_forall fun z ↦ by simp)
+    contDiffAt_tmul_continuousLinearMapAt_symm_fst t t' ℓ _ _ he hp.1 ⟨hx₀t, hx₀t'⟩
   have hlp : ∀ (j : Fin (finrank ℂ V₂)) (l : Fin (finrank ℂ W₂)), ContDiffAt ℝ ∞
       (chartCotangentSymbol (conicCutoffSndCotangentSymbol χ q₁ q₂ (fun y η ↦
         ((g₂ y * g₂ y : ℝ) : ℂ) * LinearMap.toContinuousLinearMap ((finBasis ℂ W₂).coord l)
@@ -1002,24 +1031,17 @@ private theorem continuousAt_sectionLiftSndCotangentSymbol {m : ℝ} (hm : 0 < m
   obtain ⟨g₂, hg₂, hg₂1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
     (I := 𝓘(ℝ, CoordinateSpace n₂)) (n := ∞)
     ((t₂.open_baseSet.inter t₂'.open_baseSet).mem_nhds ⟨hx₀t₂, hx₀t₂'⟩)
-  have hsymm : ContMDiffAt 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞
-      e.symm p.1 :=
-    (contMDiffOn_symm_of_mem_maximalAtlas he p.1 hp).contMDiffAt (e.open_target.mem_nhds hp)
   -- The terms of the sum given by `mul_apply_sectionLiftSndCotangentSymbol_eq_sum` are continuous
   -- at `p`: the cutoff, the coordinate changes of `E`, and the lifts of the readings of `s`.
   have hgp : ContinuousAt (fun q : CoordinateSpace (n₁ + n₂) × CoordinateSpace (n₁ + n₂) ↦
       (g (e.symm q.1) : ℂ)) p :=
     (Complex.continuous_ofReal.continuousAt.comp (hg.continuousAt.comp
-      hsymm.continuousAt)).comp continuousAt_fst
+      (e.continuousAt_symm hp))).comp continuousAt_fst
   have hhp : ∀ (i : Fin (finrank ℂ V)) (l : Fin (finrank ℂ W₂)), ContinuousAt
       (fun z : CoordinateSpace (n₁ + n₂) ↦
         ℓ (ProjectiveTensor.mk (t'.continuousLinearMapAt ℂ (e.symm z).1
           (t.symm (e.symm z).1 (finBasis ℂ V i)) ⊗ₜ[ℂ] finBasis ℂ W₂ l))) p.1 := fun i l ↦
-    ((contDiffAt_continuousLinearMapAt_symm_comp t t' (ℓ.comp (LinearMap.toContinuousLinearMap
-      ((ProjectiveTensor.linearEquiv ℂ V W₂).symm.toLinearMap ∘ₗ
-        (TensorProduct.mk ℂ V W₂).flip (finBasis ℂ W₂ l)))) (finBasis ℂ V i)
-      (contMDiff_fst_prodEuclideanChartedSpace.contMDiffAt.comp _ hsymm)
-      ⟨hx₀t, hx₀t'⟩).congr_of_eventuallyEq (Eventually.of_forall fun z ↦ by simp)).continuousAt
+    (contDiffAt_tmul_continuousLinearMapAt_symm_fst t t' ℓ _ _ he hp ⟨hx₀t, hx₀t'⟩).continuousAt
   have hlp : ∀ (j : Fin (finrank ℂ V₂)) (l : Fin (finrank ℂ W₂)), ContinuousAt
       (chartCotangentSymbol (liftSndCotangentSymbol (fun y η ↦
         ((g₂ y * g₂ y : ℝ) : ℂ) * LinearMap.toContinuousLinearMap ((finBasis ℂ W₂).coord l)
