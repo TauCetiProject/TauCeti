@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Comp
 /-!
 # Pointwise convergence of iterated derivatives
 
-Convergence of zero-order derivatives gives convergence of values. Evaluating an
-iterated derivative of bilinear coefficients at fixed vectors preserves convergence.
+Evaluating an iterated derivative of bilinear coefficients at fixed vectors preserves
+convergence.
 -/
 
 public noncomputable section
@@ -22,14 +22,6 @@ open scoped ContDiff Topology
 variable {𝕜 E X Y F ι : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {l : Filter ι}
-
-/-- Convergence of zero-order derivatives at a point implies convergence of values. -/
-theorem Filter.Tendsto.of_iteratedFDeriv_zero {f : ι → E → F} {f₀ : E → F} {x : E}
-    (h : Tendsto (fun i ↦ iteratedFDeriv 𝕜 0 (f i) x) l (𝓝 (iteratedFDeriv 𝕜 0 f₀ x))) :
-    Tendsto (fun i ↦ f i x) l (𝓝 (f₀ x)) := by
-  let e := continuousMultilinearCurryFin0 𝕜 E F
-  simpa only [e, Function.comp_def, continuousMultilinearCurryFin0_apply,
-    iteratedFDeriv_zero_apply] using (e.continuous.tendsto _).comp h
 
 variable [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]

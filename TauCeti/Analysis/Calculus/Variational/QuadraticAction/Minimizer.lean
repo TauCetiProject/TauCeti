@@ -72,16 +72,14 @@ variable {G : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ} {V : ℝ × E → ℝ}
   {U : Set E} {u w : ℝ → E} {a b : ℝ}
 
 /-- The fixed-time slice derivatives of the kinetic and potential coefficients are `C^m`
-up to the endpoints of a nontrivial time interval when the coefficients are `C^n` and
+up to the endpoints of a time interval when the coefficients are `C^n` and
 `m + 1 ≤ n`. -/
 private theorem contDiffOn_quadraticSpatialDerivatives {m n : ℕ∞ω}
-    (hab : a < b) (hU : IsOpen U) (hmn : m + 1 ≤ n)
+    (hU : IsOpen U) (hmn : m + 1 ≤ n)
     (hG : ContDiffOn ℝ n G (Icc a b ×ˢ U)) (hV : ContDiffOn ℝ n V (Icc a b ×ˢ U)) :
     ContDiffOn ℝ m (fun z ↦ fderiv ℝ (fun y ↦ G (z.1, y)) z.2) (Icc a b ×ˢ U) ∧
     ContDiffOn ℝ m (fun z ↦ fderiv ℝ (fun y ↦ V (z.1, y)) z.2) (Icc a b ×ˢ U) := by
-  have hIcc := uniqueDiffOn_Icc hab
-  exact ⟨hG.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen hIcc hU hmn,
-    hV.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen hIcc hU hmn⟩
+  exact ⟨hG.fderiv_timeSlice_of_isOpen hU hmn, hV.fderiv_timeSlice_of_isOpen hU hmn⟩
 
 /-- Continuous coefficients on the compact variation domain and continuous directions on
 the parameter interval admit uniform norm bounds. -/
@@ -156,7 +154,7 @@ theorem IsQuadraticActionMinimizerOn.integral_firstVariation_eq_zero
   · rw [le_antisymm hmin.le (le_of_not_gt hab), intervalIntegral.integral_same]
   let DG := fun z : ℝ × E ↦ fderiv ℝ (fun y ↦ G (z.1, y)) z.2
   let DV := fun z : ℝ × E ↦ fderiv ℝ (fun y ↦ V (z.1, y)) z.2
-  obtain ⟨hDG, hDV⟩ := contDiffOn_quadraticSpatialDerivatives (m := 0) hab hU (by simp) hG hV
+  obtain ⟨hDG, hDV⟩ := contDiffOn_quadraticSpatialDerivatives (m := 0) hU (by simp) hG hV
   -- A single compact set contains every sufficiently small affine variation.
   obtain ⟨K, hK, hKU, δ, hδ, hδ1, hδK⟩ :=
     exists_isCompact_subset_mapsTo_affine hU u η hmin.continuousOn
@@ -238,7 +236,7 @@ private theorem contDiffOn_of_quadraticMomentum_primitive {n : ℕ∞} (hab : a 
   let DV := fun z : ℝ × E ↦ fderiv ℝ (fun y ↦ V (z.1, y)) z.2
   let A := fun z : ℝ × E ↦ InnerProductSpace.continuousLinearMapOfBilin (G z)
   let B := fun z : ℝ × E ↦ Ring.inverse (A z)
-  obtain ⟨hDG, hDV⟩ := contDiffOn_quadraticSpatialDerivatives (m := n) hab hU le_rfl hG hV
+  obtain ⟨hDG, hDV⟩ := contDiffOn_quadraticSpatialDerivatives (m := n) hU le_rfl hG hV
   have hdu := (intervalIntegral.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral
     hab u q hq hprimq).1
   have hu : ContinuousOn u (Icc a b) := HasDerivWithinAt.continuousOn hdu
@@ -341,7 +339,7 @@ private theorem IsQuadraticActionMinimizerOn.exists_continuous_velocity_with_pri
   let DV := fun z : ℝ × E ↦ fderiv ℝ (fun y ↦ V (z.1, y)) z.2
   let A := fun z : ℝ × E ↦ InnerProductSpace.continuousLinearMapOfBilin (G z)
   let B := fun z : ℝ × E ↦ Ring.inverse (A z)
-  obtain ⟨hDG, hDV⟩ := contDiffOn_quadraticSpatialDerivatives (m := 0) hab hU (by simp) hG hV
+  obtain ⟨hDG, hDV⟩ := contDiffOn_quadraticSpatialDerivatives (m := 0) hU (by simp) hG hV
   have hA : ContinuousOn A (Icc a b ×ˢ U) :=
     InnerProductSpace.continuous_continuousLinearMapOfBilin.comp_continuousOn hG.continuousOn
   have hpair : ContinuousOn (fun s ↦ (s, u s)) (Icc a b) :=

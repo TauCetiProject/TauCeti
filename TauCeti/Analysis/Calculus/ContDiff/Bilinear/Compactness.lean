@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.Compactness
-import TauCeti.Analysis.Calculus.IteratedFDeriv.PointwiseConvergence
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
 # Compactness of smooth bilinear coefficients
