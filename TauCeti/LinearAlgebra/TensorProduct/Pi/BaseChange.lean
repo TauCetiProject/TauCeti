@@ -36,4 +36,14 @@ theorem piBaseChangeEquiv_tmul_apply {R₀ : Type u} {R₁ : Type w}
   simp [piBaseChangeEquiv, LinearEquiv.piCongrLeft', Equiv.piCongrLeft',
     Algebra.smul_def, mul_comm]
 
+/-- Reindexing by the identity recovers the scalar extension of the coordinate module. -/
+@[simp] theorem piBaseChangeEquiv_refl (R₀ R₁ : Type*) [CommSemiring R₀] [CommSemiring R₁]
+    [Algebra R₀ R₁] (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι ι (Equiv.refl _) =
+      piScalarRight R₀ R₁ R₁ ι := by
+  ext x i
+  induction x using TensorProduct.inductionOn with
+  | add _ _ h₁ h₂ => simp [h₁, h₂]
+  | tmul r v => simp [piScalarRightHom_tmul, Algebra.smul_def, mul_comm]
+
 end TensorProduct

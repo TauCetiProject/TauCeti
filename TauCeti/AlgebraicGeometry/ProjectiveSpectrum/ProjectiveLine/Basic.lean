@@ -903,7 +903,8 @@ theorem baseChangeProjection_def :
     baseChangeProjection R S =
       (Proj.symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S (Fin 2))).hom ≫
         (Proj.symmetricAlgebraScalarTensorIso R S (Fin 2 → R)).hom ≫
-          Proj.baseChangeProjection 𝒜 S := (rfl)
+          Proj.baseChangeProjection 𝒜 S :=
+  Proj.symmetricAlgebraPiBaseChangeMap_refl R S (Fin 2)
 
 /-- **Base change of the projective line**: for an `R`-algebra `S`, the square formed by the
 projection `ℙ¹_S ⟶ ℙ¹_R`, the structure morphisms, and `Spec S ⟶ Spec R` is a pullback, that is,

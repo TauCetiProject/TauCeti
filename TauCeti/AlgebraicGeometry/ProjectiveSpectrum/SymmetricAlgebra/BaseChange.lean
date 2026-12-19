@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basi
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BaseChange
 
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.BaseChange
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 
 /-!
 # Projective spectra of scalar-extended symmetric algebras
@@ -176,6 +176,15 @@ noncomputable def symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
     (TensorProduct.piBaseChangeEquiv (R₀ := R₀) (R₁ := R₁) ι κ e)
   exact iso.hom ≫ (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
     baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁
+
+/-- With unchanged coordinates the projection uses the usual scalar extension equivalence. -/
+theorem symmetricAlgebraPiBaseChangeMap_refl (R S : Type (max u v))
+    [CommRing R] [CommRing S] [Algebra R S] (ι : Type v) [Fintype ι] [DecidableEq ι] :
+    symmetricAlgebraPiBaseChangeMap R S ι ι (Equiv.refl _) =
+      (symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S ι)).hom ≫
+        (symmetricAlgebraScalarTensorIso R S (ι → R)).hom ≫
+          baseChangeProjection (homogeneousSubmodule R (ι → R)) S := by
+  simp only [symmetricAlgebraPiBaseChangeMap, TensorProduct.piBaseChangeEquiv_refl]
 
 /-- Projective space with finitely many coordinates commutes with coefficient change. -/
 theorem isPullback_symmetricAlgebraPiBaseChangeMap (R₀ R₁ : Type (max u v))
