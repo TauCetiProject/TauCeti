@@ -22,7 +22,7 @@ namespace Matrix
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The finite logarithm of a transpose is the transpose of the finite logarithm. -/
-theorem isNilpotentLog_transpose {A : Type*} [CommRing A] [Module ℚ A] (M : Matrix n n A) :
+theorem nilpotentLog_transpose {A : Type*} [CommRing A] [Module ℚ A] (M : Matrix n n A) :
     IsNilpotent.log Mᵀ = (IsNilpotent.log M)ᵀ := by
   have hpow (k : ℕ) : (Mᵀ - 1) ^ k = ((M - 1) ^ k)ᵀ := by
     rw [transpose_pow, transpose_sub, transpose_one]
@@ -33,7 +33,7 @@ theorem isNilpotentLog_transpose {A : Type*} [CommRing A] [Module ℚ A] (M : Ma
   simp only [hpow, transpose_smul]
 
 /-- The finite exponential of a transpose is the transpose of the finite exponential. -/
-theorem isNilpotentExp_transpose {A : Type*} [CommRing A] [Module ℚ A]
+theorem nilpotentExp_transpose {A : Type*} [CommRing A] [Module ℚ A]
     (M : Matrix n n A) :
     IsNilpotent.exp Mᵀ = (IsNilpotent.exp M)ᵀ := by
   simp only [IsNilpotent.exp, nilpotencyClass_transpose, transpose_sum,

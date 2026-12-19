@@ -26,7 +26,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 open scoped Kronecker in
 /-- The logarithm of a Kronecker product of unipotent matrices is the sum of the two
 logarithms acting on the respective tensor factors. -/
-theorem isNilpotentLog_kronecker {m A : Type*} [Fintype m] [DecidableEq m]
+theorem nilpotentLog_kronecker {m A : Type*} [Fintype m] [DecidableEq m]
     [CommRing A] [Algebra ℚ A]
     {X : Matrix n n A} {Y : Matrix m m A} (hX : IsNilpotent (X - 1)) (hY : IsNilpotent (Y - 1)) :
     IsNilpotent.log (X ⊗ₖ Y) = IsNilpotent.log X ⊗ₖ 1 + 1 ⊗ₖ IsNilpotent.log Y := by
@@ -38,22 +38,28 @@ theorem isNilpotentLog_kronecker {m A : Type*} [Fintype m] [DecidableEq m]
   have h₂ : IsNilpotent (R Y - 1) := by
     rw [← map_one R, ← map_sub]
     exact hY.map R
-  have hc := commute_kroneckerOneAlgHom_oneKroneckerAlgHom A X Y
-  have hmul := kroneckerOneAlgHom_mul_oneKroneckerAlgHom A X Y
+  have hc : Commute (L X) (R Y) := by
+    simpa [L, R] using commute_kronecker_one_one_kronecker X Y
+  have hmul : L X * R Y = X ⊗ₖ Y := by
+    simpa [L, R] using (kronecker_eq_kronecker_one_mul_one_kronecker X Y).symm
   rw [← hmul, IsNilpotent.log_mul_of_commute hc h₁ h₂, ← IsNilpotent.map_log hX L,
     ← IsNilpotent.map_log hY R]
   simp [L, R]
 
 open scoped Kronecker in
 /-- The exponential of a Kronecker sum of nilpotents is a Kronecker product. -/
-theorem isNilpotentExp_kronecker_add {m A : Type*} [Fintype m] [DecidableEq m]
+theorem nilpotentExp_kronecker_one_add_one_kronecker {m A : Type*} [Fintype m] [DecidableEq m]
     [CommRing A] [Module ℚ A] {X : Matrix n n A} {Y : Matrix m m A}
     (hX : IsNilpotent X) (hY : IsNilpotent Y) :
     IsNilpotent.exp (X ⊗ₖ 1 + 1 ⊗ₖ Y) = IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
   let L := kroneckerOneAlgHom A m (α := A) (m := n)
   let R := oneKroneckerAlgHom A m (α := A) (m := n)
-  have hc := commute_kroneckerOneAlgHom_oneKroneckerAlgHom A X Y
-  have hmul := kroneckerOneAlgHom_mul_oneKroneckerAlgHom A (IsNilpotent.exp X) (IsNilpotent.exp Y)
+  have hc : Commute (L X) (R Y) := by
+    simpa [L, R] using commute_kronecker_one_one_kronecker X Y
+  have hmul : L (IsNilpotent.exp X) * R (IsNilpotent.exp Y) =
+      IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
+    simpa [L, R] using (kronecker_eq_kronecker_one_mul_one_kronecker
+      (IsNilpotent.exp X) (IsNilpotent.exp Y)).symm
   rw [← hmul, IsNilpotent.map_exp hX L, IsNilpotent.map_exp hY R,
     ← IsNilpotent.exp_add_of_commute hc (hX.map L) (hY.map R)]
   simp
