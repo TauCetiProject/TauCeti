@@ -153,16 +153,9 @@ theorem BiorthogonalAt.memLp_sum_conj_smul {b : ι → Ω → 𝕜} (hab : Biort
 
 end Representatives
 
-section Quotient
+section Synthesis
 
-variable [Fact (1 ≤ p)] {a : ι → Ω → 𝕜}
-
-/-- The conjugate exponent of `p ≥ 1` is at least one. -/
-private local instance : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-
-/-- The conjugate exponent of `p ≥ 1` is Hölder conjugate to `p`. -/
-private local instance : p.conjExponent.HolderConjugate p :=
-  (inferInstance : p.HolderConjugate _).symm
+variable {a : ι → Ω → 𝕜}
 
 /-- The synthesis map of the coordinates: the coefficient sums `x ↦ ∑ i, a i • x i` as a linear
 map into `Lᵖ(μ; X)`. -/
@@ -175,7 +168,6 @@ def synthesisLp (ha : ∀ i, MemLp (a i) p μ) : (ι → X) →ₗ[𝕜] Lp X p 
     rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
     exact MemLp.toLp_congr _ _ (ae_of_all _ fun ω ↦ by simp [Finset.smul_sum, smul_comm c])
 
-omit [Fact (1 ≤ p)] in
 /-- The synthesis map sends a tuple to (the class of) its coefficient sum. -/
 theorem coeFn_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     synthesisLp ha x =ᵐ[μ] fun ω ↦ ∑ i, a i ω • x i :=
@@ -186,6 +178,19 @@ theorem coeFn_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
 theorem enorm_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     ‖synthesisLp ha x‖ₑ = jointSumNorm a p μ x := by
   rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_synthesisLp ha x), jointSumNorm_def]
+
+end Synthesis
+
+section Quotient
+
+variable [Fact (1 ≤ p)] {a : ι → Ω → 𝕜}
+
+/-- The conjugate exponent of `p ≥ 1` is at least one. -/
+private local instance : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+
+/-- The conjugate exponent of `p ≥ 1` is Hölder conjugate to `p`. -/
+private local instance : p.conjExponent.HolderConjugate p :=
+  (inferInstance : p.HolderConjugate _).symm
 
 /-- **Hahn–Banach extension of the coefficient functional.** If the dual norm `D` is finite, some
 functional on `Lᵖ(μ; X)` of norm at most `D` sends `a i • x` to `f i x`. -/
