@@ -69,6 +69,7 @@ theorem finrank_globalSections_eq_finsum_of_isFinite [IsFinite (Z ↘ Spec (.of 
     -- The homeomorphism uses the underlying map of `Z.isoSpec.hom`.
     change Z.isoSpec.hom z = hU.primeIdealOf ⟨z, trivial⟩
     rw [Scheme.isoSpec_hom, Scheme.toSpecΓ_apply, hU.primeIdealOf_eq_map_closedPoint]
+    -- The global germ `Γgerm z` is the germ over the top open by definition.
     rfl
   rw [he]
   -- Both `A_𝔮 ⊗ Γ(Z, G)` and the stalk `G_z` are localizations of `Γ(Z, G)` at `𝔮`.
@@ -94,6 +95,7 @@ theorem finrank_globalSections_eq_finsum_of_isFinite [IsFinite (Z ↘ Spec (.of 
   -- Over the local `k`-algebra, dimension is length times residue-field degree.
   rw [TauCeti.finrank_eq_length_mul_finrank_residueField k (Z.presheaf.stalk z),
     (Z ↘ Spec (.of k)).finrank_residueField_stalk z, mul_comm]
+  -- The stalk algebra map is the base structure map followed by the germ at `z`.
   exact RingHom.ext fun c ↦ congrArg _ (baseRingToGlobalSections_apply k Z c)
 
 end AlgebraicGeometry.Scheme.Modules

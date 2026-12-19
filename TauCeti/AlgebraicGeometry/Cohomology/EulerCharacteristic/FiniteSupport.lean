@@ -74,32 +74,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
-/-- A quasi-coherent sheaf of finite type with finite support, on a scheme locally of finite type
-over `k`, is the direct image of a quasi-coherent sheaf of finite type along a closed immersion
-`ι : Z ⟶ X` over `k` with `Z` finite over `k` and image the support: its scheme-theoretic support
-`V(Ann M)`, with the sheaf `ι^* M`. -/
-private theorem exists_iso_pushforward_of_finite_support (M : X.Modules) [M.IsQuasicoherent]
-    [M.IsFiniteType] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) :
-    ∃ (Z : Scheme.{u}) (_ : Z.Over (Spec (.of k))) (ι : Z ⟶ X) (_ : IsClosedImmersion ι)
-      (_ : ι.IsOver (Spec (.of k))) (_ : IsFinite (Z ↘ Spec (.of k))) (G : Z.Modules)
-      (_ : G.IsQuasicoherent) (_ : G.IsFiniteType),
-      Set.range ι = {x : X | Nontrivial (M.presheaf.stalk x)} ∧
-        Nonempty (M ≅ (pushforward ι).obj G) := by
-  have hM' (U : X.affineOpens) : Module.Finite Γ(X, U) Γ(M, U) :=
-    finite_sections_of_isAffineOpen M U U.property
-  let I := M.annihilator hM'
-  have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
-  have := isIso_unit_app_of_ker_ideal_le_annihilator I.subschemeι M
-    (fun U ↦ ((IdealSheafData.ker_subschemeι I).le U).trans (annihilator_ideal M hM' U).le)
-  let : I.subscheme.Over (Spec (.of k)) := ⟨I.subschemeι ≫ X ↘ Spec (.of k)⟩
-  refine ⟨I.subscheme, inferInstance, I.subschemeι, inferInstance, ⟨rfl⟩,
-    isFinite_subschemeι_annihilator_comp M hM' (X ↘ Spec (.of k)) hM,
-    (pullback I.subschemeι).obj M, inferInstance, inferInstance, ?_,
-    ⟨asIso ((pullbackPushforwardAdjunction I.subschemeι).unit.app M)⟩⟩
-  ext x
-  rw [IdealSheafData.range_subschemeι, SetLike.mem_coe,
-    mem_support_annihilator_iff_nontrivial_stalk M hM', Set.mem_ofPred_eq]
-
 include k in
 /-- **A sheaf with finite support has no higher cohomology.** On a scheme locally of finite type
 over a field `k`, a quasi-coherent sheaf of finite type with finite support has `Hⁱ(X, M) = 0` for
@@ -107,7 +81,13 @@ all `i > 0`. -/
 theorem subsingleton_cohomology_succ_of_finite_support (M : X.Modules) [M.IsQuasicoherent]
     [M.IsFiniteType] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) (i : ℕ) :
     Subsingleton (Cohomology M (i + 1)) := by
-  obtain ⟨Z, _, ι, _, _, _, G, _, _, -, ⟨e⟩⟩ := exists_iso_pushforward_of_finite_support k M hM
+  have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
+  obtain ⟨Z, ι, _, hfin, G, _, _, -, ⟨e⟩⟩ :=
+    exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of k)) hM
+  -- The structure morphism of `Z` is the finite composite supplied by the support lemma.
+  let : Z.Over (Spec (.of k)) := ⟨ι ≫ X ↘ Spec (.of k)⟩
+  have : IsFinite (Z ↘ Spec (.of k)) := hfin
+  have : ι.IsOver (Spec (.of k)) := ⟨rfl⟩
   -- `Hⁱ(X, ι_* G) = Hⁱ(Z, G)`, which vanishes for `i > 0` on the affine scheme `Z`.
   have := subsingleton_cohomology_succ_of_isAffineHom (Z ↘ Spec (.of k)) G i
   exact ((cohomologyBaseLinearEquivOfIso k e (i + 1)).trans
@@ -131,7 +111,13 @@ theorem eulerCharBelow_eq_finsum_of_finite_support (M : X.Modules) [M.IsQuasicoh
       have := subsingleton_cohomology_succ_of_finite_support k M hM n
       rw [eulerCharBelow_succ, ih, Module.finrank_zero_of_subsingleton (M := Cohomology M (n + 1)),
         Nat.cast_zero, mul_zero, add_zero]
-  obtain ⟨Z, _, ι, _, _, _, G, _, _, hι, ⟨e⟩⟩ := exists_iso_pushforward_of_finite_support k M hM
+  have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
+  obtain ⟨Z, ι, _, hfin, G, _, _, hι, ⟨e⟩⟩ :=
+    exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of k)) hM
+  -- The structure morphism of `Z` is the finite composite supplied by the support lemma.
+  let : Z.Over (Spec (.of k)) := ⟨ι ≫ X ↘ Spec (.of k)⟩
+  have : IsFinite (Z ↘ Spec (.of k)) := hfin
+  have : ι.IsOver (Spec (.of k)) := ⟨rfl⟩
   rw [hχ, finrank_cohomology_congr k e 0, ι.finrank_cohomology_pushforward k G 0,
     finrank_cohomology_zero_eq_finrank_globalSections,
     finrank_globalSections_eq_finsum_of_isFinite k G]

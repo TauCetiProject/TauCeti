@@ -339,6 +339,7 @@ theorem Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length {K : Type u} [Fiel
     {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) [IsFinite f] (s : Spec (.of K)) :
     f.finrank s = ∑ᶠ x : X,
       f.residueDegree x * (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
+  -- With this `Over` instance, the structure morphism `X ↘ Spec K` is definitionally `f`.
   let : X.Over (Spec (.of K)) := ⟨f⟩
   have : IsFinite (X ↘ Spec (.of K)) := ‹IsFinite f›
   let : Algebra K Γ(X, ⊤) := ((X.baseRingToStructurePresheaf K).app (.op ⊤)).hom.toAlgebra
