@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
@@ -400,14 +401,17 @@ private theorem tendstoLocallyUniformlyOn_positiveEndChart_of_comp_neckClamp (hq
       (u n ∘ plumbedNeckClamp q (L n)) (positiveEndChart q (z + (σ n, 0)))) (e ∘ v) atTop G) :
     TendstoLocallyUniformlyOn (fun n z ↦ e (u n (positiveEndChart q (z + (σ n, 0))))) (e ∘ v)
       atTop G := by
-  refine h.congr_eventually fun x _ ↦ (((hσ.eventually_gt_atTop (3 - x.1)).and
-    (hLσ.eventually_gt_atTop (x.1 + 3))).prod_mk (mem_nhdsWithin_of_mem_nhds
-      (continuous_fst.continuousAt.preimage_mem_nhds
-        (Ioo_mem_nhds (sub_one_lt x.1) (lt_add_one x.1))))).mono ?_
-  rintro ⟨n, y⟩ ⟨⟨hn₁, hn₂⟩, hy⟩
-  simp only [comp_apply] at hn₁ hn₂ ⊢
-  exact congrArg e (comp_neckClamp_positiveEndChart_add_eventuallyEq hq (u n) (z := y)
-    (by linarith [hy.1]) (by linarith [hy.2])).eq_of_nhds
+  -- Near every point the translated clamped readings and readings eventually have the same germ.
+  have hev (x : ℝ × ℝ) := eventually_eventuallyEq_comp_add_of_forall_mem_Ioo
+    (u := fun n ↦ u n ∘ positiveEndChart q)
+    (u' := fun n ↦ u n ∘ plumbedNeckClamp q (L n) ∘ positiveEndChart q) (a := 2)
+    (b := fun n ↦ L n - 2)
+    (fun n z hz ↦ by simpa only [Prod.mk_zero_zero, add_zero, comp_apply] using
+      (comp_neckClamp_positiveEndChart_add_eventuallyEq hq (u n) (ρ := 0) (z := z)
+        (by rw [add_zero]; exact hz.1) (by rw [add_zero]; exact hz.2)).eq_of_nhds)
+    hσ (tendsto_atTop_add_const_right _ (-2) hLσ |>.congr fun n ↦ by ring) x
+  exact h.congr_eventually fun x _ ↦ ((hev x).mono fun p hp ↦
+    congrArg e hp.eq_of_nhds).filter_mono (prod_mono le_rfl nhdsWithin_le_nhds)
 
 /-! ### Breaking along the neck -/
 
