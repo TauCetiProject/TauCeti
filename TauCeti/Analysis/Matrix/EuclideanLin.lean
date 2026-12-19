@@ -52,7 +52,6 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.inner_toEuclideanLin_toEuclideanLin` — the quadratic form of `B` at `A x` is the
   quadratic form of `Aᴴ * B * A` at `x`;
 * `Matrix.toEuclideanLinearIsometry` — a matrix with orthonormal columns as a linear isometry;
-* `Matrix.norm_toLp_col_of_conjTranspose_mul_self` — each orthonormal column has unit norm;
 * `Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry` — the form `y ↦ ⟪A y, y⟫` along that
   isometry is the same form of the compression `Sᴴ * A * S`;
 * `Matrix.inner_toEuclideanLin_eq_sum` — for a real matrix, `⟪r, X d⟫ = ∑ⱼ (Xᵀ r)ⱼ dⱼ`;
@@ -75,6 +74,7 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   adjoint-composition bridges for `toEuclideanLin`;
 * `Matrix.trace_adjoint_comp_toEuclideanLin` — operator trace of
   `A.toEuclideanLin† ∘ₗ B.toEuclideanLin` equals `(Aᴴ * B).trace`;
+* `Matrix.norm_toLp_col_of_conjTranspose_mul_self` — each orthonormal column has unit norm;
 * `Matrix.ker_toEuclideanLin_conjTranspose` — the kernel of the map of `Aᴴ` is the orthogonal
   complement of the span of the columns of `A`;
 * `Matrix.mem_unitaryGroup_iff_inner_toEuclideanCLM` — a matrix is unitary exactly when its
