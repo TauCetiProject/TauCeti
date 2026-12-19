@@ -455,6 +455,34 @@ theorem depth_single (r : ℕ) (x : Fin k × ZMod N) (m : ℕ) :
     T.depth r (Finsupp.single x m) = if T.IsDeep r x then m else 0 := by
   simp [depth, Finsupp.weight_single]
 
+/-- **Depth scaling between letter matrices, at an even letter.** The letter matrices of `g` and
+`β` with the matrix `diag(p ^ [deep])` between them, `[deep]` being `1` at the deep variables of the
+letter and `0` elsewhere, are `ι s` applied to the matrix `g · diag(p ^ [deep]) · β` over `W`. -/
+theorem letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven {s : ZMod N} (hs : T.isEven s = true)
+    (r : ℕ) (g β : GL (Fin k) W) :
+    T.letterMatrix s g * diagonal (fun i ↦ (T.p : R) ^ (if T.IsDeep r (i, s) then 1 else 0)) *
+        T.letterMatrix s β =
+      ((g : Matrix (Fin k) (Fin k) W) *
+        diagonal (fun i ↦ (T.p : W) ^ (if T.IsDeep r (i, s) then 1 else 0)) *
+          (β : Matrix (Fin k) (Fin k) W)).map (T.ι s) := by
+  simp only [T.letterMatrix_of_isEven hs, Matrix.map_mul, diagonal_map (map_zero _), map_pow,
+    map_natCast]
+
+/-- **Depth scaling between letter matrices, at an odd letter.** The letter matrices of `g` and
+`β` with the matrix `diag(p ^ [deep])` between them are the transpose of `ι s` applied to the
+matrix `β⁻¹ · diag(p ^ [deep]) · g⁻¹` over `W`: at an odd letter the letter matrix is that of the
+inverse transpose. -/
+theorem letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven {s : ZMod N}
+    (hs : T.isEven s = false) (r : ℕ) (g β : GL (Fin k) W) :
+    T.letterMatrix s g * diagonal (fun i ↦ (T.p : R) ^ (if T.IsDeep r (i, s) then 1 else 0)) *
+        T.letterMatrix s β =
+      (((↑β⁻¹ : Matrix (Fin k) (Fin k) W) *
+        diagonal (fun i ↦ (T.p : W) ^ (if T.IsDeep r (i, s) then 1 else 0)) *
+          (↑g⁻¹ : Matrix (Fin k) (Fin k) W)).map (T.ι s))ᵀ := by
+  simp only [T.letterMatrix_of_not_isEven hs, ← Matrix.transpose_map, Matrix.transpose_mul,
+    diagonal_transpose, Matrix.map_mul, diagonal_map (map_zero _), map_pow, map_natCast,
+    Matrix.mul_assoc]
+
 /-- Height on the variables of a Frobenius cycle: the row index at an even letter, and its
 negative at an odd letter. -/
 def heightWeight (x : Fin k × ZMod N) : ℝ :=
