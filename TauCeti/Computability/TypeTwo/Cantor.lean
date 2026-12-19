@@ -11,8 +11,10 @@ import Mathlib.Computability.Primrec.List
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Instances.Discrete
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.SingleOracle.Staged.Search
+import TauCeti.Data.List.Sections
 
 /-!
 # Cantor space: the uniform modulus of a computation
@@ -79,32 +81,15 @@ theorem cantorComputableIn_iff {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ →
       ∃ e : Code, ∀ x n, Code.eval (join p (toBaire x) : ℕ →. ℕ) e n = Part.some (F x n).toNat :=
   Iff.rfl
 
-/-- All binary words of length `m`. -/
-private def words : ℕ → List (List Bool)
-  | 0 => [[]]
-  | m + 1 => (words m).flatMap fun w => [w ++ [false], w ++ [true]]
-
-private theorem mem_words : ∀ {m : ℕ} {w : List Bool}, w ∈ words m ↔ w.length = m
-  | 0, w => by simp [words, List.length_eq_zero_iff]
-  | m + 1, w => by
-    simp only [words, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false]
-    constructor
-    · rintro ⟨v, hv, rfl | rfl⟩ <;> simp [mem_words.1 hv]
-    · intro h
-      obtain ⟨v, b, rfl⟩ : ∃ v b, w = v ++ [b] := by
-        rcases List.eq_nil_or_concat w with rfl | ⟨v, b, rfl⟩
-        · simp at h
-        · exact ⟨v, b, by simp⟩
-      refine ⟨v, mem_words.2 (by simpa using h), ?_⟩
-      cases b <;> simp
-
 /-- The answers of the joined oracle below `m`, for the advice values `P` and the word `w`. -/
 private def answers (P : List ℕ) (w : List Bool) (m : ℕ) : List ℕ :=
   (List.range m).map fun z => if z % 2 = 0 then P.getD (z / 2) 0 else (w.getD (z / 2) false).toNat
 
-/-- The test at length `m`: on every word of length `m`, the run at fuel `m` succeeds. -/
+/-- The test at length `m`: on every binary word of length `m`, the sections of `m` copies of
+`[false, true]`, the run at fuel `m` succeeds. -/
 private def test (e : Code) (n m : ℕ) (P : List ℕ) : Bool :=
-  (words m).all fun w => (Code.evaln (fun z => (answers P w m)[z]?) m e n).isSome
+  (List.replicate m [false, true]).sections.all fun w =>
+    (Code.evaln (fun z => (answers P w m)[z]?) m e n).isSome
 
 /-- The search stage: `m` if the test at length `m` passes. -/
 private def searchStage (e : Code) (q : ℕ × ℕ × List ℕ) : Option ℕ :=
@@ -129,7 +114,8 @@ private theorem eq_of_test {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Boo
     {n m : ℕ} (ht : test e n m ((List.range m).map p) = true) {x y : ℕ → Bool}
     (hxy : ∀ i < m, x i = y i) : F x n = F y n := by
   set w := (List.range m).map x
-  have hw : w ∈ words m := mem_words.2 (by simp [w])
+  have hw : w ∈ (List.replicate m [false, true]).sections :=
+    List.mem_sections_replicate.2 ⟨by simp [w], fun b _ => by cases b <;> simp⟩
   have hwx : ∀ i < m, w.getD i false = x i := fun i hi => by
     simp [w, List.getD_eq_getElem?_getD, hi]
   have hwy : ∀ i < m, w.getD i false = y i := fun i hi => (hwx i hi).trans (hxy i hi)
@@ -183,18 +169,6 @@ private theorem exists_test {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Bo
 
 /-! ### Primitive recursiveness of the search -/
 
-private theorem primrec_words : Primrec words := by
-  have h : Primrec₂ fun (_ : ℕ) (ws : List (List Bool)) =>
-      ws.flatMap fun w => [w ++ [false], w ++ [true]] :=
-    (Primrec.list_flatMap Primrec.snd
-      (Primrec.list_cons.comp (Primrec.list_append.comp Primrec.snd (Primrec.const [false]))
-        (Primrec.list_cons.comp (Primrec.list_append.comp Primrec.snd (Primrec.const [true]))
-          (Primrec.const []))).to₂).to₂
-  refine (Primrec.nat_rec₁ [[]] h).of_eq fun m => ?_
-  induction m with
-  | zero => rfl
-  | succ m ih => rw [words, ← ih]
-
 private theorem primrec_answers :
     Primrec fun q : List ℕ × List Bool × ℕ => answers q.1 q.2.1 q.2.2 :=
   Primrec.list_map (Primrec.list_range.comp (Primrec.snd.comp Primrec.snd))
@@ -208,7 +182,8 @@ private theorem primrec_answers :
 
 private theorem primrec_test (e : Code) :
     Primrec fun q : ℕ × ℕ × List ℕ => test e q.1 q.2.1 q.2.2 :=
-  Primrec.list_all (primrec_words.comp (Primrec.fst.comp Primrec.snd))
+  Primrec.list_all (Primrec.list_sections.comp
+      (Primrec.list_replicate.comp (Primrec.fst.comp Primrec.snd) (Primrec.const [false, true])))
     (Primrec.option_isSome.comp (Code.primrec_evaln_list.comp (Primrec.pair
       (primrec_answers.comp (Primrec.pair (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))
         (Primrec.pair Primrec.snd (Primrec.fst.comp (Primrec.snd.comp Primrec.fst)))))
