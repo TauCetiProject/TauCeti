@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
 
-import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdXEtale
+import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Etale
 
 /-!
 # Charted schemes

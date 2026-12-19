@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import TauCeti.CategoryTheory.Yoneda
-import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdXEtale
+import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Etale
 
 /-!
 # Étale charts, atlases and charting subfunctors
