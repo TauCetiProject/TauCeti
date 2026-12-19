@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Nondegenerate
 
 /-!
@@ -52,12 +53,18 @@ The eigenspace projection `e_{g,α}` is `Module.End.scalarOn g (Pi.single α 1)`
 `K[H]`-submodules of `End V` are the atoms of the lattice of invariant submodules of the
 conjugation representation `Representation.linHom ρ ρ`.
 
+For a subgroup `H` of `GL(V)` itself, weak adequacy is the predicate `Subgroup.IsWeaklyAdequate`,
+and the results above apply to its tautological representation
+`Representation.ofDistribMulAction K H V`.
+
 ## Main definitions
 
 * `Representation.semisimpleTraceAnnihilator ρ`: the subspace `U` of endomorphisms `w` with
   `trace (ρ g * w) = 0` whenever `ρ g` is semisimple;
   `Representation.semisimpleTraceAnnihilator_eq_orthogonal` presents it as the orthogonal of the
   span of the semisimple elements for the trace form.
+* `Subgroup.IsWeaklyAdequate H`: the semisimple elements of a subgroup `H` of `GL(V)` span
+  `End V`.
 
 ## Main results
 
@@ -68,15 +75,25 @@ conjugation representation `Representation.linHom ρ ρ`.
   conjugation representation on `End V`.
 * `Representation.semisimpleTraceAnnihilator_eq_bot_iff`: `U = 0` if and only if the semisimple
   elements of the image span `End V`.
-* `Representation.mem_semisimpleTraceAnnihilator_iff_forall_trace_scalarOn_mul`: over a field
-  containing the eigenvalues of the semisimple elements, `U` is cut out by their eigenspace
-  projections.
+* `Representation.trace_scalarOn_mul_eq_zero_of_mem_semisimpleTraceAnnihilator`: over any field,
+  `U` pairs to zero with the eigenspace projections of the semisimple elements;
+  `Representation.mem_semisimpleTraceAnnihilator_iff_forall_trace_scalarOn_mul`: over a field
+  containing their eigenvalues, `U` is cut out by these projections.
+* `Representation.semisimpleTraceAnnihilator_eq_bot_of_forall_isAtom`: over any field, the trace
+  condition on the simple submodules of a subspace containing `U` forces `U = 0`.
 * `Representation.semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom`: over such a field,
   `U = 0` if and only if every simple submodule of `End V` satisfies the trace condition;
   `Representation.semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom_le_ker_trace` is the same
   with only the simple submodules of trace-zero endomorphisms, and
   `Representation.semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom_of_le` the common form for the
   simple submodules of any subspace containing `U`.
+* `Subgroup.isWeaklyAdequate_iff_semisimpleTraceAnnihilator_eq_bot`: a subgroup of `GL(V)` is
+  weakly adequate if and only if `U = 0` for its tautological representation;
+  `Subgroup.IsWeaklyAdequate.exists_trace_scalarOn_mul_ne_zero`: over a field containing the
+  eigenvalues of its semisimple elements, a weakly adequate subgroup satisfies the trace condition
+  on the simple submodules of `End V`.
+* `Subgroup.isWeaklyAdequate_bot_iff`: the trivial subgroup is weakly adequate exactly when `V`
+  has dimension at most one.
 
 ## References
 
@@ -136,6 +153,26 @@ theorem semisimpleTraceAnnihilator_eq_ker_trace [ρ.IsTrivial] :
   ext w
   simp [isTrivial_def ρ, End.isSemisimple_id, End.mul_eq_comp]
 
+variable {ρ} in
+/-- Over any field, every element of the trace annihilator pairs to zero, for the trace form, with
+each `scalarOn (ρ g) (Pi.single α 1)` for semisimple `ρ g`. This operator is the `α`-eigenspace
+projection when the eigenspaces span and zero otherwise. In infinite dimension the trace itself
+is zero. -/
+theorem trace_scalarOn_mul_eq_zero_of_mem_semisimpleTraceAnnihilator [DecidableEq K]
+    {w : End K V} (hw : w ∈ ρ.semisimpleTraceAnnihilator) {g : G}
+    (hg : End.IsSemisimple (ρ g)) (α : K) :
+    trace K V (End.scalarOn (ρ g) (Pi.single α 1) * w) = 0 := by
+  by_cases! hV : ¬Module.Finite K V
+  · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hV, LinearMap.zero_apply]
+  rw [mem_semisimpleTraceAnnihilator] at hw
+  -- `e_{g,α}` is a polynomial in `ρ g`, whose powers are semisimple elements of the image
+  obtain ⟨p, hp⟩ := Algebra.adjoin_singleton_eq_range_aeval K (ρ g) ▸
+    End.scalarOn_mem_adjoin_singleton (ρ g) (Algebra.IsIntegral.isIntegral _) (Pi.single α 1)
+  rw [← hp, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_eq_sum_range,
+    Finset.sum_mul, map_sum]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [smul_mul_assoc, map_smul, ← map_pow, hw _ (by rw [map_pow]; exact hg.pow i), smul_zero]
+
 variable [FiniteDimensional K V]
 
 /-- The trace annihilator vanishes if and only if the semisimple elements of the image of `ρ` span
@@ -162,20 +199,13 @@ theorem mem_semisimpleTraceAnnihilator_iff_forall_trace_scalarOn_mul
     (hρ : ∀ g, End.IsSemisimple (ρ g) → (minpoly K (ρ g)).Splits) {w : End K V} :
     w ∈ ρ.semisimpleTraceAnnihilator ↔ ∀ g, End.IsSemisimple (ρ g) →
       ∀ α, trace K V (End.scalarOn (ρ g) (Pi.single α 1) * w) = 0 := by
-  rw [mem_semisimpleTraceAnnihilator]
-  refine ⟨fun hw g hg α ↦ ?_, fun hw g hg ↦ ?_⟩
-  -- each `e_{g,α}` is a polynomial in `ρ g`, whose powers are semisimple elements of the image
-  · obtain ⟨p, hp⟩ := Algebra.adjoin_singleton_eq_range_aeval K (ρ g) ▸
-      hg.scalarOn_mem_adjoin_singleton (Pi.single α 1)
-    rw [← hp, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_eq_sum_range,
-      Finset.sum_mul, map_sum]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [smul_mul_assoc, map_smul, ← map_pow, hw _ (by rw [map_pow]; exact hg.pow i), smul_zero]
-  · -- conversely `ρ g = ∑ α, α • e_{g,α}`, as the eigenspaces of `ρ g` span
-    have hspan := hg.iSup_maxGenEigenspace_eq_top_iff.mpr
-      (hg.iSup_eigenspace_eq_top_of_splits (hρ g hg))
-    rw [← hg.sum_smul_scalarOn_single hspan, Finset.sum_mul, map_sum]
-    exact Finset.sum_eq_zero fun α _ ↦ by rw [smul_mul_assoc, map_smul, hw g hg α, smul_zero]
+  refine ⟨fun hw g hg α ↦ trace_scalarOn_mul_eq_zero_of_mem_semisimpleTraceAnnihilator hw hg α,
+    fun hw ↦ mem_semisimpleTraceAnnihilator.mpr fun g hg ↦ ?_⟩
+  -- `ρ g = ∑ α, α • e_{g,α}`, as the eigenspaces of `ρ g` span
+  have hspan := hg.iSup_maxGenEigenspace_eq_top_iff.mpr
+    (hg.iSup_eigenspace_eq_top_of_splits (hρ g hg))
+  rw [← hg.sum_smul_scalarOn_single hspan, Finset.sum_mul, map_sum]
+  exact Finset.sum_eq_zero fun α _ ↦ by rw [smul_mul_assoc, map_smul, hw g hg α, smul_zero]
 
 end Monoid
 
@@ -202,6 +232,28 @@ theorem semisimpleTraceAnnihilator_mem_invtSubmodule :
 
 variable [FiniteDimensional K V] [DecidableEq K]
 
+/-- Let `N` be a subspace of `End V` containing the trace annihilator. If every simple
+subrepresentation `W ⊆ N` of the conjugation representation on `End V` contains some `w` with
+`trace (e_{g,α} * w) ≠ 0` for a semisimple `ρ g` and an eigenspace projection
+`e_{g,α} = scalarOn (ρ g) (Pi.single α 1)`, then the trace annihilator vanishes. No hypothesis on
+the eigenvalues is needed in this direction. -/
+theorem semisimpleTraceAnnihilator_eq_bot_of_forall_isAtom {N : Submodule K (End K V)}
+    (hN : ρ.semisimpleTraceAnnihilator ≤ N)
+    (h : ∀ W : (linHom ρ ρ).invtSubmodule, IsAtom W →
+      (W : Submodule K (End K V)) ≤ N → ∃ g, End.IsSemisimple (ρ g) ∧ ∃ α,
+        ∃ w ∈ (W : Submodule K (End K V)),
+          trace K V (End.scalarOn (ρ g) (Pi.single α 1) * w) ≠ 0) :
+    ρ.semisimpleTraceAnnihilator = ⊥ := by
+  -- a nonzero trace annihilator would contain a simple subrepresentation, violating `h`
+  by_contra hU
+  obtain hbot | ⟨W, hW, hWU⟩ := IsAtomic.eq_bot_or_exists_atom_le
+    (⟨_, ρ.semisimpleTraceAnnihilator_mem_invtSubmodule⟩ : (linHom ρ ρ).invtSubmodule)
+  · exact hU (congrArg Subtype.val hbot)
+  have hWU' : (W : Submodule K (End K V)) ≤ ρ.semisimpleTraceAnnihilator :=
+    Subtype.coe_le_coe.mpr hWU
+  obtain ⟨g, hg, α, w, hwW, hw⟩ := h W hW (hWU'.trans hN)
+  exact hw (trace_scalarOn_mul_eq_zero_of_mem_semisimpleTraceAnnihilator (hWU' hwW) hg α)
+
 /-- Suppose that `K` contains the eigenvalues of the semisimple elements `ρ g` of the image, for
 instance that `K` is algebraically closed, and let `N` be a subspace of `End V` containing the trace
 annihilator. The trace annihilator vanishes if and only if every simple subrepresentation `W ⊆ N`
@@ -214,25 +266,15 @@ theorem semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom_of_le
       (W : Submodule K (End K V)) ≤ N → ∃ g, End.IsSemisimple (ρ g) ∧ ∃ α,
         ∃ w ∈ (W : Submodule K (End K V)),
           trace K V (End.scalarOn (ρ g) (Pi.single α 1) * w) ≠ 0 := by
-  refine ⟨fun hU W hW _ ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨w, hwW, hw₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-      fun hW₀ ↦ hW.1 (Subtype.ext hW₀)
-    have hw : w ∉ ρ.semisimpleTraceAnnihilator := by
-      rwa [hU, Submodule.mem_bot]
-    rw [mem_semisimpleTraceAnnihilator_iff_forall_trace_scalarOn_mul hρ] at hw
-    push Not at hw
-    obtain ⟨g, hg, α, hα⟩ := hw
-    exact ⟨g, hg, α, w, hwW, hα⟩
-  · -- a nonzero trace annihilator would contain a simple subrepresentation, violating `h`
-    by_contra hU
-    obtain hbot | ⟨W, hW, hWU⟩ := IsAtomic.eq_bot_or_exists_atom_le
-      (⟨_, ρ.semisimpleTraceAnnihilator_mem_invtSubmodule⟩ : (linHom ρ ρ).invtSubmodule)
-    · exact hU (congrArg Subtype.val hbot)
-    have hWU' : (W : Submodule K (End K V)) ≤ ρ.semisimpleTraceAnnihilator :=
-      Subtype.coe_le_coe.mpr hWU
-    obtain ⟨g, hg, α, w, hwW, hw⟩ := h W hW (hWU'.trans hN)
-    exact hw ((mem_semisimpleTraceAnnihilator_iff_forall_trace_scalarOn_mul hρ).mp
-      (hWU' hwW) g hg α)
+  refine ⟨fun hU W hW _ ↦ ?_, ρ.semisimpleTraceAnnihilator_eq_bot_of_forall_isAtom hN⟩
+  obtain ⟨w, hwW, hw₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    fun hW₀ ↦ hW.1 (Subtype.ext hW₀)
+  have hw : w ∉ ρ.semisimpleTraceAnnihilator := by
+    rwa [hU, Submodule.mem_bot]
+  rw [mem_semisimpleTraceAnnihilator_iff_forall_trace_scalarOn_mul hρ] at hw
+  push Not at hw
+  obtain ⟨g, hg, α, hα⟩ := hw
+  exact ⟨g, hg, α, w, hwW, hα⟩
 
 /-- Suppose that `K` contains the eigenvalues of the semisimple elements `ρ g` of the image, for
 instance that `K` is algebraically closed. The trace annihilator vanishes if and only if every
@@ -264,4 +306,93 @@ theorem semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom_le_ker_trace
 
 end Group
 
+section GeneralLinearGroup
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- The tautological representation of a subgroup `H` of `GL(V)` on `V` sends `h` to the
+endomorphism `h` of `V`. -/
+@[simp]
+theorem ofDistribMulAction_generalLinearGroup_apply {H : Subgroup (GeneralLinearGroup K V)}
+    (h : H) : ofDistribMulAction K H V h = ((h : GeneralLinearGroup K V) : End K V) :=
+  LinearMap.ext fun _ ↦ rfl
+
+end GeneralLinearGroup
+
 end Representation
+
+namespace Subgroup
+
+open Representation
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+  (H : Subgroup (GeneralLinearGroup K V))
+
+/-- A subgroup `H` of `GL(V)` is *weakly adequate* if its semisimple elements span `End V`. -/
+def IsWeaklyAdequate : Prop :=
+  Submodule.span K ((fun h : H ↦ ((h : GeneralLinearGroup K V) : End K V)) ''
+    {h | End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V)}) = ⊤
+
+variable {H}
+
+/-- Weak adequacy unfolded: the semisimple elements of `H` span `End V`. -/
+theorem isWeaklyAdequate_def : H.IsWeaklyAdequate ↔
+    Submodule.span K ((fun h : H ↦ ((h : GeneralLinearGroup K V) : End K V)) ''
+      {h | End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V)}) = ⊤ :=
+  Iff.rfl
+
+variable [FiniteDimensional K V]
+
+/-- A subgroup of `GL(V)` is weakly adequate if and only if the trace annihilator of its
+semisimple elements vanishes. -/
+theorem isWeaklyAdequate_iff_semisimpleTraceAnnihilator_eq_bot :
+    H.IsWeaklyAdequate ↔ (ofDistribMulAction K H V).semisimpleTraceAnnihilator = ⊥ := by
+  rw [semisimpleTraceAnnihilator_eq_bot_iff, isWeaklyAdequate_def,
+    funext ofDistribMulAction_generalLinearGroup_apply]
+
+/-- If `K` contains the eigenvalues of the semisimple elements of a weakly adequate subgroup `H`
+of `GL(V)`, then every simple subrepresentation `W` of the conjugation representation on `End V`
+contains some `w` with `trace (e_{σ,α} * w) ≠ 0` for a semisimple `σ ∈ H` and an eigenspace
+projection `e_{σ,α} = scalarOn σ (Pi.single α 1)`. -/
+theorem IsWeaklyAdequate.exists_trace_scalarOn_mul_ne_zero [DecidableEq K]
+    (hH : H.IsWeaklyAdequate)
+    (hsplit : ∀ h : H, End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V) →
+      (minpoly K ((h : GeneralLinearGroup K V) : End K V)).Splits)
+    (W : (linHom (ofDistribMulAction K H V) (ofDistribMulAction K H V)).invtSubmodule)
+    (hW : IsAtom W) :
+    ∃ h : H, End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V) ∧ ∃ α : K,
+      ∃ w ∈ (W : Submodule K (End K V)),
+        trace K V (End.scalarOn ((h : GeneralLinearGroup K V) : End K V) (Pi.single α 1) * w) ≠
+          0 := by
+  have hρ : ∀ h : H, End.IsSemisimple (ofDistribMulAction K H V h) →
+      (minpoly K (ofDistribMulAction K H V h)).Splits := by
+    simpa only [ofDistribMulAction_generalLinearGroup_apply] using hsplit
+  simpa only [ofDistribMulAction_generalLinearGroup_apply] using
+    ((ofDistribMulAction K H V).semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom hρ).mp
+      (isWeaklyAdequate_iff_semisimpleTraceAnnihilator_eq_bot.mp hH) W hW
+
+/-- The trivial subgroup of `GL(V)` is weakly adequate if and only if `V` has dimension at most
+one: its only element spans a line in `End V`, which has dimension `(dim V)²`. -/
+theorem isWeaklyAdequate_bot_iff :
+    (⊥ : Subgroup (GeneralLinearGroup K V)).IsWeaklyAdequate ↔ finrank K V ≤ 1 := by
+  have himage : (fun h : (⊥ : Subgroup (GeneralLinearGroup K V)) ↦
+      ((h : GeneralLinearGroup K V) : End K V)) ''
+      {h | End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V)} = {1} := by
+    refine Set.eq_singleton_iff_unique_mem.mpr ⟨⟨1, End.isSemisimple_id, rfl⟩, ?_⟩
+    rintro _ ⟨⟨g, hg⟩, -, rfl⟩
+    obtain rfl := mem_bot.mp hg
+    rfl
+  have hrank : finrank K V ≤ 1 ↔ finrank K (End K V) ≤ 1 := by
+    rw [finrank_linearMap]
+    constructor <;> intro <;> nlinarith
+  rw [isWeaklyAdequate_def, himage, hrank]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← finrank_top K (End K V), ← h]
+    simpa using finrank_span_le_card ({1} : Set (End K V))
+  · rcases subsingleton_or_nontrivial (End K V) with _ | _
+    · exact Subsingleton.elim _ _
+    · refine Submodule.eq_top_of_finrank_eq ?_
+      rw [finrank_span_singleton one_ne_zero]
+      exact (le_antisymm h finrank_pos).symm
+
+end Subgroup

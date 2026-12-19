@@ -32,6 +32,9 @@ extends to an arbitrary base.
 * `TauCeti.isColimitCofanNormalizedCubicalChain`: in each dimension, the normalized cubical chains
   of `X` are the coproduct of those of the pieces `κ ⁻¹' {i}`.
 * `TauCeti.isColimitCofanNormalizedCubicalChainComplex`: the same for the chain complexes.
+* `TauCeti.isSplitMono_normalizedCubicalChainComplex_map_subtypeVal` and
+  `TauCeti.mono_homologyMap_normalizedCubicalChainComplex_map_subtypeVal`: the chains, and the
+  homology, of a union of path components are a direct summand of those of `X`.
 
 ## References
 
@@ -124,5 +127,55 @@ def isColimitCofanNormalizedCubicalChainComplex (R : Type u) [Ring R]
   HomologicalComplex.isColimitOfEval _ _ fun n ↦
     (isColimitMapCoconeCofanMkEquiv (HomologicalComplex.eval _ _ n) _ _).symm
       (isColimitCofanNormalizedCubicalChain R hκ n)
+
+/-- **The chains on a union of path components split off.** Let `S` be a union of path components
+of `X`. The push-forward of normalized cubical chains along the inclusion of `S` is a split
+monomorphism of chain complexes: the chains of `X` are the direct sum of the chains of `S` and of
+the chains of its complement (`TauCeti.isColimitCofanNormalizedCubicalChainComplex`). -/
+theorem isSplitMono_normalizedCubicalChainComplex_map_subtypeVal (R : Type u) [Ring R]
+    {S : Set X} (hS : ∀ ⦃x y : X⦄, Joined x y → x ∈ S → y ∈ S) :
+    IsSplitMono ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X)))) := by
+  classical
+  -- `S` is the piece at `true` of its indicator, which is constant along paths.
+  let κ : X → Bool := fun x ↦ decide (x ∈ S)
+  have hc := isColimitCofanNormalizedCubicalChainComplex R (κ := κ) fun _ _ h ↦
+    Bool.eq_iff_iff.2 (by simp only [κ, decide_eq_true_iff]; exact ⟨hS h, hS h.symm⟩)
+  have hSκ : S = κ ⁻¹' {true} := by ext; simp [κ]
+  -- The projection onto the piece at `true` is the identity there and zero on the complement.
+  let s : Cofan fun i ↦ (normalizedCubicalChainComplex R).obj (TopCat.of (κ ⁻¹' {i} : Set X)) :=
+    Cofan.mk _ fun i ↦ Bool.rec (motive := fun i ↦
+      (normalizedCubicalChainComplex R).obj (TopCat.of (κ ⁻¹' {i} : Set X)) ⟶
+        (normalizedCubicalChainComplex R).obj (TopCat.of (κ ⁻¹' {true} : Set X))) 0 (𝟙 _) i
+  have hr : (normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (ContinuousMap.subtypeVal (κ ⁻¹' {true}))) ≫ hc.desc s = 𝟙 _ :=
+    hc.fac s ⟨true⟩
+  -- The inclusion of `S` is its identification with that piece, followed by the inclusion of the
+  -- piece.
+  let e : TopCat.of S ≅ TopCat.of (κ ⁻¹' {true} : Set X) :=
+    TopCat.isoOfHomeo (Homeomorph.setCongr hSκ)
+  have hfac : (normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X))) =
+      (normalizedCubicalChainComplex R).map e.hom ≫ (normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (ContinuousMap.subtypeVal (κ ⁻¹' {true}))) := by
+    -- Both inclusions send a point to itself.
+    rw [← Functor.map_comp]
+    exact congrArg _ (TopCat.hom_ext (ContinuousMap.ext fun _ ↦ rfl))
+  rw [hfac]
+  exact IsSplitMono.mk' ⟨hc.desc s ≫ (normalizedCubicalChainComplex R).map e.inv, by
+    rw [Category.assoc, reassoc_of% hr, ← Functor.map_comp, e.hom_inv_id,
+      CategoryTheory.Functor.map_id]⟩
+
+/-- **The homology of a union of path components injects.** Let `S` be a union of path components
+of `X`. The map `Hₙ(S) → Hₙ(X)` induced by the inclusion is injective, since `Hₙ(S)` is a direct
+summand of `Hₙ(X)`. -/
+theorem mono_homologyMap_normalizedCubicalChainComplex_map_subtypeVal (R : Type u) [Ring R]
+    {S : Set X} (hS : ∀ ⦃x y : X⦄, Joined x y → x ∈ S → y ∈ S) (n : ℕ) :
+    Mono (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X)))) n) :=
+  have := isSplitMono_normalizedCubicalChainComplex_map_subtypeVal R hS
+  inferInstanceAs (Mono ((HomologicalComplex.homologyFunctor _ _ n).map
+    ((normalizedCubicalChainComplex R).map
+      (TopCat.ofHom (⟨Subtype.val, continuous_subtypeVal⟩ : C(S, X))))))
 
 end TauCeti

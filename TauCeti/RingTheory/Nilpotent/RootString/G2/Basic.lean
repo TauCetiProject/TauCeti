@@ -18,8 +18,7 @@ Let `V` be a module over a `ℚ`-algebra `A`, let `M ≤ V` be an additive subgr
 x * y = y * x + z,   x * z = z * x + 2 • w,   x * w = w * x + 3 • v,   w * z = z * w + 3 • s,
 ```
 
-`v` and `s` commuting with `x`, `y` commuting with `z`, `w` commuting with `v`, and `s` commuting
-with `z`, `w`, and `v`. The integral divided-power exponentials of the six elements act on
+`x` commuting with `v`, and `y` commuting with `z`. The integral divided-power exponentials act on
 `R ⊗[ℤ] M` over every commutative ring `R`, by `TauCeti.baseChangeExp`. The main result below is the
 **Chevalley commutator relation in type `G₂`**
 
@@ -64,6 +63,8 @@ namespace TauCeti
 
 open Finset TensorProduct
 
+attribute [local instance] HasUniqueDiv.of_module_rat
+
 universe u v
 
 variable {A : Type*} [Ring A] [Algebra ℚ A]
@@ -77,9 +78,8 @@ transported to the integral operators obtained by restricting divided powers to 
 subgroup. -/
 theorem integralDividedPower_mul_integralDividedPower_of_commutator_eq_three_nsmul
     {x y z w v s : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v) (hzs : Commute z s)
-    (hws : Commute w s) (hvs : Commute v s)
+    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
+    (hxv : Commute x v) (hyz : Commute y z)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -103,7 +103,7 @@ theorem integralDividedPower_mul_integralDividedPower_of_commutator_eq_three_nsm
   congr 1
   simpa only [mul_assoc] using
     Associative.dividedPower_mul_dividedPower_of_commutator_eq_three_nsmul
-      hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs m n
+      hxy hxz hxw hwz hxv hyz m n
 
 /-! ## The generating-function form of the straightening rule -/
 
@@ -276,21 +276,19 @@ private theorem mul_eq_zero_of_le_of_chainG2Order {B : Type*} [MulZeroClass B]
 x * y = y * x + z,   x * z = z * x + 2 • w,   x * w = w * x + 3 • v,   w * z = z * w + 3 • s,
 ```
 
-with `v` and `s` commuting with `x`, `y` commuting with `z`, `w` commuting with `v`, and `s`
-commuting with `z`, `w`, and `v`, then over every commutative ring `R` the integral divided-power
-exponentials on `R ⊗[ℤ] M` satisfy
+with `x` commuting with `v` and `y` commuting with `z`, then over every commutative ring `R`
+the integral divided-power exponentials on `R ⊗[ℤ] M` satisfy
 
 ```text
 E_x(t) E_y(u) = E_y(u) E_z(t * u) E_w(t ^ 2 * u) E_v(t ^ 3 * u) E_s(t ^ 3 * u ^ 2) E_x(t).
 ```
 
-No factorial is inverted in `R`: the relation holds in every characteristic. -/
+If either input is non-nilpotent, both sides vanish. Otherwise the bracket relations
+force all four corrections to be nilpotent. The relation holds in every characteristic. -/
 theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul
     {x y z w v s : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v) (hzs : Commute z s)
-    (hws : Commute w s) (hvs : Commute v s)
-    (hz : IsNilpotent z) (hw : IsNilpotent w)
+    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
+    (hxv : Commute x v) (hyz : Commute y z)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -302,32 +300,23 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) * baseChangeExp v M hMv (t ^ 3 * u) *
         baseChangeExp s M hMs (t ^ 3 * u ^ 2) * baseChangeExp x M hMx t := by
-  classical
-  -- If `x` or `y` is not nilpotent, its exponential is zero and both sides vanish.
   by_cases hx : IsNilpotent x
-  swap
-  · simp [baseChangeExp_eq_zero_of_not_isNilpotent hx M hMx]
+  case neg => rw [baseChangeExp_eq_zero_of_not_isNilpotent hx, zero_mul, mul_zero]
   by_cases hy : IsNilpotent y
-  swap
-  · simp [baseChangeExp_eq_zero_of_not_isNilpotent hy M hMy]
+  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
-  obtain ⟨kz, hkz⟩ := hz
-  obtain ⟨kw, hkw⟩ := hw
-  obtain ⟨kv, hkv⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hxw hxv hwv ⟨kx, hkx⟩
-  obtain ⟨ks, hks⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hwz hws hzs ⟨kw, hkw⟩
-  set N := kx + ky + kz + 2 * kw + 3 * kv + 3 * ks
-  have hxN : x ^ N = 0 := pow_eq_zero_of_le (by omega) hkx
-  have hyN : y ^ N = 0 := pow_eq_zero_of_le (by omega) hky
-  have hzN : z ^ N = 0 := pow_eq_zero_of_le (by omega) hkz
-  have hwN : w ^ N = 0 := pow_eq_zero_of_le (by omega) hkw
-  have hvN : v ^ N = 0 := pow_eq_zero_of_le (by omega) hkv
-  have hsN : s ^ N = 0 := pow_eq_zero_of_le (by omega) hks
-  rw [baseChangeExp_of_pow_eq_zero x M hMx hxN, baseChangeExp_of_pow_eq_zero y M hMy hyN,
-    baseChangeExp_of_pow_eq_zero z M hMz hzN, baseChangeExp_of_pow_eq_zero w M hMw hwN,
-    baseChangeExp_of_pow_eq_zero v M hMv hvN, baseChangeExp_of_pow_eq_zero s M hMs hsN]
+  obtain ⟨hkz, hkw, hkv, hks⟩ :=
+    Associative.pow_eq_zero_of_g2_root_string hxy hxz hxw hwz hxv hyz hkx
+      (.nat_of_hasUniqueDiv two_ne_zero) (.nat_of_hasUniqueDiv three_ne_zero)
+      (.nat_of_hasUniqueDiv (Nat.factorial_ne_zero _))
+  let N := kx + ky + kx + 2 * (kx * (kx + 1)) + 3 * kx + 3 * kx
+  rw [baseChangeExp_of_pow_eq_zero x M hMx (k := N) (pow_eq_zero_of_le (by omega) hkx),
+    baseChangeExp_of_pow_eq_zero y M hMy (k := N) (pow_eq_zero_of_le (by omega) hky),
+    baseChangeExp_of_pow_eq_zero z M hMz (k := N) (pow_eq_zero_of_le (by omega) hkz),
+    baseChangeExp_of_pow_eq_zero w M hMw (k := N) (pow_eq_zero_of_le (by omega) hkw),
+    baseChangeExp_of_pow_eq_zero v M hMv (k := N) (pow_eq_zero_of_le (by omega) hkv),
+    baseChangeExp_of_pow_eq_zero s M hMs (k := N) (pow_eq_zero_of_le (by omega) hks)]
   refine sum_smul_mul_sum_smul_of_chainG2Order (R := R)
     (fun n => (integralDividedPower x M n (hMx n)).baseChange R)
     (fun n => (integralDividedPower y M n (hMy n)).baseChange R)
@@ -338,7 +327,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul
   · intro m n
     have h := congrArg (fun f : Module.End ℤ M => (Module.End.baseChangeHom ℤ R M) f)
       (integralDividedPower_mul_integralDividedPower_of_commutator_eq_three_nsmul
-        M hxy hxz hxw hwz hxv hxs hyz hwv hzs hws hvs hMx hMy hMz hMw hMv hMs m n)
+        M hxy hxz hxw hwz hxv hyz hMx hMy hMz hMw hMv hMs m n)
     simp only [map_mul, map_sum] at h
     exact h
   · -- Outside the truncation the reordered sextuple has a vanishing factor.
@@ -353,14 +342,12 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul
 /-- The conjugation form of the Chevalley commutator relation in type `G₂`: conjugating the
 base-changed exponential of `y` by that of `x` multiplies it by the base-changed exponentials of
 `z`, `w`, `v`, and `s`, at the parameters `t * u`, `t ^ 2 * u`, `t ^ 3 * u`, and `t ^ 3 * u ^ 2`.
-No nilpotence of `y` is needed; when `y` is nilpotent these exponentials form a one-parameter
-subgroup. -/
+Nilpotence of `x` is required only when `y` is nilpotent, since otherwise both sides vanish. -/
 theorem baseChangeExp_conj_of_commutator_eq_three_nsmul
     {x y z w v s : A} (M : S) (hxy : x * y = y * x + z) (hxz : x * z = z * x + 2 • w)
-    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s) (hxv : Commute x v)
-    (hxs : Commute x s) (hyz : Commute y z) (hwv : Commute w v) (hzs : Commute z s)
-    (hws : Commute w s) (hvs : Commute v s)
-    (hx : IsNilpotent x) (hz : IsNilpotent z) (hw : IsNilpotent w)
+    (hxw : x * w = w * x + 3 • v) (hwz : w * z = z * w + 3 • s)
+    (hxv : Commute x v) (hyz : Commute y z)
+    (hx : IsNilpotent y → IsNilpotent x)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -372,8 +359,11 @@ theorem baseChangeExp_conj_of_commutator_eq_three_nsmul
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) * baseChangeExp v M hMv (t ^ 3 * u) *
         baseChangeExp s M hMs (t ^ 3 * u ^ 2) := by
-  rw [baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul M hxy hxz hxw hwz hxv hxs hyz
-      hwv hzs hws hvs hz hw hMx hMy hMz hMw hMv hMs t u,
+  by_cases hy : IsNilpotent y
+  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
+  specialize hx hy
+  rw [baseChangeExp_mul_baseChangeExp_of_commutator_eq_three_nsmul M hxy hxz hxw hwz hxv hyz
+      hMx hMy hMz hMw hMv hMs t u,
     mul_assoc, ← baseChangeExp_add x M hMx hx t (-t), add_neg_cancel,
     baseChangeExp_zero x M hMx hx, mul_one]
 

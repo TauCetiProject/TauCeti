@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+import TauCeti.Analysis.Pseudodifferential.Symbol.Map
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # Remainders of classical symbols
@@ -26,6 +28,12 @@ positive number of terms the remainder of the classical symbol
 `TauCeti.ClassicalSymbol.ofContDiffHomogeneous f` of a smooth coefficient `f`, homogeneous in the
 frequency, is `(1 - χ(ξ)) f(x, ξ)`
 (`TauCeti.ClassicalSymbol.coefficient_remainder_ofContDiffHomogeneous`).
+
+A symbol `p` that agrees near a compact set `K` with the principal symbol `σ(a)` at large
+frequencies, such as a model of `σ(a)` modified at low frequencies or far from `K`, can replace the
+first cut-off term of `a`: near `K`, `a = p + ∑_{l < N} χ(ξ) a_{m-(l+1)} + e` for a symbol `e` of
+order `m - (N + 1)` with compact spatial support
+(`TauCeti.ClassicalSymbol.exists_eventually_coefficient_eq_add_sum_cutoffSymbol_add`).
 -/
 
 public section
@@ -204,5 +212,53 @@ theorem remainder_tail (a : ClassicalSymbol n V W m) (N : ℕ) :
     abel
 
 end Remainders
+
+/-! ### Expansions around a symbol with the same principal part -/
+
+open Filter Topology in
+/-- **Expanding a classical symbol around a symbol with the same principal part.** Let `p` be a
+symbol of order `m` that agrees with the principal symbol `σ(a)` near a compact set `K` at the
+frequencies of norm at least some radius `ρ`. Then for every frequency cutoff `χ` and every `N`,
+near `K`,
+
+`a = p + ∑_{l < N} χ(ξ) a_{m-(l+1)} + e`
+
+for a symbol `e` of order `m - (N + 1)` with compact spatial support. -/
+theorem exists_eventually_coefficient_eq_add_sum_cutoffSymbol_add (a : ClassicalSymbol n V W m)
+    {p : Symbol n V W m} {K : Set (CoordinateSpace n)} (hK : IsCompact K) {ρ : ℝ}
+    (hp : ∀ᶠ x in 𝓝ˢ K, ∀ ξ, ρ ≤ ‖ξ‖ → p.coefficient (x, ξ) = a.principal.coefficient (x, ξ))
+    (χ : FrequencyCutoff (CoordinateSpace n)) (N : ℕ) :
+    ∃ e : Symbol n V W (m - ((N + 1 : ℕ) : ℝ)), e.HasCompactSpatialSupport ∧
+      ∀ᶠ x in 𝓝ˢ K, ∀ ξ, a.toSymbol.coefficient (x, ξ) = p.coefficient (x, ξ) +
+        ∑ l ∈ Finset.range N, (cutoffSymbol χ (a.term (l + 1))).coefficient (x, ξ) +
+          e.coefficient (x, ξ) := by
+  -- A cutoff `ψ` equal to `1` near `K` and supported where `p = σ(a)` at large frequencies.
+  obtain ⟨W', hW'o, hKW', hW'⟩ := mem_nhdsSet_iff_exists.1 hp
+  obtain ⟨ψ, hψ, -, hψ1, hψc', hψW'⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hW'o hKW'
+  have hψc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
+  -- `e = ψ (a - p - ∑_{l < N} χ a_{m-(l+1)})`, which at frequencies of norm at least `ρ` and `2`
+  -- is `ψ` times the remainder of `a` after `N + 1` terms.
+  obtain ⟨e, he⟩ := Symbol.exists_coefficient_eq_of_forall_le_norm
+    (f := fun q ↦ (ψ q.1 : ℂ) • (a.toSymbol.coefficient q - p.coefficient q -
+      ∑ l ∈ Finset.range N, (cutoffSymbol χ (a.term (l + 1))).coefficient q))
+    ((hψc.comp contDiff_fst).smul ((a.toSymbol.contDiff_coefficient.sub
+      p.contDiff_coefficient).sub
+        (ContDiff.sum fun l _ ↦ (cutoffSymbol χ (a.term (l + 1))).contDiff_coefficient)))
+    (Symbol.smulLeft hψc (a.remainder χ (N + 1))) (max ρ 2) fun x ξ hξ ↦ by
+      rw [Symbol.coefficient_smulLeft, coefficient_remainder, Finset.sum_range_succ']
+      by_cases hx : ψ x = 0
+      · simp [hx]
+      rw [hW' (hψW' (subset_tsupport _ hx)) ξ (le_of_max_le_left hξ)]
+      simp only [coefficient_cutoffSymbol, coefficient_principal,
+        χ.apply_eq_one_of_two_le_norm (le_of_max_le_right hξ), one_smul, Function.comp_apply,
+        Complex.ofRealCLM_apply]
+      congr 1
+      abel
+  refine ⟨e, Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport ψ, hψc'.isCompact,
+    fun x hx ξ ↦ by simp [he, image_eq_zero_of_notMem_tsupport hx]⟩,
+    (eventually_nhdsSet_iff_forall.2 hψ1).mono fun x hx ξ ↦ ?_⟩
+  rw [he]
+  simp only [hx, Complex.ofReal_one, one_smul]
+  abel
 
 end TauCeti.ClassicalSymbol

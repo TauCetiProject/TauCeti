@@ -85,13 +85,12 @@ private theorem g2_short_pair_vanishing_brackets
       ⁅G2.chevalleySystem ht i, G2.chevalleySystem ht m⁆ = 0 ∧
       ⁅G2.chevalleySystem ht j, G2.chevalleySystem ht l⁆ = 0 ∧
       ⁅G2.chevalleySystem ht j, G2.chevalleySystem ht m⁆ = 0 ∧
-      ⁅G2.chevalleySystem ht k, G2.chevalleySystem ht l⁆ = 0 ∧
       ⁅G2.chevalleySystem ht k, G2.chevalleySystem ht m⁆ = 0 ∧
       ⁅G2.chevalleySystem ht l, G2.chevalleySystem ht m⁆ = 0 := by
   have hlie {p q : Fin G2.numRoots} := lie_chevalleySystem_eq_zero (ht := ht) (α := p) (β := q)
-  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ :=
+  obtain ⟨h₁, h₂, h₃, h₄, _, h₆, h₇⟩ :=
     RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hij hik hkj
-  exact ⟨hlie h₁.1 h₁.2, hlie h₂.1 h₂.2, hlie h₃.1 h₃.2, hlie h₄.1 h₄.2, hlie h₅.1 h₅.2,
+  exact ⟨hlie h₁.1 h₁.2, hlie h₂.1 h₂.2, hlie h₃.1 h₃.2, hlie h₄.1 h₄.2,
     hlie h₆.1 h₆.2, hlie h₇.1 h₇.2⟩
 
 private theorem g2_short_pair_scaled_brackets
@@ -153,17 +152,14 @@ theorem chevalleyRootSubgroup_mul_of_g2_short_pair
         chevalleyRootSubgroup ρ M hM hnil m A (Multiplicative.ofAdd ((a : A) * (3 * u * v ^ 2))) *
         chevalleyRootSubgroup ρ M hM hnil i A (Multiplicative.ofAdd u) := by
   obtain ⟨hbrij, hbrik, hbrkj⟩ := g2_short_pair_scaled_brackets hij hik hkj
-  obtain ⟨hil, him, _, hjm, hkl, hkm, hlm⟩ :=
-    g2_short_pair_vanishing_brackets hij hik hkj
+  obtain ⟨hil, him, _, hjm, _, _⟩ := g2_short_pair_vanishing_brackets hij hik hkj
   refine Units.ext ?_
   simp only [Units.val_mul, chevalleyRootSubgroup_val, toAdd_ofAdd]
-  exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie (G2.chevalleySystem ht) ρ M
-    hbrij hbrik hbrkj hil him hjm hkl hkm hlm
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil i)
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil j)
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil k)
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil l)
-    (isNilpotent_apply_ι_chevalleySystem ρ hnil m)
+  exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie ρ M
+    hbrij hbrik hbrkj hil him hjm
+    (fun _ => isNilpotent_apply_ι_chevalleySystem ρ hnil k)
+    (fun _ => isNilpotent_apply_ι_chevalleySystem ρ hnil l)
+    (fun _ => isNilpotent_apply_ι_chevalleySystem ρ hnil m)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil i)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil j)
     (dividedPower_chevalleySystem_smul_mem ρ M hM hnil k)
@@ -195,8 +191,7 @@ theorem commutatorElement_chevalleyRootSubgroup_of_g2_short_pair
   let d := c * (G2.structureConstant ht i k / 3)
   let a := c * (G2.structureConstant ht k j / 3)
   let x r (s : A) := chevalleyRootSubgroup ρ M hM hnil r A (Multiplicative.ofAdd s)
-  obtain ⟨_, _, hjl, hjm, _, hkm, hlm⟩ :=
-    g2_short_pair_vanishing_brackets hij hik hkj
+  obtain ⟨_, _, hjl, hjm, hkm, hlm⟩ := g2_short_pair_vanishing_brackets hij hik hkj
   have H (r s) (hrs : ⁅G2.chevalleySystem ht r, G2.chevalleySystem ht s⁆ = 0) (p q : A) :
       Commute (x r p) (x s q) :=
     commute_chevalleyRootSubgroup_of_lie_eq_zero ρ M hM hnil hrs A p q
