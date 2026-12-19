@@ -19,7 +19,9 @@ This file collects properties of the graph `LinearMap.graph f` of a linear map `
 For a linear map `f : M → M₂`, the graph of `f` and the axis `M × 0` of `M × M₂` meet in
 `ker f × 0`, and their sum is `M × range f`, since the second coordinate of `(x, 0) + (y, f y)` is
 `f y`. So the two submodules meet only in `0` exactly when `f` is injective, span `M × M₂` exactly
-when `f` is surjective, and are complementary exactly when `f` is bijective.
+when `f` is surjective, and are complementary exactly when `f` is bijective. More generally the
+graph of `f` and a product `A × B` span `M × M₂` exactly when `f (A)` and `B` span `M₂`: this is
+transversality of a graph to a product of submanifolds.
 
 This is the linear model of transversality to a zero section: in the tangent space of a vector
 bundle at a zero vector, the zero section is the axis and the graph of a section through that zero
@@ -37,6 +39,8 @@ vector is the graph of its linearization. The complement on the other side,
   when `f` is injective.
 * `LinearMap.codisjoint_range_inl_graph_iff`: they span `M × M₂` exactly when `f` is surjective.
 * `LinearMap.isCompl_range_inl_graph_iff`: they are complementary exactly when `f` is bijective.
+* `LinearMap.codisjoint_graph_prod_iff`: the graph of `f` and a product `A × B` span `M × M₂`
+  exactly when `f (A)` and `B` span `M₂`.
 -/
 
 public section
@@ -90,17 +94,34 @@ theorem disjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
     injective_iff_map_eq_zero, Prod.forall, Prod.mk_eq_zero]
   exact ⟨fun h x hx ↦ (h x 0 rfl hx.symm).1, fun h x y hy hxy ↦ ⟨h x (hxy ▸ hy), hy⟩⟩
 
+/-- **The graph of `f` and a product `A × B` span `M × M₂` exactly when `f (A)` and `B` span
+`M₂`.** A vector `(x, z)` is `(x + a, f (x + a)) + (-a, b)` when `z - f x = f a + b`. For
+`A = M` and `B = 0`, where `A × B` is the axis `M × 0`, this is
+`LinearMap.codisjoint_range_inl_graph_iff`. -/
+theorem codisjoint_graph_prod_iff (f : M →ₗ[R] M₂) {A : Submodule R M} {B : Submodule R M₂} :
+    Codisjoint (graph f) (A.prod B) ↔ Codisjoint (A.map f) B := by
+  rw [Submodule.codisjoint_iff_exists_add_eq, Submodule.codisjoint_iff_exists_add_eq]
+  refine ⟨fun h z ↦ ?_, fun h ⟨x, z⟩ ↦ ?_⟩
+  · obtain ⟨⟨y, w⟩, ⟨a, b⟩, hw, hab, heq⟩ := h (0, z)
+    rw [mem_graph_iff] at hw
+    obtain ⟨ha, hb⟩ := Submodule.mem_prod.1 hab
+    refine ⟨f (-a), b, Submodule.mem_map_of_mem (neg_mem ha), hb, ?_⟩
+    have h₁ : y + a = 0 := congrArg Prod.fst heq
+    have h₂ : w + b = z := congrArg Prod.snd heq
+    have hw' : w = f y := hw
+    rw [← h₂, hw', eq_neg_of_add_eq_zero_left h₁]
+  · obtain ⟨_, b, ⟨a, ha, rfl⟩, hb, heq⟩ := h (z - f x)
+    refine ⟨(x + a, f (x + a)), (-a, b), (mem_graph_iff _ _).2 rfl,
+      Submodule.mem_prod.2 ⟨neg_mem ha, hb⟩, Prod.ext (by simp) ?_⟩
+    simp only [Prod.snd_add, map_add]
+    rw [add_assoc, heq, add_sub_cancel]
+
 /-- The axis `M × 0` and the graph of a linear map `f : M → M₂` span `M × M₂` exactly when `f` is
-surjective: the second coordinate of `(x, 0) + (y, f y)` is `f y`. -/
+surjective: this is `LinearMap.codisjoint_graph_prod_iff` for the product `M × 0`. -/
 theorem codisjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
     Codisjoint (range (inl R M M₂)) (graph f) ↔ Function.Surjective f := by
-  rw [Submodule.codisjoint_iff_exists_add_eq]
-  refine ⟨fun h z ↦ ?_, fun h ⟨x, z⟩ ↦ ?_⟩
-  · obtain ⟨_, ⟨y, w⟩, ⟨a, rfl⟩, hw, heq⟩ := h (0, z)
-    rw [mem_graph_iff] at hw
-    exact ⟨y, by simpa [hw] using congrArg Prod.snd heq⟩
-  · obtain ⟨y, rfl⟩ := h z
-    exact ⟨(x - y, 0), (y, f y), ⟨x - y, rfl⟩, (mem_graph_iff _ _).2 rfl, by simp⟩
+  rw [range_eq_map, Submodule.map_inl, codisjoint_comm, codisjoint_graph_prod_iff,
+    Submodule.map_top, codisjoint_bot, range_eq_top]
 
 /-- **The axis `M × 0` and the graph of `f` are complementary exactly when `f` is bijective.** -/
 theorem isCompl_range_inl_graph_iff (f : M →ₗ[R] M₂) :

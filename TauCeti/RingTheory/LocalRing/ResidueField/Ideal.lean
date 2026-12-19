@@ -49,6 +49,8 @@ scheme is its local ring.
   `κ(𝔪_R) → κ(𝔮)` surjective is the kernel of an `R`-algebra map `S →ₐ[R] ResidueField R`.
 * `Ideal.bijective_algebraMap_residueField_of_mem_minimalPrimes`: at a minimal prime `p` with
   `R_p` reduced, for instance a minimal prime of a reduced ring, `R_p → κ(p)` is bijective.
+* `Ideal.map_algebraMap_residueField_eq_top_iff`: an ideal `I` extends to the unit ideal of `κ(p)`
+  iff `I ⊄ p`.
 -/
 
 public section
@@ -214,3 +216,12 @@ theorem Ideal.bijective_algebraMap_residueField_of_mem_minimalPrimes (p : Ideal 
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, IsLocalRing.residue_surjective⟩
   rw [IsLocalRing.residue_eq_zero_iff, hm] at hx
   exact Ideal.mem_bot.mp hx
+
+/-- The extension of an ideal `I` to the residue field `κ(p)` of a prime `p` is the unit ideal iff
+`I` is not contained in `p`. -/
+theorem Ideal.map_algebraMap_residueField_eq_top_iff (I p : Ideal R) [p.IsPrime] :
+    I.map (algebraMap R p.ResidueField) = ⊤ ↔ ¬ I ≤ p := by
+  have h := Ideal.map_eq_bot_iff_le_ker (I := I) (algebraMap R p.ResidueField)
+  rw [Ideal.ker_algebraMap_residueField] at h
+  rw [← h]
+  rcases Ideal.eq_bot_or_top (I.map (algebraMap R p.ResidueField)) with h' | h' <;> simp [h']

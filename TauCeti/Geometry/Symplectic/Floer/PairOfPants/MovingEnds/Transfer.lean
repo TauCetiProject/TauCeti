@@ -45,7 +45,7 @@ supplies these transfers, at the output end and at every input end.
   center lies in the disc `|w| ≤ 3 / 2`, the chart misses the centers and the factor
   is at most `2π √(16 |ι| + 1)` (`TauCeti.Floer.movingEndsOutputBandChart_chart_mem`,
   `TauCeti.Floer.movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le`). These are the
-  bounds under which the estimates at a translated end of a domain with a band chart apply to the
+  bounds under which the estimates at a moved end of a domain with a band chart apply to the
   output end.
 * **The cutoffs.** At the output end the cutoff is the end cutoff `endCutoff ∞ T` of the pair of
   pants; at the input end `i` it is the end cutoff `endCutoff 0 T` read at `(w - c i) / a i`
@@ -75,6 +75,17 @@ supplies these transfers, at the output end and at every input end.
   `1` of an input end are bounded operators from `W^{1,2}(ℝ × S¹, V)` to `W^{1,2}_0` of the sphere
   with moving input ends (`TauCeti.Floer.movingEndsOutputFarEndTransfer`,
   `TauCeti.Floer.movingEndsInputFarEndTransfer`), by `TauCeti.ConformalBandChart.transferH1`.
+* **The conformal factor of the input ends.** The chart of the input end `i` is the positive end
+  chart `φ'_0` moved by `w ↦ c i + a i w`
+  (`TauCeti.Floer.movingEndsInputBandChart_chart_eq_comp`), and beyond the height `0` it avoids
+  every center when the input discs are disjoint
+  (`TauCeti.Floer.equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne`). Read in it, the
+  conformal factor `r √ρ` of the cylindrical metric is at least `2π`
+  (`TauCeti.Floer.two_mul_pi_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight`) and,
+  beyond the height `0`, at most `2π √(∑ j (|a i| / |a j|)² + |a i|² / 4)`
+  (`TauCeti.Floer.movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le`). These are the
+  bounds under which the estimates at a moved end of a domain with a band chart apply to the input
+  ends.
 
 These are the hypotheses on the far-end transfer of the linear gluing estimate at an end. The
 configurations of the associativity path satisfy the hypotheses on the centers and scales
@@ -417,6 +428,64 @@ theorem movingEndsInputBandChart_scale_eq (ha : a i ≠ 0) (ζ : ℝ × ℝ) :
     ← realChart_sub_div_movingEndChart_some ha, TauCeti.Complex.equivRealProdCLM_symm_realChart,
     norm_div]
   field_simp
+
+/-- The chart of the input end `i` is the positive end chart `φ'_0` of the pair of pants moved by
+the affine map `w ↦ c i + a i w`. -/
+theorem movingEndsInputBandChart_chart_eq_comp (ha : a i ≠ 0) :
+    (movingEndsInputBandChart c a i ha).chart =
+      realChart (fun w ↦ c i + a i * w) ∘ positiveEndChart zero := by
+  rw [movingEndsInputBandChart_chart, movingEndChart_some,
+    realChart_add_mul_comp_positiveEndChart_zero]
+
+/-- Beyond the height `0` of the input end `i`, its chart avoids every center `c j`, when the discs
+`|w - c j| < |a j| / 2` of the input ends are pairwise disjoint. -/
+theorem equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha : a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1)
+    (j : ι) :
+    Complex.equivRealProdCLM.symm ((movingEndsInputBandChart c a i ha).chart ζ) ≠ c j := by
+  rw [movingEndsInputBandChart_chart, movingEndChart_some]
+  exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep ha hζ j
+
+/-- **The conformal factor of an input end is at least `2π`.** Read in the chart of the input end
+`i`, the conformal factor `r √ρ` of the cylindrical metric `ρ (ds² + dt²)` of a sphere with moving
+input ends is at least `2π`, whatever the centers and scales: the conformal scale is
+`r = 2π |w - c i|`, and `1 / √ρ(w) ≤ |w - c i|`. -/
+theorem two_mul_pi_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha : a i ≠ 0)
+    (ζ : ℝ × ℝ) :
+    2 * π ≤ (movingEndsInputBandChart c a i ha).scale ζ *
+      √(movingEndsWeight c ((movingEndsInputBandChart c a i ha).chart ζ)) := by
+  rw [movingEndsInputBandChart_scale_eq, movingEndsInputBandChart_chart]
+  set z := movingEndChart c a (some i) ζ with hz_def
+  have hd : 0 < ‖Complex.equivRealProdCLM.symm z - c i‖ := by
+    have := norm_pos_iff.2 ha
+    rw [hz_def, movingEndChart_some,
+      norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
+    positivity
+  have hρ := Real.sqrt_pos.2 (movingEndsWeight_pos c z)
+  have h := (inv_le_iff_one_le_mul₀ hρ).1
+    (inv_sqrt_movingEndsWeight_le_norm_sub i (sub_ne_zero.1 (norm_pos_iff.1 hd)))
+  nlinarith [pi_pos]
+
+/-- Beyond the height `0` of the input end `i`, the conformal factor `r √ρ` of the cylindrical
+weight `ρ` read in its chart is at most `2π √(∑ j (|a i| / |a j|)² + |a i|² / 4)`, when the discs
+`|w - c j| < |a j| / 2` of the input ends are pairwise disjoint. -/
+theorem movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le (ha : ∀ j, a j ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    (movingEndsInputBandChart c a i (ha i)).scale ζ *
+        √(movingEndsWeight c ((movingEndsInputBandChart c a i (ha i)).chart ζ)) ≤
+      2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) := by
+  refine (movingEndsInputBandChart c a i (ha i)).scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
+  have hzc : Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) ≠ c i :=
+    (ne_movingEndsInputBandChart_center_iff (ha i)).1 (by
+      rw [← movingEndsInputBandChart_chart (ha i)]
+      exact (movingEndsInputBandChart c a i (ha i)).chart_ne_center ζ)
+  have h := movingEndsWeight_mul_norm_sub_sq_le ha hsep hzc
+    (norm_equivRealProdCLM_symm_movingEndChart_some_sub_le hζ)
+  have hK : (2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4)) ^ 2 =
+      (2 * π) ^ 2 * ((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) := by
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+  rw [hK, movingEndsInputBandChart_chart, movingEndsInputBandChart_scale_eq]
+  nlinarith [mul_le_mul_of_nonneg_left h (sq_nonneg (2 * π))]
 
 /-! ### The end cutoffs of the input ends -/
 
