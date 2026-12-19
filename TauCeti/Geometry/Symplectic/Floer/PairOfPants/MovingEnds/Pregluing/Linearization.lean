@@ -203,8 +203,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
               (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v
                 (ζ.1 - 2 * R, ζ.2))‖ ≤ δ) := by
   have hΩ := isWeight_movingEndsWeight c
-  have hJqp : Periodic Jq 1 := fun t ↦ by
-    rw [← hJeq (T₀, t + 1) le_rfl, ← hJeq (T₀, t) le_rfl, positiveEndChart_add_one]
+  have hJqp : Periodic Jq 1 := periodic_of_forall_positiveEndChart_eq inf hJeq
   have hx1 : ContDiff ℝ 1 x := ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField
     ((contDiff_uncurry_positiveEndHamiltonian hHs).of_le one_le_two) hx
   have hHs' : ∀ t, ContDiff ℝ 2 (H inf t) := fun t ↦ hHs.comp (contDiff_const.prodMk contDiff_id)
