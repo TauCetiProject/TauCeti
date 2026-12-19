@@ -62,21 +62,6 @@ variable {V X Y : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
   {p : ℝ≥0∞} {C : ℝ≥0}
 
-/-- A finite sum of translated Schwartz packets has inverse transform the window `𝓕⁻ ψ` times a
-trigonometric sum. -/
-private theorem fourierInv_sum_comp_sub_smul_const {ι : Type*} (ψ : 𝓢(V, ℂ)) (s : Finset ι)
-    (b : ι → V) (c : ι → X) :
-    𝓕⁻ (∑ k ∈ s, fun ξ ↦ ψ (ξ - b k) • c k) =
-      fun x ↦ 𝓕⁻ (ψ : V → ℂ) x • ∑ k ∈ s, (𝐞 ⟪b k, x⟫ : ℂ) • c k := by
-  rw [Real.fourierInv_finsetSum s fun k _ ↦
-    (ψ.integrable.comp_sub_right (b k)).smul_const (c k)]
-  ext x
-  rw [Finset.sum_apply, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hc : 𝓕⁻ (fun ξ ↦ ψ ξ • c k) x = 𝓕⁻ (ψ : V → ℂ) x • c k := by
-    simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const (ψ : V → ℂ) (c k) (-x)
-  rw [fourierInv_comp_sub_const (fun ξ ↦ ψ ξ • c k), hc, Circle.smul_def, smul_comm]
-
 omit [CompleteSpace X] [CompleteSpace Y] in
 /-- A symbol applied to a finite sum of translated Schwartz packets has inverse transform the
 sum of the modulated packets of the translated symbols. -/
@@ -107,10 +92,8 @@ private theorem norm_fourierInv_symbol_comp_add_sub_le {n : V → X →L[ℂ] Y}
     simpa only [add_sub_cancel_right] using
       (hn.integrable_apply ((ψ.integrable.comp_sub_right b).smul_const c)).comp_add_right b
   have h2 : Integrable (fun η ↦ ψ η • y) := ψ.integrable.smul_const y
-  have hy : 𝓕⁻ (ψ : V → ℂ) x • y = 𝓕⁻ (fun η ↦ ψ η • y) x := by
-    simpa only [Real.fourierInv_eq_fourier_neg] using
-      (fourier_smul_const (ψ : V → ℂ) y (-x)).symm
-  rw [hy, ← Pi.sub_apply, ← h1.fourierInv_sub h2, Real.fourierInv_eq_fourier_neg]
+  rw [← fourierInv_smul_const, ← Pi.sub_apply, ← h1.fourierInv_sub h2,
+    Real.fourierInv_eq_fourier_neg]
   refine (Real.norm_fourier_le_integral_norm _ _).trans_eq
     (integral_congr_ae (.of_forall fun η ↦ ?_))
   simp only [Pi.sub_apply, map_smul, ← smul_sub, norm_smul]
@@ -131,7 +114,7 @@ private theorem lpNorm_smul_sum_le_of_fourierMultiplierBound {n : V → X →L[�
   set δ := ∑ k ∈ s, ∫ η, ‖ψ η‖ * ‖n (η + b k) (c k) - y k‖
   -- Test the multiplier bound on the sum of the translated packets.
   have hinp : MemLp (𝓕⁻ (∑ k ∈ s, fun ξ ↦ ψ (ξ - b k) • c k)) p volume := by
-    rw [fourierInv_sum_comp_sub_smul_const, ← SchwartzMap.fourierInv_coe]
+    rw [Finset.fourierInv_sum_comp_sub_smul_const ψ.integrable, ← SchwartzMap.fourierInv_coe]
     exact ((𝓕⁻ ψ).memLp p (zero_lt_one.trans_le hp).ne' volume).smul
       (memLp_top_of_bound (by fun_prop) (∑ k ∈ s, ‖c k‖) (.of_forall fun x ↦
         (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ by
@@ -139,7 +122,7 @@ private theorem lpNorm_smul_sum_le_of_fourierMultiplierBound {n : V → X →L[�
   obtain ⟨houtp, hle⟩ := h.memLp_and_eLpNorm_le (integrable_finsetSum' s fun k _ ↦
     (ψ.integrable.comp_sub_right (b k)).smul_const (c k)) hinp
   rw [fourierInv_symbol_sum_comp_sub_smul_const h.isFourierSymbol] at houtp hle
-  rw [fourierInv_sum_comp_sub_smul_const] at hle hinp
+  rw [Finset.fourierInv_sum_comp_sub_smul_const ψ.integrable] at hle hinp
   have hlp := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hinp.eLpNorm_ne_top) hle
   rw [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eLpNorm, toReal_eLpNorm] at hlp
   -- The cutoff is one where the window lives, so it does not see the restricted packets.
@@ -151,7 +134,9 @@ private theorem lpNorm_smul_sum_le_of_fourierMultiplierBound {n : V → X →L[�
       rw [← smul_sub, ← Finset.sum_sub_distrib]
       simp only [← smul_sub, sub_sub_cancel, Finset.smul_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [smul_smul, smul_smul, smul_smul, mul_assoc, mul_left_comm (χ x), hχψ, mul_comm]
+      simp only [smul_smul]
+      congr 1
+      linear_combination -(𝐞 ⟪b k, x⟫ : ℂ) * hχψ x
     rw [heq]
     refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
     · rw [norm_smul]
@@ -280,11 +265,11 @@ theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_symbol_latticePoint_le
   have hlim := le_of_tendsto_of_tendsto hQ ((hP.const_mul (C : ℝ)).add
     (hδ.mul_const (lpNorm χ p volume))) ((eventually_gt_atTop 0).mono fun R hR ↦
       lpNorm_smul_sum_mFourier_le h hp ψ hχ hχ1 hχψ s c hR)
-  rw [zero_mul, add_zero, ← mul_assoc, mul_comm (C : ℝ), mul_assoc] at hlim
+  simp only [zero_mul, add_zero] at hlim
   have : Fact (1 ≤ p) := ⟨hp⟩
   rw [← ofReal_lpNorm (by simpa only [Q, ContinuousMap.coe_mk] using Q.memLp volume ℂ),
     ← ofReal_lpNorm (by simpa only [P, ContinuousMap.coe_mk] using P.memLp volume ℂ),
     ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (le_of_mul_le_mul_left hlim hφ)
+  exact ENNReal.ofReal_le_ofReal (le_of_mul_le_mul_left (by linarith) hφ)
 
 end TauCeti

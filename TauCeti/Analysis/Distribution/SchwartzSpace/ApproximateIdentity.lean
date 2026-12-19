@@ -62,12 +62,11 @@ theorem exists_antitoneOn_lintegral_ne_top_eNorm_le (μ : Measure E) [μ.IsAddHa
     exact hi.lintegral_lt_top.ne
   · have hb := one_add_le_sup_seminorm_apply (𝕜 := ℝ) (m := (n + 1, 0)) le_rfl le_rfl ψ y
     rw [norm_iteratedFDeriv_zero] at hb
-    have hpos : 0 < (1 + ‖y‖) ^ (n + 1) := by positivity
     rw [← ofReal_norm]
     refine ENNReal.ofReal_le_ofReal ?_
-    rw [Real.rpow_neg (by positivity), ← Nat.cast_succ, Real.rpow_natCast, ← div_eq_mul_inv,
-      le_div_iff₀ hpos, mul_comm]
-    exact hb
+    rw [Real.rpow_neg (by positivity), ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+    norm_cast
+    linarith
 
 /-- **Schwartz kernels at Lebesgue points.** If `f ∈ Lᵖ`, `1 ≤ p ≤ ∞`, and the mean oscillation
 `⨍_{B(x, r)} ‖f - v‖` tends to zero as `r → 0⁺`, then for every Schwartz function `ψ`
