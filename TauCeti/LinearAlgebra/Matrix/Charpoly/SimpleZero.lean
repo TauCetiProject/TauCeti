@@ -136,14 +136,12 @@ theorem toBlock_mul_map_residue_of_forall_mem_maximalIdeal {i : n} {A B : Matrix
     ((A * B).toBlock (· ≠ i) (· ≠ i)).map (residue R) =
       (A.toBlock (· ≠ i) (· ≠ i)).map (residue R) *
         (B.toBlock (· ≠ i) (· ≠ i)).map (residue R) := by
-  ext ⟨a, ha⟩ ⟨b, hb⟩
-  simp only [Matrix.map_apply, toBlock_apply, Matrix.mul_apply, map_sum, map_mul]
-  have hzero : residue R (A a i) = 0 := by
-    rw [residue_eq_zero_iff]
-    exact hA a ha
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hzero, zero_mul, zero_add]
-  exact Finset.sum_subtype (Finset.univ.erase i) (fun _ ↦ by simp [Finset.mem_erase])
-    (fun x ↦ residue R (A a x) * residue R (B x b))
+  rw [toBlock_mul_eq_add (· ≠ i) (· ≠ i) (· ≠ i), Matrix.map_add (hf := map_add _), Matrix.map_mul,
+    Matrix.map_mul]
+  have hzero : (A.toBlock (· ≠ i) (fun j ↦ ¬j ≠ i)).map (residue R) = 0 := by
+    ext ⟨a, ha⟩ ⟨b, hb⟩
+    simp [not_not.mp hb, residue_eq_zero_iff, hA a ha]
+  rw [hzero, Matrix.zero_mul, add_zero]
 
 /-- A matrix in `GL_n(R)` whose off-diagonal entries in column `i` lie in the maximal ideal has
 unit `(· ≠ i)`-block determinant. -/

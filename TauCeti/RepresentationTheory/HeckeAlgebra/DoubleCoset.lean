@@ -46,6 +46,12 @@ characteristic-zero semiring `A`, its support is therefore the union of the left
 * `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_of_isCosetSystem`,
   `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_eq_doubleCoset_pow`: exact support
   of `(1_{K g K}) ^ m` over a characteristic-zero commutative semiring.
+
+## References
+
+The statements on the support of powers of double coset indicators follow grh-lean
+(<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic PBC),
+`Lib/Adelic/TraceFormula/LineStabiliser.lean` (`New.lineHecke_pow_mem_spanOn`).
 -/
 
 public section
@@ -97,13 +103,14 @@ theorem support_indicatorDoubleCoset (K : Subgroup G) (A : Type*) [CommSemiring 
   ext x
   simp [coe_indicatorDoubleCoset]
 
-/-- Left multiplication by `indicatorDoubleCoset K A g` sums `f ((b c)⁻¹ * x)` over any finite
-coset system `b : κ → G` of `K g K / K`. -/
+/-- Left multiplication by `indicatorDoubleCoset K A g` sums `f ((b c)⁻¹ * x)` over any coset
+system `b : κ → G` of `K g K / K`. -/
 theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
-    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {κ : Type*} [Finite κ] {b : κ → G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {κ : Type*} {b : κ → G}
     (hb : IsCosetSystem K K g b) (f : K.HeckeFunctionAlgebra A) (x : G) :
     (indicatorDoubleCoset K A g * f) x = ∑ᶠ c : κ, f ((b c)⁻¹ * x) := by
   classical
+  have : Finite κ := hb.finite_of_isFiniteRelIndex
   have : Fintype κ := Fintype.ofFinite κ
   have hsub : (Function.support fun q : G ⧸ K ↦
       (indicatorDoubleCoset K A g) q.out * f (q.out⁻¹ * x)) ⊆
@@ -123,15 +130,16 @@ theorem indicatorDoubleCoset_mul_apply_of_isCosetSystem {g : G}
   rw [coe_indicatorDoubleCoset, Set.indicator_of_mem hmem, Pi.one_apply, one_mul, hbk,
     mul_inv_rev, mul_assoc, f.isHeckeFunction.mul_left _ (K.inv_mem hk)]
 
-/-- **Exact value of powers of a double coset indicator**: for a finite coset system `b : κ → G`
-of `K g K / K`, `(1_{K g K}) ^ m` at `x : G` is the natural-number cast of the number of tuples
+/-- **Exact value of powers of a double coset indicator**: for a coset system `b : κ → G` of
+`K g K / K`, `(1_{K g K}) ^ m` at `x : G` is the natural-number cast of the number of tuples
 `c : Fin m → κ` with `x ∈ (b (c 0) * ⋯ * b (c (m - 1))) K`. -/
 theorem pow_indicatorDoubleCoset_apply_of_isCosetSystem {g : G}
-    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {κ : Type*} [Finite κ] {b : κ → G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {κ : Type*} {b : κ → G}
     (hb : IsCosetSystem K K g b) (m : ℕ) (x : G) :
     (indicatorDoubleCoset K A g ^ m) x =
       (Nat.card {c : Fin m → κ // x ∈ (List.ofFn (b ∘ c)).prod • (K : Set G)} : A) := by
   classical
+  have : Finite κ := hb.finite_of_isFiniteRelIndex
   have : Fintype κ := Fintype.ofFinite κ
   induction m generalizing x with
   | zero =>
@@ -162,13 +170,14 @@ theorem pow_indicatorDoubleCoset_apply_of_isCosetSystem {g : G}
     exact Finset.sum_congr rfl fun i _ ↦ Nat.card_eq_fintype_card
 
 /-- **Support of powers via coset representatives**: over a characteristic-zero commutative semiring
-`A`, for any finite coset system `b : κ → G` of `K g K / K`, the support of `(1_{K g K}) ^ m` is
-the union of the left cosets `(b (c 0) * ⋯ * b (c (m - 1))) K`. -/
+`A`, for any coset system `b : κ → G` of `K g K / K`, the support of `(1_{K g K}) ^ m` is the union
+of the left cosets `(b (c 0) * ⋯ * b (c (m - 1))) K`. -/
 theorem support_pow_indicatorDoubleCoset_of_isCosetSystem [CharZero A] {g : G}
-    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {κ : Type*} [Finite κ] {b : κ → G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {κ : Type*} {b : κ → G}
     (hb : IsCosetSystem K K g b) (m : ℕ) :
     Function.support (⇑(indicatorDoubleCoset K A g ^ m) : G → A) =
       ⋃ c : Fin m → κ, (List.ofFn (b ∘ c)).prod • (K : Set G) := by
+  have : Finite κ := hb.finite_of_isFiniteRelIndex
   ext x
   rw [Function.mem_support, pow_indicatorDoubleCoset_apply_of_isCosetSystem hb,
     Nat.cast_ne_zero, Nat.card_ne_zero, Set.mem_iUnion]

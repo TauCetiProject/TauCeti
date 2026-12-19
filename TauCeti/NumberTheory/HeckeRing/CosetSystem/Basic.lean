@@ -144,7 +144,10 @@ theorem iUnion_smul_eq (h : IsCosetSystem H K g reps) :
   (Set.iUnion_subset h.smul_subset).antisymm h.doubleCoset_subset_iUnion
 
 /-- For a coset system `b : κ → G` of `K g K / K` and `m ≠ 0`, the union of the left cosets
-`(b (c 0) * ⋯ * b (c (m - 1))) K` is the `m`-fold pointwise product `(K g K) ^ m`. -/
+`(b (c 0) * ⋯ * b (c (m - 1))) K` is the `m`-fold pointwise product `(K g K) ^ m`.
+
+Adapted from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
+Anthropic PBC), `Lib/Adelic/TraceFormula/LineStabiliser.lean` (`New.lineHecke_pow_mem_spanOn`). -/
 theorem iUnion_prod_smul_eq_doubleCoset_pow {κ : Type*} {b : κ → G}
     (hb : IsCosetSystem K K g b) {m : ℕ} (hm : m ≠ 0) :
     (⋃ c : Fin m → κ, (List.ofFn (b ∘ c)).prod • (K : Set G)) =
@@ -339,6 +342,11 @@ theorem natCard_eq_relIndex (h : IsCosetSystem H K g reps) :
     Nat.card ι = (ConjAct.toConjAct g • K).relIndex H := by
   obtain ⟨e, -⟩ := h.exists_equiv (isCosetSystem_out_mul H K g)
   rw [Nat.card_congr e, relIndex, index_eq_card]
+
+/-- A coset system for `HgK` is finite whenever `[H : H ∩ gKg⁻¹]` is finite. -/
+theorem finite_of_isFiniteRelIndex [(ConjAct.toConjAct g • K).IsFiniteRelIndex H]
+    (h : IsCosetSystem H K g reps) : Finite ι :=
+  Nat.finite_of_card_ne_zero (h.natCard_eq_relIndex ▸ relIndex_ne_zero)
 
 /-- A coset system is finite exactly when `HgK` contains finitely many left cosets of `K`. -/
 theorem finite_iff (h : IsCosetSystem H K g reps) :

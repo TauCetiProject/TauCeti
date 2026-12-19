@@ -34,8 +34,8 @@ any commutative semiring `A`. Every element in the support of `(1_{J t J}) ^ m` 
 (`HeckeRing.GLn.hasSimpleZero_of_mem_support_pow_indicatorDoubleCoset_lineParahoric`). Over a
 characteristic-zero semiring `A`,
 `Subgroup.HeckeFunctionAlgebra.support_pow_indicatorDoubleCoset_of_isCosetSystem` identifies this
-support with the union of the left cosets `(b (c 0) * ⋯ * b (c (m - 1))) J` for any finite coset
-system `b` of `J t J / J`.
+support with the union of the left cosets `(b (c 0) * ⋯ * b (c (m - 1))) J` for any coset system
+`b` of `J t J / J`.
 
 ## Main results
 
@@ -150,9 +150,9 @@ theorem hasSimpleZero_of_mem_support_pow_indicatorDoubleCoset_lineParahoric
       (GeneralLinearGroup.diagonal (Pi.mulSingle i π)) ^ m) : GL ι K → A)) :
     Matrix.HasSimpleZero R (g : Matrix ι ι K) :=
   hasSimpleZero_of_mem_doubleCoset_pow_lineParahoric hϖ hπ hm
-    (pow_le_pow_left
+    (Set.pow_subset_pow_left
       (HeckeFunctionAlgebra.support_indicatorDoubleCoset_subset (lineParahoric R K i) A
-        (GeneralLinearGroup.diagonal (Pi.mulSingle i π))) m
+        (GeneralLinearGroup.diagonal (Pi.mulSingle i π)))
       (HeckeFunctionAlgebra.support_pow_subset _ hm hg))
 
 end HeckeRing.GLn
