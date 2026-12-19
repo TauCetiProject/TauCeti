@@ -66,10 +66,10 @@ submodule.
 * `AddEquiv.torsionByCongr`: transport torsion along an additive equivalence.
 * `TauCeti.Submodule.torsionProdEquiv`: the torsion submodule of `M × N` is the product of the
   torsion submodules.
-* `LinearMap.torsionEquivOfInjective`: the isomorphism `torsion R M ≃ₗ[R] torsion R N` induced by
-  an injective linear map whose range contains the torsion of `N`.
 * `Submodule.torsionQuotientEquivOfIsTorsionFree`: the equivalence between the torsion submodules
   of `M ⧸ N` and `P ⧸ N` when `N ≤ P` and `M ⧸ P` is torsion-free.
+* `LinearMap.torsionEquivOfInjective`: the isomorphism `torsion R M ≃ₗ[R] torsion R N` induced by
+  an injective linear map whose range contains the torsion of `N`.
 
 ## Main results
 
@@ -483,36 +483,6 @@ theorem torsion_le_ker [Module.IsTorsionFree R N] (f : M →ₗ[R] N) :
 
 end LinearMap
 
-namespace Submodule
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- If `M ⧸ P` is torsion-free and `N ≤ P`, the inclusion of `P` induces an equivalence
-between the torsion of `M ⧸ N` and the torsion of `P ⧸ N.submoduleOf P`. -/
-noncomputable def torsionQuotientEquivOfIsTorsionFree (P N : Submodule R M) (hNP : N ≤ P)
-    [Module.IsTorsionFree R (M ⧸ P)] :
-    torsion R (M ⧸ N) ≃ₗ[R] torsion R (P ⧸ N.submoduleOf P) :=
-  let f := (N.submoduleOf P).mapQ N P.subtype le_rfl
-  have hf : Function.Injective f := (mapQ_injective_iff _ _ _ _).mpr le_rfl
-  have hrange : LinearMap.range f = LinearMap.ker (factor hNP) := by
-    refine (range_mapQ (N.submoduleOf P) N P.subtype le_rfl).trans ?_
-    rw [range_subtype, ker_mapQ, comap_id]
-  have htor : torsion R (M ⧸ N) ≤ LinearMap.range f := by
-    rw [hrange]
-    exact (factor hNP).torsion_le_ker
-  (f.torsionEquivOfInjective hf htor).symm
-
-/-- The inverse equivalence sends a torsion element to its image under the inclusion. -/
-@[simp] theorem coe_torsionQuotientEquivOfIsTorsionFree_symm_apply
-    (P N : Submodule R M) (hNP : N ≤ P) [Module.IsTorsionFree R (M ⧸ P)]
-    (x : torsion R (P ⧸ N.submoduleOf P)) :
-    ((P.torsionQuotientEquivOfIsTorsionFree N hNP).symm x : M ⧸ N) =
-      (N.submoduleOf P).mapQ N P.subtype le_rfl (x : P ⧸ N.submoduleOf P) := by
-  unfold torsionQuotientEquivOfIsTorsionFree
-  rw [LinearEquiv.symm_symm, LinearMap.coe_torsionEquivOfInjective_apply]
-
-end Submodule
-
 namespace Module.IsTorsion
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
@@ -600,6 +570,36 @@ theorem IsSMulRegular.torsion'_powers_eq_bot {R M : Type*} [CommSemiring R] [Add
   exact ha.pow k (by simpa [Submonoid.smul_def] using hk)
 
 namespace Submodule
+
+section
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- If `M ⧸ P` is torsion-free and `N ≤ P`, the inclusion of `P` induces an equivalence
+between the torsion of `M ⧸ N` and the torsion of `P ⧸ N.submoduleOf P`. -/
+noncomputable def torsionQuotientEquivOfIsTorsionFree (P N : Submodule R M) (hNP : N ≤ P)
+    [Module.IsTorsionFree R (M ⧸ P)] :
+    torsion R (M ⧸ N) ≃ₗ[R] torsion R (P ⧸ N.submoduleOf P) :=
+  let f := (N.submoduleOf P).mapQ N P.subtype le_rfl
+  have hf : Function.Injective f := (mapQ_injective_iff _ _ _ _).mpr le_rfl
+  have hrange : LinearMap.range f = LinearMap.ker (factor hNP) := by
+    refine (range_mapQ (N.submoduleOf P) N P.subtype le_rfl).trans ?_
+    rw [range_subtype, ker_mapQ, comap_id]
+  have htor : torsion R (M ⧸ N) ≤ LinearMap.range f := by
+    rw [hrange]
+    exact (factor hNP).torsion_le_ker
+  (f.torsionEquivOfInjective hf htor).symm
+
+/-- The inverse equivalence sends a torsion element to its image under the inclusion. -/
+@[simp] theorem coe_torsionQuotientEquivOfIsTorsionFree_symm_apply
+    (P N : Submodule R M) (hNP : N ≤ P) [Module.IsTorsionFree R (M ⧸ P)]
+    (x : torsion R (P ⧸ N.submoduleOf P)) :
+    ((P.torsionQuotientEquivOfIsTorsionFree N hNP).symm x : M ⧸ N) =
+      (N.submoduleOf P).mapQ N P.subtype le_rfl (x : P ⧸ N.submoduleOf P) := by
+  unfold torsionQuotientEquivOfIsTorsionFree
+  rw [LinearEquiv.symm_symm, LinearMap.coe_torsionEquivOfInjective_apply]
+
+end
 
 /-- The `a`-torsion submodule of an `R`-module `M` is the kernel of left scalar multiplication by
 `a` (`LinearMap.lsmul R M a`). -/
