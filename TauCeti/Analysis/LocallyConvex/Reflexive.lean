@@ -17,7 +17,7 @@ public import TauCeti.Analysis.LocallyConvex.DoubleDual
 A locally convex space `E` over `ℝ` or `ℂ` is *semi-reflexive* when canonical evaluation
 `E → StrongDual 𝕜 (StrongDual 𝕜 E)` is surjective, and *reflexive* when evaluation is moreover a
 topological linear isomorphism onto the strong bidual. This file proves that every Montel space
-is semi-reflexive, and that a barrelled Montel space, such as a Fréchet–Montel space and in
+is semi-reflexive, and that a barrelled `T₁` Montel space, such as a Fréchet–Montel space and in
 particular a Fréchet–Schwartz space, is reflexive.
 
 The key step is `IsCompact.exists_mem_applyₗ_eq`: a continuous functional `φ` on the strong dual
@@ -78,16 +78,14 @@ theorem exists_mem_applyₗ_eq {K : Set E} (hK : IsCompact K) (hKa : AbsConvex �
   have hPι (x : E) (f : StrongDual 𝕜 E) : P (ι x) f = f x := by simp [P, ι]
   have hι : Continuous ι :=
     WeakDual.continuous_of_continuous_eval fun f ↦ by simpa [ι] using f.continuous
-  -- The image `ι '' K` is compact, hence weak-star closed, and absolutely convex.
-  have hιKb : Balanced 𝕜 (ι '' K) := by
-    rintro a ha _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-    exact ⟨a • x, hKa.1 a ha (smul_mem_smul_set hx), map_smul ι a x⟩
-  have hιKa : AbsConvex 𝕜 (ι '' K) := ⟨hιKb, hKa.2.linear_image ι⟩
-  have hιK : closedAbsConvexHull 𝕜 (insert 0 (ι '' K)) ⊆ ι '' K := by
-    obtain ⟨x, hx⟩ := hKn
-    have h0 : (0 : WeakDual 𝕜 (StrongDual 𝕜 E)) ∈ ι '' K :=
-      ⟨0, by simpa using hKa.1.smul_mem (a := 0) (by simp) hx, map_zero ι⟩
-    exact closedAbsConvexHull_min (insert_subset h0 subset_rfl) hιKa (hK.image hι).isClosed
+  -- The image `ι '' K` is compact, hence weak-star closed, and absolutely convex. The target
+  -- space is named explicitly below: inferring it through the `let`-bound `ι` times out.
+  have hιKa : AbsConvex 𝕜 (ι '' K) := ⟨Balanced.image (F := WeakDual 𝕜 (StrongDual 𝕜 E)) hKa.1 ι,
+    hKa.2.linear_image ι⟩
+  have h0 : (0 : WeakDual 𝕜 (StrongDual 𝕜 E)) ∈ ι '' K :=
+    Balanced.zero_mem (E := WeakDual 𝕜 (StrongDual 𝕜 E)) hιKa.1 (hKn.image ι)
+  have hιK : closedAbsConvexHull 𝕜 (insert 0 (ι '' K)) ⊆ ι '' K :=
+    closedAbsConvexHull_min (insert_subset h0 subset_rfl) hιKa (hK.image hι).isClosed
   -- By the bipolar theorem, `φ` lies in the closed absolutely convex hull of `ι '' K`.
   have hmem : StrongDual.toWeakDual φ ∈ P.flip.polar (P.polar (ι '' K)) := by
     intro f hf
