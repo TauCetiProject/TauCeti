@@ -306,7 +306,7 @@ end Growth
 /-- **Realization of semivariograms**: every even conditionally negative definite `γ` on an
 additive commutative group `G` with `γ 0 = 0` is a semivariogram. Under some probability measure
 on `G → ℝ` the coordinate process is a Gaussian, intrinsically stationary field with
-semivariogram `γ`; it is the centred Gaussian field with covariance `γ s + γ t - γ (s - t)`. -/
+semivariogram `γ`. -/
 theorem exists_isGaussianProcess_semivariogram {γ : G → ℝ} (h0 : γ 0 = 0)
     (hcnd : IsCondNegDef γ) (heven : Function.Even γ) :
     ∃ P : Measure (G → ℝ), IsProbabilityMeasure P ∧
