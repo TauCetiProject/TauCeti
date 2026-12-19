@@ -9,17 +9,14 @@ public import TauCeti.FieldTheory.RatFunc.Transcendental
 public import Mathlib.RingTheory.Polynomial.Content
 public import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import Mathlib.RingTheory.Localization.Integral
-import Mathlib.RingTheory.Polynomial.ContentIdeal
 
 /-!
-# Primitive polynomial relations and algebraic specialization
+# Primitive polynomial relations
 
 If `y` is algebraic over `k(x)` for a field `k`, clearing coefficient denominators and removing
 the content gives a primitive relation `P(x, y) = 0`
 with `P ∈ k[X][Y]`. Primitivity ensures that specializing `X` at any scalar leaves a nonzero
 polynomial in `Y`, even at a zero of the denominators of the original relation.
-If the specialized inner value is algebraic over `k`, every root of the resulting polynomial
-is algebraic over `k` as well.
 -/
 
 public noncomputable section
@@ -59,24 +56,3 @@ theorem IsAlgebraic.exists_isPrimitive_aevalAeval_eq_zero
   have h := hrel
   rw [P.eq_C_content_mul_primPart, map_mul, aevalAeval_C] at h
   exact (mul_eq_zero.mp h).resolve_left hc
-
-/-- In a primitive bivariate relation over a field, algebraicity of the inner value implies
-algebraicity of the outer value. -/
-theorem Polynomial.IsPrimitive.isAlgebraic_of_aevalAeval_eq_zero
-    {k K : Type*} [Field k] [Field K] [Algebra k K] {P : k[X][Y]} (hP : P.IsPrimitive)
-    {w z : K} (h : aevalAeval w z P = 0) (hw : IsAlgebraic k w) : IsAlgebraic k z := by
-  let Q : Polynomial k⟮w⟯ := P.map (aeval (IntermediateField.AdjoinSimple.gen k w)).toRingHom
-  have hQ : Q ≠ 0 := by
-    intro h0
-    have h := P.contentIdeal_map_eq_map_contentIdeal
-      (aeval (IntermediateField.AdjoinSimple.gen k w)).toRingHom
-    dsimp only [Q] at h0
-    rw [h0, contentIdeal_zero, (isPrimitive_iff_contentIdeal_eq_top P).mp hP,
-      Ideal.map_top] at h
-    exact bot_ne_top h
-  have hroot : aeval z Q = 0 := by
-    simpa only [Q, aeval_map_aeval, IntermediateField.algebraMap_apply,
-      IntermediateField.AdjoinSimple.coe_gen] using h
-  have : Algebra.IsAlgebraic k k⟮w⟯ := IntermediateField.isAlgebraic_adjoin_simple hw.isIntegral
-  have hz : IsAlgebraic k⟮w⟯ z := ⟨Q, hQ, hroot⟩
-  exact hz.restrictScalars k

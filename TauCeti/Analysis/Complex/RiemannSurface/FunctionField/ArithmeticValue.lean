@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
+public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.BivariatePolynomial
+public import TauCeti.Algebra.Polynomial.Bivariate.Specialization
 public import TauCeti.FieldTheory.RatFunc.Polynomial.Relation
 
 /-!
@@ -37,18 +38,10 @@ theorem isAlgebraic_of_isPrimitive_aevalAeval_eq_zero {k : Subfield ℂ}
     {f g : MeromorphicFunction X} {P : k[X][Y]} (hP : P.IsPrimitive)
     (hrel : aevalAeval g f P = 0) {x : X} {z w : ℂ}
     (hfx : f x = z) (hgx : g x = w) (hw : IsAlgebraic k w) : IsAlgebraic k z := by
-  let A := holomorphicSubalgebra ({x} : Set X)
-  let F : A := ⟨f, by simp [A, mem_holomorphicSubalgebra, hfx]⟩
-  let G : A := ⟨g, by simp [A, mem_holomorphicSubalgebra, hgx]⟩
-  let e := (evalFiniteOn (Set.mem_singleton x)).restrictScalars k
-  have hrelA : aevalAeval G F P = 0 := by
-    apply Subtype.val_injective
-    exact (aevalAeval_algHom_apply (A.val.restrictScalars k) G F P).symm.trans hrel
   have hval : aevalAeval w z P = 0 := by
-    have h := congrArg e hrelA
-    rw [map_zero, ← aevalAeval_algHom_apply e] at h
-    simpa only [e, AlgHom.restrictScalars_apply, evalFiniteOn_apply, F, G,
-      finitePart_of_eq_coe hfx, finitePart_of_eq_coe hgx] using h
+    have h := aevalAeval_apply_of_eq_coe hgx hfx P
+    rw [hrel, coe_zero] at h
+    exact OnePoint.coe_injective h.symm
   exact hP.isAlgebraic_of_aevalAeval_eq_zero hval hw
 
 /-- A finite value of a function algebraic over `k(g)` is algebraic over `k` whenever the
