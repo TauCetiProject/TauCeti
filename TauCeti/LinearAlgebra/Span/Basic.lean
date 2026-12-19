@@ -510,7 +510,8 @@ namespace Submodule
 theorem isCoatom_and_notMem_iff_isCompl_span_singleton {K V : Type*} [Field K]
     [AddCommGroup V] [Module K V] {v : V} (hv : v ≠ 0) (t : Submodule K V) :
     (IsCoatom t ∧ v ∉ t) ↔ IsCompl (K ∙ v) t := by
-  refine ⟨fun ⟨htop, hvt⟩ ↦ (isCompl_span_singleton_of_isCoatom_of_notMem htop hvt).symm, fun h ↦ ?_⟩
+  refine ⟨fun ⟨htop, hvt⟩ ↦ (isCompl_span_singleton_of_isCoatom_of_notMem htop hvt).symm,
+    fun h ↦ ?_⟩
   have hatom : IsAtom (K ∙ v) :=
     ⟨by simp [hv], fun p hp ↦ eq_bot_iff.2 fun x hx ↦ by
       obtain ⟨c, rfl⟩ := mem_span_singleton.1 (hp.le hx)
