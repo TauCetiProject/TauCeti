@@ -484,10 +484,8 @@ theorem eLpNorm_indicator_dyadicGridAvg_le (b : ℤ → ℝ) (k lo hi : ℤ) (h 
   by_cases hE : CompleteSpace E
   swap
   · have h0 : dyadicGridAvg b k h = 0 := funext fun x ↦ by
-      rw [dyadicGridAvg_def, setAverage_eq, integral_of_not_completeSpace hE, smul_zero,
-        Pi.zero_apply]
-    rw [h0, indicator_zero', eLpNorm_zero]
-    exact zero_le
+      simp [dyadicGridAvg_def, setAverage_eq, integral_of_not_completeSpace hE]
+    simp [h0]
   rcases eq_top_or_lt_top (eLpNorm h (ENNReal.ofReal p) volume) with htop | hlt
   · exact le_top.trans_eq htop.symm
   have hh' : MemLp h (ENNReal.ofReal p) volume :=
@@ -543,20 +541,18 @@ theorem eLpNorm_indicator_dyadicGridAvg_le_integral_norm (b : ℤ → ℝ) (k lo
   rcases le_or_gt p 0 with hp | hp
   · rw [ENNReal.ofReal_of_nonpos hp, eLpNorm_exponent_zero hm]
     exact zero_le
-  set U := Ico (dyadicGridPoint b k lo) (dyadicGridPoint b k hi)
   have hc : 0 ≤ (2 : ℝ) ^ k * ∫ t, ‖g t‖ :=
     mul_nonneg (zpow_pos two_pos k).le (integral_nonneg fun _ ↦ norm_nonneg _)
-  refine (eLpNorm_mono_real (g := U.indicator fun _ ↦ (2 : ℝ) ^ k * ∫ t, ‖g t‖) hm
-    fun x ↦ ?_).trans ?_
-  · rw [norm_indicator_eq_indicator_norm]
-    refine indicator_le_indicator ?_
-    rw [dyadicGridAvg_def, setAverage_dyadicGridCell, norm_smul,
-      Real.norm_of_nonneg (zpow_pos two_pos k).le]
-    gcongr
-    exact (norm_integral_le_integral_norm _).trans
-      (setIntegral_le_integral hg.norm (ae_of_all _ fun _ ↦ norm_nonneg _))
-  · rw [eLpNorm_indicator_const measurableSet_Ico.nullMeasurableSet (by simpa using hp)
-      ENNReal.ofReal_ne_top, Real.eNorm_eq_ofReal hc, ENNReal.toReal_ofReal hp.le]
+  -- The average is bounded by `2ᵏ ‖g‖₁`; read the indicator as that of the difference with `0`.
+  have h := eLpNorm_indicator_sub_le_of_dist_bdd (p := ENNReal.ofReal p) volume
+    ENNReal.ofReal_ne_top measurableSet_Ico.nullMeasurableSet hc (f := dyadicGridAvg b k g)
+    (g := 0) (by simpa only [sub_zero] using hm) fun x _ ↦ by
+      rw [Pi.zero_apply, dist_zero_right, dyadicGridAvg_def, setAverage_dyadicGridCell, norm_smul,
+        Real.norm_of_nonneg (zpow_pos two_pos k).le]
+      gcongr
+      exact (norm_integral_le_integral_norm _).trans
+        (setIntegral_le_integral hg.norm (ae_of_all _ fun _ ↦ norm_nonneg _))
+  simpa only [sub_zero, ENNReal.toReal_ofReal hp.le] using h
 
 /-- The average over generation `k` of a difference of locally integrable functions is the
 difference of the averages. -/
@@ -591,13 +587,12 @@ theorem eLpNorm_sub_indicator_dyadicGridAvg_le [CompleteSpace E] (b : ℤ → �
   have hsub : g - U.indicator (dyadicGridAvg b k g) = U.indicator (g - dyadicGridAvg b k g) := by
     rw [indicator_sub', hgi]
   rw [hsub] at hm ⊢
-  refine (eLpNorm_mono_real (g := U.indicator fun _ ↦ η) hm fun x ↦ ?_).trans ?_
-  · rw [norm_indicator_eq_indicator_norm]
-    exact indicator_le_indicator
-      (norm_sub_dyadicGridAvg_le (hg.locallyIntegrable.integrableOn_dyadicGridCell b _ _) (hη x))
-  · rw [eLpNorm_indicator_const measurableSet_Ico.nullMeasurableSet
-      (by simpa using hp) ENNReal.ofReal_ne_top, Real.eNorm_eq_ofReal hη0,
-      ENNReal.toReal_ofReal hp.le]
+  have h := eLpNorm_indicator_sub_le_of_dist_bdd (p := ENNReal.ofReal p) volume
+    ENNReal.ofReal_ne_top measurableSet_Ico.nullMeasurableSet hη0 hm fun x _ ↦ by
+      rw [dist_eq_norm]
+      exact norm_sub_dyadicGridAvg_le (hg.locallyIntegrable.integrableOn_dyadicGridCell b _ _)
+        (hη x)
+  rwa [ENNReal.toReal_ofReal hp.le] at h
 
 /-- **The approximation estimate**: for `g` vanishing outside `U = [b K + lo 2⁻ᴷ, b K + hi 2⁻ᴷ)`
 and varying by at most `η` on each interval of generation `K + M`, the cancellative projections of
@@ -749,13 +744,14 @@ theorem haar_approximation [CompleteSpace E] (b : ℤ → ℝ) (hb : IsDyadicOff
   obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one hρ (by norm_num : (1 / 2 : ℝ) < 1)
   -- The fine generation is `m = -n + (n + m)`.
   have hη := norm_sub_le_of_mem_dyadicGridCell hρg b (k := -(n : ℤ) + (n + m : ℕ)) (by
-    rw [Nat.cast_add, neg_add_cancel_left, zpow_neg, zpow_natCast, ← inv_pow, ← one_div]
-    exact hm.le)
+    have hk : -(-(n : ℤ) + ((n + m : ℕ) : ℤ)) = -(m : ℤ) := by omega
+    simpa [hk, zpow_neg] using hm.le)
   refine ⟨_, (hb.eLpNorm_sub_sum_gridPiece_le _ _ lo (lo + 2) hp.le f hgi hgU hη).trans_lt ?_⟩
   have hU : volume (Ico (dyadicGridPoint b (-(n : ℤ)) lo)
       (dyadicGridPoint b (-(n : ℤ)) (lo + 2))) ^ (1 / p) =
         ENNReal.ofReal ((2 * 2 ^ n) ^ (1 / p)) := by
-    rw [volume_Ico_dyadicGridPoint, hK, Int.cast_add, add_sub_cancel_left, Int.cast_ofNat,
+    have h2 : ((lo + 2 : ℤ) : ℝ) - lo = 2 := by push_cast; ring
+    rw [volume_Ico_dyadicGridPoint, hK, h2,
       ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
   have hosc : ENNReal.ofReal (δ / (2 * 2 ^ n) ^ (1 / p)) *
       ENNReal.ofReal ((2 * 2 ^ n) ^ (1 / p)) = ENNReal.ofReal δ := by
