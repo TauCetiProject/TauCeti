@@ -33,7 +33,7 @@ the value `f a`, and not the derivative.
   `TauCeti.finiteHankelTransform_const_mul`, `TauCeti.finiteHankelTransform_neg`: linearity, with
   `TauCeti.intervalIntegrable_finiteHankelTransform_integrand` for the integrability hypotheses
   of the first two (for `f` continuous on `(0, a]` and bounded near `0`).
-* `TauCeti.finiteHankelTransform_besselOperator_add`: for `f` twice differentiable on `(0, a]` and
+* `TauCeti.finiteHankelTransform_besselOperator_eq`: for `f` twice differentiable on `(0, a]` and
   bounded near `0`, an order `ν` with `0 < re ν` or `ν = 0`, and every real `k` for which the
   integrand on the left is integrable,
   `𝓗 (Δ_ν f) k = -k² 𝓗 f k + J_ν(ka) (a f'(a) - ν f(a)) + k a J_{ν+1}(ka) f(a)`.
@@ -331,7 +331,7 @@ private theorem integral_besselOperator_mul_kernel (hν : 0 < ν.re ∨ ν = 0) 
 twice differentiable on `(0, a]` and bounded near `0`, and let `k` be a real number for which the
 integrand of the transform of `Δ_ν f = f'' + r⁻¹ f' - ν² r⁻² f` is integrable. Then
 `𝓗 (Δ_ν f) k = -k² 𝓗 f k + J_ν(ka) (a f'(a) - ν f(a)) + k a J_{ν+1}(ka) f(a)`. -/
-theorem finiteHankelTransform_besselOperator_add (hν : 0 < ν.re ∨ ν = 0) (ha : 0 ≤ a) {k : ℝ}
+theorem finiteHankelTransform_besselOperator_eq (hν : 0 < ν.re ∨ ν = 0) (ha : 0 ≤ a) {k : ℝ}
     (hf : ∀ r ∈ Ioc (0 : ℝ) a, HasDerivAt f (f' r) r)
     (hf' : ∀ r ∈ Ioc (0 : ℝ) a, HasDerivAt f' (f'' r) r)
     (hb : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ f))
@@ -398,7 +398,7 @@ theorem finiteHankelTransform_besselOperator {ν : ℝ} (hν : 0 ≤ ν) {α : �
   have hka : ((α / a : ℝ) : ℂ) * a = α := by
     rw [← ofReal_mul, div_mul_cancel₀ α ha.ne']
   obtain ⟨C, δ, hδ, hC⟩ := hb
-  have h := finiteHankelTransform_besselOperator_add hν' ha.le hf hf'
+  have h := finiteHankelTransform_besselOperator_eq hν' ha.le hf hf'
     ⟨C, eventually_map.2 (eventually_of_mem (Ioo_mem_nhdsGT hδ) hC)⟩ (k := α / a)
     (by simpa only [ofReal_div] using hint)
   rw [h, hka, hzα, mul_comm (a : ℂ) ((α / a : ℝ) : ℂ), hka]
