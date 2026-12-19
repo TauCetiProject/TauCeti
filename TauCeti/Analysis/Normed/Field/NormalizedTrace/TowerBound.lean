@@ -20,6 +20,13 @@ of intermediate fields then gives the same bound on the whole extension.
 In multiplicative norm bounds written as powers of a fixed base at most one,
 the exponents add. Summable losses yield a uniform estimate on the normalized
 trace, with a geometric-series specialization.
+
+## References
+
+* J. Tate, *p-divisible groups* (1967), §3.1.
+* O. Brinon and B. Conrad, *CMI Summer School Notes on p-adic Hodge Theory*,
+  Lemmas 14.1.3–14.1.4, pp. 237–238.
+* J.-M. Fontaine and Y. Ouyang, *Theory of p-adic Galois Representations*, Proposition 1.104.
 -/
 
 open scoped BigOperators
@@ -31,16 +38,16 @@ namespace TauCeti
 variable (K L : Type*) [NormedField K] [NormedField L] [NormedAlgebra K L]
   [CharZero K] [Algebra.IsAlgebraic K L]
 
-/-- A bound for the normalized trace on a family of subfields covering an algebraic extension
-is a bound for the normalized trace on the whole extension. -/
-theorem norm_normalizedTrace_le_of_subfield_cover {ι : Type*}
+/-- A bound for the normalized trace on a family of intermediate fields covering an algebraic
+extension is a bound for the normalized trace on the whole extension. -/
+theorem norm_normalizedTrace_le_of_intermediateField_cover {ι : Type*}
     (E : ι → IntermediateField K L) (hcover : ∀ x : L, ∃ i, x ∈ E i)
     (C : ℝ) (hbound : ∀ i (x : E i), ‖Algebra.normalizedTrace K (E i) x‖ ≤ C * ‖x‖)
     (x : L) : ‖Algebra.normalizedTrace K L x‖ ≤ C * ‖x‖ := by
   obtain ⟨i, hi⟩ := hcover x
   have hh := hbound i ⟨x, hi⟩
   rw [← Algebra.normalizedTrace_intermediateField K L] at hh
-  exact hh
+  simpa only [AddSubgroupClass.coe_norm] using hh
 
 /-- One-step bounds for normalized traces through a family of intermediate fields starting at
 the base multiply to give the bound through any finite number of steps. -/
@@ -67,7 +74,8 @@ theorem norm_normalizedTrace_le_prod_of_step (E : ℕ → IntermediateField K L)
     rw [Algebra.normalizedTrace_intermediateField K L y] at hy
     rw [← Algebra.normalizedTrace_trans_apply K (E n) L x]
     calc
-      ‖Algebra.normalizedTrace K (E n) y‖ ≤ (∏ i ∈ Finset.range n, C i) * ‖y‖ := hy
+      ‖Algebra.normalizedTrace K (E n) y‖ ≤ (∏ i ∈ Finset.range n, C i) * ‖y‖ := by
+        simpa only [AddSubgroupClass.coe_norm] using hy
       _ ≤ (∏ i ∈ Finset.range n, C i) * (C n * ‖x‖) :=
         mul_le_mul_of_nonneg_left (hstep n x hx) (Finset.prod_nonneg fun i _ ↦ hC i)
       _ = (∏ i ∈ Finset.range (n + 1), C i) * ‖x‖ := by
@@ -118,7 +126,7 @@ theorem norm_normalizedTrace_le_of_summable_step_losses (E : ℕ → Intermediat
     ⟨y, (IntermediateField.mem_extendScalars (hmono (Nat.le_succ n))).mpr hy⟩
   have hh := hstep n z
   rw [← Algebra.normalizedTrace_intermediateField (E n) L z] at hh
-  exact hh
+  simpa only [AddSubgroupClass.coe_norm] using hh
 
 /-- Geometrically decreasing losses give a uniform bound on the normalized trace, with
 exponent equal to the negative sum of the geometric series. -/
