@@ -115,7 +115,8 @@ theorem exists_relFlat_correction (T : P ≃ₗ[R] P) (f : P →ₗ[R] M)
   convert C.add_mem (hu x).2 (hv x).2 using 1
   ext
   · simp
-  · simp
+  · simp only [LinearMap.add_apply, LinearEquiv.coe_toLinearMap, LinearMap.sub_apply,
+      Prod.mk_add_mk]
     abel
 
 end Correction
@@ -161,7 +162,8 @@ theorem exists_relRegular_lift [Module.Projective R P] [Module.Finite R P]
   · convert C.sub_mem (hab x) (hg x).2 using 1
     ext
     · simp [u]
-    · simp [u, d]
+    · simp only [u, d, LinearMap.sub_apply, AddSubgroupClass.coe_sub, codRestrict_apply,
+        coe_comp, coe_subtype, Function.comp_apply, LinearEquiv.coe_toLinearMap, Prod.mk_sub_mk]
       abel
 
 /-- A finite projective regular quotient has a linear section compatible with its
@@ -208,7 +210,7 @@ theorem exists_relRegular_complement [Module.Projective R C.RelRegular]
   rw [ker_mkQ] at hc
   have hm : (C.relFlat.submoduleOf C.relSharp).map C.relSharp.subtype = C.relFlat := by
     rw [submoduleOf, map_comap_subtype, inf_eq_right.mpr C.relFlat_le_relSharp]
-  refine ⟨f.range, e, ?_, ?_, fun x ↦ ⟨s x, rfl, (hs x).1⟩, ?_⟩
+  refine ⟨f.range, e, ?_, ?_, fun x ↦ ⟨s x, by simp [e, f], (hs x).1⟩, ?_⟩
   · simpa only [f, LinearMap.range_comp, hm] using
       Submodule.disjoint_map C.relSharp.subtype_injective hc.disjoint
   · simpa only [f, LinearMap.range_comp, Submodule.map_sup, hm, map_subtype_top] using
@@ -219,6 +221,7 @@ theorem exists_relRegular_complement [Module.Projective R C.RelRegular]
   rw [mem_comap, LinearMap.mem_graph_iff]
   simp only [prodMap_apply, subtype_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_apply, e.injective.eq_iff]
+  simp only [e, LinearEquiv.ofInjective_apply, f, LinearMap.comp_apply, subtype_apply]
   exact (C.mem_iff_relRegularEquiv_eq s (fun z ↦ (hs z).1) (fun z ↦ (hs z).2) x y).trans
     eq_comm
 
