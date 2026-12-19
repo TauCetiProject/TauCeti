@@ -95,10 +95,6 @@ theorem timeDependentFlowOf_eq_orderedFlowOf
   | succ k ih =>
     funext x
     obtain ⟨a, b, h1, h0, hab⟩ := hwin 0
-    -- The flow lines of the complete field `G 0` are its integral curves.
-    have hφ (y : M) : IsMIntegralCurve (fun t ↦ flowOf (G 0) t y) (G 0) := by
-      rw [isMIntegralCurve_iff_isMIntegralCurveOn]
-      simpa [(hGc 0).mem_flowDomain] using isMIntegralCurveOn_flowOf (hG 0) y
     have htail := ih (fun i ↦ hG i.succ) (fun i ↦ hGc i.succ) (u := fun j ↦ u j.succ)
       (A := fun i ↦ A i.succ) (ρ := fun i ↦ ρ i.succ) fun i ↦ by
         simpa only [Fin.succ_castSucc] using hwin i.succ
@@ -107,7 +103,7 @@ theorem timeDependentFlowOf_eq_orderedFlowOf
     rw [← timeDependentFlowOf_trans hYc hY (u (Fin.last (k + 1))) (u 1), htail, orderedFlowOf_succ,
       comp_apply]
     simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.succ_castSucc] at h0 h1 ⊢
-    exact timeDependentFlowOf_eq_of_eq_smul hY hφ (flowOf_zero (G 0))
-      (fun w hw ↦ (hab w hw).1) (fun w hw ↦ (hab w hw).2) h1 h0 _
+    exact timeDependentFlowOf_eq_of_eq_smul hY ((hGc 0).isMIntegralCurve_flowOf (hG 0))
+      (flowOf_zero (G 0)) (fun w hw ↦ (hab w hw).1) (fun w hw ↦ (hab w hw).2) h1 h0 _
 
 end TauCeti

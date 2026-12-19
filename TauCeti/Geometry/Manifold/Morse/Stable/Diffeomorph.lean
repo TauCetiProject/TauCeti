@@ -47,6 +47,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `isMorseSmalePair_mpullback_iff`: for a diffeomorphism `Φ : M → M'`, the pair `(X₀, Φ^* X₁')`
   is Morse–Smale exactly when the unstable manifolds of `X₀` meet the preimages under `Φ` of the
   stable manifolds of `X₁'` transversally.
+* `image_flow_unstableSet_inter_preimage_stableSet`,
+  `isMorseSmalePair_mpullback_iff_of_apply_eq_flow`: for `Ψ = Φ_t^{X₁} ∘ Φ ∘ Φ_s^{X₀}`, the
+  time-`s` map of `X₀` carries `W^u_{X₀}(p) ∩ Ψ⁻¹ (W^s_{X₁}(q))` onto
+  `W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`, and `(X₀, Ψ^* X₁)` is Morse–Smale exactly when
+  `(X₀, Φ^* X₁)` is.
 -/
 
 public section
@@ -134,6 +139,26 @@ theorem isMorseSmalePair_mpullback_iff {hX₀ : IsAdaptedPseudoGradient f₀ X�
   rw [Φ.apply_symm_apply] at h'
   exact h' hy
 
+/-- The time-`s` map of the flow of `X₀` carries `W^u_{X₀}(p) ∩ Ψ⁻¹ (W^s_{X₁}(q))` onto
+`W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`, for `Ψ = Φ_t^{X₁} ∘ Φ ∘ Φ_s^{X₀}`: the flow of `X₀` preserves
+its unstable manifolds, and the flow of `X₁` its stable manifolds. -/
+theorem image_flow_unstableSet_inter_preimage_stableSet (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : M → M) (s t : ℝ) (p q : M) :
+    hX₀.flow s '' (hX₀.flow.unstableSet p ∩
+      (hX₁.flow t ∘ Φ ∘ hX₀.flow s) ⁻¹' hX₁.flow.stableSet q) =
+      hX₀.flow.unstableSet p ∩ Φ ⁻¹' hX₁.flow.stableSet q := by
+  have hinv (z : M) : hX₀.flow s (hX₀.flow (-s) z) = z := by
+    rw [← Flow.map_add]
+    simp
+  ext z
+  simp only [mem_image, mem_inter_iff, mem_preimage, Function.comp_apply,
+    Flow.apply_mem_stableSet_iff]
+  refine ⟨?_, fun hz ↦ ⟨hX₀.flow (-s) z, ?_, hinv z⟩⟩
+  · rintro ⟨y, ⟨hyu, hys⟩, rfl⟩
+    exact ⟨(Flow.apply_mem_unstableSet_iff _ _).2 hyu, hys⟩
+  · rw [hinv z]
+    exact ⟨(Flow.apply_mem_unstableSet_iff _ _).2 hz.1, hz.2⟩
+
 /-- **The Morse–Smale condition is invariant under the end flows.** If `Ψ` is the diffeomorphism
 `Φ` preceded by the time-`s` map of the flow of `X₀` and followed by the time-`t` map of the flow of
 `X₁`, then `(X₀, Ψ^* X₁)` is a Morse–Smale pair exactly when `(X₀, Φ^* X₁)` is. -/
@@ -165,7 +190,9 @@ theorem isMorseSmalePair_mpullback_iff_of_apply_eq_flow (hX₀ : IsAdaptedPseudo
     exact (σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y).symm
   have hmem (a b y : M) : y ∈ hX₀.flow.unstableSet a ∩ Ψ ⁻¹' hX₁.flow.stableSet b ↔
       σ y ∈ hX₀.flow.unstableSet a ∩ Φ ⁻¹' hX₁.flow.stableSet b := by
-    rw [hS, ← mem_preimage (f := σ), preimage_inter, hU a]
+    rw [← image_flow_unstableSet_inter_preimage_stableSet hX₀ hX₁ Φ s t a b, hσ,
+      show ⇑Ψ = hX₁.flow t ∘ Φ ∘ hX₀.flow s from funext h]
+    exact ((hX₀.flow.toHomeomorph s).injective.mem_set_image).symm
   refine ⟨fun hΨ a b z hz ↦ ?_, fun hΦ a b y hy ↦ (key a b y).2 (hΦ ((hmem a b y).1 hy))⟩
   have hz' : σ (σ.symm z) = z := σ.apply_symm_apply z
   rw [← hz'] at hz ⊢
