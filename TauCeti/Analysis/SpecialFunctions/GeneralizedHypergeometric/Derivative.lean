@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerI
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Eulerian
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
@@ -54,9 +55,9 @@ parameter needs to avoid the poles of `Γ`, because the functions are regularize
 * `HasFPowerSeriesOnBall.thetaShift`, `HasFPowerSeriesOnBall.foldr_thetaShift`: on a power series
   `ϑ + c` multiplies the `n`-th coefficient by `c + n`, and `(ϑ + c₁) ⋯ (ϑ + c_k)` by
   `(c₁ + n) ⋯ (c_k + n)`.
-* `Filter.EventuallyEq.thetaShift`, `Complex.thetaShift_const_mul`, `AnalyticOnNhd.thetaShift`
-  and their `foldr` forms: these operators are local, commute with constants and preserve
-  analyticity.
+* `Filter.EventuallyEq.foldr_thetaShift`: products of shifts depend only on the germ.
+* `Complex.thetaShift_const_mul`, `AnalyticOnNhd.thetaShift` and their `foldr` forms: these
+  operators commute with constants and preserve analyticity.
 * `Complex.analyticOnNhd_regularizedGeneralizedHypergeometric`: `𝐅(𝐚; 𝐛; ·)` is holomorphic on
   its domain.
 * `Complex.hasDerivAt_regularizedGeneralizedHypergeometric`: its derivative,
@@ -84,7 +85,7 @@ public section
 noncomputable section
 
 open Set Filter
-open FormalMultilinearSeries (ofScalars ofScalars_apply_eq le_radius_ofScalars_of_summable)
+open FormalMultilinearSeries (ofScalars)
 open scoped ENNReal Topology
 
 namespace Complex
@@ -116,9 +117,8 @@ theorem _root_.HasFPowerSeriesOnBall.thetaShift {f : ℂ → ℂ} {c : ℕ → �
     refine ((hf.hasSum_mul_deriv_ofScalars hy).add
       ((hf.hasSum_ofScalars hy).mul_left s)).congr_fun fun n => ?_
     ring
-  refine ⟨le_radius_ofScalars_of_summable _ fun z _ hz => (hs hz).summable, hf.r_pos, ?_⟩
-  intro y hy
-  simpa [ofScalars_apply_eq, mul_comm] using hs (mem_eball_zero_iff.1 hy)
+  exact TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow hf.r_pos fun _ hy =>
+    hs (mem_eball_zero_iff.mp hy)
 
 /-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` on a power series: it multiplies the `n`-th coefficient by
 `(s₁ + n) ⋯ (s_k + n)`. -/
@@ -131,19 +131,17 @@ theorem _root_.HasFPowerSeriesOnBall.foldr_thetaShift {f : ℂ → ℂ} {c : ℕ
   | cons s l ih => simpa only [List.foldr_cons, List.map_cons, List.prod_cons, mul_assoc] using
       ih.thetaShift s
 
-/-- The operator `ϑ + s` depends only on the germ of the function. -/
-theorem _root_.Filter.EventuallyEq.thetaShift {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 z] g) (s : ℂ) :
-    Complex.thetaShift s f =ᶠ[𝓝 z] Complex.thetaShift s g := by
-  filter_upwards [h, h.deriv] with w hw hw'
-  rw [thetaShift_apply, thetaShift_apply, hw, hw']
-
 /-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` depends only on the germ of the function. -/
 theorem _root_.Filter.EventuallyEq.foldr_thetaShift {f g : ℂ → ℂ} {z : ℂ}
     (h : f =ᶠ[𝓝 z] g) (l : List ℂ) :
     l.foldr Complex.thetaShift f =ᶠ[𝓝 z] l.foldr Complex.thetaShift g := by
   induction l with
   | nil => exact h
-  | cons s l ih => exact ih.thetaShift s
+  | cons s l ih =>
+    have he : TauCeti.shiftedEulerOp s = Complex.thetaShift s := by
+      funext u w
+      rw [TauCeti.shiftedEulerOp_apply, thetaShift_apply]
+    simpa only [List.foldr_cons, Function.iterate_one, he] using ih.iterate_shiftedEulerOp s 1
 
 /-- The operator `ϑ + s` commutes with multiplication by constants. -/
 theorem thetaShift_const_mul (s k : ℂ) (f : ℂ → ℂ) :
@@ -155,9 +153,8 @@ theorem thetaShift_const_mul (s k : ℂ) (f : ℂ → ℂ) :
 /-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` commutes with multiplication by constants. -/
 theorem foldr_thetaShift_const_mul (k : ℂ) (f : ℂ → ℂ) (l : List ℂ) :
     l.foldr thetaShift (fun z => k * f z) = fun z => k * l.foldr thetaShift f z := by
-  induction l with
-  | nil => rfl
-  | cons s l ih => rw [List.foldr_cons, ih, thetaShift_const_mul, List.foldr_cons]
+  exact List.foldr_hom (fun g : ℂ → ℂ => fun z => k * g z)
+    (g₁ := thetaShift) (g₂ := thetaShift) (fun s => thetaShift_const_mul s k)
 
 /-- The operator `ϑ + s` preserves analyticity on a set. -/
 theorem _root_.AnalyticOnNhd.thetaShift {f : ℂ → ℂ} {U : Set ℂ} (hf : AnalyticOnNhd ℂ f U)

@@ -31,8 +31,6 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
 
 ## Main results
 
-* `Complex.hasFPowerSeriesOnBall_regularizedHGFun`: on its disk of convergence, Mathlib's series
-  `regularizedHGFun a b` is represented by the power series of its coefficients.
 * `Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`: the lowering relation for a
   lower parameter.
 * `Complex.hasSum_mul_deriv_regularizedHGFun`: inside the disk of convergence, `z 𝐅′(𝐚; 𝐛; z)` is
@@ -49,29 +47,14 @@ noncomputable section
 
 namespace Complex
 
-/-- Mathlib's series `regularizedHGFun a b` is represented on its open disk of convergence by the
-power series with coefficients `regularizedHGFunCoeff a b`, when that disk is not empty. -/
-theorem hasFPowerSeriesOnBall_regularizedHGFun {a b : Multiset ℂ}
-    (h : 0 < (regularizedHGFunSeries a b).radius) :
-    HasFPowerSeriesOnBall (regularizedHGFun a b)
-      (FormalMultilinearSeries.ofScalars ℂ (regularizedHGFunCoeff a b)) 0
-      (regularizedHGFunSeries a b).radius := by
-  -- `regularizedHGFun a b` is the sum of `regularizedHGFunSeries a b`, which is the series
-  -- `ofScalars ℂ (regularizedHGFunCoeff a b)`.
-  have hf := (regularizedHGFunSeries a b).hasFPowerSeriesOnBall h
-  have hsum : (regularizedHGFunSeries a b).sum = regularizedHGFun a b :=
-    funext fun z => by rw [regularizedHGFun]
-  rw [hsum, regularizedHGFunSeries] at hf
-  rw [regularizedHGFunSeries]
-  exact hf
-
 /-- Inside the disk of convergence of Mathlib's series `regularizedHGFun a b`, `z` times its
 derivative is the sum of the series `∑ₙ n cₙ zⁿ`, where `cₙ` are its coefficients. -/
 theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} {z : ℂ}
     (hz : ‖z‖ₑ < (regularizedHGFunSeries a b).radius) :
     HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
       (z * deriv (regularizedHGFun a b) z) := by
-  exact (hasFPowerSeriesOnBall_regularizedHGFun (bot_le.trans_lt hz)).hasSum_mul_deriv_ofScalars hz
+  exact HasFPowerSeriesOnBall.hasSum_mul_deriv_ofScalars
+    ((regularizedHGFunSeries a b).hasFPowerSeriesOnBall (bot_le.trans_lt hz)) hz
 
 /-- The lowering relation for a lower parameter `u` of the entire regularized hypergeometric
 series: `(u − 1) 𝐅(𝐚; 𝐛; z) + z 𝐅′(𝐚; 𝐛; z) = 𝐅(𝐚; 𝐛 with u replaced by u − 1; z)`, for all
