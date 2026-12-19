@@ -21,7 +21,7 @@ public section
 
 namespace TauCeti.IntegralLattice
 
-/-- A single vector `e₁` in `U` forms a `(-2)`-cycle of length `1` (`D_0² = 0`). -/
+/-- A single vector `e₁` in `U` forms a square-zero cycle of length `1` (`D_0² = 0`). -/
 noncomputable def hyperbolicPlaneCycle : SquareZeroCycle hyperbolicPlane 1 where
   comp _ := hyperbolicPlaneBasis 0
   integralForm_comp i j := by
@@ -32,7 +32,7 @@ noncomputable def hyperbolicPlaneCycle : SquareZeroCycle hyperbolicPlane 1 where
 @[simp] theorem hyperbolicPlaneCycle_comp (i : ZMod 1) :
     hyperbolicPlaneCycle.comp i = hyperbolicPlaneBasis 0 := (rfl)
 
-/-- In `U ⊕ U`, `(0, e₂ - f₂)` and `(e₁, f₂ - e₂)` form a `(-2)`-cycle of length `2`. -/
+/-- In `U ⊕ U`, `(0, e₂ - f₂)` and `(e₁, f₂ - e₂)` form a square-zero cycle of length `2`. -/
 noncomputable def doubleHyperbolicPlaneCycle :
     SquareZeroCycle (hyperbolicPlane.orthogonalSum hyperbolicPlane) 2 :=
   let e := hyperbolicPlaneBasis 0; let f := hyperbolicPlaneBasis 1
