@@ -365,6 +365,7 @@ theorem exists_isOpen_subset_overlap_transportSquare (T : ι → OpenPartialHome
       ((T j).trans (T i)).open_source hne1 hne2,
     Set.Subset.rfl, fun x hx ↦ ⟨hcomm i j x hx, hsq i j x hx⟩⟩
 
+omit [IrreducibleSpace X] in
 private theorem source_nonempty_of_local_square (T : ι → OpenPartialHomeomorph X X)
     (B : ι → X → H)
     (hloc : ∀ i j, ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧
