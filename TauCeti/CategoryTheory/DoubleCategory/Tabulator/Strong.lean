@@ -112,7 +112,7 @@ theorem isStrong_iff_isStrong (T T' : Tabulator m) : T.IsStrong ↔ T'.IsStrong 
   have : IsIso (T'.lift T.cell) := by
     rw [← uniqueUpToIso_hom]
     infer_instance
-  exact IsOpcartesianCell.iso_vcomp_iff _ _ _ _
+  exact IsOpcartesianCell.vcomp_iff_of_isOpcartesianCell _ _ _ _
 
 /-- In a pseudo double category with strong tabulators every tabulator is strong. -/
 theorem isStrong [HasStrongTabulators D] (T : Tabulator m) : T.IsStrong :=
@@ -159,7 +159,8 @@ theorem hcomp_rightUnitor_vcomp_strongCell (L : Conjoint T.left) (R : Companion 
 theorem isStrong_iff_isIsoCell_strongCell (L : Conjoint T.left) (R : Companion T.right) :
     T.IsStrong ↔ IsIsoCell (T.strongCell L R) := by
   rw [isStrong_iff, isIsoCell_iff_isOpcartesianCell, strongCell,
-    IsOpcartesianCell.iso_vcomp_iff (hcomp (rightUnitorInv L.loose) (cellId R.loose)),
+    IsOpcartesianCell.vcomp_iff_of_isOpcartesianCell
+      (hcomp (rightUnitorInv L.loose) (cellId R.loose)),
     ← isIsoCell_iff_isOpcartesianCell (slideExtensionEquiv L R T.cell), slideExtensionEquiv_apply]
   exact (Extension.ofConjointCompanion L (looseId T.pt) R).isOpcartesianCell_iff_isIsoCell_desc _
 

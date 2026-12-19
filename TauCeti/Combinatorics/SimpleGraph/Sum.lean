@@ -69,6 +69,8 @@ two sides. The supremum of the two graphs is the join of `G` and `H`.
   `SimpleGraph.nonempty_iso_top_sum_induce_of_adj` — a graph splits as a disjoint sum along a
   vertex set with no edges leaving it, an empty summand can be dropped, and an edge whose ends
   have no other neighbours splits off as a copy of `K₂`.
+* `SimpleGraph.Preconnected.nonempty_iso_top_fin_two_of_adj` — a preconnected graph with an edge
+  whose ends have no other neighbours is `K₂`.
 -/
 
 public section
@@ -305,5 +307,16 @@ theorem nonempty_iso_top_sum_induce_of_adj {G : SimpleGraph V} {a b : V} (hab : 
       intro i j
       fin_cases i <;> fin_cases j <;> simp [f, hab, hab.symm]⟩
   exact ⟨e.symm.trans (g.symm.sumCongr .refl)⟩
+
+/-- A preconnected graph with two adjacent vertices that have no other neighbours is `K₂`: it is
+the disjoint union of `K₂` and the graph on the other vertices, and that union is preconnected
+only when there are no other vertices. -/
+theorem Preconnected.nonempty_iso_top_fin_two_of_adj {G : SimpleGraph V} (hG : G.Preconnected)
+    {a b : V} (hab : G.Adj a b) (ha : ∀ x, G.Adj a x → x = b) (hb : ∀ x, G.Adj b x → x = a) :
+    Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2))) := by
+  obtain ⟨e⟩ := nonempty_iso_top_sum_induce_of_adj hab ha hb
+  have : IsEmpty ({a, b}ᶜ : Set V) :=
+    not_nonempty_iff.1 fun _ ↦ not_preconnected_sum ((Iso.preconnected_iff e).1 hG)
+  exact ⟨e.trans (Iso.sumEmpty _ _)⟩
 
 end SimpleGraph

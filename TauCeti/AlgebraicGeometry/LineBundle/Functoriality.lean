@@ -790,6 +790,12 @@ def pullbackHom (f : X ⟶ Y) : LineBundleClass Y →* LineBundleClass X :=
 lemma pullbackHom_apply (f : X ⟶ Y) (a : LineBundleClass Y) : pullbackHom f a = pullback f a :=
   (rfl)
 
+/-- Pullback of a finite product of line-bundle classes is the product of the pullbacks. -/
+@[simp]
+lemma pullback_prod {ι : Type*} (f : X ⟶ Y) (s : Finset ι) (a : ι → LineBundleClass Y) :
+    pullback f (∏ i ∈ s, a i) = ∏ i ∈ s, pullback f (a i) := by
+  simpa only [pullbackHom_apply] using map_prod (pullbackHom f) a s
+
 /-- Pullback of line-bundle classes is compatible with inverses: `[f^*L⁻¹] = [f^*L]⁻¹`. -/
 @[simp]
 lemma pullback_inv (f : X ⟶ Y) (a : LineBundleClass Y) : pullback f a⁻¹ = (pullback f a)⁻¹ := by

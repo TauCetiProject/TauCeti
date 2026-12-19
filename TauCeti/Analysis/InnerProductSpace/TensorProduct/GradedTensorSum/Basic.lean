@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SquareResolvent
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.HilbertBasis
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
-import TauCeti.Order.Northcott.Comparison
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -620,16 +619,8 @@ theorem hasCompactResolvent_gradedTensorSum
     (hS : (b.diagonalPMap fun i ↦ (lam i : 𝕜)).HasCompactResolvent)
     (hT : (c.diagonalPMap fun j ↦ (mu j : 𝕜)).HasCompactResolvent) :
     (b.gradedTensorSum c lam mu Γ).HasCompactResolvent := by
-  -- `x ^ 2` is Northcott when `|x|` is, since `|x| ≤ x ^ 2 + 1`.
-  have hsq (x : ℝ) : ‖(x : 𝕜)‖ ≤ x ^ 2 + 1 := by
-    rw [RCLike.norm_ofReal]
-    nlinarith [abs_nonneg x, sq_abs x]
-  have := (b.hasCompactResolvent_diagonalPMap_iff _).1 hS
-  have := (c.hasCompactResolvent_diagonalPMap_iff _).1 hT
-  have : Northcott fun i ↦ lam i ^ 2 :=
-    Northcott.of_le_add (h := fun i ↦ ‖(lam i : 𝕜)‖) 1 fun i ↦ hsq (lam i)
-  have : Northcott fun j ↦ mu j ^ 2 :=
-    Northcott.of_le_add (h := fun j ↦ ‖(mu j : 𝕜)‖) 1 fun j ↦ hsq (mu j)
+  have := northcott_sq_of_hasCompactResolvent_diagonalPMap hS
+  have := northcott_sq_of_hasCompactResolvent_diagonalPMap hT
   exact (isFormalAdjoint_gradedTensorSum hΓ hΓb).hasCompactResolvent_of_hasCompactResolvent_sq
     (Submodule.ext fun _ ↦ mem_domainPow_two_gradedTensorSum hΓ2 hΓb)
     (fun _ hu ↦ gradedTensorSum_apply_gradedTensorSum hΓ2 hΓb hu)
