@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
-public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
+public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedMatrix
 public import TauCeti.Geometry.Manifold.Morse.DG.TrivialFibration
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 
@@ -25,10 +25,12 @@ points, the critical point `x` in degree `-ind x`, whose differential has the au
 `ε`, such as the chains on the fibre of a trivial fibration, the DG Morse complex only sees `𝒦`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexTrivialActionIso`). Here:
 
-* the augmented matrix is the matrix of the integral Morse boundary coefficients
-  (`augmentedMatrix_barraudCorneaCocycle_eq_signedMorseBoundaryCoeff`): between critical points of
+* the augmented matrix is the matrix of the integral Morse boundary coefficients, the signed Morse
+  matrix (`TauCeti.IsAdaptedPseudoGradient.signedMorseMatrix`,
+  `augmentedMatrix_barraudCorneaCocycle_eq_signedMorseMatrix`): between critical points of
   consecutive index the augmentation of an entry is the sum of the coefficients of the
-  trajectories, which are their signs, and elsewhere both vanish;
+  trajectories, which are their signs, and elsewhere both vanish
+  (`loopChainAugmentation_barraudCorneaCocycle_m_eq_signedMorseBoundaryCoeff`, entry by entry);
 * hence `𝒦` is the integral Morse chain complex with coefficients in `R` (`signedMorseComplex`),
   extended along `n ↦ -n` (`augmentedCochainComplexIsoSignedMorseComplex`), each critical point
   going to itself;
@@ -66,8 +68,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 ## Main results
 
-* `augmentedMatrix_barraudCorneaCocycle_eq_signedMorseBoundaryCoeff`: the augmented matrix is the
-  matrix of the integral Morse boundary coefficients.
+* `loopChainAugmentation_barraudCorneaCocycle_m_eq_signedMorseBoundaryCoeff`: the augmentation of
+  an entry of the cocycle is the integral Morse boundary coefficient.
+* `augmentedMatrix_barraudCorneaCocycle_eq_signedMorseMatrix`: the augmented matrix is the signed
+  Morse matrix, of the integral Morse boundary coefficients.
 * `extendXIso_hom_augmentedCochainComplexIsoSignedMorseComplex_hom_f_basis`: the isomorphism sends
   each critical point to itself.
 * `homologyπ_augmentedHomologyIsoSignedMorseHomology_hom`: the isomorphism in homology sends the
@@ -118,33 +122,41 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### The augmented matrix -/
 
+/-- **An entry of the augmented Barraud–Cornea matrix is an integral Morse boundary coefficient.**
+If the chain of `S` on the trajectory space `L(x, y)` gives every trajectory its sign for the
+orientations `𝔬` when `ind x = ind y + 1`, then the augmentation of the entry at `(x, y)` of the
+Barraud–Cornea cocycle of `S` is the coefficient of `y` in the integral Morse boundary of `x`, read
+in `R`: between critical points of consecutive index it is the sum of the coefficients of the
+trajectories, which are their signs, and elsewhere both vanish. -/
+theorem loopChainAugmentation_barraudCorneaCocycle_m_eq_signedMorseBoundaryCoeff
+    {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hSxy : ∀ (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
+      (w : hX.morseBrokenTrajectorySpace c x y),
+      NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
+        hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+          (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w)) :
+    loopChainAugmentation Y y₀ R ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x y) =
+      (hX.signedMorseBoundaryCoeff 𝔬 x y : R) := by
+  by_cases hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1
+  · rw [← augmentation_loopChainToGroupAlgebra]
+    exact h.augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_signedMorseBoundaryCoeff
+      hf hdense hθ hc S 𝔬 hxy (hSxy hxy)
+  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hxy, Int.cast_zero,
+      ← TwistingCocycle.augmentedMatrix_apply]
+    exact TwistingCocycle.augmentedMatrix_eq_zero _ _ (by omega)
+
 include hS in
 /-- **The augmented Barraud–Cornea matrix is the integral Morse boundary.** If the chain system `S`
 gives every trajectory between critical points of consecutive index its sign for the orientations
-`𝔬`, the augmented matrix of its Barraud–Cornea cocycle has as entry at `(x, y)` the coefficient of
-`y` in the integral Morse boundary of `x`, read in `R`. -/
-theorem augmentedMatrix_barraudCorneaCocycle_eq_signedMorseBoundaryCoeff :
+`𝔬`, the augmented matrix of its Barraud–Cornea cocycle is the signed Morse matrix: its entry at
+`(x, y)` is the coefficient of `y` in the integral Morse boundary of `x`, read in `R`. -/
+theorem augmentedMatrix_barraudCorneaCocycle_eq_signedMorseMatrix :
     (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix (loopChainAugmentation Y y₀ R) =
-      Matrix.of fun x y ↦ (hX.signedMorseBoundaryCoeff 𝔬 x y : R) := by
+      hX.signedMorseMatrix 𝔬 R := by
   ext x y
-  rw [Matrix.of_apply]
-  by_cases hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1
-  · have := (h.finite_morseTrajectorySlice hf hxy).to_subtype
-    set e := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy
-    have : Finite (hX.morseBrokenTrajectorySpace c x y) := .of_equiv _ e.symm
-    set a := NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)
-    rw [TwistingCocycle.augmentedMatrix_apply, ← augmentation_loopChainToGroupAlgebra,
-      hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m, map_finsuppSum]
-    simp only [MonoidAlgebra.augmentation_single]
-    -- The sum of the coefficients of `a` is the sum of the signs of the trajectories, read on the
-    -- middle-level slice through `e`.
-    rw [Finsupp.sum, ← finsum_eq_sum_of_support_subset _ (Finsupp.fun_support_eq a).subset,
-      signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hxy, signedTrajectoryCount_def,
-      ← finsum_set_coe_eq_finsum_mem, ← eq_intCast (Int.castRingHom R),
-      map_finsum _ (Set.toFinite _), ← finsum_comp_equiv e]
-    exact finsum_congr fun w ↦ (hS x y hxy w).trans (eq_intCast (Int.castRingHom R) _).symm
-  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hxy, Int.cast_zero]
-    exact TwistingCocycle.augmentedMatrix_eq_zero _ _ (by omega)
+  rw [signedMorseMatrix_apply, TwistingCocycle.augmentedMatrix_apply]
+  exact h.loopChainAugmentation_barraudCorneaCocycle_m_eq_signedMorseBoundaryCoeff hf hdense hθ hc
+    S 𝔬 (hS x y)
 
 end Matrix
 
@@ -183,15 +195,11 @@ def augmentedCochainComplexIsoSignedMorseComplex :
     (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
         (loopChainAugmentation Y y₀ R) ≅
       (h.signedMorseComplex 𝔬 hf R).extend ComplexShape.embeddingDownNat :=
-  gradedMatrixComplexIsoExtendOfBasis (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      manifoldMorseIndex 𝓘(ℝ, E) f x) _ _ _ (fun _ ↦ Finsupp.basisSingleOne) fun n x q ↦ by
-    rw [h.augmentedMatrix_barraudCorneaCocycle_eq_signedMorseBoundaryCoeff hf hdense hθ hc S 𝔬 hS,
-      Matrix.of_apply, ← one_mul (hX.signedMorseBoundaryCoeff 𝔬 x q : R),
-      ← signedMorseBoundaryAt_single_apply, ← signedMorseComplex_d_apply]
-    -- The basis vectors are the single functions, with coordinates their values, in the terms of
-    -- the Morse complex, which are the modules of finitely supported functions only after unfolding
-    -- `ModuleCat.of`.
-    rfl
+  gradedMatrixComplexIsoExtendOfBasis ComplexShape.embeddingDownNat
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) _ _ _
+      (fun _ ↦ Finsupp.basisSingleOne) fun n x q ↦ by
+    rw [h.augmentedMatrix_barraudCorneaCocycle_eq_signedMorseMatrix hf hdense hθ hc S 𝔬 hS]
+    exact h.signedMorseComplex_d_basisSingleOne_repr 𝔬 hf n x q
 
 /-- The isomorphism `augmentedCochainComplexIsoSignedMorseComplex` sends each critical point `x` of
 Morse index `n`, a generator of the augmented complex in degree `j = -n`, to the critical point `x`
@@ -206,7 +214,7 @@ theorem extendXIso_hom_augmentedCochainComplexIsoSignedMorseComplex_hom_f_basis 
       Finsupp.single (⟨x, by simpa [← hj] using x.property⟩ :
         {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) 1 := by
   rw [augmentedCochainComplexIsoSignedMorseComplex]
-  exact (extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis _ _ _ _ _ _ hj x).trans
+  exact (extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis _ _ _ _ _ _ _ hj x).trans
     (congrFun Finsupp.coe_basisSingleOne _)
 
 /-- **The cohomology of the augmented Barraud–Cornea complex is integral Morse homology.** If the

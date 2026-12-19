@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
-public import TauCeti.CategoryTheory.Abelian.CommSq
+public import TauCeti.CategoryTheory.Abelian.CommSq.Basic
 
 /-!
 # When singular homology sends an open cover to a pushout

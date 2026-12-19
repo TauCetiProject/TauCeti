@@ -62,8 +62,10 @@ with values in the integral Morse cochains `Hom_ℤ(CM_k(f; ℤ), ℝ)` of index
   (`TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`), and a top form on the
   circle is exact exactly when its integral vanishes
   (`TauCeti.mem_exactForms_iff_integralTopForm_eq_zero`).
-* **Degree zero.** The integral of a function `g` with `d_t g = 0` is a cocycle
-  (`wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero_circleCosTwo`); it vanishes only for
+* **Degree zero.** The integral of a function `g` with `d_t g = 0` is a cocycle, by the general
+  `TauCeti.IsAdaptedPseudoGradient.wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero`, since
+  every adapted pseudo-gradient on the circle is Morse–Smale
+  (`TauCeti.IsAdaptedPseudoGradient.isMorseSmale_of_finrank_eq_one`); it vanishes only for
   `g = 0` (`eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_circleCosTwo`); and
   every cocycle is the integral of such a `g`
   (`exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo`). The kernel of `d_t`
@@ -274,18 +276,9 @@ theorem exists_eq_circleCosTwoWittenIntegralOne_add_comp (hδ : 0 < δ)
       ring)
   exact ⟨α, a, by rw [← ha, add_sub_cancel]⟩
 
-/-! ### Comparison in degree zero -/
-
-/-- **Comparison in degree zero: cocycles.** The Witten integral of a function `g` with `d_t g = 0`
-is a Morse cocycle. -/
-theorem wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero_circleCosTwo (hδ : 0 < δ)
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (t : ℝ)
-    {g : SmoothForm 𝓘(ℝ) (AddCircle (2 * π)) ℝ 0}
-    (hg : wittenExtDerivₗ (circleCosTwoSmooth δ r) t 0 g = 0) :
-    𝔬.wittenIntegralZero t g ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0 = 0 := by
-  rw [← neg_eq_zero, ← circleCosTwoWittenIntegralOne_wittenExtDerivₗ hδ hf, hg, map_zero]
-
 end IsAdaptedPseudoGradient
+
+/-! ### Comparison in degree zero -/
 
 namespace MorseOrientation
 

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Field.Subfield.Basic
+public import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.RingTheory.EuclideanDomain
 
 /-!
 # Subfield algebra structures and equivalences
@@ -17,7 +20,8 @@ scalar tower `R → S → k`.
 
 `RingEquiv.subfieldCongr` identifies two equal subfields. This file also records that it keeps
 the underlying element of the ambient field, the subfield analogue of Mathlib's
-`RingEquiv.coe_subringCongr_apply`.
+`RingEquiv.coe_subringCongr_apply`. Finally, the prime subfield is itself a prime field, and each
+of its elements is a quotient of coprime integers.
 
 ## Main definitions
 
@@ -33,6 +37,10 @@ the underlying element of the ambient field, the subfield analogue of Mathlib's
   of the ambient field.
 * `RingHom.botSubfieldEquiv_apply_coe`: the induced prime-subfield equivalence acts by the
   original homomorphism on underlying elements.
+* `Subfield.subsingleton_subfield_bot`: the prime subfield is a prime field, its only subfield
+  being itself.
+* `Subfield.exists_isCoprime_of_mem_bot`: an element of the prime subfield of a field is a
+  quotient of coprime integers.
 -/
 
 public section
@@ -91,3 +99,37 @@ theorem RingHom.botSubfieldEquiv_apply_coe {K L : Type*} [DivisionRing K] [Divis
   rw [botSubfieldEquiv]
   simp only [RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
     RingHom.rangeRestrictFieldEquiv_apply_coe, RingHom.comp_apply, Subfield.coe_subtype]
+
+/-- The prime subfield of a division ring is a prime field: it has no proper subfield. -/
+instance Subfield.subsingleton_subfield_bot {K : Type*} [DivisionRing K] :
+    Subsingleton (Subfield (⊥ : Subfield K)) :=
+  subsingleton_of_top_le_bot fun x _ ↦ by
+    have hx : (x : K) ∈ (⊥ : Subfield (⊥ : Subfield K)).map (⊥ : Subfield K).subtype := by
+      rw [Subfield.map_bot]
+      exact x.property
+    obtain ⟨y, hy, hyx⟩ := Subfield.mem_map.1 hx
+    exact (Subtype.ext hyx : y = x) ▸ hy
+
+/-- An element `x` of the prime subfield of a field `K` is a quotient of coprime integers: there
+are coprime `a b : ℤ` with `b` nonzero in `K` and `x * b = a`. -/
+theorem Subfield.exists_isCoprime_of_mem_bot {K : Type*} [Field K] {x : K}
+    (hx : x ∈ (⊥ : Subfield K)) : ∃ a b : ℤ, IsCoprime a b ∧ (b : K) ≠ 0 ∧ x * b = a := by
+  rw [← closure_empty, mem_closure_iff, Subring.closure_empty] at hx
+  obtain ⟨y, hy, z, hz, rfl⟩ := hx
+  obtain ⟨a, rfl⟩ := Subring.mem_bot.1 hy
+  obtain ⟨b, rfl⟩ := Subring.mem_bot.1 hz
+  rcases eq_or_ne (b : K) 0 with hb | hb
+  · exact ⟨0, 1, isCoprime_zero_left.2 isUnit_one, by simp, by simp [hb]⟩
+  have hb0 : b ≠ 0 := by
+    rintro rfl
+    simp at hb
+  -- Divide `a` and `b` by their greatest common divisor `g`.
+  set g := gcd a b
+  have ha : ((a / g : ℤ) : K) * g = a := by
+    rw [← Int.cast_mul, Int.ediv_mul_cancel (gcd_dvd_left a b)]
+  have hb' : ((b / g : ℤ) : K) * g = b := by
+    rw [← Int.cast_mul, Int.ediv_mul_cancel (gcd_dvd_right a b)]
+  have hg : (g : K) ≠ 0 := right_ne_zero_of_mul (hb' ▸ hb)
+  have hbg : ((b / g : ℤ) : K) ≠ 0 := left_ne_zero_of_mul (hb' ▸ hb)
+  refine ⟨a / g, b / g, isCoprime_div_gcd_div_gcd (p := a) hb0, hbg, ?_⟩
+  rw [← ha, ← hb', mul_div_mul_right _ _ hg, div_mul_cancel₀ _ hbg]

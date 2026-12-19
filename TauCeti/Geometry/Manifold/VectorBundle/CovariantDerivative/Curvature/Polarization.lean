@@ -283,6 +283,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
   (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
 
+open CovariantDerivative in
+/-- A smooth metric has constant-curvature tensor `κ` exactly when its Levi-Civita connection
+has constant sectional curvature `κ`. -/
+theorem isConstantCurvatureTensor_iff_hasConstantSectionalCurvature (κ : ℝ) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    g.IsConstantCurvatureTensor κ ↔ (leviCivitaConnection I M).HasConstantSectionalCurvature
+      (isMetricCompatible_leviCivitaConnection I) κ := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [hasConstantSectionalCurvature_iff_isConstantCurvatureTensor (leviCivitaConnection I M)
+      (isMetricCompatible_leviCivitaConnection I) (torsion_leviCivitaConnection_eq_zero I) κ,
+    RiemannianMetric.isConstantCurvatureTensor_iff, g.isConstantCurvatureTensor_iff]
+
 /-- In dimension two the Ricci tensor is half of scalar curvature times the metric. -/
 theorem ricciTensor_eq_scalarCurvature_div_two_mul_inner_of_finrank_eq_two
     (hdim : Module.finrank ℝ E = 2) (x : M) (u v : TangentSpace I x) :

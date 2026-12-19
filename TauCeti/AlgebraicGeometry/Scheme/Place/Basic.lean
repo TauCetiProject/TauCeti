@@ -11,6 +11,8 @@ public import TauCeti.FieldTheory.FunctionField.Place.Adic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+
 /-!
 # Places attached to points with discrete valuation ring stalks
 
@@ -132,12 +134,10 @@ theorem _root_.AlgebraicGeometry.Scheme.coe_stalkToPlaceIntegersAlgEquiv (X : Sc
     ((X.stalkToPlaceIntegersAlgEquiv (k := k) x a :
       (X.toPlace (k := k) x).integers) : X.functionField) =
       algebraMap (X.presheaf.stalk x) X.functionField a := by
-  -- Mathlib has no coercion lemma for `IsDiscreteValuationRing.equivValuationSubring`, so it is
-  -- unfolded into its constituent equivalences, each of which has one.
   simp only [Scheme.stalkToPlaceIntegersAlgEquiv, AlgEquiv.ofCommutes_apply,
-    RingEquiv.trans_apply, IsDiscreteValuationRing.equivValuationSubring]
-  rw [RingEquiv.coe_subringCongr_apply, RingEquiv.coe_subringCongr_apply,
-    Subring.coe_equivMapOfInjective_apply, Subring.topEquiv_symm_apply_coe]
+    RingEquiv.trans_apply]
+  rw [RingEquiv.coe_subringCongr_apply,
+    IsDiscreteValuationRing.coe_equivValuationSubring]
 
 /-- Two points with discrete valuation ring stalks and the same function-field place have
 isomorphic stalks, by an isomorphism compatible with the maps to the function field. -/

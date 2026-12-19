@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.SylvesterMap
+public import Mathlib.Analysis.Normed.Field.Basic
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 
 /-!
@@ -17,6 +18,11 @@ Sylvester operator `X ↦ c • (X * B) - A * X` is bijective exactly when no sc
 `B` lies in the spectrum of `A` (`Matrix.bijective_neg_sylvesterMap_smul_iff`). For a dilation of
 infinite order, invertibility of the source restricts the integer powers at which this can occur to
 a finite set. This bounds the degrees of horizontal maps between constant difference systems.
+
+Over an algebraically closed normed field, if every eigenvalue of `C` lies in the annulus
+`‖q‖ < ‖a‖ ≤ 1`, then no
+positive power of `q` is resonant for `C`. The operators `X ↦ q ^ m • (X * C) - C * X` with
+`m > 0` are bijective (`Matrix.bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc`).
 
 ## References
 
@@ -98,5 +104,33 @@ theorem finite_resonantExponents (q : Kˣ) (hq : ¬ IsOfFinOrder q)
   rintro k ⟨a, ha, hb⟩
   have ha₀ : a ≠ 0 := fun h ↦ (spectrum.zero_notMem_iff K).mpr hA (h ▸ ha)
   exact ⟨(q : K) ^ k * a, hb, a, ha, mul_div_cancel_right₀ _ ha₀⟩
+
+end Matrix
+
+namespace Matrix
+
+variable {K ι : Type*} [NormedField K] [IsAlgClosed K] [Fintype ι] [DecidableEq ι]
+
+/-- If every eigenvalue of `C` lies in the annulus `‖q‖ < ‖a‖ ≤ 1`, then the operator
+`X ↦ q ^ m • (X * C) - C * X` is bijective for every `m > 0`. -/
+theorem bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc {q : Kˣ} {C : Matrix ι ι K}
+    (hC : ∀ a ∈ spectrum K C, ‖a‖ ∈ Set.Ioc ‖(q : K)‖ 1)
+    {m : ℕ} (hm : 0 < m) :
+    Function.Bijective (fun X : Matrix ι ι K ↦ (q : K) ^ m • (X * C) - C * X) := by
+  have heq : (fun X : Matrix ι ι K ↦ (q : K) ^ m • (X * C) - C * X) =
+      ⇑(-sylvesterMap C (((q ^ m : Kˣ) : K) • C)) := by
+    funext X
+    simp only [LinearMap.neg_apply, sylvesterMap_apply, Matrix.mul_smul, neg_sub,
+      Units.val_pow_eq_pow_val]
+  rw [heq, bijective_neg_sylvesterMap_smul_iff]
+  intro b hb a ha h
+  have hq : ‖(q : K)‖ < 1 := (hC b hb).1.trans_le (hC b hb).2
+  have hq₀ : 0 ≤ ‖(q : K)‖ := norm_nonneg _
+  have hqm : ‖(q : K)‖ ^ m ≤ ‖(q : K)‖ := by
+    simpa using pow_le_pow_of_le_one hq₀ hq.le hm
+  apply (hC b hb).1.not_ge
+  rw [← h, norm_mul, Units.val_pow_eq_pow_val, norm_pow]
+  exact (mul_le_mul_of_nonneg_right hqm (norm_nonneg a)).trans
+    (by simpa using mul_le_of_le_one_right hq₀ (hC a ha).2)
 
 end Matrix

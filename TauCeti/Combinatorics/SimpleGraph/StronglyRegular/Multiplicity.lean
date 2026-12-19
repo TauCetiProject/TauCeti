@@ -118,6 +118,15 @@ theorem adjEigenMultiplicity_spec :
     linear_combination -2 * htrace
 
 include h hμ htop in
+/-- The difference of the restricted multiplicities, times the square root of the discriminant,
+is `-(2k + (n - 1)(ℓ - μ))`. When the two multiplicities differ this expresses `√Δ` as a rational
+number, which is the source of the integrality of the restricted eigenvalues. -/
+theorem adjEigenMultiplicity_srgEigenvalueR_sub_adjEigenMultiplicity_srgEigenvalueS_mul_sqrt :
+    (f - g) * √(srgDiscriminant k ℓ μ) = -(2 * k + ((n : ℝ) - 1) * ((ℓ : ℝ) - μ)) := by
+  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec hμ htop
+  linear_combination (hf - hg) / 2
+
+include h hμ htop in
 /-- The Frame quotient of a noncomplete strongly regular graph with `0 < μ`. The product of
 the restricted multiplicities times the squared eigenvalue gap is `n k (n - 1 - k)`. -/
 theorem frame_quotient :
@@ -149,7 +158,6 @@ theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
   by_contra htop
   obtain ⟨v, w, hvw, hadj⟩ := ne_top_iff_exists_not_adj.1 htop
   have hk : 1 ≤ k := h.le_of_ne_top htop
-  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec one_pos htop
   have hΔ : √(srgDiscriminant k 1 1) ^ 2 = 4 * ((k : ℝ) - 1) := by
     rw [Real.sq_sqrt (srgDiscriminant_nonneg hk), srgDiscriminant_def]
     push_cast
@@ -157,8 +165,9 @@ theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
   set a := G.adjEigenMultiplicity (srgEigenvalueR k 1 1)
   set b := G.adjEigenMultiplicity (srgEigenvalueS k 1 1)
   have hfg : ((a : ℝ) - b) * √(srgDiscriminant k 1 1) = -2 * k := by
-    push_cast at hf hg
-    linear_combination (hf - hg) / 2
+    linear_combination
+      h.adjEigenMultiplicity_srgEigenvalueR_sub_adjEigenMultiplicity_srgEigenvalueS_mul_sqrt
+        one_pos htop
   have hreal : ((a : ℝ) - b) ^ 2 * ((k : ℝ) - 1) = (k : ℝ) ^ 2 := by
     linear_combination (((a : ℝ) - b) * √(srgDiscriminant k 1 1) - 2 * k) / 4 * hfg -
       ((a : ℝ) - b) ^ 2 / 4 * hΔ

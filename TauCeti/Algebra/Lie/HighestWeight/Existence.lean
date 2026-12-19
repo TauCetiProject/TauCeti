@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.HighestWeight.Basic
 import TauCeti.Algebra.Lie.HighestWeight.Module
 import TauCeti.Algebra.Lie.Submodule.Atom
 public import TauCeti.Algebra.Lie.Weights.Diagonalizable
+import TauCeti.LinearAlgebra.RootSystem.Dominance
 
 /-!
 # Existence and uniqueness of highest weights
@@ -31,12 +32,8 @@ diagonalizability theorem of `TauCeti/Algebra/Lie/Weights/Diagonalizable.lean`: 
 must be *honest* simultaneous eigenspaces for the Cartan action on the chosen vector to be through
 a single linear form.
 
-Maximality itself is a finiteness argument. Were there no maximal weight, every weight `χ` would
-admit a positive root `r χ` with `r χ + χ` again a weight, and iterating the resulting successor
-map on the finite set of weights would return to a weight already visited. Along such a cycle the
-positive roots traversed would sum to zero, which
-`TauCeti.sum_root_ne_zero_of_mem_posRoots` forbids: a nonempty sum of positive roots has positive
-height.
+A maximal weight exists because the set of weights is finite and nonempty: take a weight that is
+maximal for integral root dominance (`RootPairing.exists_forall_ne_add_root`).
 
 ## Main results
 
@@ -69,10 +66,6 @@ root system and so lives with the general weight theory in
 `LieModule.IsTriangularizable` instance it wants through
 `LieModule.instIsTriangularizableOfIsAlgClosed`.
 
-The successor map is built by `choose` from the failure of maximality and iterated with
-`Function.iterate`; the telescoping identity for its iterates is the only bookkeeping lemma the
-argument needs, and it is kept inside the proof.
-
 Lie's theorem (`LieModule.exists_nontrivial_weightSpace_of_isSolvable`) is the other classical route
 to a highest weight vector: a common eigenvector for the Borel subalgebra `𝔟 = H ⊕ n⁺` is one, the
 eigenvalue vanishing on `n⁺`. It is not taken here because it needs two further facts (that `𝔟` is
@@ -101,54 +94,15 @@ variable {K : Type u} {L : Type v} [Field K] [CharZero K] [IsAlgClosed K]
 variable (b : (IsKilling.rootSystem H).Base)
 
 /-- **A maximal weight exists.** A nonzero finite-dimensional module has a weight `χ` such that
-`α + χ` is a weight for no positive root `α`.
-
-If not, choosing for each weight a positive root translating it to another weight gives a successor
-map on the finite set of weights, whose iterates must eventually repeat. The positive roots
-traversed between two equal iterates then sum to zero, contradicting
-`TauCeti.sum_root_ne_zero_of_mem_posRoots`. -/
+`α + χ` is a weight for no positive root `α`. -/
 theorem exists_weight_forall_genWeightSpace_add_eq_bot [Nontrivial M] :
     ∃ χ : Weight K H M, ∀ i ∈ posRoots (IsKilling.rootSystem H) b,
       genWeightSpace M ((i : H → K) + (χ : H → K)) = ⊥ := by
-  classical
-  by_contra hcon
-  push Not at hcon
-  choose r hrpos hrne using hcon
-  -- the successor map on weights: add the chosen positive root
-  set nxt : Weight K H M → Weight K H M :=
-    fun χ ↦ ⟨(r χ : H → K) + (χ : H → K), hrne χ⟩
-  obtain ⟨χ₀⟩ := nonempty_weight K H M
-  -- the roots picked up between two iterates
-  have telescope : ∀ p q : ℕ, p ≤ q →
-      ((nxt^[q] χ₀ : Weight K H M) : H → K) =
-        (∑ i ∈ Finset.Ico p q, ((r (nxt^[i] χ₀) : H → K))) +
-          ((nxt^[p] χ₀ : Weight K H M) : H → K) := by
-    intro p q hpq
-    induction q, hpq using Nat.le_induction with
-    | base => simp
-    | succ q hq ih =>
-      rw [Function.iterate_succ_apply', Finset.sum_Ico_succ_top hq]
-      have hstep : ((nxt (nxt^[q] χ₀) : Weight K H M) : H → K) =
-          (r (nxt^[q] χ₀) : H → K) + ((nxt^[q] χ₀ : Weight K H M) : H → K) := rfl
-      rw [hstep, ih]
-      abel
-  -- no two distinct iterates agree
-  have key : ∀ p q : ℕ, p < q → nxt^[p] χ₀ ≠ nxt^[q] χ₀ := by
-    intro p q hpq hEq
-    have hsum : (∑ i ∈ Finset.Ico p q, ((r (nxt^[i] χ₀) : H → K))) = 0 := by
-      have h := telescope p q hpq.le
-      rw [← hEq] at h
-      simpa using h.symm
-    have hroot : ∑ i ∈ Finset.Ico p q,
-        (IsKilling.rootSystem H).root (r (nxt^[i] χ₀)) = 0 := by
-      ext x
-      simpa using congrFun hsum x
-    exact sum_root_ne_zero_of_mem_posRoots (IsKilling.rootSystem H) b
-      ⟨p, by simp [hpq]⟩ (fun i _ ↦ hrpos _) hroot
-  obtain ⟨p, q, hpq, hEq⟩ := Finite.exists_ne_map_eq_of_infinite fun k : ℕ ↦ nxt^[k] χ₀
-  rcases hpq.lt_or_gt with h | h
-  · exact key p q h hEq
-  · exact key q p h hEq.symm
+  have := nonempty_weight K H M
+  obtain ⟨χ, hχ⟩ := (IsKilling.rootSystem H).exists_forall_ne_add_root b
+    fun χ : Weight K H M ↦ (χ : Dual K H)
+  refine ⟨χ, fun i hi ↦ by_contra fun h ↦ hχ i hi ⟨_, h⟩ (LinearMap.ext fun x ↦ ?_)⟩
+  simp [add_comm]
 
 /-- **A nonzero vector of a maximal weight space is a highest weight vector.** If no positive root
 `α` translates `lam` to a weight of `M`, then a positive root space carries the `lam`-weight space

@@ -59,6 +59,8 @@ ring structure on the direct sum of the cohomology groups is constructed here.
 * `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCohomologyZeroOne`,
   `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_one_symm`: in degrees zero and one they
   send the unit class to `1` and a class of degree one to itself.
+* `AddCircle.singularCohomologyMap_pi_eq_det_smul`: a self-map of `Tⁿ` acts on `Hⁿ(Tⁿ; ℤ)` by the
+  determinant of its action on `H¹(Tⁿ; ℤ)`.
 
 ## References
 
@@ -343,5 +345,22 @@ theorem coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCup (n : ℕ) {q
     LinearEquiv.symm_apply_apply, exteriorPower.coe_wedge]
 
 end ExteriorPower
+
+/-- **A self-map of a torus acts on top cohomology by its determinant on `H¹`.** For every
+continuous map `g` of the torus `Tⁿ = Fin n → ℝ / pℤ` to itself, the pullback `g^*` is
+multiplication on `Hⁿ(Tⁿ; ℤ)` by the determinant of `g^*` on `H¹(Tⁿ; ℤ)`. -/
+theorem singularCohomologyMap_pi_eq_det_smul {n : ℕ}
+    (g : TopCat.of (Fin n → AddCircle p) ⟶ TopCat.of (Fin n → AddCircle p))
+    (x : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) n) :
+    TopCat.singularCohomologyMap g n x =
+      LinearMap.det (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+        (M := 𝟙_ (ModuleCat.{0} ℤ)) g 1).hom • x :=
+  -- The general statement is for the `Module ℤ` action of the cohomology object, which agrees
+  -- with the `AddCommGroup` `zsmul` of the statement by `int_smul_eq_zsmul`.
+  (TopCat.singularCohomologyMap_eq_det_smul_of_surjective (singularCup_self_pi p n)
+    ((nonempty_basis_singularCohomology_pi p n 1).some.reindex
+      (finCongr (Nat.choose_one_right n)))
+    (surjective_singularCupExteriorPower_pi p n n) g x).trans (int_smul_eq_zsmul _ _ _)
 
 end AddCircle

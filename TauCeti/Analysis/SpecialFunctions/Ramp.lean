@@ -70,6 +70,11 @@ theorem ramp_nonneg (s δ x : ℝ) : 0 ≤ ramp s δ x := le_max_left _ _
 theorem ramp_le_one (s δ x : ℝ) : ramp s δ x ≤ 1 :=
   max_le zero_le_one (min_le_left _ _)
 
+/-- The complement `1 - ramp s δ x` of the ramp, a cutoff factor, has norm at most `1`. -/
+theorem norm_one_sub_ramp_le_one (s δ x : ℝ) : ‖1 - ramp s δ x‖ ≤ 1 := by
+  rw [Real.norm_of_nonneg (sub_nonneg.2 (ramp_le_one s δ x))]
+  exact sub_le_self _ (ramp_nonneg s δ x)
+
 theorem ramp_eq_zero {s δ x : ℝ} (hδ : 0 ≤ δ) (hx : x ≤ s) : ramp s δ x = 0 :=
   max_eq_left (min_le_of_right_le (div_nonpos_of_nonpos_of_nonneg (by linarith) hδ))
 

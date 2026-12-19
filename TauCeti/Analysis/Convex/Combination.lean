@@ -58,7 +58,8 @@ independent set under any map injective on its convex hull and affine there
 hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.image_convexHull`).
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
 simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
-set (`Convex.sum_mem_of_ne_zero`).
+set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its points
+(`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
 
 The closed interior of a simplex is the convex hull of its vertices
 (`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
@@ -160,6 +161,20 @@ theorem sum_mem_of_ne_zero (hs : Convex 𝕜 s) {t : Finset ι} {w : ι → 𝕜
   refine hs.sum_mem (fun i hi => hw₀ i (Finset.mem_filter.1 hi).1)
     (by rw [Finset.sum_filter_ne_zero, hw₁]) fun i hi => ?_
   exact hz i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2
+
+/-- A convex set contains the average `(#t)⁻¹ • ∑ i ∈ t, z i` of finitely many of its points. -/
+theorem inv_card_smul_sum_mem (hs : Convex 𝕜 s) {t : Finset ι} {z : ι → E} (ht : t.Nonempty)
+    (hz : ∀ i ∈ t, z i ∈ s) : (t.card : 𝕜)⁻¹ • ∑ i ∈ t, z i ∈ s := by
+  rw [Finset.smul_sum]
+  refine hs.sum_mem (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) ?_ hz
+  rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 ht.card_ne_zero)]
+
+/-- A convex set contains the average `(T : 𝕜)⁻¹ • ∑ t ∈ range T, z t` of its points `z t` over
+the times `t < T`, for `T ≠ 0`. -/
+theorem inv_smul_sum_range_mem (hs : Convex 𝕜 s) {z : ℕ → E} {T : ℕ} (hT : T ≠ 0)
+    (hz : ∀ t < T, z t ∈ s) : (T : 𝕜)⁻¹ • ∑ t ∈ range T, z t ∈ s := by
+  simpa only [card_range] using
+    hs.inv_card_smul_sum_mem (nonempty_range_iff.2 hT) fun t ht ↦ hz t (mem_range.1 ht)
 
 /-- A convex set containing `0` contains every combination of its points with nonnegative
 weights of total at most `1`. -/

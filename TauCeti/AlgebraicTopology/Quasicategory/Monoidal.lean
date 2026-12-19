@@ -69,21 +69,13 @@ associated to the projections `Assoc.ρ i : ⟨n⟩ ⟶ ⟨1⟩` give a categori
 `C_⟨n⟩ ⟶ ∏_{i < n} C_⟨1⟩`. -/
 theorem monoidalQuasicategory_iff (p : X ⟶ nerve Assoc.{u}) [CoCartesianFibration p] :
     MonoidalQuasicategory p ↔
-      ∀ a : Assoc.{u}, IsSegalAlong p fun i : Fin a.len ↦ nerve.edgeMk (Assoc.ρ i) := by
-  refine ⟨fun h a ↦ ?_, fun h ↦ { isSegalAlong := fun {n y} L ↦ ?_ }⟩
-  · exact h.isSegalAlong (n := FinPointed.mk a.len) (y := nerveEquiv.symm a)
-      { app_eq := nerveMap_app_nerveEquiv_symm _ _
-        color := _
-        edge i := nerve.edgeMk (Assoc.ρ i)
-        isCoCartesian i := Assoc.isCoCartesian_edgeMk_of_isInert _ (by
-          rw [Assoc.ρ_base]
-          exact FinPointed.isInert_ρ (n := FinPointed.mk a.len) i)
-        map_edge i := congrArg Edge.edge (Assoc.edgeMk_ρ_map_toFinPointed a i) }
-  · obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective y
-    obtain rfl : FinPointed.mk a.len = n := nerveEquiv.symm.injective
-      ((nerveMap_app_nerveEquiv_symm _ _).symm.trans L.app_eq)
-    exact (h a).of_edge_eq fun i ↦
-      (Assoc.edge_eq_edgeMk_ρ_of_map_edge i (L.edge i) (L.map_edge i)).symm
+      ∀ a : Assoc.{u}, IsSegalAlong p fun i : Fin a.len ↦ nerve.edgeMk (Assoc.ρ i) :=
+  operadicCoCartesianFibration_nerveMap_iff Assoc.toFinPointed p (fun a (i : Fin a.len) ↦ Assoc.ρ i)
+    (fun a (i : Fin a.len) ↦ Assoc.isCoCartesian_edgeMk_of_isInert _ (by
+      rw [Assoc.ρ_base]
+      exact FinPointed.isInert_ρ (n := FinPointed.mk a.len) i))
+    (fun a i ↦ congrArg Edge.edge (Assoc.edgeMk_ρ_map_toFinPointed a i))
+    (fun _ i _ ↦ Assoc.edge_eq_edgeMk_ρ_of_map_edge i)
 
 /-- **The underlying monoidal quasicategory of a symmetric monoidal quasicategory**: the base change
 of a symmetric monoidal quasicategory along the forgetful map `N(Assoc^⊗) ⟶ N(Fin_*)` is a monoidal

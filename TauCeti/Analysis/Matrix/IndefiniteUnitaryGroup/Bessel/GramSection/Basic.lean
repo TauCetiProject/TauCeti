@@ -193,7 +193,7 @@ theorem besselGramFrame_crossGram_left [Fintype κ] (k : κ)
 /-- The conjugate cross Gram `Φᴴ J E` with the standard frame `E` is `Zᴴ`. -/
 theorem besselGramFrame_crossGram_right [Fintype κ] (k : κ)
     (Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) : (besselGramFrame k Z)ᴴ * J * E = Zᴴ := by
-  have hJ : (J).IsHermitian := isHermitian_splitGram (isHermitian_middleGram (by simp))
+  have hJ : (J).IsHermitian := isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
   simpa only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, hJ.eq] using
     congrArg conjTranspose (besselGramFrame_crossGram_left k Z)
 

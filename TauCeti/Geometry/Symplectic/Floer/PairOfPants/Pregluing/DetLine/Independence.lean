@@ -12,7 +12,6 @@ import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Independence of the glued orientation along the pre-glued pair of pants
@@ -655,8 +654,10 @@ parameter `R` and any two right inverses `Q` and `Q'` of `D_{w_R}` with `‖Q‖
 `Q'` (`TauCeti.SymplecticForm.preglueEndDetLineEquiv`) differ by a positive factor. Here `h` and
 `h'` are the bijectivity of the kernel gluing maps along `Q` and `Q'`, which hold for every large
 `R` (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued`). This is the case of
-the zero stabilizers on `Unit` of
-`eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_glued`. -/
+the zero stabilizers on `Unit` of the independence at the end `q`
+(`TauCeti.Floer.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`), transported by
+`TauCeti.SymplecticForm.exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv`.
+-/
 theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glued
     (ω : SymplecticForm V) (q : Puncture) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -724,49 +725,36 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_glu
         ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
         ∀ h h',
           ∃ c : ℝ, 0 < c ∧ ∀ t,
-            preglueEndDetLineEquiv ω q hHv hJq (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv hvB
+            preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q) hHv hJq
+                (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv hvB
                 (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R hQ' h'
                 t =
-              c • preglueEndDetLineEquiv ω q hHv hJq (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv
+              c • preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q) hHv
+                hJq (J := J) (Ks := Ks) (Kt := Kt) (u := u) hv
                 hvB (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R
                 hQ h t := by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
+  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
     hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff thricePuncturedSphereReal
     cylindricalWeight ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   have :=
     finiteDimensional_ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q hHv hJq
       hv hvB
-  have hQu' := hQu
-  have hQv' := hQv
-  rw [floerConformalSobolevOperator_def] at hQu'
-  rw [floerSobolevOperator_def] at hQv'
   -- The right inverses of the pieces stabilized by the zero maps on `Unit`.
-  have hQ₁ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu'
-  have hQ₂ := (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
-    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ) hQv')
-  have hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal), (0 : ℝ) <
-      (positiveEndCoord q z).1 →
-        (0 : Unit →L[ℝ] Lp V 2 (volume.restrict thricePuncturedSphereReal)) σ z = 0 :=
-    fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
-  have hι₂ : ∀ σ, ∀ᵐ ζ ∂StripSobolev.stripMeasure, ζ.1 < -(0 : ℝ) →
-      (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure) σ ζ = 0 :=
-    fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ
-  -- The case of the zero stabilizers on `Unit` of the independence of the choices.
-  filter_upwards [eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_apply_eq_smul_of_glued
-    ω q hJq hHv hv hvB hM hMG hNG hglued hι₁ hι₂ hQ₁ hQ₂ hι₁ hι₂ hQ₁ hQ₂ C₁] with R hR
+  obtain ⟨⟨_, hQ₁⟩, _, hQ₂⟩ :=
+    exists_comp_eq_id_coprod_zero_of_comp_eq_id ω q hHv hJq hv hvB hQu hQv
+  -- The independence of the right inverse at the end `q`, for the zero stabilizers on `Unit`.
+  obtain ⟨B, hglued⟩ := hglued
+  obtain ⟨δ, hδ, R₀, hR₀⟩ := exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul q hM
+    (hRot.clm_comp ∞ hFv) hMG hNG (T := 0) (fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ)
+    (fun σ ↦ StripSobolev.ae_zero_apply_eq_zero σ) hQ₁ hQ₂ B C₁
+  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
   intro Q Q' hQ hQ' hQn hQ'n h h'
-  obtain ⟨hb, hb', c, hc, hct⟩ := hR _ _
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω (positiveEndBandChart q) R hQ)
-    (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω (positiveEndBandChart q) R hQ')
-    (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])
-  have hA₁ := (rightInverse_of_comp hQ₁).surjective
-  have hA₂ := (rightInverse_of_comp hQ₂).surjective
-  refine ⟨c, hc, fun t ↦ ?_⟩
-  rw [preglueEndDetLineEquiv_apply (hb := hb') (hA₁ := hA₁) (hA₂ := hA₂),
-    preglueEndDetLineEquiv_apply (hb := hb) (hA₁ := hA₁) (hA₂ := hA₂)]
-  exact (congrArg _ (hct hA₁ hA₂ hA₁ hA₂ _)).trans (LinearEquiv.map_smul _ _ _)
+  exact exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_endGluingDetLineEquiv ω q _ _ hHv hJq
+    hv hvB _ _ R hQ hQ' (hR₀ R hR _ hM' hMB hcore hend _ _
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω (positiveEndBandChart q) R hQ)
+      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω (positiveEndBandChart q) R hQ')
+      (by rwa [opNorm_prod_zero]) (by rwa [opNorm_prod_zero])) h h'
 
 /-- **For long necks the glued orientation along the pre-glued pair of pants does not depend on the
 right inverse.** Under the hypotheses of
@@ -853,11 +841,13 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
         ‖Q‖ ≤ C₁ → ‖Q'‖ ≤ C₁ →
         ∀ h h',
           ∃ c : ℝ, 0 < c ∧ ∀ t,
-            preglueEndDetLineEquiv ω q (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
+            preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q)
+                (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
                 (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq (J := J) (Ks := Ks)
                 (Kt := Kt) (u := u) hv hvB (rightInverse_of_comp hQu).surjective
                 (rightInverse_of_comp hQv).surjective R hQ' h' t =
-              c • preglueEndDetLineEquiv ω q (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
+              c • preglueEndDetLineEquiv ω q (positiveEndBandChart q) (farEndTransfer q)
+                (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
                 (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq (J := J) (Ks := Ks)
                 (Kt := Kt) (u := u) hv hvB (rightInverse_of_comp hQu).surjective
                 (rightInverse_of_comp hQv).surjective R hQ h t := by

@@ -21,6 +21,11 @@ A point of the `p`-th term of the Čech nerve of `U` has a tuple of indices, the
 members through which its `p + 1` projections pass
 (`TauCeti.TopCat.openCoverNerveTuple`). Taking tuples commutes with the simplicial operators
 and is constant along connected families of points.
+
+A map `f : X ⟶ Y` carrying each member `U i` into the member `V (r i)` of a family of open subsets
+of `Y` induces a map of nerves, `a ↦ r ∘ a` on tuples (`TauCeti.TopCat.openCoverNerveMap`). For a
+refinement of open covers of one space, `f` is the identity. Taking tuples is natural for these
+maps and the induced maps of Čech nerves (`TauCeti.TopCat.openCoverNerveTuple_mapCechNerve_app`).
 -/
 
 public section
@@ -104,5 +109,58 @@ theorem openCoverNerveTuple_apply_eq {p : ℕ} {D : Type*} [TopologicalSpace D]
   obtain ⟨i, g, hg⟩ :=
     ContinuousMap.exists_lift_sigma ((WidePullback.π (fun _ ↦ openCoverMap U) j).hom.comp f)
   exact (congrArg (fun h ↦ (h x).1) hg).trans (congrArg (fun h ↦ (h y).1) hg).symm
+
+section Map
+
+variable {Y Z : TopCat.{u}} {κ τ : Type u} (V : κ → Opens Y) (W : τ → Opens Z)
+  (f : X ⟶ Y) (g : Y ⟶ Z) (r : ι → κ) (s : κ → τ)
+  (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) (hg : ∀ j, Set.MapsTo g (V j) (W (s j)))
+
+/-- The map of nerves induced by a map of covered spaces: if `f` carries each member `U i` into
+`V (r i)`, a nerve simplex with tuple `a` goes to the nerve simplex with tuple `r ∘ a`, whose
+members meet at the image under `f` of a common point of the members of `a`. For a refinement of
+open covers of one space, `f` is the identity. -/
+def openCoverNerveMap : openCoverNerve U ⟶ openCoverNerve V where
+  app _ := TypeCat.ofHom fun a ↦
+    ⟨r ∘ a.val, (a.property.image f).mono
+      (mapsTo_openCoverTupleIntersection U V f r hf a.val).image_subset⟩
+  naturality _ _ _ := rfl
+
+/-- The map of nerves acts on the tuple of a simplex by composition with `r`. -/
+@[simp]
+theorem openCoverNerveMap_app_coe {n : SimplexCategoryᵒᵖ} (a : (openCoverNerve U).obj n) :
+    Subtype.val ((openCoverNerveMap U V f r hf).app n a) = r ∘ Subtype.val a :=
+  (rfl)
+
+/-- The identity map of a covered space induces the identity map of its nerve. -/
+@[simp]
+theorem openCoverNerveMap_id :
+    openCoverNerveMap U U (𝟙 X) id (fun _ _ h ↦ h) = 𝟙 (openCoverNerve U) :=
+  (rfl)
+
+/-- Maps of nerves induced by maps of covered spaces respect composition. -/
+theorem openCoverNerveMap_comp :
+    openCoverNerveMap U W (f ≫ g) (s ∘ r) (fun i _ hx ↦ hg (r i) (hf i hx)) =
+      openCoverNerveMap U V f r hf ≫ openCoverNerveMap V W g s hg :=
+  (rfl)
+
+/-- **Taking tuples is natural.** The tuple of the image of a point of the Čech nerve of `U` under
+the map of Čech nerves induced by a map of covered spaces is the image of its tuple under the
+induced map of nerves. -/
+theorem openCoverNerveTuple_mapCechNerve_app {p : ℕ}
+    (x : (openCoverArrow U).cechNerve _⦋p⦌) :
+    openCoverNerveTuple V ((Arrow.mapCechNerve (openCoverArrowMap U V f r hf)).app _ x) =
+      (openCoverNerveMap U V f r hf).app _ (openCoverNerveTuple U x) := by
+  apply Subtype.ext
+  funext j
+  have h : (Arrow.mapCechNerve (openCoverArrowMap U V f r hf)).app (Opposite.op ⦋p⦌) ≫
+      WidePullback.π (fun _ ↦ openCoverMap V) j =
+      WidePullback.π (fun _ ↦ openCoverMap U) j ≫ (openCoverArrowMap U V f r hf).left :=
+    WidePullback.lift_π _ _ _ _ _
+  have h' := congrArg (fun g ↦ (g x).1) h
+  simp only [CategoryTheory.comp_apply, openCoverArrowMap_left_apply] at h'
+  exact h'
+
+end Map
 
 end TauCeti.TopCat

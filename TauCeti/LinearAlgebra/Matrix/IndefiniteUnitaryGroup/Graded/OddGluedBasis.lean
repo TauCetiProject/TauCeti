@@ -267,11 +267,11 @@ theorem conjTranspose_oddGluedBasis_mul_mul [CommRing R] [StarMul R] [Fintype X]
     oddGluedGram (X := X) r ((π : R) * star (π : R)) := by
   have hone : (1 : Matrix X X R)ᴴ = 1 := by
     simpa only [one_smul, star_one] using conjTranspose_smul_one_of_starMul (n := X) (1 : R)
-  simp only [oddGluedBasis_def, oddGluedGram_def, splitGram_eq_fromBlocks, fromBlocks_conjTranspose,
-    conjTranspose_zero_of_starMul, hone, conjTranspose_smul_one_of_starMul, fromBlocks_multiply,
-    fromCols_mul_fromBlocks, fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul,
-    Matrix.one_mul, Matrix.mul_one, add_zero, zero_add, smul_mul, Matrix.mul_smul, smul_zero,
-    conjTranspose_mul_mul_fin_two]
+  simp only [oddGluedBasis_def, oddGluedGram_def, hyperbolicGram_eq_fromBlocks,
+    fromBlocks_conjTranspose, conjTranspose_zero_of_starMul, hone,
+    conjTranspose_smul_one_of_starMul, fromBlocks_multiply, fromCols_mul_fromBlocks,
+    fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
+    add_zero, zero_add, smul_mul, Matrix.mul_smul, smul_zero, conjTranspose_mul_mul_fin_two]
   congr 1
   · ext i (j | j)
     · simp
@@ -291,11 +291,11 @@ theorem isHermitian_oddGluedGram_iff [NonAssocRing R] [StarRing R] [DecidableEq 
   constructor
   · intro h
     have hN := h.apply (.inr (.inl (.inr 0))) (.inr (.inl (.inr 0)))
-    simpa only [oddGluedGram_apply, splitGram_middle_middle, fromBlocks_apply₂₂, of_apply,
+    simpa only [oddGluedGram_apply, hyperbolicGram_middle_middle, fromBlocks_apply₂₂, of_apply,
       cons_val_zero, star_neg, neg_inj] using hN
   · intro hN
     rw [oddGluedGram_def]
-    apply isHermitian_splitGram
+    apply isHermitian_hyperbolicGram
     refine IsHermitian.fromBlocks isHermitian_one (by simp) (IsHermitian.ext ?_)
     intro i j
     fin_cases i <;> fin_cases j <;> simp [hN]

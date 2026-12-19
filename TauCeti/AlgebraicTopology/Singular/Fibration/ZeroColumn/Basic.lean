@@ -63,6 +63,8 @@ differential in `TauCeti.AlgebraicTopology.Singular.Fibration.ZeroColumn.LocalCo
 
 ## Main definitions and results
 
+* `TauCeti.TopCat.cellZeroPullbackHomeomorph`: over a `0`-cell, the pullback of `p` along the
+  characteristic map is the fibre over the centre of the cell.
 * `TauCeti.TopCat.isColimitCofanFiberHomologyToPreimageSkeletonZero`: `E¹_{0,q}` is the direct sum
   of the fibre homology over the centres of the `0`-cells.
 * `TauCeti.TopCat.oneCellTransportDifference`: the map `⨁ⱼ Hq(p⁻¹(χⱼ(-1))) ⟶ E¹_{0,q}`,
@@ -173,7 +175,7 @@ lemma fiberHomologyToPreimageSkeletonZero_eq_zero (q : ℕ) {b : B}
 variable (p) in
 /-- Over a `0`-cell `k`, the pullback `Pₖ` of `p` along the characteristic map is the fibre of `p`
 over the centre of the cell. -/
-private def cellZeroPullbackHomeomorph (k : cell C 0) :
+def cellZeroPullbackHomeomorph (k : cell C 0) :
     p.fiber (zeroCellCenter C k) ≃ₜ (cellDiskPullbackPair p C 0 k).fst where
   toFun e := ⟨(⟨0, mem_closedBall_self zero_le_one⟩, e.val),
     (cellULiftMap_zero_apply k _).trans (p.apply_coe_fiber _ e).symm⟩
@@ -184,6 +186,17 @@ private def cellZeroPullbackHomeomorph (k : cell C 0) :
   right_inv x := Subtype.ext (Prod.ext (Subsingleton.elim _ _) rfl)
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
+
+/-- The identification of the fibre over the centre of a `0`-cell `k` with the pullback `Pₖ`,
+followed by the projection of `Pₖ` to `p⁻¹(X⁰)`, is the inclusion of the fibre. -/
+@[reassoc]
+lemma isoOfHomeo_cellZeroPullbackHomeomorph_hom_comp_fst (k : cell C 0) :
+    (_root_.TopCat.isoOfHomeo (cellZeroPullbackHomeomorph p k)).hom ≫
+        TopPair.Hom.fst (cellDiskPullbackPairMap p C 0 k) =
+      fiberToPreimageSkeletonZero p C (zeroCellCenter C k).property := by
+  ext e
+  exact Subtype.ext ((coe_cellDiskPullbackPairMap_fst_apply 0 k _).trans
+    (coe_fiberToPreimageSkeletonZero_apply _ e).symm)
 
 variable (p) in
 /-- The identification `Hq(p⁻¹(χₖ(0)); R) ≅ Hq(Pₖ, ∂Pₖ; R)` over a `0`-cell `k`, induced by the
@@ -215,13 +228,8 @@ private lemma cellZeroFiberHomologyIso_hom_comp (q : ℕ) (k : cell C 0) :
   refine (congrArg (_ ≫ ·) (TopPair.singularHomologyπ_naturality (R := ModuleCat.of R R)
     (cellDiskPullbackPairMap p C 0 k) q).symm).trans ?_
   refine (Category.assoc _ _ _).symm.trans ?_
-  have hg : (_root_.TopCat.isoOfHomeo (cellZeroPullbackHomeomorph p k)).hom ≫
-      TopPair.Hom.fst (cellDiskPullbackPairMap p C 0 k) =
-        fiberToPreimageSkeletonZero p C (zeroCellCenter C k).property := by
-    ext e
-    exact Subtype.ext ((coe_cellDiskPullbackPairMap_fst_apply 0 k _).trans
-      (coe_fiberToPreimageSkeletonZero_apply _ e).symm)
-  rw [fiberHomologyToPreimageSkeletonZero_def, ← hg, Functor.map_comp]
+  rw [fiberHomologyToPreimageSkeletonZero_def,
+    ← isoOfHomeo_cellZeroPullbackHomeomorph_hom_comp_fst, Functor.map_comp]
   rfl
 
 variable (hp : serreFibrations p)

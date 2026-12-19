@@ -64,6 +64,10 @@ Monster.
   to the two factor sets.
 * `TauCeti.BinaryCode.CodeLoop.sign_standardAut_apply_add`: that additivity for a standard
   automorphism.
+* `TauCeti.BinaryCode.CodeLoop.apply_neg_one_of_mem_range_standardAutToMulAut`,
+  `TauCeti.BinaryCode.CodeLoop.apply_eq_or_eq_neg_of_mem_range_standardAutToMulAut`: the
+  automorphisms of the loop underlying the standard automorphisms fix `-1` and carry an element
+  above the all-ones word to itself or to its negative.
 * `TauCeti.BinaryCode.CodeLoop.natCard_standardAut`: the number of standard automorphisms.
 * `TauCeti.BinaryCode.CodeLoop.standardAutToMulAut_injective`: a standard automorphism is
   determined by its automorphism of the loop when the permutation automorphisms of the code act
@@ -198,6 +202,12 @@ theorem apply_ofSign_of_word_eq_zero {θ : LoopFactorSet C} {θ' : LoopFactorSet
     revert b
     decide
 
+/-- A multiplicative map of code loops that fixes `-1` commutes with negation. -/
+theorem apply_neg_of_apply_neg_one {θ : LoopFactorSet C} {θ' : LoopFactorSet D} {F : Type*}
+    [FunLike F (CodeLoop θ) (CodeLoop θ')] [MulHomClass F (CodeLoop θ) (CodeLoop θ')] (f : F)
+    (hf : f (-1) = -1) (x : CodeLoop θ) : f (-x) = -f x := by
+  rw [← neg_one_mul, map_mul, hf, neg_one_mul]
+
 /-- A multiplicative map of code loops that fixes the signs changes the sign of an element by the
 sign of the image of the element of sign zero above the same codeword. -/
 theorem sign_apply_of_apply_ofSign {θ : LoopFactorSet C} {θ' : LoopFactorSet D} {F : Type*}
@@ -325,6 +335,24 @@ theorem word_standardAut_apply (p : standardAut θ) (x : CodeLoop θ) :
 theorem standardAut_apply_ofSign (p : standardAut θ) (a : ZMod 2) :
     p.val.1 (ofSign a) = ofSign a :=
   apply_ofSign_of_word_eq_zero _ (by rw [p.property, ofSign_word, smul_zero]) a
+
+/-- An automorphism of a code loop that underlies a standard automorphism fixes the sign `-1`. -/
+theorem apply_neg_one_of_mem_range_standardAutToMulAut {f : MulAut (CodeLoop θ)}
+    (hf : f ∈ (standardAutToMulAut θ).range) : f (-1) = -1 := by
+  obtain ⟨p, rfl⟩ := hf
+  rw [standardAutToMulAut_apply, ← ofSign_one, standardAut_apply_ofSign]
+
+/-- An automorphism of a code loop that underlies a standard automorphism carries an element `w`
+above the all-ones word to `w` or to `-w`: the coordinate permutations fix the all-ones word. -/
+theorem apply_eq_or_eq_neg_of_mem_range_standardAutToMulAut {f : MulAut (CodeLoop θ)}
+    (hf : f ∈ (standardAutToMulAut θ).range) {w : CodeLoop θ}
+    (hw : (w.word : ι → ZMod 2) = 1) : f w = w ∨ f w = -w := by
+  obtain ⟨p, rfl⟩ := hf
+  obtain ⟨e, he⟩ := mem_permutationGroup.mp (permutationAut_le_permutationGroup p.val.2.property)
+  refine word_eq_word_iff.mp (Subtype.ext ?_)
+  rw [standardAutToMulAut_apply, word_standardAut_apply, coe_smul_permutationAut, ← he, hw]
+  ext
+  simp
 
 /-- The signs of the images under a standard automorphism of the elements of sign zero are
 additive in the codeword up to the factor set and its transport along the coordinate permutation

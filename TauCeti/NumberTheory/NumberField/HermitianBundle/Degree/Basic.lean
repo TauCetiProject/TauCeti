@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.RingTheory.FractionalIdeal.Norm
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
 # The Arakelov degree of a hermitian line
@@ -81,11 +82,8 @@ theorem sectionDegree_eq_sum_infinitePlace (s : E) : h.sectionDegree s =
   rw [sectionDegree_def]
   congr 1
   simp_rw [← h.placeNorm_mk]
-  classical
-  rw [← Finset.sum_fiberwise Finset.univ InfinitePlace.mk]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [Finset.sum_congr rfl fun σ hσ => by rw [(Finset.mem_filter.1 hσ).2], Finset.sum_const,
-    ← nsmul_eq_mul, ← InfinitePlace.card_filter_mk_eq]
+  simpa only [nsmul_eq_mul] using
+    InfinitePlace.sum_comp_mk (fun v ↦ Real.log (h.placeNorm v s))
 
 /-- Rescaling the metric by `e^{-c}` adds `[K : ℚ] c` to the degree computed with a nonzero
 section of a flat module. -/

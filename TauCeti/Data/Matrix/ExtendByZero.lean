@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Data.Matrix.Block
+public import Mathlib.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Extension of matrices by zero
@@ -14,6 +17,10 @@ A rectangular matrix extends by zero along independent embeddings of its row and
 indices. Entries on the embedded rectangle are unchanged; a row or column outside that
 rectangle vanishes. No finiteness, algebraic operations beyond zero, or decidable equality
 of the index types are required.
+
+A square matrix with no entries from the coordinates satisfying `p` to the others acts on the
+extension by zero of a vector on those coordinates through its block on them
+(`Matrix.mulVec_extend_val_zero_of_apply_eq_zero`).
 -/
 
 public section
@@ -139,5 +146,23 @@ theorem extendByZero_sum {A S : Type*} [AddCommMonoid S] (s : Finset A)
   induction s using Finset.induction_on with
   | empty => simp only [Finset.sum_empty, extendByZero_zero]
   | @insert a s ha ih => simp only [Finset.sum_insert ha, extendByZero_add, ih]
+
+/-- If a square matrix `M` has no entries in the rows outside `p` and the columns in `p`, then
+it acts on the extension by zero of a vector `v` on the coordinates in `p` through its block on
+them. -/
+theorem mulVec_extend_val_zero_of_apply_eq_zero {n S : Type*} [Fintype n]
+    [NonUnitalNonAssocSemiring S] {p : n → Prop} [DecidablePred p] {M : Matrix n n S}
+    (hM : ∀ i j, ¬ p i → p j → M i j = 0) (v : {i // p i} → S) :
+    M *ᵥ Function.extend Subtype.val v 0 = Function.extend Subtype.val (M.toBlock p p *ᵥ v) 0 := by
+  rw [mulVec_extend_zero Subtype.val_injective]
+  have hcomp : (M.submatrix id Subtype.val *ᵥ v) ∘ Subtype.val = M.toBlock p p *ᵥ v := by
+    ext i
+    rw [Function.comp_apply, ← submatrix_mulVec_apply, toBlock]
+  rw [← hcomp]
+  refine (Function.extend_comp_eq_of_forall_notMem_range fun i hi ↦ ?_).symm
+  have hni : ¬ p i := fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
+  rw [mulVec_apply_eq_sum]
+  exact Finset.sum_eq_zero fun j _ ↦ by
+    rw [submatrix_apply, id_eq, hM i j hni j.property, zero_mul]
 
 end Matrix

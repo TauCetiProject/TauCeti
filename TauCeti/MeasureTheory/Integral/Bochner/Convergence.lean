@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -31,9 +32,10 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `TendstoUniformlyOn.tendsto_setLIntegral_enorm_sub`: uniform convergence on a set of finite
   measure sends the lower integrals `∫⁻_s ‖f i - g‖ₑ` to `0`, which is `L¹` convergence on that set
   when the differences are almost everywhere strongly measurable.
-* `TendstoUniformlyOn.tendsto_setIntegral_norm_sub_of_eqOn_compl`: if moreover `s` is measurable
-  and eventually `f i = g` off `s`, then `∫_{t i} ‖f i - g‖ → 0` for any sets `t i`, which may
-  vary with `i`, as when the domain of integration is rescaled with the index.
+* `TendstoUniformlyOn.tendsto_setIntegral_norm_sub_of_ae_eq_of_notMem`: if moreover `s` is
+  measurable and eventually `f i = g` almost everywhere on `t i` off `s`, then
+  `∫_{t i} ‖f i - g‖ → 0`, for sets `t i` which may vary with `i`, as when the domain of
+  integration is rescaled with the index.
 * `TendstoUniformly.tendsto_integral_smul_of_integrable`: integrals against a fixed integrable
   weight `w` converge along any filter when scalar multipliers, in a space acting boundedly on the
   codomain of `w`, converge uniformly to `f`, with `f • w` integrable and the products `fs i • w`
@@ -54,6 +56,15 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `tendsto_integral_of_tendsto_measureReal_univ_of_tendstoUniformlyOn`: the same for functions
   converging uniformly on a compact set `K` to a function continuous on `K`, against measures
   carried by `K`.
+
+## Bounded convergence on a set of finite measure
+
+A function bounded by a constant `c` and vanishing outside a set `S` of finite measure is
+dominated by the integrable function equal to `c` on `S`, so dominated convergence applies with the
+constant bound alone.
+
+* `tendsto_integral_of_norm_le_of_support_subset`: bounded convergence for functions that are
+  uniformly bounded and vanish outside a fixed set of finite measure.
 -/
 
 public section
@@ -175,29 +186,34 @@ theorem _root_.TendstoUniformlyOn.tendsto_setLIntegral_enorm_sub {α E ι : Type
     _ ≤ ε := hηε.le
 
 /-- **`L¹` convergence from uniform convergence on a set carrying the differences.** If `f i → g`
-uniformly on a measurable set `K` of finite measure and eventually `f i = g` off `K`, then
-`∫_{s i} ‖f i - g‖ → 0` for every family of sets `s i`, which may vary with `i`. -/
-theorem _root_.TendstoUniformlyOn.tendsto_setIntegral_norm_sub_of_eqOn_compl {X F ι : Type*}
+uniformly on a measurable set `K` of finite measure and eventually `f i = g` almost everywhere on
+`s i` off `K`, then `∫_{s i} ‖f i - g‖ → 0`, for sets `s i` which may vary with `i`, as when the
+domain of integration is rescaled with the index. -/
+theorem _root_.TendstoUniformlyOn.tendsto_setIntegral_norm_sub_of_ae_eq_of_notMem {X F ι : Type*}
     [MeasurableSpace X] [NormedAddCommGroup F] {μ : Measure X} {l : Filter ι} {f : ι → X → F}
     {g : X → F} {K : Set X} (h : TendstoUniformlyOn f g l K) (hK : MeasurableSet K)
-    (hμK : μ K ≠ ∞) (hf : ∀ᶠ i in l, Set.EqOn (f i) g Kᶜ) (s : ι → Set X) :
+    (hμK : μ K ≠ ∞) {s : ι → Set X}
+    (hf : ∀ᶠ i in l, ∀ᵐ x ∂μ.restrict (s i), x ∉ K → f i x = g x) :
     Tendsto (fun i ↦ ∫ x in s i, ‖f i x - g x‖ ∂μ) l (𝓝 0) := by
   have hlim := h.tendsto_setLIntegral_enorm_sub hμK
   refine squeeze_zero' (.of_forall fun i ↦ integral_nonneg fun _ ↦ norm_nonneg _) ?_
     ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim)
   filter_upwards [hf, hlim.eventually_ne ENNReal.zero_ne_top] with i hi hfin
-  -- The integrand vanishes off `K`, so its integral over `s i` is at most its integral over `K`.
-  have hind : (fun x ↦ ‖f i x - g x‖ₑ) = K.indicator fun x ↦ ‖f i x - g x‖ₑ := by
-    ext x
-    by_cases hx : x ∈ K
-    · rw [Set.indicator_of_mem hx]
-    · rw [Set.indicator_of_notMem hx, hi hx, sub_self, eNorm_zero]
+  -- The integrand vanishes on `s i` off `K`, so its integral over `s i` is at most its integral
+  -- over `K`.
+  have hind : ∀ᵐ x ∂μ.restrict (s i),
+      ‖f i x - g x‖ₑ ≤ K.indicator (fun x ↦ ‖f i x - g x‖ₑ) x := hi.mono fun x hx ↦ by
+    by_cases hxK : x ∈ K
+    · rw [Set.indicator_of_mem hxK]
+    · rw [hx hxK, sub_self, eNorm_zero]
+      exact zero_le
   calc ∫ x in s i, ‖f i x - g x‖ ∂μ ≤ (∫⁻ x in s i, ‖f i x - g x‖ₑ ∂μ).toReal := by
         simpa only [norm_norm, ofReal_norm] using (Real.le_norm_self _).trans
           (norm_integral_le_lintegral_norm (μ := μ.restrict (s i)) fun x ↦ ‖f i x - g x‖)
     _ ≤ (∫⁻ x in K, ‖f i x - g x‖ₑ ∂μ).toReal := by
-        refine ENNReal.toReal_mono hfin (setLIntegral_le_lintegral _ _ |>.trans_eq ?_)
-        rw [← lintegral_indicator hK, ← hind]
+        refine ENNReal.toReal_mono hfin ((lintegral_mono_ae hind).trans ?_)
+        rw [← lintegral_indicator hK]
+        exact setLIntegral_le_lintegral _ _
 
 /-- **Integrals against a compactly supported weight pass to uniform limits.** Let `a` be a
 weight, with values in a normed ring acting boundedly on `F`, with compact support that is
@@ -329,5 +345,35 @@ theorem norm_integral_smul_sub_le {X 𝕜 F : Type*} [TopologicalSpace X] [Measu
   · exact (norm_smul_le (f x - g x) (w x)).trans
       (mul_le_mul_of_nonneg_right (by simpa only [dist_eq_norm] using hfg x hxK) (norm_nonneg _))
   · rw [hvan x hxK, norm_zero]; positivity
+
+section BoundedSupport
+
+open Function
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {S : Set X} {c : ℝ}
+
+/-- **Bounded convergence on a set of finite measure.** If functions `F i`, uniformly bounded by
+`c` and vanishing outside a set `S` of finite measure, converge almost everywhere to `f`, then
+their integrals converge to that of `f`. -/
+theorem tendsto_integral_of_norm_le_of_support_subset {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {F : ι → X → E}
+    {f : X → E} (hF : ∀ i, AEStronglyMeasurable (F i) μ) (hμS : μ S < ∞)
+    (hFc : ∀ i x, ‖F i x‖ ≤ c) (hFS : ∀ i, support (F i) ⊆ S)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun i ↦ F i x) l (𝓝 (f x))) :
+    Tendsto (fun i ↦ ∫ x, F i x ∂μ) l (𝓝 (∫ x, f x ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have := isFiniteMeasure_restrict.mpr hμS.ne
+  have hF0 (i : ι) {x : X} (hx : x ∉ S) : F i x = 0 := notMem_support.mp fun h ↦ hx (hFS i h)
+  have hf : ∀ᵐ x ∂μ, x ∉ S → f x = 0 := by
+    filter_upwards [hlim] with x hx hxS
+    exact tendsto_nhds_unique hx (tendsto_const_nhds.congr fun i ↦ (hF0 i hxS).symm)
+  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hf]
+  exact (tendsto_integral_filter_of_dominated_convergence (fun _ ↦ c)
+    (.of_forall fun i ↦ (hF i).restrict) (.of_forall fun i ↦ .of_forall (hFc i))
+    (integrable_const c) (ae_restrict_of_ae hlim)).congr
+    fun i ↦ setIntegral_eq_integral_of_forall_compl_eq_zero fun _ ↦ hF0 i
+
+end BoundedSupport
 
 end TauCeti.MeasureTheory

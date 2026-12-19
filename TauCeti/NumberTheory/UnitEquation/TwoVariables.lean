@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 
 import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.Data.Int.GCD
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.NumberTheory.DiophantineApproximation.Subspace.AffineProd
@@ -21,6 +22,10 @@ Given a finite set `S` of finite places of a number field, `finite_setOf_unit_ad
 shows that there are finitely many pairs `(x, y)` satisfying `a x + b y = 1` for which both
 coordinates have absolute value one at every finite place outside `S`. The coefficients `a`
 and `b` can be any nonzero elements of the number field.
+
+Siegel's identity reduces the simultaneous S-unit conditions on three pairwise nonproportional
+linear forms to this equation. The resulting finiteness theorem for primitive integer pairs is
+`finite_setOf_isCoprime_linear_mem_unit`.
 
 ## References
 
@@ -188,5 +193,44 @@ theorem finite_setOf_unit_add_unit_eq_one (S : Finset (HeightOneSpectrum (𝓞 K
         (Projectivization.eq_normalizedRep_of_mem_submodule hqMem hq').symm
     exact Prod.ext (Units.ext (by simpa only [hvec₀] using congrFun hvec 0))
       (Units.ext (by simpa only [hvec₁] using congrFun hvec 1))
+
+/-- For three pairwise nonproportional binary linear forms over a number field, only finitely
+many coprime integer pairs give S-unit values for all three forms. -/
+theorem finite_setOf_isCoprime_linear_mem_unit (D : Finset (HeightOneSpectrum (𝓞 K)))
+    {k l m : K × K} (hkl : k.1 * l.2 - k.2 * l.1 ≠ 0)
+    (hkm : k.1 * m.2 - k.2 * m.1 ≠ 0) (hml : m.1 * l.2 - m.2 * l.1 ≠ 0) :
+    {p : ℤ × ℤ | IsCoprime p.1 p.2 ∧ ∀ r ∈ ({k, l, m} : Set (K × K)),
+      ∃ u : Kˣ, u ∈ (D : Set (HeightOneSpectrum (𝓞 K))).unit K ∧
+        (u : K) = r.1 * p.1 + r.2 * p.2}.Finite := by
+  let a := Units.mk0 _ (div_ne_zero hml hkl)
+  let b := Units.mk0 _ (div_ne_zero hkm hkl)
+  -- The first ratio determines the primitive pair up to simultaneous negation.
+  have fiber (t : K) : {p : ℤ × ℤ | IsCoprime p.1 p.2 ∧
+      k.1 * p.1 + k.2 * p.2 = t * (m.1 * p.1 + m.2 * p.2)}.Finite := by
+    by_contra h
+    obtain ⟨p, hp⟩ := Set.Infinite.nonempty h
+    refine h (((Set.finite_singleton (-p)).insert p).subset fun q hq ↦ ?_)
+    have he : p.1 * q.2 = p.2 * q.1 := by
+      have h : (p.1 : K) * q.2 = (p.2 : K) * q.1 := by
+        apply mul_left_cancel₀ hkm
+        linear_combination (m.1 * q.1 + m.2 * q.2) * hp.2 - (m.1 * p.1 + m.2 * p.2) * hq.2
+      exact_mod_cast h
+    rcases Int.eq_or_eq_neg_of_isCoprime_mul_eq hp.1 hq.1 he with h | h
+    · exact .inl (Prod.ext h.1 h.2)
+    · exact .inr (Prod.ext h.1 h.2)
+  refine ((finite_setOf_unit_add_unit_eq_one D a b).biUnion
+    (fun u _ ↦ fiber (u.1 : K))).subset ?_
+  rintro p ⟨hp, hu⟩
+  obtain ⟨x, hx, ex⟩ := hu k (by simp)
+  obtain ⟨y, hy, ey⟩ := hu l (by simp)
+  obtain ⟨z, hz, ez⟩ := hu m (by simp)
+  refine Set.mem_iUnion₂.mpr ⟨(x / z, y / z), ⟨div_mem hx hz, div_mem hy hz, ?_⟩, hp, ?_⟩
+  · -- Siegel's identity, with determinants in place of differences of roots.
+    simp only [a, b, Units.val_mk0, Units.val_div_eq_div_val]
+    rw [div_mul_div_comm, div_mul_div_comm, ← add_div,
+      div_eq_one_iff_eq (mul_ne_zero hkl z.ne_zero),
+      ex, ey, ez]
+    ring
+  · rw [Units.val_div_eq_div_val, ← ex, ← ez, div_mul_cancel₀ _ z.ne_zero]
 
 end TauCeti.NumberField

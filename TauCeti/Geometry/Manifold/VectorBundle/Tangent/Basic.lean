@@ -109,9 +109,10 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.tangentSpaceOpenEquiv`: the canonical continuous linear equivalence between
   the tangent space of an open submanifold and the ambient tangent space.
 * `TauCeti.Manifold.mfderiv_subtype_val`: the differential of the inclusion is the canonical
-  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`),
-  and the inclusion of nested open submanifolds has the identity of the model space as its
-  differential (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
+  tangent-space equivalence, it is injective (`TauCeti.Manifold.mfderiv_subtype_val_injective`)
+  and invertible (`TauCeti.Manifold.isInvertible_mfderiv_subtype_val`), and the inclusion of
+  nested open submanifolds has the identity of the model space as its differential
+  (`TauCeti.Manifold.mfderiv_inclusion_apply`, and
   `TauCeti.Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply` under `tangentSpaceOpenEquiv`).
 * `TauCeti.Manifold.tangentMap_subtype_val`: the tangent map of the inclusion under this
   equivalence.
@@ -146,6 +147,8 @@ changes and trivializations. For disjoint unions see
   `TauCeti.Manifold.hasMFDerivAt_prod_right_comm` and
   `TauCeti.Manifold.mfderiv_prod_right_comm_apply` compute that differential as the same exchange
   of the components of a tangent vector.
+* `TauCeti.Manifold.hasMFDerivAt_prodAssoc`, `TauCeti.Manifold.mfderiv_prodAssoc`: the differential
+  of `Equiv.prodAssoc` is the reassociation of the model space.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_id` and
   `TauCeti.Manifold.isInvertible_mfderiv_prodMap_id_left`: the differential of `(x, t) ↦ (x, φ t)`
   on `M × 𝕜` multiplies the `𝕜`-component by `φ' t`, so it is invertible where `φ' t ≠ 0`.
@@ -953,6 +956,11 @@ theorem mfderiv_subtype_val_injective {U : Opens M} (x : U) :
   rw [mfderiv_subtype_val]
   exact (tangentSpaceOpenEquiv (I := I) x).injective
 
+/-- The differential of an open-submanifold inclusion is invertible. -/
+theorem isInvertible_mfderiv_subtype_val {U : Opens M} (x : U) :
+    (mfderiv I I (Subtype.val : U → M) x).IsInvertible :=
+  ⟨tangentSpaceOpenEquiv (I := I) x, (mfderiv_subtype_val x).symm⟩
+
 /-- The tangent map of an open submanifold's inclusion identifies its tangent vectors with
 ambient tangent vectors through `tangentSpaceOpenEquiv`. -/
 @[simp]
@@ -1313,6 +1321,20 @@ theorem mfderiv_prod_right_comm_apply (q : (M × N) × M')
   -- Both sides live in the model space `(E × E') × F`, where the product equivalences of
   -- `hasMFDerivAt_prod_right_comm` act by definition as `((a, b), c) ↦ ((a, c), b)`.
   rfl
+
+/-- The differential of the reassociation `Equiv.prodAssoc : (M × N) × M' → M × (N × M')` is the
+reassociation `ContinuousLinearEquiv.prodAssoc` of the model space. -/
+theorem hasMFDerivAt_prodAssoc (q : (M × N) × M') :
+    HasMFDerivAt ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
+  ((hasMFDerivAt_fst q.1).comp q (hasMFDerivAt_fst q)).prodMk
+    (((hasMFDerivAt_snd q.1).comp q (hasMFDerivAt_fst q)).prodMk (hasMFDerivAt_snd q))
+
+/-- The differential of `Equiv.prodAssoc` is `ContinuousLinearEquiv.prodAssoc`. -/
+theorem mfderiv_prodAssoc (q : (M × N) × M') :
+    mfderiv ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q =
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
+  (hasMFDerivAt_prodAssoc q).mfderiv
 
 end RightComm
 
