@@ -52,6 +52,11 @@ open scoped Classical in
 noncomputable def altChains (a b : P) : ℤ :=
   ∑ C ∈ chainsBetween a b, (-1 : ℤ) ^ (C.card - 1)
 
+/-- Definition of `altChains a b` as the alternating sum over `chainsBetween a b`. -/
+theorem altChains_def (a b : P) :
+    altChains a b = ∑ C ∈ chainsBetween a b, (-1 : ℤ) ^ (C.card - 1) :=
+  rfl
+
 /-- Membership in `chainsBetween a b`: a chain inside `[a, b]` containing `a` and `b`. -/
 @[simp]
 theorem mem_chainsBetween {a b : P} {C : Finset P} :

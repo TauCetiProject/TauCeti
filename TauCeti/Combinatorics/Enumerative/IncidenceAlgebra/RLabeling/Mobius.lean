@@ -74,6 +74,7 @@ private theorem mem_openChains {C : Finset P} :
   classical
   simp [openChains]
 
+omit [DecidableEq P] in
 private theorem top_notMem_of_mem_openChains {D : Finset P} (hD : D ∈ openChains P) :
     (⊤ : P) ∉ D :=
   fun h => ((mem_openChains.1 hD).2 _ h).2 rfl
@@ -109,6 +110,7 @@ private theorem insert_insert_mem_chainsBetween [LocallyFiniteOrder P] {D : Fins
   · exact Or.inl le_top
   · exact hch ha hb hab
 
+omit [Fintype P] in
 private theorem insert_insert_erase_erase_of_mem_chainsBetween [LocallyFiniteOrder P]
     (hbt : (⊥ : P) ≠ ⊤) {C : Finset P} (hC : C ∈ chainsBetween (⊥ : P) ⊤) :
     insert ⊥ (insert ⊤ ((C.erase ⊥).erase ⊤)) = C := by
@@ -148,11 +150,13 @@ private theorem mem_openChains_of_image_grade {D : Finset P} (hch : IsChain (· 
 variable [LocallyFiniteOrder P]
 
 /-- For `⊥ ≠ ⊤`, `altChains ⊥ ⊤` equals `-∑_{T ⊆ (0, n)} (-1)^#T * flagF P T`. -/
-private theorem altChains_bot_top_eq_neg_sum_flagF (hbt : (⊥ : P) ≠ ⊤) :
+omit [Fintype P] in
+private theorem altChains_bot_top_eq_neg_sum_flagF [Finite P] (hbt : (⊥ : P) ≠ ⊤) :
     altChains (⊥ : P) ⊤ =
       -∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, (-1 : ℤ) ^ T.card * (flagF P T : ℤ) := by
   classical
-  rw [altChains]
+  have : Fintype P := Fintype.ofFinite P
+  rw [altChains_def]
   have h1 : ∑ C ∈ chainsBetween (⊥ : P) ⊤, (-1 : ℤ) ^ (C.card - 1) =
       ∑ D ∈ openChains P, (-1 : ℤ) ^ (D.card + 1) := by
     refine sum_nbij' (fun C => (C.erase ⊥).erase ⊤) (fun D => insert ⊥ (insert ⊤ D))
@@ -169,7 +173,8 @@ private theorem altChains_bot_top_eq_neg_sum_flagF (hbt : (⊥ : P) ≠ ⊤) :
       -∑ D ∈ openChains P, (-1 : ℤ) ^ (D.image (grade ℕ)).card := by
     rw [← sum_neg_distrib]
     refine sum_congr rfl fun D hD => ?_
-    have hinj := (mem_openChains.1 hD).1.injOn_of_strictMonoOn (grade_strictMono.strictMonoOn _)
+    have hinj := (mem_openChains.1 hD).1.injOn_of_strictMonoOn
+      ((grade_strictMono : StrictMono (grade ℕ : P → ℕ)).strictMonoOn _)
     rw [card_image_of_injOn hinj, pow_succ]
     ring
   rw [h2]
@@ -218,7 +223,8 @@ theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
     rw [eq_comm, ← Nat.cast_one, Nat.cast_inj, Nat.card_eq_one_iff_unique]
     have hEqEmpty : ∀ A : {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = ∅},
         A.val = ∅ := fun A => by
-      have hinj := A.property.1.injOn_of_strictMonoOn (grade_strictMono.strictMonoOn _)
+      have hinj := A.property.1.injOn_of_strictMonoOn
+        ((grade_strictMono : StrictMono (grade ℕ : P → ℕ)).strictMonoOn _)
       rw [← card_eq_zero, ← card_image_of_injOn hinj, A.property.2]
       simp
     exact ⟨⟨fun A B => Subtype.ext ((hEqEmpty A).trans (hEqEmpty B).symm)⟩,
