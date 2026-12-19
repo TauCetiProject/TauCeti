@@ -76,7 +76,9 @@ For `t ≥ 0`, the outer parallel set `K + t • closedBall 0 1` of a compact se
 `2 ‖x - y‖ ≤ δ`, the ball of radius `‖x - y‖` about the midpoint of `x` and `y` lies in the closed
 `δ`-thickening of `S` (`TauCeti.ball_midpoint_subset_cthickening`). In a seminormed real affine
 space, the open ball of radius `dist x y / 2` about the midpoint of `x` and `y` lies in the ball of
-radius `dist x y` about `x` (`TauCeti.ball_midpoint_subset_ball`).
+radius `dist x y` about `x` (`TauCeti.ball_midpoint_subset_ball`). In a proper real normed space,
+a closed ball inside an open set stays inside it after its radius grows by some `δ > 0`
+(`TauCeti.exists_pos_closedBall_add_subset`).
 
 A scalar of norm one maps the product of a set with a ball about zero to itself when it acts on the
 ball factor (`TauCeti.mapsTo_prodMk_smul_ball`). A scalar `c` maps the ball of radius `R` about
@@ -616,5 +618,18 @@ theorem ball_midpoint_subset_ball {P : Type*} [PseudoMetricSpace P] [NormedAddTo
   ball_subset_ball' (by rw [dist_midpoint_left, Real.norm_ofNat]; linarith)
 
 end Midpoint
+
+section Enlarge
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
+
+/-- In a proper real normed space, a closed ball inside an open set `U` stays inside `U` after its
+radius grows by some `δ > 0`. -/
+theorem exists_pos_closedBall_add_subset {U : Set E} (hU : IsOpen U) {x : E} {R : ℝ} (hR : 0 ≤ R)
+    (h : closedBall x R ⊆ U) : ∃ δ > 0, closedBall x (δ + R) ⊆ U := by
+  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall x R).exists_cthickening_subset_open hU h
+  exact ⟨δ, hδ, by rwa [cthickening_closedBall hδ.le hR] at hδU⟩
+
+end Enlarge
 
 end TauCeti

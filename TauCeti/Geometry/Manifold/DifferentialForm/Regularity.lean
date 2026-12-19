@@ -50,7 +50,8 @@ differentiation commutes with this extension.
 * `TauCeti.mextDeriv_mem_smoothBundleForms`: the exterior derivative preserves smooth forms.
 * `TauCeti.exists_mextDeriv_eq_of_forall_eventuallyEq_add_const`: a global function which near
   every point differs by a constant from a local primitive of a `1`-form is itself a primitive.
-* `TauCeti.mextDerivₗ`: the exterior derivative as a linear map on smooth fixed-coefficient forms.
+* `TauCeti.mextDerivₗ`: the exterior derivative as a linear map on smooth fixed-coefficient forms,
+  which vanishes in degrees at least the dimension (`TauCeti.mem_ker_mextDerivₗ_of_finrank_le`).
 * `TauCeti.contMDiffAt_ofFunction_iff`, `TauCeti.isSmoothForm_ofFunction_iff`: the `0`-form of a
   function is as regular as the function, pointwise and globally.
 * `TauCeti.mdifferentiableAt_ofFunction`: the `0`-form of a differentiable function is a
@@ -602,6 +603,13 @@ variable (I) in
 theorem mextDerivₗ_apply [IsManifold I 2 M] (k : ℕ) (φ : SmoothForm I M F k) :
     (mextDerivₗ I k φ : RoughForm I M F (k + 1)) = mextDeriv φ.val :=
   (rfl)
+
+/-- On a manifold of finite dimension at most `k`, every smooth `k`-form is closed: it lies in the
+kernel of the exterior derivative. -/
+theorem mem_ker_mextDerivₗ_of_finrank_le [IsManifold I 2 M] [FiniteDimensional ℝ E]
+    (h : Module.finrank ℝ E ≤ k) (φ : SmoothForm I M F k) : φ ∈ LinearMap.ker (mextDerivₗ I k) :=
+  LinearMap.mem_ker.2 (Subtype.ext ((mextDerivₗ_apply I k φ).trans
+    (mextDeriv_eq_zero_of_finrank_le h φ.val)))
 
 /-- The exterior derivative of a smooth function, regarded as a `0`-form, evaluated on a tangent
 vector, is the derivative of the function applied to that vector. -/

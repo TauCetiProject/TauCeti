@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Orbit
+public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Projectivity
+
+/-!
+# Stabilizers of proper homogeneous varieties
+
+Let a reduced affine group of finite type over an algebraically closed field act transitively
+on the rational points of a reduced scheme locally of finite type. The scheme is proper
+exactly when a point's scheme-theoretic stabilizer contains a Borel subgroup. If that stabilizer
+is smooth, this is equivalent to parabolicity. These statements apply to the given scheme and
+action, using the orbit comparison with the native fppf quotient by the stabilizer.
+
+In particular, proper homogeneous schemes in this setting are projective. Smoothness of the
+stabilizer is needed only to express the criterion as parabolicity: in positive characteristic
+a proper homogeneous variety can have a non-smooth stabilizer.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Propositions 7.11 and 7.15, Theorem 17.16.
+* J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §§21–23.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory AlgebraicGeometry
+open scoped CategoryTheory.MonObj
+
+namespace TauCeti.SchemeAction
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k]
+  (G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced G]
+  {X : Scheme.{u}} [X.Over (Spec (CommRingCat.of k))]
+  [ModObj ((Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)))
+    (X.asOver (Spec (CommRingCat.of k)))]
+  [LocallyOfFiniteType (X ↘ Spec (CommRingCat.of k))] [IsReduced X]
+  (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X.asOver (Spec (CommRingCat.of k)))
+  (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+      X.asOver (Spec (CommRingCat.of k)),
+    ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+      (Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)), g • x = y)
+
+include htrans
+
+/-- A reduced homogeneous scheme is proper exactly when its scheme-theoretic stabilizer
+contains a Borel subgroup. No smoothness assumption on the stabilizer is required. -/
+theorem isProper_iff_exists_le_isBorelOverAlgClosed_stabilizerHopfIdeal :
+    IsProper (X ↘ Spec (CommRingCat.of k)) ↔
+      ∃ B : HopfIdeal k G, HopfIdeal.IsBorelOverAlgClosed k G B ∧
+        stabilizerHopfIdeal G.obj x ≤ B := by
+  let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
+  exact HopfIdeal.isProper_overHom_iff_exists_le_isBorelOverAlgClosed _
+    (fppfHomogeneousQuotientStabilizerIso G.obj x htrans)
+
+/-- Properness and projectivity agree for a reduced homogeneous scheme of a reduced affine
+group of finite type over an algebraically closed field. -/
+theorem isProjectiveOver_iff_isProper_of_transitive :
+    X.IsProjectiveOver k ↔ IsProper (X ↘ Spec (CommRingCat.of k)) := by
+  let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
+  exact CommHopfAlgCat.isProjectiveOver_iff_isProper_of_fppfHomogeneousQuotient_iso G.obj
+    (stabilizerHopfIdeal G.obj x) (fppfHomogeneousQuotientStabilizerIso G.obj x htrans)
+
+/-- A reduced homogeneous scheme with smooth scheme-theoretic stabilizer is proper exactly
+when that stabilizer is parabolic. The ambient affine group need not be reductive. -/
+theorem isProper_iff_isParabolicOverAlgClosed_stabilizerHopfIdeal
+    (hsmooth : smoothCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient G (stabilizerHopfIdeal G.obj x)).obj) :
+    IsProper (X ↘ Spec (CommRingCat.of k)) ↔
+      HopfIdeal.IsParabolicOverAlgClosed k G (stabilizerHopfIdeal G.obj x) := by
+  let : IsReduced (X.asOver (Spec (CommRingCat.of k))).left := inferInstanceAs (IsReduced X)
+  exact HopfIdeal.isProper_overHom_iff_isParabolicOverAlgClosed _ hsmooth
+    (fppfHomogeneousQuotientStabilizerIso G.obj x htrans)
+
+end TauCeti.SchemeAction
