@@ -37,13 +37,16 @@ component (in the namespace `TauCeti.SymplecticForm`,
 So, for `ε` at most half that radius, `w_k` is the solution which the gluing construction attaches
 to a small kernel element.
 
-This is the statement for families of approximate solutions on `S`
+This is the statement for families of approximate solutions on an open set with finite complement
 (`TauCeti.SymplecticForm.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub`)
-applied to the maps `w_R`, which are of class `C²` on `S` for `R ≥ 1`
-(`TauCeti.Floer.contDiffOn_preglueAffineEnd_inf`), whose `t`-derivatives in the cylindrical metric
-are bounded uniformly in `R`
+applied on `S` (`TauCeti.Floer.finite_compl_thricePuncturedSphereReal`), whose cylindrical weight
+has bounded geometry (`TauCeti.Floer.hasBoundedGeometry_cylindricalWeight`) and on which every `C²`
+map with an `Lᵖ` orthonormal jet has the class of that jet in `W^{1,p}_0(S)`
+(`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal`), to the maps `w_R`. These
+are of class `C²` on `S` for `R ≥ 1` (`TauCeti.Floer.contDiffOn_preglueAffineEnd_inf`), their
+`t`-derivatives in the cylindrical metric are bounded uniformly in `R`
 (`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le`), and
-whose defects for `K_c` are `O(e^{-κ R})` in `Lᵖ(S, ρ ds dt)` (in the namespace
+their defects for `K_c` are `O(e^{-κ R})` in `Lᵖ(S, ρ ds dt)` (in the namespace
 `TauCeti.SymplecticForm`,
 `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_exchange`).
 It is the counterpart at the recentred output end of the input-exchange family of the statement at
