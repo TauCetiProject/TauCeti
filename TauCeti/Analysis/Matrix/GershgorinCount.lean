@@ -90,9 +90,10 @@ theorem card_filter_roots_charpoly_eq_card_of_disjoint_closedBall (A : Matrix n 
     (n := Fintype.card n) (U := U) (V := V) isPreconnected_Icc
     (fun _ _ i _ => ((continuous_charpoly_coeff i).comp (by fun_prop)).continuousAt)
     (fun _ _ => Filter.Eventually.of_forall fun _ => charpoly_degree_eq_dim _)
-    (isClosed_iUnion_of_finite fun _ => isClosed_iUnion_of_finite fun _ => isClosed_closedBall)
-    (isClosed_iUnion_of_finite fun _ => isClosed_iUnion_of_finite fun _ => isClosed_closedBall)
-    hUV hroots
+    (normal_separation
+      (isClosed_iUnion_of_finite fun _ => isClosed_iUnion_of_finite fun _ => isClosed_closedBall)
+      (isClosed_iUnion_of_finite fun _ => isClosed_iUnion_of_finite fun _ => isClosed_closedBall)
+      hUV) hroots
     (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one)
   have h0 : diagonal A.diag + ((0 : ℝ) : ℂ) • (A - diagonal A.diag) = diagonal A.diag := by simp
   have h1 : diagonal A.diag + ((1 : ℝ) : ℂ) • (A - diagonal A.diag) = A := by simp

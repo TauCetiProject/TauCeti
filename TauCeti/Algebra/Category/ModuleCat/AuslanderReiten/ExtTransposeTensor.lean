@@ -23,11 +23,12 @@ Let `0 → P₁ → P₀ → X → 0` be a short exact sequence of left modules 
 
 (`TauCeti.transposeTensorEquivExt`), sending `[φ] ⊗ m` to the pushout of the sequence along
 `x ↦ φ(x) • m`, naturally in `M` (`TauCeti.transposeTensorEquivExt_lTensor`). Taking `M = A` gives a
-`k`-linear identification of `Tr X ⊗_A A` with `Ext¹_A(X, A)`; no right `A`-module structure on
-`Ext¹_A(X, A)` is defined here, so `Ext¹_A(X, -)` is not expressed as a tensor product with
-`Ext¹_A(X, A)`. Both sides are computed by the cokernel of restriction
-`Hom_A(P₀, M) → Hom_A(P₁, M)`: the left by `TauCeti.homCokernelEquivExt`, the right by
-`LinearMap.auslanderReitenTransposeTensorEquivCokernel`.
+`k`-linear identification of `Tr X ⊗_A A` with `Ext¹_A(X, A)`. Both sides are computed by the
+cokernel of restriction `Hom_A(P₀, M) → Hom_A(P₁, M)`: the left by `TauCeti.homCokernelEquivExt`,
+the right by `LinearMap.auslanderReitenTransposeTensorEquivCokernel`. With the right action of `A`
+on `Ext¹_A(X, A)` through right multiplication on `A`, the comparison gives the resolution-free
+form `Ext¹_A(X, M) ≃ Ext¹_A(X, A) ⊗_A M` (`TauCeti.regularExtTensorEquivExt`, in
+`TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.RegularExtTensor`).
 
 Over a hereditary Artin algebra every finitely generated module has such a resolution
 (`TauCeti.FiniteProjectivePresentation.exists_injective_p_of_hasProjectiveDimensionLE_one`). For

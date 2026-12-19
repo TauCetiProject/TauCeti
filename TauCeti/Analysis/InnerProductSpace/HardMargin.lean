@@ -60,7 +60,9 @@ open scoped Pointwise
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
 
 /-- The feasible set of the hard-margin problem: the pairs `(w, b)` with
 `1 ≤ y i * (⟪w, x i⟫ + b)` for every `i`. -/
@@ -99,6 +101,20 @@ theorem classDistance_def (x : ι → E) (y : ι → ℝ) :
 theorem classDistance_nonneg (x : ι → E) (y : ι → ℝ) : 0 ≤ classDistance x y :=
   Metric.infDist_nonneg
 
+/-- The margin of the pair `p`: the indices `i` where `y i * (⟪w, x i⟫ + b) = 1`. -/
+def marginSet [Fintype ι] (x : ι → E) (y : ι → ℝ) (p : E × ℝ) : Finset ι :=
+  {i | y i * (inner ℝ p.1 (x i) + p.2) = 1}
+
+/-- Membership in the margin of a pair. -/
+@[simp]
+theorem mem_marginSet [Fintype ι] {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {i : ι} :
+    i ∈ marginSet x y p ↔ y i * (inner ℝ p.1 (x i) + p.2) = 1 := by
+  simp [marginSet]
+
+end Seminormed
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
+
 /-- The constraint `1 - y i * (⟪w, x i⟫ + b) ≤ 0` of the hard-margin problem, as a continuous
 affine map on `E × ℝ`. -/
 private def hardConstraint (x : ι → E) (y : ι → ℝ) (i : ι) : E × ℝ →ᴬ[ℝ] ℝ :=
@@ -120,16 +136,6 @@ private theorem fderiv_hardConstraint_apply (x : ι → E) (y : ι → ℝ) (i :
   ring
 
 variable [Fintype ι]
-
-/-- The margin of the pair `p`: the indices `i` where `y i * (⟪w, x i⟫ + b) = 1`. -/
-def marginSet (x : ι → E) (y : ι → ℝ) (p : E × ℝ) : Finset ι :=
-  {i | y i * (inner ℝ p.1 (x i) + p.2) = 1}
-
-/-- Membership in the margin of a pair. -/
-@[simp]
-theorem mem_marginSet {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {i : ι} :
-    i ∈ marginSet x y p ↔ y i * (inner ℝ p.1 (x i) + p.2) = 1 := by
-  simp [marginSet]
 
 /-- `α` is a multiplier vector for the pair `p`: it is nonnegative, vanishes off the margin of
 `p`, satisfies `∑ i, α i * y i = 0`, and expands the weight vector as
