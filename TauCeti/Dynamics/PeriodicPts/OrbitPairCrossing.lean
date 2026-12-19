@@ -9,13 +9,9 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
 public import TauCeti.Topology.Algebra.Module.Determinant
 
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Data.SignType.Basic
 import TauCeti.Dynamics.PeriodicPts.FixedPointIndex.Orbit
-import TauCeti.Logic.Function.Iterate
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
-import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # The signs of two periodic orbits crossing a fixed point
@@ -220,31 +216,6 @@ theorem sign_det_one_sub_add_sign_det_one_sub_eq
     (hH.sign_det_one_sub_pow_add_mul_eq hP₀ hP₁ hφ₀ hφ₀' hφ₁ hφ₁' hQ₀ hQ₀' hQ₁ hQ₁' hP₀d hP₁d hQ₀d
       hQ₀d' hQ₁d hQ₁d')).1.symm
 
-/-- The fixed-point index of `φ^[m] ∘ φ^[m]` on `U` at either end of a crossing of a pair of
-orbits, when every point of `U` fixed by `φ^[2 m]` is fixed by `φ^[m]`: the fixed point counts
-with the sign of `det (1 - Pᵐ Pᵐ)` and each point of the orbits of `q` and `q'` with that of
-`det (1 - Q Q)` and `det (1 - Q' Q')`. -/
-private theorem fixedPointIndex_iterate_comp_iterate (φ : C(E, E)) (hm : 1 < m) {p q q' : E}
-    (hp : φ p = p) (hq : minimalPeriod φ q = m) (hq' : minimalPeriod φ q' = m)
-    (hqq' : ∀ i, φ^[i] q ≠ q')
-    (hU : {z | z ∈ U ∧ φ^[m] z = z} = insert p ((φ^[·] q) '' Iio m ∪ (φ^[·] q') '' Iio m))
-    (h : ∀ z ∈ U, φ^[2 * m] z = z → φ^[m] z = z) {P Q Q' : E →L[ℝ] E} (hP : HasFDerivAt φ P p)
-    (hφ : ∀ i, DifferentiableAt ℝ φ (φ^[i] q)) (hφ' : ∀ i, DifferentiableAt ℝ φ (φ^[i] q'))
-    (hQ : HasFDerivAt φ^[m] Q q) (hQ' : HasFDerivAt φ^[m] Q' q')
-    (hPd : (1 - (P ^ m) ∘L (P ^ m)).det ≠ 0) (hQd : (1 - Q ∘L Q).det ≠ 0)
-    (hQd' : (1 - Q' ∘L Q').det ≠ 0) :
-    (((⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp
-        ⟨φ^[m], φ.continuous.iterate m⟩).comp U.subtypeVal).fixedPointIndex =
-      SignType.sign (1 - (P ^ m) ∘L (P ^ m)).det +
-        m * (SignType.sign (1 - Q ∘L Q).det + SignType.sign (1 - Q' ∘L Q').det) := by
-  -- `φ^[m] ∘ φ^[m]` is `φ^[2 m]`, with derivatives `Pᵐ Pᵐ = P²ᵐ` at `p` and `Q Q` at `q`.
-  rw [← P.pow_two_mul_eq_comp] at hPd ⊢
-  rw [φ.mk_iterate_comp_mk_iterate, ← two_mul]
-  exact φ.fixedPointIndex_iterate_eq_sign_det_add_mul_add hm (dvd_mul_left m 2) hp hq hq' hqq'
-    ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ hφ'
-    (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod))
-    (hQ'.iterate_two_mul_of_iterate (hq' ▸ iterate_minimalPeriod)) hPd hQd hQd'
-
 /-- **The index identity at a crossing of a pair of orbits, for the iterates `φ_τ^[2 m]`.**
 Suppose moreover that the points `(τ, z)` of `[0, 1] × U` fixed by the square
 `z ↦ H (τ, H (τ, z))` of the homotopy form a compact set and that, at `τ = 0` and `τ = 1`, every
@@ -271,12 +242,12 @@ theorem sign_det_one_sub_pow_comp_pow_add_mul_eq
         m * (SignType.sign (1 - Q₀ ∘L Q₀).det + SignType.sign (1 - Q₀' ∘L Q₀').det) =
       SignType.sign (1 - (P₁ ^ m) ∘L (P₁ ^ m)).det +
         m * (SignType.sign (1 - Q₁ ∘L Q₁).det + SignType.sign (1 - Q₁' ∘L Q₁').det) := by
-  rw [← fixedPointIndex_iterate_comp_iterate φ₀ hH.one_lt hH.apply_left hH.minimalPeriod_left
-      hH.minimalPeriod_left' hH.iterate_ne_left hH.setOf_left h₀ hP₀ hφ₀ hφ₀' hQ₀ hQ₀' hP₀d hQ₀d
-      hQ₀d',
-    ← fixedPointIndex_iterate_comp_iterate φ₁ hH.one_lt hH.apply_right hH.minimalPeriod_right
-      hH.minimalPeriod_right' hH.iterate_ne_right hH.setOf_right h₁ hP₁ hφ₁ hφ₁' hQ₁ hQ₁' hP₁d
-      hQ₁d hQ₁d']
+  rw [← fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul_add φ₀ hH.one_lt hH.apply_left
+      hH.minimalPeriod_left hH.minimalPeriod_left' hH.iterate_ne_left hH.setOf_left h₀ hP₀ hφ₀
+      hφ₀' hQ₀ hQ₀' hP₀d hQ₀d hQ₀d',
+    ← fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul_add φ₁ hH.one_lt hH.apply_right
+      hH.minimalPeriod_right hH.minimalPeriod_right' hH.iterate_ne_right hH.setOf_right h₁ hP₁ hφ₁
+      hφ₁' hQ₁ hQ₁' hP₁d hQ₁d hQ₁d']
   exact fixedPointIndex_eq_of_homotopy ((H.comp H).compContinuousMap U.subtypeVal) (by
     simpa only [compContinuousMap_apply, comp_apply, Opens.subtypeVal_apply] using hK)
 

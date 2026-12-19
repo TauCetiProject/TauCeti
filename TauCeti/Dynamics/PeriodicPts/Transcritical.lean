@@ -9,13 +9,9 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
 public import TauCeti.Topology.Algebra.Module.Determinant
 
-import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Data.SignType.Basic
 import TauCeti.Dynamics.PeriodicPts.FixedPointIndex.Orbit
-import TauCeti.Logic.Function.Iterate
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
-import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # The signs of a periodic orbit crossing a fixed point
@@ -186,25 +182,6 @@ theorem sign_det_one_sub_pow_eq (hH : H.IsTranscritical U p₀ p₁ q₀ q₁)
   (SignType.eq_and_eq_of_coe_add_mul_eq hH.one_lt (sign_ne_zero.2 hQ₀') (sign_ne_zero.2 hQ₁')
     (hH.sign_det_one_sub_pow_add_mul_eq hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ hP₀' hP₁' hQ₀' hQ₁')).2.symm
 
-/-- The fixed-point index of `φ^[m] ∘ φ^[m]` on `U` at either end of a transcritical resonance,
-when every point of `U` fixed by `φ^[2 m]` is fixed by `φ^[m]`: the fixed point counts with the
-sign of `det (1 - Pᵐ Pᵐ)` and each point of the orbit with that of `det (1 - Q Q)`. -/
-private theorem fixedPointIndex_iterate_comp_iterate (φ : C(E, E)) (hm : 1 < m) {p q : E}
-    (hp : φ p = p) (hq : minimalPeriod φ q = m)
-    (hU : {z | z ∈ U ∧ φ^[m] z = z} = insert p (range fun i : Fin m ↦ φ^[i] q))
-    (h : ∀ z ∈ U, φ^[2 * m] z = z → φ^[m] z = z) {P Q : E →L[ℝ] E} (hP : HasFDerivAt φ P p)
-    (hφ : ∀ i, DifferentiableAt ℝ φ (φ^[i] q)) (hQ : HasFDerivAt φ^[m] Q q)
-    (hP' : (1 - (P ^ m) ∘L (P ^ m)).det ≠ 0) (hQ' : (1 - Q ∘L Q).det ≠ 0) :
-    (((⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp
-        ⟨φ^[m], φ.continuous.iterate m⟩).comp U.subtypeVal).fixedPointIndex =
-      SignType.sign (1 - (P ^ m) ∘L (P ^ m)).det + m * SignType.sign (1 - Q ∘L Q).det := by
-  -- `φ^[m] ∘ φ^[m]` is `φ^[2 m]`, with derivatives `Pᵐ Pᵐ = P²ᵐ` at `p` and `Q Q` at `q`.
-  rw [← P.pow_two_mul_eq_comp] at hP' ⊢
-  rw [φ.mk_iterate_comp_mk_iterate, ← two_mul]
-  exact fixedPointIndex_iterate_eq_sign_det_add_mul φ hm (dvd_mul_left m 2) hp hq
-    ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ
-    (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod)) hP' hQ'
-
 /-- **The index identity at a transcritical resonance, for the iterates `φ_τ^[2 m]`.** Suppose
 moreover that the points `(τ, z)` of `[0, 1] × U` fixed by the square `z ↦ H (τ, H (τ, z))` of the
 homotopy form a compact set and that, at `τ = 0` and `τ = 1`, every point of `U` fixed by
@@ -224,10 +201,10 @@ theorem sign_det_one_sub_pow_comp_pow_add_mul_eq (hH : H.IsTranscritical U p₀ 
     (hQ₀' : (1 - Q₀ ∘L Q₀).det ≠ 0) (hQ₁' : (1 - Q₁ ∘L Q₁).det ≠ 0) :
     (SignType.sign (1 - (P₀ ^ m) ∘L (P₀ ^ m)).det : ℤ) + m * SignType.sign (1 - Q₀ ∘L Q₀).det =
       SignType.sign (1 - (P₁ ^ m) ∘L (P₁ ^ m)).det + m * SignType.sign (1 - Q₁ ∘L Q₁).det := by
-  rw [← fixedPointIndex_iterate_comp_iterate φ₀ hH.one_lt hH.apply_left hH.minimalPeriod_left
-      hH.setOf_left h₀ hP₀ hφ₀ hQ₀ hP₀' hQ₀',
-    ← fixedPointIndex_iterate_comp_iterate φ₁ hH.one_lt hH.apply_right hH.minimalPeriod_right
-      hH.setOf_right h₁ hP₁ hφ₁ hQ₁ hP₁' hQ₁']
+  rw [← fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul φ₀ hH.one_lt hH.apply_left
+      hH.minimalPeriod_left hH.setOf_left h₀ hP₀ hφ₀ hQ₀ hP₀' hQ₀',
+    ← fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul φ₁ hH.one_lt hH.apply_right
+      hH.minimalPeriod_right hH.setOf_right h₁ hP₁ hφ₁ hQ₁ hP₁' hQ₁']
   exact fixedPointIndex_eq_of_homotopy ((H.comp H).compContinuousMap U.subtypeVal) (by
     simpa only [compContinuousMap_apply, comp_apply, Opens.subtypeVal_apply] using hK)
 

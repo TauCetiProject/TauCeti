@@ -12,9 +12,9 @@ public import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PeriodicPts.FDeriv
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
-import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
+import TauCeti.Logic.Function.Iterate
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # The fixed-point index of an iterate near periodic orbits
@@ -47,6 +47,9 @@ resonance (`ContinuousMap.Homotopy.IsTranscritical`), the resonant bifurcation
   for a multiple `N` of `m`, near a fixed point and one nondegenerate orbit of period `m`.
 * `ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul_add`: the same near a fixed point and
   two nondegenerate orbits of period `m`.
+* `ContinuousMap.fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul` and
+  `ContinuousMap.fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul_add`: the same for
+  `φ^[m] ∘ φ^[m]`, when its fixed points in `U` are those of `φ^[m]`.
 
 ## References
 
@@ -56,7 +59,6 @@ resonance (`ContinuousMap.Homotopy.IsTranscritical`), the resonant bifurcation
 public section
 
 open Function Set TopologicalSpace
-open scoped Manifold
 
 namespace ContinuousMap
 
@@ -82,18 +84,13 @@ theorem fixedPointIndex_iterate_eq_sign_det_add_mul (φ : C(E, E)) {m N : ℕ} (
   have hpU := (hmem p (mem_insert _ _)).1
   -- The points of the orbit, as points of `U`.
   let o : Fin m → U := fun i ↦ ⟨φ^[i] q, (hmem _ (mem_insert_of_mem _ ⟨i, rfl⟩)).1⟩
-  have hq_mem : q ∈ periodicPts φ := minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)
   have ho : Injective o := fun i j hij ↦ Fin.ext <|
     iterate_injOn_Iio_minimalPeriod (f := φ) (by simp [hq]) (by simp [hq])
       (congrArg Subtype.val hij)
   -- The fixed point `p`, of least period `1`, is not on the orbit, of least period `m > 1`.
   have hpo : (⟨p, hpU⟩ : U) ∉ Finset.univ.image o := by
     simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-    intro i hi
-    have h₁ : minimalPeriod φ (φ^[i] q) = m := by rw [minimalPeriod_apply_iterate hq_mem, hq]
-    have h₂ : minimalPeriod φ p = 1 := minimalPeriod_eq_one_iff_isFixedPt.2 hp
-    rw [show φ^[i] q = p from congrArg Subtype.val hi, h₂] at h₁
-    omega
+    exact fun i hi ↦ iterate_apply_ne_of_isFixedPt (hq ▸ hm) hp i (congrArg Subtype.val hi)
   have hfix : {z | f z = z} = ↑(insert ⟨p, hpU⟩ (Finset.univ.image o)) := by
     ext z
     have h := Set.ext_iff.1 hU z
@@ -102,17 +99,11 @@ theorem fixedPointIndex_iterate_eq_sign_det_add_mul (φ : C(E, E)) {m N : ℕ} (
       mem_insert_iff, mem_range, Subtype.ext_iff, o]
     exact h
   -- `φ^[N]` is differentiable along the orbit, and `det (1 - d(φ^[N]))` is constant there.
+  have hqN : φ^[N] q = q := (isPeriodicPt_iff_minimalPeriod_dvd.2 (hq ▸ hN)).eq
   have hdiff (i : ℕ) : DifferentiableAt ℝ φ^[N] (φ^[i] q) :=
-    mdifferentiableAt_iff_differentiableAt.1 <| TauCeti.mdifferentiableAt_iterate fun j _ ↦ by
-      rw [← iterate_add_apply]
-      exact (hφ (j + i)).mdifferentiableAt
+    TauCeti.differentiableAt_iterate_iterate_apply hφ N i
   have hdet (i : ℕ) : (1 - fderiv ℝ φ^[N] (φ^[i] q)).det = (1 - Q).det := by
-    have h := TauCeti.det_id_sub_fixedPointDerivative_apply_iterate (I := 𝓘(ℝ, E))
-      (isPeriodicPt_iff_minimalPeriod_dvd.2 (hq ▸ hN) : IsPeriodicPt φ N q)
-      (fun j ↦ (hφ j).mdifferentiableAt) i
-    rw [TauCeti.det_id_sub_fixedPointDerivative_modelSpace,
-      TauCeti.det_id_sub_fixedPointDerivative_modelSpace, hQ.fderiv] at h
-    simpa [ContinuousLinearMap.det, Module.End.one_eq_id] using h
+    rw [TauCeti.det_one_sub_fderiv_iterate_iterate_apply hqN hφ, hQ.fderiv]
   -- Every fixed point of `φ^[N]` in `U`, `p` or a point of the orbit, is nondegenerate.
   have hfp (x : U) (hx : f x = x) :
       HasFDerivAt φ^[N] (fderiv ℝ φ^[N] x) x ∧ (1 - fderiv ℝ φ^[N] x).det ≠ 0 := by
@@ -125,7 +116,6 @@ theorem fixedPointIndex_iterate_eq_sign_det_add_mul (φ : C(E, E)) {m N : ℕ} (
   simp only [hfix, Finset.finite_toSet_toFinset]
   rw [Finset.sum_insert hpo, Finset.sum_image fun i _ j _ hij ↦ ho hij, (hP.iterate hp N).fderiv]
   simp [o, hdet]
-
 
 /-- The signs of the fixed points of `φ^[N]` near a fixed point `p` and two orbits of least period
 `m ≥ 2` dividing `N`, summed: the fixed point and the `m` points of each orbit. -/
@@ -214,5 +204,53 @@ theorem fixedPointIndex_iterate_eq_sign_det_add_mul_add (φ : C(E, E)) {m N : �
   rw [← hmap, Finset.sum_map]
   simp only [Embedding.coe_subtype]
 
+
+/-- **The fixed-point index of `φ^[m] ∘ φ^[m]` near a fixed point and a periodic orbit.** With the
+hypotheses of `ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul` for `N = m`, and when
+every point of `U` fixed by `φ^[2 m]` is fixed by `φ^[m]`, the fixed point counts with the sign of
+`det (1 - Pᵐ Pᵐ)` and each point of the orbit with that of `det (1 - Q Q)`, where `Q` is the
+derivative of `φ^[m]` at `q`. -/
+theorem fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul (φ : C(E, E)) {m : ℕ}
+    (hm : 1 < m) {U : Opens E} {p q : E} (hp : φ p = p) (hq : minimalPeriod φ q = m)
+    (hU : {z | z ∈ U ∧ φ^[m] z = z} = insert p (range fun i : Fin m ↦ φ^[i] q))
+    (h : ∀ z ∈ U, φ^[2 * m] z = z → φ^[m] z = z) {P Q : E →L[ℝ] E} (hP : HasFDerivAt φ P p)
+    (hφ : ∀ i, DifferentiableAt ℝ φ (φ^[i] q)) (hQ : HasFDerivAt φ^[m] Q q)
+    (hP' : (1 - (P ^ m) ∘L (P ^ m)).det ≠ 0) (hQ' : (1 - Q ∘L Q).det ≠ 0) :
+    (((⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp
+        ⟨φ^[m], φ.continuous.iterate m⟩).comp U.subtypeVal).fixedPointIndex =
+      SignType.sign (1 - (P ^ m) ∘L (P ^ m)).det + m * SignType.sign (1 - Q ∘L Q).det := by
+  -- `φ^[m] ∘ φ^[m]` is `φ^[2 m]`, with derivatives `Pᵐ Pᵐ = P²ᵐ` at `p` and `Q Q` at `q`.
+  rw [← P.pow_two_mul_eq_comp] at hP' ⊢
+  rw [φ.mk_iterate_comp_mk_iterate, ← two_mul]
+  exact fixedPointIndex_iterate_eq_sign_det_add_mul φ hm (dvd_mul_left m 2) hp hq
+    ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ
+    (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod)) hP' hQ'
+
+/-- **The fixed-point index of `φ^[m] ∘ φ^[m]` near a fixed point and two periodic orbits.** With
+the hypotheses of `ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul_add` for `N = m`, and
+when every point of `U` fixed by `φ^[2 m]` is fixed by `φ^[m]`, the fixed point counts with the
+sign of `det (1 - Pᵐ Pᵐ)` and each point of the orbits of `q` and `q'` with that of
+`det (1 - Q Q)` and `det (1 - Q' Q')`, where `Q` and `Q'` are the derivatives of `φ^[m]` at `q` and
+`q'`. -/
+theorem fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul_add (φ : C(E, E)) {m : ℕ}
+    (hm : 1 < m) {U : Opens E} {p q q' : E} (hp : φ p = p) (hq : minimalPeriod φ q = m)
+    (hq' : minimalPeriod φ q' = m) (hqq' : ∀ i, φ^[i] q ≠ q')
+    (hU : {z | z ∈ U ∧ φ^[m] z = z} = insert p ((φ^[·] q) '' Iio m ∪ (φ^[·] q') '' Iio m))
+    (h : ∀ z ∈ U, φ^[2 * m] z = z → φ^[m] z = z) {P Q Q' : E →L[ℝ] E} (hP : HasFDerivAt φ P p)
+    (hφ : ∀ i, DifferentiableAt ℝ φ (φ^[i] q)) (hφ' : ∀ i, DifferentiableAt ℝ φ (φ^[i] q'))
+    (hQ : HasFDerivAt φ^[m] Q q) (hQ' : HasFDerivAt φ^[m] Q' q')
+    (hPd : (1 - (P ^ m) ∘L (P ^ m)).det ≠ 0) (hQd : (1 - Q ∘L Q).det ≠ 0)
+    (hQd' : (1 - Q' ∘L Q').det ≠ 0) :
+    (((⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp
+        ⟨φ^[m], φ.continuous.iterate m⟩).comp U.subtypeVal).fixedPointIndex =
+      SignType.sign (1 - (P ^ m) ∘L (P ^ m)).det +
+        m * (SignType.sign (1 - Q ∘L Q).det + SignType.sign (1 - Q' ∘L Q').det) := by
+  -- `φ^[m] ∘ φ^[m]` is `φ^[2 m]`, with derivatives `Pᵐ Pᵐ = P²ᵐ` at `p` and `Q Q` at `q`.
+  rw [← P.pow_two_mul_eq_comp] at hPd ⊢
+  rw [φ.mk_iterate_comp_mk_iterate, ← two_mul]
+  exact φ.fixedPointIndex_iterate_eq_sign_det_add_mul_add hm (dvd_mul_left m 2) hp hq hq' hqq'
+    ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ hφ'
+    (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod))
+    (hQ'.iterate_two_mul_of_iterate (hq' ▸ iterate_minimalPeriod)) hPd hQd hQd'
 
 end ContinuousMap

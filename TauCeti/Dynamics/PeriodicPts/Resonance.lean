@@ -10,7 +10,6 @@ public import TauCeti.Topology.Algebra.Module.Determinant
 
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Dynamics.PeriodicPts.Basic
-import TauCeti.Dynamics.PeriodicPts.FDeriv
 import TauCeti.Dynamics.PeriodicPts.FixedPointIndex.Orbit
 import TauCeti.Logic.Function.Iterate
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
