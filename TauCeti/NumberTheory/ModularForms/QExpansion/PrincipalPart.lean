@@ -6,7 +6,6 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-import Mathlib.Tactic
 
 /-!
 # Inclusive principal parts of scalar Laurent q-expansions
