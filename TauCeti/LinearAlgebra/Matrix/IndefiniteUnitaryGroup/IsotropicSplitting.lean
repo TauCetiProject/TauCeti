@@ -164,6 +164,13 @@ structure IsotropicSplitting (A : Matrix n n R) (A₀ : Matrix n₀ n₀ R) (p :
   /-- The rank of the ambient space is the rank of the core plus twice the size of the frames. -/
   card_eq : Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p
 
+/-- A **complete splitting** of the hermitian matrix `A` into `p` hyperbolic planes: an isotropic
+splitting of `A` along `p` with empty core, that is dual isotropic frames `k, l : Matrix n p R`
+with `R^n = l R^p ⊕ k R^p` and `Fintype.card n = 2 * Fintype.card p`. -/
+abbrev _root_.Matrix.CompleteSplitting (A : Matrix n n R) (p : Type*) [Fintype p] [DecidableEq p] :
+    Type _ :=
+  IsotropicSplitting A (1 : Matrix Empty Empty R) p
+
 namespace IsotropicSplitting
 
 variable {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (D : IsotropicSplitting A A₀ p)
