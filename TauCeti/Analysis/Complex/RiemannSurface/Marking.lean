@@ -28,7 +28,7 @@ conjugate of `φ` on the complex curve contains a biholomorphism.
 
 * `TauCeti.MarkedRiemannSurface`: a Riemann surface with an orientation-preserving marking.
 * `TauCeti.MarkedRiemannSurface.Equivalent` and `TauCeti.MarkedRiemannSurface.setoid`: smooth
-  equivalence of marked surfaces.
+  equivalence of marked surfaces, related by `TauCeti.MarkedRiemannSurface.setoid_r_iff`.
 * `TauCeti.MarkedRiemannSurface.equivalent_precomp_iff`: the biholomorphic automorphism criterion
   for a change of marking on a fixed Riemann surface.
 
@@ -129,6 +129,12 @@ theorem Equivalent.trans {X Y Z : MarkedRiemannSurface.{v} o} (hXY : X.Equivalen
 def setoid (o : Manifold.Orientation I S (Fin 2)) : Setoid (MarkedRiemannSurface.{v} o) where
   r := Equivalent
   iseqv := ⟨equivalent_refl, Equivalent.symm, Equivalent.trans⟩
+
+/-- The relation of the marked-surface setoid is smooth equivalence. -/
+@[simp]
+theorem setoid_r_iff {X Y : MarkedRiemannSurface.{v} o} :
+    (setoid o).r X Y ↔ X.Equivalent Y :=
+  Iff.rfl
 
 /-- Change the marking by precomposing it with an orientation-preserving self-diffeomorphism. -/
 @[expose]
