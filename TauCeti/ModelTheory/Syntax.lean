@@ -64,6 +64,9 @@ reindexing of bound variables by `BoundedFormula.liftAt` commutes with adding a 
 * `FirstOrder.Language.BoundedFormula.toFormula_not`,
   `FirstOrder.Language.BoundedFormula.toFormula_ex`: turning bound positions into free variables
   commutes with negation and existential quantification.
+* `FirstOrder.Language.BoundedFormula.mapTermRel_boundedFormula₁` and
+  `FirstOrder.Language.BoundedFormula.mapTermRel_boundedFormula₂`: mapping terms and relations
+  across unary and binary relation atoms applies the relation map and term map directly.
 * `FirstOrder.Language.BoundedFormula.snoc_comp_liftAt_index`: the reindexing of bound variables
   by `BoundedFormula.liftAt` commutes with appending a new last bound variable, the step used
   under a quantifier when evaluating a lifted formula.
@@ -451,6 +454,31 @@ theorem toFormula_ex (φ : L.BoundedFormula α (n + 1)) :
         φ.toFormula).ex := by
   rw [BoundedFormula.ex, toFormula_not, toFormula, toFormula_not, relabel_not]
   rfl
+
+/-- Mapping terms and relations across a unary relation atom `r.boundedFormula₁ t` applies the
+relation map to `r` and the term map to `t`. -/
+@[simp]
+theorem mapTermRel_boundedFormula₁ {L' : Language} {β : Type*} {g : ℕ → ℕ}
+    (ft : ∀ n, L.Term (α ⊕ Fin n) → L'.Term (β ⊕ Fin (g n)))
+    (fr : ∀ n, L.Relations n → L'.Relations n)
+    (h : ∀ n, L'.BoundedFormula β (g (n + 1)) → L'.BoundedFormula β (g n + 1))
+    (r : L.Relations 1) (t : L.Term (α ⊕ Fin n)) :
+    (r.boundedFormula₁ t).mapTermRel ft fr h = (fr 1 r).boundedFormula₁ (ft n t) := by
+  simp only [Relations.boundedFormula₁, Relations.boundedFormula, mapTermRel]
+  exact congrArg _ (funext (Fin.forall_fin_one.2 rfl))
+
+/-- Mapping terms and relations across a binary relation atom `r.boundedFormula₂ t₁ t₂` applies
+the relation map to `r` and the term map to `t₁` and `t₂`. -/
+@[simp]
+theorem mapTermRel_boundedFormula₂ {L' : Language} {β : Type*} {g : ℕ → ℕ}
+    (ft : ∀ n, L.Term (α ⊕ Fin n) → L'.Term (β ⊕ Fin (g n)))
+    (fr : ∀ n, L.Relations n → L'.Relations n)
+    (h : ∀ n, L'.BoundedFormula β (g (n + 1)) → L'.BoundedFormula β (g n + 1))
+    (r : L.Relations 2) (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    (r.boundedFormula₂ t₁ t₂).mapTermRel ft fr h =
+      (fr 2 r).boundedFormula₂ (ft n t₁) (ft n t₂) := by
+  simp only [Relations.boundedFormula₂, Relations.boundedFormula, mapTermRel]
+  exact congrArg _ (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩))
 
 /-- The reindexing of bound variables done by `BoundedFormula.liftAt n' m` under a quantifier:
 when `m ≤ k`, extending an assignment of the `k + n'` lifted bound variables by a value `x` for

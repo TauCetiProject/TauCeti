@@ -426,48 +426,6 @@ theorem realize_relativizeElem_sentence_monadicSum {N : Type w} [L.Structure N] 
   simpa [Sentence.Realize, Formula.Realize, hv, hxs] using
     L.realize_relativizeElem_monadicSum S φ default default
 
-private theorem realize_relabel_sumMap {L₁ : Language} {M α β : Type*} [L₁.Structure M]
-    [DecidableEq α] {n : ℕ} (π : α → β) (t : L₁.Term (α ⊕ Fin n))
-    {v : α → M} {v' : β → M} {xs : Fin n → M}
-    (hv : ∀ a ∈ t.varFinsetLeft, v' (π a) = v a) :
-    (t.relabel (Sum.map π id)).realize (Sum.elim v' xs) = t.realize (Sum.elim v xs) := by
-  induction t with
-  | var x =>
-    rcases x with a | i
-    · exact hv a (Finset.mem_singleton_self a)
-    · rfl
-  | func f ts ih =>
-    simp only [Term.relabel, Term.realize_func]
-    congr 1; funext i
-    exact ih i fun a ha => hv a (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ i, ha⟩)
-
-private theorem realize_relabelFree {L₁ : Language} {M α β : Type*} [L₁.Structure M]
-    [DecidableEq α] {n : ℕ} (π : α → β) (φ : L₁.BoundedFormula α n)
-    {v : α → M} {v' : β → M} {xs : Fin n → M}
-    (hv : ∀ a ∈ φ.freeVarFinset, v' (π a) = v a) :
-    (φ.mapTermRel (fun _ t => t.relabel (Sum.map π id)) (fun _ => id) fun _ => id).Realize v' xs ↔
-      φ.Realize v xs := by
-  induction φ with
-  | falsum => rfl
-  | equal t₁ t₂ =>
-    simp only [BoundedFormula.mapTermRel, BoundedFormula.Realize]
-    rw [realize_relabel_sumMap π t₁ fun a ha => hv a (Finset.mem_union_left _ ha),
-      realize_relabel_sumMap π t₂ fun a ha => hv a (Finset.mem_union_right _ ha)]
-  | rel R ts =>
-    simp only [BoundedFormula.mapTermRel, id, BoundedFormula.Realize]
-    have hts : (fun i => ((ts i).relabel (Sum.map π id)).realize (Sum.elim v' xs)) =
-        fun i => (ts i).realize (Sum.elim v xs) :=
-      funext fun i => realize_relabel_sumMap π (ts i) fun a ha =>
-        hv a (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ i, ha⟩)
-    rw [hts]
-  | imp _ _ ih₁ ih₂ =>
-    simp only [BoundedFormula.mapTermRel, BoundedFormula.Realize]
-    rw [ih₁ fun a ha => hv a (Finset.mem_union_left _ ha),
-      ih₂ fun a ha => hv a (Finset.mem_union_right _ ha)]
-  | all _ ih =>
-    simp only [BoundedFormula.mapTermRel, id, BoundedFormula.Realize]
-    exact forall_congr' fun _ => ih hv
-
 private theorem wellSortedElemTerm_relabel {L : Language.{u, v}} {α β : Type*}
     {σ : α → MonadicSort} {σ' : β → MonadicSort} {n : ℕ} {τ : Fin n → MonadicSort}
     {π : α → β} (hπ : ∀ a, σ' (π a) = σ a) {t : L.Term (α ⊕ Fin n)}
@@ -480,58 +438,38 @@ private theorem wellSortedElemTerm_relabel {L : Language.{u, v}} {α β : Type*}
     · exact .var hx
   | func f ts _ ih => exact .func f _ ih
 
-private theorem mapTermRel_boundedFormula₁_last {L : Language.{u, v}} {α β : Type*}
-    {n : ℕ} (R : L.Relations 1) (π : α → β) :
-    (R.boundedFormula₁ (&(Fin.last n) : L.Term (α ⊕ Fin (n + 1)))).mapTermRel
-      (fun _ t => t.relabel (Sum.map π id)) (fun _ => id) (fun _ => id) =
-      R.boundedFormula₁ (&(Fin.last n)) := by
-  simp only [Relations.boundedFormula₁, Relations.boundedFormula, BoundedFormula.mapTermRel, id]
-  exact congrArg _ (funext (Fin.forall_fin_one.2 (by simp [Term.relabel])))
-
 private theorem WellSorted.relabelFree {L : Language.{u, v}} {α β : Type*}
     {σ : α → MonadicSort} {σ' : β → MonadicSort} {n : ℕ} {τ : Fin n → MonadicSort}
     {π : α → β} (hπ : ∀ a, σ' (π a) = σ a) {φ : L.withMonadicSets.BoundedFormula α n}
     (hφ : L.WellSorted σ τ φ) :
     L.WellSorted σ' τ
       (φ.mapTermRel (fun _ t => t.relabel (Sum.map π id)) (fun _ => id) fun _ => id) := by
+  have hsort {m : ℕ} {τ' : Fin m → MonadicSort} {z : α ⊕ Fin m}
+      (hz : Sum.elim σ τ' z = .set) :
+      Sum.elim σ' τ' (Sum.map π id z) = .set := by
+    rcases z with a | i
+    · rw [Sum.map_inl, Sum.elim_inl, hπ]; exact hz
+    · exact hz
   induction hφ with
   | falsum => exact .falsum
   | equalElem ht₁ ht₂ =>
     simp only [Term.bdEqual, BoundedFormula.mapTermRel, ← LHom.onTerm_relabel]
     exact .equalElem (wellSortedElemTerm_relabel hπ ht₁) (wellSortedElemTerm_relabel hπ ht₂)
-  | @equalSet _ τ' x y hx hy =>
-    have hsort {z : α ⊕ Fin _} (hz : Sum.elim σ τ' z = .set) :
-        Sum.elim σ' τ' (Sum.map π id z) = .set := by
-      rcases z with a | i
-      · rw [Sum.map_inl, Sum.elim_inl, hπ]; exact hz
-      · exact hz
+  | equalSet hx hy =>
     simp only [Term.bdEqual, BoundedFormula.mapTermRel, Term.relabel]
     exact .equalSet (hsort hx) (hsort hy)
   | rel R hts =>
     simp only [Relations.boundedFormula, BoundedFormula.mapTermRel, id, ← LHom.onTerm_relabel]
     exact .rel R fun i => wellSortedElemTerm_relabel hπ (hts i)
-  | @mem _ _ t X ht hX =>
-    simp only [memFormula_def, Relations.boundedFormula₂, Relations.boundedFormula,
-      BoundedFormula.mapTermRel, id]
-    rw [show (fun i : Fin 2 =>
-        (![L.lhomWithMonadicSets.onTerm t, Term.var X] i).relabel (Sum.map π id)) =
-        ![L.lhomWithMonadicSets.onTerm (t.relabel (Sum.map π id)), Term.var (Sum.map π id X)]
-      from funext (Fin.forall_fin_two.2 ⟨(LHom.onTerm_relabel _ _ t).symm, rfl⟩),
-      ← Relations.boundedFormula, ← Relations.boundedFormula₂, ← memFormula_def]
-    rcases X with a | i
-    · exact .mem (wellSortedElemTerm_relabel hπ ht)
-        (by rw [Sum.map_inl, Sum.elim_inl, hπ]; exact hX)
-    · exact .mem (wellSortedElemTerm_relabel hπ ht) hX
+  | mem ht hX =>
+    simp only [mapTermRel_memFormula, ← LHom.onTerm_relabel, Term.relabel]
+    exact .mem (wellSortedElemTerm_relabel hπ ht) (hsort hX)
   | imp _ _ ih₁ ih₂ => exact .imp ih₁ ih₂
   | allElem _ ih =>
-    simp only [allElem_def, BoundedFormula.mapTermRel, id, elemFormula_def,
-      mapTermRel_boundedFormula₁_last]
-    rw [← elemFormula_def, ← allElem_def]
+    rw [L.mapTermRel_allElem _ rfl]
     exact .allElem ih
   | allSet _ ih =>
-    simp only [allSet_def, BoundedFormula.mapTermRel, id, setFormula_def,
-      mapTermRel_boundedFormula₁_last]
-    rw [← setFormula_def, ← allSet_def]
+    rw [L.mapTermRel_allSet _ rfl]
     exact .allSet ih
 
 end WellSorted
@@ -578,8 +516,6 @@ theorem IsWellSortedElementary.map_wellSorted {L : Language.{u, v}}
     (hv : L.MatchesSort σ v) (hxs : L.MatchesSort τ xs) :
     φ.Realize v xs ↔ φ.Realize (map f g ∘ v) (map f g ∘ xs) := by
   classical
-  have : Finite MonadicSort := Finite.of_surjective (fun b : Bool => if b then .elem else .set)
-    fun | .elem => ⟨true, rfl⟩ | .set => ⟨false, rfl⟩
   have : Fintype (Set.range σ) := (Set.toFinite _).fintype
   let e : (φ.freeVarFinset ⊕ Set.range σ) ≃ Fin (Fintype.card (φ.freeVarFinset ⊕ Set.range σ)) :=
     Fintype.equivFin _
@@ -602,10 +538,22 @@ theorem IsWellSortedElementary.map_wellSorted {L : Language.{u, v}}
   have hφ' := hφ.relabelFree (σ' := σ ∘ ι) hσ
   have hv' : L.MatchesSort (σ ∘ ι) (v ∘ ι) :=
     L.matchesSort_iff.2 fun i => (L.matchesSort_iff.1 hv) (ι i)
-  have h1 := realize_relabelFree π φ (v := v) (v' := v ∘ ι) (xs := xs)
-    fun a ha => congrArg v (hq a ha)
-  have h2 := realize_relabelFree π φ (v := map f g ∘ v) (v' := map f g ∘ (v ∘ ι))
-    (xs := map f g ∘ xs) fun a ha => congrArg (map f g ∘ v) (hq a ha)
+  have h1 : (φ.mapTermRel (fun _ t => t.relabel (Sum.map π id)) (fun _ => id)
+      fun _ => id).Realize (v ∘ ι) xs ↔ φ.Realize v xs :=
+    (BoundedFormula.realize_mapTermRel_id (v := v ∘ ι ∘ π) (v' := v ∘ ι)
+      (fun _ t _ => by simp [Term.realize_relabel, Sum.elim_comp_map, Function.comp_assoc])
+      fun _ _ _ => rfl).trans
+      (BoundedFormula.realize_congr_freeVarFinset
+        (fun a ha => congrArg v (hq a ha)) xs)
+  have h2 : (φ.mapTermRel (fun _ t => t.relabel (Sum.map π id)) (fun _ => id)
+      fun _ => id).Realize (map f g ∘ (v ∘ ι)) (map f g ∘ xs) ↔
+      φ.Realize (map f g ∘ v) (map f g ∘ xs) :=
+    (BoundedFormula.realize_mapTermRel_id (v := map f g ∘ v ∘ ι ∘ π)
+      (v' := map f g ∘ (v ∘ ι))
+      (fun _ t _ => by simp [Term.realize_relabel, Sum.elim_comp_map, Function.comp_assoc])
+      fun _ _ _ => rfl).trans
+      (BoundedFormula.realize_congr_freeVarFinset
+        (fun a ha => congrArg (map f g ∘ v) (hq a ha)) (map f g ∘ xs))
   exact h1.symm.trans ((h.map_wellSorted' hφ' hv' hxs).trans h2)
 
 /-- An elementary embedding between `MonadicSum` structures whose underlying function is

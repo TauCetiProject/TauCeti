@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.Basic
 public import TauCeti.ModelTheory.Semantics
 public import TauCeti.ModelTheory.Syntax
 import Mathlib.SetTheory.Cardinal.Arithmetic
+import Mathlib.Tactic.DeriveFintype
 
 /-!
 # One-sorted first-order encoding of monadic second-order structures
@@ -62,7 +63,7 @@ open FirstOrder FirstOrder.Language Cardinal
 inductive MonadicSort : Type
   | elem : MonadicSort
   | set : MonadicSort
-  deriving DecidableEq
+  deriving DecidableEq, Fintype
 
 /-- The three relation symbols added to form a one-sorted encoding of monadic structures: unary sort
 predicates `elem` and `set`, and binary membership `mem`. -/
@@ -307,6 +308,65 @@ theorem allSet_def {α : Type u'} {n : ℕ} (φ : L.withMonadicSets.BoundedFormu
     L.allSet φ = ∀' (L.setFormula &(Fin.last n) ⟹ φ) :=
   (rfl)
 
+/-- Mapping terms across `L.elemFormula t` while fixing relations yields
+`L.elemFormula (ft n t)`. -/
+@[simp]
+theorem mapTermRel_elemFormula {α β : Type*} {g : ℕ → ℕ}
+    (ft : ∀ n, L.withMonadicSets.Term (α ⊕ Fin n) → L.withMonadicSets.Term (β ⊕ Fin (g n)))
+    (h : ∀ n, L.withMonadicSets.BoundedFormula β (g (n + 1)) →
+      L.withMonadicSets.BoundedFormula β (g n + 1))
+    {n : ℕ} (t : L.withMonadicSets.Term (α ⊕ Fin n)) :
+    (L.elemFormula t).mapTermRel ft (fun _ => id) h = L.elemFormula (ft n t) :=
+  BoundedFormula.mapTermRel_boundedFormula₁ ft (fun _ => id) h L.monadicElemRel t
+
+/-- Mapping terms across `L.setFormula t` while fixing relations yields
+`L.setFormula (ft n t)`. -/
+@[simp]
+theorem mapTermRel_setFormula {α β : Type*} {g : ℕ → ℕ}
+    (ft : ∀ n, L.withMonadicSets.Term (α ⊕ Fin n) → L.withMonadicSets.Term (β ⊕ Fin (g n)))
+    (h : ∀ n, L.withMonadicSets.BoundedFormula β (g (n + 1)) →
+      L.withMonadicSets.BoundedFormula β (g n + 1))
+    {n : ℕ} (t : L.withMonadicSets.Term (α ⊕ Fin n)) :
+    (L.setFormula t).mapTermRel ft (fun _ => id) h = L.setFormula (ft n t) :=
+  BoundedFormula.mapTermRel_boundedFormula₁ ft (fun _ => id) h L.monadicSetRel t
+
+/-- Mapping terms across `L.memFormula t₁ t₂` while fixing relations yields
+`L.memFormula (ft n t₁) (ft n t₂)`. -/
+@[simp]
+theorem mapTermRel_memFormula {α β : Type*} {g : ℕ → ℕ}
+    (ft : ∀ n, L.withMonadicSets.Term (α ⊕ Fin n) → L.withMonadicSets.Term (β ⊕ Fin (g n)))
+    (h : ∀ n, L.withMonadicSets.BoundedFormula β (g (n + 1)) →
+      L.withMonadicSets.BoundedFormula β (g n + 1))
+    {n : ℕ} (t₁ t₂ : L.withMonadicSets.Term (α ⊕ Fin n)) :
+    (L.memFormula t₁ t₂).mapTermRel ft (fun _ => id) h = L.memFormula (ft n t₁) (ft n t₂) :=
+  BoundedFormula.mapTermRel_boundedFormula₂ ft (fun _ => id) h L.monadicMemRel t₁ t₂
+
+/-- Mapping terms across `L.allElem φ` while fixing relations, bound indices, and the newly bound
+variable `&(Fin.last n)` commutes with `L.allElem`. -/
+@[simp]
+theorem mapTermRel_allElem {α β : Type*}
+    (ft : ∀ n, L.withMonadicSets.Term (α ⊕ Fin n) → L.withMonadicSets.Term (β ⊕ Fin n))
+    {n : ℕ}
+    (hlast : ft (n + 1) (Term.var (Sum.inr (Fin.last n))) = Term.var (Sum.inr (Fin.last n)))
+    (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
+    (L.allElem φ).mapTermRel ft (fun _ => id) (fun _ => id) =
+      L.allElem (φ.mapTermRel ft (fun _ => id) fun _ => id) := by
+  simp only [allElem_def, BoundedFormula.mapTermRel, id, mapTermRel_elemFormula]
+  exact congrArg (fun t => ∀' (L.elemFormula t ⟹ _)) hlast
+
+/-- Mapping terms across `L.allSet φ` while fixing relations, bound indices, and the newly bound
+variable `&(Fin.last n)` commutes with `L.allSet`. -/
+@[simp]
+theorem mapTermRel_allSet {α β : Type*}
+    (ft : ∀ n, L.withMonadicSets.Term (α ⊕ Fin n) → L.withMonadicSets.Term (β ⊕ Fin n))
+    {n : ℕ}
+    (hlast : ft (n + 1) (Term.var (Sum.inr (Fin.last n))) = Term.var (Sum.inr (Fin.last n)))
+    (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
+    (L.allSet φ).mapTermRel ft (fun _ => id) (fun _ => id) =
+      L.allSet (φ.mapTermRel ft (fun _ => id) fun _ => id) := by
+  simp only [allSet_def, BoundedFormula.mapTermRel, id, mapTermRel_setFormula]
+  exact congrArg (fun t => ∀' (L.setFormula t ⟹ _)) hlast
+
 /-- Existential quantification relativized to the element sort. -/
 def exElem {α : Type u'} {n : ℕ} (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
     L.withMonadicSets.BoundedFormula α n :=
@@ -438,12 +498,16 @@ theorem realize_monadicPartitionSentence {A : Type w} [L.withMonadicSets.Structu
 @[simp]
 theorem realize_monadicElemNonemptySentence {A : Type w} [L.withMonadicSets.Structure A] :
     A ⊨ L.monadicElemNonemptySentence ↔ ∃ x : A, L.IsElem x := by
-  simp [monadicElemNonemptySentence, Sentence.Realize, Formula.Realize, Fin.snoc]
+  rw [monadicElemNonemptySentence, Sentence.Realize, Formula.Realize,
+    Subsingleton.elim (default : Fin 0 → A) ![] ]
+  simp
 
 @[simp]
 theorem realize_monadicSetNonemptySentence {A : Type w} [L.withMonadicSets.Structure A] :
     A ⊨ L.monadicSetNonemptySentence ↔ ∃ X : A, L.IsSet X := by
-  simp [monadicSetNonemptySentence, Sentence.Realize, Formula.Realize, Fin.snoc]
+  rw [monadicSetNonemptySentence, Sentence.Realize, Formula.Realize,
+    Subsingleton.elim (default : Fin 0 → A) ![] ]
+  simp
 
 @[simp]
 theorem realize_monadicFunClosedSentence {A : Type w} [L.withMonadicSets.Structure A]
@@ -460,12 +524,25 @@ theorem realize_monadicExtensionalitySentence {A : Type w} [L.withMonadicSets.St
     A ⊨ L.monadicExtensionalitySentence ↔
       ∀ X Y : A, L.IsSet X → L.IsSet Y →
         (∀ x : A, L.IsElem x → (L.MonadicMem x X ↔ L.MonadicMem x Y)) → X = Y := by
-  suffices (∀ X : A, L.IsSet X → ∀ Y : A, L.IsSet Y →
-      (∀ x : A, L.IsElem x → (L.MonadicMem x X ↔ L.MonadicMem x Y)) → X = Y) ↔
-      ∀ X Y : A, L.IsSet X → L.IsSet Y →
-        (∀ x : A, L.IsElem x → (L.MonadicMem x X ↔ L.MonadicMem x Y)) → X = Y by
-    simpa [monadicExtensionalitySentence, Sentence.Realize, Formula.Realize, Fin.snoc] using this
-  exact ⟨fun h X Y hX hY hmem => h X hX Y hY hmem, fun h X hX Y hY hmem => h X Y hX hY hmem⟩
+  rw [monadicExtensionalitySentence, Sentence.Realize, Formula.Realize,
+    Subsingleton.elim (default : Fin 0 → A) ![] ]
+  simp only [realize_allSet, realize_imp, realize_allElem, realize_iff, realize_memFormula,
+    realize_bdEqual, Function.comp_apply, Term.realize_var, Sum.elim_inr]
+  have h01 (X Y : A) : Fin.snoc (α := fun _ => A) (Fin.snoc ![] X) Y 0 = X := by
+    rw [Fin.snoc_apply_zero, Fin.snoc_zero]
+  have h11 (X Y : A) : Fin.snoc (α := fun _ => A) (Fin.snoc ![] X) Y 1 = Y := by
+    rw [show (1 : Fin 2) = Fin.last 1 from rfl]; exact Fin.snoc_last (α := fun _ => A) Y _
+  have h02 (X Y x : A) :
+      Fin.snoc (α := fun _ => A) (Fin.snoc (Fin.snoc ![] X) Y) x 0 = X := by
+    rw [Fin.snoc_apply_zero]; exact h01 X Y
+  have h12 (X Y x : A) :
+      Fin.snoc (α := fun _ => A) (Fin.snoc (Fin.snoc ![] X) Y) x 1 = Y := by
+    rw [show (1 : Fin 3) = Fin.castSucc 1 from rfl, Fin.snoc_castSucc]; exact h11 X Y
+  have h22 (X Y x : A) :
+      Fin.snoc (α := fun _ => A) (Fin.snoc (Fin.snoc ![] X) Y) x 2 = x := by
+    rw [show (2 : Fin 3) = Fin.last 2 from rfl]; exact Fin.snoc_last (α := fun _ => A) x _
+  simp only [h01, h11, h02, h12, h22]
+  exact forall_congr' fun _ => imp_forall_iff
 
 theorem mem_monadicSortTheory_iff (φ : L.withMonadicSets.Sentence) :
     φ ∈ L.monadicSortTheory ↔
