@@ -556,6 +556,15 @@ theorem functionFieldAlgEquiv_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsD
     f.functionFieldAlgEquiv k a = f.functionFieldMap a :=
   f.functionFieldEquiv_apply a
 
+/-- The `k`-algebra homomorphism underlying `f.functionFieldAlgEquiv k` is
+`f.functionFieldAlgHom k`. -/
+@[simp]
+theorem functionFieldAlgEquiv_toAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+    [IsIso f.functionFieldMap] :
+    (f.functionFieldAlgEquiv k : Y.functionField →ₐ[k] X.functionField) =
+      f.functionFieldAlgHom k :=
+  AlgHom.ext fun a ↦ f.functionFieldAlgEquiv_apply k a
+
 /-- The inverse of `f.functionFieldAlgEquiv k` applies the inverse of the pullback. -/
 @[simp]
 theorem functionFieldAlgEquiv_symm_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]

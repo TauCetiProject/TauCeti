@@ -80,16 +80,6 @@ theorem genus_eq_of_algEquiv
   genus_eq_of_isIso k (isoOfFunctionFieldAlgEquiv (IsCurveOver.valuationRing_stalk k X)
     (IsCurveOver.valuationRing_stalk k Y) e.symm).hom
 
-variable (k X) in
-/-- The local rings of the normalization of a curve at its closed points are discrete valuation
-rings, since the normalization is regular. -/
-private theorem isDiscreteValuationRing_stalk_normalization
-    (y : CodimensionOnePoint (X.fromSpecStalk (genericPoint X)).normalization) :
-    IsDiscreteValuationRing
-      ((X.fromSpecStalk (genericPoint X)).normalization.presheaf.stalk (y : _)) :=
-  have := IsCurveOver.isRegular_normalization k (X := X)
-  inferInstance
-
 /-- **The normalization genus is the genus of a regular birational model.** If `X` is a curve over
 `k` and `Y` is a curve over `k` whose local rings at the closed points are discrete valuation
 rings, with `k(X) ≃ₐ[k] k(Y)`, then the normalization genus of `X` is the genus
@@ -97,7 +87,7 @@ rings, with `k(X) ≃ₐ[k] k(Y)`, then the normalization genus of `X` is the ge
 theorem normalizationGenus_eq_genus_of_algEquiv
     [∀ y : CodimensionOnePoint Y, IsDiscreteValuationRing (Y.presheaf.stalk (y : Y))]
     (e : X.functionField ≃ₐ[k] Y.functionField) : X.normalizationGenus k = Y.genus k := by
-  have := isDiscreteValuationRing_stalk_normalization k X
+  have := IsCurveOver.isDiscreteValuationRing_stalk_normalization k (X := X)
   have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
     (X ↘ Spec (.of k))
   rw [normalizationGenus_def]
@@ -118,7 +108,7 @@ theorem normalizationGenus_eq_genus
 `k` with `k`-isomorphic function fields. The arithmetic genera of `X` and `Y` can differ. -/
 theorem normalizationGenus_eq_of_algEquiv (e : X.functionField ≃ₐ[k] Y.functionField) :
     X.normalizationGenus k = Y.normalizationGenus k := by
-  have := isDiscreteValuationRing_stalk_normalization k Y
+  have := IsCurveOver.isDiscreteValuationRing_stalk_normalization k (X := Y)
   have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
     (Y ↘ Spec (.of k))
   rw [normalizationGenus_def k Y]
@@ -131,7 +121,7 @@ the normalization genus of `X` is the genus of `k(X)` defined through Riemann's 
 theorem normalizationGenus_eq_genus_functionField (hk : IsIntegrallyClosedIn k X.functionField) :
     X.normalizationGenus k = TauCeti.genus k X.functionField := by
   let N := (X.fromSpecStalk (genericPoint X)).normalization
-  have := isDiscreteValuationRing_stalk_normalization k X
+  have := IsCurveOver.isDiscreteValuationRing_stalk_normalization k (X := X)
   have : IsNoetherian N := IsCurveOver.isNoetherian k N
   have : N.IsSeparated := IsSeparated.of_isSeparated (N ↘ Spec (.of k))
   have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
