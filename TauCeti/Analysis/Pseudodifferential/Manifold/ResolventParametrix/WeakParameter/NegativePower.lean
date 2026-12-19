@@ -135,30 +135,6 @@ theorem chartSobolevResolventParametrix_of_exists_notMem {z : ℂ} (hz : ∃ i, 
   rw [chartSobolevResolventParametrix, chartSobolevExpansionResolventParametrix_of_exists_notMem he
     φ ψ₁ θ hp _ N hz]
 
-/-- **The parametrix gains `d` orders.** The truncated parametrices decay in the parameter, so
-`r ψ₁ᵢ Bₙ,ᵢ(r)` is a weakly parametric symbol `bᵢ` of frequency order `-d`; it vanishes at the
-positions outside the support of `ψ₁ᵢ`. The chart quantizations of the symbols `bᵢ(z⁻¹)`,
-`H⁰(M) → H^d(M)`, are `z⁻¹ G(z⁻¹)` on smooth functions. -/
-private theorem exists_chartSobolevQuantization_eq
-    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) :
-    ∃ b : ∀ i, WeakParameterSymbol n (R i) ℂ ℂ d (0 + 0 - d),
-      (∀ i, ∀ x ∉ tsupport (ψ₁ i), ∀ ξ r, (b i).coefficient (x, ξ) r = 0) ∧
-      ∀ (z : ℂ) (hz : ∀ i, z⁻¹ ∈ R i) (hb : ∀ i, ((b i).eval z⁻¹).HasCompactSpatialSupport) u,
-        chartSobolevQuantization he φ θ φ (fun i ↦ (b i).eval z⁻¹) hb 0
-            (toChartSobolevSpace he φ 0 u) =
-          toChartSobolevSpace he φ (0 - (0 + 0 - d))
-            (z⁻¹ • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz u) := by
-  obtain ⟨b, hbK, hb⟩ := exists_chartSobolevQuantization_eval_toChartSobolevSpace_eq_smul he hφ θ φ
-    (fun i ↦ (WeakParameterSymbol.hasParameterDecay_rightNormalizedResolventParametrix (hp i)
-      N).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
-        (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))))
-    (K := fun i ↦ tsupport (ψ₁ i)) fun i x hx ξ r hr ↦
-      WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-        (ψ₁ i).contDiff _ hr hx ξ
-  refine ⟨b, hbK, fun z hz hbc u ↦ ?_⟩
-  rw [patchedRightNormalizedResolventParametrix_def]
-  exact hb z⁻¹ hz hbc 0 u
-
 /-- **The resolvent parametrix on smooth functions.** For a spectral parameter `z` whose reciprocal
 `r = z⁻¹` lies in every parameter set, the resolvent parametrix on the Sobolev scale sends a smooth
 function `u` to `-r G(r) u`, where `G(r)` is the patched parametrix of `1 - r P`. -/
@@ -187,11 +163,9 @@ theorem exists_chartSobolevInclusion_comp_chartSobolevResolventParametrix_eq_neg
         chartSobolevInclusion he φ (by linarith : (0 : ℝ) - (0 + 0 - d) ≤ d) ∘L
             chartSobolevResolventParametrix he φ ψ₁ θ hp N z =
           -chartSobolevQuantization he φ θ φ (fun i ↦ (b i).eval z⁻¹) hb 0 := by
-  obtain ⟨b, hbK, hb⟩ := exists_chartSobolevQuantization_eq he φ ψ₁ θ hp N hφ
-  refine ⟨b, hbK, fun z hz hbc ↦ LinearMap.rangeClosure_ext _ fun u ↦ ?_⟩
-  rw [ContinuousLinearMap.comp_apply, neg_apply,
-    chartSobolevResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp N hφ hz, hb z hz hbc u]
-  simp only [LinearMap.rangeClosureMap_toRangeClosure, neg_smul, map_neg]
+  unfold chartSobolevResolventParametrix
+  exact exists_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix_eq_neg he φ ψ₁
+    θ hp _ N hφ
 
 /-- **Continuity in the spectral parameter.** For `ρ < d`, the resolvent parametrix on the Sobolev
 scale, followed by the inclusion `H^d(M) ⊆ H^ρ(M)`, depends continuously in operator norm on the
