@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Comparison
 public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
-import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
 
 /-!
 # CoCartesian fibrations of `∞`-operads

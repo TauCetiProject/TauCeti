@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness
-import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
+import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
 
 /-!
@@ -48,16 +48,10 @@ lemma Edge.IsCoCartesian.map_of_comp {p : X ⟶ Y} {q : Y ⟶ Z} [InnerFibration
     ⟨z, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) (by simpa using hzt)⟩
   let y' : (fiber (p ≫ q) t : SSet) _⦋0⦌ :=
     ⟨y, mem_fiber_of_app_eq_map _ _ _ (𝟙 _) (by simp [t])⟩
-  -- The comparison edge is an equivalence in the fibre over `t` and projects to an equivalence.
+  -- The comparison edge is an equivalence in the fibre over `t`, so its image in `Y` is an
+  -- equivalence and hence `q`-coCartesian.
   obtain ⟨a, ha, c, _⟩ := (hf.comp hfq).exists_isEquivalence (y := z') (y' := y') he hfe.symm
-  have := quasicategory_of_innerFibration q
-  let b := (a.map (fiber (p ≫ q) t).ι).map p
-  let k := stdSimplex.isTerminalObj₀.from Z
-  have hb : b.IsEquivalence := (ha.map _).map p
-  have hbk := (Edge.isEquivalence_iff_isCoCartesian b (q ≫ k) stdSimplex.isTerminalObj₀).1 hb
-  have hbq := (Edge.isEquivalence_iff_isCoCartesian (b.map q) k
-    stdSimplex.isTerminalObj₀).1 (hb.map q)
-  exact hfq.of_compStruct (hbk.of_comp hbq) (c.map p)
+  exact hfq.of_compStruct (((ha.map _).map p).isCoCartesian q) (c.map p)
 
 /-- **CoCartesian edges of a base change.** In a pullback square with sides `t : X' ⟶ X`,
 `p' : X' ⟶ S'`, `p : X ⟶ S` and `b : S' ⟶ S`, where `p` is a coCartesian fibration over a

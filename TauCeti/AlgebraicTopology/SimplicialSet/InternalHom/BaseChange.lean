@@ -34,30 +34,32 @@ variable {K E E' B B' : SSet.{u}} {t : E' ⟶ E} {p' : E' ⟶ B'} {p : E ⟶ B} 
 /-- **Base change of relative functor complexes.** For a pullback square with sides
 `t : E' ⟶ E`, `p' : E' ⟶ B'`, `p : E ⟶ B` and `b : B' ⟶ B`, and maps `f : K ⟶ B'` and
 `g : K ⟶ B` with `f ≫ b = g`, postcomposition with `t` is an isomorphism
-`Fun_{B'}(K, E') ≅ Fun_B(K, E)` from the functors over `f` to the functors over `g`. -/
+`Fun_{B'}(K, E') ≅ Fun_B(K, E)` from the functors over `f` to the functors over `g`. It is the
+fibre comparison `SSet.fiber.isoOfIsPullback` of the image of the square under `ihom K`, which
+preserves pullbacks. -/
 noncomputable def isoOfIsPullback (sq : IsPullback t p' p b) (h : f ≫ b = g) :
-    (ihomOver p' f : SSet) ≅ ihomOver p g where
-  hom := homEquiv.symm ⟨(homEquiv (𝟙 (ihomOver p' f : SSet))).val ≫ t, by
-    rw [Category.assoc, sq.w, ← Category.assoc, (homEquiv _).property, Category.assoc, h]⟩
-  inv := homEquiv.symm ⟨sq.lift (homEquiv (𝟙 (ihomOver p g : SSet))).val (fst K _ ≫ f) (by
-    rw [(homEquiv _).property, Category.assoc, h]), sq.lift_snd _ _ _⟩
-  hom_inv_id := homEquiv.injective <| Subtype.ext <| by
-    refine sq.hom_ext ?_ ?_
-    · rw [homEquiv_comp_coe, Equiv.apply_symm_apply, Category.assoc, sq.lift_fst,
-        ← homEquiv_comp_coe, Category.comp_id, Equiv.apply_symm_apply]
-    · rw [homEquiv_comp_coe, Equiv.apply_symm_apply, Category.assoc, sq.lift_snd,
-        whiskerLeft_fst_assoc, (homEquiv _).property]
-  inv_hom_id := homEquiv.injective <| Subtype.ext <| by
-    rw [homEquiv_comp_coe, Equiv.apply_symm_apply, ← Category.assoc, ← homEquiv_comp_coe,
-      Category.comp_id, Equiv.apply_symm_apply, sq.lift_fst]
+    (ihomOver p' f : SSet) ≅ ihomOver p g :=
+  Subcomplex.eqToIso (ihomOver_eq_fiber p' f) ≪≫
+    fiber.isoOfIsPullback ((ihom K).map_isPullback sq) ((ihomObj₀Equiv K B').symm f) ≪≫
+    Subcomplex.eqToIso (by
+      rw [ihomOver_eq_fiber]
+      exact congrArg _ ((Equiv.eq_symm_apply _).2 (by
+        rw [ihomObj₀Equiv_ihom_map_app, Equiv.apply_symm_apply, h])))
+
+/-- Base change is postcomposition with `t` on the ambient internal homs. -/
+@[reassoc (attr := simp)]
+lemma isoOfIsPullback_hom_ι (sq : IsPullback t p' p b) (h : f ≫ b = g) :
+    (isoOfIsPullback sq h).hom ≫ (ihomOver p g).ι = (ihomOver p' f).ι ≫ (ihom K).map t := by
+  simp only [isoOfIsPullback, Iso.trans_hom, Subcomplex.eqToIso_hom, Category.assoc,
+    Subcomplex.homOfLE_ι, fiber.isoOfIsPullback_hom_ι, Subcomplex.homOfLE_ι_assoc]
 
 /-- Under the universal property, base change postcomposes a family of functors over `f` with
 `t`. -/
 lemma homEquiv_comp_isoOfIsPullback_hom_coe (sq : IsPullback t p' p b) (h : f ≫ b = g)
     {Z : SSet.{u}} (φ : Z ⟶ ihomOver p' f) :
     (homEquiv (φ ≫ (isoOfIsPullback sq h).hom)).val = (homEquiv φ).val ≫ t := by
-  rw [homEquiv_comp_coe, isoOfIsPullback, Equiv.apply_symm_apply, ← Category.assoc,
-    ← homEquiv_comp_coe, Category.comp_id]
+  rw [homEquiv_apply_coe, homEquiv_apply_coe, Category.assoc, isoOfIsPullback_hom_ι,
+    ← Category.assoc, uncurry_natural_right]
 
 /-- Under the universal property, the inverse of base change is the lift to the pullback of a
 family of functors over `g` and the projection to `K` followed by `f`. -/
@@ -70,13 +72,6 @@ lemma homEquiv_comp_isoOfIsPullback_inv_coe (sq : IsPullback t p' p b) (h : f �
   · rw [sq.lift_fst, ← homEquiv_comp_isoOfIsPullback_hom_coe sq h, Category.assoc,
       Iso.inv_hom_id, Category.comp_id]
   · rw [sq.lift_snd, (homEquiv _).property]
-
-/-- Base change is postcomposition with `t` on the ambient internal homs. -/
-@[reassoc (attr := simp)]
-lemma isoOfIsPullback_hom_ι (sq : IsPullback t p' p b) (h : f ≫ b = g) :
-    (isoOfIsPullback sq h).hom ≫ (ihomOver p g).ι = (ihomOver p' f).ι ≫ (ihom K).map t := by
-  simp only [isoOfIsPullback, homEquiv_symm_apply_ι, curry_natural_right, homEquiv_apply_coe,
-    Category.id_comp, curry_uncurry]
 
 /-- On vertices, base change postcomposes a functor over `f` with `t`. -/
 lemma obj₀Equiv_isoOfIsPullback_hom_app_coe (sq : IsPullback t p' p b) (h : f ≫ b = g)
