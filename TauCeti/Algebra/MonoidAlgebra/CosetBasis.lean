@@ -29,6 +29,8 @@ left-coset representatives of `p.range`, which represent its right cosets.
 * `TauCeti.MonoidAlgebra.bijective_mapDomain_add_mapDomain_mul_single`: when `p.range` has the
   two right cosets `p.range` and `p.range * g`, every element of `R[N]` is uniquely
   `p(a) + p(b) * g`.
+* `Subgroup.restrictSubgroup_finite_free`: `R[G]` is a finite free module over the group algebra
+  of a finite-index subgroup.
 * `Subgroup.restrictSubgroup_compHom_finite_projective` and
   `Subgroup.restrictSubgroup_compHom_isScalarTower_finite_projective`: restricting a finitely
   generated projective `R[G]`-module to the group algebra of a finite-index subgroup along the
@@ -346,6 +348,16 @@ namespace MonoidAlgebra
 
 variable {R : Type*} [Semiring R] {G : Type*} [Group G]
 
+/-- For a finite-index subgroup `C`, the group algebra `R[G]` is a finite free `R[C]`-module along
+the canonical `RingHom.toModule` action, with basis `TauCeti.MonoidAlgebra.basisCosets`, and this
+action makes `R[C]`, `R[G]`, `R[G]` a scalar tower. -/
+theorem _root_.Subgroup.restrictSubgroup_finite_free (C : Subgroup G) [C.FiniteIndex] :
+    letI : Module R[C] R[G] := (mapDomainRingHom R C.subtype).toModule
+    IsScalarTower R[C] R[G] R[G] ∧ Module.Finite R[C] R[G] ∧ Module.Free R[C] R[G] := by
+  let _ : Module R[C] R[G] := (mapDomainRingHom R C.subtype).toModule
+  exact ⟨⟨fun _ s t ↦ mul_assoc _ s t⟩, C.mapDomainRingHom_moduleFinite_of_finiteIndex,
+    .of_basis (TauCeti.MonoidAlgebra.basisCosets R C.subtype C.subtype_injective)⟩
+
 /-- Restricting a finitely generated projective `R[G]`-module `X` to the group algebra of a
 finite-index subgroup `C` along the canonical `RingHom.toModule` and `Module.compHom` actions
 gives a finitely generated projective `R[C]`-module, with compatible `R[C]`-`R[G]` scalar towers. -/
@@ -359,11 +371,7 @@ theorem _root_.Subgroup.restrictSubgroup_compHom_finite_projective (C : Subgroup
   let φ : R[C] →+* R[G] := mapDomainRingHom R C.subtype
   let _ : Module R[C] R[G] := φ.toModule
   let _ : Module R[C] X := Module.compHom X φ
-  have hAA : IsScalarTower R[C] R[G] R[G] := ⟨fun r s t ↦ mul_assoc (φ r) s t⟩
-  have : Module.Finite R[C] R[G] :=
-    Subgroup.mapDomainRingHom_moduleFinite_of_finiteIndex C
-  have : Module.Projective R[C] R[G] :=
-    MonoidHom.mapDomainRingHom_moduleProjective_of_injective C.subtype C.subtype_injective
+  obtain ⟨hAA, _, _⟩ := C.restrictSubgroup_finite_free (R := R)
   have hAX : IsScalarTower R[C] R[G] X := ⟨fun r s x ↦ mul_smul (φ r) s x⟩
   exact ⟨hAA, hAX, .trans R[G] X, .trans R[C] R[G] X⟩
 

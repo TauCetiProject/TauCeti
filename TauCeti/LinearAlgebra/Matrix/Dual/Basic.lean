@@ -33,7 +33,8 @@ those of `f` (`LinearMap.toMatrix_eq_transpose_iff`). This is the converse readi
 ## Main results
 
 * `TauCeti.dotProductBilin_isPerfPair`: the dot product `dotProductBilin R R` on `ι → R` is a
-  perfect pairing of that module with itself.
+  perfect pairing of that module with itself. It is not zero when `ι` is nonempty and `R` is
+  nontrivial (`TauCeti.dotProductBilin_ne_zero`).
 * `TauCeti.isSymm_dotProductBilin`: the standard dot-product bilinear form is symmetric.
   The instance `TauCeti.fact_isSymm_dotProductBilin` gives this fact as `Fact`.
 * `TauCeti.linearIndependent_of_dotProduct_diagonal`: a family whose dot products against a second
@@ -67,6 +68,12 @@ instance dotProductBilin_isPerfPair (R ι : Type*) [CommSemiring R] [Fintype ι]
     simp
   rw [h]
   infer_instance
+
+/-- Over a nontrivial commutative semiring, the dot product on `ι → R` is not the zero bilinear
+map when `ι` is nonempty: it is a perfect pairing of a nontrivial module with itself. -/
+theorem dotProductBilin_ne_zero {R ι : Type*} [CommSemiring R] [Nontrivial R] [Fintype ι]
+    [Nonempty ι] : (dotProductBilin R R : (ι → R) →ₗ[R] (ι → R) →ₗ[R] R) ≠ 0 :=
+  (dotProductBilin_isPerfPair R ι).nondegenerate.1.ne_zero
 
 /-- The standard dot-product bilinear form is symmetric. -/
 theorem isSymm_dotProductBilin {R ι : Type*} [CommSemiring R] [Fintype ι] :

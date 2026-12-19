@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Module.Defs
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Sums and products over the antidiagonals of `ℕ × ℕ`
@@ -22,7 +23,8 @@ This associativity of the antidiagonal convolution is what makes a comultiplicat
 `xₙ ↦ ∑_{i + j = n} xᵢ ⊗ xⱼ` coassociative.
 
 A sum over `i + j = n k` whose terms vanish unless `n` divides `i` (and hence `j`) is a sum over
-`i + j = k`, by the substitution `(i, j) ↦ (n i, n j)`.
+`i + j = k`, by the substitution `(i, j) ↦ (n i, n j)`. A sum over `i + j = n` whose terms vanish
+unless `j` is even is a sum over `k ≤ n / 2`, by the substitution `k ↦ (n - 2k, 2k)`.
 
 A sum over `i + j = k + 1`, weighted by `k + 1 = i + j`, splits into the parts weighted by `i` and
 by `j`, each reindexed over `i + j = k`. It is the step that turns a recursion
@@ -47,6 +49,8 @@ equations of a formal inverse, the first part is `e`.
   of a product over the triples `(a + b) + c = n`.
 * `Finset.Nat.sum_antidiagonal_mul`: a sum over `i + j = n k` supported on `n ∣ i` as a sum over
   `i + j = k`.
+* `Finset.Nat.sum_antidiagonal_eq_sum_range_two_mul`: a sum over `i + j = n` supported on even `j`
+  as a sum over `k ≤ n / 2`.
 * `Finset.Nat.natCast_add_one_smul_sum_antidiagonal_succ`: the weighted split of a sum over
   `i + j = k + 1`.
 * `Finset.Nat.sum_range_sum_antidiagonal`: the sum over the antidiagonals below `N` as a sum over a
@@ -126,6 +130,15 @@ theorem sum_antidiagonal_mul [AddCommMonoid M] {n : ℕ} (hn : n ≠ 0) (k : ℕ
         (Nat.pos_of_ne_zero hn)
       rw [mem_antidiagonal, Nat.add_sub_cancel' hck]
     · rw [Nat.mul_sub, ← hc, ← hp, Nat.add_sub_cancel_left]
+
+/-- **A sum over `i + j = n` whose terms vanish unless `j` is even** is the sum over `k ≤ n / 2` of
+the terms at `(n - 2k, 2k)`. -/
+theorem sum_antidiagonal_eq_sum_range_two_mul [AddCommMonoid M] (n : ℕ) {f : ℕ × ℕ → M}
+    (hf : ∀ p ∈ antidiagonal n, ¬2 ∣ p.2 → f p = 0) :
+    ∑ p ∈ antidiagonal n, f p = ∑ k ∈ range (n / 2 + 1), f (n - 2 * k, 2 * k) := by
+  rw [← sum_antidiagonal_swap, sum_antidiagonal_eq_sum_range_succ_mk]
+  exact sum_range_succ_eq_sum_two_mul fun k hk ↦
+    hf _ (mem_antidiagonal.2 (Nat.sub_add_cancel hk)) (by simp)
 
 /-- Weighting the terms `f (i, j)` with `i + j = k + 1` by `k + 1 = i + j` splits their sum into
 the parts weighted by `i` and by `j`, reindexed over `i + j = k`:

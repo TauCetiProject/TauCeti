@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Taylor
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Probability.Distributions.Gaussian.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Analysis.Calculus.Taylor.Lagrange
+import TauCeti.Analysis.Calculus.Taylor.Integrable
 
 /-!
 # Integrability of functions of polynomial growth against Gaussian measures
@@ -29,9 +29,8 @@ polynomial weights `(1 + ‖x‖) ^ n` (`ProbabilityTheory.IsGaussian.integrable
 
 On `ℝ`, a function whose derivatives `h, h′, …, h^(k)` are differentiable and whose `(k + 1)`-st
 derivative is bounded differs from its Taylor polynomial of order `k` at `0` by at most a constant
-times `|x|^(k+1)`, by the Lagrange form of the remainder. The Taylor polynomial about any point is
-integrable (`ProbabilityTheory.IsGaussian.integrable_taylorWithinEval`), so such a function is
-integrable for every Gaussian measure on `ℝ`
+times `|x|^(k+1)`, by the Lagrange form of the remainder. The finite moment of order `k + 1`
+therefore makes the function integrable for every Gaussian measure on `ℝ`
 (`ProbabilityTheory.IsGaussian.integrable_of_iteratedDeriv_mem_Icc`). These are
 the smooth test functions of Stein's method for higher derivatives.
 -/
@@ -134,40 +133,17 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_prod_of_isGaussian_
 
 end PolynomialGrowth
 
-open scoped Nat
-
-/-- The Taylor polynomial of order `k` of any function about any point `x₀` is integrable for
-every Gaussian measure on `ℝ`. -/
-theorem integrable_taylorWithinEval {μ : Measure ℝ} [IsGaussian μ] (h : ℝ → ℝ) (k : ℕ) (x₀ : ℝ) :
-    Integrable (fun x => taylorWithinEval h k Set.univ x₀ x) μ := by
-  have hpow (n : ℕ) : Integrable (fun x : ℝ => (x - x₀) ^ n) μ := by
-    have hm : Continuous fun x : ℝ => (x - x₀) ^ n := by fun_prop
-    rw [← integrable_norm_iff hm.aestronglyMeasurable]
-    simpa only [norm_pow, Pi.sub_apply, id] using
-      ((IsGaussian.memLp_id μ n (by simp)).sub (memLp_const x₀)).integrable_norm_pow'
-  simp_rw [taylor_within_apply, smul_eq_mul]
-  exact integrable_finsetSum _ fun i _ => ((hpow i).const_mul _).mul_const _
-
 /-- A function on `ℝ` whose derivatives `h, h′, …, h^(k)` are differentiable and whose
 `(k + 1)`-st derivative takes values in `[a, b]` is integrable for every Gaussian measure on `ℝ`:
 by the Lagrange form of the remainder it differs from its Taylor polynomial of order `k` at `0` by
-at most `(|a| + |b|) |x|^(k+1) / (k+1)!`. -/
+at most `max (-a) b |x|^(k+1) / (k+1)!`. -/
 theorem integrable_of_iteratedDeriv_mem_Icc {μ : Measure ℝ} [IsGaussian μ] {h : ℝ → ℝ} {k : ℕ}
     {a b : ℝ} (hd : ∀ j ≤ k, Differentiable ℝ (iteratedDeriv j h))
     (hab : ∀ x, iteratedDeriv (k + 1) h x ∈ Set.Icc a b) : Integrable h μ := by
-  have hP := integrable_taylorWithinEval (μ := μ) h k 0
-  have hc : Continuous h := by simpa using (hd 0 (Nat.zero_le k)).continuous
-  have hR : Integrable (fun x => h x - taylorWithinEval h k Set.univ 0 x) μ := by
-    refine ((((IsGaussian.memLp_id μ (k + 1 : ℕ) (by simp)).integrable_norm_pow').const_mul
-      (|a| + |b|)).div_const ((k + 1)! : ℝ)).mono'
-      (hc.aestronglyMeasurable.sub hP.aestronglyMeasurable) (ae_of_all _ fun x => ?_)
-    obtain ⟨c, hcab, hcx⟩ := TauCeti.exists_mem_Icc_sub_taylorWithinEval_univ_eq_mul hd hab 0 x
-    have hc' : |c| ≤ |a| + |b| := abs_le.2
-      ⟨by linarith [neg_abs_le a, abs_nonneg b, hcab.1],
-        by linarith [le_abs_self b, abs_nonneg a, hcab.2]⟩
-    rw [hcx, sub_zero, Real.norm_eq_abs, abs_div, abs_mul, abs_pow, Nat.abs_cast]
-    simp only [id, Real.norm_eq_abs]
-    gcongr
-  exact (hR.add hP).congr (ae_of_all _ fun x => sub_add_cancel _ _)
+  refine (IsGaussian.memLp_id μ (k + 1 : ℕ) (by simp)).integrable_comp_of_abs_iteratedDeriv_le
+    hd (M := max (-a) b) ?_
+  intro x
+  exact abs_le.mpr ⟨(neg_le.mpr (le_max_left _ _)).trans (hab x).1,
+    (hab x).2.trans (le_max_right _ _)⟩
 
 end ProbabilityTheory.IsGaussian

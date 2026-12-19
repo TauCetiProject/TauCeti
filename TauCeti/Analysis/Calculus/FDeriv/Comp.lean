@@ -55,6 +55,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   injective derivative.
 * `HasFDerivAt.comp_self_of_apply_eq`: at a fixed point `x` of `f`, the second iterate `f ∘ f` has
   derivative `f' ∘ f'`.
+* `HasFDerivAt.iterate_two_mul_of_iterate`: at a fixed point `x` of `f^[n]`, where `f^[n]` has
+  derivative `f'`, the iterate `f^[2 * n]` has derivative `f' ∘ f'`.
 * `TauCeti.differentiableAt_iterate`: an iterate is differentiable at a point where the map is
   differentiable along its orbit.
 * `TauCeti.differentiableAt_iterate_iterate_apply`: every iterate is differentiable at every point
@@ -134,6 +136,14 @@ theorem _root_.HasFDerivAt.injective_of_eventuallyEq_id {f : E → F} {g : F →
 theorem _root_.HasFDerivAt.comp_self_of_apply_eq {f : E → E} {f' : E →L[𝕜] E} {x : E}
     (hf : HasFDerivAt f f' x) (hx : f x = x) : HasFDerivAt (f ∘ f) (f' ∘L f') x :=
   (hx.symm ▸ hf).comp x hf
+
+/-- **The chain rule for a doubled iterate at a periodic point.** If `f^[n]` fixes `x` and has
+derivative `f'` there, then `f^[2 * n]` has derivative `f' ∘ f'` at `x`. -/
+theorem _root_.HasFDerivAt.iterate_two_mul_of_iterate {f : E → E} {f' : E →L[𝕜] E} {x : E}
+    {n : ℕ} (hf : HasFDerivAt f^[n] f' x) (hx : f^[n] x = x) :
+    HasFDerivAt f^[2 * n] (f' ∘L f') x := by
+  rw [two_mul, Function.iterate_add]
+  exact hf.comp_self_of_apply_eq hx
 
 /-- **Iterates are differentiable along differentiable orbits.** If `f` is differentiable at the
 first `n` points `f^[j] x`, `j < n`, of the orbit of `x`, then `f^[n]` is differentiable at `x`.

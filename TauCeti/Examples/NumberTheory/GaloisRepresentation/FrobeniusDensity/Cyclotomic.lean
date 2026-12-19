@@ -26,9 +26,10 @@ conjugacy class of size `1`. Hence for a set `Pl` of places of Dirichlet density
 them has `χ_N(σ) = a` have Dirichlet density `1/φ(N)`, and there are infinitely many of them.
 
 At a place whose rational prime `p` does not divide `N`, every arithmetic Frobenius lift has
-`χ_N(σ) = p mod N` (`TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm`), so the density
-statement is Dirichlet's theorem (`NumberField.Chebotarev.hasDirichletDensity_primesCongruent`):
-the places of `Pl` with `p ≡ a mod N` have density `1/φ(N)`.
+`χ_N(σ) = p mod N` (`TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq`),
+so the density statement is Dirichlet's theorem
+(`NumberField.Chebotarev.hasDirichletDensity_primesCongruent`): the places of `Pl` with
+`p ≡ a mod N` have density `1/φ(N)`.
 The same identity shows that the Frobenius lifts above finitely many places are not dense in `G_ℚ`:
 for a large prime `ℓ`, the cyclotomic character mod `ℓ` takes too few values on them.
 -/
@@ -76,16 +77,6 @@ theorem infinite_setOf_localModularCyclotomicCharacter_eq
   exact GaloisRep.infinite_setOf_forall_apply_eq
     (continuous_localModularCyclotomicCharacter ℚ N) hPl g
 
-/-- **`χ_N(Frob_p) = p mod N`.** At a prime `Q` of `O` above a place `v` of `ℚ` whose rational
-prime `p = N(v)` does not divide `N`, every arithmetic Frobenius lift `σ` has `χ_N(σ) = p mod N`. -/
-theorem localModularCyclotomicCharacter_eq_absNorm {v : HeightOneSpectrum (𝓞 ℚ)}
-    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
-    (hv : ¬Ideal.absNorm v.asIdeal ∣ N) {σ : Field.absoluteGaloisGroup ℚ}
-    (hσ : GaloisRep.IsArithFrobAtIntegralPrime σ Q) :
-    (localModularCyclotomicCharacter ℚ N σ : ZMod N) = Ideal.absNorm v.asIdeal := by
-  rw [GaloisRep.localModularCyclotomicCharacter_eq_absNorm N hσ
-    (Rat.HeightOneSpectrum.natCast_notMem_of_under_eq hQv hv), hQv]
-
 /-- Away from the primes dividing `N`, a place `v` of `ℚ` has a maximal ideal of `O` above it at
 which every arithmetic Frobenius lift `σ` has `χ_N(σ) = a` exactly when `N(v) ≡ a mod N`. -/
 theorem exists_forall_localModularCyclotomicCharacter_eq_iff {v : HeightOneSpectrum (𝓞 ℚ)}
@@ -103,12 +94,12 @@ theorem exists_forall_localModularCyclotomicCharacter_eq_iff {v : HeightOneSpect
       (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
   refine ⟨fun ⟨Q, hQ, hQv, h⟩ ↦ ?_, fun ha ↦ ?_⟩
   · obtain ⟨σ, hσ⟩ := hfrob Q hQ hQv
-    rw [← localModularCyclotomicCharacter_eq_absNorm N hQv hv hσ, h σ hσ]
+    rw [← GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq N hQv hv hσ, h σ hσ]
   · obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
       (S := integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) v.asIdeal
     have hQv : Q.under (𝓞 ℚ) = v.asIdeal := ((Ideal.liesOver_iff _ _).1 hQv).symm
     exact ⟨Q, hQ, hQv, fun σ hσ ↦ Units.ext <|
-      (localModularCyclotomicCharacter_eq_absNorm N hQv hv hσ).trans ha⟩
+      (GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq N hQv hv hσ).trans ha⟩
 
 /-- **Dirichlet's theorem in density form.** For a set `Pl` of places of `ℚ` of Dirichlet density
 one and `a ∈ (ℤ/N)ˣ`, the places `v ∈ Pl` with `N(v) ≡ a mod N` have Dirichlet density `1/φ(N)`. -/
@@ -148,7 +139,8 @@ theorem not_dense_frobeniusSet_of_finite {T : Set (HeightOneSpectrum (𝓞 ℚ))
   have himg : f '' GaloisRep.frobeniusSet T ⊆ g '' T := by
     rintro _ ⟨σ, hσT, rfl⟩
     obtain ⟨v, hv, Q, -, hQv, hσ⟩ := GaloisRep.mem_frobeniusSet.mp hσT
-    exact ⟨v, hv, (localModularCyclotomicCharacter_eq_absNorm ℓ hQv (hcop v hv) hσ).symm⟩
+    exact ⟨v, hv, (GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq ℓ hQv
+      (hcop v hv) hσ).symm⟩
   have hfin : (g '' T).Finite := hT.image g
   have hrange : Set.range (Units.val : (ZMod ℓ)ˣ → ZMod ℓ) ⊆ g '' T := by
     rintro _ ⟨u, rfl⟩

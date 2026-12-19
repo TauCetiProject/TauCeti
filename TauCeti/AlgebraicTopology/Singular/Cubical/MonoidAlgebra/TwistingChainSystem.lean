@@ -64,6 +64,8 @@ broken trajectories are recorded, carries chain systems and their cocycles.
   compatible with the composition maps.
 * `TauCeti.TwistingChainSystem.reindex`: a twisting chain system reindexed along a bijection of
   the generators preserving the grading.
+* `TauCeti.TwistingChainSystem.regrade`: the same chains, with the grading of the generators moved
+  by a constant.
 
 ## Main results
 
@@ -495,5 +497,40 @@ theorem reindex_chain (S : TwistingChainSystem ind' ι' R) (e : P ≃ P')
 end TwistingChainSystem
 
 end Reindex
+
+/-! ### Regrading the generators by a constant -/
+
+namespace TwistingChainSystem
+
+variable {ind' : P → ℤ}
+
+/-- **Regrading a twisting chain system** by a constant: the degrees of the chains and the signs of
+the twisting equation involve the grading `ind` only through differences `ind y - ind x`, so the
+chains of a twisting chain system for `ind` form a twisting chain system for every grading `ind'`
+with `ind' x = ind x + c`. -/
+def regrade (S : TwistingChainSystem ind ι R) (c : ℤ) (hc : ∀ x, ind' x = ind x + c) :
+    TwistingChainSystem ind' ι R where
+  chain := S.chain
+  mem_graded x y := by simpa only [hc, add_sub_add_right_eq_sub] using S.mem_graded x y
+  twisting x y := by
+    rw [S.twisting, twistingChainSum_def, twistingChainSum_def]
+    simp only [hc, add_sub_add_right_eq_sub]
+
+/-- The chains of a regraded twisting chain system are the chains of the system. -/
+@[simp]
+theorem regrade_chain (S : TwistingChainSystem ind ι R) (c : ℤ) (hc : ∀ x, ind' x = ind x + c) :
+    (S.regrade c hc).chain = S.chain :=
+  (rfl)
+
+/-- **The twisting cocycle of a regraded chain system is the regraded twisting cocycle.** -/
+theorem twistingCocycle_regrade {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G]
+    {q : ∀ x y, C(M x y, G)} (S : TwistingChainSystem ind ι R) (c : ℤ)
+    (hc : ∀ x, ind' x = ind x + c)
+    (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v) :
+    (S.regrade c hc).twistingCocycle q hq = (S.twistingCocycle q hq).regrade c hc :=
+  TwistingCocycle.ext fun x y ↦ by
+    rw [twistingCocycle_m, TwistingCocycle.regrade_m, twistingCocycle_m, regrade_chain]
+
+end TwistingChainSystem
 
 end TauCeti

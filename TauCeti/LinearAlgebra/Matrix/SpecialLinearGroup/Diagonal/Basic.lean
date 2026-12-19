@@ -40,7 +40,10 @@ endomorphism of `SL₂`.
   matrix times a diagonal matrix.
 * `Matrix.GeneralLinearGroup.slFactor`: in rank two, the explicit determinant-one factor `g` of
   `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`).
+* `Matrix.SpecialLinearGroup.diag2nUnit_mul`: multiplicativity in the defining unit.
 * `Matrix.SpecialLinearGroup.map_diag2nUnit`: naturality under a ring homomorphism.
+* `TauCeti.diagInvGL`: the homomorphism `μ ↦ diag(μ, μ⁻¹)` from `Rˣ` to `GL₂(R)`, the image of
+  `Matrix.SpecialLinearGroup.diag2nUnit` (`Matrix.SpecialLinearGroup.toGL_diag2nUnit_zero_one`).
 * `Matrix.SpecialLinearGroup.diag2nUnit_decompose`: a two-coordinate unit diagonal matrix is a
   product of six transvections.
 * `Matrix.SpecialLinearGroup.diag2n_decompose`: a two-coordinate diagonal matrix over a field is
@@ -112,6 +115,19 @@ theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_inv {R : Type u} [CommRing R
   funext r
   split_ifs <;> simp_all
 
+/-- The two-coordinate unit diagonal matrix is multiplicative in its defining unit. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_mul {R : Type u} [CommRing R]
+    {m : Type v} [Fintype m] [DecidableEq m] {i j : m} (hij : i ≠ j) (a b : Rˣ) :
+    Matrix.SpecialLinearGroup.diag2nUnit hij (a * b) =
+      Matrix.SpecialLinearGroup.diag2nUnit hij a * Matrix.SpecialLinearGroup.diag2nUnit hij b := by
+  apply Subtype.ext
+  simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.diag2nUnit_coe,
+    Matrix.diagonal_mul_diagonal]
+  congr 1
+  funext r
+  split_ifs <;> simp [mul_comm]
+
 /-- Mapping the coefficients of a unit diagonal matrix maps its defining unit. -/
 @[simp]
 theorem _root_.Matrix.SpecialLinearGroup.map_diag2nUnit
@@ -143,6 +159,71 @@ theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_mk0 {K : Type u} [Field K]
   apply Subtype.ext
   simp [Matrix.SpecialLinearGroup.diag2nUnit_coe, Matrix.SpecialLinearGroup.diag2n_coe,
     Units.val_mk0, Units.val_inv_eq_inv_val]
+
+section diagInvGL
+
+section CommSemiring
+
+variable {R : Type u} [CommSemiring R]
+
+/-- The diagonal matrix `diag(μ, μ⁻¹)`, as a homomorphism from the units of `R` to `GL₂(R)`. -/
+def diagInvGL : Rˣ →* GL (Fin 2) R where
+  toFun μ := Matrix.GeneralLinearGroup.diagonal ![μ, μ⁻¹]
+  map_one' := by
+    rw [← map_one Matrix.GeneralLinearGroup.diagonal]
+    congr 1
+    ext i
+    fin_cases i <;> simp
+  map_mul' μ ν := by
+    rw [← map_mul]
+    congr 1
+    ext i
+    fin_cases i <;> simp [mul_comm]
+
+theorem diagInvGL_apply (μ : Rˣ) :
+    diagInvGL μ = Matrix.GeneralLinearGroup.diagonal ![μ, μ⁻¹] := (rfl)
+
+@[simp]
+theorem coe_diagInvGL (μ : Rˣ) :
+    (diagInvGL μ : Matrix (Fin 2) (Fin 2) R) = !![(μ : R), 0; 0, ((μ⁻¹ : Rˣ) : R)] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [diagInvGL_apply]
+
+theorem diagInvGL_injective : Function.Injective (diagInvGL (R := R)) := fun μ ν h ↦ by
+  simpa using congrFun (Matrix.GeneralLinearGroup.diagonal_injective h) 0
+
+@[simp]
+theorem diagInvGL_inj {μ ν : Rˣ} : diagInvGL μ = diagInvGL ν ↔ μ = ν :=
+  diagInvGL_injective.eq_iff
+
+end CommSemiring
+
+variable {R : Type u} [CommRing R]
+
+@[simp]
+theorem diagInvGL_neg_one : diagInvGL (-1 : Rˣ) = -1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- `diag(μ, μ⁻¹)` is the image in `GL₂(R)` of the special linear matrix
+`Matrix.SpecialLinearGroup.diag2nUnit`. -/
+theorem _root_.Matrix.SpecialLinearGroup.toGL_diag2nUnit_zero_one (μ : Rˣ) :
+    Matrix.SpecialLinearGroup.toGL
+        (Matrix.SpecialLinearGroup.diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) μ) =
+      diagInvGL μ := by
+  rw [Matrix.SpecialLinearGroup.toGL_diag2nUnit, diagInvGL_apply]
+  congr 1
+  ext r
+  fin_cases r <;> simp
+
+/-- The matrices `diag(μ, μ⁻¹)` are natural in the ring. -/
+@[simp]
+theorem map_diagInvGL {S : Type w} [CommRing S] (f : R →+* S) (μ : Rˣ) :
+    Matrix.GeneralLinearGroup.map f (diagInvGL μ) = diagInvGL (Units.map (f : R →* S) μ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+end diagInvGL
 
 /-- A two-coordinate unit diagonal matrix is a product of six transvections.
 The factorization and proof generalize and are adapted from Mathlib's

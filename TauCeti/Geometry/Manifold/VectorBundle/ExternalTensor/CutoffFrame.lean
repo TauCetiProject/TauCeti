@@ -24,9 +24,11 @@ product basis `ProjectiveTensor.basis b b'`, whose coordinates we write `ℓ`.
 These are the data from which the Sobolev spaces of sections of `V ⊠ W` over `M × N` are read
 (`TauCeti.sectionChartReading`): the product function is supported in the base set of the product
 trivialization
-(`Bundle.Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor`); if `ρ = 1` on
-the support of `ψ` read through `e`, and `χ = 1` on that of `φ` read through `e'`, then the
-product function is `1` on the support of the product cutoff read through the product chart
+(`Bundle.Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor`), and so is the
+product cutoff read through the product chart when `ψ` and `φ` are read inside the base sets
+(`Bundle.Trivialization.symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor`);
+if `ρ = 1` on the support of `ψ` read through `e`, and `χ = 1` on that of `φ` read through `e'`,
+then the product function is `1` on the support of the product cutoff read through the product chart
 (`ContMDiffMap.prodEuclideanMul_prodEuclidean_symm_eq_one`); and products of cutoffs whose
 pullbacks add up to `1` on the factors add up to `1` on `M × N`
 (`OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply`).
@@ -91,6 +93,25 @@ theorem tsupport_prodEuclideanMul_subset_baseSet_externalTensor (hρ : tsupport 
     tsupport (ρ.prodEuclideanMul χ) ⊆ (t.externalTensor ℂ t').baseSet := by
   rw [baseSet_externalTensor]
   exact (ContMDiffMap.tsupport_prodEuclideanMul_subset ρ χ).trans (prod_mono hρ hχ)
+
+omit [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] [∀ y, Module ℝ (W y)] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace m)] [ChartedSpace (CoordinateSpace n) M]
+  [ChartedSpace (CoordinateSpace m) N] in
+/-- A product cutoff `ψ ⊠ φ` of cutoffs whose supports lie, read through the charts `e` and `e'`, in
+the base sets of `t` and `t'` has support in the base set of `t ⊠ t'`, read through the product
+chart. -/
+theorem symm_image_tsupport_prodEuclideanCutoff_subset_baseSet_externalTensor
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    {e' : OpenPartialHomeomorph N (CoordinateSpace m)} {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {φ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hψ : e.symm '' tsupport ψ ⊆ t.baseSet)
+    (hφ : e'.symm '' tsupport φ ⊆ t'.baseSet) :
+    (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' ψ φ) ⊆
+      (t.externalTensor ℂ t').baseSet := by
+  rintro _ ⟨z, hz, rfl⟩
+  have h := OpenPartialHomeomorph.tsupport_prodEuclideanCutoff_subset ψ φ hz
+  rw [baseSet_externalTensor, OpenPartialHomeomorph.prodEuclidean_symm_apply]
+  exact ⟨hψ ⟨_, h.1, rfl⟩, hφ ⟨_, h.2, rfl⟩⟩
 
 variable [VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)

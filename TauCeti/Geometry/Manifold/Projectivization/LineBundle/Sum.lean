@@ -117,6 +117,11 @@ theorem twistSumCore_coordChange_apply (i j : Fin (n + 1)) (x : ℙ 𝕜 (Fin (n
     (twistSumCore k).coordChange i j x v l = twistTransition (k l) i j x * v l :=
   (rfl)
 
+/-- The preferred chart for a split bundle is independent of the summand degrees. -/
+theorem twistSumCore_trivializationAt_baseSet (x₀ : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
+    (trivializationAt (κ → 𝕜) (twistSumCore k).Fiber x₀).baseSet =
+      affineOpen ((twistSumCore k).indexAt x₀) := (rfl)
+
 /-- In the trivialization of `⨁ₗ 𝒪(k l)` at `x₀`, a vector at `x` is read by the coordinate change
 from the preferred chart at `x` to the preferred chart at `x₀`. -/
 theorem twistSumCore_trivializationAt_snd (x₀ x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) (v : κ → 𝕜) :

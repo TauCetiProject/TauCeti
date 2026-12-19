@@ -84,6 +84,9 @@ weight vectors, `TauCeti.Comodule.mem_weightSpace_dual_iff` and
   span of part of a basis of weight vectors, in particular a subrepresentation spanned by weight
   vectors of a possibly infinite-dimensional representation, has the sum of their weights as its
   formal character.
+* `TauCeti.Comodule.formalCharacter_corestrict_ker_add_formalCharacter`: for a surjective
+  morphism of representations, the characters of its kernel and of its target add up to the
+  character of its source.
 * `TauCeti.Comodule.formalCharacter_groupLike` and `TauCeti.Comodule.formalCharacter_trivial`:
   the comodule with coaction `v ↦ v ⊗ g` has formal character `dim V · g`; for `g = 1`, the
   trivial comodule, this is `dim V`.
@@ -454,6 +457,31 @@ theorem _root_.TauCeti.Subcomodule.formalCharacter_of_corestrict_eq_ofWeights {�
   refine b.comoduleFormalCharacter_eq_sum_of_range_eq_span wt hb (corestrictHom f N.subtype)
     N.subtype_injective S ?_
   rw [corestrictHom_toLinearMap, N.range_subtype_toLinearMap, hN]
+
+/-- **The formal character of the kernel of a surjective morphism.** Let `g : M → W` be a
+surjective morphism of finite-dimensional comodules over a coalgebra `C`. After restriction along
+`f : C → k[G]`, the formal characters of the kernel of `g` and of `W` add up to the formal
+character of `M`. -/
+theorem formalCharacter_corestrict_ker_add_formalCharacter (f : C →ₗc[k] MonoidAlgebra k G)
+    {W : Type y} [AddCommGroup W] [Module k W] [Comodule k C W] [FiniteDimensional k M]
+    [FiniteDimensional k W] (g : Hom k C M W) (hg : Function.Surjective g) :
+    letI : Comodule k (MonoidAlgebra k G) M := Corestrict f
+    letI : Comodule k (MonoidAlgebra k G) W := Corestrict (M := W) f
+    letI : Comodule k (MonoidAlgebra k G) g.ker := Corestrict (M := g.ker) f
+    formalCharacter k G g.ker + formalCharacter k G W = formalCharacter k G M := by
+  let _ : Comodule k (MonoidAlgebra k G) M := Corestrict f
+  let _ : Comodule k (MonoidAlgebra k G) W := Corestrict (M := W) f
+  let _ : Comodule k (MonoidAlgebra k G) g.ker := Corestrict (M := g.ker) f
+  -- Restricted along `f`, the sequence `0 → ker g → M → W → 0` is still short exact.
+  refine (formalCharacter_eq_add_of_exact (U := g.ker) (V := M) (W := W)
+    (f := corestrictHom f (Subcomodule.subtype g.ker)) (g := corestrictHom f g)
+    (Subcomodule.subtype_injective _) hg fun m ↦ ?_).symm
+  rw [corestrictHom_apply, ← Hom.mem_ker]
+  refine ⟨fun hm ↦ ⟨⟨m, hm⟩, ?_⟩, ?_⟩
+  · rw [corestrictHom_apply, Subcomodule.subtype_apply]
+  · rintro ⟨n, rfl⟩
+    rw [corestrictHom_apply, Subcomodule.subtype_apply]
+    exact n.property
 
 end Subcomodule
 

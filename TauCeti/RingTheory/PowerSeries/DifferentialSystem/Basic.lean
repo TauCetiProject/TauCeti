@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.PowerSeries.Exp
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Linear differential systems with polynomial coefficients

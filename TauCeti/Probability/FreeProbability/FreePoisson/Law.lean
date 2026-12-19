@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.FreePoisson.Basic
 public import TauCeti.Probability.FreeProbability.FreePoisson.Basic
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
 import TauCeti.Probability.Distributions.FreePoisson.Moments
+import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
 
 /-!
 # The free Poisson law in free probability
@@ -19,7 +20,8 @@ The free Poisson law `π_{r, c}` (`TauCeti.Probability.freePoisson`) of rate `r 
 `∫ x ^ n dπ_{r, c} = c ^ n * ∑_{π ∈ NC(n)} r ^ |π|` (`TauCeti.Probability.integral_pow_freePoisson`)
 make it the law of a selfadjoint free Poisson element (`TauCeti.IsFreePoisson`) of a
 C⋆-probability space, and a compactly supported probability measure is `π_{r, c}` exactly when it
-has these free cumulants.
+has these free cumulants. In particular the Marchenko–Pastur law `MP_y` has the free cumulants
+`κ_n(MP_y) = y ^ (n - 1)`, so its formal R-series is the geometric series `1 / (1 - y w)`.
 
 Since free cumulants linearize free additive convolution, the free Poisson laws with a common jump
 form a convolution semigroup in the rate: `π_{r, c} ⊞ π_{r', c} = π_{r + r', c}`.
@@ -27,6 +29,9 @@ form a convolution semigroup in the rate: `π_{r, c} ⊞ π_{r', c} = π_{r + r'
 ## Main results
 
 * `MeasureTheory.Measure.freeCumulant_freePoisson`: the free cumulants `κ_n(π_{r, c}) = r c ^ n`.
+* `MeasureTheory.Measure.freeCumulant_marchenkoPastur`: `κ_n(MP_y) = y ^ (n - 1)`, and
+  `TauCeti.Probability.rSeries_marchenkoPastur`: the R-series of `MP_y` is `∑ y ^ n w ^ n`.
+* `TauCeti.Probability.rSeries_freePoisson`: the R-series of `π_{r, c}` is `r c / (1 - c w)`.
 * `MeasureTheory.Measure.eq_freePoisson_iff_freeCumulant`: a compactly supported probability
   measure is `π_{r, c}` if and only if its free cumulants are `r c ^ n`.
 * `PositiveLinearMap.law_eq_freePoisson_iff`: a selfadjoint element has the law `π_{r, c}` if and
@@ -38,6 +43,7 @@ form a convolution semigroup in the rate: `π_{r, c} ⊞ π_{r', c} = π_{r + r'
 
 * A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Lecture 12, for free
   Poisson laws, their free cumulants and their free convolutions.
+* G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*, §5.3.3.
 -/
 
 public section
@@ -80,6 +86,21 @@ theorem freeCumulant_freePoisson (r : ℝ≥0) (c : ℝ) {n : ℕ} (hn : n ≠ 0
   intro t _ _
   simpa using integral_pow_card_freePoisson_eq_sum_prod r c t
 
+/-- **The free cumulants of the Marchenko–Pastur law** are `κ_n(MP_y) = y ^ (n - 1)` for
+`n ≥ 1`; the formula also gives `κ₀ = 1` under truncated subtraction. -/
+@[simp]
+theorem freeCumulant_marchenkoPastur (y : ℝ≥0) (n : ℕ) :
+    (marchenkoPastur y).freeCumulant n = (y : ℝ) ^ (n - 1) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
+  have h := freeCumulant_const_eq_of_forall_apply_pow (x := (Polynomial.X : Polynomial ℝ))
+    (fun p : Polynomial ℝ ↦ ∫ x, p.eval x ∂marchenkoPastur y) (fun k ↦ (y : ℝ) ^ (k - 1))
+    (univ_nonempty (α := Fin n)) fun t _ _ ↦ by
+      simpa only [Polynomial.eval_pow, Polynomial.eval_X] using
+        integral_pow_card_marchenkoPastur_eq_sum_prod y t
+  rwa [freeCumulant_const_X, card_univ, Fintype.card_fin] at h
+
 /-- **Free cumulants determine the free Poisson law.** A compactly supported probability measure
 is the free Poisson law of rate `r` and jump size `c` if and only if its free cumulants are
 `κ_n = r * c ^ n` for every `n ≥ 1`. -/
@@ -118,3 +139,25 @@ theorem freeConvPow_freePoisson (r : ℝ≥0) (c : ℝ) (N : ℕ) :
   ring
 
 end MeasureTheory.Measure
+
+namespace TauCeti.Probability
+
+/-- The formal **R-series of the Marchenko–Pastur law** is the geometric series
+`∑_{n ≥ 0} y ^ n w ^ n = 1 / (1 - y w)`. -/
+theorem rSeries_marchenkoPastur (y : ℝ≥0) :
+    rSeries (fun p : Polynomial ℝ ↦ ∫ x, p.eval x ∂marchenkoPastur y) Polynomial.X =
+      PowerSeries.mk fun n ↦ (y : ℝ) ^ n := by
+  ext n
+  rw [← coeff_succ_freeCumulantSeries, Measure.coeff_freeCumulantSeries_eq_freeCumulant,
+    Measure.freeCumulant_marchenkoPastur, Nat.succ_sub_one, PowerSeries.coeff_mk]
+
+/-- The formal **R-series of the free Poisson law** `π_{r, c}` is
+`∑_{n ≥ 0} r c ^ (n + 1) w ^ n`, that is, `r c / (1 - c w)`. -/
+theorem rSeries_freePoisson (r : ℝ≥0) (c : ℝ) :
+    rSeries (fun p : Polynomial ℝ ↦ ∫ x, p.eval x ∂freePoisson r c) Polynomial.X =
+      PowerSeries.mk fun n ↦ r * c ^ (n + 1) := by
+  ext n
+  rw [← coeff_succ_freeCumulantSeries, Measure.coeff_freeCumulantSeries_eq_freeCumulant,
+    Measure.freeCumulant_freePoisson r c n.succ_ne_zero, PowerSeries.coeff_mk]
+
+end TauCeti.Probability

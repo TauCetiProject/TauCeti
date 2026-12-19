@@ -96,8 +96,7 @@ theorem weilDifferentialRepresentation_weilDifferentialOfSeparating (hF : IsFunc
   refine weilDifferentialCotrace_apply_eq_repartitionTrace (i₁ := A₁)
     (IsFunctionField.ratFunc k) hF σ
     (map_algebraMap_ratFuncAlgebraOfTranscendental σ hx) _ β _ fun P ↦ ?_
-  have hσ : σ.restrictScalars k = σ := AlgEquiv.ext fun _ ↦ rfl
-  simp [Place.smul_eq_map, AlgEquiv.aut_inv, hσ]
+  simp [Place.smul_eq_map_self, AlgEquiv.aut_inv]
 
 /-! ### Equivariance of the Kähler–Weil comparison -/
 

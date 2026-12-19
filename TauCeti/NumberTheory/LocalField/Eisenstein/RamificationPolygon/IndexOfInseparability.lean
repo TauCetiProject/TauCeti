@@ -7,11 +7,13 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Discriminant.Height
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Basic
+public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Rams
 public import TauCeti.RingTheory.Polynomial.Eisenstein.IndexOfInseparability
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Analysis.Convex.Sequence.Vertex
 import TauCeti.Data.ENat.Map
 import TauCeti.Data.Nat.Choose.Factorization
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 
 /-!
@@ -34,6 +36,13 @@ polygon touches the coefficient `ρ_{p^j}`, in particular at all of its vertices
 of `p`. At `j = 0` the abscissa `1` is the left endpoint of the polygon, so for separable `L/K`,
 `i_0` is its height there: `i_0 = d(L/K) - n + 1`, the height of `L/K`.
 
+Every point of the ramification polygon over `[1, p^ν]` lies on a face whose endpoints are such
+vertices, so for separable `L/K` the polygon there is the lower convex envelope `i^*` of the points
+`(p^j, i_j)`. Since the rams are the negated slopes of the polygon over the intervals
+`[p^j, p^{j+1}]`, they are read off the indices: Eisenstein polynomials whose roots generate
+separable extensions and which have the same indices of inseparability have the same rams, even
+when those extensions differ.
+
 ## Main results
 
 * `i_j ≤ v_L(ρ_{p^j})`:
@@ -43,6 +52,13 @@ of `p`. At `j = 0` the abscissa `1` is the left endpoint of the polygon, so for 
 * `TauCeti.newtonPolygon_ramificationPolynomial_pow_eq_map_indexOfInseparability`: equality where
   the polygon touches `ρ_{p^j}`, and its specializations to the endpoints of a finite face.
 * `TauCeti.indexOfInseparability_zero_eq_height`: `i_0 = H(L/K)` for separable `L/K`.
+* `TauCeti.newtonPolygon_ramificationPolynomial_le_indexOfInseparabilityEnvelope` and
+  `TauCeti.newtonPolygon_ramificationPolynomial_eq_indexOfInseparabilityEnvelope`: the
+  ramification polygon lies below the envelope `i^*` of the points `(p^j, i_j)`, and on `[1, p^ν]`
+  it is that envelope.
+* `TauCeti.cast_getElem_rams_eq_indexOfInseparabilityEnvelope` and
+  `TauCeti.rams_eq_of_indexOfInseparability_eq`: for separable `L/K`, the rams are the negated
+  slopes of `i^*` over the intervals `[p^j, p^{j+1}]`, so they are determined by the indices.
 
 ## References
 
@@ -394,5 +410,125 @@ theorem indexOfInseparability_zero_eq_height [Algebra.IsSeparable K L] :
     exact_mod_cast this.symm
   rw [hH] at hle hge
   exact ENat.map_natCast_injective (le_antisymm hle hge)
+
+/-- The ramification polygon lies below the envelope `i^*` of the points `(p^j, i_j)`. -/
+theorem newtonPolygon_ramificationPolynomial_le_indexOfInseparabilityEnvelope :
+    (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal ≤
+      indexOfInseparabilityEnvelope φ := by
+  refine (le_indexOfInseparabilityEnvelope_iff (Polynomial.isConvexSeq_newtonPolygon _ _)).mpr
+    fun j ↦ ?_
+  rcases le_or_gt j (φ.natDegree.factorization (ringChar 𝓀[K])) with hj | hj
+  · exact newtonPolygon_ramificationPolynomial_pow_le_map_indexOfInseparability hφ hroot hgen hj
+  · simp [indexOfInseparability_eq_top hj]
+
+/-- Where the ramification polygon meets a point `(p^j, i_j)`, so does the envelope `i^*`. -/
+private theorem indexOfInseparabilityEnvelope_pow_eq_newtonPolygon_ramificationPolynomial
+    {j : ℕ} (hj : (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+      (valuation L).normalizedRealAddVal (ringChar 𝓀[K] ^ j) =
+        (indexOfInseparability φ j).map ((↑) : ℕ → ℝ)) :
+    indexOfInseparabilityEnvelope φ (ringChar 𝓀[K] ^ j) =
+      (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal (ringChar 𝓀[K] ^ j) :=
+  le_antisymm ((indexOfInseparabilityEnvelope_pow_le φ j).trans_eq hj.symm)
+    (newtonPolygon_ramificationPolynomial_le_indexOfInseparabilityEnvelope hφ hroot hgen _)
+
+/-- **The ramification polygon is the envelope of the indices of inseparability.** On
+`[1, p ^ ν]`, `ν = v_p(n)`, the ramification polygon is the lower convex envelope `i^*` of the
+points `(p ^ j, i_j)`. -/
+theorem newtonPolygon_ramificationPolynomial_eq_indexOfInseparabilityEnvelope
+    [Algebra.IsSeparable K L] {x : ℕ}
+    (hx : 1 ≤ x) (hxν : x ≤ ringChar 𝓀[K] ^ φ.natDegree.factorization (ringChar 𝓀[K])) :
+    (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal x =
+      indexOfInseparabilityEnvelope φ x := by
+  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
+  have hνw := φ.natDegree.factorization_eq_padicValNat hp
+  have hconv := (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).isConvexSeq_newtonPolygon
+    (valuation L).normalizedRealAddVal
+  have hzero := isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen
+  rw [← hνw] at hzero
+  rcases eq_or_lt_of_le hxν with rfl | hxlt
+  · -- `p ^ ν` is the left end of the horizontal face.
+    exact (indexOfInseparabilityEnvelope_pow_eq_newtonPolygon_ramificationPolynomial hφ hroot hgen
+      (newtonPolygon_ramificationPolynomial_pow_eq_map_indexOfInseparability_of_isFiniteFace_left
+        hφ hroot hgen le_rfl hzero)).symm
+  -- Otherwise `x` lies on a face of negative slope, whose endpoints are powers of `p` where the
+  -- polygon meets the points; the envelope agrees with the polygon at both ends, and a convex
+  -- sequence above an affine one that meets it at both ends agrees with it in between.
+  have hedge : x ∈ finiteEdges
+      ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+        (valuation L).normalizedRealAddVal) := by
+    rw [finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen]
+    exact ⟨hx, hxlt.trans_le hzero.left_le_right⟩
+  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon
+    (fun h ↦ (mem_finiteEdges.mp hedge).1 (by rw [h, Pi.top_apply])) (unitSlope _ x)
+  have hmem : x ∈ Set.Ico l u := by
+    rw [← hface.setOf_unitSlope_eq hconv]
+    exact ⟨hedge, rfl⟩
+  obtain ⟨a, d, -, had, rfl, rfl⟩ := exists_pow_endpoints_of_isFiniteFace_of_neg hφ hroot hgen
+    (hzero.unitSlope_lt hconv hedge hxlt) (hmem.1.trans_lt hmem.2) hface
+  rw [← hνw] at had
+  obtain ⟨c, -, hsupp⟩ := hface.exists_intercept
+  have hon {m : ℕ} (hm : m ∈ Set.Icc (ringChar 𝓀[K] ^ a) (ringChar 𝓀[K] ^ (a + d))) :=
+    mem_supportingFace.mp (hsupp.symm.subset hm)
+  have hl := indexOfInseparabilityEnvelope_pow_eq_newtonPolygon_ramificationPolynomial hφ hroot hgen
+    (newtonPolygon_ramificationPolynomial_pow_eq_map_indexOfInseparability_of_isFiniteFace_left
+      hφ hroot hgen (by omega) hface)
+  have hu := indexOfInseparabilityEnvelope_pow_eq_newtonPolygon_ramificationPolynomial hφ hroot hgen
+    (newtonPolygon_ramificationPolynomial_pow_eq_map_indexOfInseparability_of_isFiniteFace_right
+      hφ hroot hgen had hface)
+  rw [hon ⟨hmem.1, hmem.2.le⟩]
+  exact ((isConvexSeq_indexOfInseparabilityEnvelope φ).eq_affine_of_affine_le
+    (hl.trans (hon ⟨le_rfl, hface.left_le_right⟩)) (hu.trans (hon ⟨hface.left_le_right, le_rfl⟩))
+    hmem.1 hmem.2.le ((hon ⟨hmem.1, hmem.2.le⟩).symm.trans_le
+      (newtonPolygon_ramificationPolynomial_le_indexOfInseparabilityEnvelope hφ hroot hgen x))).symm
+
+/-- **The rams from the indices of inseparability.** With `w = v_p(n)`, the ram of index `k` is the
+negated slope of the envelope `i^*` of the points `(p ^ j, i_j)` over
+`[p ^ (w - (k + 1)), p ^ (w - k)]`. -/
+theorem cast_getElem_rams_eq_indexOfInseparabilityEnvelope [Algebra.IsSeparable K L] {k : ℕ}
+    (hk : k < (rams (φ.map (algebraMap 𝒪[K] K)) α).length) :
+    (((rams (φ.map (algebraMap 𝒪[K] K)) α)[k] : ℚ) : ℝ) =
+      ((indexOfInseparabilityEnvelope φ
+            (ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1)))).untop₀ -
+          (indexOfInseparabilityEnvelope φ
+            (ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - k))).untop₀) /
+        ((ringChar 𝓀[K] : ℝ) ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - k) -
+          (ringChar 𝓀[K] : ℝ) ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - (k + 1))) := by
+  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
+  have hνw := φ.natDegree.factorization_eq_padicValNat hp
+  have hpow {i : ℕ} (hi : i ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree) :=
+    newtonPolygon_ramificationPolynomial_eq_indexOfInseparabilityEnvelope hφ hroot hgen
+      (Nat.one_le_pow _ _ hp.pos) (hνw ▸ Nat.pow_le_pow_right hp.pos hi)
+  rw [cast_getElem_rams,
+    natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K),
+    hpow (Nat.sub_le _ _), hpow (Nat.sub_le _ _)]
+
+/-- **The rams are determined by the indices of inseparability**: Eisenstein polynomials over `K`
+whose roots generate separable extensions of `K` and which have the same indices of inseparability
+have the same rams, even when those extensions are different. -/
+theorem rams_eq_of_indexOfInseparability_eq [Algebra.IsSeparable K L] {L' : Type*} [Field L']
+    [ValuativeRel L'] [TopologicalSpace L'] [IsNonarchimedeanLocalField L'] [Algebra K L']
+    [ValuativeExtension K L'] [Algebra.IsSeparable K L']
+    {φ' : 𝒪[K][X]} (hφ' : φ'.IsEisensteinAt 𝓂[K]) {α' : L'}
+    (hroot' : ((φ'.map (algebraMap 𝒪[K] K)).map (algebraMap K L')).IsRoot α')
+    (hgen' : K⟮α'⟯ = ⊤) (hi : indexOfInseparability φ' = indexOfInseparability φ) :
+    rams (φ'.map (algebraMap 𝒪[K] K)) α' = rams (φ.map (algebraMap 𝒪[K] K)) α := by
+  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
+  -- The indices determine `ν = v_p(n)`, the only exponent with `i_ν = 0`.
+  have hν : padicValNat (ringChar 𝓀[K]) φ'.natDegree =
+      padicValNat (ringChar 𝓀[K]) φ.natDegree := by
+    have h0 := indexOfInseparability_factorization hφ
+      (natDegree_pos_of_eisenstein_adjoin_eq_top hφ hroot hgen)
+    rw [← hi, indexOfInseparability_eq_zero_iff hφ'
+      (natDegree_pos_of_eisenstein_adjoin_eq_top hφ' hroot' hgen')] at h0
+    rw [← Nat.factorization_eq_padicValNat _ hp, ← Nat.factorization_eq_padicValNat _ hp, h0]
+  have henv : indexOfInseparabilityEnvelope φ' = indexOfInseparabilityEnvelope φ := by
+    rw [indexOfInseparabilityEnvelope_def, indexOfInseparabilityEnvelope_def, hi]
+  refine List.ext_getElem (by rw [length_rams_map, length_rams_map, hν]) fun k hk hk' ↦ ?_
+  refine Rat.cast_injective (α := ℝ) ?_
+  rw [cast_getElem_rams_eq_indexOfInseparabilityEnvelope hφ hroot hgen hk',
+    cast_getElem_rams_eq_indexOfInseparabilityEnvelope hφ' hroot' hgen' hk, henv, hν]
 
 end TauCeti

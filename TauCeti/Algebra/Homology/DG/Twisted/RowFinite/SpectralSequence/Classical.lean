@@ -326,19 +326,18 @@ noncomputable def indexClassicalComplexXIsoFinsupp (q : ℤ) :
 
 /-- The identification `indexClassicalComplexXIsoFinsupp` sends a class in the summand of a
 generator `x` to the family supported at `x` whose value is its image under
-`shiftedModuleComplexHomologyEquiv`. -/
-theorem coe_indexClassicalComplexXIsoFinsupp_hom_ι_apply (q : ℤ) (x : {x : P // ind x = q})
+`shiftedModuleComplexHomologySubEquiv`. -/
+theorem indexClassicalComplexXIsoFinsupp_hom_ι_apply (q : ℤ) (x : {x : P // ind x = q})
     (c : (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q)) :
-    ((indexClassicalComplexXIsoFinsupp hM hm k q).hom
+    (indexClassicalComplexXIsoFinsupp hM hm k q).hom
         ((indexClassicalComplexXIso hM hm k q).inv
           (Sigma.ι (fun _ : {x : P // ind x = q} ↦
-            (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q)) x c)) x :
-        hM.Cohomology) =
-      shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM q (k - q) c := by
+            (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q)) x c)) =
+      Finsupp.single x (shiftedModuleComplexHomologySubEquiv.{uR, uA, uM, uP} hM q k c) := by
   simp only [indexClassicalComplexXIsoFinsupp, Iso.trans_hom, ModuleCat.hom_comp,
     LinearMap.comp_apply, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
     LinearEquiv.coe_toLinearMap, Iso.inv_hom_id_apply]
-  rw [coprodEquiv_ι_apply, Finsupp.single_eq_same, coe_shiftedModuleComplexHomologySubEquiv_apply]
+  rw [coprodEquiv_ι_apply]
 
 /-- **The differential of the classical complex on finitely supported families in `H^k(ℳ)`**:
 under the identifications `indexClassicalComplexXIsoFinsupp`, the differential of the classical

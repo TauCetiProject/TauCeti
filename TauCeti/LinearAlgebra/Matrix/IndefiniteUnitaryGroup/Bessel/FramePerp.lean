@@ -150,7 +150,7 @@ theorem det_besselFramePairGram {N : K} (hN : star N = N)
     simpa only [Matrix.one_mul, frameGram_one, middleGram_inr_inr] using hZ 1
   rw [besselFramePairGram_def, besselFramePairMatrix_def,
     det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame
-    (isHermitian_splitGram (isHermitian_middleGram hN)) hγ hF hF, hZ,
+    (isHermitian_hyperbolicGram (isHermitian_middleGram hN)) hγ hF hF, hZ,
     besselFrameDiscriminant, sq]
 
 /-- The projection of the common orthogonal complement onto the positive middle coordinates. -/

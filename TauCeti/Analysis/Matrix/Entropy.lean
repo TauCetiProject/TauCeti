@@ -209,6 +209,14 @@ theorem relativeEntropy_of_not_ker_le
   classical
   simp only [relativeEntropy, h, ite_false]
 
+/-- The relative entropy is either finite or positive infinity. -/
+@[simp]
+theorem relativeEntropy_ne_bot (ρ σ : Matrix n n 𝕜) : relativeEntropy ρ σ ≠ ⊥ := by
+  unfold relativeEntropy
+  split
+  · exact EReal.coe_ne_bot _
+  · exact top_ne_bot
+
 /-- The relative entropy is infinite exactly when the support condition fails. -/
 @[simp]
 theorem relativeEntropy_eq_top_iff :

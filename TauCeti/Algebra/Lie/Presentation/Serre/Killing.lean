@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre
 public import Mathlib.Algebra.Lie.Basis.Base
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.Algebra.Lie.Weights.Killing
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # Serre systems in a split semisimple Lie algebra
@@ -46,6 +47,8 @@ convention `⁅Hᵢ, Eⱼ⁆ = CMᵢⱼ Eⱼ`, whereas `RootPairing.Base.cartanM
   root vectors whose difference of roots is not a root.
 * `TauCeti.rootSpace_sub_eq_bot_of_base`: the difference of two distinct simple roots is not a
   root.
+* `TauCeti.lie_lie_eq_zero_of_pairing_eq_neg_one`: the Serre relation `⁅x, ⁅x, y⁆⁆ = 0` for root
+  vectors `x`, `y` of `-αᵢ`, `-αⱼ`, simple roots with `⟨αⱼ, αᵢ∨⟩ = -1`.
 * `TauCeti.isSerreSystem_coroot`: simple-root `sl₂` triples form a Serre system for the transposed
   Cartan matrix of the base.
 * `TauCeti.lieSpan_eq_top_of_isSerreSystem`: the raising and lowering families of any Serre system
@@ -133,6 +136,23 @@ theorem lie_eq_zero_of_mem_rootSpace_of_base (b : (rootSystem H).Base) {i j : �
     rw [sub_eq_add_neg]
     exact mapsTo_toEnd_genWeightSpace_add_of_mem_rootSpace K L H L _ _ hx hy
   simpa [rootSpace_sub_eq_bot_of_base b hij] using hmem
+
+/-- **The Serre relation for lowering vectors of adjacent simple roots.** If `αᵢ` and `αⱼ` are
+simple roots with `⟨αⱼ, αᵢ∨⟩ = -1`, then `⁅x, ⁅x, y⁆⁆ = 0` for `x` in the root space of `-αᵢ` and
+`y` in that of `-αⱼ`. -/
+theorem lie_lie_eq_zero_of_pairing_eq_neg_one {b : (rootSystem H).Base} {i j : H.root}
+    (hi : i ∈ b.support) (hj : j ∈ b.support) (hji : (rootSystem H).pairing j i = -1) {x y : L}
+    (hx : x ∈ rootSpace H ((-(i : Weight K H L) : Weight K H L) : H → K))
+    (hy : y ∈ rootSpace H ((-(j : Weight K H L) : Weight K H L) : H → K)) :
+    ⁅x, ⁅x, y⁆⁆ = 0 := by
+  have hsub : rootSpace H (⇑(-(j : Weight K H L)) - ⇑(-(i : Weight K H L))) = ⊥ := by
+    rw [Weight.coe_neg, Weight.coe_neg, neg_sub_neg]
+    exact rootSpace_sub_eq_bot_of_base b (i := ⟨i, hi⟩) (j := ⟨j, hj⟩)
+      fun h ↦ RootPairing.ne_of_pairing_eq_neg_one hji (congrArg Subtype.val h).symm
+  have h := ad_pow_lie_eq_zero_of_rootSpace_sub_eq_bot hsub (n := -1) ?_ hx hy
+  · simpa using h
+  · rw [rootSystem_pairing_apply] at hji
+    simp [hji]
 
 /-- The corresponding entry of the Cartan matrix of the base is the pairing of two simple roots. -/
 theorem cartanMatrix_eq_apply_coroot (b : (rootSystem H).Base) (i j : ↥b.support) :

@@ -29,12 +29,9 @@ unavailable for a complete local ring such as the integers of a complete discret
 The step is short: the two differ only in their simplicity hypothesis, `IsUnit (f' a₀)` against
 `IsUnit (Ideal.Quotient.mk 𝔪 (f' a₀))`, and over a local ring a unit maps to a unit.
 
-`HenselianRing R J` lifts simple roots of monic polynomials only, but the monicity is not needed.
-If `f(a₀) ∈ J` and `f'(a₀)` is a unit, write `f(a₀ + X) = c + u X + ⋯` with `c ∈ J` and `u` a unit,
-of degree `n`. The substitution `X = c / U` turns it into `U⁻ⁿ c m(U)` for the monic polynomial
-`m(U) = Uⁿ + ∑ fᵢ₊₁ cⁱ Uⁿ⁻¹⁻ⁱ`, whose reduction `Uⁿ⁻¹ (U + u)` has the simple root `-u`. A lift `U`
-of that root is a unit because `J` lies in the Jacobson radical, and `a₀ + c / U` is the root
-of `f`, with `a₀ + c / U ≡ a₀ mod J`.
+Mathlib's `HenselianRing.exists_isRoot` lifts a simple root modulo `J` of a polynomial that need
+not be monic. This file adds that the lift is unique in its residue class modulo `J`, because two
+roots congruent modulo the Jacobson radical at which the derivative is a unit coincide.
 
 The second half of the file extracts roots. Let `R` be a ring that is Henselian at an ideal `J`,
 and let `n` be a natural number that is invertible in `R`. Then every element `w` congruent to `1`
@@ -62,10 +59,9 @@ zero divisors, commutative or not, already lie in the ring.
   of its maximal ideal is a Henselian local ring.
 * `TauCeti.HenselianLocalRing.exists_pow_eq_of_residue_pow_eq`: a simple power root in the
   residue field lifts to a root with the same residue.
-* `Polynomial.exists_isRoot_sub_mem`: Hensel's lemma for a polynomial
-  that need not be monic, over any Henselian pair.
-* `Polynomial.existsUnique_isRoot_sub_mem`: the lifted root is unique in its residue class modulo
-  `J`.
+* `Polynomial.existsUnique_isRoot_sub_mem`: the root of Mathlib's `HenselianRing.exists_isRoot`,
+  lifted from a simple root modulo `J` of a polynomial that need not be monic, is unique in its
+  residue class modulo `J`.
 * `TauCeti.HenselianLocalRing.exists_conic_eq`: a smooth conic perturbed by a cubic in the
   maximal ideal lifts each solution of its residue equation to a solution over the ring.
 * `TauCeti.HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem`: if `n` is invertible,
@@ -144,92 +140,6 @@ end TauCeti
 
 namespace Polynomial
 
-/-- The substitution `X = c / U` behind Hensel's lemma without monicity: if `g` has degree `k + 1`
-and constant coefficient `c`, and `V * U = 1`, then
-`g(c V) U^(k+1) = c (U^(k+1) + ∑ᵢ gᵢ₊₁ cⁱ U^(k−i))`. -/
-private theorem eval_mul_mul_pow_eq {R : Type*} [CommRing R] (g : R[X]) {k : ℕ}
-    (hk : g.natDegree = k + 1) {U V : R} (hVU : V * U = 1) :
-    g.eval (g.coeff 0 * V) * U ^ (k + 1) = g.coeff 0 * (X ^ (k + 1) +
-      ∑ i ∈ Finset.range (k + 1), C (g.coeff (i + 1) * g.coeff 0 ^ i) * X ^ (k - i)).eval U := by
-  rw [eval_eq_sum_range, hk, Finset.sum_range_succ']
-  simp only [eval_add, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C, pow_zero, mul_one,
-    add_mul, Finset.sum_mul, mul_add, Finset.mul_sum]
-  rw [add_comm]
-  congr 1
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  have hik : U ^ (k + 1) = U ^ (k - i) * U ^ (i + 1) := by
-    rw [← pow_add]
-    congr 1
-    have := Finset.mem_range.1 hi
-    omega
-  rw [hik]
-  calc g.coeff (i + 1) * (g.coeff 0 * V) ^ (i + 1) * (U ^ (k - i) * U ^ (i + 1))
-      = g.coeff 0 * (g.coeff (i + 1) * g.coeff 0 ^ i * U ^ (k - i)) * (V * U) ^ (i + 1) := by ring
-    _ = g.coeff 0 * (g.coeff (i + 1) * g.coeff 0 ^ i * U ^ (k - i)) := by
-      rw [hVU, one_pow, mul_one]
-
-/-- Hensel's lemma without monicity at the approximate root `0`: if the constant coefficient of
-`g` lies in the Henselian ideal `J` and its linear coefficient is a unit, then `g` has a root
-in `J`. -/
-private theorem exists_mem_eval_eq_zero {R : Type*} [CommRing R] {J : Ideal R}
-    [HenselianRing R J] (g : R[X]) (hcJ : g.coeff 0 ∈ J)
-    (hu₁ : IsUnit (g.coeff 1)) : ∃ b ∈ J, g.eval b = 0 := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact ⟨0, J.zero_mem, Subsingleton.elim _ _⟩
-  have := _root_.isLocalHom_of_le_jacobson (HenselianRing.jac (R := R) (I := J))
-  set c := g.coeff 0
-  set u := g.coeff 1 with hu
-  -- `g` is not constant, so its degree is `k + 1` for some `k`.
-  obtain ⟨k, hk⟩ : ∃ k, g.natDegree = k + 1 := by
-    refine Nat.exists_eq_succ_of_ne_zero fun h0 ↦ not_isUnit_zero (M₀ := R) ?_
-    rwa [hu, coeff_eq_zero_of_natDegree_lt (by omega)] at hu₁
-  -- Substituting `X = c / U` gives `U ^ (k + 1) * g (c / U) = c * m U` for the monic `m` below.
-  set m : R[X] :=
-    X ^ (k + 1) + ∑ i ∈ Finset.range (k + 1), C (g.coeff (i + 1) * c ^ i) * X ^ (k - i) with hm
-  have hmonic : m.Monic := by
-    refine monic_X_pow_add ((degree_sum_le _ _).trans_lt ?_)
-    refine (Finset.sup_lt_iff (WithBot.bot_lt_coe _)).2 fun i _ ↦ ?_
-    exact (degree_C_mul_X_pow_le _ _).trans_lt (by exact_mod_cast (by omega : k - i < k + 1))
-  -- The reduction of `m` is `X ^ k * (X + u)`, with the simple root `-u`.
-  have hmap : m.map (Ideal.Quotient.mk J) = X ^ k * (X + C (Ideal.Quotient.mk J u)) := by
-    have hc0 : Ideal.Quotient.mk J c = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hcJ
-    simp [hm, Polynomial.map_sum, Finset.sum_range_succ', pow_succ, hc0, ← hu]
-    ring
-  obtain ⟨U, hU, hUu⟩ := HenselianRing.is_henselian (I := J) m hmonic (-u)
-    (by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, ← eval_map_apply, hmap]
-      simp)
-    (by
-      rw [← eval_map_apply, ← derivative_map, hmap]
-      simpa [derivative_mul, derivative_X_pow] using (hu₁.neg.map (Ideal.Quotient.mk J)).pow k)
-  have hUunit : IsUnit U := by
-    apply isUnit_of_map_unit (Ideal.Quotient.mk J)
-    rw [Ideal.Quotient.eq.mpr hUu]
-    exact hu₁.neg.map _
-  set V := hUunit.unit⁻¹
-  have hVU : (V : R) * U = 1 := hUunit.val_inv_mul
-  have hkey : g.eval (c * V) * U ^ (k + 1) = c * m.eval U := eval_mul_mul_pow_eq g hk hVU
-  refine ⟨c * V, J.mul_mem_right _ hcJ, ?_⟩
-  rw [hU.eq_zero, mul_zero] at hkey
-  exact ((hUunit.pow (k + 1)).mul_left_eq_zero).1 hkey
-
-/-- **Hensel's lemma without monicity.** Over a Henselian pair `(R, J)`, a simple root of a
-polynomial modulo `J` lifts to a root with the same image in `R ⧸ J`, whether or not the polynomial
-is monic. -/
-theorem exists_isRoot_sub_mem {R : Type*} [CommRing R] {J : Ideal R} [HenselianRing R J]
-    (f : R[X]) {a₀ : R} (h₁ : f.eval a₀ ∈ J)
-    (h₂ : IsUnit (Ideal.Quotient.mk J (f.derivative.eval a₀))) :
-    ∃ a : R, f.IsRoot a ∧ a - a₀ ∈ J := by
-  have := _root_.isLocalHom_of_le_jacobson (HenselianRing.jac (R := R) (I := J))
-  -- Translate the approximate root to `0`.
-  set g := f.comp (X + C a₀) with hg
-  have hc : g.coeff 0 ∈ J := by simpa [hg, coeff_zero_eq_eval_zero] using h₁
-  have hu : IsUnit (g.coeff 1) := by
-    simpa only [hg, ← taylor_apply, taylor_coeff_one] using
-      isUnit_of_map_unit (Ideal.Quotient.mk J) _ h₂
-  obtain ⟨b, hb, hgb⟩ := exists_mem_eval_eq_zero g hc hu
-  refine ⟨b + a₀, by simpa [IsRoot, hg, eval_comp] using hgb, by rwa [add_sub_cancel_right]⟩
-
 /-- **Uniqueness in Hensel's lemma.** Over a Henselian pair `(R, J)`, a simple root of a polynomial
 modulo `J` lifts to a unique root with the same image in `R ⧸ J`, whether or not the polynomial is
 monic. -/
@@ -238,7 +148,7 @@ theorem existsUnique_isRoot_sub_mem {R : Type*} [CommRing R] {J : Ideal R} [Hens
     (h₂ : IsUnit (Ideal.Quotient.mk J (f.derivative.eval a₀))) :
     ∃! a : R, f.IsRoot a ∧ a - a₀ ∈ J := by
   have := _root_.isLocalHom_of_le_jacobson (HenselianRing.jac (R := R) (I := J))
-  obtain ⟨a, ha, ha₀⟩ := f.exists_isRoot_sub_mem h₁ h₂
+  obtain ⟨a, ha, ha₀⟩ := HenselianRing.exists_isRoot h₁ h₂
   refine ⟨a, ⟨ha, ha₀⟩, fun b ⟨hb, hb₀⟩ ↦ ?_⟩
   have hba : b - a ∈ J := by simpa using J.sub_mem hb₀ ha₀
   have hder : IsUnit (f.derivative.eval a) := by
@@ -264,8 +174,8 @@ theorem exists_conic_eq {R : Type*} [CommRing R] [HenselianLocalRing R]
       X - X₀ ∈ maximalIdeal R ∧ Y - Y₀ ∈ maximalIdeal R := by
   by_cases hY : IsUnit (2 * Y₀ + a₁ * X₀)
   · -- Hensel's lemma in `Y`
-    obtain ⟨Y, hY', hYY₀⟩ := Polynomial.exists_isRoot_sub_mem (J := maximalIdeal R)
-      (X ^ 2 + C (a₁ * X₀) * X - C (a₂ * X₀ ^ 2 + z * X₀ ^ 3 + A)) (a₀ := Y₀)
+    obtain ⟨Y, hY', hYY₀⟩ := _root_.HenselianRing.exists_isRoot (I := maximalIdeal R)
+      (f := X ^ 2 + C (a₁ * X₀) * X - C (a₂ * X₀ ^ 2 + z * X₀ ^ 3 + A)) (a₀ := Y₀)
       (by convert h₀ using 1; simp; ring) (by
         convert hY.map (Ideal.Quotient.mk (maximalIdeal R)) using 1
         simp [derivative_pow])
@@ -288,8 +198,8 @@ theorem exists_conic_eq {R : Type*} [CommRing R] [HenselianLocalRing R]
         linear_combination 2 * residue R a₂ * hY + residue R a₁ * hX +
           3 * residue R a₁ * residue R X₀ ^ 2 * hz0
       exact hA (by rw [hX₀, hY₀, hz0] at h00; linear_combination -h00)
-    obtain ⟨X', hX', hXX₀⟩ := Polynomial.exists_isRoot_sub_mem (J := maximalIdeal R)
-      (-C z * X ^ 3 - C a₂ * X ^ 2 + C (a₁ * Y₀) * X + C (Y₀ ^ 2 - A)) (a₀ := X₀)
+    obtain ⟨X', hX', hXX₀⟩ := _root_.HenselianRing.exists_isRoot (I := maximalIdeal R)
+      (f := -C z * X ^ 3 - C a₂ * X ^ 2 + C (a₁ * Y₀) * X + C (Y₀ ^ 2 - A)) (a₀ := X₀)
       (by convert h₀ using 1; simp; ring) (by
         convert hX.map (Ideal.Quotient.mk (maximalIdeal R)) using 1
         congr 1
@@ -369,8 +279,8 @@ theorem exists_pow_eq_one_add_sq_mul_of_mem {J : Ideal R} [HenselianRing R J] (n
     (hc : c ∈ J) : ∃ t ∈ J, (1 + n * t) ^ n = 1 + n ^ 2 * c := by
   -- `(1 + n X) ^ n = 1 + n² X + n² X² h` for a polynomial `h`.
   obtain ⟨h, hh⟩ := sq_dvd_add_pow_sub_sub (C (n : R) * X) 1 n
-  obtain ⟨t, ht, htJ⟩ := (X + X ^ 2 * h - C c).exists_isRoot_sub_mem (J := J) (a₀ := 0)
-    (by simpa using J.neg_mem hc) (by simp)
+  obtain ⟨t, ht, htJ⟩ := _root_.HenselianRing.exists_isRoot (I := J)
+    (f := X + X ^ 2 * h - C c) (a₀ := 0) (by simpa using J.neg_mem hc) (by simp)
   refine ⟨t, by simpa using htJ, ?_⟩
   have hht := congrArg (eval t) hh
   simp only [eval_sub, eval_pow, eval_add, eval_one, eval_mul, eval_C, eval_X, eval_natCast,

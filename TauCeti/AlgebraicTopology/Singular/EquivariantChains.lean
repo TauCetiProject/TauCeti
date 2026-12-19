@@ -49,6 +49,8 @@ line of a representation, `n` is the sign of a determinant.
 
 * `TopPair.diagonalChainActionMap_app_comp_eqToHom`: on the underlying relative chain complexes,
   the induced chain map is the chain map of the map of pairs.
+* `TopPair.limMap_diagonalChainActionMap_π_comp_eqToHom`: the same for the chain map of invariant
+  chains.
 * `TopPair.diagonalChainAction_map_comp_eqToHom`: on the underlying relative chain complex, an
   element acts by the coefficient map of its action on coefficients followed by the chain map of
   its action on the pair.
@@ -167,6 +169,19 @@ def diagonalChainActionFunctor :
 lemma diagonalChainAction_obj_eq (Y : SingleObj G) :
     (diagonalChainAction L P).obj Y = (P.obj Y).singularChainComplex (L.obj Y) :=
   singularChainComplexFunctor_obj_obj _ _
+
+/-- Read in the relative singular chain complexes, the chain map of invariant chains induced by an
+equivariant map of pairs is the inclusion of the invariant chains followed by the chain map
+`TopPair.singularChainComplexMap` of the map of pairs. -/
+@[reassoc]
+lemma limMap_diagonalChainActionMap_π_comp_eqToHom [HasLimit (diagonalChainAction L P)]
+    [HasLimit (diagonalChainAction L P')] (τ : P ⟶ P') (Y : SingleObj G) :
+    limMap (diagonalChainActionMap L τ) ≫ limit.π _ Y ≫
+        eqToHom (diagonalChainAction_obj_eq L (P := P') Y) =
+      (limit.π _ Y ≫ eqToHom (diagonalChainAction_obj_eq L (P := P) Y)) ≫
+        singularChainComplexMap (τ.app Y) (L.obj Y) := by
+  rw [limMap_π_assoc, Category.assoc]
+  exact congrArg (limit.π _ Y ≫ ·) (diagonalChainActionMap_app_comp_eqToHom L τ Y)
 
 /-- `TopPair.diagonalChainAction_map`, with the values of the action and of the bifunctor identified
 by `eqToHom`, so that the composites on both sides are taken in the same objects. -/

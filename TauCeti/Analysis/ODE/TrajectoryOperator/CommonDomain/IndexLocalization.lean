@@ -79,7 +79,7 @@ variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddComm
 
 /-- For a continuous path, an almost everywhere bound of `A s - B` through `ι` on bounded windows
 holds at every time of every compact interval. -/
-private theorem forall_norm_sub_apply_le {B : D →L[ℝ] H} (hA : Continuous A)
+theorem exists_forall_norm_sub_apply_le {B : D →L[ℝ] H} (hA : Continuous A)
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - B) x‖ ≤ c * ‖ι x‖) (R : ℝ) :
     ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖ := by
   obtain ⟨c, hc⟩ := hc (R + 1)
@@ -94,7 +94,7 @@ private theorem forall_norm_sub_apply_le {B : D →L[ℝ] H} (hA : Continuous A)
 /-- If `A r - B` is bounded through `ι` for `r` in compact intervals, then so is `A (φ s) - B'` for
 `s` in bounded windows, for a continuous reparametrization `φ` and any `B'` with `B' - B`
 bounded through `ι`. -/
-private theorem ae_norm_comp_sub_apply_le {B B' : D →L[ℝ] H}
+theorem exists_ae_norm_comp_sub_apply_le {B B' : D →L[ℝ] H}
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖)
     (hB' : ∃ c, ∀ x, ‖(B' - B) x‖ ≤ c * ‖ι x‖) {φ : ℝ → ℝ} (hφ : Continuous φ) (T : ℝ) :
     ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A (φ s) - B') x‖ ≤ c * ‖ι x‖ := by
@@ -109,7 +109,7 @@ private theorem ae_norm_comp_sub_apply_le {B B' : D →L[ℝ] H}
   exact (norm_sub_le _ _).trans (add_le_add (hc _ hφs x) (hc' x))
 
 /-- A bound through `ι` of `A r - B` on compact intervals gives one at each single time. -/
-private theorem exists_norm_sub_apply_le {B : D →L[ℝ] H}
+theorem exists_norm_sub_apply_le {B : D →L[ℝ] H}
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖) (r : ℝ) :
     ∃ c, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖ :=
   (hb |r|).imp fun _ hc ↦ hc r ⟨neg_abs_le r, le_abs_self r⟩
@@ -131,7 +131,7 @@ theorem index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible
     (hc : ∀ T, ∃ c, ∀ᵐ s ∂volume, s ∈ Ioo (-T) T → ∀ x, ‖(A s - Btop) x‖ ≤ c * ‖ι x‖) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).index = 0 := by
   obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
-  have hb := forall_norm_sub_apply_le hA hc
+  have hb := exists_forall_norm_sub_apply_le hA hc
   have hSymmbot (x y : D) : ⟪Bbot x, ι y⟫_ℝ = ⟪ι x, Bbot y⟫_ℝ :=
     ContinuousLinearMap.inner_apply_eq_inner_apply_of_tendsto hbot (.of_forall fun s ↦ hSymm s x y)
   -- The class in `L∞` of the path stopped at `t`.
@@ -141,7 +141,7 @@ theorem index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible
   have hFred (t : ℝ) : (familyDomainTrajectoryOperator (p := 2) ι ((hm t).toLp _)).IsFredholm :=
     isFredholm_familyDomainTrajectoryOperator hι hSymmbot hBbot (hSymm t) (hInv t)
       (hm t).coeFn_toLp (hbot.comp_min_atBot t) (tendsto_comp_min_atTop t)
-      (ae_norm_comp_sub_apply_le hb (exists_norm_sub_apply_le hb t) (by fun_prop))
+      (exists_ae_norm_comp_sub_apply_le hb (exists_norm_sub_apply_le hb t) (by fun_prop))
   have hD := continuous_familyDomainTrajectoryOperator (mu := volume) (Omega := ⊤) (p := 2) ι
   have hFredbot : (familyDomainTrajectoryOperator (p := 2) ι
       ((memLp_top_const (μ := μ₀) Bbot).toLp _)).IsFredholm := by
@@ -178,7 +178,7 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
     (familyDomainTrajectoryOperator (p := 2) ι AL).index =
       (familyDomainTrajectoryOperator (p := 2) ι AL').index := by
   obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
-  have hb := forall_norm_sub_apply_le hA hc
+  have hb := exists_forall_norm_sub_apply_le hA hc
   have hpt := exists_norm_sub_apply_le hb
   have hb₀ : ∃ c, ∀ x, ‖(Btop - Btop) x‖ ≤ c * ‖ι x‖ := ⟨0, fun x ↦ by simp⟩
   have hSymmbot (x y : D) : ⟪Bbot x, ι y⟫_ℝ = ⟪ι x, Bbot y⟫_ℝ :=
@@ -207,24 +207,26 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
     index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible hι (by fun_prop)
       (fun s ↦ hSymm _) (fun s ↦ hInv _ fun h ↦ (min_le_right s a).not_gt h.1) hBbot (hInv a ha)
       hL.coeFn_toLp (hbot.comp_min_atBot a) (tendsto_comp_min_atTop a)
-      (ae_norm_comp_sub_apply_le hb (hpt a) (by fun_prop))
+      (exists_ae_norm_comp_sub_apply_le hb (hpt a) (by fun_prop))
   have hR₀ : (familyDomainTrajectoryOperator (p := 2) ι (hR.toLp _)).index = 0 :=
     index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible hι (by fun_prop)
       (fun s ↦ hSymm _) (fun s ↦ hInv _ fun h ↦ (le_max_right s b).not_gt h.2) (hInv b hb')
       hBtop hR.coeFn_toLp (tendsto_comp_max_atBot b) (htop.comp_max_atTop b)
-      (ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop))
+      (exists_ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop))
   -- Cut at `a`, then at `b`.
   rw [index_familyDomainTrajectoryOperator_eq_add hι hSymmbot hBbot (hSymm a) (hInv a ha)
       hSymmtop hBtop (hpt a) hL.coeFn_toLp (hbot.comp_min_atBot a)
-      (tendsto_comp_min_atTop a) (ae_norm_comp_sub_apply_le hb (hpt a) (by fun_prop))
+      (tendsto_comp_min_atTop a) (exists_ae_norm_comp_sub_apply_le hb (hpt a) (by fun_prop))
       hM.coeFn_toLp (tendsto_comp_max_atBot a) (htop.comp_max_atTop a)
-      (ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)) hAL hbot htop hc,
+      (exists_ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)) hAL hbot htop hc,
     hL₀, zero_add,
     index_familyDomainTrajectoryOperator_eq_add hι (hSymm a) (hInv a ha) (hSymm b) (hInv b hb')
-      hSymmtop hBtop (hpt b) hAL'' hbotI htopI (ae_norm_comp_sub_apply_le hb (hpt b) (by fun_prop))
+      hSymmtop hBtop (hpt b) hAL'' hbotI htopI
+      (exists_ae_norm_comp_sub_apply_le hb (hpt b) (by fun_prop))
       hR.coeFn_toLp (tendsto_comp_max_atBot b) (htop.comp_max_atTop b)
-      (ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)) hM.coeFn_toLp (tendsto_comp_max_atBot a)
-      (htop.comp_max_atTop a) (ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)),
+      (exists_ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)) hM.coeFn_toLp
+      (tendsto_comp_max_atBot a) (htop.comp_max_atTop a)
+      (exists_ae_norm_comp_sub_apply_le hb hb₀ (by fun_prop)),
     hR₀, add_zero]
 
 end TauCeti.WeakDerivStep

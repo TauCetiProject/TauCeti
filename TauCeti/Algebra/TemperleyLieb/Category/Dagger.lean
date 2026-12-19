@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Symmetry
 public import TauCeti.CategoryTheory.Dagger.Basic
+public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Glue
 
 /-!
 # The vertical reflection dagger on the linear Temperley–Lieb category
@@ -17,6 +18,9 @@ public import TauCeti.CategoryTheory.Dagger.Basic
 
 The dagger uses `TauCeti.TLCat.verticalReflectHom`, which fixes the coefficients and
 reverses composition by `TauCeti.TLCat.verticalReflectHom_comp`.
+
+* `TauCeti.TLCat.dagger_diagBasis_glue`, `TauCeti.TLCat.star_of_diagBasis_glue`: turning the
+  diagram glued from two half-diagrams upside down exchanges the two halves.
 
 ## References
 
@@ -65,5 +69,23 @@ theorem star_smul_end (X : TLCat R δ) (r : R) (x : End X) :
     star (r • x) = r • star x := by
   ext
   simp only [End.star_asHom, End.smul_asHom, dagger_smul_eq_smul_dagger]
+
+/-! ### Diagrams glued from half-diagrams -/
+
+/-- Turning the diagram glued from half-diagrams `t` below and `s` above upside down gives the
+diagram glued from `s` below and `t` above. -/
+theorem dagger_diagBasis_glue {n m k : ℕ} (t : HalfDiagram n k) (s : HalfDiagram m k) :
+    dagger (diagBasis (of n : TLCat R δ) (of m) (t.glue s)) =
+      diagBasis (of m) (of n) (s.glue t) := by
+  rw [dagger_eq_verticalReflectHom, diagBasis_eq_linearize_map, verticalReflectHom_linearize_map,
+    TLDiagram.verticalReflect_mk_glue, ← diagBasis_eq_linearize_map]
+
+/-- In the endomorphism algebra of `of n`, the star of the diagram glued from half-diagrams `t`
+below and `s` above is the diagram glued from `s` below and `t` above. -/
+@[simp]
+theorem star_of_diagBasis_glue {n k : ℕ} (t s : HalfDiagram n k) :
+    star (End.of (diagBasis (of n : TLCat R δ) (of n) (t.glue s))) =
+      End.of (diagBasis (of n : TLCat R δ) (of n) (s.glue t)) := by
+  rw [← End.of_dagger, dagger_diagBasis_glue]
 
 end TauCeti.TLCat

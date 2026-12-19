@@ -90,6 +90,7 @@ reversible chain and Cheeger's inequality.
   such `g`, `E(g)² ≤ Var_π g · Var_π f`.
 * `ProbabilityTheory.Kernel.dirichletForm_const_kernel`: the Dirichlet form of the kernel all of
   whose rows are `π` is the variance under `π`.
+* `ProbabilityTheory.Kernel.dirichletForm_bool`: the Dirichlet form of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
 * `ProbabilityTheory.Kernel.Invariant.variance_eq_zero_of_dirichletForm_eq_zero` and
@@ -130,6 +131,14 @@ def dirichletForm (κ : Kernel S S) (π : Measure S) (f : S → ℝ) : ℝ :=
 /-- The defining formula of the Dirichlet form. -/
 theorem dirichletForm_def (κ : Kernel S S) (π : Measure S) (f : S → ℝ) :
     κ.dirichletForm π f = (∑ x, ∑ y, (f x - f y) ^ 2 * π.real {x} * (κ x).real {y}) / 2 := (rfl)
+
+/-- The conductance-weighted sum of squared increments is twice the Dirichlet form. -/
+theorem sum_sum_mul_sub_sq_eq_two_mul_dirichletForm
+    (κ : Kernel S S) (π : Measure S) (f : S → ℝ) :
+    ∑ x, ∑ y, π.real {x} * (κ x).real {y} * (f x - f y) ^ 2 =
+      2 * κ.dirichletForm π f := by
+  rw [dirichletForm_def, mul_div_cancel₀ _ two_ne_zero]
+  exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
 
 variable (κ : Kernel S S) (π : Measure S) (f : S → ℝ)
 
@@ -358,6 +367,17 @@ theorem mul_dirichletForm_rpow_div_two_le_dirichletBilinForm {g : S → ℝ} (hg
   exact Real.mul_sq_rpow_div_two_sub_rpow_div_two_le (hg y) (hg x) hq
 
 end BilinForm
+
+/-- The Dirichlet form of a kernel on `Bool` is
+`(π₀ κ(false, true) + π₁ κ(true, false)) (f(false) - f(true))² / 2`, where `π₀ = π {false}` and
+`π₁ = π {true}`. -/
+theorem dirichletForm_bool (κ : Kernel Bool Bool) (π : Measure Bool) (f : Bool → ℝ) :
+    κ.dirichletForm π f =
+      (π.real {false} * (κ false).real {true} + π.real {true} * (κ true).real {false}) *
+        (f false - f true) ^ 2 / 2 := by
+  rw [dirichletForm_def]
+  simp only [Fintype.sum_bool, sub_self]
+  ring
 
 section Invariant
 

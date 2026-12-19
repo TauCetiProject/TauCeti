@@ -85,7 +85,9 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
 * `TauCeti.CotangentBundle.mpullback_smul_balancedProductInducedForm`: it is `G`-invariant.
 * `TauCeti.CotangentBundle.isEquivariantMomentMap_balancedProductInducedForm`: the momentum map
   `[g, n] ↦ Ad*_g (f n)` of the action of `G`, which is `f` on the fibre
-  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_one`).
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_one`); at a class `[g, n]` with
+  `Ad*_g ν = ν` it takes the value `ν` exactly when `f n = ν`
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_eq_iff_apply_eq`).
 
 ## References
 
@@ -475,6 +477,21 @@ theorem balancedProductInducedMomentMap_mk_one (n : N) :
       (f n : E →ₗ[ℝ] ℝ) := by
   rw [balancedProductInducedMomentMap_mk, map_one]
   exact one_apply_eq_self _
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The level of the momentum map through a class `[g, n]`.** If `g` fixes `ν` under the
+coadjoint action, the momentum map `[g, n] ↦ Ad*_g (f n)` of `G ×_K N` takes the value `ν` at
+`[g, n]` exactly when `f n = ν`. -/
+theorem balancedProductInducedMomentMap_mk_eq_iff_apply_eq {ν : E →L[ℝ] ℝ} (g : G)
+    (hν : Lie.coadjointRepresentation ℝ I G g (ν : E →ₗ[ℝ] ℝ) = (ν : E →ₗ[ℝ] ℝ)) (n : N) :
+    balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) n) =
+        (ν : E →ₗ[ℝ] ℝ) ↔ f n = ν := by
+  rw [balancedProductInducedMomentMap_mk, ← ContinuousLinearMap.coe_inj]
+  -- `Ad*_g` is injective and fixes `ν`.
+  conv_lhs => rw [← hν]
+  exact (Function.LeftInverse.injective
+    (Representation.inv_self_apply (Lie.coadjointRepresentation ℝ I G) g)).eq_iff
 
 /-- **The moment map of the induced space** `G ×_K N`. For the left action `k • [g, n] = [k g, n]`
 of `G`, the map `[g, n] ↦ Ad*_g (f n)` is a coadjoint-equivariant moment map of the induced form

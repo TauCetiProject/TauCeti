@@ -53,13 +53,6 @@ namespace TauCeti.NumberField.Sqrt2
 
 variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
 
-omit [NumberField K] in
-/-- The minimal polynomial `X² − 2` in the radicand form `X² − C 2` of the quadratic-field
-theory. -/
-private theorem minpoly_eq_X_sq_sub_C (hmin : minpoly ℤ θ = X ^ 2 - 2) :
-    minpoly ℤ θ = X ^ 2 - C 2 := by
-  rw [hmin, map_ofNat]
-
 /-- **The ring of integers of `ℚ(√2)` is `ℤ[θ]`**: the radicand `2` is squarefree and not `1`
 modulo `4`. -/
 @[simp]

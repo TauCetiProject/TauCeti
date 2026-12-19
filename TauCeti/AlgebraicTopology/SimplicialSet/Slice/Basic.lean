@@ -31,6 +31,8 @@ to standard simplices.
 * `SSet.slice.π p`: the projection `C_{/p} ⟶ C`, restricting a simplex `Δ[n] ⋆ K ⟶ C` to `Δ[n]`.
 * `SSet.slice.map i g h`: the map of slices `C_{/p} ⟶ D_{/q}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting cones along `i` and pushing them forward along `g`.
+  The restriction to a diagram equal to `i ≫ p` has the properties of the restriction to `i ≫ p`
+  (`SSet.slice.map_mem_iff`).
 * `SSet.slice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{/σ} ⟶ X_{/i ≫ σ} ×_{S_{/i ≫ σ ≫ p}} S_{/σ ≫ p}`, through which Cartesian edges are defined.
 * `SSet.slice.edge c k`: for a cone `c` over `p` and a vertex `k` of `K`, the edge from the cone
@@ -54,6 +56,8 @@ to standard simplices.
   `i : L ⟶ K` and `p : X ⟶ S`, the map `j` lifts against every relative slice map for `i` exactly
   when the map `(A ⋆ K) ⨿_{A ⋆ L} (B ⋆ L) ⟶ B ⋆ K` from the pushout-join of `j` and `i` lifts
   against `p`.
+* `SSet.slice.rlp_map_of_rlp_monomorphisms`: postcomposition with a trivial fibration
+  induces a trivial fibration of slices.
 * `SSet.slice.forall_hasLiftingProperty_map_id_iff`: the map `j` lifts against `X_{/σ} ⟶ S_{/σ ≫ p}`
   for every `σ : K ⟶ X` exactly when `j ⋆ K` lifts against `p`.
 * `SSet.slice.rlp_restrictionMap_iff`: the extension criterion for the relative restriction
@@ -356,6 +360,14 @@ lemma objEquiv_app_coe {n : SimplexCategory} (F : X ⟶ slice p) (x : X.obj (op 
   conv_lhs => rw [← homEquiv.symm_apply_apply F]
   exact homEquiv_symm_app_coe _ x
 
+/-- The simplex of `C_{/p}` given by `σ` corresponds to the map `Δ[n] ⟶ C_{/p}` given by `σ`. -/
+lemma objEquiv_apply {n : SimplexCategory} (σ : (slice p).obj (op n)) :
+    objEquiv σ = homEquiv (yonedaEquiv.symm σ) := by
+  refine Subtype.ext ?_
+  have h := objEquiv_app_coe (yonedaEquiv.symm σ) (yonedaEquiv (𝟙 _))
+  rwa [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply, Equiv.symm_apply_apply,
+    join.map_id, Category.id_comp] at h
+
 /-- Maps to the slice are equal when the corresponding maps `X ⋆ K ⟶ C` are equal. -/
 lemma hom_ext {F G : X ⟶ slice p} (h : (homEquiv F).val = (homEquiv G).val) : F = G :=
   homEquiv.injective (Subtype.ext h)
@@ -423,12 +435,7 @@ lemma homEquiv_map_coe (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) :
 lemma objEquiv_map_app_coe {n : SimplexCategory} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
     (σ : (slice p).obj (op n)) :
     (objEquiv ((map i g h).app _ σ)).val = join.map (𝟙 _) i ≫ (objEquiv σ).val ≫ g := by
-  have hσ : (homEquiv (yonedaEquiv.symm σ)).val = (objEquiv σ).val := by
-    have := objEquiv_app_coe (yonedaEquiv.symm σ) (yonedaEquiv (𝟙 _))
-    rw [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply, Equiv.symm_apply_apply,
-      join.map_id, Category.id_comp] at this
-    exact this.symm
-  rw [objEquiv_app_coe, ← homEquiv_comp_coe, homEquiv_comp_map_coe, hσ]
+  rw [objEquiv_apply, ← yonedaEquiv_symm_comp, homEquiv_comp_map_coe, ← objEquiv_apply]
 
 /-- The map of slices is compatible with the projections to `C` and `D`. -/
 @[reassoc]
@@ -440,6 +447,15 @@ lemma map_π (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) : map i g h ≫
 @[simp]
 lemma map_id (h : 𝟙 K ≫ p ≫ 𝟙 C = p) : map (𝟙 K) (𝟙 C) h = 𝟙 (slice p) :=
   hom_ext (by rw [← Category.id_comp (map _ _ h), homEquiv_comp_map_coe]; simp)
+
+/-- The restriction of cones along `i` to a diagram `r` equal to `i ≫ p` is a copy of the
+restriction to `i ≫ p`, so the two have the same properties. -/
+lemma map_mem_iff (W : MorphismProperty SSet.{u}) (i : L ⟶ K) {r : L ⟶ C}
+    (h : i ≫ p ≫ 𝟙 C = r) :
+    W (map i (𝟙 C) h) ↔
+      W (map i (𝟙 C) (by rw [Category.comp_id]) : slice p ⟶ slice (i ≫ p)) := by
+  obtain rfl : i ≫ p = r := by simpa using h
+  rfl
 
 /-- Maps of slices compose: restrictions compose contravariantly and pushforwards covariantly. -/
 @[reassoc (attr := simp)]
@@ -692,6 +708,20 @@ theorem rlp_restrictionMap_comp_left {M : SSet.{u}} {i : M ⟶ L} {k : L ⟶ K}
   rw [← Category.id_comp (𝟙 B), join.map_comp_assoc, hl₂, hd₂]
 
 end lifting
+
+open MorphismProperty in
+/-- Postcomposition with a trivial fibration induces a trivial fibration of slices,
+for arbitrary simplicial sets and any fixed diagram shape. -/
+lemma rlp_map_of_rlp_monomorphisms {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
+    (hf : (monomorphisms SSet.{u}).rlp f) {q : K ⟶ Y} (h : 𝟙 K ≫ p ≫ f = q) :
+    (monomorphisms SSet.{u}).rlp
+      (map (𝟙 K) f h : slice p ⟶ slice q) := by
+  rw [Category.id_comp] at h
+  subst q
+  intro A B i hi
+  have : Mono i := hi
+  exact (forall_hasLiftingProperty_map_id_iff i f).mpr
+    (hf _ (monomorphisms.infer_property _)) p
 
 /-- Restriction maps are stable under base change: for a pullback square of simplicial sets
 with sides `t : X' ⟶ X`, `p' : X' ⟶ S'`, `p : X ⟶ S` and `b : S' ⟶ S`, and a diagram

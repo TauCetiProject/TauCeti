@@ -8,9 +8,13 @@ module
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Basic
+public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Extension
+public import TauCeti.FieldTheory.FunctionField.Place.Completion.Extension
 import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Unit
 import TauCeti.FieldTheory.FunctionField.Place.Completion.LocalField
 import TauCeti.NumberTheory.LocalField.Units.Shell
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Compactness of the unit quotient of a holomorphy ring
@@ -46,15 +50,33 @@ units of `𝒪_S` at `T` contain every vector divisible by `h_F · deg P₀`
 point of the product into the compact set of points whose orders lie in `[0, h_F · deg P₀)`, a
 finite union of products of translates of the compact groups `𝒪_Pˣ`.
 
+The same compactness holds over a finite extension `F' / F`, for the places of `F'` lying over
+`S` and over `T`, whose holomorphy ring is the integral closure of `𝒪_S` in `F'`. Taking a family
+`(F'ᵢ)` of finite extensions, the quotient of `∏ᵢ ∏_{P' ∣ T} F'_{i, P'}ˣ` by the product of the
+units of these holomorphy rings, together with the diagonal image of `∏_{P ∈ T} F_Pˣ`, is again
+compact. The intended reading is the unit quotient of a boundary algebra: for the coordinate ring
+`R` of an affine curve and `R_Z = ∏ᵢ R'ᵢ` a product of integral closures of `R` in finite
+extensions of `F`, the product of completions should be `(R_Z ⊗_R ∏_{P ∈ T} F_P)ˣ`, and the
+result then says that `(R_Z ⊗_R ∏_{P ∈ T} F_P)ˣ / (R_Zˣ · ∏_{P ∈ T} F_Pˣ)` is compact. That
+identification is not formalized here.
+
 ## Main definitions
 
 * `TauCeti.holomorphyRingUnitsToPiCompletion S T`: the diagonal homomorphism
   `𝒪_Sˣ → ∏_{P ∈ T} F_Pˣ`.
+* `TauCeti.piCompletionUnitsExtension T`: the diagonal homomorphism
+  `∏_{P ∈ T} F_Pˣ → ∏_{P' ∣ T} F'_{P'}ˣ` along an extension `F' / F`.
 
 ## Main results
 
 * `TauCeti.compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion`: **the quotient of
   `∏_{P ∈ T} F_Pˣ` by the units of `𝒪_S` is compact.**
+* `TauCeti.compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion_setOf_restrict_mem`: the
+  same over a finite extension `F' / F`, for the places lying over `S` and `T`.
+* `TauCeti.compactSpace_quotient_pi_range_sup_range_piCompletionUnitsExtension`: **the quotient
+  of `∏ᵢ ∏_{P' ∣ T} F'_{i, P'}ˣ` by the units of the holomorphy rings over `S` and the diagonal
+  image of `∏_{P ∈ T} F_Pˣ` is compact**, the product-of-completions form of the boundary-algebra
+  unit quotient.
 
 ## References
 
@@ -138,5 +160,123 @@ theorem compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion
   refine ⟨n P % M, ⟨Int.emod_nonneg _ hM.ne', Int.emod_lt_of_pos _ hM⟩, ?_⟩
   rw [Pi.mul_apply, map_mul, toAdd_mul, hu', toAdd_ofAdd, Int.emod_def]
   ring
+
+/-! ### Finite extensions and the boundary algebra -/
+
+section Extension
+
+variable {k' F' : Type*} [Field k'] [Field F'] [Algebra k k'] [Algebra k' F'] [Algebra k F']
+  [Algebra F F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
+
+section Map
+
+variable [Algebra.IsIntegral F F']
+
+/-- The diagonal homomorphism `∏_{P ∈ T} F_Pˣ → ∏_{P' ∣ T} F'_{P'}ˣ` along an integral extension
+`F' / F`: the component at a place `P'` of `F'` lying over `P ∈ T` is the image of the component
+at `P` under the completed extension `F_P → F'_{P'}` (`TauCeti.Place.completionExtension`). -/
+noncomputable def piCompletionUnitsExtension (T : Set (Place k F)) :
+    (∀ P : T, P.val.Completionˣ) →*
+      ∀ P' : {P' : Place k' F' | P'.restrict k F ∈ T}, P'.val.Completionˣ :=
+  MonoidHom.pi fun P' ↦
+    (Units.map ((P'.val.restrict k F).completionExtension P'.val rfl : _ →* _)).comp
+      (Pi.evalMonoidHom (fun P : T ↦ P.val.Completionˣ) ⟨_, P'.prop⟩)
+
+@[simp]
+theorem piCompletionUnitsExtension_apply (T : Set (Place k F)) (x : ∀ P : T, P.val.Completionˣ)
+    (P' : {P' : Place k' F' | P'.restrict k F ∈ T}) :
+    piCompletionUnitsExtension T x P' =
+      Units.map ((P'.val.restrict k F).completionExtension P'.val rfl : _ →* _)
+        (x ⟨_, P'.prop⟩) :=
+  (rfl)
+
+/-- The component at `P' ∣ P` of the image of a family of local units is the image of its
+component at `P` under the completed extension. -/
+theorem coe_piCompletionUnitsExtension_apply (T : Set (Place k F))
+    (x : ∀ P : T, P.val.Completionˣ) (P' : {P' : Place k' F' | P'.restrict k F ∈ T}) :
+    (piCompletionUnitsExtension T x P' : P'.val.Completion) =
+      (P'.val.restrict k F).completionExtension P'.val rfl (x ⟨_, P'.prop⟩) := by
+  simp
+
+/-- The diagonal homomorphism `∏_{P ∈ T} F_Pˣ → ∏_{P' ∣ T} F'_{P'}ˣ` is continuous. -/
+theorem continuous_piCompletionUnitsExtension (T : Set (Place k F)) :
+    Continuous (piCompletionUnitsExtension (k' := k') (F' := F') T) :=
+  continuous_pi fun P' ↦ (Continuous.units_map _
+    ((P'.val.restrict k F).continuous_completionExtension P'.val rfl)).comp (continuous_apply _)
+
+/-- The diagonal map of local unit groups is compatible with the diagonal embeddings of global
+units: a unit of `𝒪_S` lands, in the completions above `T`, where its image in the holomorphy
+ring of the places above `S` does. -/
+theorem piCompletionUnitsExtension_holomorphyRingUnitsToPiCompletion (S T : Set (Place k F))
+    (u : (holomorphyRing S)ˣ) :
+    piCompletionUnitsExtension T (holomorphyRingUnitsToPiCompletion S T u) =
+      holomorphyRingUnitsToPiCompletion {P' : Place k' F' | P'.restrict k F ∈ S}
+        {P' : Place k' F' | P'.restrict k F ∈ T}
+        (Units.map (holomorphyRingMap (S' := {P' : Place k' F' | P'.restrict k F ∈ S})
+          fun _ h ↦ h : holomorphyRing S →* _) u) := by
+  ext P'
+  simp
+
+end Map
+
+/-- **The unit quotient over a finite extension is compact.** Let `F' / F` be a finite extension
+of algebraic function fields over a finite field, `S` a set of places of `F` and `T` a finite set
+of places of `F` disjoint from `S`, such that some place of `F` lies in neither. Then the
+quotient of `∏_{P' ∣ T} F'_{P'}ˣ` by the units of the holomorphy ring of the places of `F'` lying
+over `S` is compact. That holomorphy ring is the integral closure of `𝒪_S` in `F'`
+(`TauCeti.coe_holomorphyRing_setOf_restrict_mem`). -/
+theorem compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion_setOf_restrict_mem
+    (hF : IsFunctionField k F) (hF' : IsFunctionField k' F') [Finite k] [FiniteDimensional F F']
+    {S T : Set (Place k F)} (hT : T.Finite) (hST : Disjoint S T) (hSTu : S ∪ T ≠ Set.univ) :
+    CompactSpace ((∀ P' : {P' : Place k' F' | P'.restrict k F ∈ T}, P'.val.Completionˣ) ⧸
+      (holomorphyRingUnitsToPiCompletion {P' : Place k' F' | P'.restrict k F ∈ S}
+        {P' : Place k' F' | P'.restrict k F ∈ T}).range) := by
+  have := hF.finiteDimensional_baseExtension hF'
+  have : Finite k' := Module.finite_of_finite k
+  obtain ⟨P₀, hP₀⟩ := (Set.ne_univ_iff_exists_notMem _).mp hSTu
+  obtain ⟨P₀', rfl⟩ := Place.restrict_surjective_of_finiteDimensional hF hF' P₀
+  refine compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion hF'
+    ((hT.biUnion fun P _ ↦ Place.finite_setOf_restrict_eq k F P).subset
+      fun P' hP' ↦ Set.mem_biUnion hP' rfl)
+    (Set.disjoint_left.mpr fun _ hS hT ↦ Set.disjoint_left.mp hST hS hT)
+    ((Set.ne_univ_iff_exists_notMem _).mpr ⟨P₀', hP₀⟩)
+
+end Extension
+
+/-- **The unit quotient over a family of extensions is compact.** Let `F / k` be an algebraic
+function field over a finite field, `S` a set of places and `T` a finite set of places disjoint
+from `S`, such that some place lies in neither, and let `(F'ᵢ)` be a family of finite extensions
+of `F`. Then the quotient of
+
+`∏ᵢ ∏_{P' ∣ T} F'_{i, P'}ˣ`
+
+by the product of the units of the holomorphy rings of the places of `F'ᵢ` over `S`, together with
+the diagonal image of `∏_{P ∈ T} F_Pˣ`, is compact.
+
+Mathematically, for a finite family, with `𝒪_S` the coordinate ring `R` of an affine curve and
+`R_Z = ∏ᵢ R'ᵢ` the product of the integral closures `R'ᵢ` of `R` in the `F'ᵢ`
+(`TauCeti.coe_holomorphyRing_setOf_restrict_mem`), this corresponds to the compactness of
+`(R_Z ⊗_R ∏_{P ∈ T} F_P)ˣ / (R_Zˣ · ∏_{P ∈ T} F_Pˣ)`, under an identification of
+`R_Z ⊗_R ∏_{P ∈ T} F_P` with `∏ᵢ ∏_{P' ∣ T} F'_{i, P'}` that is not formalized here. Its per-place
+ingredient is `F_P ⊗_F F' ≃ ∏_{P' ∣ P} F'_{P'}` (`TauCeti.Place.completionSemilocalEquiv`). -/
+theorem compactSpace_quotient_pi_range_sup_range_piCompletionUnitsExtension {ι : Type*}
+    {k' F' : ι → Type*} [∀ i, Field (k' i)] [∀ i, Field (F' i)] [∀ i, Algebra k (k' i)]
+    [∀ i, Algebra (k' i) (F' i)] [∀ i, Algebra k (F' i)] [∀ i, Algebra F (F' i)]
+    [∀ i, IsScalarTower k (k' i) (F' i)] [∀ i, IsScalarTower k F (F' i)]
+    [∀ i, FiniteDimensional F (F' i)] (hF : IsFunctionField k F)
+    (hF' : ∀ i, IsFunctionField (k' i) (F' i)) [Finite k] {S T : Set (Place k F)} (hT : T.Finite)
+    (hST : Disjoint S T) (hSTu : S ∪ T ≠ Set.univ) :
+    CompactSpace ((∀ i, ∀ P' : {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T},
+        P'.val.Completionˣ) ⧸
+      (Subgroup.pi Set.univ (fun i ↦ (holomorphyRingUnitsToPiCompletion
+          {P' : Place (k' i) (F' i) | P'.restrict k F ∈ S}
+          {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}).range) ⊔
+        (MonoidHom.pi fun i ↦ piCompletionUnitsExtension (k' := k' i) (F' := F' i) T).range)) :=
+  have (i : ι) := compactSpace_quotient_range_holomorphyRingUnitsToPiCompletion_setOf_restrict_mem
+    hF (hF' i) hT hST hSTu
+  have := Subgroup.compactSpace_quotient_pi fun i ↦ (holomorphyRingUnitsToPiCompletion
+    {P' : Place (k' i) (F' i) | P'.restrict k F ∈ S}
+    {P' : Place (k' i) (F' i) | P'.restrict k F ∈ T}).range
+  Subgroup.compactSpace_quotient_of_le le_sup_left
 
 end TauCeti

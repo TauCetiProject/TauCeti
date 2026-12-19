@@ -73,6 +73,7 @@ Unqualified names below are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 * `TauCeti.mfderiv_mulInvariantExp_smul_const`: the differential `Y ↦ Y_M` of the orbit map
   `X ↦ exp X • y`.
 * `eval₂_fundamentalVectorField_mfderiv_smul`: `σ(ξ_M, d(g •) v) = dμ_x(v)(ξ)` at `g • x`.
+* `differential_mfderiv_section`: `dμ(ds b)(ξ) = π b ξ` for a map `s` with `μ ∘ s` linear.
 * `eval₂_fundamentalVectorField_mfderiv_smul_section`: `σ(Y_M, d(g •)(ds b)) = π b Y` when the
   moment map along `s` is a continuous linear map `π`, such as the identity along a section.
 * `eval₂_mfderiv_torusAngleMap`: the pullback of `σ` by the angle map of a section.
@@ -314,6 +315,31 @@ theorem eval₂_fundamentalVectorField_mfderiv_smul (h : σ.HamiltonianTorusData
   exact (h.toIsMomentMap.differential_apply x v ξ).symm
 
 omit [I.Boundaryless] [T2Space G] in
+/-- **The moment map along a section.** If `μ ∘ s` agrees with a continuous linear map
+`π : P → 𝔤*` on an open set `U`, then `dμ(ds_c b)(ξ) = π b ξ` for `c ∈ U`: near `c`, the
+differential of `μ ∘ s` is `π`. -/
+theorem differential_mfderiv_section (h : σ.HamiltonianTorusData μ) {s : P → M} {U : Set P}
+    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, P) I' ∞ s U) (π : P →L[ℝ] StrongDual ℝ E)
+    (hμs : ∀ c ∈ U, (LinearMap.toContinuousLinearMap (μ (s c)) : StrongDual ℝ E) = π c)
+    {c : P} (hc : c ∈ U) (b : P) (ξ : GroupLieAlgebra I G) :
+    h.toIsMomentMap.differential (s c) (mfderiv 𝓘(ℝ, P) I' s c b) ξ = π b ξ := by
+  set f : M → ℝ := fun x ↦ μ x ξ
+  have hf : ContMDiff I' 𝓘(ℝ) ∞ f := h.contMDiff ξ
+  have hsc : MDifferentiableAt 𝓘(ℝ, P) I' s c :=
+    (hs.contMDiffAt (hU.mem_nhds hc)).mdifferentiableAt (by simp)
+  -- `ξ` lives in `𝔤 = T₁G`, read as a vector of the model space `E` to evaluate covectors.
+  -- Near `c`, the component `μ_ξ ∘ s` is the linear map `c' ↦ π c' ξ`.
+  have hloc : f ∘ s =ᶠ[𝓝 c] fun c' : P ↦ π c' (show E from ξ) :=
+    eventually_of_mem (hU.mem_nhds hc) fun c' hc' ↦
+      congrArg (fun L : StrongDual ℝ E ↦ L ξ) (hμs c' hc')
+  rw [h.toIsMomentMap.differential_apply]
+  refine (mvfderiv_comp_apply c (hf.mdifferentiableAt (by simp)) hsc b).symm.trans ?_
+  rw [hloc.mvfderiv_eq]
+  refine (mvfderiv_eq_fderiv_apply _ c b).trans ?_
+  have hev := ((ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).comp π).hasFDerivAt (x := c)
+  exact congrArg (fun L : P →L[ℝ] ℝ ↦ L b) hev.fderiv
+
+omit [I.Boundaryless] [T2Space G] in
 /-- **The pairing of the orbit and section directions.** If `s : P → M` is smooth on an open set
 `U` and the moment map along `s` is a continuous linear map `π : P → 𝔤*` on `U`, then
 `σ(ξ_M, d(g •)(ds b)) = π b ξ` at `g • s c` for `c ∈ U`: the moment map is invariant. For a section
@@ -325,21 +351,8 @@ theorem eval₂_fundamentalVectorField_mfderiv_smul_section (h : σ.HamiltonianT
     {c : P} (hc : c ∈ U) (g : G) (ξ : GroupLieAlgebra I G) (b : P) :
     SmoothBundleForm.eval₂ σ (g • s c) (fundamentalVectorField I' ξ (g • s c))
       (mfderiv I' I' (fun x : M ↦ g • x) (s c) (mfderiv 𝓘(ℝ, P) I' s c b)) = π b ξ := by
-  set f : M → ℝ := fun x ↦ μ x ξ
-  have hf : ContMDiff I' 𝓘(ℝ) ∞ f := h.contMDiff ξ
-  have hsc : MDifferentiableAt 𝓘(ℝ, P) I' s c :=
-    (hs.contMDiffAt (hU.mem_nhds hc)).mdifferentiableAt (by simp)
-  -- `ξ` lives in `𝔤 = T₁G`, read as a vector of the model space `E` to evaluate covectors.
-  -- Near `c`, the component `μ_ξ ∘ s` is the evaluation `c' ↦ π c' ξ`.
-  have hloc : f ∘ s =ᶠ[𝓝 c] fun c' : P ↦ π c' (show E from ξ) :=
-    eventually_of_mem (hU.mem_nhds hc) fun c' hc' ↦
-      congrArg (fun L : StrongDual ℝ E ↦ L ξ) (hμs c' hc')
-  rw [h.eval₂_fundamentalVectorField_mfderiv_smul, h.toIsMomentMap.differential_apply]
-  refine (mvfderiv_comp_apply c (hf.mdifferentiableAt (by simp)) hsc b).symm.trans ?_
-  rw [hloc.mvfderiv_eq]
-  refine (mvfderiv_eq_fderiv_apply _ c b).trans ?_
-  have hev := ((ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).comp π).hasFDerivAt (x := c)
-  exact congrArg (fun L : P →L[ℝ] ℝ ↦ L b) hev.fderiv
+  rw [h.eval₂_fundamentalVectorField_mfderiv_smul]
+  exact h.differential_mfderiv_section hU hs π hμs hc b ξ
 
 /-- **The symplectic form in angle coordinates.** If `s` is a section of the moment map over an
 open set `U`, its angle map `Ψ_s(X, c) = exp X • s c` pulls `σ` back to

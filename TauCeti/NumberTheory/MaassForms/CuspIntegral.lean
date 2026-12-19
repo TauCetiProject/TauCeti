@@ -51,6 +51,8 @@ of every cusp it has period `N`. Its cusp integral over `k N` is therefore `k` t
 * `TauCeti.MaassForms.isCuspidal_iff_constantTerm_eq_zero`: cuspidality is the vanishing of the
   constant term at every regular cusp.
 * `TauCeti.MaassForms.not_isCuspidal_const`: a nonzero constant is not cuspidal.
+* `TauCeti.MaassForms.IsAutomorphic.apply_cuspGeneratorGamma0_smul`: an automorphic function
+  transforms under the generator of the stabilizer of `σ ∞` by the multiplier of the cusp.
 * `TauCeti.MaassForms.IsAutomorphic.periodic_smul_pt`: an automorphic function of level `N` has
   period `N` in the coordinate of every cusp.
 * `TauCeti.MaassForms.IsCuspidal.of_dvd`: an automorphic function cuspidal at level `M` is
@@ -258,6 +260,13 @@ theorem not_isCuspidal_const [NeZero N] {c : ℂ} (hc : c ≠ 0) : ¬IsCuspidal 
   have := h 1 1 one_pos
   rw [horizontalCuspIntegral_const] at this
   exact mul_ne_zero (Nat.cast_ne_zero.mpr (NeZero.ne N)) hc this
+
+/-- An automorphic function transforms under the generator of the stabilizer of `σ ∞` by the
+multiplier `cuspMultiplier χ σ`, as the results above require. -/
+theorem IsAutomorphic.apply_cuspGeneratorGamma0_smul (hf : IsAutomorphic N χ f) (σ : SL(2, ℤ))
+    (z : ℍ) :
+    f ((cuspGeneratorGamma0 N σ : SL(2, ℤ)) • z) = cuspMultiplier χ σ * f z := by
+  rw [hf.apply_smul (cuspGeneratorGamma0 N σ).property, cuspMultiplier_def, Gamma0Map_apply]
 
 /-- **Cuspidality is the vanishing of the constant term at every regular cusp**, for `f`
 transforming under the generator of the stabilizer of every cusp by the multiplier of `χ`, as
