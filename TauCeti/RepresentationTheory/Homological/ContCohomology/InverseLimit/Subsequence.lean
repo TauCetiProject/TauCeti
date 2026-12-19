@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor
-public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Cofinal
+public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Subsequence
 import all TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor
 
 /-!
@@ -71,12 +71,9 @@ theorem cochainLimitIso_hom_subsequence :
   have hπ : ((cochainTower X).limComplexSubsequenceIso φ hφ).hom ≫
       (cochainTower (P ⋙ X)).limComplexπ i = (cochainTower X).limComplexπ (φ i) :=
     (cochainTower X).limComplexSubsequenceIso_hom_comp_π φ hφ i
-  refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
-  refine (congrArg ((C).map (limit.pre X P) ≫ ·)
-    (cochainLimitIso_hom_comp_π (P ⋙ X) i)).trans ?_
-  refine Eq.trans ?_ ((congrArg ((cochainLimitIso X).hom ≫ ·) hπ).trans
-    (cochainLimitIso_hom_comp_π X (φ i))).symm
-  exact ((C).map_comp _ _).symm.trans (congrArg (C).map (limit.pre_π X P (op i)))
+  -- Reassociation needs the composite functor object to unfold to homogeneous cochains.
+  erw [Category.assoc, Category.assoc, cochainLimitIso_hom_comp_π, hπ,
+    cochainLimitIso_hom_comp_π, ← Functor.map_comp, limit.pre_π, Functor.comp_map]
 
 /-- The limit-cohomology comparison commutes with cofinal restriction. -/
 theorem limitCohomologyEquiv_subsequence (n : ℕ) (x : continuousCohomology n (limit X)) :
