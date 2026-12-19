@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.MeasureTheory.Measure.Real
 
 /-!
@@ -21,6 +22,9 @@ are `S_0(C_0) = 1 − T(C_0)` and
 
 ## Main results
 
+* `TauCeti.RandomClosedSet.succDiff_eq_sum`: the successive differences are the alternating sums
+  `S_k(C_0; C_1, …, C_k) = ∑_J (-1)^|J| (1 - T(C_0 ∪ ⋃_{i ∈ J} C_i))` over the subsets `J` of
+  `{1, …, k}`, for any set function `T`.
 * `TauCeti.RandomClosedSet.succDiff_eq`: for a probability measure and compact `C_0, …, C_k`,
   `S_k(C_0; C_1, …, C_k) = P(Z ∩ C_0 = ∅, Z ∩ C_i ≠ ∅ for i = 1, …, k)`, in any topological space.
 * `TauCeti.RandomClosedSet.capacity_properties`: in a Hausdorff space, under a probability
@@ -106,6 +110,37 @@ theorem succDiff_one (T : Set E → ℝ) (C₀ : Set E) (C : Fin 1 → Set E) :
     succDiff T 1 C₀ C = T (C₀ ∪ C 0) - T C₀ := by
   simp only [succDiff_succ, succDiff_zero, Fin.last_zero]
   ring
+
+omit [TopologicalSpace E] in
+/-- The **successive differences as alternating sums**: `S_k(C_0; C_1, …, C_k)` is the sum of
+`(-1)^|J| (1 - T(C_0 ∪ ⋃_{i ∈ J} C_i))` over the subsets `J` of `{1, …, k}`. -/
+theorem succDiff_eq_sum (T : Set E → ℝ) (k : ℕ) (C₀ : Set E) (C : Fin k → Set E) :
+    succDiff T k C₀ C = ∑ J : Finset (Fin k), (-1 : ℝ) ^ J.card * (1 - T (C₀ ∪ ⋃ i ∈ J, C i)) := by
+  rw [← Finset.powerset_univ]
+  induction k generalizing C₀ with
+  | zero => simp
+  | succ k ih =>
+    let u : Finset (Fin k) := Finset.univ
+    let v : Finset (Fin (k + 1)) := u.image Fin.castSucc
+    have hl : Fin.last k ∉ v := by simp [v, u]
+    have hu : (Finset.univ : Finset (Fin (k + 1))) = insert (Fin.last k) v := by
+      simp only [v, u, Fin.image_castSucc, Finset.insert_compl_self]
+    have hI : Set.InjOn (Finset.image (Fin.castSucc : Fin k → Fin (k + 1))) ↑u.powerset :=
+      Finset.image_injOn_powerset_of_injOn (Fin.castSucc_injective k).injOn
+    have hcard (J : Finset (Fin k)) : (J.image Fin.castSucc).card = J.card :=
+      Finset.card_image_of_injective J (Fin.castSucc_injective k)
+    have hJ (J : Finset (Fin k)) : (⋃ i ∈ J.image Fin.castSucc, C i) = ⋃ i ∈ J, Fin.init C i := by
+      rw [Finset.set_biUnion_finset_image, Fin.init_def]
+    have hlast (J : Finset (Fin k)) : (⋃ i ∈ insert (Fin.last k) (J.image Fin.castSucc), C i) =
+        C (Fin.last k) ∪ ⋃ i ∈ J, Fin.init C i := by
+      rw [Finset.set_biUnion_insert, hJ]
+    have hnot (J : Finset (Fin k)) : Fin.last k ∉ J.image Fin.castSucc := fun h ↦
+      hl (Finset.image_mono _ (Finset.subset_univ J) h)
+    rw [succDiff_succ, ih, ih, hu, Finset.sum_powerset_insert hl]
+    dsimp only [v]
+    rw [Finset.powerset_image, Finset.sum_image hI, Finset.sum_image hI]
+    simp only [u, hcard, hJ, hlast, Finset.card_insert_of_notMem (hnot _), pow_succ, mul_neg_one,
+      neg_mul, Finset.sum_neg_distrib, ← union_assoc, sub_eq_add_neg]
 
 /-- For a random closed set and a compact set `C`, the probability of missing `C` is
 `1 − T(C)`. -/

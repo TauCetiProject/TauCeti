@@ -36,6 +36,8 @@ every compact set `C` and every open set `W ⊇ C` have a member `K` of the fami
 topologies defined through compact sets, such as the Fell topology on the closed sets, second
 countable. No separation axiom is needed. Combined with `exists_compact_between`, the family can
 be chosen so that also `C ⊆ interior K` (`TauCeti.exists_countable_compact_interior_between`).
+In a Hausdorff space, every compact set `C` is then the intersection of a decreasing sequence of
+members of such a family, each with `C` in its interior (`IsCompact.exists_antitone_iInter_eq`).
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
@@ -316,6 +318,43 @@ theorem Continuous.exists_opens_isEmbedding_restrict {X Y : Type*} [TopologicalS
 instance Subtype.instLocallyCompactSpaceNe {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X]
     [T1Space X] {x₀ : X} : LocallyCompactSpace {x : X // x ≠ x₀} :=
   isClosed_singleton.isOpen_compl.locallyCompactSpace
+
+/-- In a Hausdorff space, let `K n` be closed sets, for instance compact ones, such that every
+compact set `C` inside an open set `W` has some `K n` with `C ⊆ interior (K n)` and `K n ⊆ W`.
+Then every compact set `C` is the intersection of a decreasing sequence of members `K (D n)` of
+the family, each with `C` in its interior. -/
+theorem IsCompact.exists_antitone_iInter_eq {E : Type*} [TopologicalSpace E] [T2Space E]
+    {C : Set E} (hC : IsCompact C) {K : ℕ → Set E} (hK : ∀ i, IsClosed (K i))
+    (hB : ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ n, C ⊆ interior (K n) ∧ K n ⊆ W) :
+    ∃ D : ℕ → ℕ, Antitone (K ∘ D) ∧ (∀ n, C ⊆ interior (K (D n))) ∧ ⋂ n, K (D n) = C := by
+  classical
+  -- The open sets `V m` containing `C` have intersection `C`.
+  let V (m : ℕ) : Set E := if Disjoint (K m) C then (K m)ᶜ else univ
+  have hVo (m : ℕ) : IsOpen (V m) := by
+    by_cases h : Disjoint (K m) C <;> simp [V, h, (hK m).isOpen_compl]
+  have hVC (m : ℕ) : C ⊆ V m := by
+    by_cases h : Disjoint (K m) C
+    · simpa [V, h] using h.symm.subset_compl_right
+    · simp [V, h]
+  choose f hf₁ hf₂ using fun W (hW : IsOpen W) (hCW : C ⊆ W) ↦ hB C W hC hW hCW
+  let S := {n : ℕ // C ⊆ interior (K n)}
+  let next (m : ℕ) (n : S) : S :=
+    ⟨f _ ((hVo m).inter isOpen_interior) (subset_inter (hVC m) n.property), hf₁ _ _ _⟩
+  let D : ℕ → S := fun m ↦ Nat.rec ⟨f _ (hVo 0) (hVC 0), hf₁ _ _ _⟩ (fun m n ↦ next (m + 1) n) m
+  have hDV (m : ℕ) : K (D m).val ⊆ V m := by
+    cases m with
+    | zero => exact hf₂ _ _ _
+    | succ m => exact (hf₂ _ _ _).trans inter_subset_left
+  refine ⟨fun m ↦ (D m).val, antitone_nat_of_succ_le fun m ↦
+    (hf₂ _ _ _).trans (inter_subset_right.trans interior_subset), fun m ↦ (D m).property,
+    Subset.antisymm (fun x hx ↦ ?_) (subset_iInter fun m ↦ (D m).property.trans interior_subset)⟩
+  by_contra hxC
+  obtain ⟨m, hxm, hmC⟩ := hB {x} Cᶜ isCompact_singleton hC.isClosed.isOpen_compl
+    (singleton_subset_iff.2 hxC)
+  have hV : V m = (K m)ᶜ := by simp [V, subset_compl_iff_disjoint_right.1 hmC]
+  have hxV := hDV m (mem_iInter.1 hx m)
+  rw [hV] at hxV
+  exact hxV (interior_subset (hxm rfl))
 
 section Tendsto
 
