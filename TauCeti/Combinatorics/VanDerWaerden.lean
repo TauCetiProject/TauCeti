@@ -35,6 +35,9 @@ are exactly the lengths at least `vdWNumber k κ`.
 * `Combinatorics.isVdWBound_iff_vdWNumber_le`: for finitely many colours, `IsVdWBound k κ n` holds
   exactly when `vdWNumber k κ ≤ n`.
 * `Combinatorics.vdWNumber_succ_le`: `vdWNumber (k + 1) κ ≤ k · hjNumber (k + 1) κ + 1`.
+* `Combinatorics.vdWNumber_mono`, `Combinatorics.vdWNumber_le_of_embedding`: monotonicity in
+  the progression length and in the colours.
+* `Combinatorics.vdWNumber_congr`: finite colour types of equal cardinality give the same number.
 * `Combinatorics.vdWNumber_one`: `vdWNumber 1 κ = 1` for nonempty `κ`.
 * `Combinatorics.vdWNumber_two`: `vdWNumber 2 κ = Nat.card κ + 1` for finite nonempty `κ`
   (pigeonhole).
@@ -125,6 +128,37 @@ theorem isVdWBound_iff_vdWNumber_le [Finite κ] : IsVdWBound k κ n ↔ vdWNumbe
     Nat.eq_Ici_of_nonempty_of_upward_closed (exists_isVdWBound k κ)
       fun _ _ hnm hb ↦ hb.mono hnm
   simpa only [Set.mem_ofPred_eq, Set.mem_Ici] using Set.ext_iff.mp h n
+
+/-- A prefix of a monochromatic progression is monochromatic. -/
+theorem IsVdWBound.of_le (h : IsVdWBound k κ n) (hm : m ≤ k) : IsVdWBound m κ n := by
+  intro χ
+  obtain ⟨a, d, hd, hmem, hχ⟩ := h χ
+  exact ⟨a, d, hd, fun j hj ↦ hmem j (hj.trans_le hm),
+    fun i hi j hj ↦ hχ i (hi.trans_le hm) j (hj.trans_le hm)⟩
+
+/-- A bound for a larger colour type also works for colours embedded in it. -/
+theorem IsVdWBound.of_embedding {κ' : Type*} (h : IsVdWBound k κ' n) (e : κ ↪ κ') :
+    IsVdWBound k κ n := by
+  intro χ
+  obtain ⟨a, d, hd, hmem, hχ⟩ := h (e ∘ χ)
+  exact ⟨a, d, hd, hmem, fun i hi j hj ↦ e.injective (hχ i hi j hj)⟩
+
+/-- Van der Waerden numbers are monotone in the progression length for finite colours. -/
+theorem vdWNumber_mono [Finite κ] (hm : m ≤ k) : vdWNumber m κ ≤ vdWNumber k κ :=
+  ((isVdWBound_iff_vdWNumber_le.mpr le_rfl).of_le hm).vdWNumber_le
+
+/-- Embedding the colours into a finite colour type can only increase the van der Waerden
+number. -/
+theorem vdWNumber_le_of_embedding {κ' : Type*} [Finite κ'] (e : κ ↪ κ') :
+    vdWNumber k κ ≤ vdWNumber k κ' :=
+  ((isVdWBound_iff_vdWNumber_le.mpr le_rfl).of_embedding e).vdWNumber_le
+
+/-- For finite colour types the van der Waerden number depends only on the number of colours. -/
+theorem vdWNumber_congr {κ' : Type*} [Finite κ] [Finite κ'] (h : Nat.card κ = Nat.card κ') :
+    vdWNumber k κ = vdWNumber k κ' := by
+  obtain ⟨e⟩ := Finite.card_eq.mp h
+  exact le_antisymm (vdWNumber_le_of_embedding e.toEmbedding)
+    (vdWNumber_le_of_embedding e.symm.toEmbedding)
 
 /-- Every colouring has a one-term progression inside `{1}`. -/
 theorem isVdWBound_one (κ : Type*) : IsVdWBound 1 κ 1 := by
