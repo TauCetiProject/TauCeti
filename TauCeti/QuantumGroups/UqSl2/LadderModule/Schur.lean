@@ -55,51 +55,11 @@ theorem hom_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ n ∨ ε
     (hq.quantumInteger_ne_zero_of_le n)
   exact hom_eq_zero_of_isEmpty_linearEquiv (isEmpty_linearEquiv_of_ne hq h) f
 
-/-- Each positive coordinate is read from the preceding coordinate after applying E. -/
-private theorem e_coordinate (x : LadderModule q n δ) (i : Fin (n + 1)) (hi : i ≠ 0) :
-    (basis q n δ).repr (e q • x) ⟨(i : ℕ) - 1, by omega⟩ =
-      (basis q n δ).repr x i * ((δ : ℂ) * quantumInteger q (n - (i : ℤ) + 1)) := by
-  have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
-  conv_lhs => rw [← (basis q n δ).sum_repr x, Finset.smul_sum]
-  simp only [smul_comm (e q), e_smul_basis, smul_smul, map_sum, map_smul,
-    FunLike.coe_sum, Finset.sum_apply, smul_apply, basis_repr_vec, smul_eq_mul]
-  rw [Finset.sum_eq_single i]
-  · have h : (((i : ℕ) - 1 : ℕ) : ℤ) = (i : ℤ) - 1 := by omega
-    rw [h, ite_eq_left rfl, mul_one]
-  · intro j _ hji
-    have h : (((i : ℕ) - 1 : ℕ) : ℤ) ≠ (j : ℤ) - 1 := by
-      intro h
-      apply hji
-      apply Fin.ext
-      omega
-    simp only [ite_eq_right h, mul_zero]
-  · simp
-
-/-- Nonvanishing finite quantum integers make the highest line the kernel of E. -/
-private theorem highest_line
-    (hq : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
-    (x : LadderModule q n δ) (he : e q • x = 0) :
-    x = (basis q n δ).repr x 0 • basis q n δ 0 := by
-  have hz (i : Fin (n + 1)) (hi : i ≠ 0) : (basis q n δ).repr x i = 0 := by
-    have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
-    have h := e_coordinate x i hi
-    rw [he, map_zero] at h
-    simp only [FunLike.coe_zero, Pi.zero_apply] at h
-    exact (mul_eq_zero.mp h.symm).resolve_right
-      (mul_ne_zero (by exact_mod_cast δ.ne_zero) (hq _ (by omega) (by omega)))
-  apply (basis q n δ).repr.injective
-  ext i
-  by_cases hi : i = 0
-  · subst i
-    simp
-  · simp [hi, hz i hi]
-
-
 private theorem apply_basis_zero_eq_zero_of_sign_ne
     (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) (hε : ε ≠ δ)
     (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) :
     φ (basis q m ε 0) = 0 := by
-  have hex := highest_line hq (φ (basis q m ε 0)) (by
+  have hex := (e_smul_eq_zero_iff hq (φ (basis q m ε 0))).mp (by
     rw [← φ.map_smul]
     simp)
   have hk := φ.map_smul (k q) (basis q m ε 0)
@@ -225,6 +185,15 @@ theorem schurScalar_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ 
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : schurScalar f = 0 := by
   rw [hom_eq_zero_of_ne hq h f, schurScalar_zero]
 
+/-- A finite nonvanishing condition on the target determines the image of the highest vector. -/
+theorem apply_vec_zero_eq_schurScalar_smul
+    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
+    (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
+    f (vec q m ε 0) = schurScalar f • vec q n δ 0 := by
+  have h0 := (e_smul_eq_zero_iff hqn (f (vec q m ε 0))).mp (by rw [← f.map_smul]; simp)
+  rw [← vec_coe (0 : Fin (n + 1))] at h0
+  simpa only [Fin.val_zero, Nat.cast_zero, schurScalar] using h0
+
 /-- With nonvanishing quantum integers through both degrees, an intertwiner preserves every
 normalized ladder vector up to its Schur scalar. -/
 theorem apply_vec_eq_schurScalar_smul
@@ -232,12 +201,7 @@ theorem apply_vec_eq_schurScalar_smul
     (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) (j : ℤ) :
     f (vec q m ε j) = schurScalar f • vec q n δ j := by
-  dsimp only [schurScalar]
-  have h0 := highest_line hqn (f (vec q m ε 0)) (by
-    rw [← f.map_smul]
-    simp)
-  rw [← vec_coe (0 : Fin (n + 1))] at h0
-  simp only [Fin.val_zero, Nat.cast_zero] at h0
+  have h0 := apply_vec_zero_eq_schurScalar_smul hqn f
   cases j with
   | negSucc j =>
       rw [vec_eq_zero_of_neg (q := q) (m := m) (ε := ε) (j := Int.negSucc j) (by omega),
@@ -277,11 +241,9 @@ multiplicative under composition of signed ladder intertwiners. -/
     (g : LadderModule q n δ →ₗ[UqSl2 q] LadderModule q p ζ)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
     schurScalar (g.comp f) = schurScalar g * schurScalar f := by
-  have h0 := highest_line hqn (f (vec q m ε 0)) (by rw [← f.map_smul]; simp)
-  rw [← vec_coe (0 : Fin (n + 1))] at h0
-  simp only [Fin.val_zero, Nat.cast_zero] at h0
-  dsimp only [schurScalar, LinearMap.comp_apply]
-  conv_lhs => rw [h0, g.map_smul_of_tower, map_smul]
+  rw [schurScalar_eq_repr_apply_vec_zero, LinearMap.comp_apply,
+    apply_vec_zero_eq_schurScalar_smul hqn f, g.map_smul_of_tower,
+    map_smul, smul_apply, smul_eq_mul, ← schurScalar_eq_repr_apply_vec_zero]
   exact mul_comm _ _
 
 end TauCeti.UqSl2.LadderModule

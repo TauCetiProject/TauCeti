@@ -546,15 +546,50 @@ theorem homOfVec_apply (φ : LadderModule q m ε →ₗ[ℂ] V)
     (x : LadderModule q m ε) : homOfVec φ he hf hk x = φ x :=
   (rfl)
 
-/-- A nonzero parameter with q² ≠ 1 satisfies the finite quantum-integer condition in degree one. -/
-theorem quantumInteger_ne_zero_of_le_one_of_sq_ne_one (hq : q ^ 2 ≠ 1) :
-    ∀ r : ℤ, 0 < r → r ≤ 1 → quantumInteger q r ≠ 0 := by
-  intro r hr hm
-  have hdiff : q - q⁻¹ ≠ 0 := fun h =>
-    hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
-  have hr1 : r = 1 := by omega
-  rw [hr1, quantumInteger_one hdiff]
-  exact one_ne_zero
+/-- Each positive coordinate is read from the preceding coordinate after applying E. -/
+private theorem e_coordinate (x : LadderModule q m ε) (i : Fin (m + 1)) (hi : i ≠ 0) :
+    (basis q m ε).repr (e q • x) ⟨(i : ℕ) - 1, by omega⟩ =
+      (basis q m ε).repr x i * ((ε : ℂ) * quantumInteger q (m - (i : ℤ) + 1)) := by
+  have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+  conv_lhs => rw [← (basis q m ε).sum_repr x, Finset.smul_sum]
+  simp only [smul_comm (e q), e_smul_basis, smul_smul, map_sum, map_smul,
+    FunLike.coe_sum, Finset.sum_apply, smul_apply, basis_repr_vec, smul_eq_mul]
+  rw [Finset.sum_eq_single i]
+  · have h : (((i : ℕ) - 1 : ℕ) : ℤ) = (i : ℤ) - 1 := by omega
+    rw [h, ite_eq_left rfl, mul_one]
+  · intro j _ hji
+    have h : (((i : ℕ) - 1 : ℕ) : ℤ) ≠ (j : ℤ) - 1 := by
+      intro h
+      apply hji
+      apply Fin.ext
+      omega
+    simp only [ite_eq_right h, mul_zero]
+  · simp
+
+/-- Under finite quantum-integer nonvanishing, the kernel of E is the highest-weight line. -/
+theorem e_smul_eq_zero_iff
+    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0)
+    (x : LadderModule q m ε) :
+    e q • x = 0 ↔ x = (basis q m ε).repr x 0 • basis q m ε 0 := by
+  constructor
+  · intro he
+    have hz (i : Fin (m + 1)) (hi : i ≠ 0) : (basis q m ε).repr x i = 0 := by
+      have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+      have h := e_coordinate x i hi
+      rw [he, map_zero] at h
+      simp only [FunLike.coe_zero, Pi.zero_apply] at h
+      exact (mul_eq_zero.mp h.symm).resolve_right
+        (mul_ne_zero (by exact_mod_cast ε.ne_zero) (hq _ (by omega) (by omega)))
+    apply (basis q m ε).repr.injective
+    ext i
+    by_cases hi : i = 0
+    · subst i
+      simp
+    · simp [hi, hz i hi]
+  · intro hx
+    rw [hx, smul_comm (e q)]
+    simp
+
 
 section DegreeOne
 
@@ -564,28 +599,22 @@ section SharedLadderActions
 
 variable (q : ℂ) [Fact (q ≠ 0)] (m : ℕ) (ε : ℤˣ)
 
-private theorem endpoint_quantumInteger_zero (hq : q ^ 2 = 1) (r : ℤ) :
-    quantumInteger q r = 0 := by
-  have hd : q - q⁻¹ = 0 := (sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mpr hq
-  rw [quantumInteger_def, hd]
-  exact div_zero _
-
 /-- E acts by zero on every signed ladder at q² = 1. -/
-theorem e_smul_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) : e q • x = 0 := by
+theorem e_smul_eq_zero_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) : e q • x = 0 := by
   have he : Algebra.lsmul ℂ ℂ (LadderModule q m ε) (e q) = 0 := by
     apply (basis q m ε).ext
     intro i
     simp only [Algebra.lsmul_coe, LinearMap.zero_apply, e_smul_basis,
-      endpoint_quantumInteger_zero q hq, mul_zero, zero_smul]
+      quantumInteger_eq_zero_of_sq_eq_one q hq, mul_zero, zero_smul]
   exact LinearMap.congr_fun he x
 
 /-- F acts by zero on every signed ladder at q² = 1. -/
-theorem f_smul_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) : f q • x = 0 := by
+theorem f_smul_eq_zero_of_sq_eq_one (hq : q ^ 2 = 1) (x : LadderModule q m ε) : f q • x = 0 := by
   have hf : Algebra.lsmul ℂ ℂ (LadderModule q m ε) (f q) = 0 := by
     apply (basis q m ε).ext
     intro i
     simp only [Algebra.lsmul_coe, LinearMap.zero_apply, f_smul_basis,
-      endpoint_quantumInteger_zero q hq, zero_smul]
+      quantumInteger_eq_zero_of_sq_eq_one q hq, zero_smul]
   exact LinearMap.congr_fun hf x
 
 /-- K is the scalar ε q^m on every degree-m signed ladder at q² = 1. -/
@@ -616,13 +645,13 @@ omit [Fact (q ≠ 0)] in
 
 private theorem projection_e (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
     projectionLinear q ε (e q • x) = e q • projectionLinear q ε x := by
-  rw [e_smul_of_sq_eq_one q 1 ε hq x, map_zero]
-  exact (e_smul_of_sq_eq_one q 1 ε hq (projectionLinear q ε x)).symm
+  rw [e_smul_eq_zero_of_sq_eq_one q 1 ε hq x, map_zero]
+  exact (e_smul_eq_zero_of_sq_eq_one q 1 ε hq (projectionLinear q ε x)).symm
 
 private theorem projection_f (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
     projectionLinear q ε (f q • x) = f q • projectionLinear q ε x := by
-  rw [f_smul_of_sq_eq_one q 1 ε hq x, map_zero]
-  exact (f_smul_of_sq_eq_one q 1 ε hq (projectionLinear q ε x)).symm
+  rw [f_smul_eq_zero_of_sq_eq_one q 1 ε hq x, map_zero]
+  exact (f_smul_eq_zero_of_sq_eq_one q 1 ε hq (projectionLinear q ε x)).symm
 
 private theorem projection_k (hq : q ^ 2 = 1) (x : LadderModule q 1 ε) :
     projectionLinear q ε (k q • x) = k q • projectionLinear q ε x := by
@@ -646,6 +675,7 @@ private def degreeOneEndpointProjection (hq : q ^ 2 = 1) :
 private theorem not_isSimpleModule_one (hq : q ^ 2 = 1) :
     ¬ IsSimpleModule (UqSl2 q) (LadderModule q 1 ε) := by
   intro hs
+  -- Register the supplied simplicity assumption for the injectivity instance below.
   have := hs
   have hn : degreeOneEndpointProjection q ε hq ≠ 0 := by
     intro h
