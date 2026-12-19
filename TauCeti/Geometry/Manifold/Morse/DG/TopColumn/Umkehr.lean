@@ -84,25 +84,6 @@ private theorem units_smul_eq_zero_iff {N : Type*} [AddCommGroup N] (s : ℤˣ) 
     s • x = 0 ↔ x = 0 :=
   smul_eq_zero_iff_eq s
 
-/-- A critical point `z_max` of top index of `-f₁` and a critical point `x_max` of top index of
-`-f₀` have the same index, `0`, as critical points of `f₁` and of `f₀`: the index condition under
-which the entry `νᵀ z_max x_max` of the cochain continuation cocycle has a class in
-`H₀(Ω_{y₀} Y; R)` (`TauCeti.ContinuationCocycle.indexClassicalClass`). -/
-theorem natCast_manifoldMorseIndex_equivOfEq_eq_of_neg_eq_finrank
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [TopologicalSpace M]
-    [ChartedSpace E M] {f₀ : M → ℝ} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] {f₁ : M' → ℝ}
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {xmax : criticalPoints 𝓘(ℝ, E) (-f₀)}
-    (hxmax : manifoldMorseIndex 𝓘(ℝ, E) (-f₀) xmax = finrank ℝ E)
-    {zmax : criticalPoints 𝓘(ℝ, E') (-f₁)}
-    (hzmax : manifoldMorseIndex 𝓘(ℝ, E') (-f₁) zmax = finrank ℝ E') :
-    (manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg zmax) : ℤ) =
-      manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg xmax) := by
-  rw [(hf₁.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg zmax).property
-      (add_zero _)).mp hzmax,
-    (hf₀.manifoldMorseIndex_neg_eq_iff (Set.equivOfEq criticalPoints_neg xmax).property
-      (add_zero _)).mp hxmax]
-
 universe u v
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -199,8 +180,9 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν_eq_zero_of_lt_of_nonpos
               (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
           (x := Set.equivOfEq criticalPoints_neg zmax) (y := Set.equivOfEq criticalPoints_neg xmax)
-          (congrArg Neg.neg
-            (natCast_manifoldMorseIndex_equivOfEq_eq_of_neg_eq_finrank hf₀ hf₁ hxmax hzmax)))).unop
+          (congrArg (fun n : ℕ ↦ -(n : ℤ))
+            ((hf₁.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hzmax).trans
+              (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax).symm)))).unop
         ((hX₁.neg hf₁).dgMorseMaxComponent hf₁.neg
           (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
             (Set.equivOfEq criticalPoints_neg x) y :
@@ -245,8 +227,7 @@ theorem coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
       -- continuation cocycle do not lower the index.
       refine ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _
         (fun _ ↦ cubicalChainGrading_eq_bot _ R) ?_
-      have hx₀ := (hf₀.manifoldMorseIndex_neg_eq_iff
-        (Set.equivOfEq criticalPoints_neg xmax).property (add_zero _)).mp hxmax
+      have hx₀ := hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax
       simp only [hx₀]
       omega
   rw [Finset.sum_eq_single (Set.equivOfEq criticalPoints_neg zmax)
@@ -273,8 +254,9 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν_eq_zero_of_lt_of_nonpos
               (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
           (x := Set.equivOfEq criticalPoints_neg zmax) (y := Set.equivOfEq criticalPoints_neg xmax)
-          (congrArg Neg.neg
-            (natCast_manifoldMorseIndex_equivOfEq_eq_of_neg_eq_finrank hf₀ hf₁ hxmax hzmax))))
+          (congrArg (fun n : ℕ ↦ -(n : ℤ))
+            ((hf₁.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hzmax).trans
+              (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax).symm))))
     {k : ℤ}
     (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
@@ -329,8 +311,9 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq
             hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν_eq_zero_of_lt_of_nonpos
               (fun _ ↦ cubicalChainGrading_eq_bot _ R) hxy)
           (x := Set.equivOfEq criticalPoints_neg zmax) (y := Set.equivOfEq criticalPoints_neg xmax)
-          (congrArg Neg.neg
-            (natCast_manifoldMorseIndex_equivOfEq_eq_of_neg_eq_finrank hf₀ hf₁ hxmax hzmax))))
+          (congrArg (fun n : ℕ ↦ -(n : ℤ))
+            ((hf₁.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hzmax).trans
+              (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax).symm))))
     {k : ℤ}
     (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
         (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁

@@ -336,25 +336,18 @@ theorem dgMorseMaxComponent_eq_zero_iff_of_forall_eq
     hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α = 0 ↔ α = 0 := by
   rw [hX.dgMorseMaxComponent_eq_zero_iff hf hdense hθ hc S 𝓕 hmax (fun x _ ↦ hall x)]
   refine ⟨fun ⟨β, hβ⟩ ↦ ?_, fun h ↦ h ▸ Submodule.zero_mem _⟩
-  -- Every generator has index `n`, so the stage `F_{n-1}` of the index filtration is zero.
+  -- Every generator has index `n`, so the stage `F_{n-1}` of the index filtration is zero, and so
+  -- is its cohomology.
   have hZ : Limits.IsZero (((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexCochainComplex
-      𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).X k) := by
-    rw [ModuleCat.isZero_iff_subsingleton]
-    refine ⟨fun u v ↦ ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexCochainComplexXEquiv
-      𝓕.isDGRightModule _ k).injective (Subtype.ext (funext fun x ↦ ?_))⟩
-    have hx : (finrank ℝ E : ℤ) - 1 < manifoldMorseIndex 𝓘(ℝ, E) f x := by
-      rw [hall x, hmax]
-      omega
-    rw [(mem_twistedIndexGrading_iff.mp (TwistingCocycle.twistedIndexCochainComplexXEquiv _
-        𝓕.isDGRightModule _ k u).property).1 x hx,
-      (mem_twistedIndexGrading_iff.mp (TwistingCocycle.twistedIndexCochainComplexXEquiv _
-        𝓕.isDGRightModule _ k v).property).1 x hx]
-  have := ModuleCat.isZero_iff_subsingleton.mp
-    (ShortComplex.isZero_homology_of_isZero_X₂ (((hX.barraudCorneaCocycle hf hdense hθ hc
-      S).twistedIndexCochainComplex 𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).sc k) hZ)
-  rw [← hβ, @Subsingleton.elim _ this β 0, map_zero]
-  -- The zero of the homology and that of its short complex agree by definition.
-  rfl
+      𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)).homology k) :=
+    (HomologicalComplex.homologyFunctor _ _ k).map_isZero
+      (((hX.barraudCorneaCocycle hf hdense hθ hc S).isZero_twistedIndexFiltrationFunctor_obj _
+        𝓕.isDGRightModule (p := (finrank ℝ E : ℤ) - 1) fun x ↦ by rw [hall x, hmax]; omega).of_iso
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedIndexFiltrationFunctorObjIso _
+          𝓕.isDGRightModule _).symm)
+  -- So the map from it to the cohomology of the whole complex is zero.
+  rw [← hβ]
+  exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ β) (hZ.eq_of_src _ 0)
 
 /-- **The component at the only critical point of maximal index detects the top column.** If
 `x_max` is the only critical point of index `n`, the dimension of `M`, a DG Morse cohomology class
