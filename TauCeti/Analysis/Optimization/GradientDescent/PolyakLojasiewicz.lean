@@ -54,10 +54,8 @@ theorem PolyakLojasiewicz.apply_gradientStep_sub_iInf_le (hpl : PolyakLojasiewic
     (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η) (hηK : η * K ≤ 2) (x : E) :
     f (gradientStep f η x) - ⨅ y, f y ≤
       (1 - 2 * μ * η * (1 - K * η / 2)) * (f x - ⨅ y, f y) := by
-  have h := hf.apply_sub_smul_gradient_le x η
-  rw [← gradientStep_def] at h
   have hc : 0 ≤ η * (1 - K * η / 2) := mul_nonneg hη (by linarith)
-  linear_combination h + η * (1 - K * η / 2) * hpl.le x
+  linear_combination hf.apply_gradientStep_le_sub_mul η x + mul_le_mul_of_nonneg_left (hpl.le x) hc
 
 /-- **The linear rate of gradient descent under the Polyak–Łojasiewicz condition.** For a
 `K`-smooth function satisfying the Polyak–Łojasiewicz condition with modulus `μ`, `0 ≤ η` and

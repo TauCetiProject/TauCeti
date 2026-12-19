@@ -33,6 +33,8 @@ gradient descent on a nonconvex smooth function.
 
 ## Main statements
 
+* `TauCeti.LipschitzSmoothWith.apply_gradientStep_le_sub_mul`: sufficient decrease for a gradient
+  step, `f (gradientStep f η x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2` for every real `η`.
 * `TauCeti.LipschitzSmoothWith.apply_gradientStep_le`: for `0 ≤ η` with `η * K ≤ 1`, a gradient
   step decreases `f` by at least `η / 2 * ‖∇ f x‖ ^ 2`.
 * `TauCeti.LipschitzSmoothWith.antitone_apply_gradientDescent`: for `0 ≤ η` with `η * K ≤ 2`, the
@@ -95,12 +97,29 @@ theorem gradientDescent_add (f : E → ℝ) (η : ℝ) (x₀ : E) (k n : ℕ) :
 theorem gradientStep_eq_self_iff {x : E} (hη : η ≠ 0) : gradientStep f η x = x ↔ ∇ f x = 0 := by
   rw [gradientStep_def, sub_eq_self, smul_eq_zero, or_iff_right hη]
 
+/-- **Sufficient decrease for a gradient step.** For a `K`-smooth function and every real step
+size `η`, `f (gradientStep f η x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2`. -/
+theorem LipschitzSmoothWith.apply_gradientStep_le_sub_mul (hf : LipschitzSmoothWith ℝ K f)
+    (η : ℝ) (x : E) : f (gradientStep f η x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2 := by
+  rw [gradientStep_def]
+  exact hf.apply_sub_smul_gradient_le x η
+
+/-- Sufficient decrease along gradient descent: for a `K`-smooth function and every real step
+size `η`, each iterate decreases `f` by at least `η * (1 - K * η / 2)` times the squared gradient
+norm at the previous iterate. -/
+theorem LipschitzSmoothWith.apply_gradientDescent_succ_le_sub_mul
+    (hf : LipschitzSmoothWith ℝ K f) (η : ℝ) (x₀ : E) (k : ℕ) :
+    f (gradientDescent f η x₀ (k + 1)) ≤
+      f (gradientDescent f η x₀ k) -
+        η * (1 - K * η / 2) * ‖∇ f (gradientDescent f η x₀ k)‖ ^ 2 := by
+  rw [gradientDescent_succ]
+  exact hf.apply_gradientStep_le_sub_mul η _
+
 /-- **Sufficient decrease for a short step.** For a `K`-smooth function, `0 ≤ η` and
 `η * K ≤ 1`, the gradient step satisfies `f (gradientStep f η x) ≤ f x - η / 2 * ‖∇ f x‖ ^ 2`. -/
 theorem LipschitzSmoothWith.apply_gradientStep_le (hf : LipschitzSmoothWith ℝ K f) (hη : 0 ≤ η)
     (hηK : η * K ≤ 1) (x : E) : f (gradientStep f η x) ≤ f x - η / 2 * ‖∇ f x‖ ^ 2 := by
-  have h := hf.apply_sub_smul_gradient_le x η
-  rw [← gradientStep_def] at h
+  have h := hf.apply_gradientStep_le_sub_mul η x
   have : 0 ≤ η * (1 - η * K) * ‖∇ f x‖ ^ 2 :=
     mul_nonneg (mul_nonneg hη (sub_nonneg.2 hηK)) (sq_nonneg _)
   linarith
@@ -110,8 +129,7 @@ are nonincreasing. -/
 theorem LipschitzSmoothWith.antitone_apply_gradientDescent (hf : LipschitzSmoothWith ℝ K f)
     (hη : 0 ≤ η) (hηK : η * K ≤ 2) (x₀ : E) : Antitone fun k ↦ f (gradientDescent f η x₀ k) := by
   refine antitone_nat_of_succ_le fun k ↦ ?_
-  have h := hf.apply_sub_smul_gradient_le (gradientDescent f η x₀ k) η
-  rw [← gradientStep_def, ← gradientDescent_succ] at h
+  have h := hf.apply_gradientDescent_succ_le_sub_mul η x₀ k
   have : 0 ≤ η * (1 - K * η / 2) * ‖∇ f (gradientDescent f η x₀ k)‖ ^ 2 :=
     mul_nonneg (mul_nonneg hη (by linarith)) (sq_nonneg _)
   linarith
@@ -125,10 +143,8 @@ theorem gradientDescent_mul_sum_norm_gradient_sq_le (hf : LipschitzSmoothWith �
   induction k with
   | zero => simp
   | succ k ih =>
-    have h := hf.apply_sub_smul_gradient_le (gradientDescent f η x₀ k) η
-    rw [← gradientStep_def, ← gradientDescent_succ] at h
     rw [sum_range_succ]
-    linear_combination ih + h
+    linear_combination ih + hf.apply_gradientDescent_succ_le_sub_mul η x₀ k
 
 /-- For a `K`-smooth function bounded below by `m`, `0 < η` and `η * K < 2`, the squared
 gradient norms along gradient descent satisfy
