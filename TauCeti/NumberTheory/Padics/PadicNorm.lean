@@ -128,19 +128,24 @@ namespace Padic
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- The `p`-adic norm of `lcm(1, …, k)` is the reciprocal of its `p`-part,
+`p ^ ⌊log_p k⌋`. This also holds for `k = 0`, when `Nat.lcmUpto 0 = 1`. -/
+theorem norm_lcmUpto (k : ℕ) :
+    ‖(Nat.lcmUpto k : ℚ_[p])‖ = ((p : ℝ) ^ Nat.log p k)⁻¹ := by
+  have hp : p.Prime := Fact.out
+  have hn := Nat.lcmUpto_ne_zero k
+  have hcompl : ‖((Nat.lcmUpto k / p ^ (Nat.lcmUpto k).factorization p : ℕ) : ℚ_[p])‖ = 1 :=
+    Padic.norm_natCast_eq_one_iff.2 (Nat.coprime_ordCompl hp hn)
+  rw [← Nat.ordProj_mul_ordCompl_eq_self (Nat.lcmUpto k) p, Nat.cast_mul, norm_mul, hcompl,
+    mul_one, Nat.factorization_lcmUpto k hp, Nat.cast_pow, norm_pow, Padic.norm_p, inv_pow]
+
 /-- The `p`-part of `lcm(1, …, k)` is `p ^ ⌊log_p k⌋ ≤ k`, so its `p`-adic norm is at least
 `k⁻¹`. For `k = 0` both sides are trivial: `0⁻¹ = 0` and `lcm(1, …, 0) = 1`. -/
 theorem inv_natCast_le_norm_lcmUpto (k : ℕ) : (k : ℝ)⁻¹ ≤ ‖(Nat.lcmUpto k : ℚ_[p])‖ := by
   rcases eq_or_ne k 0 with rfl | hk
   · simp
   have hp : p.Prime := Fact.out
-  have hn := Nat.lcmUpto_ne_zero k
-  have hcompl : ‖((Nat.lcmUpto k / p ^ (Nat.lcmUpto k).factorization p : ℕ) : ℚ_[p])‖ = 1 :=
-    Padic.norm_natCast_eq_one_iff.2 (Nat.coprime_ordCompl hp hn)
-  have hnorm : ‖(Nat.lcmUpto k : ℚ_[p])‖ = ((p : ℝ) ^ Nat.log p k)⁻¹ := by
-    rw [← Nat.ordProj_mul_ordCompl_eq_self (Nat.lcmUpto k) p, Nat.cast_mul, norm_mul, hcompl,
-      mul_one, Nat.factorization_lcmUpto k hp, Nat.cast_pow, norm_pow, Padic.norm_p, inv_pow]
-  rw [hnorm]
+  rw [norm_lcmUpto]
   exact inv_anti₀ (pow_pos (Nat.cast_pos.2 hp.pos) _) (by exact_mod_cast Nat.pow_log_le_self p hk)
 
 end Padic

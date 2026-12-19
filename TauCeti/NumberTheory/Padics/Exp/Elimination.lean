@@ -10,6 +10,7 @@ import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Field.RootsOfUnity
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Eliminating a logarithm in Yu's auxiliary function
@@ -83,19 +84,20 @@ theorem norm_prod_pow_mul_pow_zpow_sub_one_le {ι : Type*} (s : Finset ι) {β :
     rw [hnorm]
     exact (IsUltrametricDist.norm_sub_le_max _ _).trans_lt (max_lt hprod huN)
   have hp : p.Prime := Fact.out
-  have hpK : ‖(p : K)‖ = (p : ℝ)⁻¹ := by
-    rw [← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap', Padic.norm_p]
   have hωfin : IsOfFinOrder ω := by
     obtain ⟨G, hG, hζG⟩ := hζ.exists_pow_eq_one
     refine isOfFinOrder_iff_pow_eq_one.2 ⟨G, hG, ?_⟩
     rw [← prod_pow]
     refine prod_eq_one fun j _ ↦ ?_
-    rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, ← pow_mul, mul_comm,
-      pow_mul, hζG, one_pow, one_zpow]
+    calc
+      ((ζ ^ r j) ^ b j) ^ G = ((ζ ^ r j) ^ G) ^ b j := by
+        simpa only [zpow_natCast] using zpow_comm (ζ ^ r j) (b j) (G : ℤ)
+      _ = 1 := by rw [pow_right_comm, hζG, one_pow, one_zpow]
   have hω1 : ω = 1 := by
     refine hωfin.eq_one_of_norm_sub_one_pow_lt hp
-      (hpK ▸ inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)) ?_
-    rw [hpK, ← amiceRadius_zero_pow_sub_one]
+      (norm_natCast_p (p := p) (K := K) ▸
+        inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)) ?_
+    rw [norm_natCast_p (p := p), ← amiceRadius_zero_pow_sub_one]
     exact pow_lt_pow_left₀ hω (norm_nonneg _) (by have := hp.two_le; omega)
   rw [hω1, mul_one]
   exact norm_pow_sub_one_le_norm_sub_one hu.le N
