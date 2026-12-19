@@ -165,6 +165,21 @@ theorem localLineCongruenceSubgroupOf_le (i : ι) (v : HeightOneSpectrum R)
     localLineCongruenceSubgroupOf K i v H ≤ localLineCongruenceSubgroup K i v :=
   Subgroup.map_mono (lineCongruenceSubgroupOf_le i H)
 
+variable (K) in
+/-- The local level `K_H(v)` grows with `H`. -/
+theorem localLineCongruenceSubgroupOf_mono (i : ι) (v : HeightOneSpectrum R)
+    {H H' : Subgroup (v.adicCompletionIntegers K ⧸
+      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K))ˣ} (h : H ≤ H') :
+    localLineCongruenceSubgroupOf K i v H ≤ localLineCongruenceSubgroupOf K i v H' :=
+  Subgroup.map_mono (lineCongruenceSubgroupOf_mono i h)
+
+variable (K) in
+/-- For `H = ⊤`, the local level `K_H(v)` is the local line congruence subgroup `K₀(v)`. -/
+@[simp]
+theorem localLineCongruenceSubgroupOf_top (i : ι) (v : HeightOneSpectrum R) :
+    localLineCongruenceSubgroupOf K i v ⊤ = localLineCongruenceSubgroup K i v := by
+  rw [localLineCongruenceSubgroupOf, lineCongruenceSubgroupOf_top, localLineCongruenceSubgroup]
+
 namespace LocalLineCongruenceSubgroup
 
 variable (K) in
