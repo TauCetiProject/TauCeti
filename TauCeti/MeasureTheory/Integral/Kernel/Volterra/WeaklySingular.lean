@@ -28,7 +28,8 @@ The integral is a continuous function of `t`, by the substitution `s = t τ`, so
 of the equation is a map of `C([0, T], E)`. After multiplication of the equation by `exp (-L t)` the
 kernel acquires the factor `exp (-L (t - s))`, and the bound
 `∫₀ᵗ (t - s)^(-α) exp (-L (t - s)) ds ≤ L^(α - 1) Γ(1 - α)`
-(`TauCeti.integral_sub_rpow_mul_exp_neg_le`) makes this map a contraction for large `L`.
+(from Euler's integral, `TauCeti.norm_setIntegral_Ioc_exp_neg_mul_smul_le`) makes this map a
+contraction for large `L`.
 
 ## Main results
 
@@ -176,6 +177,23 @@ private theorem existsUnique_of_integral_norm_le_half [CompleteSpace E] (hT : 0 
     rw [IccExtend_of_mem hT _ ht, ← huniq _ hfix, ContinuousMap.coe_mk, domRestrict_apply]
 
 /-! ### The general equation -/
+
+/-- For `α < 1`, `L > 0` and `t ≥ 0`,
+`∫₀ᵗ (t - s)^(-α) exp (-L (t - s)) ds ≤ (1 / L)^(1 - α) Γ(1 - α)`, by Euler's integral
+(`TauCeti.norm_setIntegral_Ioc_exp_neg_mul_smul_le` with `G u = u^(-α)`). -/
+private theorem integral_sub_rpow_mul_exp_neg_le (hα : α < 1) {L t : ℝ} (hL : 0 < L)
+    (ht : 0 ≤ t) :
+    ∫ s in 0..t, (t - s) ^ (-α) * Real.exp (-(L * (t - s))) ≤
+      (1 / L) ^ (1 - α) * Real.Gamma (1 - α) := by
+  have h := norm_setIntegral_Ioc_exp_neg_mul_smul_le (G := fun u : ℝ ↦ u ^ (-α)) (K := 1)
+    (δ := t) (sub_pos.2 hα) hL zero_le_one fun u hu ↦ by
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg hu.1.le _), one_mul, sub_sub_cancel_left]
+  rw [one_mul, Real.rpow_neg hL.le, ← Real.inv_rpow hL.le, ← one_div, mul_comm] at h
+  rw [intervalIntegral.integral_comp_sub_left (fun u ↦ u ^ (-α) * Real.exp (-(L * u))) t,
+    sub_self, sub_zero, intervalIntegral.integral_of_le ht]
+  refine le_trans (le_of_eq ?_) ((Real.le_norm_self _).trans h)
+  refine setIntegral_congr_fun measurableSet_Ioc fun u _ ↦ ?_
+  rw [smul_eq_mul, neg_mul, mul_comm]
 
 /-- For a kernel `K` continuous on the triangle and large `L`, the integrals of
 `(t - s)^(-α) exp (-L (t - s)) ‖K(t, s)‖` over `[0, t]` are at most `1 / 2`. -/

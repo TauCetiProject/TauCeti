@@ -52,9 +52,6 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
   `(s + a)⁻¹ - s⁻¹ + a / (1 + s ^ 2)` of the real sine-compensated kernel.
 * `TauCeti.norm_setIntegral_Ioc_exp_neg_mul_smul_le`: Euler's integral bounds the Laplace
   integral over `(0, δ]` of a function with `‖G t‖ ≤ K t ^ (s - 1)` there by `K Γ(s) x ^ (-s)`.
-* `TauCeti.integral_sub_rpow_mul_exp_neg_le`: for `α < 1` and `L > 0`, the integral
-  `∫₀ᵗ (t - s)^(-α) exp (-L (t - s)) ds` is at most its value `(1 / L)^(1 - α) Γ(1 - α)` over the
-  half-line `(-∞, t)`.
 -/
 
 public section
@@ -312,20 +309,5 @@ theorem norm_setIntegral_Ioc_exp_neg_mul_smul_le {G : ℝ → E} {s x K δ : ℝ
         rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_Ioi_eq (by linarith) hx,
           sub_add_cancel]
         ring
-
-/-- For `α < 1`, `L > 0` and `t ≥ 0`,
-`∫₀ᵗ (t - s)^(-α) exp (-L (t - s)) ds ≤ (1 / L)^(1 - α) Γ(1 - α)`: the integral over the half-line
-`(-∞, t)` has this value. -/
-theorem integral_sub_rpow_mul_exp_neg_le (hα : α < 1) {L t : ℝ} (hL : 0 < L) (ht : 0 ≤ t) :
-    ∫ s in 0..t, (t - s) ^ (-α) * Real.exp (-(L * (t - s))) ≤
-      (1 / L) ^ (1 - α) * Real.Gamma (1 - α) := by
-  have hint : IntegrableOn (fun u : ℝ ↦ u ^ (-α) * Real.exp (-(L * u))) (Ioi 0) := by
-    simpa using integrableOn_rpow_mul_exp_neg_mul_rpow (by linarith : -1 < -α) one_pos hL
-  rw [intervalIntegral.integral_comp_sub_left (fun u ↦ u ^ (-α) * Real.exp (-(L * u))) t, sub_self,
-    sub_zero, intervalIntegral.integral_of_le ht,
-    ← Real.integral_rpow_mul_exp_neg_mul_Ioi (sub_pos.2 hα) hL, sub_sub_cancel_left]
-  refine setIntegral_mono_set hint ?_ Ioc_subset_Ioi_self.eventuallySubset
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-  exact mul_nonneg (Real.rpow_nonneg (le_of_lt hu) _) (Real.exp_nonneg _)
 
 end TauCeti
