@@ -611,6 +611,20 @@ theorem energyFormH1_smul_coefficients_eq_sub_of_eq {u v : W1p mu Omega 2}
   simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
     mul_sub]
 
+/-- Multiplying the coefficients `a`, `b`, `c` and the datum `g` of the weak equation
+`a(u, v) = ∫ g v` for the energy form `energyFormH1 a b c`, tested against a fixed `v ∈ H¹(Ω)`, by
+the same scalar `t` preserves it. The rescaled datum is any `g'` equal to `t • g` almost
+everywhere on `Ω`, such as the coercion of `t • f` for `f` in `L²(Ω)`. -/
+theorem energyFormH1_smul_coefficients_eq_integral_mul_of_eq {u v : W1p mu Omega 2}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c g g' : EuclideanSpace ℝ ι → ℝ} (t : ℝ)
+    (hg : g' =ᵐ[mu.restrict Omega] t • g)
+    (hu : energyFormH1 a b c u v = ∫ x in Omega, g x * W1p.value v x ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u v = ∫ x in Omega, g' x * W1p.value v x ∂mu := by
+  rw [energyFormH1_smul_coefficients, hu, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [hg] with x hx
+  rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]
+
 /-- **Measurability of the energy form in a parameter.** If the coefficients of a divergence-form
 operator depend on a parameter `t` and are jointly a.e. strongly measurable in `(t, x)`, then for
 fixed `u, v ∈ H¹(Ω)` the energy form `t ↦ a_t(u, v)` is a.e. strongly measurable in `t`. -/
