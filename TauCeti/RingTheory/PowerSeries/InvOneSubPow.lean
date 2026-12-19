@@ -39,6 +39,14 @@ theorem mk_multichoose_eq_invOneSubPow (R : Type*) [CommRing R] (d : ℕ) :
     simp only [coeff_mk, Nat.multichoose_eq]
     rw [Nat.succ_add_sub_one, Nat.choose_symm_add]
 
+/-- The constant coefficient of `(1 - X)⁻ᵈ` is one. -/
+@[simp]
+theorem constantCoeff_invOneSubPow (R : Type*) [CommRing R] (d : ℕ) :
+    constantCoeff (invOneSubPow R d : R⟦X⟧) = 1 := by
+  rw [← mk_multichoose_eq_invOneSubPow R d,
+    ← coeff_zero_eq_constantCoeff_apply, coeff_mk]
+  simp
+
 /-- Every coefficient of the geometric series `(1 - X)⁻¹` is one. -/
 @[simp]
 theorem coeff_invOneSubPow_one {R : Type*} [CommRing R] (n : ℕ) :
