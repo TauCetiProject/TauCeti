@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
 public import TauCeti.Analysis.Complex.Circle.Path
-public import Mathlib.Geometry.Manifold.Instances.Real
+public import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 
 /-!
 # The double of a compact interval is the circle
@@ -42,19 +42,6 @@ namespace TauCeti.BoundaryDouble
 
 variable {a b : ℝ} [Fact (a < b)]
 
-/-- The interval `[a, b]` with its manifold-with-boundary charts, read in the model
-`EuclideanHalfSpace (0 + 1)` of the double `BoundaryDouble 0`. Instance search does not unfold
-`0 + 1` to `1`, so the Mathlib instance has to be restated. -/
-@[reducible] noncomputable local instance : ChartedSpace (EuclideanHalfSpace (0 + 1)) (Icc a b) :=
-  instIccChartedSpace a b
-
-/-- The boundary of the interval `[a, b]`, as a manifold with boundary, is its two endpoints. -/
-private theorem mem_boundary_Icc_iff {t : Icc a b} :
-    t ∈ (𝓡∂ (0 + 1)).boundary (Icc a b) ↔ (t : ℝ) = a ∨ (t : ℝ) = b := by
-  change t ∈ (𝓡∂ 1).boundary (Icc a b) ↔ _
-  rw [boundary_Icc, mem_insert_iff, mem_singleton_iff, Subtype.ext_iff, Subtype.ext_iff]
-  rfl
-
 /-- The parameter `1 - 2 (t - a) / (b - a)` of `[a, b]`, running from `1` at `a` to `-1` at
 `b`: the affine homeomorphism `[a, b] ≃ₜ [0, 1]` followed by `TauCeti.semicircleCoord`. -/
 private noncomputable def height : Icc a b ≃ₜ Icc (-1 : ℝ) 1 :=
@@ -87,7 +74,7 @@ private noncomputable def doubleMap :
       (continuous_upperSemicircle.comp height.continuous).inv⟩
     fun t ↦ by
       simp only [ContinuousMap.coe_mk, inv_upperSemicircle_of_sq_eq_one
-        (height_sq_eq_one_iff.2 (mem_boundary_Icc_iff.1 t.property))]
+        (height_sq_eq_one_iff.2 ((Icc_isBoundaryPoint_iff _).1 t.property))]
 
 private theorem doubleMap_inl (t : Icc a b) :
     doubleMap (DoubleAlong.inl _ t) = upperSemicircle (height t) :=
@@ -110,7 +97,7 @@ private theorem doubleMap_injective : Injective (doubleMap (a := a) (b := b)) :=
       obtain ⟨hh, hsq⟩ := upperSemicircle_eq_inv_iff.1 hpq
       obtain rfl := height.injective hh
       exact (DoubleAlong.inl_eq_inr_iff _).2
-        ⟨rfl, mem_boundary_Icc_iff.2 (height_sq_eq_one_iff.1 hsq)⟩
+        ⟨rfl, (Icc_isBoundaryPoint_iff _).2 (height_sq_eq_one_iff.1 hsq)⟩
   | hr s =>
     induction q using DoubleAlong.induction_on with
     | hl t =>
@@ -118,7 +105,7 @@ private theorem doubleMap_injective : Injective (doubleMap (a := a) (b := b)) :=
       obtain ⟨hh, hsq⟩ := upperSemicircle_eq_inv_iff.1 hpq.symm
       obtain rfl := height.injective hh
       exact (DoubleAlong.inr_eq_inl_iff _).2
-        ⟨rfl, mem_boundary_Icc_iff.2 (height_sq_eq_one_iff.1 hsq)⟩
+        ⟨rfl, (Icc_isBoundaryPoint_iff _).2 (height_sq_eq_one_iff.1 hsq)⟩
     | hr t =>
       rw [doubleMap_inr, doubleMap_inr, inv_inj] at hpq
       rw [height.injective (upperSemicircle_injective hpq)]
