@@ -219,12 +219,9 @@ theorem laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq [�
       (hu.integrableOn_compact_subset hδΩ hK)).locallyIntegrable
   have heq : ρ ⋆[lsmul ℝ ℝ, μ] u =ᶠ[𝓝 y] ρ ⋆[lsmul ℝ ℝ, μ] K.indicator u := by
     filter_upwards [ball_mem_nhds y hδ] with z hz
-    simp only [convolution_def, lsmul_apply]
-    congr 1 with t
-    by_cases ht : t ∈ tsupport ρ
-    · rw [Set.indicator_of_mem (mem_cthickening_of_dist_le (z - t) (y - t) δ
-        ((y - ·) '' tsupport ρ) ⟨t, ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le))]
-    · simp [image_eq_zero_of_notMem_tsupport ht]
+    exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
+      mem_cthickening_of_dist_le (z - t) (y - t) δ ((y - ·) '' tsupport ρ)
+        ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
   rw [(laplacian_congr_nhds heq).self_of_nhds, ← convolution_flip,
     hρc.laplacian_convolution_right _ hw (hρ.of_le (by simp)), convolution_def]
   have h := huν (reflectTranslateTestFunction ρ y hρ hρc hy)
@@ -261,12 +258,8 @@ theorem tendsto_integral_laplacian_normed_convolution_smul [μ.IsAddHaarMeasure]
   by_cases hx : x ∈ tsupport g
   · -- Near the support of `g`, the mollification only reads `u` inside `Ω`.
     rw [laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq hu huν
-      (ρ i).contDiff_normed ((ρ i).hasCompactSupport_normed' μ) fun t ht ↦ hδΩ ?_]
-    refine mem_cthickening_of_dist_le _ x _ _ hx ?_
-    have := (ρ i).tsupport_normed_subset μ ht
-    rw [mem_closedBall_zero_iff] at this
-    rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-    exact this.trans hi.le
+      (ρ i).contDiff_normed ((ρ i).hasCompactSupport_normed' μ) fun t ht ↦
+        hδΩ (cthickening_mono hi.le _ ((ρ i).sub_mem_cthickening_of_mem_tsupport_normed hx ht))]
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
 end TauCeti
