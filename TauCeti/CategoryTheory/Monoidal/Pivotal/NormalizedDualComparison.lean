@@ -15,7 +15,8 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 Normalized double-dual isomorphisms on simple classes extend uniquely to a natural isomorphism.
 The comparison on a simple right dual is the inverse right-adjoint mate scaled by the trace
 scalar; its squared norm and forward trace agree with those on the original simple object.
-Monoidality is not asserted. Additivity and simple endomorphism finiteness come from the generic
+The unit component is the double-dual unit comparison. Monoidality is not asserted.
+Additivity and simple endomorphism finiteness come from the generic
 rigid and simple-class APIs.
 
 ## References
@@ -26,7 +27,7 @@ rigid and simple-class APIs.
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory Functor.LaxMonoidal
 
 namespace TauCeti
 
@@ -206,5 +207,20 @@ theorem normalizedDoubleDualNatIso_rightDual_trace_compatibility (X : C) [Simple
     normalizedDoubleDualNatIso_hom_app_rightDual_of_trace k X a γ hγ.symm⟩, ?_⟩
   intro δ hδ
   exact smul_id_unit_injective k (C := C) (hδ.2.1.symm.trans hγ.symm)
+
+/-- At the unit, the normalized comparison is the double-dual unit isomorphism. -/
+@[simp] theorem normalizedDoubleDualIso_unit :
+    normalizedDoubleDualIso k (𝟙_ C) = Functor.Monoidal.εIso (doubleRightDualFunctor C) := by
+  symm
+  apply eq_normalizedDoubleDualIso k
+  simpa only [Functor.Monoidal.εIso_inv] using
+    doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_η (C := C)
+
+/-- The normalized natural comparison satisfies unit compatibility. -/
+theorem normalizedDoubleDualNatIso_hom_app_unit :
+    (normalizedDoubleDualNatIso k (C := C)).hom.app (𝟙_ C) =
+      ε (doubleRightDualFunctor C) := by
+  rw [normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualIso_unit]
+  rfl
 
 end TauCeti
