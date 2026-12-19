@@ -24,7 +24,9 @@ and the curve is Lipschitz in the new parameter.
 
 For real-valued functions, property (N) characterizes absolute continuity among continuous
 functions of bounded variation on a compact interval. It lets us discard the exceptional set
-in the Jacobian bound for the image measure.
+in the Jacobian bound for the image measure. In particular a function continuous on `[a, b]`, with
+property (N) there and with derivative `0` almost everywhere, is constant on `[a, b]`
+(`TauCeti.HasLusinN.eq_of_ae_hasDerivAt_zero`).
 
 ## References
 
@@ -113,5 +115,24 @@ theorem absolutelyContinuousOnInterval_iff_hasLusinN :
   refine le_trans ?_ ((hn.mono hsub).volume_image_le_lintegral_enorm_deriv hd)
   rw [edist_comm, edist_dist, Real.dist_eq, ← Real.volume_interval]
   exact measure_mono (intermediate_value_uIcc (hc.mono hsub))
+
+/-- A function continuous on `[a, b]`, with Lusin's property (N) on `[a, b]` and with derivative
+`0` at almost every point of `[a, b]`, is constant on `[a, b]`: the image of `[a, b]` is null,
+and it contains the interval between `f a` and `f x`. -/
+theorem HasLusinN.eq_of_ae_hasDerivAt_zero (hn : HasLusinN f (Icc a b))
+    (hc : ContinuousOn f (Icc a b)) (h0 : ∀ᵐ x, x ∈ Icc a b → HasDerivAt f 0 x) :
+    ∀ x ∈ Icc a b, f x = f a := by
+  intro x hx
+  have h0' : ∀ᵐ x ∂volume.restrict (Icc a b), HasDerivAt f 0 x :=
+    (ae_restrict_iff' measurableSet_Icc).2 h0
+  have himage : volume (f '' Icc a b) = 0 := by
+    refine le_antisymm ((hn.volume_image_le_lintegral_enorm_deriv
+      (h0'.mono fun _ hd ↦ hd.differentiableAt)).trans_eq ?_) bot_le
+    rw [lintegral_congr_ae (h0'.mono fun _ hd ↦ by rw [hd.deriv, eNorm_zero]), lintegral_zero]
+  have hax : uIcc a x ⊆ Icc a b := uIcc_subset_Icc (left_mem_Icc.2 (hx.1.trans hx.2)) hx
+  have hvol := measure_mono_null ((intermediate_value_uIcc (hc.mono hax)).trans (image_mono hax))
+    himage
+  rw [Real.volume_interval, ENNReal.ofReal_eq_zero] at hvol
+  exact sub_eq_zero.1 (abs_nonpos_iff.1 hvol)
 
 end TauCeti

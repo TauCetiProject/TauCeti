@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Order.DenselyOrdered
 public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.Order.T5
 
 /-!
 # Open preconnected sets are open intervals
@@ -21,6 +22,9 @@ interior, so it is an open interval:
 * `IsPreconnected.eq_Iio_csSup_of_isOpen`: one bounded above but not below is `(-∞, sSup s)`.
 
 An unbounded preconnected set is the whole space (`IsPreconnected.eq_univ_of_unbounded`).
+
+In any linear order with the order topology, the order-connected components of an open set are
+open (`IsOpen.ordConnectedComponent`).
 -/
 
 public section
@@ -49,3 +53,11 @@ theorem IsPreconnected.eq_Iio_csSup_of_isOpen (hs : IsPreconnected s) (ho : IsOp
     (hb : ¬BddBelow s) (ha : BddAbove s) : s = Iio (sSup s) :=
   ((interior_maximal (fun _ hx => le_csSup ha hx) ho).trans_eq interior_Iic).antisymm
     (hs.Iio_csSup_subset hb ha)
+
+/-- In a linear order with the order topology, every order-connected component of an open set is
+open. -/
+theorem IsOpen.ordConnectedComponent {β : Type*} [LinearOrder β] [TopologicalSpace β]
+    [OrderTopology β] {U : Set β} (hU : IsOpen U) (x : β) : IsOpen (ordConnectedComponent U x) :=
+  isOpen_iff_mem_nhds.2 fun y hy ↦ by
+    rw [ordConnectedComponent_eq (mem_ordConnectedComponent.1 hy)]
+    exact ordConnectedComponent_mem_nhds.2 (hU.mem_nhds (ordConnectedComponent_subset hy))
