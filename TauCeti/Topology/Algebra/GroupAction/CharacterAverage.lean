@@ -11,6 +11,7 @@ public import Mathlib.Topology.TietzeExtension
 public import TauCeti.RepresentationTheory.Compact.Averaging
 public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
 import Mathlib.Analysis.Complex.Tietze
+import TauCeti.Topology.Circle.Normalize
 
 /-!
 # Character averages and local triviality of free torus actions
@@ -179,17 +180,15 @@ theorem exists_continuousOn_phase_smul_eq_mul {χ : T →* Circle} {F : X → �
     ∃ u : X → Circle, ContinuousOn u {x | F x ≠ 0} ∧
       (∀ x, F x ≠ 0 → (u x : ℂ) = F x / ‖F x‖) ∧
       ∀ (g : T) (x : X), F x ≠ 0 → u (g • x) = χ g * u x := by
-  have hmem (z : ℂ) (hz : z ≠ 0) : z / ‖z‖ ∈ Submonoid.unitSphere ℂ := by
-    simp [Submonoid.unitSphere, hz]
-  let u (x : X) : Circle := if hx : F x = 0 then 1 else ⟨F x / ‖F x‖, hmem _ hx⟩
+  let w := ContinuousMap.normalizeToCircle
+    (⟨fun x : {x | F x ≠ 0} ↦ F x, hF.comp continuous_subtypeVal⟩ : C({x | F x ≠ 0}, ℂ))
+    fun x ↦ x.property
+  let u (x : X) : Circle := if hx : F x = 0 then 1 else w ⟨x, hx⟩
   have hu_eq (x : X) (hx : F x ≠ 0) : (u x : ℂ) = F x / ‖F x‖ := by
-    simp [u, hx]
+    simp [u, w, hx]
   refine ⟨u, ?_, hu_eq, fun g x hx ↦ ?_⟩
   · rw [continuousOn_iff_continuous_domRestrict]
-    have hc : Continuous fun x : {x | F x ≠ 0} ↦ (⟨F x / ‖F x‖, hmem _ x.property⟩ : Circle) :=
-      Continuous.subtype_mk ((hF.comp continuous_subtypeVal).div (by fun_prop)
-        fun x ↦ Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 x.property)) _
-    exact hc.congr fun x ↦ by simp [u, domRestrict, x.property.out]
+    exact w.continuous.congr fun x ↦ by simp [u, domRestrict, x.property.out]
   · have hgx : F (g • x) ≠ 0 := by simp [hFχ, hx]
     ext
     rw [hu_eq _ hgx, Circle.coe_mul, hu_eq x hx, hFχ]
@@ -203,8 +202,8 @@ variable {T X : Type*} [Group T] [TopologicalSpace T] [IsTopologicalGroup T] [Co
   [TopologicalSpace X] [NormalSpace X] [T2Space X] [MulAction T X] [ContinuousSMul T X]
 
 /-- Let `χ` be a continuous character of a compact group which is trivial on the stabilizer of
-`x₀`. Then `χ`, read along the orbit of `x₀`, extends to a continuous function `f` on the whole
-normal Hausdorff space, and its character average is `1` at `x₀`. -/
+`x₀`. Then some continuous function `f` on the whole normal Hausdorff space has character average
+`1` at `x₀`. It is built by extending `χ`, read along the orbit of `x₀`, from that orbit. -/
 theorem exists_continuousMap_characterAverage_eq_one [MeasurableSpace T] [BorelSpace T]
     {χ : T →* Circle} (hχ : Continuous χ) {x₀ : X} (hx₀ : ∀ s ∈ stabilizer T x₀, χ s = 1) :
     ∃ f : C(X, ℂ), characterAverage χ f x₀ = 1 := by
