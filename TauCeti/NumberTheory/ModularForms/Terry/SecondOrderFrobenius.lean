@@ -370,4 +370,73 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
     simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
 
+
+/-- The Euler derivation evaluated at a point. -/
+@[simp] theorem eulerDeriv_apply (y : ℂ → ℂ) (q : ℂ) :
+    eulerDeriv y q = q * deriv y q := by rfl
+
+/-- The second-order Serre operator evaluated at an upper-half-plane point. -/
+@[simp] theorem secondOrderSerreOperator_apply (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) :
+    secondOrderSerreOperator k B₁ B₀ F τ =
+      serreDerivative (k + 2) (serreDerivative k F) τ +
+        B₁ τ * serreDerivative k F τ + B₀ τ * F τ := by rfl
+
+/-- The Serre derivative in the Euler coordinate evaluated at a point. -/
+@[simp] theorem serreEuler_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
+    serreEuler k e y q = eulerDeriv y q - k / 12 * e q * y q := by rfl
+
+/-- The second-order Euler-coordinate operator evaluated at a point. -/
+@[simp] theorem secondOrderSerreEuler_apply (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) :
+    secondOrderSerreEuler k e b₁ b₀ y q =
+      serreEuler (k + 2) e (serreEuler k e y) q +
+        b₁ q * serreEuler k e y q + b₀ q * y q := by rfl
+
+/-- The first coefficient of the expanded Euler equation. -/
+@[simp] theorem secondOrderFirstCoeff_apply (k : ℂ) (e b₁ : ℂ → ℂ) (q : ℂ) :
+    secondOrderFirstCoeff k e b₁ q = b₁ q - (k + 1) / 6 * e q := by rfl
+
+/-- The zeroth coefficient of the expanded Euler equation. -/
+@[simp] theorem secondOrderZeroCoeff_apply (k : ℂ) (e b₁ b₀ : ℂ → ℂ) (q : ℂ) :
+    secondOrderZeroCoeff k e b₁ b₀ q =
+      b₀ q - k / 12 * b₁ q * e q + k * (k + 2) / 144 * e q ^ 2 -
+        k / 12 * eulerDeriv e q := by rfl
+
+/-- The scalar polynomial from the specified cusp coefficient values. -/
+@[simp] theorem modularIndicialPolynomial_def (k e₀ θe₀ b₁₀ b₀₀ ρ : ℂ) :
+    modularIndicialPolynomial k e₀ θe₀ b₁₀ b₀₀ ρ =
+      ρ ^ 2 + (b₁₀ - (k + 1) / 6 * e₀) * ρ +
+        b₀₀ - k / 12 * b₁₀ * e₀ + k * (k + 2) / 144 * e₀ ^ 2 - k / 12 * θe₀ := by rfl
+
+/-- The ordinary first coefficient in terms of the expanded Euler coefficient. -/
+@[simp] theorem modularOrdinaryFirstCoeff_apply (k : ℂ) (B₁ : ℍ → ℂ) (q : ℂ) :
+    modularOrdinaryFirstCoeff k B₁ q =
+      (1 + secondOrderFirstCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+        (UpperHalfPlane.cuspFunction 1 B₁) q) / q := by rfl
+
+/-- The ordinary zeroth coefficient in terms of the expanded Euler coefficient. -/
+@[simp] theorem modularOrdinaryZeroCoeff_apply (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) :
+    modularOrdinaryZeroCoeff k B₁ B₀ q =
+      secondOrderZeroCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
+        (UpperHalfPlane.cuspFunction 1 B₁) (UpperHalfPlane.cuspFunction 1 B₀) q / q ^ 2 := by rfl
+
+/-- The first ordinary coefficient scaled by q has the canonical cusp-function formula. -/
+theorem mul_modularOrdinaryFirstCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁ : ℍ → ℂ) :
+    q * modularOrdinaryFirstCoeff k B₁ q =
+      1 + UpperHalfPlane.cuspFunction 1 B₁ q -
+        (k + 1) / 6 * UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q := by
+  rw [modularOrdinaryFirstCoeff_apply, secondOrderFirstCoeff_apply]
+  field_simp
+  ring
+
+/-- The zeroth ordinary coefficient scaled by q squared has its canonical cusp formula. -/
+theorem sq_mul_modularOrdinaryZeroCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁ B₀ : ℍ → ℂ) :
+    q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q =
+      UpperHalfPlane.cuspFunction 1 B₀ q -
+        k / 12 * UpperHalfPlane.cuspFunction 1 B₁ q *
+          UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q +
+        k * (k + 2) / 144 * (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2 q) ^ 2 -
+        k / 12 * eulerDeriv (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q := by
+  rw [modularOrdinaryZeroCoeff_apply, secondOrderZeroCoeff_apply]
+  exact mul_div_cancel₀ _ (pow_ne_zero 2 hq)
+
 end TauCeti.ModularCovariantDifferentialEquations
