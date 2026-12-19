@@ -11,9 +11,12 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 /-!
 # Rational slices as an absolutely summable family
 
-The Wiener estimate controls the entire family of rational slices in the ℓ¹ norm.
-Consequently continuous variation of the datum gives continuous variation of the
-absolute sum, without a separate dominating sequence near each datum.
+Let `E` contain primitive fourth and seventh roots of unity. For a family `T` satisfying
+the mixed law, the rational slices of `f` are the values `T_ξ f` at the diagonal images
+of `ξ ∈ E^p`. The Wiener estimate `IsMixedLaw.exists_tsum_enorm_rationalVectors_le`
+makes `IsMixedLaw.rationalSlices` a bounded operator into `ℓ¹(E^p, 𝒮(V₀))`.
+Its norm formula implies `IsMixedLaw.continuous_tsum_norm_rationalVectors`.
+The theta expansion in `Adapted.Slice` factors through this operator.
 -/
 
 public section
@@ -36,7 +39,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
 
-/-- Evaluation of a mixed model at all rational points as a bounded linear operator. -/
+/-- The bounded operator into `ℓ¹(E^p, 𝒮(V₀))` taking a datum to its rational slices
+for a mixed model over a field with primitive fourth and seventh roots of unity. -/
 def IsMixedLaw.rationalSlices (hT : D.IsMixedLaw W T) :
     W.spaceOfData s →L[ℂ] lp (fun _ : p → E ↦ W.spaceOfData s₀) 1 :=
   let L : W.spaceOfData s →ₗ[ℂ] lp (fun _ : p → E ↦ W.spaceOfData s₀) 1 :=
@@ -66,12 +70,18 @@ theorem IsMixedLaw.rationalSlices_apply (hT : D.IsMixedLaw W T) (f : W.spaceOfDa
       T ((FramedHermitianSpace.standard E p).rationalVectors ξ) f :=
   by rfl
 
+/-- The ℓ¹ norm of the rational slices is the absolute sum in the Wiener estimate. -/
+theorem IsMixedLaw.norm_rationalSlices (hT : D.IsMixedLaw W T) (f : W.spaceOfData s) :
+    ‖hT.rationalSlices W h₄ h₇ f‖ = ∑' ξ : p → E,
+      ‖T ((FramedHermitianSpace.standard E p).rationalVectors ξ) f‖ := by
+  simp [lp.norm_eq_tsum_rpow (p := 1) (by simp)]
+
 include h₄ h₇ in
 /-- The sum of the norms of rational slices is continuous in the datum. -/
 theorem IsMixedLaw.continuous_tsum_norm_rationalVectors (hT : D.IsMixedLaw W T) :
     Continuous fun f ↦ ∑' ξ : p → E,
       ‖T ((FramedHermitianSpace.standard E p).rationalVectors ξ) f‖ := by
-  simpa [lp.norm_eq_tsum_rpow (p := 1) (by simp)] using
+  simpa only [hT.norm_rationalSlices W h₄ h₇] using
     (hT.rationalSlices W h₄ h₇).continuous.norm
 
 end IsotropicSplitting
