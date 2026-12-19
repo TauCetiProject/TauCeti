@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Submodule
+public import Mathlib.Topology.MetricSpace.Isometry
+import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
 # Submodules of seminormed groups
@@ -15,6 +17,9 @@ evaluating it at the corresponding ambient unit vectors.
 
 `Submodule.eNorm_coe` is the extended-norm form of Mathlib's `Submodule.norm_coe`: an element of
 a submodule has the same extended norm as its value in the ambient space.
+
+Translating a submodule by a vector of the ambient space is an isometric parametrization of the
+resulting affine subspace (`Submodule.isometry_add_coe`).
 
 Mathlib's group structure on a closed submodule of a seminormed group comes from
 `ClosedSubmodule.seminormedAddCommGroup`, since `ClosedSubmodule` is only an
@@ -44,6 +49,10 @@ the extended-norm form of `Submodule.norm_coe`. -/
 @[simp ←, norm_cast]
 theorem eNorm_coe {s : Submodule 𝕜 E} (x : s) : ‖(x : E)‖ₑ = ‖x‖ₑ :=
   (rfl)
+
+/-- Translating the elements of a submodule by a fixed ambient vector is an isometry. -/
+theorem isometry_add_coe (K : Submodule 𝕜 E) (a : E) : Isometry fun v : K ↦ a + (v : E) :=
+  (isometry_add_left a).comp isometry_subtypeVal
 
 end Submodule
 
