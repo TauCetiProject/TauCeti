@@ -100,6 +100,37 @@ private abbrev finiteIdeleHaar (K : Type*) [Field K] [NumberField K] : Measure �
 
 section AdelicIntegral
 
+open scoped Classical in
+/-- The archimedean factor of the adelic tent zeta integrand. -/
+private abbrev archIntegrand (χ : HeckeCharacter K) (ρ : ℝ) (s : ℂ) (x : (InfiniteAdeleRing K)ˣ) :
+    ℂ :=
+  (max (ρ - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K x) 1) 0 : ℝ) *
+    (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K x)) : ℂ) *
+    (mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x) : ℂ) ^ s
+
+open scoped Classical in
+/-- The finite-idele factor of the adelic tent zeta integrand. -/
+private abbrev finIntegrand (χ : HeckeCharacter K) (d : 𝔸ᶠ[K]ˣ) (s : ℂ) (y : 𝔸ᶠ[K]ˣ) : ℂ :=
+  (finiteIdeleCongruenceNbhd d).indicator (fun _ ↦ (1 : ℂ)) y *
+    (χ.finitePart y : ℂ) * ((distribHaarChar 𝔸ᶠ[K] y : ℝ) : ℂ) ^ s
+
+open scoped Classical in
+private theorem archIntegrand_apply (χ : HeckeCharacter K) (ρ : ℝ) (s : ℂ)
+    (x : (InfiniteAdeleRing K)ˣ) :
+    archIntegrand χ ρ s x =
+      (max (ρ - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K x) 1) 0 : ℝ) *
+        (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K x)) : ℂ) *
+        (mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x) : ℂ) ^ s :=
+  rfl
+
+open scoped Classical in
+private theorem finIntegrand_apply (χ : HeckeCharacter K) (d : 𝔸ᶠ[K]ˣ) (s : ℂ) (y : 𝔸ᶠ[K]ˣ) :
+    finIntegrand χ d s y =
+      (finiteIdeleCongruenceNbhd d).indicator (fun _ ↦ (1 : ℂ)) y *
+        (χ.finitePart y : ℂ) * ((distribHaarChar 𝔸ᶠ[K] y : ℝ) : ℂ) ^ s :=
+  rfl
+
+open scoped Classical in
 private theorem finiteTateIntegral_levelFiniteIdele
     {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0)
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
@@ -109,17 +140,15 @@ private theorem finiteTateIntegral_levelFiniteIdele
       χ (QuotientGroup.mk (IdeleGroup.ofFiniteIdele (𝓞 K) K
         (IdeleGroup.toFiniteIdele (𝓞 K) K x))) = 1)
     {s : ℂ} (hs : 1 < s.re) :
-    let V := levelSet (levelFiniteIdele ϖ 𝔪)
-    Integrable (fun y : 𝔸ᶠ[K]ˣ ↦ V.indicator (fun _ ↦ (1 : ℂ)) y * (χ.finitePart y : ℂ) *
-        ((distribHaarChar 𝔸ᶠ[K] y : ℝ) : ℂ) ^ s) (finiteIdeleHaar K) ∧
-      ∫ y : 𝔸ᶠ[K]ˣ, V.indicator (fun _ ↦ (1 : ℂ)) y * (χ.finitePart y : ℂ) *
-          ((distribHaarChar 𝔸ᶠ[K] y : ℝ) : ℂ) ^ s ∂finiteIdeleHaar K =
+    let d := levelFiniteIdele ϖ 𝔪
+    Integrable (finIntegrand χ d s) (finiteIdeleHaar K) ∧
+      ∫ y : 𝔸ᶠ[K]ˣ, finIntegrand χ d s y ∂finiteIdeleHaar K =
         primeEulerProduct ((𝔪.support : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator
             fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s *
-          (finiteIdeleHaar K).real ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ V) := by
-  classical
+          (finiteIdeleHaar K).real
+            ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d) := by
   set d := levelFiniteIdele ϖ 𝔪
-  set V := levelSet d
+  set V := finiteIdeleCongruenceNbhd d
   have hψ : ∀ v ∉ (𝔪.support : Set (HeightOneSpectrum (𝓞 K))),
       ‖(χ.finitePart : 𝔸ᶠ[K]ˣ →* ℂˣ).heckeCoeff ϖ v‖ ≤ 1 := fun v _ ↦ by
     rw [heckeCoeff_finitePart, norm_finiteComponent_eq_one_of_shift_eq_zero hχ₀]
@@ -127,7 +156,8 @@ private theorem finiteTateIntegral_levelFiniteIdele
       (∀ v ∉ (𝔪.support : Set (HeightOneSpectrum (𝓞 K))),
         (x : 𝔸ᶠ[K]) v ∈ v.adicCompletionIntegers K) ∧
       ∀ v ∈ (𝔪.support : Set (HeightOneSpectrum (𝓞 K))), Valued.v ((x : 𝔸ᶠ[K]) v) = 1 :=
-    fun x hx ↦ mem_level_support_and_units hϖ 𝔪 (Set.mem_of_indicator_ne_zero (s := V) hx)
+    fun x hx ↦ integral_and_valued_eq_one_of_mem_finiteIdeleCongruenceNbhd hϖ 𝔪
+      (Set.mem_of_indicator_ne_zero (s := V) hx)
   have hf₁ : ∀ u ∈ integralUnits (𝓞 K) K,
       V.indicator (fun _ ↦ (1 : ℂ)) u * (χ.finitePart u : ℂ) = V.indicator 1 u := fun u hu ↦ by
     by_cases hV : u ∈ V
@@ -140,14 +170,17 @@ private theorem finiteTateIntegral_levelFiniteIdele
       (∀ v ∈ (𝔪.support : Set (HeightOneSpectrum (𝓞 K))), (x : 𝔸ᶠ[K]) v = (u : 𝔸ᶠ[K]) v) →
       V.indicator (fun _ ↦ (1 : ℂ)) x = V.indicator (fun _ ↦ (1 : ℂ)) u := fun x hx u hu heq ↦ by
     by_cases hV : x ∈ V
-    · have huV : u ∈ V := (level_mem_iff_of_eq_on_support hϖ 𝔪 hx hu heq).mp hV
+    · have huV : u ∈ V :=
+        (mem_finiteIdeleCongruenceNbhd_iff_of_eqOn_support hϖ 𝔪 hx hu heq).mp hV
       rw [Set.indicator_of_mem hV, Set.indicator_of_mem huV]
-    · have huV : u ∉ V := (level_mem_iff_of_eq_on_support hϖ 𝔪 hx hu heq).not.mp hV
+    · have huV : u ∉ V :=
+        (mem_finiteIdeleCongruenceNbhd_iff_of_eqOn_support hϖ 𝔪 hx hu heq).not.mp hV
       rw [Set.indicator_of_notMem hV, Set.indicator_of_notMem huV]
-  refine ⟨TauCeti.integrable_mul_distribHaarChar_cpow hϖ hψ (isOpen_levelSet d).measurableSet
-      hf₀ hf₁ hf₂ hs, ?_⟩
+  refine ⟨TauCeti.integrable_mul_distribHaarChar_cpow hϖ hψ
+      (isOpen_finiteIdeleCongruenceNbhd d).measurableSet hf₀ hf₁ hf₂ hs, ?_⟩
   have h := TauCeti.integral_mul_distribHaarChar_cpow_eq_primeEulerProduct_mul
-    (μ := finiteIdeleHaar K) hϖ hψ (isOpen_levelSet d).measurableSet hf₀ hf₁ hf₂ hs
+    (μ := finiteIdeleHaar K) hϖ hψ (isOpen_finiteIdeleCongruenceNbhd d).measurableSet
+    hf₀ hf₁ hf₂ hs
   have hcoeff : (χ.finitePart : 𝔸ᶠ[K]ˣ →* ℂˣ).heckeCoeff ϖ =
       fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ) :=
     funext (heckeCoeff_finitePart χ ϖ)
@@ -161,11 +194,7 @@ private theorem adelicTent_mul_hecke_mul_ideleNorm_prodUnits_symm
           ((ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]).symm p)) : ℂ) *
         (((ideleNorm ((ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]).symm p) : ℝ≥0) :
           ℝ) : ℂ) ^ s =
-      ((max (ρ - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K p.1) 1) 0 : ℝ) *
-          (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K p.1)) : ℂ) *
-          (mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K p.1) : ℂ) ^ s) *
-        ((levelSet d).indicator (fun _ ↦ (1 : ℂ)) p.2 *
-          (χ.finitePart p.2 : ℂ) * ((distribHaarChar 𝔸ᶠ[K] p.2 : ℝ) : ℂ) ^ s) := by
+      archIntegrand χ ρ s p.1 * finIntegrand χ d s p.2 := by
   set e : (InfiniteAdeleRing K)ˣ × 𝔸ᶠ[K]ˣ ≃ₜ* 𝕀 :=
     (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]).symm
   have he_val : (e p : 𝔸[K]) = ((p.1 : InfiniteAdeleRing K), (p.2 : 𝔸ᶠ[K])) :=
@@ -181,15 +210,12 @@ private theorem adelicTent_mul_hecke_mul_ideleNorm_prodUnits_symm
         ((distribHaarChar 𝔸ᶠ[K] p.2 : ℝ) : ℂ) ^ s := by
     rw [coe_ideleNorm_prodUnits_symm p, Complex.ofReal_mul,
       Complex.ofReal_mul_cpow (mixedEmbedding.norm_nonneg _)]
-  rw [hχ_split, Units.val_mul, hnorm]
-  by_cases hp : p.2 ∈ levelSet d
-  · have hmem : (d : 𝔸ᶠ[K]) * ((e p : 𝔸[K]).2 - 1) ∈ integralAdeles (𝓞 K) K := by
-      rw [he_val]; exact mem_levelSet_iff d p.2 |>.mp hp
-    simp only [adelicTent_of_mem hmem, he_val, Set.indicator_of_mem hp, one_mul]
-    ring
-  · have hnot : (d : 𝔸ᶠ[K]) * ((e p : 𝔸[K]).2 - 1) ∉ integralAdeles (𝓞 K) K := by
-      rw [he_val]; exact (mem_levelSet_iff d p.2).not.mp hp
-    simp [adelicTent_of_notMem hnot, Set.indicator_of_notMem hp]
+  rw [adelicTent_eq_indicator, hχ_split, Units.val_mul, hnorm, archIntegrand_apply,
+    finIntegrand_apply]
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, he_val, mem_finiteIdeleCongruenceNbhd_iff]
+  split_ifs
+  · simp only [one_mul]; ring
+  · simp
 
 open scoped Classical in
 private theorem adelicTent_integrable_and_integral_eq
@@ -201,11 +227,7 @@ private theorem adelicTent_integrable_and_integral_eq
       χ (QuotientGroup.mk (IdeleGroup.ofFiniteIdele (𝓞 K) K
         (IdeleGroup.toFiniteIdele (𝓞 K) K x))) = 1)
     {ρ : ℝ} {s : ℂ} (hs : 1 < s.re)
-    (hinf : Integrable (fun x : (InfiniteAdeleRing K)ˣ ↦
-      (max (ρ - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K x) 1) 0 : ℝ) *
-        (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K x)) : ℂ) *
-        (mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x) : ℂ) ^ s)
-      (infiniteIdeleHaar K)) :
+    (hinf : Integrable (archIntegrand χ ρ s) (infiniteIdeleHaar K)) :
     let d := levelFiniteIdele ϖ 𝔪
     Integrable (fun x : 𝕀 ↦ (adelicTent d ρ x : ℂ) * (χ (QuotientGroup.mk x) : ℂ) *
         (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ s) (ideleHaar K) ∧
@@ -216,7 +238,8 @@ private theorem adelicTent_integrable_and_integral_eq
               (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K x)) : ℂ)) ρ s *
           (primeEulerProduct ((𝔪.support : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator
               fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s *
-            (finiteIdeleHaar K).real ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d)) := by
+            (finiteIdeleHaar K).real
+              ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d)) := by
   set d := levelFiniteIdele ϖ 𝔪
   let e : (InfiniteAdeleRing K)ˣ × 𝔸ᶠ[K]ˣ ≃ₜ* 𝕀 :=
     (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]).symm
@@ -234,14 +257,7 @@ private theorem adelicTent_integrable_and_integral_eq
   · rw [ideleHaar_def, hme.integral_map]
     dsimp only [e]
     simp_rw [hprod]
-    rw [integral_prod_mul (f := fun x : (InfiniteAdeleRing K)ˣ ↦
-          (max (ρ - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K x) 1) 0 : ℝ) *
-            (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K x)) : ℂ) *
-            (mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x) : ℂ) ^ s)
-        (g := fun y : 𝔸ᶠ[K]ˣ ↦
-          (levelSet d).indicator (fun _ ↦ (1 : ℂ)) y *
-            (χ.finitePart y : ℂ) * ((distribHaarChar 𝔸ᶠ[K] y : ℝ) : ℂ) ^ s),
-      hfin.2, archimedeanTentZetaIntegral_def]
+    rw [integral_prod_mul, hfin.2, archimedeanTentZetaIntegral_def]
 
 private theorem thetaSum_unfolding
     {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0) (d : 𝔸ᶠ[K]ˣ) (ρ : ℝ) {s : ℂ}
@@ -430,10 +446,12 @@ private theorem exists_analyticAt_one_primeEulerProduct_of_modulus
     analyticAt_one_thetaSum_diff hχ₀ d hr₁.le hcnorm fun σ hσ ↦ by
       simpa using (hunf le_rfl (show 1 < (σ : ℂ).re by simpa using hσ)).2.2
   set κ : ℂ := (1 - (χ (QuotientGroup.mk c) : ℂ)⁻¹) *
-    ((finiteIdeleHaar K).real ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d) : ℂ)
+    ((finiteIdeleHaar K).real
+      ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d) : ℂ)
   have hκ_ne : κ ≠ 0 := mul_ne_zero
     (by rw [sub_ne_zero, ne_comm]; exact fun h ↦ hχc₀ (Units.ext (inv_eq_one.mp h)))
-    (Complex.ofReal_ne_zero.mpr (measureReal_integralUnits_inter_levelSet_ne_zero d))
+    (Complex.ofReal_ne_zero.mpr
+      (measureReal_integralUnits_inter_finiteIdeleCongruenceNbhd_ne_zero d))
   let Z : ℂ → ℂ := archimedeanTentZetaIntegral χInf (r / 3)
   have hZ_ana : AnalyticAt ℂ Z 1 := (hrad (r / 3) (by linarith)).2.1 1
   have hZ_ne_real (s : ℝ) : Z s ≠ 0 :=

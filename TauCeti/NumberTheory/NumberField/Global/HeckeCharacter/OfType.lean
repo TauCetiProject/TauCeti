@@ -169,6 +169,21 @@ private theorem toHeckeCharacterIdele_apply {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ
         (ψ (IdeleGroup.toFiniteIdele (𝓞 K) K x) : ℂ) := by
   simp [toHeckeCharacterIdele, coe_ideleAngularFactor_apply]
 
+private theorem toHeckeCharacterIdele_unitEmbedding {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
+    {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) (γ : Kˣ) :
+    toHeckeCharacterIdele hψ (IdeleGroup.unitEmbedding (𝓞 K) K γ) = 1 := by
+  apply Units.ext
+  rw [Units.val_one, toHeckeCharacterIdele_apply, IdeleGroup.toFiniteIdele_unitEmbedding]
+  have hinf (w : InfinitePlace K) :
+      InfinitePlace.Completion.extensionEmbedding w
+          (w.ideleInfiniteCoord (IdeleGroup.unitEmbedding (𝓞 K) K γ) : w.Completion) =
+        w.embedding (γ : K) := by
+    rw [InfinitePlace.coe_ideleInfiniteCoord]
+    exact InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w (γ : K)
+  simp_rw [hinf]
+  rw [mul_comm]
+  exact hψ.map_unitEmbedding_mul_prod_eq_one γ
+
 /-- **The idele-class Hecke character of a finite-idele Hecke character of type `n`.** On an idele
 `(x_∞, x_f)`, it evaluates to `ψ(x_f) ∏_w (ι_w(x_w) / |ι_w(x_w)|) ^ n_w`, which is trivial on
 principal ideles by `IsHeckeOfType.map_unitEmbedding_mul_prod_eq_one` and continuous because
@@ -180,23 +195,10 @@ noncomputable def toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂ
       IdeleGroup (𝓞 K) K →ₜ* IdeleClassGroup (𝓞 K) K)
     (QuotientGroup.isQuotientMap_mk (IdeleGroup.principalSubgroup (𝓞 K) K))
     (toHeckeCharacterIdele hψ) fun x hx ↦ by
-      have hmem : x ∈ IdeleGroup.principalSubgroup (𝓞 K) K :=
+      obtain ⟨γ, rfl⟩ :=
         (QuotientGroup.eq_one_iff (N := IdeleGroup.principalSubgroup (𝓞 K) K) x).mp
           (MonoidHom.mem_ker.mp hx)
-      obtain ⟨γ, rfl⟩ := hmem
-      apply Units.ext
-      have hval : (toHeckeCharacterIdele hψ (IdeleGroup.unitEmbedding (𝓞 K) K γ) : ℂ) = 1 := by
-        rw [toHeckeCharacterIdele_apply, IdeleGroup.toFiniteIdele_unitEmbedding]
-        have hinf (w : InfinitePlace K) :
-            InfinitePlace.Completion.extensionEmbedding w
-                (w.ideleInfiniteCoord (IdeleGroup.unitEmbedding (𝓞 K) K γ) : w.Completion) =
-              w.embedding (γ : K) := by
-          rw [InfinitePlace.coe_ideleInfiniteCoord]
-          exact InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w (γ : K)
-        simp_rw [hinf]
-        rw [mul_comm]
-        exact hψ.map_unitEmbedding_mul_prod_eq_one γ
-      exact hval
+      exact toHeckeCharacterIdele_unitEmbedding hψ γ
 
 /-- Evaluating `hψ.toHeckeCharacter` on an idele representative multiplies the angular character
 at infinity by `ψ` on the finite part. -/

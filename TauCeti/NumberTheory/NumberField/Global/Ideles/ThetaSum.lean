@@ -76,12 +76,13 @@ holds with `i = 0`, as `Θ_{r/3} ≤ Θ_r`.
 * `TauCeti.GlobalNumberFields.exists_abs_thetaSum_sub_thetaSum_le_mul_rpow`: so the theta sums of
   radius `r/3` of two ideles of the same module `l` differ by at most `C · l ^ δ` times the sum of
   their theta sums of radius `r`.
-* `TauCeti.GlobalNumberFields.measurable_adelicTent`,
+* `TauCeti.GlobalNumberFields.adelicTent_eq_indicator`,
+  `TauCeti.GlobalNumberFields.measurable_adelicTent`,
   `TauCeti.GlobalNumberFields.measurable_thetaSum`,
   `TauCeti.GlobalNumberFields.tsum_principalSubgroup_adelicTent`, and
-  `TauCeti.GlobalNumberFields.thetaSum_principal_mul`: measurability of `adelicTent` and
-  `thetaSum`, rewriting `thetaSum` as a sum over `IdeleGroup.principalSubgroup`, and invariance
-  under `IdeleGroup.principalSubgroup`.
+  `TauCeti.GlobalNumberFields.thetaSum_principal_mul`: indicator form and measurability of
+  `adelicTent` and `thetaSum`, rewriting `thetaSum` as a sum over `IdeleGroup.principalSubgroup`,
+  and invariance under `IdeleGroup.principalSubgroup`.
 
 ## References
 
@@ -593,8 +594,21 @@ theorem exists_abs_thetaSum_sub_thetaSum_le_mul_rpow (d : 𝔸ᶠ[K]ˣ) {r : ℝ
         exact add_le_add (hi b rfl) (hi b' (by rw [hb]))
 
 open scoped Classical in
+/-- The adelic tent `adelicTent d r` is the indicator of `{x | d * (x_f - 1) ∈ Ô_K}` times the
+archimedean tent function. -/
+theorem adelicTent_eq_indicator (d : 𝔸ᶠ[K]ˣ) (r : ℝ) :
+    adelicTent d r =
+      Set.indicator
+        {x : 𝕀 | (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
+        (fun x : 𝕀 ↦
+          max (r - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1) 0) := by
+  funext x
+  simp [adelicTent, Set.indicator_apply]
+
+open scoped Classical in
 /-- The adelic tent function `adelicTent d r` is measurable on `𝔸_K^×`. -/
 theorem measurable_adelicTent (d : 𝔸ᶠ[K]ˣ) (r : ℝ) : Measurable (adelicTent d r) := by
+  rw [adelicTent_eq_indicator]
   have hopen :
       IsOpen {x : 𝕀 | (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K} :=
     (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage
@@ -604,18 +618,6 @@ theorem measurable_adelicTent (d : 𝔸ᶠ[K]ˣ) (r : ℝ) : Measurable (adelicT
     (continuous_const.sub
       (((InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp
         (continuous_fst.comp Units.continuous_val)).dist continuous_const)).max continuous_const
-  have heq : adelicTent d r =
-      Set.indicator
-        {x : 𝕀 | (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
-        (fun x : 𝕀 ↦
-          max (r - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1) 0) := by
-    set S : Set 𝕀 :=
-      {x : 𝕀 | (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
-    funext x
-    by_cases hx : x ∈ S
-    · rw [adelicTent_of_mem hx, Set.indicator_of_mem hx]
-    · rw [adelicTent_of_notMem hx, Set.indicator_of_notMem hx]
-  rw [heq]
   exact hcont.measurable.indicator hopen.measurableSet
 
 /-- The idelic theta sum `thetaSum d r` is measurable on `𝔸_K^×`. -/

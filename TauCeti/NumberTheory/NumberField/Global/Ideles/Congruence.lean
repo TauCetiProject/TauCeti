@@ -55,8 +55,8 @@ subgroups, since an idele can be split placewise into two factors.
   modulus.
 * `TauCeti.GlobalNumberFields.levelFiniteIdele`: the level finite idele `(ϖ ^ 𝔪_f)⁻¹` attached to
   a modulus `𝔪` and a choice of uniformizers `ϖ`.
-* `TauCeti.GlobalNumberFields.levelSet`: the finite-idele level set `{x | d * (x - 1) ∈ Ô}` of a
-  finite idele `d`.
+* `TauCeti.GlobalNumberFields.finiteIdeleCongruenceNbhd`: the finite-idele congruence
+  neighbourhood `{x | d * (x - 1) ∈ Ô}` of `1` cut out by a finite idele `d`.
 
 ## Main results
 
@@ -701,23 +701,24 @@ theorem mem_integralAdeles_levelFiniteIdele_mul_sub_one_iff
         ≤ WithZero.exp (𝔪.exponent v : ℤ) * WithZero.exp (-(𝔪.exponent v : ℤ)) := by gcongr
       _ = 1 := by rw [← WithZero.exp_add, add_neg_cancel, WithZero.exp_zero]
 
-/-- The level set `{x ∈ 𝔸_{K,f}ˣ | d * (x - 1) ∈ Ô}` cut out by a finite idele `d`. -/
-def levelSet (d : 𝔸ᶠ[K]ˣ) : Set 𝔸ᶠ[K]ˣ :=
+/-- The finite-idele congruence neighbourhood `{x ∈ 𝔸_{K,f}ˣ | d * (x - 1) ∈ Ô}` of `1` cut out
+by a finite idele `d`. -/
+def finiteIdeleCongruenceNbhd (d : 𝔸ᶠ[K]ˣ) : Set 𝔸ᶠ[K]ˣ :=
   {x | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K}
 
-/-- Membership in `levelSet d` is the condition `d * (x - 1) ∈ Ô`. -/
+/-- Membership in `finiteIdeleCongruenceNbhd d` is the condition `d * (x - 1) ∈ Ô`. -/
 @[simp]
-theorem mem_levelSet_iff (d x : 𝔸ᶠ[K]ˣ) :
-    x ∈ levelSet d ↔ (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K :=
+theorem mem_finiteIdeleCongruenceNbhd_iff (d x : 𝔸ᶠ[K]ˣ) :
+    x ∈ finiteIdeleCongruenceNbhd d ↔ (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K :=
   Iff.rfl
 
-/-- An integral finite unit in `levelSet (levelFiniteIdele ϖ 𝔪)` embeds into
+/-- An integral finite unit in `finiteIdeleCongruenceNbhd (levelFiniteIdele ϖ 𝔪)` embeds into
 `ideleCongruenceSubgroup 𝔪`. -/
 theorem ofFiniteIdele_mem_ideleCongruenceSubgroup_of_level
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1))
     (𝔪 : Modulus K) {u : 𝔸ᶠ[K]ˣ} (hu : u ∈ integralUnits (𝓞 K) K)
-    (hcongr : u ∈ levelSet (levelFiniteIdele ϖ 𝔪)) :
+    (hcongr : u ∈ finiteIdeleCongruenceNbhd (levelFiniteIdele ϖ 𝔪)) :
     IdeleGroup.ofFiniteIdele (𝓞 K) K u ∈ ideleCongruenceSubgroup 𝔪 := by
   have hval := (mem_integralAdeles_levelFiniteIdele_mul_sub_one_iff hϖ 𝔪 u).mp hcongr
   refine mem_ideleCongruenceSubgroup_iff.mpr ⟨fun v _ ↦ ?_, fun v _ ↦ ?_, fun w _ ↦ ?_⟩
@@ -725,13 +726,13 @@ theorem ofFiniteIdele_mem_ideleCongruenceSubgroup_of_level
   · simpa [HeightOneSpectrum.coe_ideleFiniteCoord] using hval v
   · simp
 
-/-- A finite idele in `levelSet (levelFiniteIdele ϖ 𝔪)` is integral outside `𝔪.support` and has
-valuation `1` on `𝔪.support`. -/
-theorem mem_level_support_and_units
+/-- A finite idele in `finiteIdeleCongruenceNbhd (levelFiniteIdele ϖ 𝔪)` is integral outside
+`𝔪.support` and has valuation `1` on `𝔪.support`. -/
+theorem integral_and_valued_eq_one_of_mem_finiteIdeleCongruenceNbhd
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1))
     (𝔪 : Modulus K) {x : 𝔸ᶠ[K]ˣ}
-    (hx : x ∈ levelSet (levelFiniteIdele ϖ 𝔪)) :
+    (hx : x ∈ finiteIdeleCongruenceNbhd (levelFiniteIdele ϖ 𝔪)) :
     (∀ v ∉ (𝔪.support : Set (HeightOneSpectrum (𝓞 K))),
         (x : 𝔸ᶠ[K]) v ∈ v.adicCompletionIntegers K) ∧
       ∀ v ∈ (𝔪.support : Set (HeightOneSpectrum (𝓞 K))), Valued.v ((x : 𝔸ᶠ[K]) v) = 1 := by
@@ -744,15 +745,16 @@ theorem mem_level_support_and_units
   · exact 𝔪.valued_eq_one_of_valued_sub_one_le ((Modulus.mem_support_iff 𝔪 v).mp hv) (hval v)
 
 /-- For an integral finite idele `x` and an integral finite unit `u` agreeing on `𝔪.support`,
-membership in `levelSet (levelFiniteIdele ϖ 𝔪)` is equivalent. -/
-theorem level_mem_iff_of_eq_on_support
+membership in `finiteIdeleCongruenceNbhd (levelFiniteIdele ϖ 𝔪)` is equivalent. -/
+theorem mem_finiteIdeleCongruenceNbhd_iff_of_eqOn_support
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1))
     (𝔪 : Modulus K) {x u : 𝔸ᶠ[K]ˣ}
     (hx : (x : 𝔸ᶠ[K]) ∈ integralAdeles (𝓞 K) K) (hu : u ∈ integralUnits (𝓞 K) K)
     (heq : ∀ v ∈ (𝔪.support : Set (HeightOneSpectrum (𝓞 K))), (x : 𝔸ᶠ[K]) v = (u : 𝔸ᶠ[K]) v) :
-    x ∈ levelSet (levelFiniteIdele ϖ 𝔪) ↔ u ∈ levelSet (levelFiniteIdele ϖ 𝔪) := by
-  rw [mem_levelSet_iff, mem_levelSet_iff,
+    x ∈ finiteIdeleCongruenceNbhd (levelFiniteIdele ϖ 𝔪) ↔
+      u ∈ finiteIdeleCongruenceNbhd (levelFiniteIdele ϖ 𝔪) := by
+  rw [mem_finiteIdeleCongruenceNbhd_iff, mem_finiteIdeleCongruenceNbhd_iff,
     mem_integralAdeles_levelFiniteIdele_mul_sub_one_iff hϖ 𝔪,
     mem_integralAdeles_levelFiniteIdele_mul_sub_one_iff hϖ 𝔪]
   refine forall_congr' fun v ↦ ?_
@@ -765,8 +767,9 @@ theorem level_mem_iff_of_eq_on_support
         (max_le (mem_integralUnits_iff.mp hu v).le (by simp))
     simp [𝔪.exponent_eq_zero_of_notMem_support hv, hxv, huv]
 
-/-- For every finite idele `d`, the level set `levelSet d` is open in `𝔸_{K,f}ˣ`. -/
-theorem isOpen_levelSet (d : 𝔸ᶠ[K]ˣ) : IsOpen (levelSet d) :=
+/-- For every finite idele `d`, the congruence neighbourhood `finiteIdeleCongruenceNbhd d` is open
+in `𝔸_{K,f}ˣ`. -/
+theorem isOpen_finiteIdeleCongruenceNbhd (d : 𝔸ᶠ[K]ˣ) : IsOpen (finiteIdeleCongruenceNbhd d) :=
   (isOpen_integralAdeles (𝓞 K) K).preimage
     (continuous_const.mul (Units.continuous_val.sub continuous_const))
 

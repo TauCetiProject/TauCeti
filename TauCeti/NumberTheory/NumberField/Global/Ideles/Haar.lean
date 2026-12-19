@@ -51,8 +51,9 @@ the restricted product of the local Haar measures `d^×x_v` on `K_vˣ` with `d^�
   real places and `1 ≤ |z| ≤ e` at the complex places has mass `(4π) ^ r₂`.
 * `TauCeti.GlobalNumberFields.coe_ideleNorm_prodUnits_symm`: on `(x_∞, x_f)`, the idele norm splits
   as `mixedEmbedding.norm x_∞ * distribHaarChar 𝔸ᶠ[K] x_f`.
-* `TauCeti.GlobalNumberFields.measureReal_integralUnits_inter_levelSet_ne_zero`: the intersection
-  of `Ôˣ` with any finite-idele level set `levelSet d` has nonzero finite-idele Haar measure.
+* `TauCeti.GlobalNumberFields.measureReal_integralUnits_inter_finiteIdeleCongruenceNbhd_ne_zero`:
+  the intersection of `Ôˣ` with any finite-idele congruence neighbourhood
+  `finiteIdeleCongruenceNbhd d` has nonzero finite-idele Haar measure.
 * `TauCeti.GlobalNumberFields.integrable_and_integral_mul_right_cutoffMeasure`: right translation
   invariance of integrability and integrals of principal-idele-invariant functions against the
   cutoff measure of `ideleHaar K`.
@@ -221,19 +222,24 @@ theorem coe_ideleNorm_prodUnits_symm (x : (InfiniteAdeleRing K)ˣ × 𝔸ᶠ[K]�
   refine finprod_congr fun v ↦ ?_
   simp [HeightOneSpectrum.coe_ideleFiniteCoord]
 
-/-- For every finite idele `d`, the open neighbourhood `Ô^× ∩ levelSet d` of `1` has nonzero
-finite-idele Haar measure. -/
-theorem measureReal_integralUnits_inter_levelSet_ne_zero (d : 𝔸ᶠ[K]ˣ) :
+/-- For every finite idele `d`, the open neighbourhood `Ô^× ∩ finiteIdeleCongruenceNbhd d` of `1`
+has nonzero finite-idele Haar measure. -/
+theorem measureReal_integralUnits_inter_finiteIdeleCongruenceNbhd_ne_zero (d : 𝔸ᶠ[K]ˣ) :
     (haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K)).real
-      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d) ≠ 0 := by
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩
+        finiteIdeleCongruenceNbhd d) ≠ 0 := by
   set μ := haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K)
-  have hopen : IsOpen ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d) :=
-    (isOpen_integralUnits (𝓞 K) K).inter (isOpen_levelSet d)
-  have h1 : (1 : 𝔸ᶠ[K]ˣ) ∈ (FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d :=
+  have hopen : IsOpen
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d) :=
+    (isOpen_integralUnits (𝓞 K) K).inter (isOpen_finiteIdeleCongruenceNbhd d)
+  have h1 : (1 : 𝔸ᶠ[K]ˣ) ∈
+      (FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d :=
     ⟨one_mem _, by simp [zero_mem]⟩
-  have hpos : 0 < μ ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d) :=
+  have hpos : 0 < μ
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d) :=
     hopen.measure_pos μ ⟨1, h1⟩
-  have hfin : μ ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d) < ⊤ :=
+  have hfin : μ
+      ((FiniteAdeleRing.integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ finiteIdeleCongruenceNbhd d) < ⊤ :=
     (measure_mono Set.inter_subset_left).trans_lt
       (isCompact_integralUnits (𝓞 K) K).measure_lt_top
   exact (ENNReal.toReal_pos hpos.ne' hfin.ne).ne'
