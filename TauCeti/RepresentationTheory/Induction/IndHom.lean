@@ -64,8 +64,7 @@ function `h ↦ (a ↦ h • F ⟦h ⊗ₜ a⟧)`. -/
 noncomputable def indHomCoindLEquiv :
     (IndV φ ρ →ₗ[k] B) ≃ₗ[k] coindV φ (linHom ρ (τ.comp φ)) where
   toFun F := ⟨fun h ↦ τ h ∘ₗ F ∘ₗ IndV.mk φ ρ h, fun g h ↦ LinearMap.ext fun a ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, IndV.mk_map_mul, map_mul]
-    rfl⟩
+    simp [linHom_apply]⟩
   map_add' F F' := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦
     map_add (τ h) (F (IndV.mk φ ρ h a)) (F' (IndV.mk φ ρ h a))
   map_smul' c F := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦

@@ -580,9 +580,7 @@ theorem IndV.ofCosetFinsupp_surjective (φ : G →* H) (ρ : Representation k G 
   obtain ⟨g, hg⟩ := QuotientGroup.rightRel_apply.1
     (Quotient.mk_out (s := QuotientGroup.rightRel φ.range) h)
   refine ⟨Finsupp.single (Quotient.mk (QuotientGroup.rightRel φ.range) h) (ρ g⁻¹ a), ?_⟩
-  have hmove (t : H) : IndV.mk φ ρ (φ g * t) a = IndV.mk φ ρ t (ρ g⁻¹ a) := by
-    simp [ofMulAction_single]
-  rw [IndV.ofCosetFinsupp_single, ← hmove, hg, inv_mul_cancel_right]
+  rw [IndV.ofCosetFinsupp_single, ← IndV.mk_map_mul, hg, inv_mul_cancel_right]
 
 /-- Along an injective homomorphism, the coordinate at the coset `q` of an element of the coset
 model of an induced representation is recovered by translating by `q.out` and applying
