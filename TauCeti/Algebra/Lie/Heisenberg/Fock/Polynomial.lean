@@ -33,6 +33,19 @@ namespace TauCeti.HeisenbergFockSpace
 
 variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H] [Fintype I]
 
+omit [Fintype I] in
+/-- The creation-index basis of Fock generators assembled from the basis b. -/
+@[expose]
+def fockBasis (b : Module.Basis I R H) : Module.Basis (ℕ × I) R (ℕ →₀ H) :=
+  (Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I)
+
+omit [Fintype I] in
+/-- The creation-index basis vector is the single generator at its index. -/
+@[simp]
+theorem fockBasis_apply (b : Module.Basis I R H) (j : ℕ) (a : I) :
+    fockBasis b (j, a) = Finsupp.single j (b a) := by
+  simp [fockBasis, Finsupp.coe_basis]
+
 /-- The polynomial oscillator in basis b for form B. A negative mode multiplies by the
 coordinate polynomial ∑ a, b.repr h a • X (j,a). Mode j+1 acts by
 (j+1) • ∑ a, B h (b a) • pderiv (j,a), and mode zero vanishes. -/
@@ -117,38 +130,28 @@ private theorem equivMvPolynomial_ι_single (b : Module.Basis I R H)
     SymmetricAlgebra.equivMvPolynomial c
         (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h)) =
       ∑ a, b.repr h a • MvPolynomial.X (j, a) := by
-  let f := (SymmetricAlgebra.equivMvPolynomial c).toLinearMap ∘ₗ
-    SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle j
-  change f h = _
-  conv_lhs => rw [← b.sum_repr h, map_sum]
+  conv_lhs => rw [← b.sum_repr h, Finsupp.single_finsetSum, map_sum, map_sum]
   apply Finset.sum_congr rfl
   intro a _ha
-  rw [map_smul]
-  change b.repr h a • SymmetricAlgebra.equivMvPolynomial c
-    (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j (b a))) = _
-  rw [← hc j a, SymmetricAlgebra.equivMvPolynomial_ι_apply]
+  rw [← Finsupp.smul_single, map_smul, map_smul, ← hc j a,
+    SymmetricAlgebra.equivMvPolynomial_ι_apply]
 
 /-- The symmetric-algebra equivalence for the basis assembled from b intertwines every
 Fock mode with the polynomial oscillator for the arbitrary form B. -/
 theorem equivMvPolynomial_modeOperator (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) (p : HeisenbergFockSpace R H) :
     SymmetricAlgebra.equivMvPolynomial
-        ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I))
+        (fockBasis b)
         (modeOperator B n h p) =
       polynomialModeOperator b B n h (SymmetricAlgebra.equivMvPolynomial
-        ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I)) p) := by
+        (fockBasis b) p) := by
   classical
-  let c := (Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I)
-  have hc (j : ℕ) (a : I) : c (j, a) = Finsupp.single j (b a) := by
-    simp [c, Finsupp.coe_basis]
-  change SymmetricAlgebra.equivMvPolynomial c (modeOperator B n h p) =
-    polynomialModeOperator b B n h (SymmetricAlgebra.equivMvPolynomial c p)
   cases n with
   | ofNat j =>
     cases j with
     | zero => simp
     | succ j =>
-      rw [modeOperator_ofNat_succ, annihilation_eq_sum b B c hc,
+      rw [modeOperator_ofNat_succ, annihilation_eq_sum b B (fockBasis b) (fockBasis_apply b),
         polynomialModeOperator_ofNat_succ]
       simp only [Derivation.coe_smul_linearMap, Derivation.coe_sum_linearMap,
         LinearMap.smul_apply, LinearMap.sum_apply, map_smul, map_sum, Derivation.coeFn_coe]
@@ -156,28 +159,22 @@ theorem equivMvPolynomial_modeOperator (b : Module.Basis I R H)
       apply Finset.sum_congr rfl
       intro a _ha
       simpa only [map_smul] using congrArg (B h (b a) • ·)
-        (SymmetricAlgebra.equivMvPolynomial_pderiv_coord c (j, a) p)
+        (SymmetricAlgebra.equivMvPolynomial_pderiv_coord (fockBasis b) (j, a) p)
   | negSucc j =>
     rw [modeOperator_negSucc, LinearMap.mulLeft_apply, map_mul,
-      equivMvPolynomial_ι_single b c hc, polynomialModeOperator_negSucc,
-      LinearMap.mulLeft_apply]
+      equivMvPolynomial_ι_single b (fockBasis b) (fockBasis_apply b),
+      polynomialModeOperator_negSucc, LinearMap.mulLeft_apply]
 
 /-- The inverse equivalence carries each polynomial oscillator back to the Fock mode. -/
 theorem equivMvPolynomial_symm_polynomialModeOperator (b : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) (p : MvPolynomial (ℕ × I) R) :
     (SymmetricAlgebra.equivMvPolynomial
-      ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I))).symm
+      (fockBasis b)).symm
         (polynomialModeOperator b B n h p) =
       modeOperator B n h ((SymmetricAlgebra.equivMvPolynomial
-        ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I))).symm p) := by
-  let e := SymmetricAlgebra.equivMvPolynomial
-    ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I))
-  change e.symm (polynomialModeOperator b B n h p) = modeOperator B n h (e.symm p)
-  apply e.injective
-  have key : e (modeOperator B n h (e.symm p)) =
-      polynomialModeOperator b B n h (e (e.symm p)) :=
-    equivMvPolynomial_modeOperator b B n h (e.symm p)
-  simpa only [e.apply_symm_apply] using key.symm
+        (fockBasis b)).symm p) := by
+  exact (AlgEquiv.symm_apply_eq _).2 (by
+    rw [equivMvPolynomial_modeOperator, AlgEquiv.apply_symm_apply])
 
 section Translation
 
@@ -202,28 +199,24 @@ theorem polynomialTranslation_X (j : ℕ) (a : I) :
 theorem equivMvPolynomial_translation (b : Module.Basis I R H)
     (p : HeisenbergFockSpace R H) :
     SymmetricAlgebra.equivMvPolynomial
-        ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I))
+        (fockBasis b)
         (translation p) =
       polynomialTranslation R I (SymmetricAlgebra.equivMvPolynomial
-        ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I)) p) := by
+        (fockBasis b) p) := by
   classical
-  let c := (Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I)
-  let e := SymmetricAlgebra.equivMvPolynomial c
-  have hc (j : ℕ) (a : I) : c (j, a) = Finsupp.single j (b a) := by
-    simp [c, Finsupp.coe_basis]
+  let e := SymmetricAlgebra.equivMvPolynomial (fockBasis b)
   have key : e.toLinearMap ∘ₗ translation.toLinearMap ∘ₗ
         SymmetricAlgebra.ι R (ℕ →₀ H) =
       (polynomialTranslation R I).toLinearMap ∘ₗ e.toLinearMap ∘ₗ
         SymmetricAlgebra.ι R (ℕ →₀ H) := by
-    apply c.ext
+    apply (fockBasis b).ext
     rintro ⟨j, a⟩
-    change e (translation (SymmetricAlgebra.ι R (ℕ →₀ H) (c (j, a)))) =
-      polynomialTranslation R I (e (SymmetricAlgebra.ι R (ℕ →₀ H) (c (j, a))))
-    rw [hc j a, translation_ι_single, map_smul, ← hc (j + 1) a, ← hc j a]
-    simp [e, polynomialTranslation_X]
-  change e (translation p) = polynomialTranslation R I (e p)
+    simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply]
+    rw [fockBasis_apply, translation_ι_single, map_smul,
+      ← fockBasis_apply b (j + 1) a, ← fockBasis_apply b j a]
+    simp only [e, SymmetricAlgebra.equivMvPolynomial_ι_apply, polynomialTranslation_X]
   induction p using SymmetricAlgebra.induction with
-  | algebraMap r => simp [e]
+  | algebraMap r => simp
   | ι v => exact LinearMap.congr_fun key v
   | mul p q hp hq => simp [Derivation.leibniz, hp, hq]
   | add p q hp hq => simp [hp, hq]
@@ -232,17 +225,12 @@ theorem equivMvPolynomial_translation (b : Module.Basis I R H)
 theorem equivMvPolynomial_symm_polynomialTranslation (b : Module.Basis I R H)
     (p : MvPolynomial (ℕ × I) R) :
     (SymmetricAlgebra.equivMvPolynomial
-      ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I))).symm
+      (fockBasis b)).symm
         (polynomialTranslation R I p) =
       translation ((SymmetricAlgebra.equivMvPolynomial
-        ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I))).symm p) := by
-  let e := SymmetricAlgebra.equivMvPolynomial
-    ((Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I))
-  change e.symm (polynomialTranslation R I p) = translation (e.symm p)
-  apply e.injective
-  have key : e (translation (e.symm p)) = polynomialTranslation R I (e (e.symm p)) :=
-    equivMvPolynomial_translation b (e.symm p)
-  simpa only [e.apply_symm_apply] using key.symm
+        (fockBasis b)).symm p) := by
+  exact (AlgEquiv.symm_apply_eq _).2 (by
+    rw [equivMvPolynomial_translation, AlgEquiv.apply_symm_apply])
 
 end Translation
 
