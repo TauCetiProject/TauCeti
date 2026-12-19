@@ -23,7 +23,7 @@ open BialgebraModule LadderModule
 variable (q : ℂ) [Fact (q ≠ 0)] (m n p r : ℕ) (ε δ ζ θ : ℤˣ)
 
 /-- Coordinates for the fully right-associated fourfold signed ladder tensor. -/
-abbrev ClebschGordanFourRight :=
+abbrev ClebschGordanQuadRight :=
   ∀ i : Fin (min p r + 1),
     ∀ j : Fin (min n (p + r - 2 * (i : ℕ)) + 1),
       ∀ k : Fin (min m (n + (p + r - 2 * (i : ℕ)) - 2 * (j : ℕ)) + 1),
@@ -33,8 +33,8 @@ abbrev ClebschGordanFourRight :=
 variable {q m n p r ε δ ζ θ}
 
 /-- The full right-associated fourfold decomposition, using canonical finite Pi tensors. -/
-def clebschGordanFourRightEquiv (hq : IsGenericQuantumParameter q) :
-    ClebschGordanFourRight q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
+def clebschGordanQuadRightEquiv (hq : IsGenericQuantumParameter q) :
+    ClebschGordanQuadRight q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
       Tensor ℂ (UqSl2 q) (LadderModule q m ε)
         (Tensor ℂ (UqSl2 q) (LadderModule q n δ)
           (Tensor ℂ (UqSl2 q) (LadderModule q p ζ) (LadderModule q r θ))) :=
@@ -55,13 +55,13 @@ def clebschGordanFourRightEquiv (hq : IsGenericQuantumParameter q) :
                   (clebschGordanEquiv (m := p) (n := r) (ε := ζ) (δ := θ) hq)))))
 
 /-- A single fourfold coordinate is included by the existing normalized binary and triple maps. -/
-@[simp] theorem clebschGordanFourRightEquiv_single (hq : IsGenericQuantumParameter q)
+@[simp] theorem clebschGordanQuadRightEquiv_single (hq : IsGenericQuantumParameter q)
     (i : Fin (min p r + 1)) (j : Fin (min n (p + r - 2 * (i : ℕ)) + 1))
     (k : Fin (min m (n + (p + r - 2 * (i : ℕ)) - 2 * (j : ℕ)) + 1))
     (x : LadderModule q
       (m + (n + (p + r - 2 * (i : ℕ)) - 2 * (j : ℕ)) - 2 * (k : ℕ))
       (ε * (δ * (ζ * θ)))) :
-    clebschGordanFourRightEquiv hq (Pi.single i (Pi.single j (Pi.single k x))) =
+    clebschGordanQuadRightEquiv hq (Pi.single i (Pi.single j (Pi.single k x))) =
       tensorMap ℂ (UqSl2 q) LinearMap.id
         (tensorMap ℂ (UqSl2 q) LinearMap.id (clebschGordanInclusion hq i))
           (clebschGordanRightInclusion hq j k x) := by
@@ -84,24 +84,24 @@ def clebschGordanFourRightEquiv (hq : IsGenericQuantumParameter q) :
       | htmul c d => simp [clebschGordanEquiv_single]
       | hadd b c hb hc => simp only [tmul_add, Pi.single_add, map_add, hb, hc]
     | hadd z w hz hw => simp only [Pi.single_add, map_add, hz, hw]
-  simpa only [clebschGordanFourRightEquiv, LinearEquiv.trans_apply,
+  simpa only [clebschGordanQuadRightEquiv, LinearEquiv.trans_apply,
     LinearEquiv.piCongrRight_single, ← clebschGordanRightInclusion_eq_single] using
       h (clebschGordanRightInclusion hq j k x)
 
 /-- Inverse coordinates are exactly the existing normalized fourfold right projections. -/
-@[simp] theorem clebschGordanFourRightEquiv_symm_apply (hq : IsGenericQuantumParameter q)
+@[simp] theorem clebschGordanQuadRightEquiv_symm_apply (hq : IsGenericQuantumParameter q)
     (x : Tensor ℂ (UqSl2 q) (LadderModule q m ε)
       (Tensor ℂ (UqSl2 q) (LadderModule q n δ)
         (Tensor ℂ (UqSl2 q) (LadderModule q p ζ) (LadderModule q r θ))))
     (i : Fin (min p r + 1)) (j : Fin (min n (p + r - 2 * (i : ℕ)) + 1))
     (k : Fin (min m (n + (p + r - 2 * (i : ℕ)) - 2 * (j : ℕ)) + 1)) :
-    (clebschGordanFourRightEquiv hq).symm x i j k =
+    (clebschGordanQuadRightEquiv hq).symm x i j k =
       clebschGordanQuadRightProjection hq i j k x := by
   induction x using Tensor.inductionOn with
   | htmul a b =>
     induction b using Tensor.inductionOn with
     | htmul c d =>
-      simp [clebschGordanFourRightEquiv, piRight_apply,
+      simp [clebschGordanQuadRightEquiv, piRight_apply,
         clebschGordanQuadRightProjection_def, clebschGordanRightProjection_def,
         clebschGordanProjection_apply]
     | hadd b c hb hc => simp only [tmul_add, map_add, Pi.add_apply, hb, hc]

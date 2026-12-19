@@ -17,6 +17,14 @@ therefore identifies the two complete coordinate maps. This statement retains
 all channel components rather than choosing a highest-weight matrix entry.
 The three edges on the longer path act through the existing normalized triple
 recoupling maps, including preservation of the middle inner channel.
+
+## References
+
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Chapters VII and XII.
+* A. N. Kirillov and N. Yu. Reshetikhin, *Representations of the algebra `U_q(sl(2))`,
+  `q`-orthogonal polynomials and invariants of links*, World Scientific, 1989, pp. 285--339
+  (for the quantum recoupling pentagon relation, up to basis rescaling).
+
 -/
 
 public noncomputable section
@@ -25,84 +33,81 @@ open BialgebraModule LadderModule
 variable {q : ℂ} [Fact (q ≠ 0)] {m n p r : ℕ} {ε δ ζ θ : ℤˣ}
 
 /-- The first edge of the three-step path, reassociating the first three factors. -/
-def clebschGordanFourLeftInnerLeftEquiv (hq : IsGenericQuantumParameter q) :
-    ClebschGordanFourLeft q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
-      ClebschGordanFourInnerLeft q m n p r ε δ ζ θ :=
-  (clebschGordanFourLeftEquiv hq).trans
+def clebschGordanQuadLeftInnerLeftEquiv (hq : IsGenericQuantumParameter q) :
+    ClebschGordanQuadLeft q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
+      ClebschGordanQuadInnerLeft q m n p r ε δ ζ θ :=
+  (clebschGordanQuadLeftEquiv hq).trans
     ((tensorCongr ℂ (UqSl2 q)
       (assoc ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ) (LadderModule q p ζ))
       (LinearEquiv.refl _ (LadderModule q r θ))).trans
-        (clebschGordanFourInnerLeftEquiv hq).symm)
+        (clebschGordanQuadInnerLeftEquiv hq).symm)
 
 /-- The middle edge of the three-step path, reassociating the outer factors. -/
-def clebschGordanFourInnerLeftInnerRightEquiv (hq : IsGenericQuantumParameter q) :
-    ClebschGordanFourInnerLeft q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
-      ClebschGordanFourInnerRight q m n p r ε δ ζ θ :=
-  (clebschGordanFourInnerLeftEquiv hq).trans
+def clebschGordanQuadInnerLeftInnerRightEquiv (hq : IsGenericQuantumParameter q) :
+    ClebschGordanQuadInnerLeft q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
+      ClebschGordanQuadInnerRight q m n p r ε δ ζ θ :=
+  (clebschGordanQuadInnerLeftEquiv hq).trans
     ((assoc ℂ (UqSl2 q) (LadderModule q m ε)
       (Tensor ℂ (UqSl2 q) (LadderModule q n δ) (LadderModule q p ζ))
-      (LadderModule q r θ)).trans (clebschGordanFourInnerRightEquiv hq).symm)
+      (LadderModule q r θ)).trans (clebschGordanQuadInnerRightEquiv hq).symm)
 
 /-- The final edge of the three-step path, reassociating the last three factors. -/
-def clebschGordanFourInnerRightRightEquiv (hq : IsGenericQuantumParameter q) :
-    ClebschGordanFourInnerRight q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
-      ClebschGordanFourRight q m n p r ε δ ζ θ :=
-  (clebschGordanFourInnerRightEquiv hq).trans
+def clebschGordanQuadInnerRightRightEquiv (hq : IsGenericQuantumParameter q) :
+    ClebschGordanQuadInnerRight q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
+      ClebschGordanQuadRight q m n p r ε δ ζ θ :=
+  (clebschGordanQuadInnerRightEquiv hq).trans
     ((tensorCongr ℂ (UqSl2 q) (LinearEquiv.refl _ (LadderModule q m ε))
       (assoc ℂ (UqSl2 q) (LadderModule q n δ) (LadderModule q p ζ) (LadderModule q r θ))).trans
-        (clebschGordanFourRightEquiv hq).symm)
+        (clebschGordanQuadRightEquiv hq).symm)
 
 /-- The first three-step edge computes the actual reassociation of the first three factors. -/
-@[simp] theorem clebschGordanFourInnerLeftEquiv_leftInnerLeft
-    (hq : IsGenericQuantumParameter q) (x : ClebschGordanFourLeft q m n p r ε δ ζ θ) :
-    clebschGordanFourInnerLeftEquiv hq (clebschGordanFourLeftInnerLeftEquiv hq x) =
+@[simp] theorem clebschGordanQuadInnerLeftEquiv_leftInnerLeft
+    (hq : IsGenericQuantumParameter q) (x : ClebschGordanQuadLeft q m n p r ε δ ζ θ) :
+    clebschGordanQuadInnerLeftEquiv hq (clebschGordanQuadLeftInnerLeftEquiv hq x) =
       tensorMap ℂ (UqSl2 q)
         (assoc ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)
-          (LadderModule q p ζ)).toLinearMap LinearMap.id (clebschGordanFourLeftEquiv hq x) := by
-  simp [clebschGordanFourLeftInnerLeftEquiv, tensorCongr_apply]
+          (LadderModule q p ζ)).toLinearMap LinearMap.id (clebschGordanQuadLeftEquiv hq x) := by
+  simp [clebschGordanQuadLeftInnerLeftEquiv, tensorCongr_apply]
 
 /-- The middle three-step edge computes the actual outer reassociation. -/
-@[simp] theorem clebschGordanFourInnerRightEquiv_innerLeftInnerRight
-    (hq : IsGenericQuantumParameter q) (x : ClebschGordanFourInnerLeft q m n p r ε δ ζ θ) :
-    clebschGordanFourInnerRightEquiv hq (clebschGordanFourInnerLeftInnerRightEquiv hq x) =
+@[simp] theorem clebschGordanQuadInnerRightEquiv_innerLeftInnerRight
+    (hq : IsGenericQuantumParameter q) (x : ClebschGordanQuadInnerLeft q m n p r ε δ ζ θ) :
+    clebschGordanQuadInnerRightEquiv hq (clebschGordanQuadInnerLeftInnerRightEquiv hq x) =
       assoc ℂ (UqSl2 q) (LadderModule q m ε)
         (Tensor ℂ (UqSl2 q) (LadderModule q n δ) (LadderModule q p ζ)) (LadderModule q r θ)
-        (clebschGordanFourInnerLeftEquiv hq x) := by
-  simp [clebschGordanFourInnerLeftInnerRightEquiv]
+        (clebschGordanQuadInnerLeftEquiv hq x) := by
+  simp [clebschGordanQuadInnerLeftInnerRightEquiv]
 
 /-- The last three-step edge computes the actual reassociation of the last three factors. -/
-@[simp] theorem clebschGordanFourRightEquiv_innerRightRight
-    (hq : IsGenericQuantumParameter q) (x : ClebschGordanFourInnerRight q m n p r ε δ ζ θ) :
-    clebschGordanFourRightEquiv hq (clebschGordanFourInnerRightRightEquiv hq x) =
+@[simp] theorem clebschGordanQuadRightEquiv_innerRightRight
+    (hq : IsGenericQuantumParameter q) (x : ClebschGordanQuadInnerRight q m n p r ε δ ζ θ) :
+    clebschGordanQuadRightEquiv hq (clebschGordanQuadInnerRightRightEquiv hq x) =
       tensorMap ℂ (UqSl2 q) LinearMap.id
         (assoc ℂ (UqSl2 q) (LadderModule q n δ) (LadderModule q p ζ)
-          (LadderModule q r θ)).toLinearMap (clebschGordanFourInnerRightEquiv hq x) := by
-  simp [clebschGordanFourInnerRightRightEquiv, tensorCongr_apply]
+          (LadderModule q r θ)).toLinearMap (clebschGordanQuadInnerRightEquiv hq x) := by
+  simp [clebschGordanQuadInnerRightRightEquiv, tensorCongr_apply]
 
 /-- The pentagon commutes on the five complete normalized channel spaces. -/
-theorem clebschGordanFourRecouplingEquiv_pentagon (hq : IsGenericQuantumParameter q) :
-    ((clebschGordanFourLeftInnerLeftEquiv
+theorem clebschGordanQuadRecouplingEquiv_pentagon (hq : IsGenericQuantumParameter q) :
+    ((clebschGordanQuadLeftInnerLeftEquiv
       (m := m) (n := n) (p := p) (r := r) (ε := ε) (δ := δ) (ζ := ζ) (θ := θ) hq).trans
-        (clebschGordanFourInnerLeftInnerRightEquiv hq)).trans
-          (clebschGordanFourInnerRightRightEquiv hq) =
-      (clebschGordanFourLeftMiddleEquiv hq).trans (clebschGordanFourMiddleRightEquiv hq) := by
-  rw [clebschGordanFourRecouplingEquiv_factorization]
+        (clebschGordanQuadInnerLeftInnerRightEquiv hq)).trans
+          (clebschGordanQuadInnerRightRightEquiv hq) =
+      (clebschGordanQuadLeftMiddleEquiv hq).trans (clebschGordanQuadMiddleRightEquiv hq) := by
+  rw [clebschGordanQuadRecouplingEquiv_factorization]
   apply LinearEquiv.ext
   intro x
-  apply (clebschGordanFourRightEquiv hq).injective
-  simp only [clebschGordanFourLeftInnerLeftEquiv,
-    clebschGordanFourInnerLeftInnerRightEquiv, clebschGordanFourInnerRightRightEquiv,
-    clebschGordanFourRightEquiv_recoupling,
-    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, tensorCongr_apply,
-    ]
+  apply (clebschGordanQuadRightEquiv hq).injective
+  simp only [clebschGordanQuadLeftInnerLeftEquiv,
+    clebschGordanQuadInnerLeftInnerRightEquiv, clebschGordanQuadInnerRightRightEquiv,
+    clebschGordanQuadRightEquiv_recoupling,
+    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, tensorCongr_apply]
   rw [assoc_pentagon_apply]
+  -- tensorCongr with LinearEquiv.refl evaluates to tensorMap with LinearMap.id.
   rfl
 
-
-
-
 /-- The first three-step edge applies the existing triple recoupling to its inner channel. -/
-theorem clebschGordanFourLeftInnerLeftEquiv_single_apply
+theorem clebschGordanQuadLeftInnerLeftEquiv_single_apply
     (hq : IsGenericQuantumParameter q)
     (i : Fin (min m n + 1)) (j : Fin (min (m + n - 2 * (i : ℕ)) p + 1))
     (k : Fin (min (m + n - 2 * (i : ℕ) + p - 2 * (j : ℕ)) r + 1))
@@ -110,40 +115,21 @@ theorem clebschGordanFourLeftInnerLeftEquiv_single_apply
     (c : Fin (min (m + (n + p - 2 * (a : ℕ)) - 2 * (b : ℕ)) r + 1))
     (x : LadderModule q (m + n - 2 * (i : ℕ) + p - 2 * (j : ℕ) + r - 2 * (k : ℕ))
       (((ε * δ) * ζ) * θ)) :
-    clebschGordanFourLeftInnerLeftEquiv hq
+    clebschGordanQuadLeftInnerLeftEquiv hq
       (Pi.single i (Pi.single j (Pi.single k x))) a b c =
       clebschGordanProjection hq c
         (tensorMap ℂ (UqSl2 q) (recouplingHom hq i j a b) LinearMap.id
           (clebschGordanInclusion hq k x)) := by
-  calc
-    _ = (clebschGordanFourInnerLeftEquiv hq).symm
-        (clebschGordanFourInnerLeftEquiv hq
-          (clebschGordanFourLeftInnerLeftEquiv hq
-            (Pi.single i (Pi.single j (Pi.single k x))))) a b c := by
-      rw [LinearEquiv.symm_apply_apply]
-    _ = _ := by
-      rw [clebschGordanFourInnerLeftEquiv_leftInnerLeft,
-        clebschGordanFourInnerLeftEquiv_symm_apply, clebschGordanFourLeftEquiv_single,
-        clebschGordanQuadLeftInclusion_def, LinearMap.comp_apply, recouplingHom_def]
-      apply congrArg (clebschGordanProjection hq c)
-      generalize clebschGordanInclusion hq k x = z
-      have h₁ := congrArg (fun f => f z)
-        (tensorMap_comp ℂ (UqSl2 q) (clebschGordanLeftInclusion hq i j)
-          (assoc ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)
-            (LadderModule q p ζ)).toLinearMap
-          (LinearMap.id (R := UqSl2 q) (M := LadderModule q r θ)) LinearMap.id)
-      simp only [LinearMap.id_comp, LinearMap.comp_apply] at h₁
-      rw [← h₁]
-      have h₂ := congrArg (fun f => f z)
-        (tensorMap_comp ℂ (UqSl2 q)
-          ((assoc ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)
-            (LadderModule q p ζ)).toLinearMap.comp (clebschGordanLeftInclusion hq i j))
-          (clebschGordanRightProjection hq a b)
-          (LinearMap.id (R := UqSl2 q) (M := LadderModule q r θ)) LinearMap.id)
-      simpa only [LinearMap.id_comp, LinearMap.comp_apply] using h₂.symm
+  rw [← (clebschGordanQuadInnerLeftEquiv hq).symm_apply_apply
+    (clebschGordanQuadLeftInnerLeftEquiv hq (Pi.single i (Pi.single j (Pi.single k x))))]
+  rw [clebschGordanQuadInnerLeftEquiv_leftInnerLeft,
+    clebschGordanQuadInnerLeftEquiv_symm_apply, clebschGordanQuadLeftEquiv_single,
+    clebschGordanQuadLeftInclusion_def, LinearMap.comp_apply, recouplingHom_def]
+  apply congrArg (clebschGordanProjection hq c)
+  simp only [tensorMap_tensorMap_apply, LinearMap.id_comp]
 
 /-- The final three-step edge applies the existing triple recoupling to its right channel. -/
-theorem clebschGordanFourInnerRightRightEquiv_single_apply
+theorem clebschGordanQuadInnerRightRightEquiv_single_apply
     (hq : IsGenericQuantumParameter q)
     (i : Fin (min n p + 1)) (j : Fin (min (n + p - 2 * (i : ℕ)) r + 1))
     (k : Fin (min m (n + p - 2 * (i : ℕ) + r - 2 * (j : ℕ)) + 1))
@@ -151,58 +137,25 @@ theorem clebschGordanFourInnerRightRightEquiv_single_apply
     (c : Fin (min m (n + (p + r - 2 * (a : ℕ)) - 2 * (b : ℕ)) + 1))
     (x : LadderModule q (m + (n + p - 2 * (i : ℕ) + r - 2 * (j : ℕ)) - 2 * (k : ℕ))
       (ε * ((δ * ζ) * θ))) :
-    clebschGordanFourInnerRightRightEquiv hq
+    clebschGordanQuadInnerRightRightEquiv hq
       (Pi.single i (Pi.single j (Pi.single k x))) a b c =
       clebschGordanProjection hq c
         (tensorMap ℂ (UqSl2 q) LinearMap.id (recouplingHom hq i j a b)
           (clebschGordanInclusion hq k x)) := by
-  calc
-    _ = (clebschGordanFourRightEquiv hq).symm
-        (clebschGordanFourRightEquiv hq
-          (clebschGordanFourInnerRightRightEquiv hq
-            (Pi.single i (Pi.single j (Pi.single k x))))) a b c := by
-      rw [LinearEquiv.symm_apply_apply]
-    _ = _ := by
-      rw [clebschGordanFourRightEquiv_innerRightRight,
-        clebschGordanFourRightEquiv_symm_apply, clebschGordanFourInnerRightEquiv_single,
-        clebschGordanQuadRightProjection_def, LinearMap.comp_apply,
-        clebschGordanRightProjection_def, LinearMap.comp_apply, recouplingHom_def,
-        clebschGordanRightProjection_def]
-      apply congrArg (clebschGordanProjection hq c)
-      generalize clebschGordanInclusion hq k x = z
-      have h₁ := congrArg (fun f => f z)
-        (tensorMap_comp ℂ (UqSl2 q)
-          (LinearMap.id (R := UqSl2 q) (M := LadderModule q m ε)) LinearMap.id
-          (clebschGordanLeftInclusion hq i j)
-          (assoc ℂ (UqSl2 q) (LadderModule q n δ) (LadderModule q p ζ)
-            (LadderModule q r θ)).toLinearMap)
-      simp only [LinearMap.id_comp, LinearMap.comp_apply] at h₁
-      rw [← h₁]
-      have h₂ := congrArg (fun f => f z)
-        (tensorMap_comp ℂ (UqSl2 q)
-          (LinearMap.id (R := UqSl2 q) (M := LadderModule q m ε)) LinearMap.id
-          ((assoc ℂ (UqSl2 q) (LadderModule q n δ) (LadderModule q p ζ)
-            (LadderModule q r θ)).toLinearMap.comp (clebschGordanLeftInclusion hq i j))
-          (tensorMap ℂ (UqSl2 q) LinearMap.id (clebschGordanProjection hq a)))
-      simp only [LinearMap.id_comp, LinearMap.comp_apply] at h₂
-      rw [← h₂]
-      have h₃ := congrArg (fun f => f z)
-        (tensorMap_comp ℂ (UqSl2 q)
-          (LinearMap.id (R := UqSl2 q) (M := LadderModule q m ε)) LinearMap.id
-          ((tensorMap ℂ (UqSl2 q) LinearMap.id (clebschGordanProjection hq a)).comp
-            ((assoc ℂ (UqSl2 q) (LadderModule q n δ) (LadderModule q p ζ)
-              (LadderModule q r θ)).toLinearMap.comp (clebschGordanLeftInclusion hq i j)))
-          (clebschGordanProjection hq b))
-      simpa only [LinearMap.id_comp, LinearMap.comp_apply,
-        clebschGordanRightProjection_def, LinearMap.comp_assoc] using h₃.symm
-
-
-
+  rw [← (clebschGordanQuadRightEquiv hq).symm_apply_apply
+    (clebschGordanQuadInnerRightRightEquiv hq (Pi.single i (Pi.single j (Pi.single k x))))]
+  rw [clebschGordanQuadRightEquiv_innerRightRight,
+    clebschGordanQuadRightEquiv_symm_apply, clebschGordanQuadInnerRightEquiv_single,
+    clebschGordanQuadRightProjection_def, LinearMap.comp_apply,
+    clebschGordanRightProjection_def, LinearMap.comp_apply, recouplingHom_def,
+    clebschGordanRightProjection_def]
+  apply congrArg (clebschGordanProjection hq c)
+  simp only [tensorMap_tensorMap_apply, LinearMap.id_comp, LinearMap.comp_assoc]
 
 private theorem innerRight_fixed_channel (hq : IsGenericQuantumParameter q)
     (i : Fin (min n p + 1))
     (g : ClebschGordanRight q m (n + p - 2 * (i : ℕ)) r ε (δ * ζ) θ) :
-    clebschGordanFourInnerRightEquiv hq (Pi.single i g) =
+    clebschGordanQuadInnerRightEquiv hq (Pi.single i g) =
       tensorMap ℂ (UqSl2 q) LinearMap.id
         (tensorMap ℂ (UqSl2 q) (clebschGordanInclusion hq i) LinearMap.id)
         (clebschGordanRightEquiv hq g) := by
@@ -211,7 +164,7 @@ private theorem innerRight_fixed_channel (hq : IsGenericQuantumParameter q)
         (Tensor ℂ (UqSl2 q)
           (Tensor ℂ (UqSl2 q) (LadderModule q n δ) (LadderModule q p ζ))
           (LadderModule q r θ)) :=
-    (clebschGordanFourInnerRightEquiv hq).toLinearMap.comp
+    (clebschGordanQuadInnerRightEquiv hq).toLinearMap.comp
       (LinearMap.single (UqSl2 q)
         (fun i : Fin (min n p + 1) =>
           ClebschGordanRight q m (n + p - 2 * (i : ℕ)) r ε (δ * ζ) θ) i)
@@ -231,45 +184,33 @@ private theorem innerRight_fixed_channel (hq : IsGenericQuantumParameter q)
       apply LinearMap.pi_ext
       intro k x
       simp only [L, R, LinearMap.comp_apply, LinearMap.single_apply,
-        LinearEquiv.coe_toLinearMap, clebschGordanFourInnerRightEquiv_single,
+        LinearEquiv.coe_toLinearMap, clebschGordanQuadInnerRightEquiv_single,
         clebschGordanRightEquiv_single, clebschGordanLeftInclusion_def]
-      have ht := congrArg (fun f => f (clebschGordanInclusion hq k x))
-        (tensorMap_comp ℂ (UqSl2 q)
-          (LinearMap.id (R := UqSl2 q) (M := LadderModule q m ε)) LinearMap.id
-          (clebschGordanInclusion hq j)
-          (tensorMap ℂ (UqSl2 q) (clebschGordanInclusion hq i) LinearMap.id))
-      simpa only [LinearMap.id_comp, LinearMap.comp_apply] using ht
+      simp only [tensorMap_tensorMap_apply, LinearMap.id_comp]
     exact LinearMap.congr_fun hj y
   exact LinearMap.congr_fun h g
 
 /-- The middle edge changes only the outer triple coordinates, preserving the inner channel. -/
-theorem clebschGordanFourInnerLeftInnerRightEquiv_single
+theorem clebschGordanQuadInnerLeftInnerRightEquiv_single
     (hq : IsGenericQuantumParameter q)
     (i : Fin (min n p + 1)) (j : Fin (min m (n + p - 2 * (i : ℕ)) + 1))
     (k : Fin (min (m + (n + p - 2 * (i : ℕ)) - 2 * (j : ℕ)) r + 1))
     (x : LadderModule q (m + (n + p - 2 * (i : ℕ)) - 2 * (j : ℕ) + r - 2 * (k : ℕ))
       ((ε * (δ * ζ)) * θ)) :
-    clebschGordanFourInnerLeftInnerRightEquiv hq
+    clebschGordanQuadInnerLeftInnerRightEquiv hq
       (Pi.single i (Pi.single j (Pi.single k x))) =
       Pi.single i
         (clebschGordanRecouplingEquiv (m := m) (n := n + p - 2 * (i : ℕ)) (p := r)
           (ε := ε) (δ := δ * ζ) (ζ := θ) hq (Pi.single j (Pi.single k x))) := by
-  apply (clebschGordanFourInnerRightEquiv hq).injective
-  rw [clebschGordanFourInnerRightEquiv_innerLeftInnerRight,
-    clebschGordanFourInnerLeftEquiv_single, innerRight_fixed_channel,
+  apply (clebschGordanQuadInnerRightEquiv hq).injective
+  rw [clebschGordanQuadInnerRightEquiv_innerLeftInnerRight,
+    clebschGordanQuadInnerLeftEquiv_single, innerRight_fixed_channel,
     clebschGordanRightEquiv_recoupling, clebschGordanLeftEquiv_single,
     clebschGordanRightInclusion_def]
-  have ht := tensorMap_comp ℂ (UqSl2 q)
-    (clebschGordanInclusion (ε := ε) (δ := δ * ζ) hq j)
-    (tensorMap ℂ (UqSl2 q) LinearMap.id
-      (clebschGordanInclusion (ε := δ) (δ := ζ) hq i))
-    (LinearMap.id (R := UqSl2 q) (M := LadderModule q r θ)) LinearMap.id
-  simp only [LinearMap.id_comp] at ht
-  rw [ht, LinearMap.comp_apply]
-  exact (tensorMap_tensorMap_assoc ℂ (UqSl2 q) LinearMap.id
-    (clebschGordanInclusion hq i) LinearMap.id
-    (tensorMap ℂ (UqSl2 q) (clebschGordanInclusion hq j) LinearMap.id
-      (clebschGordanInclusion hq k x))).symm
-
+  simpa only [tensorMap_tensorMap_apply, LinearMap.id_comp] using
+    (tensorMap_tensorMap_assoc ℂ (UqSl2 q) LinearMap.id
+      (clebschGordanInclusion hq i) LinearMap.id
+      (tensorMap ℂ (UqSl2 q) (clebschGordanInclusion hq j) LinearMap.id
+        (clebschGordanInclusion hq k x))).symm
 
 end TauCeti.UqSl2

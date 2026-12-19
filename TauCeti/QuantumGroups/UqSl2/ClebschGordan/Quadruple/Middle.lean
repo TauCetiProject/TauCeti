@@ -24,7 +24,7 @@ open BialgebraModule LadderModule
 variable (q : ℂ) [Fact (q ≠ 0)] (m n p r : ℕ) (ε δ ζ θ : ℤˣ)
 
 /-- Channel coordinates for the bracketing `(L_m ⊗ L_n) ⊗ (L_p ⊗ L_r)`. -/
-abbrev ClebschGordanFourMiddle :=
+abbrev ClebschGordanQuadMiddle :=
   ∀ i : Fin (min m n + 1), ∀ j : Fin (min p r + 1),
     ∀ k : Fin (min (m + n - 2 * (i : ℕ)) (p + r - 2 * (j : ℕ)) + 1),
       LadderModule q (m + n - 2 * (i : ℕ) + (p + r - 2 * (j : ℕ)) - 2 * (k : ℕ))
@@ -33,8 +33,8 @@ abbrev ClebschGordanFourMiddle :=
 variable {q m n p r ε δ ζ θ}
 
 /-- The normalized decomposition of the tensor product of the two ladder pairs. -/
-def clebschGordanFourMiddleEquiv (hq : IsGenericQuantumParameter q) :
-    ClebschGordanFourMiddle q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
+def clebschGordanQuadMiddleEquiv (hq : IsGenericQuantumParameter q) :
+    ClebschGordanQuadMiddle q m n p r ε δ ζ θ ≃ₗ[UqSl2 q]
       Tensor ℂ (UqSl2 q)
         (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ))
         (Tensor ℂ (UqSl2 q) (LadderModule q p ζ) (LadderModule q r θ)) :=
@@ -50,16 +50,16 @@ def clebschGordanFourMiddleEquiv (hq : IsGenericQuantumParameter q) :
             (tensorCongr ℂ (UqSl2 q) (clebschGordanEquiv hq) (clebschGordanEquiv hq))))
 
 /-- A single middle channel is the binary inclusion followed by both pair inclusions. -/
-@[simp] theorem clebschGordanFourMiddleEquiv_single (hq : IsGenericQuantumParameter q)
+@[simp] theorem clebschGordanQuadMiddleEquiv_single (hq : IsGenericQuantumParameter q)
     (i : Fin (min m n + 1)) (j : Fin (min p r + 1))
     (k : Fin (min (m + n - 2 * (i : ℕ)) (p + r - 2 * (j : ℕ)) + 1))
     (x : LadderModule q
       (m + n - 2 * (i : ℕ) + (p + r - 2 * (j : ℕ)) - 2 * (k : ℕ))
       ((ε * δ) * (ζ * θ))) :
-    clebschGordanFourMiddleEquiv hq (Pi.single i (Pi.single j (Pi.single k x))) =
+    clebschGordanQuadMiddleEquiv hq (Pi.single i (Pi.single j (Pi.single k x))) =
       tensorMap ℂ (UqSl2 q) (clebschGordanInclusion hq i) (clebschGordanInclusion hq j)
         (clebschGordanInclusion hq k x) := by
-  simp only [clebschGordanFourMiddleEquiv, LinearEquiv.trans_apply,
+  simp only [clebschGordanQuadMiddleEquiv, LinearEquiv.trans_apply,
     LinearEquiv.piCongrRight_single, clebschGordanEquiv_single,
     piRight_symm_single, piLeft_symm_single, tensorCongr_apply]
   rw [← LinearMap.comp_apply, ← tensorMap_comp, clebschGordanEquiv_comp_single]
@@ -67,19 +67,19 @@ def clebschGordanFourMiddleEquiv (hq : IsGenericQuantumParameter q) :
   simp only [LinearMap.comp_id, clebschGordanEquiv_comp_single]
 
 /-- Extraction of a middle coordinate uses the two pair projections and the outer projection. -/
-@[simp] theorem clebschGordanFourMiddleEquiv_symm_apply (hq : IsGenericQuantumParameter q)
+@[simp] theorem clebschGordanQuadMiddleEquiv_symm_apply (hq : IsGenericQuantumParameter q)
     (x : Tensor ℂ (UqSl2 q)
       (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ))
       (Tensor ℂ (UqSl2 q) (LadderModule q p ζ) (LadderModule q r θ)))
     (i : Fin (min m n + 1)) (j : Fin (min p r + 1))
     (k : Fin (min (m + n - 2 * (i : ℕ)) (p + r - 2 * (j : ℕ)) + 1)) :
-    (clebschGordanFourMiddleEquiv hq).symm x i j k =
+    (clebschGordanQuadMiddleEquiv hq).symm x i j k =
       clebschGordanProjection hq k
         (tensorMap ℂ (UqSl2 q) (clebschGordanProjection hq i)
           (clebschGordanProjection hq j) x) := by
   induction x using Tensor.inductionOn with
   | htmul a b =>
-    simp [clebschGordanFourMiddleEquiv, piLeft_apply, piRight_apply,
+    simp [clebschGordanQuadMiddleEquiv, piLeft_apply, piRight_apply,
       clebschGordanProjection_apply]
   | hadd x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
 
