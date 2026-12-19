@@ -244,6 +244,15 @@ noncomputable def powerSeriesCoordinateProdBaseChange :
     ((Algebra.TensorProduct.congr AlgEquiv.refl (powerSeriesCoordinateProd hG hH ha hb)).trans
       (baseChangeEquiv ℤ_[p] O (G × H)))
 
+/-- The coordinate over `O` moves to `O ⊗ ℤ_p⟦X₀,X₁⟧`, applies the coordinate over `ℤ_p` to the
+second factor, and identifies `O ⊗ ℤ_p[[G × H]]` with `O[[G × H]]`. -/
+theorem powerSeriesCoordinateProdBaseChange_def :
+    powerSeriesCoordinateProdBaseChange O hG hH ha hb =
+      (MvPowerSeries.baseChangeEquiv (Fin 2) ℤ_[p] O).symm.trans
+        ((Algebra.TensorProduct.congr AlgEquiv.refl (powerSeriesCoordinateProd hG hH ha hb)).trans
+          (baseChangeEquiv ℤ_[p] O (G × H))) :=
+  (rfl)
+
 /-- On series with coefficients from `ℤ_p`, the coordinate over `O` is the coordinate over `ℤ_p`
 followed by extension of the coefficients. Since these series span `O⟦X₀,X₁⟧` over `O`, this
 determines the `O`-algebra map. -/
