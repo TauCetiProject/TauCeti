@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Units
+public import TauCeti.Geometry.Lie.Subgroup.Conjugation
 public import TauCeti.Geometry.Lie.Exponential.Matrix.Basic
+public import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The linear Lie algebra of a matrix subgroup
@@ -17,7 +19,8 @@ whole exponential line stays in `G`. For closed `G` the coordinate equivalence
 The identification shows that the set is closed under addition and matrix commutators.
 
 Inverse-transpose stability of `G` implies transpose stability of its linear Lie algebra, without
-a closedness hypothesis.
+a closedness hypothesis. If the Lie algebra commutes with a matrix on an invariant quotient,
+then the identity component of a closed subgroup commutes with it on that quotient.
 -/
 
 public section
@@ -27,6 +30,15 @@ open scoped Matrix Matrix.Norms.Operator
 noncomputable section
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The difference between a conjugate and the original matrix acts on a transformed vector
+by the commutator of the two matrices on the original vector. -/
+theorem Matrix.GeneralLinearGroup.conj_sub_mulVec_mulVec {R : Type*} [Ring R]
+    (g : Matrix.GeneralLinearGroup n R) (y : Matrix n n R) (w : n → R) :
+    (g.val * y * (↑(g⁻¹) : Matrix n n R) - y) *ᵥ (g.val *ᵥ w) =
+      g.val *ᵥ y *ᵥ w - y *ᵥ g.val *ᵥ w := by
+  rw [Matrix.sub_mulVec]
+  simp only [Matrix.mulVec_mulVec, Units.inv_mul_cancel_right]
 
 namespace Subgroup
 
@@ -42,5 +54,38 @@ theorem transpose_mem_linearLieAlgebra
   have h := hG _ (hX (-t))
   rw [Matrix.inverseTranspose_expUnit, Matrix.transpose_smul] at h
   simpa only [neg_smul, neg_neg] using h
+
+open Matrix
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Subgroup (GeneralLinearGroup ι ℝ)}
+  {s : Matrix ι ι ℝ} {u : GeneralLinearGroup ι ℝ} {V W : Submodule ℝ (ι → ℝ)}
+
+/-- A matrix commutes with each element of the identity component
+modulo `W` on `V` if it commutes with each Lie algebra element there. -/
+theorem commutator_mulVec_mem_of_commutator_mem
+    (hH : IsClosed (H : Set (GeneralLinearGroup ι ℝ)))
+    (hu : u ∈ H.ambientConnectedComponentOfOne)
+    (hv : ∀ g ∈ H, ∀ v ∈ V, g.val *ᵥ v ∈ V)
+    (hw : ∀ g ∈ H, ∀ v ∈ W, g.val *ᵥ v ∈ W)
+    (hc : ∀ x ∈ H.linearLieSubalgebra, ∀ v ∈ V, (x * s - s * x) *ᵥ v ∈ W)
+    (v : ι → ℝ) (hv' : v ∈ V) :
+    s *ᵥ u.val *ᵥ v - u.val *ᵥ s *ᵥ v ∈ W := by
+  let P : Submodule ℝ (Matrix ι ι ℝ) := (V.compatibleMaps W).comap (Matrix.mulVecBilin ℝ ℝ)
+  have mem_P_iff (x : Matrix ι ι ℝ) : x ∈ P ↔ ∀ v ∈ V, x *ᵥ v ∈ W := by
+    simp only [P, Submodule.mem_comap, Submodule.mem_compatibleMaps, le_iff_mem_imp_mem,
+      Matrix.mulVecBilin_apply]
+  have hp (g : GeneralLinearGroup ι ℝ) (hg : g ∈ H) (x : Matrix ι ι ℝ) (hx : x ∈ P) :
+      g.val * x * (↑(g⁻¹) : Matrix ι ι ℝ) ∈ P := by
+    apply (mem_P_iff _).mpr
+    intro w hm
+    rw [← mulVec_mulVec, ← mulVec_mulVec]
+    exact hw _ hg _ ((mem_P_iff x).mp hx _ (hv _ (H.inv_mem hg) _ hm))
+  have hx (x : Matrix ι ι ℝ) (hx : x ∈ H.linearLieSubalgebra) : x * s - s * x ∈ P :=
+    (mem_P_iff _).mpr (hc x hx)
+  have h := (mem_P_iff _).mp (conj_sub_mem_of_commutator_mem hH hu hp hx)
+  have hm := W.neg_mem (h _ (hv _ (H.ambientConnectedComponentOfOne_le hu) _ hv'))
+  simpa only [GeneralLinearGroup.conj_sub_mulVec_mulVec, neg_sub] using hm
 
 end Subgroup
