@@ -11,10 +11,11 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasisFunctor.Basic
 
 `map_left` and `map_right` transport the left and right fusion channels through
 the monoidal tensorator. The theorem `map_fSymbols` preserves the complete
-extracted F-symbol datum, including F and Finv, when both the source family and
-its image satisfy `IsSplitSimpleFamily`. Thus a category and its image under a
-fully faithful linear monoidal functor have the same extracted F-symbols;
-this provides the comparison used in a reconstruction equivalence.
+extracted F-symbol datum, including F and Finv, for a fixed chosen basis `φ` and
+its transported basis `φ.map F` on the image family. It assumes both
+`hS : IsSplitSimpleFamily R S` and
+`hFS : IsSplitSimpleFamily R (fun a ↦ F.obj (S a))`. Under these hypotheses, the transported
+basis extracts the same F-symbols as `φ`: `(φ.map F).fSymbols hFS = φ.fSymbols hS`.
 -/
 
 public section

@@ -10,12 +10,16 @@ public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.CategoryTheory.Linear.FullyFaithful
 
 /-!
-# Scalar multiples and the tensor product in a monoidal linear category
+# Tensor products and hom equivalences in monoidal linear categories
 
 In an `R`-linear monoidal category whose whiskerings are `R`-linear (Mathlib's
 `CategoryTheory.MonoidalLinear`), the tensor product of morphisms commutes with scalar
 multiplication in each variable.  Mathlib records this only for the whiskerings; these are the
 statements needed to see that a tensor product of morphisms is `R`-bilinear.
+
+The file also records how the hom equivalence of a fully faithful linear monoidal functor,
+composed with its tensorator, acts on morphisms out of `X ⊗ Y`. The hom equivalence is supplied
+by `TauCeti.CategoryTheory.Linear.FullyFaithful`; the composite sends `f` to `μ F X Y ≫ F.map f`.
 -/
 
 public section
