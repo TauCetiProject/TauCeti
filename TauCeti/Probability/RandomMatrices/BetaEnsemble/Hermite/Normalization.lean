@@ -151,31 +151,6 @@ theorem hermiteBetaPartition_one_eq_hermiteBetaSelbergConst (β : ℝ) :
       (div_nonpos_of_nonneg_of_nonpos (by positivity) hβ')]
     simp [hermiteBetaSelbergConst, hpow]
 
-/-- Gamma ratio in the two-particle normalization, from the duplication formula. -/
-private theorem gamma_ratio_eq_of_duplication {β : ℝ} (hβ : 0 < β) :
-    Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
-      2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
-  have hGamma : 0 < Real.Gamma (1 + β / 2) :=
-    Real.Gamma_pos_of_pos (by linarith)
-  have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hdup := Real.Gamma_mul_Gamma_add_half ((β + 1) / 2)
-  rw [show (β + 1) / 2 + 1 / 2 = 1 + β / 2 by ring,
-    show 2 * ((β + 1) / 2) = 1 + β by ring,
-    show 1 - (1 + β) = -β by ring] at hdup
-  have hpow : (2 : ℝ) ^ β * 2 ^ (-β) = 1 := by
-    rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2),
-      add_neg_cancel, Real.rpow_zero]
-  have hscaled :
-      2 ^ β * Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2) =
-        Real.sqrt Real.pi * Real.Gamma (1 + β) := by
-    calc
-      _ = 2 ^ β * (Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2)) := by ring
-      _ = 2 ^ β * (Real.Gamma (1 + β) * 2 ^ (-β) * Real.sqrt Real.pi) := by rw [hdup]
-      _ = (2 ^ β * 2 ^ (-β)) * Real.sqrt Real.pi * Real.Gamma (1 + β) := by ring
-      _ = Real.sqrt Real.pi * Real.Gamma (1 + β) := by rw [hpow]; ring
-  apply (div_eq_div_iff hGamma.ne' hpi.ne').2
-  simpa [mul_assoc, mul_comm, mul_left_comm] using hscaled.symm
-
 /-- At `n = 2` and positive `β`, the Hermite beta partition function matches the Mehta–Selberg
 constant with the quadratic weight convention `c = β * n / 2`. -/
 theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ} (hβ : 0 < β) :
@@ -185,7 +160,7 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
   have hGamma : 0 < Real.Gamma (1 + β / 2) :=
     Real.Gamma_pos_of_pos (by linarith)
   have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hratio := gamma_ratio_eq_of_duplication hβ
+  have hratio := Real.Gamma_add_one_div_Gamma_add_one_div_two hGamma.ne'
   have hselberg :
       hermiteBetaSelbergConst β β 2 =
         β ^ (-(1 + β / 2)) * (2 * Real.pi) *
