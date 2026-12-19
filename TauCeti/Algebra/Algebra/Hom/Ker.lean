@@ -1,0 +1,50 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.Algebra.Algebra.Hom
+
+/-!
+# Kernels of algebra homomorphisms to the base ring
+
+Let `B` be an `R`-algebra whose structure map `R → B` is surjective, for instance `R` itself. An
+algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f a` is the image of
+`r : R`, then `a - r` lies in the kernel. Over a field `k`, the kernels of distinct homomorphisms
+`A →ₐ[k] k` are distinct maximal ideals, so they are coprime.
+
+## Main results
+
+* `AlgHom.ker_injective_of_surjective`: algebra homomorphisms to an algebra onto which the base ring
+  surjects are determined by their kernels.
+* `AlgHom.isCoprime_ker`: distinct algebra homomorphisms to the base field have coprime kernels.
+-/
+
+public section
+
+namespace AlgHom
+
+/-- Algebra homomorphisms to an algebra onto which the base ring surjects are determined by their
+kernels. -/
+theorem ker_injective_of_surjective {R A B : Type*} [CommSemiring R] [Ring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (hB : Function.Surjective (algebraMap R B)) :
+    Function.Injective fun f : A →ₐ[R] B ↦ RingHom.ker (f : A →+* B) := by
+  intro f g (h : RingHom.ker (f : A →+* B) = RingHom.ker (g : A →+* B))
+  ext a
+  obtain ⟨r, hr⟩ := hB (f a)
+  have hf : f (a - algebraMap R A r) = 0 := by
+    rw [sub_eq_add_neg, map_add, ← hr, ← f.commutes, map_add_eq_zero f (add_neg_cancel _)]
+  have hg : g (a - algebraMap R A r) = 0 := RingHom.mem_ker.mp (h ▸ RingHom.mem_ker.mpr hf)
+  calc f a
+    _ = g (a - algebraMap R A r) + g (algebraMap R A r) := by rw [hg, zero_add, g.commutes, hr]
+    _ = g a := by rw [← map_add, sub_add_cancel]
+
+/-- Distinct algebra homomorphisms to the base field have coprime kernels. -/
+theorem isCoprime_ker {k A : Type*} [Field k] [CommRing A] [Algebra k A] {f g : A →ₐ[k] k}
+    (h : f ≠ g) : IsCoprime (RingHom.ker (f : A →+* k)) (RingHom.ker (g : A →+* k)) :=
+  Ideal.isCoprime_of_isMaximal (ker_injective_of_surjective Function.surjective_id |>.ne h)
+
+end AlgHom

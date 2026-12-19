@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Order.Partition.Finpartition
 public import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Data.Finset.Card
@@ -41,6 +42,8 @@ and integrable, vanishing mixed second moments
 `star W ⬝ᵥ A *ᵥ W` is integrable with expectation `∑ i, A i i * E[‖W i‖ ^ 2]`
 (`TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_integral_eq_zero` and
 `TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun`).
+The integral of a measurable function of two independent variables is the iterated integral
+against their laws (`ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
 
@@ -309,6 +312,17 @@ theorem integrable_and_integral_norm_comp_prodMk_le_of_sections {Ω α β E : Ty
   rw [← integral_map (hX.prodMk hY) hf.norm.aestronglyMeasurable, hmap, integral_prod _ hi.norm]
   exact integral_mono_ae hg' hg (hsection'.mono fun _ hx ↦ hx.2)
 
+/-- The integral of a measurable function of two independent random variables is the iterated
+integral against their laws. -/
+theorem lintegral_comp_prodMk_eq_lintegral_lintegral {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {G : α × β → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ ω, G (X ω, Y ω) ∂P = ∫⁻ x, ∫⁻ y, G (x, y) ∂P.map Y ∂P.map X := by
+  rw [← lintegral_map' hG.aemeasurable (hX.prodMk hY), hXY.map_prod_eq_prod_map_map hX hY,
+    lintegral_prod _ hG.aemeasurable]
+
 /-- Bound an event of two independent random variables by an almost-everywhere bound on its
 sections. The section is measured under the law of the second variable. -/
 theorem measureReal_preimage_le {Ω α β : Type*}
@@ -472,6 +486,42 @@ theorem integral_fun_prod_comp_fiberwise {Ω κ ι β 𝕜 : Type*} [MeasurableS
     ∫ ω, ∏ i, φ i (Y (e i) ω) ∂P = ∏ j, ∫ ω, ∏ i with e i = j, φ i (Y j ω) ∂P :=
   hY.integral_fun_prod_comp_fiberwise_of_maps_to (fun _ _ ↦ Finset.mem_univ _)
     (fun j _ ↦ mY j) (fun i _ ↦ hφ i)
+
+open Finset in
+/-- **Expected products of functions of independent variables, grouped by blocks.** Let `Y` be an
+independent family, and let the factors `φ i (Y (e i))` of a finite product be grouped into the
+blocks of a partition `Q` of the factor indices such that two factors reading the same member of
+`Y` lie in the same block. Then the expectation of the product is the product, over the blocks, of
+the expectations of the products of the factors in each block. -/
+theorem integral_fun_prod_comp_eq_prod_parts {Ω κ ι β 𝕜 : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace β] [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
+    {P : Measure Ω} {Y : κ → Ω → β} (hY : iIndepFun Y P) {e : ι → κ}
+    (mY : ∀ i, AEMeasurable (Y (e i)) P) {φ : ι → β → 𝕜}
+    (hφ : ∀ i, AEStronglyMeasurable (φ i) (P.map (Y (e i))))
+    (Q : Finpartition (univ : Finset ι)) (hQ : ∀ i j, e i = e j → j ∈ Q.part i) :
+    ∫ ω, ∏ i, φ i (Y (e i) ω) ∂P = ∏ B ∈ Q.parts, ∫ ω, ∏ i ∈ B, φ i (Y (e i) ω) ∂P := by
+  classical
+  have hle : (⊥ : Finpartition (univ.image e)).comap e ≤ Q := by
+    refine Finpartition.le_iff_forall_part_subset.2 fun i j hj ↦ ?_
+    rw [Finpartition.part_comap_bot (mem_univ i)] at hj
+    exact hQ i j (mem_filter.mp hj).2.symm
+  let R := Q.pushforward e hle
+  have mYt : ∀ j ∈ univ.image e, AEMeasurable (Y j) P := fun j hj ↦
+    (mem_image.mp hj).elim fun i hi ↦ hi.2 ▸ mY i
+  rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to (s := univ) (t := univ.image e)
+    (fun i _ ↦ mem_image_of_mem _ (mem_univ i)) mYt (fun i _ ↦ hφ i),
+    ← Finpartition.comap_pushforward hle, Finpartition.prod_parts_comap,
+    ← R.prod_prod_parts]
+  refine prod_congr rfl fun B hB ↦ ?_
+  rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to
+    (fun i hi ↦ (mem_filter.mp hi).2) (fun j hj ↦ mYt j (R.le hB hj)) (fun i _ ↦ hφ i)]
+  refine prod_congr rfl fun j hj ↦ ?_
+  have hfib : (univ.filter fun i ↦ e i ∈ B).filter (fun i ↦ e i = j) =
+      univ.filter (fun i ↦ e i = j) := by
+    ext i
+    simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
+    exact fun hi ↦ hi ▸ hj
+  rw [hfib]
 
 open Finset in
 /-- **Expected products reading each member at least twice.** Let `Y` be an independent family,

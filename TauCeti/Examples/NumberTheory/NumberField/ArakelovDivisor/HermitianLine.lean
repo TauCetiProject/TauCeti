@@ -38,10 +38,6 @@ noncomputable abbrev two : ℚˣ := Units.mk0 2 two_ne_zero
 /-- The principal divisor `(2)` of `ℚ`. -/
 noncomputable abbrev D₂ : ArakelovDivisor ℚ := principal ℚ (Additive.ofMul two)
 
-/-- The infinite place of `ℚ` takes the value `2` at `2`. -/
-theorem infinitePlace_two (v : InfinitePlace ℚ) : v (2 : ℚ) = 2 := by
-  simp
-
 /-- **`O((2))` has the norm `2 |·|`.** -/
 theorem placeNorm_D₂ (v : InfinitePlace ℚ)
     (x : ((D₂.finitePart⁻¹ : (FractionalIdeal (𝓞 ℚ)⁰ ℚ)ˣ) : FractionalIdeal (𝓞 ℚ)⁰ ℚ)) :
@@ -64,7 +60,7 @@ theorem two_mem : (2 : ℚ) ∈ ((D₂.finitePart⁻¹ : (FractionalIdeal (𝓞 
 (`TauCeti.ArakelovDivisor.placeNorm_hermitianMetric_principal_inv`). -/
 theorem placeNorm_D₂_two (v : InfinitePlace ℚ) :
     D₂.hermitianMetric.placeNorm v ⟨2, two_mem⟩ = 4 := by
-  rw [placeNorm_D₂, infinitePlace_two]
+  rw [placeNorm_D₂, InfinitePlace.map_ofNat]
   norm_num
 
 /-- `O((2))` is isometric to the trivial line `O(0)`. -/
@@ -94,7 +90,7 @@ theorem card_infinitePlace : Fintype.card (InfinitePlace K) = 1 := by
 /-- **Forgetting the multiplicity breaks the degree**: the divisor `D` has degree
 `log 4 - log 2 = log 2`. -/
 theorem degree_D : degree K D = Real.log 4 - Real.log 2 := by
-  have hv (v : InfinitePlace K) : v (2 : K) = 2 := by simpa using v.map_natCast 2
+  have hv (v : InfinitePlace K) : v (2 : K) = 2 := v.map_ofNat 2
   have hnorm : Algebra.norm ℚ (2 : K) = 4 := by
     rw [← map_ofNat (algebraMap ℚ K) 2, Algebra.norm_algebraMap, QuadraticAlgebra.finrank_eq_two]
     norm_num

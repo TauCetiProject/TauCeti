@@ -20,8 +20,11 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Isodiametric
 
 Mathlib's Euclidean Hausdorff measure `μHE[d]` is the raw Hausdorff measure `μH[d]` rescaled by
 the constant that makes it agree with Lebesgue measure on `d`-dimensional Euclidean space. This
-constant is positive and finite, so the two normalizations have the same null sets and the same
-sets of finite measure, and lower Lebesgue integrals pull out this finite scalar factor
+constant is positive and finite, so the two normalizations have the same null sets, the same
+almost-everywhere filters, also after restriction to a set
+(`MeasureTheory.Measure.ae_euclideanHausdorffMeasure`,
+`MeasureTheory.Measure.ae_restrict_euclideanHausdorffMeasure`), the same sets of finite measure,
+and lower Lebesgue integrals pull out this finite scalar factor
 (`TauCeti.lintegral_euclideanHausdorffMeasure`); statements of either kind may be proved with
 either normalization. Since `μHE[finrank ℝ E]` is Lebesgue volume on a finite-dimensional real
 inner product space `E` and Hausdorff measure decreases with the dimension parameter, every
@@ -128,6 +131,19 @@ theorem euclideanHausdorffMeasure_lt_top_iff {d : ℕ} {s : Set X} :
     μHE[d] s < ∞ ↔ μH[d] s < ∞ := by
   rw [euclideanHausdorffMeasure_def, smul_apply, ENNReal.smul_def, smul_eq_mul]
   simp [lt_top_iff_ne_top, ENNReal.mul_eq_top, addHaarScalarFactor_volume_hausdorffMeasure_ne_zero]
+
+/-- The Euclidean Hausdorff measure `μHE[d]` and the raw Hausdorff measure `μH[d]` have the same
+almost-everywhere filter. -/
+theorem ae_euclideanHausdorffMeasure {d : ℕ} : ae (μHE[d] : Measure X) = ae μH[d] := by
+  rw [euclideanHausdorffMeasure_def,
+    ae_smul_measure_eq (addHaarScalarFactor_volume_hausdorffMeasure_ne_zero d)]
+
+/-- The restrictions of the Euclidean Hausdorff measure `μHE[d]` and of the raw Hausdorff measure
+`μH[d]` to any set have the same almost-everywhere filter. -/
+theorem ae_restrict_euclideanHausdorffMeasure {d : ℕ} (s : Set X) :
+    ae ((μHE[d] : Measure X).restrict s) = ae (μH[d].restrict s) := by
+  rw [euclideanHausdorffMeasure_def, restrict_smul,
+    ae_smul_measure_eq (addHaarScalarFactor_volume_hausdorffMeasure_ne_zero d)]
 
 end Comparison
 

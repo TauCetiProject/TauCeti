@@ -17,6 +17,8 @@ For `p : E → X`, the fibre of `p` over `x` is the set `p ⁻¹' {x}`. This fil
 fibre constructions used in covering-space development and finite-preimage criteria used for
 finite-branch fibres. These results are stated for bare functions and equivalences. A
 `ContinuousMap` or a `Homeomorph` is applied through its underlying function or equivalence.
+The file also gives descent through a surjection for maps constant on its fibres. Two
+surjections with identical fibres induce a bijection of their codomains.
 
 * `Function.fiberMap`: a map `f : E → F` commuting with the projections to `X` restricts to the
   fibres over each point. It is `Set.MapsTo.restrict` for the fibre inclusion, so its application,
@@ -30,6 +32,8 @@ finite-branch fibres. These results are stated for bare functions and equivalenc
 
 ## Main declarations
 
+* `Function.Surjective.bijective_extend_of_same_fibers`: surjections with identical fibers induce a
+  bijective map.
 * `Function.mapsTo_fiber`: a map over `X` sends each fibre into the corresponding fibre.
 * `Function.fiberMap`: the restriction of a map over `X` to the fibre over `x`.
 * `Function.bijective_fiberMap_of_comp_eq`: a map of double covers, intertwining the involutions
@@ -43,6 +47,21 @@ finite-branch fibres. These results are stated for bare functions and equivalenc
 public section
 
 namespace Function
+
+/-- Surjections with identical fibers induce a bijection between their codomains. -/
+theorem Surjective.bijective_extend_of_same_fibers {A X Y : Type*} {p : A → X} {q : A → Y}
+    (hp : Surjective p) (hq : Surjective q) (h : ∀ a b, q a = q b ↔ p a = p b) (e' : X → Y) :
+    Bijective (extend p q e') := by
+  have hfactor : FactorsThrough q p := fun {a b} ↦ (h a b).2
+  have happ := hfactor.extend_apply e'
+  constructor
+  · intro x y hxy
+    obtain ⟨a, rfl⟩ := hp x
+    obtain ⟨b, rfl⟩ := hp y
+    exact (h a b).1 ((happ a).symm.trans (hxy.trans (happ b)))
+  · intro y
+    obtain ⟨a, rfl⟩ := hq y
+    exact ⟨p a, happ a⟩
 
 variable {E F G X : Type*} {p : E → X} {q : F → X} {r : G → X}
 

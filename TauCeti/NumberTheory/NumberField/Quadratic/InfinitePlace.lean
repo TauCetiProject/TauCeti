@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
+public import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 
 /-!
 # The infinite places of a quadratic field `ℚ(√d)`
@@ -22,6 +24,9 @@ embeddings fixed on `ℚ(θ)` to be real. Combining them,
 `NumberField.isTotallyComplex_iff_neg_of_sq_ratCast` shows that `ℚ(√d)` is totally complex exactly
 when `d < 0`, both for a presented field and for the model `QuadraticAlgebra ℚ a 0` of a nonsquare
 rational `a`.
+
+A field of degree two with two distinct real embeddings `v₁ ≠ v₂` has no further real
+embeddings, so an element is totally positive exactly when it is positive at `v₁` and at `v₂`.
 
 An imaginary quadratic field, a totally complex field of degree `2`, has a single infinite place,
 the place of either of its two complex embeddings `σ`. Hence its norm and trace are read off `σ`:
@@ -37,6 +42,9 @@ the place of either of its two complex embeddings `σ`. Hence its norm and trace
   quadratic field has a presentation with negative squarefree radicand.
 * `QuadraticAlgebra.isTotallyComplex_iff`: `QuadraticAlgebra ℚ a 0` is totally complex exactly
   when `a < 0`.
+* `NumberField.eq_or_eq_of_finrank_eq_two`, `NumberField.isTotallyPositive_iff_of_finrank_eq_two`:
+  a field of degree two with distinct real embeddings `v₁ ≠ v₂` has no other real embeddings, and
+  an element is totally positive exactly when it is positive at `v₁` and at `v₂`.
 * `TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two`: an imaginary quadratic field has a
   single infinite place.
 * `TauCeti.NumberField.abs_norm_eq_norm_sq_of_finrank_eq_two`,
@@ -85,6 +93,31 @@ theorem exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top_of_isTotallyComplex [IsTo
   obtain ⟨θ, d, hmin, hgen, hd⟩ := exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top hK
   exact ⟨θ, d, hmin, hgen, hd,
     (isTotallyComplex_iff_neg_of_minpoly_eq_X_sq_sub_C hmin hgen).mp inferInstance⟩
+
+/-- A field of degree two over `ℚ` with two distinct real embeddings `v₁ ≠ v₂` has no other real
+embeddings. -/
+theorem eq_or_eq_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) {v₁ v₂ : K →+* ℝ} (hv : v₁ ≠ v₂)
+    (φ : K →+* ℝ) : φ = v₁ ∨ φ = v₂ := by
+  -- Composed with `ℝ → ℂ`, the three embeddings would be distinct complex embeddings of `K`, of
+  -- which there are only `finrank ℚ K = 2`.
+  by_contra! hφ
+  have hι : Function.Injective fun σ : K →+* ℝ ↦ Complex.ofRealHom.comp σ := fun σ τ e ↦
+    RingHom.ext fun x ↦ Complex.ofReal_injective (RingHom.congr_fun e x)
+  have h3 : 2 < Fintype.card (K →+* ℂ) := Fintype.two_lt_card_iff.2
+    ⟨_, _, _, hι.ne hv, hι.ne hφ.1.symm, hι.ne hφ.2.symm⟩
+  rw [Embeddings.card, hK] at h3
+  exact lt_irrefl _ h3
+
+/-- In a field of degree two over `ℚ` with distinct real embeddings `v₁ ≠ v₂`, an element is
+totally positive exactly when it is positive at `v₁` and at `v₂`. -/
+theorem isTotallyPositive_iff_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) {v₁ v₂ : K →+* ℝ}
+    (hv : v₁ ≠ v₂) {x : K} : IsTotallyPositive x ↔ 0 < v₁ x ∧ 0 < v₂ x := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ isTotallyPositive_iff.2 fun w hw ↦ ?_⟩
+  · obtain ⟨w₁, hw₁, e₁⟩ := InfinitePlace.exists_embedding_of_isReal_eq v₁
+    obtain ⟨w₂, hw₂, e₂⟩ := InfinitePlace.exists_embedding_of_isReal_eq v₂
+    exact ⟨e₁ ▸ isTotallyPositive_iff.1 h w₁ hw₁, e₂ ▸ isTotallyPositive_iff.1 h w₂ hw₂⟩
+  · rcases eq_or_eq_of_finrank_eq_two hK hv (InfinitePlace.embedding_of_isReal hw) with e | e <;>
+      rw [e] <;> assumption
 
 end NumberField
 

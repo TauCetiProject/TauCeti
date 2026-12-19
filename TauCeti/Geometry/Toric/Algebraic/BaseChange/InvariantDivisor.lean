@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Basic
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RayIdeal
@@ -259,9 +260,8 @@ theorem comap_affineChartι_vanishingIdeal_rayGenericPoint_of_le (ρ : Φ.Ray) (
     (Scheme.IdealSheafData.vanishingIdeal
         ⟨closure {(Φ.rayGenericPoint R ρ : Φ.finiteFanScheme R)}, isClosed_closure⟩).comap
         (Φ.affineChartι R σ) =
-      Scheme.IdealSheafData.ofIdealTop
-        ((rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (ρ.toToricRay Φ σ hρσ)).map
-          (Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice σ.val))).inv.hom) := by
+      Scheme.IdealSheafData.ofIdealSpec
+        (rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (ρ.toToricRay Φ σ hρσ)) := by
   let p : ↥(affineChart R Φ.lattice σ.val) :=
     (⟨rayChartIdeal Φ.lattice (Φ.isToricCone σ.property) R (ρ.toToricRay Φ σ hρσ),
       inferInstance⟩ : PrimeSpectrum _)
@@ -301,7 +301,7 @@ theorem comap_vanishingIdeal_rayGenericPoint (S : Type u) [CommRing S] [Algebra 
   · rw [Φ.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_le R ρ σ hρσ,
       Φ.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_le S ρ σ hρσ]
     dsimp only [Spec.algebraMap]
-    rw [Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom,
+    rw [Scheme.IdealSheafData.comap_ofIdealSpec, CommRingCat.hom_ofHom,
       rayChartIdeal_map_algebraMap]
   · rw [Φ.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_not_le R ρ σ hρσ,
       Φ.comap_affineChartι_vanishingIdeal_rayGenericPoint_of_not_le S ρ σ hρσ,

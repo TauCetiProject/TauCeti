@@ -39,8 +39,10 @@ of the open half-space (`TauCeti.eventuallyEq_comp_snd_of_lt`,
 `TauCeti.eventuallyEq_comp_snd_of_gt`). A function on a product that is continuous at every
 point of the graph of a map over a set, where the map is continuous, restricts to a continuous map
 on that graph (`TauCeti.continuousOn_comp_prodMk_of_continuousAt`,
-`TauCeti.continuous_comp_prodMk_of_continuousAt`). Pairing with a fixed point `x` sends a
-filter `l` to `𝓝 x ×ˢ l` (`TauCeti.tendsto_prodMk_right_nhds`). A map of `X × Y` continuous on
+`TauCeti.continuous_comp_prodMk_of_continuousAt`). The slice `t ↦ G (c, t)` of a jointly
+continuous family `G : P × S → X → Z` is jointly continuous (`TauCeti.continuous_uncurry_of_eq`).
+Pairing with a fixed point `x` sends a filter `l` to `𝓝 x ×ˢ l`
+(`TauCeti.tendsto_prodMk_right_nhds`). A map of `X × Y` continuous on
 `univ ×ˢ S` and sending it into `univ ×ˢ S'` restricts to a continuous map `X × S → X' × S'`
 (`ContinuousOn.continuous_restrict_univ_prod`). If a family `g i` tends jointly to a filter `la`
 near `z` along a filter `l`, then each member of `la` receives a common open neighbourhood of `z`
@@ -255,6 +257,18 @@ theorem continuous_comp_prodMk_of_continuousAt {Z : Type*} [TopologicalSpace Z] 
     Continuous fun x ↦ F (x, u x) :=
   continuousOn_univ.1 <|
     continuousOn_comp_prodMk_of_continuousAt (fun x _ ↦ hF x) hu.continuousOn
+
+/-- **The slices of a jointly continuous family are jointly continuous.** If the family
+`G : P × S → X → Z` is jointly continuous and its slice at `c : P` is `H`, that is
+`G (c, t) = H t` for every `t`, then `H` is jointly continuous. -/
+theorem continuous_uncurry_of_eq {P S Z : Type*} [TopologicalSpace P] [TopologicalSpace S]
+    [TopologicalSpace Z] {G : P × S → X → Z} {H : S → X → Z} {c : P}
+    (hG : Continuous (Function.uncurry G)) (hc : ∀ t, G (c, t) = H t) :
+    Continuous (Function.uncurry H) := by
+  have h : Function.uncurry H = fun p : S × X ↦ Function.uncurry G ((c, p.1), p.2) :=
+    funext fun ⟨t, x⟩ ↦ by simp [hc]
+  rw [h]
+  exact hG.comp (by fun_prop)
 
 /-- If `f (s, t) = g t` for `s ≤ a`, then `f` agrees with `(s, t) ↦ g t` near every point with
 `s < a`. -/

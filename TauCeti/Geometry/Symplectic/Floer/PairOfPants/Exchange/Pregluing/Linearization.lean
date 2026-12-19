@@ -57,11 +57,11 @@ the linear gluing estimate and index additivity for a cylinder glued into an end
   with the transfer along it cut off below the height `1` of the recentred end
   (`TauCeti.Floer.recenteredFarEndTransfer`). The index additivity also needs that the chart leaves
   every compact set
-  (`TauCeti.Floer.exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem`) and that its
-  conformal scale times the square root of the weight is at least `1` far out; both follow from
-  the standard output end, where `‖φ'_∞(s, t)‖ = 2 e^{2πs}` and that product is at least `2π`,
-  since the weight and its translate by `(c, 0)` have a ratio tending to `1`. The kernel of the
-  linearized operator along `w_R` is identified in
+  (`TauCeti.Floer.exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem`), since
+  `‖φ'_∞(s, t)‖ = 2 e^{2πs}`, and that its conformal scale times the square root of the weight is
+  at least `1` far out; it is at least `π` for `s ≥ 0`
+  (`TauCeti.Floer.pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight`). The
+  kernel of the linearized operator along `w_R` is identified in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Kernel`.
 * **Reading the data in the standard chart.** The cut-off translation `ψ = Φ_c`
   (`TauCeti.Floer.exchangeMap`) maps `S` to itself, is the identity near the punctures `0`, `1` and
@@ -275,16 +275,18 @@ private theorem floerConformalJetCoeff_comp_exchangeMap_comp_transferCoeff (ω :
         (fun _ ↦ 1) ζ) := by
   rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq _ _ _ _ (g := (· + (c, 0)))
       (exchangeMap_eventuallyEq_add_of_one_lt
-        (by rwa [fst_positiveEndCoord_positiveEndChart])).eq_of_nhds hw,
-    SymplecticForm.floerConformalJetCoeff_comp_add_right,
+        (by rwa [fst_positiveEndCoord_positiveEndChart])).eq_of_nhds hw]
+  have h := ω.floerConformalJetCoeff_comp_transferCoeff_eq_of_pos (positiveEndBandChart inf)
+    (fun z ↦ J (z + (c, 0))) (fun z ↦ Ks (z + (c, 0))) (fun z ↦ Kt (z + (c, 0)))
+    (fun z ↦ u (z + (c, 0))) (fun _ ↦ 1) (ρ₂ := fun z ↦ cylindricalWeight (z + (c, 0)))
+    (by
+      rw [positiveEndBandChart_chart]
+      exact Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos inf ζ))
+    (by rwa [positiveEndBandChart_chart])
+  rw [positiveEndBandChart_chart] at h
+  rw [h, SymplecticForm.floerConformalJetCoeff_comp_add_right,
     ConformalBandChart.transferCoeff_translate, ConformalBandChart.translate_chart,
-    positiveEndBandChart_chart,
-    SymplecticForm.floerConformalJetCoeff_def]
-  refine (positiveEndBandChart inf).firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq _ _
-    ?_
-  rw [positiveEndBandChart_chart,
-    inv_mul_cancel₀ (sqrt_cylindricalWeight_positiveEndChart_pos inf ζ).ne',
-    inv_mul_cancel₀ (Real.sqrt_pos.2 hρ).ne']
+    positiveEndBandChart_chart, SymplecticForm.floerConformalJetCoeff_def]
 
 end Data
 
@@ -410,38 +412,6 @@ theorem exists_forall_norm_transferCoeff_translate_endCutoff_le {c : ℝ} (hc₀
     rw [mul_assoc]
     gcongr
   linarith
-
-/-- Far out on the output end recentred at `c`, the conformal scale of its chart times the square
-root of the cylindrical weight is at least `1`, as it is on the standard output end, where it is
-at least `2π`. -/
-theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight (c : ℝ) :
-    ∃ a : ℝ, ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
-      1 ≤ ((positiveEndBandChart inf).translate (c, 0)).scale ζ *
-        √(cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ)) := by
-  obtain ⟨T, hT⟩ := exists_forall_abs_one_sub_sqrt_cylindricalWeight_div_le c
-    (show (0 : ℝ) < 1 / 2 by norm_num)
-  refine ⟨T + 1, fun ζ hζ ↦ ?_⟩
-  have h2π := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight inf ζ
-  have h0 : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠ 0 := by
-    simpa only [endCenter_inf] using equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ
-  have h := hT (positiveEndChart inf ζ) h0 (by
-    rw [fst_positiveEndCoord_positiveEndChart]
-    linarith)
-  rw [ConformalBandChart.translate_scale, ConformalBandChart.translate_chart]
-  rw [positiveEndBandChart_chart] at h2π ⊢
-  set a := √(cylindricalWeight (positiveEndChart inf ζ))
-  set b := √(cylindricalWeight (positiveEndChart inf ζ + (c, 0)))
-  -- The ratio `a / b` is within `1 / 2` of `1`, so `b ≠ 0` and `a ≤ 3 b / 2`.
-  have hb : 0 < b := by
-    refine (Real.sqrt_nonneg _).lt_of_ne fun hb ↦ ?_
-    rw [show b = 0 from hb.symm, div_zero, sub_zero, abs_one] at h
-    norm_num at h
-  have hab : a ≤ 3 / 2 * b := by
-    have h' := (abs_le.1 h).1
-    rw [le_sub_iff_add_le, ← le_sub_iff_add_le', div_le_iff₀ hb] at h'
-    linarith
-  have hs := (positiveEndBandChart inf).scale_pos ζ
-  nlinarith [Real.two_le_pi]
 
 /-- The jet coefficient of the transfer along the output end chart moved by `(c, 0)`,
 `0 ≤ c ≤ 1`, for the cylindrical weight and the end cutoff at the height `2` moved by `(c, 0)`, is
@@ -1185,10 +1155,8 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
   obtain ⟨hN, hMGc, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued ω hH hHs hc₀ hc₁
       hJe hJep hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  -- The bound on the transfer along the recentred output end, and the lower bound on its scale
-  -- far out.
+  -- The bound on the transfer along the recentred output end.
   obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_translate_endCutoff_le (V := V) hc₀ hc₁
-  obtain ⟨a, hρ⟩ := exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight c
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJe hv hvB
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
@@ -1201,11 +1169,13 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueAff
   have hφ : ContDiff ℝ 2 Φc.chart :=
     (positiveEndBandChart inf).contDiff_translate_chart (contDiff_positiveEndBandChart_chart inf) _
   obtain ⟨δ, hδ, R₀, hglue⟩ := Φc.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
-    (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := max 3 a) measurable_cylindricalWeight hφ
+    (Tr := recenteredFarEndTransfer hc₀ hc₁) (a := 3) measurable_cylindricalWeight hφ
     (fun _ _ hK ↦ exists_forall_le_fst_positiveEndBandChart_translate_chart_notMem c hK)
     (coe_recenteredFarEndTransfer hc₀ hc₁) (memLp_transferCoeff_translate_endCutoff hc₀ hc₁) hτ
-    (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le (le_of_max_le_left hζ))
-    (fun ζ hζ ↦ hρ ζ (le_of_max_le_right hζ)) hM
+    (fun _ hζ ↦ transferCoeff_translate_endCutoff_of_three_le hζ)
+    (fun ζ hζ ↦ (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ Real.pi).trans
+      (pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
+        ((abs_of_nonneg hc₀).trans_le hc₁) (by linarith))) hM
     hN hMGc hNG hDu hDv' B
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hMB, hcore, hend⟩ hR
   obtain ⟨hF, hind⟩ := hglue R hR _ hM' hMB hcore hend

@@ -72,6 +72,8 @@ needed only in a neighbourhood, not continuity of its second derivative.
 * `StrongConvexOn.add_convexOn`: a strongly convex function plus a convex function is strongly
   convex with the same modulus.
 * `ConvexOn.add_le_of_hasFDerivWithinAt`: a convex function lies above its tangent hyperplanes.
+* `ConvexOn.fderiv_ne_zero_of_lt`: a differentiable convex function has nonzero derivative at a
+  point where it exceeds its value at another point of the domain.
 * `ConcaveOn.le_add_of_hasFDerivWithinAt`: a concave function lies below its tangent hyperplanes.
 * `ConcaveOn.le_apply_of_hasFDerivAt_of_homogeneous`: for a concave function that is positively
   homogeneous of degree one along a ray, the tangent hyperplane at a point of that ray passes
@@ -286,6 +288,17 @@ within `s` at a point `x ∈ s`, then `f` lies above its tangent hyperplane at `
 theorem ConvexOn.add_le_of_hasFDerivWithinAt (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
     (hd : HasFDerivWithinAt f f' s x) : f x + f' (y - x) ≤ f y := by
   simpa using (strongConvexOn_zero.2 hf).add_add_le_of_hasFDerivWithinAt hx hy hd
+
+/-- A convex function differentiable at a point `x` of its domain has nonzero derivative at `x` if
+it takes a smaller value at another point `y` of the domain; equivalently, a point of the domain
+where the derivative vanishes is a minimum on the domain. -/
+theorem ConvexOn.fderiv_ne_zero_of_lt (hf : ConvexOn ℝ s f) (hx : x ∈ s) (hy : y ∈ s)
+    (hd : DifferentiableAt ℝ f x) (hlt : f y < f x) : fderiv ℝ f x ≠ 0 := by
+  intro h0
+  have htan := hf.add_le_of_hasFDerivWithinAt hx hy hd.hasFDerivAt.hasFDerivWithinAt
+  rw [h0] at htan
+  have : f x ≤ f y := by simpa using htan
+  exact this.not_gt hlt
 
 /-- **Tangent support for concave functions.** If `f` is concave on `s` and has derivative `f'`
 within `s` at a point `x ∈ s`, then `f` lies below its tangent hyperplane at `x` on `s`:

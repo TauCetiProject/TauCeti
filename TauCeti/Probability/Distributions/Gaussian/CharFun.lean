@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.Bochner.CharFun.Inversion
+public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import TauCeti.Analysis.ODE.ExpQuadratic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 
 /-!
-# Fourier inversion for the real Gaussian law
+# The characteristic function of the real Gaussian law
 
 The characteristic function of the real Gaussian law `gaussianReal μ v` is
 `t ↦ exp (i t μ - v t² / 2)` (Mathlib's `charFun_gaussianReal`). For a nonzero variance it is
@@ -22,6 +26,12 @@ Lean's conventions, and the integrand has modulus one, so it is not integrable. 
 proofs of local limit theorems compare an inversion integral of this shape with the one giving
 local probabilities or densities of normalized sums.
 
+Conversely, a law with a second moment is normal as soon as its characteristic function `φ`
+satisfies `φ'' φ - φ' ^ 2 = c φ ^ 2` wherever `φ ≠ 0`, that is, as soon as `log φ` has second
+derivative `c` away from the zeros of `φ`. Characterizations of the normal law, such as the one by
+the independence of the sample mean and the sum of squared deviations, reduce to this differential
+equation.
+
 ## Main results
 
 * `TauCeti.Probability.norm_charFun_gaussianReal`: the modulus of the characteristic function is
@@ -30,12 +40,21 @@ local probabilities or densities of normalized sums.
   Gaussian law with nonzero variance is integrable.
 * `TauCeti.Probability.gaussianPDFReal_eq_integral_cexp_mul_charFun`: the Gaussian density is the
   Fourier inversion integral of the characteristic function.
+* `TauCeti.Probability.charFunDensity_gaussianReal`: the inversion density of a Gaussian law is
+  its density.
+* `TauCeti.Probability.abs_charFunDensity_sub_gaussianPDFReal_le`: the distance between the
+  inversion density of a measure and the normal density is at most `(2π)⁻¹` times the `L¹`
+  distance between their characteristic functions.
+* `TauCeti.Probability.eq_gaussianReal_of_deriv_charFun`: a law on `ℝ` with a second moment whose
+  characteristic function `φ` satisfies `φ'' φ - φ' ^ 2 = c φ ^ 2` wherever `φ ≠ 0` is the normal
+  law with its own mean and variance. The proof solves the differential equation with
+  `TauCeti.eq_cexp_of_mul_sub_sq_eq_mul_sq`.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Complex
-open scoped NNReal Real
+open scoped ENNReal NNReal Real
 
 namespace TauCeti.Probability
 
@@ -96,5 +115,59 @@ theorem gaussianPDFReal_eq_integral_cexp_mul_charFun (μ : ℝ) (v : ℝ≥0) (x
   push_cast
   field_simp
   ring_nf
+
+/-- The inversion density of a real Gaussian law is its density. For `v = 0` both sides are
+`0`. -/
+theorem charFunDensity_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    (gaussianReal m v).charFunDensity = gaussianPDFReal m v := by
+  funext x
+  have h := congrArg Complex.re (gaussianPDFReal_eq_integral_cexp_mul_charFun m v x)
+  have h2π : (2 * π : ℂ)⁻¹ = (((2 * π)⁻¹ : ℝ) : ℂ) := by push_cast; ring
+  rw [Complex.ofReal_re, h2π, Complex.re_ofReal_mul] at h
+  rw [Measure.charFunDensity_def, h]
+
+/-- The distance between the inversion density of a finite measure with integrable characteristic
+function and the normal density is at most `(2π)⁻¹` times the `L¹` distance between their
+characteristic functions. -/
+theorem abs_charFunDensity_sub_gaussianPDFReal_le {μ : Measure ℝ}
+    (hμ : Integrable (charFun μ)) {m : ℝ} {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
+    |μ.charFunDensity x - gaussianPDFReal m v x| ≤
+      (2 * π)⁻¹ * ∫ t, ‖charFun μ t - charFun (gaussianReal m v) t‖ := by
+  rw [← charFunDensity_gaussianReal]
+  exact Measure.abs_charFunDensity_sub_le hμ (integrable_charFun_gaussianReal m hv) x
+
+/-- If the characteristic function `φ` of a probability measure `μ` on `ℝ` with a second moment
+satisfies `φ'' φ - φ' ^ 2 = c φ ^ 2` wherever `φ ≠ 0`, then `μ` is the normal law with the mean
+and the variance of `μ`. -/
+theorem eq_gaussianReal_of_deriv_charFun {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : MemLp id 2 μ) {c : ℂ}
+    (h : ∀ t, charFun μ t ≠ 0 → deriv (deriv (charFun μ)) t * charFun μ t -
+      deriv (charFun μ) t ^ 2 = c * charFun μ t ^ 2) :
+    μ = gaussianReal (∫ x, x ∂μ) (variance id μ).toNNReal := by
+  have hμ2 : MemLp id ((2 : ℕ) : ℝ≥0∞) μ := by simpa using hμ
+  have hφd : ContDiff ℝ 2 (charFun μ) := contDiff_charFun hμ2
+  have hd1 : deriv (charFun μ) 0 = I * (∫ x, x ∂μ : ℝ) := by
+    rw [(hasDerivAt_charFun_zero (hμ.integrable one_le_two)).deriv]
+  have hd2 : deriv (deriv (charFun μ)) 0 = -(∫ x, x ^ 2 ∂μ : ℝ) := by
+    rw [deriv_deriv_charFun hμ]
+    simp
+    norm_cast
+  have hφ0 : charFun μ 0 = 1 := by simp [charFun_zero]
+  have hc : c = -(variance id μ : ℂ) := by
+    have h0 := h 0 (by rw [hφ0]; exact one_ne_zero)
+    rw [hφ0, hd1, hd2] at h0
+    rw [variance_eq_sub hμ]
+    simp only [Pi.pow_apply, id_eq] at h0 ⊢
+    push_cast
+    linear_combination -h0 - ((∫ x, x ∂μ : ℝ) : ℂ) ^ 2 * I_sq
+  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
+  have hdf' : ∀ t, HasDerivAt (deriv (charFun μ)) (deriv (deriv (charFun μ)) t) t := by
+    have h' := hφd.differentiable_iteratedDeriv 1 (by norm_num)
+    rw [iteratedDeriv_one] at h'
+    exact fun t ↦ (h' t).hasDerivAt
+  rw [eq_cexp_of_mul_sub_sq_eq_mul_sq (fun t ↦ (hφd.differentiable (by norm_num) t).hasDerivAt)
+    hdf' h hφ0 hd1 t, charFun_gaussianReal, Real.coe_toNNReal _ (variance_nonneg _ _), hc]
+  congr 1
+  ring
 
 end TauCeti.Probability

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Orthogonality
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
@@ -195,22 +196,21 @@ theorem norm_integral_smul_sq (he : IsIdempotentKernel e μ) (hx : Integrable x 
   ring
 
 omit [μ.IsMulLeftInvariant] [SecondCountableTopologyEither G E] [CompleteSpace E] in
-/-- The vectors `(w ⋆ x) g` are bounded by `√q * ∫ ‖x‖`. -/
-private theorem norm_integral_smul_le (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
+/-- The vectors `(w ⋆ x) g = ∫ a, x a⁻¹ • w (g * a)` have norm at most `(∫ ‖x‖) * √q`. -/
+private theorem norm_integral_inv_smul_le (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) (g : G) :
     ‖∫ a, x a⁻¹ • w (g * a) ∂μ‖ ≤ (∫ a, ‖x a‖ ∂μ) * √q := by
-  rw [← integral_inv_eq_self (fun a => ‖x a‖) μ, ← integral_mul_const]
-  refine norm_integral_le_of_norm_le (hx.comp_inv.norm.mul_const _)
-    (Eventually.of_forall fun a => ?_)
-  rw [norm_smul, ← he.norm_sq_of_inner_eq hw (g * a), Real.sqrt_sq (norm_nonneg _)]
+  rw [← integral_inv_eq_self (fun a => ‖x a‖) μ]
+  exact MeasureTheory.norm_integral_smul_le hx.comp_inv (.of_forall fun a => by
+    rw [← he.norm_sq_of_inner_eq hw (g * a), Real.sqrt_sq (norm_nonneg _)])
 
 omit [μ.IsMulLeftInvariant] [SecondCountableTopologyEither G E] [CompleteSpace E] in
 /-- The coefficients `⟪u, (w ⋆ x) g⟫` are bounded by `‖u‖ * (√q * ∫ ‖x‖)`. -/
 private theorem norm_inner_integral_smul_le (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) (u : E) (g : G) :
     ‖⟪u, ∫ a, x a⁻¹ • w (g * a) ∂μ⟫_ℂ‖ ≤ ‖u‖ * ((∫ a, ‖x a‖ ∂μ) * √q) :=
-  (norm_inner_le_norm _ _).trans
-    (mul_le_mul_of_nonneg_left (norm_integral_smul_le he hx hw g) (norm_nonneg _))
+  (norm_inner_le_norm _ _).trans <|
+    mul_le_mul_of_nonneg_left (norm_integral_inv_smul_le he hx hw g) (norm_nonneg _)
 
 /-- For `u` in the span of the vectors `w a`, the coefficient `g ↦ ⟪u, (w ⋆ x) g⟫` is a finite
 combination of left translates of `x`, hence integrable. -/
@@ -249,7 +249,7 @@ theorem integrable_smul_integral_smul (he : IsIdempotentKernel e μ) (hx : Integ
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) {z : G → ℂ} (hz : Integrable z μ) :
     Integrable (fun g => z g • ∫ a, x a⁻¹ • w (g * a) ∂μ) μ :=
   hz.smul_bdd _ (he.continuous_integral_smul hx hw).aestronglyMeasurable
-    (Eventually.of_forall fun g => norm_integral_smul_le he hx hw g)
+    (Eventually.of_forall (norm_integral_inv_smul_le he hx hw))
 
 variable [MeasurableMul₂ G] [SFinite μ]
 
