@@ -84,6 +84,13 @@ completeness (`TauCeti.eq_zero_of_forall_inner_toLp_harmonicSphereRestriction_eq
   `TauCeti.eq_zero_of_forall_inner_toLp_harmonicSphereRestriction_eq_zero`: `Lᵖ` density
   (`1 ≤ p < ∞`) and `L²` orthogonal completeness of spherical harmonics for any finite Borel
   measure on `S`.
+* `MvPolynomial.map_restrictTotalDegree_sphereEval_le`,
+  `MvPolynomial.eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero`: degree-`≤ t`
+  polynomials reduce on the unit sphere to sums of homogeneous parts of degrees `t` and `t - 1`,
+  on which `sphereEval` is injective for nonempty `σ`.
+* `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE`,
+  `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE_le`: dimension (and upper bound for all `t`)
+  of polynomial functions of degree at most `t` restricted to the unit sphere.
 
 ## References
 
@@ -643,7 +650,7 @@ private theorem sphereEval_repr_eq_sphereEvalₗ {ι : Type*} [Fintype ι]
     (hx : b.repr x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1) :
     sphereEval p ⟨b.repr x, hx⟩ = sphereEvalₗ b p x := by
   rw [sphereEvalₗ_apply, sphereEval_apply]
-  rfl
+  simp
 
 /-- Evaluating `sphereEvalₗ b p` at `b.repr.symm u` gives `sphereEval p` at `u`. -/
 private theorem sphereEvalₗ_repr_symm_eq_sphereEval {ι : Type*} [Fintype ι]

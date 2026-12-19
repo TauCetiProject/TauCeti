@@ -15,15 +15,13 @@ import TauCeti.RingTheory.MvPolynomial.Polarization
 `TauCeti.polynomialsOfDegreeLE E t` is the span of the powers `x ↦ ⟪a, x⟫ ^ k`, with `a ∈ E`
 and `k ≤ t`, in the real functions on a real inner product space `E`. When `E` is
 finite-dimensional it is the space of all real polynomial functions of degree at most `t` on `E`
-(`TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`). This is the space whose averages define
-spherical
-designs.
+(`OrthonormalBasis.polynomialsOfDegreeLE_eq_map`). This is the space whose averages define
+spherical designs.
 
 In the coordinates of an orthonormal basis it is the space `TauCeti.polynomialsDegLE` of
 functions given by multivariate polynomials of total degree at most `t`
-(`TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`): a power of a linear form expands into
-monomials of the
-same degree, and conversely, by polarization
+(`OrthonormalBasis.polynomialsOfDegreeLE_eq_map`): a power of a linear form expands into monomials
+of the same degree, and conversely, by polarization
 (`TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule`), the powers of linear
 forms span all homogeneous polynomials of their degree. Polarization in two variables also shows,
 without any finiteness assumption on `E`, that the product of members of these spans for `s` and
@@ -36,14 +34,15 @@ without any finiteness assumption on `E`, that the product of members of these s
 
 ## Main results
 
-* `TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`: in the coordinates of an orthonormal
-  basis indexed by
-  `ι`, `polynomialsOfDegreeLE E t` is the image of `polynomialsDegLE ι t`.
+* `TauCeti.polynomialsOfDegreeLE_le_iff`, `TauCeti.mem_polynomialsOfDegreeLE_iff`:
+  universal-property and membership characterizations of `polynomialsOfDegreeLE E t`.
+* `OrthonormalBasis.polynomialsOfDegreeLE_eq_map`: in the coordinates of an orthonormal basis
+  indexed by `ι`, `polynomialsOfDegreeLE E t` is the image of `polynomialsDegLE ι t`.
 * `TauCeti.polynomialsOfDegreeLE_euclideanSpace`: on `EuclideanSpace ℝ ι` the two spaces agree.
 * `TauCeti.eval_inner_mem_polynomialsOfDegreeLE`: a homogeneous polynomial of degree `d`
   evaluated at linear forms `⟪a i, ·⟫` has degree at most `d`.
-* `TauCeti.mul_mem_polynomialsOfDegreeLE`, `TauCeti.finset_prod_mem_polynomialsOfDegreeLE`:
-  products add degrees.
+* `TauCeti.mul_mem_polynomialsOfDegreeLE`, `Finset.prod_mem_polynomialsOfDegreeLE`: products add
+  degrees.
 * The instance `FiniteDimensional ℝ (polynomialsOfDegreeLE E t)` when `E` is finite-dimensional.
 * `TauCeti.continuous_of_mem_polynomialsOfDegreeLE`: polynomial functions are continuous.
 

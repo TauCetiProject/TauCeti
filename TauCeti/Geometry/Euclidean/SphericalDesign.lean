@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.MvPolynomial.InnerProductSpace
 public import TauCeti.Analysis.MvPolynomial.Sphere
-import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Spherical designs and the Delsarte–Goethals–Seidel bounds
@@ -43,11 +42,6 @@ values at `x` and `-x`), hence zero. This dimension count gives two bounds:
 
 ## Main results
 
-* `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE`: the dimension of the polynomial functions
-  of degree at most `t ≥ 1` on the unit sphere of a nonzero space.
-* `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE_le`: the upper bound
-  `multichoose n t + multichoose n (t - 1)` with truncated subtraction, for every `t`; for `t = 0`
-  it is the bound `2`.
 * `TauCeti.IsSphericalDesign.mono`: a spherical `t`-design is a spherical `s`-design for `s ≤ t`.
 * `TauCeti.multichoose_add_multichoose_le_card`: the Delsarte–Goethals–Seidel lower bound for
   spherical `2e`-designs.
