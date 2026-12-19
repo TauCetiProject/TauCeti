@@ -114,7 +114,7 @@ theorem stalkSubringOver_le_comp [IrreducibleSpace Y] [IrreducibleSpace Z] (p : 
       algebraMap (Y.presheaf.stalk y) Y.functionField a := by
     rw [← q.functionFieldMap_algebraMap_stalk z (e a),
       ← Scheme.algebraMap_stalkSpecializes (specializes_of_eq hqz) a]
-    simp only [IsIso.hom_inv_id_apply]
+    exact IsIso.hom_inv_id_apply q.functionFieldMap _
   simp only [stalkToBaseFunctionField_apply, Scheme.Hom.functionFieldMap_comp, IsIso.inv_comp,
     CommRingCat.hom_comp, RingHom.comp_apply, hinv_q]
 
