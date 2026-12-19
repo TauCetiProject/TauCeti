@@ -86,17 +86,12 @@ theorem eulerCharBelow_tensor_of_finite_support (k : Type u) [Field k] [X.Over (
     (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
     (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) (n : ℕ) :
     eulerCharBelow k X (E.obj.obj ⊗ M) n = r * eulerCharBelow k X M n := by
-  have hM' (U : X.affineOpens) : Module.Finite Γ(X, U) Γ(M, U) :=
-    finite_sections_of_isAffineOpen M U U.property
-  -- `M` is the pushforward of a module on its scheme-theoretic support `Z = V(Ann M)`, which is
-  -- finite over `k`, hence affine with Artinian ring of global functions.
-  obtain ⟨G, ⟨e⟩⟩ := exists_iso_pushforward_subschemeι_annihilator M hM'
   have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
-  have := isFinite_subschemeι_annihilator_comp M hM' (X ↘ Spec (.of k)) hM
-  have : IsLocallyArtinian (M.annihilator hM').subscheme :=
-    .of_locallyQuasiFinite ((M.annihilator hM').subschemeι ≫ X ↘ Spec (.of k))
-  have : IsAffine (M.annihilator hM').subscheme :=
-    isAffine_of_isAffineHom ((M.annihilator hM').subschemeι ≫ X ↘ Spec (.of k))
+  -- Use the finite scheme-theoretic support and its pushforward presentation of `M`.
+  obtain ⟨Z, ι, _, _, G, _, _, -, ⟨e⟩⟩ :=
+    exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of k)) hM
+  have : IsLocallyArtinian Z := .of_locallyQuasiFinite (ι ≫ X ↘ Spec (.of k))
+  have : IsAffine Z := isAffine_of_isAffineHom (ι ≫ X ↘ Spec (.of k))
   rw [eulerCharBelow_congr k (whiskerLeftIso E.obj.obj e), eulerCharBelow_congr k e,
     Scheme.Hom.eulerCharBelow_tensor_pushforward]
 
