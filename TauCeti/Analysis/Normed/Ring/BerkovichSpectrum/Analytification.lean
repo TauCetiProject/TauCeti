@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum
+public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.BaseChange
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.GaussNorm
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Ker
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Localization
@@ -33,6 +34,14 @@ over `k`. This file develops them as such:
   Berkovich spectrum of `k`, restriction to `k`. For `A = k` it is a homeomorphism
   (`TauCeti.AffineAnalytification.spectrumHomeomorph`), so the analytification of `Spec k` is
   `M(k)`; over a normed field it is a single point.
+* `TauCeti.AffineAnalytification.fiberHomeomorph`: the fibre of the structure map over a point
+  `v` of `M(k)` is homeomorphic to the analytification of `Spec (ℋ(v) ⊗[k] A)` over the
+  completed residue field `ℋ(v)`, naturally in `A`
+  (`TauCeti.AffineAnalytification.fiberHomeomorph_comap`) and compatibly with completed residue
+  fields (`TauCeti.AffineAnalytification.fiberResidueFieldEquiv`). Over a normed field, points of
+  the analytification restrict to the norm of the field
+  (`TauCeti.AffineAnalytification.apply_algebraMap_eq`), so these are the multiplicative
+  seminorms on `ℋ(v) ⊗[k] A` extending the norm of `ℋ(v)`.
 * `TauCeti.AffineAnalytification.comap`: a `k`-algebra homomorphism `A →ₐ[k] B`, that is a
   morphism `Spec B → Spec A` of `k`-schemes, induces the continuous map
   `(Spec B / k)^an → (Spec A / k)^an` composing a seminorm with it, contravariantly functorially
@@ -484,13 +493,174 @@ end GaussPoint
 
 section NormedField
 
-variable {K : Type*} [NormedField K]
+variable {K B : Type*} [NormedField K] [CommRing B] [Algebra K B]
+
+/-- Over a normed field `K`, every point of the analytification of a `K`-algebra restricts to the
+norm of `K`: its image in `M(K)` is the norm point (`TauCeti.Spectrum.eq_normPoint`). -/
+@[simp]
+theorem apply_algebraMap_eq (x : AffineAnalytification K B) (c : K) :
+    x (algebraMap K B c) = ‖c‖ :=
+  (toSpectrum_apply x c).symm.trans (Spectrum.eq_normPoint_iff.mp (toSpectrum x).eq_normPoint c)
 
 /-- Over a normed field `K`, the analytification of `Spec K` is a single point. -/
 noncomputable instance : Unique (AffineAnalytification K K) :=
   spectrumHomeomorph.toEquiv.unique
 
 end NormedField
+
+/-! ### The fibres of the structure map -/
+
+section Fiber
+
+open scoped MulRingSeminorm TensorProduct
+
+variable {k A B : Type*} [SeminormedCommRing k] [CommRing A] [Algebra k A] [CommRing B]
+  [Algebra k B] (v : Spectrum k)
+
+/-- **The fibre of the analytification over a point of the base.** For a point `v` of `M(k)`
+with completed residue field `ℋ(v)`, the points of `(Spec A / k)^an` lying over `v` form a
+subspace homeomorphic to the analytification `(Spec (ℋ(v) ⊗[k] A) / ℋ(v))^an` of the base
+change of `Spec A` to `ℋ(v)`, a `k`-algebra through the scoped instance of `MulRingSeminorm`. A
+point `x` goes to its unique extension, with `h ⊗ₜ a ↦ ‖h‖ * x a`
+(`TauCeti.AffineAnalytification.fiberHomeomorph_apply_tmul`), and the inverse restricts along
+`a ↦ 1 ⊗ₜ a` (`TauCeti.AffineAnalytification.fiberHomeomorph_symm_apply`). This is
+`MulRingSeminorm.residueFieldBaseChangeEquiv` together with the continuity of both directions. -/
+noncomputable def fiberHomeomorph :
+    {x : AffineAnalytification k A // toSpectrum x = v} ≃ₜ
+      AffineAnalytification v.toMulRingSeminorm.ResidueField
+        (v.toMulRingSeminorm.ResidueField ⊗[k] A) where
+  toFun x :=
+    ⟨MulRingSeminorm.residueFieldBaseChangeEquiv v.toMulRingSeminorm
+      ⟨x.val.toMulRingSeminorm, fun c => by simp [← x.property]⟩, fun h => by
+        simp [Algebra.TensorProduct.algebraMap_apply]⟩
+  invFun z :=
+    let y := (MulRingSeminorm.residueFieldBaseChangeEquiv v.toMulRingSeminorm).symm
+      ⟨z.toMulRingSeminorm, fun h => by
+        simpa [Algebra.TensorProduct.algebraMap_apply] using z.apply_algebraMap_eq h⟩
+    ⟨⟨y.val, fun c => (y.property c).trans_le (v.apply_le_norm c)⟩,
+      Spectrum.ext fun c => (toSpectrum_apply _ c).trans (y.property c)⟩
+  left_inv x := Subtype.ext <| toMulRingSeminorm_injective <| congrArg Subtype.val <|
+    (MulRingSeminorm.residueFieldBaseChangeEquiv v.toMulRingSeminorm).symm_apply_apply _
+  right_inv z := toMulRingSeminorm_injective <| congrArg Subtype.val <|
+    (MulRingSeminorm.residueFieldBaseChangeEquiv v.toMulRingSeminorm).apply_symm_apply _
+  continuous_toFun := continuous_iff.mpr fun t =>
+    MulRingSeminorm.continuous_residueFieldBaseChangeEquiv_apply v.toMulRingSeminorm
+      (fun a => (continuous_eval a).comp continuous_subtypeVal) t
+  continuous_invFun := (continuous_iff.mpr fun a =>
+    MulRingSeminorm.continuous_residueFieldBaseChangeEquiv_symm_apply v.toMulRingSeminorm
+      (fun t => continuous_eval t) a).subtype_mk _
+
+/-- The point of the base change corresponding to `x` takes the value `‖h‖ * x a` at
+`h ⊗ₜ a`. -/
+@[simp]
+theorem fiberHomeomorph_apply_tmul (x : {x : AffineAnalytification k A // toSpectrum x = v})
+    (h : v.toMulRingSeminorm.ResidueField) (a : A) :
+    fiberHomeomorph v x (h ⊗ₜ a) = ‖h‖ * x.val a :=
+  MulRingSeminorm.residueFieldBaseChangeEquiv_apply_tmul _ _ h a
+
+/-- The inverse of `TauCeti.AffineAnalytification.fiberHomeomorph` restricts a point along
+`a ↦ 1 ⊗ₜ a`. -/
+@[simp]
+theorem fiberHomeomorph_symm_apply
+    (z : AffineAnalytification v.toMulRingSeminorm.ResidueField
+      (v.toMulRingSeminorm.ResidueField ⊗[k] A)) (a : A) :
+    ((fiberHomeomorph v).symm z).val a = z (1 ⊗ₜ a) :=
+  MulRingSeminorm.residueFieldBaseChangeEquiv_symm_apply _ _ a
+
+/-- The identification of the fibres over `v` is natural: for a `k`-algebra homomorphism
+`f : A →ₐ[k] B`, the map of fibres induced by `TauCeti.AffineAnalytification.comap f`
+corresponds to the map of analytifications over `ℋ(v)` induced by the base change
+`ℋ(v) ⊗[k] A → ℋ(v) ⊗[k] B` of `f`. -/
+theorem fiberHomeomorph_comap (f : A →ₐ[k] B)
+    (x : {x : AffineAnalytification k B // toSpectrum x = v}) :
+    fiberHomeomorph v ⟨comap f x, (toSpectrum_comap f x).trans x.property⟩ =
+      comap (Algebra.TensorProduct.lTensor v.toMulRingSeminorm.ResidueField f)
+        (fiberHomeomorph v x) :=
+  (fiberHomeomorph v).symm.injective <| Subtype.ext <| ext fun a => by simp
+
+/-- The isometric embedding `ℋ(x) → ℋ(z)` of completed residue fields induced by `a ↦ 1 ⊗ₜ a`,
+for a point `x` over `v` and the corresponding point `z` of the base change. -/
+private noncomputable abbrev fiberResidueFieldMap
+    (x : {x : AffineAnalytification k A // toSpectrum x = v}) :
+    x.val.toMulRingSeminorm.ResidueField →+*
+      (fiberHomeomorph v x).toMulRingSeminorm.ResidueField :=
+  MulRingSeminorm.residueFieldMap Algebra.TensorProduct.includeRight.toRingHom
+    (q := (fiberHomeomorph v x).toMulRingSeminorm) fun a => by simp
+
+/-- The embedding `ℋ(x) → ℋ(z)` is onto: its range is a closed subfield containing the image of
+`1 ⊗ₜ a` for every `a`, and of `h ⊗ₜ 1` for every `h` because the quotients of the image of `k`
+are dense in `ℋ(v)`, so it contains the dense image of the fraction field of `ℋ(v) ⊗[k] A`. -/
+private theorem surjective_fiberResidueFieldMap
+    (x : {x : AffineAnalytification k A // toSpectrum x = v}) :
+    Function.Surjective (fiberResidueFieldMap v x) := by
+  set z := (fiberHomeomorph v x).toMulRingSeminorm
+  set ι := fiberResidueFieldMap v x
+  have hclosed : IsClosed (ι.fieldRange : Set z.ResidueField) := by
+    rw [RingHom.coe_fieldRange]
+    exact (MulRingSeminorm.isometry_residueFieldMap _ _).isClosedEmbedding.isClosed_range
+  have hright (a : A) : z.residueMap (1 ⊗ₜ a) ∈ ι.fieldRange :=
+    ⟨_, MulRingSeminorm.residueFieldMap_residueMap _ _ a⟩
+  -- `h ↦ h ⊗ₜ 1` followed by evaluation at `z` is an isometric ring homomorphism on `ℋ(v)`.
+  set ψ := z.residueMap.comp (algebraMap v.toMulRingSeminorm.ResidueField
+    (v.toMulRingSeminorm.ResidueField ⊗[k] A))
+  have hψ : Continuous ψ := (AddMonoidHomClass.isometry_of_norm ψ fun h => by
+    simp [ψ, z]).continuous
+  have hleft (h : v.toMulRingSeminorm.ResidueField) : ψ h ∈ ι.fieldRange := by
+    have hsub : range (fun c : k × k => algebraMap k v.toMulRingSeminorm.ResidueField c.1 /
+        algebraMap k v.toMulRingSeminorm.ResidueField c.2) ⊆ ψ ⁻¹' ι.fieldRange := by
+      rintro _ ⟨⟨b, c⟩, rfl⟩
+      have hb (b : k) : ψ (algebraMap k _ b) = z.residueMap (1 ⊗ₜ algebraMap k A b) := by
+        simp only [ψ, RingHom.comp_apply, Algebra.TensorProduct.algebraMap_apply,
+          Algebra.algebraMap_self, RingHom.id_apply, Algebra.algebraMap_eq_smul_one b,
+          TensorProduct.smul_tmul]
+      simpa only [mem_preimage, map_div₀, hb, SetLike.mem_coe] using div_mem (hright _) (hright _)
+    have := closure_minimal hsub (hclosed.preimage hψ)
+    rw [v.toMulRingSeminorm.denseRange_algebraMap_residueField_div.closure_range] at this
+    exact this (mem_univ h)
+  have hmem (t : v.toMulRingSeminorm.ResidueField ⊗[k] A) : z.residueMap t ∈ ι.fieldRange := by
+    induction t using TensorProduct.inductionOn with
+    | tmul h a =>
+      have hmul : h ⊗ₜ[k] a = (h ⊗ₜ 1) * (1 ⊗ₜ a) := by simp
+      rw [hmul, map_mul]
+      exact mul_mem (by simpa [ψ, Algebra.TensorProduct.algebraMap_apply] using hleft h)
+        (hright a)
+    | add t t' ht ht' => simpa only [map_add] using add_mem ht ht'
+  have hsub : range (fun c : _ × _ => z.residueMap c.1 / z.residueMap c.2) ⊆ ι.fieldRange := by
+    rintro _ ⟨⟨t, t'⟩, rfl⟩
+    exact div_mem (hmem t) (hmem t')
+  have := closure_minimal hsub hclosed
+  rw [z.denseRange_residueMap_div.closure_range] at this
+  exact fun w => RingHom.mem_fieldRange.mp (this (mem_univ w))
+
+/-- **Completed residue fields along the fibre identification.** For a point `x` of
+`(Spec A / k)^an` over `v`, restriction along `a ↦ 1 ⊗ₜ a` identifies the completed residue field
+of the corresponding point `TauCeti.AffineAnalytification.fiberHomeomorph v x` of the base change
+with `ℋ(x)`, isometrically
+(`TauCeti.AffineAnalytification.norm_fiberResidueFieldEquiv`). -/
+noncomputable def fiberResidueFieldEquiv
+    (x : {x : AffineAnalytification k A // toSpectrum x = v}) :
+    x.val.toMulRingSeminorm.ResidueField ≃+*
+      (fiberHomeomorph v x).toMulRingSeminorm.ResidueField :=
+  RingEquiv.ofBijective (fiberResidueFieldMap v x)
+    ⟨(fiberResidueFieldMap v x).injective, surjective_fiberResidueFieldMap v x⟩
+
+/-- The identification of completed residue fields sends the value of `a` at `x` to the value of
+`1 ⊗ₜ a` at the corresponding point of the base change. -/
+@[simp]
+theorem fiberResidueFieldEquiv_residueMap
+    (x : {x : AffineAnalytification k A // toSpectrum x = v}) (a : A) :
+    fiberResidueFieldEquiv v x (x.val.toMulRingSeminorm.residueMap a) =
+      (fiberHomeomorph v x).toMulRingSeminorm.residueMap (1 ⊗ₜ a) :=
+  MulRingSeminorm.residueFieldMap_residueMap _ _ a
+
+/-- The identification of completed residue fields is isometric. -/
+@[simp]
+theorem norm_fiberResidueFieldEquiv (x : {x : AffineAnalytification k A // toSpectrum x = v})
+    (w : x.val.toMulRingSeminorm.ResidueField) :
+    ‖fiberResidueFieldEquiv v x w‖ = ‖w‖ :=
+  MulRingSeminorm.norm_residueFieldMap _ _ w
+
+end Fiber
 
 end AffineAnalytification
 
