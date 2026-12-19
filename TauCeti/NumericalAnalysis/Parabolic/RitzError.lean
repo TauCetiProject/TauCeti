@@ -233,14 +233,13 @@ theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
     (mul_le_mul_of_nonneg_left (hR.norm_gradient_sub_le hχ) hh0.le).trans hχb
   -- The `L²` bound: duality with the dual solution approximated at order `2`.
   have hL2 : ‖W1p.value e‖ ≤ 1 * (Cp * h * K) * ‖W1p.gradient e‖ := by
-    rw [dirichletForm_def] at hR
     have he : e = ((Rw - w : W1p0 volume Ω 2) : W1p volume Ω 2) :=
       he_def.trans (Submodule.coe_sub _ Rw w).symm
     rw [he]
     refine (hreg.mono (le_max_left Creg 0)).norm_value_le (Vh := S h) (e := Rw - w) zero_le_one
       (memLp_energyIntegrand_const_zero_zero 1) (fun x hx ↦
         (uniformlyEllipticOn_const_one_one (Ω : Set (EuclideanSpace ℝ (Fin d)))).upper_bound hx)
-      (fun v hv ↦ (energyFormH1L0_apply _ _ _).symm.trans (hR.apply_sub_eq_zero hv))
+      (fun v hv ↦ (dirichletForm_apply _ _).symm.trans (hR.apply_sub_eq_zero hv))
       (by positivity) fun ws2 z hz ↦ ?_
     obtain ⟨v, hv, hb⟩ := happrox 2 one_le_two hr z ws2 (by rw [← hz, Wkp.value_firstOrder])
     refine ⟨v, hv, le_of_mul_le_mul_left (hb.trans_eq ?_) hh0⟩

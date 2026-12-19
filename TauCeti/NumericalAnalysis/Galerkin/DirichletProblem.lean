@@ -64,6 +64,8 @@ the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
   any `V_h`.
 * `TauCeti.norm_gradient_sub_le_div_mul_norm_gradient_sub`: Céa's lemma in the gradient
   seminorm.
+* `TauCeti.IsGalerkinSolution.energyFormH1_coe_sub_eq_zero`: Galerkin orthogonality of the error
+  `u - u_h` as an element of `H¹₀(Ω)`.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.norm_value_sq_le_of_energyFormH1_eq_zero`: the duality
   step, `‖e‖²_{L²} ≤ Λ ‖∇e‖ ‖∇(z - w)‖` for a solution `z` of the adjoint problem with data `e`
   and every `w` with `a(e, w) = 0`.
@@ -325,6 +327,20 @@ theorem PDE.IsWeakSolutionDirichlet.norm_value_sq_le_of_energyFormH1_eq_zero (hL
   exact (le_abs_self _).trans (abs_energyFormH1_zero_zero_le_of_bounds hLam
     (ae_restrict_of_forall_mem Omega.isOpen.measurableSet ha_bound) _ _)
 
+/-- **Galerkin orthogonality of the error in `H¹₀(Ω)`.** Let the principal coefficient `a` be
+measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
+`-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Then the error `u - u_h`, as
+an element of `H¹₀(Ω)`, satisfies `a(u - u_h, w) = 0` for every `w ∈ V_h`. -/
+theorem IsGalerkinSolution.energyFormH1_coe_sub_eq_zero
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
+      |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
+    (hu : IsWeakSolutionDirichlet a 0 0 f u) (huh : IsGalerkinSolution a 0 0 f Vh uh) :
+    ∀ w ∈ Vh, energyFormH1 a 0 0 ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2)
+      (w : W1p mu Omega 2) = 0 := fun _ hw ↦ by
+  rw [Submodule.coe_sub]
+  exact huh.energyFormH1_sub_eq_zero (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) hu hw
+
 /-- **The duality bound behind the Aubin–Nitsche estimate.** Let the principal coefficient `a` be
 measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
 `-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Let `z ∈ H¹₀(Ω)` be a weak
@@ -345,13 +361,10 @@ theorem IsGalerkinSolution.norm_value_sub_sq_le (hLam : 0 ≤ Lam)
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ^ 2 ≤
       Lam * (‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ *
         ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖) := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound
-  have hsub : ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2) =
-      (u : W1p mu Omega 2) - (uh : W1p mu Omega 2) := Submodule.coe_sub _ u uh
-  rw [← hsub] at hz ⊢
-  refine hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam hcoeff ha_bound ?_
-  rw [hsub]
-  exact huh.energyFormH1_sub_eq_zero hcoeff hu hw
+  rw [← Submodule.coe_sub _ u uh] at hz ⊢
+  exact hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam
+    (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+    (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu w hw)
 
 /-- **The Aubin–Nitsche estimate for an energy-orthogonal error.** Let the principal coefficient
 `a` satisfy `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω`, and let `e ∈ H¹₀(Ω)` satisfy `a(e, w) = 0` for every
@@ -413,13 +426,10 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_dualApproximation (hLam : 0 ≤ 
         ∃ w ∈ Vh, ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ ≤ delta * ‖g‖) :
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
       Lam * delta * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound
-  have hsub : ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2) =
-      (u : W1p mu Omega 2) - (uh : W1p mu Omega 2) := Submodule.coe_sub _ u uh
-  rw [← hsub]
-  refine norm_value_le_of_dualApproximation hLam hcoeff ha_bound (fun w hw => ?_) (hdual _)
-  rw [hsub]
-  exact huh.energyFormH1_sub_eq_zero hcoeff hu hw
+  rw [← Submodule.coe_sub _ u uh]
+  exact norm_value_le_of_dualApproximation hLam
+    (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+    (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu) (hdual _)
 
 variable (mu Omega a) in
 /-- **`H²` regularity of the adjoint Dirichlet problem** with constant `C_reg`: for every
@@ -505,13 +515,9 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity (hLam : 0
           eps * Wkp.seminorm 2 2 le_rfl w) :
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
       Lam * (eps * Creg) * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound
-  have hsub : ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2) =
-      (u : W1p mu Omega 2) - (uh : W1p mu Omega 2) := Submodule.coe_sub _ u uh
-  rw [← hsub]
-  refine hreg.norm_value_le hLam hcoeff ha_bound (fun w hw => ?_) heps happrox
-  rw [hsub]
-  exact huh.energyFormH1_sub_eq_zero hcoeff hu hw
+  rw [← Submodule.coe_sub _ u uh]
+  exact hreg.norm_value_le hLam (memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound) ha_bound
+    (huh.energyFormH1_coe_sub_eq_zero ha ha_bound hu) heps happrox
 
 end Duality
 
