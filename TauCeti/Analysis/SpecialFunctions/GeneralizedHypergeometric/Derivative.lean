@@ -54,7 +54,7 @@ parameter needs to avoid the poles of `Γ`, because the functions are regularize
 * `HasFPowerSeriesOnBall.thetaShift`, `HasFPowerSeriesOnBall.foldr_thetaShift`: on a power series
   `ϑ + c` multiplies the `n`-th coefficient by `c + n`, and `(ϑ + c₁) ⋯ (ϑ + c_k)` by
   `(c₁ + n) ⋯ (c_k + n)`.
-* `Complex.thetaShift_eventuallyEq`, `Complex.thetaShift_const_mul`, `AnalyticOnNhd.thetaShift`
+* `Filter.EventuallyEq.thetaShift`, `Complex.thetaShift_const_mul`, `AnalyticOnNhd.thetaShift`
   and their `foldr` forms: these operators are local, commute with constants and preserve
   analyticity.
 * `Complex.analyticOnNhd_regularizedGeneralizedHypergeometric`: `𝐅(𝐚; 𝐛; ·)` is holomorphic on
@@ -132,17 +132,18 @@ theorem _root_.HasFPowerSeriesOnBall.foldr_thetaShift {f : ℂ → ℂ} {c : ℕ
       ih.thetaShift s
 
 /-- The operator `ϑ + s` depends only on the germ of the function. -/
-theorem thetaShift_eventuallyEq {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 z] g) (s : ℂ) :
-    thetaShift s f =ᶠ[𝓝 z] thetaShift s g := by
+theorem _root_.Filter.EventuallyEq.thetaShift {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 z] g) (s : ℂ) :
+    Complex.thetaShift s f =ᶠ[𝓝 z] Complex.thetaShift s g := by
   filter_upwards [h, h.deriv] with w hw hw'
   rw [thetaShift_apply, thetaShift_apply, hw, hw']
 
 /-- The operator `(ϑ + s₁) ⋯ (ϑ + s_k)` depends only on the germ of the function. -/
-theorem foldr_thetaShift_eventuallyEq {f g : ℂ → ℂ} {z : ℂ} (h : f =ᶠ[𝓝 z] g) (l : List ℂ) :
-    l.foldr thetaShift f =ᶠ[𝓝 z] l.foldr thetaShift g := by
+theorem _root_.Filter.EventuallyEq.foldr_thetaShift {f g : ℂ → ℂ} {z : ℂ}
+    (h : f =ᶠ[𝓝 z] g) (l : List ℂ) :
+    l.foldr Complex.thetaShift f =ᶠ[𝓝 z] l.foldr Complex.thetaShift g := by
   induction l with
   | nil => exact h
-  | cons s l ih => exact thetaShift_eventuallyEq ih s
+  | cons s l ih => exact ih.thetaShift s
 
 /-- The operator `ϑ + s` commutes with multiplication by constants. -/
 theorem thetaShift_const_mul (s k : ℂ) (f : ℂ → ℂ) :

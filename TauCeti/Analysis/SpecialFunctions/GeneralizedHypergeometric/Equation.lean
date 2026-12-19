@@ -107,10 +107,10 @@ theorem regularizedGeneralizedHypergeometric_equation (a b : List ℂ)
     (fun w hw => ?_) hz
   rw [mem_ball_zero_iff] at hw
   have e := regularizedGeneralizedHypergeometric_eventuallyEq (a := a) (b := b) hw
-  have el := thetaShift_eventuallyEq (foldr_thetaShift_eventuallyEq e (b.map (· - 1))) 0
+  have el := (e.foldr_thetaShift (b.map (· - 1))).thetaShift 0
   rw [List.foldr_map, List.foldr_map] at el
   simp only [Pi.sub_apply]
-  rw [el.eq_of_nhds, (foldr_thetaShift_eventuallyEq e a).eq_of_nhds]
+  rw [el.eq_of_nhds, (e.foldr_thetaShift a).eq_of_nhds]
   exact regularizedHGFun_equation a b
     (enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h' hw)
 
