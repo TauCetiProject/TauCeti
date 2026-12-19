@@ -49,8 +49,8 @@ not give invariance under a disconnected group, and over an arbitrary ring of co
 connectedness is not available. For instance the semidirect product of `𝔾ₐ²` with the swap of
 its factors has abelian Lie algebra, so every form is invariant, while the swap does not preserve
 `Φ(x, y) = x₁ y₁`. For a commutative group the adjoint action is trivial
-(`TauCeti.CurrentAlgebra.loopAdjoint_eq_one`), every loop preserves every form, and the lift is the
-spectral flow `u + a K ↦ u + (a - Res Φ(dlog g, u)) K`
+(`TauCeti.CurrentAlgebra.loopAdjoint_eq_one_of_isCocomm`), every loop preserves every form, and
+the lift is the spectral flow `u + a K ↦ u + (a - Res Φ(dlog g, u)) K`
 (`TauCeti.CurrentAlgebra.loopLift_ofProd_of_isCocomm`).
 
 Nothing here needs `R` to be a field or `Φ` to be nondegenerate.
@@ -157,7 +157,7 @@ theorem loopAdjoint_loopAdjoint_inv_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) 
   rw [← loopAdjoint_mul_apply, mul_inv_cancel, loopAdjoint_one_apply]
 
 /-- For a commutative group the adjoint action is trivial. -/
-theorem loopAdjoint_eq_one [Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R⸨X⸩)) :
+theorem loopAdjoint_eq_one_of_isCocomm [Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R⸨X⸩)) :
     loopAdjoint R H g = 1 :=
   LieEquiv.ext fun u ↦ (e).injective <| by
     rw [tangentScalarExtensionEquiv_loopAdjoint, Derivation.adDerivation_eq_self_of_isCocomm,
@@ -260,9 +260,11 @@ theorem mem_loopFormStabilizer_iff {g : WithConv (H →ₐ[R] R⸨X⸩)} :
 
 /-- For a commutative group every loop preserves every form. -/
 @[simp]
-theorem loopFormStabilizer_eq_top [Coalgebra.IsCocomm R H] : loopFormStabilizer R H Φ = ⊤ :=
+theorem loopFormStabilizer_eq_top_of_isCocomm [Coalgebra.IsCocomm R H] :
+    loopFormStabilizer R H Φ = ⊤ :=
   (Subgroup.eq_top_iff' _).2 fun g u v ↦ by
-    rw [loopAdjoint_eq_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply, LieEquiv.refl_apply]
+    rw [loopAdjoint_eq_one_of_isCocomm, LieEquiv.one_eq_refl, LieEquiv.refl_apply,
+      LieEquiv.refl_apply]
 
 /-- A loop preserving `Φ` preserves the residue product pairing. -/
 theorem residueProductPairing_loopAdjoint {g : WithConv (H →ₐ[R] R⸨X⸩)}
@@ -339,6 +341,6 @@ theorem loopLift_ofProd_of_isCocomm [Coalgebra.IsCocomm R H] (g : loopFormStabil
     loopLift hΦ hΦs g (ofProd _ (u, a)) =
       ofProd _ (u, a + (TrivialLieModule.equiv R C R).symm
         (-residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) u)) := by
-  simp [loopAdjoint_eq_one, LieEquiv.one_eq_refl]
+  simp [loopAdjoint_eq_one_of_isCocomm, LieEquiv.one_eq_refl]
 
 end TauCeti.CurrentAlgebra
