@@ -13,8 +13,8 @@ public import Mathlib.RingTheory.Ideal.Span
 # Quotients by left and two-sided ideals
 
 A linear map or equivalence from the quotient by a left ideal is determined by its value on the
-class of `1` (`LinearMap.apply_quotient_mk_eq_smul_apply_one` and
-`LinearMap.apply_idealQuotient_mk_eq_smul_apply_one`).
+class of `1` (`map_quotient_mk_eq_smul_map_mk_one` and
+`map_idealQuotient_mk_eq_smul_map_one`).
 
 For a two-sided ideal `I` of a ring `R` and an element `x ∈ R`, the fibre of the quotient map
 `Ideal.Quotient.mk I : R →+* R ⧸ I` over `Ideal.Quotient.mk I x` is the coset `x + I`
@@ -29,13 +29,13 @@ residue modulo the principal ideal `(a)` if and only if `a ∣ x - y`
 
 public section
 
-namespace LinearMap
+section
 
 variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
 
 /-- A linear map out of `R ⧸ J` takes the value `r • f (Submodule.Quotient.mk 1)` at the
 class of `r`. -/
-theorem apply_quotient_mk_eq_smul_apply_one {F : Type*} [FunLike F (R ⧸ J) M]
+theorem map_quotient_mk_eq_smul_map_mk_one {F : Type*} [FunLike F (R ⧸ J) M]
     [LinearMapClass F R (R ⧸ J) M] (f : F) (r : R) :
     f (Submodule.Quotient.mk r) = r • f (Submodule.Quotient.mk 1) := by
   have hr : (Submodule.Quotient.mk r : R ⧸ J) = r • Submodule.Quotient.mk 1 := by
@@ -43,13 +43,13 @@ theorem apply_quotient_mk_eq_smul_apply_one {F : Type*} [FunLike F (R ⧸ J) M]
   rw [hr, map_smul]
 
 /-- For a two-sided ideal, evaluate a linear map on a residue using the quotient ring unit. -/
-theorem apply_idealQuotient_mk_eq_smul_apply_one [J.IsTwoSided] {F : Type*}
+theorem map_idealQuotient_mk_eq_smul_map_one [J.IsTwoSided] {F : Type*}
     [FunLike F (R ⧸ J) M] [LinearMapClass F R (R ⧸ J) M] (f : F) (r : R) :
     f (Ideal.Quotient.mk J r) = r • f 1 := by
   simpa only [Ideal.Quotient.mk_eq_mk, map_one] using
-    apply_quotient_mk_eq_smul_apply_one (J := J) f r
+    map_quotient_mk_eq_smul_map_mk_one (J := J) f r
 
-end LinearMap
+end
 
 namespace Ideal.Quotient
 

@@ -60,7 +60,7 @@ variable (J : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
 def quotientLinearMapEquivTorsionBySet :
     ((R ⧸ J) →ₗ[R] M) ≃ₗ[R] torsionBySet R M J where
   toFun f := ⟨f 1, (mem_torsionBySet_iff _ _).mpr fun j => by
-    rw [← LinearMap.apply_idealQuotient_mk_eq_smul_apply_one f,
+    rw [← map_idealQuotient_mk_eq_smul_map_one f,
       Ideal.Quotient.eq_zero_iff_mem.mpr j.prop, map_zero]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -69,7 +69,7 @@ def quotientLinearMapEquivTorsionBySet :
   left_inv f := LinearMap.ext fun y => by
     obtain ⟨r, rfl⟩ := Submodule.Quotient.mk_surjective J y
     rw [liftQ_apply, LinearMap.toSpanSingleton_apply, Ideal.Quotient.mk_eq_mk,
-      LinearMap.apply_idealQuotient_mk_eq_smul_apply_one f]
+      map_idealQuotient_mk_eq_smul_map_one f]
   right_inv x := Subtype.ext <| by
     dsimp only
     rw [← map_one (Ideal.Quotient.mk J), ← Ideal.Quotient.mk_eq_mk, liftQ_apply,

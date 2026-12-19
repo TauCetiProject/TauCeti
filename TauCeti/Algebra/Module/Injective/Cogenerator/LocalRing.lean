@@ -92,7 +92,7 @@ theorem annihilator_torsionBySet_of_injective [Module.Injective R E]
   rw [← Ideal.Quotient.eq_zero_iff_mem]
   refine (injective_iff_map_eq_zero _).mp
     (injective_applyₗ_of_injective (M := R ⧸ J) hι) _ (LinearMap.ext fun f => ?_)
-  simpa [LinearMap.apply_idealQuotient_mk_eq_smul_apply_one f] using
+  simpa [map_idealQuotient_mk_eq_smul_map_one f] using
     Submodule.mem_annihilator.mp hr _ (J.quotientLinearMapEquivTorsionBySet E f).prop
 
 end TauCeti

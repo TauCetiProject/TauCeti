@@ -106,6 +106,12 @@ theorem exact_quotSpanSingletonMulRight_factor (f g : A) :
 
 section CyclicLeft
 
+private theorem apply_mk_eq_mk_mul {p q a : A}
+    (e : (A ⧸ Ideal.span {p}) ≃ₗ[A] (A ⧸ Ideal.span {q}))
+    (he : e (Quotient.mk 1) = Quotient.mk a) (x : A) :
+    e (Quotient.mk x) = Quotient.mk (x * a) := by
+  rw [map_quotient_mk_eq_smul_map_mk_one e, he, ← Quotient.mk_smul, smul_eq_mul]
+
 private theorem surjective_mkQ_comp_mulRight {p q a : A}
     (e : (A ⧸ Ideal.span {p}) ≃ₗ[A] (A ⧸ Ideal.span {q}))
     (he : e (Quotient.mk 1) = Quotient.mk a) :
@@ -113,8 +119,7 @@ private theorem surjective_mkQ_comp_mulRight {p q a : A}
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective (Ideal.span {a}) y
   obtain ⟨z, hz⟩ := Quotient.mk_surjective (Ideal.span {p}) (e.symm (Quotient.mk y))
   have hzy : Quotient.mk (z * a) = (Quotient.mk y : A ⧸ Ideal.span {q}) := by
-    rw [← smul_eq_mul, Quotient.mk_smul, ← he, ← LinearMap.apply_quotient_mk_eq_smul_apply_one e,
-      hz, e.apply_symm_apply]
+    rw [← apply_mk_eq_mk_mul e he, hz, e.apply_symm_apply]
   obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp ((Quotient.eq _).mp hzy)
   refine ⟨-x, ?_⟩
   simp only [LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply, Quotient.eq]
@@ -133,8 +138,7 @@ private theorem ker_mkQ_comp_mulRight {p q a b : A} (hq : IsRightRegular q)
     Quotient.mk_eq_zero, Ideal.mem_span_singleton']
   refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c * p, by rw [← hc, mul_assoc, hpq, mul_assoc]⟩⟩
   have hy0 : e (Quotient.mk y) = 0 := by
-    rw [LinearMap.apply_quotient_mk_eq_smul_apply_one e, he, ← Quotient.mk_smul, smul_eq_mul, hy,
-      Quotient.mk_eq_zero]
+    rw [apply_mk_eq_mk_mul e he, hy, Quotient.mk_eq_zero]
     exact Ideal.mul_mem_left _ x (Ideal.subset_span rfl)
   have hy_mem : y ∈ Ideal.span {p} := by
     simpa [Quotient.mk_eq_zero] using hy0
