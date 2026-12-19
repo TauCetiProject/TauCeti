@@ -167,4 +167,26 @@ theorem conjCLM_conjCLM (A : V →L[𝕜] V) : e.conjCLM (e.conjCLM A) = A := by
 
 end ConjugateOperator
 
+section ConjugateDual
+
+variable {ι V : Type*} [Fintype ι] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+
+/-- Coordinate conjugation followed by the Riesz map gives a complex-linear equivalence with the
+strong dual.  Both factors are conjugate-linear, so their composite is complex-linear. -/
+noncomputable def conjugateToDualLinearEquiv (e : OrthonormalBasis ι ℂ V) :
+    V ≃ₗ[ℂ] StrongDual ℂ V := by
+  letI : FiniteDimensional ℂ V := Module.Finite.of_basis e.toBasis
+  letI : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+  exact e.conjugation.toLinearEquiv.trans (InnerProductSpace.toDual ℂ V).toLinearEquiv
+
+/-- Evaluation of the basis-dependent conjugate-to-dual equivalence. -/
+@[simp]
+theorem conjugateToDualLinearEquiv_apply_apply (e : OrthonormalBasis ι ℂ V) (v w : V) :
+    e.conjugateToDualLinearEquiv v w = ⟪e.conjugation v, w⟫_ℂ := by
+  let _ : FiniteDimensional ℂ V := Module.Finite.of_basis e.toBasis
+  let _ : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+  rfl
+
+end ConjugateDual
+
 end OrthonormalBasis
