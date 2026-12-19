@@ -18,6 +18,7 @@ for all `ε` near `0`.
 
 ## Main results
 
+* `TauCeti.tendsto_add_mul_nhds_zero`: `a + b ε` tends to `a` as `ε` tends to `0`.
 * `TauCeti.eventually_add_mul_lt`: if `a < c`, then `a + b ε < c` for `ε` near `0`.
 * `TauCeti.eventually_lt_add_mul`: if `c < a`, then `c < a + b ε` for `ε` near `0`.
 
@@ -35,7 +36,7 @@ variable {R : Type*} [NonUnitalNonAssocSemiring R] [TopologicalSpace R] [Continu
   [ContinuousMul R]
 
 /-- The affine function `ε ↦ a + b ε` tends to its value `a` at `0`. -/
-private theorem tendsto_add_mul_nhds_zero (a b : R) :
+theorem tendsto_add_mul_nhds_zero (a b : R) :
     Tendsto (fun ε ↦ a + b * ε) (𝓝 0) (𝓝 a) :=
   (continuous_const.add (continuous_const.mul continuous_id)).tendsto' 0 a (by simp)
 
