@@ -278,7 +278,7 @@ theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
 /-- On a simple object, the trace of a double-dual comparison acting on the trace-balanced
 component equals the trace of its inverse right-adjoint mate acting on the comparison composed
 with its double right dual. Both unit endomorphisms act through the left unitor. -/
-theorem traceBalancedFourthDualNatIso_hom_app_eq_of_trace (X : C) [Simple X]
+theorem doubleDualTrace_whiskerRight_comp_traceBalancedFourthDualNatIso_hom_app (X : C) [Simple X]
     (a : X ≅ (Xᘁ : C)ᘁ) :
     (λ_ X).inv ≫ (doubleDualTrace a.hom ▷ X) ≫ (λ_ X).hom ≫
         (traceBalancedFourthDualNatIso k (C := C)).hom.app X =
