@@ -14,6 +14,7 @@ import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.NumberTheory.NumberField.Index.PureCubic
+import TauCeti.NumberTheory.NumberField.Minpoly
 import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 
 /-!

@@ -9,7 +9,6 @@ public import Mathlib.Data.Int.ModEq
 public import TauCeti.NumberTheory.NumberField.Index.DedekindCriterion
 public import TauCeti.NumberTheory.NumberField.Index.Discriminant
 import TauCeti.NumberTheory.NumberField.Minpoly
-import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -31,9 +30,6 @@ For example, `𝓞 ℚ(∛2) = ℤ[∛2]` and `ℚ(∛2)` has discriminant `-108
 
 ## Main results
 
-* `TauCeti.NumberField.minpoly_int_eq_X_pow_sub_C`: the minimal polynomial of an `n`-th root
-  of a squarefree non-unit `m` is `Xⁿ - m`.
-* `TauCeti.NumberField.adjoin_rat_eq_top_of_pow_eq`: such a root generates a field of degree `n`.
 * `TauCeti.NumberField.IntegralPrimitiveElement.not_dvd_index_of_pow_eq_of_dvd`: a prime factor
   of `m` does not divide the index of an `n`-th root of `m`.
 * `TauCeti.NumberField.IntegralPrimitiveElement.eq_three_of_dvd_index_of_pow_three_eq`: `3` is
@@ -64,37 +60,6 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {m : ℤ} {n : ℕ}
 
-/-- An integer that is an `n`-th power of an algebraic integer, but not a unit, forces `n ≠ 0`. -/
-private theorem ne_zero_of_pow_eq {θ : 𝓞 K} (hθ : θ ^ n = m) (hu : ¬ IsUnit m) : n ≠ 0 := by
-  rintro rfl
-  have h1 : m = 1 := by exact_mod_cast hθ.symm.trans (pow_zero θ)
-  exact hu (h1 ▸ isUnit_one)
-
-/-- **The minimal polynomial of a radical.** If an algebraic integer `θ` is an `n`-th root of a
-squarefree integer `m` that is not a unit, then its minimal polynomial over `ℤ` is `Xⁿ - m`. -/
-theorem minpoly_int_eq_X_pow_sub_C {θ : 𝓞 K} (hθ : θ ^ n = m) (hm : Squarefree m)
-    (hu : ¬ IsUnit m) : minpoly ℤ θ = X ^ n - C m := by
-  have hn := ne_zero_of_pow_eq hθ hu
-  have haeval : aeval θ (X ^ n - C m) = 0 := by simp [hθ]
-  exact eq_of_monic_of_associated (minpoly.monic θ.isIntegral)
-    (monic_X_pow_sub_C m hn) <| (minpoly.irreducible θ.isIntegral).associated_of_dvd
-      (irreducible_X_pow_sub_C_of_squarefree hm hu hn)
-      (minpoly.isIntegrallyClosed_dvd θ.isIntegral haeval)
-
-/-- **A radical of full degree generates the field.** In a number field of degree `n`, an
-algebraic integer whose `n`-th power is a squarefree non-unit integer generates the field over
-`ℚ`. -/
-theorem adjoin_rat_eq_top_of_pow_eq (hK : Module.finrank ℚ K = n) {θ : 𝓞 K}
-    (hθ : θ ^ n = m) (hm : Squarefree m) (hu : ¬ IsUnit m) :
-    Algebra.adjoin ℚ {(θ : K)} = ⊤ := by
-  have hint : IsIntegral ℚ (θ : K) := .of_finite ℚ _
-  have hdeg : (minpoly ℚ (θ : K)).natDegree = n := by
-    rw [NumberField.RingOfIntegers.minpoly_rat_coe, minpoly_int_eq_X_pow_sub_C hθ hm hu,
-      Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, natDegree_X_pow_sub_C]
-  rw [← IntermediateField.adjoin_simple_eq_top_iff_of_isAlgebraic hint.isAlgebraic]
-  exact IntermediateField.eq_of_le_of_finrank_eq le_top
-    (by rw [IntermediateField.adjoin.finrank hint, hdeg, IntermediateField.finrank_top', hK])
-
 /-- The discriminant of `X³ - m` is `-27 m²`. -/
 private theorem discr_X_pow_three_sub_C : (X ^ 3 - C m).discr = -27 * m ^ 2 := by
   rw [discr_X_pow_sub_C]
@@ -121,6 +86,12 @@ private def ofPowThreeEq (hK : Module.finrank ℚ K = 3) {θ : 𝓞 K} (hθ : θ
     (hm : Squarefree m) (hu : ¬ IsUnit m) : IntegralPrimitiveElement K :=
   ⟨θ, adjoin_rat_eq_top_of_pow_eq hK hθ hm hu⟩
 
+/-- The integral primitive element `ofPowThreeEq hK hθ hm hu` is `θ`. -/
+@[simp]
+private theorem ofPowThreeEq_val (hK : Module.finrank ℚ K = 3) {θ : 𝓞 K} (hθ : θ ^ 3 = m)
+    (hm : Squarefree m) (hu : ¬ IsUnit m) : (ofPowThreeEq hK hθ hm hu).val = θ :=
+  rfl
+
 variable (θ : IntegralPrimitiveElement K)
 
 /-- **A prime dividing a squarefree radicand does not divide the index.** If `θⁿ = m` with `m`
@@ -131,10 +102,12 @@ theorem not_dvd_index_of_pow_eq_of_dvd (hθ : θ.val ^ n = m) (hm : Squarefree m
   have hpZ := Nat.prime_iff_prime_int.mp hp.out
   obtain ⟨k, rfl⟩ := hpm
   have hu : ¬ IsUnit ((p : ℤ) * k) := fun h ↦ hpZ.not_isUnit (isUnit_of_mul_isUnit_left h)
-  have hn := ne_zero_of_pow_eq hθ hu
+  have hn : 0 < n := by
+    have h := minpoly.natDegree_pos θ.val.isIntegral
+    rwa [minpoly_int_eq_X_pow_sub_C hθ hm hu, natDegree_X_pow_sub_C] at h
   apply θ.not_dvd_index_of_forall_eq_one_or_not_dvd_map (φ := fun _ : Unit ↦ (X : (ZMod p)[X]))
     (Φ := fun _ ↦ X) (e := fun _ ↦ n) (H := -C k) (fun _ ↦ irreducible_X) (fun _ ↦ monic_X)
-    (fun _ _ _ ↦ Subsingleton.elim ..) (fun _ ↦ Nat.pos_of_ne_zero hn) (fun _ ↦ by simp)
+    (fun _ _ _ ↦ Subsingleton.elim ..) (fun _ ↦ hn) (fun _ ↦ by simp)
   · rw [minpoly_int_eq_X_pow_sub_C hθ hm hu]
     simp
   · refine fun _ ↦ Or.inr fun hX ↦ ?_
@@ -187,13 +160,11 @@ theorem three_dvd_index_iff_of_pow_three_eq (hθ : θ.val ^ 3 = m) (hm : Squaref
     (fun _ ↦ monic_X_sub_C _) (fun _ _ _ ↦ Subsingleton.elim ..) (fun _ ↦ by norm_num) hΦ
     (by rw [minpoly_int_eq_X_pow_sub_C hθ hm hu, Fintype.prod_unique]
         exact_mod_cast C_three_mul_eq_sub_pow hk)]
-  simp only [forall_const, OfNat.ofNat_ne_one, false_or, dvd_iff_isRoot, IsRoot.def, eval_map]
-  have hk3 := ZMod.intCast_zmod_eq_zero_iff_dvd k 3
-  rw [Nat.cast_ofNat] at hk3
-  rw [not_iff_not, ← hk3]
-  simp only [eval₂_add, eval₂_sub, eval₂_mul, eval₂_C, eval₂_X_pow, eval₂_X, Int.coe_castRingHom,
-    Int.cast_pow]
-  rw [show (m : ZMod 3) * m ^ 2 - m ^ 2 * m + k = k by ring]
+  simp only [OfNat.ofNat_ne_one, false_or, forall_const, dvd_iff_isRoot, not_iff_not]
+  have hk3 : (k : ZMod 3) = 0 ↔ (3 : ℤ) ∣ k := by
+    exact_mod_cast ZMod.intCast_zmod_eq_zero_iff_dvd k 3
+  -- Evaluating the bracket at `m` modulo `3` leaves `k`.
+  simp [← hk3, show (m : ZMod 3) * m ^ 2 - m ^ 2 * m + k = k by ring]
 
 /-- A prime dividing neither `3` nor `m` does not divide the index of a cube root of `m`, since it
 does not divide the discriminant `-27 m²` of `X³ - m`. -/
@@ -265,9 +236,9 @@ squarefree integer `m ≠ ±1` generates the ring of integers, `𝓞 K = ℤ[θ]
 `m² ≢ 1 (mod 9)`. -/
 theorem adjoin_int_eq_top_iff_of_pow_three_eq (hu : ¬ IsUnit m) :
     Algebra.adjoin ℤ {θ} = ⊤ ↔ ¬ m ^ 2 ≡ 1 [ZMOD 9] := by
-  let θ' := IntegralPrimitiveElement.ofPowThreeEq hK hθ hm hu
-  rw [show θ = θ'.val from rfl, ← IntegralPrimitiveElement.adjoin_def,
-    ← IntegralPrimitiveElement.index_eq_one_iff]
+  obtain ⟨θ', rfl⟩ : ∃ θ' : IntegralPrimitiveElement K, θ'.val = θ :=
+    ⟨_, IntegralPrimitiveElement.ofPowThreeEq_val hK hθ hm hu⟩
+  rw [← IntegralPrimitiveElement.adjoin_def, ← IntegralPrimitiveElement.index_eq_one_iff]
   refine ⟨fun h h9 ↦ ?_, θ'.index_eq_one_of_pow_three_eq hθ hm⟩
   rw [θ'.index_eq_three_of_pow_three_eq hθ hm hu h9] at h
   exact absurd h (by norm_num)
@@ -277,10 +248,11 @@ cube root of a squarefree integer `m` with `m² ≢ 1 (mod 9)`, then its discrim
 theorem discr_eq_of_pow_three_eq_of_not_modEq (h9 : ¬ m ^ 2 ≡ 1 [ZMOD 9]) :
     NumberField.discr K = -27 * m ^ 2 := by
   have hu := not_isUnit_of_not_sq_modEq h9
-  let θ' := IntegralPrimitiveElement.ofPowThreeEq hK hθ hm hu
+  obtain ⟨θ', rfl⟩ : ∃ θ' : IntegralPrimitiveElement K, θ'.val = θ :=
+    ⟨_, IntegralPrimitiveElement.ofPowThreeEq_val hK hθ hm hu⟩
   have h := θ'.discr_minpoly_eq_index_sq_mul_discr
   rw [θ'.index_eq_one_of_pow_three_eq hθ hm h9] at h
-  rw [minpoly_int_eq_X_pow_sub_C (θ := θ'.val) hθ hm hu, discr_X_pow_three_sub_C] at h
+  rw [minpoly_int_eq_X_pow_sub_C hθ hm hu, discr_X_pow_three_sub_C] at h
   push_cast at h
   linear_combination -h
 
@@ -289,10 +261,11 @@ a cube root of a squarefree integer `m ≠ ±1` with `m² ≡ 1 (mod 9)`, then i
 `-3 m²`. -/
 theorem discr_eq_of_pow_three_eq_of_modEq (hu : ¬ IsUnit m) (h9 : m ^ 2 ≡ 1 [ZMOD 9]) :
     NumberField.discr K = -3 * m ^ 2 := by
-  let θ' := IntegralPrimitiveElement.ofPowThreeEq hK hθ hm hu
+  obtain ⟨θ', rfl⟩ : ∃ θ' : IntegralPrimitiveElement K, θ'.val = θ :=
+    ⟨_, IntegralPrimitiveElement.ofPowThreeEq_val hK hθ hm hu⟩
   have h := θ'.discr_minpoly_eq_index_sq_mul_discr
   rw [θ'.index_eq_three_of_pow_three_eq hθ hm hu h9] at h
-  rw [minpoly_int_eq_X_pow_sub_C (θ := θ'.val) hθ hm hu, discr_X_pow_three_sub_C] at h
+  rw [minpoly_int_eq_X_pow_sub_C hθ hm hu, discr_X_pow_three_sub_C] at h
   push_cast at h
   exact mul_left_cancel₀ (by norm_num : (9 : ℤ) ≠ 0) (by linear_combination -h)
 
