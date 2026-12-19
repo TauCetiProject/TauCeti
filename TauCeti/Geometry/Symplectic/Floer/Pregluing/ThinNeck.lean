@@ -162,6 +162,43 @@ private theorem exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le
     · rw [Icc_eq_empty (not_le.2 hcd), empty_prod, Measure.restrict_empty, integral_zero_measure]
       exact hε.le
 
+/-- **A window of small action increase near an orbit at one point, for cylinders.** The
+specialization of `exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le` to Floer
+cylinders `w` on `ℝ × ℝ`: if the action increases by less than `δ` from the loop at `a` to the
+loop at `b`, with `a + ρ ≤ b - ρ`, and `w(s₀, 0)` is within `η` of `y(0)` for some
+`s₀ ∈ [a + ρ, b - ρ]`, then on every window `[c, d] ⊆ [a + ρ, b - ρ]` the cylinder `w` is
+`ε`-close to `y` and has energy at most `ε`. -/
+private theorem exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le_cylinder
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ x : ℝ → V, Periodic x 1 →
+      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
+    {y : ℝ → V} (hyper : Periodic y 1)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hyK : ∀ t, y t ∈ K)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∃ ρ > 0, ∃ η > 0, ∀ ⦃w : ℝ × ℝ → V⦄, ContDiff ℝ 3 w →
+      (∀ s, Periodic (fun t ↦ w (s, t)) 1) → (∀ s t, w (s, t) ∈ K) →
+      (∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J z.2 (w z)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) w z : ℝ × ℝ →ₗ[ℝ] V)) →
+      ∀ ⦃a b : ℝ⦄, a + ρ ≤ b - ρ →
+        ω.hamiltonianAction H (fun t ↦ w (b, t)) - ω.hamiltonianAction H (fun t ↦ w (a, t)) < δ →
+        ∀ s₀ ∈ Icc (a + ρ) (b - ρ), dist (w (s₀, 0)) (y 0) < η →
+        ∀ ⦃c d : ℝ⦄, a + ρ ≤ c → d ≤ b - ρ →
+          (∀ z ∈ Icc c d ×ˢ Icc 0 1, ‖w z - y z.2‖ ≤ ε) ∧
+          ∫ z in Icc c d ×ˢ Icc 0 1,
+            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) w z ≤ ε := by
+  obtain ⟨δ, hδ, ρ, hρ, η, hη, hwin⟩ :=
+    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le hH hHper hW hJ hJper hK hKW
+      hJt hL hnd hyper hy hyK hε
+  -- A cylinder is a half-cylinder on `(a - 1, ∞) × ℝ` for every `a`.
+  exact ⟨δ, hδ, ρ, hρ, η, hη, fun w hw hwper hwK hwF a _ ↦
+    hwin hw.contDiffOn (fun s _ ↦ hwper s) (fun s _ t ↦ hwK s t)
+      (fun z hz ↦ hwF z ⟨mem_univ _, hz.2⟩) (sub_one_lt a)⟩
+
 /-- **The neck of Floer cylinders converging to a broken trajectory is thin.** Let `H` be a `C³`
 Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of period
 one, `C²` on an open set `W ⊇ ℝ × K` and tamed by `ω` on a compact set `K`, such that the
@@ -209,8 +246,8 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck {�
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
   intro δ hδ
   obtain ⟨δ₁, hδ₁, ρ, -, η, hη, hwin⟩ :=
-    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le hH hHper hW hJ hJper hK hKW
-      hJt hL hnd hxper hx hxK hδ
+    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le_cylinder hH hHper hW hJ hJper
+      hK hKW hJt hL hnd hxper hx hxK hδ
   set A := ω.hamiltonianAction H x
   -- Choose `T` with the actions of `u(T, ·)` and `v(-T, ·)` within `δ₁ / 2` of `A_H(x)` and
   -- `u(T + ρ, 0)` within `η / 2` of `x(0)`.
@@ -239,9 +276,8 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck {�
   simp only [Prod.mk_sub_mk, sub_zero] at hxk
   rw [show -T + R k = R k - T by ring, show T + -R k = -(R k - T) by ring] at hAk
   -- The window `(-(R_k - T), R_k - T)`, at whose left edge `w_k` is within `η` of `x(0)`.
-  refine hwin (hw k).contDiffOn (fun s _ ↦ hwper k s) (fun s _ t ↦ hwK k s t)
-    (fun z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩) (sub_one_lt _) (by linarith) hAk _
-    ⟨le_rfl, by linarith⟩ ?_ (by linarith) (by linarith)
+  refine hwin (hw k) (hwper k) (hwK k) (hwF k) (by linarith) hAk _ ⟨le_rfl, by linarith⟩ ?_
+    (by linarith) (by linarith)
   rw [show -(R k - T) + ρ = T + ρ - R k by ring]
   exact (dist_triangle _ (u (T + ρ, 0)) _).trans_lt (by linarith)
 
@@ -286,8 +322,8 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_negEnd 
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
   intro δ hδ
   obtain ⟨δ₁, hδ₁, ρ, -, η, hη, hwin⟩ :=
-    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le hH hHper hW hJ hJper hK hKW
-      hJt hL hnd hxmper hxm hxmK hδ
+    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le_cylinder hH hHper hW hJ hJper
+      hK hKW hJt hL hnd hxmper hxm hxmK hδ
   set A := ω.hamiltonianAction H xm
   -- Choose `T` with the action of `u(-T, ·)` below `A_H(x₋) + δ₁ / 2` and `u(-(T + ρ), 0)` within
   -- `η / 2` of `x₋(0)`.
@@ -318,8 +354,7 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_negEnd 
       (fun z _ ↦ hJt _ _ (hwK _ _ _)) (hwF k)).le_of_tendsto hAwk _
   -- The window `(a', -(R_k + T))`, with `a' + ρ = min a (-(R_k + T) - ρ)`, at whose right edge
   -- `w_k` is within `η` of `x₋(0)`.
-  refine hwin (hw k).contDiffOn (fun s _ ↦ hwper k s) (fun s _ t ↦ hwK k s t)
-    (fun z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩) (a := min a (-(R k + T) - ρ) - ρ) (sub_one_lt _)
+  refine hwin (hw k) (hwper k) (hwK k) (hwF k) (a := min a (-(R k + T) - ρ) - ρ)
     (by linarith [min_le_right a (-(R k + T) - ρ)]) (by linarith) (-(R k + T) - ρ)
     ⟨by linarith [min_le_right a (-(R k + T) - ρ)], le_rfl⟩ ?_
     (by linarith [min_le_left a (-(R k + T) - ρ)]) (by linarith)
@@ -368,8 +403,8 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
         ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ := by
   intro δ hδ
   obtain ⟨δ₁, hδ₁, ρ, -, η, hη, hwin⟩ :=
-    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le hH hHper hW hJ hJper hK hKW
-      hJt hL hnd hxpper hxp hxpK hδ
+    exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le_cylinder hH hHper hW hJ hJper
+      hK hKW hJt hL hnd hxpper hxp hxpK hδ
   set A := ω.hamiltonianAction H xp
   -- Choose `T` with the action of `v(T, ·)` above `A_H(x₊) - δ₁ / 2` and `v(T + ρ, 0)` within
   -- `η / 2` of `x₊(0)`.
@@ -397,8 +432,7 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
       (fun z _ ↦ hJt _ _ (hwK _ _ _)) (hwF k)).ge_of_tendsto hAwk _
   -- The window `(R_k + T, b')`, with `b' - ρ = max b (R_k + T + ρ)`, at whose left edge `w_k` is
   -- within `η` of `x₊(0)`.
-  refine hwin (hw k).contDiffOn (fun s _ ↦ hwper k s) (fun s _ t ↦ hwK k s t)
-    (fun z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩) (b := max b (R k + T + ρ) + ρ) (sub_one_lt _)
+  refine hwin (hw k) (hwper k) (hwK k) (hwF k) (b := max b (R k + T + ρ) + ρ)
     (by linarith [le_max_right b (R k + T + ρ)]) (by linarith) (R k + T + ρ)
     ⟨le_rfl, by linarith [le_max_right b (R k + T + ρ)]⟩ ?_ (by linarith)
     (by linarith [le_max_left b (R k + T + ρ)])

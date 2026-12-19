@@ -267,7 +267,7 @@ theorem
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * Real.exp (-(κ * s))) := by
   -- The readings of `w_k` in the end charts are Floer half-cylinders beyond `max R₁ 0`.
-  have hwr (r : Puncture) (k : ι) :=
+  choose hrC hrper hrK hrF using fun r k ↦
     contDiffOn_comp_positiveEndChart_and_floer (hw k) r (hwK r k) (hwF r k)
   -- The loops of the readings of `w_k` converge to those of `u` near the first level, and to
   -- those of `v` near the broken-off level.
@@ -276,7 +276,7 @@ theorem
       (hH r).continuous hu (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu
   have hR2 : Tendsto (fun k ↦ 2 * R k) l atTop := hR.const_mul_atTop two_pos
   have hvslice := tendsto_comp_positiveEndChart_add_and_tendsto_hamiltonianAction (ω := ω) q
-    (hH q).continuous hR2 (fun k ↦ (hwr q k).1.of_le (by norm_num)) hv hwv hdwv
+    (hH q).continuous hR2 (fun k ↦ (hrC q k).of_le (by norm_num)) hv hwv hdwv
   -- The return maps at the asymptotic orbits fix no nonzero vector.
   have hdy (r : Puncture) {z : ℝ → V} (hzper : Periodic z 1)
       (hz : ∀ t, HasDerivAt z (ω.hamiltonianVectorField (H r t) (z t)) t) (hzK : ∀ t, z t ∈ K)
@@ -294,21 +294,18 @@ theorem
   -- The neck of the end `q` is thin.
   · exact eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck (hH q)
       (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q) (hL q) (hnd q) hxper hx hxK hux hAux hAvx hR2
-      (fun k ↦ (hwr q k).1) (fun k ↦ (hwr q k).2.1)
-      (fun k ↦ (hwr q k).2.2.1) (fun k ↦ (hwr q k).2.2.2) ((hslice q).mono fun _ h ↦ h.1)
+      (hrC q) (hrper q) (hrK q) (hrF q) ((hslice q).mono fun _ h ↦ h.1)
       ((hslice q).mono fun _ h ↦ h.2) (.of_forall fun s ↦ (hvslice s).2)
   -- The end `q` beyond the neck is thin.
   · exact eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end (hH q)
       (hHper q) hW (hJ q) (hJper q) hK hKW (hJt q) (hL q) (hnd q) hxpper hxp hxpK hvxp hAvxp
-      (hR2.eventually_ge_atTop 0) (fun k ↦ (hwr q k).1) (fun k ↦ (hwr q k).2.1)
-      (fun k ↦ (hwr q k).2.2.1) (fun k ↦ (hwr q k).2.2.2) hAwxp
+      (hR2.eventually_ge_atTop 0) (hrC q) (hrper q) (hrK q) (hrF q) hAwxp
       (.of_forall fun s ↦ (hvslice s).1) (.of_forall fun s ↦ (hvslice s).2)
   -- The ends `r ≠ q`, which do not break, are thin.
   · have h := eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end
       (hH r) (hHper r) hW (hJ r) (hJper r) hK hKW (hJt r) (hL r) (hnd r) (hyper r hr) (hy r hr)
       (hyK r hr) (huy r hr) (hAuy r hr) (c := fun _ ↦ 0) (.of_forall fun _ ↦ le_rfl)
-      (fun k ↦ (hwr r k).1) (fun k ↦ (hwr r k).2.1) (fun k ↦ (hwr r k).2.2.1)
-      (fun k ↦ (hwr r k).2.2.2) (hAwy r hr)
+      (hrC r) (hrper r) (hrK r) (hrF r) (hAwy r hr)
       ((hslice r).mono fun _ h ↦ by simpa only [add_zero] using h.1)
       ((hslice r).mono fun _ h ↦ by simpa only [add_zero] using h.2)
     simpa only [zero_add] using h
