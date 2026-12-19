@@ -17,8 +17,13 @@ For a type `DA` bimodule `P = ^B P_A` with generators `Y`, a matrix `F` from a t
 (`TauCeti.TypeDAStructure.boxMorphism`). This file compares the composite
 `(P ⊠ F) * (P ⊠ G)` with `P ⊠ (F * G)` for a second matrix `G` from `N'` to `N''`. They differ in
 general, since `P ⊠ (F * G)` feeds `F` and `G` to `P` as one entry `F * G`, while the composite
-feeds them in two separate operations. Under either bound below, it suffices that `F` and `G`
-are cycles of the morphism differential, without any support conditions.
+feeds them in two separate operations.
+
+Let `B` be a differential algebra over a ring of characteristic two. Suppose `F` and `G` are
+cycles of the morphism differential. Then `(P ⊠ F) * (P ⊠ G)` and `P ⊠ (F * G)` are homotopic
+if the operations of `P` vanish from some arity on or if the generators of `N`, `N'` and
+`N''` admit heights that strictly increase along nonzero coefficients. There is no support
+condition on `F` or `G`.
 
 The homotopy `P ⊠ (F, G)` (`TauCeti.TypeDAStructure.boxCompHomotopy`) has coefficient from
 `(y, x)` to `(y', x'')` the sum, over the paths `x = x₀ → ⋯ → xᵢ` in `X`, `x'₀ → ⋯ → x'ⱼ` in `X'`
@@ -28,10 +33,11 @@ and `x''₀ → ⋯ → x''ₖ = x''` in `X''`, of the coefficient from `y` to `
 
 where `δ`, `δ'` and `δ''` are the coefficient matrices of `N`, `N'` and `N''`. In the definition
 the paths run in `X ⊕ (X' ⊕ X'')`: they follow the block matrix with diagonal blocks `δ` and
-`fromBlocks δ' G 0 δ''`, the coefficient matrix of the mapping cone of `G`, with the block
-`fromCols F 0` inserted at one step. So when `G` is a homomorphism, `P ⊠ (F, G)` is the
-`N''`-component of the morphism `P ⊠ fromCols F 0` from `P ⊠ N` to the box tensor product of `P`
-with the mapping cone of `G` (`TauCeti.TypeDAStructure.boxCompHomotopy_eq_boxMorphism`).
+`fromBlocks δ' G 0 δ''`, with the block `fromCols F 0` inserted at one step. When `G` is a
+morphism over the original idempotents and `∂G = 0`, the second diagonal block is the
+coefficient matrix of its mapping cone. Then `P ⊠ (F, G)` is the `N''`-component of the
+morphism `P ⊠ fromCols F 0` into the box tensor product of `P` with that cone
+(`TauCeti.TypeDAStructure.boxCompHomotopy_eq_boxMorphism`).
 
 **Composites up to homotopy.** Over a ring of characteristic two, if `F` and `G` are
 cycles of the morphism differential, then
@@ -70,7 +76,8 @@ Together with the action of `P ⊠ –` on homomorphisms and homotopies
   idempotents of `P ⊠ N` and `P ⊠ N''`.
 * `TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_coeff_eq_zero` and
   `TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_lt`:
-  `∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)` for cycles `F` and `G`.
+  `∂(P ⊠ (F, G)) = (P ⊠ F) * (P ⊠ G) + P ⊠ (F * G)` for cycles `F` and `G` under the
+  arity and height bounds, respectively.
 
 ## References
 
