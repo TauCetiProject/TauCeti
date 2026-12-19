@@ -57,6 +57,8 @@ compared by their Ky Fan sums, every symmetric gauge of them is compared at once
 ## Main results
 
 * `TauCeti.mem_of_prefixSum_le_of_sum_eq`: transfer closure.
+* `TauCeti.Majorizes.mem_of_forall_robinHood_mem`: a set closed under Robin Hood transfers
+  contains everything majorized by its members.
 * `TauCeti.sum_comp_le_of_prefixSum_le_of_sum_eq`: convex transfer (Karamata's inequality for an
   antitone tuple whose prefix sums are bounded by those of a tuple with the same total).
 * `TauCeti.sum_comp_le_of_prefixSum_le`, `TauCeti.prefixSum_comp_le_of_prefixSum_le`: monotone
@@ -213,6 +215,10 @@ theorem robinHood_self (x : ι → ℝ) (i : ι) (δ : ℝ) : robinHood x i i δ
   simp [robinHood]
 
 @[simp]
+theorem robinHood_zero (x : ι → ℝ) (i j : ι) : robinHood x i j 0 = x := by
+  simp [robinHood]
+
+@[simp]
 theorem robinHood_apply_left (x : ι → ℝ) {i j : ι} (hij : i ≠ j) (δ : ℝ) :
     robinHood x i j δ i = x i - δ := by
   simp [robinHood, hij]
@@ -285,6 +291,57 @@ theorem IsTTransform.sum_eq [Fintype ι] {x y : ι → ℝ} (h : IsTTransform x 
   obtain ⟨i, j, δ, σ, -, -, rfl⟩ := h
   rw [← sum_robinHood x i j δ]
   exact Equiv.sum_comp σ (robinHood x i j δ)
+
+/-- A Robin Hood transfer moves along the line through `x` in the direction
+`Pi.single j 1 - Pi.single i 1`. -/
+theorem robinHood_eq_add_smul (x : ι → ℝ) (i j : ι) (δ : ℝ) :
+    robinHood x i j δ = x + δ • (Pi.single j 1 - Pi.single i 1) := by
+  ext k
+  simp only [robinHood, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
+  split_ifs <;> ring
+
+/-- The transfer of `δ` from `i` to `j` is the transfer of `x i - x j - δ` followed by swapping
+the two coordinates. -/
+theorem robinHood_eq_robinHood_sub_comp_swap (x : ι → ℝ) (i j : ι) (δ : ℝ) :
+    robinHood x i j δ = robinHood x i j (x i - x j - δ) ∘ Equiv.swap i j := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  ext k
+  rcases eq_or_ne k i with rfl | hki
+  · simp only [comp_apply, Equiv.swap_apply_left, robinHood_apply_left x hij,
+      robinHood_apply_right x hij]
+    ring
+  rcases eq_or_ne k j with rfl | hkj
+  · simp only [comp_apply, Equiv.swap_apply_right, robinHood_apply_right x hij,
+      robinHood_apply_left x hij]
+    ring
+  · simp [robinHood_apply_of_ne x hki hkj, Equiv.swap_apply_of_ne_of_ne hki hkj]
+
+/-- The transfer of the whole difference `x i - x j` from `i` to `j` swaps the two
+coordinates. -/
+theorem robinHood_sub_eq_comp_swap (x : ι → ℝ) (i j : ι) :
+    robinHood x i j (x i - x j) = x ∘ Equiv.swap i j := by
+  rw [robinHood_eq_robinHood_sub_comp_swap, sub_self, robinHood_zero]
+
+/-- For an order-connected `I ⊆ ℝ`, a Robin Hood transfer from a coordinate to one with no larger
+value keeps a tuple with coordinates in `I` inside `Iⁿ`: the two new values lie between the two
+old ones. -/
+theorem robinHood_mem_pi {I : Set ℝ} (hI : I.OrdConnected) {x : ι → ℝ}
+    (hx : x ∈ Set.univ.pi fun _ ↦ I) {i j : ι} {δ : ℝ} (h₀ : 0 ≤ δ) (h₁ : δ ≤ x i - x j) :
+    robinHood x i j δ ∈ Set.univ.pi fun _ ↦ I := by
+  rcases eq_or_ne i j with rfl | hij
+  · simpa using hx
+  rw [Set.mem_univ_pi] at hx ⊢
+  have hmem (t : ℝ) (ht : t ∈ Set.Icc (x j) (x i)) : t ∈ I := hI.out (hx j) (hx i) ht
+  intro k
+  rcases eq_or_ne k i with rfl | hki
+  · rw [robinHood_apply_left x hij]
+    exact hmem _ ⟨by linarith, by linarith⟩
+  rcases eq_or_ne k j with rfl | hkj
+  · rw [robinHood_apply_right x hij]
+    exact hmem _ ⟨by linarith, by linarith⟩
+  · rw [robinHood_apply_of_ne x hki hkj]
+    exact hx k
 
 end RobinHood
 
@@ -391,6 +448,57 @@ theorem mem_of_prefixSum_le_of_sum_eq {K : Set (Fin n → ℝ)}
   · exact hy
   obtain ⟨j, k, δ, hδ, hδ', hcard, hle'⟩ := exists_robinHood_card_lt hd hle hsum hne
   exact ih _ (hm ▸ hcard) (hK y hy j k δ hδ hδ') hle' (by simp [hsum]) rfl
+
+/-- A set of real tuples that is closed under Robin Hood transfers from a coordinate to one with
+no larger value is closed under permutations of the coordinates, since swapping two coordinates
+is the transfer of their whole difference. -/
+theorem comp_perm_mem_of_forall_robinHood_mem {ι : Type*} [Finite ι] [DecidableEq ι]
+    {K : Set (ι → ℝ)}
+    (hK : ∀ x ∈ K, ∀ (i j : ι) (δ : ℝ), 0 ≤ δ → δ ≤ x i - x j → robinHood x i j δ ∈ K)
+    (σ : Equiv.Perm ι) {x : ι → ℝ} (hx : x ∈ K) : x ∘ σ ∈ K := by
+  have hswap (z : ι → ℝ) (hz : z ∈ K) (i j : ι) : z ∘ Equiv.swap i j ∈ K := by
+    rcases le_total (z j) (z i) with h | h
+    · rw [← robinHood_sub_eq_comp_swap]
+      exact hK z hz i j _ (sub_nonneg.2 h) le_rfl
+    · rw [Equiv.swap_comm, ← robinHood_sub_eq_comp_swap]
+      exact hK z hz j i _ (sub_nonneg.2 h) le_rfl
+  induction σ using Equiv.Perm.swap_induction_on generalizing x with
+  | one => simpa using hx
+  | swap_mul f a b _ ih =>
+    rw [Equiv.Perm.coe_mul, ← comp_assoc]
+    exact ih (hswap x hx a b)
+
+/-- **Majorization through Robin Hood transfers** (Hardy–Littlewood–Pólya, Muirhead). Let `K`
+be a set of real tuples on a finite index type that is closed under every Robin Hood transfer from
+a coordinate to one with no larger value. If `K` contains `y`, then it contains every `x` that is
+majorized by `y`. -/
+theorem Majorizes.mem_of_forall_robinHood_mem {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {K : Set (ι → ℝ)}
+    (hK : ∀ x ∈ K, ∀ (i j : ι) (δ : ℝ), 0 ≤ δ → δ ≤ x i - x j → robinHood x i j δ ∈ K)
+    {x y : ι → ℝ} (hxy : Majorizes x y) (hy : y ∈ K) : x ∈ K := by
+  -- Relabel the coordinates by `Fin n` and sort both tuples decreasingly.
+  set e := (Fintype.equivFin ι).symm
+  set K' : Set (Fin (Fintype.card ι) → ℝ) := {u | u ∘ e.symm ∈ K}
+  have hK' : ∀ u ∈ K', ∀ (i j : Fin (Fintype.card ι)) (δ : ℝ), 0 ≤ δ → δ ≤ u i - u j →
+      robinHood u i j δ ∈ K' := fun u hu i j δ h₁ h₂ ↦ by
+    simp only [K', Set.mem_ofPred_eq]
+    convert hK _ hu (e i) (e j) δ h₁ (by simpa using h₂) using 2
+    ext k
+    simp [robinHood, Pi.single_apply, Equiv.symm_apply_eq]
+  set σ := Tuple.sortDesc (x ∘ e)
+  set τ := Tuple.sortDesc (y ∘ e)
+  obtain ⟨hle, hsum⟩ := (majorizes_iff_prefixSum (x ∘ e) (y ∘ e)).1
+    ((majorizes_comp_equiv_iff e).2 hxy)
+  have hy' : (y ∘ e) ∘ τ ∈ K' := by
+    simp only [K', Set.mem_ofPred_eq]
+    convert comp_perm_mem_of_forall_robinHood_mem hK (e.symm.trans (τ.trans e)) hy using 2
+    ext k
+    simp
+  have hx' := mem_of_prefixSum_le_of_sum_eq hK' hy' (Tuple.antitone_sortDesc _) hle
+    ((Equiv.sum_comp σ (x ∘ e)).trans (hsum.trans (Equiv.sum_comp τ (y ∘ e)).symm))
+  convert comp_perm_mem_of_forall_robinHood_mem hK (e.symm.trans (σ.symm.trans e)) hx' using 1
+  ext k
+  simp [σ]
 
 /-! ### Convex transfer -/
 
