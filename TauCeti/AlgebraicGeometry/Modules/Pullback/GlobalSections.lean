@@ -44,6 +44,9 @@ it with the map adjoint to pulling back global sections.
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.2(e).
 * The Stacks Project, [Tag 01I9](https://stacks.math.columbia.edu/tag/01I9)
   (pullback of quasicoherent sheaves on affine schemes).
+
+Both the affine base-change comparison `moduleSpecΓPullback φ` and the sheafification
+comparison `tildeFunctorCompPullbackIso φ` respect monoidal structures.
 -/
 
 public section
@@ -78,6 +81,22 @@ def moduleSpecΓPullback :
         whiskerRight (tilde.adjunction (R := R)).counit (pullback (Spec.map φ)) ≫
         (Functor.leftUnitor (pullback (Spec.map φ))).hom)
       (moduleSpecΓFunctor (R := S))
+
+theorem moduleSpecΓPullback_def :
+    moduleSpecΓPullback φ =
+      whiskerLeft (moduleSpecΓFunctor (R := R))
+        ((Functor.rightUnitor (ModuleCat.extendScalars φ.hom)).inv ≫
+          whiskerLeft (ModuleCat.extendScalars φ.hom) (tilde.toTildeΓNatIso (R := S)).hom ≫
+          (Functor.associator _ _ _).inv) ≫
+        (Functor.associator _ _ _).inv ≫
+        whiskerRight
+          (whiskerLeft (moduleSpecΓFunctor (R := R)) (tildeFunctorCompPullbackIso φ).inv)
+          (moduleSpecΓFunctor (R := S)) ≫
+        whiskerRight
+          ((Functor.associator _ _ _).inv ≫
+            whiskerRight (tilde.adjunction (R := R)).counit (pullback (Spec.map φ)) ≫
+            (Functor.leftUnitor (pullback (Spec.map φ))).hom)
+          (moduleSpecΓFunctor (R := S)) := (rfl)
 
 /-- The affine comparison is obtained by sheafifying the extended section module and then
 pulling back the tilde/global-sections counit. -/
@@ -325,20 +344,6 @@ private lemma tildeFunctorCompPullbackIso_hom_app_comp_η (φ : R ⟶ S) :
           (map_one (Spec.map φ).appTop.hom)
   exact hL.trans hR.symm
 
-/-- Inverting `tilde_μ_app_top_toOpen` computes `δ (tilde.functor A)` on pure tensors. -/
-private lemma tilde_δ_app_top_toOpen {A : CommRingCat.{u}} (M N : ModuleCat.{u} A)
-    (m : M) (n : N) :
-    (δ (tilde.functor A) M N).app ⊤ (tilde.toOpen (M ⊗ N) ⊤ (m ⊗ₜ n)) =
-      (μ (_root_.SheafOfModules.forget (Spec A).ringCatSheaf) (tilde M) (tilde N)).app' (.op ⊤)
-        (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n) := by
-  have h := tilde_μ_app_top_toOpen M N m n
-  have hcomp := congrArg (fun k ↦ k.app ⊤
-    ((μ (_root_.SheafOfModules.forget (Spec A).ringCatSheaf) (tilde M) (tilde N)).app' (.op ⊤)
-      (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n)))
-    (Functor.Monoidal.μ_δ (tilde.functor A) M N)
-  dsimp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at hcomp
-  exact (congrArg ((δ (tilde.functor A) M N).app ⊤) h.symm).trans hcomp
-
 private lemma tildeFunctorCompPullbackIso_δ_lhs (φ : R ⟶ S) (M N : ModuleCat.{u} R)
     (m : M) (n : N) :
     (((tilde.adjunction (R := R)).comp (pullbackPushforwardAdjunction (Spec.map φ))).homEquiv _ _
@@ -464,7 +469,7 @@ instance isMonoidal_moduleSpecΓPullback (φ : R ⟶ S) :
           (Functor.leftUnitor (pullback (Spec.map φ))).hom)
         (moduleSpecΓFunctor (R := S))) :=
     inferInstance
-  unfold moduleSpecΓPullback
+  rw [moduleSpecΓPullback_def]
   repeat' apply NatTrans.IsMonoidal.comp
 
 end Monoidal

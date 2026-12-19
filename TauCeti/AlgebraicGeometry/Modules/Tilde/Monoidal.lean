@@ -41,6 +41,9 @@ at `N = R`, hence everywhere (`TauCeti.ModuleCat.isIso_of_isIso_app_self`).
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.2 (b)
+
+`tildeBraided` and `moduleSpecΓFunctorLaxBraided` equip sheafification and sections with
+braided structures. Their adjunction is monoidal by `isMonoidal_tildeAdjunction`.
 -/
 
 public section
@@ -185,7 +188,7 @@ instance moduleSpecΓFunctorLaxBraided : (moduleSpecΓFunctor (R := R)).LaxBraid
 
 /-- The tilde--global sections adjunction is monoidal for `tildeBraided` and
 `moduleSpecΓFunctorLaxBraided`. -/
-instance tildeAdjunction_isMonoidal : (tilde.adjunction (R := R)).IsMonoidal where
+instance isMonoidal_tildeAdjunction : (tilde.adjunction (R := R)).IsMonoidal where
   leftAdjoint_ε := rfl
   leftAdjoint_μ _ _ := rfl
 
@@ -282,6 +285,20 @@ instance preservesFiniteLimits_tensorLeft_tilde_free (R : CommRingCat.{u}) (I : 
   let e : (tilde.functor R).obj ((ModuleCat.free R).obj I) ≅
       (show (Spec R).Modules from _root_.SheafOfModules.free I) := tildeFinsupp I
   exact preservesFiniteLimits_of_natIso ((curriedTensor (Spec R).Modules).mapIso e.symm)
+
+/-- Inverting `tilde_μ_app_top_toOpen` computes `δ (tilde.functor A)` on pure tensors. -/
+theorem tilde_δ_app_top_toOpen {A : CommRingCat.{u}} (M N : ModuleCat.{u} A)
+    (m : M) (n : N) :
+    (δ (tilde.functor A) M N).app ⊤ (tilde.toOpen (M ⊗ N) ⊤ (m ⊗ₜ n)) =
+      (μ (_root_.SheafOfModules.forget (Spec A).ringCatSheaf) (tilde M) (tilde N)).app' (.op ⊤)
+        (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n) := by
+  have h := tilde_μ_app_top_toOpen M N m n
+  have hcomp := congrArg (fun k ↦ k.app ⊤
+    ((μ (_root_.SheafOfModules.forget (Spec A).ringCatSheaf) (tilde M) (tilde N)).app' (.op ⊤)
+      (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n)))
+    (Functor.Monoidal.μ_δ (tilde.functor A) M N)
+  dsimp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at hcomp
+  exact (congrArg ((δ (tilde.functor A) M N).app ⊤) h.symm).trans hcomp
 
 end AlgebraicGeometry
 

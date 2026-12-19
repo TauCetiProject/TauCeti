@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.MovingMetric
 public import TauCeti.Analysis.Calculus.Variational.QuadraticAction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
@@ -87,20 +86,11 @@ theorem quadraticAction_chartMetric_eq_movingMetricAction
   have heq : γ =ᶠ[𝓝 s] e.symm ∘ u := by
     filter_upwards [Ioo_mem_nhds hsI.1 hsI.2] with r hr
     exact (e.left_inv (hsrc (Ioo_subset_Icc_self hr))).symm
-  have hmd : MDifferentiableAt 𝓘(ℝ, E) I e.symm (u s) :=
-    ((contMDiffOn_extChartAt_symm (n := ∞) x₀ _ htarget).contMDiffAt
-      ((isOpen_extChartAt_target x₀).mem_nhds htarget)).mdifferentiableAt (by simp)
-  have hvel := hmd.curveVelocity_comp_mfderiv hs
+  have hvel := hs.curveVelocity_extChartAt_symm_comp htarget (by simp [I.range_eq_univ])
   rw [← heq.curveVelocity_eq] at hvel
-  have hbase : γ s ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by
-    exact TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source hs'
-  have hcoord : curveVelocity I γ s =
-      (trivializationAt E (TangentSpace I) x₀).symm (γ s) (w s) := by
-    simp only [← Trivialization.symmL_apply (R := ℝ) _ hbase,
-      TangentBundle.symmL_trivializationAt (by simpa only [e, extChartAt_source] using hs'),
-      I.range_eq_univ, mfderivWithin_univ]
-    exact hvel
-  exact hcoord.symm
+  have heval : e.symm (u s) = γ s := e.left_inv hs'
+  rw [heval] at hvel
+  exact hvel.symm
 
 end Manifold
 

@@ -45,6 +45,8 @@ In the namespace `TauCeti.Manifold`:
 
 * `isGeodesicSegment_maximalGeodesic`: a geodesic whose initial velocity has the norm of the
   distance travelled is a metric geodesic segment.
+* `exists_isGeodesicCurve_isGeodesicSegment_of_expDomain_eq_univ`: an everywhere-defined
+  exponential map at `p` gives globally defined geodesics that minimize on `[0, 1]`.
 * `exists_isGeodesicSegment_of_expDomain_eq_univ`: an everywhere-defined exponential map at `p`
   joins `p` to every point by a metric geodesic segment.
 * `isGeodesicSpace_of_completeSpace`: **a complete Riemannian manifold is a geodesic space.**
@@ -106,16 +108,25 @@ theorem isGeodesicSegment_maximalGeodesic {v : TangentSpace I p}
       dist_riemannianExp_smul_riemannianExp_smul hmin hs ht,
       le_antisymm (dist_riemannianExp_le p v) hmin]
 
+/-- If the exponential map at `p` is defined on all of `T_p M`, every point `q` is joined to `p`
+by a globally defined geodesic whose restriction to `[0, 1]` is a metric geodesic segment. -/
+theorem exists_isGeodesicCurve_isGeodesicSegment_of_expDomain_eq_univ
+    (ha : expDomain I M p = univ) (q : M) :
+    ∃ γ : ℝ → M, IsGeodesicCurve I γ ∧ IsGeodesicSegment γ p q := by
+  obtain ⟨v, hvq, hv⟩ := exists_riemannianExp_eq_and_norm_eq_dist ha q
+  have hJ := (expDomain_eq_univ_iff.1 ha).geodesicInterval_eq_univ v
+  refine ⟨maximalGeodesic I M p v, isGeodesicCurveOn_univ.mp ?_, ?_⟩
+  · rw [← hJ]
+    exact (isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn
+  · rw [← hvq]
+    exact isGeodesicSegment_maximalGeodesic (le_of_eq (by rw [hvq, hv]))
+
 /-- **An everywhere-defined exponential map yields metric geodesic segments.** If `exp_p` is
-defined on all of `T_p M`, every point `q` is joined to `p` by a metric geodesic segment. For the
-segment as an explicit geodesic of the Riemannian connection, combine
-`exists_riemannianExp_eq_and_norm_eq_dist` with `isGeodesicSegment_maximalGeodesic`. -/
+defined on all of `T_p M`, every point `q` is joined to `p` by a metric geodesic segment. -/
 theorem exists_isGeodesicSegment_of_expDomain_eq_univ (ha : expDomain I M p = univ) (q : M) :
     ∃ γ : ℝ → M, IsGeodesicSegment γ p q := by
-  obtain ⟨v, hvq, hv⟩ := exists_riemannianExp_eq_and_norm_eq_dist ha q
-  refine ⟨maximalGeodesic I M p v, ?_⟩
-  rw [← hvq]
-  exact isGeodesicSegment_maximalGeodesic (le_of_eq (by rw [hvq, hv]))
+  obtain ⟨γ, -, hseg⟩ := exists_isGeodesicCurve_isGeodesicSegment_of_expDomain_eq_univ ha q
+  exact ⟨γ, hseg⟩
 
 variable (I) in
 include I in
@@ -123,10 +134,9 @@ include I in
 curve on `[0, 1]` that is parametrised proportionally to arclength and realises their distance.
 The model `I` cannot be inferred from the conclusion, so it is an explicit argument. -/
 theorem isGeodesicSpace_of_completeSpace [CompleteSpace M] : IsGeodesicSpace M := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
-    (V := fun x : M ↦ TangentSpace I x)
-  exact ⟨fun x y ↦ exists_isGeodesicSegment_of_expDomain_eq_univ
-    (expDomain_eq_univ_of_completeSpace (I := I) x) y⟩
+  refine ⟨fun x y ↦ ?_⟩
+  exact exists_isGeodesicSegment_of_expDomain_eq_univ (I := I)
+    (expDomain_eq_univ_of_completeSpace (I := I) x) y
 
 /-! ### Metric geodesic segments are geodesics -/
 

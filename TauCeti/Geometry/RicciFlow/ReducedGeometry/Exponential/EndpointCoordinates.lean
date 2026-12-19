@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Convex.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 
 /-!
 # Short-time endpoint coordinates for the reduced Euler equation
@@ -67,14 +67,8 @@ theorem reducedEndpointDisplacement_eq_of_const_velocity [CompleteSpace E] {β :
 theorem contDiffOn_reducedEndpointDisplacement {β : E → ℝ → E × E} {W : Set E}
     {a b : ℝ} {n : ℕ∞} (hW : IsOpen W) (h0 : 0 ∈ Ioo a b)
     (hβ : ContDiffOn ℝ n (fun p : E × ℝ ↦ (β p.1 p.2).2) (W ×ˢ Ioo a b)) :
-    ContDiffOn ℝ n (fun p : E × ℝ ↦ reducedEndpointDisplacement β p.1 p.2) (W ×ˢ Ioo a b) := by
-  apply ContDiffOn.parametric_intervalIntegral (hW.prod isOpen_Ioo)
-  refine hβ.comp
-    (by fun_prop : ContDiff ℝ n (fun q : (E × ℝ) × ℝ ↦ (q.1.1, q.2 * q.1.2))).contDiffOn ?_
-  intro q hq
-  have hr : q.2 ∈ Icc (0 : ℝ) 1 := by simpa only [uIcc_of_le zero_le_one] using hq.2
-  exact ⟨hq.1.1, by simpa only [smul_eq_mul] using
-    (convex_Ioo a b).smul_mem_of_zero_mem h0 hq.1.2 hr⟩
+    ContDiffOn ℝ n (fun p : E × ℝ ↦ reducedEndpointDisplacement β p.1 p.2) (W ×ˢ Ioo a b) :=
+  hβ.parametric_intervalIntegral_comp_mul_right hW isOpen_Ioo (convex_Ioo a b) h0
 
 /-- Along a phase whose first derivative is its velocity, the actual displacement is the
 square-root time times the normalized displacement. The identity includes zero time. -/

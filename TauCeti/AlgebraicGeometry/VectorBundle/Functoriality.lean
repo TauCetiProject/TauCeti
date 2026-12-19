@@ -16,7 +16,8 @@ original sheaf. Pullback along a composite is naturally isomorphic to successive
 pullback of the structure sheaf is the structure sheaf, and pullback is strong symmetric monoidal
 with comparison maps lifted from module pullback. These comparisons are the restrictions of the
 corresponding comparisons for all modules on a scheme.
-They are comparison data needed for base-change naturality of the vector-bundle equivalence.
+Comparison around a commutative square gives the data needed for base-change naturality
+of the vector-bundle equivalence.
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
 `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`; finite local freeness replaces
@@ -25,7 +26,7 @@ invertibility throughout.
 
 public section
 
-open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+open CategoryTheory Limits MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 namespace TauCeti
 
@@ -39,7 +40,7 @@ noncomputable section
 
 namespace FiniteLocallyFreeSheaf
 
-variable {X Y Z : Scheme.{u}}
+variable {X Y Z W : Scheme.{u}}
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor on finite locally
 free sheaves. -/
@@ -130,6 +131,34 @@ theorem pullbackComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z)
   simp only [pullbackComp, NatIso.ofComponents_inv_app, ObjectProperty.isoMk_inv,
     Iso.trans_inv, eqToIso.inv, ObjectProperty.homMk_hom, Iso.app_inv,
     Category.assoc]
+
+/-- The comparison `t^* r^* ≅ l^* b^*` around a commutative square of schemes, obtained by
+lifting `Scheme.Modules.pullbackCompIsoOfCommSq` to finite locally free sheaves. -/
+def pullbackCompIsoOfCommSq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) : pullback r ⋙ pullback t ≅ pullback b ⋙ pullback l :=
+  pullbackComp t r ≪≫ eqToIso (congrArg (fun k ↦ pullback k) sq.w) ≪≫ (pullbackComp l b).symm
+
+/-- On underlying modules the forward comparison around a square is the module comparison,
+with the object transports for the two composite pullbacks. -/
+@[simp]
+lemma pullbackCompIsoOfCommSq_hom_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfCommSq sq).hom.app E).hom =
+      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app E.obj ≫
+        eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr]
+
+/-- On underlying modules the inverse comparison around a square is the inverse module
+comparison, with the object transports for the two composite pullbacks. -/
+@[simp]
+lemma pullbackCompIsoOfCommSq_inv_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfCommSq sq).inv.app E).hom =
+      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app E.obj ≫
+        eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr]
 
 /-- The pullback of the structure sheaf, the unit `𝒪_Y` of finite locally free sheaves on `Y`, is
 the structure sheaf `𝒪_X`: the identification `f^* 𝒪_Y ≅ 𝒪_X` of
@@ -248,6 +277,20 @@ theorem pullback_ε_hom :
   refine h.trans ?_
   rw [pullback_η_hom]
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Iso.inv_hom_id]
+
+instance isMonoidal_pullbackCompιIso_hom {X' Y' : Scheme.{u}} (f : X' ⟶ Y') :
+    NatTrans.IsMonoidal (pullbackCompιIso f).hom where
+  unit := by
+    simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
+      Category.id_comp, pullbackCompιIso_hom_app, pullback_ε_hom, Scheme.Modules.pullback_ε,
+      Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+    rw [CategoryTheory.Functor.map_id, Category.comp_id]
+  tensor E F := by
+    simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
+      ObjectProperty.ι_obj, pullbackCompιIso_hom_app, pullback_μ_hom,
+      Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+    rw [CategoryTheory.Functor.map_id, Category.comp_id]
+    exact Category.id_comp _
 
 end Monoidal
 

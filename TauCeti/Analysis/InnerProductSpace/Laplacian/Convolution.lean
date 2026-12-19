@@ -72,6 +72,9 @@ do (`ContDiffBump.tendsto_integral_integral_normed_sub_smul`). This is the conve
 * `TauCeti.laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq`: if `Δu = ν` in
   the sense of distributions on `Ω` for a measure `ν` on `Ω`, then `Δ (ρ ⋆ u) y = ∫ ρ (y - t) dν(t)`
   at the same points.
+* `TauCeti.eventually_continuousOn_laplacian_normed_convolution`: for `u` locally integrable on an
+  open `U`, the Laplacians of the mollifications `ρ_ε ⋆ u` are continuous on each compact subset of
+  `U` once `ρ_ε` is small enough.
 * `TauCeti.tendsto_integral_laplacian_normed_convolution_smul`: if moreover `ν` is finite on
   compact sets, then `∫ Δ (ρ_ε ⋆ u) • g → ∫ g dν` as the normalized bumps `ρ_ε` shrink, for every
   continuous `g` with compact support in `Ω`.
@@ -234,6 +237,20 @@ theorem laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq [�
   · have hyt : y - t ∉ tsupport (Δ ρ) := fun h ↦
       ht (self_subset_cthickening _ ⟨y - t, tsupport_laplacian_subset ρ h, sub_sub_cancel y t⟩)
     simp [image_eq_zero_of_notMem_tsupport hyt]
+
+omit [SFinite μ] in
+/-- **Mollifications have continuous Laplacians on compact sets.** Let `u` be locally integrable on
+the open set `U`. If the normalized bumps `ρ i` have outer radii tending to `0`, then for every
+compact `K ⊆ U` the Laplacian of the mollification `ρ i ⋆ u` is eventually continuous on `K`. -/
+theorem eventually_continuousOn_laplacian_normed_convolution {U K : Set E} (hU : IsOpen U)
+    {u : E → F} (hu : LocallyIntegrableOn u U μ) (hK : IsCompact K) (hKU : K ⊆ U) {ι : Type*}
+    {l : Filter ι} {ρ : ι → ContDiffBump (0 : E)} (hρ : Tendsto (fun i ↦ (ρ i).rOut) l (𝓝 0)) :
+    ∀ᶠ i in l, ContinuousOn (Δ ((ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] u)) K := by
+  obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
+  filter_upwards [hρ.eventually (gt_mem_nhds hδ)] with i hi
+  exact fun x hx ↦ ((ρ i).contDiffAt_normed_convolution (n := 2) hU hu
+    (((closedBall_subset_cthickening hx _).trans (cthickening_mono hi.le K)).trans hδU)
+    |>.continuousAt_laplacian.continuousWithinAt)
 
 omit [SFinite μ] [μ.IsAddLeftInvariant] in
 /-- **The Laplacians of the mollifications converge to the Riesz measure.** Let `u` be locally

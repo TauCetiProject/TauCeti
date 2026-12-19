@@ -92,7 +92,8 @@ variable {F : Type} [Field F] {L : Type} [Field L] [Algebra F L] [FiniteDimensio
 private def kummerH1FiniteRepresentationEquiv :
     Representation.Equiv ((kummerH1FiniteRepresentation σ n).comp
         (absoluteGaloisGroupExtendQuotientEquiv F L σ hW).toMonoidHom)
-      (h1ConjRepresentation (p := n) (G := Field.absoluteGaloisGroup F) (N := W.toSubgroup)) :=
+      (h1ConjRepresentation (k := ZMod n) (M := ZMod n) (G := Field.absoluteGaloisGroup F)
+        (N := W.toSubgroup)) :=
   .mk ((restrictSubgroupH1Equiv σ n hW).toLinearEquiv (ZMod.map_smul _)) fun q ↦ by
     induction q using QuotientGroup.induction_on with | H g => ?_
     ext x
@@ -215,7 +216,7 @@ theorem finrank_continuousCohomology_one_fdGalRepOfQuotient [Fact ℓ.Prime]
     finrank (ZMod ℓ) (continuousCohomology 1 ((fdGalRepOfQuotient ℓ F W).obj A)) =
       finrank (ZMod ℓ) (Representation.invariants
         (V := TensorProduct (ZMod ℓ) (H1 W.toSubgroup (ZMod ℓ)) A)
-        ((h1ConjRepresentation (p := ℓ) (G := Field.absoluteGaloisGroup F)
+        ((h1ConjRepresentation (k := ZMod ℓ) (M := ZMod ℓ) (G := Field.absoluteGaloisGroup F)
           (N := W.toSubgroup)).tprod A.ρ)) := by
   rw [fdGalRepOfQuotient_obj]
   let X := (galRepOfQuotient ℓ F W).obj
@@ -266,7 +267,7 @@ private theorem finrank_invariants_h1ConjRepresentation_tprod_of_forall (c : ℕ
     (A : FDRep (ZMod ℓ) (Field.absoluteGaloisGroup F ⧸ W.toSubgroup)) :
     finrank (ZMod ℓ) (Representation.invariants
         (V := TensorProduct (ZMod ℓ) (H1 W.toSubgroup (ZMod ℓ)) A)
-        ((h1ConjRepresentation (p := ℓ) (G := Field.absoluteGaloisGroup F)
+        ((h1ConjRepresentation (k := ZMod ℓ) (M := ZMod ℓ) (G := Field.absoluteGaloisGroup F)
           (N := W.toSubgroup)).tprod A.ρ)) =
       finrank (ZMod ℓ) (Representation.invariants
           (V := TensorProduct (ZMod ℓ) (Module.Dual (ZMod ℓ) M) A)

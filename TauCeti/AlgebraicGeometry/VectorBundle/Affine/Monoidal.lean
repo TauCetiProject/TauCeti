@@ -24,6 +24,9 @@ subcategories remain those of modules and sheaves, respectively.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.2 (b).
+
+Both directions preserve the symmetric braiding, by `finiteProjectiveEquivFunctorBraided`
+and `finiteProjectiveEquivInverseBraided`.
 -/
 
 public section
@@ -101,12 +104,6 @@ theorem finiteProjectiveEquiv_functor_δ_hom
     (δ (finiteProjectiveEquiv R).functor M N).hom = δ (tilde.functor R) M.obj N.obj :=
   (rfl)
 
-/-- Global sections on finite locally free sheaves carries the monoidal structure inverse to
-that of the associated-sheaf functor. -/
-@[instance_reducible]
-def finiteProjectiveEquivInverseMonoidal : (finiteProjectiveEquiv R).inverse.Monoidal :=
-  (finiteProjectiveEquiv R).inverseMonoidal
-
 /-- Global sections on finite locally free sheaves preserves the symmetric braiding. -/
 instance finiteProjectiveEquivInverseBraided : (finiteProjectiveEquiv R).inverse.Braided :=
   letI := (finiteProjectiveEquiv R).inverseMonoidal
@@ -122,6 +119,7 @@ instance finiteProjectiveEquiv_isMonoidal : (finiteProjectiveEquiv R).IsMonoidal
 @[simp]
 theorem finiteProjectiveEquiv_inverse_ε_hom :
     (ε (finiteProjectiveEquiv R).inverse).hom = ε (moduleSpecΓFunctor (R := R)) := by
+  -- The inverse unit is the adjunction unit followed by the image of the counit map.
   rw [show ε (finiteProjectiveEquiv R).inverse =
       (finiteProjectiveEquiv R).unitIso.hom.app _ ≫
         (finiteProjectiveEquiv R).inverse.map (η (finiteProjectiveEquiv R).functor) from rfl,
@@ -135,6 +133,7 @@ theorem finiteProjectiveEquiv_inverse_ε_hom :
 theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec R)) :
     (μ (finiteProjectiveEquiv R).inverse E F).hom =
       μ (moduleSpecΓFunctor (R := R)) E.obj F.obj := by
+  -- The inverse tensor comparison uses the unit, the forward δ and both counit components.
   rw [show μ (finiteProjectiveEquiv R).inverse E F =
       (finiteProjectiveEquiv R).unitIso.hom.app _ ≫
         (finiteProjectiveEquiv R).inverse.map
