@@ -138,6 +138,11 @@ theorem meromorphicLaurentCoeff_matrixOfLaurentCoeffs_mul {l : Type*} [Fintype n
     matrixOfLaurentCoeffs (Finsupp.single k X) =
       coordinate (0 : K) ^ k • X.map (algebraMap K _) := by
   exact Finsupp.lsum_single K _ k X
+/-- The constant identity family evaluates to the identity matrix. -/
+@[simp↓] theorem matrixOfLaurentCoeffs_single_zero_one [DecidableEq n] :
+    matrixOfLaurentCoeffs (Finsupp.single 0 (1 : Matrix n n K)) = 1 := by
+  simp [Matrix.map_one]
+
 
 /-- The Laurent sum of a finite family has the prescribed coefficient in every degree. -/
 @[simp] theorem meromorphicLaurentCoeff_matrixOfLaurentCoeffs (F : ℤ →₀ Matrix m n K) (k : ℤ) :
