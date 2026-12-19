@@ -92,6 +92,7 @@ theorem cramerKerVec_apply_self (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n)
   simp [cramerKerVec, extend_apply' _ _ _ hj]
 
 /-- Off the columns `Q`, the Cramer kernel vector of a column `j` vanishes away from `j`. -/
+@[simp]
 theorem cramerKerVec_apply_of_ne (A : Matrix m n R) (P : κ → m) (Q : κ ↪ n) (j : n) {k : n}
     (hk : k ∉ Set.range Q) (hkj : k ≠ j) : A.cramerKerVec P Q j k = 0 := by
   simp [cramerKerVec, extend_apply' _ _ _ hk, hkj]
