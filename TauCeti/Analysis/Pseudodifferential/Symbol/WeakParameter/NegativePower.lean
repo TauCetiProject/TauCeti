@@ -644,6 +644,17 @@ end WeakParameterSymbol
 
 /-! ### Large negative spectral parameters -/
 
+/-- **Negative spectral parameters.** Let `Rᵢ` be sets of reciprocal spectral parameters
+containing the open negative real axis. For `τ > 0`, the spectral parameter `-τ` is nonzero and its
+reciprocal `-τ⁻¹` lies in every `Rᵢ`. Parametrices built from symbols that are elliptic with
+parameter on all of the `Rᵢ` are thus available on the whole half-line `{-τ | τ > 0}`. -/
+theorem neg_ofReal_ne_zero_and_inv_mem {ι : Type*} {R : ι → Set ℂ}
+    (hR : ∀ i, ∀ τ : ℝ, τ < 0 → (τ : ℂ) ∈ R i) {τ : ℝ} (hτ : 0 < τ) :
+    -(τ : ℂ) ≠ 0 ∧ ∀ i, (-(τ : ℂ))⁻¹ ∈ R i := by
+  refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 hτ.ne'), fun i ↦ ?_⟩
+  rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
+  exact hR i _ (neg_neg_iff_pos.2 (inv_pos.2 hτ))
+
 /-- **Large negative spectral parameters.** Let `R` be a set of reciprocal spectral parameters
 containing the open negative real axis, and `r₀ᵢ > 0` finitely many radii. For
 `τ > ∑ᵢ r₀ᵢ⁻¹`, the spectral parameter `-τ` is nonzero and its reciprocal lies in every
