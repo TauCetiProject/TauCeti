@@ -49,24 +49,29 @@ theorem card_filter_fixedPoints_eq_numDerangements (S : Finset α) :
         rw [card_derangements_eq_numDerangements]
         simp
 
+/-- Count permutations whose fixed-point set belongs to a prescribed family. Different
+members of the family may have different sizes. -/
+theorem card_filter_fixedPoints_mem (F : Finset (Finset α)) :
+    #{σ : Perm α | ({x | σ x = x} : Finset α) ∈ F} =
+      ∑ S ∈ F, numDerangements (Fintype.card α - #S) := by
+  have hmaps : (({σ : Perm α | ({x | σ x = x} : Finset α) ∈ F} : Finset (Perm α)) :
+      Set (Perm α)).MapsTo (fun σ ↦ ({x | σ x = x} : Finset α)) F :=
+    fun σ hσ ↦ (mem_filter.mp hσ).2
+  rw [card_eq_sum_card_fiberwise hmaps]
+  refine sum_congr rfl fun S hS ↦ ?_
+  rw [filter_filter, ← card_filter_fixedPoints_eq_numDerangements]
+  exact congrArg card (filter_congr fun σ _ ↦ and_iff_right_of_imp fun h ↦ h.symm ▸ hS)
+
 /-- The number of permutations of a finite type `α` with exactly `j` fixed points is
 `(card α).choose j * numDerangements (card α - j)`. It is `0` for `j > card α`. -/
 theorem card_filter_card_fixedPoints_eq (j : ℕ) :
     #{σ : Perm α | #{x | σ x = x} = j} =
       (Fintype.card α).choose j * numDerangements (Fintype.card α - j) := by
-  have hmaps : (({σ : Perm α | #{x | σ x = x} = j} : Finset (Perm α)) : Set (Perm α)).MapsTo
-      (fun σ => ({x | σ x = x} : Finset α)) (powersetCard j (univ : Finset α) : Set (Finset α)) :=
-    fun σ hσ => by simpa using hσ
-  have hfib (S : Finset α) (hS : S ∈ powersetCard j univ) :
-      #{σ ∈ {σ : Perm α | #{x | σ x = x} = j} | ({x | σ x = x} : Finset α) = S} =
-        numDerangements (Fintype.card α - j) := by
-    obtain rfl := mem_powersetCard_univ.1 hS
-    rw [filter_filter, ← card_filter_fixedPoints_eq_numDerangements]
-    exact congrArg card (filter_congr fun σ _ => and_iff_right_of_imp (congrArg card))
-  calc _ = ∑ S ∈ powersetCard j univ,
-        #{σ ∈ {σ : Perm α | #{x | σ x = x} = j} | ({x | σ x = x} : Finset α) = S} :=
-        card_eq_sum_card_fiberwise hmaps
-    _ = _ := by
-        rw [sum_congr rfl hfib, sum_const, card_powersetCard, card_univ, smul_eq_mul]
+  have h := card_filter_fixedPoints_mem (powersetCard j (univ : Finset α))
+  have he (S : Finset α) (hS : S ∈ powersetCard j univ) :
+      numDerangements (Fintype.card α - #S) = numDerangements (Fintype.card α - j) := by
+    rw [mem_powersetCard_univ.mp hS]
+  rw [sum_congr rfl he, sum_const, card_powersetCard, card_univ, smul_eq_mul] at h
+  simpa only [mem_powersetCard_univ] using h
 
 end TauCeti
