@@ -24,7 +24,6 @@ namespace CategoryTheory.Linear
 variable {S : Type*} [CommSemiring S] {C : Type*} [Category C] [Preadditive C] [Linear S C]
 
 /-- The tensor-product lift of linear composition sends `f ⊗ₜ g` to `f ≫ g`. -/
-@[simp]
 theorem lift_comp_tmul {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
     TensorProduct.lift (Linear.comp (S := S) X Y Z) (f ⊗ₜ[S] g) = f ≫ g := by
   rw [TensorProduct.lift.tmul, Linear.comp_apply, Linear.leftComp_apply]
