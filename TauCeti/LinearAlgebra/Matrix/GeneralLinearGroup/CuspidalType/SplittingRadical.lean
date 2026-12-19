@@ -188,8 +188,9 @@ theorem mem_range_splittingRadical_conj {b g a : GL n F} (ha : a ∈ (splittingR
     b⁻¹ * a * b ∈ (splittingRadical (b⁻¹ * g * b)).range := by
   obtain ⟨Y, rfl⟩ := ha
   refine ⟨.ofAdd (((b⁻¹ : GL n F) : Matrix n n F) * Y.toAdd * (b : Matrix n n F)), Units.ext ?_⟩
-  have h_one_sub : 1 - ((b⁻¹ : GL n F) : Matrix n n F) * splittingIdempotent g * (b : Matrix n n F) =
-      ((b⁻¹ : GL n F) : Matrix n n F) * (1 - splittingIdempotent g) * (b : Matrix n n F) := by
+  have h_one_sub :
+      1 - ((b⁻¹ : GL n F) : Matrix n n F) * splittingIdempotent g * (b : Matrix n n F) =
+        ((b⁻¹ : GL n F) : Matrix n n F) * (1 - splittingIdempotent g) * (b : Matrix n n F) := by
     rw [mul_sub, sub_mul, mul_one, Units.inv_mul]
   rw [coe_splittingRadical, splittingIdempotent_conj, h_one_sub, toAdd_ofAdd, Units.val_mul,
     Units.val_mul, coe_splittingRadical]
