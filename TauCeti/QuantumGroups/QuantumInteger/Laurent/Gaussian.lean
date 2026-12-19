@@ -76,14 +76,6 @@ private theorem signedGaussianBinomial_sq_of_field (v : Kˣ) (n : ℤ) (k : ℕ)
       Units.val_pow_eq_pow_val, gaussianBinomial_sq hv, Nat.add_sub_cancel, hexp]
     ring
 
-/-- Evaluation at `v` sends the square of the Laurent variable to `v²`. -/
-private theorem units_map_laurentEval_genericUnit_sq {R : Type*} [CommRing R] (v : Rˣ) :
-    Units.map (laurentEval (R := ℤ) v : LaurentPolynomial ℤ →* R)
-      (LaurentPolynomial.genericUnit ℤ ^ 2) = v ^ 2 :=
-  Units.ext <| by
-    simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val, map_pow,
-      LaurentPolynomial.genericUnit_val, laurentEval_T_one]
-
 /-- **Comparison of the two parameters**: for a unit `v` of a commutative ring and every integer
 `n`, `[n k]_(v²) = v^(k(n-k)) [n choose k]_v`, where the right side is the signed Laurent Gaussian
 at `v`. -/
@@ -94,9 +86,13 @@ theorem signedGaussianBinomial_sq {R : Type*} [CommRing R] (v : Rˣ) (n : ℤ) (
   have h : signedGaussianBinomial (LaurentPolynomial.genericUnit ℤ ^ 2) n k =
       LaurentPolynomial.T (k * (n - k)) * signedLaurentQuantumBinomial n k :=
     eq_of_forall_laurentEval_eq fun K _ u _ ↦ by
-      rw [map_signedGaussianBinomial, units_map_laurentEval_genericUnit_sq,
-        signedGaussianBinomial_sq_of_field, map_mul, laurentEval_T, Units.val_zpow_eq_zpow_val]
-  rw [← units_map_laurentEval_genericUnit_sq, ← map_signedGaussianBinomial, h, map_mul,
+      rw [map_signedGaussianBinomial, map_pow, LaurentPolynomial.map_genericUnit,
+        laurentEvalEquiv_symm_laurentEval, signedGaussianBinomial_sq_of_field, map_mul,
+        laurentEval_T, Units.val_zpow_eq_zpow_val]
+  have hv : Units.map (laurentEval (R := ℤ) v : LaurentPolynomial ℤ →* R)
+      (LaurentPolynomial.genericUnit ℤ ^ 2) = v ^ 2 := by
+    rw [map_pow, LaurentPolynomial.map_genericUnit, laurentEvalEquiv_symm_laurentEval]
+  rw [← hv, ← map_signedGaussianBinomial, h, map_mul,
     laurentEval_T]
 
 /-- **The `q`-Lucas theorem for an integer upper index.** Let `ζ` be a primitive `m`-th root of
