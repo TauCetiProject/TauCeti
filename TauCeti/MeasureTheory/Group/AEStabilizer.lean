@@ -34,6 +34,13 @@ then makes them a.e. equal (`TauCeti.ae_eq_of_forall_measure_inter_eq`).
   null measurable set is closed.
 * `TauCeti.exists_forall_mem_normalCore_of_mem_topologicalClosure_sup` detects membership in
   one normal core from membership in its closed joins with the other cores in the family.
+
+The corresponding additive results use the same estimates.
+
+* `TauCeti.neg_mem_addAestabilizer_iff`
+* `TauCeti.measure_symmDiff_preimage_le_of_mem_sup_addNormalCore`
+* `TauCeti.measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_addNormalCore`
+* `TauCeti.exists_forall_mem_addNormalCore_of_mem_topologicalClosure_sup`
 -/
 
 public section
@@ -121,12 +128,18 @@ variable {G X : Type*} [Group G] [MeasurableSpace X] [MulAction G X]
 
 /-- The inverse belongs to the a.e. stabilizer exactly when the preimage agrees with the
 original set almost everywhere. -/
+@[to_additive neg_mem_addAestabilizer_iff
+  /-- The negative belongs to the additive a.e. stabilizer if and only if the preimage
+  agrees with the set almost everywhere. -/]
 theorem inv_mem_aestabilizer_iff {g : G} {A : Set X} :
     g⁻¹ ∈ aestabilizer G μ A ↔ (g • ·) ⁻¹' A =ᵐ[μ] A := by
   rw [mem_aestabilizer, preimage_smul]
 
 /-- An element of the join of two normal cores moves the first set by at most twice the
 measure of the symmetric difference. -/
+@[to_additive measure_symmDiff_preimage_le_of_mem_sup_addNormalCore
+  /-- An element of the join of two additive normal cores moves the first set by at most
+  twice the measure of the symmetric difference. -/]
 theorem measure_symmDiff_preimage_le_of_mem_sup_normalCore [MeasurableConstSMul G X]
     {A B : Set X}
     (hA : NullMeasurableSet A μ) (hB : NullMeasurableSet B μ) {g : G}
@@ -151,6 +164,9 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [R1Spa
   [BorelSpace X] [ContinuousSMul G X] [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ]
 
 /-- The same estimate holds on the closure of the join if the first set has finite measure. -/
+@[to_additive measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_addNormalCore
+  /-- The same bound holds on the closure of the join of two additive normal cores if the
+  first set has finite measure. -/]
 theorem measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore
     {A B : Set X} (hfin : μ A ≠ ∞)
     (hA : NullMeasurableSet A μ) (hB : NullMeasurableSet B μ) {g : G}
@@ -176,6 +192,9 @@ attribute [local instance] Subgroup.is_normal_topologicalClosure
 
 /-- One event in an uncountable family detects membership in its own normal core
 from membership in all pairwise closed joins with that core. -/
+@[to_additive exists_forall_mem_addNormalCore_of_mem_topologicalClosure_sup
+  /-- One event in an uncountable family detects membership in its additive normal core
+  from membership in closed joins. -/]
 theorem exists_forall_mem_normalCore_of_mem_topologicalClosure_sup
     [MeasureTheory.IsSeparable μ] {ι : Type*} [Uncountable ι] {A : ι → Set X}
     (hA : ∀ t, NullMeasurableSet (A t) μ) (hfin : ∀ t, μ (A t) ≠ ∞) :

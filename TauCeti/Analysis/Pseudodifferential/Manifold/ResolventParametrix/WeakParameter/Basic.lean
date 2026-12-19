@@ -109,6 +109,9 @@ namespace `TauCeti`).
 
 ## Main results
 
+* `TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression`:
+  in a chart, the symbol of an operator with positive principal symbol is a positive model,
+  parameter-elliptic on every sector, plus its lower homogeneous terms, up to any order.
 * `TauCeti.exists_isParameterElliptic_rightNormalizedResolventParametrix_sub_smul_eq_add`: the
   weakly parametric right parametrix of `1 - r P` in one chart, for large spectral parameters in a
   sector.

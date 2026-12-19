@@ -36,7 +36,8 @@ element is nontrivial when multiplication by `2` is injective. An automorphism m
 element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power, so when the element is
 cancellable, the order of `c` divides the order of the automorphism
 (`AlgEquiv.orderOf_dvd_orderOf_of_apply_eq_mul`). Finally, compatible
-ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` induce a group isomorphism
+ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` (whose inverses also commute with
+`algebraMap`, `RingEquiv.symm_apply_algebraMap_of_compat`) induce a group isomorphism
 `RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation; `eL` intertwines an
 automorphism with its conjugate (`RingEquiv.semiconj_algAutCongr`), and conjugation by an
 involution is an involution (`RingEquiv.algAutCongr_algAutCongr`).
@@ -179,6 +180,13 @@ namespace RingEquiv
 variable {K K' L L' : Type*} [CommSemiring K] [CommSemiring K'] [Semiring L] [Semiring L']
   [Algebra K L] [Algebra K' L']
 
+/-- If ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commute with `algebraMap`, then their
+inverses also commute with `algebraMap`. -/
+theorem symm_apply_algebraMap_of_compat {e : K ≃+* K'} {eL : L ≃+* L'}
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (c' : K') :
+    eL.symm (algebraMap K' L' c') = algebraMap K L (e.symm c') :=
+  eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
+
 /-- **Conjugation of algebra automorphisms along compatible ring equivalences.** Given ring
 equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commuting with `algebraMap`, conjugation
 `σ ↦ eL ∘ σ ∘ eL⁻¹` is a group isomorphism `(L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')`. -/
@@ -186,10 +194,8 @@ def algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
     (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L') where
   toFun σ := AlgEquiv.ofCommutes (e := eL.symm.trans (σ.toRingEquiv.trans eL)) fun c' ↦ by
-    have hc : eL.symm (algebraMap K' L' c') = algebraMap K L (e.symm c') :=
-      eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
-    rw [RingEquiv.trans_apply, RingEquiv.trans_apply, hc, AlgEquiv.coe_toRingEquiv,
-      AlgEquiv.commutes, heL, e.apply_symm_apply]
+    rw [RingEquiv.trans_apply, RingEquiv.trans_apply, symm_apply_algebraMap_of_compat heL,
+      AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, heL, e.apply_symm_apply]
   invFun σ' := AlgEquiv.ofCommutes (e := eL.trans (σ'.toRingEquiv.trans eL.symm)) fun c ↦ by
     rw [RingEquiv.trans_apply, RingEquiv.trans_apply, heL, AlgEquiv.coe_toRingEquiv,
       AlgEquiv.commutes]
@@ -240,8 +246,8 @@ theorem algAutCongr_refl
 @[simp]
 theorem algAutCongr_symm (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
-    (algAutCongr e eL heL).symm = algAutCongr e.symm eL.symm
-      (fun c' ↦ eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])) :=
+    (algAutCongr e eL heL).symm =
+      algAutCongr e.symm eL.symm (symm_apply_algebraMap_of_compat heL) :=
   (rfl)
 
 /-- Conjugating along `(e, eL)` and then `(e', eL')` is conjugating along

@@ -56,7 +56,10 @@ For `0 < ε`, the rescaling `z ↦ ε⁻¹ • (z - y)` pulls `closedBall 0 R` b
 `closedBall y (ε * R)` (`TauCeti.inv_smul_sub_mem_closedBall_zero_iff`), so composing it with a
 function supported in `closedBall 0 R` gives a function supported in `closedBall y (ε * R)`
 (`TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall`). It likewise pulls `ball 0 R` back to
-`ball y (ε * R)` (`TauCeti.preimage_inv_smul_sub_ball_zero`).
+`ball y (ε * R)` (`TauCeti.inv_smul_sub_mem_ball_zero_iff`,
+`TauCeti.preimage_inv_smul_sub_ball_zero`), and in particular maps `ball y ε` into the unit ball
+(`TauCeti.inv_smul_sub_mem_ball_zero_one`). It pulls `sphere 0 R` back to `sphere y (ε * R)`
+(`TauCeti.inv_smul_sub_mem_sphere_zero_iff`).
 
 In a nontrivial real normed space, one ball lies in another exactly when its radius plus the
 distance between the centres is at most the radius of the other. The sufficiency holds in every
@@ -67,6 +70,8 @@ exactly when `r < R` and `0 < R` (`TauCeti.ball_sdiff_closedBall_nonempty_iff`).
 
 In a seminormed real space, no point of an open ball disjoint from `ball c r`, `r ≠ 0`, lies on
 the sphere of radius `r` about `c` (`TauCeti.norm_sub_ne_of_disjoint_ball`).
+For `x` in `closedBall c R` and `y` in `ball c R`, `‖x - c‖ ‖y - c‖ < R ^ 2`
+(`TauCeti.norm_sub_mul_norm_sub_lt_sq`).
 
 A set on which `1 + ‖ξ‖ ^ 2 ≤ b R ^ 2`, `R ≥ 0`, lies in the closed ball of radius `√b R` about
 zero (`TauCeti.subset_closedBall_of_one_add_norm_sq_le`).
@@ -340,11 +345,28 @@ theorem inv_smul_sub_mem_closedBall_zero_iff {ε : ℝ} (hε : 0 < ε) {R : ℝ}
     ε⁻¹ • (z - y) ∈ closedBall (0 : E) R ↔ z ∈ closedBall y (ε * R) := by
   simp [norm_smul, abs_of_pos hε, dist_eq_norm, inv_mul_le_iff₀ hε]
 
+/-- For `0 < ε`, the rescaled point `ε⁻¹ • (z - y)` lies in `ball 0 R` exactly when `z` lies in
+`ball y (ε * R)`. -/
+theorem inv_smul_sub_mem_ball_zero_iff {ε : ℝ} (hε : 0 < ε) {R : ℝ} {y z : E} :
+    ε⁻¹ • (z - y) ∈ ball (0 : E) R ↔ z ∈ ball y (ε * R) := by
+  simp [norm_smul, abs_of_pos hε, dist_eq_norm, inv_mul_lt_iff₀ hε]
+
+/-- For `0 < ε`, the rescaled point `ε⁻¹ • (z - y)` lies in `sphere 0 R` exactly when `z` lies
+in `sphere y (ε * R)`. -/
+theorem inv_smul_sub_mem_sphere_zero_iff {ε : ℝ} (hε : 0 < ε) {R : ℝ} {y z : E} :
+    ε⁻¹ • (z - y) ∈ sphere (0 : E) R ↔ z ∈ sphere y (ε * R) := by
+  simp [norm_smul, abs_of_pos hε, inv_mul_eq_iff_eq_mul₀ hε.ne']
+
+/-- The rescaling `z ↦ ε⁻¹ • (z - y)` maps `ball y ε` into the unit ball `ball 0 1`. -/
+theorem inv_smul_sub_mem_ball_zero_one {ε : ℝ} {y z : E} (hz : z ∈ ball y ε) :
+    ε⁻¹ • (z - y) ∈ ball (0 : E) 1 :=
+  (inv_smul_sub_mem_ball_zero_iff (pos_of_mem_ball hz)).2 (by rwa [mul_one])
+
 /-- For `0 < ε`, the rescaling `z ↦ ε⁻¹ • (z - y)` pulls `ball 0 R` back to `ball y (ε * R)`. -/
 theorem preimage_inv_smul_sub_ball_zero {ε : ℝ} (hε : 0 < ε) (y : E) (R : ℝ) :
     (fun z ↦ ε⁻¹ • (z - y)) ⁻¹' ball (0 : E) R = ball y (ε * R) := by
   ext z
-  simp [norm_smul, abs_of_pos hε, dist_eq_norm, inv_mul_lt_iff₀ hε]
+  exact inv_smul_sub_mem_ball_zero_iff hε
 
 /-- Rescaling a function supported in `closedBall 0 r` to `z ↦ χ (ε⁻¹ • (z - y))` gives a
 function supported in `closedBall y (ε * r)`. -/
@@ -436,6 +458,21 @@ theorem norm_sub_ne_of_disjoint_ball {x c c' : E} {r r' : ℝ} (hr : r ≠ 0)
   exact Set.disjoint_left.1 hd' (mem_closedBall_iff_norm.2 hxc.le) hx
 
 end DisjointBall
+
+section NormMul
+
+variable {E : Type*} [SeminormedAddCommGroup E]
+
+/-- For `x` in the closed ball `Metric.closedBall c R` and `y` in the open ball
+`Metric.ball c R`, `‖x - c‖ ‖y - c‖ < R ^ 2`. -/
+theorem norm_sub_mul_norm_sub_lt_sq {c x y : E} {R : ℝ} (hx : x ∈ Metric.closedBall c R)
+    (hy : y ∈ Metric.ball c R) : ‖x - c‖ * ‖y - c‖ < R ^ 2 := by
+  rw [Metric.mem_closedBall, dist_eq_norm] at hx
+  rw [Metric.mem_ball, dist_eq_norm] at hy
+  rw [sq]
+  exact mul_lt_mul' hx hy (norm_nonneg _) ((norm_nonneg _).trans_lt hy)
+
+end NormMul
 
 section JapaneseBracket
 
