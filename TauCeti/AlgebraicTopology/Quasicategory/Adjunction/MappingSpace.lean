@@ -20,8 +20,8 @@ edge representing the unit at `c` is a weak homotopy equivalence.
 ## Main results
 
 * `CategoryTheory.Bicategory.Adjunction.exists_homotopy_unit` and
-  `CategoryTheory.Bicategory.Adjunction.exists_homotopy_counit`: the unit and the counit of an
-  adjunction of quasicategories as homotopies.
+  `CategoryTheory.Bicategory.Adjunction.exists_homotopy_counit`: homotopies whose edges represent
+  the components of the unit and the counit of the induced adjunction of homotopy categories.
 * `CategoryTheory.Bicategory.Adjunction.isWeakHomotopyEquivalence_map_comp_precomp`: the map of
   right mapping spaces induced by an adjunction is a weak homotopy equivalence.
 
@@ -53,7 +53,7 @@ open SSet SSet.QCat SSet.rightMappingSpace
 
 variable {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C} (adj : Bicategory.Adjunction F G)
 
-/-- A `2`-morphism `α` of quasicategories is represented by a homotopy whose edge at each vertex
+/-- For a `2`-morphism `α` of quasicategories there is a homotopy whose edge at each vertex
 represents the component of the natural transformation induced by `α`, conjugated by any
 identifications of functors. -/
 private lemma exists_homotopy_app_eq_eqToHom_comp_homMk {A B : QCat.{u}} {f f' : A ⟶ B}
@@ -76,9 +76,8 @@ private lemma exists_homotopy_app_eq_eqToHom_comp_homMk {A B : QCat.{u}} {f f' :
   -- `he'` is stated with the quiver instance of `Cat`, so it is applied up to unfolding.
   exact congrArg (fun t ↦ _ ≫ t ≫ _) he'
 
-/-- The unit of an adjunction of quasicategories is represented by a homotopy from the identity
-to `F ≫ G`, whose edge at each vertex represents the component of the unit of the induced
-adjunction of homotopy categories. -/
+/-- There is a homotopy from the identity to `F ≫ G` whose edge at each vertex represents the
+component at that vertex of the unit of the induced adjunction of homotopy categories. -/
 lemma exists_homotopy_unit :
     ∃ H : Homotopy (𝟙 C.obj) (F.hom ≫ G.hom), ∀ c : C.obj _⦋0⦌,
       ∃ e : Edge c (G.hom.app _ (F.hom.app _ c)),
@@ -92,9 +91,8 @@ lemma exists_homotopy_unit :
   -- Both identifications of functors are the identity on the object `HomotopyCategory.mk c`.
   exact he'.trans ((Category.id_comp _).trans (Category.comp_id _))
 
-/-- The counit of an adjunction of quasicategories is represented by a homotopy from `G ≫ F` to
-the identity, whose edge at each vertex represents the component of the counit of the induced
-adjunction of homotopy categories. -/
+/-- There is a homotopy from `G ≫ F` to the identity whose edge at each vertex represents the
+component at that vertex of the counit of the induced adjunction of homotopy categories. -/
 lemma exists_homotopy_counit :
     ∃ H : Homotopy (G.hom ≫ F.hom) (𝟙 D.obj), ∀ d : D.obj _⦋0⦌,
       ∃ e : Edge (F.hom.app _ (G.hom.app _ d)) d,

@@ -22,7 +22,8 @@ uniqueness half of the Yoneda lemma for right fibrations in this form: two maps 
 `X_{/y}` to a right fibration `p : E ⟶ B`, lying over the same map `u : X_{/y} ⟶ B`, are homotopic
 over `u` as soon as their values at the identity of `y` are joined by an edge of the fibre of `p`.
 Every map from `X_{/y}` to `E` over `u` is moreover determined, up to such a homotopy, by a vertex
-of the fibre of `p` over the image of the identity of `y`, and every such vertex arises.
+of the fibre of `p` over the image of the identity of `y`, and every vertex of that fibre is joined
+by a fibre edge to the value at the identity of some map over `u`.
 
 Both statements come from the contraction: precomposed with `a`, it is a homotopy from `a` to the
 constant map at the value of `a` at the identity, lying over the contraction precomposed with `u`.
@@ -102,10 +103,10 @@ theorem exists_homotopy_of_edge {u : (sliceModel X y : SSet.{u}) ⟶ B}
   rw [ihomEdgeEquiv_apply_h, ← uncurry_natural_right, yonedaEquiv_symm_comp, he', hv,
     σ_zero_ihomObj₀Equiv_symm, Equiv.symm_apply_apply, uncurry_curry, ha]
 
-/-- **Every vertex of the fibre over the image of the identity is a value of a map out of the
-slice.** For a map `u : X_{/y} ⟶ B` and a vertex `z` of `E` over the image under `u` of the
-identity of `y`, there is a map `a : X_{/y} ⟶ E` over `u` whose value at the identity is joined to
-`z` by an edge lying over a degenerate edge. -/
+/-- **Every vertex of the fibre over the image of the identity is joined in the fibre to a value
+of a map out of the slice.** For a map `u : X_{/y} ⟶ B` and a vertex `z` of `E` over the image
+under `u` of the identity of `y`, there is a map `a : X_{/y} ⟶ E` over `u` whose value at the
+identity is joined to `z` by an edge lying over a degenerate edge. -/
 theorem exists_comp_eq_of_mem_fiber (u : (sliceModel X y : SSet.{u}) ⟶ B) (z : E _⦋0⦌)
     (hz : p.app _ z = u.app _ (sliceModelVertex y)) :
     ∃ (a : (sliceModel X y : SSet.{u}) ⟶ E) (e : Edge (a.app _ (sliceModelVertex y)) z),

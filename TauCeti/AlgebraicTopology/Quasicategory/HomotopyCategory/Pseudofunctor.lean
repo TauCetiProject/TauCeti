@@ -33,7 +33,7 @@ equivalence, so the `2`-functor is fully faithful on these hom-categories.
   in the bicategory of quasicategories into whiskering of functors.
 * `SSet.QCat.homotopyCategoryMap₂`: the natural transformation `ho f ⟶ ho g` given by a
   `2`-morphism `f ⟶ g`.
-* `SSet.QCat.exists_homotopy_app_eq_homMk`: a `2`-morphism of quasicategories is represented by a
+* `SSet.QCat.exists_homotopy_app_eq_homMk`: for a `2`-morphism of quasicategories there is a
   homotopy whose edges represent the components of the induced natural transformation of
   homotopy categories.
 * `SSet.QCat.homotopyCategoryPseudofunctor`: the homotopy category `2`-functor, a strict
@@ -56,11 +56,6 @@ open CategoryTheory MonoidalCategory MonoidalClosed Simplicial
 namespace SSet
 
 namespace QCat
-
-/-- The underlying simplicial set of an object of the category of quasicategories is a
-quasicategory. -/
-instance quasicategory_obj (X : QCat.{u}) : X.obj.Quasicategory :=
-  X.property
 
 variable {X Y Z : QCat.{u}}
 
@@ -285,10 +280,11 @@ lemma homotopyCategoryMap₂_toNatTrans {f g : X ⟶ Y} (α : f ⟶ g) :
   (rfl)
 
 open CartesianMonoidalCategory in
-/-- **A `2`-morphism of quasicategories is represented by a homotopy.** For a `2`-morphism
-`α : f ⟶ f'` of the bicategory of quasicategories there is a homotopy from `f` to `f'` whose edge
-at each vertex `x` represents the component at `x` of the natural transformation of homotopy
-categories induced by `α`. -/
+/-- **The components of a `2`-morphism of quasicategories come from a homotopy.** For a
+`2`-morphism `α : f ⟶ f'` of the bicategory of quasicategories there is a homotopy from `f` to `f'`
+whose edge at each vertex `x` represents the component at `x` of the natural transformation
+`homotopyCategoryMap₂ α` of homotopy categories. The statement only concerns these evaluated
+components, not the class of the homotopy in `ho Fun(X, Y)`. -/
 lemma exists_homotopy_app_eq_homMk {f f' : X ⟶ Y} (α : f ⟶ f') :
     ∃ H : Homotopy f.hom f'.hom, ∀ x : X.obj _⦋0⦌,
       ∃ e : Edge (f.hom.app _ x) (f'.hom.app _ x),
