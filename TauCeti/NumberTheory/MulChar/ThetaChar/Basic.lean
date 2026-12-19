@@ -38,6 +38,8 @@ polynomials `P` (with `n = Q - 1`).
   via the norm exponent `∑ i ∈ Finset.range r, Q ^ i`.
 * `MulChar.thetaChar_pow_apply_eq_apply_pow`: `θ_{x ^ a} z = θ_x (z ^ a)` for `n`-th roots of
   unity `x` and `z`.
+* `MulChar.thetaChar_map_apply_eq_apply_map`: `θ_{f x} z = θ_x (f z)` for a monoid endomorphism
+  `f` of an integral domain and `n`-th roots of unity `x` and `z`.
 * `MulChar.eq_of_forall_thetaChar_apply_eq`: if `T` is injective on the `n`-th roots of unity,
   then `θ_x` determines `x` already on a group of `n`-th roots of unity of order `n`, such as the
   units of a finite field with `n + 1` elements.
@@ -290,5 +292,32 @@ theorem expect_units_conj_thetaChar_mul_thetaChar {L : Type*} [GroupWithZero L] 
     (fun a b hab ↦ Units.ext (hφ hab)) hT hx hy
 
 end Cyclic
+
+section Domain
+
+variable {R : Type*} [CommRing R] [IsDomain R] (T : MulChar R ℂ) {n : ℕ} {x z : R}
+
+/-- Moving a monoid endomorphism `f` across the root pairing: for `n ≠ 0` and `n`-th roots of unity
+`x, z`, `T.thetaChar n (f x) z = T.thetaChar n x (f z)`. On the cyclic group of `n`-th roots of
+unity `f` is a power map, so this is `MulChar.thetaChar_pow_apply_eq_apply_pow`. -/
+theorem thetaChar_map_apply_eq_apply_map {F : Type*} [FunLike F R R] [MonoidHomClass F R R]
+    (f : F) (hn : n ≠ 0) (hx : x ^ n = 1) (hz : z ^ n = 1) :
+    T.thetaChar n (f x) z = T.thetaChar n x (f z) := by
+  have : NeZero n := ⟨hn⟩
+  obtain ⟨m, hm⟩ := MonoidHom.map_cyclic (restrictRootsOfUnity f n)
+  -- `f` raises every `n`-th root of unity to the same power `a = m mod n`.
+  have hpow {u : R} (hu : u ^ n = 1) : f u = u ^ (m % n).toNat := by
+    let v : rootsOfUnity n R := ⟨(IsUnit.of_pow_eq_one hu hn).unit, by
+      simp [Units.ext_iff, hu]⟩
+    have hv : v ^ (n : ℤ) = 1 := by
+      ext
+      simp [v, hu]
+    have h := congrArg (fun w : rootsOfUnity n R ↦ ((w : Rˣ) : R)) (hm v)
+    rw [zpow_eq_zpow_emod m hv, ← Int.toNat_of_nonneg (Int.emod_nonneg m (by exact_mod_cast hn)),
+      zpow_natCast] at h
+    simpa [v] using h
+  rw [hpow hz, hpow hx, T.thetaChar_pow_apply_eq_apply_pow hn hx hz]
+
+end Domain
 
 end MulChar
