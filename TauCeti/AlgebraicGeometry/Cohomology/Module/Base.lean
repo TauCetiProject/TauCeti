@@ -74,6 +74,7 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_apply
 
 /-- Multiplication by a base scalar induces the same scalar multiple of the identity
 on cohomology. -/
+@[simp↓]
 lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyMapBaseLinear_globalSectionsSmul_base
     (M : X.Modules) (i : ℕ) (r : R) :
     cohomologyMapBaseLinear R X (M.globalSectionsSmul (baseRingToGlobalSections R X r)) i =
