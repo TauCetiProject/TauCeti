@@ -68,6 +68,7 @@ near the injective point gives a positive pairing
   `J`.
 * `TauCeti.continuous_structureVariationForm`: the variation form of a smooth section of `End(TN)`
   is a continuous one-form.
+* `TauCeti.structureVariationForm_eq_zero_of_mfderiv_eq_zero`: it vanishes where `df = 0`.
 * `TauCeti.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`: a
   one-form orthogonal to the variation forms vanishes at injective points.
 * `TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`: for a
@@ -157,6 +158,20 @@ theorem structureVariationForm_apply (z : S)
   rw [structureVariationForm, LinearMap.coe_mk, AddHom.coe_mk, structureVariationFormAux,
     smul_apply]
   -- The composite is applied factor by factor.
+  rfl
+
+variable {f} in
+/-- **The variation form vanishes where `df = 0`.** At a point where the differential of `f`
+vanishes, as everywhere for a constant map, the one-form `½ B ∘ df_z ∘ j_z` is zero for every
+endomorphism `B`, so varying `J` does not move the Cauchy–Riemann section there. -/
+theorem structureVariationForm_eq_zero_of_mfderiv_eq_zero {z : S}
+    (hf : mfderiv 𝓘(ℝ, ℂ) I f z = 0) (B : TangentSpace I (f z) →L[ℝ] TangentSpace I (f z)) :
+    structureVariationForm f J z B = 0 := by
+  ext v
+  apply ((Jf).fiberEquiv z).injective
+  rw [fiberEquiv_structureVariationForm_apply, hf]
+  simp only [zero_apply, map_zero, smul_zero]
+  -- The fibre of `f *ᵖ TN` at `z` is `T_{f z} N`, with the same zero.
   rfl
 
 variable {f J}
