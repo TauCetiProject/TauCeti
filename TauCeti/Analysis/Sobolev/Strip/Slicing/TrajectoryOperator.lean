@@ -30,7 +30,7 @@ from `L²(ℝ, H1 F₀ F₁) ∩ W^{1,2}(ℝ, L²((0, 1], X))` to `L²(ℝ, L²(
 (`TauCeti.WeakDerivStep.familyDomainTrajectoryOperator`, with `ι` the value map
 `TauCeti.PathSobolev.valueL F₀ F₁`); this is the form of
 `TauCeti.Analysis.ODE.BoundaryValue.Strip`, in which it is Fredholm between nondegenerate chords
-and its index is a spectral flow.
+and its index depends only on the end chords.
 
 This file proves that slicing a section into the path of its slices
 (`TauCeti.StripSobolev.sliceH1L`) intertwines the two realizations: the trajectory operator of the
