@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Basic
 import Mathlib.Basic.Countable.Basic
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # Basic facts about first-order languages
@@ -28,6 +29,9 @@ Additions to Mathlib's `Mathlib.ModelTheory.Basic`.
 
 ## Main definitions
 
+* `FirstOrder.Language.sumSymbolsEquiv`, `FirstOrder.Language.finite_symbols_sum`: equivalence
+  splitting `(L.sum L').Symbols` into `L.Symbols ⊕ L'.Symbols` and finiteness of symbols for
+  sums of finite-symbol languages.
 * `FirstOrder.Language.relStructure`: the structure interpreting one binary relation symbol by a
   given relation, every other relation symbol as empty and every function symbol as a constant.
 -/
@@ -66,6 +70,57 @@ instance countable_relations_sum {L' : Language} [Countable (Σ n, L.Relations n
 instance Countable.countable_relations [Countable L.Symbols] : Countable (Σ n, L.Relations n) :=
   Function.Injective.countable
     (f := (Sum.inr : (Σ n, L.Relations n) → L.Symbols)) Sum.inr_injective
+
+/-- Equivalence splitting `(L.sum L').Symbols` into `L.Symbols ⊕ L'.Symbols`. -/
+def sumSymbolsEquiv (L L' : Language) :
+    (L.sum L').Symbols ≃ L.Symbols ⊕ L'.Symbols :=
+  (Equiv.sumCongr (Equiv.sigmaSumDistrib _ _) (Equiv.sigmaSumDistrib _ _)).trans
+    (Equiv.sumSumSumComm _ _ _ _)
+
+@[simp]
+theorem sumSymbolsEquiv_inl_inl (L L' : Language) {n : ℕ} (f : L.Functions n) :
+    sumSymbolsEquiv L L' (.inl ⟨n, .inl f⟩) = .inl (.inl ⟨n, f⟩) :=
+  (rfl)
+
+@[simp]
+theorem sumSymbolsEquiv_inl_inr (L L' : Language) {n : ℕ} (f : L'.Functions n) :
+    sumSymbolsEquiv L L' (.inl ⟨n, .inr f⟩) = .inr (.inl ⟨n, f⟩) :=
+  (rfl)
+
+@[simp]
+theorem sumSymbolsEquiv_inr_inl (L L' : Language) {n : ℕ} (R : L.Relations n) :
+    sumSymbolsEquiv L L' (.inr ⟨n, .inl R⟩) = .inl (.inr ⟨n, R⟩) :=
+  (rfl)
+
+@[simp]
+theorem sumSymbolsEquiv_inr_inr (L L' : Language) {n : ℕ} (R : L'.Relations n) :
+    sumSymbolsEquiv L L' (.inr ⟨n, .inr R⟩) = .inr (.inr ⟨n, R⟩) :=
+  (rfl)
+
+@[simp]
+theorem sumSymbolsEquiv_symm_inl_inl (L L' : Language) {n : ℕ} (f : L.Functions n) :
+    (sumSymbolsEquiv L L').symm (.inl (.inl ⟨n, f⟩)) = .inl ⟨n, .inl f⟩ :=
+  (rfl)
+
+@[simp]
+theorem sumSymbolsEquiv_symm_inl_inr (L L' : Language) {n : ℕ} (R : L.Relations n) :
+    (sumSymbolsEquiv L L').symm (.inl (.inr ⟨n, R⟩)) = .inr ⟨n, .inl R⟩ :=
+  (rfl)
+
+@[simp]
+theorem sumSymbolsEquiv_symm_inr_inl (L L' : Language) {n : ℕ} (f : L'.Functions n) :
+    (sumSymbolsEquiv L L').symm (.inr (.inl ⟨n, f⟩)) = .inl ⟨n, .inr f⟩ :=
+  (rfl)
+
+@[simp]
+theorem sumSymbolsEquiv_symm_inr_inr (L L' : Language) {n : ℕ} (R : L'.Relations n) :
+    (sumSymbolsEquiv L L').symm (.inr (.inr ⟨n, R⟩)) = .inr ⟨n, .inr R⟩ :=
+  (rfl)
+
+/-- The sum of two languages with finitely many symbols has finitely many symbols. -/
+instance finite_symbols_sum {L' : Language} [Finite L.Symbols] [Finite L'.Symbols] :
+    Finite (L.sum L').Symbols :=
+  Finite.of_equiv _ (sumSymbolsEquiv L L').symm
 
 /-- A nonempty type carries some `L`-structure: Mathlib's `Inhabited.trivialStructure` for a
 chosen element. -/
