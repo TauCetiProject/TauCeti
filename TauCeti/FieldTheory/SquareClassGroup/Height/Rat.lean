@@ -80,14 +80,14 @@ theorem mem_oddSupport_squareClass_intCast {n : ℤ} (hn : Squarefree n)
     rw [← WithZero.exp_le_exp, hx, WithZero.exp_zero, ← map_intCast (algebraMap (𝓞 ℚ) ℚ)]
     exact v.valuation_le_one _
   have h3 : x = 0 ↔ ¬(Ideal.absNorm v.asIdeal : ℤ) ∣ n := by
-    rw [← WithZero.exp_inj, hx, WithZero.exp_zero, valuation_eq_one_iff_not_dvd, Rat.num_intCast,
-      Rat.den_intCast, absNorm_asIdeal, Int.natCast_dvd]
-    simp [(prime_natGenerator v).ne_one]
+    rw [← WithZero.exp_inj, hx, WithZero.exp_zero, valuation_eq_one_iff_not_dvd]
+    simp [absNorm_asIdeal, Int.natCast_dvd, (prime_natGenerator v).ne_one]
   rw [Int.odd_iff, ← not_iff_not, ← h3]
   constructor <;> intro <;> omega
 
 /-- **The height of a squarefree integer.** Over `ℚ`, the class of a squarefree integer `n` has
 height `|n|`. -/
+@[simp]
 theorem height_squareClass_intCast {n : ℤ} (hn : Squarefree n) :
     height (𝓞 ℚ) (squareClass (Units.mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn.ne_zero))) =
       n.natAbs := by
@@ -174,9 +174,6 @@ theorem exists_ncard_setOf_height_le_rpow (a : SquareClassGroup K) :
   obtain ⟨c, hc, hcq⟩ := exists_height_pow_finrank_le K
   set H := height (𝓞 K) a
   have hH : 1 ≤ H := height_pos a
-  have haa : a + a = 0 := by
-    rw [← squareClass_toMul_out a, ← squareClass_mul, squareClass_eq_zero_iff]
-    exact ⟨_, rfl⟩
   refine ⟨2 * c * H + 1, by positivity, fun X hX ↦ ?_⟩
   set Y := X ^ ((d : ℝ)⁻¹)
   have hY : 1 ≤ Y := Real.one_le_rpow hX (by positivity)
@@ -185,12 +182,16 @@ theorem exists_ncard_setOf_height_le_rpow (a : SquareClassGroup K) :
   have key (q : SquareClassGroup ℚ)
       (hq : (height (𝓞 K) (a + (algebraMap ℚ K).squareClassMap q) : ℝ) ≤ X) :
       height (𝓞 ℚ) q ≤ ⌊(c * H * Y : ℝ)⌋₊ := by
+    -- `(a + q_K) + a = q_K` since `a + a = 0`; `zero_add` closes it by unification, as the
+    -- quotient's zero and addition do not match its pattern for `rw`.
+    have hq' : a + (algebraMap ℚ K).squareClassMap q + a = (algebraMap ℚ K).squareClassMap q := by
+      rw [add_right_comm, ZModModule.add_self]
+      exact zero_add ((algebraMap ℚ K).squareClassMap q)
     have h2 := height_add_le (R := 𝓞 K) (a + (algebraMap ℚ K).squareClassMap q) a
-    rw [add_right_comm, haa] at h2
+    rw [hq'] at h2
     have h3 : (height (𝓞 ℚ) q : ℝ) ^ d ≤
         (c : ℝ) ^ d * ((height (𝓞 K) (a + (algebraMap ℚ K).squareClassMap q) : ℕ) * H) := by
-      exact_mod_cast (hcq q).trans
-        (Nat.mul_le_mul_left _ ((zero_add ((algebraMap ℚ K).squareClassMap q)) ▸ h2))
+      exact_mod_cast (hcq q).trans (Nat.mul_le_mul_left _ h2)
     refine Nat.le_floor ((pow_le_pow_iff_left₀ (by positivity) (by positivity) hd).mp ?_)
     calc (height (𝓞 ℚ) q : ℝ) ^ d ≤ (c : ℝ) ^ d * (X * H) := h3.trans (by gcongr)
       _ ≤ (c : ℝ) ^ d * (H ^ d * Y ^ d) := by

@@ -65,8 +65,8 @@ theorem mem_oddSupport_map [Algebra.IsIntegral A B] {u : Kˣ} {w : HeightOneSpec
       (w.under A).valuationOfNeZero u ^ w.asIdeal.ramificationIdx A := by
     rw [HeightOneSpectrum.valuationOfNeZero_eq_iff]
     simp [← HeightOneSpectrum.valuation_liesOver L (w.under A) w]
-  rw [mem_oddSupport, mem_oddSupport, h, toAdd_pow, nsmul_eq_mul, Int.odd_mul, Int.odd_natCast,
-    and_comm]
+  rw [mem_oddSupport, mem_oddSupport, h]
+  simp [Int.odd_mul, and_comm]
 
 namespace SquareClassGroup
 
