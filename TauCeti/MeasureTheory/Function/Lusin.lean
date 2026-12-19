@@ -47,8 +47,8 @@ maps produced by `ProbabilityTheory.HasLaw` are only almost-everywhere measurabl
 ## Main statements
 
 * `AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn` — compact approximation on a
-  finite-measure set under inner regularity of the graph measure, with no countability or
-  separation assumption on the target.
+  finite-measure set under inner regularity of the graph measure. The target must have a
+  measurable diagonal. It needs no topological countability or separation hypothesis.
 * `Measurable.exists_isClosed_measure_sdiff_lt_continuousOn` — **Lusin's theorem**: a measurable
   map into a second-countable space is continuous on a closed subset of any null measurable set
   `s` of finite measure whose complement in `s` has measure less than any prescribed `ε > 0`;
