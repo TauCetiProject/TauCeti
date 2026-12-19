@@ -209,7 +209,7 @@ noncomputable def saturationQuotientEquivTorsion' (P : Submodule R X) (M : Submo
   have hf : Function.Injective f := (mapQ_injective_iff _ _ _ _).mpr le_rfl
   have hr : LinearMap.range f = torsion' R (X ⧸ P) M := by
     refine (range_mapQ (P.submoduleOf S) P S.subtype le_rfl).trans ?_
-    rw [range_subtype, saturation_eq_comap_torsion',
+    rw [range_subtype, show S = saturation M P from rfl, saturation_eq_comap_torsion',
       map_comap_eq_of_surjective (mkQ_surjective P)]
   (LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)
 
