@@ -82,11 +82,8 @@ theorem stalkOrder_comap_blowupToBase_subschemeι_genericPoint
   have hunit : (P.blowupTransform J m).stalkIdeal η = ⊤ := by
     apply stalkIdeal_eq_top_of_notMem_support
     exact fun h ↦ hnot ((E.le_iff_subschemeι_genericPoint_mem_support _).mpr h)
-  have hle : J ≤ P ^ m := by
-    dsimp only [P]
-    rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal,
-      le_vanishingIdeal_closure_singleton_pow_iff hp]
-    exact (J.natCast_le_stalkOrder_iff p m).mp hm.le
+  have hle : J ≤ P ^ m :=
+    le_ker_fromSpecResidueField_pow_of_natCast_le_stalkOrder p hp hm.le
   have htotal' : J.comap P.blowupToBase = E ^ m * P.blowupTransform J m :=
     comap_blowupToBase_eq_pow_mul_blowupTransform hle
   -- Transport the local regularity theorem from the closure ideal to the residue-field kernel.
