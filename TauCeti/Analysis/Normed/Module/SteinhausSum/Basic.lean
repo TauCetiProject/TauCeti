@@ -47,6 +47,7 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
 
 * `TauCeti.steinhausMoment`, `TauCeti.steinhausMoment_def`: the `Lᵖ` moment of a finite sum with
   independent uniform unit-circle phases and its defining equation.
+* `TauCeti.eLpNorm_steinhausSum_ne_top`: the torus phase sum has finite `Lᵖ` seminorm.
 * `TauCeti.steinhausMoment_single`, `TauCeti.norm_le_steinhausMoment`,
   `TauCeti.steinhausMoment_eq_zero_iff`: single-vector evaluation, coordinate lower bound, and
   definiteness for `0 < p` / `1 ≤ p`.
@@ -133,7 +134,9 @@ private lemma eLpNorm_steinhausSum_le {p : ℝ} {n : ℕ} (x : Fin n → E) :
     eLpNorm_le_of_ae_bound (μ := volume) (p := ENNReal.ofReal p)
       (continuous_steinhausSum x).aestronglyMeasurable (ae_of_all _ (norm_steinhausSum_le x))
 
-private lemma eLpNorm_steinhausSum_ne_top {p : ℝ} {n : ℕ} (x : Fin n → E) :
+/-- The Steinhaus phase sum `ω ↦ ∑ j, e(ω j) • x j` on the torus has finite `L^p` seminorm, so
+the real number `steinhausMoment p x` is its `L^p` seminorm. -/
+theorem eLpNorm_steinhausSum_ne_top {p : ℝ} {n : ℕ} (x : Fin n → E) :
     eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume ≠ ∞ :=
   ne_top_of_le_ne_top ENNReal.ofReal_ne_top (eLpNorm_steinhausSum_le x)

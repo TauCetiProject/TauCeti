@@ -376,17 +376,13 @@ theorem FourierMultiplierBound.radBound {p : ℝ}
     eLpNorm_map_measure hT.aestronglyMeasurable hq.aemeasurable,
     eLpNorm_map_measure hx.aestronglyMeasurable hq.aemeasurable] at hb
   simp only [Function.comp_def, ← AddCircle.fourier_one] at hb
-  have hfin : eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) ↦
-      ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume ≠ ∞ :=
-    ((by fun_prop : Continuous fun ω : Fin n → AddCircle (1 : ℝ) ↦
-      ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j)
-      |>.memLp_of_hasCompactSupport (.of_compactSpace _)).eLpNorm_ne_top
   rw [steinhausMoment_def, steinhausMoment_def, ← ENNReal.coe_toReal C, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin) hb
+  exact ENNReal.toReal_mono
+    (ENNReal.mul_ne_top ENNReal.coe_ne_top (eLpNorm_steinhausSum_ne_top x)) hb
 
 omit [CompleteSpace X] [CompleteSpace Y] in
-/-- Every Rademacher `p`-bound of the operator-norm Lebesgue values of a locally integrable
-operator-valued function bounds its essential supremum. With
+/-- For `0 < p`, every Rademacher `p`-bound of the operator-norm Lebesgue values of a locally
+integrable operator-valued function bounds its essential supremum. With
 `TauCeti.FourierMultiplierBound.radBound`, the least Rademacher bound of the Lebesgue values of
 a Fourier multiplier symbol lies between the essential supremum of `‖m‖` and the multiplier
 constant. -/
