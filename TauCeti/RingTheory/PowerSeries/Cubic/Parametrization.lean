@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.RingTheory.PowerSeries.Subst.ReducedOrder
 public import TauCeti.RingTheory.PowerSeries.Subst.Subring
 import Mathlib.Algebra.Module.Rat
 import TauCeti.RingTheory.PowerSeries.AutonomousODE
@@ -26,7 +27,9 @@ Along a normalized parametrization, `y = X + O(X²)` and `x = X² + O(X³)`
 `𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧` into itself
 (`TauCeti.mem_substSubring_of_cubic_series` in `Cubic/Basic.lean`,
 `IsNormalizedCubicParametrization.mem_substSubring`,
-`IsNormalizedCubicParametrization.derivative_mem_substSubring`).
+`IsNormalizedCubicParametrization.derivative_mem_substSubring`). Reduced along any ring map
+`𝒪 →+* k` to a nontrivial ring, `x` has order `2` in `y`
+(`IsNormalizedCubicParametrization.reducedOrder_x`).
 
 `IsNormalizedCubicParametrization.map` gives a normalized parametrization over the target
 ring, and `IsNormalizedCubicParametrization.eq` identifies it with any other normalized
@@ -81,6 +84,28 @@ theorem IsNormalizedCubicParametrization.mem_substSubring {a : R} {x y : R⟦X�
     (h : IsNormalizedCubicParametrization a x y) {𝒪 : Subring R} (ha : a ∈ 𝒪) :
     x ∈ substSubring 𝒪 y h.constantCoeff_y :=
   mem_substSubring_of_cubic_series ha h.constantCoeff_x h.constantCoeff_y h.equation
+
+/-- If `a` lies in a subring `𝒪`, then `x` has **reduced order `2`** in `y` along any ring map
+`𝒪 →+* k` to a nontrivial ring: as `x = X² + O(X³)` and `y = X + O(X²)`, every series `g` over `𝒪`
+with `g (y) = x` is `X² + O(X³)`. -/
+theorem IsNormalizedCubicParametrization.reducedOrder_x {a : R} {x y : R⟦X⟧}
+    (h : IsNormalizedCubicParametrization a x y) {𝒪 : Subring R} (ha : a ∈ 𝒪) {k : Type*}
+    [CommRing k] [Nontrivial k] (φ : 𝒪 →+* k) :
+    reducedOrder φ y x = 2 := by
+  refine reducedOrder_eq_of_forall φ (h.mem_substSubring ha) fun g hg ↦ ?_
+  have hx₁ := coeff_one_eq_zero_of_cubic_series h.constantCoeff_x h.constantCoeff_y h.equation
+  have hg₀ : constantCoeff g = 0 := Subtype.ext <| by
+    rw [← constantCoeff_map_subtype_subst h.constantCoeff_y, hg, h.constantCoeff_x]
+    rfl
+  have hg₁ : coeff 1 g = 0 := Subtype.ext <| by
+    simpa [coeff_one_subst h.constantCoeff_y, coeff_map, h.coeff_one_y, hx₁] using
+      congrArg (coeff 1) hg
+  have hg₂ : coeff 2 g = 1 := Subtype.ext <| by
+    simpa [coeff_two_subst h.constantCoeff_y, coeff_map, h.coeff_one_y, h.coeff_two_x, hg₁] using
+      congrArg (coeff 2) hg
+  rw [show (2 : ℕ∞) = (2 : ℕ) from rfl, order_eq_nat]
+  refine ⟨by simp [coeff_map, hg₂], fun i hi ↦ ?_⟩
+  interval_cases i <;> simp [coeff_map, hg₀, hg₁]
 
 /-- If `a` lies in a subring `𝒪`, differentiation maps the series in the second coordinate with
 coefficients in `𝒪` into themselves. -/
