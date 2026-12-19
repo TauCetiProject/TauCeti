@@ -130,10 +130,10 @@ distance `m ≤ n` from it. -/
 theorem exists_hammingDist_eq [Nontrivial α] (x : ι → α) {m : ℕ}
     (hm : m ≤ Fintype.card ι) : ∃ y, hammingDist x y = m := by
   classical
-  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (by rw [card_univ]; exact hm)
+  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (card_univ.symm ▸ hm)
   choose f hf using fun i ↦ exists_ne (x i)
   refine ⟨fun i ↦ if i ∈ s then f i else x i, ?_⟩
-  rw [hammingDist, ← hs]
+  rw [← hs, hammingDist]
   congr 1
   ext i
   by_cases hi : i ∈ s
