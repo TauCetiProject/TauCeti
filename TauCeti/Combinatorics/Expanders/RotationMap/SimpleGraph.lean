@@ -80,6 +80,12 @@ private theorem adjMatrix_eq_card_smul_normAdj (h : adjCount R = G.adjMatrix ℕ
   · rw [normAdj_eq_inv_card_smul_map_adjCount, hmap, smul_smul,
       mul_inv_cancel₀ (by positivity), one_smul]
 
+/-- If the adjacency counts of `R` are the adjacency matrix of `G`, then the adjacency form of `G`
+is the number of ports times the quadratic form of `normAdj R`. -/
+private theorem dotProduct_adjMatrix_mulVec_eq_card_mul (h : adjCount R = G.adjMatrix ℕ)
+    (y : V → ℝ) : y ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) = Fintype.card P * (y ⬝ᵥ (normAdj R *ᵥ y)) := by
+  rw [adjMatrix_eq_card_smul_normAdj h, smul_mulVec, dotProduct_smul, smul_eq_mul]
+
 /-- If the adjacency counts of `R` are the adjacency matrix of `G`, then an adjacency eigenvalue
 of `G` with an eigenvector of coordinate sum zero is at most the number of ports times the
 spectral parameter of `R` in absolute value. -/
@@ -88,11 +94,10 @@ private theorem abs_le_card_mul_secondEigenvalue_of_mulVec_eq_smul
     (hθ : G.adjMatrix ℝ *ᵥ y = θ • y) : |θ| ≤ Fintype.card P * secondEigenvalue R := by
   have hd0 : (0 : ℝ) ≤ Fintype.card P := Nat.cast_nonneg _
   have hpos : 0 < y ⬝ᵥ y := by simpa using Matrix.dotProduct_self_star_pos_iff.2 hy0
-  have hQ : y ⬝ᵥ (G.adjMatrix ℝ *ᵥ y) = Fintype.card P * (y ⬝ᵥ (normAdj R *ᵥ y)) := by
-    rw [adjMatrix_eq_card_smul_normAdj h, smul_mulVec, dotProduct_smul, smul_eq_mul]
+  have hQ := dotProduct_adjMatrix_mulVec_eq_card_mul h y
+  rw [hθ, dotProduct_smul, smul_eq_mul] at hQ
   have h₂ : |θ| * (y ⬝ᵥ y) = Fintype.card P * |y ⬝ᵥ (normAdj R *ᵥ y)| := by
-    rw [← abs_of_nonneg hd0, ← abs_mul, ← hQ, hθ, dotProduct_smul, smul_eq_mul, abs_mul,
-      abs_of_pos hpos]
+    simpa [abs_mul, abs_of_pos hpos] using congrArg abs hQ
   refine le_of_mul_le_mul_right ?_ hpos
   rw [h₂, mul_assoc]
   exact mul_le_mul_of_nonneg_left (abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R hy) hd0
@@ -110,15 +115,14 @@ theorem card_mul_secondEigenvalue_eq_nontrivialSpectralRadius (h : adjCount R = 
     rcases hd0.eq_or_lt with h0 | hpos
     · rw [← h0, zero_mul]
       exact G.nontrivialSpectralRadius_nonneg
-    rw [mul_comm, ← le_div_iff₀ hpos, secondEigenvalue_le_iff]
-    intro x hx hx1
+    refine (le_div_iff₀' hpos).1 ((secondEigenvalue_le_iff R).2 fun x hx hx1 ↦ ?_)
     have hxx : x ⬝ᵥ x ≤ 1 := by simpa only [dotProduct, sq] using hx1
     have hs : 0 ≤ x ⬝ᵥ x := by simpa using dotProduct_self_star_nonneg x
     have hb := abs_dotProduct_mulVec_adjMatrix_le hd
       (fun _ hi ↦ G.abs_adjEigenvalues_le_nontrivialSpectralRadius hi) hx hx
-    rw [Real.sqrt_mul_self hs, adjMatrix_eq_card_smul_normAdj h, smul_mulVec, dotProduct_smul,
-      smul_eq_mul, abs_mul, abs_of_pos hpos] at hb
-    rw [le_div_iff₀ hpos, mul_comm]
+    rw [Real.sqrt_mul_self hs, dotProduct_adjMatrix_mulVec_eq_card_mul h, abs_mul,
+      Nat.abs_cast] at hb
+    rw [le_div_iff₀' hpos]
     exact hb.trans (mul_le_of_le_one_right G.nontrivialSpectralRadius_nonneg hxx)
   · refine (G.nontrivialSpectralRadius_le_iff
       (mul_nonneg hd0 (secondEigenvalue_nonneg R))).2 fun i hi ↦ ?_

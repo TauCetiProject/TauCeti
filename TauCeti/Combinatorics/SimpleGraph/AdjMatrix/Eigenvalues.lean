@@ -656,6 +656,7 @@ theorem adjEigenvalues_top_of_ne_zero [DecidableRel (⊤ : SimpleGraph V).Adj]
 
 /-- The complete graph on at least two vertices has nontrivial spectral radius `1`: every adjacency
 eigenvalue after the first entry of the sorted list is `-1`. -/
+@[simp]
 theorem nontrivialSpectralRadius_top [Nontrivial V] [DecidableRel (⊤ : SimpleGraph V).Adj] :
     (⊤ : SimpleGraph V).nontrivialSpectralRadius = 1 := by
   refine le_antisymm (((⊤ : SimpleGraph V).nontrivialSpectralRadius_le_iff zero_le_one).2
