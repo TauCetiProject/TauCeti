@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.FactorisationDual
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
+-- Use the kernel presentations of torsion and its base-change comparison in the proofs below.
+import all TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 
 /-!
 # Torsion and the kernel of the factorisation dual
@@ -34,20 +36,18 @@ variable {S : Scheme.{u}} {A B : CommGrp (Over S)}
 /-- The restriction of an isogeny to torsion at its degree, valued in the dual kernel. -/
 noncomputable def torsionToFactorisationDualKernel :
     torsion A n ⟶ kernel (factorisationDual f hf).hom :=
-  kernel.lift _ (Grp.homMk (torsionι A n) ≫ f.hom) (by
-    rw [Category.assoc, ← CommGrp.comp_hom, comp_factorisationDual]
-    apply Grp.hom_ext
-    rw [Grp.comp_hom_hom, Grp.homMk_hom_hom, CommGrp.natCast_hom_hom_hom,
-      MonObj.comp_pow, Category.comp_id]
-    simpa [CategoryTheory.Hom.one_def] using torsionι_zpow A n)
+  kernel.map ((n : ℤ) : End A).asHom.hom
+    (factorisationDual f hf).hom f.hom (𝟙 _) (by
+      rw [Category.comp_id, ← CommGrp.comp_hom, comp_factorisationDual, Int.cast_natCast])
 
 /-- On the ambient group schemes the restriction acts by the original isogeny. -/
 @[reassoc (attr := simp)]
 theorem torsionToFactorisationDualKernel_ι :
     (torsionToFactorisationDualKernel f hf).hom.hom ≫
       (kernel.ι (factorisationDual f hf).hom).hom.hom = torsionι A n ≫ f.hom.hom.hom := by
-  rw [← Grp.comp_hom_hom, torsionToFactorisationDualKernel, kernel.lift_ι,
-    Grp.comp_hom_hom, Grp.homMk_hom_hom]
+  erw [← Grp.comp_hom_hom, torsionToFactorisationDualKernel, kernel.map, kernel.lift_ι,
+    Grp.comp_hom_hom]
+  rfl
 
 /-- The inverse image of the dual kernel under a degree `n` isogeny is `A[n]`. -/
 theorem isPullback_torsionToFactorisationDualKernel :
@@ -72,21 +72,8 @@ theorem isPullback_torsionLift_kernel_ι :
 
 /-- The restriction to torsion is itself an isogeny of the same degree. -/
 theorem isogenyOfDegree_torsionToFactorisationDualKernel :
-    IsogenyOfDegree (torsionToFactorisationDualKernel f hf) n := by
-  have h := (isPullback_torsionToFactorisationDualKernel f hf).map (Over.forget S)
-  simp only [Over.forget_map] at h
-  have := hf.isIsogeny.isFinite
-  have := hf.isIsogeny.flat
-  have := hf.isIsogeny.surjective
-  have hq : IsIsogeny (torsionToFactorisationDualKernel f hf) :=
-    (isIsogeny_iff _).mpr ⟨MorphismProperty.of_isPullback h inferInstance,
-      MorphismProperty.of_isPullback h inferInstance,
-      MorphismProperty.of_isPullback h inferInstance⟩
-  refine ⟨hq, fun s ↦ ?_⟩
-  have := hq.isFinite
-  have := hq.flat
-  rw [degree_eq_finrank, Scheme.Hom.finrank_of_isPullback _ _ _ _ h, finrank_hom_hom_left,
-    hf.degree_eq]
+    IsogenyOfDegree (torsionToFactorisationDualKernel f hf) n :=
+  hf.of_isPullback (isPullback_torsionToFactorisationDualKernel f hf)
 
 /-- Restricting to torsion commutes with arbitrary base change under the canonical
 comparisons for torsion and the kernel of the factorisation dual. -/
@@ -100,18 +87,17 @@ theorem torsionBaseChangeIso_hom_comp_torsionToFactorisationDualKernel
         (kernelBaseChangeIso s (factorisationDual f hf).hom).hom ≫
         (kernelIsoOfEq (congrArg (fun k ↦ k.hom)
           (pullback_mapCommGrp_map_factorisationDual f s hf (hf.baseChange s)))).hom := by
+  unfold torsionBaseChangeIso torsionToFactorisationDualKernel
+  refine (Category.assoc _ _ _).trans ((Iso.eq_inv_comp _).mp ?_)
+  refine Eq.trans ?_ (kernelMap_comp_kernelBaseChangeIso_inv_assoc s ((n : ℤ) : End A).asHom.hom
+    (factorisationDual f hf).hom f.hom (𝟙 _) _ _)
+  refine Eq.trans ?_ (_ ≫= (Iso.inv_hom_id_assoc _ _).symm)
+  -- Only transport along the two kernel equalities remains. After composing with the
+  -- inclusion, the maps induced by mapGrp and mapCommGrp agree by definition.
   apply (cancel_mono (kernel.ι _)).mp
-  -- The two functors on group objects agree on underlying arrows by definition.
-  -- Reassociate explicitly across their different presentations of the dual kernel.
-  refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
-  refine Eq.trans ?_ (_ ≫= ((Category.assoc _ _ _).trans
-    ((_ ≫= kernelIsoOfEq_hom_comp_ι _).trans (kernelBaseChangeIso_hom_comp_ι s _)))).symm
-  apply Grp.hom_ext
-  rw [Grp.comp_hom_hom, Grp.comp_hom_hom,
-    torsionToFactorisationDualKernel_ι ((Over.pullback s).mapCommGrp.map f) (hf.baseChange s),
-    torsionBaseChangeIso_hom_hom_hom_torsionι_assoc, Grp.comp_hom_hom]
-  exact ((Over.pullback s).map_comp _ _).symm.trans <|
-    (congrArg (Over.pullback s).map (torsionToFactorisationDualKernel_ι f hf).symm).trans
-      ((Over.pullback s).map_comp _ _)
+  refine (Category.assoc _ _ _).trans (((_ ≫= kernel.lift_ι _ _ _).trans
+    (kernelIsoOfEq_hom_comp_ι_assoc _ _)).trans ?_)
+  exact ((Category.assoc _ _ _).trans ((_ ≫= kernelIsoOfEq_hom_comp_ι _).trans
+    (kernel.lift_ι _ _ _))).symm
 
 end TauCeti.GroupScheme
