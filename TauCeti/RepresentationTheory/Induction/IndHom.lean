@@ -95,12 +95,7 @@ noncomputable def indHomCoindEquiv :
       (Representation.coind φ (linHom ρ (τ.comp φ))) :=
   Representation.Equiv.mk (indHomCoindLEquiv φ ρ τ) fun h₀ ↦
     LinearMap.ext fun F ↦ Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦ by
-      -- The right side is definitionally `τ (h * h₀) (F ⟦h * h₀ ⊗ₜ a⟧)`; `simp` cannot evaluate the
-      -- restricted action of `Representation.coind`.
-      refine (indHomCoindLEquiv_apply_coe φ ρ τ _ h a).trans (Eq.trans ?_
-        (indHomCoindLEquiv_apply_coe φ ρ τ F (h * h₀) a).symm)
-      rw [linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply, ind_mk, inv_inv, map_mul]
-      rfl
+      simp [linHom_apply, coe_coind_apply]
 
 /-- `MonoidHom.indHomCoindEquiv` is `MonoidHom.indHomCoindLEquiv` on vectors. -/
 @[simp]
