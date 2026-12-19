@@ -229,7 +229,7 @@ theorem upperRamificationGroup_compositum_eq_bot_of_upperRamificationGroup_eq_bo
     upperRamificationGroup L M ⟨psiNat K L n,
       Nat.cast_mem_ramificationIndexDomain (psiNat K L n)⟩ = ⊥ := by
   have : Module.Finite K M := Module.Finite.trans L M
-  haveI : IsGalois K M := (IsScalarTower.toAlgHom K L M).isGalois_of_fieldRange_sup_eq_top
+  have : IsGalois K M := (IsScalarTower.toAlgHom K L M).isGalois_of_fieldRange_sup_eq_top
     (IsScalarTower.toAlgHom K N M) hsup
   have : Module.Finite N M := Module.Finite.of_restrictScalars_finite K N M
   have : ValuativeExtension K M := ValuativeExtension.trans K L M

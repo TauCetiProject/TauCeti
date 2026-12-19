@@ -58,7 +58,7 @@ theorem differentExponent_le_ramificationIndex_mul_psiNat_add_one_of_upperRamifi
     (n : ℕ) (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
     differentExponent L M ≤ ramificationIndex L M * (psiNat K L n + 1) := by
   have : Module.Finite K M := Module.Finite.trans L M
-  haveI : IsGalois K M := (IsScalarTower.toAlgHom K L M).isGalois_of_fieldRange_sup_eq_top
+  have : IsGalois K M := (IsScalarTower.toAlgHom K L M).isGalois_of_fieldRange_sup_eq_top
     (IsScalarTower.toAlgHom K N M) hsup
   have := IsGalois.tower_top_of_isGalois K L M
   exact differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGroup_eq_bot
