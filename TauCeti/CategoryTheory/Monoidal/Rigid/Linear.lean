@@ -38,13 +38,12 @@ instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive 
       congrArg (fun g : (Xᘁ : C)ᘁ ⟶ (Yᘁ : C)ᘁ ↦ r • g) (doubleRightDualFunctor_map f)
     exact (doubleRightDualFunctor_map (r • f)).trans (h.trans hmap.symm)
 
-universe v u w
-
-/-- The double-dual equivalence is additive when binary products exist. -/
-instance instAdditiveDoubleRightDualFunctor
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C] [RigidCategory C]
-    [Limits.HasBinaryProducts C] :
-    (doubleRightDualFunctor C).Additive :=
-  Functor.additive_of_preserves_binary_products (doubleRightDualFunctor C)
+/-- The double right dual functor is additive in a preadditive monoidal category. -/
+instance instAdditiveDoubleRightDualFunctor [Preadditive C] [MonoidalPreadditive C] :
+    (doubleRightDualFunctor C).Additive where
+  map_add := by
+    intro X Y f g
+    simp only [doubleRightDualFunctor_map, rightAdjointMate_add]
+    rfl
 
 end TauCeti

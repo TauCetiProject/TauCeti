@@ -101,16 +101,8 @@ noncomputable def normalizedDoubleDualNatIso : 𝟭 C ≅ doubleRightDualFunctor
   NatIso.ofComponents (fun X ↦ (normalizedDoubleDualPiIso k).app (fun _ : Unit ↦ X))
     (fun f ↦ (normalizedDoubleDualPiIso k).hom.naturality (fun _ : Unit ↦ f))
 
-/-- On each chosen simple representative the comparison has the prescribed normalization. -/
-theorem normalizedDoubleDualNatIso_hom_app (S : SimpleClasses C) :
-    (normalizedDoubleDualNatIso k (C := C)).hom.app S.repr =
-      (normalizedDoubleDualIso k S.repr).hom := by
-  simp only [normalizedDoubleDualNatIso, NatIso.ofComponents_hom_app, Iso.app_hom,
-    normalizedDoubleDualPiIso]
-  exact normalizedDoubleDualPiHom_app k (fun _ ↦ S)
-
 /-- On each chosen representative the inverse is the normalized inverse. -/
-theorem normalizedDoubleDualNatIso_inv_app (S : SimpleClasses C) :
+private theorem normalizedDoubleDualNatIso_inv_app (S : SimpleClasses C) :
     (normalizedDoubleDualNatIso k (C := C)).inv.app S.repr =
       (normalizedDoubleDualIso k S.repr).inv := by
   simp only [normalizedDoubleDualNatIso, NatIso.ofComponents_inv_app, Iso.app_inv,
@@ -162,7 +154,7 @@ theorem eq_normalizedDoubleDualNatIso (a : 𝟭 C ≅ doubleRightDualFunctor C)
   let S := SimpleClasses.classOf X
   let e := SimpleClasses.classOfReprIso X
   have hS : a.hom.app S.repr = (normalizedDoubleDualNatIso k).hom.app S.repr := by
-    rw [normalizedDoubleDualNatIso_hom_app]
+    rw [normalizedDoubleDualNatIso_hom_app_simple k S.repr]
     exact congrArg Iso.hom (eq_normalizedDoubleDualIso k (X := S.repr)
       (a.app S.repr) (ha S))
   apply (cancel_epi ((𝟭 C).map e.hom)).1
@@ -263,7 +255,7 @@ theorem normalizedDoubleDualNatIso_hom_app_rightDual_of_trace (X : C) [Simple X]
 
 /-- A unique nonzero trace scalar describes dual compatibility of the natural normalized
 comparison on every simple object. -/
-theorem normalizedDoubleDualNatIso_rightDual_trace_compatibility (X : C) [Simple X] :
+theorem existsUnique_smul_normalizedDoubleDualNatIso_hom_app_rightDual (X : C) [Simple X] :
     ∃! γ : k, γ ≠ 0 ∧
       doubleDualTrace ((normalizedDoubleDualNatIso k (C := C)).hom.app X) =
         γ • 𝟙 (𝟙_ C) ∧
