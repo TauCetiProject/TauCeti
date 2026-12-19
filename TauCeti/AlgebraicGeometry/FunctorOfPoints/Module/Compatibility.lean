@@ -43,6 +43,20 @@ namespace Module
 instance : (evalUniversal B).Braided :=
   evalAtBraided (F := yoneda.obj (op B)) (𝟙 (op B))
 
+@[simp]
+lemma evalUniversal_ε : ε (evalUniversal B) = 𝟙 (𝟙_ (ModuleCat.{u} B)) := (rfl)
+
+@[simp]
+lemma evalUniversal_η : η (evalUniversal B) = 𝟙 (𝟙_ (ModuleCat.{u} B)) := (rfl)
+
+@[simp]
+lemma evalUniversal_μ (M N : Module (yoneda.obj (op B))) :
+    μ (evalUniversal B) M N = 𝟙 (M.obj (𝟙 (op B)) ⊗ N.obj (𝟙 (op B))) := (rfl)
+
+@[simp]
+lemma evalUniversal_δ (M N : Module (yoneda.obj (op B))) :
+    δ (evalUniversal B) M N = 𝟙 (M.obj (𝟙 (op B)) ⊗ N.obj (𝟙 (op B))) := (rfl)
+
 end Module
 
 /-- The forward functor of the affine module equivalence is braided. -/
