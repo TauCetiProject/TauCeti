@@ -93,7 +93,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueE
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJqp : Periodic Jq 1) {c : ι → ℂ} (hc : ∀ i, ‖c i‖ ≤ 2 * Real.exp (2 * π))
+    {c : ι → ℂ} (hc : ∀ i, ‖c i‖ ≤ 2 * Real.exp (2 * π))
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
@@ -159,7 +159,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueE
   -- through the jet coefficient of the `W^{1,2}` transfer.
   obtain ⟨-, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_movingEnds ω hH hHs
-      hJq hJqp hc hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
+      hJq hc hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
   have hNB := norm_endModelRotation_comp_floerJetCoeff_le ω (q := inf) hvB
   have hac := ConformalSobolev.areaMeasure_absolutelyContinuous

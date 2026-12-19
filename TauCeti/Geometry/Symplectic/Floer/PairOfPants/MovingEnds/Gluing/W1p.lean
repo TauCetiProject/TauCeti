@@ -192,7 +192,8 @@ private theorem norm_sq_mul_movingEndsWeight_eq (c : ι → ℂ) {z : ℝ × ℝ
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- `(1 - c i w⁻¹)⁻¹ = w / (w - c i)`.
   have h : (1 - c i * w⁻¹)⁻¹ = w / (w - c i) := by
-    rw [show 1 - c i * w⁻¹ = (w - c i) / w by field_simp, inv_div]
+    have hw : 1 - c i * w⁻¹ = (w - c i) / w := by field_simp
+    rw [hw, inv_div]
   rw [h, norm_div, div_pow, div_eq_mul_inv]
 
 /-- Along the output end, `|w|² ρ(w)` tends to `|ι| + 1` for `w = φ'_∞(ζ)` and the cylindrical

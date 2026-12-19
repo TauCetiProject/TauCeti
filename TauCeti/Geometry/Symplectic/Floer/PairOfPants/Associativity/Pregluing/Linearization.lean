@@ -92,15 +92,6 @@ private theorem associativityPerturbation_positiveEndChart_inf (hL : 2 < L) (τ 
   refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf hL τ hHout ?_
   rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
 
-/-- A family on the output end that is read off a structure `J` beyond some height of `φ'_∞` has
-period one, as the end chart does. -/
-private theorem periodic_of_forall_le_eq_positiveEndChart_inf {α β : Type*} {J : ℝ × ℝ → α → β}
-    {Jout : ℝ → α → β} {R₁ : ℝ}
-    (h : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) :
-    Periodic Jout 1 := fun t ↦ funext fun y ↦
-  periodic_apply_of_forall_positiveEndChart_add_eq inf 0 (by simpa only [add_zero] using h)
-    (x := fun _ ↦ y) (fun _ ↦ rfl) t
-
 end Helpers
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
@@ -206,7 +197,6 @@ theorem
   refine
     exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds ω
     (H := Pi.single inf Hout) (Periodic.piSingle_apply hHout inf) (by simpa using hHouts) hJout
-    (periodic_of_forall_le_eq_positiveEndChart_inf (R₁ := 3) fun ζ hζ ↦ hJoutq ζ (by linarith))
     ha hsep hout
     (fun z hz ↦ hJ z hz) (T₀ := 3) (by norm_num) (fun ζ hζ ↦ hJoutq ζ (by linarith))
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
@@ -215,7 +205,7 @@ theorem
       hL hz y Complex.I)
     (fun ζ hζ ↦ by
       simp only [associativityPerturbation_positiveEndChart_inf (by linarith : (2 : ℝ) < L) τ hHout
-        (show 2 ≤ ζ.1 by linarith), and_self])
+        (ζ := ζ) (by linarith), and_self])
     (by simpa only [hE] using hx) hxp hu
     (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp (by simpa only [hE] using hvF)
     (by simpa only [hE] using hvB) hκ hux' (by simpa only [hE] using hdux') hvx'
@@ -326,7 +316,6 @@ theorem
   have hE := positiveEndHamiltonian_single_inf (Hout := Hout)
   refine exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_movingEnds
     ω (H := Pi.single inf Hout) (Periodic.piSingle_apply hHout inf) (by simpa using hHouts) hJout
-    (periodic_of_forall_le_eq_positiveEndChart_inf hJoutq)
     (fun i ↦ by linarith [hout i,
       norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i)])
     (fun z hz ↦ hJ z hz) (T₀ := max R₁ 3) ((by norm_num : (2 : ℝ) ≤ 3).trans (le_max_right _ _))
