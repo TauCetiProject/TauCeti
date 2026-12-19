@@ -11,6 +11,8 @@ public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
+import Mathlib.CategoryTheory.CofilteredSystem
+import Mathlib.CategoryTheory.Functor.OfSequence
 import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
@@ -59,6 +61,9 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   space into the Tate module is surjective when each of its components is.
 * `TauCeti.TateModule.proj_surjective`: if the transition maps are surjective, so is every
   projection.
+* `TauCeti.TateModule.exists_forall_proj_mem`: when the levels are finite, compatible nonempty
+  conditions on the levels are met by the components of a single Tate-module point (König's
+  lemma).
 * `TauCeti.TateModule.nonempty_linearEquiv_of_natCard`: if `A[p^n]` has `(p^n)^r` elements for
   every `n`, then `T_p A ≃ ℤ_p^r`; hence `T_p A` is free of rank `r`
   (`TauCeti.TateModule.free_of_natCard`, `TauCeti.TateModule.finrank_eq_of_natCard`).
@@ -582,6 +587,27 @@ theorem proj_surjective (h : ∀ n, Function.Surjective (tateModuleTransition p 
     simp [smul_comm p (p ^ n), ht]
   · ext
     simpa using hx n
+
+open CategoryTheory in
+/-- **Compactness of the Tate module.** Let all levels `A[p ^ n]` be finite, and let
+`s n ⊆ A[p ^ n]` be nonempty sets carried into each other by the transition maps. Then the
+components of a single Tate-module point lie in all of them (König's lemma). -/
+theorem exists_forall_proj_mem [∀ n, Finite (TateModuleLevel p A n)]
+    (s : ∀ n, Set (TateModuleLevel p A n))
+    (hs : ∀ n x, x ∈ s (n + 1) → tateModuleTransition p A n x ∈ s n)
+    (hne : ∀ n, (s n).Nonempty) :
+    ∃ x : TateModule p A, ∀ n, proj n x ∈ s n := by
+  -- the sets `s n` with the restricted transition maps form an inverse system of nonempty finite
+  -- sets, whose sections are the sought compatible families
+  let F : ℕᵒᵖ ⥤ Type _ := Functor.ofOpSequence (X := fun n ↦ s n) fun n ↦
+    TypeCat.ofHom fun x ↦ ⟨tateModuleTransition p A n x, hs n x x.property⟩
+  have (n : ℕᵒᵖ) : Nonempty (F.obj n) := (hne n.unop).to_subtype
+  have (n : ℕᵒᵖ) : Finite (F.obj n) := Subtype.finite
+  obtain ⟨u, hu⟩ := nonempty_sections_of_finite_inverse_system F
+  refine ⟨mk (fun n ↦ (u ⟨n⟩).val) fun n ↦ ?_, fun n ↦ (u ⟨n⟩).property⟩
+  have h := hu (homOfLE (Nat.le_add_right n 1)).op
+  rw [Functor.ofOpSequence_map_homOfLE_succ] at h
+  exact congrArg Subtype.val h
 
 /-- If the `p ^ n`-torsion has `(p ^ n) ^ r` elements for every `n`, then multiplication by `p`
 maps `A[p ^ (n + 1)]` onto `A[p ^ n]`. -/
