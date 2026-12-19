@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Lie.MaurerCartan
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
@@ -101,11 +102,10 @@ theorem mpullback_leftMaurerCartanForm_circle (w : C^∞⟮IM, M; 𝓡 1, Circle
       SmoothForm.mapCoeff
         (TauCeti.circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1))
         w.circleLogDeriv := by
-  rw [TauCeti.coe_circleGroupLieAlgebraEquiv_symm]
   refine SmoothBundleForm.ext_eval₁ fun y v ↦ ?_
   simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
-  rw [SmoothForm.mpullback_apply_one, w.leftMaurerCartanForm_apply_mfderiv_circle]
-  exact (DFunLike.congr_fun TauCeti.toSpanSingleton_mfderiv_circleExp_one _).symm
+  rw [SmoothForm.mpullback_apply_one, w.leftMaurerCartanForm_apply_mfderiv_circle,
+    ContinuousLinearEquiv.coe_coe, TauCeti.circleGroupLieAlgebraEquiv_symm_apply]
 
 end ContMDiffMap
 

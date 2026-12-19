@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
+public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Surface
@@ -83,7 +83,7 @@ local notation "𝔲₁" => EuclideanSpace ℝ (Fin 1)
 `t ↦ exp (i t)`. -/
 local notation "ι₁" => (circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1))
 
-/-- The coordinate `ξ ↦ Im (ι_* ξ)` of the Lie algebra of the circle, inverse to `ι₁`. -/
+/-- The coordinate of the Lie algebra of the circle normalized by `ξ ↦ 1`, inverse to `ι₁`. -/
 local notation "κ₁" => (circleGroupLieAlgebraEquiv : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ)
 
 variable {B : Type} [TopologicalSpace B]
@@ -289,7 +289,8 @@ theorem flatCircleModuliEquivDeRhamQuotient_mk
       (QuotientAddGroup.mk (deRhamCohomology.mk IB 1 a) :
         deRhamCohomology IB B 1 ⧸ deRhamCohomology.circlePeriodLattice IB B) := by
   rw [flatCircleModuliEquivDeRhamQuotient, Equiv.trans_apply,
-    flatCircleModuliEquivClosedFormsQuotient_mk]
+    flatCircleModuliEquivClosedFormsQuotient_mk, (flatCircleModuliEquiv IB B).toEquiv_eq_coe,
+    (flatCircleModuliEquiv IB B).coe_toEquiv]
   exact flatCircleModuliEquiv_mk a
 
 /-- The flat connections whose moduli class is the class of `[a]` in `H¹_dR(B) / 2π H¹(B; ℤ)` are
@@ -350,7 +351,9 @@ theorem surfaceFlatCircleModuliEquiv_mk_apply
         (Quotient.mk'' (closedFormsEquivFlatCircleConnectionForms hβ hA₀ a)) =
       surfaceFlatCircleHolonomyEquiv o hn (QuotientAddGroup.mk a) := by
   rw [surfaceFlatCircleModuliEquiv, Equiv.trans_apply, flatCircleModuliEquivClosedFormsQuotient_mk]
-  -- `e.toEquiv x` and `e x` agree by definition of the coercion of an `AddEquiv`.
+  -- `e.toEquiv x` and `e x` agree by definition of the coercion of an `AddEquiv`. Rewriting with
+  -- `AddEquiv.toEquiv_eq_coe` instead times out in synthesizing the additive group structure of
+  -- the closed forms, under the instance `FiniteCWType.of_isManifold` that the statement binds.
   exact (rfl)
 
 /-- Over a closed oriented surface, the flat connections whose torus point is that of the flat
