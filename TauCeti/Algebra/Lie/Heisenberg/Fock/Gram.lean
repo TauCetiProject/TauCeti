@@ -33,28 +33,20 @@ namespace TauCeti.HeisenbergFockSpace
 variable {R H I J : Type*} [Field R] [AddCommGroup H] [Module R H]
 variable [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
 
-/-- The canonical bilinear dual basis reconstructs every state direction. -/
-private theorem dual_contraction (B : LinearMap.BilinForm R H) (hn : B.Nondegenerate)
-    (b : Basis I R H) (h : H) :
-    ∑ i, B h (b i) • B.dualBasis hn b i = h := by
-  simpa only [LinearMap.BilinForm.dualBasis_repr_apply] using
-    (B.dualBasis hn b).sum_repr h
-
-/-- Symmetry and the existing dual-basis involution give the reverse contraction. -/
-private theorem primal_contraction (B : LinearMap.BilinForm R H) (hn : B.Nondegenerate)
-    (hs : B.IsSymm) (b : Basis I R H) (h : H) :
-    ∑ i, B h (B.dualBasis hn b i) • b i = h := by
-  simpa only [LinearMap.BilinForm.dualBasis_dualBasis hn hs b] using
-    dual_contraction B hn (B.dualBasis hn b) h
-
 /-- Half the two dual contractions is precisely the finite quadratic identity. -/
 theorem quadraticState_contraction [NeZero (2 : R)]
     (B : LinearMap.BilinForm R H) (hn : B.Nondegenerate)
     (hs : B.IsSymm) (b : Basis I R H) (h : H) :
     ∑ i, (2 : R)⁻¹ •
       (B h (b i) • B.dualBasis hn b i + B h (B.dualBasis hn b i) • b i) = h := by
-  rw [← Finset.smul_sum, Finset.sum_add_distrib,
-    dual_contraction B hn b h, primal_contraction B hn hs b h,
+  have hd : ∑ i, B h (b i) • B.dualBasis hn b i = h := by
+    simpa only [LinearMap.BilinForm.dualBasis_repr_apply] using
+      (B.dualBasis hn b).sum_repr h
+  have hp : ∑ i, B h (B.dualBasis hn b i) • b i = h := by
+    have hdd := (B.dualBasis hn (B.dualBasis hn b)).sum_repr h
+    simp only [LinearMap.BilinForm.dualBasis_repr_apply] at hdd
+    simpa only [LinearMap.BilinForm.dualBasis_dualBasis hn hs b] using hdd
+  rw [← Finset.smul_sum, Finset.sum_add_distrib, hd, hp,
     ← two_smul R h, smul_smul, inv_mul_cancel₀ (NeZero.ne (2 : R)), one_smul]
 
 /-- Half the sum of a creation basis paired with its canonical bilinear dual basis. -/
@@ -78,9 +70,8 @@ theorem quadraticState_basis_independent (B : LinearMap.BilinForm R H)
     simp
   have hd (j : J) : ∑ i, c.repr (b i) j • g (B.dualBasis hn b i) =
       g (B.dualBasis hn c j) := by
-    simpa only [map_sum, map_smul, coord] using
-      congrArg g (dual_contraction B hn b
-        (B.dualBasis hn c j))
+    simpa only [LinearMap.BilinForm.dualBasis_repr_apply, map_sum, map_smul, coord] using
+      congrArg g ((B.dualBasis hn b).sum_repr (B.dualBasis hn c j))
   have hsum : ∑ i, g (b i) * g (B.dualBasis hn b i) =
       ∑ j, g (c j) * g (B.dualBasis hn c j) := by
     calc
