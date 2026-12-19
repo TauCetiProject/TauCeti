@@ -90,6 +90,11 @@ theorem prodMulEquiv_fromPath_cast_map_prodMap {a a' : M} {b b' : N}
           (congrArg Prod.snd h').symm)) := by
   induction P using Path.Homotopic.Quotient.ind
   rw [prodMulEquiv_apply]
+  -- For a path `γ`, both sides of each coordinate are the class of the same path `θ₁ ∘ fst ∘ γ`,
+  -- respectively `θ₂ ∘ snd ∘ γ`, as `Path.map` and `Path.Homotopic.Quotient.cast` act on the
+  -- underlying function. Closing by definitional unfolding is the intended route: rewriting
+  -- `fst ∘ (θ₁ × θ₂)` to `θ₁ ∘ fst` inside `Path.Homotopic.Quotient.map` would change the end
+  -- points in the type of the class, which `rw` cannot do.
   exact Prod.ext rfl rfl
 
 end Image

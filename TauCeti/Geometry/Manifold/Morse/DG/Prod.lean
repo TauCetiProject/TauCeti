@@ -290,7 +290,6 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_right
     hXs.loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum hf hdense₁ hθ₁ hc₁ S₁ hpp',
     map_finsum _ (Set.toFinite _), ← finsum_comp_equiv φ]
   refine finsum_congr fun u ↦ ?_
-  obtain ⟨hu, hs, -⟩ := hX.mem_morseTrajectorySlice.1 u.property
   -- `φ u` is the trajectory `(u, q)` of the product.
   have hz := hX.mk_mem_morseTrajectorySlice_prod_right hY q.property u.property
   rw [show φ u = ⟨_, hz⟩ from hX.morseTrajectorySliceProdRightEquiv_apply hY q.property u]
@@ -302,10 +301,7 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_right
       hz (hθ (e.symm (p, q))) (hθ (e.symm (p', q))))).trans ?_
     rw [← map_inv, Prod.inv_mk, inv_one, MonoidHom.comp_apply, MonoidHom.inl_apply,
       MulEquiv.coe_toMonoidHom]
-  · exact congrArg _ (trajectorySign_prod_right (hX := hX) (hY := hY)
-      (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart p') (𝔬'.coord_mfderiv_chart q) hf hg
-      q.property ⟨hu, hs⟩ (bijective_trajectoryComparison (𝔬.coord_mfderiv_chart p)
-        (𝔬.coord_mfderiv_chart p') hXs hf hpp' ⟨hu, hs⟩) hpp' hPQ)
+  · exact congrArg _ (hX.trajectorySign_prod_right_of_mem hY hf hg 𝔬 𝔬' hXs hpp' hPQ u.property)
 
 omit [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
 include hXs hYs hf hg hind₂ hind in
@@ -366,7 +362,6 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left
     hYs.loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum hg hdense₂ hθ₂ hc₂ S₂ hqq',
     map_finsum _ (Set.toFinite _), smul_finsum' _ (Set.toFinite _), ← finsum_comp_equiv φ]
   refine finsum_congr fun w ↦ ?_
-  obtain ⟨hu, hs, -⟩ := hY.mem_morseTrajectorySlice.1 w.property
   -- `φ w` is the trajectory `(p, w)` of the product.
   have hz := hX.mk_mem_morseTrajectorySlice_prod_left hY p.property w.property
   rw [show φ w = ⟨_, hz⟩ from hX.morseTrajectorySliceProdLeftEquiv_apply hY p.property w]
@@ -378,15 +373,13 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left
       hz (hθ (e.symm (p, q))) (hθ (e.symm (p, q'))))).trans ?_
     rw [← map_inv, Prod.inv_mk, inv_one, MonoidHom.comp_apply, MonoidHom.inr_apply,
       MulEquiv.coe_toMonoidHom]
-  · refine (congrArg (Int.cast : ℤ → R) (trajectorySign_prod_left (hX := hX) (hY := hY)
-      (𝔬.coord_mfderiv_chart p) (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hf hg
-      p.property ⟨hu, hs⟩ (bijective_trajectoryComparison (𝔬'.coord_mfderiv_chart q)
-        (𝔬'.coord_mfderiv_chart q') hYs hg hqq' ⟨hu, hs⟩) hqq' hPQ)).trans ?_
-    rw [zsmul_eq_mul, Int.cast_mul]
+  · refine (congrArg (Int.cast : ℤ → R)
+      (hX.trajectorySign_prod_left_of_mem hY hf hg 𝔬 𝔬' hYs hqq' hPQ w.property)).trans ?_
     -- The orientations differ only by `e (e.symm (p, q))` against `(p, q)`, which agree by
-    -- unfolding the exposed `criticalPointsCompFstAddCompSndEquiv`; `Equiv.apply_symm_apply`
-    -- cannot rewrite them, since the types of the orientations depend on these points.
-    rfl
+    -- unfolding the exposed `criticalPointsCompFstAddCompSndEquiv`, so the closing `rfl` of `rw`
+    -- finishes; `Equiv.apply_symm_apply` cannot rewrite them, since the types of the orientations
+    -- depend on these points.
+    rw [zsmul_eq_mul, Int.cast_mul]
 
 omit [Fintype (criticalPoints 𝓘(ℝ, E) f)] [Fintype (criticalPoints 𝓘(ℝ, E') g)] in
 include hXs hYs hf hg hind in
