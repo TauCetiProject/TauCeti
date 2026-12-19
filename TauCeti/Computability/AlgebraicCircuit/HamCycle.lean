@@ -10,7 +10,7 @@ public import TauCeti.Computability.AlgebraicCircuit.Valiant
 public import TauCeti.LinearAlgebra.Matrix.HamCycleSum
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Tactic.Linarith
-import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.Computability.AlgebraicCircuit.PermIndicator
 import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
@@ -35,8 +35,8 @@ sum of their product over the `e_{a t}` is the sum of `∏_t x_{τ t, τ (t + 1)
 permutations `τ` fixing `0`, which is the Hamiltonian cycle sum by
 `Matrix.hamCycleSum_eq_sum_finRotate`. For `n ≤ 1` the witness is `0`. The witness has
 `2 n²` variables, total degree at most `2 n (n + 1) + 3 n + 1`, and a circuit with at most
-`32 (n + 1) ^ 3` gates (counted with `Finset.computes_sum` and `Finset.computes_prod`), so the
-bound `32 (X + 1) ^ 3` witnesses it in `VP R`.
+`32 (n + 1) ^ 3` gates (counted with `Matrix.computes_permIndicator`, `Finset.computes_sum` and
+`Finset.computes_prod`), so the bound `32 (X + 1) ^ 3` witnesses it in `VP R`.
 
 ## Main declarations
 
@@ -121,53 +121,13 @@ private theorem sum_hcTerm (x : Fin (k + 2) → Fin (k + 2) → A) :
 
 variable {R : Type v} [CommRing R]
 
-/-- The entry `1 - p` of `Matrix.permIndicator` costs five gates over an input `p`. -/
-private theorem computes_one_sub {V : Type*} {p : MvPolynomial V R} (hp : Computes p 1) :
-    Computes (1 - p) 5 := by
-  have h := (computes_C (V := V) (1 : R)).add ((computes_C (-1 : R)).mul hp)
-  rwa [map_one, map_neg, map_one, neg_one_mul, ← sub_eq_add_neg] at h
-
-/-- One row or column factor `∑_t F t ∏_{u ≠ t} (1 - F u)` of `Matrix.permIndicator`, over inputs
-`F t`, is computed with `m (6 m + 4) + 1` gates. -/
-private theorem computes_sum_mul_prod_erase_one_sub {V : Type*} {m : ℕ}
-    {F : Fin m → MvPolynomial V R} (hF : ∀ t, Computes (F t) 1) :
-    Computes (∑ t, F t * ∏ u ∈ univ.erase t, (1 - F u)) (m * (6 * m + 4) + 1) := by
-  refine ((univ : Finset (Fin m)).computes_sum (t := fun _ ↦ 6 * m + 3) fun t _ ↦ ?_).mono
-    (by simp)
-  have hcard := card_le_univ (univ.erase t)
-  rw [Fintype.card_fin] at hcard
-  refine ((hF t).mul (((univ.erase t).computes_prod (t := fun _ ↦ 5) fun u _ ↦
-    computes_one_sub (hF u)).mono (t := 6 * m + 1) ?_)).mono (by omega)
-  simp only [sum_const, smul_eq_mul]
-  omega
-
-/-- A row or column factor of `Matrix.permIndicator` has total degree at most `m + 1` when its
-inputs have degree at most one. -/
-private theorem totalDegree_sum_mul_prod_erase_one_sub_le {V : Type*} {m : ℕ}
-    {F : Fin m → MvPolynomial V R} (hF : ∀ t, (F t).totalDegree ≤ 1) :
-    (∑ t, F t * ∏ u ∈ univ.erase t, (1 - F u)).totalDegree ≤ m + 1 := by
-  refine totalDegree_finsetSum_le fun t _ ↦ ?_
-  have hprod : (∏ u ∈ univ.erase t, (1 - F u)).totalDegree ≤ m := by
-    refine (totalDegree_finsetProd _ _).trans ((sum_le_sum (g := fun _ ↦ 1) fun u _ ↦ ?_).trans ?_)
-    · exact (totalDegree_sub _ _).trans (max_le (by simp) (hF u))
-    · simp
-  have := (totalDegree_mul (F t) _).trans (add_le_add (hF t) hprod)
-  omega
-
 /-- The witness with input gates `E a t` and `x a b` is computed with `32 * (k + 3) ^ 3` gates. -/
 private theorem computes_hcTerm {V : Type*} {E x : Fin (k + 2) → Fin (k + 2) → MvPolynomial V R}
     (hE : ∀ a t, Computes (E a t) 1) (hx : ∀ a b, Computes (x a b) 1) :
     Computes (hcTerm E x) (32 * (k + 3) ^ 3) := by
-  rw [hcTerm, Matrix.permIndicator_apply]
-  simp only [Matrix.of_apply]
-  -- The product of the row factors, and that of the column factors, of `Matrix.permIndicator`.
-  have hprod : ∀ F : Fin (k + 2) → Fin (k + 2) → MvPolynomial V R, (∀ a t, Computes (F a t) 1) →
-      Computes (∏ a, ∑ t, F a t * ∏ u ∈ univ.erase t, (1 - F a u))
-        ((k + 2) * ((k + 2) * (6 * (k + 2) + 4) + 2) + 1) := fun F hF ↦
-    ((univ : Finset (Fin (k + 2))).computes_prod
-      (t := fun _ ↦ (k + 2) * (6 * (k + 2) + 4) + 1) fun a _ ↦
-        computes_sum_mul_prod_erase_one_sub (hF a)).mono (by simp)
-  have hPM := (hprod E hE).mul (hprod (fun t a ↦ E a t) fun t a ↦ hE a t)
+  rw [hcTerm]
+  have hPM := Matrix.computes_permIndicator (M := Matrix.of E) hE
+  rw [Fintype.card_fin] at hPM
   have hcyc : Computes (E 0 0 * ∏ t, ∑ a, ∑ b, E a t * E b (finRotate (k + 2) t) * x a b)
       ((k + 2) * ((k + 2) * (6 * (k + 2) + 2) + 2) + 3) := by
     refine ((hE 0 0).mul (((univ : Finset (Fin (k + 2))).computes_prod
@@ -187,15 +147,9 @@ private theorem totalDegree_hcTerm_le {V : Type*}
     {E x : Fin (k + 2) → Fin (k + 2) → MvPolynomial V R}
     (hE : ∀ a t, (E a t).totalDegree ≤ 1) (hx : ∀ a b, (x a b).totalDegree ≤ 1) :
     (hcTerm E x).totalDegree ≤ 2 * (k + 2) * (k + 3) + 3 * (k + 2) + 1 := by
-  rw [hcTerm, Matrix.permIndicator_apply]
-  simp only [Matrix.of_apply]
-  have hprod : ∀ F : Fin (k + 2) → Fin (k + 2) → MvPolynomial V R,
-      (∀ a t, (F a t).totalDegree ≤ 1) →
-      (∏ a, ∑ t, F a t * ∏ u ∈ univ.erase t, (1 - F a u)).totalDegree ≤ (k + 2) * (k + 3) := by
-    intro F hF
-    refine (totalDegree_finsetProd _ _).trans ((sum_le_sum fun a _ ↦
-      totalDegree_sum_mul_prod_erase_one_sub_le (hF a)).trans ?_)
-    simp
+  rw [hcTerm]
+  have hPM := Matrix.totalDegree_permIndicator_le (M := Matrix.of E) hE
+  rw [Fintype.card_fin] at hPM
   have hcyc : (E 0 0 * ∏ t, ∑ a, ∑ b, E a t * E b (finRotate (k + 2) t) * x a b).totalDegree ≤
       1 + (k + 2) * 3 := by
     refine (totalDegree_mul _ _).trans (add_le_add (hE 0 0) ((totalDegree_finsetProd _ _).trans
@@ -203,7 +157,6 @@ private theorem totalDegree_hcTerm_le {V : Type*}
     refine totalDegree_finsetSum_le fun a _ ↦ totalDegree_finsetSum_le fun b _ ↦ ?_
     exact (totalDegree_mul _ _).trans (add_le_add ((totalDegree_mul _ _).trans
       (add_le_add (hE a t) (hE b _))) (hx a b))
-  have hPM := (totalDegree_mul _ _).trans (add_le_add (hprod E hE) (hprod _ fun t a ↦ hE a t))
   exact (totalDegree_mul _ _).trans ((add_le_add hPM hcyc).trans (by nlinarith))
 
 end Witness
