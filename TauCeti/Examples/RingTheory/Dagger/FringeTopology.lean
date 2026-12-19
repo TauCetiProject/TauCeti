@@ -27,10 +27,12 @@ theorem TauCeti.Dagger.FringePresentation.disc_openUnitBall_mem_nhds :
     letI := (FringePresentation.washnitzer K 1 2 (by norm_num)).fringeTopology
     {f : washnitzerAlgebra (Fin 1) K | ‖f‖ < 1} ∈ 𝓝 0 := by
   let P := FringePresentation.washnitzer K 1 2 (by norm_num)
-  have hc := (P.continuous_seminorm_iff
+  let : ∀ ρ, TopologicalSpace (P.stage ρ) := P.stageTopology
+  have : ∀ ρ, IsTopologicalAddGroup (P.stage ρ) := P.stageIsTopologicalAddGroup
+  have hc := (TauCeti.FinalUltrametricTopology.continuous_seminorm_iff
+    (fun ρ ↦ (P.ofStage ρ).toLinearMap)
     (normSeminorm K (washnitzerAlgebra (Fin 1) K))
     IsUltrametricDist.isNonarchimedean_norm).2 fun ρ ↦ by
-      let := P.stageTopology ρ
       exact continuous_norm.comp
         (FringePresentation.continuous_washnitzer_ofStage (K := K) 1 2 one_lt_two ρ)
   let := P.fringeTopology

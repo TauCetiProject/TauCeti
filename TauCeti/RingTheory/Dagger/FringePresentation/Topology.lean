@@ -77,12 +77,6 @@ ultrametric seminorms. The stages have their quotient Gauss topologies. -/
 noncomputable abbrev fringeTopology : TopologicalSpace A :=
   FinalUltrametricTopology.topology fun ρ ↦ (P.ofStage ρ).toLinearMap
 
-/-- An ultrametric seminorm is fringe-continuous iff it is continuous on every stage. -/
-theorem continuous_seminorm_iff (q : Seminorm K A) (hq : IsNonarchimedean q) :
-    letI := P.fringeTopology
-    Continuous q ↔ ∀ ρ, Continuous fun x ↦ q (P.ofStage ρ x) :=
-  FinalUltrametricTopology.continuous_seminorm_iff (fun ρ ↦ (P.ofStage ρ).toLinearMap) q hq
-
 /-- A linear map to an ultrametric seminormed space is fringe-continuous exactly when
 it is continuous on every stage. Completeness of the target is not required. -/
 theorem continuous_linearMap_iff {E : Type*} [SeminormedAddCommGroup E]
