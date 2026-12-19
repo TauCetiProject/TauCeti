@@ -204,7 +204,7 @@ lemma directCohomology_exact_subspace (n m : ℕ) (h : n + 1 = m := by lia) :
 
 /-- **The relative cochains of `(X, X)` vanish**: a cochain vanishing on every simplex of a subset
 `S = X` is zero, so the inclusion of the relative cochains of `(X, S)` is zero. -/
-theorem directCochainComplexι_ofSubset_eq_zero {X : TopCat.{v}}
+theorem directCochainComplexι_ofSubset_eq_zero_of_eq_univ {X : TopCat.{v}}
     (L : LocalCoefficientSystem.{u, v, max v w} R X) {S : Set X} (hS : S = Set.univ) :
     (ofSubset S).directCochainComplexι L = 0 := by
   ext n c : 3
@@ -216,10 +216,10 @@ theorem directCochainComplexι_ofSubset_eq_zero {X : TopCat.{v}}
 
 /-- **The map from the relative cohomology of `(X, X)` to absolute cohomology is zero**, for a
 subset `S = X`. -/
-theorem directCohomologyπ_ofSubset_eq_zero {X : TopCat.{v}}
+theorem directCohomologyπ_ofSubset_eq_zero_of_eq_univ {X : TopCat.{v}}
     (L : LocalCoefficientSystem.{u, v, max v w} R X) {S : Set X} (hS : S = Set.univ) (n : ℕ) :
     (ofSubset S).directCohomologyπ L n = 0 := by
-  rw [directCohomologyπ, directCochainComplexι_ofSubset_eq_zero L hS,
+  rw [directCohomologyπ, directCochainComplexι_ofSubset_eq_zero_of_eq_univ L hS,
     HomologicalComplex.homologyMap_zero]
 
 /-- The map from relative to absolute cohomology is a monomorphism in degree zero. -/
