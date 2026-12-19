@@ -414,14 +414,4 @@ theorem isUnit_aeval_of_mul_eval_pos [Preorder K] {φ : F →+* K} {A : Matrix n
 
 end RootNumbering
 
-/-- The determinant of the shifted polynomial `(X I - c B) M(X)` scales the roots of `B` by
-`c` and leaves `M.det` unchanged. -/
-theorem det_charmatrix_smul_mul {K n : Type*} [CommRing K] [IsDomain K] [Fintype n]
-    [DecidableEq n] (c : K) (M : Matrix n n K[X]) (B : Matrix n n K)
-    {a : n → K} (hB : B.charpoly = ∏ j, (X - C (a j))) :
-    (charmatrix (c • B) * M).det =
-      (∏ j, (X - C (c * a j))) * M.det := by
-  rw [det_mul]
-  exact congrArg (· * M.det) (charpoly_smul_eq_prod_X_sub_C hB c)
-
 end Matrix

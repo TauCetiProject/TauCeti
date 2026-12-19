@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
-public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightFactor
 import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
@@ -103,6 +102,12 @@ def rightFactorGaugeRat (B : Matrix n n K) : Matrix n n (RatFunc K) :=
 /-- Unfolding lemma for `Matrix.rightFactorGaugeRat`. -/
 theorem rightFactorGaugeRat_def (B : Matrix n n K) :
     rightFactorGaugeRat B = 1 - (RatFunc.X : RatFunc K)⁻¹ • B.map RatFunc.C := (rfl)
+
+@[simp]
+theorem rightFactorGaugeRat_apply (B : Matrix n n K) (i j : n) :
+    rightFactorGaugeRat B i j =
+      (1 : Matrix n n (RatFunc K)) i j - (RatFunc.X)⁻¹ * RatFunc.C (B i j) := by
+  rw [rightFactorGaugeRat_def, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.map_apply]
 
 /-- `I - X⁻¹ B` equals `X⁻¹ (X I - B)`. -/
 theorem rightFactorGaugeRat_eq_inv_X_smul_charmatrix [Fintype n] (B : Matrix n n K) :
@@ -214,11 +219,35 @@ theorem gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) (Fin m)
   have hinv : (((rightFactorGaugeGL B)⁻¹ : GL (Fin m) (RatFunc K)) :
       Matrix (Fin m) (Fin m) (RatFunc K)) = (rightFactorGaugeRat B)⁻¹ :=
     (coe_inv_rightFactorGaugeGL B).trans (inv_rightFactorGaugeRat B).symm
-  rw [MatrixDifferenceSystem.gauge_matrix, Units.val_mul, Units.val_mul,
+  erw [MatrixDifferenceSystem.gauge_matrix, Units.val_mul, Units.val_mul,
     Matrix.GeneralLinearGroup.val_map_apply, coe_rightFactorGaugeGL, hinv, hA]
   exact rightFactorGaugeRat_gauge_eq q M B
 
 end Rational
+
+section
+
+variable {K n : Type*} [CommRing K] [DecidableEq n]
+
+/-- Evaluation at `z = 0` satisfies `A'(0) B = c B A(0)`. -/
+theorem eval_zero_charmatrix_smul_mul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
+    (B : Matrix n n K) :
+    (charmatrix (c • B) * M).map (eval 0) * B =
+      c • (B * (M * charmatrix B).map (eval 0)) := by
+  rw [← coe_evalRingHom 0, Matrix.map_mul, Matrix.map_mul, coe_evalRingHom,
+    Matrix.map_eval_charmatrix, Matrix.map_eval_charmatrix]
+  simp [Matrix.mul_assoc]
+
+/-- When `B` is invertible, evaluation at `z = 0` gives `A'(0) = c B A(0) B⁻¹`. -/
+theorem eval_zero_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
+    {B : Matrix n n K} (hB : IsUnit B) :
+    (charmatrix (c • B) * M).map (eval 0) =
+      c • (B * (M * charmatrix B).map (eval 0) * B⁻¹) := by
+  have h := congrArg (· * B⁻¹) (eval_zero_charmatrix_smul_mul_mul c M B)
+  simpa only [Matrix.mul_assoc, Matrix.mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB),
+    Matrix.mul_one, smul_mul_assoc] using h
+
+end
 
 section DegreeAndEndpoints
 
@@ -260,7 +289,7 @@ theorem eval_infty_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
       ⟨(1 : Matrix n n (RatFunc K)) i j, one_apply_mem_integers _ i j⟩ -
         ⟨(RatFunc.X : RatFunc K)⁻¹, h1⟩ *
           ⟨RatFunc.C (B i j), (Place.infty K).algebraMap_mem_integers _⟩ :=
-    Subtype.ext (by simp [rightFactorGaugeRat_def])
+    Subtype.ext (by simp)
   rw [hsub, map_sub, map_mul, hinv_eval, zero_mul, sub_zero]
   by_cases hij : i = j
   · subst hij
@@ -365,37 +394,37 @@ theorem principal_det_rightFactorGaugeRat (B : Matrix n n K) {a : n → K}
     Divisor.principal_X, neg_smul, smul_sub]
   abel
 
+/-- Left multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
+theorem det_map_charmatrix_mul_ne_zero (B : Matrix n n K) {M : Matrix n n K[X]}
+    (hM : M.det ≠ 0) :
+    ((charmatrix B * M).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
+  exact RatFunc.algebraMap_ne_zero (mul_ne_zero B.charpoly_monic.ne_zero hM)
+
+/-- Right multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
+theorem det_map_mul_charmatrix_ne_zero (B : Matrix n n K) {M : Matrix n n K[X]}
+    (hM : M.det ≠ 0) :
+    ((M * charmatrix B).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
+  exact RatFunc.algebraMap_ne_zero (mul_ne_zero hM B.charpoly_monic.ne_zero)
+
 /-- The principal divisor of `det (A' / A)` under a right-factor gauge shift is
 `∑ j, ([q⁻¹ aⱼ] - [aⱼ])`. -/
 theorem principal_det_gauge_shift_div (q : Kˣ) (M : Matrix n n K[X]) (B : Matrix n n K)
     {a : n → K} (hB : B.charpoly = ∏ j, (X - C (a j))) (hM : M.det ≠ 0) :
-    let u₁ : (RatFunc K)ˣ := Units.mk0
-      ((charmatrix ((q : K)⁻¹ • B) * M).map (algebraMap K[X] (RatFunc K))).det
-      (by
-        rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-        refine RatFunc.algebraMap_ne_zero ?_
-        rw [det_charmatrix_smul_mul (q : K)⁻¹ M B hB]
-        exact mul_ne_zero
-          (Finset.prod_ne_zero_iff.mpr fun j _ ↦ (irreducible_X_sub_C _).ne_zero) hM)
-    let u₀ : (RatFunc K)ˣ := Units.mk0
-      ((M * charmatrix B).map (algebraMap K[X] (RatFunc K))).det
-      (by
-        rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-        refine RatFunc.algebraMap_ne_zero ?_
-        rw [det_mul, ← Matrix.charpoly, hB]
-        exact mul_ne_zero hM
-          (Finset.prod_ne_zero_iff.mpr fun j _ ↦ (irreducible_X_sub_C _).ne_zero))
-    Divisor.principal (IsFunctionField.ratFunc K) (u₁ / u₀) =
+    Divisor.principal (IsFunctionField.ratFunc K)
+      (Units.mk0 _ (det_map_charmatrix_mul_ne_zero ((q : K)⁻¹ • B) hM) /
+        Units.mk0 _ (det_map_mul_charmatrix_ne_zero B hM)) =
       ∑ j : n, (AlgebraicGeometry.WeilDivisor.ofPoint
           (Place.adicOfIrreducible (irreducible_X_sub_C ((q : K)⁻¹ * a j))) -
         AlgebraicGeometry.WeilDivisor.ofPoint
           (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) := by
-  intro u₁ u₀
-  have hratio : u₁ / u₀ =
+  have hratio : Units.mk0 _ (det_map_charmatrix_mul_ne_zero ((q : K)⁻¹ • B) hM) /
+      Units.mk0 _ (det_map_mul_charmatrix_ne_zero B hM) =
       Units.mk0 (rightFactorGaugeRat ((q : K)⁻¹ • B)).det (det_rightFactorGaugeRat_ne_zero _) /
         Units.mk0 (rightFactorGaugeRat B).det (det_rightFactorGaugeRat_ne_zero B) := by
     apply Units.ext
-    simp only [u₁, u₀, Units.val_div_eq_div_val, Units.val_mk0, ← RingHom.mapMatrix_apply,
+    simp only [Units.val_div_eq_div_val, Units.val_mk0, ← RingHom.mapMatrix_apply,
       ← RingHom.map_det, det_mul, map_mul, det_rightFactorGaugeRat]
     rw [mul_comm (algebraMap K[X] (RatFunc K) M.det),
       mul_div_mul_right _ _ (RatFunc.algebraMap_ne_zero hM),

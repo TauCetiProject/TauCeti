@@ -128,30 +128,6 @@ theorem Matrix.semiconjBy_aeval_map_charpoly_units_conj {R S n : Type*} [CommRin
 
 namespace Matrix
 
-section
-
-variable {K n : Type*} [CommRing K] [DecidableEq n]
-
-/-- Evaluation at `z = 0` satisfies `A'(0) B = c B A(0)`. -/
-theorem eval_zero_charmatrix_smul_mul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
-    (B : Matrix n n K) :
-    (charmatrix (c • B) * M).map (eval 0) * B =
-      c • (B * (M * charmatrix B).map (eval 0)) := by
-  rw [← coe_evalRingHom 0, Matrix.map_mul, Matrix.map_mul, coe_evalRingHom,
-    Matrix.map_eval_charmatrix, Matrix.map_eval_charmatrix]
-  simp [Matrix.mul_assoc]
-
-/-- When `B` is invertible, evaluation at `z = 0` gives `A'(0) = c B A(0) B⁻¹`. -/
-theorem eval_zero_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
-    {B : Matrix n n K} (hB : IsUnit B) :
-    (charmatrix (c • B) * M).map (eval 0) =
-      c • (B * (M * charmatrix B).map (eval 0) * B⁻¹) := by
-  have h := congrArg (· * B⁻¹) (eval_zero_charmatrix_smul_mul_mul c M B)
-  simpa only [Matrix.mul_assoc, Matrix.mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB),
-    Matrix.mul_one, smul_mul_assoc] using h
-
-end
-
 /-- The characteristic polynomial of an invertible matrix has nonzero constant term. -/
 theorem not_X_dvd_charpoly_of_isUnit {K n : Type*} [CommRing K] [Nontrivial K]
     [Fintype n] [DecidableEq n]

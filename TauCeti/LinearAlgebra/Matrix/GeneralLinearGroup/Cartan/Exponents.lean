@@ -179,13 +179,10 @@ theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap
     obtain ⟨x, hx, y, hy, hg⟩ := mem_doubleCoset.mp
       (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
     rw [← ha_def] at hg
-    have hdiag : GeneralLinearGroup.diagonal (fun j ↦ π ^ (a j + m)) =
-        scalar (Fin n) (π ^ m) * GeneralLinearGroup.diagonal fun j ↦ π ^ a j := by
-      rw [← diagGL_const_mul]; congr 1; funext j; rw [_root_.zpow_add, mul_comm]
     refine (cartanExponents_eq_iff hϖ hπ _ _).mpr
       ⟨fun _ _ hj ↦ Int.add_le_add_right (monotone_cartanExponents g hj) m,
         mem_doubleCoset.mpr ⟨x, hx, y, hy, ?_⟩⟩
-    rw [hg, hdiag, ← mul_assoc, ← mul_assoc, scalar_commute]
+    rw [hg, diagGL_zpow_add_const a m, ← mul_assoc, ← mul_assoc, scalar_commute]
     simp only [mul_assoc]
   exact congrFun hvec i
 
@@ -220,11 +217,8 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   have hD : D.map (algebraMap R K) =
       ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL (Fin n) K) :
         Matrix (Fin n) (Fin n) K) := by
-    ext r s; by_cases hrs : r = s
-    · subst hrs
-      simp only [D, Matrix.map_apply, Matrix.diagonal_apply_eq, coe_diagonal_apply, map_pow, hπ,
-        ← zpow_natCast, Int.toNat_of_nonneg (hnn r), Units.val_zpow_eq_zpow_val]
-    · simp [D, hrs]
+    have h := (coe_diagGL_zpow_natCast hπ (fun k ↦ (a k).toNat)).symm
+    simpa only [Int.toNat_of_nonneg (hnn _)] using h
   refine ⟨((x : Matrix (Fin n) (Fin n) R) * D * (y : Matrix (Fin n) (Fin n) R)) i j, ?_⟩
   rw [← Matrix.map_apply (f := algebraMap R K), Matrix.map_mul, Matrix.map_mul, hD, hg]
   simp [val_map_apply]

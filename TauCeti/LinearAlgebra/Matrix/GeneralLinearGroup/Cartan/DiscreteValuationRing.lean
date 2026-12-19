@@ -65,7 +65,7 @@ variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {ϖ : R} {
 
 /-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
 matrix of the same powers of `ϖ`. -/
-private theorem coe_diagGL_zpow_natCast (hπ : algebraMap R K ϖ = π) (α : Fin n → ℕ) :
+theorem coe_diagGL_zpow_natCast (hπ : algebraMap R K ϖ = π) (α : Fin n → ℕ) :
     ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL (Fin n) K) : Matrix (Fin n) (Fin n)
         K) =
       (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
@@ -73,7 +73,7 @@ private theorem coe_diagGL_zpow_natCast (hπ : algebraMap R K ϖ = π) (α : Fin
   by_cases hij : i = j <;> simp [hij, ← hπ]
 
 /-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
-private theorem diagGL_zpow_add_const (a : Fin n → ℤ) (m : ℤ) :
+theorem diagGL_zpow_add_const (a : Fin n → ℤ) (m : ℤ) :
     (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL (Fin n) K) =
       GeneralLinearGroup.scalar (Fin n) (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
   rw [← diagGL_const_mul]
