@@ -178,6 +178,7 @@ theorem logLaplaceRightInv_def (μ : Measure ℝ) (q : ℝ) :
   (rfl)
 
 /-- The right inverse of the Laplace exponent is nonnegative. -/
+@[simp]
 theorem logLaplaceRightInv_nonneg (μ : Measure ℝ) (q : ℝ) : 0 ≤ logLaplaceRightInv μ q :=
   Real.sSup_nonneg fun _ hs ↦ hs.1
 
