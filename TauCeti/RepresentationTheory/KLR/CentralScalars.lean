@@ -176,12 +176,9 @@ theorem mem_invariantPolynomialFamilies_iff_adjacent {n : ℕ}
     f ∈ invariantPolynomialFamilies I (Fin n) k ↔
       ∀ (r : Fin (n - 1)) (i : Fin n → I),
         f (i ∘ transposition r) = rename (transposition r) (f i) := by
-  let : MulAction (Equiv.Perm (Fin n)) (Fin n → I) := {
-    smul := fun w i => i ∘ ⇑w⁻¹
-    one_smul := fun _ => rfl
-    mul_smul := fun _ _ _ => rfl }
+  let := arrowAction (G := Equiv.Perm (Fin n)) (A := Fin n) (B := I)
   have h := TauCeti.MvPolynomial.family_equivariant_iff_adjacent (f := f)
-  -- Unpack the locally defined action before simplifying inverse transpositions.
+  -- Unpack the function action before simplifying inverse transpositions.
   change (∀ (w : Equiv.Perm (Fin n)) i, f (i ∘ ⇑w⁻¹) = rename w (f i)) ↔
     (∀ r i, f (i ∘ ⇑(transposition r)⁻¹) = rename (transposition r) (f i)) at h
   simpa only [mem_invariantPolynomialFamilies, transposition_eq_swap, Equiv.swap_inv] using h
