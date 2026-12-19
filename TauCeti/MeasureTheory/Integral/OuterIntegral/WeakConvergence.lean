@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Integral.OuterIntegral.Basic
 
 import TauCeti.Algebra.Order.BigOperators.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
+import TauCeti.MeasureTheory.Measure.Tail
 
 /-!
 # Weak convergence of arbitrary maps
@@ -418,31 +419,18 @@ theorem TendstoInOuterDistribution.isBoundedInProbabilityAlong [SeminormedAddCom
   intro ε hε
   have hε' : (0 : ℝ≥0∞) < ENNReal.ofReal ε := ENNReal.ofReal_pos.2 hε
   -- A radius `C ≥ 1` whose closed tail `{C ≤ ‖z‖}` is asymptotically small along `X`.
-  obtain ⟨C, hC1, hC⟩ : ∃ C : ℕ, 1 ≤ C ∧
-      limsup (fun i ↦ μ i (X i ⁻¹' {z | (C : ℝ) ≤ ‖z‖})) l < ENNReal.ofReal ε := by
+  obtain ⟨C, hC1, hC⟩ : ∃ C : ℝ, 1 ≤ C ∧
+      limsup (fun i ↦ μ i (X i ⁻¹' {z | C ≤ ‖z‖})) l < ENNReal.ofReal ε := by
     by_cases hL : IsFiniteMeasure L
-    · -- The tails of the finite measure `L` decrease to the empty set.
-      have htail : Tendsto (fun C : ℕ ↦ L {z : E | (C : ℝ) ≤ ‖z‖}) atTop (𝓝 0) := by
-        have hlim := tendsto_measure_iInter_atTop (μ := L)
-          (s := fun C : ℕ ↦ {z : E | (C : ℝ) ≤ ‖z‖})
-          (fun C ↦ (isClosed_le continuous_const continuous_norm).measurableSet.nullMeasurableSet)
-          (fun C D hCD z (hz : (D : ℝ) ≤ ‖z‖) ↦ (Nat.cast_le.2 hCD).trans hz)
-          ⟨0, measure_ne_top _ _⟩
-        have hempty : (⋂ C : ℕ, {z : E | (C : ℝ) ≤ ‖z‖}) = ∅ :=
-          eq_empty_of_forall_notMem fun z hz ↦ by
-            obtain ⟨C, hC⟩ := exists_nat_gt ‖z‖
-            exact (mem_iInter.1 hz C : (C : ℝ) ≤ ‖z‖).not_gt hC
-        simpa only [hempty, measure_empty, Function.comp_def] using hlim
-      obtain ⟨C, hC, hC1⟩ := ((htail.eventually (gt_mem_nhds hε')).and
-        (eventually_ge_atTop 1)).exists
+    · obtain ⟨C, hC, hC1⟩ := (((tendsto_measure_setOf_le_norm_atTop L).eventually
+        (gt_mem_nhds hε')).and (eventually_ge_atTop 1)).exists
       exact ⟨C, hC1, (h.limsup_measure_preimage_le
         (isClosed_le continuous_const continuous_norm)).trans_lt hC⟩
     · exact ⟨1, le_rfl,
         (h.limsup_measure_eq_zero_of_not_isFiniteMeasure hL _).trans_lt hε'⟩
-  refine ⟨C, by exact_mod_cast hC1, ?_⟩
+  refine ⟨C, zero_lt_one.trans_le hC1, ?_⟩
   filter_upwards [eventually_lt_of_limsup_lt hC] with i hi
-  have hsub : {ω | (C : ℝ) < ‖X i ω‖} ⊆ X i ⁻¹' {z | (C : ℝ) ≤ ‖z‖} := fun ω hω ↦
-    (le_of_lt hω : (C : ℝ) ≤ ‖X i ω‖)
+  have hsub : {ω | C < ‖X i ω‖} ⊆ X i ⁻¹' {z | C ≤ ‖z‖} := fun ω hω ↦ (le_of_lt hω : C ≤ ‖X i ω‖)
   exact ENNReal.toReal_le_of_le_ofReal hε.le ((measure_mono hsub).trans hi.le)
 
 section PseudoEMetric

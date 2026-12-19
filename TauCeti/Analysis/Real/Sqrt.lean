@@ -26,9 +26,10 @@ for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
 `√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. For `0 ≤ a`, a power of `a`
 is an even power of `√a`: `a ^ p = √a ^ (2p)`. Powers of `(√a)⁻¹` absorb integer powers of `a`:
 `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the normalisation that
-leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. For `0 ≤ x` the square root
-commutes with natural powers, `√(x ^ n) = √x ^ n`, which turns a bound in `√(q ^ n)` over a
-degree-`n` field extension into one in `√q ^ n`.
+leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. Scaling a centred average by
+`√n` gives the normalised sum, `√n (n⁻¹ ∑ᵢ yᵢ - c) = (√n)⁻¹ ∑ᵢ (yᵢ - c)`, as in an empirical
+process. For `0 ≤ x` the square root commutes with natural powers, `√(x ^ n) = √x ^ n`, which
+turns a bound in `√(q ^ n)` over a degree-`n` field extension into one in `√q ^ n`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -377,6 +378,17 @@ theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n
 /-- `(√a)⁻¹ ^ 2 * a = 1` for `0 < a`. -/
 theorem inv_sqrt_sq_mul {a : ℝ} (ha : 0 < a) : (√a)⁻¹ ^ 2 * a = 1 := by
   simpa using inv_sqrt_pow_mul_pow ha (n := 2) (p := 1) le_rfl
+
+/-- Scaling a centred average of `n` reals by `√n` gives their normalised centred sum:
+`√n (n⁻¹ ∑ᵢ yᵢ - c) = (√n)⁻¹ ∑ᵢ (yᵢ - c)`. Both sides vanish for `n = 0`. -/
+theorem sqrt_mul_inv_mul_sum_sub (n : ℕ) (y : Fin n → ℝ) (c : ℝ) :
+    √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, y i - c) = (√(n : ℝ))⁻¹ * ∑ i, (y i - c) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  field_simp
+  rw [sq_sqrt hn'.le]
 
 /-- Any ring homomorphism out of `ℝ` sends `(√a)⁻¹ ^ 2 * a = 1` (for `0 < a`) to its image. -/
 theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ} (ha : 0 < a) :

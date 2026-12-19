@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.Infty
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.BrownianBridge
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
 
 /-!
@@ -33,6 +34,8 @@ class is Donsker when this convergence holds with a tight limit.
 
 * `TauCeti.marginal_empiricalProcess`: at finitely many points `t₁, …, tₘ` the empirical process
   is the normalized sum `n^{-1/2} ∑ᵢ (f_{tₐ} (xᵢ) - P f_{tₐ})ₐ`.
+* `TauCeti.tendstoInOuterDistribution_marginal_empiricalProcess`: for square-integrable classes
+  these marginals converge weakly to the centred Gaussian law with the covariance of the class.
 * `TauCeti.IsDonsker.isBrownianBridgeLaw`: the weak limit of the empirical process of a Donsker
   class of square-integrable functions is its Brownian bridge law.
 * `TauCeti.IsDonsker.tendstoInProbability_iSup_abs`: a Donsker class is Glivenko–Cantelli in outer
@@ -69,17 +72,6 @@ theorem empiricalProcess_def (P : Measure X) (f : T → X → ℝ) (n : ℕ) (x 
       BoundedFn.lift fun t ↦ √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, f t (x i) - ∫ y, f t y ∂P) :=
   (rfl)
 
-/-- `√n (n⁻¹ ∑ᵢ yᵢ - c) = n^{-1/2} ∑ᵢ (yᵢ - c)`, including for `n = 0`, where both sides
-vanish. -/
-private theorem sqrt_mul_inv_mul_sum_sub (n : ℕ) (y : Fin n → ℝ) (c : ℝ) :
-    √(n : ℝ) * ((n : ℝ)⁻¹ * ∑ i, y i - c) = (√(n : ℝ))⁻¹ * ∑ i, (y i - c) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  field_simp
-  rw [Real.sq_sqrt hn'.le]
-
 /-- When the centred values of the class are bounded at every point, the path of the empirical
 process is bounded. -/
 private theorem memℓp_empiricalProcess
@@ -89,7 +81,7 @@ private theorem memℓp_empiricalProcess
   refine memℓp_infty ⟨(√(n : ℝ))⁻¹ * ∑ i, C i, ?_⟩
   rintro _ ⟨t, rfl⟩
   dsimp only
-  rw [Real.norm_eq_abs, sqrt_mul_inv_mul_sum_sub, abs_mul,
+  rw [Real.norm_eq_abs, Real.sqrt_mul_inv_mul_sum_sub, abs_mul,
     abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
   gcongr
   exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hC i ⟨t, rfl⟩)
@@ -120,7 +112,7 @@ theorem marginal_empiricalProcess
       (√(n : ℝ))⁻¹ • ∑ i, (WithLp.toLp 2 (fun a ↦ f (t a) (x i)) -
         WithLp.toLp 2 (fun a ↦ ∫ y, f (t a) y ∂P)) := by
   ext a
-  simp [empiricalProcess_apply hbdd, sqrt_mul_inv_mul_sum_sub]
+  simp [empiricalProcess_apply hbdd, Real.sqrt_mul_inv_mul_sum_sub]
 
 /-- The class `f` is `P`-Donsker: its centred values `t ↦ f t x - P f_t` are bounded at every
 point `x`, and its empirical process under the product measures `Pⁿ` converges weakly in the sense
@@ -136,18 +128,16 @@ structure IsDonsker (P : Measure X) (f : T → X → ℝ) : Prop where
       TendstoInOuterDistribution (empiricalProcess P f) atTop L
         (fun n ↦ Measure.pi fun _ : Fin n ↦ P)
 
-/-- The weak limit of the empirical process has the marginals of the Brownian bridge: if the
-empirical process of a class of square-integrable functions, bounded after centring at every
-point, converges weakly to a finite measure `L`, then each finite-dimensional marginal of `L` is
-the centred Gaussian law with the covariance of the class. This combines the multivariate central
-limit theorem for the marginals with uniqueness of weak limits. -/
-private theorem map_marginal_eq_of_tendstoInOuterDistribution [IsProbabilityMeasure P]
+/-- **Marginal central limit theorem for the empirical process.** For a class of
+square-integrable functions, bounded after centring at every point, the marginal of the empirical
+process at finitely many points `t₁, …, tₘ` converges weakly under the product measures `Pⁿ` to
+the centred Gaussian law with covariance matrix `(cov[f_{t a}, f_{t b}; P])_{a b}`. -/
+theorem tendstoInOuterDistribution_marginal_empiricalProcess [IsProbabilityMeasure P]
     (hbdd : ∀ x, BddAbove (range fun t ↦ |f t x - ∫ y, f t y ∂P|)) (hf : ∀ t, MemLp (f t) 2 P)
-    {L : Measure (BoundedFn T)} [IsFiniteMeasure L]
-    (h : TendstoInOuterDistribution (empiricalProcess P f) atTop L
-      (fun n ↦ Measure.pi fun _ : Fin n ↦ P)) {m : ℕ} (t : Fin m → T) :
-    L.map (BoundedFn.marginal t) =
-      multivariateGaussian 0 (Matrix.of fun a b ↦ cov[f (t a), f (t b); P]) := by
+    {m : ℕ} (t : Fin m → T) :
+    TendstoInOuterDistribution (fun n x ↦ BoundedFn.marginal t (empiricalProcess P f n x)) atTop
+      (multivariateGaussian 0 (Matrix.of fun a b ↦ cov[f (t a), f (t b); P]))
+      (fun n ↦ Measure.pi fun _ : Fin n ↦ P) := by
   -- The vector of values at `t`, a square-integrable statistic.
   let s : X → EuclideanSpace ℝ (Fin m) := fun y ↦ WithLp.toLp 2 fun a ↦ f (t a) y
   have hs : MemLp s 2 P := MemLp.of_eval_piLp fun a ↦ hf (t a)
@@ -159,13 +149,11 @@ private theorem map_marginal_eq_of_tendstoInOuterDistribution [IsProbabilityMeas
     rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop)
       hs.aestronglyMeasurable.aemeasurable]
     simp [s]
-  -- The multivariate central limit theorem identifies the weak limit of the marginals.
+  -- The marginals are the normalized sums of the multivariate central limit theorem.
   have hclt := (tendstoInDistribution_inv_sqrt_smul_sum_sub_pi s hs
     (HasLaw.id (μ := multivariateGaussian 0 (covMatrix (P.map s))))).tendstoInOuterDistribution
-  rw [hmean] at hclt
-  have hmarg := h.comp (BoundedFn.marginal t).continuous
-  simp_rw [marginal_empiricalProcess hbdd] at hmarg
-  rw [tendstoInOuterDistribution_unique hmarg hclt, hcov]
+  rw [hmean, hcov] at hclt
+  simpa only [marginal_empiricalProcess hbdd] using hclt
 
 /-- **The limit of a Donsker class is its Brownian bridge.** If `f` is a Donsker class of
 square-integrable functions, then every weak limit of its empirical process is the `P`-Brownian
@@ -178,8 +166,9 @@ theorem IsDonsker.isBrownianBridgeLaw [IsProbabilityMeasure P] (hD : IsDonsker P
   have := h.isProbabilityMeasure
   obtain ⟨L₀, _, hL₀, h₀⟩ := hD.exists_tendstoInOuterDistribution
   obtain rfl := tendstoInOuterDistribution_unique h₀ h
-  exact ⟨inferInstance, hL₀, fun m t ↦
-    map_marginal_eq_of_tendstoInOuterDistribution hD.bddAbove hf h t⟩
+  exact ⟨inferInstance, hL₀, fun m t ↦ tendstoInOuterDistribution_unique
+    (h.comp (BoundedFn.marginal t).continuous)
+    (tendstoInOuterDistribution_marginal_empiricalProcess hD.bddAbove hf t)⟩
 
 /-- **A Donsker class is Glivenko–Cantelli in outer probability**: the uniform deviation
 `sup_t |ℙₙ f_t - P f_t|` of the empirical means from the means tends to `0` in outer probability
@@ -200,10 +189,8 @@ theorem IsDonsker.tendstoInProbability_iSup_abs [IsProbabilityMeasure P] (hD : I
   intro ε hε
   refine (hprod ε hε).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
-  congr 1
-  ext x
-  have hs : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hn)
-  rw [mem_ofPred_eq, mem_ofPred_eq, norm_empiricalProcess hD.bddAbove, smul_eq_mul,
-    mul_right_comm, mul_inv_cancel₀ hs.ne', one_mul]
+  congr 1 with x
+  simp only [mem_ofPred_eq, norm_empiricalProcess hD.bddAbove, smul_eq_mul]
+  field_simp
 
 end TauCeti
