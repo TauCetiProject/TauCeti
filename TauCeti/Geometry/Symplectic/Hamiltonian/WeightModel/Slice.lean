@@ -657,7 +657,7 @@ theorem coe_ker_precomp_add_range_weightMomentMap_comp {i : 𝔥 →L[ℝ] 𝔱}
   · rintro ⟨z, hz⟩
     -- Split `ν` into a covector vanishing on the image of `i` and a value of the weight model.
     refine ⟨ν - weightMomentMap α z,
-      by simp [ContinuousLinearMap.sub_comp, weightMomentMap_comp, hz], _, ⟨z, rfl⟩,
+      by simp [ContinuousLinearMap.sub_comp, hz], _, ⟨z, rfl⟩,
       sub_add_cancel _ _⟩
 
 omit [FiniteDimensional ℝ 𝔱] in

@@ -142,8 +142,9 @@ theorem map_balancedProductInducedMomentMap_nhds_of_free (g : G)
   have hA : (range fun a : StrongDual ℝ ℝ ↦ a.comp (ContinuousLinearMap.id ℝ ℝ)) = univ :=
     range_eq_univ.2 fun η ↦ ⟨η, η.comp_id⟩
   rw [hA, univ_add (range_nonempty _), vadd_set_univ, nhdsWithin_univ,
-    localModelMap_eq_add_weightMomentMap hχ hβ] at h
-  simpa [weightMomentMap_def] using h
+    localModelMap_eq_add_weightMomentMap hχ hβ, ContinuousLinearMap.comp_id,
+    Subsingleton.elim y.2 0, weightMomentMap_zero, add_zero] at h
+  exact h
 
 end Equator
 

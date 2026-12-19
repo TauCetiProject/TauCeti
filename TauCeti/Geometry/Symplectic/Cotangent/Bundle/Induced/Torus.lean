@@ -115,6 +115,13 @@ section LocalCone
 
 variable {ι : Type*}
 
+/-- The covectors `a ∘ P` vanish on the Lie algebra `𝔨` of `K` when `P` does. -/
+private theorem comp_comp_groupLieAlgebraMap_eq_zero
+    (hPι : ∀ κ : GroupLieAlgebra 𝓘(ℝ, F) K, P (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) = 0)
+    (a : StrongDual ℝ 𝔪) :
+    (a.comp P).comp (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I : F →L[ℝ] E) = 0 :=
+  ContinuousLinearMap.ext fun κ ↦ (congrArg a (hPι κ)).trans (map_zero a)
+
 variable [FiniteDimensional ℝ E] [Fintype ι] in
 /-- **The local cone of a torus slice.** If `P` vanishes exactly on the Lie algebra `𝔨` of `K`, and
 `R` restricts to the identity of `𝔨`, then the covectors `a ∘ P` form the annihilator `𝔨^⊥`, and
@@ -141,7 +148,7 @@ theorem vadd_range_comp_add_range_weightMomentMap
     rw [SetLike.mem_coe, LinearMap.mem_ker]
     refine ⟨?_, fun hη ↦ ?_⟩
     · rintro ⟨a, rfl⟩
-      exact ContinuousLinearMap.ext fun κ ↦ (congrArg a (hPι κ)).trans (map_zero a)
+      exact comp_comp_groupLieAlgebraMap_eq_zero hPι a
     · -- `η` vanishes on `ker P ⊆ 𝔨`, so it is `a₀ ∘ P` for a covector `a₀` on the
       -- finite-dimensional range of `P`, which extends to `𝔪` by the Hahn–Banach theorem.
       set f := (P : E →ₗ[ℝ] 𝔪).rangeRestrict
@@ -245,9 +252,7 @@ theorem image_localModelMap_mem_nhdsWithin
   -- a left inverse of the inclusion of `𝔨`: these meet trivially.
   have hA : Disjoint A (Submodule.span ℝ (range fun j ↦ (β j).comp R)) :=
     (ContinuousLinearMap.disjoint_ker_precomp_range_precomp (G := ℝ) hRι).mono
-      (by
-        rintro _ ⟨a, rfl⟩
-        exact ContinuousLinearMap.ext fun κ ↦ (congrArg a (hPι κ)).trans (map_zero a))
+      (by rintro _ ⟨a, rfl⟩; exact comp_comp_groupLieAlgebraMap_eq_zero hPι a)
       (Submodule.span_le.2 (by rintro _ ⟨j, rfl⟩; exact ⟨β j, rfl⟩))
   have h := image_mem_nhdsWithin_vadd_add_range_weightMomentMap (P := Unit) hA ν ((), Ψ y)
     (N := Prod.snd ⁻¹' (Ψ '' N)) (continuous_snd.continuousAt.preimage_mem_nhds
@@ -342,20 +347,17 @@ theorem map_balancedProductInducedMomentMap_nhds
       (contDiff_localModelMap _ ν P R).continuous.comp continuous_snd
     exact hf.congr fun x ↦ (h x).symm
   rw [← hμ g y]
-  refine le_antisymm (tendsto_nhdsWithin_iff.2 ⟨hc.tendsto _, Eventually.of_forall fun x ↦ ?_⟩)
-    (le_map fun N hN ↦ ?_)
+  refine le_antisymm (tendsto_nhdsWithin_iff.2 ⟨hc.tendsto _, Eventually.of_forall fun x ↦ ?_⟩) ?_
   · induction x using BalancedProduct.induction_on_toRightTranslation with
     | h h z =>
       rw [hμ]
       exact localModelMap_mem_vadd_add_range_weightMomentMap hχ hβ z
-  · -- The `z` with `[g, z] ∈ N` form a neighbourhood of `y`, which the fibre map sends onto a
-    -- neighbourhood of `f(y)` in the local cone.
-    have hN' : {z | BalancedProduct.mk K (K.toRightTranslation g) z ∈ N} ∈ 𝓝 y :=
-      (continuous_quotient_mk'.comp (Continuous.prodMk_right _)).continuousAt.preimage_mem_nhds hN
-    rw [hμ]
-    refine mem_of_superset (image_localModelMap_mem_nhdsWithin hχ hβ hPι hRι y hN') ?_
-    rintro _ ⟨z, hz, rfl⟩
-    exact ⟨_, hz, hμ g z⟩
+  · -- Along the slice `z ↦ [g, z]`, `μ` is the fibre map, whose germ at `y` is the local cone.
+    have hf : localModelMap stdSymplecticForm ν P R =
+        μ ∘ BalancedProduct.mk K (K.toRightTranslation g) :=
+      funext fun z ↦ (hμ g z).symm
+    rw [hμ, ← map_localModelMap_nhds hχ hβ hPι hRι y, hf, ← map_map]
+    exact map_mono (continuous_quotient_mk'.comp (Continuous.prodMk_right _)).continuousAt
 
 end BalancedProduct
 

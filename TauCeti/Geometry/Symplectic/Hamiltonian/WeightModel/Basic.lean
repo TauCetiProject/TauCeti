@@ -452,6 +452,7 @@ theorem weightMomentMap_smul (α : ι → StrongDual ℝ 𝔱) (c : ℝ)
 
 /-- Composing the momentum map of the weight model with a continuous linear map `L : 𝔰 → 𝔱` gives
 the momentum map of the weight model with the weights `α_i ∘ L`. -/
+@[simp]
 theorem weightMomentMap_comp {𝔰 : Type*} [NormedAddCommGroup 𝔰] [NormedSpace ℝ 𝔰]
     (α : ι → StrongDual ℝ 𝔱) (L : 𝔰 →L[ℝ] 𝔱) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     (weightMomentMap α x).comp L = weightMomentMap (fun i ↦ (α i).comp L) x := by
