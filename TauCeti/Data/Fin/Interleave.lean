@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import TauCeti.Data.Fin.Sum
+import Mathlib.Data.List.OfFn
 
 /-!
 # Interleaving into an odd number of positions
@@ -27,6 +29,8 @@ time of `t + 1`.
   `TauCeti.castSucc_finSumFinInterleaveEquiv_inr` and `TauCeti.succ_finSumFinInterleaveEquiv_inr`:
   the endpoints of the steps of `Fin (2 * k)`, interleaved by `TauCeti.finSumFinInterleaveEquiv`,
   as vertex times interleaved by `TauCeti.finSuccSumFinInterleaveEquiv`.
+* `TauCeti.prod_ofFn_mul_finSumFinInterleaveEquiv`: in a monoid, an ordered product over
+  `Fin (2 * k)` may be multiplied out two consecutive factors at a time.
 
 ## Implementation notes
 
@@ -103,5 +107,17 @@ theorem succ_finSumFinInterleaveEquiv_inr (t : Fin k) :
     (finSumFinInterleaveEquiv k (.inr t)).succ =
       finSuccSumFinInterleaveEquiv k (.inl t.succ) :=
   Fin.ext (by simp; omega)
+
+/-- In a monoid, the ordered product of `f 0, …, f (2 * k - 1)` is the ordered product of the `k`
+products `f (2 * j) * f (2 * j + 1)` of two consecutive factors. -/
+theorem prod_ofFn_mul_finSumFinInterleaveEquiv {M : Type*} [Monoid M] (f : Fin (2 * k) → M) :
+    (List.ofFn fun j ↦ f (finSumFinInterleaveEquiv k (.inl j)) *
+      f (finSumFinInterleaveEquiv k (.inr j))).prod = (List.ofFn f).prod := by
+  rw [List.ofFn_mul', List.prod_flatten, List.map_ofFn]
+  congr 2
+  funext j
+  simp only [Function.comp_apply, List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil,
+    mul_one]
+  congr 2 <;> ext <;> simp
 
 end TauCeti

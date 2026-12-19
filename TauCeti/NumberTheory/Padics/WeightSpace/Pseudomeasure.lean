@@ -36,14 +36,6 @@ local notation "M" => D(ℤ_[p]ˣ, O)
 local notation "δ" => (diracHom (G := ℤ_[p]ˣ) (R := O))
 local notation "P" => pseudomeasures δ (FractionRing M)
 
-variable [Monoid K] [TopologicalSpace K] in
-private theorem weightTest_ne_one (κ : {κ : WeightSpace p K // κ ≠ 1}) :
-    κ.val.weightTest ≠ 1 := by
-  have hone : (1 : WeightSpace p K).weightTest = 1 := by
-    ext u
-    simp
-  exact fun h ↦ κ.property (weightTest_injective (h.trans hone.symm))
-
 section Evaluation
 
 variable [NormedField K] [CompleteSpace K] [IsUltrametricDist K]
@@ -52,47 +44,48 @@ variable [NormedField K] [CompleteSpace K] [IsUltrametricDist K]
 /-- The function of a pseudomeasure on nontrivial weights, obtained from scalar-valued character
 evaluation after extending coefficients along `j`. -/
 def pseudoMeasureFun : P →+ ({κ : WeightSpace p K // κ ≠ 1} → K) :=
-  AddMonoidHom.pi fun κ ↦ κ.val.weightTest.extendedPseudoCharacterEval j hj (FractionRing M)
-    (weightTest_ne_one κ)
+  AddMonoidHom.pi fun κ ↦ κ.val.unitsVal.extendedPseudoCharacterEval j hj (FractionRing M)
+    (unitsVal_eq_one.not.mpr κ.property)
 
 /-- Multiplying the value of a pseudomeasure by a Dirac difference evaluated at the weight gives
 the integral of its cleared numerator. -/
 theorem pseudoMeasureFun_spec (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) (g : ℤ_[p]ˣ) :
     ((κ.val g : K) - 1) * pseudoMeasureFun j hj z κ =
-      κ.val.weightTest.extendedCharacterRingHom j hj (numerator δ (FractionRing M) g z) := by
-  simpa only [pseudoMeasureFun, AddMonoidHom.pi_apply, weightTest_apply] using
-    κ.val.weightTest.extendedPseudoCharacterEval_spec j hj (FractionRing M)
-      (weightTest_ne_one κ) g z
+      κ.val.unitsVal.extendedCharacterRingHom j hj (numerator δ (FractionRing M) g z) := by
+  simpa only [pseudoMeasureFun, AddMonoidHom.pi_apply, unitsVal_apply] using
+    κ.val.unitsVal.extendedPseudoCharacterEval_spec j hj (FractionRing M)
+      (unitsVal_eq_one.not.mpr κ.property) g z
 
 /-- Any group element whose weight value differs from one computes the same pseudomeasure value. -/
 theorem pseudoMeasureFun_eq_div (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) {g : ℤ_[p]ˣ}
     (hg : (κ.val g : K) ≠ 1) :
     pseudoMeasureFun j hj z κ =
-      κ.val.weightTest.extendedCharacterRingHom j hj (numerator δ (FractionRing M) g z) /
+      κ.val.unitsVal.extendedCharacterRingHom j hj (numerator δ (FractionRing M) g z) /
         ((κ.val g : K) - 1) := by
-  simpa only [pseudoMeasureFun, AddMonoidHom.pi_apply, weightTest_apply] using
-    κ.val.weightTest.extendedPseudoCharacterEval_eq_div j hj (FractionRing M)
-      (weightTest_ne_one κ) (g := g) (by simpa only [weightTest_apply] using hg) z
+  simpa only [pseudoMeasureFun, AddMonoidHom.pi_apply, unitsVal_apply] using
+    κ.val.unitsVal.extendedPseudoCharacterEval_eq_div j hj (FractionRing M)
+      (unitsVal_eq_one.not.mpr κ.property)
+      (g := g) (by simpa only [unitsVal_apply] using hg) z
 
 /-- Evaluation of an integral measure as a pseudomeasure agrees with its weight integral. -/
 @[simp]
 theorem pseudoMeasureFun_integral (μ : M) (κ : {κ : WeightSpace p K // κ ≠ 1}) :
     pseudoMeasureFun j hj (integral δ (FractionRing M) μ) κ =
-      κ.val.weightTest.extendedCharacterRingHom j hj μ := by
+      κ.val.unitsVal.extendedCharacterRingHom j hj μ := by
   simp [pseudoMeasureFun]
 
 /-- Measure convolution acts on pseudomeasure functions by pointwise multiplication by the
 measure integral. -/
 theorem pseudoMeasureFun_smul (μ : M) (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) :
     pseudoMeasureFun j hj (μ • z) κ =
-      κ.val.weightTest.extendedCharacterRingHom j hj μ * pseudoMeasureFun j hj z κ := by
+      κ.val.unitsVal.extendedCharacterRingHom j hj μ * pseudoMeasureFun j hj z κ := by
   simp only [pseudoMeasureFun, AddMonoidHom.pi_apply, extendedPseudoCharacterEval_smul]
 
 /-- Multiplication by the principal disc coordinate clears the denominator at the principal
 generator, including at weights with zero coordinate and nontrivial finite character. -/
 theorem coord_mul_pseudoMeasureFun (z : P) (κ : {κ : WeightSpace p K // κ ≠ 1}) :
     κ.val.coord * pseudoMeasureFun j hj z κ =
-      κ.val.weightTest.extendedCharacterRingHom j hj
+      κ.val.unitsVal.extendedCharacterRingHom j hj
         (numerator δ (FractionRing M) (padicUnitsGenerator p) z) := by
   rw [coord_def, pseudoMeasureFun_spec]
 
@@ -188,8 +181,8 @@ example (κ : {κ : WeightSpace 2 ℚ_[2] // κ ≠ 1}) (hκ : (κ.val (-1) : �
     let clear := numerator (diracHom (G := ℤ_[2]ˣ) (R := ℤ_[2]))
       (FractionRing D(ℤ_[2]ˣ, ℤ_[2]))
     pseudoMeasureFun j hj z κ =
-        κ.val.weightTest.extendedCharacterRingHom j hj (clear (-1) z) / (-2) ∧
-      κ.val.weightTest.extendedCharacterRingHom j hj (clear (padicUnitsGenerator 2) z) = 0 := by
+        κ.val.unitsVal.extendedCharacterRingHom j hj (clear (-1) z) / (-2) ∧
+      κ.val.unitsVal.extendedCharacterRingHom j hj (clear (padicUnitsGenerator 2) z) = 0 := by
   have hne : (κ.val (-1) : ℚ_[2]) ≠ 1 := by rw [hκ]; norm_num
   dsimp only
   constructor
