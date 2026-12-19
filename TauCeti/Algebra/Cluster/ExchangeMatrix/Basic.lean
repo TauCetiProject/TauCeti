@@ -715,6 +715,17 @@ def Matrix.IsSkewSymmetrizable {K : Type*} (B : Matrix K K R) : Prop :=
 theorem Matrix.IsSkewSymmetrizer.isSkewSymmetrizable {K : Type*} {B : Matrix K K R}
     {s : K → R} (h : B.IsSkewSymmetrizer s) : B.IsSkewSymmetrizable := ⟨s, h⟩
 
+/-- Negation preserves skew-symmetrizability. -/
+protected theorem Matrix.IsSkewSymmetrizable.neg {K : Type*} {B : Matrix K K R}
+    (h : B.IsSkewSymmetrizable) : (-B).IsSkewSymmetrizable :=
+  h.choose_spec.neg.isSkewSymmetrizable
+
+/-- A block diagonal sum of skew-symmetrizable matrices is skew-symmetrizable. -/
+protected theorem Matrix.IsSkewSymmetrizable.fromBlocks {K₁ K₂ : Type*}
+    {B₁ : Matrix K₁ K₁ R} {B₂ : Matrix K₂ K₂ R} (h₁ : B₁.IsSkewSymmetrizable)
+    (h₂ : B₂.IsSkewSymmetrizable) : (Matrix.fromBlocks B₁ 0 0 B₂).IsSkewSymmetrizable :=
+  (h₁.choose_spec.fromBlocks h₂.choose_spec).isSkewSymmetrizable
+
 theorem Matrix.IsSkewSymmetrizable.of_submatrix {K K' : Type*} {B : Matrix K K R}
     (h : B.IsSkewSymmetrizable) (e : K' → K) : (B.submatrix e e).IsSkewSymmetrizable :=
   (h.choose_spec.submatrix e).isSkewSymmetrizable
