@@ -52,11 +52,7 @@ theorem isCoCartesian_ihom_map_of_forall_evalAt [InnerFibration p] {K : SSet.{u}
         rw [map_edge, mk'_edge, ← hσ₀, evalAt_eq, uncurry_eq]
         -- Both sides are the evaluation map applied to a pair of a degenerate edge of `K` and the
         -- initial edge of the horn `σ₀`.
-        have h (e : ((ihom K).obj X) _⦋1⦌) :
-            (CartesianMonoidalCategory.lift (const x) (𝟙 ((ihom K).obj X))).app _ e =
-              (K.σ 0 x, e) :=
-          Prod.ext (const_app_one x e) rfl
-        exact congrArg (((ihom.ev K).app X).app _) (h _))
+        exact congrArg (((ihom.ev K).app X).app _) (lift_const_id_app_one x _))
   exact ⟨curry l, by rw [← curry_natural_left, hl, curry_uncurry],
     by rw [← curry_natural_right, hlp, curry_uncurry]⟩
 

@@ -148,6 +148,14 @@ noncomputable def toTriangleSpace :
     exact ⟨(Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le,
       (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le⟩)
 
+/-- The family of triangles of `toTriangleSpace x g` is the restriction to the cones over `g` with
+cone point `x` of the map from the slice to `Fun(Δ[2], X)`. -/
+@[reassoc (attr := simp)]
+lemma toTriangleSpace_ι :
+    toTriangleSpace x g ≫ (X.triangleSpace x y z).ι =
+      (postcompSpace x g).ι ≫ slice.toIhom (yonedaEquiv.symm g.edge) :=
+  Subcomplex.lift_ι _ _
+
 @[reassoc (attr := simp)]
 lemma toTriangleSpace_edge₀₁ :
     toTriangleSpace x g ≫ triangleSpace.edge₀₁ x y z = src x g ≫ toMappingSpace x y := by

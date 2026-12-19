@@ -149,6 +149,14 @@ noncomputable def familyCompStruct (τ : K ⟶ (X.triangleSpace x y z : SSet.{u}
     (by rw [familyEquiv_apply_edge, Category.assoc, edge₀₂_ι, ← stdSimplex.yonedaEquiv_δ_comp,
       ← ihomSwapEquiv_comp_pre_app, Category.assoc])
 
+/-- The triangle of functors of a family of triangles `τ` is the `2`-simplex of `Fun(K, X)`
+obtained by exchanging the exponents of `τ`. -/
+@[simp]
+lemma familyCompStruct_simplex (τ : K ⟶ (X.triangleSpace x y z : SSet.{u})) :
+    (familyCompStruct τ).simplex =
+      yonedaEquiv (ihomSwapEquiv Δ[2] K X (τ ≫ (X.triangleSpace x y z).ι)) :=
+  (rfl)
+
 /-- A triangle of functors with edges families of edges comes from a family of triangles. -/
 lemma exists_of_compStruct {a : K ⟶ (X.mappingSpace x y : SSet.{u})}
     {b : K ⟶ (X.mappingSpace y z : SSet.{u})} {c : K ⟶ (X.mappingSpace x z : SSet.{u})}

@@ -92,10 +92,7 @@ theorem exists_inertProjectionLifts [CoCartesianFibration p] (hp : IsSegal p) (n
     have hid : (((g' i).map (fiber p (FinPointed.mk 1).vertex).ι).map p).edge =
         (Edge.id (FinPointed.mk 1).vertex).edge := by
       rw [Edge.map_edge, Edge.map_edge, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-        fiber.ι_comp, const_app, Edge.id_edge]
-      -- The two operators `⦋1⦌ ⟶ ⦋0⦌` agree, since `⦋0⦌` is terminal.
-      exact congrArg (fun f : ⦋1⦌ ⟶ ⦋0⦌ ↦ (nerve FinPointed.{u}).map f.op _)
-        (Subsingleton.elim _ _)
+        fiber.ι_comp, const_app_one]
     exact ((d.map p).edge_eq_of_isStrictSegal hid).trans ((T i).component_map_edge a)
   choose f hf hfp using hf
   exact ⟨_, ⟨by simp, _, f, hf, hfp⟩, rfl⟩

@@ -250,6 +250,13 @@ cylinder. Over each vertex of `Δ[1]` it is precomposition with the restriction 
 noncomputable def preCylinder : (ihom Y).obj Z ⊗ Δ[1] ⟶ (ihom X).obj Z :=
   curry (lift (lift (fst _ _) (snd _ _ ≫ snd _ _) ≫ h) (snd _ _ ≫ fst _ _) ≫ (ihom.ev Y).app Z)
 
+/-- The map `X ⊗ (Fun(Y, Z) ⊗ Δ[1]) ⟶ Z` adjoint to `preCylinder h Z` evaluates a functor
+`Y ⟶ Z` at the image under `h` of a point of `X` and a time. -/
+lemma uncurry_preCylinder :
+    uncurry (preCylinder h Z) =
+      lift (lift (fst _ _) (snd _ _ ≫ snd _ _) ≫ h) (snd _ _ ≫ fst _ _) ≫ (ihom.ev Y).app Z :=
+  uncurry_curry _
+
 /-- Over a vertex `i` of `Δ[1]`, `preCylinder h Z` precomposes with the restriction of `h`
 to `i`. -/
 lemma lift_const_preCylinder (i : Δ[1] _⦋0⦌) :
