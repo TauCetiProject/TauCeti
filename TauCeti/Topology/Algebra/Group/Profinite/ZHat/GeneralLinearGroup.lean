@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Units
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -99,8 +99,9 @@ theorem existsUnique_forall_matrix_map_toZMod_eq {κ μ : Type*}
   have h (i : κ) (j : μ) := existsUnique_forall_toZMod_eq.{u} (fun n ↦ x n i j)
     fun k n hkn ↦ congrFun (congrFun (hx k n hkn) i) j
   choose A hA hAu using h
-  exact ⟨Matrix.of A, fun n ↦ Matrix.ext fun i j ↦ hA i j n, fun B hB ↦ Matrix.ext fun i j ↦
+  refine ⟨Matrix.of A, fun n ↦ Matrix.ext fun i j ↦ ?_, fun B hB ↦ Matrix.ext fun i j ↦
     hAu i j (B i j) fun n ↦ congrFun (congrFun (hB n) i) j⟩
+  rw [Matrix.map_apply, Matrix.of_apply, hA i j n]
 
 /-! ### The reductions -/
 
@@ -108,7 +109,7 @@ theorem existsUnique_forall_matrix_map_toZMod_eq {κ μ : Type*}
 finite discrete group `GL ι (ZMod n)`. -/
 theorem continuous_generalLinearGroupMap_toZMod (n : ℕ+) :
     Continuous (GeneralLinearGroup.map (n := ι) (toZMod.{u} n)) :=
-  Continuous.units_map _ (continuous_id.matrix_map (continuous_toZMod n))
+  (continuous_toZMod n).generalLinearGroup_map
 
 /-- **Compatibility of the reductions along divisibility.** Reducing modulo `n` and then modulo a
 divisor `m` of `n` is reducing modulo `m`. -/
@@ -129,11 +130,11 @@ theorem generalLinearGroupMap_castHom_comp_generalLinearGroupMap_toZMod {m n : �
   MonoidHom.ext (generalLinearGroupMap_castHom_generalLinearGroupMap_toZMod ι h)
 
 /-- **The reductions are surjective.** Every invertible matrix over `ZMod n` is the reduction of
-an invertible matrix over `ℤ̂`. Its determinant lifts to a unit of `ℤ̂`, which is the determinant
-of some `D : GL ι ℤ̂`, and the quotient by the reduction of `D` has determinant one, so it lifts to
-`SL ι ℤ`. -/
+an invertible matrix over `ℤ̂`. -/
 theorem generalLinearGroupMap_toZMod_surjective (n : ℕ+) :
     Function.Surjective (GeneralLinearGroup.map (n := ι) (toZMod.{u} n)) := by
+  -- The determinant of `g` lifts to a unit of `ℤ̂`, which is the determinant of some `D : GL ι ℤ̂`,
+  -- and the quotient of `g` by the reduction of `D` has determinant one, so it lifts to `SL ι ℤ`.
   intro g
   cases isEmpty_or_nonempty ι
   · exact ⟨1, Subsingleton.elim _ _⟩
@@ -148,7 +149,10 @@ theorem generalLinearGroupMap_toZMod_surjective (n : ℕ+) :
     (SpecialLinearGroup.toGLKerEquiv.symm ⟨_, hdet⟩)
   have hγ' : r (SpecialLinearGroup.mapGL (Additive zHat.{u}) γ) = g * (r D)⁻¹ := by
     ext i j
-    simpa [r, GeneralLinearGroup.map_apply] using
+    simpa only [r, GeneralLinearGroup.map_apply, GeneralLinearGroup.val_map_apply, Units.val_mul,
+      coe_units_inv, SpecialLinearGroup.mapGL_coe_matrix, SpecialLinearGroup.map_apply_coe,
+      SpecialLinearGroup.toGLKerEquiv_symm_apply_coe, algebraMap_int_eq, Int.coe_castRingHom,
+      Matrix.map_apply, map_intCast] using
       congrArg (fun A : SpecialLinearGroup ι (ZMod n) ↦ A i j) hγ
   exact ⟨SpecialLinearGroup.mapGL _ γ * D, by rw [map_mul, hγ', inv_mul_cancel_right]⟩
 
@@ -171,8 +175,7 @@ theorem ext_iff_generalLinearGroupMap_toZMod {g h : GL ι (Additive zHat.{u})} :
 
 /-- **`GL ι ℤ̂` is the inverse limit of the groups `GL ι (ZMod n)`.** A family of invertible
 matrices over the `ZMod n`, compatible along the reductions `ZMod n → ZMod m` for `m ∣ n`, is the
-family of reductions of a unique element of `GL ι ℤ̂`. The matrix and its inverse are assembled
-entrywise; their product is `1` because it is `1` modulo every `n`. -/
+family of reductions of a unique element of `GL ι ℤ̂`. -/
 theorem existsUnique_forall_generalLinearGroupMap_toZMod_eq (x : ∀ n : ℕ+, GL ι (ZMod n))
     (hx : ∀ (m n : ℕ+) (h : (m : ℕ) ∣ n), GeneralLinearGroup.map (ZMod.castHom h (ZMod m)) (x n) =
       x m) :
@@ -191,12 +194,15 @@ theorem existsUnique_forall_generalLinearGroupMap_toZMod_eq (x : ∀ n : ℕ+, G
       (h : ∀ n : ℕ+, P.map (toZMod n) * Q.map (toZMod n) = R.map (toZMod n)) : P * Q = R :=
     Matrix.ext fun i j ↦ ext_of_toZMod fun n ↦ by
       have hn := congrFun (congrFun (h n) i) j
-      rw [← Matrix.map_mul] at hn
+      rw [← Matrix.map_mul, Matrix.map_apply, Matrix.map_apply] at hn
       exact hn
-  let g : GL ι (Additive zHat.{u}) :=
-    ⟨A, B, hmul fun n ↦ by simp [hA, hB], hmul fun n ↦ by simp [hA, hB]⟩
-  have hg (n : ℕ+) : GeneralLinearGroup.map (toZMod n) g = x n := Units.ext (hA n)
-  exact ⟨g, hg, fun g' hg' ↦ ext_of_generalLinearGroupMap_toZMod fun n ↦ by rw [hg', hg]⟩
+  have hAB : A * B = 1 := hmul fun n ↦ by simp [hA, hB]
+  have hBA : B * A = 1 := hmul fun n ↦ by simp [hA, hB]
+  have hg (n : ℕ+) : GeneralLinearGroup.map (toZMod n) ⟨A, B, hAB, hBA⟩ = x n :=
+    Units.ext <| Matrix.ext fun i j ↦ by
+      simpa only [GeneralLinearGroup.map_apply, Units.val_mk, Matrix.map_apply] using
+        congrFun (congrFun (hA n) i) j
+  exact ⟨_, hg, fun g' hg' ↦ ext_of_generalLinearGroupMap_toZMod fun n ↦ by rw [hg', hg]⟩
 
 /-- **Continuity into `GL ι ℤ̂` is detected by the reductions.** A map into `GL ι ℤ̂` is continuous
 exactly when all of its reductions modulo `n` are. -/
@@ -264,25 +270,18 @@ theorem congruenceSubgroup_inf_congruenceSubgroup (m n : ℕ+) :
   have hnl : (n : ℕ) ∣ m.lcm n := by rw [PNat.lcm_coe]; exact Nat.dvd_lcm_right _ _
   refine le_antisymm (fun g hg ↦ ?_) (le_inf (congruenceSubgroup_le_congruenceSubgroup ι hml)
     (congruenceSubgroup_le_congruenceSubgroup ι hnl))
-  have hm := mem_congruenceSubgroup.mp hg.1
-  have hn := mem_congruenceSubgroup.mp hg.2
-  rw [← generalLinearGroupMap_castHom_generalLinearGroupMap_toZMod ι hml,
-    ← map_one (GeneralLinearGroup.map (ZMod.castHom hml (ZMod m)))] at hm
-  rw [← generalLinearGroupMap_castHom_generalLinearGroupMap_toZMod ι hnl,
-    ← map_one (GeneralLinearGroup.map (ZMod.castHom hnl (ZMod n)))] at hn
-  -- Two residues modulo `lcm m n` that agree modulo `m` and modulo `n` are equal.
-  have hinj {a b : ZMod (m.lcm n)}
-      (ha : ZMod.castHom hml (ZMod m) a = ZMod.castHom hml (ZMod m) b)
-      (hb : ZMod.castHom hnl (ZMod n) a = ZMod.castHom hnl (ZMod n) b) : a = b := by
-    rw [← ZMod.intCast_zmod_cast a, ← ZMod.intCast_zmod_cast b, map_intCast, map_intCast] at ha hb
-    rw [← ZMod.intCast_zmod_cast a, ← ZMod.intCast_zmod_cast b]
-    exact ZMod.intCast_eq_intCast_lcm_iff.mpr ⟨ha, hb⟩
-  -- Compare the entries of the reduction modulo `lcm m n` with those of `1`.
-  refine mem_congruenceSubgroup.mpr <| Units.ext <| Matrix.ext fun i j ↦ hinj ?_ ?_
-  · simpa only [GeneralLinearGroup.map_apply] using
-      congrArg (fun A : GL ι (ZMod m) ↦ A i j) hm
-  · simpa only [GeneralLinearGroup.map_apply] using
-      congrArg (fun A : GL ι (ZMod n) ↦ A i j) hn
+  -- An entry of the reduction modulo `lcm m n` agrees with the entry of `1` modulo any divisor
+  -- `k` modulo which `g` reduces to `1`.
+  have hred {k : ℕ+} (hk : (k : ℕ) ∣ m.lcm n) (hgk : GeneralLinearGroup.map (toZMod k) g = 1)
+      (i j : ι) :
+      ZMod.castHom hk (ZMod k) (GeneralLinearGroup.map (toZMod (m.lcm n)) g i j) =
+        ZMod.castHom hk (ZMod k) ((1 : GL ι (ZMod (m.lcm n))) i j) := by
+    rw [← GeneralLinearGroup.map_apply, ← GeneralLinearGroup.map_apply,
+      generalLinearGroupMap_castHom_generalLinearGroupMap_toZMod ι hk, hgk, map_one]
+  refine mem_congruenceSubgroup.mpr <| Units.ext <| Matrix.ext fun i j ↦
+    ZMod.eq_of_castHom_eq_of_castHom_eq hml hnl (PNat.lcm_coe m n).dvd
+      (hred hml (mem_congruenceSubgroup.mp hg.1) i j)
+      (hred hnl (mem_congruenceSubgroup.mp hg.2) i j)
 
 /-- The principal congruence subgroups meet in the identity alone: an element reducing to the
 identity modulo every `n` is the identity. -/
@@ -294,14 +293,14 @@ theorem iInter_congruenceSubgroup :
   rintro rfl n
   exact map_one _
 
-/-- **The principal congruence subgroups form a basis of neighbourhoods of the identity.** They
-are closed in the compact group `GL ι ℤ̂`, directed along divisibility, and meet in `{1}`, so every
-neighbourhood of `1` contains one of them. -/
+/-- **The principal congruence subgroups form a basis of neighbourhoods of the identity.** -/
 theorem hasBasis_nhds_one_congruenceSubgroup :
     (𝓝 (1 : GL ι (Additive zHat.{u}))).HasBasis (fun _ ↦ True)
       fun n : ℕ+ ↦ (congruenceSubgroup ι n : Set (GL ι (Additive zHat.{u}))) := by
   refine ⟨fun s ↦ ⟨fun hs ↦ ?_, fun ⟨n, _, hn⟩ ↦
     Filter.mem_of_superset ((congruenceSubgroup ι n).isOpen.mem_nhds (one_mem _)) hn⟩⟩
+  -- The `Γ(n)` are closed in the compact group `GL ι ℤ̂`, directed along divisibility, and meet in
+  -- `{1}`, so every neighbourhood of `1` contains one of them.
   have hdir : Directed (· ⊇ ·) fun n : ℕ+ ↦
       (congruenceSubgroup.{u} ι n : Set (GL ι (Additive zHat.{u}))) := fun m n ↦
     ⟨m * n, congruenceSubgroup_le_congruenceSubgroup ι (PNat.mul_coe m n ▸ dvd_mul_right _ _),
