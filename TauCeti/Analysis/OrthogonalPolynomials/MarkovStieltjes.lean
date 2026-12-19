@@ -9,6 +9,7 @@ public import TauCeti.Analysis.OrthogonalPolynomials.GaussQuadrature
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Topology.ContinuousMap.Weierstrass
 import TauCeti.Analysis.Polynomial.StepInterpolation
+import TauCeti.NumericalAnalysis.Quadrature.GaussNearBest
 
 /-!
 # The Markov–Stieltjes inequalities and the convergence of Gauss quadrature
@@ -35,9 +36,11 @@ polynomial `p_n` and Christoffel numbers `w_i`. The Gauss rule `Σ_i w_i δ_{x_i
 For the inequalities, the polynomials of degree at most `2n - 2` that interpolate the indicators
 of `(-∞, x_j)` and `(-∞, x_j]` at the nodes and lie below, respectively above, them on all of `ℝ`
 (`Polynomial.exists_step_minorant`, `Polynomial.exists_step_majorant`) are integrated exactly by
-the Gauss rule. For the convergence, a Weierstrass approximation `q` of `f` within `δ` on `[a, b]`
-is integrated exactly for `2n > deg q`, the nodes lie in `(a, b)`, the weights are positive and
-sum to `μ(ℝ)`, so the error is at most `2 δ μ(ℝ)`.
+the Gauss rule. For the convergence, the error of the `n`-point Gauss rule is at most
+`2 μ(ℝ) E_{2n-1}(f)`, where `E_m(f)` is the error of best uniform approximation of `f` on
+`[a, b]` by polynomials of degree at most `m`
+(`TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.abs_integral_sub_gauss_le`). A Weierstrass
+approximation `q` of `f` within `δ` on `[a, b]` gives `E_{2n-1}(f) ≤ δ` for `2n > deg q`.
 
 The argument follows B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>),
 `DLMF/OrthogonalPolynomials/QuadratureAndKernels.lean` (`markov_stieltjes_inequalities`,
@@ -97,46 +100,24 @@ theorem tendsto_gauss_quadrature (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
     (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc a b)) :
     Tendsto (fun n => ∑ i, christoffelNumber μ n i * f (zeros μ n i)) atTop
       (𝓝 (∫ x, f x ∂μ)) := by
-  have := hμ.isFiniteMeasure
-  have hfi : Integrable f μ := by
-    rw [← Measure.restrict_eq_self_of_ae_mem hab]
-    exact hf.integrableOn_compact isCompact_Icc
+  -- The Gauss error is at most `2 μ(ℝ) E_{2n-1}(f)` (`abs_integral_sub_gauss_le`), and a
+  -- Weierstrass approximation of `f` within `δ` bounds `E_{2n-1}(f)` by `δ` for large `n`.
+  set F : C(Set.Icc a b, ℝ) := ⟨(Set.Icc a b).domRestrict f, hf.domRestrict⟩
   set M := μ.real Set.univ
-  have : 0 ≤ M := measureReal_nonneg
   refine Metric.tendsto_atTop.mpr fun ε hε => ?_
-  set δ := ε / (2 * M + 1)
-  have hδ : 0 < δ := div_pos hε (by positivity)
-  have hδM : 2 * M * δ < ε := by
-    rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-    nlinarith
-  obtain ⟨q, hq⟩ := exists_polynomial_near_of_continuousOn a b f hf δ hδ
+  have hδ : 0 < ε / (2 * M + 1) := div_pos hε (by positivity)
+  obtain ⟨q, hq⟩ := exists_polynomial_near_of_continuousOn a b f hf _ hδ
   refine ⟨q.natDegree + 1, fun n hn => ?_⟩
-  have hn0 : 0 < n := by omega
-  -- the quadrature error of `f - q` at the nodes, which lie in `[a, b]`
-  have hsum : |∑ i, christoffelNumber μ n i * (f (zeros μ n i) - q.eval (zeros μ n i))| ≤
-      M * δ := by
-    have hw : ∑ i, christoffelNumber μ n i = M := sum_christoffelNumber hμ hn0
-    rw [← hw, sum_mul]
-    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
-    rw [abs_mul, abs_of_pos (hμ.christoffelNumber_pos n i), abs_sub_comm]
-    exact mul_le_mul_of_nonneg_left (hq _ (Set.Ioo_subset_Icc_self (hμ.zeros_mem_Ioo hab n i))).le
-      (hμ.christoffelNumber_pos n i).le
-  -- the error of `q` against `f` in the integral
-  have hint : |∫ x, q.eval x ∂μ - ∫ x, f x ∂μ| ≤ δ * M := by
-    rw [← integral_sub (hμ.integrable_eval q) hfi]
-    have h := norm_integral_le_of_norm_le_const (μ := μ) (f := fun x => q.eval x - f x)
-      (hab.mono fun x hx => by rw [Real.norm_eq_abs]; exact (hq x hx).le)
-    rwa [Real.norm_eq_abs] at h
-  have hexact := hμ.integral_eq_sum_christoffelNumber (q := q) (n := n) (by omega)
-  rw [Real.dist_eq]
-  calc |∑ i, christoffelNumber μ n i * f (zeros μ n i) - ∫ x, f x ∂μ|
-      = |∑ i, christoffelNumber μ n i * (f (zeros μ n i) - q.eval (zeros μ n i)) +
-          (∫ x, q.eval x ∂μ - ∫ x, f x ∂μ)| := by
-        rw [hexact]
-        congr 1
-        simp only [mul_sub, sum_sub_distrib]
-        ring
-    _ ≤ M * δ + δ * M := (abs_add_le _ _).trans (add_le_add hsum hint)
-    _ < ε := by linarith
+  have hE : bestApproxError a b (2 * n - 1) F ≤ ε / (2 * M + 1) :=
+    (bestApproxError_le_norm_sub F (p := q) (by omega)).trans <|
+      (ContinuousMap.norm_le _ hδ.le).2 fun t => by
+        simpa [F, abs_sub_comm] using (hq t t.property).le
+  rw [Real.dist_eq, abs_sub_comm]
+  calc _ ≤ 2 * M * bestApproxError a b (2 * n - 1) F :=
+        hμ.abs_integral_sub_gauss_le hab (by omega) hf
+    _ ≤ 2 * M * (ε / (2 * M + 1)) := by gcongr
+    _ < ε := by
+        rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+        nlinarith
 
 end TauCeti.OrthogonalPolynomials

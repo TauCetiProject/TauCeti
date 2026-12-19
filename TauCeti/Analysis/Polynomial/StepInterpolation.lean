@@ -10,6 +10,7 @@ public import Mathlib.Basic.Real.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Polynomial.Monotone
 import TauCeti.LinearAlgebra.HermiteInterpolation
 
 /-!
@@ -231,10 +232,9 @@ private theorem eval_ge_of_mem_gap {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Mon
   have hiright : x i.succ ≤ x (Fin.last n) := hx (Fin.le_last _)
   rcases le_or_gt t (c i) with htc | htc
   · have hm : MonotoneOn (fun z => p.eval z) (Icc (x i.castSucc) (c i)) := by
-      refine monotoneOn_of_deriv_nonneg (convex_Icc _ _) p.continuous.continuousOn
-        (fun z _ => (p.hasDerivAt z).differentiableAt.differentiableWithinAt) fun z hz => ?_
+      refine monotoneOn_eval_of_derivative_nonneg (convex_Icc _ _) fun z hz => ?_
       rw [interior_Icc] at hz
-      rw [(p.hasDerivAt z).deriv, hfactor, ← Finset.mul_prod_erase _ _
+      rw [hfactor, ← Finset.mul_prod_erase _ _
         (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ _⟩)]
       have hp : 0 ≤ ∏ k ∈ (Finset.univ.erase j).erase i, (z - x k.castSucc) * (z - c k) := by
         refine Finset.prod_nonneg fun k hk => ?_
@@ -248,10 +248,8 @@ private theorem eval_ge_of_mem_gap {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : Mon
     rw [← hv]
     exact hm ⟨le_rfl, hi.1.le⟩ ⟨ht.1, htc⟩ ht.1
   · have hm : AntitoneOn (fun z => p.eval z) (Icc (c i) (x i.succ)) := by
-      refine antitoneOn_of_deriv_nonpos (convex_Icc _ _) p.continuous.continuousOn
-        (fun z _ => (p.hasDerivAt z).differentiableAt.differentiableWithinAt) fun z hz => ?_
+      refine antitoneOn_eval_of_derivative_nonpos (convex_Icc _ _) fun z hz => ?_
       rw [interior_Icc] at hz
-      rw [(p.hasDerivAt z).deriv]
       refine derivative_eval_nonpos hfactor hlead (hz.2.le.trans hiright) fun k hkj => ?_
       rcases eq_or_ne k i with rfl | hki
       · exact mul_nonneg (sub_nonneg.mpr (hi.1.trans hz.1).le) (sub_nonneg.mpr hz.1.le)
@@ -271,11 +269,9 @@ private theorem one_le_eval_of_le_first {n : ℕ} {x : Fin (n + 1) → ℝ} (hx 
       ∏ i ∈ Finset.univ.erase j, (z - x i.castSucc) * (z - c i))
     (hlead : 0 < p.derivative.leadingCoeff) {t : ℝ} (ht : t ≤ x 0) : 1 ≤ p.eval t := by
   have hm : AntitoneOn (fun z => p.eval z) (Iic (x 0)) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Iic _) p.continuous.continuousOn
-      (fun z _ => (p.hasDerivAt z).differentiableAt.differentiableWithinAt) fun z hz => ?_
+    refine antitoneOn_eval_of_derivative_nonpos (convex_Iic _) fun z hz => ?_
     rw [interior_Iic] at hz
     have hz0 (k : Fin (n + 1)) : z ≤ x k := hz.le.trans (hx (Fin.zero_le _))
-    rw [(p.hasDerivAt z).deriv]
     exact derivative_eval_nonpos hfactor hlead (hz0 _) fun i hi =>
       mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (hz0 _))
         (sub_nonpos.mpr ((hz0 _).trans (hc i hi).1.le))
@@ -292,12 +288,11 @@ private theorem eval_nonneg_of_last_le {n : ℕ} {x : Fin (n + 1) → ℝ} (hx :
     (hlead : 0 < p.derivative.leadingCoeff) {t : ℝ} (ht : x (Fin.last n) ≤ t) :
     0 ≤ p.eval t := by
   have hm : MonotoneOn (fun z => p.eval z) (Ici (x (Fin.last n))) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Ici _) p.continuous.continuousOn
-      (fun z _ => (p.hasDerivAt z).differentiableAt.differentiableWithinAt) fun z hz => ?_
+    refine monotoneOn_eval_of_derivative_nonneg (convex_Ici _) fun z hz => ?_
     rw [interior_Ici] at hz
     have hzc (i : Fin n) (hi : i ≠ j) : c i ≤ z :=
       (hc i hi).2.le.trans ((hx (Fin.le_last _)).trans hz.le)
-    rw [(p.hasDerivAt z).deriv, hfactor]
+    rw [hfactor]
     exact mul_nonneg (mul_nonneg hlead.le (sub_nonneg.mpr hz.le))
       (Finset.prod_nonneg fun i hi => mul_nonneg
         (sub_nonneg.mpr (((hc i (Finset.mem_erase.mp hi).1).1.le).trans
@@ -326,10 +321,8 @@ private theorem indicator_le_eval_of_mem_gap {n : ℕ} {x : Fin (n + 1) → ℝ}
     rw [ite_eq_right h.not_ge]
     -- across the gap of `j` all paired factors are positive, so `p` decreases to `p (x j.succ)`
     have hm : AntitoneOn (fun z => p.eval z) (Icc (x i.castSucc) (x i.succ)) := by
-      refine antitoneOn_of_deriv_nonpos (convex_Icc _ _) p.continuous.continuousOn
-        (fun z _ => (p.hasDerivAt z).differentiableAt.differentiableWithinAt) fun z hz => ?_
+      refine antitoneOn_eval_of_derivative_nonpos (convex_Icc _ _) fun z hz => ?_
       rw [interior_Icc] at hz
-      rw [(p.hasDerivAt z).deriv]
       exact derivative_eval_nonpos hfactor hlead (hz.2.le.trans (hx.monotone (Fin.le_last _)))
         fun k hkj => (pair_pos_of_other_gap hx.monotone hz (hc k hkj) hkj).le
     have hs : p.eval (x i.succ) = 0 := by rw [hv, ite_eq_right Fin.castSucc_lt_succ.not_ge]
