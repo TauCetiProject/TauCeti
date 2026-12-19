@@ -31,9 +31,9 @@ explicit bounds. This file computes them in closed form: on the open set where
 
 (`TauCeti.addNormSqCpowMixedDeriv`, `TauCeti.hasDerivAt_addNormSqCpowMixedDeriv`). For
 `a ≥ 0` the only point excluded is the origin when `a = 0`, where the homogeneous power need not
-be differentiable (for `z = is` with `s ≠ 0` it is not even continuous there); at that point
-`TauCeti.addNormSqCpowMixedDeriv` is only the value of the closed-form expression. The formula
-comes from the coordinate chain rule for radial functions
+be differentiable (in positive dimension and for `z = is` with `s ≠ 0` it is not even continuous
+there); at that point `TauCeti.addNormSqCpowMixedDeriv` is only the value of the closed-form
+expression. The formula comes from the coordinate chain rule for radial functions
 (`TauCeti.hasDerivAt_prod_smul_comp_norm_sq_add_smul_single`, in
 `TauCeti.Analysis.Calculus.FDeriv.RadialField`): the partial derivative in a coordinate `i ∉ A`
 of `(∏_{j ∈ A} ξ_j) φ(‖ξ‖²)` is `2 (∏_{j ∈ insert i A} ξ_j) φ'(‖ξ‖²)`, since
