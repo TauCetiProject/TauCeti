@@ -285,7 +285,7 @@ public theorem exteriorSystemMatrix_apply_self [CommRing R]
       if j ∈ I.val then A j j else 0 := by
     intro j
     by_cases hjI : j ∈ I.val
-    · simp [hjI]
+    · simp only [hjI, ↓reduceIte]
       rw [Finset.sum_eq_single j]
       · simp [exteriorReplacementTerm, hjI]
       · intro l _ hlj
