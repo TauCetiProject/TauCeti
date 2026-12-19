@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projection
-public import TauCeti.Algebra.Module.LinearMap.SemilinearConj
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
 
 import TauCeti.Algebra.BigOperators.Finset.Average
 
