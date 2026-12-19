@@ -66,7 +66,7 @@ theorem exists_isPrimitive_iff
       have hcoord (i) : (p : ℤ) ∣ b.repr v i :=
         dvd_trans hpa ((mem_iff_generator_dvd (N.map ϕ)).mp (hϕ (b.coord i) (mem_map_of_mem hvN)))
       obtain ⟨w, hw⟩ := (b.mem_range_iff_of_apply_eq_smul b (g := (p : ℤ) • LinearMap.id)
-        (w := fun _ ↦ (p : ℤ)) (fun _ ↦ by simp) v).mpr hcoord
+        (w := fun _ ↦ (p : ℤ)) (fun _ ↦ rfl) v).mpr hcoord
       exact ⟨w, by rw [← Nat.cast_smul_eq_nsmul ℤ p]; exact hw⟩
 
 end Submodule

@@ -307,7 +307,7 @@ theorem even_orderedForm_self_of_mem_ker (ω : LinearMap.BilinForm ℤ N) (hω :
     refine (by decide : ∀ a b : ZMod 2, ¬ (a = 0 ∧ b = 0) → a + b + a * b = 1) (a₀ i) (a₁ i) ?_
     rintro ⟨h0, h1⟩
     obtain ⟨w, hw⟩ := (e.mem_range_iff_of_apply_eq_smul e (g := (2 : ℤ) • LinearMap.id)
-      (w := fun _ ↦ (2 : ℤ)) (fun _ ↦ by simp) (v i)).mpr
+      (w := fun _ ↦ (2 : ℤ)) (fun _ ↦ rfl) (v i)).mpr
       (Fin.forall_fin_two.mpr ⟨even_iff_two_dvd.mp (ZMod.intCast_eq_zero_iff_even.mp h0),
         even_iff_two_dvd.mp (ZMod.intCast_eq_zero_iff_even.mp h1)⟩)
     exact hv i ⟨w, by simpa [two_smul] using hw⟩
