@@ -40,7 +40,7 @@ theorem isSemisimple_inverseTranspose {s : GL n K}
   have hs_inv : Module.End.IsSemisimple ((s⁻¹ : GL n K) : Matrix n n K).mulVecLin := by
     rw [← isSemisimple_toLin_iff, map_inv]
     exact ((isSemisimple_toLin_iff s).2 hs).inv
-  rw [coe_inverseTranspose, Matrix.isSemisimple_mulVecLin_transpose]
+  rw [coe_inverseTranspose, Matrix.isSemisimple_mulVecLin_transpose_iff]
   exact hs_inv
 
 end Matrix.GeneralLinearGroup

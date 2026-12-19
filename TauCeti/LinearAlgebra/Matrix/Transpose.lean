@@ -47,7 +47,7 @@ theorem minpoly_transpose {K : Type*} [Field K] (M : Matrix n n K) :
 
 omit [DecidableEq n] in
 /-- A square matrix acts semisimply if and only if its transpose does. -/
-theorem isSemisimple_mulVecLin_transpose {K : Type*} [Field K] (M : Matrix n n K) :
+theorem isSemisimple_mulVecLin_transpose_iff {K : Type*} [Field K] (M : Matrix n n K) :
     Module.End.IsSemisimple Mᵀ.mulVecLin ↔ Module.End.IsSemisimple M.mulVecLin := by
   classical
   have h (A : Matrix n n K) (ha : Module.End.IsSemisimple A.mulVecLin) :

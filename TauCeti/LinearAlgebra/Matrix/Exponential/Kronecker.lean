@@ -57,10 +57,12 @@ theorem isNilpotentExp_kronecker_add {m A : Type*} [Fintype m] [DecidableEq m]
   let R := oneKroneckerAlgHom A m (α := A) (m := n)
   have hc : Commute (L X) (R Y) := by
     simpa [L, R] using commute_kronecker_one_one_kronecker X Y
-  have he := IsNilpotent.exp_add_of_commute hc (hX.map L) (hY.map R)
-  rw [← IsNilpotent.map_exp hX L, ← IsNilpotent.map_exp hY R] at he
-  simpa [L, R] using he.trans (by
+  have hmul : L (IsNilpotent.exp X) * R (IsNilpotent.exp Y) =
+      IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
     simpa [L, R] using
-      (kronecker_eq_kronecker_one_mul_one_kronecker (IsNilpotent.exp X) (IsNilpotent.exp Y)).symm)
+      (kronecker_eq_kronecker_one_mul_one_kronecker (IsNilpotent.exp X) (IsNilpotent.exp Y)).symm
+  rw [← hmul, IsNilpotent.map_exp hX L, IsNilpotent.map_exp hY R,
+    ← IsNilpotent.exp_add_of_commute hc (hX.map L) (hY.map R)]
+  simp [L, R]
 
 end Matrix
