@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.PeriodicPts.Resonance
+public import Mathlib.Dynamics.PeriodicPts.Defs
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
+public import TauCeti.Topology.Algebra.Module.Determinant
 
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Data.SignType.Basic
+import TauCeti.Dynamics.PeriodicPts.FixedPointIndex.Orbit
 import TauCeti.Logic.Function.Iterate
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
+import TauCeti.Topology.ContinuousMap.Basic
 
 /-!
 # The signs of two periodic orbits crossing a fixed point
@@ -234,11 +238,8 @@ private theorem fixedPointIndex_iterate_comp_iterate (φ : C(E, E)) (hm : 1 < m)
       SignType.sign (1 - (P ^ m) ∘L (P ^ m)).det +
         m * (SignType.sign (1 - Q ∘L Q).det + SignType.sign (1 - Q' ∘L Q').det) := by
   -- `φ^[m] ∘ φ^[m]` is `φ^[2 m]`, with derivatives `Pᵐ Pᵐ = P²ᵐ` at `p` and `Q Q` at `q`.
-  have hcomp : (⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp ⟨φ^[m], φ.continuous.iterate m⟩ =
-      ⟨φ^[2 * m], φ.continuous.iterate _⟩ :=
-    ContinuousMap.ext fun z ↦ by simp [two_mul, iterate_add_apply]
   rw [← P.pow_two_mul_eq_comp] at hPd ⊢
-  rw [hcomp]
+  rw [φ.mk_iterate_comp_mk_iterate, ← two_mul]
   exact φ.fixedPointIndex_iterate_eq_sign_det_add_mul_add hm (dvd_mul_left m 2) hp hq hq' hqq'
     ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ hφ'
     (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod))

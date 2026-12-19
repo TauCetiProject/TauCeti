@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -136,9 +137,9 @@ theorem configurationCount_insert_insert_eq_insert_insert_of_isOrbitPairCrossing
   -- negative.
   have hpos {Q : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} (hQ : -1 < Q.det) :
       0 < (1 - Q).det ∨ 0 < (1 + Q).det := by
-    simp only [ContinuousLinearMap.det, ← LinearMap.det_toMatrix',
-      ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_add,
-      ContinuousLinearMap.toLinearMap_one, map_sub, map_add, LinearMap.toMatrix'_one] at hQ ⊢
+    rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix'] at hQ
+    rw [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+      ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix']
     by_contra! h
     linarith [Matrix.det_one_sub_add_det_one_add_fin_two (LinearMap.toMatrix' (Q : _ →ₗ[ℝ] _))]
   -- The orbits after the crossing carry the signs of `det (1 ∓ Q)` of those before, up to order.
@@ -146,9 +147,8 @@ theorem configurationCount_insert_insert_eq_insert_insert_of_isOrbitPairCrossing
     hQ₀' hQ₁ hQ₁' hP₀d hP₁d hQ₀d hQ₀d' hQ₁d hQ₁d' (hpos hdet₀) (hpos hdet₀') (hpos hdet₁)
     (hpos hdet₁')
   -- Read the determinants through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
-    LinearMap.toMatrix'_one] at hs
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at hs
   rcases hs with ⟨h₁₀, h₂₀, h₁₀', h₂₀'⟩ | ⟨h₁₀, h₂₀, h₁₀', h₂₀'⟩
   · -- The tori keep their order: `d₁` has the weight of `d₀` and `d₁'` that of `d₀'`.
     have hw : w d₁ = w d₀ := by rw [hw₀, hw₁, orbitTorusTwistSign_eq_of_sign_det_eq h₁₀ h₂₀]
