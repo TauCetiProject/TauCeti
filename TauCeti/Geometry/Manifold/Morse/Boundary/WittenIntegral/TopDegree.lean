@@ -11,10 +11,8 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Morse.Stable.Disc
 import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
-import TauCeti.Geometry.Manifold.Sard.Basic
 
 /-!
 # The Witten integration map in top degree
@@ -64,14 +62,12 @@ which needs Stokes' theorem on the compactified unstable manifolds of index `n`,
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `isNullSet_unstableSet`: the unstable manifold of a critical point of index less than `dim M` is
-  null.
 * `wittenIntegralTop_single`: the value of the integration map at a critical point of top index.
 * `wittenIntegralTop_neg`: reversing the orientation of `M` does not change the integration map.
 * `wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain`: `I_t(ω)([M]) = ∫_M e^{t f} ω`.
 * `wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff`: on a connected
   manifold, `I_t(ω)([M]) = 0` exactly when `e^{t f} ω` is exact.
-* `surjective_wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain`: on a nonempty
+* `wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_surjective`: on a nonempty
   manifold, `ω ↦ I_t(ω)([M])` is onto `ℝ`.
 
 ## References
@@ -102,35 +98,25 @@ section NullSet
 
 variable {f : M → ℝ} (hX : IsAdaptedPseudoGradient f X)
 
-/-- **The unstable manifolds of nonmaximal index are null.** The unstable manifold of a critical
-point of a Morse function of index less than `dim M` is the image of a smooth embedding of a disc
-of smaller dimension, so its images in all charts are null. -/
-theorem isNullSet_unstableSet [MeasurableSpace E] [BorelSpace E] (hf : IsMorse 𝓘(ℝ, E) f) {x : M}
-    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f x < finrank ℝ E) :
-    IsNullSet 𝓘(ℝ, E) (hX.flow.unstableSet x) := by
-  obtain ⟨ι, hι, hrange, -⟩ := hX.exists_isSmoothEmbedding_unitBall_unstableSet hf hx
-  rw [← hrange, ← image_univ]
-  exact isNullSet_image_of_finrank_lt_finrank (by simpa using hind)
-    fun y _ ↦ hι.contMDiff.mdifferentiableAt (by simp)
-
 /-- Off the unstable manifolds of the critical points of index less than `dim M`, a point lies on
-the unstable manifold of exactly one critical point of index `dim M`: the indicator functions of
-these unstable manifolds add up to `1` there. -/
-private theorem sum_indicator_unstableSet_eq_one
+the unstable manifold of exactly one critical point of index `dim M`: the restrictions of a form to
+these unstable manifolds add up to the form there. -/
+private theorem sum_indicator_unstableSet_apply
     [Fintype {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E}]
-    {y : M} (hy : y ∉ ⋃ x ∈ {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
+    {k : ℕ} (η : RoughForm 𝓘(ℝ, E) M ℝ k) {y : M}
+    (hy : y ∉ ⋃ x ∈ {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
       manifoldMorseIndex 𝓘(ℝ, E) f x < finrank ℝ E}, hX.flow.unstableSet x) :
     ∑ p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E},
-      (hX.flow.unstableSet p.val.val).indicator (1 : M → ℝ) y = 1 := by
+      η.indicator (hX.flow.unstableSet p.val.val) y = η y := by
   obtain ⟨x, hx, hyx⟩ := hX.exists_tendsto_atBot y
   have hind : manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E :=
     (manifoldMorseIndex_le_finrank).antisymm <| not_lt.1 fun h ↦
       hy <| mem_biUnion ⟨hx, h⟩ (Flow.mem_unstableSet.2 hyx)
   let p₀ : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E} :=
     ⟨⟨x, mem_criticalPoints_iff_mfderiv_eq_zero.2 hx⟩, hind⟩
-  rw [Finset.sum_eq_single p₀ (fun p _ hp ↦ indicator_of_notMem (fun h ↦ ?_) _)
-    (fun h ↦ absurd (Finset.mem_univ p₀) h), indicator_of_mem (Flow.mem_unstableSet.2 hyx),
-    Pi.one_apply]
+  rw [Finset.sum_eq_single p₀ (fun p _ hp ↦ RoughForm.indicator_apply_of_notMem η fun h ↦ ?_)
+    (fun h ↦ absurd (Finset.mem_univ p₀) h),
+    RoughForm.indicator_apply_of_mem η (Flow.mem_unstableSet.2 hyx)]
   refine Flow.disjoint_unstableSet (fun hpx ↦ hp ?_) |>.ne_of_mem h (Flow.mem_unstableSet.2 hyx) rfl
   exact Subtype.ext (Subtype.ext hpx)
 
@@ -142,14 +128,16 @@ variable {f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯} (hX : IsAdaptedPseudoGradient (�
   (𝔬 : MorseOrientation (⇑f) X) (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (finrank ℝ E)))
   (hf : IsMorse 𝓘(ℝ, E) f)
 
-omit [T2Space M] in
-/-- A smooth top form cut off by an open set is integrable. -/
-private theorem integrableTopForm_indicator_smul {U : Set M} (hU : IsOpen U)
+include hf in
+/-- The restriction of a smooth top form to the unstable manifold of a critical point of top index
+is integrable, since that unstable manifold is open. -/
+private theorem integrableTopForm_indicator_unstableSet
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E})
     (φ : SmoothForm 𝓘(ℝ, E) M ℝ (finrank ℝ E)) :
-    IntegrableTopForm fun x ↦ U.indicator (1 : M → ℝ) x • φ.val x := by
+    IntegrableTopForm (RoughForm.indicator (hX.flow.unstableSet p.val.val) φ.val) := by
   borelize E
-  exact (φ.isSmoothForm.integrableTopForm (isClosed_tsupport _).isCompact
-    (Module.finBasisOfFinrankEq ℝ E rfl)).indicator_smul hU.isChartMeasurable
+  exact φ.integrableTopForm_indicator (hX.isOpen_unstableSet_of_manifoldMorseIndex_eq_finrank hf
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property) p.property).isChartMeasurable
 
 include hf in
 /-- **The Witten integration map in top degree.** For an adapted pseudo-gradient of a Morse
@@ -164,32 +152,22 @@ def wittenIntegralTop (t : ℝ) :
       (({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E} →₀ ℤ) →ₗ[ℤ]
         ℝ) where
   toFun φ := Finsupp.llift ℝ ℤ ℝ _ fun p ↦ hX.fundamentalSign 𝔬 oM p.val *
-    integralTopForm oM fun x ↦
-      (hX.flow.unstableSet p.val.val).indicator (1 : M → ℝ) x • (expSMulEquiv _ f t φ).val x
+    integralTopForm oM (RoughForm.indicator (hX.flow.unstableSet p.val.val)
+      (expSMulEquiv _ f t φ).val)
   map_add' φ ψ := by
     rw [← map_add]
     congr 1
     funext p
-    have hU := hX.isOpen_unstableSet_of_manifoldMorseIndex_eq_finrank hf
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property) p.property
-    rw [Pi.add_apply, map_add, ← mul_add, ← integralTopForm_add_of_integrable oM
-      (integrableTopForm_indicator_smul hU _) (integrableTopForm_indicator_smul hU _)]
-    congr 2
-    funext x
-    simp [smul_add]
+    rw [Pi.add_apply, ← mul_add, ← integralTopForm_add_of_integrable oM
+      (hX.integrableTopForm_indicator_unstableSet hf p _)
+      (hX.integrableTopForm_indicator_unstableSet hf p _), ← RoughForm.indicator_add, map_add,
+      Submodule.coe_add]
   map_smul' c φ := by
     rw [← map_smul]
     congr 1
     funext p
-    have h : (fun x ↦ (hX.flow.unstableSet p.val.val).indicator (1 : M → ℝ) x •
-        (expSMulEquiv _ f t (c • φ)).val x) =
-          c • fun x ↦ (hX.flow.unstableSet p.val.val).indicator (1 : M → ℝ) x •
-            (expSMulEquiv _ f t φ).val x :=
-      funext fun x ↦ by
-        simp only [map_smul, Submodule.coe_smul, Pi.smul_apply]
-        exact smul_comm _ _ _
-    simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
-    rw [h, integralTopForm_smul, mul_left_comm]
+    rw [Pi.smul_apply, RingHom.id_apply, map_smul, Submodule.coe_smul, RoughForm.indicator_smul,
+      integralTopForm_smul, smul_eq_mul, mul_left_comm]
 
 /-- The value of the Witten integration map in top degree at a critical point `p` of top index:
 the fundamental sign of `p` times the integral of `e^{t f} φ` over `W^u(p)`. -/
@@ -197,9 +175,8 @@ the fundamental sign of `p` times the integral of `e^{t f} φ` over `W^u(p)`. -/
 theorem wittenIntegralTop_single (t : ℝ) (φ : SmoothForm 𝓘(ℝ, E) M ℝ (finrank ℝ E))
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E}) (n : ℤ) :
     hX.wittenIntegralTop 𝔬 oM hf t φ (Finsupp.single p n) =
-      n * (hX.fundamentalSign 𝔬 oM p.val * integralTopForm oM fun x ↦
-        (hX.flow.unstableSet p.val.val).indicator (1 : M → ℝ) x •
-          (expSMulEquiv _ f t φ).val x) := by
+      n * (hX.fundamentalSign 𝔬 oM p.val * integralTopForm oM
+        (RoughForm.indicator (hX.flow.unstableSet p.val.val) (expSMulEquiv _ f t φ).val)) := by
   simp [wittenIntegralTop, Finsupp.llift_apply, zsmul_eq_mul]
 
 /-- **Reversing the orientation of `M` does not change the Witten integration map in top
@@ -227,11 +204,9 @@ theorem wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain (t : ℝ)
       {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E} :=
     Fintype.ofFinite _
   let c (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E}) :
-      RoughForm 𝓘(ℝ, E) M ℝ (finrank ℝ E) := fun x ↦
-    (hX.flow.unstableSet p.val.val).indicator (1 : M → ℝ) x • (expSMulEquiv _ f t φ).val x
-  have hc p : IntegrableTopForm (c p) := integrableTopForm_indicator_smul
-    (hX.isOpen_unstableSet_of_manifoldMorseIndex_eq_finrank hf
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property) p.property) _
+      RoughForm 𝓘(ℝ, E) M ℝ (finrank ℝ E) :=
+    RoughForm.indicator (hX.flow.unstableSet p.val.val) (expSMulEquiv _ f t φ).val
+  have hc p : IntegrableTopForm (c p) := hX.integrableTopForm_indicator_unstableSet hf p _
   -- Evaluating on the fundamental chain squares the fundamental signs away.
   have hL : hX.wittenIntegralTop 𝔬 oM hf t φ
       ((hX.signedMorseFundamentalChain 𝔬 oM hf ℤ).subtypeDomain
@@ -243,11 +218,11 @@ theorem wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain (t : ℝ)
     rw [wittenIntegralTop_single, Finsupp.subtypeDomain_apply, signedMorseFundamentalChain_apply,
       Int.cast_id, ← mul_assoc, fundamentalSign_mul_self p.property, one_mul]
   rw [hL, ← integralTopForm_sum oM c Finset.univ fun p _ ↦ hc p]
-  -- Off the null union of the unstable manifolds of smaller index, the cut-offs add up to `φ`.
+  -- Off the null union of the unstable manifolds of smaller index, the restrictions add up to `φ`.
   have hN : IsNullSet 𝓘(ℝ, E) (⋃ x ∈ {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
       manifoldMorseIndex 𝓘(ℝ, E) f x < finrank ℝ E}, hX.flow.unstableSet x) :=
     IsNullSet.biUnion (hf.finite_criticalPoints.subset
-      fun x hx ↦ mem_criticalPoints_iff_mfderiv_eq_zero.2 (mem_ofPred_eq ▸ hx).1).countable
+      fun _ hx ↦ mem_criticalPoints_iff_mfderiv_eq_zero.2 (by exact hx.1)).countable
       fun x hx ↦ hX.isNullSet_unstableSet hf hx.1 hx.2
   let b := Module.finBasisOfFinrankEq ℝ E (rfl : finrank ℝ E = finrank ℝ E)
   refine integralTopForm_congr_of_isNullSet oM (IntegrableTopForm.sum b c _ fun p _ ↦ hc p)
@@ -255,7 +230,8 @@ theorem wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain (t : ℝ)
     (hN.mono fun y hy ↦ ?_)
   by_contra hyN
   refine hy ?_
-  rw [Finset.sum_apply, ← Finset.sum_smul, sum_indicator_unstableSet_eq_one hX hyN, one_smul]
+  rw [Finset.sum_apply]
+  exact sum_indicator_unstableSet_apply hX _ hyN
 
 /-- **Stokes' theorem for the Witten integral on the fundamental chain.** If `e^{t f} φ` is exact,
 that is, if `φ` is `d_t`-exact, the Witten integral of `φ` vanishes on the fundamental chain. -/
@@ -285,7 +261,7 @@ times a top form of integral one gives `1`. Together with the exactness criterio
 `wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff` above, the map
 `φ ↦ I_t(φ)([M])` induces an isomorphism from the top cohomology of `d_t` onto `ℝ` on a connected
 manifold. -/
-theorem surjective_wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain [Nonempty M]
+theorem wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_surjective [Nonempty M]
     (t : ℝ) :
     Surjective fun φ ↦ hX.wittenIntegralTop 𝔬 oM hf t φ
       ((hX.signedMorseFundamentalChain 𝔬 oM hf ℤ).subtypeDomain

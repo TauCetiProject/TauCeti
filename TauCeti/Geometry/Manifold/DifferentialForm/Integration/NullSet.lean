@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 
 /-!
 # Restricting top-form integrals to chart-measurable sets, and null sets
 
 The integral `∫_M φ` of a top form (`TauCeti.integralTopForm`) is computed in charts, so it can be
-restricted to a subset `s` of `M` by cutting `φ` off by the indicator function of `s`. When `s` is
-chart measurable (`TauCeti.IsChartMeasurable`), for instance open, the cut-off form
-`x ↦ 1_s(x) φ(x)` is again integrable (`TauCeti.IntegrableTopForm.indicator_smul`), and its integral
-is the integral of `φ` over `s`. Such cut-offs are not continuous, which is why they are rough
-forms.
+restricted to a subset `s` of `M` by restricting `φ` to `s` and extending it by zero
+(`TauCeti.RoughForm.indicator`). When `s` is chart measurable (`TauCeti.IsChartMeasurable`), for
+instance open, the restriction `φ.indicator s` is again integrable
+(`TauCeti.IntegrableTopForm.indicator`; for smooth forms on a compact manifold,
+`TauCeti.SmoothForm.integrableTopForm_indicator`), and its integral is the integral of `φ` over
+`s`. Such restrictions are not continuous, which is why they are rough forms.
 
 Dually, a set whose images in all charts are null (`TauCeti.IsNullSet`) does not contribute to any
 integral: a top form whose nonzero values lie in a null set has integral zero
@@ -27,8 +28,10 @@ flow, where the unstable manifolds of the critical points of nonmaximal index ar
 
 ## Main results
 
-* `TauCeti.IntegrableTopForm.indicator_smul`: an integrable top form cut off by a chart-measurable
+* `TauCeti.IntegrableTopForm.indicator`: an integrable top form restricted to a chart-measurable
   set is integrable.
+* `TauCeti.SmoothForm.integrableTopForm_indicator`: a smooth top form on a compact manifold
+  restricted to a chart-measurable set is integrable.
 * `TauCeti.integralTopForm_eq_zero_of_isNullSet`: a top form vanishing off a null set has integral
   zero.
 * `TauCeti.integralTopForm_congr_of_isNullSet`: integrable top forms agreeing off a null set have
@@ -52,37 +55,32 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
   [ChartedSpace H M] {k : ℕ} [MeasurableSpace E] [BorelSpace E]
 
-/-- **Cutting an integrable top form off by a chart-measurable set keeps it integrable.** For an
-integrable top form `φ` and a chart-measurable set `s`, such as an open set, the rough form
-`x ↦ 1_s(x) φ(x)` is integrable. -/
-theorem IntegrableTopForm.indicator_smul {φ : RoughForm I M ℝ k} (hφ : IntegrableTopForm φ)
-    {s : Set M} (hs : IsChartMeasurable I s) :
-    IntegrableTopForm (fun x ↦ s.indicator (1 : M → ℝ) x • φ x) := by
+/-- **Restricting an integrable top form to a chart-measurable set keeps it integrable.** For an
+integrable top form `φ` and a chart-measurable set `s`, such as an open set, the restriction
+`φ.indicator s` of `φ` to `s`, extended by zero, is integrable. -/
+theorem IntegrableTopForm.indicator {φ : RoughForm I M ℝ k} (hφ : IntegrableTopForm φ)
+    {s : Set M} (hs : IsChartMeasurable I s) : IntegrableTopForm (φ.indicator s) := by
+  have hφs : φ.indicator s = fun x ↦ s.indicator (fun _ ↦ (1 : ℝ)) x • φ x := by
+    funext x
+    by_cases hx : x ∈ s <;> simp [hx]
   rw [integrableTopForm_iff] at hφ ⊢
-  refine ⟨hφ.1.of_isClosed_subset (isClosed_tsupport _) (tsupport_smul_subset_right _ _), hφ.2.1,
+  refine ⟨hφ.1.of_isClosed_subset (isClosed_tsupport _) (φ.tsupport_indicator_subset s), hφ.2.1,
     fun b α ↦ ?_⟩
-  -- In the chart at `α` the cut-off coefficient is the coefficient of `φ` times the indicator of
+  -- In the chart at `α` the coefficient of the restriction is the coefficient of `φ` restricted to
   -- the coordinate image of `s`.
-  set t := (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' s
-  have heq : RoughForm.signedInChartAt (I := I) (fun x ↦ s.indicator (1 : M → ℝ) x • φ x) b α
-      (fun _ ↦ 1) =
-      fun y ↦ t.indicator (1 : E → ℝ) y * φ.signedInChartAt b α (fun _ ↦ 1) y := by
-    funext y
-    rw [RoughForm.signedInChartAt_fun_smul]
-    by_cases hy : y ∈ (extChartAt I α).target
-    · by_cases hys : (extChartAt I α).symm y ∈ s
-      · rw [indicator_of_mem hys, indicator_of_mem (show y ∈ t from ⟨hy, hys⟩), Pi.one_apply,
-          Pi.one_apply]
-      · rw [indicator_of_notMem hys, indicator_of_notMem (show y ∉ t from fun h ↦ hys h.2)]
-    · rw [indicator_of_notMem (show y ∉ t from fun h ↦ hy h.1), zero_mul,
-        RoughForm.signedInChartAt_apply, dite_eq_right hy, mul_zero]
-  rw [heq]
-  refine (hφ.2.2 b α).bdd_mul (c := 1)
-    (measurable_const.indicator ((isChartMeasurable_def s).1 hs α)).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun y ↦ ?_)
-  by_cases hy : y ∈ t <;> simp [indicator_of_mem, indicator_of_notMem, hy]
+  rw [hφs, funext (RoughForm.signedInChartAt_indicator s φ b α _)]
+  exact (hφ.2.2 b α).indicator ((isChartMeasurable_def s).1 hs α)
 
 variable [FiniteDimensional ℝ E] [IsManifold I 1 M]
+
+/-- **A smooth top form on a compact manifold restricted to a chart-measurable set is
+integrable.** For a smooth top form `φ` on a compact manifold and a chart-measurable set `s`, such
+as an open set, the restriction of `φ` to `s` is integrable. -/
+theorem SmoothForm.integrableTopForm_indicator [CompactSpace M]
+    (φ : SmoothForm I M ℝ (Module.finrank ℝ E)) {s : Set M} (hs : IsChartMeasurable I s) :
+    IntegrableTopForm (RoughForm.indicator s φ.val) :=
+  (φ.isSmoothForm.integrableTopForm (isClosed_tsupport _).isCompact
+    (Module.finBasisOfFinrankEq ℝ E rfl)).indicator hs
 
 /-- **A top form vanishing off a null set has integral zero.** If the points where a rough top
 form `φ` does not vanish form a null set, then `∫_M φ = 0` for every orientation. -/
