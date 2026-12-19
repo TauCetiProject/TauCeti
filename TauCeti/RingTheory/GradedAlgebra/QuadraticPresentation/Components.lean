@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Embedding
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Square
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Congr
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.QuadraticCover
 
 /-!
@@ -94,7 +93,7 @@ theorem presentationGeneratorEquiv_op_smul (s : S) (v : V) :
 
 /-- Transport the balanced square of generators from the presented base to degree zero. -/
 def presentationSquareEquiv : BalancedTensorProduct k S V V ≃ₗ[k] G.firstLetterStrand 1 :=
-  BalancedTensorProduct.congrOfEquiv (presentationBaseEquiv e h₀).toEquiv
+  BalancedTensorProduct.congrAlong (presentationBaseEquiv e h₀).toEquiv
     (presentationGeneratorEquiv e h₁) (presentationGeneratorEquiv e h₁)
     (presentationGeneratorEquiv_op_smul e h₀ h₁) (presentationGeneratorEquiv_smul e h₀ h₁)
 
@@ -103,14 +102,14 @@ theorem presentationSquareEquiv_tmul (x y : V) :
     presentationSquareEquiv e h₀ h₁ (BalancedTensorProduct.tmul k S x y) =
       BalancedTensorProduct.tmul k (G.piece 0) (presentationGeneratorEquiv e h₁ x)
         (presentationGeneratorEquiv e h₁ y) :=
-  BalancedTensorProduct.congrOfEquiv_tmul ..
+  BalancedTensorProduct.congrAlong_tmul ..
 
 @[simp]
 theorem presentationSquareEquiv_symm_tmul (x y : G.piece 1) :
     (presentationSquareEquiv e h₀ h₁).symm (BalancedTensorProduct.tmul k (G.piece 0) x y) =
       BalancedTensorProduct.tmul k S ((presentationGeneratorEquiv e h₁).symm x)
         ((presentationGeneratorEquiv e h₁).symm y) :=
-  BalancedTensorProduct.congrOfEquiv_symm_tmul ..
+  BalancedTensorProduct.congrAlong_symm_tmul ..
 
 /-- Multiplication of transported tensors agrees with evaluation in the presentation. -/
 theorem firstLetterMul_presentationSquareEquiv (z : BalancedTensorProduct k S V V) :

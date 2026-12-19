@@ -126,24 +126,24 @@ variable (R)
 
 /-- The quadratic approximation of a relative quadratic quotient is the quotient itself.
 Taking the relations of any quadratic cover gives idempotence of quadratic approximation. -/
-def recoveryEquiv :
+def quadraticCoverEquiv :
     (integerLengthGrading R).quadraticCover ≃ₐ[k] RelativeQuadraticAlgebra R :=
   presentationEvalEquiv (G := integerLengthGrading R) (R := R) AlgEquiv.refl fun n x hx ↦ by
     rw [integerLengthGrading_piece_natCast]
     exact hx
 
 @[simp]
-theorem recoveryEquiv_apply (x : (integerLengthGrading R).quadraticCover) :
-    recoveryEquiv R x = (integerLengthGrading R).quadraticCoverEval x := by
-  unfold recoveryEquiv
+theorem quadraticCoverEquiv_apply (x : (integerLengthGrading R).quadraticCover) :
+    quadraticCoverEquiv R x = (integerLengthGrading R).quadraticCoverEval x := by
+  unfold quadraticCoverEquiv
   exact presentationEvalEquiv_apply ..
 
-/-- Recovery is an equivalence of length-graded algebras. -/
-theorem recoveryEquiv_mem_lengthPiece_iff {n : ℕ}
+/-- The cover equivalence preserves and reflects tensor length. -/
+theorem quadraticCoverEquiv_mem_lengthPiece_iff {n : ℕ}
     {x : (integerLengthGrading R).quadraticCover} :
-    recoveryEquiv R x ∈ lengthPiece R n ↔
+    quadraticCoverEquiv R x ∈ lengthPiece R n ↔
       x ∈ lengthPiece (integerLengthGrading R).degreeTwoRelations n := by
-  unfold recoveryEquiv
+  unfold quadraticCoverEquiv
   rw [← integerLengthGrading_piece_natCast R n, presentationEvalEquiv_mem_piece_iff,
     integerLengthGrading_piece_natCast]
 

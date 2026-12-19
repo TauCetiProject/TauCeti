@@ -42,14 +42,20 @@ private noncomputable def truncation : RelativeQuadraticAlgebra R →ₐ[k] Triv
     exact inr_mul_inr S x y
   | ha x y hx hy => rw [map_add, hx, hy, zero_add]
 
+private theorem truncation_base (s : S) : truncation R (base R s) = inl s := by
+  rw [truncation, lift_base, inlAlgHom_apply]
+
+private theorem truncation_ι (v : V) : truncation R (ι R v) = inr v := by
+  rw [truncation, lift_ι, LinearMap.restrictScalars_apply, inrHom_apply]
+
 /-- Passing to the quadratic quotient preserves the base algebra faithfully. -/
 theorem base_injective : Function.Injective (base R) := by
   intro s t h
-  simpa [truncation] using congrArg (fun a ↦ (truncation R a).fst) h
+  simpa only [truncation_base, fst_inl] using congrArg (fun a ↦ (truncation R a).fst) h
 
 /-- Quadratic relations impose no linear relations among the generators. -/
 theorem ι_injective : Function.Injective (ι R) := by
   intro x y h
-  simpa [truncation] using congrArg (fun a ↦ (truncation R a).snd) h
+  simpa only [truncation_ι, snd_inr] using congrArg (fun a ↦ (truncation R a).snd) h
 
 end TauCeti.RelativeQuadraticAlgebra
