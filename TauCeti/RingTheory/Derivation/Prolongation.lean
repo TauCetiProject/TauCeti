@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Length
 public import TauCeti.RingTheory.Derivation.Ideal
 public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Derivation.MinimalPrime
-import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
+import TauCeti.RingTheory.Artinian.Quotient
 
 /-!
 # Prolongation of ideals along one derivation
@@ -190,13 +190,7 @@ theorem add_one_le_length_quotient_of_prolongation_le (D : Derivation R A A) {I 
   have : IsArtinian A (A ⧸ I) := (isFiniteLength_iff_isNoetherian_isArtinian.mp this).2
   have : IsArtinianRing (A ⧸ I) := isArtinian_of_tower A inferInstance
   have hIp : I ≤ p := (D.le_prolongation I N).trans hN
-  have hp : p ∈ I.minimalPrimes := by
-    have : (p.map (Ideal.Quotient.mk I)).IsPrime :=
-      Ideal.isPrime_map_quotientMk_of_isPrime hIp
-    have h := Ideal.minimalPrimes_comap_of_surjective Ideal.Quotient.mk_surjective
-      (IsArtinianRing.mem_minimalPrimes (I := ⊥) (p := p.map (Ideal.Quotient.mk I)) bot_le)
-    simpa only [Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
-      ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, sup_eq_left.mpr hIp] using h
+  have hp : p ∈ I.minimalPrimes := Ideal.mem_minimalPrimes_of_isArtinianRing_quotient hIp
   have hlt (k : ℕ) (hk : k < N) : D.prolongation I k < D.prolongation I (k + 1) :=
     D.prolongation_lt_succ_of_mem_minimalPrimes hp hchar hD
       ((D.prolongation_mono le_rfl (by omega)).trans hN)
