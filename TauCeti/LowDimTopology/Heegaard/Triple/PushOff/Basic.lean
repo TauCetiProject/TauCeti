@@ -699,11 +699,27 @@ def pushOffAlphaGammaGeneratorEquiv :
 
 /-- A generator of the diagram `(α, γ)` of the push-off triple has the points it has as a
 generator of `H`, read at their copies. -/
+theorem point_pushOffAlphaGammaGeneratorEquiv (w : (H.pushOffTriple p hp).alphaGamma.Generator)
+    (i : Fin n) : H.point (pushOffAlphaGammaGeneratorEquiv w) i =
+      (H.pushOffTriple p hp).alphaGamma.point w i :=
+  (rfl)
+
+/-- A generator of `H`, as a generator of the diagram `(α, γ)` of the push-off triple, has the
+copies of the points it has in `H`. -/
+theorem point_pushOffAlphaGammaGeneratorEquiv_symm (g : H.Generator) (i : Fin n) :
+    (H.pushOffTriple p hp).alphaGamma.point (pushOffAlphaGammaGeneratorEquiv.symm g) i =
+      H.point g i :=
+  (rfl)
+
+/-- The simp-normal form of `point_pushOffAlphaGammaGeneratorEquiv`, in which `point` is unfolded
+by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
 @[simp]
 theorem coe_pushOffAlphaGammaGeneratorEquiv_snd (w : (H.pushOffTriple p hp).alphaGamma.Generator)
     (i : Fin n) : ((pushOffAlphaGammaGeneratorEquiv w).2 i : Point) = w.2 i :=
   (rfl)
 
+/-- The simp-normal form of `point_pushOffAlphaGammaGeneratorEquiv_symm`, in which `point` is
+unfolded by `TauCeti.HeegaardIntersectionSystem.point_apply`. -/
 @[simp]
 theorem coe_pushOffAlphaGammaGeneratorEquiv_symm_snd (g : H.Generator) (i : Fin n) :
     ((pushOffAlphaGammaGeneratorEquiv.symm g : (H.pushOffTriple p hp).alphaGamma.Generator).2 i :
