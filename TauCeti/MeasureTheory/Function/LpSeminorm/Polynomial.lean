@@ -12,8 +12,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 /-!
 # Polynomial moments over finite measures
 
-A polynomial over a normed ring with multiplicative norm, of natural degree `d`, has
-the same `L^q` membership condition as the `d`-th power of its argument, for every exponent `q`.
+Over a finite measure, a polynomial over a normed ring with multiplicative norm, of natural degree
+`d`, has the same `L^q` membership condition as the `d`-th power of every almost everywhere
+strongly measurable argument, for every exponent `q`.
 The zero polynomial is included: its natural degree is zero, and both the zero function and
 the constant one belong to `L^q` over a finite measure. The ring may be trivial.
 The pointwise comparison is the existing global polynomial growth bound.
