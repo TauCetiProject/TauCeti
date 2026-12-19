@@ -482,7 +482,7 @@ private noncomputable def negSimpleRootBasis (m : ℕ) :=
   t.simpleRootBasis.map (LinearEquiv.ofEq t.rootLattice.carrier (-t.rootLattice).carrier
     (neg_carrier t.rootLattice).symm)
 
-@[simp] private theorem negSimpleRootBasis_apply (m : ℕ) (i : Fin (AffineDynkinType.A m).nodes) :
+@[simp↓] private theorem negSimpleRootBasis_apply (m : ℕ) (i : Fin (AffineDynkinType.A m).nodes) :
     (negSimpleRootBasis m i : Fin (AffineDynkinType.A m).nodes → ℚ) = Pi.single i 1 := by
   simp only [negSimpleRootBasis, Basis.map_apply, LinearEquiv.coe_ofEq_apply,
     AffineDynkinType.coe_simpleRootBasis]
