@@ -42,8 +42,7 @@ simple roots are built from these results in
   `LieModuleHom.lie_ι_map_symm_universalEnvelopingEquivVermaModule`: for `M(mu) → M(lam)` that
   element has weight `mu - lam`.
 * `TauCeti.VermaModule.injective_of_ne_zero`: **a nonzero homomorphism between Verma modules is
-  injective**. Conversely, an injective homomorphism out of a nontrivial Lie module is nonzero
-  (`LieModuleHom.ne_zero_of_injective`).
+  injective**.
 * `TauCeti.IsHighestWeightVector.injective_lift`: a highest weight vector of `M(lam)` of weight
   `mu` embeds `M(mu)` in `M(lam)`.
 
@@ -161,19 +160,10 @@ theorem _root_.LieModuleHom.lie_ι_map_symm_universalEnvelopingEquivVermaModule
   -- `= (mu - lam)(x) • (a • v_lam)`
   rw [map_smul, smul_assoc, ha, LinearMap.sub_apply, sub_smul]
 
-/-- **An injective homomorphism out of a nontrivial Lie module is nonzero**: the analogue of
-`LinearMap.ne_zero_of_injective`. For homomorphisms between Verma modules it is the converse of
-`TauCeti.VermaModule.injective_of_ne_zero`. -/
-theorem _root_.LieModuleHom.ne_zero_of_injective {R L M N : Type*} [CommRing R] [LieRing L]
-    [AddCommGroup M] [Module R M] [LieRingModule L M] [AddCommGroup N] [Module R N]
-    [LieRingModule L N] [Nontrivial M] {f : M →ₗ⁅R,L⁆ N} (hf : Function.Injective f) : f ≠ 0 := by
-  rintro rfl
-  obtain ⟨x, hx⟩ := exists_ne (0 : M)
-  exact hx (hf (by simp))
-
 /-- **A nonzero homomorphism between Verma modules is injective.** It is right multiplication by a
 nonzero element of `U(n⁻)` (`LieModuleHom.apply_universalEnvelopingEquivVermaModule`), and `U(n⁻)`
-has no zero divisors by Poincaré–Birkhoff–Witt. -/
+has no zero divisors by Poincaré–Birkhoff–Witt. Conversely, an injective homomorphism out of a
+nontrivial Lie module is nonzero (`LieModuleHom.ne_zero_of_injective`). -/
 theorem VermaModule.injective_of_ne_zero {φ : VermaModule b mu →ₗ⁅K,L⁆ VermaModule b lam}
     (hφ : φ ≠ 0) : Function.Injective φ := by
   have hy₀ : (universalEnvelopingEquivVermaModule b lam).symm (φ (vermaGenerator b mu)) ≠ 0 := by

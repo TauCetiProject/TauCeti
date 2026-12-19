@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.HighestWeight.Basic
 public import TauCeti.Algebra.Lie.Weights.WeightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # The Weyl vector and dominance through the coroot pairings
@@ -47,9 +46,6 @@ with no order none of this can be said about the values in `K` at all.
   integers.
 * `TauCeti.IsDominantIntegral.coweightPairing_add_weylVector_pos`: the `ρ`-shift of a dominant
   integral weight has *strictly* positive simple coroot pairings.
-* `TauCeti.IsDominantIntegral.exists_coroot'_dotAction_add_weylVector_eq`: for a dominant integral
-  weight `lam` and a positive root `β` that `v⁻¹` makes negative, the coroot of `β` takes a natural
-  number value on `(s_β v)·lam + ρ`.
 
 ## References
 
@@ -191,40 +187,5 @@ theorem IsDominantIntegral.coweightPairing_add_weylVector_pos [Invertible (2 : K
     0 < coweightPairing (lam + weylVector (IsKilling.rootSystem H) b) i := by
   rw [coweightPairing_add_weylVector hlam.isIntegralWeight hi]
   exact Int.lt_add_one_iff.mpr (hlam.coweightPairing_nonneg hi)
-
-/-! ### Dot translates of a dominant integral weight -/
-
-/-- Let `lam` be dominant integral, and let `β` be a positive root that `v⁻¹` makes negative. Then
-the coroot of `β` takes a natural number value on `(s_β v)·lam + ρ`. -/
-theorem IsDominantIntegral.exists_coroot'_dotAction_add_weylVector_eq {lam : Dual K H}
-    (hlam : IsDominantIntegral b lam) {β : H.root} {v : (IsKilling.rootSystem H).weylGroup}
-    (hv : β ∈ inversions (IsKilling.rootSystem H) b v⁻¹) :
-    ∃ n : ℕ, (IsKilling.rootSystem H).coroot' β
-      (dotAction (IsKilling.rootSystem H) b (RootPairing.weylGroup.ofIdx _ β * v) lam +
-        weylVector (IsKilling.rootSystem H) b) = (n : K) := by
-  let := (IsKilling.rootSystem H).indexNeg
-  have hx : ∀ i ∈ b.support, ∃ n : ℕ, (IsKilling.rootSystem H).coroot' i
-      (lam + weylVector (IsKilling.rootSystem H) b) = (n : K) + 1 := fun i hi ↦ by
-    obtain ⟨n, hn⟩ := isDominantIntegral_iff_forall_coroot'.mp hlam i hi
-    exact ⟨n, by rw [coroot'_add_weylVector _ b hi, hn]⟩
-  -- `v⁻¹ β` is a negative root, so `-v⁻¹ β` is positive.
-  have hneg : -(IsKilling.rootSystem H).weylGroupToPerm v⁻¹ β ∈ posRoots _ b := by
-    rw [mem_posRoots, RootPairing.Base.IsPos.neg_iff_not]
-    exact ((mem_inversions _ b _ β).mp hv).2
-  obtain ⟨n, hn⟩ := exists_coroot'_eq_natCast_add_one_of_mem_posRoots hx hneg
-  refine ⟨n + 1, ?_⟩
-  have hv' : (IsKilling.rootSystem H).coroot' β (v • (lam + weylVector _ b)) =
-      (IsKilling.rootSystem H).coroot' ((IsKilling.rootSystem H).weylGroupToPerm v⁻¹ β)
-        (lam + weylVector _ b) := by
-    simpa using RootPairing.coroot'_weylGroupToPerm_smul (IsKilling.rootSystem H) v
-      ((IsKilling.rootSystem H).weylGroupToPerm v⁻¹ β) (lam + weylVector _ b)
-  -- The reflection `s_β` negates the pairing with the coroot of `β`.
-  have hs : (IsKilling.rootSystem H).coroot' β
-      ((RootPairing.weylGroup.ofIdx _ β * v) • (lam + weylVector _ b)) =
-        -(IsKilling.rootSystem H).coroot' β (v • (lam + weylVector _ b)) := by
-    rw [mul_smul, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
-      RootPairing.coroot'_reflection_self]
-  rw [RootPairing.indexNeg_neg, RootPairing.coroot'_reflectionPerm_self, LinearMap.neg_apply] at hn
-  rw [dotAction_add_weylVector, hs, hv', hn, Nat.cast_succ]
 
 end TauCeti

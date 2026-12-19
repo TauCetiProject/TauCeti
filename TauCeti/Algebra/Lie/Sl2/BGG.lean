@@ -30,19 +30,20 @@ carrying the canonical generator to a highest weight vector. For `n = 1` it is t
 generator to `f² · v₁`.
 
 The same sequence is the augmented Bernstein–Gelfand–Gelfand complex of `L(1)`, the complex
-`TauCeti.IsDominantIntegral.bggComplex` followed by the augmentation `TauCeti.bggAugmentation`: its
-terms are indexed by the Weyl group `{1, s}`, and its differential carries the generator of
-`M(s·1) = M(-3)` to an element that the chosen embedding of `M(1·1)` in `M(1)` carries to a nonzero
-multiple of `f² · v₁`. With the linear action `s(1) = -1` in place of the dot action there is no
-such sequence: over a field of characteristic zero every homomorphism `M(-1) → M(1)` is zero
-(`TauCeti.subsingleton_vermaModuleHom_slTwo_of_ne`, since `-1` is neither `1` nor `-1 - 2 = -3`).
+`TauCeti.IsDominantIntegral.bggComplex` followed by the augmentation
+`TauCeti.IsDominantIntegral.bggAugmentation`: its terms are indexed by the Weyl group `{1, s}`, and
+its differential carries the generator of `M(s·1) = M(-3)` to an element that the chosen embedding
+of `M(1·1)` in `M(1)` carries to a nonzero multiple of `f² · v₁`. With the linear action
+`s(1) = -1` in place of the dot action there is no such sequence: over a field of characteristic
+zero every homomorphism `M(-1) → M(1)` is zero (`TauCeti.subsingleton_vermaModuleHom_slTwo_of_ne`,
+since `-1` is neither `1` nor `-1 - 2 = -3`).
 
 ## Main results
 
 * `TauCeti.injective_simpleRootVermaHom_slTwo`: the embedding `M(-n - 2) ↪ M(n)`.
 * `TauCeti.exact_simpleRootVermaHom_slTwo`: **the exactness of `M(-n - 2) → M(n) → L(n)`**.
-* `TauCeti.bggDifferential_slTwo_one`: the differential of the BGG complex of `L(1)` on the
-  generator of `M(-3)`.
+* `TauCeti.exists_dotHom_bggDifferential_slTwo_one_eq_smul`: the differential of the BGG complex of
+  `L(1)` on the generator of `M(-3)`.
 
 ## References
 
@@ -96,9 +97,9 @@ differential sends the generator of `M(s·1)` to an element of `M(1·1)` that th
 `M(1)` carries to a nonzero multiple of `f² · v₁`, for `f = E₁₀`. So the augmented BGG complex is
 `0 → M(-3) → M(1) → L(1) → 0`, which is exact by
 `TauCeti.IsDominantIntegral.injective_bggDifferential_zero_of_subsingleton`,
-`TauCeti.IsDominantIntegral.exact_bggDifferential_bggAugmentation` and
-`TauCeti.surjective_bggAugmentation`. -/
-theorem bggDifferential_slTwo_one
+`TauCeti.IsDominantIntegral.exact_bggComplex_d_bggAugmentation` and
+`TauCeti.IsDominantIntegral.surjective_bggAugmentation`. -/
+theorem exists_dotHom_bggDifferential_slTwo_one_eq_smul
     [DecidableEq (IsKilling.rootSystem (slTwoDiagonalCartan K)).weylGroup]
     (ε : (IsKilling.rootSystem (slTwoDiagonalCartan K)).weylGroup →
       (IsKilling.rootSystem (slTwoDiagonalCartan K)).weylGroup → ℤˣ) :

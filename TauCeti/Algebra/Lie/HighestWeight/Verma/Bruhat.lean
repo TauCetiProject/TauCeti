@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Lie.HighestWeight.Verma.Uniqueness
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 import TauCeti.Algebra.Lie.HighestWeight.Presentation
 import TauCeti.Algebra.Lie.HighestWeight.Weight.Lattice
+import TauCeti.Algebra.Lie.ModuleHom
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # Verma embeddings along the Bruhat order
@@ -90,7 +92,8 @@ theorem IsDominantIntegral.exists_injective_vermaModuleHom_of_bruhatStep
     rw [hv, ← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul]
   have hinv : β ∈ inversions (IsKilling.rootSystem H) b v⁻¹ :=
     (RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions _ b v hβ).mp (hu ▸ h)
-  obtain ⟨n, hn⟩ := hlam.exists_coroot'_dotAction_add_weylVector_eq hinv
+  obtain ⟨n, hn⟩ := exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral
+    (isDominantIntegral_iff_forall_coroot'.mp hlam) hinv
   rw [← hu] at hn
   rw [hv, dotAction_mul]
   exact exists_injective_vermaModuleHom_dotAction_ofIdx (hlam.isIntegralWeight.dotAction u)
