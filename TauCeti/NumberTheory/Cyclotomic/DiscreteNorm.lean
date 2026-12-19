@@ -25,6 +25,11 @@ discrete spectral valuation. This proves that its full p-power cyclotomic tower
 is infinite. Its cyclotomic Galois group embeds into the p-adic units with
 closed infinite image, which is open by the principal-unit subgroup classification.
 The argument applies also at p = 2.
+
+## References
+
+* O. Brinon and B. Conrad, *CMI Summer School Notes on p-adic Hodge Theory* (2009), §1.3, p. 8.
+* J.-P. Serre, *Local Fields* (Springer, 1979), Chapter IV, §4.
 -/
 
 open TauCeti

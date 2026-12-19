@@ -16,6 +16,10 @@ public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 The ultrametric norm identity at a primitive p-power root gives a lower bound
 on the integer-normalized order of p. In particular, a discretely normed field
 with p of norm less than one cannot have primitive roots of all p-power orders.
+
+## References
+
+* J.-P. Serre, *Local Fields* (Springer, 1979), Chapter IV, §4.
 -/
 
 open scoped NNReal WithZero
