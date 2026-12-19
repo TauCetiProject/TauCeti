@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Simple
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Epimorphisms onto finite biproducts of pairwise orthogonal simple objects
@@ -58,89 +59,48 @@ theorem epi_biprod_lift_of_epi_of_simple {N S Y : C} [Simple S] (g₁ : N ⟶ S)
     exact (cancel_epi g₂).mp (by simpa using hsum)
   exact biprod.hom_ext' _ _ (by simpa using hinl) (by simpa using hinr)
 
-private noncomputable def biproductSplitIso [HasFiniteBiproducts C] {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (L : ι → C) (i₀ : ι) :
-    (L i₀ ⊞ ⨁ fun j : {j : ι // j ≠ i₀} ↦ L j.val) ≅ ⨁ L where
-  hom := biprod.desc (biproduct.ι L i₀) (biproduct.desc fun j ↦ biproduct.ι L j.val)
-  inv := biprod.lift (biproduct.π L i₀) (biproduct.lift fun j ↦ biproduct.π L j.val)
-  hom_inv_id := by
-    refine biprod.hom_ext' _ _ ?_ (biproduct.hom_ext' _ _ fun j ↦ ?_)
-    · refine biprod.hom_ext _ _ (by simp) (biproduct.hom_ext _ _ fun k ↦ ?_)
-      simp [biproduct.ι_π_ne _ k.property.symm]
-    · refine biprod.hom_ext _ _ (by simp [biproduct.ι_π_ne _ j.property])
-        (biproduct.hom_ext _ _ fun k ↦ ?_)
-      by_cases hjk : j = k
-      · subst hjk; simp
-      · simp [biproduct.ι_π_ne _ (Subtype.coe_ne_coe.mpr hjk), biproduct.ι_π_ne _ hjk]
-  inv_hom_id := by
-    refine biproduct.hom_ext' _ _ fun i ↦ biproduct.hom_ext _ _ fun j ↦ ?_
-    simp only [Category.assoc, biprod.lift_desc, Preadditive.comp_add, Preadditive.add_comp,
-      Category.comp_id]
-    by_cases hi : i = i₀
-    · subst i₀
-      have hl : biproduct.ι L i ≫
-          biproduct.lift (fun k : {x : ι // x ≠ i} ↦ biproduct.π L k.val) = 0 :=
-        biproduct.hom_ext _ _ fun k ↦ by simp [biproduct.ι_π_ne _ k.property.symm]
-      rw [← Category.assoc (biproduct.ι L i) (biproduct.lift _), hl, zero_comp, add_zero]
-      by_cases hij : i = j
-      · subst hij; simp
-      · simp [biproduct.ι_π_ne _ hij]
-    · have h1 : biproduct.ι L i ≫ biproduct.π L i₀ = 0 := biproduct.ι_π_ne _ hi
-      have h2 : biproduct.ι L i ≫
-          biproduct.lift (fun k : {x : ι // x ≠ i₀} ↦ biproduct.π L k.val) =
-          biproduct.ι (fun k : {x : ι // x ≠ i₀} ↦ L k.val) ⟨i, hi⟩ := by
-        refine biproduct.hom_ext _ _ fun k ↦ ?_
-        by_cases hik : (⟨i, hi⟩ : {x : ι // x ≠ i₀}) = k
-        · subst hik; simp
-        · simp [biproduct.ι_π_ne _ (Subtype.coe_ne_coe.mpr hik), biproduct.ι_π_ne _ hik]
-      rw [← Category.assoc (biproduct.ι L i) (biproduct.π L i₀), h1, zero_comp, zero_add,
-        ← Category.assoc (biproduct.ι L i) (biproduct.lift _), h2, biproduct.ι_desc_assoc]
-
-private theorem epi_of_forall_comp_π_ne_zero_aux [HasFiniteBiproducts C] :
-    ∀ (n : ℕ) {ι : Type*} [Fintype ι] (L : ι → C) (_ : Fintype.card ι = n)
-      [∀ i, Simple (L i)] (_ : ∀ i j, i ≠ j → Subsingleton (L i ⟶ L j))
-      {N : C} (g : N ⟶ ⨁ L) (_ : ∀ i, g ≫ biproduct.π L i ≠ 0), Epi g := by
-  classical
-  intro n
-  induction n with
-  | zero =>
-    intro ι _ L hcard _ _ N g _
-    have : IsEmpty ι := Fintype.card_eq_zero_iff.mp hcard
-    have hz : IsZero (⨁ L) :=
-      (IsZero.iff_id_eq_zero _).mpr (biproduct.hom_ext _ _ isEmptyElim)
-    exact Preadditive.epi_of_cancel_zero _ fun h _ ↦ hz.eq_of_src h 0
-  | succ n ih =>
-    intro ι _ L hcard _ hL N g hg
-    obtain ⟨i₀⟩ : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
-    let L' : {j : ι // j ≠ i₀} → C := fun j ↦ L j.val
-    let g₁ : N ⟶ L i₀ := g ≫ biproduct.π L i₀
-    let g₂ : N ⟶ ⨁ L' := biproduct.lift fun j ↦ g ≫ biproduct.π L j.val
-    have hcard' : Fintype.card {j : ι // j ≠ i₀} = n := by
-      simp [Fintype.card_subtype_compl, hcard]
-    have : Epi g₂ := ih L' hcard' (fun i j hij ↦ hL i.val j.val (Subtype.coe_ne_coe.mpr hij))
-      g₂ (fun j ↦ by simpa [g₂] using hg j.val)
-    have hsub : Subsingleton (⨁ L' ⟶ L i₀) :=
-      ⟨fun u v ↦ biproduct.hom_ext' _ _ fun j ↦ (hL j.val i₀ j.property).elim _ _⟩
-    have : Epi (biprod.lift g₁ g₂) := epi_biprod_lift_of_epi_of_simple g₁ g₂ (hg i₀) hsub
-    have hg_eq : biprod.lift g₁ g₂ ≫ (biproductSplitIso L i₀).hom = g := by
-      have hinv : (biproductSplitIso L i₀).inv =
-          biprod.lift (biproduct.π L i₀)
-            (biproduct.lift fun j : {j : ι // j ≠ i₀} ↦ biproduct.π L j.val) := (rfl)
-      have : biprod.lift g₁ g₂ = g ≫ (biproductSplitIso L i₀).inv := by
-        refine biprod.hom_ext _ _ ?_ (biproduct.hom_ext _ _ fun j ↦ ?_)
-        · rw [hinv, Category.assoc, biprod.lift_fst, biprod.lift_fst]
-        · rw [hinv, Category.assoc, Category.assoc, biprod.lift_snd_assoc, biproduct.lift_π,
-            Category.assoc, biprod.lift_snd_assoc, biproduct.lift_π]
-      rw [this, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    rw [← hg_eq]
-    infer_instance
-
 /-- In an abelian category, a morphism into a finite biproduct of pairwise Hom-orthogonal simple
 objects is an epimorphism whenever its composite with every coordinate projection is nonzero. -/
 theorem epi_of_forall_comp_π_ne_zero [HasFiniteBiproducts C] {ι : Type*} [Finite ι] (L : ι → C)
     [∀ i, Simple (L i)] (hL : ∀ i j, i ≠ j → Subsingleton (L i ⟶ L j)) {N : C} (g : N ⟶ ⨁ L)
-    (hg : ∀ i, g ≫ biproduct.π L i ≠ 0) : Epi g :=
-  haveI := Fintype.ofFinite ι
-  epi_of_forall_comp_π_ne_zero_aux (Fintype.card ι) L rfl hL g hg
+    (hg : ∀ i, g ≫ biproduct.π L i ≠ 0) : Epi g := by
+  refine @Finite.induction_empty_option (fun ι ↦
+    ∀ [Finite ι] (L : ι → C) [∀ i, Simple (L i)],
+      (∀ i j, i ≠ j → Subsingleton (L i ⟶ L j)) →
+      ∀ {N : C} (g : N ⟶ ⨁ L), (∀ i, g ≫ biproduct.π L i ≠ 0) → Epi g)
+    ?_ ?_ ?_ ι inferInstance inferInstance L inferInstance hL N g hg
+  · intro α β e ih _ L _ hL N g hg
+    have : Finite α := Finite.of_equiv β e.symm
+    let L' := L ∘ e
+    have : ∀ j, Simple (L' j) := fun j ↦ inferInstanceAs (Simple (L (e j)))
+    let i := biproduct.whiskerEquiv (f := L') (g := L) e fun _ ↦ Iso.refl _
+    have : Epi (g ≫ i.inv) := ih L' (fun j k hjk ↦ hL _ _ (e.injective.ne hjk)) _
+      fun j ↦ by
+        dsimp only [i]
+        rw [Category.assoc, biproduct.whiskerEquiv_inv_eq_lift, biproduct.lift_π, Iso.refl_hom,
+          Category.comp_id]
+        exact hg (e j)
+    rw [← Category.comp_id g, ← i.inv_hom_id, ← Category.assoc]
+    infer_instance
+  · intro _ L _ _ N g _
+    have hz : IsZero (⨁ L) :=
+      (IsZero.iff_id_eq_zero _).mpr (biproduct.hom_ext _ _ isEmptyElim)
+    exact Preadditive.epi_of_cancel_zero _ fun h _ ↦ hz.eq_of_src h 0
+  · intro α _ ih _ L _ hL N g hg
+    let L' := L ∘ some
+    have : ∀ j, Simple (L' j) := fun j ↦ inferInstanceAs (Simple (L (some j)))
+    let g₁ := g ≫ biproduct.π L none
+    let g₂ := g ≫ (biproductOptionIso L).hom ≫ biprod.snd
+    have : Epi g₂ := ih L' (fun j k hjk ↦ hL _ _ (mt Option.some.inj hjk)) _
+      fun j ↦ by simpa [g₂, L', Function.comp_def] using hg (some j)
+    have hsub : Subsingleton (⨁ L' ⟶ L none) :=
+      ⟨fun u v ↦ biproduct.hom_ext' _ _ fun j ↦ (hL (some j) none (by simp)).elim _ _⟩
+    have : Epi (g ≫ (biproductOptionIso L).hom) := by
+      have he : g ≫ (biproductOptionIso L).hom = biprod.lift g₁ g₂ := by
+        apply biprod.hom_ext <;> simp [g₁, g₂]
+      rw [he]
+      exact epi_biprod_lift_of_epi_of_simple g₁ g₂ (hg none) hsub
+    rw [← Category.comp_id g, ← (biproductOptionIso L).hom_inv_id, ← Category.assoc]
+    infer_instance
 
 end TauCeti
