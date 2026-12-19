@@ -171,8 +171,7 @@ private theorem mul_right_tmul_of_mem {m n μ ν : I →₀ ℕ} {y y' : Half χ
     halfNilpotentPairing_apply, hsymm y, hsymm y']
   by_cases h : μ = n ∧ ν = m
   · obtain ⟨rfl, rfl⟩ := h
-    rw [← mul_assoc, mul_comm (ψ ν μ), AddChar.apply_swap_mul_apply_eq_one_of_single
-      (fun i j => by rw [hψ, hψ', hχ' j i, hinv]) ν μ, one_mul, mul_comm]
+    rw [← mul_assoc, bicharacter_swap_mul_eq_one hχ hinv ψ ψ' hψ hψ' μ ν, one_mul, mul_comm]
   · have ha' := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv ha
     have hb' := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv hb
     rcases not_and_or.mp h with h | h

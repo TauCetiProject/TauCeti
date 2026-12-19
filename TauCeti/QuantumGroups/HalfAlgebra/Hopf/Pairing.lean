@@ -35,6 +35,28 @@ namespace TauCeti
 
 open BraidedTensorProduct FreeAlgebra
 
+section Free
+
+variable {R I G : Type*} [CommSemiring R] [DecidableEq I] [AddCommMonoid G] [DecidableEq G]
+variable (𝒯 : G → Submodule R (FreeAlgebra R I)) [GradedAlgebra 𝒯]
+variable {deg : I → G} (hι : ∀ i, ι R i ∈ 𝒯 (deg i))
+variable (ψ : AddChar G (AddChar G R)) (c : I → R)
+
+/-- On the free algebra, graded so that each generator `θᵢ` is homogeneous of degree `deg i`, the
+form with generator norms `c` is adjoint to the free braided coproduct:
+`B(x y, z) = (B ⊗ B)(x ⊗ y, Δ(z))`. -/
+theorem freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul
+    (hψ : ∀ i j, ψ (deg i) (deg j) = ψ (deg j) (deg i)) (x y z : FreeAlgebra R I) :
+    freePairingWithNorms (fun i j => ψ (deg i) (deg j)) c (x * y) z =
+      LinearMap.BilinForm.tmul (freePairingWithNorms (fun i j => ψ (deg i) (deg j)) c)
+        (freePairingWithNorms (fun i j => ψ (deg i) (deg j)) c)
+        (x ⊗ₜ[R] y) (freeBraidedComul 𝒯 hι ψ z).toTensorProduct := by
+  rw [LinearMap.BilinForm.tmul_eq_compr₂_mul']
+  exact mul_left_eq_tmul_freeBraidedComul_of_freeRemove 𝒯 hι ψ hψ c
+    (freePairingWithNorms_one_left _ c) (freePairingWithNorms_ι_mul_left _ c) x y z
+
+end Free
+
 variable {R I : Type*} [CommRing R] [DecidableEq I]
 variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i) (c : I → R)
 
@@ -48,20 +70,6 @@ local notation "𝒯" =>
   GradedAlgebra.wordSpan R (ι R : I → FreeAlgebra R I) (fun i => Finsupp.single i 1)
 local notation "hgen" =>
   GradedAlgebra.mem_wordSpan_self (R := R) (ι R) (fun i : I => Finsupp.single i (1 : ℕ))
-
-omit [Module.Projective R (Half χ hχ)] in
-include hχ hψ in
-/-- On the free algebra, the form with generator norms `c` is adjoint to the free braided
-coproduct: `B(x y, z) = (B ⊗ B)(x ⊗ y, Δ(z))`. -/
-theorem freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul (x y z : FreeAlgebra R I) :
-    freePairingWithNorms χ c (x * y) z =
-      LinearMap.BilinForm.tmul (freePairingWithNorms χ c) (freePairingWithNorms χ c)
-        (x ⊗ₜ[R] y) (freeBraidedComul 𝒯 hgen ψ z).toTensorProduct := by
-  obtain rfl : χ = fun i j => ψ (Finsupp.single i 1) (Finsupp.single j 1) :=
-    funext₂ fun i j => (hψ i j).symm
-  rw [LinearMap.BilinForm.tmul_eq_compr₂_mul']
-  exact mul_left_eq_tmul_freeBraidedComul_of_freeRemove 𝒯 hgen ψ hχ c
-    (freePairingWithNorms_one_left _ c) (freePairingWithNorms_ι_mul_left _ c) x y z
 
 /-- **The form is a Hopf pairing.** Multiplication in the first argument is adjoint to the
 braided coproduct: `B(x y, z) = (B ⊗ B)(x ⊗ y, r(z))`. -/
@@ -82,6 +90,8 @@ theorem halfPairingWithNorms_mul_left (x y z : Half χ hχ) :
     simp
   rw [← map_mul, halfPairingWithNorms_halfMk, halfComul_halfMk, toTensorProduct_mapGraded, hmk,
     ← LinearMap.comp_apply, he]
-  exact freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul χ hχ c ψ hψ x y z
+  obtain rfl : χ = fun i j => ψ (Finsupp.single i 1) (Finsupp.single j 1) :=
+    funext₂ fun i j => (hψ i j).symm
+  exact freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul 𝒯 hgen ψ c hχ x y z
 
 end TauCeti

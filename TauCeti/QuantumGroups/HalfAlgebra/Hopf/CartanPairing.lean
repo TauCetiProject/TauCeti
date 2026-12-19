@@ -79,11 +79,7 @@ theorem nilpotentPairing_nondegenerate (hq : q ≠ 0) (hq2 : ∀ i, (q ^ D.symme
     (D.nilpotentPairing hq).Nondegenerate := by
   refine halfNilpotentPairing_nondegenerate _ _ _ _ fun i => (inv_ne_zero ?_).isUnit
   have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-  rw [sub_ne_zero]
-  intro h
-  have h1 := mul_inv_cancel₀ hqi
-  rw [← h, ← sq] at h1
-  exact hq2 i h1
+  exact sub_ne_zero.mpr fun h => hq2 i (by rw [sq]; exact (mul_eq_one_iff_eq_inv₀ hqi).mpr h)
 
 end CartanDatum
 
