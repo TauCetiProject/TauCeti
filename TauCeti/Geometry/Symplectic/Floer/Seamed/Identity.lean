@@ -68,10 +68,11 @@ reference-cylinder cover of the sector is homeomorphic to the cap cover over `�
 of the identity to the constant path at `x` is a cap of the same path read as a free loop. The
 homeomorphism intertwines the deck actions of `Γ_a` and `Γ` through `Γ ≃ Γ_a`
 (`TauCeti.Floer.referenceCylinderCoverCapCoverHomeomorph_vadd`), and restricts to equivariant
-bijections of fibres (`TauCeti.Floer.referenceCylinderCoverCapCoverFiberEquiv`), which
-`TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv` reads as cap classes. So on the constant-loop
-sector the reference cylinders of the Floer theory of the identity are exactly the caps of the
-capped theory, with the same recapping by `Γ`.
+bijections of fibres (`TauCeti.Floer.referenceCylinderCoverCapCoverFiberEquiv`). Over a free loop
+that is a loop based at `x` with a raw cap, `TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv`
+reads such a fibre as cap classes. So on the constant-loop sector the reference cylinders of the
+Floer theory of the identity are exactly the caps of the capped theory, with the same recapping by
+`Γ`.
 
 ## Main definitions
 
@@ -430,8 +431,9 @@ theorem referenceCylinderCoverCapCoverHomeomorph_basepoint :
 variable (ω c) in
 /-- **The fibres of the reference-cylinder cover of the constant-loop sector are fibres of the cap
 cover.** The reference cylinders of a seamed path `γ` of the identity in the sector of the constant
-path at `x` are the points of the cap cover over `γ` read as a contractible free loop. Composed with
-`TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv`, they are the cap classes of `γ`. -/
+path at `x` are the points of the cap cover over `γ` read as a contractible free loop. When that
+free loop is a loop based at `x` with a raw cap, composing with
+`TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv` makes them its cap classes. -/
 def referenceCylinderCoverCapCoverFiberEquiv
     (γ : pathComponent (SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl)) :
     referenceCylinderCoverProj (SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl)
