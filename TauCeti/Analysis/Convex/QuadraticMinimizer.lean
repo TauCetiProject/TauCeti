@@ -29,19 +29,14 @@ open Set
 
 namespace QuadraticMap.PosDef
 
-/-- **A positive definite quadratic map has at most one minimum point on a convex set.** For a
-positive definite quadratic map `Q : W → 𝕜` over a linearly ordered field and a convex set
-`C ⊆ W`, `Q` has at most one minimum point on `C`: at the midpoint `m` of two minimum points `a`
-and `b`, `Q m = (Q a + Q b) / 2 - Q (a - b) / 4`. -/
-theorem subsingleton_isMinOn {𝕜 W : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-    [AddCommGroup W] [Module 𝕜 W] {Q : QuadraticMap 𝕜 W 𝕜} (hQ : Q.PosDef) {C : Set W}
-    (hC : Convex 𝕜 C) : {a ∈ C | IsMinOn Q C a}.Subsingleton := by
+/-- Only closure under midpoints is needed for uniqueness of a quadratic minimum.
+In particular, the feasible set need not contain entire segments. -/
+theorem subsingleton_isMinOn_of_midpoints {𝕜 W : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup W] [Module 𝕜 W] {Q : QuadraticMap 𝕜 W 𝕜}
+    (hQ : Q.PosDef) {C : Set W} (hC : ∀ a ∈ C, ∀ b ∈ C, (1 / 2 : 𝕜) • (a + b) ∈ C) :
+    {a ∈ C | IsMinOn Q C a}.Subsingleton := by
   rintro a ⟨ha, hamin⟩ b ⟨hb, hbmin⟩
-  have hmid : (1 / 2 : 𝕜) • (a + b) ∈ C := by
-    simpa [smul_add] using
-      hC ha hb (by norm_num : (0 : 𝕜) ≤ 1 / 2) (by norm_num : (0 : 𝕜) ≤ 1 / 2) (by norm_num)
-  have hma : Q a ≤ Q ((1 / 2 : 𝕜) • (a + b)) := hamin hmid
-  have hab : Q a ≤ Q b := hamin hb
+  have hma : Q a ≤ Q ((1 / 2 : 𝕜) • (a + b)) := hamin (hC a ha b hb)
   have hba : Q b ≤ Q a := hbmin ha
   rw [QuadraticMap.map_smul, smul_eq_mul, QuadraticMap.map_add Q] at hma
   by_contra hne
@@ -49,5 +44,16 @@ theorem subsingleton_isMinOn {𝕜 W : Type*} [Field 𝕜] [LinearOrder 𝕜] [I
   rw [sub_eq_add_neg, QuadraticMap.map_add Q, QuadraticMap.map_neg,
     QuadraticMap.polar_neg_right] at hpos
   nlinarith
+
+/-- **A positive definite quadratic map has at most one minimum point on a convex set.** For a
+positive definite quadratic map `Q : W → 𝕜` over a linearly ordered field and a convex set
+`C ⊆ W`, `Q` has at most one minimum point on `C`: at the midpoint `m` of two minimum points `a`
+and `b`, `Q m = (Q a + Q b) / 2 - Q (a - b) / 4`. -/
+theorem subsingleton_isMinOn {𝕜 W : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup W] [Module 𝕜 W] {Q : QuadraticMap 𝕜 W 𝕜} (hQ : Q.PosDef) {C : Set W}
+    (hC : Convex 𝕜 C) : {a ∈ C | IsMinOn Q C a}.Subsingleton := by
+  refine hQ.subsingleton_isMinOn_of_midpoints fun a ha b hb ↦ ?_
+  simpa [smul_add] using
+    hC ha hb (by norm_num : (0 : 𝕜) ≤ 1 / 2) (by norm_num : (0 : 𝕜) ≤ 1 / 2) (by norm_num)
 
 end QuadraticMap.PosDef
