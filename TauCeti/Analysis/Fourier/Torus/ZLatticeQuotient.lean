@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Analysis.Fourier.Torus.Projection
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Monomial
@@ -35,6 +36,13 @@ variable {d E : Type*} [Fintype d]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {L : AddSubgroup E} [DiscreteTopology L] [IsZLattice ℝ L.toIntSubmodule]
   (b : Basis d ℤ L.toIntSubmodule)
+
+/-- Lattice circle coordinates are the projection of the real period coordinates. -/
+theorem quotientLatticeEquiv_mk_eq_proj (x : E) :
+    b.quotientLatticeEquiv (QuotientAddGroup.mk x) =
+      TauCeti.UnitAddTorus.proj ((b.ofZLatticeBasis ℝ L.toIntSubmodule).euclideanEquivL x) := by
+  ext i
+  simp
 
 /-- The Fourier mode indexed by `n` on the quotient by a full period lattice. -/
 def latticeFourier (n : d → ℤ) : C(E ⧸ L, ℂ) :=
@@ -100,16 +108,48 @@ variable {d E : Type*} [Fintype d]
 /-- The dual-lattice frequency of an integer Fourier index. It is the inverse transpose of
 the period basis applied to that index. -/
 def dualLatticePoint (n : d → ℤ) : E :=
-  ((b.ofZLatticeBasis ℝ L.toIntSubmodule).equivFunL.trans
-    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : d ↦ ℝ)).symm).adjointEquiv (TauCeti.latticePoint n)
+  (b.ofZLatticeBasis ℝ L.toIntSubmodule).euclideanEquivL.adjointEquiv (TauCeti.latticePoint n)
 
 /-- The dual frequency is obtained by applying the adjoint of the real coordinate map. -/
 theorem dualLatticePoint_def (n : d → ℤ) :
     b.dualLatticePoint n =
-      ((b.ofZLatticeBasis ℝ L.toIntSubmodule).equivFunL.trans
-        (PiLp.continuousLinearEquiv 2 ℝ (fun _ : d ↦ ℝ)).symm).adjointEquiv
-          (TauCeti.latticePoint n) :=
+      (b.ofZLatticeBasis ℝ L.toIntSubmodule).euclideanEquivL.adjointEquiv
+        (TauCeti.latticePoint n) :=
   (rfl)
+
+/-- Pairing with a dual frequency reads the integer frequency in real period coordinates. -/
+theorem inner_dualLatticePoint (x : E) (n : d → ℤ) :
+    ⟪x, b.dualLatticePoint n⟫ =
+      ⟪(b.ofZLatticeBasis ℝ L.toIntSubmodule).euclideanEquivL x, TauCeti.latticePoint n⟫ := by
+  rw [dualLatticePoint_def, ContinuousLinearEquiv.adjointEquiv_apply,
+    ContinuousLinearMap.adjoint_inner_right, ContinuousLinearEquiv.coe_coe]
+
+/-- The period basis and the dual frequencies have the prescribed integer pairings. -/
+@[simp]
+theorem inner_coe_basis_dualLatticePoint (i : d) (n : d → ℤ) :
+    ⟪(b i : E), b.dualLatticePoint n⟫ = n i := by
+  classical
+  rw [inner_dualLatticePoint, ← b.ofZLatticeBasis_apply ℝ L.toIntSubmodule i,
+    euclideanEquivL_basis]
+  simp [EuclideanSpace.inner_single_left]
+
+/-- The dual frequency of the zero integer index is zero. -/
+@[simp]
+theorem dualLatticePoint_zero : b.dualLatticePoint 0 = 0 := by
+  simp [dualLatticePoint_def]
+
+/-- Negating an integer index negates its dual frequency. -/
+@[simp]
+theorem dualLatticePoint_neg (n : d → ℤ) :
+    b.dualLatticePoint (-n) = -b.dualLatticePoint n := by
+  simp [dualLatticePoint_def, TauCeti.latticePoint_neg]
+
+/-- Adding integer indices adds their dual frequencies. -/
+@[simp]
+theorem dualLatticePoint_add (n m : d → ℤ) :
+    b.dualLatticePoint (n + m) = b.dualLatticePoint n + b.dualLatticePoint m := by
+  simp [dualLatticePoint_def, ← sub_neg_eq_add, TauCeti.latticePoint_sub,
+    TauCeti.latticePoint_neg]
 
 /-- A lattice Fourier mode lifted to Euclidean space is the plane wave at its dual-lattice
 frequency. -/
@@ -117,17 +157,7 @@ frequency. -/
 theorem latticeFourier_mk (n : d → ℤ) (x : E) :
     b.latticeFourier n (QuotientAddGroup.mk x) =
       (𝐞 ⟪x, b.dualLatticePoint n⟫ : ℂ) := by
-  let A := (b.ofZLatticeBasis ℝ L.toIntSubmodule).equivFunL.trans
-    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : d ↦ ℝ)).symm
-  have he : b.quotientLatticeEquiv (QuotientAddGroup.mk x) =
-      TauCeti.UnitAddTorus.proj (A x) := by
-    ext i
-    simp [A]
-  rw [latticeFourier_apply, he, TauCeti.UnitAddTorus.mFourier_proj]
-  congr 2
-  simpa only [A, dualLatticePoint, ContinuousLinearEquiv.adjointEquiv_apply,
-    ContinuousLinearEquiv.coe_coe] using
-    (ContinuousLinearMap.adjoint_inner_right (A : E →L[ℝ] EuclideanSpace ℝ d) x
-    (TauCeti.latticePoint n)).symm
+  rw [latticeFourier_apply, quotientLatticeEquiv_mk_eq_proj,
+    TauCeti.UnitAddTorus.mFourier_proj, inner_dualLatticePoint]
 
 end Module.Basis

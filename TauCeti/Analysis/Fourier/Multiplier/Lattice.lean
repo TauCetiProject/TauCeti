@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ZLattice.Quotient.Fourier
+public import TauCeti.Analysis.Fourier.Torus.ZLatticeQuotient
 public import TauCeti.Analysis.Fourier.Multiplier.DeLeeuw
 import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 
@@ -61,8 +61,7 @@ theorem fourierMultiplierNorm_le_liminf_of_eLpNorm_sum_latticeFourier_smul_le
       C k * eLpNorm (fun q ↦ ∑ n ∈ s, b.latticeFourier n q • c n) p μ) :
     fourierMultiplierNorm p m ≤ atTop.liminf fun k ↦ (C k : ℝ≥0∞) := by
   let A : EuclideanSpace ℝ d ≃L[ℝ] EuclideanSpace ℝ d :=
-    ((b.ofZLatticeBasis ℝ L.toIntSubmodule).equivFunL.trans
-      (PiLp.continuousLinearEquiv 2 ℝ (fun _ : d ↦ ℝ)).symm).adjointEquiv
+    (b.ofZLatticeBasis ℝ L.toIntSubmodule).euclideanEquivL.adjointEquiv
   have hcont (x : X) : ContinuousOn (fun ξ ↦ m (A ξ) x) {0}ᶜ :=
     (hm x).comp A.continuous.continuousOn (fun ξ hξ ↦ by simpa using hξ)
   have hb : ∀ k (s : Finset (d → ℤ)), 0 ∉ s → ∀ c : (d → ℤ) → X,
