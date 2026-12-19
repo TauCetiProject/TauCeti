@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.IndependentSeries.Reflection
+import TauCeti.Analysis.Normed.Module.Midpoint
 
 /-!
 # Moment convergence of independent symmetric series
@@ -45,21 +46,6 @@ variable {Ω E : Type*} [MeasurableSpace Ω]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure Ω} {Z : ℕ → Ω → E} {S : Ω → E} {p : ℝ≥0∞}
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The error `u - s` is minus the midpoint of `s` and its reflection `s - 2 • u`, so its
-`r`-th power is dominated by the `r`-th powers of these two vectors. -/
-private theorem norm_sub_rpow_le_add_norm_reflect_rpow (u s : E) {r : ℝ} (hr : 0 ≤ r) :
-    ‖u - s‖ ^ r ≤ ‖s‖ ^ r + ‖s - (2 : ℝ) • u‖ ^ r := by
-  have hmid : u - s = (-(2⁻¹ : ℝ)) • (s + (s - (2 : ℝ) • u)) := by module
-  have hle : ‖u - s‖ ≤ max ‖s‖ ‖s - (2 : ℝ) • u‖ := by
-    rw [hmid, norm_smul, norm_neg, norm_inv, Real.norm_two]
-    linarith [norm_add_le s (s - (2 : ℝ) • u), le_max_left ‖s‖ ‖s - (2 : ℝ) • u‖,
-      le_max_right ‖s‖ ‖s - (2 : ℝ) • u‖]
-  have hpow := Real.rpow_le_rpow (norm_nonneg _) hle hr
-  rcases max_choice ‖s‖ ‖s - (2 : ℝ) • u‖ with h | h <;> rw [h] at hpow <;>
-    linarith [Real.rpow_nonneg (norm_nonneg s) r,
-      Real.rpow_nonneg (norm_nonneg (s - (2 : ℝ) • u)) r]
-
 /-- The `p`-th powers of the approximation errors of independent symmetric partial sums
 converging in probability to an `Lᵖ` limit are uniformly integrable. -/
 private theorem unifIntegrable_norm_partialSum_sub_rpow
@@ -90,8 +76,12 @@ private theorem unifIntegrable_norm_partialSum_sub_rpow
     fun n ↦ .of_forall fun ω ↦ ?_
   simp only [Pi.add_apply, Function.comp_apply]
   rw [Real.eNorm_eq_ofReal (by positivity), Real.eNorm_eq_ofReal (by positivity)]
-  exact ENNReal.ofReal_le_ofReal
-    (norm_sub_rpow_le_add_norm_reflect_rpow _ _ ENNReal.toReal_nonneg)
+  have hmid : (2⁻¹ : ℝ) • (S ω + R n ω) = -(partialSum Z n ω - S ω) := by
+    dsimp only [R]
+    module
+  exact ENNReal.ofReal_le_ofReal (by
+    simpa only [hmid, norm_neg] using
+      TauCeti.norm_midpoint_rpow_le (S ω) (R n ω) ENNReal.toReal_nonneg)
 
 /-- Independent symmetric partial sums converging in probability to an `Lᵖ` random vector
 converge in `Lᵖ`, for every positive finite exponent, including exponents below one. -/
