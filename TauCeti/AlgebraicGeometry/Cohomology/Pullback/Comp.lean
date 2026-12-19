@@ -108,6 +108,40 @@ theorem cohomologyOnPullback_comp (a : Z ⟶ W) (b : W ⟶ X) (M : X.Modules) (n
     NatTrans.comp_app]
   rfl
 
+/-- On whole-scheme cohomology, pulling back along a composite first pulls back along each
+morphism and then applies the composition isomorphism on the coefficients. -/
+theorem cohomologyPullback_comp_apply (a : Z ⟶ W) (b : W ⟶ X)
+    (M : X.Modules) (n : ℕ) (x : Cohomology M n) :
+    (a ≫ b).cohomologyPullback M n x =
+      cohomologyMap ((pullbackComp a b).hom.app M) n
+        (a.cohomologyPullback ((Scheme.Modules.pullback b).obj M) n
+          (b.cohomologyPullback M n x)) := by
+  let y := (cohomologyOnTopIso M n).inv x
+  have hy : (cohomologyOnTopIso M n).hom y = x := Iso.inv_hom_id_apply _ _
+  have hcomposite := (a ≫ b).cohomologyOnTopIso_hom_cohomologyOnPullback M n y
+  have hfirst := b.cohomologyOnTopIso_hom_cohomologyOnPullback M n y
+  rw [hy] at hcomposite hfirst
+  -- These pullbacks of the top open are top, so the whole-scheme comparison applies.
+  let z : cohomologyOn ((Scheme.Modules.pullback b).obj M) n ⊤ := b.cohomologyOnPullback M n ⊤ y
+  let w : cohomologyOn
+      ((Scheme.Modules.pullback a).obj ((Scheme.Modules.pullback b).obj M)) n ⊤ :=
+    a.cohomologyOnPullback _ n ⊤ z
+  let c := (pullbackComp a b).hom.app M
+  have hsecond := a.cohomologyOnTopIso_hom_cohomologyOnPullback
+    ((Scheme.Modules.pullback b).obj M) n z
+  have hcoeff := cohomologyOnTopIso_hom_cohomologyOnMap _ c n w
+  simp only [cohomologyFunctor_map] at hcoeff
+  calc
+    _ = (cohomologyOnTopIso _ n).hom ((a ≫ b).cohomologyOnPullback M n ⊤ y) :=
+      hcomposite.symm
+    _ = (cohomologyOnTopIso _ n).hom (cohomologyOnMap c n ⊤ w) :=
+      congrArg ((cohomologyOnTopIso _ n).hom : _ → _)
+        (ConcreteCategory.congr_hom (cohomologyOnPullback_comp a b M n ⊤) y)
+    _ = cohomologyMap c n ((cohomologyOnTopIso _ n).hom w) := hcoeff
+    _ = cohomologyMap c n (a.cohomologyPullback _ n ((cohomologyOnTopIso _ n).hom z)) :=
+      congrArg (cohomologyMap c n) hsecond
+    _ = _ := congrArg (fun v ↦ cohomologyMap c n (a.cohomologyPullback _ n v)) hfirst
+
 /-- Pullback on cohomology along equal morphisms `f = g`: pulling back along `f`, identifying
 `f^* M` with `g^* M` and restricting from `f⁻¹ U` to `g⁻¹ U = f⁻¹ U` is pulling back along `g`. -/
 lemma cohomologyOnPullback_congr {f g : Z ⟶ X} (h : f = g) (M : X.Modules) (n : ℕ)
@@ -300,5 +334,17 @@ theorem cohomologyOnPullback_comp_cohomologyOnPullback_injective {s : X ⟶ W} {
     ← e₀ y, e₁ x, e₁ y, e₂, e₂]
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hxy
   rw [hxy]
+
+/-- Pullback along a morphism with a section is injective on whole-scheme cohomology. -/
+theorem cohomologyPullback_injective_of_comp_eq_id {s : X ⟶ W} {g : W ⟶ X}
+    (h : s ≫ g = 𝟙 X) (M : X.Modules) (n : ℕ) :
+    Function.Injective (g.cohomologyPullback M n) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hzero ↦ ?_
+  have htop := (g.cohomologyOnPullback_cohomologyOnTopIso_inv_eq_zero_iff M n x).2 hzero
+  have htop_zero : (cohomologyOnTopIso M n).inv x = 0 := by
+    apply cohomologyOnPullback_comp_cohomologyOnPullback_injective h M n ⊤
+    simp only [ConcreteCategory.comp_apply, htop, map_zero]
+  apply (ConcreteCategory.bijective_of_isIso (cohomologyOnTopIso M n).inv).1
+  simpa only [map_zero] using htop_zero
 
 end AlgebraicGeometry.Scheme.Hom
