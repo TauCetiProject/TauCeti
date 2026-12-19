@@ -76,6 +76,8 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
 * `MvPolynomial.ker_killCompl` and `MvPolynomial.quotientSpanXImageEquiv`: discarding a set of
   variables has kernel spanned by those variables, identifying the quotient with the polynomial ring
   in the remaining variables.
+* `AlgEquiv.quotientSpanImageEquiv`: likewise, the quotient by the images `α (X i)`, `i ∈ s`, of
+  the variables under an automorphism `α` is the polynomial ring in the remaining variables.
 * `MvPolynomial.ker_aeval_sumElim`: the graph equations generate the kernel of substitution
   which keeps the original variables.
 * `MvPolynomial.ker_aeval_eq_comap_graph`: the relations among a family of polynomials are
@@ -548,6 +550,49 @@ theorem quotientSpanXImageEquiv_symm_apply (q : MvPolynomial {i : σ // i ∉ s}
 theorem quotientSpanXImageEquiv_symm_X (i : {i : σ // i ∉ s}) :
     (quotientSpanXImageEquiv R s).symm (X i) = Ideal.Quotient.mk _ (X i.val) := by
   simp [quotientSpanXImageEquiv_symm_apply]
+
+variable (α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) (s)
+
+/-- An automorphism `α` of `MvPolynomial σ R` maps the ideal spanned by the variables in `s` onto
+the ideal spanned by their images `α (X i)`. -/
+theorem _root_.AlgEquiv.map_span_X_image :
+    (Ideal.span ((X : σ → MvPolynomial σ R) '' s)).map (α : MvPolynomial σ R →+* MvPolynomial σ R) =
+      Ideal.span ((fun i ↦ α (X i)) '' s) := by
+  rw [Ideal.map_span, Set.image_image]
+  rfl
+
+/-- **Eliminating images of variables.** For an automorphism `α` of `MvPolynomial σ R`, quotienting
+by the ideal spanned by the images `α (X i)`, `i ∈ s`, gives the polynomial ring in the remaining
+variables `{i : σ // i ∉ s}`. -/
+noncomputable def _root_.AlgEquiv.quotientSpanImageEquiv :
+    (MvPolynomial σ R ⧸ Ideal.span ((fun i ↦ α (X i)) '' s)) ≃ₐ[R]
+      MvPolynomial {i : σ // i ∉ s} R :=
+  (Ideal.quotientEquivAlg _ _ α (α.map_span_X_image s).symm).symm.trans
+    (quotientSpanXImageEquiv R s)
+
+variable {s}
+
+/-- On a representative polynomial, `α.quotientSpanImageEquiv s` applies `α.symm` and discards the
+variables in `s`. -/
+-- Not `@[simp]`, for the same reasons as `MvPolynomial.quotientSpanXImageEquiv_mk`.
+theorem _root_.AlgEquiv.quotientSpanImageEquiv_mk (p : MvPolynomial σ R) :
+    α.quotientSpanImageEquiv s (Ideal.Quotient.mk _ p) =
+      killCompl (Subtype.val_injective (p := (· ∉ s))) (α.symm p) :=
+  (rfl)
+
+/-- For `i ∉ s`, `α.quotientSpanImageEquiv s` sends the class of `α (X i)` to `X ⟨i, hi⟩`. -/
+@[simp]
+theorem _root_.AlgEquiv.quotientSpanImageEquiv_mk_apply_X_of_notMem {i : σ} (hi : i ∉ s) :
+    α.quotientSpanImageEquiv s (Ideal.Quotient.mk _ (α (X i))) = X ⟨i, hi⟩ := by
+  rw [AlgEquiv.quotientSpanImageEquiv_mk, AlgEquiv.symm_apply_apply, ← quotientSpanXImageEquiv_mk,
+    quotientSpanXImageEquiv_mk_X_of_notMem hi]
+
+/-- The inverse of `α.quotientSpanImageEquiv s` sends each variable `X i` (`i ∉ s`) to the class of
+`α (X i.1)`. -/
+@[simp]
+theorem _root_.AlgEquiv.quotientSpanImageEquiv_symm_X (i : {i : σ // i ∉ s}) :
+    (α.quotientSpanImageEquiv s).symm (X i) = Ideal.Quotient.mk _ (α (X i.val)) := by
+  rw [AlgEquiv.symm_apply_eq, AlgEquiv.quotientSpanImageEquiv_mk_apply_X_of_notMem]
 
 end QuotientSpanXImage
 

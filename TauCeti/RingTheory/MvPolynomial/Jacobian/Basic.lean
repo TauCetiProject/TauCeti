@@ -60,8 +60,8 @@ products, as the multiplicativity of evaluation then replaces the Leibniz rule.
 * `TauCeti.jacobiMatrixAt_mulVec_apply_eq_snd_aeval`: `p(v + ε w) = p(v) + ε J_p(v) w` over
   the dual numbers, from `MvPolynomial.aeval_inl_add_inr`.
 * `TauCeti.jacobiMatrixAt_smul`: `J_p(t • v) = diag(t ^ (d_i - 1)) J_p(v)`.
-* `TauCeti.of_pderiv_aeval`, `TauCeti.jacobian_aeval`: the chain rule, the Jacobian matrix of a
-  substitution is a product of Jacobian matrices, and likewise for determinants; with
+* `TauCeti.matrixOf_pderiv_aeval`, `TauCeti.jacobian_aeval`: the chain rule, the Jacobian matrix
+  of a substitution is a product of Jacobian matrices, and likewise for determinants; with
   `TauCeti.jacobian_X`, the Jacobian determinant of the identity substitution is one.
 * `TauCeti.jacobiMatrixAt_zero`: at the origin the Jacobian matrix is the matrix of linear
   coefficients.
@@ -144,6 +144,16 @@ theorem jacobiMatrixAt_toMvPolynomial [Fintype σ] (M : Matrix ι σ R) (v : σ 
   ext i j
   simp only [jacobiMatrixAt_apply, Matrix.pderiv_toMvPolynomial, eval_C]
 
+/-- **The chain rule for Jacobian matrices.** Substituting `f` for the variables of a family `g`
+multiplies Jacobian matrices: the matrix `(∂(g i)(f)/∂Y_j)` is the product of `g`'s Jacobian
+matrix with `f` substituted into its entries and `f`'s Jacobian matrix. -/
+theorem matrixOf_pderiv_aeval {τ : Type*} [Fintype σ] (f : σ → MvPolynomial τ R)
+    (g : ι → MvPolynomial σ R) :
+    (Matrix.of fun i j ↦ pderiv j (aeval f (g i))) =
+      (Matrix.of fun i k ↦ aeval f (pderiv k (g i))) * Matrix.of fun k j ↦ pderiv j (f k) := by
+  ext i j
+  simp [Matrix.mul_apply, pderiv_aeval]
+
 /-- **The chain rule for a linear substitution.** Substituting for the variables of `p` the linear
 forms given by the rows of a matrix `A` multiplies the Jacobian matrix on the right by `A`: the
 Jacobian matrix of `x ↦ p (A x)` at `v` is `J_p(A v) A`. -/
@@ -151,9 +161,8 @@ theorem jacobiMatrixAt_aeval_toMvPolynomial {τ : Type*} [Fintype σ] [Fintype �
     (p : ι → MvPolynomial σ R) (A : Matrix σ τ R) (v : τ → R) :
     jacobiMatrixAt (fun k ↦ aeval A.toMvPolynomial (p k)) v = jacobiMatrixAt p (A *ᵥ v) * A := by
   ext k j
-  rw [jacobiMatrixAt_apply, pderiv_aeval, map_sum, Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_mul, pderiv_toMvPolynomial, eval_C, eval_aeval_toMvPolynomial, jacobiMatrixAt_apply]
+  simpa [Matrix.mul_apply, eval_aeval_toMvPolynomial] using
+    congrArg (eval v) (congrFun₂ (matrixOf_pderiv_aeval A.toMvPolynomial p) k j)
 
 /-- **Full rank survives a surjective linear substitution.** If `A` is onto and the Jacobian matrix
 of `p` is onto at `A v`, then the Jacobian matrix of `x ↦ p (A x)` is onto at `v`, by the chain
@@ -240,16 +249,6 @@ theorem jacobiMatrixAt_zero (p : ι → MvPolynomial σ R) :
   ext i j
   simp [eval_zero, constantCoeff_eq, coeff_pderiv]
 
-/-- **The chain rule for Jacobian matrices.** Substituting `f` for the variables of a family `g`
-multiplies Jacobian matrices: the matrix `(∂(g i)(f)/∂Y_j)` is the product of `g`'s Jacobian
-matrix with `f` substituted into its entries and `f`'s Jacobian matrix. -/
-theorem of_pderiv_aeval {τ : Type*} [Fintype σ] (f : σ → MvPolynomial τ R)
-    (g : ι → MvPolynomial σ R) :
-    (Matrix.of fun i j ↦ pderiv j (aeval f (g i))) =
-      (Matrix.of fun i k ↦ aeval f (pderiv k (g i))) * Matrix.of fun k j ↦ pderiv j (f k) := by
-  ext i j
-  simp [Matrix.mul_apply, pderiv_aeval]
-
 end CommSemiring
 
 section CommRing
@@ -331,9 +330,10 @@ theorem jacobian_X : jacobian (X : σ → MvPolynomial σ R) = 1 := by
 multiplies the Jacobian determinant of `g`, with `f` substituted, by that of `f`. -/
 theorem jacobian_aeval (f g : σ → MvPolynomial σ R) :
     jacobian (fun i ↦ aeval f (g i)) = aeval f (jacobian g) * jacobian f := by
-  rw [jacobian_eq_det, of_pderiv_aeval, det_mul, jacobian_eq_det, jacobian_eq_det,
+  rw [jacobian_eq_det, matrixOf_pderiv_aeval, det_mul, jacobian_eq_det, jacobian_eq_det,
     AlgHom.map_det]
-  congr 2 with i j
+  refine congrArg (· * _) (congrArg det (Matrix.ext fun i j ↦ ?_))
+  simp
 
 /-- Reordering the equations multiplies the Jacobian determinant by the sign of the
 permutation. -/

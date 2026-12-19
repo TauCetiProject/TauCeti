@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
-import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 
 /-!
@@ -21,13 +20,15 @@ Jacobian of such families, and the *coordinates*, the values `α (X i)` of an au
 By the chain rule (`TauCeti.jacobian_aeval`), the Jacobian determinant of `φ.comp ψ` is that of
 `ψ`, with `φ` applied, times that of `φ`. For an automorphism `α`, composing with `α.symm` gives
 the Jacobian determinant of the identity, which is one, so the Jacobian determinant of `α` is a
-unit of `R[X_σ]`; over a reduced ring it is a nonzero constant. Evaluating at a point, the
+unit of `R[X_σ]`; over a reduced ring it is a constant unit `C c`. Evaluating at a point, the
 Jacobian matrix of `α` is invertible everywhere, in particular at the origin, where it records
-the linear coefficients of the `α (X i)`. So the linear part of every coordinate is nonzero.
+the linear coefficients of the `α (X i)`. So in finitely many variables over a nontrivial ring
+the linear part of every coordinate is nonzero.
 
 A coordinate `α (X i)` is the image of the variable `X i` under a ring automorphism. Hence it is
 prime over a domain, and the quotient of `R[X_σ]` by it is the polynomial ring in the remaining
-variables; in two variables the quotient is a polynomial ring `R[X]` in one variable.
+variables (`AlgEquiv.quotientSpanImageEquiv`); in two variables the quotient is a polynomial ring
+`R[X]` in one variable.
 
 ## Main results
 
@@ -36,12 +37,11 @@ variables; in two variables the quotient is a polynomial ring `R[X]` in one vari
 * `AlgEquiv.exists_jacobian_eq_C`: over a reduced ring it is a constant unit.
 * `AlgEquiv.isUnit_jacobiMatrixAt`: the Jacobian matrix of an automorphism is invertible at every
   point.
-* `AlgEquiv.exists_coeff_single_apply_X_ne_zero`: every coordinate has a nonzero linear
-  coefficient.
+* `AlgEquiv.exists_coeff_single_apply_X_ne_zero`: in finitely many variables over a nontrivial
+  ring, every coordinate has a nonzero linear coefficient.
 * `AlgEquiv.prime_apply_X`: over a domain, every coordinate is prime.
-* `AlgEquiv.quotientSpanApplyXEquiv`: the quotient by a coordinate `α (X i)` is the polynomial
-  ring in the variables other than `X i`; `AlgEquiv.quotientSpanApplyXEquivPolynomial` is the
-  case of two variables, with quotient `R[X]`.
+* `AlgEquiv.quotientSpanApplyXEquivPolynomial`: in two variables, the quotient by a coordinate
+  `α (X i)` is the polynomial ring `R[X]`.
 
 For the polynomial ring in one variable, see `AlgEquiv.exists_apply_X_eq_C_mul_X_add_C`: over a
 reduced ring every automorphism of `R[X]` is `X ↦ a X + b` with `a` a unit.
@@ -118,39 +118,17 @@ particular irreducible. -/
 theorem prime_apply_X [IsDomain R] (i : σ) : Prime (α (X i)) :=
   (MulEquiv.prime_iff α).2 prime_X
 
-/-- The automorphism `α.symm` carries the ideal spanned by the coordinate `α (X i)` onto the ideal
-spanned by `X i`. -/
-theorem map_span_apply_X (i : σ) :
-    (Ideal.span {α (X i)}).map (α.symm : MvPolynomial σ R →+* MvPolynomial σ R) =
-      Ideal.span {X i} := by
-  simp [Ideal.map_span]
-
-/-- **The quotient by a coordinate.** For an automorphism `α` of `R[X_σ]`, the quotient of
-`R[X_σ]` by the coordinate `α (X i)` is the polynomial ring in the variables other than `X i`. -/
-noncomputable def quotientSpanApplyXEquiv (i : σ) :
-    (MvPolynomial σ R ⧸ Ideal.span {α (X i)}) ≃ₐ[R] MvPolynomial {j // j ≠ i} R :=
-  (Ideal.quotientEquivAlg _ _ α.symm (α.map_span_apply_X i).symm).trans <|
-    (Ideal.quotientEquivAlgOfEq R (by rw [Set.image_singleton])).trans <|
-      (quotientSpanXImageEquiv R {i}).trans <|
-        renameEquiv R (Equiv.subtypeEquivRight fun _ ↦ Set.mem_singleton_iff.not)
-
-/-- The isomorphism `quotientSpanApplyXEquiv` sends the class of every other coordinate
-`α (X j)`, `j ≠ i`, to the corresponding variable. -/
-@[simp]
-theorem quotientSpanApplyXEquiv_mk_apply_X {i j : σ} (hj : j ≠ i) :
-    α.quotientSpanApplyXEquiv i (Ideal.Quotient.mk _ (α (X j))) = X ⟨j, hj⟩ := by
-  simp only [quotientSpanApplyXEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
-    AlgEquiv.symm_apply_apply, Ideal.quotientEquivAlgOfEq_mk]
-  rw [quotientSpanXImageEquiv_mk_X_of_notMem (Set.mem_singleton_iff.not.2 hj), renameEquiv_apply,
-    rename_X, Equiv.subtypeEquivRight_apply]
-
 /-- **The quotient by a coordinate of the plane.** For an automorphism `α` of `R[x, y]`, the
-quotient of `R[x, y]` by a coordinate `α (X i)` is a polynomial ring `R[X]` in one variable. -/
+quotient of `R[x, y]` by a coordinate `α (X i)` is a polynomial ring `R[X]` in one variable. This
+is `AlgEquiv.quotientSpanImageEquiv` for `s = {i}`. -/
 noncomputable def quotientSpanApplyXEquivPolynomial (α : MvPolynomial (Fin 2) R ≃ₐ[R]
     MvPolynomial (Fin 2) R) (i : Fin 2) :
     (MvPolynomial (Fin 2) R ⧸ Ideal.span {α (X i)}) ≃ₐ[R] Polynomial R :=
-  letI : Unique {j : Fin 2 // j ≠ i} := (finSuccAboveEquiv i).symm.unique
-  (α.quotientSpanApplyXEquiv i).trans (uniqueAlgEquiv R _)
+  letI : Unique {j : Fin 2 // j ∉ ({i} : Set (Fin 2))} :=
+    ((Equiv.subtypeEquivRight fun _ ↦ Set.mem_singleton_iff.not).trans
+      (finSuccAboveEquiv i).symm).unique
+  (Ideal.quotientEquivAlgOfEq R (by rw [Set.image_singleton])).trans <|
+    (α.quotientSpanImageEquiv {i}).trans (uniqueAlgEquiv R _)
 
 /-- The isomorphism `quotientSpanApplyXEquivPolynomial` sends the class of the other coordinate
 `α (X j)`, `j ≠ i`, to the variable `X`. -/
@@ -158,7 +136,17 @@ noncomputable def quotientSpanApplyXEquivPolynomial (α : MvPolynomial (Fin 2) R
 theorem quotientSpanApplyXEquivPolynomial_mk_apply_X
     (α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) {i j : Fin 2} (hj : j ≠ i) :
     α.quotientSpanApplyXEquivPolynomial i (Ideal.Quotient.mk _ (α (X j))) = Polynomial.X := by
-  simp [quotientSpanApplyXEquivPolynomial, hj]
+  simp [quotientSpanApplyXEquivPolynomial, Set.mem_singleton_iff.not.2 hj]
+
+/-- The inverse of `quotientSpanApplyXEquivPolynomial i` sends the variable `X` to the class of
+the other coordinate `α (X i.rev)`. -/
+@[simp]
+theorem quotientSpanApplyXEquivPolynomial_symm_X
+    (α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) (i : Fin 2) :
+    (α.quotientSpanApplyXEquivPolynomial i).symm Polynomial.X =
+      Ideal.Quotient.mk _ (α (X i.rev)) := by
+  rw [AlgEquiv.symm_apply_eq, quotientSpanApplyXEquivPolynomial_mk_apply_X]
+  fin_cases i <;> decide
 
 end Coordinate
 
