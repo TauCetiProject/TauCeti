@@ -189,7 +189,7 @@ theorem exists_isRoot_of_valuation_eval_lt_sq (A : ValuationSubring K)
     rw [map_div₀, map_pow]
     exact (div_lt_one₀ (pow_pos (pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hD0)) 2)).mpr h
   set c : A := ⟨F / D ^ 2, (A.valuation_le_one_iff _).mp hc.le⟩
-  obtain ⟨s, hs⟩ := TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul
+  obtain ⟨s, -, hs⟩ := TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul
     ((A.valuation_lt_one_iff c).mpr hc) (f := f) (a := a) <| Subtype.ext <| by
       push_cast [c, hF, hD]
       field_simp
