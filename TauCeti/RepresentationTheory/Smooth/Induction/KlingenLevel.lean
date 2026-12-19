@@ -100,23 +100,21 @@ theorem finrank_invariants_coind_borel_klingenLevel (f : 𝒪 →+* F) [IsLocalH
   simp [two_mul]
 
 /-- **Klingen invariants of a smooth induction from the Borel subgroup.** Let `𝒪` be a valuation
-ring, openly embedded in its field of fractions `K`, a topological ring, and let `f` be a local
-homomorphism from `𝒪` to a field with open kernel. Let `σ` be a representation of the Borel
-subgroup over `K` on a free module `W` over a nontrivial ring, trivial on the matrices that come
-from `GSp(l ⊕ l, 𝒪)`. The vectors of the smooth induction of `σ` that are invariant under the
-Klingen level `Π(f)` have dimension `2g · dim W`, where `g` is the number of elements of `l`. -/
-theorem finrank_invariants_smoothVectors_coind_borel_klingenLevel [TopologicalSpace 𝒪]
-    [TopologicalSpace K] [IsTopologicalRing K] (hK : IsOpenEmbedding (algebraMap 𝒪 K))
-    {f : 𝒪 →+* F} [IsLocalHom f] (hf : IsOpen (RingHom.ker f : Set 𝒪)) (i : l)
+ring whose field of fractions `K` is a topological ring, and let `f` be a local homomorphism from
+`𝒪` to a field such that the image of the Klingen level `Π(f)` is open in `GSp(l ⊕ l, K)`. Let `σ`
+be a representation of the Borel subgroup over `K` on a free module `W` over a nontrivial ring,
+trivial on the matrices that come from `GSp(l ⊕ l, 𝒪)`. The vectors of the smooth induction of `σ`
+that are invariant under `Π(f)` have dimension `2g · dim W`, where `g` is the number of elements of
+`l`. -/
+theorem finrank_invariants_smoothVectors_coind_borel_klingenLevel [TopologicalSpace K]
+    [IsTopologicalRing K] {f : 𝒪 →+* F} [IsLocalHom f] {i : l}
+    (hopen : IsOpen ((klingenLevel l f i).map (map l (algebraMap 𝒪 K)) : Set (GSp l K)))
     (σ : Representation A (borel l K) W)
     (hσ : ∀ b : borel l K, (b : GSp l K) ∈ (map l (algebraMap 𝒪 K)).range → σ b = 1) :
     finrank A (invariants (V := (σ.coind (borel l K).subtype).smoothVectors.toSubmodule)
       ((σ.coind (borel l K).subtype).smoothVectors.toRepresentation.comp
         ((klingenLevel l f i).map (map l (algebraMap 𝒪 K))).subtype)) =
           2 * Fintype.card l * finrank A W := by
-  have hopen : IsOpen ((klingenLevel l f i).map (map l (algebraMap 𝒪 K)) : Set (GSp l K)) := by
-    rw [Subgroup.coe_map]
-    exact (isOpenEmbedding_map hK).isOpenMap _ (isOpen_klingenLevel hf i)
   rw [((σ.coind (borel l K).subtype).invariantsSmoothVectorsEquiv hopen).finrank_eq,
     finrank_invariants_coind_borel_klingenLevel f i σ hσ]
 
@@ -144,7 +142,11 @@ theorem finrank_invariants_smoothVectors_coind_borelDiag_klingenLevel_toZMod
   have hker : IsOpen (RingHom.ker (PadicInt.toZMod (p := p)) : Set ℤ_[p]) := by
     rw [PadicInt.ker_toZMod]
     exact IsLocalRing.isOpen_maximalIdeal ℤ_[p]
-  rw [finrank_invariants_smoothVectors_coind_borel_klingenLevel hcoe hker i _ fun b hb ↦
+  have hopen : IsOpen ((klingenLevel l (PadicInt.toZMod (p := p)) i).map
+      (map l (algebraMap ℤ_[p] ℚ_[p])) : Set (GSp l ℚ_[p])) := by
+    rw [Subgroup.coe_map]
+    exact (isOpenEmbedding_map hcoe).isOpenMap _ (isOpen_klingenLevel hker i)
+  rw [finrank_invariants_smoothVectors_coind_borel_klingenLevel hopen _ fun b hb ↦
     (ofLinearCharacter_apply_eq_one_iff (χ.comp (borelDiag l ℚ_[p]))).2
       (map_borelDiag_eq_one_of_mem_range hcoe.injective hχ hb), finrank_self, mul_one]
 
