@@ -82,7 +82,9 @@ theorem schurScalar_sum {ι : Type*} (s : Finset ι)
 theorem schurScalar_eq_of_apply_vec_zero
     {f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ} {c : ℂ}
     (hf : f (vec q m ε 0) = c • vec q n δ 0) : schurScalar f = c := by
-  simp [schurScalar, hf]
+  have hf₀ : f (basis q m ε 0) = c • basis q n δ 0 := by
+    simpa only [vec_zero] using hf
+  simp [schurScalar, hf₀]
 
 /-- The identity endomorphism has Schur scalar `1`. -/
 @[simp] theorem schurScalar_id :

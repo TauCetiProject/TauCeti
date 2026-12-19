@@ -298,7 +298,7 @@ def clebschGordanInclusion (hq : IsGenericQuantumParameter q) (j : Fin (min m n 
 @[simp]
 theorem clebschGordanInclusion_vec_zero (hq : IsGenericQuantumParameter q)
     (j : Fin (min m n + 1)) :
-    clebschGordanInclusion (ε := ε) (δ := δ) hq j (vec q _ _ 0) =
+    clebschGordanInclusion (ε := ε) (δ := δ) hq j (basis q _ _ 0) =
       clebschGordanVector q m ε n δ j :=
   lift_vec_zero ..
 
@@ -316,7 +316,7 @@ theorem clebschGordanInclusion_zero_left_vec (hq : IsGenericQuantumParameter q) 
     clebschGordanInclusion (m := 0) (n := n) (ε := ε) (δ := δ) hq 0 (vec q _ _ k) =
       tmul ℂ (UqSl2 q) (vec q 0 ε 0) (vec q n δ k) := by
   induction k with
-  | zero => rw [Nat.cast_zero, clebschGordanInclusion_vec_zero]; simp
+  | zero => rw [Nat.cast_zero, vec_zero, clebschGordanInclusion_vec_zero]; simp
   | succ k ih =>
     apply smul_right_injective _ (quantumInteger_ne_zero hq (r := (k : ℤ) + 1) (by omega))
     dsimp only
@@ -328,7 +328,7 @@ theorem clebschGordanInclusion_zero_right_vec (hq : IsGenericQuantumParameter q)
     clebschGordanInclusion (m := m) (n := 0) (ε := ε) (δ := δ) hq 0 (vec q _ _ k) =
       ((δ : ℂ) ^ k) • tmul ℂ (UqSl2 q) (vec q m ε k) (vec q 0 δ 0) := by
   induction k with
-  | zero => rw [Nat.cast_zero, clebschGordanInclusion_vec_zero]; simp
+  | zero => rw [Nat.cast_zero, vec_zero, clebschGordanInclusion_vec_zero]; simp
   | succ k ih =>
     apply smul_right_injective _ (quantumInteger_ne_zero hq (r := (k : ℤ) + 1) (by omega))
     dsimp only
@@ -352,7 +352,8 @@ theorem casimir_smul_clebschGordanInclusion (hq : IsGenericQuantumParameter q)
   have := isSimpleModule (m := m + n - 2 * j) (ε := ε * δ) hq
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp
     ((IsSimpleModule.span_singleton_eq_top (UqSl2 q)
-      (m := vec q (m + n - 2 * j) (ε * δ) 0) (by simp)).ge
+      (m := basis q (m + n - 2 * j) (ε * δ) 0)
+      ((basis q (m + n - 2 * j) (ε * δ)).ne_zero 0)).ge
       (Submodule.mem_top (x := x)))
   rw [map_smul, clebschGordanInclusion_vec_zero]
   exact casimir_smul_smul_of_e_smul_eq_zero

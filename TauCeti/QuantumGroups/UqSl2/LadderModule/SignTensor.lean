@@ -69,11 +69,6 @@ open Module BialgebraModule
 
 variable {q : ℂ} [Fact (q ≠ 0)] {m : ℕ} {ε : ℤˣ}
 
-omit [Fact (q ≠ 0)] in
-/-- The basis vector of the sign representation is the ladder basis vector. -/
-private theorem vec_sign : vec q 0 (-1) 0 = basis q 0 (-1) 0 := by
-  simpa using vec_coe (q := q) (m := 0) (ε := -1) 0
-
 /-! ### The sign representation on the left -/
 
 variable (q m ε) in
@@ -95,7 +90,7 @@ private theorem signTensorLinearEquiv_vec (j : ℤ) :
       tmul ℂ (UqSl2 q) (vec q 0 (-1) 0) (vec q m ε j) := by
   by_cases hj : 0 ≤ j ∧ j ≤ m
   · obtain ⟨i, rfl⟩ : ∃ i : Fin (m + 1), (i : ℤ) = j := ⟨⟨j.toNat, by omega⟩, by simp; omega⟩
-    simp [signTensorLinearEquiv, signTensorBasis, vec_coe, vec_sign, Basis.tensorProduct_apply]
+    simp [signTensorLinearEquiv, signTensorBasis, vec_coe, vec_zero, Basis.tensorProduct_apply]
   · have h₁ : vec q m (-ε) j = 0 := vec_eq_zero_iff.mpr (by omega)
     have h₂ : vec q m ε j = 0 := vec_eq_zero_iff.mpr (by omega)
     rw [h₁, h₂, map_zero, tmul_zero]
@@ -133,14 +128,14 @@ def signTensorEquiv :
 @[simp]
 theorem signTensorEquiv_symm_vec (j : ℤ) :
     (signTensorEquiv q m ε).symm (vec q m (-ε) j) =
-      tmul ℂ (UqSl2 q) (vec q 0 (-1) 0) (vec q m ε j) := by
+      tmul ℂ (UqSl2 q) (basis q 0 (-1) 0) (vec q m ε j) := by
   rw [signTensorEquiv, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply, homOfVec_apply,
-    LinearEquiv.coe_toLinearMap, signTensorLinearEquiv_vec]
+    LinearEquiv.coe_toLinearMap, signTensorLinearEquiv_vec, vec_zero]
 
 /-- `signTensorEquiv` sends `w ⊗ v_j` to `v_j`. -/
 @[simp]
 theorem signTensorEquiv_tmul_vec (j : ℤ) :
-    signTensorEquiv q m ε (tmul ℂ (UqSl2 q) (vec q 0 (-1) 0) (vec q m ε j)) = vec q m (-ε) j := by
+    signTensorEquiv q m ε (tmul ℂ (UqSl2 q) (basis q 0 (-1) 0) (vec q m ε j)) = vec q m (-ε) j := by
   rw [← signTensorEquiv_symm_vec, LinearEquiv.apply_symm_apply]
 
 /-! ### The sign representation on the right -/
@@ -165,7 +160,7 @@ private theorem tensorSignLinearEquiv_vec (j : ℤ) :
       (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (vec q m ε j) (vec q 0 (-1) 0) := by
   by_cases hj : 0 ≤ j ∧ j ≤ m
   · obtain ⟨i, rfl⟩ : ∃ i : Fin (m + 1), (i : ℤ) = j := ⟨⟨j.toNat, by omega⟩, by simp; omega⟩
-    simp [tensorSignLinearEquiv, tensorSignBasis, vec_coe, vec_sign, Basis.tensorProduct_apply,
+    simp [tensorSignLinearEquiv, tensorSignBasis, vec_coe, vec_zero, Basis.tensorProduct_apply,
       Basis.unitsSMul_apply, Units.smul_def]
   · have h₁ : vec q m (-ε) j = 0 := vec_eq_zero_iff.mpr (by omega)
     have h₂ : vec q m ε j = 0 := vec_eq_zero_iff.mpr (by omega)
@@ -206,14 +201,14 @@ def tensorSignEquiv :
 @[simp]
 theorem tensorSignEquiv_symm_vec (j : ℤ) :
     (tensorSignEquiv q m ε).symm (vec q m (-ε) j) =
-      (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (vec q m ε j) (vec q 0 (-1) 0) := by
+      (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (vec q m ε j) (basis q 0 (-1) 0) := by
   rw [tensorSignEquiv, LinearEquiv.symm_symm, LinearEquiv.ofBijective_apply, homOfVec_apply,
-    LinearEquiv.coe_toLinearMap, tensorSignLinearEquiv_vec]
+    LinearEquiv.coe_toLinearMap, tensorSignLinearEquiv_vec, vec_zero]
 
 /-- `tensorSignEquiv` sends `v_j ⊗ w` to `(-1)^j v_j`. -/
 @[simp]
 theorem tensorSignEquiv_tmul_vec (j : ℤ) :
-    tensorSignEquiv q m ε (tmul ℂ (UqSl2 q) (vec q m ε j) (vec q 0 (-1) 0)) =
+    tensorSignEquiv q m ε (tmul ℂ (UqSl2 q) (vec q m ε j) (basis q 0 (-1) 0)) =
       (-1 : ℂ) ^ j • vec q m (-ε) j := by
   rw [← LinearEquiv.eq_symm_apply, LinearMapClass.map_smul_of_tower, tensorSignEquiv_symm_vec,
     smul_smul, ← mul_zpow]
@@ -232,15 +227,15 @@ def signTensorCommEquiv :
 /-- `signTensorCommEquiv` sends `w ⊗ v_j` to `(-1)^j v_j ⊗ w`. -/
 @[simp]
 theorem signTensorCommEquiv_tmul_vec (j : ℤ) :
-    signTensorCommEquiv q m ε (tmul ℂ (UqSl2 q) (vec q 0 (-1) 0) (vec q m ε j)) =
-      (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (vec q m ε j) (vec q 0 (-1) 0) := by
+    signTensorCommEquiv q m ε (tmul ℂ (UqSl2 q) (basis q 0 (-1) 0) (vec q m ε j)) =
+      (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (vec q m ε j) (basis q 0 (-1) 0) := by
   simp [signTensorCommEquiv]
 
 /-- The inverse of `signTensorCommEquiv` sends `v_j ⊗ w` to `(-1)^j w ⊗ v_j`. -/
 @[simp]
 theorem signTensorCommEquiv_symm_tmul_vec (j : ℤ) :
-    (signTensorCommEquiv q m ε).symm (tmul ℂ (UqSl2 q) (vec q m ε j) (vec q 0 (-1) 0)) =
-      (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (vec q 0 (-1) 0) (vec q m ε j) := by
+    (signTensorCommEquiv q m ε).symm (tmul ℂ (UqSl2 q) (vec q m ε j) (basis q 0 (-1) 0)) =
+      (-1 : ℂ) ^ j • tmul ℂ (UqSl2 q) (basis q 0 (-1) 0) (vec q m ε j) := by
   rw [LinearEquiv.symm_apply_eq, LinearMapClass.map_smul_of_tower, signTensorCommEquiv_tmul_vec,
     smul_smul, ← mul_zpow]
   simp

@@ -127,7 +127,7 @@ private theorem isSemisimpleModule_of_casimirBlock_casimirScalar_eq_top :
   refine isSemisimpleModule_of_isSemisimpleModule_submodule'
     (p := L) (fun w => IsSemisimpleModule.range _) ?_
   exact eq_top_of_genWeightSpace_le_of_casimirBlock_eq_top hq hc fun w hw =>
-    (le_iSup L ⟨w, hw⟩) ⟨LadderModule.vec q m ε 0, LadderModule.lift_vec_zero _ _ _ _⟩
+    (le_iSup L ⟨w, hw⟩) ⟨LadderModule.basis q m ε 0, LadderModule.lift_vec_zero _ _ _ _⟩
 
 end CasimirBlock
 

@@ -151,7 +151,7 @@ private theorem contragredientEquiv_apply (hq : IsGenericQuantumParameter q)
 /-- The highest vector maps to the lowest-coordinate functional, fixing the normalization. -/
 @[simp]
 theorem contragredientEquiv_vec_zero (hq : IsGenericQuantumParameter q) :
-    contragredientEquiv (m := m) (ε := ε) hq (vec q m ε 0) =
+    contragredientEquiv (m := m) (ε := ε) hq (basis q m ε 0) =
       (basis q m ε).coord (Fin.last m) := by
   rw [contragredientEquiv_apply, dualHighestHom, lift_vec_zero]
 

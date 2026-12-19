@@ -32,8 +32,8 @@ private theorem clebschGordanVector_one_eq_nativeChannelBasis :
     clebschGordanVector q 1 1 1 1 1 = nativeChannelBasis q (0, 1) +
       (-q * quantumInteger q 1 / quantumInteger q 1) • nativeChannelBasis q (1, 0) := by
   rw [clebschGordanVector_one, nativeChannelBasis_apply, nativeChannelBasis_apply,
-    LadderModule.vec_one_one_zero,
-    LadderModule.vec_one_one_one]
+    LadderModule.vec_zero,
+    LadderModule.vec_one]
   norm_num
 
 /-- All four native coordinates of the actual CG vector, without a generic hypothesis. -/

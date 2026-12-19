@@ -94,8 +94,9 @@ theorem eq_basis_repr_clebschGordanProjection_smul_of_forall_smul_eq
   -- components are therefore Schur multiples of `v₀`, and vanish outside the trivial channel.
   set ℓ := LadderModule.lift hq hw he hf
   have hproj (j : Fin (min m m + 1)) : clebschGordanProjection hq j x =
-      schurScalar ((clebschGordanProjection hq j).comp ℓ) • vec q _ _ 0 := by
-    rw [← apply_vec_eq_schurScalar_smul hq, LinearMap.comp_apply, lift_vec_zero]
+      schurScalar ((clebschGordanProjection hq j).comp ℓ) • basis q _ _ 0 := by
+    rw [← vec_zero, ← apply_vec_eq_schurScalar_smul hq, LinearMap.comp_apply,
+      vec_zero, lift_vec_zero]
   conv_lhs => rw [← sum_clebschGordanInclusion_projection hq x]
   rw [Finset.sum_eq_single ⟨m, by simp⟩ (fun j _ hj => ?_) (by simp), hproj,
     LinearMap.map_smul_of_tower, clebschGordanInclusion_vec_zero]
@@ -118,9 +119,9 @@ theorem apply_eq_basis_repr_clebschGordanProjection_smul (hq : IsGenericQuantumP
   conv_lhs => rw [← sum_clebschGordanInclusion_projection hq y]
   rw [map_sum, Finset.sum_eq_single ⟨m, by simp⟩ (fun j _ hj => ?_) (by simp),
     ← LinearMap.comp_apply, apply_eq_basis_repr_zero_smul hq, LinearMap.comp_apply,
-    clebschGordanInclusion_vec_zero]
+    vec_zero, clebschGordanInclusion_vec_zero]
   rw [← LinearMap.comp_apply, apply_eq_basis_repr_zero_smul hq, LinearMap.comp_apply,
-    clebschGordanInclusion_vec_zero,
+    vec_zero, clebschGordanInclusion_vec_zero,
     apply_eq_zero_of_mem_weightSpace g (units_mul_self_mul_zpow_ne_one hq hj)
       (clebschGordanVector_mem_weightSpace _), smul_zero]
 
@@ -196,7 +197,7 @@ private theorem coevalCoord_tensorMap_dualCoeval (hq : IsGenericQuantumParameter
         (hopfDualEquiv (m := m) (ε := ε) hq).symm.toLinearMap
         (dualCoeval ℂ (UqSl2 q) (LadderModule q m ε) r)) = trivialEquiv ℂ (UqSl2 q) r := by
   simp [dualCoeval_apply_eq_sum ℂ (UqSl2 q) _ (basis q m ε), coevalCoord_tmul,
-    hopfDualEquiv_symm_apply, Module.Basis.coord_apply]
+    hopfDualEquiv_symm_apply, Module.Basis.coord_apply, Finsupp.single_apply]
 
 /-- On the trivial-channel Clebsch–Gordan vector the functional `coevalCoord` is the corner
 entry `C(v_m)(v₀) = (-ε)^m q^m`. -/
@@ -204,7 +205,9 @@ private theorem coevalCoord_clebschGordanVector (hq : IsGenericQuantumParameter 
     coevalCoord hq (clebschGordanVector q m ε m ε m) = (-(ε : ℂ)) ^ m * q ^ m := by
   simp only [clebschGordanVector_def, map_sum, map_smul, coevalCoord_tmul, smul_eq_mul]
   rw [Finset.sum_eq_single 0 (fun i _ hi => ?_) (by simp)]
-  · simp [contragredientEquiv_vec_apply_vec_zero hq]
+  · have hc := contragredientEquiv_vec_apply_vec_zero (m := m) (ε := ε) hq
+    simp only [vec_zero] at hc
+    simp [hc]
   · have h0 : (0 : ℤ) ≠ i := by omega
     simp [Module.Basis.coord_apply, basis_repr_vec, h0]
 

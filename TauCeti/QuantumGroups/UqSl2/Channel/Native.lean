@@ -25,16 +25,6 @@ namespace TauCeti.UqSl2
 
 open Module BialgebraModule
 
-/-- The ladder vector v₀ is the zeroth basis vector of the positive fundamental ladder. -/
-@[simp] theorem LadderModule.vec_one_one_zero (q : ℂ) :
-    LadderModule.vec q 1 1 0 = LadderModule.basis q 1 1 (0 : Fin 2) :=
-  LadderModule.vec_coe (0 : Fin 2)
-
-/-- The ladder vector v₁ is the first basis vector of the positive fundamental ladder. -/
-@[simp] theorem LadderModule.vec_one_one_one (q : ℂ) :
-    LadderModule.vec q 1 1 1 = LadderModule.basis q 1 1 (1 : Fin 2) :=
-  LadderModule.vec_coe (1 : Fin 2)
-
 variable (q : ℂ) [Fact (q ≠ 0)]
 
 /-- The tensor square of the native positive highest-weight-one ladder module. -/
@@ -114,7 +104,7 @@ private theorem nativeChannelCup_kInv :
     smul_comm (kInv q), ← smul_tmul', smul_smul, (Fact.out : q ≠ 0)]
 
 /-- Every quantum-group element acts on the native raw cup through its counit. -/
-theorem nativeChannelCup_smul (x : UqSl2 q) :
+theorem smul_nativeChannelCup (x : UqSl2 q) :
     x • nativeChannelCup q = counit q x • nativeChannelCup q := by
   induction x using UqSl2.induction with
   | algebraMap c => simp [algebraMap_smul]
@@ -127,7 +117,7 @@ theorem nativeChannelCup_smul (x : UqSl2 q) :
       hx, smul_smul, map_mul, mul_comm]
 
 /-- The four generators act on the native tensor basis through the coproduct. -/
-theorem nativeChannelBasis_generator (g : Generator) (i j : Fin 2) :
+private theorem generator_smul_nativeChannelBasis (g : Generator) (i j : Fin 2) :
     generator q g • nativeChannelBasis q (i, j) =
       match g with
       | .e => (if i = 1 then quantumInteger q 1 • nativeChannelBasis q (0, j) else 0) +
@@ -146,8 +136,6 @@ theorem nativeChannelBasis_generator (g : Generator) (i j : Fin 2) :
     simp [nativeChannelBasis_apply, e_smul_tmul, f_smul_tmul,
       k_smul_tmul, kInv_smul_tmul, LadderModule.e_smul_basis,
       LadderModule.f_smul_basis, LadderModule.k_smul_basis, LadderModule.kInv_smul_basis,
-      LadderModule.vec_one_one_zero,
-      LadderModule.vec_one_one_one,
       ← smul_tmul', smul_smul, mul_comm]
 
 private theorem nativeChannelCap_generator (g : Generator) :
@@ -156,7 +144,7 @@ private theorem nativeChannelCap_generator (g : Generator) :
   apply (nativeChannelBasis q).ext
   rintro ⟨i, j⟩
   simp only [LinearMap.comp_apply, Algebra.lsmul_coe, LinearMap.smul_apply]
-  rw [nativeChannelBasis_generator]
+  rw [generator_smul_nativeChannelBasis]
   cases g <;> fin_cases i <;> fin_cases j <;>
     simp [
       smul_eq_mul, mul_comm, mul_left_comm, (Fact.out : q ≠ 0)]

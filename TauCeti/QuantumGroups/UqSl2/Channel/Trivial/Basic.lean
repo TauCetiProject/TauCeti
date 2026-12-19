@@ -30,7 +30,7 @@ def nativeChannelCupMap :
     change trivialEquiv ℂ (UqSl2 q) (x • z) • nativeChannelCup q =
       x • (trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q)
     rw [trivialEquiv_smul, ← counit_apply]
-    rw [smul_comm x (trivialEquiv ℂ (UqSl2 q) z), nativeChannelCup_smul,
+    rw [smul_comm x (trivialEquiv ℂ (UqSl2 q) z), smul_nativeChannelCup,
       smul_smul, mul_comm]
 
 /-- The raw cap is a genuine intertwiner to the existing trivial representation. -/
