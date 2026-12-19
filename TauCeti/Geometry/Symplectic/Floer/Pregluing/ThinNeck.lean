@@ -71,7 +71,12 @@ a level `v` reached at the offsets `c_k → ∞` is thin
 `eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`), and so is every
 window `[c_k + T, b]` beyond the last level reached at offsets `c_k ≥ 0`
 (`TauCeti.SymplecticForm.`
-`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`).
+`eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity_le_end`). The loop
+convergence these ask for follows from `C¹` convergence, locally uniformly: on the surface, read
+through the chart of the end
+(`TauCeti.SymplecticForm.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn`),
+and for the translates by the offsets `c_k`
+(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_add`).
 
 ## References
 
@@ -451,9 +456,10 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck {�
     (.of_forall fun _ ↦ (hwu'.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _))
     (.of_forall fun s ↦ by
       simpa only [Prod.mk_add_mk, add_zero] using ω.tendsto_hamiltonianAction_comp_add
-        hH.continuous (.of_forall hw1) hu hwu' (by simpa only [hsub] using hdwu) s)
-    (.of_forall fun s ↦ (ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hv
-      hwv hdwv s).congr fun k ↦ by
+        hH.continuous (s := s) (.of_forall fun k ↦ (hw1 k).contDiffOn) hu hwu'
+        (by simpa only [hsub] using hdwu))
+    (.of_forall fun s ↦ (ω.tendsto_hamiltonianAction_comp_add hH.continuous (s := s)
+      (.of_forall fun k ↦ (hw1 k).contDiffOn) hv hwv hdwv).congr fun k ↦ by
         simp only [Prod.mk_add_mk, add_zero, show s + 2 * R k + -R k = s + R k by ring])
     δ hδ).exists
   refine ⟨T, ?_⟩
@@ -518,8 +524,9 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_negEnd 
   have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) = z + (-R k, 0) := by
     rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
   -- The action of the loop of `w_k` at `-(R_k + T)` converges to that of `u(-T, ·)`.
-  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hu
-    (c := fun k ↦ -R k) (by simpa only [hsub] using hwu) (by simpa only [hsub] using hdwu) (-T)
+  have hAwu := ω.tendsto_hamiltonianAction_comp_add hH.continuous (s := -T)
+    (.of_forall fun k ↦ (hw1 k).contDiffOn) hu (c := fun k ↦ -R k)
+    (by simpa only [hsub] using hwu) (by simpa only [hsub] using hdwu)
   have hwx : Tendsto (fun k ↦ w k ((-(T + ρ), 0) - (R k, 0))) l (𝓝 (u (-(T + ρ), 0))) :=
     (hwu.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _)
   refine ⟨T + ρ, ?_⟩
@@ -602,7 +609,8 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
         (hwv.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ (s, 0)))
     (.of_forall fun s ↦ by
       simpa only [Prod.mk_add_mk, add_zero] using
-        ω.tendsto_hamiltonianAction_comp_add hH.continuous (.of_forall hw1) hv hwv hdwv s)
+        ω.tendsto_hamiltonianAction_comp_add hH.continuous (s := s)
+          (.of_forall fun k ↦ (hw1 k).contDiffOn) hv hwv hdwv)
     δ hδ).exists
   refine ⟨T, ?_⟩
   filter_upwards [hT] with k hk b
