@@ -217,24 +217,6 @@ theorem mem_linearLieSubalgebra_iff (hG : IsClosed (G : Set Rˣ)) :
   rw [mem_linearLieSubalgebra]
   exact TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff hG x
 
-open Filter Topology in
-/-- Every element of a closed subgroup near the identity is the
-exponential of a member of its linear Lie algebra. -/
-theorem eventually_exists_expUnit_of_isClosed (K : Subgroup Rˣ)
-    (hK : IsClosed (K : Set Rˣ)) :
-    ∀ᶠ u : K in 𝓝 1, ∃ X ∈ K.linearLieAlgebra, TauCeti.expUnit X = u.val := by
-  obtain ⟨s, hs, h⟩ :=
-    TauCeti.Lie.exists_mem_nhds_one_iff_exists_mem_lieSubalgebraOfSubgroup_and_lieExp_eq_of_isClosed
-      (I := 𝓘(ℝ, R)) hK
-  have ht : Tendsto (Subtype.val : K → Rˣ) (𝓝 1) (𝓝 1) := continuous_subtypeVal.continuousAt
-  filter_upwards [ht hs] with u hu
-  obtain ⟨X, hx, he⟩ := (h u.val hu).mp u.property
-  refine ⟨unitsLieAlgebraEquiv X, ?_, ?_⟩
-  · rw [← Subgroup.mem_linearLieSubalgebra_iff hK, Subgroup.mem_linearLieSubalgebra,
-      TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_apply, LinearEquiv.symm_apply_apply]
-    exact hx
-  · rwa [← lieExp_eq_expUnit]
-
 /-- For a closed subgroup, the transported Lie subalgebra has the exponential-line set as its
 carrier. -/
 theorem coe_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ)) :
@@ -518,5 +500,18 @@ theorem eventually_log_mem_linearLieAlgebra_of_isClosed {K : Subgroup Rˣ}
   obtain ⟨d⟩ :=
     nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed (I := 𝓘(ℝ, R)) hK
   exact eventually_log_mem_linearLieAlgebra_of_data d
+
+/-- Every element of a closed subgroup near the identity is the
+exponential of a member of its linear Lie algebra. -/
+theorem eventually_exists_expUnit_of_isClosed (K : Subgroup Rˣ)
+    (hK : IsClosed (K : Set Rˣ)) :
+    ∀ᶠ u : K in 𝓝 1, ∃ X ∈ K.linearLieAlgebra, TauCeti.expUnit X = u.val := by
+  have ht : Tendsto (fun u : K ↦ u.val.val) (𝓝 1) (𝓝 1) :=
+    (Units.continuous_val.comp continuous_subtypeVal).continuousAt
+  filter_upwards [eventually_log_mem_linearLieAlgebra_of_isClosed hK,
+    ht.eventually (eventually_exp_log R)] with u hu he
+  refine ⟨log u.val.val, hu, Units.ext ?_⟩
+  rw [TauCeti.expUnit_coe]
+  exact he
 
 end Subgroup
