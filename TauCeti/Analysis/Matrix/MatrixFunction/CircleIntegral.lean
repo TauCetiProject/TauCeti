@@ -249,20 +249,13 @@ theorem of_circleIntegral_inv_smul_one_sub_eq_zero (B : Matrix n n ℂ) {c : ℂ
     fun z hz ↦ (h z (ball_subset_closedBall hz.1)).differentiableAt
 
 /-- The integrand `f(z) (z I - A)⁻¹` of the Cauchy integral for `f(A)` is integrable, as a function
-with values in matrices with the spectral norm, on a circle around the spectrum of `A`. -/
+with values in matrices with the spectral norm, on a circle that avoids the spectrum of `A`, for
+`f` continuous on the circle. -/
 theorem _root_.Matrix.circleIntegrable_smul_inv_smul_one_sub (A : Matrix n n ℂ) {f : ℂ → ℂ}
-    {c : ℂ} {R : ℝ} (hf : DiffContOnCl ℂ f (ball c R)) (hA : spectrum ℂ A ⊆ ball c R) :
-    CircleIntegrable (fun z ↦ f z • (z • (1 : Matrix n n ℂ) - A)⁻¹) c R := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · exact (circleIntegrable_const (0 : Matrix n n ℂ) c R).congr fun _ _ ↦ Subsingleton.elim _ _
-  obtain ⟨μ, hμ⟩ := spectrum.nonempty A
-  have hR := pos_of_mem_ball (hA hμ)
-  have hres := continuousOn_inv_smul_one_sub (A := A) (s := sphere c R) fun z hz h ↦
-    (mem_ball.1 (hA h)).ne (mem_sphere.1 hz)
-  have hcont : ContinuousOn f (sphere c R) := hf.continuousOn.mono <| by
-    rw [closure_ball c hR.ne']
-    exact sphere_subset_closedBall
-  exact (hcont.smul hres).circleIntegrable hR.le
+    {c : ℂ} {R : ℝ} (hf : ContinuousOn f (sphere c |R|))
+    (hA : ∀ z ∈ sphere c |R|, z ∉ spectrum ℂ A) :
+    CircleIntegrable (fun z ↦ f z • (z • (1 : Matrix n n ℂ) - A)⁻¹) c R :=
+  (hf.smul (continuousOn_inv_smul_one_sub hA)).circleIntegrable'
 
 /-- **The Cauchy integral formula for matrix functions**, as an integral of matrices with the
 spectral norm. Let `f` be holomorphic on a disc and continuous on its closure, and let the
@@ -272,12 +265,22 @@ theorem _root_.Matrix.matrixFunction_eq_smul_circleIntegral (A : Matrix n n ℂ)
     {c : ℂ} {R : ℝ} (hf : DiffContOnCl ℂ f (ball c R)) (hA : spectrum ℂ A ⊆ ball c R) :
     matrixFunction f A =
       (2 * π * I)⁻¹ • ∮ z in C(c, R), f z • (z • (1 : Matrix n n ℂ) - A)⁻¹ := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact Subsingleton.elim _ _
+  obtain ⟨μ, hμ⟩ := spectrum.nonempty A
+  have hR := pos_of_mem_ball (hA hμ)
+  -- The boundary circle lies in the closed disc and avoids the spectrum.
+  have hS : sphere c |R| ⊆ closure (ball c R) := by
+    rw [abs_of_pos hR, closure_ball c hR.ne']
+    exact sphere_subset_closedBall
+  have hA' : ∀ z ∈ sphere c |R|, z ∉ spectrum ℂ A := fun z hz h ↦
+    (mem_ball.1 (hA h)).ne (by rwa [mem_sphere, abs_of_pos hR] at hz)
   rw [matrixFunction_eq_circleIntegral A hf hA]
   congr 1
   ext i j
   simpa using (LinearMap.toContinuousLinearMap
     (entryLinearMap ℂ ℂ i j : Matrix n n ℂ →ₗ[ℂ] ℂ)).circleIntegral_comp_comm
-      (A.circleIntegrable_smul_inv_smul_one_sub hf hA)
+      (A.circleIntegrable_smul_inv_smul_one_sub (hf.continuousOn.mono hS) hA')
 
 end Resolvent
 

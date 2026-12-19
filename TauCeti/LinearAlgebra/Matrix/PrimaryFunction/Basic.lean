@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.HermiteInterpolation
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Transpose
 
 /-!

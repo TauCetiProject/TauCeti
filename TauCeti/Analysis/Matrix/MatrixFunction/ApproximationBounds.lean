@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.MatrixFunction.CircleIntegral
 public import TauCeti.Analysis.Normed.Ring.StableSequence
+import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Normal
@@ -65,10 +66,23 @@ theorem _root_.Matrix.norm_matrixFunction_sub_le (A : Matrix n n ℂ) {f g : ℂ
     ‖matrixFunction f A - matrixFunction g A‖ ≤ (2 * π)⁻¹ *
       ∫ θ in (0 : ℝ)..(2 * π), ‖f (circleMap c R θ) - g (circleMap c R θ)‖ *
         ‖(circleMap c R θ • (1 : Matrix n n ℂ) - A)⁻¹‖ * |R| := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · rw [Subsingleton.elim (matrixFunction f A - matrixFunction g A) 0, norm_zero]
+    exact mul_nonneg (by positivity)
+      (intervalIntegral.integral_nonneg Real.two_pi_pos.le fun θ _ ↦ by positivity)
+  obtain ⟨μ, hμ⟩ := spectrum.nonempty A
+  have hR := pos_of_mem_ball (hA hμ)
+  -- The boundary circle lies in the closed disc and avoids the spectrum.
+  have hS : sphere c |R| ⊆ closure (ball c R) := by
+    rw [abs_of_pos hR, closure_ball c hR.ne']
+    exact sphere_subset_closedBall
+  have hA' : ∀ z ∈ sphere c |R|, z ∉ spectrum ℂ A := fun z hz h ↦
+    (mem_ball.1 (hA h)).ne (by rwa [mem_sphere, abs_of_pos hR] at hz)
   have hnorm : ‖(2 * π * I : ℂ)⁻¹‖ = (2 * π)⁻¹ := by simp [abs_of_pos Real.pi_pos]
   rw [A.matrixFunction_eq_smul_circleIntegral hf hA, A.matrixFunction_eq_smul_circleIntegral hg hA,
-    ← smul_sub, ← circleIntegral.integral_sub (A.circleIntegrable_smul_inv_smul_one_sub hf hA)
-      (A.circleIntegrable_smul_inv_smul_one_sub hg hA), norm_smul, hnorm]
+    ← smul_sub, ← circleIntegral.integral_sub
+      (A.circleIntegrable_smul_inv_smul_one_sub (hf.continuousOn.mono hS) hA')
+      (A.circleIntegrable_smul_inv_smul_one_sub (hg.continuousOn.mono hS) hA'), norm_smul, hnorm]
   gcongr
   rw [circleIntegral]
   refine (intervalIntegral.norm_integral_le_integral_norm Real.two_pi_pos.le).trans_eq
