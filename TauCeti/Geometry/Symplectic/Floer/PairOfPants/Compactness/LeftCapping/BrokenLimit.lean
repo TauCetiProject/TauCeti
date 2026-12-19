@@ -85,30 +85,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {L : ℝ} {e : M → F}
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- The end structures `J_q(t)` of structures `J` on `S₁ = ℂ ∖ {1}` which, beyond `T₀` on the end
-`q` translated by `o`, are `J_q(t)` are those of `J` along one circle `s₀ ≥ T₀` of that end. So
-they are `C³` in the charts of `M` when `J` is over `S₁`, tamed by `ω` when `J` is over `S₁`, and
-of period one, provided that circle lies in `S₁`. -/
-private theorem contDiffOn_and_tames_and_periodic_of_endChart_add (hω : ω.IsNondegenerate)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J)
-      ({z | equivRealProdCLM.symm z ≠ 1} ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z, equivRealProdCLM.symm z ≠ 1 → ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (q : Puncture) (o : ℝ × ℝ) {T₀ s₀ : ℝ} (hs₀ : T₀ ≤ s₀)
-    (hS₁ : ∀ t, equivRealProdCLM.symm (endChart q (q.endSign * s₀, t) + o) ≠ 1)
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t) + o) x = Jq t x) :
-    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) ∧ Periodic Jq 1 := by
-  refine ⟨fun α ↦ ?_, fun t x ↦ hJe s₀ t x hs₀ ▸ hJt _ (hS₁ t) x,
-    fun t ↦ funext fun x ↦ by rw [← hJe s₀ t x hs₀, ← hJe s₀ (t + 1) x hs₀, endChart_add_one]⟩
-  -- Read along the circle, the structures are a family over the points of `ℝ × ℝ`, constant in
-  -- the first coordinate, whose slice at `0` is `J_q`.
-  exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq) (p := 0)
-    (contDiffOn_almostComplexInChartAt_of_endChart_add hJ q o hs₀ hS₁ hJe α)
-    fun w hw ↦ ⟨mem_univ _, hw.2⟩
-
-omit [I.Boundaryless] [CompactSpace M] in
 /-- A solution of the member `c ∈ [0, 1]` of the left capping family, with converging end loops,
 integrable area density over `S` and topological energy at most `A`, has energy over the capped
 domain `S₁ = ℂ ∖ {1}` at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`, as a lower integral, and
@@ -223,8 +199,8 @@ private theorem tendsto_ofReal_add_cylindricalEndLift_inf {u : ℝ × ℝ → M}
     Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
       (↑a + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x t)) := by
   refine (h t).congr fun R ↦ ?_
-  rw [endChart_mk, map_add, add_comm]
-  congr 2
+  rw [endChart_mk, map_add, add_comm, Complex.equivRealProdCLM_apply (a : ℂ), Complex.ofReal_re,
+    Complex.ofReal_im]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
@@ -257,44 +233,6 @@ private theorem card_mul_le_cappedExchange (hω : ω.IsNondegenerate)
 variable {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {W : Set (ℝ × (ℝ × ℝ))} {C : Set ℝ} {T₀ : ℝ}
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The end structures `J_1(t)` and `J_∞(t)` of a family `J_c` over a window `C ∋ c₁`, which beyond
-`T₀` are `J_1(t)` on the input end and `J_∞(t)` on the output end recentred at `c`, are those of
-`J_{c₁}` along circles of the two ends, so they are `C³` in the charts of `M`, tamed by `ω` and of
-period one. -/
-private theorem endStructures_cappedExchange (hω : ω.IsNondegenerate) (hC₀₁ : C ⊆ Icc 0 1)
-    (hCW : C ×ˢ {z | equivRealProdCLM.symm z ≠ 1} ⊆ W)
-    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (uncurry J))
-      (W ×ˢ (extChartAt I α).target))
-    (hJt : ∀ c ∈ C, ∀ z, equivRealProdCLM.symm z ≠ 1 → ∀ x,
-      (hω.symplecticFormAt x).Tames (J c z x))
-    (hJe : ∀ c ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
-      J c (endChart q (q.endSign * s, t)) x = Jq q t x)
-    (hJe' : ∀ c ∈ C, ∀ s t x, T₀ ≤ s → J c (endChart inf (-s, t) + (c, 0)) x = Jq inf t x)
-    {c₁ : ℝ} (hc₁ : c₁ ∈ C) (q : Puncture) (hq : q ≠ zero) :
-    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jq q))
-      (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ t x, (hω.symplecticFormAt x).Tames (Jq q t x)) ∧ Periodic (Jq q) 1 := by
-  have hJ₁ (α : M) : ContDiffOn ℝ 3 (almostComplexInChartAt I α (J c₁))
-      ({z | equivRealProdCLM.symm z ≠ 1} ×ˢ (extChartAt I α).target) :=
-    contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun w hw ↦ ⟨hCW ⟨hc₁, hw.1⟩, hw.2⟩
-  cases q
-  · exact absurd rfl hq
-  · -- The input end at `1`, read through the translation by `0`.
-    exact contDiffOn_and_tames_and_periodic_of_endChart_add hω hJ₁ (hJt c₁ hc₁) one 0
-      (le_max_left T₀ 0) (fun t ↦ by
-        rw [add_zero]
-        exact (mem_thricePuncturedSphereReal_iff.1
-          (endChart_mem_thricePuncturedSphereReal (by simp))).2)
-      (fun s t x hs ↦ by rw [add_zero]; exact hJe c₁ hc₁ one (by decide) s t x hs)
-  · -- The output end, read through the translation by `c₁`.
-    exact contDiffOn_and_tames_and_periodic_of_endChart_add hω hJ₁ (hJt c₁ hc₁) inf (c₁, 0)
-      (le_max_left T₀ 1) (fun t ↦ by
-        rw [endChart_eq_positiveEndChart]
-        exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one (hC₀₁ hc₁).1 (hC₀₁ hc₁).2
-          (one_pos.trans_le (le_max_right T₀ 1)))
-      (fun s t x hs ↦ by rw [endSign_inf, neg_one_mul]; exact hJe' c₁ hc₁ s t x hs)
 
 /-- **Solutions of the left capping family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M` with an analytic atlas, and let
@@ -486,10 +424,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange
   · exact ⟨δ, hδ, 1, one_pos, 1, one_pos, 1, one_pos, 1, one_pos, 1, one_pos, 1, one_pos,
       fun c _ _ _ _ hcC ↦ absurd (hcC 0) (notMem_empty _)⟩
   -- The chains of levels along the two ends.
-  have hJq := endStructures_cappedExchange hω hC₀₁ hCW hJ hJt hJe hJe' hc₁
+  have hJq := contDiffOn_and_tames_and_periodic_cappedExchange hω hC₀₁ hCW hJ hJt hJe hJe' hc₁
   obtain ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ', hlev⟩ :=
     hω.exists_pos_forall_exists_strictMono_forall_levels_cappedExchange (fun q _ ↦ hH q)
-      hHs₄ (fun q hq ↦ (hJq q hq).1) (fun q hq ↦ (hJq q hq).2.1) (fun q hq ↦ (hJq q hq).2.2) he
+      hHs₄ (fun q hq ↦ (hJq q hq).2.1) (fun q hq ↦ (hJq q hq).2.2.1)
+      (fun q hq ↦ (hJq q hq).2.2.2) he
       he_inj hde (hnd one (by decide)) hndinf
   refine ⟨δ, hδ, δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ',
     fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hux₁ huxinf harea htop ↦ ?_⟩
