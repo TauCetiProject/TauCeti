@@ -43,6 +43,9 @@ modules: the row index is the simple module and the column index is the projecti
   convention `[P i : S j]`.
 * `TauCeti.cartanMap_of_eq_sum`: the `j`th Cartan-map column is the composition-factor vector of
   `P j`.
+* `TauCeti.jordanHolderMultiplicity_projective_eq_sum_cartanMatrix`: the Jordan--Hölder
+  multiplicity `[Q : S i]` of a finitely generated projective module `Q` is the `K₀`-coordinate
+  combination of the `i`th row of the Cartan matrix.
 
 ## References
 
@@ -234,5 +237,34 @@ theorem cartanMap_of_eq_sum (j : I) :
       rw [hcoeff i]
       congr 1
       exact simpleClassBasis_apply S hSnoniso hSexhaustive i
+
+/-- **Jordan--Hölder multiplicity of a projective module via the Cartan matrix.** For any finitely
+generated projective `R`-module `Q` and simple module `S i`, the multiplicity `[Q : S i]` is the
+combination of the `i`-th row of the Cartan matrix weighted by the `K₀`-coordinates of `[Q]` in the
+indecomposable projective basis. -/
+theorem jordanHolderMultiplicity_projective_eq_sum_cartanMatrix
+    (Q : (finiteProjectiveModules R).FullSubcategory) (i : I) :
+    (jordanHolderMultiplicity R
+      (⟨Q.obj, (ModuleCat.isFG_iff Q.obj).mpr
+        (finiteProjectiveModules_iff.mp Q.property).1⟩ : FGModuleCat.{u} R)
+      (S i) : ℤ) =
+      ∑ j : I,
+        (indecomposableProjectiveClassBasis P hind hPnoniso hPexhaustive).repr (ExactK0.of Q) j *
+          cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j := by
+  classical
+  set bP := indecomposableProjectiveClassBasis P hind hPnoniso hPexhaustive
+  set bS := simpleClassBasis S hSnoniso hSexhaustive
+  have h := congrFun (LinearMap.toMatrix_mulVec_repr bP bS (cartanMap R).toIntLinearMap
+    (ExactK0.of Q)) i
+  rw [← cartanMatrix_eq_toMatrix, Matrix.mulVec, dotProduct] at h
+  have hr : bS.repr ((cartanMap R).toIntLinearMap (ExactK0.of Q)) i =
+      (jordanHolderMultiplicity R
+        (⟨Q.obj, (ModuleCat.isFG_iff Q.obj).mpr
+          (finiteProjectiveModules_iff.mp Q.property).1⟩ : FGModuleCat.{u} R)
+        (S i) : ℤ) := by
+    rw [AddMonoidHom.coe_toIntLinearMap, cartanMap_of, simpleClassBasis_repr_apply,
+      jordanHolderCoordinate_of]
+  rw [hr] at h
+  exact h.symm.trans (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
 
 end TauCeti
