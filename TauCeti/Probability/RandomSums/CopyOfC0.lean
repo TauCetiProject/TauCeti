@@ -227,8 +227,8 @@ private theorem eventually_lt_two_mul_measureReal_inter
   have e₂ := two_mul_measureReal_inter_coord (j := j) hν hD' hs
   rcases hs with rfl | rfl <;> linarith
 
-/-- The defining property of the indices chosen so far: the event of bounded partial sums
-occupies more than half of every sign cylinder on `F`. -/
+/-- If `A` occupies more than half of every sign cylinder on `F`, then for all large `j` it
+occupies more than half of every sign cylinder on `insert j F`. -/
 private theorem eventually_forall_lt_two_mul_measureReal_cyl_insert
     (hν : HasKWiseIndepSigns ν (fun σ ↦ σ) 2)
     {A : Set (ℕ → ℝ)} (hA : MeasurableSet A) {F : Finset ℕ}
