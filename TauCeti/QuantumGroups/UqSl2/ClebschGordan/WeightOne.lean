@@ -58,11 +58,8 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
       (vec q 0 (ε * δ) 0) = clebschGordanVector q 1 ε 1 δ 1 :=
     clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq (1 : Fin 2)
   simp only [← vec_coe, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one]
-  rw [hone, clebschGordanVector_def]
-  norm_num [Finset.sum_range_succ, clebschGordanCoeff_succ,
-    quantumInteger_one hq.sub_inv_ne_zero,
-      ← vec_coe]
-  simp [sub_eq_add_neg]
+  rw [hone, clebschGordanVector_one]
+  simp [quantumInteger_one hq.sub_inv_ne_zero, sub_eq_add_neg]
 
 end GenericImages
 
@@ -208,7 +205,9 @@ private theorem inverse_coordinates (hq : IsGenericQuantumParameter q)
   rcases hm with ⟨h00, h01, h10, h11⟩
   have hδ : (δ : ℂ) * (δ : ℂ) = 1 := by
     rcases Int.units_eq_one_or δ with rfl | rfl <;> norm_num
-  have hd : q + q⁻¹ ≠ 0 := hq.add_inv_ne_zero
+  have hd : q + q⁻¹ ≠ 0 := by
+    simpa only [quantumInteger_two hq.sub_inv_ne_zero] using
+      quantumInteger_ne_zero hq (r := 2) (by norm_num)
   refine ⟨h00.symm, ?_, ?_, ?_⟩
   · apply (eq_div_iff hd).mpr
     linear_combination -q * h01 - (δ : ℂ) * h10 -

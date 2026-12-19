@@ -162,16 +162,6 @@ parameter. -/
 theorem sub_inv_ne_zero {q : K} (hq : IsGenericQuantumParameter q) : q - q⁻¹ ≠ 0 :=
   sub_ne_zero.mpr hq.ne_inv
 
-/-- The sum of a generic parameter and its inverse is nonzero. -/
-theorem add_inv_ne_zero {q : K} (hq : IsGenericQuantumParameter q) : q + q⁻¹ ≠ 0 := by
-  intro h
-  have hs : q ^ 2 = -1 := by
-    have hm := congrArg (q * ·) h
-    simp only [mul_add, mul_inv_cancel₀ hq.ne_zero, mul_zero, ← pow_two] at hm
-    exact eq_neg_of_add_eq_zero_left hm
-  apply hq.pow_ne_one (n := 4) (by decide)
-  rw [show (4 : ℕ) = 2 * 2 by decide, pow_mul, hs]
-  simp
 
 end IsGenericQuantumParameter
 
