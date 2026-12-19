@@ -173,7 +173,7 @@ def transportGerm {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
   ∑ j, P l j • LaurentGerm.shift (integerShift P r s hP l j) (h j)
 
 /-- The transported germ is represented by the expected finite sum on a punctured neighbourhood. -/
-theorem transportGerm_toFun_eventually {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
+theorem eventuallyEq_transportGerm_toFun {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
     (h : J → LaurentGerm) (l : L) :
     (transportGerm P r s hP h l).toFun =ᶠ[𝓝[≠] 0]
@@ -204,14 +204,14 @@ theorem transportGerm_toFun_eventually {J L : Type*} [Fintype J] (P : Matrix L J
   exact htermq j
 
 /-- The local transported-germ identity holds high enough in the upper half-plane. -/
-theorem transportGerm_toFun_eventually_atImInfty {J L : Type*} [Fintype J]
+theorem eventuallyEq_transportGerm_toFun_atImInfty {J L : Type*} [Fintype J]
     (w : ℝ) (hw : 0 < w) (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ)
     (hP : Intertwines P r s) (h : J → LaurentGerm) (l : L) :
     (fun τ : ℍ => (transportGerm P r s hP h l).toFun
       (Function.Periodic.qParam w τ)) =ᶠ[UpperHalfPlane.atImInfty]
         fun τ => ∑ j, P l j * Function.Periodic.qParam w τ ^
           integerShift P r s hP l j * (h j).toFun (Function.Periodic.qParam w τ) :=
-  (transportGerm_toFun_eventually P r s hP h l).comp_tendsto
+  (eventuallyEq_transportGerm_toFun P r s hP h l).comp_tendsto
     ((Function.Periodic.qParam_tendsto hw).comp UpperHalfPlane.tendsto_coe_atImInfty)
 
 /-- High enough in the upper half-plane, the analytic gauge is the canonical transported germ. -/
@@ -222,7 +222,7 @@ theorem gauge_mapComponents_eventuallyEq_transportGerm_value
     (fun τ : ℍ => gauge w s (mapComponents P (component w r h)) l τ) =ᶠ[
       UpperHalfPlane.atImInfty] fun τ =>
         (transportGerm P r s hP h l).value w τ := by
-  filter_upwards [transportGerm_toFun_eventually_atImInfty w hw P r s hP h l] with τ hτ
+  filter_upwards [eventuallyEq_transportGerm_toFun_atImInfty w hw P r s hP h l] with τ hτ
   simpa [LaurentGerm.value] using (gauge_mapComponents w P r s h hP l τ).trans hτ.symm
 
 /-- The Laurent series of the transported germ is the formal transported series. -/
@@ -269,7 +269,7 @@ exponent by `m`. -/
 @[expose] def liftGerm (m : ℤ) (h : LaurentGerm) : LaurentGerm := LaurentGerm.shift (-m) h
 
 /-- An integer lift multiplies the canonical germ by `q⁻ᵐ` near the puncture. -/
-theorem liftGerm_toFun_eventually (m : ℤ) (h : LaurentGerm) :
+theorem eventuallyEq_liftGerm_toFun (m : ℤ) (h : LaurentGerm) :
     (liftGerm m h).toFun =ᶠ[𝓝[≠] 0] fun q => q ^ (-m) * h.toFun q :=
   LaurentGerm.eventuallyEq_shift_toFun (-m) h
 
@@ -291,17 +291,17 @@ theorem actualExponent_lift (r : ℂ) (m n : ℤ) :
   ring
 
 /-- Every predicate on actual exponents, hence every exact cutoff predicate, is preserved. -/
-theorem cutoff_lift_iff (r : ℂ) (m n : ℤ) (C : ℂ → Prop) :
+theorem actualExponent_lift_iff (r : ℂ) (m n : ℤ) (C : ℂ → Prop) :
     C (actualExponent (r + m) n) ↔ C (actualExponent r (n + m)) := by
   rw [actualExponent_lift]
 
 /-- Reindexing by an integer lift preserves the condition that the actual exponent is zero. -/
-theorem exponent_zero_lift_iff (r : ℂ) (m n : ℤ) :
+theorem actualExponent_lift_eq_zero_iff (r : ℂ) (m n : ℤ) :
     actualExponent (r + m) n = 0 ↔ actualExponent r (n + m) = 0 :=
-  cutoff_lift_iff r m n (· = 0)
+  actualExponent_lift_iff r m n (· = 0)
 
 /-- The analytic gauge changes by `q_w⁻ᵐ` under an integer exponent lift. -/
-theorem gauge_integer_lift (w : ℝ) (r : ℂ) (m : ℤ)
+theorem exp_neg_mul_add_intCast_eq_qParam_zpow_mul (w : ℝ) (r : ℂ) (m : ℤ)
     (F : ℍ → ℂ) (τ : ℍ) :
     Complex.exp (-2 * Real.pi * Complex.I * (r + m) * (τ : ℂ) / w) * F τ =
       Function.Periodic.qParam w τ ^ (-m) *
