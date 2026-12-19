@@ -74,6 +74,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `eLpNorm f p μ * ‖x‖ₑ`.
 * `MeasureTheory.Lp.eLpNorm_toSpanSingleton_compLp`, `MeasureTheory.Lp.norm_toSpanSingleton_compLp`:
   the seminorms and the norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`.
+* `MeasureTheory.Lp.coeFn_sum_toSpanSingleton_compLp`: a finite sum of elementary tensors is
+  represented almost everywhere by the pointwise sum.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
 * `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
@@ -466,6 +468,19 @@ theorem Lp.eLpNorm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (
 theorem Lp.norm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (x : E) :
     ‖(ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ‖ = ‖φ‖ * ‖x‖ := by
   simp [Lp.norm_def, Lp.eLpNorm_toSpanSingleton_compLp, ENNReal.toReal_mul]
+
+/-- A finite sum of elementary tensors has the pointwise sum as an a.e. representative. -/
+theorem Lp.coeFn_sum_toSpanSingleton_compLp {ι : Type*} {p : ℝ≥0∞}
+    (s : Finset ι) (a : ι → Lp 𝕜 p μ) (x : ι → E) :
+    ⇑(∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) =ᵐ[μ]
+      fun ω ↦ ∑ i ∈ s, a i ω • x i := by
+  filter_upwards [Lp.coeFn_fun_finsetSum s
+    (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)),
+    (Filter.eventually_all_finset s).2
+      (fun i _ ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).coeFn_compLp (a i))]
+    with ω hsum hterm
+  exact hsum.trans (Finset.sum_congr rfl fun i hi ↦
+    (hterm i hi).trans (ContinuousLinearMap.toSpanSingleton_apply 𝕜 _ _))
 
 end MeasureTheory
 
