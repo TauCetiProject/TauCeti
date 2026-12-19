@@ -121,9 +121,7 @@ private theorem hasDerivAt_windowStep_intervalBaseOrbit (C L : ℝ) (j : ℕ) (u
     HasDerivAt (fun u ↦ windowStep L j (intervalBaseOrbit C u))
       (windowRate C L j (intervalBaseOrbit C u)) u := by
   have hlin := ((hasDerivAt_intervalBaseOrbit C u).const_mul L).sub_const (2 * j + 1 : ℝ)
-  have hs := ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
-    _).hasDerivAt.comp u hlin
-  convert hs using 1
+  convert hlin.smoothTransition using 1
   · ext
     simp [windowStep]
   · simp only [windowRate]
