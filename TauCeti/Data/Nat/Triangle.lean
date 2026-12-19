@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.Monotone.Basic
 public import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Tactic.Linarith
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Triangular numbers
@@ -37,22 +37,10 @@ theorem strictMono_mul_succ_div_two : StrictMono fun m : ℕ ↦ m * (m + 1) / 2
 
 /-- Splitting `n` into two parts `k` and `n - k` gives a product at most `n.choose 2`. -/
 theorem mul_sub_le_choose_two (k n : ℕ) : k * (n - k) ≤ n.choose 2 := by
-  rw [Nat.choose_two_right]
   rcases le_or_gt k n with hk | hk
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-    rw [Nat.add_sub_cancel_left, Nat.le_div_iff_mul_le (Nat.zero_lt_succ 1)]
-    have h : 2 * (k * j) ≤ (k + j) * (k + j - 1) := by
-      rcases Nat.eq_zero_or_pos k with rfl | hk0
-      · simp
-      rcases Nat.eq_zero_or_pos j with rfl | hj0
-      · simp
-      -- `(k + j) (k + j - 1) = k (k - 1) + j (j - 1) + 2 k j`.
-      have hsub : k + j - 1 = (k - 1) + j := by omega
-      rw [hsub]
-      zify [hk0, hj0]
-      nlinarith [mul_nonneg (by omega : (0 : ℤ) ≤ (k : ℤ) - 1) (by omega : (0 : ℤ) ≤ (j : ℤ)),
-        mul_nonneg (by omega : (0 : ℤ) ≤ (k : ℤ)) (by omega : (0 : ℤ) ≤ (j : ℤ) - 1)]
-    omega
+    rw [Nat.add_sub_cancel_left, Nat.add_choose_two]
+    exact Nat.le_add_left _ _
   · rw [Nat.sub_eq_zero_of_le (by omega), mul_zero]
     exact Nat.zero_le _
 
