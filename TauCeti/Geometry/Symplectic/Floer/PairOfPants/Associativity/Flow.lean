@@ -101,6 +101,21 @@ theorem associativityFlow_def (L τ : ℝ) (w : ℂ) :
         (associativityScale (Real.exp (-(2 * π * L)) / 4)) 0 τ w :=
   (rfl)
 
+/-- Beyond the height `1`, the end lift of the end at `0` lies on a circle of radius
+`exp (-2π Re z) / 2 ≤ exp (-2π) / 2 ≤ 1 / 4` about `0`, where the flow along the associativity
+path is affine. -/
+private theorem norm_cylindricalEndLift_zero_le_quarter {z : ℂ} (hz : 1 ≤ z.re) :
+    ‖zero.cylindricalEndLift z‖ ≤ 1 / 4 := by
+  have hexp : 2 ≤ Real.exp (2 * π) := by
+    linarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
+  have hinv := inv_anti₀ (by norm_num) hexp
+  calc ‖zero.cylindricalEndLift z‖ = zero.endRadius z.re := by
+        rw [← zero.norm_cylindricalEndLift_sub_endCenter, endCenter_zero, sub_zero]
+    _ ≤ zero.endRadius 1 := (zero.endRadius_le_endRadius_iff).2 hz
+    _ ≤ 1 / 4 := by
+        rw [endRadius_of_ne_inf (by decide), mul_one, Real.exp_neg]
+        linarith
+
 variable (hL : 0 ≤ L)
 include hL
 
@@ -131,19 +146,10 @@ theorem associativityFlow_add_mul_cylindricalEndLift (τ : ℝ) (i : Fin 3) {z :
         associativityScale (Real.exp (-(2 * π * L)) / 4) 0 i * zero.cylindricalEndLift z) =
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
         associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z := by
-  have hnorm : ‖zero.cylindricalEndLift z‖ ≤ 1 / 4 := by
-    have h : ‖zero.cylindricalEndLift z‖ = Real.exp (-(2 * π * z.re)) / 2 := by
-      simpa using norm_add_mul_cylindricalEndLift_sub 0 1 z
-    rw [h]
-    have hexp : 2 ≤ Real.exp (2 * π * z.re) := by
-      have := Real.add_one_le_exp (2 * π * z.re)
-      nlinarith [Real.two_le_pi]
-    rw [Real.exp_neg]
-    have := inv_anti₀ (by norm_num) hexp
-    linarith
   exact configurationFlow_add_mul (contDiff_associativityCenter _) (contDiff_associativityScale _)
     (associativityScale_ne_zero_of_nonneg hL)
-    (pairwise_add_le_norm_associativityCenter_sub_of_nonneg hL) i hnorm 0 τ
+    (pairwise_add_le_norm_associativityCenter_sub_of_nonneg hL) i
+    (norm_cylindricalEndLift_zero_le_quarter hz) 0 τ
 
 /-- **The flow along the associativity path is the identity outside the disc of radius
 `2 exp (2π)`**, in particular on the part `s ≤ -2` of the output end. -/
@@ -312,12 +318,9 @@ private theorem realChart_associativityFlow_endChart_inf (hL : 0 ≤ L) {z : ℝ
     (hz : z.1 ≤ -2) : realChart (associativityFlow L τ) (endChart inf z) = endChart inf z := by
   rw [realChart_apply, endChart_apply, ContinuousLinearEquiv.symm_apply_apply,
     associativityFlow_of_lt_norm hL τ]
-  have hre : (-(2 * (π : ℂ)) * Complex.equivRealProdCLM.symm z).re = -(2 * π) * z.1 := by
-    rw [show -(2 * (π : ℂ)) = ((-(2 * π) : ℝ) : ℂ) by push_cast; ring, Complex.re_ofReal_mul]
-    simp
-  rw [cylindricalEndLift_inf, norm_mul, Complex.norm_exp, hre, Complex.norm_two]
-  have : Real.exp (2 * π) < Real.exp (-(2 * π) * z.1) :=
-    Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
+  have h := two_mul_exp_le_norm_cylindricalEndLift_inf (R := 2)
+    (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
+  have : Real.exp (2 * π) < Real.exp (2 * π * 2) := Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])
   linarith
 
 end Ends
