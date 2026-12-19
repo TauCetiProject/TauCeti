@@ -423,9 +423,6 @@ theorem eventually_le_mul_integral_floerLinearizationAdjoint_associativityPertur
             (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
               Complex.I)
             (preglueEnd inf x u v R) η z‖ ^ 2 := by
-  obtain ⟨-, -, hout⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
-      (by linarith) τ
   -- On the output end `∞` the end Hamiltonian is the reversed Hamiltonian `-Hout(-t)`.
   have hHe : positiveEndHamiltonian (fun _ : Puncture ↦ Hout) inf = fun t y ↦ -Hout (-t) y :=
     positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf
@@ -437,9 +434,8 @@ theorem eventually_le_mul_integral_floerLinearizationAdjoint_associativityPertur
       (realChart (fun w ↦ 0 + 1 * w) (positiveEndChart inf ζ), y) := by
     rw [realChart_zero_add_one_mul]
     exact contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL
-      (equivRealProdCLM_symm_positiveEndChart_inf_ne
-        (fun j ↦ by linarith [hout j, norm_nonneg (associativityScale
-          (Real.exp (-(2 * π * L)) / 4) τ j)]) (by linarith)) y w
+      (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+        (by linarith)) y w
   have h :=
   eventually_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_preglueAffineEnd
     ω inf (c := 0) (a := 1) one_ne_zero (K := associativityPerturbation H Hout G G' L τ)

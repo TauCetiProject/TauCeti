@@ -13,10 +13,15 @@ import TauCeti.Probability.Kernel.ConditionalExpectation
 /-!
 # A common domain for the ergodic component map
 
-The invariant tests from the mean ergodic theorem identify all ergodic
-probabilities supported on a single conull set. Countability of the
-acting monoid lets us impose invariance of each test at every point
-of this set. The probabilities may be mutually singular.
+`TauCeti.exists_conull_forall_ergodicSMul_ae_actionComponentKernel_eq` gives one
+`μ`-conull set `Q` for a countable monoid action on a standard Borel space with
+finite invariant measure `μ`. For every ergodic probability `η` carried by `Q`,
+`actionComponentKernel D μ x = η` for `η`-almost every `x`. This also holds when
+`η` is singular to `μ`.
+
+This common set lets us identify the component measure after transport by a
+measurable map. We can check that the image probability is ergodic and gives
+full mass to `Q` without choosing a new exceptional set for each probability.
 -/
 
 public section

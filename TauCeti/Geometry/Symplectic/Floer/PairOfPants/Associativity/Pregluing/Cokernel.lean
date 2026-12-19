@@ -191,9 +191,9 @@ theorem
     (((hHouts.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg).of_le (by norm_num)) hx
   -- Beyond the height `2`, the output end avoids the centers, so `u` is `C²` there.
   have hu₂ (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) : ContDiffAt ℝ 2 u (positiveEndChart inf ζ) :=
-    (hu.contDiffAt (hU.mem_nhds (equivRealProdCLM_symm_positiveEndChart_inf_ne
-      (fun i ↦ (le_add_of_nonneg_right (by positivity)).trans (hout i))
-      (by linarith)))).of_le (by norm_num)
+    (hu.contDiffAt (hU.mem_nhds
+      (equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
+        (by linarith)))).of_le (by norm_num)
   -- The uniform injectivity estimate of the formal adjoint along `w_R`.
   have hunif :=
     eventually_adjointEnergy_le_floerLinearizationAdjoint_associativityPerturbation_preglueEnd ω hL

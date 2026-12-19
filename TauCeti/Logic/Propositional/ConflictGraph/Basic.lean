@@ -25,8 +25,6 @@ Its literals are consistent, so one assignment makes all of them true and hence 
 
 public section
 
-open Std.Sat (Literal)
-
 namespace TauCeti.Propositional
 
 variable {V : Type*}

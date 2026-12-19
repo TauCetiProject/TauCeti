@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Connection
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
 /-!
 # The projected Dirac equation for fields in a flat chart
@@ -230,15 +229,9 @@ theorem norm_covariantDBar_le_of_flatDirac_eq_zero :
       flatDirac_smul_const ρ hα _ e, flatDirac_eq_sum ρ e] at hD
     rw [← hD]
     simp only [map_add, map_smul, Finset.sum_add_distrib]
-  -- `2 ‖∂bar_c α‖ ‖u x‖ = ‖∑ₖ c(eₖ) ∇_{eₖ} β‖ ≤ 2 |∇_b β|`, and `‖u x‖ = 1`.
-  obtain ⟨g, p, hre, him⟩ := e.exists_inner_eq_re_and_inner_eq_im (covariantDeriv c α x)
-  have heq := two_mul_norm_mul_norm_eq_norm_sum_ι_apply_of_sum_ι_apply_eq_zero hQ hJ e hre him
-    hρ hψ (covariantDBar_apply J c α x) hdirac
-  have h1 : ‖(u x : W)‖ = 1 := by simpa using hu₁.self_of_nhds
-  have hle := heq.trans_le (norm_sum_ι_apply_le_sqrt_card_mul_sqrt hQ hρ e _)
-  rw [h1, mul_one, ← finrank_eq_card_basis e.toBasis, Fact.out (p := finrank ℝ V = 4),
-    Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le] at hle
-  linarith
+  simpa only [hu₁.self_of_nhds, mul_one] using
+    norm_mul_norm_le_sqrt_sum_norm_sq_of_sum_ι_apply_eq_zero hQ hJ e hρ hψ
+      (covariantDeriv c α x) (covariantDBar_apply J c α x) hdirac
 
 end Dirac
 

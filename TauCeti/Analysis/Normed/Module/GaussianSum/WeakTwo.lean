@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.Normed.Lp.Weak
+public import TauCeti.Analysis.Normed.Lp.Weak.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
