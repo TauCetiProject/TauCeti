@@ -135,9 +135,10 @@ subsequence `φ`:
   limit: the loops `t ↦ v(φ'_q(s, t))` converge to `γ 0` as `s → ∞`, pointwise in `M` and
   uniformly after applying `e`.
 
-Beyond the height `T` every datum `K_{L(p)}` with `p ∈ C` is the cylindrical datum `H_q(t) dt` of
-the outer Hamiltonians and every structure `J_p` is `J_q(t)`, so the levels are Floer cylinders of
-the outer data. -/
+The statement records of the height `T` only that `T₀ ≤ T` and that the heights `σ i n` of the
+levels lie above `max T 2 + 1`. The proof chooses `T` so large, depending on the window `C`
+through the neck positions, that the data are cylindrical beyond it; this cylindricity is not part
+of the conclusion. -/
 theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (G q)))
