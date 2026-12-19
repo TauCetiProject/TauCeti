@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
-import TauCeti.Topology.Algebra.Group.Submonoid
+import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # Matrix coefficients on subgroups of finite index
