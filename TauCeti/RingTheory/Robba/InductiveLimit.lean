@@ -61,7 +61,7 @@ theorem inductiveLimitTopology_eq_of_cofinal {ι : Type*} {σ : ι → Set.Iio (
     (hσ : ∀ r, ∃ i, r ≤ σ i) :
     inductiveLimitTopology K =
       finalUltrametricTopology (fun i ↦ (ofAnnulus (R := K) (σ i)).toLinearMap) :=
-  finalUltrametricTopology_eq_of_seminorms_eq (seminorms_ofAnnulus_eq_of_cofinal hσ)
+  eq_of_seminorms_eq (seminorms_ofAnnulus_eq_of_cofinal hσ)
 
 /-- Each open annulus maps continuously into the inductive limit. -/
 theorem continuous_ofAnnulus (r : Set.Iio (1 : ℝ)) :

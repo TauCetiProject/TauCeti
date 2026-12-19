@@ -50,7 +50,7 @@ def finalUltrametricTopology : TopologicalSpace F :=
 namespace FinalUltrametricTopology
 
 /-- Families admitting the same ultrametric seminorms generate the same final topology. -/
-theorem finalUltrametricTopology_eq_of_seminorms_eq {κ : Type*} {G : κ → Type*}
+theorem eq_of_seminorms_eq {κ : Type*} {G : κ → Type*}
     [∀ j, AddCommGroup (G j)] [∀ j, Module K (G j)] [∀ j, TopologicalSpace (G j)]
     {f : ∀ i, E i →ₗ[K] F} {g : ∀ j, G j →ₗ[K] F}
     (h : seminorms f = seminorms g) : finalUltrametricTopology f = finalUltrametricTopology g := by
