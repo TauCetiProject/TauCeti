@@ -118,8 +118,12 @@ theorem powerResidueSymbolIdeal_span_intCast_mk_one_sub_toInteger {t : ℤ}
   -- In the group of cube roots, squaring twice is the identity.
   have hχcube : χ (Ideal.Quotient.mk I (1 - ω)) ^ 3 = 1 :=
     powerResidueSymbolIdeal_pow_eq_one (MulChar.apply_ne_zero_iff.mp hχ0)
-  rw [mul_comm 2, zpow_mul, ← hχω, zpow_ofNat, ← hχ2, ← map_pow]
-  rw [← pow_mul, pow_succ _ 3, hχcube, one_mul]
+  have hχ4 : χ (Ideal.Quotient.mk I (1 - ω)) ^ (2 * 2) =
+      χ (Ideal.Quotient.mk I (1 - ω)) := by
+    rw [show (2 : ℕ) * 2 = 3 + 1 by norm_num, pow_succ, hχcube, one_mul]
+  have hω2 : χ (Ideal.Quotient.mk I ω) ^ 2 = χ (Ideal.Quotient.mk I (1 - ω)) := by
+    rw [← hχ2, ← pow_mul, hχ4]
+  rw [mul_comm 2, zpow_mul, ← hχω, zpow_ofNat, ← map_pow, hω2]
 
 /- The inert prime `2` gives a nontrivial symbol. -/
 example : ((powerResidueSymbolIdeal (span {((2 : ℤ) : 𝓞 K)}) 3
@@ -153,11 +157,15 @@ private theorem cubic_reciprocity_of_eq_add_mul {π : 𝓞 K} (hπ : IsPrimaryEi
 
 -- The relation a(1 - ω) = π - (a + b)ω compares the two rational numerators.
 private theorem cubic_symbol_mul_one_sub {a b : ℤ} :
-    let π := (a : 𝓞 K) + b * hζ.toInteger
-    let χ := powerResidueSymbolIdeal (span {π}) 3
-    let q := Ideal.Quotient.mk (span {π})
-    χ (q a) * χ (q (1 - hζ.toInteger)) = χ (q ((a + b : ℤ) : 𝓞 K)) * χ (q hζ.toInteger) := by
-  intro π χ q
+    powerResidueSymbolIdeal (span {(a : 𝓞 K) + b * hζ.toInteger}) 3
+        (Ideal.Quotient.mk _ (a : 𝓞 K)) *
+      powerResidueSymbolIdeal (span {(a : 𝓞 K) + b * hζ.toInteger}) 3
+        (Ideal.Quotient.mk _ (1 - hζ.toInteger)) =
+    powerResidueSymbolIdeal (span {(a : 𝓞 K) + b * hζ.toInteger}) 3
+        (Ideal.Quotient.mk _ ((a + b : ℤ) : 𝓞 K)) *
+      powerResidueSymbolIdeal (span {(a : 𝓞 K) + b * hζ.toInteger}) 3
+        (Ideal.Quotient.mk _ hζ.toInteger) := by
+  let π := (a : 𝓞 K) + b * hζ.toInteger
   have he : (a : 𝓞 K) * (1 - hζ.toInteger) = π - (((a + b : ℤ) : 𝓞 K) * hζ.toInteger) := by
     dsimp [π]
     push_cast
@@ -185,7 +193,6 @@ theorem powerResidueSymbolIdeal_mk_one_sub_toInteger {a b : ℤ}
     (by unfold Int.ModEq at hab; omega) hc' (x := 1 - hζ.toInteger)
     (by push_cast; ring)
   have he := hζ.cubic_symbol_mul_one_sub (a := a) (b := b)
-  dsimp only at he
   rw [cubic_reciprocity_of_eq_add_mul hπ hp (t := a)
     (by unfold Int.ModEq at ha; omega) hc.symm rfl, ht] at he
   have hK := congrArg (algebraMap (𝓞 K) K) he
