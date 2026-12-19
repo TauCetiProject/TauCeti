@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.Quotient
 public import TauCeti.Algebra.Order.Group.Subgroup
 import Mathlib.Algebra.Group.Subgroup.Order
+import Mathlib.Algebra.Order.Ring.Abs
 
 /-!
 # Convex subgroups of ordered groups
@@ -51,6 +52,8 @@ This file develops the basic theory following Wedhorn, *Adic Spaces* (arXiv:1910
 * `TauCeti.ConvexSubgroup.mem_closure_of_nonempty_of_mul_mem_of_one_le` : For a nonempty set of
   elements `≥ 1` closed under multiplication, membership in the convex closure is boundedness
   by a single member.
+* `TauCeti.ConvexSubgroup.mem_of_zpow_mem` : Convex subgroups are saturated: a convex subgroup
+  containing a nonzero power of `g` contains `g`.
 * `TauCeti.ConvexSubgroup.lt_closure_singleton` : An element outside a convex subgroup
   generates a strictly larger one.
 * `TauCeti.ConvexSubgroup.mulArchimedean_iff_forall_eq_bot_or_eq_top` : A linearly ordered
@@ -449,6 +452,14 @@ end TotalOrder
 section OrderedCommGroup
 
 variable {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
+
+/-- **Convex subgroups are saturated.** A convex subgroup containing a nonzero integer power of
+`g` contains `g`. -/
+theorem mem_of_zpow_mem {H : ConvexSubgroup Γ} {g : Γ} {n : ℤ} (hg : g ^ n ∈ H) (hn : n ≠ 0) :
+    g ∈ H := by
+  refine mem_of_mabs_le_mabs hg ?_
+  rw [mabs_zpow, Int.abs_eq_natAbs, zpow_natCast]
+  exact le_self_pow (one_le_mabs g) (Int.natAbs_ne_zero.mpr hn)
 
 /-! ### The largest convex subgroup avoiding an element -/
 

@@ -10,7 +10,6 @@ public import Mathlib.Order.KrullDimension
 public import Mathlib.SetTheory.Cardinal.ENat
 public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 
-import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 
 /-!
@@ -24,15 +23,13 @@ inequality *height ≤ rational rank*. The inequality can be strict: the subgrou
 has rank two but only the two convex subgroups `⊥` and `⊤`.
 
 The reason is that a convex subgroup `H` is *saturated*: if a nonzero power `g ^ n` lies in `H` then
-so does `g`, because `|g|ₘ ≤ |g ^ n|ₘ`. Hence, given a strictly increasing chain
-`H₀ < H₁ < ⋯ < Hₙ` of convex subgroups and elements `gᵢ ∈ Hᵢ₊₁ \ Hᵢ`, the `gᵢ` are independent
-over `ℤ`: in a relation `∏ gᵢ ^ cᵢ = 1` whose last nonzero exponent is `c_j`, the power
-`g_j ^ c_j` lies in `H_j`, so `g_j ∈ H_j`, a contradiction.
+so does `g`, because `|g|ₘ ≤ |g ^ n|ₘ` (`TauCeti.ConvexSubgroup.mem_of_zpow_mem`). Hence, given a
+strictly increasing chain `H₀ < H₁ < ⋯ < Hₙ` of convex subgroups and elements `gᵢ ∈ Hᵢ₊₁ \ Hᵢ`,
+the `gᵢ` are independent over `ℤ`: in a relation `∏ gᵢ ^ cᵢ = 1` whose last nonzero exponent is
+`c_j`, the power `g_j ^ c_j` lies in `H_j`, so `g_j ∈ H_j`, a contradiction.
 
 ## Main results
 
-* `TauCeti.ConvexSubgroup.mem_of_zpow_mem`: a convex subgroup containing a nonzero power of `g`
-  contains `g`.
 * `TauCeti.ConvexSubgroup.linearIndependent_of_mem_of_notMem`: elements chosen from the successive
   differences of a chain of convex subgroups are linearly independent over `ℤ`.
 * `TauCeti.ConvexSubgroup.natCast_le_rank_of_strictMono`: a strictly increasing chain of `n + 1`
@@ -53,14 +50,6 @@ open Cardinal
 namespace TauCeti.ConvexSubgroup
 
 variable {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
-
-/-- **Convex subgroups are saturated.** A convex subgroup containing a nonzero integer power of
-`g` contains `g`. -/
-theorem mem_of_zpow_mem {H : ConvexSubgroup Γ} {g : Γ} {n : ℤ} (hg : g ^ n ∈ H) (hn : n ≠ 0) :
-    g ∈ H := by
-  refine mem_of_mabs_le_mabs hg ?_
-  rw [mabs_zpow, Int.abs_eq_natAbs, zpow_natCast]
-  exact le_self_pow (one_le_mabs g) (Int.natAbs_ne_zero.mpr hn)
 
 /-- **Independence along a chain of convex subgroups.** Let `H₀ ≤ H₁ ≤ ⋯ ≤ Hₙ` be convex subgroups
 and `g₀, …, gₙ₋₁` elements with `gᵢ ∈ Hᵢ₊₁` and `gᵢ ∉ Hᵢ`. Then the `gᵢ` are linearly independent
