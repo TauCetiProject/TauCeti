@@ -130,9 +130,8 @@ theorem isTopologicallyEssSurj_of_isLocalHomeomorph [IsGroupoid D]
 omit [TopologicalSpace (Quiver.Total C)] in
 /-- A topologically essentially surjective functor into a groupoid is essentially surjective: the
 local choice at `y` itself gives an arrow `F (c y) ⟶ y`, which is an isomorphism. -/
-theorem IsTopologicallyEssSurj.essSurj {D : Type*} [Groupoid D] [TopologicalSpace D]
-    [TopologicalSpace (Quiver.Total D)] {F : C ⥤ D} (hF : F.IsTopologicallyEssSurj) :
-    F.EssSurj where
+theorem IsTopologicallyEssSurj.essSurj [IsGroupoid D] {F : C ⥤ D}
+    (hF : F.IsTopologicallyEssSurj) : F.EssSurj where
   mem_essImage y := by
     obtain ⟨c, α, -, -, hα⟩ := hF.exists_local_section y
     obtain ⟨hl, hr⟩ := hα.self_of_nhds
