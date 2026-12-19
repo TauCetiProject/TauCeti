@@ -36,8 +36,9 @@ theorem IsometryEquiv.eq_refl_of_homotopic_id_of_three_le_encard_limitSet
   obtain ⟨a, ha, hLift⟩ := e.exists_pgl_lift_mem_centralizer_of_homotopic_id he
   have ha1 : a = 1 := by
     rwa [Γ.centralizer_map_toPGL_eq_bot_of_three_le_encard_limitSet hΓ, Subgroup.mem_bot] at ha
-  ext q
-  obtain ⟨z, rfl⟩ := Quotient.exists_rep q
-  rw [IsometryEquiv.coe_eq_toEquiv (IsometryEquiv.refl _)]
-  simpa only [ha1, one_smul, IsometryEquiv.refl, Equiv.refl_apply]
-    using (hLift z).symm
+  calc
+    e = 1 := by
+      ext q
+      obtain ⟨z, rfl⟩ := Quotient.exists_rep q
+      simpa only [ha1, one_smul, IsometryEquiv.coe_one, id_eq] using (hLift z).symm
+    _ = IsometryEquiv.refl _ := rfl
