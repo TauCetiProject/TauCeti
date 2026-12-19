@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # The norm square of a moment map
@@ -109,14 +110,6 @@ def momentNormSq (μ : M → Module.Dual ℝ 𝔤) (K : Module.Dual ℝ 𝔤 →
 theorem momentNormSq_apply (μ : M → Module.Dual ℝ 𝔤) (K : Module.Dual ℝ 𝔤 →ₗ[ℝ] 𝔤) (x : M) :
     momentNormSq μ K x = μ x (K (μ x)) :=
   (rfl)
-
-/-- Expanding `ν` in the dual basis of a finite basis `b` of `𝔤`:
-`Σ i, ⟨ν, b i⟩ ⟨D, K (b.coord i)⟩ = ⟨D, K ν⟩`. -/
-theorem _root_.Module.Basis.sum_apply_mul_apply_coord {ι : Type*} [Fintype ι]
-    (b : Module.Basis ι ℝ 𝔤) (K : Module.Dual ℝ 𝔤 →ₗ[ℝ] 𝔤) (ν D : Module.Dual ℝ 𝔤) :
-    ∑ i, ν (b i) * D (K (b.coord i)) = D (K ν) := by
-  conv_rhs => rw [← b.sum_dual_apply_smul_coord ν]
-  simp only [map_sum, map_smul, smul_eq_mul]
 
 /-- Expanding `μ x` in the dual basis of a finite basis `b` of `𝔤` writes the norm square as
 `Σ i, ⟨μ x, b i⟩ ⟨μ x, K (b.coord i)⟩`, a sum of products of components of `μ`. -/

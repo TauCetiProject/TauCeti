@@ -216,13 +216,13 @@ omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G]
 `μ_α^1`, the fundamental vector field `ξ_M` vanishes at `y` exactly when the coordinates of `ψ y` of
 nonzero weight vanish. -/
 private theorem fundamental_eq_zero_iff_mem_coordSubmodule (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsSymplectic) {ξ : GroupLieAlgebra I G} {x₀ : M} {n : ℕ}
+    (hσ : σ.IsNondegenerate) {ξ : GroupLieAlgebra I G} {x₀ : M} {n : ℕ}
     {ψ : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) M
       (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞} {α : Fin n → StrongDual ℝ ℝ}
     (hψ : ∀ y ∈ ψ.source, μ y ξ = μ x₀ ξ + weightMomentMap α (ψ y) 1) {y : M}
     (hy : y ∈ ψ.source) :
     InfinitesimalAction.fundamental I G I' M ξ y = 0 ↔ ψ y ∈ coordSubmodule {k | α k 1 = 0} := by
-  rw [← h.toIsMomentMap.mem_criticalPoints_iff (hσ.isNondegenerate.nondegenerate_bilinFormAt y) ξ,
+  rw [← h.toIsMomentMap.mem_criticalPoints_iff (hσ.nondegenerate_bilinFormAt y) ξ,
     mem_criticalPoints, ψ.mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero (by simp) hy
       (h.toIsMomentMap.mdifferentiableAt ξ y)]
   -- Near `ψ y`, `μ^ξ ∘ ψ⁻¹` is `μ^ξ(x₀) + μ_α^1`.
@@ -380,7 +380,7 @@ coordinates of positive weight vanish. At a point `y` of the chart, `‖μ‖²`
 when `ψ y ∈ Σ`; and if `μ y = β` whenever `y` is critical, then `y` is critical exactly when
 `ψ y ∈ Σ` and `‖μ‖²(y) = ‖μ‖²(x₀)`. -/
 private theorem le_momentNormSq_and_mvfderiv_eq_zero_iff (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsSymplectic) {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
+    (hσ : σ.IsNondegenerate) {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
     (hKpos : ∀ ν : Dual ℝ (GroupLieAlgebra I G), ν ≠ 0 → 0 < ν (K ν)) {x₀ : M} {n : ℕ}
     {ψ : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) M
@@ -407,7 +407,7 @@ private theorem le_momentNormSq_and_mvfderiv_eq_zero_iff (h : σ.IsEquivariantMo
       InfinitesimalAction.fundamental I G I' M (K (μ y)) y = 0 := by
     rw [← mem_criticalPoints]
     exact h.toIsMomentMap.mem_criticalPoints_momentNormSq_iff hK
-      (hσ.isNondegenerate.nondegenerate_bilinFormAt y)
+      (hσ.nondegenerate_bilinFormAt y)
   have hfund := fundamental_eq_zero_iff_mem_coordSubmodule h hσ hψ hy
   have hg := hψ y hy
   refine ⟨fun hS ↦ ?_, fun hloc ↦ ⟨fun hc ↦ ?_, fun ⟨hS, hfc⟩ ↦ ?_⟩⟩
@@ -513,7 +513,7 @@ omit [T2Space M] [I.Boundaryless] [CompactSpace G] [T2Space G] in
 `μ y = β`. The critical Hessian at `y` is positive semidefinite on the preimage `K_y` under `dψ_y`
 of the vectors whose coordinates of positive weight vanish, and `dim K_y + ind_y ‖μ‖² = dim M`. -/
 private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
-    (hσ : σ.IsSymplectic) (h : σ.IsEquivariantMomentMap μ)
+    (hσ : σ.IsNondegenerate) (h : σ.IsEquivariantMomentMap μ)
     {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
     (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
     (hKpos : ∀ ν : Dual ℝ (GroupLieAlgebra I G), ν ≠ 0 → 0 < ν (K ν)) {x₀ : M} {n : ℕ}
@@ -535,7 +535,7 @@ private theorem criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
     refine (fundamental_eq_zero_iff_mem_coordSubmodule h hσ hψ hy).1 ?_
     rw [← hμ]
     exact (h.toIsMomentMap.mem_criticalPoints_momentNormSq_iff hK
-      (hσ.isNondegenerate.nondegenerate_bilinFormAt y)).1 (mem_criticalPoints.2 hc)
+      (hσ.nondegenerate_bilinFormAt y)).1 (mem_criticalPoints.2 hc)
   have hf : ContMDiffAt I' 𝓘(ℝ) 2 (momentNormSq μ K) y :=
     (h.toIsMomentMap.contMDiff_momentNormSq.of_le (by simp)) y
   refine ⟨fun v hv ↦ (criticalHessian_apply_self_eq_hessianQuadraticForm_comp_symm (by simp) hy hf
@@ -633,13 +633,14 @@ theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq (h : σ.IsEquivar
     obtain ⟨u, hu⟩ := (ψ.bijective_mvfderiv (by simp) hy).2 (e.symm z)
     exact ⟨u, by rw [hDy, hu, e.apply_symm_apply]⟩
   · filter_upwards [hsrc] with x hx hxS
-    exact (le_momentNormSq_and_mvfderiv_eq_zero_iff h hσ hK hKpos hψ hx).1 ((hmem _).1 hxS)
+    exact (le_momentNormSq_and_mvfderiv_eq_zero_iff h hσ.isNondegenerate hK hKpos hψ hx).1
+      ((hmem _).1 hxS)
   · filter_upwards [hsrc, hloc] with x hx hlx
     rw [hmem]
-    exact (le_momentNormSq_and_mvfderiv_eq_zero_iff h hσ hK hKpos hψ hx).2 hlx
+    exact (le_momentNormSq_and_mvfderiv_eq_zero_iff h hσ.isNondegenerate hK hKpos hψ hx).2 hlx
   · filter_upwards [hsrc, hloc, hD] with y hy hly hDy hc
-    obtain ⟨h1, h2⟩ := criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex hσ h hK hKpos hψ
-      hrot hy hc (hly hc)
+    obtain ⟨h1, h2⟩ := criticalHessian_nonneg_and_finrank_add_manifoldMorseIndex
+      hσ.isNondegenerate h hK hKpos hψ hrot hy hc (hly hc)
     refine ⟨fun v hv ↦ h1 v ((hmem _).1 (hDy v ▸ hv)), ?_⟩
     have hKy : S.comap (mvfderiv I' (fun x ↦ e (ψ x)) y : TangentSpace I' y →ₗ[ℝ] _) =
         (coordSubmodule {k | ¬0 < α k 1}).comap (mvfderiv I' ψ y : TangentSpace I' y →ₗ[ℝ]
@@ -656,7 +657,7 @@ invariant under the coadjoint action, so by Kirwan's finiteness theorem
 (`finite_image_mk_orbitRel_criticalPoints_momentNormSq`, in this namespace) it takes finitely many
 values on the critical set, and it vanishes exactly at `β`. -/
 theorem eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq [CompactSpace M]
-    (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
+    (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsNondegenerate)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     {K : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G}
@@ -678,7 +679,7 @@ theorem eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq [Co
       Module.Dual.transpose_apply, LinearMap.comp_apply, Representation.inv_self_apply]
   -- So `φ ∘ μ` takes finitely many values on the critical set.
   have hfin : ((fun y ↦ φ (μ y)) '' criticalPoints I' (momentNormSq μ K)).Finite := by
-    refine ((h.finite_image_mk_orbitRel_criticalPoints_momentNormSq hσ.isNondegenerate hG hK hKpos
+    refine ((h.finite_image_mk_orbitRel_criticalPoints_momentNormSq hσ hG hK hKpos
       hKG).image (Quotient.lift φ fun a b hab ↦ ?_)).subset ?_
     · obtain ⟨g, rfl⟩ := (Representation.orbitRel_apply _).1 hab
       exact hφ g b
@@ -733,7 +734,8 @@ theorem exists_minimizingManifold_momentNormSq_of_coadjoint_eq_of_compactSpace [
         finrank ℝ (S.comap (mvfderiv I' Ψ y : TangentSpace I' y →ₗ[ℝ] EuclideanSpace ℝ (Fin m))) +
           manifoldMorseIndex I' (momentNormSq μ K) y = finrank ℝ E' :=
   h.exists_minimizingManifold_momentNormSq_of_coadjoint_eq hσ hG hK hKpos hKG hx₀ hβ
-    (h.eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq hσ hG hK hKpos hKG hβ)
+    (h.eventually_apply_eq_of_mvfderiv_momentNormSq_eq_zero_of_coadjoint_eq hσ.isNondegenerate hG hK
+      hKpos hKG hβ)
 
 end SmoothTwoForm.IsEquivariantMomentMap
 
