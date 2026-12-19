@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.MeasureTheory.Integral.Asymptotics
 
 /-!
@@ -173,11 +173,7 @@ theorem hasDerivAt_foldReferenceGerm (hs : s ≠ s₁) :
     HasDerivAt (foldReferenceGerm a s₁ e h)
       ((-(a / (s - s₁) ^ 2)) • e + (2 * (a / (s - s₁)) * -(a / (s - s₁) ^ 2)) • h) s := by
   have hβ : HasDerivAt (fun s ↦ a / (s - s₁)) (-(a / (s - s₁) ^ 2)) s := by
-    convert (((hasDerivAt_id s).sub_const s₁).inv (sub_ne_zero.2 hs)).const_mul a using 1
-    · ext s
-      simp [div_eq_mul_inv]
-    · simp only [id, div_eq_mul_inv]
-      ring
+    simpa [neg_div] using ((hasDerivAt_id s).sub_const s₁).const_div_pow (sub_ne_zero.2 hs) a 1
   convert (hβ.smul_const e).add ((hβ.pow 2).smul_const h) using 1
   · funext x
     rfl
