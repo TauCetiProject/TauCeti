@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.PointwiseConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!

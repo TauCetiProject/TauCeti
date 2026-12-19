@@ -6,6 +6,8 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Topology
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Terminal
 import TauCeti.Topology.UniformSpace.UniformConvergence.Terminal
 import Mathlib.Analysis.Calculus.MeanValue
 
@@ -17,6 +19,8 @@ before a terminal time extends through that time if the limit metric curve is le
 and the time derivatives of the coordinate jets have eventual compact-local bounds. The mean
 value theorem supplies the time-Lipschitz estimates, and the same filter converges at every time
 in the native chart `C^k` topology. In particular `k = ⊤` controls every spatial derivative.
+Compact-local time-Lipschitz bounds also construct smooth terminal chart coefficients
+whose lower bound is inherited from the curve.
 
 These are the terminal coordinate-jet conclusions used after selecting an interior limit in
 pointed compactness of ancient flows. The metrics are native tangent-bundle metrics on a common
@@ -134,5 +138,44 @@ theorem tendsto_chartCk_of_interior_of_bound_timeDeriv (k : ℕ∞) :
     ({t} ×ˢ K) (isCompact_singleton.prod hK)
     (prod_mono (singleton_subset_iff.mpr ht) hKx)
   exact (hjet.comp (fun z ↦ (t, z))).mono fun z hz ↦ ⟨mem_singleton _, hz⟩
+
+/-- Compact-local Lipschitz bounds on the spatial jets of a metric curve
+construct smooth terminal chart coefficients. A fixed lower bound relative
+to the model norm passes to the terminal chart coefficients. -/
+theorem exists_terminal_chartMetric [LocallyCompactSpace E]
+    {r : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    {a T c : ℝ} (haT : a < T) (x : M) :
+    withMetricOperatorNorms E in
+    (∀ q : ℕ, ∀ K : Set E, IsCompact K → K ⊆ (extChartAt I x).target →
+      ∃ L : ℝ≥0, ∀ z ∈ K, LipschitzOnWith L
+        (fun t ↦ iteratedFDeriv ℝ q ((r t).toNondegenerateMetric.chartMetric x) z) (Ico a T)) →
+    (∀ t ∈ Ico a T, ∀ z ∈ (extChartAt I x).target, ∀ v : E,
+      c * ‖v‖ ^ 2 ≤ (r t).toNondegenerateMetric.chartMetric x z v v) →
+    ∃ m : E → E →L[ℝ] E →L[ℝ] ℝ,
+      ContDiffOn ℝ ∞ m (extChartAt I x).target ∧
+      (∀ z ∈ (extChartAt I x).target, ∀ v : E, c * ‖v‖ ^ 2 ≤ m z v v) ∧
+      ∀ q : ℕ, ∀ K : Set E, IsCompact K → K ⊆ (extChartAt I x).target →
+        TendstoUniformlyOn
+          (fun t z ↦ iteratedFDeriv ℝ q ((r t).toNondegenerateMetric.chartMetric x) z)
+          (iteratedFDeriv ℝ q m) (𝓝[<] T) K := by
+  intro hjets hlower
+  let f := fun t ↦ (r t).toNondegenerateMetric.chartMetric x
+  obtain ⟨m, hm, hlim⟩ := TauCeti.exists_contDiffOn_of_lipschitzOnWith_iteratedFDeriv
+    (isOpen_extChartAt_target x) haT f
+    (fun t _ ↦ (r t).toNondegenerateMetric.contDiffOn_chartMetric x) hjets
+  refine ⟨m, hm, ?_, fun q K hK hKU ↦ (hlim q K hK hKU).2⟩
+  intro z hz v
+  have hp := (hlim 0 {z} isCompact_singleton (singleton_subset_iff.mpr hz)).2.tendsto_at
+    (mem_singleton z)
+  have hval : Tendsto (fun t ↦ f t z) (𝓝[<] T) (𝓝 (m z)) :=
+    Filter.Tendsto.of_iteratedFDeriv_zero hp
+  have hv : Tendsto (fun t ↦ f t z v v) (𝓝[<] T) (𝓝 (m z v v)) := by
+    have hc : Continuous (fun g : E →L[ℝ] E →L[ℝ] ℝ ↦ g v v) :=
+      (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp
+        (ContinuousLinearMap.apply ℝ (E →L[ℝ] ℝ) v).continuous
+    exact hc.continuousAt.tendsto.comp hval
+  apply ge_of_tendsto hv
+  filter_upwards [Ico_mem_nhdsLT haT] with t ht
+  exact hlower t ht z hz v
 
 end Bundle.ContMDiffRiemannianMetric

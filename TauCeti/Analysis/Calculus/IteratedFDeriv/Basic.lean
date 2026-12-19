@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -87,7 +88,7 @@ derivatives within `t` at points of `u` (`TauCeti.iteratedFDerivWithin_inter_ope
 
 public section
 
-open scoped NNReal Topology
+open scoped NNReal Topology ContDiff
 
 namespace TauCeti
 
@@ -147,6 +148,35 @@ end CurryFin2
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Convergence of the evaluated zeroth iterated derivative implies convergence of the values. -/
+theorem _root_.Filter.Tendsto.of_iteratedFDeriv_zero {α : Type*} {l : Filter α}
+    {f : α → E → F} {x : α → E} {g : E → F} {y : E}
+    (h : Filter.Tendsto (fun a ↦ iteratedFDeriv 𝕜 0 (f a) (x a)) l
+      (𝓝 (iteratedFDeriv 𝕜 0 g y))) :
+    Filter.Tendsto (fun a ↦ f a (x a)) l (𝓝 (g y)) := by
+  have h' := (continuousMultilinearCurryFin0 𝕜 E F).continuous.continuousAt.tendsto.comp h
+  simpa only [Function.comp_def, iteratedFDeriv_zero_eq_comp,
+    LinearIsometryEquiv.apply_symm_apply] using h'
+
+/-- Smoothness of the evaluated zeroth iterated derivative implies smoothness of the values. -/
+theorem _root_.ContDiffOn.of_iteratedFDeriv_zero {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {n : ℕ∞ω} {s : Set X} {f : X → E → F} {x : X → E}
+    (h : ContDiffOn 𝕜 n (fun a ↦ iteratedFDeriv 𝕜 0 (f a) (x a)) s) :
+    ContDiffOn 𝕜 n (fun a ↦ f a (x a)) s := by
+  simpa only [iteratedFDeriv_zero_eq_comp, Function.comp_def,
+    LinearIsometryEquiv.apply_symm_apply] using
+    (continuousMultilinearCurryFin0 𝕜 E F).contDiff.comp_contDiffOn h
+
+/-- A time derivative of the zeroth spatial derivative gives a time derivative of the values. -/
+theorem _root_.HasDerivAt.of_iteratedFDeriv_zero {f : 𝕜 → E → F} {g : E → F} {x : E} {t : 𝕜}
+    (h : HasDerivAt (fun a ↦ iteratedFDeriv 𝕜 0 (f a) x) (iteratedFDeriv 𝕜 0 g x) t) :
+    HasDerivAt (fun a ↦ f a x) (g x) t := by
+  simpa only [iteratedFDeriv_zero_eq_comp, Function.comp_def,
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    LinearIsometryEquiv.apply_symm_apply] using
+    (continuousMultilinearCurryFin0 𝕜 E F).toContinuousLinearEquiv.toContinuousLinearMap
+      |>.hasFDerivAt.comp_hasDerivAt t h
 
 /-- The first iterated derivative, uncurried, is the Fréchet derivative. -/
 @[simp]
@@ -517,10 +547,19 @@ theorem holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior {𝕜 F A : 
 
 /-- For a function of class `C^n` and `m < n`, the derivative of `D^m f` at `x` is
 `D^(m + 1) f x`, curried on the left. -/
+theorem _root_.ContDiffAt.hasFDerivAt_iteratedFDeriv {n : WithTop ℕ∞} {f : E → F} {m : ℕ}
+    {x : E} (hf : ContDiffAt 𝕜 n f x) (hm : m < n) :
+    HasFDerivAt (iteratedFDeriv 𝕜 m f) (iteratedFDeriv 𝕜 (m + 1) f x).curryLeft x := by
+  convert (hf.differentiableAt_iteratedFDeriv hm).hasFDerivAt using 1
+  ext v w
+  simp [fderiv_iteratedFDeriv]
+
+/-- For a function of class `C^n` and `m < n`, the derivative of `D^m f` at `x` is
+`D^(m + 1) f x`, curried on the left. -/
 theorem _root_.ContDiff.hasFDerivAt_iteratedFDeriv {n : WithTop ℕ∞} {f : E → F} {m : ℕ}
     (hm : m < n) (hf : ContDiff 𝕜 n f) (x : E) :
     HasFDerivAt (iteratedFDeriv 𝕜 m f) (iteratedFDeriv 𝕜 (m + 1) f x).curryLeft x :=
-  hf.ftaylorSeries.fderiv m hm x
+  hf.contDiffAt.hasFDerivAt_iteratedFDeriv hm
 
 /-- At a point of which `s` is a neighbourhood, every iterated derivative of `s.indicator g` is
 that of `g`. -/

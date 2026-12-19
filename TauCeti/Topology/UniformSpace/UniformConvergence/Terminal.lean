@@ -5,11 +5,13 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import Mathlib.Topology.EMetricSpace.Basic
 public import TauCeti.Topology.EMetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Topology.UniformSpace.Complete
 
 /-!
 # Uniform convergence through a terminal time
@@ -20,6 +22,10 @@ theorem requires no topology on `V` and no compactness. The compact-set theorem 
 rectangles from compact interior convergence, allowing a separate final interval and bound for
 each compact spatial set. Both statements preserve the original filter and allow pseudoemetric
 targets, including infinite distances.
+
+Completeness gives a left limit for a Lipschitz curve at the terminal time
+(`exists_tendsto_nhdsLT_of_lipschitzOnWith`). A common time-Lipschitz bound gives a uniform
+error estimate to a pointwise left limit (`tendstoUniformlyOn_nhdsLT_of_lipschitzOnWith`).
 
 The native metric consumer is in
 `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Terminal`: it extends the actual coordinate
@@ -38,6 +44,51 @@ open Set Filter
 open scoped Topology NNReal ENNReal
 
 namespace TauCeti
+
+/-- A Lipschitz curve into a complete pseudometric space admits a limit at the right endpoint. -/
+theorem exists_tendsto_nhdsLT_of_lipschitzOnWith {Y : Type*} [PseudoMetricSpace Y]
+    [CompleteSpace Y] {a T : ℝ} (haT : a < T)
+    {f : ℝ → Y} {L : ℝ≥0} (hf : LipschitzOnWith L f (Ico a T)) :
+    ∃ p, Tendsto f (𝓝[<] T) (𝓝 p) := by
+  rw [← nhdsWithin_Ico_eq_nhdsLT haT]
+  apply hf.uniformContinuousOn.exists_tendsto_nhdsWithin
+  rw [closure_Ico haT.ne]
+  exact ⟨haT.le, le_rfl⟩
+
+/-- A common Lipschitz constant in time gives a linear error bound to the pointwise left
+limit, and hence uniform convergence on the parameter set. -/
+theorem tendstoUniformlyOn_nhdsLT_of_lipschitzOnWith {Y X : Type*} [PseudoMetricSpace Y]
+    {a T : ℝ} (haT : a < T)
+    {f : ℝ → X → Y} {g : X → Y} {K : Set X} {L : ℝ≥0}
+    (hf : ∀ x ∈ K, LipschitzOnWith L (fun t ↦ f t x) (Ico a T))
+    (hg : ∀ x ∈ K, Tendsto (fun t ↦ f t x) (𝓝[<] T) (𝓝 (g x))) :
+    (∀ s ∈ Ico a T, ∀ x ∈ K, dist (f s x) (g x) ≤ L * (T - s)) ∧
+      TendstoUniformlyOn f g (𝓝[<] T) K := by
+  have hid : Tendsto (fun s : ℝ ↦ s) (𝓝[<] T) (𝓝 T) :=
+    tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+  have hbound (s : ℝ) (hs : s ∈ Ico a T) (x : X) (hx : x ∈ K) :
+      dist (f s x) (g x) ≤ L * (T - s) := by
+    have hn : Tendsto (fun t ↦ dist (f s x) (f t x)) (𝓝[<] T)
+        (𝓝 (dist (f s x) (g x))) := tendsto_const_nhds.dist (hg x hx)
+    have hr : Tendsto (fun t ↦ L * |t - s|) (𝓝[<] T) (𝓝 (L * |T - s|)) :=
+      tendsto_const_nhds.mul ((hid.sub tendsto_const_nhds).abs)
+    have hh : dist (f s x) (g x) ≤ L * |T - s| :=
+      le_of_tendsto_of_tendsto hn hr (by
+        filter_upwards [Ico_mem_nhdsLT haT] with t ht
+        rw [dist_comm (f s x), ← Real.dist_eq]
+        exact (hf x hx).dist_le_mul t ht s hs)
+    simpa only [abs_of_nonneg (sub_nonneg.mpr hs.2.le)] using hh
+  refine ⟨hbound, ?_⟩
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  have hr : Tendsto (fun s : ℝ ↦ L * (T - s)) (𝓝[<] T) (𝓝 0) := by
+    simpa only [sub_self, mul_zero] using tendsto_const_nhds.mul
+      (tendsto_const_nhds.sub hid : Tendsto (fun s : ℝ ↦ T - s) (𝓝[<] T) (𝓝 (T - T)))
+  filter_upwards [Ico_mem_nhdsLT haT, (tendsto_order.mp hr).2 ε hε] with s hs hsmall
+  intro x hx
+  rw [dist_comm]
+  exact (hbound s hs x hx).trans_lt hsmall
+
 
 variable {ι X Y : Type*} {l : Filter ι} [PseudoEMetricSpace Y]
   {f : ι → ℝ × X → Y} {g : ℝ × X → Y} {a b : ℝ} {V : Set X} {L : ℝ≥0}
