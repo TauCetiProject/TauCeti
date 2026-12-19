@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.Basic
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 
@@ -25,12 +26,15 @@ transported along equivalences.
 
 ## Main results
 
-* `CategoryTheory.isNoetherianObject_iff_of_orderIso`: an object is Noetherian iff any partial
-  order isomorphic to its subobject lattice satisfies the ascending chain condition.
+* `CategoryTheory.isNoetherianObject_iff_of_orderIso`,
+  `CategoryTheory.isArtinianObject_iff_of_orderIso`: an object is Noetherian (Artinian) iff any
+  partial order isomorphic to its subobject lattice satisfies the ascending (descending) chain
+  condition.
 * `CategoryTheory.Equivalence.subobjectOrderIso_mk`: it sends the subobject represented by a
   monomorphism `f` to the one represented by `e.functor.map f`.
-* `CategoryTheory.Equivalence.isNoetherianObject_functor_obj_iff`: an equivalence preserves and
-  reflects Noetherian objects.
+* `CategoryTheory.Equivalence.isNoetherianObject_functor_obj_iff`,
+  `CategoryTheory.Equivalence.isArtinianObject_functor_obj_iff`: an equivalence preserves and
+  reflects Noetherian and Artinian objects.
 -/
 
 public section
@@ -46,6 +50,14 @@ theorem isNoetherianObject_iff_of_orderIso {C : Type u₁} [Category.{v₁} C] {
     IsNoetherianObject X ↔ WellFoundedGT α := by
   rw [IsNoetherianObject, ObjectProperty.is_iff, isNoetherianObject]
   exact ⟨fun _ ↦ e.symm.strictMono.wellFoundedGT, fun _ ↦ e.strictMono.wellFoundedGT⟩
+
+/-- An object is Artinian iff any partial order isomorphic to its subobject lattice satisfies the
+descending chain condition. -/
+theorem isArtinianObject_iff_of_orderIso {C : Type u₁} [Category.{v₁} C] {X : C}
+    {α : Type w} [PartialOrder α] (e : Subobject X ≃o α) :
+    IsArtinianObject X ↔ WellFoundedLT α := by
+  rw [IsArtinianObject, ObjectProperty.is_iff, isArtinianObject]
+  exact ⟨fun _ ↦ e.symm.strictMono.wellFoundedLT, fun _ ↦ e.strictMono.wellFoundedLT⟩
 
 namespace Equivalence
 
@@ -76,6 +88,13 @@ theorem isNoetherianObject_functor_obj_iff :
     IsNoetherianObject (e.functor.obj X) ↔ IsNoetherianObject X := by
   rw [isNoetherianObject_iff_of_orderIso (e.subobjectOrderIso X).symm,
     isNoetherianObject_iff_of_orderIso (OrderIso.refl (Subobject X))]
+
+/-- An equivalence of categories preserves and reflects Artinian objects, since it identifies
+their subobject lattices. -/
+theorem isArtinianObject_functor_obj_iff :
+    IsArtinianObject (e.functor.obj X) ↔ IsArtinianObject X := by
+  rw [isArtinianObject_iff_of_orderIso (e.subobjectOrderIso X).symm,
+    isArtinianObject_iff_of_orderIso (OrderIso.refl (Subobject X))]
 
 end Equivalence
 
