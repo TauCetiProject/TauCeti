@@ -21,6 +21,8 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
   `A.map φ - φ c • 1`.
 * `Matrix.ext_of_map_injective_family`: two matrices are equal when their entrywise images under
   a jointly injective family of maps agree at every index.
+* `Matrix.transpose_of_curry_comp_swap`: the matrix of a function `y ∘ swap` on `k × m` is the
+  transpose of the matrix of `y`.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
   over `α × β` built from a pair of matrices are the two matrices of the pair.
 * `Matrix.map_fst_mul_map_prod`, `Matrix.map_snd_mul_map_prod`: the components of
@@ -73,6 +75,12 @@ theorem ext_of_map_injective_family {m n ι α : Type*} {β : ι → Type*} (ψ 
     (h : ∀ i, M.map (ψ i) = N.map (ψ i)) : M = N :=
   Matrix.ext fun r c ↦ hψ <| funext fun i ↦ by
     simpa only [map_apply] using congr_fun₂ (h i) r c
+
+/-- The matrix of a function `y ∘ swap` on `k × m` is the transpose of the matrix of `y`. -/
+theorem transpose_of_curry_comp_swap {m k α : Type*} (y : m × k → α) :
+    (of (Function.curry (y ∘ Prod.swap)))ᵀ = of (Function.curry y) := by
+  ext
+  simp
 
 /-! ### Matrices over a product -/
 
