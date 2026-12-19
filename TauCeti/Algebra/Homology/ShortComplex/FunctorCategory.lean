@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.Algebra.Category.Grp.EpiMono
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
@@ -25,6 +26,9 @@ homomorphisms (`CategoryTheory.ShortComplex.exact_iff_forall_function_exact` and
 `CategoryTheory.ShortComplex.shortExact_of_forall_function_exact`), so an additive functor into
 such a functor category is exact once it sends exact sequences to objectwise exact sequences
 (`CategoryTheory.Functor.preservesFiniteLimits_and_preservesFiniteColimits_of_function_exact`).
+
+Filtered colimits of objectwise exact sequences of functors to abelian groups are exact
+(`AddCommGrpCat.exact_colimMap`).
 
 Additive functors are stable under extensions: when the source category has binary biproducts,
 the middle term of an exact sequence `F' ⟶ F ⟶ F''` with `F'` and `F''` additive is additive.
@@ -133,3 +137,22 @@ lemma preservesFiniteLimits_and_preservesFiniteColimits_of_function_exact
     (ShortComplex.exact_iff_forall_function_exact _).2 (h S hS)
 
 end CategoryTheory.Functor
+
+namespace AddCommGrpCat
+
+open CategoryTheory
+
+/-- Filtered colimits of exact sequences of abelian groups are exact: if `X ⟶ Y ⟶ Z` is exact at
+every object of a filtered category `J`, then so is the induced sequence of colimits. -/
+lemma exact_colimMap {J : Type w} [SmallCategory J] [IsFiltered J]
+    {X Y Z : J ⥤ AddCommGrpCat.{w}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (h : ∀ j, Function.Exact (f.app j) (g.app j)) :
+    Function.Exact (colimMap f) (colimMap g) := by
+  have hfg : f ≫ g = 0 := by
+    ext j x
+    exact (h j).apply_apply_eq_zero x
+  have hS : (ShortComplex.mk f g hfg).Exact :=
+    (ShortComplex.exact_iff_forall_function_exact _).2 h
+  exact (ShortComplex.ab_exact_iff_function_exact _).1 (hS.map colim)
+
+end AddCommGrpCat
