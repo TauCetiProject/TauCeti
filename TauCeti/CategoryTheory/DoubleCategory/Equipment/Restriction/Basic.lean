@@ -427,6 +427,20 @@ theorem isCartesianCell_of_comparison {a b c d : D} {f f' : a ⟶ c} {g g' : b �
   have : IsIsoCell e.hom := e.isIsoCell
   exact (IsCartesianCell.iso_vcomp_iff e.hom R.cell _ _).mpr R.isCartesianCell
 
+/-- A cell into `n` with the frames `(f, g)` of a restriction is cartesian iff its factorization
+through the restriction is an invertible globular cell. -/
+theorem isCartesianCell_iff_isIsoCell_lift {a b c d : D} {f : a ⟶ c} {n : Loose c d}
+    {g : b ⟶ d} (R : Restriction f n g) {m : Loose a b} (θ : Cell m n f g) :
+    IsCartesianCell θ ↔ IsIsoCell (R.lift θ (Category.id_comp f) (Category.id_comp g)) := by
+  rw [isIsoCell_iff_isCartesianCell]
+  refine ⟨fun _ => ?_, fun _ => ?_⟩
+  · have : IsCartesianCell (vcomp (R.lift θ (Category.id_comp f) (Category.id_comp g)) R.cell
+        (Category.id_comp f) (Category.id_comp g)) := by
+      rwa [R.lift_vcomp]
+    exact IsCartesianCell.of_vcomp _ R.cell (Category.id_comp f) (Category.id_comp g)
+  · rw [← R.lift_vcomp θ (Category.id_comp f) (Category.id_comp g)]
+    exact isCartesianCell_vcomp_of_eq _ _ _ _
+
 /-- Any two restrictions of `n` along `(f, g)` are isomorphic by a canonical globular
 isomorphism commuting with their cartesian cells. -/
 def uniqueUpToIso {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
@@ -738,6 +752,20 @@ theorem isOpcartesianCell_of_comparison {a b c d : D} {f f' : a ⟶ c} {g g' : b
     rw [← CellIso.symm_hom]
     exact e.symm.isIsoCell
   exact (IsOpcartesianCell.vcomp_iso_iff E.cell e.inv _ _).mpr E.isOpcartesianCell
+
+/-- A cell out of `m` with the frames `(f, g)` of an extension is opcartesian iff its
+factorization through the extension is an invertible globular cell. -/
+theorem isOpcartesianCell_iff_isIsoCell_desc {a b c d : D} {f : a ⟶ c} {m : Loose a b}
+    {g : b ⟶ d} (E : Extension f m g) {n : Loose c d} (θ : Cell m n f g) :
+    IsOpcartesianCell θ ↔ IsIsoCell (E.desc θ (Category.comp_id f) (Category.comp_id g)) := by
+  rw [isIsoCell_iff_isOpcartesianCell]
+  refine ⟨fun _ => ?_, fun _ => ?_⟩
+  · have : IsOpcartesianCell (vcomp E.cell (E.desc θ (Category.comp_id f) (Category.comp_id g))
+        (Category.comp_id f) (Category.comp_id g)) := by
+      rwa [E.vcomp_desc]
+    exact IsOpcartesianCell.of_vcomp E.cell _ (Category.comp_id f) (Category.comp_id g)
+  · rw [← E.vcomp_desc θ (Category.comp_id f) (Category.comp_id g)]
+    exact isOpcartesianCell_vcomp_of_eq _ _ _ _
 
 /-- Any two extensions of `m` along `(f, g)` are isomorphic by a canonical globular
 isomorphism commuting with their opcartesian cells. -/
