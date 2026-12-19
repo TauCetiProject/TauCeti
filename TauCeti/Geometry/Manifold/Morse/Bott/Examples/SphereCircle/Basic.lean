@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Prod
 import TauCeti.Geometry.Manifold.Morse.ScalarComposition
-import TauCeti.Geometry.Manifold.Orientation.Sphere
+import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 
 /-!
 # A Morse–Bott function on an oriented mapping torus of `S² × S¹`

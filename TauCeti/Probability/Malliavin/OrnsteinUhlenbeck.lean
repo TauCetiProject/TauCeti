@@ -269,7 +269,8 @@ theorem norm_ouSemigroup_le (hW : IsIsonormal W P) {t : ℝ} (ht : 0 ≤ t) (F :
   simpa [ouSemigroup_def] using hW.norm_tsum_smul_chaosProj_le (abs_exp_neg_mul_le_one ht) F
 
 /-- `P_t` is symmetric on `L²(P)` for `t ≥ 0`. -/
-theorem inner_ouSemigroup_left (hW : IsIsonormal W P) {t : ℝ} (ht : 0 ≤ t) (F G : Lp ℝ 2 P) :
+theorem inner_ouSemigroup_left_eq_right (hW : IsIsonormal W P) {t : ℝ} (ht : 0 ≤ t)
+    (F G : Lp ℝ 2 P) :
     ⟪ouSemigroup W P t F, G⟫ = ⟪F, ouSemigroup W P t G⟫ := by
   have hsum (F : Lp ℝ 2 P) := hW.summable_smul_chaosProj_of_abs_le (abs_exp_neg_mul_le_one ht) F
   rw [ouSemigroup_def, ouSemigroup_def, ← innerSL_apply_apply ℝ F,
@@ -308,7 +309,7 @@ theorem ouSemigroup_semigroup (hW : IsIsonormal W P) :
     (∀ F ∈ gaussianL2 W P, Tendsto (fun t ↦ ouSemigroup W P t F) (𝓝[≥] 0) (𝓝 F)) := by
   refine ⟨fun F hF ↦ hW.ouSemigroup_zero_eq_self_iff.2 hF,
     fun s t _ ht F ↦ hW.ouSemigroup_add s ht F, fun t ht F ↦ hW.norm_ouSemigroup_le ht F,
-    fun t ht F G ↦ hW.inner_ouSemigroup_left ht F G, fun F hF ↦ ?_⟩
+    fun t ht F G ↦ hW.inner_ouSemigroup_left_eq_right ht F G, fun F hF ↦ ?_⟩
   have h := hW.continuousOn_ouSemigroup F 0 Set.self_mem_Ici
   rwa [ContinuousWithinAt, hW.ouSemigroup_zero_eq_self_iff.2 hF] at h
 

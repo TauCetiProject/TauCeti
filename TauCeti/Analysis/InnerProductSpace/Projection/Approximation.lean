@@ -37,6 +37,8 @@ to the Wiener chaoses.
 * `OrthogonalFamily.sum_norm_sq_starProjection_le` and
   `OrthogonalFamily.summable_norm_sq_starProjection`: Bessel's inequality for the projections of
   any vector onto an orthogonal family of subspaces.
+* `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
+  sets of vectors, directed by inclusion, converge strongly to the identity.
 
 The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 `tendsto_starProjection_of_tendsto` are adapted from local steps of
@@ -156,3 +158,19 @@ theorem _root_.OrthogonalFamily.summable_norm_sq_starProjection {V : ι → Subm
   summable_of_sum_le (fun _ ↦ sq_nonneg _) (hV.sum_norm_sq_starProjection_le x)
 
 end Submodule
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+open Filter Topology in
+/-- The orthogonal projections onto the spans of finite sets of vectors, directed by inclusion,
+converge strongly to the identity. -/
+theorem tendsto_starProjection_span_finset_atTop (x : E) :
+    Tendsto (fun s : Finset E ↦ (Submodule.span 𝕜 (s : Set E)).starProjection x) atTop (𝓝 x) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop {x}] with s hs
+  exact (Submodule.starProjection_eq_self_iff.2
+    (Submodule.subset_span (Finset.singleton_subset_iff.1 hs))).symm
+
+end TauCeti

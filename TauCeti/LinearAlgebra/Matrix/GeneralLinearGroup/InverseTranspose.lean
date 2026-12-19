@@ -45,7 +45,8 @@ part of the pinned type-`A` graph automorphism.
   image.
 * `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices.
 * `TauCeti.inverseTranspose_permutationGL`: permutation matrices are fixed.
-* `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
+* `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections, and
+  `TauCeti.unop_transposeMulEquiv_transvectionUnit`: the transpose of `e_{i,j}(c)` is `e_{j,i}(c)`.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
 * `Matrix.GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`,
@@ -220,6 +221,14 @@ theorem inverseTranspose_transvectionUnit [CommRing A] {i j : n} (hij : i ≠ j)
   rw [Matrix.GeneralLinearGroup.coe_inverseTranspose, transvectionUnit_inv,
     coe_transvectionUnit, coe_transvectionUnit]
   simp [Matrix.transvection, Matrix.transpose_add, Matrix.transpose_single]
+
+/-- The transpose of the elementary transvection `e_{i,j}(c)` is `e_{j,i}(c)`. -/
+@[simp]
+theorem unop_transposeMulEquiv_transvectionUnit [CommRing A] {i j : n} (hij : i ≠ j) (c : A) :
+    (Matrix.GeneralLinearGroup.transposeMulEquiv n (transvectionUnit hij c)).unop =
+      transvectionUnit hij.symm c := by
+  rw [Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
+    transvectionUnit_inv, inverseTranspose_transvectionUnit, neg_neg]
 
 /-- Over a commutative star ring, an invertible matrix is unitary exactly when its inverse
 transpose is its entrywise star. -/

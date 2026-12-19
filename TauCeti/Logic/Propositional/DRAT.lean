@@ -252,7 +252,7 @@ example :
       (hp : {(0, true), (1, !b)} ∈ T) (hn : {(0, false), (1, !b)} ∈ T) : UnitDerivable T ∅ := by
     have hx := hu.unit (.of_mem hp) (by cases b <;> decide)
     have hnx := hu.unit (.of_mem hn) (by cases b <;> decide)
-    rw [Std.Sat.Literal.negate_mk] at hx hnx
+    rw [Literal.negate_mk] at hx hnx
     have hp : ({(0, true), (1, !b)} : Clause (Fin 2)).erase (1, !b) = {(0, true)} := by
       cases b <;> decide
     have hn : ({(0, false), (1, !b)} : Clause (Fin 2)).erase (1, !b) = {(0, false)} := by

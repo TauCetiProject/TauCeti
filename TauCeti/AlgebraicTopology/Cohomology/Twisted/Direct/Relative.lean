@@ -213,6 +213,14 @@ lemma directCochainComplexCoefficientMap_comp_directCochainComplexι (η : L ⟶
       P.directCochainComplexι L ≫ LocalCoefficientSystem.cochainComplexCoefficientMap η :=
   kernel.lift_ι _ _ _
 
+/-- In each degree, inclusion into ambient cochains commutes with change of coefficients. -/
+@[reassoc, elementwise (attr := simp)]
+lemma directCochainComplexCoefficientMap_f_comp_directCochainComplexι_f (η : L ⟶ K) (n : ℕ) :
+    (P.directCochainComplexCoefficientMap η).f n ≫ (P.directCochainComplexι K).f n =
+      (P.directCochainComplexι L).f n ≫
+        (LocalCoefficientSystem.cochainComplexCoefficientMap η).f n :=
+  HomologicalComplex.congr_hom (P.directCochainComplexCoefficientMap_comp_directCochainComplexι η) n
+
 @[simp]
 lemma directCochainComplexCoefficientMap_id (L : LocalCoefficientSystem.{u, v, max v w} R P.fst) :
     P.directCochainComplexCoefficientMap (𝟙 L) = 𝟙 _ := by

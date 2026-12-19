@@ -37,7 +37,9 @@ On a seminormed group, as `‖s‖ → ∞`:
   `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
   and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
-  (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`).
+  (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`); on `ℝ`, an affine change of variable
+  `x ↦ a + x c` with `c ≠ 0` preserves growth or decay of order `|x| ^ s` at infinity for every
+  real `s` (`Asymptotics.IsBigO.comp_add_mul_rpow_cocompact`).
 
 The first three are the comparisons behind the order of growth of an entire function; the last
 controls the decay of a weight under a change of coordinates near infinity.
@@ -733,6 +735,31 @@ theorem IsBigO.nhdsWithin_norm_sub_rpow_of_le {E R : Type*} [NormedAddCommGroup 
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) a)]
   exact Real.rpow_le_rpow_of_exponent_ge (norm_pos_iff.2 (sub_ne_zero.2 fun hxw ↦ hw (hxw ▸ hxs)))
     (mem_ball_iff_norm.1 hx).le h
+
+/-- An affine change of variable `x ↦ a + x c` with `c ≠ 0` preserves growth or decay of order
+`|x| ^ s` at infinity, for every real exponent `s`. -/
+theorem IsBigO.comp_add_mul_rpow_cocompact {E : Type*} [Norm E] {g : ℝ → E} {s : ℝ}
+    (hg : g =O[cocompact ℝ] (|·| ^ s)) (a : ℝ) {c : ℝ} (hc : c ≠ 0) :
+    (fun x ↦ g (a + x * c)) =O[cocompact ℝ] (|·| ^ s) := by
+  -- The affine map `x ↦ a + x c` goes off to infinity linearly: `x = O(a + x c)` and
+  -- `a + x c = O(x)`.
+  have hmul : (fun x : ℝ ↦ x) =O[cobounded ℝ] fun x ↦ x * c :=
+    (isBigO_refl (fun x : ℝ ↦ x * c) _).const_mul_left c⁻¹ |>.congr_left
+      fun x ↦ by rw [mul_comm x, inv_mul_cancel_left₀ hc]
+  have hψ : (fun x : ℝ ↦ x) =O[cobounded ℝ] fun x ↦ a + x * c :=
+    hmul.trans ((isLittleO_const_id_cobounded a).trans_isBigO hmul).right_isBigO_add
+  have hψ' : (fun x : ℝ ↦ a + x * c) =O[cobounded ℝ] fun x ↦ x :=
+    (isLittleO_const_id_cobounded a).isBigO.add
+      ((isBigO_const_mul_self c _ _).congr_left fun x ↦ mul_comm c x)
+  -- Hence `|a + x c| ^ s = O(|x| ^ s)`, whatever the sign of `s`.
+  have hcomp : (fun x ↦ |a + x * c| ^ s) =O[cocompact ℝ] (|·| ^ s) := by
+    rw [← Metric.cobounded_eq_cocompact]
+    rcases le_total s 0 with hs | hs
+    · simpa only [Real.norm_eq_abs] using
+        TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded hψ hs
+    · exact hψ'.abs_abs.rpow hs (.of_forall fun x ↦ abs_nonneg x)
+  exact (hg.comp_tendsto (Metric.cobounded_eq_cocompact (α := ℝ) ▸
+    TauCeti.tendsto_cobounded_of_isBigO_id hψ)).trans hcomp
 
 end Asymptotics
 

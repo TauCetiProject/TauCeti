@@ -37,6 +37,8 @@ pseudo-Riemannian metric.
   is locally constant.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.signature_eq_of_mem_connectedComponent` and
   `signature_eq` give the connected-component and preconnected-space consequences.
+* `Bundle.ContMDiffRiemannianMetric.signature_toNondegenerateMetric`: a Riemannian metric has
+  signature `(dim M, 0)`.
 
 ## References
 
@@ -174,5 +176,29 @@ theorem signature_eq [PreconnectedSpace M]
 end ContMDiffNondegenerateMetric
 
 end TauCeti.Manifold
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {n : ℕ∞ω}
+
+/-- A Riemannian metric, viewed as a nondegenerate metric, has signature `(dim M, 0)` at every
+point. -/
+@[simp]
+theorem signature_toNondegenerateMetric
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (x : M) :
+    g.toNondegenerateMetric.signature x = (Module.finrank ℝ E, 0) := by
+  by_cases hE : Module.Finite ℝ E
+  swap
+  -- In infinite dimensions both inertia indices and the dimension are `0` by convention.
+  · exact Prod.ext ((QuadraticForm.sigPos_eq_zero_of_not_finite _ hE).trans
+      (Module.finrank_of_not_finite hE).symm) (QuadraticForm.sigNeg_eq_zero_of_not_finite _ hE)
+  have hpos : (g.toNondegenerateMetric x).toBilinForm.toQuadraticMap.PosDef := fun v hv ↦ by
+    simpa using g.pos x v hv
+  exact Prod.ext (QuadraticForm.sigPos_eq_finrank_of_posDef hpos)
+    (QuadraticForm.sigNeg_eq_zero_of_posDef hpos)
+
+end Bundle.ContMDiffRiemannianMetric
 
 end
