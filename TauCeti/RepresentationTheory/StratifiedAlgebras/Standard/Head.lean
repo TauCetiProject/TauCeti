@@ -47,7 +47,7 @@ theorem hom_jacobson_standardQuotient_eq_zero (P : I → ModuleCat.{v} R) (i j :
     (f : P j ⟶ ModuleCat.of R (Module.jacobson R (standardQuotient P i))) : f = 0 := by
   let J := Module.jacobson R (standardQuotient P i)
   let k : ModuleCat.of R J ⟶ standardQuotient P i := ModuleCat.ofHom J.subtype
-  have : Mono k := (ModuleCat.mono_iff_injective k).2 J.injective_subtype
+  have : Mono k := ModuleCat.mono_as_hom'_subtype J
   exact (comp_eq_zero_iff_of_mono k).1 (hom_standardQuotient_eq_zero P i j hji _)
 
 /-- A map from a standard to a simple with a different label vanishes. -/

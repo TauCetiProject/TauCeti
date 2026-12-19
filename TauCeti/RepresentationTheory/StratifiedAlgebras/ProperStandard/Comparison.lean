@@ -58,7 +58,7 @@ theorem isIso_properStandardπ_iff_hom :
     by_cases hji : j ≤ i
     · let J := Module.jacobson R (standardQuotient D.P i)
       let k : ModuleCat.of R J ⟶ standardQuotient D.P i := ModuleCat.ofHom J.subtype
-      have : Mono k := (ModuleCat.mono_iff_injective k).2 J.injective_subtype
+      have : Mono k := ModuleCat.mono_as_hom'_subtype J
       apply (comp_eq_zero_iff_of_mono k).1
       have hij : i ≤ j := not_lt_iff_le_imp_ge.mp hj hji
       have hs := (D.supportedOn_le_supportedOn_iff {l | l ≤ i} {l | l ≤ j}).2
