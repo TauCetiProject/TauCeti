@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Analysis.Convex.Halfspace
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -321,25 +322,25 @@ theorem isConvexPolyhedron [T2Space E] (hT : IsTessellation T) (hK : K ∈ T) :
     have hyB := hKB (closure_minimal interior_subset K.isCompact.isClosed hyK)
     exact interior_maximal ((inter_subset_inter_right P interior_subset).trans hPB)
       (hPo.inter isOpen_interior) ⟨hyP, hyB⟩
+  -- The half-spaces `f L y ≤ u L` are `g L y ≤ 0` for the affine maps `g L = f L - u L`.
+  let g (L : N) : E →ᴬ[ℝ] ℝ := (f L).toContinuousAffineMap - ContinuousAffineMap.const ℝ E (u L)
+  have hg (L : N) (y : E) : g L y = f L y - u L := by simp [g]
   -- The closed half-spaces have the same intersection as the open ones, up to closure.
-  have hK' : (K : Set E) = {y | ∀ L, f L y ≤ u L} := by
+  have hK' : (K : Set E) = {y | ∀ L, g L y ≤ 0} := by
     refine Subset.antisymm (fun y hy L ↦ ?_) fun y hy ↦ ?_
     · have hcl : closure (interior (K : Set E)) ⊆ {y | f L y ≤ u L} :=
         closure_minimal (fun z hz ↦ (hfK L z hz).le) (isClosed_le (f L).continuous continuous_const)
       rw [(hT.convex hK).closure_interior_eq_closure_of_nonempty_interior ⟨x, hx⟩] at hcl
-      exact hcl (subset_closure hy)
-    · refine K.isCompact.isClosed.closure_subset_iff.2 (fun z hz ↦ interior_subset (hPK fun L ↦ ?_))
-        (segment_subset_closure_openSegment (right_mem_segment ℝ x y))
-      obtain ⟨a, b, ha, hb, hab, rfl⟩ := hz
-      calc f L (a • x + b • y) = a * f L x + b * f L y := by simp
-        _ < a * u L + b * u L := add_lt_add_of_lt_of_le
-          (mul_lt_mul_of_pos_left (hfK L x hx) ha)
-          (mul_le_mul_of_nonneg_left (hy L) hb.le)
-        _ = u L := by rw [← add_mul, hab, one_mul]
+      simpa [hg, sub_nonpos] using hcl (subset_closure hy)
+    · have hcl := convex_univ.closure_inter_setOf_forall_neg isClosed_univ g
+        ⟨x, mem_univ x, fun L ↦ by simpa [hg, sub_neg] using hfK L x hx⟩
+      refine K.isCompact.isClosed.closure_subset_iff.2
+        (fun z (hz : z ∈ univ ∩ {z | ∀ L, g L z < 0}) ↦
+          interior_subset (hPK fun L ↦ by simpa [hg, sub_neg] using hz.2 L)) ?_
+      rw [hcl]
+      exact ⟨mem_univ y, hy⟩
   rw [hK']
-  -- The half-spaces `f L y ≤ u L` are `g L y ≤ 0` for the affine maps `g L = f L - u L`.
-  simpa [sub_nonpos] using isConvexPolyhedron_setOf_forall fun L ↦
-    (f L).toContinuousAffineMap - ContinuousAffineMap.const ℝ E (u L)
+  exact isConvexPolyhedron_setOf_forall g
 
 end IsTessellation
 
