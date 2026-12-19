@@ -10,11 +10,9 @@ public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.FieldTheory.Galois.NormCharSum
 
 import Mathlib.RingTheory.Norm.Transitivity
-import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
-import TauCeti.RingTheory.Norm.Equiv
+import TauCeti.NumberTheory.Cyclotomic.NormRelation
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The character sum of the `p`-extended cyclotomic number
@@ -44,12 +42,10 @@ vanishes. This is the source of the hypothesis `χ(p) ≠ 1` in Kolyvagin's boun
 
 ## Main results
 
-* `IsPrimitiveRoot.norm_one_sub_mul_restrictNormalHom_inv_apply`: for `p ∤ f` and a normal
-  subfield `L ⊆ M`, `N_{N/L}(1 - ζ) · (σ|_L)⁻¹(N_{M/L}(1 - η)) = N_{M/L}(1 - η)`.
 * `TauCeti.charSumNorm_one_sub_of_dvd`: for `p ∣ f`, `S_χ(1 ⊗ N_{N/L}(1 - ζ)) = ξ_{L,χ}`.
 * `TauCeti.charSumNorm_one_sub_of_not_dvd`: for `p ∤ f`,
   `S_χ(1 ⊗ N_{N/L}(1 - ζ)) = (1 - χ(σ|_L)⁻¹) ξ_{L,χ}`.
-* `TauCeti.charSumNorm_one_sub_of_not_dvd_eq_zero`: for `p ∤ f` and `χ(σ|_L) = 1`, the character
+* `TauCeti.charSumNorm_one_sub_eq_zero_of_not_dvd`: for `p ∤ f` and `χ(σ|_L) = 1`, the character
   sum vanishes.
 * `TauCeti.span_charSumNorm_one_sub_of_not_dvd`: for `p ∤ f`, `χ(σ|_L) ≠ 1` and `|Gal(L/F)|`
   invertible in the domain `O`, the two character sums span the same `O`-line.
@@ -90,34 +86,6 @@ section Frobenius
 
 variable [IsScalarTower F L M] [Normal F L] [Fact p.Prime]
 
-omit [FiniteDimensional F L] in
-/-- **The distribution relation for `p ∤ f`, pushed down to a normal subfield.** For
-`L ⊆ M = F(μ_f) ⊆ N = F(μ_{fp})` with `L/F` normal, a primitive `fp`-th root of unity `ζ ∈ N`
-with `η = ζ ^ p ∈ M`, and the arithmetic Frobenius `σ : η ↦ η ^ p` of `M/F`:
-`N_{N/L}(1 - ζ) · (σ|_L)⁻¹(N_{M/L}(1 - η)) = N_{M/L}(1 - η)`. Multiplicatively, for `f > 1`,
-`N_{N/L}(1 - ζ) = N_{M/L}(1 - η) ^ (1 - (σ|_L)⁻¹)`. -/
-theorem _root_.IsPrimitiveRoot.norm_one_sub_mul_restrictNormalHom_inv_apply
-    (hirr : Irreducible (cyclotomic (f * p) F)) (hζ : IsPrimitiveRoot ζ (f * p))
-    (hη : algebraMap M N η = ζ ^ p) (hdvd : ¬p ∣ f) {σ : M ≃ₐ[F] M} (hσ : σ η = η ^ p) :
-    Algebra.norm L (1 - ζ) * (AlgEquiv.restrictNormalHom L σ)⁻¹ (Algebra.norm L (1 - η)) =
-      Algebra.norm L (1 - η) := by
-  have hcop : p.Coprime f := (Nat.Prime.coprime_iff_not_dvd Fact.out).2 hdvd
-  have hp' := ZMod.mul_val_inv_modEq_one hcop
-  set p' := ((p : ZMod f)⁻¹).val
-  -- `σ⁻¹` sends `η` to `η ^ p'`, where `p p' ≡ 1 [MOD f]`.
-  have hσ' : σ⁻¹ (1 - η) = 1 - η ^ p' := by
-    rw [AlgEquiv.aut_inv, map_sub, map_one, sub_right_inj]
-    refine σ.injective ?_
-    rw [σ.apply_symm_apply, map_pow, hσ, ← pow_mul,
-      pow_eq_pow_of_modEq hp' (IsPrimitiveRoot.of_algebraMap_eq_pow hζ hη).pow_eq_one, pow_one]
-  have hrel : Algebra.norm M (1 - ζ) * σ⁻¹ (1 - η) = 1 - η := by
-    rw [hσ']
-    exact hζ.norm_one_sub_mul_one_sub_pow_of_not_dvd hirr hη hdvd hp'
-  -- `restrictNormalHom` is `restrictNormal` bundled as a group homomorphism
-  rw [← map_inv]
-  simp only [AlgEquiv.restrictNormalHom, MonoidHom.mk'_apply, AlgEquiv.restrictNormal_norm]
-  rw [← Algebra.norm_norm (S := M) (a := 1 - ζ), ← map_mul, hrel]
-
 /-- **The character sum at level `fp` when `p ∤ f`.** For `M = F(μ_f) ⊆ N = F(μ_{fp})`, a
 primitive `fp`-th root of unity `ζ ∈ N` with `η = ζ ^ p ∈ M`, units `z = 1 - ζ`, `w = 1 - η`, and
 the arithmetic Frobenius `σ : η ↦ η ^ p` of `M/F`:
@@ -133,13 +101,13 @@ theorem charSumNorm_one_sub_of_not_dvd (hirr : Irreducible (cyclotomic (f * p) F
   have h : Units.map (Algebra.norm L : N →* L) z = u / φ⁻¹ • u := by
     refine eq_div_of_mul_eq' (Units.ext ?_)
     simpa [u, AlgEquiv.smul_units_def, hz, hw] using
-      hζ.norm_one_sub_mul_restrictNormalHom_inv_apply (L := L) hirr hη hdvd hσ
+      hζ.norm_one_sub_mul_restrictNormalHom_inv_apply (K := L) hirr hη hdvd hσ
   rw [charSumNorm_def, charSumNorm_def, h, ← charSum_sub_self_inv_apply]
   simp [u, ofMul_div, tmul_sub]
 
 /-- **The character sum at level `fp` vanishes when `χ(σ|_L) = 1`**, for `p ∤ f`: then
 `1 - χ(σ|_L)⁻¹ = 0`. -/
-theorem charSumNorm_one_sub_of_not_dvd_eq_zero (hirr : Irreducible (cyclotomic (f * p) F))
+theorem charSumNorm_one_sub_eq_zero_of_not_dvd (hirr : Irreducible (cyclotomic (f * p) F))
     (hζ : IsPrimitiveRoot ζ (f * p)) (hη : algebraMap M N η = ζ ^ p) (hdvd : ¬p ∣ f)
     {σ : M ≃ₐ[F] M} (hσ : σ η = η ^ p) (hz : (z : N) = 1 - ζ) (hw : (w : M) = 1 - η)
     (hχσ : χ (AlgEquiv.restrictNormalHom L σ) = 1) :
