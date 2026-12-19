@@ -171,29 +171,34 @@ private theorem coactEval_coact (x : Module.Dual R (Bialgebra.CotangentSpace R H
 
 omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)] in
-/-- Contracting a coaction on the left against the functional `y ∘ cotangentMap`, then
-multiplying by `h`, is the coaction followed by the convolution of `coactEval (y ⊗ h)` with the
-identity. -/
+/-- Pairing `c` in the cotangent dual tensor `H` with the coaction of `v` through the
+differentiated action is the coaction followed by the convolution of `coactEval c` with the
+identity. On `y ⊗ h` both sides contract the coaction on the left against `y ∘ cotangentMap`
+and multiply by `h`. -/
 private theorem map_differentialBilinear_tensorCombine
-    (y : Module.Dual R (Bialgebra.CotangentSpace R H)) (h : H) (v : V) :
+    (c : Module.Dual R (Bialgebra.CotangentSpace R H) ⊗[R] H) (v : V) :
     TensorProduct.map (TensorProduct.lift differentialBilinear) LinearMap.id
-        (tensorCombine ((y ⊗ₜ[R] h) ⊗ₜ[R] coact (R := R) (C := H) v)) =
-      (toConv (coactEval (y ⊗ₜ[R] h)) * toConv (LinearMap.id : H →ₗ[R] H)).ofConv.lTensor V
+        (tensorCombine (c ⊗ₜ[R] coact (R := R) (C := H) v)) =
+      (toConv (coactEval c) * toConv (LinearMap.id : H →ₗ[R] H)).ofConv.lTensor V
         (coact (R := R) (C := H) v) := by
-  let ξ : H →ₗ[R] R := y ∘ₗ Bialgebra.cotangentMap R H
-  have hconv : (toConv (coactEval (y ⊗ₜ[R] h)) * toConv (LinearMap.id : H →ₗ[R] H)).ofConv =
-      LinearMap.mulLeft R h ∘ₗ
-        (TensorProduct.lid R H ∘ₗ ξ.rTensor H ∘ₗ Coalgebra.comul) := by
-    ext f
-    simp only [LinearMap.convMul_apply, LinearMap.coe_comp, Function.comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearMap.mulLeft_apply]
-    induction (Coalgebra.comul (R := R) f : H ⊗[R] H) using TensorProduct.inductionOn with
-    | add a b ha hb => simp only [map_add, mul_add, ha, hb]
-    | tmul a b => simp [coactEval_tmul, ξ]
-  rw [hconv, LinearMap.lTensor_comp_apply, ← rTensor_coactComponent_coact]
-  induction coact (R := R) (C := H) v using TensorProduct.inductionOn with
-  | add a b ha hb => simp only [tmul_add, map_add, ha, hb]
-  | tmul m c => simp [tensorCombine_tmul_tmul, differentialBilinear_apply, ξ]
+  induction c using TensorProduct.inductionOn with
+  | add a b ha hb => simp only [add_tmul, map_add, ha, hb, toConv_add, add_mul, ofConv_add,
+      LinearMap.lTensor_add, LinearMap.add_apply]
+  | tmul y h =>
+    let ξ : H →ₗ[R] R := y ∘ₗ Bialgebra.cotangentMap R H
+    have hconv : (toConv (coactEval (y ⊗ₜ[R] h)) * toConv (LinearMap.id : H →ₗ[R] H)).ofConv =
+        LinearMap.mulLeft R h ∘ₗ
+          (TensorProduct.lid R H ∘ₗ ξ.rTensor H ∘ₗ Coalgebra.comul) := by
+      ext f
+      simp only [LinearMap.convMul_apply, LinearMap.coe_comp, Function.comp_apply,
+        LinearEquiv.coe_toLinearMap, LinearMap.mulLeft_apply]
+      induction (Coalgebra.comul (R := R) f : H ⊗[R] H) using TensorProduct.inductionOn with
+      | add a b ha hb => simp only [map_add, mul_add, ha, hb]
+      | tmul a b => simp [coactEval_tmul, ξ]
+    rw [hconv, LinearMap.lTensor_comp_apply, ← rTensor_coactComponent_coact]
+    induction coact (R := R) (C := H) v using TensorProduct.inductionOn with
+    | add a b ha hb => simp only [tmul_add, map_add, ha, hb]
+    | tmul m c => simp [tensorCombine_tmul_tmul, differentialBilinear_apply, ξ]
 
 /-- **The differentiated action is a morphism of comodules** `𝔤 ⊗ V → V`, where the Lie algebra
 `𝔤`, the cotangent dual, carries the adjoint comodule and `𝔤 ⊗ V` the diagonal one: it sends
@@ -205,20 +210,16 @@ noncomputable def differentialHom :
   map_coact := by
     refine TensorProduct.ext' fun x v ↦ ?_
     simp only [LinearMap.coe_comp, Function.comp_apply, tensor_coact, tensorCoact_tmul]
-    -- Pair the adjoint coaction of `x` with the coaction of `v`, one tensor at a time.
-    have hpair : ∀ c : Module.Dual R (Bialgebra.CotangentSpace R H) ⊗[R] H,
-        TensorProduct.map (TensorProduct.lift differentialBilinear) LinearMap.id
-            (tensorCombine (c ⊗ₜ[R] coact (R := R) (C := H) v)) =
-          (toConv (coactEval c) * toConv (LinearMap.id : H →ₗ[R] H)).ofConv.lTensor V
-            (coact (R := R) (C := H) v) := by
-      intro c
-      induction c using TensorProduct.inductionOn with
-      | add a b ha hb => simp only [add_tmul, map_add, ha, hb, toConv_add, add_mul,
-          ofConv_add, LinearMap.lTensor_add, LinearMap.add_apply]
-      | tmul y h => exact map_differentialBilinear_tensorCombine y h v
-    rw [hpair, coactEval_coact, toConv_ofConv, mul_assoc, LinearMap.antipode_mul_id, mul_one,
-      TensorProduct.lift.tmul, differentialBilinear_apply, coact_coactComponent,
-      LinearMap.id_mul_algebraLinearMap_comp]
+    let ξ : H →ₗ[R] H := Algebra.linearMap R H ∘ₗ x ∘ₗ Bialgebra.cotangentMap R H
+    -- The key step: the adjoint coaction of `x`, paired with `H`, is `id ⋆ ξ ⋆ S`, and
+    -- convolving with the coaction of `v` (the trailing `⋆ id`) cancels the antipode,
+    -- because `S ⋆ id = 1`.
+    have hcancel : toConv (coactEval (coact (R := R) (C := H) x)) *
+        toConv (LinearMap.id : H →ₗ[R] H) = toConv LinearMap.id * toConv ξ := by
+      rw [coactEval_coact, toConv_ofConv, mul_assoc, LinearMap.antipode_mul_id, mul_one]
+    -- Both sides are now the contraction of the coaction of `v` against `x ∘ cotangentMap`.
+    rw [map_differentialBilinear_tensorCombine, hcancel, LinearMap.id_mul_algebraLinearMap_comp,
+      TensorProduct.lift.tmul, differentialBilinear_apply, coact_coactComponent]
 
 /-- The differentiated action, as a morphism of comodules, sends `x ⊗ v` to the action of the
 tangent vector `x` on `v`. -/

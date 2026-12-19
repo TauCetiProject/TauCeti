@@ -56,6 +56,7 @@ injective.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
 * `LinearMap.id_mul_algebraLinearMap_comp`: the convolution of the identity with a functional is
   the contraction of the comultiplication with that functional.
+* `LinearMap.algebraLinearMap_comp_mul_id`: the mirror statement, contracting on the left.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
@@ -139,6 +140,19 @@ theorem id_mul_algebraLinearMap_comp {A : Type*} [Semiring A] [Algebra R A]
   induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul b c => simp [Algebra.smul_def, Algebra.commutes]
+
+/-- Convolving a functional, viewed as an algebra-valued map, with the identity of an algebra
+carrying a comultiplication is the contraction of the comultiplication with that functional on
+the left: `c ↦ ∑ φ(c₁) c₂`. -/
+theorem algebraLinearMap_comp_mul_id {A : Type*} [Semiring A] [Algebra R A]
+    [CoalgebraStruct R A] (φ : A →ₗ[R] R) :
+    (toConv (Algebra.linearMap R A ∘ₗ φ) * toConv (LinearMap.id : A →ₗ[R] A)).ofConv =
+      (TensorProduct.lid R A).toLinearMap ∘ₗ φ.rTensor A ∘ₗ Coalgebra.comul := by
+  ext a
+  simp only [convMul_apply, coe_comp, Function.comp_apply]
+  induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b c => simp [Algebra.smul_def]
 
 end LinearMap
 
