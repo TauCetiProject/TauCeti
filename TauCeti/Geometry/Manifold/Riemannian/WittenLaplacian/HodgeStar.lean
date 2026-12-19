@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.DegreeOne
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
 import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
@@ -36,12 +37,8 @@ The operators `∑_{i,j} cᵢⱼ [ε_{eᵢ}, ι_{eⱼ}]`, where `ε_{eᵢ} = ⟪
 matrix `c` and any family of vectors `e` anticommute with `⋆` as well
 (`Orientation.formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub`). Hence Witten's frame
 formula `K_f(x) = ∑_{i,j} Hess f(eᵢ, eⱼ) [ε_{eᵢ}, ι_{eⱼ}]` holds in degree `m - j` as soon as it
-holds in degree `j`, for `0 < j < m` (`TauCeti.wittenHessianEnd_apply_of_forall`). From the
-formula on one-forms (`TauCeti.wittenHessianEnd_one_apply`) this gives it on forms of degree
-`m - 1` (`TauCeti.wittenHessianEnd_codegree_one_apply`). Together with degree `0` and the top
-degree, where `K_f(x)` is multiplication by `±Δf(x)` (`TauCeti.wittenHessianEnd_zero`,
-`TauCeti.wittenHessianEnd_top`), this computes `K_f(x)` from the Hessian of `f` in degrees `0`,
-`1`, `m - 1` and `m`, hence in every degree when `m ≤ 3`.
+holds in degree `j`, for `0 < j < m` (`TauCeti.wittenHessianEnd_apply_of_forall`). The frame
+formula itself, in every degree `0 < j < m`, is `TauCeti.wittenHessianEnd_apply`.
 
 ## Main results
 
@@ -52,8 +49,6 @@ degree, where `K_f(x)` is multiplication by `±Δf(x)` (`TauCeti.wittenHessianEn
 * `TauCeti.wittenHessianEnd_formHodgeStarCLM`: `K_f(x) (⋆a) = -⋆(K_f(x) a)` at each point.
 * `TauCeti.wittenHessianEnd_apply_of_forall`: the frame formula passes from degree `k + 1` to
   degree `m - k - 1`.
-* `TauCeti.wittenHessianEnd_codegree_one_apply`: **Witten's frame formula** on forms of degree
-  `m - 1`.
 
 ## References
 
@@ -178,24 +173,6 @@ theorem wittenHessianEnd_apply_of_forall (o : Manifold.Orientation I M (Fin m))
     formHodgeStarCLM_apply,
     (o.orientationAt x).formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub b _ hsymm,
     neg_neg]
-
-/-- **Witten's frame formula on forms of degree `m - 1`**: on an oriented Riemannian manifold of
-dimension `m = l + 2`, in every orthonormal basis `(eᵢ)` of the tangent space at `x`, the Hessian
-term acts on `(l + 1)`-forms by
-
-`K_f(x) a = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_{eⱼ}] a`,
-
-where `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`. This is the Hodge dual of the formula
-on one-forms, `TauCeti.wittenHessianEnd_one_apply`. -/
-theorem wittenHessianEnd_codegree_one_apply (o : Manifold.Orientation I M (Fin m))
-    (f : C^∞⟮I, M; ℝ⟯) (hlk : l + 1 + 1 = m) (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (a : TangentSpace I x [⋀^Fin (l + 1)]→L[ℝ] ℝ) :
-    wittenHessianEnd o f hlk x a =
-      ∑ i, ∑ j, Manifold.hessian I f x (b i) (b j) •
-        (wedgeCovector (b i) l (a.curryLeft (b j)) -
-          (wedgeCovector (b i) (l + 1) a).curryLeft (b j)) :=
-  wittenHessianEnd_apply_of_forall o f (k := 0) (by omega) hlk x b
-    (wittenHessianEnd_one_apply o f (by omega) x b) a
 
 end Pointwise
 
