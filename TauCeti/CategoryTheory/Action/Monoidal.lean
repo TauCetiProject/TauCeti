@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action.Monoidal
+public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Restricting an action along a monoid homomorphism is a monoidal functor
@@ -18,6 +19,11 @@ also **monoidal**, and monoidal in the strictest possible way: restricting a ten
 *the same object* as the tensor product of the restrictions, because `(X ⊗ Y).ρ g` is
 `X.ρ g ⊗ₘ Y.ρ g` on the nose, so precomposing with `f` distributes over the tensor product without
 any comparison map. The unit and the tensorator of `Action.res V f` are therefore identities.
+
+Consequently the natural isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` of
+Mathlib are monoidal natural isomorphisms, and so is the square of `Action.res` with
+`Functor.mapAction` for a monoidal functor. These express that restriction is compatible with
+identities, composition, equal homomorphisms and change of the monoidal category.
 
 This is the structure a Grothendieck-ring construction needs of a functor before it induces a ring
 homomorphism, and it is what makes restriction of representations a homomorphism of representation
@@ -34,6 +40,17 @@ rings in `TauCeti/RepresentationTheory/RepresentationRing/Restriction.lean`.
 * `Action.res_ε_hom`, `Action.res_μ_hom`, `Action.res_η_hom`, `Action.res_δ_hom`: all four
   structure maps of the monoidal functor are identities on the underlying objects of `V`. These
   mirror Mathlib's `Action.forget_ε`, `Action.forget_μ`, `Action.forget_η`, `Action.forget_δ`.
+* `Action.resId_isMonoidal`, `Action.resComp_isMonoidal`, `Action.resCongr_isMonoidal`: the
+  natural isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` are monoidal.
+* `CategoryTheory.Functor.mapActionResIso`: for a functor `F : V ⥤ W`, restriction along `f`
+  commutes with `F.mapAction`, up to a natural isomorphism.
+* `CategoryTheory.Functor.mapActionResIso_isMonoidal`: this isomorphism is monoidal when `F` is
+  a monoidal functor.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), Section VIII.4.
 -/
 
 public section
@@ -104,4 +121,81 @@ underlying object of `V`, being the inverse of `Action.res_μ_hom`. -/
 theorem res_δ_hom (X Y : Action V H) : (δ (res V f) X Y).hom = 𝟙 (X.V ⊗ Y.V) :=
   (rfl)
 
+/-- The natural isomorphism `Action.resId` from restriction along the identity to the identity
+functor is monoidal. -/
+instance resId_isMonoidal {G : Type*} [Monoid G] : NatTrans.IsMonoidal (resId V (G := G)).hom where
+  unit := by
+    ext
+    -- All maps are identities on the underlying objects of `V`.
+    change 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
+    simp
+  tensor X Y := by
+    ext
+    -- All maps are identities on the underlying objects of `V`.
+    change 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
+    simp
+
+/-- The natural isomorphism `Action.resComp` from successive restrictions to restriction along
+a composite is monoidal. -/
+instance resComp_isMonoidal {K : Type*} [Monoid K] (f : G →* H) (g : H →* K) :
+    NatTrans.IsMonoidal (resComp V f g).hom where
+  unit := by
+    ext
+    -- All maps are identities on the underlying objects of `V`.
+    change (𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V)) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
+    simp
+  tensor X Y := by
+    ext
+    -- All maps are identities on the underlying objects of `V`.
+    change (𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V)) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
+    simp
+
+/-- The natural isomorphism `Action.resCongr` between restrictions along equal homomorphisms is
+monoidal. -/
+instance resCongr_isMonoidal {f f' : G →* H} (h : f = f') :
+    NatTrans.IsMonoidal (resCongr V h).hom where
+  unit := by
+    ext
+    -- All maps are identities on the underlying objects of `V`.
+    change 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V)
+    simp
+  tensor X Y := by
+    ext
+    -- All maps are identities on the underlying objects of `V`.
+    change 𝟙 (X.V ⊗ Y.V) ≫ 𝟙 (X.V ⊗ Y.V) = (𝟙 X.V ⊗ₘ 𝟙 Y.V) ≫ 𝟙 (X.V ⊗ Y.V)
+    simp
+
 end Action
+
+namespace CategoryTheory.Functor
+
+variable {V W : Type*} [Category V] [Category W] {G H : Type*} [Monoid G] [Monoid H]
+
+/-- For a functor `F : V ⥤ W`, restriction of actions along `f : G →* H` commutes with
+`F.mapAction`, up to a natural isomorphism. -/
+@[expose, simps!]
+def mapActionResIso (F : V ⥤ W) (f : G →* H) :
+    F.mapAction H ⋙ Action.res W f ≅ Action.res V f ⋙ F.mapAction G :=
+  NatIso.ofComponents
+    (fun X => Action.mkIso (Iso.refl (F.obj X.V)) fun _ =>
+      (Category.comp_id _).trans (Category.id_comp _).symm)
+    fun _ => Action.hom_ext _ _ ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- The commuting isomorphism of restriction of actions with `F.mapAction` is monoidal when `F`
+is a monoidal functor. -/
+instance mapActionResIso_isMonoidal [MonoidalCategory V] [MonoidalCategory W] (F : V ⥤ W)
+    [F.Monoidal] (f : G →* H) : NatTrans.IsMonoidal (F.mapActionResIso f).hom where
+  unit := by
+    ext
+    -- The maps of the isomorphism and of `res` are identities on the underlying objects.
+    change (𝟙 (𝟙_ W) ≫ LaxMonoidal.ε F) ≫ 𝟙 (F.obj (𝟙_ V)) =
+      LaxMonoidal.ε F ≫ F.map (𝟙 (𝟙_ V))
+    simp
+  tensor X Y := by
+    ext
+    -- The maps of the isomorphism and of `res` are identities on the underlying objects.
+    change (𝟙 (F.obj X.V ⊗ F.obj Y.V) ≫ LaxMonoidal.μ F X.V Y.V) ≫ 𝟙 (F.obj (X.V ⊗ Y.V)) =
+      (𝟙 (F.obj X.V) ⊗ₘ 𝟙 (F.obj Y.V)) ≫ LaxMonoidal.μ F X.V Y.V ≫ F.map (𝟙 (X.V ⊗ Y.V))
+    simp
+
+end CategoryTheory.Functor
