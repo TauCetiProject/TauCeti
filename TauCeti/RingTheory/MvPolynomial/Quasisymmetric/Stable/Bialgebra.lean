@@ -357,11 +357,7 @@ theorem toConv_specialization_add (d e : ℕ) :
     WithConv.toConv (specialization R (d + e)) =
       WithConv.toConv ((rename (Fin.castAdd e)).comp (specialization R d)) *
         WithConv.toConv ((rename (Fin.natAdd d)).comp (specialization R e)) := by
-  have h {k l : ℕ} (g : Fin k → Fin l) :
-      (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial (Fin l) R) := by
-    refine AlgHom.ext fun x => ?_
-    rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
-  rw [h, h, toConv_eval_mul_toConv_eval]
+  rw [rename_comp_specialization, rename_comp_specialization, toConv_eval_mul_toConv_eval]
   congr 1
   refine AlgHom.ext fun x => ?_
   rw [eval_apply, Function.comp_def, Function.comp_def, Fin.append_castAdd_natAdd,
