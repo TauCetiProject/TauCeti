@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.RestrictScalars
 
 import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.Topology.ContinuousOn.Extension
+import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.LineEquiv
 
 /-!
@@ -783,19 +784,13 @@ private theorem exists_tubeRadius (hτ : IsFramedTube f τ) (hW : IsOpen W) (hZW
     obtain ⟨x, v⟩ := q
     obtain rfl : v = 0 := hq
     exact ⟨x, (hτ.apply_zero x).symm⟩
-  have hWτ : ∀ᶠ q in 𝓝ˢ {q : S × ℂ | q.2 = 0}, τ q ∈ W :=
-    ((hW.preimage hτ.isOpenEmbedding.continuous).mem_nhdsSet).2 fun _ hq ↦ hZW (hcore hq)
   have hNτ : ∀ᶠ q in 𝓝ˢ {q : S × ℂ | q.2 = 0}, τ q ∈ N :=
     mem_nhdsSet_iff_forall.2 fun q hq ↦
       hτ.isOpenEmbedding.continuous.continuousAt.preimage_mem_nhds
         (mem_nhdsSet_iff_forall.1 hN _ (hcore hq))
   -- By compactness of `S` the three properties hold on `S × {‖v‖ < δ}` for some `δ > 0`.
-  have hP := hNτ.and (hWτ.and hgτ)
-  have hzero : {q : S × ℂ | q.2 = 0} = univ ×ˢ {0} := by ext; simp
-  rw [hzero, isCompact_univ.nhdsSet_prod_eq isCompact_singleton, nhdsSet_univ, nhdsSet_singleton,
-    Filter.top_prod, Filter.eventually_comap] at hP
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hP
-  replace hP x v (hv : ‖v‖ < δ) := hball (by simpa using hv) (x, v) rfl
+  obtain ⟨δ, hδ, hP⟩ :=
+    eventually_nhdsSet_snd_eq_zero_iff.1 (hNτ.and ((hτ.eventually_mem hW hZW).and hgτ))
   exact ⟨δ, hδ, fun x v hv ↦ ⟨(hP x v hv).1, (hP x v hv).2.1, (hP x v hv).2.2 _⟩⟩
 
 variable {B : Type*} [TopologicalSpace B] {ι : Type*} {S : ι → Type*}
@@ -867,9 +862,9 @@ private theorem exists_linearEquiv_tubeDivisorCore_of_frame
   set Z := tubeDivisorCore h hd hZ m
   obtain ⟨ψ, hψ₀, hψU, hψs⟩ :=
     exists_tubeDivisorCore_unit_image h hd hZ m hs₀ hfK hUτ hKU σ hσ₀ hσs
-  set Φ : ∀ b, Z.Fiber b ≃ₗ[ℂ] E b := fun b ↦
-    ((Z.localTriv (Z.indexAt b)).linearEquivAt ℂ b (Z.mem_baseSet_at b)).trans
-      (VectorBundle.lineCoord (Module.finrank_self ℂ) (hψ₀ b)).symm.toLinearEquiv
+  set Φ : ∀ b, Z.Fiber b ≃L[ℂ] E b := fun b ↦
+    ((Z.localTriv (Z.indexAt b)).continuousLinearEquivAt ℂ b (Z.mem_baseSet_at b)).trans
+      (VectorBundle.lineCoord (Module.finrank_self ℂ) (hψ₀ b)).symm
   have hΦ (b : B) (w : Z.Fiber b) : Φ b w = (Z.localTriv (Z.indexAt b) ⟨b, w⟩).2 • ψ b := by
     simp [Φ]
   -- Near every point, `Φ` carries a frame of `Z` continuous there to a frame of `E` continuous
@@ -895,10 +890,11 @@ private theorem exists_linearEquiv_tubeDivisorCore_of_frame
       filter_upwards [hK.isOpen_compl.mem_nhds hb₀] with b hb
       rw [hΦ, localTriv_tubeDivisorSection h hd hZ m (Z.mem_baseSet_at b)]
       exact hψs b hb
-  refine ⟨Φ, VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq
-    (fun b ↦ (Φ b).toLinearMap) hframe,
-    VectorBundle.continuous_totalSpaceMk_symm_of_eventually_apply_eq Φ hframe, fun b hb ↦ ?_⟩
-  rw [hΦ, localTriv_tubeDivisorSection h hd hZ m (Z.mem_baseSet_at b)]
+  have hΦc := VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq
+    (fun b ↦ ((Φ b : Z.Fiber b ≃ₗ[ℂ] E b) : Z.Fiber b →ₗ[ℂ] E b)) hframe
+  refine ⟨fun b ↦ Φ b, hΦc, continuous_bundle_symm Φ hΦc, fun b hb ↦ ?_⟩
+  rw [ContinuousLinearEquiv.coe_toLinearEquiv, hΦ,
+    localTriv_tubeDivisorSection h hd hZ m (Z.mem_baseSet_at b)]
   exact hψs b hb
 
 variable [T2Space B] [Finite ι] [∀ i, CompactSpace (S i)] in

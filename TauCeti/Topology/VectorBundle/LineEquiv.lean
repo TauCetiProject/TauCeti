@@ -20,10 +20,9 @@ every point `b₀` the map `Φ` carries some section `σ` of `E`, continuous at 
 to a section `σ'` of `E'` continuous at `b₀`, then `Φ` is continuous on total spaces
 (`TauCeti.VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq`). Indeed near `b₀` every
 vector is `c • σ` with a coefficient `c` continuous on the total space, read off in a
-trivialization, and `Φ` sends it to `c • σ'`. For a family of linear equivalences the same frames,
-with the roles exchanged, show that the inverse is continuous
-(`TauCeti.VectorBundle.continuous_totalSpaceMk_symm_of_eventually_apply_eq`), so `Φ` is an
-isomorphism of line bundles.
+trivialization, and `Φ` sends it to `c • σ'`. For a family of continuous linear equivalences the
+inverse is then continuous as well (`TauCeti.continuous_bundle_symm`), so `Φ` is an isomorphism of
+line bundles.
 
 This is how two line bundles are identified by clutching: over each set of an open cover one
 exhibits a frame of each bundle and checks that the fibrewise map carries one to the other. It is
@@ -34,8 +33,6 @@ zero divisor (`TauCeti.Geometry.Manifold.PontryaginThom.DivisorLine`).
 
 * `TauCeti.VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq`: a family of linear maps of
   lines carrying local frames to local frames is continuous on total spaces.
-* `TauCeti.VectorBundle.continuous_totalSpaceMk_symm_of_eventually_apply_eq`: so is the inverse of a
-  family of linear equivalences.
 -/
 
 public section
@@ -86,23 +83,5 @@ theorem continuous_totalSpaceMk_of_eventually_apply_eq (Φ : ∀ b, E b →ₗ[�
     (hc.prodMk (hσ'.comp hproj))) ?_
   filter_upwards [hev] with v ⟨hv, hvΦ⟩
   simp only [Function.comp_apply, TotalSpace.mk', hv, map_smul, hvΦ]
-
-/-- **A family of linear equivalences of line bundles carrying local frames to local frames is an
-isomorphism.** Under the hypotheses of
-`TauCeti.VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq`, the inverse of a family of
-linear equivalences `Φ b : E b ≃ₗ[𝕜] E' b` is continuous on total spaces as well. -/
-theorem continuous_totalSpaceMk_symm_of_eventually_apply_eq (Φ : ∀ b, E b ≃ₗ[𝕜] E' b)
-    (hΦ : ∀ b₀, ∃ σ : ∀ b, E b, ∃ σ' : ∀ b, E' b,
-      ContinuousAt (fun b ↦ TotalSpace.mk' 𝕜 b (σ b)) b₀ ∧
-      ContinuousAt (fun b ↦ TotalSpace.mk' 𝕜 b (σ' b)) b₀ ∧ σ b₀ ≠ 0 ∧
-      ∀ᶠ b in 𝓝 b₀, Φ b (σ b) = σ' b) :
-    Continuous fun v : TotalSpace 𝕜 E' ↦ TotalSpace.mk' 𝕜 v.proj ((Φ v.proj).symm v.snd) := by
-  refine continuous_totalSpaceMk_of_eventually_apply_eq (fun b ↦ (Φ b).symm.toLinearMap)
-    fun b₀ ↦ ?_
-  obtain ⟨σ, σ', hσ, hσ', hσ₀, hΦσ⟩ := hΦ b₀
-  refine ⟨σ', σ, hσ', hσ, ?_, hΦσ.mono fun b hb ↦ ?_⟩
-  · rw [← hΦσ.self_of_nhds]
-    exact (Φ b₀).map_ne_zero_iff.2 hσ₀
-  · simp [← hb]
 
 end TauCeti.VectorBundle

@@ -343,6 +343,20 @@ theorem range_inter_compl_subset_compl_iUnion_of_isFramedTube {ι : Type*} {S : 
   · exact hbf (hji ▸ hbj)
   · exact (hd hji).ne_of_mem ((h j).range_subset_range hbj) hbτ rfl
 
+/-- **A uniform normal radius around the zero section.** Over a compact space `S`, a property holds
+near the zero section of `S × V` exactly when it holds on `S × {‖v‖ < δ}` for some `δ > 0`. -/
+theorem eventually_nhdsSet_snd_eq_zero_iff [TopologicalSpace S] [CompactSpace S]
+    [SeminormedAddCommGroup V] {P : S × V → Prop} :
+    (∀ᶠ q in 𝓝ˢ {q : S × V | q.2 = 0}, P q) ↔ ∃ δ > 0, ∀ x v, ‖v‖ < δ → P (x, v) := by
+  refine ⟨fun hP ↦ ?_, fun ⟨δ, hδ, hP⟩ ↦ ?_⟩
+  · have hzero : {q : S × V | q.2 = 0} = univ ×ˢ {0} := by ext; simp
+    rw [hzero, isCompact_univ.nhdsSet_prod_eq isCompact_singleton, nhdsSet_univ,
+      nhdsSet_singleton, Filter.top_prod, Filter.eventually_comap] at hP
+    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hP
+    exact ⟨δ, hδ, fun x v hv ↦ hball (by simpa using hv) (x, v) rfl⟩
+  · refine Filter.mem_of_superset ((isOpen_lt continuous_snd.norm continuous_const).mem_nhdsSet.2
+      fun q (hq : q.2 = 0) ↦ by simpa [hq] using hδ) fun q hq ↦ hP q.1 q.2 hq
+
 variable [TopologicalSpace S] [TopologicalSpace M] [TopologicalSpace V]
 
 /-- The Pontryagin–Thom collapse of an open embedding `τ : S × V → M` with compact `S` into a
