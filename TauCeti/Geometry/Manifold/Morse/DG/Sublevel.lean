@@ -251,15 +251,6 @@ end Complexes
 
 section Cochain
 
-/-- **The Barraud–Cornea cochain cocycle runs up `f`**: its entry from `y` to `x` vanishes unless
-`f y < f x`, since the trajectory spaces from `x` down to `y` are then empty. -/
-theorem barraudCorneaCochainCocycle_m_eq_zero_of_le {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
-    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
-    {y x : criticalPoints 𝓘(ℝ, E) f} (hxy : f x ≤ f y) :
-    (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m y x = 0 := by
-  rw [barraudCorneaCochainCocycle_m, hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S hxy]
-  simp
-
 variable (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R) (b : ℝ)
 

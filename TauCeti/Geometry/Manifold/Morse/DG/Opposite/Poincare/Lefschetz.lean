@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.PoincareDuality
+public import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel
 
 /-!
@@ -71,6 +71,14 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `dgMorseStrictSublevelShortComplexPoincareLefschetzIso`: duality as an isomorphism of short
   exact sequences.
 
+## Main results
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `dgMorseStrictSublevelPoincareLefschetzIso_hom_comp_f`,
+  `dgMorsePoincareDualityIso_hom_comp_g`: the duality isomorphisms commute with the inclusions and
+  the projections of the two pair sequences.
+
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
@@ -129,10 +137,8 @@ private theorem restrict_barraudCorneaCocycle_negMorseTwistingChainSystem
           (hX.negTwistingChainSystem hf hc S)).restrict s h₂).regrade (Module.finrank ℝ E)
         fun x ↦ hf.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank x :=
   TwistingCocycle.ext fun x y ↦ by
-    rw [TwistingCocycle.restrict_m]
-    refine (congrFun (congrFun (congrArg TwistingCocycle.m
-      (hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S)) x) y).trans ?_
-    simp only [TwistingCocycle.regrade_m, TwistingCocycle.restrict_m]
+    rw [TwistingCocycle.restrict_m, hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ
+      hc S, TwistingCocycle.regrade_m, TwistingCocycle.regrade_m, TwistingCocycle.restrict_m]
 
 variable (t : Set (criticalPoints 𝓘(ℝ, E) (-f))) [DecidablePred (· ∈ t)]
   (s : Set (criticalPoints 𝓘(ℝ, E) f)) [DecidablePred (· ∈ s)]
@@ -194,9 +200,8 @@ noncomputable def dgMorseRestrictPoincareLefschetzIso (𝓕 : DGLocalSystem Y y�
   · have h := ht x y z hx hz hy
     rwa [hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S,
       TwistingCocycle.regrade_m] at h
-  · rw [TwistingCocycle.restrict_m, TwistingCocycle.restrict_m, barraudCorneaCochainCocycle_def,
-      TwistingCocycle.map_m, Equiv.subtypeEquiv_apply, Equiv.subtypeEquiv_apply,
-      hX.barraudCorneaCocycle_negTwistingChainSystem_m hf hdense hθ hc S]
+  · simp only [TwistingCocycle.restrict_m, barraudCorneaCochainCocycle_def, TwistingCocycle.map_m,
+      Equiv.subtypeEquiv_apply, hX.barraudCorneaCocycle_negTwistingChainSystem_m hf hdense hθ hc S]
 
 /-- **The components of Poincaré–Lefschetz duality on a set of critical points.** In degree `k`,
 `dgMorseRestrictPoincareLefschetzIso` sends a family `g` on the points of `t` to the family
@@ -219,11 +224,8 @@ theorem twistedCochainComplexXEquiv_dgMorseRestrictPoincareLefschetzIso_hom_f_ap
         ((twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k g : t → 𝓕) ∘
           ((Set.equivOfEq criticalPoints_neg).subtypeEquiv hts).symm) := by
   classical
-  rw [dgMorseRestrictPoincareLefschetzIso, Iso.trans_hom, Iso.trans_hom,
-    HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.hom_comp, ModuleCat.hom_comp,
-    LinearMap.comp_apply, LinearMap.comp_apply]
-  dsimp only [Functor.mapIso]
-  rw [CochainComplex.shiftFunctor_map_f']
+  simp only [dgMorseRestrictPoincareLefschetzIso, Iso.trans_hom, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply]
   refine (TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f_apply
     _ _ _ _ _ _).trans ?_
   rw [← Pi.smul_comp]
@@ -250,15 +252,12 @@ theorem twistedCochainComplexXEquiv_dgMorseRestrictPoincareLefschetzIso_inv_f_ap
         ((twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule (k + Module.finrank ℝ E) g :
           s → 𝓕) ∘ (Set.equivOfEq criticalPoints_neg).subtypeEquiv hts) := by
   classical
-  rw [dgMorseRestrictPoincareLefschetzIso, Iso.trans_inv, Iso.trans_inv,
-    HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.hom_comp, ModuleCat.hom_comp,
-    LinearMap.comp_apply, LinearMap.comp_apply]
+  simp only [dgMorseRestrictPoincareLefschetzIso, Iso.trans_inv, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp, LinearMap.comp_apply]
   refine (TwistingCocycle.twistedCochainComplexXEquiv_eqToHom_f 𝓕.differential
     (hX.restrict_barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S _).symm
     𝓕.isDGRightModule k _).trans ?_
   rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_inv_f_apply]
-  dsimp only [Functor.mapIso]
-  rw [CochainComplex.shiftFunctor_map_f']
   exact congrArg _
     (TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f_apply
       _ _ _ _ _ _)
@@ -438,8 +437,12 @@ section ShortComplex
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f))]
   (𝓕 : DGLocalSystem Y y₀ R)
 
-/-- Poincaré–Lefschetz duality above `b` and Poincaré duality commute with the inclusions. -/
-private theorem dgMorseStrictSublevelPoincareLefschetzIso_hom_comp_f :
+/-- **Poincaré–Lefschetz duality commutes with the inclusions.** Poincaré–Lefschetz duality above
+`b` and Poincaré duality commute with the inclusion of the strict sublevel DG Morse complex of `-f`
+at `-b` into the DG Morse complex of `-f`, and with the shifted inclusion of the strict superlevel
+DG Morse cochain complex of `f` at `b` into the DG Morse cochain complex of `f`. -/
+@[reassoc]
+theorem dgMorseStrictSublevelPoincareLefschetzIso_hom_comp_f :
     (hX.dgMorseStrictSublevelPoincareLefschetzIso hf hdense hθ hc S b 𝓕).hom ≫
         ((hX.dgMorseStrictSuperlevelCochainShortComplex hf hdense hθ hc S b 𝓕).map
           (shiftFunctor (CochainComplex (ModuleCat R) ℤ) (Module.finrank ℝ E : ℤ))).f =
@@ -475,13 +478,25 @@ private theorem dgMorseStrictSublevelPoincareLefschetzIso_hom_comp_f :
   · have hy' : (Set.equivOfEq criticalPoints_neg).symm y ∈
         {x : criticalPoints 𝓘(ℝ, E) (-f) | (-f) x < -b} := neg_lt_neg_iff.2 hy
     simp only [hy, hy', ↓reduceDIte]
-    rfl
+    -- The inverse relabelling sends `y` to `y` read as a critical point of `-f`.
+    have h : ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_lt_neg_iff).symm
+        (⟨y, hy⟩ : {x : criticalPoints 𝓘(ℝ, E) f | b < f x}) =
+          (⟨(Set.equivOfEq criticalPoints_neg).symm y, hy'⟩ :
+            {x : criticalPoints 𝓘(ℝ, E) (-f) | (-f) x < -b}) :=
+      Subtype.ext (by rw [Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, Subtype.coe_mk])
+    exact congrArg (((Module.finrank ℝ E : ℤ) * k).negOnePow •
+      (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k g :
+        {x : criticalPoints 𝓘(ℝ, E) (-f) | (-f) x < -b} → 𝓕) ·) h
   · have hy' : (Set.equivOfEq criticalPoints_neg).symm y ∉
         {x : criticalPoints 𝓘(ℝ, E) (-f) | (-f) x < -b} := fun h ↦ hy (neg_lt_neg_iff.1 h)
     simp only [hy, hy', ↓reduceDIte, smul_zero]
 
-/-- Poincaré duality and Poincaré–Lefschetz duality below `b` commute with the projections. -/
-private theorem dgMorsePoincareDualityIso_hom_comp_g :
+/-- **Poincaré–Lefschetz duality commutes with the projections.** Poincaré duality and
+Poincaré–Lefschetz duality below `b` commute with the projection of the DG Morse complex of `-f`
+onto its superlevel complex at `-b`, and with the shifted projection of the DG Morse cochain complex
+of `f` onto its sublevel cochain complex at `b`. -/
+@[reassoc]
+theorem dgMorsePoincareDualityIso_hom_comp_g :
     (hX.dgMorsePoincareDualityIso hf hdense hθ hc S 𝓕).hom ≫
         ((hX.dgMorseStrictSuperlevelCochainShortComplex hf hdense hθ hc S b 𝓕).map
           (shiftFunctor (CochainComplex (ModuleCat R) ℤ) (Module.finrank ℝ E : ℤ))).g =
@@ -514,7 +529,13 @@ private theorem dgMorsePoincareDualityIso_hom_comp_g :
   funext y
   simp only [ContinuationCocycle.continuationMap_toRestrict_apply, Function.comp_apply,
     Pi.smul_apply]
-  rfl
+  -- The inverse relabelling sends `y` to `y` read as a critical point of `-f`.
+  have h : (((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff).symm y :
+      criticalPoints 𝓘(ℝ, E) (-f)) = (Set.equivOfEq criticalPoints_neg).symm y := by
+    rw [Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply]
+  exact congrArg (((Module.finrank ℝ E : ℤ) * k).negOnePow •
+    (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k g : criticalPoints 𝓘(ℝ, E) (-f) → 𝓕) ·)
+    h.symm
 
 /-- **Poincaré–Lefschetz duality of the pair sequences.** Chain-level Poincaré duality and its
 restrictions to the two sides of `b` form an isomorphism from the short exact sequence of the
