@@ -92,7 +92,8 @@ theorem Module.finrank_fun_eq_nat_card_mul (R ι M : Type*) [Semiring R] [Strong
   classical
   rcases finite_or_infinite ι with _ | _
   · have := Fintype.ofFinite ι
-    simp [Module.finrank]
+    simp only [Module.finrank, rank_fun_eq_lift_mul, Cardinal.toNat_mul, Cardinal.toNat_natCast,
+      Cardinal.toNat_lift, Nat.card_eq_fintype_card]
   rw [Nat.card_eq_zero_of_infinite, zero_mul]
   cases subsingleton_or_nontrivial M
   · exact Module.finrank_zero_of_subsingleton

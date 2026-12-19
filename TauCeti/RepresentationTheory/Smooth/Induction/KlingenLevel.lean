@@ -9,10 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similit
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.SymplecticSimilitude
--- Non-public, used only in the proofs: the maximal ideal of `ℤ_p` is open, the symplectic group is
--- transitive on basis vectors, and reduction modulo `p` is a local homomorphism.
+-- Non-public, used only in the proofs: the maximal ideal of `ℤ_p` is open, and reduction modulo `p`
+-- is a local homomorphism.
 import Mathlib.Topology.Algebra.Ring.Compact
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -67,7 +66,7 @@ variable {𝒪 K W : Type*} [CommRing 𝒪] [Field K] [Algebra 𝒪 K] [AddCommG
 /-- If `σ` is trivial on the elements of `B(K)` that come from `GSp(l ⊕ l, 𝒪)`, then it is trivial
 on the elements of `B(K)` whose conjugate by the image of a similitude over `𝒪` comes from a
 subgroup `Γ` of `GSp(l ⊕ l, 𝒪)`. -/
-theorem apply_eq_one_of_conj_mem_map
+private theorem apply_eq_one_of_conj_mem_map
     (hσ : ∀ b : borel l K, (b : GSp l K) ∈ (map l (algebraMap 𝒪 K)).range → σ b = 1)
     {Γ : Subgroup (GSp l 𝒪)} (γ : GSp l 𝒪) {b : borel l K}
     (hb : (map l (algebraMap 𝒪 K) γ)⁻¹ * b * map l (algebraMap 𝒪 K) γ ∈
