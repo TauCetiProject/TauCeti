@@ -84,6 +84,20 @@ with `A ⊗ A`. -/
 def IsSubcoalgebra (C : Submodule R (ConvolutionDual R A)) : Prop :=
   ∀ c ∈ C, c.ofConv ∘ₗ LinearMap.mul' R A ∈ LinearMap.range (tensorPairing C)
 
+/-- `C` is a subcoalgebra of the finite dual iff the transposed product of every `c ∈ C` is the
+pairing of some tensor of `C ⊗ C`. -/
+theorem isSubcoalgebra_iff {C : Submodule R (ConvolutionDual R A)} :
+    IsSubcoalgebra C ↔
+      ∀ c ∈ C, ∃ t : C ⊗[R] C, tensorPairing C t = c.ofConv ∘ₗ LinearMap.mul' R A := by
+  simp only [IsSubcoalgebra, LinearMap.mem_range]
+
+/-- In a subcoalgebra `C` of the finite dual, the transposed product of each `c ∈ C` is the
+pairing of some tensor of `C ⊗ C`. -/
+theorem IsSubcoalgebra.exists_tensorPairing_eq {C : Submodule R (ConvolutionDual R A)}
+    (hC : IsSubcoalgebra C) {c : ConvolutionDual R A} (hc : c ∈ C) :
+    ∃ t : C ⊗[R] C, tensorPairing C t = c.ofConv ∘ₗ LinearMap.mul' R A :=
+  isSubcoalgebra_iff.mp hC c hc
+
 /-- `C` is a subcoalgebra of the finite dual iff it is contained in the preimage of the range of
 its own pairing under the transposed multiplication. -/
 theorem isSubcoalgebra_iff_le_comap {C : Submodule R (ConvolutionDual R A)} :
