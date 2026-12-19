@@ -37,7 +37,7 @@ namespace ProbabilityTheory.iIndepFun
 at every extended moment exponent. No moment assumption on the coefficients is needed. -/
 theorem eLpNorm_sum_smul_eq_lawNorm
     {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [Fintype ι]
-    [NormedField 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [SecondCountableTopology 𝕜]
+    [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     {P : Measure Ω} {ν : Measure 𝕜} {a : ι → Ω → 𝕜}
     (hi : iIndepFun a P) (ha : ∀ i, HasLaw (a i) ν P) (p : ℝ≥0∞) (x : ι → E) :
