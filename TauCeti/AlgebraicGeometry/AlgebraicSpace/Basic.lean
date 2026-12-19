@@ -46,6 +46,8 @@ an algebraic space, with no separatedness hypothesis.
   `h_f` is an étale atlas if and only if `f` is étale and surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.comp`: composing an étale atlas with a morphism
   whose base changes are étale and surjective gives an étale atlas.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.of_isPullback`: a base change of an étale atlas
+  with source the functor of points of a scheme is an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.yoneda_map_comp`: precomposing an étale atlas with
   an étale surjective morphism of schemes gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.yoneda_obj` and
@@ -190,6 +192,16 @@ theorem comp (ha : EtaleAtlas a) {G : SchemePresheaf.{u}} {g : F ⟶ G}
     MorphismProperty.relative_isStableUnderComposition (F := yoneda) (P := @Surjective.{u})
   exact ⟨MorphismProperty.comp_mem _ _ _ ha.etale he,
     MorphismProperty.comp_mem _ _ _ ha.surjective hs⟩
+
+/-- A base change of an étale atlas `a : h_U ⟶ F` along a morphism of presheaves `f : G ⟶ F`
+is an étale atlas of `G`, when its source is the functor of points of a scheme. -/
+theorem of_isPullback (ha : EtaleAtlas a) {G : SchemePresheaf.{u}} {V : Scheme.{u}}
+    {f : G ⟶ F} {g : yoneda.obj V ⟶ yoneda.obj U} {a' : yoneda.obj V ⟶ G}
+    (sq : IsPullback g a' a f) : EtaleAtlas a' :=
+  -- Mathlib's `relative_isStableUnderBaseChange` is a lemma rather than an instance.
+  have := MorphismProperty.relative_isStableUnderBaseChange (F := yoneda) (@Etale.{u})
+  have := MorphismProperty.relative_isStableUnderBaseChange (F := yoneda) (@Surjective.{u})
+  ⟨MorphismProperty.of_isPullback sq ha.etale, MorphismProperty.of_isPullback sq ha.surjective⟩
 
 end EtaleAtlas
 
