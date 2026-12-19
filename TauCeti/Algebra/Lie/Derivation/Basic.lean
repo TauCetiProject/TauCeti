@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.Derivation.Basic
+
 public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 public import Mathlib.Algebra.Lie.Submodule
@@ -464,5 +466,30 @@ theorem derivationLieAlgebraCommutatorRingEquivLieDerivation_symm_apply
   (rfl)
 
 end Lie
+
+section IteratedLeibniz
+
+variable {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
+  [SMulCommClass R A A] [IsScalarTower R A A]
+
+/-- **Iterated Leibniz rule** for an `R`-derivation of a non-unital non-associative `R`-algebra
+`A`. -/
+theorem iterate_apply_mul_of_mem_derivationLieAlgebra {D : Module.End R A}
+    (hD : D ∈ derivationLieAlgebra R A) (n : ℕ) (x y : A) :
+    D^[n] (x * y) =
+      ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] x * D^[ij.2] y) :=
+  D.toAddMonoidHom.iterate_apply_mul_of_leibniz (mem_derivationLieAlgebra.mp hD) n x y
+
+/-- The `p`-th power of an `R`-derivation of a non-unital non-associative `R`-algebra `A`
+annihilated by a prime `p` is again an `R`-derivation. -/
+theorem pow_mem_derivationLieAlgebra_of_prime {D : Module.End R A}
+    (hD : D ∈ derivationLieAlgebra R A) {p : ℕ} (hp : p.Prime)
+    (hchar : ∀ a : A, p • a = 0) :
+    D ^ p ∈ derivationLieAlgebra R A :=
+  mem_derivationLieAlgebra.mpr fun x y ↦ by
+    simpa only [pow_apply_eq_iterate, LinearMap.toAddMonoidHom_coe] using
+      D.toAddMonoidHom.iterate_leibniz_of_leibniz (mem_derivationLieAlgebra.mp hD) hp hchar x y
+
+end IteratedLeibniz
 
 end TauCeti

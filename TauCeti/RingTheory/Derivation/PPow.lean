@@ -141,19 +141,12 @@ theorem iterate_leibniz (p : ℕ) [hp : ExpChar A p] (D : Derivation R A A) (a b
     D^[p] (a * b) = a * D^[p] b + b * D^[p] a := by
   obtain _ | ⟨hp⟩ := hp
   · simp [leibniz]
-  rw [iterate_apply_mul, Finset.sum_eq_add (0, p) (p, 0) (by simp [hp.ne_zero])]
-  · simp [mul_comm, add_comm]
-  · rintro ⟨i, j⟩ hij ⟨h0, hp'⟩
-    rw [Finset.mem_antidiagonal] at hij
-    have hi : i ≠ 0 := by rintro rfl; simp_all
-    have hi' : i < p := by
-      refine lt_of_le_of_ne (by omega) ?_
-      rintro rfl
-      exact hp' (by simp_all)
-    simp [nsmul_eq_mul, (CharP.cast_eq_zero_iff A p _).mpr
-      (Nat.Prime.dvd_choose_self hp hi hi')]
-  · simp
-  · simp
+  have hchar : ∀ x : A, p • x = 0 := fun x ↦ by
+    rw [nsmul_eq_mul, CharP.cast_eq_zero A p, zero_mul]
+  simpa [add_comm, mul_comm] using
+    D.toLinearMap.toAddMonoidHom.iterate_leibniz_of_leibniz
+      (fun x y ↦ by rw [LinearMap.toAddMonoidHom_coe, coeFn_coe, leibniz, smul_eq_mul,
+        smul_eq_mul, add_comm, mul_comm y]) hp hchar a b
 
 /-- **The Leibniz rule for the `p`-th iterate when a prime `p` vanishes.** If `p` is prime and
 `(p : A) = 0`, the `p`-th iterate of a derivation `D` of `A` satisfies
@@ -469,6 +462,37 @@ theorem pPow_X_smul_derivative' [ExpChar R p] :
   rw [pPow_apply, Function.iterate_fixed hX, hX]
 
 end Polynomial
+
+section Compatible
+
+variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+
+/-- Iterates of a compatible derivation pair intertwine `algebraMap R S`. -/
+theorem Compatible.iterate_apply (P : Derivation.couple k R S) (n : ℕ) (r : R) :
+    P.val.1^[n] (algebraMap R S r) = algebraMap R S (P.val.2^[n] r) :=
+  (Function.Semiconj.iterate_right (fun a ↦ (Compatible.apply P a).symm) n r).symm
+
+/-- The `p`-th power of a compatible derivation pair `P : Derivation.couple k R S` in exponential
+characteristic `p`. -/
+def Compatible.pPow (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    Derivation.couple k R S :=
+  Compatible.mk (P.val.1.pPow p) (P.val.2.pPow p) <| funext fun r ↦ by
+    simpa [Derivation.pPow_apply] using Compatible.iterate_apply P p r
+
+/-- The upper derivation of `Compatible.pPow p P` is `P.val.1.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_left (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.1 = P.val.1.pPow p :=
+  Compatible.mk_left _ _ _
+
+/-- The base derivation of `Compatible.pPow p P` is `P.val.2.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_right (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.2 = P.val.2.pPow p :=
+  Compatible.mk_right _ _ _
+
+end Compatible
 
 end Derivation
 
