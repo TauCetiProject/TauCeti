@@ -306,9 +306,7 @@ theorem matchedIdem_mul_differential_chordElement_single [CharP R 2] (s : Finset
       ∑ w : {w // i < w ∧ w < j}, matchedIdem R M s *
         chordElement R M (single w.val j w.prop.2.le) *
           chordElement R M (single i w.val w.prop.1.le) := by
-  have hd := differential_mul (matchedIdem R M s) (chordElement R M (single i j h.le))
-  rw [differential_matchedIdem, zero_mul, zero_add] at hd
-  rw [← hd, matchedIdem_mul_chordElement_single s h]
+  rw [matchedIdem_mul_differential, matchedIdem_mul_chordElement_single s h]
   by_cases hv : M i ∈ s ∧ M j ∉ s.erase (M i)
   · rw [ite_eq_left hv, differential_horizontalCompletion_single h (notMem_erase _ _) hv.2]
     refine Fintype.sum_congr _ _ fun w ↦ ?_
@@ -481,10 +479,8 @@ theorem matchedSubalgebraIdem_mul_matchedDifferential_matchedChord [CharP R 2] {
   by_cases hM : M i = M j
   · -- The chord does not start at a pair of `s`, so both sides vanish.
     have hi : M i ∉ s := fun hi ↦ h ⟨hi, hM.symm⟩
-    have hd := differential_mul (matchedIdem R M s) (chordElement R M (single i j hij.le))
-    rw [differential_matchedIdem, zero_mul, zero_add, matchedIdem_mul_chordElement_single s hij,
-      ite_eq_right fun hc ↦ hi hc.1, map_zero] at hd
-    rw [← hd]
+    rw [matchedIdem_mul_differential, matchedIdem_mul_chordElement_single s hij,
+      ite_eq_right fun hc ↦ hi hc.1, map_zero]
     refine (sum_eq_zero fun w _ ↦ ?_).symm
     rw [coe_matchedSubalgebraIdem_mul_matchedChord_mul_matchedChord_of_ne s w.prop.2 w.prop.1
       hij.ne', ite_eq_right fun hc ↦ hi (mem_of_mem_erase hc.2.2.1)]

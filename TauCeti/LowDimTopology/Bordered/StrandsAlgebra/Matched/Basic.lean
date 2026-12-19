@@ -71,6 +71,8 @@ equals `TauCeti.StrandsAlgebra.matchedSubalgebra`, see
   `TauCeti.StrandsAlgebra.matchedIdem_mul_matchedIdem`: the `I(s)` are orthogonal idempotents of the
   matched subalgebra.
 * `TauCeti.StrandsAlgebra.differential_matchedIdem`: the `I(s)` are cycles.
+* `TauCeti.StrandsAlgebra.matchedIdem_mul_differential`: over a ring of characteristic two,
+  multiplication on the left by `I(s)` commutes with the differential.
 * `TauCeti.StrandsAlgebra.matchedIdem_ne_zero`,
   `TauCeti.StrandsAlgebra.matchedIdem_mul_matchedIdem_ne_zero_iff`: over a nontrivial semiring
   `I(s)` is nonzero when every element of `s` is a value of `M`, so `I(s) I(t) ≠ 0` exactly when
@@ -315,6 +317,12 @@ theorem matchedIdem_def (M : α → β) (s : Finset β) :
 theorem differential_matchedIdem (M : α → β) (s : Finset β) :
     differential R α (matchedIdem R M s) = 0 := by
   simp [matchedIdem_def]
+
+/-- Multiplying on the left by `I(s)` commutes with the differential, since `I(s)` is a cycle. -/
+theorem matchedIdem_mul_differential [CharP R 2] (M : α → β) (s : Finset β)
+    (x : StrandsAlgebra R α) :
+    matchedIdem R M s * differential R α x = differential R α (matchedIdem R M s * x) := by
+  rw [differential_mul, differential_matchedIdem, zero_mul, zero_add]
 
 /-- The coefficient of a diagram in `I(s)` is `1` when it is the identity diagram on a set mapped
 bijectively onto `s` by `M`, and `0` otherwise. -/
