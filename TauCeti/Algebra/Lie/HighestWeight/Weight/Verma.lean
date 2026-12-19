@@ -10,6 +10,9 @@ public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.Basic
 
 -- Non-public: `LieSubmodule.finrank_toSubmodule`, a Lie submodule and its carrier.
 import TauCeti.Algebra.Lie.Submodule.Finrank
+-- Non-public: `TauCeti.UniversalEnvelopingAlgebra.ι_smul_eq_lie_of_smul_eq_map_smul`, the
+-- generators of `U(n⁻)` act on `M(lam)` through the bracket.
+import TauCeti.Algebra.Lie.UniversalEnveloping.Restriction
 -- Non-public: `LieModule.toSubmodule_weightSpace`, a weight space as a joint eigenspace.
 import TauCeti.Algebra.Lie.Weights.Basic
 -- Non-public: `TauCeti.lie_mem_weightSpace_of_mem_weightSpace`, the weight shift by a root vector.
@@ -332,17 +335,20 @@ theorem iSup_weightSpace_eq_top_of_span_eq_top {M : Type*} [AddCommGroup M] [Mod
   | add m m' _ _ hm hm' => exact add_mem hm hm'
   | smul a m _ hm => exact UniversalEnvelopingAlgebra.smul_mem_of_forall_ι_smul_mem hW a m hm
 
-/-- **A Verma module is the sum of its weight spaces.** -/
+/-- **A Verma module is the sum of its weight spaces**, being generated over `U(n⁻)` by its
+canonical generator, a weight vector. -/
 theorem iSup_weightSpace_vermaModule_eq_top :
     ⨆ mu : Dual K H, weightSpace (VermaModule b lam) (mu : H → K) = ⊤ := by
-  let : LinearOrder (posRoots (IsKilling.rootSystem H) b) :=
-    LinearOrder.lift' (Finite.equivFin _) (Finite.equivFin _).injective
-  rw [← LieSubmodule.toSubmodule_inj, LieSubmodule.iSup_toSubmodule,
-    LieSubmodule.top_toSubmodule, eq_top_iff,
-    ← (vermaBasis b lam (negativeNilradicalBasis H b)).span_eq, Submodule.span_le]
-  rintro _ ⟨n, rfl⟩
-  exact Submodule.mem_iSup_of_mem _
-    (vermaBasis_mem_weightSpace b lam _ (lie_negativeNilradicalBasis_eq_neg_root_smul b) n)
+  refine iSup_weightSpace_eq_top_of_span_eq_top (b := b) (s := {vermaGenerator b lam})
+    (UniversalEnvelopingAlgebra.ι_smul_eq_lie_of_smul_eq_map_smul
+      (UniversalEnvelopingAlgebra.cyclicModule_ι_smul _) (LieSubalgebra.smul_cyclicModule _))
+    ?_ ?_
+  · rw [Submodule.span_singleton_eq_top_iff]
+    intro m
+    obtain ⟨y, rfl⟩ := (universalEnvelopingEquivVermaModule b lam).surjective m
+    exact ⟨y, by rw [universalEnvelopingEquivVermaModule_apply, LieSubalgebra.smul_cyclicModule]⟩
+  · rintro _ rfl
+    exact ⟨lam, vermaGenerator_mem_weightSpace b lam⟩
 
 open scoped Classical in
 /-- **The weight-space decomposition of a Verma module**: `M(lam)` is the internal direct sum of
