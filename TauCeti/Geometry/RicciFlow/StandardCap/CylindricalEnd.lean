@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Prod
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 public import TauCeti.Geometry.RicciFlow.StandardCap.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Restriction.Real
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Curvature
 
@@ -35,6 +36,7 @@ public noncomputable section
 open Bundle Metric Set TopologicalSpace
 open TauCeti.Manifold.Cone (radiusDomain coe_radiusDomain_pos mem_radiusDomain parametrization
   parametrization_def)
+open TauCeti.Manifold (restrictOpenTangentSpace_real_inner)
 open scoped ContDiff Manifold Pointwise Topology
 
 namespace TauCeti
@@ -80,13 +82,22 @@ theorem standardCapCylinderMetric_inner
     (p : radiusDomain × sphere (0 : V) 1)
     (v w : TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) :
     (standardCapCylinderMetric (V := V)).inner p v w =
-      (((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top).restrictOpenTangentSpace
-        radiusDomain).inner p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p v).1
-          (TauCeti.Manifold.tangentSpaceProdEquiv p w).1 +
+      (show ℝ from (TauCeti.Manifold.tangentSpaceProdEquiv p v).1) *
+        (show ℝ from (TauCeti.Manifold.tangentSpaceProdEquiv p w).1) +
       2 * inner ℝ (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
         (TauCeti.Manifold.tangentSpaceProdEquiv p w).2 := by
   rw [standardCapCylinderMetric_def, ContMDiffRiemannianMetric.prodTangentSpace_inner,
-    sphereRoundMetricOfRadius_inner, Real.sq_sqrt two_pos.le]
+    sphereRoundMetricOfRadius_inner, restrictOpenTangentSpace_real_inner, Real.sq_sqrt two_pos.le]
+
+/-- Squared tangent length on the cap cylinder adds the axial square and twice the squared
+round length of the angular component. -/
+theorem standardCapCylinderMetric_inner_self
+    (p : radiusDomain × sphere (0 : V) 1) (v : TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) :
+    (standardCapCylinderMetric (V := V)).inner p v v =
+      (show ℝ from (TauCeti.Manifold.tangentSpaceProdEquiv p v).1) ^ 2 +
+        2 * inner ℝ (TauCeti.Manifold.tangentSpaceProdEquiv p v).2
+          (TauCeti.Manifold.tangentSpaceProdEquiv p v).2 := by
+  rw [standardCapCylinderMetric_inner, pow_two]
 
 namespace IsStandardCapProfile
 
@@ -98,8 +109,8 @@ theorem puncturedMetric_inner_eq_standardCapCylinderMetric_inner
     (v w : TangentSpace (𝓘(ℝ).prod (𝓡 n)) p) :
     (hf.puncturedMetric V).inner p v w = (standardCapCylinderMetric (V := V)).inner p v w := by
   simp only [hf.puncturedMetric_inner, standardCapCylinderMetric_inner, hp,
-    Real.sq_sqrt two_pos.le, ContMDiffRiemannianMetric.ofLE_inner, sphereRoundMetric_inner,
-    inner_tangentSpace_sphere]
+    Real.sq_sqrt two_pos.le, restrictOpenTangentSpace_real_inner,
+    ContMDiffRiemannianMetric.ofLE_inner, sphereRoundMetric_inner, inner_tangentSpace_sphere]
 
 variable {R : ℝ}
 
