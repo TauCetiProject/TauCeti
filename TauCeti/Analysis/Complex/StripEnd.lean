@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Topology.Sym.Basic
+import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Topology.Maps.Proper.CompactlyGenerated
@@ -201,24 +202,6 @@ theorem im_mem_Icc_sdiff_Ioo_iff {z : ℂ} :
     z.im ∈ Icc (0 : ℝ) 1 \ Ioo 0 1 ↔ z.im = 0 ∨ z.im = 1 := by
   rw [Icc_sdiff_Ioo_same zero_le_one, mem_insert_iff, mem_singleton_iff]
 
-/-- A point `z` of the closed strip `0 ≤ Im z ≤ 1` is a limit of points of the open strip in any
-ball containing it: move `z` vertically towards the line `Im w = 1 / 2`. -/
-private theorem mem_closure_inter_ball {z ζ₀ : ℂ} {δ : ℝ} (hz : z.im ∈ Icc (0 : ℝ) 1)
-    (hzδ : z ∈ ball ζ₀ δ) : z ∈ closure ({w : ℂ | w.im ∈ Ioo 0 1} ∩ ball ζ₀ δ) := by
-  set g : ℝ → ℂ := fun t => z + (t * (1 / 2 - z.im) : ℝ) * I
-  have hg : Continuous g := by fun_prop
-  have hg0 : g 0 = z := by simp [g]
-  have hgz : Tendsto g (𝓝[>] 0) (𝓝 z) := hg0 ▸ (hg.tendsto 0).mono_left nhdsWithin_le_nhds
-  refine mem_closure_of_tendsto hgz ?_
-  filter_upwards [Ioo_mem_nhdsGT (one_pos (α := ℝ)),
-    hgz.eventually (isOpen_ball.mem_nhds hzδ)] with t ht htδ
-  refine ⟨?_, htδ⟩
-  have him : (g t).im = (1 - t) * z.im + t / 2 := by
-    simp only [g, add_im, mul_im, ofReal_re, ofReal_im, I_re, I_im]
-    ring
-  simp only [mem_ofPred_eq, him, mem_Ioo]
-  constructor <;> nlinarith [ht.1, ht.2, hz.1, hz.2]
-
 /-- A point `c` of `K` is a limit of points of `K` over the open strip, so for every `δ, r > 0` some
 `v z`, with `z` in the open strip within `δ` of `u c`, has a point within `r` of `c`. -/
 private theorem exists_mem_inter_ball_mem_ball {K : Set ℂ} {u : ℂ → ℂ} (hu : ContinuousOn u K)
@@ -249,7 +232,11 @@ private theorem exists_mem_closedBall_of_forall_inter_ball {K : Set ℂ} {u : �
     obtain ⟨w, hw, hwc⟩ := hD z' hz'
     obtain ⟨hwK, rfl⟩ := (hvu _ (Ioo_subset_Icc_self hz'.1) w).1 hw
     exact ⟨w, ⟨⟨hwK, mem_closedBall.2 (mem_ball.1 hz'.2).le⟩, ball_subset_closedBall hwc⟩, rfl⟩
-  obtain ⟨w, ⟨⟨hwK, -⟩, hwc⟩, rfl⟩ := closure_minimal hDG hG (mem_closure_inter_ball hz hzδ)
+  have hzD : z ∈ closure ({z : ℂ | z.im ∈ Ioo 0 1} ∩ ball ζ₀ δ) := by
+    refine inter_comm (ball ζ₀ δ) _ ▸ isOpen_ball.inter_closure ⟨hzδ, ?_⟩
+    change z ∈ closure (im ⁻¹' Ioo 0 1)
+    rwa [closure_preimage_im, closure_Ioo zero_ne_one]
+  obtain ⟨w, ⟨⟨hwK, -⟩, hwc⟩, rfl⟩ := closure_minimal hDG hG hzD
   exact ⟨w, hwK, rfl, hwc⟩
 
 /-- Continuity of `v` within the closed strip at a point `ζ₀` over which `v` is a pair of distinct
