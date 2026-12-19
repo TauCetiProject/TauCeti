@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
 public import TauCeti.RingTheory.DeRham.Logarithmic.WeightFiltration
+import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Division
 
 /-!
@@ -116,10 +117,7 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
 
 private theorem one_notMem_span_X {A ι : Type*} [CommRing A] [Nontrivial A] (S : Set ι) :
     (1 : MvPolynomial ι A) ∉ Ideal.span (MvPolynomial.X '' S) := fun hmem ↦ by
-  have hle : Ideal.span (MvPolynomial.X '' S) ≤ RingHom.ker (MvPolynomial.eval (0 : ι → A)) :=
-    Ideal.span_le.mpr (by rintro _ ⟨_, _, rfl⟩; simp)
-  have h0 : MvPolynomial.eval (0 : ι → A) 1 = 0 := hle hmem
-  simp at h0
+  simpa using MvPolynomial.mem_ideal_span_X_image.mp hmem 0 (by simp)
 
 private theorem dlogProd_eq_mvPolynomialLogFormsBasis {A T ι : Type*} [CommRing A] [CommRing T]
     [Fintype ι] [LinearOrder ι] [Algebra A T] [Algebra (MvPolynomial ι A) T]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
+import Mathlib.Data.Fin.Tuple.Embedding
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.DeRham.FormallyEtale
@@ -465,25 +466,6 @@ private theorem dlogProd_mul_of_disjoint {l₁ l₂ : ℕ}
     exact congrArg (fun u ↦ (dlogForm A T u : ExteriorAlgebra T Ω[T⁄A]))
       (branchUnit_eq_of_eq T x s _ _ (Eq.symm <| by rw [hweq, Fin.append_right]))
 
-private def finAppendEmb {l₁ l₂ : ℕ} (v₁ : Fin l₁ ↪ ι) (v₂ : Fin l₂ ↪ ι)
-    (hdisj : ∀ i j, v₁ i ≠ v₂ j) : Fin (l₁ + l₂) ↪ ι :=
-  ⟨Fin.append v₁ v₂, fun i j hij ↦ by
-    induction i using Fin.addCases with
-    | left i₁ =>
-      induction j using Fin.addCases with
-      | left j₁ =>
-        rw [Fin.append_left, Fin.append_left] at hij
-        exact congrArg (Fin.castAdd l₂) (v₁.injective hij)
-      | right j₂ =>
-        rw [Fin.append_left, Fin.append_right] at hij; exact (hdisj i₁ j₂ hij).elim
-    | right i₂ =>
-      induction j using Fin.addCases with
-      | left j₁ =>
-        rw [Fin.append_right, Fin.append_left] at hij; exact (hdisj j₁ i₂ hij.symm).elim
-      | right j₂ =>
-        rw [Fin.append_right, Fin.append_right] at hij
-        exact congrArg (Fin.natAdd l₁) (v₂.injective hij)⟩
-
 private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l₂ : ℕ}
     (hkl₁ : k₁ + l₁ = p) (hl₁ : l₁ ≤ m₁) (α₁ : Forms A R k₁) (v₁ : Fin l₁ ↪ ι) (hv₁ : ∀ j, v₁ j ∈ s)
     (hkl₂ : k₂ + l₂ = q) (hl₂ : l₂ ≤ m₂) (α₂ : Forms A R k₂) (v₂ : Fin l₂ ↪ ι) (hv₂ : ∀ j, v₂ j ∈ s)
@@ -497,7 +479,7 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
     (dlogProd A R T x s v₁ hv₁).property
     (pullback (IsScalarTower.toAlgHom A R T) k₂ α₂).property
   by_cases hdisj : ∀ i j, v₁ i ≠ v₂ j
-  · let w := finAppendEmb v₁ v₂ hdisj
+  · let w := Fin.Embedding.append (x := v₁) (y := v₂) (Set.disjoint_range_iff.mpr hdisj)
     have hw : ∀ j, w j ∈ s := Fin.addCases
       (fun i ↦ by change Fin.append (⇑v₁) (⇑v₂) (Fin.castAdd l₂ i) ∈ s
                   rw [Fin.append_left]; exact hv₁ i)
