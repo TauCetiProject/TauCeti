@@ -138,11 +138,6 @@ theorem mul_eq_of_forall_map_apply {J ν : Type*} {A : J → Type*}
   simpa [Matrix.mul_apply] using congr_fun₂ (h j) a b
 
 /-- The image in the factor `A j` of the matrix over `Π j, A j` assembled by `Matrix.piEquiv` from
-* `Matrix.eventually_map_evalRingHom_eq_of_map_coeRingHom_eq` gives eventual equality of
-  evaluations when two finite matrices have the same entrywise germs.
-* `Matrix.map_map_comm` lifts a commuting square of functions to entrywise maps.
-* `Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq` composes solutions of the matrix equations
-  `σ(X) A = B X` and `σ(Y) B = C Y` to obtain `σ(Y X) A = C (Y X)`.
 a family of matrices is the member of the family at `j`. -/
 @[simp]
 theorem map_evalRingHom_piEquiv_symm {J : Type*} {A : J → Type*} [∀ j, NonAssocSemiring (A j)]
