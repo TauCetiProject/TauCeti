@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Tower.Projective
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Smooth
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Blowup
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
 import TauCeti.AlgebraicGeometry.Blowup.Canonical
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal.Regular
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField

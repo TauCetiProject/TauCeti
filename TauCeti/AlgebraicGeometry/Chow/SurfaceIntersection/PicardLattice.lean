@@ -286,7 +286,7 @@ noncomputable def picardLatticeTowerIsometry
     (picardLatticeTowerCarrierEquiv k hT hdimY).symm.trans
       (hT.picardEquiv.symm.toIntLinearEquiv.trans
         (((picardLatticeCarrierEquiv k hdimX).prodCongr
-          (IntegralLattice.negUnitLatticeCarrierEquiv _)).trans
+          (IntegralLattice.unitLatticeCarrierEquiv _)).trans
           (IntegralLattice.orthogonalSumCarrierEquiv _ _).symm))
   IntegralLattice.Isometry.ofCarrierEquiv (L := picardLatticeTower k hT hdimY) eL fun x y ↦ by
     obtain ⟨u, rfl⟩ := (picardLatticeTowerCarrierEquiv k hT hdimY).surjective x
@@ -296,7 +296,7 @@ noncomputable def picardLatticeTowerIsometry
       AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply, LinearEquiv.prodCongr_apply,
       IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm,
       integralForm_picardLatticeCarrierEquiv, integralForm_picardLatticeTowerCarrierEquiv,
-      IntegralLattice.integralForm_negUnitLatticeCarrierEquiv]
+      IntegralLattice.integralForm_neg_apply, IntegralLattice.integralForm_unitLatticeCarrierEquiv]
     simp only [BlowupTower.IsRegularPointTower.coe_picardEquiv,
       hT.classIntersectionNumber_picardHom k, hdeg, Nat.cast_one, mul_one, sub_eq_add_neg]
 
@@ -310,7 +310,7 @@ theorem picardLatticeTowerIsometry_apply
       (picardLatticeTowerCarrierEquiv k hT hdimY (T.picardHom (a, c))) =
       (IntegralLattice.orthogonalSumCarrierEquiv (picardLattice k hdimX)
         (-IntegralLattice.unitLattice (Fin n))).symm
-        (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.negUnitLatticeCarrierEquiv _ c) := by
+        (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.unitLatticeCarrierEquiv _ c) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   rw [← hT.coe_picardEquiv]
   simp only [picardLatticeTowerIsometry,

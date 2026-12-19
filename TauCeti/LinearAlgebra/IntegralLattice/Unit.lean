@@ -87,27 +87,26 @@ theorem unitLattice_form_apply (x y : ι → ℚ) :
   simp [Matrix.one_apply]
 
 open Classical in
-/-- Integer coordinates on the negative unit lattice. -/
-noncomputable def negUnitLatticeCarrierEquiv : (ι → ℤ) ≃ₗ[ℤ] ↥(-unitLattice ι) :=
+/-- Integer coordinates on the standard unit lattice. -/
+noncomputable def unitLatticeCarrierEquiv : (ι → ℤ) ≃ₗ[ℤ] unitLattice ι :=
   (ofGramMatrixBasisFunEquiv (ι := ι) 1 Matrix.isSymm_one).trans <|
-    LinearEquiv.ofEq _ (-unitLattice ι).carrier <| by
-      rw [neg_carrier, unitLattice_carrier_eq_span_basisFun, ofGramMatrix_carrier]
+    LinearEquiv.ofEq _ (unitLattice ι).carrier <| by
+      rw [unitLattice_carrier_eq_span_basisFun, ofGramMatrix_carrier]
 
 @[simp]
-theorem coe_negUnitLatticeCarrierEquiv_apply (f : ι → ℤ) :
-    (negUnitLatticeCarrierEquiv ι f : ι → ℚ) = fun i ↦ (f i : ℚ) := by
+theorem coe_unitLatticeCarrierEquiv_apply (f : ι → ℤ) :
+    (unitLatticeCarrierEquiv ι f : ι → ℚ) = fun i ↦ (f i : ℚ) := by
   ext
-  simp [negUnitLatticeCarrierEquiv]
+  simp [unitLatticeCarrierEquiv]
 
-/-- In integer coordinates the form of the negative unit lattice is minus the dot product. -/
-@[simp↓]
-theorem integralForm_negUnitLatticeCarrierEquiv (f g : ι → ℤ) :
-    (-unitLattice ι).integralForm (negUnitLatticeCarrierEquiv ι f)
-      (negUnitLatticeCarrierEquiv ι g) = -∑ i, f i * g i := by
-  rw [integralForm_neg_apply]
+/-- In integer coordinates the unit lattice has the ordinary dot product. -/
+@[simp]
+theorem integralForm_unitLatticeCarrierEquiv (f g : ι → ℤ) :
+    (unitLattice ι).integralForm (unitLatticeCarrierEquiv ι f)
+      (unitLatticeCarrierEquiv ι g) = ∑ i, f i * g i := by
   apply Int.cast_injective (α := ℚ)
-  rw [Int.cast_neg, integralForm_cast, unitLattice_form_apply]
-  simp [negUnitLatticeCarrierEquiv]
+  rw [integralForm_cast, unitLattice_form_apply]
+  simp
 
 /-- The norm of a vector in the standard unit lattice is the sum of its coordinate squares. -/
 @[simp]

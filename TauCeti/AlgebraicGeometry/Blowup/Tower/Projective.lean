@@ -27,8 +27,8 @@ namespace TauCeti.AlgebraicGeometry.BlowupTower
 
 variable {X Y : Scheme.{u}} {n : ℕ}
 
-/-- Projectivity over an affine base is preserved along any blowup tower over a locally
-Noetherian base. -/
+/-- A blowup tower over a locally Noetherian scheme `X` that is projective over `Spec R` has
+top scheme projective over `R`. -/
 theorem isProjectiveOver (R : Type u) [CommRing R] [IsLocallyNoetherian X]
     [hX : X.Over (Spec (.of R))] [X.IsProjectiveOver R] {T : BlowupTower X n Y}
     [hY : Y.Over (Spec (.of R))] [h : T.toBase.IsOver (Spec (.of R))] : Y.IsProjectiveOver R := by
