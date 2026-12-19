@@ -15,7 +15,9 @@ Riesz–Markov–Kakutani theorem (`RealRMK.integral_rieszMeasure`), stated for 
 functionals on `C_c(X, ℝ)`, applies to a linear functional `L` on `C(X, ℝ)` that is nonnegative
 on nonnegative functions: such an `L` is integration against a regular measure `μ`. When
 `0 < L 1`, the measure `μ` is finite and nonzero, with `μ X = L 1`, so normalizing it gives a
-regular probability measure `ν` with `∫ h dν = L h / L 1`.
+regular probability measure `ν` with `∫ h dν = L h / L 1`. Applied to integration against a
+finite Borel measure, this replaces the measure by a regular one with the same integrals of
+continuous functions and the same total mass.
 
 ## Main results
 
@@ -23,6 +25,8 @@ regular probability measure `ν` with `∫ h dν = L h / L 1`.
   Hausdorff, is integration against a regular measure.
 * `LinearMap.exists_isProbabilityMeasure_integral_eq_div`: if moreover `0 < L 1`, then
   `∫ h dν = L h / L 1` for a regular probability measure `ν`.
+* `MeasureTheory.Measure.exists_regular_integral_eq`: a finite Borel measure has the same
+  integrals of continuous functions and the same mass as some regular measure.
 -/
 
 public section
@@ -70,3 +74,26 @@ theorem exists_isProbabilityMeasure_integral_eq_div (L : C(X, ℝ) →ₗ[ℝ] �
     inv_mul_eq_div]
 
 end LinearMap
+
+namespace MeasureTheory.Measure
+
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] [MeasurableSpace X]
+  [BorelSpace X]
+
+/-- On a compact Hausdorff space every finite Borel measure `μ` integrates continuous functions
+in the same way as some regular measure `ν` of the same total mass. -/
+theorem exists_regular_integral_eq (μ : Measure X) [IsFiniteMeasure μ] :
+    ∃ ν : Measure X, ν.Regular ∧ ν Set.univ = μ Set.univ ∧
+      ∀ h : C(X, ℝ), ∫ x, h x ∂ν = ∫ x, h x ∂μ := by
+  have hint (h : C(X, ℝ)) : Integrable h μ :=
+    h.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  obtain ⟨ν, hreg, hν⟩ := LinearMap.exists_regular_integral_eq
+    { toFun h := ∫ x, h x ∂μ
+      map_add' f g := integral_add (hint f) (hint g)
+      map_smul' c h := integral_smul c _ } fun h hh ↦ integral_nonneg hh
+  have h1 : ν.real Set.univ = μ.real Set.univ := by simpa using hν 1
+  refine ⟨ν, hreg, ?_, hν⟩
+  rwa [measureReal_def, measureReal_def, ENNReal.toReal_eq_toReal_iff'
+    isCompact_univ.measure_ne_top (measure_ne_top _ _)] at h1
+
+end MeasureTheory.Measure
